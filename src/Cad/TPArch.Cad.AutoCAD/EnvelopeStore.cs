@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Core.Persistence;
+using TPArch.Core.Project;
 
 namespace TPArch.Cad.AutoCAD
 {
@@ -108,6 +111,31 @@ namespace TPArch.Cad.AutoCAD
         {
             var nod = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForWrite);
             WriteRecord(tr, nod, key, envelope);
+            TouchShare(tr, nod, key, envelope);
+        }
+
+        /// <summary>
+        /// Bộ dữ liệu chung (spec project-share): bản ghi của bộ vừa ghi → ghi giờ sửa mục đó vào <see cref="ProjectShareStorage.Key"/> CÙNG giao dịch (một bước UNDO với thao tác của
+        /// người dùng) — file khác biết bên nào sửa sau. Bản vẽ chưa có bộ / lỗi → bỏ qua, không bao giờ làm hỏng lệnh đang ghi.
+        /// </summary>
+        private static void TouchShare(Transaction tr, DBDictionary nod, string key, DataEnvelope envelope)
+        {
+            try
+            {
+                if (!ProjectShareRules.RecordKeys.Contains(key) || !(ReadRecord(tr, nod, ProjectShareStorage.Key) is DataEnvelope stored) || stored.Type != ProjectShareStorage.DataType)
+                {
+                    return;
+                }
+
+                if (ProjectShareRules.Touch(ProjectShareStorage.Serializer.Unwrap(stored), key, envelope, DateTime.UtcNow) is ProjectShare next)
+                {
+                    WriteRecord(tr, nod, ProjectShareStorage.Key, ProjectShareStorage.Serializer.Wrap(next));
+                }
+            }
+            catch (System.Exception)
+            {
+                // Bộ hỏng / của bản tool mới hơn: bỏ qua (mục BẮT BUỘC của spec).
+            }
         }
 
         /// <summary>Đọc dữ liệu cấp bản vẽ; null nếu chưa có.</summary>

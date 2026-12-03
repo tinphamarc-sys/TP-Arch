@@ -328,12 +328,11 @@ namespace TPArch.Module.Project.Commands
                 var done = new List<XrefNormalizeEntry>();
                 var problems = new List<string>();
                 var warnings = new List<string>();
-                Dictionary<string, DataEnvelope> envelopes = master.ReadOnly(tr => CopiedData(tr, db));
                 foreach (XrefNormalizeEntry entry in waiting)
                 {
                     try
                     {
-                        string? problem = WriteLoadedXref(master, docs, entry, envelopes, warnings);
+                        string? problem = WriteLoadedXref(master, docs, entry, warnings);
                         if (problem is null)
                         {
                             done.Add(entry);
@@ -416,7 +415,7 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>Lấy đường dẫn file từ database xref đang nạp, mở đúng file đó thành document để ghi an toàn rồi lưu / đóng. null = xong.</summary>
-        private static string? WriteLoadedXref(Document master, DocumentCollection docs, XrefNormalizeEntry entry, Dictionary<string, DataEnvelope> envelopes, List<string> warnings)
+        private static string? WriteLoadedXref(Document master, DocumentCollection docs, XrefNormalizeEntry entry, List<string> warnings)
         {
             Database db = master.Database;
             Database? xdb = master.ReadOnly(tr =>
@@ -467,7 +466,7 @@ namespace TPArch.Module.Project.Commands
             try
             {
                 docs.MdiActiveDocument = xref;
-                WriteCopiedData(xref, envelopes);
+                ProjectShareStore.JoinXref(master, xref); // chỉ mục xref chưa có — không chép đè thông tin xref (bộ dữ liệu chung, 03/12)
                 FlushDoorEdits(xref, entry.DoorEdits, warnings);
                 xref.CloseAndSave(path);
                 closed = true;

@@ -23,6 +23,7 @@ namespace TPArch.Module.Project
         private GridSelectionWatcher? _gridWatcher;
         private GridGripOverrule? _gridGrips;
         private LevelViewFollower? _levelFollower;
+        private ProjectShareWatcher? _shareWatcher;
         private LevelStatusPane? _levelPane;
 
         public string Id => "project";
@@ -81,6 +82,10 @@ namespace TPArch.Module.Project
             _levelPane = new LevelStatusPane(service, follower, host.Commands);
             AttachStatusPaneWhenIdle();
             host.AddPaletteHeaderItem(() => new LevelSwitcher(new LevelSwitcherViewModel(service, host.Commands, follower)));
+
+            // Bộ dữ liệu chung file tổng + xref (spec project-share): icon Đồng bộ đầu palette + so bộ lúc rảnh.
+            _shareWatcher = new ProjectShareWatcher();
+            host.AddPaletteHeaderItem(() => new ShareChip(new ShareChipViewModel(host.Commands)));
 
             // Block tầng (ADR-0022, B3): thanh "Đang sửa · Lưu" ở đầu palette, gợi ý mở khi chọn block tầng, lệnh vẽ của module khác tự mở tầng đang vẽ.
             var groupEdit = new GroupBlockEditService(service);
@@ -211,6 +216,8 @@ namespace TPArch.Module.Project
             _levelPane = null;
             _levelFollower?.Dispose();
             _levelFollower = null;
+            _shareWatcher?.Dispose();
+            _shareWatcher = null;
             EditSync.Unregister(ProjectCommandNames.SymbolSyncAuto);
             _planWatcher?.Dispose();
             _deployWatcher?.Dispose();

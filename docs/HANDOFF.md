@@ -3,13 +3,27 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (02/12, Codex): SỬA LỖI BUILD TRÊN PR #69.** Check `release` báo CS1503 do hàm flush còn gọi overload `Database` đã bị xóa trong lần sửa trước. Đã khôi phục helper dùng dưới `Document.LockDocument`; chưa chạy lại build / test / AutoCAD, chờ CI trên commit mới.
+
+**Mới nhất (03/12): BỘ DỮ LIỆU CHUNG file tổng + xref** (nhánh `claude/du-lieu-chung`, PR #72; spec `docs/specs/project/project-share.md`). Lượt 3 (người dùng thử KIMTON_T3:
+lưới chuẩn hóa không được nhận, không cập nhật hai chiều; chốt lại: đồng bộ CHỈ ghi thông số, mọi cập nhật báo → bấm, không vẽ lại / không chép đè): bỏ đồng bộ ngầm + vẽ lại,
+mục mặc định không vào bộ, giờ sửa ghi cùng lệnh (`EnvelopeStore` → `ProjectShareRules.Touch`) + theo dõi trong phiên (`Clock`), nhận bộ / chuẩn hóa xref chỉ điền mục chưa có,
+kiểu gộp theo mã, icon đề xuất nhận lưới đã vẽ khi thông tin lưới trống. Test 1822, build 2021 + 2025. AI không chạy AutoCAD — chờ F 1330–1338 (viết lại).
+
+**02/12, Codex: SỬA LỖI BUILD TRÊN PR #69.** Check `release` báo CS1503 do hàm flush còn gọi overload `Database` đã bị xóa trong lần sửa trước. Đã khôi phục helper dùng dưới `Document.LockDocument`; chưa chạy lại build / test / AutoCAD, chờ CI trên commit mới.
 
 **02/12: SỬA LỖI eLockViolation KHI CẬP NHẬT XREF** (PR #69, nhánh `claude/xref-mini-panel`). Ảnh người dùng cho thấy cách ghi trực tiếp bằng `XrefFileLock` thất bại (`eLockViolation`), AutoCAD tiếp tục báo `eInvalidInput`. Đã đổi sang lấy `GetXrefDatabase(false).Filename`, mở đúng file nguồn thành document, ghi / lưu / đóng theo luồng cũ rồi tải lại xref. Người dùng tự thử F 1305–1316 sau khi CI xanh.
 
 **02/12 (lượt trước, nay đã sửa tiếp):** xử lý đường dẫn Temp bằng `GetXrefDatabase(false).Filename`, nhưng khóa ghi trực tiếp xref bằng `XrefFileLock` gây `eLockViolation` khi người dùng thử; xem nhật ký phiên kế tiếp. Cách ghi trực tiếp này đã bỏ.
 
-**Mới nhất (02/12, lượt 2): MẶT BẰNG TRÍCH ĐOẠN = CHÍNH XREF + COPY CỤM HÌNH TRIỂN KHAI** (cùng nhánh `claude/xref-mini-panel`, PR #69; 3 yêu cầu của người dùng). Nhóm `XREF:` chèn
+**(03/12): file tổng MỚI không nhận xref khi triển khai phòng** (nhánh `claude/xref-tang-moi`, sửa lỗi theo người dùng). Gốc: xref chưa nhớ tầng ở file tổng →
+tường xref giữ mã tầng của dự án trong xref, khác mã tầng file tổng → dò phòng / triển khai lọc theo tầng bỏ hết (mở tab xref chọn tầng thì mới khớp). Sửa: Core
+`XrefModelRules.LevelMap` (cùng mã → cùng tên → cùng cao độ → file tổng một tầng; không khớp / file tổng chưa lưu tầng / mã tầng lạ = mọi tầng — lượt 2 sau file thử KIMTON_T3), `XrefModels` đọc tầng dự án của xref + file tổng. Test 1810, build 2021 + 2025;
+AI không chạy AutoCAD (người dùng tự thử F 1326).
+Lượt 3 (người dùng thử trên nhánh `claude/du-lieu-chung` — chưa có bản sửa này — ảnh: bộ P1 tự dựng tường 6420 × 2100, "khắc phục triệt để"): tầng đã nhớ của xref chỉ dùng khi file
+tổng còn tầng đó (`XrefModelRules.RememberedLevel`), còn lại tự suy; phòng nằm trên xref có tường tool → KHÔNG hỏi / dựng tường tool (`ViewRenderer.OnXref`). Nhánh này đã gộp vào
+`claude/du-lieu-chung` để người dùng thử một nhánh. Chờ F 1326–1328.
+
+**02/12, lượt 2: MẶT BẰNG TRÍCH ĐOẠN = CHÍNH XREF + COPY CỤM HÌNH TRIỂN KHAI** (cùng nhánh `claude/xref-mini-panel`, PR #69; 3 yêu cầu của người dùng). Nhóm `XREF:` chèn
 THẲNG bản chèn xref + XCLIP (bỏ block bọc `TK_XREF_`; `XrefModels` bỏ qua bản chèn có thẻ `TPA_REPR`). COPY / dán cụm có viền → bộ RIÊNG: Core `DeployCopies`, `RoomDeploy.Views` / `AnchorHidden`,
 Project `DeployCopyReader` (nhận sau lệnh, qua `TPA_ROOM_DEPLOY_SYNC`); neo chép trùng mã không còn giành nét; panel Viền mở cả khi viền ngoài khung tên (`SheetService.NoFrame`).
 Test Core 1809, build 2021 + 2025. Người dùng nói TỰ THỬ — AI chưa chạy AutoCAD; chờ thử F 1317–1325. Chưa làm: bản chép xoay / lật = nét tự do (không có panel viền); xref chèn hai lần.

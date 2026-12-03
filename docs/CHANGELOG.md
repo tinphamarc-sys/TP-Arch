@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Bộ dữ liệu chung của dự án: file tổng và các xref mang cùng tầng, lưới trục, ⚙ Tiêu chuẩn, kiểu… Sửa ở file nào rồi lưu → file kia hiện icon Đồng bộ sáng (rê chuột xem thay đổi), bấm mới ghi thông tin — tool không vẽ lại gì, muốn vẽ lại thì bấm ⟳. File vẫn mở bình thường khi không có tool.
+- Sửa: file tổng có xref đã chuẩn hóa — Triển khai phòng nhận mặt bằng xref ngay (kể cả file tổng mới, tầng đã đổi), không còn tự dựng tường riêng đè lên xref.
 - Triển khai phòng trên XREF: mặt bằng trích đoạn là chính xref cắt theo đường bao (không bọc block) — REFEDIT, XOPEN, XCLIP như xref thường.
 - COPY / dán cụm hình triển khai (hình + dim + viền): bản chép làm việc độc lập — cập nhật theo mô hình, bấm viền ra mini panel riêng, tắt / mở không kéo theo hình gốc (trước đây chép cả tên hình làm mất nét hình gốc).
 - Triển khai phòng trên XREF đã chuẩn hóa: bấm cửa trên mặt cắt / mặt bằng là ra mini panel cửa (cao, bậu, loại, lanh tô, 3 mẫu, thư viện, Đồng bộ | Riêng) — hình đổi ngay, Ctrl+Z được. Nút Cập nhật xref mở đúng file đang nạp, không tìm nhầm đường dẫn Temp.

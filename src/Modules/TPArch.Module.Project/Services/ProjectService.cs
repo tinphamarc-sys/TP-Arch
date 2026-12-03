@@ -135,6 +135,22 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        /// <summary>
+        /// Chỉ ghi thông số khung công trình (bộ dữ liệu chung — người dùng 03/12: không vẽ lại, không đổi bản vẽ): mã dự án đổi → nhớ mã cũ để block mang mã cũ vẫn được nhận ra,
+        /// KHÔNG đổi tên block như <see cref="Write"/>.
+        /// </summary>
+        public static void WriteData(Transaction tr, Database db, ProjectModel project)
+        {
+            ProjectInfo? old = TPArch.Cad.AutoCAD.LevelAnnotationScale.Read(tr, db)?.Info;
+            if (project?.Info != null && !string.Equals(ToolBlockNames.CodeOf(old), ToolBlockNames.CodeOf(project.Info), StringComparison.Ordinal))
+            {
+                project.Info.PastCodes = ToolBlockNames.KnownCodes(old).Concat(project.Info.PastCodes ?? new List<string>())
+                    .Where(c => !string.Equals(c, ToolBlockNames.CodeOf(project.Info), StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            }
+
+            EnvelopeStore.WriteNamed(tr, db, ProjectStorage.Key, ProjectStorage.Serializer.Wrap(project!));
+        }
+
         public void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
 
         public void Dispose()

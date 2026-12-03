@@ -152,13 +152,11 @@ namespace TPArch.Module.Project.Commands
                 ed.WriteMessage($"\nTP-Arch: đã sao lưu bản gốc: {BackUp(path)}");
             }
 
-            var envelopes = new Dictionary<string, DataEnvelope>();
             var waiting = new List<XrefDoorEdit>();
             using (master.LockDocument())
             {
                 db.Run(tr =>
                 {
-                    envelopes = CopiedData(tr, db);
                     XrefNormalizeEntry saved = XrefNormalize.Ensure(normalize, block, stored);
                     saved.LevelId = levelId;
                     saved.BackedUp = true;
@@ -169,7 +167,9 @@ namespace TPArch.Module.Project.Commands
 
             Document xref = open ?? docs.Open(path, false);
             docs.MdiActiveDocument = xref;
-            WriteCopiedData(xref, envelopes);
+            // Bộ dữ liệu chung (spec project-share, người dùng 03/12): xref nhận mục CHƯA CÓ của file tổng — không chép đè tầng / lưới / thiết lập xref đã có (trước đây chép
+            // một chiều toàn bộ TPA_PROJECT… làm mất lưới đã chuẩn hóa của xref). Khác nhau → icon Đồng bộ báo ở bên cũ hơn, bấm mới ghi.
+            ProjectShareStore.JoinXref(master, xref);
             using (xref.LockDocument())
             {
                 // Sổ mẫu block cửa → kiểu (mã cửa chung dự án, X3 câu 6): chỉ phần cửa, không chép mục xref của file tổng.
@@ -204,35 +204,6 @@ namespace TPArch.Module.Project.Commands
             return copy;
         }
 
-        /// <summary>Dữ liệu dự án chép từ file tổng sang xref (<see cref="XrefNormalize.CopiedKeys"/>).</summary>
-        private static Dictionary<string, DataEnvelope> CopiedData(Transaction tr, Database db)
-        {
-            var result = new Dictionary<string, DataEnvelope>();
-            foreach (string key in XrefNormalize.CopiedKeys)
-            {
-                if (EnvelopeStore.ReadNamed(tr, db, key) is DataEnvelope envelope)
-                {
-                    result[key] = envelope;
-                }
-            }
-
-            return result;
-        }
-
-        private static void WriteCopiedData(Document xref, Dictionary<string, DataEnvelope> envelopes)
-        {
-            using (xref.LockDocument())
-            {
-                xref.Database.Run(tr =>
-                {
-                    foreach (KeyValuePair<string, DataEnvelope> pair in envelopes)
-                    {
-                        EnvelopeStore.WriteNamed(tr, xref.Database, pair.Key, pair.Value); // file tổng là nguồn chuẩn của dự án (câu 6–8)
-                    }
-                });
-            }
-        }
-
         [CommandMethod(ProjectCommandNames.XrefNormalizeDone, CommandFlags.Session)]
         public void XrefNormalizeDoneCommand() => FinishXref(save: true);
 
@@ -252,10 +223,7 @@ namespace TPArch.Module.Project.Commands
 
             try
             {
-                var returned = new Dictionary<string, DataEnvelope>();
                 List<XrefDoorMap>? doors = null;
-                GridSystem? xrefGrid = null;
-                string gridNote = string.Empty;
                 var written = new List<XrefDoorEdit>(tab.Written);
                 if (save)
                 {
@@ -273,21 +241,9 @@ namespace TPArch.Module.Project.Commands
                     Database xdb = tab.Xref.Database;
                     using (tab.Xref.LockDocument())
                     {
+                        // Kiểu / lưới dựng trong tab KHÔNG chép thẳng vào file tổng nữa (người dùng 03/12): file tổng đọc xref vừa lưu, icon Đồng bộ báo, bấm mới ghi.
                         xdb.Run(tr =>
                         {
-                            foreach (string key in XrefNormalize.ReturnedKeys)
-                            {
-                                if (EnvelopeStore.ReadNamed(tr, xdb, key) is DataEnvelope envelope)
-                                {
-                                    returned[key] = envelope;
-                                }
-                            }
-
-                            if (EnvelopeStore.ReadNamed(tr, xdb, ProjectStorage.Key) is DataEnvelope project)
-                            {
-                                xrefGrid = ProjectStorage.Serializer.Unwrap(project).Grid; // lưới dựng trong tab (X4) → lưới chung nếu file tổng chưa có (câu 8)
-                            }
-
                             if (EnvelopeStore.ReadNamed(tr, xdb, XrefNormalize.Key) is DataEnvelope map)
                             {
                                 doors = XrefNormalize.Serializer.Unwrap(map).Doors; // tab bắt đầu bằng bản chép của file tổng → tập lớn hơn
@@ -310,21 +266,7 @@ namespace TPArch.Module.Project.Commands
                     ObjectId xrefId = ObjectId.Null;
                     db.Run(tr =>
                     {
-                        foreach (KeyValuePair<string, DataEnvelope> pair in returned)
-                        {
-                            EnvelopeStore.WriteNamed(tr, db, pair.Key, pair.Value); // kiểu T<dày>, mã cửa mới → chung dự án
-                        }
-
                         XrefNormalizeSettings normalize = ReadNormalize(tr, db);
-                        if (save && EnvelopeStore.ReadNamed(tr, db, ProjectStorage.Key) is DataEnvelope masterEnvelope)
-                        {
-                            ProjectModel masterProject = ProjectStorage.Serializer.Unwrap(masterEnvelope);
-                            if (XrefGrid.SharedAfter(masterProject.Grid, xrefGrid, out gridNote) is GridSystem sharedGrid)
-                            {
-                                masterProject.Grid = sharedGrid;
-                                EnvelopeStore.WriteNamed(tr, db, ProjectStorage.Key, ProjectStorage.Serializer.Wrap(masterProject));
-                            }
-                        }
 
                         if (save)
                         {
@@ -351,8 +293,7 @@ namespace TPArch.Module.Project.Commands
                     }
                 }
 
-                string text = (save ? $"đã lưu {System.IO.Path.GetFileName(tab.Path)} và tải lại xref {tab.Block}" : $"đã đóng {System.IO.Path.GetFileName(tab.Path)} không lưu")
-                    + (gridNote.Length > 0 ? "; " + gridNote : string.Empty);
+                string text = save ? $"đã lưu {System.IO.Path.GetFileName(tab.Path)} và tải lại xref {tab.Block}" : $"đã đóng {System.IO.Path.GetFileName(tab.Path)} không lưu";
                 tab.Master.Editor.WriteMessage("\nTP-Arch: " + text + ".");
                 TPArch.UI.Feedback.Toasts.Success(char.ToUpper(text[0], CultureInfo.CurrentCulture) + text.Substring(1), "xref.normalize");
                 ProjectRuntime.Service?.RaiseChanged();
