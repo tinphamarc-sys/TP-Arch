@@ -173,6 +173,12 @@ namespace TPArch.Module.Project.Commands
                     source.Templates, walls?.WallTypes() ?? new List<WallType>(), ToolState.GetString("deploy.wallType", walls?.CurrentWallTypeId ?? string.Empty),
                     target.Frame.IsNull ? ToolState.GetFlag("deploy.withSheet", false) : false, FileRoomDeployPresetStore.Default, new RoomDeployFiles(),
                     settings.Construction, presetToRoom: showDialog || target.IsDraft);
+                if (target.Frame.IsNull)
+                {
+                    // Người dùng 04/12 (thay PR #70): bộ MỚI mặc định KHÔNG có mặt bằng lát sàn — kể cả khi mẫu / lần trước có chọn; muốn có thì gõ B mở bảng tích chọn. Bộ đã có giữ nguyên.
+                    model.UncheckTemplates(source.TemplateList.Where(t => t.Overlay == ViewOverlays.Floor).Select(t => t.Id));
+                }
+
                 RoomDeployDialogResult result;
                 if (showDialog)
                 {

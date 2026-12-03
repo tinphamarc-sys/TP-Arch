@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Triển khai phòng: bộ mới mặc định không vẽ mặt bằng lát sàn — muốn có thì gõ B mở bảng và tích chọn.
 
 - Bộ dữ liệu chung của dự án: file tổng và các xref mang cùng tầng, lưới trục, ⚙ Tiêu chuẩn, kiểu… Sửa ở file nào rồi lưu → file kia hiện icon Đồng bộ sáng (rê chuột xem thay đổi), bấm mới ghi thông tin — tool không vẽ lại gì, muốn vẽ lại thì bấm ⟳. File vẫn mở bình thường khi không có tool.
 - Sửa: file tổng có xref đã chuẩn hóa — Triển khai phòng nhận mặt bằng xref ngay (kể cả file tổng mới, tầng đã đổi), không còn tự dựng tường riêng đè lên xref.
