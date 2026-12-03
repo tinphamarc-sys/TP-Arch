@@ -75,6 +75,44 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
+        /// Tầng ở file tổng cho cấu kiện của xref CHƯA nhớ tầng (03/12 — file tổng mới: mã tầng trong xref khác mã tầng của file tổng → không dò được phòng, phải mở tab xref mới
+        /// nhận). Mã tầng trong xref → tầng file tổng: cùng mã → cùng tên (bỏ hoa thường, khoảng trắng) → cùng cao độ (±1 mm); file tổng chỉ có MỘT tầng → tầng đó. Không khớp
+        /// → rỗng (cấu kiện coi như mọi tầng). File tổng chưa lưu tầng nào (dùng tầng tạm "Tầng 1") hoặc tường mang mã tầng không có trong dự án của xref (xref chuẩn hóa từ
+        /// file tổng khác — file thử KIMTON 03/12) → cũng rỗng: mã tầng không đáng tin thì không lọc.
+        /// </summary>
+        public static Func<string, string> LevelMap(IEnumerable<BuildingLevel>? xrefLevels, IEnumerable<BuildingLevel>? masterLevels)
+        {
+            List<BuildingLevel> master = (masterLevels ?? Enumerable.Empty<BuildingLevel>()).Where(l => l != null).ToList();
+            List<BuildingLevel> own = (xrefLevels ?? Enumerable.Empty<BuildingLevel>()).Where(l => l != null).ToList();
+            static string Name(string? name) => string.Join(" ", (name ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
+            return levelId =>
+            {
+                if (master.Count == 0)
+                {
+                    return string.Empty;
+                }
+
+                if (string.IsNullOrEmpty(levelId) || master.Any(l => l.Id == levelId))
+                {
+                    return levelId ?? string.Empty;
+                }
+
+                BuildingLevel? source = own.FirstOrDefault(l => l.Id == levelId);
+                BuildingLevel? found = source is null ? null
+                    : master.FirstOrDefault(l => Name(l.Name).Length > 0 && Name(l.Name) == Name(source.Name))
+                      ?? master.FirstOrDefault(l => Math.Abs(l.Elevation - source.Elevation) <= 1);
+                return found?.Id ?? (master.Count == 1 ? master[0].Id : string.Empty);
+            };
+        }
+
+        /// <summary>
+        /// Tầng đã nhớ của xref (câu 7) còn dùng được: chỉ khi file tổng còn tầng đó. Mã nhớ lỗi thời (file tổng chưa lưu tầng, tầng đã xóa / thay khi nhận bộ dữ liệu chung, nhớ từ
+        /// file tổng khác — 03/12 lượt 3, "khắc phục triệt để") → rỗng: tầng cấu kiện xref tự suy theo <see cref="LevelMap"/>, không lọc mất cả xref.
+        /// </summary>
+        public static string RememberedLevel(string? remembered, IEnumerable<BuildingLevel>? masterLevels) =>
+            !string.IsNullOrEmpty(remembered) && (masterLevels ?? Enumerable.Empty<BuildingLevel>()).Any(l => l != null && l.Id == remembered) ? remembered! : string.Empty;
+
+        /// <summary>
         /// Xref có cấu kiện cho phòng: tường cùng tầng với phòng chạm vùng quanh phòng (<paramref name="min"/>–<paramref name="max"/>). Dùng chọn bản chèn xref nào vào mặt
         /// bằng triển khai.
         /// </summary>
