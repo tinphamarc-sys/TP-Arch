@@ -176,6 +176,9 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(@"C:\X\MB.dwg", ProjectShareRules.Relative(@"D:\DA\TONG.dwg", @"C:\X\MB.dwg")); // khác ổ đĩa → đầy đủ
             Assert.Equal(string.Empty, ProjectShareRules.Resolve(string.Empty, "a.dwg"));
             Assert.True(ProjectShareRules.SamePath(@"D:\DA\X\..\TONG.dwg", @"d:\da\tong.dwg"));
+            Assert.Equal(@"..\XREF\MB.dwg", ProjectShareRules.Relative(@"\\may\du an\TONG\a.dwg", @"\\MAY\du an\XREF\MB.dwg")); // ổ mạng
+            Assert.Equal(@"D:\DA\b.dwg", ProjectShareRules.Resolve(@"D:\DA\a.dwg", @"D:/DA/x/../b.dwg"));
+            Assert.Equal("MB.dwg", ProjectShareRules.Relative(@"D:\DA\TONG.dwg", @"D:\DA\MB.dwg"));
         }
     }
 }

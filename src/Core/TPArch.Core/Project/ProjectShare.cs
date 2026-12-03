@@ -597,7 +597,7 @@ namespace TPArch.Core.Project
             return result;
         }
 
-        /// <summary>Đường dẫn tương đối từ thư mục của <paramref name="fromFile"/> tới <paramref name="target"/> (khác ổ đĩa → đầy đủ; thiếu → rỗng).</summary>
+        /// <summary>Đường dẫn tương đối từ thư mục của <paramref name="fromFile"/> tới <paramref name="target"/> (khác ổ đĩa → đầy đủ; thiếu → rỗng). Đường dẫn kiểu Windows, tính bằng chữ (không phụ thuộc máy chạy).</summary>
         public static string Relative(string? fromFile, string? target)
         {
             if (string.IsNullOrWhiteSpace(target))
@@ -605,27 +605,20 @@ namespace TPArch.Core.Project
                 return string.Empty;
             }
 
-            if (string.IsNullOrWhiteSpace(fromFile))
+            if (string.IsNullOrWhiteSpace(fromFile) || !(Split(target!) is (string targetRoot, List<string> to)) || !(Split(fromFile!) is (string baseRoot, List<string> from))
+                || !string.Equals(baseRoot, targetRoot, StringComparison.OrdinalIgnoreCase))
             {
-                return target!;
+                return Normalize(target!);
             }
 
-            try
+            from.RemoveAt(from.Count - 1); // thư mục của file
+            int common = 0;
+            while (common < from.Count && common < to.Count && string.Equals(from[common], to[common], StringComparison.OrdinalIgnoreCase))
             {
-                string baseDir = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(fromFile)) ?? string.Empty;
-                var from = new Uri(baseDir.TrimEnd('\\', '/') + System.IO.Path.DirectorySeparatorChar);
-                var to = new Uri(System.IO.Path.GetFullPath(target));
-                if (!string.Equals(from.Scheme, to.Scheme, StringComparison.OrdinalIgnoreCase) || !string.Equals(System.IO.Path.GetPathRoot(baseDir), System.IO.Path.GetPathRoot(to.LocalPath), StringComparison.OrdinalIgnoreCase))
-                {
-                    return target!;
-                }
+                common++;
+            }
 
-                return Uri.UnescapeDataString(from.MakeRelativeUri(to).ToString()).Replace('/', System.IO.Path.DirectorySeparatorChar);
-            }
-            catch (Exception)
-            {
-                return target!;
-            }
+            return string.Join(Slash, Enumerable.Repeat("..", from.Count - common).Concat(to.Skip(common)));
         }
 
         /// <summary>Đường dẫn đầy đủ của <paramref name="relative"/> tính từ thư mục file <paramref name="fromFile"/>; không tính được → rỗng.</summary>
@@ -636,41 +629,86 @@ namespace TPArch.Core.Project
                 return string.Empty;
             }
 
-            try
+            if (Split(relative!) != null)
             {
-                if (System.IO.Path.IsPathRooted(relative))
-                {
-                    return System.IO.Path.GetFullPath(relative);
-                }
-
-                if (string.IsNullOrWhiteSpace(fromFile))
-                {
-                    return string.Empty;
-                }
-
-                return System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(fromFile)) ?? string.Empty, relative));
+                return Normalize(relative!);
             }
-            catch (Exception)
+
+            if (string.IsNullOrWhiteSpace(fromFile) || !(Split(fromFile!) is (string root, List<string> parts)))
             {
                 return string.Empty;
             }
+
+            parts.RemoveAt(parts.Count - 1);
+            Walk(parts, relative!.Replace('/', SlashChar).Split(SlashChar));
+            return Join(root, parts);
         }
 
-        public static bool SamePath(string? a, string? b)
+        public static bool SamePath(string? a, string? b) =>
+            !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) && string.Equals(Normalize(a!), Normalize(b!), StringComparison.OrdinalIgnoreCase);
+
+        private const char SlashChar = (char)92; // dấu gạch ngược của Windows
+
+        private static readonly string Slash = SlashChar.ToString();
+
+        /// <summary>Đường dẫn tuyệt đối kiểu Windows đã gọn (bỏ ".", ".."); không tuyệt đối → giữ nguyên chữ.</summary>
+        private static string Normalize(string path) => Split(path) is (string root, List<string> parts) ? Join(root, parts) : path.Replace('/', SlashChar);
+
+        private static string Join(string root, List<string> parts) => root + string.Join(Slash, parts);
+
+        private static void Walk(List<string> parts, IEnumerable<string> more)
         {
-            if (string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b))
+            foreach (string part in more)
             {
-                return false;
+                if (part.Length == 0 || part == ".")
+                {
+                    continue;
+                }
+
+                if (part == "..")
+                {
+                    if (parts.Count > 0)
+                    {
+                        parts.RemoveAt(parts.Count - 1);
+                    }
+                }
+                else
+                {
+                    parts.Add(part);
+                }
+            }
+        }
+
+        /// <summary>Tách gốc (ổ đĩa "D:" hoặc ổ mạng "máy / chia sẻ") + các phần (đã bỏ ".", ".."); không phải đường dẫn tuyệt đối → null.</summary>
+        private static (string Root, List<string> Parts)? Split(string path)
+        {
+            string p = path.Trim().Replace('/', SlashChar);
+            string root;
+            string rest;
+            if (p.Length >= 2 && char.IsLetter(p[0]) && p[1] == ':')
+            {
+                root = char.ToUpperInvariant(p[0]) + ":" + Slash;
+                rest = p.Substring(2);
+            }
+            else if (p.StartsWith(Slash + Slash, StringComparison.Ordinal))
+            {
+                string[] unc = p.Substring(2).Split(new[] { SlashChar }, 3);
+                if (unc.Length < 2)
+                {
+                    return null;
+                }
+
+                root = Slash + Slash + unc[0] + Slash + unc[1] + Slash;
+                rest = unc.Length > 2 ? unc[2] : string.Empty;
+            }
+            else
+            {
+                return null;
             }
 
-            try
-            {
-                return string.Equals(System.IO.Path.GetFullPath(a), System.IO.Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
-            }
-            catch (Exception)
-            {
-                return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
-            }
+            var parts = new List<string>();
+            Walk(parts, rest.Split(SlashChar));
+            return (root, parts);
         }
 
         /// <summary>Phần "thông tin" của khung công trình (không gồm tầng, lưới, tầng đang vẽ).</summary>
