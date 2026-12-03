@@ -153,6 +153,7 @@
 - **Nét thấy (chuẩn hóa)** = polyline nét thấy / khuất / mảnh tool vẽ từ nét đối tác (bệ cửa sổ, lan can…), layer theo ⚙; mini panel Loại nét (`TPA_XREF_SEEN`, 01/12).
 - **Sổ mẫu cửa** (chuẩn hóa xref X3) = block cửa đối tác → loại / cao / bậu + kiểu theo bề rộng (`XrefNormalizeSettings.Doors`), nhớ ở file tổng, dùng chung mọi tầng.
 - **Cập nhật xref** (người dùng 02/12: "thêm nút sáng nếu xref cần cập nhật") = ghi các sửa cửa làm trên hình triển khai (đang nhớ ở file tổng) vào file xref — `TPA_XREF_UPDATE`, Core `XrefDoorEdits`.
+- **Bộ dữ liệu chung / icon Đồng bộ** (người dùng 03/12: "file tổng và các file xref luôn có 1 bộ dữ liệu chung") = tầng, lưới, ⚙, kiểu… giống nhau trong mọi DWG của dự án, mỗi file mang đủ một bản (`TPA_SHARE`) — spec `project/project-share.md`.
 - **Cụm chép** (người dùng 02/12: "copy nguyên mặt bằng trích đoạn ra và làm việc tự do") = cụm hình triển khai người dùng COPY → bộ riêng cùng phòng (`RoomDeploy.Views`, Core `DeployCopies`) — spec room-deploy "COPY cụm hình".
 - **Loại cửa** (nhóm: cửa đi / cửa sổ / vách) ≠ **kiểu cửa** (D1, D2…).
 - **Triển khai** = bộ bản vẽ chi tiết MỘT phòng (tab Triển khai), không phải "triển khai" phần mềm. Phát hành phần mềm = "phát hành".
