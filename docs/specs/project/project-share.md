@@ -22,6 +22,20 @@
 | 5 | File B biết file A (cùng bộ) vừa đổi bằng cách nào? | So với: (1) **tab đang mở** cùng bộ; (2) **xref đang gắn** trong file (AutoCAD đã nạp sẵn); (3) **file đã lấy bộ lần trước** — nhớ đường dẫn TƯƠNG ĐỐI, lúc mở chỉ ĐỌC file đó trên ổ đĩa (không mở tab, không ghi). Mở riêng xref ở máy khác vẫn biết; copy cả thư mục dự án vẫn đúng. |
 | 6 | Hai file cùng sửa một thứ trước khi đồng bộ? | **Bên sửa sau cùng thắng**, không hỏi. NHƯNG (người dùng nhấn mạnh): đồng bộ chỉ là đồng bộ THÔNG TIN — **nghiêm cấm tool tự sửa bản vẽ**; tool chỉ thông báo + đề xuất, người dùng bấm đồng ý mới sửa; không chặn, không tự hoàn tác thao tác của người dùng (AGENTS.md mục 29). |
 
+## BẮT BUỘC: file CAD vẫn là file CAD bình thường (người dùng 03/12, lưu ý trước khi làm)
+
+> "Toàn bộ file cad khi có thêm thông tin không được gây lỗi trong mọi trường hợp, với mọi máy tính, với người không có tool, file cad này hoàn toàn là một file cad bình thường."
+
+- **Chỉ dùng thứ AutoCAD có sẵn**: bộ dữ liệu là XRecord chữ trong Named Objects Dictionary (như  hiện nay — ADR-0011). KHÔNG custom object / proxy, KHÔNG reactor
+  lưu trong file, KHÔNG gắn thêm xref / file ngoài, KHÔNG thêm gì vào đối tượng vẽ. Người không có tool: không có thông báo "proxy", không thấy gì khác.
+- **Mọi thao tác AutoCAD thường vẫn chạy**: mở / lưu / Save As bản cũ (2013, 2018), AUDIT, RECOVER, PURGE, WBLOCK, eTransmit, XATTACH / XREF / BIND, DWG TrueView, máy không cài tool,
+  AutoCAD khác phiên bản (2021–2025). Dung lượng thêm nhỏ (chỉ chữ JSON đã nén lặp lại — không chép thư viện / file ảnh vào bản vẽ).
+- **Tool không bao giờ làm hỏng hay làm treo vì dữ liệu này**: dữ liệu hỏng / thiếu / của bản tool MỚI hơn / bị đối tác xóa một phần → bỏ qua mục đó + ghi log, file vẫn mở và làm việc
+  bình thường như chưa có bộ. Đọc file khác trên ổ đĩa (câu 5): không thấy, đang bị khóa, Google Drive chưa tải về, ổ mạng chậm → bỏ qua lặng lẽ, có giới hạn thời gian, KHÔNG chặn AutoCAD.
+- **Không ghi file người dùng không mở**: chỉ ĐỌC file khác; chỉ ghi file đang mở và chỉ khi lệnh chạy (một bước UNDO). Không đổi định dạng / phiên bản lưu của file.
+- **Kiểm trước khi giao** (mỗi chặng): test Core với dữ liệu hỏng / thiếu / bản mới hơn; mở bản chép file thử bằng  KHÔNG nạp tool → AUDIT không lỗi, lưu lại được,
+  Save As 2013 rồi mở lại vẫn đủ dữ liệu; xóa tay bản ghi  → tool coi như file chưa có bộ.
+
 ## Thiết kế (AI đề xuất theo các câu trên)
 
 **Dữ liệu** (Core, thuần + test): bản ghi mới `TPA_SHARE` trong mỗi file:
