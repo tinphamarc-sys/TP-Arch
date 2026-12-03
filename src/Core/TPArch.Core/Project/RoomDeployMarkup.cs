@@ -874,11 +874,46 @@ namespace TPArch.Core.Project
             List<Vector2> ccw = CounterClockwise(room);
             if (faces != null && !faces.IsEmpty && ccw.Count >= 3)
             {
-                return Straighten(OffsetEdges(ccw, faces.Margins(ccw).Select(m => m + Math.Max(0, offset)).ToList()));
+                return Tidy(Straighten(OffsetEdges(ccw, faces.Margins(ccw).Select(m => m + Math.Max(0, offset)).ToList())));
             }
 
             double distance = Math.Max(0, wallMargin) + Math.Max(0, offset);
-            return distance > Tolerance.Length && ccw.Count >= 3 ? Straighten(Polyline2.Offset(ccw, true, -distance, distance * 4)) : ccw;
+            return distance > Tolerance.Length && ccw.Count >= 3 ? Tidy(Straighten(Polyline2.Offset(ccw, true, -distance, distance * 4))) : ccw;
+        }
+
+        /// <summary>Sai số dọn đường bao (mm bản vẽ): đỉnh cách đỉnh trước / lệch khỏi đường nối hai đỉnh kề không quá số này thì bỏ.</summary>
+        public const double OutlineTolerance = 1;
+
+        /// <summary>
+        /// Dọn đường bao kín: bỏ đỉnh gần như trùng đỉnh trước và đỉnh gần như thẳng hàng (lệch ≤ <paramref name="tolerance"/>) — tường đo lệch vài phần nghìn mm sau khi nới / nắn
+        /// để lại cạnh 0,0014 mm; XCLIP (SpatialFilter) từ chối → mặt bằng triển khai trên xref thiếu bản chèn "InvalidInput" (file thử ABC_HOUSE, phòng chữ L 50 m², 04/12).
+        /// </summary>
+        public static List<Vector2> Tidy(IReadOnlyList<Vector2> polygon, double tolerance = OutlineTolerance)
+        {
+            List<Vector2> list = (polygon ?? Array.Empty<Vector2>()).ToList();
+            bool changed = true;
+            while (changed && list.Count > 3)
+            {
+                changed = false;
+                for (int i = 0; i < list.Count && list.Count > 3; i++)
+                {
+                    int n = list.Count;
+                    Vector2 prev = list[(i - 1 + n) % n], cur = list[i], next = list[(i + 1) % n];
+                    Vector2 chord = next - prev;
+                    double length = chord.Length;
+                    bool duplicate = cur.DistanceTo(prev) <= tolerance;
+                    bool straight = length > tolerance && Math.Abs((cur - prev).Cross(chord)) / length <= tolerance
+                        && (cur - prev).Dot(chord) > 0 && (next - cur).Dot(chord) > 0;
+                    if (duplicate || straight)
+                    {
+                        list.RemoveAt(i);
+                        changed = true;
+                        i--;
+                    }
+                }
+            }
+
+            return list;
         }
 
         /// <summary>Bậc nhỏ hơn số này (mm) trên đường bao bị nắn thẳng ra ngoài (27/11).</summary>

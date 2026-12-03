@@ -4,7 +4,10 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (04/12): triển khai phòng mặc định không vẽ mặt bằng lát sàn** (nhánh `claude/khong-lat-san`, thay PR #70 người dùng đã đóng). Bộ mới: bỏ chọn sẵn kịch bản
+**Mới nhất (04/12, lượt 2): mặt bằng triển khai trên xref thiếu bản chèn "InvalidInput"** (nhánh `claude/xclip-xref`). Gốc: đường bao phòng còn cạnh 0,0014 mm / đỉnh gần thẳng hàng →
+XCLIP từ chối. Sửa: Core `DeployMarkupRules.Tidy` cuối `BoundaryOutline` + `Clip` sai số 0,5 mm. Test 1826, build 2021 + 2025; AI dựng lại đường bao mọi vùng của xref ABC trong test tạm — chưa chạy AutoCAD, chờ F 1340.
+
+**(04/12): triển khai phòng mặc định không vẽ mặt bằng lát sàn** (nhánh `claude/khong-lat-san`, thay PR #70 người dùng đã đóng). Bộ mới: bỏ chọn sẵn kịch bản
 lớp phủ sàn (`RoomDeployDialogViewModel.UncheckTemplates`) cả bấm nhanh lẫn bảng; bộ đã có giữ nguyên. Build 2021 + 2025; chờ F 1339.
 
 **(03/12): BỘ DỮ LIỆU CHUNG file tổng + xref** (nhánh `claude/du-lieu-chung`, PR #72; spec `docs/specs/project/project-share.md`). Lượt 3 (người dùng thử KIMTON_T3:

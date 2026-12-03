@@ -86,5 +86,33 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(350, only.Thickness, 6);
             Assert.EndsWith(":o", only.Id);
         }
+
+        [Fact]
+        public void Tidy_Drops_Hair_Edges_And_Near_Straight_Vertices()
+        {
+            // Đường bao phòng chữ L 50 m² trên xref ABC (04/12): sau nới / nắn còn cạnh 0,0014 mm + đỉnh lệch vài phần nghìn mm → XCLIP "InvalidInput".
+            var outline = new List<Vector2>
+            {
+                P(-6455.238, 3599.503), P(-6455.236, 3224.501), P(-6455.236, 449.48), P(-2505.241, 449.503), P(-2505.217, -3708.01), P(5194.785, -3707.966),
+                P(5694.81, -3707.966), P(5694.783, 1099.526), P(1594.795, 1099.503), P(1594.78, 3599.508), P(594.783, 3599.503), P(-2105.219, 3599.503), P(-2105.218, 3599.503),
+            };
+
+            List<Vector2> result = DeployMarkupRules.Tidy(outline);
+
+            Assert.Equal(8, result.Count); // chữ L có bậc: 8 góc thật
+            Assert.All(Enumerable.Range(0, result.Count), i => Assert.True(result[i].DistanceTo(result[(i + 1) % result.Count]) > 100));
+            Assert.InRange(System.Math.Abs(Polyline2.SignedArea(outline) - Polyline2.SignedArea(result)), 0, 100); // lệch < 100 mm² trên 62 m²
+            DeployPolyline rounded = DeployMarkupRules.Boundary(outline.Select(p => p * 0.5).ToList(), 0, 0, 150);
+            Assert.True(rounded.Points.Count >= 8);
+        }
+
+        [Fact]
+        public void Tidy_Keeps_Real_Corners_And_Small_Polygons()
+        {
+            var square = new List<Vector2> { P(0, 0), P(10, 0), P(10, 10), P(0, 10) };
+            Assert.Equal(4, DeployMarkupRules.Tidy(square).Count);
+            var triangle = new List<Vector2> { P(0, 0), P(1000, 0), P(0, 0.5) };
+            Assert.Equal(3, DeployMarkupRules.Tidy(triangle).Count); // dưới 4 đỉnh: không bỏ thêm
+        }
     }
 }

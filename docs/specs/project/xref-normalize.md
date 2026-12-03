@@ -289,6 +289,14 @@ tầng → `HasWallsAround` sai → lệnh hỏi dựng tường bao → tườn
 `XrefModelRules.RememberedLevel` — file tổng chưa lưu tầng, tầng đã xóa / thay khi nhận bộ dữ liệu chung → tự suy như chưa nhớ); (2) phòng nằm trên xref có tường tool (bất kể tầng)
 → KHÔNG bao giờ hỏi / dựng tường tool (`ViewRenderer.OnXref`). Bộ đã lỡ dựng tường: người dùng xóa bộ + tường đó rồi triển khai lại (tool không tự xóa tường người dùng đã OK).
 
+## Mặt bằng triển khai thiếu xref "InvalidInput" (04/12, sửa lỗi)
+
+Người dùng (ảnh ABC_HOUSE, phòng P2 chữ L ~50 m²: mặt bằng phòng chỉ có nét bao, dòng lệnh "Chưa chèn được xref ABC_MB_T1_XREF vào mặt bằng triển khai (InvalidInput)" — "fix hoàn
+toàn lỗi này"). Gốc (đọc tường xref bằng accoreconsole, dựng lại đường bao mọi phòng của xref trong test tạm): tường đo lệch vài phần nghìn mm → sau nới từng cạnh + nắn, đường bao còn
+cạnh 0,0014 mm và đỉnh gần thẳng hàng; `Clip` chỉ bỏ đỉnh trùng ≤ 0,001 mm → `SpatialFilterDefinition` từ chối. Sửa: Core `DeployMarkupRules.Tidy` (bỏ đỉnh cách đỉnh trước / lệch đường
+thẳng ≤ 1 mm) cuối `BoundaryOutline` — dùng chung nét đứt bao phòng + đường cắt mọi block nhóm / nền đối tác / xref; `Clip` coi đỉnh gần hơn 0,5 mm là trùng. Thử lại cả 47 vùng của xref ABC ×
+tỷ lệ 1/20–1/100 × cách / bo 4–6 mm: không còn cạnh < 0,5 mm (trừ vùng 0,02 m² không phải phòng, `Clip` vẫn bỏ được).
+
 ## Sửa cửa xref từ hình triển khai (02/12)
 
 Người dùng (kèm ảnh cửa trên mặt cắt phòng xref, bấm vào không ra gì): "tận dụng hết các chức năng triển khai phòng đã làm trước đó vào đối với mặt bằng chuẩn hóa". Hỏi 1 câu "sửa cửa ghi vào đâu" (file tổng

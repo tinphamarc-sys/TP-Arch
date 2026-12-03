@@ -355,6 +355,9 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        /// <summary>Đỉnh đường cắt gần nhau hơn số này (đơn vị block, mm) coi là trùng.</summary>
+        private const double ClipTolerance = 0.5;
+
         /// <summary>XCLIP block lồng theo đa giác (toạ độ định nghĩa block — bộ lọc có ma trận đơn vị). Bản chèn cấp ngoài cùng: thêm <see cref="CloneClipped"/>.</summary>
         private void Clip(BlockReference nested, IReadOnlyList<Vector2> polygon)
         {
@@ -362,14 +365,15 @@ namespace TPArch.Module.Project.Services
             var points = new Point2dCollection();
             foreach (Vector2 p in polygon)
             {
-                // Đỉnh trùng liền kề (góc bo của đường bao gặp góc lõm — phòng có hốc cột, thử X5 02/12) → SpatialFilter.Definition báo InvalidInput: bỏ.
-                if (points.Count == 0 || points[points.Count - 1].GetDistanceTo(new Point2d(p.X, p.Y)) > 1e-3)
+                // Đỉnh trùng liền kề (góc bo của đường bao gặp góc lõm — phòng có hốc cột, thử X5 02/12; cạnh 0,0014 mm — ABC_HOUSE 04/12) → SpatialFilter.Definition báo
+                // InvalidInput: bỏ (đường bao đã dọn ở Core `DeployMarkupRules.Tidy`; đây là chặn cuối).
+                if (points.Count == 0 || points[points.Count - 1].GetDistanceTo(new Point2d(p.X, p.Y)) > ClipTolerance)
                 {
                     points.Add(new Point2d(p.X, p.Y));
                 }
             }
 
-            while (points.Count > 3 && points[0].GetDistanceTo(points[points.Count - 1]) <= 1e-3)
+            while (points.Count > 3 && points[0].GetDistanceTo(points[points.Count - 1]) <= ClipTolerance)
             {
                 points.RemoveAt(points.Count - 1);
             }
