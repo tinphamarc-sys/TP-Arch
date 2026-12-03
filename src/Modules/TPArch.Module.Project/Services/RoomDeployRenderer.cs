@@ -2247,6 +2247,23 @@ namespace TPArch.Module.Project.Services
         /// <summary>Phòng (toạ độ thật) đã có mặt tường sát biên chưa — polyline mới chưa có tường → bảng hỏi dựng tường bao.</summary>
         internal bool HasWallsAround(Room room) => WallMargin(room, ReadWorldWalls(), out bool found) > 0 && found;
 
+        /// <summary>
+        /// Phòng nằm trên mặt bằng của một xref có tường tool (bất kể tầng) — KHÔNG dựng tường tool đè lên xref (03/12: "tool không lấy mặt bằng gốc mà tự vẽ ra"). Tường
+        /// xref không đọc được thì báo, không tự vẽ thay.
+        /// </summary>
+        internal bool OnXref(Room room)
+        {
+            if (room?.Boundary is null || room.Boundary.Count < 3)
+            {
+                return false;
+            }
+
+            const double margin = 1000; // tường bao sát biên phòng (dày tới ~ 1 m)
+            var min = new Vector2(room.Boundary.Min(p => p.X) - margin, room.Boundary.Min(p => p.Y) - margin);
+            var max = new Vector2(room.Boundary.Max(p => p.X) + margin, room.Boundary.Max(p => p.Y) + margin);
+            return XrefModels.Read(_tr, _db).Any(x => XrefModelRules.Serves(x.Walls, null, min, max));
+        }
+
         /// <summary>Tầng <paramref name="levelId"/> có tường tool nào không (rỗng = mọi tầng) — không có → bấm phòng dò trên nét đối tác (27/11).</summary>
         internal bool AnyToolWalls(string? levelId) =>
             ReadWorldWalls().Any(w => string.IsNullOrEmpty(levelId) || string.IsNullOrEmpty(w.LevelId) || w.LevelId == levelId);

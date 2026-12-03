@@ -106,6 +106,13 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
+        /// Tầng đã nhớ của xref (câu 7) còn dùng được: chỉ khi file tổng còn tầng đó. Mã nhớ lỗi thời (file tổng chưa lưu tầng, tầng đã xóa / thay khi nhận bộ dữ liệu chung, nhớ từ
+        /// file tổng khác — 03/12 lượt 3, "khắc phục triệt để") → rỗng: tầng cấu kiện xref tự suy theo <see cref="LevelMap"/>, không lọc mất cả xref.
+        /// </summary>
+        public static string RememberedLevel(string? remembered, IEnumerable<BuildingLevel>? masterLevels) =>
+            !string.IsNullOrEmpty(remembered) && (masterLevels ?? Enumerable.Empty<BuildingLevel>()).Any(l => l != null && l.Id == remembered) ? remembered! : string.Empty;
+
+        /// <summary>
         /// Xref có cấu kiện cho phòng: tường cùng tầng với phòng chạm vùng quanh phòng (<paramref name="min"/>–<paramref name="max"/>). Dùng chọn bản chèn xref nào vào mặt
         /// bằng triển khai.
         /// </summary>

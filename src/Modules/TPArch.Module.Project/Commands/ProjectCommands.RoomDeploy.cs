@@ -155,7 +155,8 @@ namespace TPArch.Module.Project.Commands
                         read.Input.CutPoint = read.ToModel(elev); // xem trước cắt đúng chỗ ký hiệu hướng nhìn sẽ đặt (27/11)
                     }
 
-                    bool walls = target.IsDraft && !target.Deploy.PartnerBase && !renderer.HasWallsAround(target.Room); // nền đối tác: không dựng tường tool đè lên nền
+                    // Nền đối tác / mặt bằng xref: không dựng tường tool đè lên nền (03/12 — file tổng KIMTON_T3 tự vẽ tường thay mặt bằng xref).
+                    bool walls = target.IsDraft && !target.Deploy.PartnerBase && !renderer.HasWallsAround(target.Room) && !renderer.OnXref(target.Room);
                     return (read, walls);
                 });
                 if (source is null)

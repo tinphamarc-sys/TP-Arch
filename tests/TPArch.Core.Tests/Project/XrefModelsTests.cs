@@ -146,5 +146,17 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(string.Empty, XrefModelRules.LevelMap(null, master)("x1"));
             Assert.Equal(string.Empty, XrefModelRules.LevelMap(xref, master)("0b003098")); // mã tầng của file tổng cũ, không có trong dự án của xref
         }
+
+        [Fact]
+        public void Remembered_Level_Counts_Only_While_The_Master_Still_Has_It()
+        {
+            var master = new[] { new BuildingLevel("Tầng 1", 0) { Id = "m1" }, new BuildingLevel("Tầng 2", 3600) { Id = "m2" } };
+
+            Assert.Equal("m2", XrefModelRules.RememberedLevel("m2", master));
+            Assert.Equal(string.Empty, XrefModelRules.RememberedLevel("0b003098", master)); // tầng đã xóa / nhớ từ file tổng khác
+            Assert.Equal(string.Empty, XrefModelRules.RememberedLevel("m1", null)); // file tổng chưa lưu tầng
+            Assert.Equal(string.Empty, XrefModelRules.RememberedLevel(string.Empty, master));
+            Assert.Equal(string.Empty, XrefModelRules.RememberedLevel(null, master));
+        }
     }
 }

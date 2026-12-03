@@ -13,6 +13,9 @@
 tường xref giữ mã tầng của dự án trong xref, khác mã tầng file tổng → dò phòng / triển khai lọc theo tầng bỏ hết (mở tab xref chọn tầng thì mới khớp). Sửa: Core
 `XrefModelRules.LevelMap` (cùng mã → cùng tên → cùng cao độ → file tổng một tầng; không khớp / file tổng chưa lưu tầng / mã tầng lạ = mọi tầng — lượt 2 sau file thử KIMTON_T3), `XrefModels` đọc tầng dự án của xref + file tổng. Test 1810, build 2021 + 2025;
 AI không chạy AutoCAD (người dùng tự thử F 1326).
+Lượt 3 (người dùng thử trên nhánh `claude/du-lieu-chung` — chưa có bản sửa này — ảnh: bộ P1 tự dựng tường 6420 × 2100, "khắc phục triệt để"): tầng đã nhớ của xref chỉ dùng khi file
+tổng còn tầng đó (`XrefModelRules.RememberedLevel`), còn lại tự suy; phòng nằm trên xref có tường tool → KHÔNG hỏi / dựng tường tool (`ViewRenderer.OnXref`). Nhánh này đã gộp vào
+`claude/du-lieu-chung` để người dùng thử một nhánh. Chờ F 1326–1328.
 
 **02/12, lượt 2: MẶT BẰNG TRÍCH ĐOẠN = CHÍNH XREF + COPY CỤM HÌNH TRIỂN KHAI** (cùng nhánh `claude/xref-mini-panel`, PR #69; 3 yêu cầu của người dùng). Nhóm `XREF:` chèn
 THẲNG bản chèn xref + XCLIP (bỏ block bọc `TK_XREF_`; `XrefModels` bỏ qua bản chèn có thẻ `TPA_REPR`). COPY / dán cụm có viền → bộ RIÊNG: Core `DeployCopies`, `RoomDeploy.Views` / `AnchorHidden`,

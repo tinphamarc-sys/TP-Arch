@@ -171,7 +171,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 bool mirrored = cs.Xaxis.CrossProduct(cs.Yaxis).DotProduct(Vector3d.ZAxis) < 0;
                 Vector2 Map(Vector2 p) => new Point3d(p.X, p.Y, 0).TransformBy(transform).ToVector2();
                 XrefNormalizeEntry? entry = XrefNormalize.Find(memory, record.Name);
-                string levelId = entry?.LevelId ?? string.Empty;
+                string levelId = XrefModelRules.RememberedLevel(entry?.LevelId, masterLevels); // nhớ tầng lỗi thời → tự suy như chưa nhớ
                 if (index == 0)
                 {
                     content.Value.Walls.ForEach(w => XrefDoorEdits.Apply(entry?.DoorEdits, w)); // cửa sửa trên file tổng, chờ ghi vào xref (02/12)
