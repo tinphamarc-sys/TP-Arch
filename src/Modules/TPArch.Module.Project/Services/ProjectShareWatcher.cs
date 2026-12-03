@@ -10,8 +10,9 @@ using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 namespace TPArch.Module.Project.Services
 {
     /// <summary>
-    /// Theo dõi bộ dữ liệu chung (spec project-share): đổi / mở bản vẽ, sau lệnh TP-Arch, lưu, gắn / tải lại xref → lúc rảnh so bộ (chỉ đọc) → icon Đồng bộ; có mục ngầm (không đổi
-    /// bản vẽ) → gửi lệnh đồng bộ ngầm. KHÔNG bao giờ tự sửa bản vẽ (câu 6). Sự kiện chỉ ghi nhớ, xét MỘT lần lúc rảnh (mục 33). Lỗi chỉ ghi log.
+    /// Theo dõi bộ dữ liệu chung (spec project-share): đổi / mở bản vẽ, sau lệnh TP-Arch, lưu, gắn / tải lại xref → lúc rảnh so bộ (chỉ đọc) → icon Đồng bộ báo cập nhật. KHÔNG tự
+    /// ghi, không gửi lệnh (người dùng 03/12: báo → bấm cập nhật mới ghi thông tin). Giờ sửa từng mục ghi cùng lệnh làm đổi (<c>EnvelopeStore.WriteNamed</c>) — không ghi lúc lưu. Sự kiện chỉ ghi nhớ, xét MỘT lần lúc rảnh
+    /// (mục 33). Lỗi chỉ ghi log.
     /// </summary>
     internal sealed class ProjectShareWatcher : IDisposable
     {
@@ -21,9 +22,6 @@ namespace TPArch.Module.Project.Services
         private Document? _pending;
         private bool _idleHooked;
         private bool _disposed;
-
-        /// <summary>Lần đồng bộ ngầm đã gửi (bản vẽ + dấu các mục) — không gửi lặp khi lệnh lỗi.</summary>
-        private (Document Doc, string Key)? _sent;
 
         public ProjectShareWatcher()
         {
@@ -55,7 +53,7 @@ namespace TPArch.Module.Project.Services
                 docs.DocumentToBeDestroyed -= OnDestroyed;
                 foreach (Document doc in _attached.ToList())
                 {
-                    doc.CommandEnded -= OnCommandEnded;
+                    Detach(doc);
                 }
 
                 if (_idleHooked)
@@ -95,6 +93,19 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        private void Detach(Document doc)
+        {
+            try
+            {
+                doc.CommandEnded -= OnCommandEnded;
+            }
+            catch (System.Exception)
+            {
+                // Bản vẽ đang đóng.
+            }
+        }
+
+
         private void OnCreated(object sender, DocumentCollectionEventArgs e)
         {
             Attach(e.Document);
@@ -107,17 +118,17 @@ namespace TPArch.Module.Project.Services
         {
             if (e.Document != null && _attached.Remove(e.Document))
             {
-                e.Document.CommandEnded -= OnCommandEnded;
+                Detach(e.Document);
+            }
+
+            if (e.Document != null)
+            {
+                ProjectShareStore.Forget(e.Document);
             }
 
             if (ReferenceEquals(_pending, e.Document))
             {
                 _pending = null;
-            }
-
-            if (_sent.HasValue && ReferenceEquals(_sent.Value.Doc, e.Document))
-            {
-                _sent = null;
             }
         }
 
@@ -174,29 +185,11 @@ namespace TPArch.Module.Project.Services
                 candidates.Add(new ShareCandidate(group.Key, string.Equals(files, main, StringComparison.OrdinalIgnoreCase) ? main : $"{main} ({files})"));
             }
 
-            List<string> lines = plan.Pending.SelectMany(t => t.Lines).Distinct().ToList();
-            string from = string.Join(", ", plan.Pending.Select(t => t.From.Name).Distinct());
+            // Mọi cập nhật (kể cả thiết lập chưa đụng bản vẽ) chỉ BÁO; người dùng bấm icon mới ghi (03/12).
+            List<ShareTake> takes = plan.Pending.Concat(plan.Quiet).ToList();
+            List<string> lines = takes.SelectMany(t => t.Lines).Distinct().ToList();
+            string from = string.Join(", ", takes.Select(t => t.From.Name).Distinct());
             ShareUiState.Set(self.Share != null, self.Share?.MainName ?? string.Empty, lines, from, candidates);
-
-            if (plan.Quiet.Count == 0)
-            {
-                _sent = null;
-                return;
-            }
-
-            string key = string.Join("|", plan.Quiet.Select(t => t.Section + "=" + t.Hash));
-            if (_sent.HasValue && ReferenceEquals(_sent.Value.Doc, doc) && _sent.Value.Key == key)
-            {
-                return; // đã gửi mà vẫn còn (lệnh lỗi / bị hủy) → không gửi lặp
-            }
-
-            if (BlockEditState.IsEditing())
-            {
-                return;
-            }
-
-            _sent = (doc, key);
-            EditSync.SendFollowUp(doc, ProjectCommandNames.ShareSync, activate: false); // thiết lập chưa đụng bản vẽ: ngầm (câu 2b)
         }
     }
 }

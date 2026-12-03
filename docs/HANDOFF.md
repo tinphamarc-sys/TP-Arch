@@ -4,9 +4,10 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (03/12): BỘ DỮ LIỆU CHUNG file tổng + xref — DS1–DS6 đã code** (nhánh `claude/du-lieu-chung`, PR #72; spec `docs/specs/project/project-share.md`, 6 câu + mục BẮT BUỘC).
-Core `ProjectShare` / `ProjectShareRules`; Project `ProjectShareStore`, `ProjectShareWatcher`, icon `ShareChip`, lệnh `TPA_SHARE_ASSIGN / _APPLY / _SYNC`; Walls `TPA_WALL_TYPES_SYNC`. Test 1817, build
-2021 + 2025. Người dùng nói TỰ THỬ — AI không chạy AutoCAD; chờ F 1330–1338.
+**Mới nhất (03/12): BỘ DỮ LIỆU CHUNG file tổng + xref** (nhánh `claude/du-lieu-chung`, PR #72; spec `docs/specs/project/project-share.md`). Lượt 3 (người dùng thử KIMTON_T3:
+lưới chuẩn hóa không được nhận, không cập nhật hai chiều; chốt lại: đồng bộ CHỈ ghi thông số, mọi cập nhật báo → bấm, không vẽ lại / không chép đè): bỏ đồng bộ ngầm + vẽ lại,
+mục mặc định không vào bộ, giờ sửa ghi cùng lệnh (`EnvelopeStore` → `ProjectShareRules.Touch`) + theo dõi trong phiên (`Clock`), nhận bộ / chuẩn hóa xref chỉ điền mục chưa có,
+kiểu gộp theo mã, icon đề xuất nhận lưới đã vẽ khi thông tin lưới trống. Test 1822, build 2021 + 2025. AI không chạy AutoCAD — chờ F 1330–1338 (viết lại).
 
 **02/12, Codex: SỬA LỖI BUILD TRÊN PR #69.** Check `release` báo CS1503 do hàm flush còn gọi overload `Database` đã bị xóa trong lần sửa trước. Đã khôi phục helper dùng dưới `Document.LockDocument`; chưa chạy lại build / test / AutoCAD, chờ CI trên commit mới.
 

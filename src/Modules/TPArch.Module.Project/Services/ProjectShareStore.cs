@@ -6,6 +6,8 @@ using System.Text.RegularExpressions;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Core.Grids;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
@@ -23,6 +25,9 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>File trên ổ đĩa đã đọc (đường dẫn → giờ sửa file + bộ) — không đọc lại file chưa đổi.</summary>
         private static readonly Dictionary<string, (DateTime Written, ShareFile? File)> DiskCache = new Dictionary<string, (DateTime, ShareFile?)>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Giờ sửa từng mục của bản vẽ đang mở, theo dõi trong phiên (<see cref="ProjectShareRules.Clock"/>).</summary>
+        private static readonly Dictionary<Document, List<ShareSection>> Seen = new Dictionary<Document, List<ShareSection>>();
 
         /// <summary>Bộ + bản ghi của một bản vẽ. <paramref name="changedUtc"/> = giờ của thay đổi chưa ghi dấu.</summary>
         public static ShareFile Read(Transaction tr, Database db, string path, DateTime changedUtc)
@@ -92,16 +97,14 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        /// <summary>Giờ thay đổi chưa ghi dấu của bản vẽ đang mở: đang có sửa chưa lưu (bản vẽ hiện hành) hoặc chưa lưu lần nào → bây giờ; còn lại → giờ lưu gần nhất.</summary>
+        /// <summary>
+        /// Giờ của thay đổi chưa ghi dấu khi lần đầu xem bản vẽ: giờ lưu gần nhất (chưa lưu lần nào → bây giờ). Sửa trong phiên lấy giờ theo dõi (<see cref="ReadTracked"/>) — KHÔNG
+        /// dùng "bản vẽ đang có sửa" (mọi thao tác vẽ đều làm bản vẽ có sửa → file đang xem luôn thắng, không nhận được cập nhật từ file kia — lỗi 03/12).
+        /// </summary>
         public static DateTime ChangedOf(Document doc)
         {
             try
             {
-                if (ReferenceEquals(doc, AcApp.DocumentManager.MdiActiveDocument) && Convert.ToInt32(AcApp.GetSystemVariable("DBMOD"), System.Globalization.CultureInfo.InvariantCulture) != 0)
-                {
-                    return DateTime.UtcNow;
-                }
-
                 string path = PathOf(doc);
                 return path.Length == 0 ? DateTime.UtcNow : File.GetLastWriteTimeUtc(path);
             }
@@ -112,6 +115,19 @@ namespace TPArch.Module.Project.Services
         }
 
         public static ShareFile ReadDocument(Document doc) => doc.ReadOnly(tr => Read(tr, doc.Database, PathOf(doc), ChangedOf(doc)));
+
+        /// <summary>Bản vẽ đang mở kèm giờ sửa từng mục theo dõi trong phiên (sửa vừa thấy = bây giờ).</summary>
+        public static ShareFile ReadTracked(Document doc)
+        {
+            ShareFile file = ReadDocument(doc);
+            Seen.TryGetValue(doc, out List<ShareSection>? seen);
+            List<ShareSection> sections = ProjectShareRules.Clock(file, seen, DateTime.UtcNow);
+            Seen[doc] = sections;
+            return ProjectShareRules.WithSections(file, sections);
+        }
+
+        /// <summary>Quên giờ theo dõi (bản vẽ đóng, hoặc vừa ghi dấu — lần xem sau đọc dấu đã ghi).</summary>
+        public static void Forget(Document doc) => Seen.Remove(doc);
 
         /// <summary>Các file đang mở khác (tab bên cạnh) — chỉ đọc.</summary>
         public static List<ShareFile> OpenDocuments(Document self)
@@ -126,7 +142,7 @@ namespace TPArch.Module.Project.Services
 
                 try
                 {
-                    result.Add(ReadDocument(doc));
+                    result.Add(ReadTracked(doc));
                 }
                 catch (System.Exception ex)
                 {
@@ -318,11 +334,17 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         public static (ShareFile Self, List<ShareFile> Open, SharePlan Plan) Evaluate(Document doc)
         {
-            ShareFile self = ReadDocument(doc);
+            ShareFile self = ReadTracked(doc);
             List<ShareFile> open = OpenDocuments(doc);
             if (self.Share is null)
             {
-                return (self, open, new SharePlan());
+                var alone = new SharePlan();
+                if (DrawnGrid(doc, self) is ShareTake drawn)
+                {
+                    alone.Pending.Add(drawn);
+                }
+
+                return (self, open, alone);
             }
 
             var others = new List<ShareFile>(open);
@@ -334,24 +356,52 @@ namespace TPArch.Module.Project.Services
                 plan = ProjectShareRules.Plan(self, others, UsedTypes(doc));
             }
 
+            if (DrawnGrid(doc, self) is ShareTake grid)
+            {
+                // Lưới đã vẽ trong chính bản vẽ này là việc của người dùng — ưu tiên hơn lưới của file khác.
+                plan.Pending.RemoveAll(x => x.Section == ProjectShareRules.Grid);
+                plan.Quiet.RemoveAll(x => x.Section == ProjectShareRules.Grid);
+                plan.Pending.Add(grid);
+            }
+
             return (self, open, plan);
         }
 
-        /// <summary>Mọi mục của <paramref name="source"/> khác <paramref name="self"/> (nhận nguyên bộ — câu 4).</summary>
-        public static List<ShareTake> AllFrom(ShareFile self, ShareFile source)
+        /// <summary>
+        /// Lưới trục ĐÃ VẼ trong bản vẽ mà thông tin lưới của tool còn trống (lưới mặc định — vd. bị lưới chưa thiết lập của file khác chép đè trước bản sửa 03/12): đề xuất nhận
+        /// lưới đã vẽ làm thông tin lưới (bấm mới ghi; chỉ ghi thông số, không vẽ lại). Không có lưới đã vẽ → null.
+        /// </summary>
+        public static ShareTake? DrawnGrid(Document doc, ShareFile self)
         {
-            var takes = new List<ShareTake>();
-            Dictionary<string, string> mine = ProjectShareRules.Hashes(self.Records);
-            foreach (KeyValuePair<string, string> section in ProjectShareRules.Hashes(source.Records))
+            try
             {
-                if (!mine.TryGetValue(section.Key, out string? hash) || hash != section.Value)
+                if (ProjectShareRules.Part(self.Records, ProjectShareRules.Grid) != null)
                 {
-                    takes.Add(new ShareTake(section.Key, source, section.Value, ProjectShareRules.Modified(source, section.Key, section.Value),
-                        ProjectShareRules.Describe(section.Key, self.Records, source.Records, null).Lines));
+                    return null;
                 }
-            }
 
-            return takes;
+                Database db = doc.Database;
+                GridSystem? drawn = doc.ReadOnly(tr => GridReader.InModel(tr, db).Select(g => g.Grid.System).Where(s => !XrefGrid.IsEmpty(s))
+                    .OrderByDescending(s => s.Axes.Count).FirstOrDefault());
+                if (drawn is null)
+                {
+                    return null;
+                }
+
+                ProjectModel project = ProjectShareRules.Project(self.Records)?.Clone() ?? new ProjectModel();
+                project.Grid = drawn.Clone();
+                var records = new Dictionary<string, DataEnvelope>(StringComparer.Ordinal) { [ProjectStorage.Key] = ProjectStorage.Serializer.Wrap(project) };
+                var from = new ShareFile(self.Name, self.Path, self.Share, records, DateTime.UtcNow);
+                string hash = ProjectShareRules.Hashes(records).TryGetValue(ProjectShareRules.Grid, out string? h) ? h : string.Empty;
+                string names = string.Join(", ", drawn.Axes.Select(a => a.Name).Take(10));
+                return new ShareTake(ProjectShareRules.Grid, from, hash, DateTime.UtcNow.Ticks,
+                    new[] { $"Lưới trục: nhận lưới đã vẽ trong bản vẽ ({drawn.Axes.Count} trục: {names})" });
+            }
+            catch (System.Exception ex)
+            {
+                ProjectRuntime.Logger?.Warn("Bộ dữ liệu chung: không đọc được lưới đã vẽ — " + ex.Message);
+                return null;
+            }
         }
 
         /// <summary>Bộ của file ở <paramref name="selfPath"/> khi nhận bộ của <paramref name="source"/>: cùng mã, file chính + file nguồn theo đường dẫn tương đối.</summary>
@@ -362,8 +412,8 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>
-        /// Chuẩn hóa xref (DS6): tab xref vừa mở nhận bộ của file tổng — file tổng chưa có bộ thì lập (chỉ dữ liệu, không đổi bản vẽ). Xref đã có bộ KHÁC → giữ (người dùng tự đổi bằng
-        /// icon). Lỗi → ghi log, tab vẫn mở bình thường.
+        /// Chuẩn hóa xref (DS6): tab xref vừa mở nhận bộ của file tổng — file tổng chưa có bộ thì lập (chỉ dữ liệu, không đổi bản vẽ). Xref chỉ nhận mục CHƯA CÓ (+ kiểu gộp theo mã);
+        /// mục xref đã có giữ nguyên — khác file tổng thì icon Đồng bộ báo ở bên cũ hơn (người dùng 03/12: không chép đè). Xref đã có bộ → giữ. Lỗi → ghi log, tab vẫn mở.
         /// </summary>
         public static void JoinXref(Document master, Document xref)
         {
@@ -388,13 +438,15 @@ namespace TPArch.Module.Project.Services
                     return;
                 }
 
-                List<ShareTake> takes = AllFrom(self, main);
+                List<ShareTake> takes = ProjectShareRules.JoinTakes(self, main);
                 ProjectShare joined = JoinFrom(self.Path, main);
                 using (xref.LockDocument())
                 {
                     Database xdb = xref.Database;
-                    xdb.Run(tr => Write(tr, xdb, self, takes, joined));
+                    xdb.Run(tr => Write(tr, xdb, self, takes, joined, self.ChangedUtc));
                 }
+
+                Forget(xref);
             }
             catch (System.Exception ex)
             {
@@ -403,9 +455,11 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>
-        /// Ghi các mục lấy về vào bản vẽ (trong giao dịch của lệnh) + đóng dấu bộ. <paramref name="share"/> = bộ của file sau khi ghi (null = giữ bộ đang có). Trả tên mục đã ghi.
+        /// Ghi các mục lấy về vào bản vẽ (trong giao dịch của lệnh) + đóng dấu bộ. CHỈ ghi thông số (bản ghi NOD) — không vẽ lại, không đổi tên block (người dùng 03/12: "tuyệt đối
+        /// không được vẽ lại bất cứ thứ gì"). <paramref name="share"/> = bộ của file sau khi ghi (null = giữ bộ đang có; file chưa có bộ → không đóng dấu); mục khác bên kia mà không lấy
+        /// mang giờ <paramref name="changedUtc"/>. Trả tên mục đã ghi.
         /// </summary>
-        public static List<string> Write(Transaction tr, Database db, ShareFile self, IReadOnlyList<ShareTake> takes, ProjectShare? share)
+        public static List<string> Write(Transaction tr, Database db, ShareFile self, IReadOnlyList<ShareTake> takes, ProjectShare? share, DateTime changedUtc)
         {
             var written = new List<string>();
             (Dictionary<string, DataEnvelope> records, ProjectModel? project) = ProjectShareRules.Merge(self.Records, takes);
@@ -416,13 +470,17 @@ namespace TPArch.Module.Project.Services
 
             if (project != null)
             {
-                ProjectService.Write(tr, db, project); // mã dự án đổi → block tool đổi tên theo (đã có)
+                ProjectService.WriteData(tr, db, project); // mã dự án đổi: chỉ nhớ mã cũ (block cũ vẫn nhận ra), không đổi tên block
             }
 
             written.AddRange(takes.Select(t => ProjectShareRules.Title(t.Section)).Distinct());
-            ShareFile after = Read(tr, db, self.Path, DateTime.UtcNow);
-            ProjectShare stamped = ProjectShareRules.Stamp(share ?? self.Share ?? throw new InvalidOperationException("Bản vẽ chưa có bộ dữ liệu."), after.Records, takes, DateTime.UtcNow);
-            EnvelopeStore.WriteNamed(tr, db, ProjectShareStorage.Key, ProjectShareStorage.Serializer.Wrap(stamped));
+            if ((share ?? self.Share) is ProjectShare current)
+            {
+                ShareFile after = Read(tr, db, self.Path, changedUtc);
+                ProjectShare stamped = ProjectShareRules.Stamp(current, after.Records, takes, changedUtc);
+                EnvelopeStore.WriteNamed(tr, db, ProjectShareStorage.Key, ProjectShareStorage.Serializer.Wrap(stamped));
+            }
+
             return written;
         }
     }

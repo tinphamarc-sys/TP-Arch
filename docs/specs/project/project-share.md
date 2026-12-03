@@ -22,6 +22,23 @@
 | 5 | File B biết file A (cùng bộ) vừa đổi bằng cách nào? | So với: (1) **tab đang mở** cùng bộ; (2) **xref đang gắn** trong file (AutoCAD đã nạp sẵn); (3) **file đã lấy bộ lần trước** — nhớ đường dẫn TƯƠNG ĐỐI, lúc mở chỉ ĐỌC file đó trên ổ đĩa (không mở tab, không ghi). Mở riêng xref ở máy khác vẫn biết; copy cả thư mục dự án vẫn đúng. |
 | 6 | Hai file cùng sửa một thứ trước khi đồng bộ? | **Bên sửa sau cùng thắng**, không hỏi. NHƯNG (người dùng nhấn mạnh): đồng bộ chỉ là đồng bộ THÔNG TIN — **nghiêm cấm tool tự sửa bản vẽ**; tool chỉ thông báo + đề xuất, người dùng bấm đồng ý mới sửa; không chặn, không tự hoàn tác thao tác của người dùng (AGENTS.md mục 29). |
 
+## Người dùng chốt lại sau lần thử đầu (03/12, lượt 3 — THAY câu 2a, 2b, 4, 6 ở trên chỗ khác nhau)
+
+> "tool không được can thiệp vào thao tác vẽ của người dùng … tôi mở file xref lên, tôi chuẩn hóa / vẽ hoặc quét lưới trục thì tool sẽ ghi nhận vào tool, tôi bấm Ctrl+S file này,
+> thông tin chung mới sẽ được lưu lại, sau đó tôi qua bên file gốc / hoặc file cad khác sẽ báo có cập nhật thông tin vào tool => bấm cập nhật thì ghi thông tin vào tool, tuyệt đối
+> không được vẽ lại bất cứ thứ gì, hoặc ngăn cản, undo thao tác của người dùng, thông tin chung là chỉ lưu thông số."
+
+- **Đồng bộ = CHỈ GHI THÔNG SỐ.** Bấm cập nhật (icon Đồng bộ) → ghi thông tin vào dữ liệu tool của file; KHÔNG vẽ lại gì (không ⟳, không áp kiểu, không đổi tên block khi mã dự án
+  đổi — block mang mã cũ vẫn được nhận ra). Bản vẽ theo thông số mới khi người dùng TỰ bấm ⟳.
+- **Mọi cập nhật đều báo rồi chờ bấm** (bỏ đồng bộ ngầm câu 2b): icon sáng, rê chuột thấy dòng thay đổi, bấm mới ghi. Tool không tự gửi lệnh nào.
+- **Không chép đè**: mục CHƯA THIẾT LẬP (lưới mặc định 3 × 3, chưa có tầng, thông tin trống) không phải mục của bộ — không bao giờ đè lên mục thật của file khác. Nhận bộ / chuẩn
+  hóa xref chỉ điền mục file chưa có; mục hai bên khác nhau → bên cũ hơn được báo. Kiểu gộp theo mã (nhận kiểu mới / kiểu đổi, không xóa kiểu chỉ file này có). Chuẩn hóa xref
+  không còn chép một chiều toàn bộ TPA_PROJECT / ⚙ / kiểu từ file tổng sang xref (mở tab, Cập nhật xref), Xong không còn chép kiểu / lưới thẳng vào file tổng — đi qua icon.
+- **Hai chiều, sửa sau cùng thắng**: giờ sửa từng mục ghi CÙNG lệnh làm đổi (một bước UNDO); giờ sửa trong phiên theo dõi trong bộ nhớ — không dùng "bản vẽ đang có sửa" (lỗi:
+  file đang xem luôn thắng nên không nhận được cập nhật từ file kia).
+- **Lưới đã vẽ mà thông tin lưới trống** (file bị lưới chưa thiết lập của file khác chép đè trước bản sửa này — KIMTON_T3_MB): icon báo "Lưới trục: nhận lưới đã vẽ trong bản vẽ (n
+  trục)", bấm → thông tin lưới = lưới đang vẽ (không vẽ lại).
+
 ## BẮT BUỘC: file CAD vẫn là file CAD bình thường (người dùng 03/12, lưu ý trước khi làm)
 
 > "Toàn bộ file cad khi có thêm thông tin không được gây lỗi trong mọi trường hợp, với mọi máy tính, với người không có tool, file cad này hoàn toàn là một file cad bình thường."
@@ -61,11 +78,17 @@ Thuộc loại (a) → dòng chờ trên icon. Mô tả từng dòng bằng ch�
 - Core `Project/ProjectShare.cs`: `ProjectShare` (`TPA_SHARE`), `ProjectShareRules` (tách mục, dấu, so bộ `Plan`, ghép `Merge`, đóng dấu `Stamp`, lập / nhận bộ `Create` / `Join`, mô tả dòng thay đổi,
   đường dẫn tương đối) — test `ProjectShareTests`. Giờ của thay đổi chưa đóng dấu: bản vẽ đang xem có sửa chưa lưu → bây giờ; còn lại → giờ lưu file.
 - Project `Services/ProjectShareStore` (đọc tab / xref đang gắn / file trên ổ đĩa — chỉ đọc, file đám mây chưa tải về bỏ qua, nhớ theo giờ sửa file; ghi trong lệnh), `ProjectShareWatcher`
-  (đổi bản vẽ, sau lệnh TPA_ / lưu / xref → so lúc rảnh), `ShareUiState`, icon `Views/ShareChip`; lệnh `TPA_SHARE_ASSIGN`, `TPA_SHARE_APPLY`, `TPA_SHARE_SYNC` (ngầm).
-- Vẽ lại sau khi bấm: kiểu tường / cửa → `TPA_WALL_TYPES_SYNC` (Walls, mới — như bảng kiểu áp khi OK); tầng, lưới, mã dự án, kiểu cột / dầm / sàn → chuỗi ⟳ Cập nhật tất cả. Gửi nối tiếp
-  (`EditSync.SendFollowUp`).
+  (đổi bản vẽ, sau lệnh TPA_ / lưu / xref → so lúc rảnh), `ShareUiState`, icon `Views/ShareChip`; lệnh `TPA_SHARE_ASSIGN`, `TPA_SHARE_APPLY` (`TPA_SHARE_SYNC` ngầm đã bỏ ở lượt 3).
+- ~~Vẽ lại sau khi bấm~~ — BỎ ở lượt 3 (người dùng 03/12: đồng bộ chỉ ghi thông số, không vẽ lại).
 - Chuẩn hóa xref (DS6): mở tab → file tổng chưa có bộ thì lập, xref chưa có bộ thì nhận bộ của file tổng (`ProjectShareStore.JoinXref`); chép một chiều cũ vẫn giữ.
 - Chưa kiểm (người dùng tự thử): toàn bộ phần AutoCAD; accoreconsole AUDIT / Save As 2013 của mục BẮT BUỘC chưa chạy (bản ghi là XRecord chữ như `TPA_PROJECT`).
+
+## Ghi chú khi sửa (03/12, lượt 3)
+
+- Gốc lỗi KIMTON_T3 (đọc bản chép bằng accoreconsole): KIMTON_T3_MB có lưới tool 9 trục đã vẽ (A–D, 1'–4) nhưng thông tin lưới = lưới mặc định 1–4 × A–C của file tổng (file tổng
+  chưa dựng lưới, chưa lưu dữ liệu tool) — do mở tab chuẩn hóa chép một chiều TPA_PROJECT của file tổng sang xref. ⟳ lúc đó sẽ vẽ lại lưới về 7 trục mặc định.
+- Core: `Part` bỏ mục mặc định; `Clock` / `WithSections` (giờ theo dõi), `Touch` (giờ ghi cùng lệnh — `EnvelopeStore.WriteNamed`), `JoinTakes` (chỉ mục chưa có + kiểu),
+  `Merge` gộp kiểu theo mã. Module: `ProjectShareStore.ReadTracked` / `DrawnGrid`, `ProjectService.WriteData`; bỏ `TPA_SHARE_SYNC`, `TPA_WALL_TYPES_SYNC`.
 
 ## Chặng
 

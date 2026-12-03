@@ -229,9 +229,20 @@ namespace TPArch.Core.Project
                         return null;
                     }
 
-                    return section == Info ? JsonCodec.Serialize(new InfoPart(project))
-                        : section == Levels ? JsonCodec.Serialize(new LevelsPart(project))
-                        : JsonCodec.Serialize(project.Grid);
+                    // Mục chưa ai thiết lập (khung công trình mới: lưới mặc định 3 × 3, chưa có tầng, thông tin trống) = KHÔNG có — không bao giờ chép đè lên mục thật của file
+                    // khác (người dùng 03/12: lưới mặc định của file tổng đã đè lưới đã chuẩn hóa của xref).
+                    if (section == Info)
+                    {
+                        string info = JsonCodec.Serialize(new InfoPart(project));
+                        return info == DefaultInfo.Value ? null : info;
+                    }
+
+                    if (section == Levels)
+                    {
+                        return project.Levels.Count == 0 ? null : JsonCodec.Serialize(new LevelsPart(project));
+                    }
+
+                    return Grids.XrefGrid.IsEmpty(project.Grid) ? null : JsonCodec.Serialize(project.Grid);
                 }
 
                 return records.TryGetValue(section, out DataEnvelope? envelope) && Valid(section, envelope) ? envelope.Type + "|" + envelope.Payload : null;
@@ -241,6 +252,8 @@ namespace TPArch.Core.Project
                 return null;
             }
         }
+
+        private static readonly Lazy<string> DefaultInfo = new Lazy<string>(() => JsonCodec.Serialize(new InfoPart(new ProjectModel())));
 
         /// <summary>Khung công trình đã lưu; không có / hỏng → null.</summary>
         public static ProjectModel? Project(IReadOnlyDictionary<string, DataEnvelope>? records)
@@ -291,7 +304,119 @@ namespace TPArch.Core.Project
         public static long Modified(ShareFile file, string section, string hash)
         {
             ShareSection? stamped = file.Share?.Section(section);
-            return stamped != null && stamped.Hash == hash && stamped.Modified > 0 ? stamped.Modified : file.ChangedUtc.ToUniversalTime().Ticks;
+            return stamped != null && stamped.Hash == hash && stamped.Modified > 0 ? stamped.Modified : Unstamped(file, stamped);
+        }
+
+        /// <summary>Giờ của thay đổi chưa đóng dấu: giờ lưu file, không sớm hơn lần tool ghi dấu mục đó (sửa xảy ra SAU lần ghi dấu).</summary>
+        private static long Unstamped(ShareFile file, ShareSection? stamped) => Math.Max(file.ChangedUtc.ToUniversalTime().Ticks, (stamped?.Modified ?? 0) + 1);
+
+        /// <summary>
+        /// Giờ sửa từng mục của bản vẽ ĐANG MỞ, theo dõi trong phiên (người dùng 03/12: sửa ở file này, Ctrl+S, sang file kia thấy báo cập nhật — hai chiều): dấu như lần xem
+        /// trước → giữ giờ lần trước; khớp dấu đã ghi trong file → giờ đã ghi; lần đầu xem (<paramref name="seen"/> null) → giờ lưu file; dấu mới so với lần xem trước → bây giờ
+        /// (vừa sửa). Không dựa vào "bản vẽ đang có sửa chưa lưu" — mọi thao tác vẽ đều làm bản vẽ "có sửa", làm file đang xem luôn thắng.
+        /// </summary>
+        public static List<ShareSection> Clock(ShareFile file, IReadOnlyList<ShareSection>? seen, DateTime nowUtc)
+        {
+            var result = new List<ShareSection>();
+            foreach (KeyValuePair<string, string> hash in Hashes((file ?? throw new ArgumentNullException(nameof(file))).Records))
+            {
+                ShareSection? before = seen?.FirstOrDefault(s => s.Key == hash.Key);
+                ShareSection? stamped = file.Share?.Section(hash.Key);
+                long time = before != null && before.Hash == hash.Value ? before.Modified
+                    : stamped != null && stamped.Hash == hash.Value && stamped.Modified > 0 ? stamped.Modified
+                    : seen is null ? Unstamped(file, stamped)
+                    : Math.Max(nowUtc.ToUniversalTime().Ticks, (stamped?.Modified ?? 0) + 1);
+                result.Add(new ShareSection { Key = hash.Key, Hash = hash.Value, Modified = time });
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Tool vừa ghi bản ghi <paramref name="recordKey"/> của bộ (trong lệnh của người dùng): mục đổi dấu → giờ = bây giờ; mục thành trống → bỏ. Trả bộ mới, hoặc null nếu không đổi /
+        /// bản ghi không thuộc bộ. Ghi cùng giao dịch với lệnh → một bước UNDO (không ghi lúc lưu — Ctrl+Z sau Ctrl+S không phải bấm thêm).
+        /// </summary>
+        public static ProjectShare? Touch(ProjectShare share, string recordKey, DataEnvelope envelope, DateTime nowUtc)
+        {
+            if (share is null || !RecordKeys.Contains(recordKey))
+            {
+                return null;
+            }
+
+            var records = new Dictionary<string, DataEnvelope>(StringComparer.Ordinal) { [recordKey] = envelope };
+            IEnumerable<string> sections = recordKey == ProjectStorage.Key ? new[] { Info, Levels, Grid } : new[] { recordKey };
+            ProjectShare next = share.Clone();
+            bool changed = false;
+            foreach (string section in sections)
+            {
+                string? part = Part(records, section);
+                ShareSection? old = next.Section(section);
+                if (part is null)
+                {
+                    changed |= old != null && next.Sections.Remove(old);
+                    continue;
+                }
+
+                string hash = DeployFingerprint.Hash(part);
+                if (old != null && old.Hash == hash)
+                {
+                    continue;
+                }
+
+                long time = Math.Max(nowUtc.ToUniversalTime().Ticks, (old?.Modified ?? 0) + 1);
+                if (old is null)
+                {
+                    next.Sections.Add(new ShareSection { Key = section, Hash = hash, Modified = time });
+                }
+                else
+                {
+                    old.Hash = hash;
+                    old.Modified = time;
+                }
+
+                changed = true;
+            }
+
+            return changed ? next : null;
+        }
+
+        /// <summary>Bản <paramref name="file"/> mang giờ sửa theo <see cref="Clock"/> (file chưa có bộ → giữ nguyên).</summary>
+        public static ShareFile WithSections(ShareFile file, IEnumerable<ShareSection> sections)
+        {
+            if (file?.Share is null)
+            {
+                return file!;
+            }
+
+            ProjectShare share = file.Share.Clone();
+            share.Sections = sections.Select(s => new ShareSection { Key = s.Key, Hash = s.Hash, Modified = s.Modified }).ToList();
+            return new ShareFile(file.Name, file.Path, share, file.Records, file.ChangedUtc);
+        }
+
+        /// <summary>
+        /// Mục lấy khi file nhận bộ của <paramref name="source"/> (gán bộ / chuẩn hóa xref): CHỈ mục file này chưa có + kiểu (gộp theo mã, không mất kiểu nào). Mục hai bên cùng có
+        /// mà khác nhau → không chép đè; sau khi vào bộ, bên sửa sau cùng được báo ở file kia (icon Đồng bộ) — người dùng bấm mới ghi.
+        /// </summary>
+        public static List<ShareTake> JoinTakes(ShareFile self, ShareFile source)
+        {
+            var takes = new List<ShareTake>();
+            Dictionary<string, string> mine = Hashes(self.Records);
+            foreach (KeyValuePair<string, string> section in Hashes(source.Records))
+            {
+                bool missing = !mine.TryGetValue(section.Key, out string? hash);
+                if (missing || (IsTypeSection(section.Key) && hash != section.Value))
+                {
+                    List<string> lines = Describe(section.Key, self.Records, source.Records, null).Lines;
+                    if (!missing && lines.Count == 0)
+                    {
+                        continue; // kiểu bên kia đều đã có ở đây
+                    }
+
+                    takes.Add(new ShareTake(section.Key, source, section.Value, Modified(source, section.Key, section.Value), lines));
+                }
+            }
+
+            return takes;
         }
 
         /// <summary>
@@ -341,6 +466,11 @@ namespace TPArch.Core.Project
                 }
 
                 (bool drawing, List<string> lines) = Describe(section, self.Records, best.Value.File.Records, usedTypes);
+                if (IsTypeSection(section) && lines.Count == 0)
+                {
+                    continue; // bên kia chỉ thiếu kiểu của file này — gộp theo mã nên không có gì để lấy
+                }
+
                 var take = new ShareTake(section, best.Value.File, best.Value.Hash, best.Value.Time, lines);
                 (drawing ? plan.Pending : plan.Quiet).Add(take);
             }
@@ -384,11 +514,45 @@ namespace TPArch.Core.Project
 
                 if (take.From.Records.TryGetValue(take.Section, out DataEnvelope? envelope) && Valid(take.Section, envelope))
                 {
-                    records[take.Section] = envelope;
+                    records[take.Section] = IsTypeSection(take.Section) && mine.TryGetValue(take.Section, out DataEnvelope? own) && Valid(take.Section, own)
+                        ? UnionTypes(take.Section, envelope!, own!)
+                        : envelope!;
                 }
             }
 
             return (records, project);
+        }
+
+        /// <summary>Kiểu của bên kia (mới hơn) + kiểu chỉ file này có (khác mã và khác tên) — không bao giờ mất kiểu đang dùng.</summary>
+        private static DataEnvelope UnionTypes(string section, DataEnvelope theirs, DataEnvelope mine)
+        {
+            DataEnvelope Union<TSet, TItem>(EnvelopeSerializer<TSet> serializer, Func<TSet, List<TItem>> items, Func<TItem, string> id, Func<TItem, string> code)
+            {
+                TSet result = serializer.Unwrap(theirs);
+                List<TItem> list = items(result);
+                var ids = new HashSet<string>(list.Select(id), StringComparer.Ordinal);
+                var codes = new HashSet<string>(list.Select(code).Where(c => !string.IsNullOrEmpty(c)), StringComparer.OrdinalIgnoreCase);
+                foreach (TItem item in items(serializer.Unwrap(mine)))
+                {
+                    if (!string.IsNullOrEmpty(id(item)) && !ids.Contains(id(item)) && (string.IsNullOrEmpty(code(item)) || !codes.Contains(code(item))))
+                    {
+                        ids.Add(id(item));
+                        list.Add(item);
+                    }
+                }
+
+                return serializer.Wrap(result);
+            }
+
+            switch (section)
+            {
+                case WallTypeStorage.Key: return Union(WallTypeStorage.Serializer, s => s.Types, t => t.Id, t => t.Code);
+                case DoorTypeStorage.Key: return Union(DoorTypeStorage.Serializer, s => s.Types, t => t.Id, t => t.Code);
+                case ColumnTypeStorage.Key: return Union(ColumnTypeStorage.Serializer, s => s.Types, t => t.Id, t => t.Code);
+                case BeamTypeStorage.Key: return Union(BeamTypeStorage.Serializer, s => s.Types, t => t.Id, t => t.Code);
+                case SlabTypeStorage.Key: return Union(SlabTypeStorage.Serializer, s => s.Types, t => t.Id, t => t.Code);
+                default: return theirs;
+            }
         }
 
         /// <summary>
@@ -481,11 +645,14 @@ namespace TPArch.Core.Project
                             continue;
                         }
 
+                        if (!inB)
+                        {
+                            continue; // kiểu chỉ file này có: giữ (gộp theo mã)
+                        }
+
                         bool used = usedTypes != null && usedTypes.Contains(id);
                         drawing |= used;
-                        string code = inB ? right.Code : left.Code;
-                        lines.Add(!inA ? $"{name} {code}: thêm" : !inB ? $"{name} {code}: bỏ" + (used ? " (đang dùng)" : string.Empty)
-                            : $"{name} {code}: đổi" + (used ? " (đang dùng)" : string.Empty));
+                        lines.Add(!inA ? $"{name} {right.Code}: thêm" : $"{name} {right.Code}: đổi" + (used ? " (đang dùng)" : string.Empty));
                     }
 
                     return (drawing, lines);

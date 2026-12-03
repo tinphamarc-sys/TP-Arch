@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TPArch.Core.Grids;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
@@ -180,5 +181,123 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(@"D:\DA\b.dwg", ProjectShareRules.Resolve(@"D:\DA\a.dwg", @"D:/DA/x/../b.dwg"));
             Assert.Equal("MB.dwg", ProjectShareRules.Relative(@"D:\DA\TONG.dwg", @"D:\DA\MB.dwg"));
         }
+
+        private static ProjectModel WithGrid(ProjectModel project, int vertical)
+        {
+            project.Grid = GridMigration.FromAxisGrid(new AxisGrid
+            {
+                Vertical = GridSpacing.ToAxes(Enumerable.Repeat(3000.0, vertical - 1).ToArray(), GridNames.Numbers(vertical)),
+                Horizontal = GridSpacing.ToAxes(new[] { 4000.0, 4000.0, 4000.0 }, GridNames.Letters(4)),
+            });
+            return project;
+        }
+
+        [Fact]
+        public void Unset_Default_Grid_Never_Overwrites_A_Real_Grid()
+        {
+            // 03/12 (KIMTON_T3): file tổng chưa dựng lưới (lưới mặc định 3 × 3), xref đã chuẩn hóa lưới thật → lưới mặc định KHÔNG phải mục của bộ.
+            Dictionary<string, DataEnvelope> master = Records(Project());
+            Assert.False(ProjectShareRules.Hashes(master).ContainsKey(ProjectShareRules.Grid));
+            Assert.False(ProjectShareRules.Hashes(Records(new ProjectModel())).ContainsKey(ProjectShareRules.Info));
+            Assert.False(ProjectShareRules.Hashes(Records(new ProjectModel())).ContainsKey(ProjectShareRules.Levels));
+
+            Dictionary<string, DataEnvelope> xref = Records(WithGrid(Project(), 5));
+            ProjectShare share = ProjectShareRules.Create("TONG.dwg", master, T0);
+            ShareFile masterFile = File("TONG.dwg", share, master, T0.AddHours(5));
+            ShareFile xrefFile = File("MB.dwg", ProjectShareRules.Join(masterFile, "TONG.dwg", "TONG.dwg"), xref, T0.AddHours(1));
+
+            Assert.Empty(ProjectShareRules.JoinTakes(xrefFile, masterFile));
+            Assert.True(ProjectShareRules.Plan(xrefFile, new[] { masterFile }, null).Empty);
+
+            // Ngược lại: file tổng được báo nhận lưới của xref (chưa có → lấy).
+            SharePlan plan = ProjectShareRules.Plan(masterFile, new[] { xrefFile }, null);
+            ShareTake grid = Assert.Single(plan.Pending);
+            Assert.Equal(ProjectShareRules.Grid, grid.Section);
+            Assert.Equal(9, ProjectShareRules.Merge(master, plan.Pending).Project!.Grid.Axes.Count);
+        }
+
+        [Fact]
+        public void Join_Fills_Only_Missing_Sections_And_Unions_Types()
+        {
+            Dictionary<string, DataEnvelope> master = Records(Project(3900), new[] { Wall("t1", "T100", 100), Wall("t2", "T200", 200) });
+            ShareFile source = File("TONG.dwg", ProjectShareRules.Create("TONG.dwg", master, T0), master, T0);
+            var own = new Dictionary<string, DataEnvelope>
+            {
+                [ProjectStorage.Key] = ProjectStorage.Serializer.Wrap(WithGrid(Project(3600), 4)),
+                [WallTypeStorage.Key] = Records(Project(), new[] { Wall("t9", "T250", 250), Wall("t1", "T100", 100) })[WallTypeStorage.Key],
+            };
+            ShareFile self = File("MB.dwg", null, own, T0);
+
+            List<ShareTake> takes = ProjectShareRules.JoinTakes(self, source);
+            Assert.Equal(new[] { SettingsStorage.DictionaryKey, WallTypeStorage.Key }, takes.Select(t => t.Section).OrderBy(s => s, StringComparer.Ordinal));
+            (Dictionary<string, DataEnvelope> records, ProjectModel? project) = ProjectShareRules.Merge(own, takes);
+            Assert.Null(project); // tầng 3600 + lưới của xref giữ nguyên — không chép đè
+            Assert.Equal(new[] { "T100", "T200", "T250" }, WallTypeStorage.Serializer.Unwrap(records[WallTypeStorage.Key]).Types.Select(t => t.Code).OrderBy(c => c));
+        }
+
+        [Fact]
+        public void Edits_Flow_Both_Ways_After_Saving()
+        {
+            // Người dùng 03/12: sửa ở xref → Ctrl+S → file tổng báo; sửa ở file tổng → xref báo. Bản vẽ đang xem "có sửa" không làm nó luôn thắng.
+            Dictionary<string, DataEnvelope> records = Records(WithGrid(Project(), 4));
+            ProjectShare share = ProjectShareRules.Create("TONG.dwg", records, T0);
+            ShareFile master = File("TONG.dwg", share, records, T0);
+            List<ShareSection> masterSeen = ProjectShareRules.Clock(master, null, T0.AddHours(1));
+            Assert.All(masterSeen, s => Assert.Equal(T0.Ticks, s.Modified));
+
+            // Xref sửa lưới lúc 2h (đang mở trong phiên): giờ = lúc thấy đổi.
+            ShareFile xrefBefore = File("MB.dwg", share, records, T0);
+            List<ShareSection> xrefSeen = ProjectShareRules.Clock(xrefBefore, null, T0.AddHours(1));
+            ShareFile xrefEdited = File("MB.dwg", share, Records(WithGrid(Project(), 5)), T0);
+            xrefSeen = ProjectShareRules.Clock(xrefEdited, xrefSeen, T0.AddHours(2));
+            Assert.Equal(T0.AddHours(2).Ticks, xrefSeen.Single(s => s.Key == ProjectShareRules.Grid).Modified);
+
+            // Sang file tổng (giờ thay đổi của file tổng = bây giờ cũng không thắng): báo lưới của xref.
+            ShareFile masterNow = ProjectShareRules.WithSections(File("TONG.dwg", share, records, T0.AddHours(3)), ProjectShareRules.Clock(master, masterSeen, T0.AddHours(3)));
+            ShareFile xrefNow = ProjectShareRules.WithSections(xrefEdited, xrefSeen);
+            ShareTake grid = Assert.Single(ProjectShareRules.Plan(masterNow, new[] { xrefNow }, null).Pending);
+            Assert.Contains("thêm trục 5", grid.Lines.Single());
+            Assert.True(ProjectShareRules.Plan(xrefNow, new[] { masterNow }, null).Empty);
+
+            // File tổng bấm nhận → đóng dấu theo giờ của xref; rồi sửa tầng lúc 4h → xref được báo, không báo ngược lưới.
+            Dictionary<string, DataEnvelope> masterAfter = Records(WithGrid(Project(), 5));
+            ProjectShare stamped = ProjectShareRules.Stamp(masterNow.Share!, masterAfter, new[] { grid }, T0.AddHours(3));
+            List<ShareSection> seen = ProjectShareRules.Clock(File("TONG.dwg", stamped, masterAfter, T0), masterSeen, T0.AddHours(3));
+            Assert.Equal(T0.AddHours(2).Ticks, seen.Single(s => s.Key == ProjectShareRules.Grid).Modified);
+            Dictionary<string, DataEnvelope> masterLevels = Records(WithGrid(Project(4200), 5));
+            seen = ProjectShareRules.Clock(File("TONG.dwg", stamped, masterLevels, T0), seen, T0.AddHours(4));
+            ShareFile masterLater = ProjectShareRules.WithSections(File("TONG.dwg", stamped, masterLevels, T0), seen);
+            ShareTake levels = Assert.Single(ProjectShareRules.Plan(xrefNow, new[] { masterLater }, null).Pending);
+            Assert.Equal(ProjectShareRules.Levels, levels.Section);
+            Assert.True(ProjectShareRules.Plan(masterLater, new[] { xrefNow }, null).Empty);
+        }
+
+        [Fact]
+        public void Unstamped_Edit_Is_Never_Older_Than_Its_Stamp()
+        {
+            Dictionary<string, DataEnvelope> records = Records(Project());
+            ProjectShare share = ProjectShareRules.Create("A.dwg", records, T0.AddHours(5));
+            ShareFile edited = File("A.dwg", share, Records(Project(4000)), T0); // file lưu lần cuối TRƯỚC lần ghi dấu
+            Assert.True(ProjectShareRules.Modified(edited, ProjectShareRules.Levels, ProjectShareRules.Hashes(edited.Records)[ProjectShareRules.Levels]) > T0.AddHours(5).Ticks);
+        }
+        [Fact]
+        public void Tool_Write_Stamps_Only_Changed_Sections_Now()
+        {
+            Dictionary<string, DataEnvelope> records = Records(WithGrid(Project(), 4));
+            ProjectShare share = ProjectShareRules.Create("A.dwg", records, T0);
+            ProjectModel levelSwitch = WithGrid(Project(), 4);
+            levelSwitch.CurrentLevelId = "l2"; // đổi tầng đang vẽ: không phải thay đổi của bộ
+            Assert.Null(ProjectShareRules.Touch(share, ProjectStorage.Key, ProjectStorage.Serializer.Wrap(levelSwitch), T0.AddHours(1)));
+            Assert.Null(ProjectShareRules.Touch(share, "TPA_INDEX", ProjectStorage.Serializer.Wrap(levelSwitch), T0.AddHours(1)));
+
+            ProjectShare? touched = ProjectShareRules.Touch(share, ProjectStorage.Key, ProjectStorage.Serializer.Wrap(WithGrid(Project(), 6)), T0.AddHours(2));
+            Assert.Equal(T0.AddHours(2).Ticks, touched!.Section(ProjectShareRules.Grid)!.Modified);
+            Assert.Equal(T0.Ticks, touched.Section(ProjectShareRules.Levels)!.Modified);
+
+            // Lưới về mặc định (người dùng xóa lưới) → mục bỏ khỏi bộ, không chép lưới trống sang file khác.
+            ProjectShare? cleared = ProjectShareRules.Touch(touched, ProjectStorage.Key, ProjectStorage.Serializer.Wrap(Project()), T0.AddHours(3));
+            Assert.Null(cleared!.Section(ProjectShareRules.Grid));
+        }
+
     }
 }
