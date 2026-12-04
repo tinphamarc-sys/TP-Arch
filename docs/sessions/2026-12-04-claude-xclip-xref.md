@@ -42,3 +42,12 @@ không có trong tool — áp quy luật cho mặt cắt / mặt bằng chiếu 
   nên điểm gần nhất ở đầu kia che cả cột `693f1da4` dù cột nhô 52 mm khỏi mặt tường ngay sau nó.
 - Sửa: vật che lưu đáy (trạm, độ sâu); độ sâu che = nhỏ nhất của đáy trong dải trạm của khối (`DepthIn`). Test `Long_Slanted_Wall_Does_Not_Hide_Column_Jutting_In_Front_Of_It`.
 - Kiểm trên dữ liệu ABC (đọc bằng accoreconsole): 3 cột nhô hiện đủ cao, 2 cột nằm trong tường chỉ còn phần trên tường. Test 1835, build 2021 + 2025. Chưa chạy AutoCAD — F 1349.
+
+## Lượt 5 — "FIX LỖI MC" (ABC: mặt bằng góc cột 652f38a8 + mặt cắt B)
+
+- Ảnh mặt cắt B: phía phải sàn, lớp sàn, trần dừng cách tường cắt ~130 mm (khe trống); dim chi tiết 4070 | 300 không khớp tường cắt.
+- Dựng lại tường / cột xref ABC (accoreconsole + test dò tạm, vẽ PNG) → góc trong ảnh = góc đông nam phòng lớn (cột 652f38a8, tường nhỏ 9b3d15ff / f14b4311 / 654b1f41).
+- Gốc: `RoomRules.FaceLines` lấy trục ± nửa bề dày trung bình cả với tường vùng tự do → biên phòng xiên (108198 → 108342) trong khi mặt tường thật ngang 108199,7.
+  Mặt cắt lấy bề ngang phòng (`SectionSpan`) theo biên phòng nhưng cắt tường theo hình thật → khe.
+- Sửa: tường `IsFree` → nét biên phòng = đường bao thật. Test `Free_Wall_Bounds_The_Room_By_Its_Real_Outline_Not_Its_Average_Faces`. Dò lại biên phòng ABC: bám 108199,7.
+- Phòng đã có lưu biên cũ → người dùng bấm Cập nhật phòng rồi ⟳. Test 1836, build 2021 + 2025. Chưa chạy AutoCAD — F 1350.
