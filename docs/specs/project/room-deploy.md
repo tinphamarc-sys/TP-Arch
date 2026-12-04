@@ -930,7 +930,7 @@ Chặng con (mỗi chặng một PR, thử được riêng):
   lần; nét kính khi tường cắt qua cửa sổ vẫn là một nét. Không vẽ bậu cửa sổ. Polyline mang `Role` (layer cửa) như nét rời.
 - Nét thấy của tường không bị cắt: chỉ vẽ mép THẤY được (`RoomDeployRules.SeenEdge` — mặt nhìn thấy đầu tiên hai bên mép khác chiều sâu > 5 mm); mép nằm sau mặt tường khác bỏ.
 - Quy luật hình chiếu (người dùng 04/12: "mb cột nằm sau tường nhưng mc lại thấy nét cột, nét thấy của tường cột trên mc chỉ kéo tới trần thạch cao, kiểu như trần thạch cao che lại"):
-  cột / dầm phía sau bị tường cùng tầng che (`SectionCutter.Build(occluders:)` — vật che không vẽ nét); nét thấy tường / cột / dầm dừng ở ĐÁY TRẦN (không trần → đáy sàn trên), không
+  cột / dầm phía sau bị tường cùng tầng che (`SectionCutter.Build(occluders:)` — vật che không vẽ nét; tường che theo độ sâu của ĐOẠN tường ngay sau khối, không theo điểm gần nhất của cả tường — 04/12: cột nhô khỏi tường xiên vẫn thấy); nét thấy tường / cột / dầm dừng ở ĐÁY TRẦN (không trần → đáy sàn trên), không
   đâm qua khoảng trần tới sàn.
 - Khử nét khuất theo khối cắt (người dùng 04/12, ảnh KIMTON "MẶT CẮT B" + yêu cầu HLR): mọi thứ không nằm trên mặt cắt ở PHÍA SAU nó → khối cắt (tường, vữa, cột, dầm, sàn, lanh tô)
   che nét thấy, cửa thấy, đồ, len / phào; lớp sàn / trần / ty treo dừng ở mặt tường cắt (`RoomDeployRules.HideBehindCuts`). Mặc định bỏ hẳn phần bị che; panel viền hình có nút

@@ -35,3 +35,10 @@ bằng accoreconsole (bản chép):
 Sửa: `HideBehindCuts` (+ nút Nét khuất panel viền, nét đứt cả cột / dầm sau tường), `MergeCollinear`, `Straighten` lấp khe ≤ 600, `SameLevel` mã tạm. Phần trục đo (axonometric)
 không có trong tool — áp quy luật cho mặt cắt / mặt bằng chiếu thẳng. Không gộp tường + cột cùng vật liệu (mỗi cấu kiện một polyline để bấm ra mini panel). Test 1834, build
 2021 + 2025. Chưa chạy AutoCAD — F 1344–1348.
+
+## Lượt 4 — "cột mb lòi ra khỏi tường mà kc k thấy" (bản vẽ ABC)
+
+- Gốc: `SectionCutter.Build(occluders:)` coi tường che khối nếu điểm GẦN nhất của cả tường ≤ độ sâu khối. Tường xref `a20d1397` của ABC xiên + bậc (mặt trong 108067 → 108199),
+  nên điểm gần nhất ở đầu kia che cả cột `693f1da4` dù cột nhô 52 mm khỏi mặt tường ngay sau nó.
+- Sửa: vật che lưu đáy (trạm, độ sâu); độ sâu che = nhỏ nhất của đáy trong dải trạm của khối (`DepthIn`). Test `Long_Slanted_Wall_Does_Not_Hide_Column_Jutting_In_Front_Of_It`.
+- Kiểm trên dữ liệu ABC (đọc bằng accoreconsole): 3 cột nhô hiện đủ cao, 2 cột nằm trong tường chỉ còn phần trên tường. Test 1835, build 2021 + 2025. Chưa chạy AutoCAD — F 1349.

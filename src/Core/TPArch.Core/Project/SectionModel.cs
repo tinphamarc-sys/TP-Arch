@@ -206,6 +206,43 @@ namespace TPArch.Core.Project
 
             /// <summary>Khối chỉ để CHE (tường trước cột — 04/12), không vẽ nét.</summary>
             public bool Occluder;
+
+            /// <summary>Khoảng trạm (dọc đường cắt) của khối.</summary>
+            public double S0, S1;
+
+            /// <summary>Vật che: đỉnh chân khối (trạm, độ sâu) — độ sâu che tính RIÊNG trong khoảng trạm của khối bị che (<see cref="DepthIn"/>).</summary>
+            public List<(double S, double D)>? Profile;
+        }
+
+        /// <summary>
+        /// Độ sâu gần nhất của đa giác (trạm, độ sâu) trong dải trạm [s0, s1]; không chạm dải → vô cực. Tường dài xiên (ABC 04/12, 17 m lệch 1,13°): đầu gần của tường nằm trước mặt cột
+        /// vài trăm mm, nếu lấy độ sâu gần nhất của CẢ tường thì cột nhô khỏi mặt tường ở đầu xa bị coi là khuất ("cột mb lòi ra khỏi tường mà mặt cắt không thấy").
+        /// </summary>
+        private static double DepthIn(IReadOnlyList<(double S, double D)> polygon, double s0, double s1)
+        {
+            double best = double.PositiveInfinity;
+            int n = polygon.Count;
+            for (int i = 0; i < n; i++)
+            {
+                (double sa, double da) = polygon[i];
+                (double sb, double db) = polygon[(i + 1) % n];
+                if (Math.Max(sa, sb) < s0 || Math.Min(sa, sb) > s1)
+                {
+                    continue;
+                }
+
+                if (Math.Abs(sb - sa) < 1e-9)
+                {
+                    best = Math.Min(best, Math.Min(da, db));
+                    continue;
+                }
+
+                double DepthAt(double s) => da + ((db - da) * (s - sa) / (sb - sa));
+                double from = Math.Max(Math.Min(sa, sb), s0), to = Math.Min(Math.Max(sa, sb), s1);
+                best = Math.Min(best, Math.Min(DepthAt(from), DepthAt(to)));
+            }
+
+            return best;
         }
 
         /// <summary>
@@ -290,6 +327,9 @@ namespace TPArch.Core.Project
                     Arc = solid.Arc,
                     Sequence = solid.Sequence,
                     Occluder = occluder,
+                    S0 = lo,
+                    S1 = hi,
+                    Profile = occluder ? solid.Footprint.Select(p => (Station(p), Depth(p))).ToList() : null,
                 };
                 foreach (SolidOpening opening in solid.Openings)
                 {
@@ -356,7 +396,8 @@ namespace TPArch.Core.Project
                 var cover = new List<SectionRect>(cutCover);
                 for (int j = 0; j < items.Count; j++)
                 {
-                    if (j != i && items[j].Depth <= item.Depth + Tol)
+                    double depth = items[j].Profile is { } profile ? DepthIn(profile, item.S0, item.S1) : items[j].Depth;
+                    if (j != i && depth <= item.Depth + Tol)
                     {
                         cover.Add(Grow(items[j].Rect, Tol));
                     }

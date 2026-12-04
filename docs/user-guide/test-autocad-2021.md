@@ -1426,6 +1426,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1345 | Bấm viền Mặt cắt B → panel viền → bật "Nét khuất"; rồi tắt | Bật: phần cửa / nét thấy bị tường che + cột / dầm sau tường hiện nét đứt (layer nét khuất); tắt: mất hẳn. Ctrl+Z lùi một bước |
 | 1346 | KIMTON_T3: triển khai lại phòng có cột 900 × 300 nhô vào từ tường trái | Nét đứt bao phòng / viền mặt bằng thẳng, không còn "ngón" thọc vào cột |
 | 1347 | Mở xref KIMTON_T3_MB → ⟳ Tường (vẽ lại tường) → lưu → về file tổng, tải lại xref | Hatch / nét tường dừng ở mặt cột (cột 600 × 200 trong tường, cột 300 × 500 nhô) — không còn chạy xuyên cột |
+| 1349 | Bản vẽ ABC: triển khai phòng có cột nhô khỏi tường xiên (đầu tường) → xem mặt cắt nhìn về tường đó | Cột nhô ra hiện nét thấy đủ cao (tới trần); cột nằm hẳn trong / sau tường vẫn không hiện |
 | 1348 | Mặt bằng / mặt cắt bất kỳ sau ⟳ | Nét thấy thẳng hàng của cùng một tường là MỘT nét (không chồng nhiều đoạn); bấm nét vẫn ra đúng mini panel |
 | 1343 | Mặt cắt của phòng có cột nằm SAU tường (trên mặt bằng); phòng có trần thạch cao | Không có nét thấy của cột bị tường che; nét thấy tường / cột dừng ở đáy trần, không đâm qua khoảng trần tới sàn trên. Phòng không trần → dừng ở đáy sàn trên |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |

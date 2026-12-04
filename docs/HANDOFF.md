@@ -4,7 +4,11 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (04/12, lượt 4 — ảnh thử KIMTON: mặt cắt B tường cắt đè cửa / trần, "ngón" viền, hatch tường xuyên cột + yêu cầu khử nét khuất)** (nhánh `claude/xclip-xref`).
+**Mới nhất (04/12, lượt 5 — "cột mb lòi ra khỏi tường mà kc k thấy", bản vẽ ABC)** (nhánh `claude/xclip-xref`). `SectionCutter.Build`: vật che (tường) che khối theo độ sâu nhỏ nhất
+của PHẦN đáy tường trong dải trạm của khối (`DepthIn`), không lấy điểm gần nhất của cả tường — tường xiên / bậc của ABC (`a20d1397`) che mất cột `693f1da4` nhô 52 mm. Kiểm bằng dữ
+liệu xref ABC: cột nhô hiện đủ cao, cột nằm trong tường vẫn ẩn. Test 1835, build 2021 + 2025; chưa chạy AutoCAD — chờ F 1349 (+ 1344–1348).
+
+**(04/12, lượt 4 — ảnh thử KIMTON: mặt cắt B tường cắt đè cửa / trần, "ngón" viền, hatch tường xuyên cột + yêu cầu khử nét khuất)** (nhánh `claude/xclip-xref`).
 (1) Core `RoomDeployRules.HideBehindCuts` (cuối `Section`): khối cắt lồi (tường / vữa / cột / dầm / sàn / lanh tô) che nét thấy, cửa thấy, đồ, len / phào, lớp sàn / trần, hatch ty treo — polyline bị che thành
 polyline hở, giữ nét đo; nút "Nét khuất" panel viền (`HiddenLinePart`, mặc định ẩn) → phần bị che + cột / dầm sau tường = nét đứt; (2) `RemoveDuplicateLines` gộp nét thẳng hàng cùng cấu kiện
 (`MergeCollinear`); (3) `Straighten` bước (0) lấp khe hẹp ≤ 600 thọc vào phòng (cột nhô); (4) `WallColumnCut.SameLevel`: một bên mã tầng tạm `legacy-level-…` = cùng tầng (xref KIMTON: 53 tường
