@@ -2226,8 +2226,11 @@ namespace TPArch.Core.Project
             double topInner = rb1 - FinishInset(finishes, o + (v * rb1) + (u * ((ra0 + ra1) / 2)), -v);
             var structureV = new List<double> { bottomOuter, bottomInner, topInner, topOuter };
 
-            double reach = input.WallMargin + 50;
-            List<double> Stations(List<double> structure, Vector2 along, Vector2 across, Func<double, bool> onSide)
+            // Hàng chi tiết trong cùng (người dùng 04/12: "dim nét tường, thấy, cửa … ưu tiên dim hướng gần hơn"; hỏi 1 câu → "Hàng ngoài viền"): MỌI cửa và MỌI mép tường gấp
+            // khúc của phòng (phòng chữ L, cột nhô…) chiếu ra hàng ngoài viền ở phía GẦN nó hơn — không chỉ cửa trên cạnh ngoài cùng. Mép tường = mặt hoàn thiện (mặt vữa).
+            List<(double Station, double Across)> jogsU = PlanJogs(analysis.Points, finishes, o, u, v);
+            List<(double Station, double Across)> jogsV = PlanJogs(analysis.Points, finishes, o, v, u);
+            List<double> Stations(List<double> structure, Vector2 along, Vector2 across, List<(double Station, double Across)> jogs, Func<double, bool> onSide)
             {
                 var stations = new List<double>(structure);
                 foreach (RoomOpening op in input.Openings)
@@ -2240,20 +2243,26 @@ namespace TPArch.Core.Project
                     }
                 }
 
+                double lo = structure.Min() + 1;
+                double hi = structure.Max() - 1;
+                stations.AddRange(jogs.Where(j => onSide(j.Across) && j.Station > lo && j.Station < hi).Select(j => j.Station));
                 return Distinct(stations);
             }
+
+            bool NearB0(double b) => b - rb0 <= rb1 - b;
+            bool NearA0(double a) => a - ra0 <= ra1 - a;
 
             double bottomRow = b0 - gap;
             double topRow = b1 + gap;
             double leftColumn = a0 - gap;
             double rightColumn = a1 + gap;
-            int bottom = Rows(view, Stations(structureU, u, v, cb => cb < rb0 + reach), structureU, axisU, s => (u * s) + (v * bottomRow), v * -1, t,
+            int bottom = Rows(view, Stations(structureU, u, v, jogsU, NearB0), structureU, axisU, s => (u * s) + (v * bottomRow), v * -1, t,
                 analysis.AxisAngle, spacing);
-            int top = Rows(view, Stations(structureU, u, v, cb => cb > rb1 - reach), structureU, axisU, s => (u * s) + (v * topRow), v, t,
+            int top = Rows(view, Stations(structureU, u, v, jogsU, b => !NearB0(b)), structureU, axisU, s => (u * s) + (v * topRow), v, t,
                 analysis.AxisAngle, spacing);
-            int left = Rows(view, Stations(structureV, v, u, ca => ca < ra0 + reach), structureV, axisV, s => (u * leftColumn) + (v * s), u * -1, t,
+            int left = Rows(view, Stations(structureV, v, u, jogsV, NearA0), structureV, axisV, s => (u * leftColumn) + (v * s), u * -1, t,
                 analysis.AxisAngle + (Math.PI / 2), spacing);
-            int right = Rows(view, Stations(structureV, v, u, ca => ca > ra1 - reach), structureV, axisV, s => (u * rightColumn) + (v * s), u, t,
+            int right = Rows(view, Stations(structureV, v, u, jogsV, a => !NearA0(a)), structureV, axisV, s => (u * rightColumn) + (v * s), u, t,
                 analysis.AxisAngle + (Math.PI / 2), spacing);
             return (bottom, left, top, right);
         }
@@ -3085,6 +3094,7 @@ namespace TPArch.Core.Project
             // 5. Mặt tường nhìn thấy: cửa / cửa sổ chi tiết, lanh tô, len, phào.
 
             var xs = new List<double> { outerLeft, innerLeft, innerRight, outerRight };
+            var topXs = new List<double>(); // mép thấy / cửa GẦN TRẦN hơn → hàng chi tiết phía trên (04/12 — "ưu tiên dim hướng gần hơn")
             var ys = new List<double> { Y(ssl - slabBelow), Y(ssl), 0, seenTop };
             if (showCeiling && ceilingTop > ceiling + 0.5)
             {
@@ -3131,18 +3141,21 @@ namespace TPArch.Core.Project
 
                 double bottom = Y(opening.Bottom);
                 double top = Math.Min(Y(opening.Top), seenTop);
-                xs.Add(left);
-                xs.Add(right);
+                // Hướng dim gần hơn (người dùng 04/12): cửa đi / cửa thấp → hàng dưới, ô nằm gần trần hơn → hàng trên; cao cửa → bên trái / phải theo phía cửa gần hơn.
+                List<double> rowXs = bottom > 1 && (bottom + top) / 2 > seenTop / 2 ? topXs : xs;
+                List<double> sideYs = (left + right) / 2 < middleX ? detailYs : rightDetailYs;
+                rowXs.Add(left);
+                rowXs.Add(right);
                 openingSpans.Add((left, right));
                 openingBoxes.Add((left - (t * 0.5), bottom - (t * 0.5), right + (t * 0.5), top + (t * 2.4)));
                 if (bottom > 1 && bottom < seenTop)
                 {
                     ys.Add(bottom);
-                    detailYs.Add(bottom);
+                    sideYs.Add(bottom);
                 }
 
                 ys.Add(top);
-                detailYs.Add(top);
+                sideYs.Add(top);
                 if (!opening.IsWindow)
                 {
                     doorSpans.Add((left, right));
@@ -3261,6 +3274,13 @@ namespace TPArch.Core.Project
 
             // Hàng dim (quy tắc chung RoomDeployRules.DimRows): dưới = chi tiết (tường cắt tới MẶT VỮA · thông thủy · cửa) → trục → tổng (2 trục → bỏ tổng);
             // trái = chi tiết (sàn, bậu, đầu cửa, trần, dầm, sàn trên) → cos tầng (sàn → sàn tầng trên) → tổng.
+            // Hàng chi tiết trong cùng dim cả NÉT THẤY (người dùng 04/12: "dim nét tường, thấy, cửa"): mép đứng thấy trong lòng phòng (mép tường / cột / dầm phía sau) — chạm sàn
+            // hoặc nằm thấp → hàng dưới, treo gần trần → hàng trên. Mép trùng tường cắt (má cửa, mặt tường) đã có trong hàng.
+            foreach ((double x, bool high) in SeenEdgeStations(view.Lines, innerLeft, innerRight, seenTop, cutRects.Select(c => (c.X0, c.X1))))
+            {
+                (high ? topXs : xs).Add(x);
+            }
+
             int bottomRows = 0;
             int leftRows = 0;
             int topRows = 0;
@@ -3280,10 +3300,10 @@ namespace TPArch.Core.Project
 
                 // Phía trên (25/11 — "dim đủ 4 hướng"). Người dùng 30/11 "dim chuẩn theo trần": hàng chi tiết trên = tường + các mép đổi cao của trần (giật cấp, khe rèm, khe LED);
                 // không vẽ trần → như phía dưới.
-                List<List<double>> rowsTop = ceilingSpans.Count == 0
-                    ? rowsX
-                    : DimRows(structureX.Concat(ceilingSpans.Zip(ceilingSpans.Skip(1), (c, next) => (c, next)).Where(p => Math.Abs(p.c.Y - p.next.Y) > 0.5).Select(p => p.c.X1)).ToList(),
-                        structureX, axisXs);
+                // Mép thấy / cửa gần trần (topXs) dim ở hàng trên; không còn chép hàng dưới lên trên (mỗi mép dim một phía — phía gần hơn, 04/12).
+                List<List<double>> rowsTop = DimRows(structureX.Concat(topXs)
+                        .Concat(ceilingSpans.Zip(ceilingSpans.Skip(1), (c, next) => (c, next)).Where(p => Math.Abs(p.c.Y - p.next.Y) > 0.5).Select(p => p.c.X1)).ToList(),
+                    structureX, axisXs);
                 for (int i = 0; i < rowsTop.Count; i++)
                 {
                     double y = edgeMax.Y + (spacing * (i + 1));
@@ -5189,6 +5209,70 @@ namespace TPArch.Core.Project
             && footprint.Max(p => p.Y) >= min.Y && footprint.Min(p => p.Y) <= max.Y;
 
         /// <summary>Sắp xếp, bỏ trùng (≤ 1 mm).</summary>
+        /// <summary>
+        /// Mép tường gấp khúc của phòng theo phương <paramref name="along"/> (thuần — 04/12): mỗi cạnh biên phòng THẲNG GÓC <paramref name="along"/> (lệch ≤ ~5°) cho một trạm = mặt
+        /// hoàn thiện (mặt lõi lùi vào phòng đúng bề dày vữa — <see cref="FinishInset"/>) và toạ độ ngang <c>Across</c> = giữa cạnh (để chọn phía dim gần hơn).
+        /// </summary>
+        public static List<(double Station, double Across)> PlanJogs(IReadOnlyList<Vector2> room, IReadOnlyList<Segment2> finishes, Vector2 origin, Vector2 along, Vector2 across)
+        {
+            var result = new List<(double, double)>();
+            if (room is null || room.Count < 3)
+            {
+                return result;
+            }
+
+            double sign = Polyline2.SignedArea(room) >= 0 ? 1 : -1; // biên ngược chiều kim đồng hồ: trong phòng ở bên TRÁI cạnh
+            for (int i = 0; i < room.Count; i++)
+            {
+                Vector2 a = room[i];
+                Vector2 b = room[(i + 1) % room.Count];
+                Vector2 d = b - a;
+                if (d.Length < 50 || Math.Abs(d.Normalized().Dot(along)) > 0.09)
+                {
+                    continue; // cạnh ngắn (vết cột vài mm) / không thẳng góc phương dim
+                }
+
+                Vector2 inward = d.Normalized().PerpendicularLeft() * sign;
+                Vector2 into = inward.Dot(along) >= 0 ? along : -along;
+                Vector2 mid = (a + b) / 2;
+                double station = (mid - origin).Dot(along) + (into.Dot(along) * FinishInset(finishes ?? Array.Empty<Segment2>(), mid, into));
+                result.Add((station, (mid - origin).Dot(across)));
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Trạm các MÉP ĐỨNG THẤY trong lòng phòng (thuần — 04/12, "dim nét tường, thấy, cửa"): nét thấy thẳng đứng dài ≥ 100 nằm giữa hai mặt trong, không trùng khối tường cắt.
+        /// <c>High</c> = nét không chạm sàn và nằm gần trần hơn → hàng dim phía trên.
+        /// </summary>
+        public static List<(double X, bool High)> SeenEdgeStations(IEnumerable<DeployLine> lines, double innerLeft, double innerRight, double seenTop,
+            IEnumerable<(double X0, double X1)> cuts)
+        {
+            List<(double X0, double X1)> cutSpans = cuts.ToList();
+            var result = new List<(double X, bool High)>();
+            foreach (DeployLine line in lines)
+            {
+                Segment2 seg = line.Line;
+                if (line.Kind != DeployStroke.Visible || line.PreviewOnly || Math.Abs(seg.Start.X - seg.End.X) > 0.5 || Math.Abs(seg.End.Y - seg.Start.Y) < 100)
+                {
+                    continue;
+                }
+
+                double x = (seg.Start.X + seg.End.X) / 2;
+                if (x <= innerLeft + 1 || x >= innerRight - 1 || cutSpans.Any(c => x >= Math.Min(c.X0, c.X1) - 1 && x <= Math.Max(c.X0, c.X1) + 1))
+                {
+                    continue;
+                }
+
+                double y0 = Math.Min(seg.Start.Y, seg.End.Y);
+                double y1 = Math.Max(seg.Start.Y, seg.End.Y);
+                result.Add((x, y0 > 1 && (y0 + y1) / 2 > seenTop / 2));
+            }
+
+            return result;
+        }
+
         private static List<double> Distinct(IEnumerable<double> values)
         {
             var result = new List<double>();

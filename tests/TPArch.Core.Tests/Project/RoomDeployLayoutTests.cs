@@ -594,6 +594,62 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void L_Room_Plan_Dims_Every_Wall_Jog_And_Door_On_The_Nearer_Side()
+        {
+            // Người dùng 04/12 (ảnh MẶT BẰNG PHÒNG P1 chữ L): "bổ sung dim lớp trong cùng … dim nét tường, thấy, cửa … ưu tiên dim hướng gần hơn" — mép gấp khúc (x = 3000,
+            // y = 2000) và cửa trên cạnh thụt vào (tâm x = 4500) chiếu ra hàng chi tiết ngoài viền ở phía gần hơn (trên / phải).
+            Room room = MakeRoom(0, 0, 6000, 0, 6000, 2000, 3000, 2000, 3000, 4000, 0, 4000);
+            Wall inner = MakeWall(2900, 2100, 6100, 2100);
+            inner.Openings.Add(Opening("D1", 1600, 900, 0, 2200));
+            var walls = new List<Wall>
+            {
+                MakeWall(-100, -100, 6100, -100), MakeWall(6100, -100, 6100, 2100), inner, MakeWall(3100, 2100, 3100, 4100), MakeWall(3100, 4100, -100, 4100),
+                MakeWall(-100, 4100, -100, -100),
+            };
+            var input = new RoomDeployInput
+            {
+                Room = room,
+                Walls = walls,
+                Solids = walls.SelectMany(SectionSolids.FromWall).ToList(),
+                Openings = RoomDeployRules.Openings(room, walls),
+                UpperLevelElevation = 3300,
+                WallMargin = 200,
+            };
+
+            RoomViewDrawing plan = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views[0];
+
+            Assert.Equal(RoomViewDrawing.PlanKind, plan.Kind);
+            List<DimLine> across = plan.Dims.Where(d => !d.Vertical).ToList();
+            Assert.Contains(across, d => d.Text == "900"); // cửa trên cạnh thụt vào
+            Assert.Contains(across, d => d.Text == "3000"); // mép gấp khúc x = 3000
+            Assert.Contains(plan.Dims, d => d.Vertical && d.Text == "2000"); // mép gấp khúc y = 2000 (hàng phải)
+        }
+
+        [Fact]
+        public void Section_Dims_Seen_Wall_Edges_And_Door_Height_On_The_Nearer_Side()
+        {
+            // Người dùng 04/12 (ảnh MẶT CẮT A / D): hàng chi tiết dưới dim cả nét thấy (tường ngăn phía sau); cao cửa dim ở phía cửa GẦN hơn.
+            RoomDeployInput input = Box();
+            Wall partition = MakeWall(3000, 3000, 3000, 2000, 100);
+            input.Walls.Add(partition);
+            input.Solids.AddRange(SectionSolids.FromWall(partition));
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false });
+
+            // Hình nhìn THẲNG vào đầu tường ngăn: hai mép đứng thấy cách nhau 100.
+            RoomViewDrawing seen = drawing.Views.Single(v => v.Kind == RoomViewDrawing.ElevationKind && v.Lines
+                .Where(l => l.Kind == DeployStroke.Visible && l.Source.Id == partition.Id && Near(l.Line.Start.X, l.Line.End.X, 0.5))
+                .Select(l => Math.Round(l.Line.Start.X)).Distinct().OrderBy(x => x).ToList() is { Count: 2 } edges && Near(edges[1] - edges[0], 100));
+            Assert.Contains(seen.Dims, d => !d.Vertical && d.Text == "100" && d.A.Y < seen.BodyMin.Y);
+
+            foreach (RoomViewDrawing view in drawing.Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind && v.Dims.Any(d => d.Vertical && d.Text == "2200")))
+            {
+                List<Vector2> door = DoorSegments(view).SelectMany(x => new[] { x.Line.Start, x.Line.End }).ToList();
+                bool doorLeft = door.Average(p => p.X) < (view.BodyMin.X + view.BodyMax.X) / 2;
+                Assert.All(view.Dims.Where(d => d.Vertical && d.Text == "2200"), d => Assert.Equal(doorLeft, d.A.X < view.BodyMin.X));
+            }
+        }
+
+        [Fact]
         public void Section_Shows_Window_Code_Detail_Dims_And_Levels()
         {
             RoomDeployInput input = Box();
@@ -602,9 +658,9 @@ namespace TPArch.Core.Tests.Project
 
             Assert.Contains(a.Symbols, y => y.Kind == DeploySymbolKinds.Code && y.Value("MA") == "S1" && y.Source.Kind == "opening");
             List<string> dims = a.Dims.Select(d => d.Text).ToList();
-            Assert.Equal(2, a.Dims.Count(d => !d.Vertical && d.Text == "1400" && d.A.Y < a.BodyMin.Y)); // phía dưới
-            // Phía trên (dim đủ 4 phía — 25/11) theo TRẦN từ 30/11: trần phẳng → tường + lòng phòng, không lặp dim cửa của hàng dưới.
-            Assert.DoesNotContain(a.Dims, d => !d.Vertical && d.Text == "1400" && d.A.Y > a.BodyMax.Y);
+            // Dim hướng gần hơn (04/12): cửa sổ 900 → 2300 nằm gần trần (2800) hơn sàn → mép cửa sổ ở hàng chi tiết TRÊN, không lặp ở hàng dưới.
+            Assert.Equal(2, a.Dims.Count(d => !d.Vertical && d.Text == "1400" && d.A.Y > a.BodyMax.Y));
+            Assert.DoesNotContain(a.Dims, d => !d.Vertical && d.Text == "1400" && d.A.Y < a.BodyMin.Y);
             Assert.Contains(a.Dims, d => !d.Vertical && d.Text == "200" && d.A.Y > a.BodyMax.Y);
             Assert.Contains(a.Dims, d => d.Vertical && d.A.X > a.BodyMax.X); // phía phải
             Assert.Contains("1200", dims);
@@ -613,7 +669,9 @@ namespace TPArch.Core.Tests.Project
             Assert.Contains("900", dims); // bậu
             Assert.Contains(a.Dims, d => d.Vertical && d.Text == "1400"); // cao cửa sổ
             // Đứng (AGENTS.md mục 30): chi tiết (sàn · bậu · đầu cửa · trần · sàn trên) → cos tầng (sàn → sàn trên); cao trần đọc ở cos +2.800.
-            Assert.Equal(new[] { "900", "1400", "500", "500" }, a.Dims.Where(d => d.Vertical).Take(4).Select(d => d.Text));
+            // Cao cửa sổ dim ở phía cửa GẦN hơn (04/12 — cửa sổ lệch phải → cột dim phải), bên trái chỉ sàn → trần → sàn trên.
+            Assert.Equal(new[] { "900", "1400", "500", "500" }, a.Dims.Where(d => d.Vertical && d.A.X > a.BodyMax.X).Take(4).Select(d => d.Text));
+            Assert.DoesNotContain(a.Dims, d => d.Vertical && d.A.X < a.BodyMin.X && d.Text == "1400");
             Assert.Contains(a.Dims, d => d.Vertical && d.Text == "3300");
             Assert.Equal(new[] { "±0.000", "+3.300" }, a.Symbols.Where(y => y.Kind == DeploySymbolKinds.Level).Select(y => y.Value("COS")));
             Assert.All(a.Symbols, y => Assert.StartsWith("TPA_TK_", y.BlockName, StringComparison.Ordinal));

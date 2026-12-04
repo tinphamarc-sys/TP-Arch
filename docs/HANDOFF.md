@@ -4,7 +4,11 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (04/12, lượt 6 — ảnh ABC "FIX LỖI MC": mặt cắt B sàn / trần dừng hụt, khe với tường cắt)** (nhánh `claude/xclip-xref`). Gốc: biên phòng
+**Mới nhất (04/12, lượt 7 — "bổ sung dim lớp trong cùng … dim nét tường, thấy, cửa, ưu tiên hướng gần hơn")** (nhánh `claude/xclip-xref`). Hỏi 1 câu → mặt bằng
+chiếu ra HÀNG NGOÀI VIỀN. Core: `PlanDims.Stations` nhận mọi cửa + mép gấp khúc (`RoomDeployRules.PlanJogs`, tới mặt vữa) theo phía gần hơn; mặt cắt `SeenEdgeStations` (mép đứng
+thấy) + cửa / nét gần trần → hàng trên (`topXs`, hàng trên không chép hàng dưới), cao cửa thấy → trái / phải theo phía cửa. Test 1838, build 2021 + 2025; chưa chạy AutoCAD — F 1351–1352.
+
+**(04/12, lượt 6 — ảnh ABC "FIX LỖI MC": mặt cắt B sàn / trần dừng hụt, khe với tường cắt)** (nhánh `claude/xclip-xref`). Gốc: biên phòng
 dò theo `RoomRules.FaceLines` = trục ± nửa bề dày TRUNG BÌNH — với tường vùng tự do xref (`a20d1397`, mặt trong ngang 108199,7, mặt ngoài xiên) ra nét xiên lệch vào phòng
 0–140 mm; mặt cắt lấy sàn / trần / dim theo biên phòng, tường cắt theo hình thật → hở khe. Sửa: `FaceLines` của tường `IsFree` = đường bao thật. Biên phòng ABC dò lại bám
 108199,7 + bậc 200 góc cột. Người dùng cần Cập nhật phòng rồi ⟳ triển khai. Test 1836, build 2021 + 2025; chưa chạy AutoCAD — chờ F 1350.

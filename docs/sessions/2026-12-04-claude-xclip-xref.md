@@ -51,3 +51,12 @@ không có trong tool — áp quy luật cho mặt cắt / mặt bằng chiếu 
   Mặt cắt lấy bề ngang phòng (`SectionSpan`) theo biên phòng nhưng cắt tường theo hình thật → khe.
 - Sửa: tường `IsFree` → nét biên phòng = đường bao thật. Test `Free_Wall_Bounds_The_Room_By_Its_Real_Outline_Not_Its_Average_Faces`. Dò lại biên phòng ABC: bám 108199,7.
 - Phòng đã có lưu biên cũ → người dùng bấm Cập nhật phòng rồi ⟳. Test 1836, build 2021 + 2025. Chưa chạy AutoCAD — F 1350.
+
+## Lượt 6 — "bổ sung dim lớp trong cùng … dim nét tường, thấy, cửa, ưu tiên dim hướng gần hơn"
+
+- Ảnh: MẶT BẰNG PHÒNG P1 (chữ L — mép gấp khúc, cửa góc trong, cửa sổ tường trái dưới không có dim), MẶT CẮT A (nét thấy không dim), MẶT CẮT D (cửa lệch phải nhưng cao
+  cửa 2400 dim bên trái).
+- Hỏi 1 câu (mặt bằng: hàng ngoài viền hay hàng sát tường) → "Hàng ngoài viền". Tự chốt (ghi spec): mặt cắt dưới / trên theo phía gần (cửa đi, nét chạm sàn → dưới).
+- Core: `PlanJogs` (cạnh biên thẳng góc phương dim, tới mặt vữa) + mọi cửa → phía gần hơn; `SeenEdgeStations`; `topXs`; cao cửa thấy → `sideYs` theo phía.
+- Test mới `L_Room_Plan_Dims_Every_Wall_Jog_And_Door_On_The_Nearer_Side`, `Section_Dims_Seen_Wall_Edges_And_Door_Height_On_The_Nearer_Side` (hỏng trên code cũ, xanh code mới);
+  sửa `Section_Shows_Window_Code_Detail_Dims_And_Levels` (cửa sổ 900–2300 gần trần → hàng trên, cao cửa sổ lệch phải → cột phải). Test 1838, build 2021 + 2025. F 1351–1352.
