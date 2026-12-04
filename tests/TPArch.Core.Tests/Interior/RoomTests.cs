@@ -45,6 +45,28 @@ namespace TPArch.Core.Tests.Interior
         }
 
         [Fact]
+        public void Free_Wall_Bounds_The_Room_By_Its_Real_Outline_Not_Its_Average_Faces()
+        {
+            // 04/12 (ảnh thử ABC mặt cắt B): tường xref vùng tự do — mặt trong NGANG y = 110, mặt ngoài XIÊN; trục ± nửa bề dày trung bình là nét xiên lệch vào phòng.
+            Wall bottom = WallAlong(0, -40, 7000, 20, 200);
+            bottom.Outline = new List<WallVertex>
+            {
+                new WallVertex(-110, -200), new WallVertex(7110, -80), new WallVertex(7110, 110), new WallVertex(-110, 110),
+            };
+            List<Segment2> faces = new[]
+            {
+                bottom, WallAlong(7000, 0, 7000, 4000, 220), WallAlong(7000, 4000, 0, 4000, 220), WallAlong(0, 4000, 0, 0, 220),
+            }.SelectMany(RoomRules.FaceLines).ToList();
+
+            List<Vector2>? room = RoomRules.FindBoundary(faces, 220, new Vector2(2000, 2000));
+
+            Assert.NotNull(room);
+            Assert.Equal(4, room!.Count);
+            Assert.All(room, p => Assert.True(Math.Abs(p.Y - 110) < 0.01 || Math.Abs(p.Y - 3890) < 0.01));
+            Assert.Equal((7000 - 220) * (3890 - 110.0), Polyline2.SignedArea(room), 0);
+        }
+
+        [Fact]
         public void Walls_Stopping_At_A_Partner_Column_Still_Close_The_Room()
         {
             // X5 (02/12, file KIMTON chuẩn hóa): tường đối tác dừng ở mặt cột (cột còn là nét đối tác) → khe 400 giữa hai tường thẳng hàng; phòng vẫn phải kín.

@@ -279,10 +279,18 @@ namespace TPArch.Core.Interior
 
         /// <summary>
         /// Nét biên phòng = HAI MẶT lõi của mọi tường (đã gồm khép kín / gấp khúc). Đoạn trong thân tường thành vùng mỏng, không ai bấm vào.
+        /// Tường vùng tự do (<see cref="Wall.IsFree"/> — tường xref bám nét gốc: xiên, bậc) = ĐƯỜNG BAO THẬT của nó, không phải trục ± nửa bề dày trung bình (04/12, ảnh thử ABC
+        /// mặt cắt B: biên phòng thành nét xiên lệch vào phòng tới 140 mm so với mặt tường → sàn / trần / dim mặt cắt dừng hụt, hở khe với tường cắt).
         /// </summary>
         public static List<Segment2> FaceLines(Wall wall)
         {
             var result = new List<Segment2>();
+            if (wall.IsFree)
+            {
+                List<Vector2> outline = Polyline2.RemoveDuplicates(wall.Outline!.Select(v => new Vector2(v.X, v.Y)).ToList(), true);
+                return outline.Count >= 3 ? Polyline2.Segments(outline, true).ToList() : result;
+            }
+
             List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
             if (path.Count < 2)
             {

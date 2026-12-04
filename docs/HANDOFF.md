@@ -4,7 +4,12 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (04/12, lượt 5 — "cột mb lòi ra khỏi tường mà kc k thấy", bản vẽ ABC)** (nhánh `claude/xclip-xref`). `SectionCutter.Build`: vật che (tường) che khối theo độ sâu nhỏ nhất
+**Mới nhất (04/12, lượt 6 — ảnh ABC "FIX LỖI MC": mặt cắt B sàn / trần dừng hụt, khe với tường cắt)** (nhánh `claude/xclip-xref`). Gốc: biên phòng
+dò theo `RoomRules.FaceLines` = trục ± nửa bề dày TRUNG BÌNH — với tường vùng tự do xref (`a20d1397`, mặt trong ngang 108199,7, mặt ngoài xiên) ra nét xiên lệch vào phòng
+0–140 mm; mặt cắt lấy sàn / trần / dim theo biên phòng, tường cắt theo hình thật → hở khe. Sửa: `FaceLines` của tường `IsFree` = đường bao thật. Biên phòng ABC dò lại bám
+108199,7 + bậc 200 góc cột. Người dùng cần Cập nhật phòng rồi ⟳ triển khai. Test 1836, build 2021 + 2025; chưa chạy AutoCAD — chờ F 1350.
+
+**(04/12, lượt 5 — "cột mb lòi ra khỏi tường mà kc k thấy", bản vẽ ABC)** (nhánh `claude/xclip-xref`). `SectionCutter.Build`: vật che (tường) che khối theo độ sâu nhỏ nhất
 của PHẦN đáy tường trong dải trạm của khối (`DepthIn`), không lấy điểm gần nhất của cả tường — tường xiên / bậc của ABC (`a20d1397`) che mất cột `693f1da4` nhô 52 mm. Kiểm bằng dữ
 liệu xref ABC: cột nhô hiện đủ cao, cột nằm trong tường vẫn ẩn. Test 1835, build 2021 + 2025; chưa chạy AutoCAD — chờ F 1349 (+ 1344–1348).
 

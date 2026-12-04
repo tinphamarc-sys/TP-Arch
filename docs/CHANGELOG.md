@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Sửa: phòng giáp tường xref xiên / bậc có biên đúng mặt tường thật — mặt cắt không còn khe hở giữa sàn, trần và tường bị cắt (bấm Nội thất → Cập nhật phòng rồi ⟳ triển khai).
 - Sửa: mặt cắt phòng không còn mất cột nhô ra khỏi tường (tường xiên / tường bậc) — chỉ phần cột nằm hẳn sau tường mới bị che.
 - Mặt cắt phòng: tường / cột bị cắt che hẳn cửa, nét thấy, lớp sàn, tấm trần, ty treo phía sau (không còn vẽ xuyên). Panel viền mặt cắt có nút "Nét khuất" để hiện phần bị che bằng nét đứt.
 - Sửa: đường bao phòng có cột nhô vào phòng không còn "ngón" thọc vào cột; tường cũ trong xref được cắt đúng ở mặt cột (bấm ⟳ Tường trong xref để vẽ lại).
