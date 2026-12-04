@@ -1422,6 +1422,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1340 | ABC_HOUSE: xóa bộ P2 (phòng chữ L) rồi Triển khai phòng lại P2; thử thêm một phòng nhiều góc khác | Không còn dòng "Chưa chèn được xref … (InvalidInput)"; mặt bằng phòng có nét xref cắt theo đường bao, nét đứt bao phòng không gãy vụn |
 | 1341 | ABC_HOUSE: triển khai lại P2 (phòng chữ L có tường ngoài hơi xiên) | Nét đứt bao phòng / đường cắt xref: cạnh theo tường xiên là MỘT nét thẳng song song tường, không gãy khúc ngang + xiên |
 | 1342 | Cùng bộ P2: xem dim mặt bằng phòng + dim mặt cắt | Dim thẳng theo phương chính của phòng (ngang / đứng), không xiên |
+| 1344 | KIMTON_T3: ⟳ bộ có Mặt cắt B (tường 100 bị cắt giữa phòng, cửa 2800 phía sau) | Cửa, nét thấy, lớp sàn, tấm trần, hatch ty treo DỪNG ở hai mặt tường cắt, không vẽ xuyên tường; không nét trùng |
+| 1345 | Bấm viền Mặt cắt B → panel viền → bật "Nét khuất"; rồi tắt | Bật: phần cửa / nét thấy bị tường che + cột / dầm sau tường hiện nét đứt (layer nét khuất); tắt: mất hẳn. Ctrl+Z lùi một bước |
+| 1346 | KIMTON_T3: triển khai lại phòng có cột 900 × 300 nhô vào từ tường trái | Nét đứt bao phòng / viền mặt bằng thẳng, không còn "ngón" thọc vào cột |
+| 1347 | Mở xref KIMTON_T3_MB → ⟳ Tường (vẽ lại tường) → lưu → về file tổng, tải lại xref | Hatch / nét tường dừng ở mặt cột (cột 600 × 200 trong tường, cột 300 × 500 nhô) — không còn chạy xuyên cột |
+| 1348 | Mặt bằng / mặt cắt bất kỳ sau ⟳ | Nét thấy thẳng hàng của cùng một tường là MỘT nét (không chồng nhiều đoạn); bấm nét vẫn ra đúng mini panel |
 | 1343 | Mặt cắt của phòng có cột nằm SAU tường (trên mặt bằng); phòng có trần thạch cao | Không có nét thấy của cột bị tường che; nét thấy tường / cột dừng ở đáy trần, không đâm qua khoảng trần tới sàn trên. Phòng không trần → dừng ở đáy sàn trên |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |

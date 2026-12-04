@@ -4,7 +4,13 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (04/12, lượt 3 — người dùng thử PR #74: "DIM LỖI", đường bao gãy, nét cột đâm xuyên sàn)** (nhánh `claude/xclip-xref`). (1) `RoomGeometry.AxisAngle` = phương có
+**Mới nhất (04/12, lượt 4 — ảnh thử KIMTON: mặt cắt B tường cắt đè cửa / trần, "ngón" viền, hatch tường xuyên cột + yêu cầu khử nét khuất)** (nhánh `claude/xclip-xref`).
+(1) Core `RoomDeployRules.HideBehindCuts` (cuối `Section`): khối cắt lồi (tường / vữa / cột / dầm / sàn / lanh tô) che nét thấy, cửa thấy, đồ, len / phào, lớp sàn / trần, hatch ty treo — polyline bị che thành
+polyline hở, giữ nét đo; nút "Nét khuất" panel viền (`HiddenLinePart`, mặc định ẩn) → phần bị che + cột / dầm sau tường = nét đứt; (2) `RemoveDuplicateLines` gộp nét thẳng hàng cùng cấu kiện
+(`MergeCollinear`); (3) `Straighten` bước (0) lấp khe hẹp ≤ 600 thọc vào phòng (cột nhô); (4) `WallColumnCut.SameLevel`: một bên mã tầng tạm `legacy-level-…` = cùng tầng (xref KIMTON: 53 tường
+mã tạm, 20 cột mã thật). Test 1834, build 2021 + 2025; chưa chạy AutoCAD — chờ F 1344–1348.
+
+**(04/12, lượt 3 — người dùng thử PR #74: "DIM LỖI", đường bao gãy, nét cột đâm xuyên sàn)** (nhánh `claude/xclip-xref`). (1) `RoomGeometry.AxisAngle` = phương có
 TỔNG chiều dài cạnh lớn nhất (không còn theo một cạnh dài nhất xiên 1,13°); (2) `DeployMarkupRules.Straighten`: bậc + tường xiên ≤ 10° gộp thành MỘT cạnh song song tường (thay
 luật 27/11 kéo về phương chính); (3) mặt cắt: tường cùng tầng là vật che (`SectionCutter.Build(occluders:)`) — cột / dầm sau tường không ra nét thấy; nét thấy cắt ở `seenTop`
 (đáy trần, không trần → đáy sàn trên). Test 1829, build 2021 + 2025; chưa chạy AutoCAD — chờ F 1341–1343.

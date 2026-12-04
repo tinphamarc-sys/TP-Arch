@@ -22,3 +22,16 @@ kết cấu làm vật thể, tường không che; nét thấy cắt ở `topCut
 Sửa: (1) trục chính = phương (gom ±0,2°) có tổng chiều dài cạnh lớn nhất; (2) bậc + cạnh xiên ≤ 10° gộp thành một cạnh song song cạnh dài hơn, đặt ra ngoài cùng; (3) `SectionCutter.Build`
 thêm `occluders` (che, không vẽ) — mặt cắt phòng đưa tường hoàn thiện cùng tầng vào; nét thấy cột / dầm cắt ở `seenTop` như nét thấy tường. Test mới: trục phòng L, tường xiên
 giữ song song, bậc + xiên gộp một cạnh, tường che cột. Test 1829, build 2021 + 2025. Chưa chạy AutoCAD — F 1341–1343 (bộ cũ: ⟳ hoặc triển khai lại).
+
+## Lượt 3 — ảnh KIMTON_T3 + yêu cầu khử nét khuất
+
+Người dùng gửi 4 ảnh (KIMTON_T3) + đoạn yêu cầu "Thuật toán khử nét khuất (HLR) & tối ưu nét cho mặt cắt": khối phía trước che → bỏ hẳn (hoặc nét đứt nếu bật ở minitab khung
+mặt cắt); trần che phần trên trần; gộp nét trùng / nối tiếp; thứ tự ưu tiên nét cắt → nét thấy biên → nét đồ → nét hoàn thiện. Đọc bản lưu tự động KIMTON_T3 (.sv$) + xref KIMTON_T3_MB
+bằng accoreconsole (bản chép):
+- Ảnh 4 = Mặt cắt B: tường 100 bị cắt (x 61722–61822) chạy đè cửa thấy 2800, lớp sàn, tấm trần, hatch ty treo — mặt cắt không có bước "khối cắt che phía sau".
+- Ảnh 3 = viền mặt bằng phòng: ngón 1000 × 50 thọc vào cột 900 × 300 nhô vào phòng (tái hiện trong test tạm: khe quanh cột sau khi nới cạnh rộng 200, sâu 1000).
+- Ảnh 1, 2 = nét xref: hatch tường xuyên cột — 53 tường xref mang mã tầng tạm `legacy-level-1` (vẽ trước khi có khung tầng), 20 cột mã tầng thật → `WallColumnCut.SameLevel` sai.
+
+Sửa: `HideBehindCuts` (+ nút Nét khuất panel viền, nét đứt cả cột / dầm sau tường), `MergeCollinear`, `Straighten` lấp khe ≤ 600, `SameLevel` mã tạm. Phần trục đo (axonometric)
+không có trong tool — áp quy luật cho mặt cắt / mặt bằng chiếu thẳng. Không gộp tường + cột cùng vật liệu (mỗi cấu kiện một polyline để bấm ra mini panel). Test 1834, build
+2021 + 2025. Chưa chạy AutoCAD — F 1344–1348.

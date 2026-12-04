@@ -932,6 +932,10 @@ Chặng con (mỗi chặng một PR, thử được riêng):
 - Quy luật hình chiếu (người dùng 04/12: "mb cột nằm sau tường nhưng mc lại thấy nét cột, nét thấy của tường cột trên mc chỉ kéo tới trần thạch cao, kiểu như trần thạch cao che lại"):
   cột / dầm phía sau bị tường cùng tầng che (`SectionCutter.Build(occluders:)` — vật che không vẽ nét); nét thấy tường / cột / dầm dừng ở ĐÁY TRẦN (không trần → đáy sàn trên), không
   đâm qua khoảng trần tới sàn.
+- Khử nét khuất theo khối cắt (người dùng 04/12, ảnh KIMTON "MẶT CẮT B" + yêu cầu HLR): mọi thứ không nằm trên mặt cắt ở PHÍA SAU nó → khối cắt (tường, vữa, cột, dầm, sàn, lanh tô)
+  che nét thấy, cửa thấy, đồ, len / phào; lớp sàn / trần / ty treo dừng ở mặt tường cắt (`RoomDeployRules.HideBehindCuts`). Mặc định bỏ hẳn phần bị che; panel viền hình có nút
+  "Nét khuất" (`HiddenLinePart`, mặc định tắt) → phần bị che + cột / dầm sau tường = nét đứt. Nét thẳng hàng chồng / nối tiếp của cùng cấu kiện gộp một nét (`MergeCollinear`).
+  Tường + cột cùng vật liệu KHÔNG gộp (mỗi cấu kiện một polyline kín để bấm ra mini panel — mục 30 AGENTS).
 - Dấu nguồn `|pline2811` → bộ cũ vẽ lại một lần.
 - Lượt 2 (28/11): MỌI khối cắt (tường, vữa, sàn, dầm, cột, lanh tô, lớp sàn / trần) là polyline kín (`AddRect` → `AddShape`), cắt theo khung viền như hatch
   (`ClipToBorder`; bị cắt thì bỏ khóa đo), thứ tự vữa → gạch → bê tông cho cả polyline; bỏ nét trùng (`RemoveDuplicateLines` — nét rời trùng / nằm trên cạnh bằng hoặc đậm

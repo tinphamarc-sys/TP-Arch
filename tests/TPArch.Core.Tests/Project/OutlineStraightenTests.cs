@@ -131,5 +131,32 @@ namespace TPArch.Core.Tests.Project
             var triangle = new List<Vector2> { P(0, 0), P(1000, 0), P(0, 0.5) };
             Assert.Equal(3, DeployMarkupRules.Tidy(triangle).Count); // dưới 4 đỉnh: không bỏ thêm
         }
+
+        [Fact]
+        public void Straighten_Closes_Narrow_Pocket_Around_Column_Jutting_Into_Room()
+        {
+            // KIMTON (04/12, ảnh "ngón" viền): cột 900 × 300 nhô vào phòng từ tường trái — sau khi nới cạnh, khe quanh cột rộng 200, sâu 1000 → viền đi thẳng qua miệng khe.
+            var outline = new List<Vector2>
+            {
+                P(-7350, -355), P(-7350, -5880), P(-6350, -5880), P(-6350, -6080), P(-7350, -6080), P(-7350, -8050), P(3750, -8050), P(3750, -355),
+            };
+
+            List<Vector2> result = DeployMarkupRules.Tidy(DeployMarkupRules.Straighten(outline));
+
+            Assert.Equal(4, result.Count);
+            Assert.All(result, p => Assert.True(p.X <= -7350 + 1e-6 || p.X >= 3750 - 1e-6));
+        }
+
+        [Fact]
+        public void Straighten_Keeps_Wide_Recess_And_Outward_Bump()
+        {
+            // Khối WC / buồng thang chiếm góc (khe rộng 2000) giữ; phần lồi ra ngoài (hốc tường) không bao giờ bị cắt bỏ.
+            var recess = new List<Vector2> { P(0, 0), P(6000, 0), P(6000, 4000), P(3000, 4000), P(3000, 2000), P(1000, 2000), P(1000, 4000), P(0, 4000) };
+            Assert.Equal(8, DeployMarkupRules.Straighten(recess).Count);
+
+            var bump = new List<Vector2> { P(0, 0), P(6000, 0), P(6000, 4000), P(3400, 4000), P(3400, 5000), P(3000, 5000), P(3000, 4000), P(0, 4000) };
+            List<Vector2> result = DeployMarkupRules.Straighten(bump);
+            Assert.Contains(result, p => p.Y >= 5000 - 1e-6);
+        }
     }
 }

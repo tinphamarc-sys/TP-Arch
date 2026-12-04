@@ -919,6 +919,12 @@ namespace TPArch.Core.Project
         /// <summary>Bậc nhỏ hơn số này (mm) trên đường bao bị nắn thẳng ra ngoài (27/11).</summary>
         public const double OutlineJog = 500;
 
+        /// <summary>
+        /// Khe hẹp thọc vào trong phòng (cột / đầu tường nhô vào phòng — sau khi nới mỗi cạnh ra mặt ngoài, khe quanh vật nhô còn hẹp mà sâu) rộng không quá số này (mm) thì lấp:
+        /// đường bao chạy thẳng qua miệng khe (người dùng 04/12, KIMTON phòng có cột 900 × 300 nhô vào: "ngón" viền dài 1 m đâm vào cột).
+        /// </summary>
+        public const double OutlinePocket = 600;
+
         /// <summary>Cạnh lệch khỏi phương chính không quá số này (độ) được kéo thẳng (27/11 — tường ngoài xiên nhẹ).</summary>
         public const double OutlineSlantDegrees = 10;
 
@@ -949,6 +955,24 @@ namespace TPArch.Core.Project
                     if (d.Length < Tolerance.Length)
                     {
                         continue;
+                    }
+
+                    // (0) khe hẹp thọc vào phòng: a → b vào trong, b → c đáy khe (≤ OutlinePocket), c → d ra ngoài ngược chiều a → b, hai đỉnh đáy b, c lõm → bỏ b, c (đường bao đi
+                    // thẳng a → d qua miệng khe). Chỉ lấp (đường bao rộng ra), không bao giờ thu vào.
+                    if (n > 4)
+                    {
+                        Vector2 c0 = pts[(i + 2) % n], d0 = pts[(i + 3) % n];
+                        Vector2 bottom = c0 - b, back = d0 - c0;
+                        if (bottom.Length <= OutlinePocket && bottom.Length >= Tolerance.Length && back.Length >= Tolerance.Length
+                            && d.Normalized().Dot(back.Normalized()) < -0.98 && d.Cross(bottom) < 0 && bottom.Cross(back) < 0
+                            && a.DistanceTo(d0) <= OutlinePocket + Math.Abs(d.Length - back.Length))
+                        {
+                            int ib = (i + 1) % n, ic = (i + 2) % n;
+                            pts.RemoveAt(Math.Max(ib, ic));
+                            pts.RemoveAt(Math.Min(ib, ic));
+                            changed = true;
+                            continue;
+                        }
                     }
 
                     // (1) hai cạnh liền gần cùng phương (lệch ≤ OutlineSlantDegrees, kể cả bậc đã nắn ở (2) nối vào tường xiên) → MỘT nét thẳng SONG SONG cạnh dài hơn (= tường), dời

@@ -2362,5 +2362,93 @@ namespace TPArch.Core.Tests.Project
             Assert.False(at.X > 700 && at.X < 3300 && at.Y > 350 && at.Y < 2650);
             Assert.Equal(new Vector2(2000, 1500), LabelPlacement.Find(room, 600, 300, null, new Vector2(2000, 1500)));
         }
+
+        [Fact]
+        public void Cut_Wall_Hides_Seen_Door_Finishes_And_Hanger_Hatch_Behind_It()
+        {
+            // Người dùng 04/12 (ảnh MẶT CẮT B): tường 100 bị cắt giữa phòng mà cửa 2800 phía sau, lớp sàn, tấm trần, hatch ty treo vẽ xuyên qua.
+            static List<Vector2> Box(double x0, double y0, double x1, double y1) => new List<Vector2> { new Vector2(x0, y0), new Vector2(x1, y0), new Vector2(x1, y1), new Vector2(x0, y1) };
+            DeployPolyline Shape(List<Vector2> pts, DeployStroke kind, DeploySource source)
+            {
+                var p = new DeployPolyline { Closed = true, Kind = kind, Source = source };
+                p.Points.AddRange(pts);
+                p.Bulges.AddRange(pts.Select(_ => 0.0));
+                return p;
+            }
+
+            RoomViewDrawing Build()
+            {
+                var view = new RoomViewDrawing();
+                view.Polylines.Add(Shape(Box(1900, -50, 2000, 3480), DeployStroke.Cut, new DeploySource(SolidKinds.Wall, "w")));
+                view.Polylines.Add(Shape(Box(0, 0, 2800, 2200), DeployStroke.Visible, new DeploySource("opening", "d")));
+                view.Polylines.Add(Shape(Box(-500, 2800, 4000, 2809), DeployStroke.Cut, new DeploySource(DeployParts.Ceiling, "r")));
+                view.Lines.Add(new DeployLine(new Segment2(new Vector2(-500, 0), new Vector2(4000, 0)), DeployStroke.Cut, new DeploySource(DeployParts.Floor, "r")));
+                view.Lines.Add(new DeployLine(new Segment2(new Vector2(1950, 0), new Vector2(1950, 2800)), DeployStroke.Visible)); // nét thấy nằm sau tường
+                view.Lines.Add(new DeployLine(new Segment2(new Vector2(2000, 0), new Vector2(2000, 2800)), DeployStroke.Visible)); // nét thấy trùng mặt tường: giữ
+                var hanger = new DeployHatch { Pattern = "ANSI31" };
+                hanger.Loops.Add(Box(-500, 2839, 4000, 3480));
+                view.Hatches.Add(hanger);
+                return view;
+            }
+
+            bool Crosses(Segment2 s) => Math.Max(s.Start.X, s.End.X) > 1900.5 + 1e-6 && Math.Min(s.Start.X, s.End.X) < 1999.5 - 1e-6;
+            IEnumerable<Segment2> Edges(RoomViewDrawing v) => v.Polylines.Where(p => p.Source.Kind != SolidKinds.Wall)
+                .SelectMany(p => Polyline2.Segments(p.Points, p.Closed)).Concat(v.Lines.Select(l => l.Line));
+
+            RoomViewDrawing hidden = Build();
+            RoomDeployRules.HideBehindCuts(hidden);
+
+            Assert.DoesNotContain(Edges(hidden), Crosses);
+            Assert.Single(hidden.Polylines, p => p.Source.Kind == SolidKinds.Wall && p.Closed); // khối cắt giữ nguyên
+            Assert.Equal(2, hidden.Polylines.Count(p => p.Source.Kind == "opening")); // cửa thấy: hai phần hai bên tường, polyline hở
+            Assert.All(hidden.Polylines.Where(p => p.Source.Kind == "opening"), p => Assert.False(p.Closed));
+            Assert.Equal(2, hidden.Polylines.Count(p => p.Source.Kind == DeployParts.Ceiling));
+            Assert.Contains(hidden.Lines, l => Math.Abs(l.Line.Start.X - 2000) < 1e-6 && Math.Abs(l.Line.End.X - 2000) < 1e-6);
+            Assert.Equal(2, hidden.Hatches.Count);
+            Assert.All(hidden.Hatches, h => Assert.True(h.Outer.Max(p => p.X) <= 1900 + 1e-6 || h.Outer.Min(p => p.X) >= 2000 - 1e-6));
+            Assert.DoesNotContain(hidden.Lines, l => l.Kind == DeployStroke.Hidden);
+
+            // Bật "Nét khuất" ở panel viền: phần cửa / nét thấy bị che thành nét đứt; lớp sàn / trần không (chúng dừng ở mặt tường, không chạy sau tường).
+            RoomViewDrawing dashed = Build();
+            RoomDeployRules.HideBehindCuts(dashed, dashed: true);
+            List<DeployLine> dash = dashed.Lines.Where(l => l.Kind == DeployStroke.Hidden).ToList();
+            Assert.Equal(3, dash.Count); // cạnh dưới + cạnh trên cửa + nét thấy x = 1950
+            Assert.All(dash, l => Assert.True(l.Source.Kind != DeployParts.Floor && l.Source.Kind != DeployParts.Ceiling));
+        }
+
+        [Fact]
+        public void Hide_Behind_Cuts_Leaves_View_Untouched_When_Nothing_Is_Covered()
+        {
+            var view = new RoomViewDrawing();
+            var wall = new DeployPolyline { Closed = true, Kind = DeployStroke.Cut, Source = new DeploySource(SolidKinds.Wall, "w") };
+            wall.Points.AddRange(new[] { new Vector2(0, 0), new Vector2(100, 0), new Vector2(100, 3000), new Vector2(0, 3000) });
+            wall.Bulges.AddRange(new[] { 0.0, 0, 0, 0 });
+            view.Polylines.Add(wall);
+            var seen = new DeployLine(new Segment2(new Vector2(500, 0), new Vector2(500, 2800)), DeployStroke.Visible);
+            view.Lines.Add(seen);
+
+            RoomDeployRules.HideBehindCuts(view, dashed: true);
+
+            Assert.Same(seen, Assert.Single(view.Lines));
+            Assert.Same(wall, Assert.Single(view.Polylines));
+        }
+
+        [Fact]
+        public void Collinear_Overlapping_Lines_Of_One_Source_Merge_Into_One()
+        {
+            // Người dùng 04/12: "gộp các đoạn thẳng trùng nhau hoặc nối tiếp đồng phẳng thành 1 nét đơn liền mạch" — cùng cấu kiện thì gộp; khác cấu kiện giữ riêng (bấm ra đúng panel).
+            var wall = new DeploySource(SolidKinds.Wall, "w1");
+            var view = new RoomViewDrawing();
+            view.Lines.Add(new DeployLine(new Segment2(new Vector2(0, 0), new Vector2(0, 1000)), DeployStroke.Visible, wall));
+            view.Lines.Add(new DeployLine(new Segment2(new Vector2(0, 800), new Vector2(0, 2000)), DeployStroke.Visible, wall));
+            view.Lines.Add(new DeployLine(new Segment2(new Vector2(0, 2000), new Vector2(0, 2800)), DeployStroke.Visible, wall));
+            view.Lines.Add(new DeployLine(new Segment2(new Vector2(0, 3000), new Vector2(0, 3500)), DeployStroke.Visible, new DeploySource(SolidKinds.Wall, "w2")));
+
+            RoomDeployRules.RemoveDuplicateLines(view);
+
+            Assert.Equal(2, view.Lines.Count);
+            DeployLine merged = view.Lines.Single(l => l.Source.Id == "w1");
+            Assert.Equal(2800, merged.Line.Length, 6);
+        }
     }
 }
