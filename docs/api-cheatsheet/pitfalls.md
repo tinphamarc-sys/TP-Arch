@@ -173,3 +173,7 @@
 - 2026-11-28 — Panel giữ lại sau khi sửa (vùng chọn rỗng): Esc trong bản vẽ KHÔNG phát `ImpliedSelectionChanged` → panel không tự đóng. Nghe `Application.PreTranslateMessage` (WM_KEYDOWN VK_ESCAPE, không `Handled`), không lệnh đang chạy → lúc rảnh đóng panel (`QuickPanelWindow.CloseAll`).
 - 2026-12-02 — Hình tạm (`TransientManager`, nhất là MText gắn kiểu chữ của bản vẽ) còn sống khi bản vẽ của nó đóng → AutoCAD thoát đột ngột (heap corruption c0000374). Xóa hình tạm trong `DocumentToBeDestroyed`
   (cơ sở dữ liệu còn sống); lệnh Session đóng bản vẽ KHÁC bản vẽ chạy lệnh không phát `CommandWillStart` ở bản vẽ bị đóng nên không dựa vào sự kiện đó.
+
+- 2026-12-04 — `Database.Filename` của bản vẽ ĐANG MỞ sau khi AutoCAD lưu tự động trả file `.sv$` trong thư mục Temp (SAVEFILEPATH), không phải file thật → tính đường dẫn
+  tương đối (xref `.\x.dwg`, file cạnh bản vẽ) từ nó là sai ("không thấy …\Temp\x.dwg"). Chỗ file thật = `Document.Name` (`IsNamedDrawing`); file của xref = `BlockTableRecord.GetXrefDatabase(false).Filename`
+  (cái AutoCAD đang nạp). Dùng `TPArch.Cad.AutoCAD.Interop.XrefFiles` (`HostPath`, `Locate`).

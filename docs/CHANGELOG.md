@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Sửa: tool tìm file xref đúng chỗ AutoCAD đang nạp (trước đây sau khi AutoCAD lưu tự động, tool đi tìm xref trong thư mục Temp và báo "Không thấy file xref").
 - Triển khai phòng: hàng dim trong cùng tự dim mọi mép tường gấp khúc (phòng chữ L), cửa ở mọi cạnh và nét thấy trên mặt cắt; mỗi thứ dim ở phía gần nó hơn (cao cửa bên trái hay phải theo chỗ cửa).
 - Sửa: phòng giáp tường xref xiên / bậc có biên đúng mặt tường thật — mặt cắt không còn khe hở giữa sàn, trần và tường bị cắt (bấm Nội thất → Cập nhật phòng rồi ⟳ triển khai).
 - Sửa: mặt cắt phòng không còn mất cột nhô ra khỏi tường (tường xiên / tường bậc) — chỉ phần cột nằm hẳn sau tường mới bị che.

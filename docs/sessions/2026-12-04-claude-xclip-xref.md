@@ -60,3 +60,10 @@ không có trong tool — áp quy luật cho mặt cắt / mặt bằng chiếu 
 - Core: `PlanJogs` (cạnh biên thẳng góc phương dim, tới mặt vữa) + mọi cửa → phía gần hơn; `SeenEdgeStations`; `topXs`; cao cửa thấy → `sideYs` theo phía.
 - Test mới `L_Room_Plan_Dims_Every_Wall_Jog_And_Door_On_The_Nearer_Side`, `Section_Dims_Seen_Wall_Edges_And_Door_Height_On_The_Nearer_Side` (hỏng trên code cũ, xanh code mới);
   sửa `Section_Shows_Window_Code_Detail_Dims_And_Levels` (cửa sổ 900–2300 gần trần → hàng trên, cao cửa sổ lệch phải → cột phải). Test 1838, build 2021 + 2025. F 1351–1352.
+
+## Lượt 7 — "thống nhất file tổng và file xref load vào, đúng đường dẫn"
+
+- Ảnh: toast "Không thấy file xref", dòng lệnh `không thấy file xref "C:\Users\Admin\AppData\Local\Temp\ABC_MB_T1_XREF.dwg"`.
+- Gốc (đo): Temp có `ABC_HOUSE_1_18543_7b95255f.sv$` 16:31 — `Database.Filename` của file tổng sau lưu tự động là file đó; `XrefNormalize.Resolve(PathName tương đối, db.Filename)` → Temp.
+- Sửa: `XrefFiles` (Cad) — `HostPath` (= `Document.Name`), `Locate` (database xref đang nạp → đường dẫn lưu từ file tổng thật → `FindFile`). Dùng ở `OpenXrefTab`, `WriteLoadedXref`
+  (bỏ `XrefPath` không dùng), `ProjectShareStore` (xref đã nạp + `PathOf`). Ghi `api-cheatsheet/pitfalls.md`. Build 2021 + 2025; chưa chạy AutoCAD — F 1353.

@@ -418,27 +418,11 @@ namespace TPArch.Module.Project.Commands
         private static string? WriteLoadedXref(Document master, DocumentCollection docs, XrefNormalizeEntry entry, List<string> warnings)
         {
             Database db = master.Database;
-            Database? xdb = master.ReadOnly(tr =>
+            // Cùng một chỗ tìm file với mọi lệnh xref: file AutoCAD đang nạp → đường dẫn lưu tính từ file tổng thật → AutoCAD tự tìm.
+            string path = master.ReadOnly(tr => XrefFiles.Locate(tr, db, entry.Block));
+            if (path.Length == 0)
             {
-                var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
-                if (!table.Has(entry.Block) || !(tr.GetObject(table[entry.Block], OpenMode.ForRead) is BlockTableRecord record) || !record.IsFromExternalReference)
-                {
-                    return null;
-                }
-
-                return record.GetXrefDatabase(false);
-            });
-            if (xdb is null)
-            {
-                return $"{entry.Block}: xref chưa được nạp trong bản vẽ tổng";
-            }
-
-            // PathName có thể là đường dẫn tương đối đã cũ (ví dụ file tổng được giải nén vào Temp).
-            // Filename của database do AutoCAD đang dùng là đường dẫn AutoCAD thực sự đã nạp.
-            string path = xdb.Filename;
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                return $"{entry.Block}: AutoCAD không trả đường dẫn file xref đang nạp";
+                return $"{entry.Block}: không còn xref này trong bản vẽ tổng";
             }
 
             if (!File.Exists(path))
@@ -479,13 +463,6 @@ namespace TPArch.Module.Project.Commands
                     xref.CloseAndDiscard(); // lỗi giữa chừng: file xref giữ nguyên, sửa vẫn chờ
                 }
             }
-        }
-
-        /// <summary>Đường dẫn lưu của xref <paramref name="block"/>; null = không còn.</summary>
-        private static string? XrefPath(Transaction tr, Database db, string block)
-        {
-            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
-            return table.Has(block) && tr.GetObject(table[block], OpenMode.ForRead) is BlockTableRecord record && record.IsFromExternalReference ? record.PathName ?? string.Empty : null;
         }
 
         // ---------- Mở tab xref, chọn sẵn cấu kiện ----------

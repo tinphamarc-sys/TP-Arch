@@ -1428,6 +1428,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1347 | Mở xref KIMTON_T3_MB → ⟳ Tường (vẽ lại tường) → lưu → về file tổng, tải lại xref | Hatch / nét tường dừng ở mặt cột (cột 600 × 200 trong tường, cột 300 × 500 nhô) — không còn chạy xuyên cột |
 | 1351 | Phòng chữ L (như P1) → ⟳ triển khai → MẶT BẰNG | Hàng dim ngoài viền có mép gấp khúc (góc trong chữ L) và cửa ở cạnh thụt vào, ở phía gần hơn; không có dim trong lòng phòng |
 | 1352 | Cùng bộ → MẶT CẮT có nét thấy (mép tường / cột phía sau) + cửa lệch phải (như MẶT CẮT D) | Hàng dim dưới có mép nét thấy; cao cửa (2400 / 400…) ở cột dim BÊN PHẢI; cửa sổ treo cao dim ở hàng trên |
+| 1353 | File tổng ABC (xref ABC_MB_T1_XREF cùng thư mục) — để AutoCAD lưu tự động (hoặc đặt SAVETIME = 1, chờ 1 phút) → Triển khai › Chuẩn hóa xref / Cập nhật xref / sửa cửa trên hình triển khai | Mở đúng file xref cạnh file tổng; KHÔNG còn báo "không thấy file xref …\Temp\…" |
 | 1350 | Bản vẽ ABC: Nội thất → Cập nhật phòng → ⟳ bộ triển khai phòng lớn phía đông (góc cột 652f38a8) → xem MẶT CẮT B | Sàn, lớp sàn, trần chạy sát mặt tường bị cắt (không còn khe ~130 mm); nét thấy đoạn tường nhỏ ở góc vẫn hiện; dim chi tiết = mặt tường thật |
 | 1349 | Bản vẽ ABC: triển khai phòng có cột nhô khỏi tường xiên (đầu tường) → xem mặt cắt nhìn về tường đó | Cột nhô ra hiện nét thấy đủ cao (tới trần); cột nằm hẳn trong / sau tường vẫn không hiện |
 | 1348 | Mặt bằng / mặt cắt bất kỳ sau ⟳ | Nét thấy thẳng hàng của cùng một tường là MỘT nét (không chồng nhiều đoạn); bấm nét vẫn ra đúng mini panel |

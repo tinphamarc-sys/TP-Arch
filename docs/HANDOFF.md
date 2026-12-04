@@ -4,7 +4,12 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (04/12, lượt 7 — "bổ sung dim lớp trong cùng … dim nét tường, thấy, cửa, ưu tiên hướng gần hơn")** (nhánh `claude/xclip-xref`). Hỏi 1 câu → mặt bằng
+**Mới nhất (04/12, lượt 8 — ảnh "Không thấy file xref …\Temp\ABC_MB_T1_XREF.dwg", "thống nhất file tổng và file xref load vào, đúng đường dẫn")** (nhánh `claude/xclip-xref`).
+Gốc: `Database.Filename` của file tổng sau khi AutoCAD lưu tự động = file `.sv$` trong Temp (thấy `ABC_HOUSE_1_18543_….sv$` 16:31) → xref tương đối tính từ Temp. Mọi lệnh xref
+giờ tìm file qua MỘT chỗ `TPArch.Cad.AutoCAD.Interop.XrefFiles.Locate` (file AutoCAD đang nạp = database xref → đường dẫn lưu tính từ `Document.Name` → `FindFile`):
+mở tab chuẩn hóa, ghi sửa cửa vào xref, bộ dữ liệu chung (`ProjectShareStore.PathOf` dùng `Document.Name`). Build 2021 + 2025; chưa chạy AutoCAD — F 1353.
+
+**(04/12, lượt 7 — "bổ sung dim lớp trong cùng … dim nét tường, thấy, cửa, ưu tiên hướng gần hơn")** (nhánh `claude/xclip-xref`). Hỏi 1 câu → mặt bằng
 chiếu ra HÀNG NGOÀI VIỀN. Core: `PlanDims.Stations` nhận mọi cửa + mép gấp khúc (`RoomDeployRules.PlanJogs`, tới mặt vữa) theo phía gần hơn; mặt cắt `SeenEdgeStations` (mép đứng
 thấy) + cửa / nét gần trần → hàng trên (`topXs`, hàng trên không chép hàng dưới), cao cửa thấy → trái / phải theo phía cửa. Test 1838, build 2021 + 2025; chưa chạy AutoCAD — F 1351–1352.
 
