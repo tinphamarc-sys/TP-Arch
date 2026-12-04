@@ -172,5 +172,16 @@ namespace TPArch.Core.Tests.Interior
         }
 
         private static bool RegionFinderContains(IReadOnlyList<Vector2> polygon, Vector2 p) => TPArch.Core.Components.RegionFinder.Contains(polygon, p);
+
+        [Fact]
+        public void Axis_Follows_Most_Wall_Length_Not_One_Long_Slanted_Edge()
+        {
+            // Phòng chữ L trên xref ABC (04/12, "DIM LỖI"): cạnh dài nhất là tường ngoài xiên 1,13° → trước đây cả bộ dim xiên theo; trục chính phải theo phương vuông góc chiếm đa số.
+            List<Vector2> room = P(-6230, 3274, -6230, 674, -2280, 674, -2280, -3327, 4970, -3184, 4970, -3125, 5370, -3125, 5370, 874, 1370, 874, 1370, 2973, 370, 2973, 370, 3274);
+
+            RoomAnalysis a = RoomGeometry.Analyze(room);
+
+            Assert.Equal(0, a.AxisAngle, 9);
+        }
     }
 }

@@ -924,7 +924,7 @@ namespace TPArch.Core.Project
 
         /// <summary>
         /// Nắn đường bao (người dùng 27/11, kèm ảnh: "nét bao đang bị gấp khúc… tool nên tự động dời nét bao ra thêm để bao trọn hết các tường bên ngoài"): đa giác ngược chiều kim
-        /// → (1) cạnh hơi xiên so với phương chính (≤ <see cref="OutlineSlantDegrees"/>) thành thẳng theo phương chính, đặt ở đầu XA nhất ra ngoài; (2) bậc ngắn
+        /// → (1) hai cạnh liền gần cùng phương (lệch ≤ <see cref="OutlineSlantDegrees"/>) thành MỘT cạnh song song cạnh dài hơn, dời ra tới đỉnh xa nhất (04/12); (2) bậc ngắn
         /// (&lt; <see cref="OutlineJog"/>) giữa hai cạnh song song cùng chiều → đẩy cạnh phía trong ra ngang cạnh phía ngoài. Không bao giờ thu đường bao vào trong.
         /// </summary>
         public static List<Vector2> Straighten(IReadOnlyList<Vector2> outline)
@@ -937,7 +937,6 @@ namespace TPArch.Core.Project
 
             List<Vector2> original = pts.ToList();
 
-            double axis = MainAxis(pts);
             double slantLimit = OutlineSlantDegrees * Math.PI / 180;
             for (int guard = 0; guard < 200; guard++)
             {
@@ -952,23 +951,27 @@ namespace TPArch.Core.Project
                         continue;
                     }
 
-                    // (1) cạnh hơi xiên → thẳng theo phương chính, ở đầu xa nhất ra ngoài.
-                    double rel = Math.Atan2(d.Y, d.X) - axis;
-                    double quarter = Math.PI / 2;
-                    double snapped = Math.Round(rel / quarter) * quarter;
-                    double dev = Math.Abs(rel - snapped);
-                    if (dev > 1e-6 && dev <= slantLimit)
+                    // (1) hai cạnh liền gần cùng phương (lệch ≤ OutlineSlantDegrees, kể cả bậc đã nắn ở (2) nối vào tường xiên) → MỘT nét thẳng SONG SONG cạnh dài hơn (= tường), dời
+                    // ra tới đỉnh xa nhất (người dùng 04/12, ảnh P2: "đường bao là nét thẳng sạch điểm, tự động tính toán song song với tường" — trước: kéo cạnh xiên về phương chính,
+                    // còn gãy khúc ngang + xiên).
                     {
-                        var dir = new Vector2(Math.Cos(axis + snapped), Math.Sin(axis + snapped));
-                        var normal = new Vector2(dir.Y, -dir.X); // ngoài = bên phải
-                        double offset = Math.Max(a.Dot(normal), b.Dot(normal));
-                        Vector2 prev = pts[(i - 1 + n) % n], next = pts[(i + 2) % n];
-                        if (OnLine(prev, a, normal, offset) is Vector2 na && OnLine(next, b, normal, offset) is Vector2 nb)
+                        Vector2 c = pts[(i + 2) % n];
+                        Vector2 e = c - b;
+                        double angle = Math.Acos(Math.Max(-1, Math.Min(1, d.Normalized().Dot(e.Length < Tolerance.Length ? d.Normalized() : e.Normalized()))));
+                        if (e.Length >= Tolerance.Length && angle > 1e-6 && angle <= slantLimit)
                         {
-                            pts[i] = na;
-                            pts[(i + 1) % n] = nb;
-                            changed = true;
-                            continue;
+                            Vector2 dir = (d.Length >= e.Length ? d : e).Normalized();
+                            var normal = new Vector2(dir.Y, -dir.X); // ngoài = bên phải (ngược chiều kim)
+                            double offset = Math.Max(a.Dot(normal), Math.Max(b.Dot(normal), c.Dot(normal)));
+                            Vector2 prev = pts[(i - 1 + n) % n], next = pts[(i + 3) % n];
+                            if (n > 4 && OnLine(prev, a, normal, offset) is Vector2 na && OnLine(next, c, normal, offset) is Vector2 nc)
+                            {
+                                pts[i] = na;
+                                pts[(i + 2) % n] = nc;
+                                pts.RemoveAt((i + 1) % n);
+                                changed = true;
+                                continue;
+                            }
                         }
                     }
 
@@ -1027,30 +1030,6 @@ namespace TPArch.Core.Project
             bool inside(Vector2 p) => p.X >= original.Min(q => q.X) - reach && p.X <= original.Max(q => q.X) + reach
                 && p.Y >= original.Min(q => q.Y) - reach && p.Y <= original.Max(q => q.Y) + reach;
             return pts.Count >= 3 && pts.All(inside) ? pts : original;
-        }
-
-        /// <summary>Phương chính (radian, quy về [0°, 90°)) = hướng có TỔNG chiều dài cạnh lớn nhất — một cạnh xiên dài không kéo cả đường bao theo nó.</summary>
-        private static double MainAxis(IReadOnlyList<Vector2> pts)
-        {
-            double quarter = Math.PI / 2;
-            var buckets = new List<(double Angle, double Length)>();
-            for (int i = 0; i < pts.Count; i++)
-            {
-                Vector2 d = pts[(i + 1) % pts.Count] - pts[i];
-                double angle = Math.Atan2(d.Y, d.X);
-                angle -= Math.Floor(angle / quarter) * quarter;
-                int hit = buckets.FindIndex(b => Math.Abs(b.Angle - angle) < 1e-3 || Math.Abs(Math.Abs(b.Angle - angle) - quarter) < 1e-3);
-                if (hit >= 0)
-                {
-                    buckets[hit] = (buckets[hit].Angle, buckets[hit].Length + d.Length);
-                }
-                else
-                {
-                    buckets.Add((angle, d.Length));
-                }
-            }
-
-            return buckets.Count == 0 ? 0 : buckets.OrderByDescending(b => b.Length).First().Angle;
         }
 
         /// <summary>Giao đường thẳng qua <paramref name="from"/>→<paramref name="at"/> với đường { p · normal = offset }; song song → null.</summary>

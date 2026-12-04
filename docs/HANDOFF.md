@@ -4,7 +4,12 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (04/12, lượt 2): mặt bằng triển khai trên xref thiếu bản chèn "InvalidInput"** (nhánh `claude/xclip-xref`). Gốc: đường bao phòng còn cạnh 0,0014 mm / đỉnh gần thẳng hàng →
+**Mới nhất (04/12, lượt 3 — người dùng thử PR #74: "DIM LỖI", đường bao gãy, nét cột đâm xuyên sàn)** (nhánh `claude/xclip-xref`). (1) `RoomGeometry.AxisAngle` = phương có
+TỔNG chiều dài cạnh lớn nhất (không còn theo một cạnh dài nhất xiên 1,13°); (2) `DeployMarkupRules.Straighten`: bậc + tường xiên ≤ 10° gộp thành MỘT cạnh song song tường (thay
+luật 27/11 kéo về phương chính); (3) mặt cắt: tường cùng tầng là vật che (`SectionCutter.Build(occluders:)`) — cột / dầm sau tường không ra nét thấy; nét thấy cắt ở `seenTop`
+(đáy trần, không trần → đáy sàn trên). Test 1829, build 2021 + 2025; chưa chạy AutoCAD — chờ F 1341–1343.
+
+**(04/12, lượt 2): mặt bằng triển khai trên xref thiếu bản chèn "InvalidInput"** (nhánh `claude/xclip-xref`). Gốc: đường bao phòng còn cạnh 0,0014 mm / đỉnh gần thẳng hàng →
 XCLIP từ chối. Sửa: Core `DeployMarkupRules.Tidy` cuối `BoundaryOutline` + `Clip` sai số 0,5 mm. Test 1826, build 2021 + 2025; AI dựng lại đường bao mọi vùng của xref ABC trong test tạm — chưa chạy AutoCAD, chờ F 1340.
 
 **(04/12): triển khai phòng mặc định không vẽ mặt bằng lát sàn** (nhánh `claude/khong-lat-san`, thay PR #70 người dùng đã đóng). Bộ mới: bỏ chọn sẵn kịch bản

@@ -929,6 +929,9 @@ Chặng con (mỗi chặng một PR, thử được riêng):
 - Nét cửa trên mặt cắt = polyline liền mạch: ô cửa kín (đo được từng cạnh — `DeployPolyline.Measures`, đọc ngược `SectionMeasures.PolylineReadings`), khuôn / khung kín, cánh mở gãy một
   lần; nét kính khi tường cắt qua cửa sổ vẫn là một nét. Không vẽ bậu cửa sổ. Polyline mang `Role` (layer cửa) như nét rời.
 - Nét thấy của tường không bị cắt: chỉ vẽ mép THẤY được (`RoomDeployRules.SeenEdge` — mặt nhìn thấy đầu tiên hai bên mép khác chiều sâu > 5 mm); mép nằm sau mặt tường khác bỏ.
+- Quy luật hình chiếu (người dùng 04/12: "mb cột nằm sau tường nhưng mc lại thấy nét cột, nét thấy của tường cột trên mc chỉ kéo tới trần thạch cao, kiểu như trần thạch cao che lại"):
+  cột / dầm phía sau bị tường cùng tầng che (`SectionCutter.Build(occluders:)` — vật che không vẽ nét); nét thấy tường / cột / dầm dừng ở ĐÁY TRẦN (không trần → đáy sàn trên), không
+  đâm qua khoảng trần tới sàn.
 - Dấu nguồn `|pline2811` → bộ cũ vẽ lại một lần.
 - Lượt 2 (28/11): MỌI khối cắt (tường, vữa, sàn, dầm, cột, lanh tô, lớp sàn / trần) là polyline kín (`AddRect` → `AddShape`), cắt theo khung viền như hatch
   (`ClipToBorder`; bị cắt thì bỏ khóa đo), thứ tự vữa → gạch → bê tông cho cả polyline; bỏ nét trùng (`RemoveDuplicateLines` — nét rời trùng / nằm trên cạnh bằng hoặc đậm

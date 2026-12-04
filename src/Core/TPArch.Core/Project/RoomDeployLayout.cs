@@ -2926,13 +2926,17 @@ namespace TPArch.Core.Project
 
                 // Cột nền đối tác (khối suy từ nét cột, nằm trong / sát tường): chỉ vẽ phần CẮT, không vẽ nét thấy — gờ cột 50 mm nhô khỏi mặt tường thành nét đứng thừa chạy
                 // từ sàn lên đáy sàn (ảnh thử 28/11 "nét này lỗi").
-                IEnumerable<Segment2> beyond = structure.Any(IsPartnerColumn)
-                    ? SectionCutter.Build(linePoint + (u * lo), linePoint + (u * hi), false, structure.Where(x => !IsPartnerColumn(x)).ToList(), cut: true, maxDepth: roomDepth + 50).Beyond
-                    : cut.Beyond;
+                // Nét thấy theo đúng hình chiếu (người dùng 04/12: "mặt bằng cột nằm sau tường nhưng mặt cắt lại thấy nét cột; nét thấy … chỉ kéo tới trần thạch cao, kiểu như trần
+                // thạch cao che lại, sẽ không thấy nét thấy đâm xuyên tới sàn"): tường (kể cả lớp hoàn thiện) CHE cột / dầm phía sau nó; nét thấy chỉ trong khoảng sàn → mặt dưới
+                // trần (không trần: đáy sàn trên) — không vẽ trong khoảng trần, không đè lên sàn cắt.
+                List<SectionSolid> wallCover = input.Walls.Where(w => SameLevel(room, w)).SelectMany(SectionSolids.FromWallFinished)
+                    .Where(s => s.Footprint.Count >= 3 && Overlaps(s.Footprint, bmin, bmax)).ToList();
+                IEnumerable<Segment2> beyond = SectionCutter.Build(linePoint + (u * lo), linePoint + (u * hi), false, structure.Where(x => !IsPartnerColumn(x)).ToList(), cut: true,
+                    maxDepth: roomDepth + 50, occluders: wallCover).Beyond;
                 foreach (Segment2 line in beyond)
                 {
                     var l = new Segment2(new Vector2(line.Start.X, Y(line.Start.Y)), new Vector2(line.End.X, Y(line.End.Y)));
-                    if (PolygonClip.Segment(l, xr0, 0, xr1, topCut, 0.5) is Segment2 c)
+                    if (PolygonClip.Segment(l, xr0, 0, xr1, Math.Min(seenTop, topCut), 0.5) is Segment2 c)
                     {
                         view.Lines.Add(new DeployLine(c, DeployStroke.Visible)); // dầm / cột NHÌN THẤY phía sau = nét thấy (A_Seen), chỉ phần CẮT lên layer kết cấu (25/11)
                     }

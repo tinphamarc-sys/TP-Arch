@@ -367,19 +367,51 @@ namespace TPArch.Core.Interior
             return false;
         }
 
+        /// <summary>Hai cạnh lệch phương (quy về 90°) không quá số này (radian) tính chung một phương khi tìm trục chính (~0,2°: tường đo lệch vài phần nghìn mm).</summary>
+        private const double AxisBucket = 0.0035;
+
+        /// <summary>
+        /// Trục chính = phương (quy về 90°) có TỔNG chiều dài cạnh thẳng lớn nhất; góc lấy theo cạnh dài nhất của phương đó. Trước 04/12 lấy cạnh dài nhất → phòng chữ L có một
+        /// tường ngoài xiên 1,1° dài nhất làm cả bộ dim / mặt cắt xiên theo (ảnh thử ABC_HOUSE "DIM LỖI").
+        /// </summary>
         private static double AxisAngle(IReadOnlyList<RoomEdge> edges)
         {
-            RoomEdge? longest = edges.Where(e => !e.IsArc).OrderByDescending(e => e.Length).FirstOrDefault()
-                ?? edges.OrderByDescending(e => e.Length).FirstOrDefault();
-            if (longest is null)
+            double quarter = Math.PI / 2;
+            double Fold(RoomEdge e)
+            {
+                double angle = Math.Atan2(e.Direction.Y, e.Direction.X);
+                return angle - (Math.Floor((angle + (Math.PI / 4)) / quarter) * quarter); // [-45°, 45°)
+            }
+
+            List<RoomEdge> straight = edges.Where(e => !e.IsArc && e.Length > Tolerance.Length).ToList();
+            if (straight.Count == 0)
+            {
+                straight = edges.Where(e => e.Length > Tolerance.Length).ToList();
+            }
+
+            var buckets = new List<(double Angle, double Total, double Longest)>();
+            foreach (RoomEdge edge in straight)
+            {
+                double angle = Fold(edge);
+                int hit = buckets.FindIndex(b => Math.Abs(b.Angle - angle) <= AxisBucket || Math.Abs(Math.Abs(b.Angle - angle) - quarter) <= AxisBucket);
+                if (hit < 0)
+                {
+                    buckets.Add((angle, edge.Length, edge.Length));
+                }
+                else
+                {
+                    (double a, double total, double longest) = buckets[hit];
+                    buckets[hit] = (edge.Length > longest ? angle : a, total + edge.Length, Math.Max(longest, edge.Length));
+                }
+            }
+
+            if (buckets.Count == 0)
             {
                 return 0;
             }
 
-            double angle = Math.Atan2(longest.Direction.Y, longest.Direction.X);
-            double quarter = Math.PI / 2;
-            angle -= Math.Floor((angle + (Math.PI / 4)) / quarter) * quarter;
-            return Math.Abs(angle) < 1e-9 ? 0 : angle;
+            double best = buckets.OrderByDescending(b => b.Total).First().Angle;
+            return Math.Abs(best) < 1e-9 ? 0 : best;
         }
 
         private static RoomShape ShapeOf(IReadOnlyList<RoomEdge> edges, double axis)

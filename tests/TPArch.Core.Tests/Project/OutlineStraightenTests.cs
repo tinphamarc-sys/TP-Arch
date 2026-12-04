@@ -39,15 +39,32 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Straighten_Squares_Slanted_Edge_At_Outer_End()
+        public void Straighten_Keeps_Slanted_Wall_Edge_Parallel()
         {
-            // Cạnh dưới xiên nhẹ (tường ngoài xiên: lệch 330 trên 16700): thẳng ngang ở điểm thấp nhất.
+            // Người dùng 04/12 (thay quy định 27/11 kéo về phương chính): đường bao SONG SONG tường — cạnh dưới xiên giữ nguyên độ xiên.
             var outline = new List<Vector2> { P(0, -330), P(16700, 0), P(16700, 7000), P(0, 7000) };
 
             List<Vector2> result = DeployMarkupRules.Straighten(outline);
 
             Assert.Equal(4, result.Count);
-            Assert.All(result.Where(p => p.Y < 100), p => Assert.Equal(-330, p.Y, 6));
+            Assert.Contains(result, p => p.DistanceTo(P(0, -330)) < 1e-6);
+            Assert.Contains(result, p => p.DistanceTo(P(16700, 0)) < 1e-6);
+        }
+
+        [Fact]
+        public void Straighten_Joins_Jog_And_Slanted_Wall_Into_One_Parallel_Edge()
+        {
+            // Phòng P2 trên xref ABC (ảnh 04/12): đáy = đoạn ngang (đã nắn bậc) nối tường ngoài xiên 1,13° → gãy khúc; nay một nét song song tường xiên, bao trọn cả hai.
+            var outline = new List<Vector2> { P(-1894.5, -1678.3), P(-694.5, -1678.3), P(1705.5, -1630.9), P(1705.5, 1400.8), P(-1894.5, 1400.8) };
+
+            List<Vector2> result = DeployMarkupRules.Straighten(outline);
+
+            Assert.Equal(4, result.Count);
+            List<Vector2> bottom = result.Where(p => p.Y < 0).OrderBy(p => p.X).ToList();
+            Assert.Equal(2, bottom.Count);
+            Vector2 d = bottom[1] - bottom[0];
+            Assert.Equal((-1630.9 + 1678.3) / (1705.5 + 694.5), d.Y / d.X, 6); // cùng độ dốc tường xiên
+            Assert.All(outline.Where(p => p.Y < 0), p => Assert.True((p - bottom[0]).Cross(d.Normalized()) <= 1e-6)); // mọi đỉnh cũ nằm trong (không thu vào)
         }
 
         [Fact]

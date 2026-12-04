@@ -297,6 +297,11 @@ cạnh 0,0014 mm và đỉnh gần thẳng hàng; `Clip` chỉ bỏ đỉnh trù
 thẳng ≤ 1 mm) cuối `BoundaryOutline` — dùng chung nét đứt bao phòng + đường cắt mọi block nhóm / nền đối tác / xref; `Clip` coi đỉnh gần hơn 0,5 mm là trùng. Thử lại cả 47 vùng của xref ABC ×
 tỷ lệ 1/20–1/100 × cách / bo 4–6 mm: không còn cạnh < 0,5 mm (trừ vùng 0,02 m² không phải phòng, `Clip` vẫn bỏ được).
 
+Lượt 2 (người dùng thử, 04/12): "DIM LỖI" (dim xiên theo một tường lệch 1,13°), đường bao gãy khúc ngang + xiên, mặt cắt thấy nét cột nằm sau tường và nét cột đâm tới sàn trên.
+Sửa: trục chính phòng (`RoomGeometry.AxisAngle`) = phương có TỔNG chiều dài cạnh lớn nhất (gom ±0,2°), không theo cạnh dài nhất; đường bao: bậc + tường xiên gộp thành một cạnh song
+song tường (spec partner-base mục 11); mặt cắt theo quy luật hình chiếu: tường cùng tầng che cột / dầm phía sau (`SectionCutter.Build(occluders:)`), nét thấy dừng ở đáy trần (trần thạch
+cao che), không trần → đáy sàn trên (room-deploy "Nét thấy").
+
 ## Sửa cửa xref từ hình triển khai (02/12)
 
 Người dùng (kèm ảnh cửa trên mặt cắt phòng xref, bấm vào không ra gì): "tận dụng hết các chức năng triển khai phòng đã làm trước đó vào đối với mặt bằng chuẩn hóa". Hỏi 1 câu "sửa cửa ghi vào đâu" (file tổng

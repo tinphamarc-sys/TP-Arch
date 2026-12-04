@@ -96,8 +96,8 @@ Rủi ro lớn nhất: **dò vùng kín từ nét rời nằm trong block** — 
 10. Lúc chỉ layer: nét được bấm **sáng lên** để biết đã bắt đúng — làm sáng MỌI nét của layer đó (tường vàng, cột tím, khung ô cửa xanh lá), dòng lệnh báo số nét.
 11. **Đường bao (nét đứt bao phòng / viền / đường cắt) bao trọn tường ngoài, không gấp khúc** — như ảnh mẫu 2: mỗi cạnh nới tới mặt ngoài CÙNG của tường + cột
     (bề dày đo theo chuỗi nét song song: nét đầu ≤ 600, nét kế cách ≤ 150 — `PartnerRooms.Thickness`; mặt cột nhô chỉ vào đường bao `RoomDeployInput.OutlineWalls`, không vào
-    dim / mặt cắt), rồi nắn: bậc &lt; 500 mm đẩy ra ngang đoạn ngoài, cạnh xiên ≤ 10° kéo thẳng theo phương chính ở đầu xa nhất (`DeployMarkupRules.Straighten` — áp cho MỌI
-    phòng, kể cả phòng của tool). Bậc lớn (khối WC, buồng thang) giữ.
+    dim / mặt cắt), rồi nắn: bậc &lt; 500 mm đẩy ra ngang đoạn ngoài, cạnh xiên ≤ 10° (tường xiên thật) GIỮ song song tường; bậc + cạnh xiên gộp thành MỘT cạnh song song tường, ra ngoài cùng (người dùng 04/12: "đường bao là nét thẳng sạch điểm
+    tự động tính toán song song với tường" — thay luật kéo về phương chính 27/11; `DeployMarkupRules.Straighten` — áp cho MỌI phòng, kể cả phòng của tool). Bậc lớn (khối WC, buồng thang) giữ.
 
 AI thử bằng chuột / phím thật trên AutoCAD thử nửa phải màn hình (người dùng cho phép): nút palette → bấm phòng → nét đứt sáng → Enter → bấm chỗ đặt → lăn chuột phóng — đạt.
 Lỗi tìm ra khi thử: nắn cạnh xiên cắt với cạnh kề gần song song → viền văng hàng chục km, khung trống + báo "lớn hơn khổ A0" — đã chặn (cạnh kề phải lệch ≥ 30°, kết quả không
