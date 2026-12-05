@@ -236,6 +236,20 @@ lại hết … có thể ẩn các hiển thị, hoặc động tác thừa đi
    - **đo trước khi báo xong**: ghi thời gian từng bước vào log (`Services/RedrawTimer`), đo CẢ LỆNH kể cả bước ghi giao dịch (commit) chứ không chỉ phần code của mình;
      mục tiêu một lần cập nhật dưới 1 giây trên bản vẽ thử — vượt thì tìm nguyên nhân trước khi giao.
 
+**Vẽ tự do, vẽ nhanh** (người dùng chốt 05–06/12: "tool không được phép ràng buộc bất cứ thao tác nào của người dùng, tool chỉ là công cụ để vẽ … kiểu vẽ trước, định nghĩa sau,
+nếu không định nghĩa thì vẫn vẽ tiếp được"; ADR-0025, spec `docs/specs/ui/free-drawing.md` — chặng V). Áp cho MỌI tính năng mới và khi sửa tính năng cũ:
+
+34. **Vẽ trước, định nghĩa sau — mỗi chức năng một chỗ:**
+   - mọi nút vẽ / triển khai chạy được trên bản vẽ TRỐNG (không tầng, lưới, kiểu, khung bản vẽ) và trên đối tượng CHƯA chuẩn tool (nét CAD, block, xref): thiếu thông tin
+     → mặc định / số lần trước + gõ tay trong lệnh; KHÔNG BAO GIỜ "phải tạo … trước", từ chối hay tự hoàn tác. Vẽ ra được (dù thiếu thông số) là được; chuẩn hóa là tùy chọn;
+   - tầng, cos, lưới, thông tin dự án chỉ là GỢI Ý: đối tượng chỉ theo khi người dùng bật Đồng bộ trên mini panel của nó (mục 31); đối tượng mới không tự gắn tầng (gán khi
+     cần — lúc quét mặt bằng để triển khai, hoặc trên mini panel);
+   - **tab = nút TẠO** (icon nhỏ, không đoạn mô tả, không lăn chuột); **mini panel = mọi chỉnh SỬA** (lớp ngoài: ô dùng liên tục; ▸: chuyên sâu; nhớ lần trước); **dòng lệnh =
+     tùy chọn khi vẽ**, dạng `[Lưới/Nét/Cao]` — 1–2 chữ, chữ cái đầu là phím. Một chức năng KHÔNG có ở hai nơi (bảng lệnh → chỗ bấm có test chặn); thứ không giúp vẽ nhanh
+     (vd. Quy trình) thì không làm;
+   - thanh icon 7 ô: Dự án · Trục & Cos · Vẽ · Triển khai · Thống kê · Xuất bản · Đối tác (+ ⚙ Tiêu chuẩn, Trợ giúp) — đặt nút mới đúng ô theo spec free-drawing mục 3;
+   - dời / gọn giao diện KHÔNG đổi logic lệnh, lệnh `TPA_*` giữ tên; dùng lại thuật toán đã có (triển khai phòng, mặt cắt, chuẩn hóa xref…), không viết lại.
+
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 
 Đối tác KHÔNG cài TP-Arch dùng AutoCAD thường vẫn quản lý, chỉnh được dễ dàng MỌI thứ tool tạo ra. Người có TP-Arch nhận lại file thì

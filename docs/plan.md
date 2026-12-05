@@ -4,6 +4,24 @@ Bản đầy đủ có sơ đồ: tài liệu "TP-Arch — Kế hoạch phát tr
 (https://claude.ai/code/artifact/087ddc6f-93bb-44c6-86a2-996a72c2a406). File này là bản tóm tắt để Claude đọc khi code.
 Ảnh giao diện gốc: `docs/reference/sxcad-ui/`.
 
+## Hướng mới từ 05/12 (ADR-0025 — đã chốt 9 câu): VẼ TỰ DO, VẼ NHANH — chặng V (spec `docs/specs/ui/free-drawing.md`)
+
+"Vẽ trước, định nghĩa sau": mọi nút vẽ chạy trên bản vẽ trống, tầng / lưới / cos / thông tin dự án chỉ là gợi ý (bật Đồng bộ mới theo), tab = nút tạo, mini panel = sửa,
+dòng lệnh `[Lưới/Nét]`. Thanh icon 7 ô: Dự án · Trục & Cos · Vẽ · Triển khai (gộp Khung nhìn + Chú thích) · Thống kê · Xuất bản · Đối tác. Thay bố trí của ADR-0007 khi V2 xong.
+
+| Chặng | Nội dung | Trạng thái |
+| --- | --- | --- |
+| V0 | Spec, ADR-0025, AGENTS mục 34 | PR chờ duyệt (06/12) |
+| V1 | Gỡ ràng buộc "phải tạo … trước", không tự hoàn tác lưới, tầng tùy chọn (spec mục 5) | Tiếp theo |
+| V2 | Thanh icon 7 ô, tab Vẽ / Triển khai / Thống kê, hàng Sửa chung, bỏ Quy trình + ô tầng, bảng lệnh → chỗ bấm + test, từ khóa `[Lưới/Nét]` | |
+| V3 | Mini panel hai lớp mọi đối tượng, chuyển kiểu / nút sửa từ tab vào panel | |
+| V4 | Trục & Cos: vẽ lưới gọn, quét lưới, lưới đã lưu 2 click, dim ảo trục (trục độc lập + Cả dãy), bảng cao độ | |
+| V6 | Triển khai tự do: Mặt bằng (quét → tick loại → đặt), mặt cắt / mặt đứng / trích đoạn nhanh, triển khai phòng gọn + mặt bằng chưa chuẩn | |
+| V5 | Dự án: thông tin tùy chọn + Template dự án (tick nhóm rồi đè) | |
+| V7 | Chuẩn hóa mở rộng: xref / block / nét CAD | |
+| V8 | Chú thích: Cos / Dim / Tag / Ký hiệu, thư viện pick mẫu CAD | |
+| V9 | Thống kê, Xuất bản (khung tên lấy thông tin dự án), Đối tác | |
+
 ## Hướng mới từ 19/10 (ADR-0007 — đã chốt): bộ tool theo quy trình chuẩn BIM, bản vẽ đặt và in trên MODEL
 
 Thanh icon dọc theo quy trình (spec `docs/specs/ui/README.md`):

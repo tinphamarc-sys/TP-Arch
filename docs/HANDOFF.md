@@ -4,7 +4,12 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (04/12): triển khai phòng mặc định không vẽ mặt bằng lát sàn** (nhánh `claude/khong-lat-san`, thay PR #70 người dùng đã đóng). Bộ mới: bỏ chọn sẵn kịch bản
+**Mới nhất (06/12): KẾ HOẠCH QUY HOẠCH LẠI TOOL — VẼ TỰ DO, VẼ NHANH (chặng V0, chỉ tài liệu)** (nhánh `claude/ve-tu-do-plan`). Người dùng chốt 9 câu →
+spec `docs/specs/ui/free-drawing.md`, ADR-0025, AGENTS mục 34 (vẽ trước định nghĩa sau; thông tin dự án chỉ là gợi ý; tab = nút tạo, mini panel = sửa, dòng lệnh `[Lưới/Nét]`;
+thanh icon 7 ô). **Việc tiếp theo: V1 — gỡ ràng buộc** (spec mục 5: ~25 chỗ "chưa có … trước" + `GridAxisSync` từ chối → kéo về + tầng bắt buộc); rồi V2 → V3 → V4 → V6
+→ V5 → V7 → V8 → V9, mỗi chặng một PR. PR #74 (`claude/xclip-xref`, dim hướng gần hơn + đường dẫn xref) vẫn chờ người dùng thử / merge.
+
+**(04/12): triển khai phòng mặc định không vẽ mặt bằng lát sàn** (nhánh `claude/khong-lat-san`, thay PR #70 người dùng đã đóng). Bộ mới: bỏ chọn sẵn kịch bản
 lớp phủ sàn (`RoomDeployDialogViewModel.UncheckTemplates`) cả bấm nhanh lẫn bảng; bộ đã có giữ nguyên. Build 2021 + 2025; chờ F 1339.
 
 **(03/12): BỘ DỮ LIỆU CHUNG file tổng + xref** (nhánh `claude/du-lieu-chung`, PR #72; spec `docs/specs/project/project-share.md`). Lượt 3 (người dùng thử KIMTON_T3:

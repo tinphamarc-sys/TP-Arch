@@ -10,11 +10,18 @@
 | Dự án, thông tin dự án | `ProjectModel`, `ProjectInfo` | Core `Project/`, module `Project`, spec `project/README.md` |
 | File đối tác, nền đối tác (mặt bằng CAD chưa có dữ liệu BIM) | `PartnerBaseSettings`, `PartnerRooms`, `RoomDeploy.PartnerBase`, block `TPA_TK_NEN_DOI_TAC` | spec `project/partner-base.md` |
 | Ô cửa tự thêm (nền đối tác, ô cửa không có block) | `PartnerManualOpening`, lệnh `TPA_PARTNER_OPENING_ADD` / từ khóa T của Triển khai phòng | spec `project/partner-base.md` "Ghi chú N2b" |
+| Vẽ trước, định nghĩa sau; vẽ tự do | AGENTS mục 34, ADR-0025 | spec `ui/free-drawing.md` |
+| Template dự án (lưu / nạp thiết lập chung sang dự án khác) | (V5) dùng lại `ProjectPackage` | spec `ui/free-drawing.md` câu 5 |
+| Lưới đã lưu (thẻ xem trước, 2 click vẽ lại) | (V4) | spec `ui/free-drawing.md` mục 6 |
+| Quét lưới (lưới CAD → chuẩn tool) | (V4) dùng lại Trục từ nét CAD | spec `ui/free-drawing.md` mục 6 |
+| Chuẩn hóa (xref / block / nét CAD) | (V7) mở rộng `TPA_XREF_NORMALIZE` | spec `ui/free-drawing.md`, `project/xref-normalize.md` |
+| Hàng Sửa chung (tab Vẽ) | (V2) | spec `ui/free-drawing.md` câu 2 |
+| Bảng lệnh → chỗ bấm | (V2) Core `CommandPlacements` + test | spec `ui/free-drawing.md` mục 7 |
 | Hồ sơ dự án (lưu / nạp) | `ProjectPackage` | spec `project/project-package.md` |
 | Tầng | `BuildingLevel` | Core `Project/`, lệnh `TPA_LEVELS_FORM` |
-| Tầng đang vẽ | `CurrentLevel` (module), chip đầu palette | spec `project/working-level.md`, lệnh `TPA_LEVEL_UP` / `TPA_LEVEL_DOWN` |
+| Tầng đang vẽ (ô đầu palette BỎ ở V2 — tầng gán khi cần, ADR-0025) | `CurrentLevel` (module), chip đầu palette | spec `project/working-level.md`, lệnh `TPA_LEVEL_UP` / `TPA_LEVEL_DOWN` |
 | Cos, cao độ, ký hiệu cos | `LevelMark` (ký hiệu), cao độ tầng `BuildingLevel` | lệnh `TPA_LEVELMARK` |
-| Quy trình 8 bước (tab Dự án) | `WorkflowProgress`, `WorkflowStep` | Core `Project/` |
+| Quy trình 8 bước (tab Dự án) — BỎ ở V2 (ADR-0025) | `WorkflowProgress`, `WorkflowStep` | Core `Project/` |
 | ⚙ Tiêu chuẩn | `ProjectSettings` (lưu trong bản vẽ) | Core `Settings/`, module `Settings`, spec `settings/` |
 | Khung tên | `TitleBlockSettings`, `TitleInfo` | Core `Settings/` |
 | Vật liệu, hatch vật liệu | `MaterialDefinition`, `ConstructionMaterials` | Core `Settings/`, `Hatching/`, `standards/materials.json` |
