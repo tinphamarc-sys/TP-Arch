@@ -127,6 +127,19 @@ Lệnh `TPA_*` GIỮ NGUYÊN TÊN (gõ tắt / phím tắt người dùng không
 | Grid `GridAxisSync` (`GridAxisSyncResult.Refused` → vẽ thẳng lại) | Sửa trục bị từ chối → tool tự kéo về | Giữ đúng hình người sửa (mục 29 "Tự do tuyệt đối") |
 | Đối tượng mới luôn gắn tầng đang vẽ (`CurrentLevel`) | Cao / cos theo tầng bắt buộc | Tầng trống = tự do (câu 4); renderer chấp nhận `LevelId` rỗng |
 
+**Kết quả V1 (06/12, nhánh `claude/v1-go-rang-buoc`):**
+
+| Chỗ | Đã làm |
+| --- | --- |
+| Lưới (`GridAxisEditSync.MarkHandShapes`) | Sửa trục lưới không nhận (xoay riêng, lật, dời trục cung…) → nét GIỮ đúng hình người sửa (cờ Hand), lưới không đổi; câu báo "giữ hình bạn sửa, lưới không đổi" |
+| Mặt cắt / mặt đứng (`CreateVerticalView`) | Bỏ chặn "chưa có tầng"; vạch cos theo ⚙ (`ProjectRules.EffectiveLevels` — chỉ vẽ, không ghi tầng) |
+| Ghi cos (`LevelMarkCommand`) | Chưa có tầng → cos tự do: `LevelMark.LevelId` rỗng, `Offset` = cos tuyệt đối, phím C gõ số; sửa chữ cos của ký hiệu tầng đã xóa / tự do → giữ số người sửa |
+| Cột / dầm theo lưới | Không lưới → đặt cột / vẽ dầm tự do |
+| Vẽ trục | Không lưới → mở bảng vẽ lưới |
+| Đặt phòng | Không có / chưa khép tường tool → biên theo nét CAD quanh điểm bấm (`Editor.TraceBoundary`, biên cố định) |
+| Chuẩn hóa xref | File tổng chưa có tầng → không hỏi tầng, xref "chưa gán tầng" |
+| Để chặng sau (không vá tạm): kịch bản bản vẽ + khung mặt bằng tầng (`Scenarios`, `PlanView`) → V6 Mặt bằng quét / V2 bỏ khung tầng; vẽ trần cần bộ triển khai, dim tự động cần lưới / khung tầng → V6 / V8; danh mục bản vẽ rỗng → V9; lệnh sửa tường khi bản vẽ chưa có tường tool chỉ báo "chưa có tường" (không có gì để sửa — không phải ràng buộc) | |
+
 Danh sách này là điểm bắt đầu — V1 grep lại toàn bộ thông báo "chưa có / trước" + chỗ tự hoàn tác trước khi sửa (AGENTS "sửa lỗi = tìm gốc", "một lỗi sửa lần hai → liệt kê hết").
 
 ## 6. Chức năng sẽ làm (mô tả của người dùng — giữ để làm đúng ý)

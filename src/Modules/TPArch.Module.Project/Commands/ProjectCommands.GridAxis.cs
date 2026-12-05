@@ -43,7 +43,9 @@ namespace TPArch.Module.Project.Commands
                 List<(ObjectId Id, PlacedGrid Grid)> blocks = db.Run(tr => GridReader.All(tr, db));
                 if (blocks.Count == 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: chưa có lưới trục — tạo lưới trước (tab Trục & Cos › ⚙ Thiết lập lưới trục…).");
+                    // Chưa có lưới → mở luôn bảng vẽ lưới (lưới mới), không bắt tạo lưới trước (ADR-0025).
+                    ed.WriteMessage("\nTP-Arch: chưa có lưới trục — mở bảng vẽ lưới.");
+                    GridForm();
                     return;
                 }
 

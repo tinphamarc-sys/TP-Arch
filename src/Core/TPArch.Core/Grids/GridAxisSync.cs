@@ -74,10 +74,10 @@ namespace TPArch.Core.Grids
 
         public List<string> Messages { get; } = new List<string>();
 
-        /// <summary>Sửa không nhận (trục đó vẽ lại như cũ) — báo dòng lệnh / tab Đối tác.</summary>
+        /// <summary>Sửa lưới không nhận (dữ liệu lưới giữ như cũ, nét người sửa GIỮ NGUYÊN — ADR-0025) — báo dòng lệnh / tab Đối tác.</summary>
         public List<string> Errors { get; } = new List<string>();
 
-        /// <summary>Mã trục có sửa hình / dời bị từ chối (trả về như cũ) — nét Polyline của trục đó vẽ lại theo lưới, không giữ hình người sửa.</summary>
+        /// <summary>Mã trục có sửa hình / dời lưới không nhận được — dữ liệu lưới giữ như cũ, nét Polyline của trục đó GIỮ ĐÚNG hình người sửa (tool không kéo về — ADR-0025).</summary>
         public HashSet<string> Refused { get; } = new HashSet<string>(StringComparer.Ordinal);
 
         public bool Changed => SystemChanged || PlacementMoved || PlacementRemoved || NewPlacements.Count > 0 || StackedCopiesRemoved > 0;
@@ -86,7 +86,7 @@ namespace TPArch.Core.Grids
     /// <summary>
     /// Đọc lại sửa trên block trục thành sửa LƯỚI CHUNG (ADR-0012): đổi tên ở bóng; MOVE một trục = kéo grip thân (đổi khoảng / bước / bán kính); MOVE mọi trục
     /// cùng phép = dời chỗ đặt; ERASE một trục = xóa trục, mọi trục = bỏ chỗ đặt; COPY một trục = trục phụ song song; COPY mọi trục cùng phép = chỗ đặt mới.
-    /// Xoay riêng một trục / lật / dời trục cung → không nhận (báo, trục vẽ lại như cũ). Thuần — test <c>GridAxisSyncTests</c>.
+    /// Xoay riêng một trục / lật / dời trục cung → lưới không nhận (báo), nét giữ đúng chỗ người sửa (ADR-0025). Thuần — test <c>GridAxisSyncTests</c>.
     /// </summary>
     public static class GridAxisSync
     {
@@ -141,7 +141,7 @@ namespace TPArch.Core.Grids
                 {
                     if (axisIds.Any(id => byId[id].Mirrored))
                     {
-                        result.Errors.Add("lưới trục không lật được — trả về như cũ");
+                        result.Errors.Add("lưới trục không lật được — giữ hình bạn sửa, lưới không đổi");
                     }
                     else
                     {
@@ -244,7 +244,7 @@ namespace TPArch.Core.Grids
                 {
                     if (o.Mirrored)
                     {
-                        result.Errors.Add($"{label}: không lật được — trả về như cũ");
+                        result.Errors.Add($"{label}: không lật được — giữ hình bạn sửa, lưới không đổi");
                         result.Refused.Add(def.Id);
                     }
                     else if (Target(result, def.Id, o.Moved, options, out Vector2 local, out string? why))
@@ -256,7 +256,7 @@ namespace TPArch.Core.Grids
                     }
                     else
                     {
-                        result.Errors.Add($"{label}: {why} — trả về như cũ");
+                        result.Errors.Add($"{label}: {why} — giữ hình bạn sửa, lưới không đổi");
                         result.Refused.Add(def.Id);
                     }
                 }
@@ -448,7 +448,7 @@ namespace TPArch.Core.Grids
         {
             if (!done.Ok)
             {
-                result.Errors.AddRange(done.Errors.Select(e => $"{label}: {e} — trả về như cũ"));
+                result.Errors.AddRange(done.Errors.Select(e => $"{label}: {e} — giữ hình bạn sửa, lưới không đổi"));
                 if (axisId != null)
                 {
                     result.Refused.Add(axisId);

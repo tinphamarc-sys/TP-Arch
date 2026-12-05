@@ -140,12 +140,7 @@ namespace TPArch.Module.Project.Commands
             Run("ghi cos", (doc, ed, service) =>
             {
                 ProjectModel project = service.GetCurrent();
-                if (project.Levels.Count == 0)
-                {
-                    ed.WriteMessage("\nTP-Arch: chưa có tầng — bấm \"Thiết lập tầng & cao độ\" ở tab Công trình trước.");
-                    return;
-                }
-
+                bool free = project.Levels.Count == 0; // chưa có tầng → cos tự do: gõ số (C), không bắt tạo tầng trước (ADR-0025)
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 var warnings = new List<string>();
@@ -157,17 +152,37 @@ namespace TPArch.Module.Project.Commands
                 {
                     string where = fixedLevel != null ? $"tầng \"{fixedLevel.Name}\"" : "tầng theo khung mặt bằng / tầng đang vẽ";
                     string lech = Math.Abs(offset) > 1e-9 ? $", lệch {offset.ToString("+0;-0", CultureInfo.InvariantCulture)}" : string.Empty;
-                    var options = new PromptPointOptions($"\nĐiểm đặt cos ({where}{lech})")
+                    var options = new PromptPointOptions(free ? $"\nĐiểm đặt cos {ProjectRules.FormatCos(offset)}" : $"\nĐiểm đặt cos ({where}{lech})")
                     {
                         AllowNone = true,
                         AppendKeywordsToMessage = true,
                     };
-                    options.Keywords.AddKey("Offset", "L", "Lệch");
-                    options.Keywords.AddKey("Level", "T", "Tầng");
+                    if (free)
+                    {
+                        options.Keywords.AddKey("Cos", "C", "Cos");
+                    }
+                    else
+                    {
+                        options.Keywords.AddKey("Offset", "L", "Lệch");
+                        options.Keywords.AddKey("Level", "T", "Tầng");
+                    }
+
                     PromptPointResult result = ed.GetPoint(options);
                     if (result.Status == PromptStatus.Keyword)
                     {
-                        if (result.StringResult == "Offset")
+                        if (result.StringResult == "Cos")
+                        {
+                            PromptDoubleResult value = ed.GetDouble(new PromptDoubleOptions("\nCos (mm, vd. 3600 = +3.600, -50 = -0.050): ")
+                            {
+                                DefaultValue = offset,
+                                UseDefaultValue = true,
+                            });
+                            if (value.Status == PromptStatus.OK)
+                            {
+                                offset = value.Value;
+                            }
+                        }
+                        else if (result.StringResult == "Offset")
                         {
                             PromptDoubleResult value = ed.GetDouble(new PromptDoubleOptions("\nLệch so với cos tầng (mm, vd. -50 sàn WC; 0 = đúng cos tầng): ")
                             {
@@ -193,10 +208,12 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     Point3d point = result.Value.TransformBy(ed.CurrentUserCoordinateSystem);
-                    string levelId = fixedLevel?.Id
-                        ?? db.Run(tr => ViewReader.LevelAt(tr, db, project, settings, new Vector2(point.X, point.Y)))
-                        ?? project.CurrentLevel?.Id
-                        ?? project.Levels[0].Id;
+                    string levelId = free
+                        ? string.Empty
+                        : fixedLevel?.Id
+                            ?? db.Run(tr => ViewReader.LevelAt(tr, db, project, settings, new Vector2(point.X, point.Y)))
+                            ?? project.CurrentLevel?.Id
+                            ?? project.Levels[0].Id;
                     var mark = new LevelMark { LevelId = levelId, Offset = offset };
                     db.Run(tr =>
                     {
@@ -205,7 +222,7 @@ namespace TPArch.Module.Project.Commands
                         warnings.AddRange(views.Warnings);
                     });
                     placed++;
-                    ed.WriteMessage($"\n  {ViewRules.MarkText(project, mark)} ({project.Levels.First(l => l.Id == levelId).Name})");
+                    ed.WriteMessage(free ? $"\n  {ViewRules.MarkText(project, mark)}" : $"\n  {ViewRules.MarkText(project, mark)} ({project.Levels.First(l => l.Id == levelId).Name})");
                 }
 
                 if (placed > 0)
@@ -337,13 +354,7 @@ namespace TPArch.Module.Project.Commands
             string what = elevation ? "mặt đứng" : "mặt cắt";
             Run("tạo " + what, (doc, ed, service) =>
             {
-                ProjectModel project = service.GetCurrent();
-                if (project.Levels.Count == 0)
-                {
-                    ed.WriteMessage("\nTP-Arch: chưa có tầng — bấm \"Thiết lập tầng & cao độ\" ở tab Công trình trước.");
-                    return;
-                }
-
+                ProjectModel project = service.GetCurrent(); // chưa có tầng vẫn vẽ: vạch cos theo ⚙ (ProjectRules.EffectiveLevels — ADR-0025)
                 var firstOptions = new PromptPointOptions(elevation
                     ? "\nĐiểm đầu đường nhìn mặt đứng (đặt NGOÀI công trình, song song mặt nhà, trên mặt bằng tầng bất kỳ)"
                     : "\nĐiểm đầu đường cắt trên mặt bằng")
@@ -463,7 +474,7 @@ namespace TPArch.Module.Project.Commands
                 });
 
                 ed.WriteMessage(
-                    $"\nTP-Arch: đã tạo {what} {label} — {project.Levels.Count} vạch cos tầng, tường / cột / dầm / sàn của mọi tầng"
+                    $"\nTP-Arch: đã tạo {what} {label} — {ProjectRules.EffectiveLevels(project.Levels, settings.Levels).Count} vạch cos tầng, tường / cột / dầm / sàn của mọi tầng"
                     + (elevation ? " (hình chiếu, đã che khuất)." : " (phần bị cắt tô đặc, phía sau nét mảnh).")
                     + " Sửa mô hình, dời / xoay đường cắt hoặc đổi cos tầng → \"⟳ Cập nhật tất cả\".");
                 PrintWarnings(ed, warnings);

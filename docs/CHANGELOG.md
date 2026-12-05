@@ -1,6 +1,8 @@
 # Có gì mới — TP-Arch
 
 > Mục **"## Chưa phát hành"** là ghi chú của bản sắp phát hành: khi bạn bấm Actions → release → Run workflow, nội dung mục này hiện trong bảng
+- Vẽ tự do trên bản vẽ trống: mặt cắt, mặt đứng, ghi cos không cần tạo tầng trước; cột / dầm "theo lưới" khi chưa có lưới thì đặt tự do; đặt phòng được trên nét CAD thường (không cần tường của tool); chuẩn hóa xref không cần tầng.
+- Sửa trục lưới bằng lệnh AutoCAD (xoay, lật, dời…) mà tool không hiểu được thì tool GIỮ đúng hình bạn sửa, không kéo trục về chỗ cũ nữa.
 > "Có bản mới" của tool trên máy người dùng (ADR-0014), rồi tự đổi thành "## <phiên bản> — <ngày>".
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 

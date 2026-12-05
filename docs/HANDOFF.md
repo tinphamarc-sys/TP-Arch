@@ -4,7 +4,12 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (06/12): KẾ HOẠCH QUY HOẠCH LẠI TOOL — VẼ TỰ DO, VẼ NHANH (chặng V0, chỉ tài liệu)** (nhánh `claude/ve-tu-do-plan`). Người dùng chốt 9 câu →
+**Mới nhất (06/12): V1 — GỠ RÀNG BUỘC "phải tạo … trước"** (nhánh `claude/v1-go-rang-buoc`, nền nhánh kế hoạch `claude/ve-tu-do-plan` PR #75). Mặt cắt / mặt đứng /
+ghi cos chạy khi chưa có tầng (`ProjectRules.EffectiveLevels`, cos tự do `LevelMark.LevelId` rỗng), cột / dầm theo lưới + vẽ trục khi chưa có lưới → tự do / bảng lưới, đặt phòng
+trên nét CAD (`Editor.TraceBoundary`), chuẩn hóa xref không cần tầng, sửa trục lưới không nhận → GIỮ hình (cờ Hand). Bảng kết quả + phần để V2 / V6 / V8 / V9: spec free-drawing
+mục 5. Test 1826, build 2021 + 2025; chưa chạy AutoCAD — F 1360–1366. **Tiếp: V2** (thanh icon 7 ô).
+
+**(06/12): KẾ HOẠCH QUY HOẠCH LẠI TOOL — VẼ TỰ DO, VẼ NHANH (chặng V0, chỉ tài liệu)** (nhánh `claude/ve-tu-do-plan`). Người dùng chốt 9 câu →
 spec `docs/specs/ui/free-drawing.md`, ADR-0025, AGENTS mục 34 (vẽ trước định nghĩa sau; thông tin dự án chỉ là gợi ý; tab = nút tạo, mini panel = sửa, dòng lệnh `[Lưới/Nét]`;
 thanh icon 7 ô). **Việc tiếp theo: V1 — gỡ ràng buộc** (spec mục 5: ~25 chỗ "chưa có … trước" + `GridAxisSync` từ chối → kéo về + tầng bắt buộc); rồi V2 → V3 → V4 → V6
 → V5 → V7 → V8 → V9, mỗi chặng một PR. PR #74 (`claude/xclip-xref`, dim hướng gần hơn + đường dẫn xref) vẫn chờ người dùng thử / merge.

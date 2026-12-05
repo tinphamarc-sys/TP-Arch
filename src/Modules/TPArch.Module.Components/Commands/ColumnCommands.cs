@@ -131,7 +131,9 @@ namespace TPArch.Module.Components.Commands
                 List<GridNode> nodes = db.Run(tr => AllNodes(tr, db));
                 if (nodes.Count == 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: bản vẽ chưa có lưới trục có cả trục dọc và trục ngang — tạo lưới bằng TPA_GRID_FORM trước.");
+                    // Không lưới → đặt cột tự do theo con trỏ, không bắt tạo lưới trước (ADR-0025).
+                    ed.WriteMessage("\nTP-Arch: chưa có lưới trục — đặt cột tự do.");
+                    PlaceColumns();
                     return;
                 }
 

@@ -350,7 +350,8 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                data.Hand = o.HandShaped && !refused.Contains(entry.Key);
+                // Sửa lưới không nhận (xoay riêng một trục, lật, dời trục cung…) → GIỮ đúng nét người sửa, không kéo về (ADR-0025, AGENTS mục 29 / 34).
+                data.Hand = o.HandShaped || refused.Contains(entry.Key);
                 if (data.Hand)
                 {
                     data.Shape = GridAxisPolyline.Pack(GridAxisCarrier.Read(line, out bool closed));

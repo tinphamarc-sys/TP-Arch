@@ -261,7 +261,7 @@ namespace TPArch.Module.Project.Services
             }
 
             double scale = _settings.DrawingScale; // = tỷ lệ mặt cắt (AtScale)
-            SectionLayout layout = SectionRules.Layout(view, crossings, _project.Levels, TextHeight,
+            SectionLayout layout = SectionRules.Layout(view, crossings, ProjectRules.EffectiveLevels(_project.Levels, _base.Levels), TextHeight, // chưa có tầng → vạch cos theo ⚙ (ADR-0025)
                 GridRenderer.BubbleRadius(_settings), ViewRules.ScaleText(scale));
             ObjectId text = Layer(LayerIds.Text);
             ObjectId axisLayer = Layer(LayerIds.WallAxis);

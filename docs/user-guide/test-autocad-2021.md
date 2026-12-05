@@ -1419,6 +1419,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1337 | Chuẩn hóa xref (mở tab) trên xref ĐÃ có lưới / tầng riêng | Lưới / tầng của xref giữ nguyên (không bị file tổng đè); chỉ mục xref chưa có được điền; khác nhau → icon báo |
 | 1338 | Mở các file trên bằng AutoCAD KHÔNG cài tool (hoặc DWG TrueView); AUDIT; Save As 2013 rồi mở lại bằng tool | Không thông báo proxy / lỗi; AUDIT 0 lỗi; mở lại vẫn cùng bộ |
 | 1339 | Triển khai phòng (bấm nhanh, mẫu có chọn "Mặt bằng lát sàn") vào một phòng mới; rồi chạy lại, gõ B mở bảng | Bấm nhanh: bộ KHÔNG có tờ lát sàn. Bảng: dòng lát sàn hiện nhưng bỏ chọn sẵn; tích → bộ có tờ lát sàn; ⟳ bộ đó vẫn giữ tờ lát sàn |
+| 1360 | Bản vẽ NEW trống (chưa tầng, lưới, tường) → Khung nhìn › Mặt cắt: bấm 2 điểm, phía nhìn, điểm đặt | Ra mặt cắt có 2 vạch cos (±0.000, +3.600 theo ⚙), không báo "chưa có tầng" |
+| 1361 | Bản vẽ trống → Chú thích › Ghi cos: gõ C → 1200 → bấm điểm | Ký hiệu cos +1.200; bấm đúp sửa chữ thành +2.000 → ⟳ vẫn giữ +2.000 |
+| 1362 | Bản vẽ trống → Cấu kiện › Cột theo lưới / Dầm theo lưới | Báo "chưa có lưới trục — đặt cột / vẽ dầm tự do" rồi vào luôn lệnh đặt cột / vẽ dầm |
+| 1363 | Bản vẽ trống → Trục & Cos › Vẽ trục | Mở bảng vẽ lưới (lưới mới) thay vì báo lỗi |
+| 1364 | Vẽ hình chữ nhật bằng LINE (không tường tool) → Nội thất › Đặt phòng → bấm trong hình | Tạo phòng theo nét CAD, diện tích đúng; ⟳ không làm mất biên |
+| 1365 | Lưới tool: ROTATE riêng một trục 10°, MIRROR một trục | Trục GIỮ đúng chỗ bạn xoay / lật, dòng lệnh báo "giữ hình bạn sửa, lưới không đổi"; Ctrl+Z một lần là về như trước |
+| 1366 | File tổng KHÔNG có tầng, có xref → Chuẩn hóa xref | Mở tab xref không hỏi tầng, báo "(chưa gán tầng)"; Tường / Cửa / Xong chạy như cũ |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

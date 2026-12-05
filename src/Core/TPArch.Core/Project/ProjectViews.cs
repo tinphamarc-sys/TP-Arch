@@ -76,7 +76,7 @@ namespace TPArch.Core.Project
         [DataMember(Name = "levelId", Order = 1)]
         public string LevelId { get; set; } = null!;
 
-        /// <summary>Lệch so với cos tầng (mm), vd. −50 cho sàn WC.</summary>
+        /// <summary>Lệch so với cos tầng (mm), vd. −50 cho sàn WC. Cos tự do (<see cref="LevelId"/> rỗng — ADR-0025) = cos tuyệt đối (mm).</summary>
         [DataMember(Name = "offset", Order = 2)]
         public double Offset { get; set; }
 
@@ -155,9 +155,17 @@ namespace TPArch.Core.Project
         public static string ScaleText(double scale) =>
             scale > 0 ? "TL 1:" + scale.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
 
-        /// <summary>Chữ cos của ký hiệu; null nếu tầng không còn.</summary>
+        /// <summary>
+        /// Chữ cos của ký hiệu; null nếu tầng không còn. Cos tự do (không gắn tầng — vẽ trước, định nghĩa sau, ADR-0025): <see cref="LevelMark.Offset"/> là cos
+        /// tuyệt đối.
+        /// </summary>
         public static string? MarkText(ProjectModel project, LevelMark mark)
         {
+            if (string.IsNullOrEmpty(mark.LevelId))
+            {
+                return ProjectRules.FormatCos(mark.Offset);
+            }
+
             BuildingLevel? level = project.Levels.FirstOrDefault(l => l.Id == mark.LevelId);
             return level is null ? null : ProjectRules.FormatCos(level.Elevation + mark.Offset);
         }

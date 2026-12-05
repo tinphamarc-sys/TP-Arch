@@ -12,7 +12,7 @@ dòng lệnh `[Lưới/Nét]`. Thanh icon 7 ô: Dự án · Trục & Cos · Vẽ
 | Chặng | Nội dung | Trạng thái |
 | --- | --- | --- |
 | V0 | Spec, ADR-0025, AGENTS mục 34 | PR chờ duyệt (06/12) |
-| V1 | Gỡ ràng buộc "phải tạo … trước", không tự hoàn tác lưới, tầng tùy chọn (spec mục 5) | Tiếp theo |
+| V1 | Gỡ ràng buộc "phải tạo … trước", không tự hoàn tác lưới, tầng tùy chọn (spec mục 5) | Đã code 06/12 (nhánh `claude/v1-go-rang-buoc`), chờ F 1360–1366 |
 | V2 | Thanh icon 7 ô, tab Vẽ / Triển khai / Thống kê, hàng Sửa chung, bỏ Quy trình + ô tầng, bảng lệnh → chỗ bấm + test, từ khóa `[Lưới/Nét]` | |
 | V3 | Mini panel hai lớp mọi đối tượng, chuyển kiểu / nút sửa từ tab vào panel | |
 | V4 | Trục & Cos: vẽ lưới gọn, quét lưới, lưới đã lưu 2 click, dim ảo trục (trục độc lập + Cả dãy), bảng cao độ | |
