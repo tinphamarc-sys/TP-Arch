@@ -4,7 +4,14 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (06/12): V4 — TRỤC & COS MỚI** (nhánh `claude/v4-truc-cos`, nền V3 PR #78 — merge #75 → #76 → #77 → #78 → V4). Người dùng chốt 5 câu (spec free-drawing
+**Mới nhất (06/12): V6 — TRIỂN KHAI TỰ DO** (nhánh `claude/v6-trien-khai`, nền V4 PR #79 — merge #75 → #76 → #77 → #78 → #79 → V6). Người dùng chốt 8 câu
+(spec free-drawing "V6" + "Kết quả V6", ADR-0027): **mặt bằng đã quét** (`PlanScans`, NOD `TPA_PLAN_SCANS`; 2 góc → tầng / cos → điểm gốc; khung mặt bằng tầng cũ tự là bản quét);
+mặt cắt / mặt đứng bấm nhiều điểm (cắt gãy, `SectionPaths`) → chọn mặt bằng → cấu kiện dời theo gốc + nét đối tác theo layer đã pick (`RawPlanSolids`); nút **Mặt bằng** (mini panel tick
+kịch bản trong lúc hỏi điểm, `ScenarioView.PlanScanId`); **bỏ bảng Triển khai phòng** → panel Thiết lập bộ từ mini panel ký hiệu hướng nhìn (`TPA_ROOM_DEPLOY_SETTINGS` / `_APPLY`,
+cùng ViewModel bảng cũ), quản lý mẫu trên tab; trích đoạn không hỏi. Test 1897, build 2021 + 2025; chưa chạy AutoCAD — F 1403–1420. Để sau: xem "Kết quả V6" dòng cuối.
+**Tiếp: V5** (theo lộ trình spec mục 8).
+
+**(06/12): V4 — TRỤC & COS MỚI** (nhánh `claude/v4-truc-cos`, nền V3 PR #78 — merge #75 → #76 → #77 → #78 → V4). Người dùng chốt 5 câu (spec free-drawing
 "V4 — Trục & Cos" + "Kết quả V4", ADR-0026): mỗi lưới độc lập (`PlacedGrid.Own`, mini panel Đồng bộ | Riêng, lưới cũ giữ Đồng bộ); **Vẽ lưới** bảng gọn (khoảng + tên đầu,
 Mẫu ★) → bấm điểm gốc (`TPA_GRID_QUICK`); ★ Lưu trên panel → thẻ lưới đã lưu trên tab (`TPA_GRID_SAVE` / `TPA_GRID_PLACE`, thư viện trên máy); trục độc lập + "Cả dãy" + dim ảo
 Tab; **trục cos** bấm 2 điểm (`TPA_LEVEL_AXIS`, T chọn tầng) + mini panel tên / cos / Đồng bộ | Riêng, theo Bảng cao độ; bỏ LT / XT + khối Mặt bằng các tầng. Test 1874, build

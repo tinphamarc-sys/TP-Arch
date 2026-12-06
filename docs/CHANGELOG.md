@@ -5,6 +5,9 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Mặt cắt / mặt đứng / Mặt bằng theo mặt bằng đã quét**: quét vùng mặt bằng một lần (2 góc → tầng hoặc cos → điểm gốc), tool nhớ trong bản vẽ; các mặt bằng rời nhau trên Model vẫn khớp nhau. Mặt cắt bấm nhiều điểm = cắt gãy, Space xong; mặt bằng CAD thường (layer tường / cột đã chỉ) cũng ra mặt cắt.
+- Nút **Mặt bằng**: chọn mặt bằng → tick kịch bản trên bảng nhỏ → bấm chỗ đặt. Trích đoạn không hỏi tỷ lệ / ký hiệu nữa (theo lần trước).
+- **Triển khai phòng không còn bảng lớn**: bấm trong phòng là ra bộ, ký hiệu hướng nhìn tự chọn sẵn → mini panel có nút **Thiết lập bộ** (mẫu, cấu tạo, mặt cắt, khổ giấy…, đổi là áp ngay) và icon Thêm ô cửa; nhân bản / nhập / xuất mẫu ở danh sách Mẫu phòng trên tab.
 - Tab Trục & Cos mới: **Vẽ lưới** chỉ cần khoảng trục + tên đầu rồi bấm điểm gốc; mỗi lưới vẽ ra độc lập (mini panel lưới có Đồng bộ | Riêng); bấm ★ Lưu để có thẻ lưới đặt lại bằng một chạm ở mọi bản vẽ.
 - Sửa khoảng một trục chỉ dời trục đó (tích "Cả dãy" để các trục sau dời theo); chọn trục có dim tạm, Tab gõ số. **Trục cos** cho mặt cắt / mặt đứng: bấm 2 điểm, mỗi tầng một nét + ký hiệu cos, chọn nét sửa tên / cos ngay.
 - Bỏ lệnh LT / XT (lên / xuống tầng) và khối "Mặt bằng các tầng"; bảng tầng nay tên "Bảng cao độ".
@@ -14,7 +17,7 @@
 - Bỏ ô "tầng đang vẽ" ở đầu palette / thanh trạng thái và khối Quy trình ở tab Dự án. Nút mở thư mục thư viện đồ nội thất nay nằm cạnh ô Đồ trên mini panel đồ.
 - Vẽ tự do trên bản vẽ trống: mặt cắt, mặt đứng, ghi cos không cần tạo tầng trước; cột / dầm "theo lưới" khi chưa có lưới thì đặt tự do; đặt phòng được trên nét CAD thường (không cần tường của tool); chuẩn hóa xref không cần tầng.
 - Sửa trục lưới bằng lệnh AutoCAD (xoay, lật, dời…) mà tool không hiểu được thì tool GIỮ đúng hình bạn sửa, không kéo trục về chỗ cũ nữa.
-- Triển khai phòng: bộ mới mặc định không vẽ mặt bằng lát sàn — muốn có thì gõ B mở bảng và tích chọn.
+- Triển khai phòng: bộ mới mặc định không vẽ mặt bằng lát sàn — muốn có thì bấm ký hiệu hướng nhìn → Thiết lập bộ → Mặt bằng thêm.
 
 - Bộ dữ liệu chung của dự án: file tổng và các xref mang cùng tầng, lưới trục, ⚙ Tiêu chuẩn, kiểu… Sửa ở file nào rồi lưu → file kia hiện icon Đồng bộ sáng (rê chuột xem thay đổi), bấm mới ghi thông tin — tool không vẽ lại gì, muốn vẽ lại thì bấm ⟳. File vẫn mở bình thường khi không có tool.
 - Sửa: file tổng có xref đã chuẩn hóa — Triển khai phòng nhận mặt bằng xref ngay (kể cả file tổng mới, tầng đã đổi), không còn tự dựng tường riêng đè lên xref.

@@ -41,6 +41,9 @@
 | Vẽ lưới (bảng gọn) | lệnh `TPA_GRID_QUICK`, Core `GridQuick`, UI `GridQuickDialog` | spec `ui/free-drawing.md` V4-2 |
 | Lưới đã lưu ★ (thẻ trên tab Trục & Cos) | `PersonalGridLibrary` (file trên máy), lệnh `TPA_GRID_SAVE` / `TPA_GRID_PLACE` | spec `ui/free-drawing.md` V4-3 |
 | Cả dãy (đổi khoảng trục → các trục sau dời theo) | tham số `chain` của `GridAxisEdits.SetGap`, ô `Chain` panel trục | spec `ui/free-drawing.md` câu 6 |
+| Mặt bằng đã quét (vùng mặt bằng + tầng / cos + điểm gốc, nhớ trong bản vẽ) | Core `PlanScan` / `PlanScans`, module `PlanScanStore`, NOD `TPA_PLAN_SCANS` | ADR-0027, spec `ui/free-drawing.md` V6-3 |
+| Đường cắt gãy (mặt cắt bấm nhiều điểm) | `SectionView.Path`, `SectionCut.Path`, Core `SectionPaths` | ADR-0027, spec `ui/free-drawing.md` V6-2 |
+| Thiết lập bộ (panel thay bảng Triển khai phòng) | `DeploySettingsPanelHost`, `DeploySettingsQuickPanel`, lệnh `TPA_ROOM_DEPLOY_SETTINGS` / `TPA_ROOM_DEPLOY_APPLY` | ADR-0027, spec `ui/free-drawing.md` V6-8 |
 | Trục cos (nét cao độ mỗi tầng trên mặt cắt / mặt đứng) | Core `LevelAxis`, module `LevelAxes`, lệnh `TPA_LEVEL_AXIS` | ADR-0026, spec `ui/free-drawing.md` V4-4 |
 | Bảng cao độ (= bảng tầng & cao độ) | lệnh `TPA_LEVELS_FORM`, `LevelsDialog` | module `Project` |
 | Một trục (block `TPA_TRUC_…`) | `GridAxisObjects` | ADR-0012, lệnh `TPA_GRID_AXIS` |

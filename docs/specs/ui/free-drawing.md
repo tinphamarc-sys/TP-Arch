@@ -188,14 +188,14 @@ Người dùng chốt 06/12 (hỏi từng câu):
 **Thiết kế V6 (AI, theo các câu trên — làm theo đúng thứ tự này):**
 
 - **Mặt bằng đã quét** (`PlanScan`, Core `Project/PlanScans.cs`, NOD `TPA_PLAN_SCANS` — envelope `tpa.planscans`): { Id, Name (vd. "Tầng 2"), LevelId (rỗng = tự do), Cos, MinX/MinY/MaxX/MaxY
-  (khung chữ nhật quét, toạ độ thật), OriginX/OriginY (điểm gốc) }. Lệnh dùng chung `PlanScanPrompt` (module Project): liệt kê mặt bằng đã quét ("1. Tầng 1 ±0.000 …"), hỏi
+  (khung chữ nhật quét, toạ độ thật), OriginX/OriginY (điểm gốc) }. Lệnh dùng chung `AskPlans` (module Project, `Commands/ProjectCommands.PlanScan.cs`): liệt kê mặt bằng đã quét ("1. Tầng 1 ±0.000 …"), hỏi
   `Chọn mặt bằng (vd. 1,3) <tất cả> [Q Quét thêm]`; Q = 2 góc vùng → `Tầng của mặt bằng này (1–N, hoặc gõ cos vd. +3300) <kế tiếp>` → điểm gốc. Khung mặt bằng tầng cũ
   (`tpa.planview`) tự thành mặt bằng đã quét (gốc = gốc lưới) — bản vẽ cũ không phải quét lại.
 - **Mặt cắt / mặt đứng nhanh** (`TPA_SECTION_VIEW` / `TPA_ELEVATION_VIEW` giữ tên): điểm đầu `[T Trục]` → điểm kế … Space (mặt đứng: 2 điểm) → phía nhìn → chọn mặt bằng → tên → điểm
   đặt. Mặt cắt nhớ `SectionView.Path` (đỉnh đường cắt gãy, rỗng = thẳng) + `PlanIds`. Cấu kiện: mỗi mặt bằng chọn → đối tượng tool có tâm trong vùng (+ cấu kiện xref đã
   chuẩn hóa) + nét CAD theo layer đã pick (tường → khối theo cặp nét song song của Core `PartnerWalls`), dời theo (gốc mặt bằng cắt − gốc mặt bằng đó); cao độ: cấu kiện có tầng giữ
   cos tầng, cấu kiện tự do cộng cos mặt bằng. Không chọn mặt bằng nào (bản vẽ cũ) → cách cũ theo lưới. Vạch cos = tầng của các mặt bằng đã chọn (rỗng → như cũ).
-  Đường cắt gãy: Core `SectionPaths` (nắn song song / vuông góc, chặng của mỗi đoạn dọc phương đầu); `SectionCutter.BuildPath` dựng từng đoạn song song rồi ghép theo chặng; ký
+  Đường cắt gãy: Core `SectionPaths` (nắn song song / vuông góc, chặng của mỗi đoạn dọc phương đầu); `SectionPaths.Build` dựng từng đoạn song song rồi ghép theo chặng; ký
   hiệu cắt trên mặt bằng vẽ cả đường gãy (polyline trong block đường cắt).
 - **Mặt bằng** (`TPA_SCENARIO_VIEW` giữ tên, nút "Mặt bằng"): chọn mặt bằng (như trên) → mini panel tick kịch bản (nhớ trên máy, ⚙ = bảng Kịch bản) hiện trong lúc hỏi điểm → bấm
   điểm đặt → mỗi (mặt bằng × kịch bản) một bản chép xếp lưới như cũ (cột = mặt bằng, hàng = kịch bản). `ScenarioView.PlanScanId` (mới) thay `planHandle` khi nguồn là mặt bằng
@@ -207,6 +207,20 @@ Người dùng chốt 06/12 (hỏi từng câu):
   nét đã sửa tay". Bộ vừa tạo tự chọn ký hiệu hướng nhìn → panel hiện ngay. Bảng `RoomDeployDialog` + từ khóa B / N xóa; quản lý mẫu (nhân bản, mặc định, nhập, xuất, xóa) ở
   danh sách Mẫu phòng trên tab Triển khai.
 - Trích đoạn nhanh (`TPA_CALLOUT`): 2 góc → điểm đặt; tỷ lệ / ký hiệu = lần trước (đổi ở mini panel khung / viền như B6c) — không hỏi tỷ lệ, ký hiệu mỗi lần.
+
+**Kết quả V6 (06/12, nhánh `claude/v6-trien-khai`, nền V4 PR #79):**
+
+| Phần | Đã làm |
+| --- | --- |
+| Mặt bằng đã quét (V6-3 / 4 / 7) | Core `PlanScans` (NOD `TPA_PLAN_SCANS`, `tpa.planscans` v1): quét = 2 góc → "Tầng của mặt bằng này (1–N hoặc cos)" gợi ý tầng chưa quét thấp nhất → điểm gốc. Lệnh mặt cắt / mặt đứng / Mặt bằng liệt kê mặt bằng đã quét: gõ "1,3", `*` = tất cả, Enter = như lần trước (nhớ trên máy), Q = quét thêm; chưa có mặt bằng nào → quét luôn (Enter = bỏ, cách cũ theo lưới). Khung mặt bằng tầng cũ tự là mặt bằng đã quét (gốc = gốc lưới). Dữ liệu không đọc được → báo, KHÔNG ghi đè |
+| Mặt cắt nhanh (V6-2) | Bấm nhiều điểm, Space = xong (mặt đứng 2 điểm); `SectionPaths.Orthogonalize` nắn đoạn sau song song / vuông góc đoạn đầu; hình tạm cam giữ tới khi bấm phía nhìn. `SectionView.Path` / `PlanIds`; ký hiệu cắt vẽ cả đường gãy (polyline trong block tool, đoạn đậm hai bên mỗi chỗ gãy); MOVE / ROTATE / SCALE / MIRROR ký hiệu → đường cắt đi theo (đỉnh cục bộ qua `BlockTransform`). Đường gãy luôn dùng ký hiệu tool (block động công ty không vẽ được chỗ gãy) |
+| Cấu kiện theo mặt bằng (V6-3 / 5) | Mỗi mặt bằng chọn: cấu kiện tool / xref có tâm trong khung, dời theo (gốc mặt bằng chứa đường cắt − gốc mặt bằng đó); cấu kiện tự do (không tầng) đứng ở cos mặt bằng; nét CAD theo layer đã pick của nền đối tác → khối tường (`RawPlanSolids`: vùng kín giữa nét, dày 40–600, cửa theo mẫu block đã hỏi: trên đầu cửa / dưới bậu) + cột. Vạch cos = tầng của các mặt bằng chọn. Đọc một lần mỗi lượt vẽ |
+| Mặt bằng (V6-6) | Nút **Mặt bằng** (tab Triển khai, ribbon) = `TPA_SCENARIO_VIEW`: chọn mặt bằng → mini panel tick kịch bản (nhớ trên máy; ⚙ hoặc gõ K = bảng Kịch bản rồi hỏi lại) hiện trong lúc hỏi góc trái dưới → mỗi (kịch bản × mặt bằng) một bản chép, cột = mặt bằng (thấp → cao), hàng = kịch bản. `ScenarioView.PlanScanId`: vùng chép = khung quét, gốc = điểm gốc, tên theo mặt bằng ("Cos +3.300" nếu cos tự do). Không đặt sẵn khung (V9). Mở từ khối kịch bản trên tab (chọn tầng + khung) vẫn như cũ |
+| Triển khai phòng không bảng (V6-8) | Xóa `RoomDeployDialog` + `RoomDeployPreview` + từ khóa B; dòng lệnh chỉ hiện `[C Chọn]` (N chỉ lại layer đối tác, T thêm ô cửa vẫn gõ được — ẩn). Phòng trống → tường bao theo kiểu lần trước, không hỏi. Bộ vừa tạo tự chọn ký hiệu hướng nhìn → mini panel hiện ngay. C chọn khung có sẵn → panel Thiết lập bộ |
+| Panel Thiết lập bộ | Mini panel ký hiệu hướng nhìn: 4 ô hướng + mẫu ký hiệu như cũ + nút **Thiết lập bộ** + icon **Thêm ô cửa**. Thiết lập bộ (`TPA_ROOM_DEPLOY_SETTINGS`) = panel đọc mô hình như bảng cũ (cùng ViewModel): Mẫu (chọn = áp, icon Lưu = lưu mẫu, tên phòng mới) · Phòng · Cấu tạo sàn / trần · Mặt cắt (Dim / Cửa / Dầm / Trần từng hình) · Mặt bằng thêm · Kích thước, cos, bố trí · Khổ giấy · Cửa trong phòng · Vẽ lại cả nét đã sửa tay. Đổi ô / Enter = áp ngay (`TPA_ROOM_DEPLOY_APPLY`, một bước UNDO). AI chọn: Mẫu + Mặt bằng thêm nằm trong Thiết lập bộ (không ở lớp ngoài) vì áp mẫu cần đọc mô hình trong lệnh |
+| Mẫu phòng trên tab | Nhân bản (icon trên dòng), Nhập / Xuất (icon cạnh danh sách), xóa, chọn = mẫu dùng — chuyển từ bảng cũ |
+| Trích đoạn nhanh | 2 góc → điểm đặt; tỷ lệ = trích đoạn gần nhất trong bản vẽ (chưa có: mặt bằng ÷ 4), ký hiệu tự đánh số; đổi ở mini panel khung tên |
+| Để chặng sau | Gõ Q / số mặt bằng là chữ (không bấm chuột được như từ khóa); mặt bằng quét xoay góc (chỉ khung thẳng theo WCS); nét CAD đối tác chỉ có tường + cột (dầm / sàn chưa); đường cắt gãy qua nhiều mặt bằng khác gốc lấy gốc của mặt bằng chứa điểm đầu; panel Thiết lập bộ chưa có xem trước hình (xem thẳng trên bản vẽ) |
 
 ## 5. Ràng buộc phải gỡ (V1) — đã tìm 06/12
 

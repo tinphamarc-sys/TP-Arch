@@ -16,7 +16,7 @@ dòng lệnh `[Lưới/Nét]`. Thanh icon 7 ô: Dự án · Trục & Cos · Vẽ
 | V2 | Thanh icon 7 ô, tab Vẽ / Triển khai / Thống kê, hàng Sửa chung, bỏ Quy trình + ô tầng, bảng lệnh → chỗ bấm + test, từ khóa `[Lưới/Nét]` | Đã code 06/12 (nhánh `claude/v2-thanh-icon`, nền V1), chờ F 1367–1376. Từ khóa `[Lưới/Nét]` chưa đổi: chờ AI thử chữ có dấu trong AutoCAD → chặng V2b |
 | V3 | Mini panel hai lớp mọi đối tượng, chuyển kiểu / nút sửa từ tab vào panel | Đã code 06/12 (nhánh `claude/v3-mini-panel`, nền V2): tường / cửa / phòng có ▸ Nâng cao, ⚙ kiểu mở được lúc vẽ, 15 nút tab vào panel / dòng lệnh. Chờ F 1377–1386 |
 | V4 | Trục & Cos: vẽ lưới gọn, quét lưới, lưới đã lưu 2 click, dim ảo trục (trục độc lập + Cả dãy), bảng cao độ | Đã code 06/12 (nhánh `claude/v4-truc-cos`, nền V3): lưới Riêng / Đồng bộ (ADR-0026), bảng vẽ lưới gọn + bấm điểm gốc, lưới đã lưu ★, trục độc lập + Cả dãy + dim ảo Tab, trục cos 2 điểm + mini panel, bỏ LT / XT. Chờ F 1387–1402 |
-| V6 | Triển khai tự do: Mặt bằng (quét → tick loại → đặt), mặt cắt / mặt đứng / trích đoạn nhanh, triển khai phòng gọn + mặt bằng chưa chuẩn | |
+| V6 | Triển khai tự do: Mặt bằng (quét → tick loại → đặt), mặt cắt / mặt đứng / trích đoạn nhanh, triển khai phòng gọn + mặt bằng chưa chuẩn | Đã code 06/12 (nhánh `claude/v6-trien-khai`, nền V4): mặt bằng đã quét (ADR-0027), mặt cắt gãy nhiều điểm + cấu kiện theo mặt bằng / nét đối tác, nút Mặt bằng tick kịch bản, triển khai phòng bỏ bảng → panel Thiết lập bộ, trích đoạn không hỏi. Chờ F 1403–1420 |
 | V5 | Dự án: thông tin tùy chọn + Template dự án (tick nhóm rồi đè) | |
 | V7 | Chuẩn hóa mở rộng: xref / block / nét CAD | |
 | V8 | Chú thích: Cos / Dim / Tag / Ký hiệu, thư viện pick mẫu CAD | |
