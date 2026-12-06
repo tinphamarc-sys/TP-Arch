@@ -1,5 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Input;
+using TPArch.Core.Geometry;
+using TPArch.Core.Project;
 using TPArch.UI.Mvvm;
 
 namespace TPArch.Module.Project.ViewModels
@@ -17,6 +21,21 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Tên tầng đang theo (Đồng bộ) — dòng ngữ cảnh.</summary>
         public string LevelName { get; set; } = string.Empty;
+
+        /// <summary>Mẫu ký hiệu chung của mọi trục cos (<see cref="LevelMarkTemplates"/>).</summary>
+        public string Template { get; set; } = LevelMarkTemplates.Triangle;
+
+        public bool NameHidden { get; set; }
+
+        /// <summary>Ký hiệu hai đầu (theo phía / Riêng) + tên phía theo màn hình.</summary>
+        public LevelAxisMarkState Marks { get; set; } = new LevelAxisMarkState { Start = true, StartSide = "Trái", EndSide = "Phải" };
+
+        public bool StartFree { get; set; }
+
+        public bool EndFree { get; set; }
+
+        /// <summary>Nét đứt gióng qua các đầu thẳng hàng (toạ độ thật) — bộ theo dõi vẽ khi panel hiện.</summary>
+        public List<Segment2> Guides { get; set; } = new List<Segment2>();
     }
 
     /// <summary>Một thay đổi trên mini panel trục cos → lệnh <c>TPA_LEVEL_AXIS_EDIT</c>.</summary>
@@ -31,6 +50,26 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>true = Riêng; false = Đồng bộ; null = không đổi.</summary>
         public bool? Own { get; set; }
 
+        /// <summary>Mẫu ký hiệu (chung mọi trục cos); null = không đổi.</summary>
+        public string? Template { get; set; }
+
+        /// <summary>Ẩn (true) / hiện tên dưới vạch; null = không đổi.</summary>
+        public bool? NameHidden { get; set; }
+
+        /// <summary>Bật / tắt ký hiệu đầu <see cref="MarkAtEnd"/> — mọi trục cùng phía (ký hiệu Riêng: chỉ trục này); null = không đổi.</summary>
+        public bool? MarkShow { get; set; }
+
+        public bool MarkAtEnd { get; set; }
+
+        /// <summary>Ký hiệu Riêng (true) / theo phía (false); null = không đổi.</summary>
+        public bool? MarkOwn { get; set; }
+
+        /// <summary>Bỏ khóa gióng (true) / khóa lại — về hàng (false) đầu <see cref="FreeAtEnd"/>; null = không đổi.</summary>
+        public bool? Free { get; set; }
+
+        public bool FreeAtEnd { get; set; }
+
+        /// <summary>true = áp khi rời ô (không trả focus về bản vẽ); false = Enter / bấm ô khác.</summary>
         public bool Typed { get; set; }
 
         /// <summary>Bên host điền: handle nét trục cos.</summary>
@@ -38,24 +77,60 @@ namespace TPArch.Module.Project.ViewModels
     }
 
     /// <summary>
-    /// Mini panel trục cos (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-4): Tên · Cos · Đồng bộ | Riêng · Bảng cao độ. Đồng bộ: sửa tên / cos = sửa TẦNG trong Bảng cao
-    /// độ (mọi trục cos, ký hiệu cos, mặt cắt cùng đổi — AGENTS mục 31); Riêng: chỉ nét này. Không gọi AutoCAD — đổi ô = sự kiện <see cref="Changed"/>.
+    /// Mini panel trục cos (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-4 + V4-4b — ký hiệu như cos triển khai): Mẫu · Cos · Tên (ẩn / hiện) · Ký hiệu hai đầu (theo phía) ·
+    /// Đồng bộ | Riêng · Bảng cao độ; ▸ Nâng cao: ký hiệu Cùng phía | Riêng, khóa gióng hai đầu. Đồng bộ: sửa tên / cos = sửa TẦNG trong Bảng cao độ (AGENTS mục 31); Riêng: chỉ nét
+    /// này. Không gọi AutoCAD — đổi ô = sự kiện <see cref="Changed"/>.
     /// </summary>
     public sealed class LevelAxisQuickViewModel : ObservableObject
     {
         private bool _loading;
+        private DeployLevelQuickViewModel.Choice? _template;
         private string _name = string.Empty;
         private string _committedName = string.Empty;
         private string _cos = string.Empty;
         private string _committedCos = string.Empty;
         private bool _own;
         private string _levelName = string.Empty;
+        private bool _showName = true;
+        private bool _firstIsEnd;
+        private string _firstSide = "Trái";
+        private string _secondSide = "Phải";
+        private bool _firstMark;
+        private bool _secondMark;
+        private bool _markOwn;
+        private bool _alignFirst = true;
+        private bool _alignSecond = true;
 
         public LevelAxisQuickViewModel()
         {
-            CommitNameCommand = new RelayCommand(p => Commit(ref _committedName, Name.Trim(), !Equals(p, "enter"), t => new LevelAxisPatch { Name = t }));
-            CommitCosCommand = new RelayCommand(p => Commit(ref _committedCos, Cos.Trim(), !Equals(p, "enter"), t => new LevelAxisPatch { Cos = t }));
+            Templates = LevelMarkTemplates.All.Select(t => new DeployLevelQuickViewModel.Choice(t, LevelMarkTemplates.Label(t))).ToList();
+            CommitNameCommand = new RelayCommand(p =>
+            {
+                if (Name.Trim().Length == 0)
+                {
+                    Name = _committedName; // ô trống → giữ chữ đang dùng
+                }
+
+                Commit(ref _committedName, Name.Trim(), !Equals(p, "enter"), t => new LevelAxisPatch { Name = t });
+            });
+            CommitCosCommand = new RelayCommand(p =>
+            {
+                if (Cos.Trim().Length == 0)
+                {
+                    Cos = _committedCos;
+                }
+
+                Commit(ref _committedCos, Cos.Trim(), !Equals(p, "enter"), t => new LevelAxisPatch { Cos = t });
+            });
             LevelsCommand = new RelayCommand(() => LevelsRequested?.Invoke(this, EventArgs.Empty));
+            ToggleNameCommand = new RelayCommand(() =>
+            {
+                FlushTyped();
+                _showName = !_showName; // đổi ngay (bấm liên tiếp trước khi lệnh chạy vẫn đúng)
+                OnPropertyChanged(nameof(ShowName));
+                OnPropertyChanged(nameof(ShowNameTip));
+                Changed?.Invoke(this, new LevelAxisPatch { NameHidden = !_showName });
+            });
         }
 
         public event EventHandler<LevelAxisPatch>? Changed;
@@ -66,11 +141,29 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Nút Bảng cao độ.</summary>
         public event EventHandler? LevelsRequested;
 
+        public IReadOnlyList<DeployLevelQuickViewModel.Choice> Templates { get; }
+
         public ICommand CommitNameCommand { get; }
 
         public ICommand CommitCosCommand { get; }
 
         public ICommand LevelsCommand { get; }
+
+        public ICommand ToggleNameCommand { get; }
+
+        /// <summary>Mẫu ký hiệu — chung mọi trục cos của bản vẽ (mục 31).</summary>
+        public DeployLevelQuickViewModel.Choice? Template
+        {
+            get => _template;
+            set
+            {
+                if (SetProperty(ref _template, value) && !_loading && value != null)
+                {
+                    FlushTyped();
+                    Changed?.Invoke(this, new LevelAxisPatch { Template = value.Value });
+                }
+            }
+        }
 
         public string Name
         {
@@ -84,9 +177,102 @@ namespace TPArch.Module.Project.ViewModels
             set => SetProperty(ref _cos, value ?? string.Empty);
         }
 
+        public bool ShowName => _showName;
+
+        public string ShowNameTip => _showName ? "Ẩn tên dưới vạch" : "Hiện tên dưới vạch";
+
         public string NameTip => _own ? "Tên riêng của nét này — Enter" : $"Đổi tên tầng \"{_levelName}\" ở mọi nơi — Enter";
 
         public string CosTip => _own ? "Cos riêng, vd. +3.550 — Enter" : $"Đổi cos tầng \"{_levelName}\" ở mọi nơi — Enter";
+
+        /// <summary>Tên phía của ô ký hiệu / khóa gióng thứ nhất (Trái…) — theo màn hình.</summary>
+        public string FirstSide
+        {
+            get => _firstSide;
+            private set => SetProperty(ref _firstSide, value);
+        }
+
+        public string SecondSide
+        {
+            get => _secondSide;
+            private set => SetProperty(ref _secondSide, value);
+        }
+
+        /// <summary>Ký hiệu ở phía <see cref="FirstSide"/>: đổi = mọi trục cos cùng phía (ký hiệu Riêng: chỉ trục này).</summary>
+        public bool FirstMark
+        {
+            get => _firstMark;
+            set
+            {
+                if (SetProperty(ref _firstMark, value) && !_loading)
+                {
+                    Raise(new LevelAxisPatch { MarkShow = value, MarkAtEnd = _firstIsEnd });
+                }
+            }
+        }
+
+        public bool SecondMark
+        {
+            get => _secondMark;
+            set
+            {
+                if (SetProperty(ref _secondMark, value) && !_loading)
+                {
+                    Raise(new LevelAxisPatch { MarkShow = value, MarkAtEnd = !_firstIsEnd });
+                }
+            }
+        }
+
+        public string MarkTip => _markOwn ? "Ký hiệu riêng — chỉ trục này" : "Mọi trục cos cùng phía cùng bật / tắt";
+
+        /// <summary>Ký hiệu trục này Riêng / theo phía (▸ Nâng cao).</summary>
+        public bool MarkOwn
+        {
+            get => _markOwn;
+            set
+            {
+                if (SetProperty(ref _markOwn, value))
+                {
+                    OnPropertyChanged(nameof(MarkShared));
+                    OnPropertyChanged(nameof(MarkTip));
+                    if (!_loading)
+                    {
+                        Raise(new LevelAxisPatch { MarkOwn = value });
+                    }
+                }
+            }
+        }
+
+        public bool MarkShared
+        {
+            get => !_markOwn;
+            set => MarkOwn = !value;
+        }
+
+        /// <summary>Khóa gióng đầu phía <see cref="FirstSide"/>: bật = kéo đầu này thì các đầu thẳng hàng chạy theo; bật lại = về hàng.</summary>
+        public bool AlignFirst
+        {
+            get => _alignFirst;
+            set
+            {
+                if (SetProperty(ref _alignFirst, value) && !_loading)
+                {
+                    Raise(new LevelAxisPatch { Free = !value, FreeAtEnd = _firstIsEnd });
+                }
+            }
+        }
+
+        public bool AlignSecond
+        {
+            get => _alignSecond;
+            set
+            {
+                if (SetProperty(ref _alignSecond, value) && !_loading)
+                {
+                    Raise(new LevelAxisPatch { Free = !value, FreeAtEnd = !_firstIsEnd });
+                }
+            }
+        }
 
         public bool IsShared
         {
@@ -117,13 +303,26 @@ namespace TPArch.Module.Project.ViewModels
             _loading = true;
             try
             {
+                Template = Templates.FirstOrDefault(t => t.Value == LevelMarkTemplates.Normalize(info.Template)) ?? Templates[0];
                 Name = info.Name;
-                _committedName = info.Name;
+                _committedName = info.Name.Trim();
                 Cos = info.Cos;
-                _committedCos = info.Cos;
+                _committedCos = info.Cos.Trim();
                 _own = !info.Synced;
                 _levelName = info.LevelName;
-                foreach (string name in new[] { nameof(IsShared), nameof(IsOwn), nameof(NameTip), nameof(CosTip) })
+                _showName = !info.NameHidden;
+
+                // Ô thứ nhất = đầu bên trái (trên) trên màn hình, dù nét vẽ chiều nào — cùng thứ tự với panel trục mặt bằng.
+                LevelAxisMarkState marks = info.Marks;
+                _firstIsEnd = Rank(marks.EndSide) < Rank(marks.StartSide);
+                FirstSide = _firstIsEnd ? marks.EndSide : marks.StartSide;
+                SecondSide = _firstIsEnd ? marks.StartSide : marks.EndSide;
+                FirstMark = _firstIsEnd ? marks.End : marks.Start;
+                SecondMark = _firstIsEnd ? marks.Start : marks.End;
+                MarkOwn = marks.Own;
+                AlignFirst = !(_firstIsEnd ? info.EndFree : info.StartFree);
+                AlignSecond = !(_firstIsEnd ? info.StartFree : info.EndFree);
+                foreach (string name in new[] { nameof(IsShared), nameof(IsOwn), nameof(NameTip), nameof(CosTip), nameof(ShowName), nameof(ShowNameTip), nameof(MarkTip) })
                 {
                     OnPropertyChanged(name);
                 }
@@ -134,6 +333,33 @@ namespace TPArch.Module.Project.ViewModels
             }
         }
 
+        private static int Rank(string side) => side == "Trên" || side == "Trái" ? 0 : 1;
+
+        private void Raise(LevelAxisPatch patch)
+        {
+            FlushTyped();
+            Changed?.Invoke(this, patch);
+        }
+
+        /// <summary>Chữ đang gõ dở ở ô tên / cos → áp trước khi đổi ô khác (các ô chọn không lấy focus nên ô gõ không tự rời).</summary>
+        private void FlushTyped()
+        {
+            if (_loading)
+            {
+                return;
+            }
+
+            if (Name.Trim().Length > 0 && !string.Equals(Name.Trim(), _committedName, StringComparison.Ordinal))
+            {
+                Commit(ref _committedName, Name.Trim(), true, t => new LevelAxisPatch { Name = t });
+            }
+
+            if (Cos.Trim().Length > 0 && !string.Equals(Cos.Trim(), _committedCos, StringComparison.Ordinal))
+            {
+                Commit(ref _committedCos, Cos.Trim(), true, t => new LevelAxisPatch { Cos = t });
+            }
+        }
+
         private void SetOwn(bool own)
         {
             if (_own == own)
@@ -141,6 +367,7 @@ namespace TPArch.Module.Project.ViewModels
                 return;
             }
 
+            FlushTyped();
             _own = own;
             OnPropertyChanged(nameof(IsShared));
             OnPropertyChanged(nameof(IsOwn));

@@ -9,6 +9,7 @@ namespace TPArch.Module.Project
         public const string LevelsForm = "TPA_LEVELS_FORM";     // Bảng thiết lập tầng & cao độ giữa màn hình (P2c)
         public const string LevelAxis = "TPA_LEVEL_AXIS";       // Trục cos: bấm 2 điểm (±0.000 → đầu phải), mỗi tầng một nét + ký hiệu cos (V4 06/12)
         public const string LevelAxisEdit = "TPA_LEVEL_AXIS_EDIT"; // Mini panel trục cos gửi: áp tên / cos / Đồng bộ | Riêng (V4)
+        public const string LevelAxisSyncAuto = "TPA_LEVEL_AXIS_SYNC_AUTO"; // Sau grip / MOVE / STRETCH / COPY / ERASE nét trục cos: đầu thẳng hàng + ký hiệu đi theo (EditSync tự gửi, 06/12)
         public const string PackageExport = "TPA_PROJECT_EXPORT"; // Lưu hồ sơ dự án .tpaproj: mọi thiết lập + thư viện cá nhân (27/10)
         public const string PackageImport = "TPA_PROJECT_IMPORT"; // Nạp hồ sơ dự án .tpaproj vào bản vẽ / máy này (tự sao lưu trước) (27/10)
         public const string ResetDefaults = "TPA_PROJECT_RESET";  // ⚙ Tiêu chuẩn + kịch bản bản vẽ về mặc định của tool (tự sao lưu trước) (27/10)

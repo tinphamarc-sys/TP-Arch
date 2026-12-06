@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Trục cos** dùng chung ký hiệu cos với triển khai (tam giác / tròn chia 4, tên nằm dưới vạch trong ký hiệu); trục mới có ký hiệu ở đầu trái. Mini panel: tick "Trái" / "Phải" = bật / tắt ký hiệu mọi trục cos cùng phía ("Riêng" trong ▸ Nâng cao cho từng trục), đổi mẫu, ẩn / hiện tên.
+- Kéo grip đầu trục cos → các đầu thẳng hàng chạy theo (nét đứt gióng như trục mặt bằng); bỏ / tick lại **Khóa gióng** để kéo riêng / về hàng. Trục cos vẽ trước đây tự đổi sang ký hiệu mới khi ⟳.
 - **Bóng trục theo phía**: bỏ tick "Trên" / "Dưới" ("Trái" / "Phải") ở mini panel trục = tắt bóng phía đó của mọi trục cùng hướng, cả trục thêm sau; muốn riêng một trục thì gạt "Riêng" trong ▸ Nâng cao.
 - Tick lại **Khóa gióng** của một đầu trục đã kéo riêng → đầu đó tự về thẳng hàng các trục cùng phía rồi khóa.
 - **Mặt cắt / mặt đứng / Mặt bằng theo mặt bằng đã quét**: quét vùng mặt bằng một lần (2 góc → tầng hoặc cos → điểm gốc), tool nhớ trong bản vẽ; các mặt bằng rời nhau trên Model vẫn khớp nhau. Mặt cắt bấm nhiều điểm = cắt gãy, Space xong; mặt bằng CAD thường (layer tường / cột đã chỉ) cũng ra mặt cắt.

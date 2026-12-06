@@ -48,12 +48,74 @@ namespace TPArch.Core.Project
         [DataMember(Name = "angle", Order = 7, EmitDefaultValue = false)]
         public double Angle { get; set; }
 
+        /// <summary>Handle ký hiệu cos ở đầu đầu (điểm 1 lúc vẽ) — block dùng chung với triển khai (<see cref="LevelMarkTemplates"/>); 0 = không có.</summary>
+        [DataMember(Name = "startMark", Order = 8, EmitDefaultValue = false)]
+        public long StartMark { get; set; }
+
+        /// <summary>Handle ký hiệu cos ở đầu cuối (điểm 2 lúc vẽ); 0 = không có.</summary>
+        [DataMember(Name = "endMark", Order = 9, EmitDefaultValue = false)]
+        public long EndMark { get; set; }
+
+        /// <summary>Ký hiệu Riêng (true): bật / tắt hai đầu theo <see cref="ShowStart"/> / <see cref="ShowEnd"/> của riêng trục này; false = theo phía (<see cref="LevelAxisLook.Sides"/>).</summary>
+        [DataMember(Name = "markOwn", Order = 10, EmitDefaultValue = false)]
+        public bool MarkOwn { get; set; }
+
+        [DataMember(Name = "showStart", Order = 11, EmitDefaultValue = false)]
+        public bool ShowStart { get; set; }
+
+        [DataMember(Name = "showEnd", Order = 12, EmitDefaultValue = false)]
+        public bool ShowEnd { get; set; }
+
+        /// <summary>Ẩn tên dưới vạch (thuộc tính TEN rỗng — vẫn còn để đối tác gõ).</summary>
+        [DataMember(Name = "nameHidden", Order = 13, EmitDefaultValue = false)]
+        public bool NameHidden { get; set; }
+
+        /// <summary>Bỏ khóa gióng đầu đầu: kéo đầu này là kéo riêng; đầu khác kéo không kéo theo nó.</summary>
+        [DataMember(Name = "startFree", Order = 14, EmitDefaultValue = false)]
+        public bool StartFree { get; set; }
+
+        [DataMember(Name = "endFree", Order = 15, EmitDefaultValue = false)]
+        public bool EndFree { get; set; }
+
+        /// <summary>Hai đầu nét lúc tool ghi lần cuối (x1, y1, x2, y2) — so với nét hiện tại để biết người dùng vừa kéo đầu nào; null = trục bản cũ (chưa chuyển).</summary>
+        [DataMember(Name = "ends", Order = 16, EmitDefaultValue = false)]
+        public List<double>? Ends { get; set; }
+
         /// <summary>Hướng "lên" (cos tăng) của nét trong toạ độ thật.</summary>
         public Vector2 Up => new Vector2(-Math.Sin(Angle), Math.Cos(Angle));
 
         public bool Synced => !string.IsNullOrEmpty(LevelId);
 
-        public LevelAxis Clone() => (LevelAxis)MemberwiseClone();
+        /// <summary>Trục vẽ trước 06/12 (ký hiệu cos KHCOS + chữ tên rời, chưa ghi hai đầu) — chuyển sang ký hiệu dùng chung ở lần sửa / ⟳ kế.</summary>
+        public bool Legacy => Ends is null || Mark != 0 || NameText != 0;
+
+        public bool IsFree(bool end) => end ? EndFree : StartFree;
+
+        public long MarkAt(bool end) => end ? EndMark : StartMark;
+
+        public void SetMarkAt(bool end, long handle)
+        {
+            if (end)
+            {
+                EndMark = handle;
+            }
+            else
+            {
+                StartMark = handle;
+            }
+        }
+
+        /// <summary>Hai đầu đã ghi (null = bản cũ).</summary>
+        public Segment2? StoredLine => Ends != null && Ends.Count == 4 ? new Segment2(new Vector2(Ends[0], Ends[1]), new Vector2(Ends[2], Ends[3])) : (Segment2?)null;
+
+        public void Store(Segment2 line) => Ends = new List<double> { line.Start.X, line.Start.Y, line.End.X, line.End.Y };
+
+        public LevelAxis Clone()
+        {
+            var copy = (LevelAxis)MemberwiseClone();
+            copy.Ends = Ends is null ? null : new List<double>(Ends);
+            return copy;
+        }
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
