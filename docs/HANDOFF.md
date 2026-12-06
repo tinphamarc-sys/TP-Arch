@@ -4,7 +4,12 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (06/12): V1 — GỠ RÀNG BUỘC "phải tạo … trước"** (nhánh `claude/v1-go-rang-buoc`, nền nhánh kế hoạch `claude/ve-tu-do-plan` PR #75). Mặt cắt / mặt đứng /
+**Mới nhất (06/12): V2 — THANH ICON 7 Ô** (nhánh `claude/v2-thanh-icon`, nền V1 `claude/v1-go-rang-buoc` PR #76 — merge #75 → #76 → V2). Thanh icon:
+Dự án · Trục & Cos · Vẽ · Triển khai · Thống kê · Xuất bản · Đối tác. Nút của 3 tab ghép sinh từ bảng Core `CommandPlacements` (test repo: 160 lệnh, mỗi lệnh đúng một chỗ), Host dựng
+bằng `TPArch.UI.Shell.CommandBar`; khối có danh sách qua `ITpaHost.AddPaletteSection`, nút sáng / tắt qua `AddCommandState`. Bỏ ô tầng + Quy trình + view tab cũ. Kết quả + tự chọn:
+spec free-drawing "Kết quả V2". Test 1844, build 2021 + 2025; chưa chạy AutoCAD — F 1367–1376. Từ khóa `[Lưới/Nét]` để V2b (thử chữ có dấu trước). **Tiếp: V3.**
+
+**(06/12): V1 — GỠ RÀNG BUỘC "phải tạo … trước"** (nhánh `claude/v1-go-rang-buoc`, nền nhánh kế hoạch `claude/ve-tu-do-plan` PR #75). Mặt cắt / mặt đứng /
 ghi cos chạy khi chưa có tầng (`ProjectRules.EffectiveLevels`, cos tự do `LevelMark.LevelId` rỗng), cột / dầm theo lưới + vẽ trục khi chưa có lưới → tự do / bảng lưới, đặt phòng
 trên nét CAD (`Editor.TraceBoundary`), chuẩn hóa xref không cần tầng, sửa trục lưới không nhận → GIỮ hình (cờ Hand). Bảng kết quả + phần để V2 / V6 / V8 / V9: spec free-drawing
 mục 5. Test 1826, build 2021 + 2025; chưa chạy AutoCAD — F 1360–1366. **Tiếp: V2** (thanh icon 7 ô).

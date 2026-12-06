@@ -1,0 +1,397 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace TPArch.Core.Palette
+{
+    /// <summary>Một hàng nút trên tab (vd. "Tường" của tab Vẽ). <see cref="Collapsible"/> = có nút ▾ thu gọn, <see cref="StartOpen"/> = mở lần đầu.</summary>
+    public sealed class CommandGroup
+    {
+        public CommandGroup(string id, string tab, string title, int order, bool collapsible = false, bool startOpen = true)
+        {
+            Id = id;
+            Tab = tab;
+            Title = title;
+            Order = order;
+            Collapsible = collapsible;
+            StartOpen = startOpen;
+        }
+
+        public string Id { get; }
+
+        public string Tab { get; }
+
+        public string Title { get; }
+
+        public int Order { get; }
+
+        public bool Collapsible { get; }
+
+        public bool StartOpen { get; }
+    }
+
+    /// <summary>Một nút icon: lệnh <c>TPA_*</c> gửi đi, tên (chú thích rê chuột "Tên · gõ tắt"), icon = khóa <c>Tpa.Icon.&lt;Icon&gt;</c> trong Dark.xaml.</summary>
+    public sealed class CommandButton
+    {
+        public CommandButton(string command, string group, string name, string icon)
+        {
+            Command = command;
+            Group = group;
+            Name = name;
+            Icon = icon;
+        }
+
+        public string Command { get; }
+
+        public string Group { get; }
+
+        public string Name { get; }
+
+        public string Icon { get; }
+    }
+
+    /// <summary>
+    /// Bảng lệnh → chỗ bấm (V2, spec docs/specs/ui/free-drawing.md mục 7; người dùng 05/12: "mỗi chức năng một chỗ"). MỘT nguồn cho:
+    ///  - nút icon của các tab ghép (Vẽ, Triển khai, Thống kê) — Host dựng nút từ <see cref="Buttons"/>, không tab nào tự vẽ lại nút này;
+    ///  - chỗ của mọi lệnh khác (<see cref="Elsewhere"/>: tab khác, mini panel, đầu khung, tự chạy, chỉ gõ).
+    /// Test: lệnh có thật trong code mà không có chỗ → đỏ; một lệnh hai chỗ → đỏ; icon không có trong theme → đỏ. Lệnh <c>TPA_*</c> giữ nguyên tên.
+    /// </summary>
+    public static class CommandPlacements
+    {
+        public const string DrawTab = "draw";
+        public const string DeployTab = "deploy";
+        public const string SchedulesTab = "schedules";
+
+        /// <summary>Tab cũ (trước V2) → tab mới chứa nút của nó: lần mở palette đầu sau cập nhật vẫn về đúng chỗ.</summary>
+        private static readonly Dictionary<string, string> OldTabs = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["walls"] = DrawTab,
+            ["doors"] = DrawTab,
+            ["components"] = DrawTab,
+            ["interior"] = DrawTab,
+            ["views"] = DeployTab,
+            ["annotate"] = DeployTab,
+        };
+
+        public static readonly IReadOnlyList<CommandGroup> Groups = new[]
+        {
+            // Vẽ: hàng Sửa chung (câu 2 — mặc định đóng, nhớ đóng / mở) rồi các nhóm theo thứ tự dựng hình.
+            new CommandGroup("draw.edit", DrawTab, "Sửa", 0, collapsible: true, startOpen: false),
+            new CommandGroup("draw.walls", DrawTab, "Tường", 10),
+            new CommandGroup("draw.doors", DrawTab, "Cửa", 20),
+            new CommandGroup("draw.columns", DrawTab, "Cột", 30),
+            new CommandGroup("draw.beams", DrawTab, "Dầm", 32),
+            new CommandGroup("draw.slabs", DrawTab, "Sàn", 34),
+            new CommandGroup("draw.interior", DrawTab, "Nội thất", 40),
+            new CommandGroup("draw.ceiling", DrawTab, "Trần", 50),
+            new CommandGroup("draw.normalize", DrawTab, "Chuẩn hóa", 60),
+
+            // Triển khai = Khung nhìn + Triển khai + Chú thích (câu 1). Danh sách mẫu / kịch bản / ký hiệu là khối của module (Host ghép theo Order).
+            new CommandGroup("deploy.views", DeployTab, "Bản vẽ", 0),
+            new CommandGroup("deploy.model3d", DeployTab, "3D", 10),
+            new CommandGroup("deploy.notes", DeployTab, "Chú thích", 20),
+
+            new CommandGroup("schedules.tables", SchedulesTab, "Bảng", 0),
+            new CommandGroup("schedules.update", SchedulesTab, "Cập nhật", 10),
+        };
+
+        public static readonly IReadOnlyList<CommandButton> Buttons = new[]
+        {
+            // Sửa (AGENTS.md mục 21: lệnh theo nhịp AutoCAD + 1)
+            new CommandButton("TPA_WALL_FILLET", "draw.edit", "Bo tường", "Fillet"),
+            new CommandButton("TPA_WALL_CHAMFER", "draw.edit", "Vát tường", "Chamfer"),
+            new CommandButton("TPA_WALL_TRIMCAD", "draw.edit", "Cắt tường", "Cut"),
+            new CommandButton("TPA_WALL_EXTEND", "draw.edit", "Kéo dài tường", "Extend"),
+            new CommandButton("TPA_WALL_OFFSET", "draw.edit", "Offset tường", "Offset"),
+            new CommandButton("TPA_WALL_COPY", "draw.edit", "Chép tường", "Copy"),
+            new CommandButton("TPA_WALL_ARRAY", "draw.edit", "Mảng tường", "Array"),
+            new CommandButton("TPA_WALL_SPLIT", "draw.edit", "Tách tường", "Split"),
+            new CommandButton("TPA_WALL_MERGE", "draw.edit", "Gộp tường", "Merge"),
+            new CommandButton("TPA_WALL_EXPLODE", "draw.edit", "Tách rời tường", "Explode"),
+            new CommandButton("TPA_WALL_TRIM", "draw.edit", "Trim giao", "Trim"),
+            new CommandButton("TPA_WALL_DELETE", "draw.edit", "Xóa tường", "Delete"),
+
+            new CommandButton("TPA_WALL_DRAW", "draw.walls", "Vẽ tường", "Wall"),
+            new CommandButton("TPA_WALL_FROMCURVE", "draw.walls", "Tường từ nét CAD", "LineToWall"),
+            new CommandButton("TPA_WALL_ASSIGN", "draw.walls", "Tường theo lưới", "Grid"),
+            new CommandButton("TPA_WALLTYPES", "draw.walls", "Kiểu tường", "Settings"),
+
+            new CommandButton("TPA_OPENING_ADD", "draw.doors", "Đặt cửa", "Door"),
+            new CommandButton("TPA_DOORLIB", "draw.doors", "Thư viện cửa", "Library"),
+            new CommandButton("TPA_OPENING_REPLACE", "draw.doors", "Thay cửa", "Replace"),
+            new CommandButton("TPA_OPENING_EDIT", "draw.doors", "Dời cửa", "Move"),
+            new CommandButton("TPA_OPENING_FLIP", "draw.doors", "Lật cửa", "Flip"),
+            new CommandButton("TPA_OPENING_DELETE", "draw.doors", "Xóa cửa", "Delete"),
+            new CommandButton("TPA_DOORTYPES", "draw.doors", "Kiểu cửa", "Settings"),
+            new CommandButton("TPA_DOOR_CATEGORIES", "draw.doors", "Loại cửa", "Tag"),
+
+            // Kết cấu: mỗi cấu kiện một hàng (đặt · theo lưới · kiểu) — một bánh răng mỗi hàng, không ba bánh răng giống nhau cạnh nhau.
+            new CommandButton("TPA_COLUMN_PLACE", "draw.columns", "Đặt cột", "Column"),
+            new CommandButton("TPA_COLUMN_GRID", "draw.columns", "Cột theo lưới", "Grid"),
+            new CommandButton("TPA_COLUMN_TYPES", "draw.columns", "Kiểu cột", "Settings"),
+            new CommandButton("TPA_BEAM_DRAW", "draw.beams", "Vẽ dầm", "Beam"),
+            new CommandButton("TPA_BEAM_GRID", "draw.beams", "Dầm theo lưới", "GridParallel"),
+            new CommandButton("TPA_BEAM_TYPES", "draw.beams", "Kiểu dầm", "Settings"),
+            new CommandButton("TPA_LINTEL_SETTINGS", "draw.beams", "Lanh tô", "Lintel"),
+            new CommandButton("TPA_SLAB_PICK", "draw.slabs", "Tạo sàn", "Slab"),
+            new CommandButton("TPA_SLAB_TYPES", "draw.slabs", "Kiểu sàn", "Settings"),
+
+            new CommandButton("TPA_ROOM_PLACE", "draw.interior", "Đặt phòng", "Room"),
+            new CommandButton("TPA_ROOM_UPDATE", "draw.interior", "Cập nhật phòng", "Update"),
+            new CommandButton("TPA_FURNITURE_PLACE", "draw.interior", "Đặt đồ", "Furniture"),
+
+            new CommandButton("TPA_CEILING_STEP", "draw.ceiling", "Giật cấp", "CeilingStep"),
+            new CommandButton("TPA_CEILING_CURTAIN", "draw.ceiling", "Khe rèm", "Curtain"),
+            new CommandButton("TPA_CEILING_LED", "draw.ceiling", "Khe LED", "Led"),
+            new CommandButton("TPA_CEILING_APPLY", "draw.ceiling", "Áp trần", "Check"),
+
+            new CommandButton("TPA_XREF_NORMALIZE", "draw.normalize", "Chuẩn hóa xref", "Xref"),
+            new CommandButton("TPA_XREF_SCOPE", "draw.normalize", "Phạm vi", "Scope"),
+            new CommandButton("TPA_XREF_WALLS", "draw.normalize", "Tường từ nét mẫu", "Wall"),
+            new CommandButton("TPA_XREF_DOORS", "draw.normalize", "Cửa từ block mẫu", "Door"),
+            new CommandButton("TPA_XREF_SEEN", "draw.normalize", "Nét thấy", "Seen"),
+            new CommandButton("TPA_XREF_COLUMNS", "draw.normalize", "Cột từ nét mẫu", "Column"),
+            new CommandButton("TPA_XREF_GRID", "draw.normalize", "Trục từ nét mẫu", "Axis"),
+            new CommandButton("TPA_XREF_DONE", "draw.normalize", "Lưu xref", "Check"),
+            new CommandButton("TPA_XREF_CANCEL", "draw.normalize", "Hủy xref", "Close"),
+            new CommandButton("TPA_XREF_UPDATE", "draw.normalize", "Ghi cửa vào xref", "Export"),
+
+            new CommandButton("TPA_ROOM_DEPLOY", "deploy.views", "Triển khai phòng", "Plan"),
+            new CommandButton("TPA_SECTION_VIEW", "deploy.views", "Mặt cắt", "Section"),
+            new CommandButton("TPA_ELEVATION_VIEW", "deploy.views", "Mặt đứng", "Elevation"),
+            new CommandButton("TPA_CALLOUT", "deploy.views", "Trích đoạn", "Callout"),
+            new CommandButton("TPA_SECTION_SYMBOL", "deploy.views", "Mẫu ký hiệu cắt", "Settings"),
+
+            new CommandButton("TPA_3D_BUILD", "deploy.model3d", "Dựng 3D", "Cube"),
+            new CommandButton("TPA_3D_VIEW", "deploy.model3d", "Xem 3D / mặt bằng", "Orbit"),
+
+            new CommandButton("TPA_LEVELMARK", "deploy.notes", "Ghi cos", "Levels"),
+            new CommandButton("TPA_DIM_AUTO", "deploy.notes", "Dim tự động", "Dim"),
+            new CommandButton("TPA_TAG_WALL", "deploy.notes", "Tag tường", "Wall"),
+            new CommandButton("TPA_TAG_DOOR", "deploy.notes", "Tag cửa", "Door"),
+
+            new CommandButton("TPA_WALL_SCHEDULE", "schedules.tables", "Bảng tường", "Wall"),
+            new CommandButton("TPA_DOOR_SCHEDULE", "schedules.tables", "Bảng cửa", "Door"),
+            new CommandButton("TPA_COMPONENT_SCHEDULE", "schedules.tables", "Bảng cấu kiện", "Column"),
+            new CommandButton("TPA_ROOM_SCHEDULE", "schedules.tables", "Bảng phòng", "Room"),
+            new CommandButton("TPA_FURNITURE_SCHEDULE", "schedules.tables", "Bảng đồ nội thất", "Furniture"),
+            new CommandButton("TPA_WALL_SCHEDULE_UPDATE", "schedules.update", "Cập nhật bảng tường", "Wall"),
+            new CommandButton("TPA_COMPONENT_SCHEDULE_UPDATE", "schedules.update", "Cập nhật bảng cấu kiện", "Column"),
+        };
+
+        private const string ProjectTab = "Tab Dự án";
+        private const string LevelsTab = "Tab Trục & Cos";
+        private const string PublishTab = "Tab Xuất bản";
+        private const string PartnerTab = "Tab Đối tác";
+        private const string StandardsTab = "Tab ⚙ Tiêu chuẩn";
+        private const string Header = "Đầu khung palette";
+        private const string Panel = "Mini panel";
+        private const string Auto = "Tự chạy (sau lệnh / sự kiện)";
+        private const string Typed = "Chỉ gõ lệnh / ribbon";
+
+        /// <summary>Lệnh không có nút trên tab ghép: chỗ người dùng bấm / cách lệnh chạy.</summary>
+        public static readonly IReadOnlyDictionary<string, string> Elsewhere = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["TPA_PROJECT_SAVE"] = ProjectTab + " / khối Ký hiệu (Lưu)",
+            ["TPA_PROJECT_EXPORT"] = ProjectTab,
+            ["TPA_PROJECT_IMPORT"] = ProjectTab,
+            ["TPA_PROJECT_RESET"] = ProjectTab,
+
+            ["TPA_LEVELS_FORM"] = LevelsTab,
+            ["TPA_GRID_FORM"] = LevelsTab,
+            ["TPA_GRID_AXIS"] = LevelsTab,
+            ["TPA_GRID_FROM_CURVES"] = LevelsTab,
+            ["TPA_GRID_CHECK"] = LevelsTab,
+            ["TPA_PLAN_VIEW"] = LevelsTab,
+
+            ["TPA_SCENARIO_VIEW"] = "Tab Triển khai › khối Mặt bằng (kịch bản)",
+            ["TPA_VIEW_TEMPLATES"] = "Tab Triển khai › khối Mặt bằng (kịch bản)",
+            ["TPA_LEVELMARK_NEW"] = "Tab Triển khai › khối Ký hiệu",
+            ["TPA_TAG_SYMBOLS"] = "Tab Triển khai › khối Ký hiệu",
+
+            ["TPA_SHEET_NEW"] = PublishTab,
+            ["TPA_SHEET_INDEX"] = PublishTab,
+            ["TPA_SHEET_RENUMBER"] = PublishTab,
+            ["TPA_SHEET_GOTO"] = PublishTab,
+            ["TPA_SHEET_MOVE"] = PublishTab,
+            ["TPA_SHEET_EDIT"] = PublishTab,
+            ["TPA_SHEET_SETUP"] = Panel + " khung tên",
+            ["TPA_SHEET_ARRANGE"] = Panel + " khung tên (chọn nhiều)",
+
+            ["TPA_PARTNER_SCAN"] = PartnerTab,
+            ["TPA_PARTNER_SCAN_SELF"] = PartnerTab,
+            ["TPA_PARTNER_CHANGES"] = PartnerTab,
+            ["TPA_ADOPT"] = PartnerTab,
+
+            ["TPA_SETTINGS_SAVE"] = StandardsTab,
+            ["TPA_SETTINGS_RESET"] = StandardsTab,
+
+            ["TPA_SHORTCUTS"] = Header + " (⌨)",
+            ["TPA_UPDATE"] = Header + " / tab Trợ giúp (⬆)",
+            ["TPA_VIEW_UPDATE"] = Header + " (⟳ Cập nhật tất cả)",
+            ["TPA_WALL_REGEN"] = Header + " (⟳ Cập nhật tất cả)",
+            ["TPA_COMPONENT_REGEN"] = Header + " (⟳ Cập nhật tất cả)",
+            ["TPA_SHEET_UPDATE"] = Header + " (⟳ Cập nhật tất cả)",
+            ["TPA_REFRESH_DONE"] = Header + " (cuối chuỗi ⟳)",
+            ["TPA_SHARE_ASSIGN"] = Header + " (icon Đồng bộ)",
+            ["TPA_SHARE_APPLY"] = Header + " (icon Đồng bộ)",
+            ["TPA_GROUP_EDIT"] = Header + " (thanh Đang sửa block tầng) / ribbon",
+            ["TPA_GROUP_SAVE"] = Header + " (thanh Đang sửa block tầng) / ribbon",
+            ["TPA_PALETTE"] = Typed,
+            ["TPA_DIAG"] = Typed,
+
+            ["TPA_WALL_QUICKEDIT"] = Panel + " tường",
+            ["TPA_OPENING_QUICKEDIT"] = Panel + " cửa",
+            ["TPA_OPENING_SAMPLE"] = Panel + " cửa (mẫu 3 mặt)",
+            ["TPA_DOOR_SAMPLE"] = Panel + " cửa (ô mẫu)",
+            ["TPA_SEEN_EDIT"] = Panel + " nét thấy",
+            ["TPA_COLUMN_QUICKEDIT"] = Panel + " cột",
+            ["TPA_BEAM_QUICKEDIT"] = Panel + " dầm",
+            ["TPA_SLAB_QUICKEDIT"] = Panel + " sàn",
+            ["TPA_ROOM_QUICKEDIT"] = Panel + " phòng",
+            ["TPA_FURNITURE_QUICKEDIT"] = Panel + " đồ",
+            ["TPA_GRID_AXIS_EDIT"] = Panel + " trục",
+            ["TPA_ROOM_DEPLOY_LINTEL"] = Panel + " lanh tô (hình triển khai)",
+            ["TPA_ROOM_DEPLOY_PART"] = Panel + " cấu kiện (hình triển khai)",
+            ["TPA_ROOM_DEPLOY_LEVEL"] = Panel + " ký hiệu cao độ (hình triển khai)",
+            ["TPA_ROOM_DEPLOY_NOTE"] = Panel + " ghi chú vật liệu (hình triển khai)",
+            ["TPA_ROOM_DEPLOY_MARKUP"] = Panel + " ký hiệu mặt bằng phòng",
+            ["TPA_ROOM_DEPLOY_CEILING_EDGE"] = Panel + " nét trần (dim ảo)",
+            ["TPA_DEPLOY_SHEET_GOTO"] = Panel + " trích đoạn (phím Tab)",
+            ["TPA_PARTNER_OPENING"] = Panel + " cửa nền đối tác",
+            ["TPA_PARTNER_OPENING_ADD"] = Panel + " cửa nền đối tác (thêm ô cửa)",
+            ["TPA_SELECT_ONLY"] = Panel + " (chip Chỉ chọn)",
+            ["TPA_XREF_PICK"] = "Bấm cấu kiện xref trên hình triển khai",
+            ["TPA_ROOM_DEPLOY_PICK"] = "Bấm cấu kiện trên hình triển khai (gốc trong block tầng)",
+            ["TPA_DEPLOY_MATCH"] = "Nút trên thông báo \"không khớp\"",
+
+            ["TPA_WALL_GRIPAPPLY"] = Auto,
+            ["TPA_GRID_GRIPAPPLY"] = Auto,
+            ["TPA_OPENING_SYNC"] = Auto,
+            ["TPA_OPENING_SYNC_AUTO"] = Auto,
+            ["TPA_COMPONENT_SYNC"] = Auto,
+            ["TPA_COMPONENT_SYNC_AUTO"] = Auto,
+            ["TPA_INTERIOR_SYNC"] = Auto,
+            ["TPA_INTERIOR_SYNC_AUTO"] = Auto,
+            ["TPA_SYMBOL_SYNC"] = Auto,
+            ["TPA_SYMBOL_SYNC_AUTO"] = Auto,
+            ["TPA_SHEET_SYNC"] = Auto,
+            ["TPA_SHEET_SYNC_AUTO"] = Auto,
+            ["TPA_TABLE_SYNC"] = Auto,
+            ["TPA_TABLE_SYNC_AUTO"] = Auto,
+            ["TPA_ROOM_DEPLOY_SYNC"] = Auto,
+            ["TPA_DOOR_BLOCK_SYNC"] = Auto,
+
+            ["TPA_ROOM_FROM_PLINE"] = "Triển khai phòng gửi (polyline kín → phòng)",
+            ["TPA_WALL_AROUND"] = "Triển khai phòng gửi (polyline kín → tường bao)",
+            ["TPA_DOORLIB_BLOCK"] = "Bảng Thư viện cửa",
+            ["TPA_OPENING_UPDATE"] = Typed + " (phiên sửa cửa cũ — bấm cửa = mini panel)",
+            ["TPA_WALL_EDIT"] = Typed + " (phiên sửa tường cũ — bấm tường = mini panel)",
+            ["TPA_WALL_UPDATE"] = Typed + " (phiên sửa tường cũ)",
+            ["TPA_TAG_AUTO"] = Typed + " (tag tường + cửa một lần)",
+            ["TPA_GROUP_PACK"] = Typed,
+            ["TPA_GROUP_UNPACK"] = Typed,
+            ["TPA_LEVEL_UP"] = Typed + " (LT — ô tầng bỏ ở V2, lệnh giữ tới V4)",
+            ["TPA_LEVEL_DOWN"] = Typed + " (XT — ô tầng bỏ ở V2, lệnh giữ tới V4)",
+        };
+
+        /// <summary>Các nhóm của một tab, theo thứ tự hiện.</summary>
+        public static IReadOnlyList<CommandGroup> GroupsOf(string tab) =>
+            Groups.Where(g => string.Equals(g.Tab, tab, StringComparison.Ordinal)).OrderBy(g => g.Order).ToList();
+
+        /// <summary>Nút của một nhóm, theo thứ tự khai báo.</summary>
+        public static IReadOnlyList<CommandButton> ButtonsOf(string group) =>
+            Buttons.Where(b => string.Equals(b.Group, group, StringComparison.Ordinal)).ToList();
+
+        /// <summary>Tab chứa nút được ghép từ bảng này.</summary>
+        public static IReadOnlyList<string> Tabs => Groups.Select(g => g.Tab).Distinct().ToList();
+
+        /// <summary>Mã tab sau V2 (tab cũ đã gộp → tab mới; mã khác giữ nguyên).</summary>
+        public static string CurrentTab(string? tabId)
+        {
+            string id = tabId ?? string.Empty;
+            return OldTabs.TryGetValue(id, out string? now) ? now : id;
+        }
+
+        /// <summary>Chỗ của lệnh: "Tab › Nhóm" nếu là nút, chỗ khác nếu có; lệnh lạ → null.</summary>
+        public static string? PlaceOf(string command)
+        {
+            CommandButton? button = Buttons.FirstOrDefault(b => string.Equals(b.Command, command, StringComparison.OrdinalIgnoreCase));
+            if (button != null)
+            {
+                CommandGroup? group = Groups.FirstOrDefault(g => g.Id == button.Group);
+                return group == null ? button.Group : group.Tab + " › " + group.Title;
+            }
+
+            return Elsewhere.TryGetValue((command ?? string.Empty).ToUpperInvariant(), out string? place) ? place : null;
+        }
+
+        /// <summary>
+        /// Lỗi của bảng so với danh sách lệnh có thật (<paramref name="commands"/>): lệnh không có chỗ, lệnh hai chỗ, nút trỏ nhóm không có, chỗ của lệnh không tồn tại.
+        /// Rỗng = đúng.
+        /// </summary>
+        public static List<string> Problems(IEnumerable<string> commands)
+        {
+            var problems = new List<string>();
+            var real = new HashSet<string>((commands ?? Enumerable.Empty<string>()).Select(c => c.ToUpperInvariant()), StringComparer.Ordinal);
+            var groupIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (CommandGroup group in Groups)
+            {
+                if (!groupIds.Add(group.Id))
+                {
+                    problems.Add("Nhóm trùng mã: " + group.Id);
+                }
+            }
+
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (CommandButton button in Buttons)
+            {
+                if (!seen.Add(button.Command))
+                {
+                    problems.Add("Lệnh hai nút: " + button.Command);
+                }
+
+                if (!groupIds.Contains(button.Group))
+                {
+                    problems.Add($"Nút {button.Command} trỏ nhóm không có: {button.Group}");
+                }
+
+                if (Elsewhere.ContainsKey(button.Command))
+                {
+                    problems.Add("Lệnh vừa có nút vừa ở chỗ khác: " + button.Command);
+                }
+
+                if (real.Count > 0 && !real.Contains(button.Command))
+                {
+                    problems.Add("Nút gửi lệnh không có trong code: " + button.Command);
+                }
+            }
+
+            foreach (string command in Elsewhere.Keys)
+            {
+                if (real.Count > 0 && !real.Contains(command))
+                {
+                    problems.Add("Bảng ghi lệnh không có trong code: " + command);
+                }
+            }
+
+            foreach (string command in real.OrderBy(c => c, StringComparer.Ordinal))
+            {
+                if (!seen.Contains(command) && !Elsewhere.ContainsKey(command))
+                {
+                    problems.Add("Lệnh chưa có chỗ bấm: " + command);
+                }
+            }
+
+            foreach (CommandGroup group in Groups)
+            {
+                if (!Buttons.Any(b => b.Group == group.Id))
+                {
+                    problems.Add("Nhóm rỗng: " + group.Id);
+                }
+            }
+
+            return problems;
+        }
+    }
+}

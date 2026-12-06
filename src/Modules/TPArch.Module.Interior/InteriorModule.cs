@@ -51,9 +51,7 @@ namespace TPArch.Module.Interior
             Adopters.Register(new FurnitureAdopter()); // I8b: nhận nuôi block đồ nội thất thư viện
             host.RegisterService<IRoomBuilder>(new RoomBuilderService()); // TK3: bảng Triển khai phòng (module Công trình) tạo / ghi phòng
 
-            InteriorViewModel? shared = null;
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Interior, "Nội thất", "Phòng, hoàn thiện; đồ nội thất áp tường.",
-                PaletteStage.Model, 60, () => new InteriorView(shared ??= new InteriorViewModel(host.Commands))));
+            // Nút phòng / đồ / thống kê: tab ghép Vẽ / Thống kê (V2 06/12, bảng Core CommandPlacements); thư mục thư viện đồ: mini panel đồ.
 
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Nội thất", "Đặt phòng", InteriorCommandNames.RoomPlace, "Bấm vào trong phòng → tag tên / số / diện tích (thông thủy theo mặt trong tường)"));

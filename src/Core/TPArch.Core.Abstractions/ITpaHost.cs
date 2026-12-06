@@ -27,6 +27,12 @@ namespace TPArch.Core.Abstractions
         /// </summary>
         void AddPaletteHeaderItem(Func<object> createView);
 
+        /// <summary>Góp một khối vào tab ghép Vẽ / Triển khai / Thống kê (V2 — phần có trạng thái; nút lệnh thường khai ở bảng Core CommandPlacements).</summary>
+        void AddPaletteSection(PaletteSectionRegistration section);
+
+        /// <summary>Báo trạng thái bật / tắt (+ ghi chú) cho một nút lệnh của tab ghép (V2).</summary>
+        void AddCommandState(PaletteCommandState state);
+
         /// <summary>Mở palette (nếu chưa mở) và chọn tab theo mã <see cref="PaletteTabIds"/> — vd. bấm một bước quy trình trên tab Dự án.</summary>
         void ShowPaletteTab(string tabId);
 

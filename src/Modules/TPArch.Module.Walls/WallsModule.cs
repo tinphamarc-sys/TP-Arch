@@ -69,33 +69,12 @@ namespace TPArch.Module.Walls
             _types.StartListening();
             WallsRuntime.Types = _types;
 
-            // Hai tab dùng chung một ViewModel (ADR-0007): Tường, Cửa.
-            ShopWallViewModel? shared = null;
-            WallTypeStore types = _types;
-
             // Kiểu cửa (R2c): NOD TPA_DOORTYPES, chưa lưu → D1, D2, DT, S1, L1.
             _doorTypes = new DoorTypeStore(WallsRuntime.Settings, host.Logger);
             _doorTypes.StartListening();
             WallsRuntime.DoorTypes = _doorTypes;
-            DoorTypeStore doorTypes = _doorTypes;
-            ShopWallViewModel Shared()
-            {
-                if (shared is null)
-                {
-                    shared = new ShopWallViewModel(WallsRuntime.Settings, host.Commands, WallsRuntime.Session, types, doorTypes);
-                    ShopWallViewModel created = shared;
-                    ApplyKeyHints(created);
-                    ToolShortcuts.Changed += (sender, args) => ApplyKeyHints(created);
-                }
 
-                return shared;
-            }
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Walls, "Tường", "Kiểu tường; vẽ, áp lên lưới, sửa, trim giao.",
-                PaletteStage.Model, 30, () => new WallsPaletteView(Shared())));
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Schedules, "Thống kê", "Bảng thống kê tường theo kiểu.",
-                PaletteStage.Drawings, 90, () => new SchedulesView(Shared())));
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Doors, "Cửa", "Chèn, sửa, lật cửa kiểu Revit; thư viện cửa.",
-                PaletteStage.Model, 40, () => new DoorsView(Shared())));
+            // Nút của Tường / Cửa / Thống kê: tab ghép Vẽ / Thống kê (V2 06/12) dựng từ bảng Core CommandPlacements — module không tự đăng ký tab.
 
             host.AddRibbonButton(new RibbonButtonRegistration("Tường", "Vẽ tường", WallCommandNames.Draw, "Vẽ tường theo điểm"));
             host.AddRibbonButton(new RibbonButtonRegistration(
@@ -217,26 +196,6 @@ namespace TPArch.Module.Walls
                 WallsRuntime.Session.EndOpeningEdit();
                 WallsRuntime.DoorPanel?.Hide();
             }
-        }
-    
-        /// <summary>Dòng phím trong lúc vẽ trên tab Tường / Cửa — theo bảng Phím tắt (Space luôn = xong).</summary>
-        private static void ApplyKeyHints(ShopWallViewModel vm)
-        {
-            vm.Tips = WallCommandTips.Build();
-            vm.DrawKeys = new[]
-            {
-                new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Distance), "khoảng cách"),
-                new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Cycle), "đường vẽ"),
-                new KeyHintItem("Space", "xong"),
-            };
-            vm.DoorKeys = new[]
-            {
-                new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Flip), "lật"),
-                new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Swing), "vào / ra"),
-                new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Distance), "khoảng cách"),
-                new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Center), "hút giữa"),
-                new KeyHintItem("Space", "xong"),
-            };
         }
     }
 }

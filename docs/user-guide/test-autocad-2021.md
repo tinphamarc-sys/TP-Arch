@@ -1426,6 +1426,16 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1364 | Vẽ hình chữ nhật bằng LINE (không tường tool) → Nội thất › Đặt phòng → bấm trong hình | Tạo phòng theo nét CAD, diện tích đúng; ⟳ không làm mất biên |
 | 1365 | Lưới tool: ROTATE riêng một trục 10°, MIRROR một trục | Trục GIỮ đúng chỗ bạn xoay / lật, dòng lệnh báo "giữ hình bạn sửa, lưới không đổi"; Ctrl+Z một lần là về như trước |
 | 1366 | File tổng KHÔNG có tầng, có xref → Chuẩn hóa xref | Mở tab xref không hỏi tầng, báo "(chưa gán tầng)"; Tường / Cửa / Xong chạy như cũ |
+| 1367 | Mở palette TP-Arch | Thanh icon bên trái còn 7 ô: Dự án · Trục & Cos · Vẽ · Triển khai · Thống kê · Xuất bản · Đối tác (+ ⚙ / Trợ giúp ở dưới); đầu palette KHÔNG còn ô "tầng đang vẽ", thanh trạng thái AutoCAD không còn ô tầng |
+| 1368 | Tab Vẽ | Các hàng: Sửa ▸ (đóng) · Tường · Cửa · Cột · Dầm · Sàn · Nội thất · Trần · Chuẩn hóa; không phải lăn chuột (palette cao bình thường) |
+| 1369 | Bấm "Sửa ▸" → mở; đóng AutoCAD, mở lại | Hàng Sửa hiện 12 icon; mở lại AutoCAD hàng Sửa vẫn mở (nhớ trên máy) |
+| 1370 | Rê chuột lên từng icon tab Vẽ, bấm thử vài nút (Vẽ tường, Đặt cửa, Đặt cột, Fillet) | Chú thích "Tên lệnh · gõ tắt" (vd. "Fillet · F1"); bấm = chạy đúng lệnh như nút cũ |
+| 1371 | Tab Triển khai | Hàng Bản vẽ (triển khai phòng, mặt cắt, mặt đứng, trích đoạn, ký hiệu mặt cắt) · 3D · Chú thích (cos, dim, tag tường, tag cửa); khối Mẫu phòng mở, Mặt bằng theo kịch bản / Ký hiệu cos / tag đóng — bấm tên khối mở / đóng, nhớ lại |
+| 1372 | Tab Thống kê | Hàng Bảng (tường, cửa, cấu kiện, phòng, đồ) + Cập nhật; bấm từng nút ra bảng như trước |
+| 1373 | Hàng Trần: bấm Giật cấp → vẽ; nhìn lại palette | Nút Giật cấp tô màu nhấn khi đang vẽ; nút ✓ Áp trần mờ khi chưa có gì chờ, sáng khi có thay đổi chờ áp |
+| 1374 | Chuẩn hóa xref có cửa chờ ghi | Nút ⇧ Ghi xref sáng, rê chuột thấy "n cửa chờ ghi"; không có cửa chờ → mờ |
+| 1375 | Bấm Đặt đồ → mini panel đồ | Cạnh ô "Đồ" có icon thư viện; bấm → mở thư mục thư viện đồ trong File Explorer |
+| 1376 | Lần trước đóng AutoCAD khi đang ở tab Tường / Khung nhìn (bản cũ) → cài bản này, mở lại | Palette mở tab Vẽ / Triển khai (không trống); gõ LT / XT vẫn đổi tầng |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

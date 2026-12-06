@@ -80,7 +80,7 @@ namespace TPArch.UI.Shell
                 OnPropertyChanged(nameof(HasNoContext));
             };
 
-            Select(ordered.FirstOrDefault(t => t.Id == _preferences.LastTab && !t.IsPlaceholder) ?? ordered.FirstOrDefault(t => !t.IsPlaceholder));
+            Select(ordered.FirstOrDefault(t => t.Id == TPArch.Core.Palette.CommandPlacements.CurrentTab(_preferences.LastTab) && !t.IsPlaceholder) ?? ordered.FirstOrDefault(t => !t.IsPlaceholder));
         }
 
         /// <summary>Phần trên thanh icon: tiêu đề chặng + các tab.</summary>
@@ -178,6 +178,7 @@ namespace TPArch.UI.Shell
         /// <summary>Chọn tab theo mã (PaletteTabIds) — vd. bấm một bước quy trình trên tab Dự án. Trả về false nếu không có / là ô "sắp có".</summary>
         public bool SelectById(string? id)
         {
+            id = TPArch.Core.Palette.CommandPlacements.CurrentTab(id);
             ShellTab? tab = AllTabs.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal) && !t.IsPlaceholder);
             if (tab is null)
             {

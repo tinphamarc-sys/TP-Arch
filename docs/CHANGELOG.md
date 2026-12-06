@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Thanh icon gọn còn 7 ô: Dự án · Trục & Cos · **Vẽ** (tường, cửa, cột, dầm, sàn, nội thất, trần, chuẩn hóa + hàng Sửa thu gọn) · **Triển khai** (mặt cắt, mặt đứng, trích đoạn, triển khai phòng, 3D, cos / dim / tag) · Thống kê · Xuất bản · Đối tác. Mỗi lệnh một nút icon, rê chuột thấy tên + gõ tắt.
+- Bỏ ô "tầng đang vẽ" ở đầu palette / thanh trạng thái và khối Quy trình ở tab Dự án. Nút mở thư mục thư viện đồ nội thất nay nằm cạnh ô Đồ trên mini panel đồ.
 - Vẽ tự do trên bản vẽ trống: mặt cắt, mặt đứng, ghi cos không cần tạo tầng trước; cột / dầm "theo lưới" khi chưa có lưới thì đặt tự do; đặt phòng được trên nét CAD thường (không cần tường của tool); chuẩn hóa xref không cần tầng.
 - Sửa trục lưới bằng lệnh AutoCAD (xoay, lật, dời…) mà tool không hiểu được thì tool GIỮ đúng hình bạn sửa, không kéo trục về chỗ cũ nữa.
 - Triển khai phòng: bộ mới mặc định không vẽ mặt bằng lát sàn — muốn có thì gõ B mở bảng và tích chọn.

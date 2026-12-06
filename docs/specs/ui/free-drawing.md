@@ -110,6 +110,21 @@ không có trục + dim trục.
 
 Lệnh `TPA_*` GIỮ NGUYÊN TÊN (gõ tắt / phím tắt người dùng không mất) — chỉ dời NÚT. Lệnh không còn nút (vd. Quy trình) gỡ hẳn trong cùng PR, không để mồ côi.
 
+**Kết quả V2 (06/12, nhánh `claude/v2-thanh-icon`):**
+
+| Phần | Đã làm |
+| --- | --- |
+| Thanh icon | 7 ô: Dự án · Trục & Cos · **Vẽ** · **Triển khai** · **Thống kê** · Xuất bản · Đối tác + ⚙ / Trợ giúp. Tab cũ Tường / Cửa / Cấu kiện / Nội thất → Vẽ; Khung nhìn / Chú thích → Triển khai (`CommandPlacements.CurrentTab` — tab nhớ lần trước vẫn mở đúng tab mới). Bỏ dòng mô tả dưới tên tab |
+| Bảng lệnh → chỗ bấm | Core `TPArch.Core.Palette.CommandPlacements`: nhóm (tab, tên, thứ tự, thu gọn được, mở sẵn) + nút (lệnh, nhóm, tên, icon) + `Elsewhere` (lệnh không có nút → chỗ của nó: tab Dự án, mini panel, tự chạy, chỉ gõ…). Test repo đọc MỌI `[CommandMethod]` (160 lệnh): thiếu chỗ / hai chỗ / lệnh không còn / icon thiếu → đỏ |
+| Hàng nút | UI `TPArch.UI.Shell.CommandBar` dựng từ bảng: chữ nhóm bên trái + hàng icon; rê chuột "Tên · gõ tắt" (theo ⌨ Phím tắt đang dùng) + trạng thái; nút chỉ sáng khi có việc qua `ITpaHost.AddCommandState` (Áp trần khi có thay đổi chờ, Ghi xref khi có cửa chờ, Giật cấp / Khe rèm / Khe LED tô màu nhấn khi đang vẽ) |
+| Tab Vẽ | **Sửa ▸** (mặc định đóng, nhớ `palette.group.draw.edit.open`): Fillet, Chamfer, Cắt, Extend, Offset, Copy, Array, Tách, Gộp, Tách rời, Trim giao, Xóa · Tường · Cửa · Cột · Dầm (+ lanh tô) · Sàn · Nội thất · Trần · Chuẩn hóa (xref) |
+| Tab Triển khai | Nút: Bản vẽ (triển khai phòng, mặt cắt, mặt đứng, trích đoạn, ký hiệu mặt cắt) · 3D · Chú thích (cos, dim, tag tường / cửa). Khối có danh sách (`ITpaHost.AddPaletteSection`): Mẫu phòng · Mặt bằng theo kịch bản (đóng sẵn) · Ký hiệu cos / tag (đóng sẵn) |
+| Tab Thống kê | Bảng (tường, cửa, cấu kiện, phòng, đồ) · Cập nhật |
+| Bỏ | Ô "tầng đang vẽ" đầu palette + thanh trạng thái (lệnh LT / XT còn tới V4, tầng vẫn tự theo khung mặt bằng đang xem); khối Quy trình tab Dự án; view cũ của các tab đã gộp |
+| Chuyển | Nút mở thư mục thư viện đồ (tab Nội thất cũ) → icon cạnh ô Đồ trên mini panel đồ |
+| AI tự chọn (không hỏi — câu hỏi mở mục 9) | Tên nhóm ngắn như trên; Kết cấu tách 3 hàng Cột / Dầm / Sàn (một hàng thì 3 icon bánh răng giống nhau); nhóm Chú thích KHÔNG thu gọn (chỉ 4 nút); 15 icon mới trong Dark.xaml |
+| Để chặng sau | Từ khóa `[Lưới/Nét]`: chưa đổi — chờ AI thử menu cạnh con trỏ với chữ có dấu trong AutoCAD (`KeywordLabels`: menu chỉ gửi phần chữ ASCII đầu) → V2b. Xuất bản / Đối tác / ⚙ còn giao diện cũ → V9. Trần còn 3 nút Giật cấp / Khe rèm / Khe LED (mục 3 muốn MỘT nút, tùy chọn trong lệnh) → V5 vẽ trần. Khối Kịch bản chưa nhớ ô tick / tầng / "Đặt vào khung" trên máy (có từ trước) → V6 thay bằng Mặt bằng quét. Khối Ký hiệu còn icon Lưu riêng (lưu ký hiệu cos đang chọn) → V8 |
+
 ## 5. Ràng buộc phải gỡ (V1) — đã tìm 06/12
 
 | Chỗ (module) | Đang chặn | Sau V1 |
@@ -187,7 +202,7 @@ Danh sách này là điểm bắt đầu — V1 grep lại toàn bộ thông bá
 
 ## 9. Câu hỏi còn mở (hỏi khi tới chặng)
 
-- V2: tên ngắn cho từng nhóm / icon mới; tab Triển khai có thu gọn nhóm Chú thích không.
+- ~~V2: tên ngắn cho từng nhóm / icon mới; tab Triển khai có thu gọn nhóm Chú thích không~~ — AI tự chọn, xem "Kết quả V2" (người dùng đổi ý → sửa bảng `CommandPlacements`).
 - V4: bảng vẽ lưới giữ những ô nào; nhiều lưới đã lưu thì sắp xếp ra sao.
 - V6: mặt cắt nhanh — đường cắt gãy nhiều đoạn; quét nhiều mặt bằng thì thứ tự tầng theo thứ tự quét hay theo cos.
 - V7: block chuẩn hóa — sửa trong BEDIT hay REFEDIT tại chỗ.

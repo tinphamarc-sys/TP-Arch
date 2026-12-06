@@ -15,8 +15,10 @@
 | Lưới đã lưu (thẻ xem trước, 2 click vẽ lại) | (V4) | spec `ui/free-drawing.md` mục 6 |
 | Quét lưới (lưới CAD → chuẩn tool) | (V4) dùng lại Trục từ nét CAD | spec `ui/free-drawing.md` mục 6 |
 | Chuẩn hóa (xref / block / nét CAD) | (V7) mở rộng `TPA_XREF_NORMALIZE` | spec `ui/free-drawing.md`, `project/xref-normalize.md` |
-| Hàng Sửa chung (tab Vẽ) | (V2) | spec `ui/free-drawing.md` câu 2 |
-| Bảng lệnh → chỗ bấm | (V2) Core `CommandPlacements` + test | spec `ui/free-drawing.md` mục 7 |
+| Hàng Sửa chung (tab Vẽ) | nhóm `draw.edit` của `CommandPlacements` (▸ mặc định đóng, nhớ `palette.group.draw.edit.open`) | spec `ui/free-drawing.md` câu 2 |
+| Bảng lệnh → chỗ bấm | Core `TPArch.Core.Palette.CommandPlacements` (`Buttons` + `Elsewhere`), test `CommandPlacementsTests` / `CommandPlacementsRepoTests` | spec `ui/free-drawing.md` mục 7 |
+| Tab ghép (Vẽ, Triển khai, Thống kê) | Host `PaletteHost.ComposedTabs` + UI `TPArch.UI.Shell.CommandBar` | spec `ui/free-drawing.md` "Kết quả V2" |
+| Khối (phần có danh sách trên tab ghép: Mẫu phòng, Mặt bằng theo kịch bản, Ký hiệu cos / tag) | `PaletteSectionRegistration`, `ITpaHost.AddPaletteSection` | spec `ui/free-drawing.md` "Kết quả V2" |
 | Hồ sơ dự án (lưu / nạp) | `ProjectPackage` | spec `project/project-package.md` |
 | Tầng | `BuildingLevel` | Core `Project/`, lệnh `TPA_LEVELS_FORM` |
 | Tầng đang vẽ (ô đầu palette BỎ ở V2 — tầng gán khi cần, ADR-0025) | `CurrentLevel` (module), chip đầu palette | spec `project/working-level.md`, lệnh `TPA_LEVEL_UP` / `TPA_LEVEL_DOWN` |

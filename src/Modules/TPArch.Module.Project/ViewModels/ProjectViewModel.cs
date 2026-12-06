@@ -45,23 +45,6 @@ namespace TPArch.Module.Project.ViewModels
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _library = library ?? throw new ArgumentNullException(nameof(library));
             PlanViewCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.PlanView));
-            LevelMarkCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelMark));
-            CalloutCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.Callout));
-            SectionCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.SectionView));
-            SectionSymbolCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.SectionSymbol));
-            ElevationCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.ElevationView));
-            Model3dBuildCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.Model3dBuild));
-            Model3dViewCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.Model3dView));
-            DimAutoCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.DimAuto));
-            TagWallCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.TagWall));
-            TagDoorCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.TagDoor));
-            UpdateAllCommand = new RelayCommand(() =>
-            {
-                _commands.Send(TpaCommandNames.WallRegen);
-                _commands.Send(TpaCommandNames.ComponentRegen);
-                _commands.Send(TpaCommandNames.RoomUpdate);
-                _commands.Send(ProjectCommandNames.ViewUpdate);
-            });
             NewMarkerCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelMarkNew));
             RemoveMarkerCommand = new RelayCommand(RemoveMarker, () => _selectedMarker != null && _selectedMarker.Block.Length > 0 && _selectedMarker.InLibrary);
             OpenLibraryCommand = new RelayCommand(OpenLibrary);
@@ -88,9 +71,6 @@ namespace TPArch.Module.Project.ViewModels
             Reload(_service.GetCurrent());
             InitScenarios();
         }
-
-        /// <summary>Khối Quy trình trên tab Dự án (module gán).</summary>
-        public WorkflowViewModel? Workflow { get; set; }
 
         // ---------- Tầng đang vẽ ----------
 
@@ -233,30 +213,8 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand PlanViewCommand { get; }
 
-        public ICommand LevelMarkCommand { get; }
-
-        public ICommand CalloutCommand { get; }
-
-        public ICommand SectionCommand { get; }
-
-        public ICommand SectionSymbolCommand { get; }
-
-        public ICommand ElevationCommand { get; }
-
-        public ICommand Model3dBuildCommand { get; }
-
-        public ICommand Model3dViewCommand { get; }
-
-        public ICommand DimAutoCommand { get; }
-
-        public ICommand TagWallCommand { get; }
-
-        public ICommand TagDoorCommand { get; }
-
         /// <summary>Ký hiệu tag đang dùng (tab Chú thích) — module gán; null khi không có module Cài đặt.</summary>
         public TagTilesViewModel? TagTiles { get; internal set; }
-
-        public ICommand UpdateAllCommand { get; }
 
         public ICommand NewMarkerCommand { get; }
 

@@ -64,8 +64,11 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
 8. Thanh icon mở rộng ĐÈ lên nội dung (palette hẹp). Màu: xám trung tính + nhấn cam đỏ (tối #F2603D, sáng #BF4426) —
    dùng brush `Tpa.*` (TpaPalette, đổi sáng / tối lúc chạy); trong Style / Template LUÔN `DynamicResource` (StaticResource làm
    WPF freeze brush dùng chung → đổi theme lỗi). Không viết cứng màu trừ ô xem trước bản vẽ (#1E1E1E).
-9. Tab mới: `new PaletteTabRegistration(PaletteTabIds.X, "Tên ngắn", "mô tả 1 dòng", PaletteStage.Y, order, () => view)`;
-   ô thanh icon + icon theo mã (`TPArch.UI.Shell.ShellIcons`). Trang tab KHÔNG tự vẽ tiêu đề (khung đã có tên + mô tả).
+9. Thanh icon 7 ô (V2 06/12, mục 34). **Nút lệnh mới của tab Vẽ / Triển khai / Thống kê = MỘT dòng trong bảng Core `TPArch.Core.Palette.CommandPlacements`** (lệnh, nhóm,
+   tên, icon `Tpa.Icon.*`) — Host tự dựng hàng icon (`TPArch.UI.Shell.CommandBar`), module KHÔNG tự vẽ nút; lệnh không có nút → ghi chỗ của nó vào `Elsewhere` (test
+   `CommandPlacementsRepoTests` đỏ khi lệnh thiếu chỗ / hai chỗ / icon thiếu). Phần có danh sách → `ITpaHost.AddPaletteSection` (khối có tên + ▾, nhớ đóng / mở); nút chỉ sáng khi
+   có việc → `ITpaHost.AddCommandState`. Tab riêng của module (Dự án, Trục & Cos, Xuất bản…): `new PaletteTabRegistration(PaletteTabIds.X, "Tên ngắn", string.Empty, PaletteStage.Y, order,
+   () => view)` — không dòng mô tả; trang tab KHÔNG tự vẽ tiêu đề.
 10. **Ký hiệu tool chèn vào bản vẽ = BLOCK CÓ THUỘC TÍNH, đặt riêng ngoài Model** (ADR-0010) — là một phần của nguyên tắc cốt lõi
    "Tương thích đối tác" ngay dưới.
 11. **Chữ ít, icon trước** (người dùng chốt 27/10): nút ưu tiên icon (`Tpa.IconButton` + `Tpa.Icon.*` trong `Dark.xaml`), kèm tối đa
@@ -78,9 +81,9 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    thanh nút ở đáy tab. Icon Lưu tô màu nhấn khi có thay đổi chưa lưu, mờ khi không có gì để lưu.
 13. **Hộp chọn file mở sẵn đúng thư mục**: thư mục dùng lần trước (nhớ trong %AppData%\TPArch) → thư mục bản vẽ; khi mở file thì
    chọn sẵn file mới nhất. Người dùng không phải đi tìm.
-14. **Ngữ cảnh làm việc luôn thấy, không bắt quay lại tab** (chốt 27/10): tầng đang vẽ hiện ở đầu khung palette (mọi tab) + thanh trạng thái
-   AutoCAD, đổi một chạm, tự theo khung mặt bằng đang xem (spec `docs/specs/project/working-level.md`). Thông tin ngữ cảnh mới (vd. hạng mục,
-   pha) theo cùng cách: `ITpaHost.AddPaletteHeaderItem`.
+14. **Ngữ cảnh làm việc luôn thấy, không bắt quay lại tab** (chốt 27/10): thông tin ngữ cảnh (vd. đồng bộ dự án, block tầng đang sửa) ở đầu khung palette qua
+   `ITpaHost.AddPaletteHeaderItem`. Ô "tầng đang vẽ" + ô thanh trạng thái đã BỎ ở V2 (06/12 — spec free-drawing câu 4 "gán tầng khi cần"); tầng vẫn tự theo khung mặt
+   bằng đang xem, lệnh LT / XT giữ tới V4.
 15. **Không để control mặc định của Windows lạc tông**: thanh cuộn, ô chọn, danh sách… dùng style `Tpa.*` trong `Dark.xaml` (thanh cuộn mảnh tự áp
    cho mọi view merge theme; ComboBox dùng `Tpa.ComboBox`).
 16. **Thao tác vẽ nhanh như CAD / Revit** (chốt 27/10, spec `docs/specs/ui/shortcuts.md`) — áp cho MỌI lệnh vẽ / sửa mới:

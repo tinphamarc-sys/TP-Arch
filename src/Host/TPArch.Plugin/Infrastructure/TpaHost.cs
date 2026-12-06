@@ -15,6 +15,8 @@ namespace TPArch.Plugin.Infrastructure
         private readonly List<ITpaModule> _modules = new List<ITpaModule>();
         private readonly List<PaletteTabRegistration> _paletteTabs = new List<PaletteTabRegistration>();
         private readonly List<Func<object>> _paletteHeaderItems = new List<Func<object>>();
+        private readonly List<PaletteSectionRegistration> _paletteSections = new List<PaletteSectionRegistration>();
+        private readonly List<PaletteCommandState> _commandStates = new List<PaletteCommandState>();
         private readonly List<RibbonButtonRegistration> _ribbonButtons = new List<RibbonButtonRegistration>();
         private readonly List<string> _moduleFailures = new List<string>();
         private readonly Dictionary<Type, object> _services = new Dictionary<Type, object>();
@@ -43,6 +45,12 @@ namespace TPArch.Plugin.Infrastructure
         /// <summary>Phần tử đầu khung palette module đăng ký (theo thứ tự nạp module).</summary>
         public IReadOnlyList<Func<object>> PaletteHeaderItems => _paletteHeaderItems;
 
+        /// <summary>Khối module góp vào tab ghép (V2).</summary>
+        public IReadOnlyList<PaletteSectionRegistration> PaletteSections => _paletteSections;
+
+        /// <summary>Trạng thái nút lệnh của tab ghép (V2).</summary>
+        public IReadOnlyList<PaletteCommandState> CommandStates => _commandStates;
+
         public IReadOnlyList<string> ModuleFailures => _moduleFailures;
 
         public void AddPaletteTab(PaletteTabRegistration tab) =>
@@ -50,6 +58,12 @@ namespace TPArch.Plugin.Infrastructure
 
         public void AddPaletteHeaderItem(Func<object> createView) =>
             _paletteHeaderItems.Add(createView ?? throw new ArgumentNullException(nameof(createView)));
+
+        public void AddPaletteSection(PaletteSectionRegistration section) =>
+            _paletteSections.Add(section ?? throw new ArgumentNullException(nameof(section)));
+
+        public void AddCommandState(PaletteCommandState state) =>
+            _commandStates.Add(state ?? throw new ArgumentNullException(nameof(state)));
 
         public void ShowPaletteTab(string tabId)
         {
