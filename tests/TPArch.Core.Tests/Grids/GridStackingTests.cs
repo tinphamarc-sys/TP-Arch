@@ -21,6 +21,22 @@ namespace TPArch.Core.Tests.Grids
         }
 
         [Fact]
+        public void Own_Grid_Never_Stacks_With_Synced_Or_Different_Own_Grid()
+        {
+            GridSystem a = GridQuick.Build(new GridQuickInput { XSpacing = "2x3000", YSpacing = "3000" }, out _)!;
+            GridSystem b = GridQuick.Build(new GridQuickInput { XSpacing = "4x3600", YSpacing = "3000" }, out _)!;
+            var synced = new PlacedGrid(a.Clone(), 0, 0, 0);
+            var ownA = new PlacedGrid(a.Clone(), 0, 0, 0) { Own = true };
+            var ownA2 = new PlacedGrid(a.Clone(), 0.5, 0, 0) { Own = true };
+            var ownB = new PlacedGrid(b.Clone(), 0, 0, 0) { Own = true };
+
+            Assert.False(GridStacking.SamePlace(synced, ownA));
+            Assert.False(GridStacking.SamePlace(ownA, ownB));
+            Assert.True(GridStacking.SamePlace(ownA, ownA2));
+            Assert.Empty(GridStacking.Clusters(new List<PlacedGrid> { synced, ownA, ownB }));
+        }
+
+        [Fact]
         public void Clusters_Group_Only_Stacked_Placements()
         {
             var placed = new List<PlacedGrid> { At(0, 0), At(30000, 0), At(0, 0), At(0, 0), At(30000, 0), At(60000, 0) };

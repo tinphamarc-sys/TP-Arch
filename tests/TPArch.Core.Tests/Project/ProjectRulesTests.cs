@@ -29,6 +29,21 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Effective_Levels_Fall_Back_To_Settings_On_An_Empty_Drawing()
+        {
+            ProjectModel project = Townhouse();
+            Assert.Same(project.Levels, ProjectRules.EffectiveLevels(project.Levels, new LevelSettings()));
+
+            var settings = new LevelSettings { WallBaseElevation = 0, UpperSlabElevation = 3300, LevelId = "" };
+            IReadOnlyList<BuildingLevel> drawn = ProjectRules.EffectiveLevels(new List<BuildingLevel>(), settings);
+            Assert.Equal(new[] { 0.0, 3300 }, drawn.Select(l => l.Elevation));
+            Assert.Equal(new[] { "Tầng 1", "Tầng 2" }, drawn.Select(l => l.Name));
+
+            settings.UpperSlabElevation = 0; // sàn trên không hợp lệ → chỉ một vạch
+            Assert.Single(ProjectRules.EffectiveLevels(null, settings));
+        }
+
+        [Fact]
         public void Generate_Keeps_Edited_Names()
         {
             List<BuildingLevel> levels = ProjectRules.Generate(0, new[] { 3600.0, 3300 }, null, new[] { "Trệt", "Lầu 1" });

@@ -31,13 +31,10 @@ namespace TPArch.Module.Project.Commands
     public sealed partial class ProjectCommands
     {
         private const string DeployGroup = "Triển khai phòng";
-        private const string DeployKeywordDialog = "Dialog";
         private const string DeployKeywordSelect = "Select";
 
-        /// <summary>Bấm điểm vẫn mở bảng (từ khóa B) — nhớ trên máy (quy tắc 22).</summary>
-        private const string DeployDialogKey = "deploy.quick.dialog";
 
-        [CommandMethod(ProjectCommandNames.RoomDeploy)]
+        [CommandMethod(ProjectCommandNames.RoomDeploy, CommandFlags.Redraw)] // Redraw: giữ ký hiệu hướng nhìn của bộ vừa tạo được chọn → mini panel hiện ngay (V6-8)
         public void RoomDeployCommand()
         {
             Run("triển khai phòng", (doc, ed, service) =>
@@ -47,25 +44,16 @@ namespace TPArch.Module.Project.Commands
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 RoomDeployPresetSet presets = FileRoomDeployPresetStore.Default.Load();
                 RoomDeployPreset? active = RoomDeployPresetRules.Find(presets, presets.DefaultName);
-                bool openDialog = ToolState.GetFlag(DeployDialogKey, false);
                 var warnings = new List<string>();
                 DeployTarget? target = null;
                 while (target is null)
                 {
-                    string mode = (active != null ? $"mẫu \"{active.Name}\"" : "thiết lập lần trước") + (openDialog ? ", mở bảng" : string.Empty);
+                    string mode = active != null ? $"mẫu \"{active.Name}\"" : "thiết lập lần trước";
                     var ask = new PromptPointOptions($"\nBấm vào trong phòng ({mode})") { AllowNone = true, AppendKeywordsToMessage = true };
-                    ask.Keywords.AddKey(DeployKeywordDialog, "B", "Bảng");
                     ask.Keywords.AddKey(DeployKeywordSelect, "C", "Chọn");
-                    ask.Keywords.AddKey(DeployKeywordPartner, "N", "Nền đối tác");
-                    ask.Keywords.AddKey(DeployKeywordOpening, "T", "Thêm cửa");
+                    ask.Keywords.Add(DeployKeywordPartner, "N", "N", false, true); // ẩn (V6-8): chỉ lại layer đối tác
+                    ask.Keywords.Add(DeployKeywordOpening, "T", "T", false, true); // ẩn: thêm ô cửa nền đối tác trước khi bấm phòng (sau đó: icon trên mini panel hướng nhìn)
                     PromptPointResult picked = ed.GetPoint(ask);
-                    if (picked.Status == PromptStatus.Keyword && picked.StringResult == DeployKeywordDialog)
-                    {
-                        openDialog = !openDialog;
-                        ToolState.SetFlag(DeployDialogKey, openDialog);
-                        continue;
-                    }
-
                     if (picked.Status == PromptStatus.Keyword && picked.StringResult == DeployKeywordPartner)
                     {
                         PartnerBaseSettings partner = db.Run(tr => PartnerBaseStore.Read(tr, db)); // chỉ lại layer tường / cột / cửa của đối tác
@@ -111,7 +99,12 @@ namespace TPArch.Module.Project.Commands
                             continue;
                         }
 
-                        openDialog = true; // chọn đối tượng = cách cũ, luôn có bảng
+                        if (!target.Frame.IsNull)
+                        {
+                            OpenDeploySettings(doc, ed, db, project, settings, target, warnings); // bộ có sẵn → panel Thiết lập bộ (thay bảng — V6-8)
+                            return;
+                        }
+
                         break;
                     }
 
@@ -144,68 +137,26 @@ namespace TPArch.Module.Project.Commands
                     target.Deploy.PartnerBase = true; // phòng đã khai báo trên nền đối tác, triển khai thêm bộ mới
                 }
 
-                // Đọc mô hình một lần cho xem trước (bảng không gọi AutoCAD).
-                ViewUpdater.Prepare(db, project, warnings);
-                (RoomDeploySource? source, bool needsWalls) = db.Run(tr =>
-                {
-                    var renderer = new ViewRenderer(tr, db, settings, project);
-                    RoomDeploySource? read = renderer.ReadDeploySource(target.Deploy, target.Room);
-                    if (read != null && renderer.PlannedElev(target.Deploy, read) is Vector2 elev)
-                    {
-                        read.Input.CutPoint = read.ToModel(elev); // xem trước cắt đúng chỗ ký hiệu hướng nhìn sẽ đặt (27/11)
-                    }
-
-                    // Nền đối tác / mặt bằng xref: không dựng tường tool đè lên nền (03/12 — file tổng KIMTON_T3 tự vẽ tường thay mặt bằng xref).
-                    bool walls = target.IsDraft && !target.Deploy.PartnerBase && !renderer.HasWallsAround(target.Room) && !renderer.OnXref(target.Room);
-                    return (read, walls);
-                });
-                if (source is null)
+                // Không bảng (V6-8): mẫu đang chọn áp lúc tạo; phòng có sẵn chỉ nhận phần thiết lập bộ (không ghi đè im lặng cao trần / cấu tạo). Sửa sau = Thiết lập bộ.
+                RoomDeployDialogViewModel? model = DeployModel(db, project, settings, target, presetToRoom: target.IsDraft, warnings, out RoomDeploySource? source);
+                if (model is null || source is null)
                 {
                     ed.WriteMessage("\nTP-Arch: chưa đọc được phòng để triển khai.");
                     return;
                 }
 
+                // Người dùng 04/12 (thay PR #70): bộ MỚI mặc định KHÔNG có mặt bằng lát sàn — muốn có thì tick ở Thiết lập bộ › Mặt bằng thêm.
+                model.UncheckTemplates(source.TemplateList.Where(t => t.Overlay == ViewOverlays.Floor).Select(t => t.Id));
+                RoomDeployDialogResult? result = model.TryBuild();
+                if (result is null)
+                {
+                    ed.WriteMessage($"\nTP-Arch: chưa triển khai được — {model.Error}");
+                    TPArch.UI.Feedback.Toasts.Error("Chưa triển khai được phòng");
+                    return;
+                }
+
+                warnings.AddRange(result.Drawing?.Warnings ?? Enumerable.Empty<string>());
                 IWallBuilder? walls = ProjectRuntime.Host?.GetService<IWallBuilder>();
-                bool showDialog = openDialog || needsWalls;
-
-                // Không bảng + phòng có sẵn: mẫu chỉ áp phần thiết lập bộ, KHÔNG đổi cao trần / lớp sàn / trần của phòng mà người dùng không thấy (không ghi đè im lặng).
-                var model = new RoomDeployDialogViewModel(source.Input, target.Deploy, target.Room, settings.PaperTextHeightMm, target.Frame.IsNull, needsWalls,
-                    source.Templates, walls?.WallTypes() ?? new List<WallType>(), ToolState.GetString("deploy.wallType", walls?.CurrentWallTypeId ?? string.Empty),
-                    target.Frame.IsNull ? ToolState.GetFlag("deploy.withSheet", false) : false, FileRoomDeployPresetStore.Default, new RoomDeployFiles(),
-                    settings.Construction, presetToRoom: showDialog || target.IsDraft);
-                if (target.Frame.IsNull)
-                {
-                    // Người dùng 04/12 (thay PR #70): bộ MỚI mặc định KHÔNG có mặt bằng lát sàn — kể cả khi mẫu / lần trước có chọn; muốn có thì gõ B mở bảng tích chọn. Bộ đã có giữ nguyên.
-                    model.UncheckTemplates(source.TemplateList.Where(t => t.Overlay == ViewOverlays.Floor).Select(t => t.Id));
-                }
-
-                RoomDeployDialogResult result;
-                if (showDialog)
-                {
-                    var dialog = new RoomDeployDialog(model);
-                    if (AcApp.ShowModalWindow(dialog) != true || dialog.Result is null)
-                    {
-                        return;
-                    }
-
-                    result = dialog.Result;
-                    Remember(result, source.Templates);
-                }
-                else
-                {
-                    // Không bảng (workflow v2): cùng ViewModel — mẫu đang chọn đã áp lúc tạo (phòng mới), dựng đúng kết quả bảng sẽ cho.
-                    RoomDeployDialogResult? built = model.TryBuild();
-                    if (built is null)
-                    {
-                        ed.WriteMessage($"\nTP-Arch: chưa triển khai được — {model.Error} Chạy lại lệnh, gõ B để mở bảng sửa.");
-                        TPArch.UI.Feedback.Toasts.Error("Chưa triển khai được phòng");
-                        return;
-                    }
-
-                    result = built;
-                    warnings.AddRange(result.Drawing?.Warnings ?? Enumerable.Empty<string>());
-                }
-
                 RoomDeploy deploy = result.Deploy;
 
                 // 1. Ghi mô hình: tường bao → phòng → cửa (dịch vụ module khác, mỗi việc một transaction, cùng lệnh).
@@ -216,37 +167,215 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 deploy.RoomId = result.Room.Id;
+                EnsureDeployBeams(deploy, result, source, warnings);
+                ObjectId created = CreateDeploy(ed, db, project, settings, deploy, result, warnings);
+                SelectElevSymbol(ed, db, project, settings, created, deploy);
+            });
+        }
 
-                // Tầng chưa có dầm → dầm thật theo trục lưới qua phòng (24/11), trước khi cắt mặt cắt; mỗi bộ một lần.
-                if (!deploy.AutoBeams && ProjectRuntime.Host?.GetService<IBeamBuilder>() is IBeamBuilder beams
-                    && DeployBeams.Ensure(beams, new[] { result.Room.Points }, source.Input.WallMargin, result.Room.LevelId ?? string.Empty, warnings))
+        /// <summary>Panel đang mở cho bộ nào (lệnh áp lấy lại phòng / bộ đích).</summary>
+        private static (Autodesk.AutoCAD.ApplicationServices.Document Doc, DeployTarget Target, List<(string Id, string Name)> Templates)? _settingsSession;
+
+        /// <summary>
+        /// TPA_ROOM_DEPLOY_SETTINGS (V6-8): panel "Thiết lập bộ" của MỘT bộ — gửi từ nút trên mini panel ký hiệu hướng nhìn (khung bộ đã biết), gõ tay thì chọn khung / ký hiệu.
+        /// Đọc mô hình như bảng cũ, panel không gọi AutoCAD; đổi ô → TPA_ROOM_DEPLOY_APPLY.
+        /// </summary>
+        [CommandMethod(ProjectCommandNames.RoomDeploySettings, CommandFlags.NoHistory)] // đọc mô hình có thể nạp block ký hiệu (ViewUpdater.Prepare) → giữ bước UNDO
+        public void RoomDeploySettingsCommand()
+        {
+            Run("thiết lập bộ triển khai", (doc, ed, service) =>
+            {
+                Database db = doc.Database;
+                ProjectModel project = service.GetCurrent();
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                var warnings = new List<string>();
+                long handle = ProjectRuntime.MarkupPanel?.TakeSettingsTarget() ?? 0;
+                DeployTarget? target = null;
+                if (handle != 0 && db.TryGetObjectId(new Handle(handle), out ObjectId frame) && !frame.IsErased)
                 {
-                    deploy.AutoBeams = true;
+                    target = db.Run(tr => ReadTarget(tr, db, frame, project, settings, warnings));
+                }
+                else
+                {
+                    target = PickTarget(ed, db, project, settings, warnings);
                 }
 
-                // 2. Khung triển khai: sửa tại chỗ hoặc tạo mới (+ khung bản vẽ).
-                if (!target.Frame.IsNull)
+                if (target is null || target.Frame.IsNull)
                 {
-                    bool done = db.Run(tr =>
+                    if (target != null)
                     {
-                        var renderer = new ViewRenderer(tr, db, settings, project);
-                        bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(target.Frame, OpenMode.ForWrite), deploy, result.DiscardEdits);
-                        warnings.AddRange(renderer.Warnings);
-                        SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
-                        return ok;
-                    });
-                    if (done)
-                    {
-                        DeploySheetSync.Sync(db, new[] { deploy.Id }); // tỷ lệ / khổ đổi → khung tên đi theo (B6b)
+                        warnings.Add("Chọn khung triển khai (hoặc bấm ký hiệu hướng nhìn → Thiết lập bộ).");
                     }
 
-                    ed.WriteMessage(done ? "\nTP-Arch: đã cập nhật bộ triển khai phòng." : "\nTP-Arch: chưa cập nhật được bộ triển khai.");
                     PrintWarnings(ed, warnings);
                     return;
                 }
 
-                CreateDeploy(ed, db, project, settings, deploy, result, warnings);
+                OpenDeploySettings(doc, ed, db, project, settings, target, warnings);
             });
+        }
+
+        /// <summary>TPA_ROOM_DEPLOY_APPLY (V6-8): áp thay đổi của panel Thiết lập bộ lên bộ đang mở — như bấm Cập nhật ở bảng cũ. Một bước UNDO.</summary>
+        [CommandMethod(ProjectCommandNames.RoomDeployApply, CommandFlags.NoHistory)]
+        public void RoomDeployApplyCommand()
+        {
+            Run("áp thiết lập bộ triển khai", (doc, ed, service) =>
+            {
+                DeploySettingsPanelHost? panel = ProjectRuntime.SettingsPanel;
+                panel?.Applied(); // trước mọi return: lần đổi ô sau vẫn gửi lệnh
+                RoomDeployDialogViewModel? model = panel?.Model;
+                if (panel is null || model is null || !ReferenceEquals(panel.Owner, doc) || !(_settingsSession is { } session) || !ReferenceEquals(session.Doc, doc))
+                {
+                    panel?.Hide(); // panel của bản vẽ khác / phiên cũ: đóng, bấm lại ký hiệu để mở
+                    _settingsSession = null;
+                    return;
+                }
+
+                RoomDeployDialogResult? result;
+                model.Live = false; // TryBuild dựng lại — không tự gửi lệnh lần nữa
+                try
+                {
+                    result = model.TryBuild();
+                }
+                finally
+                {
+                    model.Live = true;
+                }
+
+                if (result is null)
+                {
+                    TPArch.UI.Feedback.Toasts.Warning(model.Error.Length > 0 ? model.Error : "Chưa áp được", "deploy.settings");
+                    return;
+                }
+
+                Database db = doc.Database;
+                ProjectModel project = service.GetCurrent();
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                var warnings = new List<string>();
+                DeployTarget target = session.Target;
+                if (!WriteModel(ed, target, result, ProjectRuntime.Host?.GetService<IWallBuilder>(), warnings))
+                {
+                    PrintWarnings(ed, warnings);
+                    return;
+                }
+
+                RoomDeploy deploy = result.Deploy;
+                deploy.RoomId = result.Room.Id;
+                Remember(result, session.Templates);
+                bool done = db.Run(tr =>
+                {
+                    if (target.Frame.IsErased)
+                    {
+                        return false;
+                    }
+
+                    var renderer = new ViewRenderer(tr, db, settings, project);
+                    bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(target.Frame, OpenMode.ForWrite), deploy, result.DiscardEdits);
+                    warnings.AddRange(renderer.Warnings);
+                    SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
+                    return ok;
+                });
+                if (done)
+                {
+                    DeploySheetSync.Sync(db, new[] { deploy.Id }); // tỷ lệ / khổ đổi → khung tên đi theo (B6b)
+                    TPArch.UI.Feedback.Toasts.Success("Đã cập nhật bộ triển khai", "deploy.settings");
+                }
+                else
+                {
+                    TPArch.UI.Feedback.Toasts.Warning("Chưa cập nhật được bộ triển khai", "deploy.settings");
+                }
+
+                PrintWarnings(ed, warnings);
+            });
+        }
+
+        /// <summary>Đọc mô hình của bộ có sẵn → panel Thiết lập bộ (V6-8).</summary>
+        private static void OpenDeploySettings(Autodesk.AutoCAD.ApplicationServices.Document doc, Editor ed, Database db, ProjectModel project, ProjectSettings settings,
+            DeployTarget target, List<string> warnings)
+        {
+            RoomDeployDialogViewModel? model = DeployModel(db, project, settings, target, presetToRoom: true, warnings, out RoomDeploySource? source);
+            if (model is null || source is null || ProjectRuntime.SettingsPanel is null)
+            {
+                ed.WriteMessage("\nTP-Arch: chưa đọc được phòng của bộ này.");
+                PrintWarnings(ed, warnings);
+                return;
+            }
+
+            _settingsSession = (doc, target, source.Templates.ToList());
+            ProjectRuntime.SettingsPanel.Show(doc, model, target.Frame.Handle.Value, RoomDeployRules.RoomTitle(target.Room, target.Deploy));
+            PrintWarnings(ed, warnings);
+        }
+
+        /// <summary>
+        /// Đọc mô hình một lần (bảng / panel không gọi AutoCAD) → ViewModel thiết lập bộ (cùng logic bảng cũ). null = không đọc được phòng.
+        /// <paramref name="presetToRoom"/>: mẫu áp cả phần phòng (cao trần, cấu tạo) — chỉ phòng mới / người dùng tự chọn mẫu trên panel.
+        /// </summary>
+        private static RoomDeployDialogViewModel? DeployModel(Database db, ProjectModel project, ProjectSettings settings, DeployTarget target, bool presetToRoom,
+            List<string> warnings, out RoomDeploySource? source)
+        {
+            ViewUpdater.Prepare(db, project, warnings);
+            (RoomDeploySource? read, bool needsWalls) = db.Run(tr =>
+            {
+                var renderer = new ViewRenderer(tr, db, settings, project);
+                RoomDeploySource? s = renderer.ReadDeploySource(target.Deploy, target.Room);
+                if (s != null && renderer.PlannedElev(target.Deploy, s) is Vector2 elev)
+                {
+                    s.Input.CutPoint = s.ToModel(elev); // cắt đúng chỗ ký hiệu hướng nhìn sẽ đặt (27/11)
+                }
+
+                // Nền đối tác / mặt bằng xref: không dựng tường tool đè lên nền (03/12 — file tổng KIMTON_T3 tự vẽ tường thay mặt bằng xref).
+                bool walls = target.IsDraft && !target.Deploy.PartnerBase && !renderer.HasWallsAround(target.Room) && !renderer.OnXref(target.Room);
+                return (s, walls);
+            });
+            source = read;
+            if (read is null)
+            {
+                return null;
+            }
+
+            IWallBuilder? wallBuilder = ProjectRuntime.Host?.GetService<IWallBuilder>();
+            return new RoomDeployDialogViewModel(read.Input, target.Deploy, target.Room, settings.PaperTextHeightMm, target.Frame.IsNull, needsWalls,
+                read.Templates, wallBuilder?.WallTypes() ?? new List<WallType>(),
+                ToolState.GetString("deploy.wallType", wallBuilder?.CurrentWallTypeId ?? string.Empty), // phòng trống: tường bao theo kiểu lần trước, không hỏi
+                target.Frame.IsNull ? ToolState.GetFlag("deploy.withSheet", false) : false, FileRoomDeployPresetStore.Default, new RoomDeployFiles(),
+                settings.Construction, presetToRoom: presetToRoom);
+        }
+
+        /// <summary>Tầng chưa có dầm → dầm thật theo trục lưới qua phòng (24/11), trước khi cắt mặt cắt; mỗi bộ một lần.</summary>
+        private static void EnsureDeployBeams(RoomDeploy deploy, RoomDeployDialogResult result, RoomDeploySource source, List<string> warnings)
+        {
+            if (!deploy.AutoBeams && ProjectRuntime.Host?.GetService<IBeamBuilder>() is IBeamBuilder beams
+                && DeployBeams.Ensure(beams, new[] { result.Room.Points }, source.Input.WallMargin, result.Room.LevelId ?? string.Empty, warnings))
+            {
+                deploy.AutoBeams = true;
+            }
+        }
+
+        /// <summary>Bộ vừa tạo: chọn sẵn ký hiệu hướng nhìn → mini panel (4 ô, Thiết lập bộ) hiện ngay (V6-8).</summary>
+        private static void SelectElevSymbol(Editor ed, Database db, ProjectModel project, ProjectSettings settings, ObjectId frame, RoomDeploy deploy)
+        {
+            if (frame.IsNull)
+            {
+                return;
+            }
+
+            try
+            {
+                ObjectId elev = db.Run(tr =>
+                {
+                    DataEnvelope? envelope = EnvelopeStore.Read(tr, tr.GetObject(frame, OpenMode.ForRead));
+                    RoomDeploy saved = envelope != null && RoomDeployStorage.IsDeploy(envelope) ? RoomDeployStorage.Serializer.Unwrap(envelope) : deploy;
+                    return new ViewRenderer(tr, db, settings, project).MarkupEntity(saved, DeployMarkupRules.ElevId);
+                });
+                if (!elev.IsNull)
+                {
+                    ed.SetImpliedSelection(new[] { elev });
+                }
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex)
+            {
+                ProjectRuntime.Logger?.Error("Chọn ký hiệu hướng nhìn sau triển khai.", ex);
+            }
         }
 
         /// <summary>
@@ -620,7 +749,7 @@ namespace TPArch.Module.Project.Commands
         /// <summary>
         /// Bấm chỗ đặt → bộ. "Đặt vào khung bản vẽ" → điểm là góc trái dưới khung khổ đã chọn / tự chọn (TK11), bộ nằm giữa vùng vẽ; không → điểm là tâm mặt bằng phòng.
         /// </summary>
-        private static void CreateDeploy(Editor ed, Database db, ProjectModel project, ProjectSettings settings, RoomDeploy deploy, RoomDeployDialogResult result,
+        private static ObjectId CreateDeploy(Editor ed, Database db, ProjectModel project, ProjectSettings settings, RoomDeploy deploy, RoomDeployDialogResult result,
             List<string> warnings)
         {
             RoomDeployDrawing? drawing = result.Drawing;
@@ -658,7 +787,7 @@ namespace TPArch.Module.Project.Commands
             PromptPointResult point = ed.GetPoint(new PromptPointOptions(message));
             if (point.Status != PromptStatus.OK)
             {
-                return;
+                return ObjectId.Null;
             }
 
             // Lần đầu triển khai trên tầng → đóng block tầng TRƯỚC khi vẽ bộ (ADR-0022 câu 8; B4: mặt bằng triển khai là bản chèn block tầng cắt theo đường bao) — sau khi
@@ -698,7 +827,7 @@ namespace TPArch.Module.Project.Commands
             {
                 ed.WriteMessage("\nTP-Arch: chưa triển khai được phòng.");
                 PrintWarnings(ed, warnings);
-                return;
+                return ObjectId.Null;
             }
 
             if (perView && result.WithSheet)
@@ -747,9 +876,10 @@ namespace TPArch.Module.Project.Commands
                 + (deploy.PlanTemplateIds.Count > 0 ? $" + {deploy.PlanTemplateIds.Count} mặt bằng kịch bản" : string.Empty)
                 + (deploy.SheetHandles.Count > 1 ? $", {deploy.SheetHandles.Count} khung bản vẽ" : deploy.SheetHandle != 0 ? $", trong khung {paper}" : string.Empty)
                 + ", 1:" + scale.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
-                + ". Bấm một nét = mở cấu kiện gốc; sửa mô hình là bộ tự vẽ lại.");
+                + ". Ký hiệu hướng nhìn đang chọn → Thiết lập bộ; sửa mô hình là bộ tự vẽ lại.");
             TPArch.UI.Feedback.Toasts.Success($"Đã triển khai {result.Room.Number} {result.Room.Name}".Trim());
             PrintWarnings(ed, warnings);
+            return id;
         }
 
         /// <summary>

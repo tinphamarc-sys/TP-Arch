@@ -133,6 +133,12 @@ namespace TPArch.Module.Project.Services
 
         private void OnDocumentActivated(object sender, DocumentCollectionEventArgs e)
         {
+            LevelAxisPanelHost? levelPanel = ProjectRuntime.LevelAxisPanel;
+            if (levelPanel?.IsEditing == true && !ReferenceEquals(levelPanel.Owner, e.Document))
+            {
+                levelPanel.Hide();
+            }
+
             GridAxisPanelHost? panel = ProjectRuntime.AxisPanel;
             if (panel?.IsEditing == true && !ReferenceEquals(panel.Owner, e.Document))
             {
@@ -166,6 +172,11 @@ namespace TPArch.Module.Project.Services
             if (sender is Document doc)
             {
                 string name = e.GlobalCommandName ?? string.Empty;
+                if (string.Equals(name, ProjectCommandNames.LevelAxisEdit, StringComparison.OrdinalIgnoreCase))
+                {
+                    return; // lệnh sửa trục cos tự nạp lại panel của nó
+                }
+
                 bool ours = string.Equals(name, ProjectCommandNames.GridAxisEdit, StringComparison.OrdinalIgnoreCase)
                     || string.Equals(name, ProjectCommandNames.GridGripApply, StringComparison.OrdinalIgnoreCase);
                 Evaluate(doc, keepAxis: ours);
@@ -184,12 +195,25 @@ namespace TPArch.Module.Project.Services
 
             try
             {
+                if (EvaluateLevelAxis(doc))
+                {
+                    if (panel.IsEditing)
+                    {
+                        HideGuides();
+                        _guide = null;
+                        panel.Hide();
+                    }
+
+                    return;
+                }
+
                 GridSystem shared = service.GetEffective().Grid;
                 if (keepAxis && panel.IsEditing && panel.AxisId != null)
                 {
-                    if (GridAxisEdits.Info(shared, panel.AxisId) is GridAxisInfo kept)
+                    PlacedGrid? keptGrid = ReadGrid(doc, panel.Anchor);
+                    if (GridAxisEdits.Info(keptGrid?.Source(shared) ?? shared, panel.AxisId) is GridAxisInfo kept)
                     {
-                        panel.ShowEdit(doc, kept);
+                        panel.ShowEdit(doc, kept, panel.Anchor, keptGrid);
                         if (_guide is (long anchor, Matrix3d display))
                         {
                             ShowGuides(doc, anchor, kept.Id, display); // vừa kéo / sửa trục: đường gióng theo lưới mới
@@ -206,7 +230,8 @@ namespace TPArch.Module.Project.Services
                 }
 
                 (string AxisId, long Anchor, Matrix3d Display)? picked = PickedAxis(doc);
-                GridAxisInfo? info = picked is null ? null : GridAxisEdits.Info(shared, picked.Value.AxisId);
+                PlacedGrid? grid = picked is null ? null : ReadGrid(doc, picked.Value.Anchor);
+                GridAxisInfo? info = picked is null ? null : GridAxisEdits.Info(grid?.Source(shared) ?? shared, picked.Value.AxisId);
                 if (info is null)
                 {
                     HideGuides();
@@ -219,7 +244,7 @@ namespace TPArch.Module.Project.Services
                     return;
                 }
 
-                panel.ShowEdit(doc, info);
+                panel.ShowEdit(doc, info, picked!.Value.Anchor, grid);
                 _guide = (picked!.Value.Anchor, picked.Value.Display);
                 ShowGuides(doc, picked.Value.Anchor, info.Id, picked.Value.Display);
             }
@@ -227,6 +252,37 @@ namespace TPArch.Module.Project.Services
             {
                 ProjectRuntime.Logger?.Error("Lỗi khi đọc lưới trục đang chọn.", ex);
             }
+        }
+
+        /// <summary>
+        /// Trục cos (V4): đúng MỘT nét trục cos được chọn → mini panel trục cos (true); khác → ẩn panel đó (false). Chỉ đọc (OpenCloseTransaction — AGENTS mục 20).
+        /// </summary>
+        private static bool EvaluateLevelAxis(Document doc)
+        {
+            LevelAxisPanelHost? levelPanel = ProjectRuntime.LevelAxisPanel;
+            ProjectService? service = ProjectRuntime.Service;
+            if (levelPanel is null || service is null)
+            {
+                return false;
+            }
+
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            if (selection.Status == PromptStatus.OK && selection.Value != null && selection.Value.Count == 1)
+            {
+                ObjectId id = selection.Value.GetObjectIds()[0];
+                if (id.ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(Polyline))))
+                {
+                    TPArch.Core.Project.LevelAxis? axis = doc.ReadOnly(tr => LevelAxes.TryRead(tr, tr.GetObject(id, OpenMode.ForRead)));
+                    if (axis != null)
+                    {
+                        levelPanel.ShowEdit(doc, Commands.ProjectCommands.LevelAxisInfoOf(axis, service.GetCurrent()), id.Handle.Value);
+                        return true;
+                    }
+                }
+            }
+
+            levelPanel.Hide();
+            return false;
         }
 
         /// <summary>
@@ -293,6 +349,29 @@ namespace TPArch.Module.Project.Services
             }
 
             return best;
+        }
+
+        /// <summary>Lưới đã đặt của block neo <paramref name="anchor"/> (chỉ đọc — AGENTS mục 20); không còn → null.</summary>
+        private static PlacedGrid? ReadGrid(Document doc, long anchor)
+        {
+            if (anchor == 0 || !doc.Database.TryGetObjectId(new Handle(anchor), out ObjectId id) || id.IsErased)
+            {
+                return null;
+            }
+
+            try
+            {
+                using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
+                {
+                    PlacedGrid? placed = GridReader.TryRead(tr, tr.GetObject(id, OpenMode.ForRead));
+                    tr.Commit();
+                    return placed;
+                }
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
         }
 
         private static List<(long, PlacedGrid, Matrix3d)>? GroupGrids(ObjectId id)

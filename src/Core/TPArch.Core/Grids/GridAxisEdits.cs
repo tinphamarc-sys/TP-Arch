@@ -141,8 +141,12 @@ namespace TPArch.Core.Grids
             return GridTable.Commit(source, system, result, options);
         }
 
-        /// <summary>Ô khoảng của mini panel (xem <see cref="GridAxisInfo.Gap"/>): khoảng / bước góc tới trục trước, bán kính, khoảng cách trục gốc, phương.</summary>
-        public static GridTableResult SetGap(GridSystem source, string axisId, double value, GridLayoutOptions? options = null)
+        /// <summary>
+        /// Ô khoảng của mini panel (xem <see cref="GridAxisInfo.Gap"/>): khoảng / bước góc tới trục trước, bán kính, khoảng cách trục gốc, phương.
+        /// <paramref name="chain"/> = "Cả dãy" (V4 câu 6): true → các trục sau trong nhóm dời theo; false (mặc định của mini panel, như Revit) → CHỈ trục này dời, khoảng tới
+        /// trục sau bù lại (trục sau đứng yên).
+        /// </summary>
+        public static GridTableResult SetGap(GridSystem source, string axisId, double value, GridLayoutOptions? options = null, bool chain = true)
         {
             var result = new GridTableResult(source);
             GridSystem system = source.Clone();
@@ -170,11 +174,17 @@ namespace TPArch.Core.Grids
 
                         if (group.Kind == GridGroupKind.Parallel)
                         {
-                            group.Spacings[index - 1] = value;
+                            if (!Shift(group.Spacings, index, value - group.Spacings[index - 1], chain, members, result))
+                            {
+                                return result;
+                            }
                         }
                         else
                         {
-                            group.Steps[index - 1] = Angles.ToRadians(value);
+                            if (!Shift(group.Steps, index, Angles.ToRadians(value) - group.Steps[index - 1], chain, members, result))
+                            {
+                                return result;
+                            }
                         }
 
                         break;
@@ -185,7 +195,7 @@ namespace TPArch.Core.Grids
                             return result;
                         }
 
-                        group.Radii[index] = value;
+                        ShiftRadii(group.Radii, index, value - group.Radii[index], chain);
                         break;
                     default:
                         result.Errors.Add("Trục đầu nhóm: dời bằng điểm gắn ở bảng lưới.");
@@ -207,6 +217,47 @@ namespace TPArch.Core.Grids
             }
 
             return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>
+        /// Dim ảo tới trục SAU (V4 câu 6, gõ số trên dim như Revit): khoảng từ trục <paramref name="axisId"/> tới trục kế tiếp trong nhóm song song = <paramref name="value"/>.
+        /// Không "Cả dãy" → trục ĐANG CHỌN dời (trục sau đứng yên); "Cả dãy" → trục sau + các trục sau nữa dời, trục đang chọn đứng yên. Trục cuối nhóm / nhóm không song song → lỗi.
+        /// </summary>
+        public static GridTableResult SetNextGap(GridSystem source, string axisId, double value, GridLayoutOptions? options = null, bool chain = true)
+        {
+            var result = new GridTableResult(source);
+            GridAxisDef? axis = source.FindAxis(axisId);
+            GridGroup? group = axis is null ? null : source.FindGroup(axis.Group);
+            List<GridAxisDef> members = group is null ? new List<GridAxisDef>() : source.AxesOf(group.Id).ToList();
+            int index = axis is null ? -1 : members.IndexOf(axis);
+            if (group is null || group.Kind != GridGroupKind.Parallel || index < 0 || index >= members.Count - 1)
+            {
+                result.Errors.Add("Trục này không có trục song song phía sau.");
+                return result;
+            }
+
+            if (!(value > 0))
+            {
+                result.Errors.Add("Khoảng phải lớn hơn 0.");
+                return result;
+            }
+
+            if (chain)
+            {
+                return SetGap(source, members[index + 1].Id, value, options, chain: true);
+            }
+
+            LaidOutAxis? laid = GridLayout.Compute(source, options).Axis(axisId);
+            if (laid is null)
+            {
+                result.Errors.Add("Không còn trục này.");
+                return result;
+            }
+
+            Vector2 u = laid.CarrierDirection;
+            Vector2 n = group.StacksRight ? new Vector2(u.Y, -u.X) : u.PerpendicularLeft();
+            double delta = group.Spacings[index] - value; // dời trục đang chọn về phía trục sau
+            return MoveBody(source, axisId, laid.CarrierPoint + (n * delta), options, 0, chain: false);
         }
 
         /// <summary>Bóng tên: <see cref="GridAxisDef.BubbleBoth"/> / start / end / none; null / rỗng = theo lưới.</summary>
@@ -303,7 +354,8 @@ namespace TPArch.Core.Grids
         /// qua <paramref name="to"/>; trục cố định → dời song song. Kết quả khoảng ≤ 0 → lỗi. <paramref name="step"/> &gt; 0: khoảng / độ dời / bán
         /// kính làm tròn theo bước (mm) — kéo grip ra số tròn.
         /// </summary>
-        public static GridTableResult MoveBody(GridSystem source, string axisId, Vector2 to, GridLayoutOptions? options = null, double step = 0)
+        /// <remarks><paramref name="chain"/> = "Cả dãy" (V4 câu 6): false → CHỈ trục này dời (khoảng tới trục sau bù lại; trục đầu nhóm: các trục sau đứng yên).</remarks>
+        public static GridTableResult MoveBody(GridSystem source, string axisId, Vector2 to, GridLayoutOptions? options = null, double step = 0, bool chain = true)
         {
             double Snap(double value) => step > 0 ? Math.Round(value / step) * step : value;
             var result = new GridTableResult(source);
@@ -337,6 +389,17 @@ namespace TPArch.Core.Grids
                             }
 
                             double shift = Snap((to - laid.CarrierPoint).Dot(n));
+                            if (!chain && group.Spacings.Count > 0 && members.Count > 1)
+                            {
+                                if (!(group.Spacings[0] - shift > Tolerance.Length))
+                                {
+                                    result.Errors.Add($"Trục phải nằm trước trục {members[1].Name} (khoảng > 0).");
+                                    return result;
+                                }
+
+                                group.Spacings[0] -= shift; // chỉ trục đầu dời, các trục sau đứng yên
+                            }
+
                             Vector2 moved = new Vector2(group.Anchor.Point[0], group.Anchor.Point[1]) + (n * shift);
                             group.Anchor = GridAnchor.AtPoint(moved.X, moved.Y);
                             break;
@@ -350,7 +413,11 @@ namespace TPArch.Core.Grids
                             return result;
                         }
 
-                        group.Spacings[index - 1] = gap;
+                        if (!Shift(group.Spacings, index, gap - group.Spacings[index - 1], chain, members, result))
+                        {
+                            return result;
+                        }
+
                         break;
                     }
 
@@ -371,12 +438,16 @@ namespace TPArch.Core.Grids
                             return result;
                         }
 
-                        group.Steps[index - 1] = turn;
+                        if (!Shift(group.Steps, index, turn - group.Steps[index - 1], chain, members, result))
+                        {
+                            return result;
+                        }
+
                         break;
                     }
 
                     case GridGroupKind.Concentric:
-                        group.Radii[index] = Snap((to - laid.Curve.Center).Length);
+                        ShiftRadii(group.Radii, index, Snap((to - laid.Curve.Center).Length) - group.Radii[index], chain);
                         break;
                 }
             }
@@ -409,6 +480,36 @@ namespace TPArch.Core.Grids
             }
 
             return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>
+        /// Đổi khoảng / bước tới trục thứ <paramref name="index"/> (≥ 1) thêm <paramref name="delta"/>. Không "Cả dãy" và có trục sau → khoảng tới trục sau bù lại (trục sau
+        /// đứng yên); khoảng bù ≤ 0 (trục vượt qua trục sau) → lỗi, không đổi.
+        /// </summary>
+        private static bool Shift(List<double> gaps, int index, double delta, bool chain, List<GridAxisDef> members, GridTableResult result)
+        {
+            if (!chain && index < gaps.Count)
+            {
+                if (!(gaps[index] - delta > Tolerance.Unit))
+                {
+                    result.Errors.Add($"Trục phải nằm trước trục {members[index + 1].Name} — bật \"Cả dãy\" để dời cả các trục sau.");
+                    return false;
+                }
+
+                gaps[index] -= delta;
+            }
+
+            gaps[index - 1] += delta;
+            return true;
+        }
+
+        /// <summary>Bán kính trục cung thứ <paramref name="index"/> thêm <paramref name="delta"/>; "Cả dãy" → các cung sau thêm cùng số.</summary>
+        private static void ShiftRadii(List<double> radii, int index, double delta, bool chain)
+        {
+            for (int i = index; i < radii.Count && (i == index || chain); i++)
+            {
+                radii[i] += delta;
+            }
         }
 
         /// <summary>Xóa trục (thứ gắn vào đứng yên tại chỗ + thông báo — <see cref="GridEditor.RemoveAxis"/>).</summary>

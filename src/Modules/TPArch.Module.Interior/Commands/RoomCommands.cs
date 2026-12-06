@@ -36,8 +36,8 @@ namespace TPArch.Module.Interior.Commands
                 List<Room> existing = db.Run(tr => RoomReader.All(tr, db).Select(r => r.Room).ToList());
                 if (lines.Count == 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: tầng đang vẽ chưa có tường — vẽ tường khép kín trước khi đặt phòng.");
-                    return;
+                    // Chưa có tường tool → vẫn đặt được: biên theo nét CAD quanh điểm bấm (như BOUNDARY), không bắt vẽ tường trước (ADR-0025).
+                    ed.WriteMessage("\nTP-Arch: chưa có tường tool — biên phòng lấy theo nét CAD quanh điểm bấm.");
                 }
 
                 RoomQuickPanelHost? panel = InteriorRuntime.Panel;
@@ -63,15 +63,23 @@ namespace TPArch.Module.Interior.Commands
                             continue;
                         }
 
-                        List<Vector2>? boundary = RoomRules.FindBoundary(lines, extend, point);
+                        List<Vector2>? boundary = lines.Count > 0 ? RoomRules.FindBoundary(lines, extend, point) : null;
+                        bool fromCad = false;
+                        if (boundary is null && TraceCadBoundary(ed, picked.Value) is List<Vector2> traced)
+                        {
+                            boundary = traced; // tường tool chưa khép / chưa có → vùng kín của nét CAD bất kỳ (biên cố định)
+                            fromCad = true;
+                        }
+
                         if (boundary is null)
                         {
-                            ed.WriteMessage("\nTP-Arch: không thấy vùng kín quanh điểm này — tường cùng tầng chưa khép kín.");
+                            ed.WriteMessage("\nTP-Arch: không thấy vùng kín quanh điểm này (tường / nét CAD chưa khép kín).");
                             continue;
                         }
 
                         RoomDefaults d = InteriorRuntime.Defaults;
                         Room room = RoomRules.Create(boundary, point, RoomRules.NextNumber(existing.Select(r => r.Number)), d.Name);
+                        room.FixedBoundary = fromCad; // biên theo nét CAD — ⟳ không tìm lại theo tường tool
                         room.FloorFinish = d.FloorFinish;
                         room.WallFinish = d.WallFinish;
                         room.CeilingFinish = d.CeilingFinish;
@@ -99,6 +107,57 @@ namespace TPArch.Module.Interior.Commands
                     ed.WriteMessage($"\nTP-Arch: đã đặt {created} phòng. Bấm tag phòng → bảng nhỏ để đổi tên / hoàn thiện / cos.");
                 }
             });
+        }
+
+        /// <summary>
+        /// Vùng kín của nét CAD bất kỳ quanh điểm bấm (<see cref="Editor.TraceBoundary"/> — như lệnh BOUNDARY; điểm theo UCS như GetPoint trả về). Polyline đầu tiên hợp lệ
+        /// → đỉnh (cung chia nhỏ); không có → null. Đối tượng trả về không nằm trong bản vẽ → luôn Dispose.
+        /// </summary>
+        private static List<Vector2>? TraceCadBoundary(Editor ed, Point3d pickedUcs)
+        {
+            DBObjectCollection found;
+            try
+            {
+                found = ed.TraceBoundary(pickedUcs, false);
+            }
+            catch (System.Exception)
+            {
+                return null; // không vùng kín / điểm ngoài màn hình
+            }
+
+            try
+            {
+                foreach (DBObject obj in found)
+                {
+                    if (!(obj is Polyline polyline) || polyline.NumberOfVertices < 3)
+                    {
+                        continue;
+                    }
+
+                    var vertices = new List<Vector2>();
+                    var bulges = new List<double>();
+                    for (int i = 0; i < polyline.NumberOfVertices; i++)
+                    {
+                        Point3d p = polyline.GetPoint3dAt(i);
+                        vertices.Add(new Vector2(p.X, p.Y));
+                        bulges.Add(polyline.Normal.Z < 0 ? -polyline.GetBulgeAt(i) : polyline.GetBulgeAt(i));
+                    }
+
+                    if (RoomGeometry.Validate(vertices, true, bulges).Count == 0)
+                    {
+                        return RoomGeometry.Densify(vertices, bulges);
+                    }
+                }
+
+                return null;
+            }
+            finally
+            {
+                foreach (DBObject obj in found)
+                {
+                    obj.Dispose();
+                }
+            }
         }
 
         [CommandMethod(InteriorCommandNames.RoomQuickEdit, CommandFlags.UsePickSet | CommandFlags.Redraw)]

@@ -16,7 +16,7 @@ namespace TPArch.Core.Shortcuts
     public sealed class ShortcutSet
     {
         /// <summary>2 (28/10): gõ tắt bo tường đổi BG → F1 (như FILLET của AutoCAD + 1 — quy tắc AGENTS.md mục 21), thêm BD (bo góc đặc).</summary>
-        public const int CurrentVersion = 8;
+        public const int CurrentVersion = 9;
 
         [DataMember(Name = "version", Order = 1)]
         public int Version { get; set; } = CurrentVersion;
@@ -196,8 +196,6 @@ namespace TPArch.Core.Shortcuts
             ("SN", "TPA_SLAB_PICK", "Sàn"),
             ("PG", "TPA_ROOM_PLACE", "Phòng"),
             ("VT", "TPA_GRID_AXIS", "Vẽ trục"),
-            ("LT", "TPA_LEVEL_UP", "Lên tầng"),
-            ("XT", "TPA_LEVEL_DOWN", "Xuống tầng"),
         };
 
         /// <summary>Phím của một thao tác (chưa gán → mặc định).</summary>
@@ -372,7 +370,8 @@ namespace TPArch.Core.Shortcuts
         /// trống); bỏ gõ tắt của lệnh bo góc đặc riêng (đã thành tùy chọn T của bo / vát tường). v4 → v5: thêm X1 (tách rời tường như EXPLODE) nếu lệnh chưa có
         /// gõ tắt và X1 còn trống. v5 → v6 (góp ý 29/10: Tab và F khi vẽ tường cùng việc): đổi đường vẽ Tab → F, Tab nhường cho gõ số trên dim tạm (giữ nếu người
         /// dùng đã đổi phím khác Tab, hoặc đã gán F cho gõ số). v6 → v7 (10/11, bản thử): từng thêm gõ tắt BV cho "đến bản vẽ"; v7 → v8: người dùng đổi sang phím Tab (thao tác
-        /// <see cref="ToolActions.SheetToggle"/>) → bỏ gõ tắt BV của lệnh đó (gõ tắt người dùng tự đặt khác BV thì giữ).
+        /// <see cref="ToolActions.SheetToggle"/>) → bỏ gõ tắt BV của lệnh đó (gõ tắt người dùng tự đặt khác BV thì giữ). v8 → v9 (V4 06/12): bỏ mọi gõ tắt của
+        /// TPA_LEVEL_UP / TPA_LEVEL_DOWN (lệnh đã bỏ).
         /// </summary>
         private static void Migrate(ShortcutSet set)
         {
@@ -436,6 +435,13 @@ namespace TPArch.Core.Shortcuts
             {
                 set.Aliases.RemoveAll(a => string.Equals(NormalizeAlias(a.Alias), "BV", StringComparison.Ordinal)
                     && string.Equals(a.Command, "TPA_DEPLOY_SHEET_GOTO", StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (set.Version < 9)
+            {
+                // V4 (06/12): bỏ lệnh lên / xuống tầng đang vẽ — gõ tắt trỏ tới hai lệnh đó (LT / XT hay người dùng tự đặt) không còn tác dụng.
+                set.Aliases.RemoveAll(a => string.Equals(a.Command, "TPA_LEVEL_UP", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(a.Command, "TPA_LEVEL_DOWN", StringComparison.OrdinalIgnoreCase));
             }
 
             set.Version = ShortcutSet.CurrentVersion;

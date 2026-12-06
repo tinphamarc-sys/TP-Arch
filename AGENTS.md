@@ -64,8 +64,11 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
 8. Thanh icon mở rộng ĐÈ lên nội dung (palette hẹp). Màu: xám trung tính + nhấn cam đỏ (tối #F2603D, sáng #BF4426) —
    dùng brush `Tpa.*` (TpaPalette, đổi sáng / tối lúc chạy); trong Style / Template LUÔN `DynamicResource` (StaticResource làm
    WPF freeze brush dùng chung → đổi theme lỗi). Không viết cứng màu trừ ô xem trước bản vẽ (#1E1E1E).
-9. Tab mới: `new PaletteTabRegistration(PaletteTabIds.X, "Tên ngắn", "mô tả 1 dòng", PaletteStage.Y, order, () => view)`;
-   ô thanh icon + icon theo mã (`TPArch.UI.Shell.ShellIcons`). Trang tab KHÔNG tự vẽ tiêu đề (khung đã có tên + mô tả).
+9. Thanh icon 7 ô (V2 06/12, mục 34). **Nút lệnh mới của tab Vẽ / Triển khai / Thống kê = MỘT dòng trong bảng Core `TPArch.Core.Palette.CommandPlacements`** (lệnh, nhóm,
+   tên, icon `Tpa.Icon.*`) — Host tự dựng hàng icon (`TPArch.UI.Shell.CommandBar`), module KHÔNG tự vẽ nút; lệnh không có nút → ghi chỗ của nó vào `Elsewhere` (test
+   `CommandPlacementsRepoTests` đỏ khi lệnh thiếu chỗ / hai chỗ / icon thiếu). Phần có danh sách → `ITpaHost.AddPaletteSection` (khối có tên + ▾, nhớ đóng / mở); nút chỉ sáng khi
+   có việc → `ITpaHost.AddCommandState`. Tab riêng của module (Dự án, Trục & Cos, Xuất bản…): `new PaletteTabRegistration(PaletteTabIds.X, "Tên ngắn", string.Empty, PaletteStage.Y, order,
+   () => view)` — không dòng mô tả; trang tab KHÔNG tự vẽ tiêu đề.
 10. **Ký hiệu tool chèn vào bản vẽ = BLOCK CÓ THUỘC TÍNH, đặt riêng ngoài Model** (ADR-0010) — là một phần của nguyên tắc cốt lõi
    "Tương thích đối tác" ngay dưới.
 11. **Chữ ít, icon trước** (người dùng chốt 27/10): nút ưu tiên icon (`Tpa.IconButton` + `Tpa.Icon.*` trong `Dark.xaml`), kèm tối đa
@@ -78,9 +81,9 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    thanh nút ở đáy tab. Icon Lưu tô màu nhấn khi có thay đổi chưa lưu, mờ khi không có gì để lưu.
 13. **Hộp chọn file mở sẵn đúng thư mục**: thư mục dùng lần trước (nhớ trong %AppData%\TPArch) → thư mục bản vẽ; khi mở file thì
    chọn sẵn file mới nhất. Người dùng không phải đi tìm.
-14. **Ngữ cảnh làm việc luôn thấy, không bắt quay lại tab** (chốt 27/10): tầng đang vẽ hiện ở đầu khung palette (mọi tab) + thanh trạng thái
-   AutoCAD, đổi một chạm, tự theo khung mặt bằng đang xem (spec `docs/specs/project/working-level.md`). Thông tin ngữ cảnh mới (vd. hạng mục,
-   pha) theo cùng cách: `ITpaHost.AddPaletteHeaderItem`.
+14. **Ngữ cảnh làm việc luôn thấy, không bắt quay lại tab** (chốt 27/10): thông tin ngữ cảnh (vd. đồng bộ dự án, block tầng đang sửa) ở đầu khung palette qua
+   `ITpaHost.AddPaletteHeaderItem`. Ô "tầng đang vẽ" + ô thanh trạng thái đã BỎ ở V2 (06/12 — spec free-drawing câu 4 "gán tầng khi cần"); tầng vẫn tự theo khung mặt
+   bằng đang xem; lệnh LT / XT đã BỎ ở V4 (06/12).
 15. **Không để control mặc định của Windows lạc tông**: thanh cuộn, ô chọn, danh sách… dùng style `Tpa.*` trong `Dark.xaml` (thanh cuộn mảnh tự áp
    cho mọi view merge theme; ComboBox dùng `Tpa.ComboBox`).
 16. **Thao tác vẽ nhanh như CAD / Revit** (chốt 27/10, spec `docs/specs/ui/shortcuts.md`) — áp cho MỌI lệnh vẽ / sửa mới:
@@ -211,6 +214,9 @@ cách có thể điều chỉnh, thiết lập thông số… trực quan tất 
 32. **MỌI đối tượng tool vẽ ra đều có mini panel**: bấm chọn đối tượng (không có lệnh đang chạy) → `QuickPanelWindow` đúng loại hiện ngay với thông số hay sửa — ẩn / hiện
    từng phần (tên, diện tích, cos…), mẫu / kiểu, tỷ lệ riêng, chữ, Đồng bộ | Riêng (mục 31). Đổi ô = áp ngay lên bản vẽ, không bắt mở palette, bảng giữa màn hình hay gõ lệnh.
    - Tính năng mới vẽ loại đối tượng nào thì làm mini panel cho loại đó TRONG CÙNG lượt (không để "chặng sau"); phần nào chưa kịp → ghi rõ vào `docs/plan.md` + HANDOFF.
+   - **Hai lớp** (V3, người dùng chốt 06/12): lớp ngoài = ô hay đổi (kiểu ⚙, số đo chính, Đồng bộ | Riêng, Lật / Xóa); ô ít đổi vào `TPArch.UI.QuickPanel.PanelMore`
+     ("▸ Nâng cao", nhớ đóng / mở). Panel lúc VẼ và lúc CHỌN cùng bố cục — bảng lớn mở lúc vẽ qua `TPArch.Cad.AutoCAD.CommandResume` (đóng bảng là vẽ tiếp). Lệnh sửa theo
+     nhịp AutoCAD (mục 21) chỉ ở hàng Sửa của tab Vẽ, KHÔNG lặp lại trong panel; kiểu / bảng của một loại đối tượng chỉ ở panel của nó (không nút trên tab).
    - Hình chép của mô hình (mặt bằng / mặt cắt triển khai, trích đoạn) cũng vậy: bấm cấu kiện trên hình (tường, sàn, dầm, cửa, lanh tô…) → mini panel của cấu kiện, sửa
      thẳng MÔ HÌNH, mọi hình cập nhật (dữ liệu là nguồn chuẩn — quy tắc bất biến 5).
    - Ký hiệu điều khiển hình (đường cắt, hướng nhìn, viền trích đoạn…) là "tay cầm" của hình: dời / sửa ký hiệu → hình đi theo (vd. dời ký hiệu cắt → mặt cắt cắt lại
@@ -235,6 +241,20 @@ lại hết … có thể ẩn các hiển thị, hoặc động tác thừa đi
    - chọn / xem không bao giờ vẽ lại; việc không cần ngay thì chờ người dùng bấm cập nhật; được bỏ hiển thị phụ, thao tác thừa để đổi lấy tốc độ;
    - **đo trước khi báo xong**: ghi thời gian từng bước vào log (`Services/RedrawTimer`), đo CẢ LỆNH kể cả bước ghi giao dịch (commit) chứ không chỉ phần code của mình;
      mục tiêu một lần cập nhật dưới 1 giây trên bản vẽ thử — vượt thì tìm nguyên nhân trước khi giao.
+
+**Vẽ tự do, vẽ nhanh** (người dùng chốt 05–06/12: "tool không được phép ràng buộc bất cứ thao tác nào của người dùng, tool chỉ là công cụ để vẽ … kiểu vẽ trước, định nghĩa sau,
+nếu không định nghĩa thì vẫn vẽ tiếp được"; ADR-0025, spec `docs/specs/ui/free-drawing.md` — chặng V). Áp cho MỌI tính năng mới và khi sửa tính năng cũ:
+
+34. **Vẽ trước, định nghĩa sau — mỗi chức năng một chỗ:**
+   - mọi nút vẽ / triển khai chạy được trên bản vẽ TRỐNG (không tầng, lưới, kiểu, khung bản vẽ) và trên đối tượng CHƯA chuẩn tool (nét CAD, block, xref): thiếu thông tin
+     → mặc định / số lần trước + gõ tay trong lệnh; KHÔNG BAO GIỜ "phải tạo … trước", từ chối hay tự hoàn tác. Vẽ ra được (dù thiếu thông số) là được; chuẩn hóa là tùy chọn;
+   - tầng, cos, lưới, thông tin dự án chỉ là GỢI Ý: đối tượng chỉ theo khi người dùng bật Đồng bộ trên mini panel của nó (mục 31); đối tượng mới không tự gắn tầng (gán khi
+     cần — lúc quét mặt bằng để triển khai, hoặc trên mini panel);
+   - **tab = nút TẠO** (icon nhỏ, không đoạn mô tả, không lăn chuột); **mini panel = mọi chỉnh SỬA** (lớp ngoài: ô dùng liên tục; ▸: chuyên sâu; nhớ lần trước); **dòng lệnh =
+     tùy chọn khi vẽ**, dạng `[Lưới/Nét/Cao]` — 1–2 chữ, chữ cái đầu là phím. Một chức năng KHÔNG có ở hai nơi (bảng lệnh → chỗ bấm có test chặn); thứ không giúp vẽ nhanh
+     (vd. Quy trình) thì không làm;
+   - thanh icon 7 ô: Dự án · Trục & Cos · Vẽ · Triển khai · Thống kê · Xuất bản · Đối tác (+ ⚙ Tiêu chuẩn, Trợ giúp) — đặt nút mới đúng ô theo spec free-drawing mục 3;
+   - dời / gọn giao diện KHÔNG đổi logic lệnh, lệnh `TPA_*` giữ tên; dùng lại thuật toán đã có (triển khai phòng, mặt cắt, chuẩn hóa xref…), không viết lại.
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 

@@ -124,6 +124,9 @@ namespace TPArch.Core.Interop
         public const string Furniture = "furniture";
         public const string Symbol = "symbol";
         public const string LevelMark = "levelmark";
+
+        /// <summary>Trục cos (V4 06/12): Polyline mang dữ liệu <c>tpa.levelaxis</c> + ký hiệu cos + chữ tên — không có bộ áp file đối tác (như nét thấy).</summary>
+        public const string LevelAxis = "levelaxis";
         public const string PlanTitle = "plantitle";
         public const string Sheet = "sheet";
         public const string SectionCut = "sectioncut";

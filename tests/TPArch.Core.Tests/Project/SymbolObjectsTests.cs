@@ -55,6 +55,22 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Free_Or_Orphan_Level_Mark_Keeps_The_Typed_Cos()
+        {
+            var free = new LevelMark { LevelId = string.Empty, Offset = 0 };
+            SymbolSyncResult result = SymbolObjects.ApplyLevelMark(free, new[] { Attr(SymbolAttributeTags.Level, "+1.250") }, Project());
+            Assert.True(result.Ok);
+            Assert.True(result.Changed);
+            Assert.Equal(string.Empty, free.LevelId);
+            Assert.Equal(1250, free.Offset, 6);
+
+            var orphan = new LevelMark { LevelId = "đã-xóa" }; // tầng đã xóa → thành cos tự do, không từ chối (ADR-0025)
+            Assert.True(SymbolObjects.ApplyLevelMark(orphan, new[] { Attr(SymbolAttributeTags.Level, "-0.450") }, Project()).Ok);
+            Assert.Equal(string.Empty, orphan.LevelId);
+            Assert.Equal(-450, orphan.Offset, 6);
+        }
+
+        [Fact]
         public void Level_Mark_Bad_Cos_Is_Error()
         {
             var mark = new LevelMark { LevelId = "t1" };

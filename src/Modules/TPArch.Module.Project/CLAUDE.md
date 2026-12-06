@@ -126,7 +126,8 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   `RoomDeployLayout.cs` (`RoomDeployRules.Build` → `RoomDeployDrawing`, dùng chung bản vẽ + xem trước), `RoomDeployPresets.cs`. `Services/RoomDeployRenderer.cs` (partial ViewRenderer:
   `ReadDeploySource` gom phòng / khối `LocalSolids` / cửa / cos tầng trên, `AddPlanCopy` chép + XCLIP + lớp phủ kịch bản, `DrawDeployView` dim thật (kiểu dim mẫu M-Dim_1.<tỷ lệ> từ 11/11);
   `_textHeightOverride` = cao chữ theo tỷ lệ của bộ). `ViewSet.RoomDeploys`, ⟳ sau kịch bản. `Commands/ProjectCommands.RoomDeploy.cs` (`TPA_ROOM_DEPLOY`): tag phòng /
-  polyline (phòng nháp) / khung → `Views/RoomDeployDialog` (+ `ViewModels/RoomDeployDialogViewModel`, `Views/RoomDeployPreview`) → dịch vụ `IWallBuilder` / `IRoomBuilder`
+  polyline (phòng nháp) / khung → (V6, ADR-0027: không bảng) `ViewModels/RoomDeployDialogViewModel` (TryBuild; panel Thiết lập bộ `Services/DeploySettingsPanelHost` +
+  `Views/DeploySettingsQuickPanel`, lệnh `TPA_ROOM_DEPLOY_SETTINGS` / `_APPLY`) → dịch vụ `IWallBuilder` / `IRoomBuilder`
   (Abstractions, module Tường / Nội thất đăng ký) → khung (+ `ISheetPlacer`). Tab `Views/DeployView` + `DeployTabViewModel` (ô `PaletteTabIds.Deploy`). Mẫu:
   `Services/RoomDeployPresetStore` (%AppData%\TPArch\RoomDeploy\presets.json), hộp chọn file `Services/RoomDeployFiles`. Thiết lập nhớ `ToolState` `deploy.*`.
 - Triển khai phòng TK6–TK12 (03/11, ADR-0016, spec room-deploy mục TK6–TK12): bộ = neo `TPA_TK_PHONG_` (thuộc tính tên mặt bằng) + nét RỜI có XData `TPA_REPR` (Core

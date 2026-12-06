@@ -12,6 +12,7 @@ using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
+using TPArch.Module.Project.ViewModels;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace TPArch.Module.Project.Services
@@ -174,13 +175,16 @@ namespace TPArch.Module.Project.Services
             DrawPreview(ours[0].Placed, ours[0].Handle, ours[0].Display);
         }
 
-        /// <summary>Áp các grip đang chờ của MỘT lưới lên lưới chung (toạ độ lưới) — dùng cho xem trước và cho lệnh áp. Một grip lỗi → không đổi gì.</summary>
+        /// <summary>
+        /// Áp các grip đang chờ của MỘT lưới lên lưới của nó (lưới chung / lưới riêng, toạ độ lưới) — dùng cho xem trước và cho lệnh áp. Một grip lỗi → không đổi gì. Grip thân
+        /// chỉ dời trục bị kéo (V4 câu 6, như Revit); "Cả dãy" trên mini panel (nhớ trên máy) → các trục sau dời theo.
+        /// </summary>
         public static GridTableResult Apply(GridSystem shared, PlacedGrid placed, IEnumerable<PendingAxisGrip> moves, GridLayoutOptions options) =>
             GridAxisEdits.Chain(shared, moves.Select(move => (Func<GridSystem, GridTableResult>)(current =>
             {
                 Vector2 local = placed.ToLocal(move.To);
                 return move.Kind == AxisGripKind.Body
-                    ? GridAxisEdits.MoveBody(current, move.AxisId, local, options, Step)
+                    ? GridAxisEdits.MoveBody(current, move.AxisId, local, options, Step, TPArch.UI.State.ToolState.GetFlag(GridAxisQuickViewModel.ChainKey, false))
                     : GridEndAlignment.MoveEnd(current, move.AxisId, move.Kind == AxisGripKind.End, local, options); // đầu thẳng hàng còn khóa gióng chạy theo (26/11)
             })).ToList());
 

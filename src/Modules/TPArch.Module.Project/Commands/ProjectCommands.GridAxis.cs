@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
@@ -9,6 +10,7 @@ using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
+using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Module.Project.Services;
 using TPArch.Module.Project.ViewModels;
@@ -17,7 +19,7 @@ namespace TPArch.Module.Project.Commands
 {
     /// <summary>
     /// Sửa lưới ngay trên bản vẽ, không mở bảng (G3, spec grid-v2 mục Giao diện 3–4): vẽ trục mới hút trục / nút (lưu TƯƠNG ĐỐI), mini panel trục,
-    /// grip thân / đầu trục. Mọi sửa vào lưới CHUNG → mọi block lưới + khung nhìn cập nhật (một bước UNDO).
+    /// grip thân / đầu trục. Sửa lưới Đồng bộ → lưới chung + mọi lưới Đồng bộ; lưới Riêng (V4-1) → chỉ lưới đó (một bước UNDO).
     /// </summary>
     public sealed partial class ProjectCommands
     {
@@ -43,7 +45,9 @@ namespace TPArch.Module.Project.Commands
                 List<(ObjectId Id, PlacedGrid Grid)> blocks = db.Run(tr => GridReader.All(tr, db));
                 if (blocks.Count == 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: chưa có lưới trục — tạo lưới trước (tab Trục & Cos › ⚙ Thiết lập lưới trục…).");
+                    // Chưa có lưới → mở luôn bảng vẽ lưới gọn (lưới mới), không bắt tạo lưới trước (ADR-0025).
+                    ed.WriteMessage("\nTP-Arch: chưa có lưới trục — mở bảng vẽ lưới.");
+                    QuickGrid(doc, ed, service);
                     return;
                 }
 
@@ -63,7 +67,13 @@ namespace TPArch.Module.Project.Commands
                 string kind = mode.Status == PromptStatus.None ? ModeOffset : mode.StringResult;
                 GridSystem shared = service.GetEffective().Grid;
                 double radius = 2 * GridRenderer.BubbleRadius(settings);
-                GridTableResult? result = kind switch
+                long target = ProjectRuntime.AxisPanel?.TakeTarget() ?? 0;
+                if (target != 0 && blocks.Any(b => b.Id.Handle.Value == target))
+                {
+                    blocks = blocks.Where(b => b.Id.Handle.Value == target).ToList(); // nút Vẽ trục trên mini panel lưới: trục mới thuộc lưới đang chọn
+                }
+
+                (GridTableResult Result, ObjectId Block)? drawn = kind switch
                 {
                     ModePerpendicular => DrawPerpendicular(ed, blocks, shared, settings, radius, options),
                     ModePivot => DrawPivot(ed, blocks, shared, settings, radius, options),
@@ -71,7 +81,7 @@ namespace TPArch.Module.Project.Commands
                     ModeArc => DrawArc(ed, blocks, shared, settings, options),
                     _ => DrawOffset(ed, blocks, shared, settings, radius, options),
                 };
-                if (result is null)
+                if (!(drawn is (GridTableResult result, ObjectId block)))
                 {
                     return;
                 }
@@ -82,7 +92,7 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
-                SaveSharedGrid(doc, ed, service, settings, blocks, result.System, null);
+                SaveGrid(doc, ed, service, settings, db.Run(tr => GridReader.All(tr, db)), block, result.System);
                 GridAxisDef? added = result.System.FindAxis(result.NewRowId);
                 ed.WriteMessage($"\nTP-Arch: đã thêm trục \"{added?.Name}\" — {GridTable.Row(result.System, result.NewRowId)?.Title}. Bấm chọn lưới → mini panel trục để sửa.");
                 PrintWarnings(ed, result.Messages);
@@ -108,30 +118,43 @@ namespace TPArch.Module.Project.Commands
                 panel.Pending = null;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 var options = new GridLayoutOptions { Tolerances = settings.Grid };
+                Database db = doc.Database;
+                List<(ObjectId Id, PlacedGrid Grid)> blocks = db.Run(tr => GridReader.All(tr, db));
+                (ObjectId Id, PlacedGrid Grid) entry = blocks.FirstOrDefault(b => b.Id.Handle.Value == panel.Anchor);
                 GridSystem shared = service.GetEffective().Grid;
+                if (patch.Own.HasValue)
+                {
+                    SetGridScope(doc, ed, service, settings, blocks, entry, patch.Own.Value);
+                    service.RaiseChanged();
+                    return;
+                }
+
+                GridSystem source = entry.Grid?.Source(shared) ?? shared; // lưới riêng → sửa lưới của nó (V4-1)
                 GridTableResult result =
-                    patch.Delete ? GridAxisEdits.Remove(shared, axisId, options)
-                    : patch.AddSub ? GridAxisEdits.AddOffset(shared, axisId, 1200, null, options)
-                    : patch.AutoEnds ? GridAxisEdits.AutoEnds(shared, axisId, options)
-                    : patch.StartFree.HasValue ? GridEndAlignment.SetFree(shared, axisId, false, patch.StartFree.Value, options)
-                    : patch.EndFree.HasValue ? GridEndAlignment.SetFree(shared, axisId, true, patch.EndFree.Value, options)
-                    : patch.Bubble != null ? GridAxisEdits.SetBubble(shared, axisId, patch.Bubble, options)
-                    : patch.Name != null ? GridAxisEdits.Rename(shared, axisId, patch.Name, patch.Renumber, options)
-                    : patch.Gap.HasValue ? GridAxisEdits.SetGap(shared, axisId, patch.Gap.Value, options)
-                    : GridAxisEdits.Chain(shared, Array.Empty<Func<GridSystem, GridTableResult>>());
+                    patch.Delete ? GridAxisEdits.Remove(source, axisId, options)
+                    : patch.AddSub ? GridAxisEdits.AddOffset(source, axisId, 1200, null, options)
+                    : patch.AutoEnds ? GridAxisEdits.AutoEnds(source, axisId, options)
+                    : patch.StartFree.HasValue ? GridEndAlignment.SetFree(source, axisId, false, patch.StartFree.Value, options)
+                    : patch.EndFree.HasValue ? GridEndAlignment.SetFree(source, axisId, true, patch.EndFree.Value, options)
+                    : patch.Bubble != null ? GridAxisEdits.SetBubble(source, axisId, patch.Bubble, options)
+                    : patch.Name != null ? GridAxisEdits.Rename(source, axisId, patch.Name, patch.Renumber, options)
+                    : patch.Gap.HasValue ? GridAxisEdits.SetGap(source, axisId, patch.Gap.Value, options, patch.Chain)
+                    : patch.NextGap.HasValue ? GridAxisEdits.SetNextGap(source, axisId, patch.NextGap.Value, options, patch.Chain)
+                    : patch.Overhang.HasValue || patch.BubbleBoth.HasValue || patch.FollowComponents.HasValue ? GridLook(source, patch)
+                    : GridAxisEdits.Chain(source, Array.Empty<Func<GridSystem, GridTableResult>>());
                 if (!result.Ok)
                 {
                     ed.WriteMessage("\nTP-Arch: chưa sửa được trục — " + string.Join(" ", result.Errors));
-                    if (GridAxisEdits.Info(shared, axisId) is GridAxisInfo info)
+                    TPArch.UI.Feedback.Toasts.Warning(string.Join(" ", result.Errors));
+                    if (GridAxisEdits.Info(source, axisId) is GridAxisInfo info)
                     {
-                        panel.ShowEdit(doc, info); // trả bảng về số cũ
+                        panel.ShowEdit(doc, info, panel.Anchor, entry.Grid); // trả bảng về số cũ
                     }
 
                     return;
                 }
 
-                Database db = doc.Database;
-                SaveSharedGrid(doc, ed, service, settings, db.Run(tr => GridReader.All(tr, db)), result.System, null);
+                SaveGrid(doc, ed, service, settings, blocks, entry.Id, result.System);
                 PrintWarnings(ed, result.Messages);
                 if (patch.Delete)
                 {
@@ -140,7 +163,7 @@ namespace TPArch.Module.Project.Commands
                 }
                 else if (GridAxisEdits.Info(result.System, result.NewRowId ?? axisId) is GridAxisInfo now)
                 {
-                    panel.ShowEdit(doc, now); // trục phụ mới → bảng chuyển sang trục mới
+                    panel.ShowEdit(doc, now, panel.Anchor, entry.Grid?.With(result.System)); // trục phụ mới → bảng chuyển sang trục mới
                 }
 
                 service.RaiseChanged();
@@ -165,6 +188,8 @@ namespace TPArch.Module.Project.Commands
                 List<(ObjectId Id, PlacedGrid Grid)> blocks = db.Run(tr => GridReader.All(tr, db));
                 GridSystem shared = service.GetEffective().Grid;
                 var steps = new List<Func<GridSystem, GridTableResult>>();
+                var owns = new List<(ObjectId Id, GridSystem System)>();
+                var errors = new List<string>();
                 foreach (IGrouping<long, PendingAxisGrip> group in moves.GroupBy(m => m.Handle))
                 {
                     (ObjectId Id, PlacedGrid Grid) block = blocks.FirstOrDefault(b => b.Id.Handle.Value == group.Key);
@@ -174,13 +199,29 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     List<PendingAxisGrip> list = group.ToList();
+                    if (block.Grid.Own)
+                    {
+                        // Lưới riêng (V4-1): grip đổi lưới của RIÊNG nó.
+                        GridTableResult own = GridGripOverrule.Apply(block.Grid.System, block.Grid, list, options);
+                        if (own.Ok)
+                        {
+                            owns.Add((block.Id, own.System));
+                        }
+                        else
+                        {
+                            errors.AddRange(own.Errors);
+                        }
+
+                        continue;
+                    }
+
                     steps.Add(current => GridGripOverrule.Apply(current, block.Grid, list, options));
                 }
 
                 GridTableResult result = GridAxisEdits.Chain(shared, steps);
-                if (!result.Ok)
+                if (!result.Ok || errors.Count > 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: chưa áp được grip trục — " + string.Join(" ", result.Errors));
+                    ed.WriteMessage("\nTP-Arch: chưa áp được grip trục — " + string.Join(" ", result.Errors.Concat(errors)));
                     return;
                 }
 
@@ -191,21 +232,108 @@ namespace TPArch.Module.Project.Commands
                         GridAxisEditSync.ReleaseHand(tr, db, group.Key, group.Select(m => m.AxisId)); // nét sửa tay được kéo grip → vẽ thẳng lại
                     }
                 });
-                SaveSharedGrid(doc, ed, service, settings, blocks, result.System, null);
+                foreach ((ObjectId id, GridSystem system) in owns)
+                {
+                    SaveGrid(doc, ed, service, settings, blocks, id, system);
+                }
+
+                if (steps.Count > 0)
+                {
+                    SaveSharedGrid(doc, ed, service, settings, blocks, result.System, null);
+                }
+
                 PrintWarnings(ed, result.Messages);
                 service.RaiseChanged();
             });
         }
 
+        /// <summary>Đoạn thò / bóng hai đầu / cấu kiện đi theo của CẢ lưới (mini panel lưới ▸ — V4-2, trước ở bảng lưới).</summary>
+        private static GridTableResult GridLook(GridSystem source, GridAxisPatch patch)
+        {
+            GridSystem system = source.Clone();
+            system.Overhang = patch.Overhang ?? system.Overhang;
+            system.BubbleBothEnds = patch.BubbleBoth ?? system.BubbleBothEnds;
+            system.FollowComponents = patch.FollowComponents ?? system.FollowComponents;
+            return GridAxisEdits.Chain(system, Array.Empty<Func<GridSystem, GridTableResult>>());
+        }
+
+        /// <summary>
+        /// Nút gạt Đồng bộ | Riêng của mini panel lưới (V4-1): Riêng → lưới giữ đúng hình đang có, từ nay sửa riêng; Đồng bộ → lưới theo lưới chung (bản vẽ chưa có lưới chung
+        /// → lưới này THÀNH lưới chung). Một bước UNDO.
+        /// </summary>
+        private static void SetGridScope(Document doc, Editor ed, ProjectService service, ProjectSettings settings, List<(ObjectId Id, PlacedGrid Grid)> blocks,
+            (ObjectId Id, PlacedGrid Grid) entry, bool own)
+        {
+            if (entry.Grid is null || entry.Grid.Own == own)
+            {
+                return;
+            }
+
+            Database db = doc.Database;
+            if (own)
+            {
+                PlacedGrid mine = entry.Grid.Clone();
+                mine.Own = true;
+                var ownWarnings = new List<string>();
+                bool done = db.Run(tr => UpdateOwnBlock(tr, db, settings, entry.Id, mine, ownWarnings));
+                PrintWarnings(ed, ownWarnings);
+                if (done)
+                {
+                    TPArch.UI.Feedback.Toasts.Success("Lưới riêng — sửa lưới này không đổi lưới khác");
+                }
+
+                return;
+            }
+
+            GridSystem shared = service.GetEffective().Grid;
+            PlacedGrid synced = entry.Grid.Clone();
+            synced.Own = false;
+            if (shared.Axes.Count == 0)
+            {
+                ProjectModel stored = service.GetCurrent();
+                stored.Grid = entry.Grid.System.Clone(); // chưa có lưới chung → lưới này thành lưới chung
+                if (service.Pending != null)
+                {
+                    service.Pending.Grid = stored.Grid.Clone();
+                }
+
+                var adoptWarnings = new List<string>();
+                db.Run(tr =>
+                {
+                    ProjectService.Write(tr, db, stored);
+                    UpdateOwnBlock(tr, db, settings, entry.Id, synced, adoptWarnings); // cùng hình — chỉ đổi cờ
+                });
+                PrintWarnings(ed, adoptWarnings);
+                TPArch.UI.Feedback.Toasts.Success("Lưới này thành lưới chung");
+                return;
+            }
+
+            // Lưới đổi hình theo lưới chung → cấu kiện gắn lưới này hỏi dời theo (như sửa lưới — G6).
+            GridFollowContext? follow = AskGridFollow(ed, db, new List<(ObjectId Id, PlacedGrid Grid)> { entry }, shared);
+            var warnings = new List<string>();
+            bool updated = db.Run(tr => UpdateOwnBlock(tr, db, settings, entry.Id, synced.With(shared), warnings));
+            PrintWarnings(ed, warnings);
+            if (!updated)
+            {
+                return;
+            }
+
+            ApplyGridFollow(doc, ed, follow);
+            WriteAndRefresh(doc, ed, service.GetCurrent());
+            TPArch.UI.Feedback.Toasts.Success("Lưới theo lưới chung");
+        }
+
         // ---------------------------------------------------------------- các kiểu vẽ trục
 
-        private static GridTableResult? DrawOffset(Editor ed, List<(ObjectId Id, PlacedGrid Grid)> blocks, GridSystem shared, ProjectSettings settings,
+        private static (GridTableResult, ObjectId)? DrawOffset(Editor ed, List<(ObjectId Id, PlacedGrid Grid)> blocks, GridSystem common, ProjectSettings settings,
             double radius, GridLayoutOptions options)
         {
-            if (!(PickAxis(ed, blocks, settings, radius, "\nChọn trục gốc: ") is (PlacedGrid placed, string axisId, Point3d at)))
+            if (!(PickAxis(ed, blocks, settings, radius, "\nChọn trục gốc: ") is (ObjectId block, PlacedGrid placed, string axisId, Point3d at)))
             {
                 return null;
             }
+
+            GridSystem shared = placed.Source(common);
 
             GridLayoutResult local = GridLayout.Compute(shared, options);
             var side = new PromptPointOptions("\nBấm phía trục mới (hoặc Enter để gõ khoảng cách): ") { AllowNone = true, UseBasePoint = true, BasePoint = at };
@@ -235,16 +363,18 @@ namespace TPArch.Module.Project.Commands
             }
 
             string? name = AskName(ed, GridAxisEdits.SuggestSubName(shared, axisId, typed.Value));
-            return name is null ? null : GridAxisEdits.AddOffset(shared, axisId, typed.Value, name, options);
+            return name is null ? null : (GridAxisEdits.AddOffset(shared, axisId, typed.Value, name, options), block);
         }
 
-        private static GridTableResult? DrawPerpendicular(Editor ed, List<(ObjectId Id, PlacedGrid Grid)> blocks, GridSystem shared, ProjectSettings settings,
+        private static (GridTableResult, ObjectId)? DrawPerpendicular(Editor ed, List<(ObjectId Id, PlacedGrid Grid)> blocks, GridSystem common, ProjectSettings settings,
             double radius, GridLayoutOptions options)
         {
-            if (!(PickAxis(ed, blocks, settings, radius, "\nChọn trục để vẽ trục vuông góc: ") is (PlacedGrid placed, string axisId, Point3d at)))
+            if (!(PickAxis(ed, blocks, settings, radius, "\nChọn trục để vẽ trục vuông góc: ") is (ObjectId block, PlacedGrid placed, string axisId, Point3d at)))
             {
                 return null;
             }
+
+            GridSystem shared = placed.Source(common);
 
             if (!(PickAnchor(ed, placed, shared, radius, options, "\nTrục mới đi qua (hút nút): ", at) is (GridAnchor anchor, Vector2 local)))
             {
@@ -252,16 +382,18 @@ namespace TPArch.Module.Project.Commands
             }
 
             string? name = AskName(ed, GridNameSequence.NextNumber(shared));
-            return name is null ? null : GridAxisEdits.AddPerpendicular(shared, axisId, anchor, local, name, options);
+            return name is null ? null : (GridAxisEdits.AddPerpendicular(shared, axisId, anchor, local, name, options), block);
         }
 
-        private static GridTableResult? DrawPivot(Editor ed, List<(ObjectId Id, PlacedGrid Grid)> blocks, GridSystem shared, ProjectSettings settings,
+        private static (GridTableResult, ObjectId)? DrawPivot(Editor ed, List<(ObjectId Id, PlacedGrid Grid)> blocks, GridSystem common, ProjectSettings settings,
             double radius, GridLayoutOptions options)
         {
-            if (!(PickAnchorIn(ed, blocks, settings, shared, radius, options, "\nNút trục đi qua: ", null) is (GridAnchor anchor, Vector2 local, PlacedGrid placed)))
+            if (!(PickAnchorIn(ed, blocks, settings, common, radius, options, "\nNút trục đi qua: ", null) is (GridAnchor anchor, Vector2 local, PlacedGrid placed, ObjectId block)))
             {
                 return null;
             }
+
+            GridSystem shared = placed.Source(common);
 
             var angle = new PromptAngleOptions("\nPhương trục (gõ góc hoặc bấm điểm)") { UseBasePoint = true, BasePoint = new Point3d(0, 0, 0) };
             angle.BasePoint = placed.ToWorld(local).ToPoint3d().TransformBy(ed.CurrentUserCoordinateSystem.Inverse());
@@ -273,17 +405,19 @@ namespace TPArch.Module.Project.Commands
 
             double world = turn.Value + UcsAngle(ed);
             string? name = AskName(ed, GridNameSequence.NextNumber(shared));
-            return name is null ? null : GridAxisEdits.AddPivot(shared, anchor, world - placed.Angle, name, options);
+            return name is null ? null : (GridAxisEdits.AddPivot(shared, anchor, world - placed.Angle, name, options), block);
         }
 
-        private static GridTableResult? DrawLine(Editor ed, List<(ObjectId Id, PlacedGrid Grid)> blocks, GridSystem shared, ProjectSettings settings,
+        private static (GridTableResult, ObjectId)? DrawLine(Editor ed, List<(ObjectId Id, PlacedGrid Grid)> blocks, GridSystem common, ProjectSettings settings,
             double radius, GridLayoutOptions options)
         {
-            if (!(PickAnchorIn(ed, blocks, settings, shared, radius, options, "\nĐiểm đầu trục (hút nút = trục đi theo nút): ", null)
-                is (GridAnchor anchor, Vector2 start, PlacedGrid placed)))
+            if (!(PickAnchorIn(ed, blocks, settings, common, radius, options, "\nĐiểm đầu trục (hút nút = trục đi theo nút): ", null)
+                is (GridAnchor anchor, Vector2 start, PlacedGrid placed, ObjectId block)))
             {
                 return null;
             }
+
+            GridSystem shared = placed.Source(common);
 
             var second = new PromptPointOptions("\nĐiểm cuối: ") { UseBasePoint = true, BasePoint = placed.ToWorld(start).ToPoint3d().TransformBy(ed.CurrentUserCoordinateSystem.Inverse()) };
             PromptPointResult end = ed.GetPoint(second);
@@ -295,10 +429,10 @@ namespace TPArch.Module.Project.Commands
             Point3d e = end.Value.TransformBy(ed.CurrentUserCoordinateSystem);
             bool snapped = anchor.Node != null;
             string? name = AskName(ed, GridNameSequence.NextNumber(shared));
-            return name is null ? null : GridAxisEdits.AddLine(shared, start, placed.ToLocal(new Vector2(e.X, e.Y)), snapped ? anchor : null, name, options);
+            return name is null ? null : (GridAxisEdits.AddLine(shared, start, placed.ToLocal(new Vector2(e.X, e.Y)), snapped ? anchor : null, name, options), block);
         }
 
-        private static GridTableResult? DrawArc(Editor ed, List<(ObjectId Id, PlacedGrid Grid)> blocks, GridSystem shared, ProjectSettings settings,
+        private static (GridTableResult, ObjectId)? DrawArc(Editor ed, List<(ObjectId Id, PlacedGrid Grid)> blocks, GridSystem common, ProjectSettings settings,
             GridLayoutOptions options)
         {
             var world = new List<Vector2>();
@@ -314,15 +448,16 @@ namespace TPArch.Module.Project.Commands
                 world.Add(new Vector2(w.X, w.Y));
             }
 
-            PlacedGrid placed = blocks.OrderBy(b => Distance(b.Grid, settings, world[0])).First().Grid; // lưới gần điểm đầu nhất
+            (ObjectId block, PlacedGrid placed) = blocks.OrderBy(b => Distance(b.Grid, settings, world[0])).First(); // lưới gần điểm đầu nhất
+            GridSystem shared = placed.Source(common);
             List<Vector2> points = world.Select(placed.ToLocal).ToList();
 
             string? name = AskName(ed, GridNameSequence.NextLetter(shared));
-            return name is null ? null : GridAxisEdits.AddArc(shared, points[0], points[1], points[2], name, options);
+            return name is null ? null : (GridAxisEdits.AddArc(shared, points[0], points[1], points[2], name, options), block);
         }
 
         /// <summary>Bấm gần một trục (mọi lưới trong không gian hiện tại) → lưới đó + mã trục + điểm bấm (UCS); trượt → null + báo.</summary>
-        private static (PlacedGrid Placed, string AxisId, Point3d At)? PickAxis(Editor ed, List<(ObjectId Id, PlacedGrid Grid)> blocks, ProjectSettings settings,
+        private static (ObjectId Block, PlacedGrid Placed, string AxisId, Point3d At)? PickAxis(Editor ed, List<(ObjectId Id, PlacedGrid Grid)> blocks, ProjectSettings settings,
             double radius, string prompt)
         {
             PromptPointResult picked = ed.GetPoint(prompt);
@@ -333,11 +468,11 @@ namespace TPArch.Module.Project.Commands
 
             Point3d w = picked.Value.TransformBy(ed.CurrentUserCoordinateSystem);
             var at = new Vector2(w.X, w.Y);
-            PlacedGrid grid = blocks.OrderBy(b => Distance(b.Grid, settings, at)).First().Grid; // lưới gần điểm bấm nhất
+            (ObjectId block, PlacedGrid grid) = blocks.OrderBy(b => Distance(b.Grid, settings, at)).First(); // lưới gần điểm bấm nhất
             string? axisId = GridAxisEdits.NearestAxis(grid.Layout(0, settings.Grid), at, radius);
             if (axisId != null)
             {
-                return (grid, axisId, picked.Value);
+                return (block, grid, axisId, picked.Value);
             }
 
             ed.WriteMessage("\nTP-Arch: không có trục nào gần điểm bấm — bấm sát nét trục.");
@@ -348,11 +483,11 @@ namespace TPArch.Module.Project.Commands
         private static (GridAnchor Anchor, Vector2 Local)? PickAnchor(Editor ed, PlacedGrid placed, GridSystem shared, double radius, GridLayoutOptions options,
             string prompt, Point3d? basePoint, bool allowFree = true) =>
             PickAnchorIn(ed, new List<(ObjectId Id, PlacedGrid Grid)> { (ObjectId.Null, placed) }, null, shared, radius, options, prompt, basePoint, allowFree)
-                is (GridAnchor anchor, Vector2 local, PlacedGrid _) ? (anchor, local) : ((GridAnchor, Vector2)?)null;
+                is (GridAnchor anchor, Vector2 local, PlacedGrid _, ObjectId _) ? (anchor, local) : ((GridAnchor, Vector2)?)null;
 
         /// <summary>Như <see cref="PickAnchor"/>, lưới = lưới gần điểm bấm nhất trong <paramref name="blocks"/> (bản vẽ có nhiều mặt bằng).</summary>
-        private static (GridAnchor Anchor, Vector2 Local, PlacedGrid Placed)? PickAnchorIn(Editor ed, List<(ObjectId Id, PlacedGrid Grid)> blocks,
-            ProjectSettings? settings, GridSystem shared, double radius, GridLayoutOptions options, string prompt, Point3d? basePoint, bool allowFree = true)
+        private static (GridAnchor Anchor, Vector2 Local, PlacedGrid Placed, ObjectId Block)? PickAnchorIn(Editor ed, List<(ObjectId Id, PlacedGrid Grid)> blocks,
+            ProjectSettings? settings, GridSystem common, double radius, GridLayoutOptions options, string prompt, Point3d? basePoint, bool allowFree = true)
         {
             var ask = new PromptPointOptions(prompt);
             if (basePoint.HasValue)
@@ -369,14 +504,14 @@ namespace TPArch.Module.Project.Commands
 
             Point3d w = picked.Value.TransformBy(ed.CurrentUserCoordinateSystem);
             var world = new Vector2(w.X, w.Y);
-            PlacedGrid placed = blocks.Count == 1 || settings is null
-                ? blocks[0].Grid
-                : blocks.OrderBy(b => Distance(b.Grid, settings, world)).First().Grid;
+            (ObjectId block, PlacedGrid placed) = blocks.Count == 1 || settings is null
+                ? blocks[0]
+                : blocks.OrderBy(b => Distance(b.Grid, settings, world)).First();
             Vector2 local = placed.ToLocal(world);
-            GridAnchor? node = GridAxisEdits.SnapNode(GridLayout.Compute(shared, options), local, radius, out Vector2 snapped);
+            GridAnchor? node = GridAxisEdits.SnapNode(GridLayout.Compute(placed.Source(common), options), local, radius, out Vector2 snapped);
             if (node != null)
             {
-                return (node, snapped, placed);
+                return (node, snapped, placed, block);
             }
 
             if (!allowFree)
@@ -386,7 +521,7 @@ namespace TPArch.Module.Project.Commands
             }
 
             ed.WriteMessage("\nTP-Arch: không hút nút — trục đi qua điểm cố định (không đi theo lưới).");
-            return (GridAnchor.AtPoint(local.X, local.Y), local, placed);
+            return (GridAnchor.AtPoint(local.X, local.Y), local, placed, block);
         }
 
         private static string? AskName(Editor ed, string suggestion)

@@ -31,107 +31,42 @@ namespace TPArch.Module.Project.ViewModels
     }
 
     /// <summary>
-    /// Tab "Triển khai" (TK3; workflow v2 08/11): nút chính Triển khai phòng (bấm vào trong phòng → bộ theo mẫu đang chọn); danh sách mẫu chọn MỘT CHẠM — dòng
-    /// chọn = mẫu đang dùng (<see cref="RoomDeployPresetSet.DefaultName"/>, ghi ngay vào file mẫu trên máy); xóa mẫu. Nút chỉ gửi lệnh TPA_*; mẫu đọc / ghi qua
+    /// Khối "Mẫu phòng" của tab ghép Triển khai (TK3; workflow v2 08/11; V2 06/12 — nút Triển khai phòng / trần / chuẩn hóa xref chuyển sang bảng Core
+    /// CommandPlacements, trạng thái nút báo qua ITpaHost.AddCommandState): danh sách mẫu chọn MỘT CHẠM — dòng chọn = mẫu đang dùng (<see cref="RoomDeployPresetSet.DefaultName"/>, ghi ngay vào file mẫu trên máy); xóa mẫu. Nút chỉ gửi lệnh TPA_*; mẫu đọc / ghi qua
     /// <see cref="IRoomDeployPresetStore"/>. Phòng từ polyline / Tường bao bỏ khỏi tab (còn trên ribbon; trong lệnh gõ C để chọn polyline).
     /// </summary>
     public sealed class DeployTabViewModel : ObservableObject
     {
-        private readonly ICommandSender _commands;
         private readonly IRoomDeployPresetStore _store;
+        private readonly IRoomDeployFiles? _files;
         private string _message = string.Empty;
         private DeployPresetItem? _active;
         private bool _loading;
 
-        public DeployTabViewModel(ICommandSender commands, IRoomDeployPresetStore store)
+        public DeployTabViewModel(IRoomDeployPresetStore store, IRoomDeployFiles? files = null)
         {
-            _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _store = store ?? throw new ArgumentNullException(nameof(store));
-            DeployCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.RoomDeploy));
-            UpdateCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.ViewUpdate));
+            _files = files;
             ReloadCommand = new RelayCommand(Reload);
-            CeilingStepCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingStep));
-            CeilingCurtainCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingCurtain));
-            CeilingLedCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingLed));
-            CeilingApplyCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingApply));
-            XrefOpenCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalize));
-            XrefScopeCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefScope));
-            XrefWallsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefWalls));
-            XrefDoorsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefDoors));
-            XrefSeenCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefSeen));
-            XrefColumnsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefColumns));
-            XrefGridCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefGrid));
-            XrefDoneCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalizeDone));
-            XrefCancelCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalizeCancel));
-            XrefUpdateCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefUpdate));
-            XrefUiState.Changed += (sender, args) =>
-            {
-                OnPropertyChanged(nameof(CanUpdateXref));
-                OnPropertyChanged(nameof(XrefUpdateText));
-            };
-            CeilingUiState.Changed += (sender, args) =>
-            {
-                OnPropertyChanged(nameof(CanApplyCeiling));
-                OnPropertyChanged(nameof(CeilingModeText));
-                OnPropertyChanged(nameof(IsDrawingCeiling));
-            };
             DeleteCommand = new RelayCommand(p => Delete(p as DeployPresetItem));
+            DuplicateCommand = new RelayCommand(p => Duplicate(p as DeployPresetItem));
+            ImportCommand = new RelayCommand(Import, () => _files != null);
+            ExportCommand = new RelayCommand(Export, () => _files != null);
             Reload();
         }
 
-        public ICommand DeployCommand { get; }
-
-        public ICommand UpdateCommand { get; }
-
         public ICommand ReloadCommand { get; }
 
-        public ICommand CeilingStepCommand { get; }
-
-        public ICommand CeilingCurtainCommand { get; }
-
-        public ICommand CeilingLedCommand { get; }
-
-        public ICommand CeilingApplyCommand { get; }
-
-        /// <summary>Mặt bằng xref (spec project/xref-normalize.md): mở xref thành tab / tường từ nét / Xong / Hủy.</summary>
-        public ICommand XrefOpenCommand { get; }
-
-        /// <summary>Phạm vi chuẩn hóa: khung / đa giác, xóa đối tượng nằm trọn ngoài (02/12).</summary>
-        public ICommand XrefScopeCommand { get; }
-
-        public ICommand XrefWallsCommand { get; }
-
-        public ICommand XrefDoorsCommand { get; }
-
-        /// <summary>Nét thấy chuẩn từ nét đối tác (bệ cửa sổ, lan can… — chốt 01/12).</summary>
-        public ICommand XrefSeenCommand { get; }
-
-        /// <summary>Cột tool từ hình kín của đối tác (X4).</summary>
-        public ICommand XrefColumnsCommand { get; }
-
-        /// <summary>Lưới trục tool từ nét + bóng trục đối tác (X4).</summary>
-        public ICommand XrefGridCommand { get; }
-
-        public ICommand XrefDoneCommand { get; }
-
-        public ICommand XrefCancelCommand { get; }
-
-        /// <summary>Ghi sửa cửa làm trên hình triển khai vào file xref (02/12).</summary>
-        public ICommand XrefUpdateCommand { get; }
-
-        /// <summary>Có sửa chờ ghi vào xref (nút chỉ sáng khi đó).</summary>
-        public bool CanUpdateXref => XrefUiState.Pending > 0;
-
-        public string XrefUpdateText => CanUpdateXref ? $"Cập nhật xref ({XrefUiState.Pending})" : "Cập nhật xref";
-
-        /// <summary>Có nét trần vẽ / sửa chưa cập nhật (nút ✓ chỉ sáng khi đó).</summary>
-        public bool CanApplyCeiling => CeilingUiState.Pending;
-
-        public bool IsDrawingCeiling => CeilingUiState.Mode.Length > 0;
-
-        public string CeilingModeText => IsDrawingCeiling ? "Đang vẽ: " + CeilingUiState.Mode + " — dùng lệnh CAD. Bấm lại nút để thôi." : string.Empty;
-
         public ICommand DeleteCommand { get; }
+
+        /// <summary>Nhân bản một mẫu (V6-8: quản lý mẫu chuyển từ bảng Triển khai phòng về đây).</summary>
+        public ICommand DuplicateCommand { get; }
+
+        /// <summary>Nhập mẫu từ file .json (thêm vào mẫu trên máy).</summary>
+        public ICommand ImportCommand { get; }
+
+        /// <summary>Xuất mọi mẫu ra file .json (gửi đồng nghiệp).</summary>
+        public ICommand ExportCommand { get; }
 
         /// <summary>Dòng đầu "Thiết lập lần trước" + các mẫu trên máy.</summary>
         public ObservableCollection<DeployPresetItem> Presets { get; } = new ObservableCollection<DeployPresetItem>();
@@ -149,16 +84,11 @@ namespace TPArch.Module.Project.ViewModels
                     return;
                 }
 
-                OnPropertyChanged(nameof(ActiveText));
                 Change(set => set.DefaultName = value.Name, reload: false); // dòng đang chọn giữ nguyên, không dựng lại danh sách
             }
         }
 
         /// <summary>Dòng mờ dưới nút chính: mẫu sẽ áp khi bấm vào trong phòng.</summary>
-        public string ActiveText => _active is null || !_active.IsPreset
-            ? "Theo thiết lập lần trước."
-            : $"Mẫu \"{_active.Name}\"" + (_active.RoomName.Length > 0 ? $" · phòng mới: {_active.RoomName}." : ".");
-
         public string Message
         {
             get => _message;
@@ -186,7 +116,6 @@ namespace TPArch.Module.Project.ViewModels
             }
 
             OnPropertyChanged(nameof(HasPresets));
-            OnPropertyChanged(nameof(ActiveText));
         }
 
         private void Delete(DeployPresetItem? item)
@@ -194,6 +123,53 @@ namespace TPArch.Module.Project.ViewModels
             if (item != null && item.IsPreset && Change(set => RoomDeployPresetRules.Delete(set, item.Name)))
             {
                 Toasts.Success($"Đã xóa mẫu \"{item.Name}\"");
+            }
+        }
+
+        private void Duplicate(DeployPresetItem? item)
+        {
+            string copied = string.Empty;
+            if (item != null && item.IsPreset
+                && Change(set => copied = RoomDeployPresetRules.Duplicate(set, item.Name)?.Name ?? string.Empty) && copied.Length > 0)
+            {
+                Toasts.Success($"Đã nhân bản thành \"{copied}\"");
+            }
+        }
+
+        private void Import()
+        {
+            string? path = _files?.PickImport();
+            if (path is null)
+            {
+                return;
+            }
+
+            int added = 0;
+            if (Change(set => added = _store.Import(set, path)))
+            {
+                Toasts.Success($"Đã nhập {added} mẫu");
+            }
+        }
+
+        private void Export()
+        {
+            string? path = _files?.PickExport("mau-trien-khai-phong.json");
+            if (path is null)
+            {
+                return;
+            }
+
+            try
+            {
+                RoomDeployPresetSet set = _store.Load();
+                _store.Export(set, path);
+                Message = string.Empty;
+                Toasts.Success($"Đã xuất {set.Presets.Count} mẫu");
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                Message = "Không xuất được mẫu: " + ex.Message;
+                Toasts.Error("Không xuất được mẫu");
             }
         }
 
@@ -210,6 +186,7 @@ namespace TPArch.Module.Project.ViewModels
             catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
             {
                 Message = "Không lưu được mẫu: " + ex.Message;
+                Toasts.Error("Không lưu được mẫu");
                 ok = false;
             }
 

@@ -65,7 +65,54 @@ namespace TPArch.Core.Project
         [DataMember(Name = "solids", Order = 12)]
         public bool ShowSolids { get; set; }
 
+        /// <summary>
+        /// Đường cắt GÃY (V6-2): đỉnh x0, y0, x1, y1… (toạ độ thật). Rỗng = đường thẳng Start → End. Có gãy thì Start / End = đường thẳng tương đương
+        /// (<see cref="SectionPaths.Equivalent"/>) cho vạch cos / trục / tên.
+        /// </summary>
+        [DataMember(Name = "path", Order = 13, EmitDefaultValue = false)]
+        public List<double> Path { get; set; } = null!;
+
+        /// <summary>Mặt bằng đã quét dùng cho mặt cắt (V6-3, <see cref="PlanScan.Id"/>). Rỗng = cách cũ (mọi tầng theo lưới trục).</summary>
+        [DataMember(Name = "plans", Order = 14, EmitDefaultValue = false)]
+        public List<string> PlanIds { get; set; } = null!;
+
         public bool IsElevation => SectionKinds.IsElevation(Kind);
+
+        /// <summary>Đỉnh đường cắt (≥ 2 điểm): <see cref="Path"/> nếu có, không thì Start → End.</summary>
+        public List<Vector2> PathPoints
+        {
+            get
+            {
+                var points = new List<Vector2>();
+                for (int i = 0; Path != null && i + 1 < Path.Count; i += 2)
+                {
+                    points.Add(new Vector2(Path[i], Path[i + 1]));
+                }
+
+                return points.Count >= 2 ? points : new List<Vector2> { Start, End };
+            }
+        }
+
+        /// <summary>Ghi đường cắt: gãy (≥ 3 điểm) → <see cref="Path"/> + Start / End tương đương; thẳng → Start / End, Path rỗng.</summary>
+        public void SetPath(IReadOnlyList<Vector2> points)
+        {
+            if (points is null || points.Count < 2)
+            {
+                return;
+            }
+
+            if (SectionPaths.IsStepped(points))
+            {
+                Path = points.SelectMany(p => new[] { p.X, p.Y }).ToList();
+                (Vector2 start, Vector2 end) = SectionPaths.Equivalent(points);
+                (StartX, StartY, EndX, EndY) = (start.X, start.Y, end.X, end.Y);
+            }
+            else
+            {
+                Path = new List<double>();
+                (StartX, StartY, EndX, EndY) = (points[0].X, points[0].Y, points[points.Count - 1].X, points[points.Count - 1].Y);
+            }
+        }
 
         public Vector2 Start => new Vector2(StartX, StartY);
 
@@ -77,7 +124,12 @@ namespace TPArch.Core.Project
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context) => Kind ??= SectionKinds.Section;
+        private void OnDeserialized(StreamingContext context)
+        {
+            Kind ??= SectionKinds.Section;
+            Path ??= new List<double>();
+            PlanIds ??= new List<string>();
+        }
 
         private void SetDefaults()
         {
@@ -87,6 +139,8 @@ namespace TPArch.Core.Project
             LookLeft = true;
             Kind = SectionKinds.Section;
             ShowSolids = true;
+            Path = new List<double>();
+            PlanIds = new List<string>();
         }
     }
 
@@ -115,11 +169,37 @@ namespace TPArch.Core.Project
         [DataMember(Name = "kind", Order = 5, EmitDefaultValue = false)]
         public string Kind { get; set; } = null!;
 
+        /// <summary>
+        /// Đường cắt GÃY (V6-2): đỉnh x0, y0, x1, y1… trong hệ của ký hiệu (gốc = điểm đầu, X = phương đầu — <see cref="SectionPaths.ToLocal"/>). Rỗng = thẳng dài
+        /// <see cref="Length"/>.
+        /// </summary>
+        [DataMember(Name = "path", Order = 6, EmitDefaultValue = false)]
+        public List<double> Path { get; set; } = null!;
+
+        /// <summary>Đỉnh cục bộ của đường cắt gãy (rỗng = thẳng).</summary>
+        public List<Vector2> LocalPath
+        {
+            get
+            {
+                var points = new List<Vector2>();
+                for (int i = 0; Path != null && i + 1 < Path.Count; i += 2)
+                {
+                    points.Add(new Vector2(Path[i], Path[i + 1]));
+                }
+
+                return points.Count >= 3 ? points : new List<Vector2>();
+            }
+        }
+
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context) => Kind ??= SectionKinds.Section;
+        private void OnDeserialized(StreamingContext context)
+        {
+            Kind ??= SectionKinds.Section;
+            Path ??= new List<double>();
+        }
 
         private void SetDefaults()
         {
@@ -127,6 +207,7 @@ namespace TPArch.Core.Project
             Name = string.Empty;
             LookLeft = true;
             Kind = SectionKinds.Section;
+            Path = new List<double>();
         }
     }
 

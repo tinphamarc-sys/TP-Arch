@@ -29,9 +29,9 @@
 
     <TextBlock Grid.Row="0" Text="Kiểu" Style="{StaticResource Lbl}" />
     <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Cell}">
-      <Button DockPanel.Dock="Right" Content="⚙" Style="{StaticResource Tpa.Button}" Command="{Binding TypesCommand}" Focusable="False"
-              Width="26" Height="26" Margin="4,0,0,0" Padding="0" ToolTip="Bảng kiểu sàn"
-              Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding TypesCommand}" Focusable="False" Margin="4,0,0,0" ToolTip="Bảng kiểu sàn">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Settings}" />
+      </Button>
       <ComboBox Style="{StaticResource Box}" ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}"
                 DropDownClosed="OnDropDownClosed" ToolTip="Kiểu sàn (mã + bề dày)">
         <ComboBox.ItemTemplate>

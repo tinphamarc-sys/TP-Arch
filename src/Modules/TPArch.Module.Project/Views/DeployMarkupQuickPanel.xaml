@@ -206,6 +206,20 @@
       </UniformGrid>
     </Border>
 
+    <!-- Hướng nhìn = tay cầm của bộ (V6-8): thiết lập cả bộ (mẫu, mặt bằng thêm, cấu tạo, hiển thị, khổ giấy…) + thêm ô cửa nền đối tác — thay bảng Triển khai phòng -->
+    <DockPanel Margin="0,6,0,0" Visibility="{Binding IsElevation, Converter={StaticResource BoolToVisibility}}">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding AddOpeningCommand}" Focusable="False" ToolTip="Thêm ô cửa"
+              Margin="6,0,0,0">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Door}" />
+      </Button>
+      <Button Style="{StaticResource Tpa.Button}" Command="{Binding SettingsCommand}" Focusable="False" HorizontalAlignment="Left" ToolTip="Mẫu, cấu tạo, khổ giấy…">
+        <StackPanel Orientation="Horizontal">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Settings}" />
+          <TextBlock Text="Thiết lập bộ" Margin="5,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </DockPanel>
+
     <!-- Trích đoạn: hiện / ẩn nét đứt của phòng (V4b — nét đứt ẩn thì không bấm được, nên bật lại từ đây) + đánh số lại -->
     <DockPanel Margin="0,6,0,0" Visibility="{Binding IsCallout, Converter={StaticResource BoolToVisibility}}">
       <Button DockPanel.Dock="Left" Command="{Binding ToggleBoxCommand}" Focusable="False" Margin="0,0,6,0"

@@ -22,6 +22,18 @@ namespace TPArch.Module.Walls.Commands
         [CommandMethod(WallCommandNames.DoorTypes)]
         public void DoorTypesCommand()
         {
+            try
+            {
+                DoorTypesCommandBody();
+            }
+            finally
+            {
+                TPArch.Cad.AutoCAD.CommandResume.Run(WallCommandNames.DoorTypes); // V3: bảng mở từ ⚙ của mini panel lúc vẽ → đóng bảng là vẽ tiếp
+            }
+        }
+
+        private void DoorTypesCommandBody()
+        {
             Run("thiết lập kiểu cửa", (doc, ed, settings) =>
             {
                 DoorTypeStore? store = WallsRuntime.DoorTypes;

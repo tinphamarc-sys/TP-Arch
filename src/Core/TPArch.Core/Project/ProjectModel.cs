@@ -293,6 +293,27 @@ namespace TPArch.Core.Project
             };
         }
 
+        /// <summary>
+        /// Tầng dùng để VẼ (vạch cos mặt cắt / mặt đứng…): bản vẽ đã có tầng → đúng các tầng đó; chưa có → hai vạch theo cao độ ⚙ Cài đặt (chân tường "Tầng 1", sàn trên
+        /// "Tầng 2") để lệnh vẫn chạy trên bản vẽ trống (vẽ trước, định nghĩa sau — ADR-0025). Chỉ để vẽ, KHÔNG ghi vào dữ liệu dự án.
+        /// </summary>
+        public static IReadOnlyList<BuildingLevel> EffectiveLevels(IReadOnlyList<BuildingLevel>? levels, LevelSettings? fallback)
+        {
+            if (levels != null && levels.Count > 0)
+            {
+                return levels;
+            }
+
+            LevelSettings f = fallback ?? new LevelSettings();
+            var result = new List<BuildingLevel> { new BuildingLevel("Tầng 1", f.WallBaseElevation) { Id = f.LevelId ?? string.Empty } };
+            if (f.UpperSlabElevation > f.WallBaseElevation + Tolerance.Length)
+            {
+                result.Add(new BuildingLevel("Tầng 2", f.UpperSlabElevation) { Id = string.Empty });
+            }
+
+            return result;
+        }
+
         /// <summary>Chữ cos (m, 3 số lẻ): ±0.000, +3.600, -0.450.</summary>
         public static string FormatCos(double elevationMm)
         {

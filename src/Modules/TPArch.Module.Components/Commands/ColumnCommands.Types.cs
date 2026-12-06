@@ -24,6 +24,18 @@ namespace TPArch.Module.Components.Commands
         [CommandMethod(ComponentCommandNames.ColumnTypes)]
         public void ColumnTypes()
         {
+            try
+            {
+                ColumnTypesBody();
+            }
+            finally
+            {
+                TPArch.Cad.AutoCAD.CommandResume.Run(ComponentCommandNames.ColumnTypes); // V3: bảng mở từ ⚙ của mini panel lúc vẽ → đóng bảng là vẽ tiếp
+            }
+        }
+
+        private void ColumnTypesBody()
+        {
             Run("thiết lập kiểu cột", (doc, ed, settings) =>
             {
                 ColumnTypeStore? store = ComponentsRuntime.ColumnTypes;

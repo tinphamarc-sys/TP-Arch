@@ -30,17 +30,23 @@
     </Grid.RowDefinitions>
 
     <TextBlock Grid.Row="0" Text="Đồ" Style="{StaticResource Lbl}" />
-    <ComboBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Box}" Margin="0,0,0,6" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}"
-              DropDownClosed="OnDropDownClosed" MaxDropDownHeight="420" ToolTip="Đồ dựng sẵn · thư viện cá nhân (%AppData%\TPArch\Furniture) · block trong bản vẽ">
-      <ComboBox.ItemTemplate>
-        <DataTemplate>
-          <StackPanel Orientation="Horizontal">
-            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,6,0" />
-            <TextBlock Text="{Binding Category}" Opacity="0.7" FontSize="11" />
-          </StackPanel>
-        </DataTemplate>
-      </ComboBox.ItemTemplate>
-    </ComboBox>
+    <!-- Thư mục thư viện cá nhân: icon cạnh ô Đồ (chuyển từ tab Nội thất cũ — V2 06/12) -->
+    <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,6">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding OpenLibraryCommand}" ToolTip="Thư mục thư viện" Margin="4,0,0,0">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Library}" />
+      </Button>
+      <ComboBox Style="{StaticResource Box}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}"
+                DropDownClosed="OnDropDownClosed" MaxDropDownHeight="420" ToolTip="Đồ dựng sẵn · thư viện cá nhân (%AppData%\TPArch\Furniture) · block trong bản vẽ">
+        <ComboBox.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,6,0" />
+              <TextBlock Text="{Binding Category}" Opacity="0.7" FontSize="11" />
+            </StackPanel>
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+    </DockPanel>
     <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Info}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,6" />
 
     <TextBlock Grid.Row="2" Text="B × S (mm)" Style="{StaticResource Lbl}" />
