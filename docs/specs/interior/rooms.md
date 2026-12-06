@@ -16,6 +16,8 @@ mặc định cao tầng − 400, tối thiểu 2200), FloorFinish / WallFinish 
 
 - Nét = HAI MẶT lõi của mọi tường cùng tầng (tường chưa có tầng cũng tính; gấp khúc / khép kín). Cửa không làm hở phòng (tính theo đường
   tường, không theo nét đã cắt cửa). Lớp trát chưa trừ (thông thủy theo lõi).
+- Tường vùng tự do (tường xref bám nét gốc — xiên, bậc; spec project/xref-normalize câu 12) → nét = ĐƯỜNG BAO THẬT của tường, không phải trục ± nửa bề dày
+  trung bình (04/12, ảnh thử ABC: biên phòng xiên lệch vào phòng tới 140 mm → mặt cắt sàn / trần / dim dừng hụt, hở khe với tường cắt).
 - `RegionFinder` (dùng chung với sàn R3c): kéo dài nét = bề dày tường lớn nhất, tách tại giao điểm, bỏ nhánh cụt, vùng kín nhỏ nhất chứa
   điểm tag.
 

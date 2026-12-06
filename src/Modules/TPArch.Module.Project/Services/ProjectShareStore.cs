@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Core.Grids;
 using TPArch.Core.Persistence;
@@ -88,7 +89,7 @@ namespace TPArch.Module.Project.Services
         {
             try
             {
-                string name = doc.IsNamedDrawing ? doc.Database.Filename ?? string.Empty : string.Empty; // chưa lưu: Filename là file mẫu .dwt
+                string name = doc.IsNamedDrawing ? doc.Name ?? string.Empty : string.Empty; // chưa lưu: tên tạm; Database.Filename sau lưu tự động là file .sv$ trong Temp
                 return name.Length > 0 && File.Exists(name) ? name : string.Empty;
             }
             catch (System.Exception)
@@ -177,7 +178,7 @@ namespace TPArch.Module.Project.Services
                                 continue;
                             }
 
-                            string path = XrefNormalize.Resolve(record.PathName ?? string.Empty, db.Filename);
+                            string path = XrefFiles.Locate(record, db);
                             using (Transaction xtr = xdb.TransactionManager.StartOpenCloseTransaction())
                             {
                                 DateTime changed = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;

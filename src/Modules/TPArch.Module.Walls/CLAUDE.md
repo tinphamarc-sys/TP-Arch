@@ -247,6 +247,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   `TPA_WALL_AROUND`, kiểu tường chọn trên bảng), `EditOpening` (rộng → `OpeningSync.ResizedCenter` giữ nách gần, cao, bậu), danh sách kiểu tường; mỗi lần gọi `Render` + `AutoJoin`.
 - 07/11: tường DỪNG Ở MẶT CỘT — `WallRenderer.Compute(wall, spaceId)` gọi Core `WallColumnCut.Apply` với cột cùng tầng (`WallCutters.Columns`); `Services/WallColumnRefresher`
   (đăng ký `WallCutters`) vẽ lại tường chạm cột khi module Cấu kiện đặt / dời / xóa cột. Spec components/columns.md.
+  04/12: tường còn mã tầng tạm `legacy-level-…` (vẽ trước khi có khung tầng) vẫn bị cột mã tầng thật cắt (`WallColumnCut.SameLevel`) — tường đã vẽ cần ⟳ (TPA_WALL_REGEN).
 
 ## Tường nét rời W4 / W4b (ADR-0021, đã code 11/11 — spec walls/wall-loose.md "Ghi chú W4", "Ghi chú W4b")
 

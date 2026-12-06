@@ -169,5 +169,34 @@ namespace TPArch.Core.Tests.Project
             Assert.Empty(SectionRules.AxisCrossings(grid, start, end));
             Assert.Equal(new[] { "1", "2", "3" }, SectionRules.AxisCrossings(grid, start, end, extendAxes: true).Select(c => c.Name).ToArray());
         }
+
+        [Fact]
+        public void Occluder_Wall_Hides_Column_Behind_It_And_Draws_Nothing_Itself()
+        {
+            // Người dùng 04/12: cột nằm sau tường trên mặt bằng → mặt cắt không được thấy nét cột. Nhìn về -Y: tường (y -1500…-1700) trước cột (y -2000…-2300).
+            static List<Vector2> Box(double x0, double y0, double x1, double y1) => new List<Vector2> { new Vector2(x0, y0), new Vector2(x1, y0), new Vector2(x1, y1), new Vector2(x0, y1) };
+            var column = new SectionSolid(SolidKinds.Column, Box(4000, -2300, 4300, -2000), 0, 3300);
+            var wall = new SectionSolid(SolidKinds.Wall, Box(0, -1700, 10000, -1500), 0, 3300);
+
+            SectionDrawing open = SectionCutter.Build(Start, End, false, new[] { column });
+            SectionDrawing hidden = SectionCutter.Build(Start, End, false, new[] { column }, occluders: new[] { wall });
+
+            Assert.NotEmpty(open.Beyond);
+            Assert.Empty(hidden.Beyond); // tường che hết, bản thân tường (chỉ che) không có nét
+            Assert.Empty(hidden.Cuts);
+        }
+
+        [Fact]
+        public void Long_Slanted_Wall_Does_Not_Hide_Column_Jutting_In_Front_Of_It()
+        {
+            // ABC 04/12 ("cột mb lòi ra khỏi tường mà mặt cắt không thấy"): tường dài xiên — đầu gần nằm TRƯỚC mặt cột, nhưng ngay chỗ cột mặt tường nằm SAU mặt cột.
+            // Nhìn về -Y: mặt tường từ độ sâu 1000 (x = 0) tới 1200 (x = 10000); cột x 8000…8400, mặt trước sâu 1150 (mặt tường chỗ đó ≈ 1160–1168).
+            var wall = new SectionSolid(SolidKinds.Wall, new List<Vector2> { new Vector2(0, -1000), new Vector2(10000, -1200), new Vector2(10000, -1400), new Vector2(0, -1200) }, 0, 3300);
+            var column = new SectionSolid(SolidKinds.Column, new List<Vector2> { new Vector2(8000, -1400), new Vector2(8400, -1400), new Vector2(8400, -1150), new Vector2(8000, -1150) }, 0, 3300);
+
+            SectionDrawing drawing = SectionCutter.Build(Start, End, false, new[] { column }, occluders: new[] { wall });
+
+            Assert.NotEmpty(drawing.Beyond);
+        }
     }
 }

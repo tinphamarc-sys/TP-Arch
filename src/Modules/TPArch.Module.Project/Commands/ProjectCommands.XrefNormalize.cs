@@ -121,7 +121,13 @@ namespace TPArch.Module.Project.Commands
 
             _xrefTab = null;
             Database db = master.Database;
-            string path = XrefNormalize.Resolve(stored, db.Filename);
+            // File AutoCAD đang nạp cho xref này (không tính từ Database.Filename — sau lưu tự động nó là file .sv$ trong Temp); xref đã gỡ → theo đường dẫn lưu.
+            string path = master.ReadOnly(tr => XrefFiles.Locate(tr, db, block));
+            if (path.Length == 0)
+            {
+                path = XrefNormalize.Resolve(stored, XrefFiles.HostPath(db));
+            }
+
             if (!File.Exists(path))
             {
                 ed.WriteMessage($"\nTP-Arch: không thấy file xref \"{path}\" — tải lại xref (XREF › Reload) rồi chạy lại.");

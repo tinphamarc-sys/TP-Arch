@@ -38,6 +38,38 @@ spec `docs/specs/ui/free-drawing.md`, ADR-0025, AGENTS mục 34 (vẽ trước �
 thanh icon 7 ô). **Việc tiếp theo: V1 — gỡ ràng buộc** (spec mục 5: ~25 chỗ "chưa có … trước" + `GridAxisSync` từ chối → kéo về + tầng bắt buộc); rồi V2 → V3 → V4 → V6
 → V5 → V7 → V8 → V9, mỗi chặng một PR. PR #74 (`claude/xclip-xref`, dim hướng gần hơn + đường dẫn xref) vẫn chờ người dùng thử / merge.
 
+**(04/12, lượt 8 — ảnh "Không thấy file xref …\Temp\ABC_MB_T1_XREF.dwg", "thống nhất file tổng và file xref load vào, đúng đường dẫn")** (nhánh `claude/xclip-xref`).
+Gốc: `Database.Filename` của file tổng sau khi AutoCAD lưu tự động = file `.sv$` trong Temp (thấy `ABC_HOUSE_1_18543_….sv$` 16:31) → xref tương đối tính từ Temp. Mọi lệnh xref
+giờ tìm file qua MỘT chỗ `TPArch.Cad.AutoCAD.Interop.XrefFiles.Locate` (file AutoCAD đang nạp = database xref → đường dẫn lưu tính từ `Document.Name` → `FindFile`):
+mở tab chuẩn hóa, ghi sửa cửa vào xref, bộ dữ liệu chung (`ProjectShareStore.PathOf` dùng `Document.Name`). Build 2021 + 2025; chưa chạy AutoCAD — F 1353.
+
+**(04/12, lượt 7 — "bổ sung dim lớp trong cùng … dim nét tường, thấy, cửa, ưu tiên hướng gần hơn")** (nhánh `claude/xclip-xref`). Hỏi 1 câu → mặt bằng
+chiếu ra HÀNG NGOÀI VIỀN. Core: `PlanDims.Stations` nhận mọi cửa + mép gấp khúc (`RoomDeployRules.PlanJogs`, tới mặt vữa) theo phía gần hơn; mặt cắt `SeenEdgeStations` (mép đứng
+thấy) + cửa / nét gần trần → hàng trên (`topXs`, hàng trên không chép hàng dưới), cao cửa thấy → trái / phải theo phía cửa. Test 1838, build 2021 + 2025; chưa chạy AutoCAD — F 1351–1352.
+
+**(04/12, lượt 6 — ảnh ABC "FIX LỖI MC": mặt cắt B sàn / trần dừng hụt, khe với tường cắt)** (nhánh `claude/xclip-xref`). Gốc: biên phòng
+dò theo `RoomRules.FaceLines` = trục ± nửa bề dày TRUNG BÌNH — với tường vùng tự do xref (`a20d1397`, mặt trong ngang 108199,7, mặt ngoài xiên) ra nét xiên lệch vào phòng
+0–140 mm; mặt cắt lấy sàn / trần / dim theo biên phòng, tường cắt theo hình thật → hở khe. Sửa: `FaceLines` của tường `IsFree` = đường bao thật. Biên phòng ABC dò lại bám
+108199,7 + bậc 200 góc cột. Người dùng cần Cập nhật phòng rồi ⟳ triển khai. Test 1836, build 2021 + 2025; chưa chạy AutoCAD — chờ F 1350.
+
+**(04/12, lượt 5 — "cột mb lòi ra khỏi tường mà kc k thấy", bản vẽ ABC)** (nhánh `claude/xclip-xref`). `SectionCutter.Build`: vật che (tường) che khối theo độ sâu nhỏ nhất
+của PHẦN đáy tường trong dải trạm của khối (`DepthIn`), không lấy điểm gần nhất của cả tường — tường xiên / bậc của ABC (`a20d1397`) che mất cột `693f1da4` nhô 52 mm. Kiểm bằng dữ
+liệu xref ABC: cột nhô hiện đủ cao, cột nằm trong tường vẫn ẩn. Test 1835, build 2021 + 2025; chưa chạy AutoCAD — chờ F 1349 (+ 1344–1348).
+
+**(04/12, lượt 4 — ảnh thử KIMTON: mặt cắt B tường cắt đè cửa / trần, "ngón" viền, hatch tường xuyên cột + yêu cầu khử nét khuất)** (nhánh `claude/xclip-xref`).
+(1) Core `RoomDeployRules.HideBehindCuts` (cuối `Section`): khối cắt lồi (tường / vữa / cột / dầm / sàn / lanh tô) che nét thấy, cửa thấy, đồ, len / phào, lớp sàn / trần, hatch ty treo — polyline bị che thành
+polyline hở, giữ nét đo; nút "Nét khuất" panel viền (`HiddenLinePart`, mặc định ẩn) → phần bị che + cột / dầm sau tường = nét đứt; (2) `RemoveDuplicateLines` gộp nét thẳng hàng cùng cấu kiện
+(`MergeCollinear`); (3) `Straighten` bước (0) lấp khe hẹp ≤ 600 thọc vào phòng (cột nhô); (4) `WallColumnCut.SameLevel`: một bên mã tầng tạm `legacy-level-…` = cùng tầng (xref KIMTON: 53 tường
+mã tạm, 20 cột mã thật). Test 1834, build 2021 + 2025; chưa chạy AutoCAD — chờ F 1344–1348.
+
+**(04/12, lượt 3 — người dùng thử PR #74: "DIM LỖI", đường bao gãy, nét cột đâm xuyên sàn)** (nhánh `claude/xclip-xref`). (1) `RoomGeometry.AxisAngle` = phương có
+TỔNG chiều dài cạnh lớn nhất (không còn theo một cạnh dài nhất xiên 1,13°); (2) `DeployMarkupRules.Straighten`: bậc + tường xiên ≤ 10° gộp thành MỘT cạnh song song tường (thay
+luật 27/11 kéo về phương chính); (3) mặt cắt: tường cùng tầng là vật che (`SectionCutter.Build(occluders:)`) — cột / dầm sau tường không ra nét thấy; nét thấy cắt ở `seenTop`
+(đáy trần, không trần → đáy sàn trên). Test 1829, build 2021 + 2025; chưa chạy AutoCAD — chờ F 1341–1343.
+
+**(04/12, lượt 2): mặt bằng triển khai trên xref thiếu bản chèn "InvalidInput"** (nhánh `claude/xclip-xref`). Gốc: đường bao phòng còn cạnh 0,0014 mm / đỉnh gần thẳng hàng →
+XCLIP từ chối. Sửa: Core `DeployMarkupRules.Tidy` cuối `BoundaryOutline` + `Clip` sai số 0,5 mm. Test 1826, build 2021 + 2025; AI dựng lại đường bao mọi vùng của xref ABC trong test tạm — chưa chạy AutoCAD, chờ F 1340.
+
 **(04/12): triển khai phòng mặc định không vẽ mặt bằng lát sàn** (nhánh `claude/khong-lat-san`, thay PR #70 người dùng đã đóng). Bộ mới: bỏ chọn sẵn kịch bản
 lớp phủ sàn (`RoomDeployDialogViewModel.UncheckTemplates`) cả bấm nhanh lẫn bảng; bộ đã có giữ nguyên. Build 2021 + 2025; chờ F 1339.
 

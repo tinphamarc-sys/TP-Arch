@@ -138,6 +138,11 @@ namespace TPArch.Core.Tests.Walls
             Assert.True(WallColumnCut.SameLevel("", "L1"));
             Assert.True(WallColumnCut.SameLevel("L1", null));
             Assert.False(WallColumnCut.SameLevel("L1", "L2"));
+
+            // Tường còn mã tầng tạm (vẽ trước khi có khung tầng), cột mã thật — cùng một sàn (xref KIMTON 04/12); hai mã tạm khác nhau vẫn là hai tầng.
+            Assert.True(WallColumnCut.SameLevel("legacy-level-1", "0b003098-e22c-4e5b-9206-e0255705f277"));
+            Assert.True(WallColumnCut.SameLevel("0b003098", "legacy-level-2"));
+            Assert.False(WallColumnCut.SameLevel("legacy-level-1", "legacy-level-2"));
         }
     }
 }

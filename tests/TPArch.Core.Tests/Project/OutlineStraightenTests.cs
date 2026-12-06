@@ -39,15 +39,32 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Straighten_Squares_Slanted_Edge_At_Outer_End()
+        public void Straighten_Keeps_Slanted_Wall_Edge_Parallel()
         {
-            // Cạnh dưới xiên nhẹ (tường ngoài xiên: lệch 330 trên 16700): thẳng ngang ở điểm thấp nhất.
+            // Người dùng 04/12 (thay quy định 27/11 kéo về phương chính): đường bao SONG SONG tường — cạnh dưới xiên giữ nguyên độ xiên.
             var outline = new List<Vector2> { P(0, -330), P(16700, 0), P(16700, 7000), P(0, 7000) };
 
             List<Vector2> result = DeployMarkupRules.Straighten(outline);
 
             Assert.Equal(4, result.Count);
-            Assert.All(result.Where(p => p.Y < 100), p => Assert.Equal(-330, p.Y, 6));
+            Assert.Contains(result, p => p.DistanceTo(P(0, -330)) < 1e-6);
+            Assert.Contains(result, p => p.DistanceTo(P(16700, 0)) < 1e-6);
+        }
+
+        [Fact]
+        public void Straighten_Joins_Jog_And_Slanted_Wall_Into_One_Parallel_Edge()
+        {
+            // Phòng P2 trên xref ABC (ảnh 04/12): đáy = đoạn ngang (đã nắn bậc) nối tường ngoài xiên 1,13° → gãy khúc; nay một nét song song tường xiên, bao trọn cả hai.
+            var outline = new List<Vector2> { P(-1894.5, -1678.3), P(-694.5, -1678.3), P(1705.5, -1630.9), P(1705.5, 1400.8), P(-1894.5, 1400.8) };
+
+            List<Vector2> result = DeployMarkupRules.Straighten(outline);
+
+            Assert.Equal(4, result.Count);
+            List<Vector2> bottom = result.Where(p => p.Y < 0).OrderBy(p => p.X).ToList();
+            Assert.Equal(2, bottom.Count);
+            Vector2 d = bottom[1] - bottom[0];
+            Assert.Equal((-1630.9 + 1678.3) / (1705.5 + 694.5), d.Y / d.X, 6); // cùng độ dốc tường xiên
+            Assert.All(outline.Where(p => p.Y < 0), p => Assert.True((p - bottom[0]).Cross(d.Normalized()) <= 1e-6)); // mọi đỉnh cũ nằm trong (không thu vào)
         }
 
         [Fact]
@@ -85,6 +102,61 @@ namespace TPArch.Core.Tests.Project
             Wall only = Assert.Single(outline);
             Assert.Equal(350, only.Thickness, 6);
             Assert.EndsWith(":o", only.Id);
+        }
+
+        [Fact]
+        public void Tidy_Drops_Hair_Edges_And_Near_Straight_Vertices()
+        {
+            // Đường bao phòng chữ L 50 m² trên xref ABC (04/12): sau nới / nắn còn cạnh 0,0014 mm + đỉnh lệch vài phần nghìn mm → XCLIP "InvalidInput".
+            var outline = new List<Vector2>
+            {
+                P(-6455.238, 3599.503), P(-6455.236, 3224.501), P(-6455.236, 449.48), P(-2505.241, 449.503), P(-2505.217, -3708.01), P(5194.785, -3707.966),
+                P(5694.81, -3707.966), P(5694.783, 1099.526), P(1594.795, 1099.503), P(1594.78, 3599.508), P(594.783, 3599.503), P(-2105.219, 3599.503), P(-2105.218, 3599.503),
+            };
+
+            List<Vector2> result = DeployMarkupRules.Tidy(outline);
+
+            Assert.Equal(8, result.Count); // chữ L có bậc: 8 góc thật
+            Assert.All(Enumerable.Range(0, result.Count), i => Assert.True(result[i].DistanceTo(result[(i + 1) % result.Count]) > 100));
+            Assert.InRange(System.Math.Abs(Polyline2.SignedArea(outline) - Polyline2.SignedArea(result)), 0, 100); // lệch < 100 mm² trên 62 m²
+            DeployPolyline rounded = DeployMarkupRules.Boundary(outline.Select(p => p * 0.5).ToList(), 0, 0, 150);
+            Assert.True(rounded.Points.Count >= 8);
+        }
+
+        [Fact]
+        public void Tidy_Keeps_Real_Corners_And_Small_Polygons()
+        {
+            var square = new List<Vector2> { P(0, 0), P(10, 0), P(10, 10), P(0, 10) };
+            Assert.Equal(4, DeployMarkupRules.Tidy(square).Count);
+            var triangle = new List<Vector2> { P(0, 0), P(1000, 0), P(0, 0.5) };
+            Assert.Equal(3, DeployMarkupRules.Tidy(triangle).Count); // dưới 4 đỉnh: không bỏ thêm
+        }
+
+        [Fact]
+        public void Straighten_Closes_Narrow_Pocket_Around_Column_Jutting_Into_Room()
+        {
+            // KIMTON (04/12, ảnh "ngón" viền): cột 900 × 300 nhô vào phòng từ tường trái — sau khi nới cạnh, khe quanh cột rộng 200, sâu 1000 → viền đi thẳng qua miệng khe.
+            var outline = new List<Vector2>
+            {
+                P(-7350, -355), P(-7350, -5880), P(-6350, -5880), P(-6350, -6080), P(-7350, -6080), P(-7350, -8050), P(3750, -8050), P(3750, -355),
+            };
+
+            List<Vector2> result = DeployMarkupRules.Tidy(DeployMarkupRules.Straighten(outline));
+
+            Assert.Equal(4, result.Count);
+            Assert.All(result, p => Assert.True(p.X <= -7350 + 1e-6 || p.X >= 3750 - 1e-6));
+        }
+
+        [Fact]
+        public void Straighten_Keeps_Wide_Recess_And_Outward_Bump()
+        {
+            // Khối WC / buồng thang chiếm góc (khe rộng 2000) giữ; phần lồi ra ngoài (hốc tường) không bao giờ bị cắt bỏ.
+            var recess = new List<Vector2> { P(0, 0), P(6000, 0), P(6000, 4000), P(3000, 4000), P(3000, 2000), P(1000, 2000), P(1000, 4000), P(0, 4000) };
+            Assert.Equal(8, DeployMarkupRules.Straighten(recess).Count);
+
+            var bump = new List<Vector2> { P(0, 0), P(6000, 0), P(6000, 4000), P(3400, 4000), P(3400, 5000), P(3000, 5000), P(3000, 4000), P(0, 4000) };
+            List<Vector2> result = DeployMarkupRules.Straighten(bump);
+            Assert.Contains(result, p => p.Y >= 5000 - 1e-6);
         }
     }
 }

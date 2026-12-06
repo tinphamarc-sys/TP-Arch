@@ -929,6 +929,20 @@ Chặng con (mỗi chặng một PR, thử được riêng):
 - Nét cửa trên mặt cắt = polyline liền mạch: ô cửa kín (đo được từng cạnh — `DeployPolyline.Measures`, đọc ngược `SectionMeasures.PolylineReadings`), khuôn / khung kín, cánh mở gãy một
   lần; nét kính khi tường cắt qua cửa sổ vẫn là một nét. Không vẽ bậu cửa sổ. Polyline mang `Role` (layer cửa) như nét rời.
 - Nét thấy của tường không bị cắt: chỉ vẽ mép THẤY được (`RoomDeployRules.SeenEdge` — mặt nhìn thấy đầu tiên hai bên mép khác chiều sâu > 5 mm); mép nằm sau mặt tường khác bỏ.
+- Quy luật hình chiếu (người dùng 04/12: "mb cột nằm sau tường nhưng mc lại thấy nét cột, nét thấy của tường cột trên mc chỉ kéo tới trần thạch cao, kiểu như trần thạch cao che lại"):
+  cột / dầm phía sau bị tường cùng tầng che (`SectionCutter.Build(occluders:)` — vật che không vẽ nét; tường che theo độ sâu của ĐOẠN tường ngay sau khối, không theo điểm gần nhất của cả tường — 04/12: cột nhô khỏi tường xiên vẫn thấy); nét thấy tường / cột / dầm dừng ở ĐÁY TRẦN (không trần → đáy sàn trên), không
+  đâm qua khoảng trần tới sàn.
+- **Hàng dim chi tiết trong cùng — dim nét tường, thấy, cửa theo HƯỚNG GẦN HƠN** (người dùng 04/12, ảnh MẶT BẰNG PHÒNG P1 chữ L + MẶT CẮT A / D: "bổ sung thêm dim lớp trong
+  cùng tự động trên mặt bằng và mặt cắt, dim nét tường, thấy, cửa … ưu tiên dim hướng gần hơn"; hỏi 1 câu → "Hàng ngoài viền"):
+  - mặt bằng: MỌI cửa và MỌI mép tường gấp khúc của phòng (cạnh biên thẳng góc phương dim, tới mặt hoàn thiện — `RoomDeployRules.PlanJogs`) chiếu ra hàng chi tiết NGOÀI
+    viền ở phía gần nó hơn (trên / dưới theo giữa cạnh, trái / phải tương tự) — không dim trong lòng phòng; trước chỉ dim cửa trên cạnh ngoài cùng;
+  - mặt cắt: hàng chi tiết dim thêm mép đứng THẤY trong lòng phòng (mép tường / cột / dầm phía sau, dài ≥ 100, không trùng tường cắt — `SeenEdgeStations`); cửa đi / ô thấp /
+    nét chạm sàn → hàng DƯỚI, ô / nét nằm gần trần hơn → hàng TRÊN (hàng trên không còn chép hàng dưới); cao cửa thấy (bậu, đầu cửa) → cột dim TRÁI hay PHẢI theo phía
+    cửa gần hơn (trước luôn bên trái).
+- Khử nét khuất theo khối cắt (người dùng 04/12, ảnh KIMTON "MẶT CẮT B" + yêu cầu HLR): mọi thứ không nằm trên mặt cắt ở PHÍA SAU nó → khối cắt (tường, vữa, cột, dầm, sàn, lanh tô)
+  che nét thấy, cửa thấy, đồ, len / phào; lớp sàn / trần / ty treo dừng ở mặt tường cắt (`RoomDeployRules.HideBehindCuts`). Mặc định bỏ hẳn phần bị che; panel viền hình có nút
+  "Nét khuất" (`HiddenLinePart`, mặc định tắt) → phần bị che + cột / dầm sau tường = nét đứt. Nét thẳng hàng chồng / nối tiếp của cùng cấu kiện gộp một nét (`MergeCollinear`).
+  Tường + cột cùng vật liệu KHÔNG gộp (mỗi cấu kiện một polyline kín để bấm ra mini panel — mục 30 AGENTS).
 - Dấu nguồn `|pline2811` → bộ cũ vẽ lại một lần.
 - Lượt 2 (28/11): MỌI khối cắt (tường, vữa, sàn, dầm, cột, lanh tô, lớp sàn / trần) là polyline kín (`AddRect` → `AddShape`), cắt theo khung viền như hatch
   (`ClipToBorder`; bị cắt thì bỏ khóa đo), thứ tự vữa → gạch → bê tông cho cả polyline; bỏ nét trùng (`RemoveDuplicateLines` — nét rời trùng / nằm trên cạnh bằng hoặc đậm

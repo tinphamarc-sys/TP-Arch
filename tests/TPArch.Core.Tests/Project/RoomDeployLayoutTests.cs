@@ -594,6 +594,62 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void L_Room_Plan_Dims_Every_Wall_Jog_And_Door_On_The_Nearer_Side()
+        {
+            // Người dùng 04/12 (ảnh MẶT BẰNG PHÒNG P1 chữ L): "bổ sung dim lớp trong cùng … dim nét tường, thấy, cửa … ưu tiên dim hướng gần hơn" — mép gấp khúc (x = 3000,
+            // y = 2000) và cửa trên cạnh thụt vào (tâm x = 4500) chiếu ra hàng chi tiết ngoài viền ở phía gần hơn (trên / phải).
+            Room room = MakeRoom(0, 0, 6000, 0, 6000, 2000, 3000, 2000, 3000, 4000, 0, 4000);
+            Wall inner = MakeWall(2900, 2100, 6100, 2100);
+            inner.Openings.Add(Opening("D1", 1600, 900, 0, 2200));
+            var walls = new List<Wall>
+            {
+                MakeWall(-100, -100, 6100, -100), MakeWall(6100, -100, 6100, 2100), inner, MakeWall(3100, 2100, 3100, 4100), MakeWall(3100, 4100, -100, 4100),
+                MakeWall(-100, 4100, -100, -100),
+            };
+            var input = new RoomDeployInput
+            {
+                Room = room,
+                Walls = walls,
+                Solids = walls.SelectMany(SectionSolids.FromWall).ToList(),
+                Openings = RoomDeployRules.Openings(room, walls),
+                UpperLevelElevation = 3300,
+                WallMargin = 200,
+            };
+
+            RoomViewDrawing plan = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views[0];
+
+            Assert.Equal(RoomViewDrawing.PlanKind, plan.Kind);
+            List<DimLine> across = plan.Dims.Where(d => !d.Vertical).ToList();
+            Assert.Contains(across, d => d.Text == "900"); // cửa trên cạnh thụt vào
+            Assert.Contains(across, d => d.Text == "3000"); // mép gấp khúc x = 3000
+            Assert.Contains(plan.Dims, d => d.Vertical && d.Text == "2000"); // mép gấp khúc y = 2000 (hàng phải)
+        }
+
+        [Fact]
+        public void Section_Dims_Seen_Wall_Edges_And_Door_Height_On_The_Nearer_Side()
+        {
+            // Người dùng 04/12 (ảnh MẶT CẮT A / D): hàng chi tiết dưới dim cả nét thấy (tường ngăn phía sau); cao cửa dim ở phía cửa GẦN hơn.
+            RoomDeployInput input = Box();
+            Wall partition = MakeWall(3000, 3000, 3000, 2000, 100);
+            input.Walls.Add(partition);
+            input.Solids.AddRange(SectionSolids.FromWall(partition));
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false });
+
+            // Hình nhìn THẲNG vào đầu tường ngăn: hai mép đứng thấy cách nhau 100.
+            RoomViewDrawing seen = drawing.Views.Single(v => v.Kind == RoomViewDrawing.ElevationKind && v.Lines
+                .Where(l => l.Kind == DeployStroke.Visible && l.Source.Id == partition.Id && Near(l.Line.Start.X, l.Line.End.X, 0.5))
+                .Select(l => Math.Round(l.Line.Start.X)).Distinct().OrderBy(x => x).ToList() is { Count: 2 } edges && Near(edges[1] - edges[0], 100));
+            Assert.Contains(seen.Dims, d => !d.Vertical && d.Text == "100" && d.A.Y < seen.BodyMin.Y);
+
+            foreach (RoomViewDrawing view in drawing.Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind && v.Dims.Any(d => d.Vertical && d.Text == "2200")))
+            {
+                List<Vector2> door = DoorSegments(view).SelectMany(x => new[] { x.Line.Start, x.Line.End }).ToList();
+                bool doorLeft = door.Average(p => p.X) < (view.BodyMin.X + view.BodyMax.X) / 2;
+                Assert.All(view.Dims.Where(d => d.Vertical && d.Text == "2200"), d => Assert.Equal(doorLeft, d.A.X < view.BodyMin.X));
+            }
+        }
+
+        [Fact]
         public void Section_Shows_Window_Code_Detail_Dims_And_Levels()
         {
             RoomDeployInput input = Box();
@@ -602,9 +658,9 @@ namespace TPArch.Core.Tests.Project
 
             Assert.Contains(a.Symbols, y => y.Kind == DeploySymbolKinds.Code && y.Value("MA") == "S1" && y.Source.Kind == "opening");
             List<string> dims = a.Dims.Select(d => d.Text).ToList();
-            Assert.Equal(2, a.Dims.Count(d => !d.Vertical && d.Text == "1400" && d.A.Y < a.BodyMin.Y)); // phía dưới
-            // Phía trên (dim đủ 4 phía — 25/11) theo TRẦN từ 30/11: trần phẳng → tường + lòng phòng, không lặp dim cửa của hàng dưới.
-            Assert.DoesNotContain(a.Dims, d => !d.Vertical && d.Text == "1400" && d.A.Y > a.BodyMax.Y);
+            // Dim hướng gần hơn (04/12): cửa sổ 900 → 2300 nằm gần trần (2800) hơn sàn → mép cửa sổ ở hàng chi tiết TRÊN, không lặp ở hàng dưới.
+            Assert.Equal(2, a.Dims.Count(d => !d.Vertical && d.Text == "1400" && d.A.Y > a.BodyMax.Y));
+            Assert.DoesNotContain(a.Dims, d => !d.Vertical && d.Text == "1400" && d.A.Y < a.BodyMin.Y);
             Assert.Contains(a.Dims, d => !d.Vertical && d.Text == "200" && d.A.Y > a.BodyMax.Y);
             Assert.Contains(a.Dims, d => d.Vertical && d.A.X > a.BodyMax.X); // phía phải
             Assert.Contains("1200", dims);
@@ -613,7 +669,9 @@ namespace TPArch.Core.Tests.Project
             Assert.Contains("900", dims); // bậu
             Assert.Contains(a.Dims, d => d.Vertical && d.Text == "1400"); // cao cửa sổ
             // Đứng (AGENTS.md mục 30): chi tiết (sàn · bậu · đầu cửa · trần · sàn trên) → cos tầng (sàn → sàn trên); cao trần đọc ở cos +2.800.
-            Assert.Equal(new[] { "900", "1400", "500", "500" }, a.Dims.Where(d => d.Vertical).Take(4).Select(d => d.Text));
+            // Cao cửa sổ dim ở phía cửa GẦN hơn (04/12 — cửa sổ lệch phải → cột dim phải), bên trái chỉ sàn → trần → sàn trên.
+            Assert.Equal(new[] { "900", "1400", "500", "500" }, a.Dims.Where(d => d.Vertical && d.A.X > a.BodyMax.X).Take(4).Select(d => d.Text));
+            Assert.DoesNotContain(a.Dims, d => d.Vertical && d.A.X < a.BodyMin.X && d.Text == "1400");
             Assert.Contains(a.Dims, d => d.Vertical && d.Text == "3300");
             Assert.Equal(new[] { "±0.000", "+3.300" }, a.Symbols.Where(y => y.Kind == DeploySymbolKinds.Level).Select(y => y.Value("COS")));
             Assert.All(a.Symbols, y => Assert.StartsWith("TPA_TK_", y.BlockName, StringComparison.Ordinal));
@@ -2361,6 +2419,94 @@ namespace TPArch.Core.Tests.Project
             Assert.True(RegionFinder.Contains(room, at));
             Assert.False(at.X > 700 && at.X < 3300 && at.Y > 350 && at.Y < 2650);
             Assert.Equal(new Vector2(2000, 1500), LabelPlacement.Find(room, 600, 300, null, new Vector2(2000, 1500)));
+        }
+
+        [Fact]
+        public void Cut_Wall_Hides_Seen_Door_Finishes_And_Hanger_Hatch_Behind_It()
+        {
+            // Người dùng 04/12 (ảnh MẶT CẮT B): tường 100 bị cắt giữa phòng mà cửa 2800 phía sau, lớp sàn, tấm trần, hatch ty treo vẽ xuyên qua.
+            static List<Vector2> Box(double x0, double y0, double x1, double y1) => new List<Vector2> { new Vector2(x0, y0), new Vector2(x1, y0), new Vector2(x1, y1), new Vector2(x0, y1) };
+            DeployPolyline Shape(List<Vector2> pts, DeployStroke kind, DeploySource source)
+            {
+                var p = new DeployPolyline { Closed = true, Kind = kind, Source = source };
+                p.Points.AddRange(pts);
+                p.Bulges.AddRange(pts.Select(_ => 0.0));
+                return p;
+            }
+
+            RoomViewDrawing Build()
+            {
+                var view = new RoomViewDrawing();
+                view.Polylines.Add(Shape(Box(1900, -50, 2000, 3480), DeployStroke.Cut, new DeploySource(SolidKinds.Wall, "w")));
+                view.Polylines.Add(Shape(Box(0, 0, 2800, 2200), DeployStroke.Visible, new DeploySource("opening", "d")));
+                view.Polylines.Add(Shape(Box(-500, 2800, 4000, 2809), DeployStroke.Cut, new DeploySource(DeployParts.Ceiling, "r")));
+                view.Lines.Add(new DeployLine(new Segment2(new Vector2(-500, 0), new Vector2(4000, 0)), DeployStroke.Cut, new DeploySource(DeployParts.Floor, "r")));
+                view.Lines.Add(new DeployLine(new Segment2(new Vector2(1950, 0), new Vector2(1950, 2800)), DeployStroke.Visible)); // nét thấy nằm sau tường
+                view.Lines.Add(new DeployLine(new Segment2(new Vector2(2000, 0), new Vector2(2000, 2800)), DeployStroke.Visible)); // nét thấy trùng mặt tường: giữ
+                var hanger = new DeployHatch { Pattern = "ANSI31" };
+                hanger.Loops.Add(Box(-500, 2839, 4000, 3480));
+                view.Hatches.Add(hanger);
+                return view;
+            }
+
+            bool Crosses(Segment2 s) => Math.Max(s.Start.X, s.End.X) > 1900.5 + 1e-6 && Math.Min(s.Start.X, s.End.X) < 1999.5 - 1e-6;
+            IEnumerable<Segment2> Edges(RoomViewDrawing v) => v.Polylines.Where(p => p.Source.Kind != SolidKinds.Wall)
+                .SelectMany(p => Polyline2.Segments(p.Points, p.Closed)).Concat(v.Lines.Select(l => l.Line));
+
+            RoomViewDrawing hidden = Build();
+            RoomDeployRules.HideBehindCuts(hidden);
+
+            Assert.DoesNotContain(Edges(hidden), Crosses);
+            Assert.Single(hidden.Polylines, p => p.Source.Kind == SolidKinds.Wall && p.Closed); // khối cắt giữ nguyên
+            Assert.Equal(2, hidden.Polylines.Count(p => p.Source.Kind == "opening")); // cửa thấy: hai phần hai bên tường, polyline hở
+            Assert.All(hidden.Polylines.Where(p => p.Source.Kind == "opening"), p => Assert.False(p.Closed));
+            Assert.Equal(2, hidden.Polylines.Count(p => p.Source.Kind == DeployParts.Ceiling));
+            Assert.Contains(hidden.Lines, l => Math.Abs(l.Line.Start.X - 2000) < 1e-6 && Math.Abs(l.Line.End.X - 2000) < 1e-6);
+            Assert.Equal(2, hidden.Hatches.Count);
+            Assert.All(hidden.Hatches, h => Assert.True(h.Outer.Max(p => p.X) <= 1900 + 1e-6 || h.Outer.Min(p => p.X) >= 2000 - 1e-6));
+            Assert.DoesNotContain(hidden.Lines, l => l.Kind == DeployStroke.Hidden);
+
+            // Bật "Nét khuất" ở panel viền: phần cửa / nét thấy bị che thành nét đứt; lớp sàn / trần không (chúng dừng ở mặt tường, không chạy sau tường).
+            RoomViewDrawing dashed = Build();
+            RoomDeployRules.HideBehindCuts(dashed, dashed: true);
+            List<DeployLine> dash = dashed.Lines.Where(l => l.Kind == DeployStroke.Hidden).ToList();
+            Assert.Equal(3, dash.Count); // cạnh dưới + cạnh trên cửa + nét thấy x = 1950
+            Assert.All(dash, l => Assert.True(l.Source.Kind != DeployParts.Floor && l.Source.Kind != DeployParts.Ceiling));
+        }
+
+        [Fact]
+        public void Hide_Behind_Cuts_Leaves_View_Untouched_When_Nothing_Is_Covered()
+        {
+            var view = new RoomViewDrawing();
+            var wall = new DeployPolyline { Closed = true, Kind = DeployStroke.Cut, Source = new DeploySource(SolidKinds.Wall, "w") };
+            wall.Points.AddRange(new[] { new Vector2(0, 0), new Vector2(100, 0), new Vector2(100, 3000), new Vector2(0, 3000) });
+            wall.Bulges.AddRange(new[] { 0.0, 0, 0, 0 });
+            view.Polylines.Add(wall);
+            var seen = new DeployLine(new Segment2(new Vector2(500, 0), new Vector2(500, 2800)), DeployStroke.Visible);
+            view.Lines.Add(seen);
+
+            RoomDeployRules.HideBehindCuts(view, dashed: true);
+
+            Assert.Same(seen, Assert.Single(view.Lines));
+            Assert.Same(wall, Assert.Single(view.Polylines));
+        }
+
+        [Fact]
+        public void Collinear_Overlapping_Lines_Of_One_Source_Merge_Into_One()
+        {
+            // Người dùng 04/12: "gộp các đoạn thẳng trùng nhau hoặc nối tiếp đồng phẳng thành 1 nét đơn liền mạch" — cùng cấu kiện thì gộp; khác cấu kiện giữ riêng (bấm ra đúng panel).
+            var wall = new DeploySource(SolidKinds.Wall, "w1");
+            var view = new RoomViewDrawing();
+            view.Lines.Add(new DeployLine(new Segment2(new Vector2(0, 0), new Vector2(0, 1000)), DeployStroke.Visible, wall));
+            view.Lines.Add(new DeployLine(new Segment2(new Vector2(0, 800), new Vector2(0, 2000)), DeployStroke.Visible, wall));
+            view.Lines.Add(new DeployLine(new Segment2(new Vector2(0, 2000), new Vector2(0, 2800)), DeployStroke.Visible, wall));
+            view.Lines.Add(new DeployLine(new Segment2(new Vector2(0, 3000), new Vector2(0, 3500)), DeployStroke.Visible, new DeploySource(SolidKinds.Wall, "w2")));
+
+            RoomDeployRules.RemoveDuplicateLines(view);
+
+            Assert.Equal(2, view.Lines.Count);
+            DeployLine merged = view.Lines.Single(l => l.Source.Id == "w1");
+            Assert.Equal(2800, merged.Line.Length, 6);
         }
     }
 }

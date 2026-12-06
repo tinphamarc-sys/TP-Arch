@@ -213,15 +213,56 @@ namespace TPArch.Core.Project
             public string Arc = string.Empty;
 
             public int Sequence;
+
+            /// <summary>Khối chỉ để CHE (tường trước cột — 04/12), không vẽ nét.</summary>
+            public bool Occluder;
+
+            /// <summary>Khoảng trạm (dọc đường cắt) của khối.</summary>
+            public double S0, S1;
+
+            /// <summary>Vật che: đỉnh chân khối (trạm, độ sâu) — độ sâu che tính RIÊNG trong khoảng trạm của khối bị che (<see cref="DepthIn"/>).</summary>
+            public List<(double S, double D)>? Profile;
+        }
+
+        /// <summary>
+        /// Độ sâu gần nhất của đa giác (trạm, độ sâu) trong dải trạm [s0, s1]; không chạm dải → vô cực. Tường dài xiên (ABC 04/12, 17 m lệch 1,13°): đầu gần của tường nằm trước mặt cột
+        /// vài trăm mm, nếu lấy độ sâu gần nhất của CẢ tường thì cột nhô khỏi mặt tường ở đầu xa bị coi là khuất ("cột mb lòi ra khỏi tường mà mặt cắt không thấy").
+        /// </summary>
+        private static double DepthIn(IReadOnlyList<(double S, double D)> polygon, double s0, double s1)
+        {
+            double best = double.PositiveInfinity;
+            int n = polygon.Count;
+            for (int i = 0; i < n; i++)
+            {
+                (double sa, double da) = polygon[i];
+                (double sb, double db) = polygon[(i + 1) % n];
+                if (Math.Max(sa, sb) < s0 || Math.Min(sa, sb) > s1)
+                {
+                    continue;
+                }
+
+                if (Math.Abs(sb - sa) < 1e-9)
+                {
+                    best = Math.Min(best, Math.Min(da, db));
+                    continue;
+                }
+
+                double DepthAt(double s) => da + ((db - da) * (s - sa) / (sb - sa));
+                double from = Math.Max(Math.Min(sa, sb), s0), to = Math.Min(Math.Max(sa, sb), s1);
+                best = Math.Min(best, Math.Min(DepthAt(from), DepthAt(to)));
+            }
+
+            return best;
         }
 
         /// <summary>
         /// <paramref name="cut"/> = false (mặt đứng): không cắt gì, mọi khối phía nhìn là hình chiếu. Khối nằm hẳn sau lưng người nhìn
         /// (độ sâu lớn nhất ≤ 0) bị bỏ. Nét chỉ lấy trong đoạn 0 … chiều dài đường cắt. <paramref name="maxDepth"/>: khối có điểm GẦN nhất sâu hơn bị bỏ
-        /// (mặt đứng nội thất — TK2: không thấy phòng sau tường).
+        /// (mặt đứng nội thất — TK2: không thấy phòng sau tường). <paramref name="occluders"/>: khối chỉ để CHE nét phía sau (phần cắt + hình chiếu), không vẽ — vd. tường che cột nằm
+        /// sau tường (người dùng 04/12: "mặt bằng cột nằm sau tường nhưng mặt cắt lại thấy nét cột").
         /// </summary>
         public static SectionDrawing Build(Vector2 start, Vector2 end, bool lookLeft, IEnumerable<SectionSolid> solids, bool cut = true,
-            double maxDepth = double.PositiveInfinity)
+            double maxDepth = double.PositiveInfinity, IEnumerable<SectionSolid>? occluders = null)
         {
             var drawing = new SectionDrawing();
             double length = start.DistanceTo(end);
@@ -237,12 +278,16 @@ namespace TPArch.Core.Project
             double Depth(Vector2 p) => (p - start).Dot(n);
 
             var items = new List<Item>();
-            foreach (SectionSolid solid in solids)
+            var occluderCuts = new List<SectionRect>();
+            var hidden = new HashSet<SectionSolid>(occluders ?? Enumerable.Empty<SectionSolid>());
+            foreach (SectionSolid solid in solids.Concat(hidden))
             {
                 if (solid.Footprint.Count < 3 || solid.Top - solid.Bottom < Tol)
                 {
                     continue;
                 }
+
+                bool occluder = hidden.Contains(solid);
 
                 double[] depths = solid.Footprint.Select(Depth).ToArray();
                 if (depths.Max() <= Tol || depths.Min() > maxDepth)
@@ -266,7 +311,7 @@ namespace TPArch.Core.Project
                         Vector2 mid = start + (u * ((a + b) / 2));
                         foreach ((double y0, double y1) in Subtract(solid.Bottom, solid.Top, OpeningsAt(solid, mid)))
                         {
-                            drawing.Cuts.Add(new SectionRect(X(a), X(b), y0, y1, solid.Kind) { SourceId = solid.SourceId });
+                            (occluder ? occluderCuts : drawing.Cuts).Add(new SectionRect(X(a), X(b), y0, y1, solid.Kind) { SourceId = solid.SourceId });
                         }
                     }
                 }
@@ -291,6 +336,10 @@ namespace TPArch.Core.Project
                     Depth = Math.Max(0, depths.Min()),
                     Arc = solid.Arc,
                     Sequence = solid.Sequence,
+                    Occluder = occluder,
+                    S0 = lo,
+                    S1 = hi,
+                    Profile = occluder ? solid.Footprint.Select(p => (Station(p), Depth(p))).ToList() : null,
                 };
                 foreach (SolidOpening opening in solid.Openings)
                 {
@@ -309,6 +358,12 @@ namespace TPArch.Core.Project
                     {
                         item.Holes.Add(new SectionRect(X(ha), X(hb), y0, y1));
                     }
+                }
+
+                if (occluder)
+                {
+                    items.Add(item); // chỉ che: không gộp dây cung, lỗ mở không xét
+                    continue;
                 }
 
                 // Dây cung liền trước của cùng cung (G5) → gộp thành một hình: không vạch đứng ở chỗ nối dây cung, lỗ mở trải nhiều dây cung liền lại.
@@ -338,15 +393,21 @@ namespace TPArch.Core.Project
             }
 
             // Nét phía sau: bỏ phần bị vùng cắt hoặc khối gần hơn (kể cả cùng độ sâu — nối liền mạch hai đoạn tường thẳng hàng) che.
-            List<SectionRect> cutCover = drawing.Cuts.Select(r => Grow(r, Tol)).ToList();
+            List<SectionRect> cutCover = drawing.Cuts.Concat(occluderCuts).Select(r => Grow(r, Tol)).ToList();
             var beyond = new List<Segment2>();
             for (int i = 0; i < items.Count; i++)
             {
                 Item item = items[i];
+                if (item.Occluder)
+                {
+                    continue;
+                }
+
                 var cover = new List<SectionRect>(cutCover);
                 for (int j = 0; j < items.Count; j++)
                 {
-                    if (j != i && items[j].Depth <= item.Depth + Tol)
+                    double depth = items[j].Profile is { } profile ? DepthIn(profile, item.S0, item.S1) : items[j].Depth;
+                    if (j != i && depth <= item.Depth + Tol)
                     {
                         cover.Add(Grow(items[j].Rect, Tol));
                     }

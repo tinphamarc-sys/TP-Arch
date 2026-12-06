@@ -20,6 +20,15 @@
 - **Quét lưới** quét cả lưới đang có + nét CAD mới → nét mới nhập luôn vào lưới đó: tên trục đánh tiếp (E → F, G…), trục ngang tự kéo dài ôm tới. Nét xiên cũng vậy: trục xiên kéo dài cắt qua lưới, bóng thẳng hàng bóng các trục khác, tên đánh tiếp. Chỉ quét nét mới → lưới riêng như trước.
 - Sửa: lưới vẽ bằng **Vẽ lưới** / lưới đã lưu / quét lưới — bấm trục hoặc bóng trục nay ra mini panel (trước đây không ra, lưới bị nhận nhầm là lưới chung).
 - Triển khai phòng: bộ mới mặc định không vẽ mặt bằng lát sàn — muốn có thì bấm ký hiệu hướng nhìn → Thiết lập bộ → Mặt bằng thêm.
+- Sửa: tool tìm file xref đúng chỗ AutoCAD đang nạp (trước đây sau khi AutoCAD lưu tự động, tool đi tìm xref trong thư mục Temp và báo "Không thấy file xref").
+- Triển khai phòng: hàng dim trong cùng tự dim mọi mép tường gấp khúc (phòng chữ L), cửa ở mọi cạnh và nét thấy trên mặt cắt; mỗi thứ dim ở phía gần nó hơn (cao cửa bên trái hay phải theo chỗ cửa).
+- Sửa: phòng giáp tường xref xiên / bậc có biên đúng mặt tường thật — mặt cắt không còn khe hở giữa sàn, trần và tường bị cắt (bấm Nội thất → Cập nhật phòng rồi ⟳ triển khai).
+- Sửa: mặt cắt phòng không còn mất cột nhô ra khỏi tường (tường xiên / tường bậc) — chỉ phần cột nằm hẳn sau tường mới bị che.
+- Mặt cắt phòng: tường / cột bị cắt che hẳn cửa, nét thấy, lớp sàn, tấm trần, ty treo phía sau (không còn vẽ xuyên). Panel viền mặt cắt có nút "Nét khuất" để hiện phần bị che bằng nét đứt.
+- Sửa: đường bao phòng có cột nhô vào phòng không còn "ngón" thọc vào cột; tường cũ trong xref được cắt đúng ở mặt cột (bấm ⟳ Tường trong xref để vẽ lại).
+- Triển khai phòng: đường bao có tường xiên là nét thẳng song song với tường (không còn gãy khúc), dim theo phương chính của phòng (không còn xiên theo một tường lệch).
+- Mặt cắt phòng: cột / tường nằm sau tường không còn hiện nét thấy; nét thấy dừng ở trần (thạch cao che), không đâm xuyên tới sàn trên.
+- Sửa: triển khai phòng hình chữ L / nhiều góc trên xref không còn báo "Chưa chèn được xref … (InvalidInput)" — mặt bằng phòng hiện đủ nét xref.
 
 - Bộ dữ liệu chung của dự án: file tổng và các xref mang cùng tầng, lưới trục, ⚙ Tiêu chuẩn, kiểu… Sửa ở file nào rồi lưu → file kia hiện icon Đồng bộ sáng (rê chuột xem thay đổi), bấm mới ghi thông tin — tool không vẽ lại gì, muốn vẽ lại thì bấm ⟳. File vẫn mở bình thường khi không có tool.
 - Sửa: file tổng có xref đã chuẩn hóa — Triển khai phòng nhận mặt bằng xref ngay (kể cả file tổng mới, tầng đã đổi), không còn tự dựng tường riêng đè lên xref.

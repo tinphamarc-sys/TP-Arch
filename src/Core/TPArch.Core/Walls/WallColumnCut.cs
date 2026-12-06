@@ -18,9 +18,17 @@ namespace TPArch.Core.Walls
         /// <summary>Mẩu nét ngắn hơn (mm) sau khi cắt thì bỏ.</summary>
         public const double MinPiece = 1;
 
-        /// <summary>Cột (tầng <paramref name="columnLevelId"/>) có cắt tường tầng <paramref name="wallLevelId"/> không: cùng tầng, hoặc một bên chưa gắn tầng.</summary>
+        /// <summary>
+        /// Cột (tầng <paramref name="columnLevelId"/>) có cắt tường tầng <paramref name="wallLevelId"/> không: cùng tầng, một bên chưa gắn tầng, hoặc đúng MỘT bên còn mã tầng tạm
+        /// "legacy-level-…" (<see cref="Project.ProjectRules.LegacyLevelId"/>) — tường vẽ khi bản vẽ chưa có khung tầng, sau đó dự án nhận khung tầng thật (bộ dữ liệu chung) và cột vẽ
+        /// sau mang mã mới: cùng một sàn hai mã (xref KIMTON_T3_MB 04/12: 53 tường "legacy-level-1", 20 cột mã thật → tường đè cột, hatch chạy xuyên cột).
+        /// </summary>
         public static bool SameLevel(string? wallLevelId, string? columnLevelId) =>
-            string.IsNullOrEmpty(wallLevelId) || string.IsNullOrEmpty(columnLevelId) || string.Equals(wallLevelId, columnLevelId, StringComparison.Ordinal);
+            string.IsNullOrEmpty(wallLevelId) || string.IsNullOrEmpty(columnLevelId) || string.Equals(wallLevelId, columnLevelId, StringComparison.Ordinal)
+            || IsLegacy(wallLevelId) != IsLegacy(columnLevelId);
+
+        private static bool IsLegacy(string? levelId) =>
+            levelId != null && levelId.StartsWith(Project.ProjectRules.LegacyLevelId, StringComparison.Ordinal);
 
         /// <summary>
         /// Bỏ phần tường nằm trong các cột <paramref name="columns"/> (đa giác lồi). Cột không chạm khung bao tường bị bỏ qua. Trả về số cột đã cắt (0 = không đổi gì).

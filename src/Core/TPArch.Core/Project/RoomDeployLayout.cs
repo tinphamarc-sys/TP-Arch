@@ -2226,8 +2226,11 @@ namespace TPArch.Core.Project
             double topInner = rb1 - FinishInset(finishes, o + (v * rb1) + (u * ((ra0 + ra1) / 2)), -v);
             var structureV = new List<double> { bottomOuter, bottomInner, topInner, topOuter };
 
-            double reach = input.WallMargin + 50;
-            List<double> Stations(List<double> structure, Vector2 along, Vector2 across, Func<double, bool> onSide)
+            // Hàng chi tiết trong cùng (người dùng 04/12: "dim nét tường, thấy, cửa … ưu tiên dim hướng gần hơn"; hỏi 1 câu → "Hàng ngoài viền"): MỌI cửa và MỌI mép tường gấp
+            // khúc của phòng (phòng chữ L, cột nhô…) chiếu ra hàng ngoài viền ở phía GẦN nó hơn — không chỉ cửa trên cạnh ngoài cùng. Mép tường = mặt hoàn thiện (mặt vữa).
+            List<(double Station, double Across)> jogsU = PlanJogs(analysis.Points, finishes, o, u, v);
+            List<(double Station, double Across)> jogsV = PlanJogs(analysis.Points, finishes, o, v, u);
+            List<double> Stations(List<double> structure, Vector2 along, Vector2 across, List<(double Station, double Across)> jogs, Func<double, bool> onSide)
             {
                 var stations = new List<double>(structure);
                 foreach (RoomOpening op in input.Openings)
@@ -2240,20 +2243,26 @@ namespace TPArch.Core.Project
                     }
                 }
 
+                double lo = structure.Min() + 1;
+                double hi = structure.Max() - 1;
+                stations.AddRange(jogs.Where(j => onSide(j.Across) && j.Station > lo && j.Station < hi).Select(j => j.Station));
                 return Distinct(stations);
             }
+
+            bool NearB0(double b) => b - rb0 <= rb1 - b;
+            bool NearA0(double a) => a - ra0 <= ra1 - a;
 
             double bottomRow = b0 - gap;
             double topRow = b1 + gap;
             double leftColumn = a0 - gap;
             double rightColumn = a1 + gap;
-            int bottom = Rows(view, Stations(structureU, u, v, cb => cb < rb0 + reach), structureU, axisU, s => (u * s) + (v * bottomRow), v * -1, t,
+            int bottom = Rows(view, Stations(structureU, u, v, jogsU, NearB0), structureU, axisU, s => (u * s) + (v * bottomRow), v * -1, t,
                 analysis.AxisAngle, spacing);
-            int top = Rows(view, Stations(structureU, u, v, cb => cb > rb1 - reach), structureU, axisU, s => (u * s) + (v * topRow), v, t,
+            int top = Rows(view, Stations(structureU, u, v, jogsU, b => !NearB0(b)), structureU, axisU, s => (u * s) + (v * topRow), v, t,
                 analysis.AxisAngle, spacing);
-            int left = Rows(view, Stations(structureV, v, u, ca => ca < ra0 + reach), structureV, axisV, s => (u * leftColumn) + (v * s), u * -1, t,
+            int left = Rows(view, Stations(structureV, v, u, jogsV, NearA0), structureV, axisV, s => (u * leftColumn) + (v * s), u * -1, t,
                 analysis.AxisAngle + (Math.PI / 2), spacing);
-            int right = Rows(view, Stations(structureV, v, u, ca => ca > ra1 - reach), structureV, axisV, s => (u * rightColumn) + (v * s), u, t,
+            int right = Rows(view, Stations(structureV, v, u, jogsV, a => !NearA0(a)), structureV, axisV, s => (u * rightColumn) + (v * s), u, t,
                 analysis.AxisAngle + (Math.PI / 2), spacing);
             return (bottom, left, top, right);
         }
@@ -2507,6 +2516,12 @@ namespace TPArch.Core.Project
 
         /// <summary>Ghi chú vật liệu của mặt cắt (ẩn riêng hình — panel viền, 26/11).</summary>
         public const string NotePart = "note";
+
+        /// <summary>
+        /// Nét khuất của mặt cắt (người dùng 04/12: phần bị khối cắt / tường phía trước che "triệt tiêu hoàn toàn, hoặc chuyển sang nét đứt nếu có chỉ định khi bấm vào minitab
+        /// từng khung"): MẶC ĐỊNH ẨN; bật ở panel viền hình → vẽ nét đứt (<see cref="DeployStroke.Hidden"/>). Lưu như phần mặc định ẩn (<see cref="RoomDeploy.PartShown"/>).
+        /// </summary>
+        public const string HiddenLinePart = "hiddenline";
 
         /// <summary>
         /// Ty treo / len / phào của mặt cắt — ẩn riêng hình (nút mắt trên mini panel cấu kiện VÀ panel viền hình — ảnh thử 28/11: "bỏ trần, len, phào … làm cách nào để mở lại":
@@ -2926,15 +2941,34 @@ namespace TPArch.Core.Project
 
                 // Cột nền đối tác (khối suy từ nét cột, nằm trong / sát tường): chỉ vẽ phần CẮT, không vẽ nét thấy — gờ cột 50 mm nhô khỏi mặt tường thành nét đứng thừa chạy
                 // từ sàn lên đáy sàn (ảnh thử 28/11 "nét này lỗi").
-                IEnumerable<Segment2> beyond = structure.Any(IsPartnerColumn)
-                    ? SectionCutter.Build(linePoint + (u * lo), linePoint + (u * hi), false, structure.Where(x => !IsPartnerColumn(x)).ToList(), cut: true, maxDepth: roomDepth + 50).Beyond
-                    : cut.Beyond;
+                // Nét thấy theo đúng hình chiếu (người dùng 04/12: "mặt bằng cột nằm sau tường nhưng mặt cắt lại thấy nét cột; nét thấy … chỉ kéo tới trần thạch cao, kiểu như trần
+                // thạch cao che lại, sẽ không thấy nét thấy đâm xuyên tới sàn"): tường (kể cả lớp hoàn thiện) CHE cột / dầm phía sau nó; nét thấy chỉ trong khoảng sàn → mặt dưới
+                // trần (không trần: đáy sàn trên) — không vẽ trong khoảng trần, không đè lên sàn cắt.
+                List<SectionSolid> wallCover = input.Walls.Where(w => SameLevel(room, w)).SelectMany(SectionSolids.FromWallFinished)
+                    .Where(s => s.Footprint.Count >= 3 && Overlaps(s.Footprint, bmin, bmax)).ToList();
+                List<SectionSolid> seenStructure = structure.Where(x => !IsPartnerColumn(x)).ToList();
+                List<Segment2> beyond = SectionCutter.Build(linePoint + (u * lo), linePoint + (u * hi), false, seenStructure, cut: true,
+                    maxDepth: roomDepth + 50, occluders: wallCover).Beyond.ToList();
+                Segment2? Seen(Segment2 line) =>
+                    PolygonClip.Segment(new Segment2(new Vector2(line.Start.X, Y(line.Start.Y)), new Vector2(line.End.X, Y(line.End.Y))), xr0, 0, xr1, Math.Min(seenTop, topCut), 0.5);
                 foreach (Segment2 line in beyond)
                 {
-                    var l = new Segment2(new Vector2(line.Start.X, Y(line.Start.Y)), new Vector2(line.End.X, Y(line.End.Y)));
-                    if (PolygonClip.Segment(l, xr0, 0, xr1, topCut, 0.5) is Segment2 c)
+                    if (Seen(line) is Segment2 c)
                     {
                         view.Lines.Add(new DeployLine(c, DeployStroke.Visible)); // dầm / cột NHÌN THẤY phía sau = nét thấy (A_Seen), chỉ phần CẮT lên layer kết cấu (25/11)
+                    }
+                }
+
+                // Nét khuất bật ở panel viền (04/12): phần cột / dầm bị tường phía trước che = nét đứt.
+                if (deploy.PartShown(e.Name, HiddenLinePart))
+                {
+                    IEnumerable<Segment2> all = SectionCutter.Build(linePoint + (u * lo), linePoint + (u * hi), false, seenStructure, cut: true, maxDepth: roomDepth + 50).Beyond;
+                    foreach (Segment2 piece in SegmentsMinus(all, beyond, 0.5))
+                    {
+                        if (Seen(piece) is Segment2 c)
+                        {
+                            view.Lines.Add(new DeployLine(c, DeployStroke.Hidden));
+                        }
                     }
                 }
             }
@@ -3060,6 +3094,7 @@ namespace TPArch.Core.Project
             // 5. Mặt tường nhìn thấy: cửa / cửa sổ chi tiết, lanh tô, len, phào.
 
             var xs = new List<double> { outerLeft, innerLeft, innerRight, outerRight };
+            var topXs = new List<double>(); // mép thấy / cửa GẦN TRẦN hơn → hàng chi tiết phía trên (04/12 — "ưu tiên dim hướng gần hơn")
             var ys = new List<double> { Y(ssl - slabBelow), Y(ssl), 0, seenTop };
             if (showCeiling && ceilingTop > ceiling + 0.5)
             {
@@ -3106,18 +3141,21 @@ namespace TPArch.Core.Project
 
                 double bottom = Y(opening.Bottom);
                 double top = Math.Min(Y(opening.Top), seenTop);
-                xs.Add(left);
-                xs.Add(right);
+                // Hướng dim gần hơn (người dùng 04/12): cửa đi / cửa thấp → hàng dưới, ô nằm gần trần hơn → hàng trên; cao cửa → bên trái / phải theo phía cửa gần hơn.
+                List<double> rowXs = bottom > 1 && (bottom + top) / 2 > seenTop / 2 ? topXs : xs;
+                List<double> sideYs = (left + right) / 2 < middleX ? detailYs : rightDetailYs;
+                rowXs.Add(left);
+                rowXs.Add(right);
                 openingSpans.Add((left, right));
                 openingBoxes.Add((left - (t * 0.5), bottom - (t * 0.5), right + (t * 0.5), top + (t * 2.4)));
                 if (bottom > 1 && bottom < seenTop)
                 {
                     ys.Add(bottom);
-                    detailYs.Add(bottom);
+                    sideYs.Add(bottom);
                 }
 
                 ys.Add(top);
-                detailYs.Add(top);
+                sideYs.Add(top);
                 if (!opening.IsWindow)
                 {
                     doorSpans.Add((left, right));
@@ -3236,6 +3274,13 @@ namespace TPArch.Core.Project
 
             // Hàng dim (quy tắc chung RoomDeployRules.DimRows): dưới = chi tiết (tường cắt tới MẶT VỮA · thông thủy · cửa) → trục → tổng (2 trục → bỏ tổng);
             // trái = chi tiết (sàn, bậu, đầu cửa, trần, dầm, sàn trên) → cos tầng (sàn → sàn tầng trên) → tổng.
+            // Hàng chi tiết trong cùng dim cả NÉT THẤY (người dùng 04/12: "dim nét tường, thấy, cửa"): mép đứng thấy trong lòng phòng (mép tường / cột / dầm phía sau) — chạm sàn
+            // hoặc nằm thấp → hàng dưới, treo gần trần → hàng trên. Mép trùng tường cắt (má cửa, mặt tường) đã có trong hàng.
+            foreach ((double x, bool high) in SeenEdgeStations(view.Lines, innerLeft, innerRight, seenTop, cutRects.Select(c => (c.X0, c.X1))))
+            {
+                (high ? topXs : xs).Add(x);
+            }
+
             int bottomRows = 0;
             int leftRows = 0;
             int topRows = 0;
@@ -3255,10 +3300,10 @@ namespace TPArch.Core.Project
 
                 // Phía trên (25/11 — "dim đủ 4 hướng"). Người dùng 30/11 "dim chuẩn theo trần": hàng chi tiết trên = tường + các mép đổi cao của trần (giật cấp, khe rèm, khe LED);
                 // không vẽ trần → như phía dưới.
-                List<List<double>> rowsTop = ceilingSpans.Count == 0
-                    ? rowsX
-                    : DimRows(structureX.Concat(ceilingSpans.Zip(ceilingSpans.Skip(1), (c, next) => (c, next)).Where(p => Math.Abs(p.c.Y - p.next.Y) > 0.5).Select(p => p.c.X1)).ToList(),
-                        structureX, axisXs);
+                // Mép thấy / cửa gần trần (topXs) dim ở hàng trên; không còn chép hàng dưới lên trên (mỗi mép dim một phía — phía gần hơn, 04/12).
+                List<List<double>> rowsTop = DimRows(structureX.Concat(topXs)
+                        .Concat(ceilingSpans.Zip(ceilingSpans.Skip(1), (c, next) => (c, next)).Where(p => Math.Abs(p.c.Y - p.next.Y) > 0.5).Select(p => p.c.X1)).ToList(),
+                    structureX, axisXs);
                 for (int i = 0; i < rowsTop.Count; i++)
                 {
                     double y = edgeMax.Y + (spacing * (i + 1));
@@ -3365,6 +3410,7 @@ namespace TPArch.Core.Project
                 view.TitleBlock = TitleBelow(view, view.Title, scaleText, t);
             }
 
+            HideBehindCuts(view, deploy.PartShown(view.Key, HiddenLinePart));
             AssignRoles(view);
             RemoveDuplicateLines(view);
             OrderSectionLines(view);
@@ -3500,6 +3546,255 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
+        /// Khử nét khuất theo khối cắt (người dùng 04/12, ảnh "MẶT CẮT B": tường 100 bị cắt giữa phòng mà cửa phía sau, lớp sàn, tấm trần, ty treo vẽ xuyên qua): mọi thứ không
+        /// nằm trên mặt cắt đều ở PHÍA SAU nó, nên khối cắt (tường / vữa / cột / dầm / sàn / lanh tô — polyline kín lồi) che hết: nét thấy, cửa thấy, đồ, len / phào và lớp hoàn
+        /// thiện sàn / trần (lớp hoàn thiện dừng ở mặt tường — thứ tự ưu tiên: khối kết cấu cắt → lớp hoàn thiện → nét thấy). Polyline bị che một phần thành các polyline hở (không vẽ
+        /// nét theo biên khối cắt — tránh nét trùng), giữ nét đo từng cạnh; hatch (ty treo, lớp sàn) trừ phần khối cắt. Đối tượng không bị che giữ NGUYÊN (không đổi chữ ký vẽ lại).
+        /// <paramref name="dashed"/>: phần NÉT THẤY bị che vẽ nét đứt (<see cref="DeployStroke.Hidden"/>) thay vì bỏ hẳn.
+        /// </summary>
+        public static void HideBehindCuts(RoomViewDrawing view, bool dashed = false)
+        {
+            if (view is null)
+            {
+                return;
+            }
+
+            const double inset = -0.5; // co khối cắt 0,5 mm: nét nằm đúng trên mặt khối (mép cửa sát mặt tường) không bị bỏ
+            var structural = new HashSet<string>(StringComparer.Ordinal) { SolidKinds.Wall, SolidKinds.Column, SolidKinds.Beam, SolidKinds.Slab, DeployParts.Slab, LintelSourceKind, DeployParts.PartnerWall };
+            bool Straight(DeployPolyline p) => p.Bulges.All(b => Math.Abs(b) < 1e-9);
+            bool IsCutter(DeployPolyline p) => p.Closed && p.Points.Count >= 3 && Straight(p) && (p.Kind == DeployStroke.Cut || p.Kind == DeployStroke.Thin)
+                && (structural.Contains(p.Source.Kind) || p.Role == DeployLayers.Slab || p.Role == DeployLayers.Beam || p.Role == DeployLayers.Column) && IsConvex(p.Points);
+            List<DeployPolyline> cutterShapes = view.Polylines.Where(IsCutter).ToList();
+            if (cutterShapes.Count == 0)
+            {
+                return;
+            }
+
+            List<IReadOnlyList<Vector2>> cutters = cutterShapes.Select(p => (IReadOnlyList<Vector2>)p.Points).ToList();
+            var finishSources = new HashSet<string>(StringComparer.Ordinal) { DeployParts.Floor, DeployParts.Ceiling, DeployParts.WallFinish, "room" };
+            bool SeenKind(DeployStroke kind) => kind == DeployStroke.Visible || kind == DeployStroke.Furniture || kind == DeployStroke.Hidden || kind == DeployStroke.Thin;
+            bool IsTarget(DeployStroke kind, DeploySource source, bool preview) => !preview && kind != DeployStroke.Axis && kind != DeployStroke.Frame && kind != DeployStroke.Outline
+                && (finishSources.Contains(source.Kind) || (!structural.Contains(source.Kind) && source.Kind != "opening" && SeenKind(kind))
+                    || (kind == DeployStroke.Visible || kind == DeployStroke.Hidden || kind == DeployStroke.Furniture));
+            bool Dashable(DeployStroke kind) => dashed && (kind == DeployStroke.Visible || kind == DeployStroke.Furniture);
+
+            // Nét rời.
+            var lines = new List<DeployLine>();
+            foreach (DeployLine line in view.Lines)
+            {
+                if (!IsTarget(line.Kind, line.Source, line.PreviewOnly))
+                {
+                    lines.Add(line);
+                    continue;
+                }
+
+                List<Segment2> kept = ConvexClip.Outside(line.Line, cutters, inset, Tolerance.Length);
+                if (kept.Count == 1 && kept[0].Start.DistanceTo(line.Line.Start) < 1e-9 && kept[0].End.DistanceTo(line.Line.End) < 1e-9)
+                {
+                    lines.Add(line);
+                    continue;
+                }
+
+                lines.AddRange(kept.Select(line.With));
+                if (Dashable(line.Kind))
+                {
+                    lines.AddRange(SegmentsMinus(new[] { line.Line }, kept, 0.01).Select(s => new DeployLine(s, DeployStroke.Hidden, line.Source)));
+                }
+            }
+
+            view.Lines.Clear();
+            view.Lines.AddRange(lines);
+
+            // Polyline (cửa thấy, lớp sàn / trần…): cạnh bị che bỏ, phần còn lại nối thành polyline hở.
+            var shapes = new List<DeployPolyline>();
+            foreach (DeployPolyline shape in view.Polylines)
+            {
+                if (cutterShapes.Contains(shape) || !Straight(shape) || shape.Points.Count < 2 || !IsTarget(shape.Kind, shape.Source, false))
+                {
+                    shapes.Add(shape);
+                    continue;
+                }
+
+                List<Segment2> edges = Polyline2.Segments(shape.Points, shape.Closed).ToList();
+                var pieces = new List<(Segment2 Piece, int Edge)>();
+                bool cut = false;
+                for (int k = 0; k < edges.Count; k++)
+                {
+                    List<Segment2> kept = ConvexClip.Outside(edges[k], cutters, inset, Tolerance.Length);
+                    cut |= kept.Count != 1 || kept[0].Start.DistanceTo(edges[k].Start) > 1e-9 || kept[0].End.DistanceTo(edges[k].End) > 1e-9;
+                    pieces.AddRange(kept.Select(s => (s, k)));
+                    if (Dashable(shape.Kind))
+                    {
+                        view.Lines.AddRange(SegmentsMinus(new[] { edges[k] }, kept, 0.01).Select(s => new DeployLine(s, DeployStroke.Hidden, shape.Source)));
+                    }
+                }
+
+                if (!cut)
+                {
+                    shapes.Add(shape);
+                    continue;
+                }
+
+                // Nối các mảnh liền nhau (cuối mảnh trước = đầu mảnh sau) thành chuỗi; polyline kín: chuỗi cuối nối vòng về chuỗi đầu.
+                var chains = new List<List<(Segment2 Piece, int Edge)>>();
+                foreach ((Segment2 piece, int edge) in pieces)
+                {
+                    if (chains.Count > 0 && chains[chains.Count - 1][chains[chains.Count - 1].Count - 1].Piece.End.DistanceTo(piece.Start) < 1e-6)
+                    {
+                        chains[chains.Count - 1].Add((piece, edge));
+                    }
+                    else
+                    {
+                        chains.Add(new List<(Segment2, int)> { (piece, edge) });
+                    }
+                }
+
+                if (shape.Closed && chains.Count > 1 && chains[chains.Count - 1][chains[chains.Count - 1].Count - 1].Piece.End.DistanceTo(chains[0][0].Piece.Start) < 1e-6)
+                {
+                    chains[chains.Count - 1].AddRange(chains[0]);
+                    chains.RemoveAt(0);
+                }
+
+                foreach (List<(Segment2 Piece, int Edge)> chain in chains)
+                {
+                    var open = new DeployPolyline { Closed = false, Kind = shape.Kind, Source = shape.Source, Width = shape.Width, Line = shape.Line, Role = shape.Role };
+                    open.Points.Add(chain[0].Piece.Start);
+                    foreach ((Segment2 piece, int edge) in chain)
+                    {
+                        open.Points.Add(piece.End);
+                        open.Bulges.Add(0);
+                        if (shape.Measures.Count == edges.Count)
+                        {
+                            open.Measures.Add(shape.Measures[edge]);
+                        }
+                    }
+
+                    open.Bulges.Add(0);
+                    if (open.Measures.Count > 0)
+                    {
+                        open.Measures.Add(string.Empty);
+                    }
+
+                    shapes.Add(open);
+                }
+            }
+
+            view.Polylines.Clear();
+            view.Polylines.AddRange(shapes);
+
+            // Hatch không phải của khối cắt (ty treo, lớp sàn…) trừ phần khối cắt.
+            bool SameBox(IReadOnlyList<Vector2> a, IReadOnlyList<Vector2> b) =>
+                Math.Abs(a.Min(p => p.X) - b.Min(p => p.X)) < 0.5 && Math.Abs(a.Max(p => p.X) - b.Max(p => p.X)) < 0.5
+                && Math.Abs(a.Min(p => p.Y) - b.Min(p => p.Y)) < 0.5 && Math.Abs(a.Max(p => p.Y) - b.Max(p => p.Y)) < 0.5;
+            var hatches = new List<DeployHatch>();
+            foreach (DeployHatch hatch in view.Hatches)
+            {
+                if (hatch.Solid || hatch.PreviewOnly || hatch.Loops.Count == 0 || hatch.Outer.Count < 3 || structural.Contains(hatch.Source.Kind) || cutters.Any(c => SameBox(c, hatch.Outer)))
+                {
+                    hatches.Add(hatch);
+                    continue;
+                }
+
+                List<IReadOnlyList<IReadOnlyList<Vector2>>> regions = new List<IReadOnlyList<IReadOnlyList<Vector2>>> { hatch.Loops.Select(l => (IReadOnlyList<Vector2>)l).ToList() };
+                foreach (IReadOnlyList<Vector2> cutter in cutters)
+                {
+                    regions = regions.SelectMany(r => ConvexClip.Subtract(r, cutter)).ToList();
+                }
+
+                if (regions.Count == 1 && ReferenceEquals(regions[0][0], hatch.Loops[0]))
+                {
+                    hatches.Add(hatch);
+                    continue;
+                }
+
+                foreach (IReadOnlyList<IReadOnlyList<Vector2>> region in regions)
+                {
+                    var piece = new DeployHatch
+                    {
+                        MaterialId = hatch.MaterialId, Pattern = hatch.Pattern, Scale = hatch.Scale, PaperSpacing = hatch.PaperSpacing, Angle = hatch.Angle, Solid = hatch.Solid,
+                        FixedScale = hatch.FixedScale, Source = hatch.Source, PreviewOnly = hatch.PreviewOnly,
+                    };
+                    piece.Loops.AddRange(region.Select(l => l.ToList()));
+                    hatches.Add(piece);
+                }
+            }
+
+            view.Hatches.Clear();
+            view.Hatches.AddRange(hatches);
+        }
+
+        /// <summary>Đa giác lồi (mọi góc rẽ cùng chiều, bỏ đỉnh thẳng hàng).</summary>
+        private static bool IsConvex(IReadOnlyList<Vector2> points)
+        {
+            int n = points.Count;
+            int sign = 0;
+            for (int i = 0; i < n; i++)
+            {
+                double cross = (points[(i + 1) % n] - points[i]).Cross(points[(i + 2) % n] - points[(i + 1) % n]);
+                if (Math.Abs(cross) < 1e-6)
+                {
+                    continue;
+                }
+
+                int s = Math.Sign(cross);
+                if (sign != 0 && s != sign)
+                {
+                    return false;
+                }
+
+                sign = s;
+            }
+
+            return sign != 0;
+        }
+
+        /// <summary>Phần của các đoạn <paramref name="all"/> KHÔNG nằm trên (thẳng hàng, lệch ≤ <paramref name="tolerance"/>) đoạn nào của <paramref name="visible"/>.</summary>
+        public static List<Segment2> SegmentsMinus(IEnumerable<Segment2> all, IEnumerable<Segment2> visible, double tolerance)
+        {
+            List<Segment2> shown = (visible ?? Enumerable.Empty<Segment2>()).Where(s => s.Length > Tolerance.Length).ToList();
+            var result = new List<Segment2>();
+            foreach (Segment2 segment in all ?? Enumerable.Empty<Segment2>())
+            {
+                double length = segment.Length;
+                if (length <= Tolerance.Length)
+                {
+                    continue;
+                }
+
+                Vector2 u = segment.Direction;
+                var covered = new List<(double From, double To)>();
+                foreach (Segment2 s in shown)
+                {
+                    if (Math.Abs(u.Cross(s.Direction)) > 1e-6 || Math.Abs((s.Start - segment.Start).Cross(u)) > tolerance || Math.Abs((s.End - segment.Start).Cross(u)) > tolerance)
+                    {
+                        continue;
+                    }
+
+                    double a = (s.Start - segment.Start).Dot(u), b = (s.End - segment.Start).Dot(u);
+                    covered.Add((Math.Max(0, Math.Min(a, b)), Math.Min(length, Math.Max(a, b))));
+                }
+
+                double cursor = 0;
+                foreach ((double from, double to) in covered.Where(c => c.To > c.From).OrderBy(c => c.From))
+                {
+                    if (from - cursor > Tolerance.Length)
+                    {
+                        result.Add(new Segment2(segment.Start + (u * cursor), segment.Start + (u * from)));
+                    }
+
+                    cursor = Math.Max(cursor, to);
+                }
+
+                if (length - cursor > Tolerance.Length)
+                {
+                    result.Add(new Segment2(segment.Start + (u * cursor), segment.End));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
         /// KHÔNG vẽ nét trùng nhau (người dùng 28/11: "nghiêm cấm tool tạo ra các nét trùng nhau như vậy, lưu vào quy chuẩn" — mặt cắt có nét thấy chồng 3–4 lần do nhiều đoạn tường
         /// cùng sinh): bỏ nét rời trùng một nét rời trước nó, hoặc nằm gọn trên một cạnh polyline (thẳng hàng, lệch ≤ 0,5 mm). Nét đo được (đọc ngược) và nét trục giữ.
         /// Hai polyline kín kề nhau dùng chung cạnh là đúng (mỗi cấu kiện một polyline kín).
@@ -3546,7 +3841,82 @@ namespace TPArch.Core.Project
             var keep2 = new HashSet<DeployLine>(kept);
             List<DeployLine> ordered = view.Lines.Where(keep2.Contains).ToList();
             view.Lines.Clear();
-            view.Lines.AddRange(ordered);
+            view.Lines.AddRange(MergeCollinear(ordered));
+        }
+
+        /// <summary>
+        /// Gộp nét rời thẳng hàng chồng / nối tiếp nhau thành MỘT nét (người dùng 04/12: "gộp các đoạn thẳng trùng nhau hoặc nối tiếp đồng phẳng thành 1 nét đơn liền mạch") — chỉ
+        /// nét cùng loại, cùng vai trò layer, cùng cấu kiện nguồn (bấm vẫn ra đúng mini panel), không nét đo / trục / xem trước. Không có gì để gộp → giữ nguyên từng nét.
+        /// </summary>
+        private static List<DeployLine> MergeCollinear(List<DeployLine> lines)
+        {
+            const double tol = 0.5;
+            bool Mergeable(DeployLine l) => l.Kind != DeployStroke.Axis && !l.PreviewOnly && l.Measure.Length == 0 && l.Line.Length > tol;
+            var result = new List<DeployLine>();
+            var used = new HashSet<int>();
+            // So trong từng nhóm cùng loại / vai trò / cấu kiện (mặt bằng có hàng nghìn nét đồ — không so chéo mọi cặp).
+            var groups = new Dictionary<(DeployStroke, string, string, string), List<int>>();
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (Mergeable(lines[i]))
+                {
+                    var key = (lines[i].Kind, lines[i].Role, lines[i].Source.Kind, lines[i].Source.Id);
+                    if (!groups.TryGetValue(key, out List<int>? list))
+                    {
+                        list = new List<int>();
+                        groups[key] = list;
+                    }
+
+                    list.Add(i);
+                }
+            }
+
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (used.Contains(i))
+                {
+                    continue;
+                }
+
+                DeployLine line = lines[i];
+                if (!Mergeable(line))
+                {
+                    result.Add(line);
+                    continue;
+                }
+
+                Vector2 origin = line.Line.Start, u = line.Line.Direction;
+                double from = 0, to = line.Line.Length;
+                bool grew = true, merged = false;
+                while (grew)
+                {
+                    grew = false;
+                    foreach (int j in groups[(line.Kind, line.Role, line.Source.Kind, line.Source.Id)])
+                    {
+                        DeployLine other = lines[j];
+                        if (j <= i || used.Contains(j) || Math.Abs(u.Cross(other.Line.Direction)) > 1e-6
+                            || Math.Abs((other.Line.Start - origin).Cross(u)) > tol || Math.Abs((other.Line.End - origin).Cross(u)) > tol)
+                        {
+                            continue;
+                        }
+
+                        double a = (other.Line.Start - origin).Dot(u), b = (other.Line.End - origin).Dot(u);
+                        if (Math.Min(a, b) > to + tol || Math.Max(a, b) < from - tol)
+                        {
+                            continue; // rời nhau
+                        }
+
+                        from = Math.Min(from, Math.Min(a, b));
+                        to = Math.Max(to, Math.Max(a, b));
+                        used.Add(j);
+                        grew = merged = true;
+                    }
+                }
+
+                result.Add(merged ? line.With(new Segment2(origin + (u * from), origin + (u * to))) : line);
+            }
+
+            return result;
         }
 
         /// <summary>Một khối tường cắt trên hình (toạ độ hình) — vữa được nối dài lên mặt dầm / mép sàn trước khi vẽ.</summary>
@@ -4839,6 +5209,70 @@ namespace TPArch.Core.Project
             && footprint.Max(p => p.Y) >= min.Y && footprint.Min(p => p.Y) <= max.Y;
 
         /// <summary>Sắp xếp, bỏ trùng (≤ 1 mm).</summary>
+        /// <summary>
+        /// Mép tường gấp khúc của phòng theo phương <paramref name="along"/> (thuần — 04/12): mỗi cạnh biên phòng THẲNG GÓC <paramref name="along"/> (lệch ≤ ~5°) cho một trạm = mặt
+        /// hoàn thiện (mặt lõi lùi vào phòng đúng bề dày vữa — <see cref="FinishInset"/>) và toạ độ ngang <c>Across</c> = giữa cạnh (để chọn phía dim gần hơn).
+        /// </summary>
+        public static List<(double Station, double Across)> PlanJogs(IReadOnlyList<Vector2> room, IReadOnlyList<Segment2> finishes, Vector2 origin, Vector2 along, Vector2 across)
+        {
+            var result = new List<(double, double)>();
+            if (room is null || room.Count < 3)
+            {
+                return result;
+            }
+
+            double sign = Polyline2.SignedArea(room) >= 0 ? 1 : -1; // biên ngược chiều kim đồng hồ: trong phòng ở bên TRÁI cạnh
+            for (int i = 0; i < room.Count; i++)
+            {
+                Vector2 a = room[i];
+                Vector2 b = room[(i + 1) % room.Count];
+                Vector2 d = b - a;
+                if (d.Length < 50 || Math.Abs(d.Normalized().Dot(along)) > 0.09)
+                {
+                    continue; // cạnh ngắn (vết cột vài mm) / không thẳng góc phương dim
+                }
+
+                Vector2 inward = d.Normalized().PerpendicularLeft() * sign;
+                Vector2 into = inward.Dot(along) >= 0 ? along : -along;
+                Vector2 mid = (a + b) / 2;
+                double station = (mid - origin).Dot(along) + (into.Dot(along) * FinishInset(finishes ?? Array.Empty<Segment2>(), mid, into));
+                result.Add((station, (mid - origin).Dot(across)));
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Trạm các MÉP ĐỨNG THẤY trong lòng phòng (thuần — 04/12, "dim nét tường, thấy, cửa"): nét thấy thẳng đứng dài ≥ 100 nằm giữa hai mặt trong, không trùng khối tường cắt.
+        /// <c>High</c> = nét không chạm sàn và nằm gần trần hơn → hàng dim phía trên.
+        /// </summary>
+        public static List<(double X, bool High)> SeenEdgeStations(IEnumerable<DeployLine> lines, double innerLeft, double innerRight, double seenTop,
+            IEnumerable<(double X0, double X1)> cuts)
+        {
+            List<(double X0, double X1)> cutSpans = cuts.ToList();
+            var result = new List<(double X, bool High)>();
+            foreach (DeployLine line in lines)
+            {
+                Segment2 seg = line.Line;
+                if (line.Kind != DeployStroke.Visible || line.PreviewOnly || Math.Abs(seg.Start.X - seg.End.X) > 0.5 || Math.Abs(seg.End.Y - seg.Start.Y) < 100)
+                {
+                    continue;
+                }
+
+                double x = (seg.Start.X + seg.End.X) / 2;
+                if (x <= innerLeft + 1 || x >= innerRight - 1 || cutSpans.Any(c => x >= Math.Min(c.X0, c.X1) - 1 && x <= Math.Max(c.X0, c.X1) + 1))
+                {
+                    continue;
+                }
+
+                double y0 = Math.Min(seg.Start.Y, seg.End.Y);
+                double y1 = Math.Max(seg.Start.Y, seg.End.Y);
+                result.Add((x, y0 > 1 && (y0 + y1) / 2 > seenTop / 2));
+            }
+
+            return result;
+        }
+
         private static List<double> Distinct(IEnumerable<double> values)
         {
             var result = new List<double>();
