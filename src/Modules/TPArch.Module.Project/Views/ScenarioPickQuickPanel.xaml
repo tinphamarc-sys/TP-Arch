@@ -1,0 +1,31 @@
+<UserControl x:Class="TPArch.Module.Project.Views.ScenarioPickQuickPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Mini panel Mặt bằng (V6-6, spec docs/specs/ui/free-drawing.md "Thiết kế V6"): tick kịch bản trong lúc hỏi điểm đặt · ⚙ bảng Kịch bản.
+    DataContext = ScenarioPickViewModel. Khung: QuickPanelWindow (không lấy focus).
+  -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <StackPanel>
+    <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <CheckBox Style="{StaticResource Tpa.CheckBox}" Focusable="False" Margin="0,2" Content="{Binding Name}" IsChecked="{Binding IsChecked}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <DockPanel Margin="0,6,0,0">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding TemplatesCommand}" Focusable="False" ToolTip="Sửa kịch bản">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Settings}" />
+      </Button>
+      <TextBlock Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" />
+    </DockPanel>
+  </StackPanel>
+</UserControl>

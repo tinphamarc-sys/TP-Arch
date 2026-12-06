@@ -338,6 +338,11 @@ namespace TPArch.Module.Project.Services
                     ?? set.Plans.Select(p => p.View).FirstOrDefault(p => p.LevelId == scenario.LevelId); // như bộ vẽ: mặt bằng nguồn theo handle, mất → cùng tầng
                 double levelScale = LevelScales.Plan(project, settings, scenario.LevelId, source?.Scale ?? 0);
                 string levelName = project.Levels.FirstOrDefault(l => l.Id == scenario.LevelId)?.Name ?? string.Empty;
+                if (!string.IsNullOrEmpty(scenario.PlanScanId) && PlanScanStore.Find(tr, db, project, settings, new[] { scenario.PlanScanId }).FirstOrDefault() is PlanScan scan)
+                {
+                    levelName = PlanScans.NameOf(scan, project.Levels); // V6: mặt bằng đã quét (cos tự do → "Cos +3.300")
+                }
+
                 string title = ScenarioRules.Title(scenario, ScenarioRules.Find(ViewTemplateStore.Read(tr, db, out _), scenario.TemplateId), levelName);
                 return new Hit(id, frame, main, scenarioId, Sentence(title), ScenarioRules.ScaleOf(scenario, levelScale), levelScale) { Scenario = scenario };
             }

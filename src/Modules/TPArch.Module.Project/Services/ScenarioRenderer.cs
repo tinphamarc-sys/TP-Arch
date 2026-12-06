@@ -57,6 +57,12 @@ namespace TPArch.Module.Project.Services
 
         private void FillScenario(BlockTableRecord block, ScenarioView view, ViewTemplate? template, ObjectId self)
         {
+            if (!string.IsNullOrEmpty(view.PlanScanId))
+            {
+                FillScenarioFromScan(block, view, template, self); // V6: nguồn = mặt bằng đã quét
+                return;
+            }
+
             PlacedGrid? source = ScenarioSource(view, out long gridHandle);
             double levelScale = source != null && source.Scale > 0 ? source.Scale : LevelScales.Of(_project, _base, view.LevelId);
             double scale = ScenarioRules.ScaleOf(view, levelScale);
@@ -138,6 +144,80 @@ namespace TPArch.Module.Project.Services
             if (layout.ScaleText.Length > 0)
             {
                 AddText(block, layout.ScaleText, layout.ScaleCenter, layout.ScaleHeight, text, centered: true);
+            }
+        }
+
+        /// <summary>
+        /// Bản vẽ theo kịch bản từ MẶT BẰNG ĐÃ QUÉT (V6-6): vùng chép = khung quét, gốc bản chép = điểm gốc mặt bằng (khung đứng yên khi ⟳); không cần lưới / khung mặt bằng
+        /// tầng. Chú thích chép nguyên (tỷ lệ riêng → phóng / thu chữ, dim như kịch bản tỷ lệ riêng).
+        /// </summary>
+        private void FillScenarioFromScan(BlockTableRecord block, ScenarioView view, ViewTemplate? template, ObjectId self)
+        {
+            PlanScan? scan = PlanScanStore.Find(_tr, _db, _project, _base, new[] { view.PlanScanId }).FirstOrDefault();
+            double levelScale = LevelScales.Of(_project, _base, view.LevelId);
+            double scale = ScenarioRules.ScaleOf(view, levelScale);
+            double ratio = ScenarioRules.AnnotationRatio(view, levelScale);
+            using (AtScale(scale))
+            {
+                string levelName = scan != null ? PlanScans.NameOf(scan, _project.Levels) : string.Empty;
+                string title = ScenarioRules.Title(view, template, levelName);
+                Vector2 min = Vector2.Zero;
+                Vector2 max = Vector2.Zero;
+                if (scan is null)
+                {
+                    Warnings.Add($"\"{title}\": mặt bằng đã quét không còn — chỉ vẽ tên (quét lại rồi tạo lại bản vẽ).");
+                }
+                else if (template is null)
+                {
+                    Warnings.Add($"\"{title}\": kịch bản đã xóa — chỉ vẽ tên.");
+                }
+
+                if (scan != null)
+                {
+                    Vector2 origin = scan.Origin;
+                    min = scan.Min - origin;
+                    max = scan.Max - origin;
+                    if (template != null)
+                    {
+                        List<Vector2> corners = new[] { scan.Min, new Vector2(scan.Max.X, scan.Min.Y), scan.Max, new Vector2(scan.Min.X, scan.Max.Y) }.ToList();
+                        BlockTableRecord content = NewBlock();
+                        if (template.Overlay == ViewOverlays.Floor || template.Overlay == ViewOverlays.Ceiling)
+                        {
+                            AddRoomOverlay(content, view, template.Overlay, origin, 0, min, max);
+                        }
+
+                        ObjectIdCollection ids = CollectScenarioSources(template, origin, 0, min, max, self, 0, null);
+                        if (ids.Count > 0)
+                        {
+                            using (var mapping = new IdMapping())
+                            {
+                                _db.DeepCloneObjects(ids, content.ObjectId, mapping, false);
+                                if (Math.Abs(ratio - 1) > 1e-9)
+                                {
+                                    ScaleCopiedAnnotations(mapping, ratio);
+                                }
+                            }
+                        }
+
+                        var nested = new BlockReference(Point3d.Origin, content.ObjectId);
+                        nested.SetDatabaseDefaults(_db);
+                        nested.LayerId = _db.LayerZero;
+                        nested.TransformBy(Matrix3d.Displacement(Point3d.Origin - origin.ToPoint3d()));
+                        _tr.AppendTo(block, nested);
+                        Clip(nested, corners);
+                    }
+                }
+
+                PlanTitleLayout layout = ViewRules.PlanTitleLayout(min, max, TextHeight, title, ViewRules.ScaleText(scale));
+                ObjectId text = Layer(LayerIds.Text);
+                AddText(block, layout.Title, layout.TitleCenter, layout.TitleHeight, text, centered: true);
+                Add(block, EntityFactory.CreateLine(layout.Underline), text);
+                Add(block, EntityFactory.CreateLine(new Segment2(
+                    layout.Underline.Start - new Vector2(0, layout.TitleHeight * 0.12), layout.Underline.End - new Vector2(0, layout.TitleHeight * 0.12))), text);
+                if (layout.ScaleText.Length > 0)
+                {
+                    AddText(block, layout.ScaleText, layout.ScaleCenter, layout.ScaleHeight, text, centered: true);
+                }
             }
         }
 

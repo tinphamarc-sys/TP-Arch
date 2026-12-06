@@ -230,6 +230,12 @@ namespace TPArch.Core.Project
         public static PlanTitleLayout PlanTitleLayout(GridSystem grid, double bubbleRadius, double textHeight, string title, string scaleText, double bottomReserve = 0)
         {
             (Vector2 min, Vector2 max) = GridBounds(grid, bubbleRadius);
+            return PlanTitleLayout(min, max, textHeight, title, scaleText, bottomReserve);
+        }
+
+        /// <summary>Như trên, theo khung bao bất kỳ (mặt bằng đã quét — V6: khung quét thay lưới + bóng).</summary>
+        public static PlanTitleLayout PlanTitleLayout(Vector2 min, Vector2 max, double textHeight, string title, string scaleText, double bottomReserve = 0)
+        {
             double cx = (min.X + max.X) / 2;
             double titleHeight = textHeight * 2;
             double titleY = min.Y - Math.Max(bottomReserve, 0) - (textHeight * 3) - (titleHeight / 2);
