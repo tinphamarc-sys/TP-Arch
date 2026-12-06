@@ -28,3 +28,8 @@ Nhánh / PR: `claude/v6-trien-khai` (nền `claude/v4-truc-cos`, PR #79), PR (xe
 ## Còn dở / việc tiếp theo
 - Xem "Kết quả V6" dòng "Để chặng sau" (Q / số mặt bằng là chữ, mặt bằng quét xoay, dầm / sàn đối tác, gốc của đường gãy qua nhiều mặt bằng, panel không xem trước).
 - Chặng tiếp: V5 theo lộ trình spec mục 8.
+
+## Sửa theo ảnh thử (06/12)
+
+- Lưới vẽ bằng Vẽ lưới / lưới đã lưu / quét lưới: bấm trục không ra mini panel. Gốc: `GridRenderer.WriteAnchor` dựng lại `PlacedGrid` mà bỏ sót `Own` → lưới Riêng
+  đọc ra Đồng bộ, `Source(shared)` là lưới chung (trống) → `GridAxisEdits.Info` null. Thêm `Own = grid.Own` (lỗi từ V4; cũng làm gạt Riêng trên panel không giữ được). F 1421.

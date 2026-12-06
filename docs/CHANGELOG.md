@@ -17,6 +17,7 @@
 - Bỏ ô "tầng đang vẽ" ở đầu palette / thanh trạng thái và khối Quy trình ở tab Dự án. Nút mở thư mục thư viện đồ nội thất nay nằm cạnh ô Đồ trên mini panel đồ.
 - Vẽ tự do trên bản vẽ trống: mặt cắt, mặt đứng, ghi cos không cần tạo tầng trước; cột / dầm "theo lưới" khi chưa có lưới thì đặt tự do; đặt phòng được trên nét CAD thường (không cần tường của tool); chuẩn hóa xref không cần tầng.
 - Sửa trục lưới bằng lệnh AutoCAD (xoay, lật, dời…) mà tool không hiểu được thì tool GIỮ đúng hình bạn sửa, không kéo trục về chỗ cũ nữa.
+- Sửa: lưới vẽ bằng **Vẽ lưới** / lưới đã lưu / quét lưới — bấm trục hoặc bóng trục nay ra mini panel (trước đây không ra, lưới bị nhận nhầm là lưới chung).
 - Triển khai phòng: bộ mới mặc định không vẽ mặt bằng lát sàn — muốn có thì bấm ký hiệu hướng nhìn → Thiết lập bộ → Mặt bằng thêm.
 
 - Bộ dữ liệu chung của dự án: file tổng và các xref mang cùng tầng, lưới trục, ⚙ Tiêu chuẩn, kiểu… Sửa ở file nào rồi lưu → file kia hiện icon Đồng bộ sáng (rê chuột xem thay đổi), bấm mới ghi thông tin — tool không vẽ lại gì, muốn vẽ lại thì bấm ⟳. File vẫn mở bình thường khi không có tool.

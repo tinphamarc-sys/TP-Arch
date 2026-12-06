@@ -1480,6 +1480,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1418 | Thiết lập bộ → chọn mẫu khác; gõ tên mẫu mới → icon Lưu | Chọn mẫu = áp ngay lên bộ; lưu → mẫu mới có trong danh sách Mẫu phòng trên tab |
 | 1419 | Tab Triển khai › Mẫu phòng: icon nhân bản trên một dòng, Xuất, Nhập, thùng rác | Nhân bản ra "… (2)"; xuất ra file .json; nhập lại thêm mẫu; xóa đúng mẫu — mỗi việc có thông báo nhỏ |
 | 1420 | Nền đối tác: Triển khai phòng gõ N / T (không hiện trên dòng lệnh); mini panel hướng nhìn → icon cửa | N chỉ lại layer đối tác, T thêm ô cửa như trước; icon cửa = Thêm ô cửa (bấm 2 mép) |
+| 1421 | Bản vẽ trống: Trục & Cos › Vẽ lưới → bấm điểm gốc; bấm một trục, rồi một bóng trục; gạt Đồng bộ ↔ Riêng | Mini panel trục hiện (tiêu đề "lưới riêng"), có dim tạm; gạt Riêng giữ được sau khi bấm lại. Lưới vẽ bằng bản cũ trước sửa này: xóa, vẽ lại |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
