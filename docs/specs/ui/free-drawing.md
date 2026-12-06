@@ -172,6 +172,42 @@ Người dùng chốt 06/12 (hỏi từng câu):
 | Bỏ | `TPA_LEVEL_UP / _DOWN` (LT / XT) — `ShortcutSet` v9 xóa gõ tắt cũ; nút "Mặt bằng tầng" trên ribbon → "Vẽ lưới" + "Trục cos" |
 | Để chặng sau | Đối tác đổi tên trục của lưới Riêng vẫn ghi vào lưới chung (`GridPartnerApplier`); khớp đoạn thò theo dim tự động chỉ cho lưới chung; trục cos COPY chỉ theo Bảng cao độ sau lần sửa đầu; kéo grip khi có nhiều lưới Riêng chậm hơn (mỗi lưới một lần ghi) |
 
+**V6 — Triển khai tự do (người dùng chốt 06/12, hỏi từng câu):**
+
+| # | Câu hỏi | Người dùng chọn |
+| --- | --- | --- |
+| V6-1 | Chia chặng (A triển khai phòng / B mặt cắt – mặt đứng – trích đoạn nhanh / C nút Mặt bằng) | **Một PR** cho cả V6 |
+| V6-2 | Đường cắt mặt cắt nhanh | **Bấm nhiều điểm, Space xong**: 2 điểm = cắt thẳng như cũ; thêm điểm = cắt GÃY kiểu bậc thang (đoạn sau song song / vuông góc đoạn đầu — tool tự nắn); đoạn vuông góc chỉ để đổi chỗ, không ra hình; chỗ gãy trên mặt cắt có nét chấm gạch mảnh |
+| V6-3 | Khớp nhiều mặt bằng (mỗi mặt bằng = một tầng, rời nhau trên Model) | **Luôn bấm điểm gốc**: mỗi mặt bằng quét xong bấm một điểm gốc ở cùng chỗ (vd. góc nhà, giao trục 1-A), kể cả khi có lưới |
+| V6-4 | Mặt bằng quét thuộc tầng / cos nào | **Hỏi tầng mỗi lần quét** (dòng lệnh: số tầng trong Bảng cao độ hoặc gõ cos) |
+| V6-5 | Mặt bằng chưa chuẩn tool (nét CAD, xref đối tác) | **Dùng lại pick layer** của triển khai phòng nền đối tác (layer tường / cột / cửa nhớ theo bản vẽ; chưa có thì hỏi một lần) |
+| V6-6 | Loại của nút Mặt bằng | **Dùng lại kịch bản** (6 kịch bản mặc định + kịch bản người dùng; ⚙ trên mini panel mở bảng Kịch bản) |
+| V6-7 | Nhớ mặt bằng đã quét | **Nhớ trong bản vẽ, dùng lại**: vùng + tầng + gốc lưu trong bản vẽ (không vẽ khung); lần sau lệnh liệt kê mặt bằng đã quét để chọn (Enter = dùng hết), Q quét thêm; ⟳ biết lấy hình ở đâu |
+| V6-8 | Bảng triển khai phòng | **Bỏ hẳn bảng**: mọi ô chuyển vào mini panel; dòng lệnh chỉ còn `[C Chọn]` |
+
+**Thiết kế V6 (AI, theo các câu trên — làm theo đúng thứ tự này):**
+
+- **Mặt bằng đã quét** (`PlanScan`, Core `Project/PlanScans.cs`, NOD `TPA_PLAN_SCANS` — envelope `tpa.planscans`): { Id, Name (vd. "Tầng 2"), LevelId (rỗng = tự do), Cos, MinX/MinY/MaxX/MaxY
+  (khung chữ nhật quét, toạ độ thật), OriginX/OriginY (điểm gốc) }. Lệnh dùng chung `PlanScanPrompt` (module Project): liệt kê mặt bằng đã quét ("1. Tầng 1 ±0.000 …"), hỏi
+  `Chọn mặt bằng (vd. 1,3) <tất cả> [Q Quét thêm]`; Q = 2 góc vùng → `Tầng của mặt bằng này (1–N, hoặc gõ cos vd. +3300) <kế tiếp>` → điểm gốc. Khung mặt bằng tầng cũ
+  (`tpa.planview`) tự thành mặt bằng đã quét (gốc = gốc lưới) — bản vẽ cũ không phải quét lại.
+- **Mặt cắt / mặt đứng nhanh** (`TPA_SECTION_VIEW` / `TPA_ELEVATION_VIEW` giữ tên): điểm đầu `[T Trục]` → điểm kế … Space (mặt đứng: 2 điểm) → phía nhìn → chọn mặt bằng → tên → điểm
+  đặt. Mặt cắt nhớ `SectionView.Path` (đỉnh đường cắt gãy, rỗng = thẳng) + `PlanIds`. Cấu kiện: mỗi mặt bằng chọn → đối tượng tool có tâm trong vùng (+ cấu kiện xref đã
+  chuẩn hóa) + nét CAD theo layer đã pick (tường → khối theo cặp nét song song của Core `PartnerWalls`), dời theo (gốc mặt bằng cắt − gốc mặt bằng đó); cao độ: cấu kiện có tầng giữ
+  cos tầng, cấu kiện tự do cộng cos mặt bằng. Không chọn mặt bằng nào (bản vẽ cũ) → cách cũ theo lưới. Vạch cos = tầng của các mặt bằng đã chọn (rỗng → như cũ).
+  Đường cắt gãy: Core `SectionPaths` (nắn song song / vuông góc, chặng của mỗi đoạn dọc phương đầu); `SectionCutter.BuildPath` dựng từng đoạn song song rồi ghép theo chặng; ký
+  hiệu cắt trên mặt bằng vẽ cả đường gãy (polyline trong block đường cắt).
+- **Mặt bằng** (`TPA_SCENARIO_VIEW` giữ tên, nút "Mặt bằng"): chọn mặt bằng (như trên) → mini panel tick kịch bản (nhớ trên máy, ⚙ = bảng Kịch bản) hiện trong lúc hỏi điểm → bấm
+  điểm đặt → mỗi (mặt bằng × kịch bản) một bản chép xếp lưới như cũ (cột = mặt bằng, hàng = kịch bản). `ScenarioView.PlanScanId` (mới) thay `planHandle` khi nguồn là mặt bằng
+  đã quét: vùng chép = khung quét, gốc = điểm gốc. Không đặt sẵn vào khung (khung tên thêm ở mini panel khung / bộ bản vẽ sau — V9).
+- **Triển khai phòng không bảng** (`TPA_ROOM_DEPLOY`): bấm trong phòng (tự nhận: phòng tool / tường tool / xref / nét đối tác theo layer đã pick — bỏ từ khóa N) hoặc `C` chọn
+  tag / polyline / khung → ra bộ ngay theo mẫu đang chọn (tường bao cho polyline trống: kiểu tường lần trước). Sửa bộ = **mini panel ký hiệu hướng nhìn** (tay cầm của bộ):
+  lớp ngoài 4 ô hướng (như cũ) · Mẫu (chọn = áp, ★ lưu mẫu từ bộ này) · Mặt bằng thêm (tick kịch bản) · Thêm cửa (icon); "▸ Nâng cao": kích thước / cos / tên hình / mã cửa,
+  bố trí + khoảng cách, mỗi hình một khung, đặt vào khung, cấu tạo sàn / trần (lớp, dày) + sàn KC + len + phào, Dim / Cửa / Dầm / Trần từng mặt cắt, mẫu ký hiệu, "Vẽ lại cả
+  nét đã sửa tay". Bộ vừa tạo tự chọn ký hiệu hướng nhìn → panel hiện ngay. Bảng `RoomDeployDialog` + từ khóa B / N xóa; quản lý mẫu (nhân bản, mặc định, nhập, xuất, xóa) ở
+  danh sách Mẫu phòng trên tab Triển khai.
+- Trích đoạn nhanh (`TPA_CALLOUT`): 2 góc → điểm đặt; tỷ lệ / ký hiệu = lần trước (đổi ở mini panel khung / viền như B6c) — không hỏi tỷ lệ, ký hiệu mỗi lần.
+
 ## 5. Ràng buộc phải gỡ (V1) — đã tìm 06/12
 
 | Chỗ (module) | Đang chặn | Sau V1 |
@@ -251,5 +287,5 @@ Danh sách này là điểm bắt đầu — V1 grep lại toàn bộ thông bá
 
 - ~~V2: tên ngắn cho từng nhóm / icon mới; tab Triển khai có thu gọn nhóm Chú thích không~~ — AI tự chọn, xem "Kết quả V2" (người dùng đổi ý → sửa bảng `CommandPlacements`).
 - ~~V4: bảng vẽ lưới giữ những ô nào; nhiều lưới đã lưu thì sắp xếp ra sao~~ — đã chốt V4-2, V4-3 (mục 4).
-- V6: mặt cắt nhanh — đường cắt gãy nhiều đoạn; quét nhiều mặt bằng thì thứ tự tầng theo thứ tự quét hay theo cos.
+- ~~V6: mặt cắt nhanh — đường cắt gãy nhiều đoạn; quét nhiều mặt bằng thì thứ tự tầng theo thứ tự quét hay theo cos~~ — đã chốt V6-2, V6-4 (mục 4).
 - V7: block chuẩn hóa — sửa trong BEDIT hay REFEDIT tại chỗ.

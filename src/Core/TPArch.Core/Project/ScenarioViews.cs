@@ -246,6 +246,13 @@ namespace TPArch.Core.Project
         [DataMember(Name = "sheetHandle", Order = 7)]
         public long SheetHandle { get; set; }
 
+        /// <summary>
+        /// Nguồn là MẶT BẰNG ĐÃ QUÉT (V6, nút Mặt bằng — <see cref="PlanScan.Id"/>): vùng chép = khung quét, gốc bản chép = điểm gốc mặt bằng; thay <see cref="PlanHandle"/>.
+        /// Rỗng = nguồn là khung mặt bằng tầng như cũ.
+        /// </summary>
+        [DataMember(Name = "planScan", Order = 8, EmitDefaultValue = false)]
+        public string PlanScanId { get; set; } = null!;
+
         public ScenarioView Clone() => (ScenarioView)MemberwiseClone();
 
         [OnDeserializing]
@@ -258,6 +265,7 @@ namespace TPArch.Core.Project
             TemplateId ??= string.Empty;
             LevelId ??= string.Empty;
             Title ??= string.Empty;
+            PlanScanId ??= string.Empty;
         }
 
         private void SetDefaults()
@@ -266,6 +274,7 @@ namespace TPArch.Core.Project
             TemplateId = string.Empty;
             LevelId = string.Empty;
             Title = string.Empty;
+            PlanScanId = string.Empty;
         }
     }
 
