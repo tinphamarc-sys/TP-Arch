@@ -22,6 +22,18 @@ namespace TPArch.Module.Walls.Commands
         [CommandMethod(WallCommandNames.Types)]
         public void WallTypes()
         {
+            try
+            {
+                WallTypesBody();
+            }
+            finally
+            {
+                TPArch.Cad.AutoCAD.CommandResume.Run(WallCommandNames.Types); // V3: bảng mở từ ⚙ của mini panel lúc vẽ → đóng bảng là vẽ tiếp
+            }
+        }
+
+        private void WallTypesBody()
+        {
             Run("thiết lập kiểu tường", (doc, ed, settings) =>
             {
                 WallTypeStore? store = WallsRuntime.Types;

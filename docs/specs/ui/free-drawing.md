@@ -123,7 +123,28 @@ Lệnh `TPA_*` GIỮ NGUYÊN TÊN (gõ tắt / phím tắt người dùng không
 | Bỏ | Ô "tầng đang vẽ" đầu palette + thanh trạng thái (lệnh LT / XT còn tới V4, tầng vẫn tự theo khung mặt bằng đang xem); khối Quy trình tab Dự án; view cũ của các tab đã gộp |
 | Chuyển | Nút mở thư mục thư viện đồ (tab Nội thất cũ) → icon cạnh ô Đồ trên mini panel đồ |
 | AI tự chọn (không hỏi — câu hỏi mở mục 9) | Tên nhóm ngắn như trên; Kết cấu tách 3 hàng Cột / Dầm / Sàn (một hàng thì 3 icon bánh răng giống nhau); nhóm Chú thích KHÔNG thu gọn (chỉ 4 nút); 15 icon mới trong Dark.xaml |
-| Để chặng sau | Từ khóa `[Lưới/Nét]`: chưa đổi — chờ AI thử menu cạnh con trỏ với chữ có dấu trong AutoCAD (`KeywordLabels`: menu chỉ gửi phần chữ ASCII đầu) → V2b. Xuất bản / Đối tác / ⚙ còn giao diện cũ → V9. Trần còn 3 nút Giật cấp / Khe rèm / Khe LED (mục 3 muốn MỘT nút, tùy chọn trong lệnh) → V5 vẽ trần. Khối Kịch bản chưa nhớ ô tick / tầng / "Đặt vào khung" trên máy (có từ trước) → V6 thay bằng Mặt bằng quét. Khối Ký hiệu còn icon Lưu riêng (lưu ký hiệu cos đang chọn) → V8 |
+| Để chặng sau | Từ khóa `[Lưới/Nét]`: chưa đổi — chờ AI thử menu cạnh con trỏ với chữ có dấu trong AutoCAD (`KeywordLabels`: menu chỉ gửi phần chữ ASCII đầu) → V2b. Xuất bản / Đối tác / ⚙ còn giao diện cũ → V9. Trần còn 3 nút Giật cấp / Khe rèm / Khe LED (mục 3 muốn MỘT nút, tùy chọn trong lệnh) → V6 (vẽ trần đi cùng triển khai phòng). Khối Kịch bản chưa nhớ ô tick / tầng / "Đặt vào khung" trên máy (có từ trước) → V6 thay bằng Mặt bằng quét. Khối Ký hiệu còn icon Lưu riêng (lưu ký hiệu cos đang chọn) → V8 |
+
+**Kết quả V3 (06/12, nhánh `claude/v3-mini-panel`, nền V2):**
+
+Người dùng chốt 06/12 (hỏi từng câu):
+
+| # | Câu hỏi | Người dùng chọn |
+| --- | --- | --- |
+| V3-1 | Mini panel tường có 6 nút sửa trùng hàng Sửa của tab (Tách, Gộp, Tách rời, Bo, Chép, Mảng) — giữ ở đâu? | **Tab giữ, panel bỏ**: hàng Sửa = mọi lệnh kiểu AutoCAD (F1 … X1, Trim giao); mini panel chỉ giữ thứ của RIÊNG đối tượng đang chọn (kiểu, số đo, Lật, Xóa). Xóa tường bỏ khỏi hàng Sửa (panel đã có) |
+| V3-2 | Chia hai lớp thế nào? | **Ngoài = ô hay đổi**: Kiểu ⚙, số đo chính, Đồng bộ \| Riêng, hàng Lật / Xóa. "▸ Nâng cao" = ô ít đổi (bước kéo, trim giao, vữa đầu / má, bo đặc, lanh tô, loại cửa, mẫu cửa 3 mặt, vị trí trong tường; phòng: hoàn thiện, hạ cos, cao trần). Ô chỉ hiện khi có (Bo đặc…) giữ luật đó trong ▸ |
+
+| Phần | Đã làm |
+| --- | --- |
+| Khối "▸ Nâng cao" | UI `TPArch.UI.QuickPanel.PanelMore` (XAML: `<qp:PanelMore Key="wall">…</qp:PanelMore>`), mặc định đóng, nhớ đóng / mở theo loại panel (`panel.<Key>.more`). Tiêu đề ▸ / ▾ dùng chung với hàng Sửa của tab (`TPArch.UI.Controls.Collapse`) |
+| ⚙ lúc vẽ | Kiểu tường / cửa / cột / dầm / sàn mở được cả lúc VẼ (trước chỉ khi chọn): lệnh vẽ dừng, bảng mở, đóng bảng (OK / Hủy) là lệnh vẽ tự chạy lại — Cad `CommandResume` (bảng gọi `Run` trong `finally`). Tường đang vẽ dở (≥ 2 điểm) được TẠO trước khi mở bảng (không mất phần đã vẽ); vẽ tiếp bắt đầu đoạn mới. Yêu cầu chờ gắn với bản vẽ, hết hạn sau 30 phút — tự gõ lệnh bảng không làm lệnh vẽ tự chạy. Loại cửa cũng vậy lúc đặt cửa. Mở ▸ làm đáy bảng ra ngoài màn hình → bảng đẩy lên vừa đủ |
+| Tường | Ngoài: Kiểu ⚙, Đường vẽ, Cao, Lệch tim, Lật · Xóa. ▸: Bước kéo, Trim giao (Tự động — chung, trước ở tab Tường; Bỏ ở tường này), Vữa đầu, Bo đặc. Bỏ 6 nút trùng hàng Sửa |
+| Cửa | Ngoài: Kiểu ⚙, thông tin, Lật bản lề · Mở vào / ra · Dời · Xóa. ▸: Bước kéo, Vữa má, Lanh tô (+ ⚙ thiết lập lanh tô), Loại cửa, Mẫu cửa 3 mặt (+ Thay nhiều cửa), Trong tường |
+| Phòng | Ngoài: Tên / số, diện tích, cos (ẩn / hiện), ⟳ Cập nhật theo tường (trước ở tab), Xóa (icon). ▸: Sàn / Tường / Trần hoàn thiện, Hạ cos, Cao trần |
+| Cột / dầm / sàn | ⚙ Kiểu hiện cả lúc đặt / vẽ / tạo (panel ít ô — không cần ▸) |
+| Tab Vẽ còn lại | Sửa ▸ · Tường [Vẽ, Từ nét, Theo lưới] · Cửa [Đặt, Thư viện] · **Kết cấu [Cột, Dầm, Sàn]** (theo lưới = phím T trong lệnh) · Nội thất [Phòng, Đồ] · Trần · Chuẩn hóa |
+| Bảng lệnh | `CommandPlacements`: 15 lệnh chuyển từ nút tab sang `Elsewhere` "Mini panel …" / "Dòng lệnh … (T Trục)"; test `Edits_Of_One_Object_Live_In_Its_Mini_Panel`, `Draw_Tab_Has_Only_Create_Buttons_Except_The_Edit_Row` |
+| Để chặng sau | Panel cột / dầm / sàn / đồ còn nút chữ "Xóa …" đỏ (đổi icon khi làm lại các panel đó); panel lưới / trục → V4; panel hình triển khai / ký hiệu cắt / trần → V6; phiên chuẩn hóa (Xong / Hủy trong panel) → V7; khung tên → V9 |
 
 ## 5. Ràng buộc phải gỡ (V1) — đã tìm 06/12
 

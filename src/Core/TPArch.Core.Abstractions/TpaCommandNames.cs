@@ -31,6 +31,9 @@ namespace TPArch.Core.Abstractions
         /// <summary>Bảng Loại cửa: tiền tố đánh số D-1 / W-1 + cách vẽ (module Cài đặt; mở từ tab Cửa — 02/11).</summary>
         public const string DoorCategories = "TPA_DOOR_CATEGORIES";
 
+        /// <summary>Bảng thiết lập lanh tô (module Cấu kiện) — mở từ "▸ Nâng cao" của mini panel cửa (module Tường, V3 06/12).</summary>
+        public const string LintelSettings = "TPA_LINTEL_SETTINGS";
+
         /// <summary>Kiểm tra / tải bản mới của TP-Arch (Host, ADR-0014; nút ⬆ đầu khung, tab Trợ giúp).</summary>
         public const string Update = "TPA_UPDATE";
 

@@ -4,12 +4,11 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Palette;
-using TPArch.UI.State;
+using TPArch.UI.Controls;
 
 namespace TPArch.UI.Shell
 {
@@ -137,56 +136,11 @@ namespace TPArch.UI.Shell
             return block;
         }
 
-        private static TextBlock Caption(string title)
-        {
-            var text = new TextBlock
-            {
-                Text = title.ToUpper(CultureInfo.GetCultureInfo("vi-VN")),
-                Margin = new Thickness(2, 8, 4, 0),
-                TextTrimming = TextTrimming.CharacterEllipsis,
-            };
-            text.SetResourceReference(StyleProperty, "Tpa.ColHead");
-            return text;
-        }
+        private static TextBlock Caption(string title) => Collapse.Caption(title);
 
-        /// <summary>Tên nhóm bấm được: ▸ đóng / ▾ mở, nhớ trên máy; <paramref name="target"/> ẩn / hiện theo.</summary>
-        private static FrameworkElement Toggle(string id, string title, bool startOpen, UIElement target)
-        {
-            bool open = ToolState.GetFlag(OpenKey(id), startOpen);
-            var chevron = new Path { Width = 20, Height = 20, Stretch = Stretch.None, StrokeThickness = 1.5, Margin = new Thickness(-6, 0, -3, 0) };
-            chevron.SetResourceReference(Path.DataProperty, "Tpa.Icon.Chevron");
-            chevron.SetResourceReference(Shape.StrokeProperty, "Tpa.TextMuted");
-            chevron.RenderTransformOrigin = new Point(0.5, 0.5);
-            var rotate = new RotateTransform(open ? 90 : 0);
-            chevron.RenderTransform = rotate;
-
-            TextBlock caption = Caption(title);
-            caption.Margin = new Thickness(0);
-            caption.VerticalAlignment = VerticalAlignment.Center;
-            var content = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.Transparent };
-            content.Children.Add(chevron);
-            content.Children.Add(caption);
-
-            var host = new Border
-            {
-                Child = content,
-                Cursor = Cursors.Hand,
-                Padding = new Thickness(2, 4, 2, 4),
-                Background = Brushes.Transparent,
-                ToolTip = open ? "Thu gọn" : "Mở",
-            };
-            target.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            host.MouseLeftButtonUp += (sender, args) =>
-            {
-                open = !open;
-                target.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-                rotate.Angle = open ? 90 : 0;
-                host.ToolTip = open ? "Thu gọn" : "Mở";
-                ToolState.SetFlag(OpenKey(id), open);
-                args.Handled = true;
-            };
-            return host;
-        }
+        /// <summary>Tên nhóm bấm được: ▸ đóng / ▾ mở, nhớ trên máy; <paramref name="target"/> ẩn / hiện theo (kiểu chung <see cref="Collapse"/>).</summary>
+        private static FrameworkElement Toggle(string id, string title, bool startOpen, UIElement target) =>
+            Collapse.Header(OpenKey(id), title, startOpen, open => target.Visibility = open ? Visibility.Visible : Visibility.Collapsed);
 
         private Button IconButton(CommandButton spec)
         {

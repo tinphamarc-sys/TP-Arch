@@ -214,6 +214,9 @@ cách có thể điều chỉnh, thiết lập thông số… trực quan tất 
 32. **MỌI đối tượng tool vẽ ra đều có mini panel**: bấm chọn đối tượng (không có lệnh đang chạy) → `QuickPanelWindow` đúng loại hiện ngay với thông số hay sửa — ẩn / hiện
    từng phần (tên, diện tích, cos…), mẫu / kiểu, tỷ lệ riêng, chữ, Đồng bộ | Riêng (mục 31). Đổi ô = áp ngay lên bản vẽ, không bắt mở palette, bảng giữa màn hình hay gõ lệnh.
    - Tính năng mới vẽ loại đối tượng nào thì làm mini panel cho loại đó TRONG CÙNG lượt (không để "chặng sau"); phần nào chưa kịp → ghi rõ vào `docs/plan.md` + HANDOFF.
+   - **Hai lớp** (V3, người dùng chốt 06/12): lớp ngoài = ô hay đổi (kiểu ⚙, số đo chính, Đồng bộ | Riêng, Lật / Xóa); ô ít đổi vào `TPArch.UI.QuickPanel.PanelMore`
+     ("▸ Nâng cao", nhớ đóng / mở). Panel lúc VẼ và lúc CHỌN cùng bố cục — bảng lớn mở lúc vẽ qua `TPArch.Cad.AutoCAD.CommandResume` (đóng bảng là vẽ tiếp). Lệnh sửa theo
+     nhịp AutoCAD (mục 21) chỉ ở hàng Sửa của tab Vẽ, KHÔNG lặp lại trong panel; kiểu / bảng của một loại đối tượng chỉ ở panel của nó (không nút trên tab).
    - Hình chép của mô hình (mặt bằng / mặt cắt triển khai, trích đoạn) cũng vậy: bấm cấu kiện trên hình (tường, sàn, dầm, cửa, lanh tô…) → mini panel của cấu kiện, sửa
      thẳng MÔ HÌNH, mọi hình cập nhật (dữ liệu là nguồn chuẩn — quy tắc bất biến 5).
    - Ký hiệu điều khiển hình (đường cắt, hướng nhìn, viền trích đoạn…) là "tay cầm" của hình: dời / sửa ký hiệu → hình đi theo (vd. dời ký hiệu cắt → mặt cắt cắt lại

@@ -232,6 +232,11 @@ namespace TPArch.Module.Walls.Commands
                         }
                         else
                         {
+                            if (path.Count >= 2 && TPArch.Cad.AutoCAD.CommandResume.IsPending(WallCommandNames.Draw))
+                            {
+                                break; // V3: bấm ⚙ Kiểu trên mini panel lúc vẽ → giữ phần tường đã vẽ, đóng bảng là vẽ tiếp
+                            }
+
                             return; // ESC: không tạo gì
                         }
 

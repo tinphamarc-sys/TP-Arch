@@ -1436,6 +1436,16 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1374 | Chuẩn hóa xref có cửa chờ ghi | Nút ⇧ Ghi xref sáng, rê chuột thấy "n cửa chờ ghi"; không có cửa chờ → mờ |
 | 1375 | Bấm Đặt đồ → mini panel đồ | Cạnh ô "Đồ" có icon thư viện; bấm → mở thư mục thư viện đồ trong File Explorer |
 | 1376 | Lần trước đóng AutoCAD khi đang ở tab Tường / Khung nhìn (bản cũ) → cài bản này, mở lại | Palette mở tab Vẽ / Triển khai (không trống); gõ LT / XT vẫn đổi tầng |
+| 1377 | Tab Vẽ | Hàng Kết cấu có 3 nút Cột · Dầm · Sàn; tab KHÔNG còn nút Kiểu tường / cửa / cột…, Loại cửa, Lanh tô, Thay / Dời / Lật / Xóa cửa, Cập nhật phòng; hàng Sửa không còn nút Xóa |
+| 1378 | Bấm chọn một tường | Mini panel: Kiểu ⚙, Đường vẽ, Cao, Lệch tim, hàng Lật · Xóa, dòng "▸ NÂNG CAO" đóng; KHÔNG còn nút Tách / Gộp / Bo / Chép / Mảng / Tách rời (dùng hàng Sửa) |
+| 1379 | Bấm "▸ NÂNG CAO" trên panel tường → bỏ chọn, chọn tường khác; đóng / mở AutoCAD | Hiện Bước kéo, Trim giao (Tự động / Bỏ ở tường này), Vữa đầu, Bo đặc (khi có); chọn tường khác vẫn mở; mở lại AutoCAD vẫn nhớ |
+| 1380 | Panel tường › Nâng cao: bỏ tick "Tự động" → vẽ 2 tường chữ L | Góc không tự trim; tick lại → vẽ tiếp thì tự trim như cũ |
+| 1381 | Đang vẽ tường (đã bấm 1–2 điểm) → bấm ⚙ cạnh Kiểu trên panel | Các đoạn tường đã bấm được tạo ngay (không mất), bảng kiểu tường mở; bấm OK hoặc Hủy → lệnh vẽ tường tự chạy lại (bấm điểm đầu mới); gõ TPA_WALLTYPES lần sau KHÔNG tự chạy vẽ tường |
+| 1382 | Đặt cửa → bấm ⚙ kiểu cửa; làm lại với cột (Đặt cột), dầm (Vẽ dầm), sàn (Tạo sàn) | Bảng kiểu mở; đóng bảng → lệnh đặt / vẽ tự chạy lại |
+| 1383 | Bấm chọn một cửa → Nâng cao | Bước kéo, Vữa má, Lanh tô (+ ⚙ mở bảng lanh tô), Loại cửa (icon mở bảng Loại cửa), Mẫu cửa 3 mặt (+ icon Thay nhiều cửa), Trong tường |
+| 1384 | Panel cửa: bấm icon Thay nhiều cửa | Lệnh Thay cửa chạy như nút cũ (chọn model → bấm các cửa) |
+| 1385 | Bấm chọn một phòng | Ngoài: Tên / số, diện tích, Cos, nút ⟳ (Cập nhật phòng theo tường) + 🗑; Nâng cao: Sàn / Tường / Trần, Hạ cos, Cao trần. Bấm ⟳ → mọi phòng tính lại theo tường |
+| 1386 | Đặt cột → gõ T; Vẽ dầm → gõ T | Quét khung → cột tại mọi giao trục / dầm mọi nhịp (thay nút "theo lưới" đã bỏ khỏi tab) |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

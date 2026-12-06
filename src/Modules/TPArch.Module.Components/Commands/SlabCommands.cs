@@ -150,6 +150,18 @@ namespace TPArch.Module.Components.Commands
         [CommandMethod(ComponentCommandNames.SlabTypes)]
         public void SlabTypes()
         {
+            try
+            {
+                SlabTypesBody();
+            }
+            finally
+            {
+                TPArch.Cad.AutoCAD.CommandResume.Run(ComponentCommandNames.SlabTypes); // V3: bảng mở từ ⚙ của mini panel lúc vẽ → đóng bảng là vẽ tiếp
+            }
+        }
+
+        private void SlabTypesBody()
+        {
             Run("thiết lập kiểu sàn", (doc, ed, settings) =>
             {
                 SlabTypeStore? store = ComponentsRuntime.SlabTypes;

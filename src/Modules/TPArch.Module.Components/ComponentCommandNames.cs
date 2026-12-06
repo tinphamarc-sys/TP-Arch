@@ -19,7 +19,7 @@ namespace TPArch.Module.Components
         public const string SlabQuickEdit = "TPA_SLAB_QUICKEDIT";     // Mini panel sửa sàn (một bước UNDO)
         public const string Schedule = "TPA_COMPONENT_SCHEDULE";              // Đặt bảng thống kê cấu kiện
         public const string ScheduleUpdate = "TPA_COMPONENT_SCHEDULE_UPDATE"; // Vẽ lại mọi bảng thống kê cấu kiện
-        public const string LintelSettings = "TPA_LINTEL_SETTINGS";           // Bảng thiết lập lanh tô
+        public const string LintelSettings = TPArch.Core.Abstractions.TpaCommandNames.LintelSettings;           // Bảng thiết lập lanh tô
         public const string Regen = TpaCommandNames.ComponentRegen;   // Vẽ lại mọi cấu kiện theo kiểu + tầng
         public const string Sync = "TPA_COMPONENT_SYNC";              // Đồng bộ cột / dầm / sàn sửa bằng lệnh AutoCAD — cả không gian (ADR-0011 I5)
         public const string SyncAuto = "TPA_COMPONENT_SYNC_AUTO";     // Như trên, chỉ đối tượng vừa sửa trong phiên (EditSync tự gửi)

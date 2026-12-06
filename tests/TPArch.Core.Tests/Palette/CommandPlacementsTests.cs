@@ -74,5 +74,31 @@ namespace TPArch.Core.Tests.Palette
             Assert.Equal("Mini panel tường", CommandPlacements.PlaceOf("TPA_WALL_QUICKEDIT"));
             Assert.Null(CommandPlacements.PlaceOf("TPA_NOT_A_COMMAND"));
         }
+
+        /// <summary>V3 (06/12): tab = nút TẠO; kiểu / sửa một đối tượng ở mini panel của nó — không nút trùng tab ↔ panel.</summary>
+        [Theory]
+        [InlineData("TPA_WALLTYPES", "Mini panel tường")]
+        [InlineData("TPA_WALL_DELETE", "Mini panel tường")]
+        [InlineData("TPA_DOORTYPES", "Mini panel cửa")]
+        [InlineData("TPA_DOOR_CATEGORIES", "Mini panel cửa")]
+        [InlineData("TPA_LINTEL_SETTINGS", "Mini panel cửa")]
+        [InlineData("TPA_OPENING_REPLACE", "Mini panel cửa")]
+        [InlineData("TPA_COLUMN_TYPES", "Mini panel cột")]
+        [InlineData("TPA_BEAM_TYPES", "Mini panel dầm")]
+        [InlineData("TPA_SLAB_TYPES", "Mini panel sàn")]
+        [InlineData("TPA_ROOM_UPDATE", "Mini panel phòng")]
+        public void Edits_Of_One_Object_Live_In_Its_Mini_Panel(string command, string place)
+        {
+            Assert.StartsWith(place, CommandPlacements.PlaceOf(command));
+            Assert.DoesNotContain(CommandPlacements.Buttons, b => b.Command == command);
+        }
+
+        [Fact]
+        public void Draw_Tab_Has_Only_Create_Buttons_Except_The_Edit_Row()
+        {
+            var drawGroups = CommandPlacements.GroupsOf(CommandPlacements.DrawTab).Select(g => g.Id).Where(id => id != "draw.edit").ToList();
+            Assert.DoesNotContain(CommandPlacements.Buttons, b => drawGroups.Contains(b.Group) && b.Command.EndsWith("TYPES", System.StringComparison.Ordinal));
+            Assert.Equal(new[] { "TPA_COLUMN_PLACE", "TPA_BEAM_DRAW", "TPA_SLAB_PICK" }, CommandPlacements.ButtonsOf("draw.structure").Select(b => b.Command));
+        }
     }
 }

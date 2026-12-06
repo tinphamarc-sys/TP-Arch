@@ -291,6 +291,18 @@ namespace TPArch.Module.Components.Commands
         [CommandMethod(ComponentCommandNames.BeamTypes)]
         public void BeamTypes()
         {
+            try
+            {
+                BeamTypesBody();
+            }
+            finally
+            {
+                TPArch.Cad.AutoCAD.CommandResume.Run(ComponentCommandNames.BeamTypes); // V3: bảng mở từ ⚙ của mini panel lúc vẽ → đóng bảng là vẽ tiếp
+            }
+        }
+
+        private void BeamTypesBody()
+        {
             Run("thiết lập kiểu dầm", (doc, ed, settings) =>
             {
                 BeamTypeStore? store = ComponentsRuntime.BeamTypes;

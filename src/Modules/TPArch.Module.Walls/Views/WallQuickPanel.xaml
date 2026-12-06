@@ -1,8 +1,13 @@
 <UserControl x:Class="TPArch.Module.Walls.Views.WallQuickPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:views="clr-namespace:TPArch.Module.Walls.Views">
-  <!-- Nội dung mini panel tường (R2b). DataContext = WallQuickViewModel. Khung bảng: TPArch.UI.QuickPanel.QuickPanelWindow. -->
+             xmlns:views="clr-namespace:TPArch.Module.Walls.Views"
+             xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
+  <!--
+    Nội dung mini panel tường (R2b). DataContext = WallQuickViewModel. Khung bảng: TPArch.UI.QuickPanel.QuickPanelWindow.
+    Hai lớp (V3 06/12, spec free-drawing mục 3): ngoài = kiểu, đường vẽ, cao, lệch tim, Lật / Xóa; "▸ Nâng cao" = bước kéo, trim giao, vữa đầu, bo đặc.
+    Lúc vẽ và lúc chọn cùng bố cục (⚙ mở bảng kiểu cả lúc vẽ — đóng bảng là vẽ tiếp). Lệnh sửa theo nhịp AutoCAD (F1, BR1, J1, X1, CO1, AR1…) ở hàng Sửa của tab Vẽ.
+  -->
   <UserControl.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
@@ -29,17 +34,14 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <!-- Kiểu tường -->
     <TextBlock Grid.Row="0" Text="Kiểu" Style="{StaticResource Lbl}" />
     <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Cell}">
-      <Button DockPanel.Dock="Right" Content="⚙" Style="{StaticResource Tpa.Button}" Command="{Binding TypesCommand}" Focusable="False"
-              Width="26" Height="26" Margin="4,0,0,0" Padding="0" ToolTip="Bảng kiểu tường"
-              Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding TypesCommand}" Focusable="False" Margin="4,0,0,0" ToolTip="Bảng kiểu tường">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Settings}" />
+      </Button>
       <ComboBox Style="{StaticResource Box}" ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}"
                 DropDownClosed="OnDropDownClosed" ToolTip="Kiểu tường (đổi ở đây = đổi kiểu cho tường)">
         <ComboBox.ItemTemplate>
@@ -94,79 +96,76 @@
       </TextBox.InputBindings>
     </TextBox>
 
-    <!-- Bước nhảy khi kéo grip (R2f). Số dim tạm gõ thẳng trên bản vẽ (bấm số / Tab). -->
-    <TextBlock Grid.Row="4" Text="Bước kéo" Style="{StaticResource Lbl}" Visibility="{Binding ShowStep, Converter={StaticResource BoolToVisibility}}" />
-    <ComboBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Box}" Margin="0,0,0,6" ItemsSource="{Binding Steps}"
-              DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Step}" DropDownClosed="OnDropDownClosed"
-              Visibility="{Binding ShowStep, Converter={StaticResource BoolToVisibility}}"
-              ToolTip="Bước nhảy khi kéo grip (mm): tường / cửa dời từng bước này. 'tắt' = theo con trỏ" />
-
-    <!-- Chỉ khi sửa tường đã vẽ -->
-    <!-- Hàng ô chọn cao 26 như ô nhập, ô chọn Margin 0 + giữa dọc (Tpa.CheckBox có lề 2,4 → ghi đè một phía là lệch — góp ý 28/10) -->
-    <CheckBox Grid.Row="5" Grid.Column="1" Content="Không trim giao" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding NoJoin}"
-              Click="OnPicked" Focusable="False" Height="26" Margin="0,0,0,6" VerticalContentAlignment="Center"
-              Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
-    <!-- Vữa bọc từng đầu tường (28/10): tên đầu theo hướng tường trên màn hình (Trái / Phải hoặc Dưới / Trên); chỉ tường hở có trát -->
-    <TextBlock Grid.Row="6" Text="Vữa đầu" Style="{StaticResource Lbl}" Visibility="{Binding ShowEndCoat, Converter={StaticResource BoolToVisibility}}" />
-    <Grid Grid.Row="6" Grid.Column="1" Height="26" Margin="0,0,0,6"
-          Visibility="{Binding ShowEndCoat, Converter={StaticResource BoolToVisibility}}"
-          ToolTip="Lớp vữa bọc đầu tường hở. Bỏ chọn khi đầu tường áp vào khung cửa, cột…">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-      <CheckBox Content="{Binding LowEndLabel}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding LowEndCoat}" Click="OnPicked" Focusable="False"
-                Margin="0" VerticalAlignment="Center" VerticalContentAlignment="Center" />
-      <CheckBox Grid.Column="1" Content="{Binding HighEndLabel}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding HighEndCoat}" Click="OnPicked"
-                Focusable="False" Margin="0" VerticalAlignment="Center" VerticalContentAlignment="Center" />
-    </Grid>
-    <!-- Bo đặc ở góc (28/10): xây rỗng = chỉ vỏ theo mép bo đặc, phần trong để trống; chỉ khi tường có bo / vát đặc -->
-    <TextBlock Grid.Row="7" Text="Bo đặc" Style="{StaticResource Lbl}" Visibility="{Binding ShowFill, Converter={StaticResource BoolToVisibility}}" />
-    <Grid Grid.Row="7" Grid.Column="1" Height="26" Margin="0,0,0,6" Visibility="{Binding ShowFill, Converter={StaticResource BoolToVisibility}}">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="56" />
-      </Grid.ColumnDefinitions>
-      <CheckBox Content="Xây rỗng" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding FillHollow}" Click="OnPicked" Focusable="False"
-                Margin="0" VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="Chỉ vỏ theo mép bo là đặc, phần trong để trống" />
-      <TextBlock Grid.Column="1" Text="Vỏ" Style="{StaticResource Lbl}" Margin="6,0,4,0" VerticalAlignment="Center" />
-      <TextBox Grid.Column="2" Style="{StaticResource Num}" Text="{Binding FillShell, UpdateSourceTrigger=PropertyChanged}"
-               LostKeyboardFocus="OnShellLostFocus" ToolTip="Dày vỏ (mm). Enter để áp">
-        <TextBox.InputBindings>
-          <KeyBinding Key="Enter" Command="{Binding CommitShellCommand}" />
-        </TextBox.InputBindings>
-      </TextBox>
-    </Grid>
-    <!-- Sửa nhanh: hàng icon (tên khi rê chuột) — thứ bậc nút 27/10 -->
-    <DockPanel Grid.Row="8" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
-      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" ToolTip="{Binding Tips[TPA_WALL_DELETE]}">
+    <!-- Lật / Xóa tường đang chọn. Lệnh sửa theo nhịp AutoCAD ở hàng Sửa của tab Vẽ (người dùng chốt 06/12: không nút trùng tab ↔ panel). -->
+    <DockPanel Grid.Row="4" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" ToolTip="{Binding Tips[TPA_WALL_DELETE]}" Focusable="False">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
       </Button>
-      <Rectangle DockPanel.Dock="Right" Width="1" Height="16" Margin="4,0" Fill="{DynamicResource Tpa.Border}" />
-      <StackPanel Orientation="Horizontal">
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipCommand}" ToolTip="Lật phía">
-          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
-        </Button>
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding SplitCommand}" ToolTip="{Binding Tips[TPA_WALL_SPLIT]}">
-          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Split}" />
-        </Button>
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding MergeCommand}" ToolTip="{Binding Tips[TPA_WALL_MERGE]}">
-          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Merge}" />
-        </Button>
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ExplodeCommand}" ToolTip="{Binding Tips[TPA_WALL_EXPLODE]}">
-          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Explode}" />
-        </Button>
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FilletCommand}" ToolTip="{Binding Tips[TPA_WALL_FILLET]}">
-          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Fillet}" />
-        </Button>
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding CopyCommand}" ToolTip="{Binding Tips[TPA_WALL_COPY]}">
-          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Copy}" />
-        </Button>
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ArrayCommand}" ToolTip="{Binding Tips[TPA_WALL_ARRAY]}">
-          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Array}" />
-        </Button>
-      </StackPanel>
+      <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipCommand}" ToolTip="Lật phía" Focusable="False" HorizontalAlignment="Left">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+      </Button>
     </DockPanel>
+
+    <qp:PanelMore Grid.Row="5" Grid.ColumnSpan="2" Key="wall">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="84" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Text="Bước kéo" Style="{StaticResource Lbl}" Visibility="{Binding ShowStep, Converter={StaticResource BoolToVisibility}}" />
+        <ComboBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Box}" Margin="0,0,0,6" ItemsSource="{Binding Steps}"
+                  DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Step}" DropDownClosed="OnDropDownClosed"
+                  Visibility="{Binding ShowStep, Converter={StaticResource BoolToVisibility}}"
+                  ToolTip="Bước nhảy khi kéo grip (mm): tường / cửa dời từng bước này. 'tắt' = theo con trỏ" />
+
+        <!-- Trim giao: tường này (chỉ khi sửa) + tự trim khi vẽ / sửa (chung, nhớ trên máy). Hàng cao 26, ô Margin 0 + giữa dọc (góp ý 28/10). -->
+        <TextBlock Grid.Row="1" Text="Trim giao" Style="{StaticResource Lbl}" />
+        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Height="26" Margin="0,0,0,6">
+          <CheckBox Content="Tự động" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding AutoJoin}" Click="OnPicked" Focusable="False" Margin="0,0,12,0"
+                    VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="Tự trim chỗ giao khi vẽ / sửa tường (mọi tường)" />
+          <CheckBox Content="Bỏ ở tường này" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding NoJoin}" Click="OnPicked" Focusable="False" Margin="0"
+                    VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="Tường này không trim giao (đầu vuông)"
+                    Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+        <!-- Vữa bọc từng đầu tường (28/10): tên đầu theo hướng tường trên màn hình (Trái / Phải hoặc Dưới / Trên); chỉ tường hở có trát -->
+        <TextBlock Grid.Row="2" Text="Vữa đầu" Style="{StaticResource Lbl}" Visibility="{Binding ShowEndCoat, Converter={StaticResource BoolToVisibility}}" />
+        <Grid Grid.Row="2" Grid.Column="1" Height="26" Margin="0,0,0,6"
+              Visibility="{Binding ShowEndCoat, Converter={StaticResource BoolToVisibility}}"
+              ToolTip="Lớp vữa bọc đầu tường hở. Bỏ chọn khi đầu tường áp vào khung cửa, cột…">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <CheckBox Content="{Binding LowEndLabel}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding LowEndCoat}" Click="OnPicked" Focusable="False"
+                    Margin="0" VerticalAlignment="Center" VerticalContentAlignment="Center" />
+          <CheckBox Grid.Column="1" Content="{Binding HighEndLabel}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding HighEndCoat}" Click="OnPicked"
+                    Focusable="False" Margin="0" VerticalAlignment="Center" VerticalContentAlignment="Center" />
+        </Grid>
+        <!-- Bo đặc ở góc (28/10): xây rỗng = chỉ vỏ theo mép bo đặc, phần trong để trống; chỉ khi tường có bo / vát đặc -->
+        <TextBlock Grid.Row="3" Text="Bo đặc" Style="{StaticResource Lbl}" Visibility="{Binding ShowFill, Converter={StaticResource BoolToVisibility}}" />
+        <Grid Grid.Row="3" Grid.Column="1" Height="26" Margin="0,0,0,6" Visibility="{Binding ShowFill, Converter={StaticResource BoolToVisibility}}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="56" />
+          </Grid.ColumnDefinitions>
+          <CheckBox Content="Xây rỗng" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding FillHollow}" Click="OnPicked" Focusable="False"
+                    Margin="0" VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="Chỉ vỏ theo mép bo là đặc, phần trong để trống" />
+          <TextBlock Grid.Column="1" Text="Vỏ" Style="{StaticResource Lbl}" Margin="6,0,4,0" VerticalAlignment="Center" />
+          <TextBox Grid.Column="2" Style="{StaticResource Num}" Text="{Binding FillShell, UpdateSourceTrigger=PropertyChanged}"
+                   LostKeyboardFocus="OnShellLostFocus" ToolTip="Dày vỏ (mm). Enter để áp">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Enter" Command="{Binding CommitShellCommand}" />
+            </TextBox.InputBindings>
+          </TextBox>
+        </Grid>
+      </Grid>
+    </qp:PanelMore>
   </Grid>
 </UserControl>

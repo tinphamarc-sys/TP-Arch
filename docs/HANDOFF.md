@@ -4,7 +4,12 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (06/12): V2 — THANH ICON 7 Ô** (nhánh `claude/v2-thanh-icon`, nền V1 `claude/v1-go-rang-buoc` PR #76 — merge #75 → #76 → V2). Thanh icon:
+**Mới nhất (06/12): V3 — MINI PANEL HAI LỚP** (nhánh `claude/v3-mini-panel`, nền V2 PR #77 — merge #75 → #76 → #77 → V3). Người dùng chốt 2 câu: lệnh sửa
+kiểu AutoCAD chỉ ở hàng Sửa của tab (panel bỏ nút trùng); panel = lớp ngoài ô hay đổi + "▸ Nâng cao" (`PanelMore`, nhớ đóng / mở). Tường / cửa / phòng làm hai lớp; ⚙ kiểu mở được
+lúc vẽ (`CommandResume`, đóng bảng là vẽ tiếp); 15 nút tab (kiểu, loại cửa, lanh tô, thay / dời / lật / xóa cửa, cập nhật phòng, theo lưới) vào panel / phím T. Spec free-drawing
+"Kết quả V3". Test 1855, build 2021 + 2025; chưa chạy AutoCAD — F 1377–1386. **Tiếp: V4** (Trục & Cos mới).
+
+**(06/12): V2 — THANH ICON 7 Ô** (nhánh `claude/v2-thanh-icon`, nền V1 `claude/v1-go-rang-buoc` PR #76 — merge #75 → #76 → V2). Thanh icon:
 Dự án · Trục & Cos · Vẽ · Triển khai · Thống kê · Xuất bản · Đối tác. Nút của 3 tab ghép sinh từ bảng Core `CommandPlacements` (test repo: 160 lệnh, mỗi lệnh đúng một chỗ), Host dựng
 bằng `TPArch.UI.Shell.CommandBar`; khối có danh sách qua `ITpaHost.AddPaletteSection`, nút sáng / tắt qua `AddCommandState`. Bỏ ô tầng + Quy trình + view tab cũ. Kết quả + tự chọn:
 spec free-drawing "Kết quả V2". Test 1844, build 2021 + 2025; chưa chạy AutoCAD — F 1367–1376. Từ khóa `[Lưới/Nét]` để V2b (thử chữ có dấu trước). **Tiếp: V3.**

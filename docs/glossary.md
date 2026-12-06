@@ -137,6 +137,8 @@
 | --- | --- | --- |
 | Palette, thanh icon | `TpaShell`, `PaletteTabIds` | UI `Shell/`, spec `ui/README.md` |
 | Mini panel (bảng nhỏ giữa màn hình) | `QuickPanelWindow` | UI `QuickPanel/` |
+| "▸ Nâng cao" (lớp hai của mini panel) | `TPArch.UI.QuickPanel.PanelMore` (nhớ `panel.<loại>.more`) | spec `ui/free-drawing.md` "Kết quả V3" |
+| Mở bảng kiểu lúc đang vẽ rồi vẽ tiếp | `TPArch.Cad.AutoCAD.CommandResume` | spec `ui/free-drawing.md` "Kết quả V3" |
 | Bảng giữa màn hình | cửa sổ WPF, chân bảng `Tpa.Dialog.Footer` | spec `ui/design-system.md` |
 | Thông báo nhỏ | `Toasts` | UI `Feedback/` |
 | Dòng gợi ý | `HintBar` | UI `Controls/` |

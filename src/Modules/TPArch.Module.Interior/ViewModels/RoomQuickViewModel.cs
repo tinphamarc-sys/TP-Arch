@@ -32,6 +32,7 @@ namespace TPArch.Module.Interior.ViewModels
         public RoomQuickViewModel()
         {
             DeleteCommand = new RelayCommand(() => Raise(new RoomQuickPatch { Delete = true }), () => _isEdit);
+            UpdateCommand = new RelayCommand(() => UpdateRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
             ToggleNameCommand = new RelayCommand(() =>
             {
                 _showName = !_showName; // đổi ngay (bấm liên tiếp trước khi lệnh chạy vẫn đúng)
@@ -56,6 +57,11 @@ namespace TPArch.Module.Interior.ViewModels
         }
 
         public event EventHandler<RoomQuickPatch>? Changed;
+
+        /// <summary>Nút ⟳ "Cập nhật theo tường" (mọi phòng — lệnh TPA_ROOM_UPDATE; trước ở tab Nội thất, V3 06/12).</summary>
+        public event EventHandler? UpdateRequested;
+
+        public System.Windows.Input.ICommand UpdateCommand { get; }
 
         public IReadOnlyList<string> Names => RoomRules.Names;
 
