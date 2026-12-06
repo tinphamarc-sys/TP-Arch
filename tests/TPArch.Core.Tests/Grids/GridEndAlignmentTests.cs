@@ -120,7 +120,7 @@ namespace TPArch.Core.Tests.Grids
             Assert.Null(back.AnchorPose); // neo bản cũ ở gốc toạ độ
             Assert.Equal(500, back.OriginX, 6);
             Assert.Equal(50, back.Scale, 6);
-            Assert.Equal(3, PlacedGridStorage.Serializer.Wrap(back).SchemaVersion);
+            Assert.Equal(PlacedGridStorage.CurrentVersion, PlacedGridStorage.Serializer.Wrap(back).SchemaVersion);
         }
 
         [Fact]

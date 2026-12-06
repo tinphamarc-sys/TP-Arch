@@ -21,14 +21,14 @@ namespace TPArch.Module.Project.Commands
     public sealed partial class ProjectCommands
     {
         /// <summary>
-        /// Nét CAD → trục: chọn line / arc / circle / polyline → Core gợi ý nhóm (<see cref="GridCurves.Import"/>) → bảng lưới mở sẵn các nhóm đề xuất
-        /// → OK = lưới chung mới + block lưới vẽ ĐÚNG chỗ các nét. Bản vẽ đã có lưới → hỏi [Thêm vào lưới / Thay lưới] (G8, mặc định Thêm:
-        /// <see cref="GridCurves.Merge"/> — hệ trục mới thêm vào lưới chung, đặt trên chỗ đặt lưới gần nét nhất). Nét gốc chỉ xóa khi người dùng chọn.
+        /// Quét lưới (V4 06/12 — spec free-drawing mục 6 "Quét lưới", trước là "Nét CAD → trục"): chọn line / arc / circle / polyline của lưới CAD có sẵn → Core gợi ý nhóm
+        /// (<see cref="GridCurves.Import"/>) → bảng lưới mở sẵn các nhóm đề xuất → OK = một LƯỚI RIÊNG mới vẽ ĐÚNG chỗ các nét (V4-1 "mỗi lần vẽ / quét là một lưới riêng" —
+        /// không đụng lưới chung / lưới khác). Muốn thêm nét vào một lưới đang có: mini panel lưới › Bảng đầy đủ › "＋ Thêm từ nét CAD…". Nét gốc chỉ xóa khi người dùng chọn.
         /// </summary>
         [CommandMethod(ProjectCommandNames.GridFromCurves, CommandFlags.UsePickSet)]
         public void GridFromCurves()
         {
-            Run("dựng lưới từ nét CAD", (doc, ed, service) =>
+            Run("quét lưới", (doc, ed, service) =>
             {
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
@@ -39,37 +39,6 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 (ObjectId[] ids, List<Curve2> curves) = picked.Value;
-                List<(ObjectId Id, PlacedGrid Grid)> blocks = db.Run(tr => GridReader.All(tr, db));
-                if (blocks.Count > 0)
-                {
-                    var ask = new PromptKeywordOptions($"\nBản vẽ đã có {blocks.Count} lưới trục — hệ trục từ nét CAD") { AllowNone = true, AppendKeywordsToMessage = true };
-                    ask.Keywords.AddKey("Add", "T", "Thêm vào lưới");
-                    ask.Keywords.AddKey("Replace", "H", "Thay lưới");
-                    ask.Keywords.Default = "Add";
-                    PromptResult mode = ed.GetKeywords(ask);
-                    if (mode.Status != PromptStatus.OK && mode.Status != PromptStatus.None)
-                    {
-                        return;
-                    }
-
-                    if (mode.Status == PromptStatus.None || mode.StringResult == "Add")
-                    {
-                        var used = new List<ObjectId>();
-                        GridSystem? merged = MergeCurves(ed, settings, blocks, service.GetEffective().Grid, ids, curves, used, out string addNote, out string? select);
-                        GridSystem? added = merged is null ? null : ShowGridDialog(ed, db, settings, blocks, merged, addNote, select, used);
-                        if (added is null)
-                        {
-                            return;
-                        }
-
-                        SaveSharedGrid(doc, ed, service, settings, blocks, added, null);
-                        ed.WriteMessage($"\nTP-Arch: đã thêm hệ trục từ nét CAD vào lưới chung — {GridTable.Summary(added)}.");
-                        service.RaiseChanged();
-                        OfferEraseCurves(ed, db, used);
-                        return;
-                    }
-                }
-
                 PlacedGrid? placed = GridCurves.Import(curves, settings.Grid, out List<GridSuggestion> suggestions);
                 if (placed is null)
                 {
@@ -87,9 +56,12 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
-                GridSystem shared = dialog.Result;
-                SaveSharedGrid(doc, ed, service, settings, blocks, shared, new PlacedGrid(shared.Clone(), placed.OriginX, placed.OriginY, placed.Angle));
-                ed.WriteMessage($"\nTP-Arch: đã dựng lưới chung từ nét CAD — {GridTable.Summary(shared)} ({suggestions.Count} nhóm gợi ý).");
+                GridSystem scanned = dialog.Result;
+                var warnings = new List<string>();
+                CreateOwnGrid(doc, settings, new PlacedGrid(scanned.Clone(), placed.OriginX, placed.OriginY, placed.Angle), warnings);
+                PrintWarnings(ed, warnings);
+                ed.WriteMessage($"\nTP-Arch: đã quét lưới — {GridTable.Summary(scanned)} ({suggestions.Count} nhóm gợi ý), lưới riêng. Bấm một trục để sửa / lưu.");
+                TPArch.UI.Feedback.Toasts.Success("Đã quét lưới — " + GridTable.Summary(scanned));
                 service.RaiseChanged();
                 OfferEraseCurves(ed, db, ids);
             });
@@ -239,7 +211,8 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>
-        /// Kiểm tra lưới chung (<see cref="GridLint"/>): in danh sách lỗi / cảnh báo; gõ số → zoom tới chỗ đó trên lưới đầu tiên của không gian hiện tại.
+        /// Kiểm tra lưới (<see cref="GridLint"/>): in danh sách lỗi / cảnh báo; gõ số → zoom tới chỗ đó. Từ mini panel lưới → lưới đang chọn (lưới riêng: lưới của nó); gõ tay →
+        /// lưới chung trên lưới đầu tiên của không gian hiện tại.
         /// </summary>
         [CommandMethod(ProjectCommandNames.GridCheck)]
         public void GridCheck()
@@ -248,22 +221,28 @@ namespace TPArch.Module.Project.Commands
             {
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                GridSystem grid = service.GetEffective().Grid;
+                long target = ProjectRuntime.AxisPanel?.TakeTarget() ?? 0;
+                List<(ObjectId Id, PlacedGrid Grid)> all = db.Run(tr => GridReader.All(tr, db));
+                PlacedGrid? chosen = all.Where(b => b.Id.Handle.Value == target).Select(b => b.Grid).FirstOrDefault();
+                GridSystem grid = chosen?.Source(service.GetEffective().Grid) ?? service.GetEffective().Grid;
+                string label = chosen?.Own == true ? "lưới riêng" : "lưới chung";
                 List<GridIssue> issues = GridLint.Check(grid, GridLayout.Compute(grid, new GridLayoutOptions { Tolerances = settings.Grid }), settings.Grid);
                 if (issues.Count == 0)
                 {
-                    ed.WriteMessage($"\nTP-Arch: lưới chung không có lỗi — {GridTable.Summary(grid)}.");
+                    ed.WriteMessage($"\nTP-Arch: {label} không có lỗi — {GridTable.Summary(grid)}.");
+                    TPArch.UI.Feedback.Toasts.Success("Lưới không có lỗi");
                     return;
                 }
 
-                ed.WriteMessage($"\nTP-Arch: lưới chung có {issues.Count(i => i.IsError)} lỗi, {issues.Count(i => !i.IsError)} cảnh báo:");
+                ed.WriteMessage($"\nTP-Arch: {label} có {issues.Count(i => i.IsError)} lỗi, {issues.Count(i => !i.IsError)} cảnh báo:");
                 for (int i = 0; i < issues.Count; i++)
                 {
                     ed.WriteMessage($"\n  {i + 1}. {(issues[i].IsError ? "Lỗi" : "Cảnh báo")}: {issues[i].Message}");
                 }
 
-                ed.WriteMessage("\n  Sửa ở bảng lưới (tab Trục & Cos › ⚙ Thiết lập lưới trục…).");
-                PlacedGrid? placed = db.Run(tr => GridReader.All(tr, db)).Select(b => b.Grid).FirstOrDefault();
+                ed.WriteMessage("\n  Sửa ở mini panel lưới (bấm một trục) › ▸ Nâng cao › Bảng đầy đủ.");
+                TPArch.UI.Feedback.Toasts.Warning($"Lưới có {issues.Count} mục cần xem — dòng lệnh");
+                PlacedGrid? placed = chosen ?? all.Select(b => b.Grid).FirstOrDefault();
                 if (placed is null || !issues.Any(i => i.Location.HasValue))
                 {
                     return;

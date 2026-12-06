@@ -83,7 +83,7 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    chọn sẵn file mới nhất. Người dùng không phải đi tìm.
 14. **Ngữ cảnh làm việc luôn thấy, không bắt quay lại tab** (chốt 27/10): thông tin ngữ cảnh (vd. đồng bộ dự án, block tầng đang sửa) ở đầu khung palette qua
    `ITpaHost.AddPaletteHeaderItem`. Ô "tầng đang vẽ" + ô thanh trạng thái đã BỎ ở V2 (06/12 — spec free-drawing câu 4 "gán tầng khi cần"); tầng vẫn tự theo khung mặt
-   bằng đang xem, lệnh LT / XT giữ tới V4.
+   bằng đang xem; lệnh LT / XT đã BỎ ở V4 (06/12).
 15. **Không để control mặc định của Windows lạc tông**: thanh cuộn, ô chọn, danh sách… dùng style `Tpa.*` trong `Dark.xaml` (thanh cuộn mảnh tự áp
    cho mọi view merge theme; ComboBox dùng `Tpa.ComboBox`).
 16. **Thao tác vẽ nhanh như CAD / Revit** (chốt 27/10, spec `docs/specs/ui/shortcuts.md`) — áp cho MỌI lệnh vẽ / sửa mới:

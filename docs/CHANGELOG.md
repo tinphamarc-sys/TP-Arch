@@ -5,6 +5,9 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Tab Trục & Cos mới: **Vẽ lưới** chỉ cần khoảng trục + tên đầu rồi bấm điểm gốc; mỗi lưới vẽ ra độc lập (mini panel lưới có Đồng bộ | Riêng); bấm ★ Lưu để có thẻ lưới đặt lại bằng một chạm ở mọi bản vẽ.
+- Sửa khoảng một trục chỉ dời trục đó (tích "Cả dãy" để các trục sau dời theo); chọn trục có dim tạm, Tab gõ số. **Trục cos** cho mặt cắt / mặt đứng: bấm 2 điểm, mỗi tầng một nét + ký hiệu cos, chọn nét sửa tên / cos ngay.
+- Bỏ lệnh LT / XT (lên / xuống tầng) và khối "Mặt bằng các tầng"; bảng tầng nay tên "Bảng cao độ".
 - Mini panel tường / cửa / phòng gọn hơn: ô hay dùng ở trên, ô ít dùng gom vào "▸ Nâng cao" (bấm mở, tool nhớ). Kiểu, loại cửa, lanh tô, cập nhật phòng, thay cửa chuyển từ tab vào đúng mini panel; tab Vẽ chỉ còn nút vẽ / tạo + hàng Sửa.
 - Đang vẽ tường / đặt cửa / cột / dầm / sàn: bấm ⚙ trên mini panel mở bảng kiểu ngay, đóng bảng là vẽ tiếp.
 - Thanh icon gọn còn 7 ô: Dự án · Trục & Cos · **Vẽ** (tường, cửa, cột, dầm, sàn, nội thất, trần, chuẩn hóa + hàng Sửa thu gọn) · **Triển khai** (mặt cắt, mặt đứng, trích đoạn, triển khai phòng, 3D, cos / dim / tag) · Thống kê · Xuất bản · Đối tác. Mỗi lệnh một nút icon, rê chuột thấy tên + gõ tắt.

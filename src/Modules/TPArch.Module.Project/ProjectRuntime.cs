@@ -36,6 +36,9 @@ namespace TPArch.Module.Project
         /// <summary>Mini panel ký hiệu cao độ trên mặt cắt phòng (25/11).</summary>
         public static DeployLevelPanelHost? LevelPanel { get; set; }
 
+        /// <summary>Mini panel trục cos (V4 06/12).</summary>
+        public static LevelAxisPanelHost? LevelAxisPanel { get; set; }
+
         /// <summary>Mini panel lanh tô (R5 — bấm lanh tô trên mặt cắt triển khai).</summary>
         public static DeployLintelPanelHost? LintelPanel { get; set; }
 

@@ -37,14 +37,12 @@ namespace TPArch.Module.Project.ViewModels
         private string _code = string.Empty;
         private LevelRowViewModel? _workingLevel;
         private ImageSource? _elevationPreview;
-        private ImageSource? _gridPreview;
 
         internal ProjectViewModel(IProjectDraft service, ICommandSender commands, LevelMarkLibrary library)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _library = library ?? throw new ArgumentNullException(nameof(library));
-            PlanViewCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.PlanView));
             NewMarkerCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelMarkNew));
             RemoveMarkerCommand = new RelayCommand(RemoveMarker, () => _selectedMarker != null && _selectedMarker.Block.Length > 0 && _selectedMarker.InLibrary);
             OpenLibraryCommand = new RelayCommand(OpenLibrary);
@@ -52,20 +50,13 @@ namespace TPArch.Module.Project.ViewModels
 
             SaveCommand = new RelayCommand(Save, () => _isDirty);
             EditLevelsCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelsForm));
-            PickWorkingCommand = new RelayCommand(p =>
-            {
-                if (p is LevelRowViewModel row)
-                {
-                    WorkingLevel = row;
-                }
-            });
             ExportPackageCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.PackageExport));
             ImportPackageCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.PackageImport));
             ResetDefaultsCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.ResetDefaults));
-            EditGridCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridForm));
+            GridQuickCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridQuick));
             GridFromCurvesCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridFromCurves));
-            GridCheckCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridCheck));
-            GridAxisCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridAxis));
+            LevelAxisCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelAxis));
+            GridLibrary = new GridLibraryViewModel(_commands);
 
             _service.Changed += (sender, args) => OnServiceChanged();
             Reload(_service.GetCurrent());
@@ -172,19 +163,10 @@ namespace TPArch.Module.Project.ViewModels
         public ImageSource ElevationPreview => _elevationPreview ??=
             Views.ElevationPreview.RenderThumbnail(_loaded.Levels, _workingLevel?.Id);
 
-        // ---------- 3. Lưới trục chung (tóm tắt) ----------
+        // ---------- 3. Lưới đã lưu ★ (V4-3) ----------
 
-        public string GridSummary
-        {
-            get
-            {
-                List<GridTableRow> rows = GridTable.Rows(_loaded.Grid);
-                string lines = string.Join(" · ", rows.Where(r => r.IsGroup).Select(r => r.Title));
-                return GridTable.Summary(_loaded.Grid) + (lines.Length > 0 ? " — " + lines : string.Empty);
-            }
-        }
-
-        public ImageSource GridPreviewImage => _gridPreview ??= GridPreview.RenderThumbnail(_loaded.Grid);
+        /// <summary>Thẻ lưới người dùng đã ★ Lưu (thư viện cá nhân trên máy), sắp theo tên — bấm thẻ = đặt lưới đó.</summary>
+        public GridLibraryViewModel GridLibrary { get; }
 
         // ---------- 4. Khung nhìn & ký hiệu cos ----------
 
@@ -208,10 +190,6 @@ namespace TPArch.Module.Project.ViewModels
             }
         }
 
-        /// <summary>Bấm một dòng tầng trên tab Trục &amp; Cos → tầng đang vẽ.</summary>
-        public ICommand PickWorkingCommand { get; }
-
-        public ICommand PlanViewCommand { get; }
 
         /// <summary>Ký hiệu tag đang dùng (tab Chú thích) — module gán; null khi không có module Cài đặt.</summary>
         public TagTilesViewModel? TagTiles { get; internal set; }
@@ -256,13 +234,14 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>⚙ Tiêu chuẩn + kịch bản bản vẽ về mặc định của tool (tự sao lưu trước).</summary>
         public ICommand ResetDefaultsCommand { get; }
 
-        public ICommand EditGridCommand { get; }
+        /// <summary>Vẽ lưới: bảng gọn → bấm điểm gốc → một lưới riêng (V4-2).</summary>
+        public ICommand GridQuickCommand { get; }
 
+        /// <summary>Quét lưới từ nét CAD → một lưới riêng.</summary>
         public ICommand GridFromCurvesCommand { get; }
 
-        public ICommand GridCheckCommand { get; }
-
-        public ICommand GridAxisCommand { get; }
+        /// <summary>Trục cos: bấm 2 điểm, mỗi tầng một nét + ký hiệu cos (V4-4).</summary>
+        public ICommand LevelAxisCommand { get; }
 
         /// <summary>Bản nháp: khung đã nạp (kèm ký hiệu cos đang chọn) + thông tin chung đang hiện trên tab.</summary>
         internal ProjectModel BuildModel()
@@ -329,7 +308,6 @@ namespace TPArch.Module.Project.ViewModels
                 _workingLevel = Levels.FirstOrDefault(r => r.Id == project.CurrentLevelId) ?? Levels.LastOrDefault();
                 MarkWorking();
                 _elevationPreview = null;
-                _gridPreview = null;
             }
             finally
             {

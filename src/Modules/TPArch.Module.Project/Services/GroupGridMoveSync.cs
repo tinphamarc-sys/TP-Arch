@@ -50,7 +50,7 @@ namespace TPArch.Module.Project.Services
                         continue;
                     }
 
-                    PlacedGrid now = placed.Transform(map).With(project.Grid);
+                    PlacedGrid now = placed.Transform(map).Follow(project.Grid);
                     renderer.Update((BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true), now); // trục + bóng vẽ lại TRONG định nghĩa (không gian của neo)
                     origin ??= now.FirstNode();
                 }

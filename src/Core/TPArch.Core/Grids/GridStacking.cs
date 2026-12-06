@@ -17,10 +17,18 @@ namespace TPArch.Core.Grids
         /// <summary>Góc lệch dưới mức này (radian) coi là cùng góc.</summary>
         public const double AngleTolerance = 1e-6;
 
-        /// <summary>Hai chỗ đặt cùng gốc, cùng góc, cùng tỷ lệ riêng (B6c) → vẽ ra chồng khít nhau.</summary>
+        /// <summary>
+        /// Hai chỗ đặt cùng gốc, cùng góc, cùng tỷ lệ riêng (B6c) → vẽ ra chồng khít nhau. Lưới RIÊNG (V4-1) chỉ "chồng" lưới riêng có CÙNG hệ trục; lưới riêng không bao
+        /// giờ chồng lưới đồng bộ (hai lưới khác nhau đặt cùng gốc là ý người dùng — không gộp, không xóa).
+        /// </summary>
         public static bool SamePlace(PlacedGrid a, PlacedGrid b)
         {
-            if (a is null || b is null)
+            if (a is null || b is null || a.Own != b.Own)
+            {
+                return false;
+            }
+
+            if (a.Own && !string.Equals(Persistence.JsonCodec.Serialize(a.System), Persistence.JsonCodec.Serialize(b.System), StringComparison.Ordinal))
             {
                 return false;
             }

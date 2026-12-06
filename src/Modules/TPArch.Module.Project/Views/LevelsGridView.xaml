@@ -3,19 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
              xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
-             xmlns:views="clr-namespace:TPArch.Module.Project.Views"
              Background="{DynamicResource Tpa.Background}">
   <UserControl.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
-      <!-- Tiêu đề cột nhỏ, chữ hoa, mờ (như hàng "SỬA" tab Tường) -->
-      <Style x:Key="ColHead" TargetType="TextBlock" BasedOn="{StaticResource Tpa.ColHead}">
-        <Setter Property="VerticalAlignment" Value="Stretch" />
-      </Style>
-      <!-- Ảnh xem trước = nút mở bảng: nền bản vẽ, khung đủ 4 cạnh (nguyên tắc 19), rê chuột viền nhấn. Ảnh vẽ theo điểm ảnh (RenderThumbnail) → hiện ~1 : 1,
-           không thu nhỏ thành nét mảnh / chữ li ti. -->
+      <!-- Ảnh xem trước = nút mở bảng: nền bản vẽ, khung đủ 4 cạnh (nguyên tắc 19), rê chuột viền nhấn. -->
       <Style x:Key="PreviewButton" TargetType="Button">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Focusable" Value="False" />
@@ -35,131 +29,122 @@
           </Setter.Value>
         </Setter>
       </Style>
+      <!-- Thẻ lưới đã lưu: cả thẻ bấm được (đặt lưới), rê chuột nền sáng hơn + viền nhấn -->
+      <Style x:Key="CardButton" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Card" Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="4" Padding="6">
+                <ContentPresenter />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Card" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+                  <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
     </ResourceDictionary>
   </UserControl.Resources>
   <!--
-    Tab "Trục & Cos" (ADR-0007, làm lại 29/10 theo nguyên tắc giao diện AGENTS.md): mỗi nhóm MỘT nút chính (cam đặc, icon + 1–2 chữ) mở bảng giữa màn hình;
-    thao tác phụ là icon (tên khi rê chuột); tóm tắt chữ mờ một dòng (màu chỉ để phân nút chính); ảnh xem trước khung đủ 4 cạnh. Tầng đang vẽ đổi ở ô đầu khung
-    (LevelSwitcher) hoặc bấm một dòng tầng. DataContext = ProjectViewModel.
+    Tab "Trục & Cos" (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-1 → V4-4): mỗi nhóm MỘT nút chính.
+      Lưới trục: [Vẽ lưới] (bảng gọn → bấm điểm gốc) · [Quét lưới] (từ nét CAD) · thẻ lưới đã lưu ★ (sắp theo tên, bấm = đặt lưới). Sửa lưới = bấm trục → mini panel.
+      Cao độ: [Bảng cao độ] · [Trục cos] (bấm 2 điểm) · tóm tắt + hình cao độ (bấm = bảng).
+    DataContext = ProjectViewModel.
   -->
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12,4,12,12">
-      <!-- Gợi ý lần đầu (Quy chuẩn UI v2 F1): bấm × là không hiện lại -->
-      <c:HintBar HintId="levels.pick" Text="Bấm một dòng tầng để vẽ tầng đó." />
+      <!-- Gợi ý lần đầu (Quy chuẩn UI v2 F1): sửa lưới không còn bảng trên tab — bấm trục trên bản vẽ -->
+      <c:HintBar HintId="levels.gridEdit" Text="Bấm một trục trên bản vẽ để sửa lưới." />
 
-      <!-- 1. Tầng & cao độ -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="Tầng &amp; cao độ" b:ExpanderMemory.Key="levels.levels" IsExpanded="True">
+      <!-- 1. Lưới trục -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Lưới trục" b:ExpanderMemory.Key="levels.grid" IsExpanded="True">
         <StackPanel>
-          <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding EditLevelsCommand}" HorizontalAlignment="Stretch" ToolTip="Bảng tầng và cos">
-            <StackPanel Orientation="Horizontal">
-              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Levels}" />
-              <TextBlock Text="Thiết lập tầng" Margin="6,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-          <TextBlock Text="{Binding LevelsSummary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,8,2,6" />
-
-          <!-- Bảng tầng gọn: trên cùng = tầng cao nhất. Bấm một dòng = tầng đang vẽ (vạch + chữ màu nhấn) -->
-          <Grid Margin="0,0,0,2">
+          <Grid>
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="3" />
               <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="64" />
-              <ColumnDefinition Width="56" />
+              <ColumnDefinition Width="6" />
+              <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="1" Text="TẦNG" Style="{StaticResource ColHead}" Margin="7,0,0,0" />
-            <TextBlock Grid.Column="2" Text="COS" Style="{StaticResource ColHead}" HorizontalAlignment="Right" />
-            <TextBlock Grid.Column="3" Text="CAO" Style="{StaticResource ColHead}" HorizontalAlignment="Right" Margin="0,0,4,0" />
+            <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding GridQuickCommand}" Focusable="False" ToolTip="Khoảng trục → bấm điểm gốc">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Grid}" />
+                <TextBlock Text="Vẽ lưới" Margin="6,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="2" Style="{StaticResource Tpa.Button}" Command="{Binding GridFromCurvesCommand}" Focusable="False" ToolTip="Lưới từ nét CAD có sẵn">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Scope}" />
+                <TextBlock Text="Quét lưới" Margin="6,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
           </Grid>
-          <Border BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="0,1,0,0" />
-          <ItemsControl ItemsSource="{Binding Levels}" Margin="0,2,0,0" Focusable="False">
+
+          <TextBlock Text="LƯỚI ĐÃ LƯU" Style="{StaticResource Tpa.ColHead}" Margin="2,12,0,6" />
+          <TextBlock Text="Chưa có — bấm một trục, ★ Lưu trên mini panel." Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,0,2,0"
+                     Visibility="{Binding GridLibrary.IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding GridLibrary.Cards}" Focusable="False">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Button Command="{Binding DataContext.PickWorkingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                        CommandParameter="{Binding}" Cursor="Hand" Focusable="False" ToolTip="Vẽ ở tầng này">
-                  <Button.Template>
-                    <ControlTemplate TargetType="Button">
-                      <Border x:Name="Row" Background="Transparent" CornerRadius="4" Padding="0,4,4,4">
-                        <Grid>
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="3" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="64" />
-                            <ColumnDefinition Width="52" />
-                          </Grid.ColumnDefinitions>
-                          <Border x:Name="Bar" CornerRadius="1.5" Background="{DynamicResource Tpa.Accent}" Visibility="Hidden" />
-                          <TextBlock x:Name="NameText" Grid.Column="1" Margin="7,0,0,0" Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}"
-                                     TextTrimming="CharacterEllipsis" />
-                          <TextBlock Grid.Column="2" Text="{Binding CosText}" Foreground="{DynamicResource Tpa.Text}" HorizontalAlignment="Right"
-                                     FontFamily="Consolas" />
-                          <TextBlock Grid.Column="3" Text="{Binding StoreyText}" Foreground="{DynamicResource Tpa.TextMuted}" HorizontalAlignment="Right"
-                                     FontFamily="Consolas" />
-                        </Grid>
-                      </Border>
-                      <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                          <Setter TargetName="Row" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
-                        </Trigger>
-                        <DataTrigger Binding="{Binding IsWorking}" Value="True">
-                          <Setter TargetName="Row" Property="Background" Value="{DynamicResource Tpa.AccentSoft}" />
-                          <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
-                          <Setter TargetName="NameText" Property="FontWeight" Value="SemiBold" />
-                          <Setter TargetName="NameText" Property="Foreground" Value="{DynamicResource Tpa.Accent}" />
-                        </DataTrigger>
-                      </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                  </Button.Template>
+                <Button Style="{StaticResource CardButton}" Command="{Binding PlaceCommand}" ToolTip="{Binding Tip}">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="72" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{StaticResource Tpa.Preview.Background}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="3"
+                            Height="52" Padding="3">
+                      <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="8,0,4,0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Style="{StaticResource Tpa.IconButton}" Command="{Binding RemoveCommand}" ToolTip="Xóa khỏi lưới đã lưu"
+                            VerticalAlignment="Center">
+                      <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+                    </Button>
+                  </Grid>
                 </Button>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <Button Style="{StaticResource PreviewButton}" Command="{Binding EditLevelsCommand}" ToolTip="Sửa tầng">
+        </StackPanel>
+      </Expander>
+
+      <!-- 2. Cao độ -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Cao độ" b:ExpanderMemory.Key="levels.levels" IsExpanded="True">
+        <StackPanel>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="6" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding EditLevelsCommand}" Focusable="False" ToolTip="Bảng tầng và cos">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Table}" />
+                <TextBlock Text="Bảng cao độ" Margin="6,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="2" Style="{StaticResource Tpa.Button}" Command="{Binding LevelAxisCommand}" Focusable="False" ToolTip="Bấm điểm ±0.000 → đầu phải">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Levels}" />
+                <TextBlock Text="Trục cos" Margin="6,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </Grid>
+          <TextBlock Text="{Binding LevelsSummary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,8,2,0" />
+          <Button Style="{StaticResource PreviewButton}" Command="{Binding EditLevelsCommand}" ToolTip="Sửa cao độ">
             <Image Source="{Binding ElevationPreview}" Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="260" />
           </Button>
-        </StackPanel>
-      </Expander>
-
-      <!-- 2. Lưới trục chung -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="Lưới trục chung" b:ExpanderMemory.Key="levels.grid" IsExpanded="True">
-        <StackPanel>
-          <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding EditGridCommand}" HorizontalAlignment="Stretch" ToolTip="Bảng lưới trục chung">
-            <StackPanel Orientation="Horizontal">
-              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Grid}" />
-              <TextBlock Text="Thiết lập lưới" Margin="6,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-          <!-- Thao tác phụ trên bản vẽ: icon, tên khi rê chuột -->
-          <DockPanel Margin="0,8,0,0">
-            <TextBlock Text="SỬA" Style="{StaticResource ColHead}" VerticalAlignment="Center" Margin="2,0,8,0" />
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-              <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding GridAxisCommand}" ToolTip="Vẽ trục">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Axis}" />
-              </Button>
-              <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding GridFromCurvesCommand}" ToolTip="Trục từ nét CAD">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.LineToWall}" />
-              </Button>
-              <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding GridCheckCommand}" ToolTip="Kiểm tra lưới">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Check}" />
-              </Button>
-            </StackPanel>
-          </DockPanel>
-          <TextBlock Text="{Binding GridSummary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,4,2,0" />
-          <Button Style="{StaticResource PreviewButton}" Command="{Binding EditGridCommand}" ToolTip="Sửa lưới">
-            <Image Source="{Binding GridPreviewImage}" Stretch="Uniform" MaxHeight="240" />
-          </Button>
-        </StackPanel>
-      </Expander>
-
-      <!-- 3. Mặt bằng các tầng -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="Mặt bằng các tầng" b:ExpanderMemory.Key="levels.plans" IsExpanded="True">
-        <StackPanel>
-          <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding PlanViewCommand}" HorizontalAlignment="Stretch"
-                  ToolTip="Khung mặt bằng một tầng / mọi tầng">
-            <StackPanel Orientation="Horizontal">
-              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Plan}" />
-              <TextBlock Text="Đặt mặt bằng" Margin="6,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-          <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,8,2,0" Text="Xem khung tầng nào, vẽ ở tầng đó." />
         </StackPanel>
       </Expander>
     </StackPanel>

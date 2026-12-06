@@ -21,7 +21,7 @@
 | Khối (phần có danh sách trên tab ghép: Mẫu phòng, Mặt bằng theo kịch bản, Ký hiệu cos / tag) | `PaletteSectionRegistration`, `ITpaHost.AddPaletteSection` | spec `ui/free-drawing.md` "Kết quả V2" |
 | Hồ sơ dự án (lưu / nạp) | `ProjectPackage` | spec `project/project-package.md` |
 | Tầng | `BuildingLevel` | Core `Project/`, lệnh `TPA_LEVELS_FORM` |
-| Tầng đang vẽ (ô đầu palette BỎ ở V2 — tầng gán khi cần, ADR-0025) | `CurrentLevel` (module), chip đầu palette | spec `project/working-level.md`, lệnh `TPA_LEVEL_UP` / `TPA_LEVEL_DOWN` |
+| Tầng đang vẽ (ô đầu palette BỎ ở V2 — tầng gán khi cần, ADR-0025) | `CurrentLevel` (module), chip đầu palette | spec `project/working-level.md`; lệnh `TPA_LEVEL_UP` / `TPA_LEVEL_DOWN` (LT / XT) BỎ ở V4 |
 | Cos, cao độ, ký hiệu cos | `LevelMark` (ký hiệu), cao độ tầng `BuildingLevel` | lệnh `TPA_LEVELMARK` |
 | Quy trình 8 bước (tab Dự án) — BỎ ở V2 (ADR-0025) | `WorkflowProgress`, `WorkflowStep` | Core `Project/` |
 | ⚙ Tiêu chuẩn | `ProjectSettings` (lưu trong bản vẽ) | Core `Settings/`, module `Settings`, spec `settings/` |
@@ -37,6 +37,12 @@
 | --- | --- | --- |
 | Lưới trục (cả bộ) | `GridSystem` (v2), `AxisGrid` (v1 cũ) | Core `Grids/`, spec `project/grid-v2.md` |
 | Lưới đã đặt trên bản vẽ | `PlacedGrid` | Core `Grids/` |
+| Lưới riêng / lưới Đồng bộ (nút gạt trên mini panel lưới) | `PlacedGrid.Own` (true = Riêng, mang hệ trục của nó); Đồng bộ = theo `ProjectModel.Grid` | ADR-0026, spec `ui/free-drawing.md` V4-1 |
+| Vẽ lưới (bảng gọn) | lệnh `TPA_GRID_QUICK`, Core `GridQuick`, UI `GridQuickDialog` | spec `ui/free-drawing.md` V4-2 |
+| Lưới đã lưu ★ (thẻ trên tab Trục & Cos) | `PersonalGridLibrary` (file trên máy), lệnh `TPA_GRID_SAVE` / `TPA_GRID_PLACE` | spec `ui/free-drawing.md` V4-3 |
+| Cả dãy (đổi khoảng trục → các trục sau dời theo) | tham số `chain` của `GridAxisEdits.SetGap`, ô `Chain` panel trục | spec `ui/free-drawing.md` câu 6 |
+| Trục cos (nét cao độ mỗi tầng trên mặt cắt / mặt đứng) | Core `LevelAxis`, module `LevelAxes`, lệnh `TPA_LEVEL_AXIS` | ADR-0026, spec `ui/free-drawing.md` V4-4 |
+| Bảng cao độ (= bảng tầng & cao độ) | lệnh `TPA_LEVELS_FORM`, `LevelsDialog` | module `Project` |
 | Một trục (block `TPA_TRUC_…`) | `GridAxisObjects` | ADR-0012, lệnh `TPA_GRID_AXIS` |
 | Bóng trục, ký hiệu trục (vòng tròn tên trục) | `GridBubble` (Core), `GridBubbleBlocks` (block `TPA_BONG_TRUC_…`) | ADR-0020 |
 | Bảng lưới | lệnh `TPA_GRID_FORM` | module `Project` |

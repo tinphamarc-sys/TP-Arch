@@ -74,7 +74,7 @@ namespace TPArch.Module.Project
             _deployWatcher = new RoomDeployWatcher(service);
 
             // Tầng đang vẽ tự theo khung mặt bằng đang xem (27/10, spec working-level.md). Ô tầng đầu palette + thanh trạng thái BỎ ở V2 (06/12, spec free-drawing
-            // câu 4 "gán tầng khi cần"); lệnh TPA_LEVEL_UP / _DOWN (LT / XT) giữ tới V4.
+            // câu 4 "gán tầng khi cần"); lệnh lên / xuống tầng (LT / XT) bỏ ở V4.
             _levelFollower = new LevelViewFollower(service);
 
             // Bộ dữ liệu chung file tổng + xref (spec project-share): icon Đồng bộ đầu palette + so bộ lúc rảnh.
@@ -94,6 +94,7 @@ namespace TPArch.Module.Project
             ProjectRuntime.MarkupPanel = new DeployMarkupPanelHost(host.Commands);
             ProjectRuntime.NotePanel = new DeployNotePanelHost(host.Commands);
             ProjectRuntime.LevelPanel = new DeployLevelPanelHost(host.Commands);
+            ProjectRuntime.LevelAxisPanel = new LevelAxisPanelHost(host.Commands);
             ProjectRuntime.LintelPanel = new DeployLintelPanelHost(host.Commands);
             ProjectRuntime.PartnerOpeningPanel = new PartnerOpeningPanelHost(host.Commands);
             ProjectRuntime.PartPanel = new DeployPartPanelHost(host.Commands);
@@ -146,8 +147,11 @@ namespace TPArch.Module.Project
                 "Công trình", "Tầng & cao độ", ProjectCommandNames.LevelsForm,
                 "Bảng thiết lập cos các tầng + hình xem trước giữa màn hình"));
             host.AddRibbonButton(new RibbonButtonRegistration(
-                "Công trình", "Mặt bằng tầng", ProjectCommandNames.PlanView,
-                "Lưới chung + tên bản vẽ + cos sàn của một tầng (hoặc mọi tầng xếp cạnh nhau)"));
+                "Công trình", "Vẽ lưới", ProjectCommandNames.GridQuick,
+                "Khoảng trục dọc / ngang → bấm điểm gốc — mỗi lần vẽ là một lưới riêng"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Trục cos", ProjectCommandNames.LevelAxis,
+                "Bấm điểm ±0.000 rồi đầu phải → mỗi tầng một nét + ký hiệu cos"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Ghi cos", ProjectCommandNames.LevelMark, "Ký hiệu cos gắn tầng — đổi cos tầng là chữ đổi theo"));
             host.AddRibbonButton(new RibbonButtonRegistration(
@@ -249,6 +253,8 @@ namespace TPArch.Module.Project
             ProjectRuntime.NotePanel = null;
             ProjectRuntime.LevelPanel?.Dispose();
             ProjectRuntime.LevelPanel = null;
+            ProjectRuntime.LevelAxisPanel?.Dispose();
+            ProjectRuntime.LevelAxisPanel = null;
             ProjectRuntime.LintelPanel?.Dispose();
             ProjectRuntime.LintelPanel = null;
             ProjectRuntime.PartnerOpeningPanel?.Dispose();

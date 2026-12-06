@@ -742,6 +742,7 @@ namespace TPArch.Module.Project.Services
                 renderer.UpdatePlanView(reference, view);
             }
 
+            LevelAxes.FollowAll(tr, db, project); // trục cos Đồng bộ (V4): Bảng cao độ đổi → nét + ký hiệu + tên dời đúng phần chênh (đóng lại vân tay) — trước vòng ký hiệu cos
             foreach ((ObjectId id, LevelMark mark) in set.Marks)
             {
                 progress.Step();

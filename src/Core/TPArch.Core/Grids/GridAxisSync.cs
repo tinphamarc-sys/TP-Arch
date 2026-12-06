@@ -251,7 +251,7 @@ namespace TPArch.Core.Grids
                     {
                         if (!AlreadyAt(result, def.Id, local, options))
                         {
-                            Step(result, GridAxisEdits.MoveBody(result.System, def.Id, local, options), label, "dời " + label, def.Id);
+                            Step(result, GridAxisEdits.MoveBody(result.System, def.Id, local, options, chain: false), label, "dời " + label, def.Id);
                         }
                     }
                     else
@@ -324,7 +324,7 @@ namespace TPArch.Core.Grids
                 Vector2 d = laid.CarrierDirection.Normalized();
                 if (Math.Abs((mid - laid.CarrierPoint).Cross(d)) > Tolerance)
                 {
-                    Step(result, GridAxisEdits.MoveBody(result.System, axisId, mid, options), label, "dời " + label, axisId);
+                    Step(result, GridAxisEdits.MoveBody(result.System, axisId, mid, options, chain: false), label, "dời " + label, axisId);
                 }
             }
             else
@@ -334,7 +334,7 @@ namespace TPArch.Core.Grids
                 {
                     double angle = curve.StartAngle + (curve.Sweep / 2);
                     Vector2 to = curve.Center + (Angles.Direction(angle) * radius);
-                    Step(result, GridAxisEdits.MoveBody(result.System, axisId, to, options), label, "dời " + label, axisId);
+                    Step(result, GridAxisEdits.MoveBody(result.System, axisId, to, options, chain: false), label, "dời " + label, axisId);
                 }
             }
 

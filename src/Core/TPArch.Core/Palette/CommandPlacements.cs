@@ -180,12 +180,17 @@ namespace TPArch.Core.Palette
             ["TPA_PROJECT_IMPORT"] = ProjectTab,
             ["TPA_PROJECT_RESET"] = ProjectTab,
 
-            ["TPA_LEVELS_FORM"] = LevelsTab,
-            ["TPA_GRID_FORM"] = LevelsTab,
-            ["TPA_GRID_AXIS"] = LevelsTab,
-            ["TPA_GRID_FROM_CURVES"] = LevelsTab,
-            ["TPA_GRID_CHECK"] = LevelsTab,
-            ["TPA_PLAN_VIEW"] = LevelsTab,
+            ["TPA_LEVELS_FORM"] = LevelsTab + " (Bảng cao độ) + mini panel trục cos",
+            ["TPA_GRID_QUICK"] = LevelsTab + " (Vẽ lưới)",
+            ["TPA_GRID_FROM_CURVES"] = LevelsTab + " (Quét lưới)",
+            ["TPA_GRID_PLACE"] = LevelsTab + " (thẻ lưới đã lưu ★)",
+            ["TPA_LEVEL_AXIS"] = LevelsTab + " (Trục cos)",
+            ["TPA_GRID_SAVE"] = Panel + " lưới (★ Lưu)",
+            ["TPA_GRID_FORM"] = Panel + " lưới ▸ Bảng đầy đủ",
+            ["TPA_GRID_AXIS"] = Panel + " lưới ▸ Vẽ trục",
+            ["TPA_GRID_CHECK"] = Panel + " lưới ▸ Kiểm tra",
+            ["TPA_LEVEL_AXIS_EDIT"] = Panel + " trục cos",
+            ["TPA_PLAN_VIEW"] = Typed + " (khung mặt bằng tầng — bản vẽ cũ; V4 bỏ khỏi tab)",
 
             ["TPA_SCENARIO_VIEW"] = "Tab Triển khai › khối Mặt bằng (kịch bản)",
             ["TPA_VIEW_TEMPLATES"] = "Tab Triển khai › khối Mặt bằng (kịch bản)",
@@ -291,8 +296,6 @@ namespace TPArch.Core.Palette
             ["TPA_TAG_AUTO"] = Typed + " (tag tường + cửa một lần)",
             ["TPA_GROUP_PACK"] = Typed,
             ["TPA_GROUP_UNPACK"] = Typed,
-            ["TPA_LEVEL_UP"] = Typed + " (LT — ô tầng bỏ ở V2, lệnh giữ tới V4)",
-            ["TPA_LEVEL_DOWN"] = Typed + " (XT — ô tầng bỏ ở V2, lệnh giữ tới V4)",
         };
 
         /// <summary>Các nhóm của một tab, theo thứ tự hiện.</summary>

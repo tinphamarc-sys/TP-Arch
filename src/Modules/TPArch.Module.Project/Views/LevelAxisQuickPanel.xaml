@@ -1,0 +1,65 @@
+<UserControl x:Class="TPArch.Module.Project.Views.LevelAxisQuickPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Mini panel trục cos (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-4): Tên · Cos · Đồng bộ | Riêng · Bảng cao độ.
+    DataContext = LevelAxisQuickViewModel. Khung: QuickPanelWindow (không lấy focus).
+  -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <StackPanel>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="84" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <TextBlock Grid.Row="0" Text="Tên" Style="{StaticResource Lbl}" />
+      <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.Panel.Cell}">
+        <TextBox Style="{StaticResource Tpa.Panel.Num}" TextAlignment="Left" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                 LostKeyboardFocus="OnNameLostFocus" ToolTip="{Binding NameTip}">
+          <TextBox.InputBindings>
+            <KeyBinding Key="Enter" Command="{Binding CommitNameCommand}" CommandParameter="enter" />
+          </TextBox.InputBindings>
+        </TextBox>
+      </DockPanel>
+
+      <TextBlock Grid.Row="1" Text="Cos" Style="{StaticResource Lbl}" />
+      <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.Panel.Cell}">
+        <TextBox Style="{StaticResource Tpa.Panel.Num}" TextAlignment="Left" Text="{Binding Cos, UpdateSourceTrigger=PropertyChanged}"
+                 LostKeyboardFocus="OnCosLostFocus" ToolTip="{Binding CosTip}">
+          <TextBox.InputBindings>
+            <KeyBinding Key="Enter" Command="{Binding CommitCosCommand}" CommandParameter="enter" />
+          </TextBox.InputBindings>
+        </TextBox>
+      </DockPanel>
+    </Grid>
+
+    <!-- Đồng bộ = theo Bảng cao độ (sửa ở đây = sửa tầng, mọi nơi đổi); Riêng = chỉ nét này -->
+    <DockPanel Margin="84,0,0,0">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding LevelsCommand}" Focusable="False" ToolTip="Bảng cao độ"
+              Margin="6,0,0,0">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Table}" />
+      </Button>
+      <Border Style="{StaticResource Tpa.SegmentBar}">
+        <UniformGrid Columns="2">
+          <RadioButton GroupName="levelAxisScope" Content="Đồng bộ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsShared}"
+                       ToolTip="Theo Bảng cao độ" />
+          <RadioButton GroupName="levelAxisScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsOwn}"
+                       ToolTip="Chỉ nét này" />
+        </UniformGrid>
+      </Border>
+    </DockPanel>
+  </StackPanel>
+</UserControl>

@@ -146,6 +146,32 @@ Người dùng chốt 06/12 (hỏi từng câu):
 | Bảng lệnh | `CommandPlacements`: 15 lệnh chuyển từ nút tab sang `Elsewhere` "Mini panel …" / "Dòng lệnh … (T Trục)"; test `Edits_Of_One_Object_Live_In_Its_Mini_Panel`, `Draw_Tab_Has_Only_Create_Buttons_Except_The_Edit_Row` |
 | Để chặng sau | Panel cột / dầm / sàn / đồ còn nút chữ "Xóa …" đỏ (đổi icon khi làm lại các panel đó); panel lưới / trục → V4; panel hình triển khai / ký hiệu cắt / trần → V6; phiên chuẩn hóa (Xong / Hủy trong panel) → V7; khung tên → V9 |
 
+**V4 — Trục & Cos (người dùng chốt 06/12, hỏi từng câu):**
+
+| # | Câu hỏi | Người dùng chọn |
+| --- | --- | --- |
+| V4-1 | Nhiều lưới trên một bản vẽ | **Mỗi lưới độc lập**: mỗi lần vẽ / quét là một lưới riêng; sửa lưới này không đổi lưới khác. Mini panel lưới có **Đồng bộ | Riêng** (Đồng bộ = theo lưới chung của dự án như trước). Lưới trong bản vẽ cũ giữ Đồng bộ |
+| V4-2 | Bảng vẽ lưới | **Bảng gọn + bảng đủ ở panel**: bảng gọn chỉ Trục dọc (khoảng + tên đầu), Trục ngang (khoảng + tên đầu), Mẫu ★, xem trước → Vẽ → bấm điểm gốc. Bỏ Gắn tại / Góc. Đoạn thò, bóng tên, Đồng bộ ở mini panel lưới; ▸ Nâng cao: Cấu kiện đi theo, [Bảng đầy đủ…] (bảng lưới cũ cho xiên / quạt / cung / trục phụ) |
+| V4-3 | Lưới đã lưu | **Chỉ lưu khi bấm Lưu** (không tự ghi mọi lưới vẽ / quét): lưới người dùng bấm ★ Lưu mới thành thẻ trên tab, xếp theo tên (như Mẫu lưới hiện có) |
+| V4-4 | Trục cos MC / MĐ | **Bấm 2 điểm**: điểm 1 = cos ±0.000 (đầu trái), điểm 2 = đầu phải (dài); mỗi tầng một nét cos + ký hiệu cos (cùng block cos của tool) theo tỷ lệ đang dùng; gõ T trước điểm 1 để chọn tầng (mặc định tất cả). Chọn nét → mini panel: tên, cos, Đồng bộ | Riêng với Bảng cao độ. Chưa có tầng → tầng mặc định ở ⚙ |
+| V4-5 | Chia chặng | **Một PR** cho cả V4 |
+
+**Kết quả V4 (06/12, nhánh `claude/v4-truc-cos`, nền V3):**
+
+| Phần | Đã làm |
+| --- | --- |
+| Trục độc lập (câu 6) | Đổi khoảng / kéo grip một trục → CHỈ trục đó dời (như Revit); ô **Cả dãy** trên mini panel (nhớ trên máy) → các trục sau dời theo. Chọn trục → dim ảo tới trục trước / sau (Core `GridAxisDims`), Tab / gõ số trên dim = sửa khoảng |
+| Lưới riêng (V4-1) | `PlacedGrid.Own` (lưới mang hệ trục của chính nó). Mỗi lần Vẽ lưới / đặt lưới đã lưu = một lưới Riêng; lưới cũ giữ Đồng bộ. Mini panel lưới: **Đồng bộ \| Riêng** — Riêng → chép hệ trục chung thành của riêng; Đồng bộ → hệ trục theo lưới chung (lưới chung trống → lưới này thành lưới chung). Lưới riêng không bao giờ chồng với lưới khác (`GridStacking.SamePlace`) |
+| Bảng vẽ lưới gọn (V4-2) | `TPA_GRID_QUICK` (UI `GridQuickDialog`, Core `GridQuick`): Mẫu (Nhập số / lưới ★), Trục dọc khoảng + tên đầu, Trục ngang khoảng + tên đầu, hình xem trước → **Vẽ** → bấm điểm gốc (giao trục đầu, hình tạm cam theo con trỏ, theo UCS). Số gõ nhớ trên máy. Bảng đầy đủ (xiên / quạt / cung / trục phụ) ở ▸ Nâng cao của panel lưới |
+| Mini panel lưới | Ngoài: tên trục + Đánh lại sau, khoảng + Cả dãy, Lưới Đồng bộ \| Riêng + ★ Lưu, Đoạn thò, Bóng hai đầu, thêm trục phụ / xóa. ▸: bóng tên trục này, khóa gióng, Cấu kiện đi theo, Vẽ trục / Kiểm tra / Bảng đầy đủ |
+| Lưới đã lưu ★ (V4-3) | `TPA_GRID_SAVE` (★ Lưu trên panel) ghi vào thư viện lưới trên máy (`%AppData%\TPArch\Grids`, chung với mẫu lưới G7) — dùng mọi bản vẽ. Tab: thẻ hình + tên + tóm tắt, sắp theo tên; bấm thẻ = `TPA_GRID_PLACE` (bấm điểm gốc); thùng rác = xóa khỏi thư viện (lưới trên bản vẽ giữ nguyên) |
+| Quét lưới | Nút tab = `TPA_GRID_FROM_CURVES` có sẵn |
+| Trục cos (V4-4) | `TPA_LEVEL_AXIS`: bấm điểm ±0.000 (trái) → đầu phải; gõ T trước điểm 1 chọn tầng ("1,3-5", Enter = tất cả, nhớ trên máy). Mỗi tầng một nét polyline + ký hiệu cos của tool (cùng block `LevelMark`) + tên. Chưa có tầng → tầng mặc định ⚙. Dữ liệu `tpa.levelaxis` trên nét, sổ `TPA_LEVEL_AXES` trong NOD, vân tay `levelaxis` |
+| Panel trục cos | Chọn MỘT nét trục cos → panel: Tên, Cos, **Đồng bộ \| Riêng**, icon Bảng cao độ. Đồng bộ: đổi tên / cos = đổi tầng trong Bảng cao độ (mọi trục cos Đồng bộ + bản vẽ cập nhật); Riêng: chỉ nét này dời. Bảng cao độ đổi cos → mọi trục cos Đồng bộ dời theo khi lưu bảng / ⟳ (`LevelAxes.FollowAll`). Tầng bị xóa → trục cos thành Riêng. COPY nét → bản chép thành trục cos mới (lần sửa đầu) |
+| Tab Trục & Cos | Lưới trục: [Vẽ lưới] (chính) · [Quét lưới] · LƯỚI ĐÃ LƯU. Cao độ: [Bảng cao độ] (chính, = bảng tầng cũ đổi tên) · [Trục cos] · tóm tắt + hình cao độ. Bỏ khối "Mặt bằng các tầng" + bảng lưới trên tab (sửa lưới = bấm trục) |
+| Bỏ | `TPA_LEVEL_UP / _DOWN` (LT / XT) — `ShortcutSet` v9 xóa gõ tắt cũ; nút "Mặt bằng tầng" trên ribbon → "Vẽ lưới" + "Trục cos" |
+| Để chặng sau | Đối tác đổi tên trục của lưới Riêng vẫn ghi vào lưới chung (`GridPartnerApplier`); khớp đoạn thò theo dim tự động chỉ cho lưới chung; trục cos COPY chỉ theo Bảng cao độ sau lần sửa đầu; kéo grip khi có nhiều lưới Riêng chậm hơn (mỗi lưới một lần ghi) |
+
 ## 5. Ràng buộc phải gỡ (V1) — đã tìm 06/12
 
 | Chỗ (module) | Đang chặn | Sau V1 |
@@ -224,6 +250,6 @@ Danh sách này là điểm bắt đầu — V1 grep lại toàn bộ thông bá
 ## 9. Câu hỏi còn mở (hỏi khi tới chặng)
 
 - ~~V2: tên ngắn cho từng nhóm / icon mới; tab Triển khai có thu gọn nhóm Chú thích không~~ — AI tự chọn, xem "Kết quả V2" (người dùng đổi ý → sửa bảng `CommandPlacements`).
-- V4: bảng vẽ lưới giữ những ô nào; nhiều lưới đã lưu thì sắp xếp ra sao.
+- ~~V4: bảng vẽ lưới giữ những ô nào; nhiều lưới đã lưu thì sắp xếp ra sao~~ — đã chốt V4-2, V4-3 (mục 4).
 - V6: mặt cắt nhanh — đường cắt gãy nhiều đoạn; quét nhiều mặt bằng thì thứ tự tầng theo thứ tự quét hay theo cos.
 - V7: block chuẩn hóa — sửa trong BEDIT hay REFEDIT tại chỗ.

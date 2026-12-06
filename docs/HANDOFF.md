@@ -4,10 +4,17 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (06/12): V3 — MINI PANEL HAI LỚP** (nhánh `claude/v3-mini-panel`, nền V2 PR #77 — merge #75 → #76 → #77 → V3). Người dùng chốt 2 câu: lệnh sửa
+**Mới nhất (06/12): V4 — TRỤC & COS MỚI** (nhánh `claude/v4-truc-cos`, nền V3 PR #78 — merge #75 → #76 → #77 → #78 → V4). Người dùng chốt 5 câu (spec free-drawing
+"V4 — Trục & Cos" + "Kết quả V4", ADR-0026): mỗi lưới độc lập (`PlacedGrid.Own`, mini panel Đồng bộ | Riêng, lưới cũ giữ Đồng bộ); **Vẽ lưới** bảng gọn (khoảng + tên đầu,
+Mẫu ★) → bấm điểm gốc (`TPA_GRID_QUICK`); ★ Lưu trên panel → thẻ lưới đã lưu trên tab (`TPA_GRID_SAVE` / `TPA_GRID_PLACE`, thư viện trên máy); trục độc lập + "Cả dãy" + dim ảo
+Tab; **trục cos** bấm 2 điểm (`TPA_LEVEL_AXIS`, T chọn tầng) + mini panel tên / cos / Đồng bộ | Riêng, theo Bảng cao độ; bỏ LT / XT + khối Mặt bằng các tầng. Test 1874, build
+2021 + 2025; chưa chạy AutoCAD — F 1387–1402. Để sau: đối tác đổi tên trục lưới Riêng vẫn vào lưới chung, đoạn thò tự khớp dim chỉ lưới chung, trục cos COPY theo Bảng cao độ
+sau lần sửa đầu, grip nhiều lưới Riêng chậm. **Tiếp: V6** (Triển khai).
+
+**(06/12): V3 — MINI PANEL HAI LỚP** (nhánh `claude/v3-mini-panel`, nền V2 PR #77 — merge #75 → #76 → #77 → V3). Người dùng chốt 2 câu: lệnh sửa
 kiểu AutoCAD chỉ ở hàng Sửa của tab (panel bỏ nút trùng); panel = lớp ngoài ô hay đổi + "▸ Nâng cao" (`PanelMore`, nhớ đóng / mở). Tường / cửa / phòng làm hai lớp; ⚙ kiểu mở được
 lúc vẽ (`CommandResume`, đóng bảng là vẽ tiếp); 15 nút tab (kiểu, loại cửa, lanh tô, thay / dời / lật / xóa cửa, cập nhật phòng, theo lưới) vào panel / phím T. Spec free-drawing
-"Kết quả V3". Test 1855, build 2021 + 2025; chưa chạy AutoCAD — F 1377–1386. **Tiếp: V4** (Trục & Cos mới).
+"Kết quả V3". Test 1855, build 2021 + 2025; chưa chạy AutoCAD — F 1377–1386.
 
 **(06/12): V2 — THANH ICON 7 Ô** (nhánh `claude/v2-thanh-icon`, nền V1 `claude/v1-go-rang-buoc` PR #76 — merge #75 → #76 → V2). Thanh icon:
 Dự án · Trục & Cos · Vẽ · Triển khai · Thống kê · Xuất bản · Đối tác. Nút của 3 tab ghép sinh từ bảng Core `CommandPlacements` (test repo: 160 lệnh, mỗi lệnh đúng một chỗ), Host dựng

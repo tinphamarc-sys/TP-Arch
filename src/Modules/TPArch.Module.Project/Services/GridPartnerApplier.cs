@@ -81,7 +81,7 @@ namespace TPArch.Module.Project.Services
                 {
                     target = Live(db, change.TheirHandle);
                     var copyRef = (BlockReference)tr.GetObject(target, OpenMode.ForWrite, false, true);
-                    renderer.Update(copyRef, (InFile(tr, copyRef, change) ?? placed).With(project.Grid)); // bản sao → mã mới
+                    renderer.Update(copyRef, (InFile(tr, copyRef, change) ?? placed).Follow(project.Grid)); // bản sao → mã mới
                 }
                 else if (change.Base is null || change.Theirs is null)
                 {
@@ -97,7 +97,7 @@ namespace TPArch.Module.Project.Services
                         return stacked;
                     }
 
-                    target = renderer.Create(copy.With(project.Grid), SymbolUtilityServices.GetBlockModelSpaceId(db));
+                    target = renderer.Create(copy.Follow(project.Grid), SymbolUtilityServices.GetBlockModelSpaceId(db));
                 }
             }
             else

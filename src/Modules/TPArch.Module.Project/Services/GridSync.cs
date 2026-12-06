@@ -93,7 +93,7 @@ namespace TPArch.Module.Project.Services
                         removed++;
                     }
 
-                    renderer.Update(keeper, list[cluster[keepAt]].Grid.With(project.Grid)); // dọn block trục / bóng thừa cùng mã (bản COPY neo)
+                    renderer.Update(keeper, list[cluster[keepAt]].Grid.Follow(project.Grid)); // dọn block trục / bóng thừa cùng mã (bản COPY neo); lưới riêng giữ lưới của nó
                 }
             }
 
@@ -201,8 +201,8 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>
-        /// Vẽ lại mọi block lưới theo lưới chung (giữ gốc + góc riêng của từng block) + nhớ lưới dùng lần cuối. Block có chữ bóng sửa chưa quét
-        /// (file đối tác) hoặc bản COPY chưa đồng bộ → giữ nguyên + báo (ADR-0011 nguyên tắc 4).
+        /// Vẽ lại mọi block lưới ĐỒNG BỘ theo lưới chung (giữ gốc + góc riêng của từng block) + nhớ lưới dùng lần cuối. Lưới Riêng (V4-1) không đụng. Block có chữ bóng sửa
+        /// chưa quét (file đối tác) hoặc bản COPY chưa đồng bộ → giữ nguyên + báo (ADR-0011 nguyên tắc 4).
         /// </summary>
         public static void UpdateBlocks(Transaction tr, Database db, GridRenderer renderer, List<(ObjectId Id, PlacedGrid Grid)> blocks, GridSystem shared,
             ICollection<string> warnings)
@@ -210,6 +210,11 @@ namespace TPArch.Module.Project.Services
             int kept = 0;
             foreach ((ObjectId id, PlacedGrid placed) in blocks)
             {
+                if (placed.Own)
+                {
+                    continue; // lưới riêng: sửa lưới chung không đổi nó (V4-1)
+                }
+
                 var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
                 if (ViewUpdater.HasPendingText(tr, reference) || GridAxisEditSync.HasPendingAxisText(tr, db, reference)
                     || ToolBlocks.IsCopy(tr, db, reference, o => GridReader.TryRead(tr, o) != null))
@@ -276,8 +281,8 @@ namespace TPArch.Module.Project.Services
             {
                 if (GridReader.TryRead(tr, reference) is PlacedGrid copy)
                 {
-                    renderer.Update(reference, copy.With(project.Grid)); // mã mới, block riêng, tên + nhịp theo lưới chung
-                    messages.Add("bản COPY lưới trục thành chỗ đặt lưới mới (dùng chung tên + nhịp với lưới chung)");
+                    renderer.Update(reference, copy.Follow(project.Grid)); // mã mới, block riêng; Đồng bộ → tên + nhịp theo lưới chung, Riêng → giữ lưới của bản gốc
+                    messages.Add(copy.Own ? "bản COPY lưới trục thành lưới riêng mới" : "bản COPY lưới trục thành chỗ đặt lưới mới (dùng chung tên + nhịp với lưới chung)");
                     if (edits.Count > 0)
                     {
                         messages.Add("bỏ qua sửa tên trục trên bản COPY — sửa ở lưới gốc");
@@ -293,6 +298,25 @@ namespace TPArch.Module.Project.Services
             {
                 grid = PlacedGridStorage.Serializer.Unwrap(EnvelopeStore.Read(tr, reference)!).Transform(BimPose.Map(stored, actual));
                 messages.Add("lưới trục không lật / co giãn được — chỉ giữ dời / xoay");
+            }
+
+            if (grid != null && grid.Own && edits.Count > 0)
+            {
+                // Lưới riêng (V4-1): sửa tên ở bóng đổi lưới của RIÊNG nó, không qua lưới chung.
+                GridSystem own = grid.System.Clone();
+                GridSyncResult renamed = GridObjects.ApplyBubbleNames(own, edits);
+                if (!renamed.Ok)
+                {
+                    messages.AddRange(renamed.Errors.Select(e => $"lưới trục: {e} — trả về như cũ"));
+                }
+                else if (renamed.Changed)
+                {
+                    grid = grid.With(own);
+                    messages.Add("đổi tên trục " + string.Join(", ", renamed.Renamed.Select(r => $"{r.Old} → {r.New}")));
+                }
+
+                renderer.Update(reference, grid);
+                return;
             }
 
             if (grid != null)
