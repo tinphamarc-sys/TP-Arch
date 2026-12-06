@@ -169,6 +169,7 @@ namespace TPArch.Module.Project.ViewModels
             catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
             {
                 Message = "Không xuất được mẫu: " + ex.Message;
+                Toasts.Error("Không xuất được mẫu");
             }
         }
 
@@ -185,6 +186,7 @@ namespace TPArch.Module.Project.ViewModels
             catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
             {
                 Message = "Không lưu được mẫu: " + ex.Message;
+                Toasts.Error("Không lưu được mẫu");
                 ok = false;
             }
 

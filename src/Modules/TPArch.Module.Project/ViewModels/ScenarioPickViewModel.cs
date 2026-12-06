@@ -70,6 +70,9 @@ namespace TPArch.Module.Project.ViewModels
 
         public IReadOnlyList<string> CheckedIds => Items.Where(i => i.IsChecked).Select(i => i.Id).ToList();
 
+        /// <summary>Bản vẽ chưa có kịch bản nào (trạng thái trống).</summary>
+        public bool IsEmpty => Items.Count == 0;
+
         public void Load(IEnumerable<(string Id, string Name)> templates, ICollection<string> ticked)
         {
             foreach (ScenarioPickItem old in Items)
@@ -86,6 +89,7 @@ namespace TPArch.Module.Project.ViewModels
             }
 
             UpdateSummary();
+            OnPropertyChanged(nameof(IsEmpty));
         }
 
         private void OnToggled(object? sender, EventArgs e)
@@ -97,7 +101,7 @@ namespace TPArch.Module.Project.ViewModels
         private void UpdateSummary()
         {
             int count = Items.Count(i => i.IsChecked);
-            Summary = count == 0 ? "Chưa chọn kịch bản" : $"{count} kịch bản × {PlanCount} mặt bằng = {count * PlanCount} bản vẽ";
+            Summary = Items.Count == 0 ? string.Empty : count == 0 ? "Chưa chọn kịch bản" : $"{count} kịch bản × {PlanCount} mặt bằng = {count * PlanCount} bản vẽ";
         }
     }
 }

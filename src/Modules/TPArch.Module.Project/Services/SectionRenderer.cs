@@ -35,7 +35,7 @@ namespace TPArch.Module.Project.Services
         /// <param name="ownerId">Không gian chứa (null = không gian hiện tại).</param>
         private ObjectId CreateCut(SectionCut cut, Vector2 start, double angle, Scale3d signs, ObjectId ownerId)
         {
-            if (CustomCutBlock() is ObjectId customId)
+            if (cut.LocalPath.Count < 3 && CustomCutBlock() is ObjectId customId) // đường gãy (V6): luôn ký hiệu tool — block động công ty không vẽ chỗ gãy
             {
                 return CreateCustomCut(cut, start, angle, customId, signs, ownerId); // I8d: block động ký hiệu mặt cắt của công ty
             }
@@ -59,7 +59,7 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         public ObjectId UpdateCut(BlockReference reference, SectionCut cut)
         {
-            ObjectId? customId = CustomCutBlock();
+            ObjectId? customId = cut.LocalPath.Count >= 3 ? null : CustomCutBlock(); // đường gãy: luôn ký hiệu tool
             bool inPlace = customId is ObjectId wanted
                 ? reference.IsDynamicBlock && reference.DynamicBlockTableRecord == wanted
                 : IsToolCutBlock(reference);
@@ -102,6 +102,11 @@ namespace TPArch.Module.Project.Services
             double scaleX = Math.Abs(reference.ScaleFactors.X);
             ReadCustomCut(reference, cut); // block công ty đang ánh xạ → dài / lật theo tham số (đường cắt tool: giữ dữ liệu)
             cut.Length *= scaleX;
+            if (cut.LocalPath.Count >= 3)
+            {
+                cut.Path = cut.Path.Select(v => v * scaleX).ToList(); // SCALE người dùng đã làm vào đỉnh đường gãy (khối mới tỷ lệ 1)
+            }
+
             var start = new Vector2(reference.Position.X, reference.Position.Y);
             double angle = reference.Rotation;
             var signs = new Scale3d(reference.ScaleFactors.X < 0 ? -1 : 1, reference.ScaleFactors.Y < 0 ? -1 : 1, 1);
@@ -439,9 +444,9 @@ namespace TPArch.Module.Project.Services
         private void DrawPlanSolids(BlockTableRecord block, SectionView view)
         {
             List<Vector2> path = view.PathPoints;
-            List<PlanScan> plans = PlanScanStore.Find(_tr, _db, _project, _base, view.PlanIds);
+            List<PlanScan> plans = FindPlanScans(view.PlanIds);
             var solids = new List<SectionSolid>();
-            List<(List<SectionSolid> Solids, string LevelId)> groups = ReadSolidGroups();
+            List<(List<SectionSolid> Solids, string LevelId)> groups = _solidGroups ??= ReadSolidGroups();
             if (plans.Count == 0)
             {
                 if (view.PlanIds.Count > 0)
@@ -456,8 +461,7 @@ namespace TPArch.Module.Project.Services
                 List<BuildingLevel> levels = _project.Levels;
                 PlanScan cutPlan = PlanScans.CutPlan(plans, path[0])!;
                 List<PlanScan> ordered = plans.OrderBy(p => PlanScans.CosOf(p, levels)).ToList();
-                PartnerBaseSettings partner = PartnerBaseStore.Read(_tr, _db);
-                PartnerBaseReader? raw = partner.HasLayers ? PartnerBaseReader.Scan(_tr, _db, partner) : null;
+                (PartnerBaseSettings partner, PartnerBaseReader? raw) = _partnerRaw ??= ReadPartnerRaw();
                 for (int i = 0; i < ordered.Count; i++)
                 {
                     PlanScan plan = ordered[i];
@@ -502,6 +506,28 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        /// <summary>Cấu kiện đọc một lần cho cả lượt vẽ (⟳ vẽ lại nhiều mặt cắt theo mặt bằng quét — AGENTS mục 33).</summary>
+        private List<(List<SectionSolid> Solids, string LevelId)>? _solidGroups;
+
+        /// <summary>Nét đối tác theo layer đã pick, đọc một lần cho cả lượt vẽ.</summary>
+        private (PartnerBaseSettings Settings, PartnerBaseReader? Raw)? _partnerRaw;
+
+        /// <summary>Mặt bằng đã quét của bản vẽ, đọc một lần cho cả lượt vẽ.</summary>
+        private List<PlanScan>? _planScans;
+
+        private (PartnerBaseSettings, PartnerBaseReader?) ReadPartnerRaw()
+        {
+            PartnerBaseSettings partner = PartnerBaseStore.Read(_tr, _db);
+            return (partner, partner.HasLayers ? PartnerBaseReader.Scan(_tr, _db, partner) : null);
+        }
+
+        /// <summary>Mặt bằng đã quét theo mã (giữ thứ tự mã; mã mất bỏ qua) — đọc bản vẽ một lần mỗi lượt vẽ.</summary>
+        internal List<PlanScan> FindPlanScans(IEnumerable<string> ids)
+        {
+            _planScans ??= PlanScanStore.All(_tr, _db, _project, _base);
+            return (ids ?? Enumerable.Empty<string>()).Select(id => _planScans.FirstOrDefault(s => s.Id == id)).Where(s => s != null).Select(s => s!).ToList();
+        }
+
         /// <summary>Cao tầng của mặt bằng cao nhất (không có mặt bằng trên): theo Bảng cao độ, không có → 3300.</summary>
         private double PlanHeight(PlanScan plan, double cos)
         {
@@ -526,7 +552,7 @@ namespace TPArch.Module.Project.Services
         {
             if (view.PlanIds.Count > 0)
             {
-                List<PlanScan> plans = PlanScanStore.Find(_tr, _db, _project, _base, view.PlanIds);
+                List<PlanScan> plans = FindPlanScans(view.PlanIds);
                 if (plans.Count > 0)
                 {
                     return plans.Select(p => new BuildingLevel(PlanScans.NameOf(p, _project.Levels), PlanScans.CosOf(p, _project.Levels))

@@ -336,7 +336,9 @@ namespace TPArch.Module.Project.Services
             {
                 PlanView? source = set.Plans.FirstOrDefault(p => p.Id.Handle.Value == scenario.PlanHandle && p.View.LevelId == scenario.LevelId).View
                     ?? set.Plans.Select(p => p.View).FirstOrDefault(p => p.LevelId == scenario.LevelId); // như bộ vẽ: mặt bằng nguồn theo handle, mất → cùng tầng
-                double levelScale = LevelScales.Plan(project, settings, scenario.LevelId, source?.Scale ?? 0);
+                double levelScale = string.IsNullOrEmpty(scenario.PlanScanId)
+                    ? LevelScales.Plan(project, settings, scenario.LevelId, source?.Scale ?? 0)
+                    : LevelScales.Of(project, settings, scenario.LevelId); // V6: như ScenarioRenderer.FillScenarioFromScan
                 string levelName = project.Levels.FirstOrDefault(l => l.Id == scenario.LevelId)?.Name ?? string.Empty;
                 if (!string.IsNullOrEmpty(scenario.PlanScanId) && PlanScanStore.Find(tr, db, project, settings, new[] { scenario.PlanScanId }).FirstOrDefault() is PlanScan scan)
                 {

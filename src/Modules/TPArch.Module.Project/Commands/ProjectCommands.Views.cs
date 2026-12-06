@@ -355,6 +355,7 @@ namespace TPArch.Module.Project.Commands
                 Vector2 start, end;
                 List<Vector2> path;
                 Point3d sideBase;
+                TransientPreview? drawn = null; // đường cắt đã bấm — giữ tới khi bấm phía nhìn
                 string? axisTitle = null, axisName = null;
                 if (first.Status == PromptStatus.Keyword)
                 {
@@ -387,7 +388,7 @@ namespace TPArch.Module.Project.Commands
 
                     // V6-2: mặt cắt bấm nhiều điểm (đường cắt gãy, đoạn sau tự vuông góc / song song đoạn đầu), Space / Enter = xong; mặt đứng 2 điểm.
                     var picked = new List<Point3d> { first.Value };
-                    using (var drawn = new TransientPreview())
+                    drawn = new TransientPreview();
                     {
                         while (true)
                         {
@@ -408,6 +409,7 @@ namespace TPArch.Module.Project.Commands
 
                             if (next.Status != PromptStatus.OK)
                             {
+                                drawn.Dispose();
                                 return;
                             }
 
@@ -427,6 +429,7 @@ namespace TPArch.Module.Project.Commands
                     }).ToList());
                     if (path.Count < 2)
                     {
+                        drawn.Dispose();
                         ed.WriteMessage("\nTP-Arch: đường cắt quá ngắn.");
                         return;
                     }
@@ -436,7 +439,16 @@ namespace TPArch.Module.Project.Commands
                     sideBase = picked[picked.Count - 1];
                 }
 
-                PromptPointResult side = ed.GetPoint(new PromptPointOptions(elevation ? "\nBấm về phía CÔNG TRÌNH (phía nhìn): " : "\nBấm về PHÍA NHÌN (phía mũi tên): ") { BasePoint = sideBase, UseBasePoint = true });
+                PromptPointResult side;
+                try
+                {
+                    side = ed.GetPoint(new PromptPointOptions(elevation ? "\nBấm về phía CÔNG TRÌNH (phía nhìn): " : "\nBấm về PHÍA NHÌN (phía mũi tên): ") { BasePoint = sideBase, UseBasePoint = true });
+                }
+                finally
+                {
+                    drawn?.Dispose();
+                }
+
                 if (side.Status != PromptStatus.OK)
                 {
                     return;

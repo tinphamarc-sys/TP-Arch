@@ -153,7 +153,7 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         private void FillScenarioFromScan(BlockTableRecord block, ScenarioView view, ViewTemplate? template, ObjectId self)
         {
-            PlanScan? scan = PlanScanStore.Find(_tr, _db, _project, _base, new[] { view.PlanScanId }).FirstOrDefault();
+            PlanScan? scan = FindPlanScans(new[] { view.PlanScanId }).FirstOrDefault();
             double levelScale = LevelScales.Of(_project, _base, view.LevelId);
             double scale = ScenarioRules.ScaleOf(view, levelScale);
             double ratio = ScenarioRules.AnnotationRatio(view, levelScale);

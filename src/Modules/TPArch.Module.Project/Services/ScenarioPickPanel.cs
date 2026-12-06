@@ -27,6 +27,8 @@ namespace TPArch.Module.Project.Services
         private readonly ScenarioPickViewModel _viewModel = new ScenarioPickViewModel();
         private QuickPanelWindow? _window;
 
+        private readonly Document? _doc = AcApp.DocumentManager.MdiActiveDocument;
+
         public ScenarioPickPanel(int planCount)
         {
             _viewModel.PlanCount = planCount;
@@ -38,7 +40,10 @@ namespace TPArch.Module.Project.Services
             _viewModel.TemplatesRequested += (sender, args) =>
             {
                 Document? doc = AcApp.DocumentManager.MdiActiveDocument;
-                doc?.SendStringToExecute("_" + TemplatesKeyword + " ", true, false, false);
+                if (doc != null && ReferenceEquals(doc, _doc) && _window?.IsVisible == true)
+                {
+                    doc.SendStringToExecute("_" + TemplatesKeyword + " ", true, false, false);
+                }
             };
         }
 

@@ -208,7 +208,7 @@
 
     <!-- Hướng nhìn = tay cầm của bộ (V6-8): thiết lập cả bộ (mẫu, mặt bằng thêm, cấu tạo, hiển thị, khổ giấy…) + thêm ô cửa nền đối tác — thay bảng Triển khai phòng -->
     <DockPanel Margin="0,6,0,0" Visibility="{Binding IsElevation, Converter={StaticResource BoolToVisibility}}">
-      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding AddOpeningCommand}" Focusable="False" ToolTip="Thêm ô cửa (nền đối tác)"
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding AddOpeningCommand}" Focusable="False" ToolTip="Thêm ô cửa"
               Margin="6,0,0,0">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Door}" />
       </Button>

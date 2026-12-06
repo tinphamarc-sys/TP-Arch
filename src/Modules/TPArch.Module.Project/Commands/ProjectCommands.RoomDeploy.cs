@@ -180,7 +180,7 @@ namespace TPArch.Module.Project.Commands
         /// TPA_ROOM_DEPLOY_SETTINGS (V6-8): panel "Thiết lập bộ" của MỘT bộ — gửi từ nút trên mini panel ký hiệu hướng nhìn (khung bộ đã biết), gõ tay thì chọn khung / ký hiệu.
         /// Đọc mô hình như bảng cũ, panel không gọi AutoCAD; đổi ô → TPA_ROOM_DEPLOY_APPLY.
         /// </summary>
-        [CommandMethod(ProjectCommandNames.RoomDeploySettings, CommandFlags.NoUndoMarker | CommandFlags.NoHistory)]
+        [CommandMethod(ProjectCommandNames.RoomDeploySettings, CommandFlags.NoHistory)] // đọc mô hình có thể nạp block ký hiệu (ViewUpdater.Prepare) → giữ bước UNDO
         public void RoomDeploySettingsCommand()
         {
             Run("thiết lập bộ triển khai", (doc, ed, service) =>
@@ -222,13 +222,15 @@ namespace TPArch.Module.Project.Commands
             Run("áp thiết lập bộ triển khai", (doc, ed, service) =>
             {
                 DeploySettingsPanelHost? panel = ProjectRuntime.SettingsPanel;
+                panel?.Applied(); // trước mọi return: lần đổi ô sau vẫn gửi lệnh
                 RoomDeployDialogViewModel? model = panel?.Model;
                 if (panel is null || model is null || !ReferenceEquals(panel.Owner, doc) || !(_settingsSession is { } session) || !ReferenceEquals(session.Doc, doc))
                 {
+                    panel?.Hide(); // panel của bản vẽ khác / phiên cũ: đóng, bấm lại ký hiệu để mở
+                    _settingsSession = null;
                     return;
                 }
 
-                panel.Applied();
                 RoomDeployDialogResult? result;
                 model.Live = false; // TryBuild dựng lại — không tự gửi lệnh lần nữa
                 try
@@ -361,7 +363,8 @@ namespace TPArch.Module.Project.Commands
             {
                 ObjectId elev = db.Run(tr =>
                 {
-                    RoomDeploy saved = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Id == frame).Deploy ?? deploy;
+                    DataEnvelope? envelope = EnvelopeStore.Read(tr, tr.GetObject(frame, OpenMode.ForRead));
+                    RoomDeploy saved = envelope != null && RoomDeployStorage.IsDeploy(envelope) ? RoomDeployStorage.Serializer.Unwrap(envelope) : deploy;
                     return new ViewRenderer(tr, db, settings, project).MarkupEntity(saved, DeployMarkupRules.ElevId);
                 });
                 if (!elev.IsNull)

@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!--
     Khối "Mẫu phòng" của tab ghép Triển khai (V2 06/12; trước là nhóm Mẫu của tab Triển khai cũ — TK3, workflow v2): bấm một mẫu = dùng cho lần Triển khai phòng
-    kế tiếp. Lưu mẫu: ký hiệu hướng nhìn → Thiết lập bộ → ★; nhân bản / nhập / xuất / xóa ở đây (V6-8 — bỏ bảng Triển khai phòng). DataContext = DeployTabViewModel.
+    kế tiếp. Lưu mẫu: ký hiệu hướng nhìn → Thiết lập bộ → Lưu mẫu; nhân bản / nhập / xuất / xóa ở đây (V6-8 — bỏ bảng Triển khai phòng). DataContext = DeployTabViewModel.
     Tên khối + ▾ do Host vẽ (CommandBar).
   -->
   <UserControl.Resources>
@@ -21,7 +21,7 @@
         </Style.Triggers>
       </Style>
       <!-- Nút xóa chỉ ở dòng mẫu thật (dòng "Thiết lập lần trước" không xóa được) -->
-      <Style x:Key="DeleteButton" TargetType="Button" BasedOn="{StaticResource Tpa.IconButton}">
+      <Style x:Key="PresetRowButton" TargetType="Button" BasedOn="{StaticResource Tpa.IconButton}">
         <Setter Property="Focusable" Value="False" />
         <Style.Triggers>
           <DataTrigger Binding="{Binding IsPreset}" Value="False">
@@ -61,11 +61,11 @@
         <ListBox.ItemTemplate>
           <DataTemplate>
             <DockPanel>
-              <Button DockPanel.Dock="Right" Style="{StaticResource DeleteButton}" ToolTip="Xóa mẫu" CommandParameter="{Binding}"
+              <Button DockPanel.Dock="Right" Style="{StaticResource PresetRowButton}" ToolTip="Xóa mẫu" CommandParameter="{Binding}"
                       Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
                 <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
               </Button>
-              <Button DockPanel.Dock="Right" Style="{StaticResource DeleteButton}" ToolTip="Nhân bản" CommandParameter="{Binding}"
+              <Button DockPanel.Dock="Right" Style="{StaticResource PresetRowButton}" ToolTip="Nhân bản" CommandParameter="{Binding}"
                       Command="{Binding DataContext.DuplicateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
                 <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Copy}" />
               </Button>
@@ -77,7 +77,8 @@
         </ListBox.ItemTemplate>
       </ListBox>
     </DockPanel>
-    <TextBlock Text="Chưa có mẫu — bấm ký hiệu hướng nhìn của một bộ → Thiết lập bộ → ★ Lưu mẫu." Style="{StaticResource EmptyNote}" Margin="2,4,2,0" />
+    <TextBlock Text="Chưa có mẫu" Style="{StaticResource EmptyNote}" Margin="2,4,2,0"
+               ToolTip="Bấm ký hiệu hướng nhìn của một bộ → Thiết lập bộ → Lưu mẫu" />
     <TextBlock Text="{Binding Message}" Style="{StaticResource ErrorText}" />
   </StackPanel>
 </UserControl>

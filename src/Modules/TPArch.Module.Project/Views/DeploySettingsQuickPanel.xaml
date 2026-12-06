@@ -5,7 +5,7 @@
   <!--
     Panel "Thiết lập bộ" triển khai phòng (V6-8 06/12 — người dùng: "Bỏ hẳn bảng", mọi ô vào mini panel; spec docs/specs/ui/free-drawing.md "Thiết kế V6"). Mở từ nút
     "Thiết lập bộ" trên mini panel ký hiệu hướng nhìn (tay cầm của bộ). DataContext = RoomDeployDialogViewModel (cùng logic bảng cũ — đổi ô = dựng lại + áp ngay qua lệnh
-    TPA_ROOM_DEPLOY_APPLY). Mẫu: chọn = áp, ★ = lưu mẫu từ bộ này; nhân bản / mặc định / nhập / xuất / xóa mẫu ở danh sách Mẫu phòng trên tab Triển khai.
+    TPA_ROOM_DEPLOY_APPLY). Mẫu: chọn = áp, icon Lưu = lưu mẫu từ bộ này; nhân bản / mặc định / nhập / xuất / xóa mẫu ở danh sách Mẫu phòng trên tab Triển khai.
     Khung: QuickPanelWindow (không lấy focus — ô chữ / số áp khi Enter hoặc rời ô).
   -->
   <UserControl.Resources>
@@ -13,7 +13,6 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
-      <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
       <Style x:Key="EmptyNote" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
         <Setter Property="Visibility" Value="Collapsed" />
         <Style.Triggers>
@@ -22,19 +21,23 @@
           </DataTrigger>
         </Style.Triggers>
       </Style>
-      <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Label}">
-        <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-      </Style>
-      <Style x:Key="Unit" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Field.Unit}" />
-      <Style x:Key="Field" TargetType="TextBox" BasedOn="{StaticResource Tpa.TextBox}">
-        <Setter Property="Height" Value="26" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
+      <Style x:Key="Field" TargetType="TextBox" BasedOn="{StaticResource Tpa.Panel.Num}">
+        <Setter Property="TextAlignment" Value="Left" />
         <Setter Property="Margin" Value="0,2" />
       </Style>
-      <Style x:Key="NumField" TargetType="TextBox" BasedOn="{StaticResource Field}">
+      <Style x:Key="NumField" TargetType="TextBox" BasedOn="{StaticResource Tpa.Panel.Num}">
         <Setter Property="Width" Value="70" />
-        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="Margin" Value="0,2" />
+      </Style>
+      <Style x:Key="ErrorLine" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Error}">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+        <Style.Triggers>
+          <Trigger Property="Text" Value="">
+            <Setter Property="Visibility" Value="Collapsed" />
+          </Trigger>
+        </Style.Triggers>
       </Style>
       <Style x:Key="Check" TargetType="CheckBox" BasedOn="{StaticResource Tpa.CheckBox}">
         <Setter Property="Margin" Value="0,3,14,3" />
@@ -47,7 +50,7 @@
   <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="0,0,4,0">
 
-      <!-- Mẫu: chọn = áp ngay lên bộ; ★ = lưu thiết lập bộ này thành mẫu (tên ở ô bên) -->
+      <!-- Mẫu: chọn = áp ngay lên bộ; icon Lưu = lưu thiết lập bộ này thành mẫu (tên ở ô bên) -->
       <Grid Margin="0,0,0,6">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
@@ -59,7 +62,7 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <ComboBox Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding PresetNames}" SelectedItem="{Binding SelectedPreset}" ToolTip="Mẫu — chọn là áp" />
+        <ComboBox Style="{StaticResource Tpa.Panel.Box}" DropDownClosed="OnDropDownClosed" ItemsSource="{Binding PresetNames}" SelectedItem="{Binding SelectedPreset}" ToolTip="Mẫu — chọn là áp" />
         <TextBox Grid.Column="2" Style="{StaticResource Field}" Text="{Binding PresetName, UpdateSourceTrigger=PropertyChanged}" ToolTip="Tên mẫu khi lưu" />
         <Button Grid.Column="3" Style="{StaticResource Tpa.IconButton}" Command="{Binding SavePresetCommand}" Focusable="False" ToolTip="Lưu mẫu" Margin="4,0,0,0">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Save}" />
@@ -73,7 +76,7 @@
       <Expander Style="{StaticResource Tpa.Section}" Header="Phòng" b:ExpanderMemory.Key="deploy.panel.room" IsExpanded="True">
         <Grid>
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="110" />
+            <ColumnDefinition Width="84" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <Grid.RowDefinitions>
@@ -90,12 +93,12 @@
           <TextBlock Grid.Row="1" Text="Cao trần" Style="{StaticResource FieldLabel}" />
           <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
             <TextBox Style="{StaticResource NumField}" Text="{Binding CeilingHeight}" ToolTip="Từ sàn hoàn thiện tới mặt dưới trần" />
-            <TextBlock Text="mm" Style="{StaticResource Unit}" />
+            <TextBlock Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
           </StackPanel>
           <TextBlock Grid.Row="2" Text="Hạ cos sàn" Style="{StaticResource FieldLabel}" />
           <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
             <TextBox Style="{StaticResource NumField}" Text="{Binding FloorOffset}" ToolTip="Lệch sàn so với cos tầng, vd. -50 cho WC" />
-            <TextBlock Text="mm" Style="{StaticResource Unit}" />
+            <TextBlock Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
           </StackPanel>
           <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" Margin="0,4,0,0" />
         </Grid>
@@ -117,10 +120,10 @@
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <TextBox Style="{StaticResource Field}" Text="{Binding Name}" ToolTip="Tên lớp" />
-                  <ComboBox Grid.Column="2" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Materials}" SelectedItem="{Binding Material}"
+                  <ComboBox Grid.Column="2" Style="{StaticResource Tpa.Panel.Box}" DropDownClosed="OnDropDownClosed" ItemsSource="{Binding Materials}" SelectedItem="{Binding Material}"
                             ToolTip="Vật liệu (hatch theo ⚙ Tiêu chuẩn)" VerticalAlignment="Center" />
                   <TextBox Grid.Column="4" Style="{StaticResource NumField}" Width="56" Text="{Binding Thickness}" ToolTip="Dày (mm)" />
-                  <Button Grid.Column="5" Style="{StaticResource Tpa.IconButton}" ToolTip="Bỏ lớp"
+                  <Button Grid.Column="5" Style="{StaticResource Tpa.IconButton}" Focusable="False" ToolTip="Bỏ lớp"
                           Command="{Binding DataContext.RemoveLayerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                     <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
                   </Button>
@@ -129,14 +132,14 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <DockPanel Margin="0,4,0,0">
-            <Button DockPanel.Dock="Left" Style="{StaticResource Tpa.IconButton}" Command="{Binding AddFloorLayerCommand}" ToolTip="Thêm lớp sàn">
+            <Button DockPanel.Dock="Left" Style="{StaticResource Tpa.IconButton}" Focusable="False" Command="{Binding AddFloorLayerCommand}" ToolTip="Thêm lớp sàn">
               <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Add}" />
             </Button>
             <TextBlock Text="{Binding FloorTotal}" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
           </DockPanel>
           <Grid Margin="0,4,0,0">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="110" />
+              <ColumnDefinition Width="84" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
@@ -146,12 +149,12 @@
             <TextBlock Text="Sàn kết cấu" Style="{StaticResource FieldLabel}" />
             <StackPanel Grid.Column="1" Orientation="Horizontal">
               <TextBox Style="{StaticResource NumField}" Text="{Binding SlabThickness}" ToolTip="Dày sàn BTCT khi mô hình chưa vẽ sàn" />
-              <TextBlock Text="mm" Style="{StaticResource Unit}" />
+              <TextBlock Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
             </StackPanel>
             <TextBlock Grid.Row="1" Text="Len chân tường" Style="{StaticResource FieldLabel}" />
             <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
               <TextBox Style="{StaticResource NumField}" Text="{Binding SkirtingHeight}" ToolTip="Cao len (0 = không vẽ)" />
-              <TextBlock Text="mm" Style="{StaticResource Unit}" />
+              <TextBlock Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
             </StackPanel>
           </Grid>
         </StackPanel>
@@ -173,10 +176,10 @@
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <TextBox Style="{StaticResource Field}" Text="{Binding Name}" ToolTip="Tên lớp" />
-                  <ComboBox Grid.Column="2" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Materials}" SelectedItem="{Binding Material}"
+                  <ComboBox Grid.Column="2" Style="{StaticResource Tpa.Panel.Box}" DropDownClosed="OnDropDownClosed" ItemsSource="{Binding Materials}" SelectedItem="{Binding Material}"
                             ToolTip="Vật liệu (hatch theo ⚙ Tiêu chuẩn)" VerticalAlignment="Center" />
                   <TextBox Grid.Column="4" Style="{StaticResource NumField}" Width="56" Text="{Binding Thickness}" ToolTip="Dày (mm)" />
-                  <Button Grid.Column="5" Style="{StaticResource Tpa.IconButton}" ToolTip="Bỏ lớp"
+                  <Button Grid.Column="5" Style="{StaticResource Tpa.IconButton}" Focusable="False" ToolTip="Bỏ lớp"
                           Command="{Binding DataContext.RemoveLayerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                     <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
                   </Button>
@@ -185,20 +188,20 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <DockPanel Margin="0,4,0,0">
-            <Button DockPanel.Dock="Left" Style="{StaticResource Tpa.IconButton}" Command="{Binding AddCeilingLayerCommand}" ToolTip="Thêm lớp trần">
+            <Button DockPanel.Dock="Left" Style="{StaticResource Tpa.IconButton}" Focusable="False" Command="{Binding AddCeilingLayerCommand}" ToolTip="Thêm lớp trần">
               <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Add}" />
             </Button>
             <TextBlock Text="{Binding CeilingTotal}" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
           </DockPanel>
           <Grid Margin="0,4,0,0">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="110" />
+              <ColumnDefinition Width="84" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <TextBlock Text="Phào trần" Style="{StaticResource FieldLabel}" />
             <StackPanel Grid.Column="1" Orientation="Horizontal">
               <TextBox Style="{StaticResource NumField}" Text="{Binding CorniceHeight}" ToolTip="Cao phào sát trần (0 = không vẽ)" />
-              <TextBlock Text="mm" Style="{StaticResource Unit}" />
+              <TextBlock Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
             </StackPanel>
           </Grid>
         </StackPanel>
@@ -211,10 +214,10 @@
             <DataTemplate>
               <StackPanel Margin="0,2,0,4">
                 <DockPanel>
-                  <CheckBox DockPanel.Dock="Left" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding Enabled}" VerticalAlignment="Center" Margin="0,0,6,0"
+                  <CheckBox DockPanel.Dock="Left" Style="{StaticResource Check}" IsChecked="{Binding Enabled}" VerticalAlignment="Center" Margin="0,0,6,0"
                             ToolTip="Vẽ mặt cắt này" />
                   <TextBox DockPanel.Dock="Left" Width="44" Style="{StaticResource Field}" Margin="0,2,6,2" Text="{Binding Name}" ToolTip="Tên mặt cắt" />
-                  <ComboBox Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Edges}" SelectedItem="{Binding Edge}" ToolTip="Tường được nhìn (cạnh số · dài mm)" />
+                  <ComboBox Style="{StaticResource Tpa.Panel.Box}" DropDownClosed="OnDropDownClosed" ItemsSource="{Binding Edges}" SelectedItem="{Binding Edge}" ToolTip="Tường được nhìn (cạnh số · dài mm)" />
                 </DockPanel>
                 <WrapPanel Margin="24,0,0,0" IsEnabled="{Binding Enabled}">
                   <CheckBox Style="{StaticResource Check}" Content="Dim" IsChecked="{Binding ShowDims}" ToolTip="Kích thước + cos của mặt cắt này" />
@@ -239,7 +242,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <CheckBox Style="{StaticResource Tpa.CheckBox}" Content="{Binding Name}" IsChecked="{Binding IsChecked}" Margin="0,3,14,3" />
+                <CheckBox Style="{StaticResource Check}" Content="{Binding Name}" IsChecked="{Binding IsChecked}" Margin="0,3,14,3" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -258,7 +261,7 @@
           </WrapPanel>
           <Grid Margin="0,6,0,0">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="110" />
+              <ColumnDefinition Width="84" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
@@ -266,12 +269,12 @@
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <TextBlock Text="Bố trí" Style="{StaticResource FieldLabel}" />
-            <ComboBox Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Layouts}" SelectedItem="{Binding Layout}" Margin="0,2"
+            <ComboBox Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" DropDownClosed="OnDropDownClosed" ItemsSource="{Binding Layouts}" SelectedItem="{Binding Layout}" Margin="0,2"
                       IsEnabled="{Binding LayoutEditable}" ToolTip="Khi gộp một khung (bỏ tick Mỗi hình một khung)" />
             <TextBlock Grid.Row="1" Text="Khoảng cách" Style="{StaticResource FieldLabel}" />
             <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
               <TextBox Style="{StaticResource NumField}" Text="{Binding Gap}" ToolTip="Giữa các hình; 0 = tự theo cỡ chữ" />
-              <TextBlock Text="mm" Style="{StaticResource Unit}" />
+              <TextBlock Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
             </StackPanel>
           </Grid>
         </StackPanel>
@@ -282,7 +285,7 @@
         <StackPanel>
           <Grid>
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="110" />
+              <ColumnDefinition Width="84" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
@@ -291,9 +294,9 @@
             </Grid.RowDefinitions>
             <TextBlock Text="Khổ · hướng" Style="{StaticResource FieldLabel}" />
             <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,2">
-              <ComboBox Width="96" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Papers}" SelectedItem="{Binding Paper}"
+              <ComboBox Width="96" Style="{StaticResource Tpa.Panel.Box}" DropDownClosed="OnDropDownClosed" ItemsSource="{Binding Papers}" SelectedItem="{Binding Paper}"
                         ToolTip="Khổ chuẩn của bộ; Tự chọn: A3 khi tỷ lệ Tự, không thì khổ nhỏ nhất vừa" />
-              <ComboBox Width="80" Margin="6,0,0,0" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Orientations}" SelectedItem="{Binding Orientation}" />
+              <ComboBox Width="80" Margin="6,0,0,0" Style="{StaticResource Tpa.Panel.Box}" DropDownClosed="OnDropDownClosed" ItemsSource="{Binding Orientations}" SelectedItem="{Binding Orientation}" />
             </StackPanel>
             <TextBlock Grid.Row="1" Text="Tỷ lệ 1:" Style="{StaticResource FieldLabel}" />
             <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
@@ -341,7 +344,7 @@
         <DockPanel>
           <CheckBox DockPanel.Dock="Left" Style="{StaticResource Check}" Content="Dựng tường" IsChecked="{Binding BuildWalls}"
                     ToolTip="Polyline chưa có tường: dựng một tường kín phía ngoài polyline" />
-          <ComboBox Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding WallTypes}" SelectedItem="{Binding WallType}" IsEnabled="{Binding BuildWalls}"
+          <ComboBox Style="{StaticResource Tpa.Panel.Box}" DropDownClosed="OnDropDownClosed" ItemsSource="{Binding WallTypes}" SelectedItem="{Binding WallType}" IsEnabled="{Binding BuildWalls}"
                     ToolTip="Kiểu tường" />
         </DockPanel>
       </Expander>
@@ -354,7 +357,7 @@
         </CheckBox.Visibility>
       </CheckBox>
 
-      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" Margin="0,6,0,0" />
+      <TextBlock Text="{Binding Error}" Style="{StaticResource ErrorLine}" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

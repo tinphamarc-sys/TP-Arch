@@ -14,6 +14,8 @@
   </UserControl.Resources>
 
   <StackPanel>
+    <TextBlock Text="Chưa có kịch bản — bấm ⚙" Style="{StaticResource Tpa.Text.Muted}" Margin="0,2"
+               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
     <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
       <ItemsControl.ItemTemplate>
         <DataTemplate>

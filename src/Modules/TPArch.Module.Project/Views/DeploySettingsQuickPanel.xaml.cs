@@ -16,6 +16,8 @@ namespace TPArch.Module.Project.Views
             PreviewKeyDown += OnPreviewKeyDown;
         }
 
+        private void OnDropDownClosed(object sender, System.EventArgs e) => QuickPanelWindow.FocusDrawing();
+
         private static void OnPreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key != Key.Enter || !(e.OriginalSource is TextBox box) || box.AcceptsReturn)

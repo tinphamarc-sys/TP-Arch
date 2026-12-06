@@ -41,10 +41,20 @@ namespace TPArch.Module.Project.Services
         public static void Write(Transaction tr, Database db, PlanScanSet set) =>
             EnvelopeStore.WriteNamed(tr, db, PlanScans.NodKey, PlanScans.Serializer.Wrap(set ?? new PlanScanSet()));
 
-        /// <summary>Thêm một mặt bằng đã quét (ghi ngay).</summary>
+        /// <summary>Thêm một mặt bằng đã quét (ghi ngay). Dữ liệu cũ có mà không đọc được (bản mới hơn / hỏng) → báo lỗi, KHÔNG ghi đè.</summary>
         public static void Add(Transaction tr, Database db, PlanScan scan)
         {
-            PlanScanSet set = Read(tr, db);
+            DataEnvelope? envelope = EnvelopeStore.ReadNamed(tr, db, PlanScans.NodKey);
+            PlanScanSet set;
+            try
+            {
+                set = envelope is null ? new PlanScanSet() : PlanScans.Serializer.Unwrap(envelope);
+            }
+            catch (System.Exception ex)
+            {
+                throw new InvalidOperationException("Dữ liệu mặt bằng đã quét của bản vẽ không đọc được (bản TP-Arch mới hơn?) — không ghi đè. Cập nhật TP-Arch rồi thử lại.", ex);
+            }
+
             set.Items.Add(scan);
             Write(tr, db, set);
         }
