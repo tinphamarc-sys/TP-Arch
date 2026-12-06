@@ -1,0 +1,108 @@
+<Window x:Class="TPArch.UI.Grids.GridQuickDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:TPArch.UI.Controls"
+        Title="Vẽ lưới"
+        Width="560" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize"
+        FocusManager.FocusedElement="{Binding ElementName=XBox}"
+        Background="{DynamicResource Tpa.Background}">
+  <!--
+    Bảng vẽ lưới GỌN (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-2): Mẫu ★ · Trục dọc (khoảng + tên đầu) · Trục ngang (khoảng + tên đầu) · xem trước.
+    Chân bảng chuẩn: dòng nhắc (lỗi thay chỗ) · Hủy · MỘT nút chính "Vẽ" → lệnh hỏi điểm gốc. DataContext = GridQuickViewModel.
+  -->
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Box" TargetType="TextBox" BasedOn="{StaticResource Tpa.Field.Box}">
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+      </Style>
+    </ResourceDictionary>
+  </Window.Resources>
+
+  <StackPanel Margin="16,14,16,12">
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="220" />
+      </Grid.ColumnDefinitions>
+
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="80" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="30" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Mẫu" Style="{StaticResource Tpa.Field.Label}" />
+        <ComboBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Tpa.ComboBox}" Height="28" Margin="0,0,0,10"
+                  ItemsSource="{Binding Templates}" SelectedItem="{Binding Template}" DisplayMemberPath="Label" ToolTip="Lưới đã lưu ★ hoặc nhập số" />
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="Mẫu này vẽ nguyên — sửa sau ở Bảng đầy đủ" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap"
+                   Margin="0,0,0,8" Visibility="{Binding IsCustom, Converter={StaticResource BoolToVisibility}}" />
+
+        <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Text="TRỤC DỌC" Style="{StaticResource Tpa.ColHead}" Margin="0,0,0,4" />
+        <TextBlock Grid.Row="3" Text="Khoảng" Style="{StaticResource Tpa.Field.Label}" />
+        <TextBox x:Name="XBox" Grid.Row="3" Grid.Column="1" Style="{StaticResource Box}" IsEnabled="{Binding CanType}"
+                 Text="{Binding XSpacing, UpdateSourceTrigger=PropertyChanged}" c:FieldError.Message="{Binding XError}"
+                 ToolTip="Từ trái sang phải, vd. 4x3600 4500" />
+        <TextBlock Grid.Row="3" Grid.Column="2" Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
+        <c:FieldError Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Message="{Binding XError}" />
+        <TextBlock Grid.Row="5" Text="Tên đầu" Style="{StaticResource Tpa.Field.Label}" />
+        <TextBox Grid.Row="5" Grid.Column="1" Style="{StaticResource Tpa.Field.Box}" IsEnabled="{Binding CanType}" Width="64" HorizontalAlignment="Left"
+                 Text="{Binding XFirst, UpdateSourceTrigger=PropertyChanged}" ToolTip="Trục đầu tiên, các trục sau đánh tiếp (1, 2, 3…)" />
+
+        <TextBlock Grid.Row="6" Grid.ColumnSpan="3" Text="TRỤC NGANG" Style="{StaticResource Tpa.ColHead}" Margin="0,8,0,4" />
+        <TextBlock Grid.Row="7" Text="Khoảng" Style="{StaticResource Tpa.Field.Label}" />
+        <TextBox Grid.Row="7" Grid.Column="1" Style="{StaticResource Box}" IsEnabled="{Binding CanType}"
+                 Text="{Binding YSpacing, UpdateSourceTrigger=PropertyChanged}" c:FieldError.Message="{Binding YError}"
+                 ToolTip="Từ dưới lên trên, vd. 3x3000" />
+        <TextBlock Grid.Row="7" Grid.Column="2" Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
+        <c:FieldError Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="2" Message="{Binding YError}" />
+        <TextBlock Grid.Row="9" Text="Tên đầu" Style="{StaticResource Tpa.Field.Label}" />
+        <TextBox Grid.Row="9" Grid.Column="1" Style="{StaticResource Tpa.Field.Box}" IsEnabled="{Binding CanType}" Width="64" HorizontalAlignment="Left"
+                 Text="{Binding YFirst, UpdateSourceTrigger=PropertyChanged}" ToolTip="Trục đầu tiên, các trục sau đánh tiếp (A, B, C…)" />
+      </Grid>
+
+      <!-- Xem trước: nền bản vẽ, khung đủ 4 cạnh -->
+      <Border Grid.Column="2" Background="{StaticResource Tpa.Preview.Background}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1"
+              CornerRadius="4" Padding="8" MinHeight="200">
+        <Image Source="{Binding Preview}" Stretch="Uniform" StretchDirection="DownOnly" />
+      </Border>
+    </Grid>
+
+    <Border Style="{StaticResource Tpa.Dialog.Footer}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Content="Hủy" Style="{StaticResource Tpa.Dialog.Cancel}" />
+          <Button Style="{StaticResource Tpa.Button.Primary}" IsDefault="True" Click="OnOk" MinWidth="100" ToolTip="Bấm điểm gốc trên bản vẽ">
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Grid}" Margin="0,0,6,0" />
+              <TextBlock Text="Vẽ" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <Grid VerticalAlignment="Center" Margin="0,0,10,0">
+          <TextBlock Text="{Binding Hint}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap"
+                     Visibility="{Binding ShowHint, Converter={StaticResource BoolToVisibility}}" />
+          <TextBlock Text="{Binding Error}" Style="{StaticResource Tpa.Text.Error}" TextWrapping="Wrap"
+                     Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
+        </Grid>
+      </DockPanel>
+    </Border>
+  </StackPanel>
+</Window>

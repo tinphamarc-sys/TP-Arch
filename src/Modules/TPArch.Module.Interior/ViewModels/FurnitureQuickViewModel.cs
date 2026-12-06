@@ -25,6 +25,7 @@ namespace TPArch.Module.Interior.ViewModels
         public FurnitureQuickViewModel()
         {
             RotateCommand = new RelayCommand(() => Raise(new FurnitureQuickPatch { Rotate90 = true }));
+            OpenLibraryCommand = new RelayCommand(OpenLibrary);
             FlipCommand = new RelayCommand(() => Raise(new FurnitureQuickPatch { Flip = true }));
             DeleteCommand = new RelayCommand(() => Raise(new FurnitureQuickPatch { Delete = true }), () => _isEdit);
             CommitSizeCommand = new RelayCommand(CommitSize);
@@ -109,6 +110,9 @@ namespace TPArch.Module.Interior.ViewModels
             private set => SetProperty(ref _info, value);
         }
 
+        /// <summary>Mở thư mục thư viện đồ cá nhân trong Explorer (chép .dwg vào là hiện trong ô Đồ) — chuyển từ tab Nội thất cũ (V2 06/12).</summary>
+        public ICommand OpenLibraryCommand { get; }
+
         public ICommand RotateCommand { get; }
 
         public ICommand FlipCommand { get; }
@@ -167,5 +171,19 @@ namespace TPArch.Module.Interior.ViewModels
 
         private static bool TryParse(string text, out double value) =>
             double.TryParse((text ?? string.Empty).Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+
+        private static void OpenLibrary()
+        {
+            try
+            {
+                System.IO.Directory.CreateDirectory(FurnitureLibrary.Folder);
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + FurnitureLibrary.Folder + "\"") { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                InteriorRuntime.Logger?.Warn("Không mở được thư mục thư viện đồ: " + ex.Message);
+                TPArch.UI.Feedback.Toasts.Warning("Không mở được thư mục thư viện");
+            }
+        }
     }
 }

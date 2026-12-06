@@ -64,7 +64,10 @@ namespace TPArch.Module.Walls.ViewModels
             FlipSwingCommand = new RelayCommand(() => Raise(new DoorQuickPatch { FlipSwing = true }), () => _isEdit);
             DeleteCommand = new RelayCommand(() => Raise(new DoorQuickPatch { Delete = true }), () => _isEdit);
             MoveCommand = new RelayCommand(() => MoveRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
-            TypesCommand = new RelayCommand(() => TypesRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
+            TypesCommand = new RelayCommand(() => TypesRequested?.Invoke(this, EventArgs.Empty)); // lúc đặt cửa cũng mở được (V3)
+            CategoriesCommand = new RelayCommand(() => CommandRequested?.Invoke(this, TPArch.Core.Abstractions.TpaCommandNames.DoorCategories));
+            LintelCommand = new RelayCommand(() => CommandRequested?.Invoke(this, TPArch.Core.Abstractions.TpaCommandNames.LintelSettings), () => _isEdit);
+            ReplaceCommand = new RelayCommand(() => CommandRequested?.Invoke(this, WallCommandNames.OpeningReplace), () => _isEdit);
             PickSampleCommand = new RelayCommand((object? arg) =>
             {
                 if (!_loading && arg is string view)
@@ -95,6 +98,18 @@ namespace TPArch.Module.Walls.ViewModels
         public event EventHandler? TypesRequested;
 
         public event EventHandler? MoveRequested;
+
+        /// <summary>Nút mở bảng / lệnh của "▸ Nâng cao" (V3 06/12 — trước ở tab Cửa): Loại cửa, Lanh tô, Thay nhiều cửa. Tham số = tên lệnh TPA_….</summary>
+        public event EventHandler<string>? CommandRequested;
+
+        /// <summary>Bảng Loại cửa (D-1 / W-1…).</summary>
+        public ICommand CategoriesCommand { get; }
+
+        /// <summary>Bảng thiết lập lanh tô (cao, gối, bê tông).</summary>
+        public ICommand LintelCommand { get; }
+
+        /// <summary>Thay cửa bằng model thư viện (nhiều cửa / mọi cửa cùng loại — lệnh TPA_OPENING_REPLACE).</summary>
+        public ICommand ReplaceCommand { get; }
 
         /// <summary>Ô mẫu cửa (spec walls/door-views.md): quét mẫu / bỏ mẫu / vị trí trong tường → lệnh TPA_OPENING_SAMPLE.</summary>
         public event EventHandler<DoorSampleRequest>? SampleRequested;

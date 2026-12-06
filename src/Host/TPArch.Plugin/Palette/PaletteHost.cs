@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.Windows;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Shortcuts;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Palette;
+using TPArch.Core.Shortcuts;
 using TPArch.Plugin.Infrastructure;
 using TPArch.Plugin.Views;
 using TPArch.UI.Shell;
@@ -22,26 +25,20 @@ namespace TPArch.Plugin.Palette
         private static PaletteSet? _palette;
         private static ShellViewModel? _shell;
 
+        /// <summary>
+        /// Tab GHÉP (V2 06/12, spec docs/specs/ui/free-drawing.md câu 1): nút dựng từ bảng Core CommandPlacements + khối module góp (ITpaHost.AddPaletteSection).
+        /// Không mô tả dưới tên tab (chữ ít, icon trước) — dòng dưới tên chỉ còn ngữ cảnh đang vẽ / đang chọn.
+        /// </summary>
+        private static readonly (string Id, string Title, PaletteStage Stage, int Order)[] ComposedTabs =
+        {
+            (PaletteTabIds.Draw, "Vẽ", PaletteStage.Model, 30),
+            (PaletteTabIds.Deploy, "Triển khai", PaletteStage.Drawings, 70),
+            (PaletteTabIds.Schedules, "Thống kê", PaletteStage.Drawings, 90),
+        };
+
         /// <summary>Ô của các chặng chưa làm (spec docs/specs/ui/README.md mục 2): tên, mô tả, việc sẽ có.</summary>
         private static readonly (string Id, string Title, string Subtitle, PaletteStage Stage, int Order, string[] Plan)[] PlannedSlots =
         {
-            (PaletteTabIds.Components, "Cấu kiện", "Cột, dầm, vách, sàn, lanh tô, giằng, móng.", PaletteStage.Model, 50, new[]
-            {
-                "Kiểu cột / dầm / vách / sàn có tên, thư viện cấu kiện.",
-                "Cột tại giao trục (bấm hoặc quét vùng), dầm theo trục, sàn theo vùng tường.",
-                "Lanh tô tự theo cửa, trim giao dầm.",
-            }),
-            (PaletteTabIds.Interior, "Nội thất", "Phòng, hoàn thiện, đồ nội thất.", PaletteStage.Model, 60, new[]
-            {
-                "Phòng: bấm trong vùng tường → tên, diện tích, cos sàn.",
-                "Hoàn thiện sàn / trần / tường theo phòng.",
-                "Thư viện đồ nội thất, đặt bám tường.",
-            }),
-            (PaletteTabIds.Schedules, "Thống kê", "Bảng cửa, tường, phòng, khối lượng.", PaletteStage.Drawings, 90, new[]
-            {
-                "Thống kê tường T1..Tn, cửa, phòng.",
-                "Khối lượng xây, trát, bê tông, ván khuôn → bảng CAD / Excel / dự toán.",
-            }),
             (PaletteTabIds.Publish, "Xuất bản", "Bộ bản vẽ trên Model, danh mục, in.", PaletteStage.Publish, 100, new[]
             {
                 "Khung bản vẽ (khổ × tỷ lệ, khung tên tự điền từ Dự án).",
@@ -61,7 +58,7 @@ namespace TPArch.Plugin.Palette
         }
 
         /// <summary>Chọn tab theo mã (palette phải đã tạo — gọi sau <see cref="Show"/>).</summary>
-        public static bool Select(string tabId) => _shell?.SelectById(tabId) ?? false;
+        public static bool Select(string tabId) => _shell?.SelectById(CommandPlacements.CurrentTab(tabId)) ?? false;
 
         private static PaletteSet Create(TpaHost host)
         {
@@ -95,6 +92,24 @@ namespace TPArch.Plugin.Palette
 
                     return view;
                 }));
+            }
+
+            foreach ((string id, string title, PaletteStage stage, int order) in ComposedTabs)
+            {
+                if (tabs.Any(t => t.Id == id))
+                {
+                    host.Logger.Warn($"Module đăng ký tab {id} trùng tab ghép — bỏ tab ghép.");
+                    continue;
+                }
+
+                string tabId = id;
+                tabs.Add(new ShellTab(tabId, title, string.Empty, stage, order, () => new CommandBar(
+                    tabId,
+                    host.PaletteSections,
+                    command => host.Commands.Send(command),
+                    (command, name) => ShortcutRules.Tooltip(ToolShortcuts.Current, command, name),
+                    host.CommandStates,
+                    (message, ex) => host.Logger.Error(message, ex))));
             }
 
             foreach (var slot in PlannedSlots.Where(s => tabs.All(t => t.Id != s.Id)))

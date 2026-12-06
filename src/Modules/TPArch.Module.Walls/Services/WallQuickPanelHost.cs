@@ -39,30 +39,20 @@ namespace TPArch.Module.Walls.Services
             QuickPanelWindow.AnyShown += OnAnyShown; // bảng nhỏ khác (vd. cột) hiện → ẩn bảng này
             _viewModel.TypesRequested += (sender, args) =>
             {
-                if (_mode == Mode.Edit)
+                if (_mode == Mode.None)
                 {
-                    // Bảng kiểu mở ĐÚNG kiểu của tường đang chọn (người dùng 01/12: "minitab tường T100 => bảng kiểu tường nhảy đúng qua loại T100").
-                    if (WallsRuntime.Types != null)
-                    {
-                        WallsRuntime.Types.PendingSelect = _viewModel.SelectedType?.Id ?? string.Empty;
-                    }
-
-                    _commands.Send(WallCommandNames.Types);
+                    return;
                 }
-            };
-            _viewModel.SplitRequested += (sender, args) => SendOnDrawing(WallCommandNames.Split); // bấm điểm cắt trên bản vẽ ngay
-            _viewModel.MergeRequested += (sender, args) => SendOnDrawing(WallCommandNames.Merge);
-            _viewModel.FilletRequested += (sender, args) => SendOnDrawing(WallCommandNames.Fillet);
-            _viewModel.CommandRequested += (sender, command) => SendOnDrawing(command);
-        }
 
-        private void SendOnDrawing(string command)
-        {
-            if (_mode == Mode.Edit)
-            {
-                _commands.Send(command);
-                QuickPanelWindow.FocusDrawing();
-            }
+                // Bảng kiểu mở ĐÚNG kiểu của tường đang chọn (người dùng 01/12: "minitab tường T100 => bảng kiểu tường nhảy đúng qua loại T100").
+                if (WallsRuntime.Types != null)
+                {
+                    WallsRuntime.Types.PendingSelect = _viewModel.SelectedType?.Id ?? string.Empty;
+                }
+
+                // Lúc vẽ cũng mở được (V3: mini panel lúc vẽ và lúc chọn cùng bố cục) — lệnh vẽ dừng, đóng bảng là vẽ tiếp.
+                TPArch.Cad.AutoCAD.CommandResume.Send(WallCommandNames.Types, _mode == Mode.Edit ? string.Empty : WallCommandNames.Draw);
+            };
         }
 
         private enum Mode

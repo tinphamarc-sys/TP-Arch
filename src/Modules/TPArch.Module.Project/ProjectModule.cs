@@ -19,12 +19,10 @@ namespace TPArch.Module.Project
         private PlanSelectionWatcher? _planWatcher;
         private RoomDeployWatcher? _deployWatcher;
         private GroupBlockEditService? _groupEdit;
-        private WorkflowWatcher? _workflowWatcher;
         private GridSelectionWatcher? _gridWatcher;
         private GridGripOverrule? _gridGrips;
         private LevelViewFollower? _levelFollower;
         private ProjectShareWatcher? _shareWatcher;
-        private LevelStatusPane? _levelPane;
 
         public string Id => "project";
 
@@ -75,13 +73,9 @@ namespace TPArch.Module.Project
             // Triển khai phòng TK6: bấm nét của bộ → cấu kiện gốc; sửa mô hình → bộ tự vẽ lại.
             _deployWatcher = new RoomDeployWatcher(service);
 
-            // Tầng đang vẽ luôn thấy + tự theo khung mặt bằng đang xem (27/10, spec working-level.md): ô ở đầu palette (mọi tab),
-            // ô trên thanh trạng thái AutoCAD (gắn lúc rảnh đầu tiên — lúc nạp sớm thanh trạng thái có thể chưa sẵn).
-            var follower = new LevelViewFollower(service);
-            _levelFollower = follower;
-            _levelPane = new LevelStatusPane(service, follower, host.Commands);
-            AttachStatusPaneWhenIdle();
-            host.AddPaletteHeaderItem(() => new LevelSwitcher(new LevelSwitcherViewModel(service, host.Commands, follower)));
+            // Tầng đang vẽ tự theo khung mặt bằng đang xem (27/10, spec working-level.md). Ô tầng đầu palette + thanh trạng thái BỎ ở V2 (06/12, spec free-drawing
+            // câu 4 "gán tầng khi cần"); lệnh lên / xuống tầng (LT / XT) bỏ ở V4.
+            _levelFollower = new LevelViewFollower(service);
 
             // Bộ dữ liệu chung file tổng + xref (spec project-share): icon Đồng bộ đầu palette + so bộ lúc rảnh.
             _shareWatcher = new ProjectShareWatcher();
@@ -98,8 +92,10 @@ namespace TPArch.Module.Project
             // G3: bấm chọn lưới → mini panel trục; grip thân / đầu trục.
             ProjectRuntime.AxisPanel = new GridAxisPanelHost(host.Commands);
             ProjectRuntime.MarkupPanel = new DeployMarkupPanelHost(host.Commands);
+            ProjectRuntime.SettingsPanel = new DeploySettingsPanelHost(host.Commands);
             ProjectRuntime.NotePanel = new DeployNotePanelHost(host.Commands);
             ProjectRuntime.LevelPanel = new DeployLevelPanelHost(host.Commands);
+            ProjectRuntime.LevelAxisPanel = new LevelAxisPanelHost(host.Commands);
             ProjectRuntime.LintelPanel = new DeployLintelPanelHost(host.Commands);
             ProjectRuntime.PartnerOpeningPanel = new PartnerOpeningPanelHost(host.Commands);
             ProjectRuntime.PartPanel = new DeployPartPanelHost(host.Commands);
@@ -107,33 +103,56 @@ namespace TPArch.Module.Project
             _gridGrips = new GridGripOverrule();
             _gridGrips.Register();
 
-            // Một ViewModel dùng chung cho 4 tab của module (ADR-0007): Dự án, Trục & Cos, Khung nhìn, Chú thích.
-            // Quy trình 8 bước trên tab Dự án (Quy chuẩn UI v2 F3): bấm một bước → mở tab đó; đếm chỉ khi tab đang hiện.
-            var workflow = new WorkflowViewModel(id => host.ShowPaletteTab(id));
-            _workflowWatcher = new WorkflowWatcher(service, workflow);
+            // Một ViewModel dùng chung (ADR-0007): tab Dự án, Trục & Cos + khối Kịch bản / Ký hiệu của tab ghép Triển khai (V2 06/12 — Quy trình đã bỏ).
             ProjectViewModel? shared = null;
             ProjectViewModel Shared() => shared ??= new ProjectViewModel(service, host.Commands, ProjectRuntime.MarkLibrary)
             {
                 TagTiles = new TagTilesViewModel(ProjectRuntime.Settings, host.Commands),
-                Workflow = workflow,
             };
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", "Thông tin và hồ sơ dự án.",
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", string.Empty,
                 PaletteStage.Setup, 10, () => new ProjectInfoView(Shared())));
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Levels, "Trục & Cos", "Tầng, cao độ, lưới trục, mặt bằng tầng.",
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Levels, "Trục & Cos", string.Empty,
                 PaletteStage.Setup, 20, () => new LevelsGridView(Shared())));
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Views, "Khung nhìn", "Kịch bản, trích đoạn, mặt cắt, mặt đứng, 3D.",
-                PaletteStage.Drawings, 70, () => new ViewsView(Shared())));
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Deploy, "Triển khai", "Mặt bằng, mặt cắt phòng theo mẫu.",
-                PaletteStage.Drawings, 75, () => new DeployView(new DeployTabViewModel(host.Commands, FileRoomDeployPresetStore.Default))));
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Annotate, "Chú thích", "Cos, dim, tag và ký hiệu tag.",
-                PaletteStage.Drawings, 80, () => new AnnotateView(Shared())));
+
+            // Tab ghép Triển khai (V2 06/12): nút Bản vẽ / 3D / Chú thích từ bảng Core CommandPlacements; khối có danh sách góp ở đây (Order xen giữa các hàng nút).
+            DeployTabViewModel? deploy = null;
+            DeployTabViewModel Deploy() => deploy ??= new DeployTabViewModel(FileRoomDeployPresetStore.Default, new RoomDeployFiles());
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.presets", "Mẫu phòng", 5,
+                () => new DeployPresetsSection(Deploy())));
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.scenarios", "Mặt bằng theo kịch bản", 15,
+                () => new ScenarioSection(Shared()), startOpen: false));
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.symbols", "Ký hiệu cos / tag", 30,
+                () => new SymbolsSection(Shared()), startOpen: false));
+
+            // Nút chỉ sáng khi có việc chờ (như nút cũ trên tab Triển khai).
+            host.AddCommandState(new PaletteCommandState(ProjectCommandNames.CeilingApply, () => CeilingUiState.Pending,
+                handler => CeilingUiState.Changed += handler));
+            // Nút vẽ trần: nút đang ở chế độ vẽ sáng màu nhấn, rê chuột thấy "Đang vẽ …" (bấm lại = thôi) — như dòng chữ dưới nhóm Vẽ trần cũ.
+            foreach ((string command, string mode) in new[]
+            {
+                (ProjectCommandNames.CeilingStep, "Giật cấp"),
+                (ProjectCommandNames.CeilingCurtain, "Khe rèm"),
+                (ProjectCommandNames.CeilingLed, "Khe LED"),
+            })
+            {
+                string prefix = mode;
+                host.AddCommandState(new PaletteCommandState(command, () => true, handler => CeilingUiState.Changed += handler,
+                    () => CeilingUiState.Mode.StartsWith(prefix, System.StringComparison.Ordinal) ? "đang vẽ " + CeilingUiState.Mode + ", bấm lại để thôi" : string.Empty,
+                    () => CeilingUiState.Mode.StartsWith(prefix, System.StringComparison.Ordinal)));
+            }
+
+            host.AddCommandState(new PaletteCommandState(ProjectCommandNames.XrefUpdate, () => XrefUiState.Pending > 0,
+                handler => XrefUiState.Changed += handler, () => XrefUiState.Pending > 0 ? XrefUiState.Pending + " cửa chờ ghi" : string.Empty));
 
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Tầng & cao độ", ProjectCommandNames.LevelsForm,
                 "Bảng thiết lập cos các tầng + hình xem trước giữa màn hình"));
             host.AddRibbonButton(new RibbonButtonRegistration(
-                "Công trình", "Mặt bằng tầng", ProjectCommandNames.PlanView,
-                "Lưới chung + tên bản vẽ + cos sàn của một tầng (hoặc mọi tầng xếp cạnh nhau)"));
+                "Công trình", "Vẽ lưới", ProjectCommandNames.GridQuick,
+                "Khoảng trục dọc / ngang → bấm điểm gốc — mỗi lần vẽ là một lưới riêng"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Trục cos", ProjectCommandNames.LevelAxis,
+                "Bấm điểm ±0.000 rồi đầu phải → mỗi tầng một nét + ký hiệu cos"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Ghi cos", ProjectCommandNames.LevelMark, "Ký hiệu cos gắn tầng — đổi cos tầng là chữ đổi theo"));
             host.AddRibbonButton(new RibbonButtonRegistration(
@@ -192,8 +211,8 @@ namespace TPArch.Module.Project
                 "Công trình", "Cho khớp mặt cắt", ProjectCommandNames.DeployMatch,
                 "Mặt cắt phòng đã sửa tay lệch mặt bằng → sửa theo một bên"));
             host.AddRibbonButton(new RibbonButtonRegistration(
-                "Công trình", "Bản vẽ kịch bản", ProjectCommandNames.ScenarioView,
-                "Chép mặt bằng tầng theo kịch bản (kiến trúc / kích thước / nội thất / lát sàn / trần / kết cấu), đặt sẵn vào khung bản vẽ"));
+                "Công trình", "Mặt bằng", ProjectCommandNames.ScenarioView,
+                "Chọn / quét mặt bằng → tick kịch bản (kiến trúc / kích thước / nội thất / lát sàn / trần / kết cấu) → bấm chỗ đặt"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Cập nhật khung", ProjectCommandNames.ViewUpdate, "Vẽ lại tên mặt bằng + ký hiệu cos theo khung công trình"));
             host.AddRibbonButton(new RibbonButtonRegistration(
@@ -212,8 +231,6 @@ namespace TPArch.Module.Project
 
         public void Terminate()
         {
-            _levelPane?.Dispose();
-            _levelPane = null;
             _levelFollower?.Dispose();
             _levelFollower = null;
             _shareWatcher?.Dispose();
@@ -224,7 +241,6 @@ namespace TPArch.Module.Project
             _groupEdit?.Dispose();
             _groupEdit = null;
             ProjectRuntime.GroupEdit = null;
-            _workflowWatcher?.Dispose();
             _planWatcher = null;
             _gridGrips?.Unregister();
             _gridGrips = null;
@@ -234,10 +250,14 @@ namespace TPArch.Module.Project
             ProjectRuntime.AxisPanel = null;
             ProjectRuntime.MarkupPanel?.Dispose();
             ProjectRuntime.MarkupPanel = null;
+            ProjectRuntime.SettingsPanel?.Dispose();
+            ProjectRuntime.SettingsPanel = null;
             ProjectRuntime.NotePanel?.Dispose();
             ProjectRuntime.NotePanel = null;
             ProjectRuntime.LevelPanel?.Dispose();
             ProjectRuntime.LevelPanel = null;
+            ProjectRuntime.LevelAxisPanel?.Dispose();
+            ProjectRuntime.LevelAxisPanel = null;
             ProjectRuntime.LintelPanel?.Dispose();
             ProjectRuntime.LintelPanel = null;
             ProjectRuntime.PartnerOpeningPanel?.Dispose();
@@ -245,17 +265,6 @@ namespace TPArch.Module.Project
             ProjectRuntime.PartPanel?.Dispose();
             ProjectRuntime.PartPanel = null;
             _service?.Dispose();
-        }
-
-        private void AttachStatusPaneWhenIdle()
-        {
-            void OnIdle(object? sender, System.EventArgs e)
-            {
-                Autodesk.AutoCAD.ApplicationServices.Application.Idle -= OnIdle;
-                _levelPane?.Attach();
-            }
-
-            Autodesk.AutoCAD.ApplicationServices.Application.Idle += OnIdle;
         }
     }
 }

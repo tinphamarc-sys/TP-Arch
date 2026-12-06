@@ -35,12 +35,18 @@ namespace TPArch.Module.Walls.Services
             _viewModel.TypesRequested += (sender, args) =>
             {
                 // Bảng kiểu cửa mở đúng kiểu của cửa đang chọn (như bảng kiểu tường — người dùng 01/12).
+                if (_mode == Mode.None)
+                {
+                    return;
+                }
+
                 if (WallsRuntime.DoorTypes != null)
                 {
                     WallsRuntime.DoorTypes.PendingSelect = _viewModel.SelectedType?.Id ?? string.Empty;
                 }
 
-                _commands.Send(WallCommandNames.DoorTypes);
+                // Lúc đặt cửa cũng mở được (V3) — lệnh đặt dừng, đóng bảng là đặt tiếp.
+                TPArch.Cad.AutoCAD.CommandResume.Send(WallCommandNames.DoorTypes, _mode == Mode.Edit ? string.Empty : WallCommandNames.OpeningAdd);
             };
             _viewModel.LibraryPicked += (sender, id) =>
             {
@@ -51,6 +57,16 @@ namespace TPArch.Module.Walls.Services
                 }
             };
             _viewModel.SaveRequested += (sender, args) => SaveToLibrary();
+            _viewModel.CommandRequested += (sender, command) =>
+            {
+                if (_mode == Mode.None)
+                {
+                    return;
+                }
+
+                // Lúc đặt cửa: lệnh đặt dừng, đóng bảng là đặt tiếp (V3); lúc sửa: chỉ mở bảng / lệnh.
+                TPArch.Cad.AutoCAD.CommandResume.Send(command, _mode == Mode.Edit ? string.Empty : WallCommandNames.OpeningAdd);
+            };
             _viewModel.SampleRequested += (sender, request) =>
             {
                 if (_mode != Mode.Edit)

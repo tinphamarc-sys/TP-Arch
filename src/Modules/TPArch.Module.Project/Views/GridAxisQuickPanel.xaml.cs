@@ -6,7 +6,7 @@ using TPArch.UI.QuickPanel;
 
 namespace TPArch.Module.Project.Views
 {
-    /// <summary>Mini panel trục (G3). Rời ô = áp (như mini panel cột); chọn xong → trả focus về bản vẽ.</summary>
+    /// <summary>Mini panel trục + lưới (G3, V4). Rời ô = áp (như mini panel cột); chọn xong → trả focus về bản vẽ.</summary>
     public partial class GridAxisQuickPanel : UserControl
     {
         private readonly GridAxisQuickViewModel _viewModel;
@@ -23,5 +23,7 @@ namespace TPArch.Module.Project.Views
         private void OnNameLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitNameCommand.Execute(null);
 
         private void OnGapLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitGapCommand.Execute(null);
+
+        private void OnOverhangLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitOverhangCommand.Execute(null);
     }
 }

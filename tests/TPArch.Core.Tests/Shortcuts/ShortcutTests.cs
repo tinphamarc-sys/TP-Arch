@@ -174,6 +174,19 @@ namespace TPArch.Core.Tests.Shortcuts
         }
 
         [Fact]
+        public void Version8_Drops_Aliases_Of_Removed_Level_Step_Commands()
+        {
+            ShortcutSet old = ShortcutRules.Deserialize("{\"version\":8,\"aliases\":[{\"alias\":\"LT\",\"command\":\"TPA_LEVEL_UP\"},"
+                + "{\"alias\":\"XX\",\"command\":\"TPA_LEVEL_DOWN\"},{\"alias\":\"TT\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[]}");
+
+            Assert.Null(ShortcutRules.CommandOf(old, "LT"));
+            Assert.Null(ShortcutRules.CommandOf(old, "XX"));
+            Assert.Equal("TPA_WALL_DRAW", ShortcutRules.CommandOf(old, "TT"));
+            Assert.DoesNotContain(ShortcutRules.DefaultAliases, d => d.Command.StartsWith("TPA_LEVEL_UP", System.StringComparison.Ordinal));
+            Assert.Equal(ShortcutSet.CurrentVersion, old.Version);
+        }
+
+        [Fact]
         public void Broken_File_Falls_Back_And_New_Actions_Get_Defaults()
         {
             Assert.Equal(ShortcutRules.Defaults().Aliases.Count, ShortcutRules.Deserialize("không phải json").Aliases.Count);

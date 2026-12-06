@@ -220,6 +220,14 @@ namespace TPArch.Module.Components.Commands
                 ComponentsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
                 Database db = doc.Database;
                 List<(Vector2 Start, Vector2 End)> axes = db.Run(tr => BeamReader.All(tr, db).Select(b => (b.Beam.Start, b.Beam.End)).ToList());
+                if (!db.Run(tr => GridReader.All(tr, db).SelectMany(g => BeamRules.GridSpans(g.Grid)).Any()))
+                {
+                    // Không lưới → vẽ dầm tự do (bấm điểm), không bắt tạo lưới trước (ADR-0025).
+                    ed.WriteMessage("\nTP-Arch: chưa có lưới trục — vẽ dầm tự do.");
+                    DrawBeams();
+                    return;
+                }
+
                 BeamType type = ComponentsRuntime.BeamTypes?.Current ?? BeamRules.Defaults()[1];
                 (int created, int skipped) = PlaceSpans(ed, db, settings, axes, type, 0, ComponentsRuntime.CurrentLevel());
                 ReportBeams(ed, created, skipped);
@@ -282,6 +290,18 @@ namespace TPArch.Module.Components.Commands
         /// <summary>Bảng kiểu dầm: lưu → mọi dầm thuộc kiểu vừa sửa vẽ lại + trim lại (một bước UNDO).</summary>
         [CommandMethod(ComponentCommandNames.BeamTypes)]
         public void BeamTypes()
+        {
+            try
+            {
+                BeamTypesBody();
+            }
+            finally
+            {
+                TPArch.Cad.AutoCAD.CommandResume.Run(ComponentCommandNames.BeamTypes); // V3: bảng mở từ ⚙ của mini panel lúc vẽ → đóng bảng là vẽ tiếp
+            }
+        }
+
+        private void BeamTypesBody()
         {
             Run("thiết lập kiểu dầm", (doc, ed, settings) =>
             {

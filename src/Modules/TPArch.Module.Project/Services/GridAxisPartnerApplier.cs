@@ -286,7 +286,7 @@ namespace TPArch.Module.Project.Services
             var anchor = (BlockReference)tr.GetObject(anchorId, OpenMode.ForWrite, false, true);
             if (GridReader.TryRead(tr, anchor) is PlacedGrid placed)
             {
-                new GridRenderer(tr, db, settings).Update(anchor, placed.With(project.Grid));
+                new GridRenderer(tr, db, settings).Update(anchor, placed.Follow(project.Grid));
             }
 
             var result = new PartnerApplyResult();

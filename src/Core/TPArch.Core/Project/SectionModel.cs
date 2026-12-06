@@ -116,6 +116,16 @@ namespace TPArch.Core.Project
                 SourceId = SourceId,
             };
 
+        /// <summary>Nâng cả khối (và lỗ mở) lên <paramref name="dz"/> mm — cấu kiện tự do trên mặt bằng quét có cos (V6).</summary>
+        public SectionSolid Raise(double dz) =>
+            Math.Abs(dz) < Tolerance.Length
+                ? this
+                : new SectionSolid(Kind, Footprint, Bottom + dz, Top + dz, Openings.Select(o => new SolidOpening(o.A, o.B, o.Bottom + dz, o.Top + dz) { Id = o.Id }), Arc, Sequence)
+                {
+                    SourceKind = SourceKind,
+                    SourceId = SourceId,
+                };
+
         /// <summary>Gắn nguồn (trả chính nó).</summary>
         public SectionSolid From(string kind, string? id)
         {

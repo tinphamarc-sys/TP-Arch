@@ -22,6 +22,18 @@ namespace TPArch.Module.Settings.Commands
         [CommandMethod(SettingsCommandNames.DoorCategories)]
         public void DoorCategories()
         {
+            try
+            {
+                DoorCategoriesBody();
+            }
+            finally
+            {
+                TPArch.Cad.AutoCAD.CommandResume.Run(SettingsCommandNames.DoorCategories); // V3: mở từ mini panel cửa lúc đặt cửa → đóng bảng là đặt tiếp
+            }
+        }
+
+        private void DoorCategoriesBody()
+        {
             Document? doc = AcApp.DocumentManager.MdiActiveDocument;
             SettingsService? service = SettingsRuntime.Service;
             if (doc is null || service is null)

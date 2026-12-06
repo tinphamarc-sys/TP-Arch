@@ -962,6 +962,14 @@ namespace TPArch.Module.Project.ViewModels
         private static double LookOf(RoomAnalysis analysis, int edgeIndex) =>
             edgeIndex >= 0 && edgeIndex < analysis.Edges.Count ? analysis.Edges[edgeIndex].Outward.Angle : 0;
 
+        /// <summary>
+        /// Panel "Thiết lập bộ" (V6-8): bật thì mỗi lần dựng lại thành công (đổi ô) báo <see cref="Edited"/> để host gửi lệnh áp lên bản vẽ. Tắt (mặc định) = dùng một lần trong lệnh.
+        /// </summary>
+        public bool Live { get; set; }
+
+        /// <summary>Đã đổi một ô và dựng lại được (chỉ khi <see cref="Live"/>).</summary>
+        public event EventHandler? Edited;
+
         /// <summary>Dựng lại xem trước theo các ô (phòng, cấu tạo, cửa, bộ).</summary>
         public void Refresh()
         {
@@ -1015,6 +1023,11 @@ namespace TPArch.Module.Project.ViewModels
                 {
                     _deploy.Scale = drawing.Scale;
                     OnPropertyChanged(nameof(Scale));
+                }
+
+                if (Live)
+                {
+                    Edited?.Invoke(this, EventArgs.Empty);
                 }
             }
             catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)

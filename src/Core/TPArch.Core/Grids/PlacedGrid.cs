@@ -63,6 +63,13 @@ namespace TPArch.Core.Grids
         [DataMember(Name = "anchor", Order = 7, EmitDefaultValue = false)]
         public List<double>? AnchorPose { get; set; }
 
+        /// <summary>
+        /// Lưới RIÊNG (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-1 "mỗi lưới độc lập"): true = lưới này mang lưới của riêng nó (<see cref="System"/>), sửa lưới chung /
+        /// lưới khác không đổi nó, sửa nó không đổi lưới khác. false = Đồng bộ — theo lưới chung của dự án như trước V4 (bản vẽ cũ đọc ra false).
+        /// </summary>
+        [DataMember(Name = "own", Order = 8, EmitDefaultValue = false)]
+        public bool Own { get; set; }
+
         public Vector2 Origin => new Vector2(OriginX, OriginY);
 
         /// <summary>
@@ -101,11 +108,19 @@ namespace TPArch.Core.Grids
             return Origin;
         }
 
-        public PlacedGrid Clone() => new PlacedGrid(System.Clone(), OriginX, OriginY, Angle) { Scale = Scale };
+        public PlacedGrid Clone() => new PlacedGrid(System.Clone(), OriginX, OriginY, Angle) { Scale = Scale, Own = Own };
 
-        /// <summary>Cùng chỗ đặt (và tỷ lệ), lưới khác (vd. lưới chung vừa sửa).</summary>
+        /// <summary>Cùng chỗ đặt (và tỷ lệ, Đồng bộ / Riêng), lưới khác (vd. lưới chung vừa sửa).</summary>
         public PlacedGrid With(GridSystem system) =>
-            new PlacedGrid((system ?? throw new ArgumentNullException(nameof(system))).Clone(), OriginX, OriginY, Angle) { Scale = Scale };
+            new PlacedGrid((system ?? throw new ArgumentNullException(nameof(system))).Clone(), OriginX, OriginY, Angle) { Scale = Scale, Own = Own };
+
+        /// <summary>
+        /// Lưới cần vẽ khi lưới chung là <paramref name="shared"/>: lưới Đồng bộ → theo lưới chung; lưới Riêng → giữ lưới của nó (V4-1 — sửa lưới chung không đụng lưới riêng).
+        /// </summary>
+        public PlacedGrid Follow(GridSystem shared) => Own ? Clone() : With(shared);
+
+        /// <summary>Lưới để SỬA cho chỗ đặt này: lưới riêng của nó, hoặc lưới chung <paramref name="shared"/> nếu Đồng bộ.</summary>
+        public GridSystem Source(GridSystem shared) => Own ? System : shared;
 
         /// <summary>Tỷ lệ chú thích thật: riêng của chỗ đặt, không có → <paramref name="drawingScale"/>.</summary>
         public double ScaleOr(double drawingScale) => Scale > 0 ? Scale : drawingScale;
@@ -225,7 +240,7 @@ namespace TPArch.Core.Grids
 
             Vector2 origin = map(Origin);
             Vector2 x = map(Origin + new Vector2(Math.Cos(Angle) * 1000, Math.Sin(Angle) * 1000)) - origin;
-            return new PlacedGrid(System.Clone(), origin.X, origin.Y, Math.Atan2(x.Y, x.X)) { Scale = Scale }; // MOVE / ROTATE giữ tỷ lệ chú thích (B6c)
+            return new PlacedGrid(System.Clone(), origin.X, origin.Y, Math.Atan2(x.Y, x.X)) { Scale = Scale, Own = Own }; // MOVE / ROTATE giữ tỷ lệ chú thích (B6c), Đồng bộ / Riêng
         }
 
         private static void MoveAnchor(GridAnchor? anchor, Func<Vector2, Vector2> point)
@@ -260,12 +275,15 @@ namespace TPArch.Core.Grids
         /// v3 (26/11): neo đặt tại nút 1-A + <see cref="PlacedGrid.AnchorPose"/> — đổi NGHĨA vị trí neo, nên tăng version: bản tool cũ gặp v3 bỏ qua lưới (báo bản mới hơn)
         /// thay vì coi vị trí neo là độ dời rồi vẽ lưới lệch. v2 → v3 giữ nguyên (không có tư thế = neo ở gốc toạ độ như cũ).
         /// </summary>
-        public const int CurrentVersion = 3;
+        /// <remarks>v4 (06/12, V4): thêm <see cref="PlacedGrid.Own"/> (lưới riêng) — bản tool cũ gặp v4 bỏ qua lưới thay vì ghi đè lưới riêng bằng lưới chung. v3 → v4
+        /// giữ nguyên (không có cờ = Đồng bộ như cũ).</remarks>
+        public const int CurrentVersion = 4;
 
         public static readonly EnvelopeSerializer<PlacedGrid> Serializer =
             new EnvelopeSerializer<PlacedGrid>(DataType, CurrentVersion)
                 .AddMigration(1, json => JsonCodec.Serialize(PlacedGrid.FromAxisGrid(JsonCodec.Deserialize<AxisGrid>(json))))
-                .AddMigration(2, json => json);
+                .AddMigration(2, json => json)
+                .AddMigration(3, json => json);
 
         public static bool IsGrid(DataEnvelope? envelope) => GridStorage.IsGrid(envelope);
     }

@@ -1,0 +1,311 @@
+# Quy hoạch lại tool: vẽ tự do, vẽ nhanh (chặng V)
+
+Trạng thái: **Đã chốt hướng** (05–06/12/2026, người dùng trả lời 9 câu). ADR-0025. Thay bố trí tab của `docs/specs/ui/README.md` mục 2 (ADR-0007) khi các chặng
+V2–V9 xong; tới lúc đó tab cũ vẫn chạy.
+
+## Người dùng yêu cầu (05/12, tóm ý, giữ lời gốc chỗ quan trọng)
+
+- "định hình lại tool theo hướng vẽ tự do và đa dụng hơn … bộ công cụ vẽ nhanh, tinh gọn workflow … tool không được phép ràng buộc bất cứ thao tác nào của người
+  dùng, tool chỉ là công cụ để vẽ".
+- "đặt việc cấp cho người dùng các nút vẽ nhanh cho mọi thao tác vẽ từ các cấu kiện cho tới triển khai, việc vẽ nhanh ra được là ưu tiên hàng đầu, sau đó tool hỗ trợ
+  thêm thông số ẩn … để có thể điều chỉnh nhanh".
+- "kiểu vẽ tự do, kiểu vẽ trước, định nghĩa sau, nếu không định nghĩa thì vẫn vẽ tiếp được, chứ không phải cấm, undo, hủy thao tác của người dùng".
+- "không muốn tool bị vấn đề tab chính hoặc minitab có các nút chức năng y hệt nhau nhưng lại nằm lung tung … nút chức năng nào nằm ngay cạnh thao tác đó".
+- "các công cụ điều chỉnh theo hướng vẽ cái nào, tác động cái nào có liên quan cần thì mới thay đổi … không phải làm gì cũng vẽ lại toàn bộ".
+- "Tool từ giờ không nên tạo ra các chức năng vô giá trị cho việc vẽ nhanh, ví dụ như quy trình".
+- "tạm thời vẫn phải đảm bảo các chức năng của tool vẫn chạy ổn, không được làm hỏng"; "bắt buộc là phải ưu tiên tận dụng lại các công cụ đã làm trước đó"; "Thuật toán
+  công cụ triển khai phòng đang tốt tôi muốn khi sửa không được làm hỏng chức năng này, các chức năng tương tự yêu cầu kế thừa nó".
+
+## 1. Bốn định lý (AGENTS.md mục 34 — áp cho MỌI tính năng mới và khi sửa tính năng cũ)
+
+1. **Vẽ trước, định nghĩa sau.** Mọi nút vẽ chạy được trên bản vẽ TRỐNG — không tầng, không lưới, không kiểu, không khung bản vẽ, đối tượng chưa chuẩn tool. Thiếu thông
+   tin → dùng mặc định / số lần trước (mục 22) + cho gõ tay trong lệnh. KHÔNG bao giờ "phải tạo … trước", không từ chối, không tự hoàn tác. Đối tượng chưa chuẩn tool
+   (nét CAD, block, xref) → tool vẫn cố vẽ ra (có thể thiếu thông số), người dùng chuẩn hóa sau nếu muốn.
+2. **Thông tin dự án chỉ là nguồn gợi ý / đồng bộ tùy chọn.** Tầng, cos, lưới, thông tin dự án KHÔNG ràng buộc đối tượng. Đối tượng chỉ theo chúng khi người dùng bật
+   **Đồng bộ** trên mini panel của nó (nút gạt Đồng bộ | Riêng, mục 31); tắt → sửa tự do. Không có thông tin → dùng số người dùng nhập.
+3. **Mỗi chức năng một chỗ.** Tab = nút TẠO (vẽ / tạo nhanh). Mini panel = mọi chỉnh SỬA của đối tượng được chọn. Dòng lệnh = tùy chọn trong lúc vẽ. Không nút nào có ở
+   hai nơi; thứ "không mang lại giá trị cho việc vẽ nhanh" (vd. Quy trình) thì bỏ.
+4. **Đổi gì vẽ lại nấy** (mục 33): thao tác chỉ đụng đối tượng nó tác động và cái thật sự liên quan.
+
+## 2. Các câu đã chốt (05–06/12)
+
+| # | Câu hỏi | Người dùng chọn |
+| --- | --- | --- |
+| 1 | Thanh icon | **7 ô**: Dự án · Trục & Cos · Vẽ · Triển khai (gộp Khung nhìn + Chú thích) · Thống kê · Xuất bản · Đối tác; đáy giữ ⚙ Tiêu chuẩn · Trợ giúp |
+| 2 | Nút sửa (F1, CHA1, TR1, EX1, BR1, J1, X1…) trên tab Vẽ | **Một hàng Sửa chung** cho cả tab, mặc định đóng (nút ▾), nhớ đóng / mở |
+| 3 | Lựa chọn dưới dòng lệnh | **Chỉ tên 1–2 chữ, chữ cái đầu = phím**: `[Lưới/Nét/Cao]`; trùng chữ đầu → đổi từ khác. Thử gõ phím + bấm menu cạnh con trỏ với chữ có dấu trong AutoCAD TRƯỚC khi đổi đại trà |
+| 4 | Ô Tầng đang vẽ + khung mặt bằng tầng | **Gán tầng khi cần**: bỏ ô tầng đầu palette và khung tầng bắt buộc; đối tượng mới tự do (cao = số gõ / lần trước); tầng gán khi quét mặt bằng lúc triển khai (cả mặt bằng = tầng X, cos gõ tay hoặc lấy bảng cao độ) hoặc bật Đồng bộ trên mini panel. Đối tượng cũ đã có tầng giữ nguyên |
+| 5 | Nạp template dự án A vào B | **Tick nhóm rồi đè**: bảng nhỏ liệt kê nhóm (mặc định tick hết), nhóm tick thay bằng template, nhóm bỏ tick giữ của B; tự sao lưu trước (nút Gốc); hình đã vẽ chỉ đổi khi bấm ⟳ |
+| 6 | Đổi khoảng trục bằng dim ảo | **Trục độc lập** như Revit; nút **Cả dãy** trên mini panel (nhớ) để các trục phía sau dời theo. MOVE / grip chỉ đổi trục bị đụng |
+| 7 | Nút Mặt bằng (thay kịch bản) | **Quét → tick loại → đặt**: quét vùng mặt bằng (nét / block / xref) → mini panel tick loại (kiến trúc, kích thước, nội thất, lát sàn, trần — tick nhiều, mỗi loại một bản xếp cạnh nhau) → điểm đặt. CỘNG: bấm bản chép → mini panel đổi loại, tỉ lệ, **+ Khung tên**, ▸ nâng cao |
+| 8 | Triển khai phòng | **Bấm là ra, bỏ bảng**: bấm trong phòng (tool tự nhận phòng tool / tường tool / nét CAD / xref — bỏ từ khóa "Nền đối tác") hoặc polyline kín → bộ theo mẫu đang chọn; mọi ô bảng thiết lập chuyển vào mini panel của hình (ô hay dùng ngoài, cấu tạo sàn / trần trong ▸); Thêm cửa + Lưu mẫu vào mini panel; dòng lệnh chỉ còn `[Chọn]`. CỘNG: **mặt bằng chưa chuẩn tool vẫn triển khai được mặt bằng + mặt cắt** — thêm bước quét mặt bằng + pick layer gán cho tường / cột / cửa…; mặt bằng là xref / block thì bản chép là chính xref / block đó (giữ chức năng đã làm); vẽ ra được là được, chuẩn hóa sau tùy người dùng |
+| 9 | Thứ tự | **Gỡ ràng buộc trước**: V1 → V2 → V3 → V4 → V6 → V5 → V7 → V8 → V9 |
+
+Tự chốt (theo định lý, ghi để AI sau làm đúng): lưới đã lưu nhớ TRÊN MÁY (danh sách gần đây, `ToolState`) + trong bản vẽ → dùng được ở bản vẽ khác; ▸ của mini panel mở
+phần mở rộng ngay trong panel, bảng lớn (kiểu tường, kiểu cửa…) vẫn là bảng giữa màn hình mở từ nút trong panel; mặt cắt / mặt đứng không có lưới chuẩn → vẫn vẽ, chỉ
+không có trục + dim trục.
+
+## 3. Bố cục mới
+
+```
+ THANH ICON            NỘI DUNG
+ ⌂ Dự án               Thông tin dự án (tùy chọn) · [Lưu template] [Nạp template] [Gốc]
+ # Trục & Cos          [Vẽ lưới] [Quét lưới] · thẻ Lưới đã lưu (bấm thẻ → bấm điểm = vẽ) · [Bảng cao độ] [Trục cos MC/MĐ]
+ ✎ Vẽ                  SỬA ▾ (một hàng chung: F1 CHA1 TR1 EX1 O1 CO1 AR1 BR1 J1 X1 — mặc định đóng)
+                       TƯỜNG  [Vẽ] [Từ nét] [Theo lưới]
+                       CỬA    [Đặt] [Thư viện]
+                       KẾT CẤU [Cột] [Dầm] [Sàn]
+                       NỘI THẤT [Phòng] [Đồ] [Trần]
+                       CHUẨN HÓA [Xref] [Block] [Nét CAD]
+ ▣ Triển khai          BẢN VẼ [Mặt bằng] [Mặt cắt] [Mặt đứng] [Trích đoạn] [Phòng] [3D] · Mẫu phòng (danh sách)
+                       CHÚ THÍCH [Cos] [Dim] [Tag] [Ký hiệu]
+ ☰ Thống kê            [Tường] [Cửa] [Cấu kiện] [Phòng] [Đồ]
+ ⎙ Xuất bản            [Khung tên] [Danh mục] [In] · danh sách khung
+ ⇄ Đối tác             giữ nguyên (quy hoạch sau)
+ ⚙ Tiêu chuẩn · ? Trợ giúp (đáy)
+```
+
+- Tab: chỉ icon nhỏ + tên nhóm; tooltip "Tên lệnh · gõ tắt" (mục 21); KHÔNG đoạn mô tả, KHÔNG chữ nhắc dài; không cần lăn chuột trên màn hình 1080p.
+- Nút vẽ = MỘT icon mỗi việc; biến thể của cùng việc nằm ở dòng lệnh / mini panel (vd. vẽ trần: một nút, giật cấp / khe rèm / khe LED là tùy chọn trong lệnh).
+- **Mini panel hai lớp** (mọi đối tượng): lớp ngoài = ô dùng liên tục (kiểu, số đo, Đồng bộ | Riêng); nút ▸ = chỉnh chuyên sâu; bảng lớn mở từ nút trong panel. Mọi ô nhớ
+  lần trước (mục 22). Mini panel lúc VẼ và lúc CHỌN đối tượng cùng bố cục.
+- **Dòng lệnh**: `[Lưới/Nét/Cao]` (câu 3) — từ khóa khai qua `PromptKeywords` (Core `KeywordLabels`), đổi một chỗ cho mọi lệnh.
+
+## 4. Chuyển chức năng (hiện có → chỗ mới)
+
+| Hiện có (tab › mục) | Chỗ mới |
+| --- | --- |
+| Dự án › Quy trình | **Bỏ** (không giá trị cho vẽ nhanh) |
+| Dự án › Thông tin dự án | Dự án (tùy chọn; dùng cho khung tên qua nút pick trên mini panel khung tên — câu V9) |
+| Dự án › Hồ sơ dự án (Xuất / Nạp .tpaproj, Gốc) | Dự án › **Template dự án** (Lưu / Nạp tick nhóm / Gốc) — dùng lại `ProjectPackage` |
+| Trục & Cos › Bảng tầng, Vẽ ở tầng này, Sửa tầng | Trục & Cos › Bảng cao độ (không còn "vẽ ở tầng") |
+| Trục & Cos › Thiết lập lưới, Vẽ trục, Sửa lưới, Kiểm tra lưới | Trục & Cos › Vẽ lưới (bảng gọn, bỏ "gắn tại đâu / phương"); sửa → mini panel lưới / trục |
+| Trục & Cos › Trục từ nét CAD | Trục & Cos › Quét lưới |
+| Trục & Cos › Mặt bằng các tầng (khung tầng) | **Bỏ bắt buộc**; vùng mặt bằng ghi nhận khi quét lúc triển khai (câu 4) |
+| Ô tầng đang vẽ đầu palette, `TPA_LEVEL_UP / _DOWN` | **Bỏ** ô; lệnh giữ (ẩn) cho tới V4 |
+| Tường › Vẽ, Theo lưới, Từ nét CAD | Vẽ › Tường |
+| Tường › Tự trim giao (tick) | Mini panel tường (một chỗ) |
+| Tường › danh sách Kiểu tường, Thêm / sửa kiểu | Mini panel tường (kiểu) + nút mở bảng kiểu trong panel |
+| Tường › SỬA (F1, CHA1…) | Vẽ › hàng Sửa chung |
+| Cửa › Đặt, Thư viện | Vẽ › Cửa |
+| Cửa › Thay cửa, Dời / Lật / Xóa | Mini panel cửa |
+| Cửa › Kiểu cửa, Loại cửa | Mini panel cửa (kiểu) + bảng mở từ panel |
+| Cấu kiện › Cột / Dầm / Sàn (đặt, theo lưới) | Vẽ › Kết cấu (theo lưới = tùy chọn dòng lệnh) |
+| Cấu kiện › Bảng kiểu cột / dầm / sàn, Lanh tô | Mini panel cấu kiện (kiểu, ▸ lanh tô) |
+| Cấu kiện › Bảng thống kê | Thống kê |
+| Nội thất › Đặt phòng, Cập nhật theo tường | Vẽ › Nội thất (cập nhật = mini panel phòng / tự chạy) |
+| Nội thất › Đặt đồ, Thư mục thư viện | Vẽ › Nội thất; thư viện trong mini panel đồ |
+| Nội thất › Bảng thống kê phòng / đồ | Thống kê |
+| Khung nhìn › Kịch bản bản vẽ | Triển khai › Mặt bằng (câu 7) |
+| Khung nhìn › Trích đoạn, Mặt cắt, Mặt đứng, 3D | Triển khai |
+| Khung nhìn › Ký hiệu cắt… | Mini panel ký hiệu cắt |
+| Triển khai › Triển khai phòng, Mẫu | Triển khai › Phòng + danh sách mẫu (câu 8) |
+| Triển khai › Mặt bằng xref (Chuẩn hóa, Phạm vi, Tường, Cửa, Nét thấy, Cột, Trục, Xong, Hủy, Cập nhật xref) | Vẽ › **Chuẩn hóa** (mở rộng cho block / nét CAD — V7); Xong / Hủy / bước pick hiện trong mini panel phiên chuẩn hóa |
+| Triển khai › Vẽ trần (Giật cấp, Khe rèm, Khe LED, Cập nhật trần) | Vẽ › Trần (một nút, tùy chọn dòng lệnh); Cập nhật trần → mini panel |
+| Chú thích › Ghi cos, Dim tự động, Tag tường / cửa | Triển khai › Chú thích |
+| Chú thích › Ký hiệu cos / tag (thiết kế, thư viện) | Mini panel ký hiệu → Thư viện → pick mẫu trong CAD (như kiểu cửa — V8) |
+| Thống kê › bảng tường / cửa | Thống kê |
+| Xuất bản › Khung bản vẽ, Danh mục, Đánh số lại, In | Xuất bản; sửa khung → mini panel khung |
+| Đối tác › mọi mục | Giữ (V9) |
+
+Lệnh `TPA_*` GIỮ NGUYÊN TÊN (gõ tắt / phím tắt người dùng không mất) — chỉ dời NÚT. Lệnh không còn nút (vd. Quy trình) gỡ hẳn trong cùng PR, không để mồ côi.
+
+**Kết quả V2 (06/12, nhánh `claude/v2-thanh-icon`):**
+
+| Phần | Đã làm |
+| --- | --- |
+| Thanh icon | 7 ô: Dự án · Trục & Cos · **Vẽ** · **Triển khai** · **Thống kê** · Xuất bản · Đối tác + ⚙ / Trợ giúp. Tab cũ Tường / Cửa / Cấu kiện / Nội thất → Vẽ; Khung nhìn / Chú thích → Triển khai (`CommandPlacements.CurrentTab` — tab nhớ lần trước vẫn mở đúng tab mới). Bỏ dòng mô tả dưới tên tab |
+| Bảng lệnh → chỗ bấm | Core `TPArch.Core.Palette.CommandPlacements`: nhóm (tab, tên, thứ tự, thu gọn được, mở sẵn) + nút (lệnh, nhóm, tên, icon) + `Elsewhere` (lệnh không có nút → chỗ của nó: tab Dự án, mini panel, tự chạy, chỉ gõ…). Test repo đọc MỌI `[CommandMethod]` (160 lệnh): thiếu chỗ / hai chỗ / lệnh không còn / icon thiếu → đỏ |
+| Hàng nút | UI `TPArch.UI.Shell.CommandBar` dựng từ bảng: chữ nhóm bên trái + hàng icon; rê chuột "Tên · gõ tắt" (theo ⌨ Phím tắt đang dùng) + trạng thái; nút chỉ sáng khi có việc qua `ITpaHost.AddCommandState` (Áp trần khi có thay đổi chờ, Ghi xref khi có cửa chờ, Giật cấp / Khe rèm / Khe LED tô màu nhấn khi đang vẽ) |
+| Tab Vẽ | **Sửa ▸** (mặc định đóng, nhớ `palette.group.draw.edit.open`): Fillet, Chamfer, Cắt, Extend, Offset, Copy, Array, Tách, Gộp, Tách rời, Trim giao, Xóa · Tường · Cửa · Cột · Dầm (+ lanh tô) · Sàn · Nội thất · Trần · Chuẩn hóa (xref) |
+| Tab Triển khai | Nút: Bản vẽ (triển khai phòng, mặt cắt, mặt đứng, trích đoạn, ký hiệu mặt cắt) · 3D · Chú thích (cos, dim, tag tường / cửa). Khối có danh sách (`ITpaHost.AddPaletteSection`): Mẫu phòng · Mặt bằng theo kịch bản (đóng sẵn) · Ký hiệu cos / tag (đóng sẵn) |
+| Tab Thống kê | Bảng (tường, cửa, cấu kiện, phòng, đồ) · Cập nhật |
+| Bỏ | Ô "tầng đang vẽ" đầu palette + thanh trạng thái (lệnh LT / XT còn tới V4, tầng vẫn tự theo khung mặt bằng đang xem); khối Quy trình tab Dự án; view cũ của các tab đã gộp |
+| Chuyển | Nút mở thư mục thư viện đồ (tab Nội thất cũ) → icon cạnh ô Đồ trên mini panel đồ |
+| AI tự chọn (không hỏi — câu hỏi mở mục 9) | Tên nhóm ngắn như trên; Kết cấu tách 3 hàng Cột / Dầm / Sàn (một hàng thì 3 icon bánh răng giống nhau); nhóm Chú thích KHÔNG thu gọn (chỉ 4 nút); 15 icon mới trong Dark.xaml |
+| Để chặng sau | Từ khóa `[Lưới/Nét]`: chưa đổi — chờ AI thử menu cạnh con trỏ với chữ có dấu trong AutoCAD (`KeywordLabels`: menu chỉ gửi phần chữ ASCII đầu) → V2b. Xuất bản / Đối tác / ⚙ còn giao diện cũ → V9. Trần còn 3 nút Giật cấp / Khe rèm / Khe LED (mục 3 muốn MỘT nút, tùy chọn trong lệnh) → V6 (vẽ trần đi cùng triển khai phòng). Khối Kịch bản chưa nhớ ô tick / tầng / "Đặt vào khung" trên máy (có từ trước) → V6 thay bằng Mặt bằng quét. Khối Ký hiệu còn icon Lưu riêng (lưu ký hiệu cos đang chọn) → V8 |
+
+**Kết quả V3 (06/12, nhánh `claude/v3-mini-panel`, nền V2):**
+
+Người dùng chốt 06/12 (hỏi từng câu):
+
+| # | Câu hỏi | Người dùng chọn |
+| --- | --- | --- |
+| V3-1 | Mini panel tường có 6 nút sửa trùng hàng Sửa của tab (Tách, Gộp, Tách rời, Bo, Chép, Mảng) — giữ ở đâu? | **Tab giữ, panel bỏ**: hàng Sửa = mọi lệnh kiểu AutoCAD (F1 … X1, Trim giao); mini panel chỉ giữ thứ của RIÊNG đối tượng đang chọn (kiểu, số đo, Lật, Xóa). Xóa tường bỏ khỏi hàng Sửa (panel đã có) |
+| V3-2 | Chia hai lớp thế nào? | **Ngoài = ô hay đổi**: Kiểu ⚙, số đo chính, Đồng bộ \| Riêng, hàng Lật / Xóa. "▸ Nâng cao" = ô ít đổi (bước kéo, trim giao, vữa đầu / má, bo đặc, lanh tô, loại cửa, mẫu cửa 3 mặt, vị trí trong tường; phòng: hoàn thiện, hạ cos, cao trần). Ô chỉ hiện khi có (Bo đặc…) giữ luật đó trong ▸ |
+
+| Phần | Đã làm |
+| --- | --- |
+| Khối "▸ Nâng cao" | UI `TPArch.UI.QuickPanel.PanelMore` (XAML: `<qp:PanelMore Key="wall">…</qp:PanelMore>`), mặc định đóng, nhớ đóng / mở theo loại panel (`panel.<Key>.more`). Tiêu đề ▸ / ▾ dùng chung với hàng Sửa của tab (`TPArch.UI.Controls.Collapse`) |
+| ⚙ lúc vẽ | Kiểu tường / cửa / cột / dầm / sàn mở được cả lúc VẼ (trước chỉ khi chọn): lệnh vẽ dừng, bảng mở, đóng bảng (OK / Hủy) là lệnh vẽ tự chạy lại — Cad `CommandResume` (bảng gọi `Run` trong `finally`). Tường đang vẽ dở (≥ 2 điểm) được TẠO trước khi mở bảng (không mất phần đã vẽ); vẽ tiếp bắt đầu đoạn mới. Yêu cầu chờ gắn với bản vẽ, hết hạn sau 30 phút — tự gõ lệnh bảng không làm lệnh vẽ tự chạy. Loại cửa cũng vậy lúc đặt cửa. Mở ▸ làm đáy bảng ra ngoài màn hình → bảng đẩy lên vừa đủ |
+| Tường | Ngoài: Kiểu ⚙, Đường vẽ, Cao, Lệch tim, Lật · Xóa. ▸: Bước kéo, Trim giao (Tự động — chung, trước ở tab Tường; Bỏ ở tường này), Vữa đầu, Bo đặc. Bỏ 6 nút trùng hàng Sửa |
+| Cửa | Ngoài: Kiểu ⚙, thông tin, Lật bản lề · Mở vào / ra · Dời · Xóa. ▸: Bước kéo, Vữa má, Lanh tô (+ ⚙ thiết lập lanh tô), Loại cửa, Mẫu cửa 3 mặt (+ Thay nhiều cửa), Trong tường |
+| Phòng | Ngoài: Tên / số, diện tích, cos (ẩn / hiện), ⟳ Cập nhật theo tường (trước ở tab), Xóa (icon). ▸: Sàn / Tường / Trần hoàn thiện, Hạ cos, Cao trần |
+| Cột / dầm / sàn | ⚙ Kiểu hiện cả lúc đặt / vẽ / tạo (panel ít ô — không cần ▸) |
+| Tab Vẽ còn lại | Sửa ▸ · Tường [Vẽ, Từ nét, Theo lưới] · Cửa [Đặt, Thư viện] · **Kết cấu [Cột, Dầm, Sàn]** (theo lưới = phím T trong lệnh) · Nội thất [Phòng, Đồ] · Trần · Chuẩn hóa |
+| Bảng lệnh | `CommandPlacements`: 15 lệnh chuyển từ nút tab sang `Elsewhere` "Mini panel …" / "Dòng lệnh … (T Trục)"; test `Edits_Of_One_Object_Live_In_Its_Mini_Panel`, `Draw_Tab_Has_Only_Create_Buttons_Except_The_Edit_Row` |
+| Để chặng sau | Panel cột / dầm / sàn / đồ còn nút chữ "Xóa …" đỏ (đổi icon khi làm lại các panel đó); panel lưới / trục → V4; panel hình triển khai / ký hiệu cắt / trần → V6; phiên chuẩn hóa (Xong / Hủy trong panel) → V7; khung tên → V9 |
+
+**V4 — Trục & Cos (người dùng chốt 06/12, hỏi từng câu):**
+
+| # | Câu hỏi | Người dùng chọn |
+| --- | --- | --- |
+| V4-1 | Nhiều lưới trên một bản vẽ | **Mỗi lưới độc lập**: mỗi lần vẽ / quét là một lưới riêng; sửa lưới này không đổi lưới khác. Mini panel lưới có **Đồng bộ | Riêng** (Đồng bộ = theo lưới chung của dự án như trước). Lưới trong bản vẽ cũ giữ Đồng bộ |
+| V4-2 | Bảng vẽ lưới | **Bảng gọn + bảng đủ ở panel**: bảng gọn chỉ Trục dọc (khoảng + tên đầu), Trục ngang (khoảng + tên đầu), Mẫu ★, xem trước → Vẽ → bấm điểm gốc. Bỏ Gắn tại / Góc. Đoạn thò, bóng tên, Đồng bộ ở mini panel lưới; ▸ Nâng cao: Cấu kiện đi theo, [Bảng đầy đủ…] (bảng lưới cũ cho xiên / quạt / cung / trục phụ) |
+| V4-3 | Lưới đã lưu | **Chỉ lưu khi bấm Lưu** (không tự ghi mọi lưới vẽ / quét): lưới người dùng bấm ★ Lưu mới thành thẻ trên tab, xếp theo tên (như Mẫu lưới hiện có) |
+| V4-4 | Trục cos MC / MĐ | **Bấm 2 điểm**: điểm 1 = cos ±0.000 (đầu trái), điểm 2 = đầu phải (dài); mỗi tầng một nét cos + ký hiệu cos (cùng block cos của tool) theo tỷ lệ đang dùng; gõ T trước điểm 1 để chọn tầng (mặc định tất cả). Chọn nét → mini panel: tên, cos, Đồng bộ | Riêng với Bảng cao độ. Chưa có tầng → tầng mặc định ở ⚙ |
+| V4-5 | Chia chặng | **Một PR** cho cả V4 |
+
+**Kết quả V4 (06/12, nhánh `claude/v4-truc-cos`, nền V3):**
+
+| Phần | Đã làm |
+| --- | --- |
+| Trục độc lập (câu 6) | Đổi khoảng / kéo grip một trục → CHỈ trục đó dời (như Revit); ô **Cả dãy** trên mini panel (nhớ trên máy) → các trục sau dời theo. Chọn trục → dim ảo tới trục trước / sau (Core `GridAxisDims`), Tab / gõ số trên dim = sửa khoảng |
+| Lưới riêng (V4-1) | `PlacedGrid.Own` (lưới mang hệ trục của chính nó). Mỗi lần Vẽ lưới / đặt lưới đã lưu = một lưới Riêng; lưới cũ giữ Đồng bộ. Mini panel lưới: **Đồng bộ \| Riêng** — Riêng → chép hệ trục chung thành của riêng; Đồng bộ → hệ trục theo lưới chung (lưới chung trống → lưới này thành lưới chung). Lưới riêng không bao giờ chồng với lưới khác (`GridStacking.SamePlace`) |
+| Bảng vẽ lưới gọn (V4-2) | `TPA_GRID_QUICK` (UI `GridQuickDialog`, Core `GridQuick`): Mẫu (Nhập số / lưới ★), Trục dọc khoảng + tên đầu, Trục ngang khoảng + tên đầu, hình xem trước → **Vẽ** → bấm điểm gốc (giao trục đầu, hình tạm cam theo con trỏ, theo UCS). Số gõ nhớ trên máy. Bảng đầy đủ (xiên / quạt / cung / trục phụ) ở ▸ Nâng cao của panel lưới |
+| Mini panel lưới | Ngoài: tên trục + Đánh lại sau, khoảng + Cả dãy, Lưới Đồng bộ \| Riêng + ★ Lưu, Đoạn thò, Bóng hai đầu, thêm trục phụ / xóa. ▸: bóng tên trục này, khóa gióng, Cấu kiện đi theo, Vẽ trục / Kiểm tra / Bảng đầy đủ |
+| Lưới đã lưu ★ (V4-3) | `TPA_GRID_SAVE` (★ Lưu trên panel) ghi vào thư viện lưới trên máy (`%AppData%\TPArch\Grids`, chung với mẫu lưới G7) — dùng mọi bản vẽ. Tab: thẻ hình + tên + tóm tắt, sắp theo tên; bấm thẻ = `TPA_GRID_PLACE` (bấm điểm gốc); thùng rác = xóa khỏi thư viện (lưới trên bản vẽ giữ nguyên) |
+| Quét lưới | Nút tab = `TPA_GRID_FROM_CURVES` có sẵn |
+| Trục cos (V4-4) | `TPA_LEVEL_AXIS`: bấm điểm ±0.000 (trái) → đầu phải; gõ T trước điểm 1 chọn tầng ("1,3-5", Enter = tất cả, nhớ trên máy). Mỗi tầng một nét polyline + ký hiệu cos của tool (cùng block `LevelMark`) + tên. Chưa có tầng → tầng mặc định ⚙. Dữ liệu `tpa.levelaxis` trên nét, sổ `TPA_LEVEL_AXES` trong NOD, vân tay `levelaxis` |
+| Panel trục cos | Chọn MỘT nét trục cos → panel: Tên, Cos, **Đồng bộ \| Riêng**, icon Bảng cao độ. Đồng bộ: đổi tên / cos = đổi tầng trong Bảng cao độ (mọi trục cos Đồng bộ + bản vẽ cập nhật); Riêng: chỉ nét này dời. Bảng cao độ đổi cos → mọi trục cos Đồng bộ dời theo khi lưu bảng / ⟳ (`LevelAxes.FollowAll`). Tầng bị xóa → trục cos thành Riêng. COPY nét → bản chép thành trục cos mới (lần sửa đầu) |
+| Tab Trục & Cos | Lưới trục: [Vẽ lưới] (chính) · [Quét lưới] · LƯỚI ĐÃ LƯU. Cao độ: [Bảng cao độ] (chính, = bảng tầng cũ đổi tên) · [Trục cos] · tóm tắt + hình cao độ. Bỏ khối "Mặt bằng các tầng" + bảng lưới trên tab (sửa lưới = bấm trục) |
+| Bỏ | `TPA_LEVEL_UP / _DOWN` (LT / XT) — `ShortcutSet` v9 xóa gõ tắt cũ; nút "Mặt bằng tầng" trên ribbon → "Vẽ lưới" + "Trục cos" |
+| Để chặng sau | Đối tác đổi tên trục của lưới Riêng vẫn ghi vào lưới chung (`GridPartnerApplier`); khớp đoạn thò theo dim tự động chỉ cho lưới chung; trục cos COPY chỉ theo Bảng cao độ sau lần sửa đầu; kéo grip khi có nhiều lưới Riêng chậm hơn (mỗi lưới một lần ghi) |
+
+**V6 — Triển khai tự do (người dùng chốt 06/12, hỏi từng câu):**
+
+| # | Câu hỏi | Người dùng chọn |
+| --- | --- | --- |
+| V6-1 | Chia chặng (A triển khai phòng / B mặt cắt – mặt đứng – trích đoạn nhanh / C nút Mặt bằng) | **Một PR** cho cả V6 |
+| V6-2 | Đường cắt mặt cắt nhanh | **Bấm nhiều điểm, Space xong**: 2 điểm = cắt thẳng như cũ; thêm điểm = cắt GÃY kiểu bậc thang (đoạn sau song song / vuông góc đoạn đầu — tool tự nắn); đoạn vuông góc chỉ để đổi chỗ, không ra hình; chỗ gãy trên mặt cắt có nét chấm gạch mảnh |
+| V6-3 | Khớp nhiều mặt bằng (mỗi mặt bằng = một tầng, rời nhau trên Model) | **Luôn bấm điểm gốc**: mỗi mặt bằng quét xong bấm một điểm gốc ở cùng chỗ (vd. góc nhà, giao trục 1-A), kể cả khi có lưới |
+| V6-4 | Mặt bằng quét thuộc tầng / cos nào | **Hỏi tầng mỗi lần quét** (dòng lệnh: số tầng trong Bảng cao độ hoặc gõ cos) |
+| V6-5 | Mặt bằng chưa chuẩn tool (nét CAD, xref đối tác) | **Dùng lại pick layer** của triển khai phòng nền đối tác (layer tường / cột / cửa nhớ theo bản vẽ; chưa có thì hỏi một lần) |
+| V6-6 | Loại của nút Mặt bằng | **Dùng lại kịch bản** (6 kịch bản mặc định + kịch bản người dùng; ⚙ trên mini panel mở bảng Kịch bản) |
+| V6-7 | Nhớ mặt bằng đã quét | **Nhớ trong bản vẽ, dùng lại**: vùng + tầng + gốc lưu trong bản vẽ (không vẽ khung); lần sau lệnh liệt kê mặt bằng đã quét để chọn (Enter = dùng hết), Q quét thêm; ⟳ biết lấy hình ở đâu |
+| V6-8 | Bảng triển khai phòng | **Bỏ hẳn bảng**: mọi ô chuyển vào mini panel; dòng lệnh chỉ còn `[C Chọn]` |
+
+**Thiết kế V6 (AI, theo các câu trên — làm theo đúng thứ tự này):**
+
+- **Mặt bằng đã quét** (`PlanScan`, Core `Project/PlanScans.cs`, NOD `TPA_PLAN_SCANS` — envelope `tpa.planscans`): { Id, Name (vd. "Tầng 2"), LevelId (rỗng = tự do), Cos, MinX/MinY/MaxX/MaxY
+  (khung chữ nhật quét, toạ độ thật), OriginX/OriginY (điểm gốc) }. Lệnh dùng chung `AskPlans` (module Project, `Commands/ProjectCommands.PlanScan.cs`): liệt kê mặt bằng đã quét ("1. Tầng 1 ±0.000 …"), hỏi
+  `Chọn mặt bằng (vd. 1,3) <tất cả> [Q Quét thêm]`; Q = 2 góc vùng → `Tầng của mặt bằng này (1–N, hoặc gõ cos vd. +3300) <kế tiếp>` → điểm gốc. Khung mặt bằng tầng cũ
+  (`tpa.planview`) tự thành mặt bằng đã quét (gốc = gốc lưới) — bản vẽ cũ không phải quét lại.
+- **Mặt cắt / mặt đứng nhanh** (`TPA_SECTION_VIEW` / `TPA_ELEVATION_VIEW` giữ tên): điểm đầu `[T Trục]` → điểm kế … Space (mặt đứng: 2 điểm) → phía nhìn → chọn mặt bằng → tên → điểm
+  đặt. Mặt cắt nhớ `SectionView.Path` (đỉnh đường cắt gãy, rỗng = thẳng) + `PlanIds`. Cấu kiện: mỗi mặt bằng chọn → đối tượng tool có tâm trong vùng (+ cấu kiện xref đã
+  chuẩn hóa) + nét CAD theo layer đã pick (tường → khối theo cặp nét song song của Core `PartnerWalls`), dời theo (gốc mặt bằng cắt − gốc mặt bằng đó); cao độ: cấu kiện có tầng giữ
+  cos tầng, cấu kiện tự do cộng cos mặt bằng. Không chọn mặt bằng nào (bản vẽ cũ) → cách cũ theo lưới. Vạch cos = tầng của các mặt bằng đã chọn (rỗng → như cũ).
+  Đường cắt gãy: Core `SectionPaths` (nắn song song / vuông góc, chặng của mỗi đoạn dọc phương đầu); `SectionPaths.Build` dựng từng đoạn song song rồi ghép theo chặng; ký
+  hiệu cắt trên mặt bằng vẽ cả đường gãy (polyline trong block đường cắt).
+- **Mặt bằng** (`TPA_SCENARIO_VIEW` giữ tên, nút "Mặt bằng"): chọn mặt bằng (như trên) → mini panel tick kịch bản (nhớ trên máy, ⚙ = bảng Kịch bản) hiện trong lúc hỏi điểm → bấm
+  điểm đặt → mỗi (mặt bằng × kịch bản) một bản chép xếp lưới như cũ (cột = mặt bằng, hàng = kịch bản). `ScenarioView.PlanScanId` (mới) thay `planHandle` khi nguồn là mặt bằng
+  đã quét: vùng chép = khung quét, gốc = điểm gốc. Không đặt sẵn vào khung (khung tên thêm ở mini panel khung / bộ bản vẽ sau — V9).
+- **Triển khai phòng không bảng** (`TPA_ROOM_DEPLOY`): bấm trong phòng (tự nhận: phòng tool / tường tool / xref / nét đối tác theo layer đã pick — bỏ từ khóa N) hoặc `C` chọn
+  tag / polyline / khung → ra bộ ngay theo mẫu đang chọn (tường bao cho polyline trống: kiểu tường lần trước). Sửa bộ = **mini panel ký hiệu hướng nhìn** (tay cầm của bộ):
+  lớp ngoài 4 ô hướng (như cũ) · Mẫu (chọn = áp, ★ lưu mẫu từ bộ này) · Mặt bằng thêm (tick kịch bản) · Thêm cửa (icon); "▸ Nâng cao": kích thước / cos / tên hình / mã cửa,
+  bố trí + khoảng cách, mỗi hình một khung, đặt vào khung, cấu tạo sàn / trần (lớp, dày) + sàn KC + len + phào, Dim / Cửa / Dầm / Trần từng mặt cắt, mẫu ký hiệu, "Vẽ lại cả
+  nét đã sửa tay". Bộ vừa tạo tự chọn ký hiệu hướng nhìn → panel hiện ngay. Bảng `RoomDeployDialog` + từ khóa B / N xóa; quản lý mẫu (nhân bản, mặc định, nhập, xuất, xóa) ở
+  danh sách Mẫu phòng trên tab Triển khai.
+- Trích đoạn nhanh (`TPA_CALLOUT`): 2 góc → điểm đặt; tỷ lệ / ký hiệu = lần trước (đổi ở mini panel khung / viền như B6c) — không hỏi tỷ lệ, ký hiệu mỗi lần.
+
+**Kết quả V6 (06/12, nhánh `claude/v6-trien-khai`, nền V4 PR #79):**
+
+| Phần | Đã làm |
+| --- | --- |
+| Mặt bằng đã quét (V6-3 / 4 / 7) | Core `PlanScans` (NOD `TPA_PLAN_SCANS`, `tpa.planscans` v1): quét = 2 góc → "Tầng của mặt bằng này (1–N hoặc cos)" gợi ý tầng chưa quét thấp nhất → điểm gốc. Lệnh mặt cắt / mặt đứng / Mặt bằng liệt kê mặt bằng đã quét: gõ "1,3", `*` = tất cả, Enter = như lần trước (nhớ trên máy), Q = quét thêm; chưa có mặt bằng nào → quét luôn (Enter = bỏ, cách cũ theo lưới). Khung mặt bằng tầng cũ tự là mặt bằng đã quét (gốc = gốc lưới). Dữ liệu không đọc được → báo, KHÔNG ghi đè |
+| Mặt cắt nhanh (V6-2) | Bấm nhiều điểm, Space = xong (mặt đứng 2 điểm); `SectionPaths.Orthogonalize` nắn đoạn sau song song / vuông góc đoạn đầu; hình tạm cam giữ tới khi bấm phía nhìn. `SectionView.Path` / `PlanIds`; ký hiệu cắt vẽ cả đường gãy (polyline trong block tool, đoạn đậm hai bên mỗi chỗ gãy); MOVE / ROTATE / SCALE / MIRROR ký hiệu → đường cắt đi theo (đỉnh cục bộ qua `BlockTransform`). Đường gãy luôn dùng ký hiệu tool (block động công ty không vẽ được chỗ gãy) |
+| Cấu kiện theo mặt bằng (V6-3 / 5) | Mỗi mặt bằng chọn: cấu kiện tool / xref có tâm trong khung, dời theo (gốc mặt bằng chứa đường cắt − gốc mặt bằng đó); cấu kiện tự do (không tầng) đứng ở cos mặt bằng; nét CAD theo layer đã pick của nền đối tác → khối tường (`RawPlanSolids`: vùng kín giữa nét, dày 40–600, cửa theo mẫu block đã hỏi: trên đầu cửa / dưới bậu) + cột. Vạch cos = tầng của các mặt bằng chọn. Đọc một lần mỗi lượt vẽ |
+| Mặt bằng (V6-6) | Nút **Mặt bằng** (tab Triển khai, ribbon) = `TPA_SCENARIO_VIEW`: chọn mặt bằng → mini panel tick kịch bản (nhớ trên máy; ⚙ hoặc gõ K = bảng Kịch bản rồi hỏi lại) hiện trong lúc hỏi góc trái dưới → mỗi (kịch bản × mặt bằng) một bản chép, cột = mặt bằng (thấp → cao), hàng = kịch bản. `ScenarioView.PlanScanId`: vùng chép = khung quét, gốc = điểm gốc, tên theo mặt bằng ("Cos +3.300" nếu cos tự do). Không đặt sẵn khung (V9). Mở từ khối kịch bản trên tab (chọn tầng + khung) vẫn như cũ |
+| Triển khai phòng không bảng (V6-8) | Xóa `RoomDeployDialog` + `RoomDeployPreview` + từ khóa B; dòng lệnh chỉ hiện `[C Chọn]` (N chỉ lại layer đối tác, T thêm ô cửa vẫn gõ được — ẩn). Phòng trống → tường bao theo kiểu lần trước, không hỏi. Bộ vừa tạo tự chọn ký hiệu hướng nhìn → mini panel hiện ngay. C chọn khung có sẵn → panel Thiết lập bộ |
+| Panel Thiết lập bộ | Mini panel ký hiệu hướng nhìn: 4 ô hướng + mẫu ký hiệu như cũ + nút **Thiết lập bộ** + icon **Thêm ô cửa**. Thiết lập bộ (`TPA_ROOM_DEPLOY_SETTINGS`) = panel đọc mô hình như bảng cũ (cùng ViewModel): Mẫu (chọn = áp, icon Lưu = lưu mẫu, tên phòng mới) · Phòng · Cấu tạo sàn / trần · Mặt cắt (Dim / Cửa / Dầm / Trần từng hình) · Mặt bằng thêm · Kích thước, cos, bố trí · Khổ giấy · Cửa trong phòng · Vẽ lại cả nét đã sửa tay. Đổi ô / Enter = áp ngay (`TPA_ROOM_DEPLOY_APPLY`, một bước UNDO). AI chọn: Mẫu + Mặt bằng thêm nằm trong Thiết lập bộ (không ở lớp ngoài) vì áp mẫu cần đọc mô hình trong lệnh |
+| Mẫu phòng trên tab | Nhân bản (icon trên dòng), Nhập / Xuất (icon cạnh danh sách), xóa, chọn = mẫu dùng — chuyển từ bảng cũ |
+| Trích đoạn nhanh | 2 góc → điểm đặt; tỷ lệ = trích đoạn gần nhất trong bản vẽ (chưa có: mặt bằng ÷ 4), ký hiệu tự đánh số; đổi ở mini panel khung tên |
+| Để chặng sau | Gõ Q / số mặt bằng là chữ (không bấm chuột được như từ khóa); mặt bằng quét xoay góc (chỉ khung thẳng theo WCS); nét CAD đối tác chỉ có tường + cột (dầm / sàn chưa); đường cắt gãy qua nhiều mặt bằng khác gốc lấy gốc của mặt bằng chứa điểm đầu; panel Thiết lập bộ chưa có xem trước hình (xem thẳng trên bản vẽ) |
+
+## 5. Ràng buộc phải gỡ (V1) — đã tìm 06/12
+
+| Chỗ (module) | Đang chặn | Sau V1 |
+| --- | --- | --- |
+| Components `BeamCommands.cs:368`, `ColumnCommands.cs:134 / 290` | "chưa có lưới trục có cả trục dọc và trục ngang" (theo lưới) | Không lưới → báo nhẹ, chuyển sang đặt tự do |
+| Interior `RoomCommands.cs:39`, `RoomBuilderService.cs:135` | "chưa có tường — vẽ tường khép kín trước" | Nhận nét CAD / polyline / xref làm biên (dùng `RegionFinder`, FaceLines nét) |
+| Project `ProjectCommands.GridAxis.cs:46` | "chưa có lưới trục — tạo lưới trước" | Thêm trục tự do → tạo lưới mới |
+| Project `ProjectCommands.Views.cs:38 / 145 / 343` | "chưa có tầng" (mặt cắt, mặt đứng, trích đoạn) | Vẽ theo cos gõ tay / mặc định |
+| Project `ProjectCommands.Scenarios.cs:92 / 103`, `ScenarioRenderer.cs:84` | "chưa có mặt bằng tầng" | Quét vùng (câu 7) |
+| Project `ProjectCommands.XrefNormalize.cs:323` | "file tổng chưa có tầng" | Chuẩn hóa không cần tầng; tầng gán khi cần |
+| Project `ProjectCommands.CeilingDraw.cs:267` | "Chưa có mặt bằng phòng — Triển khai phòng trước" | Vẽ trần trên mặt bằng bất kỳ |
+| Project `ProjectCommands.Annotations.cs:183` | "chưa có lưới trục / mặt bằng" (dim tự động) | Dim theo hình quét được, không trục thì bỏ hàng trục |
+| Walls `CadEdits.cs:485`, `Corner.cs:107`, `Openings.cs:51`, `Split.cs:37`, `FromPartnerDoors.cs:108` | "chưa có tường TP-Arch" | Lệnh sửa tường chạy được trên nét CAD (như lệnh AutoCAD gốc) hoặc báo nhẹ, không chặn việc khác |
+| Sheets `SheetsCommands.cs:226` | "chưa có khung bản vẽ nào" | Tạo khung ngay trong lệnh |
+| Grid `GridAxisSync` (`GridAxisSyncResult.Refused` → vẽ thẳng lại) | Sửa trục bị từ chối → tool tự kéo về | Giữ đúng hình người sửa (mục 29 "Tự do tuyệt đối") |
+| Đối tượng mới luôn gắn tầng đang vẽ (`CurrentLevel`) | Cao / cos theo tầng bắt buộc | Tầng trống = tự do (câu 4); renderer chấp nhận `LevelId` rỗng |
+
+**Kết quả V1 (06/12, nhánh `claude/v1-go-rang-buoc`):**
+
+| Chỗ | Đã làm |
+| --- | --- |
+| Lưới (`GridAxisEditSync.MarkHandShapes`) | Sửa trục lưới không nhận (xoay riêng, lật, dời trục cung…) → nét GIỮ đúng hình người sửa (cờ Hand), lưới không đổi; câu báo "giữ hình bạn sửa, lưới không đổi" |
+| Mặt cắt / mặt đứng (`CreateVerticalView`) | Bỏ chặn "chưa có tầng"; vạch cos theo ⚙ (`ProjectRules.EffectiveLevels` — chỉ vẽ, không ghi tầng) |
+| Ghi cos (`LevelMarkCommand`) | Chưa có tầng → cos tự do: `LevelMark.LevelId` rỗng, `Offset` = cos tuyệt đối, phím C gõ số; sửa chữ cos của ký hiệu tầng đã xóa / tự do → giữ số người sửa |
+| Cột / dầm theo lưới | Không lưới → đặt cột / vẽ dầm tự do |
+| Vẽ trục | Không lưới → mở bảng vẽ lưới |
+| Đặt phòng | Không có / chưa khép tường tool → biên theo nét CAD quanh điểm bấm (`Editor.TraceBoundary`, biên cố định) |
+| Chuẩn hóa xref | File tổng chưa có tầng → không hỏi tầng, xref "chưa gán tầng" |
+| Để chặng sau (không vá tạm): kịch bản bản vẽ + khung mặt bằng tầng (`Scenarios`, `PlanView`) → V6 Mặt bằng quét / V2 bỏ khung tầng; vẽ trần cần bộ triển khai, dim tự động cần lưới / khung tầng → V6 / V8; danh mục bản vẽ rỗng → V9; lệnh sửa tường khi bản vẽ chưa có tường tool chỉ báo "chưa có tường" (không có gì để sửa — không phải ràng buộc) | |
+
+Danh sách này là điểm bắt đầu — V1 grep lại toàn bộ thông báo "chưa có / trước" + chỗ tự hoàn tác trước khi sửa (AGENTS "sửa lỗi = tìm gốc", "một lỗi sửa lần hai → liệt kê hết").
+
+## 6. Chức năng sẽ làm (mô tả của người dùng — giữ để làm đúng ý)
+
+- **Vẽ lưới nhanh** (V4): bảng giữa màn hình gọn (dùng lại `GridDialog`) chỉ để nhập số → vẽ ra lưới thật; bóng trục, đoạn thò… chuyển ra mini panel khi chọn lưới / trục;
+  bỏ "gắn tại đâu, phương". Vẽ xong là của người dùng — tool không can thiệp. Chọn trục → dim ảo gõ số như vẽ tường (câu 6).
+- **Quét lưới** (V4): quét lưới CAD có sẵn → thành chuẩn tool (dùng lại "Trục từ nét CAD" / chuẩn hóa trục xref) → thao tác được bằng mini panel.
+  - **Nhập vào lưới cạnh** (người dùng chốt 06/12): vùng quét có CẢ trục / bóng của một lưới tool đang có + nét CAD mới → nét mới nhập chung vào lưới đó, không qua bảng:
+    nét song song một dãy → trục tiếp của dãy (sau trục cuối: tên đánh tiếp E → F; trước trục đầu: tên tiếp + dời điểm gắn; giữa hai trục: trục phụ "Ba"), trục cắt
+    tự kéo dài ôm tới; nét trùng trục đã có bỏ qua; nét cung → nhóm mới trong lưới đó. Nét XIÊN (ảnh 06/12) → nhóm mới (một nét cũng thành nhóm) cùng khối với
+    các nhóm lệch ≥ 45°: trục xiên kéo dài cắt qua chúng, chúng kéo dài ôm tới trục xiên; đoạn thò = đoạn thò chung / sin góc cắt → bóng thẳng hàng bóng trục vuông góc; tên
+    theo dãy gần cùng phương nhất (A–E → F, G, H theo chiều tăng tên). Lưới Riêng → chỉ lưới đó; Đồng bộ → lưới chung + mọi lưới Đồng bộ.
+    Quét CHỈ nét mới → lưới riêng mới như trước (bảng gợi ý nhóm). Core `GridCurves.Absorb`.
+- **Lưới đã lưu** (V4): quét / vẽ lưới → tool ghi lại; tab hiện thẻ xem trước nhỏ; 2 click (thẻ → điểm trên bản vẽ) vẽ lại ở bản vẽ này hoặc bản vẽ khác.
+- **Bảng cao độ** (V4): như lưới — vẽ nhanh trục cos trên mặt cắt / mặt đứng, hoặc làm nguồn cho nút gạt Đồng bộ của mặt bằng / mặt cắt.
+- **Mặt cắt nhanh** (V6): bấm nút → bấm các điểm đường cắt (thẳng / gãy) → chọn hướng nhìn → Space → mini panel: quét 1 hay nhiều mặt bằng (mỗi mặt bằng = một tầng),
+  trục + cos gõ tay hoặc **Nạp từ Trục & Cos** → bấm đặt → ra mặt cắt; ký hiệu cắt hiện trên mặt bằng; chỉnh sâu (ký hiệu, cos…) trên mini panel ký hiệu cắt. Dùng lại
+  `SectionCutter`, luật mặt cắt phòng (mục 30), ký hiệu cắt I7b / I8d. Mặt đứng, trích đoạn (mặt bằng / mặt đứng / mặt cắt) theo cùng nhịp.
+- **Mặt bằng** (V6): câu 7. Không cần tầng, không cần khung; bản chép ghim chỗ người dùng dời (mục 29).
+- **Triển khai phòng** (V6): câu 8. Thuật toán giữ nguyên (`RoomDeployLayout`, `RoomDeployRules`, `SectionCutter`…); chỉ đổi đường vào + chuyển bảng vào mini panel.
+- **Template dự án** (V5): câu 5. Nhóm: layer + nét, vật liệu + hatch, chữ + dim, ký hiệu + tag, kiểu tường / cửa / cấu kiện, mẫu triển khai, khung tên. Không gồm thông tin
+  dự án, hình đã vẽ. Không nạp → không ảnh hưởng gì.
+- **Khung tên** (V9): khung tool tạo → mini panel có nút **Lấy thông tin dự án** (Riêng / Đồng bộ); mỗi khung sửa độc lập; thông tin dự án trống không ảnh hưởng.
+- **Chuẩn hóa** (V7): kế thừa chuẩn hóa xref (mở → pick nét / hatch / block mẫu → ghi dữ liệu) cho xref, block (mở bằng BEDIT / REFEDIT) và nét CAD ngay trong bản vẽ. Không
+  bắt buộc; đối tượng chưa chuẩn vẫn dùng được mọi công cụ.
+- **Tag / ký hiệu** (V8): mỗi nút một chức năng; mẫu ký hiệu chọn như kiểu cửa của triển khai phòng (mini panel → Thư viện → pick mẫu là đối tượng trong CAD, lưu vào tool).
+- **Thống kê, Xuất bản, Đối tác** (V9): quy hoạch lại theo cùng định lý, chức năng làm sau.
+
+## 7. Giữ chức năng cũ không hỏng
+
+- Mỗi chặng một PR; người dùng thử (mục F) xong mới qua chặng sau. Chặng dời giao diện KHÔNG đổi logic lệnh.
+- **Bảng lệnh → chỗ bấm** (V2): Core `CommandPlacements` (lệnh → tab / nhóm / mini panel) + test: lệnh có nút ribbon / phím tắt mà không có chỗ bấm → đỏ; một lệnh hai chỗ
+  bấm cùng loại → đỏ (chặn nút trùng, nằm lung tung).
+- Không xóa dữ liệu cũ: bản vẽ cũ (tầng, khung tầng, kịch bản…) vẫn đọc được; thứ không còn nút vẫn ⟳ được.
+- Tốc độ (mục 33) đo ở mỗi chặng có đụng vẽ.
+
+## 8. Lộ trình
+
+| Chặng | Nội dung | Nghiệm thu |
+| --- | --- | --- |
+| V0 | Spec này, ADR-0025, AGENTS mục 34, plan, glossary | Người dùng duyệt PR |
+| V1 | Gỡ ràng buộc mục 5: vẽ được trên bản vẽ trống; không tự hoàn tác lưới; tầng tùy chọn | Bản vẽ NEW trống: mọi nút vẽ / triển khai chạy, không câu "phải … trước" |
+| V2 | Thanh icon 7 ô, gom tab Vẽ / Triển khai / Thống kê, hàng Sửa chung, bỏ Quy trình + ô tầng; bảng lệnh → chỗ bấm + test; từ khóa `[Lưới/Nét]` (sau khi thử chữ có dấu) | Mọi lệnh cũ có đúng một chỗ bấm; không lăn chuột |
+| V3 | Mini panel hai lớp cho mọi đối tượng; chuyển kiểu / tick / nút sửa từ tab vào panel; nhớ lần trước | Không nút trùng tab ↔ panel |
+| V4 | Trục & Cos mới (vẽ lưới gọn, quét lưới, lưới đã lưu 2 click, dim ảo trục, mini panel lưới, bảng cao độ + trục cos MC / MĐ) | Lưới vẽ xong sửa tự do bằng AutoCAD, tool không kéo về |
+| V6 | Triển khai tự do: Mặt bằng (câu 7), Mặt cắt / Mặt đứng / Trích đoạn nhanh, Triển khai phòng (câu 8, kể cả mặt bằng chưa chuẩn) | Triển khai phòng cũ cho kết quả y như trước |
+| V5 | Dự án: thông tin tùy chọn + Template dự án (câu 5) | Nạp template vào bản vẽ khác đúng nhóm tick |
+| V7 | Chuẩn hóa mở rộng: xref / block / nét CAD | Chuẩn hóa xref cũ chạy y như trước |
+| V8 | Chú thích: Cos / Dim / Tag / Ký hiệu, thư viện pick mẫu CAD | |
+| V9 | Thống kê, Xuất bản (khung tên lấy thông tin dự án), Đối tác | |
+
+## 9. Câu hỏi còn mở (hỏi khi tới chặng)
+
+- ~~V2: tên ngắn cho từng nhóm / icon mới; tab Triển khai có thu gọn nhóm Chú thích không~~ — AI tự chọn, xem "Kết quả V2" (người dùng đổi ý → sửa bảng `CommandPlacements`).
+- ~~V4: bảng vẽ lưới giữ những ô nào; nhiều lưới đã lưu thì sắp xếp ra sao~~ — đã chốt V4-2, V4-3 (mục 4).
+- ~~V6: mặt cắt nhanh — đường cắt gãy nhiều đoạn; quét nhiều mặt bằng thì thứ tự tầng theo thứ tự quét hay theo cos~~ — đã chốt V6-2, V6-4 (mục 4).
+- V7: block chuẩn hóa — sửa trong BEDIT hay REFEDIT tại chỗ.

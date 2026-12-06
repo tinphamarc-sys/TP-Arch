@@ -45,16 +45,10 @@ namespace TPArch.Module.Walls.ViewModels
         {
             FlipCommand = new RelayCommand(() => Raise(new WallQuickPatch { Flip = true }));
             DeleteCommand = new RelayCommand(() => Raise(new WallQuickPatch { Delete = true }), () => _isEdit);
-            SplitCommand = new RelayCommand(() => SplitRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
-            MergeCommand = new RelayCommand(() => MergeRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
-            FilletCommand = new RelayCommand(() => FilletRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
-            CopyCommand = new RelayCommand(() => CommandRequested?.Invoke(this, WallCommandNames.Copy), () => _isEdit);
-            ArrayCommand = new RelayCommand(() => CommandRequested?.Invoke(this, WallCommandNames.Array), () => _isEdit);
-            ExplodeCommand = new RelayCommand(() => CommandRequested?.Invoke(this, WallCommandNames.Explode), () => _isEdit);
             CommitOffsetCommand = new RelayCommand(CommitOffset);
             CommitHeightCommand = new RelayCommand(CommitHeight);
             CommitShellCommand = new RelayCommand(CommitShell);
-            TypesCommand = new RelayCommand(() => TypesRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
+            TypesCommand = new RelayCommand(() => TypesRequested?.Invoke(this, EventArgs.Empty)); // lúc vẽ cũng mở được (V3)
             WallsRuntime.SnapStepChanged += (sender, args) => OnPropertyChanged(nameof(Step));
         }
 
@@ -64,23 +58,22 @@ namespace TPArch.Module.Walls.ViewModels
         /// <summary>Người dùng bấm "⚙" cạnh kiểu tường (mở bảng kiểu).</summary>
         public event EventHandler? TypesRequested;
 
-        /// <summary>Người dùng bấm "✂ Tách đoạn" (lệnh tách tường đang sửa — đoạn tách ra đổi kiểu riêng).</summary>
-        public event EventHandler? SplitRequested;
-
-        /// <summary>Người dùng bấm "⧉ Gộp" (gộp tường đang sửa với tường nối đầu nó).</summary>
-        public event EventHandler? MergeRequested;
-
-        /// <summary>Người dùng bấm "◠ Bo / vát góc".</summary>
-        public event EventHandler? FilletRequested;
-
-        /// <summary>Người dùng bấm nút lệnh theo nhịp AutoCAD (Chép, Mảng — áp cho tường đang sửa): tên lệnh TPA_….</summary>
-        public event EventHandler<string>? CommandRequested;
-
-        public ICommand CopyCommand { get; }
-
-        public ICommand ArrayCommand { get; }
-
-        public ICommand ExplodeCommand { get; }
+        /// <summary>
+        /// Tự trim giao khi vẽ / sửa tường (chung cả bản vẽ, nhớ trên máy — <c>walls.autoJoin</c>). Trước ở tab Tường; V3 06/12 vào "▸ Nâng cao" của panel tường
+        /// (một chỗ). Lệnh Trim giao (hàng Sửa) vẫn có từ khóa bật / tắt.
+        /// </summary>
+        public bool AutoJoin
+        {
+            get => WallsRuntime.AutoJoin;
+            set
+            {
+                if (WallsRuntime.AutoJoin != value)
+                {
+                    WallsRuntime.AutoJoin = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
 
         /// <summary>Chú thích rê chuột "Tên · gõ tắt" (host gán mỗi lần hiện bảng; XAML bind <c>Tips[TPA_…]</c>).</summary>
         public IReadOnlyDictionary<string, string> Tips
@@ -287,12 +280,6 @@ namespace TPArch.Module.Walls.ViewModels
 
         public ICommand DeleteCommand { get; }
 
-        public ICommand SplitCommand { get; }
-
-        public ICommand MergeCommand { get; }
-
-        public ICommand FilletCommand { get; }
-
         public ICommand CommitOffsetCommand { get; }
 
         public ICommand CommitHeightCommand { get; }
@@ -307,6 +294,7 @@ namespace TPArch.Module.Walls.ViewModels
             try
             {
                 IsEdit = isEdit;
+                OnPropertyChanged(nameof(AutoJoin)); // có thể vừa đổi bằng lệnh Trim giao (từ khóa D)
                 string keep = typeId ?? string.Empty;
                 List<WallTypeItem> items = types.Select(t => new WallTypeItem(t, materials)).ToList();
                 if (!Types.Select(t => t.Signature).SequenceEqual(items.Select(t => t.Signature)))

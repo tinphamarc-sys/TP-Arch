@@ -49,6 +49,20 @@ namespace TPArch.Module.Project.Commands
                 }
                 else
                 {
+                    // V6-6: nút Mặt bằng — chọn mặt bằng đã quét → tick kịch bản trên mini panel → điểm đặt. Chưa quét mà Enter → cách cũ (tầng + khung).
+                    ProjectSettings scanSettings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                    PlanChoice planChoice = AskPlans(ed, db, project, scanSettings, "mặt bằng");
+                    if (planChoice.Cancelled)
+                    {
+                        return;
+                    }
+
+                    if (planChoice.Plans.Count > 0)
+                    {
+                        CreateScanScenarios(ed, db, service, project, scanSettings, planChoice.Plans, templates);
+                        return;
+                    }
+
                     List<ViewTemplate>? picked = AskTemplates(ed, templates);
                     if (picked is null)
                     {
@@ -215,41 +229,133 @@ namespace TPArch.Module.Project.Commands
             });
         }
 
+        /// <summary>
+        /// Mặt bằng từ MẶT BẰNG ĐÃ QUÉT (V6-6): mini panel tick kịch bản hiện trong lúc hỏi góc trái dưới (K / ⚙ = bảng Kịch bản rồi hỏi lại) → mỗi (kịch bản × mặt bằng) một bản
+        /// chép, cột = mặt bằng (thấp → cao), hàng = kịch bản. Không đặt sẵn vào khung.
+        /// </summary>
+        private static void CreateScanScenarios(Editor ed, Database db, ProjectService service, ProjectModel project, ProjectSettings settings, List<PlanScan> plans,
+            List<ViewTemplate> templates)
+        {
+            List<PlanScan> ordered = PlanScans.Ordered(plans, project.Levels);
+            List<ViewTemplate> chosen;
+            Point3d corner;
+            using (var panel = new ScenarioPickPanel(ordered.Count))
+            {
+                while (true)
+                {
+                    panel.Show(templates);
+                    var options = new PromptPointOptions($"\nGóc trái dưới bản vẽ đầu tiên ({ordered.Count} mặt bằng xếp sang phải, kịch bản xếp xuống dưới)")
+                    {
+                        AppendKeywordsToMessage = true,
+                    };
+                    options.Keywords.AddKey(ScenarioPickPanel.TemplatesKeyword, "K", "Kịch bản");
+                    PromptPointResult result = ed.GetPoint(options);
+                    if (result.Status == PromptStatus.Keyword)
+                    {
+                        panel.Hide();
+                        templates = EditTemplates(ed, db, service, project) ?? templates;
+                        continue;
+                    }
+
+                    if (result.Status != PromptStatus.OK)
+                    {
+                        return;
+                    }
+
+                    var ids = panel.CheckedIds;
+                    chosen = ids.Select(id => ScenarioRules.Find(templates, id)).Where(t => t != null).Select(t => t!).ToList();
+                    if (chosen.Count == 0)
+                    {
+                        ed.WriteMessage("\nTP-Arch: tick ít nhất một kịch bản trên bảng nhỏ.");
+                        continue;
+                    }
+
+                    corner = result.Value.TransformBy(ed.CurrentUserCoordinateSystem);
+                    break;
+                }
+            }
+
+            double scale = ordered.Max(p => LevelScales.Of(project, settings, p.LevelId));
+            double textHeight = SettingsRules.TextHeight(LevelScales.With(settings, scale));
+            double width = ordered.Max(p => p.MaxX - p.MinX);
+            double height = ordered.Max(p => p.MaxY - p.MinY);
+            double titleReserve = textHeight * 8; // tên bản vẽ + tỷ lệ dưới khung quét
+            double cellWidth = width + Math.Max(5000, width * 0.3);
+            double cellHeight = height + titleReserve + Math.Max(5000, height * 0.3);
+            var start = new Vector2(corner.X, corner.Y);
+            var warnings = new List<string>();
+            int created = 0;
+            ViewUpdater.Prepare(db, project, warnings);
+            db.Run(tr =>
+            {
+                var renderer = new ViewRenderer(tr, db, settings, project);
+                for (int row = 0; row < chosen.Count; row++)
+                {
+                    for (int column = 0; column < ordered.Count; column++)
+                    {
+                        PlanScan plan = ordered[column];
+                        Vector2 cell = start + ScenarioRules.CellOffset(row, column, cellWidth, cellHeight) + new Vector2(0, titleReserve);
+                        Vector2 at = cell - (plan.Min - plan.Origin); // khung quét đặt góc trái dưới tại ô
+                        double levelScale = LevelScales.Of(project, settings, plan.LevelId);
+                        var view = new ScenarioView
+                        {
+                            TemplateId = chosen[row].Id,
+                            LevelId = plan.LevelId,
+                            PlanScanId = plan.Id,
+                            Scale = Math.Abs(levelScale - scale) < 1e-9 ? 0 : scale,
+                        };
+                        renderer.CreateScenario(view, chosen[row], at.ToPoint3d());
+                        created++;
+                    }
+                }
+
+                warnings.AddRange(renderer.Warnings);
+            });
+
+            ed.WriteMessage($"\nTP-Arch: đã tạo {created} mặt bằng ({chosen.Count} kịch bản × {ordered.Count} mặt bằng đã quét)."
+                + " Sửa mô hình rồi bấm ⟳ là các bản vẽ chép lại.");
+            TPArch.UI.Feedback.Toasts.Success($"Đã tạo {created} mặt bằng", "plan");
+            PrintWarnings(ed, warnings);
+        }
+
+        /// <summary>Bảng kịch bản giữa màn hình → lưu + vẽ lại mọi bản vẽ theo kịch bản. Hủy → null; lưu → danh sách mới.</summary>
+        private static List<ViewTemplate>? EditTemplates(Editor ed, Database db, ProjectService service, ProjectModel? project = null)
+        {
+            List<ViewTemplate> templates = db.Run(tr => ViewTemplateStore.Read(tr, db, out _));
+            Dictionary<string, int> usage = db.Run(tr => ViewReader.All(tr, db).Scenarios
+                .GroupBy(s => s.View.TemplateId).ToDictionary(g => g.Key, g => g.Count()));
+            string select = service.PendingTemplate;
+            service.PendingTemplate = string.Empty;
+
+            var dialog = new ViewTemplatesDialog(new ViewTemplatesDialogViewModel(templates, usage, select));
+            if (AcApp.ShowModalWindow(dialog) != true || dialog.Result is null)
+            {
+                return null;
+            }
+
+            List<ViewTemplate> result = dialog.Result;
+            project ??= service.GetCurrent();
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            var warnings = new List<string>();
+            ViewUpdater.Prepare(db, project, warnings);
+            int views = db.Run(tr =>
+            {
+                ViewTemplateStore.Write(tr, db, result);
+                return ViewUpdater.UpdateAll(tr, db, project, settings, warnings).Plans;
+            });
+            DeploySheetSync.Sync(db); // khung tên bộ triển khai đi theo hình (B6)
+
+            ed.WriteMessage($"\nTP-Arch: đã lưu {result.Count} kịch bản, vẽ lại {views} khung nhìn.");
+            PrintWarnings(ed, warnings);
+            service.RaiseChanged();
+            return result;
+        }
+
         /// <summary>Bảng kịch bản giữa màn hình → lưu vào bản vẽ + vẽ lại mọi bản vẽ theo kịch bản.</summary>
         [CommandMethod(ProjectCommandNames.ViewTemplates)]
         public void ViewTemplatesCommand()
         {
-            Run("sửa kịch bản bản vẽ", (doc, ed, service) =>
-            {
-                Database db = doc.Database;
-                List<ViewTemplate> templates = db.Run(tr => ViewTemplateStore.Read(tr, db, out _));
-                Dictionary<string, int> usage = db.Run(tr => ViewReader.All(tr, db).Scenarios
-                    .GroupBy(s => s.View.TemplateId).ToDictionary(g => g.Key, g => g.Count()));
-                string select = service.PendingTemplate;
-                service.PendingTemplate = string.Empty;
-
-                var dialog = new ViewTemplatesDialog(new ViewTemplatesDialogViewModel(templates, usage, select));
-                if (AcApp.ShowModalWindow(dialog) != true || dialog.Result is null)
-                {
-                    return;
-                }
-
-                List<ViewTemplate> result = dialog.Result;
-                ProjectModel project = service.GetCurrent();
-                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                var warnings = new List<string>();
-                ViewUpdater.Prepare(db, project, warnings);
-                int views = db.Run(tr =>
-                {
-                    ViewTemplateStore.Write(tr, db, result);
-                    return ViewUpdater.UpdateAll(tr, db, project, settings, warnings).Plans;
-                });
-                DeploySheetSync.Sync(db); // khung tên bộ triển khai đi theo hình (B6)
-
-                ed.WriteMessage($"\nTP-Arch: đã lưu {result.Count} kịch bản, vẽ lại {views} khung nhìn.");
-                PrintWarnings(ed, warnings);
-                service.RaiseChanged();
-            });
+            Run("sửa kịch bản bản vẽ", (doc, ed, service) => EditTemplates(ed, doc.Database, service));
         }
 
         /// <summary>Liệt kê kịch bản, hỏi số (vd. "1,3" hoặc "*"). Hủy → null.</summary>

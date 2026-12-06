@@ -10,11 +10,20 @@
 | Dự án, thông tin dự án | `ProjectModel`, `ProjectInfo` | Core `Project/`, module `Project`, spec `project/README.md` |
 | File đối tác, nền đối tác (mặt bằng CAD chưa có dữ liệu BIM) | `PartnerBaseSettings`, `PartnerRooms`, `RoomDeploy.PartnerBase`, block `TPA_TK_NEN_DOI_TAC` | spec `project/partner-base.md` |
 | Ô cửa tự thêm (nền đối tác, ô cửa không có block) | `PartnerManualOpening`, lệnh `TPA_PARTNER_OPENING_ADD` / từ khóa T của Triển khai phòng | spec `project/partner-base.md` "Ghi chú N2b" |
+| Vẽ trước, định nghĩa sau; vẽ tự do | AGENTS mục 34, ADR-0025 | spec `ui/free-drawing.md` |
+| Template dự án (lưu / nạp thiết lập chung sang dự án khác) | (V5) dùng lại `ProjectPackage` | spec `ui/free-drawing.md` câu 5 |
+| Lưới đã lưu (thẻ xem trước, 2 click vẽ lại) | (V4) | spec `ui/free-drawing.md` mục 6 |
+| Quét lưới (lưới CAD → chuẩn tool) | (V4) dùng lại Trục từ nét CAD; quét cả lưới cũ + nét mới = nhập chung (`GridCurves.Absorb`) | spec `ui/free-drawing.md` mục 6 |
+| Chuẩn hóa (xref / block / nét CAD) | (V7) mở rộng `TPA_XREF_NORMALIZE` | spec `ui/free-drawing.md`, `project/xref-normalize.md` |
+| Hàng Sửa chung (tab Vẽ) | nhóm `draw.edit` của `CommandPlacements` (▸ mặc định đóng, nhớ `palette.group.draw.edit.open`) | spec `ui/free-drawing.md` câu 2 |
+| Bảng lệnh → chỗ bấm | Core `TPArch.Core.Palette.CommandPlacements` (`Buttons` + `Elsewhere`), test `CommandPlacementsTests` / `CommandPlacementsRepoTests` | spec `ui/free-drawing.md` mục 7 |
+| Tab ghép (Vẽ, Triển khai, Thống kê) | Host `PaletteHost.ComposedTabs` + UI `TPArch.UI.Shell.CommandBar` | spec `ui/free-drawing.md` "Kết quả V2" |
+| Khối (phần có danh sách trên tab ghép: Mẫu phòng, Mặt bằng theo kịch bản, Ký hiệu cos / tag) | `PaletteSectionRegistration`, `ITpaHost.AddPaletteSection` | spec `ui/free-drawing.md` "Kết quả V2" |
 | Hồ sơ dự án (lưu / nạp) | `ProjectPackage` | spec `project/project-package.md` |
 | Tầng | `BuildingLevel` | Core `Project/`, lệnh `TPA_LEVELS_FORM` |
-| Tầng đang vẽ | `CurrentLevel` (module), chip đầu palette | spec `project/working-level.md`, lệnh `TPA_LEVEL_UP` / `TPA_LEVEL_DOWN` |
+| Tầng đang vẽ (ô đầu palette BỎ ở V2 — tầng gán khi cần, ADR-0025) | `CurrentLevel` (module), chip đầu palette | spec `project/working-level.md`; lệnh `TPA_LEVEL_UP` / `TPA_LEVEL_DOWN` (LT / XT) BỎ ở V4 |
 | Cos, cao độ, ký hiệu cos | `LevelMark` (ký hiệu), cao độ tầng `BuildingLevel` | lệnh `TPA_LEVELMARK` |
-| Quy trình 8 bước (tab Dự án) | `WorkflowProgress`, `WorkflowStep` | Core `Project/` |
+| Quy trình 8 bước (tab Dự án) — BỎ ở V2 (ADR-0025) | `WorkflowProgress`, `WorkflowStep` | Core `Project/` |
 | ⚙ Tiêu chuẩn | `ProjectSettings` (lưu trong bản vẽ) | Core `Settings/`, module `Settings`, spec `settings/` |
 | Khung tên | `TitleBlockSettings`, `TitleInfo` | Core `Settings/` |
 | Vật liệu, hatch vật liệu | `MaterialDefinition`, `ConstructionMaterials` | Core `Settings/`, `Hatching/`, `standards/materials.json` |
@@ -28,6 +37,15 @@
 | --- | --- | --- |
 | Lưới trục (cả bộ) | `GridSystem` (v2), `AxisGrid` (v1 cũ) | Core `Grids/`, spec `project/grid-v2.md` |
 | Lưới đã đặt trên bản vẽ | `PlacedGrid` | Core `Grids/` |
+| Lưới riêng / lưới Đồng bộ (nút gạt trên mini panel lưới) | `PlacedGrid.Own` (true = Riêng, mang hệ trục của nó); Đồng bộ = theo `ProjectModel.Grid` | ADR-0026, spec `ui/free-drawing.md` V4-1 |
+| Vẽ lưới (bảng gọn) | lệnh `TPA_GRID_QUICK`, Core `GridQuick`, UI `GridQuickDialog` | spec `ui/free-drawing.md` V4-2 |
+| Lưới đã lưu ★ (thẻ trên tab Trục & Cos) | `PersonalGridLibrary` (file trên máy), lệnh `TPA_GRID_SAVE` / `TPA_GRID_PLACE` | spec `ui/free-drawing.md` V4-3 |
+| Cả dãy (đổi khoảng trục → các trục sau dời theo) | tham số `chain` của `GridAxisEdits.SetGap`, ô `Chain` panel trục | spec `ui/free-drawing.md` câu 6 |
+| Mặt bằng đã quét (vùng mặt bằng + tầng / cos + điểm gốc, nhớ trong bản vẽ) | Core `PlanScan` / `PlanScans`, module `PlanScanStore`, NOD `TPA_PLAN_SCANS` | ADR-0027, spec `ui/free-drawing.md` V6-3 |
+| Đường cắt gãy (mặt cắt bấm nhiều điểm) | `SectionView.Path`, `SectionCut.Path`, Core `SectionPaths` | ADR-0027, spec `ui/free-drawing.md` V6-2 |
+| Thiết lập bộ (panel thay bảng Triển khai phòng) | `DeploySettingsPanelHost`, `DeploySettingsQuickPanel`, lệnh `TPA_ROOM_DEPLOY_SETTINGS` / `TPA_ROOM_DEPLOY_APPLY` | ADR-0027, spec `ui/free-drawing.md` V6-8 |
+| Trục cos (nét cao độ mỗi tầng trên mặt cắt / mặt đứng) | Core `LevelAxis`, module `LevelAxes`, lệnh `TPA_LEVEL_AXIS` | ADR-0026, spec `ui/free-drawing.md` V4-4 |
+| Bảng cao độ (= bảng tầng & cao độ) | lệnh `TPA_LEVELS_FORM`, `LevelsDialog` | module `Project` |
 | Một trục (block `TPA_TRUC_…`) | `GridAxisObjects` | ADR-0012, lệnh `TPA_GRID_AXIS` |
 | Bóng trục, ký hiệu trục (vòng tròn tên trục) | `GridBubble` (Core), `GridBubbleBlocks` (block `TPA_BONG_TRUC_…`) | ADR-0020 |
 | Bảng lưới | lệnh `TPA_GRID_FORM` | module `Project` |
@@ -128,6 +146,8 @@
 | --- | --- | --- |
 | Palette, thanh icon | `TpaShell`, `PaletteTabIds` | UI `Shell/`, spec `ui/README.md` |
 | Mini panel (bảng nhỏ giữa màn hình) | `QuickPanelWindow` | UI `QuickPanel/` |
+| "▸ Nâng cao" (lớp hai của mini panel) | `TPArch.UI.QuickPanel.PanelMore` (nhớ `panel.<loại>.more`) | spec `ui/free-drawing.md` "Kết quả V3" |
+| Mở bảng kiểu lúc đang vẽ rồi vẽ tiếp | `TPArch.Cad.AutoCAD.CommandResume` | spec `ui/free-drawing.md` "Kết quả V3" |
 | Bảng giữa màn hình | cửa sổ WPF, chân bảng `Tpa.Dialog.Footer` | spec `ui/design-system.md` |
 | Thông báo nhỏ | `Toasts` | UI `Feedback/` |
 | Dòng gợi ý | `HintBar` | UI `Controls/` |

@@ -140,12 +140,7 @@ namespace TPArch.Module.Project.Commands
             Run("ghi cos", (doc, ed, service) =>
             {
                 ProjectModel project = service.GetCurrent();
-                if (project.Levels.Count == 0)
-                {
-                    ed.WriteMessage("\nTP-Arch: chưa có tầng — bấm \"Thiết lập tầng & cao độ\" ở tab Công trình trước.");
-                    return;
-                }
-
+                bool free = project.Levels.Count == 0; // chưa có tầng → cos tự do: gõ số (C), không bắt tạo tầng trước (ADR-0025)
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 var warnings = new List<string>();
@@ -157,17 +152,37 @@ namespace TPArch.Module.Project.Commands
                 {
                     string where = fixedLevel != null ? $"tầng \"{fixedLevel.Name}\"" : "tầng theo khung mặt bằng / tầng đang vẽ";
                     string lech = Math.Abs(offset) > 1e-9 ? $", lệch {offset.ToString("+0;-0", CultureInfo.InvariantCulture)}" : string.Empty;
-                    var options = new PromptPointOptions($"\nĐiểm đặt cos ({where}{lech})")
+                    var options = new PromptPointOptions(free ? $"\nĐiểm đặt cos {ProjectRules.FormatCos(offset)}" : $"\nĐiểm đặt cos ({where}{lech})")
                     {
                         AllowNone = true,
                         AppendKeywordsToMessage = true,
                     };
-                    options.Keywords.AddKey("Offset", "L", "Lệch");
-                    options.Keywords.AddKey("Level", "T", "Tầng");
+                    if (free)
+                    {
+                        options.Keywords.AddKey("Cos", "C", "Cos");
+                    }
+                    else
+                    {
+                        options.Keywords.AddKey("Offset", "L", "Lệch");
+                        options.Keywords.AddKey("Level", "T", "Tầng");
+                    }
+
                     PromptPointResult result = ed.GetPoint(options);
                     if (result.Status == PromptStatus.Keyword)
                     {
-                        if (result.StringResult == "Offset")
+                        if (result.StringResult == "Cos")
+                        {
+                            PromptDoubleResult value = ed.GetDouble(new PromptDoubleOptions("\nCos (mm, vd. 3600 = +3.600, -50 = -0.050): ")
+                            {
+                                DefaultValue = offset,
+                                UseDefaultValue = true,
+                            });
+                            if (value.Status == PromptStatus.OK)
+                            {
+                                offset = value.Value;
+                            }
+                        }
+                        else if (result.StringResult == "Offset")
                         {
                             PromptDoubleResult value = ed.GetDouble(new PromptDoubleOptions("\nLệch so với cos tầng (mm, vd. -50 sàn WC; 0 = đúng cos tầng): ")
                             {
@@ -193,10 +208,12 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     Point3d point = result.Value.TransformBy(ed.CurrentUserCoordinateSystem);
-                    string levelId = fixedLevel?.Id
-                        ?? db.Run(tr => ViewReader.LevelAt(tr, db, project, settings, new Vector2(point.X, point.Y)))
-                        ?? project.CurrentLevel?.Id
-                        ?? project.Levels[0].Id;
+                    string levelId = free
+                        ? string.Empty
+                        : fixedLevel?.Id
+                            ?? db.Run(tr => ViewReader.LevelAt(tr, db, project, settings, new Vector2(point.X, point.Y)))
+                            ?? project.CurrentLevel?.Id
+                            ?? project.Levels[0].Id;
                     var mark = new LevelMark { LevelId = levelId, Offset = offset };
                     db.Run(tr =>
                     {
@@ -205,7 +222,7 @@ namespace TPArch.Module.Project.Commands
                         warnings.AddRange(views.Warnings);
                     });
                     placed++;
-                    ed.WriteMessage($"\n  {ViewRules.MarkText(project, mark)} ({project.Levels.First(l => l.Id == levelId).Name})");
+                    ed.WriteMessage(free ? $"\n  {ViewRules.MarkText(project, mark)}" : $"\n  {ViewRules.MarkText(project, mark)} ({project.Levels.First(l => l.Id == levelId).Name})");
                 }
 
                 if (placed > 0)
@@ -218,7 +235,8 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>
-        /// Trích đoạn: kéo khung vùng trên mặt bằng (2 góc, theo UCS) → tỷ lệ 1:n → ký hiệu → điểm đặt bản phóng to.
+        /// Trích đoạn: kéo khung vùng trên mặt bằng (2 góc, theo UCS) → điểm đặt bản phóng to (V6: không hỏi tỷ lệ / ký hiệu — tỷ lệ = trích đoạn gần nhất trong bản vẽ, chưa có thì
+        /// mặt bằng ÷ 4; ký hiệu tự đánh số; đổi ở mini panel khung tên).
         /// Vẽ khung vùng nét + bóng "TĐn" trên mặt bằng và khung trích đoạn: nét trong vùng phóng (planScale / n), cắt theo vùng,
         /// lưới cắt + dim trục số thật, tên "TRÍCH ĐOẠN TĐn" + "TL 1:n". Cập nhật = chép lại từ mặt bằng.
         /// </summary>
@@ -259,28 +277,11 @@ namespace TPArch.Module.Project.Commands
                 ProjectModel project = service.GetCurrent();
                 string? levelId = db.Run(tr => ViewReader.LevelAt(tr, db, project, settings, center)) ?? project.CurrentLevel?.Id;
                 double planScale = db.Run(tr => new ViewRenderer(tr, db, settings, project).ScaleAtPoint(center)); // tỷ lệ khung lúc tạo = tỷ lệ mặt bằng chứa vùng (lưới — B6c)
-                PromptIntegerResult scale = ed.GetInteger(new PromptIntegerOptions($"\nTỷ lệ trích đoạn 1: (mặt bằng 1:{planScale:0}) ")
-                {
-                    DefaultValue = (int)Math.Max(1, Math.Round(planScale / 4)),
-                    UseDefaultValue = true,
-                    LowerLimit = 1,
-                    UpperLimit = 10000,
-                });
-                if (scale.Status != PromptStatus.OK)
-                {
-                    return;
-                }
-
                 ViewSet existing = db.Run(tr => ViewReader.All(tr, db));
-                string suggested = DetailRules.NextName(existing.Details.Select(d => d.View.Name).Concat(existing.Callouts.Select(x => x.Callout.Name)));
-                PromptResult name = ed.GetString(new PromptStringOptions($"\nKý hiệu trích đoạn <{suggested}>: ") { AllowSpaces = false });
-                if (name.Status != PromptStatus.OK)
-                {
-                    return;
-                }
-
-                string label = string.IsNullOrWhiteSpace(name.StringResult) ? suggested : name.StringResult.Trim();
-                PromptPointResult place = ed.GetPoint("\nĐiểm đặt trích đoạn (tâm bản phóng to — chỗ trống ngoài mặt bằng): ");
+                double lastScale = existing.Details.Select(d => d.View.DetailScale).LastOrDefault(s => s > 0);
+                int detailScale = (int)Math.Max(1, Math.Round(lastScale > 0 ? lastScale : planScale / 4)); // như lần trước (V6) — không hỏi
+                string label = DetailRules.NextName(existing.Details.Select(d => d.View.Name).Concat(existing.Callouts.Select(x => x.Callout.Name)));
+                PromptPointResult place = ed.GetPoint($"\nĐiểm đặt trích đoạn {label} 1:{detailScale} (tâm bản phóng to — chỗ trống ngoài mặt bằng): ");
                 if (place.Status != PromptStatus.OK)
                 {
                     return;
@@ -296,7 +297,7 @@ namespace TPArch.Module.Project.Commands
                     Width = width,
                     Height = height,
                     Angle = angle,
-                    DetailScale = scale.Value,
+                    DetailScale = detailScale,
                     PlanScale = planScale,
                 };
 
@@ -311,7 +312,7 @@ namespace TPArch.Module.Project.Commands
                 });
 
                 ed.WriteMessage(
-                    $"\nTP-Arch: đã tạo trích đoạn {label} tỷ lệ 1:{scale.Value} (phóng {view.Magnification:0.##} lần)."
+                    $"\nTP-Arch: đã tạo trích đoạn {label} tỷ lệ 1:{detailScale} (phóng {view.Magnification:0.##} lần; đổi tỷ lệ / ký hiệu: bấm khung tên của trích đoạn)."
                     + " Sửa mặt bằng / dời khung vùng trích → \"⟳ Cập nhật tất cả\" để vẽ lại trích đoạn.");
                 PrintWarnings(ed, warnings);
             });
@@ -337,13 +338,7 @@ namespace TPArch.Module.Project.Commands
             string what = elevation ? "mặt đứng" : "mặt cắt";
             Run("tạo " + what, (doc, ed, service) =>
             {
-                ProjectModel project = service.GetCurrent();
-                if (project.Levels.Count == 0)
-                {
-                    ed.WriteMessage("\nTP-Arch: chưa có tầng — bấm \"Thiết lập tầng & cao độ\" ở tab Công trình trước.");
-                    return;
-                }
-
+                ProjectModel project = service.GetCurrent(); // chưa có tầng vẫn vẽ: vạch cos theo ⚙ (ProjectRules.EffectiveLevels — ADR-0025)
                 var firstOptions = new PromptPointOptions(elevation
                     ? "\nĐiểm đầu đường nhìn mặt đứng (đặt NGOÀI công trình, song song mặt nhà, trên mặt bằng tầng bất kỳ)"
                     : "\nĐiểm đầu đường cắt trên mặt bằng")
@@ -358,7 +353,9 @@ namespace TPArch.Module.Project.Commands
                 PromptPointResult first = ed.GetPoint(firstOptions);
                 Matrix3d ucs = ed.CurrentUserCoordinateSystem;
                 Vector2 start, end;
+                List<Vector2> path;
                 Point3d sideBase;
+                TransientPreview? drawn = null; // đường cắt đã bấm — giữ tới khi bấm phía nhìn
                 string? axisTitle = null, axisName = null;
                 if (first.Status == PromptStatus.Keyword)
                 {
@@ -380,6 +377,7 @@ namespace TPArch.Module.Project.Commands
                     axisName = picked;
                     axisTitle = SectionRules.AxisTitle(picked);
                     sideBase = pick.Value;
+                    path = new List<Vector2> { start, end };
                 }
                 else
                 {
@@ -388,20 +386,69 @@ namespace TPArch.Module.Project.Commands
                         return;
                     }
 
-                    PromptPointResult second = ed.GetPoint(new PromptPointOptions(elevation ? "\nĐiểm cuối đường nhìn: " : "\nĐiểm cuối đường cắt: ") { BasePoint = first.Value, UseBasePoint = true });
-                    if (second.Status != PromptStatus.OK)
+                    // V6-2: mặt cắt bấm nhiều điểm (đường cắt gãy, đoạn sau tự vuông góc / song song đoạn đầu), Space / Enter = xong; mặt đứng 2 điểm.
+                    var picked = new List<Point3d> { first.Value };
+                    drawn = new TransientPreview();
                     {
+                        while (true)
+                        {
+                            bool needMore = picked.Count < 2;
+                            string message = elevation ? "\nĐiểm cuối đường nhìn: "
+                                : needMore ? "\nĐiểm kế của đường cắt: "
+                                : "\nĐiểm kế (đường cắt gãy) <Space = xong>: ";
+                            PromptPointResult next = ed.GetPoint(new PromptPointOptions(message)
+                            {
+                                BasePoint = picked[picked.Count - 1],
+                                UseBasePoint = true,
+                                AllowNone = !needMore,
+                            });
+                            if (next.Status == PromptStatus.None)
+                            {
+                                break;
+                            }
+
+                            if (next.Status != PromptStatus.OK)
+                            {
+                                drawn.Dispose();
+                                return;
+                            }
+
+                            drawn.Add(new Line(picked[picked.Count - 1].TransformBy(ucs), next.Value.TransformBy(ucs)), TransientPreview.TentativeColor);
+                            picked.Add(next.Value);
+                            if (elevation)
+                            {
+                                break;
+                            }
+                        }
+                    }
+
+                    path = SectionPaths.Orthogonalize(picked.Select(p =>
+                    {
+                        Point3d w = p.TransformBy(ucs);
+                        return new Vector2(w.X, w.Y);
+                    }).ToList());
+                    if (path.Count < 2)
+                    {
+                        drawn.Dispose();
+                        ed.WriteMessage("\nTP-Arch: đường cắt quá ngắn.");
                         return;
                     }
 
-                    Point3d p0 = first.Value.TransformBy(ucs);
-                    Point3d p1 = second.Value.TransformBy(ucs);
-                    start = new Vector2(p0.X, p0.Y);
-                    end = new Vector2(p1.X, p1.Y);
-                    sideBase = second.Value;
+                    start = path[0];
+                    end = path[path.Count - 1];
+                    sideBase = picked[picked.Count - 1];
                 }
 
-                PromptPointResult side = ed.GetPoint(new PromptPointOptions(elevation ? "\nBấm về phía CÔNG TRÌNH (phía nhìn): " : "\nBấm về PHÍA NHÌN (phía mũi tên): ") { BasePoint = sideBase, UseBasePoint = true });
+                PromptPointResult side;
+                try
+                {
+                    side = ed.GetPoint(new PromptPointOptions(elevation ? "\nBấm về phía CÔNG TRÌNH (phía nhìn): " : "\nBấm về PHÍA NHÌN (phía mũi tên): ") { BasePoint = sideBase, UseBasePoint = true });
+                }
+                finally
+                {
+                    drawn?.Dispose();
+                }
+
                 if (side.Status != PromptStatus.OK)
                 {
                     return;
@@ -414,8 +461,16 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
-                bool lookLeft = (end - start).Cross(new Vector2(ps.X, ps.Y) - start) >= 0;
+                Vector2 last = path[path.Count - 2];
+                bool lookLeft = SectionPaths.Direction(path).Cross(new Vector2(ps.X, ps.Y) - last) >= 0; // gãy: phía nhìn theo đoạn cuối (cùng phương đoạn đầu)
                 Database db = doc.Database;
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                PlanChoice plans = AskPlans(ed, db, project, settings, what); // V6-3: mặt bằng đã quét (Enter khi chưa có = mọi tầng theo lưới như cũ)
+                if (plans.Cancelled)
+                {
+                    return;
+                }
+
                 ViewSet existing = db.Run(tr => ViewReader.All(tr, db));
                 IEnumerable<string> usedNames = existing.Sections.Where(v => v.View.IsElevation == elevation).Select(v => v.View.Name)
                     .Concat(existing.Cuts.Where(c => SectionKinds.IsElevation(c.Cut.Kind) == elevation).Select(c => c.Cut.Name));
@@ -437,7 +492,6 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 Point3d position = place.Value.TransformBy(ucs);
-                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 var view = new SectionView
                 {
                     Name = label,
@@ -449,6 +503,8 @@ namespace TPArch.Module.Project.Commands
                     Kind = elevation ? SectionKinds.Elevation : SectionKinds.Section,
                     Title = axisTitle ?? string.Empty,
                 };
+                view.SetPath(path);
+                view.PlanIds = plans.Plans.Select(p => p.Id).ToList();
 
                 var warnings = new List<string>();
                 ViewUpdater.Prepare(db, project, warnings);
@@ -456,14 +512,22 @@ namespace TPArch.Module.Project.Commands
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
                     var cut = new SectionCut { SectionId = view.Id, Name = label, Length = view.Length, LookLeft = lookLeft, Kind = view.Kind };
-                    ObjectId cutId = renderer.CreateCut(cut, start, (end - start).Angle);
+                    if (SectionPaths.IsStepped(path))
+                    {
+                        cut.Path = SectionPaths.ToLocal(path).SelectMany(p => new[] { p.X, p.Y }).ToList();
+                    }
+
+                    ObjectId cutId = renderer.CreateCut(cut, start, SectionPaths.Direction(path).Angle);
                     view.CutHandle = cutId.Handle.Value;
                     renderer.CreateSection(view, position);
                     warnings.AddRange(renderer.Warnings);
                 });
 
+                string source = plans.Plans.Count > 0
+                    ? $"cấu kiện của {plans.Plans.Count} mặt bằng đã quét"
+                    : $"{ProjectRules.EffectiveLevels(project.Levels, settings.Levels).Count} vạch cos tầng, tường / cột / dầm / sàn của mọi tầng";
                 ed.WriteMessage(
-                    $"\nTP-Arch: đã tạo {what} {label} — {project.Levels.Count} vạch cos tầng, tường / cột / dầm / sàn của mọi tầng"
+                    $"\nTP-Arch: đã tạo {what} {label} — {source}"
                     + (elevation ? " (hình chiếu, đã che khuất)." : " (phần bị cắt tô đặc, phía sau nét mảnh).")
                     + " Sửa mô hình, dời / xoay đường cắt hoặc đổi cos tầng → \"⟳ Cập nhật tất cả\".");
                 PrintWarnings(ed, warnings);

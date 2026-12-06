@@ -36,11 +36,18 @@ namespace TPArch.Module.Components.Services
             _viewModel.Changed += OnChanged;
             _viewModel.TypesRequested += (sender, args) =>
             {
-                if (_mode == Mode.Edit)
+                // Bảng kiểu mở được cả lúc vẽ (V3: mini panel lúc vẽ và lúc chọn cùng bố cục) — đóng bảng là vẽ tiếp.
+                if (_mode == Mode.None)
                 {
-                    ComponentsRuntime.ColumnTypes!.PendingSelect = _viewModel.SelectedType?.Id ?? string.Empty;
-                    _commands.Send(ComponentCommandNames.ColumnTypes);
+                    return;
                 }
+
+                if (ComponentsRuntime.ColumnTypes != null)
+                {
+                    ComponentsRuntime.ColumnTypes.PendingSelect = _viewModel.SelectedType?.Id ?? string.Empty;
+                }
+
+                TPArch.Cad.AutoCAD.CommandResume.Send(ComponentCommandNames.ColumnTypes, _mode == Mode.Edit ? string.Empty : ComponentCommandNames.ColumnPlace);
             };
             QuickPanelWindow.AnyShown += OnAnyShown;
         }

@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
-        Title="Tầng &amp; cao độ"
+        Title="Bảng cao độ"
         Width="1000" Height="640" MinWidth="820" MinHeight="520"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResizeWithGrip"
         Background="{DynamicResource Tpa.Background}">

@@ -62,7 +62,7 @@ namespace TPArch.Core.Tests.Grids
             GridAxisSyncResult result = GridAxisSync.Apply(system, placed, new[] { o });
             Assert.Empty(result.Errors);
             Assert.Equal(4200, result.System.FindGroup("v")!.Spacings[0], 6);
-            Assert.Equal(3600, result.System.FindGroup("v")!.Spacings[1], 6); // trục sau đi theo, khoảng 2–3 giữ
+            Assert.Equal(3000, result.System.FindGroup("v")!.Spacings[1], 6); // V4 câu 6: MOVE chỉ đổi trục bị đụng — trục sau đứng yên
             Assert.False(result.PlacementMoved);
         }
 

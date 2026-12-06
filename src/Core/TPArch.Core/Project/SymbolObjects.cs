@@ -92,7 +92,10 @@ namespace TPArch.Core.Project
             }
             else
             {
-                result.Errors.Add("Ký hiệu cos không còn tầng — đặt lại bằng tool.");
+                // Cos tự do / tầng đã xóa → giữ đúng số người sửa (cos tự do), không từ chối (ADR-0025).
+                result.Changed = !string.IsNullOrEmpty(mark.LevelId) || Math.Abs(elevation - mark.Offset) > Tolerance.Length;
+                mark.LevelId = string.Empty;
+                mark.Offset = elevation;
             }
 
             return result;

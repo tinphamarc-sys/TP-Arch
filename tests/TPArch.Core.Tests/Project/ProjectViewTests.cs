@@ -56,6 +56,7 @@ namespace TPArch.Core.Tests.Project
             Level(project, "Tầng 2").Elevation = 3900;
             Assert.Equal("+3.850", ViewRules.MarkText(project, mark));
             Assert.Null(ViewRules.MarkText(project, new LevelMark { LevelId = "x" }));
+            Assert.Equal("+1.200", ViewRules.MarkText(project, new LevelMark { LevelId = string.Empty, Offset = 1200 })); // cos tự do (ADR-0025)
             Assert.Equal("TL 1:100", ViewRules.ScaleText(100));
         }
 

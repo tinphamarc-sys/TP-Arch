@@ -54,7 +54,7 @@ namespace TPArch.Core.Tests.Grids
             Assert.Equal(1000, placed.OriginX, 6);
             Assert.Equal(0.3, placed.Angle, 9);
             Assert.Equal(new[] { 0.0, 0.0 }, placed.System.Groups[0].Anchor!.Point);
-            Assert.Equal(3, PlacedGridStorage.Serializer.Wrap(placed).SchemaVersion);
+            Assert.Equal(PlacedGridStorage.CurrentVersion, PlacedGridStorage.Serializer.Wrap(placed).SchemaVersion);
             Assert.Equal(placed.System.Axes.Select(a => a.Id), back.System.Axes.Select(a => a.Id));
         }
 

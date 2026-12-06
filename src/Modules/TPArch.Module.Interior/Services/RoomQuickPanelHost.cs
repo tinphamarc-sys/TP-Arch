@@ -31,6 +31,7 @@ namespace TPArch.Module.Interior.Services
         {
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _viewModel.Changed += OnChanged;
+            _viewModel.UpdateRequested += (sender, args) => _commands.Send(InteriorCommandNames.RoomUpdate);
             QuickPanelWindow.AnyShown += OnAnyShown;
         }
 

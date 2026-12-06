@@ -194,7 +194,7 @@ namespace TPArch.Module.Project.Commands
                 flushed.Distinct().Take(5).ToList().ForEach(w => xref.Editor.WriteMessage("\n  - " + w));
             }
 
-            string level = project.Levels.FirstOrDefault(l => l.Id == levelId)?.Name ?? string.Empty;
+            string level = project.Levels.FirstOrDefault(l => l.Id == levelId)?.Name ?? "chưa gán tầng";
             xref.Editor.WriteMessage($"\nTP-Arch: đang chuẩn hóa {block} ({level}). Tab Triển khai › Mặt bằng xref: Tường (pick nét / hatch tường mẫu) → Cửa (pick block cửa mẫu); xong bấm Xong (lưu, tải lại xref) hoặc Hủy.");
             TPArch.UI.Feedback.Toasts.Info($"Chuẩn hóa {block} ({level}) — Tường, Cửa rồi Xong", "xref.normalize");
             return xref;
@@ -326,8 +326,7 @@ namespace TPArch.Module.Project.Commands
             List<BuildingLevel> levels = project.Levels;
             if (levels.Count == 0)
             {
-                ed.WriteMessage("\nTP-Arch: file tổng chưa có tầng — mở Trục & Cos › bảng tầng, thêm tầng rồi chạy lại.");
-                return null;
+                return string.Empty; // chưa có tầng → chuẩn hóa không gán tầng (gán sau khi cần — ADR-0025), không bắt thêm tầng trước
             }
 
             int current = Math.Max(0, levels.FindIndex(l => l.Id == project.CurrentLevelId));

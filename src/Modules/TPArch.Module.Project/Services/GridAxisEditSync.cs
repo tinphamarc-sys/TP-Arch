@@ -350,7 +350,8 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                data.Hand = o.HandShaped && !refused.Contains(entry.Key);
+                // Sửa lưới không nhận (xoay riêng một trục, lật, dời trục cung…) → GIỮ đúng nét người sửa, không kéo về (ADR-0025, AGENTS mục 29 / 34).
+                data.Hand = o.HandShaped || refused.Contains(entry.Key);
                 if (data.Hand)
                 {
                     data.Shape = GridAxisPolyline.Pack(GridAxisCarrier.Read(line, out bool closed));
@@ -387,7 +388,8 @@ namespace TPArch.Module.Project.Services
             ObjectId model = SymbolUtilityServices.GetBlockModelSpaceId(db);
             foreach (AxisObservationSet set in sets)
             {
-                GridAxisSyncResult result = GridAxisSync.Apply(shared, set.Placed, set.Axes.Values.ToList(), options);
+                bool own = set.Placed.Own; // lưới riêng (V4-1): sửa trục đổi lưới của RIÊNG nó
+                GridAxisSyncResult result = GridAxisSync.Apply(own ? set.Placed.System : shared, set.Placed, set.Axes.Values.ToList(), options);
                 messages.AddRange(result.Messages.Select(m => "lưới trục: " + m));
                 messages.AddRange(result.Errors.Select(e => "lưới trục: " + e));
                 outcome.Errors.AddRange(result.Errors);
@@ -406,13 +408,13 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                if (result.SystemChanged)
+                if (result.SystemChanged && !own)
                 {
                     shared = result.System;
                     systemChanged = true;
                 }
 
-                placements[set.Anchor] = result.Placement;
+                placements[set.Anchor] = own ? result.Placement.With(result.System) : result.Placement;
                 foreach (PlacedGrid fresh in result.NewPlacements)
                 {
                     // Không bao giờ đặt lưới mới đè lên chỗ đặt có sẵn (ảnh 23/11: 16 lưới chồng nhau) — vd. COPY cả neo lẫn trục: neo chép đã thành chỗ đặt đó.
@@ -421,7 +423,8 @@ namespace TPArch.Module.Project.Services
                         continue;
                     }
 
-                    placements[renderer.Create(fresh.With(shared), model)] = fresh;
+                    PlacedGrid copy = own ? fresh.With(result.System) : fresh;
+                    placements[renderer.Create(copy.Follow(shared), model)] = copy;
                 }
             }
 
@@ -442,7 +445,7 @@ namespace TPArch.Module.Project.Services
             // Neo có sửa: vẽ lại theo chỗ đặt mới (trục sửa không nhận → về như cũ). Neo khác: theo lưới chung nếu lưới đổi.
             foreach (KeyValuePair<ObjectId, PlacedGrid> entry in placements)
             {
-                renderer.Update((BlockReference)tr.GetObject(entry.Key, OpenMode.ForWrite, false, true), entry.Value.With(shared));
+                renderer.Update((BlockReference)tr.GetObject(entry.Key, OpenMode.ForWrite, false, true), entry.Value.Follow(shared));
             }
 
             if (systemChanged)

@@ -218,6 +218,7 @@ namespace TPArch.Cad.AutoCAD.Grids
             {
                 AxisRefs = axisRefs,
                 Scale = grid.Scale,
+                Own = grid.Own, // lưới Riêng (V4) — thiếu dòng này lưới vẽ nhanh / đã lưu / quét bị đọc thành Đồng bộ → bấm trục không ra mini panel (ảnh 06/12)
                 AnchorPose = new List<double> { reference.Position.X, reference.Position.Y, reference.Rotation },
             };
             EnvelopeStore.Write(_tr, reference, PlacedGridStorage.Serializer.Wrap(data));

@@ -78,12 +78,7 @@ namespace TPArch.Module.Components
             WallCutters.Register(new ColumnCutterSource()); // 07/11: tường dừng ở mặt cột
             host.RegisterService<TPArch.Core.Abstractions.IBeamBuilder>(new BeamBuilderService()); // 24/11: triển khai phòng — tầng chưa có dầm → dầm theo trục lưới
 
-            ColumnTypeStore types = _columnTypes;
-            BeamTypeStore beamTypes = _beamTypes;
-            SlabTypeStore slabTypes = _slabTypes;
-            ComponentsViewModel? shared = null;
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Components, "Cấu kiện", "Cột, dầm, sàn theo kiểu; giao trục, trim.",
-                PaletteStage.Model, 50, () => new ComponentsView(shared ??= new ComponentsViewModel(types, beamTypes, slabTypes, host.Commands))));
+            // Nút cột / dầm / sàn / kiểu / lanh tô / thống kê: tab ghép Vẽ / Thống kê (V2 06/12, bảng Core CommandPlacements).
 
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Cấu kiện", "Đặt cột", ComponentCommandNames.ColumnPlace, "Rê cột hút giao trục → bấm đặt; X xoay 90°, T quét khung"));

@@ -1433,6 +1433,70 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1349 | Bản vẽ ABC: triển khai phòng có cột nhô khỏi tường xiên (đầu tường) → xem mặt cắt nhìn về tường đó | Cột nhô ra hiện nét thấy đủ cao (tới trần); cột nằm hẳn trong / sau tường vẫn không hiện |
 | 1348 | Mặt bằng / mặt cắt bất kỳ sau ⟳ | Nét thấy thẳng hàng của cùng một tường là MỘT nét (không chồng nhiều đoạn); bấm nét vẫn ra đúng mini panel |
 | 1343 | Mặt cắt của phòng có cột nằm SAU tường (trên mặt bằng); phòng có trần thạch cao | Không có nét thấy của cột bị tường che; nét thấy tường / cột dừng ở đáy trần, không đâm qua khoảng trần tới sàn trên. Phòng không trần → dừng ở đáy sàn trên |
+| 1360 | Bản vẽ NEW trống (chưa tầng, lưới, tường) → Khung nhìn › Mặt cắt: bấm 2 điểm, phía nhìn, điểm đặt | Ra mặt cắt có 2 vạch cos (±0.000, +3.600 theo ⚙), không báo "chưa có tầng" |
+| 1361 | Bản vẽ trống → Chú thích › Ghi cos: gõ C → 1200 → bấm điểm | Ký hiệu cos +1.200; bấm đúp sửa chữ thành +2.000 → ⟳ vẫn giữ +2.000 |
+| 1362 | Bản vẽ trống → Cấu kiện › Cột theo lưới / Dầm theo lưới | Báo "chưa có lưới trục — đặt cột / vẽ dầm tự do" rồi vào luôn lệnh đặt cột / vẽ dầm |
+| 1363 | Bản vẽ trống → Trục & Cos › Vẽ trục | Mở bảng vẽ lưới (lưới mới) thay vì báo lỗi |
+| 1364 | Vẽ hình chữ nhật bằng LINE (không tường tool) → Nội thất › Đặt phòng → bấm trong hình | Tạo phòng theo nét CAD, diện tích đúng; ⟳ không làm mất biên |
+| 1365 | Lưới tool: ROTATE riêng một trục 10°, MIRROR một trục | Trục GIỮ đúng chỗ bạn xoay / lật, dòng lệnh báo "giữ hình bạn sửa, lưới không đổi"; Ctrl+Z một lần là về như trước |
+| 1366 | File tổng KHÔNG có tầng, có xref → Chuẩn hóa xref | Mở tab xref không hỏi tầng, báo "(chưa gán tầng)"; Tường / Cửa / Xong chạy như cũ |
+| 1367 | Mở palette TP-Arch | Thanh icon bên trái còn 7 ô: Dự án · Trục & Cos · Vẽ · Triển khai · Thống kê · Xuất bản · Đối tác (+ ⚙ / Trợ giúp ở dưới); đầu palette KHÔNG còn ô "tầng đang vẽ", thanh trạng thái AutoCAD không còn ô tầng |
+| 1368 | Tab Vẽ | Các hàng: Sửa ▸ (đóng) · Tường · Cửa · Cột · Dầm · Sàn · Nội thất · Trần · Chuẩn hóa; không phải lăn chuột (palette cao bình thường) |
+| 1369 | Bấm "Sửa ▸" → mở; đóng AutoCAD, mở lại | Hàng Sửa hiện 12 icon; mở lại AutoCAD hàng Sửa vẫn mở (nhớ trên máy) |
+| 1370 | Rê chuột lên từng icon tab Vẽ, bấm thử vài nút (Vẽ tường, Đặt cửa, Đặt cột, Fillet) | Chú thích "Tên lệnh · gõ tắt" (vd. "Fillet · F1"); bấm = chạy đúng lệnh như nút cũ |
+| 1371 | Tab Triển khai | Hàng Bản vẽ (triển khai phòng, mặt cắt, mặt đứng, trích đoạn, ký hiệu mặt cắt) · 3D · Chú thích (cos, dim, tag tường, tag cửa); khối Mẫu phòng mở, Mặt bằng theo kịch bản / Ký hiệu cos / tag đóng — bấm tên khối mở / đóng, nhớ lại |
+| 1372 | Tab Thống kê | Hàng Bảng (tường, cửa, cấu kiện, phòng, đồ) + Cập nhật; bấm từng nút ra bảng như trước |
+| 1373 | Hàng Trần: bấm Giật cấp → vẽ; nhìn lại palette | Nút Giật cấp tô màu nhấn khi đang vẽ; nút ✓ Áp trần mờ khi chưa có gì chờ, sáng khi có thay đổi chờ áp |
+| 1374 | Chuẩn hóa xref có cửa chờ ghi | Nút ⇧ Ghi xref sáng, rê chuột thấy "n cửa chờ ghi"; không có cửa chờ → mờ |
+| 1375 | Bấm Đặt đồ → mini panel đồ | Cạnh ô "Đồ" có icon thư viện; bấm → mở thư mục thư viện đồ trong File Explorer |
+| 1376 | Lần trước đóng AutoCAD khi đang ở tab Tường / Khung nhìn (bản cũ) → cài bản này, mở lại | Palette mở tab Vẽ / Triển khai (không trống); gõ LT / XT vẫn đổi tầng (từ V4 đã bỏ LT / XT — F 1402) |
+| 1377 | Tab Vẽ | Hàng Kết cấu có 3 nút Cột · Dầm · Sàn; tab KHÔNG còn nút Kiểu tường / cửa / cột…, Loại cửa, Lanh tô, Thay / Dời / Lật / Xóa cửa, Cập nhật phòng; hàng Sửa không còn nút Xóa |
+| 1378 | Bấm chọn một tường | Mini panel: Kiểu ⚙, Đường vẽ, Cao, Lệch tim, hàng Lật · Xóa, dòng "▸ NÂNG CAO" đóng; KHÔNG còn nút Tách / Gộp / Bo / Chép / Mảng / Tách rời (dùng hàng Sửa) |
+| 1379 | Bấm "▸ NÂNG CAO" trên panel tường → bỏ chọn, chọn tường khác; đóng / mở AutoCAD | Hiện Bước kéo, Trim giao (Tự động / Bỏ ở tường này), Vữa đầu, Bo đặc (khi có); chọn tường khác vẫn mở; mở lại AutoCAD vẫn nhớ |
+| 1380 | Panel tường › Nâng cao: bỏ tick "Tự động" → vẽ 2 tường chữ L | Góc không tự trim; tick lại → vẽ tiếp thì tự trim như cũ |
+| 1381 | Đang vẽ tường (đã bấm 1–2 điểm) → bấm ⚙ cạnh Kiểu trên panel | Các đoạn tường đã bấm được tạo ngay (không mất), bảng kiểu tường mở; bấm OK hoặc Hủy → lệnh vẽ tường tự chạy lại (bấm điểm đầu mới); gõ TPA_WALLTYPES lần sau KHÔNG tự chạy vẽ tường |
+| 1382 | Đặt cửa → bấm ⚙ kiểu cửa; làm lại với cột (Đặt cột), dầm (Vẽ dầm), sàn (Tạo sàn) | Bảng kiểu mở; đóng bảng → lệnh đặt / vẽ tự chạy lại |
+| 1383 | Bấm chọn một cửa → Nâng cao | Bước kéo, Vữa má, Lanh tô (+ ⚙ mở bảng lanh tô), Loại cửa (icon mở bảng Loại cửa), Mẫu cửa 3 mặt (+ icon Thay nhiều cửa), Trong tường |
+| 1384 | Panel cửa: bấm icon Thay nhiều cửa | Lệnh Thay cửa chạy như nút cũ (chọn model → bấm các cửa) |
+| 1385 | Bấm chọn một phòng | Ngoài: Tên / số, diện tích, Cos, nút ⟳ (Cập nhật phòng theo tường) + 🗑; Nâng cao: Sàn / Tường / Trần, Hạ cos, Cao trần. Bấm ⟳ → mọi phòng tính lại theo tường |
+| 1386 | Đặt cột → gõ T; Vẽ dầm → gõ T | Quét khung → cột tại mọi giao trục / dầm mọi nhịp (thay nút "theo lưới" đã bỏ khỏi tab) |
+| 1387 | Mở tab Trục & Cos | Lưới trục: nút Vẽ lưới (cam) · Quét lưới, dòng "LƯỚI ĐÃ LƯU" (chưa có thì một câu nhắc); Cao độ: Bảng cao độ (cam) · Trục cos, tóm tắt + hình cao độ. KHÔNG còn khối "Mặt bằng các tầng" / bảng lưới trên tab |
+| 1388 | Bản vẽ trống → Vẽ lưới → gõ Trục dọc 4x3600, tên 1; Trục ngang 3x3000, tên A → Vẽ | Hình xem trước đổi theo số; bấm Vẽ → lưới cam đi theo chuột, bấm điểm → lưới 5 × 4 trục, giao 1-A ở điểm bấm. Gõ sai (vd. "abc") → viền đỏ + câu lỗi dưới ô, nút Vẽ không vẽ |
+| 1389 | Vẽ lưới lần hai ở chỗ khác (số khác) → bấm một trục của lưới 1, đổi khoảng | Lưới 2 không đổi (mỗi lưới độc lập). Mở lại Vẽ lưới → ô còn số gõ lần trước |
+| 1390 | Bấm một trục giữa → mini panel | Tên + Đánh lại sau, Khoảng + Cả dãy, Lưới Đồng bộ \| Riêng + ★ Lưu, Đoạn thò, Bóng hai đầu; dim tạm tới trục trước / sau |
+| 1391 | Bỏ tích Cả dãy → đổi khoảng 3600 → 4000 | CHỈ trục này dời, các trục sau đứng yên. Tích Cả dãy → đổi lại → các trục sau dời theo. Đóng / mở AutoCAD → Cả dãy còn nhớ |
+| 1392 | Chọn trục → bấm Tab → gõ 4200 → Enter; Tab lần nữa | Ô số đè lên dim tới trục trước, khoảng thành 4200; Tab chuyển sang dim tới trục sau |
+| 1393 | Kéo grip giữa một trục sang ngang | Chỉ trục đó dời (Cả dãy tắt) / các trục sau dời theo (Cả dãy bật) |
+| 1394 | Panel lưới: Riêng ↔ Đồng bộ trên lưới vẽ ở 1388; lưới trong bản vẽ cũ | Lưới cũ mặc định Đồng bộ; chuyển Đồng bộ → lưới theo lưới chung (hỏi cấu kiện đi theo khi cần); Riêng → sửa không ảnh hưởng lưới khác |
+| 1395 | Panel lưới → ★ Lưu → gõ tên "Nhà phố 5x4" | Thông báo đã lưu; tab hiện thẻ hình + tên + tóm tắt, sắp theo tên. Mở bản vẽ khác → thẻ vẫn có |
+| 1396 | Bấm thẻ lưới đã lưu → bấm điểm; bấm thùng rác trên thẻ | Lưới y như lưới đã lưu ở điểm bấm; thùng rác → thẻ biến mất, lưới trên bản vẽ giữ nguyên. Vẽ lưới → ô Mẫu chọn được lưới ★ |
+| 1397 | Trục cos → bấm điểm trái → bấm điểm phải | Mỗi tầng một nét ngang + ký hiệu cos (±0.000, +3.300…) + tên tầng, đúng khoảng cao theo tỷ lệ. Bản vẽ chưa có tầng → dùng tầng mặc định ⚙ |
+| 1398 | Trục cos → gõ T → "1,3" → bấm 2 điểm; lần sau gõ T | Chỉ tầng 1 và 3; lần sau ô gợi ý "1,3". Esc ở bước chọn tầng → thoát lệnh, không vẽ gì |
+| 1399 | Bấm một nét trục cos | Mini panel Trục cos: Tên, Cos, Đồng bộ \| Riêng, icon Bảng cao độ. Esc → đóng panel |
+| 1400 | Panel trục cos Đồng bộ: đổi Cos +3.300 → +3.600; mở Bảng cao độ | Bảng cao độ có tầng đó +3.600; mọi trục cos Đồng bộ của tầng đó dời theo. Chuyển Riêng → đổi cos chỉ nét này dời, Bảng cao độ không đổi |
+| 1401 | MOVE / COPY một nét trục cos → bấm bản chép, đổi cos; Ctrl+Z | MOVE: tool giữ chỗ mới. COPY: bản chép là trục cos riêng, sửa không đổi nét gốc. Ctrl+Z một lần lùi cả thao tác |
+| 1402 | Gõ LT, XT; nhìn ribbon | LT / XT không còn là lệnh của tool; ribbon có "Vẽ lưới" + "Trục cos", không còn "Mặt bằng tầng" |
+| 1403 | (V6 — nhánh `claude/v6-trien-khai`) Bản vẽ có 2 mặt bằng tầng vẽ rời nhau (Tầng 1, Tầng 2) → Mặt cắt → bấm 2 điểm qua Tầng 1 → Space → bấm phía nhìn | Dòng lệnh báo chưa có mặt bằng đã quét → hỏi góc vùng; quét Tầng 1: 2 góc → gợi ý tầng 1 → bấm điểm gốc (giao trục 1-A) |
+| 1404 | Tiếp: lệnh hỏi mặt bằng → Q → quét Tầng 2 (tầng gợi ý = tầng 2), điểm gốc cũng ở giao trục 1-A → gõ `*` → tên → đặt | Mặt cắt có cấu kiện cả 2 tầng chồng đúng cao độ dù 2 mặt bằng nằm xa nhau; vạch cos = 2 tầng đã quét |
+| 1405 | Mặt cắt lần 2: Enter ở câu chọn mặt bằng | Dùng lại lựa chọn lần trước (`*`), không quét lại; tắt AutoCAD mở lại vẫn nhớ |
+| 1406 | Quét mặt bằng gõ cos `+3300` thay số tầng | Mặt bằng tên "Cos +3.300"; cấu kiện vẽ tự do (không tầng) trên mặt bằng đó đứng ở cos 3300 trong mặt cắt |
+| 1407 | Mặt cắt bấm 4 điểm (đoạn 1 ngang, đoạn 2 dọc lên, đoạn 3 ngang) → Space | Hình tạm cam theo các điểm đã bấm, còn tới lúc bấm phía nhìn; đoạn 2 tự thẳng đứng; ký hiệu cắt là đường gãy có đoạn đậm hai bên chỗ gãy; trên mặt cắt có nét chấm gạch mảnh ở chỗ gãy, hai đoạn ngang ghép liền |
+| 1408 | MOVE / ROTATE ký hiệu cắt gãy rồi ⟳ | Mặt cắt cắt lại theo chỗ mới (đường gãy đi theo); SCALE ×2 → đường gãy dài gấp đôi |
+| 1409 | Bản vẽ cũ đã có mặt bằng tầng (khung `tpa.planview`) → Mặt cắt | Danh sách mặt bằng có sẵn các tầng cũ (không phải quét); mặt cắt cũ (tạo trước V6) ⟳ vẫn như trước |
+| 1410 | File đối tác (layer tường / cột đã chỉ khi triển khai phòng) → quét mặt bằng → Mặt cắt qua phòng có cửa | Tường cắt tô đặc, cửa có lanh tô trên đầu cửa (cao theo mẫu cửa đã hỏi), cột đối tác có khối |
+| 1411 | Tab Triển khai → nút **Mặt bằng** → chọn 2 mặt bằng | Bảng nhỏ "Mặt bằng" hiện cạnh con trỏ: danh sách kịch bản (tick lần trước), dòng mờ "n kịch bản × 2 mặt bằng = … bản vẽ", icon ⚙; bảng không lấy focus (gõ phím vẫn vào dòng lệnh) |
+| 1412 | Tick Kiến trúc + Nội thất → bấm góc trái dưới | 4 bản chép: 2 cột (mặt bằng thấp → cao), 2 hàng (kịch bản); mỗi bản cắt đúng khung quét, tên + tỷ lệ dưới; ⟳ sau khi sửa tường → bản chép đổi theo |
+| 1413 | Trong lúc hỏi điểm: bấm ⚙ (hoặc gõ K) | Bảng Kịch bản mở; đóng → bảng nhỏ hiện lại với danh sách mới, vẫn hỏi điểm |
+| 1414 | Trích đoạn → 2 góc | Không hỏi tỷ lệ / ký hiệu: dòng lệnh hiện "Điểm đặt trích đoạn TĐn 1:x" → bấm là xong; tỷ lệ = trích đoạn gần nhất |
+| 1415 | Triển khai phòng → bấm trong phòng | Dòng lệnh chỉ có `[C Chọn]`; ra bộ ngay, không bảng; sau khi đặt, ký hiệu hướng nhìn ĐANG ĐƯỢC CHỌN và mini panel của nó hiện (4 ô + Thiết lập bộ + icon cửa) |
+| 1416 | Mini panel hướng nhìn → **Thiết lập bộ** | Panel "Thiết lập bộ" thay chỗ: Mẫu, Phòng, Cấu tạo sàn / trần, Mặt cắt, Mặt bằng thêm, Kích thước / bố trí, Khổ giấy, Cửa… (cuộn được); không có bảng giữa màn hình |
+| 1417 | Trong Thiết lập bộ: đổi Cao trần 2800 → 3000 (Enter); bỏ tick Dầm của mặt cắt B; tick Lát sàn ở Mặt bằng thêm | Mỗi lần đổi bộ vẽ lại ngay + thông báo "Đã cập nhật bộ triển khai"; Ctrl+Z lùi đúng một lần đổi |
+| 1418 | Thiết lập bộ → chọn mẫu khác; gõ tên mẫu mới → icon Lưu | Chọn mẫu = áp ngay lên bộ; lưu → mẫu mới có trong danh sách Mẫu phòng trên tab |
+| 1419 | Tab Triển khai › Mẫu phòng: icon nhân bản trên một dòng, Xuất, Nhập, thùng rác | Nhân bản ra "… (2)"; xuất ra file .json; nhập lại thêm mẫu; xóa đúng mẫu — mỗi việc có thông báo nhỏ |
+| 1420 | Nền đối tác: Triển khai phòng gõ N / T (không hiện trên dòng lệnh); mini panel hướng nhìn → icon cửa | N chỉ lại layer đối tác, T thêm ô cửa như trước; icon cửa = Thêm ô cửa (bấm 2 mép) |
+| 1421 | Bản vẽ trống: Trục & Cos › Vẽ lưới → bấm điểm gốc; bấm một trục, rồi một bóng trục; gạt Đồng bộ ↔ Riêng | Mini panel trục hiện (tiêu đề "lưới riêng"), có dim tạm; gạt Riêng giữ được sau khi bấm lại. Lưới vẽ bằng bản cũ trước sửa này: xóa, vẽ lại |
+| 1422 | Lưới A–E × 1–4 + vẽ 3 LINE đứng bên phải; Quét lưới, quét chọn cả lưới lẫn 3 nét; rồi thử lại chỉ quét 3 nét; thêm 1 nét giữa B–C | Lần 1: không hiện bảng, thêm trục F, G, H cùng dãy, bóng thẳng hàng, trục 1–4 dài ôm tới H, hỏi xóa nét gốc; U một lần lùi hết. Lần 2: bảng gợi ý → lưới riêng mới. Nét giữa B–C → trục "Ba" |
+| 1423 | Lưới A–E × 1–4 + 3 LINE xiên (~70°) bên phải, thử thêm 1 LINE xiên đơn; Quét lưới, quét cả lưới lẫn nét xiên | Trục xiên tên F, G, H (trái → phải), dài cắt qua 1–4, bóng trên / dưới thẳng hàng bóng A–E; trục 1–4 kéo dài ôm tới trục xiên cuối; nét xiên đơn cũng vậy |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

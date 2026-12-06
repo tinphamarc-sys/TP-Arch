@@ -88,9 +88,9 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>
-        /// Bảng lưới trục CHUNG của công trình (v2, G2 — nhóm song song / xiên / quạt / cung, trục phụ, mẫu nhanh, Kiểm tra lưới): sửa lưới → lưu vào
-        /// khung công trình → cập nhật MỌI block lưới trong không gian hiện tại (mỗi block giữ điểm gốc + góc riêng: mặt bằng tầng, trích đoạn...).
-        /// Chưa có block nào → chọn điểm gốc để vẽ.
+        /// Bảng lưới ĐẦY ĐỦ (v2, G2 — nhóm song song / xiên / quạt / cung, trục phụ, mẫu nhanh, Kiểm tra lưới). Từ mini panel lưới (V4 "Bảng đầy đủ") → sửa đúng lưới đang
+        /// chọn: lưới Riêng chỉ đổi nó; Đồng bộ → lưới chung + mọi lưới Đồng bộ (mỗi block giữ điểm gốc + góc riêng). Gõ lệnh tay → lưới chung như trước. Chưa có block nào →
+        /// chọn điểm gốc để vẽ.
         /// </summary>
         [CommandMethod(ProjectCommandNames.GridForm)]
         public void GridForm()
@@ -103,7 +103,24 @@ namespace TPArch.Module.Project.Commands
 
                 ProjectModel effective = service.GetEffective();
                 var picked = new List<ObjectId>(); // G8: nét CAD đã thêm thành trục ("＋ Thêm từ nét CAD…")
-                GridSystem? edited = ShowGridDialog(ed, db, settings, blocks, effective.Grid, null, null, picked);
+                long target = ProjectRuntime.AxisPanel?.TakeTarget() ?? 0;
+                (ObjectId Id, PlacedGrid Grid) chosen = blocks.FirstOrDefault(b => b.Id.Handle.Value == target);
+                if (chosen.Grid?.Own == true)
+                {
+                    // Lưới riêng (V4-1): bảng đầy đủ sửa lưới của RIÊNG nó.
+                    GridSystem? own = ShowGridDialog(ed, db, settings, new List<(ObjectId Id, PlacedGrid Grid)> { chosen }, chosen.Grid.System, null, null, picked);
+                    if (own != null)
+                    {
+                        SaveGrid(doc, ed, service, settings, blocks, chosen.Id, own);
+                        ed.WriteMessage($"\nTP-Arch: lưới riêng {GridTable.Summary(own)} — đã cập nhật.");
+                        service.RaiseChanged();
+                        OfferEraseCurves(ed, db, picked);
+                    }
+
+                    return;
+                }
+
+                GridSystem? edited = ShowGridDialog(ed, db, settings, blocks.Where(b => !b.Grid.Own).ToList(), effective.Grid, null, null, picked);
                 if (edited is null)
                 {
                     return;
@@ -111,7 +128,7 @@ namespace TPArch.Module.Project.Commands
 
                 GridSystem shared = edited;
                 PlacedGrid? fresh = null;
-                if (blocks.Count == 0)
+                if (blocks.Count(b => !b.Grid.Own) == 0)
                 {
                     PromptPointResult origin = ed.GetPoint("\nĐiểm gốc lưới (điểm \"gốc\" của bảng lưới — thường là giao trục đầu tiên dọc × ngang): ");
                     if (origin.Status != PromptStatus.OK)
@@ -128,7 +145,7 @@ namespace TPArch.Module.Project.Commands
                 SaveSharedGrid(doc, ed, service, settings, blocks, shared, fresh);
                 ed.WriteMessage(
                     $"\nTP-Arch: lưới chung {GridTable.Summary(shared)} — "
-                    + (fresh != null ? "đã vẽ tại điểm gốc." : $"đã cập nhật {blocks.Count} lưới trong bản vẽ.")
+                    + (fresh != null ? "đã vẽ tại điểm gốc." : $"đã cập nhật {blocks.Count(b => !b.Grid.Own)} lưới đồng bộ trong bản vẽ.")
                     + " Bấm \"Áp tường\" (tab Shop Tường) rồi chọn lưới để dựng tường.");
                 service.RaiseChanged();
                 OfferEraseCurves(ed, db, picked);
@@ -143,6 +160,7 @@ namespace TPArch.Module.Project.Commands
             GridSystem shared, PlacedGrid? fresh)
         {
             Database db = doc.Database;
+            blocks = blocks.Where(b => !b.Grid.Own).ToList(); // lưới riêng (V4-1) không theo lưới chung
 
             // G6: cấu kiện đã gắn lưới đi theo — đếm trước, hỏi một lần (Enter = dời theo), dời SAU khi lưới đã ghi, cùng lệnh → một bước UNDO.
             GridFollowContext? follow = AskGridFollow(ed, db, blocks, shared);
@@ -187,6 +205,100 @@ namespace TPArch.Module.Project.Commands
             }
 
             WriteAndRefresh(doc, ed, stored); // tên bản vẽ dưới lưới dời theo lưới mới
+        }
+
+        /// <summary>
+        /// Ghi lưới vừa sửa của chỗ đặt <paramref name="target"/> (V4-1 "mỗi lưới độc lập"): lưới Riêng → chỉ block đó vẽ lại (cấu kiện gắn nó đi theo); Đồng bộ (hoặc không
+        /// tìm thấy block) → lưới chung + mọi lưới Đồng bộ (<see cref="SaveSharedGrid"/>).
+        /// </summary>
+        private static void SaveGrid(Document doc, Editor ed, ProjectService service, ProjectSettings settings, List<(ObjectId Id, PlacedGrid Grid)> blocks,
+            ObjectId target, GridSystem edited)
+        {
+            (ObjectId Id, PlacedGrid Grid) entry = blocks.FirstOrDefault(b => b.Id == target);
+            if (entry.Grid is null || !entry.Grid.Own)
+            {
+                SaveSharedGrid(doc, ed, service, settings, blocks, edited, null);
+                return;
+            }
+
+            Database db = doc.Database;
+            var one = new List<(ObjectId Id, PlacedGrid Grid)> { entry };
+            GridFollowContext? follow = AskGridFollow(ed, db, one, edited);
+            var gridWarnings = new List<string>();
+            bool updated = db.Run(tr => UpdateOwnBlock(tr, db, settings, entry.Id, entry.Grid.With(edited), gridWarnings));
+            PrintWarnings(ed, gridWarnings);
+            if (!updated)
+            {
+                return;
+            }
+
+            ApplyGridFollow(doc, ed, follow);
+            WriteAndRefresh(doc, ed, service.GetCurrent()); // tên bản vẽ / dim / trích đoạn bám lưới này vẽ lại
+        }
+
+        /// <summary>
+        /// Vẽ lại MỘT lưới riêng theo <paramref name="placed"/>. Bóng trục có chữ sửa tay chưa quét (ADR-0011 nguyên tắc 4) hoặc bản COPY chưa đồng bộ → giữ nguyên + báo
+        /// (như <c>GridSync.UpdateBlocks</c> với lưới đồng bộ). Trả true nếu đã vẽ lại.
+        /// </summary>
+        private static bool UpdateOwnBlock(Transaction tr, Database db, ProjectSettings settings, ObjectId id, PlacedGrid placed, ICollection<string> warnings)
+        {
+            var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+            if (ViewUpdater.HasPendingText(tr, reference) || GridAxisEditSync.HasPendingAxisText(tr, db, reference))
+            {
+                warnings.Add("Lưới có tên trục / bóng sửa tay chưa đọc lại — chưa vẽ lại (tab Thay đổi → áp, rồi sửa lại).");
+                return false;
+            }
+
+            var renderer = new GridRenderer(tr, db, settings);
+            renderer.Update(reference, placed);
+            foreach (string warning in renderer.Warnings)
+            {
+                warnings.Add(warning);
+            }
+
+            return true;
+        }
+
+        /// <summary>Cấu kiện gắn lưới đi theo lưới mới (người dùng đã chọn "Dời theo" ở <see cref="AskGridFollow"/>).</summary>
+        private static void ApplyGridFollow(Document doc, Editor ed, GridFollowContext? follow)
+        {
+            if (follow is null)
+            {
+                return;
+            }
+
+            var followWarnings = new List<string>();
+            var moved = new List<GridFollowCount>();
+            foreach (IGridFollower follower in GridFollowers.All)
+            {
+                moved.AddRange(follower.Apply(doc, follow, followWarnings));
+            }
+
+            string summary = GridFollowers.Summary(moved);
+            if (summary.Length > 0)
+            {
+                ed.WriteMessage($"\nTP-Arch: cấu kiện đi theo lưới — {summary}.");
+            }
+
+            PrintWarnings(ed, followWarnings);
+        }
+
+        /// <summary>Tạo một lưới RIÊNG mới (V4: vẽ lưới gọn, lưới đã lưu, quét lưới) — không đụng lưới chung / lưới khác. Trả block neo.</summary>
+        private static ObjectId CreateOwnGrid(Document doc, ProjectSettings settings, PlacedGrid placed, ICollection<string> warnings)
+        {
+            Database db = doc.Database;
+            placed.Own = true;
+            return db.Run(tr =>
+            {
+                var renderer = new GridRenderer(tr, db, settings);
+                ObjectId id = renderer.Create(placed);
+                foreach (string warning in renderer.Warnings)
+                {
+                    warnings.Add(warning);
+                }
+
+                return id;
+            });
         }
 
         /// <summary>

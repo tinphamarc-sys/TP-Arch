@@ -4,7 +4,41 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (04/12, lượt 8 — ảnh "Không thấy file xref …\Temp\ABC_MB_T1_XREF.dwg", "thống nhất file tổng và file xref load vào, đúng đường dẫn")** (nhánh `claude/xclip-xref`).
+**Mới nhất (06/12): V6 — TRIỂN KHAI TỰ DO** (nhánh `claude/v6-trien-khai`, nền V4 PR #79 — merge #75 → #76 → #77 → #78 → #79 → V6). Người dùng chốt 8 câu
+(spec free-drawing "V6" + "Kết quả V6", ADR-0027): **mặt bằng đã quét** (`PlanScans`, NOD `TPA_PLAN_SCANS`; 2 góc → tầng / cos → điểm gốc; khung mặt bằng tầng cũ tự là bản quét);
+mặt cắt / mặt đứng bấm nhiều điểm (cắt gãy, `SectionPaths`) → chọn mặt bằng → cấu kiện dời theo gốc + nét đối tác theo layer đã pick (`RawPlanSolids`); nút **Mặt bằng** (mini panel tick
+kịch bản trong lúc hỏi điểm, `ScenarioView.PlanScanId`); **bỏ bảng Triển khai phòng** → panel Thiết lập bộ từ mini panel ký hiệu hướng nhìn (`TPA_ROOM_DEPLOY_SETTINGS` / `_APPLY`,
+cùng ViewModel bảng cũ), quản lý mẫu trên tab; trích đoạn không hỏi. Sửa theo ảnh thử: lưới vẽ nhanh bấm trục không ra mini panel — block neo không ghi `Own` (F 1421); Quét lưới quét cả lưới cũ + nét mới → nhập chung vào lưới đó, nối dãy (`GridCurves.Absorb`, F 1422); nét xiên → nhóm cùng khối với nhóm cắt nó, bóng thẳng hàng, tên theo dãy gần cùng phương (F 1423). Test 1897, build 2021 + 2025; chưa chạy AutoCAD — F 1403–1420. Để sau: xem "Kết quả V6" dòng cuối.
+**Tiếp: V5** (theo lộ trình spec mục 8).
+
+**(06/12): V4 — TRỤC & COS MỚI** (nhánh `claude/v4-truc-cos`, nền V3 PR #78 — merge #75 → #76 → #77 → #78 → V4). Người dùng chốt 5 câu (spec free-drawing
+"V4 — Trục & Cos" + "Kết quả V4", ADR-0026): mỗi lưới độc lập (`PlacedGrid.Own`, mini panel Đồng bộ | Riêng, lưới cũ giữ Đồng bộ); **Vẽ lưới** bảng gọn (khoảng + tên đầu,
+Mẫu ★) → bấm điểm gốc (`TPA_GRID_QUICK`); ★ Lưu trên panel → thẻ lưới đã lưu trên tab (`TPA_GRID_SAVE` / `TPA_GRID_PLACE`, thư viện trên máy); trục độc lập + "Cả dãy" + dim ảo
+Tab; **trục cos** bấm 2 điểm (`TPA_LEVEL_AXIS`, T chọn tầng) + mini panel tên / cos / Đồng bộ | Riêng, theo Bảng cao độ; bỏ LT / XT + khối Mặt bằng các tầng. Test 1874, build
+2021 + 2025; chưa chạy AutoCAD — F 1387–1402. Để sau: đối tác đổi tên trục lưới Riêng vẫn vào lưới chung, đoạn thò tự khớp dim chỉ lưới chung, trục cos COPY theo Bảng cao độ
+sau lần sửa đầu, grip nhiều lưới Riêng chậm. **Tiếp: V6** (Triển khai).
+
+**(06/12): V3 — MINI PANEL HAI LỚP** (nhánh `claude/v3-mini-panel`, nền V2 PR #77 — merge #75 → #76 → #77 → V3). Người dùng chốt 2 câu: lệnh sửa
+kiểu AutoCAD chỉ ở hàng Sửa của tab (panel bỏ nút trùng); panel = lớp ngoài ô hay đổi + "▸ Nâng cao" (`PanelMore`, nhớ đóng / mở). Tường / cửa / phòng làm hai lớp; ⚙ kiểu mở được
+lúc vẽ (`CommandResume`, đóng bảng là vẽ tiếp); 15 nút tab (kiểu, loại cửa, lanh tô, thay / dời / lật / xóa cửa, cập nhật phòng, theo lưới) vào panel / phím T. Spec free-drawing
+"Kết quả V3". Test 1855, build 2021 + 2025; chưa chạy AutoCAD — F 1377–1386.
+
+**(06/12): V2 — THANH ICON 7 Ô** (nhánh `claude/v2-thanh-icon`, nền V1 `claude/v1-go-rang-buoc` PR #76 — merge #75 → #76 → V2). Thanh icon:
+Dự án · Trục & Cos · Vẽ · Triển khai · Thống kê · Xuất bản · Đối tác. Nút của 3 tab ghép sinh từ bảng Core `CommandPlacements` (test repo: 160 lệnh, mỗi lệnh đúng một chỗ), Host dựng
+bằng `TPArch.UI.Shell.CommandBar`; khối có danh sách qua `ITpaHost.AddPaletteSection`, nút sáng / tắt qua `AddCommandState`. Bỏ ô tầng + Quy trình + view tab cũ. Kết quả + tự chọn:
+spec free-drawing "Kết quả V2". Test 1844, build 2021 + 2025; chưa chạy AutoCAD — F 1367–1376. Từ khóa `[Lưới/Nét]` để V2b (thử chữ có dấu trước). **Tiếp: V3.**
+
+**(06/12): V1 — GỠ RÀNG BUỘC "phải tạo … trước"** (nhánh `claude/v1-go-rang-buoc`, nền nhánh kế hoạch `claude/ve-tu-do-plan` PR #75). Mặt cắt / mặt đứng /
+ghi cos chạy khi chưa có tầng (`ProjectRules.EffectiveLevels`, cos tự do `LevelMark.LevelId` rỗng), cột / dầm theo lưới + vẽ trục khi chưa có lưới → tự do / bảng lưới, đặt phòng
+trên nét CAD (`Editor.TraceBoundary`), chuẩn hóa xref không cần tầng, sửa trục lưới không nhận → GIỮ hình (cờ Hand). Bảng kết quả + phần để V2 / V6 / V8 / V9: spec free-drawing
+mục 5. Test 1826, build 2021 + 2025; chưa chạy AutoCAD — F 1360–1366. **Tiếp: V2** (thanh icon 7 ô).
+
+**(06/12): KẾ HOẠCH QUY HOẠCH LẠI TOOL — VẼ TỰ DO, VẼ NHANH (chặng V0, chỉ tài liệu)** (nhánh `claude/ve-tu-do-plan`). Người dùng chốt 9 câu →
+spec `docs/specs/ui/free-drawing.md`, ADR-0025, AGENTS mục 34 (vẽ trước định nghĩa sau; thông tin dự án chỉ là gợi ý; tab = nút tạo, mini panel = sửa, dòng lệnh `[Lưới/Nét]`;
+thanh icon 7 ô). **Việc tiếp theo: V1 — gỡ ràng buộc** (spec mục 5: ~25 chỗ "chưa có … trước" + `GridAxisSync` từ chối → kéo về + tầng bắt buộc); rồi V2 → V3 → V4 → V6
+→ V5 → V7 → V8 → V9, mỗi chặng một PR. PR #74 (`claude/xclip-xref`, dim hướng gần hơn + đường dẫn xref) vẫn chờ người dùng thử / merge.
+
+**(04/12, lượt 8 — ảnh "Không thấy file xref …\Temp\ABC_MB_T1_XREF.dwg", "thống nhất file tổng và file xref load vào, đúng đường dẫn")** (nhánh `claude/xclip-xref`).
 Gốc: `Database.Filename` của file tổng sau khi AutoCAD lưu tự động = file `.sv$` trong Temp (thấy `ABC_HOUSE_1_18543_….sv$` 16:31) → xref tương đối tính từ Temp. Mọi lệnh xref
 giờ tìm file qua MỘT chỗ `TPArch.Cad.AutoCAD.Interop.XrefFiles.Locate` (file AutoCAD đang nạp = database xref → đường dẫn lưu tính từ `Document.Name` → `FindFile`):
 mở tab chuẩn hóa, ghi sửa cửa vào xref, bộ dữ liệu chung (`ProjectShareStore.PathOf` dùng `Document.Name`). Build 2021 + 2025; chưa chạy AutoCAD — F 1353.
