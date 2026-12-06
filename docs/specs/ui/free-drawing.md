@@ -261,7 +261,9 @@ Danh sách này là điểm bắt đầu — V1 grep lại toàn bộ thông bá
 - **Quét lưới** (V4): quét lưới CAD có sẵn → thành chuẩn tool (dùng lại "Trục từ nét CAD" / chuẩn hóa trục xref) → thao tác được bằng mini panel.
   - **Nhập vào lưới cạnh** (người dùng chốt 06/12): vùng quét có CẢ trục / bóng của một lưới tool đang có + nét CAD mới → nét mới nhập chung vào lưới đó, không qua bảng:
     nét song song một dãy → trục tiếp của dãy (sau trục cuối: tên đánh tiếp E → F; trước trục đầu: tên tiếp + dời điểm gắn; giữa hai trục: trục phụ "Ba"), trục cắt
-    tự kéo dài ôm tới; nét trùng trục đã có bỏ qua; nét xiên / cung → nhóm mới trong lưới đó. Lưới Riêng → chỉ lưới đó; Đồng bộ → lưới chung + mọi lưới Đồng bộ.
+    tự kéo dài ôm tới; nét trùng trục đã có bỏ qua; nét cung → nhóm mới trong lưới đó. Nét XIÊN (ảnh 06/12) → nhóm mới (một nét cũng thành nhóm) cùng khối với
+    các nhóm lệch ≥ 45°: trục xiên kéo dài cắt qua chúng, chúng kéo dài ôm tới trục xiên; đoạn thò = đoạn thò chung / sin góc cắt → bóng thẳng hàng bóng trục vuông góc; tên
+    theo dãy gần cùng phương nhất (A–E → F, G, H theo chiều tăng tên). Lưới Riêng → chỉ lưới đó; Đồng bộ → lưới chung + mọi lưới Đồng bộ.
     Quét CHỈ nét mới → lưới riêng mới như trước (bảng gợi ý nhóm). Core `GridCurves.Absorb`.
 - **Lưới đã lưu** (V4): quét / vẽ lưới → tool ghi lại; tab hiện thẻ xem trước nhỏ; 2 click (thẻ → điểm trên bản vẽ) vẽ lại ở bản vẽ này hoặc bản vẽ khác.
 - **Bảng cao độ** (V4): như lưới — vẽ nhanh trục cos trên mặt cắt / mặt đứng, hoặc làm nguồn cho nút gạt Đồng bộ của mặt bằng / mặt cắt.

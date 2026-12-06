@@ -98,9 +98,9 @@ namespace TPArch.Module.Project.Commands
             }
 
             SaveGrid(doc, ed, service, settings, blocks, entry.Id, merge.System);
-            List<string> names = merge.NewIds.Select(id => merge.System.FindAxis(id)?.Name).Where(n => !string.IsNullOrEmpty(n)).Select(n => n!).ToList();
+            List<string> names = merge.System.Axes.Where(a => source.FindAxis(a.Id) is null).Select(a => a.Name).ToList();
             string what = names.Count > 0 ? "trục " + string.Join(", ", names) : $"{merge.Added} trục";
-            string groups = merge.Added > merge.Extended ? $" ({merge.Added - merge.Extended} trục nhóm mới)" : string.Empty;
+            string groups = merge.Added > merge.Extended ? $" ({merge.Added - merge.Extended} trục xiên / nhóm mới)" : string.Empty;
             ed.WriteMessage($"\nTP-Arch: đã nhập {what}{groups} vào lưới {(entry.Grid.Own ? "riêng" : "chung")}"
                 + (merge.Skipped > 0 ? $"; bỏ {merge.Skipped} nét trùng trục đã có" : string.Empty) + ".");
             TPArch.UI.Feedback.Toasts.Success("Đã nhập " + what + " vào lưới");

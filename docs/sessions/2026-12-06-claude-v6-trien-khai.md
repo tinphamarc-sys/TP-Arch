@@ -35,3 +35,4 @@ Nhánh / PR: `claude/v6-trien-khai` (nền `claude/v4-truc-cos`, PR #79), PR (xe
   đọc ra Đồng bộ, `Source(shared)` là lưới chung (trống) → `GridAxisEdits.Info` null. Thêm `Own = grid.Own` (lỗi từ V4; cũng làm gạt Riêng trên panel không giữ được). F 1421.
 - Quét lưới nhập chung (người dùng chốt 06/12): vùng quét có trục / bóng / neo của lưới tool → `GridCurves.Absorb` (nét song song nhóm → trục mới của nhóm: nối sau / trước
   (dời điểm gắn + `Crosses` giữ cùng khối) / trục phụ giữa; còn lại → `Merge`), `SaveGrid` không qua bảng. Chỉ nét mới → như cũ. Test `GridCurveAbsorbTests` (1901). F 1422.
+- Nét xiên khi nhập chung (ảnh 06/12: tên 5–7, bóng lệch, lưới không ôm): `FitNewGroup` — Crosses với nhóm lệch ≥ 45°, đoạn thò / sin góc cắt, tên theo dãy gần cùng phương; nét lẻ → nhóm một trục. F 1423, test 1903.

@@ -76,6 +76,39 @@ namespace TPArch.Core.Tests.Grids
             Assert.True(new[] { axisA.Curve.Start, axisA.Curve.End }.Min(p => p.X) <= -3000 + 1e-6);
         }
 
+        [Theory]
+        [InlineData(3)]
+        [InlineData(1)]
+        public void Absorb_Slanted_Lines_Cross_The_Perpendicular_Group_With_Aligned_Bubbles(int count)
+        {
+            // Ảnh 06/12: nét xiên ~70° bên phải lưới (trục đứng 1–5 đánh số, trục ngang A–D chữ) → tên tiếp dãy gần cùng phương (6, 7, 8 trái → phải),
+            // trục xiên kéo dài cắt A–D, đầu trục thẳng hàng đầu trục đứng (y = −1500 / 10500), trục A–D kéo dài ôm tới trục xiên.
+            GridSystem system = GridTestData.Rectangle();
+            var placement = new PlacedGrid(system.Clone(), 0, 0, 0);
+            var curves = Enumerable.Range(0, count)
+                .Select(k => Curve2.Line(new Vector2(20000 + (4000 * k), 2000 + (500 * k)), new Vector2(22000 + (4000 * k), 2000 + (500 * k) + (2000 * System.Math.Tan(70 * GridTestData.Deg)))))
+                .ToList();
+
+            GridCurveMerge result = GridCurves.Absorb(system, placement, curves, null);
+
+            Assert.Equal(count, result.Added);
+            List<GridAxisDef> fresh = result.System.Axes.Where(a => system.FindAxis(a.Id) is null).ToList();
+            GridLayoutResult layout = placement.With(result.System).Layout(0, new GridTolerances());
+            List<LaidOutAxis> slanted = fresh.Select(a => layout.Axis(a.Id)!).OrderBy(a => a.Curve.PointAt(0.5).X).ToList();
+            Assert.Equal(Enumerable.Range(6, count).Select(i => i.ToString(System.Globalization.CultureInfo.InvariantCulture)), slanted.Select(a => a.Name));
+            foreach (LaidOutAxis axis in slanted)
+            {
+                double[] ys = new[] { axis.Curve.Start.Y, axis.Curve.End.Y }.OrderBy(y => y).ToArray();
+                Assert.Equal(-1500, ys[0], 3);
+                Assert.Equal(10500, ys[1], 3);
+            }
+
+            LaidOutAxis axisA = layout.Axes.Single(a => a.Name == "A");
+            double farthest = slanted.Max(a => System.Math.Max(a.Curve.Start.X, a.Curve.End.X));
+            Assert.True(System.Math.Max(axisA.Curve.Start.X, axisA.Curve.End.X) >= slanted.Last().Curve.Start.X - 1e-6);
+            Assert.True(farthest > 20000);
+        }
+
         [Fact]
         public void Absorb_Skips_Existing_Axes_And_Sends_Other_Lines_To_New_Groups()
         {

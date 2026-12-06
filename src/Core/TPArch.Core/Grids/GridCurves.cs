@@ -178,6 +178,28 @@ namespace TPArch.Core.Grids
             {
                 result = Merge(work, placement, leftover, tol);
                 result.Skipped += skipped;
+                List<GridGroup> before = system.Groups.Where(g => g.Kind == GridGroupKind.Parallel && system.AxesOf(g.Id).Count > 0)
+                    .Select(g => result.System.FindGroup(g.Id)).Where(g => g != null).Select(g => g!).ToList();
+                foreach (GridAxisDef lone in result.NewIds.Select(id => result.System.FindAxis(id)).Where(a => a?.Line is List<double> l && l.Count == 4 && a.Group is null).ToList()!)
+                {
+                    // Một nét thẳng lẻ → nhóm song song một trục (để kéo dài / gióng bóng / đặt tên như nhóm xiên).
+                    List<double> line = lone!.Line!;
+                    var single = new GridGroup
+                    {
+                        KindText = GridGroup.ParallelKind,
+                        Anchor = GridAnchor.AtPoint(line[0], line[1]),
+                        Angle = Math.Atan2(line[3] - line[1], line[2] - line[0]),
+                    };
+                    result.System.Groups.Add(single);
+                    lone.Line = null;
+                    lone.Group = single.Id;
+                    result.NewIds[result.NewIds.IndexOf(lone.Id)] = single.Id;
+                }
+
+                foreach (GridGroup group in result.NewIds.Select(id => result.System.FindGroup(id)).Where(g => g != null && g.Kind == GridGroupKind.Parallel).ToList()!)
+                {
+                    FitNewGroup(result.System, group!, before);
+                }
             }
             else
             {
@@ -188,6 +210,79 @@ namespace TPArch.Core.Grids
             result.Extended = extendedIds.Count;
             result.NewIds.InsertRange(0, extendedIds);
             return result;
+        }
+
+        /// <summary>
+        /// Nhóm nét xiên mới nhập vào lưới (người dùng 06/12: "tự động nhận biết trục xiên đang ở vị trí nào để có bóng trục chuẩn, và kéo lưới ôm chuẩn"): cùng khối với các
+        /// nhóm CẮT nó (lệch ≥ 45° — <see cref="GridGroup.Crosses"/>: trục xiên kéo dài qua các trục đó, các trục đó kéo dài ôm tới trục xiên); đoạn thò chia sin góc cắt để bóng
+        /// thẳng hàng bóng các trục vuông góc; tên theo dãy gần cùng phương nhất (A–E → F, G, H theo chiều tăng tên của dãy đó).
+        /// </summary>
+        private static void FitNewGroup(GridSystem system, GridGroup group, IReadOnlyList<GridGroup> existing)
+        {
+            Vector2 u = Angles.Direction(group.Angle);
+            GridGroup? reference = null;
+            double bestCos = Math.Cos(Math.PI / 4);
+            var crossing = new List<(GridGroup Group, double Sin)>();
+            foreach (GridGroup other in existing)
+            {
+                Vector2 v = Angles.Direction(other.Angle);
+                double cos = Math.Abs(u.Dot(v));
+                if (cos >= bestCos)
+                {
+                    reference = other;
+                    bestCos = cos;
+                }
+                else
+                {
+                    crossing.Add((other, Math.Abs(u.Cross(v))));
+                }
+            }
+
+            foreach ((GridGroup other, double _) in crossing.Where(c => !group.Crosses.Contains(c.Group.Id)))
+            {
+                group.Crosses.Add(other.Id);
+            }
+
+            List<GridAxisDef> axes = system.AxesOf(group.Id).ToList();
+            if (crossing.Count > 0)
+            {
+                double sin = crossing.Max(c => c.Sin);
+                if (sin > 0.1 && sin < 1 - 1e-9)
+                {
+                    double over = system.Overhang / sin; // khoảng vuông góc từ trục cắt tới đầu trục = đoạn thò chung → bóng thẳng hàng
+                    foreach (GridAxisDef axis in axes)
+                    {
+                        axis.StartOverhang = over;
+                        axis.EndOverhang = over;
+                    }
+                }
+            }
+
+            if (reference is null)
+            {
+                return;
+            }
+
+            string last = system.AxesOf(reference.Id).Last().Name.Trim();
+            bool letters = GridNameSequence.LetterIndex(last) != null;
+            bool numbers = long.TryParse(last, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out _);
+            if (!letters && !numbers)
+            {
+                return;
+            }
+
+            Vector2 n = Normal(reference);
+            GridLayoutResult local = new PlacedGrid(system, 0, 0, 0).Layout(0, null);
+            List<GridAxisDef> ordered = axes.OrderBy(a => local.Axis(a.Id) is LaidOutAxis laid ? n.Dot(laid.Curve.PointAt(0.5)) : 0).ToList();
+            foreach (GridAxisDef axis in ordered)
+            {
+                axis.Name = string.Empty;
+            }
+
+            foreach (GridAxisDef axis in ordered)
+            {
+                axis.Name = letters ? GridNameSequence.NextLetter(system) : GridNameSequence.NextNumber(system);
+            }
         }
 
         private static Vector2 Normal(GridGroup group)
