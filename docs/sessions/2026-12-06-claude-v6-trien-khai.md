@@ -33,3 +33,5 @@ Nhánh / PR: `claude/v6-trien-khai` (nền `claude/v4-truc-cos`, PR #79), PR (xe
 
 - Lưới vẽ bằng Vẽ lưới / lưới đã lưu / quét lưới: bấm trục không ra mini panel. Gốc: `GridRenderer.WriteAnchor` dựng lại `PlacedGrid` mà bỏ sót `Own` → lưới Riêng
   đọc ra Đồng bộ, `Source(shared)` là lưới chung (trống) → `GridAxisEdits.Info` null. Thêm `Own = grid.Own` (lỗi từ V4; cũng làm gạt Riêng trên panel không giữ được). F 1421.
+- Quét lưới nhập chung (người dùng chốt 06/12): vùng quét có trục / bóng / neo của lưới tool → `GridCurves.Absorb` (nét song song nhóm → trục mới của nhóm: nối sau / trước
+  (dời điểm gắn + `Crosses` giữ cùng khối) / trục phụ giữa; còn lại → `Merge`), `SaveGrid` không qua bảng. Chỉ nét mới → như cũ. Test `GridCurveAbsorbTests` (1901). F 1422.

@@ -23,7 +23,8 @@ namespace TPArch.Module.Project.Commands
         /// <summary>
         /// Quét lưới (V4 06/12 — spec free-drawing mục 6 "Quét lưới", trước là "Nét CAD → trục"): chọn line / arc / circle / polyline của lưới CAD có sẵn → Core gợi ý nhóm
         /// (<see cref="GridCurves.Import"/>) → bảng lưới mở sẵn các nhóm đề xuất → OK = một LƯỚI RIÊNG mới vẽ ĐÚNG chỗ các nét (V4-1 "mỗi lần vẽ / quét là một lưới riêng" —
-        /// không đụng lưới chung / lưới khác). Muốn thêm nét vào một lưới đang có: mini panel lưới › Bảng đầy đủ › "＋ Thêm từ nét CAD…". Nét gốc chỉ xóa khi người dùng chọn.
+        /// không đụng lưới chung / lưới khác). Vùng chọn có cả trục / bóng của một lưới đang có (người dùng 06/12) → nét mới NHẬP VÀO lưới đó (<see cref="AbsorbCurves"/>).
+        /// Nét gốc chỉ xóa khi người dùng chọn.
         /// </summary>
         [CommandMethod(ProjectCommandNames.GridFromCurves, CommandFlags.UsePickSet)]
         public void GridFromCurves()
@@ -32,13 +33,25 @@ namespace TPArch.Module.Project.Commands
             {
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                (ObjectId[] Ids, List<Curve2> Curves)? picked = PickCurves(ed, db, useImplied: true);
+                (ObjectId[] Ids, List<Curve2> Curves)? picked = PickCurves(ed, db, useImplied: true, out List<ObjectId> touched);
                 if (picked is null)
                 {
                     return;
                 }
 
                 (ObjectId[] ids, List<Curve2> curves) = picked.Value;
+                if (touched.Count > 0)
+                {
+                    // Quét qua cả lưới đã có + nét mới → nhập chung vào lưới đó (lưới được quét trúng nhiều trục / bóng nhất).
+                    List<(ObjectId Id, PlacedGrid Grid)> blocks = db.Run(tr => GridReader.All(tr, db));
+                    ObjectId host = touched.GroupBy(id => id).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault(id => blocks.Any(b => b.Id == id));
+                    if (!host.IsNull)
+                    {
+                        AbsorbCurves(doc, ed, service, settings, blocks, host, ids, curves);
+                        return;
+                    }
+                }
+
                 PlacedGrid? placed = GridCurves.Import(curves, settings.Grid, out List<GridSuggestion> suggestions);
                 if (placed is null)
                 {
@@ -65,6 +78,34 @@ namespace TPArch.Module.Project.Commands
                 service.RaiseChanged();
                 OfferEraseCurves(ed, db, ids);
             });
+        }
+
+        /// <summary>
+        /// Nhập nét CAD vào lưới <paramref name="host"/> (vùng quét có cả lưới đó — người dùng 06/12): nét song song một dãy → trục tiếp của dãy (tên đánh tiếp, trục cắt tự
+        /// kéo dài ôm tới — <see cref="GridCurves.Absorb"/>), nét khác → nhóm mới. Lưới Riêng → chỉ lưới đó; Đồng bộ → lưới chung + mọi lưới Đồng bộ (<see cref="SaveGrid"/>).
+        /// Không qua bảng (một bước UNDO).
+        /// </summary>
+        private static void AbsorbCurves(Document doc, Editor ed, Services.ProjectService service, ProjectSettings settings, List<(ObjectId Id, PlacedGrid Grid)> blocks,
+            ObjectId host, ObjectId[] ids, List<Curve2> curves)
+        {
+            (ObjectId Id, PlacedGrid Grid) entry = blocks.First(b => b.Id == host);
+            GridSystem source = entry.Grid.Source(service.GetEffective().Grid);
+            GridCurveMerge merge = GridCurves.Absorb(source, entry.Grid, curves, settings.Grid);
+            if (merge.Added == 0)
+            {
+                ed.WriteMessage($"\nTP-Arch: {curves.Count} nét đều trùng trục đã có — không thêm trục nào.");
+                return;
+            }
+
+            SaveGrid(doc, ed, service, settings, blocks, entry.Id, merge.System);
+            List<string> names = merge.NewIds.Select(id => merge.System.FindAxis(id)?.Name).Where(n => !string.IsNullOrEmpty(n)).Select(n => n!).ToList();
+            string what = names.Count > 0 ? "trục " + string.Join(", ", names) : $"{merge.Added} trục";
+            string groups = merge.Added > merge.Extended ? $" ({merge.Added - merge.Extended} trục nhóm mới)" : string.Empty;
+            ed.WriteMessage($"\nTP-Arch: đã nhập {what}{groups} vào lưới {(entry.Grid.Own ? "riêng" : "chung")}"
+                + (merge.Skipped > 0 ? $"; bỏ {merge.Skipped} nét trùng trục đã có" : string.Empty) + ".");
+            TPArch.UI.Feedback.Toasts.Success("Đã nhập " + what + " vào lưới");
+            service.RaiseChanged();
+            OfferEraseCurves(ed, doc.Database, ids);
         }
 
         /// <summary>
@@ -153,9 +194,13 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>Chọn nét làm trục (dùng lựa chọn sẵn nếu <paramref name="useImplied"/>); không có nét dùng được / ESC → null.</summary>
-        private static (ObjectId[] Ids, List<Curve2> Curves)? PickCurves(Editor ed, Database db, bool useImplied)
+        private static (ObjectId[] Ids, List<Curve2> Curves)? PickCurves(Editor ed, Database db, bool useImplied) => PickCurves(ed, db, useImplied, out _);
+
+        /// <param name="touched">Block neo của các lưới có trục / bóng / neo nằm trong vùng chọn (mỗi đối tượng trúng một lần — đếm để chọn lưới trúng nhiều nhất).</param>
+        private static (ObjectId[] Ids, List<Curve2> Curves)? PickCurves(Editor ed, Database db, bool useImplied, out List<ObjectId> touched)
         {
-            var filter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LINE,ARC,CIRCLE,LWPOLYLINE") });
+            touched = new List<ObjectId>();
+            var filter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LINE,ARC,CIRCLE,LWPOLYLINE,INSERT") });
             PromptSelectionResult picked = useImplied ? ed.SelectImplied() : null!;
             if (!useImplied || picked.Status != PromptStatus.OK)
             {
@@ -169,7 +214,32 @@ namespace TPArch.Module.Project.Commands
             }
 
             // Nét trục / đường gãy của tool (Polyline từ 27/11) và nét mang dữ liệu tool không phải "nét CAD": không thành trục mới, không bị "xóa nét gốc".
-            ObjectId[] ids = db.Run(tr => picked.Value.GetObjectIds().Where(id => !IsToolCurve(tr, id)).ToArray());
+            // Trục / bóng / neo lưới của tool trong vùng chọn → ghi lưới của nó (quét cả lưới cũ = nhập chung). Block khác bỏ qua.
+            var hits = new List<ObjectId>();
+            ObjectId[] ids = db.Run(tr =>
+            {
+                var keep = new List<ObjectId>();
+                foreach (ObjectId id in picked.Value.GetObjectIds())
+                {
+                    DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+                    if (obj is Entity entity && (obj is BlockReference || GridAxisCarrier.Is(obj))
+                        && GridAxisReader.AnchorOf(tr, entity) is (ObjectId anchor, PlacedGrid _, string _))
+                    {
+                        hits.Add(anchor);
+                    }
+                    else if (obj is BlockReference && GridReader.TryRead(tr, obj) != null)
+                    {
+                        hits.Add(id);
+                    }
+                    else if (!(obj is BlockReference) && !IsToolCurve(tr, id))
+                    {
+                        keep.Add(id);
+                    }
+                }
+
+                return keep.ToArray();
+            });
+            touched = hits;
             var skipped = new List<string>();
             List<Curve2> curves = db.Run(tr => ReadCurves(tr, ids, skipped));
             PrintWarnings(ed, skipped);

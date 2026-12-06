@@ -13,7 +13,7 @@
 | Vẽ trước, định nghĩa sau; vẽ tự do | AGENTS mục 34, ADR-0025 | spec `ui/free-drawing.md` |
 | Template dự án (lưu / nạp thiết lập chung sang dự án khác) | (V5) dùng lại `ProjectPackage` | spec `ui/free-drawing.md` câu 5 |
 | Lưới đã lưu (thẻ xem trước, 2 click vẽ lại) | (V4) | spec `ui/free-drawing.md` mục 6 |
-| Quét lưới (lưới CAD → chuẩn tool) | (V4) dùng lại Trục từ nét CAD | spec `ui/free-drawing.md` mục 6 |
+| Quét lưới (lưới CAD → chuẩn tool) | (V4) dùng lại Trục từ nét CAD; quét cả lưới cũ + nét mới = nhập chung (`GridCurves.Absorb`) | spec `ui/free-drawing.md` mục 6 |
 | Chuẩn hóa (xref / block / nét CAD) | (V7) mở rộng `TPA_XREF_NORMALIZE` | spec `ui/free-drawing.md`, `project/xref-normalize.md` |
 | Hàng Sửa chung (tab Vẽ) | nhóm `draw.edit` của `CommandPlacements` (▸ mặc định đóng, nhớ `palette.group.draw.edit.open`) | spec `ui/free-drawing.md` câu 2 |
 | Bảng lệnh → chỗ bấm | Core `TPArch.Core.Palette.CommandPlacements` (`Buttons` + `Elsewhere`), test `CommandPlacementsTests` / `CommandPlacementsRepoTests` | spec `ui/free-drawing.md` mục 7 |
