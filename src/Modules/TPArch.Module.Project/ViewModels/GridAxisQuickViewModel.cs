@@ -33,14 +33,17 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Đoạn thò của lưới (mm); null = không đổi.</summary>
         public double? Overhang { get; set; }
 
-        /// <summary>Bóng tên hai đầu (cả lưới); null = không đổi.</summary>
-        public bool? BubbleBoth { get; set; }
-
         /// <summary>Cấu kiện đi theo lưới; null = không đổi.</summary>
         public bool? FollowComponents { get; set; }
 
-        /// <summary>Bóng tên (null = không đổi; rỗng = theo lưới).</summary>
-        public string? Bubble { get; set; }
+        /// <summary>Bật / tắt bóng đầu <see cref="BubbleAtEnd"/> (null = không đổi) — mọi đầu cùng phía, hoặc chỉ trục này khi bóng Riêng (<see cref="GridBubbles.SetSide"/>).</summary>
+        public bool? BubbleShow { get; set; }
+
+        /// <summary>Đầu của <see cref="BubbleShow"/>: true = đầu cuối.</summary>
+        public bool BubbleAtEnd { get; set; }
+
+        /// <summary>Bóng trục này Riêng (true) / theo phía (false); null = không đổi — <see cref="GridBubbles.SetOwn"/>.</summary>
+        public bool? BubbleOwn { get; set; }
 
         public bool AutoEnds { get; set; }
 
@@ -86,7 +89,8 @@ namespace TPArch.Module.Project.ViewModels
 
         public double Overhang { get; set; }
 
-        public bool BubbleBoth { get; set; }
+        /// <summary>Góc đặt lưới (radian) — tên phía của bóng ("Trên", "Trái"…) theo màn hình.</summary>
+        public double Rotation { get; set; }
 
         public bool FollowComponents { get; set; }
 
@@ -96,7 +100,7 @@ namespace TPArch.Module.Project.ViewModels
 
     /// <summary>
     /// Nội dung mini panel trục + lưới (spec grid-v2 mục Giao diện 4, G3; V4 06/12 — spec free-drawing câu V4-1, V4-2, câu 6): lớp ngoài = tên (+ đánh lại các trục sau),
-    /// khoảng tới trục trước + Cả dãy, lưới Đồng bộ | Riêng + ★ Lưu, thêm trục phụ / xóa; ▸ Nâng cao = bóng tên trục, khóa gióng, đoạn thò / bóng hai đầu / cấu kiện đi theo
+    /// khoảng tới trục trước + Cả dãy, lưới Đồng bộ | Riêng + ★ Lưu, đoạn thò, bóng theo phía (06/12), thêm trục phụ / xóa; ▸ Nâng cao = bóng Cùng phía | Riêng, khóa gióng (khóa lại = về hàng), cấu kiện đi theo
     /// của lưới, vẽ trục, kiểm tra, bảng đầy đủ. Mỗi thay đổi → <see cref="Changed"/>; nút mở lệnh → <see cref="CommandRequested"/>.
     /// </summary>
     public sealed class GridAxisQuickViewModel : ObservableObject
@@ -109,7 +113,12 @@ namespace TPArch.Module.Project.ViewModels
         private string _gapCommitted = string.Empty;
         private string _gapLabel = string.Empty;
         private bool _hasGap;
-        private GridChoice? _bubble;
+        private bool _firstIsEnd;
+        private bool _firstBubble;
+        private bool _secondBubble;
+        private string _firstSide = "Đầu";
+        private string _secondSide = "Cuối";
+        private bool _bubbleOwn;
         private bool _manualEnds;
         private bool _alignStart = true;
         private bool _alignEnd = true;
@@ -117,7 +126,6 @@ namespace TPArch.Module.Project.ViewModels
         private bool _own;
         private string _overhang = string.Empty;
         private string _overhangCommitted = string.Empty;
-        private bool _bubbleBoth;
         private bool _follow;
         private string _gridSummary = string.Empty;
 
@@ -189,16 +197,69 @@ namespace TPArch.Module.Project.ViewModels
             set => SetProperty(ref _overhang, value ?? string.Empty);
         }
 
-        public bool BubbleBoth
+        /// <summary>Tên phía của ô bóng thứ nhất ("Trên", "Trái"… — thứ tự đọc trên màn hình: trên trước dưới, trái trước phải).</summary>
+        public string FirstSide
         {
-            get => _bubbleBoth;
+            get => _firstSide;
+            private set => SetProperty(ref _firstSide, value);
+        }
+
+        public string SecondSide
+        {
+            get => _secondSide;
+            private set => SetProperty(ref _secondSide, value);
+        }
+
+        /// <summary>Bóng ở phía <see cref="FirstSide"/>: đổi = mọi trục cùng phía (bóng Riêng: chỉ trục này).</summary>
+        public bool FirstBubble
+        {
+            get => _firstBubble;
             set
             {
-                if (SetProperty(ref _bubbleBoth, value) && !_loading)
+                if (SetProperty(ref _firstBubble, value) && !_loading)
                 {
-                    Raise(new GridAxisPatch { BubbleBoth = value });
+                    Raise(new GridAxisPatch { BubbleShow = value, BubbleAtEnd = _firstIsEnd });
                 }
             }
+        }
+
+        public bool SecondBubble
+        {
+            get => _secondBubble;
+            set
+            {
+                if (SetProperty(ref _secondBubble, value) && !_loading)
+                {
+                    Raise(new GridAxisPatch { BubbleShow = value, BubbleAtEnd = !_firstIsEnd });
+                }
+            }
+        }
+
+        /// <summary>Chú thích ô bóng: cả phía hay chỉ trục này.</summary>
+        public string BubbleTip => _bubbleOwn ? "Bóng riêng — chỉ trục này" : "Mọi trục cùng phía cùng bật / tắt";
+
+        /// <summary>Bóng của trục này Riêng (bật / tắt chỉ trục này) — nút gạt Cùng phía | Riêng trong ▸ Nâng cao.</summary>
+        public bool BubbleOwn
+        {
+            get => _bubbleOwn;
+            set
+            {
+                if (SetProperty(ref _bubbleOwn, value))
+                {
+                    OnPropertyChanged(nameof(BubbleShared));
+                    OnPropertyChanged(nameof(BubbleTip));
+                    if (!_loading)
+                    {
+                        Raise(new GridAxisPatch { BubbleOwn = value });
+                    }
+                }
+            }
+        }
+
+        public bool BubbleShared
+        {
+            get => !_bubbleOwn;
+            set => BubbleOwn = !value;
         }
 
         public bool FollowComponents
@@ -229,15 +290,6 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand DrawAxisCommand { get; }
 
-        public IReadOnlyList<GridChoice> Bubbles { get; } = new[]
-        {
-            new GridChoice(string.Empty, "Theo lưới"),
-            new GridChoice(GridAxisDef.BubbleBoth, "Hai đầu"),
-            new GridChoice(GridAxisDef.BubbleStart, "Đầu"),
-            new GridChoice(GridAxisDef.BubbleEnd, "Cuối"),
-            new GridChoice(GridAxisDef.BubbleNone, "Không"),
-        };
-
         public string Name
         {
             get => _name;
@@ -267,18 +319,6 @@ namespace TPArch.Module.Project.ViewModels
         {
             get => _hasGap;
             private set => SetProperty(ref _hasGap, value);
-        }
-
-        public GridChoice? Bubble
-        {
-            get => _bubble;
-            set
-            {
-                if (SetProperty(ref _bubble, value) && !_loading && value != null)
-                {
-                    Raise(new GridAxisPatch { Bubble = value.Value });
-                }
-            }
         }
 
         /// <summary>Đầu đầu còn khóa gióng: kéo đầu này thì các đầu thẳng hàng chạy theo (bỏ chọn = kéo riêng).</summary>
@@ -330,7 +370,6 @@ namespace TPArch.Module.Project.ViewModels
             {
                 IsOwn = grid.Own;
                 Overhang = _overhangCommitted = grid.Overhang.ToString("0.###", CultureInfo.InvariantCulture);
-                BubbleBoth = grid.BubbleBoth;
                 FollowComponents = grid.FollowComponents;
                 GridSummary = grid.Summary;
                 OnPropertyChanged(nameof(Chain));
@@ -339,7 +378,7 @@ namespace TPArch.Module.Project.ViewModels
                 HasGap = info.Gap.HasValue;
                 GapLabel = info.GapLabel;
                 Gap = _gapCommitted = info.Gap.HasValue ? info.Gap.Value.ToString("0.###", CultureInfo.InvariantCulture) : string.Empty;
-                Bubble = Bubbles.FirstOrDefault(b => b.Value == info.Bubble) ?? Bubbles[0];
+                LoadBubbles(info.Bubbles, grid.Rotation);
                 _manualEnds = info.ManualEnds;
                 AlignStart = !info.StartFree;
                 AlignEnd = !info.EndFree;
@@ -351,6 +390,22 @@ namespace TPArch.Module.Project.ViewModels
                 _loading = false;
             }
         }
+
+        /// <summary>Hai ô bóng theo thứ tự đọc (trên → dưới, trái → phải); trục chưa bố trí được → "Đầu" / "Cuối" theo bóng riêng đang lưu.</summary>
+        private void LoadBubbles(GridBubbleState? state, double rotation)
+        {
+            (string start, string end) = state is null ? ("Đầu", "Cuối") : GridBubbles.SideLabels(state, rotation);
+            _firstIsEnd = Rank(end) < Rank(start);
+            FirstSide = _firstIsEnd ? end : start;
+            SecondSide = _firstIsEnd ? start : end;
+            bool startOn = state?.Start ?? true, endOn = state?.End ?? true;
+            FirstBubble = _firstIsEnd ? endOn : startOn;
+            SecondBubble = _firstIsEnd ? startOn : endOn;
+            BubbleOwn = state?.Own ?? false;
+            OnPropertyChanged(nameof(BubbleTip));
+        }
+
+        private static int Rank(string side) => side == "Trên" || side == "Trái" || side == "Đầu" ? 0 : 1;
 
         private void CommitName()
         {

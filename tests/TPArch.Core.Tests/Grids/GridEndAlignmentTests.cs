@@ -48,17 +48,74 @@ namespace TPArch.Core.Tests.Grids
         }
 
         [Fact]
-        public void Only_Currently_Aligned_Ends_Follow()
+        public void Relocking_Snaps_End_Back_To_Auto_Row_And_Follows_Again()
         {
             GridSystem system = GridTestData.Rectangle();
             string four = Id(system, "4");
             GridSystem lifted = GridEndAlignment.SetFree(system, four, true, true).System;
             lifted = GridEndAlignment.MoveEnd(lifted, four, true, new Vector2(10800, 11000)).System; // kéo riêng trục 4
-            lifted = GridEndAlignment.SetFree(lifted, four, true, false).System; // khóa lại — nhưng không còn thẳng hàng
+            Assert.Equal(11000, Laid(lifted, "4").Curve.End.Y, 6);
 
-            GridSystem moved = GridEndAlignment.MoveEnd(lifted, Id(lifted, "1"), true, new Vector2(0, 13000)).System;
-            Assert.Equal(13000, Laid(moved, "5").Curve.End.Y, 6);
-            Assert.Equal(11000, Laid(moved, "4").Curve.End.Y, 6);
+            GridSystem relocked = GridEndAlignment.SetFree(lifted, four, true, false).System; // khóa lại → về hàng (cả hàng tự động → đầu này tự động)
+            Assert.Equal(10500, Laid(relocked, "4").Curve.End.Y, 6);
+            Assert.False(relocked.FindAxis(four)!.EndManual);
+            Assert.False(relocked.FindAxis(four)!.EndFree);
+            Assert.Equal(-1500, Laid(relocked, "4").Curve.Start.Y, 6);
+
+            GridSystem moved = GridEndAlignment.MoveEnd(relocked, Id(relocked, "1"), true, new Vector2(0, 13000)).System;
+            Assert.Equal(13000, Laid(moved, "4").Curve.End.Y, 6); // lại chạy theo cả hàng
+        }
+
+        [Fact]
+        public void Relocking_Snaps_To_Nearest_Manual_Row()
+        {
+            GridSystem system = GridEndAlignment.MoveEnd(GridTestData.Rectangle(), Id(GridTestData.Rectangle(), "1"), true, new Vector2(0, 12000)).System; // cả hàng lên 12000
+            string four = Id(system, "4");
+            GridSystem lifted = GridEndAlignment.SetFree(system, four, true, true).System;
+            lifted = GridEndAlignment.MoveEnd(lifted, four, true, new Vector2(10800, 9800)).System;
+
+            GridSystem relocked = GridEndAlignment.SetFree(lifted, four, true, false).System;
+            Assert.Equal(12000, Laid(relocked, "4").Curve.End.Y, 6);
+            Assert.True(relocked.FindAxis(four)!.EndManual);
+            Assert.Equal(4, GridEndAlignment.Aligned(GridLayout.Compute(relocked), four, true).Count);
+        }
+
+        [Fact]
+        public void Relocking_Without_A_Row_Or_Already_Aligned_Keeps_End()
+        {
+            GridSystem system = GridTestData.Rectangle();
+            string two = Id(system, "2");
+            GridSystem relocked = GridEndAlignment.SetFree(GridEndAlignment.SetFree(system, two, false, true).System, two, false, false).System;
+            Assert.Equal(-1500, Laid(relocked, "2").Curve.Start.Y, 6);
+            Assert.False(relocked.FindAxis(two)!.StartManual);
+
+            GridSystem lone = system;
+            foreach (string name in new[] { "1", "3", "4", "5" })
+            {
+                lone = GridEndAlignment.SetFree(lone, Id(lone, name), true, true).System; // mọi trục khác bỏ khóa đầu trên
+            }
+
+            lone = GridEndAlignment.SetFree(lone, two, true, true).System;
+            lone = GridEndAlignment.MoveEnd(lone, two, true, new Vector2(3600, 11200)).System;
+            GridSystem kept = GridEndAlignment.SetFree(lone, two, true, false).System;
+            Assert.Equal(11200, Laid(kept, "2").Curve.End.Y, 6); // không còn hàng khóa nào → giữ chỗ
+            Assert.False(kept.FindAxis(two)!.EndFree);
+        }
+
+        [Fact]
+        public void Relocking_Concentric_Arc_End_Snaps_To_Ray()
+        {
+            GridSystem system = GridTestData.Fan();
+            string f = Id(system, "F");
+            GridSystem lifted = GridEndAlignment.SetFree(system, f, true, true).System;
+            LaidOutAxis before = Laid(lifted, "F");
+            Vector2 c = before.Curve.Center;
+            double angle = before.Curve.StartAngle + (before.Curve.Sweep * 0.8);
+            lifted = GridEndAlignment.MoveEnd(lifted, f, true, c + (Angles.Direction(angle) * 8000)).System;
+
+            GridSystem relocked = GridEndAlignment.SetFree(lifted, f, true, false).System; // cung tự động lệch góc nhau → về tia gần nhất (E hoặc G), đặt tay
+            Assert.Single(GridEndAlignment.Aligned(GridLayout.Compute(relocked), f, true));
+            Assert.True(relocked.FindAxis(f)!.EndManual);
         }
 
         [Fact]

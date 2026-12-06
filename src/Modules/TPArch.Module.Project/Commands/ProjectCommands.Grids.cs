@@ -60,7 +60,7 @@ namespace TPArch.Module.Project.Commands
 
                 GridSystem current = service.GetEffective().Grid;
                 placed.System.Overhang = current.Overhang;
-                placed.System.BubbleBothEnds = current.BubbleBothEnds;
+                placed.System.CopyBubbles(current);
                 string note = $"Từ {curves.Count} nét: {GridCurves.Describe(placed.System)}. Tool chỉ GỢI Ý — sửa / xóa từng dòng rồi OK. "
                     + "Nét không gộp được thành nhóm là trục cố định (X1, X2…); \"gốc\" = điểm gắn nhóm đầu tiên, lưới vẽ đúng chỗ các nét.";
                 var dialog = new GridDialog(new GridDialogViewModel(placed.System, isEdit: false, settings.Grid, fromCurves: true, note: note));

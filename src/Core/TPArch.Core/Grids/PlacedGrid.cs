@@ -214,6 +214,14 @@ namespace TPArch.Core.Grids
                 }
             }
 
+            foreach (GridBubbleSide side in result.BubbleSides ?? new List<GridBubbleSide>())
+            {
+                if (side.Group is null)
+                {
+                    side.Direction += turn; // bóng theo phía xoay cùng lưới
+                }
+            }
+
             return result;
         }
 

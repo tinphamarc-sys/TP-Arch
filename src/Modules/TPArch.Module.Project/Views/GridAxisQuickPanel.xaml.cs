@@ -1,4 +1,3 @@
-using System;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TPArch.Module.Project.ViewModels;
@@ -17,8 +16,6 @@ namespace TPArch.Module.Project.Views
             _viewModel = viewModel;
             DataContext = viewModel;
         }
-
-        private void OnDropDownClosed(object sender, EventArgs e) => QuickPanelWindow.FocusDrawing();
 
         private void OnNameLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitNameCommand.Execute(null);
 

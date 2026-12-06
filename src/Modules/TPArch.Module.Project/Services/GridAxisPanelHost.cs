@@ -77,7 +77,7 @@ namespace TPArch.Module.Project.Services
             {
                 Own = Own,
                 Overhang = system.Overhang,
-                BubbleBoth = system.BubbleBothEnds,
+                Rotation = placed?.Angle ?? 0,
                 FollowComponents = system.FollowComponents,
                 Summary = GridTable.Summary(system),
             });

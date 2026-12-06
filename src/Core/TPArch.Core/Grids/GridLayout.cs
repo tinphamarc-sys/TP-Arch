@@ -780,18 +780,13 @@ namespace TPArch.Core.Grids
                     return;
                 }
 
-                string mode = axis.Definition.Bubble ?? (_system.BubbleBothEnds ? GridAxisDef.BubbleBoth : GridAxisDef.BubbleStart);
-                if (axis.Definition.Bubble is null && _system.FindGroup(axis.GroupId)?.Kind == GridGroupKind.Radial)
-                {
-                    mode = GridAxisDef.BubbleEnd; // quạt: mọi trục gặp nhau ở phía tâm → chỉ bóng ở đầu ngoài (G4)
-                }
-
-                if (mode == GridAxisDef.BubbleBoth || mode == GridAxisDef.BubbleStart)
+                // Bóng riêng của trục → bóng theo phía → mặc định (quạt: chỉ đầu ngoài — G4): GridBubbles.Shows.
+                if (GridBubbles.Shows(_system, axis, false))
                 {
                     axis.Bubbles.Add(axis.Curve.Start - (axis.Curve.TangentAt(0) * radius));
                 }
 
-                if (mode == GridAxisDef.BubbleBoth || mode == GridAxisDef.BubbleEnd)
+                if (GridBubbles.Shows(_system, axis, true))
                 {
                     axis.Bubbles.Add(axis.Curve.End + (axis.Curve.TangentAt(1) * radius));
                 }

@@ -259,7 +259,8 @@
                      ToolTip="Trục thò ra ngoài trục biên" />
             <TextBlock Grid.Column="2" Text="mm" Style="{StaticResource Unit}" />
           </Grid>
-          <CheckBox Content="Bóng tên hai đầu" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding BubbleBothEnds}" Margin="78,6,0,0" />
+          <CheckBox Content="Bóng tên hai đầu" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding BubbleBothEnds}" Margin="78,6,0,0"
+                    ToolTip="Mọi trục — đổi ô này đặt lại bóng theo phía" />
           <CheckBox Content="Cấu kiện đi theo lưới" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding FollowComponents}" Margin="78,6,0,0"
                     ToolTip="Sửa lưới → cột / dầm / tường đã gắn dời theo" />
         </StackPanel>

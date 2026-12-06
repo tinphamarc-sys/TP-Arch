@@ -41,6 +41,26 @@ namespace TPArch.Core.Grids
         [DataMember(Name = "follow", Order = 5)]
         public bool FollowComponents { get; set; }
 
+        /// <summary>
+        /// Bóng tên THEO PHÍA (người dùng chốt 06/12, spec grid-v2 "Bóng trục theo phía"): bật / tắt bóng một đầu trên mini panel = mọi đầu trục CÙNG PHÍA (trục song song /
+        /// trục lẻ có đầu cùng hướng ra ngoài; nhóm quạt / cung đồng tâm: cùng nhóm, cùng đầu) cùng đổi — kể cả trục thêm sau. Đứng sau bóng riêng của trục (<see cref="GridAxisDef.Bubble"/>),
+        /// trước <see cref="BubbleBothEnds"/>. Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "bubbleSides", Order = 6, EmitDefaultValue = false)]
+        public List<GridBubbleSide>? BubbleSides { get; set; }
+
+        /// <summary>Chép cách hiện bóng tên (hai đầu + theo phía) từ lưới khác — lưới mới theo lưới chung / mẫu.</summary>
+        public void CopyBubbles(GridSystem from)
+        {
+            if (from is null)
+            {
+                return;
+            }
+
+            BubbleBothEnds = from.BubbleBothEnds;
+            BubbleSides = from.BubbleSides?.Where(s => s != null).Select(s => s.Clone()).ToList();
+        }
+
         public GridGroup? FindGroup(string? id) => id is null ? null : Groups.FirstOrDefault(g => g.Id == id);
 
         public GridAxisDef? FindAxis(string? id) => id is null ? null : Axes.FirstOrDefault(a => a.Id == id);

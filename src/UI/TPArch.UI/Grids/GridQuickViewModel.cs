@@ -196,7 +196,7 @@ namespace TPArch.UI.Grids
                 {
                     // Mẫu ★ dạng chữ nhật: giữ đoạn thò / bóng tên của mẫu.
                     system.Overhang = _template.Grid.Overhang;
-                    system.BubbleBothEnds = _template.Grid.BubbleBothEnds;
+                    system.CopyBubbles(_template.Grid);
                     system.FollowComponents = _template.Grid.FollowComponents;
                 }
             }

@@ -4,7 +4,7 @@
              xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
   <!--
     Mini panel trục + lưới (G3; V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-1, V4-2, câu 6). DataContext = GridAxisQuickViewModel. Khung: QuickPanelWindow.
-    Hai lớp (V3): ngoài = tên, khoảng + Cả dãy, lưới Đồng bộ | Riêng + ★ Lưu, đoạn thò, bóng hai đầu, trục phụ / xóa; "▸ Nâng cao" = bóng tên trục này, khóa gióng,
+    Hai lớp (V3): ngoài = tên, khoảng + Cả dãy, lưới Đồng bộ | Riêng + ★ Lưu, đoạn thò, bóng theo phía (06/12), trục phụ / xóa; "▸ Nâng cao" = bóng Cùng phía | Riêng, khóa gióng,
     cấu kiện đi theo, vẽ trục, kiểm tra, bảng đầy đủ (V4-2).
   -->
   <UserControl.Resources>
@@ -89,8 +89,14 @@
         </TextBox.InputBindings>
       </TextBox>
     </DockPanel>
-    <CheckBox Grid.Row="6" Grid.Column="1" Content="Bóng hai đầu" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding BubbleBoth}" Focusable="False"
-              Margin="0,0,0,6" ToolTip="Bóng tên ở cả hai đầu mọi trục — cả lưới" />
+    <!-- Bóng theo phía (06/12): bật / tắt = mọi trục cùng phía; bóng Riêng (▸ Nâng cao) = chỉ trục này. Tên phía theo màn hình (Trên / Dưới, Trái / Phải). -->
+    <TextBlock Grid.Row="6" Text="Bóng" Style="{StaticResource Lbl}" ToolTip="{Binding BubbleTip}" />
+    <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6" ToolTip="{Binding BubbleTip}">
+      <CheckBox Content="{Binding FirstSide}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding FirstBubble}" Focusable="False"
+                VerticalAlignment="Center" Margin="0" />
+      <CheckBox Content="{Binding SecondSide}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding SecondBubble}" Focusable="False"
+                VerticalAlignment="Center" Margin="12,0,0,0" />
+    </StackPanel>
 
     <DockPanel Grid.Row="7" Grid.ColumnSpan="2" Margin="0,2,0,0">
       <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" Focusable="False" ToolTip="Xóa trục">
@@ -117,8 +123,14 @@
 
         <TextBlock Grid.Row="0" Text="Bóng trục" Style="{StaticResource Lbl}" />
         <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Cell}">
-          <ComboBox Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding Bubbles}" SelectedItem="{Binding Bubble}"
-                    DisplayMemberPath="Label" DropDownClosed="OnDropDownClosed" ToolTip="Bóng tên của trục này" />
+          <Border Style="{StaticResource Tpa.SegmentBar}">
+            <UniformGrid Columns="2">
+              <RadioButton GroupName="bubbleScope" Content="Cùng phía" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding BubbleShared}"
+                           ToolTip="Mọi trục cùng phía" />
+              <RadioButton GroupName="bubbleScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding BubbleOwn}"
+                           ToolTip="Chỉ trục này" />
+            </UniformGrid>
+          </Border>
         </DockPanel>
 
         <TextBlock Grid.Row="1" Text="Khóa gióng" Style="{StaticResource Lbl}"

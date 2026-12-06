@@ -136,11 +136,12 @@ namespace TPArch.Module.Project.Commands
                     : patch.AutoEnds ? GridAxisEdits.AutoEnds(source, axisId, options)
                     : patch.StartFree.HasValue ? GridEndAlignment.SetFree(source, axisId, false, patch.StartFree.Value, options)
                     : patch.EndFree.HasValue ? GridEndAlignment.SetFree(source, axisId, true, patch.EndFree.Value, options)
-                    : patch.Bubble != null ? GridAxisEdits.SetBubble(source, axisId, patch.Bubble, options)
+                    : patch.BubbleShow.HasValue ? GridBubbles.SetSide(source, axisId, patch.BubbleAtEnd, patch.BubbleShow.Value, options)
+                    : patch.BubbleOwn.HasValue ? GridBubbles.SetOwn(source, axisId, patch.BubbleOwn.Value, options)
                     : patch.Name != null ? GridAxisEdits.Rename(source, axisId, patch.Name, patch.Renumber, options)
                     : patch.Gap.HasValue ? GridAxisEdits.SetGap(source, axisId, patch.Gap.Value, options, patch.Chain)
                     : patch.NextGap.HasValue ? GridAxisEdits.SetNextGap(source, axisId, patch.NextGap.Value, options, patch.Chain)
-                    : patch.Overhang.HasValue || patch.BubbleBoth.HasValue || patch.FollowComponents.HasValue ? GridLook(source, patch)
+                    : patch.Overhang.HasValue || patch.FollowComponents.HasValue ? GridLook(source, patch)
                     : GridAxisEdits.Chain(source, Array.Empty<Func<GridSystem, GridTableResult>>());
                 if (!result.Ok)
                 {
@@ -156,6 +157,15 @@ namespace TPArch.Module.Project.Commands
 
                 SaveGrid(doc, ed, service, settings, blocks, entry.Id, result.System);
                 PrintWarnings(ed, result.Messages);
+                if (patch.BubbleOwn.HasValue)
+                {
+                    TPArch.UI.Feedback.Toasts.Success(patch.BubbleOwn.Value ? "Bóng riêng — chỉ trục này" : "Bóng theo phía");
+                }
+                else if (patch.StartFree == false || patch.EndFree == false)
+                {
+                    TPArch.UI.Feedback.Toasts.Success("Đã khóa gióng — đầu trục về hàng"); // khóa lại = về đường gióng gần nhất (GridEndAlignment.Realign)
+                }
+
                 if (patch.Delete)
                 {
                     panel.Hide();
@@ -247,12 +257,11 @@ namespace TPArch.Module.Project.Commands
             });
         }
 
-        /// <summary>Đoạn thò / bóng hai đầu / cấu kiện đi theo của CẢ lưới (mini panel lưới ▸ — V4-2, trước ở bảng lưới).</summary>
+        /// <summary>Đoạn thò / cấu kiện đi theo của CẢ lưới (mini panel lưới — V4-2, trước ở bảng lưới). Bóng tên: theo phía (<see cref="GridBubbles"/>).</summary>
         private static GridTableResult GridLook(GridSystem source, GridAxisPatch patch)
         {
             GridSystem system = source.Clone();
             system.Overhang = patch.Overhang ?? system.Overhang;
-            system.BubbleBothEnds = patch.BubbleBoth ?? system.BubbleBothEnds;
             system.FollowComponents = patch.FollowComponents ?? system.FollowComponents;
             return GridAxisEdits.Chain(system, Array.Empty<Func<GridSystem, GridTableResult>>());
         }

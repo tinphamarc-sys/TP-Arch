@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Bóng trục theo phía**: bỏ tick "Trên" / "Dưới" ("Trái" / "Phải") ở mini panel trục = tắt bóng phía đó của mọi trục cùng hướng, cả trục thêm sau; muốn riêng một trục thì gạt "Riêng" trong ▸ Nâng cao.
+- Tick lại **Khóa gióng** của một đầu trục đã kéo riêng → đầu đó tự về thẳng hàng các trục cùng phía rồi khóa.
 - **Mặt cắt / mặt đứng / Mặt bằng theo mặt bằng đã quét**: quét vùng mặt bằng một lần (2 góc → tầng hoặc cos → điểm gốc), tool nhớ trong bản vẽ; các mặt bằng rời nhau trên Model vẫn khớp nhau. Mặt cắt bấm nhiều điểm = cắt gãy, Space xong; mặt bằng CAD thường (layer tường / cột đã chỉ) cũng ra mặt cắt.
 - Nút **Mặt bằng**: chọn mặt bằng → tick kịch bản trên bảng nhỏ → bấm chỗ đặt. Trích đoạn không hỏi tỷ lệ / ký hiệu nữa (theo lần trước).
 - **Triển khai phòng không còn bảng lớn**: bấm trong phòng là ra bộ, ký hiệu hướng nhìn tự chọn sẵn → mini panel có nút **Thiết lập bộ** (mẫu, cấu tạo, mặt cắt, khổ giấy…, đổi là áp ngay) và icon Thêm ô cửa; nhân bản / nhập / xuất mẫu ở danh sách Mẫu phòng trên tab.

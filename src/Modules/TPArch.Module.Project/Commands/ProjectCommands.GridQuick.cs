@@ -141,7 +141,7 @@ namespace TPArch.Module.Project.Commands
             {
                 GridSystem shared = service.GetEffective().Grid;
                 system.Overhang = shared.Overhang;
-                system.BubbleBothEnds = shared.BubbleBothEnds;
+                system.CopyBubbles(shared);
             }
 
             PlaceGrid(doc, ed, service, system, viewModel.FromTemplate ? viewModel.Template.Label : null);

@@ -540,3 +540,21 @@ Người dùng (ảnh BEDIT `20_TRUC_B_…`): "trục này hoàn toàn là pline
 Kỹ thuật (đã code 27/11, ADR-0024): Core `GridAxisPolyline` (Read / Rigid / Follow / Describe / Parse) + `GridAxisSync.ApplyEnds` (test `GridAxisPolylineTests`); Cad
 `GridAxisCarrier` (XData `TPA_TRUC`, đường gãy `TPA_TRUC_GAY` + mã lưới), `GridRenderer.RenderAxes` (Polyline giữ handle; `Hand` giữ hình, đi theo lưới khi tool đổi);
 đồng bộ `GridAxisEditSync` (`DescribeLine`, `CopyMap`, `MarkHandShapes`, `ReleaseHand`). Thử F 1075–1080.
+
+## Khóa gióng lại + bóng trục theo phía (người dùng 06/12, ảnh mini panel trục A)
+
+Người dùng: "xử lí trường hợp khi trước đó bỏ khóa gióng trục nhưng bây giờ muốn gióng trục này lại và khóa gióng lại"; "nâng cấp việc tắt bóng trục … tắt cùng lúc các
+bóng cùng hướng, đưa việc tắt bóng trục cùng lúc thành mặc định, còn việc tắt bóng từng trục thành lựa chọn riêng cho từng trục". AI tự chọn phần dưới (không hỏi — nâng cấp
+chức năng đã có, hướng đã rõ); người dùng thử rồi chỉnh.
+
+1. **Khóa gióng lại = về hàng**: tick lại "Đầu" / "Cuối" ở Khóa gióng → đầu đó về đường gióng GẦN NHẤT của các đầu cùng phía còn khóa (trục song song / cung cùng tâm), rồi
+   khóa. Cả hàng đang tự động → đầu này cũng về tự động (đổi lưới vẫn thẳng hàng); hàng đặt tay → đặt tay đúng đường gióng. Đã thẳng hàng / không còn hàng khóa nào → giữ chỗ.
+   Core `GridEndAlignment.SetFree` → `Realign`.
+2. **Bóng theo phía là mặc định**: hàng "Bóng" ở lớp ngoài mini panel trục có hai ô theo phía trên màn hình ("Trên / Dưới", "Trái / Phải"; cung lớn hai đầu cùng phía →
+   "Đầu / Cuối"). Bỏ tick = tắt bóng phía đó ở MỌI trục cùng phía — trục song song / trục lẻ có đầu cùng hướng ra ngoài; nhóm quạt / cung đồng tâm = cùng nhóm + cùng đầu
+   (đầu các cung lệch góc nhau vì đoạn thò đo theo chiều dài). Luật lưu trong lưới (`GridSystem.BubbleSides`, trường thêm có mặc định) → trục thêm sau / trục quét nhập cùng
+   phía cũng theo; lưới xoay khi đặt → luật xoay theo (`PlacedGrid.Map`).
+3. **Riêng từng trục** (▸ Nâng cao, nút gạt **Cùng phía | Riêng**, như Đồng bộ | Riêng — AGENTS mục 31): Riêng giữ đúng hai đầu đang hiện rồi bật / tắt chỉ trục này
+   (`GridAxisDef.Bubble`); trục Riêng không theo phía khi trục khác bật / tắt; về Cùng phía = bỏ bóng riêng. Ô cũ "Bóng hai đầu" (panel) + ô chọn "Bóng trục" bỏ (một chức năng
+   một chỗ). Ô "Bóng tên hai đầu" của Bảng đầy đủ vẫn còn: đổi ô đó = đặt lại mọi luật phía (trục Riêng giữ).
+4. Thứ tự quyết định: bóng riêng → luật phía → mặc định (quạt: đầu ngoài; còn lại "Bóng tên hai đầu"). Core `GridBubbles` (test `GridBubblesTests`). F 1424–1428.

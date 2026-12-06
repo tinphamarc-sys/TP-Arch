@@ -116,8 +116,93 @@ namespace TPArch.Core.Grids
         public static List<Segment2> Guides(GridLayoutResult layout, string axisId) =>
             new[] { Guide(layout, axisId, false), Guide(layout, axisId, true) }.Where(g => g.HasValue).Select(g => g!.Value).ToList();
 
-        /// <summary>Khóa / bỏ khóa gióng một đầu (mini panel trục).</summary>
+        /// <summary>
+        /// Khóa / bỏ khóa gióng một đầu (mini panel trục). KHÓA LẠI (người dùng 06/12: "trước đó bỏ khóa gióng nhưng bây giờ muốn gióng trục này lại và khóa gióng lại") →
+        /// đầu đó về đường gióng GẦN NHẤT của các đầu cùng phía còn khóa (<see cref="Realign"/>) rồi mới khóa, để từ nay chạy theo cả hàng.
+        /// </summary>
         public static GridTableResult SetFree(GridSystem source, string axisId, bool end, bool free, GridLayoutOptions? options = null)
+        {
+            GridTableResult flagged = SetFlag(source, axisId, end, free, options);
+            if (free || !flagged.Ok)
+            {
+                return flagged;
+            }
+
+            GridTableResult aligned = Realign(flagged.System, axisId, end, options);
+            return aligned.Ok ? aligned : flagged;
+        }
+
+        /// <summary>
+        /// Đưa đầu <paramref name="end"/> của trục về đường gióng gần nhất của các đầu CÙNG PHÍA (trục song song / cung đồng tâm, đầu còn khóa). Cả hàng đó đều tự động → đầu
+        /// này về tự động (đổi lưới vẫn thẳng hàng); có đầu đặt tay → đặt tay đúng đường gióng. Đã thẳng hàng / không có hàng nào → giữ nguyên.
+        /// </summary>
+        public static GridTableResult Realign(GridSystem source, string axisId, bool end, GridLayoutOptions? options = null)
+        {
+            var none = new GridTableResult(source);
+            GridLayoutResult layout = GridLayout.Compute(source, options);
+            LaidOutAxis? axis = layout.Axis(axisId);
+            if (axis is null)
+            {
+                none.Errors.Add("Không còn trục này.");
+                return none;
+            }
+
+            Vector2 at = end ? axis.Curve.End : axis.Curve.Start;
+            Vector2 outward = GridBubbles.Outward(axis.Curve, end);
+            var targets = new List<(Vector2 Point, bool Auto)>();
+            foreach (LaidOutAxis other in layout.Axes)
+            {
+                if (other.Id == axis.Id || !Comparable(axis, other))
+                {
+                    continue;
+                }
+
+                bool side = axis.Curve.IsArc ? end : GridBubbles.Outward(other.Curve, true).Dot(outward) > 0;
+                if (other.Definition.IsFree(side))
+                {
+                    continue;
+                }
+
+                Vector2 point = side ? other.Curve.End : other.Curve.Start;
+                bool auto = !(side ? other.Definition.EndManual : other.Definition.StartManual);
+                targets.Add((Target(other, point, axis), auto));
+            }
+
+            if (targets.Count == 0 || targets.Any(t => t.Point.DistanceTo(at) <= Tolerance))
+            {
+                return Commit(source);
+            }
+
+            Vector2 chosen = targets.OrderBy(t => t.Point.DistanceTo(at)).First().Point;
+            bool allAuto = targets.Where(t => t.Point.DistanceTo(chosen) <= Tolerance).All(t => t.Auto);
+            if (allAuto)
+            {
+                GridSystem system = source.Clone();
+                GridAxisDef def = system.FindAxis(axisId)!;
+                if (end)
+                {
+                    def.EndMode = GridAxisDef.AutoMode;
+                    def.End = 0;
+                }
+                else
+                {
+                    def.StartMode = GridAxisDef.AutoMode;
+                    def.Start = 0;
+                }
+
+                LaidOutAxis? auto = GridLayout.Compute(system, options).Axis(axisId);
+                if (auto != null && (end ? auto.Curve.End : auto.Curve.Start).DistanceTo(chosen) <= Tolerance)
+                {
+                    return GridTable.Commit(source, system, new GridTableResult(source), options);
+                }
+            }
+
+            return GridAxisEdits.MoveEnd(source, axisId, end, chosen, options);
+        }
+
+        private static GridTableResult Commit(GridSystem source) => GridAxisEdits.Chain(source, Array.Empty<Func<GridSystem, GridTableResult>>());
+
+        private static GridTableResult SetFlag(GridSystem source, string axisId, bool end, bool free, GridLayoutOptions? options)
         {
             var result = new GridTableResult(source);
             GridSystem system = source.Clone();
