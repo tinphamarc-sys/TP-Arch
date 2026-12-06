@@ -1,12 +1,12 @@
 # Có gì mới — TP-Arch
 
 > Mục **"## Chưa phát hành"** là ghi chú của bản sắp phát hành: khi bạn bấm Actions → release → Run workflow, nội dung mục này hiện trong bảng
-- Vẽ tự do trên bản vẽ trống: mặt cắt, mặt đứng, ghi cos không cần tạo tầng trước; cột / dầm "theo lưới" khi chưa có lưới thì đặt tự do; đặt phòng được trên nét CAD thường (không cần tường của tool); chuẩn hóa xref không cần tầng.
-- Sửa trục lưới bằng lệnh AutoCAD (xoay, lật, dời…) mà tool không hiểu được thì tool GIỮ đúng hình bạn sửa, không kéo trục về chỗ cũ nữa.
 > "Có bản mới" của tool trên máy người dùng (ADR-0014), rồi tự đổi thành "## <phiên bản> — <ngày>".
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Vẽ tự do trên bản vẽ trống: mặt cắt, mặt đứng, ghi cos không cần tạo tầng trước; cột / dầm "theo lưới" khi chưa có lưới thì đặt tự do; đặt phòng được trên nét CAD thường (không cần tường của tool); chuẩn hóa xref không cần tầng.
+- Sửa trục lưới bằng lệnh AutoCAD (xoay, lật, dời…) mà tool không hiểu được thì tool GIỮ đúng hình bạn sửa, không kéo trục về chỗ cũ nữa.
 - Triển khai phòng: bộ mới mặc định không vẽ mặt bằng lát sàn — muốn có thì gõ B mở bảng và tích chọn.
 
 - Bộ dữ liệu chung của dự án: file tổng và các xref mang cùng tầng, lưới trục, ⚙ Tiêu chuẩn, kiểu… Sửa ở file nào rồi lưu → file kia hiện icon Đồng bộ sáng (rê chuột xem thay đổi), bấm mới ghi thông tin — tool không vẽ lại gì, muốn vẽ lại thì bấm ⟳. File vẫn mở bình thường khi không có tool.
