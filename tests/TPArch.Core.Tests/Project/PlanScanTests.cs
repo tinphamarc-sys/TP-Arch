@@ -253,6 +253,18 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(2, cut.Cuts.Count); // cắt qua hai tường trái / phải
         }
 
+        [Fact]
+        public void PlanTitleLayout_ByBox_CentersBelowScan()
+        {
+            // Mặt bằng đã quét (V6): tên bản vẽ căn giữa dưới khung quét, cách 3 × chữ (như dưới lưới + bóng).
+            PlanTitleLayout layout = ViewRules.PlanTitleLayout(new Vector2(-1000, -500), new Vector2(9000, 7500), 250, "MẶT BẰNG TẦNG 1", "TL 1:100");
+
+            Assert.Equal(4000, layout.TitleCenter.X, 6);
+            Assert.True(layout.TitleCenter.Y < -500 - (250 * 3));
+            Assert.True(layout.ScaleCenter.Y < layout.Underline.Start.Y);
+            Assert.Equal(500, layout.TitleHeight, 6);
+        }
+
         private static List<Vector2> Rect(double x0, double y0, double x1, double y1) =>
             new List<Vector2> { new Vector2(x0, y0), new Vector2(x1, y0), new Vector2(x1, y1), new Vector2(x0, y1) };
     }

@@ -139,7 +139,8 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_XREF_CANCEL", "draw.normalize", "Hủy xref", "Close"),
             new CommandButton("TPA_XREF_UPDATE", "draw.normalize", "Ghi cửa vào xref", "Export"),
 
-            new CommandButton("TPA_ROOM_DEPLOY", "deploy.views", "Triển khai phòng", "Plan"),
+            new CommandButton("TPA_ROOM_DEPLOY", "deploy.views", "Triển khai phòng", "Room"),
+            new CommandButton("TPA_SCENARIO_VIEW", "deploy.views", "Mặt bằng", "Plan"), // V6-6: mặt bằng đã quét × kịch bản
             new CommandButton("TPA_SECTION_VIEW", "deploy.views", "Mặt cắt", "Section"),
             new CommandButton("TPA_ELEVATION_VIEW", "deploy.views", "Mặt đứng", "Elevation"),
             new CommandButton("TPA_CALLOUT", "deploy.views", "Trích đoạn", "Callout"),
@@ -192,7 +193,6 @@ namespace TPArch.Core.Palette
             ["TPA_LEVEL_AXIS_EDIT"] = Panel + " trục cos",
             ["TPA_PLAN_VIEW"] = Typed + " (khung mặt bằng tầng — bản vẽ cũ; V4 bỏ khỏi tab)",
 
-            ["TPA_SCENARIO_VIEW"] = "Tab Triển khai › khối Mặt bằng (kịch bản)",
             ["TPA_VIEW_TEMPLATES"] = "Tab Triển khai › khối Mặt bằng (kịch bản)",
             ["TPA_LEVELMARK_NEW"] = "Tab Triển khai › khối Ký hiệu",
             ["TPA_TAG_SYMBOLS"] = "Tab Triển khai › khối Ký hiệu",
@@ -261,6 +261,8 @@ namespace TPArch.Core.Palette
             ["TPA_ROOM_DEPLOY_LEVEL"] = Panel + " ký hiệu cao độ (hình triển khai)",
             ["TPA_ROOM_DEPLOY_NOTE"] = Panel + " ghi chú vật liệu (hình triển khai)",
             ["TPA_ROOM_DEPLOY_MARKUP"] = Panel + " ký hiệu mặt bằng phòng",
+            ["TPA_ROOM_DEPLOY_SETTINGS"] = Panel + " ký hiệu hướng nhìn (Thiết lập bộ)",
+            ["TPA_ROOM_DEPLOY_APPLY"] = Panel + " Thiết lập bộ triển khai",
             ["TPA_ROOM_DEPLOY_CEILING_EDGE"] = Panel + " nét trần (dim ảo)",
             ["TPA_DEPLOY_SHEET_GOTO"] = Panel + " trích đoạn (phím Tab)",
             ["TPA_PARTNER_OPENING"] = Panel + " cửa nền đối tác",

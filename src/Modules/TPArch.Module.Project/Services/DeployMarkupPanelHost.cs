@@ -42,12 +42,38 @@ namespace TPArch.Module.Project.Services
             _tabHook = new CalloutTabHook(ToggleSheet, CanHandleKey);
             _viewModel.Changed += OnChanged;
             _viewModel.GotoSheetRequested += OnGotoSheet;
+            _viewModel.SettingsRequested += (sender, args) =>
+            {
+                if (IsEditing && Anchors.Count > 0)
+                {
+                    SettingsTarget = Anchors[0];
+                    _commands.Send(ProjectCommandNames.RoomDeploySettings);
+                }
+            };
+            _viewModel.AddOpeningRequested += (sender, args) =>
+            {
+                if (IsEditing)
+                {
+                    _commands.Send(ProjectCommandNames.PartnerOpeningAdd);
+                }
+            };
             QuickPanelWindow.AnyShown += OnAnyShown;
         }
 
         public bool IsEditing { get; private set; }
 
         public Document? Owner { get; private set; }
+
+        /// <summary>Khung bộ cho lệnh TPA_ROOM_DEPLOY_SETTINGS vừa gửi từ nút "Thiết lập bộ" (lệnh lấy một lần — <see cref="TakeSettingsTarget"/>).</summary>
+        private long SettingsTarget { get; set; }
+
+        /// <summary>Lấy (và xóa) khung bộ cần mở thiết lập; 0 = lệnh gõ tay.</summary>
+        public long TakeSettingsTarget()
+        {
+            long target = SettingsTarget;
+            SettingsTarget = 0;
+            return target;
+        }
 
         /// <summary>Handle neo các bộ triển khai đang chọn.</summary>
         public IReadOnlyList<long> Anchors { get; private set; } = Array.Empty<long>();

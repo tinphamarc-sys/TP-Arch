@@ -235,7 +235,8 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>
-        /// Trích đoạn: kéo khung vùng trên mặt bằng (2 góc, theo UCS) → tỷ lệ 1:n → ký hiệu → điểm đặt bản phóng to.
+        /// Trích đoạn: kéo khung vùng trên mặt bằng (2 góc, theo UCS) → điểm đặt bản phóng to (V6: không hỏi tỷ lệ / ký hiệu — tỷ lệ = trích đoạn gần nhất trong bản vẽ, chưa có thì
+        /// mặt bằng ÷ 4; ký hiệu tự đánh số; đổi ở mini panel khung tên).
         /// Vẽ khung vùng nét + bóng "TĐn" trên mặt bằng và khung trích đoạn: nét trong vùng phóng (planScale / n), cắt theo vùng,
         /// lưới cắt + dim trục số thật, tên "TRÍCH ĐOẠN TĐn" + "TL 1:n". Cập nhật = chép lại từ mặt bằng.
         /// </summary>
@@ -276,28 +277,11 @@ namespace TPArch.Module.Project.Commands
                 ProjectModel project = service.GetCurrent();
                 string? levelId = db.Run(tr => ViewReader.LevelAt(tr, db, project, settings, center)) ?? project.CurrentLevel?.Id;
                 double planScale = db.Run(tr => new ViewRenderer(tr, db, settings, project).ScaleAtPoint(center)); // tỷ lệ khung lúc tạo = tỷ lệ mặt bằng chứa vùng (lưới — B6c)
-                PromptIntegerResult scale = ed.GetInteger(new PromptIntegerOptions($"\nTỷ lệ trích đoạn 1: (mặt bằng 1:{planScale:0}) ")
-                {
-                    DefaultValue = (int)Math.Max(1, Math.Round(planScale / 4)),
-                    UseDefaultValue = true,
-                    LowerLimit = 1,
-                    UpperLimit = 10000,
-                });
-                if (scale.Status != PromptStatus.OK)
-                {
-                    return;
-                }
-
                 ViewSet existing = db.Run(tr => ViewReader.All(tr, db));
-                string suggested = DetailRules.NextName(existing.Details.Select(d => d.View.Name).Concat(existing.Callouts.Select(x => x.Callout.Name)));
-                PromptResult name = ed.GetString(new PromptStringOptions($"\nKý hiệu trích đoạn <{suggested}>: ") { AllowSpaces = false });
-                if (name.Status != PromptStatus.OK)
-                {
-                    return;
-                }
-
-                string label = string.IsNullOrWhiteSpace(name.StringResult) ? suggested : name.StringResult.Trim();
-                PromptPointResult place = ed.GetPoint("\nĐiểm đặt trích đoạn (tâm bản phóng to — chỗ trống ngoài mặt bằng): ");
+                double lastScale = existing.Details.Select(d => d.View.DetailScale).LastOrDefault(s => s > 0);
+                int detailScale = (int)Math.Max(1, Math.Round(lastScale > 0 ? lastScale : planScale / 4)); // như lần trước (V6) — không hỏi
+                string label = DetailRules.NextName(existing.Details.Select(d => d.View.Name).Concat(existing.Callouts.Select(x => x.Callout.Name)));
+                PromptPointResult place = ed.GetPoint($"\nĐiểm đặt trích đoạn {label} 1:{detailScale} (tâm bản phóng to — chỗ trống ngoài mặt bằng): ");
                 if (place.Status != PromptStatus.OK)
                 {
                     return;
@@ -313,7 +297,7 @@ namespace TPArch.Module.Project.Commands
                     Width = width,
                     Height = height,
                     Angle = angle,
-                    DetailScale = scale.Value,
+                    DetailScale = detailScale,
                     PlanScale = planScale,
                 };
 
@@ -328,7 +312,7 @@ namespace TPArch.Module.Project.Commands
                 });
 
                 ed.WriteMessage(
-                    $"\nTP-Arch: đã tạo trích đoạn {label} tỷ lệ 1:{scale.Value} (phóng {view.Magnification:0.##} lần)."
+                    $"\nTP-Arch: đã tạo trích đoạn {label} tỷ lệ 1:{detailScale} (phóng {view.Magnification:0.##} lần; đổi tỷ lệ / ký hiệu: bấm khung tên của trích đoạn)."
                     + " Sửa mặt bằng / dời khung vùng trích → \"⟳ Cập nhật tất cả\" để vẽ lại trích đoạn.");
                 PrintWarnings(ed, warnings);
             });

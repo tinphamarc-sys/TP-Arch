@@ -297,6 +297,8 @@ namespace TPArch.Module.Project.ViewModels
             AutoCalloutNameCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { CalloutName = string.Empty }), () => !_calloutNameAuto);
             RenumberCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { Renumber = true }));
             GotoSheetCommand = new RelayCommand(() => GotoSheetRequested?.Invoke(this, EventArgs.Empty));
+            SettingsCommand = new RelayCommand(() => SettingsRequested?.Invoke(this, EventArgs.Empty));
+            AddOpeningCommand = new RelayCommand(() => AddOpeningRequested?.Invoke(this, EventArgs.Empty));
             CommitWidthCommand = new RelayCommand(p => CommitWidth(IsEnter(p)));
             CommitLinetypeScaleCommand = new RelayCommand(p => CommitLinetypeScale(IsEnter(p)));
             ToggleBoxCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { BoxHidden = !_boxHidden }));
@@ -313,6 +315,12 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Nút "Đến bản vẽ" (trích đoạn): chỉ đổi khung nhìn — không phải thay đổi bản vẽ, host gửi lệnh riêng.</summary>
         public event EventHandler? GotoSheetRequested;
+
+        /// <summary>Nút "Thiết lập bộ" (V6-8 — thay bảng Triển khai phòng): host gửi lệnh mở panel thiết lập của bộ.</summary>
+        public event EventHandler? SettingsRequested;
+
+        /// <summary>Nút "Thêm cửa" (nền đối tác: ô cửa không có block — V6-8).</summary>
+        public event EventHandler? AddOpeningRequested;
 
         private string _gotoTip = "Đến bản vẽ";
 
@@ -585,6 +593,10 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand RenumberCommand { get; }
 
         public ICommand GotoSheetCommand { get; }
+
+        public ICommand SettingsCommand { get; }
+
+        public ICommand AddOpeningCommand { get; }
 
         public ICommand CommitWidthCommand { get; }
 

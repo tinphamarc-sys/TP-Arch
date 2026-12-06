@@ -92,6 +92,7 @@ namespace TPArch.Module.Project
             // G3: bấm chọn lưới → mini panel trục; grip thân / đầu trục.
             ProjectRuntime.AxisPanel = new GridAxisPanelHost(host.Commands);
             ProjectRuntime.MarkupPanel = new DeployMarkupPanelHost(host.Commands);
+            ProjectRuntime.SettingsPanel = new DeploySettingsPanelHost(host.Commands);
             ProjectRuntime.NotePanel = new DeployNotePanelHost(host.Commands);
             ProjectRuntime.LevelPanel = new DeployLevelPanelHost(host.Commands);
             ProjectRuntime.LevelAxisPanel = new LevelAxisPanelHost(host.Commands);
@@ -115,7 +116,7 @@ namespace TPArch.Module.Project
 
             // Tab ghép Triển khai (V2 06/12): nút Bản vẽ / 3D / Chú thích từ bảng Core CommandPlacements; khối có danh sách góp ở đây (Order xen giữa các hàng nút).
             DeployTabViewModel? deploy = null;
-            DeployTabViewModel Deploy() => deploy ??= new DeployTabViewModel(FileRoomDeployPresetStore.Default);
+            DeployTabViewModel Deploy() => deploy ??= new DeployTabViewModel(FileRoomDeployPresetStore.Default, new RoomDeployFiles());
             host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.presets", "Mẫu phòng", 5,
                 () => new DeployPresetsSection(Deploy())));
             host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.scenarios", "Mặt bằng theo kịch bản", 15,
@@ -210,8 +211,8 @@ namespace TPArch.Module.Project
                 "Công trình", "Cho khớp mặt cắt", ProjectCommandNames.DeployMatch,
                 "Mặt cắt phòng đã sửa tay lệch mặt bằng → sửa theo một bên"));
             host.AddRibbonButton(new RibbonButtonRegistration(
-                "Công trình", "Bản vẽ kịch bản", ProjectCommandNames.ScenarioView,
-                "Chép mặt bằng tầng theo kịch bản (kiến trúc / kích thước / nội thất / lát sàn / trần / kết cấu), đặt sẵn vào khung bản vẽ"));
+                "Công trình", "Mặt bằng", ProjectCommandNames.ScenarioView,
+                "Chọn / quét mặt bằng → tick kịch bản (kiến trúc / kích thước / nội thất / lát sàn / trần / kết cấu) → bấm chỗ đặt"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Cập nhật khung", ProjectCommandNames.ViewUpdate, "Vẽ lại tên mặt bằng + ký hiệu cos theo khung công trình"));
             host.AddRibbonButton(new RibbonButtonRegistration(
@@ -249,6 +250,8 @@ namespace TPArch.Module.Project
             ProjectRuntime.AxisPanel = null;
             ProjectRuntime.MarkupPanel?.Dispose();
             ProjectRuntime.MarkupPanel = null;
+            ProjectRuntime.SettingsPanel?.Dispose();
+            ProjectRuntime.SettingsPanel = null;
             ProjectRuntime.NotePanel?.Dispose();
             ProjectRuntime.NotePanel = null;
             ProjectRuntime.LevelPanel?.Dispose();
