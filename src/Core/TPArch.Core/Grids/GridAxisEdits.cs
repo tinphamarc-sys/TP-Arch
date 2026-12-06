@@ -38,6 +38,9 @@ namespace TPArch.Core.Grids
         public bool StartFree { get; internal set; }
 
         public bool EndFree { get; internal set; }
+
+        /// <summary>Bóng tên hai đầu (hiện / ẩn, hướng ra ngoài, riêng hay theo phía) — <see cref="GridBubbles.State"/>; null = trục chưa bố trí được.</summary>
+        public GridBubbleState? Bubbles { get; internal set; }
     }
 
     /// <summary>
@@ -62,6 +65,7 @@ namespace TPArch.Core.Grids
                 ManualEnds = axis.StartManual || axis.EndManual,
                 StartFree = axis.StartFree,
                 EndFree = axis.EndFree,
+                Bubbles = GridBubbles.State(system!, axis.Id),
             };
             GridGroup? group = system!.FindGroup(axis.Group);
             if (group != null)

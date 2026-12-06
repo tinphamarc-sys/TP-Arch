@@ -104,7 +104,7 @@ namespace TPArch.Module.Project.Commands
 
                 GridSystem current = service.GetEffective().Grid;
                 placed.System.Overhang = current.Overhang;
-                placed.System.BubbleBothEnds = current.BubbleBothEnds;
+                placed.System.CopyBubbles(current);
                 XrefGrid.ReachLoneAxes(placed.System); // nhóm trục kéo tới trục xiên / trục một mình
                 int named = XrefGrid.ApplyNames(placed, bubbles.Select(b => (b.Point, b.Name)));
                 GridLayoutResult layout = GridLayout.Compute(placed.System);

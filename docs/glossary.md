@@ -48,6 +48,8 @@
 | Bảng cao độ (= bảng tầng & cao độ) | lệnh `TPA_LEVELS_FORM`, `LevelsDialog` | module `Project` |
 | Một trục (block `TPA_TRUC_…`) | `GridAxisObjects` | ADR-0012, lệnh `TPA_GRID_AXIS` |
 | Bóng trục, ký hiệu trục (vòng tròn tên trục) | `GridBubble` (Core), `GridBubbleBlocks` (block `TPA_BONG_TRUC_…`) | ADR-0020 |
+| Bóng theo phía, tắt bóng cùng hướng (Cùng phía / Riêng) | `GridBubbles`, `GridSystem.BubbleSides`, bóng riêng `GridAxisDef.Bubble` | grid-v2 "Khóa gióng lại + bóng trục theo phía" |
+| Khóa gióng (khóa lại = về hàng) | `GridAxisDef.StartFree / EndFree`, `GridEndAlignment.SetFree / Realign` | grid-v2 "Gióng đầu trục" |
 | Bảng lưới | lệnh `TPA_GRID_FORM` | module `Project` |
 | Nét CAD → trục | lệnh `TPA_GRID_FROM_CURVES` | spec `project/grid-v2.md` |
 

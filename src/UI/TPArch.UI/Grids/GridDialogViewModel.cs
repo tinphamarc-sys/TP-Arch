@@ -205,6 +205,7 @@ namespace TPArch.UI.Grids
                 if (_system.BubbleBothEnds != value)
                 {
                     _system.BubbleBothEnds = value;
+                    _system.BubbleSides = null; // ô cả lưới = đặt lại bóng theo phía (mini panel trục) — trục bóng riêng giữ
                     OnPropertyChanged();
                     Changed();
                 }
@@ -436,7 +437,7 @@ namespace TPArch.UI.Grids
 
             GridSystem fresh = _selectedTemplate.Build();
             fresh.Overhang = _system.Overhang;
-            fresh.BubbleBothEnds = _system.BubbleBothEnds;
+            fresh.CopyBubbles(_system);
             fresh.FollowComponents = _system.FollowComponents;
             _system = fresh;
             Message = $"Đã dùng mẫu \"{_selectedTemplate.Name}\" — sửa từng dòng cho đúng công trình (Hủy = giữ lưới cũ).";

@@ -4,7 +4,12 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (06/12): V6 — TRIỂN KHAI TỰ DO** (nhánh `claude/v6-trien-khai`, nền V4 PR #79 — merge #75 → #76 → #77 → #78 → #79 → V6). Người dùng chốt 8 câu
+**Mới nhất (06/12): KHÓA GIÓNG LẠI + BÓNG TRỤC THEO PHÍA** (nhánh `claude/bong-truc-theo-phia`, nền `claude/v6-trien-khai`; ảnh mini panel trục A). Tick lại Khóa gióng → đầu
+trục về đường gióng gần nhất của các đầu cùng phía rồi khóa (`GridEndAlignment.Realign`); hàng "Bóng" Trên / Dưới (Trái / Phải) ở lớp ngoài panel = mọi trục cùng phía
+(`GridSystem.BubbleSides`, Core `GridBubbles`), ▸ Nâng cao gạt Cùng phía | Riêng (bóng riêng một trục). Bỏ ô "Bóng hai đầu" + ô chọn "Bóng trục" của panel. Spec grid-v2
+"Khóa gióng lại + bóng trục theo phía". Test 1915, build 2021 + 2025; chưa chạy AutoCAD — F 1424–1428.
+
+**(06/12): V6 — TRIỂN KHAI TỰ DO** (nhánh `claude/v6-trien-khai`, nền V4 PR #79 — merge #75 → #76 → #77 → #78 → #79 → V6). Người dùng chốt 8 câu
 (spec free-drawing "V6" + "Kết quả V6", ADR-0027): **mặt bằng đã quét** (`PlanScans`, NOD `TPA_PLAN_SCANS`; 2 góc → tầng / cos → điểm gốc; khung mặt bằng tầng cũ tự là bản quét);
 mặt cắt / mặt đứng bấm nhiều điểm (cắt gãy, `SectionPaths`) → chọn mặt bằng → cấu kiện dời theo gốc + nét đối tác theo layer đã pick (`RawPlanSolids`); nút **Mặt bằng** (mini panel tick
 kịch bản trong lúc hỏi điểm, `ScenarioView.PlanScanId`); **bỏ bảng Triển khai phòng** → panel Thiết lập bộ từ mini panel ký hiệu hướng nhìn (`TPA_ROOM_DEPLOY_SETTINGS` / `_APPLY`,
