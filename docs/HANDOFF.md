@@ -4,7 +4,21 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (07/12): V7a + V7b — CHUẨN HÓA MỞ RỘNG** (nhánh `claude/v7-chuan-hoa`, PR #86 — XẾP CHỒNG trên `claude/v5-template-du-an` PR #85 ← #84 ← #83: merge #83 → #84 → #85 → #86;
+**Mới nhất (07/12): V7c — BLOCK ĐỐI TÁC MỞ TẠI CHỖ** (nhánh `claude/v7c-block-tai-cho`, PR ghi ở cuối đoạn — XẾP CHỒNG trên `claude/v7-chuan-hoa` PR #86 ← #85 ← #84 ← #83:
+merge #83 → #84 → #85 → #86 → PR này; người dùng: "làm tiếp các kế hoạch V"). Theo V7-1 đã chốt (spec normalize mục 4, viết lại theo bản đã code): nút **Mở xref / block**
+(`TPA_XREF_NORMALIZE`) bấm trúng block thường → `TPA_BLOCK_OPEN`: block thành block nhóm loại "đối tác" (`GroupBlockGroups.Partner`, không tầng / lưới, GIỮ TÊN), nội dung về
+Model ở toạ độ thật (Cad `PartnerBlockSpaces`, dùng lại `GroupBlockSpaces`); bấm Tường / Cửa / … như nét CAD; **✓ Xong** ở đầu palette (`TPA_BLOCK_DONE`) → đối tượng cũ + thứ
+sinh trong phiên nằm trong vùng block về lại block (Core `PartnerBlockRules`). **Bỏ phiên = Ctrl+Z** (AI đổi so với bản nháp "Hủy tự hoàn tác" — mục 29 cấm tool tự undo; cần
+người dùng biết). Mở / Xong mỗi việc MỘT bước UNDO (lệnh ghi là lệnh thường; lệnh Session chỉ `EditSync.SendFollowUp`). Block đối tác đứng ngoài mọi đường block tầng
+(`GroupBlockPacker.Levels`). **Sửa kèm**: từ khóa `L Làm lại` của 5 bước chuẩn hóa không chạy từ X2 (L = "Last" của AutoCAD) → `X Xóa layer`; `GroupBlockSpaces` giữ thứ tự
+trên / dưới khi chuyển đối tượng (`SetRelativeDrawOrder` — cả block tầng). Test 2054, build 2021 + 2025. **AI đã chạy trong AutoCAD 2021 thử riêng** (script + LISP, bản vẽ trắng,
+thư mục tạm — cách làm ở pitfalls 07/12): mở / Tường / Cửa / Xong / mở lại / các ca từ chối / xóa bản chèn nguồn / một U cho Mở, một U cho Xong (cả đường qua nút); kèm bước
+Tường + Cửa của V7a / V7b. **CHƯA kiểm**: mọi phần WPF (thanh đầu palette, gợi ý "Mở", mini panel Nhóm cửa), bấm chuột thật, triển khai phòng trên block đã chuẩn hóa, chọn xuyên
+block tự mở, Nét thấy / Cột / Trục trong block → F 1489–1506 (+ F 1463–1488 của V7a / V7b). Để sau: nét đối tác chưa chuẩn hóa trong block lên hình triển khai; block xoay / tỷ
+lệ / lật / động / có thuộc tính / lồng (hiện: báo, EXPLODE rồi chuẩn hóa nét CAD).
+**Việc tiếp theo**: **V8** chú thích (Cos / Dim / Tag / Ký hiệu, thư viện pick mẫu CAD) → V9 → V2b — mỗi chặng hỏi người dùng từng câu trước khi viết spec.
+
+**(07/12): V7a + V7b — CHUẨN HÓA MỞ RỘNG** (nhánh `claude/v7-chuan-hoa`, PR #86 — XẾP CHỒNG trên `claude/v5-template-du-an` PR #85 ← #84 ← #83: merge #83 → #84 → #85 → #86;
 người dùng: "làm tiếp các kế hoạch V"). Người dùng chốt 4 câu (spec MỚI `docs/specs/project/normalize.md` — bảng V7-1 → V7-3b, lời gốc ở đầu file): block đối tác = tool tự mở tại
 chỗ; MỌI bước chuẩn hóa cùng nhịp "click nét để hút layer → quét chọn → chỉ đối tượng trong vùng quét đúng layer"; bước Cửa xử lý đa dạng nhất (cửa block + cửa nét rời, cùng hình
 khác mã); hỏi thông số nhóm bằng mini panel + bấm một cửa thì cả nhóm có viền nét đứt cam + nhãn ảo "mã · kích thước" + quét để thêm / bớt cửa. **Đã làm V7a**: 5 lệnh

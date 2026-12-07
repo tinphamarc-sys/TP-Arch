@@ -182,3 +182,16 @@
   (đổi block / đổi chữ) → lần duyệt `AttributeCollection` kế tiếp mà mở thẳng từng mã (`tr.GetObject(id, ForRead)`) là `eWasErased` ("Lỗi khi sửa trục cos" / "Lỗi khi đồng bộ
   trục cos" sau khi đổi mẫu ký hiệu — tái hiện bằng AutoCAD thử + script). MỌI vòng duyệt phải bỏ `id.IsErased` hoặc đi qua `ToolBlocks.LiveAttributes(tr, reference)`; so chữ
   thuộc tính dùng `ToolBlocks.SameAttributes`. Test `AttributeLoopRepoTests` quét `src` chặn vòng duyệt thiếu `IsErased`.
+- 2026-12-07 — **Từ khóa chữ `L` ở lời nhắc `GetEntity` / chọn đối tượng = "Last" của AutoCAD** (lấy đối tượng vẽ sau cùng), từ khóa của tool không bao giờ tới (dòng lệnh
+  ghi "Expects a point or Last/…"). Lỗi `[L Làm lại]` của 5 bước chuẩn hóa có từ X2, chỉ thấy khi chạy script trong AutoCAD thử. Ở lời nhắc chọn đối tượng KHÔNG dùng chữ tắt
+  L (Last), và tránh các chữ AutoCAD hiểu sẵn ở lời nhắc chọn (P Previous, W / C / F / A / R / U của GetSelection) — kiểm bằng cách GÕ từ khóa trong AutoCAD thử.
+- 2026-12-07 — **`DrawOrderTable.MoveToTop / MoveToBottom(ids)` KHÔNG xếp theo thứ tự của `ids`**: các đối tượng giữ thứ tự tương đối đang có (đối tượng vừa chuyển sang block
+  khác thì theo handle) → hatch nổi lên trên nét sau một lần chuyển vào / ra block. Gọi thêm `order.SetRelativeDrawOrder(ids)` (mẫu `GroupBlockSpaces.Reorder`).
+- 2026-12-07 — **Lệnh `CommandFlags.Session` mà khóa bản vẽ + ghi thì để lại HAI bước UNDO** (U đầu lùi một bước rỗng — vi phạm quy tắc 20). Việc ghi bản vẽ đặt ở lệnh thường
+  của bản vẽ; lệnh Session (cần mở / chuyển file) chỉ chuyển việc bằng `EditSync.SendFollowUp` (sổ `UndoGroups` gộp hai lệnh thành một lần Ctrl+Z) — mẫu `TPA_XREF_NORMALIZE`
+  → `TPA_BLOCK_OPEN`. Lệnh Session không ghi gì vẫn để lại một bước UNDO rỗng trong bản vẽ (đúng như sổ `UndoGroups` giả định).
+- 2026-12-07 — **Thử bằng script (.scr) trong AutoCAD thử**: (a) toạ độ gõ trong script bị OSNAP đang bật bắt lệch → thêm `_non` trước mỗi điểm; (b) `GetEntity` không nhận ename
+  LISP và bấm bằng toạ độ không tin được khi cửa sổ thu nhỏ → chọn sẵn `(sssetfirst nil (ssadd ename))` + lệnh có `UsePickSet`, layer mẫu thì gieo sẵn vào state.json (sao lưu / trả
+  lại file thật); (c) chép dòng lệnh ra file: `(setvar "LOGFILEMODE" 1)` đầu script, trả lại cuối script; (d) **`SendStringToExecute` gửi trong lúc script đang chạy bị bỏ** →
+  lệnh theo sau (`EditSync.SendFollowUp`) không chạy trong script: muốn thử chuỗi lệnh theo sau thì cho script kết thúc bằng `(vla-PostCommand doc "LỆNH\n")` và dùng
+  `vlr-command-reactor` (:vlr-commandEnded) ghi kết quả + gửi bước kế.

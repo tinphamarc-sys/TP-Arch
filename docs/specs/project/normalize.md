@@ -1,6 +1,6 @@
 # Chuẩn hóa mở rộng — xref / block / nét CAD (chặng V7) — spec
 
-Trạng thái: **người dùng chốt 07/12** (4 câu, hỏi từng câu); **V7a + V7b đã code 07/12** (mục "Kết quả V7a + V7b"), V7c chưa làm. Kế thừa `xref-normalize.md` (chuẩn hóa xref, chốt 30/11 → 04/12 — mọi câu ở đó VẪN ĐÚNG trừ chỗ ghi "thay" dưới đây).
+Trạng thái: **người dùng chốt 07/12** (4 câu, hỏi từng câu); **V7a + V7b + V7c đã code 07/12** (mục "Kết quả V7a + V7b", "Kết quả V7c"). Kế thừa `xref-normalize.md` (chuẩn hóa xref, chốt 30/11 → 04/12 — mọi câu ở đó VẪN ĐÚNG trừ chỗ ghi "thay" dưới đây).
 Thuộc kế hoạch "vẽ tự do" (`docs/specs/ui/free-drawing.md` mục 6 "Chuẩn hóa", mục 8 chặng V7; AGENTS mục 34: chuẩn hóa là TÙY CHỌN — đối tượng chưa chuẩn vẫn dùng được mọi công cụ).
 
 ## Lời người dùng
@@ -33,7 +33,8 @@ Thuộc kế hoạch "vẽ tự do" (`docs/specs/ui/free-drawing.md` mục 6 "Ch
   `TPA_XREF_WALLS / _DOORS / _SEEN / _COLUMNS / _GRID` giữ tên) → hút layer → quét chọn (mục 2). Làm bước nào trước cũng được, bỏ bước nào cũng được, làm lại được.
 - **Mở xref** (`TPA_XREF_NORMALIZE`, giữ tên; V7c: nhận cả block → "Mở xref / block"): bấm xref → mở file xref thành tab như cũ (xref-normalize câu 3) → cũng bấm các nút bước đó.
 - Đang có xref / block mở để chuẩn hóa → **thanh "Đang chuẩn hóa" ở đầu palette, mọi tab** (mục 14 — ngữ cảnh luôn thấy; mẫu thanh "Đang sửa block tầng"): **✓ Xong**
-  (`TPA_XREF_DONE`, màu nhấn — lưu, về file tổng) · **Dọn ngoài vùng** (`TPA_XREF_SCOPE`) · **✕ Hủy** (`TPA_XREF_CANCEL`); tên xref ở chú thích rê chuột. Ba lệnh này KHÔNG
+  (`TPA_XREF_DONE`, màu nhấn — lưu, về file tổng) · **Dọn ngoài vùng** (`TPA_XREF_SCOPE`) · **✕ Hủy** (`TPA_XREF_CANCEL`); tên xref ở chú thích rê chuột. Đang mở BLOCK tại chỗ
+  (mục 4) thì thanh chỉ có **✓ Xong** (`TPA_BLOCK_DONE`) — bỏ phiên bằng Ctrl+Z. Ba lệnh này KHÔNG
   còn nút trên tab (mỗi chức năng một chỗ — bảng `CommandPlacements`: `Elsewhere`).
 - **Dọn ngoài vùng chỉ chạy trong tab xref của phiên** (lệnh XÓA nét ngoài vùng; file xref đã có bản sao lưu) — gọi ở file tổng / bản vẽ thường → báo ngắn, không xóa gì (ở đó
   bước chuẩn hóa đã chỉ xét vùng quét chọn).
@@ -43,7 +44,7 @@ Thuộc kế hoạch "vẽ tự do" (`docs/specs/ui/free-drawing.md` mục 6 "Ch
 
 ### 2. Nhịp chung của mọi bước (V7-2)
 
-1. `Bấm <nét tường / block cửa / nét thấy / nét cột / nét trục> mẫu (đã hút: A-WALL, A-WALL-2) <Enter xong> [L Làm lại]` — mỗi lần bấm hút thêm layer của đối tượng vừa bấm;
+1. `Bấm <nét tường / block cửa / nét thấy / nét cột / nét trục> mẫu (đã hút: A-WALL, A-WALL-2) <Enter xong> [X Xóa layer]` (X = bỏ các layer đã hút, hút lại — không dùng L: AutoCAD hiểu L là "Last" ở lời nhắc chọn đối tượng, thử 07/12) — mỗi lần bấm hút thêm layer của đối tượng vừa bấm;
    layer nhớ trên máy theo từng bước (mục 22) → lần sau Enter ngay.
 2. `Quét chọn vùng chuẩn hóa <Enter xong> [T Tất cả]` — quét chọn kiểu AutoCAD (window / crossing, quét nhiều lần, Shift bỏ bớt). **T** = mọi đối tượng đúng layer trong không
    gian hiện tại (dùng trong tab xref / block đang mở, nơi cả file là một mặt bằng). Enter khi chưa quét gì = thôi, không làm gì.
@@ -80,16 +81,30 @@ Thuộc kế hoạch "vẽ tự do" (`docs/specs/ui/free-drawing.md` mục 6 "Ch
 - Code: Core `Project/XrefDoorGroups.cs` (`XrefDoorClusters` gom cụm + tên mẫu, `XrefDoorGroups` chia nhóm / thêm bớt / mã / kiểu / sổ mẫu — test `XrefDoorGroupsTests`), lệnh
   `WallCommands.FromPartnerDoors`, mini panel `Services/DoorGroupPanelHost` + `DoorGroupQuickViewModel` + `Views/DoorGroupQuickPanel`.
 
-### 4. Block mở tại chỗ (V7-1)
+### 4. Block mở tại chỗ (V7-1) — đã code 07/12 (V7c)
 
 - Dùng lại hạ tầng block nhóm (ADR-0022: `GroupBlockSpaces` — định nghĩa giữ TOẠ ĐỘ THẬT, chuyển đối tượng bằng `AssumeOwnershipOf` giữ handle, bản chụp `$TAM` cho các bản
-  chèn khác trong lúc mở, mọi bộ đọc mô hình đã đọc xuyên block nhóm).
-- **Mở**: nội dung block đổi sang toạ độ thật theo bản chèn vừa bấm rồi chuyển về Model; điểm gốc định nghĩa (`BlockTableRecord.Origin`) = điểm chèn → bản chèn vừa bấm và mọi bản
-  chèn khác của block nhìn y như cũ sau khi đóng. Block được đánh dấu là block nhóm loại "đối tác" (không tầng, không lưới) — tên block GIỮ NGUYÊN.
-- **Xong**: mọi đối tượng đã lấy ra còn sống + đối tượng tool vừa vẽ trong vùng của block → đóng lại vào định nghĩa (giữ handle). **Hủy**: đóng lại như lúc mở (hoàn tác các
-  bước đã vẽ trong phiên bằng dấu UNDO của lệnh mở).
-- Giới hạn báo trước: bản chèn đang xoay / phóng tỷ lệ / lật → tool báo "xoay về 0°, tỷ lệ 1 hoặc EXPLODE rồi chuẩn hóa như nét CAD"; block động, block có thuộc tính, block lồng
-  trong block khác → chưa làm (chuẩn hóa nét CAD sau khi EXPLODE vẫn được).
+  chèn khác trong lúc mở, mọi bộ đọc mô hình đã đọc xuyên block nhóm). Block đối tác đã mở = block nhóm loại **"đối tác"** (`GroupBlockGroups.Partner = "DOITAC"`): không tầng,
+  không lưới, tên block GIỮ NGUYÊN, đứng ngoài mọi việc của block tầng (đóng / mở tầng, đổi mã dự án, gom tầng — `GroupBlockPacker.Levels`).
+- **Mở** — nút **Mở xref / block** (`TPA_XREF_NORMALIZE`): chọn sẵn hoặc bấm một bản chèn; là xref → mở tab như cũ; là block thường → lệnh `TPA_BLOCK_OPEN` chạy ngay sau
+  (cũng gọi được thẳng): nội dung block đổi sang toạ độ thật theo bản chèn vừa bấm rồi chuyển về Model như nét thường; điểm gốc định nghĩa (`BlockTableRecord.Origin`) = điểm
+  chèn → bản chèn vừa bấm và mọi bản chèn khác (kể cả bản đang xoay) nhìn y như cũ; trong lúc mở các bản chèn khác hiện bản chụp `<tên>$TAM`. Thanh "Đang chuẩn hóa" hiện
+  tên block; bấm các nút bước Tường / Cửa / Nét thấy / Cột / Trục như trên nét CAD (mục 2, 3).
+- **Xong** — ✓ ở đầu palette (`TPA_BLOCK_DONE`; `TPA_XREF_DONE` cũng gọi nó khi bản vẽ có block đang mở): về lại định nghĩa block (giữ handle, giữ thứ tự trên / dưới)
+  = mọi đối tượng đã lấy ra còn sống + đối tượng SINH RA TRONG PHIÊN nằm trong vùng của block (khung bao lúc mở nới 1000 mm): tường (cả miền tường tự do), cửa, cột / dầm / sàn,
+  đồ nội thất, nét thấy và **nét / block CAD thường người dùng vẽ thêm**. KHÔNG vào block: chú thích, phòng, lưới trục (trục chuẩn hóa nằm ở Model như lưới của tool), hình triển
+  khai, đối tượng ngoài vùng. Bản chèn nguồn bị xóa trong phiên → tool chèn lại ở chỗ cũ. Luật ở Core `PartnerBlockRules.Joins`.
+- **Bỏ phiên = Ctrl+Z** (đổi so với bản nháp "Hủy = tool hoàn tác tới dấu UNDO của lệnh mở"): tool KHÔNG tự hoàn tác (AGENTS mục 29 — người dùng chốt 02/12 "tool không được
+  … tự động undo"). `TPA_XREF_CANCEL` lúc đang mở block chỉ nhắc "muốn bỏ thì bấm Ctrl+Z". Mở và Xong mỗi việc đúng MỘT bước UNDO: hai lệnh ghi bản vẽ là lệnh thường của bản vẽ
+  (không Session); nút Mở xref / block (lệnh Session vì phải mở được file) chỉ chuyển việc bằng `EditSync.SendFollowUp`.
+- **Sửa tiếp block đã chuẩn hóa**: bấm chọn block → gợi ý "Block … đã chuẩn hóa · Mở" (`TPA_BLOCK_OPEN`); bấm một cấu kiện trong block ở chế độ chọn xuyên block (triển khai
+  phòng, `ProjectCommands.DeployPick`) → tool tự mở block đó. Mini panel của tường / cửa chỉ sửa được khi block đang mở (như block tầng).
+- **Giới hạn — báo một dòng, bản vẽ không đổi** (Core `PartnerBlockRules.Problem`): bản chèn đang xoay / phóng tỷ lệ / lật ("xoay về 0°, tỷ lệ 1 hoặc EXPLODE rồi chuẩn hóa
+  như nét CAD"); block động / block vô danh; block có thuộc tính; bản chèn nằm trong block khác hoặc ngoài Model; block rỗng; đối tượng của tool; block tầng / mặt cắt; block đang
+  mở; block ĐÃ có tường / cửa tool mà bản chèn vừa bấm không nằm đúng chỗ lúc chuẩn hóa (dữ liệu tool giữ toạ độ thật — dời nội dung sẽ lệch dữ liệu: bấm bản chèn ở chỗ cũ).
+- Triển khai phòng trên block đã chuẩn hóa: đọc tường / cửa tool trong block như đọc xuyên block tầng; nét đối tác CHƯA chuẩn hóa trong block không lên hình triển khai (để sau).
+- Code: Core `Project/PartnerBlocks.cs` (`PartnerBlockEdit`, `PartnerBlockInsert`, `PartnerBlockRules` — test `PartnerBlocksTests`), Cad `PartnerBlockSpaces`
+  (`Describe` / `Open` / `Reopen` / `Editing` / `Close`) + `GroupBlockSpaces.Return`, lệnh `Commands/ProjectCommands.PartnerBlocks.cs`.
 
 ## Chặng
 
@@ -97,7 +112,7 @@ Thuộc kế hoạch "vẽ tự do" (`docs/specs/ui/free-drawing.md` mục 6 "Ch
 | --- | --- | --- |
 | V7a | Nhịp chung hút layer → quét chọn cho 5 bước (mục 2); nút bước trên tab + thanh "Đang chuẩn hóa" (mục 1) cho xref và nét CAD trong bản vẽ | Mặt bằng nét rời trong bản vẽ đang làm: Vẽ › Chuẩn hóa › Tường → hút → quét → ra tường tool; vùng ngoài quét nguyên vẹn; chuẩn hóa xref cũ chạy như trước (thêm bước quét / T), Xong / Hủy ở đầu palette |
 | V7b | Bước Cửa mới (mục 3): cửa nét rời, tự chia nhóm, viền + nhãn ảo, mini panel nhóm, thêm / bớt bằng quét | Mặt bằng có cửa block lẫn cửa nét rời: một lượt ra đủ cửa, tách mã cho cửa cùng hình |
-| V7c | Block mở tại chỗ (mục 4) | Bấm block mặt bằng đối tác → pick mẫu → Xong → block giữ tên, có tường / cửa tool bên trong, triển khai phòng đọc được |
+| V7c | Block mở tại chỗ (mục 4) — xong 07/12 | Bấm block mặt bằng đối tác → pick mẫu → Xong → block giữ tên, có tường / cửa tool bên trong, triển khai phòng đọc được |
 
 ## Kết quả V7a + V7b (07/12)
 
@@ -107,6 +122,24 @@ Thuộc kế hoạch "vẽ tự do" (`docs/specs/ui/free-drawing.md` mục 6 "Ch
 - **V7b**: bước Cửa mới theo mục 3.
 - Khác bản cũ (người dùng cần biết): bước Cửa KHÔNG còn hỏi loại / cao / bậu trên dòng lệnh và không còn "Enter = mọi mẫu đã nhớ" — thay bằng hút layer + nhóm tự chia từ sổ mẫu;
   mọi bước thêm lượt quét chọn (tab xref: gõ T Enter để lấy cả file).
-- **Chưa kiểm trong AutoCAD** (AutoCAD của người dùng đang mở suốt phiên — không chạy bản thử song song): toàn bộ phần lời nhắc, mini panel trong lúc lệnh chạy, hình tạm, thanh đầu
-  palette → F 1463–1488 (`docs/user-guide/test-autocad-2021.md`). Đã kiểm: test Core (gom cụm, chia nhóm, thêm bớt, mã, kiểu, sổ mẫu), build 2021 + 2025.
-- Để sau: V7c block mở tại chỗ; cụm nét có HAI cửa dính nhau thành một ứng viên (người dùng tách nét rồi chạy lại); nhãn ảo không tự đổi cỡ khi zoom giữa chừng (vẽ lại ở lần bấm kế).
+- **Kiểm trong AutoCAD**: lúc viết V7a + V7b chưa chạy được (AutoCAD của người dùng đang mở); ở phiên V7c AI đã chạy bằng script trong AutoCAD 2021 thử riêng: bước Tường (Enter
+  với layer đã nhớ → T → V) và bước Cửa (một cửa block + một cửa nét rời → 2 nhóm, bấm một cửa, B bỏ qua / nhận lại, bấm chỗ trống rồi quét thêm cửa, Enter → đủ cửa, block không
+  phải cửa giữ nguyên, khe tường nối). CHƯA kiểm: mini panel Nhóm cửa (bấm ô, nút Nhận), hình tạm / nhãn ảo nhìn bằng mắt, thanh đầu palette, bấm chuột thật, bước Nét thấy / Cột /
+  Trục → F 1463–1488 (`docs/user-guide/test-autocad-2021.md`). Test Core + build 2021 + 2025 xanh.
+- **Sửa 07/12 (lỗi có từ X2, thấy khi chạy thử)**: từ khóa đặt lại layer ở lời nhắc hút layer của cả 5 bước là `L Làm lại` — AutoCAD hiểu chữ L ở lời nhắc chọn đối tượng là
+  "Last" (lấy đối tượng vẽ sau cùng) nên gõ L KHÔNG đặt lại mà hút thêm layer của đối tượng cuối. Đổi thành **`X Xóa layer`**.
+- Để sau: cụm nét có HAI cửa dính nhau thành một ứng viên (người dùng tách nét rồi chạy lại); nhãn ảo không tự đổi cỡ khi zoom giữa chừng (vẽ lại ở lần bấm kế).
+
+## Kết quả V7c (07/12)
+
+- Nút **Mở xref / block** nhận cả block thường → mở tại chỗ; thanh "Đang chuẩn hóa" hiện tên block + ✓ Xong; Xong → block giữ tên, tường / cửa tool nằm trong block; bỏ = Ctrl+Z
+  (mục 4). Hai lệnh mới không có nút riêng: `TPA_BLOCK_OPEN`, `TPA_BLOCK_DONE` (bảng `CommandPlacements.Elsewhere`).
+- Sửa kèm: `GroupBlockSpaces` giữ đúng thứ tự trên / dưới khi chuyển đối tượng vào / ra block (`DrawOrderTable.SetRelativeDrawOrder` — trước đó hatch có thể nổi lên trên nét
+  sau một lần mở → đóng, cả block tầng).
+- **AI đã chạy trong AutoCAD 2021 thử riêng** (script + LISP đọc lại bản vẽ, bản vẽ trắng): mở block (toạ độ thật, các bản chèn khác hiện bản chụp) → Tường → Cửa → Xong (block
+  giữ tên, tường / cửa + nét vẽ thêm nằm trong block, Model sạch, handle giữ); block có điểm gốc khác 0; bản chèn xoay bị từ chối; mở lại + Xong; "đang mở"; bản chèn khác / đã dời
+  của block có tường tool bị từ chối; Hủy chỉ nhắc Ctrl+Z; xóa bản chèn nguồn rồi Xong → chèn lại; `TPA_GROUP_SAVE` / `TPA_GROUP_EDIT` bỏ qua block đối tác; **một U lùi đúng
+  việc Mở, một U lùi đúng việc Xong** — cả khi đi qua nút Mở xref / block và `TPA_XREF_DONE` (lệnh theo sau).
+- **CHƯA kiểm trong AutoCAD**: thanh đầu palette và gợi ý "Mở" khi chọn block (giao diện WPF, bấm chuột); mở block qua bấm chuột thật; chọn xuyên block khi triển khai phòng tự mở
+  block; triển khai phòng trên block đã chuẩn hóa; bước Nét thấy / Cột / Trục trong block đang mở; Ctrl+Y → F 1489–1506.
+- Để sau: nét đối tác chưa chuẩn hóa trong block lên hình triển khai; block xoay / tỷ lệ / lật, block động, block có thuộc tính, block lồng (hiện: EXPLODE rồi chuẩn hóa nét CAD).
