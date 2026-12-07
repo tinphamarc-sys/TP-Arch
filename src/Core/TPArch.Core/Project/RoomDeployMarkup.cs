@@ -874,7 +874,9 @@ namespace TPArch.Core.Project
             List<Vector2> ccw = CounterClockwise(room);
             if (faces != null && !faces.IsEmpty && ccw.Count >= 3)
             {
-                return Tidy(Straighten(OffsetEdges(ccw, faces.Margins(ccw).Select(m => m + Math.Max(0, offset)).ToList())));
+                double gap = Math.Max(0, offset);
+                List<Vector2> outline = Tidy(Straighten(OffsetEdges(ccw, faces.Margins(ccw).Select(m => m + gap).ToList())));
+                return Cover(outline, faces.AdjacentBlocks(ccw), gap); // cột giáp phòng nằm trọn trong đường bao (06/12)
             }
 
             double distance = Math.Max(0, wallMargin) + Math.Max(0, offset);
@@ -904,7 +906,12 @@ namespace TPArch.Core.Project
                     bool duplicate = cur.DistanceTo(prev) <= tolerance;
                     bool straight = length > tolerance && Math.Abs((cur - prev).Cross(chord)) / length <= tolerance
                         && (cur - prev).Dot(chord) > 0 && (next - cur).Dot(chord) > 0;
-                    if (duplicate || straight)
+                    // Nếp gập ngược (đi tới rồi quay lại trên cùng một đường — 06/12: cột nhô vào phòng giữa tường, mặt ngoài phẳng mặt tường, hai cạnh bên hốc cột nới chéo qua
+                    // nhau): đỉnh mũi không có diện tích → bỏ; để lại là ba nét trùng nhau + XCLIP tự đè.
+                    Vector2 come = cur - prev, go = next - cur;
+                    bool spike = come.Length > tolerance && go.Length > tolerance && come.Dot(go) < 0
+                        && Math.Abs(come.Cross(go)) / Math.Max(come.Length, go.Length) <= tolerance;
+                    if (duplicate || straight || spike)
                     {
                         list.RemoveAt(i);
                         changed = true;
@@ -1054,6 +1061,129 @@ namespace TPArch.Core.Project
             bool inside(Vector2 p) => p.X >= original.Min(q => q.X) - reach && p.X <= original.Max(q => q.X) + reach
                 && p.Y >= original.Min(q => q.Y) - reach && p.Y <= original.Max(q => q.Y) + reach;
             return pts.Count >= 3 && pts.All(inside) ? pts : original;
+        }
+
+        /// <summary>
+        /// Bảo đảm cuối của đường bao (người dùng 06/12, ảnh KIMTON P4 "sửa lỗi viền bao" — lần sửa thứ hai về cột, sau "ngón viền" 04/12 → sửa mọi ca một lần): mọi đỉnh của
+        /// các khối giáp phòng <paramref name="blocks"/> (cột, tường vùng tự do — <see cref="DeployWallFaces.AdjacentBlocks"/>) phải nằm TRONG đường bao và cách nó ít nhất
+        /// <paramref name="clearance"/> (trừ <see cref="DeployWallFaces.BlockStep"/>). Đỉnh nào thiếu → cạnh gần nó nhất dời SONG SONG ra ngoài vừa đủ (cả cạnh — nét thẳng
+        /// sạch điểm, không bướu), rồi nắn lại. Chỉ nới ra, không bao giờ thu vào; kết quả hỏng (tự cắt, vượt xa khung ban đầu) → giữ đường bao đưa vào.
+        /// </summary>
+        public static List<Vector2> Cover(IReadOnlyList<Vector2> outline, IEnumerable<IReadOnlyList<Vector2>>? blocks, double clearance)
+        {
+            List<Vector2> original = (outline ?? Array.Empty<Vector2>()).ToList();
+            List<Vector2> targets = (blocks ?? Enumerable.Empty<IReadOnlyList<Vector2>>()).Where(b => b != null).SelectMany(b => b).ToList();
+            if (original.Count < 3 || targets.Count == 0)
+            {
+                return original;
+            }
+
+            List<Vector2> pts = CounterClockwise(original);
+            double slack = DeployWallFaces.BlockStep;
+            double gap = Math.Max(0, clearance);
+            double pushed = 0;
+            for (int guard = 0; guard < (2 * targets.Count) + 8; guard++)
+            {
+                int n = pts.Count;
+                int edge = -1;
+                double push = 0;
+                foreach (Vector2 v in targets)
+                {
+                    double nearest = double.MaxValue;
+                    for (int i = 0; i < n; i++)
+                    {
+                        nearest = Math.Min(nearest, new Segment2(pts[i], pts[(i + 1) % n]).DistanceTo(v));
+                    }
+
+                    double signed = PolygonClip.Contains(pts, v) ? nearest : -nearest;
+                    if (gap - signed <= slack)
+                    {
+                        continue;
+                    }
+
+                    // Cạnh gần nhất (đỉnh nằm chéo ngoài một góc → hai cạnh cùng gần: lấy cạnh phải dời nhiều hơn; cạnh kia tới lượt ở vòng sau).
+                    for (int i = 0; i < n; i++)
+                    {
+                        Vector2 a = pts[i], b = pts[(i + 1) % n];
+                        if (a.DistanceTo(b) < Tolerance.Length || new Segment2(a, b).DistanceTo(v) > nearest + 1e-6)
+                        {
+                            continue;
+                        }
+
+                        Vector2 dir = (b - a).Normalized();
+                        double need = (v - a).Dot(new Vector2(dir.Y, -dir.X)) + gap;
+                        if (need > slack && need > push && need <= DeployWallFaces.MaxBlockDepth + gap) // xa quá = không phải cột giáp phòng → không kéo viền theo
+                        {
+                            push = need;
+                            edge = i;
+                        }
+                    }
+                }
+
+                if (edge < 0)
+                {
+                    break;
+                }
+
+                pts = Components.RegionFinder.Simplify(Polyline2.RemoveLoops(PushEdge(pts, edge, push)));
+                pushed += push;
+                if (pts.Count < 3)
+                {
+                    return original;
+                }
+            }
+
+            if (pushed <= 0)
+            {
+                return original;
+            }
+
+            List<Vector2> result = Tidy(Straighten(pts));
+            double reach = Math.Min(pushed, 4 * (DeployWallFaces.MaxBlockDepth + gap)) + OutlineJog;
+            double minX = original.Min(p => p.X) - reach, maxX = original.Max(p => p.X) + reach, minY = original.Min(p => p.Y) - reach, maxY = original.Max(p => p.Y) + reach;
+            bool sane = result.Count >= 3 && result.All(p => p.X >= minX && p.X <= maxX && p.Y >= minY && p.Y <= maxY)
+                && Math.Abs(Polyline2.SignedArea(result)) >= Math.Abs(Polyline2.SignedArea(original)) - 1 // chỉ nới
+                && original.All(p => PolygonClip.Contains(result, p) || Enumerable.Range(0, result.Count).Any(i => new Segment2(result[i], result[(i + 1) % result.Count]).DistanceTo(p) <= OutlineTolerance));
+            return sane ? result : original;
+        }
+
+        /// <summary>Dời cạnh <paramref name="index"/> (đỉnh index → index + 1) của đa giác ngược chiều kim ra ngoài <paramref name="delta"/>, song song chính nó: hai đầu trượt theo cạnh kề; cạnh kề gần song song → bậc vuông.</summary>
+        private static List<Vector2> PushEdge(IReadOnlyList<Vector2> ccw, int index, double delta)
+        {
+            int n = ccw.Count;
+            Vector2 a = ccw[index], b = ccw[(index + 1) % n];
+            Vector2 dir = (b - a).Normalized();
+            var normal = new Vector2(dir.Y, -dir.X);
+            double offset = a.Dot(normal) + delta;
+            Vector2 prev = ccw[(index - 1 + n) % n], next = ccw[(index + 2) % n];
+            Vector2? na = n > 3 ? OnLine(prev, a, normal, offset) : null, nb = n > 3 ? OnLine(next, b, normal, offset) : null;
+            var result = new List<Vector2>(n + 2);
+            for (int i = 0; i < n; i++)
+            {
+                if (i == index)
+                {
+                    if (na is null)
+                    {
+                        result.Add(a);
+                    }
+
+                    result.Add(na ?? (a + (normal * delta)));
+                }
+                else if (i == (index + 1) % n)
+                {
+                    result.Add(nb ?? (b + (normal * delta)));
+                    if (nb is null)
+                    {
+                        result.Add(b);
+                    }
+                }
+                else
+                {
+                    result.Add(ccw[i]);
+                }
+            }
+
+            return result;
         }
 
         /// <summary>Giao đường thẳng qua <paramref name="from"/>→<paramref name="at"/> với đường { p · normal = offset }; song song → null.</summary>

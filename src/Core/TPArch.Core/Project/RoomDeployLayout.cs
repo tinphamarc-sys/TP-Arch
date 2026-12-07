@@ -1089,6 +1089,34 @@ namespace TPArch.Core.Project
             string.IsNullOrEmpty(room?.LevelId) || string.IsNullOrEmpty(wall?.LevelId) || wall!.LevelId == room!.LevelId;
 
         /// <summary>
+        /// Mặt ngoài quanh phòng của MỘT bộ triển khai, cho đường bao cắt + nét đứt bao phòng (dùng chung cho hình triển khai và mặt bằng gốc — hai nơi phải ra cùng một
+        /// đường): tường cùng tầng + tường chỉ-để-bao của nền đối tác + CỘT hiện trên mặt bằng phòng (ảnh thử 06/12: cạnh phòng chạy dọc mặt cột → nét đứt cắt ngang cột).
+        /// Cột nền đối tác đã có trong <see cref="RoomDeployInput.OutlineWalls"/> → không tính hai lần.
+        /// </summary>
+        /// <param name="toWalls">Toạ độ của đa giác phòng đem đo → toạ độ của <see cref="RoomDeployInput.Walls"/> / <see cref="RoomDeployInput.Solids"/>; null = cùng hệ.</param>
+        public static DeployWallFaces WallFaces(RoomDeployInput input, Func<Vector2, Vector2>? toWalls = null)
+        {
+            if (input?.Room is null)
+            {
+                throw new ArgumentNullException(nameof(input));
+            }
+
+            Room room = input.Room;
+            double cut = room.FloorElevation + PlanCutHeight;
+            // Chỉ cột quanh phòng (khung bao phòng + 3 m, như dấu nguồn) — công trình lớn có hàng trăm cột, không đo hết (AGENTS.md mục 33).
+            const double reach = 3000;
+            IReadOnlyList<Vector2> points = room.Points;
+            bool any = points.Count > 0;
+            var lo = new Vector2(any ? points.Min(p => p.X) - reach : 0, any ? points.Min(p => p.Y) - reach : 0);
+            var hi = new Vector2(any ? points.Max(p => p.X) + reach : 0, any ? points.Max(p => p.Y) + reach : 0);
+            List<IReadOnlyList<Vector2>> columns = input.Solids
+                .Where(s => s.Kind == SolidKinds.Column && !IsPartnerColumn(s) && s.Bottom <= cut && s.Top >= cut && s.Footprint.Count >= 3
+                    && Polyline2.TouchesBox(s.Footprint, true, lo, hi))
+                .Select(s => (IReadOnlyList<Vector2>)s.Footprint).ToList();
+            return new DeployWallFaces(input.Walls.Concat(input.OutlineWalls).Where(w => SameLevel(room, w)), toWalls, columns);
+        }
+
+        /// <summary>
         /// Dựng bộ: mặt bằng + các mặt cắt bật + mặt bằng kịch bản, xếp hình, chọn khổ / tỷ lệ (<see cref="RoomDeploy.AutoScale"/> → tỷ lệ chuẩn lớn nhất vừa khổ).
         /// </summary>
         /// <param name="paperTextHeight">Cao chữ giấy (mm) — cao chữ bản vẽ = cao chữ giấy × tỷ lệ.</param>
@@ -1616,7 +1644,7 @@ namespace TPArch.Core.Project
             double spacing = LayerSpacingPaper * scale;
             DeployMarkup markup = deploy.Markup ?? new DeployMarkup();
             // Mỗi cạnh cách đều mặt ngoài ĐÚNG tường giáp cạnh đó (27/11 — trước: mọi cạnh nới bằng tường dày nhất). Đa giác cục bộ = toạ độ lưới − o.
-            var faces = new DeployWallFaces(input.Walls.Concat(input.OutlineWalls).Where(w => SameLevel(room, w)), p => p + o); // + mặt ngoài cột (nền đối tác)
+            DeployWallFaces faces = WallFaces(input, p => p + o); // + mặt ngoài cột (nền đối tác: OutlineWalls; mô hình / xref: khối cột — 06/12)
             DeployPolyline boundary = DeployMarkupRules.Boundary(analysis.Points.Select(local).ToList(), input.WallMargin, markup.OffsetPaper * scale, markup.RadiusPaper * scale, faces);
             boundary.Kind = DeployStroke.Frame;
             List<Vector2> clipPath = DeployMarkupRules.Flatten(boundary, scale * 0.05);

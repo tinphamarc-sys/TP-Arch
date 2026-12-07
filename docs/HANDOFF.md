@@ -4,7 +4,14 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (06/12): KÝ HIỆU TRỤC COS HAI ĐẦU + GIÓNG** (nhánh `claude/truc-cos-ky-hieu`, nền main sau PR #81; ảnh trục cos). Người dùng chốt 3 câu (spec free-drawing
+**Mới nhất (07/12): VIỀN BAO TRỌN CỘT** (nhánh `claude/vien-bao-cot`, nền `claude/truc-cos-ky-hieu` — PR #82 chưa merge; ảnh MẶT BẰNG PHÒNG P4 file KIMTON_T3 "sửa lỗi viền
+bao"). Gốc: cạnh phòng chạy dọc mặt CỘT không có tường → nới 0 → viền bẻ vào cắt ngang cột (lần sửa thứ hai về viền gặp cột → sửa mọi ca, bảng ở spec room-deploy "Ghi chú ảnh
+thử 06/12"). Core `DeployWallFaces` nhận khối cột (+ tường vùng tự do đã giáp cạnh đo theo hình thật), `DeployMarkupRules.Cover` (bảo đảm cuối: cột giáp phòng nằm trọn trong viền, dời cả cạnh),
+`RoomDeployRules.WallFaces` = một chỗ gom cho hình triển khai + nét đứt mặt bằng gốc; dấu `|vien0612` chỉ cho bộ có cột quanh phòng. Đã chạy lõi trên dữ liệu thật 4 phòng của
+KIMTON_T3 (đọc bản sao bằng accoreconsole): P4 ra tứ giác sạch, P2 hết cắt cột (cạnh trên dời ra 149), P1 / P3 lệch ≤ 18 mm. `cad-api-reviewer` đã soát (sửa: tường vùng tự do dài không kéo viền, nếp gập ngược, trần 1500 mm cho khối). Test 1954, build 2021 + 2025; chưa chạy AutoCAD
+(AutoCAD của người dùng đang mở) — F 1438–1441.
+
+**(06/12): KÝ HIỆU TRỤC COS HAI ĐẦU + GIÓNG** (nhánh `claude/truc-cos-ky-hieu`, PR #82, nền main sau PR #81; ảnh trục cos). Người dùng chốt 3 câu (spec free-drawing
 câu V4-4b + "Ký hiệu trục cos hai đầu + gióng"): ký hiệu = CÙNG block cos triển khai (`LevelMarkTemplates`, COS + TEN, tên dưới vạch, bỏ chữ tên rời); hai đầu bật / tắt theo
 phía cho mọi trục cos (Core `LevelAxisMarks`, NOD `TPA_LEVEL_AXIS_LOOK`) + "Riêng" từng trục; trục mới chỉ đầu trái; kéo grip đầu → các đầu thẳng hàng chạy theo (`LevelAxisAlignment`,
 EditSync `TrackCurves` + `TPA_LEVEL_AXIS_SYNC_AUTO`), khóa gióng / tick lại = về hàng, nét đứt gióng khi chọn. Trục bản cũ tự chuyển khi sửa / ⟳ (giữ ký hiệu đầu phải). Test 1940,

@@ -211,7 +211,8 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   trước khi mở dictionary); đường gãy `GridAxisCarrier.IsLeader` không phải nét CAD / nét tim. Nét `GridAxisRef.Hand` giữ hình người sửa — vẽ lại không vẽ thẳng; lệnh tool
   sửa lưới qua grip → `GridAxisEditSync.ReleaseHand`. Đổi Mã dự án → `ProjectService.Write` đổi tên block tool (`ToolBlocks.RenameAll`) + block nhóm (`GroupBlockSpaces.RenameCode`).
 - Ảnh thử 27/11 (spec room-deploy "Ghi chú ảnh thử 27/11"): đường bao / nét đứt bao phòng = `DeployMarkupRules.Boundary(…, DeployWallFaces)` — chỗ MỚI cần đường bao phòng phải truyền mặt tường,
-  không dùng `WallMargin` đều; mặt cắt cắt qua `PlannedElev` (chỗ ký hiệu hướng nhìn sẽ đặt / đã dời), không còn "giữa phòng khi chưa dời".
+  không dùng `WallMargin` đều — từ 06/12 lấy mặt tường bằng `RoomDeployRules.WallFaces(input, toWalls)` (tường + CỘT giáp phòng; `BoundaryOutline` tự `Cover` để cột nằm trọn
+  trong viền), không tự `new DeployWallFaces(…)`; mặt cắt cắt qua `PlannedElev` (chỗ ký hiệu hướng nhìn sẽ đặt / đã dời), không còn "giữa phòng khi chưa dời".
 - Nền đối tác N1 (27/11, spec `docs/specs/project/partner-base.md`): mặt bằng CAD đối tác không BIM. `Services/PartnerBaseReader` (quét Model + block lồng, layer hiệu dụng; một lần
   mỗi giao dịch; `EnsureBlock` chép nét vào block `TPA_TK_NEN_DOI_TAC` đổi layer chuẩn — CHỈ gọi khi đang vẽ, không trong đường đọc), `PartnerBaseStore` (NOD), lệnh
   `Commands/ProjectCommands.PartnerBase.cs` (trong `TPA_ROOM_DEPLOY`: từ khóa N, dò + xem trước, bấm góc, bảng chiều cao). Bộ cờ `RoomDeploy.PartnerBase` → `ReadDeploySource`

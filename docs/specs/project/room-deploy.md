@@ -967,6 +967,36 @@ thấy, phải dời trục cắt mới thấy cập nhật; mặt cắt không 
    tường bao dài 12 m có bốn đỉnh ở bốn góc nhà bị bỏ khỏi bộ → cạnh giáp tường bao nới 0 (nét đứt cắt vào tường), dim / mặt cắt thiếu tường đó. Dấu "có cần vẽ lại"
    cho dầm / sàn dài chạy ngang phòng cũng xét theo đoạn. Dấu `SourceHash` `|seen2711|cut2711|edge2711` (bộ cũ vẽ lại ở ⟳). Thử F 1081–1083.
 
+## Ghi chú ảnh thử 06/12 — viền bao trọn cột (sửa lỗi — không hỏi)
+
+Người dùng (ảnh MẶT BẰNG PHÒNG P4, file KIMTON_T3): "sửa lỗi viền bao khi bấm triển khai phòng" — nét đứt ở góc dưới trái bẻ vào 200 mm rồi chạy xuống, cắt ngang cột.
+
+Gốc: phòng P4 có tường trái xiên 3,9° dừng ở cột góc 200 × 600; cạnh phòng dài 250 chạy dọc MẶT CỘT, không có tường → `DeployWallFaces` chỉ biết tường nên cạnh đó nới 0
+(chỉ còn "Cách tường") → viền bẻ vào. Đây là lần sửa thứ HAI về viền gặp cột (lần đầu 04/12 "ngón viền đâm vào cột" — lấp khe hẹp, chỉ là triệu chứng) → sửa mọi ca một lần:
+
+| Ca cột | Trước 06/12 | Nay |
+|---|---|---|
+| Cạnh phòng chạy dọc mặt cột, không có tường (P4) | Nới 0 → viền cắt ngang cột | Nới tới mặt xa của cột; tường xiên + cột → MỘT nét thẳng song song tường |
+| Cột ở góc nhô VÀO phòng (hai cạnh phòng ôm cột) | Viền khoét một ô vào góc nhà (chỉ nắn được khi ô < 500) | Góc vuông sạch |
+| Cột nhô vào phòng giữa tường | Khe hẹp ≤ 600 được lấp (04/12) | Như cũ + cạnh đáy khe nới tới mặt xa của cột |
+| Cột lấn vào thân tường, nhô ra NGOÀI mặt tường | Viền cắt phần nhô | Cả cạnh dời ra bao trọn cột |
+| Cột góc ngoài to hơn tường, chỉ chạm ĐỈNH phòng / nằm ngoài bề dài mọi cạnh (P2: cột nhô 149 khỏi mặt tường trên → viền cắt mất 49) | Viền cắt cột | Cạnh gần cột dời SONG SONG ra vừa đủ (cả cạnh — không bướu) |
+| Cột chỉ áp sát mặt NGOÀI tường (của phòng bên kia), cột đứng tự do trong phòng | Không tính | Không tính (không đổi) |
+| Cột nhô khỏi mặt đã tính dưới 10 mm | — | Bỏ qua (vẫn nằm gọn trong "Cách tường") |
+| Khối sâu quá 1500 mm tính từ mặt đã có (trụ dài, khối lạ) | — | Không phải cột giáp phòng → không kéo viền theo |
+| Cột nhô vào phòng giữa tường, mặt ngoài phẳng mặt ngoài tường | Lấp khe (04/12) | Sạch — nếp gập ngược (viền đi tới rồi quay lại trên cùng một đường) bị bỏ ở `Tidy` |
+
+Quy tắc: **viền / nét đứt bao phòng bao trọn mọi cột GIÁP phòng, cách cột ít nhất "Cách tường"; chỉ nới ra, không bao giờ thu vào; luôn dời cả cạnh để nét thẳng sạch điểm**.
+Tường vùng tự do (`Wall.Outline`) ĐÃ giáp cạnh (song song, sát cạnh) lấy mặt ngoài theo HÌNH THẬT trong bề dài cạnh (trước: bề dày trung bình → viền lệch 12–18 mm ở P1 / P3
+của file thử); nó KHÔNG là khối phải bao trọn — tường mặt tiền vát chạy qua nhiều phòng không kéo viền theo hết chiều dài tường.
+
+Kỹ thuật: Core `DeployWallFaces(walls, toWalls, blocks)` (khối = đa giác cột; `MarginOf` nới theo khối chạm cạnh / lấn thân tường, `AdjacentBlocks` = khối giáp phòng),
+`DeployMarkupRules.Cover` (bảo đảm cuối trong `BoundaryOutline`: đỉnh khối thiếu khoảng → cạnh gần nhất dời song song, rồi nắn lại; kết quả hỏng → giữ đường bao cũ),
+`RoomDeployRules.WallFaces(input, toWalls)` = MỘT chỗ gom tường + cột hiện trên mặt bằng phòng (cắt ở +1000, quanh phòng 3 m) cho CẢ hình triển khai lẫn nét đứt mặt bằng gốc.
+Khối chỉ tính khi lấn vào THÂN tường (so với mặt lõi, không phải mặt hoàn thiện — cột phòng bên kia áp sau lớp vữa dày không tính). Nền đối tác không đổi (cột đã vào
+`OutlineWalls` từ 27/11). Dấu `SourceHash` `|vien0612` chỉ thêm cho bộ có cột / tường vùng tự do quanh phòng (bộ đó vẽ lại một lần ở ⟳; viền đã sửa tay vẫn giữ).
+Test `DeployWallFacesTests` (14 test mới, một test dùng số đo thật của P4). Thử F 1438–1441.
+
 ## Sắp xếp khung tên thẳng hàng (người dùng chốt 27/11, hỏi từng câu — nới AGENTS.md mục 29 cho việc này)
 
 Người dùng: "khi đổi kích thước khung tên thì tool tự động sắp xếp lại các bản vẽ bên cạnh thẳng hàng, cách đều nhau theo như thiết lập".
