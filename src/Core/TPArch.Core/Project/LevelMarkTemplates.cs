@@ -292,6 +292,33 @@ namespace TPArch.Core.Project
         /// <summary>Mẫu mặc định theo loại (chốt 25/11: mặt bằng tròn chia 4, mặt cắt tam giác).</summary>
         public static string DefaultTemplate(string? kind) => kind == Plan ? LevelMarkTemplates.Circle : LevelMarkTemplates.Triangle;
 
+        /// <summary>
+        /// Mẫu ký hiệu cos MẶT CẮT đang dùng chung trong thiết lập một bộ (mục "*"); chưa đặt → null (= mặc định tam giác). Dùng chung HAI CHIỀU với mẫu của trục cos tab
+        /// Trục & Cos (<see cref="LevelAxisLook.Template"/>) — người dùng 07/12: "đồng bộ về mọi mặt trục cote này với trục cote triển khai phòng" (AGENTS mục 31).
+        /// </summary>
+        public static string? SharedSectionTemplate(IEnumerable<DeployLevelMarkSetting>? settings)
+        {
+            string? template = Find(settings, Shared)?.Template;
+            return string.IsNullOrEmpty(template) ? null : LevelMarkTemplates.Normalize(template);
+        }
+
+        /// <summary>Đặt mẫu chung mặt cắt của một bộ theo <paramref name="template"/>. Trả true nếu mẫu đang dùng đổi (bộ phải vẽ lại); đã đúng mẫu → không ghi gì, false.</summary>
+        public static bool SetSharedSectionTemplate(List<DeployLevelMarkSetting> settings, string? template)
+        {
+            string target = LevelMarkTemplates.Normalize(template);
+            if ((SharedSectionTemplate(settings) ?? DefaultTemplate(Floor)) == target)
+            {
+                return false;
+            }
+
+            GetOrAdd(settings, Shared).Template = target;
+            return true;
+        }
+
+        /// <summary>Thay đổi của mini panel cos là đổi MẪU CHUNG của mặt cắt (Đồng bộ, không phải cos mặt bằng, không phải bật / tắt Riêng) → mẫu mới; không thì null.</summary>
+        public static string? SharedSectionTemplateOf(LevelMarkEdit? edit) =>
+            edit != null && edit.Template != null && !edit.OwnMode && edit.Own is null && edit.Kind != Plan ? LevelMarkTemplates.Normalize(edit.Template) : null;
+
         public static string MarkKey(string view, string kind) => (view ?? string.Empty) + "/" + (kind ?? string.Empty);
 
         public static string ViewKey(string view) => (view ?? string.Empty) + "/*";

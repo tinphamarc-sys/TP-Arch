@@ -4,7 +4,19 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (07/12): VIỀN BAO TRỌN CỘT** (nhánh `claude/vien-bao-cot`, PR #83, nền main sau PR #82 + bản 0.3.8; ảnh MẶT BẰNG PHÒNG P4 file KIMTON_T3 "sửa lỗi viền
+**Mới nhất (07/12): TRỤC COS ĐỒNG BỘ MỌI NƠI** (nhánh `claude/truc-cos-dong-bo`, PR #PRNUM — XẾP CHỒNG trên `claude/vien-bao-cot` PR #83: merge #83 trước; ảnh mini panel
+Trục cos "khi đổi mẫu thì báo lỗi sửa" + "chưa chuẩn hóa layer"; lời người dùng: "fix lỗi sau đó đồng bộ về mọi mặt trục cote này với trục cote triển khai phòng nhanh và toàn bộ
+tool liên quan tới trục cote"). **Gốc lỗi** (tái hiện trong AutoCAD thử riêng): thuộc tính đã xóa còn trong `AttributeCollection` → `eWasErased` ở lần sửa / đồng bộ kế sau khi đổi
+mẫu → `ToolBlocks.LiveAttributes` / `SameAttributes` + test quét `AttributeLoopRepoTests` (bài học pitfalls 07/12). **Đồng bộ** (spec free-drawing "Trục cos đồng bộ mọi nơi", bảng so
+4 mặt): mọi nét trục cos kể cả ±0.000 một layer trục (`LevelAxisRules.LineRole`; nét ±0.000 bản cũ tự chuyển một lần khi sửa / ⟳ — `LevelAxis.LayerVersion`); MỘT mẫu ký hiệu cos cho
+cả bản vẽ, hai chiều (`Services/LevelMarkSharing`: panel trục cos ↔ mục "*" mọi bộ triển khai ↔ mặt cắt / mặt đứng công trình; bộ mới / trục đầu tiên lấy mẫu đang dùng); mặt cắt /
+mặt đứng công trình bỏ ▽ cũ + chữ tên rời, dùng block mẫu chung lồng trong khung. Test 1965, build 2021 + 2025. **AI đã chạy trong AutoCAD 2021 thử riêng** (script + bộ thử tạm, không
+đụng AutoCAD của người dùng): hết lỗi sau đổi mẫu / bật tắt ký hiệu / kéo grip; ±0.000 lên A_Grid; bản cũ chuyển layer khi ⟳; đổi mẫu ở trục cos → 8 ký hiệu mặt cắt phòng + mặt cắt công
+trình đổi theo; đổi ở ký hiệu cos của bộ → trục cos + mặt cắt công trình đổi theo; bộ mới lấy mẫu đang dùng. Chưa kiểm bằng tay (bấm panel thật, Ctrl+Z, nhìn hình) — F 1442–1449.
+Để sau: Ghi cos mặt bằng `TPA_LEVELMARK` chưa dùng block mẫu chung; ký hiệu cos trong khung mặt cắt công trình chưa có mini panel riêng; bản vẽ đang lệch mẫu từ trước không tự gộp
+(lần đổi mẫu kế tiếp sẽ gộp). Thấy nhưng KHÔNG sửa (ngoài phạm vi): mỗi lần đóng AutoCAD log ghi "Lỗi khi dừng module walls" (`TransientPreview.Clear` lúc Terminate).
+
+**(07/12): VIỀN BAO TRỌN CỘT** (nhánh `claude/vien-bao-cot`, PR #83, nền main sau PR #82 + bản 0.3.8; ảnh MẶT BẰNG PHÒNG P4 file KIMTON_T3 "sửa lỗi viền
 bao"). Gốc: cạnh phòng chạy dọc mặt CỘT không có tường → nới 0 → viền bẻ vào cắt ngang cột (lần sửa thứ hai về viền gặp cột → sửa mọi ca, bảng ở spec room-deploy "Ghi chú ảnh
 thử 06/12"). Core `DeployWallFaces` nhận khối cột (+ tường vùng tự do đã giáp cạnh đo theo hình thật), `DeployMarkupRules.Cover` (bảo đảm cuối: cột giáp phòng nằm trọn trong viền, dời cả cạnh),
 `RoomDeployRules.WallFaces` = một chỗ gom cho hình triển khai + nét đứt mặt bằng gốc; dấu `|vien0612` chỉ cho bộ có cột quanh phòng. Đã chạy lõi trên dữ liệu thật 4 phòng của

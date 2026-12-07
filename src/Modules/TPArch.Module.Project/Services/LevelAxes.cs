@@ -34,7 +34,8 @@ namespace TPArch.Module.Project.Services
             line.AddVertexAt(0, new Point2d(draft.Line.Start.X, draft.Line.Start.Y), 0, 0, 0);
             line.AddVertexAt(1, new Point2d(draft.Line.End.X, draft.Line.End.Y), 0, 0, 0);
             line.SetDatabaseDefaults(db);
-            line.LayerId = Layer(tr, db, context.Settings, draft.IsZero ? LayerIds.Text : LayerIds.WallAxis);
+            line.LayerId = LineLayer(tr, db, context.Settings); // MỌI trục cos (kể cả ±0.000) một layer trục chuẩn — cùng layer trục cos mặt cắt triển khai (07/12)
+            axis.LayerVersion = LevelAxisRules.LayerVersion;
             ObjectId id = tr.AppendToCurrentSpace(db, line);
             line.SetByLayer();
             axis.Store(draft.Line);
@@ -49,6 +50,7 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         public static void RefreshMarks(Transaction tr, Database db, LevelAxisContext context, Polyline line, LevelAxis axis, bool keepUserErased = false)
         {
+            FixLayer(tr, db, context.Settings, line, axis);
             Segment2 segment = LineOf(line);
             string cos = LevelAxisRules.CosText(axis, context.Project.Levels);
             double scale = context.Settings.DrawingScale > 0 ? context.Settings.DrawingScale : 100;
@@ -101,7 +103,7 @@ namespace TPArch.Module.Project.Services
                         changed = true;
                     }
 
-                    if (changed || !SameAttributes(tr, mark, values))
+                    if (changed || !ToolBlocks.SameAttributes(tr, mark, values)) // bỏ mã thuộc tính đã xóa (07/12: eWasErased sau khi đổi mẫu)
                     {
                         ToolBlocks.SetAttributes(tr, mark, values, moved); // chữ không đổi → không tạo lại thuộc tính (AGENTS mục 33)
                     }
@@ -114,6 +116,36 @@ namespace TPArch.Module.Project.Services
             Fingerprints.Stamp(tr, line, axis.Id, BimKinds.LevelAxis);
         }
 
+        /// <summary>Layer của nét trục cos: vai trò nét trục của hình triển khai (<see cref="LevelAxisRules.LineRole"/>) — bảng ⚙ Tiêu chuẩn, chưa có thì TPA_TK_TRUC như bộ triển khai.</summary>
+        public static ObjectId LineLayer(Transaction tr, Database db, ProjectSettings settings) => StandardLayer(tr, db, settings, LevelAxisRules.LineRole);
+
+        /// <summary>
+        /// Trục vẽ trước 07/12: nét ±0.000 còn trên layer chữ do tool đặt → về layer trục chuẩn, MỘT lần (ghi bản luật — sau đó người dùng đổi layer nào cũng giữ, mục 29). Nét phải
+        /// mở ghi; dữ liệu được ghi ở cuối <see cref="RefreshMarks"/>.
+        /// </summary>
+        private static void FixLayer(Transaction tr, Database db, ProjectSettings settings, Polyline line, LevelAxis axis)
+        {
+            if (axis.LayerVersion >= LevelAxisRules.LayerVersion)
+            {
+                return;
+            }
+
+            if (LevelAxisRules.NeedsLayerFix(axis, OnTextLayer(tr, settings, line)))
+            {
+                line.LayerId = LineLayer(tr, db, settings);
+            }
+
+            axis.LayerVersion = LevelAxisRules.LayerVersion;
+        }
+
+        /// <summary>Nét đang nằm đúng layer chữ của bảng ⚙ Tiêu chuẩn (chỉ đọc — so tên, không tạo layer).</summary>
+        private static bool OnTextLayer(Transaction tr, ProjectSettings settings, Entity line) =>
+            string.Equals(((LayerTableRecord)tr.GetObject(line.LayerId, OpenMode.ForRead)).Name, settings.GetLayer(LayerIds.Text).Layer, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Trục bản cũ có nét ±0.000 còn trên layer chữ (chỉ đọc — ⟳ chỉ mở ghi trục phải đổi, AGENTS mục 33).</summary>
+        private static bool WrongLayer(Transaction tr, ObjectId id, LevelAxis axis, ProjectSettings settings) =>
+            axis.LayerVersion < LevelAxisRules.LayerVersion && LevelAxisRules.NeedsLayerFix(axis, OnTextLayer(tr, settings, (Entity)tr.GetObject(id, OpenMode.ForRead)));
+
         /// <summary>Góc ký hiệu mới: theo hướng nét HIỆN TẠI (người dùng ROTATE nét — mục 29), chiều theo trục X của UCS lúc vẽ.</summary>
         private static double Rotation(Segment2 line, LevelAxis axis)
         {
@@ -124,26 +156,6 @@ namespace TPArch.Module.Project.Services
             }
 
             return d.Dot(Angles.Direction(axis.Angle)) < 0 ? d.Angle + Math.PI : d.Angle;
-        }
-
-        /// <summary>Thuộc tính của ký hiệu đang chèn đã đúng chữ (chỉ đọc).</summary>
-        private static bool SameAttributes(Transaction tr, BlockReference mark, IReadOnlyDictionary<string, string> values)
-        {
-            int found = 0;
-            foreach (ObjectId id in mark.AttributeCollection)
-            {
-                if (tr.GetObject(id, OpenMode.ForRead) is AttributeReference attribute && values.TryGetValue(attribute.Tag, out string? text))
-                {
-                    if (!string.Equals(attribute.TextString, text, StringComparison.Ordinal))
-                    {
-                        return false;
-                    }
-
-                    found++;
-                }
-            }
-
-            return found == values.Count;
         }
 
         /// <summary>
@@ -334,9 +346,9 @@ namespace TPArch.Module.Project.Services
                 double shift = LevelAxisRules.Follow(axis, project.Levels, out string? name);
                 if (Math.Abs(shift) < Tolerance.Length && name is null)
                 {
-                    if (!converted && WrongScale(tr, db, axis, settings))
+                    if (!converted && (WrongScale(tr, db, axis, settings) || WrongLayer(tr, id, axis, settings)))
                     {
-                        RefreshMarks(tr, db, context, (Polyline)tr.GetObject(id, OpenMode.ForWrite, false, true), axis, keepUserErased: true); // đổi tỷ lệ bản vẽ → ký hiệu theo cỡ mới
+                        RefreshMarks(tr, db, context, (Polyline)tr.GetObject(id, OpenMode.ForWrite, false, true), axis, keepUserErased: true); // đổi tỷ lệ bản vẽ → ký hiệu theo cỡ mới; nét ±0.000 bản cũ → layer trục chuẩn
                         converted = true;
                     }
 
@@ -523,8 +535,6 @@ namespace TPArch.Module.Project.Services
 
             return result;
         }
-
-        private static ObjectId Layer(Transaction tr, Database db, ProjectSettings settings, string id) => SymbolTables.EnsureLayer(tr, db, settings.GetLayer(id));
 
         /// <summary>Layer chuẩn bảng ⚙ Tiêu chuẩn cho vai trò ký hiệu / chữ — chưa có thì CÙNG layer TPA_TK_* bộ triển khai dùng (ký hiệu cos hai nơi không lệch layer — mục 31).</summary>
         private static ObjectId StandardLayer(Transaction tr, Database db, ProjectSettings settings, string role)

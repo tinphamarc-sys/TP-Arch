@@ -334,13 +334,16 @@ namespace TPArch.Module.Project.Services
             ObjectId text = Layer(LayerIds.Text);
             ObjectId axisLayer = Layer(LayerIds.WallAxis);
             ObjectId dimLayer = Layer(LayerIds.Dim);
+            string levelTemplate = LevelAxes.ReadLook(_tr, _db).Template; // MỘT mẫu ký hiệu cos mặt cắt cho cả bản vẽ (trục cos, mặt cắt phòng, mặt cắt công trình — 07/12)
 
             foreach (SectionLevelLine level in layout.Levels)
             {
                 Line line = EntityFactory.CreateLine(level.Line);
-                Add(block, line, level.IsZero ? text : axisLayer);
-                AddMarkSymbol(block, level.MarkAt, level.Cos, level.Name, text);
-                AddText(block, level.Name, level.NameAt, TextHeight, text, centered: false);
+                Add(block, line, axisLayer); // mọi vạch cos (kể cả ±0.000) một layer trục — như trục cos tab Trục & Cos / mặt cắt triển khai (07/12)
+                if (!AddMarkSymbol(block, level.MarkAt, level.Cos, level.Name, text, levelTemplate))
+                {
+                    AddText(block, level.Name, level.NameAt, TextHeight, text, centered: false); // block ký hiệu riêng của công trình không có ô tên → chữ tên rời như cũ
+                }
             }
 
             foreach (Segment2 axis in layout.Axes)

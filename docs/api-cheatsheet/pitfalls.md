@@ -177,3 +177,8 @@
 - 2026-12-04 — `Database.Filename` của bản vẽ ĐANG MỞ sau khi AutoCAD lưu tự động trả file `.sv$` trong thư mục Temp (SAVEFILEPATH), không phải file thật → tính đường dẫn
   tương đối (xref `.\x.dwg`, file cạnh bản vẽ) từ nó là sai ("không thấy …\Temp\x.dwg"). Chỗ file thật = `Document.Name` (`IsNamedDrawing`); file của xref = `BlockTableRecord.GetXrefDatabase(false).Filename`
   (cái AutoCAD đang nạp). Dùng `TPArch.Cad.AutoCAD.Interop.XrefFiles` (`HostPath`, `Locate`).
+
+- 2026-12-07 — **Thuộc tính đã xóa VẪN nằm trong `BlockReference.AttributeCollection`** tới khi lưu / mở lại bản vẽ. `ToolBlocks.SetAttributes` xóa thuộc tính cũ rồi thêm mới
+  (đổi block / đổi chữ) → lần duyệt `AttributeCollection` kế tiếp mà mở thẳng từng mã (`tr.GetObject(id, ForRead)`) là `eWasErased` ("Lỗi khi sửa trục cos" / "Lỗi khi đồng bộ
+  trục cos" sau khi đổi mẫu ký hiệu — tái hiện bằng AutoCAD thử + script). MỌI vòng duyệt phải bỏ `id.IsErased` hoặc đi qua `ToolBlocks.LiveAttributes(tr, reference)`; so chữ
+  thuộc tính dùng `ToolBlocks.SameAttributes`. Test `AttributeLoopRepoTests` quét `src` chặn vòng duyệt thiếu `IsErased`.

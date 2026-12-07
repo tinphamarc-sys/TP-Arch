@@ -186,6 +186,28 @@ Người dùng chốt 06/12 (hỏi từng câu):
 | Tự do (mục 29) | Người dùng ERASE một ký hiệu → đầu đó thành tắt RIÊNG trục này (đồng bộ / ⟳ không vẽ lại); bấm bật trên panel mới vẽ lại. Thay ký hiệu bằng block khác (block động / công ty) → tool chỉ đổi chữ, không thay block. Xóa nét chỉ dọn ký hiệu có vân tay trục cos của CHÍNH nét đó (bản chép / dán từ bản vẽ khác không xóa nhầm) |
 | Để sau | Cos sửa tay bằng EATTEDIT trên ký hiệu bị ghi đè khi trục được vẽ lại (Bảng cao độ là nguồn); đầu trục kéo bằng grip AutoCAD (không có grip riêng như trục mặt bằng) |
 
+**Trục cos đồng bộ mọi nơi (07/12 — nhánh `claude/truc-cos-dong-bo`; ảnh thử: đổi Mẫu → "Lỗi khi sửa trục cos" / "Lỗi khi đồng bộ trục cos", nét ±0.000 "chưa chuẩn hóa layer"):**
+
+Lời người dùng: "fix lỗi sau đó đồng bộ về mọi mặt trục cote này với trục cote triển khai phòng nhanh và toàn bộ tool liên quan tới trục cote". Sửa theo ảnh thử → không hỏi
+từng câu; AI tự chốt theo AGENTS mục 31 (ký hiệu đồng bộ + cùng chức năng) và "tận dụng cái đã làm" — mặt cắt triển khai phòng là bản CHUẨN, các nơi khác theo nó:
+
+| Mặt | Mặt cắt triển khai phòng (chuẩn) | Trục cos tab Trục & Cos — trước | Mặt cắt / mặt đứng công trình — trước | Từ 07/12 (cả ba nơi) |
+| --- | --- | --- | --- | --- |
+| Layer nét trục cos | Vai trò nét trục (`DeployStroke.Axis` → layer lưới trục ⚙, nét chấm gạch) | ±0.000 trên layer CHỮ (nét liền), tầng khác layer trục | ±0.000 trên layer chữ | MỌI nét (kể cả ±0.000) một layer trục — Core `LevelAxisRules.LineRole` |
+| Ký hiệu cos | Block `LevelMarkTemplates` (COS + TEN) | Cùng block (V4-4b) | ▽ đặc cũ + chữ cos + chữ tên RỜI | Cùng block; mặt cắt công trình: block lồng trong khung, tên trong ô TEN (block ký hiệu riêng của công trình `LevelMarkerBlock` vẫn ưu tiên như cũ) |
+| Layer ký hiệu / chữ | `DeployLayers.Symbol` / `Text` | như chuẩn | layer chữ | như chuẩn |
+| Mẫu (Tam giác / Tròn chia 4) | Mục chung "*" của từng bộ (`RoomDeploy.LevelMarks`), Đồng bộ = mọi bộ | `LevelAxisLook.Template` (riêng trục cos) | cố định ▽ | **MỘT mẫu cho cả bản vẽ, hai chiều**: đổi ở mini panel trục cos HOẶC mini panel cos của bộ (đang Đồng bộ) → trục cos + mọi bộ triển khai + mặt cắt / mặt đứng công trình cùng đổi, trong cùng lệnh (một bước UNDO) |
+| Bộ / trục MỚI | mẫu mặc định tam giác | mẫu mặc định tam giác | — | Bộ triển khai mới lấy mẫu đang dùng của bản vẽ; trục cos đầu tiên (bản vẽ chưa lưu thiết lập) lấy mẫu chung của bộ triển khai đang có |
+
+- Không theo mẫu chung: ký hiệu cos đang **Riêng** của bộ triển khai; cos MẶT BẰNG dưới tag phòng (mục chung riêng "*mb", mặc định tròn chia 4).
+- Bản vẽ cũ: nét ±0.000 còn trên layer chữ do tool đặt → lần sửa / ⟳ kế chuyển về layer trục MỘT lần (`LevelAxis.LayerVersion`, Core `LevelAxisRules.NeedsLayerFix`); nét người
+  dùng đã tự đổi sang layer khác, và mọi nét sau lần chuyển, tool GIỮ đúng layer người dùng đặt (mục 29). Không tăng phiên bản `tpa.levelaxis` (trường thêm, mặc định 0).
+- Bản vẽ đang lệch mẫu từ trước (trục cos tròn, bộ triển khai tam giác): tool KHÔNG tự chọn bên nào — lần đổi mẫu kế tiếp ở bất kỳ panel nào đưa cả bản vẽ về một mẫu.
+- Lỗi gốc của ảnh thử: thuộc tính đã xóa còn trong `AttributeCollection` (bài học 07/12 ở `docs/api-cheatsheet/pitfalls.md`).
+- Module: `Services/LevelMarkSharing` (`ToDrawings`, `ToAxes`, `LookForNewAxes`, `Seed`); Core `LevelMarkRules.SharedSectionTemplate / SetSharedSectionTemplate / SharedSectionTemplateOf`.
+- Để sau: `TPA_LEVELMARK` (Ghi cos trên mặt bằng tầng, block `KHCOS`) chưa đổi sang block mẫu chung (C2 phần mặt bằng); ký hiệu cos trong khung mặt cắt công trình chưa có mini
+  panel riêng (nằm trong block khung — đổi mẫu qua trục cos / bộ triển khai, tên + cos theo Bảng cao độ).
+
 **V6 — Triển khai tự do (người dùng chốt 06/12, hỏi từng câu):**
 
 | # | Câu hỏi | Người dùng chọn |

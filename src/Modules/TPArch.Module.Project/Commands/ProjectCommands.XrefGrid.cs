@@ -204,9 +204,9 @@ namespace TPArch.Module.Project.Commands
         /// <summary>Chữ trong bóng trục: thuộc tính đầu tiên có chữ; không có thuộc tính → null.</summary>
         private static string? BubbleText(Transaction tr, BlockReference reference)
         {
-            foreach (ObjectId id in reference.AttributeCollection)
+            foreach (AttributeReference attribute in TPArch.Cad.AutoCAD.Interop.ToolBlocks.LiveAttributes(tr, reference)) // bỏ thuộc tính đã xóa (eWasErased)
             {
-                if (tr.GetObject(id, OpenMode.ForRead) is AttributeReference attribute && attribute.TextString.Trim().Length > 0)
+                if (attribute.TextString.Trim().Length > 0)
                 {
                     return attribute.TextString.Trim();
                 }

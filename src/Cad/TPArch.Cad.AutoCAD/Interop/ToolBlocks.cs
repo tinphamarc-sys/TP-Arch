@@ -478,6 +478,44 @@ namespace TPArch.Cad.AutoCAD.Interop
             return result;
         }
 
+        /// <summary>
+        /// Thuộc tính CÒN SỐNG của bản chèn (chỉ đọc). <see cref="SetAttributes"/> xóa thuộc tính cũ rồi thêm mới — mã đã xóa VẪN nằm trong <c>AttributeCollection</c> tới khi lưu /
+        /// mở lại bản vẽ, mở nó ra là <c>eWasErased</c> (07/12: đổi mẫu ký hiệu trục cos xong, lần sửa kế báo lỗi). Mọi vòng duyệt <c>AttributeCollection</c> phải bỏ mã đã xóa
+        /// — dùng hàm này (test <c>AttributeLoopRepoTests</c> chặn vòng duyệt thiếu kiểm).
+        /// </summary>
+        public static IEnumerable<AttributeReference> LiveAttributes(Transaction tr, BlockReference reference)
+        {
+            foreach (ObjectId id in reference.AttributeCollection)
+            {
+                if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead, false, true) is AttributeReference attribute)
+                {
+                    yield return attribute;
+                }
+            }
+        }
+
+        /// <summary>Bản chèn đã mang đúng chữ <paramref name="values"/> ở mọi thuộc tính đó (chỉ đọc) — chữ không đổi thì không tạo lại thuộc tính (AGENTS mục 33).</summary>
+        public static bool SameAttributes(Transaction tr, BlockReference reference, IReadOnlyDictionary<string, string> values)
+        {
+            var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (AttributeReference attribute in LiveAttributes(tr, reference))
+            {
+                if (!values.TryGetValue(attribute.Tag, out string? text))
+                {
+                    continue;
+                }
+
+                if (!string.Equals(attribute.TextString, text, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
+                found.Add(attribute.Tag);
+            }
+
+            return found.Count == values.Count;
+        }
+
         private static bool Mirrored(BlockReference reference) => reference.ScaleFactors.X * reference.ScaleFactors.Y * reference.ScaleFactors.Z < 0;
 
         /// <summary>

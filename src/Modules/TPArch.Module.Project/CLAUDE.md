@@ -242,3 +242,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   (so lúc rảnh, chỉ báo — không tự gửi lệnh), icon `Views/ShareChip` (`ShareUiState`), `Commands/ProjectCommands.Share`. Đồng bộ KHÔNG vẽ lại (người dùng 03/12). Bản ghi chung =
   `ProjectShareRules.RecordKeys` — thêm loại thiết lập dùng chung mới thì thêm vào đó (kèm `Valid`); giờ sửa tự ghi qua `EnvelopeStore.WriteNamed`.
   lúc rảnh `ViewRenderer.FindDeployCopies` → `TPA_ROOM_DEPLOY_SYNC` → `AdoptDeployCopies` (`Services/DeployCopyReader`). `ViewReader.All().RoomDeploys` không có hai bộ trùng mã (neo chép ở `CopiedAnchors`).
+- Trục cos đồng bộ mọi nơi (07/12, spec free-drawing "Trục cos đồng bộ mọi nơi"): MỘT mẫu ký hiệu cos mặt cắt cho cả bản vẽ — `Services/LevelMarkSharing` (`ToDrawings` từ `TPA_LEVEL_AXIS_EDIT`,
+  `ToAxes` từ `TPA_ROOM_DEPLOY_LEVEL`, `Seed` ở `NewDeploy`, `LookForNewAxes` ở `TPA_LEVEL_AXIS`); chỗ MỚI đổi mẫu cos phải đi qua đây. Nét trục cos mọi nơi = `LevelAxes.LineLayer` (Core
+  `LevelAxisRules.LineRole`); ký hiệu cos mặt cắt công trình = block mẫu chung lồng trong khung (`ViewRenderer.AddMarkSymbol(…, template)`). Duyệt `AttributeCollection` chỉ qua
+  `ToolBlocks.LiveAttributes` / kiểm `IsErased` (thuộc tính đã xóa còn trong danh sách — `eWasErased`, test `AttributeLoopRepoTests`).

@@ -341,25 +341,25 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        /// <summary>Ký hiệu cos (mẫu tool hoặc block tự vẽ của công trình) với mũi tại <paramref name="at"/> — dùng trong khung mặt cắt (chữ cố định).</summary>
-        private void AddMarkSymbol(BlockTableRecord block, Vector2 at, string cos, string levelName, ObjectId layer)
+        /// <summary>
+        /// Ký hiệu cos trong khung mặt cắt / mặt đứng công trình, mũi tại <paramref name="at"/>: block tự vẽ của công trình (nếu đặt) hoặc CÙNG block mẫu dùng chung với trục cos
+        /// tab Trục &amp; Cos và mặt cắt triển khai phòng (<see cref="LevelMarkTemplates"/>, thuộc tính COS + TEN, mm giấy × tỷ lệ hình — AGENTS mục 31, người dùng 07/12). Trả true
+        /// khi tên tầng đã nằm trong ký hiệu (ô TEN dưới vạch); false → bên gọi tự đặt chữ tên.
+        /// </summary>
+        private bool AddMarkSymbol(BlockTableRecord block, Vector2 at, string cos, string levelName, ObjectId layer, string template)
         {
             if (!string.IsNullOrEmpty(_project.LevelMarkerBlock) && TryAddCustomMark(block, at, cos, levelName, layer))
             {
-                return;
+                return false;
             }
 
-            LevelMarkShape shape = ViewRules.DefaultMark(cos, TextHeight);
-            Vector2 a = shape.Triangle[0] + at;
-            Vector2 b = shape.Triangle[1] + at;
-            Vector2 c = shape.Triangle[2] + at;
-            Add(block, new Solid(a.ToPoint3d(), b.ToPoint3d(), c.ToPoint3d(), c.ToPoint3d()), layer);
-            foreach (Segment2 line in shape.Lines)
-            {
-                Add(block, EntityFactory.CreateLine(new Segment2(line.Start + at, line.End + at)), layer);
-            }
-
-            AddText(block, shape.Text, shape.TextPosition + at, shape.TextHeight, layer, centered: false);
+            double scale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100;
+            DeploySymbol symbol = LevelMarkTemplates.Build(template, Vector2.Zero, cos, levelName, showName: true, left: false, scale);
+            ObjectId blockId = TPArch.Cad.AutoCAD.Interop.SymbolBlocks.Ensure(_tr, _db, symbol, DeployLayer(DeployLayers.Text));
+            var nested = new BlockReference(at.ToPoint3d(), blockId) { ScaleFactors = new Scale3d(scale) };
+            Add(block, nested, DeployLayer(DeployLayers.Symbol));
+            ToolBlocks.SetAttributes(_tr, nested, symbol.Attributes.ToDictionary(a => a.Tag, a => a.Value, StringComparer.OrdinalIgnoreCase));
+            return true;
         }
 
         /// <summary>Ký hiệu tự vẽ: chèn block thư viện; thuộc tính COS / TEN (nếu có) điền chữ, không có thì đặt chữ cos phía trên.</summary>

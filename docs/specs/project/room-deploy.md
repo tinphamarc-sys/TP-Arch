@@ -814,7 +814,7 @@ Chặng con:
    chia hệ số phóng ở bộ đọc ngược trước. (b) "kiểm tra nét, dim khi cắt qua lỗ trống" — `CutWall` bỏ hẳn lỗ thủng → phía đó chỉ dim 2900 / 700; nay lỗ thủng vào danh
    sách ô bị cắt (`OpeningCut.Hole`: không khung / cánh, có dim bậu + đỉnh, nét má thấy). Dấu `|hole2611`. (c) bảng cửa: ô "Cao độ đỉnh cửa" = bậu + cao (gõ đỉnh → tính lại
    chiều cao, giữ bậu). F 1054–1059.
-   **C2 (chưa làm):** cùng block + panel cho Ghi cos / khung mặt bằng tầng (mẫu tròn) và mặt cắt / mặt đứng công trình; ký hiệu tự vẽ trong thư viện cos (`TPA_LEVELMARK_NEW`) vào
+   **C2 — phần mặt cắt / mặt đứng công trình + trục cos: XONG 07/12** (cùng block, MỘT mẫu chung cả bản vẽ hai chiều với mục "*" của bộ — spec `ui/free-drawing.md` "Trục cos đồng bộ mọi nơi"). **C2 còn lại (chưa làm):** cùng block + panel cho Ghi cos / khung mặt bằng tầng (mẫu tròn) và mặt cắt / mặt đứng công trình; ký hiệu tự vẽ trong thư viện cos (`TPA_LEVELMARK_NEW`) vào
    ô Mẫu; thiết lập chung chuyển về khung công trình (bộ triển khai tạo SAU hiện bắt đầu bằng mặc định, không kế thừa mục chung của bộ khác).
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
    → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move

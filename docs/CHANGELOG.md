@@ -5,6 +5,9 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Sửa: đổi **Mẫu ký hiệu trục cos** xong thì lần sửa / kéo kế tiếp báo "Lỗi khi sửa trục cos" / "Lỗi khi đồng bộ trục cos".
+- **Trục cos đồng bộ mọi nơi**: nét ±0.000 nay cùng layer trục với các tầng khác (bản vẽ cũ tự chuyển khi ⟳); ký hiệu cos trên mặt cắt / mặt đứng công trình dùng chung ký hiệu với trục cos và mặt cắt phòng.
+- Một **mẫu ký hiệu cos** cho cả bản vẽ: đổi Tam giác / Tròn chia 4 ở trục cos hoặc ở ký hiệu cos của mặt cắt phòng → trục cos, mọi bộ triển khai, mặt cắt công trình cùng đổi (ký hiệu đang "Riêng" giữ nguyên).
 - Sửa: **viền bao mặt bằng phòng** (và nét đứt bao phòng trên mặt bằng tổng) cắt ngang cột khi phòng giáp cột — nay viền bao trọn mọi cột giáp phòng, cách cột bằng "Cách tường", vẫn là nét thẳng sạch (tường xiên gặp cột góc ra một nét thẳng). Bộ đã triển khai tự sửa viền khi bấm ⟳; viền bạn đã kéo tay thì giữ nguyên.
 
 ## 0.3.8 — 2026-12-07

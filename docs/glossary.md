@@ -46,6 +46,7 @@
 | Thiết lập bộ (panel thay bảng Triển khai phòng) | `DeploySettingsPanelHost`, `DeploySettingsQuickPanel`, lệnh `TPA_ROOM_DEPLOY_SETTINGS` / `TPA_ROOM_DEPLOY_APPLY` | ADR-0027, spec `ui/free-drawing.md` V6-8 |
 | Trục cos (nét cao độ mỗi tầng trên mặt cắt / mặt đứng) | Core `LevelAxis`, module `LevelAxes`, lệnh `TPA_LEVEL_AXIS` | ADR-0026, spec `ui/free-drawing.md` V4-4 |
 | Ký hiệu trục cos hai đầu (bật / tắt theo phía, "Riêng" từng trục), gióng / khóa gióng đầu trục cos | Core `LevelAxisMarks` (`LevelAxisLook`), `LevelAxisAlignment`; lệnh `TPA_LEVEL_AXIS_SYNC_AUTO` | spec `ui/free-drawing.md` V4-4b |
+| "Trục cote" (người dùng 07/12) = trục cos; "trục cote triển khai phòng" = vạch cos + ký hiệu cos trên mặt cắt của bộ triển khai; mẫu ký hiệu cos chung cả bản vẽ | Core `LevelMarkRules.SharedSectionTemplate…`, `LevelAxisRules.LineRole`; module `LevelMarkSharing` | spec `ui/free-drawing.md` "Trục cos đồng bộ mọi nơi" |
 | Bảng cao độ (= bảng tầng & cao độ) | lệnh `TPA_LEVELS_FORM`, `LevelsDialog` | module `Project` |
 | Một trục (block `TPA_TRUC_…`) | `GridAxisObjects` | ADR-0012, lệnh `TPA_GRID_AXIS` |
 | Bóng trục, ký hiệu trục (vòng tròn tên trục) | `GridBubble` (Core), `GridBubbleBlocks` (block `TPA_BONG_TRUC_…`) | ADR-0020 |
