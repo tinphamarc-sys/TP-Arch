@@ -41,6 +41,7 @@ namespace TPArch.Module.Project.Commands
 
                 Database db = doc.Database;
                 string id = pending.Value.Id;
+                bool partnerBlock = false;
                 (int opened, ObjectId target) = db.Run(tr =>
                 {
                     ObjectId inModel = FindInModel(tr, db, pending.Value.Kind, id);
@@ -55,7 +56,10 @@ namespace TPArch.Module.Project.Commands
                         var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
                         if (block.Cast<ObjectId>().Any(e => Mentions(tr, e, id)))
                         {
-                            count += GroupBlockPacker.OpenLevel(tr, db, data.LevelId, data.GridHandle); // mở cả tầng (như tự mở khi vẽ — B3)
+                            count += PartnerBlockRules.IsPartner(data)
+                                ? PartnerBlockSpaces.Reopen(tr, db, blockId, out _, out _) // block đối tác đã chuẩn hóa (V7c): mở tại chỗ
+                                : GroupBlockPacker.OpenLevel(tr, db, data.LevelId, data.GridHandle); // mở cả tầng (như tự mở khi vẽ — B3)
+                            partnerBlock = PartnerBlockRules.IsPartner(data);
                             break;
                         }
                     }
@@ -66,7 +70,8 @@ namespace TPArch.Module.Project.Commands
                 if (opened > 0)
                 {
                     ProjectRuntime.GroupEdit?.RaiseChanged();
-                    TPArch.UI.Feedback.Toasts.Info("Đã mở block tầng để sửa — Lưu khi xong", "deploy.pick");
+                    NormalizeUiState.Raise();
+                    TPArch.UI.Feedback.Toasts.Info(partnerBlock ? "Đã mở block đối tác để sửa — ✓ Xong khi xong" : "Đã mở block tầng để sửa — Lưu khi xong", "deploy.pick");
                 }
 
                 if (target.IsNull)

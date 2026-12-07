@@ -254,3 +254,9 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Chuẩn hóa mở rộng V7a (07/12, spec `docs/specs/project/normalize.md`): phiên tab xref = thuộc tính `ProjectCommands.XrefSession` (đổi → `Services/NormalizeUiState.Raise`), tên phiên
   `NormalizeSessionName()` cho thanh đầu palette `Views/NormalizeBar` (✓ Xong · Dọn ngoài vùng · ✕ Hủy — ba lệnh này KHÔNG có nút trên tab). `TPA_XREF_SCOPE` chỉ chạy khi bản vẽ
   hiện hành là tab xref của phiên. Bước chuẩn hóa mới phải hỏi `NormalizeScope.Ask` sau khi hút layer và chỉ xét `scope.Contains(id)` (mẫu `XrefGridCommand`).
+- Block đối tác mở tại chỗ V7c (07/12, spec normalize mục 4): block nhóm loại `GroupBlockGroups.Partner` (không tầng / lưới, giữ tên) — Cad `PartnerBlockSpaces` (Open / Reopen /
+  Editing / Close), luật Core `PartnerBlockRules` (Problem = lý do không mở, Joins = thứ gì về block khi Xong). Lệnh ghi bản vẽ: `TPA_BLOCK_OPEN` / `TPA_BLOCK_DONE`
+  (`Commands/ProjectCommands.PartnerBlocks.cs`, lệnh THƯỜNG — một bước UNDO); `TPA_XREF_NORMALIZE` / `TPA_XREF_DONE` (Session) chỉ chuyển việc bằng `EditSync.SendFollowUp`,
+  KHÔNG ghi bản vẽ ở đó (hai bước UNDO). Bỏ phiên = Ctrl+Z, tool không tự hoàn tác. MỌI đường của block tầng lấy danh sách qua `GroupBlockPacker.Levels` (đã trừ block đối tác) —
+  code mới duyệt `GroupBlockSpaces.Definitions` cho việc theo tầng phải dùng hàm này. Thanh đầu palette: `NormalizeBlockSession()` (đọc `doc.ReadOnly`) → chỉ hiện ✓.
+  Lời nhắc hút layer: từ khóa đặt lại là `X Xóa layer` (không dùng L — "Last" của AutoCAD).

@@ -134,7 +134,7 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_XREF_SEEN", "draw.normalize", "Nét thấy", "Seen"),
             new CommandButton("TPA_XREF_COLUMNS", "draw.normalize", "Cột từ nét", "Column"),
             new CommandButton("TPA_XREF_GRID", "draw.normalize", "Trục từ nét", "Axis"),
-            new CommandButton("TPA_XREF_NORMALIZE", "draw.normalize", "Mở xref", "Xref"),
+            new CommandButton("TPA_XREF_NORMALIZE", "draw.normalize", "Mở xref / block", "Xref"),
             new CommandButton("TPA_XREF_UPDATE", "draw.normalize", "Ghi cửa vào xref", "Export"),
 
             new CommandButton("TPA_ROOM_DEPLOY", "deploy.views", "Triển khai phòng", "Room"),
@@ -178,6 +178,8 @@ namespace TPArch.Core.Palette
             ["TPA_TEMPLATE_SAVE"] = ProjectTab + " (Lưu template)",
             ["TPA_XREF_DONE"] = "Thanh Đang chuẩn hóa ở đầu palette (✓ Xong)",
             ["TPA_XREF_CANCEL"] = "Thanh Đang chuẩn hóa ở đầu palette (✕ Hủy)",
+            ["TPA_BLOCK_OPEN"] = "Mở xref / block tự gọi khi bấm trúng block; gợi ý Mở khi chọn block đã chuẩn hóa",
+            ["TPA_BLOCK_DONE"] = "Thanh Đang chuẩn hóa ở đầu palette (✓ Xong khi đang mở block)",
             ["TPA_XREF_SCOPE"] = "Thanh Đang chuẩn hóa ở đầu palette (Dọn ngoài vùng)",
             ["TPA_PROJECT_EXPORT"] = ProjectTab,
             ["TPA_PROJECT_IMPORT"] = ProjectTab,

@@ -21,7 +21,7 @@ namespace TPArch.Module.Walls.Commands
 {
     /// <summary>
     /// <c>TPA_XREF_SEEN</c> — NÉT THẤY chuẩn từ nét đối tác (người dùng chốt 01/12, hỏi 2 câu: "Polyline chuẩn" + "Pick mẫu + pick thêm"): bấm nét mẫu → mọi nét cùng layer
-    /// (nhiều layer được); P = quét / bấm thêm từng nét ở layer khác (vd. bệ cửa sổ vẽ trên layer tường); L = làm lại; Enter → nắn nét (hở / lệch / xiên dưới 2 mm), đầu nét
+    /// (nhiều layer được); P = quét / bấm thêm từng nét ở layer khác (vd. bệ cửa sổ vẽ trên layer tường); X = xóa layer đã hút, làm lại; Enter → nắn nét (hở / lệch / xiên dưới 2 mm), đầu nét
     /// sát mặt tường tool bắt đúng lên mặt tường, nối đoạn liền thành polyline (Core <see cref="SeenLineRules"/>) → hình tạm cam → [V Vẽ / H Hủy] → polyline lên layer Nét thấy
     /// theo ⚙ Tiêu chuẩn (đóng vân tay, thẻ <see cref="SeenLines"/>), XÓA nét gốc. Nét cung giữ hình, chỉ chuyển layer. Một lệnh = một bước UNDO. Layer mẫu nhớ trên máy.
     /// <c>TPA_SEEN_EDIT</c> — mini panel nét thấy đổi loại nét (thấy / khuất / mảnh) của nét đang chọn.
@@ -165,7 +165,7 @@ namespace TPArch.Module.Walls.Commands
             });
         }
 
-        /// <summary>Bấm nét mẫu tới khi Enter (P = pick thêm từng nét, L = làm lại). Có layer / nét từ trước → Enter ngay là dùng. false = Esc.</summary>
+        /// <summary>Bấm nét mẫu tới khi Enter (P = pick thêm từng nét, X = xóa layer đã hút). Có layer / nét từ trước → Enter ngay là dùng. false = Esc.</summary>
         private static bool AskSeenSamples(Editor ed, Database db, List<string> layers, HashSet<ObjectId> extra)
         {
             while (true)
@@ -174,7 +174,7 @@ namespace TPArch.Module.Walls.Commands
                     + (extra.Count > 0 ? $"; thêm {extra.Count} nét" : string.Empty);
                 var options = new PromptEntityOptions($"\nBấm nét thấy mẫu để hút layer ({known}), Enter xong") { AllowNone = true };
                 options.Keywords.AddKey("Pick", "P", "Pick thêm");
-                options.Keywords.AddKey("Reset", "L", "Làm lại");
+                options.Keywords.AddKey("Reset", "X", "Xóa layer"); // không dùng L: ở lời nhắc chọn đối tượng AutoCAD hiểu L là Last (thử 07/12)
                 PromptEntityResult picked = ed.GetEntity(options);
                 if (picked.Status == PromptStatus.Keyword)
                 {

@@ -48,6 +48,8 @@ namespace TPArch.Module.Project
         public const string XrefNormalizeCancel = "TPA_XREF_CANCEL"; // Trong tab xref: đóng không lưu
         public const string XrefUpdate = "TPA_XREF_UPDATE"; // Ghi sửa cửa làm trên file tổng vào file xref, tải lại (nút Cập nhật xref — 02/12)
         public const string XrefPick = "TPA_XREF_PICK"; // Bấm cấu kiện xref trên hình triển khai → mở tab xref, chọn sẵn (02/12)
+        public const string PartnerBlockOpen = "TPA_BLOCK_OPEN"; // V7c: mở block đối tác TẠI CHỖ để chuẩn hóa (bản chèn đang chọn / bấm) — Mở xref / block tự gọi khi bấm trúng block
+        public const string PartnerBlockDone = "TPA_BLOCK_DONE"; // V7c: đóng lại các block đối tác đang mở tại chỗ (✓ Xong ở đầu palette)
         public const string XrefScope = "TPA_XREF_SCOPE"; // Trong tab xref: khung / đa giác phạm vi chuẩn hóa — xóa đối tượng nằm trọn ngoài (02/12)
         public const string DoorBlockSync = "TPA_DOOR_BLOCK_SYNC"; // Đọc lại block cửa theo mẫu bị sửa bằng BEDIT / REFEDIT thành mẫu mới (DV4 — tự gửi sau BCLOSE / REFCLOSE)
         public const string PartnerOpening = "TPA_PARTNER_OPENING"; // Áp thay đổi từ mini panel cửa nền đối tác (bấm cửa trên hình triển khai — đợt 2b, 28/11)

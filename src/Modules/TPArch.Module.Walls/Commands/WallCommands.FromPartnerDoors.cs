@@ -253,7 +253,7 @@ namespace TPArch.Module.Walls.Commands
             while (true)
             {
                 var options = new PromptEntityOptions($"\nBấm block / nét cửa mẫu để hút layer ({NormalizeLayers.Describe(layers)}), Enter xong") { AllowNone = true };
-                options.Keywords.AddKey("Reset", "L", "Làm lại");
+                options.Keywords.AddKey("Reset", "X", "Xóa layer"); // không dùng L: ở lời nhắc chọn đối tượng AutoCAD hiểu L là Last (thử 07/12)
                 PromptEntityResult picked = ed.GetEntity(options);
                 if (picked.Status == PromptStatus.Keyword)
                 {

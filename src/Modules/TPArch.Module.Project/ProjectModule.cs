@@ -95,10 +95,13 @@ namespace TPArch.Module.Project
                 () => GroupEditBarViewModel.Describe(groupEdit.Editing().Select(e => e.Location)), handler => groupEdit.Changed += handler, host.Commands)));
 
             // V7: thanh "Đang chuẩn hóa · Xong · Hủy" ở đầu palette khi có tab xref đang mở để chuẩn hóa (đổi tab bản vẽ cũng đọc lại — tab xref có thể bị đóng tay).
-            host.AddPaletteHeaderItem(() => new NormalizeBar(new NormalizeBarViewModel(Commands.ProjectCommands.NormalizeSessionName, handler =>
+            // V7c: block đối tác mở tại chỗ — trạng thái nằm trong bản vẽ → đọc lại cả sau U / REDO / đổi bản vẽ (groupEdit.Changed).
+            host.AddPaletteHeaderItem(() => new NormalizeBar(new NormalizeBarViewModel(Commands.ProjectCommands.NormalizeSessionName,
+                () => Commands.ProjectCommands.NormalizeBlockSession().Length > 0, handler =>
             {
                 NormalizeUiState.Changed += handler;
                 service.Changed += handler;
+                groupEdit.Changed += handler;
             }, host.Commands)));
 
             // G3: bấm chọn lưới → mini panel trục; grip thân / đầu trục.

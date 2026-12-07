@@ -291,6 +291,8 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 - SỬA TỰ DO (02/12, spec wall-loose "Sửa tự do"): `WallCommands.Sync.cs` — vùng không đọc theo cạnh → Core `WallRegionFree.Convert`; `SyncTouched` = chép / xóa vùng (điểm bấm của lệnh xóa:
   `WallSelectionWatcher.TakeErase`, chỉ ERASE / CUTCLIP / CUTBASE mới được xóa tường); `Rehost` / `Orphan` = cửa rời tường. Renderer: `HandEdited` (không vẽ đè nét người dùng sửa; `OverwriteEdits` để bỏ),
   `TakeOpenings` + `KeepDoor` (không vẽ lại cửa không đổi, giữ block động). Nét trát một nét liền (`WallRegions.FinishLines`, `WallRegionLoop.Open`).
+- Lời nhắc hút layer của các bước chuẩn hóa: từ khóa đặt lại = `X Xóa layer` (07/12 — chữ L ở lời nhắc chọn đối tượng là "Last" của AutoCAD, từ khóa tool không tới). Các bước
+  này chạy được trong block đối tác đang mở tại chỗ (V7c — module Công trình `TPA_BLOCK_OPEN`): tường / cửa / nét thấy vừa vẽ về block khi ✓ Xong.
 - Chuẩn hóa mở rộng V7 (07/12, spec `docs/specs/project/normalize.md`): `TPA_XREF_WALLS / _SEEN / _DOORS` = hút layer (Core `NormalizeLayers`, khóa `xref.*.layers`) → `NormalizeScope.Ask` → chỉ
   đối tượng trong vùng quét. Bước Cửa V7b (`WallCommands.FromPartnerDoors`): ứng viên = bản chèn block + cụm nét rời (Core `XrefDoorClusters`), `PlanDoors` (dò ô, không ghi — gọi
   lại lúc vẽ cho đúng tập cửa được nhận), nhóm Core `XrefDoorGroups`, duyệt `ReviewDoorGroups` (GetPoint: bấm cửa / bấm chỗ trống rồi quét) + mini panel `Services/DoorGroupPanelHost`

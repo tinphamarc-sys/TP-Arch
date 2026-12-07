@@ -24,6 +24,8 @@ namespace TPArch.Module.Project.Commands
     /// khung công trình, bộ kiểu từ file tổng sang, đặt tầng đang vẽ. Trong tab: <c>TPA_XREF_WALLS</c> (tường), các loại khác theo chặng sau.</item>
     /// <item><c>TPA_XREF_DONE</c> (trong tab): chép bộ kiểu (kiểu T&lt;dày&gt;, mã cửa chung — câu 6) về file tổng, LƯU file xref (giữ tên — câu 1), đóng tab, về file tổng, tải lại xref.</item>
     /// <item><c>TPA_XREF_CANCEL</c>: đóng tab không lưu.</item>
+    /// <item>V7c (07/12, spec <c>normalize.md</c> mục 4): <c>TPA_XREF_NORMALIZE</c> bấm trúng BLOCK thường → gọi <c>TPA_BLOCK_OPEN</c> (mở tại chỗ);
+    /// <c>TPA_XREF_DONE</c> khi bản vẽ có block đang mở → gọi <c>TPA_BLOCK_DONE</c>; bỏ = Ctrl+Z (file <c>ProjectCommands.PartnerBlocks.cs</c>).</item>
     /// </list>
     /// Lệnh chạy ở ngữ cảnh ứng dụng (Session — mở / đóng bản vẽ); ghi bản vẽ nào thì khóa bản vẽ đó.
     /// </summary>
@@ -59,14 +61,47 @@ namespace TPArch.Module.Project.Commands
             }
         }
 
-        /// <summary>Tên xref đang chuẩn hóa (tab còn mở); không có phiên → chuỗi trống. Thanh đầu palette đọc.</summary>
+        /// <summary>
+        /// Tên phiên chuẩn hóa cho thanh đầu palette: block đối tác đang mở tại chỗ trong bản vẽ hiện hành (V7c), không có thì xref đang chuẩn hóa (tab còn mở); không có
+        /// phiên → chuỗi trống.
+        /// </summary>
         internal static string NormalizeSessionName()
         {
+            string block = NormalizeBlockSession();
+            if (block.Length > 0)
+            {
+                return block;
+            }
+
             XrefTab? tab = _xrefSession;
             return tab != null && IsOpen(tab.Xref) ? tab.Block : string.Empty;
         }
 
-        [CommandMethod(ProjectCommandNames.XrefNormalize, CommandFlags.Session)]
+        /// <summary>
+        /// Block đối tác đang mở tại chỗ trong bản vẽ hiện hành (V7c) — tên (+ số block còn lại); không có → trống. Trạng thái nằm trong bản vẽ (U / REDO đổi theo), chỉ
+        /// ĐỌC (quy tắc 20). Tab xref của phiên chuẩn hóa xref: phiên xref lo (Xong đóng luôn block đang mở trong file đó).
+        /// </summary>
+        internal static string NormalizeBlockSession()
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            XrefTab? tab = _xrefSession;
+            if (doc is null || (tab != null && ReferenceEquals(doc, tab.Xref)))
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                return PartnerBlockRules.Describe(OpenPartnerBlocks(doc));
+            }
+            catch (System.Exception ex)
+            {
+                ProjectRuntime.Logger?.Error("Đọc block đối tác đang mở.", ex);
+                return string.Empty;
+            }
+        }
+
+        [CommandMethod(ProjectCommandNames.XrefNormalize, CommandFlags.Session | CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void XrefNormalizeCommand()
         {
             DocumentCollection docs = AcApp.DocumentManager;
@@ -88,25 +123,46 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 XrefSession = null;
-                var ask = new PromptEntityOptions("\nBấm xref cần mở để chuẩn hóa");
-                ask.SetRejectMessage("\nĐó không phải xref.");
-                ask.AddAllowedClass(typeof(BlockReference), true);
-                PromptEntityResult picked = ed.GetEntity(ask);
-                if (picked.Status != PromptStatus.OK)
+                // Đang chọn sẵn đúng một bản chèn (gợi ý "Block … đã chuẩn hóa · Mở") → lấy luôn, không hỏi lại.
+                ObjectId target = ObjectId.Null;
+                PromptSelectionResult implied = ed.SelectImplied();
+                if (implied.Status == PromptStatus.OK && implied.Value != null)
                 {
-                    return;
+                    ObjectId[] chosen = implied.Value.GetObjectIds();
+                    if (chosen.Length == 1 && chosen[0].ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(BlockReference))))
+                    {
+                        target = chosen[0];
+                    }
+
+                    ed.SetImpliedSelection(new ObjectId[0]);
+                }
+
+                if (target.IsNull)
+                {
+                    var ask = new PromptEntityOptions("\nBấm xref hoặc block cần mở để chuẩn hóa");
+                    ask.SetRejectMessage("\nĐó không phải xref / block.");
+                    ask.AddAllowedClass(typeof(BlockReference), false);
+                    PromptEntityResult picked = ed.GetEntity(ask);
+                    if (picked.Status != PromptStatus.OK)
+                    {
+                        return;
+                    }
+
+                    target = picked.ObjectId;
                 }
 
                 Database db = master.Database;
                 (string block, string stored, bool isXref) = db.Run(tr =>
                 {
-                    var reference = (BlockReference)tr.GetObject(picked.ObjectId, OpenMode.ForRead);
+                    var reference = (BlockReference)tr.GetObject(target, OpenMode.ForRead);
                     var record = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
                     return (record.Name, record.PathName ?? string.Empty, record.IsFromExternalReference);
                 });
                 if (!isXref)
                 {
-                    ed.WriteMessage("\nTP-Arch: đó là block thường, không phải xref — EXPLODE block rồi bấm thẳng Tường / Cửa / Cột / Trục của nhóm Chuẩn hóa (hút layer → quét chọn).");
+                    // V7c: block thường → mở tại chỗ bằng lệnh của BẢN VẼ (ghi trong lệnh Session để lại thêm bước UNDO rỗng — thử 07/12).
+                    _pendingPartnerBlock = target;
+                    EditSync.SendFollowUp(master, ProjectCommandNames.PartnerBlockOpen);
                     return;
                 }
 
@@ -242,10 +298,28 @@ namespace TPArch.Module.Project.Commands
         {
             XrefTab? tab = XrefSession;
             Document? active = AcApp.DocumentManager.MdiActiveDocument;
+            // V7c: bản vẽ hiện hành (không phải tab xref của phiên) có block đối tác đang mở tại chỗ → Xong / Hủy là của block đó.
+            if (active != null && (tab is null || !ReferenceEquals(active, tab.Xref)))
+            {
+                List<string> blocks = OpenPartnerBlocks(active);
+                if (blocks.Count > 0 && save)
+                {
+                    EditSync.SendFollowUp(active, ProjectCommandNames.PartnerBlockDone); // ghi ở lệnh của bản vẽ — một bước UNDO
+                    return;
+                }
+
+                if (blocks.Count > 0)
+                {
+                    active.Editor.WriteMessage($"\nTP-Arch: block {string.Join(", ", blocks)} đang mở tại chỗ — muốn bỏ thì bấm Ctrl+Z lùi tới lúc mở block; giữ thì bấm ✓ Xong.");
+                    TPArch.UI.Feedback.Toasts.Info("Bỏ block đang mở: Ctrl+Z", "xref.normalize");
+                    return;
+                }
+            }
+
             if (tab is null || !IsOpen(tab.Xref) || !IsOpen(tab.Master))
             {
                 XrefSession = null;
-                active?.Editor.WriteMessage("\nTP-Arch: không có xref nào đang chuẩn hóa (bấm Mở xref trên file tổng).");
+                active?.Editor.WriteMessage("\nTP-Arch: không có xref / block nào đang chuẩn hóa (bấm Mở xref / block).");
                 return;
             }
 
@@ -272,6 +346,12 @@ namespace TPArch.Module.Project.Commands
                         // Kiểu / lưới dựng trong tab KHÔNG chép thẳng vào file tổng nữa (người dùng 03/12): file tổng đọc xref vừa lưu, icon Đồng bộ báo, bấm mới ghi.
                         xdb.Run(tr =>
                         {
+                            // Block đối tác mở tại chỗ TRONG file xref (V7c) → đóng lại trước khi lưu (không lưu file ở trạng thái đang mở).
+                            foreach ((ObjectId blockId, string _) in PartnerBlockSpaces.Editing(tr, xdb))
+                            {
+                                PartnerBlockSpaces.Close(tr, xdb, blockId);
+                            }
+
                             if (EnvelopeStore.ReadNamed(tr, xdb, XrefNormalize.Key) is DataEnvelope map)
                             {
                                 doors = XrefNormalize.Serializer.Unwrap(map).Doors; // tab bắt đầu bằng bản chép của file tổng → tập lớn hơn

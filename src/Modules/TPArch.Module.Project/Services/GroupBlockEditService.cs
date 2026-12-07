@@ -84,7 +84,7 @@ namespace TPArch.Module.Project.Services
                 opened = doc.Database.Run(tr =>
                 {
                     int count = 0;
-                    foreach (long grid in GroupBlockSpaces.Definitions(tr, doc.Database).Where(d => d.Data.LevelId == levelId && !d.Data.Editing)
+                    foreach (long grid in GroupBlockPacker.Levels(tr, doc.Database).Where(d => d.Data.LevelId == levelId && !d.Data.Editing)
                         .Select(d => d.Data.GridHandle).Distinct().ToList())
                     {
                         count += GroupBlockPacker.OpenLevel(tr, doc.Database, levelId, grid);
@@ -188,7 +188,7 @@ namespace TPArch.Module.Project.Services
         private static readonly HashSet<string> RefreshAfter = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             ProjectCommandNames.GroupPack, ProjectCommandNames.GroupUnpack, ProjectCommandNames.GroupEdit, ProjectCommandNames.GroupSave,
-            ProjectCommandNames.RoomDeploy, "U", "UNDO", "REDO", "MREDO",
+            ProjectCommandNames.RoomDeploy, ProjectCommandNames.PartnerBlockOpen, ProjectCommandNames.PartnerBlockDone, "U", "UNDO", "REDO", "MREDO",
         };
 
         private void OnCommandEnded(object sender, CommandEventArgs e)
@@ -225,11 +225,18 @@ namespace TPArch.Module.Project.Services
                 }
 
                 ObjectId id = selection.Value.GetObjectIds()[0];
-                string? name = doc.ReadOnly(tr =>
+                (string? name, bool partner) = doc.ReadOnly(tr =>
                     tr.GetObject(id, OpenMode.ForRead) is BlockReference reference && GroupBlockSpaces.Read(tr, reference.BlockTableRecord) is GroupBlockData data
-                    && !data.Editing ? data.Location : null);
+                    && !data.Editing ? (data.Location, PartnerBlockRules.IsPartner(data)) : ((string?)null, false));
                 if (name is null || !_offered.Add(id.Handle.Value))
                 {
+                    return;
+                }
+
+                if (partner)
+                {
+                    // Block đối tác đã chuẩn hóa (V7c): tường / cửa tool nằm trong block → mở tại chỗ để sửa (lệnh lấy bản chèn đang chọn).
+                    TPArch.UI.Feedback.Toasts.Show(TPArch.Core.Feedback.NoticeKind.Info, "Block " + name + " đã chuẩn hóa", "xref.normalize", "Mở", ProjectCommandNames.PartnerBlockOpen);
                     return;
                 }
 

@@ -179,7 +179,7 @@ namespace TPArch.Module.Walls.Commands
             });
         }
 
-        /// <summary>Bấm nét / hatch mẫu tới khi Enter; L = làm lại từ đầu (bỏ layer đã nhớ). Có sẵn layer nhớ từ lần trước → Enter ngay là dùng luôn. false = Esc.</summary>
+        /// <summary>Bấm nét / hatch mẫu tới khi Enter; X = xóa layer đã hút, hút lại từ đầu. Có sẵn layer nhớ từ lần trước → Enter ngay là dùng luôn. false = Esc.</summary>
         private static bool AskSampleLayers(Editor ed, Database db, List<string> lineLayers, List<string> hatchLayers)
         {
             while (true)
@@ -187,7 +187,7 @@ namespace TPArch.Module.Walls.Commands
                 string known = lineLayers.Count == 0 ? "chưa hút layer" : "đã hút nét: " + string.Join(", ", lineLayers)
                     + (hatchLayers.Count > 0 ? "; hatch: " + string.Join(", ", hatchLayers) : string.Empty);
                 var options = new PromptEntityOptions($"\nBấm nét tường / hatch tường mẫu để hút layer ({known}), Enter xong") { AllowNone = true };
-                options.Keywords.AddKey("Reset", "L", "Làm lại");
+                options.Keywords.AddKey("Reset", "X", "Xóa layer"); // không dùng L: ở lời nhắc chọn đối tượng AutoCAD hiểu L là Last (thử 07/12)
                 PromptEntityResult picked = ed.GetEntity(options);
                 if (picked.Status == PromptStatus.Keyword)
                 {

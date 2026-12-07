@@ -35,7 +35,7 @@ namespace TPArch.Module.Project.Services
             // Tầng đang mở sửa (B3) → kết thúc sửa trước (trích đoạn trỏ lại block, bỏ bản chụp), rồi đóng lại như thường.
             long gridHandle = gridId.IsNull ? 0 : gridId.Handle.Value;
             var kept = new Dictionary<string, List<long>>(StringComparer.Ordinal); // thành viên lúc Mở → Lưu gom lại đủ (nét đối tác thêm, tường dời ra ngoài khung)
-            foreach ((ObjectId blockId, GroupBlockData open) in GroupBlockSpaces.Definitions(tr, db).ToList())
+            foreach ((ObjectId blockId, GroupBlockData open) in Levels(tr, db))
             {
                 if (open.Editing && open.LevelId == level.Id && open.GridHandle == gridHandle)
                 {
@@ -140,7 +140,7 @@ namespace TPArch.Module.Project.Services
             Vector2 origin = GroupBlockOrigin.Of(placed);
             string code = GroupBlockNames.ProjectCode(project.Info);
             string location = GroupBlockNames.LevelLocation(level.Name);
-            List<(ObjectId Id, GroupBlockData Data)> existing = GroupBlockSpaces.Definitions(tr, db);
+            List<(ObjectId Id, GroupBlockData Data)> existing = Levels(tr, db);
             foreach (string group in GroupBlockGroups.All)
             {
                 if (!buckets.TryGetValue(group, out ObjectIdCollection? ids))
@@ -184,7 +184,7 @@ namespace TPArch.Module.Project.Services
         public static List<(string LevelId, long GridHandle, string Location, List<string> Names)> EditingLevels(Transaction tr, Database db)
         {
             var result = new List<(string, long, string, List<string>)>();
-            foreach (var group in GroupBlockSpaces.Definitions(tr, db).Where(d => d.Data.Editing).GroupBy(d => (d.Data.LevelId, d.Data.GridHandle)))
+            foreach (var group in Levels(tr, db).Where(d => d.Data.Editing).GroupBy(d => (d.Data.LevelId, d.Data.GridHandle)))
             {
                 List<string> names = group.Select(d => ((BlockTableRecord)tr.GetObject(d.Id, OpenMode.ForRead)).Name).ToList();
                 result.Add((group.Key.LevelId, group.Key.GridHandle, group.First().Data.Location, names));
@@ -193,9 +193,16 @@ namespace TPArch.Module.Project.Services
             return result;
         }
 
-        /// <summary>Các block nhóm (tầng + lưới) của bản chèn / định nghĩa <paramref name="blockId"/>; không phải block nhóm → null.</summary>
+        /// <summary>
+        /// Block nhóm CỦA TẦNG (Tường / Hệ trục / Vật dụng) — không tính block đối tác mở tại chỗ (V7c: không tầng, không lưới; mở / đóng bằng
+        /// <see cref="PartnerBlockSpaces"/>). Mọi đường "block tầng" đi qua đây.
+        /// </summary>
+        public static List<(ObjectId Id, GroupBlockData Data)> Levels(Transaction tr, Database db) =>
+            GroupBlockSpaces.Definitions(tr, db).Where(d => !PartnerBlockRules.IsPartner(d.Data)).ToList();
+
+        /// <summary>Các block nhóm (tầng + lưới) của bản chèn / định nghĩa <paramref name="blockId"/>; không phải block tầng → null.</summary>
         public static (string LevelId, long GridHandle)? LevelOf(Transaction tr, ObjectId blockId) =>
-            GroupBlockSpaces.Read(tr, blockId) is GroupBlockData data ? (data.LevelId, data.GridHandle) : ((string, long)?)null;
+            GroupBlockSpaces.Read(tr, blockId) is GroupBlockData data && !PartnerBlockRules.IsPartner(data) ? (data.LevelId, data.GridHandle) : ((string, long)?)null;
 
         /// <summary>
         /// Mở mọi block nhóm của tầng / lưới để sửa bằng tool (B3, ADR-0022): nội dung về Model giữ handle, trích đoạn hiện hình cũ tới khi Lưu. Trả số đối tượng đã mở
@@ -204,7 +211,7 @@ namespace TPArch.Module.Project.Services
         public static int OpenLevel(Transaction tr, Database db, string levelId, long gridHandle)
         {
             int count = 0;
-            foreach ((ObjectId id, GroupBlockData data) in GroupBlockSpaces.Definitions(tr, db).ToList())
+            foreach ((ObjectId id, GroupBlockData data) in Levels(tr, db))
             {
                 if (data.LevelId == levelId && data.GridHandle == gridHandle && !data.Editing)
                 {
@@ -254,7 +261,7 @@ namespace TPArch.Module.Project.Services
             }
 
             long grid = hit.Value.Id.Handle.Value;
-            if (GroupBlockSpaces.Definitions(tr, db).Any(d => d.Data.LevelId == levelId && d.Data.GridHandle == grid) || ReadOptOut(tr, db).Contains(levelId, grid))
+            if (Levels(tr, db).Any(d => d.Data.LevelId == levelId && d.Data.GridHandle == grid) || ReadOptOut(tr, db).Contains(levelId, grid))
             {
                 return null; // đã đóng, hoặc người dùng đã tách tay
             }
@@ -266,14 +273,14 @@ namespace TPArch.Module.Project.Services
         public static int Unpack(Transaction tr, Database db, ObjectId blockId)
         {
             GroupBlockData? picked = GroupBlockSpaces.Read(tr, blockId);
-            if (picked is null)
+            if (picked is null || PartnerBlockRules.IsPartner(picked))
             {
-                return 0;
+                return 0; // block đối tác: của đối tác — không tách (EXPLODE của AutoCAD vẫn dùng được)
             }
 
             int count = 0;
             ObjectId modelId = SymbolUtilityServices.GetBlockModelSpaceId(db);
-            foreach ((ObjectId id, GroupBlockData data) in GroupBlockSpaces.Definitions(tr, db).ToList())
+            foreach ((ObjectId id, GroupBlockData data) in Levels(tr, db))
             {
                 if (data.LevelId != picked.LevelId || data.GridHandle != picked.GridHandle)
                 {

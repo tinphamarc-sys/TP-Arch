@@ -104,4 +104,4 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
 - Sửa tự do (02/12): `Services/ComponentShapes` đọc hình thật trong block (block động, BEDIT, SCALE) → `ColumnReader` nhận kích thước, bỏ kiểu; `ColumnRenderer.TakeType` tự tìm / tạo kiểu; `IsUserBlock` → giữ block
   người dùng. Dầm / sàn block động: dữ liệu ghi theo toạ độ block (bộ đọc nhân lại biến đổi — đừng ghi số đã nhân).
 - Chuẩn hóa mở rộng V7a (07/12, spec `docs/specs/project/normalize.md`): `ColumnCommands.Xref` (`TPA_XREF_COLUMNS`) = hút layer (Core `NormalizeLayers`) → `NormalizeScope.Ask` → chỉ nét trong vùng quét
-  đúng layer; chạy được trên nét CAD của bản vẽ thường, không cần phiên xref.
+  đúng layer; chạy được trên nét CAD của bản vẽ thường, không cần phiên xref. Từ khóa đặt lại layer = `X Xóa layer` (không dùng L — "Last" của AutoCAD, 07/12).

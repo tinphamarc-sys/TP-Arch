@@ -20,7 +20,7 @@ namespace TPArch.Module.Project.Commands
 {
     /// <summary>
     /// <c>TPA_XREF_GRID</c> — lưới trục tool từ nét trục + bóng trục của mặt bằng đối tác (chuẩn hóa xref chặng X4, spec <c>docs/specs/project/xref-normalize.md</c> câu 4, 8):
-    /// bấm nét trục mẫu (mọi nét cùng layer; nhiều layer được) và bóng trục mẫu (block — tên trục = chữ trong bóng), L làm lại → nét trục thẳng về lưới 1 mm của tường
+    /// bấm nét trục mẫu (mọi nét cùng layer; nhiều layer được) và bóng trục mẫu (block — tên trục = chữ trong bóng), X xóa layer đã hút → nét trục thẳng về lưới 1 mm của tường
     /// (<see cref="XrefGrid.Snap"/>) → gợi ý nhóm như "Nét CAD → trục" (<see cref="GridCurves.Import"/>) → tên theo bóng (<see cref="XrefGrid.ApplyNames"/>) → hình tạm cam →
     /// [V Vẽ / H Hủy] → lưới chung của bản vẽ + lưới tool đúng chỗ nét cũ; xóa nét trục + bóng cũ. Bấm Xong trong tab xref: file tổng chưa có lưới → lưới này thành lưới chung dự án.
     /// </summary>
@@ -160,14 +160,14 @@ namespace TPArch.Module.Project.Commands
             });
         }
 
-        /// <summary>Bấm nét trục mẫu (→ layer) hoặc bóng trục mẫu (→ tên block) tới khi Enter; L = làm lại. Đã nhớ từ trước → Enter ngay là dùng. false = Esc.</summary>
+        /// <summary>Bấm nét trục mẫu (→ layer) hoặc bóng trục mẫu (→ tên block) tới khi Enter; X = xóa layer đã hút. Đã nhớ từ trước → Enter ngay là dùng. false = Esc.</summary>
         private static bool AskGridSamples(Editor ed, Database db, List<string> layers, List<string> bubbles)
         {
             while (true)
             {
                 string known = (layers.Count == 0 ? "chưa hút layer" : "đã hút nét: " + string.Join(", ", layers)) + (bubbles.Count > 0 ? "; bóng: " + string.Join(", ", bubbles) : string.Empty);
                 var options = new PromptEntityOptions($"\nBấm nét trục mẫu / bóng trục mẫu để hút layer ({known}), Enter xong") { AllowNone = true };
-                options.Keywords.AddKey("Reset", "L", "Làm lại");
+                options.Keywords.AddKey("Reset", "X", "Xóa layer"); // không dùng L: ở lời nhắc chọn đối tượng AutoCAD hiểu L là Last (thử 07/12)
                 PromptEntityResult picked = ed.GetEntity(options);
                 if (picked.Status == PromptStatus.Keyword)
                 {

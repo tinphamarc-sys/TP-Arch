@@ -37,6 +37,12 @@ namespace TPArch.Core.Project
         /// </summary>
         public const string XrefPrefix = "XREF:";
 
+        /// <summary>
+        /// Block ĐỐI TÁC mở tại chỗ để chuẩn hóa (V7c, spec normalize mục 4): block của đối tác giữ nguyên tên, nội dung đổi sang toạ độ thật → tường / cửa tool dựng bên trong
+        /// đọc như block nhóm. KHÔNG thuộc tầng / lưới nào (không nằm trong <see cref="All"/>) — mọi đường "block tầng" bỏ qua (<see cref="PartnerBlockRules.IsPartner"/>).
+        /// </summary>
+        public const string Partner = "DOITAC";
+
         /// <summary>Mã nhóm của xref <paramref name="block"/>.</summary>
         public static string Xref(string block) => XrefPrefix + (block ?? string.Empty);
 
@@ -395,6 +401,10 @@ namespace TPArch.Core.Project
         /// <summary>Mặt cắt phòng: ánh xạ hình ↔ mô hình lúc vẽ (đọc ngược vị trí cửa).</summary>
         [DataMember(Name = "mapping", Order = 17, EmitDefaultValue = false)]
         public SectionMapping? Mapping { get; set; }
+
+        /// <summary>Block đối tác đang mở tại chỗ (V7c): mốc handle + vùng của block lúc mở — Xong gom đối tượng vẽ thêm. null khi không mở. Trường có mặc định → không tăng phiên bản.</summary>
+        [DataMember(Name = "partnerEdit", Order = 18, EmitDefaultValue = false)]
+        public PartnerBlockEdit? PartnerEdit { get; set; }
 
         public bool IsSection => string.Equals(ViewKind, SectionBlockRules.Kind, StringComparison.Ordinal);
 
