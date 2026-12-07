@@ -128,15 +128,13 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_CEILING_LED", "draw.ceiling", "Khe LED", "Led"),
             new CommandButton("TPA_CEILING_APPLY", "draw.ceiling", "Áp trần", "Check"),
 
-            new CommandButton("TPA_XREF_NORMALIZE", "draw.normalize", "Chuẩn hóa xref", "Xref"),
-            new CommandButton("TPA_XREF_SCOPE", "draw.normalize", "Phạm vi", "Scope"),
-            new CommandButton("TPA_XREF_WALLS", "draw.normalize", "Tường từ nét mẫu", "Wall"),
-            new CommandButton("TPA_XREF_DOORS", "draw.normalize", "Cửa từ block mẫu", "Door"),
+            // V7 (spec project/normalize.md): 5 bước chạy ở bản vẽ bất kỳ theo nhịp hút layer → quét chọn; Mở xref = làm trong file xref; Xong / Hủy / Dọn ở thanh đầu palette.
+            new CommandButton("TPA_XREF_WALLS", "draw.normalize", "Tường từ nét", "Wall"),
+            new CommandButton("TPA_XREF_DOORS", "draw.normalize", "Cửa từ block", "Door"),
             new CommandButton("TPA_XREF_SEEN", "draw.normalize", "Nét thấy", "Seen"),
-            new CommandButton("TPA_XREF_COLUMNS", "draw.normalize", "Cột từ nét mẫu", "Column"),
-            new CommandButton("TPA_XREF_GRID", "draw.normalize", "Trục từ nét mẫu", "Axis"),
-            new CommandButton("TPA_XREF_DONE", "draw.normalize", "Lưu xref", "Check"),
-            new CommandButton("TPA_XREF_CANCEL", "draw.normalize", "Hủy xref", "Close"),
+            new CommandButton("TPA_XREF_COLUMNS", "draw.normalize", "Cột từ nét", "Column"),
+            new CommandButton("TPA_XREF_GRID", "draw.normalize", "Trục từ nét", "Axis"),
+            new CommandButton("TPA_XREF_NORMALIZE", "draw.normalize", "Mở xref", "Xref"),
             new CommandButton("TPA_XREF_UPDATE", "draw.normalize", "Ghi cửa vào xref", "Export"),
 
             new CommandButton("TPA_ROOM_DEPLOY", "deploy.views", "Triển khai phòng", "Room"),
@@ -178,6 +176,9 @@ namespace TPArch.Core.Palette
         {
             ["TPA_PROJECT_SAVE"] = ProjectTab + " / khối Ký hiệu (Lưu)",
             ["TPA_TEMPLATE_SAVE"] = ProjectTab + " (Lưu template)",
+            ["TPA_XREF_DONE"] = "Thanh Đang chuẩn hóa ở đầu palette (✓ Xong)",
+            ["TPA_XREF_CANCEL"] = "Thanh Đang chuẩn hóa ở đầu palette (✕ Hủy)",
+            ["TPA_XREF_SCOPE"] = "Thanh Đang chuẩn hóa ở đầu palette (Dọn ngoài vùng)",
             ["TPA_PROJECT_EXPORT"] = ProjectTab,
             ["TPA_PROJECT_IMPORT"] = ProjectTab,
             ["TPA_PROJECT_RESET"] = ProjectTab,

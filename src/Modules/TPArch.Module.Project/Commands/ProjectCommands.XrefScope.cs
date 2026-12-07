@@ -32,6 +32,15 @@ namespace TPArch.Module.Project.Commands
         {
             Run("phạm vi chuẩn hóa", (doc, ed, service) =>
             {
+                // V7: nút nằm trên thanh "Đang chuẩn hóa" (hiện ở mọi tab bản vẽ) — lệnh XÓA nét ngoài vùng nên chỉ chạy trong tab xref của phiên (đã có bản sao lưu),
+                // không bao giờ trên file tổng / bản vẽ đang làm việc (ở đó bước chuẩn hóa đã chỉ xét vùng quét chọn).
+                if (XrefSession is null || !ReferenceEquals(XrefSession.Xref, doc))
+                {
+                    ed.WriteMessage("\nTP-Arch: Dọn ngoài vùng chỉ chạy trong tab xref đang chuẩn hóa — ở bản vẽ này cứ quét chọn vùng cần chuẩn hóa.");
+                    TPArch.UI.Feedback.Toasts.Info("Dọn ngoài vùng: chỉ trong tab xref", "xref.normalize");
+                    return;
+                }
+
                 Database db = doc.Database;
                 bool polygon = string.Equals(ToolState.GetString(XrefScopeModeKey), "polygon", StringComparison.Ordinal);
                 List<Vector2>? scope = AskScope(ed, ref polygon);

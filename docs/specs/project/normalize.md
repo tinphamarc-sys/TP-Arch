@@ -27,17 +27,19 @@ Thuộc kế hoạch "vẽ tự do" (`docs/specs/ui/free-drawing.md` mục 6 "Ch
 
 ## Thiết kế (AI chốt theo các câu trên + "tận dụng cái đã làm"; người dùng duyệt cùng spec)
 
-### 1. Một nút, ba loại đối tượng
+### 1. Chỗ bấm: nút bước trên tab Vẽ + thanh "Đang chuẩn hóa" ở đầu palette
 
-- Tab Vẽ › nhóm Chuẩn hóa còn **MỘT nút "Chuẩn hóa"** (lệnh `TPA_XREF_NORMALIZE` giữ tên): `Bấm xref / block cần chuẩn hóa <Enter = nét CAD của bản vẽ này>`.
-  - bấm **xref** → như cũ: mở file xref thành tab (xref-normalize câu 3), chép thiết lập dự án;
-  - bấm **block** (không phải xref, không phải block của tool) → tool mở block tại chỗ (mục 4);
-  - **Enter** → chuẩn hóa nét CAD ngay trong bản vẽ (không mở gì).
-- Cả ba trường hợp hiện **mini panel "Chuẩn hóa"** (đứng yên, nhớ chỗ — mục 18): hàng bước **Tường · Cửa · Nét thấy · Cột · Trục** (mỗi nút = một lệnh pick mẫu, làm bước nào
-  trước cũng được, bỏ bước nào cũng được, làm lại được) + chân panel: **Xong** (nút chính) · Hủy khi đang mở xref / block; **Đóng** khi là nét CAD trong bản vẽ. "▸ Nâng cao": Dọn
-  ngoài vùng (`TPA_XREF_SCOPE` — chỉ khi đang ở tab xref: xóa rác ngoài mặt bằng, file xref có bản sao lưu), Ghi cửa vào xref (`TPA_XREF_UPDATE`, chỉ file tổng có sửa chờ).
-- Các lệnh bước (`TPA_XREF_WALLS / _DOORS / _SEEN / _COLUMNS / _GRID`, `_SCOPE`, `_DONE`, `_CANCEL`, `_UPDATE`) giữ tên, không còn nút trên tab — chỗ bấm duy nhất là panel
-  (bảng `CommandPlacements`: `Elsewhere` = "Mini panel Chuẩn hóa"). Gõ lệnh vẫn chạy ở bản vẽ bất kỳ.
+- **Nét CAD ngay trong bản vẽ đang làm** không cần "mở" gì: bấm thẳng nút bước ở tab Vẽ › nhóm Chuẩn hóa — **Tường · Cửa · Nét thấy · Cột · Trục** (lệnh
+  `TPA_XREF_WALLS / _DOORS / _SEEN / _COLUMNS / _GRID` giữ tên) → hút layer → quét chọn (mục 2). Làm bước nào trước cũng được, bỏ bước nào cũng được, làm lại được.
+- **Mở xref** (`TPA_XREF_NORMALIZE`, giữ tên; V7c: nhận cả block → "Mở xref / block"): bấm xref → mở file xref thành tab như cũ (xref-normalize câu 3) → cũng bấm các nút bước đó.
+- Đang có xref / block mở để chuẩn hóa → **thanh "Đang chuẩn hóa" ở đầu palette, mọi tab** (mục 14 — ngữ cảnh luôn thấy; mẫu thanh "Đang sửa block tầng"): **✓ Xong**
+  (`TPA_XREF_DONE`, màu nhấn — lưu, về file tổng) · **Dọn ngoài vùng** (`TPA_XREF_SCOPE`) · **✕ Hủy** (`TPA_XREF_CANCEL`); tên xref ở chú thích rê chuột. Ba lệnh này KHÔNG
+  còn nút trên tab (mỗi chức năng một chỗ — bảng `CommandPlacements`: `Elsewhere`).
+- **Dọn ngoài vùng chỉ chạy trong tab xref của phiên** (lệnh XÓA nét ngoài vùng; file xref đã có bản sao lưu) — gọi ở file tổng / bản vẽ thường → báo ngắn, không xóa gì (ở đó
+  bước chuẩn hóa đã chỉ xét vùng quét chọn).
+- **Ghi cửa vào xref** (`TPA_XREF_UPDATE`) giữ nút trên tab (chỉ sáng khi file tổng có sửa cửa chờ ghi).
+- Vì sao không làm "mini panel phiên" như bản nháp đầu: mini panel của tool nhường chỗ cho nhau (bấm đối tượng → panel khác hiện, panel cũ ẩn) và Esc là đóng (mục 32) → panel
+  phiên sẽ biến mất giữa chừng; thanh đầu palette thì luôn thấy và không lấy focus.
 
 ### 2. Nhịp chung của mọi bước (V7-2)
 
@@ -85,6 +87,6 @@ Thuộc kế hoạch "vẽ tự do" (`docs/specs/ui/free-drawing.md` mục 6 "Ch
 
 | Chặng | Nội dung | Người dùng thử được |
 | --- | --- | --- |
-| V7a | Nhịp chung hút layer → quét chọn cho 5 bước (mục 2); một nút Chuẩn hóa + mini panel phiên (mục 1) cho xref và nét CAD trong bản vẽ | Mặt bằng nét rời trong bản vẽ đang làm: Chuẩn hóa → Enter → Tường → hút → quét → ra tường tool; vùng ngoài quét nguyên vẹn; chuẩn hóa xref cũ chạy như trước (thêm bước quét / T) |
+| V7a | Nhịp chung hút layer → quét chọn cho 5 bước (mục 2); nút bước trên tab + thanh "Đang chuẩn hóa" (mục 1) cho xref và nét CAD trong bản vẽ | Mặt bằng nét rời trong bản vẽ đang làm: Vẽ › Chuẩn hóa › Tường → hút → quét → ra tường tool; vùng ngoài quét nguyên vẹn; chuẩn hóa xref cũ chạy như trước (thêm bước quét / T), Xong / Hủy ở đầu palette |
 | V7b | Bước Cửa mới (mục 3): cửa nét rời, tự chia nhóm, viền + nhãn ảo, mini panel nhóm, thêm / bớt bằng quét | Mặt bằng có cửa block lẫn cửa nét rời: một lượt ra đủ cửa, tách mã cho cửa cùng hình |
 | V7c | Block mở tại chỗ (mục 4) | Bấm block mặt bằng đối tác → pick mẫu → Xong → block giữ tên, có tường / cửa tool bên trong, triển khai phòng đọc được |

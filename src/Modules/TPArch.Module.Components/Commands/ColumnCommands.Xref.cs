@@ -37,13 +37,13 @@ namespace TPArch.Module.Components.Commands
             Run("dựng cột từ nét đối tác", (doc, ed, settings) =>
             {
                 Database db = doc.Database;
-                List<string> layers = (ToolState.GetString(XrefColumnLayersKey) ?? string.Empty).Split('|').Where(s => s.Trim().Length > 0).ToList();
+                List<string> layers = NormalizeLayers.Parse(ToolState.GetString(XrefColumnLayersKey));
                 if (!AskColumnLayers(ed, db, layers))
                 {
                     return;
                 }
 
-                ToolState.SetString(XrefColumnLayersKey, string.Join("|", layers));
+                ToolState.SetString(XrefColumnLayersKey, NormalizeLayers.Format(layers));
                 if (!(NormalizeScope.Ask(ed) is NormalizeScope scope)) // V7-2: chỉ hình vừa quét chọn + đúng layer đã hút
                 {
                     return;
@@ -171,7 +171,7 @@ namespace TPArch.Module.Components.Commands
         {
             while (true)
             {
-                string known = layers.Count == 0 ? "chưa hút layer" : "đã hút: " + string.Join(", ", layers);
+                string known = NormalizeLayers.Describe(layers);
                 var options = new PromptNestedEntityOptions($"\nBấm nét cột mẫu để hút layer ({known}), Enter xong") { AllowNone = true };
                 options.Keywords.AddKey("Reset", "L", "Làm lại");
                 PromptNestedEntityResult picked = ed.GetNestedEntity(options);
@@ -237,7 +237,7 @@ namespace TPArch.Module.Components.Commands
         private static PartnerColumns ReadPartnerColumns(Transaction tr, Database db, List<string> layers, NormalizeScope scope)
         {
             var input = new PartnerColumns();
-            bool On(string layer) => layers.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase));
+            bool On(string layer) => NormalizeLayers.Contains(layers, layer);
             ObjectId modelId = SymbolUtilityServices.GetBlockModelSpaceId(db);
             input.Walls.AddRange(WallEntities.InSpace(tr, modelId).Select(w => w.Wall));
             var model = (BlockTableRecord)tr.GetObject(modelId, OpenMode.ForRead);

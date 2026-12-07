@@ -9,6 +9,7 @@ using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD.Walls;
+using TPArch.Core.Project;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interop;
 using TPArch.Core.Settings;
@@ -42,7 +43,7 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
-                ToolState.SetString(SeenLayersKey, string.Join("|", layers));
+                ToolState.SetString(SeenLayersKey, NormalizeLayers.Format(layers));
                 NormalizeScope? scope = layers.Count > 0 ? NormalizeScope.Ask(ed) : NormalizeScope.Of(extra); // V7-2; chỉ pick từng nét (P) → không cần quét
                 if (scope is null)
                 {
@@ -252,7 +253,7 @@ namespace TPArch.Module.Walls.Commands
                     continue;
                 }
 
-                bool wanted = extra.Contains(id) || (scope.Contains(id) && layers.Any(l => string.Equals(l, curve.Layer, StringComparison.OrdinalIgnoreCase)));
+                bool wanted = extra.Contains(id) || (scope.Contains(id) && NormalizeLayers.Contains(layers, curve.Layer));
                 if (!wanted || WallSelection.IsToolEntity(tr, curve) || !(curve is Line || curve is Polyline || curve is Arc))
                 {
                     continue;

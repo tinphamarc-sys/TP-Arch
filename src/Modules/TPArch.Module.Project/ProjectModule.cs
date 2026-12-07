@@ -94,6 +94,13 @@ namespace TPArch.Module.Project
             host.AddPaletteHeaderItem(() => new GroupEditBar(new GroupEditBarViewModel(
                 () => GroupEditBarViewModel.Describe(groupEdit.Editing().Select(e => e.Location)), handler => groupEdit.Changed += handler, host.Commands)));
 
+            // V7: thanh "Đang chuẩn hóa · Xong · Hủy" ở đầu palette khi có tab xref đang mở để chuẩn hóa (đổi tab bản vẽ cũng đọc lại — tab xref có thể bị đóng tay).
+            host.AddPaletteHeaderItem(() => new NormalizeBar(new NormalizeBarViewModel(Commands.ProjectCommands.NormalizeSessionName, handler =>
+            {
+                NormalizeUiState.Changed += handler;
+                service.Changed += handler;
+            }, host.Commands)));
+
             // G3: bấm chọn lưới → mini panel trục; grip thân / đầu trục.
             ProjectRuntime.AxisPanel = new GridAxisPanelHost(host.Commands);
             ProjectRuntime.MarkupPanel = new DeployMarkupPanelHost(host.Commands);

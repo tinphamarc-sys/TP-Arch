@@ -50,8 +50,8 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
-                ToolState.SetString(XrefGridLayersKey, string.Join("|", layers));
-                ToolState.SetString(XrefGridBubblesKey, string.Join("|", bubbleNames));
+                ToolState.SetString(XrefGridLayersKey, NormalizeLayers.Format(layers));
+                ToolState.SetString(XrefGridBubblesKey, NormalizeLayers.Format(bubbleNames));
                 if (!(NormalizeScope.Ask(ed) is NormalizeScope scope)) // V7-2: chỉ nét / bóng trục vừa quét chọn
                 {
                     return;
@@ -221,6 +221,6 @@ namespace TPArch.Module.Project.Commands
             return null;
         }
 
-        private static List<string> Split(string? text) => (text ?? string.Empty).Split('|').Where(s => s.Trim().Length > 0).ToList();
+        private static List<string> Split(string? text) => NormalizeLayers.Parse(text);
     }
 }

@@ -42,7 +42,29 @@ namespace TPArch.Module.Project.Commands
             public List<XrefDoorEdit> Written = new List<XrefDoorEdit>();
         }
 
-        private static XrefTab? _xrefTab;
+        private static XrefTab? _xrefSession;
+
+        /// <summary>Phiên chuẩn hóa đang mở (file tổng + tab xref); đổi → thanh "Đang chuẩn hóa" ở đầu palette đọc lại.</summary>
+        private static XrefTab? XrefSession
+        {
+            get => _xrefSession;
+            set
+            {
+                bool changed = !ReferenceEquals(_xrefSession, value);
+                _xrefSession = value;
+                if (changed)
+                {
+                    NormalizeUiState.Raise();
+                }
+            }
+        }
+
+        /// <summary>Tên xref đang chuẩn hóa (tab còn mở); không có phiên → chuỗi trống. Thanh đầu palette đọc.</summary>
+        internal static string NormalizeSessionName()
+        {
+            XrefTab? tab = _xrefSession;
+            return tab != null && IsOpen(tab.Xref) ? tab.Block : string.Empty;
+        }
 
         [CommandMethod(ProjectCommandNames.XrefNormalize, CommandFlags.Session)]
         public void XrefNormalizeCommand()
@@ -58,15 +80,15 @@ namespace TPArch.Module.Project.Commands
             Editor ed = master.Editor;
             try
             {
-                if (_xrefTab != null && IsOpen(_xrefTab.Xref))
+                if (XrefSession != null && IsOpen(XrefSession.Xref))
                 {
-                    docs.MdiActiveDocument = _xrefTab.Xref;
-                    _xrefTab.Xref.Editor.WriteMessage($"\nTP-Arch: đang chuẩn hóa {_xrefTab.Block} — xong bấm Xong (TPA_XREF_DONE) hoặc Hủy (TPA_XREF_CANCEL).");
+                    docs.MdiActiveDocument = XrefSession.Xref;
+                    XrefSession.Xref.Editor.WriteMessage($"\nTP-Arch: đang chuẩn hóa {XrefSession.Block} — xong bấm Xong (TPA_XREF_DONE) hoặc Hủy (TPA_XREF_CANCEL).");
                     return;
                 }
 
-                _xrefTab = null;
-                var ask = new PromptEntityOptions("\nBấm vào mặt bằng XREF cần chuẩn hóa");
+                XrefSession = null;
+                var ask = new PromptEntityOptions("\nBấm xref cần mở để chuẩn hóa");
                 ask.SetRejectMessage("\nĐó không phải xref.");
                 ask.AddAllowedClass(typeof(BlockReference), true);
                 PromptEntityResult picked = ed.GetEntity(ask);
@@ -84,7 +106,7 @@ namespace TPArch.Module.Project.Commands
                 });
                 if (!isXref)
                 {
-                    ed.WriteMessage("\nTP-Arch: đó là block thường, không phải xref — chèn mặt bằng bằng XATTACH rồi chạy lại.");
+                    ed.WriteMessage("\nTP-Arch: đó là block thường, không phải xref — EXPLODE block rồi bấm thẳng Tường / Cửa / Cột / Trục của nhóm Chuẩn hóa (hút layer → quét chọn).");
                     return;
                 }
 
@@ -106,20 +128,20 @@ namespace TPArch.Module.Project.Commands
         {
             DocumentCollection docs = AcApp.DocumentManager;
             Editor ed = master.Editor;
-            if (_xrefTab != null && IsOpen(_xrefTab.Xref))
+            if (XrefSession != null && IsOpen(XrefSession.Xref))
             {
-                if (!string.Equals(_xrefTab.Block, block, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(XrefSession.Block, block, StringComparison.OrdinalIgnoreCase))
                 {
-                    ed.WriteMessage($"\nTP-Arch: đang mở tab {_xrefTab.Block} — bấm Xong hoặc Hủy ở tab đó trước.");
-                    TPArch.UI.Feedback.Toasts.Warning($"Đang mở tab {_xrefTab.Block} — Xong / Hủy trước", "xref.normalize");
+                    ed.WriteMessage($"\nTP-Arch: đang mở tab {XrefSession.Block} — bấm Xong hoặc Hủy ở tab đó trước.");
+                    TPArch.UI.Feedback.Toasts.Warning($"Đang mở tab {XrefSession.Block} — Xong / Hủy trước", "xref.normalize");
                     return null;
                 }
 
-                docs.MdiActiveDocument = _xrefTab.Xref;
-                return _xrefTab.Xref;
+                docs.MdiActiveDocument = XrefSession.Xref;
+                return XrefSession.Xref;
             }
 
-            _xrefTab = null;
+            XrefSession = null;
             Database db = master.Database;
             // File AutoCAD đang nạp cho xref này (không tính từ Database.Filename — sau lưu tự động nó là file .sv$ trong Temp); xref đã gỡ → theo đường dẫn lưu.
             string path = master.ReadOnly(tr => XrefFiles.Locate(tr, db, block));
@@ -184,13 +206,13 @@ namespace TPArch.Module.Project.Commands
 
             service.SetWorkingLevel(levelId);
             ProjectRuntime.Settings?.RaiseChanged();
-            _xrefTab = new XrefTab { Master = master, Xref = xref, Path = path, Block = block, Level = levelId };
+            XrefSession = new XrefTab { Master = master, Xref = xref, Path = path, Block = block, Level = levelId };
             if (waiting.Count > 0)
             {
                 // Sửa cửa làm trên hình triển khai: vào tab trước, để sửa tiếp trong tab không bị bản chờ ghi đè lúc Xong.
                 var flushed = new List<string>();
                 FlushDoorEdits(xref, waiting, flushed);
-                _xrefTab.Written = waiting;
+                XrefSession.Written = waiting;
                 flushed.Distinct().Take(5).ToList().ForEach(w => xref.Editor.WriteMessage("\n  - " + w));
             }
 
@@ -218,12 +240,12 @@ namespace TPArch.Module.Project.Commands
 
         private static void FinishXref(bool save)
         {
-            XrefTab? tab = _xrefTab;
+            XrefTab? tab = XrefSession;
             Document? active = AcApp.DocumentManager.MdiActiveDocument;
             if (tab is null || !IsOpen(tab.Xref) || !IsOpen(tab.Master))
             {
-                _xrefTab = null;
-                active?.Editor.WriteMessage("\nTP-Arch: không có xref nào đang chuẩn hóa (bấm Chuẩn hóa xref trên file tổng).");
+                XrefSession = null;
+                active?.Editor.WriteMessage("\nTP-Arch: không có xref nào đang chuẩn hóa (bấm Mở xref trên file tổng).");
                 return;
             }
 
@@ -264,7 +286,7 @@ namespace TPArch.Module.Project.Commands
                     tab.Xref.CloseAndDiscard();
                 }
 
-                _xrefTab = null;
+                XrefSession = null;
                 AcApp.DocumentManager.MdiActiveDocument = tab.Master;
                 Database db = tab.Master.Database;
                 using (tab.Master.LockDocument())

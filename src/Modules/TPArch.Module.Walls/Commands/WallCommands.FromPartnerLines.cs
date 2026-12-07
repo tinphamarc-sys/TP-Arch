@@ -9,6 +9,7 @@ using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Project;
 using TPArch.Core.Geometry;
 using TPArch.Core.Settings;
 using TPArch.Core.Walls;
@@ -42,8 +43,8 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
-                ToolState.SetString(WallLayersKey, string.Join("|", lineLayers));
-                ToolState.SetString(WallHatchLayersKey, string.Join("|", hatchLayers));
+                ToolState.SetString(WallLayersKey, NormalizeLayers.Format(lineLayers));
+                ToolState.SetString(WallHatchLayersKey, NormalizeLayers.Format(hatchLayers));
                 if (!(NormalizeScope.Ask(ed) is NormalizeScope scope)) // V7-2: chỉ nét vừa quét chọn + đúng layer đã hút
                 {
                     return;
@@ -220,7 +221,7 @@ namespace TPArch.Module.Walls.Commands
             }
         }
 
-        private static List<string> Split(string text) => (text ?? string.Empty).Split('|').Where(s => s.Trim().Length > 0).ToList();
+        private static List<string> Split(string text) => NormalizeLayers.Parse(text);
 
         /// <summary>Một đoạn mặt tường của một đối tượng gốc (cạnh polyline có cung → <see cref="Arc"/>: chưa nhận, giữ đối tượng).</summary>
         private sealed class PartnerFace
@@ -255,7 +256,7 @@ namespace TPArch.Module.Walls.Commands
         private static PartnerWallInput ReadPartnerWalls(Transaction tr, Database db, List<string> lineLayers, List<string> hatchLayers, NormalizeScope scope)
         {
             var input = new PartnerWallInput();
-            bool On(List<string> layers, string layer) => layers.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase));
+            bool On(List<string> layers, string layer) => NormalizeLayers.Contains(layers, layer);
             var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
             foreach (ObjectId id in model)
             {
