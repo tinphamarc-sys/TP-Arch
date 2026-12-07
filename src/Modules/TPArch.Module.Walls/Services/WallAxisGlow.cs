@@ -67,7 +67,7 @@ namespace TPArch.Module.Walls.Services
         }
 
         /// <summary>Một điểm ảnh màn hình theo đơn vị bản vẽ (VIEWSIZE / chiều cao khung nhìn điểm ảnh); không đọc được → 0.</summary>
-        private static double Pixel()
+        internal static double Pixel()
         {
             try
             {

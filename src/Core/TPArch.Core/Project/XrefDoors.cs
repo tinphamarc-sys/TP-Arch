@@ -655,33 +655,7 @@ namespace TPArch.Core.Project
                 }
             }
 
-            string kind = XrefDoorKind.Normalize(map.Kind);
-            string symbol = SymbolFor(kind, plan);
-            var style = new OpeningStyle();
-            if (plan != null && kind != XrefDoorKind.Hole)
-            {
-                plan.ForWidth = w;
-                plan.ForHeight = map.Height;
-                style.SetSample(DoorViewKind.Plan, plan);
-                if (placement != null)
-                {
-                    style.DepthPlacement = DoorDepthPlacement.Normalize(placement);
-                }
-            }
-
-            var type = new DoorType
-            {
-                Id = Guid.NewGuid().ToString("D"),
-                Code = NextCode(types, kind),
-                Description = map.Block + " " + w.ToString("0.#", CultureInfo.InvariantCulture),
-                DoorTypeId = DoorTypeRules.CategoryFor(project, symbol),
-                Symbol = symbol,
-                Width = w,
-                Height = map.Height,
-                SillHeight = map.Sill,
-                Style = style.Normalize(),
-            };
-            types.Add(type);
+            DoorType type = CreateType(map.Block, map.Kind, map.Height, map.Sill, NextCode(types, XrefDoorKind.Normalize(map.Kind)), types, w, plan, project, placement);
             if (size is null)
             {
                 map.Sizes.Add(new XrefDoorSize { Width = w, TypeId = type.Id });
@@ -692,6 +666,50 @@ namespace TPArch.Core.Project
             }
 
             created = true;
+            return type;
+        }
+
+        /// <summary>
+        /// Tạo kiểu cửa tool mới từ hình cửa đối tác và thêm vào <paramref name="types"/>: ký hiệu theo loại + số cung cánh, mẫu mặt bằng = <paramref name="plan"/> (ô trống
+        /// không có mẫu), mô tả "<paramref name="sample"/> &lt;rộng&gt;". Dùng chung cho sổ mẫu (<see cref="TypeFor(XrefDoorMap, List{DoorType}, double, DoorSample, ProjectSettings, string, out bool)"/>)
+        /// và nhóm cửa (<see cref="XrefDoorGroups.Resolve"/>).
+        /// </summary>
+        public static DoorType CreateType(string? sample, string? kind, double height, double sill, string code, List<DoorType> types, double width, DoorSample? plan,
+            ProjectSettings? project, string? placement)
+        {
+            if (types is null)
+            {
+                throw new ArgumentNullException(nameof(types));
+            }
+
+            double w = DoorSamples.RoundWidth(width);
+            string normalized = XrefDoorKind.Normalize(kind);
+            string symbol = SymbolFor(normalized, plan);
+            var style = new OpeningStyle();
+            if (plan != null && normalized != XrefDoorKind.Hole)
+            {
+                plan.ForWidth = w;
+                plan.ForHeight = height;
+                style.SetSample(DoorViewKind.Plan, plan);
+                if (placement != null)
+                {
+                    style.DepthPlacement = DoorDepthPlacement.Normalize(placement);
+                }
+            }
+
+            var type = new DoorType
+            {
+                Id = Guid.NewGuid().ToString("D"),
+                Code = code,
+                Description = (sample ?? string.Empty) + " " + w.ToString("0.#", CultureInfo.InvariantCulture),
+                DoorTypeId = DoorTypeRules.CategoryFor(project, symbol),
+                Symbol = symbol,
+                Width = w,
+                Height = height,
+                SillHeight = sill,
+                Style = style.Normalize(),
+            };
+            types.Add(type);
             return type;
         }
     }
