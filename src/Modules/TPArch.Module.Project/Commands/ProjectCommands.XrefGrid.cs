@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
@@ -51,6 +52,11 @@ namespace TPArch.Module.Project.Commands
 
                 ToolState.SetString(XrefGridLayersKey, string.Join("|", layers));
                 ToolState.SetString(XrefGridBubblesKey, string.Join("|", bubbleNames));
+                if (!(NormalizeScope.Ask(ed) is NormalizeScope scope)) // V7-2: chỉ nét / bóng trục vừa quét chọn
+                {
+                    return;
+                }
+
                 var skipped = new List<string>();
                 (List<ObjectId> lineIds, List<Curve2> curves, List<(ObjectId Id, Vector2 Point, string Name)> bubbles, List<Wall> walls) = db.Run(tr =>
                 {
@@ -59,7 +65,7 @@ namespace TPArch.Module.Project.Commands
                     var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
                     foreach (ObjectId id in model)
                     {
-                        if (!(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || IsToolCurve(tr, id))
+                        if (!scope.Contains(id) || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || IsToolCurve(tr, id))
                         {
                             continue;
                         }
@@ -159,8 +165,8 @@ namespace TPArch.Module.Project.Commands
         {
             while (true)
             {
-                string known = (layers.Count == 0 ? "chưa có nét" : "nét: " + string.Join(", ", layers)) + (bubbles.Count > 0 ? "; bóng: " + string.Join(", ", bubbles) : string.Empty);
-                var options = new PromptEntityOptions($"\nBấm nét trục mẫu / bóng trục mẫu ({known}), Enter xong") { AllowNone = true };
+                string known = (layers.Count == 0 ? "chưa hút layer" : "đã hút nét: " + string.Join(", ", layers)) + (bubbles.Count > 0 ? "; bóng: " + string.Join(", ", bubbles) : string.Empty);
+                var options = new PromptEntityOptions($"\nBấm nét trục mẫu / bóng trục mẫu để hút layer ({known}), Enter xong") { AllowNone = true };
                 options.Keywords.AddKey("Reset", "L", "Làm lại");
                 PromptEntityResult picked = ed.GetEntity(options);
                 if (picked.Status == PromptStatus.Keyword)

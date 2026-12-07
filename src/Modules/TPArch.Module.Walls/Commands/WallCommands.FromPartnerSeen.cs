@@ -43,10 +43,16 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 ToolState.SetString(SeenLayersKey, string.Join("|", layers));
-                SeenInput input = db.Run(tr => ReadSeen(tr, db, layers, extra));
+                NormalizeScope? scope = layers.Count > 0 ? NormalizeScope.Ask(ed) : NormalizeScope.Of(extra); // V7-2; chỉ pick từng nét (P) → không cần quét
+                if (scope is null)
+                {
+                    return;
+                }
+
+                SeenInput input = db.Run(tr => ReadSeen(tr, db, layers, extra, scope));
                 if (input.Straight.Count == 0 && input.Curved.Count == 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: không có nét thấy nào trên layer / nét đã chọn.");
+                    ed.WriteMessage("\nTP-Arch: không có nét thấy nào trong vùng quét trên layer đã hút.");
                     return;
                 }
 
@@ -163,9 +169,9 @@ namespace TPArch.Module.Walls.Commands
         {
             while (true)
             {
-                string known = (layers.Count == 0 ? "chưa có layer" : "layer: " + string.Join(", ", layers))
+                string known = (layers.Count == 0 ? "chưa hút layer" : "đã hút: " + string.Join(", ", layers))
                     + (extra.Count > 0 ? $"; thêm {extra.Count} nét" : string.Empty);
-                var options = new PromptEntityOptions($"\nBấm nét thấy mẫu ({known}), Enter xong") { AllowNone = true };
+                var options = new PromptEntityOptions($"\nBấm nét thấy mẫu để hút layer ({known}), Enter xong") { AllowNone = true };
                 options.Keywords.AddKey("Pick", "P", "Pick thêm");
                 options.Keywords.AddKey("Reset", "L", "Làm lại");
                 PromptEntityResult picked = ed.GetEntity(options);
@@ -224,8 +230,8 @@ namespace TPArch.Module.Walls.Commands
             public List<Segment2> WallFaces { get; } = new List<Segment2>();
         }
 
-        /// <summary>Đọc Model: nét trên layer mẫu + nét pick thêm (bỏ đối tượng của tool), cạnh vùng tường tool.</summary>
-        private static SeenInput ReadSeen(Transaction tr, Database db, List<string> layers, HashSet<ObjectId> extra)
+        /// <summary>Đọc Model: nét trong vùng quét trên layer mẫu + nét pick thêm (bỏ đối tượng của tool), cạnh vùng tường tool (cả ngoài vùng — chỉ để bắt đầu nét).</summary>
+        private static SeenInput ReadSeen(Transaction tr, Database db, List<string> layers, HashSet<ObjectId> extra, NormalizeScope scope)
         {
             var input = new SeenInput();
             var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
@@ -246,7 +252,7 @@ namespace TPArch.Module.Walls.Commands
                     continue;
                 }
 
-                bool wanted = extra.Contains(id) || layers.Any(l => string.Equals(l, curve.Layer, StringComparison.OrdinalIgnoreCase));
+                bool wanted = extra.Contains(id) || (scope.Contains(id) && layers.Any(l => string.Equals(l, curve.Layer, StringComparison.OrdinalIgnoreCase)));
                 if (!wanted || WallSelection.IsToolEntity(tr, curve) || !(curve is Line || curve is Polyline || curve is Arc))
                 {
                     continue;

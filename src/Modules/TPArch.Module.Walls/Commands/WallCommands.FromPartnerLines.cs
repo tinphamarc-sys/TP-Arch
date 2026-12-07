@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Settings;
 using TPArch.Core.Walls;
@@ -43,12 +44,16 @@ namespace TPArch.Module.Walls.Commands
 
                 ToolState.SetString(WallLayersKey, string.Join("|", lineLayers));
                 ToolState.SetString(WallHatchLayersKey, string.Join("|", hatchLayers));
+                if (!(NormalizeScope.Ask(ed) is NormalizeScope scope)) // V7-2: chỉ nét vừa quét chọn + đúng layer đã hút
+                {
+                    return;
+                }
 
-                PartnerWallInput input = db.Run(tr => ReadPartnerWalls(tr, db, lineLayers, hatchLayers));
+                PartnerWallInput input = db.Run(tr => ReadPartnerWalls(tr, db, lineLayers, hatchLayers, scope));
                 WallTraceResult traced = WallTrace.Trace(input.Faces.Where(f => !f.Arc).Select(f => f.Segment), input.Openings, input.Areas.Select(a => (IReadOnlyList<Vector2>)a.Loop));
                 if (traced.Walls.Count == 0 && traced.Regions.Count == 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: không dò được tường nào (cần cặp nét song song cách 50–450 mm trên layer đã chọn).");
+                    ed.WriteMessage("\nTP-Arch: không dò được tường nào trong vùng quét (cần cặp nét song song cách 50–450 mm trên layer đã hút).");
                     return;
                 }
 
@@ -178,9 +183,9 @@ namespace TPArch.Module.Walls.Commands
         {
             while (true)
             {
-                string known = lineLayers.Count == 0 ? "chưa có layer" : "nét: " + string.Join(", ", lineLayers)
+                string known = lineLayers.Count == 0 ? "chưa hút layer" : "đã hút nét: " + string.Join(", ", lineLayers)
                     + (hatchLayers.Count > 0 ? "; hatch: " + string.Join(", ", hatchLayers) : string.Empty);
-                var options = new PromptEntityOptions($"\nBấm nét tường / hatch tường mẫu ({known}), Enter xong") { AllowNone = true };
+                var options = new PromptEntityOptions($"\nBấm nét tường / hatch tường mẫu để hút layer ({known}), Enter xong") { AllowNone = true };
                 options.Keywords.AddKey("Reset", "L", "Làm lại");
                 PromptEntityResult picked = ed.GetEntity(options);
                 if (picked.Status == PromptStatus.Keyword)
@@ -243,8 +248,11 @@ namespace TPArch.Module.Walls.Commands
             public List<Vector2> Openings { get; } = new List<Vector2>();
         }
 
-        /// <summary>Đọc Model: nét trên layer tường (đường, cạnh polyline), vòng hatch trên layer hatch tường, điểm chèn block (cửa — nối tường qua khe). Bỏ đối tượng của tool.</summary>
-        private static PartnerWallInput ReadPartnerWalls(Transaction tr, Database db, List<string> lineLayers, List<string> hatchLayers)
+        /// <summary>
+        /// Đọc Model: nét trên layer tường (đường, cạnh polyline), vòng hatch trên layer hatch tường — CHỈ đối tượng trong vùng quét <paramref name="scope"/> (V7-2); điểm chèn
+        /// block (cửa — nối tường qua khe) lấy cả ngoài vùng (chỉ là gợi ý). Bỏ đối tượng của tool.
+        /// </summary>
+        private static PartnerWallInput ReadPartnerWalls(Transaction tr, Database db, List<string> lineLayers, List<string> hatchLayers, NormalizeScope scope)
         {
             var input = new PartnerWallInput();
             bool On(List<string> layers, string layer) => layers.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase));
@@ -259,6 +267,11 @@ namespace TPArch.Module.Walls.Commands
                 if (entity is BlockReference reference)
                 {
                     input.Openings.Add(reference.Position.ToVector2());
+                    continue;
+                }
+
+                if (!scope.Contains(id))
+                {
                     continue;
                 }
 

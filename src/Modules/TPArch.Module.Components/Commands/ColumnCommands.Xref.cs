@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
@@ -43,10 +44,15 @@ namespace TPArch.Module.Components.Commands
                 }
 
                 ToolState.SetString(XrefColumnLayersKey, string.Join("|", layers));
-                PartnerColumns input = db.Run(tr => ReadPartnerColumns(tr, db, layers));
+                if (!(NormalizeScope.Ask(ed) is NormalizeScope scope)) // V7-2: chỉ hình vừa quét chọn + đúng layer đã hút
+                {
+                    return;
+                }
+
+                PartnerColumns input = db.Run(tr => ReadPartnerColumns(tr, db, layers, scope));
                 if (input.Shapes.Count == 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: không thấy hình kín nào trên layer đã chọn.");
+                    ed.WriteMessage("\nTP-Arch: không thấy hình kín nào trong vùng quét trên layer đã hút.");
                     return;
                 }
 
@@ -165,8 +171,8 @@ namespace TPArch.Module.Components.Commands
         {
             while (true)
             {
-                string known = layers.Count == 0 ? "chưa có layer" : "layer: " + string.Join(", ", layers);
-                var options = new PromptNestedEntityOptions($"\nBấm nét cột mẫu ({known}), Enter xong") { AllowNone = true };
+                string known = layers.Count == 0 ? "chưa hút layer" : "đã hút: " + string.Join(", ", layers);
+                var options = new PromptNestedEntityOptions($"\nBấm nét cột mẫu để hút layer ({known}), Enter xong") { AllowNone = true };
                 options.Keywords.AddKey("Reset", "L", "Làm lại");
                 PromptNestedEntityResult picked = ed.GetNestedEntity(options);
                 if (picked.Status == PromptStatus.Keyword)
@@ -228,7 +234,7 @@ namespace TPArch.Module.Components.Commands
         }
 
         /// <summary>Đọc Model: hình kín trên layer mẫu + hatch (ở Model và trong block đặt ở Model, toạ độ thật); tường tool (gốc lưới 1 mm). Bỏ đối tượng của tool.</summary>
-        private static PartnerColumns ReadPartnerColumns(Transaction tr, Database db, List<string> layers)
+        private static PartnerColumns ReadPartnerColumns(Transaction tr, Database db, List<string> layers, NormalizeScope scope)
         {
             var input = new PartnerColumns();
             bool On(string layer) => layers.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase));
@@ -237,7 +243,7 @@ namespace TPArch.Module.Components.Commands
             var model = (BlockTableRecord)tr.GetObject(modelId, OpenMode.ForRead);
             foreach (ObjectId id in model)
             {
-                if (!(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || ColumnReader.TryRead(tr, id) != null || WallEntities.RegionTag(entity) != null
+                if (!scope.Contains(id) || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || ColumnReader.TryRead(tr, id) != null || WallEntities.RegionTag(entity) != null
                     || WallEntities.IsWall(tr, entity))
                 {
                     continue;

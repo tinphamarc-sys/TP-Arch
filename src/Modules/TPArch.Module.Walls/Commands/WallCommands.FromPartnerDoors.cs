@@ -37,17 +37,22 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
+                if (!(NormalizeScope.Ask(ed) is NormalizeScope scope)) // V7-2: chỉ block vừa quét chọn
+                {
+                    return;
+                }
+
                 var warnings = new List<string>();
                 List<WallItem> walls = new List<WallItem>();
                 List<PartnerDoor> doors = new List<PartnerDoor>();
                 db.Run(tr =>
                 {
                     walls = WallSelection.All(tr, db, warnings);
-                    doors = ReadPartnerDoors(tr, db, blocks);
+                    doors = ReadPartnerDoors(tr, db, blocks, scope);
                 });
                 if (doors.Count == 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: không thấy bản chèn nào của block đã chọn trong Model.");
+                    ed.WriteMessage("\nTP-Arch: không thấy bản chèn nào của block mẫu trong vùng quét.");
                     return;
                 }
 
@@ -468,14 +473,14 @@ namespace TPArch.Module.Walls.Commands
         }
 
         /// <summary>Bản chèn ở Model (không phải của tool) có tên block (block động → tên gốc) thuộc <paramref name="blocks"/>.</summary>
-        private static List<PartnerDoor> ReadPartnerDoors(Transaction tr, Database db, List<string> blocks)
+        private static List<PartnerDoor> ReadPartnerDoors(Transaction tr, Database db, List<string> blocks, NormalizeScope scope)
         {
             var wanted = new HashSet<string>(blocks, StringComparer.OrdinalIgnoreCase);
             var result = new List<PartnerDoor>();
             var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
             foreach (ObjectId id in model)
             {
-                if (!(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference) || WallSelection.IsToolEntity(tr, reference))
+                if (!scope.Contains(id) || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference) || WallSelection.IsToolEntity(tr, reference))
                 {
                     continue;
                 }
