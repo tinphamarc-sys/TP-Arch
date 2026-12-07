@@ -1,6 +1,6 @@
 # 2026-12-07 — Claude Code (Opus 5.5) — V7c block đối tác mở tại chỗ
 
-Nhánh / PR: `claude/v7c-block-tai-cho` (xếp chồng trên `claude/v7-chuan-hoa` PR #86 ← #85 ← #84 ← #83) — số PR ghi ở `docs/HANDOFF.md`
+Nhánh / PR: `claude/v7c-block-tai-cho` (xếp chồng trên `claude/v7-chuan-hoa` PR #86 ← #85 ← #84 ← #83) — PR #87 https://github.com/tinphamarc-sys/TP-Arch/pull/87
 
 ## Người dùng yêu cầu
 - "làm tiếp các kế hoạch V" → V7c (phần còn lại của chặng V7; lựa chọn V7-1 đã chốt ở phiên V7a + V7b: "tool tự mở tại chỗ", không REFEDIT / BEDIT).

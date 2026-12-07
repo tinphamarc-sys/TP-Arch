@@ -4,8 +4,8 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (07/12): V7c — BLOCK ĐỐI TÁC MỞ TẠI CHỖ** (nhánh `claude/v7c-block-tai-cho`, PR ghi ở cuối đoạn — XẾP CHỒNG trên `claude/v7-chuan-hoa` PR #86 ← #85 ← #84 ← #83:
-merge #83 → #84 → #85 → #86 → PR này; người dùng: "làm tiếp các kế hoạch V"). Theo V7-1 đã chốt (spec normalize mục 4, viết lại theo bản đã code): nút **Mở xref / block**
+**Mới nhất (07/12): V7c — BLOCK ĐỐI TÁC MỞ TẠI CHỖ** (nhánh `claude/v7c-block-tai-cho`, PR #87 — XẾP CHỒNG trên `claude/v7-chuan-hoa` PR #86 ← #85 ← #84 ← #83:
+merge #83 → #84 → #85 → #86 → #87; người dùng: "làm tiếp các kế hoạch V"). Theo V7-1 đã chốt (spec normalize mục 4, viết lại theo bản đã code): nút **Mở xref / block**
 (`TPA_XREF_NORMALIZE`) bấm trúng block thường → `TPA_BLOCK_OPEN`: block thành block nhóm loại "đối tác" (`GroupBlockGroups.Partner`, không tầng / lưới, GIỮ TÊN), nội dung về
 Model ở toạ độ thật (Cad `PartnerBlockSpaces`, dùng lại `GroupBlockSpaces`); bấm Tường / Cửa / … như nét CAD; **✓ Xong** ở đầu palette (`TPA_BLOCK_DONE`) → đối tượng cũ + thứ
 sinh trong phiên nằm trong vùng block về lại block (Core `PartnerBlockRules`). **Bỏ phiên = Ctrl+Z** (AI đổi so với bản nháp "Hủy tự hoàn tác" — mục 29 cấm tool tự undo; cần
