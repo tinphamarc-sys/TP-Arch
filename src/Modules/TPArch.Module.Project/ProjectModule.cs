@@ -67,6 +67,11 @@ namespace TPArch.Module.Project
             EditSync.Register(ProjectCommandNames.SymbolSyncAuto, (tr, db, scope) => SymbolEditSync.NeedsSync(tr, db, scope),
                 (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
 
+            // Trục cos (06/12, spec free-drawing V4-4b): grip / MOVE / STRETCH / COPY / ERASE nét → đầu thẳng hàng + ký hiệu đi theo.
+            EditSync.TrackCurves(LevelAxes.CarrierApp);
+            EditSync.Register(ProjectCommandNames.LevelAxisSyncAuto, (tr, db, scope) => LevelAxisSync.NeedsSync(tr, db, scope),
+                (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
+
             // Bấm chọn khung tên mặt bằng → tầng đang vẽ đổi theo (P2c-3).
             _planWatcher = new PlanSelectionWatcher(service);
 
@@ -236,6 +241,7 @@ namespace TPArch.Module.Project
             _shareWatcher?.Dispose();
             _shareWatcher = null;
             EditSync.Unregister(ProjectCommandNames.SymbolSyncAuto);
+            EditSync.Unregister(ProjectCommandNames.LevelAxisSyncAuto);
             _planWatcher?.Dispose();
             _deployWatcher?.Dispose();
             _groupEdit?.Dispose();

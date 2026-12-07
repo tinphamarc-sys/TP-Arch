@@ -1,8 +1,10 @@
 <UserControl x:Class="TPArch.Module.Project.Views.LevelAxisQuickPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
   <!--
-    Mini panel trục cos (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-4): Tên · Cos · Đồng bộ | Riêng · Bảng cao độ.
+    Mini panel trục cos (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-4 + V4-4b): cùng ô với panel cos triển khai — Mẫu · Cos · Tên (ẩn / hiện) · Ký hiệu hai đầu (theo phía,
+    như bóng trục) · Đồng bộ | Riêng · Bảng cao độ; "▸ Nâng cao" = ký hiệu Cùng phía | Riêng + khóa gióng hai đầu (như trục mặt bằng).
     DataContext = LevelAxisQuickViewModel. Khung: QuickPanelWindow (không lấy focus).
   -->
   <UserControl.Resources>
@@ -11,6 +13,7 @@
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
       <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
+      <Style x:Key="Cell" TargetType="DockPanel" BasedOn="{StaticResource Tpa.Panel.Cell}" />
     </ResourceDictionary>
   </UserControl.Resources>
 
@@ -23,10 +26,40 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <TextBlock Grid.Row="0" Text="Tên" Style="{StaticResource Lbl}" />
-      <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.Panel.Cell}">
+      <TextBlock Grid.Row="0" Text="Mẫu" Style="{StaticResource Lbl}" />
+      <ComboBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding Templates}" SelectedItem="{Binding Template}"
+                DisplayMemberPath="Label" DropDownClosed="OnDropDownClosed" ToolTip="Ký hiệu cos — mọi trục cos" />
+
+      <TextBlock Grid.Row="1" Text="Cos" Style="{StaticResource Lbl}" />
+      <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Cell}">
+        <TextBox Style="{StaticResource Tpa.Panel.Num}" TextAlignment="Left" Text="{Binding Cos, UpdateSourceTrigger=PropertyChanged}"
+                 LostKeyboardFocus="OnCosLostFocus" ToolTip="{Binding CosTip}">
+          <TextBox.InputBindings>
+            <KeyBinding Key="Enter" Command="{Binding CommitCosCommand}" CommandParameter="enter" />
+          </TextBox.InputBindings>
+        </TextBox>
+      </DockPanel>
+
+      <TextBlock Grid.Row="2" Text="Tên" Style="{StaticResource Lbl}" />
+      <DockPanel Grid.Row="2" Grid.Column="1" Style="{StaticResource Cell}">
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleNameCommand}" Focusable="False" ToolTip="{Binding ShowNameTip}">
+          <Path>
+            <Path.Style>
+              <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+                <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding ShowName}" Value="False">
+                    <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Path.Style>
+          </Path>
+        </Button>
         <TextBox Style="{StaticResource Tpa.Panel.Num}" TextAlignment="Left" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                  LostKeyboardFocus="OnNameLostFocus" ToolTip="{Binding NameTip}">
           <TextBox.InputBindings>
@@ -35,15 +68,14 @@
         </TextBox>
       </DockPanel>
 
-      <TextBlock Grid.Row="1" Text="Cos" Style="{StaticResource Lbl}" />
-      <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.Panel.Cell}">
-        <TextBox Style="{StaticResource Tpa.Panel.Num}" TextAlignment="Left" Text="{Binding Cos, UpdateSourceTrigger=PropertyChanged}"
-                 LostKeyboardFocus="OnCosLostFocus" ToolTip="{Binding CosTip}">
-          <TextBox.InputBindings>
-            <KeyBinding Key="Enter" Command="{Binding CommitCosCommand}" CommandParameter="enter" />
-          </TextBox.InputBindings>
-        </TextBox>
-      </DockPanel>
+      <!-- Ký hiệu hai đầu (06/12): bật / tắt = mọi trục cos cùng phía; ký hiệu Riêng (▸ Nâng cao) = chỉ trục này. Tên phía theo màn hình. -->
+      <TextBlock Grid.Row="3" Text="Ký hiệu" Style="{StaticResource Lbl}" ToolTip="{Binding MarkTip}" />
+      <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6" ToolTip="{Binding MarkTip}">
+        <CheckBox Content="{Binding FirstSide}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding FirstMark}" Focusable="False"
+                  VerticalAlignment="Center" Margin="0" />
+        <CheckBox Content="{Binding SecondSide}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding SecondMark}" Focusable="False"
+                  VerticalAlignment="Center" Margin="12,0,0,0" />
+      </StackPanel>
     </Grid>
 
     <!-- Đồng bộ = theo Bảng cao độ (sửa ở đây = sửa tầng, mọi nơi đổi); Riêng = chỉ nét này -->
@@ -61,5 +93,39 @@
         </UniformGrid>
       </Border>
     </DockPanel>
+
+    <qp:PanelMore Key="levelaxis" Margin="0,6,0,0">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="84" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Phạm vi" Style="{StaticResource Lbl}" ToolTip="Phạm vi bật / tắt ký hiệu" />
+        <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Cell}">
+          <Border Style="{StaticResource Tpa.SegmentBar}">
+            <UniformGrid Columns="2">
+              <RadioButton GroupName="levelMarkScope" Content="Cùng phía" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding MarkShared}"
+                           ToolTip="Mọi trục cos cùng phía" />
+              <RadioButton GroupName="levelMarkScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding MarkOwn}"
+                           ToolTip="Chỉ trục này" />
+            </UniformGrid>
+          </Border>
+        </DockPanel>
+
+        <TextBlock Grid.Row="1" Text="Khóa gióng" Style="{StaticResource Lbl}"
+                   ToolTip="Bật: kéo đầu trục thì các đầu thẳng hàng chạy theo. Tắt: kéo riêng đầu đó." />
+        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
+          <CheckBox Content="{Binding FirstSide}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding AlignFirst}" Focusable="False"
+                    VerticalAlignment="Center" Margin="0" ToolTip="Khóa gióng đầu này" />
+          <CheckBox Content="{Binding SecondSide}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding AlignSecond}" Focusable="False"
+                    VerticalAlignment="Center" Margin="12,0,0,0" ToolTip="Khóa gióng đầu này" />
+        </StackPanel>
+      </Grid>
+    </qp:PanelMore>
   </StackPanel>
 </UserControl>

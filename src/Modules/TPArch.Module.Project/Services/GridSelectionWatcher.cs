@@ -195,15 +195,16 @@ namespace TPArch.Module.Project.Services
 
             try
             {
+                _levelGuides = null;
                 if (EvaluateLevelAxis(doc))
                 {
                     if (panel.IsEditing)
                     {
-                        HideGuides();
                         _guide = null;
                         panel.Hide();
                     }
 
+                    ShowLevelGuides(_levelGuides); // trục cos: nét gióng như trục mặt bằng
                     return;
                 }
 
@@ -254,6 +255,26 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        /// <summary>Nét đứt gióng đầu trục cos (06/12 — như trục mặt bằng) của trục cos đang chọn — vẽ SAU khi bộ trục mặt bằng tắt nét của nó.</summary>
+        private static List<Segment2>? _levelGuides;
+
+        /// <summary>Vẽ nét đứt gióng của trục cos đang chọn (toạ độ thật); mỗi lần gọi vẽ lại từ đầu.</summary>
+        internal static void ShowLevelGuides(IEnumerable<Segment2>? guides)
+        {
+            HideGuides();
+            try
+            {
+                foreach (Segment2 guide in guides ?? Enumerable.Empty<Segment2>())
+                {
+                    GridGripOverrule.AddGuide(Guides, guide, Matrix3d.Identity);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                ProjectRuntime.Logger?.Error("Lỗi khi vẽ đường gióng trục cos.", ex);
+            }
+        }
+
         /// <summary>
         /// Trục cos (V4): đúng MỘT nét trục cos được chọn → mini panel trục cos (true); khác → ẩn panel đó (false). Chỉ đọc (OpenCloseTransaction — AGENTS mục 20).
         /// </summary>
@@ -272,10 +293,11 @@ namespace TPArch.Module.Project.Services
                 ObjectId id = selection.Value.GetObjectIds()[0];
                 if (id.ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(Polyline))))
                 {
-                    TPArch.Core.Project.LevelAxis? axis = doc.ReadOnly(tr => LevelAxes.TryRead(tr, tr.GetObject(id, OpenMode.ForRead)));
-                    if (axis != null)
+                    ViewModels.LevelAxisInfo? info = doc.ReadOnly(tr => Commands.ProjectCommands.ReadLevelAxisInfo(tr, doc.Database, id, service.GetCurrent()));
+                    if (info != null)
                     {
-                        levelPanel.ShowEdit(doc, Commands.ProjectCommands.LevelAxisInfoOf(axis, service.GetCurrent()), id.Handle.Value);
+                        levelPanel.ShowEdit(doc, info, id.Handle.Value);
+                        _levelGuides = info.Guides;
                         return true;
                     }
                 }

@@ -742,10 +742,15 @@ namespace TPArch.Module.Project.Services
                 renderer.UpdatePlanView(reference, view);
             }
 
-            LevelAxes.FollowAll(tr, db, project); // trục cos Đồng bộ (V4): Bảng cao độ đổi → nét + ký hiệu + tên dời đúng phần chênh (đóng lại vân tay) — trước vòng ký hiệu cos
+            LevelAxes.FollowAll(tr, db, project, settings); // trục cos (V4): bản cũ → ký hiệu dùng chung; Đồng bộ: Bảng cao độ đổi → nét + ký hiệu dời đúng phần chênh, chữ cos / tên đổi — trước vòng ký hiệu cos
             foreach ((ObjectId id, LevelMark mark) in set.Marks)
             {
                 progress.Step();
+                if (id.IsErased)
+                {
+                    continue; // ký hiệu cos của trục cos bản cũ — FollowAll vừa thay bằng ký hiệu dùng chung
+                }
+
                 var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
                 if (ToolBlocks.HasPendingEdits(tr, reference))
                 {

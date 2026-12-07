@@ -45,6 +45,7 @@
 | Đường cắt gãy (mặt cắt bấm nhiều điểm) | `SectionView.Path`, `SectionCut.Path`, Core `SectionPaths` | ADR-0027, spec `ui/free-drawing.md` V6-2 |
 | Thiết lập bộ (panel thay bảng Triển khai phòng) | `DeploySettingsPanelHost`, `DeploySettingsQuickPanel`, lệnh `TPA_ROOM_DEPLOY_SETTINGS` / `TPA_ROOM_DEPLOY_APPLY` | ADR-0027, spec `ui/free-drawing.md` V6-8 |
 | Trục cos (nét cao độ mỗi tầng trên mặt cắt / mặt đứng) | Core `LevelAxis`, module `LevelAxes`, lệnh `TPA_LEVEL_AXIS` | ADR-0026, spec `ui/free-drawing.md` V4-4 |
+| Ký hiệu trục cos hai đầu (bật / tắt theo phía, "Riêng" từng trục), gióng / khóa gióng đầu trục cos | Core `LevelAxisMarks` (`LevelAxisLook`), `LevelAxisAlignment`; lệnh `TPA_LEVEL_AXIS_SYNC_AUTO` | spec `ui/free-drawing.md` V4-4b |
 | Bảng cao độ (= bảng tầng & cao độ) | lệnh `TPA_LEVELS_FORM`, `LevelsDialog` | module `Project` |
 | Một trục (block `TPA_TRUC_…`) | `GridAxisObjects` | ADR-0012, lệnh `TPA_GRID_AXIS` |
 | Bóng trục, ký hiệu trục (vòng tròn tên trục) | `GridBubble` (Core), `GridBubbleBlocks` (block `TPA_BONG_TRUC_…`) | ADR-0020 |

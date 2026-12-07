@@ -282,6 +282,7 @@ namespace TPArch.Core.Palette
             ["TPA_INTERIOR_SYNC_AUTO"] = Auto,
             ["TPA_SYMBOL_SYNC"] = Auto,
             ["TPA_SYMBOL_SYNC_AUTO"] = Auto,
+            ["TPA_LEVEL_AXIS_SYNC_AUTO"] = Auto,
             ["TPA_SHEET_SYNC"] = Auto,
             ["TPA_SHEET_SYNC_AUTO"] = Auto,
             ["TPA_TABLE_SYNC"] = Auto,

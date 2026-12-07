@@ -18,8 +18,8 @@ using TPArch.UI.State;
 namespace TPArch.Module.Project.Commands
 {
     /// <summary>
-    /// Trục cos (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-4): bấm 2 điểm — điểm 1 = cos ±0.000 (đầu trái), điểm 2 = đầu phải (chỗ ký hiệu cos); mỗi tầng một nét
-    /// ngang + ký hiệu cos của tool + tên. Phím T trước điểm 1 = chọn tầng (mặc định tất cả). Chưa có tầng → tầng mặc định ⚙ (cos riêng). Bấm nét → mini panel.
+    /// Trục cos (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-4): bấm 2 điểm — điểm 1 = cos ±0.000 (đầu trái), điểm 2 = đầu phải; mỗi tầng một nét
+    /// ngang + ký hiệu cos dùng chung với triển khai (tên dưới vạch) ở đầu trái — hai đầu bật / tắt theo phía (V4-4b). Phím T trước điểm 1 = chọn tầng (mặc định tất cả). Chưa có tầng → tầng mặc định ⚙ (cos riêng). Bấm nét → mini panel.
     /// </summary>
     public sealed partial class ProjectCommands
     {
@@ -67,7 +67,7 @@ namespace TPArch.Module.Project.Commands
                     break;
                 }
 
-                var second = new PromptPointOptions("\nĐầu phải (chỗ ký hiệu cos)") { UseBasePoint = true, BasePoint = first };
+                var second = new PromptPointOptions("\nĐầu phải") { UseBasePoint = true, BasePoint = first };
                 PromptPointResult end = ed.GetPoint(second);
                 if (end.Status != PromptStatus.OK)
                 {
@@ -87,33 +87,26 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     draft.Line = new Segment2(ToWorld(draft.Line.Start, first.Z, ucs), ToWorld(draft.Line.End, first.Z, ucs));
-                    draft.MarkAt = ToWorld(draft.MarkAt, first.Z, ucs);
-                    draft.NameAt = ToWorld(draft.NameAt, first.Z, ucs);
                 }
 
                 Database db = doc.Database;
-                var warnings = new List<string>();
-                if (!string.IsNullOrEmpty(project.LevelMarkerBlock))
-                {
-                    SymbolBlocks.Ensure(db, project.LevelMarkerBlock, ProjectRuntime.MarkLibrary.BlockFile(project.LevelMarkerBlock), warnings); // ký hiệu cos tự vẽ — không quét cả Model
-                }
-
                 db.Run(tr =>
                 {
-                    var views = new ViewRenderer(tr, db, settings, project);
-                    List<ObjectId> ids = drafts.Select(d => LevelAxes.Create(tr, db, settings, views, d, textHeight)).ToList();
+                    var context = new LevelAxisContext(settings, project, LevelAxes.ReadLook(tr, db));
+                    List<ObjectId> ids = drafts.Select(d => LevelAxes.Create(tr, db, context, d)).ToList();
                     LevelAxes.Register(tr, db, ids);
-                    warnings.AddRange(views.Warnings);
                 });
 
-                PrintWarnings(ed, warnings);
                 string what = $"{drafts.Count} trục cos" + (hasLevels ? string.Empty : " (tầng mặc định ⚙ — cos riêng)");
-                ed.WriteMessage($"\nTP-Arch: đã vẽ {what}. Bấm một nét để sửa tên / cos, Đồng bộ | Riêng.");
+                ed.WriteMessage($"\nTP-Arch: đã vẽ {what}. Bấm một nét để sửa tên / cos, ký hiệu hai đầu, khóa gióng.");
                 Toasts.Success("Đã vẽ " + what);
             });
         }
 
-        /// <summary>Mini panel trục cos gửi: tên / cos / Đồng bộ | Riêng. Đồng bộ: sửa tầng trong Bảng cao độ (mọi nơi đổi); Riêng: chỉ nét này. Một bước UNDO.</summary>
+        /// <summary>
+        /// Mini panel trục cos gửi: tên / cos / Đồng bộ | Riêng (tầng); mẫu ký hiệu (chung mọi trục cos), ẩn / hiện tên, ký hiệu hai đầu (theo phía / Riêng), khóa gióng. Đồng bộ:
+        /// sửa tầng trong Bảng cao độ (mọi nơi đổi); Riêng: chỉ nét này. Một bước UNDO.
+        /// </summary>
         [CommandMethod(ProjectCommandNames.LevelAxisEdit, CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void LevelAxisEdit()
         {
@@ -144,6 +137,7 @@ namespace TPArch.Module.Project.Commands
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 bool levelsChanged = false;
                 string? error = null;
+                string? done = null;
                 db.Run(tr =>
                 {
                     if (!(LevelAxes.TryRead(tr, tr.GetObject(id, OpenMode.ForRead)) is LevelAxis axis))
@@ -151,21 +145,25 @@ namespace TPArch.Module.Project.Commands
                         return;
                     }
 
-                    LevelAxes.AdoptCopy(tr, db, id, axis); // bản COPY → trục riêng của nó, không sửa ký hiệu / chữ của bản gốc
+                    var context = new LevelAxisContext(settings, project, LevelAxes.ReadLook(tr, db));
                     if (axis.Synced && project.Levels.Find(l => l.Id == axis.LevelId) is null)
                     {
                         axis.LevelId = string.Empty; // tầng đã xóa → coi là cos riêng (như panel đang hiện)
                     }
 
-                    var views = new ViewRenderer(tr, db, settings, project);
+                    LevelAxes.AdoptCopy(tr, db, context, id, axis); // bản COPY → trục riêng của nó TRƯỚC (không đụng ký hiệu / chữ của bản gốc)
+                    LevelAxes.Convert(tr, db, context, id, axis); // trục bản cũ → ký hiệu dùng chung (giữ ký hiệu ở đầu cũ)
+                    bool allMarks = false;
+                    bool recreate = false; // người dùng vừa bấm bật ký hiệu → vẽ lại cả ký hiệu họ đã tự xóa
                     foreach (LevelAxisPatch patch in patches)
                     {
+                        var line = (Polyline)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                        Segment2 segment = LevelAxes.LineOf(line);
                         BuildingLevel? level = axis.Synced ? project.Levels.Find(l => l.Id == axis.LevelId) : null;
                         if (patch.Own == true && axis.Synced)
                         {
                             axis.LevelId = string.Empty; // giữ cos / tên đang vẽ, thành số riêng
-                            SetMark(tr, db, views, axis);
-                            LevelAxes.Write(tr, (Polyline)tr.GetObject(id, OpenMode.ForWrite, false, true), axis);
+                            LevelAxes.RefreshMarks(tr, db, context, line, axis, keepUserErased: true);
                         }
                         else if (patch.Own == false && !axis.Synced)
                         {
@@ -176,8 +174,7 @@ namespace TPArch.Module.Project.Commands
                             }
 
                             axis.LevelId = match.Id;
-                            LevelAxes.Shift(tr, db, id, axis, match.Elevation - axis.Cos, string.Equals(match.Name, axis.Name, StringComparison.Ordinal) ? null : match.Name);
-                            SetMark(tr, db, views, axis);
+                            LevelAxes.Shift(tr, db, context, id, axis, match.Elevation - axis.Cos, string.Equals(match.Name, axis.Name, StringComparison.Ordinal) ? null : match.Name);
                         }
                         else if (patch.Name != null)
                         {
@@ -188,7 +185,7 @@ namespace TPArch.Module.Project.Commands
                             }
                             else
                             {
-                                LevelAxes.Shift(tr, db, id, axis, 0, patch.Name);
+                                LevelAxes.Shift(tr, db, context, id, axis, 0, patch.Name);
                             }
                         }
                         else if (patch.Cos != null)
@@ -206,10 +203,94 @@ namespace TPArch.Module.Project.Commands
                             }
                             else
                             {
-                                LevelAxes.Shift(tr, db, id, axis, cos - axis.Cos, null);
-                                SetMark(tr, db, views, axis);
+                                LevelAxes.Shift(tr, db, context, id, axis, cos - axis.Cos, null);
                             }
                         }
+                        else if (patch.Template != null)
+                        {
+                            context.Look.Template = LevelMarkTemplates.Normalize(patch.Template); // chung mọi trục cos (mục 31)
+                            context.LookChanged = true;
+                            allMarks = true;
+                        }
+                        else if (patch.NameHidden != null)
+                        {
+                            axis.NameHidden = patch.NameHidden.Value;
+                            LevelAxes.RefreshMarks(tr, db, context, line, axis, keepUserErased: true);
+                        }
+                        else if (patch.MarkOwn != null)
+                        {
+                            LevelAxisMarks.SetOwn(axis, context.Look, segment, patch.MarkOwn.Value);
+                            recreate = true;
+                            LevelAxes.RefreshMarks(tr, db, context, line, axis);
+                            done = patch.MarkOwn.Value ? "Ký hiệu riêng — chỉ trục này" : "Ký hiệu theo phía";
+                        }
+                        else if (patch.MarkShow != null)
+                        {
+                            recreate = true;
+                            if (LevelAxisMarks.SetSide(axis, context.Look, segment, patch.MarkAtEnd, patch.MarkShow.Value))
+                            {
+                                context.LookChanged = true;
+                                allMarks = true; // mọi trục cos cùng phía
+                            }
+                            else
+                            {
+                                LevelAxes.RefreshMarks(tr, db, context, line, axis);
+                            }
+                        }
+                        else if (patch.Free != null)
+                        {
+                            bool end = patch.FreeAtEnd;
+                            if (end)
+                            {
+                                axis.EndFree = patch.Free.Value;
+                            }
+                            else
+                            {
+                                axis.StartFree = patch.Free.Value;
+                            }
+
+                            if (!patch.Free.Value)
+                            {
+                                // Khóa lại → về hàng gần nhất của các đầu cùng phía đang khóa (như trục mặt bằng — GridEndAlignment.SetFree).
+                                List<LevelAxisEnds> ends = LevelAxes.Ends(tr, LevelAxes.All(tr, db).Where(a => a.Id != id));
+                                ends.Add(new LevelAxisEnds(axis.Id, segment, axis.StartFree, axis.EndFree));
+                                if (LevelAxisAlignment.Realign(ends, axis.Id, end) is Vector2 point)
+                                {
+                                    Vector2 from = end ? segment.End : segment.Start;
+                                    LevelAxes.SetEnd(line, end, point);
+                                    LevelAxes.FollowEnd(tr, db, axis, end, from, point);
+                                    axis.Store(LevelAxes.LineOf(line));
+                                    done = "Đã khóa gióng — đầu trục về hàng";
+                                }
+                            }
+
+                            LevelAxes.Write(tr, line, axis);
+                            TPArch.Cad.AutoCAD.Interop.Fingerprints.Stamp(tr, line, axis.Id, TPArch.Core.Interop.BimKinds.LevelAxis);
+                        }
+                    }
+
+                    if (allMarks)
+                    {
+                        foreach ((ObjectId otherId, LevelAxis other) in LevelAxes.All(tr, db))
+                        {
+                            if (otherId == id)
+                            {
+                                LevelAxes.RefreshMarks(tr, db, context, (Polyline)tr.GetObject(id, OpenMode.ForWrite, false, true), axis, keepUserErased: !recreate);
+                            }
+                            else if (other.Legacy)
+                            {
+                                LevelAxes.Convert(tr, db, context, otherId, other);
+                            }
+                            else
+                            {
+                                LevelAxes.RefreshMarks(tr, db, context, (Polyline)tr.GetObject(otherId, OpenMode.ForWrite, false, true), other, keepUserErased: !recreate);
+                            }
+                        }
+                    }
+
+                    if (context.LookChanged)
+                    {
+                        LevelAxes.WriteLook(tr, db, context.Look);
                     }
                 });
 
@@ -239,8 +320,50 @@ namespace TPArch.Module.Project.Commands
                     ed.WriteMessage($"\nTP-Arch: {error}.");
                     Toasts.Warning(error);
                 }
+                else if (done != null)
+                {
+                    Toasts.Info(done, "levelaxis");
+                }
 
                 ShowLevelAxisPanel(doc, id);
+            });
+        }
+
+        /// <summary>
+        /// EditSync tự gửi sau grip / MOVE / STRETCH / COPY / ERASE nét trục cos (06/12): đầu thẳng hàng đang khóa chạy theo, ký hiệu theo đầu nét, bản chép thành trục riêng, xóa nét
+        /// → xóa ký hiệu. Ctrl+Z một lần lùi cả thao tác (lệnh theo sau — AGENTS mục 20).
+        /// </summary>
+        [CommandMethod(ProjectCommandNames.LevelAxisSyncAuto, CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw | CommandFlags.NoHistory)]
+        public void LevelAxisSyncAuto()
+        {
+            Database? current = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument?.Database;
+            HashSet<long>? scope = current is null ? null : TPArch.Cad.AutoCAD.Interop.EditSync.TakeScope(current, ProjectCommandNames.LevelAxisSyncAuto);
+            if (scope is null)
+            {
+                return;
+            }
+
+            Run("đồng bộ trục cos", (doc, ed, service) =>
+            {
+                Database db = doc.Database;
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                ProjectModel project = service.GetCurrent();
+                List<string> messages = db.Run(tr => LevelAxisSync.Sync(tr, db, new LevelAxisContext(settings, project, LevelAxes.ReadLook(tr, db)), scope));
+                foreach (string message in messages)
+                {
+                    ed.WriteMessage($"\nTP-Arch: {message}.");
+                }
+
+                if (messages.Count > 0)
+                {
+                    Toasts.Info(string.Join(" · ", messages), "levelaxis");
+                }
+
+                LevelAxisPanelHost? panel = ProjectRuntime.LevelAxisPanel;
+                if (panel != null && panel.IsEditing && ReferenceEquals(panel.Owner, doc) && db.TryGetObjectId(new Handle(panel.Anchor), out ObjectId id) && !id.IsErased)
+                {
+                    ShowLevelAxisPanel(doc, id); // vừa kéo đầu trục đang chọn → panel + nét gióng theo chỗ mới
+                }
             });
         }
 
@@ -254,14 +377,39 @@ namespace TPArch.Module.Project.Commands
                 return;
             }
 
-            LevelAxisInfo? info = doc.ReadOnly(tr => LevelAxes.TryRead(tr, tr.GetObject(id, OpenMode.ForRead)) is LevelAxis axis ? LevelAxisInfoOf(axis, service.GetCurrent()) : null);
+            LevelAxisInfo? info = doc.ReadOnly(tr => ReadLevelAxisInfo(tr, doc.Database, id, service.GetCurrent()));
             if (info != null)
             {
                 panel.ShowEdit(doc, info, id.Handle.Value);
+                Services.GridSelectionWatcher.ShowLevelGuides(info.Guides);
             }
         }
 
-        internal static LevelAxisInfo LevelAxisInfoOf(LevelAxis axis, ProjectModel project)
+        /// <summary>Đọc trục cos đang chọn → thông tin mini panel (kèm nét gióng hai đầu). Chỉ đọc.</summary>
+        internal static LevelAxisInfo? ReadLevelAxisInfo(Transaction tr, Database db, ObjectId id, ProjectModel project)
+        {
+            if (!(tr.GetObject(id, OpenMode.ForRead) is Polyline line) || (!LevelAxes.IsCarrier(line) && line.ExtensionDictionary.IsNull) // polyline thường: chỉ đọc XData, không mở dictionary (mục 33)
+                || !(LevelAxes.TryRead(tr, line) is LevelAxis axis))
+            {
+                return null;
+            }
+
+            LevelAxisLook look = LevelAxes.ReadLook(tr, db);
+            Segment2 segment = LevelAxes.LineOf(line);
+            if (axis.Legacy && axis.Mark != 0)
+            {
+                look = look.Clone();
+                LevelAxisMarks.AdoptLegacy(axis, look, segment); // bản cũ: panel hiện đúng ký hiệu đang ở đầu cuối (lần sửa đầu sẽ chuyển thật)
+            }
+
+            List<LevelAxisEnds> ends = LevelAxes.Ends(tr, LevelAxes.All(tr, db).Where(a => a.Id != id));
+            ends.Add(new LevelAxisEnds(axis.Id, segment, axis.StartFree, axis.EndFree));
+            LevelAxisInfo info = LevelAxisInfoOf(axis, project, look, segment);
+            info.Guides = LevelAxisAlignment.Guides(ends, axis.Id);
+            return info;
+        }
+
+        internal static LevelAxisInfo LevelAxisInfoOf(LevelAxis axis, ProjectModel project, LevelAxisLook look, Segment2 line)
         {
             BuildingLevel? level = axis.Synced ? project.Levels.Find(l => l.Id == axis.LevelId) : null;
             return new LevelAxisInfo
@@ -270,19 +418,12 @@ namespace TPArch.Module.Project.Commands
                 Cos = LevelAxisRules.CosText(axis, project.Levels),
                 Synced = level != null,
                 LevelName = level?.Name ?? string.Empty,
+                Template = look.Template,
+                NameHidden = axis.NameHidden,
+                Marks = LevelAxisMarks.State(axis, look, line),
+                StartFree = axis.StartFree,
+                EndFree = axis.EndFree,
             };
-        }
-
-        /// <summary>Ký hiệu cos đi kèm theo trạng thái trục (Đồng bộ ↔ Riêng, cos riêng mới) — giữ chỗ người dùng đã dời ký hiệu.</summary>
-        private static void SetMark(Transaction tr, Database db, ViewRenderer views, LevelAxis axis)
-        {
-            if (LevelAxes.Open(tr, db, axis.Mark) is BlockReference reference && ViewReader.TryReadMark(tr, reference) is LevelMark mark)
-            {
-                LevelMark wanted = LevelAxes.MarkFor(axis);
-                mark.LevelId = wanted.LevelId;
-                mark.Offset = wanted.Offset;
-                views.UpdateMark(reference, mark);
-            }
         }
 
         /// <summary>Phím T: liệt kê tầng (dưới → trên), gõ số / đoạn (vd. 1,3-5), Enter = tất cả. Nhớ chữ đã gõ trên máy (AGENTS mục 22).</summary>

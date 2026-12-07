@@ -155,6 +155,7 @@ Người dùng chốt 06/12 (hỏi từng câu):
 | V4-3 | Lưới đã lưu | **Chỉ lưu khi bấm Lưu** (không tự ghi mọi lưới vẽ / quét): lưới người dùng bấm ★ Lưu mới thành thẻ trên tab, xếp theo tên (như Mẫu lưới hiện có) |
 | V4-4 | Trục cos MC / MĐ | **Bấm 2 điểm**: điểm 1 = cos ±0.000 (đầu trái), điểm 2 = đầu phải (dài); mỗi tầng một nét cos + ký hiệu cos (cùng block cos của tool) theo tỷ lệ đang dùng; gõ T trước điểm 1 để chọn tầng (mặc định tất cả). Chọn nét → mini panel: tên, cos, Đồng bộ | Riêng với Bảng cao độ. Chưa có tầng → tầng mặc định ở ⚙ |
 | V4-5 | Chia chặng | **Một PR** cho cả V4 |
+| V4-4b | Ký hiệu trục cos (06/12, sau ảnh thử) | **Dùng chung** ký hiệu cos của triển khai (block COS + TEN, Tam giác / Tròn chia 4, cỡ theo tỷ lệ bản vẽ, tên nằm dưới vạch TRONG ký hiệu — bỏ chữ tên rời; trục cũ tự chuyển khi sửa / ⟳). **Hai đầu**: mặc định bật / tắt = mọi trục cos cùng phía (như bóng trục), lựa chọn phụ "Riêng" từng trục; thêm **kéo đầu + gióng / khóa gióng** như trục mặt bằng. Trục mới: ký hiệu **đầu trái** |
 
 **Kết quả V4 (06/12, nhánh `claude/v4-truc-cos`, nền V3):**
 
@@ -171,6 +172,19 @@ Người dùng chốt 06/12 (hỏi từng câu):
 | Tab Trục & Cos | Lưới trục: [Vẽ lưới] (chính) · [Quét lưới] · LƯỚI ĐÃ LƯU. Cao độ: [Bảng cao độ] (chính, = bảng tầng cũ đổi tên) · [Trục cos] · tóm tắt + hình cao độ. Bỏ khối "Mặt bằng các tầng" + bảng lưới trên tab (sửa lưới = bấm trục) |
 | Bỏ | `TPA_LEVEL_UP / _DOWN` (LT / XT) — `ShortcutSet` v9 xóa gõ tắt cũ; nút "Mặt bằng tầng" trên ribbon → "Vẽ lưới" + "Trục cos" |
 | Để chặng sau | Đối tác đổi tên trục của lưới Riêng vẫn ghi vào lưới chung (`GridPartnerApplier`); khớp đoạn thò theo dim tự động chỉ cho lưới chung; trục cos COPY chỉ theo Bảng cao độ sau lần sửa đầu; kéo grip khi có nhiều lưới Riêng chậm hơn (mỗi lưới một lần ghi) |
+
+**Ký hiệu trục cos hai đầu + gióng (06/12, câu V4-4b — nhánh `claude/truc-cos-ky-hieu`):**
+
+| Phần | Đã làm |
+| --- | --- |
+| Ký hiệu dùng chung | Ký hiệu ở đầu trục cos = block của `LevelMarkTemplates.Build` (CÙNG block với cos mặt cắt triển khai — AGENTS mục 31), chèn `SymbolBlocks.Ensure` (Cad), Scale = tỷ lệ bản vẽ, xoay theo UCS lúc vẽ; mũi ở đầu nét, vạch cos chạy RA NGOÀI (đầu trái lật trái). Thuộc tính COS + TEN (tên dưới vạch, ẩn = TEN rỗng). Layer ký hiệu / chữ như ký hiệu triển khai (`DeployLayers.Symbol / Text` → bảng ⚙ Tiêu chuẩn) |
+| Bật / tắt hai đầu | Core `LevelAxisMarks`: luật theo phía (`LevelAxisLook.Sides`, hướng ra ngoài của đầu trục, sai lệch ≤ ~3°) — bỏ tick "Trái" / "Phải" = mọi trục cos cùng phía, cả trục vẽ sau. Chưa có luật → chỉ **đầu trái** (theo UCS lúc vẽ). ▸ Nâng cao: Ký hiệu **Cùng phía \| Riêng** (Riêng giữ đúng hai đầu đang hiện, từ đó chỉ trục này) |
+| Mẫu ký hiệu | Ô Mẫu (Tam giác / Tròn chia 4) = chung mọi trục cos của bản vẽ (`LevelAxisLook.Template`, NOD `TPA_LEVEL_AXIS_LOOK`) |
+| Kéo / gióng | Grip đầu nét / STRETCH / MOVE (lệnh AutoCAD) → EditSync gửi `TPA_LEVEL_AXIS_SYNC_AUTO` (Ctrl+Z một lần lùi cả thao tác): kéo MỘT đầu đang khóa → các đầu cùng phía thẳng hàng (cùng đường vuông góc) của trục cos khác trượt theo dọc nét, giữ cos (Core `LevelAxisAlignment.Follow`; trục bị kéo quá đầu kia thì bỏ); ký hiệu đi theo đầu nét nếu còn ở chỗ đầu cũ (người dùng đã dời ký hiệu đi chỗ khác → giữ). Chọn nét → nét đứt gióng như trục mặt bằng. ▸ Nâng cao: **Khóa gióng** hai đầu — bỏ = kéo riêng; tick lại = về hàng gần nhất của các đầu cùng phía đang khóa (`LevelAxisAlignment.Realign`) |
+| Sửa bằng lệnh AutoCAD | Nét mang dấu XData `TPA_TRUC_COS` (kèm handle ký hiệu) → `EditSync.TrackCurves`. COPY → trục riêng mới, ký hiệu chép cùng (nằm đúng đầu) được nhận; ERASE nét → xóa ký hiệu đi kèm; MIRROR / ROTATE → ký hiệu theo luật phía của hai đầu mới. Không trả nét về như cũ (mục 29) |
+| Trục bản cũ | Ký hiệu KHCOS ở đầu phải + chữ tên rời → lần sửa / ⟳ đầu: thêm luật phía giữ ký hiệu ở đầu cũ (`LevelAxisMarks.AdoptLegacy`), xóa KHCOS + chữ, vẽ ký hiệu mới. Dữ liệu thêm trường mặc định, không tăng phiên bản `tpa.levelaxis` (V4 chưa phát hành; bản cũ nhận ra qua `LevelAxis.Legacy` = chưa có hai đầu) |
+| Tự do (mục 29) | Người dùng ERASE một ký hiệu → đầu đó thành tắt RIÊNG trục này (đồng bộ / ⟳ không vẽ lại); bấm bật trên panel mới vẽ lại. Thay ký hiệu bằng block khác (block động / công ty) → tool chỉ đổi chữ, không thay block. Xóa nét chỉ dọn ký hiệu có vân tay trục cos của CHÍNH nét đó (bản chép / dán từ bản vẽ khác không xóa nhầm) |
+| Để sau | Cos sửa tay bằng EATTEDIT trên ký hiệu bị ghi đè khi trục được vẽ lại (Bảng cao độ là nguồn); đầu trục kéo bằng grip AutoCAD (không có grip riêng như trục mặt bằng) |
 
 **V6 — Triển khai tự do (người dùng chốt 06/12, hỏi từng câu):**
 

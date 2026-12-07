@@ -51,6 +51,8 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         /// <summary>Bản vẽ vừa đóng Block Editor / REFEDIT (BCLOSE / REFCLOSE xong) — lúc rảnh gửi <see cref="AfterBlockEditCommands"/>.</summary>
         private static readonly HashSet<Database> BlockEditClosed = new HashSet<Database>();
+        /// <summary>Dấu XData của nét mang dữ liệu module tự khai (<see cref="TrackCurves"/>) — sửa nét có dấu này cũng vào phạm vi đồng bộ.</summary>
+        private static readonly HashSet<string> CurveApps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private static HashSet<string>? _toolCommands;
         private static HashSet<string>? _noUndoCommands;
         private static bool _running;
@@ -93,6 +95,18 @@ namespace TPArch.Cad.AutoCAD.Interop
             {
                 AfterBlockEditCommands.Add(commandName);
                 Start();
+            }
+        }
+
+        /// <summary>
+        /// Theo dõi thêm nét (Curve) mang dấu XData <paramref name="xdataApp"/> — vd. trục cos (06/12): grip / MOVE / STRETCH / COPY / ERASE nét → handle vào phạm vi. Sự kiện chỉ đọc XData
+        /// (rẻ, AGENTS.md mục 33).
+        /// </summary>
+        public static void TrackCurves(string xdataApp)
+        {
+            if (!string.IsNullOrEmpty(xdataApp))
+            {
+                CurveApps.Add(xdataApp);
             }
         }
 
@@ -342,7 +356,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             {
                 id = obj.OwnerId;
             }
-            else if (obj is Curve && (IsWallCarrier(obj) || Walls.WallEntities.RegionLoopTag(obj) != null || Grids.GridAxisCarrier.Is(obj)))
+            else if (obj is Curve && (IsWallCarrier(obj) || Walls.WallEntities.RegionLoopTag(obj) != null || Grids.GridAxisCarrier.Is(obj) || HasCurveApp(obj)))
             {
                 // Nét tim tường nét rời mang dữ liệu (ADR-0021) / nét trục Polyline (27/11): MOVE / COPY / ERASE / STRETCH; biên / lỗ vùng gộp tường: grip / STRETCH / MOVE / ERASE / COPY (W4).
                 id = obj.ObjectId;
@@ -363,6 +377,22 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             scope.Add(id.Handle.Value);
+        }
+
+        private static bool HasCurveApp(DBObject obj)
+        {
+            foreach (string app in CurveApps)
+            {
+                using (ResultBuffer? data = obj.GetXDataForApplication(app))
+                {
+                    if (data != null)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Chỉ nét tim (XData mốc <see cref="Walls.WallEntities.CarrierApp"/>) — không theo dõi mọi polyline có dictionary (nhẹ, AGENTS.md mục 20).</summary>

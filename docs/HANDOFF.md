@@ -4,7 +4,13 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (06/12): KHÓA GIÓNG LẠI + BÓNG TRỤC THEO PHÍA** (nhánh `claude/bong-truc-theo-phia`, nền `claude/v6-trien-khai`; ảnh mini panel trục A). Tick lại Khóa gióng → đầu
+**Mới nhất (06/12): KÝ HIỆU TRỤC COS HAI ĐẦU + GIÓNG** (nhánh `claude/truc-cos-ky-hieu`, nền main sau PR #81; ảnh trục cos). Người dùng chốt 3 câu (spec free-drawing
+câu V4-4b + "Ký hiệu trục cos hai đầu + gióng"): ký hiệu = CÙNG block cos triển khai (`LevelMarkTemplates`, COS + TEN, tên dưới vạch, bỏ chữ tên rời); hai đầu bật / tắt theo
+phía cho mọi trục cos (Core `LevelAxisMarks`, NOD `TPA_LEVEL_AXIS_LOOK`) + "Riêng" từng trục; trục mới chỉ đầu trái; kéo grip đầu → các đầu thẳng hàng chạy theo (`LevelAxisAlignment`,
+EditSync `TrackCurves` + `TPA_LEVEL_AXIS_SYNC_AUTO`), khóa gióng / tick lại = về hàng, nét đứt gióng khi chọn. Trục bản cũ tự chuyển khi sửa / ⟳ (giữ ký hiệu đầu phải). Test 1940,
+build 2021 + 2025; chưa chạy AutoCAD — F 1429–1437.
+
+**(06/12): KHÓA GIÓNG LẠI + BÓNG TRỤC THEO PHÍA** (nhánh `claude/bong-truc-theo-phia`, nền `claude/v6-trien-khai`; ảnh mini panel trục A). Tick lại Khóa gióng → đầu
 trục về đường gióng gần nhất của các đầu cùng phía rồi khóa (`GridEndAlignment.Realign`); hàng "Bóng" Trên / Dưới (Trái / Phải) ở lớp ngoài panel = mọi trục cùng phía
 (`GridSystem.BubbleSides`, Core `GridBubbles`), ▸ Nâng cao gạt Cùng phía | Riêng (bóng riêng một trục). Bỏ ô "Bóng hai đầu" + ô chọn "Bóng trục" của panel. Spec grid-v2
 "Khóa gióng lại + bóng trục theo phía". Test 1915, build 2021 + 2025; chưa chạy AutoCAD — F 1424–1428.

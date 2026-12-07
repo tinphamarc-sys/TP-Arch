@@ -16,43 +16,158 @@ using TPArch.Core.Settings;
 namespace TPArch.Module.Project.Services
 {
     /// <summary>
-    /// Trục cos trên bản vẽ (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-4): mỗi trục = Polyline 2 đỉnh mang dữ liệu <see cref="LevelAxis"/> + ký hiệu cos (block cos của
-    /// tool, <see cref="ViewRenderer.CreateMark"/>) + chữ tên. Danh sách handle trong từ điển bản vẽ <see cref="LevelAxisRules.RegistryKey"/> — đổi Bảng cao độ chỉ mở đúng các
-    /// nét này (không duyệt cả Model — AGENTS mục 33). Người dùng dời / sửa tự do: tool chỉ cộng PHẦN CHÊNH cos khi tầng đổi (mục 29).
+    /// Trục cos trên bản vẽ (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-4 + V4-4b): mỗi trục = Polyline 2 đỉnh mang dữ liệu <see cref="LevelAxis"/> (dấu XData
+    /// <see cref="CarrierApp"/> để bộ đồng bộ nhận ra rẻ) + ký hiệu cos ở hai đầu — CÙNG block với ký hiệu cos triển khai (<see cref="LevelMarkTemplates"/>, thuộc tính COS + TEN, tên
+    /// dưới vạch; AGENTS mục 31), bật / tắt theo phía (<see cref="LevelAxisMarks"/>). Danh sách handle trong từ điển bản vẽ <see cref="LevelAxisRules.RegistryKey"/> — đổi Bảng cao độ
+    /// chỉ mở đúng các nét này (AGENTS mục 33). Người dùng dời / sửa tự do: tool chỉ cộng PHẦN CHÊNH cos khi tầng đổi, ký hiệu dời theo đầu nét (mục 29).
     /// </summary>
     internal static class LevelAxes
     {
-        /// <summary>Vẽ một trục cos (toạ độ thật). Trả mã nét.</summary>
-        public static ObjectId Create(Transaction tr, Database db, ProjectSettings settings, ViewRenderer views, LevelAxisDraft draft, double textHeight)
+        /// <summary>Dấu XData của nét trục cos (EditSync theo dõi grip / MOVE / STRETCH / COPY / ERASE — <see cref="EditSync.TrackCurves"/>).</summary>
+        public const string CarrierApp = "TPA_TRUC_COS";
+
+        /// <summary>Vẽ một trục cos (toạ độ thật) + ký hiệu theo phía. Trả mã nét.</summary>
+        public static ObjectId Create(Transaction tr, Database db, LevelAxisContext context, LevelAxisDraft draft)
         {
             LevelAxis axis = draft.Axis;
             var line = new Polyline(2);
             line.AddVertexAt(0, new Point2d(draft.Line.Start.X, draft.Line.Start.Y), 0, 0, 0);
             line.AddVertexAt(1, new Point2d(draft.Line.End.X, draft.Line.End.Y), 0, 0, 0);
             line.SetDatabaseDefaults(db);
-            line.LayerId = Layer(tr, db, settings, draft.IsZero ? LayerIds.Text : LayerIds.WallAxis);
+            line.LayerId = Layer(tr, db, context.Settings, draft.IsZero ? LayerIds.Text : LayerIds.WallAxis);
             ObjectId id = tr.AppendToCurrentSpace(db, line);
             line.SetByLayer();
-
-            ObjectId mark = views.CreateMark(MarkFor(axis), draft.MarkAt.ToPoint3d(), axis.Angle);
-            axis.Mark = mark.Handle.Value;
-
-            var text = new DBText { TextString = axis.Name, Height = textHeight, Position = draft.NameAt.ToPoint3d(), Rotation = axis.Angle };
-            text.SetDatabaseDefaults(db);
-            text.LayerId = Layer(tr, db, settings, LayerIds.Text);
-            ObjectId name = tr.AppendToCurrentSpace(db, text);
-            text.SetByLayer();
-            Fingerprints.Stamp(tr, text, axis.Id + ":name", BimKinds.LevelAxis);
-            axis.NameText = name.Handle.Value;
-
-            EnvelopeStore.Write(tr, line, LevelAxisRules.Serializer.Wrap(axis));
-            Fingerprints.Stamp(tr, line, axis.Id, BimKinds.LevelAxis);
+            axis.Store(draft.Line);
+            RefreshMarks(tr, db, context, line, axis);
             return id;
         }
 
-        /// <summary>Ký hiệu cos của trục: Đồng bộ → gắn tầng (chữ theo cos tầng); Riêng → cos tự do (Offset = cos tuyệt đối).</summary>
-        public static LevelMark MarkFor(LevelAxis axis) =>
-            axis.Synced ? new LevelMark { LevelId = axis.LevelId } : new LevelMark { LevelId = string.Empty, Offset = axis.Cos };
+        /// <summary>
+        /// Ký hiệu hai đầu theo dữ liệu: đầu bật → có ký hiệu (tạo mới tại đầu nét / đổi mẫu, chữ, tỷ lệ — GIỮ chỗ người dùng đã dời ký hiệu và thuộc tính); đầu tắt → xóa. Ghi dữ
+        /// liệu + vân tay nét. Nét phải mở ghi. <paramref name="keepUserErased"/>: ký hiệu người dùng đã tự xóa (ERASE) → đầu đó thành tắt riêng trục này (mục 29 — đồng bộ / ⟳ không
+        /// vẽ lại cái người dùng xóa); false khi người dùng vừa bấm bật trên mini panel.
+        /// </summary>
+        public static void RefreshMarks(Transaction tr, Database db, LevelAxisContext context, Polyline line, LevelAxis axis, bool keepUserErased = false)
+        {
+            Segment2 segment = LineOf(line);
+            string cos = LevelAxisRules.CosText(axis, context.Project.Levels);
+            double scale = context.Settings.DrawingScale > 0 ? context.Settings.DrawingScale : 100;
+            foreach (bool end in new[] { false, true })
+            {
+                BlockReference? mark = Open(tr, db, axis.MarkAt(end)) as BlockReference;
+                bool shows = LevelAxisMarks.Shows(axis, context.Look, segment, end);
+                if (shows && mark is null && axis.MarkAt(end) != 0 && keepUserErased)
+                {
+                    LevelAxisMarks.SetOwn(axis, context.Look, segment, true); // người dùng xóa ký hiệu → tắt riêng đầu này
+                    LevelAxisMarks.SetSide(axis, context.Look, segment, end, false);
+                    shows = false;
+                }
+
+                if (!shows)
+                {
+                    mark?.Erase();
+                    axis.SetMarkAt(end, 0);
+                    continue;
+                }
+
+                DeploySymbol symbol = LevelAxisMarks.Symbol(context.Look, axis, segment, end, cos, scale);
+                ObjectId blockId = TPArch.Cad.AutoCAD.Interop.SymbolBlocks.Ensure(tr, db, symbol, StandardLayer(tr, db, context.Settings, DeployLayers.Text));
+                Dictionary<string, string> values = LevelAxisMarks.Values(axis, cos);
+                if (mark is null)
+                {
+                    Vector2 at = end ? segment.End : segment.Start;
+                    mark = new BlockReference(new Point3d(at.X, at.Y, line.Elevation), blockId) { ScaleFactors = new Scale3d(scale), Rotation = Rotation(segment, axis) };
+                    mark.SetDatabaseDefaults(db);
+                    mark.LayerId = StandardLayer(tr, db, context.Settings, DeployLayers.Symbol);
+                    tr.AppendTo((BlockTableRecord)tr.GetObject(line.OwnerId, OpenMode.ForWrite), mark);
+                    mark.SetByLayer();
+                    ToolBlocks.SetAttributes(tr, mark, values);
+                    axis.SetMarkAt(end, mark.Handle.Value);
+                }
+                else
+                {
+                    bool changed = false;
+                    Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(tr, mark); // đọc TRƯỚC khi đổi block / tỷ lệ (mục 29)
+                    ObjectId current = ToolBlocks.DefinitionOf(mark);
+                    if (current != blockId && ToolBlocks.Is(((BlockTableRecord)tr.GetObject(current, OpenMode.ForRead)).Name, DeploySymbolKinds.Prefix(DeploySymbolKinds.Level)))
+                    {
+                        mark.BlockTableRecord = blockId; // đổi mẫu / lật phía — block người dùng thay (block động / block công ty) thì giữ, chỉ đổi chữ
+                        changed = true;
+                    }
+
+                    if (Math.Abs(mark.ScaleFactors.X - scale) > 1e-9 && Math.Abs(mark.ScaleFactors.X - mark.ScaleFactors.Y) < 1e-9)
+                    {
+                        mark.ScaleFactors = new Scale3d(scale); // đổi tỷ lệ bản vẽ — người dùng co giãn lệch X / Y thì giữ
+                        changed = true;
+                    }
+
+                    if (changed || !SameAttributes(tr, mark, values))
+                    {
+                        ToolBlocks.SetAttributes(tr, mark, values, moved); // chữ không đổi → không tạo lại thuộc tính (AGENTS mục 33)
+                    }
+                }
+
+                Fingerprints.Stamp(tr, mark, axis.Id + (end ? ":end" : ":start"), BimKinds.LevelAxis);
+            }
+
+            Write(tr, line, axis);
+            Fingerprints.Stamp(tr, line, axis.Id, BimKinds.LevelAxis);
+        }
+
+        /// <summary>Góc ký hiệu mới: theo hướng nét HIỆN TẠI (người dùng ROTATE nét — mục 29), chiều theo trục X của UCS lúc vẽ.</summary>
+        private static double Rotation(Segment2 line, LevelAxis axis)
+        {
+            Vector2 d = line.End - line.Start;
+            if (d.Length < Tolerance.Length)
+            {
+                return axis.Angle;
+            }
+
+            return d.Dot(Angles.Direction(axis.Angle)) < 0 ? d.Angle + Math.PI : d.Angle;
+        }
+
+        /// <summary>Thuộc tính của ký hiệu đang chèn đã đúng chữ (chỉ đọc).</summary>
+        private static bool SameAttributes(Transaction tr, BlockReference mark, IReadOnlyDictionary<string, string> values)
+        {
+            int found = 0;
+            foreach (ObjectId id in mark.AttributeCollection)
+            {
+                if (tr.GetObject(id, OpenMode.ForRead) is AttributeReference attribute && values.TryGetValue(attribute.Tag, out string? text))
+                {
+                    if (!string.Equals(attribute.TextString, text, StringComparison.Ordinal))
+                    {
+                        return false;
+                    }
+
+                    found++;
+                }
+            }
+
+            return found == values.Count;
+        }
+
+        /// <summary>
+        /// Trục vẽ trước 06/12 (ký hiệu KHCOS ở đầu cuối + chữ tên rời) → ký hiệu dùng chung: thêm luật phía giữ ký hiệu ở đầu cuối (<see cref="LevelAxisMarks.AdoptLegacy"/>), xóa
+        /// ký hiệu / chữ cũ, ghi hai đầu + dấu nét, vẽ ký hiệu mới. Trả true nếu đổi luật chung (bên gọi ghi <see cref="LevelAxisContext.Look"/>).
+        /// </summary>
+        public static bool Convert(Transaction tr, Database db, LevelAxisContext context, ObjectId id, LevelAxis axis)
+        {
+            if (!axis.Legacy)
+            {
+                return false;
+            }
+
+            var line = (Polyline)tr.GetObject(id, OpenMode.ForWrite, false, true);
+            bool lookChanged = axis.Mark != 0 && LevelAxisMarks.AdoptLegacy(axis, context.Look, LineOf(line));
+            Open(tr, db, axis.Mark)?.Erase();
+            Open(tr, db, axis.NameText)?.Erase();
+            axis.Mark = 0;
+            axis.NameText = 0;
+            axis.Store(LineOf(line));
+            RefreshMarks(tr, db, context, line, axis);
+            context.LookChanged |= lookChanged;
+            return lookChanged;
+        }
 
         public static LevelAxis? TryRead(Transaction tr, DBObject obj)
         {
@@ -65,7 +180,54 @@ namespace TPArch.Module.Project.Services
             return LevelAxisRules.IsLevelAxis(envelope) ? LevelAxisRules.Serializer.Unwrap(envelope!) : null;
         }
 
-        public static void Write(Transaction tr, Polyline line, LevelAxis axis) => EnvelopeStore.Write(tr, line, LevelAxisRules.Serializer.Wrap(axis));
+        /// <summary>Ghi dữ liệu trục + dấu XData (kèm handle ký hiệu — đọc được cả khi nét đã bị xóa, để dọn ký hiệu).</summary>
+        public static void Write(Transaction tr, Polyline line, LevelAxis axis)
+        {
+            EnvelopeStore.Write(tr, line, LevelAxisRules.Serializer.Wrap(axis));
+            MarkCarrier(tr, line, axis);
+        }
+
+        /// <summary>Hai đầu hiện tại của nét (đỉnh đầu / đỉnh cuối).</summary>
+        public static Segment2 LineOf(Polyline line)
+        {
+            if (line.NumberOfVertices < 1)
+            {
+                return new Segment2(Vector2.Zero, Vector2.Zero);
+            }
+
+            Point2d a = line.GetPoint2dAt(0);
+            Point2d b = line.GetPoint2dAt(line.NumberOfVertices - 1);
+            return new Segment2(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y));
+        }
+
+        /// <summary>Đặt đầu <paramref name="end"/> của nét tại <paramref name="point"/> (đỉnh đầu / cuối).</summary>
+        public static void SetEnd(Polyline line, bool end, Vector2 point) =>
+            line.SetPointAt(end ? line.NumberOfVertices - 1 : 0, new Point2d(point.X, point.Y));
+
+        /// <summary>Dời ký hiệu đầu <paramref name="end"/> theo đầu nét (chỉ khi ký hiệu còn nằm ở chỗ đầu cũ — người dùng đã dời ký hiệu đi chỗ khác thì giữ, mục 29).</summary>
+        public static void FollowEnd(Transaction tr, Database db, LevelAxis axis, bool end, Vector2 from, Vector2 to)
+        {
+            Vector2 d = to - from;
+            if (d.Length < Tolerance.Length || !(Open(tr, db, axis.MarkAt(end)) is BlockReference mark))
+            {
+                return;
+            }
+
+            if (new Vector2(mark.Position.X, mark.Position.Y).DistanceTo(from) < Tolerance.Length)
+            {
+                mark.TransformBy(Matrix3d.Displacement(new Vector3d(d.X, d.Y, 0))); // thuộc tính đi theo
+                Fingerprints.Stamp(tr, mark, axis.Id + (end ? ":end" : ":start"), BimKinds.LevelAxis);
+            }
+        }
+
+        /// <summary>Thiết lập chung của trục cos trong bản vẽ (chưa có → mặc định: tam giác, ký hiệu đầu trái).</summary>
+        public static LevelAxisLook ReadLook(Transaction tr, Database db) =>
+            EnvelopeStore.ReadNamed(tr, db, LevelAxisMarks.LookKey) is DataEnvelope envelope && envelope.Type == LevelAxisMarks.LookType
+                ? LevelAxisMarks.LookSerializer.Unwrap(envelope)
+                : new LevelAxisLook();
+
+        public static void WriteLook(Transaction tr, Database db, LevelAxisLook look) =>
+            EnvelopeStore.WriteNamed(tr, db, LevelAxisMarks.LookKey, LevelAxisMarks.LookSerializer.Wrap(look));
 
         /// <summary>Thêm nét vào danh sách của bản vẽ (bỏ handle đã xóa).</summary>
         public static void Register(Transaction tr, Database db, IEnumerable<ObjectId> ids)
@@ -90,10 +252,10 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>
-        /// Nét trục cos là bản COPY của người dùng (vân tay mang handle của nét gốc) → thành trục cos riêng của nó: mã mới, không giữ ký hiệu / chữ của bản gốc, vào danh sách
-        /// (theo Bảng cao độ như mọi trục). Gọi trước khi sửa (lệnh sửa, ⟳). Trả true nếu vừa nhận.
+        /// Nét trục cos là bản COPY của người dùng (vân tay mang handle của nét gốc) → thành trục cos riêng của nó: mã mới, vào danh sách. Ký hiệu chép cùng (nằm đúng đầu nét, trong
+        /// <paramref name="copied"/>) được nhận làm ký hiệu của bản chép; không có thì vẽ mới. Gọi trước khi sửa (lệnh sửa, đồng bộ). Trả true nếu vừa nhận.
         /// </summary>
-        public static bool AdoptCopy(Transaction tr, Database db, ObjectId id, LevelAxis axis)
+        public static bool AdoptCopy(Transaction tr, Database db, LevelAxisContext context, ObjectId id, LevelAxis axis, IReadOnlyCollection<ObjectId>? copied = null)
         {
             var line = (Polyline)tr.GetObject(id, OpenMode.ForRead);
             if (!(Fingerprints.Read(tr, line) is BimFingerprint stamped) || stamped.Handle == line.Handle.Value)
@@ -101,12 +263,29 @@ namespace TPArch.Module.Project.Services
                 return false;
             }
 
-            line.UpgradeOpen();
+            line = (Polyline)tr.GetObject(id, OpenMode.ForWrite, false, true); // layer khóa vẫn nhận được (UpgradeOpen ném eOnLockedLayer)
             axis.Id = Guid.NewGuid().ToString("D");
             axis.Mark = 0;
             axis.NameText = 0;
-            Write(tr, line, axis);
-            Fingerprints.Stamp(tr, line, axis.Id, BimKinds.LevelAxis);
+            Segment2 segment = LineOf(line);
+            foreach (bool end in new[] { false, true })
+            {
+                axis.SetMarkAt(end, 0);
+                Vector2 at = end ? segment.End : segment.Start;
+                foreach (ObjectId candidate in copied ?? Array.Empty<ObjectId>())
+                {
+                    if (!candidate.IsErased && tr.GetObject(candidate, OpenMode.ForRead) is BlockReference mark
+                        && new Vector2(mark.Position.X, mark.Position.Y).DistanceTo(at) < Tolerance.Length
+                        && Fingerprints.Read(tr, mark) is BimFingerprint print && print.Kind == BimKinds.LevelAxis && print.Handle != mark.Handle.Value)
+                    {
+                        axis.SetMarkAt(end, mark.Handle.Value);
+                        break;
+                    }
+                }
+            }
+
+            axis.Store(segment);
+            RefreshMarks(tr, db, context, line, axis);
             Register(tr, db, new[] { id });
             return true;
         }
@@ -126,69 +305,166 @@ namespace TPArch.Module.Project.Services
             return result;
         }
 
+        /// <summary>Hai đầu mọi trục cos (cho luật gióng) — đầu theo nét hiện tại.</summary>
+        public static List<LevelAxisEnds> Ends(Transaction tr, IEnumerable<(ObjectId Id, LevelAxis Axis)> axes) =>
+            axes.Select(a => new LevelAxisEnds(a.Axis.Id, LineOf((Polyline)tr.GetObject(a.Id, OpenMode.ForRead)), a.Axis.StartFree, a.Axis.EndFree)).ToList();
+
         /// <summary>
-        /// Bảng cao độ đổi → trục Đồng bộ dời đúng phần chênh cos (cả ký hiệu, chữ tên) và đổi tên chữ; trục Riêng / tầng đã xóa giữ nguyên. Trả số trục đã dời / đổi tên.
+        /// ⟳ / Bảng cao độ đổi: trục bản cũ chuyển sang ký hiệu dùng chung; trục Đồng bộ dời đúng phần chênh cos (cả ký hiệu) và đổi chữ cos / tên; trục Riêng / tầng đã xóa giữ nguyên.
+        /// Chỉ mở ghi trục có đổi (AGENTS mục 33). Trả số trục đã đổi.
         /// </summary>
-        public static int FollowAll(Transaction tr, Database db, ProjectModel project)
+        public static int FollowAll(Transaction tr, Database db, ProjectModel project, ProjectSettings settings)
         {
-            int changed = 0;
-            foreach ((ObjectId id, LevelAxis axis) in All(tr, db))
+            List<(ObjectId Id, LevelAxis Axis)> all = All(tr, db);
+            if (all.Count == 0)
             {
+                return 0;
+            }
+
+            var context = new LevelAxisContext(settings, project, ReadLook(tr, db));
+            int changed = 0;
+            foreach ((ObjectId id, LevelAxis axis) in all)
+            {
+                bool converted = axis.Legacy;
+                if (converted)
+                {
+                    Convert(tr, db, context, id, axis);
+                }
+
                 double shift = LevelAxisRules.Follow(axis, project.Levels, out string? name);
                 if (Math.Abs(shift) < Tolerance.Length && name is null)
                 {
+                    if (!converted && WrongScale(tr, db, axis, settings))
+                    {
+                        RefreshMarks(tr, db, context, (Polyline)tr.GetObject(id, OpenMode.ForWrite, false, true), axis, keepUserErased: true); // đổi tỷ lệ bản vẽ → ký hiệu theo cỡ mới
+                        converted = true;
+                    }
+
+                    changed += converted ? 1 : 0;
                     continue;
                 }
 
-                Shift(tr, db, id, axis, shift, name);
+                Shift(tr, db, context, id, axis, shift, name);
                 changed++;
+            }
+
+            if (context.LookChanged)
+            {
+                WriteLook(tr, db, context.Look);
             }
 
             return changed;
         }
 
-        /// <summary>Dời nét + ký hiệu + chữ tên theo hướng "lên" của trục <paramref name="shift"/> mm, đổi chữ tên (null = giữ); ghi lại dữ liệu (cos, tên).</summary>
-        public static void Shift(Transaction tr, Database db, ObjectId id, LevelAxis axis, double shift, string? name)
+        /// <summary>Ký hiệu của trục đang chèn khác tỷ lệ bản vẽ (chỉ đọc — không mở ghi trục không đổi, AGENTS mục 33).</summary>
+        private static bool WrongScale(Transaction tr, Database db, LevelAxis axis, ProjectSettings settings)
+        {
+            double scale = settings.DrawingScale > 0 ? settings.DrawingScale : 100;
+            foreach (long handle in new[] { axis.StartMark, axis.EndMark })
+            {
+                if (handle != 0 && db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased
+                    && tr.GetObject(id, OpenMode.ForRead) is BlockReference mark && Math.Abs(mark.ScaleFactors.X - mark.ScaleFactors.Y) < 1e-9
+                    && Math.Abs(mark.ScaleFactors.X - scale) > 1e-9)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Dời nét + ký hiệu theo hướng "lên" của trục <paramref name="shift"/> mm, đổi tên (null = giữ); cập nhật chữ ký hiệu, ghi lại dữ liệu (cos, tên, hai đầu).</summary>
+        public static void Shift(Transaction tr, Database db, LevelAxisContext context, ObjectId id, LevelAxis axis, double shift, string? name)
         {
             var line = (Polyline)tr.GetObject(id, OpenMode.ForWrite, false, true); // layer khóa vẫn dời được (⟳ không hỏng vì một layer khóa)
-            Vector2 up = UpOf(line, axis) * shift;
-            Matrix3d move = Matrix3d.Displacement(new Vector3d(up.X, up.Y, 0));
             if (Math.Abs(shift) >= Tolerance.Length)
             {
+                Vector2 up = UpOf(line, axis) * shift;
+                Matrix3d move = Matrix3d.Displacement(new Vector3d(up.X, up.Y, 0));
                 line.TransformBy(move);
-                if (Open(tr, db, axis.Mark) is BlockReference mark)
+                foreach (bool end in new[] { false, true })
                 {
-                    mark.TransformBy(move); // block có thuộc tính: TransformBy để thuộc tính đi theo (mục 29)
-                    if (ViewReader.TryReadMark(tr, mark) is LevelMark data && !string.IsNullOrEmpty(data.Id))
-                    {
-                        Fingerprints.Stamp(tr, mark, data.Id, BimKinds.LevelMark); // tool dời → vân tay mới (không bị coi là đối tác sửa ở lần ⟳ sau)
-                    }
+                    (Open(tr, db, axis.MarkAt(end)) as BlockReference)?.TransformBy(move); // block có thuộc tính: TransformBy để thuộc tính đi theo (mục 29)
                 }
+
+                axis.Cos += shift;
             }
 
-            if (Open(tr, db, axis.NameText) is DBText text)
-            {
-                if (Math.Abs(shift) >= Tolerance.Length)
-                {
-                    text.TransformBy(move);
-                }
-
-                if (name != null)
-                {
-                    text.TextString = name;
-                }
-
-                Fingerprints.Stamp(tr, text, axis.Id + ":name", BimKinds.LevelAxis);
-            }
-
-            axis.Cos += shift;
             if (name != null)
             {
                 axis.Name = name;
             }
 
-            Write(tr, line, axis);
-            Fingerprints.Stamp(tr, line, axis.Id, BimKinds.LevelAxis);
+            axis.Store(LineOf(line));
+            RefreshMarks(tr, db, context, line, axis, keepUserErased: true);
+        }
+
+        /// <summary>Nét trục cos vừa bị xóa → xóa ký hiệu (và chữ bản cũ) đi kèm — handle đọc từ dấu XData của nét (dictionary của nét đã xóa không chắc đọc được).</summary>
+        public static int EraseParts(Transaction tr, Database db, DBObject erased)
+        {
+            var handles = new List<long>();
+            using (ResultBuffer? data = erased.GetXDataForApplication(CarrierApp))
+            {
+                foreach (TypedValue value in data?.AsArray() ?? Array.Empty<TypedValue>())
+                {
+                    if (value.TypeCode == (short)DxfCode.ExtendedDataAsciiString && value.Value is string text
+                        && long.TryParse(text, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out long handle))
+                    {
+                        handles.Add(handle);
+                    }
+                }
+            }
+
+            // Mục đầu = handle của chính nét lúc tool ghi: khác → nét là bản chép / dán từ bản vẽ khác (handle trỏ đối tượng khác) — không xóa gì.
+            if (handles.Count == 0 || handles[0] != erased.Handle.Value)
+            {
+                return 0;
+            }
+
+            int count = 0;
+            foreach (long handle in handles.Skip(1))
+            {
+                if (Open(tr, db, handle) is Entity part && (part is BlockReference || part is DBText)
+                    && Fingerprints.Read(tr, part) is BimFingerprint print && (print.Kind == BimKinds.LevelAxis || print.Kind == BimKinds.LevelMark))
+                {
+                    part.Erase();
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        /// Dấu nét trục cos (XData: cờ + handle chính nét + handle ký hiệu đầu / cuối + ký hiệu / chữ bản cũ) — bộ đồng bộ nhận ra bằng XData, không mở dictionary; nét bị xóa vẫn đọc được handle.
+        /// </summary>
+        public static void MarkCarrier(Transaction tr, Entity entity, LevelAxis axis)
+        {
+            SymbolTables.EnsureRegApp(tr, entity.Database, CarrierApp);
+            var values = new List<TypedValue>
+            {
+                new TypedValue((int)DxfCode.ExtendedDataRegAppName, CarrierApp),
+                new TypedValue((int)DxfCode.ExtendedDataInteger16, 1),
+            };
+            values.AddRange(new[] { entity.Handle.Value }.Concat(new[] { axis.StartMark, axis.EndMark, axis.Mark, axis.NameText }.Where(h => h != 0))
+                .Select(h => new TypedValue((int)DxfCode.ExtendedDataAsciiString, h.ToString("X", CultureInfo.InvariantCulture))));
+            using (var buffer = new ResultBuffer(values.ToArray()))
+            {
+                entity.XData = buffer;
+            }
+        }
+
+        public static bool IsCarrier(DBObject? obj)
+        {
+            if (!(obj is Polyline))
+            {
+                return false;
+            }
+
+            using (ResultBuffer? data = obj.GetXDataForApplication(CarrierApp))
+            {
+                return data != null;
+            }
         }
 
         /// <summary>
@@ -196,16 +472,12 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         private static Vector2 UpOf(Polyline line, LevelAxis axis)
         {
-            if (line.NumberOfVertices >= 2)
+            Segment2 s = LineOf(line);
+            Vector2 d = s.End - s.Start;
+            if (d.Length > Tolerance.Length)
             {
-                Point2d a = line.GetPoint2dAt(0);
-                Point2d b = line.GetPoint2dAt(line.NumberOfVertices - 1);
-                var d = new Vector2(b.X - a.X, b.Y - a.Y);
-                if (d.Length > Tolerance.Length)
-                {
-                    Vector2 n = new Vector2(-d.Y, d.X) / d.Length;
-                    return n.Dot(axis.Up) < 0 ? n * -1 : n;
-                }
+                Vector2 n = new Vector2(-d.Y, d.X) / d.Length;
+                return n.Dot(axis.Up) < 0 ? n * -1 : n;
             }
 
             return axis.Up;
@@ -253,5 +525,37 @@ namespace TPArch.Module.Project.Services
         }
 
         private static ObjectId Layer(Transaction tr, Database db, ProjectSettings settings, string id) => SymbolTables.EnsureLayer(tr, db, settings.GetLayer(id));
+
+        /// <summary>Layer chuẩn bảng ⚙ Tiêu chuẩn cho vai trò ký hiệu / chữ — chưa có thì CÙNG layer TPA_TK_* bộ triển khai dùng (ký hiệu cos hai nơi không lệch layer — mục 31).</summary>
+        private static ObjectId StandardLayer(Transaction tr, Database db, ProjectSettings settings, string role)
+        {
+            if (DeployLayers.SettingsLayerFor(role) is string id && settings.FindLayer(id) is LayerDefinition definition)
+            {
+                return SymbolTables.EnsureLayer(tr, db, definition);
+            }
+
+            DeployLayerStyle style = DeployLayers.For(role);
+            return SymbolTables.EnsureLayer(tr, db, style.Name, style.Color);
+        }
+    }
+
+    /// <summary>Đầu vào chung khi vẽ ký hiệu trục cos trong một giao dịch (đọc một lần cho cả lệnh — AGENTS mục 33).</summary>
+    internal sealed class LevelAxisContext
+    {
+        public LevelAxisContext(ProjectSettings settings, ProjectModel project, LevelAxisLook look)
+        {
+            Settings = settings;
+            Project = project;
+            Look = look;
+        }
+
+        public ProjectSettings Settings { get; }
+
+        public ProjectModel Project { get; }
+
+        public LevelAxisLook Look { get; }
+
+        /// <summary>Luật chung vừa đổi (bên gọi ghi lại <see cref="Look"/>).</summary>
+        public bool LookChanged { get; set; }
     }
 }
