@@ -4,7 +4,7 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (07/12): V5 — TEMPLATE DỰ ÁN** (nhánh `claude/v5-template-du-an`, PR #PRNUM — XẾP CHỒNG trên `claude/truc-cos-dong-bo` PR #84 ← PR #83: merge #83 → #84 → V5;
+**Mới nhất (07/12): V5 — TEMPLATE DỰ ÁN** (nhánh `claude/v5-template-du-an`, PR #85 — XẾP CHỒNG trên `claude/truc-cos-dong-bo` PR #84 ← PR #83: merge #83 → #84 → V5;
 người dùng: "làm tiếp các kế hoạch V"). Người dùng chốt 4 câu (spec free-drawing mục "V5" — bảng V5-1 → V5-4 + phần AI tự chốt + "Kết quả V5"): template nằm TRÊN MÁY, danh sách trên
 tab Dự án (bấm tên → bảng tick nhóm → Nạp); nhóm thứ 8 "Bảng cao độ" bỏ tick sẵn; kiểu trùng mã lấy template, kiểu khác của bản vẽ giữ; thư viện trên máy đi theo nhóm, chỉ THÊM.
 Đã làm: Core `Project/ProjectTemplates` (8 nhóm, danh sách bản ghi ĐÓNG — bản ghi riêng từng file / thông tin dự án / lưới không vào template; gộp theo mã; `Defaults` = Gốc; bản sao

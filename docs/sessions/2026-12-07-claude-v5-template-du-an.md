@@ -1,6 +1,6 @@
 # 2026-12-07 — Claude Code (Opus 5.5) — V5: Template dự án
 
-Nhánh / PR: `claude/v5-template-du-an` (xếp chồng trên `claude/truc-cos-dong-bo` PR #84 ← `claude/vien-bao-cot` PR #83), PR #PRNUM
+Nhánh / PR: `claude/v5-template-du-an` (xếp chồng trên `claude/truc-cos-dong-bo` PR #84 ← `claude/vien-bao-cot` PR #83), PR #85
 
 ## Người dùng yêu cầu
 - "làm tiếp các kế hoạch V" — chặng kế theo lộ trình spec `ui/free-drawing.md` mục 8 là V5 (Dự án: thông tin tùy chọn + Template dự án, câu 5 "tick nhóm rồi đè").
