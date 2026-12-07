@@ -4,7 +4,19 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (07/12): TRỤC COS ĐỒNG BỘ MỌI NƠI** (nhánh `claude/truc-cos-dong-bo`, PR #84 — XẾP CHỒNG trên `claude/vien-bao-cot` PR #83: merge #83 trước; ảnh mini panel
+**Mới nhất (07/12): V5 — TEMPLATE DỰ ÁN** (nhánh `claude/v5-template-du-an`, PR #PRNUM — XẾP CHỒNG trên `claude/truc-cos-dong-bo` PR #84 ← PR #83: merge #83 → #84 → V5;
+người dùng: "làm tiếp các kế hoạch V"). Người dùng chốt 4 câu (spec free-drawing mục "V5" — bảng V5-1 → V5-4 + phần AI tự chốt + "Kết quả V5"): template nằm TRÊN MÁY, danh sách trên
+tab Dự án (bấm tên → bảng tick nhóm → Nạp); nhóm thứ 8 "Bảng cao độ" bỏ tick sẵn; kiểu trùng mã lấy template, kiểu khác của bản vẽ giữ; thư viện trên máy đi theo nhóm, chỉ THÊM.
+Đã làm: Core `Project/ProjectTemplates` (8 nhóm, danh sách bản ghi ĐÓNG — bản ghi riêng từng file / thông tin dự án / lưới không vào template; gộp theo mã; `Defaults` = Gốc; bản sao
+lưu khôi phục đúng), thẻ **Template dự án** trên tab Dự án (Lưu / Nhập / Gốc, danh sách + icon Xuất / Xóa, dòng "Trước lần nạp"), bảng tick `TemplateGroupsDialog`, lệnh
+`TPA_TEMPLATE_SAVE` + `TPA_PROJECT_IMPORT / _EXPORT / _RESET` (giữ tên; file .tpaproj cũ vẫn nhập được). Nạp KHÔNG vẽ lại, chỉ ghi bản ghi đổi trong một giao dịch, tự sao lưu trước.
+Test 2005, build 2021 + 2025. **CHƯA chạy trong AutoCAD** (bảng giữa màn hình + hộp chọn file không chạy được bằng script) — F 1450–1462. Để sau: phím tắt / thói quen cá nhân không
+còn đi theo file; mẫu ký hiệu gắn dự án (`LevelMarkerBlock`, `SectionCutBlock`) chưa theo template; bản sao lưu cũ không tự dọn.
+**Việc tiếp theo (chặng V còn lại, mỗi chặng hỏi người dùng từng câu trước khi viết spec):** V7 chuẩn hóa mở rộng (xref / block / nét CAD — câu còn mở: block sửa bằng BEDIT hay
+REFEDIT) → V8 chú thích (Cos / Dim / Tag / Ký hiệu, thư viện pick mẫu CAD) → V9 Thống kê / Xuất bản (khung tên lấy thông tin dự án) / Đối tác; V2b từ khóa `[Lưới/Nét]` (chờ thử chữ
+có dấu trong AutoCAD). Còn chờ người dùng trả lời: PR #83 cột đẩy CẢ cạnh viền hay chỉ phình quanh cột; mẫu ký hiệu trục cos và mẫu của bộ triển khai chung hay độc lập.
+
+**(07/12): TRỤC COS ĐỒNG BỘ MỌI NƠI** (nhánh `claude/truc-cos-dong-bo`, PR #84 — XẾP CHỒNG trên `claude/vien-bao-cot` PR #83: merge #83 trước; ảnh mini panel
 Trục cos "khi đổi mẫu thì báo lỗi sửa" + "chưa chuẩn hóa layer"; lời người dùng: "fix lỗi sau đó đồng bộ về mọi mặt trục cote này với trục cote triển khai phòng nhanh và toàn bộ
 tool liên quan tới trục cote"). **Gốc lỗi** (tái hiện trong AutoCAD thử riêng): thuộc tính đã xóa còn trong `AttributeCollection` → `eWasErased` ở lần sửa / đồng bộ kế sau khi đổi
 mẫu → `ToolBlocks.LiveAttributes` / `SameAttributes` + test quét `AttributeLoopRepoTests` (bài học pitfalls 07/12). **Đồng bộ** (spec free-drawing "Trục cos đồng bộ mọi nơi", bảng so

@@ -19,7 +19,8 @@
 | Bảng lệnh → chỗ bấm | Core `TPArch.Core.Palette.CommandPlacements` (`Buttons` + `Elsewhere`), test `CommandPlacementsTests` / `CommandPlacementsRepoTests` | spec `ui/free-drawing.md` mục 7 |
 | Tab ghép (Vẽ, Triển khai, Thống kê) | Host `PaletteHost.ComposedTabs` + UI `TPArch.UI.Shell.CommandBar` | spec `ui/free-drawing.md` "Kết quả V2" |
 | Khối (phần có danh sách trên tab ghép: Mẫu phòng, Mặt bằng theo kịch bản, Ký hiệu cos / tag) | `PaletteSectionRegistration`, `ITpaHost.AddPaletteSection` | spec `ui/free-drawing.md` "Kết quả V2" |
-| Hồ sơ dự án (lưu / nạp) | `ProjectPackage` | spec `project/project-package.md` |
+| Hồ sơ dự án (lưu / nạp) | `ProjectPackage` | spec `project/project-package.md` — từ V5 (07/12) là **template dự án** |
+| Template dự án (lưu, nạp tick nhóm, Gốc, "Trước lần nạp") | Core `ProjectTemplates`, `TemplateGroups`; module `ProjectTemplateLibrary` | spec `ui/free-drawing.md` mục "V5" |
 | Tầng | `BuildingLevel` | Core `Project/`, lệnh `TPA_LEVELS_FORM` |
 | Tầng đang vẽ (ô đầu palette BỎ ở V2 — tầng gán khi cần, ADR-0025) | `CurrentLevel` (module), chip đầu palette | spec `project/working-level.md`; lệnh `TPA_LEVEL_UP` / `TPA_LEVEL_DOWN` (LT / XT) BỎ ở V4 |
 | Cos, cao độ, ký hiệu cos | `LevelMark` (ký hiệu), cao độ tầng `BuildingLevel` | lệnh `TPA_LEVELMARK` |

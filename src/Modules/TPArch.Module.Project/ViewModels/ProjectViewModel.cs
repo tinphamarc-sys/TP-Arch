@@ -50,9 +50,7 @@ namespace TPArch.Module.Project.ViewModels
 
             SaveCommand = new RelayCommand(Save, () => _isDirty);
             EditLevelsCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelsForm));
-            ExportPackageCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.PackageExport));
-            ImportPackageCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.PackageImport));
-            ResetDefaultsCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.ResetDefaults));
+            Templates = new TemplateLibraryViewModel(_commands);
             GridQuickCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridQuick));
             GridFromCurvesCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridFromCurves));
             LevelAxisCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelAxis));
@@ -225,14 +223,8 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand EditLevelsCommand { get; }
 
-        /// <summary>Lưu hồ sơ dự án (.tpaproj) — mọi thiết lập + thư viện cá nhân.</summary>
-        public ICommand ExportPackageCommand { get; }
-
-        /// <summary>Nạp hồ sơ dự án (.tpaproj) — máy khác có đủ thiết lập như máy đã lưu.</summary>
-        public ICommand ImportPackageCommand { get; }
-
-        /// <summary>⚙ Tiêu chuẩn + kịch bản bản vẽ về mặc định của tool (tự sao lưu trước).</summary>
-        public ICommand ResetDefaultsCommand { get; }
+        /// <summary>Template dự án trên máy (V5): danh sách + Lưu / Nhập / Gốc / Trước lần nạp.</summary>
+        public TemplateLibraryViewModel Templates { get; }
 
         /// <summary>Vẽ lưới: bảng gọn → bấm điểm gốc → một lưới riêng (V4-2).</summary>
         public ICommand GridQuickCommand { get; }

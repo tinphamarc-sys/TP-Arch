@@ -258,6 +258,60 @@ từng câu; AI tự chốt theo AGENTS mục 31 (ký hiệu đồng bộ + cùn
 | Trích đoạn nhanh | 2 góc → điểm đặt; tỷ lệ = trích đoạn gần nhất trong bản vẽ (chưa có: mặt bằng ÷ 4), ký hiệu tự đánh số; đổi ở mini panel khung tên |
 | Để chặng sau | Gõ Q / số mặt bằng là chữ (không bấm chuột được như từ khóa); mặt bằng quét xoay góc (chỉ khung thẳng theo WCS); nét CAD đối tác chỉ có tường + cột (dầm / sàn chưa); đường cắt gãy qua nhiều mặt bằng khác gốc lấy gốc của mặt bằng chứa điểm đầu; panel Thiết lập bộ chưa có xem trước hình (xem thẳng trên bản vẽ) |
 
+### V5 — Dự án: thông tin tùy chọn + Template dự án (07/12)
+
+Người dùng chốt thêm 4 câu (07/12, hỏi từng câu):
+
+| # | Câu hỏi | Người dùng chọn |
+| --- | --- | --- |
+| V5-1 | Template lưu ở đâu, nạp thế nào | **Danh sách trên tab Dự án**: template nằm TRÊN MÁY (`%AppData%\TPArch\Templates\<tên>.tpaproj`), bản vẽ nào cũng thấy; bấm tên → bảng tick nhóm → Nạp (2 click, như Lưới đã lưu). Icon Nhập / Xuất file để mang sang máy khác |
+| V5-2 | Bảng cao độ có theo template không | **Có, nhóm riêng thứ 8, BỎ TICK sẵn**. Lưới không theo template (đã có Lưới đã lưu) |
+| V5-3 | Kiểu (tường, cửa, cấu kiện) của B khi nạp | **Giữ hết kiểu của B**: kiểu TRÙNG MÃ lấy số của template; mọi kiểu khác của B giữ nguyên; kiểu mới của template thêm vào cuối |
+| V5-4 | Thư viện trên máy (ký hiệu tự vẽ, block cửa, đồ nội thất, mẫu phòng) | **Đi theo nhóm, chỉ THÊM**: file / mục máy chưa có thì thêm, file / mục trùng tên trên máy giữ nguyên — không ghi đè, không hỏi thêm |
+
+AI tự chốt (theo định lý + "tận dụng cái đã làm"; người dùng đổi ý → sửa Core `ProjectTemplates`):
+
+- **Cùng định dạng file `.tpaproj`** của Hồ sơ dự án cũ (`ProjectPackage`) — file hồ sơ xuất trước bản này vẫn nhập được (chỉ phần thuộc 8 nhóm được nạp). Lệnh giữ tên
+  `TPA_PROJECT_EXPORT / _IMPORT / _RESET`, thêm `TPA_TEMPLATE_SAVE`.
+- **Danh sách bản ghi ĐÓNG** (`ProjectTemplates.RecordKeys`): template chỉ mang ⚙ Tiêu chuẩn, 5 bộ kiểu, lanh tô, kịch bản, bảng cao độ. Bản ghi riêng từng file (mặt bằng
+  đã quét, trục cos, chuẩn hóa xref, bộ dữ liệu chung, nền đối tác, block nhóm…), thông tin dự án, lưới, hình đã vẽ KHÔNG BAO GIỜ vào template.
+- **8 nhóm → thứ nằm trong nhóm**:
+
+  | Nhóm (chữ trên bảng) | Trong ⚙ Tiêu chuẩn / bản vẽ | Thư viện trên máy (chỉ thêm) |
+  | --- | --- | --- |
+  | Layer, nét | bảng layer | — |
+  | Vật liệu, hatch | bảng vật liệu (+ vật liệu đã thấy) | — |
+  | Chữ, dim, tỷ lệ | tỷ lệ bản vẽ, cao chữ, kiểu dim, sai số lưới | — |
+  | Ký hiệu, tag, đặt tên | ký hiệu tag, quy tắc đặt tên | `Symbols\` (ký hiệu cos, tag, ký hiệu triển khai tự vẽ) |
+  | Kiểu tường, cửa, cấu kiện | loại cửa + kiểu tường / cửa / cột / dầm / sàn + lanh tô | `DoorLibrary\`, `Furniture\` |
+  | Mẫu triển khai | kịch bản mặt bằng (trùng TÊN lấy template) + cấu tạo sàn / trần mặc định | `RoomDeploy\` (mẫu phòng, mẫu ghi chú) |
+  | Khung tên | đơn vị thiết kế, người vẽ, logo… | — |
+  | Bảng cao độ (bỏ tick sẵn) | tầng + cao tường mặc định, cao dầm mặc định | — |
+
+- Mọi danh sách theo CÙNG luật V5-3: mục trùng mã (layer, vật liệu, kiểu…) lấy template, mục khác của bản vẽ giữ, mục mới thêm cuối. Nạp nhóm Kiểu mà KHÔNG tick Vật liệu →
+  vật liệu kiểu cần mà bản vẽ chưa có vẫn được thêm (không ghi đè vật liệu đang có) — kiểu không bị thiếu vật liệu.
+- **Bảng cao độ**: tầng trùng TÊN giữ mã + tỷ lệ riêng của bản vẽ (đối tượng đang gắn tầng đó không rời tầng); tầng bản vẽ có mà template không có → bỏ (đối tượng thành tự do,
+  như xóa tầng ở Bảng cao độ) — vì vậy nhóm này bỏ tick sẵn.
+- **Lưu template tự đủ**: bản vẽ đang dùng mặc định (chưa lưu ⚙ Tiêu chuẩn / kiểu) → template vẫn ghi đủ thứ đang thấy, nạp ở máy khác ra đúng như lúc lưu.
+- **Gốc** = cùng bảng tick nhóm với "template dựng sẵn" là thiết lập gốc của tool (`ProjectTemplates.Defaults`) — trước đây Gốc xóa cả ⚙ Tiêu chuẩn + kịch bản, nay chọn được nhóm.
+- **Tự sao lưu trước mỗi lần ghi** → `%AppData%\TPArch\Backups`; tab có dòng **"Trước lần nạp · ngày giờ"**: bấm = khôi phục ĐÚNG thiết lập lúc đó (không gộp — kiểu / tầng
+  template vừa thêm biến mất). Bản sao lưu của BẢN VẼ KHÁC (so tên file) thì nạp như template thường, không xóa gì.
+- **Tick nhớ trên máy** (mục 22) theo nhóm BỎ tick (`project.template.off`; lần đầu: tick hết trừ Bảng cao độ); khôi phục bản sao lưu luôn tick hết, không nhớ.
+- Nạp KHÔNG vẽ lại gì (câu 5, mục 33): chỉ ghi các bản ghi thật sự đổi trong MỘT giao dịch (một bước UNDO); nhóm tick mà bản vẽ đã đúng → "không có gì đổi". Thông tin dự án
+  đang gõ dở trên tab giữ nguyên.
+- Lưu trùng tên = thay (bản cũ vào Thùng rác Windows); xóa template = vào Thùng rác; nhập file trùng tên template đang có → "Tên (2)", không ghi đè.
+- Thẻ Thông tin dự án ghi chữ mờ "Tùy chọn" (không điền vẫn vẽ được — mục 34).
+
+**Kết quả V5 (07/12, nhánh `claude/v5-template-du-an`, nền PR #84):**
+
+| Phần | Đã làm |
+| --- | --- |
+| Luật (Core) | `Project/ProjectTemplates.cs`: `TemplateGroups`, `Create` (template / bản sao lưu từ bản vẽ), `Defaults` (Gốc), `Describe` (nhóm + tóm tắt cho bảng), `Apply` (→ các bản ghi phải ghi), `MergeLevels`, `MergeLibraryFile` (chỉ thêm), `UniqueName`, `Ticked`. Test `ProjectTemplatesTests` |
+| Tab Dự án | Thẻ **Template dự án**: nút chính **Lưu**, **Nhập**, **Gốc**; danh sách TEMPLATE ĐÃ LƯU (bấm thẻ = nạp; icon Xuất, icon Xóa); dòng "Trước lần nạp". `TemplateLibraryViewModel`, `Services/ProjectTemplateLibrary` (chỉ đọc tên + ngày file) |
+| Bảng tick nhóm | `Views/TemplateGroupsDialog` (bảng giữa màn hình, chân bảng chuẩn): mỗi nhóm một ô tick + tóm tắt ("12 layer", "9 kiểu · 3 block thư viện", "3 tầng · ±0.000 → +6.600"…); chưa tick nhóm nào → "Tick ít nhất một nhóm" |
+| Lệnh | `TPA_TEMPLATE_SAVE` (hỏi tên, Enter = tên dự án / tên file), `TPA_PROJECT_IMPORT` (dòng vừa bấm; gõ lệnh / Nhập → chọn file, thêm vào danh sách rồi nạp), `TPA_PROJECT_EXPORT` (dòng vừa bấm → file; gõ lệnh → template của bản vẽ đang mở), `TPA_PROJECT_RESET` |
+| Để sau | Phím tắt / thói quen cá nhân (`shortcuts.json`, `commands.json`, `state.json`) không còn đi theo file — muốn chuyển máy thì chép thư mục `%AppData%\TPArch`; mẫu ký hiệu cos / ký hiệu cắt gắn với dự án (`ProjectModel.LevelMarkerBlock`, `SectionCutBlock`) chưa theo template; chưa có xem trước nội dung từng nhóm; bản sao lưu cũ không tự dọn |
+
 ## 5. Ràng buộc phải gỡ (V1) — đã tìm 06/12
 
 | Chỗ (module) | Đang chặn | Sau V1 |

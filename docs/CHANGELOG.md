@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Template dự án** (tab Dự án, thay "Hồ sơ dự án"): bấm **Lưu** để giữ thiết lập của bản vẽ (layer, vật liệu, chữ / dim, ký hiệu, kiểu tường / cửa / cấu kiện, mẫu triển khai, khung tên, bảng cao độ) thành một template trên máy; ở bản vẽ khác bấm tên template → tick nhóm muốn lấy → **Nạp**. Nhóm không tick và kiểu riêng của bản vẽ giữ nguyên; hình đã vẽ chỉ đổi khi bấm ⟳.
+- Nút **Gốc** nay cũng chọn được nhóm; dòng **"Trước lần nạp"** trả thiết lập về đúng lúc trước khi nạp. Icon Nhập / Xuất để mang template sang máy khác (file hồ sơ .tpaproj cũ vẫn nhập được).
 - Sửa: đổi **Mẫu ký hiệu trục cos** xong thì lần sửa / kéo kế tiếp báo "Lỗi khi sửa trục cos" / "Lỗi khi đồng bộ trục cos".
 - **Trục cos đồng bộ mọi nơi**: nét ±0.000 nay cùng layer trục với các tầng khác (bản vẽ cũ tự chuyển khi ⟳); ký hiệu cos trên mặt cắt / mặt đứng công trình dùng chung ký hiệu với trục cos và mặt cắt phòng.
 - Một **mẫu ký hiệu cos** cho cả bản vẽ: đổi Tam giác / Tròn chia 4 ở trục cos hoặc ở ký hiệu cos của mặt cắt phòng → trục cos, mọi bộ triển khai, mặt cắt công trình cùng đổi (ký hiệu đang "Riêng" giữ nguyên).

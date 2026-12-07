@@ -104,10 +104,13 @@ namespace TPArch.Core.Persistence
     {
         public const string Extension = ".tpaproj";
 
-        public const string FileFilter = "Hồ sơ dự án TP-Arch (*.tpaproj)|*.tpaproj";
+        public const string FileFilter = "Template dự án TP-Arch (*.tpaproj)|*.tpaproj";
 
         /// <summary>Thư mục sao lưu tự động trong %AppData%\TPArch (không đưa vào hồ sơ).</summary>
         public const string BackupFolder = "Backups";
+
+        /// <summary>Thư mục template dự án trên máy trong %AppData%TPArch (V5) — không đưa vào hồ sơ / bản sao lưu (mỗi template đã là một hồ sơ).</summary>
+        public const string TemplateFolder = "Templates";
 
         /// <summary>File nhớ thư mục xuất / nạp hồ sơ gần nhất trong %AppData%\TPArch (riêng từng máy, không đưa vào hồ sơ).</summary>
         public const string RecentFolderFile = "recent-folder.txt";
@@ -145,6 +148,7 @@ namespace TPArch.Core.Persistence
         {
             string path = Normalize(relativePath);
             return IsSafeRelativePath(path) && !path.StartsWith(BackupFolder + "/", StringComparison.OrdinalIgnoreCase)
+                && !path.StartsWith(TemplateFolder + "/", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(path, RecentFolderFile, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -175,12 +179,12 @@ namespace TPArch.Core.Persistence
             }
             catch (Exception ex) when (!(ex is InvalidDataException))
             {
-                throw new InvalidDataException("File không phải hồ sơ dự án TP-Arch (đọc không được).", ex);
+                throw new InvalidDataException("File không phải template TP-Arch (đọc không được).", ex);
             }
 
             if (package is null || !string.Equals(package.Format, ProjectPackage.FormatName, StringComparison.Ordinal))
             {
-                throw new InvalidDataException("File không phải hồ sơ dự án TP-Arch.");
+                throw new InvalidDataException("File không phải template TP-Arch.");
             }
 
             if (package.Version > ProjectPackage.CurrentVersion)

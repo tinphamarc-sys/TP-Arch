@@ -45,6 +45,7 @@ namespace TPArch.Core.Tests.Persistence
         [InlineData("DoorLibrary/cua.json", true)]
         [InlineData("Grids\\grid-templates.json", true)]
         [InlineData("Backups/A.tpaproj", false)]
+        [InlineData("Templates/A.tpaproj", false)]
         [InlineData("recent-folder.txt", false)]
         [InlineData("../evil.dll", false)]
         [InlineData("C:/Windows/x.dll", false)]

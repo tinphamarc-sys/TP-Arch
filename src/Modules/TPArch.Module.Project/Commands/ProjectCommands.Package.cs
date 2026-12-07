@@ -10,38 +10,86 @@ using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
+using TPArch.Core.Settings;
 using TPArch.Module.Project.Services;
+using TPArch.Module.Project.ViewModels;
+using TPArch.Module.Project.Views;
+using TPArch.UI.Feedback;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace TPArch.Module.Project.Commands
 {
+    /// <summary>Template tab Dự án vừa bấm (dòng danh sách / dòng "Trước lần nạp") — lệnh nạp / xuất lấy một lần.</summary>
+    internal sealed class TemplateRequest
+    {
+        public TemplateRequest(string name, string path, bool backup = false)
+        {
+            Name = name;
+            Path = path;
+            Backup = backup;
+        }
+
+        public string Name { get; }
+
+        public string Path { get; }
+
+        /// <summary>Bản sao lưu tool tự ghi trước lần nạp gần nhất → khôi phục ĐÚNG như lúc đó (không gộp).</summary>
+        public bool Backup { get; }
+    }
+
     /// <summary>
-    /// Hồ sơ dự án TP-Arch (spec docs/specs/project/project-package.md, người dùng yêu cầu 27/10): Xuất (<c>TPA_PROJECT_EXPORT</c>) mọi bản ghi thiết lập
-    /// của bản vẽ + thư viện cá nhân %AppData%\TPArch ra file <c>.tpaproj</c>; Nạp (<c>TPA_PROJECT_IMPORT</c>) ở máy khác → đủ thiết lập; Gốc
-    /// (<c>TPA_PROJECT_RESET</c>) đưa ⚙ Tiêu chuẩn + kịch bản bản vẽ về mặc định. Nạp / Gốc luôn tự sao lưu trước vào %AppData%\TPArch\Backups.
-    /// Hộp chọn file mở sẵn thư mục xuất / nạp lần trước (nhớ ở %AppData%\TPArch\recent-folder.txt) → thư mục bản vẽ; Nạp chọn sẵn file mới nhất.
-    /// Quy tắc chọn bản ghi / file ở Core <see cref="ProjectPackages"/>.
+    /// Template dự án (V5 07/12, spec docs/specs/ui/free-drawing.md câu 5 + V5-1 → V5-4; trước là "Hồ sơ dự án" 27/10 — cùng định dạng file .tpaproj, lệnh giữ tên):
+    /// <c>TPA_TEMPLATE_SAVE</c> lưu thiết lập của bản vẽ thành một template TRÊN MÁY (%AppData%\TPArch\Templates — bản vẽ nào cũng thấy); <c>TPA_PROJECT_IMPORT</c> nạp
+    /// template vừa bấm trên tab (gõ lệnh / icon Nhập → chọn file .tpaproj, file được thêm vào danh sách) qua bảng TICK NHÓM — nhóm tick lấy theo template, nhóm bỏ tick giữ
+    /// của bản vẽ; <c>TPA_PROJECT_RESET</c> (Gốc) = cùng bảng với thiết lập gốc của tool; <c>TPA_PROJECT_EXPORT</c> xuất một template ra file để mang sang máy khác.
+    /// Không bao giờ đụng thông tin dự án, lưới, hình đã vẽ (người dùng bấm ⟳ khi muốn vẽ lại). Luôn tự sao lưu trước khi ghi (%AppData%\TPArch\Backups — dòng "Trước lần
+    /// nạp" trên tab). Luật chọn nhóm / gộp ở Core <see cref="ProjectTemplates"/>.
     /// </summary>
     public sealed partial class ProjectCommands
     {
-        private static string LibraryRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch");
+        private static string LibraryRoot => ProjectTemplateLibrary.Root;
+
+        /// <summary>Template tab vừa bấm — lệnh nạp / xuất lấy một lần (gõ lệnh trần → hộp chọn file / template của bản vẽ đang mở).</summary>
+        internal static TemplateRequest? PendingTemplateRequest { get; set; }
+
+        [CommandMethod(ProjectCommandNames.TemplateSave)]
+        public void SaveTemplate()
+        {
+            Run("lưu template", (doc, ed, service) =>
+            {
+                string suggestion = TemplateName(ProjectPackages.SuggestFileName(service.GetCurrent().Info.Name, doc.Name));
+                var ask = new PromptStringOptions($"\nTên template <{suggestion}>: ") { AllowSpaces = true };
+                PromptResult typed = ed.GetString(ask);
+                if (typed.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                string name = TemplateName(string.IsNullOrWhiteSpace(typed.StringResult) ? suggestion : typed.StringResult);
+                bool replace = ProjectTemplateLibrary.Find(name) != null;
+                ProjectPackage package = BuildTemplate(doc, service);
+                ProjectTemplateLibrary.Save(name, package);
+                ed.WriteMessage($"\nTP-Arch: đã lưu template \"{name}\"{(replace ? " (thay template cùng tên)" : string.Empty)} — "
+                    + $"{ProjectTemplates.Describe(package).Count} nhóm, {package.Files.Count} file thư viện.");
+                Toasts.Success($"Đã lưu template \"{name}\"");
+            });
+        }
 
         [CommandMethod(ProjectCommandNames.PackageExport)]
         public void ExportPackage()
         {
-            Run("xuất hồ sơ dự án", (doc, ed, service) =>
+            Run("xuất template", (doc, ed, service) =>
             {
-                if (service.Pending != null)
-                {
-                    ed.WriteMessage("\nTP-Arch: thông tin chưa lưu trên tab không có trong hồ sơ.");
-                }
-
+                TemplateRequest? request = PendingTemplateRequest;
+                PendingTemplateRequest = null;
                 string folder = PackageFolder(doc);
-                var options = new PromptSaveFileOptions("\nXuất hồ sơ dự án")
+                string suggested = request != null ? ProjectTemplates.FileName(request.Name) : ProjectPackages.SuggestFileName(service.GetCurrent().Info.Name, doc.Name);
+                var options = new PromptSaveFileOptions("\nXuất template")
                 {
                     Filter = ProjectPackages.FileFilter,
-                    DialogCaption = "Xuất hồ sơ dự án",
+                    DialogCaption = "Xuất template dự án",
                     InitialDirectory = folder,
-                    InitialFileName = Path.Combine(folder, ProjectPackages.SuggestFileName(service.GetCurrent().Info.Name, doc.Name)),
+                    InitialFileName = Path.Combine(folder, suggested),
                 };
                 PromptFileNameResult picked = ed.GetFileNameForSave(options);
                 if (picked.Status != PromptStatus.OK)
@@ -49,103 +97,71 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
-                ProjectPackage package = BuildPackage(doc, service);
                 string path = picked.StringResult.EndsWith(ProjectPackages.Extension, StringComparison.OrdinalIgnoreCase)
                     ? picked.StringResult
                     : picked.StringResult + ProjectPackages.Extension;
-                File.WriteAllText(path, ProjectPackages.Serialize(package), new UTF8Encoding(false));
+                if (request != null)
+                {
+                    if (!string.Equals(Path.GetFullPath(request.Path), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase))
+                    {
+                        File.Copy(request.Path, path, overwrite: true); // hộp lưu file đã hỏi ghi đè
+                    }
+                }
+                else
+                {
+                    ProjectTemplateLibrary.Write(path, BuildTemplate(doc, service)); // gõ lệnh: template của bản vẽ đang mở
+                }
+
                 RememberFolder(path);
-                ed.WriteMessage($"\nTP-Arch: đã xuất {path}\n  {ProjectPackages.Describe(package)}");
+                ed.WriteMessage($"\nTP-Arch: đã xuất {path}");
+                Toasts.Success("Đã xuất template " + Path.GetFileName(path));
             });
         }
 
         [CommandMethod(ProjectCommandNames.PackageImport)]
         public void ImportPackage()
         {
-            Run("nạp hồ sơ dự án", (doc, ed, service) =>
+            Run("nạp template", (doc, ed, service) =>
             {
-                string folder = PackageFolder(doc);
-                var options = new PromptOpenFileOptions("\nNạp hồ sơ dự án")
+                TemplateRequest? request = PendingTemplateRequest;
+                PendingTemplateRequest = null;
+                if (request is null)
                 {
-                    Filter = ProjectPackages.FileFilter,
-                    DialogCaption = "Nạp hồ sơ dự án",
-                    InitialDirectory = folder,
-                };
-                if (NewestPackageIn(folder) is string newest)
-                {
-                    options.InitialFileName = newest;
+                    request = PickTemplateFile(doc, ed);
+                    if (request is null)
+                    {
+                        return;
+                    }
                 }
-
-                PromptFileNameResult picked = ed.GetFileNameForOpen(options);
-                if (picked.Status != PromptStatus.OK)
-                {
-                    return;
-                }
-
-                RememberFolder(picked.StringResult);
 
                 ProjectPackage package;
                 try
                 {
-                    package = ProjectPackages.Deserialize(File.ReadAllText(picked.StringResult, Encoding.UTF8));
+                    package = ProjectTemplateLibrary.Read(request.Path);
                 }
                 catch (InvalidDataException ex)
                 {
                     ed.WriteMessage("\nTP-Arch: " + ex.Message);
+                    Toasts.Warning(ex.Message);
                     return;
                 }
 
-                ed.WriteMessage("\nTP-Arch: " + ProjectPackages.Describe(package));
-                var ask = new PromptKeywordOptions("\nNạp vào bản vẽ này? (thay thiết lập, giữ đối tượng, tự sao lưu)")
+                if (request.Backup && string.Equals(package.Drawing, Path.GetFileName(doc.Name), StringComparison.OrdinalIgnoreCase))
                 {
-                    AllowNone = true, AppendKeywordsToMessage = true,
-                };
-                ask.Keywords.AddKey("Load", "N", "Nạp");
-                ask.Keywords.AddKey("Cancel", "H", "Hủy");
-                ask.Keywords.Default = "Load";
-                PromptResult answer = ed.GetKeywords(ask);
-                if ((answer.Status != PromptStatus.OK && answer.Status != PromptStatus.None) || answer.StringResult == "Cancel")
-                {
-                    return;
+                    LoadGroups(doc, ed, service, package, "Khôi phục trước lần nạp", "Khôi phục", "Về đúng thiết lập lúc đó", exact: true, "Đã khôi phục");
                 }
-
-                string library = "Skip";
-                if (package.Files.Count > 0)
+                else if (request.Backup)
                 {
-                    var files = new PromptKeywordOptions($"\nThư viện cá nhân ({package.Files.Count} file)") { AllowNone = true, AppendKeywordsToMessage = true };
-                    files.Keywords.AddKey("Merge", "T", "Thêm mới");
-                    files.Keywords.AddKey("Overwrite", "G", "Ghi đè");
-                    files.Keywords.AddKey("Skip", "B", "Bỏ qua");
-                    files.Keywords.Default = "Merge";
-                    PromptResult choice = ed.GetKeywords(files);
-                    if (choice.Status != PromptStatus.OK && choice.Status != PromptStatus.None)
-                    {
-                        return;
-                    }
-
-                    library = choice.Status == PromptStatus.None ? "Merge" : choice.StringResult;
+                    // Bản sao lưu của BẢN VẼ KHÁC: không "về đúng lúc đó" (sẽ xóa kiểu / tầng của bản vẽ này) — nạp như một template thường.
+                    string from = package.Drawing.Length > 0 ? package.Drawing : request.Name;
+                    LoadGroups(doc, ed, service, package, $"Nạp bản sao lưu của {from}", "Nạp", "Của bản vẽ khác — nhóm bỏ tick giữ nguyên", exact: false,
+                        $"Đã nạp bản sao lưu của {from}", remember: false);
                 }
-
-                string backup = SaveBackup(doc, service, includeLibrary: library == "Overwrite");
-                Database db = doc.Database;
-                int records = db.Run(tr =>
+                else
                 {
-                    int count = 0;
-                    foreach (PackageRecord record in package.Records.Where(r => ProjectPackages.IncludeKey(r.Key)))
-                    {
-                        EnvelopeStore.WriteNamed(tr, db, record.Key, record.ToEnvelope());
-                        count++;
-                    }
-
-                    return count;
-                });
-
-                (int written, int kept) = library == "Skip" ? (0, 0) : WriteLibrary(package, overwrite: library == "Overwrite");
-                AfterSettingsReplaced(service);
-                ed.WriteMessage($"\nTP-Arch: đã nạp {records} mục thiết lập"
-                    + (library == "Skip" ? string.Empty : $", {written} file thư viện" + (kept > 0 ? $" (giữ {kept} file trùng)" : string.Empty))
-                    + $".\n  Sao lưu: {backup}"
-                    + "\n  Vẽ lại theo thiết lập mới: Khung nhìn › ⟳ Cập nhật tất cả.");
+                    LoadGroups(doc, ed, service, package, $"Nạp template \"{request.Name}\"", "Nạp", "Nhóm bỏ tick giữ của bản vẽ", exact: false,
+                        $"Đã nạp template \"{request.Name}\"");
+                }
             });
         }
 
@@ -154,25 +170,125 @@ namespace TPArch.Module.Project.Commands
         {
             Run("khôi phục thiết lập gốc", (doc, ed, service) =>
             {
-                bool? sure = AskYesNo(ed, "\nKhôi phục ⚙ Tiêu chuẩn và kịch bản bản vẽ về gốc? (giữ dự án, kiểu, đối tượng; tự sao lưu)", defaultYes: false);
-                if (sure != true)
-                {
-                    return;
-                }
-
-                string backup = SaveBackup(doc, service, includeLibrary: false);
-                Database db = doc.Database;
-                int removed = db.Run(tr => ProjectPackages.ResetKeys.Count(key => EnvelopeStore.RemoveNamed(tr, db, key)));
-                AfterSettingsReplaced(service);
-                ed.WriteMessage(removed > 0
-                    ? $"\nTP-Arch: đã khôi phục gốc. Sao lưu: {backup}"
-                    : "\nTP-Arch: đang dùng thiết lập gốc.");
+                ProjectSettings defaults = ProjectRuntime.Settings?.GetDefaults() ?? new ProjectSettings();
+                LoadGroups(doc, ed, service, ProjectTemplates.Defaults(defaults), "Thiết lập gốc của tool", "Về gốc", "Nhóm bỏ tick giữ của bản vẽ", exact: false,
+                    "Đã về thiết lập gốc");
             });
+        }
+
+        /// <summary>
+        /// Bảng tick nhóm → ghi các bản ghi ĐỔI trong một giao dịch (một bước UNDO) + thêm thư viện còn thiếu trên máy. Không vẽ lại gì: hình đã vẽ đổi khi người dùng bấm ⟳.
+        /// </summary>
+        private static void LoadGroups(Document doc, Editor ed, ProjectService service, ProjectPackage package, string title, string okText, string hint, bool exact, string done,
+            bool remember = true)
+        {
+            List<TemplateGroupInfo> groups = ProjectTemplates.Describe(package, exact);
+            if (groups.Count == 0)
+            {
+                ed.WriteMessage("\nTP-Arch: file không có nhóm thiết lập nào để nạp.");
+                Toasts.Warning("File không có nhóm thiết lập nào để nạp");
+                return;
+            }
+
+            var dialog = new TemplateGroupsDialog(new TemplateGroupsViewModel(title, okText, hint, groups, remember: remember && !exact));
+            if (AcApp.ShowModalWindow(dialog) != true || dialog.Result is null)
+            {
+                return;
+            }
+
+            List<string> ticked = dialog.Result.ToList();
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            ProjectModel project = service.GetCurrent();
+            Database db = doc.Database;
+            Dictionary<string, DataEnvelope> records = ReadTemplateRecords(db);
+            Dictionary<string, DataEnvelope> changes = ProjectTemplates.Apply(settings, project, records, package, ticked, exact);
+            string backup = string.Empty;
+            if (changes.Count > 0)
+            {
+                backup = SaveBackup(doc, service, settings, project);
+                db.Run(tr =>
+                {
+                    foreach (KeyValuePair<string, DataEnvelope> change in changes)
+                    {
+                        EnvelopeStore.WriteNamed(tr, db, change.Key, change.Value);
+                    }
+                });
+
+                if (service.Pending != null && changes.TryGetValue(ProjectStorage.Key, out DataEnvelope? stored))
+                {
+                    // Tab Dự án đang gõ dở thông tin: giữ phần đang gõ, chỉ nhận Bảng cao độ mới (như bảng tầng).
+                    ProjectModel next = ProjectStorage.Serializer.Unwrap(stored);
+                    service.Pending.Levels = next.Levels.Select(l => l.Clone()).ToList();
+                    service.Pending.DefaultBeamDepth = next.DefaultBeamDepth;
+                    service.Pending.CurrentLevelId = next.CurrentLevelId;
+                }
+            }
+
+            int files = exact ? 0 : WriteLibrary(package, ticked);
+            if (changes.Count == 0 && files == 0)
+            {
+                ed.WriteMessage("\nTP-Arch: bản vẽ đã đúng các nhóm vừa chọn — không có gì đổi.");
+                Toasts.Info("Bản vẽ đã đúng các nhóm vừa chọn");
+                return;
+            }
+
+            service.RaiseChanged();
+            ProjectRuntime.Settings?.RaiseChanged();
+            ProjectTemplateLibrary.RaiseChanged(); // dòng "Trước lần nạp" trên tab
+            ed.WriteMessage($"\nTP-Arch: {char.ToLowerInvariant(done[0]) + done.Substring(1)} — {ProjectTemplates.Titles(ticked)}"
+                + (files > 0 ? $"; thêm {files} file thư viện" : string.Empty) + "."
+                + (backup.Length > 0 ? $"\n  Sao lưu: {backup}\n  Hình đã vẽ giữ nguyên — bấm ⟳ Cập nhật khi muốn vẽ lại theo thiết lập mới." : string.Empty));
+            Toasts.Success(changes.Count > 0 ? done + " — bấm ⟳ để vẽ lại" : done);
+        }
+
+        /// <summary>Icon Nhập / gõ lệnh: chọn file .tpaproj → thêm vào danh sách template trên máy (trùng tên → "Tên (2)") → nạp luôn.</summary>
+        private static TemplateRequest? PickTemplateFile(Document doc, Editor ed)
+        {
+            string folder = PackageFolder(doc);
+            var options = new PromptOpenFileOptions("\nNhập template")
+            {
+                Filter = ProjectPackages.FileFilter,
+                DialogCaption = "Nhập template dự án",
+                InitialDirectory = folder,
+            };
+            if (NewestPackageIn(folder) is string newest)
+            {
+                options.InitialFileName = newest;
+            }
+
+            PromptFileNameResult picked = ed.GetFileNameForOpen(options);
+            if (picked.Status != PromptStatus.OK)
+            {
+                return null;
+            }
+
+            RememberFolder(picked.StringResult);
+            try
+            {
+                ProjectTemplateLibrary.Read(picked.StringResult); // không phải file TP-Arch → không thêm vào danh sách
+            }
+            catch (InvalidDataException ex)
+            {
+                ed.WriteMessage("\nTP-Arch: " + ex.Message);
+                Toasts.Warning(ex.Message);
+                return null;
+            }
+
+            string full = Path.GetFullPath(picked.StringResult);
+            StoredTemplate? listed = ProjectTemplateLibrary.List().FirstOrDefault(t => string.Equals(Path.GetFullPath(t.Path), full, StringComparison.OrdinalIgnoreCase));
+            if (listed != null)
+            {
+                return new TemplateRequest(listed.Name, listed.Path); // chọn đúng file đang nằm trong danh sách → không chép thêm
+            }
+
+            StoredTemplate added = ProjectTemplateLibrary.Import(picked.StringResult);
+            ed.WriteMessage($"\nTP-Arch: đã thêm template \"{added.Name}\" vào danh sách.");
+            return new TemplateRequest(added.Name, added.Path);
         }
 
         private static string RecentFolderPath => Path.Combine(LibraryRoot, ProjectPackages.RecentFolderFile);
 
-        /// <summary>Thư mục mở sẵn của hộp chọn hồ sơ: thư mục xuất / nạp lần trước → thư mục bản vẽ.</summary>
+        /// <summary>Thư mục mở sẵn của hộp chọn file template: thư mục xuất / nhập lần trước → thư mục bản vẽ.</summary>
         private static string PackageFolder(Document doc)
         {
             string remembered = string.Empty;
@@ -185,14 +301,14 @@ namespace TPArch.Module.Project.Commands
             }
             catch (System.Exception ex)
             {
-                ProjectRuntime.Logger?.Error("Không đọc được thư mục hồ sơ gần nhất.", ex);
+                ProjectRuntime.Logger?.Error("Không đọc được thư mục template gần nhất.", ex);
             }
 
             string drawing = Path.IsPathRooted(doc.Name) ? Path.GetDirectoryName(doc.Name) ?? string.Empty : string.Empty;
             return ProjectPackages.PickFolder(remembered, drawing, Directory.Exists);
         }
 
-        /// <summary>Nhớ thư mục chứa file hồ sơ vừa xuất / nạp (lỗi ghi → bỏ qua, chỉ là tiện ích).</summary>
+        /// <summary>Nhớ thư mục chứa file vừa xuất / nhập (lỗi ghi → bỏ qua, chỉ là tiện ích).</summary>
         private static void RememberFolder(string packagePath)
         {
             try
@@ -202,11 +318,11 @@ namespace TPArch.Module.Project.Commands
             }
             catch (System.Exception ex)
             {
-                ProjectRuntime.Logger?.Error("Không ghi được thư mục hồ sơ gần nhất.", ex);
+                ProjectRuntime.Logger?.Error("Không ghi được thư mục template gần nhất.", ex);
             }
         }
 
-        /// <summary>File .tpaproj mới nhất trong thư mục (chọn sẵn khi nạp) — đường dẫn đầy đủ hoặc null.</summary>
+        /// <summary>File .tpaproj mới nhất trong thư mục (chọn sẵn khi nhập) — đường dẫn đầy đủ hoặc null.</summary>
         private static string? NewestPackageIn(string folder)
         {
             if (folder.Length == 0 || !Directory.Exists(folder))
@@ -221,13 +337,43 @@ namespace TPArch.Module.Project.Commands
             }
             catch (System.Exception ex)
             {
-                ProjectRuntime.Logger?.Error("Không liệt kê được hồ sơ trong thư mục.", ex);
+                ProjectRuntime.Logger?.Error("Không liệt kê được template trong thư mục.", ex);
                 return null;
             }
         }
 
-        /// <summary>Hồ sơ của bản vẽ đang mở: mọi bản ghi TP-Arch trong NOD (trừ bản ghi riêng từng file) + thư viện cá nhân.</summary>
-        private static ProjectPackage BuildPackage(Document doc, ProjectService service)
+        /// <summary>Tên template từ chữ người dùng gõ / tên gợi ý (bỏ ký tự cấm, bỏ đuôi .tpaproj).</summary>
+        private static string TemplateName(string? typed) => ProjectTemplates.UniqueName(typed, null);
+
+        /// <summary>Template của bản vẽ đang mở: thiết lập ĐANG DÙNG theo nhóm + thư viện của các nhóm (Core <see cref="ProjectTemplates.Create"/>).</summary>
+        private static ProjectPackage BuildTemplate(Document doc, ProjectService service) =>
+            ProjectTemplates.Create(BuildPackage(doc, includeLibrary: true), ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings(), service.GetCurrent());
+
+        /// <summary>Các bản ghi thiết lập đang có trong bản vẽ (khóa của template); bản ghi đọc lỗi → coi như chưa có (ghi log).</summary>
+        private static Dictionary<string, DataEnvelope> ReadTemplateRecords(Database db) =>
+            db.Run(tr =>
+            {
+                var records = new Dictionary<string, DataEnvelope>(StringComparer.Ordinal);
+                foreach (string key in ProjectTemplates.RecordKeys)
+                {
+                    try
+                    {
+                        if (EnvelopeStore.ReadNamed(tr, db, key) is DataEnvelope envelope)
+                        {
+                            records[key] = envelope;
+                        }
+                    }
+                    catch (System.Exception ex)
+                    {
+                        ProjectRuntime.Logger?.Error($"Bỏ qua bản ghi {key} khi nạp template.", ex);
+                    }
+                }
+
+                return records;
+            });
+
+        /// <summary>Mọi bản ghi TP-Arch của bản vẽ (trừ bản ghi riêng từng file) + (tùy chọn) thư viện trên máy — nguyên liệu của template / bản sao lưu.</summary>
+        private static ProjectPackage BuildPackage(Document doc, bool includeLibrary)
         {
             Database db = doc.Database;
             var package = new ProjectPackage
@@ -235,7 +381,6 @@ namespace TPArch.Module.Project.Commands
                 Created = DateTime.UtcNow.ToString("o", System.Globalization.CultureInfo.InvariantCulture),
                 Tool = typeof(ProjectCommands).Assembly.GetName().Version?.ToString() ?? string.Empty,
                 Drawing = Path.GetFileName(doc.Name),
-                ProjectName = service.GetCurrent().Info.Name,
             };
             db.Run(tr =>
             {
@@ -256,20 +401,31 @@ namespace TPArch.Module.Project.Commands
                     }
                     catch (System.Exception ex)
                     {
-                        ProjectRuntime.Logger?.Error($"Bỏ qua bản ghi {entry.Key} khi lưu hồ sơ dự án.", ex);
+                        ProjectRuntime.Logger?.Error($"Bỏ qua bản ghi {entry.Key} khi lưu template.", ex);
                     }
                 }
             });
 
-            if (Directory.Exists(LibraryRoot))
+            if (includeLibrary && Directory.Exists(LibraryRoot))
             {
                 foreach (string file in Directory.GetFiles(LibraryRoot, "*", SearchOption.AllDirectories))
                 {
                     string relative = file.Substring(LibraryRoot.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                    var info = new FileInfo(file);
-                    if (ProjectPackages.IncludeFile(relative) && info.Length <= ProjectPackages.MaxFileBytes)
+                    if (ProjectTemplates.GroupOfFile(relative) is null)
                     {
-                        package.Files.Add(PackageFile.From(relative, File.ReadAllBytes(file)));
+                        continue; // thiết lập cá nhân (phím tắt, ui.json…), lưới đã lưu, template khác, bản sao lưu
+                    }
+
+                    try
+                    {
+                        if (new FileInfo(file).Length <= ProjectPackages.MaxFileBytes)
+                        {
+                            package.Files.Add(PackageFile.From(relative, File.ReadAllBytes(file)));
+                        }
+                    }
+                    catch (IOException ex)
+                    {
+                        ProjectRuntime.Logger?.Error($"Bỏ qua file thư viện {relative} khi lưu template.", ex);
                     }
                 }
             }
@@ -277,49 +433,55 @@ namespace TPArch.Module.Project.Commands
             return package;
         }
 
-        /// <summary>Ghi thư viện cá nhân của hồ sơ vào %AppData%\TPArch (chỉ đường dẫn an toàn). Trả về (số file ghi, số file trùng giữ lại).</summary>
-        private static (int Written, int Kept) WriteLibrary(ProjectPackage package, bool overwrite)
+        /// <summary>
+        /// Thư viện của các nhóm tick → %AppData%\TPArch: CHỈ THÊM (V5-4) — file chưa có thì chép, file danh mục thì thêm mục chưa có, không bao giờ ghi đè. Trả về số file
+        /// đã ghi.
+        /// </summary>
+        private static int WriteLibrary(ProjectPackage package, ICollection<string> groups)
         {
-            int written = 0, kept = 0;
-            foreach (PackageFile file in package.Files.Where(f => ProjectPackages.IncludeFile(f.Path)))
+            int written = 0;
+            foreach (PackageFile file in package.Files)
             {
-                string target = Path.Combine(LibraryRoot, ProjectPackages.Normalize(file.Path).Replace('/', Path.DirectorySeparatorChar));
-                if (File.Exists(target) && !overwrite)
+                string? group = ProjectTemplates.GroupOfFile(file.Path);
+                if (group is null || !groups.Contains(group))
                 {
-                    kept++;
                     continue;
                 }
 
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.WriteAllBytes(target, file.Bytes());
-                written++;
+                try
+                {
+                    string target = Path.Combine(LibraryRoot, ProjectPackages.Normalize(file.Path).Replace('/', Path.DirectorySeparatorChar));
+                    byte[]? existing = File.Exists(target) ? File.ReadAllBytes(target) : null;
+                    byte[]? content = ProjectTemplates.MergeLibraryFile(file.Path, existing, file.Bytes());
+                    if (content is null)
+                    {
+                        continue;
+                    }
+
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    File.WriteAllBytes(target, content);
+                    written++;
+                }
+                catch (System.Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is FormatException)
+                {
+                    ProjectRuntime.Logger?.Error($"Không ghi được file thư viện {file.Path} của template.", ex);
+                }
             }
 
-            return (written, kept);
+            return written;
         }
 
-        /// <summary>Sao lưu hồ sơ hiện tại trước khi nạp / về mặc định → đường dẫn file. Thư viện cá nhân chỉ kèm khi sắp bị ghi đè.</summary>
-        private static string SaveBackup(Document doc, ProjectService service, bool includeLibrary)
+        /// <summary>
+        /// Sao lưu thiết lập ĐANG DÙNG của bản vẽ trước khi nạp / về gốc → đường dẫn file (%AppData%\TPArch\Backups). Cùng dạng template (kể cả Bảng cao độ trống) để dòng
+        /// "Trước lần nạp" khôi phục đúng. Không kèm thư viện (nạp chỉ thêm, không ghi đè).
+        /// </summary>
+        private static string SaveBackup(Document doc, ProjectService service, ProjectSettings settings, ProjectModel project)
         {
-            string folder = Path.Combine(LibraryRoot, ProjectPackages.BackupFolder);
-            Directory.CreateDirectory(folder);
-            string name = Path.GetFileNameWithoutExtension(ProjectPackages.SuggestFileName(service.GetCurrent().Info.Name, doc.Name));
-            string path = Path.Combine(folder, $"{name} {DateTime.Now:yyyy-MM-dd HHmmss}{ProjectPackages.Extension}");
-            ProjectPackage backup = BuildPackage(doc, service);
-            if (!includeLibrary)
-            {
-                backup.Files.Clear();
-            }
-            File.WriteAllText(path, ProjectPackages.Serialize(backup), new UTF8Encoding(false));
+            Directory.CreateDirectory(ProjectTemplateLibrary.BackupFolder);
+            string name = TemplateName(ProjectPackages.SuggestFileName(service.GetCurrent().Info.Name, doc.Name));
+            string path = Path.Combine(ProjectTemplateLibrary.BackupFolder, $"{name} {DateTime.Now:yyyy-MM-dd HHmmss}{ProjectPackages.Extension}");
+            ProjectTemplateLibrary.Write(path, ProjectTemplates.Create(BuildPackage(doc, includeLibrary: false), settings, project, backup: true));
             return path;
-        }
-
-        /// <summary>Thiết lập trong bản vẽ vừa thay → tab Dự án / Trục & Cos, tab Cài đặt, kho kiểu tường / cửa / cấu kiện nạp lại.</summary>
-        private static void AfterSettingsReplaced(ProjectService service)
-        {
-            service.Pending = null;
-            service.RaiseChanged();
-            ProjectRuntime.Settings?.RaiseChanged();
         }
     }
 }

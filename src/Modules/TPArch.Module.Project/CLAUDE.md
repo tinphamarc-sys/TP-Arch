@@ -242,6 +242,11 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   (so lúc rảnh, chỉ báo — không tự gửi lệnh), icon `Views/ShareChip` (`ShareUiState`), `Commands/ProjectCommands.Share`. Đồng bộ KHÔNG vẽ lại (người dùng 03/12). Bản ghi chung =
   `ProjectShareRules.RecordKeys` — thêm loại thiết lập dùng chung mới thì thêm vào đó (kèm `Valid`); giờ sửa tự ghi qua `EnvelopeStore.WriteNamed`.
   lúc rảnh `ViewRenderer.FindDeployCopies` → `TPA_ROOM_DEPLOY_SYNC` → `AdoptDeployCopies` (`Services/DeployCopyReader`). `ViewReader.All().RoomDeploys` không có hai bộ trùng mã (neo chép ở `CopiedAnchors`).
+- Template dự án (V5 07/12, spec free-drawing "V5"; thay Hồ sơ dự án): luật ở Core `Project/ProjectTemplates` (nhóm, gộp theo mã, chỉ thêm thư viện); `Services/ProjectTemplateLibrary`
+  (file `%AppData%\TPArch\Templates`, `Backups` — không gọi AutoCAD), `ViewModels/TemplateLibraryViewModel` (thẻ trên `ProjectInfoView`; bấm dòng đặt
+  `ProjectCommands.PendingTemplateRequest` rồi gửi lệnh), `Views/TemplateGroupsDialog` + `TemplateGroupsViewModel` (bảng tick, nhớ `project.template.off`),
+  `Commands/ProjectCommands.Package.cs` (`LoadGroups` = đường DUY NHẤT ghi template / Gốc / khôi phục: sao lưu → ghi bản ghi đổi trong một giao dịch → thư viện chỉ thêm, KHÔNG vẽ
+  lại). Thêm bản ghi thiết lập dùng lại được → thêm vào `ProjectTemplates.RecordKeys` + một nhóm ở `Apply` / `Describe` (kèm test); bản ghi riêng từng file thì KHÔNG thêm.
 - Trục cos đồng bộ mọi nơi (07/12, spec free-drawing "Trục cos đồng bộ mọi nơi"): MỘT mẫu ký hiệu cos mặt cắt cho cả bản vẽ — `Services/LevelMarkSharing` (`ToDrawings` từ `TPA_LEVEL_AXIS_EDIT`,
   `ToAxes` từ `TPA_ROOM_DEPLOY_LEVEL`, `Seed` ở `NewDeploy`, `LookForNewAxes` ở `TPA_LEVEL_AXIS`); chỗ MỚI đổi mẫu cos phải đi qua đây. Nét trục cos mọi nơi = `LevelAxes.LineLayer` (Core
   `LevelAxisRules.LineRole`); ký hiệu cos mặt cắt công trình = block mẫu chung lồng trong khung (`ViewRenderer.AddMarkSymbol(…, template)`). Duyệt `AttributeCollection` chỉ qua

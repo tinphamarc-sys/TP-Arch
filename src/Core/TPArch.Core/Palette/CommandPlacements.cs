@@ -177,6 +177,7 @@ namespace TPArch.Core.Palette
         public static readonly IReadOnlyDictionary<string, string> Elsewhere = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["TPA_PROJECT_SAVE"] = ProjectTab + " / khối Ký hiệu (Lưu)",
+            ["TPA_TEMPLATE_SAVE"] = ProjectTab + " (Lưu template)",
             ["TPA_PROJECT_EXPORT"] = ProjectTab,
             ["TPA_PROJECT_IMPORT"] = ProjectTab,
             ["TPA_PROJECT_RESET"] = ProjectTab,
