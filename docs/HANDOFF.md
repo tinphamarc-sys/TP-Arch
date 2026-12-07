@@ -4,7 +4,7 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (07/12): VIỀN BAO TRỌN CỘT** (nhánh `claude/vien-bao-cot`, nền `claude/truc-cos-ky-hieu` — PR #82 chưa merge; ảnh MẶT BẰNG PHÒNG P4 file KIMTON_T3 "sửa lỗi viền
+**Mới nhất (07/12): VIỀN BAO TRỌN CỘT** (nhánh `claude/vien-bao-cot`, PR #83, nền `claude/truc-cos-ky-hieu` — PR #82 chưa merge, merge #82 trước; ảnh MẶT BẰNG PHÒNG P4 file KIMTON_T3 "sửa lỗi viền
 bao"). Gốc: cạnh phòng chạy dọc mặt CỘT không có tường → nới 0 → viền bẻ vào cắt ngang cột (lần sửa thứ hai về viền gặp cột → sửa mọi ca, bảng ở spec room-deploy "Ghi chú ảnh
 thử 06/12"). Core `DeployWallFaces` nhận khối cột (+ tường vùng tự do đã giáp cạnh đo theo hình thật), `DeployMarkupRules.Cover` (bảo đảm cuối: cột giáp phòng nằm trọn trong viền, dời cả cạnh),
 `RoomDeployRules.WallFaces` = một chỗ gom cho hình triển khai + nét đứt mặt bằng gốc; dấu `|vien0612` chỉ cho bộ có cột quanh phòng. Đã chạy lõi trên dữ liệu thật 4 phòng của
