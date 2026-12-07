@@ -4,7 +4,7 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (07/12): TRỤC COS ĐỒNG BỘ MỌI NƠI** (nhánh `claude/truc-cos-dong-bo`, PR #PRNUM — XẾP CHỒNG trên `claude/vien-bao-cot` PR #83: merge #83 trước; ảnh mini panel
+**Mới nhất (07/12): TRỤC COS ĐỒNG BỘ MỌI NƠI** (nhánh `claude/truc-cos-dong-bo`, PR #84 — XẾP CHỒNG trên `claude/vien-bao-cot` PR #83: merge #83 trước; ảnh mini panel
 Trục cos "khi đổi mẫu thì báo lỗi sửa" + "chưa chuẩn hóa layer"; lời người dùng: "fix lỗi sau đó đồng bộ về mọi mặt trục cote này với trục cote triển khai phòng nhanh và toàn bộ
 tool liên quan tới trục cote"). **Gốc lỗi** (tái hiện trong AutoCAD thử riêng): thuộc tính đã xóa còn trong `AttributeCollection` → `eWasErased` ở lần sửa / đồng bộ kế sau khi đổi
 mẫu → `ToolBlocks.LiveAttributes` / `SameAttributes` + test quét `AttributeLoopRepoTests` (bài học pitfalls 07/12). **Đồng bộ** (spec free-drawing "Trục cos đồng bộ mọi nơi", bảng so

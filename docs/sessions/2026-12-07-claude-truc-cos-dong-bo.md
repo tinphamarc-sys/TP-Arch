@@ -1,6 +1,6 @@
 # 2026-12-07 — Claude Code (Opus 5.5) — trục cos: sửa lỗi đổi mẫu + đồng bộ mọi nơi
 
-Nhánh / PR: `claude/truc-cos-dong-bo` (xếp chồng trên `claude/vien-bao-cot`, PR #83), PR #PRNUM
+Nhánh / PR: `claude/truc-cos-dong-bo` (xếp chồng trên `claude/vien-bao-cot`, PR #83), PR #84
 
 ## Người dùng yêu cầu
 - Ảnh tab Trục & Cos, mini panel Trục cos (Mẫu = Tròn chia 4), hai thông báo đỏ "Lỗi khi sửa trục cos" / "Lỗi khi đồng bộ trục cos", ghi chú "khi đổi mẫu thì báo lỗi sửa" và
