@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Chuẩn hóa nét CAD ngay trong bản vẽ** (tab Vẽ › Chuẩn hóa, không cần mở xref): mỗi bước Tường / Cửa / Nét thấy / Cột / Trục = bấm nét mẫu để **hút layer** → **quét chọn** vùng → chỉ đối tượng trong vùng quét và đúng layer thành cấu kiện tool. Khi chuẩn hóa file xref: Xong / Dọn ngoài vùng / Hủy là 3 icon ở đầu bảng.
+- **Bước Cửa mới**: nhận cả cửa là block lẫn cửa vẽ bằng nét rời; tool tự chia nhóm cửa giống nhau, bấm một cửa là cả nhóm hiện viền nét đứt + nhãn "mã · kích thước"; mini panel **Nhóm cửa** đổi loại / cao / bậu / mã; bấm chỗ trống rồi quét để thêm / bớt cửa của nhóm (cửa cùng hình mặt bằng nhưng khác mã).
 - **Template dự án** (tab Dự án, thay "Hồ sơ dự án"): bấm **Lưu** để giữ thiết lập của bản vẽ (layer, vật liệu, chữ / dim, ký hiệu, kiểu tường / cửa / cấu kiện, mẫu triển khai, khung tên, bảng cao độ) thành một template trên máy; ở bản vẽ khác bấm tên template → tick nhóm muốn lấy → **Nạp**. Nhóm không tick và kiểu riêng của bản vẽ giữ nguyên; hình đã vẽ chỉ đổi khi bấm ⟳.
 - Nút **Gốc** nay cũng chọn được nhóm; dòng **"Trước lần nạp"** trả thiết lập về đúng lúc trước khi nạp. Icon Nhập / Xuất để mang template sang máy khác (file hồ sơ .tpaproj cũ vẫn nhập được).
 - Sửa: đổi **Mẫu ký hiệu trục cos** xong thì lần sửa / kéo kế tiếp báo "Lỗi khi sửa trục cos" / "Lỗi khi đồng bộ trục cos".

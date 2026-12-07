@@ -251,3 +251,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   `ToAxes` từ `TPA_ROOM_DEPLOY_LEVEL`, `Seed` ở `NewDeploy`, `LookForNewAxes` ở `TPA_LEVEL_AXIS`); chỗ MỚI đổi mẫu cos phải đi qua đây. Nét trục cos mọi nơi = `LevelAxes.LineLayer` (Core
   `LevelAxisRules.LineRole`); ký hiệu cos mặt cắt công trình = block mẫu chung lồng trong khung (`ViewRenderer.AddMarkSymbol(…, template)`). Duyệt `AttributeCollection` chỉ qua
   `ToolBlocks.LiveAttributes` / kiểm `IsErased` (thuộc tính đã xóa còn trong danh sách — `eWasErased`, test `AttributeLoopRepoTests`).
+- Chuẩn hóa mở rộng V7a (07/12, spec `docs/specs/project/normalize.md`): phiên tab xref = thuộc tính `ProjectCommands.XrefSession` (đổi → `Services/NormalizeUiState.Raise`), tên phiên
+  `NormalizeSessionName()` cho thanh đầu palette `Views/NormalizeBar` (✓ Xong · Dọn ngoài vùng · ✕ Hủy — ba lệnh này KHÔNG có nút trên tab). `TPA_XREF_SCOPE` chỉ chạy khi bản vẽ
+  hiện hành là tab xref của phiên. Bước chuẩn hóa mới phải hỏi `NormalizeScope.Ask` sau khi hút layer và chỉ xét `scope.Contains(id)` (mẫu `XrefGridCommand`).

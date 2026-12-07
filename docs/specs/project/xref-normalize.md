@@ -3,6 +3,9 @@
 Trạng thái: **người dùng DUYỆT 30/11** (11 câu + câu 12; câu 13–14 nét thấy chốt 01/12). X1 + X2 (tường) + X3 (cửa) + **tường vùng tự do** + **nắn nét đối tác** + **nét thấy**
 (01/12, sửa theo ảnh thử của người dùng) đã code + AI thử AutoCAD 2021 trọn vòng trên bản chép file mẫu; tiếp: X4 cột + trục.
 
+> **Mở rộng 07/12 (chặng V7, spec `normalize.md`)**: mọi bước nay cùng nhịp **hút layer → quét chọn** (thay "cả Model theo layer" của câu 4; tab xref gõ T = tất cả); bước Cửa nhận cả
+> cửa nét rời, tự chia nhóm + mini panel Nhóm cửa (thay lời nhắc loại / cao / bậu); Xong / Hủy / Phạm vi là 3 icon ở đầu palette; các bước chạy thẳng trên nét CAD của bản vẽ thường.
+
 ## Lời người dùng (30/11)
 
 > "Tôi có 1 file mặt bằng xref, bên trong có tường, các loại cửa khác nhau, cột, trục cột, bóng trục, nhưng chưa đúng quy chuẩn của tool, nét rời rạc không có thông tin, tôi sẽ

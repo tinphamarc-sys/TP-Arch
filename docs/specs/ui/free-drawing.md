@@ -389,7 +389,7 @@ Danh sách này là điểm bắt đầu — V1 grep lại toàn bộ thông bá
 | V4 | Trục & Cos mới (vẽ lưới gọn, quét lưới, lưới đã lưu 2 click, dim ảo trục, mini panel lưới, bảng cao độ + trục cos MC / MĐ) | Lưới vẽ xong sửa tự do bằng AutoCAD, tool không kéo về |
 | V6 | Triển khai tự do: Mặt bằng (câu 7), Mặt cắt / Mặt đứng / Trích đoạn nhanh, Triển khai phòng (câu 8, kể cả mặt bằng chưa chuẩn) | Triển khai phòng cũ cho kết quả y như trước |
 | V5 | Dự án: thông tin tùy chọn + Template dự án (câu 5) | Nạp template vào bản vẽ khác đúng nhóm tick |
-| V7 | Chuẩn hóa mở rộng: xref / block / nét CAD | Chuẩn hóa xref cũ chạy y như trước |
+| V7 | Chuẩn hóa mở rộng: xref / block / nét CAD — spec `docs/specs/project/normalize.md` (V7a + V7b đã code 07/12, V7c block chưa) | Chuẩn hóa xref cũ vẫn ra cùng kết quả (thêm lượt quét chọn) |
 | V8 | Chú thích: Cos / Dim / Tag / Ký hiệu, thư viện pick mẫu CAD | |
 | V9 | Thống kê, Xuất bản (khung tên lấy thông tin dự án), Đối tác | |
 
@@ -398,4 +398,4 @@ Danh sách này là điểm bắt đầu — V1 grep lại toàn bộ thông bá
 - ~~V2: tên ngắn cho từng nhóm / icon mới; tab Triển khai có thu gọn nhóm Chú thích không~~ — AI tự chọn, xem "Kết quả V2" (người dùng đổi ý → sửa bảng `CommandPlacements`).
 - ~~V4: bảng vẽ lưới giữ những ô nào; nhiều lưới đã lưu thì sắp xếp ra sao~~ — đã chốt V4-2, V4-3 (mục 4).
 - ~~V6: mặt cắt nhanh — đường cắt gãy nhiều đoạn; quét nhiều mặt bằng thì thứ tự tầng theo thứ tự quét hay theo cos~~ — đã chốt V6-2, V6-4 (mục 4).
-- V7: block chuẩn hóa — sửa trong BEDIT hay REFEDIT tại chỗ.
+- ~~V7: block chuẩn hóa — sửa trong BEDIT hay REFEDIT tại chỗ~~ — đã chốt V7-1: tool tự mở tại chỗ (spec `project/normalize.md`).

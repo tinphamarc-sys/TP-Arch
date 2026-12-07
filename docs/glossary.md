@@ -14,7 +14,7 @@
 | Template dự án (lưu / nạp thiết lập chung sang dự án khác) | (V5) dùng lại `ProjectPackage` | spec `ui/free-drawing.md` câu 5 |
 | Lưới đã lưu (thẻ xem trước, 2 click vẽ lại) | (V4) | spec `ui/free-drawing.md` mục 6 |
 | Quét lưới (lưới CAD → chuẩn tool) | (V4) dùng lại Trục từ nét CAD; quét cả lưới cũ + nét mới = nhập chung (`GridCurves.Absorb`) | spec `ui/free-drawing.md` mục 6 |
-| Chuẩn hóa (xref / block / nét CAD) | (V7) mở rộng `TPA_XREF_NORMALIZE` | spec `ui/free-drawing.md`, `project/xref-normalize.md` |
+| Chuẩn hóa (xref / block / nét CAD) | (V7) các lệnh `TPA_XREF_*` chạy ở bản vẽ bất kỳ; `NormalizeScope`, `NormalizeLayers` | spec `project/normalize.md`, `project/xref-normalize.md` |
 | Hàng Sửa chung (tab Vẽ) | nhóm `draw.edit` của `CommandPlacements` (▸ mặc định đóng, nhớ `palette.group.draw.edit.open`) | spec `ui/free-drawing.md` câu 2 |
 | Bảng lệnh → chỗ bấm | Core `TPArch.Core.Palette.CommandPlacements` (`Buttons` + `Elsewhere`), test `CommandPlacementsTests` / `CommandPlacementsRepoTests` | spec `ui/free-drawing.md` mục 7 |
 | Tab ghép (Vẽ, Triển khai, Thống kê) | Host `PaletteHost.ComposedTabs` + UI `TPArch.UI.Shell.CommandBar` | spec `ui/free-drawing.md` "Kết quả V2" |
@@ -186,3 +186,6 @@
 - **Cập nhật** (tool) = tải bản mới; **⟳ vẽ lại** = sinh lại hình từ dữ liệu trong bản vẽ.
 - **Mật độ hatch** (người dùng chỉnh) ≠ **tỉ lệ hatch** (số AutoCAD dùng, tool tự tính từ mật độ + tỷ lệ bản vẽ).
 - **Tường tự do** (`Wall.Outline`, `WallFree`) = tường có hình bất kỳ (người dùng kéo xiên, thêm đỉnh / nét đối tác vát), không gắn kiểu; ≠ tường chuẩn (hai mặt song song, có kiểu T…).
+- **Hút layer** (người dùng 07/12: "click chọn nét để hút layer") = bấm nét / block mẫu, tool lấy LAYER của nó làm layer cần chuẩn hóa (nhiều layer được, nhớ trên máy — Core `NormalizeLayers`). **Quét chọn** = quét vùng kiểu AutoCAD; chỉ đối tượng trong vùng quét VÀ đúng layer đã hút mới được chuẩn hóa (`NormalizeScope`).
+- **Nhóm cửa** (chuẩn hóa, V7b) = các cửa đối tác sẽ thành cùng MỘT kiểu cửa (một mã) — tool tự chia theo mẫu + bề rộng, người dùng thêm / bớt bằng quét (Core `XrefDoorGroups`). **Cụm nét** = các nét rời sát nhau (≤ 50 mm) tool coi là một cửa (`XrefDoorClusters`). **Nhãn ảo** = chữ "mã · rộng×cao" hình tạm cạnh từng cửa lúc duyệt nhóm.
+- **Thanh Đang chuẩn hóa** = 3 icon ở đầu palette khi có tab xref mở để chuẩn hóa: ✓ Xong · Dọn ngoài vùng (tên cũ: Phạm vi) · ✕ Hủy.

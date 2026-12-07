@@ -1,6 +1,6 @@
 # Chuẩn hóa mở rộng — xref / block / nét CAD (chặng V7) — spec
 
-Trạng thái: **người dùng chốt 07/12** (4 câu, hỏi từng câu). Kế thừa `xref-normalize.md` (chuẩn hóa xref, chốt 30/11 → 04/12 — mọi câu ở đó VẪN ĐÚNG trừ chỗ ghi "thay" dưới đây).
+Trạng thái: **người dùng chốt 07/12** (4 câu, hỏi từng câu); **V7a + V7b đã code 07/12** (mục "Kết quả V7a + V7b"), V7c chưa làm. Kế thừa `xref-normalize.md` (chuẩn hóa xref, chốt 30/11 → 04/12 — mọi câu ở đó VẪN ĐÚNG trừ chỗ ghi "thay" dưới đây).
 Thuộc kế hoạch "vẽ tự do" (`docs/specs/ui/free-drawing.md` mục 6 "Chuẩn hóa", mục 8 chặng V7; AGENTS mục 34: chuẩn hóa là TÙY CHỌN — đối tượng chưa chuẩn vẫn dùng được mọi công cụ).
 
 ## Lời người dùng
@@ -49,28 +49,36 @@ Thuộc kế hoạch "vẽ tự do" (`docs/specs/ui/free-drawing.md` mục 6 "Ch
    gian hiện tại (dùng trong tab xref / block đang mở, nơi cả file là một mặt bằng). Enter khi chưa quét gì = thôi, không làm gì.
 3. Tool chỉ xét đối tượng **vừa quét VÀ đúng layer đã hút** → hình tạm cam → `[V Vẽ / H Hủy]` → vẽ cấu kiện chuẩn, xóa nét gốc đã nhận (xref-normalize câu 2), nét lạ giữ.
    Một lệnh = một bước UNDO.
-- Phần chung: Cad `TPArch.Cad.AutoCAD.Interop.NormalizeScope` (hỏi quét chọn, lọc layer, `Contains(id)`); Core `NormalizeLayers` (so tên layer không phân biệt hoa thường,
-  nhớ / đọc danh sách). Bộ đọc của từng bước nhận `NormalizeScope` thay cho "duyệt cả Model".
+- Phần chung: Cad `TPArch.Cad.AutoCAD.Interop.NormalizeScope` (hỏi quét chọn, `Contains(id)`); Core `NormalizeLayers` (so tên layer không phân biệt hoa thường, nhớ / đọc danh
+  sách, chữ "đã hút: …"). Bộ đọc của từng bước nhận `NormalizeScope` thay cho "duyệt cả Model". T ở bước quét chọn: gõ T rồi Enter.
 
 ### 3. Bước Cửa (V7-3, V7-3b)
 
-1. Hút layer: bấm block cửa hoặc nét cửa rời mẫu. Quét chọn vùng.
-2. **Ứng viên cửa** trong vùng quét, đúng layer: mỗi **bản chèn block** = một ứng viên; **nét rời** (line, polyline, arc, circle) chạm / sát nhau (≤ 50 mm) gom thành **cụm** =
-   một ứng viên. Ứng viên nào không nằm trên tường tool (Core `XrefDoors.Locate` / `BridgeGap` — khe tường, ô trên tường) → bỏ qua, giữ nguyên, không hỏi (bàn ghế, thiết bị
-   cùng layer).
-3. **Tự chia nhóm**: cùng mẫu (tên block gốc; cụm nét → "dấu hình": số nét thẳng / cung + kích thước khung, không phụ thuộc xoay / lật) + cùng bề rộng ô cửa = một nhóm. Mỗi
-   nhóm có sẵn Loại / Cao / Bậu / Mã: lấy từ sổ mẫu đã nhớ (NOD `TPA_XREF_NORMALIZE.doors`, xref-normalize câu 6, 11); mẫu mới → đoán loại theo tên block / layer, cao / bậu mặc
-   định, mã kế tiếp (D1, S1, L1…).
-4. **Xem + sửa nhóm**: mọi cửa hiện viền nét đứt cam + nhãn ảo `D1 · 900×2200` (nhóm đang chọn đậm hơn). `Bấm một cửa để chọn nhóm của nó, quét chọn để thêm / bớt cửa của nhóm
-   đang chọn <Enter = Nhận tất cả>`:
-   - bấm một cửa → nhóm của nó thành nhóm đang chọn, mini panel **Nhóm cửa** hiện Loại (Cửa đi / Cửa sổ / Ô trống) · Cao · Bậu · Mã (gõ mã bất kỳ; trùng mã kiểu cửa đã có cùng
-     cỡ → dùng kiểu đó; khác → tạo kiểu mới) · **Bỏ qua** (nhóm không phải cửa — giữ nét) · **Nhận** (= Enter);
-   - quét chọn: cửa ĐANG trong nhóm đang chọn → ra khỏi nhóm (thành nhóm mới cùng thông số, mã kế tiếp — ca "mặt bằng giống, mặt đứng khác"); cửa NGOÀI nhóm → vào nhóm đang
-     chọn (nhận Loại / Cao / Bậu / Mã của nhóm; bề rộng ô giữ theo hình từng cửa);
-   - đổi ô trên panel → nhãn ảo đổi ngay (mục 16).
-5. Enter / Nhận → vẽ: ô cửa trên tường (bề rộng giữ số lẻ, bản lề / phía mở theo cung cánh), kiểu cửa theo mã, **mẫu mặt bằng = chính hình block / cụm nét gốc**
-   (`DoorSamples.FromPlanFrame`), xóa block / nét gốc đã thành cửa. Sổ mẫu nhớ theo mẫu + mã (một mẫu nhiều mã được) → chạy lại không hỏi lại.
+1. **Hút layer**: bấm block cửa hoặc nét cửa rời mẫu (mỗi lần bấm thêm layer của nó; bấm trúng tường tool — cửa sổ nằm trọn trong tường — thì lấy block đối tác nhỏ nhất bao
+   chỗ bấm). Layer nhớ trên máy (`xref.doors.layers`). **Quét chọn** vùng.
+2. **Ứng viên cửa** trong vùng quét, đúng layer: mỗi **bản chèn block** = một ứng viên; **nét rời** (line, polyline, arc, circle…) chạm / sát nhau (≤ 50 mm, đo theo nét thật)
+   gom thành **cụm** = một ứng viên; cụm lớn hơn 4500 mm không phải cửa. Ứng viên không nằm trên tường tool (Core `XrefDoors.Locate` / `BridgeGap`) → giữ nguyên, không hỏi
+   (bàn ghế, thiết bị cùng layer); block không nằm trên tường hiện khung đỏ như cũ.
+3. **Tự chia nhóm**: cùng mẫu (tên block gốc; cụm nét → `*NET <layer> <số nét thẳng>L<số cung>A`, không phụ thuộc xoay / lật / cỡ) + cùng bề rộng ô + cùng bề sâu hình = một
+   nhóm. Mỗi nhóm có sẵn Loại / Cao / Bậu / Mã: lấy từ sổ mẫu đã nhớ (NOD `TPA_XREF_NORMALIZE.doors`, xref-normalize câu 6, 11 — cỡ đã có kiểu thì dùng lại kiểu + mã đó);
+   mẫu mới → đoán loại theo tên block / layer, cao / bậu mặc định, mã kế tiếp (D1, S1, L1… — không trùng bộ kiểu cửa lẫn nhóm đang chờ); mẫu đã đánh dấu bỏ qua → nhóm bỏ qua sẵn.
+4. **Xem + sửa nhóm** — lời nhắc `Bấm cửa để chọn nhóm, bấm chỗ trống rồi quét để thêm / bớt cửa của nhóm, Enter nhận [N Nhận/B Bỏ qua nhóm]`:
+   - nhóm ĐANG CHỌN: viền nét đứt cam quanh TỪNG cửa + nhãn ảo cam `D1 · 900×2200` (bề rộng của chính cửa đó); nhóm khác: ô cửa nét mảnh xám + nhãn xám; nhóm bỏ qua ghi
+     "Bỏ qua". Hình tạm nhẹ: nét đứt theo điểm ảnh có trần, nhãn tối đa 400;
+   - **bấm một cửa** (trong khung bao của nó) → nhóm của nó thành nhóm đang chọn, mini panel **Nhóm cửa** nạp theo: Loại (Cửa đi / Cửa sổ / Ô trống / **Bỏ qua** = nhóm không
+     phải cửa, giữ nét) · Cao · Bậu (chỉ cửa sổ) · Mã · **Nhận** (= Enter). Đổi ô → nhãn ảo đổi ngay;
+   - **Mã**: gõ mã của một NHÓM khác đang chờ → hai nhóm gộp làm một; mã của kiểu cửa đã có CÙNG bề rộng → dùng kiểu đó (loại / cao / bậu theo kiểu); mã của kiểu đã có khác bề
+     rộng → dòng lỗi, giữ mã cũ; mã chưa ai dùng → kiểu mới mang mã đó. Đổi loại / cao / bậu của nhóm đang dùng lại kiểu cũ → thành kiểu mới, mã mới (không đổi nghĩa mã đã thống kê);
+   - **bấm chỗ trống rồi quét** (như chọn của AutoCAD: trái → phải = nằm trọn, phải → trái = chạm): cửa ĐANG trong nhóm đang chọn → ra khỏi nhóm, thành MỘT nhóm mới cùng thông
+     số, mã kế tiếp (ca "mặt bằng giống, mặt đứng khác"); cửa NGOÀI nhóm → vào nhóm đang chọn (nhận Loại / Cao / Bậu / Mã của nhóm; bề rộng ô giữ theo hình từng cửa). Quét
+     trúng cả nhóm mà không thêm cửa nào → không đổi;
+   - **B** = bỏ qua / nhận lại nhóm đang chọn; đóng mini panel không hủy lệnh (bấm một cửa là hiện lại); Esc = hủy lệnh, bản vẽ không đổi.
+5. Enter / N / nút Nhận → vẽ (một bước UNDO): ô cửa trên tường (bề rộng giữ số lẻ, bản lề / phía mở theo cung cánh), **mỗi nhóm MỘT kiểu cửa**, **mẫu mặt bằng = chính hình
+   block / cụm nét gốc** (`DoorSamples.FromPlanFrame`), xóa block / nét gốc đã thành cửa; khe tường chỉ nối cho cửa được nhận. Sổ mẫu nhớ theo mẫu + bề rộng → kiểu (một mẫu một
+   bề rộng có thể có NHIỀU kiểu, kiểu chọn sau cùng là mặc định lần sau) → chạy lại không hỏi lại; nhóm bỏ qua → mẫu nhớ "bỏ qua".
 6. Sau chuẩn hóa: bấm cửa → mini panel cửa đã có (đổi kiểu, cao, bậu, mẫu mặt đứng / mặt cắt) — không làm thêm.
+- Code: Core `Project/XrefDoorGroups.cs` (`XrefDoorClusters` gom cụm + tên mẫu, `XrefDoorGroups` chia nhóm / thêm bớt / mã / kiểu / sổ mẫu — test `XrefDoorGroupsTests`), lệnh
+  `WallCommands.FromPartnerDoors`, mini panel `Services/DoorGroupPanelHost` + `DoorGroupQuickViewModel` + `Views/DoorGroupQuickPanel`.
 
 ### 4. Block mở tại chỗ (V7-1)
 
@@ -90,3 +98,15 @@ Thuộc kế hoạch "vẽ tự do" (`docs/specs/ui/free-drawing.md` mục 6 "Ch
 | V7a | Nhịp chung hút layer → quét chọn cho 5 bước (mục 2); nút bước trên tab + thanh "Đang chuẩn hóa" (mục 1) cho xref và nét CAD trong bản vẽ | Mặt bằng nét rời trong bản vẽ đang làm: Vẽ › Chuẩn hóa › Tường → hút → quét → ra tường tool; vùng ngoài quét nguyên vẹn; chuẩn hóa xref cũ chạy như trước (thêm bước quét / T), Xong / Hủy ở đầu palette |
 | V7b | Bước Cửa mới (mục 3): cửa nét rời, tự chia nhóm, viền + nhãn ảo, mini panel nhóm, thêm / bớt bằng quét | Mặt bằng có cửa block lẫn cửa nét rời: một lượt ra đủ cửa, tách mã cho cửa cùng hình |
 | V7c | Block mở tại chỗ (mục 4) | Bấm block mặt bằng đối tác → pick mẫu → Xong → block giữ tên, có tường / cửa tool bên trong, triển khai phòng đọc được |
+
+## Kết quả V7a + V7b (07/12)
+
+- **V7a**: 5 bước (Tường, Cửa, Nét thấy, Cột, Trục) cùng nhịp hút layer → quét chọn → xem trước → Vẽ, chạy ở bản vẽ bất kỳ; nhóm Chuẩn hóa trên tab Vẽ còn 7 icon (Tường · Cửa ·
+  Nét thấy · Cột · Trục · Mở xref · Ghi cửa vào xref); thanh "Đang chuẩn hóa" ở đầu palette (✓ Xong · Dọn ngoài vùng · ✕ Hủy — `Views/NormalizeBar`, `NormalizeBarViewModel`,
+  `Services/NormalizeUiState`, style dùng chung `Tpa.HeaderChip`); `TPA_XREF_SCOPE` chỉ chạy trong tab xref của phiên.
+- **V7b**: bước Cửa mới theo mục 3.
+- Khác bản cũ (người dùng cần biết): bước Cửa KHÔNG còn hỏi loại / cao / bậu trên dòng lệnh và không còn "Enter = mọi mẫu đã nhớ" — thay bằng hút layer + nhóm tự chia từ sổ mẫu;
+  mọi bước thêm lượt quét chọn (tab xref: gõ T Enter để lấy cả file).
+- **Chưa kiểm trong AutoCAD** (AutoCAD của người dùng đang mở suốt phiên — không chạy bản thử song song): toàn bộ phần lời nhắc, mini panel trong lúc lệnh chạy, hình tạm, thanh đầu
+  palette → F 1463–1488 (`docs/user-guide/test-autocad-2021.md`). Đã kiểm: test Core (gom cụm, chia nhóm, thêm bớt, mã, kiểu, sổ mẫu), build 2021 + 2025.
+- Để sau: V7c block mở tại chỗ; cụm nét có HAI cửa dính nhau thành một ứng viên (người dùng tách nét rồi chạy lại); nhãn ảo không tự đổi cỡ khi zoom giữa chừng (vẽ lại ở lần bấm kế).

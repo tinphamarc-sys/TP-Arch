@@ -4,7 +4,22 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (07/12): V5 — TEMPLATE DỰ ÁN** (nhánh `claude/v5-template-du-an`, PR #85 — XẾP CHỒNG trên `claude/truc-cos-dong-bo` PR #84 ← PR #83: merge #83 → #84 → V5;
+**Mới nhất (07/12): V7a + V7b — CHUẨN HÓA MỞ RỘNG** (nhánh `claude/v7-chuan-hoa`, PR #86 — XẾP CHỒNG trên `claude/v5-template-du-an` PR #85 ← #84 ← #83: merge #83 → #84 → #85 → #86;
+người dùng: "làm tiếp các kế hoạch V"). Người dùng chốt 4 câu (spec MỚI `docs/specs/project/normalize.md` — bảng V7-1 → V7-3b, lời gốc ở đầu file): block đối tác = tool tự mở tại
+chỗ; MỌI bước chuẩn hóa cùng nhịp "click nét để hút layer → quét chọn → chỉ đối tượng trong vùng quét đúng layer"; bước Cửa xử lý đa dạng nhất (cửa block + cửa nét rời, cùng hình
+khác mã); hỏi thông số nhóm bằng mini panel + bấm một cửa thì cả nhóm có viền nét đứt cam + nhãn ảo "mã · kích thước" + quét để thêm / bớt cửa. **Đã làm V7a**: 5 lệnh
+`TPA_XREF_WALLS / _DOORS / _SEEN / _COLUMNS / _GRID` hỏi quét chọn sau khi hút layer (Cad `Interop/NormalizeScope`, Core `NormalizeLayers`; T = tất cả), chạy thẳng trên nét CAD
+của bản vẽ thường; nhóm Chuẩn hóa trên tab Vẽ còn 7 icon; thanh "Đang chuẩn hóa" ở đầu palette (✓ Xong · Dọn ngoài vùng · ✕ Hủy — `Views/NormalizeBar`, style chung
+`Tpa.HeaderChip`); `TPA_XREF_SCOPE` chỉ chạy trong tab xref của phiên (lệnh xóa nét). **Đã làm V7b**: bước Cửa viết lại (`WallCommands.FromPartnerDoors`) — ứng viên = bản chèn block
++ cụm nét rời sát nhau ≤ 50 mm (Core `XrefDoorClusters`), tự chia nhóm theo mẫu + bề rộng + bề sâu, thông số từ sổ mẫu (Core `XrefDoorGroups`: Build / Toggle / SetKind / SetSize /
+SetCode / Resolve / Remember), duyệt bằng GetPoint (bấm cửa = chọn nhóm; bấm chỗ trống rồi quét = thêm / bớt; B bỏ qua; Enter nhận) + mini panel `DoorGroupPanelHost` (đổi ô chạy
+ngay trong lúc lệnh đứng ở lời nhắc — chỉ đổi dữ liệu nhóm + hình tạm). Test 2026, build 2021 + 2025. **CHƯA chạy trong AutoCAD** (AutoCAD của người dùng mở suốt phiên) — F 1463–1488;
+chỗ dễ sai nhất cần người dùng thử: nút Nhận trên panel (gửi từ khóa `_Accept` vào lời nhắc), gõ số trong ô panel lúc lệnh đang chờ, chữ nhãn ảo (MText hình tạm).
+**Việc tiếp theo**: **V7c** block mở tại chỗ (spec normalize mục 4 — hướng đã tìm hiểu: "nhận" block đối tác thành block nhóm loại riêng rồi dùng lại `GroupBlockSpaces.Open` /
+đóng; phải loại block này khỏi các đường theo tầng: `GroupBlockPacker.EditingLevels` / `Unpack`, gợi ý "Block tầng · Sửa", `TPA_GROUP_EDIT / _SAVE`; Hủy = Ctrl+Z thay vì tự hoàn
+tác; kiểm phần ghi bản vẽ bằng accoreconsole trên bản sao) → V8 → V9 → V2b (mỗi chặng hỏi người dùng từng câu trước).
+
+**(07/12): V5 — TEMPLATE DỰ ÁN** (nhánh `claude/v5-template-du-an`, PR #85 — XẾP CHỒNG trên `claude/truc-cos-dong-bo` PR #84 ← PR #83: merge #83 → #84 → V5;
 người dùng: "làm tiếp các kế hoạch V"). Người dùng chốt 4 câu (spec free-drawing mục "V5" — bảng V5-1 → V5-4 + phần AI tự chốt + "Kết quả V5"): template nằm TRÊN MÁY, danh sách trên
 tab Dự án (bấm tên → bảng tick nhóm → Nạp); nhóm thứ 8 "Bảng cao độ" bỏ tick sẵn; kiểu trùng mã lấy template, kiểu khác của bản vẽ giữ; thư viện trên máy đi theo nhóm, chỉ THÊM.
 Đã làm: Core `Project/ProjectTemplates` (8 nhóm, danh sách bản ghi ĐÓNG — bản ghi riêng từng file / thông tin dự án / lưới không vào template; gộp theo mã; `Defaults` = Gốc; bản sao

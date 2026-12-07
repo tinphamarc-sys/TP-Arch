@@ -1536,6 +1536,32 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1460 | File .tpaproj hồ sơ dự án CŨ (xuất trước bản này): **Nhập** | Nhập được, qua bảng tick nhóm; tên dự án, lưới của bản vẽ đang mở không đổi |
 | 1461 | Đang gõ dở Tên công trình trên tab Dự án (icon Lưu sáng) → nạp một template | Chữ đang gõ còn nguyên, icon Lưu vẫn sáng |
 | 1462 | Bản vẽ trống, không điền gì ở tab Dự án, không nạp template: vẽ lưới, tường, Triển khai phòng | Vẽ bình thường (thẻ Thông tin dự án có chữ mờ "Tùy chọn"); danh sách template trống hiện "Chưa có — bấm Lưu để giữ thiết lập của bản vẽ này." |
+| 1463 | **V7a — chuẩn hóa nét CAD trong bản vẽ.** Bản vẽ thường có HAI mặt bằng nét rời của đối tác nằm cạnh nhau (cùng layer): tab Vẽ › Chuẩn hóa › **Tường** → bấm một nét tường mẫu → Enter → quét chọn MỘT mặt bằng → Enter → V | Dòng lệnh ghi "hút layer …"; chỉ mặt bằng vừa quét ra tường tool, mặt bằng bên cạnh còn nguyên nét; Ctrl+Z MỘT lần trả lại như cũ |
+| 1464 | Chạy lại **Tường** | Lời nhắc ghi sẵn "đã hút nét: <layer>" → Enter ngay không phải bấm lại; gõ L = hút lại từ đầu |
+| 1465 | Ở lượt "Quét chọn vùng chuẩn hóa": gõ T rồi Enter | Lấy mọi đối tượng đúng layer đã hút (dùng trong tab xref) |
+| 1466 | Ở lượt quét chọn: Enter khi chưa quét gì | "Chưa quét chọn gì — không chuẩn hóa", bản vẽ không đổi |
+| 1467 | **Cột**, **Trục**, **Nét thấy** trên bản vẽ thường | Cùng nhịp: bấm mẫu hút layer → quét chọn → xem trước cam → V; ngoài vùng quét không đổi |
+| 1468 | Nhìn nhóm Chuẩn hóa trên tab Vẽ | 7 icon: Tường, Cửa, Nét thấy, Cột, Trục, Mở xref, Ghi cửa vào xref — không còn Phạm vi / Lưu xref / Hủy xref |
+| 1469 | File tổng có xref: **Mở xref** → bấm xref | Mở tab xref; ĐẦU palette hiện 3 icon: ✓ (cam), khung phạm vi, ✕; rê chuột ✓ ra "Xong · lưu <tên xref>"; đổi tab palette (Dự án, Triển khai…) vẫn thấy |
+| 1470 | Trong tab xref: Tường (lượt quét gõ T Enter) → Cửa → bấm ✓ ở đầu palette | Lưu, về file tổng, xref tải lại có tường / cửa tool; 3 icon biến mất |
+| 1471 | Mở xref → bấm ✕ | Tab xref đóng không lưu; 3 icon biến mất |
+| 1472 | Đang mở tab xref, chuyển sang tab bản vẽ của FILE TỔNG, bấm icon khung phạm vi (Dọn ngoài vùng) | Báo "Dọn ngoài vùng chỉ chạy trong tab xref…"; file tổng KHÔNG mất nét nào |
+| 1473 | Trong tab xref: bấm icon khung phạm vi → kéo khung quanh mặt bằng | Như nút Phạm vi cũ: nét ngoài khung sáng đỏ, hỏi xóa, U lấy lại |
+| 1474 | **Mở xref** → bấm vào một block thường (không phải xref) | Báo "đó là block thường… EXPLODE block rồi bấm thẳng Tường / Cửa…" (mở block tại chỗ làm ở chặng V7c) |
+| 1475 | **V7b — bước Cửa mới.** Mặt bằng đã có tường tool; cửa đối tác vừa là BLOCK vừa là NÉT RỜI (cánh + cung), cùng layer có vài bàn ghế: **Cửa** → bấm một block cửa + một nét cửa rời (hút layer) → Enter → quét vùng → Enter | Dòng lệnh "tìm được N cửa, G nhóm"; mini panel **Nhóm cửa** hiện; nhóm đầu có viền NÉT ĐỨT CAM quanh từng cửa + nhãn cam kiểu "D1 · 900×2200"; cửa nhóm khác có ô xám + nhãn xám; bàn ghế không có nhãn; block cửa không nằm trên tường có khung đỏ |
+| 1476 | Bấm vào một cửa của nhóm khác | Nhóm đó thành cam; tiêu đề panel "Nhóm cửa <mã>", dòng mờ "n cửa · <tên block / Nét layer>" |
+| 1477 | Panel: Loại → Cửa sổ; gõ Cao 1500 Enter; gõ Bậu 800 Enter | Ô Bậu chỉ hiện khi là Cửa sổ; nhãn đổi NGAY (mã thành S…, "×1500"); gõ xong phím trở lại bản vẽ |
+| 1478 | Panel: gõ Mã "DK1" Enter | Nhãn cả nhóm thành "DK1 · …" |
+| 1479 | Bấm vào CHỖ TRỐNG rồi kéo khung trái → phải bao trọn 2 cửa của nhóm đang chọn | 2 cửa đó ra khỏi nhóm thành nhóm mới (xám, mã kế tiếp); dòng lệnh "bỏ ra 2 cửa (thành nhóm …)" |
+| 1480 | Bấm chỗ trống rồi kéo khung bao một cửa NGOÀI nhóm đang chọn | Cửa đó vào nhóm (thành cam, nhãn theo mã nhóm, bề rộng vẫn là của nó); dòng lệnh "thêm 1 cửa" |
+| 1481 | Gõ vào ô Mã đúng mã của một nhóm khác | Hai nhóm gộp làm một (cùng cam) |
+| 1482 | Bản vẽ đã có kiểu cửa D1 rộng 900: chọn nhóm cửa rộng 800, gõ Mã "D1" | Dòng đỏ "Mã D1 đang là kiểu 900×…", mã nhóm giữ nguyên |
+| 1483 | Chọn một nhóm không phải cửa → gõ B (hoặc Loại = Bỏ qua); gõ B lần nữa | Nhãn "Bỏ qua" / nhận lại, nhãn về mã cũ |
+| 1484 | Enter (hoặc nút **Nhận** trên panel) | Ô cửa khoét đúng chỗ trên tường, mỗi nhóm một kiểu cửa đúng mã; block / nét gốc của cửa đã nhận bị xóa; nhóm Bỏ qua + nét không nằm trên tường còn nguyên; thông báo "Đã đặt N cửa (D1, DK1…)"; Ctrl+Z MỘT lần trả lại hết |
+| 1485 | Bấm một cửa vừa tạo từ nét rời | Mini panel cửa bình thường; ký hiệu mặt bằng của cửa = hình nét gốc |
+| 1486 | Chạy lại **Cửa** trên mặt bằng khác có cùng mẫu cửa | Nhóm có sẵn loại / cao / mã như lần trước (không hỏi lại); mẫu đã Bỏ qua hiện "Bỏ qua" sẵn |
+| 1487 | Đang duyệt nhóm: Esc | Lệnh thoát, bản vẽ không đổi; panel + viền + nhãn biến mất |
+| 1488 | Đang duyệt nhóm: đóng mini panel (✕ trên panel) → bấm một cửa; lăn chuột zoom rồi bấm một cửa | Panel hiện lại, Enter vẫn nhận; nhãn vẽ lại vừa mắt theo mức zoom mới |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
