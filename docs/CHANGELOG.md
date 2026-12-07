@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+
+## 0.3.8 — 2026-12-07
 - **Trục cos** dùng chung ký hiệu cos với triển khai (tam giác / tròn chia 4, tên nằm dưới vạch trong ký hiệu); trục mới có ký hiệu ở đầu trái. Mini panel: tick "Trái" / "Phải" = bật / tắt ký hiệu mọi trục cos cùng phía ("Riêng" trong ▸ Nâng cao cho từng trục), đổi mẫu, ẩn / hiện tên.
 - Kéo grip đầu trục cos → các đầu thẳng hàng chạy theo (nét đứt gióng như trục mặt bằng); bỏ / tick lại **Khóa gióng** để kéo riêng / về hàng. Trục cos vẽ trước đây tự đổi sang ký hiệu mới khi ⟳.
 - **Bóng trục theo phía**: bỏ tick "Trên" / "Dưới" ("Trái" / "Phải") ở mini panel trục = tắt bóng phía đó của mọi trục cùng hướng, cả trục thêm sau; muốn riêng một trục thì gạt "Riêng" trong ▸ Nâng cao.
