@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Chép (Ctrl+C / Ctrl+V) bộ triển khai phòng sang bản vẽ khác: mặt bằng xref trong khung giữ nguyên khung cắt (không bung XCLIP), hình và khung tên nằm đúng chỗ dán, không nhảy lung tung, khung tên có sẵn của bản vẽ đích đứng yên.
+- File làm trước bản này: bấm ⟳ một lần trước khi chép; nếu quên, bộ vừa dán tự vẽ lại tại chỗ dán để có lại khung cắt.
 
 ## 0.3.8 — 2026-12-07
 - **Trục cos** dùng chung ký hiệu cos với triển khai (tam giác / tròn chia 4, tên nằm dưới vạch trong ký hiệu); trục mới có ký hiệu ở đầu trái. Mini panel: tick "Trái" / "Phải" = bật / tắt ký hiệu mọi trục cos cùng phía ("Riêng" trong ▸ Nâng cao cho từng trục), đổi mẫu, ẩn / hiện tên.

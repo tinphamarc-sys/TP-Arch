@@ -924,6 +924,24 @@ Chặng con (mỗi chặng một PR, thử được riêng):
 - "Trần" ở panel viền mặt cắt là của PHÒNG → vẫn đổi mọi bộ của phòng (như trước). Sửa nét len / phào / trần trên bản chép cũng là sửa phòng.
 - Gốc lỗi cũ: neo chép mang cùng mã bộ + danh sách nét → lần vẽ lại của neo chép xóa / lấy nét của hình gốc.
 
+## Chép bộ triển khai sang bản vẽ khác (người dùng 08/12 — sửa lỗi, không hỏi)
+
+"Khi tôi copy các bản vẽ triển khai nhanh, mặt bằng là xref qua một file CAD khác thì bị bung XCLIP và các bản vẽ nhảy lung tung, tôi muốn các file làm từ tool ra có thể copy
+qua các bản vẽ khác một cách tùy ý" (ảnh file KIMTON: bên nguồn đúng, bên đích mặt bằng xref hiện cả tầng, một cụm hình văng về gần gốc toạ độ + nét cam dài).
+
+- **Gốc 1 — mất khung cắt**: ngăn `ACAD_FILTER` tool tạo liên kết LỎNG (DXF 280 = 0) → Ctrl+C (WBLOCK) bỏ bộ lọc. Nay mọi khung cắt tool gắn là liên kết CHẶT như lệnh XCLIP của
+  AutoCAD (`TPArch.Cad.AutoCAD.ClipFilters.Attach`); bản vẽ cũ được nâng chặt khi ⟳ hoặc lần đồng bộ bộ triển khai đầu tiên trong phiên (`HardenOnce`).
+- **Gốc 2 — hình nhảy**: neo dán sang mang dữ liệu của bản vẽ cũ (toạ độ neo, danh sách nét, handle khung tên) → lần đồng bộ sau dán vẽ lại bộ theo toạ độ cũ và dời khung theo
+  handle cũ (có thể trúng khung KHÁC của bản vẽ đích). Nay neo + nét cùng dán = bộ "vừa dán" → nhận ĐÚNG CHỖ DÁN, KHÔNG vẽ lại (`AdoptPasted`, Core `DeployCopies.Rebase`):
+  dữ liệu dời theo độ dời của neo (gốc hình, chỗ ghim, ký hiệu mặt bằng gốc), danh sách nét = nét vừa dán (vân tay đóng lại ở chỗ mới), khung tên = khung dán cùng (khung
+  không dán theo → bỏ khỏi bộ, không bao giờ dời khung của bản vẽ đích), chỉ dán vài hình → bộ chỉ vẽ các hình đó, dấu nguồn = mô hình bản vẽ đích; băm block mặt cắt đóng
+  lại (vân tay leader mang handle mũi tên — khác ở bản vẽ đích).
+- Chép từ file cũ CHƯA nâng khung cắt (xref dán sang có ngăn lọc rỗng) → bộ đó vẽ lại một lần ngay tại chỗ dán để có lại khung cắt (`ClipFilters.IsLost`).
+- Dán lần hai cùng bộ vào cùng bản vẽ, hoặc Ctrl+C / Ctrl+V trong cùng bản vẽ → như COPY cụm (bộ riêng) — đường cũ.
+- Đã thử AutoCAD 2021 (AutoCAD thử riêng, bản sao file KIMTON, WBLOCK + chèn tách rời như Ctrl+V): bản cũ — 1/5 xref mất khung cắt, nét văng tới x −10 369 / y 219 916; bản sửa —
+  5/5 giữ khung, 5 bộ nhận đúng chỗ, khung tên gắn lại, 1184/1184 nét giữ nguyên; file chưa nâng → 5/5 có lại khung sau lần vẽ lại.
+- Để sau: dữ liệu phòng (BIM) dán cùng vẫn mang toạ độ bản vẽ cũ (module Nội thất) — vẽ lại bộ ở bản vẽ đích lấy theo dữ liệu phòng đó.
+
 ## Ghi chú ảnh thử 28/11 (sửa lỗi — không hỏi)
 
 - Nét cửa trên mặt cắt = polyline liền mạch: ô cửa kín (đo được từng cạnh — `DeployPolyline.Measures`, đọc ngược `SectionMeasures.PolylineReadings`), khuôn / khung kín, cánh mở gãy một
