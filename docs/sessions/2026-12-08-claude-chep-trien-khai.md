@@ -1,6 +1,6 @@
 # 2026-12-08 — Claude Code (Opus 5.5) — Chép bộ triển khai sang bản vẽ khác
 
-Nhánh / PR: `claude/chep-trien-khai` (nền main 0.3.8), PR ghi ở HANDOFF.
+Nhánh / PR: `claude/chep-trien-khai` (nền main 0.3.8), https://github.com/tinphamarc-sys/TP-Arch/pull/89
 
 ## Người dùng yêu cầu
 - "Điều chỉnh lỗi khi tôi copy các bản vẽ triển khai nhanh, mặt bằng là xref qua một file CAD khác thì bị bung XCLIP và các bản vẽ nhảy lung tung, tôi muốn các file làm từ

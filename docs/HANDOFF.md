@@ -4,7 +4,7 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (08/12): CHÉP BỘ TRIỂN KHAI SANG BẢN VẼ KHÁC** (nhánh `claude/chep-trien-khai`, nền main 0.3.8; ảnh KIMTON — "copy bản vẽ triển khai, mặt bằng xref
+**Mới nhất (08/12): CHÉP BỘ TRIỂN KHAI SANG BẢN VẼ KHÁC** (nhánh `claude/chep-trien-khai`, PR #89, nền main 0.3.8; ảnh KIMTON — "copy bản vẽ triển khai, mặt bằng xref
 → bung XCLIP, bản vẽ nhảy lung tung"). Gốc 1: ngăn `ACAD_FILTER` liên kết lỏng → Ctrl+C bỏ khung cắt; nay chặt (`ClipFilters`, file cũ nâng khi ⟳ / lần đồng bộ đầu phiên).
 Gốc 2: neo dán sang mang toạ độ + handle bản vẽ cũ → đồng bộ vẽ lại sai chỗ, dời nhầm khung; nay bộ vừa dán được nhận đúng chỗ, không vẽ lại (`AdoptPasted`, Core
 `DeployCopies.Rebase`); file chưa nâng → vẽ lại tại chỗ dán. Đã thử AutoCAD 2021 thử riêng (bản cũ tái hiện lỗi, bản sửa đạt) — spec room-deploy "Chép bộ triển khai sang bản vẽ
