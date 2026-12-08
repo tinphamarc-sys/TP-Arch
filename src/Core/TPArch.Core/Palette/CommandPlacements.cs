@@ -148,7 +148,7 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_3D_VIEW", "deploy.model3d", "Xem 3D / mặt bằng", "Orbit"),
 
             new CommandButton("TPA_LEVELMARK", "deploy.notes", "Ghi cos", "Levels"),
-            new CommandButton("TPA_DIM_AUTO", "deploy.notes", "Dim tự động", "Dim"),
+            new CommandButton("TPA_DIM_AUTO", "deploy.notes", "Dim", "Dim"),
             new CommandButton("TPA_TAG_WALL", "deploy.notes", "Tag tường", "Wall"),
             new CommandButton("TPA_TAG_DOOR", "deploy.notes", "Tag cửa", "Door"),
 
@@ -195,6 +195,7 @@ namespace TPArch.Core.Palette
             ["TPA_GRID_AXIS"] = Panel + " lưới ▸ Vẽ trục",
             ["TPA_GRID_CHECK"] = Panel + " lưới ▸ Kiểm tra",
             ["TPA_LEVEL_AXIS_EDIT"] = Panel + " trục cos",
+            ["TPA_DIM_SET_EDIT"] = Panel + " bộ dim",
             ["TPA_PLAN_VIEW"] = Typed + " (khung mặt bằng tầng — bản vẽ cũ; V4 bỏ khỏi tab)",
 
             ["TPA_VIEW_TEMPLATES"] = "Tab Triển khai › khối Mặt bằng (kịch bản)",
@@ -286,6 +287,7 @@ namespace TPArch.Core.Palette
             ["TPA_INTERIOR_SYNC_AUTO"] = Auto,
             ["TPA_SYMBOL_SYNC"] = Auto,
             ["TPA_SYMBOL_SYNC_AUTO"] = Auto,
+            ["TPA_DIM_SYNC_AUTO"] = Auto,
             ["TPA_LEVEL_AXIS_SYNC_AUTO"] = Auto,
             ["TPA_SHEET_SYNC"] = Auto,
             ["TPA_SHEET_SYNC_AUTO"] = Auto,

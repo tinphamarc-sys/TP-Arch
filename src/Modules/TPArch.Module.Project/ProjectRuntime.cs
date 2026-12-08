@@ -48,6 +48,9 @@ namespace TPArch.Module.Project
         /// <summary>Mini panel cấu kiện trên mặt cắt triển khai (sàn / trần / lớp sàn / tường nền — C1c).</summary>
         public static DeployPartPanelHost? PartPanel { get; set; }
 
+        /// <summary>Mini panel Bộ dim (V8a — bấm dim của bộ dim quét chọn).</summary>
+        public static DimRegionPanelHost? DimPanel { get; set; }
+
         /// <summary>Mini panel cửa nền đối tác (đợt 2b — bấm cửa trên hình triển khai nền đối tác).</summary>
         public static PartnerOpeningPanelHost? PartnerOpeningPanel { get; set; }
     }

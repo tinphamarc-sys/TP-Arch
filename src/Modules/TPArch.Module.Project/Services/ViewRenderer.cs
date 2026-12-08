@@ -787,6 +787,8 @@ namespace TPArch.Module.Project.Services
                 renderer.UpdateAnnotation((BlockReference)tr.GetObject(id, OpenMode.ForWrite), annotation, dims: true);
             }
 
+            renderer.SyncFollowingDimRegions(); // V8a: bộ dim quét chọn đang Đồng bộ theo lại tường / cửa (chỉ ghi khi có dim đổi; dim sửa tay giữ)
+
             foreach ((ObjectId id, AnnotationSet annotation) in set.TagSets)
             {
                 progress.Step();

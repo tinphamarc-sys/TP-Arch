@@ -186,15 +186,19 @@ namespace TPArch.Core.Project
     /// <summary>Trạng thái hiện tại của một dim đã vẽ (đọc từ bản vẽ).</summary>
     public sealed class DimItemState
     {
-        public DimItemState(string shape, Vector2 anchor)
+        public DimItemState(string shape, Vector2 anchor, double rotation = double.NaN)
         {
             Shape = shape ?? string.Empty;
             Anchor = anchor;
+            Rotation = rotation;
         }
 
         public string Shape { get; }
 
         public Vector2 Anchor { get; }
+
+        /// <summary>Góc của dim (radian) — nhận biết cả cụm bị xoay; NaN = không biết.</summary>
+        public double Rotation { get; }
     }
 
     /// <summary>Việc phải làm để bộ dim khớp mô hình (<see cref="DimRegionRules.Reconcile"/>).</summary>
@@ -373,6 +377,127 @@ namespace TPArch.Core.Project
             return sameSize && shift.Length > Still ? shift : Vector2.Zero;
         }
 
+        /// <summary>Hai góc lệch dưới mức này (radian, ~0,03°) coi là bằng nhau khi nhận biết cả cụm bị xoay.</summary>
+        public const double TurnTolerance = 5e-4;
+
+        /// <summary>
+        /// Handle các dim còn trên bản vẽ mà KHÁC lúc tool vẽ (hình hoặc chỗ); <paramref name="alive"/> = số dim còn trên bản vẽ. <paramref name="moveWorld"/>: vectơ dời
+        /// nguyên khối (dim dời đúng vectơ này coi như chưa đụng).
+        /// </summary>
+        public static HashSet<long> ChangedDims(DimRegion region, IReadOnlyDictionary<long, DimItemState>? states, Vector2 moveWorld, out int alive)
+        {
+            var changed = new HashSet<long>();
+            alive = 0;
+            if (region is null || states is null)
+            {
+                return changed;
+            }
+
+            foreach (DimRegionItem item in region.Items)
+            {
+                if (!states.TryGetValue(item.Handle, out DimItemState? state) || state is null)
+                {
+                    continue;
+                }
+
+                alive++;
+                bool samePlace = state.Anchor.DistanceTo(item.Anchor + moveWorld) <= Still || state.Anchor.DistanceTo(item.Anchor) <= Still;
+                if (!samePlace || !string.Equals(state.Shape, item.Shape, StringComparison.Ordinal))
+                {
+                    changed.Add(item.Handle);
+                }
+            }
+
+            return changed;
+        }
+
+        /// <summary>
+        /// PHẦN LỚN dim của bộ (ít nhất 2 và từ một nửa trở lên) cùng khác lúc tool vẽ — dấu hiệu cả cụm vừa bị biến đổi cùng lúc (ROTATE / MIRROR / SCALE cả hình kèm dim;
+        /// người dùng có thể quét sót vài dim), không phải sửa tay từng dim.
+        /// </summary>
+        public static bool BulkChange(int changed, int alive) => changed >= 2 && changed * 2 >= alive;
+
+        /// <summary>
+        /// Góc xoay CHUNG của các dim <paramref name="only"/> (null = mọi dim còn trên bản vẽ) so với lúc tool vẽ (radian, [0, 2π)): dim phía Dưới / Trên vốn theo
+        /// <see cref="DimRegion.Angle"/>, Trái / Phải vuông góc với nó. Không đều nhau (sửa tay, MIRROR), không dim nào biết góc, hoặc không xoay → 0.
+        /// </summary>
+        public static double CommonTurn(DimRegion region, IReadOnlyDictionary<long, DimItemState>? states, ICollection<long>? only = null)
+        {
+            if (region is null || states is null)
+            {
+                return 0;
+            }
+
+            double? turn = null;
+            foreach (DimRegionItem item in region.Items)
+            {
+                if ((only != null && !only.Contains(item.Handle))
+                    || !states.TryGetValue(item.Handle, out DimItemState? state) || state is null || double.IsNaN(state.Rotation) || item.Key.Length == 0)
+                {
+                    continue;
+                }
+
+                bool horizontal = item.Key[0] == DimSides.Bottom[0] || item.Key[0] == DimSides.Top[0];
+                double d = Angles.Normalize(state.Rotation - region.Angle - (horizontal ? 0 : Math.PI / 2));
+                if (turn is null)
+                {
+                    turn = d;
+                }
+                else if (AngleGap(turn.Value, d) > TurnTolerance)
+                {
+                    return 0;
+                }
+            }
+
+            return turn is null || AngleGap(turn.Value, 0) <= TurnTolerance ? 0 : turn.Value;
+        }
+
+        /// <summary>
+        /// "Nhận lại" bộ dim sau khi cả cụm bị biến đổi (mục 29): hình + chỗ hiện tại của từng dim thành hình tool vẽ (không còn bị coi là sửa tay), gốc khóa đoạn đo đi theo
+        /// khung bao mới <paramref name="min"/> / <paramref name="max"/> (toạ độ khung — người gọi đã đổi <see cref="DimRegion.Angle"/> nếu cụm bị xoay). Có
+        /// <paramref name="changed"/>: chỉ nhận lại các dim đó; dim còn lại (người dùng quét sót, đứng lại chỗ cũ) bị xóa chữ ký → tool vẽ lại nó ở chỗ mới.
+        /// </summary>
+        public static void Rebase(DimRegion region, IReadOnlyDictionary<long, DimItemState> states, Vector2 min, Vector2 max, ICollection<long>? changed = null)
+        {
+            if (region is null)
+            {
+                throw new ArgumentNullException(nameof(region));
+            }
+
+            foreach (DimRegionItem item in region.Items)
+            {
+                if (states is null || !states.TryGetValue(item.Handle, out DimItemState? state) || state is null)
+                {
+                    continue;
+                }
+
+                if (changed != null && !changed.Contains(item.Handle))
+                {
+                    item.Sig = string.Empty;
+                    continue;
+                }
+
+                item.Shape = state.Shape;
+                item.AnchorX = state.Anchor.X;
+                item.AnchorY = state.Anchor.Y;
+            }
+
+            region.OriginX = min.X + (region.OriginX - region.MinX);
+            region.OriginY = min.Y + (region.OriginY - region.MinY);
+            region.MinX = min.X;
+            region.MinY = min.Y;
+            region.MaxX = max.X;
+            region.MaxY = max.Y;
+        }
+
+        /// <summary>Khung bao mới cùng cỡ khung bao lúc vẽ lần gần nhất (cụm chỉ dời / xoay nguyên khối, không co giãn, không sửa riêng).</summary>
+        public static bool SameSize(DimRegion region, Vector2 min, Vector2 max) =>
+            region != null
+            && Math.Abs((max.X - min.X) - (region.MaxX - region.MinX)) <= AnnotationRules.Merge
+            && Math.Abs((max.Y - min.Y) - (region.MaxY - region.MinY)) <= AnnotationRules.Merge;
+
+        private static double AngleGap(double a, double b) => Math.Abs(Angles.Normalize(a - b + Math.PI) - Math.PI);
+
         /// <summary>
         /// So bộ dim với các dim muốn có (V8-2 — "tự theo, giữ chỗ sửa tay"). <paramref name="states"/>: dim đang có trên bản vẽ theo handle (thiếu = người dùng đã xóa);
         /// <paramref name="moveWorld"/>: vectơ dời nguyên khối (toạ độ thật) — dim dời đúng vectơ này coi như chưa đụng. <paramref name="discardEdits"/> (↺ Gốc): bỏ mọi sửa tay,
@@ -409,8 +534,10 @@ namespace TPArch.Core.Project
                 }
 
                 bool duplicate = taken.Contains(item.Key);
+                // Dời nguyên khối: dim đi theo (đúng chỗ) hoặc đứng yên (người dùng chỉ dời tường — dim còn nguyên như tool vẽ, phải vẽ lại ở chỗ mới); khác hai chỗ đó = sửa tay.
+                bool followed = state.Anchor.DistanceTo(item.Anchor + moveWorld) <= Still;
                 bool untouched = string.Equals(state.Shape, item.Shape, StringComparison.Ordinal)
-                    && state.Anchor.DistanceTo(item.Anchor + moveWorld) <= Still;
+                    && (followed || state.Anchor.DistanceTo(item.Anchor) <= Still);
                 if (!untouched && !discardEdits)
                 {
                     if (want && !duplicate)
@@ -427,7 +554,7 @@ namespace TPArch.Core.Project
                     continue;
                 }
 
-                if (untouched && want && !duplicate && string.Equals(target!.Sig, item.Sig, StringComparison.Ordinal))
+                if (untouched && followed && want && !duplicate && string.Equals(target!.Sig, item.Sig, StringComparison.Ordinal))
                 {
                     taken.Add(item.Key);
                     plan.Keep.Add(new DimRegionItem

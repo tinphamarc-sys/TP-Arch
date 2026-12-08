@@ -322,14 +322,32 @@ namespace TPArch.Core.Tests.Project
             DimRegion region = Drawn(wanted, out Dictionary<long, DimItemState> states);
             var moved = states.ToDictionary(s => s.Key, s => new DimItemState(s.Value.Shape, s.Value.Anchor + shift));
             long left = region.Items[3].Handle;
-            moved[left] = states[left]; // một dim người dùng để lại chỗ cũ
+            moved[left] = states[left]; // một dim đứng yên chỗ cũ (người dùng không chọn nó khi MOVE) — còn nguyên như tool vẽ → vẽ lại ở chỗ mới
+            long dragged = region.Items[4].Handle;
+            moved[dragged] = new DimItemState(states[dragged].Shape, states[dragged].Anchor + new Vector2(700, 0)); // dời riêng tới chỗ khác = sửa tay
 
             DimPlan plan = DimRegionRules.Reconcile(region, WantedBox(new Vector2(-100, -100) + shift, shift), moved, shift);
 
-            Assert.False(plan.Changes);
+            Assert.Equal(new[] { left }, plan.Erase);
+            Assert.Equal(region.Items[3].Key, Assert.Single(plan.Create).Key);
             Assert.Equal(1, plan.Hand);
+            Assert.Empty(plan.Release);
             DimRegionItem kept = plan.Keep.First(i => i.Handle == region.Items[0].Handle);
             Assert.Equal(region.Items[0].AnchorX + shift.X, kept.AnchorX, 6);
+        }
+
+        [Fact]
+        public void Reconcile_Whole_Move_Without_Dims_Redraws_Them_At_The_New_Place()
+        {
+            var shift = new Vector2(5000, 0);
+            List<DimWanted> wanted = WantedBox(new Vector2(-100, -100));
+            DimRegion region = Drawn(wanted, out Dictionary<long, DimItemState> states);
+
+            DimPlan plan = DimRegionRules.Reconcile(region, WantedBox(new Vector2(-100, -100) + shift, shift), states, shift);
+
+            Assert.Equal(region.Items.Count, plan.Erase.Count);
+            Assert.Equal(region.Items.Count, plan.Create.Count);
+            Assert.Equal(0, plan.Hand);
         }
 
         [Fact]
@@ -414,6 +432,115 @@ namespace TPArch.Core.Tests.Project
             Assert.Null(DimRegionRules.Owner(set, 78));
             Assert.Equal("24 dim", DimRegionRules.Describe(24, 0));
             Assert.Equal("24 dim · 3 sửa tay", DimRegionRules.Describe(24, 3));
+        }
+
+        [Fact]
+        public void ChangedDims_Lists_Dims_That_Differ_And_Bulk_Change_Needs_Most_Of_Them()
+        {
+            DimRegion region = Drawn(WantedBox(new Vector2(-100, -100)), out Dictionary<long, DimItemState> states);
+            Assert.Empty(DimRegionRules.ChangedDims(region, states, Vector2.Zero, out int alive)); // chưa ai đụng
+            Assert.Equal(6, alive);
+
+            var shift = new Vector2(900, 0);
+            var moved = states.ToDictionary(s => s.Key, s => new DimItemState(s.Value.Shape, s.Value.Anchor + shift));
+            Assert.Empty(DimRegionRules.ChangedDims(region, moved, shift, out _)); // dời nguyên khối: dim đi theo = chưa đụng
+
+            var turned = states.ToDictionary(s => s.Key, s => new DimItemState("xoay " + s.Value.Shape, s.Value.Anchor));
+            Assert.Equal(6, DimRegionRules.ChangedDims(region, turned, Vector2.Zero, out _).Count);
+
+            long kept = states.Keys.First();
+            turned[kept] = states[kept]; // người dùng quét sót một dim
+            HashSet<long> changed = DimRegionRules.ChangedDims(region, turned, Vector2.Zero, out alive);
+            Assert.Equal(5, changed.Count);
+            Assert.DoesNotContain(kept, changed);
+            Assert.True(DimRegionRules.BulkChange(changed.Count, alive));
+
+            turned.Remove(kept); // dim người dùng đã xóa không tính
+            Assert.Equal(5, DimRegionRules.ChangedDims(region, turned, Vector2.Zero, out alive).Count);
+            Assert.Equal(5, alive);
+
+            Assert.True(DimRegionRules.BulkChange(3, 6));
+            Assert.False(DimRegionRules.BulkChange(2, 6)); // sửa tay vài dim: không phải biến đổi cả cụm
+            Assert.False(DimRegionRules.BulkChange(1, 1)); // một dim: không đủ để kết luận
+        }
+
+        [Fact]
+        public void CommonTurn_Is_The_Shared_Rotation_Of_Every_Dim()
+        {
+            var region = new DimRegion { Angle = 0.2 };
+            region.Items.Add(new DimRegionItem { Key = "B1/0>200", Handle = 1 });
+            region.Items.Add(new DimRegionItem { Key = "T1/0>200", Handle = 2 });
+            region.Items.Add(new DimRegionItem { Key = "L1/0>300", Handle = 3 });
+            region.Items.Add(new DimRegionItem { Key = "R1/0>300", Handle = 4 });
+            Dictionary<long, DimItemState> At(double turn, double lastExtra = 0) => new Dictionary<long, DimItemState>
+            {
+                [1] = new DimItemState("a", Vector2.Zero, 0.2 + turn),
+                [2] = new DimItemState("b", Vector2.Zero, 0.2 + turn + (2 * Math.PI)),
+                [3] = new DimItemState("c", Vector2.Zero, 0.2 + (Math.PI / 2) + turn),
+                [4] = new DimItemState("d", Vector2.Zero, 0.2 + (Math.PI / 2) + turn + lastExtra),
+            };
+
+            Assert.Equal(0, DimRegionRules.CommonTurn(region, At(0)));
+            Assert.Equal(Math.PI / 6, DimRegionRules.CommonTurn(region, At(Math.PI / 6)), 9);
+            Assert.Equal(1.5 * Math.PI, DimRegionRules.CommonTurn(region, At(-Math.PI / 2)), 9); // xoay −90° ≠ xoay +90°
+            Assert.Equal(0, DimRegionRules.CommonTurn(region, At(Math.PI / 6, 0.01))); // một dim lệch góc khác: không phải xoay cả cụm
+            Assert.Equal(0, DimRegionRules.CommonTurn(region, At(Math.PI / 6, Math.PI))); // MIRROR: dim ngang / đứng lệch nhau 180°
+            Assert.Equal(0, DimRegionRules.CommonTurn(region, new Dictionary<long, DimItemState> { [1] = new DimItemState("a", Vector2.Zero) })); // không biết góc
+            Assert.Equal(Math.PI / 6, DimRegionRules.CommonTurn(region, At(Math.PI / 6, 0.01), new long[] { 1, 2, 3 }), 9); // chỉ xét các dim đã đổi (dim quét sót bỏ qua)
+        }
+
+        [Fact]
+        public void Rebase_Adopts_Current_Dims_And_Moves_The_Origin_With_The_Box()
+        {
+            List<DimWanted> wanted = WantedBox(new Vector2(-100, -100));
+            DimRegion region = Drawn(wanted, out Dictionary<long, DimItemState> states);
+            region.OriginX = -100;
+            region.OriginY = -100;
+            region.MinX = -400; // một tường đã dời ra sau lần vẽ đầu: gốc khóa không còn trùng góc khung bao
+            region.MinY = -100;
+            region.MaxX = 6100;
+            region.MaxY = 4100;
+            var now = states.ToDictionary(s => s.Key, s => new DimItemState("xoay " + s.Value.Shape, s.Value.Anchor + new Vector2(50, 70), 1));
+            Assert.True(DimRegionRules.SameSize(region, new Vector2(1000, 2000), new Vector2(7500, 6200)));
+            Assert.False(DimRegionRules.SameSize(region, new Vector2(1000, 2000), new Vector2(7400, 6200)));
+
+            DimRegionRules.Rebase(region, now, new Vector2(1000, 2000), new Vector2(7500, 6200));
+
+            Assert.Equal(new Vector2(1300, 2000), region.Origin); // vẫn cách góc khung bao 300 như trước
+            Assert.Equal(1000, region.MinX);
+            Assert.Equal(6200, region.MaxY);
+            Assert.All(region.Items, i => Assert.StartsWith("xoay ", i.Shape));
+            Assert.Empty(DimRegionRules.ChangedDims(region, now, Vector2.Zero, out _));
+
+            // Cụm xoay nguyên khối: trong khung mới mọi đoạn đo còn nguyên khóa → giữ hết, không vẽ lại.
+            DimPlan plan = DimRegionRules.Reconcile(region, WantedBox(new Vector2(-100, -100)), now, Vector2.Zero);
+            Assert.False(plan.Changes);
+            Assert.Equal(0, plan.Hand);
+            Assert.Equal(wanted.Count, plan.Keep.Count);
+        }
+
+        [Fact]
+        public void Rebase_Redraws_Dims_Left_Behind_By_A_Bulk_Change()
+        {
+            List<DimWanted> wanted = WantedBox(new Vector2(-100, -100));
+            DimRegion region = Drawn(wanted, out Dictionary<long, DimItemState> states);
+            region.OriginX = -100;
+            region.OriginY = -100;
+            region.MinX = -100;
+            region.MinY = -100;
+            region.MaxX = 6100;
+            region.MaxY = 4100;
+            long behind = states.Keys.First(); // người dùng quét sót dim này khi xoay cả hình
+            var now = states.ToDictionary(s => s.Key, s => s.Key == behind ? s.Value : new DimItemState("xoay " + s.Value.Shape, s.Value.Anchor + new Vector2(50, 70), 1));
+            HashSet<long> changed = DimRegionRules.ChangedDims(region, now, Vector2.Zero, out _);
+
+            DimRegionRules.Rebase(region, now, new Vector2(1000, 2000), new Vector2(7200, 6200), changed);
+            DimPlan plan = DimRegionRules.Reconcile(region, wanted, now, Vector2.Zero);
+
+            Assert.Equal(new[] { behind }, plan.Erase.ToArray()); // dim đứng lại chỗ cũ: tool xóa…
+            Assert.Equal(region.Items.First(i => i.Handle == behind).Key, Assert.Single(plan.Create).Key); // …và vẽ lại ở chỗ mới
+            Assert.Equal(wanted.Count - 1, plan.Keep.Count);
+            Assert.Equal(0, plan.Hand);
         }
 
         [Fact]
