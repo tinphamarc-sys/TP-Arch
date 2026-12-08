@@ -509,6 +509,81 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
+        /// Dim QUÉT CHỌN — không cần lưới (V8a, spec <c>docs/specs/project/annotate-free.md</c> mục 1; người dùng chốt 08/12): cùng luật xếp hàng với
+        /// <see cref="DimChains(AxisGrid, IReadOnlyList{SectionSolid}, double, string)"/> (chi tiết → trục → tổng, hàng trong cùng cách mặt ngoài
+        /// <see cref="FirstChainOffset"/> × dimspace) trên các khối <paramref name="walls"/> đã quét (toạ độ KHUNG của vùng — trục X / Y của khung là phương dim).
+        /// <paramref name="loose"/>: điểm của nét / block CAD chưa chuẩn hóa (đầu nét, đỉnh polyline, góc khung block) — mỗi điểm vào hàng chi tiết của phía GẦN nó hơn
+        /// (kiểu QDIM); khung bao tính cả các điểm này. <paramref name="xs"/> / <paramref name="ys"/>: toạ độ trục dọc / ngang đi qua vùng (rỗng = không lưới → hàng tổng
+        /// mặt ngoài → mặt ngoài). Không có gì để dim → danh sách rỗng.
+        /// </summary>
+        public static List<DimChain> FreeDimChains(IReadOnlyList<SectionSolid>? walls, IReadOnlyList<Vector2>? loose, IReadOnlyList<double>? xs,
+            IReadOnlyList<double>? ys, double dimSpace, string? sides)
+        {
+            if (!(dimSpace > 0))
+            {
+                throw new ArgumentOutOfRangeException(nameof(dimSpace), "dimspace phải lớn hơn 0.");
+            }
+
+            var result = new List<DimChain>();
+            List<SectionSolid> list = (walls ?? Array.Empty<SectionSolid>()).Where(w => w.Footprint.Count >= 3).ToList();
+            IReadOnlyList<Vector2> points = loose ?? Array.Empty<Vector2>();
+            List<Vector2> all = list.SelectMany(w => w.Footprint).Concat(points).ToList();
+            if (all.Count < 2)
+            {
+                return result;
+            }
+
+            bool hasWalls = list.Count > 0;
+            double minX = all.Min(p => p.X), maxX = all.Max(p => p.X), minY = all.Min(p => p.Y), maxY = all.Max(p => p.Y);
+            double wallMinX = hasWalls ? list.Min(w => w.Footprint.Min(p => p.X)) : 0;
+            double wallMaxX = hasWalls ? list.Max(w => w.Footprint.Max(p => p.X)) : 0;
+            double wallMinY = hasWalls ? list.Min(w => w.Footprint.Min(p => p.Y)) : 0;
+            double wallMaxY = hasWalls ? list.Max(w => w.Footprint.Max(p => p.Y)) : 0;
+            IReadOnlyList<double> axesX = xs ?? Array.Empty<double>();
+            IReadOnlyList<double> axesY = ys ?? Array.Empty<double>();
+
+            foreach (char side in (sides ?? DimSides.All).ToUpperInvariant().Distinct())
+            {
+                bool horizontal = side == 'B' || side == 'T';
+                if (!(horizontal || side == 'L' || side == 'R'))
+                {
+                    continue;
+                }
+
+                double outward = side == 'B' || side == 'L' ? -1 : 1;
+                double face = side switch { 'B' => minY, 'T' => maxY, 'L' => minX, _ => maxX };
+                double lo = horizontal ? minX : minY;
+                double hi = horizontal ? maxX : maxY;
+                if (hi - lo <= Merge)
+                {
+                    continue; // vùng không có bề rộng theo phương này (một nét đứng dim phía dưới) — không có gì để đo
+                }
+
+                var detail = new List<double> { lo, hi };
+                if (hasWalls)
+                {
+                    double wallFace = side switch { 'B' => wallMinY, 'T' => wallMaxY, 'L' => wallMinX, _ => wallMaxX };
+                    detail.AddRange(DetailStations(list, horizontal, wallFace, outward, horizontal ? wallMinX : wallMinY, horizontal ? wallMaxX : wallMaxY));
+                }
+
+                // Điểm rời: vào phía gần nó hơn (điểm đúng giữa → phía dưới / trái).
+                double middle = horizontal ? (minY + maxY) / 2 : (minX + maxX) / 2;
+                foreach (Vector2 p in points)
+                {
+                    double across = horizontal ? p.Y : p.X;
+                    if (outward < 0 ? across <= middle : across > middle)
+                    {
+                        detail.Add(horizontal ? p.X : p.Y);
+                    }
+                }
+
+                result.AddRange(SideRows(side, horizontal, outward, face, detail, horizontal ? axesX : axesY, lo, hi, true, dimSpace));
+            }
+
+            return result;
+        }
+
+        /// <summary>
         /// Dim tự động theo NHÓM (G2b, spec grid-v2 — dim xiên): lưới vuông góc (đúng dạng v1) → y hệt <see cref="DimChains(AxisGrid, IReadOnlyList{SectionSolid}, double, string)"/>
         /// (thêm mã nhóm cho từng chuỗi); lưới khác → mỗi nhóm song song ≥ 2 trục một bộ chuỗi trong KHUNG của nhóm (trục nhóm đứng thẳng, đường dim
         /// vuông góc trục — dim xiên), đặt ở đầu / cuối trục; phía bản vẽ (<paramref name="sides"/> B / T / L / R) = hướng gần nhất của đầu đó.
@@ -804,12 +879,22 @@ namespace TPArch.Core.Project
             IReadOnlyList<double> axes, double lo, double hi, double dimSpace)
         {
             bool hasWalls = list.Count > 0;
+            return SideRows(side, horizontal, outward, face, hasWalls ? DetailStations(list, horizontal, face, outward, lo, hi) : null, axes, lo, hi, hasWalls, dimSpace);
+        }
+
+        /// <summary>
+        /// Xếp các hàng dim của MỘT phía từ điểm chi tiết đã có (<paramref name="detail"/>; null = không có hàng chi tiết) — phần chung của dim theo lưới
+        /// (<see cref="SideChains"/>) và dim quét chọn (<see cref="FreeDimChains"/>): chi tiết → trục → tổng, bỏ hàng trùng số, đường dim xếp từ trong ra.
+        /// </summary>
+        private static List<DimChain> SideRows(char side, bool horizontal, double outward, double face, IEnumerable<double>? detailStations,
+            IReadOnlyList<double> axes, double lo, double hi, bool hasWalls, double dimSpace)
+        {
             var candidates = new List<DimChain>();
 
             // Lớp 1: chi tiết.
-            if (hasWalls)
+            if (detailStations != null)
             {
-                AddChain(candidates, side, 1, horizontal, 0, -outward, DetailStations(list, horizontal, face, outward, lo, hi));
+                AddChain(candidates, side, 1, horizontal, 0, -outward, detailStations);
             }
 
             // Lớp 2: trục vuông góc phía đó.
