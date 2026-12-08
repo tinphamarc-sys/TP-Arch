@@ -4,7 +4,7 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (08/12): V8a — DIM QUÉT CHỌN** (nhánh `claude/v8-chu-thich`, PR #PRNUM — XẾP CHỒNG trên `claude/v7c-block-tai-cho` PR #87 ← #86 ← #85 ← #84 ← #83: merge
+**Mới nhất (08/12): V8a — DIM QUÉT CHỌN** (nhánh `claude/v8-chu-thich`, PR #88 — XẾP CHỒNG trên `claude/v7c-block-tai-cho` PR #87 ← #86 ← #85 ← #84 ← #83: merge
 #83 → #84 → #85 → #86 → #87 → PR này; người dùng: "làm tiếp các kế hoạch V"). Người dùng chốt 5 câu cho cả chặng V8 (spec MỚI `docs/specs/project/annotate-free.md` — bảng
 V8-1 → V8-5): Dim = **quét chọn vùng**; sửa tường / cửa thì dim **tự theo, giữ chỗ sửa tay**; Tag = cả quét chọn lẫn bấm từng cái; mẫu ký hiệu bấm từ CAD = tool tự đoán, sửa
 trên panel; nét CAD chưa chuẩn hóa = dim được, tag gõ mã tay. **Đã làm V8a**: `TPA_DIM_AUTO` (nút đổi tên **Dim**) quét tường / cửa / cột / block tầng / nét CAD → dim 4 phía

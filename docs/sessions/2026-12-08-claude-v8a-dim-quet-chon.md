@@ -1,6 +1,6 @@
 # 2026-12-08 — Claude Code (Opus 5.5) — V8a Dim quét chọn
 
-Nhánh / PR: `claude/v8-chu-thich` (xếp chồng trên `claude/v7c-block-tai-cho` PR #87 ← #86 ← #85 ← #84 ← #83) — PR #PRNUM PRURL
+Nhánh / PR: `claude/v8-chu-thich` (xếp chồng trên `claude/v7c-block-tai-cho` PR #87 ← #86 ← #85 ← #84 ← #83) — PR #88 https://github.com/tinphamarc-sys/TP-Arch/pull/88
 
 ## Người dùng yêu cầu
 - "làm tiếp các kế hoạch V" → chặng V8 (Chú thích: Cos / Dim / Tag / Ký hiệu). Chặng mới chưa có spec → hỏi từng câu trước khi viết spec.
