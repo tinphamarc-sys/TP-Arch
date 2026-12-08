@@ -1580,6 +1580,35 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1504 | Hình triển khai của F 1503: bấm một tường trên hình | Tool tự mở block (thông báo "Đã mở block đối tác để sửa — ✓ Xong khi xong"), mini panel tường sửa được |
 | 1505 | Mở block → **Nét thấy**, **Cột**, **Trục** (cùng nhịp hút layer → quét / T → V) → ✓ | Nét thấy + cột vào block; lưới trục chuẩn hóa nằm ở Model (như lưới của tool), không vào block |
 | 1506 | File có block đã chuẩn hóa: lưu, đóng, mở lại bằng AutoCAD KHÔNG có tool (hoặc gỡ tool tạm) | Block là block thường, tên cũ; EXPLODE / BEDIT / MOVE / COPY bình thường, tường là polyline + hatch trên layer A_Wall… |
+| 1507 | **V8a — Dim quét chọn** (AI đã chạy trong AutoCAD 2021 thử: 1507 không cửa, 1509, 1510, 1512–1516, 1523 với 2 trục, 1524, 1525, 1529; còn lại CHƯA). Bản vẽ TRỐNG (không lưới, không tầng): vẽ 4 tường khép kín + 1 tường ngăn + 2 cửa → tab Triển khai › Chú thích › **Dim** → quét cả vùng → Enter | Dim đủ 4 phía: hàng trong = mép tường / mép ô cửa (tới mặt lớp vữa), hàng ngoài = tổng; chân đường gióng hở khỏi tường một khoảng hàng; kiểu dim `M-Dim_1.<tỷ lệ>`, layer dim; thông báo "Đã dim N đoạn" |
+| 1508 | Quét chọn sẵn tường rồi mới bấm **Dim** | Dim ngay, không hỏi quét lại |
+| 1509 | Bấm **Dim**, quét lại đúng vùng vừa dim | Số dim không đổi, không có dim trùng |
+| 1510 | MOVE hoặc kéo grip MỘT tường | Dim liên quan tự đổi số + chỗ, dim khác đứng yên, không giật; Ctrl+Z MỘT lần về như trước khi dời (tường lẫn dim) |
+| 1511 | Đổi bề rộng một cửa (mini panel cửa); thêm một cửa; xóa một cửa | Hàng chi tiết của phía gần cửa theo ngay sau mỗi việc |
+| 1512 | Kéo một dim ra xa (grip đường dim) hoặc kéo chữ dim; rồi dời một tường KHÁC | Dim đã kéo giữ nguyên chỗ người dùng để; dim còn lại theo tường |
+| 1513 | Xóa một dim; rồi dời một tường khác | Dim đã xóa KHÔNG được vẽ lại |
+| 1514 | MOVE cả tường lẫn dim sang chỗ khác | Không dim nào bị vẽ lại / nhân đôi |
+| 1515 | ROTATE cả tường + dim 30°; rồi dời một tường | Dim giữ nguyên, xoay theo hình (không có bộ dim thứ hai nằm ngang); dim sau khi dời tường vẫn theo phương đã xoay |
+| 1516 | MIRROR (xóa hình gốc) hoặc SCALE cả tường + dim | Dim giữ nguyên như vừa lật / phóng; thông báo "Bộ dim không còn khớp hình — đã chuyển Riêng"; KHÔNG có bộ dim mới vẽ đè |
+| 1517 | Sau F 1516: bấm một dim → nút ⟳ **Cập nhật** trên panel | Dim vẽ lại khớp hình mới, chỉ một bộ |
+| 1518 | Bấm một dim của bộ (không có lệnh đang chạy) | Mini panel **Bộ dim**: 4 ô Phía (Trên · Dưới / Trái · Phải), Đồng bộ ǀ Riêng, ⟳, thùng rác, dòng mờ "N dim · M sửa tay"; Esc đóng; bấm dim AutoCAD thường thì không hiện |
+| 1519 | Bỏ tick **Trên**; tick lại; bỏ tick tới khi còn một phía rồi bỏ tiếp | Dim phía trên biến mất / hiện lại ngay; ô cuối cùng không bỏ được (tự tick lại) |
+| 1520 | Chọn **Riêng** → dời tường; bấm ⟳; chọn lại **Đồng bộ** | Riêng: dim không theo; ⟳: theo; về Đồng bộ: theo ngay |
+| 1521 | ▸ Nâng cao → **Gốc** | Dim đã kéo tay / đã xóa được vẽ lại như mới; dòng tóm tắt hết "sửa tay" |
+| 1522 | Thùng rác trên panel | Cả bộ dim bị xóa, panel đóng; Ctrl+Z một lần trả lại |
+| 1523 | Có lưới trục đi qua vùng (từ 3 trục mỗi phương): **Dim** → quét | 3 hàng mỗi phía: chi tiết → trục → tổng (trục đầu → trục cuối); chỉ 2 trục → 2 hàng (chi tiết + trục); lưới KHÔNG bị tool tự kéo dài |
+| 1524 | Mặt bằng vẽ xiên: UCS › Object theo một tường → **Dim** → quét | Dim song song / vuông góc với tường xiên |
+| 1525 | Nét CAD thường chưa chuẩn hóa (LINE, PLINE, block): **Dim** → quét | Dim các đầu nét / đỉnh / khung block ở phía gần nó + hàng tổng; sửa nét → dim theo |
+| 1526 | Vùng quét có cột tool | Mép cột vào hàng chi tiết của phía gần nó |
+| 1527 | Mặt bằng nằm trong block tầng: **Dim** → quét bản chèn block; rồi Mở block tầng → dời một tường → Lưu | Dim ra quanh tường trong block; mở block dim còn nguyên, dời tường dim theo, lưu xong dim còn nguyên |
+| 1528 | Bản vẽ cũ có bộ dim theo lưới (trước V8): **Dim** → quét tường của mặt bằng đó | Bộ dim cũ được thay (dòng lệnh "Bộ dim cũ theo lưới đã được thay"), không có hai bộ đè nhau |
+| 1529 | Khóa layer dim → dời một tường | Dim vẫn theo (không báo lỗi) |
+| 1530 | Chọn một nét CAD đã dim → sửa toạ độ đầu nét trong bảng Properties | Dim theo sau khi nhả ô |
+| 1531 | REFEDIT một block bất kỳ → bấm **Dim** | Báo "đang sửa block (REFEDIT / BEDIT)…", không vẽ; REFCLOSE xong Dim chạy bình thường |
+| 1532 | Sau Ctrl+Z ở F 1510: Ctrl+Y | Tường + dim làm lại đúng, không có dim trùng |
+| 1533 | Lưu, đóng, mở lại file → bấm một dim; dời một tường | Panel báo đúng số dim, không báo "sửa tay" oan; dim vẫn theo |
+| 1534 | Mở file bằng AutoCAD KHÔNG có tool | Dim là dim AutoCAD thường: sửa, dời, xóa bình thường |
+| 1535 | Không sửa gì, bấm ⟳ Cập nhật tất cả (đầu palette) | Không dim nào bị vẽ lại, không chậm thêm |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

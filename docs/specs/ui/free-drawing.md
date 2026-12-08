@@ -390,7 +390,7 @@ Danh sách này là điểm bắt đầu — V1 grep lại toàn bộ thông bá
 | V6 | Triển khai tự do: Mặt bằng (câu 7), Mặt cắt / Mặt đứng / Trích đoạn nhanh, Triển khai phòng (câu 8, kể cả mặt bằng chưa chuẩn) | Triển khai phòng cũ cho kết quả y như trước |
 | V5 | Dự án: thông tin tùy chọn + Template dự án (câu 5) | Nạp template vào bản vẽ khác đúng nhóm tick |
 | V7 | Chuẩn hóa mở rộng: xref / block / nét CAD — spec `docs/specs/project/normalize.md` (V7a + V7b + V7c đã code 07/12) | Chuẩn hóa xref cũ vẫn ra cùng kết quả (thêm lượt quét chọn) |
-| V8 | Chú thích: Cos / Dim / Tag / Ký hiệu, thư viện pick mẫu CAD | |
+| V8 | Chú thích: Cos / Dim / Tag / Ký hiệu, thư viện pick mẫu CAD | **V8a xong 08/12** (Dim quét chọn — spec `docs/specs/project/annotate-free.md`, F 1507–1535; chờ người dùng thử); còn V8b (Tag quét chọn + bấm từng cái + gõ mã tay), V8c (mẫu ký hiệu bấm từ CAD + Ghi cos block mẫu chung) |
 | V9 | Thống kê, Xuất bản (khung tên lấy thông tin dự án), Đối tác | |
 
 ## 9. Câu hỏi còn mở (hỏi khi tới chặng)

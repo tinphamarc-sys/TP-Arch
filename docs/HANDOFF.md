@@ -4,7 +4,25 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (07/12): V7c — BLOCK ĐỐI TÁC MỞ TẠI CHỖ** (nhánh `claude/v7c-block-tai-cho`, PR #87 — XẾP CHỒNG trên `claude/v7-chuan-hoa` PR #86 ← #85 ← #84 ← #83:
+**Mới nhất (08/12): V8a — DIM QUÉT CHỌN** (nhánh `claude/v8-chu-thich`, PR #PRNUM — XẾP CHỒNG trên `claude/v7c-block-tai-cho` PR #87 ← #86 ← #85 ← #84 ← #83: merge
+#83 → #84 → #85 → #86 → #87 → PR này; người dùng: "làm tiếp các kế hoạch V"). Người dùng chốt 5 câu cho cả chặng V8 (spec MỚI `docs/specs/project/annotate-free.md` — bảng
+V8-1 → V8-5): Dim = **quét chọn vùng**; sửa tường / cửa thì dim **tự theo, giữ chỗ sửa tay**; Tag = cả quét chọn lẫn bấm từng cái; mẫu ký hiệu bấm từ CAD = tool tự đoán, sửa
+trên panel; nét CAD chưa chuẩn hóa = dim được, tag gõ mã tay. **Đã làm V8a**: `TPA_DIM_AUTO` (nút đổi tên **Dim**) quét tường / cửa / cột / block tầng / nét CAD → dim 4 phía
+theo UCS, chạy trên bản vẽ trống (không lưới, không tầng), cùng luật xếp hàng đã duyệt (Core `AnnotationRules.FreeDimChains` dùng chung `SideRows`). Bộ dim = dim AutoCAD RỜI
+(XData `TPA_DIMSET`, sổ NOD `TPA_DIM_REGIONS`, Core `DimRegion` / `DimRegionRules`); tự theo qua `Services/DimRegionWatcher` → `TPA_DIM_SYNC_AUTO` (chỉ vẽ lại dim đổi, 2–30 ms;
+Ctrl+Z một lần lùi cả thao tác) + ⟳ chung; mini panel **Bộ dim** (`TPA_DIM_SET_EDIT`: 4 phía · Đồng bộ ǀ Riêng · Cập nhật · Xóa · ▸ Gốc). Mục 29: dời cả hình + dim giữ nguyên;
+ROTATE cả hình + dim → khung dim xoay theo, dim giữ; MIRROR / SCALE → dim giữ nguyên, bộ chuyển Riêng, báo ngắn (không vẽ bộ thứ hai). Mở / Trả block tầng không mất bộ dim; layer
+dim khóa vẫn cập nhật; chặn lúc REFEDIT / BEDIT. Hai agent soát (cad-api-reviewer, ui-reviewer) — đã sửa hết mục họ nêu. Test 2083, build 2021 + 2025. **AI đã chạy trong AutoCAD
+2021 thử riêng** (5 kịch bản script + LISP): dim tường / nét CAD, quét lại, U, chuỗi tự theo (dời tường, dim sửa tay, dim đã xóa, dời cả hình, U cả chuỗi), lưới 2 trục, UCS xoay
+30°, ⟳ sau sửa bằng LISP, ROTATE / MIRROR cả hình kèm dim, layer dim khóa. **CHƯA kiểm**: mọi phần WPF (mini panel Bộ dim + `TPA_DIM_SET_EDIT`, bấm dim → panel, Esc), cửa trên
+tường thật, cột, block tầng (Mở / Lưu / Trả), thay bộ dim cũ theo lưới, sửa bằng bảng Properties, REFEDIT, Ctrl+Y, lưu rồi mở lại → F 1507–1535. Giới hạn đã biết (spec "Kết quả
+V8a"): tường mới vẽ / tách BR1 không tự vào bộ (quét lại — gộp); xoay hình mà không xoay dim → dim theo phương cũ (đặt UCS rồi quét lại); đường tạo bộ dim theo lưới cũ
+(`CreateAnnotations(dims: true)`) hết được gọi, chưa xóa.
+**Việc tiếp theo**: **V8b** Tag (quét chọn + bấm từng cái + gõ mã tay cho nét CAD — spec annotate-free mục 2; kèm dọn nhánh dim cũ) → **V8c** mẫu ký hiệu bấm từ CAD + Ghi cos
+block mẫu chung → V9 → V2b. Còn chờ người dùng: PR #83 (cột đẩy cả cạnh viền hay chỉ phình chỗ cột); mẫu ký hiệu trục cos với mẫu triển khai có nên độc lập; V7c "bỏ phiên =
+Ctrl+Z, không có nút Hủy".
+
+**(07/12): V7c — BLOCK ĐỐI TÁC MỞ TẠI CHỖ** (nhánh `claude/v7c-block-tai-cho`, PR #87 — XẾP CHỒNG trên `claude/v7-chuan-hoa` PR #86 ← #85 ← #84 ← #83:
 merge #83 → #84 → #85 → #86 → #87; người dùng: "làm tiếp các kế hoạch V"). Theo V7-1 đã chốt (spec normalize mục 4, viết lại theo bản đã code): nút **Mở xref / block**
 (`TPA_XREF_NORMALIZE`) bấm trúng block thường → `TPA_BLOCK_OPEN`: block thành block nhóm loại "đối tác" (`GroupBlockGroups.Partner`, không tầng / lưới, GIỮ TÊN), nội dung về
 Model ở toạ độ thật (Cad `PartnerBlockSpaces`, dùng lại `GroupBlockSpaces`); bấm Tường / Cửa / … như nét CAD; **✓ Xong** ở đầu palette (`TPA_BLOCK_DONE`) → đối tượng cũ + thứ

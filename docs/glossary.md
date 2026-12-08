@@ -124,7 +124,8 @@
 | Khung bản vẽ, khổ giấy | `SheetFrame`, `SheetPapers` | Core `Sheets/`, lệnh `TPA_SHEET_NEW` |
 | Danh mục bản vẽ | `SheetIndex` | lệnh `TPA_SHEET_INDEX` |
 | Tag (tường, cửa, phòng) | `TagSymbol`, `TagSymbolSettings` | spec `project/tags-v2.md`, lệnh `TPA_TAG` |
-| Dim tự động | lệnh `TPA_DIM_AUTO` | spec `project/annotations.md` |
+| Dim (tên cũ: Dim tự động), **Dim quét chọn** | lệnh `TPA_DIM_AUTO` — từ V8a: quét chọn tường / cửa / nét, không cần lưới | spec `project/annotate-free.md` mục 1 (luật xếp hàng: `project/annotations.md`) |
+| **Bộ dim** (các dim tool vẽ cho một lần quét; bấm một dim → mini panel Bộ dim), dim **sửa tay** (dim người dùng đã kéo / sửa — tool giữ), **Đồng bộ ǀ Riêng** của bộ dim (tự theo tường / chỉ cập nhật khi bấm) | `DimRegion`, `DimRegionRules`, `DimRegionWatcher`, lệnh `TPA_DIM_SYNC_AUTO` / `TPA_DIM_SET_EDIT` | spec `project/annotate-free.md` mục 1 |
 | Block gốc, block nhóm (block tường / hệ trục / vật dụng của tầng) | tên `{DA}-{VITRI}-{NHOM}` (vd. KIMTON-MBT1-TUONG) | ADR-0022, spec `project/room-deploy.md` "Workflow v3" |
 | Mã dự án | `{DA}` trong tên block nhóm; thay "TPA" trong tên mọi block tool (`ToolBlockNames`) | ADR-0022, ADR-0023 |
 | Tỷ lệ tầng (mỗi tầng một tỷ lệ), hình chính trong khung | `BuildingLevel.Scale`, `LevelScales`, `PlacedGrid.Scale`, `SheetViews.Main`, `PlanSheetContent`, `LevelAnnotationScale`, `LevelScaleFollowers` | spec `project/room-deploy.md` "B6c" |

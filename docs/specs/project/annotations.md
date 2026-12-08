@@ -1,5 +1,10 @@
 # Dim + tag tự động (R6b)
 
+> **Từ V8a (08/12)**: lệnh `TPA_DIM_AUTO` (nút **Dim**) là **Dim quét chọn** — spec `annotate-free.md` mục 1: quét tường / cửa / nét, không cần lưới; bộ dim = các dim rời
+> (`DimRegion`), không còn block bộ dim theo lưới. Luật xếp hàng / kiểu dim ở file này VẪN ĐÚNG và được dùng chung (`AnnotationRules.SideRows`). Bộ dim theo lưới
+> (`tpa.dimset`) của bản vẽ cũ vẫn hiển thị + theo ⟳; quét Dim trúng mặt bằng đó thì bộ cũ được thay. Đường tạo bộ dim theo lưới (`CreateAnnotations(dims: true)`) không
+> còn được gọi — dọn ở V8b. Tag (`TPA_TAG_WALL` / `TPA_TAG_DOOR`) chưa đổi (V8b).
+
 Code: Core `TPArch.Core.Project/Annotations.cs` (AnnotationSet, DimSides, DimChain, TagPlacement, AnnotationRules, AnnotationStorage) — test
 `AnnotationTests`; module `TPArch.Module.Project` `Services/AnnotationRenderer.cs` (partial ViewRenderer), `Commands/ProjectCommands.Annotations.cs`
 (`TPA_DIM_AUTO`, `TPA_TAG_AUTO`), tab **Chú thích** → mục "Dim + tag tự động".

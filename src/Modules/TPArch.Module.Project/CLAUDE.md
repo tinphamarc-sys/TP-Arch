@@ -260,3 +260,11 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   KHÔNG ghi bản vẽ ở đó (hai bước UNDO). Bỏ phiên = Ctrl+Z, tool không tự hoàn tác. MỌI đường của block tầng lấy danh sách qua `GroupBlockPacker.Levels` (đã trừ block đối tác) —
   code mới duyệt `GroupBlockSpaces.Definitions` cho việc theo tầng phải dùng hàm này. Thanh đầu palette: `NormalizeBlockSession()` (đọc `doc.ReadOnly`) → chỉ hiện ✓.
   Lời nhắc hút layer: từ khóa đặt lại là `X Xóa layer` (không dùng L — "Last" của AutoCAD).
+- Dim quét chọn V8a (08/12, spec `docs/specs/project/annotate-free.md` mục 1 + "Kết quả V8a"): `TPA_DIM_AUTO` = quét chọn (không còn bấm lưới). Bộ dim = dim RỜI có XData
+  `TPA_DIMSET`, sổ ở NOD `TPA_DIM_REGIONS` (`Services/DimRegionStore` — không đọc được thì KHÔNG ghi đè). Vẽ / cập nhật CHỈ qua `ViewRenderer.SyncDimRegion`
+  (`Services/DimRegionRenderer.cs`; luật Core `DimRegionRules.Reconcile` — giữ dim chưa đổi, dim sửa tay, dim đã xóa; `ChangedDims` / `CommonTurn` / `Rebase` nhận lại khi cả
+  hình bị xoay, MIRROR / SCALE → giữ nguyên + chuyển Riêng). Tự theo: `Services/DimRegionWatcher` (sự kiện chỉ ghi handle; lúc rảnh chạy thử chỉ đọc → `EditSync.SendFollowUp`
+  `TPA_DIM_SYNC_AUTO`; lệnh của chính bộ dim + U / REDO bị bỏ qua) — `EditSync.Mark` KHÔNG thấy lệnh `TPA_*` nên phải có bộ theo dõi riêng. ⟳ gọi `SyncFollowingDimRegions`.
+  Mini panel `Services/DimRegionPanelHost` + `Views/DimSetQuickPanel` → `TPA_DIM_SET_EDIT`. Thành viên của bộ = handle nét TIM tường (không phải nét bao — nét bao bị vẽ lại),
+  cột, nét CAD, bản chèn block nhóm + tường / cột bên trong (Mở / Trả block không mất dim). Loại đối tượng tool MỚI đo được → thêm vào `DimMembers` + `AddDimSource`; vân tay dim
+  (`DimState`) đổi cách tính = mọi dim cũ thành "sửa tay" → đừng đổi khi không cần. Nhánh `dims: true` của `CreateAnnotations` (bộ dim theo lưới) hết được gọi — dọn ở V8b.

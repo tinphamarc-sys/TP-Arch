@@ -195,3 +195,20 @@
   lại file thật); (c) chép dòng lệnh ra file: `(setvar "LOGFILEMODE" 1)` đầu script, trả lại cuối script; (d) **`SendStringToExecute` gửi trong lúc script đang chạy bị bỏ** →
   lệnh theo sau (`EditSync.SendFollowUp`) không chạy trong script: muốn thử chuỗi lệnh theo sau thì cho script kết thúc bằng `(vla-PostCommand doc "LỆNH\n")` và dùng
   `vlr-command-reactor` (:vlr-commandEnded) ghi kết quả + gửi bước kế.
+- **Dim thẳng (`RotatedDimension`) — vân tay "người dùng đã sửa chưa"** (08/12, V8a): AutoCAD tự TRƯỢT `DimLinePoint` dọc đường dim (về phía gốc gióng thứ hai) sau
+  `RecomputeDimensionBlock` / lưu mở lại → không so thẳng toạ độ điểm này; lấy khoảng cách NGANG đường dim tới gốc gióng thứ nhất. `TextPosition` chỉ có nghĩa khi
+  `UsingDefaultTextPosition == false`. So layer / kiểu dim bằng HANDLE (RENAME / LAYTRANS đổi tên không phải sửa tay). Mẫu: `ViewRenderer.DimState`.
+- **ROTATE / MIRROR dim thẳng** (08/12, đo trong AutoCAD 2021): ROTATE cộng đúng góc xoay vào `Rotation` của MỌI dim → mọi dim lệch cùng một góc = cả cụm bị xoay. MIRROR quanh
+  trục đứng đổi `Rotation` thành π − góc cũ (dim ngang và dim đứng lệch nhau khác góc) → không nhận nhầm là xoay. Người dùng quét chọn hay SÓT vài dim nhỏ khi xoay / lật cả hình
+  (dim 200 mm ở mức zoom toàn bản vẽ) → luật nhận biết phải theo PHẦN LỚN, không đòi "tất cả" (Core `DimRegionRules.BulkChange`).
+- **`UpgradeOpen()` trên đối tượng nằm ở layer KHÓA ném `eOnLockedLayer`** (08/12): đối tượng tool cần sửa / xóa dù layer khóa → `tr.GetObject(id, OpenMode.ForWrite, false, true)`
+  (tham số cuối = forceOpenOnLockedLayer), không mở đọc rồi `UpgradeOpen`.
+- **`EditSync.Mark` bỏ qua lệnh `TPA_*`** (08/12): thứ phải theo cả sửa bằng lệnh AutoCAD LẪN lệnh tool (mini panel tường, đặt cửa…) cần bộ theo dõi riêng — mẫu
+  `Services/DimRegionWatcher`: sự kiện Database chỉ ghi handle `Curve` / `BlockReference` + `OwnerId` của `Xrecord` vừa ghi (dữ liệu đối tượng đổi mà hình chưa đổi), sau
+  `CommandEnded` → `Idle` → `doc.ReadOnly` chạy thử → `EditSync.SendFollowUp`. Bỏ qua lệnh của chính mình và U / UNDO / REDO / MREDO (bản vẽ lẫn sổ đã lùi cùng nhau). Sửa ngoài
+  lệnh (bảng Properties, LISP `entmod`) KHÔNG có `CommandEnded` → đếm lệnh đang chạy, sự kiện đến lúc đếm = 0 thì hẹn `Idle`; bộ đếm tự đặt lại lúc rảnh (AutoCAD có thể không
+  báo "lệnh xong").
+- **Thử bằng script (.scr)** (08/12, bổ sung bài 07/12): dòng CUỐI của file .scr phải có xuống dòng, không thì dòng đó được gõ mà không Enter (script đứng). Chọn trong lệnh
+  truyền được biểu thức LISP: `(ssadd ename)`, `(ssget "X" …)`, hoặc hàm tự viết trả selection set — KHÔNG dùng `(ssget "_C" …)` cho đối tượng nhỏ (ô chọn theo màn hình, sót
+  dim nhỏ khi zoom xa). `TPA_GRID_PLACE` + Enter + `_non 0,0` đặt được lưới mẫu đầu tiên của người dùng (chỉ đọc). `TPA_WALL_FROMCURVE` + `(ssget "X" '((8 . "LAYER")))` + Enter
+  tạo tường từ nét. Sửa không qua lệnh để thử đường ⟳: `(entmod …)`.

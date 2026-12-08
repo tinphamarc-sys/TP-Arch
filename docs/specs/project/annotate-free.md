@@ -1,6 +1,6 @@
 # Chú thích tự do — Dim / Tag / Ký hiệu (chặng V8) — spec
 
-Trạng thái: **người dùng chốt 08/12** (5 câu, hỏi từng câu); V8a (Dim quét chọn) đang code; V8b, V8c chưa làm. Kế thừa `annotations.md` (dim + tag tự động R6b — luật
+Trạng thái: **người dùng chốt 08/12** (5 câu, hỏi từng câu); **V8a (Dim quét chọn) đã code 08/12** — mục "Kết quả V8a" cuối mục 1 là bản ĐÚNG với code; V8b, V8c chưa làm. Kế thừa `annotations.md` (dim + tag tự động R6b — luật
 xếp hàng dim, luật đặt tag VẪN ĐÚNG), `tags-v2.md` (ký hiệu tag), AGENTS mục 30 (quy chuẩn dim), 31 (ký hiệu đồng bộ), 32 (mini panel), 34 (vẽ trước, định nghĩa sau).
 Thuộc kế hoạch "vẽ tự do" (`docs/specs/ui/free-drawing.md` mục 6 "Tag / ký hiệu", mục 8 chặng V8).
 
@@ -39,14 +39,14 @@ AGENTS mục 34 (mọi nút chạy được trên bản vẽ trống, trên đ�
   trong ra chi tiết → trục → tổng; hàng trong cùng cách mặt ngoài 1,5 × dimspace, các hàng cách 1 × dimspace; chân gióng 1 × dimspace; dim tới mặt lớp vữa; số luôn giữa đoạn.
   - **Trục**: lưới trục của tool đi qua vùng (trục thẳng, song song phương dim) → hàng trục + hàng tổng trục đầu → trục cuối; không có lưới / chưa đủ 2 trục → hàng tổng mặt
     ngoài → mặt ngoài (2 hàng). Lưới chỉ là GỢI Ý: tool KHÔNG tự sửa đoạn thò trục như bản cũ (mục 29, 34) — bóng trục đè dim thì người dùng kéo đầu trục.
-  - **Nét CAD chưa chuẩn hóa**: nét tường đôi → tool dựng khối tường tạm (Core `RawPlanSolids`, như Mặt bằng quét V6) rồi dim như tường; nét không ghép được thành tường →
-    đầu nét / đỉnh polyline / góc khung block là điểm dim của phía GẦN nó hơn (kiểu QDIM).
+  - **Nét CAD chưa chuẩn hóa**: đầu nét / đỉnh polyline / hai đầu cung / khung tròn / góc khung block là điểm dim của phía GẦN nó hơn (kiểu QDIM), cộng hàng tổng. (V8a KHÔNG
+    ghép nét đôi thành khối tường tạm — bản nháp có ghi `RawPlanSolids`; nét tường đôi cho ra đúng các mép nên không cần. Muốn dim "như tường" thì chuẩn hóa thành tường.)
   - **Phương dim**: theo UCS lúc quét (mặt bằng xoay → đặt UCS theo mặt bằng rồi dim); nhớ trong bộ dim.
 - **Bộ dim** = các `RotatedDimension` RỜI trong Model (layer dim + kiểu dim mẫu `M-Dim_1.<tỷ lệ>` của ⚙ Tiêu chuẩn), mỗi dim mang dấu XData `TPA_DIMSET` (mã bộ). Dữ liệu bộ
   ở NOD `TPA_DIM_REGIONS` (`tpa.dimregions` v1): đối tượng đã quét (handle), phía, góc, Đồng bộ | Riêng, từng dim (khóa đoạn đo, handle, chữ ký hình tool vẽ).
   Đối tác không có tool: dim AutoCAD thường, sửa / xóa bình thường.
 - **Tự theo** (V8-2): sau mỗi lệnh có sửa một đối tượng đã quét (MOVE, grip, đổi kiểu tường, thêm / xóa / đổi cửa trên tường đó…) → lệnh theo sau `TPA_DIM_SYNC_AUTO`
-  (`EditSync.Register` — Ctrl+Z một lần lùi cả hai) tính lại bộ dim liên quan:
+  (`Services/DimRegionWatcher` + `EditSync.SendFollowUp` — Ctrl+Z một lần lùi cả hai) tính lại bộ dim liên quan:
   - dim tool vẽ, người dùng chưa đụng, đoạn đo + chỗ không đổi → GIỮ NGUYÊN (không mở ghi — mục 33);
   - dim tool vẽ, đoạn đo hết còn / đổi chỗ → xóa, vẽ đoạn mới;
   - dim người dùng đã dời / kéo / sửa chữ / đổi kiểu (hình khác chữ ký tool ghi) → **không đụng**; đoạn đo của nó còn → tool không vẽ đè; đoạn đo hết còn → tool thả dim đó
@@ -56,15 +56,44 @@ AGENTS mục 34 (mọi nút chạy được trên bản vẽ trống, trên đ�
   - Đối tượng đã quét bị xóa hết → bộ dim tự bỏ khỏi sổ, dim còn lại thành dim thường.
   - Tường mới vẽ thêm trong vùng KHÔNG tự vào bộ (bộ = danh sách đối tượng đã quét): chạy lại Dim, quét cả tường cũ lẫn mới → bộ cũ có chung đối tượng được GỘP + cập nhật
     (không tạo bộ thứ hai đè lên).
-- **Mini panel "Bộ dim"** (bấm một dim của bộ; mục 32): 4 nút phía (Dưới · Trên · Trái · Phải — bật / tắt từng phía, áp ngay) · **Đồng bộ | Riêng** · ⟳ Cập nhật (vẽ lại theo
-  mô hình, GIỮ dim sửa tay) · ↺ Gốc (bỏ mọi sửa tay của bộ, vẽ lại hết) · thùng rác (xóa cả bộ). Lệnh `TPA_DIM_SET_EDIT`. Phía nhớ trên máy (`annotate.dim.sides`).
+- **Mini panel "Bộ dim"** (bấm một dim của bộ; mục 32): 4 ô phía (Trên · Dưới · Trái · Phải — bật / tắt từng phía, áp ngay; không tắt hết được) · **Đồng bộ | Riêng** ·
+  ⟳ Cập nhật (vẽ lại theo mô hình, GIỮ dim sửa tay) · thùng rác (xóa cả bộ); **▸ Nâng cao**: Gốc (bỏ mọi sửa tay của bộ, vẽ lại hết — ít dùng nên không đặt cạnh Cập nhật).
+  Lệnh `TPA_DIM_SET_EDIT`. Phía nhớ trên máy (`annotate.dim.sides`).
 - **Bộ dim cũ theo lưới** (block, bản vẽ trước V8): vẫn hiển thị và vẫn theo ⟳ như cũ. Quét chọn trúng tường của mặt bằng có bộ dim cũ → tool xóa bộ cũ của lưới đó (báo
   "thay bộ dim cũ") rồi vẽ bộ mới — không có hai bộ đè nhau.
 - **Để sau**: dim quạt / cung của lưới (bộ cũ vẫn có); dim xiên theo nhóm trục xiên (đặt UCS rồi quét từng phần); bản vẽ kịch bản chép bộ dim mới; khoảng chừa tên mặt bằng
   dưới bộ dim mới.
-- Code: Core `Project/DimRegions.cs` (`DimRegion`, `DimRegionRules`: Chains / Wanted / Reconcile — test `DimRegionsTests`), `AnnotationRules.DimChains(solids, xs, ys, …)`;
-  module Công trình `Services/DimRegionRenderer.cs` (partial `ViewRenderer`), `Services/DimRegionStore.cs`, `Services/DimRegionPanelHost.cs`,
+- Code: Core `Project/DimRegions.cs` (`DimRegion`, `DimRegionRules`: AxisStations / Wanted / Reconcile / WholeMove / ChangedDims / CommonTurn / Rebase — test
+  `DimRegionsTests`), `AnnotationRules.FreeDimChains(solids, loose, xs, ys, …)` (dùng chung `SideRows` với dim tự động cũ); module Công trình `Services/DimRegionRenderer.cs`
+  (partial `ViewRenderer`), `Services/DimRegionStore.cs`, `Services/DimRegionWatcher.cs`, `Services/DimRegionPanelHost.cs`, `Views/DimSetQuickPanel`,
   `Commands/ProjectCommands.DimRegions.cs`.
+
+#### Kết quả V8a (08/12 — bản đúng với code)
+
+- **Đối tượng đo**: tường tool (bấm nét bao / hatch / nét trát / nét tim đều ra TƯỜNG — nhớ handle nét tim, bền qua các lần vẽ lại), cửa (đo theo tường chứa nó — mép ô cửa
+  vào hàng chi tiết), cột tool (4 góc), bản chèn block nhóm (tầng / block đối tác đã chuẩn hóa: tường + cột bên trong, gộp phép dời của bản chèn), nét / block CAD. Bỏ qua: dim,
+  chữ, leader, bảng, hatch rời, nét hình triển khai (`TPA_REPR`), dim của bộ dim khác, trục lưới, trục cos, mọi đối tượng tool khác (ký hiệu, tag, khung…).
+- **Tỷ lệ / kiểu dim**: tỷ lệ tầng của lưới chứa tâm vùng (B6c1), không lưới → tỷ lệ ⚙ Tiêu chuẩn; kiểu dim mẫu `M-Dim_1.<tỷ lệ>`, layer dim của bảng ⚙ Tiêu chuẩn. Dim vẽ
+  vào không gian của đối tượng đã quét (Model / layout).
+- **Chữ ký sửa tay** của một dim: hai gốc gióng + khoảng đường dim (đo NGANG đường dim — AutoCAD tự trượt điểm đường dim dọc theo nó) + chỗ chữ (khi đặt riêng) so với gốc
+  gióng thứ nhất, góc, chữ ghi đè, layer + kiểu dim (theo handle — đổi TÊN layer / kiểu dim không phải sửa tay). Dim dời riêng (không cùng cả hình) cũng là sửa tay.
+- **Dời / xoay / lật cả hình** (mục 29 — AI bổ sung sau khi soát code):
+  - MOVE cả hình + dim → không vẽ lại gì (chỉ ghi lại chỗ); MOVE hình mà để dim lại → dim tool vẽ được vẽ lại ở chỗ mới, dim sửa tay đứng yên chỗ người dùng để.
+  - **ROTATE cả hình + dim** → tool NHẬN LẠI: khung dim của bộ xoay theo, mọi dim giữ nguyên (cùng handle); dim quét sót (không xoay theo) được vẽ lại ở chỗ mới.
+  - **MIRROR / SCALE cả hình + dim** (tool không nhận lại được): dim GIỮ NGUYÊN, bộ chuyển **Riêng**, báo "Bộ dim không còn khớp hình — giữ nguyên, đã chuyển Riêng" —
+    KHÔNG thả dim cũ rồi vẽ bộ mới đè lên. Bấm Cập nhật / Gốc trên panel (hoặc quét Dim lại) → vẽ lại cho khớp hình mới.
+  - Nhận biết: PHẦN LỚN dim của bộ (≥ 2 và ≥ một nửa) cùng khác lúc tool vẽ trong một lượt (Core `ChangedDims` / `BulkChange`; xoay = mọi dim đó lệch cùng một góc + hình
+    giữ nguyên cỡ trong khung xoay theo — `CommonTurn`, `SameSize`).
+  - ROTATE hình mà KHÔNG xoay dim: dim tool vẽ được vẽ lại theo phương cũ quanh hình đã xoay; muốn dim theo phương mới → đặt UCS theo hình rồi quét Dim lại (quét lại khi UCS
+    khác lúc trước = bộ lấy phương UCS hiện tại, vẽ lại hết dim tool vẽ).
+- **Block tầng / block đối tác**: thành viên của bộ gồm bản chèn VÀ từng tường / cột bên trong → Mở block (nội dung ra Model, handle cũ), Lưu, Trả block đều không làm mất bộ
+  dim; sửa tường lúc block đang mở dim vẫn theo. Xóa bản chèn block → dim của block đó đi theo.
+- **Ngoài lệnh / ngoài tầm theo dõi**: sửa bằng bảng Properties / LISP → xét lúc AutoCAD rảnh; đang REFEDIT / BEDIT → không vẽ (dim sẽ lọt vào block đang sửa), đóng xong thì
+  theo; ⟳ chung (`TPA_VIEW_UPDATE`) soát mọi bộ đang Đồng bộ. Layer dim bị khóa vẫn cập nhật được.
+- **Tốc độ đo trong AutoCAD 2021 thử** (bản vẽ nhỏ): quét lần đầu 140–170 ms (gồm tạo kiểu dim), tự theo 2–30 ms; sự kiện bản vẽ chỉ ghi handle (mục 33).
+- **Khác bản nháp**: không tự sửa đoạn thò trục; nét CAD không ghép khối tường tạm; "Gốc" nằm trong ▸ Nâng cao; nút trên tab tên **Dim** (bỏ chữ "tự động").
+- **Giới hạn đã biết**: tường MỚI vẽ / tường tách ra bằng BR1 không tự vào bộ (quét lại — gộp vào bộ cũ; trong block tầng thì tự vào); tường bị dời ra khỏi chỗ giao → phía
+  đó còn một hàng; UNDO lùi cả dim lẫn sổ bộ (không đồng bộ lại sau U / REDO); nhiều bộ dim chung một tường → quét lại gộp thành một.
 
 ### 2. Tag quét chọn + bấm từng cái (V8b — chưa làm)
 
