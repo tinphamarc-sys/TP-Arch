@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
@@ -21,7 +22,7 @@ namespace TPArch.Module.Components.Commands
 {
     /// <summary>
     /// <c>TPA_XREF_COLUMNS</c> — cột tool từ hình kín của mặt bằng đối tác (chuẩn hóa xref chặng X4, spec <c>docs/specs/project/xref-normalize.md</c> câu 4): bấm nét cột mẫu
-    /// (được bấm vào nét NẰM TRONG block — file mẫu để cả 10 cột trong một block), nhiều layer được, L làm lại → mọi polyline kín / hình tròn trên các layer đó (ở Model và trong
+    /// (được bấm vào nét NẰM TRONG block — file mẫu để cả 10 cột trong một block), nhiều layer được, X xóa layer đã hút → mọi polyline kín / hình tròn trên các layer đó (ở Model và trong
     /// block đặt ở Model) → Core <see cref="XrefColumns"/> (chữ nhật → cột b × h đúng góc, tròn → cột tròn, mặt cột đúng lưới 1 mm của tường) → hình tạm cam → [V Vẽ / H Hủy] →
     /// cột tool (kiểu theo tiết diện, tự tạo nếu chưa có), tầng đang vẽ, cao theo tầng; tường tự dừng ở mặt cột. Xóa nét + hatch cột cũ (block chỉ chứa cột → xóa cả block).
     /// Một lệnh = một bước UNDO. Layer mẫu nhớ trên máy.
@@ -36,17 +37,22 @@ namespace TPArch.Module.Components.Commands
             Run("dựng cột từ nét đối tác", (doc, ed, settings) =>
             {
                 Database db = doc.Database;
-                List<string> layers = (ToolState.GetString(XrefColumnLayersKey) ?? string.Empty).Split('|').Where(s => s.Trim().Length > 0).ToList();
+                List<string> layers = NormalizeLayers.Parse(ToolState.GetString(XrefColumnLayersKey));
                 if (!AskColumnLayers(ed, db, layers))
                 {
                     return;
                 }
 
-                ToolState.SetString(XrefColumnLayersKey, string.Join("|", layers));
-                PartnerColumns input = db.Run(tr => ReadPartnerColumns(tr, db, layers));
+                ToolState.SetString(XrefColumnLayersKey, NormalizeLayers.Format(layers));
+                if (!(NormalizeScope.Ask(ed) is NormalizeScope scope)) // V7-2: chỉ hình vừa quét chọn + đúng layer đã hút
+                {
+                    return;
+                }
+
+                PartnerColumns input = db.Run(tr => ReadPartnerColumns(tr, db, layers, scope));
                 if (input.Shapes.Count == 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: không thấy hình kín nào trên layer đã chọn.");
+                    ed.WriteMessage("\nTP-Arch: không thấy hình kín nào trong vùng quét trên layer đã hút.");
                     return;
                 }
 
@@ -160,14 +166,14 @@ namespace TPArch.Module.Components.Commands
             });
         }
 
-        /// <summary>Bấm nét cột mẫu (kể cả nét trong block) tới khi Enter; L = làm lại. Có layer nhớ từ trước → Enter ngay là dùng. false = Esc.</summary>
+        /// <summary>Bấm nét cột mẫu (kể cả nét trong block) tới khi Enter; X = xóa layer đã hút. Có layer nhớ từ trước → Enter ngay là dùng. false = Esc.</summary>
         private static bool AskColumnLayers(Editor ed, Database db, List<string> layers)
         {
             while (true)
             {
-                string known = layers.Count == 0 ? "chưa có layer" : "layer: " + string.Join(", ", layers);
-                var options = new PromptNestedEntityOptions($"\nBấm nét cột mẫu ({known}), Enter xong") { AllowNone = true };
-                options.Keywords.AddKey("Reset", "L", "Làm lại");
+                string known = NormalizeLayers.Describe(layers);
+                var options = new PromptNestedEntityOptions($"\nBấm nét cột mẫu để hút layer ({known}), Enter xong") { AllowNone = true };
+                options.Keywords.AddKey("Reset", "X", "Xóa layer"); // không dùng L: ở lời nhắc chọn đối tượng AutoCAD hiểu L là Last (thử 07/12)
                 PromptNestedEntityResult picked = ed.GetNestedEntity(options);
                 if (picked.Status == PromptStatus.Keyword)
                 {
@@ -228,16 +234,16 @@ namespace TPArch.Module.Components.Commands
         }
 
         /// <summary>Đọc Model: hình kín trên layer mẫu + hatch (ở Model và trong block đặt ở Model, toạ độ thật); tường tool (gốc lưới 1 mm). Bỏ đối tượng của tool.</summary>
-        private static PartnerColumns ReadPartnerColumns(Transaction tr, Database db, List<string> layers)
+        private static PartnerColumns ReadPartnerColumns(Transaction tr, Database db, List<string> layers, NormalizeScope scope)
         {
             var input = new PartnerColumns();
-            bool On(string layer) => layers.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase));
+            bool On(string layer) => NormalizeLayers.Contains(layers, layer);
             ObjectId modelId = SymbolUtilityServices.GetBlockModelSpaceId(db);
             input.Walls.AddRange(WallEntities.InSpace(tr, modelId).Select(w => w.Wall));
             var model = (BlockTableRecord)tr.GetObject(modelId, OpenMode.ForRead);
             foreach (ObjectId id in model)
             {
-                if (!(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || ColumnReader.TryRead(tr, id) != null || WallEntities.RegionTag(entity) != null
+                if (!scope.Contains(id) || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || ColumnReader.TryRead(tr, id) != null || WallEntities.RegionTag(entity) != null
                     || WallEntities.IsWall(tr, entity))
                 {
                     continue;

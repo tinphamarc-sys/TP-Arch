@@ -20,9 +20,7 @@ namespace TPArch.Module.Project.Commands
     /// </summary>
     public sealed partial class ProjectCommands
     {
-        [CommandMethod(ProjectCommandNames.DimAuto)]
-        public void DimAutoCommand() => CreateAnnotations(dims: true, TagContents.All);
-
+        // Nút Dim (TPA_DIM_AUTO) từ V8a là dim QUÉT CHỌN — ProjectCommands.DimRegions.cs. Nhánh "dims" của CreateAnnotations không còn lệnh nào gọi (dọn ở V8b khi làm lại Tag).
         [CommandMethod(ProjectCommandNames.TagWall)]
         public void TagWallCommand() => CreateAnnotations(dims: false, TagContents.Walls);
 

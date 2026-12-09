@@ -37,9 +37,9 @@ namespace TPArch.Cad.AutoCAD
             var plan = new List<(ObjectId Id, string Name)>();
             foreach (ObjectId id in table)
             {
-                if (id.IsErased || !(ReadAny(tr, id) is GroupBlockData data) || data.Editing)
+                if (id.IsErased || !(ReadAny(tr, id) is GroupBlockData data) || data.Editing || PartnerBlockRules.IsPartner(data))
                 {
-                    continue;
+                    continue; // block đối tác (V7c) giữ tên của đối tác
                 }
 
                 var record = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
@@ -243,6 +243,25 @@ namespace TPArch.Cad.AutoCAD
         }
 
         /// <summary>
+        /// Trả các đối tượng <paramref name="ids"/> (đang ở Model) về định nghĩa block nhóm <paramref name="blockId"/> — giữ handle + thứ tự vẽ; KHÔNG đổi tên / đơn vị /
+        /// điểm gốc / dữ liệu block (block đối tác V7c: <see cref="PartnerBlockSpaces.Close"/>; block tầng dùng <see cref="Pack"/>).
+        /// </summary>
+        public static void Return(Transaction tr, Database db, ObjectId blockId, ObjectIdCollection ids)
+        {
+            Caches.Remove(tr);
+            if (ids.Count == 0)
+            {
+                return;
+            }
+
+            var record = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForWrite);
+            ObjectIdCollection ordered = InDrawOrder(tr, SymbolUtilityServices.GetBlockModelSpaceId(db), ids);
+            Move(tr, record, ordered);
+            Reorder(tr, record, ordered, toBottom: false);
+            RefreshReferences(tr, blockId);
+        }
+
+        /// <summary>
         /// Bản chèn GỐC có extension dictionary (rỗng) → bộ theo dõi sửa (<c>EditSync</c>, chỉ ghi block có dictionary) nhận MOVE / ROTATE bản chèn gốc → đồng bộ (block Hệ trục
         /// dời = lưới dời — người dùng 26/11). Bản chèn trích đoạn không cần.
         /// </summary>
@@ -326,7 +345,7 @@ namespace TPArch.Cad.AutoCAD
             foreach ((ObjectId id, GroupBlockData data) in Definitions(tr, db).ToList())
             {
                 RefreshReferences(tr, id);
-                if (!data.IsSection)
+                if (!data.IsSection && !PartnerBlockRules.IsPartner(data)) // block đối tác: bản chèn của đối tác, không gắn gì thêm
                 {
                     MarkSource(tr, SourceReference(tr, db, (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead), data)); // block đóng trước 26/11
                 }
@@ -553,7 +572,14 @@ namespace TPArch.Cad.AutoCAD
                 }
                 else
                 {
-                    order.MoveToTop(ids); // theo thứ tự trong danh sách = thứ tự vẽ cũ
+                    order.MoveToTop(ids);
+                }
+
+                // MoveToTop / MoveToBottom giữ thứ tự TƯƠNG ĐỐI đang có ở không gian đích — đối tượng vừa chuyển sang chưa có thứ tự nên xếp theo handle (thử 07/12: hatch
+                // tường vẽ sau cùng nổi lên trên nét sau một lượt mở → đóng). Đặt lại đúng thứ tự trong danh sách = thứ tự vẽ ở không gian nguồn.
+                if (ids.Count > 1)
+                {
+                    order.SetRelativeDrawOrder(ids);
                 }
             }
             catch (Autodesk.AutoCAD.Runtime.Exception)

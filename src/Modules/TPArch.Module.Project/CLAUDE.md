@@ -211,7 +211,8 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   trước khi mở dictionary); đường gãy `GridAxisCarrier.IsLeader` không phải nét CAD / nét tim. Nét `GridAxisRef.Hand` giữ hình người sửa — vẽ lại không vẽ thẳng; lệnh tool
   sửa lưới qua grip → `GridAxisEditSync.ReleaseHand`. Đổi Mã dự án → `ProjectService.Write` đổi tên block tool (`ToolBlocks.RenameAll`) + block nhóm (`GroupBlockSpaces.RenameCode`).
 - Ảnh thử 27/11 (spec room-deploy "Ghi chú ảnh thử 27/11"): đường bao / nét đứt bao phòng = `DeployMarkupRules.Boundary(…, DeployWallFaces)` — chỗ MỚI cần đường bao phòng phải truyền mặt tường,
-  không dùng `WallMargin` đều; mặt cắt cắt qua `PlannedElev` (chỗ ký hiệu hướng nhìn sẽ đặt / đã dời), không còn "giữa phòng khi chưa dời".
+  không dùng `WallMargin` đều — từ 06/12 lấy mặt tường bằng `RoomDeployRules.WallFaces(input, toWalls)` (tường + CỘT giáp phòng; `BoundaryOutline` tự `Cover` để cột nằm trọn
+  trong viền), không tự `new DeployWallFaces(…)`; mặt cắt cắt qua `PlannedElev` (chỗ ký hiệu hướng nhìn sẽ đặt / đã dời), không còn "giữa phòng khi chưa dời".
 - Nền đối tác N1 (27/11, spec `docs/specs/project/partner-base.md`): mặt bằng CAD đối tác không BIM. `Services/PartnerBaseReader` (quét Model + block lồng, layer hiệu dụng; một lần
   mỗi giao dịch; `EnsureBlock` chép nét vào block `TPA_TK_NEN_DOI_TAC` đổi layer chuẩn — CHỈ gọi khi đang vẽ, không trong đường đọc), `PartnerBaseStore` (NOD), lệnh
   `Commands/ProjectCommands.PartnerBase.cs` (trong `TPA_ROOM_DEPLOY`: từ khóa N, dò + xem trước, bấm góc, bảng chiều cao). Bộ cờ `RoomDeploy.PartnerBase` → `ReadDeploySource`
@@ -241,3 +242,29 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   (so lúc rảnh, chỉ báo — không tự gửi lệnh), icon `Views/ShareChip` (`ShareUiState`), `Commands/ProjectCommands.Share`. Đồng bộ KHÔNG vẽ lại (người dùng 03/12). Bản ghi chung =
   `ProjectShareRules.RecordKeys` — thêm loại thiết lập dùng chung mới thì thêm vào đó (kèm `Valid`); giờ sửa tự ghi qua `EnvelopeStore.WriteNamed`.
   lúc rảnh `ViewRenderer.FindDeployCopies` → `TPA_ROOM_DEPLOY_SYNC` → `AdoptDeployCopies` (`Services/DeployCopyReader`). `ViewReader.All().RoomDeploys` không có hai bộ trùng mã (neo chép ở `CopiedAnchors`).
+- Template dự án (V5 07/12, spec free-drawing "V5"; thay Hồ sơ dự án): luật ở Core `Project/ProjectTemplates` (nhóm, gộp theo mã, chỉ thêm thư viện); `Services/ProjectTemplateLibrary`
+  (file `%AppData%\TPArch\Templates`, `Backups` — không gọi AutoCAD), `ViewModels/TemplateLibraryViewModel` (thẻ trên `ProjectInfoView`; bấm dòng đặt
+  `ProjectCommands.PendingTemplateRequest` rồi gửi lệnh), `Views/TemplateGroupsDialog` + `TemplateGroupsViewModel` (bảng tick, nhớ `project.template.off`),
+  `Commands/ProjectCommands.Package.cs` (`LoadGroups` = đường DUY NHẤT ghi template / Gốc / khôi phục: sao lưu → ghi bản ghi đổi trong một giao dịch → thư viện chỉ thêm, KHÔNG vẽ
+  lại). Thêm bản ghi thiết lập dùng lại được → thêm vào `ProjectTemplates.RecordKeys` + một nhóm ở `Apply` / `Describe` (kèm test); bản ghi riêng từng file thì KHÔNG thêm.
+- Trục cos đồng bộ mọi nơi (07/12, spec free-drawing "Trục cos đồng bộ mọi nơi"): MỘT mẫu ký hiệu cos mặt cắt cho cả bản vẽ — `Services/LevelMarkSharing` (`ToDrawings` từ `TPA_LEVEL_AXIS_EDIT`,
+  `ToAxes` từ `TPA_ROOM_DEPLOY_LEVEL`, `Seed` ở `NewDeploy`, `LookForNewAxes` ở `TPA_LEVEL_AXIS`); chỗ MỚI đổi mẫu cos phải đi qua đây. Nét trục cos mọi nơi = `LevelAxes.LineLayer` (Core
+  `LevelAxisRules.LineRole`); ký hiệu cos mặt cắt công trình = block mẫu chung lồng trong khung (`ViewRenderer.AddMarkSymbol(…, template)`). Duyệt `AttributeCollection` chỉ qua
+  `ToolBlocks.LiveAttributes` / kiểm `IsErased` (thuộc tính đã xóa còn trong danh sách — `eWasErased`, test `AttributeLoopRepoTests`).
+- Chuẩn hóa mở rộng V7a (07/12, spec `docs/specs/project/normalize.md`): phiên tab xref = thuộc tính `ProjectCommands.XrefSession` (đổi → `Services/NormalizeUiState.Raise`), tên phiên
+  `NormalizeSessionName()` cho thanh đầu palette `Views/NormalizeBar` (✓ Xong · Dọn ngoài vùng · ✕ Hủy — ba lệnh này KHÔNG có nút trên tab). `TPA_XREF_SCOPE` chỉ chạy khi bản vẽ
+  hiện hành là tab xref của phiên. Bước chuẩn hóa mới phải hỏi `NormalizeScope.Ask` sau khi hút layer và chỉ xét `scope.Contains(id)` (mẫu `XrefGridCommand`).
+- Block đối tác mở tại chỗ V7c (07/12, spec normalize mục 4): block nhóm loại `GroupBlockGroups.Partner` (không tầng / lưới, giữ tên) — Cad `PartnerBlockSpaces` (Open / Reopen /
+  Editing / Close), luật Core `PartnerBlockRules` (Problem = lý do không mở, Joins = thứ gì về block khi Xong). Lệnh ghi bản vẽ: `TPA_BLOCK_OPEN` / `TPA_BLOCK_DONE`
+  (`Commands/ProjectCommands.PartnerBlocks.cs`, lệnh THƯỜNG — một bước UNDO); `TPA_XREF_NORMALIZE` / `TPA_XREF_DONE` (Session) chỉ chuyển việc bằng `EditSync.SendFollowUp`,
+  KHÔNG ghi bản vẽ ở đó (hai bước UNDO). Bỏ phiên = Ctrl+Z, tool không tự hoàn tác. MỌI đường của block tầng lấy danh sách qua `GroupBlockPacker.Levels` (đã trừ block đối tác) —
+  code mới duyệt `GroupBlockSpaces.Definitions` cho việc theo tầng phải dùng hàm này. Thanh đầu palette: `NormalizeBlockSession()` (đọc `doc.ReadOnly`) → chỉ hiện ✓.
+  Lời nhắc hút layer: từ khóa đặt lại là `X Xóa layer` (không dùng L — "Last" của AutoCAD).
+- Dim quét chọn V8a (08/12, spec `docs/specs/project/annotate-free.md` mục 1 + "Kết quả V8a"): `TPA_DIM_AUTO` = quét chọn (không còn bấm lưới). Bộ dim = dim RỜI có XData
+  `TPA_DIMSET`, sổ ở NOD `TPA_DIM_REGIONS` (`Services/DimRegionStore` — không đọc được thì KHÔNG ghi đè). Vẽ / cập nhật CHỈ qua `ViewRenderer.SyncDimRegion`
+  (`Services/DimRegionRenderer.cs`; luật Core `DimRegionRules.Reconcile` — giữ dim chưa đổi, dim sửa tay, dim đã xóa; `ChangedDims` / `CommonTurn` / `Rebase` nhận lại khi cả
+  hình bị xoay, MIRROR / SCALE → giữ nguyên + chuyển Riêng). Tự theo: `Services/DimRegionWatcher` (sự kiện chỉ ghi handle; lúc rảnh chạy thử chỉ đọc → `EditSync.SendFollowUp`
+  `TPA_DIM_SYNC_AUTO`; lệnh của chính bộ dim + U / REDO bị bỏ qua) — `EditSync.Mark` KHÔNG thấy lệnh `TPA_*` nên phải có bộ theo dõi riêng. ⟳ gọi `SyncFollowingDimRegions`.
+  Mini panel `Services/DimRegionPanelHost` + `Views/DimSetQuickPanel` → `TPA_DIM_SET_EDIT`. Thành viên của bộ = handle nét TIM tường (không phải nét bao — nét bao bị vẽ lại),
+  cột, nét CAD, bản chèn block nhóm + tường / cột bên trong (Mở / Trả block không mất dim). Loại đối tượng tool MỚI đo được → thêm vào `DimMembers` + `AddDimSource`; vân tay dim
+  (`DimState`) đổi cách tính = mọi dim cũ thành "sửa tay" → đừng đổi khi không cần. Nhánh `dims: true` của `CreateAnnotations` (bộ dim theo lưới) hết được gọi — dọn ở V8b.

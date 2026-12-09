@@ -128,15 +128,13 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_CEILING_LED", "draw.ceiling", "Khe LED", "Led"),
             new CommandButton("TPA_CEILING_APPLY", "draw.ceiling", "Áp trần", "Check"),
 
-            new CommandButton("TPA_XREF_NORMALIZE", "draw.normalize", "Chuẩn hóa xref", "Xref"),
-            new CommandButton("TPA_XREF_SCOPE", "draw.normalize", "Phạm vi", "Scope"),
-            new CommandButton("TPA_XREF_WALLS", "draw.normalize", "Tường từ nét mẫu", "Wall"),
-            new CommandButton("TPA_XREF_DOORS", "draw.normalize", "Cửa từ block mẫu", "Door"),
+            // V7 (spec project/normalize.md): 5 bước chạy ở bản vẽ bất kỳ theo nhịp hút layer → quét chọn; Mở xref = làm trong file xref; Xong / Hủy / Dọn ở thanh đầu palette.
+            new CommandButton("TPA_XREF_WALLS", "draw.normalize", "Tường từ nét", "Wall"),
+            new CommandButton("TPA_XREF_DOORS", "draw.normalize", "Cửa từ block", "Door"),
             new CommandButton("TPA_XREF_SEEN", "draw.normalize", "Nét thấy", "Seen"),
-            new CommandButton("TPA_XREF_COLUMNS", "draw.normalize", "Cột từ nét mẫu", "Column"),
-            new CommandButton("TPA_XREF_GRID", "draw.normalize", "Trục từ nét mẫu", "Axis"),
-            new CommandButton("TPA_XREF_DONE", "draw.normalize", "Lưu xref", "Check"),
-            new CommandButton("TPA_XREF_CANCEL", "draw.normalize", "Hủy xref", "Close"),
+            new CommandButton("TPA_XREF_COLUMNS", "draw.normalize", "Cột từ nét", "Column"),
+            new CommandButton("TPA_XREF_GRID", "draw.normalize", "Trục từ nét", "Axis"),
+            new CommandButton("TPA_XREF_NORMALIZE", "draw.normalize", "Mở xref / block", "Xref"),
             new CommandButton("TPA_XREF_UPDATE", "draw.normalize", "Ghi cửa vào xref", "Export"),
 
             new CommandButton("TPA_ROOM_DEPLOY", "deploy.views", "Triển khai phòng", "Room"),
@@ -150,7 +148,7 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_3D_VIEW", "deploy.model3d", "Xem 3D / mặt bằng", "Orbit"),
 
             new CommandButton("TPA_LEVELMARK", "deploy.notes", "Ghi cos", "Levels"),
-            new CommandButton("TPA_DIM_AUTO", "deploy.notes", "Dim tự động", "Dim"),
+            new CommandButton("TPA_DIM_AUTO", "deploy.notes", "Dim", "Dim"),
             new CommandButton("TPA_TAG_WALL", "deploy.notes", "Tag tường", "Wall"),
             new CommandButton("TPA_TAG_DOOR", "deploy.notes", "Tag cửa", "Door"),
 
@@ -177,6 +175,12 @@ namespace TPArch.Core.Palette
         public static readonly IReadOnlyDictionary<string, string> Elsewhere = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["TPA_PROJECT_SAVE"] = ProjectTab + " / khối Ký hiệu (Lưu)",
+            ["TPA_TEMPLATE_SAVE"] = ProjectTab + " (Lưu template)",
+            ["TPA_XREF_DONE"] = "Thanh Đang chuẩn hóa ở đầu palette (✓ Xong)",
+            ["TPA_XREF_CANCEL"] = "Thanh Đang chuẩn hóa ở đầu palette (✕ Hủy)",
+            ["TPA_BLOCK_OPEN"] = "Mở xref / block tự gọi khi bấm trúng block; gợi ý Mở khi chọn block đã chuẩn hóa",
+            ["TPA_BLOCK_DONE"] = "Thanh Đang chuẩn hóa ở đầu palette (✓ Xong khi đang mở block)",
+            ["TPA_XREF_SCOPE"] = "Thanh Đang chuẩn hóa ở đầu palette (Dọn ngoài vùng)",
             ["TPA_PROJECT_EXPORT"] = ProjectTab,
             ["TPA_PROJECT_IMPORT"] = ProjectTab,
             ["TPA_PROJECT_RESET"] = ProjectTab,
@@ -191,6 +195,7 @@ namespace TPArch.Core.Palette
             ["TPA_GRID_AXIS"] = Panel + " lưới ▸ Vẽ trục",
             ["TPA_GRID_CHECK"] = Panel + " lưới ▸ Kiểm tra",
             ["TPA_LEVEL_AXIS_EDIT"] = Panel + " trục cos",
+            ["TPA_DIM_SET_EDIT"] = Panel + " bộ dim",
             ["TPA_PLAN_VIEW"] = Typed + " (khung mặt bằng tầng — bản vẽ cũ; V4 bỏ khỏi tab)",
 
             ["TPA_VIEW_TEMPLATES"] = "Tab Triển khai › khối Mặt bằng (kịch bản)",
@@ -282,6 +287,7 @@ namespace TPArch.Core.Palette
             ["TPA_INTERIOR_SYNC_AUTO"] = Auto,
             ["TPA_SYMBOL_SYNC"] = Auto,
             ["TPA_SYMBOL_SYNC_AUTO"] = Auto,
+            ["TPA_DIM_SYNC_AUTO"] = Auto,
             ["TPA_LEVEL_AXIS_SYNC_AUTO"] = Auto,
             ["TPA_SHEET_SYNC"] = Auto,
             ["TPA_SHEET_SYNC_AUTO"] = Auto,

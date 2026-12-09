@@ -1511,6 +1511,104 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1435 | COPY một nét trục cos (chọn cả ký hiệu) sang chỗ khác; ERASE một nét khác; MIRROR một nét qua trục đứng | COPY: bản chép thành trục cos riêng, ký hiệu chép cùng được nhận (không bị nhân đôi); ERASE: ký hiệu của nét bị xóa cũng mất; MIRROR: ký hiệu nằm ở đầu theo luật phía (đầu trái) |
 | 1436 | Bản vẽ có trục cos vẽ TRƯỚC bản này (ký hiệu cos ở đầu phải + chữ tên dưới nét): bấm ⟳ Cập nhật (hoặc bấm nét, đổi gì đó) | Trục cũ chuyển sang ký hiệu mới, vẫn ở ĐẦU PHẢI như cũ, chữ tên rời biến mất (tên vào trong ký hiệu); không nhảy sang đầu trái |
 | 1437 | ERASE riêng ký hiệu trái của một trục cos, rồi kéo grip đầu phải của nét đó / bấm ⟳; sau đó bấm nét → tick lại "Trái" | Ký hiệu đã xóa KHÔNG tự hiện lại khi kéo / ⟳ (ô "Trái" của trục đó bỏ tick, ▸ Nâng cao thành "Riêng"); tick lại → ký hiệu hiện lại |
+| 1438 | Mở KIMTON_T3 → bấm ⟳ (hoặc bấm Triển khai phòng lại cho phòng P4) → xem MẶT BẰNG PHÒNG P4, góc dưới trái | Viền nét đứt bên trái là MỘT nét thẳng song song tường xiên, chạy tới đáy; cột tím + phần tường vát cạnh cột nằm gọn trong viền (không còn chỗ viền bẻ vào cắt ngang cột) |
+| 1439 | Cùng file, xem MẶT BẰNG PHÒNG P2 (cột ở góc trên trái nhô khỏi tường) và nét đứt bao phòng P2 / P4 trên mặt bằng tổng | Cột nằm trọn trong viền, cách viền bằng "Cách tường"; viền vẫn là tứ giác bo góc (không bướu); nét đứt trên mặt bằng tổng trùng hình với viền của hình triển khai |
+| 1440 | Phòng P1 / P3 (không có cột bị viền cắt) sau ⟳ | Viền gần như cũ (lệch nhiều nhất ~2 cm ở cạnh giáp tường vát — nay cách đúng mặt tường thật); dim, bóng trục, khung tên không xô lệch |
+| 1441 | Kéo grip một đỉnh viền P4 cho méo đi → bấm ⟳; rồi phòng mới bất kỳ có cột ở góc nhô vào phòng → Triển khai phòng | Viền đã sửa tay GIỮ nguyên chỗ bạn kéo (mục 29); phòng mới: góc viền vuông sạch, không khoét vào cột |
+| 1442 | (nhánh `claude/truc-cos-dong-bo`) Bản vẽ trống: Trục & Cos → Trục cos → bấm 2 điểm → bấm một nét → mini panel: đổi Mẫu "Tròn chia 4" → tick "Phải" → bỏ tick "Phải" → đổi lại "Tam giác" → kéo grip một đầu nét | KHÔNG còn thông báo đỏ "Lỗi khi sửa trục cos" / "Lỗi khi đồng bộ trục cos"; ký hiệu đổi mẫu, bật / tắt, chạy theo đầu nét đúng như bấm |
+| 1443 | Chọn nét ±0.000 vừa vẽ, xem ô Layer (Properties) rồi so với nét tầng 2 | Hai nét CÙNG layer trục (mặc định A_Grid, nét chấm gạch) — ±0.000 không còn nằm trên layer chữ nét liền |
+| 1444 | Mở bản vẽ có trục cos vẽ TRƯỚC bản này (nét ±0.000 nét liền trên layer chữ) → bấm ⟳ Cập nhật | Nét ±0.000 chuyển sang layer trục như các tầng khác; ký hiệu, chỗ nét giữ nguyên. Sau đó bạn tự đổi nét sang layer khác rồi ⟳ → tool giữ layer bạn đặt |
+| 1445 | Bản vẽ có trục cos + một bộ triển khai phòng (có mặt cắt A / B / C / D): bấm nét trục cos → Mẫu "Tròn chia 4" | Ký hiệu cos trên MỌI mặt cắt của bộ triển khai đổi sang tròn chia 4 cùng lúc; cos tròn dưới tên phòng (mặt bằng) không đổi; Ctrl+Z một lần trả cả hai nơi về tam giác |
+| 1446 | Bấm một ký hiệu cos trên mặt cắt phòng (đang "Đồng bộ") → mini panel: đổi Mẫu "Tam giác" | Mọi bộ triển khai + mọi trục cos tab Trục & Cos về tam giác. Gạt ký hiệu đó sang "Riêng" rồi đổi mẫu → chỉ ký hiệu đó đổi, trục cos không đổi |
+| 1447 | Đặt Mẫu trục cos "Tròn chia 4" rồi Triển khai phòng một phòng MỚI | Mặt cắt của bộ mới ra ký hiệu cos tròn chia 4 ngay (không phải tam giác rồi mới đổi) |
+| 1448 | Triển khai → Mặt cắt (hoặc Mặt đứng) công trình: vẽ đường cắt → đặt hình; rồi đổi Mẫu ở trục cos | Vạch cos ±0.000 và các tầng cùng layer trục; ký hiệu cos trên mặt cắt công trình là CÙNG ký hiệu với trục cos (có tên tầng dưới vạch), đổi mẫu ở trục cos thì mặt cắt công trình đổi theo ngay |
+| 1449 | Sau các bước trên: U / Ctrl+Z nhiều lần, Ctrl+Y, chọn + kéo grip ký hiệu cos của trục cos / của mặt cắt phòng, ⟳ | Lùi / làm lại bình thường; ký hiệu bạn đã dời giữ chỗ sau ⟳; không có thông báo lỗi |
+| 1450 | (nhánh `claude/v5-template-du-an`) Bản vẽ A có thiết lập riêng (đổi tên một layer ở ⚙ Tiêu chuẩn, thêm kiểu tường T150): tab Dự án → **Lưu** → Enter | Dòng lệnh hỏi "Tên template <tên dự án hoặc tên file>"; Enter → thông báo "Đã lưu template …"; tên hiện trong TEMPLATE ĐÃ LƯU kèm ngày. Lưu lần hai cùng tên → thay (bản cũ nằm trong Thùng rác Windows) |
+| 1451 | Mở bản vẽ B MỚI (trống) → tab Dự án → bấm tên template vừa lưu | Bảng "Nạp template …" giữa màn hình: 7 nhóm tick sẵn, mỗi nhóm một dòng tóm tắt ("… layer", "… kiểu"…); nếu A có tầng thì thêm "Bảng cao độ" KHÔNG tick. Bấm Nạp → thông báo "Đã nạp template … — bấm ⟳ để vẽ lại"; ⚙ Tiêu chuẩn của B có layer đã đổi, bảng kiểu tường có T150 |
+| 1452 | Bản vẽ B có kiểu tường tự thêm (vd. T200) và một kiểu trùng mã với template nhưng khác số (vd. T110 dày khác): nạp template, CHỈ tick "Kiểu tường, cửa, cấu kiện" | T110 theo số của template; T200 của B còn nguyên; tường đã vẽ chưa đổi hình cho tới khi bấm ⟳; layer / vật liệu của B giữ nguyên (nhóm không tick) |
+| 1453 | Mở bảng nạp: bỏ tick hết → Nạp; rồi chỉ bỏ tick "Khung tên" → Nạp; bấm tên template lần nữa | Lần 1: dòng đỏ "Tick ít nhất một nhóm", bảng không đóng. Lần mở sau: "Khung tên" vẫn bỏ tick (nhớ trên máy, tắt mở AutoCAD vẫn nhớ) |
+| 1454 | B có Tầng 1 / Tầng 2 (có tường gắn tầng), template có Tầng 1 / Tầng 2 / Tầng 3: nạp, tick thêm "Bảng cao độ" | Bảng cao độ của B thành 3 tầng theo cos của template; tường đang gắn Tầng 1 / Tầng 2 vẫn ở tầng đó |
+| 1455 | Ngay sau một lần nạp: tab Dự án → bấm dòng "Trước lần nạp · ngày giờ" → Khôi phục | Thiết lập của B về đúng như trước lần nạp (kiểu template vừa thêm biến mất, tầng như cũ); tên dự án, lưới, hình đã vẽ không đổi |
+| 1456 | Sau một lần nạp: Ctrl+Z một lần, rồi Ctrl+Y | Một lần lùi là hết việc nạp, làm lại được; không thông báo lỗi; các lệnh vẽ sau đó chạy bình thường |
+| 1457 | Bấm **Gốc** | Cùng bảng tick, tiêu đề "Thiết lập gốc của tool", nút "Về gốc"; nhóm tick về mặc định của tool, kiểu bạn tự thêm vẫn còn; có dòng "Trước lần nạp" mới để trả lại |
+| 1458 | Trên dòng template: icon Xuất → lưu ra Desktop; icon thùng rác; rồi **Nhập** → chọn file vừa xuất; Nhập file đó lần nữa | File .tpaproj ra Desktop; template mất khỏi danh sách (file vào Thùng rác Windows); Nhập → có lại trong danh sách và bảng nạp hiện ngay; lần hai → thêm dòng "Tên (2)", không ghi đè |
+| 1459 | Máy có ký hiệu cos tự vẽ / cửa thư viện: Lưu template → đổi tên tạm một file .dwg trong %AppData%\TPArch\Symbols → nạp template (tick "Ký hiệu, tag, đặt tên") | File thiếu được thêm lại ("thêm 1 file thư viện"); các file đang có không bị ghi đè (ngày sửa giữ nguyên) |
+| 1460 | File .tpaproj hồ sơ dự án CŨ (xuất trước bản này): **Nhập** | Nhập được, qua bảng tick nhóm; tên dự án, lưới của bản vẽ đang mở không đổi |
+| 1461 | Đang gõ dở Tên công trình trên tab Dự án (icon Lưu sáng) → nạp một template | Chữ đang gõ còn nguyên, icon Lưu vẫn sáng |
+| 1462 | Bản vẽ trống, không điền gì ở tab Dự án, không nạp template: vẽ lưới, tường, Triển khai phòng | Vẽ bình thường (thẻ Thông tin dự án có chữ mờ "Tùy chọn"); danh sách template trống hiện "Chưa có — bấm Lưu để giữ thiết lập của bản vẽ này." |
+| 1463 | **V7a — chuẩn hóa nét CAD trong bản vẽ.** Bản vẽ thường có HAI mặt bằng nét rời của đối tác nằm cạnh nhau (cùng layer): tab Vẽ › Chuẩn hóa › **Tường** → bấm một nét tường mẫu → Enter → quét chọn MỘT mặt bằng → Enter → V | Dòng lệnh ghi "hút layer …"; chỉ mặt bằng vừa quét ra tường tool, mặt bằng bên cạnh còn nguyên nét; Ctrl+Z MỘT lần trả lại như cũ |
+| 1464 | Chạy lại **Tường** | Lời nhắc ghi sẵn "đã hút nét: <layer>" → Enter ngay không phải bấm lại; gõ X (Xóa layer) = bỏ các layer đã hút, hút lại từ đầu |
+| 1465 | Ở lượt "Quét chọn vùng chuẩn hóa": gõ T rồi Enter | Lấy mọi đối tượng đúng layer đã hút (dùng trong tab xref) |
+| 1466 | Ở lượt quét chọn: Enter khi chưa quét gì | "Chưa quét chọn gì — không chuẩn hóa", bản vẽ không đổi |
+| 1467 | **Cột**, **Trục**, **Nét thấy** trên bản vẽ thường | Cùng nhịp: bấm mẫu hút layer → quét chọn → xem trước cam → V; ngoài vùng quét không đổi |
+| 1468 | Nhìn nhóm Chuẩn hóa trên tab Vẽ | 7 icon: Tường, Cửa, Nét thấy, Cột, Trục, Mở xref / block, Ghi cửa vào xref — không còn Phạm vi / Lưu xref / Hủy xref |
+| 1469 | File tổng có xref: **Mở xref** → bấm xref | Mở tab xref; ĐẦU palette hiện 3 icon: ✓ (cam), khung phạm vi, ✕; rê chuột ✓ ra "Xong · lưu <tên xref>"; đổi tab palette (Dự án, Triển khai…) vẫn thấy |
+| 1470 | Trong tab xref: Tường (lượt quét gõ T Enter) → Cửa → bấm ✓ ở đầu palette | Lưu, về file tổng, xref tải lại có tường / cửa tool; 3 icon biến mất |
+| 1471 | Mở xref → bấm ✕ | Tab xref đóng không lưu; 3 icon biến mất |
+| 1472 | Đang mở tab xref, chuyển sang tab bản vẽ của FILE TỔNG, bấm icon khung phạm vi (Dọn ngoài vùng) | Báo "Dọn ngoài vùng chỉ chạy trong tab xref…"; file tổng KHÔNG mất nét nào |
+| 1473 | Trong tab xref: bấm icon khung phạm vi → kéo khung quanh mặt bằng | Như nút Phạm vi cũ: nét ngoài khung sáng đỏ, hỏi xóa, U lấy lại |
+| 1474 | **Mở xref / block** → bấm vào một block thường (không phải xref) | Block mở tại chỗ (xem F 1489) — không còn báo "EXPLODE block" |
+| 1475 | **V7b — bước Cửa mới.** Mặt bằng đã có tường tool; cửa đối tác vừa là BLOCK vừa là NÉT RỜI (cánh + cung), cùng layer có vài bàn ghế: **Cửa** → bấm một block cửa + một nét cửa rời (hút layer) → Enter → quét vùng → Enter | Dòng lệnh "tìm được N cửa, G nhóm"; mini panel **Nhóm cửa** hiện; nhóm đầu có viền NÉT ĐỨT CAM quanh từng cửa + nhãn cam kiểu "D1 · 900×2200"; cửa nhóm khác có ô xám + nhãn xám; bàn ghế không có nhãn; block cửa không nằm trên tường có khung đỏ |
+| 1476 | Bấm vào một cửa của nhóm khác | Nhóm đó thành cam; tiêu đề panel "Nhóm cửa <mã>", dòng mờ "n cửa · <tên block / Nét layer>" |
+| 1477 | Panel: Loại → Cửa sổ; gõ Cao 1500 Enter; gõ Bậu 800 Enter | Ô Bậu chỉ hiện khi là Cửa sổ; nhãn đổi NGAY (mã thành S…, "×1500"); gõ xong phím trở lại bản vẽ |
+| 1478 | Panel: gõ Mã "DK1" Enter | Nhãn cả nhóm thành "DK1 · …" |
+| 1479 | Bấm vào CHỖ TRỐNG rồi kéo khung trái → phải bao trọn 2 cửa của nhóm đang chọn | 2 cửa đó ra khỏi nhóm thành nhóm mới (xám, mã kế tiếp); dòng lệnh "bỏ ra 2 cửa (thành nhóm …)" |
+| 1480 | Bấm chỗ trống rồi kéo khung bao một cửa NGOÀI nhóm đang chọn | Cửa đó vào nhóm (thành cam, nhãn theo mã nhóm, bề rộng vẫn là của nó); dòng lệnh "thêm 1 cửa" |
+| 1481 | Gõ vào ô Mã đúng mã của một nhóm khác | Hai nhóm gộp làm một (cùng cam) |
+| 1482 | Bản vẽ đã có kiểu cửa D1 rộng 900: chọn nhóm cửa rộng 800, gõ Mã "D1" | Dòng đỏ "Mã D1 đang là kiểu 900×…", mã nhóm giữ nguyên |
+| 1483 | Chọn một nhóm không phải cửa → gõ B (hoặc Loại = Bỏ qua); gõ B lần nữa | Nhãn "Bỏ qua" / nhận lại, nhãn về mã cũ |
+| 1484 | Enter (hoặc nút **Nhận** trên panel) | Ô cửa khoét đúng chỗ trên tường, mỗi nhóm một kiểu cửa đúng mã; block / nét gốc của cửa đã nhận bị xóa; nhóm Bỏ qua + nét không nằm trên tường còn nguyên; thông báo "Đã đặt N cửa (D1, DK1…)"; Ctrl+Z MỘT lần trả lại hết |
+| 1485 | Bấm một cửa vừa tạo từ nét rời | Mini panel cửa bình thường; ký hiệu mặt bằng của cửa = hình nét gốc |
+| 1486 | Chạy lại **Cửa** trên mặt bằng khác có cùng mẫu cửa | Nhóm có sẵn loại / cao / mã như lần trước (không hỏi lại); mẫu đã Bỏ qua hiện "Bỏ qua" sẵn |
+| 1487 | Đang duyệt nhóm: Esc | Lệnh thoát, bản vẽ không đổi; panel + viền + nhãn biến mất |
+| 1488 | Đang duyệt nhóm: đóng mini panel (✕ trên panel) → bấm một cửa; lăn chuột zoom rồi bấm một cửa | Panel hiện lại, Enter vẫn nhận; nhãn vẽ lại vừa mắt theo mức zoom mới |
+| 1489 | **V7c — block mở tại chỗ.** Bản vẽ có mặt bằng đối tác là MỘT block (chèn 2–3 chỗ, góc 0, tỷ lệ 1): tab Vẽ › Chuẩn hóa › **Mở xref / block** → bấm một bản chèn | Nét trong block hiện ra đúng chỗ như nét thường (bấm chọn được từng nét); các bản chèn khác vẫn nhìn như cũ; dòng lệnh "đã mở block <tên> tại chỗ (n đối tượng)"; ĐẦU palette hiện ✓ (cam), rê chuột ra "Xong · đóng lại block <tên>" — không có icon phạm vi / ✕ |
+| 1490 | Ngay sau F 1489: Ctrl+Z MỘT lần; rồi Ctrl+Y | Block về y như trước khi mở (✓ ở đầu palette biến mất); Ctrl+Y mở lại |
+| 1491 | Mở block → **Tường** (bấm nét tường mẫu → Enter → gõ T Enter → V) → **Cửa** (như F 1475–1484) | Tường / cửa tool hiện đúng chỗ như chuẩn hóa nét CAD; nét gốc đã nhận bị xóa |
+| 1492 | Đang mở block: vẽ thêm vài nét LINE trong lòng mặt bằng + một nét ở XA mặt bằng (cách hơn 1 m) → bấm ✓ ở đầu palette | Dòng lệnh "đã đóng lại block <tên> (n đối tượng, giữ tên)"; bấm vào mặt bằng = chọn được CẢ block như trước; tên block không đổi; nét vẽ trong lòng nằm trong block, nét ở xa còn ở ngoài; mọi bản chèn khác của block cũng có tường / cửa mới; ✓ biến mất |
+| 1493 | Ngay sau F 1492: Ctrl+Z MỘT lần | Block mở lại như trước lúc bấm ✓ (tường / cửa nằm ngoài như nét thường) |
+| 1494 | Sau khi Xong: nhìn chỗ tường có hatch / nét đè nhau, so với trước khi mở | Thứ tự trên / dưới như cũ (hatch không nổi lên che nét) |
+| 1495 | Bấm chọn block vừa chuẩn hóa (không lệnh nào đang chạy) | Thông báo nhỏ "Block <tên> đã chuẩn hóa" + nút **Mở** → bấm Mở: block mở lại, tường / cửa bấm vào ra mini panel sửa được; ✓ để đóng |
+| 1496 | Đang mở block: bấm ✕… (không có) → gõ `TPA_XREF_CANCEL` | Chỉ nhắc "muốn bỏ thì bấm Ctrl+Z…", bản vẽ không đổi |
+| 1497 | Đang mở block: bấm **Mở xref / block** → bấm block khác; rồi bấm chính block đang mở (bản chụp) | Block khác mở thêm (✓ ghi "<tên> +1"); bấm bản chụp → báo đang mở / không mở được, bản vẽ không đổi; ✓ đóng lại MỌI block đang mở |
+| 1498 | **Mở xref / block** → bấm một bản chèn đang XOAY (hoặc tỷ lệ khác 1, hoặc lật) | Báo "…xoay về 0°, tỷ lệ 1 hoặc EXPLODE rồi chuẩn hóa như nét CAD", bản vẽ không đổi |
+| 1499 | **Mở xref / block** → bấm block động / block có thuộc tính / đối tượng của tool (cửa, tag…) / block tầng | Mỗi thứ một dòng báo lý do, bản vẽ không đổi |
+| 1500 | Block đã chuẩn hóa (có tường tool) chèn 2 chỗ: MOVE bản chèn đã dùng lúc chuẩn hóa sang chỗ khác → Mở xref / block → bấm nó; rồi bấm bản chèn kia | Báo block đã có đối tượng tool, mở ở bản chèn đúng chỗ cũ (đưa bản chèn về chỗ cũ rồi mở); bản vẽ không đổi |
+| 1501 | Mở block → ERASE bản chèn vừa bấm (ô rỗng) → ✓ | Block đóng lại và được chèn lại đúng chỗ cũ |
+| 1502 | Đang mở block đối tác: bấm **Mở block tầng** / **Lưu block tầng** (nếu bản vẽ có block tầng) | Block tầng làm việc như thường, block đối tác không bị đóng / đổi tên / gom vào tầng |
+| 1503 | Block đã chuẩn hóa + Xong: **Triển khai phòng** → quét chọn vùng trong block | Ra mặt bằng phòng + mặt cắt từ tường / cửa tool trong block (nét đối tác chưa chuẩn hóa không lên hình — để sau) |
+| 1504 | Hình triển khai của F 1503: bấm một tường trên hình | Tool tự mở block (thông báo "Đã mở block đối tác để sửa — ✓ Xong khi xong"), mini panel tường sửa được |
+| 1505 | Mở block → **Nét thấy**, **Cột**, **Trục** (cùng nhịp hút layer → quét / T → V) → ✓ | Nét thấy + cột vào block; lưới trục chuẩn hóa nằm ở Model (như lưới của tool), không vào block |
+| 1506 | File có block đã chuẩn hóa: lưu, đóng, mở lại bằng AutoCAD KHÔNG có tool (hoặc gỡ tool tạm) | Block là block thường, tên cũ; EXPLODE / BEDIT / MOVE / COPY bình thường, tường là polyline + hatch trên layer A_Wall… |
+| 1507 | **V8a — Dim quét chọn** (AI đã chạy trong AutoCAD 2021 thử: 1507 không cửa, 1509, 1510, 1512–1516, 1523 với 2 trục, 1524, 1525, 1529; còn lại CHƯA). Bản vẽ TRỐNG (không lưới, không tầng): vẽ 4 tường khép kín + 1 tường ngăn + 2 cửa → tab Triển khai › Chú thích › **Dim** → quét cả vùng → Enter | Dim đủ 4 phía: hàng trong = mép tường / mép ô cửa (tới mặt lớp vữa), hàng ngoài = tổng; chân đường gióng hở khỏi tường một khoảng hàng; kiểu dim `M-Dim_1.<tỷ lệ>`, layer dim; thông báo "Đã dim N đoạn" |
+| 1508 | Quét chọn sẵn tường rồi mới bấm **Dim** | Dim ngay, không hỏi quét lại |
+| 1509 | Bấm **Dim**, quét lại đúng vùng vừa dim | Số dim không đổi, không có dim trùng |
+| 1510 | MOVE hoặc kéo grip MỘT tường | Dim liên quan tự đổi số + chỗ, dim khác đứng yên, không giật; Ctrl+Z MỘT lần về như trước khi dời (tường lẫn dim) |
+| 1511 | Đổi bề rộng một cửa (mini panel cửa); thêm một cửa; xóa một cửa | Hàng chi tiết của phía gần cửa theo ngay sau mỗi việc |
+| 1512 | Kéo một dim ra xa (grip đường dim) hoặc kéo chữ dim; rồi dời một tường KHÁC | Dim đã kéo giữ nguyên chỗ người dùng để; dim còn lại theo tường |
+| 1513 | Xóa một dim; rồi dời một tường khác | Dim đã xóa KHÔNG được vẽ lại |
+| 1514 | MOVE cả tường lẫn dim sang chỗ khác | Không dim nào bị vẽ lại / nhân đôi |
+| 1515 | ROTATE cả tường + dim 30°; rồi dời một tường | Dim giữ nguyên, xoay theo hình (không có bộ dim thứ hai nằm ngang); dim sau khi dời tường vẫn theo phương đã xoay |
+| 1516 | MIRROR (xóa hình gốc) hoặc SCALE cả tường + dim | Dim giữ nguyên như vừa lật / phóng; thông báo "Bộ dim không còn khớp hình — đã chuyển Riêng"; KHÔNG có bộ dim mới vẽ đè |
+| 1517 | Sau F 1516: bấm một dim → nút ⟳ **Cập nhật** trên panel | Dim vẽ lại khớp hình mới, chỉ một bộ |
+| 1518 | Bấm một dim của bộ (không có lệnh đang chạy) | Mini panel **Bộ dim**: 4 ô Phía (Trên · Dưới / Trái · Phải), Đồng bộ ǀ Riêng, ⟳, thùng rác, dòng mờ "N dim · M sửa tay"; Esc đóng; bấm dim AutoCAD thường thì không hiện |
+| 1519 | Bỏ tick **Trên**; tick lại; bỏ tick tới khi còn một phía rồi bỏ tiếp | Dim phía trên biến mất / hiện lại ngay; ô cuối cùng không bỏ được (tự tick lại) |
+| 1520 | Chọn **Riêng** → dời tường; bấm ⟳; chọn lại **Đồng bộ** | Riêng: dim không theo; ⟳: theo; về Đồng bộ: theo ngay |
+| 1521 | ▸ Nâng cao → **Gốc** | Dim đã kéo tay / đã xóa được vẽ lại như mới; dòng tóm tắt hết "sửa tay" |
+| 1522 | Thùng rác trên panel | Cả bộ dim bị xóa, panel đóng; Ctrl+Z một lần trả lại |
+| 1523 | Có lưới trục đi qua vùng (từ 3 trục mỗi phương): **Dim** → quét | 3 hàng mỗi phía: chi tiết → trục → tổng (trục đầu → trục cuối); chỉ 2 trục → 2 hàng (chi tiết + trục); lưới KHÔNG bị tool tự kéo dài |
+| 1524 | Mặt bằng vẽ xiên: UCS › Object theo một tường → **Dim** → quét | Dim song song / vuông góc với tường xiên |
+| 1525 | Nét CAD thường chưa chuẩn hóa (LINE, PLINE, block): **Dim** → quét | Dim các đầu nét / đỉnh / khung block ở phía gần nó + hàng tổng; sửa nét → dim theo |
+| 1526 | Vùng quét có cột tool | Mép cột vào hàng chi tiết của phía gần nó |
+| 1527 | Mặt bằng nằm trong block tầng: **Dim** → quét bản chèn block; rồi Mở block tầng → dời một tường → Lưu | Dim ra quanh tường trong block; mở block dim còn nguyên, dời tường dim theo, lưu xong dim còn nguyên |
+| 1528 | Bản vẽ cũ có bộ dim theo lưới (trước V8): **Dim** → quét tường của mặt bằng đó | Bộ dim cũ được thay (dòng lệnh "Bộ dim cũ theo lưới đã được thay"), không có hai bộ đè nhau |
+| 1529 | Khóa layer dim → dời một tường | Dim vẫn theo (không báo lỗi) |
+| 1530 | Chọn một nét CAD đã dim → sửa toạ độ đầu nét trong bảng Properties | Dim theo sau khi nhả ô |
+| 1531 | REFEDIT một block bất kỳ → bấm **Dim** | Báo "đang sửa block (REFEDIT / BEDIT)…", không vẽ; REFCLOSE xong Dim chạy bình thường |
+| 1532 | Sau Ctrl+Z ở F 1510: Ctrl+Y | Tường + dim làm lại đúng, không có dim trùng |
+| 1533 | Lưu, đóng, mở lại file → bấm một dim; dời một tường | Panel báo đúng số dim, không báo "sửa tay" oan; dim vẫn theo |
+| 1534 | Mở file bằng AutoCAD KHÔNG có tool | Dim là dim AutoCAD thường: sửa, dời, xóa bình thường |
+| 1535 | Không sửa gì, bấm ⟳ Cập nhật tất cả (đầu palette) | Không dim nào bị vẽ lại, không chậm thêm |
 | 1560 | (nhánh `claude/chep-trien-khai`) File có bộ triển khai phòng trên mặt bằng xref (vd. KIMTON): bấm ⟳ một lần → quét chọn cả hàng khung tên + hình của 1–2 bộ → Ctrl+C → mở file KHÁC (hoặc file mới) → Ctrl+V bấm chỗ trống | Mặt bằng xref trong khung vẫn bị cắt đúng như file gốc (không bung cả tầng); mọi hình nằm đúng chỗ vừa dán, không cụm nào văng về gốc toạ độ, không nét cam dài; thông báo "Đã nhận bộ triển khai vừa dán" |
 | 1561 | Ở file đích sau 1560: bấm ⟳; bấm một khung tên vừa dán đổi khổ / tỷ lệ | ⟳ không làm hình / khung nhảy; đổi khung → hàng khung của bộ đó xếp lại như ở file gốc; khung tên CÓ SẴN của file đích không bị dời |
 | 1562 | File đích đã có bộ triển khai + khung tên riêng: dán bộ từ file khác vào chỗ trống | Khung tên và hình có sẵn của file đích đứng yên (trước bản này có thể bị kéo đi) |

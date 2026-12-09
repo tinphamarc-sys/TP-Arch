@@ -4,6 +4,7 @@ using System.Linq;
 using TPArch.Core.Geometry;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
+using TPArch.Core.Settings;
 using Xunit;
 
 namespace TPArch.Core.Tests.Project
@@ -119,6 +120,38 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(42, back.Mark);
             Assert.Equal("Tầng 1", back.Name);
             Assert.True(back.Synced);
+        }
+
+        /// <summary>07/12 ("chưa chuẩn hóa layer"): mọi trục cos — kể cả ±0.000 — cùng vai trò layer nét trục của hình triển khai.</summary>
+        [Fact]
+        public void Every_Level_Axis_Line_Uses_The_Deploy_Axis_Layer_Role()
+        {
+            Assert.Equal(nameof(DeployStroke.Axis), LevelAxisRules.LineRole);
+            Assert.Equal(LayerIds.WallAxis, DeployLayers.SettingsLayerFor(LevelAxisRules.LineRole));
+
+            List<LevelAxisDraft> drafts = LevelAxisRules.Layout(Levels(), new Vector2(0, 0), 20000, 250);
+            Assert.All(drafts, d => Assert.Equal(LevelAxisRules.LayerVersion, d.Axis.LayerVersion));
+        }
+
+        [Fact]
+        public void Old_Zero_Axis_On_Text_Layer_Moves_Once_To_The_Axis_Layer()
+        {
+            var oldZero = new LevelAxis { Cos = 0 };
+            Assert.True(LevelAxisRules.NeedsLayerFix(oldZero, onTextLayer: true));
+            Assert.False(LevelAxisRules.NeedsLayerFix(oldZero, onTextLayer: false)); // người dùng đã đổi sang layer khác → giữ (mục 29)
+            Assert.False(LevelAxisRules.NeedsLayerFix(new LevelAxis { Cos = 3600 }, onTextLayer: true)); // tầng khác chưa từng được tool đặt lên layer chữ
+            Assert.False(LevelAxisRules.NeedsLayerFix(new LevelAxis { Cos = 0, LayerVersion = LevelAxisRules.LayerVersion }, onTextLayer: true)); // đã chuyển / vẽ sau 07/12 → người dùng tự đặt
+        }
+
+        [Fact]
+        public void Layer_Version_Is_Zero_For_Old_Data_And_Round_Trips()
+        {
+            LevelAxis old = LevelAxisRules.Serializer.Unwrap(LevelAxisRules.Serializer.Wrap(new LevelAxis { Id = "x", Cos = 0 }));
+            Assert.Equal(0, old.LayerVersion);
+            Assert.DoesNotContain("layerV", LevelAxisRules.Serializer.Wrap(new LevelAxis { Id = "x" }).Payload);
+
+            LevelAxis back = LevelAxisRules.Serializer.Unwrap(LevelAxisRules.Serializer.Wrap(new LevelAxis { Id = "x", LayerVersion = LevelAxisRules.LayerVersion }));
+            Assert.Equal(LevelAxisRules.LayerVersion, back.LayerVersion);
         }
     }
 }

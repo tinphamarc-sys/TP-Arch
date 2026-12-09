@@ -300,9 +300,9 @@ namespace TPArch.Module.Project.Commands
             }
 
             Editor ed = master.Editor;
-            if (_xrefTab != null && IsOpen(_xrefTab.Xref))
+            if (XrefSession != null && IsOpen(XrefSession.Xref))
             {
-                ed.WriteMessage($"\nTP-Arch: tab {_xrefTab.Block} đang mở — bấm Xong ở tab đó (sửa cửa đang chờ được ghi luôn).");
+                ed.WriteMessage($"\nTP-Arch: tab {XrefSession.Block} đang mở — bấm Xong ở tab đó (sửa cửa đang chờ được ghi luôn).");
                 TPArch.UI.Feedback.Toasts.Info("Tab xref đang mở — bấm Xong là ghi luôn", "xref.update");
                 return;
             }

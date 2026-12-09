@@ -1,0 +1,31 @@
+<UserControl x:Class="TPArch.Module.Project.Views.NormalizeBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Segoe UI">
+  <!--
+    Thanh "Đang chuẩn hóa" ở đầu khung palette, mọi tab (V7, spec docs/specs/project/normalize.md mục 1): chỉ hiện khi có phiên chuẩn hóa (tab xref đang mở). Chỉ icon
+    (đầu khung hẹp — mẫu GroupEditBar): ✓ Xong (màu nhấn) · Dọn ngoài vùng · ✕ Hủy; tên xref ở chú thích. Block đối tác mở tại chỗ (V7c): chỉ ✓ Xong. DataContext =
+    NormalizeBarViewModel.
+  -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <StackPanel Orientation="Horizontal" Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}">
+    <Button Style="{StaticResource Tpa.HeaderChip.Accent}" Command="{Binding DoneCommand}" ToolTip="{Binding DoneTip}">
+      <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Check}" />
+    </Button>
+    <Button Style="{StaticResource Tpa.HeaderChip}" Command="{Binding ScopeCommand}" ToolTip="{Binding ScopeTip}"
+            Visibility="{Binding IsXref, Converter={StaticResource BoolToVisibility}}">
+      <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Scope}" />
+    </Button>
+    <Button Style="{StaticResource Tpa.HeaderChip}" Command="{Binding CancelCommand}" ToolTip="{Binding CancelTip}"
+            Visibility="{Binding IsXref, Converter={StaticResource BoolToVisibility}}">
+      <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Close}" />
+    </Button>
+  </StackPanel>
+</UserControl>

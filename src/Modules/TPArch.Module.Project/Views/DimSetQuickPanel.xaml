@@ -1,0 +1,64 @@
+<UserControl x:Class="TPArch.Module.Project.Views.DimSetQuickPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
+  <!--
+    Mini panel Bộ dim (V8a 08/12, spec docs/specs/project/annotate-free.md mục 1): bấm một dim của bộ dim quét chọn → 4 phía · Đồng bộ | Riêng · Cập nhật · Xóa;
+    "▸ Nâng cao": Gốc (bỏ mọi sửa tay — ít dùng, để xa nút Cập nhật). DataContext = DimSetQuickViewModel. Khung: QuickPanelWindow (không lấy focus).
+  -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <StackPanel>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="84" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <TextBlock Text="Phía" Style="{StaticResource Lbl}" VerticalAlignment="Top" ToolTip="Phía có dim, ít nhất một" />
+      <UniformGrid Grid.Column="1" Columns="2" Margin="0,0,0,6">
+        <CheckBox Content="Trên" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding Top}" Focusable="False" Margin="0,0,0,4" />
+        <CheckBox Content="Dưới" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding Bottom}" Focusable="False" Margin="0,0,0,4" />
+        <CheckBox Content="Trái" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding Left}" Focusable="False" Margin="0" />
+        <CheckBox Content="Phải" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding Right}" Focusable="False" Margin="0" />
+      </UniformGrid>
+    </Grid>
+
+    <!-- Đồng bộ = dim tự theo khi tường / cửa đổi; Riêng = chỉ cập nhật khi bấm nút -->
+    <Border Style="{StaticResource Tpa.SegmentBar}" Margin="84,0,0,0">
+      <UniformGrid Columns="2">
+        <RadioButton GroupName="dimSetScope" Content="Đồng bộ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsShared}"
+                     ToolTip="Tự theo tường, cửa" />
+        <RadioButton GroupName="dimSetScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsOwn}"
+                     ToolTip="Bấm Cập nhật mới vẽ lại" />
+      </UniformGrid>
+    </Border>
+
+    <DockPanel Margin="0,8,0,0">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" Focusable="False" ToolTip="Xóa bộ dim">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+      </Button>
+      <Button DockPanel.Dock="Left" Style="{StaticResource Tpa.IconButton}" Command="{Binding UpdateCommand}" Focusable="False" ToolTip="Cập nhật, giữ sửa tay">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
+      </Button>
+      <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" Margin="10,0,6,0" TextTrimming="CharacterEllipsis" />
+    </DockPanel>
+
+    <!-- Ít dùng + bỏ hết sửa tay → lớp "▸ Nâng cao" (mục 32), không đặt cạnh nút Cập nhật -->
+    <qp:PanelMore Key="dimset" Margin="0,6,0,0">
+      <Button Style="{StaticResource Tpa.Button}" Command="{Binding ResetCommand}" Focusable="False" HorizontalAlignment="Left" ToolTip="Vẽ lại, bỏ sửa tay">
+        <StackPanel Orientation="Horizontal">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
+          <TextBlock Text="Gốc" Margin="5,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </qp:PanelMore>
+  </StackPanel>
+</UserControl>

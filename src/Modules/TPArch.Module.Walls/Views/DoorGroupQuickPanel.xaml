@@ -1,0 +1,74 @@
+<UserControl x:Class="TPArch.Module.Walls.Views.DoorGroupQuickPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Mini panel Nhóm cửa (bước Cửa khi chuẩn hóa — V7-3b, spec project/normalize.md mục 3). DataContext = DoorGroupQuickViewModel. Khung: TPArch.UI.QuickPanel.QuickPanelWindow. -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
+      <Style x:Key="Num" TargetType="TextBox" BasedOn="{StaticResource Tpa.Panel.Num}">
+        <Setter Property="Margin" Value="0,0,0,6" />
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="84" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <TextBlock Grid.Row="0" Text="Loại" Style="{StaticResource Lbl}" />
+    <ComboBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" Height="26" Margin="0,0,0,6" ItemsSource="{Binding Kinds}"
+              SelectedItem="{Binding Kind}" DisplayMemberPath="Label" DropDownClosed="OnDropDownClosed" Focusable="False"
+              ToolTip="Bỏ qua = nhóm không phải cửa, giữ nét gốc" />
+
+    <TextBlock Grid.Row="1" Text="Cao (mm)" Style="{StaticResource Lbl}" />
+    <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Num}" Text="{Binding Height, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsDoor}"
+             LostKeyboardFocus="OnSizeLostFocus" ToolTip="Cao ô cửa — Enter để áp">
+      <TextBox.InputBindings>
+        <KeyBinding Key="Enter" Command="{Binding CommitSizeCommand}" />
+      </TextBox.InputBindings>
+    </TextBox>
+
+    <TextBlock Grid.Row="2" Text="Bậu (mm)" Style="{StaticResource Lbl}" Visibility="{Binding HasSill, Converter={StaticResource BoolToVisibility}}" />
+    <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Num}" Text="{Binding Sill, UpdateSourceTrigger=PropertyChanged}"
+             Visibility="{Binding HasSill, Converter={StaticResource BoolToVisibility}}" LostKeyboardFocus="OnSizeLostFocus" ToolTip="Cao bậu cửa sổ — Enter để áp">
+      <TextBox.InputBindings>
+        <KeyBinding Key="Enter" Command="{Binding CommitSizeCommand}" />
+      </TextBox.InputBindings>
+    </TextBox>
+
+    <TextBlock Grid.Row="3" Text="Mã" Style="{StaticResource Lbl}" />
+    <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Num}" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsDoor}"
+             LostKeyboardFocus="OnCodeLostFocus" ToolTip="Gõ mã của nhóm khác = gộp hai nhóm; mã kiểu cửa đã có cùng bề rộng = dùng kiểu đó">
+      <TextBox.InputBindings>
+        <KeyBinding Key="Enter" Command="{Binding CommitCodeCommand}" />
+      </TextBox.InputBindings>
+    </TextBox>
+
+    <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Text="{Binding Error}" Style="{StaticResource Tpa.Text.Error}" TextWrapping="Wrap" Margin="0,0,0,6"
+               Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
+
+    <DockPanel Grid.Row="5" Grid.ColumnSpan="2">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.Button.Primary}" Command="{Binding AcceptCommand}" Focusable="False" Margin="8,0,0,0"
+              ToolTip="Vẽ cửa cho mọi nhóm (Enter)">
+        <StackPanel Orientation="Horizontal">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Check}" />
+          <TextBlock Text="Nhận" Margin="6,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <TextBlock Text="{Binding Info}" Style="{StaticResource Tpa.Text.Muted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Info}" />
+    </DockPanel>
+  </Grid>
+</UserControl>

@@ -14,12 +14,13 @@
 | Template dự án (lưu / nạp thiết lập chung sang dự án khác) | (V5) dùng lại `ProjectPackage` | spec `ui/free-drawing.md` câu 5 |
 | Lưới đã lưu (thẻ xem trước, 2 click vẽ lại) | (V4) | spec `ui/free-drawing.md` mục 6 |
 | Quét lưới (lưới CAD → chuẩn tool) | (V4) dùng lại Trục từ nét CAD; quét cả lưới cũ + nét mới = nhập chung (`GridCurves.Absorb`) | spec `ui/free-drawing.md` mục 6 |
-| Chuẩn hóa (xref / block / nét CAD) | (V7) mở rộng `TPA_XREF_NORMALIZE` | spec `ui/free-drawing.md`, `project/xref-normalize.md` |
+| Chuẩn hóa (xref / block / nét CAD) | (V7) các lệnh `TPA_XREF_*` chạy ở bản vẽ bất kỳ; `NormalizeScope`, `NormalizeLayers` | spec `project/normalize.md`, `project/xref-normalize.md` |
 | Hàng Sửa chung (tab Vẽ) | nhóm `draw.edit` của `CommandPlacements` (▸ mặc định đóng, nhớ `palette.group.draw.edit.open`) | spec `ui/free-drawing.md` câu 2 |
 | Bảng lệnh → chỗ bấm | Core `TPArch.Core.Palette.CommandPlacements` (`Buttons` + `Elsewhere`), test `CommandPlacementsTests` / `CommandPlacementsRepoTests` | spec `ui/free-drawing.md` mục 7 |
 | Tab ghép (Vẽ, Triển khai, Thống kê) | Host `PaletteHost.ComposedTabs` + UI `TPArch.UI.Shell.CommandBar` | spec `ui/free-drawing.md` "Kết quả V2" |
 | Khối (phần có danh sách trên tab ghép: Mẫu phòng, Mặt bằng theo kịch bản, Ký hiệu cos / tag) | `PaletteSectionRegistration`, `ITpaHost.AddPaletteSection` | spec `ui/free-drawing.md` "Kết quả V2" |
-| Hồ sơ dự án (lưu / nạp) | `ProjectPackage` | spec `project/project-package.md` |
+| Hồ sơ dự án (lưu / nạp) | `ProjectPackage` | spec `project/project-package.md` — từ V5 (07/12) là **template dự án** |
+| Template dự án (lưu, nạp tick nhóm, Gốc, "Trước lần nạp") | Core `ProjectTemplates`, `TemplateGroups`; module `ProjectTemplateLibrary` | spec `ui/free-drawing.md` mục "V5" |
 | Tầng | `BuildingLevel` | Core `Project/`, lệnh `TPA_LEVELS_FORM` |
 | Tầng đang vẽ (ô đầu palette BỎ ở V2 — tầng gán khi cần, ADR-0025) | `CurrentLevel` (module), chip đầu palette | spec `project/working-level.md`; lệnh `TPA_LEVEL_UP` / `TPA_LEVEL_DOWN` (LT / XT) BỎ ở V4 |
 | Cos, cao độ, ký hiệu cos | `LevelMark` (ký hiệu), cao độ tầng `BuildingLevel` | lệnh `TPA_LEVELMARK` |
@@ -46,6 +47,7 @@
 | Thiết lập bộ (panel thay bảng Triển khai phòng) | `DeploySettingsPanelHost`, `DeploySettingsQuickPanel`, lệnh `TPA_ROOM_DEPLOY_SETTINGS` / `TPA_ROOM_DEPLOY_APPLY` | ADR-0027, spec `ui/free-drawing.md` V6-8 |
 | Trục cos (nét cao độ mỗi tầng trên mặt cắt / mặt đứng) | Core `LevelAxis`, module `LevelAxes`, lệnh `TPA_LEVEL_AXIS` | ADR-0026, spec `ui/free-drawing.md` V4-4 |
 | Ký hiệu trục cos hai đầu (bật / tắt theo phía, "Riêng" từng trục), gióng / khóa gióng đầu trục cos | Core `LevelAxisMarks` (`LevelAxisLook`), `LevelAxisAlignment`; lệnh `TPA_LEVEL_AXIS_SYNC_AUTO` | spec `ui/free-drawing.md` V4-4b |
+| "Trục cote" (người dùng 07/12) = trục cos; "trục cote triển khai phòng" = vạch cos + ký hiệu cos trên mặt cắt của bộ triển khai; mẫu ký hiệu cos chung cả bản vẽ | Core `LevelMarkRules.SharedSectionTemplate…`, `LevelAxisRules.LineRole`; module `LevelMarkSharing` | spec `ui/free-drawing.md` "Trục cos đồng bộ mọi nơi" |
 | Bảng cao độ (= bảng tầng & cao độ) | lệnh `TPA_LEVELS_FORM`, `LevelsDialog` | module `Project` |
 | Một trục (block `TPA_TRUC_…`) | `GridAxisObjects` | ADR-0012, lệnh `TPA_GRID_AXIS` |
 | Bóng trục, ký hiệu trục (vòng tròn tên trục) | `GridBubble` (Core), `GridBubbleBlocks` (block `TPA_BONG_TRUC_…`) | ADR-0020 |
@@ -122,7 +124,8 @@
 | Khung bản vẽ, khổ giấy | `SheetFrame`, `SheetPapers` | Core `Sheets/`, lệnh `TPA_SHEET_NEW` |
 | Danh mục bản vẽ | `SheetIndex` | lệnh `TPA_SHEET_INDEX` |
 | Tag (tường, cửa, phòng) | `TagSymbol`, `TagSymbolSettings` | spec `project/tags-v2.md`, lệnh `TPA_TAG` |
-| Dim tự động | lệnh `TPA_DIM_AUTO` | spec `project/annotations.md` |
+| Dim (tên cũ: Dim tự động), **Dim quét chọn** | lệnh `TPA_DIM_AUTO` — từ V8a: quét chọn tường / cửa / nét, không cần lưới | spec `project/annotate-free.md` mục 1 (luật xếp hàng: `project/annotations.md`) |
+| **Bộ dim** (các dim tool vẽ cho một lần quét; bấm một dim → mini panel Bộ dim), dim **sửa tay** (dim người dùng đã kéo / sửa — tool giữ), **Đồng bộ ǀ Riêng** của bộ dim (tự theo tường / chỉ cập nhật khi bấm) | `DimRegion`, `DimRegionRules`, `DimRegionWatcher`, lệnh `TPA_DIM_SYNC_AUTO` / `TPA_DIM_SET_EDIT` | spec `project/annotate-free.md` mục 1 |
 | Block gốc, block nhóm (block tường / hệ trục / vật dụng của tầng) | tên `{DA}-{VITRI}-{NHOM}` (vd. KIMTON-MBT1-TUONG) | ADR-0022, spec `project/room-deploy.md` "Workflow v3" |
 | Mã dự án | `{DA}` trong tên block nhóm; thay "TPA" trong tên mọi block tool (`ToolBlockNames`) | ADR-0022, ADR-0023 |
 | Tỷ lệ tầng (mỗi tầng một tỷ lệ), hình chính trong khung | `BuildingLevel.Scale`, `LevelScales`, `PlacedGrid.Scale`, `SheetViews.Main`, `PlanSheetContent`, `LevelAnnotationScale`, `LevelScaleFollowers` | spec `project/room-deploy.md` "B6c" |
@@ -184,3 +187,7 @@
 - **Cập nhật** (tool) = tải bản mới; **⟳ vẽ lại** = sinh lại hình từ dữ liệu trong bản vẽ.
 - **Mật độ hatch** (người dùng chỉnh) ≠ **tỉ lệ hatch** (số AutoCAD dùng, tool tự tính từ mật độ + tỷ lệ bản vẽ).
 - **Tường tự do** (`Wall.Outline`, `WallFree`) = tường có hình bất kỳ (người dùng kéo xiên, thêm đỉnh / nét đối tác vát), không gắn kiểu; ≠ tường chuẩn (hai mặt song song, có kiểu T…).
+- **Hút layer** (người dùng 07/12: "click chọn nét để hút layer") = bấm nét / block mẫu, tool lấy LAYER của nó làm layer cần chuẩn hóa (nhiều layer được, nhớ trên máy — Core `NormalizeLayers`). **Quét chọn** = quét vùng kiểu AutoCAD; chỉ đối tượng trong vùng quét VÀ đúng layer đã hút mới được chuẩn hóa (`NormalizeScope`).
+- **Nhóm cửa** (chuẩn hóa, V7b) = các cửa đối tác sẽ thành cùng MỘT kiểu cửa (một mã) — tool tự chia theo mẫu + bề rộng, người dùng thêm / bớt bằng quét (Core `XrefDoorGroups`). **Cụm nét** = các nét rời sát nhau (≤ 50 mm) tool coi là một cửa (`XrefDoorClusters`). **Nhãn ảo** = chữ "mã · rộng×cao" hình tạm cạnh từng cửa lúc duyệt nhóm.
+- **Block đối tác mở tại chỗ** (V7c, người dùng 07/12: "tool tự mở tại chỗ") = block mặt bằng của đối tác được tool lấy nội dung ra Model để chuẩn hóa rồi đóng lại, GIỮ TÊN — trong code là block nhóm loại "đối tác" (`GroupBlockGroups.Partner`, Cad `PartnerBlockSpaces`, lệnh `TPA_BLOCK_OPEN / _DONE`); khác **block tầng** (tool tự đặt tên, gắn tầng + lưới). Spec `project/normalize.md` mục 4.
+- **Thanh Đang chuẩn hóa** = 3 icon ở đầu palette khi có tab xref mở để chuẩn hóa: ✓ Xong · Dọn ngoài vùng (tên cũ: Phạm vi) · ✕ Hủy.

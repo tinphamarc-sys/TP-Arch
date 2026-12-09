@@ -59,3 +59,6 @@ một chỗ không lan sang hình khác, và nhiều bản chép làm file nặn
 - AutoCAD đưa mọi đối tượng tạo trong phiên REFEDIT vào block đang sửa → lệnh tool tạo nét chú thích phải hoãn khi `REFEDITNAME` ≠ "" / `BLOCKEDITOR` = 1
   (`EditSync.DeferDuringBlockEdit`).
 - `BlockTableRecord.GetBlockReferenceIds` bỏ sót bản chèn tạo trong cùng giao dịch → xác định block còn dùng bằng cách quét bản chèn.
+- **Bổ sung 07/12 (V7c)**: thêm loại block nhóm **"đối tác"** (`GroupBlockGroups.Partner`) — block mặt bằng của đối tác mở tại chỗ để chuẩn hóa: dùng chung `GroupBlockSpaces`
+  (Open / bản chụp `$TAM` / đọc xuyên block) nhưng KHÔNG tầng, KHÔNG lưới, giữ tên block của đối tác, đứng ngoài mọi việc theo tầng (`GroupBlockPacker.Levels`). Đóng lại
+  bằng `GroupBlockSpaces.Return` (đối tượng cũ + đối tượng sinh trong phiên nằm trong vùng — Core `PartnerBlockRules.Joins`). Spec `project/normalize.md` mục 4.

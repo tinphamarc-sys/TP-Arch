@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
@@ -19,7 +20,7 @@ namespace TPArch.Module.Project.Commands
 {
     /// <summary>
     /// <c>TPA_XREF_GRID</c> — lưới trục tool từ nét trục + bóng trục của mặt bằng đối tác (chuẩn hóa xref chặng X4, spec <c>docs/specs/project/xref-normalize.md</c> câu 4, 8):
-    /// bấm nét trục mẫu (mọi nét cùng layer; nhiều layer được) và bóng trục mẫu (block — tên trục = chữ trong bóng), L làm lại → nét trục thẳng về lưới 1 mm của tường
+    /// bấm nét trục mẫu (mọi nét cùng layer; nhiều layer được) và bóng trục mẫu (block — tên trục = chữ trong bóng), X xóa layer đã hút → nét trục thẳng về lưới 1 mm của tường
     /// (<see cref="XrefGrid.Snap"/>) → gợi ý nhóm như "Nét CAD → trục" (<see cref="GridCurves.Import"/>) → tên theo bóng (<see cref="XrefGrid.ApplyNames"/>) → hình tạm cam →
     /// [V Vẽ / H Hủy] → lưới chung của bản vẽ + lưới tool đúng chỗ nét cũ; xóa nét trục + bóng cũ. Bấm Xong trong tab xref: file tổng chưa có lưới → lưới này thành lưới chung dự án.
     /// </summary>
@@ -49,8 +50,13 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
-                ToolState.SetString(XrefGridLayersKey, string.Join("|", layers));
-                ToolState.SetString(XrefGridBubblesKey, string.Join("|", bubbleNames));
+                ToolState.SetString(XrefGridLayersKey, NormalizeLayers.Format(layers));
+                ToolState.SetString(XrefGridBubblesKey, NormalizeLayers.Format(bubbleNames));
+                if (!(NormalizeScope.Ask(ed) is NormalizeScope scope)) // V7-2: chỉ nét / bóng trục vừa quét chọn
+                {
+                    return;
+                }
+
                 var skipped = new List<string>();
                 (List<ObjectId> lineIds, List<Curve2> curves, List<(ObjectId Id, Vector2 Point, string Name)> bubbles, List<Wall> walls) = db.Run(tr =>
                 {
@@ -59,7 +65,7 @@ namespace TPArch.Module.Project.Commands
                     var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
                     foreach (ObjectId id in model)
                     {
-                        if (!(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || IsToolCurve(tr, id))
+                        if (!scope.Contains(id) || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || IsToolCurve(tr, id))
                         {
                             continue;
                         }
@@ -154,14 +160,14 @@ namespace TPArch.Module.Project.Commands
             });
         }
 
-        /// <summary>Bấm nét trục mẫu (→ layer) hoặc bóng trục mẫu (→ tên block) tới khi Enter; L = làm lại. Đã nhớ từ trước → Enter ngay là dùng. false = Esc.</summary>
+        /// <summary>Bấm nét trục mẫu (→ layer) hoặc bóng trục mẫu (→ tên block) tới khi Enter; X = xóa layer đã hút. Đã nhớ từ trước → Enter ngay là dùng. false = Esc.</summary>
         private static bool AskGridSamples(Editor ed, Database db, List<string> layers, List<string> bubbles)
         {
             while (true)
             {
-                string known = (layers.Count == 0 ? "chưa có nét" : "nét: " + string.Join(", ", layers)) + (bubbles.Count > 0 ? "; bóng: " + string.Join(", ", bubbles) : string.Empty);
-                var options = new PromptEntityOptions($"\nBấm nét trục mẫu / bóng trục mẫu ({known}), Enter xong") { AllowNone = true };
-                options.Keywords.AddKey("Reset", "L", "Làm lại");
+                string known = (layers.Count == 0 ? "chưa hút layer" : "đã hút nét: " + string.Join(", ", layers)) + (bubbles.Count > 0 ? "; bóng: " + string.Join(", ", bubbles) : string.Empty);
+                var options = new PromptEntityOptions($"\nBấm nét trục mẫu / bóng trục mẫu để hút layer ({known}), Enter xong") { AllowNone = true };
+                options.Keywords.AddKey("Reset", "X", "Xóa layer"); // không dùng L: ở lời nhắc chọn đối tượng AutoCAD hiểu L là Last (thử 07/12)
                 PromptEntityResult picked = ed.GetEntity(options);
                 if (picked.Status == PromptStatus.Keyword)
                 {
@@ -204,9 +210,9 @@ namespace TPArch.Module.Project.Commands
         /// <summary>Chữ trong bóng trục: thuộc tính đầu tiên có chữ; không có thuộc tính → null.</summary>
         private static string? BubbleText(Transaction tr, BlockReference reference)
         {
-            foreach (ObjectId id in reference.AttributeCollection)
+            foreach (AttributeReference attribute in TPArch.Cad.AutoCAD.Interop.ToolBlocks.LiveAttributes(tr, reference)) // bỏ thuộc tính đã xóa (eWasErased)
             {
-                if (tr.GetObject(id, OpenMode.ForRead) is AttributeReference attribute && attribute.TextString.Trim().Length > 0)
+                if (attribute.TextString.Trim().Length > 0)
                 {
                     return attribute.TextString.Trim();
                 }
@@ -215,6 +221,6 @@ namespace TPArch.Module.Project.Commands
             return null;
         }
 
-        private static List<string> Split(string? text) => (text ?? string.Empty).Split('|').Where(s => s.Trim().Length > 0).ToList();
+        private static List<string> Split(string? text) => NormalizeLayers.Parse(text);
     }
 }

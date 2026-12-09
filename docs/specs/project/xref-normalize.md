@@ -3,6 +3,9 @@
 Trạng thái: **người dùng DUYỆT 30/11** (11 câu + câu 12; câu 13–14 nét thấy chốt 01/12). X1 + X2 (tường) + X3 (cửa) + **tường vùng tự do** + **nắn nét đối tác** + **nét thấy**
 (01/12, sửa theo ảnh thử của người dùng) đã code + AI thử AutoCAD 2021 trọn vòng trên bản chép file mẫu; tiếp: X4 cột + trục.
 
+> **Mở rộng 07/12 (chặng V7, spec `normalize.md`)**: mọi bước nay cùng nhịp **hút layer → quét chọn** (thay "cả Model theo layer" của câu 4; tab xref gõ T = tất cả); bước Cửa nhận cả
+> cửa nét rời, tự chia nhóm + mini panel Nhóm cửa (thay lời nhắc loại / cao / bậu); Xong / Hủy / Phạm vi là 3 icon ở đầu palette; các bước chạy thẳng trên nét CAD của bản vẽ thường.
+
 ## Lời người dùng (30/11)
 
 > "Tôi có 1 file mặt bằng xref, bên trong có tường, các loại cửa khác nhau, cột, trục cột, bóng trục, nhưng chưa đúng quy chuẩn của tool, nét rời rạc không có thông tin, tôi sẽ
@@ -73,7 +76,7 @@ cột = 10 polyline kín trong block `CL-C.T4`, trục = polyline layer `…A.GR
   `TPA_XREF_NORMALIZE` của file tổng; chưa có → danh sách tầng, Enter = tầng đang vẽ) → sao lưu lần đầu `Documents\TPArch\Ban goc xref\<tên>_<ngày giờ>.dwg` → mở xref thành tab,
   chép `XrefNormalize.CopiedKeys` (⚙, khung công trình, bộ kiểu) từ file tổng → đặt tầng đang vẽ. `TPA_XREF_DONE`: đọc `ReturnedKeys` (kiểu tường / cửa / cột) trong tab →
   `CloseAndSave` (giữ tên) → về file tổng, ghi kiểu + ngày chuẩn hóa → `ReloadXrefs`. `TPA_XREF_CANCEL`: đóng không lưu.
-- `TPA_XREF_WALLS` (module Tường, chạy được ở bản vẽ bất kỳ): bấm nét / hatch tường mẫu (nhiều layer, L = làm lại, Enter = dùng layer đã nhớ trên máy `xref.walls.*`) → đọc
+- `TPA_XREF_WALLS` (module Tường, chạy được ở bản vẽ bất kỳ): bấm nét / hatch tường mẫu (nhiều layer, X = xóa layer đã hút — trước 07/12 là L, đổi vì AutoCAD hiểu L là "Last", Enter = dùng layer đã nhớ trên máy `xref.walls.*`) → đọc
   Model (đường, cạnh polyline thẳng; vòng hatch; điểm chèn mọi block = điểm cửa) → `WallTrace` → hình tạm cam (vùng tự do màu đỏ) → [V Vẽ / H Hủy] → tường tim, kiểu
   `WallTypeRules.ForThickness` (kiểu có bề dày tổng đúng, ưu tiên không trát; chưa có → kiểu `T<dày>` KHÔNG trát), tự nối góc; xóa nét gốc nằm trọn trong tường mới
   (`WallTrace.Covered`), xóa hatch tường trừ hatch sinh ra vùng tự do (`WallTraceResult.RegionAreas`). Cạnh polyline có cung: chưa nhận, giữ.
@@ -183,7 +186,7 @@ nào thì tường đó mới hiện" (bật layer lên vẫn không hiện).
 
 - Nhóm **Mặt bằng xref** thêm hàng nút **Cột · Trục** (dưới Tường · Cửa · Nét thấy).
 - **Cột** → `TPA_XREF_COLUMNS` (module Cấu kiện): bấm nét cột mẫu — được bấm vào nét NẰM TRONG block (file mẫu để 10 cột + 10 hatch trong block `CL-C.T4`); nhiều layer,
-  L làm lại, Enter = layer đã nhớ (`xref.columns.layers`). Đọc polyline kín / hình tròn trên các layer đó ở Model và trong block đặt ở Model (toạ độ thật) → Core
+  X xóa layer đã hút, Enter = layer đã nhớ (`xref.columns.layers`). Đọc polyline kín / hình tròn trên các layer đó ở Model và trong block đặt ở Model (toạ độ thật) → Core
   `Components/XrefColumns`: chữ nhật (4 góc vuông, bỏ đỉnh thẳng hàng) → cột b × h đúng góc (cạnh gần trục X làm "rộng"; lệch ≤ 0,06° coi như thẳng trục), tròn → cột tròn;
   cạnh 100–2000 mm; tiết diện số nguyên mm (lệch bội 5 ≤ 0,75 → bội 5); mặt cột đúng lưới 1 mm của tường (`XrefDoors.GridOrigin`). Hình khác → giữ nét gốc, báo. Kiểu cột:
   kiểu có sẵn cùng tiết diện (xoay 90° cũng nhận — cột xoay thêm 90°), chưa có → kiểu mới `C<b>x<h>` / `D<d>` chép hatch / bê tông của kiểu cùng dạng. Cột ở tầng đang

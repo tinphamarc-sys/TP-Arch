@@ -189,5 +189,53 @@ namespace TPArch.Core.Tests.Project
             Assert.NotSame(deploy.LevelMarks[0], deploy.Clone().LevelMarks[0]);
             Assert.Empty(TPArch.Core.Persistence.JsonCodec.Deserialize<RoomDeploy>("{}").LevelMarks);
         }
+
+        /// <summary>07/12: MỘT mẫu ký hiệu cos mặt cắt cho cả bản vẽ — trục cos tab Trục & Cos ↔ mục chung "*" của bộ triển khai.</summary>
+        [Fact]
+        public void Shared_Section_Template_Reads_And_Sets_Only_When_It_Changes()
+        {
+            var settings = new List<DeployLevelMarkSetting>();
+            Assert.Null(LevelMarkRules.SharedSectionTemplate(settings));
+            Assert.Null(LevelMarkRules.SharedSectionTemplate(null));
+            Assert.False(LevelMarkRules.SetSharedSectionTemplate(settings, LevelMarkTemplates.Triangle)); // mặc định mặt cắt đã là tam giác → không ghi gì
+            Assert.Empty(settings);
+
+            Assert.True(LevelMarkRules.SetSharedSectionTemplate(settings, LevelMarkTemplates.Circle));
+            Assert.Equal(LevelMarkTemplates.Circle, LevelMarkRules.SharedSectionTemplate(settings));
+            Assert.False(LevelMarkRules.SetSharedSectionTemplate(settings, LevelMarkTemplates.Circle));
+            Assert.Equal(LevelMarkTemplates.Circle, LevelMarkRules.Resolve(settings, "A", LevelMarkRules.Floor, 0, "±0.000", "Tầng 1").Template);
+
+            Assert.True(LevelMarkRules.SetSharedSectionTemplate(settings, "lạ")); // mẫu lạ → tam giác
+            Assert.Equal(LevelMarkTemplates.Triangle, LevelMarkRules.SharedSectionTemplate(settings));
+        }
+
+        [Fact]
+        public void Shared_Section_Template_Leaves_Plan_Marks_And_Own_Marks_Alone()
+        {
+            var settings = new List<DeployLevelMarkSetting>
+            {
+                new DeployLevelMarkSetting { Key = "A/upper", Own = true, Template = LevelMarkTemplates.Triangle },
+            };
+
+            Assert.True(LevelMarkRules.SetSharedSectionTemplate(settings, LevelMarkTemplates.Circle));
+            Assert.Equal(LevelMarkTemplates.Triangle, LevelMarkRules.Resolve(settings, "A", LevelMarkRules.Upper, 3600, "+3.600", "Tầng 2").Template); // ký hiệu Riêng giữ
+            Assert.Null(LevelMarkRules.Find(settings, LevelMarkRules.SharedPlan)); // cos mặt bằng có mục chung riêng
+            Assert.Equal(LevelMarkTemplates.Circle, LevelMarkRules.Resolve(settings, "MB", LevelMarkRules.Plan, 0, "±0.000", string.Empty).Template);
+        }
+
+        [Fact]
+        public void Only_A_Shared_Section_Template_Edit_Is_Passed_On_To_Level_Axes()
+        {
+            LevelMarkEdit Edit(string kind, bool ownMode = false, bool? own = null, string? template = LevelMarkTemplates.Circle) =>
+                new LevelMarkEdit { View = "A", Kind = kind, Template = template, OwnMode = ownMode, Own = own };
+
+            Assert.Equal(LevelMarkTemplates.Circle, LevelMarkRules.SharedSectionTemplateOf(Edit(LevelMarkRules.Floor)));
+            Assert.Equal(LevelMarkTemplates.Triangle, LevelMarkRules.SharedSectionTemplateOf(Edit(LevelMarkRules.Upper, template: "lạ")));
+            Assert.Null(LevelMarkRules.SharedSectionTemplateOf(Edit(LevelMarkRules.Plan))); // cos mặt bằng
+            Assert.Null(LevelMarkRules.SharedSectionTemplateOf(Edit(LevelMarkRules.Floor, ownMode: true))); // đang Riêng
+            Assert.Null(LevelMarkRules.SharedSectionTemplateOf(Edit(LevelMarkRules.Floor, own: true))); // bật / tắt Riêng
+            Assert.Null(LevelMarkRules.SharedSectionTemplateOf(Edit(LevelMarkRules.Floor, template: null))); // đổi tên / số cos
+            Assert.Null(LevelMarkRules.SharedSectionTemplateOf(null));
+        }
     }
 }

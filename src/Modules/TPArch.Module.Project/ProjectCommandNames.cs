@@ -10,9 +10,10 @@ namespace TPArch.Module.Project
         public const string LevelAxis = "TPA_LEVEL_AXIS";       // Trục cos: bấm 2 điểm (±0.000 → đầu phải), mỗi tầng một nét + ký hiệu cos (V4 06/12)
         public const string LevelAxisEdit = "TPA_LEVEL_AXIS_EDIT"; // Mini panel trục cos gửi: áp tên / cos / Đồng bộ | Riêng (V4)
         public const string LevelAxisSyncAuto = "TPA_LEVEL_AXIS_SYNC_AUTO"; // Sau grip / MOVE / STRETCH / COPY / ERASE nét trục cos: đầu thẳng hàng + ký hiệu đi theo (EditSync tự gửi, 06/12)
-        public const string PackageExport = "TPA_PROJECT_EXPORT"; // Lưu hồ sơ dự án .tpaproj: mọi thiết lập + thư viện cá nhân (27/10)
-        public const string PackageImport = "TPA_PROJECT_IMPORT"; // Nạp hồ sơ dự án .tpaproj vào bản vẽ / máy này (tự sao lưu trước) (27/10)
-        public const string ResetDefaults = "TPA_PROJECT_RESET";  // ⚙ Tiêu chuẩn + kịch bản bản vẽ về mặc định của tool (tự sao lưu trước) (27/10)
+        public const string TemplateSave = "TPA_TEMPLATE_SAVE";   // Lưu thiết lập của bản vẽ thành template dự án trên máy (V5)
+        public const string PackageExport = "TPA_PROJECT_EXPORT"; // Xuất một template dự án ra file .tpaproj (27/10 hồ sơ dự án → V5 template)
+        public const string PackageImport = "TPA_PROJECT_IMPORT"; // Nạp template dự án: bảng tick nhóm, nhóm tick lấy theo template (tự sao lưu trước) (27/10 → V5)
+        public const string ResetDefaults = "TPA_PROJECT_RESET";  // Gốc: cùng bảng tick nhóm với thiết lập gốc của tool (tự sao lưu trước) (27/10 → V5)
         public const string PlanView = "TPA_PLAN_VIEW";          // Mặt bằng tầng: lưới + tên bản vẽ + cos sàn (P2c-3)
         public const string LevelMark = "TPA_LEVELMARK";        // Ghi ký hiệu cos gắn tầng (P2c-3)
         public const string LevelMarkNew = "TPA_LEVELMARK_NEW"; // Tạo ký hiệu cos từ nét vẽ → thư viện cá nhân (P2c-3)
@@ -22,7 +23,9 @@ namespace TPArch.Module.Project
         public const string ElevationView = "TPA_ELEVATION_VIEW"; // Mặt đứng: đường nhìn ngoài công trình → hình chiếu tường / cột / dầm / sàn (R5b)
         public const string Model3dBuild = "TPA_3D_BUILD";      // Dựng / dựng lại mô hình 3D: tường, cột, dầm, sàn mọi tầng (R5c)
         public const string Model3dView = "TPA_3D_VIEW";        // Đổi góc nhìn: mặt bằng ↔ 3D ISO quanh mô hình (R5c)
-        public const string DimAuto = "TPA_DIM_AUTO";           // Dim tự động mặt bằng: 3 lớp mỗi phía (chi tiết / trục / tổng), tự vẽ lại (R6b)
+        public const string DimAuto = "TPA_DIM_AUTO";           // Dim quét chọn (V8a): quét tường / cửa / nét → bộ dim 4 phía (chi tiết / trục / tổng), tự theo khi sửa
+        public const string DimSyncAuto = "TPA_DIM_SYNC_AUTO";  // V8a: tool tự gửi — bộ dim đang Đồng bộ vẽ lại các dim đổi sau khi tường / cửa đổi
+        public const string DimSetEdit = "TPA_DIM_SET_EDIT";    // V8a: mini panel Bộ dim gửi (phía, Đồng bộ | Riêng, Cập nhật, Gốc, Xóa)
         public const string TagAuto = "TPA_TAG_AUTO";           // Tag tự động tường + cửa một lần (R6b; giao diện dùng TagWall / TagDoor)
         public const string TagWall = "TPA_TAG_WALL";           // Tag tường: mã kiểu tường trong khung, mỗi mặt tường liền một tag (tags-v2 T1)
         public const string TagDoor = "TPA_TAG_DOOR";           // Tag cửa: mã kiểu cửa phía không mở cánh (tags-v2 T1)
@@ -47,6 +50,8 @@ namespace TPArch.Module.Project
         public const string XrefNormalizeCancel = "TPA_XREF_CANCEL"; // Trong tab xref: đóng không lưu
         public const string XrefUpdate = "TPA_XREF_UPDATE"; // Ghi sửa cửa làm trên file tổng vào file xref, tải lại (nút Cập nhật xref — 02/12)
         public const string XrefPick = "TPA_XREF_PICK"; // Bấm cấu kiện xref trên hình triển khai → mở tab xref, chọn sẵn (02/12)
+        public const string PartnerBlockOpen = "TPA_BLOCK_OPEN"; // V7c: mở block đối tác TẠI CHỖ để chuẩn hóa (bản chèn đang chọn / bấm) — Mở xref / block tự gọi khi bấm trúng block
+        public const string PartnerBlockDone = "TPA_BLOCK_DONE"; // V7c: đóng lại các block đối tác đang mở tại chỗ (✓ Xong ở đầu palette)
         public const string XrefScope = "TPA_XREF_SCOPE"; // Trong tab xref: khung / đa giác phạm vi chuẩn hóa — xóa đối tượng nằm trọn ngoài (02/12)
         public const string DoorBlockSync = "TPA_DOOR_BLOCK_SYNC"; // Đọc lại block cửa theo mẫu bị sửa bằng BEDIT / REFEDIT thành mẫu mới (DV4 — tự gửi sau BCLOSE / REFCLOSE)
         public const string PartnerOpening = "TPA_PARTNER_OPENING"; // Áp thay đổi từ mini panel cửa nền đối tác (bấm cửa trên hình triển khai — đợt 2b, 28/11)

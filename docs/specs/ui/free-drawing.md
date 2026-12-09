@@ -186,6 +186,28 @@ Người dùng chốt 06/12 (hỏi từng câu):
 | Tự do (mục 29) | Người dùng ERASE một ký hiệu → đầu đó thành tắt RIÊNG trục này (đồng bộ / ⟳ không vẽ lại); bấm bật trên panel mới vẽ lại. Thay ký hiệu bằng block khác (block động / công ty) → tool chỉ đổi chữ, không thay block. Xóa nét chỉ dọn ký hiệu có vân tay trục cos của CHÍNH nét đó (bản chép / dán từ bản vẽ khác không xóa nhầm) |
 | Để sau | Cos sửa tay bằng EATTEDIT trên ký hiệu bị ghi đè khi trục được vẽ lại (Bảng cao độ là nguồn); đầu trục kéo bằng grip AutoCAD (không có grip riêng như trục mặt bằng) |
 
+**Trục cos đồng bộ mọi nơi (07/12 — nhánh `claude/truc-cos-dong-bo`; ảnh thử: đổi Mẫu → "Lỗi khi sửa trục cos" / "Lỗi khi đồng bộ trục cos", nét ±0.000 "chưa chuẩn hóa layer"):**
+
+Lời người dùng: "fix lỗi sau đó đồng bộ về mọi mặt trục cote này với trục cote triển khai phòng nhanh và toàn bộ tool liên quan tới trục cote". Sửa theo ảnh thử → không hỏi
+từng câu; AI tự chốt theo AGENTS mục 31 (ký hiệu đồng bộ + cùng chức năng) và "tận dụng cái đã làm" — mặt cắt triển khai phòng là bản CHUẨN, các nơi khác theo nó:
+
+| Mặt | Mặt cắt triển khai phòng (chuẩn) | Trục cos tab Trục & Cos — trước | Mặt cắt / mặt đứng công trình — trước | Từ 07/12 (cả ba nơi) |
+| --- | --- | --- | --- | --- |
+| Layer nét trục cos | Vai trò nét trục (`DeployStroke.Axis` → layer lưới trục ⚙, nét chấm gạch) | ±0.000 trên layer CHỮ (nét liền), tầng khác layer trục | ±0.000 trên layer chữ | MỌI nét (kể cả ±0.000) một layer trục — Core `LevelAxisRules.LineRole` |
+| Ký hiệu cos | Block `LevelMarkTemplates` (COS + TEN) | Cùng block (V4-4b) | ▽ đặc cũ + chữ cos + chữ tên RỜI | Cùng block; mặt cắt công trình: block lồng trong khung, tên trong ô TEN (block ký hiệu riêng của công trình `LevelMarkerBlock` vẫn ưu tiên như cũ) |
+| Layer ký hiệu / chữ | `DeployLayers.Symbol` / `Text` | như chuẩn | layer chữ | như chuẩn |
+| Mẫu (Tam giác / Tròn chia 4) | Mục chung "*" của từng bộ (`RoomDeploy.LevelMarks`), Đồng bộ = mọi bộ | `LevelAxisLook.Template` (riêng trục cos) | cố định ▽ | **MỘT mẫu cho cả bản vẽ, hai chiều**: đổi ở mini panel trục cos HOẶC mini panel cos của bộ (đang Đồng bộ) → trục cos + mọi bộ triển khai + mặt cắt / mặt đứng công trình cùng đổi, trong cùng lệnh (một bước UNDO) |
+| Bộ / trục MỚI | mẫu mặc định tam giác | mẫu mặc định tam giác | — | Bộ triển khai mới lấy mẫu đang dùng của bản vẽ; trục cos đầu tiên (bản vẽ chưa lưu thiết lập) lấy mẫu chung của bộ triển khai đang có |
+
+- Không theo mẫu chung: ký hiệu cos đang **Riêng** của bộ triển khai; cos MẶT BẰNG dưới tag phòng (mục chung riêng "*mb", mặc định tròn chia 4).
+- Bản vẽ cũ: nét ±0.000 còn trên layer chữ do tool đặt → lần sửa / ⟳ kế chuyển về layer trục MỘT lần (`LevelAxis.LayerVersion`, Core `LevelAxisRules.NeedsLayerFix`); nét người
+  dùng đã tự đổi sang layer khác, và mọi nét sau lần chuyển, tool GIỮ đúng layer người dùng đặt (mục 29). Không tăng phiên bản `tpa.levelaxis` (trường thêm, mặc định 0).
+- Bản vẽ đang lệch mẫu từ trước (trục cos tròn, bộ triển khai tam giác): tool KHÔNG tự chọn bên nào — lần đổi mẫu kế tiếp ở bất kỳ panel nào đưa cả bản vẽ về một mẫu.
+- Lỗi gốc của ảnh thử: thuộc tính đã xóa còn trong `AttributeCollection` (bài học 07/12 ở `docs/api-cheatsheet/pitfalls.md`).
+- Module: `Services/LevelMarkSharing` (`ToDrawings`, `ToAxes`, `LookForNewAxes`, `Seed`); Core `LevelMarkRules.SharedSectionTemplate / SetSharedSectionTemplate / SharedSectionTemplateOf`.
+- Để sau: `TPA_LEVELMARK` (Ghi cos trên mặt bằng tầng, block `KHCOS`) chưa đổi sang block mẫu chung (C2 phần mặt bằng); ký hiệu cos trong khung mặt cắt công trình chưa có mini
+  panel riêng (nằm trong block khung — đổi mẫu qua trục cos / bộ triển khai, tên + cos theo Bảng cao độ).
+
 **V6 — Triển khai tự do (người dùng chốt 06/12, hỏi từng câu):**
 
 | # | Câu hỏi | Người dùng chọn |
@@ -235,6 +257,60 @@ Người dùng chốt 06/12 (hỏi từng câu):
 | Mẫu phòng trên tab | Nhân bản (icon trên dòng), Nhập / Xuất (icon cạnh danh sách), xóa, chọn = mẫu dùng — chuyển từ bảng cũ |
 | Trích đoạn nhanh | 2 góc → điểm đặt; tỷ lệ = trích đoạn gần nhất trong bản vẽ (chưa có: mặt bằng ÷ 4), ký hiệu tự đánh số; đổi ở mini panel khung tên |
 | Để chặng sau | Gõ Q / số mặt bằng là chữ (không bấm chuột được như từ khóa); mặt bằng quét xoay góc (chỉ khung thẳng theo WCS); nét CAD đối tác chỉ có tường + cột (dầm / sàn chưa); đường cắt gãy qua nhiều mặt bằng khác gốc lấy gốc của mặt bằng chứa điểm đầu; panel Thiết lập bộ chưa có xem trước hình (xem thẳng trên bản vẽ) |
+
+### V5 — Dự án: thông tin tùy chọn + Template dự án (07/12)
+
+Người dùng chốt thêm 4 câu (07/12, hỏi từng câu):
+
+| # | Câu hỏi | Người dùng chọn |
+| --- | --- | --- |
+| V5-1 | Template lưu ở đâu, nạp thế nào | **Danh sách trên tab Dự án**: template nằm TRÊN MÁY (`%AppData%\TPArch\Templates\<tên>.tpaproj`), bản vẽ nào cũng thấy; bấm tên → bảng tick nhóm → Nạp (2 click, như Lưới đã lưu). Icon Nhập / Xuất file để mang sang máy khác |
+| V5-2 | Bảng cao độ có theo template không | **Có, nhóm riêng thứ 8, BỎ TICK sẵn**. Lưới không theo template (đã có Lưới đã lưu) |
+| V5-3 | Kiểu (tường, cửa, cấu kiện) của B khi nạp | **Giữ hết kiểu của B**: kiểu TRÙNG MÃ lấy số của template; mọi kiểu khác của B giữ nguyên; kiểu mới của template thêm vào cuối |
+| V5-4 | Thư viện trên máy (ký hiệu tự vẽ, block cửa, đồ nội thất, mẫu phòng) | **Đi theo nhóm, chỉ THÊM**: file / mục máy chưa có thì thêm, file / mục trùng tên trên máy giữ nguyên — không ghi đè, không hỏi thêm |
+
+AI tự chốt (theo định lý + "tận dụng cái đã làm"; người dùng đổi ý → sửa Core `ProjectTemplates`):
+
+- **Cùng định dạng file `.tpaproj`** của Hồ sơ dự án cũ (`ProjectPackage`) — file hồ sơ xuất trước bản này vẫn nhập được (chỉ phần thuộc 8 nhóm được nạp). Lệnh giữ tên
+  `TPA_PROJECT_EXPORT / _IMPORT / _RESET`, thêm `TPA_TEMPLATE_SAVE`.
+- **Danh sách bản ghi ĐÓNG** (`ProjectTemplates.RecordKeys`): template chỉ mang ⚙ Tiêu chuẩn, 5 bộ kiểu, lanh tô, kịch bản, bảng cao độ. Bản ghi riêng từng file (mặt bằng
+  đã quét, trục cos, chuẩn hóa xref, bộ dữ liệu chung, nền đối tác, block nhóm…), thông tin dự án, lưới, hình đã vẽ KHÔNG BAO GIỜ vào template.
+- **8 nhóm → thứ nằm trong nhóm**:
+
+  | Nhóm (chữ trên bảng) | Trong ⚙ Tiêu chuẩn / bản vẽ | Thư viện trên máy (chỉ thêm) |
+  | --- | --- | --- |
+  | Layer, nét | bảng layer | — |
+  | Vật liệu, hatch | bảng vật liệu (+ vật liệu đã thấy) | — |
+  | Chữ, dim, tỷ lệ | tỷ lệ bản vẽ, cao chữ, kiểu dim, sai số lưới | — |
+  | Ký hiệu, tag, đặt tên | ký hiệu tag, quy tắc đặt tên | `Symbols\` (ký hiệu cos, tag, ký hiệu triển khai tự vẽ) |
+  | Kiểu tường, cửa, cấu kiện | loại cửa + kiểu tường / cửa / cột / dầm / sàn + lanh tô | `DoorLibrary\`, `Furniture\` |
+  | Mẫu triển khai | kịch bản mặt bằng (trùng TÊN lấy template) + cấu tạo sàn / trần mặc định | `RoomDeploy\` (mẫu phòng, mẫu ghi chú) |
+  | Khung tên | đơn vị thiết kế, người vẽ, logo… | — |
+  | Bảng cao độ (bỏ tick sẵn) | tầng + cao tường mặc định, cao dầm mặc định | — |
+
+- Mọi danh sách theo CÙNG luật V5-3: mục trùng mã (layer, vật liệu, kiểu…) lấy template, mục khác của bản vẽ giữ, mục mới thêm cuối. Nạp nhóm Kiểu mà KHÔNG tick Vật liệu →
+  vật liệu kiểu cần mà bản vẽ chưa có vẫn được thêm (không ghi đè vật liệu đang có) — kiểu không bị thiếu vật liệu.
+- **Bảng cao độ**: tầng trùng TÊN giữ mã + tỷ lệ riêng của bản vẽ (đối tượng đang gắn tầng đó không rời tầng); tầng bản vẽ có mà template không có → bỏ (đối tượng thành tự do,
+  như xóa tầng ở Bảng cao độ) — vì vậy nhóm này bỏ tick sẵn.
+- **Lưu template tự đủ**: bản vẽ đang dùng mặc định (chưa lưu ⚙ Tiêu chuẩn / kiểu) → template vẫn ghi đủ thứ đang thấy, nạp ở máy khác ra đúng như lúc lưu.
+- **Gốc** = cùng bảng tick nhóm với "template dựng sẵn" là thiết lập gốc của tool (`ProjectTemplates.Defaults`) — trước đây Gốc xóa cả ⚙ Tiêu chuẩn + kịch bản, nay chọn được nhóm.
+- **Tự sao lưu trước mỗi lần ghi** → `%AppData%\TPArch\Backups`; tab có dòng **"Trước lần nạp · ngày giờ"**: bấm = khôi phục ĐÚNG thiết lập lúc đó (không gộp — kiểu / tầng
+  template vừa thêm biến mất). Bản sao lưu của BẢN VẼ KHÁC (so tên file) thì nạp như template thường, không xóa gì.
+- **Tick nhớ trên máy** (mục 22) theo nhóm BỎ tick (`project.template.off`; lần đầu: tick hết trừ Bảng cao độ); khôi phục bản sao lưu luôn tick hết, không nhớ.
+- Nạp KHÔNG vẽ lại gì (câu 5, mục 33): chỉ ghi các bản ghi thật sự đổi trong MỘT giao dịch (một bước UNDO); nhóm tick mà bản vẽ đã đúng → "không có gì đổi". Thông tin dự án
+  đang gõ dở trên tab giữ nguyên.
+- Lưu trùng tên = thay (bản cũ vào Thùng rác Windows); xóa template = vào Thùng rác; nhập file trùng tên template đang có → "Tên (2)", không ghi đè.
+- Thẻ Thông tin dự án ghi chữ mờ "Tùy chọn" (không điền vẫn vẽ được — mục 34).
+
+**Kết quả V5 (07/12, nhánh `claude/v5-template-du-an`, nền PR #84):**
+
+| Phần | Đã làm |
+| --- | --- |
+| Luật (Core) | `Project/ProjectTemplates.cs`: `TemplateGroups`, `Create` (template / bản sao lưu từ bản vẽ), `Defaults` (Gốc), `Describe` (nhóm + tóm tắt cho bảng), `Apply` (→ các bản ghi phải ghi), `MergeLevels`, `MergeLibraryFile` (chỉ thêm), `UniqueName`, `Ticked`. Test `ProjectTemplatesTests` |
+| Tab Dự án | Thẻ **Template dự án**: nút chính **Lưu**, **Nhập**, **Gốc**; danh sách TEMPLATE ĐÃ LƯU (bấm thẻ = nạp; icon Xuất, icon Xóa); dòng "Trước lần nạp". `TemplateLibraryViewModel`, `Services/ProjectTemplateLibrary` (chỉ đọc tên + ngày file) |
+| Bảng tick nhóm | `Views/TemplateGroupsDialog` (bảng giữa màn hình, chân bảng chuẩn): mỗi nhóm một ô tick + tóm tắt ("12 layer", "9 kiểu · 3 block thư viện", "3 tầng · ±0.000 → +6.600"…); chưa tick nhóm nào → "Tick ít nhất một nhóm" |
+| Lệnh | `TPA_TEMPLATE_SAVE` (hỏi tên, Enter = tên dự án / tên file), `TPA_PROJECT_IMPORT` (dòng vừa bấm; gõ lệnh / Nhập → chọn file, thêm vào danh sách rồi nạp), `TPA_PROJECT_EXPORT` (dòng vừa bấm → file; gõ lệnh → template của bản vẽ đang mở), `TPA_PROJECT_RESET` |
+| Để sau | Phím tắt / thói quen cá nhân (`shortcuts.json`, `commands.json`, `state.json`) không còn đi theo file — muốn chuyển máy thì chép thư mục `%AppData%\TPArch`; mẫu ký hiệu cos / ký hiệu cắt gắn với dự án (`ProjectModel.LevelMarkerBlock`, `SectionCutBlock`) chưa theo template; chưa có xem trước nội dung từng nhóm; bản sao lưu cũ không tự dọn |
 
 ## 5. Ràng buộc phải gỡ (V1) — đã tìm 06/12
 
@@ -313,8 +389,8 @@ Danh sách này là điểm bắt đầu — V1 grep lại toàn bộ thông bá
 | V4 | Trục & Cos mới (vẽ lưới gọn, quét lưới, lưới đã lưu 2 click, dim ảo trục, mini panel lưới, bảng cao độ + trục cos MC / MĐ) | Lưới vẽ xong sửa tự do bằng AutoCAD, tool không kéo về |
 | V6 | Triển khai tự do: Mặt bằng (câu 7), Mặt cắt / Mặt đứng / Trích đoạn nhanh, Triển khai phòng (câu 8, kể cả mặt bằng chưa chuẩn) | Triển khai phòng cũ cho kết quả y như trước |
 | V5 | Dự án: thông tin tùy chọn + Template dự án (câu 5) | Nạp template vào bản vẽ khác đúng nhóm tick |
-| V7 | Chuẩn hóa mở rộng: xref / block / nét CAD | Chuẩn hóa xref cũ chạy y như trước |
-| V8 | Chú thích: Cos / Dim / Tag / Ký hiệu, thư viện pick mẫu CAD | |
+| V7 | Chuẩn hóa mở rộng: xref / block / nét CAD — spec `docs/specs/project/normalize.md` (V7a + V7b + V7c đã code 07/12) | Chuẩn hóa xref cũ vẫn ra cùng kết quả (thêm lượt quét chọn) |
+| V8 | Chú thích: Cos / Dim / Tag / Ký hiệu, thư viện pick mẫu CAD | **V8a xong 08/12** (Dim quét chọn — spec `docs/specs/project/annotate-free.md`, F 1507–1535; chờ người dùng thử); còn V8b (Tag quét chọn + bấm từng cái + gõ mã tay), V8c (mẫu ký hiệu bấm từ CAD + Ghi cos block mẫu chung) |
 | V9 | Thống kê, Xuất bản (khung tên lấy thông tin dự án), Đối tác | |
 
 ## 9. Câu hỏi còn mở (hỏi khi tới chặng)
@@ -322,4 +398,4 @@ Danh sách này là điểm bắt đầu — V1 grep lại toàn bộ thông bá
 - ~~V2: tên ngắn cho từng nhóm / icon mới; tab Triển khai có thu gọn nhóm Chú thích không~~ — AI tự chọn, xem "Kết quả V2" (người dùng đổi ý → sửa bảng `CommandPlacements`).
 - ~~V4: bảng vẽ lưới giữ những ô nào; nhiều lưới đã lưu thì sắp xếp ra sao~~ — đã chốt V4-2, V4-3 (mục 4).
 - ~~V6: mặt cắt nhanh — đường cắt gãy nhiều đoạn; quét nhiều mặt bằng thì thứ tự tầng theo thứ tự quét hay theo cos~~ — đã chốt V6-2, V6-4 (mục 4).
-- V7: block chuẩn hóa — sửa trong BEDIT hay REFEDIT tại chỗ.
+- ~~V7: block chuẩn hóa — sửa trong BEDIT hay REFEDIT tại chỗ~~ — đã chốt V7-1: tool tự mở tại chỗ (spec `project/normalize.md`).

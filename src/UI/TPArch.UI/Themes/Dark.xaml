@@ -116,6 +116,59 @@
     <Setter Property="FontSize" Value="11" />
   </Style>
 
+  <!-- Thẻ bấm được trong danh sách trên tab (lưới đã lưu, template dự án): cả thẻ là nút, rê chuột nền sáng hơn + viền nhấn -->
+  <Style x:Key="Tpa.CardButton" TargetType="Button">
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Margin" Value="0,0,0,6" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Card" Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="4" Padding="6">
+            <ContentPresenter />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Card" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+              <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Nút icon ở đầu khung palette (thanh ngữ cảnh — mục 14): ô 26 × 26 bo góc; bản Accent = việc chính của ngữ cảnh (Xong / Lưu) -->
+  <Style x:Key="Tpa.HeaderChip" TargetType="Button">
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Margin" Value="4,0,0,0" />
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+    <Setter Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Border}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Bg" Width="26" Height="26" CornerRadius="6" BorderThickness="1" SnapsToDevicePixels="True"
+                  Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Bg" Property="Opacity" Value="0.85" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="Tpa.HeaderChip.Accent" TargetType="Button" BasedOn="{StaticResource Tpa.HeaderChip}">
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.Accent}" />
+    <Setter Property="Background" Value="{DynamicResource Tpa.AccentSoft}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+  </Style>
+
   <!-- Khung nhóm -->
   <Style x:Key="Tpa.Card" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource Tpa.Surface}" />

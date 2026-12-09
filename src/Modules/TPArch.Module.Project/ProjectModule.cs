@@ -20,6 +20,7 @@ namespace TPArch.Module.Project
         private RoomDeployWatcher? _deployWatcher;
         private GroupBlockEditService? _groupEdit;
         private GridSelectionWatcher? _gridWatcher;
+        private DimRegionWatcher? _dimWatcher;
         private GridGripOverrule? _gridGrips;
         private LevelViewFollower? _levelFollower;
         private ProjectShareWatcher? _shareWatcher;
@@ -94,6 +95,16 @@ namespace TPArch.Module.Project
             host.AddPaletteHeaderItem(() => new GroupEditBar(new GroupEditBarViewModel(
                 () => GroupEditBarViewModel.Describe(groupEdit.Editing().Select(e => e.Location)), handler => groupEdit.Changed += handler, host.Commands)));
 
+            // V7: thanh "Đang chuẩn hóa · Xong · Hủy" ở đầu palette khi có tab xref đang mở để chuẩn hóa (đổi tab bản vẽ cũng đọc lại — tab xref có thể bị đóng tay).
+            // V7c: block đối tác mở tại chỗ — trạng thái nằm trong bản vẽ → đọc lại cả sau U / REDO / đổi bản vẽ (groupEdit.Changed).
+            host.AddPaletteHeaderItem(() => new NormalizeBar(new NormalizeBarViewModel(Commands.ProjectCommands.NormalizeSessionName,
+                () => Commands.ProjectCommands.NormalizeBlockSession().Length > 0, handler =>
+            {
+                NormalizeUiState.Changed += handler;
+                service.Changed += handler;
+                groupEdit.Changed += handler;
+            }, host.Commands)));
+
             // G3: bấm chọn lưới → mini panel trục; grip thân / đầu trục.
             ProjectRuntime.AxisPanel = new GridAxisPanelHost(host.Commands);
             ProjectRuntime.MarkupPanel = new DeployMarkupPanelHost(host.Commands);
@@ -104,6 +115,8 @@ namespace TPArch.Module.Project
             ProjectRuntime.LintelPanel = new DeployLintelPanelHost(host.Commands);
             ProjectRuntime.PartnerOpeningPanel = new PartnerOpeningPanelHost(host.Commands);
             ProjectRuntime.PartPanel = new DeployPartPanelHost(host.Commands);
+            ProjectRuntime.DimPanel = new DimRegionPanelHost(host.Commands); // V8a: bấm dim của bộ dim quét chọn → mini panel Bộ dim
+            _dimWatcher = new DimRegionWatcher();
             _gridWatcher = new GridSelectionWatcher();
             _gridGrips = new GridGripOverrule();
             _gridGrips.Register();
@@ -170,8 +183,8 @@ namespace TPArch.Module.Project
                 "Công trình", "Mặt đứng", ProjectCommandNames.ElevationView,
                 "Đường nhìn ngoài công trình → mặt đứng: hình chiếu tường, cửa, cột, dầm, sàn đã che khuất, đường mặt đất"));
             host.AddRibbonButton(new RibbonButtonRegistration(
-                "Công trình", "Dim tự động", ProjectCommandNames.DimAuto,
-                "Bấm vào mặt bằng → 3 lớp dim mỗi phía (chi tiết / trục / tổng), tự vẽ lại khi ⟳"));
+                "Công trình", "Dim", ProjectCommandNames.DimAuto,
+                "Quét chọn tường, cửa, nét → dim 4 phía (chi tiết / trục / tổng), tự theo khi sửa"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Tag tường", ProjectCommandNames.TagWall,
                 "Bấm vào mặt bằng → mã kiểu tường, mỗi mặt tường liền một tag phía trong nhà, tự vẽ lại khi ⟳"));
@@ -211,6 +224,7 @@ namespace TPArch.Module.Project
             host.RegisterService<ISheetContent>(new ProjectSheetContent()); // B6b / B6c: mini panel khung tên — bộ triển khai, mặt bằng tầng
             TPArch.Cad.AutoCAD.Interop.EditSync.DeferDuringBlockEdit(ProjectCommandNames.RoomDeploySync);
             TPArch.Cad.AutoCAD.Interop.EditSync.DeferDuringBlockEdit(ProjectCommandNames.ViewUpdate);
+            TPArch.Cad.AutoCAD.Interop.EditSync.DeferDuringBlockEdit(ProjectCommandNames.DimSyncAuto); // dim mới không lọt vào block đang sửa
             TPArch.Cad.AutoCAD.Interop.EditSync.AfterBlockEdit(ProjectCommandNames.DoorBlockSync); // DV4: đóng BEDIT block cửa theo mẫu → đọc lại thành mẫu
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Cho khớp mặt cắt", ProjectCommandNames.DeployMatch,
@@ -250,6 +264,10 @@ namespace TPArch.Module.Project
             _planWatcher = null;
             _gridGrips?.Unregister();
             _gridGrips = null;
+            _dimWatcher?.Dispose();
+            _dimWatcher = null;
+            ProjectRuntime.DimPanel?.Dispose();
+            ProjectRuntime.DimPanel = null;
             _gridWatcher?.Dispose();
             _gridWatcher = null;
             ProjectRuntime.AxisPanel?.Dispose();

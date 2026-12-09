@@ -42,7 +42,8 @@ namespace TPArch.Module.Project.Commands
                 (bool found, ObjectId selected) = db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
-                    List<(ObjectId Id, RoomDeploy Deploy)> all = ViewReader.All(tr, db).RoomDeploys;
+                    ViewSet set = ViewReader.All(tr, db);
+                    List<(ObjectId Id, RoomDeploy Deploy)> all = set.RoomDeploys;
                     (ObjectId Id, RoomDeploy Deploy) target = all.FirstOrDefault(d => d.Id.Handle.Value == last.Anchor);
                     if (target.Deploy is null)
                     {
@@ -51,6 +52,7 @@ namespace TPArch.Module.Project.Commands
 
                     List<List<DeployLevelMarkSetting>> lists = all.Select(d => d.Deploy.LevelMarks).ToList();
                     bool shared = false;
+                    string? sharedTemplate = null; // đổi mẫu CHUNG mặt cắt → trục cos + mặt cắt công trình theo (07/12, mục 31)
                     ObjectId markId = FindLevelMark(tr, db, target.Deploy, last.View, last.Kind);
                     if (!markId.IsNull && tr.GetObject(markId, OpenMode.ForRead) is BlockReference mark)
                     {
@@ -80,7 +82,9 @@ namespace TPArch.Module.Project.Commands
 
                     foreach (DeployLevelPatch patch in patches.Where(p => p.Anchor == last.Anchor && p.View == last.View && p.Kind == last.Kind))
                     {
-                        shared |= LevelMarkRules.Apply(target.Deploy.LevelMarks, lists, patch.ToEdit());
+                        LevelMarkEdit edit = patch.ToEdit();
+                        shared |= LevelMarkRules.Apply(target.Deploy.LevelMarks, lists, edit);
+                        sharedTemplate = LevelMarkRules.SharedSectionTemplateOf(edit) ?? sharedTemplate;
                     }
 
                     foreach ((ObjectId id, RoomDeploy deploy) in all.Where(d => shared || d.Id == target.Id))
@@ -103,6 +107,11 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     warnings.AddRange(renderer.Warnings.Distinct());
+                    if (sharedTemplate != null)
+                    {
+                        LevelMarkSharing.ToAxes(tr, db, settings, project, renderer, set, sharedTemplate);
+                    }
+
                     return (true, FindLevelMark(tr, db, target.Deploy, last.View, last.Kind));
                 });
 
@@ -142,12 +151,9 @@ namespace TPArch.Module.Project.Commands
         private static Dictionary<string, string> MarkAttributes(Transaction tr, BlockReference mark)
         {
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (ObjectId id in mark.AttributeCollection)
+            foreach (AttributeReference attribute in TPArch.Cad.AutoCAD.Interop.ToolBlocks.LiveAttributes(tr, mark))
             {
-                if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is AttributeReference attribute)
-                {
-                    values[attribute.Tag] = attribute.TextString;
-                }
+                values[attribute.Tag] = attribute.TextString;
             }
 
             return values;

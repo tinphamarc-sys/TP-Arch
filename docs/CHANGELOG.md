@@ -5,6 +5,19 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Dim không cần lưới** (tab Triển khai › Chú thích › **Dim**): quét chọn tường, cửa, cột hoặc nét CAD thường → ra dim đủ 4 phía (chi tiết → trục → tổng) trên cả bản vẽ trống. Sửa / dời tường, cửa là **dim tự theo**; dim bạn đã kéo tay được giữ, dim bạn đã xóa không vẽ lại.
+- Bấm một dim → mini panel **Bộ dim**: bật / tắt từng phía, Đồng bộ ǀ Riêng, Cập nhật, Xóa (▸ Nâng cao: Gốc). Dời hoặc xoay cả mặt bằng kèm dim thì dim giữ nguyên; lật / phóng cả hình thì dim giữ nguyên và chuyển Riêng (bấm Cập nhật để vẽ lại).
+- **Chuẩn hóa mặt bằng nằm trong block** (tab Vẽ › Chuẩn hóa › **Mở xref / block**): bấm block mặt bằng của đối tác → nét trong block hiện ra ngay tại chỗ như nét thường → bấm Tường / Cửa / Nét thấy / Cột như chuẩn hóa nét CAD → bấm **✓** ở đầu palette: block đóng lại, giữ nguyên tên, bên trong có tường / cửa của tool. Muốn bỏ: Ctrl+Z. Sửa tiếp: bấm block → **Mở**.
+- Sửa: ở bước hút layer khi chuẩn hóa, gõ L không đặt lại được layer (AutoCAD hiểu là "đối tượng cuối") — nay gõ **X** (Xóa layer).
+- Sửa: mở rồi lưu block tầng có thể làm hatch nổi lên che nét — nay giữ đúng thứ tự trên / dưới.
+- **Chuẩn hóa nét CAD ngay trong bản vẽ** (tab Vẽ › Chuẩn hóa, không cần mở xref): mỗi bước Tường / Cửa / Nét thấy / Cột / Trục = bấm nét mẫu để **hút layer** → **quét chọn** vùng → chỉ đối tượng trong vùng quét và đúng layer thành cấu kiện tool. Khi chuẩn hóa file xref: Xong / Dọn ngoài vùng / Hủy là 3 icon ở đầu bảng.
+- **Bước Cửa mới**: nhận cả cửa là block lẫn cửa vẽ bằng nét rời; tool tự chia nhóm cửa giống nhau, bấm một cửa là cả nhóm hiện viền nét đứt + nhãn "mã · kích thước"; mini panel **Nhóm cửa** đổi loại / cao / bậu / mã; bấm chỗ trống rồi quét để thêm / bớt cửa của nhóm (cửa cùng hình mặt bằng nhưng khác mã).
+- **Template dự án** (tab Dự án, thay "Hồ sơ dự án"): bấm **Lưu** để giữ thiết lập của bản vẽ (layer, vật liệu, chữ / dim, ký hiệu, kiểu tường / cửa / cấu kiện, mẫu triển khai, khung tên, bảng cao độ) thành một template trên máy; ở bản vẽ khác bấm tên template → tick nhóm muốn lấy → **Nạp**. Nhóm không tick và kiểu riêng của bản vẽ giữ nguyên; hình đã vẽ chỉ đổi khi bấm ⟳.
+- Nút **Gốc** nay cũng chọn được nhóm; dòng **"Trước lần nạp"** trả thiết lập về đúng lúc trước khi nạp. Icon Nhập / Xuất để mang template sang máy khác (file hồ sơ .tpaproj cũ vẫn nhập được).
+- Sửa: đổi **Mẫu ký hiệu trục cos** xong thì lần sửa / kéo kế tiếp báo "Lỗi khi sửa trục cos" / "Lỗi khi đồng bộ trục cos".
+- **Trục cos đồng bộ mọi nơi**: nét ±0.000 nay cùng layer trục với các tầng khác (bản vẽ cũ tự chuyển khi ⟳); ký hiệu cos trên mặt cắt / mặt đứng công trình dùng chung ký hiệu với trục cos và mặt cắt phòng.
+- Một **mẫu ký hiệu cos** cho cả bản vẽ: đổi Tam giác / Tròn chia 4 ở trục cos hoặc ở ký hiệu cos của mặt cắt phòng → trục cos, mọi bộ triển khai, mặt cắt công trình cùng đổi (ký hiệu đang "Riêng" giữ nguyên).
+- Sửa: **viền bao mặt bằng phòng** (và nét đứt bao phòng trên mặt bằng tổng) cắt ngang cột khi phòng giáp cột — nay viền bao trọn mọi cột giáp phòng, cách cột bằng "Cách tường", vẫn là nét thẳng sạch (tường xiên gặp cột góc ra một nét thẳng). Bộ đã triển khai tự sửa viền khi bấm ⟳; viền bạn đã kéo tay thì giữ nguyên.
 - Chép (Ctrl+C / Ctrl+V) bộ triển khai phòng sang bản vẽ khác: mặt bằng xref trong khung giữ nguyên khung cắt (không bung XCLIP), hình và khung tên nằm đúng chỗ dán, không nhảy lung tung, khung tên có sẵn của bản vẽ đích đứng yên.
 - File làm trước bản này: bấm ⟳ một lần trước khi chép; nếu quên, bộ vừa dán tự vẽ lại tại chỗ dán để có lại khung cắt.
 - Chép cả phòng sang chỗ khác / bản vẽ khác: nét len, phào, trần của phòng đi theo phòng; bộ triển khai vẽ lại đúng phòng ở chỗ mới.

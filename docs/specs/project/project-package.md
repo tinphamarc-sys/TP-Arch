@@ -1,5 +1,9 @@
 # Tab Dự án gọn lại + Hồ sơ dự án (.tpaproj) + Khôi phục gốc (27/10)
 
+> **Từ V5 (07/12): "Hồ sơ dự án" thành "Template dự án"** — spec `docs/specs/ui/free-drawing.md` mục "V5". Cùng file `.tpaproj`, cùng tên lệnh, nhưng: template nằm trong
+> danh sách trên máy, nạp qua bảng TICK NHÓM (gộp theo mã, không xóa trắng), không mang thông tin dự án / lưới / bản ghi riêng từng file / thiết lập cá nhân (phím tắt…),
+> thư viện chỉ THÊM. Phần "Hồ sơ dự án" và "Khôi phục gốc" bên dưới là mô tả bản 27/10 — giữ để hiểu file cũ (vẫn nhập được).
+
 Người dùng gửi ảnh tab Dự án (27/10): "Review, nâng cấp và điều chỉnh giao diện đẹp và tinh tế hơn, phần cos ±0.000 phải là Ghi chú, các thông tin nào không
 thuộc phần dự án thì bỏ ra. Thêm chức năng lưu lại toàn bộ thông tin của một dự án làm việc với tool, chỉ cần người dùng tool dùng ở máy khác load lại thông
 tin dự án đó thì sẽ có đủ các thiết lập tool như máy kia; có thêm nút đưa về trạng thái mặc định của tool."

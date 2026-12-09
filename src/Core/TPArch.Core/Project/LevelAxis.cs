@@ -81,6 +81,13 @@ namespace TPArch.Core.Project
         [DataMember(Name = "ends", Order = 16, EmitDefaultValue = false)]
         public List<double>? Ends { get; set; }
 
+        /// <summary>
+        /// Bản luật layer của nét lúc tool ghi (07/12): 0 = trục vẽ trước 07/12 (nét ±0.000 nằm trên layer CHỮ) — lần sửa / ⟳ kế chuyển nét đó về layer trục chuẩn (cùng layer trục
+        /// cos của mặt cắt triển khai) MỘT lần rồi ghi <see cref="LevelAxisRules.LayerVersion"/>; từ đó người dùng đổi layer nào tool cũng giữ (AGENTS mục 29).
+        /// </summary>
+        [DataMember(Name = "layerV", Order = 17, EmitDefaultValue = false)]
+        public int LayerVersion { get; set; }
+
         /// <summary>Hướng "lên" (cos tăng) của nét trong toạ độ thật.</summary>
         public Vector2 Up => new Vector2(-Math.Sin(Angle), Math.Cos(Angle));
 
@@ -149,7 +156,7 @@ namespace TPArch.Core.Project
         /// <summary>Chân trái chữ tên (dưới nét, cạnh ký hiệu cos — như vạch cos mặt cắt).</summary>
         public Vector2 NameAt { get; set; }
 
-        /// <summary>Cos ±0.000 → nét chữ (như vạch cos mặt cắt).</summary>
+        /// <summary>Cos ±0.000 (trước 07/12 nét này lên layer chữ; nay mọi trục cos cùng MỘT layer trục chuẩn — <see cref="LevelAxisRules.LineRole"/>).</summary>
         public bool IsZero { get; set; }
     }
 
@@ -159,6 +166,22 @@ namespace TPArch.Core.Project
         public const string DataType = "tpa.levelaxis";
 
         public const int CurrentVersion = 1;
+
+        /// <summary>Bản luật layer hiện hành của nét trục cos (<see cref="LevelAxis.LayerVersion"/>).</summary>
+        public const int LayerVersion = 1;
+
+        /// <summary>
+        /// Vai trò layer của MỌI nét trục cos, kể cả ±0.000 (người dùng 07/12: "chưa chuẩn hóa layer" + "đồng bộ về mọi mặt … với trục cote triển khai phòng"): cùng vai trò nét trục
+        /// của hình triển khai (<see cref="DeployStroke.Axis"/> → layer lưới trục bảng ⚙ Tiêu chuẩn) — trục cos tab Trục & Cos, mặt cắt phòng, mặt cắt / mặt đứng công trình.
+        /// </summary>
+        public static string LineRole => nameof(DeployStroke.Axis);
+
+        /// <summary>
+        /// Nét trục cos bản cũ còn nằm trên layer chữ do tool đặt (chỉ nét ±0.000 từng lên layer đó) → phải chuyển về layer trục chuẩn. <paramref name="onTextLayer"/> = nét
+        /// đang ở đúng layer chữ của bảng ⚙ Tiêu chuẩn. Nét đã chuyển / vẽ sau 07/12 / người dùng đã đổi sang layer khác → false (giữ — mục 29).
+        /// </summary>
+        public static bool NeedsLayerFix(LevelAxis axis, bool onTextLayer) =>
+            axis != null && axis.LayerVersion < LayerVersion && onTextLayer && Math.Abs(axis.Cos) < Tolerance.Length;
 
         /// <summary>Khóa từ điển bản vẽ: danh sách handle các nét trục cos (⟳ / đổi tầng không phải duyệt cả Model — AGENTS mục 33).</summary>
         public const string RegistryKey = "TPA_LEVEL_AXES";
@@ -195,6 +218,7 @@ namespace TPArch.Core.Project
                         LevelId = level.Id ?? string.Empty,
                         Cos = level.Elevation,
                         Name = level.Name ?? string.Empty,
+                        LayerVersion = LayerVersion,
                     },
                     Line = new Segment2(new Vector2(zero.X, y), markAt),
                     MarkAt = markAt,

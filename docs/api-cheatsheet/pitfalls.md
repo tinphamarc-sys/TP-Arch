@@ -177,6 +177,41 @@
 - 2026-12-04 — `Database.Filename` của bản vẽ ĐANG MỞ sau khi AutoCAD lưu tự động trả file `.sv$` trong thư mục Temp (SAVEFILEPATH), không phải file thật → tính đường dẫn
   tương đối (xref `.\x.dwg`, file cạnh bản vẽ) từ nó là sai ("không thấy …\Temp\x.dwg"). Chỗ file thật = `Document.Name` (`IsNamedDrawing`); file của xref = `BlockTableRecord.GetXrefDatabase(false).Filename`
   (cái AutoCAD đang nạp). Dùng `TPArch.Cad.AutoCAD.Interop.XrefFiles` (`HostPath`, `Locate`).
+
+- 2026-12-07 — **Thuộc tính đã xóa VẪN nằm trong `BlockReference.AttributeCollection`** tới khi lưu / mở lại bản vẽ. `ToolBlocks.SetAttributes` xóa thuộc tính cũ rồi thêm mới
+  (đổi block / đổi chữ) → lần duyệt `AttributeCollection` kế tiếp mà mở thẳng từng mã (`tr.GetObject(id, ForRead)`) là `eWasErased` ("Lỗi khi sửa trục cos" / "Lỗi khi đồng bộ
+  trục cos" sau khi đổi mẫu ký hiệu — tái hiện bằng AutoCAD thử + script). MỌI vòng duyệt phải bỏ `id.IsErased` hoặc đi qua `ToolBlocks.LiveAttributes(tr, reference)`; so chữ
+  thuộc tính dùng `ToolBlocks.SameAttributes`. Test `AttributeLoopRepoTests` quét `src` chặn vòng duyệt thiếu `IsErased`.
+- 2026-12-07 — **Từ khóa chữ `L` ở lời nhắc `GetEntity` / chọn đối tượng = "Last" của AutoCAD** (lấy đối tượng vẽ sau cùng), từ khóa của tool không bao giờ tới (dòng lệnh
+  ghi "Expects a point or Last/…"). Lỗi `[L Làm lại]` của 5 bước chuẩn hóa có từ X2, chỉ thấy khi chạy script trong AutoCAD thử. Ở lời nhắc chọn đối tượng KHÔNG dùng chữ tắt
+  L (Last), và tránh các chữ AutoCAD hiểu sẵn ở lời nhắc chọn (P Previous, W / C / F / A / R / U của GetSelection) — kiểm bằng cách GÕ từ khóa trong AutoCAD thử.
+- 2026-12-07 — **`DrawOrderTable.MoveToTop / MoveToBottom(ids)` KHÔNG xếp theo thứ tự của `ids`**: các đối tượng giữ thứ tự tương đối đang có (đối tượng vừa chuyển sang block
+  khác thì theo handle) → hatch nổi lên trên nét sau một lần chuyển vào / ra block. Gọi thêm `order.SetRelativeDrawOrder(ids)` (mẫu `GroupBlockSpaces.Reorder`).
+- 2026-12-07 — **Lệnh `CommandFlags.Session` mà khóa bản vẽ + ghi thì để lại HAI bước UNDO** (U đầu lùi một bước rỗng — vi phạm quy tắc 20). Việc ghi bản vẽ đặt ở lệnh thường
+  của bản vẽ; lệnh Session (cần mở / chuyển file) chỉ chuyển việc bằng `EditSync.SendFollowUp` (sổ `UndoGroups` gộp hai lệnh thành một lần Ctrl+Z) — mẫu `TPA_XREF_NORMALIZE`
+  → `TPA_BLOCK_OPEN`. Lệnh Session không ghi gì vẫn để lại một bước UNDO rỗng trong bản vẽ (đúng như sổ `UndoGroups` giả định).
+- 2026-12-07 — **Thử bằng script (.scr) trong AutoCAD thử**: (a) toạ độ gõ trong script bị OSNAP đang bật bắt lệch → thêm `_non` trước mỗi điểm; (b) `GetEntity` không nhận ename
+  LISP và bấm bằng toạ độ không tin được khi cửa sổ thu nhỏ → chọn sẵn `(sssetfirst nil (ssadd ename))` + lệnh có `UsePickSet`, layer mẫu thì gieo sẵn vào state.json (sao lưu / trả
+  lại file thật); (c) chép dòng lệnh ra file: `(setvar "LOGFILEMODE" 1)` đầu script, trả lại cuối script; (d) **`SendStringToExecute` gửi trong lúc script đang chạy bị bỏ** →
+  lệnh theo sau (`EditSync.SendFollowUp`) không chạy trong script: muốn thử chuỗi lệnh theo sau thì cho script kết thúc bằng `(vla-PostCommand doc "LỆNH\n")` và dùng
+  `vlr-command-reactor` (:vlr-commandEnded) ghi kết quả + gửi bước kế.
+- **Dim thẳng (`RotatedDimension`) — vân tay "người dùng đã sửa chưa"** (08/12, V8a): AutoCAD tự TRƯỢT `DimLinePoint` dọc đường dim (về phía gốc gióng thứ hai) sau
+  `RecomputeDimensionBlock` / lưu mở lại → không so thẳng toạ độ điểm này; lấy khoảng cách NGANG đường dim tới gốc gióng thứ nhất. `TextPosition` chỉ có nghĩa khi
+  `UsingDefaultTextPosition == false`. So layer / kiểu dim bằng HANDLE (RENAME / LAYTRANS đổi tên không phải sửa tay). Mẫu: `ViewRenderer.DimState`.
+- **ROTATE / MIRROR dim thẳng** (08/12, đo trong AutoCAD 2021): ROTATE cộng đúng góc xoay vào `Rotation` của MỌI dim → mọi dim lệch cùng một góc = cả cụm bị xoay. MIRROR quanh
+  trục đứng đổi `Rotation` thành π − góc cũ (dim ngang và dim đứng lệch nhau khác góc) → không nhận nhầm là xoay. Người dùng quét chọn hay SÓT vài dim nhỏ khi xoay / lật cả hình
+  (dim 200 mm ở mức zoom toàn bản vẽ) → luật nhận biết phải theo PHẦN LỚN, không đòi "tất cả" (Core `DimRegionRules.BulkChange`).
+- **`UpgradeOpen()` trên đối tượng nằm ở layer KHÓA ném `eOnLockedLayer`** (08/12): đối tượng tool cần sửa / xóa dù layer khóa → `tr.GetObject(id, OpenMode.ForWrite, false, true)`
+  (tham số cuối = forceOpenOnLockedLayer), không mở đọc rồi `UpgradeOpen`.
+- **`EditSync.Mark` bỏ qua lệnh `TPA_*`** (08/12): thứ phải theo cả sửa bằng lệnh AutoCAD LẪN lệnh tool (mini panel tường, đặt cửa…) cần bộ theo dõi riêng — mẫu
+  `Services/DimRegionWatcher`: sự kiện Database chỉ ghi handle `Curve` / `BlockReference` + `OwnerId` của `Xrecord` vừa ghi (dữ liệu đối tượng đổi mà hình chưa đổi), sau
+  `CommandEnded` → `Idle` → `doc.ReadOnly` chạy thử → `EditSync.SendFollowUp`. Bỏ qua lệnh của chính mình và U / UNDO / REDO / MREDO (bản vẽ lẫn sổ đã lùi cùng nhau). Sửa ngoài
+  lệnh (bảng Properties, LISP `entmod`) KHÔNG có `CommandEnded` → đếm lệnh đang chạy, sự kiện đến lúc đếm = 0 thì hẹn `Idle`; bộ đếm tự đặt lại lúc rảnh (AutoCAD có thể không
+  báo "lệnh xong").
+- **Thử bằng script (.scr)** (08/12, bổ sung bài 07/12): dòng CUỐI của file .scr phải có xuống dòng, không thì dòng đó được gõ mà không Enter (script đứng). Chọn trong lệnh
+  truyền được biểu thức LISP: `(ssadd ename)`, `(ssget "X" …)`, hoặc hàm tự viết trả selection set — KHÔNG dùng `(ssget "_C" …)` cho đối tượng nhỏ (ô chọn theo màn hình, sót
+  dim nhỏ khi zoom xa). `TPA_GRID_PLACE` + Enter + `_non 0,0` đặt được lưới mẫu đầu tiên của người dùng (chỉ đọc). `TPA_WALL_FROMCURVE` + `(ssget "X" '((8 . "LAYER")))` + Enter
+  tạo tường từ nét. Sửa không qua lệnh để thử đường ⟳: `(entmod …)`.
 - 2026-12-08 — Khung cắt (XCLIP) tự gắn bằng .NET: ngăn `ACAD_FILTER` tạo bằng `new DBDictionary()` mặc định liên kết LỎNG (`TreatElementsAsHard = false`, DXF 280 = 0) →
   COPY trong cùng bản vẽ (deep clone) vẫn chép bộ lọc nhưng Ctrl+C / Ctrl+V sang bản vẽ khác và WBLOCK (wblock clone) BỎ bộ lọc `SPATIAL` → bản chèn dán sang hiện cả bản vẽ
   (thử `Database.Wblock` trên bản sao: lỏng → ngăn rỗng, chặt → đủ 28 đỉnh). Đặt `filters.TreatElementsAsHard = true` như lệnh XCLIP của AutoCAD — dùng

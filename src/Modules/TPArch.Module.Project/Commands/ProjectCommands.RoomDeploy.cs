@@ -648,6 +648,7 @@ namespace TPArch.Module.Project.Commands
         {
             RoomDeploy deploy = NewDeployCore(roomId);
             DeployMarkupRules.ApplyStyle(deploy.Markup, MarkupStyle());
+            LevelMarkSharing.Seed(deploy); // mẫu ký hiệu cos mặt cắt đang dùng của bản vẽ (trục cos / bộ khác — 07/12)
             return deploy;
         }
 

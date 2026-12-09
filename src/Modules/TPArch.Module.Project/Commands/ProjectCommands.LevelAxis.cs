@@ -92,9 +92,13 @@ namespace TPArch.Module.Project.Commands
                 Database db = doc.Database;
                 db.Run(tr =>
                 {
-                    var context = new LevelAxisContext(settings, project, LevelAxes.ReadLook(tr, db));
+                    var context = new LevelAxisContext(settings, project, LevelMarkSharing.LookForNewAxes(tr, db, out bool seeded)); // chưa lưu thiết lập → mẫu của bộ triển khai (07/12)
                     List<ObjectId> ids = drafts.Select(d => LevelAxes.Create(tr, db, context, d)).ToList();
                     LevelAxes.Register(tr, db, ids);
+                    if (seeded || context.LookChanged)
+                    {
+                        LevelAxes.WriteLook(tr, db, context.Look);
+                    }
                 });
 
                 string what = $"{drafts.Count} trục cos" + (hasLevels ? string.Empty : " (tầng mặc định ⚙ — cos riêng)");
@@ -138,6 +142,7 @@ namespace TPArch.Module.Project.Commands
                 bool levelsChanged = false;
                 string? error = null;
                 string? done = null;
+                var redrawnDeploys = new List<string>();
                 db.Run(tr =>
                 {
                     if (!(LevelAxes.TryRead(tr, tr.GetObject(id, OpenMode.ForRead)) is LevelAxis axis))
@@ -154,6 +159,7 @@ namespace TPArch.Module.Project.Commands
                     LevelAxes.AdoptCopy(tr, db, context, id, axis); // bản COPY → trục riêng của nó TRƯỚC (không đụng ký hiệu / chữ của bản gốc)
                     LevelAxes.Convert(tr, db, context, id, axis); // trục bản cũ → ký hiệu dùng chung (giữ ký hiệu ở đầu cũ)
                     bool allMarks = false;
+                    string? sharedTemplate = null; // mẫu vừa đổi → bộ triển khai + mặt cắt công trình theo (07/12, mục 31)
                     bool recreate = false; // người dùng vừa bấm bật ký hiệu → vẽ lại cả ký hiệu họ đã tự xóa
                     foreach (LevelAxisPatch patch in patches)
                     {
@@ -211,6 +217,7 @@ namespace TPArch.Module.Project.Commands
                             context.Look.Template = LevelMarkTemplates.Normalize(patch.Template); // chung mọi trục cos (mục 31)
                             context.LookChanged = true;
                             allMarks = true;
+                            sharedTemplate = context.Look.Template;
                         }
                         else if (patch.NameHidden != null)
                         {
@@ -292,7 +299,18 @@ namespace TPArch.Module.Project.Commands
                     {
                         LevelAxes.WriteLook(tr, db, context.Look);
                     }
+
+                    if (sharedTemplate != null)
+                    {
+                        redrawnDeploys.AddRange(LevelMarkSharing.ToDrawings(tr, db, settings, project, sharedTemplate)); // SAU khi ghi thiết lập chung: mặt cắt đọc mẫu từ đó
+                    }
                 });
+
+                DeploySheetSync.Sync(db, redrawnDeploys); // chỉ bộ vừa vẽ lại (khung dời tay của bộ khác không bị kéo về)
+                if (redrawnDeploys.Count > 0)
+                {
+                    ed.SetImpliedSelection(new[] { id }); // vẽ lại bộ triển khai làm mất vùng chọn → chọn lại trục đang sửa (như TPA_ROOM_DEPLOY_LEVEL)
+                }
 
                 if (levelsChanged)
                 {

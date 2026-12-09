@@ -4,7 +4,90 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (08/12): CHÉP BỘ TRIỂN KHAI SANG BẢN VẼ KHÁC** (nhánh `claude/chep-trien-khai`, PR #89, nền main 0.3.8; ảnh KIMTON — "copy bản vẽ triển khai, mặt bằng xref
+**Mới nhất (09/12): ĐÃ GỘP CHỒNG V VÀO MAIN** — người dùng muốn merge #83 → #88; nhánh `claude/v8-chu-thich` (chứa #83 → #87) được gộp `main` mới (đã có PR #89 chép bộ
+triển khai) — chỉ tài liệu xung đột (HANDOFF / plan / CHANGELOG / pitfalls / danh sách F), giữ cả hai bên; code tự gộp, test Core + build 2021 / 2025 chạy lại sau gộp. Merge PR #88
+→ #83 → #87 tự thành "merged". Các mục F chờ người dùng thử: 1438–1535 (chồng V) + 1560–1567 (chép bộ triển khai). Việc tiếp theo như mục V8a ngay dưới (**V8b** Tag — nhánh
+`claude/v8b-tag` đang làm dở trên máy người dùng, chưa commit).
+
+**(08/12): V8a — DIM QUÉT CHỌN** (nhánh `claude/v8-chu-thich`, PR #88 — XẾP CHỒNG trên `claude/v7c-block-tai-cho` PR #87 ← #86 ← #85 ← #84 ← #83: merge
+#83 → #84 → #85 → #86 → #87 → PR này; người dùng: "làm tiếp các kế hoạch V"). Người dùng chốt 5 câu cho cả chặng V8 (spec MỚI `docs/specs/project/annotate-free.md` — bảng
+V8-1 → V8-5): Dim = **quét chọn vùng**; sửa tường / cửa thì dim **tự theo, giữ chỗ sửa tay**; Tag = cả quét chọn lẫn bấm từng cái; mẫu ký hiệu bấm từ CAD = tool tự đoán, sửa
+trên panel; nét CAD chưa chuẩn hóa = dim được, tag gõ mã tay. **Đã làm V8a**: `TPA_DIM_AUTO` (nút đổi tên **Dim**) quét tường / cửa / cột / block tầng / nét CAD → dim 4 phía
+theo UCS, chạy trên bản vẽ trống (không lưới, không tầng), cùng luật xếp hàng đã duyệt (Core `AnnotationRules.FreeDimChains` dùng chung `SideRows`). Bộ dim = dim AutoCAD RỜI
+(XData `TPA_DIMSET`, sổ NOD `TPA_DIM_REGIONS`, Core `DimRegion` / `DimRegionRules`); tự theo qua `Services/DimRegionWatcher` → `TPA_DIM_SYNC_AUTO` (chỉ vẽ lại dim đổi, 2–30 ms;
+Ctrl+Z một lần lùi cả thao tác) + ⟳ chung; mini panel **Bộ dim** (`TPA_DIM_SET_EDIT`: 4 phía · Đồng bộ ǀ Riêng · Cập nhật · Xóa · ▸ Gốc). Mục 29: dời cả hình + dim giữ nguyên;
+ROTATE cả hình + dim → khung dim xoay theo, dim giữ; MIRROR / SCALE → dim giữ nguyên, bộ chuyển Riêng, báo ngắn (không vẽ bộ thứ hai). Mở / Trả block tầng không mất bộ dim; layer
+dim khóa vẫn cập nhật; chặn lúc REFEDIT / BEDIT. Hai agent soát (cad-api-reviewer, ui-reviewer) — đã sửa hết mục họ nêu. Test 2083, build 2021 + 2025. **AI đã chạy trong AutoCAD
+2021 thử riêng** (5 kịch bản script + LISP): dim tường / nét CAD, quét lại, U, chuỗi tự theo (dời tường, dim sửa tay, dim đã xóa, dời cả hình, U cả chuỗi), lưới 2 trục, UCS xoay
+30°, ⟳ sau sửa bằng LISP, ROTATE / MIRROR cả hình kèm dim, layer dim khóa. **CHƯA kiểm**: mọi phần WPF (mini panel Bộ dim + `TPA_DIM_SET_EDIT`, bấm dim → panel, Esc), cửa trên
+tường thật, cột, block tầng (Mở / Lưu / Trả), thay bộ dim cũ theo lưới, sửa bằng bảng Properties, REFEDIT, Ctrl+Y, lưu rồi mở lại → F 1507–1535. Giới hạn đã biết (spec "Kết quả
+V8a"): tường mới vẽ / tách BR1 không tự vào bộ (quét lại — gộp); xoay hình mà không xoay dim → dim theo phương cũ (đặt UCS rồi quét lại); đường tạo bộ dim theo lưới cũ
+(`CreateAnnotations(dims: true)`) hết được gọi, chưa xóa.
+**Việc tiếp theo**: **V8b** Tag (quét chọn + bấm từng cái + gõ mã tay cho nét CAD — spec annotate-free mục 2; kèm dọn nhánh dim cũ) → **V8c** mẫu ký hiệu bấm từ CAD + Ghi cos
+block mẫu chung → V9 → V2b. Còn chờ người dùng: PR #83 (cột đẩy cả cạnh viền hay chỉ phình chỗ cột); mẫu ký hiệu trục cos với mẫu triển khai có nên độc lập; V7c "bỏ phiên =
+Ctrl+Z, không có nút Hủy".
+
+**(07/12): V7c — BLOCK ĐỐI TÁC MỞ TẠI CHỖ** (nhánh `claude/v7c-block-tai-cho`, PR #87 — XẾP CHỒNG trên `claude/v7-chuan-hoa` PR #86 ← #85 ← #84 ← #83:
+merge #83 → #84 → #85 → #86 → #87; người dùng: "làm tiếp các kế hoạch V"). Theo V7-1 đã chốt (spec normalize mục 4, viết lại theo bản đã code): nút **Mở xref / block**
+(`TPA_XREF_NORMALIZE`) bấm trúng block thường → `TPA_BLOCK_OPEN`: block thành block nhóm loại "đối tác" (`GroupBlockGroups.Partner`, không tầng / lưới, GIỮ TÊN), nội dung về
+Model ở toạ độ thật (Cad `PartnerBlockSpaces`, dùng lại `GroupBlockSpaces`); bấm Tường / Cửa / … như nét CAD; **✓ Xong** ở đầu palette (`TPA_BLOCK_DONE`) → đối tượng cũ + thứ
+sinh trong phiên nằm trong vùng block về lại block (Core `PartnerBlockRules`). **Bỏ phiên = Ctrl+Z** (AI đổi so với bản nháp "Hủy tự hoàn tác" — mục 29 cấm tool tự undo; cần
+người dùng biết). Mở / Xong mỗi việc MỘT bước UNDO (lệnh ghi là lệnh thường; lệnh Session chỉ `EditSync.SendFollowUp`). Block đối tác đứng ngoài mọi đường block tầng
+(`GroupBlockPacker.Levels`). **Sửa kèm**: từ khóa `L Làm lại` của 5 bước chuẩn hóa không chạy từ X2 (L = "Last" của AutoCAD) → `X Xóa layer`; `GroupBlockSpaces` giữ thứ tự
+trên / dưới khi chuyển đối tượng (`SetRelativeDrawOrder` — cả block tầng). Test 2054, build 2021 + 2025. **AI đã chạy trong AutoCAD 2021 thử riêng** (script + LISP, bản vẽ trắng,
+thư mục tạm — cách làm ở pitfalls 07/12): mở / Tường / Cửa / Xong / mở lại / các ca từ chối / xóa bản chèn nguồn / một U cho Mở, một U cho Xong (cả đường qua nút); kèm bước
+Tường + Cửa của V7a / V7b. **CHƯA kiểm**: mọi phần WPF (thanh đầu palette, gợi ý "Mở", mini panel Nhóm cửa), bấm chuột thật, triển khai phòng trên block đã chuẩn hóa, chọn xuyên
+block tự mở, Nét thấy / Cột / Trục trong block → F 1489–1506 (+ F 1463–1488 của V7a / V7b). Để sau: nét đối tác chưa chuẩn hóa trong block lên hình triển khai; block xoay / tỷ
+lệ / lật / động / có thuộc tính / lồng (hiện: báo, EXPLODE rồi chuẩn hóa nét CAD).
+**Việc tiếp theo**: **V8** chú thích (Cos / Dim / Tag / Ký hiệu, thư viện pick mẫu CAD) → V9 → V2b — mỗi chặng hỏi người dùng từng câu trước khi viết spec.
+
+**(07/12): V7a + V7b — CHUẨN HÓA MỞ RỘNG** (nhánh `claude/v7-chuan-hoa`, PR #86 — XẾP CHỒNG trên `claude/v5-template-du-an` PR #85 ← #84 ← #83: merge #83 → #84 → #85 → #86;
+người dùng: "làm tiếp các kế hoạch V"). Người dùng chốt 4 câu (spec MỚI `docs/specs/project/normalize.md` — bảng V7-1 → V7-3b, lời gốc ở đầu file): block đối tác = tool tự mở tại
+chỗ; MỌI bước chuẩn hóa cùng nhịp "click nét để hút layer → quét chọn → chỉ đối tượng trong vùng quét đúng layer"; bước Cửa xử lý đa dạng nhất (cửa block + cửa nét rời, cùng hình
+khác mã); hỏi thông số nhóm bằng mini panel + bấm một cửa thì cả nhóm có viền nét đứt cam + nhãn ảo "mã · kích thước" + quét để thêm / bớt cửa. **Đã làm V7a**: 5 lệnh
+`TPA_XREF_WALLS / _DOORS / _SEEN / _COLUMNS / _GRID` hỏi quét chọn sau khi hút layer (Cad `Interop/NormalizeScope`, Core `NormalizeLayers`; T = tất cả), chạy thẳng trên nét CAD
+của bản vẽ thường; nhóm Chuẩn hóa trên tab Vẽ còn 7 icon; thanh "Đang chuẩn hóa" ở đầu palette (✓ Xong · Dọn ngoài vùng · ✕ Hủy — `Views/NormalizeBar`, style chung
+`Tpa.HeaderChip`); `TPA_XREF_SCOPE` chỉ chạy trong tab xref của phiên (lệnh xóa nét). **Đã làm V7b**: bước Cửa viết lại (`WallCommands.FromPartnerDoors`) — ứng viên = bản chèn block
++ cụm nét rời sát nhau ≤ 50 mm (Core `XrefDoorClusters`), tự chia nhóm theo mẫu + bề rộng + bề sâu, thông số từ sổ mẫu (Core `XrefDoorGroups`: Build / Toggle / SetKind / SetSize /
+SetCode / Resolve / Remember), duyệt bằng GetPoint (bấm cửa = chọn nhóm; bấm chỗ trống rồi quét = thêm / bớt; B bỏ qua; Enter nhận) + mini panel `DoorGroupPanelHost` (đổi ô chạy
+ngay trong lúc lệnh đứng ở lời nhắc — chỉ đổi dữ liệu nhóm + hình tạm). Test 2026, build 2021 + 2025. **CHƯA chạy trong AutoCAD** (AutoCAD của người dùng mở suốt phiên) — F 1463–1488;
+chỗ dễ sai nhất cần người dùng thử: nút Nhận trên panel (gửi từ khóa `_Accept` vào lời nhắc), gõ số trong ô panel lúc lệnh đang chờ, chữ nhãn ảo (MText hình tạm).
+**Việc tiếp theo**: **V7c** block mở tại chỗ (spec normalize mục 4 — hướng đã tìm hiểu: "nhận" block đối tác thành block nhóm loại riêng rồi dùng lại `GroupBlockSpaces.Open` /
+đóng; phải loại block này khỏi các đường theo tầng: `GroupBlockPacker.EditingLevels` / `Unpack`, gợi ý "Block tầng · Sửa", `TPA_GROUP_EDIT / _SAVE`; Hủy = Ctrl+Z thay vì tự hoàn
+tác; kiểm phần ghi bản vẽ bằng accoreconsole trên bản sao) → V8 → V9 → V2b (mỗi chặng hỏi người dùng từng câu trước).
+
+**(07/12): V5 — TEMPLATE DỰ ÁN** (nhánh `claude/v5-template-du-an`, PR #85 — XẾP CHỒNG trên `claude/truc-cos-dong-bo` PR #84 ← PR #83: merge #83 → #84 → V5;
+người dùng: "làm tiếp các kế hoạch V"). Người dùng chốt 4 câu (spec free-drawing mục "V5" — bảng V5-1 → V5-4 + phần AI tự chốt + "Kết quả V5"): template nằm TRÊN MÁY, danh sách trên
+tab Dự án (bấm tên → bảng tick nhóm → Nạp); nhóm thứ 8 "Bảng cao độ" bỏ tick sẵn; kiểu trùng mã lấy template, kiểu khác của bản vẽ giữ; thư viện trên máy đi theo nhóm, chỉ THÊM.
+Đã làm: Core `Project/ProjectTemplates` (8 nhóm, danh sách bản ghi ĐÓNG — bản ghi riêng từng file / thông tin dự án / lưới không vào template; gộp theo mã; `Defaults` = Gốc; bản sao
+lưu khôi phục đúng), thẻ **Template dự án** trên tab Dự án (Lưu / Nhập / Gốc, danh sách + icon Xuất / Xóa, dòng "Trước lần nạp"), bảng tick `TemplateGroupsDialog`, lệnh
+`TPA_TEMPLATE_SAVE` + `TPA_PROJECT_IMPORT / _EXPORT / _RESET` (giữ tên; file .tpaproj cũ vẫn nhập được). Nạp KHÔNG vẽ lại, chỉ ghi bản ghi đổi trong một giao dịch, tự sao lưu trước.
+Test 2005, build 2021 + 2025. **CHƯA chạy trong AutoCAD** (bảng giữa màn hình + hộp chọn file không chạy được bằng script) — F 1450–1462. Để sau: phím tắt / thói quen cá nhân không
+còn đi theo file; mẫu ký hiệu gắn dự án (`LevelMarkerBlock`, `SectionCutBlock`) chưa theo template; bản sao lưu cũ không tự dọn.
+**Việc tiếp theo (chặng V còn lại, mỗi chặng hỏi người dùng từng câu trước khi viết spec):** V7 chuẩn hóa mở rộng (xref / block / nét CAD — câu còn mở: block sửa bằng BEDIT hay
+REFEDIT) → V8 chú thích (Cos / Dim / Tag / Ký hiệu, thư viện pick mẫu CAD) → V9 Thống kê / Xuất bản (khung tên lấy thông tin dự án) / Đối tác; V2b từ khóa `[Lưới/Nét]` (chờ thử chữ
+có dấu trong AutoCAD). Còn chờ người dùng trả lời: PR #83 cột đẩy CẢ cạnh viền hay chỉ phình quanh cột; mẫu ký hiệu trục cos và mẫu của bộ triển khai chung hay độc lập.
+
+**(07/12): TRỤC COS ĐỒNG BỘ MỌI NƠI** (nhánh `claude/truc-cos-dong-bo`, PR #84 — XẾP CHỒNG trên `claude/vien-bao-cot` PR #83: merge #83 trước; ảnh mini panel
+Trục cos "khi đổi mẫu thì báo lỗi sửa" + "chưa chuẩn hóa layer"; lời người dùng: "fix lỗi sau đó đồng bộ về mọi mặt trục cote này với trục cote triển khai phòng nhanh và toàn bộ
+tool liên quan tới trục cote"). **Gốc lỗi** (tái hiện trong AutoCAD thử riêng): thuộc tính đã xóa còn trong `AttributeCollection` → `eWasErased` ở lần sửa / đồng bộ kế sau khi đổi
+mẫu → `ToolBlocks.LiveAttributes` / `SameAttributes` + test quét `AttributeLoopRepoTests` (bài học pitfalls 07/12). **Đồng bộ** (spec free-drawing "Trục cos đồng bộ mọi nơi", bảng so
+4 mặt): mọi nét trục cos kể cả ±0.000 một layer trục (`LevelAxisRules.LineRole`; nét ±0.000 bản cũ tự chuyển một lần khi sửa / ⟳ — `LevelAxis.LayerVersion`); MỘT mẫu ký hiệu cos cho
+cả bản vẽ, hai chiều (`Services/LevelMarkSharing`: panel trục cos ↔ mục "*" mọi bộ triển khai ↔ mặt cắt / mặt đứng công trình; bộ mới / trục đầu tiên lấy mẫu đang dùng); mặt cắt /
+mặt đứng công trình bỏ ▽ cũ + chữ tên rời, dùng block mẫu chung lồng trong khung. Test 1965, build 2021 + 2025. **AI đã chạy trong AutoCAD 2021 thử riêng** (script + bộ thử tạm, không
+đụng AutoCAD của người dùng): hết lỗi sau đổi mẫu / bật tắt ký hiệu / kéo grip; ±0.000 lên A_Grid; bản cũ chuyển layer khi ⟳; đổi mẫu ở trục cos → 8 ký hiệu mặt cắt phòng + mặt cắt công
+trình đổi theo; đổi ở ký hiệu cos của bộ → trục cos + mặt cắt công trình đổi theo; bộ mới lấy mẫu đang dùng. Chưa kiểm bằng tay (bấm panel thật, Ctrl+Z, nhìn hình) — F 1442–1449.
+Để sau: Ghi cos mặt bằng `TPA_LEVELMARK` chưa dùng block mẫu chung; ký hiệu cos trong khung mặt cắt công trình chưa có mini panel riêng; bản vẽ đang lệch mẫu từ trước không tự gộp
+(lần đổi mẫu kế tiếp sẽ gộp). Thấy nhưng KHÔNG sửa (ngoài phạm vi): mỗi lần đóng AutoCAD log ghi "Lỗi khi dừng module walls" (`TransientPreview.Clear` lúc Terminate).
+
+**(07/12): VIỀN BAO TRỌN CỘT** (nhánh `claude/vien-bao-cot`, PR #83, nền main sau PR #82 + bản 0.3.8; ảnh MẶT BẰNG PHÒNG P4 file KIMTON_T3 "sửa lỗi viền
+bao"). Gốc: cạnh phòng chạy dọc mặt CỘT không có tường → nới 0 → viền bẻ vào cắt ngang cột (lần sửa thứ hai về viền gặp cột → sửa mọi ca, bảng ở spec room-deploy "Ghi chú ảnh
+thử 06/12"). Core `DeployWallFaces` nhận khối cột (+ tường vùng tự do đã giáp cạnh đo theo hình thật), `DeployMarkupRules.Cover` (bảo đảm cuối: cột giáp phòng nằm trọn trong viền, dời cả cạnh),
+`RoomDeployRules.WallFaces` = một chỗ gom cho hình triển khai + nét đứt mặt bằng gốc; dấu `|vien0612` chỉ cho bộ có cột quanh phòng. Đã chạy lõi trên dữ liệu thật 4 phòng của
+KIMTON_T3 (đọc bản sao bằng accoreconsole): P4 ra tứ giác sạch, P2 hết cắt cột (cạnh trên dời ra 149), P1 / P3 lệch ≤ 18 mm. `cad-api-reviewer` đã soát (sửa: tường vùng tự do dài không kéo viền, nếp gập ngược, trần 1500 mm cho khối). Test 1954, build 2021 + 2025; chưa chạy AutoCAD
+(AutoCAD của người dùng đang mở) — F 1438–1441.
+
+**(08/12): CHÉP BỘ TRIỂN KHAI SANG BẢN VẼ KHÁC** (nhánh `claude/chep-trien-khai`, PR #89, nền main 0.3.8; ảnh KIMTON — "copy bản vẽ triển khai, mặt bằng xref
 → bung XCLIP, bản vẽ nhảy lung tung"). Gốc 1: ngăn `ACAD_FILTER` liên kết lỏng → Ctrl+C bỏ khung cắt; nay chặt (`ClipFilters`, file cũ nâng khi ⟳ / lần đồng bộ đầu phiên).
 Gốc 2: neo dán sang mang toạ độ + handle bản vẽ cũ → đồng bộ vẽ lại sai chỗ, dời nhầm khung; nay bộ vừa dán được nhận đúng chỗ, không vẽ lại (`AdoptPasted`, Core
 `DeployCopies.Rebase`); file chưa nâng → vẽ lại tại chỗ dán. Đã thử AutoCAD 2021 thử riêng (bản cũ tái hiện lỗi, bản sửa đạt) — spec room-deploy "Chép bộ triển khai sang bản vẽ
@@ -12,7 +95,7 @@ khác". Lượt 2 (09/12): phòng dán cùng — bộ triển khai đọc phòng
 dời theo (Core `RoomRules.MapPose`). Test 1945, build 2021 + 2025, AutoCAD 2021 thử riêng chạy lại 2 kịch bản đạt; chờ người dùng F 1560–1567. Nhánh V8b `claude/v8b-tag` (chưa commit
 trên máy) không đụng tới.
 
-**(06/12): KÝ HIỆU TRỤC COS HAI ĐẦU + GIÓNG** (nhánh `claude/truc-cos-ky-hieu`, nền main sau PR #81; ảnh trục cos). Người dùng chốt 3 câu (spec free-drawing
+**(06/12): KÝ HIỆU TRỤC COS HAI ĐẦU + GIÓNG** (nhánh `claude/truc-cos-ky-hieu`, PR #82, nền main sau PR #81; ảnh trục cos). Người dùng chốt 3 câu (spec free-drawing
 câu V4-4b + "Ký hiệu trục cos hai đầu + gióng"): ký hiệu = CÙNG block cos triển khai (`LevelMarkTemplates`, COS + TEN, tên dưới vạch, bỏ chữ tên rời); hai đầu bật / tắt theo
 phía cho mọi trục cos (Core `LevelAxisMarks`, NOD `TPA_LEVEL_AXIS_LOOK`) + "Riêng" từng trục; trục mới chỉ đầu trái; kéo grip đầu → các đầu thẳng hàng chạy theo (`LevelAxisAlignment`,
 EditSync `TrackCurves` + `TPA_LEVEL_AXIS_SYNC_AUTO`), khóa gióng / tick lại = về hàng, nét đứt gióng khi chọn. Trục bản cũ tự chuyển khi sửa / ⟳ (giữ ký hiệu đầu phải). Test 1940,
