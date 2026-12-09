@@ -212,3 +212,14 @@
   truyền được biểu thức LISP: `(ssadd ename)`, `(ssget "X" …)`, hoặc hàm tự viết trả selection set — KHÔNG dùng `(ssget "_C" …)` cho đối tượng nhỏ (ô chọn theo màn hình, sót
   dim nhỏ khi zoom xa). `TPA_GRID_PLACE` + Enter + `_non 0,0` đặt được lưới mẫu đầu tiên của người dùng (chỉ đọc). `TPA_WALL_FROMCURVE` + `(ssget "X" '((8 . "LAYER")))` + Enter
   tạo tường từ nét. Sửa không qua lệnh để thử đường ⟳: `(entmod …)`.
+- 2026-12-08 — Khung cắt (XCLIP) tự gắn bằng .NET: ngăn `ACAD_FILTER` tạo bằng `new DBDictionary()` mặc định liên kết LỎNG (`TreatElementsAsHard = false`, DXF 280 = 0) →
+  COPY trong cùng bản vẽ (deep clone) vẫn chép bộ lọc nhưng Ctrl+C / Ctrl+V sang bản vẽ khác và WBLOCK (wblock clone) BỎ bộ lọc `SPATIAL` → bản chèn dán sang hiện cả bản vẽ
+  (thử `Database.Wblock` trên bản sao: lỏng → ngăn rỗng, chặt → đủ 28 đỉnh). Đặt `filters.TreatElementsAsHard = true` như lệnh XCLIP của AutoCAD — dùng
+  `TPArch.Cad.AutoCAD.ClipFilters.Attach`; dấu vết mất khung = ngăn `ACAD_FILTER` còn mà thiếu `SPATIAL` (`ClipFilters.IsLost`).
+- 2026-12-08 — Dán (PASTECLIP / INSERT tách rời) đối tượng tool từ bản vẽ khác: dữ liệu JSON trong đối tượng vẫn mang TOẠ ĐỘ + HANDLE của bản vẽ cũ (handle cũ có thể trỏ tới
+  đối tượng KHÁC của bản vẽ đích); vân tay có handle (mũi tên `Leader.Dimldrblk`, `MLeader.ArrowSymbolId`) đổi. Nhận lại = dời dữ liệu theo độ dời của neo + ánh xạ handle
+  cũ → đối tượng dán cùng, KHÔNG tin handle cũ (mẫu `ViewRenderer.AdoptPasted`).
+- 2026-12-08 — AI thử bằng script AutoCAD: `(setvar "FILEDIA" 0)`, `LOGFILEPATH`, `SDI` được AutoCAD LƯU vào hồ sơ trên máy (`FixedProfile\General Configuration\FileDialog`,
+  `Profiles\<<Unnamed Profile>>\Editor Configuration\LogFilePath`, `Drawing Window\SDIMode`) — kể cả khi AutoCAD thử bị đóng ngang → AutoCAD của người dùng mở sau bị đổi.
+  Tránh đặt các biến này; nếu đặt, trả lại trong registry sau lần chạy. COPYCLIP trong script ghi đè clipboard của người dùng — thử dán bằng WBLOCK + `-INSERT "*file"`.
+  `(command "_.EXPLODE" …)` ngay sau `-INSERT` khối có xref cắt trong bản vẽ chưa lưu làm AutoCAD 2021 văng (Access Violation, cả khi không nạp TP-Arch) — chèn tách rời `*` thay.

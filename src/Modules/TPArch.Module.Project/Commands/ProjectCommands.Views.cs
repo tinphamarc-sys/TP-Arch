@@ -554,6 +554,12 @@ namespace TPArch.Module.Project.Commands
                 DeployBeams.EnsureAll(db, project, warnings); // 24/11: tầng của bộ triển khai chưa có dầm → dầm theo trục lưới (mỗi bộ một lần)
                 (int plans, int marks) = db.Run(tr => ViewUpdater.UpdateAll(tr, db, project, settings, warnings));
                 DeploySheetSync.Sync(db); // khung tên của bộ triển khai đi theo khổ / tỷ lệ mới (B6)
+                int clips = db.Run(tr => ClipFilters.Harden(tr, db)); // khung cắt bản vẽ cũ → liên kết chặt: chép sang bản vẽ khác không mất khung cắt (08/12)
+                if (clips > 0)
+                {
+                    ProjectRuntime.Logger?.Info($"⟳: nâng {clips} khung cắt (XCLIP) sang liên kết chặt.");
+                }
+
                 ed.WriteMessage($"\nTP-Arch: đã cập nhật {plans} khung nhìn (mặt bằng / trích đoạn), {marks} ký hiệu cos theo khung công trình.");
                 TPArch.UI.Feedback.Toasts.Success($"Đã cập nhật {plans} khung nhìn, {marks} cos", "refresh");
                 PrintWarnings(ed, warnings);

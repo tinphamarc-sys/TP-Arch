@@ -4,7 +4,12 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (08/12): V8a — DIM QUÉT CHỌN** (nhánh `claude/v8-chu-thich`, PR #88 — XẾP CHỒNG trên `claude/v7c-block-tai-cho` PR #87 ← #86 ← #85 ← #84 ← #83: merge
+**Mới nhất (09/12): ĐÃ GỘP CHỒNG V VÀO MAIN** — người dùng muốn merge #83 → #88; nhánh `claude/v8-chu-thich` (chứa #83 → #87) được gộp `main` mới (đã có PR #89 chép bộ
+triển khai) — chỉ tài liệu xung đột (HANDOFF / plan / CHANGELOG / pitfalls / danh sách F), giữ cả hai bên; code tự gộp, test Core + build 2021 / 2025 chạy lại sau gộp. Merge PR #88
+→ #83 → #87 tự thành "merged". Các mục F chờ người dùng thử: 1438–1535 (chồng V) + 1560–1567 (chép bộ triển khai). Việc tiếp theo như mục V8a ngay dưới (**V8b** Tag — nhánh
+`claude/v8b-tag` đang làm dở trên máy người dùng, chưa commit).
+
+**(08/12): V8a — DIM QUÉT CHỌN** (nhánh `claude/v8-chu-thich`, PR #88 — XẾP CHỒNG trên `claude/v7c-block-tai-cho` PR #87 ← #86 ← #85 ← #84 ← #83: merge
 #83 → #84 → #85 → #86 → #87 → PR này; người dùng: "làm tiếp các kế hoạch V"). Người dùng chốt 5 câu cho cả chặng V8 (spec MỚI `docs/specs/project/annotate-free.md` — bảng
 V8-1 → V8-5): Dim = **quét chọn vùng**; sửa tường / cửa thì dim **tự theo, giữ chỗ sửa tay**; Tag = cả quét chọn lẫn bấm từng cái; mẫu ký hiệu bấm từ CAD = tool tự đoán, sửa
 trên panel; nét CAD chưa chuẩn hóa = dim được, tag gõ mã tay. **Đã làm V8a**: `TPA_DIM_AUTO` (nút đổi tên **Dim**) quét tường / cửa / cột / block tầng / nét CAD → dim 4 phía
@@ -81,6 +86,14 @@ thử 06/12"). Core `DeployWallFaces` nhận khối cột (+ tường vùng tự
 `RoomDeployRules.WallFaces` = một chỗ gom cho hình triển khai + nét đứt mặt bằng gốc; dấu `|vien0612` chỉ cho bộ có cột quanh phòng. Đã chạy lõi trên dữ liệu thật 4 phòng của
 KIMTON_T3 (đọc bản sao bằng accoreconsole): P4 ra tứ giác sạch, P2 hết cắt cột (cạnh trên dời ra 149), P1 / P3 lệch ≤ 18 mm. `cad-api-reviewer` đã soát (sửa: tường vùng tự do dài không kéo viền, nếp gập ngược, trần 1500 mm cho khối). Test 1954, build 2021 + 2025; chưa chạy AutoCAD
 (AutoCAD của người dùng đang mở) — F 1438–1441.
+
+**(08/12): CHÉP BỘ TRIỂN KHAI SANG BẢN VẼ KHÁC** (nhánh `claude/chep-trien-khai`, PR #89, nền main 0.3.8; ảnh KIMTON — "copy bản vẽ triển khai, mặt bằng xref
+→ bung XCLIP, bản vẽ nhảy lung tung"). Gốc 1: ngăn `ACAD_FILTER` liên kết lỏng → Ctrl+C bỏ khung cắt; nay chặt (`ClipFilters`, file cũ nâng khi ⟳ / lần đồng bộ đầu phiên).
+Gốc 2: neo dán sang mang toạ độ + handle bản vẽ cũ → đồng bộ vẽ lại sai chỗ, dời nhầm khung; nay bộ vừa dán được nhận đúng chỗ, không vẽ lại (`AdoptPasted`, Core
+`DeployCopies.Rebase`); file chưa nâng → vẽ lại tại chỗ dán. Đã thử AutoCAD 2021 thử riêng (bản cũ tái hiện lỗi, bản sửa đạt) — spec room-deploy "Chép bộ triển khai sang bản vẽ
+khác". Lượt 2 (09/12): phòng dán cùng — bộ triển khai đọc phòng theo chỗ tag (`RoomPose`, dùng chung module Nội thất), tag chép / dán → nét len / phào / trần
+dời theo (Core `RoomRules.MapPose`). Test 1945, build 2021 + 2025, AutoCAD 2021 thử riêng chạy lại 2 kịch bản đạt; chờ người dùng F 1560–1567. Nhánh V8b `claude/v8b-tag` (chưa commit
+trên máy) không đụng tới.
 
 **(06/12): KÝ HIỆU TRỤC COS HAI ĐẦU + GIÓNG** (nhánh `claude/truc-cos-ky-hieu`, PR #82, nền main sau PR #81; ảnh trục cos). Người dùng chốt 3 câu (spec free-drawing
 câu V4-4b + "Ký hiệu trục cos hai đầu + gióng"): ký hiệu = CÙNG block cos triển khai (`LevelMarkTemplates`, COS + TEN, tên dưới vạch, bỏ chữ tên rời); hai đầu bật / tắt theo

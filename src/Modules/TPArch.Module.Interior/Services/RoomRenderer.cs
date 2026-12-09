@@ -383,12 +383,6 @@ namespace TPArch.Module.Interior.Services
             return db.CurrentSpaceId == SymbolUtilityServices.GetBlockModelSpaceId(db) ? own.Concat(XrefModels.Walls(tr, db)) : own;
         }
 
-        internal static Vector2 Apply(Vector2 p, Matrix3d transform)
-        {
-            Point3d q = new Point3d(p.X, p.Y, 0).TransformBy(transform);
-            return new Vector2(q.X, q.Y);
-        }
-
         /// <summary>
         /// Block tag phòng dùng chung theo cỡ chữ + layer (tag v2, 25/11): tên (đậm, Arial Bold) + diện tích HIỆN căn giữa quanh gốc (= điểm tag) + thông số ẩn (cos
         /// sàn là thuộc tính ẩn — cos mặt bằng là ký hiệu riêng). Chữ trên layer chữ chuẩn (cùng tag của bộ triển khai), hệ số rộng 0,8. Ô chữ kéo grip được (mục 29).
@@ -497,25 +491,7 @@ namespace TPArch.Module.Interior.Services
                 return null;
             }
 
-            // Tag mới (I6): block TPA_PHONG_… đặt tại điểm tag → biến đổi tính từ tư thế lúc vẽ (dời tới điểm tag). Tag cũ: block *U tại gốc.
-            Matrix3d transform = reference.BlockTransform;
-            var block = (BlockTableRecord)tr.GetObject(TPArch.Cad.AutoCAD.Interop.ToolBlocks.DefinitionOf(reference), OpenMode.ForRead);
-            if (TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(block.Name, InteriorObjects.RoomPrefix))
-            {
-                transform = transform * Matrix3d.Displacement(new Vector3d(-room.LabelX, -room.LabelY, 0));
-            }
-
-            if (!transform.IsEqualTo(Matrix3d.Identity))
-            {
-                room.Label = RoomRenderer.Apply(room.Label, transform);
-                List<Vector2> points = room.Points.Select(p => RoomRenderer.Apply(p, transform)).ToList();
-                if (points.Count >= 3)
-                {
-                    RoomRules.SetBoundary(room, points);
-                }
-            }
-
-            return room;
+            return RoomPose.Apply(tr, reference, room); // tag dời / dán chưa ghi lại → phòng theo chỗ tag (dùng chung với bộ triển khai)
         }
 
         public static RoomItem? TryRead(Transaction tr, ObjectId id)

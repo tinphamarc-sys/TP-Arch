@@ -216,5 +216,40 @@ namespace TPArch.Core.Tests.Interior
             Assert.Equal(80, back.FloorFinishThickness);
             Assert.Equal(12, back.CeilingThickness);
         }
+
+        [Fact]
+        public void MapPose_Pasted_Room_Moves_Label_Boundary_And_Features()
+        {
+            var square = new[] { new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, 1000), new Vector2(0, 1000) };
+            Room room = RoomRules.Create(square, new Vector2(500, 500), "P1", "WC");
+            room.SkirtingRuns = new List<TPArch.Core.Project.RoomRun> { new TPArch.Core.Project.RoomRun(new Vector2(0, 0), new Vector2(1000, 0)) };
+            room.CeilingZones = new List<TPArch.Core.Project.CeilingZone> { new TPArch.Core.Project.CeilingZone(square, 100, cove: false) };
+            room.LedLines = new List<TPArch.Core.Project.CeilingLine> { new TPArch.Core.Project.CeilingLine(new[] { new Vector2(100, 100), new Vector2(900, 100) }) };
+            var delta = new Vector2(-18144, -216966);
+
+            RoomRules.MapPose(room, p => p + delta, features: true);
+
+            Assert.Equal(new Vector2(500, 500) + delta, room.Label);
+            Assert.Contains(room.Points, p => p == new Vector2(0, 0) + delta);
+            Assert.Equal(new Vector2(1000, 0) + delta, room.SkirtingRuns![0].B);
+            Assert.Equal(square[2] + delta, room.CeilingZones![0].Points[2]);
+            Assert.False(room.CeilingZones[0].Cove);
+            Assert.Equal(new Vector2(900, 100) + delta, room.LedLines![0].Points[1]);
+            Assert.Null(room.CorniceRuns);
+        }
+
+        [Fact]
+        public void MapPose_Tag_Only_Keeps_Features()
+        {
+            var square = new[] { new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, 1000), new Vector2(0, 1000) };
+            Room room = RoomRules.Create(square, new Vector2(500, 500), "P1", "WC");
+            room.SkirtingRuns = new List<TPArch.Core.Project.RoomRun> { new TPArch.Core.Project.RoomRun(new Vector2(0, 0), new Vector2(1000, 0)) };
+
+            RoomRules.MapPose(room, p => p + new Vector2(200, 0), features: false);
+
+            Assert.Equal(new Vector2(700, 500), room.Label);
+            Assert.Contains(room.Points, p => p == new Vector2(200, 0));
+            Assert.Equal(new Vector2(1000, 0), room.SkirtingRuns![0].B);
+        }
     }
 }

@@ -18,6 +18,9 @@
 - **Trục cos đồng bộ mọi nơi**: nét ±0.000 nay cùng layer trục với các tầng khác (bản vẽ cũ tự chuyển khi ⟳); ký hiệu cos trên mặt cắt / mặt đứng công trình dùng chung ký hiệu với trục cos và mặt cắt phòng.
 - Một **mẫu ký hiệu cos** cho cả bản vẽ: đổi Tam giác / Tròn chia 4 ở trục cos hoặc ở ký hiệu cos của mặt cắt phòng → trục cos, mọi bộ triển khai, mặt cắt công trình cùng đổi (ký hiệu đang "Riêng" giữ nguyên).
 - Sửa: **viền bao mặt bằng phòng** (và nét đứt bao phòng trên mặt bằng tổng) cắt ngang cột khi phòng giáp cột — nay viền bao trọn mọi cột giáp phòng, cách cột bằng "Cách tường", vẫn là nét thẳng sạch (tường xiên gặp cột góc ra một nét thẳng). Bộ đã triển khai tự sửa viền khi bấm ⟳; viền bạn đã kéo tay thì giữ nguyên.
+- Chép (Ctrl+C / Ctrl+V) bộ triển khai phòng sang bản vẽ khác: mặt bằng xref trong khung giữ nguyên khung cắt (không bung XCLIP), hình và khung tên nằm đúng chỗ dán, không nhảy lung tung, khung tên có sẵn của bản vẽ đích đứng yên.
+- File làm trước bản này: bấm ⟳ một lần trước khi chép; nếu quên, bộ vừa dán tự vẽ lại tại chỗ dán để có lại khung cắt.
+- Chép cả phòng sang chỗ khác / bản vẽ khác: nét len, phào, trần của phòng đi theo phòng; bộ triển khai vẽ lại đúng phòng ở chỗ mới.
 
 ## 0.3.8 — 2026-12-07
 - **Trục cos** dùng chung ký hiệu cos với triển khai (tam giác / tròn chia 4, tên nằm dưới vạch trong ký hiệu); trục mới có ký hiệu ở đầu trái. Mini panel: tick "Trái" / "Phải" = bật / tắt ký hiệu mọi trục cos cùng phía ("Riêng" trong ▸ Nâng cao cho từng trục), đổi mẫu, ẩn / hiện tên.

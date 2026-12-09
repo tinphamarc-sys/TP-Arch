@@ -380,7 +380,7 @@ namespace TPArch.Module.Project.Services
 
             var definition = new SpatialFilterDefinition(points, Vector3d.ZAxis, 0.0, 0.0, 0.0, true);
             var filter = new SpatialFilter { Definition = definition };
-            AttachFilter(nested, filter);
+            ClipFilters.Attach(_tr, nested, filter); // ngăn ACAD_FILTER liên kết chặt: Ctrl+C / Ctrl+V sang bản vẽ khác không mất khung cắt (08/12)
         }
 
         /// <summary>
@@ -400,30 +400,6 @@ namespace TPArch.Module.Project.Services
                 reference.Erase();
                 return (Entity)_tr.GetObject(cloneId, OpenMode.ForWrite);
             }
-        }
-
-        private void AttachFilter(BlockReference nested, SpatialFilter filter)
-        {
-            if (nested.ExtensionDictionary.IsNull)
-            {
-                nested.CreateExtensionDictionary();
-            }
-
-            var extension = (DBDictionary)_tr.GetObject(nested.ExtensionDictionary, OpenMode.ForWrite);
-            DBDictionary filters;
-            if (extension.Contains("ACAD_FILTER"))
-            {
-                filters = (DBDictionary)_tr.GetObject(extension.GetAt("ACAD_FILTER"), OpenMode.ForWrite);
-            }
-            else
-            {
-                filters = new DBDictionary();
-                extension.SetAt("ACAD_FILTER", filters);
-                _tr.AddNewlyCreatedDBObject(filters, true);
-            }
-
-            filters.SetAt("SPATIAL", filter);
-            _tr.AddNewlyCreatedDBObject(filter, true);
         }
 
         /// <summary>Xóa nội dung khung trích đoạn, kể cả block ẩn danh chứa nét chép cũ.</summary>

@@ -108,29 +108,45 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Vân tay hình học hiện tại (để biết người dùng đã sửa tay chưa).</summary>
-        public static string Fingerprint(Entity entity)
+        public static string Fingerprint(Entity entity) => Fingerprint(entity, Vector2.Zero);
+
+        /// <summary>
+        /// Vân tay của <paramref name="entity"/> như khi nằm lùi <paramref name="shift"/> (mọi toạ độ trừ <paramref name="shift"/>) — bộ vừa dán sang chỗ khác (08/12): so với vân tay lúc
+        /// vẽ để biết nét nào đã sửa tay trước khi chép.
+        /// </summary>
+        public static string Fingerprint(Entity entity, Vector2 shift)
         {
             var numbers = new List<double>();
             string? text = null;
+            void Point(double x, double y)
+            {
+                numbers.Add(x - shift.X);
+                numbers.Add(y - shift.Y);
+            }
+
             switch (entity)
             {
                 case Line line:
-                    numbers.AddRange(new[] { line.StartPoint.X, line.StartPoint.Y, line.EndPoint.X, line.EndPoint.Y });
+                    Point(line.StartPoint.X, line.StartPoint.Y);
+                    Point(line.EndPoint.X, line.EndPoint.Y);
                     break;
                 case Circle circle:
-                    numbers.AddRange(new[] { circle.Center.X, circle.Center.Y, circle.Radius });
+                    Point(circle.Center.X, circle.Center.Y);
+                    numbers.Add(circle.Radius);
                     break;
                 case DBText dbText:
                     // Canh trái + chân dòng (chữ ghi chú cột trái): AutoCAD đặt bằng Position, AlignmentPoint không dùng → đọc Position (dời chữ = sửa tay).
                     Point3d textAt = dbText.HorizontalMode == TextHorizontalMode.TextLeft && dbText.VerticalMode == TextVerticalMode.TextBase ? dbText.Position : dbText.AlignmentPoint;
-                    numbers.AddRange(new[] { textAt.X, textAt.Y, dbText.Height, dbText.Rotation });
+                    Point(textAt.X, textAt.Y);
+                    numbers.AddRange(new[] { dbText.Height, dbText.Rotation });
                     text = dbText.TextString;
                     break;
                 case Polyline polyline:
                     for (int i = 0; i < polyline.NumberOfVertices; i++)
                     {
                         Point2d p = polyline.GetPoint2dAt(i);
-                        numbers.AddRange(new[] { p.X, p.Y, polyline.GetBulgeAt(i) });
+                        Point(p.X, p.Y);
+                        numbers.Add(polyline.GetBulgeAt(i));
                     }
 
                     break;
@@ -145,14 +161,14 @@ namespace TPArch.Module.Project.Services
                                 for (int i = 0; i < mleader.VerticesCount((int)line); i++)
                                 {
                                     Point3d p = mleader.GetVertex((int)line, i);
-                                    numbers.AddRange(new[] { p.X, p.Y });
+                                    Point(p.X, p.Y);
                                 }
                             }
                         }
 
                         if (mleader.ContentType == ContentType.MTextContent)
                         {
-                            numbers.AddRange(new[] { mleader.TextLocation.X, mleader.TextLocation.Y });
+                            Point(mleader.TextLocation.X, mleader.TextLocation.Y);
                             using (MText content = mleader.MText)
                             {
                                 text = content?.Text + "|" + mleader.ArrowSymbolId.Handle.ToString(); // sửa chữ ghi chú = sửa tay
@@ -169,18 +185,21 @@ namespace TPArch.Module.Project.Services
                     for (int i = 0; i < leader.NumVertices; i++)
                     {
                         Point3d p = leader.VertexAt(i);
-                        numbers.AddRange(new[] { p.X, p.Y });
+                        Point(p.X, p.Y);
                     }
 
                     numbers.AddRange(new[] { leader.Dimasz, leader.HasArrowHead ? 1.0 : 0.0 });
                     text = leader.DimensionStyleName + "|" + leader.Dimldrblk.Handle.ToString(); // đổi kiểu dim / đầu mũi tên bằng Properties = sửa tay → ⟳ giữ
                     break;
                 case RotatedDimension dim:
-                    numbers.AddRange(new[] { dim.XLine1Point.X, dim.XLine1Point.Y, dim.XLine2Point.X, dim.XLine2Point.Y, dim.DimLinePoint.X, dim.DimLinePoint.Y });
+                    Point(dim.XLine1Point.X, dim.XLine1Point.Y);
+                    Point(dim.XLine2Point.X, dim.XLine2Point.Y);
+                    Point(dim.DimLinePoint.X, dim.DimLinePoint.Y);
                     text = dim.DimensionText;
                     break;
                 case BlockReference reference:
-                    numbers.AddRange(new[] { reference.Position.X, reference.Position.Y, reference.Rotation, reference.ScaleFactors.X, reference.ScaleFactors.Y });
+                    Point(reference.Position.X, reference.Position.Y);
+                    numbers.AddRange(new[] { reference.Rotation, reference.ScaleFactors.X, reference.ScaleFactors.Y });
                     var values = new List<string>();
                     foreach (ObjectId attributeId in reference.AttributeCollection)
                     {
@@ -196,7 +215,8 @@ namespace TPArch.Module.Project.Services
                     try
                     {
                         Extents3d e = entity.GeometricExtents;
-                        numbers.AddRange(new[] { e.MinPoint.X, e.MinPoint.Y, e.MaxPoint.X, e.MaxPoint.Y });
+                        Point(e.MinPoint.X, e.MinPoint.Y);
+                        Point(e.MaxPoint.X, e.MaxPoint.Y);
                     }
                     catch (Autodesk.AutoCAD.Runtime.Exception)
                     {

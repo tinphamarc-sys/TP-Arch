@@ -14,7 +14,7 @@ Spec `docs/specs/interior/rooms.md` (R4a), `furniture.md` (R4b). Order = 14.
 - Core `TPArch.Core.Interior/Rooms.cs` (test `tests/TPArch.Core.Tests/Interior`): Room, RoomRules (FaceLines = hai mặt lõi tường, FindBoundary
   qua `Components.RegionFinder`, Create / SetBoundary, khối lượng, NextNumber, TagLines, gợi ý tên / hoàn thiện), RoomSchedule + Rules + Storage.
 - `Services/RoomRenderer`: BlockReference ở gốc, block `*U` CHỈ có tag (từ 25/11 tag v2: tên đậm + diện tích, cos là thuộc tính ẩn; cờ `TagHideName` / `TagHideArea` → Invisible, đọc ngược bằng `AdoptVisibility`); cos mặt bằng dưới tag = block cos riêng (`SyncLevelMark`, dữ liệu `tpa.roomcos`, Core `RoomLevelMarkRules`, handle trong `Room.LevelMarkHandle`; dọn mồ côi `EraseOrphanMarks` trong TPA_ROOM_UPDATE) (không vẽ biên — tránh chọn nhầm khi bấm mép tường).
-  `FaceLines(tr, db, levelId)` đọc envelope `tpa.wall` (không tham chiếu module Tường) + BlockTransform. `RoomReader` gộp MOVE vào tag + biên.
+  `FaceLines(tr, db, levelId)` đọc envelope `tpa.wall` (không tham chiếu module Tường) + BlockTransform. `RoomReader` gộp MOVE vào tag + biên qua `TPArch.Cad.AutoCAD.Interop.RoomPose` (dùng chung với module Triển khai; tag là bản chép / dán → cả nét len / phào / trần đi theo — Core `RoomRules.MapPose`, 09/12).
 - `RoomHighlight`: biên phòng đang chọn = transient (xanh, nét 0,5).
 - `RoomQuickPanelHost` (đặt: tên + hoàn thiện mặc định `InteriorRuntime.Defaults`; sửa: TPA_ROOM_QUICKEDIT), `RoomQuickPatch`.
 - `RoomWatchers`: chọn tag (chỉ phòng, không lẫn đối tượng TP-Arch khác) → panel; sau TPA_WALL_* có phòng → gửi TPA_ROOM_UPDATE (không echo).
