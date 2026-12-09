@@ -3,7 +3,16 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (09/12, khuya): SỬA LỖI BẤM CỬA XREF Ở FILE TỔNG** (nhánh `claude/cua-xref-bam`, XẾP CHỒNG trên `claude/bang-cua` PR #93 — merge #91 → #92 → #93 → PR này).
+**Mới nhất (10/12): CỬA TỰ DO — CHUẨN HÓA CỬA KHÔNG ĐỤNG TƯỜNG** (nhánh `claude/cua-tu-do`, XẾP CHỒNG trên `claude/cua-xref-bam` PR #94 — merge #91 → #92 → #93 →
+#94 → PR này). Người dùng (ảnh cửa trượt trong khe tường, chuẩn hóa xong "mất tường"; "CỬA TRƯỢT + XẾP" báo "không cửa nào nằm trên tường tool"): chuẩn hóa cửa nhận cả cửa không
+nằm trong tường = **cửa tự do**, NGHIÊM CẤM làm hỏng tường. 3 câu chốt → spec `project/normalize.md` mục 3b. Gốc "mất tường": `PlanDoors` gọi `BridgeGap` nối khe tường — đã
+bỏ. Cửa dọc + trọn trong thân một đoạn tường → khoét như cũ; còn lại → block cửa tool đứng riêng (Core `Walls/FreeDoors.cs`, dữ liệu `tpa.freedoor`, dựng hình qua "tường mang ảo"
+trong bộ nhớ = đúng bộ dựng cửa trên tường); mini panel Cửa (không grip dọc tường), đổi kiểu / mẫu, Tag cửa, bảng cửa (hình + bảng) đếm được; MOVE / ROTATE / COPY tự do. Test
+2148, build 2021 + 2025, cad-api-reviewer đã sửa hết. **AI đã chạy AutoCAD 2021 thử riêng**: tường trước / sau giống hệt, 2 cửa tự do trùng nét gốc, Tag, MOVE / ROTATE + ⟳, COPY +
+Tag. **CHƯA kiểm**: panel Cửa trên cửa tự do (WPF), bảng cửa, MIRROR, block đối tác, file thật → F 1601–1608. **Còn**: cửa tự do trong mặt cắt / triển khai, trong xref ở file
+tổng, bộ áp file đối tác, dim tạm Tab.
+
+**(09/12, khuya): SỬA LỖI BẤM CỬA XREF Ở FILE TỔNG** (nhánh `claude/cua-xref-bam`, XẾP CHỒNG trên `claude/bang-cua` PR #93 — merge #91 → #92 → #93 → PR này).
 Người dùng (ảnh cửa sổ bục W303): trong file xref bấm cửa ra mini panel, ở file tổng bấm không ra. Gốc: `XrefDoorEdits.Hit` chỉ xét dải trong tường + ô cánh mở cửa đi — mẫu mặt
 bằng nhô ra ngoài tường không trúng. Sửa: thêm dò theo NÉT ký hiệu cửa như tường vẽ (`WallGeometry.Compute` → `OpeningSymbol`), sau dải tường + tường dưới con trỏ. Test 2137
 (thêm ca cửa sổ bục), build 2021. **CHƯA kiểm trong AutoCAD** (cần chuột thật, script không bấm được) → F 1600.

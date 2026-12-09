@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Geometry;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
@@ -527,6 +528,18 @@ namespace TPArch.Module.Project.Commands
                     {
                         toolWalls = true;
                         Take(opening.Id, wall, opening, door.WallHandle, DoorTagService.ToolValues(opening, types));
+                    }
+
+                    continue;
+                }
+
+                if (FreeDoorStorage.IsFreeDoor(envelope))
+                {
+                    // Cửa tự do (10/12): handle của chính block cửa thay handle tường.
+                    if (FreeDoorEntities.PlacedWall(tr, entity) is Wall carrier && carrier.Openings.Count == 1)
+                    {
+                        toolWalls = true;
+                        Take(carrier.Openings[0].Id, carrier, carrier.Openings[0], entity.Handle.Value, DoorTagService.ToolValues(carrier.Openings[0], types));
                     }
 
                     continue;

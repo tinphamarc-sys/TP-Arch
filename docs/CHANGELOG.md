@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Chuẩn hóa cửa** (tab Vẽ › Chuẩn hóa › Cửa) không còn đụng vào tường bạn vẽ: trước đây cửa nằm trong khe giữa hai đoạn tường có thể làm mất một đoạn tường — nay tường giữ nguyên.
+- Cửa không nằm trong tường (cửa trong khe tường, cửa lùa / cửa xếp dài, cửa đứng riêng) nay vẫn chuẩn hóa được thành **cửa tự do**: hình giữ đúng chỗ, bấm vào ra mini panel Cửa, Tag cửa và bảng thống kê cửa đếm được; dời / xoay / chép tự do.
 - Mini panel **Cửa** (bấm cửa trên hình triển khai — cửa xref hoặc nền đối tác): thêm ô **Đỉnh** = bậu + cao; gõ đỉnh là tool tự tính lại chiều cao cửa (bậu giữ nguyên).
 - Bấm vào **mã cửa** (chữ cam góc trên bên phải panel) để đổi tên tự do: Đồng bộ đổi mọi cửa cùng mã, Riêng chỉ cửa đó. Bỏ dòng chữ "Mã …" thừa dưới Đồng bộ / Riêng.
 - Mini panel **Cửa** (cửa xref): thêm ô **Rộng** — Đồng bộ đổi cả kiểu, Riêng chỉ cửa đó.

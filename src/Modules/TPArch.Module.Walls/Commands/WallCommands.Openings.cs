@@ -275,7 +275,7 @@ namespace TPArch.Module.Walls.Commands
             Run("cập nhật cửa", (doc, ed, settings) =>
             {
                 WallEditSession session = WallsRuntime.Session;
-                if (!session.IsEditingOpening || !ReferenceEquals(session.OpeningOwner, doc))
+                if (!session.IsEditingOpening || !ReferenceEquals(session.OpeningOwner, doc) || session.OpeningFree)
                 {
                     ed.WriteMessage("\nTP-Arch: chưa chọn cửa để sửa — bấm \"Chọn Cửa sửa\" trước.");
                     return;
@@ -360,6 +360,12 @@ namespace TPArch.Module.Walls.Commands
                 WallEditSession session = WallsRuntime.Session;
                 if (patch is null || !session.IsEditingOpening || !ReferenceEquals(session.OpeningOwner, doc))
                 {
+                    return;
+                }
+
+                if (session.OpeningFree)
+                {
+                    FreeDoorQuickEdit(doc, ed, settings, patch); // cửa tự do (10/12)
                     return;
                 }
 

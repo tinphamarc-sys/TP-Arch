@@ -273,11 +273,25 @@ namespace TPArch.Module.Walls.Services
                         _session.EndEdit();
                     }
 
-                    EndDoorEdit(doc);
                     if (WallsRuntime.Panel?.IsEditing == true)
                     {
                         WallsRuntime.Panel.Hide();
                     }
+
+                    // Cửa tự do (10/12): chọn đúng MỘT block cửa tự do → cùng mini panel Cửa (kiểu, lật, mẫu, xóa).
+                    if (SelectedFreeDoor(doc) is (long Handle, FreeDoor Door) free)
+                    {
+                        if (!_session.IsEditingOpening || !_session.OpeningFree || _session.OpeningWallHandle != free.Handle || !ReferenceEquals(_session.OpeningOwner, doc))
+                        {
+                            _session.BeginOpeningEdit(doc, free.Handle, free.Door.Opening.Id, OpeningTemplate.FromOpening(free.Door.Opening),
+                                (free.Door.Opening.Name.Length > 0 ? free.Door.Opening.Name + " " : string.Empty) + $"{free.Door.Opening.Width:0}×{free.Door.Opening.Height:0}", free: true);
+                        }
+
+                        WallsRuntime.DoorPanel?.ShowEdit(free.Door.Opening);
+                        return;
+                    }
+
+                    EndDoorEdit(doc);
 
                     // Nét thấy chuẩn hóa từ đối tác (01/12): chọn toàn nét thấy → mini panel Loại nét.
                     List<long> seen = SelectedSeen(doc, out string seenKind);
@@ -380,6 +394,24 @@ namespace TPArch.Module.Walls.Services
             if (WallsRuntime.DoorPanel?.IsEditing == true)
             {
                 WallsRuntime.DoorPanel.Hide();
+            }
+        }
+
+        /// <summary>Đúng MỘT đối tượng đang chọn và là cửa tự do → (handle, dữ liệu); khác → null. Chỉ đọc.</summary>
+        private static (long Handle, FreeDoor Door)? SelectedFreeDoor(Document doc)
+        {
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count != 1)
+            {
+                return null;
+            }
+
+            ObjectId id = selection.Value.GetObjectIds()[0];
+            using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
+            {
+                FreeDoor? door = TPArch.Cad.AutoCAD.Walls.FreeDoorEntities.Read(tr, id);
+                tr.Commit();
+                return door is null ? ((long, FreeDoor)?)null : (id.Handle.Value, door);
             }
         }
 
