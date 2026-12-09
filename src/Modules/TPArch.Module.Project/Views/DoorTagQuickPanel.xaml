@@ -24,14 +24,32 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
       <TextBlock Grid.Row="0" Text="Tỷ lệ" Style="{StaticResource Lbl}" />
       <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding Scale, UpdateSourceTrigger=Explicit}"
                LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" ToolTip="Gõ 1/100, 1/75…" />
 
-      <TextBlock Grid.Row="1" Text="Hiện" Style="{StaticResource Lbl}" />
-      <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
+      <!-- Tỷ lệ bấm sẵn 1/10 … 1/200 (người dùng 09/12); ô trên vẫn gõ tự do -->
+      <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.SegmentBar}" Margin="0,0,0,6">
+        <ItemsControl ItemsSource="{Binding ScalePresets}" Focusable="False">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Rows="1" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <RadioButton GroupName="doorTagScale" Content="{Binding Text}" ToolTip="{Binding Tip}" Style="{StaticResource Tpa.Segment}"
+                           IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+
+      <TextBlock Grid.Row="2" Text="Hiện" Style="{StaticResource Lbl}" />
+      <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
         <CheckBox Content="Kích thước" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding ShowSize}" Focusable="False" Margin="0,0,12,0" ToolTip="Rộng x cao" />
         <CheckBox Content="Cao độ" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding ShowLevel}" Focusable="False" ToolTip="Bậu so với sàn" />
       </StackPanel>

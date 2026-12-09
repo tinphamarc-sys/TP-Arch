@@ -23,7 +23,7 @@ namespace TPArch.Core.Project
             SetDefaults();
         }
 
-        /// <summary>Mẫu số tỷ lệ (100 = 1/100); 0 = theo tỷ lệ bản vẽ (⚙ Tiêu chuẩn).</summary>
+        /// <summary>Mẫu số tỷ lệ (100 = 1/100); 0 = mặc định 1/100 (<see cref="DoorTagRules.DefaultScale"/> — người dùng chốt 09/12).</summary>
         [DataMember(Name = "scale", Order = 1, EmitDefaultValue = false)]
         public double Scale { get; set; }
 
@@ -142,6 +142,9 @@ namespace TPArch.Core.Project
 
         /// <summary>Chữ mẫu khi dựng block (ATTDEF).</summary>
         public string Sample { get; set; } = string.Empty;
+
+        /// <summary>Bề rộng chữ tối đa (mm giấy) để nằm trong vòng tròn; chữ dài hơn → tool co hệ số rộng (người dùng 09/12: "3150x1500" tràn vòng). 0 = không giới hạn.</summary>
+        public double MaxWidth { get; set; }
     }
 
     /// <summary>Hình ký hiệu cửa trong block, mm giấy (bản chèn có tỷ lệ = mẫu số tỷ lệ bản vẽ — AGENTS mục 31).</summary>
@@ -199,14 +202,29 @@ namespace TPArch.Core.Project
 
         public const string TagLevel = "CAODO";
 
-        /// <summary>Chữ chuẩn (mã) cao 2,5 mm giấy; hai dòng dưới 1,8.</summary>
-        public const double CodeHeight = 2.5;
+        /// <summary>
+        /// Người dùng chốt 09/12 (lượt 2, ảnh W301): "giảm đồng bộ kích thước — mặc định 1/100 chữ mã 200, kích thước và cote bậu 150" → mã cao 2 mm giấy, hai dòng dưới 1,5;
+        /// cả hình thu đều theo hệ số <see cref="Shrink"/> = 0,8 so với block mẫu (Ø12 → Ø9,6, vạch ±1,5 → ±1,2).
+        /// </summary>
+        public const double CodeHeight = 2;
 
-        public const double SubHeight = 1.8;
+        public const double SubHeight = 1.5;
 
         public const double WidthFactor = 0.8;
 
-        public const double Radius = 6;
+        /// <summary>Hệ số thu so với block mẫu "Ky hieu cua" (Ø12, chữ 2,5 / 1,8).</summary>
+        public const double Shrink = 0.8;
+
+        public const double Radius = 6 * Shrink;
+
+        /// <summary>Hệ số rộng nhỏ nhất khi co chữ dài cho vừa vòng.</summary>
+        public const double MinWidthFactor = 0.4;
+
+        /// <summary>Tỷ lệ mặc định ban đầu (người dùng 09/12: "mặc định tool ban đầu để 1/100").</summary>
+        public const double DefaultScale = 100;
+
+        /// <summary>Tỷ lệ bấm sẵn trên mini panel (người dùng 09/12: 1/10, 20, 25, 50, 100, 200); ô gõ vẫn tự do.</summary>
+        public static IReadOnlyList<double> ScalePresets { get; } = new double[] { 10, 20, 25, 50, 100, 200 };
 
         public static readonly EnvelopeSerializer<DoorTagLink> Links = new EnvelopeSerializer<DoorTagLink>(LinkType, 1);
 
@@ -229,11 +247,26 @@ namespace TPArch.Core.Project
         public static DoorTagLook Effective(DoorTagLink? link, DoorTagLook? shared) =>
             (link?.Own == true && link.Look != null ? link.Look : shared ?? new DoorTagLook()).Clone();
 
-        /// <summary>Mẫu số tỷ lệ thật: tỷ lệ riêng / chung; 0 → tỷ lệ bản vẽ; không hợp lệ → 100.</summary>
-        public static double ScaleOf(DoorTagLook? look, double drawingScale)
+        /// <summary>Mẫu số tỷ lệ thật: tỷ lệ riêng / chung; chưa đặt / không hợp lệ → <see cref="DefaultScale"/> (1/100).</summary>
+        public static double ScaleOf(DoorTagLook? look)
         {
-            double scale = look != null && look.Scale > 0 ? look.Scale : drawingScale;
-            return scale > 0 && !double.IsInfinity(scale) ? scale : 100;
+            double scale = look?.Scale ?? 0;
+            return scale > 0 && !double.IsInfinity(scale) && !double.IsNaN(scale) ? scale : DefaultScale;
+        }
+
+        /// <summary>
+        /// Hệ số rộng để chữ rộng <paramref name="measured"/> (đo ở hệ số <paramref name="current"/>) vừa <paramref name="room"/>: không vượt hệ số chuẩn của dòng, không dưới
+        /// <see cref="MinWidthFactor"/>. room ≤ 0 → giữ hệ số chuẩn.
+        /// </summary>
+        public static double FitWidthFactor(double standard, double current, double measured, double room)
+        {
+            if (room <= 0 || measured <= 0 || current <= 0)
+            {
+                return standard;
+            }
+
+            double natural = measured / current; // bề rộng ở hệ số 1
+            return Math.Max(MinWidthFactor, Math.Min(standard, room / natural));
         }
 
         /// <summary>Gõ tỷ lệ trên panel: "100", "1/100", "1:75" → 100 / 75; sai → null.</summary>
@@ -351,10 +384,13 @@ namespace TPArch.Core.Project
             return result;
         }
 
-        /// <summary>Mẫu chuẩn — đúng số đo block "Ky hieu cua": Ø12, vạch ở y = ±1,5, chân chữ 2,04 / −0,96 / −3,96; bỏ dòng nào thì dồn lại cân trong vòng tròn.</summary>
+        /// <summary>
+        /// Mẫu chuẩn — block "Ky hieu cua" (Ø12, vạch y = ±1,5, chân chữ 2,04 / −0,96 / −3,96) thu đều × <see cref="Shrink"/>, chữ 2 / 1,5; bỏ dòng nào thì dồn lại cân trong vòng
+        /// tròn. Khóa "CHUAN2" (bản thu nhỏ 09/12 — block "CHUAN-" cũ đổi sang bản này khi ⟳).
+        /// </summary>
         public static DoorTagShape Standard(bool showSize, bool showLevel)
         {
-            var shape = new DoorTagShape { Key = "CHUAN-" + (showSize ? "K" : string.Empty) + (showLevel ? "C" : string.Empty) + "M", CircleRadius = Radius, Wipeout = true, HalfHeight = Radius };
+            var shape = new DoorTagShape { Key = StandardKey + (showSize ? "K" : string.Empty) + (showLevel ? "C" : string.Empty) + "M", CircleRadius = Radius, Wipeout = true, HalfHeight = Radius };
             var subs = new List<(string Tag, string Prompt, string Sample)>();
             if (showSize)
             {
@@ -366,30 +402,46 @@ namespace TPArch.Core.Project
                 subs.Add((TagLevel, "Cao độ", "±0.000"));
             }
 
-            // Theo mẫu: chân mã cao hơn vạch trên 0,54; chữ dòng dưới cách vạch trên nó 0,66; vạch cách nhau 3.
-            double firstDivider = subs.Count == 2 ? 1.5 : subs.Count == 1 ? -0.5 : 0;
+            // Theo mẫu (× Shrink): chân mã cao hơn vạch trên 0,54; chữ dòng dưới cách vạch trên nó 0,66; vạch cách nhau 3.
+            double step = 3 * Shrink;
+            double firstDivider = subs.Count == 2 ? step / 2 : subs.Count == 1 ? -step / 6 : 0;
             if (subs.Count == 0)
             {
                 shape.Rows.Add(Row(TagCode, "Mã", CodeHeight, -CodeHeight / 2, "D1"));
                 return shape;
             }
 
-            shape.Rows.Add(Row(TagCode, "Mã", CodeHeight, firstDivider + 0.54069, "D1"));
+            shape.Rows.Add(Row(TagCode, "Mã", CodeHeight, firstDivider + (0.54069 * Shrink), "D1"));
             double divider = firstDivider;
             foreach ((string tag, string prompt, string sample) in subs)
             {
                 shape.Dividers.Add(Chord(divider));
-                shape.Rows.Add(Row(tag, prompt, SubHeight, divider - 0.66 - SubHeight + 0.000694, sample));
-                divider -= 3;
+                shape.Rows.Add(Row(tag, prompt, SubHeight, divider - (0.66 * Shrink) - SubHeight, sample));
+                divider -= step;
             }
 
             return shape;
         }
 
+        /// <summary>Khóa hình mẫu chuẩn (bản thu nhỏ 09/12).</summary>
+        public const string StandardKey = "CHUAN2-";
+
+        /// <summary>Khóa mẫu chuẩn bản đầu (Ø12, chữ 2,5 / 1,8) — ký hiệu còn dùng block này được đổi sang bản mới khi ⟳.</summary>
+        public const string OldStandardKey = "CHUAN-";
+
         private static DoorTagRow Row(string tag, string prompt, double height, double baseline, string sample) => new DoorTagRow
         {
             Tag = tag, Prompt = prompt, Height = height, WidthFactor = WidthFactor, Anchor = new Vector2(0, baseline), Baseline = true, Sample = sample,
+            MaxWidth = RoomAt(baseline, baseline + height),
         };
+
+        /// <summary>Bề rộng trong vòng tròn cho dòng chữ từ <paramref name="bottom"/> tới <paramref name="top"/> (dây cung hẹp hơn), chừa mỗi bên 0,1 bán kính.</summary>
+        private static double RoomAt(double bottom, double top)
+        {
+            double y = Math.Max(Math.Abs(bottom), Math.Abs(top));
+            double half = Math.Sqrt(Math.Max(0, (Radius * Radius) - (y * y)));
+            return Math.Max(0, 2 * (half - (0.1 * Radius)));
+        }
 
         private static Segment2 Chord(double y)
         {

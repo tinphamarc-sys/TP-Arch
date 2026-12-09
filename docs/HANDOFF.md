@@ -11,7 +11,8 @@ tự theo cửa qua `DimRegionWatcher` → `TPA_DIM_SYNC_AUTO` + sửa cửa xre
 thước / Cao độ · Đồng bộ ǀ Riêng · Xóa · ▸ Mẫu; kiểu đồng bộ ở NOD `TPA_DOOR_TAG_LOOK`). Test 2119, build 2021 + 2025. **AI đã chạy AutoCAD 2021 thử riêng** trên bản sao file
 mẫu (xref đã chuẩn hóa): quét cả bản vẽ → 10 ký hiệu đúng mã / kích thước / cos, tỷ lệ 50, layer ký hiệu + chữ; quét lại không tạo trùng; U xóa sạch; sửa tay chữ MA → ⟳ giữ
 nguyên (sửa lỗi XData chỉ có tên app bị AutoCAD bỏ); lệnh quét cả file ~0,3 s. Hai agent soát — đã sửa hết (layer khóa, giữ SCALE tay / chữ đã kéo, block động, panel
-khi đổi bản vẽ, đọc xref một lần). **CHƯA kiểm**: mini panel (WPF), đổi tỷ lệ / mẫu / Riêng, chữ tự theo sau sửa cửa, jig một cửa, ô Rộng → F 1577–1590.
+khi đổi bản vẽ, đọc xref một lần). **Lượt 2** (ảnh W301): thu ký hiệu × 0,8 — 1/100 chữ mã 200, dòng dưới 150 (block `CHUAN2-`, ⟳ đổi block cũ),
+mặc định 1/100, hàng nút tỷ lệ 10…200 trên panel, chữ dài tự co vừa vòng → F 1591–1592; AI chạy AutoCAD thử: chữ 200 / 150, UCS xoay 30° đúng. **CHƯA kiểm**: mini panel (WPF), đổi tỷ lệ / mẫu / Riêng, chữ tự theo sau sửa cửa, jig một cửa, ô Rộng → F 1577–1590.
 Giới hạn: cửa nền đối tác chưa tag được; tag gõ mã tay cho nét CAD (V8-5) + tag tường quét chọn còn lại; panel cửa tool chưa có ô Rộng.
 
 **(09/12, tối): PANEL CỬA — ĐỈNH CỬA + ĐỔI TÊN MÃ** (nhánh `claude/cua-dinh-ma`, từ `main`). Người dùng (ảnh mini panel cửa xref D7): "Thêm thông số đỉnh cửa,

@@ -32,6 +32,12 @@ Nhánh / PR: `claude/tag-cua` (xếp chồng trên `claude/cua-dinh-ma` PR #91 �
   10 ký hiệu 40 ms). Panel cửa: ô Rộng cửa nền đối tác hiện chữ mờ (không phải ô gõ khóa); chú thích nút "Sửa trong xref" bỏ "rộng".
 - CHƯA kiểm: mini panel (WPF) + `TPA_DOOR_TAG_EDIT`, jig một cửa, chữ tự theo sau sửa cửa, ô Rộng → F 1577–1590.
 
+## Lượt 2 (cùng ngày, ảnh ký hiệu W301)
+- Người dùng: "giảm đồng bộ kích thước mặc định 1/100 chữ mã phòng 200, kích thước và cote bậu 150, thêm sẵn các tỉ lệ 1/10,20,25,50,100,200, mặc định tool ban đầu để 1/100".
+- Làm: mẫu chuẩn thu × 0,8 (chữ 2 / 1,5 mm giấy), khóa `CHUAN2-` + ⟳ đổi block `CHUAN-` cũ (`IsOldStandard`, Restyle không phóng); `DefaultScale` 100 (bỏ theo tỷ lệ bản vẽ);
+  hàng nút `ScalePresets` (RadioButton `Tpa.Segment`) dưới ô Tỷ lệ; chữ dài co hệ số rộng cho vừa vòng (`MaxWidth` + `FitWidthFactor`, đo GeometricExtents — chữ xoay thì
+  xoay tạm về 0 để đo). Test 2125. AutoCAD thử: 10 ký hiệu chữ 200 / 150 ở 1/100, UCS 30° đúng; file mẫu không có chữ đủ dài để co ("1600x2400" rộng 803 < chỗ 849) → F 1592.
+
 ## Còn dở / việc tiếp theo
 - Cửa nền đối tác (nét CAD) chưa tag được; tường tool bị tách / gộp đổi handle → ký hiệu thôi theo cửa (giữ chữ) — cần tìm lại theo id cửa; tag gõ mã tay cho nét / block CAD (V8-5); tag tường quét chọn (V8-3 phần tường); panel cửa tool chưa có ô Rộng.
 - Tiếp: V8c (mẫu ký hiệu bấm từ CAD + Ghi cos block mẫu chung).

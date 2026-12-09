@@ -9,7 +9,8 @@
 - Bấm vào **mã cửa** (chữ cam góc trên bên phải panel) để đổi tên tự do: Đồng bộ đổi mọi cửa cùng mã, Riêng chỉ cửa đó. Bỏ dòng chữ "Mã …" thừa dưới Đồng bộ / Riêng.
 - Mini panel **Cửa** (cửa xref): thêm ô **Rộng** — Đồng bộ đổi cả kiểu, Riêng chỉ cửa đó.
 - **Tag cửa** (tab Triển khai › Chú thích): quét chọn qua các cửa → mỗi cửa một ký hiệu tròn như mẫu công ty (mã · rộng x cao · cos bậu). Đổi cửa là chữ tự theo; chữ bạn gõ tay và chỗ bạn dời được giữ.
-- Bấm ký hiệu cửa → mini panel: gõ **tỷ lệ** tự do, Đồng bộ ǀ Riêng, ẩn / hiện dòng kích thước, cos, Xóa; ▸ Nâng cao đổi mẫu ký hiệu.
+- Ký hiệu cửa mặc định 1/100: chữ mã cao 200, kích thước và cos bậu cao 150; dòng dài tự co cho vừa vòng tròn.
+- Bấm ký hiệu cửa → mini panel: gõ **tỷ lệ** tự do hoặc bấm nút sẵn 1/10 · 20 · 25 · 50 · 100 · 200, Đồng bộ ǀ Riêng, ẩn / hiện dòng kích thước, cos, Xóa; ▸ Nâng cao đổi mẫu ký hiệu.
 
 ## 0.3.9 — 2026-12-09
 - **Dim không cần lưới** (tab Triển khai › Chú thích › **Dim**): quét chọn tường, cửa, cột hoặc nét CAD thường → ra dim đủ 4 phía (chi tiết → trục → tổng) trên cả bản vẽ trống. Sửa / dời tường, cửa là **dim tự theo**; dim bạn đã kéo tay được giữ, dim bạn đã xóa không vẽ lại.

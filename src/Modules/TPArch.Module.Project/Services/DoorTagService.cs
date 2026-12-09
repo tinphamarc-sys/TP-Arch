@@ -365,6 +365,7 @@ namespace TPArch.Module.Project.Services
             Dictionary<string, string> texts = DoorTagRules.Texts(shape, values);
             ToolBlocks.SetAttributes(tr, reference, texts);
             TextLayer(tr, reference, textLayer);
+            FitTexts(tr, reference, shape, texts.Keys);
             link.Written = new Dictionary<string, string>(texts, StringComparer.OrdinalIgnoreCase);
             EnvelopeStore.Write(tr, reference, DoorTagRules.Links.Wrap(link));
             Fingerprints.Stamp(tr, reference, "doortag:" + link.DoorId, BimKinds.Tag); // vân tay để quét file đối tác (ADR-0011)
@@ -426,6 +427,8 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
+            FitTexts(tr, reference, DoorTagRules.Shape(effective), changes.Keys);
+
             EnvelopeStore.Write(tr, reference, DoorTagRules.Links.Wrap(link));
             return true;
         }
@@ -434,7 +437,7 @@ namespace TPArch.Module.Project.Services
         /// Đổi hình (mẫu / ẩn hiện dòng) và tỷ lệ theo cách hiện <paramref name="effective"/>, giữ chỗ bản chèn: đổi tỷ lệ = phóng quanh điểm chèn (thuộc tính đi theo — không gán
         /// ScaleFactors), đổi hình = thay định nghĩa + dựng lại thuộc tính (chữ theo cửa; cửa không còn → giữ chữ cũ). true = có đổi.
         /// </summary>
-        public static bool Restyle(Transaction tr, Database db, BlockReference reference, DoorTagLink link, DoorTagLook effective, double drawingScale, DoorTagValues? values,
+        public static bool Restyle(Transaction tr, Database db, BlockReference reference, DoorTagLink link, DoorTagLook effective, DoorTagValues? values,
             ObjectId textLayer, bool rescale)
         {
             bool changed = false;
@@ -470,6 +473,7 @@ namespace TPArch.Module.Project.Services
                 reference.BlockTableRecord = definition;
                 ToolBlocks.SetAttributes(tr, reference, texts, moved);
                 TextLayer(tr, reference, textLayer);
+                FitTexts(tr, reference, shape, texts.Keys);
                 foreach (KeyValuePair<string, string> pair in texts)
                 {
                     if (tool.TryGetValue(pair.Key, out string? computed))
@@ -486,7 +490,7 @@ namespace TPArch.Module.Project.Services
             }
 
             // Chỉ phóng khi người dùng VỪA đổi tỷ lệ (hoặc về Đồng bộ) — ký hiệu đã SCALE tay giữ cỡ khi chỉ đổi mẫu / ẩn dòng (AGENTS mục 29).
-            double scale = DoorTagRules.ScaleOf(effective, drawingScale);
+            double scale = DoorTagRules.ScaleOf(effective);
             double now = Math.Abs(reference.ScaleFactors.X);
             if (rescale && now > 1e-9 && Math.Abs(now - scale) > 1e-6)
             {
@@ -500,6 +504,82 @@ namespace TPArch.Module.Project.Services
             }
 
             return changed;
+        }
+
+        /// <summary>Bản chèn còn dùng block mẫu chuẩn bản đầu (khóa "CHUAN-", trước bản thu nhỏ 09/12)?</summary>
+        public static bool IsOldStandard(Transaction tr, BlockReference reference)
+        {
+            if (reference.IsDynamicBlock)
+            {
+                return false;
+            }
+
+            string name = ((BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead)).Name;
+            return ToolBlocks.Is(name, DoorTagRules.BlockPrefix + DoorTagRules.OldStandardKey);
+        }
+
+        /// <summary>
+        /// Dòng chữ tool vừa ghi (<paramref name="tags"/>) dài quá vòng tròn → co hệ số rộng cho vừa; ngắn lại → về hệ số chuẩn của dòng (người dùng 09/12: "3150x1500" tràn vòng).
+        /// Đo bằng chính chữ trên bản vẽ (font thật của kiểu chữ).
+        /// </summary>
+        private static void FitTexts(Transaction tr, BlockReference reference, DoorTagShape shape, IEnumerable<string> tags)
+        {
+            double scale = Math.Abs(reference.ScaleFactors.X);
+            var wanted = new HashSet<string>(tags, StringComparer.OrdinalIgnoreCase);
+            if (scale < 1e-9 || wanted.Count == 0)
+            {
+                return;
+            }
+
+            foreach (AttributeReference attribute in ToolBlocks.LiveAttributes(tr, reference).ToList())
+            {
+                DoorTagRow? row = shape.Rows.FirstOrDefault(r => string.Equals(r.Tag, attribute.Tag, StringComparison.OrdinalIgnoreCase));
+                if (row is null || row.MaxWidth <= 0 || !wanted.Contains(attribute.Tag) || string.IsNullOrEmpty(attribute.TextString))
+                {
+                    continue;
+                }
+
+                bool upright = Math.Abs(Math.Sin(attribute.Rotation)) < 1e-9 && Math.Cos(attribute.Rotation) > 0;
+                AttributeReference probe = upright ? attribute : (AttributeReference)tr.GetObject(attribute.ObjectId, OpenMode.ForWrite, false, true); // chữ xoay: phải xoay tạm để đo
+                double measured = TextWidth(probe);
+                double factor = DoorTagRules.FitWidthFactor(row.WidthFactor, probe.WidthFactor, measured, row.MaxWidth * scale);
+                if (measured > 0 && Math.Abs(factor - probe.WidthFactor) > 1e-3)
+                {
+                    var write = (AttributeReference)tr.GetObject(attribute.ObjectId, OpenMode.ForWrite, false, true);
+                    write.WidthFactor = factor;
+                    write.AdjustAlignment(reference.Database);
+                }
+            }
+        }
+
+        /// <summary>Bề rộng chữ theo phương chữ (chữ xoay theo UCS: xoay về 0 để đo rồi xoay lại). Không đo được → 0.</summary>
+        private static double TextWidth(AttributeReference attribute)
+        {
+            try
+            {
+                double angle = attribute.Rotation;
+                if (Math.Abs(Math.Sin(angle)) < 1e-9 && Math.Cos(angle) > 0)
+                {
+                    Extents3d box = attribute.GeometricExtents;
+                    return box.MaxPoint.X - box.MinPoint.X;
+                }
+
+                Matrix3d back = Matrix3d.Rotation(-angle, attribute.Normal, attribute.Position);
+                attribute.TransformBy(back);
+                try
+                {
+                    Extents3d box = attribute.GeometricExtents;
+                    return box.MaxPoint.X - box.MinPoint.X;
+                }
+                finally
+                {
+                    attribute.TransformBy(back.Inverse());
+                }
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return 0;
+            }
         }
 
         /// <summary>Mở ghi kể cả trên layer khóa (mở lại trong cùng giao dịch — dùng bản trả về).</summary>

@@ -97,10 +97,9 @@ namespace TPArch.Module.Project.Services
                 return null;
             }
 
-            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
             info.Own = first.Own;
             info.Look = DoorTagRules.Effective(first, DoorTagService.ReadLook(tr, db));
-            info.Scale = Math.Abs(firstReference.ScaleFactors.X) > 1e-9 ? Math.Abs(firstReference.ScaleFactors.X) : DoorTagRules.ScaleOf(info.Look, DoorTagService.DrawingScale(settings));
+            info.Scale = Math.Abs(firstReference.ScaleFactors.X) > 1e-9 ? Math.Abs(firstReference.ScaleFactors.X) : DoorTagRules.ScaleOf(info.Look);
             info.Code = TPArch.Cad.AutoCAD.Interop.ToolBlocks.LiveAttributes(tr, firstReference).FirstOrDefault(a => a.Tag == DoorTagRules.TagCode)?.TextString ?? string.Empty;
             return info;
         }

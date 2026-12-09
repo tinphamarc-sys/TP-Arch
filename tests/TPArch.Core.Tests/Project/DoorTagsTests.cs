@@ -25,16 +25,20 @@ namespace TPArch.Core.Tests.Project
         {
             DoorTagShape shape = DoorTagRules.Standard(true, true);
 
-            Assert.Equal(6, shape.CircleRadius);
+            Assert.Equal(4.8, shape.CircleRadius, 6); // block mẫu Ø12 thu đều × 0,8 (người dùng 09/12: mã 200, dòng dưới 150 ở 1/100)
             Assert.True(shape.Wipeout);
-            Assert.Equal(new[] { 1.5, -1.5 }, shape.Dividers.Select(d => d.Start.Y).ToArray());
-            Assert.Equal(5.80948, shape.Dividers[0].End.X, 4);
+            Assert.Equal(1.2, shape.Dividers[0].Start.Y, 6);
+            Assert.Equal(-1.2, shape.Dividers[1].Start.Y, 6);
+            Assert.Equal(5.80948 * 0.8, shape.Dividers[0].End.X, 4);
             Assert.Equal(new[] { "MA", "KICHTHUOC", "CAODO" }, shape.Rows.Select(r => r.Tag).ToArray());
-            Assert.Equal(new[] { 2.5, 1.8, 1.8 }, shape.Rows.Select(r => r.Height).ToArray());
-            Assert.Equal(2.04069, shape.Rows[0].Anchor.Y, 4);
-            Assert.Equal(-0.959306, shape.Rows[1].Anchor.Y, 4);
-            Assert.Equal(-3.95931, shape.Rows[2].Anchor.Y, 4);
+            Assert.Equal(new[] { 2.0, 1.5, 1.5 }, shape.Rows.Select(r => r.Height).ToArray());
+            Assert.Equal(1.2 + (0.54069 * 0.8), shape.Rows[0].Anchor.Y, 4);
+            Assert.Equal(1.2 - (0.66 * 0.8) - 1.5, shape.Rows[1].Anchor.Y, 4);
+            Assert.Equal(-1.2 - (0.66 * 0.8) - 1.5, shape.Rows[2].Anchor.Y, 4);
             Assert.All(shape.Rows, r => Assert.Equal(0.8, r.WidthFactor));
+            Assert.All(shape.Rows, r => Assert.InRange(r.MaxWidth, 1, 9.6)); // chữ dài co lại cho vừa vòng
+            Assert.True(shape.Rows[1].MaxWidth > shape.Rows[2].MaxWidth); // dòng giữa rộng hơn dòng dưới cùng
+            Assert.StartsWith(DoorTagRules.BlockPrefix + DoorTagRules.StandardKey, DoorTagRules.BlockName(shape));
         }
 
         [Fact]
@@ -112,8 +116,25 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(50, DoorTagRules.Effective(own, shared).Scale);
             Assert.False(DoorTagRules.Effective(own, shared).ShowLevel);
             Assert.Equal(100, DoorTagRules.Effective(new DoorTagLink(), shared).Scale);
-            Assert.Equal(75, DoorTagRules.ScaleOf(new DoorTagLook(), 75)); // 0 = theo tỷ lệ bản vẽ
+            Assert.Equal(100, DoorTagRules.ScaleOf(new DoorTagLook())); // chưa đặt = 1/100 (người dùng 09/12)
+            Assert.Equal(50, DoorTagRules.ScaleOf(new DoorTagLook { Scale = 50 }));
         }
+
+        [Fact]
+        public void Scale_Presets_Are_The_User_List()
+        {
+            Assert.Equal(new double[] { 10, 20, 25, 50, 100, 200 }, DoorTagRules.ScalePresets);
+            Assert.Equal("1/25", DoorTagRules.ScaleText(25));
+        }
+
+        [Theory]
+        [InlineData(0.8, 0.8, 8, 10, 0.8)]     // vừa: giữ hệ số chuẩn
+        [InlineData(0.8, 0.8, 12, 9, 0.6)]     // tràn: co theo tỷ lệ
+        [InlineData(0.8, 0.6, 6, 10, 0.8)]     // chữ đã co, nay ngắn lại: về hệ số chuẩn
+        [InlineData(0.8, 0.8, 40, 5, 0.4)]     // quá dài: không co dưới 0,4
+        [InlineData(0.8, 0.8, 12, 0, 0.8)]     // không giới hạn
+        public void Long_Text_Shrinks_To_Fit(double standard, double current, double measured, double room, double expected) =>
+            Assert.Equal(expected, DoorTagRules.FitWidthFactor(standard, current, measured, room), 6);
 
         [Fact]
         public void Link_And_Look_Round_Trip()
@@ -157,7 +178,7 @@ namespace TPArch.Core.Tests.Project
 
             Assert.Equal(new[] { "d1" }, places.Keys.ToArray()); // chỉ cửa đã quét
             Assert.Equal(2000, places["d1"].X, 3);
-            Assert.True(System.Math.Abs(places["d1"].Y) >= 100 + 600); // mép vòng tròn (600 ở 1/100) hở mặt tường
+            Assert.True(System.Math.Abs(places["d1"].Y) >= 100 + 480); // mép vòng tròn (bán kính 480 ở 1/100) hở mặt tường
         }
     }
 }

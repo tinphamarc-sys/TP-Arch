@@ -120,6 +120,11 @@ Người dùng (09/12, ảnh mini panel cửa xref D301 + block mẫu "Ky hieu c
   khác (`DoorTagsStale` đọc trước, không mở ghi khi không đổi).
 - Mini panel **Ký hiệu cửa** (`TPA_DOOR_TAG_EDIT`): Tỷ lệ · Hiện: Kích thước / Cao độ · Đồng bộ | Riêng · Xóa · ▸ Mẫu. Đổi tỷ lệ = `TransformBy(Scaling)` quanh điểm chèn (thuộc tính
   đi theo, chỗ dời tay giữ tương đối); đổi mẫu / ẩn dòng = đổi định nghĩa block, giữ chữ gõ tay.
+- **Lượt 2 (người dùng 09/12, ảnh W301)**: "giảm đồng bộ kích thước mặc định 1/100 chữ mã phòng 200, kích thước và cote bậu 150, thêm sẵn các tỉ lệ 1/10, 20, 25, 50, 100, 200,
+  mặc định tool ban đầu để 1/100" → mẫu chuẩn thu đều × 0,8 (Ø9,6 mm giấy, vạch ±1,2, chữ mã 2 / dòng dưới 1,5 — ở 1/100 = 200 / 150), khóa block `CHUAN2-` (ký hiệu dùng block
+  `CHUAN-` cũ đổi sang khi ⟳, giữ tỷ lệ / chữ gõ tay / chỗ dời); tỷ lệ chưa đặt = 1/100 (không theo tỷ lệ bản vẽ nữa — `DoorTagRules.DefaultScale`); panel thêm hàng nút
+  10 · 20 · 25 · 50 · 100 · 200 dưới ô Tỷ lệ (`ScalePresets`, ô vẫn gõ tự do). Chữ dài hơn dây cung vòng tròn (chừa 0,1 R mỗi bên) → tool co hệ số rộng (≥ 0,4), ngắn lại → về
+  0,8 (`DoorTagRow.MaxWidth`, `FitWidthFactor`; đo bằng chữ thật trên bản vẽ) — chỉ dòng tool vừa ghi.
 - Mini panel cửa xref / nền đối tác: thêm ô **Rộng (mm)** (cửa xref; nền đối tác rộng theo nét đối tác — khóa). Đồng bộ đổi rộng kiểu, Riêng chỉ cửa đó; áp vào file xref khi bấm
   Cập nhật xref (`XrefDoorEdit.Width`).
 

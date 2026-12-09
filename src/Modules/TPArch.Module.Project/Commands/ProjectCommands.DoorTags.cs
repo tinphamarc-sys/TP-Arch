@@ -51,7 +51,6 @@ namespace TPArch.Module.Project.Commands
 
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                double drawingScale = DoorTagService.DrawingScale(settings);
                 double reach = PickReach();
                 int already = 0;
                 DoorTagLook look = new DoorTagLook();
@@ -87,7 +86,7 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 DoorTagShape shape = DoorTagRules.Shape(look);
-                double scale = DoorTagRules.ScaleOf(look, drawingScale);
+                double scale = DoorTagRules.ScaleOf(look);
                 Vector3d ucsX = ed.CurrentUserCoordinateSystem.CoordinateSystem3d.Xaxis;
                 double rotation = Math.Atan2(ucsX.Y, ucsX.X); // ký hiệu đứng thẳng theo UCS (như bản chèn mẫu)
                 Dictionary<string, TPArch.Core.Geometry.Vector2> places = DoorTagService.Places(doors, context, shape, scale);
@@ -153,7 +152,6 @@ namespace TPArch.Module.Project.Commands
 
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                double drawingScale = DoorTagService.DrawingScale(settings);
                 bool deleted = false;
                 int changed = 0;
                 var timer = new RedrawTimer();
@@ -190,7 +188,7 @@ namespace TPArch.Module.Project.Commands
                                 {
                                     BlockReference current = selected.First(s => ReferenceEquals(s.Link, link)).Reference;
                                     double now = Math.Abs(current.ScaleFactors.X);
-                                    link.Look!.Scale = now > 1e-9 ? now : DoorTagRules.ScaleOf(link.Look, drawingScale); // cỡ đang thấy (kể cả đã SCALE tay)
+                                    link.Look!.Scale = now > 1e-9 ? now : DoorTagRules.ScaleOf(link.Look); // cỡ đang thấy (kể cả đã SCALE tay)
                                 }
                             }
                         }
@@ -222,7 +220,7 @@ namespace TPArch.Module.Project.Commands
                             (BlockReference Reference, DoorTagLink Link) item = selected.FirstOrDefault(s => s.Reference.ObjectId == reference.ObjectId);
                             BlockReference target = item.Reference ?? reference;
                             DoorTagLink targetLink = item.Link ?? link;
-                            if (DoorTagService.Restyle(tr, db, target, targetLink, shared, drawingScale, reader.Values(targetLink), textLayer,
+                            if (DoorTagService.Restyle(tr, db, target, targetLink, shared, reader.Values(targetLink), textLayer,
                                 sharedRescale || (item.Reference != null && selectedRescale)))
                             {
                                 changed++;
@@ -240,7 +238,7 @@ namespace TPArch.Module.Project.Commands
                         }
 
                         DoorTagLook effective = DoorTagRules.Effective(link, shared);
-                        if (DoorTagService.Restyle(tr, db, reference, link, effective, drawingScale, reader.Values(link), textLayer, selectedRescale))
+                        if (DoorTagService.Restyle(tr, db, reference, link, effective, reader.Values(link), textLayer, selectedRescale))
                         {
                             changed++;
                         }
@@ -289,10 +287,28 @@ namespace TPArch.Module.Project.Commands
             DoorTagLook shared = DoorTagService.ReadLook(tr, db);
             var reader = new DoorTagService.DoorReader(tr, db, DoorTagService.DoorTypes(tr, db, settings));
             int changed = 0;
+            ObjectId textLayer = ObjectId.Null;
             foreach ((BlockReference reference, DoorTagLink link) in tags)
             {
-                if (reader.Values(link) is DoorTagValues values
-                    && DoorTagService.RefreshTexts(tr, reference, link, DoorTagRules.Effective(link, shared), values))
+                DoorTagLook effective = DoorTagRules.Effective(link, shared);
+                DoorTagValues? values = reader.Values(link);
+                if (DoorTagService.IsOldStandard(tr, reference))
+                {
+                    // Ký hiệu dựng bằng mẫu chuẩn bản đầu (Ø12, chữ 2,5 / 1,8) → bản thu nhỏ 09/12; giữ tỷ lệ, chữ gõ tay, chỗ dời.
+                    if (textLayer.IsNull)
+                    {
+                        textLayer = SymbolTables.EnsureLayer(tr, db, settings.GetLayer(LayerIds.Text));
+                    }
+
+                    if (DoorTagService.Restyle(tr, db, reference, link, effective, values, textLayer, rescale: false))
+                    {
+                        changed++;
+                    }
+
+                    continue;
+                }
+
+                if (values != null && DoorTagService.RefreshTexts(tr, reference, link, effective, values))
                 {
                     changed++;
                 }
