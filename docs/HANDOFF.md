@@ -3,7 +3,12 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (09/12, đêm): BẢNG THỐNG KÊ CỬA DẠNG HÌNH — BC1** (nhánh `claude/bang-cua`, XẾP CHỒNG trên `claude/tag-cua` PR #92 ← #91 — merge #91 → #92 → PR này).
+**Mới nhất (09/12, khuya): SỬA LỖI BẤM CỬA XREF Ở FILE TỔNG** (nhánh `claude/cua-xref-bam`, XẾP CHỒNG trên `claude/bang-cua` PR #93 — merge #91 → #92 → #93 → PR này).
+Người dùng (ảnh cửa sổ bục W303): trong file xref bấm cửa ra mini panel, ở file tổng bấm không ra. Gốc: `XrefDoorEdits.Hit` chỉ xét dải trong tường + ô cánh mở cửa đi — mẫu mặt
+bằng nhô ra ngoài tường không trúng. Sửa: thêm dò theo NÉT ký hiệu cửa như tường vẽ (`WallGeometry.Compute` → `OpeningSymbol`), sau dải tường + tường dưới con trỏ. Test 2137
+(thêm ca cửa sổ bục), build 2021. **CHƯA kiểm trong AutoCAD** (cần chuột thật, script không bấm được) → F 1600.
+
+**(09/12, đêm): BẢNG THỐNG KÊ CỬA DẠNG HÌNH — BC1** (nhánh `claude/bang-cua`, XẾP CHỒNG trên `claude/tag-cua` PR #92 ← #91 — merge #91 → #92 → PR này).
 Người dùng (ảnh bảng D43 / D44 / W41): quét cửa trên mặt bằng → bảng hình theo mã, dim sơ bộ, chưa có mẫu thì polyline + dim, gán mẫu thì hiện lên bảng, ký hiệu cos làm sàn
 hoàn thiện. Hỏi 6 câu (spec MỚI `docs/specs/project/door-board.md` B1–B6). Đã làm: `TPA_DOOR_BOARD` (tab Thống kê › Bảng, icon mới) — quét cửa tool / cửa xref → bấm góc
 khung (hình tạm khung A3 theo chuột) → khung polyline A3 × 100, mỗi khung ≤ 3 cột; mỗi mục một đối tượng AutoCAD thường (polyline, chữ, dim M-Dim_1.100, block Tag cửa không

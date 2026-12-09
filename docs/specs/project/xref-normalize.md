@@ -324,6 +324,9 @@ rồi ghi xref sau / ghi thẳng xref / chỉ mở tab) → **"Theo 1 nhưng th�
 - **Đỉnh cửa + đổi tên mã (09/12)**: panel cửa có ô Đỉnh (= bậu + cao, gõ đỉnh → tính lại cao) và bấm mã cam trên đầu panel để đổi tên (spec partner-base "Đỉnh cửa + đổi tên
   mã"). Cửa xref: Đồng bộ = đổi `DoorType.Code` + sửa chờ `XrefDoorEdit.Code` của kiểu (mọi cửa cùng kiểu, mọi xref) — mã đã thuộc KIỂU khác → chặn, báo chọn Riêng
   (`XrefDoorEdits.CodeTaken`, hai kiểu trùng mã là lỗi của bộ kiểu cửa); Riêng = chỉ cửa này (`opening.Name`), trùng mã được. Ghi vào file xref khi bấm Cập nhật xref như mọi sửa khác.
+- **Bấm trúng cửa theo NÉT ký hiệu (09/12, ảnh cửa sổ bục W303)**: trước chỉ xét dải trong tường + ô cánh mở của cửa đi → bấm phần mẫu mặt bằng nhô ra ngoài tường (cửa sổ bục)
+  ở file tổng không ra panel (trong file xref thì được vì chọn thẳng block cửa). Nay `XrefDoorEdits.Hit`: dải trong tường → tường dưới con trỏ → nét ký hiệu cửa như tường vẽ
+  (`WallGeometry.Compute` → `OpeningSymbol` Lines / Arcs, gồm mẫu mặt bằng; sai số = 1/200 khung nhìn, chỉ tính tường có cửa ở gần) → ô cánh mở cũ.
 
 ## Giới hạn báo trước
 
