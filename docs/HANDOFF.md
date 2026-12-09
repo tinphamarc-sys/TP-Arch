@@ -3,7 +3,14 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (10/12): CỬA TỰ DO — CHUẨN HÓA CỬA KHÔNG ĐỤNG TƯỜNG** (nhánh `claude/cua-tu-do`, XẾP CHỒNG trên `claude/cua-xref-bam` PR #94 — merge #91 → #92 → #93 →
+**Mới nhất (10/12, sau): SỬA MẪU CỬA LỆCH CHỖ — HAI BLOCK XREF CÙNG FILE** (nhánh `claude/xref-cung-file`, XẾP CHỒNG trên `claude/cua-tu-do` PR #95). Người dùng
+(ảnh mặt cắt: mẫu mặt đứng D3 vẽ lệch ra ngoài hình; người dùng nhận ra "trong 1 file tổng tồn tại cùng lúc 2 xref có cùng đường dẫn"). Gốc: `XrefModels.Collect` đếm bản chèn
+theo BLOCK — file T1 có `MB_KT_T1_v2` và `KIMTON_T1_MB` cùng trỏ `KIMTON_T1_MB.dwg` → bản đầu của mỗi block đều giữ mã gốc → hai cửa D3 cùng mã ở hai chỗ, tra theo mã lấy
+nhầm. Sửa: đếm theo FILE (Core `XrefModelRules.FileKey`), sửa cửa chờ ghi gộp theo file (`DoorEdits`). Test 2150, build 2021 + 2025. AI thử AutoCAD 2021 (xref tự dựng gắn 2 tên):
+code cũ Tag cửa ra 1 ký hiệu, code mới 2 ký hiệu đúng chỗ. **CHƯA kiểm trên file KIMTON thật** (AutoCAD thử mở file đó bị kẹt hộp thoại) → F 1609–1610. Lưu ý: bản chèn
+của tên block thứ hai đổi mã (thêm `@handle`) → ⟳ lần đầu vẽ lại các mục của nó.
+
+**(10/12): CỬA TỰ DO — CHUẨN HÓA CỬA KHÔNG ĐỤNG TƯỜNG** (nhánh `claude/cua-tu-do`, XẾP CHỒNG trên `claude/cua-xref-bam` PR #94 — merge #91 → #92 → #93 →
 #94 → PR này). Người dùng (ảnh cửa trượt trong khe tường, chuẩn hóa xong "mất tường"; "CỬA TRƯỢT + XẾP" báo "không cửa nào nằm trên tường tool"): chuẩn hóa cửa nhận cả cửa không
 nằm trong tường = **cửa tự do**, NGHIÊM CẤM làm hỏng tường. 3 câu chốt → spec `project/normalize.md` mục 3b. Gốc "mất tường": `PlanDoors` gọi `BridgeGap` nối khe tường — đã
 bỏ. Cửa dọc + trọn trong thân một đoạn tường → khoét như cũ; còn lại → block cửa tool đứng riêng (Core `Walls/FreeDoors.cs`, dữ liệu `tpa.freedoor`, dựng hình qua "tường mang ảo"

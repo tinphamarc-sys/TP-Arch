@@ -132,7 +132,9 @@ namespace TPArch.Cad.AutoCAD.Interop
             List<BuildingLevel> masterLevels = ReadLevels(tr, db);
             var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
             var contents = new Dictionary<ObjectId, (List<Wall> Walls, List<List<SectionSolid>> Solids, List<BuildingLevel> Levels)?>();
-            var count = new Dictionary<ObjectId, int>();
+            var count = new Dictionary<string, int>(StringComparer.Ordinal); // đếm theo FILE: hai block xref khác tên cùng một file → mã không trùng (10/12)
+            var applied = new HashSet<ObjectId>();
+            Dictionary<string, string>? fileKeys = null;
             foreach (ObjectId id in model)
             {
                 if (id.IsErased || !id.ObjectClass.IsDerivedFrom(ReferenceClass) || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference)
@@ -165,16 +167,21 @@ namespace TPArch.Cad.AutoCAD.Interop
                     continue;
                 }
 
-                count.TryGetValue(record.ObjectId, out int index);
-                count[record.ObjectId] = index + 1;
+                fileKeys ??= FileKeys(tr, db);
+                string fileKey = fileKeys.TryGetValue(record.Name, out string? known) ? known : FileKey(record);
+                count.TryGetValue(fileKey, out int index);
+                count[fileKey] = index + 1;
                 string suffix = XrefModelRules.Suffix(index, reference.Handle.Value);
                 bool mirrored = cs.Xaxis.CrossProduct(cs.Yaxis).DotProduct(Vector3d.ZAxis) < 0;
                 Vector2 Map(Vector2 p) => new Point3d(p.X, p.Y, 0).TransformBy(transform).ToVector2();
                 XrefNormalizeEntry? entry = XrefNormalize.Find(memory, record.Name);
                 string levelId = XrefModelRules.RememberedLevel(entry?.LevelId, masterLevels); // nhớ tầng lỗi thời → tự suy như chưa nhớ
-                if (index == 0)
+                if (applied.Add(record.ObjectId))
                 {
-                    content.Value.Walls.ForEach(w => XrefDoorEdits.Apply(entry?.DoorEdits, w)); // cửa sửa trên file tổng, chờ ghi vào xref (02/12)
+                    // Cửa sửa trên file tổng, chờ ghi vào xref (02/12) — kể cả sửa ghi dưới tên block khác cùng file (10/12). Một lần cho mỗi block (nội dung đọc chung).
+                    List<string> sameFile = fileKeys.Where(p => p.Value == fileKey).Select(p => p.Key).ToList();
+                    List<XrefDoorEdit> edits = XrefModelRules.DoorEdits(memory, record.Name, sameFile);
+                    content.Value.Walls.ForEach(w => XrefDoorEdits.Apply(edits, w));
                 }
 
                 List<Wall> walls = content.Value.Walls.Select(w => XrefModelRules.Place(w, Map, mirrored, levelId, suffix)).ToList();
@@ -200,6 +207,39 @@ namespace TPArch.Cad.AutoCAD.Interop
                     Path = record.PathName ?? string.Empty,
                 });
             }
+        }
+
+        /// <summary>Tên block xref → khóa file (Core <see cref="XrefModelRules.FileKey"/>) của mọi block xref trong bản vẽ.</summary>
+        private static Dictionary<string, string> FileKeys(Transaction tr, Database db)
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (ObjectId id in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+            {
+                if (tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord record && record.IsFromExternalReference)
+                {
+                    map[record.Name] = FileKey(record);
+                }
+            }
+
+            return map;
+        }
+
+        private static string FileKey(BlockTableRecord record)
+        {
+            string? resolved = null;
+            if (record.IsResolved)
+            {
+                try
+                {
+                    resolved = record.GetXrefDatabase(false)?.Filename;
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    resolved = null; // không đọc được → theo đường dẫn lưu
+                }
+            }
+
+            return XrefModelRules.FileKey(resolved, record.PathName, record.Name);
         }
 
         /// <summary>Tầng của dự án trong bản vẽ <paramref name="db"/> (rỗng = chưa có / hỏng).</summary>

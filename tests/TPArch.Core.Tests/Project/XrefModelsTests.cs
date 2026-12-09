@@ -64,6 +64,49 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Two_Xref_Blocks_Of_The_Same_File_Share_One_Key()
+        {
+            // Ảnh 10/12: MB_KT_T1_v2 và KIMTON_T1_MB cùng trỏ ..\..\1.KIMTON_XREF\KIMTON_T1_MB.dwg → một khóa file → bản chèn thứ hai có hậu tố, mã cửa không trùng.
+            string a = XrefModelRules.FileKey(@"G:\Du an\1.KIMTON_XREF\KIMTON_T1_MB.dwg", @"..\..\1.KIMTON_XREF\KIMTON_T1_MB.dwg", "MB_KT_T1_v2");
+            string b = XrefModelRules.FileKey("g:/du an/1.kimton_xref/kimton_t1_mb.dwg ", @"..\1.KIMTON_XREF\KIMTON_T1_MB.dwg", "KIMTON_T1_MB");
+            Assert.Equal(a, b);
+            Assert.NotEqual(a, XrefModelRules.FileKey(@"G:\Du an\1.KIMTON_XREF\KIMTON_T1_FUR.dwg", null, "FUR"));
+            Assert.Equal(XrefModelRules.FileKey(null, @"..\X\A.dwg", "A"), XrefModelRules.FileKey(" ", @"..\x\a.DWG", "B")); // chưa tìm thấy file: theo đường dẫn lưu
+            Assert.NotEqual(XrefModelRules.FileKey(null, null, "A"), XrefModelRules.FileKey(null, null, "B")); // không đường dẫn: theo tên block
+
+            Wall wall = MakeWall(0, 0, 4000, 0);
+            WallOpening door = WallOpening.CreateNew();
+            wall.Openings.Add(door);
+            var counts = new Dictionary<string, int>();
+            var ids = new List<string>();
+            foreach ((string key, long handle) in new[] { (a, 0x5D4L), (b, 0xAF6FBL) })
+            {
+                counts.TryGetValue(key, out int index);
+                counts[key] = index + 1;
+                ids.Add(XrefModelRules.Place(wall, p => p, false, null, XrefModelRules.Suffix(index, handle)).Openings[0].Id);
+            }
+
+            Assert.Equal(new[] { door.Id, door.Id + "@AF6FB" }, ids);
+        }
+
+        [Fact]
+        public void Door_Edits_Of_Another_Block_Of_The_Same_File_Apply_Own_Edits_First()
+        {
+            var memory = new XrefNormalizeSettings();
+            memory.Entries.Add(new XrefNormalizeEntry { Block = "MB_KT_T1_v2" });
+            memory.Entries.Add(new XrefNormalizeEntry { Block = "KIMTON_T1_MB" });
+            memory.Entries.Add(new XrefNormalizeEntry { Block = "OTHER" });
+            memory.Entries[0].DoorEdits.Add(new XrefDoorEdit { OpeningId = "d3", Height = 2100 });
+            memory.Entries[1].DoorEdits.Add(new XrefDoorEdit { OpeningId = "d3", Height = 2400 });
+            memory.Entries[2].DoorEdits.Add(new XrefDoorEdit { OpeningId = "d9", Height = 900 });
+
+            List<XrefDoorEdit> edits = XrefModelRules.DoorEdits(memory, "kimton_t1_mb", new[] { "MB_KT_T1_v2", "KIMTON_T1_MB" });
+            Assert.Equal(new double?[] { 2400, 2100 }, edits.Select(e => e.Height).ToArray()); // sửa của chính block trước (áp sửa lấy mục đầu)
+            Assert.Empty(XrefModelRules.DoorEdits(null, "A", null));
+            Assert.Single(XrefModelRules.DoorEdits(memory, "OTHER", new[] { "OTHER" }));
+        }
+
+        [Fact]
         public void Mirrored_Xref_Keeps_The_Left_Face_On_The_Correct_Side()
         {
             Wall wall = MakeWall(0, 0, 4000, 0);

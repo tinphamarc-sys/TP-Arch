@@ -1655,6 +1655,8 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1606 | Tag cửa quét qua cửa tự do; COPY một cửa tự do rồi Tag cửa quét bản chép | Mỗi cửa (cả bản chép) một ký hiệu đúng mã · rộng x cao · cos (AI đã thử); đổi kiểu cửa tự do ở panel → chữ ký hiệu tự theo |
 | 1607 | Bảng thống kê cửa (hình) và bảng thống kê cửa dạng bảng có cửa tự do | Cửa tự do có trong bảng như cửa trên tường (dày tường = bề dày khung cửa) |
 | 1608 | Chuẩn hóa › Cửa quét trúng bàn ghế cùng layer cửa | Bàn ghế hiện thành một nhóm trong bước xem nhóm → chọn Loại "Bỏ qua" → Nhận: bàn ghế giữ nguyên nét |
+| 1609 | File tổng gắn CÙNG một file xref dưới hai tên block (như file KIMTON T1: `MB_KT_T1_v2` + `KIMTON_T1_MB`): bấm ⟳ ở bộ triển khai có cửa đã gán mẫu mặt đứng (D3) | Block mẫu cửa nằm đúng ô cửa trên mặt cắt (không lệch ra ngoài hình); AI đã thử Tag cửa trên ca dựng lại: 2 bản chèn → 2 ký hiệu đúng chỗ (code cũ chỉ ra 1) |
+| 1610 | Sau 1609: chọn mẫu / đổi kiểu cửa ở bản chèn của tên block này, xem cửa cùng vị trí ở bản chèn của tên block kia | Cả hai hiện cùng mẫu / kiểu mới |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

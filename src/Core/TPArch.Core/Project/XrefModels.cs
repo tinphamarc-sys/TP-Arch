@@ -22,10 +22,43 @@ namespace TPArch.Core.Project
             Math.Abs(Math.Abs(scaleX) - 1) <= ScaleTolerance && Math.Abs(Math.Abs(scaleY) - 1) <= ScaleTolerance;
 
         /// <summary>
-        /// Hậu tố mã cấu kiện cho bản chèn thứ <paramref name="index"/> (0 = bản đầu) của CÙNG một xref — hai bản chèn không trùng mã tường / cửa. Bản đầu giữ nguyên mã.
+        /// Hậu tố mã cấu kiện cho bản chèn thứ <paramref name="index"/> (0 = bản đầu) của CÙNG một FILE xref — hai bản chèn không trùng mã tường / cửa, kể cả khi file tổng có hai
+        /// block xref khác tên cùng trỏ một file (ảnh 10/12: MB_KT_T1_v2 + KIMTON_T1_MB → cửa D3 hai chỗ cùng mã, mẫu cửa vẽ lệch chỗ). Bản đầu giữ nguyên mã.
         /// </summary>
         public static string Suffix(int index, long handle) =>
             index <= 0 ? string.Empty : "@" + handle.ToString("X", CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Khóa FILE của một block xref (đếm bản chèn, gộp sửa cửa): đường dẫn đã tìm thấy (đầy đủ) trước, rồi đường dẫn lưu trong file tổng, cuối cùng tên block. Không phân biệt
+        /// hoa / thường, "/" = "\".
+        /// </summary>
+        public static string FileKey(string? resolved, string? pathName, string block)
+        {
+            string raw = !string.IsNullOrWhiteSpace(resolved) ? resolved! : !string.IsNullOrWhiteSpace(pathName) ? pathName! : "#" + (block ?? string.Empty);
+            return raw.Trim().Replace('/', '\\').ToUpperInvariant();
+        }
+
+        /// <summary>
+        /// Sửa cửa đang chờ của block xref <paramref name="block"/>: sửa ghi dưới chính tên đó trước, rồi sửa ghi dưới tên block KHÁC cùng trỏ một file (<paramref name="sameFile"/>) —
+        /// cùng một cửa trong file thì mọi bản chèn hiện giống nhau, dù panel ghi sửa dưới tên nào.
+        /// </summary>
+        public static List<XrefDoorEdit> DoorEdits(XrefNormalizeSettings? memory, string block, IEnumerable<string>? sameFile)
+        {
+            var result = new List<XrefDoorEdit>();
+            if (memory is null)
+            {
+                return result;
+            }
+
+            result.AddRange(XrefNormalize.Find(memory, block)?.DoorEdits ?? new List<XrefDoorEdit>());
+            foreach (string other in (sameFile ?? Enumerable.Empty<string>()).Where(n => !string.Equals(n, block, StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                result.AddRange(XrefNormalize.Find(memory, other)?.DoorEdits ?? new List<XrefDoorEdit>());
+            }
+
+            return result;
+        }
 
         /// <summary>
         /// Bản chép tường của xref đặt vào file tổng: đường vẽ theo <paramref name="map"/> (xref → file tổng), tầng = <paramref name="levelId"/> (rỗng = giữ tầng trong xref), mã
