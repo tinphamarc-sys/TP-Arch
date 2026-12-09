@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+
+## 0.3.9 — 2026-12-09
 - **Dim không cần lưới** (tab Triển khai › Chú thích › **Dim**): quét chọn tường, cửa, cột hoặc nét CAD thường → ra dim đủ 4 phía (chi tiết → trục → tổng) trên cả bản vẽ trống. Sửa / dời tường, cửa là **dim tự theo**; dim bạn đã kéo tay được giữ, dim bạn đã xóa không vẽ lại.
 - Bấm một dim → mini panel **Bộ dim**: bật / tắt từng phía, Đồng bộ ǀ Riêng, Cập nhật, Xóa (▸ Nâng cao: Gốc). Dời hoặc xoay cả mặt bằng kèm dim thì dim giữ nguyên; lật / phóng cả hình thì dim giữ nguyên và chuyển Riêng (bấm Cập nhật để vẽ lại).
 - **Chuẩn hóa mặt bằng nằm trong block** (tab Vẽ › Chuẩn hóa › **Mở xref / block**): bấm block mặt bằng của đối tác → nét trong block hiện ra ngay tại chỗ như nét thường → bấm Tường / Cửa / Nét thấy / Cột như chuẩn hóa nét CAD → bấm **✓** ở đầu palette: block đóng lại, giữ nguyên tên, bên trong có tường / cửa của tool. Muốn bỏ: Ctrl+Z. Sửa tiếp: bấm block → **Mở**.
