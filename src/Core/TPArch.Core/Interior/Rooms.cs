@@ -455,6 +455,38 @@ namespace TPArch.Core.Interior
             room.Boundary = points.Select(p => new RoomVertex(p.X, p.Y)).ToList();
         }
 
+        /// <summary>
+        /// Phòng theo tư thế tag (<paramref name="map"/> = tư thế tag lúc đọc so với lúc ghi): điểm tag + biên; <paramref name="features"/> = cả nét len / phào / rèm, vùng trần,
+        /// khe rèm, đèn LED — khi CẢ PHÒNG được chép / dán (tag mang vân tay của đối tượng khác — 09/12: dán phòng sang bản vẽ khác, các nét này đi theo phòng). Chỉ dời tag
+        /// trong phòng thì nét giữ chỗ cũ (biên tìm lại theo tường).
+        /// </summary>
+        public static void MapPose(Room room, Func<Vector2, Vector2> map, bool features)
+        {
+            if (room is null)
+            {
+                throw new ArgumentNullException(nameof(room));
+            }
+
+            room.Label = map(room.Label);
+            List<Vector2> points = room.Points.Select(map).ToList();
+            if (points.Count >= 3)
+            {
+                SetBoundary(room, points);
+            }
+
+            if (!features)
+            {
+                return;
+            }
+
+            room.SkirtingRuns = room.SkirtingRuns?.Select(r => r.Map(map)).ToList();
+            room.CorniceRuns = room.CorniceRuns?.Select(r => r.Map(map)).ToList();
+            room.CurtainRuns = room.CurtainRuns?.Select(r => r.Map(map)).ToList();
+            room.CeilingZones = room.CeilingZones?.Select(z => z.Map(map)).ToList();
+            room.CurtainSlots = room.CurtainSlots?.Select(s => s.Map(map)).ToList();
+            room.LedLines = room.LedLines?.Select(l => l.Map(map)).ToList();
+        }
+
         /// <summary>Có lớp sàn / trần → dày hoàn thiện sàn / dày trần = tổng các lớp.</summary>
         public static void SyncLayers(Room room)
         {

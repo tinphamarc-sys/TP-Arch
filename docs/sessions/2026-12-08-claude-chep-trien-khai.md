@@ -30,5 +30,15 @@ Nhánh / PR: `claude/chep-trien-khai` (nền main 0.3.8), https://github.com/tin
   hơn có thể đã ghi đè clipboard của người dùng (pitfalls 08/12).
 
 ## Còn dở / việc tiếp theo
-- Dữ liệu phòng (BIM) dán cùng vẫn mang toạ độ bản vẽ cũ (module Nội thất) — vẽ lại bộ ở bản vẽ đích theo dữ liệu đó; cần làm "dán phòng sang bản vẽ khác" riêng.
+- ~~Dữ liệu phòng dán cùng mang toạ độ cũ~~ — xong ở lượt 2 (09/12).
 - Nhánh V8b `claude/v8b-tag` trên máy người dùng vẫn chưa commit — phiên sau làm tiếp.
+
+## Lượt 2 (09/12) — phòng dán cùng
+- Người dùng: "làm tiếp" → làm nốt mục "để sau": phòng (tag + dữ liệu BIM) dán cùng bộ.
+- Đọc code: module Nội thất (`RoomReader`) đã dời điểm tag + biên theo tư thế tag, nhưng (1) nét len / phào / rèm, vùng trần, khe rèm, đèn LED giữ toạ độ cũ — ghi lại
+  vào phòng → nằm sai chỗ mãi; (2) module Triển khai (`ScenarioRenderer.ReadRooms`) đọc JSON thô — trước khi Nội thất ghi lại, bộ thấy phòng ở toạ độ cũ.
+- Sửa: Core `RoomRules.MapPose(room, map, features)` (test 2); `TPArch.Cad.AutoCAD.Interop.RoomPose.Apply` (chuyển từ `RoomReader`, thêm: vân tay mang handle khác = bản
+  chép / dán → `features = true`); `RoomReader` + `ReadRooms` của module Triển khai cùng gọi. Chỉ dời tag trong phòng → nét giữ chỗ (biên tìm lại theo tường như cũ).
+- Kiểm: test Core 1945 xanh; build 2021 + 2025. AutoCAD 2021 thử riêng (AutoCAD người dùng đã đóng), dán cả bản vẽ lệch 100 000: file đã ⟳ → 5/5 khung cắt, 1184/1184
+  nét giữ, tag + cos phòng dời đúng; file chưa nâng → 5/5 khung cắt sau vẽ lại (n = 1141 như lượt 1 — không đổi). File KIMTON không có nét len / phào / trần → phần
+  dời nét này chỉ kiểm bằng test Core — **chưa kiểm** trong AutoCAD (F 1567).

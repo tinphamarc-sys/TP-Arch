@@ -940,7 +940,9 @@ qua các bản vẽ khác một cách tùy ý" (ảnh file KIMTON: bên nguồn 
 - Dán lần hai cùng bộ vào cùng bản vẽ, hoặc Ctrl+C / Ctrl+V trong cùng bản vẽ → như COPY cụm (bộ riêng) — đường cũ.
 - Đã thử AutoCAD 2021 (AutoCAD thử riêng, bản sao file KIMTON, WBLOCK + chèn tách rời như Ctrl+V): bản cũ — 1/5 xref mất khung cắt, nét văng tới x −10 369 / y 219 916; bản sửa —
   5/5 giữ khung, 5 bộ nhận đúng chỗ, khung tên gắn lại, 1184/1184 nét giữ nguyên; file chưa nâng → 5/5 có lại khung sau lần vẽ lại.
-- Để sau: dữ liệu phòng (BIM) dán cùng vẫn mang toạ độ bản vẽ cũ (module Nội thất) — vẽ lại bộ ở bản vẽ đích lấy theo dữ liệu phòng đó.
+- Phòng dán cùng (09/12): dữ liệu phòng trong tag vẫn mang toạ độ bản vẽ cũ cho tới khi module Nội thất ghi lại → bộ triển khai đọc phòng THEO CHỖ TAG như module Nội thất
+  (`RoomPose.Apply` dùng chung): điểm tag + biên dời theo tag; tag là bản chép / dán (vân tay mang handle khác) → nét len / phào / rèm, vùng trần, khe rèm, đèn LED cũng đi theo
+  (Core `RoomRules.MapPose`). Chỉ dời tag trong phòng thì các nét đó giữ chỗ. Thử AutoCAD 2021: dán lệch 100 000 → tag phòng + cos phòng dời đúng, bộ vẫn giữ 1184/1184 nét.
 
 ## Ghi chú ảnh thử 28/11 (sửa lỗi — không hỏi)
 
