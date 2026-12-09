@@ -24,7 +24,7 @@ AGENTS mục 34 (mọi nút chạy được trên bản vẽ trống, trên đ�
 | Chặng | Nội dung | Người dùng thử được |
 | --- | --- | --- |
 | V8a | Dim quét chọn (mục 1): bộ dim = các dim AutoCAD RỜI, tự theo, giữ sửa tay, mini panel Bộ dim, nét CAD | Bản vẽ trống: vẽ vài tường + cửa → Dim → quét → ra dim 4 phía; dời tường → dim theo; dời một dim → giữ |
-| V8b | Tag quét chọn + bấm từng cái + tag gõ mã tay (mục 2) | Tag tường / cửa không cần lưới |
+| V8b | Tag quét chọn + bấm từng cái + tag gõ mã tay (mục 2) — **ký hiệu cửa xong 09/12** (mục 2b), còn tag tường, tag gõ mã tay | Tag tường / cửa không cần lưới |
 | V8c | Mẫu ký hiệu bấm từ CAD (mục 3) + Ghi cos dùng block mẫu chung (C2 phần mặt bằng, mục 31) | Bấm ký hiệu công ty làm mẫu tag / cos |
 
 ## Thiết kế (AI chốt theo các câu trên + "tận dụng cái đã làm"; người dùng duyệt khi thử)
@@ -95,7 +95,38 @@ AGENTS mục 34 (mọi nút chạy được trên bản vẽ trống, trên đ�
 - **Giới hạn đã biết**: tường MỚI vẽ / tường tách ra bằng BR1 không tự vào bộ (quét lại — gộp vào bộ cũ; trong block tầng thì tự vào); tường bị dời ra khỏi chỗ giao → phía
   đó còn một hàng; UNDO lùi cả dim lẫn sổ bộ (không đồng bộ lại sau U / REDO); nhiều bộ dim chung một tường → quét lại gộp thành một.
 
-### 2. Tag quét chọn + bấm từng cái (V8b — chưa làm)
+### 2. Tag quét chọn + bấm từng cái (V8b)
+
+#### 2b. Ký hiệu cửa (V8b phần cửa — xong 09/12)
+
+Người dùng (09/12, ảnh mini panel cửa xref D301 + block mẫu "Ky hieu cua" trong file mẫu): "nút tag cửa: chọn nút, quét chọn qua các cửa, tool tự tạo ra kí hiệu cửa như trong
+ảnh, kí hiệu trong file cad mẫu, có minitab điều chỉnh, có thể chỉnh tỉ lệ tự do, đúng quy chuẩn nét tỉ lệ". Hỏi 4 câu, chốt:
+
+| # | Câu hỏi | Chốt |
+| --- | --- | --- |
+| V8b-1 | Ký hiệu lấy từ đâu? | **Tool dựng giống hệt block mẫu** (tròn R6 mm giấy, wipeout, 2 vạch ngang, 3 dòng chữ: mã 2,5 · kích thước 1,8 · cos 1,8, hệ số rộng 0,8) làm mẫu mặc định; các mẫu tag tool đã có vẫn chọn được ở ▸ Nâng cao |
+| V8b-2 | Dòng 3 ghi gì? | **Bậu so với sàn** viết như cos, đơn vị m: cửa đi `±0.000`, cửa sổ bậu 900 → `+0.900` |
+| V8b-3 | Cửa đổi / dời / xóa thì ký hiệu thế nào? | **Chữ tự theo, chỗ giữ**: đổi mã / rộng / cao / bậu → chữ đổi theo (chữ người dùng gõ tay giữ nguyên); ký hiệu đứng ở chỗ đặt / chỗ người dùng dời; xóa cửa → ký hiệu và chữ giữ nguyên |
+| V8b-4 | Mini panel có gì? | **Tỷ lệ gõ tự do** (mặc định tỷ lệ bản vẽ) + **Đồng bộ | Riêng** (Đồng bộ: đổi tỷ lệ / mẫu → mọi ký hiệu cửa đồng bộ cùng đổi; Riêng: chỉ ký hiệu này) + bật / tắt dòng kích thước, dòng cos + Xóa; ▸ Nâng cao: chọn mẫu |
+
+Đã làm:
+- Nút **Tag cửa** (`TPA_TAG_DOOR`, tab Triển khai › Chú thích — nút cũ, thay ruột): quét chọn (hoặc chọn trước) qua cửa tool vẽ / cửa xref đã chuẩn hóa → mỗi cửa một ký hiệu, chỗ
+  đặt theo luật tag cửa đã duyệt (`AnnotationRules.OpeningTags`: phía không có cánh mở, tường ngoài → phía trong nhà); quét trúng đúng MỘT cửa → rê chuột xem trước chỗ đặt, bấm
+  (Enter = chỗ mặc định). Cửa đã có ký hiệu bỏ qua (bấm ký hiệu để chỉnh). Một lệnh = một bước U.
+- Ký hiệu = block có thuộc tính `<mã dự án>_TAG_CUA_<mẫu>` (MA / KICHTHUOC / CAODO), block mm giấy × tỷ lệ (mục 31); vòng tròn / vạch trên layer ký hiệu, chữ trên layer chữ
+  (bảng ⚙ Tiêu chuẩn); XData `TPA_DOORTAG` + liên kết JSON (`tpa.doortag`: id cửa, handle tường — 0 = xref, Riêng + kiểu riêng, chữ tool đã ghi) + vân tay. Kiểu đồng bộ của bản
+  vẽ: NOD `TPA_DOOR_TAG_LOOK`. Luật ở Core `DoorTagRules` (hình mẫu chuẩn, chữ, tỷ lệ "1/75" / "1:50" / "75", chữ gõ tay giữ — `Changes`), test `DoorTagsTests`.
+- Chữ tự theo: sau lệnh sửa cửa / tường tool (`DimRegionWatcher` → `TPA_DIM_SYNC_AUTO`, cùng bước U), sau sửa cửa xref (`TPA_PARTNER_OPENING`) và ⟳ — chỉ ghi ký hiệu có chữ
+  khác (`DoorTagsStale` đọc trước, không mở ghi khi không đổi).
+- Mini panel **Ký hiệu cửa** (`TPA_DOOR_TAG_EDIT`): Tỷ lệ · Hiện: Kích thước / Cao độ · Đồng bộ | Riêng · Xóa · ▸ Mẫu. Đổi tỷ lệ = `TransformBy(Scaling)` quanh điểm chèn (thuộc tính
+  đi theo, chỗ dời tay giữ tương đối); đổi mẫu / ẩn dòng = đổi định nghĩa block, giữ chữ gõ tay.
+- Mini panel cửa xref / nền đối tác: thêm ô **Rộng (mm)** (cửa xref; nền đối tác rộng theo nét đối tác — khóa). Đồng bộ đổi rộng kiểu, Riêng chỉ cửa đó; áp vào file xref khi bấm
+  Cập nhật xref (`XrefDoorEdit.Width`).
+
+Giới hạn đã biết: cửa trên nền đối tác (nét CAD) chưa tag được; tường tool bị tách / gộp (đổi handle) → ký hiệu thôi theo cửa, giữ chữ; tag gõ mã tay cho nét / block CAD (V8-5) chưa làm; cửa tool nằm trong block tầng đang đóng chưa quét được; panel
+cửa của tool (`DoorQuickPanel`) chưa có ô Rộng. Tag tường quét chọn (V8-3 phần tường) còn lại.
+
+#### 2a. Tag tường (V8b phần tường — chưa làm)
 
 - `TPA_TAG_WALL` / `TPA_TAG_DOOR`: quét chọn → tag cả vùng theo `AnnotationRules.WallTags` / `OpeningTags`; vùng chọn đúng MỘT tường / cửa → rê chuột chọn chỗ → bấm. Tag =
   block có thuộc tính đặt riêng (ADR-0010) như cũ; tag tự theo khi đổi kiểu, tag người dùng dời giữ chỗ (đã có `TagOverride`).

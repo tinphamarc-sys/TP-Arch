@@ -196,6 +196,7 @@ namespace TPArch.Core.Palette
             ["TPA_GRID_CHECK"] = Panel + " lưới ▸ Kiểm tra",
             ["TPA_LEVEL_AXIS_EDIT"] = Panel + " trục cos",
             ["TPA_DIM_SET_EDIT"] = Panel + " bộ dim",
+            ["TPA_DOOR_TAG_EDIT"] = Panel + " ký hiệu cửa",
             ["TPA_PLAN_VIEW"] = Typed + " (khung mặt bằng tầng — bản vẽ cũ; V4 bỏ khỏi tab)",
 
             ["TPA_VIEW_TEMPLATES"] = "Tab Triển khai › khối Mặt bằng (kịch bản)",

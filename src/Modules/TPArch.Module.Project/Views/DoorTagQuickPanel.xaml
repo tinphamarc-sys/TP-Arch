@@ -1,0 +1,65 @@
+<UserControl x:Class="TPArch.Module.Project.Views.DoorTagQuickPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
+  <!--
+    Mini panel Ký hiệu cửa (V8b 09/12, spec docs/specs/project/annotate-free.md mục 2b): bấm ký hiệu cửa → Tỷ lệ (gõ tự do) · hiện dòng Kích thước / Cao độ · Đồng bộ | Riêng · xóa;
+    "▸ Nâng cao": mẫu ký hiệu. DataContext = DoorTagQuickViewModel. Khung: QuickPanelWindow (không lấy focus).
+  -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <StackPanel>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="84" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <TextBlock Grid.Row="0" Text="Tỷ lệ" Style="{StaticResource Lbl}" />
+      <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding Scale, UpdateSourceTrigger=Explicit}"
+               LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" ToolTip="Gõ 1/100, 1/75…" />
+
+      <TextBlock Grid.Row="1" Text="Hiện" Style="{StaticResource Lbl}" />
+      <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
+        <CheckBox Content="Kích thước" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding ShowSize}" Focusable="False" Margin="0,0,12,0" ToolTip="Rộng x cao" />
+        <CheckBox Content="Cao độ" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding ShowLevel}" Focusable="False" ToolTip="Bậu so với sàn" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Đồng bộ = đổi tỷ lệ / mẫu ở đây thì mọi ký hiệu cửa Đồng bộ cùng đổi; Riêng = chỉ ký hiệu này (AGENTS mục 31) -->
+    <DockPanel Margin="84,0,0,0">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" Focusable="False" ToolTip="Xóa ký hiệu" Margin="6,0,0,0">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+      </Button>
+      <Border Style="{StaticResource Tpa.SegmentBar}">
+        <UniformGrid Columns="2">
+          <RadioButton GroupName="doorTagScope" Content="Đồng bộ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsShared}" ToolTip="Mọi ký hiệu cửa cùng đổi" />
+          <RadioButton GroupName="doorTagScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsOwn}" ToolTip="Chỉ ký hiệu này" />
+        </UniformGrid>
+      </Border>
+    </DockPanel>
+
+    <qp:PanelMore Key="doortag" Margin="0,6,0,0">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="84" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="Mẫu" Style="{StaticResource Lbl}" />
+        <ComboBox Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding Symbols}" SelectedItem="{Binding Symbol}" DisplayMemberPath="Name"
+                  Focusable="False" ToolTip="Hình ký hiệu" />
+      </Grid>
+    </qp:PanelMore>
+  </StackPanel>
+</UserControl>

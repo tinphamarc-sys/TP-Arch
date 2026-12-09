@@ -58,7 +58,11 @@ namespace TPArch.Core.Project
         [DataMember(Name = "style", Order = 11, EmitDefaultValue = false)]
         public OpeningStyle? Style { get; set; }
 
-        internal bool HasValues => Code != null || DoorTypeId != null || Symbol != null || Height != null || Sill != null || LintelTop != null || LintelBottom != null || Style != null;
+        /// <summary>Bề rộng ô cửa (mm) — mini panel cửa ô Rộng (09/12); Đồng bộ = rộng của kiểu.</summary>
+        [DataMember(Name = "width", Order = 12, EmitDefaultValue = false)]
+        public double? Width { get; set; }
+
+        internal bool HasValues => Code != null || DoorTypeId != null || Symbol != null || Height != null || Sill != null || LintelTop != null || LintelBottom != null || Style != null || Width != null;
 
         internal void ApplyTo(WallOpening opening)
         {
@@ -70,6 +74,7 @@ namespace TPArch.Core.Project
             opening.LintelTop = LintelTop ?? opening.LintelTop;
             opening.LintelBottom = LintelBottom ?? opening.LintelBottom;
             opening.Style = Style?.Clone() ?? opening.Style;
+            opening.Width = Width ?? opening.Width;
         }
 
         /// <summary>Trường có giá trị của <paramref name="other"/> đè lên.</summary>
@@ -83,6 +88,7 @@ namespace TPArch.Core.Project
             LintelTop = other.LintelTop ?? LintelTop;
             LintelBottom = other.LintelBottom ?? LintelBottom;
             Style = other.Style?.Clone() ?? Style;
+            Width = other.Width ?? Width;
         }
 
         [OnDeserializing]
@@ -190,6 +196,7 @@ namespace TPArch.Core.Project
             return new PartnerOpeningState
             {
                 Kind = kind == XrefDoorKind.Hole ? PartnerOpeningType.Skip : kind == XrefDoorKind.Window ? PartnerOpeningType.Window : PartnerOpeningType.Door,
+                Width = opening.Width,
                 Height = opening.Height,
                 Sill = opening.SillHeight,
                 Own = opening.TypeId.Length == 0,
@@ -248,7 +255,7 @@ namespace TPArch.Core.Project
                 entry.DoorEdits.RemoveAll(e => e.OpeningId.Length > 0 && e.OpeningId == opening.Id);
                 single = new XrefDoorEdit
                 {
-                    OpeningId = opening.Id, TypeId = back.Id, Code = back.Code, DoorTypeId = back.DoorTypeId, Symbol = back.Symbol, Height = back.Height, Sill = back.SillHeight,
+                    OpeningId = opening.Id, TypeId = back.Id, Code = back.Code, DoorTypeId = back.DoorTypeId, Symbol = back.Symbol, Height = back.Height, Sill = back.SillHeight, Width = back.Width > 0 ? back.Width : (double?)null,
                     Style = back.Style.Clone(),
                 };
                 entry.DoorEdits.Add(single);
@@ -381,7 +388,7 @@ namespace TPArch.Core.Project
         private static XrefDoorEdit Snapshot(WallOpening opening) => new XrefDoorEdit
         {
             Code = opening.Name, DoorTypeId = opening.DoorTypeId, Symbol = opening.Symbol, Height = opening.Height, Sill = opening.SillHeight,
-            LintelTop = opening.LintelTop, LintelBottom = opening.LintelBottom, Style = opening.Style.Clone(),
+            LintelTop = opening.LintelTop, LintelBottom = opening.LintelBottom, Style = opening.Style.Clone(), Width = opening.Width,
         };
 
         private static void SetType(DoorType type, XrefDoorEdit edit)
@@ -392,6 +399,7 @@ namespace TPArch.Core.Project
             type.Height = edit.Height ?? type.Height;
             type.SillHeight = edit.Sill ?? type.SillHeight;
             type.Style = edit.Style?.Clone() ?? type.Style;
+            type.Width = edit.Width ?? type.Width;
         }
 
         /// <summary>Trường phải đổi theo <paramref name="patch"/>; null = không có gì đổi.</summary>
@@ -418,6 +426,11 @@ namespace TPArch.Core.Project
                 values.Code = code;
             }
 
+            if (patch.Width is double w && w >= PartnerOpeningEdits.MinWidth && Math.Abs(w - opening.Width) > 1e-6)
+            {
+                values.Width = w;
+            }
+
             if (patch.Height is double h && h > 0 && Math.Abs(h - opening.Height) > 1e-6)
             {
                 values.Height = h;
@@ -440,7 +453,7 @@ namespace TPArch.Core.Project
 
             if (patch.Sample != null)
             {
-                patch.Sample.ForWidth = type?.Width ?? opening.Width; // cửa cùng cỡ kiểu → block gốc <Mã>_CUA_<mã>_<mặt> (như ô mẫu của cửa tool vẽ)
+                patch.Sample.ForWidth = values.Width ?? type?.Width ?? opening.Width; // cửa cùng cỡ kiểu → block gốc <Mã>_CUA_<mã>_<mặt> (như ô mẫu của cửa tool vẽ)
                 patch.Sample.ForHeight = values.Height ?? type?.Height ?? opening.Height;
             }
 

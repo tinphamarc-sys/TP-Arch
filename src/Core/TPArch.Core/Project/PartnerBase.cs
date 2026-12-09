@@ -423,6 +423,9 @@ namespace TPArch.Core.Project
     {
         public string? Kind { get; set; }
 
+        /// <summary>Bề rộng ô cửa (mm) — chỉ cửa xref đổi được (người dùng 09/12 "thêm độ rộng cửa vào bảng"); cửa nền đối tác rộng theo nét đối tác.</summary>
+        public double? Width { get; set; }
+
         public double? Height { get; set; }
 
         public double? Sill { get; set; }
@@ -461,6 +464,9 @@ namespace TPArch.Core.Project
     {
         public string Kind { get; set; } = PartnerOpeningType.Door;
 
+        /// <summary>Bề rộng ô cửa (mm): cửa xref = rộng cửa; nền đối tác = khoảng giữa hai mép (chỉ xem).</summary>
+        public double Width { get; set; }
+
         public double Height { get; set; }
 
         public double Sill { get; set; }
@@ -491,7 +497,17 @@ namespace TPArch.Core.Project
     /// </summary>
     public static class PartnerOpeningEdits
     {
+        /// <summary>Bề rộng ô cửa nhỏ nhất gõ được trên mini panel (mm).</summary>
+        public const double MinWidth = 100;
+
         public static PartnerOpeningState Current(PartnerBaseSettings settings, string key, string block, double width = 0)
+        {
+            PartnerOpeningState state = CurrentState(settings, key, block, width);
+            state.Width = width;
+            return state;
+        }
+
+        private static PartnerOpeningState CurrentState(PartnerBaseSettings settings, string key, string block, double width)
         {
             if (Manual(settings, block) is PartnerManualOpening hand)
             {

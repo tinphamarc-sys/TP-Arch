@@ -37,6 +37,12 @@ namespace TPArch.Module.Project.Services
         /// <summary>Mã các bộ dim lệnh <c>TPA_DIM_SYNC_AUTO</c> sắp cập nhật, theo bản vẽ.</summary>
         private static readonly Dictionary<Database, List<string>> Pending = new Dictionary<Database, List<string>>();
 
+        /// <summary>Bản vẽ có ký hiệu cửa (cửa tool vẽ) cần cập nhật chữ ở lần <c>TPA_DIM_SYNC_AUTO</c> tới (V8b — chung lệnh theo sau để Ctrl+Z một lần lùi cả thao tác).</summary>
+        private static readonly HashSet<Database> PendingDoorTags = new HashSet<Database>();
+
+        /// <summary>Lệnh <c>TPA_DIM_SYNC_AUTO</c> hỏi: ký hiệu cửa có cần cập nhật không (một lần).</summary>
+        public static bool TakeDoorTags(Database db) => db != null && PendingDoorTags.Remove(db);
+
         private readonly Dictionary<Database, DocState> _states = new Dictionary<Database, DocState>();
         private readonly HashSet<Document> _attached = new HashSet<Document>();
         private bool _idleHooked;
@@ -99,6 +105,7 @@ namespace TPArch.Module.Project.Services
             _attached.Clear();
             _states.Clear();
             Pending.Clear();
+            PendingDoorTags.Clear();
         }
 
         private sealed class DocState
@@ -172,6 +179,7 @@ namespace TPArch.Module.Project.Services
                 db.ObjectErased -= OnObjectErased;
                 _states.Remove(db);
                 Pending.Remove(db);
+                PendingDoorTags.Remove(db);
             }
         }
 
@@ -185,6 +193,12 @@ namespace TPArch.Module.Project.Services
                 if (panel?.IsEditing == true && ReferenceEquals(panel.Owner, e.Document))
                 {
                     panel.Hide();
+                }
+
+                DoorTagPanelHost? tagPanel = ProjectRuntime.DoorTagPanel;
+                if (tagPanel?.IsEditing == true && ReferenceEquals(tagPanel.Owner, e.Document))
+                {
+                    tagPanel.Hide();
                 }
             }
             catch (System.Exception)
@@ -213,6 +227,12 @@ namespace TPArch.Module.Project.Services
                 if (panel?.IsEditing == true && !ReferenceEquals(panel.Owner, e.Document))
                 {
                     panel.Hide();
+                }
+
+                DoorTagPanelHost? tagPanel = ProjectRuntime.DoorTagPanel;
+                if (tagPanel?.IsEditing == true && !ReferenceEquals(tagPanel.Owner, e.Document))
+                {
+                    tagPanel.Hide();
                 }
             }
             catch (System.Exception)
@@ -328,6 +348,7 @@ namespace TPArch.Module.Project.Services
                     state.Clear(); // sổ bộ dim + dim lùi cùng bản vẽ → không đồng bộ lại
                     state.Check = false;
                     Pending.Remove(doc.Database);
+                    PendingDoorTags.Remove(doc.Database);
                 }
                 else if (!own && state.Any)
                 {
@@ -338,6 +359,12 @@ namespace TPArch.Module.Project.Services
                 if (panel?.IsEditing == true && !string.Equals(name, ProjectCommandNames.DimSetEdit, StringComparison.OrdinalIgnoreCase))
                 {
                     state.Selection = true; // lệnh vừa xong có thể đã xóa / đổi dim đang chọn → nạp lại panel theo lựa chọn
+                }
+
+                DoorTagPanelHost? tagPanel = ProjectRuntime.DoorTagPanel;
+                if (tagPanel?.IsEditing == true && !string.Equals(name, ProjectCommandNames.DoorTagEdit, StringComparison.OrdinalIgnoreCase))
+                {
+                    state.Selection = true; // ERASE / U / MOVE ký hiệu đang mở panel → nạp lại hoặc đóng panel
                 }
 
                 if (state.Check || state.Selection)
@@ -370,7 +397,9 @@ namespace TPArch.Module.Project.Services
         private static bool IsOwn(string? name) =>
             string.Equals(name, ProjectCommandNames.DimAuto, StringComparison.OrdinalIgnoreCase)
             || string.Equals(name, ProjectCommandNames.DimSyncAuto, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(name, ProjectCommandNames.DimSetEdit, StringComparison.OrdinalIgnoreCase);
+            || string.Equals(name, ProjectCommandNames.DimSetEdit, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, ProjectCommandNames.TagDoor, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, ProjectCommandNames.DoorTagEdit, StringComparison.OrdinalIgnoreCase);
 
         private void HookIdle()
         {
@@ -416,6 +445,7 @@ namespace TPArch.Module.Project.Services
                 {
                     state.Selection = false;
                     ShowPanel(doc);
+                    ProjectRuntime.DoorTagPanel?.Evaluate(doc); // ký hiệu cửa (V8b) — cùng nhịp lựa chọn
                 }
             }
             catch (System.Exception ex)
@@ -439,21 +469,31 @@ namespace TPArch.Module.Project.Services
             }
 
             Database db = doc.Database;
+            bool doorTags = false;
             List<string> need = doc.ReadOnly(tr =>
             {
                 var result = new List<string>();
-                DimRegionSet? set = DimRegionStore.Read(tr, db);
-                if (set is null || set.Regions.Count == 0)
-                {
-                    return result;
-                }
-
                 foreach (ObjectId record in records)
                 {
                     if (OwnerEntity(tr, record) is long handle)
                     {
                         touched.Add(handle);
                     }
+                }
+
+                // Ký hiệu cửa (V8b, câu 3 "chữ tự theo"): cửa tool vẽ trên tường vừa sửa đổi số → cập nhật chữ ở cùng lệnh theo sau.
+                try
+                {
+                    doorTags = (everything || touched.Count > 0) && ProjectCommands.DoorTagsStale(tr, db, everything ? null : touched);
+                }
+                catch (System.Exception ex)
+                {
+                    ProjectRuntime.Logger?.Error("Không kiểm được ký hiệu cửa.", ex); // không chặn dim tự theo
+                }
+                DimRegionSet? set = DimRegionStore.Read(tr, db);
+                if (set is null || set.Regions.Count == 0)
+                {
+                    return result;
                 }
 
                 List<DimRegion> regions = everything ? set.Regions.Where(r => r.Follows).ToList() : DimRegionRules.Touched(set, touched);
@@ -468,9 +508,14 @@ namespace TPArch.Module.Project.Services
                 return result;
             });
 
-            if (need.Count > 0)
+            if (need.Count > 0 || doorTags)
             {
                 Pending[db] = need;
+                if (doorTags)
+                {
+                    PendingDoorTags.Add(db);
+                }
+
                 EditSync.SendFollowUp(doc, ProjectCommandNames.DimSyncAuto);
             }
         }

@@ -1623,6 +1623,20 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1574 | Bấm vào mã cam (vd. D7) góc trên bên phải panel → gõ tên mới (vd. DV-01) → Enter | Mã đổi trên panel + mọi bản vẽ: Đồng bộ = mọi cửa cùng mã đổi; Riêng = chỉ cửa này. Esc khi đang gõ = thôi (panel vẫn mở); bấm ra ngoài = đổi |
 | 1575 | Cửa xref, Đồng bộ: đổi mã thành mã của KIỂU cửa khác (vd. D2) | Báo "Mã D2 đã có ở kiểu cửa khác…", mã giữ nguyên. Chọn Riêng rồi đặt D2 thì được (chỉ cửa đó) |
 | 1576 | Sau 1574 (cửa xref): bấm Cập nhật xref → mở file xref | Cửa trong xref (và kiểu cửa) mang mã mới |
+| 1577 | Bấm một cửa xref trên hình triển khai → mini panel Cửa | Có ô **Rộng (mm)** đúng rộng cửa. Cửa nền đối tác: ô Rộng mờ, không gõ được (rộng theo nét đối tác) |
+| 1578 | Đồng bộ: gõ Rộng = 1000 → Enter | Mọi cửa cùng mã đổi rộng 1000 trên các hình triển khai; Ctrl+Z một lần lùi lại. Riêng: chỉ cửa đang chọn đổi. Gõ 50 → báo "Rộng là số ≥ 100 (mm)", không đổi |
+| 1579 | Sau 1578: bấm Cập nhật xref → mở file xref | Cửa trong xref (kiểu cửa nếu Đồng bộ) rộng mới |
+| 1580 | Mặt bằng có xref đã chuẩn hóa: tab Triển khai › Chú thích › **Tag cửa** → quét qua nhiều cửa → Enter | Mỗi cửa một ký hiệu tròn giống block mẫu "Ky hieu cua": mã · rộng x cao · cos bậu (cửa đi ±0.000, cửa sổ bậu 900 → +0.900); nằm phía không có cánh mở / phía trong nhà; cỡ theo tỷ lệ bản vẽ (1/50 → tròn đường kính 600) |
+| 1581 | Sau 1580: chọn một ký hiệu xem Properties / LIST | Block `<mã dự án>_TAG_CUA_…`, vòng tròn trên layer ký hiệu, chữ trên layer chữ (theo ⚙ Tiêu chuẩn); vòng tròn che nét bên dưới (wipeout) |
+| 1582 | Tag cửa lần nữa, quét qua các cửa đã có ký hiệu | Không tạo thêm; báo "Các cửa đã có ký hiệu". Quét vùng không có cửa → báo "Vùng quét không có cửa" |
+| 1583 | Tag cửa, quét trúng đúng MỘT cửa | Ký hiệu cam đi theo con trỏ; bấm = đặt chỗ đó; Enter = chỗ mặc định; Esc = thôi, không vẽ gì |
+| 1584 | Bản vẽ trống: vẽ vài tường + cửa của tool → Tag cửa quét qua | Ra ký hiệu như 1580 (không cần lưới, tầng) |
+| 1585 | Bấm một ký hiệu cửa → mini panel **Ký hiệu cửa** | Tên D…, ô Tỷ lệ (vd. 1/50), Hiện: Kích thước / Cao độ, Đồng bộ ǀ Riêng, thùng rác; ▸ Nâng cao: ô Mẫu. Esc đóng panel |
+| 1586 | Đồng bộ: gõ Tỷ lệ 75 (hoặc 1/75) → Enter | MỌI ký hiệu cửa đang Đồng bộ to lên cỡ 1/75, đứng tại chỗ; Ctrl+Z một lần lùi. Gõ chữ linh tinh → báo "Tỷ lệ dạng 1/100 hoặc 100" |
+| 1587 | Chọn một ký hiệu → Riêng → Tỷ lệ 100; bỏ tick Kích thước | Chỉ ký hiệu đó nhỏ lại và còn 2 dòng (mã + cos); các ký hiệu khác giữ nguyên. Bấm lại Đồng bộ → về như các ký hiệu khác |
+| 1588 | ▸ Nâng cao → Mẫu chọn mẫu khác | Ký hiệu đổi hình theo mẫu (Đồng bộ: mọi ký hiệu đồng bộ), chữ giữ |
+| 1589 | MOVE một ký hiệu, kéo grip chữ MA, gõ tay chữ KICHTHUOC (ATTEDIT / bấm đúp) → sửa cửa (đổi Cao ở panel cửa, hoặc kéo cửa tool) → ⟳ | Chữ mã / cos tự theo cửa mới; ký hiệu ở chỗ đã dời; chữ đã kéo giữ chỗ; chữ gõ tay giữ nguyên |
+| 1590 | Xóa cửa (cửa tool) có ký hiệu → ⟳; chọn nhiều ký hiệu → thùng rác | Ký hiệu của cửa đã xóa giữ nguyên chữ cũ. Thùng rác xóa các ký hiệu đã chọn; Ctrl+Z trả lại |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

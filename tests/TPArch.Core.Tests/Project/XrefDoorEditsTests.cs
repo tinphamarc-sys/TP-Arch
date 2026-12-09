@@ -265,5 +265,25 @@ namespace TPArch.Core.Tests.Project
             other.Path = new List<WallVertex> { new WallVertex(1000, 300), new WallVertex(1000, 3000) };
             Assert.Equal("wall", XrefDoorEdits.Hit(new[] { MakeWall(Door("d1")), other }, new Vector2(1000, 600), 20)?.Kind);
         }
+
+        [Fact]
+        public void Width_Shared_Changes_The_Type_Own_Changes_One_Door()
+        {
+            XrefNormalizeEntry entry = Entry();
+            var types = new List<DoorType> { Type() };
+            WallOpening d1 = Door("d1"), d2 = Door("d2");
+
+            Assert.True(XrefDoorEdits.Edit(entry, Now(entry, d1), new PartnerOpeningPatch { Width = 1000 }, types, null, new[] { entry }));
+            Assert.Equal(1000, types[0].Width);
+            Assert.Equal(1000, Now(entry, d2).Width);
+            Assert.Equal(1000, XrefDoorEdits.State(Now(entry, d2), types).Width);
+
+            Assert.True(XrefDoorEdits.Edit(entry, Now(entry, d1), new PartnerOpeningPatch { Own = true }, types, null, new[] { entry }));
+            Assert.True(XrefDoorEdits.Edit(entry, Now(entry, d1), new PartnerOpeningPatch { Width = 800 }, types, null, new[] { entry }));
+            Assert.Equal(800, Now(entry, d1).Width);
+            Assert.Equal(1000, Now(entry, d2).Width);
+            Assert.False(XrefDoorEdits.Edit(entry, Now(entry, d2), new PartnerOpeningPatch { Width = 50 }, types, null, new[] { entry })); // quá hẹp: bỏ qua
+        }
+
     }
 }

@@ -53,5 +53,8 @@ namespace TPArch.Module.Project
 
         /// <summary>Mini panel cửa nền đối tác (đợt 2b — bấm cửa trên hình triển khai nền đối tác).</summary>
         public static PartnerOpeningPanelHost? PartnerOpeningPanel { get; set; }
+
+        /// <summary>Mini panel Ký hiệu cửa (V8b).</summary>
+        public static DoorTagPanelHost? DoorTagPanel { get; set; }
     }
 }

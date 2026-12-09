@@ -114,6 +114,7 @@ namespace TPArch.Module.Project
             ProjectRuntime.LevelAxisPanel = new LevelAxisPanelHost(host.Commands);
             ProjectRuntime.LintelPanel = new DeployLintelPanelHost(host.Commands);
             ProjectRuntime.PartnerOpeningPanel = new PartnerOpeningPanelHost(host.Commands);
+            ProjectRuntime.DoorTagPanel = new DoorTagPanelHost(host.Commands);
             ProjectRuntime.PartPanel = new DeployPartPanelHost(host.Commands);
             ProjectRuntime.DimPanel = new DimRegionPanelHost(host.Commands); // V8a: bấm dim của bộ dim quét chọn → mini panel Bộ dim
             _dimWatcher = new DimRegionWatcher();
@@ -286,6 +287,8 @@ namespace TPArch.Module.Project
             ProjectRuntime.LintelPanel = null;
             ProjectRuntime.PartnerOpeningPanel?.Dispose();
             ProjectRuntime.PartnerOpeningPanel = null;
+            ProjectRuntime.DoorTagPanel?.Dispose();
+            ProjectRuntime.DoorTagPanel = null;
             ProjectRuntime.PartPanel?.Dispose();
             ProjectRuntime.PartPanel = null;
             _service?.Dispose();

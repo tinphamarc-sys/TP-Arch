@@ -1,0 +1,585 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Geometry;
+using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+using TPArch.Core.Walls;
+using TPArch.Module.Project.Services;
+using TPArch.Module.Project.ViewModels;
+using TPArch.UI.Feedback;
+
+namespace TPArch.Module.Project.Commands
+{
+    /// <summary>
+    /// Ký hiệu cửa quét chọn (V8b — người dùng 09/12: "nút tag cửa: chọn nút, quét chọn qua các cửa, tool tự tạo ra kí hiệu cửa như trong ảnh … có minitab điều chỉnh, có thể chỉnh
+    /// tỉ lệ tự do, đúng quy chuẩn nét tỉ lệ"; spec <c>docs/specs/project/annotate-free.md</c> mục 2b):
+    /// <list type="bullet">
+    /// <item><c>TPA_TAG_DOOR</c> — quét chọn cửa tool vẽ / cửa trong xref đã chuẩn hóa → ký hiệu ở phía không mở cánh (luật tag cửa đã duyệt); trúng đúng MỘT cửa → rê ký hiệu
+    /// chọn chỗ. Cửa đã có ký hiệu thì bỏ qua. Một lệnh = một bước UNDO, chạy trên bản vẽ không lưới / không tầng.</item>
+    /// <item><c>TPA_DOOR_TAG_EDIT</c> — mini panel Ký hiệu cửa gửi (tỷ lệ, mẫu, ẩn / hiện dòng, Đồng bộ | Riêng, xóa).</item>
+    /// </list>
+    /// Chữ tự theo cửa (câu 3): sửa cửa xref trên panel Cửa → cập nhật trong cùng lệnh (<see cref="SyncDoorTags"/>); sửa cửa tool vẽ → bộ theo dõi gửi lệnh theo sau
+    /// (<c>TPA_DIM_SYNC_AUTO</c>, chung với dim tự theo).
+    /// </summary>
+    public sealed partial class ProjectCommands
+    {
+        [CommandMethod(ProjectCommandNames.TagDoor, CommandFlags.UsePickSet)]
+        public void TagDoorCommand()
+        {
+            Run("tag cửa", (doc, ed, service) =>
+            {
+                if (BlockEditState.IsEditing())
+                {
+                    ed.WriteMessage("\nTP-Arch: " + BlockEditState.Message + ".");
+                    return; // ký hiệu chèn lúc REFEDIT / BEDIT sẽ lọt vào block đang sửa
+                }
+
+                List<(ObjectId Id, List<Point3d>? Window, Point3d? Pick)>? picks = AskDoorSelection(ed);
+                if (picks is null)
+                {
+                    return;
+                }
+
+                Database db = doc.Database;
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                double drawingScale = DoorTagService.DrawingScale(settings);
+                double reach = PickReach();
+                int already = 0;
+                DoorTagLook look = new DoorTagLook();
+                List<DoorTagService.Door> doors = new List<DoorTagService.Door>();
+                List<Wall> context = new List<Wall>();
+                var timer = new RedrawTimer(); // đo cả lệnh kể cả Commit (AGENTS mục 33); thời gian rê chuột đặt ký hiệu không tính
+                doc.ReadOnly(tr =>
+                {
+                    look = DoorTagService.ReadLook(tr, db);
+                    List<DoorType> types = DoorTagService.DoorTypes(tr, db, settings);
+                    (doors, context) = DoorsIn(tr, db, picks, types, reach);
+                    HashSet<string> tagged = DoorTagService.TaggedDoors(tr, db);
+                    already = doors.Count(d => tagged.Contains(d.Id));
+                    doors = doors.Where(d => !tagged.Contains(d.Id)).ToList();
+                    return 0;
+                });
+
+                try
+                {
+                    ed.SetImpliedSelection(Array.Empty<ObjectId>());
+                }
+                catch (System.Exception)
+                {
+                    // Không bỏ chọn được.
+                }
+
+                if (doors.Count == 0)
+                {
+                    string text = already > 0 ? "các cửa đã có ký hiệu — bấm ký hiệu để chỉnh" : "vùng quét không có cửa — quét qua cửa tool vẽ hoặc cửa xref đã chuẩn hóa";
+                    ed.WriteMessage("\nTP-Arch: " + text + ".");
+                    Toasts.Info(already > 0 ? "Các cửa đã có ký hiệu" : "Vùng quét không có cửa", "door.tag");
+                    return;
+                }
+
+                DoorTagShape shape = DoorTagRules.Shape(look);
+                double scale = DoorTagRules.ScaleOf(look, drawingScale);
+                Vector3d ucsX = ed.CurrentUserCoordinateSystem.CoordinateSystem3d.Xaxis;
+                double rotation = Math.Atan2(ucsX.Y, ucsX.X); // ký hiệu đứng thẳng theo UCS (như bản chèn mẫu)
+                Dictionary<string, TPArch.Core.Geometry.Vector2> places = DoorTagService.Places(doors, context, shape, scale);
+                var at = new Dictionary<string, Point3d>(StringComparer.Ordinal);
+                foreach (DoorTagService.Door door in doors)
+                {
+                    TPArch.Core.Geometry.Vector2 p = places.TryGetValue(door.Id, out TPArch.Core.Geometry.Vector2 found) ? found : Center(door);
+                    at[door.Id] = new Point3d(p.X, p.Y, 0);
+                }
+
+                if (doors.Count == 1)
+                {
+                    // Trúng đúng MỘT cửa (V8-3): rê ký hiệu chọn chỗ; Enter = chỗ mặc định; Esc = thôi.
+                    DoorTagService.Door only = doors[0];
+                    var jig = new DoorTagJig(shape, DoorTagRules.Texts(shape, only.Values), scale, rotation, at[only.Id]);
+                    PromptResult dragged = ed.Drag(jig);
+                    if (dragged.Status == PromptStatus.OK)
+                    {
+                        at[only.Id] = jig.At;
+                    }
+                    else if (!(jig.Entered || dragged.Status == PromptStatus.None))
+                    {
+                        return;
+                    }
+                }
+
+                timer.Step("đọc cửa");
+                var writeTimer = new RedrawTimer();
+                int placed = db.Run(tr =>
+                {
+                    ObjectId layer = SymbolTables.EnsureLayer(tr, db, settings.GetLayer(LayerIds.DoorTag));
+                    ObjectId textLayer = SymbolTables.EnsureLayer(tr, db, settings.GetLayer(LayerIds.Text));
+                    foreach (DoorTagService.Door door in doors)
+                    {
+                        DoorTagService.Insert(tr, db, shape, at[door.Id], rotation, scale, layer, textLayer, door.Values,
+                            new DoorTagLink { DoorId = door.Id, WallHandle = door.WallHandle });
+                    }
+
+                    return doors.Count;
+                });
+
+                writeTimer.Step("ghi + commit");
+                timer.Log("TPA_TAG_DOOR đọc");
+                writeTimer.Log("TPA_TAG_DOOR ghi " + placed + " ký hiệu");
+                string skipped = already > 0 ? $" (bỏ {already} cửa đã có ký hiệu)" : string.Empty;
+                ed.WriteMessage($"\nTP-Arch: đã đặt {placed} ký hiệu cửa{skipped}. Bấm một ký hiệu để chỉnh tỷ lệ / mẫu; sửa cửa thì chữ tự theo.");
+                Toasts.Success($"Đã đặt {placed} ký hiệu cửa", "door.tag");
+            });
+        }
+
+        /// <summary>Mini panel Ký hiệu cửa gửi: tỷ lệ / mẫu / dòng (Đồng bộ → đổi cách hiện chung + mọi ký hiệu Đồng bộ), Đồng bộ | Riêng, xóa. Một bước UNDO.</summary>
+        [CommandMethod(ProjectCommandNames.DoorTagEdit, CommandFlags.UsePickSet | CommandFlags.Redraw)]
+        public void DoorTagEditCommand()
+        {
+            Run("sửa ký hiệu cửa", (doc, ed, service) =>
+            {
+                DoorTagPanelHost? panel = ProjectRuntime.DoorTagPanel;
+                List<DoorTagPatch> patches = panel?.TakePending() ?? new List<DoorTagPatch>();
+                if (panel is null || patches.Count == 0 || !ReferenceEquals(panel.Owner, doc))
+                {
+                    return;
+                }
+
+                Database db = doc.Database;
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                double drawingScale = DoorTagService.DrawingScale(settings);
+                bool deleted = false;
+                int changed = 0;
+                var timer = new RedrawTimer();
+                db.Run(tr =>
+                {
+                    DoorTagLook shared = DoorTagService.ReadLook(tr, db);
+                    DoorTagLook sharedBefore = shared.Clone();
+                    var selected = new List<(BlockReference Reference, DoorTagLink Link)>();
+                    foreach (long handle in patches[patches.Count - 1].Handles)
+                    {
+                        if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForWrite, false, true) is BlockReference reference
+                            && DoorTagService.Link(tr, reference) is DoorTagLink link)
+                        {
+                            selected.Add((reference, link));
+                        }
+                    }
+
+                    if (patches.Any(p => p.Delete))
+                    {
+                        selected.ForEach(s => s.Reference.Erase());
+                        deleted = selected.Count > 0;
+                        return;
+                    }
+
+                    foreach (DoorTagPatch patch in patches)
+                    {
+                        foreach ((BlockReference _, DoorTagLink link) in selected)
+                        {
+                            if (patch.Own is bool own && link.Own != own)
+                            {
+                                link.Own = own;
+                                link.Look = own ? (link.Look ?? shared).Clone() : null; // sang Riêng: giữ cách hiện đang thấy
+                                if (own)
+                                {
+                                    BlockReference current = selected.First(s => ReferenceEquals(s.Link, link)).Reference;
+                                    double now = Math.Abs(current.ScaleFactors.X);
+                                    link.Look!.Scale = now > 1e-9 ? now : DoorTagRules.ScaleOf(link.Look, drawingScale); // cỡ đang thấy (kể cả đã SCALE tay)
+                                }
+                            }
+                        }
+
+                        bool anyShared = selected.Any(s => !s.Link.Own);
+                        if (anyShared)
+                        {
+                            ApplyLook(shared, patch);
+                        }
+
+                        foreach ((BlockReference _, DoorTagLink link) in selected.Where(s => s.Link.Own))
+                        {
+                            ApplyLook(link.Look!, patch);
+                        }
+                    }
+
+                    // Chỉ phóng khi tỷ lệ vừa đổi (hoặc về Đồng bộ) — đổi mẫu / ẩn dòng giữ cỡ người dùng đã SCALE tay (AGENTS mục 29).
+                    bool sharedRescale = Math.Abs(shared.Scale - sharedBefore.Scale) > 1e-9;
+                    bool selectedRescale = patches.Any(p => p.Scale != null || p.Own == false);
+                    var reader = new DoorTagService.DoorReader(tr, db, DoorTagService.DoorTypes(tr, db, settings));
+                    ObjectId textLayer = SymbolTables.EnsureLayer(tr, db, settings.GetLayer(LayerIds.Text));
+                    var done = new HashSet<long>();
+                    if (!shared.SameAs(sharedBefore))
+                    {
+                        DoorTagService.WriteLook(tr, db, shared);
+                        foreach ((BlockReference reference, DoorTagLink link) in DoorTagService.Tags(tr, db).Where(t => !t.Link.Own))
+                        {
+                            // Đồng bộ: mọi ký hiệu cửa theo cách hiện chung cùng đổi (AGENTS mục 31). Bản chèn đang chọn dùng đúng bản đã mở.
+                            (BlockReference Reference, DoorTagLink Link) item = selected.FirstOrDefault(s => s.Reference.ObjectId == reference.ObjectId);
+                            BlockReference target = item.Reference ?? reference;
+                            DoorTagLink targetLink = item.Link ?? link;
+                            if (DoorTagService.Restyle(tr, db, target, targetLink, shared, drawingScale, reader.Values(targetLink), textLayer,
+                                sharedRescale || (item.Reference != null && selectedRescale)))
+                            {
+                                changed++;
+                            }
+
+                            done.Add(target.Handle.Value);
+                        }
+                    }
+
+                    foreach ((BlockReference reference, DoorTagLink link) in selected)
+                    {
+                        if (done.Contains(reference.Handle.Value))
+                        {
+                            continue;
+                        }
+
+                        DoorTagLook effective = DoorTagRules.Effective(link, shared);
+                        if (DoorTagService.Restyle(tr, db, reference, link, effective, drawingScale, reader.Values(link), textLayer, selectedRescale))
+                        {
+                            changed++;
+                        }
+                        else
+                        {
+                            EnvelopeStore.Write(tr, reference, DoorTagRules.Links.Wrap(link)); // Đồng bộ | Riêng đổi mà hình không đổi
+                        }
+                    }
+                });
+                timer.Step("ghi + commit");
+                timer.Log("TPA_DOOR_TAG_EDIT");
+
+                if (deleted)
+                {
+                    panel.Hide();
+                    Toasts.Info("Đã xóa ký hiệu cửa", "door.tag");
+                    return;
+                }
+
+                if (changed > 1)
+                {
+                    Toasts.Success($"Đã đổi {changed} ký hiệu cửa", "door.tag");
+                }
+
+                DoorTagInfo? info = doc.ReadOnly(tr => DoorTagPanelHost.Read(tr, db, panel.Handles.Select(h => db.TryGetObjectId(new Handle(h), out ObjectId id) ? id : ObjectId.Null)
+                    .Where(id => !id.IsNull).ToList()));
+                if (info != null)
+                {
+                    panel.ShowEdit(doc, info);
+                }
+            });
+        }
+
+        /// <summary>
+        /// Chữ ký hiệu cửa theo cửa hiện tại (câu 3 — "chữ tự theo, chỗ giữ"): chỉ ký hiệu lọc qua <paramref name="which"/>, chỉ ghi khi chữ đổi; cửa đã xóa → giữ chữ. Gọi trong
+        /// giao dịch của lệnh vừa sửa cửa (một bước UNDO). Trả số ký hiệu đã đổi.
+        /// </summary>
+        internal static int SyncDoorTags(Transaction tr, Database db, ProjectSettings settings, Func<DoorTagLink, bool> which)
+        {
+            List<(BlockReference Reference, DoorTagLink Link)> tags = DoorTagService.Tags(tr, db).Where(t => which(t.Link)).ToList();
+            if (tags.Count == 0)
+            {
+                return 0;
+            }
+
+            DoorTagLook shared = DoorTagService.ReadLook(tr, db);
+            var reader = new DoorTagService.DoorReader(tr, db, DoorTagService.DoorTypes(tr, db, settings));
+            int changed = 0;
+            foreach ((BlockReference reference, DoorTagLink link) in tags)
+            {
+                if (reader.Values(link) is DoorTagValues values
+                    && DoorTagService.RefreshTexts(tr, reference, link, DoorTagRules.Effective(link, shared), values))
+                {
+                    changed++;
+                }
+            }
+
+            return changed;
+        }
+
+        /// <summary>Có ký hiệu (cửa tool vẽ trên tường <paramref name="walls"/>, hoặc mọi ký hiệu khi null) mà chữ không còn khớp cửa? CHỈ ĐỌC — bộ theo dõi dùng.</summary>
+        internal static bool DoorTagsStale(Transaction tr, Database db, ICollection<long>? walls)
+        {
+            List<(BlockReference Reference, DoorTagLink Link)> tags = DoorTagService.Tags(tr, db)
+                .Where(t => t.Link.WallHandle != 0 && (walls is null || walls.Contains(t.Link.WallHandle))).ToList();
+            if (tags.Count == 0)
+            {
+                return false;
+            }
+
+            DoorTagLook shared = DoorTagService.ReadLook(tr, db);
+            // Thiết lập chỉ đọc khi CÓ ký hiệu cần xét (bộ theo dõi chạy sau mọi lệnh — AGENTS mục 33).
+            var reader = new DoorTagService.DoorReader(tr, db, DoorTagService.DoorTypes(tr, db, ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings()));
+            foreach ((BlockReference reference, DoorTagLink link) in tags)
+            {
+                if (!(reader.Values(link) is DoorTagValues values))
+                {
+                    continue;
+                }
+
+                Dictionary<string, string> wanted = DoorTagRules.Texts(DoorTagRules.Shape(DoorTagRules.Effective(link, shared)), values);
+                var current = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (AttributeReference attribute in ToolBlocks.LiveAttributes(tr, reference))
+                {
+                    current[attribute.Tag] = attribute.TextString; // block BEDIT có hai ATTDEF trùng tag: không ném lỗi
+                }
+
+                if (DoorTagRules.Changes(wanted.Where(w => current.ContainsKey(w.Key)).ToDictionary(w => w.Key, w => w.Value, StringComparer.OrdinalIgnoreCase), current, link.Written).Count > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static void ApplyLook(DoorTagLook look, DoorTagPatch patch)
+        {
+            if (patch.Scale is double scale)
+            {
+                look.Scale = scale;
+            }
+
+            if (patch.Symbol != null)
+            {
+                look.Symbol = DoorTagRules.NormalizeSymbol(patch.Symbol);
+            }
+
+            if (patch.ShowSize is bool size)
+            {
+                look.ShowSize = size;
+            }
+
+            if (patch.ShowLevel is bool level)
+            {
+                look.ShowLevel = level;
+            }
+        }
+
+        /// <summary>Lựa chọn sẵn hoặc hỏi quét chọn; mỗi mục kèm khung quét / điểm bấm (để lọc cửa trong xref). Esc / không chọn gì → null.</summary>
+        private static List<(ObjectId Id, List<Point3d>? Window, Point3d? Pick)>? AskDoorSelection(Editor ed)
+        {
+            PromptSelectionResult result = ed.SelectImplied();
+            if (result.Status != PromptStatus.OK || result.Value is null || result.Value.Count == 0)
+            {
+                var options = new PromptSelectionOptions
+                {
+                    MessageForAdding = "\nQuét chọn qua các cửa cần ký hiệu",
+                    MessageForRemoval = "\nBỏ chọn",
+                };
+                result = ed.GetSelection(options);
+            }
+
+            if (result.Status != PromptStatus.OK || result.Value is null || result.Value.Count == 0)
+            {
+                return null;
+            }
+
+            var picks = new List<(ObjectId, List<Point3d>?, Point3d?)>();
+            foreach (SelectedObject selected in result.Value)
+            {
+                if (selected is null)
+                {
+                    continue;
+                }
+
+                List<Point3d>? window = null;
+                Point3d? pick = null;
+                try
+                {
+                    if (selected is CrossingOrWindowSelectedObject box)
+                    {
+                        window = box.GetPickPoints().Select(p => p.PointOnLine).ToList();
+                    }
+                    else if (selected is PickPointSelectedObject point)
+                    {
+                        pick = point.PickPoint.PointOnLine;
+                    }
+                }
+                catch (System.Exception)
+                {
+                    // Không đọc được khung quét: lấy cả đối tượng.
+                }
+
+                picks.Add((selected.ObjectId, window, pick));
+            }
+
+            return picks;
+        }
+
+        /// <summary>Sai số bấm trúng cửa xref (mm) theo khung nhìn, như bấm cửa xref mở panel Cửa.</summary>
+        private static double PickReach()
+        {
+            try
+            {
+                return Convert.ToDouble(Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("VIEWSIZE"), System.Globalization.CultureInfo.InvariantCulture) / 200;
+            }
+            catch (System.Exception)
+            {
+                return 20;
+            }
+        }
+
+        /// <summary>
+        /// Cửa trong vùng chọn: bản chèn cửa tool (dữ liệu ô cửa → tường), tường tool quét qua (ô cửa có tâm trong khung quét), bản chèn xref đã chuẩn hóa (cửa có tâm trong khung quét /
+        /// dưới điểm bấm). Kèm tường xung quanh để biết trong / ngoài nhà.
+        /// </summary>
+        private static (List<DoorTagService.Door> Doors, List<Wall> Context) DoorsIn(Transaction tr, Database db, List<(ObjectId Id, List<Point3d>? Window, Point3d? Pick)> picks,
+            List<DoorType> types, double reach)
+        {
+            var doors = new List<DoorTagService.Door>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var context = new List<Wall>();
+            bool toolWalls = false;
+            IReadOnlyList<XrefModel>? models = null;
+            var stored = new Lazy<List<DoorType>?>(() => ReadStoredDoorTypes(tr, db));
+
+            void Take(string id, Wall wall, WallOpening opening, long wallHandle, DoorTagValues values)
+            {
+                if (seen.Add(id) && values.Code.Length > 0)
+                {
+                    doors.Add(new DoorTagService.Door(id, wall, opening, wallHandle, values));
+                }
+            }
+
+            foreach ((ObjectId id, List<Point3d>? window, Point3d? pick) in picks)
+            {
+                if (id.IsNull || id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity))
+                {
+                    continue;
+                }
+
+                List<TPArch.Core.Geometry.Vector2>? box = Box(window);
+                if (entity is BlockReference reference && tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead) is BlockTableRecord record && record.IsFromExternalReference)
+                {
+                    models ??= XrefModels.Read(tr, db);
+                    foreach (XrefModel model in models.Where(m => m.ReferenceId == id))
+                    {
+                        context.AddRange(model.Walls);
+                        var hits = new HashSet<string>(StringComparer.Ordinal);
+                        if (pick is Point3d at && XrefDoorEdits.Hit(model.Walls, new TPArch.Core.Geometry.Vector2(at.X, at.Y), reach) is (string Kind, string Id) hit && hit.Kind == "opening")
+                        {
+                            hits.Add(hit.Id);
+                        }
+
+                        foreach (Wall wall in model.Walls)
+                        {
+                            foreach (WallOpening opening in wall.Openings)
+                            {
+                                if (!(hits.Contains(opening.Id) || (box != null && Inside(box, wall, opening))))
+                                {
+                                    continue;
+                                }
+
+                                PartnerOpeningState state = XrefDoorEdits.State(opening, stored.Value); // bộ kiểu đã lưu đọc MỘT lần (mục 33)
+                                if (state.Kind != PartnerOpeningType.Skip)
+                                {
+                                    Take(opening.Id, wall, opening, 0, new DoorTagValues(state.Code, opening.Width, state.Height, state.Sill));
+                                }
+                            }
+                        }
+                    }
+
+                    continue;
+                }
+
+                if (entity.ExtensionDictionary.IsNull)
+                {
+                    continue;
+                }
+
+                DataEnvelope? envelope = EnvelopeStore.Read(tr, entity);
+                if (OpeningRefStorage.IsOpeningRef(envelope))
+                {
+                    OpeningRef? door = null;
+                    try
+                    {
+                        door = OpeningRefStorage.Serializer.Unwrap(envelope!);
+                    }
+                    catch (System.Exception)
+                    {
+                        // Dữ liệu cửa hỏng: bỏ qua.
+                    }
+
+                    if (door != null && DoorTagService.WallByHandle(tr, db, door.WallHandle) is Wall wall && wall.Openings.FirstOrDefault(o => o.Id == door.OpeningId) is WallOpening opening)
+                    {
+                        toolWalls = true;
+                        Take(opening.Id, wall, opening, door.WallHandle, DoorTagService.ToolValues(opening, types));
+                    }
+
+                    continue;
+                }
+
+                if (box != null && WallStorage.IsWall(envelope) && DoorTagService.ReadWall(tr, entity) is Wall quetWall)
+                {
+                    foreach (WallOpening opening in quetWall.Openings.Where(o => Inside(box, quetWall, o)))
+                    {
+                        toolWalls = true;
+                        Take(opening.Id, quetWall, opening, entity.Handle.Value, DoorTagService.ToolValues(opening, types));
+                    }
+                }
+            }
+
+            if (toolWalls)
+            {
+                foreach (ObjectId id in GroupBlockSpaces.ModelEntities(tr, db))
+                {
+                    if (tr.GetObject(id, OpenMode.ForRead) is Entity entity && DoorTagService.ReadWall(tr, entity) is Wall wall)
+                    {
+                        context.Add(wall); // tường quanh cửa: biết phía trong / ngoài nhà (luật tag cửa)
+                    }
+                }
+            }
+
+            return (doors, context);
+        }
+
+        /// <summary>Khung quét (2 góc → chữ nhật; nhiều điểm → đa giác); không có → null.</summary>
+        private static List<TPArch.Core.Geometry.Vector2>? Box(List<Point3d>? window)
+        {
+            if (window is null || window.Count < 2)
+            {
+                return null;
+            }
+
+            if (window.Count == 2)
+            {
+                double x0 = Math.Min(window[0].X, window[1].X), x1 = Math.Max(window[0].X, window[1].X);
+                double y0 = Math.Min(window[0].Y, window[1].Y), y1 = Math.Max(window[0].Y, window[1].Y);
+                return new List<TPArch.Core.Geometry.Vector2> { new TPArch.Core.Geometry.Vector2(x0, y0), new TPArch.Core.Geometry.Vector2(x1, y0), new TPArch.Core.Geometry.Vector2(x1, y1), new TPArch.Core.Geometry.Vector2(x0, y1) };
+            }
+
+            return window.Select(p => new TPArch.Core.Geometry.Vector2(p.X, p.Y)).ToList();
+        }
+
+        private static bool Inside(List<TPArch.Core.Geometry.Vector2> box, Wall wall, WallOpening opening)
+        {
+            try
+            {
+                var layout = new WallLayout(wall, useJoins: false);
+                return PolygonClip.Contains(box, layout.PointAtStation(opening.Station, layout.Center));
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+        }
+
+        private static TPArch.Core.Geometry.Vector2 Center(DoorTagService.Door door)
+        {
+            try
+            {
+                var layout = new WallLayout(door.Wall, useJoins: false);
+                return layout.PointAtStation(door.Opening.Station, layout.Center);
+            }
+            catch (ArgumentException)
+            {
+                return new TPArch.Core.Geometry.Vector2(0, 0);
+            }
+        }
+    }
+}
