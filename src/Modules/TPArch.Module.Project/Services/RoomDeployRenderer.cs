@@ -297,6 +297,16 @@ namespace TPArch.Module.Project.Services
         /// <param name="discardBorder">Người dùng vừa đổi chính viền (kiểu nét đứt, tỷ lệ khung) → viền dời / sửa tay vẽ lại theo cái mới; nét sửa tay khác vẫn giữ.</param>
         public bool UpdateRoomDeploy(BlockReference reference, RoomDeploy deploy, bool discardEdits = false, bool discardBorder = false)
         {
+            // Bộ dán từ bản vẽ khác mà bộ theo dõi chưa nhận → nhận tại chỗ dán trước (không vẽ lại theo toạ độ bản vẽ cũ — 09/12); xong mà không còn gì đổi → thôi.
+            if (AdoptMissedPaste(reference, deploy))
+            {
+                PastedSets++;
+                if (!NeedsDeployUpdate(reference, deploy))
+                {
+                    return false;
+                }
+            }
+
             if (IsEmptyCopy(deploy))
             {
                 reference.Erase();
@@ -717,9 +727,11 @@ namespace TPArch.Module.Project.Services
             entity.Visible // nét đã ẩn bằng nút mắt (26/11) không chọn được bằng MOVE → không tính khi dò dời nguyên hình
             && _tr.GetObject(entity.LayerId, OpenMode.ForRead) is LayerTableRecord layer && !layer.IsLocked && !layer.IsOff && !layer.IsFrozen;
 
-        /// <summary>Đối tượng nằm thẳng trong Model / Layout (không phải nét trong định nghĩa block).</summary>
-        private bool IsLoose(Entity entity) =>
-            !entity.OwnerId.IsNull && _tr.GetObject(entity.OwnerId, OpenMode.ForRead) is BlockTableRecord owner && owner.IsLayout;
+        /// <summary>
+        /// Đối tượng nằm thẳng trong Model / Layout (không phải nét trong định nghĩa block). Block chủ đã xóa (Ctrl+V: AutoCAD dán vào block tạm, tách ra rồi xóa block tạm —
+        /// nét trong block tạm vẫn "sống" — 09/12) → không phải.
+        /// </summary>
+        private bool IsLoose(Entity entity) => DeployOwners.InLayout(_tr, entity);
 
         /// <summary>Vẽ mọi hình thành đối tượng rời ở <paramref name="ownerId"/>, gắn thẻ nguồn; bỏ qua khóa đang giữ (sửa tay). Trả handle mới.</summary>
         private List<long> DrawLoose(RoomDeployDrawing drawing, RoomDeploy deploy, Vector2 origin, ObjectId ownerId, Dictionary<string, long> kept, RoomDeploySource source)

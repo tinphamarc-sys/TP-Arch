@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Sửa: Ctrl+C / Ctrl+V bộ triển khai phòng (kèm mặt bằng xref) sang bản vẽ khác có lúc làm các hình của bộ hiện thêm một lần ở chỗ cũ, kèm nét chú thích kéo dài — nay bộ dán nằm đúng chỗ dán, không vẽ lại, không sinh hình thừa.
+- Bộ triển khai dán bằng AutoCAD không cài tool (đối tác dán rồi gửi lại) cũng được nhận đúng chỗ dán khi mở bằng tool.
 
 ## 0.3.9 — 2026-12-09
 - **Dim không cần lưới** (tab Triển khai › Chú thích › **Dim**): quét chọn tường, cửa, cột hoặc nét CAD thường → ra dim đủ 4 phía (chi tiết → trục → tổng) trên cả bản vẽ trống. Sửa / dời tường, cửa là **dim tự theo**; dim bạn đã kéo tay được giữ, dim bạn đã xóa không vẽ lại.

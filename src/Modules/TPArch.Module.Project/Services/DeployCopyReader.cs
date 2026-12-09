@@ -41,24 +41,31 @@ namespace TPArch.Module.Project.Services
 
             foreach (ObjectId id in appended.Distinct())
             {
-                if (id.IsNull || id.IsErased || !(tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity) || entity.OwnerId.IsNull
-                    || !(tr.GetObject(entity.OwnerId, OpenMode.ForRead) is BlockTableRecord owner) || !owner.IsLayout)
+                try
                 {
-                    continue;
-                }
+                    // Ctrl+V: nét trong block tạm (đã xóa) của lần dán cũng có trong danh sách → chỉ nhận đối tượng nằm thẳng trong Model / Layout còn sống (DeployOwners).
+                    if (id.IsNull || id.IsErased || !(tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity) || !DeployOwners.InLayout(tr, entity))
+                    {
+                        continue;
+                    }
 
-                DataEnvelope? envelope = entity is BlockReference && !entity.ExtensionDictionary.IsNull ? EnvelopeStore.Read(tr, entity) : null;
-                if (RoomDeployStorage.IsDeploy(envelope))
-                {
-                    anchors.Add(id);
+                    DataEnvelope? envelope = entity is BlockReference && !entity.ExtensionDictionary.IsNull ? EnvelopeStore.Read(tr, entity) : null;
+                    if (RoomDeployStorage.IsDeploy(envelope))
+                    {
+                        anchors.Add(id);
+                    }
+                    else if (SheetStorage.IsSheet(envelope))
+                    {
+                        sheets.Add(id); // khung tên dán cùng bộ → AdoptPasted gắn lại khung của bộ (handle mới)
+                    }
+                    else if (DeployRepresentation.Read(entity) is DeployTag tag)
+                    {
+                        found.Add((id, tag.DeployId, tag.View == DeployMarkupRules.ViewKey));
+                    }
                 }
-                else if (SheetStorage.IsSheet(envelope))
+                catch (Autodesk.AutoCAD.Runtime.Exception)
                 {
-                    sheets.Add(id); // khung tên dán cùng bộ → AdoptPasted gắn lại khung của bộ (handle mới)
-                }
-                else if (DeployRepresentation.Read(entity) is DeployTag tag)
-                {
-                    found.Add((id, tag.DeployId, tag.View == DeployMarkupRules.ViewKey));
+                    // Một đối tượng không đọc được (lệnh khác vừa xóa / đang tạo) KHÔNG được làm hỏng cả lần nhận: bỏ qua đối tượng đó, nhận phần còn lại.
                 }
             }
 
@@ -199,6 +206,60 @@ namespace TPArch.Module.Project.Services
             EnvelopeStore.Write(_tr, anchor, RoomDeployStorage.Serializer.Wrap(deploy));
             taken.Add(anchorId);
             return true;
+        }
+
+        /// <summary>
+        /// Lớp chặn thứ hai cho bộ dán (09/12 — "yêu cầu coppy tự do, không lỗi"): lần dán KHÔNG được bộ theo dõi nhận (dán lúc tool chưa nạp, đối tác dán bằng AutoCAD thường,
+        /// lỗi giữa chừng…) thì dữ liệu bộ còn toạ độ + handle của bản vẽ cũ — vẽ lại theo đó ra hình ở toạ độ cũ, nét dán thành nét thừa. Dấu hiệu: neo lệch dữ liệu VÀ không handle
+        /// nào trong danh sách nét của bộ trỏ tới nét của bộ này (dời cả bộ bình thường thì nét vẫn còn). Khi đó: mọi nét mang thẻ bộ + khung tên đang có trong Model / Layout là
+        /// "lần dán" → nhận đúng chỗ dán (<see cref="AdoptPasted"/>). true = đã nhận (dữ liệu bộ đã dời + ghi lại).
+        /// </summary>
+        internal bool AdoptMissedPaste(BlockReference anchor, RoomDeploy deploy)
+        {
+            if ((Math.Abs(anchor.Position.X - deploy.AnchorX) <= 0.5 && Math.Abs(anchor.Position.Y - deploy.AnchorY) <= 0.5) || deploy.Handles.Count == 0)
+            {
+                return false;
+            }
+
+            foreach (long handle in deploy.Handles)
+            {
+                if (_db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && _tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity
+                    && DeployRepresentation.Read(entity) is DeployTag tag && tag.DeployId == deploy.Id && IsLoose(entity))
+                {
+                    return false; // nét của bộ còn đó → người dùng dời neo / dời cả bộ trong bản vẽ này — cách cũ
+                }
+            }
+
+            var batch = new HashSet<ObjectId>();
+            foreach (ObjectId spaceId in (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead))
+            {
+                if (!(_tr.GetObject(spaceId, OpenMode.ForRead) is BlockTableRecord space) || !space.IsLayout)
+                {
+                    continue;
+                }
+
+                foreach (ObjectId id in space)
+                {
+                    if (id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity))
+                    {
+                        continue;
+                    }
+
+                    if (DeployRepresentation.Read(entity) is DeployTag tag)
+                    {
+                        if (tag.DeployId == deploy.Id)
+                        {
+                            batch.Add(id);
+                        }
+                    }
+                    else if (entity is BlockReference reference && !reference.ExtensionDictionary.IsNull && SheetStorage.IsSheet(EnvelopeStore.Read(_tr, reference)))
+                    {
+                        batch.Add(id); // khung tên: PastedSheets chỉ nhận khung khớp chỗ cũ + độ dời của bộ này
+                    }
+                }
+            }
+
+            return AdoptPasted(anchor.ObjectId, deploy, batch, new HashSet<ObjectId>());
         }
 
         /// <summary>

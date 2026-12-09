@@ -1617,6 +1617,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1565 | Sau khi dán: Ctrl+Z một lần | Lùi cả lần dán lẫn bước tool nhận bộ (như không dán) |
 | 1566 | File đích sau 1560: bấm mặt cắt / dim / ký hiệu hướng nhìn của bộ vừa dán; đổi một ô ở mini panel | Mini panel hiện như ở file gốc; đổi ô áp ngay, hình không nhảy chỗ |
 | 1567 | File gốc có phòng đã vẽ len / phào / trần (vùng trần, khe rèm, đèn LED): quét chọn cả mặt bằng (tag phòng) + bộ triển khai → Ctrl+C → file khác Ctrl+V chỗ xa → sửa một tường / cửa của phòng (hoặc ⟳) | Bộ vẽ lại ngay tại chỗ dán; nét len / phào / trần nằm đúng trong phòng mới, không văng về chỗ cũ |
+| 1568 | File A (KIMTON_T3): quét chọn mặt bằng xref + MỘT hàng khung của một bộ → Ctrl+C → file B đã có sẵn xref cùng tên ở chỗ khác → Ctrl+V chỗ trống | Bộ dán nằm đúng chỗ dán; KHÔNG có hình thừa ở chỗ cũ / dưới mặt bằng của B, không có nét chú thích kéo dài; thông báo "Đã nhận bộ triển khai vừa dán" |
+| 1569 | Sau 1568: Ctrl+Z một lần, rồi Ctrl+V lại chỗ khác | Ctrl+Z lùi cả lần dán; dán lại vẫn đúng chỗ, không hình thừa |
+| 1570 | Sau 1568: bấm mặt bằng phòng / mặt đứng của bộ vừa dán; sửa một tường của phòng trên mặt bằng đã dán (hoặc ⟳) | Mini panel hiện; bộ vẽ lại ngay trong các khung đã dán, không nhảy về toạ độ file A |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
