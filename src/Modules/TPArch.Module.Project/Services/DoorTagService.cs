@@ -176,6 +176,69 @@ namespace TPArch.Module.Project.Services
                 PartnerOpeningState state = XrefDoorEdits.State(door, _stored);
                 return new DoorTagValues(state.Code, door.Width, state.Height, state.Sill);
             }
+
+            /// <summary>
+            /// Số liệu một cột bảng cửa (spec project/door-board.md B2 / B4): mã, tên + cấu tạo của kiểu, cỡ, bậu, dày tường, mẫu mặt đứng / mặt bằng (mẫu riêng của ô cửa trước,
+            /// rồi của kiểu). Cửa đã xóa / xref chưa tải → null.
+            /// </summary>
+            public DoorBoardDoor? BoardDoor(string doorId, long wallHandle)
+            {
+                if (string.IsNullOrEmpty(doorId))
+                {
+                    return null;
+                }
+
+                if (wallHandle != 0)
+                {
+                    if (!_walls.TryGetValue(wallHandle, out Wall? wall))
+                    {
+                        wall = WallByHandle(_tr, _db, wallHandle);
+                        _walls[wallHandle] = wall;
+                    }
+
+                    WallOpening? opening = wall?.Openings.FirstOrDefault(o => o.Id == doorId);
+                    if (wall is null || opening is null)
+                    {
+                        return null;
+                    }
+
+                    DoorType? type = DoorTypeRules.Find(_types, opening.TypeId);
+                    return Board(type?.Code ?? opening.Name ?? string.Empty, type, opening.Width, opening.Height, opening.SillHeight, wall.Thickness, opening.Style, type?.Style);
+                }
+
+                _models ??= XrefModels.Read(_tr, _db);
+                if (!(XrefModels.FindOpening(_models, doorId) is (XrefModel model, WallOpening door)))
+                {
+                    return null;
+                }
+
+                if (!_storedRead)
+                {
+                    _stored = Commands.ProjectCommands.ReadStoredDoorTypes(_tr, _db);
+                    _storedRead = true;
+                }
+
+                PartnerOpeningState state = XrefDoorEdits.State(door, _stored);
+                DoorType? byCode = (_stored ?? Enumerable.Empty<DoorType>()).Concat(_types)
+                    .FirstOrDefault(t => string.Equals(t.Code, state.Code, StringComparison.OrdinalIgnoreCase));
+                string raw = model.RawId(door.Id);
+                double depth = model.Walls.FirstOrDefault(w => w.Openings.Any(o => o.Id == doorId || o.Id == raw))?.Thickness ?? 0;
+                return Board(state.Code, byCode, door.Width, state.Height, state.Sill, depth, state.Style, byCode?.Style);
+            }
+
+            private static DoorBoardDoor Board(string code, DoorType? type, double width, double height, double sill, double depth, OpeningStyle? own, OpeningStyle? typeStyle) =>
+                new DoorBoardDoor
+                {
+                    Code = code,
+                    Name = type?.Description ?? string.Empty,
+                    Construction = type?.Construction ?? string.Empty,
+                    Width = width,
+                    Height = height,
+                    Sill = sill,
+                    Depth = depth,
+                    Elevation = own?.Sample(DoorViewKind.Elevation) ?? typeStyle?.Sample(DoorViewKind.Elevation),
+                    Plan = own?.Sample(DoorViewKind.Plan) ?? typeStyle?.Sample(DoorViewKind.Plan),
+                };
         }
 
         // ---------- Ký hiệu trong bản vẽ ----------
@@ -344,6 +407,26 @@ namespace TPArch.Module.Project.Services
             {
                 ProjectRuntime.Logger?.Error("Không tạo được wipeout cho ký hiệu cửa.", ex);
             }
+        }
+
+        /// <summary>
+        /// Ký hiệu cửa KHÔNG gắn cửa (đầu cột bảng cửa — spec project/door-board.md): cùng block + chữ như ký hiệu trên mặt bằng (AGENTS mục 31), không XData / dữ liệu ký hiệu →
+        /// không tính là tag (không chặn tag cửa trên mặt bằng, không bị đồng bộ ký hiệu đụng tới).
+        /// </summary>
+        public static BlockReference InsertPlain(Transaction tr, Database db, BlockTableRecord space, DoorTagShape shape, Point3d at, double scale, ObjectId layer, ObjectId textLayer,
+            DoorTagValues values)
+        {
+            ObjectId definition = EnsureBlock(tr, db, shape);
+            var reference = new BlockReference(at, definition) { ScaleFactors = new Scale3d(scale) };
+            reference.SetDatabaseDefaults(db);
+            reference.LayerId = layer;
+            tr.AppendTo(space, reference);
+            reference.SetByLayer();
+            Dictionary<string, string> texts = DoorTagRules.Texts(shape, values);
+            ToolBlocks.SetAttributes(tr, reference, texts);
+            TextLayer(tr, reference, textLayer);
+            FitTexts(tr, reference, shape, texts.Keys);
+            return reference;
         }
 
         /// <summary>Chèn một ký hiệu cửa (một bước của lệnh đang chạy). Trả handle bản chèn.</summary>

@@ -1639,6 +1639,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1588 | ▸ Nâng cao → Mẫu chọn mẫu khác | Ký hiệu đổi hình theo mẫu (Đồng bộ: mọi ký hiệu đồng bộ), chữ giữ |
 | 1589 | MOVE một ký hiệu, kéo grip chữ MA, gõ tay chữ KICHTHUOC (ATTEDIT / bấm đúp) → sửa cửa (đổi Cao ở panel cửa, hoặc kéo cửa tool) → ⟳ | Chữ mã / cos tự theo cửa mới; ký hiệu ở chỗ đã dời; chữ đã kéo giữ chỗ; chữ gõ tay giữ nguyên |
 | 1590 | Xóa cửa (cửa tool) có ký hiệu → ⟳; chọn nhiều ký hiệu → thùng rác | Ký hiệu của cửa đã xóa giữ nguyên chữ cũ. Thùng rác xóa các ký hiệu đã chọn; Ctrl+Z trả lại |
+| 1593 | Mặt bằng có cửa (tool vẽ hoặc xref đã chuẩn hóa): tab Thống kê → **Bảng thống kê cửa** → quét qua 3 cửa (2 cửa cùng mã) → bấm chỗ trống | Hình khung A3 đi theo chuột; bấm xong ra khung + bảng 2 cột (mỗi mã một cột), SỐ LƯỢNG 02 BỘ / 01 BỘ, ký hiệu cửa giống Tag cửa, tên CỬA ĐI / CỬA SỔ |
+| 1594 | Xem hình trong bảng (sau 1593) | Cửa chưa có mẫu: khung chữ nhật + dim rộng (dưới) + dim cao (trái); cửa sổ thêm dim bậu + tổng. Mặt bằng: dải tường + cánh mở (cửa đi) / nét kính (cửa sổ) + dim rộng. Nét sàn ngang + ký hiệu cos ±0.000 SÀN HOÀN THIỆN ở cột đầu |
+| 1595 | Quét 4 mã trở lên | Khung thứ hai bên phải (mỗi khung tối đa 3 cột), cùng đáy |
+| 1596 | Gán mẫu mặt đứng / mặt bằng cho một cửa trong bảng (mini panel cửa → ô Mẫu) | Ô hình của mã đó trong bảng đổi sang đúng hình mẫu (block _MD / _MB như hình triển khai); các cột khác không vẽ lại |
+| 1597 | Đổi rộng / cao / bậu của một cửa trong bảng (mini panel cửa, hoặc kéo cửa tool) | Hình + dim + chữ kích thước trên ký hiệu của mã đó tự đổi (cửa tool: ngay sau thao tác; cửa xref: ngay khi đổi ô) |
+| 1598 | MOVE một chữ / dim trong bảng, xóa một nét khác → đổi cửa (1597) hoặc bấm ⟳ | Chữ / dim đã dời giữ chỗ dời, nét đã xóa không hiện lại; phần khác vẫn theo cửa. Ctrl+Z một lần lùi cả lệnh tạo bảng |
+| 1599 | Bảng ở layer: Properties chọn khung, đường kẻ, chữ, dim, cửa | Khung trên layer khung bản vẽ; đường kẻ + chữ layer chữ; dim layer dim (kiểu M-Dim_1.100); cửa layer cửa; nét sàn layer kết cấu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

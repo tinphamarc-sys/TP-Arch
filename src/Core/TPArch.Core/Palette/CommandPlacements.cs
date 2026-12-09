@@ -154,6 +154,7 @@ namespace TPArch.Core.Palette
 
             new CommandButton("TPA_WALL_SCHEDULE", "schedules.tables", "Bảng tường", "Wall"),
             new CommandButton("TPA_DOOR_SCHEDULE", "schedules.tables", "Bảng cửa", "Door"),
+            new CommandButton("TPA_DOOR_BOARD", "schedules.tables", "Bảng thống kê cửa", "DoorBoard"), // hình mặt đứng + mặt bằng theo mã (spec project/door-board.md)
             new CommandButton("TPA_COMPONENT_SCHEDULE", "schedules.tables", "Bảng cấu kiện", "Column"),
             new CommandButton("TPA_ROOM_SCHEDULE", "schedules.tables", "Bảng phòng", "Room"),
             new CommandButton("TPA_FURNITURE_SCHEDULE", "schedules.tables", "Bảng đồ nội thất", "Furniture"),

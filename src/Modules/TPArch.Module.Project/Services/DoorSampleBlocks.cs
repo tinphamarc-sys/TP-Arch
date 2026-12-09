@@ -36,6 +36,12 @@ namespace TPArch.Module.Project.Services
             return Append(space, reference, DeployLayer(DeployLayers.Door));
         }
 
+        /// <summary>Bảng cửa (spec project/door-board.md B2): chèn block mẫu ở toạ độ bản vẽ — cùng định nghĩa với cửa trên mặt đứng / mặt bằng triển khai.</summary>
+        internal Entity? InsertSampleDoor(BlockTableRecord space, DeployDoorBlock door, double scale) => DoorInsert(space, door, Vector2.Zero, scale);
+
+        /// <summary>Layer theo vai trò triển khai (bảng layer ⚙ Tiêu chuẩn trước) — cho lệnh ngoài hình triển khai dùng cùng layer.</summary>
+        internal ObjectId LayerFor(string role) => DeployLayer(role);
+
         private ObjectId EnsureDoorBlock(DeployDoorBlock door, double scale)
         {
             bool dynamic = door.Dynamic != null && ((BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead)).Has(door.Dynamic.Block);
