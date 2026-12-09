@@ -26,6 +26,7 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
       <TextBlock Grid.Row="0" Text="Loại" Style="{StaticResource Lbl}" />
@@ -53,9 +54,14 @@
       <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding Sill, UpdateSourceTrigger=Explicit}"
                LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" IsEnabled="{Binding HasSize}" ToolTip="Từ sàn hoàn thiện" />
 
+      <!-- Đỉnh = bậu + cao (09/12): gõ đỉnh → tool tính lại cao (bậu giữ); đổi cao / bậu → đỉnh tự đổi -->
+      <TextBlock Grid.Row="3" Text="Đỉnh (mm)" Style="{StaticResource Lbl}" />
+      <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding Top, UpdateSourceTrigger=Explicit}"
+               LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" IsEnabled="{Binding HasSize}" ToolTip="Đỉnh = bậu + cao" />
+
       <!-- Đà lanh tô trên / dưới từng cửa (spec deploy-components câu 4): cao + gối chung panel Lanh tô -->
-      <TextBlock Grid.Row="3" Text="Lanh tô" Style="{StaticResource Lbl}" />
-      <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6" IsEnabled="{Binding HasSize}">
+      <TextBlock Grid.Row="4" Text="Lanh tô" Style="{StaticResource Lbl}" />
+      <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6" IsEnabled="{Binding HasSize}">
         <CheckBox Content="Đà trên" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding LintelTop}" Focusable="False" Margin="0,0,12,0" ToolTip="Đà lanh tô trên cửa" />
         <CheckBox Content="Đà dưới" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding LintelBottom}" Focusable="False" ToolTip="Đà lanh tô dưới bậu" />
       </StackPanel>
@@ -68,7 +74,6 @@
         <RadioButton GroupName="partnerOpeningScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsOwn}" ToolTip="{Binding OwnTip}" />
       </UniformGrid>
     </Border>
-    <TextBlock Text="{Binding Scope}" Style="{StaticResource Tpa.Text.Muted}" Margin="84,4,0,0" Visibility="{Binding HasCode, Converter={StaticResource BoolToVisibility}}" />
 
     <!-- Mẫu cửa 3 mặt (spec walls/door-views.md): bấm ô → quét nét mẫu trên bản vẽ; tool chuẩn hóa + giãn theo cỡ cửa. Đồng bộ / Riêng như các ô trên. -->
     <DockPanel Margin="0,10,0,4">

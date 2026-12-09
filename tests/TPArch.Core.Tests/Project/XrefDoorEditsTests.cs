@@ -144,6 +144,50 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Rename_Shared_Renames_The_Type_And_Every_Door_Of_It()
+        {
+            // 09/12: bấm mã trên đầu mini panel → đổi tên tự do; Đồng bộ = mã của kiểu.
+            XrefNormalizeEntry entry = Entry();
+            var types = new List<DoorType> { Type(), Type("t2", "D2") };
+
+            Assert.True(XrefDoorEdits.Edit(entry, Door("d1"), new PartnerOpeningPatch { Code = "  DV-01 " }, types, null, null));
+
+            Assert.Equal("DV-01", types[0].Code);
+            Assert.Equal("DV-01", Now(entry, Door("d7")).Name);
+            Assert.Equal("DV-01", XrefDoorEdits.State(Now(entry, Door("d7")), types).Code);
+            Assert.Equal("D2", types[1].Code);
+            Assert.False(XrefDoorEdits.Edit(entry, Now(entry, Door("d1")), new PartnerOpeningPatch { Code = "DV-01" }, types, null, null)); // cùng tên = không đổi
+            Assert.False(XrefDoorEdits.Edit(entry, Now(entry, Door("d1")), new PartnerOpeningPatch { Code = "   " }, types, null, null)); // rỗng = giữ
+        }
+
+        [Fact]
+        public void Rename_Own_Renames_Only_That_Door_And_May_Reuse_A_Code()
+        {
+            XrefNormalizeEntry entry = Entry();
+            var types = new List<DoorType> { Type(), Type("t2", "D2") };
+            Assert.True(XrefDoorEdits.Edit(entry, Now(entry, Door("d1")), new PartnerOpeningPatch { Own = true }, types, null, null));
+
+            Assert.True(XrefDoorEdits.Edit(entry, Now(entry, Door("d1")), new PartnerOpeningPatch { Code = "D2" }, types, null, null));
+
+            Assert.Equal("D2", XrefDoorEdits.State(Now(entry, Door("d1")), types).Code);
+            Assert.Equal("D1", Now(entry, Door("d2")).Name);
+            Assert.Equal("D1", types[0].Code);
+        }
+
+        [Fact]
+        public void Shared_Rename_To_Another_Types_Code_Is_Taken()
+        {
+            var types = new List<DoorType> { Type(), Type("t2", "D2") };
+            Assert.True(XrefDoorEdits.CodeTaken(types, Door("d1"), "d2"));
+            Assert.False(XrefDoorEdits.CodeTaken(types, Door("d1"), "D1")); // mã của chính kiểu này
+            Assert.False(XrefDoorEdits.CodeTaken(types, Door("d1"), "D9"));
+
+            XrefNormalizeEntry entry = Entry();
+            Assert.False(XrefDoorEdits.Edit(entry, Door("d1"), new PartnerOpeningPatch { Code = "D2" }, types, null, null)); // không tạo hai kiểu trùng mã
+            Assert.Equal("D1", types[0].Code);
+        }
+
+        [Fact]
         public void Sample_Goes_To_The_Type_And_Doors_And_Can_Be_Removed()
         {
             XrefNormalizeEntry entry = Entry();

@@ -370,6 +370,14 @@ namespace TPArch.Core.Project
                 : Polyline2.Segments(layout.Polyline(layout.Center, finish: false), wall.Closed).Any(s => s.DistanceTo(at) <= (layout.Thickness / 2) + reach);
         }
 
+        /// <summary>
+        /// Mã <paramref name="code"/> đã thuộc một KIỂU cửa khác (không phải kiểu của <paramref name="opening"/>) — đổi tên Đồng bộ thành mã đó làm hai kiểu trùng mã
+        /// (<see cref="DoorTypeRules"/> báo lỗi) nên phải chặn. Cửa Riêng đặt trùng mã được.
+        /// </summary>
+        public static bool CodeTaken(IEnumerable<DoorType>? types, WallOpening opening, string code) =>
+            opening != null && !string.IsNullOrWhiteSpace(code)
+            && (types ?? Enumerable.Empty<DoorType>()).Any(t => t.Id != opening.TypeId && string.Equals(t.Code.Trim(), code.Trim(), StringComparison.OrdinalIgnoreCase));
+
         private static XrefDoorEdit Snapshot(WallOpening opening) => new XrefDoorEdit
         {
             Code = opening.Name, DoorTypeId = opening.DoorTypeId, Symbol = opening.Symbol, Height = opening.Height, Sill = opening.SillHeight,
@@ -402,6 +410,12 @@ namespace TPArch.Core.Project
                         values.Code = XrefDoors.NextCode(types, kind); // cửa đi → cửa sổ: D… → S…
                     }
                 }
+            }
+
+            // Đổi tên mã (bấm mã trên đầu mini panel, 09/12): Đồng bộ = mã của kiểu (mọi cửa cùng kiểu), Riêng = chỉ cửa này. Mã trùng kiểu khác: lệnh chặn trước (CodeTaken).
+            if (patch.CleanCode is string code && code != (type?.Code ?? opening.Name) && !(opening.TypeId.Length > 0 && CodeTaken(types, opening, code)))
+            {
+                values.Code = code;
             }
 
             if (patch.Height is double h && h > 0 && Math.Abs(h - opening.Height) > 1e-6)

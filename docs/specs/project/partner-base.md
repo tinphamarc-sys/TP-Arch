@@ -130,6 +130,11 @@ vượt khung bao ban đầu quá 1,5 m).
 - AI thử (bản chép file mẫu, chuột thật): thêm cửa sổ tự thêm trên tường phải → mặt cắt B có S2 (800 × 1400, bậu 900); panel đổi cao 1600 / đổi sang cửa đi (mã S2 → D2) /
   thùng rác (dim gộp lại); cửa D1 theo mẫu: Riêng + cao 2400 chỉ cửa đó đổi (lộ ra hai cửa D1 chồng nhau là hai ô thật trong file mẫu), Đồng bộ về lại 2200; Ctrl+Z một lần
   lùi đúng một bước + panel đóng. Chưa thử: AutoCAD 2025, bấm cửa trong block mặt cắt đã đóng, mã cửa trên mặt bằng phòng.
+- **Đỉnh cửa + đổi tên mã (09/12)** — người dùng (ảnh panel cửa xref D7): "Thêm thông số đỉnh cửa, khi đó tool tự tính toán lại cao cửa, bỏ chữ mã cửa bên dưới đi, chọn vào
+  mã cửa góc trên bên phải có thể tự do đổi tên." Panel có ô **Đỉnh** = bậu + cao (gõ đỉnh → cao = đỉnh − bậu, bậu giữ — như ô "Cao độ đỉnh cửa" của bảng cửa 26/11; đổi bậu →
+  cao giữ, đỉnh dời; đỉnh ≤ bậu → báo, giữ số cũ — Core `PartnerOpeningEdits.HeightFromTop`). Bỏ dòng mờ "Mã …". Bấm mã cam trên đầu panel (`QuickPanelWindow.SubtitleEditable`)
+  → ô gõ: Enter / rời ô = đổi, Esc = thôi → patch `Code`: ô tự thêm = mã của ô; Đồng bộ = mã của mẫu (đã tách mã theo cỡ → mã của cỡ ô đang chọn; cỡ mang mã mẫu đổi cả mã
+  mẫu); Riêng = mã riêng của ô (`PartnerOpeningOverride.Code`, mới, tùy chọn — dữ liệu cũ đọc như cũ). Cửa xref: xem `xref-normalize.md` "Sửa cửa xref từ hình triển khai".
 
 ## Khe tự khép (28/11 — người dùng thử + 2 ảnh: "đã khai báo layer nhưng vẫn báo không thấy vùng kín, tool nên tự động đóng kín")
 

@@ -3,8 +3,14 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
+**Mới nhất (09/12, tối): PANEL CỬA — ĐỈNH CỬA + ĐỔI TÊN MÃ** (nhánh `claude/cua-dinh-ma`, từ `main`). Người dùng (ảnh mini panel cửa xref D7): "Thêm thông số đỉnh cửa,
+khi đó tool tự tính toán lại cao cửa, bỏ chữ mã cửa bên dưới đi, chọn vào mã cửa góc trên bên phải có thể tự do đổi tên." Đã làm: ô **Đỉnh** (= bậu + cao, gõ đỉnh → cao =
+đỉnh − bậu, Core `PartnerOpeningEdits.HeightFromTop`); bỏ dòng "Mã …"; mã cam trên đầu panel bấm → gõ (khả năng chung `QuickPanelWindow.SubtitleEditable` / `SubtitleEdited`)
+→ patch `Code` (nền đối tác: mẫu / cỡ / `PartnerOpeningOverride.Code` mới; xref: kiểu hoặc cửa riêng, chặn trùng mã kiểu khác — `XrefDoorEdits.CodeTaken`). Test 2098,
+build 2021 + 2025. **CHƯA kiểm trong AutoCAD** (AutoCAD người dùng đang mở; phần chính là WPF) → F 1571–1576. Không đụng panel cửa của tool (`DoorQuickPanel`, mã theo kiểu).
 
-**Mới nhất (09/12): ĐÃ GỘP CHỒNG V VÀO MAIN** — người dùng muốn merge #83 → #88; nhánh `claude/v8-chu-thich` (chứa #83 → #87) được gộp `main` mới (đã có PR #89 chép bộ
+
+**(09/12): ĐÃ GỘP CHỒNG V VÀO MAIN** — người dùng muốn merge #83 → #88; nhánh `claude/v8-chu-thich` (chứa #83 → #87) được gộp `main` mới (đã có PR #89 chép bộ
 triển khai) — chỉ tài liệu xung đột (HANDOFF / plan / CHANGELOG / pitfalls / danh sách F), giữ cả hai bên; code tự gộp, test Core + build 2021 / 2025 chạy lại sau gộp. Merge PR #88
 → #83 → #87 tự thành "merged". Các mục F chờ người dùng thử: 1438–1535 (chồng V) + 1560–1567 (chép bộ triển khai). Việc tiếp theo như mục V8a ngay dưới (**V8b** Tag — nhánh
 `claude/v8b-tag` đang làm dở trên máy người dùng, chưa commit).

@@ -321,6 +321,9 @@ rồi ghi xref sau / ghi thẳng xref / chỉ mở tab) → **"Theo 1 nhưng th�
 - AI thử AutoCAD 2021 (02/12, bản chép KIMTON): bấm cửa mặt cắt + mặt bằng ra panel; đổi sang cửa sổ → vẽ lại 175 ms, nút sáng (1); Cập nhật xref → file xref đổi, hết chờ; Sửa trong xref (cửa, tường) → tab mở,
   chọn sẵn + panel + dim; Xong → về file tổng. Lỗi gặp khi thử: đóng tab lúc còn hình tạm (dim ảo) → AutoCAD thoát đột ngột → xóa hình tạm khi bản vẽ sắp hủy (`WallSelectionWatcher`).
   CHƯA thử: quét mẫu, thư viện, BEDIT block cửa xref, cột, bấm thẳng xref gốc, file nhiều xref, xref lật.
+- **Đỉnh cửa + đổi tên mã (09/12)**: panel cửa có ô Đỉnh (= bậu + cao, gõ đỉnh → tính lại cao) và bấm mã cam trên đầu panel để đổi tên (spec partner-base "Đỉnh cửa + đổi tên
+  mã"). Cửa xref: Đồng bộ = đổi `DoorType.Code` + sửa chờ `XrefDoorEdit.Code` của kiểu (mọi cửa cùng kiểu, mọi xref) — mã đã thuộc KIỂU khác → chặn, báo chọn Riêng
+  (`XrefDoorEdits.CodeTaken`, hai kiểu trùng mã là lỗi của bộ kiểu cửa); Riêng = chỉ cửa này (`opening.Name`), trùng mã được. Ghi vào file xref khi bấm Cập nhật xref như mọi sửa khác.
 
 ## Giới hạn báo trước
 

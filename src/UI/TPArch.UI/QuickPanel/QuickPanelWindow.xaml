@@ -42,8 +42,13 @@
         </Button>
         <!-- Nút riêng của bảng (vd. ⚙ phần "Nét" của panel nét đứt) — SetHeaderActions -->
         <ContentPresenter DockPanel.Dock="Right" x:Name="HeaderActions" VerticalAlignment="Center" Margin="4,0,0,0" />
-        <TextBlock DockPanel.Dock="Right" x:Name="SubtitleText" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="11" MaxWidth="90" TextTrimming="CharacterEllipsis"
-                   VerticalAlignment="Center" Margin="6,0,6,0" />
+        <!-- Dòng phụ; SubtitleEditable (vd. mã cửa D7 — 09/12) → bấm chữ thành ô gõ: Enter / rời ô = đổi tên, Esc = thôi. -->
+        <Grid DockPanel.Dock="Right" VerticalAlignment="Center" Margin="6,0,6,0">
+          <TextBlock x:Name="SubtitleText" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="11" MaxWidth="90" TextTrimming="CharacterEllipsis"
+                     VerticalAlignment="Center" MouseLeftButtonDown="OnSubtitleDown" />
+          <TextBox x:Name="SubtitleBox" Style="{StaticResource Tpa.TextBox}" Visibility="Collapsed" Width="90" Margin="0" Padding="3,0" FontSize="12"
+                   VerticalContentAlignment="Center" PreviewKeyDown="OnSubtitleKey" LostKeyboardFocus="OnSubtitleLostFocus" />
+        </Grid>
         <Path x:Name="IconPath" Width="16" Height="16" Stretch="Uniform" Stroke="{DynamicResource Tpa.Accent}" StrokeThickness="1.5"
               StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="0,0,7,0" />
         <TextBlock x:Name="TitleText" Foreground="{DynamicResource Tpa.Text}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"
