@@ -4,7 +4,15 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 
-**Mới nhất (06/12): KÝ HIỆU TRỤC COS HAI ĐẦU + GIÓNG** (nhánh `claude/truc-cos-ky-hieu`, nền main sau PR #81; ảnh trục cos). Người dùng chốt 3 câu (spec free-drawing
+**Mới nhất (08/12): CHÉP BỘ TRIỂN KHAI SANG BẢN VẼ KHÁC** (nhánh `claude/chep-trien-khai`, PR #89, nền main 0.3.8; ảnh KIMTON — "copy bản vẽ triển khai, mặt bằng xref
+→ bung XCLIP, bản vẽ nhảy lung tung"). Gốc 1: ngăn `ACAD_FILTER` liên kết lỏng → Ctrl+C bỏ khung cắt; nay chặt (`ClipFilters`, file cũ nâng khi ⟳ / lần đồng bộ đầu phiên).
+Gốc 2: neo dán sang mang toạ độ + handle bản vẽ cũ → đồng bộ vẽ lại sai chỗ, dời nhầm khung; nay bộ vừa dán được nhận đúng chỗ, không vẽ lại (`AdoptPasted`, Core
+`DeployCopies.Rebase`); file chưa nâng → vẽ lại tại chỗ dán. Đã thử AutoCAD 2021 thử riêng (bản cũ tái hiện lỗi, bản sửa đạt) — spec room-deploy "Chép bộ triển khai sang bản vẽ
+khác". Lượt 2 (09/12): phòng dán cùng — bộ triển khai đọc phòng theo chỗ tag (`RoomPose`, dùng chung module Nội thất), tag chép / dán → nét len / phào / trần
+dời theo (Core `RoomRules.MapPose`). Test 1945, build 2021 + 2025, AutoCAD 2021 thử riêng chạy lại 2 kịch bản đạt; chờ người dùng F 1560–1567. Nhánh V8b `claude/v8b-tag` (chưa commit
+trên máy) không đụng tới.
+
+**(06/12): KÝ HIỆU TRỤC COS HAI ĐẦU + GIÓNG** (nhánh `claude/truc-cos-ky-hieu`, nền main sau PR #81; ảnh trục cos). Người dùng chốt 3 câu (spec free-drawing
 câu V4-4b + "Ký hiệu trục cos hai đầu + gióng"): ký hiệu = CÙNG block cos triển khai (`LevelMarkTemplates`, COS + TEN, tên dưới vạch, bỏ chữ tên rời); hai đầu bật / tắt theo
 phía cho mọi trục cos (Core `LevelAxisMarks`, NOD `TPA_LEVEL_AXIS_LOOK`) + "Riêng" từng trục; trục mới chỉ đầu trái; kéo grip đầu → các đầu thẳng hàng chạy theo (`LevelAxisAlignment`,
 EditSync `TrackCurves` + `TPA_LEVEL_AXIS_SYNC_AUTO`), khóa gióng / tick lại = về hàng, nét đứt gióng khi chọn. Trục bản cũ tự chuyển khi sửa / ⟳ (giữ ký hiệu đầu phải). Test 1940,

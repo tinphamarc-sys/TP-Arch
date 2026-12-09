@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
 using TPArch.Core.Interior;
@@ -692,7 +693,9 @@ namespace TPArch.Module.Project.Services
                 {
                     try
                     {
-                        rooms.Add(RoomStorage.Serializer.Unwrap(envelope!));
+                        // Tag dời / dán (Ctrl+V từ bản vẽ khác — 09/12) mà module Nội thất chưa ghi lại → phòng theo chỗ tag như module Nội thất đọc; không thì bộ triển khai vẽ theo
+                        // toạ độ bản vẽ cũ.
+                        rooms.Add(RoomPose.Apply(_tr, reference, RoomStorage.Serializer.Unwrap(envelope!)));
                     }
                     catch (System.Exception)
                     {

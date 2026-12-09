@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using TPArch.Core.Geometry;
 using TPArch.Core.Persistence;
@@ -117,6 +118,90 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(RoomDeployRules.TagPart, DeployCopies.PartOf(new DeployTag { Key = "plan/S/1", SourceKind = "room" }));
             Assert.Equal(RoomDeployRules.LevelPart, DeployCopies.PartOf(new DeployTag { Key = "plan/S/2", SourceKind = DeploySymbolKinds.Level }));
             Assert.Equal(string.Empty, DeployCopies.PartOf(new DeployTag { Key = "plan/L/1" }));
+        }
+
+        private static RoomDeploy Pasted()
+        {
+            RoomDeploy deploy = Source();
+            deploy.ViewShifts.Add(new DeployViewShift { Key = RoomDeploy.OthersKey, X = 30, Y = 40 });
+            deploy.ViewShifts.Add(new DeployViewShift { Key = "B", Drawn = true, DrawnX = 9000, DrawnY = 0 });
+            deploy.SheetHandles.Clear();
+            deploy.SheetKeys.Clear();
+            deploy.SheetLayout.Clear();
+            deploy.SheetHandles.AddRange(new long[] { 7, 8, 9 });
+            deploy.SheetKeys.AddRange(new[] { "plan", "A", "B" });
+            deploy.SheetLayout.Add(new DeploySheetPlace { Key = "plan", Handle = 7, Paper = "A3", Scale = 25, X = 0, Y = 0 });
+            deploy.SheetLayout.Add(new DeploySheetPlace { Key = "A", Handle = 8, Paper = "A3", Scale = 25, X = 5000, Y = 0 });
+            deploy.SheetLayout.Add(new DeploySheetPlace { Key = "B", Handle = 9, Paper = "A3", Scale = 25, X = 9000, Y = 0 });
+            return deploy;
+        }
+
+        [Fact]
+        public void Pasted_Set_Lands_Where_It_Was_Pasted_With_New_Handles_And_Its_Own_Frames()
+        {
+            // Ctrl+C / Ctrl+V sang bản vẽ khác (08/12): dữ liệu còn toạ độ + handle của bản vẽ cũ.
+            RoomDeploy deploy = Pasted();
+            deploy.Markup.ElevX = 300;
+            deploy.Markup.ElevY = 400;
+            deploy.Markup.CalloutX = 500;
+            deploy.Markup.CalloutY = 600;
+            deploy.Markup.DrawingElevX = 7;
+            var delta = new Vector2(-18000, -217000);
+            var frames = new Dictionary<long, long> { [7] = 0x85001, [8] = 0x85002, [9] = 0x85003 };
+            DeployCopies.Rebase(deploy, delta, new long[] { 0x86001, 0x86002, 0x86002, 0 }, frames, new[] { "plan", "A", "B" });
+
+            // Ký hiệu trên mặt bằng gốc dán theo (toạ độ thật) → dời cùng; chỗ ký hiệu trên mặt bằng triển khai tính theo toạ độ mô hình → giữ.
+            Assert.Equal((300.0 - 18000, 400.0 - 217000, 500.0 - 18000, 600.0 - 217000), (deploy.Markup.ElevX, deploy.Markup.ElevY, deploy.Markup.CalloutX, deploy.Markup.CalloutY));
+            Assert.Equal(7, deploy.Markup.DrawingElevX);
+
+            Assert.Equal((100.0 - 18000, 200.0 - 217000), (deploy.AnchorX, deploy.AnchorY));
+            Assert.Equal(new long[] { 0x86001, 0x86002 }, deploy.Handles);
+            DeployViewShift plan = deploy.ViewShifts.Single(v => v.Key == "plan");
+            Assert.Equal((10.0 - 18000, 20.0 - 217000), (plan.DrawnX, plan.DrawnY));
+            DeployViewShift a = deploy.ViewShifts.Single(v => v.Key == "A");
+            Assert.Equal((5000.0 - 18000, -217000.0, 5000.0 - 18000, -217000.0), (a.DrawnX, a.DrawnY, a.X, a.Y)); // hình đã ghim: chỗ ghim dời theo
+            DeployViewShift others = deploy.ViewShifts.Single(v => v.Key == RoomDeploy.OthersKey);
+            Assert.Equal((30.0, 40.0), (others.X, others.Y)); // bù chung là độ lệch tương đối — giữ
+
+            Assert.Equal(new long[] { 0x85001, 0x85002, 0x85003 }, deploy.SheetHandles);
+            Assert.Equal(new[] { "plan", "A", "B" }, deploy.SheetKeys);
+            Assert.Equal(0x85001, deploy.SheetHandle);
+            DeploySheetPlace b = deploy.SheetLayout.Single(p => p.Key == "B");
+            Assert.Equal((0x85003L, 9000.0 - 18000, -217000.0), (b.Handle, b.X, b.Y));
+            Assert.Empty(deploy.Views); // đủ các hình: vẫn là bộ đủ (giữ khung tên)
+            Assert.True(deploy.AutoScale);
+            Assert.Equal("H", deploy.SourceHash);
+        }
+
+        [Fact]
+        public void Pasted_Set_Never_Keeps_Frames_That_Were_Not_Pasted_With_It()
+        {
+            // Handle khung cũ ở bản vẽ đích có thể là khung KHÁC của bản vẽ đó → không bao giờ giữ (tool sẽ dời nhầm khung).
+            RoomDeploy deploy = Pasted();
+            DeployCopies.Rebase(deploy, new Vector2(100, 0), new long[] { 1 }, new Dictionary<long, long> { [8] = 0x500 }, new[] { "plan", "A", "B" });
+
+            Assert.Equal(new long[] { 0x500 }, deploy.SheetHandles);
+            Assert.Equal(new[] { "A" }, deploy.SheetKeys);
+            Assert.Equal(0, deploy.SheetHandle);
+            DeploySheetPlace place = Assert.Single(deploy.SheetLayout);
+            Assert.Equal((0x500L, "A", 5100.0), (place.Handle, place.Key, place.X));
+
+            RoomDeploy none = Pasted();
+            DeployCopies.Rebase(none, Vector2.Zero, new long[] { 1 }, new Dictionary<long, long>(), new[] { "plan", "A", "B" });
+            Assert.True(none.SheetHandle == 0 && none.SheetHandles.Count == 0 && none.SheetKeys.Count == 0 && none.SheetLayout.Count == 0);
+            Assert.Equal((100.0, 200.0), (none.AnchorX, none.AnchorY)); // dán đúng toạ độ cũ (PASTEORIG): chỉ đổi handle
+        }
+
+        [Fact]
+        public void Pasting_Only_Some_Views_Keeps_Only_Those_Views()
+        {
+            RoomDeploy deploy = Pasted();
+            DeployCopies.Rebase(deploy, new Vector2(0, 500), new long[] { 1 }, new Dictionary<long, long> { [7] = 70 }, new[] { "plan", "B" });
+
+            Assert.Equal(new[] { "plan", "B" }, deploy.Views);
+            Assert.True(deploy.Draws("B") && !deploy.Draws("A"));
+            Assert.False(deploy.AutoScale);
+            Assert.Equal(25, deploy.Scale);
         }
     }
 }

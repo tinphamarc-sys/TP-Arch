@@ -402,12 +402,15 @@ namespace TPArch.Module.Project.Commands
                 (Autodesk.AutoCAD.ApplicationServices.Document Doc, List<ObjectId> Ids)? copied = PendingDeployCopies;
                 PendingDeployCopies = null;
                 int adopted = 0;
+                int pasted = 0;
                 int updated = db.Run(tr =>
                 {
+                    ClipFilters.HardenOnce(tr, db); // khung cắt bản vẽ cũ → liên kết chặt (một lần mỗi phiên): chép sang bản vẽ khác không mất khung cắt (08/12)
                     var renderer = new ViewRenderer(tr, db, settings, project);
                     if (copied.HasValue && ReferenceEquals(copied.Value.Doc, doc))
                     {
                         adopted = renderer.AdoptDeployCopies(copied.Value.Ids);
+                        pasted = renderer.PastedSets;
                     }
 
                     int count = 0;
@@ -440,6 +443,10 @@ namespace TPArch.Module.Project.Commands
                 if (adopted > 0)
                 {
                     TPArch.UI.Feedback.Toasts.Info("Hình vừa chép: độc lập với hình gốc", "deploy.copy");
+                }
+                else if (pasted > 0)
+                {
+                    TPArch.UI.Feedback.Toasts.Info("Đã nhận bộ triển khai vừa dán", "deploy.copy");
                 }
 
                 PrintWarnings(ed, warnings);

@@ -8,6 +8,7 @@ using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
+using TPArch.Core.Sheets;
 
 namespace TPArch.Module.Project.Services
 {
@@ -24,37 +25,73 @@ namespace TPArch.Module.Project.Services
             public DeployTag Tag = null!;
         }
 
-        /// <summary>Nét triển khai (có thẻ, nằm thẳng trong Model / Layout) trong các đối tượng vừa thêm mà KHÔNG thuộc danh sách nét của bộ nào. Chỉ đọc.</summary>
+        /// <summary>
+        /// Trong các đối tượng vừa thêm (nằm thẳng trong Model / Layout): nét triển khai (có thẻ) KHÔNG thuộc danh sách nét của bộ nào + neo bộ vừa dán (Ctrl+V từ bản vẽ khác, cắt +
+        /// dán cả bộ — 08/12) kèm MỌI nét dán cùng của bộ đó (cả ký hiệu mặt bằng gốc). Chỉ đọc.
+        /// </summary>
         internal static List<ObjectId> FindDeployCopies(Transaction tr, Database db, IEnumerable<ObjectId> appended)
         {
-            var found = new List<(ObjectId Id, string DeployId)>();
+            var found = new List<(ObjectId Id, string DeployId, bool Markup)>();
+            var anchors = new HashSet<ObjectId>();
+            var sheets = new List<ObjectId>();
             if (!((RegAppTable)tr.GetObject(db.RegAppTableId, OpenMode.ForRead)).Has(DeployTag.App))
             {
                 return new List<ObjectId>(); // bản vẽ chưa từng triển khai
             }
 
-            foreach (ObjectId id in appended)
+            foreach (ObjectId id in appended.Distinct())
             {
-                if (!id.IsNull && !id.IsErased && tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity && DeployRepresentation.Read(entity) is DeployTag tag
-                    && tag.View != DeployMarkupRules.ViewKey && !entity.OwnerId.IsNull && tr.GetObject(entity.OwnerId, OpenMode.ForRead) is BlockTableRecord owner && owner.IsLayout)
+                if (id.IsNull || id.IsErased || !(tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity) || entity.OwnerId.IsNull
+                    || !(tr.GetObject(entity.OwnerId, OpenMode.ForRead) is BlockTableRecord owner) || !owner.IsLayout)
                 {
-                    found.Add((id, tag.DeployId));
+                    continue;
+                }
+
+                DataEnvelope? envelope = entity is BlockReference && !entity.ExtensionDictionary.IsNull ? EnvelopeStore.Read(tr, entity) : null;
+                if (RoomDeployStorage.IsDeploy(envelope))
+                {
+                    anchors.Add(id);
+                }
+                else if (SheetStorage.IsSheet(envelope))
+                {
+                    sheets.Add(id); // khung tên dán cùng bộ → AdoptPasted gắn lại khung của bộ (handle mới)
+                }
+                else if (DeployRepresentation.Read(entity) is DeployTag tag)
+                {
+                    found.Add((id, tag.DeployId, tag.View == DeployMarkupRules.ViewKey));
                 }
             }
 
-            if (found.Count == 0)
+            if (found.Count == 0 && anchors.Count == 0)
             {
                 return new List<ObjectId>();
             }
 
-            Dictionary<string, HashSet<long>> owned = ViewReader.All(tr, db).RoomDeploys.ToDictionary(d => d.Deploy.Id, d => new HashSet<long>(d.Deploy.Handles), StringComparer.Ordinal);
-            return found.Where(f => owned.TryGetValue(f.DeployId, out HashSet<long>? handles) && !handles.Contains(f.Id.Handle.Value)).Select(f => f.Id).ToList();
+            List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.All(tr, db).RoomDeploys;
+            var pasted = new HashSet<string>(deploys.Where(d => anchors.Contains(d.Id)).Select(d => d.Deploy.Id), StringComparer.Ordinal);
+            Dictionary<string, HashSet<long>> owned = deploys.ToDictionary(d => d.Deploy.Id, d => new HashSet<long>(d.Deploy.Handles), StringComparer.Ordinal);
+            return deploys.Where(d => anchors.Contains(d.Id)).Select(d => d.Id)
+                .Concat(found.Where(f => pasted.Contains(f.DeployId) // bộ vừa dán: handle cũ trong dữ liệu là của bản vẽ khác → không so
+                    || (!f.Markup && owned.TryGetValue(f.DeployId, out HashSet<long>? handles) && !handles.Contains(f.Id.Handle.Value))).Select(f => f.Id))
+                .Concat(pasted.Count > 0 ? sheets : Enumerable.Empty<ObjectId>())
+                .ToList();
         }
 
-        /// <summary>Nhận các nét chép <paramref name="appended"/>; trả số cụm thành bộ riêng.</summary>
+        /// <summary>Bộ vừa dán đã nhận tại chỗ dán (<see cref="AdoptPasted"/>) trong lần gọi <see cref="AdoptDeployCopies"/> gần nhất.</summary>
+        internal int PastedSets { get; private set; }
+
+        /// <summary>Nhận các nét chép <paramref name="appended"/>; trả số cụm thành bộ riêng. Bộ dán cả neo → nhận tại chỗ dán (<see cref="PastedSets"/>).</summary>
         internal int AdoptDeployCopies(IEnumerable<ObjectId> appended)
         {
-            List<CopiedItem> items = Open(FindDeployCopies(_tr, _db, appended));
+            var batch = new HashSet<ObjectId>(appended.Where(id => !id.IsNull && !id.IsErased));
+            PastedSets = 0;
+            var taken = new HashSet<ObjectId>();
+            foreach ((ObjectId anchorId, RoomDeploy pasted) in ViewReader.All(_tr, _db).RoomDeploys.Where(d => batch.Contains(d.Id)).ToList())
+            {
+                PastedSets += AdoptPasted(anchorId, pasted, batch, taken) ? 1 : 0;
+            }
+
+            List<CopiedItem> items = Open(FindDeployCopies(_tr, _db, batch.Where(id => !taken.Contains(id)))).Where(i => i.Tag.View != DeployMarkupRules.ViewKey).ToList();
             if (items.Count == 0)
             {
                 return 0;
@@ -90,6 +127,122 @@ namespace TPArch.Module.Project.Services
             }
 
             return made;
+        }
+
+        /// <summary>
+        /// Neo của bộ nằm trong lần dán (Ctrl+V từ bản vẽ khác, cắt + dán cả bộ — 08/12: "các file làm từ tool ra có thể coppy qua các bản vẽ khác một cách tùy ý") và bộ không còn
+        /// nét nào ngoài lần dán → nhận bộ ĐÚNG CHỖ DÁN, KHÔNG vẽ lại (AGENTS.md mục 29): dữ liệu dời theo độ dời của neo, danh sách nét = nét vừa dán, khung tên = khung dán theo
+        /// (handle cũ là của bản vẽ khác — có thể trỏ nhầm khung của bản vẽ này), dấu nguồn = mô hình của bản vẽ này. Còn nét cũ (cắt + dán một phần) → false, đi cách cũ.
+        /// </summary>
+        private bool AdoptPasted(ObjectId anchorId, RoomDeploy deploy, HashSet<ObjectId> batch, HashSet<ObjectId> taken)
+        {
+            foreach (long handle in deploy.Handles)
+            {
+                if (_db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && !batch.Contains(id) && _tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity
+                    && DeployRepresentation.Read(entity) is DeployTag tag && tag.DeployId == deploy.Id && IsLoose(entity))
+                {
+                    return false;
+                }
+            }
+
+            var anchor = (BlockReference)_tr.GetObject(anchorId, OpenMode.ForWrite);
+            var delta = new Vector2(anchor.Position.X - deploy.AnchorX, anchor.Position.Y - deploy.AnchorY);
+            List<CopiedItem> items = Open(batch).Where(i => i.Tag.DeployId == deploy.Id && IsLoose(i.Entity)).ToList();
+            foreach (CopiedItem item in items)
+            {
+                // Vân tay tính ở chỗ cũ khớp thẻ = nét chưa sửa tay → đóng vân tay ở chỗ mới; nét đã sửa tay trước khi chép → giữ vân tay cũ (vẫn là nét sửa tay).
+                string fingerprint = DeployRepresentation.Fingerprint(item.Entity, delta) == item.Tag.Fingerprint ? DeployRepresentation.Fingerprint(item.Entity) : item.Tag.Fingerprint;
+                DeployRepresentation.Write((Entity)_tr.GetObject(item.Id, OpenMode.ForWrite, false, true), DeployCopies.Retag(item.Tag, deploy.Id, delta, fingerprint));
+                taken.Add(item.Id);
+            }
+
+            DeployCopies.Rebase(deploy, delta, items.Select(i => i.Entity.Handle.Value), PastedSheets(deploy, batch, delta),
+                items.Where(i => i.Tag.View != DeployMarkupRules.ViewKey).Select(i => i.Tag.View));
+            if (!items.Any(i => i.Tag.View == DeployMarkupRules.ViewKey))
+            {
+                deploy.Markup.Enabled = false; // ký hiệu mặt bằng gốc không dán theo → không tự vẽ lên mặt bằng của bản vẽ này (như phần không chép của bộ chép)
+            }
+
+            // Block mặt cắt dán theo: vân tay leader mang handle block mũi tên (khác ở bản vẽ này) → băm nội dung đổi dù không ai sửa. Lúc chép, bản vẽ nguồn đã xét
+            // mọi sửa (băm = ContentHash hoặc SeenHash) → đóng băm lại đúng trạng thái đó, không thành "sửa tay chưa xét" / giữ block khi mô hình đổi.
+            foreach ((ObjectId blockId, GroupBlockData section) in GroupBlockSpaces.SectionDefinitions(_tr, _db).Where(d => d.Data.DeployId == deploy.Id))
+            {
+                string actual = SectionContentHash(blockId);
+                if (string.Equals(actual, section.ContentHash, StringComparison.Ordinal) || string.Equals(actual, section.SeenHash, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (string.IsNullOrEmpty(section.SeenHash))
+                {
+                    section.ContentHash = actual;
+                }
+                else
+                {
+                    section.SeenHash = actual;
+                }
+
+                GroupBlockSpaces.Write(_tr, blockId, section);
+            }
+
+            // Chép từ file cũ chưa nâng khung cắt (chưa ⟳ lần nào từ bản sửa 08/12): xref dán sang đã mất khung cắt → vẽ lại bộ NGAY tại chỗ dán (dữ liệu đã dời) để có lại khung.
+            bool lostClip = items.Any(i => i.Entity is BlockReference reference && ClipFilters.IsLost(_tr, reference));
+            int warnings = Warnings.Count;
+            if (ReadDeploySource(deploy) is RoomDeploySource source)
+            {
+                deploy.SourceHash = lostClip ? string.Empty // khác dấu nguồn → lần xét ngay sau vẽ lại bộ
+                    : SourceHash(source) + RoomDeployRules.CutKey(deploy); // hình vừa dán = đúng với mô hình bản vẽ này → không vẽ lại cho tới khi mô hình đổi
+                deploy.Sources = SourceIds(source);
+            }
+
+            Warnings.RemoveRange(warnings, Warnings.Count - warnings);
+            EnvelopeStore.Write(_tr, anchor, RoomDeployStorage.Serializer.Wrap(deploy));
+            taken.Add(anchorId);
+            return true;
+        }
+
+        /// <summary>
+        /// Khung tên của bộ dán theo trong lần dán: handle cũ (<see cref="RoomDeploy.SheetLayout"/>) → khung vừa dán có chỗ tool đặt khớp (dữ liệu khung chưa dời theo lần dán) hoặc
+        /// nằm đúng chỗ cũ + <paramref name="delta"/>. Ghi chỗ đặt mới vào khung (lần đồng bộ khung sau không dời lại). Khung không dán theo → không có trong kết quả.
+        /// </summary>
+        private Dictionary<long, long> PastedSheets(RoomDeploy deploy, HashSet<ObjectId> batch, Vector2 delta)
+        {
+            var frames = new List<(BlockReference Reference, SheetFrame Frame)>();
+            foreach (ObjectId id in batch)
+            {
+                if (_tr.GetObject(id, OpenMode.ForRead, false, true) is BlockReference reference && !reference.ExtensionDictionary.IsNull
+                    && EnvelopeStore.Read(_tr, reference) is DataEnvelope envelope && SheetStorage.IsSheet(envelope))
+                {
+                    frames.Add((reference, SheetStorage.Sheets.Unwrap(envelope)));
+                }
+            }
+
+            var map = new Dictionary<long, long>();
+            foreach (DeploySheetPlace place in deploy.SheetLayout.Where(p => p.Handle != 0))
+            {
+                int at = frames.FindIndex(f => f.Frame.Placed && Math.Abs(f.Frame.PlacedX - place.X) <= 0.5 && Math.Abs(f.Frame.PlacedY - place.Y) <= 0.5);
+                if (at < 0)
+                {
+                    at = frames.FindIndex(f => Math.Abs(f.Reference.Position.X - delta.X - place.X) <= 0.5 && Math.Abs(f.Reference.Position.Y - delta.Y - place.Y) <= 0.5);
+                }
+
+                if (at < 0 || map.ContainsKey(place.Handle))
+                {
+                    continue;
+                }
+
+                (BlockReference reference, SheetFrame frame) = frames[at];
+                frames.RemoveAt(at);
+                map[place.Handle] = reference.Handle.Value;
+                if (frame.Placed)
+                {
+                    frame.PlacedX += delta.X;
+                    frame.PlacedY += delta.Y;
+                    EnvelopeStore.Write(_tr, _tr.GetObject(reference.ObjectId, OpenMode.ForWrite), SheetStorage.Sheets.Wrap(frame));
+                }
+            }
+
+            return map;
         }
 
         private List<CopiedItem> Open(IEnumerable<ObjectId> ids) =>
