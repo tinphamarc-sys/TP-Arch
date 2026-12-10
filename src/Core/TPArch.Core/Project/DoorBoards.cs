@@ -243,6 +243,17 @@ namespace TPArch.Core.Project
         /// <summary>Đầu ký hiệu cos sàn cách mép trái bảng (mm giấy) — ký hiệu nằm trong cột nhãn.</summary>
         public const double LevelInset = 3.5;
 
+        /// <summary>
+        /// Ký hiệu cos sàn nâng lên khỏi nét sàn (mm giấy — người dùng 10/12, ảnh: "chữ sàn hoàn thiện không cắt qua trục, kéo kí hiệu cao lên"): chân chữ TEN của mẫu cos nằm
+        /// dưới mũi 0,39 mm; nâng 1,2 → chân chữ cách nét sàn ~0,8 mm (đủ chỗ dấu nặng của "Ệ").
+        /// </summary>
+        public const double LevelLift = 1.2;
+
+        /// <summary>Chữ "SÀN HOÀN THIỆN" trong bảng (người dùng 10/12, ảnh Enhanced Attribute Editor: cao 200 ở 1/100, hệ số rộng 0,7) — chỉ bản chèn trong bảng, block cos dùng chung giữ nguyên.</summary>
+        public const double FloorNameHeight = 2.0;
+
+        public const double FloorNameWidthFactor = 0.7;
+
         public const double HeadRow = 14;
 
         public const double CountRow = 7;
@@ -354,7 +365,7 @@ namespace TPArch.Core.Project
                 parts.Add(new DoorBoardPart
                 {
                     Key = sk + "level", Kind = DoorBoardPartKinds.Level, Role = DoorBoardRoles.Symbol, Scale = k, Text = FloorLevel,
-                    Points = { W(x0 + LevelInset, yFloor) }, // trong cột nhãn (10/12, ảnh người dùng): hình cửa không bị ký hiệu đè
+                    Points = { W(x0 + LevelInset, yFloor + LevelLift) }, // trong cột nhãn, nâng khỏi nét sàn (LevelLift) (10/12, ảnh người dùng): hình cửa không bị ký hiệu đè
                 });
 
                 for (int c = 0; c < here.Count; c++)

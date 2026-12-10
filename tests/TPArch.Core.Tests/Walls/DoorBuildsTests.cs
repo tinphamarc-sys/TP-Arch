@@ -98,7 +98,10 @@ namespace TPArch.Core.Tests.Walls
 
             List<DoorBuildPreset> presets = DoorBuildRules.ParsePresets(json);
 
-            Assert.True(presets.Count >= 12);
+            Assert.True(presets.Count >= 60); // người dùng 10/12: "đa dạng đủ loại cửa" (hệ slim, gỗ cánh phẳng…)
+            Assert.Contains(presets, p => p.Text.Contains("slim"));
+            Assert.Contains(presets, p => p.Name.Contains("cánh phẳng"));
+            Assert.Equal(presets.Count, presets.Select(p => p.Name).Distinct().Count());
             Assert.All(presets, p => Assert.False(string.IsNullOrWhiteSpace(p.Name)));
             Assert.Equal(presets.Count, presets.Select(p => p.Text).Distinct().Count());
             Assert.Contains(presets, p => p.Text.Contains("nhôm"));

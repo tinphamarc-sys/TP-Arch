@@ -526,6 +526,16 @@ namespace TPArch.Module.Project.Services
                     [LevelMarkTemplates.CosTag] = part.Text,
                     [LevelMarkTemplates.NameTag] = DoorBoardRules.FloorName,
                 });
+                foreach (ObjectId attributeId in mark.AttributeCollection)
+                {
+                    if (!attributeId.IsErased && _tr.GetObject(attributeId, OpenMode.ForRead) is AttributeReference name && string.Equals(name.Tag, LevelMarkTemplates.NameTag, StringComparison.OrdinalIgnoreCase))
+                    {
+                        name.UpgradeOpen();
+                        name.Height = DoorBoardRules.FloorNameHeight * part.Scale; // chữ sàn theo ảnh người dùng (10/12); block cos chung không đổi
+                        name.WidthFactor = DoorBoardRules.FloorNameWidthFactor;
+                    }
+                }
+
                 return mark;
             }
 

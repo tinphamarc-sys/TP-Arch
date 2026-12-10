@@ -1674,6 +1674,8 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1625 | Ở file tổng có xref: bấm cửa xref (hoặc cửa nền đối tác) → mini panel Cửa → ▸ Cấu tạo → gõ chữ | Ghi được (không cần Cập nhật xref — cấu tạo lưu ở file đang mở); bảng cửa có mã đó đổi theo |
 | 1626 | Sau F 1623: gõ U (Ctrl+Z) một lần | Cấu tạo về như trước, bảng cửa cũng về |
 | 1627 | Mở ▸ Cấu tạo, đóng mini panel, bấm cửa khác | Khối Cấu tạo nhớ đang mở / đóng; ô hiện đúng cấu tạo của mã cửa mới bấm (trống nếu chưa có) |
+| 1628 | Sau F 1620: xem ký hiệu cos "SÀN HOÀN THIỆN" trong bảng; bấm đúp chữ (Enhanced Attribute Editor) | Ký hiệu nằm cao hơn nét sàn, chữ không cắt nét sàn; TEN cao 200, Width Factor 0.7. Ký hiệu cos ở mặt cắt / trục cos KHÔNG đổi. Bảng cũ: bấm ⟳ → ký hiệu nâng lên |
+| 1629 | Mini panel Cửa ▸ Cấu tạo: mở ô chọn mẫu | Danh sách ~65 mẫu theo nhóm ("Gỗ tự nhiên · …", "Nhôm hệ slim · …", "Cửa sổ · …"), cuộn được; mẫu của tôi đứng đầu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

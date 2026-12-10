@@ -33,3 +33,8 @@ hướng mở đang thưa; mini panel cửa có phần mở rộng đề xuất 
 ## Còn
 - Đổi mã kiểu cửa tool vẽ (bảng kiểu cửa) chưa mang cấu tạo theo.
 - BC2 mini panel bảng.
+
+## Lượt 2 (cùng ngày)
+- Ảnh Enhanced Attribute Editor: TEN của ký hiệu cos trong bảng cao 200, Width Factor 0,7 (`DoorBoardRules.FloorNameHeight / FloorNameWidthFactor`, đặt trên bản chèn — block cos chung
+  giữ nguyên); ký hiệu nâng `LevelLift` 1,2 mm giấy. AI thử AutoCAD 2021 (script k7): chèn cách nét sàn 120, chân chữ cách 81; ⟳ giữ nguyên 27728 đối tượng; cos mặt cắt 1/25 vẫn 62,5 / 0,8.
+- Người dùng: "bổ sung thêm thư viện mẫu cấu tạo cửa … hệ slim, gỗ cánh phẳng … đa dạng đủ loại" → `standards/door-builds.json` 65 mẫu, tên "Nhóm · tên".

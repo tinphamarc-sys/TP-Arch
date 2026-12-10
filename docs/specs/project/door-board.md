@@ -43,6 +43,10 @@ Khác bảng thống kê cửa dạng danh sách (`docs/specs/walls/door-schedul
   Cửa chưa có mã → báo "cửa chưa có mã", không ghi. Control dùng chung `TPArch.UI.QuickPanel.DoorBuildBox` / `DoorBuildEditor`.
 - Đổi mã cửa xref / nền đối tác (bấm mã trên đầu panel) → cấu tạo chép sang mã mới nếu mã mới chưa có (`DoorBuildStore.Rename`, cùng bước UNDO). Bảng chỉ có cửa xref cũng
   tự cập nhật khi cấu tạo đổi (bộ theo dõi xét cả bảng cửa xref khi dữ liệu bản vẽ vừa ghi). Gõ cấu tạo rồi bấm ngay ô khác → hai thay đổi gộp một lệnh, không mất chữ.
+- (10/12, ảnh Enhanced Attribute Editor) Chữ "SÀN HOÀN THIỆN" trong bảng cao 2 mm giấy (200 ở 1/100), hệ số rộng 0,7 — chỉ thuộc tính của bản chèn trong bảng, block cos
+  dùng chung giữ nguyên (mục 31). Ký hiệu cos nâng 1,2 mm giấy khỏi nét sàn (`DoorBoardRules.LevelLift`) để chữ không cắt nét sàn.
+- (10/12) Thư viện mẫu cấu tạo mở rộng 65 mẫu, tên dạng "Nhóm · tên" (Gỗ tự nhiên, Gỗ công nghiệp, Chống cháy, Thép, Nhựa, Nhôm hệ 55 / 93 / 4400 / slim / cầu cách
+  nhiệt / xếp trượt / lùa nâng, Kính, Đặc biệt, Cuốn / Gara / Kéo, Cửa sổ).
 - Chưa làm: đổi mã kiểu cửa tool vẽ (bảng kiểu cửa) chưa mang cấu tạo theo; BC2 (mini panel bảng).
 
 ## Chặng
