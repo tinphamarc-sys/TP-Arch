@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Components;
 using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
@@ -36,6 +37,7 @@ namespace TPArch.Module.Walls.Services
         {
             List<(BlockReference Reference, DataEnvelope Envelope)> tables = Tables(tr, db);
             int skipped = 0;
+            List<Wall>? freeDoors = null; // cửa tự do đọc MỘT lần cho mọi bảng (mục 33)
             foreach ((BlockReference reference, DataEnvelope envelope) in tables)
             {
                 if (ToolTables.HasPendingEdits(tr, reference))
@@ -44,12 +46,23 @@ namespace TPArch.Module.Walls.Services
                     continue;
                 }
 
-                Redraw(tr, db, settings, reference, envelope, walls, types, doorTypes);
+                if (freeDoors is null && DoorScheduleStorage.IsSchedule(envelope))
+                {
+                    freeDoors = FreeDoorWalls(tr, db);
+                }
+
+                Redraw(tr, db, settings, reference, envelope, walls, types, doorTypes, freeDoors);
             }
 
             ToolTables.ReportSkipped(db, skipped);
             return tables.Count - skipped;
         }
+
+        /// <summary>Tường mang ảo của mọi cửa tự do (10/12) — chỉ cho bảng thống kê CỬA (bảng tường không đếm tường ảo). Cửa tự do không thuộc tầng: bảng lọc theo tầng bỏ qua nó.</summary>
+        public static List<Wall> FreeDoorWalls(Transaction tr, Database db) => FreeDoorEntities.All(tr, db).Select(d => FreeDoors.Carrier(d.Door)).ToList();
+
+        /// <summary>Tường + tường mang ảo của cửa tự do (bảng thống kê cửa).</summary>
+        public static IEnumerable<Wall> WithFreeDoors(Transaction tr, Database db, IEnumerable<Wall> walls) => walls.Concat(FreeDoorWalls(tr, db));
 
         /// <summary>Có bảng thống kê tường / cửa nào trong bản vẽ không (để bỏ qua việc tính khi không cần).</summary>
         public static bool Any(Transaction tr, Database db) => Tables(tr, db).Count > 0;
@@ -58,7 +71,7 @@ namespace TPArch.Module.Walls.Services
 
         /// <summary>Vẽ lại một bảng (đồng bộ / bộ áp — <see cref="WallTableSource"/>).</summary>
         public static void Redraw(Transaction tr, Database db, ProjectSettings settings, BlockReference reference, DataEnvelope envelope,
-            IReadOnlyList<Wall> walls, IReadOnlyList<WallType> types, IReadOnlyList<DoorType>? doorTypes)
+            IReadOnlyList<Wall> walls, IReadOnlyList<WallType> types, IReadOnlyList<DoorType>? doorTypes, IReadOnlyList<Wall>? freeDoors = null)
         {
             TableSpec spec;
             if (WallScheduleStorage.IsSchedule(envelope))
@@ -69,7 +82,7 @@ namespace TPArch.Module.Walls.Services
             else if (DoorScheduleStorage.IsSchedule(envelope))
             {
                 DoorSchedule schedule = DoorScheduleStorage.Serializer.Unwrap(envelope);
-                spec = DoorScheduleRules.Table(DoorScheduleRules.Rows(walls, doorTypes, DoorScheduleRules.CategoryNames(settings), schedule.LevelId), schedule);
+                spec = DoorScheduleRules.Table(DoorScheduleRules.Rows(walls.Concat(freeDoors ?? FreeDoorWalls(tr, db)), doorTypes, DoorScheduleRules.CategoryNames(settings), schedule.LevelId), schedule);
             }
             else
             {

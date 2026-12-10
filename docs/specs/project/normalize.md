@@ -58,7 +58,7 @@ Thuộc kế hoạch "vẽ tự do" (`docs/specs/ui/free-drawing.md` mục 6 "Ch
 1. **Hút layer**: bấm block cửa hoặc nét cửa rời mẫu (mỗi lần bấm thêm layer của nó; bấm trúng tường tool — cửa sổ nằm trọn trong tường — thì lấy block đối tác nhỏ nhất bao
    chỗ bấm). Layer nhớ trên máy (`xref.doors.layers`). **Quét chọn** vùng.
 2. **Ứng viên cửa** trong vùng quét, đúng layer: mỗi **bản chèn block** = một ứng viên; **nét rời** (line, polyline, arc, circle…) chạm / sát nhau (≤ 50 mm, đo theo nét thật)
-   gom thành **cụm** = một ứng viên; cụm lớn hơn 4500 mm không phải cửa. Ứng viên không nằm trên tường tool (Core `XrefDoors.Locate` / `BridgeGap`) → giữ nguyên, không hỏi
+   gom thành **cụm** = một ứng viên; cụm lớn hơn 4500 mm không phải cửa. Ứng viên không nằm trong thân tường tool → **cửa tự do** (mục 3b, 10/12 — trước đây giữ nguyên, không hỏi)
    (bàn ghế, thiết bị cùng layer); block không nằm trên tường hiện khung đỏ như cũ.
 3. **Tự chia nhóm**: cùng mẫu (tên block gốc; cụm nét → `*NET <layer> <số nét thẳng>L<số cung>A`, không phụ thuộc xoay / lật / cỡ) + cùng bề rộng ô + cùng bề sâu hình = một
    nhóm. Mỗi nhóm có sẵn Loại / Cao / Bậu / Mã: lấy từ sổ mẫu đã nhớ (NOD `TPA_XREF_NORMALIZE.doors`, xref-normalize câu 6, 11 — cỡ đã có kiểu thì dùng lại kiểu + mã đó);
@@ -75,11 +75,48 @@ Thuộc kế hoạch "vẽ tự do" (`docs/specs/ui/free-drawing.md` mục 6 "Ch
      trúng cả nhóm mà không thêm cửa nào → không đổi;
    - **B** = bỏ qua / nhận lại nhóm đang chọn; đóng mini panel không hủy lệnh (bấm một cửa là hiện lại); Esc = hủy lệnh, bản vẽ không đổi.
 5. Enter / N / nút Nhận → vẽ (một bước UNDO): ô cửa trên tường (bề rộng giữ số lẻ, bản lề / phía mở theo cung cánh), **mỗi nhóm MỘT kiểu cửa**, **mẫu mặt bằng = chính hình
-   block / cụm nét gốc** (`DoorSamples.FromPlanFrame`), xóa block / nét gốc đã thành cửa; khe tường chỉ nối cho cửa được nhận. Sổ mẫu nhớ theo mẫu + bề rộng → kiểu (một mẫu một
+   block / cụm nét gốc** (`DoorSamples.FromPlanFrame`), xóa block / nét gốc đã thành cửa; KHÔNG nối / đổi tường nào (mục 3b — trước 10/12 khe tường được nối, làm mất tường). Sổ mẫu nhớ theo mẫu + bề rộng → kiểu (một mẫu một
    bề rộng có thể có NHIỀU kiểu, kiểu chọn sau cùng là mặc định lần sau) → chạy lại không hỏi lại; nhóm bỏ qua → mẫu nhớ "bỏ qua".
 6. Sau chuẩn hóa: bấm cửa → mini panel cửa đã có (đổi kiểu, cao, bậu, mẫu mặt đứng / mặt cắt) — không làm thêm.
 - Code: Core `Project/XrefDoorGroups.cs` (`XrefDoorClusters` gom cụm + tên mẫu, `XrefDoorGroups` chia nhóm / thêm bớt / mã / kiểu / sổ mẫu — test `XrefDoorGroupsTests`), lệnh
   `WallCommands.FromPartnerDoors`, mini panel `Services/DoorGroupPanelHost` + `DoorGroupQuickViewModel` + `Views/DoorGroupQuickPanel`.
+
+### 3b. Cửa tự do (FD1 — người dùng chốt 10/12)
+
+Lời người dùng: "nâng cấp phần chuẩn hóa cửa có thể nhận tự do, độc lập các nét, layer, block khi người dùng chọn và quét qua cửa kể cả cửa đó không nhất thiết phải nằm trên
+tường mới nhận chuẩn hóa, có thể coi nó là cửa tự do". Ảnh 10/12: cửa trượt trong khe giữa hai đoạn tường — chuẩn hóa xong **mất một đoạn tường**; cửa "CỬA TRƯỢT + XẾP" dài
+trong khe — dòng lệnh "không cửa nào nằm trên tường tool (8 ngoài tường…)".
+
+| Câu | Đã chốt |
+| --- | --- |
+| FD1-1 Cách nhận | Giữ nguyên nhịp bước Cửa (hút layer → quét → nhóm → Nhận). **NGHIÊM CẤM** chuẩn hóa cửa làm đổi / mất tường người dùng vẽ ("không được làm hỏng tường người dùng vẽ"). |
+| FD1-2 Cửa không nằm trong tường thành gì | **Block cửa tool đứng riêng** (cửa tự do): mang dữ liệu kiểu / mã / rộng / cao / bậu, mẫu mặt bằng = chính nét gốc; bấm → mini panel Cửa; Tag cửa + bảng thống kê cửa đếm được; KHÔNG vào mặt cắt / triển khai phòng; tường xung quanh giữ nguyên. |
+| FD1-3 Cửa nào lên tường, cửa nào tự do | (người dùng trả lời bằng ảnh cửa trượt dài trong khe — AI chọn phương án đề xuất) Cửa nằm DỌC và TRỌN trong thân MỘT đoạn tường → khoét ô cửa như cũ; cửa trong khe giữa hai đoạn tường, chìa ra ngoài đầu tường, đứng riêng, hay nằm ngang qua tường → cửa tự do. Không bao giờ nối khe / gộp / xóa tường. |
+
+Thiết kế:
+1. **Tường không bị đụng**: bỏ hẳn bước nối khe tường (`BridgeGap` chỉ còn dùng để ĐỌC hướng / bề dày khe làm khung đặt cửa); lệnh chuẩn hóa cửa không ghi tường nào ngoài
+   tường được khoét ô cửa (cửa dọc, trọn trong thân tường). Không tự nối tường (`AutoJoin`) sau chuẩn hóa cửa.
+2. **Ứng viên nào thành cửa tự do**: `XrefDoors.Locate` không ra chỗ trên tường, hoặc ra chỗ mà hình cửa không nằm dọc tường (`XrefDoors.AlongWall`: chiều sâu hình theo pháp
+   tuyến tường ≤ 1,3 × rộng + dày + 100), hoặc ô cửa vượt đầu đoạn tường (`FitsSegment`) → cửa tự do. Khung đặt (`XrefDoors.FreeFrame`): khe giữa hai đoạn tường thẳng hàng →
+   theo khe (hướng + bề dày tường); không có khe → đoán từ chính nét (`FreeDoors.Guess`: hướng = khung bao nhỏ nhất theo nét thẳng; có cung cánh → bản lề = tâm cung, ô cửa dọc
+   cánh khi đóng, phía mở theo cung; không cung — cửa lùa / vách kính → dọc cạnh dài). Ô < 200 mm hoặc không đủ nét → giữ nguyên (đếm "không đủ nét").
+   Vật cùng layer không phải cửa (bàn ghế…) giờ cũng thành ứng viên → hiện trong nhóm để xem, chọn Loại **Bỏ qua** cho nhóm đó.
+3. **Block cửa tự do** = block cửa tool `…_CUA_<mã>_…` như cửa trên tường (cùng 4 thuộc tính ẩn, vân tay `Door`), dữ liệu `tpa.freedoor` (Core `FreeDoor`: thông số ô cửa + bề
+   dày khung) trên chính bản chèn. Hình dựng bằng ĐÚNG bộ dựng cửa trên tường qua "tường mang ảo" trong bộ nhớ (`FreeDoors.Carrier` — không vẽ, không lưu) → mẫu mặt bằng = nét
+   gốc, vẽ lại đúng chỗ cũ. Chỗ đặt = chính bản chèn: MOVE / ROTATE / MIRROR tự do (mục 29), vẽ lại chỉ thay định nghĩa block + thuộc tính, không dời bản chèn.
+4. **Mini panel Cửa** (bấm block): đổi kiểu, mẫu (Đồng bộ đổi mọi cửa cùng kiểu, cả trên tường lẫn tự do), lật bản lề / phía mở, khuôn / lanh tô, Xóa. Không có: kéo grip dọc
+   tường, dời theo tường, dim tạm Tab (dời bằng MOVE).
+5. **Tag cửa / Bảng thống kê cửa (hình) / Bảng thống kê cửa (bảng)** đếm cửa tự do như cửa trên tường (dày tường = bề dày khung). Bảng lọc theo tầng bỏ qua cửa tự do (không
+   thuộc tầng — mục 34 "gán khi cần").
+6. **Cửa tự do trong XREF, ở file tổng** (10/12 — ảnh người dùng: cửa tự do chuẩn hóa trong xref bấm được ở file xref nhưng ở file tổng "k pick được lên minitab, gắn tag cũng
+   k nhận"): bộ đọc xref (`XrefModels`) đọc cả block cửa tự do trong xref (Model + block nhóm) thành tường mang ảo đặt theo bản chèn xref — để RIÊNG (`XrefModel.FreeDoors`),
+   KHÔNG lẫn vào tường (mặt cắt / dò phòng / triển khai không thấy tường ảo). Mọi việc về CỬA xref dùng cả hai (`DoorWalls`): bấm → mini panel cửa xref (cùng panel cửa trên tường
+   của xref; phần thừa hai đầu tường mang ảo không tính là "tường" — Core `XrefDoorEdits.Hit(walls, freeDoors, …)`), Tag cửa (quét / bấm), bảng thống kê cửa, sửa chờ ghi;
+   **Cập nhật xref** ghi sửa vào block cửa tự do trong file xref (giữ chỗ / xoay / lật của bản chèn). Mã cửa = mã ô cửa + handle trong xref (+ hậu tố bản chèn xref) — tab xref
+   tìm lại block theo handle (`FreeDoors.HandleOf`).
+7. Chưa làm (ghi plan): cửa tự do trong mặt cắt / triển khai phòng; nhận cửa tự do vào tường về sau (vẽ tường qua cửa).
+- Code: Core `Walls/FreeDoors.cs` (`FreeDoor`, `FreeDoorStorage`, `FreeDoors.Carrier` / `Placed` / `LocalSymbol` / `Place` / `Guess` — test `FreeDoorsTests`), `XrefDoors.AlongWall` /
+  `FreeFrame`; Cad `Walls/FreeDoorEntities`; Tường `WallRenderer.RenderFreeDoor`, `WallCommands.FreeDoors` (panel), `WallCommands.FromPartnerDoors` (`DoorPlan.Free`).
 
 ### 4. Block mở tại chỗ (V7-1) — đã code 07/12 (V7c)
 

@@ -206,6 +206,43 @@ namespace TPArch.Core.Project
             return best;
         }
 
+        /// <summary>
+        /// Hình cửa nằm NGANG qua tường chứ không dọc theo nó (người dùng 10/12, ảnh cửa lùa ở khe: thanh ray chạm mặt tường bên cạnh → bị đặt nhầm thành ô trên tường đó): bề sâu
+        /// hình theo phương vuông góc tường không được quá 1,3 × bề rộng ô + bề dày + 100 (cửa cánh mở: sâu ≈ rộng + dày; cửa sổ bục: sâu &lt; rộng). Quá → cửa tự do.
+        /// </summary>
+        public static bool AlongWall(XrefDoorPlacement place, IReadOnlyList<DoorSampleShape> shapes)
+        {
+            if (place is null)
+            {
+                throw new ArgumentNullException(nameof(place));
+            }
+
+            List<Vector2> points = Points(shapes);
+            if (points.Count == 0)
+            {
+                return false;
+            }
+
+            Vector2 y = place.Frame.Y;
+            double depth = points.Max(p => p.Dot(y)) - points.Min(p => p.Dot(y));
+            return depth <= (place.Width * 1.3) + place.Frame.Thickness + 100;
+        }
+
+        /// <summary>
+        /// Khung đặt mẫu của cửa TỰ DO (không nằm trong tường — người dùng 10/12): cửa ở KHE giữa hai tường thẳng hàng → khung như khi nối khe (<see cref="BridgeGap"/>, chỉ để lấy
+        /// hướng / bề rộng / bề dày — KHÔNG đổi tường nào); còn lại → đoán theo hình (<see cref="FreeDoors.Guess"/>). null = không đủ nét.
+        /// </summary>
+        public static DoorPlanFrame? FreeFrame(IReadOnlyList<Wall> walls, IReadOnlyList<DoorSampleShape> shapes)
+        {
+            if (walls != null && BridgeGap(walls, shapes) is (int _, int _, Wall bridged) && Locate(new[] { bridged }, shapes) is XrefDoorPlacement place
+                && AlongWall(place, shapes))
+            {
+                return place.Frame;
+            }
+
+            return FreeDoors.Guess(shapes);
+        }
+
         /// <summary>Ô cửa [lo, hi] trên tường → khung đặt mẫu (khe hai mặt tường + cung cánh) → bản lề / phía mở theo chiều vẽ của tường.</summary>
         private static XrefDoorPlacement? Place(int wall, WallPathFrame frame, double left, double right, double lo, double hi, IReadOnlyList<DoorSampleShape> shapes)
         {

@@ -118,6 +118,8 @@ namespace TPArch.Module.Walls.Commands
                         r.Update(reference, wall);
                         updated += count;
                     }
+
+                    updated += UpdateFreeDoors(tr, db, r, changed); // cửa tự do theo kiểu (10/12)
                 });
 
                 if (store != null && DoorTypeRules.Find(result, viewModel.SelectedId) != null)

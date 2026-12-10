@@ -69,8 +69,11 @@ namespace TPArch.Module.Walls.Services
 
         public bool IsEditingOpening => OpeningWallHandle != 0 && OpeningId != null;
 
-        /// <summary>Tường chứa cửa đang sửa.</summary>
+        /// <summary>Tường chứa cửa đang sửa; cửa tự do (<see cref="OpeningFree"/>) → handle chính block cửa tự do.</summary>
         public long OpeningWallHandle { get; private set; }
+
+        /// <summary>Cửa đang sửa là CỬA TỰ DO (10/12 — block cửa đứng riêng, không thuộc tường).</summary>
+        public bool OpeningFree { get; private set; }
 
         public string? OpeningId { get; private set; }
 
@@ -100,10 +103,11 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Bắt đầu sửa cửa: tab nạp <see cref="LoadedOpening"/>.</summary>
         public event EventHandler? OpeningEditStarted;
 
-        public void BeginOpeningEdit(object owner, long wallHandle, string openingId, OpeningTemplate loaded, string caption)
+        public void BeginOpeningEdit(object owner, long wallHandle, string openingId, OpeningTemplate loaded, string caption, bool free = false)
         {
             OpeningOwner = owner ?? throw new ArgumentNullException(nameof(owner));
             OpeningWallHandle = wallHandle;
+            OpeningFree = free;
             OpeningId = openingId ?? throw new ArgumentNullException(nameof(openingId));
             LoadedOpening = (loaded ?? throw new ArgumentNullException(nameof(loaded))).Clone();
             OpeningCaption = caption ?? string.Empty;
@@ -120,6 +124,7 @@ namespace TPArch.Module.Walls.Services
 
             OpeningOwner = null;
             OpeningWallHandle = 0;
+            OpeningFree = false;
             OpeningId = null;
             LoadedOpening = null;
             OpeningCaption = string.Empty;

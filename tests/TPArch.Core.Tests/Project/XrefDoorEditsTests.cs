@@ -259,11 +259,54 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Hit_Finds_A_Window_By_Its_Plan_Sample_Outside_The_Wall()
+        {
+            // Ảnh 09/12: cửa sổ bục W303 trong xref — mẫu mặt bằng nhô 600 ra ngoài mặt tường; bấm vào phần nhô (ngoài dải tường) phải ra cửa, không phải "không trúng".
+            WallOpening window = Door("w1");
+            window.Symbol = DoorSymbol.Window;
+            window.SillHeight = 900;
+            window.Height = 1500;
+            var bay = new List<DoorSampleShape>
+            {
+                DoorSampleShape.Curve(new[] { P(0, -100), P(900, -100), P(900, 0), P(0, 0) }, true), // khung trong tường
+                DoorSampleShape.Curve(new[] { P(0, 0), P(450, 600), P(900, 0) }, false), // phần bục nhô ra phía mở
+            };
+            window.Style.SetSample(DoorViewKind.Plan, DoorSamples.FromPlanFrame(bay, new DoorPlanFrame(Vector2.Zero, Vector2.UnitX, Vector2.UnitY, 900, 100)));
+            Wall wall = MakeWall(window);
+
+            Assert.Equal(("opening", "w1"), XrefDoorEdits.Hit(new[] { wall }, new Vector2(1000, 700), 20)); // đỉnh bục (tường dày 200, mặt trái y = 100)
+            Assert.Null(XrefDoorEdits.Hit(new[] { wall }, new Vector2(1000, 400), 20)); // giữa bục, không trên nét
+            Assert.Null(XrefDoorEdits.Hit(new[] { MakeWall(Door("d1")) }, new Vector2(1600, 700), 20)); // cửa đi thường: ngoài cánh / cung
+        }
+
+        private static BulgePoint P(double x, double y) => new BulgePoint(new Vector2(x, y), 0);
+
+        [Fact]
         public void Wall_Under_The_Cursor_Wins_Over_A_Neighbour_Door_Leaf()
         {
             Wall other = MakeWall();
             other.Path = new List<WallVertex> { new WallVertex(1000, 300), new WallVertex(1000, 3000) };
             Assert.Equal("wall", XrefDoorEdits.Hit(new[] { MakeWall(Door("d1")), other }, new Vector2(1000, 600), 20)?.Kind);
         }
+
+        [Fact]
+        public void Width_Shared_Changes_The_Type_Own_Changes_One_Door()
+        {
+            XrefNormalizeEntry entry = Entry();
+            var types = new List<DoorType> { Type() };
+            WallOpening d1 = Door("d1"), d2 = Door("d2");
+
+            Assert.True(XrefDoorEdits.Edit(entry, Now(entry, d1), new PartnerOpeningPatch { Width = 1000 }, types, null, new[] { entry }));
+            Assert.Equal(1000, types[0].Width);
+            Assert.Equal(1000, Now(entry, d2).Width);
+            Assert.Equal(1000, XrefDoorEdits.State(Now(entry, d2), types).Width);
+
+            Assert.True(XrefDoorEdits.Edit(entry, Now(entry, d1), new PartnerOpeningPatch { Own = true }, types, null, new[] { entry }));
+            Assert.True(XrefDoorEdits.Edit(entry, Now(entry, d1), new PartnerOpeningPatch { Width = 800 }, types, null, new[] { entry }));
+            Assert.Equal(800, Now(entry, d1).Width);
+            Assert.Equal(1000, Now(entry, d2).Width);
+            Assert.False(XrefDoorEdits.Edit(entry, Now(entry, d2), new PartnerOpeningPatch { Width = 50 }, types, null, new[] { entry })); // quá hẹp: bỏ qua
+        }
+
     }
 }

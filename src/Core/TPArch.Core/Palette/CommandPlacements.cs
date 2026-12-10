@@ -154,6 +154,7 @@ namespace TPArch.Core.Palette
 
             new CommandButton("TPA_WALL_SCHEDULE", "schedules.tables", "Bảng tường", "Wall"),
             new CommandButton("TPA_DOOR_SCHEDULE", "schedules.tables", "Bảng cửa", "Door"),
+            new CommandButton("TPA_DOOR_BOARD", "schedules.tables", "Bảng thống kê cửa", "DoorBoard"), // hình mặt đứng + mặt bằng theo mã (spec project/door-board.md)
             new CommandButton("TPA_COMPONENT_SCHEDULE", "schedules.tables", "Bảng cấu kiện", "Column"),
             new CommandButton("TPA_ROOM_SCHEDULE", "schedules.tables", "Bảng phòng", "Room"),
             new CommandButton("TPA_FURNITURE_SCHEDULE", "schedules.tables", "Bảng đồ nội thất", "Furniture"),
@@ -196,6 +197,7 @@ namespace TPArch.Core.Palette
             ["TPA_GRID_CHECK"] = Panel + " lưới ▸ Kiểm tra",
             ["TPA_LEVEL_AXIS_EDIT"] = Panel + " trục cos",
             ["TPA_DIM_SET_EDIT"] = Panel + " bộ dim",
+            ["TPA_DOOR_TAG_EDIT"] = Panel + " ký hiệu cửa",
             ["TPA_PLAN_VIEW"] = Typed + " (khung mặt bằng tầng — bản vẽ cũ; V4 bỏ khỏi tab)",
 
             ["TPA_VIEW_TEMPLATES"] = "Tab Triển khai › khối Mặt bằng (kịch bản)",

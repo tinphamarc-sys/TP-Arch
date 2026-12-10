@@ -58,7 +58,11 @@ namespace TPArch.Core.Project
         [DataMember(Name = "style", Order = 11, EmitDefaultValue = false)]
         public OpeningStyle? Style { get; set; }
 
-        internal bool HasValues => Code != null || DoorTypeId != null || Symbol != null || Height != null || Sill != null || LintelTop != null || LintelBottom != null || Style != null;
+        /// <summary>Bề rộng ô cửa (mm) — mini panel cửa ô Rộng (09/12); Đồng bộ = rộng của kiểu.</summary>
+        [DataMember(Name = "width", Order = 12, EmitDefaultValue = false)]
+        public double? Width { get; set; }
+
+        internal bool HasValues => Code != null || DoorTypeId != null || Symbol != null || Height != null || Sill != null || LintelTop != null || LintelBottom != null || Style != null || Width != null;
 
         internal void ApplyTo(WallOpening opening)
         {
@@ -70,6 +74,7 @@ namespace TPArch.Core.Project
             opening.LintelTop = LintelTop ?? opening.LintelTop;
             opening.LintelBottom = LintelBottom ?? opening.LintelBottom;
             opening.Style = Style?.Clone() ?? opening.Style;
+            opening.Width = Width ?? opening.Width;
         }
 
         /// <summary>Trường có giá trị của <paramref name="other"/> đè lên.</summary>
@@ -83,6 +88,7 @@ namespace TPArch.Core.Project
             LintelTop = other.LintelTop ?? LintelTop;
             LintelBottom = other.LintelBottom ?? LintelBottom;
             Style = other.Style?.Clone() ?? Style;
+            Width = other.Width ?? Width;
         }
 
         [OnDeserializing]
@@ -190,6 +196,7 @@ namespace TPArch.Core.Project
             return new PartnerOpeningState
             {
                 Kind = kind == XrefDoorKind.Hole ? PartnerOpeningType.Skip : kind == XrefDoorKind.Window ? PartnerOpeningType.Window : PartnerOpeningType.Door,
+                Width = opening.Width,
                 Height = opening.Height,
                 Sill = opening.SillHeight,
                 Own = opening.TypeId.Length == 0,
@@ -248,7 +255,7 @@ namespace TPArch.Core.Project
                 entry.DoorEdits.RemoveAll(e => e.OpeningId.Length > 0 && e.OpeningId == opening.Id);
                 single = new XrefDoorEdit
                 {
-                    OpeningId = opening.Id, TypeId = back.Id, Code = back.Code, DoorTypeId = back.DoorTypeId, Symbol = back.Symbol, Height = back.Height, Sill = back.SillHeight,
+                    OpeningId = opening.Id, TypeId = back.Id, Code = back.Code, DoorTypeId = back.DoorTypeId, Symbol = back.Symbol, Height = back.Height, Sill = back.SillHeight, Width = back.Width > 0 ? back.Width : (double?)null,
                     Style = back.Style.Clone(),
                 };
                 entry.DoorEdits.Add(single);
@@ -304,14 +311,26 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Cấu kiện của <paramref name="walls"/> dưới điểm bấm (cùng toạ độ): ô cửa (kể cả phần cánh mở) trước, rồi tường. null = không trúng.
+        /// Cấu kiện của <paramref name="walls"/> dưới điểm bấm (cùng toạ độ): ô cửa (dải trong tường) trước, rồi tường, rồi nét ký hiệu cửa ngoài tường (mẫu mặt bằng nhô ra như
+        /// cửa sổ bục, cánh mở — ảnh 09/12), rồi vùng cánh mở. null = không trúng.
         /// </summary>
         /// <param name="reach">Nới vùng bấm (mm).</param>
-        public static (string Kind, string Id)? Hit(IEnumerable<Wall>? walls, Vector2 at, double reach)
+        public static (string Kind, string Id)? Hit(IEnumerable<Wall>? walls, Vector2 at, double reach) =>
+            Hit((walls ?? Enumerable.Empty<Wall>()).Select(w => (w, false)), at, reach);
+
+        /// <summary>
+        /// Như <see cref="Hit(IEnumerable{Wall}, Vector2, double)"/> kèm cửa tự do (10/12 — tường mang ảo <c>FreeDoors.Placed</c>, không phải tường thật): cùng MỘT lượt dò, trúng thân
+        /// ô cửa (tường thật hay cửa tự do) trước, rồi tường thật, nét ký hiệu, cánh mở; phần thừa hai đầu tường mang ảo không bao giờ thành "tường".
+        /// </summary>
+        public static (string Kind, string Id)? Hit(IEnumerable<Wall>? walls, IEnumerable<Wall>? freeDoors, Vector2 at, double reach) =>
+            Hit((walls ?? Enumerable.Empty<Wall>()).Select(w => (w, false)).Concat((freeDoors ?? Enumerable.Empty<Wall>()).Select(w => (w, true))), at, reach);
+
+        private static (string Kind, string Id)? Hit(IEnumerable<(Wall Wall, bool Carrier)> items, Vector2 at, double reach)
         {
             (string, string)? wallHit = null;
             (string, string)? leafHit = null;
-            foreach (Wall wall in walls ?? Enumerable.Empty<Wall>())
+            var near = new List<Wall>();
+            foreach ((Wall wall, bool carrier) in items)
             {
                 WallLayout layout;
                 try
@@ -335,6 +354,11 @@ namespace TPArch.Core.Project
 
                     Vector2 u = (b - a).Normalized();
                     double along = (at - a).Dot(u), side = (at - a).Dot(u.PerpendicularLeft());
+                    if (along >= -length - reach && along <= (2 * length) + reach && Math.Abs(side) <= half + SymbolReach + reach && !near.Contains(wall))
+                    {
+                        near.Add(wall); // ký hiệu cửa có thể nhô ra ngoài dải tường — dò nét sau
+                    }
+
                     if (along < -reach || along > length + reach)
                     {
                         continue;
@@ -353,13 +377,67 @@ namespace TPArch.Core.Project
                     }
                 }
 
-                if (wallHit is null && OnWall(wall, layout, at, reach))
+                if (wallHit is null && !carrier && OnWall(wall, layout, at, reach))
                 {
                     wallHit = (SolidKinds.Wall, wall.Id);
                 }
             }
 
-            return wallHit ?? leafHit;
+            return wallHit ?? SymbolHit(near, at, reach) ?? leafHit;
+        }
+
+        /// <summary>Ký hiệu cửa nhô ra ngoài mặt tường tối đa (mm) — chỉ để lọc tường cần dò nét.</summary>
+        private const double SymbolReach = 5000;
+
+        /// <summary>Cửa có nét ký hiệu mặt bằng (mẫu mặt bằng / ký hiệu tham số, như tường vẽ) cách <paramref name="at"/> không quá <paramref name="reach"/>; gần nhất.</summary>
+        private static (string Kind, string Id)? SymbolHit(List<Wall> walls, Vector2 at, double reach)
+        {
+            (string, string)? best = null;
+            double bestDistance = double.MaxValue;
+            foreach (Wall wall in walls)
+            {
+                WallShape shape;
+                try
+                {
+                    shape = WallGeometry.Compute(wall, _ => DoorSymbol.Door1); // ký hiệu rỗng → cửa một cánh (như tường vẽ khi thiếu loại)
+                }
+                catch (ArgumentException)
+                {
+                    continue;
+                }
+
+                foreach (OpeningSymbol symbol in shape.Symbols)
+                {
+                    double distance = symbol.Lines.Select(l => l.DistanceTo(at)).Concat(symbol.Arcs.Select(c => ArcDistance(c, at))).DefaultIfEmpty(double.MaxValue).Min();
+                    if (distance <= reach && distance < bestDistance)
+                    {
+                        best = ("opening", symbol.OpeningId);
+                        bestDistance = distance;
+                    }
+                }
+            }
+
+            return best;
+        }
+
+        private static double ArcDistance(ArcData arc, Vector2 at)
+        {
+            Vector2 v = at - arc.Center;
+            double sweep = Normalize(arc.EndAngle - arc.StartAngle);
+            if (v.Length > Tolerance.Length && Normalize(v.Angle - arc.StartAngle) <= sweep)
+            {
+                return Math.Abs(v.Length - arc.Radius);
+            }
+
+            Vector2 Point(double angle) => arc.Center + new Vector2(Math.Cos(angle) * arc.Radius, Math.Sin(angle) * arc.Radius);
+            return Math.Min(Point(arc.StartAngle).DistanceTo(at), Point(arc.EndAngle).DistanceTo(at));
+        }
+
+        private static double Normalize(double angle)
+        {
+            double full = 2 * Math.PI;
+            angle %= full;
+            return angle < 0 ? angle + full : angle;
         }
 
         private static bool OnWall(Wall wall, WallLayout layout, Vector2 at, double reach)
@@ -381,7 +459,7 @@ namespace TPArch.Core.Project
         private static XrefDoorEdit Snapshot(WallOpening opening) => new XrefDoorEdit
         {
             Code = opening.Name, DoorTypeId = opening.DoorTypeId, Symbol = opening.Symbol, Height = opening.Height, Sill = opening.SillHeight,
-            LintelTop = opening.LintelTop, LintelBottom = opening.LintelBottom, Style = opening.Style.Clone(),
+            LintelTop = opening.LintelTop, LintelBottom = opening.LintelBottom, Style = opening.Style.Clone(), Width = opening.Width,
         };
 
         private static void SetType(DoorType type, XrefDoorEdit edit)
@@ -392,6 +470,7 @@ namespace TPArch.Core.Project
             type.Height = edit.Height ?? type.Height;
             type.SillHeight = edit.Sill ?? type.SillHeight;
             type.Style = edit.Style?.Clone() ?? type.Style;
+            type.Width = edit.Width ?? type.Width;
         }
 
         /// <summary>Trường phải đổi theo <paramref name="patch"/>; null = không có gì đổi.</summary>
@@ -418,6 +497,11 @@ namespace TPArch.Core.Project
                 values.Code = code;
             }
 
+            if (patch.Width is double w && w >= PartnerOpeningEdits.MinWidth && Math.Abs(w - opening.Width) > 1e-6)
+            {
+                values.Width = w;
+            }
+
             if (patch.Height is double h && h > 0 && Math.Abs(h - opening.Height) > 1e-6)
             {
                 values.Height = h;
@@ -440,7 +524,7 @@ namespace TPArch.Core.Project
 
             if (patch.Sample != null)
             {
-                patch.Sample.ForWidth = type?.Width ?? opening.Width; // cửa cùng cỡ kiểu → block gốc <Mã>_CUA_<mã>_<mặt> (như ô mẫu của cửa tool vẽ)
+                patch.Sample.ForWidth = values.Width ?? type?.Width ?? opening.Width; // cửa cùng cỡ kiểu → block gốc <Mã>_CUA_<mã>_<mặt> (như ô mẫu của cửa tool vẽ)
                 patch.Sample.ForHeight = values.Height ?? type?.Height ?? opening.Height;
             }
 

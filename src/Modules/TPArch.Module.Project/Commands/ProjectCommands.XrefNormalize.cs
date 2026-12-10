@@ -405,7 +405,7 @@ namespace TPArch.Module.Project.Commands
                 tab.Master.Editor.WriteMessage("\nTP-Arch: " + text + ".");
                 TPArch.UI.Feedback.Toasts.Success(char.ToUpper(text[0], CultureInfo.CurrentCulture) + text.Substring(1), "xref.normalize");
                 ProjectRuntime.Service?.RaiseChanged();
-                XrefUiState.Set(tab.Master.ReadOnly(tr => XrefDoorEdits.Pending(ReadNormalize(tr, db))));
+                XrefUiState.Set(tab.Master.ReadOnly(tr => PendingXrefEdits(tr, db)));
                 if (save)
                 {
                     EditSync.SendFollowUp(tab.Master, ProjectCommandNames.RoomDeploySync); // hình triển khai theo xref vừa sửa (02/12)

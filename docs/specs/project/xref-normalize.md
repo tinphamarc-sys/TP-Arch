@@ -253,7 +253,9 @@ Theo đúng "AI đề xuất" mục Triển khai trên file tổng (đã duyệt
 
 - **Đọc cấu kiện trong xref** (Cad `Interop/XrefModels`, Core `XrefModelRules`): mọi bản chèn xref đã tải ở Model của file tổng → mở database xref CHỈ ĐỌC, lấy tường (nét tim + block
   cũ + block nhóm), cột / dầm / sàn → đổi toạ độ theo bản chèn (điểm đặt, xoay, lật; tỷ lệ phải = 1 — khác thì bỏ qua), tầng = tầng đã nhớ của xref (NOD `TPA_XREF_NORMALIZE`,
-  câu 7; chưa nhớ → giữ tầng ghi trong xref). Cùng một xref chèn hai lần → mã cấu kiện bản sau thêm hậu tố. Đọc một lần mỗi giao dịch. Mọi bộ đọc mô hình dùng chung:
+  câu 7; chưa nhớ → giữ tầng ghi trong xref). Cùng một xref chèn hai lần → mã cấu kiện bản sau thêm hậu tố. **Đếm bản chèn theo FILE, không theo tên block** (10/12 — ảnh mẫu cửa D3
+  vẽ lệch chỗ: file tổng có `MB_KT_T1_v2` và `KIMTON_T1_MB` cùng trỏ `KIMTON_T1_MB.dwg` → hai cửa D3 cùng mã, tool lấy nhầm cửa của bản chèn kia): mọi bản chèn cùng một file
+  có mã riêng; sửa cửa xref chờ ghi (mẫu, kiểu…) ghi dưới tên block nào cũng áp cho mọi block cùng file (Core `XrefModelRules.FileKey` / `DoorEdits`). **Xref đã gỡ khỏi file tổng** (10/12 — ảnh "xref không còn tồn tại trong file cad nhưng tool vẫn báo"): sửa chờ ghi dưới tên block đã gỡ cùng file với một block còn → vẫn hiện, Cập nhật xref chuyển sang block đó rồi ghi; không còn block nào của file đó → không đếm (nút không sáng), không ghi, không báo — dữ liệu giữ lại, gắn lại xref thì sửa về (`XrefModelRules.AdoptOrphanEdits` / `Pending`). Đọc một lần mỗi giao dịch. Mọi bộ đọc mô hình dùng chung:
   dò phòng (Đặt phòng / Triển khai phòng bấm điểm), triển khai phòng (tường quanh phòng, ô cửa, khối cắt), mặt cắt / mặt đứng công trình, mô hình 3D.
 - **Mặt bằng phòng = bản chèn xref cắt theo đường bao** (nhóm `XREF:<tên>`, như block nhóm B4 / nền đối tác): nét tường / cửa / cột của tool chỉ để xem trước, hình thật là
   xref (xref đổi → hình đổi). Đồ nội thất của FILE TỔNG vẫn chèn như phòng thường (không nằm trong xref — câu 9). Bản chèn xref được bọc trong block tool `<mã>_TK_XREF_<tên xref>`
@@ -324,6 +326,9 @@ rồi ghi xref sau / ghi thẳng xref / chỉ mở tab) → **"Theo 1 nhưng th�
 - **Đỉnh cửa + đổi tên mã (09/12)**: panel cửa có ô Đỉnh (= bậu + cao, gõ đỉnh → tính lại cao) và bấm mã cam trên đầu panel để đổi tên (spec partner-base "Đỉnh cửa + đổi tên
   mã"). Cửa xref: Đồng bộ = đổi `DoorType.Code` + sửa chờ `XrefDoorEdit.Code` của kiểu (mọi cửa cùng kiểu, mọi xref) — mã đã thuộc KIỂU khác → chặn, báo chọn Riêng
   (`XrefDoorEdits.CodeTaken`, hai kiểu trùng mã là lỗi của bộ kiểu cửa); Riêng = chỉ cửa này (`opening.Name`), trùng mã được. Ghi vào file xref khi bấm Cập nhật xref như mọi sửa khác.
+- **Bấm trúng cửa theo NÉT ký hiệu (09/12, ảnh cửa sổ bục W303)**: trước chỉ xét dải trong tường + ô cánh mở của cửa đi → bấm phần mẫu mặt bằng nhô ra ngoài tường (cửa sổ bục)
+  ở file tổng không ra panel (trong file xref thì được vì chọn thẳng block cửa). Nay `XrefDoorEdits.Hit`: dải trong tường → tường dưới con trỏ → nét ký hiệu cửa như tường vẽ
+  (`WallGeometry.Compute` → `OpeningSymbol` Lines / Arcs, gồm mẫu mặt bằng; sai số = 1/200 khung nhìn, chỉ tính tường có cửa ở gần) → ô cánh mở cũ.
 
 ## Giới hạn báo trước
 
