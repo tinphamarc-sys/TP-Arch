@@ -27,6 +27,7 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
       <TextBlock Grid.Row="0" Text="Loại" Style="{StaticResource Lbl}" />
@@ -46,22 +47,29 @@
         </Border>
       </DockPanel>
 
-      <TextBlock Grid.Row="1" Text="Cao (mm)" Style="{StaticResource Lbl}" />
-      <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding Height, UpdateSourceTrigger=Explicit}"
+      <!-- Rộng (09/12): cửa xref đổi được (Đồng bộ = rộng của kiểu); cửa nền đối tác rộng theo nét đối tác — chỉ xem -->
+      <TextBlock Grid.Row="1" Text="Rộng (mm)" Style="{StaticResource Lbl}" />
+      <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding Width, UpdateSourceTrigger=Explicit}"
+               LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" ToolTip="{Binding WidthTip}" Visibility="{Binding IsXref, Converter={StaticResource BoolToVisibility}}" />
+      <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.Text.Muted}" Margin="0,0,0,6" VerticalAlignment="Center" Text="{Binding Width}"
+                 ToolTip="{Binding WidthTip}" Visibility="{Binding WidthLocked, Converter={StaticResource BoolToVisibility}}" />
+
+      <TextBlock Grid.Row="2" Text="Cao (mm)" Style="{StaticResource Lbl}" />
+      <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding Height, UpdateSourceTrigger=Explicit}"
                LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" IsEnabled="{Binding HasSize}" ToolTip="Cao ô cửa" />
 
-      <TextBlock Grid.Row="2" Text="Bậu (mm)" Style="{StaticResource Lbl}" />
-      <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding Sill, UpdateSourceTrigger=Explicit}"
+      <TextBlock Grid.Row="3" Text="Bậu (mm)" Style="{StaticResource Lbl}" />
+      <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding Sill, UpdateSourceTrigger=Explicit}"
                LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" IsEnabled="{Binding HasSize}" ToolTip="Từ sàn hoàn thiện" />
 
       <!-- Đỉnh = bậu + cao (09/12): gõ đỉnh → tool tính lại cao (bậu giữ); đổi cao / bậu → đỉnh tự đổi -->
-      <TextBlock Grid.Row="3" Text="Đỉnh (mm)" Style="{StaticResource Lbl}" />
-      <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding Top, UpdateSourceTrigger=Explicit}"
+      <TextBlock Grid.Row="4" Text="Đỉnh (mm)" Style="{StaticResource Lbl}" />
+      <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding Top, UpdateSourceTrigger=Explicit}"
                LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" IsEnabled="{Binding HasSize}" ToolTip="Đỉnh = bậu + cao" />
 
       <!-- Đà lanh tô trên / dưới từng cửa (spec deploy-components câu 4): cao + gối chung panel Lanh tô -->
-      <TextBlock Grid.Row="4" Text="Lanh tô" Style="{StaticResource Lbl}" />
-      <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6" IsEnabled="{Binding HasSize}">
+      <TextBlock Grid.Row="5" Text="Lanh tô" Style="{StaticResource Lbl}" />
+      <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6" IsEnabled="{Binding HasSize}">
         <CheckBox Content="Đà trên" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding LintelTop}" Focusable="False" Margin="0,0,12,0" ToolTip="Đà lanh tô trên cửa" />
         <CheckBox Content="Đà dưới" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding LintelBottom}" Focusable="False" ToolTip="Đà lanh tô dưới bậu" />
       </StackPanel>
@@ -184,9 +192,9 @@
         </UniformGrid>
       </Border>
     </Grid>
-    <!-- Cửa trong xref (02/12): rộng, vị trí, bản lề sửa trong tab xref -->
+    <!-- Cửa trong xref (02/12): vị trí, bản lề sửa trong tab xref (rộng sửa ngay ô Rộng — 09/12) -->
     <Button Style="{StaticResource Tpa.Button}" Command="{Binding OpenSourceCommand}" Focusable="False" HorizontalAlignment="Stretch" Margin="0,8,0,0"
-            Visibility="{Binding IsXref, Converter={StaticResource BoolToVisibility}}" ToolTip="Mở tab xref, sửa rộng / vị trí">
+            Visibility="{Binding IsXref, Converter={StaticResource BoolToVisibility}}" ToolTip="Sửa vị trí, bản lề">
       <StackPanel Orientation="Horizontal">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Import}" />
         <TextBlock Text="Sửa trong xref" Margin="6,0,0,0" VerticalAlignment="Center" />

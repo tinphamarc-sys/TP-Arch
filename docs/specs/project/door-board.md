@@ -1,0 +1,62 @@
+# Bảng thống kê cửa dạng hình (bảng cửa) — spec (grill-me 09/12)
+
+Người dùng (09/12, ảnh bảng D43 / D44 / W41): "Tạo chức năng bảng thống kê cửa như trên ảnh, khi quét/chọn cửa trên mặt bằng, ví dụ chọn hoặc quét cùng lúc 3 cửa, thì tạo bảng 3
+loại cửa như trên, có dim kích thước sơ bộ như ảnh, cửa nào chưa có mẫu cho các diện thì dùng nét polyline rồi dim là được, khi nào người dùng bấm vào cửa để gán mẫu cửa vào bằng
+minitab thì sẽ hiện lên trên bảng, tận dụng kí hiệu cote để làm kí hiệu sàn hoàn thiện."
+
+Khác bảng thống kê cửa dạng danh sách (`docs/specs/walls/door-schedule.md`, `TPA_DOOR_SCHEDULE`) — bảng này là bảng HÌNH (mặt đứng + mặt bằng + dim) cho hồ sơ cửa.
+
+## Các lựa chọn đã chốt (từng câu, người dùng chọn)
+
+| # | Câu hỏi | Chốt |
+| --- | --- | --- |
+| B1 | Quét 3 cửa thì chia cột thế nào, SỐ LƯỢNG đếm ở đâu? | **Mỗi mã một cột, chỉ đếm cửa đã quét** (D1, D1, S2 → 2 cột; D1 = 02 BỘ, S2 = 01 BỘ) |
+| B2 | Hình mặt đứng / mặt bằng dùng gì? | **Dùng chung block mẫu 3 mặt** `<Mã>_CUA_<mã>_MD` / `_MB` (spec `walls/door-views.md`) — cùng block với mặt cắt / mặt bằng triển khai; chưa có mẫu → polyline kín mặc định |
+| B3 | Cửa đổi (rộng / cao / bậu / mã, gán mẫu) thì bảng? | **Tự theo, giữ sửa tay**: bảng nhớ các cửa đã quét; hình, dim, chữ tự đổi; nét / chữ người dùng sửa tay và chỗ đã dời giữ nguyên |
+| B4 | Tên loại + CẤU TẠO lấy ở đâu? | **Thuộc kiểu cửa**, sửa ở mini panel (D1 ở mọi bảng giống nhau); mặc định tên = mô tả kiểu (trống → "CỬA ĐI" / "CỬA SỔ"), cấu tạo trống |
+| B5 | Tỷ lệ, khổ, xếp? | **Tỷ lệ 1/100, khung khổ A3 = MỘT polyline kín** 420 × 297 mm giấy × tỷ lệ, layer khung theo ⚙ Tiêu chuẩn; bảng căn giữa khung; một khung tối đa 3 cột, nhiều mã hơn → khung kế bên phải |
+| B6 | Dim + ký hiệu sàn? | **Dim sơ bộ + một nét sàn chung**: mặt đứng dim rộng (dưới) + dim cao (trái; cửa sổ: bậu + cao, thêm hàng tổng); mặt bằng dim rộng (dưới); mỗi khung một nét sàn ngang xuyên các cột + **ký hiệu cos dùng chung** (mẫu cos của bản vẽ) ở cột nhãn, TEN "SÀN HOÀN THIỆN", COS "±0.000" |
+
+## Thiết kế (AI chốt theo các câu trên + "tận dụng cái đã làm")
+
+- Lệnh `TPA_DOOR_BOARD` (tab Thống kê, cạnh bảng thống kê cửa): quét chọn / chọn trước cửa tool vẽ + cửa xref đã chuẩn hóa (cùng cách lấy cửa của Tag cửa — `DoorsIn`) → bấm
+  góc trái dưới khung → vẽ. Bản vẽ trống vẫn chạy (mục 34).
+- Bố cục (Core `DoorBoardRules`, mm giấy × tỷ lệ): khung A3; bảng cách mép khung 10; cột nhãn 22; hàng KÍ HIỆU 14 · HÌNH (còn lại) · SỐ LƯỢNG 7 · CẤU TẠO 24; chữ nhãn 2,5,
+  chữ nội dung 2. Ô KÍ HIỆU: ký hiệu cửa (CÙNG block `…_TAG_CUA_…` của Tag cửa, chữ mã / kích thước / cos) + tên loại. Ô HÌNH: nét sàn ở 55 % chiều cao ô; mặt đứng đứng trên sàn
+  (cửa sổ từ bậu), mặt bằng ở 22 % chiều cao, cả hai căn giữa cột; cửa to hơn ô thì vẫn vẽ đúng thước (đổi tỷ lệ ở panel — chặng sau).
+- Hình = kích thước thật (mm) — bảng ở tỷ lệ 1/100 thì khung / chữ / ký hiệu × 100, hình cửa 1:1 như mọi hình triển khai.
+- Dim = dim AutoCAD thật, kiểu `M-Dim_1.<tỷ lệ>` (quy chuẩn dim mục 30), layer dim.
+- Dữ liệu: khung (polyline) mang JSON `tpa.doorboard` (tỷ lệ, cửa đã quét, danh sách mục đã vẽ: khóa → handle + dấu hình lúc vẽ + dấu nội dung). Vẽ lại (⟳, sau sửa cửa,
+  sau gán mẫu): mục có nội dung không đổi → giữ nguyên (mục 33); nội dung đổi + người dùng chưa sửa tay → vẽ lại; người dùng sửa tay → giữ; người dùng xóa → không vẽ lại.
+
+## Chặng
+
+| Chặng | Nội dung | Kiểm |
+| --- | --- | --- |
+| BC1 | Core bố cục + cột (test) · lệnh `TPA_DOOR_BOARD` · vẽ khung / lưới / chữ / ký hiệu cửa / hình mẫu hoặc polyline / dim / nét sàn + ký hiệu cos · tự theo cửa (⟳, sau sửa cửa / gán mẫu) | AI thử AutoCAD 2021 |
+| BC2 | Mini panel bảng (bấm khung / chữ trong bảng): Tỷ lệ · Khổ · số cột · Tên loại + Cấu tạo của kiểu đang bấm · Quét thêm / bớt cửa · Xóa; bấm hình cửa trong bảng → mini panel cửa (gán mẫu) | người dùng thử |
+
+## Đã làm BC1 (09/12, nhánh `claude/bang-cua`)
+
+- Core: `DoorBoardRules` (cột theo mã, bố cục, mặt đứng / mặt bằng, dấu nội dung từng mục), `DoorBoard` (JSON `tpa.doorboard`), `DoorType.Construction` (trường mới, tùy chọn —
+  bản vẽ cũ đọc ra rỗng), `RoomDeployRules.SampleDoorBlock` (block mẫu dùng chung với hình triển khai). Test `DoorBoardsTests`.
+- Mặt bằng: dải tường dày bằng tường chứa cửa (thiếu → 200); mẫu MB đặt gốc ở góc bản lề trên mặt tường phía mở (đúng hệ mẫu của door-views), cánh / cung ra phía trên.
+- Ký hiệu cos sàn hoàn thiện đặt ở cột cửa ĐẦU (không ở cột nhãn — chữ "SÀN HOÀN THIỆN" dài, đè đường kẻ cột; sửa sau ảnh in thử 09/12), mẫu = mẫu cos chung của bản vẽ.
+- Layer: khung → layer khung bản vẽ (⚙ `sheet`, thiếu → chữ — như khung tên); đường kẻ bảng → layer chữ (như bảng thống kê); nét sàn → layer sàn (kết cấu); cửa / dim / chữ /
+  ký hiệu → layer triển khai theo ⚙ (`DeployLayers`); ký hiệu cửa → layer ký hiệu cửa + chữ layer chữ (như Tag cửa).
+- Ký hiệu cửa ở ô KÍ HIỆU = cùng block Tag cửa, KHÔNG mang dữ liệu ký hiệu (không bị tính là cửa đã tag, không bị đồng bộ ký hiệu đụng).
+- Sổ khung NOD `TPA_DOOR_BOARDS` (handle khung mang JSON). Khung đầu bị xóa = bỏ bảng (mục còn lại thành nét thường). COPY cả bảng → bản chép là nét thường (không vào sổ,
+  không tự theo).
+- Tự theo: ⟳ (`TPA_VIEW_UPDATE`), sửa cửa xref trên mini panel (kể cả gán mẫu cửa xref), đổi mẫu ký hiệu cửa chung (panel Ký hiệu cửa), lệnh theo sau `TPA_DIM_SYNC_AUTO` khi
+  tường chứa cửa tool vẽ đổi hoặc bộ kiểu cửa / mẫu ký hiệu cửa / mẫu cos chung (NOD) vừa ghi — bộ theo dõi chỉ ghi nhớ ObjectId bản ghi, chỉ xét bảng có cửa tool vẽ; bảng chỉ có
+  cửa xref theo lệnh sửa cửa xref / ⟳. Mục người dùng sửa tay / xóa → giữ, ghi nhận nội dung mới để không vẽ lại mãi. Vẽ mới trước rồi mới xóa cái cũ (vẽ hỏng → hình cũ còn,
+  báo); mục chưa vẽ được thử lại ở lần sau.
+- Dời NGUYÊN bảng (MOVE cả bảng): khung đầu lệch mà hình không đổi + đa số mục lệch cùng vectơ → ghim gốc mới, không vẽ lại gì, vẫn tự theo (mục 29). Dấu nội dung tính ở gốc 0.
+- Vân tay sửa tay: polyline / chữ / block theo `DeployRepresentation.Fingerprint`; MText thêm nội dung; dim theo vân tay bộ dim (`ViewRenderer.DimState` — điểm đường dim
+  AutoCAD tự trượt sau lưu / mở lại) + gốc gióng đầu.
+- Có cửa không đọc được (xref chưa tải, tường bị tách / gộp đổi handle, cửa đã xóa) → bảng GIỮ NGUYÊN (không tự bỏ cột); quét lại để làm bảng mới (BC2: quét thêm / bớt).
+  Khung mang JSON hỏng / bản mới hơn → vẫn giữ trong sổ.
+- AI thử AutoCAD 2021 riêng (bản sao file mẫu có xref đã chuẩn hóa, 7 mã cửa): 3 khung, 99 mục, đọc 0,47 s + vẽ / commit 0,23 s; ⟳ giữ nguyên cả 99 mục (không vẽ lại);
+  MOVE chữ trong bảng → ⟳ giữ chỗ dời; xóa một chữ → ⟳ không vẽ lại; MOVE cả bảng → ⟳ giữ cả 99 mục, gốc mới ghi vào JSON; U lùi đúng; in PNG soát hình (cửa có mẫu ra block `…_CUA_<mã>_MD / _MB`, cửa chưa mẫu ra polyline + dim,
+  cửa sổ có dim bậu + cao + tổng).
+- CHƯA làm (BC2): mini panel bảng (tỷ lệ, khổ, số cột, tên loại + cấu tạo, quét thêm / bớt, xóa) — hàng CẤU TẠO trống tới khi có ô sửa; bấm hình cửa trong bảng → panel cửa.

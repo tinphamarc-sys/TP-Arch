@@ -127,7 +127,9 @@ namespace TPArch.Module.Project.Commands
             {
                 Database db = doc.Database;
                 List<string> ids = DimRegionWatcher.TakePending(db);
-                if (ids.Count == 0)
+                bool doorTags = DimRegionWatcher.TakeDoorTags(db); // ký hiệu cửa tool vẽ (V8b) cần cập nhật chữ — chung lệnh theo sau
+                bool doorBoards = DimRegionWatcher.TakeDoorBoards(db); // bảng thống kê cửa (spec project/door-board.md B3)
+                if (ids.Count == 0 && !doorTags && !doorBoards)
                 {
                     return; // lệnh gửi trùng / người dùng tự gõ
                 }
@@ -138,7 +140,17 @@ namespace TPArch.Module.Project.Commands
                 bool unmatched = false;
                 db.Run(tr =>
                 {
-                    DimRegionSet? set = DimRegionStore.Read(tr, db);
+                    if (doorTags)
+                    {
+                        SyncDoorTags(tr, db, settings, link => link.WallHandle != 0);
+                    }
+
+                    if (doorBoards)
+                    {
+                        SyncDoorBoards(tr, db, settings, project);
+                    }
+
+                    DimRegionSet? set = ids.Count == 0 ? null : DimRegionStore.Read(tr, db);
                     if (set is null)
                     {
                         return;

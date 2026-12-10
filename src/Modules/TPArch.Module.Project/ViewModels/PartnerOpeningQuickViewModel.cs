@@ -21,6 +21,8 @@ namespace TPArch.Module.Project.ViewModels
         private string _sill = string.Empty;
         private string _goodHeight = string.Empty;
         private string _goodSill = string.Empty;
+        private string _width = string.Empty;
+        private string _goodWidth = string.Empty;
         private bool _own;
         private bool _manual;
         private bool _xref;
@@ -95,7 +97,7 @@ namespace TPArch.Module.Project.ViewModels
 
         public event EventHandler? SaveRequested;
 
-        /// <summary>Cửa trong xref: mở tab xref sửa rộng / vị trí.</summary>
+        /// <summary>Cửa trong xref: mở tab xref sửa vị trí / bản lề.</summary>
         public event EventHandler? SourceRequested;
 
         public ICommand OpenSourceCommand { get; }
@@ -265,6 +267,42 @@ namespace TPArch.Module.Project.ViewModels
             }
         }
 
+        /// <summary>Bề rộng ô cửa (người dùng 09/12 "thêm độ rộng cửa vào bảng"): cửa xref đổi được; cửa nền đối tác rộng theo nét đối tác — chỉ xem.</summary>
+        public string Width
+        {
+            get => _width;
+            set
+            {
+                if (!SetProperty(ref _width, value ?? string.Empty) || _loading)
+                {
+                    return;
+                }
+
+                if (WidthLocked)
+                {
+                    _width = _goodWidth;
+                    OnPropertyChanged(nameof(Width));
+                    return;
+                }
+
+                if (TryParse(_width, out double v) && v >= PartnerOpeningEdits.MinWidth)
+                {
+                    _goodWidth = _width;
+                    Raise(new PartnerOpeningPatch { Width = v });
+                    return;
+                }
+
+                TPArch.UI.Feedback.Toasts.Warning("Rộng là số ≥ 100 (mm)", "partner.opening");
+                _width = _goodWidth;
+                OnPropertyChanged(nameof(Width));
+            }
+        }
+
+        /// <summary>Ô Rộng chỉ xem: cửa nền đối tác (rộng theo nét đối tác).</summary>
+        public bool WidthLocked => !_xref;
+
+        public string WidthTip => _xref ? "Rộng ô cửa" : "Rộng theo nét đối tác";
+
         public string Height
         {
             get => _height;
@@ -351,6 +389,8 @@ namespace TPArch.Module.Project.ViewModels
                 _code = state.Code;
                 LintelTop = state.LintelTop;
                 LintelBottom = state.LintelBottom;
+                Width = state.Width > 0 ? state.Width.ToString("0.#", CultureInfo.InvariantCulture) : string.Empty;
+                _goodWidth = _width;
                 Height = state.Height.ToString("0.#", CultureInfo.InvariantCulture);
                 Sill = state.Sill.ToString("0.#", CultureInfo.InvariantCulture);
                 _goodHeight = _height;
@@ -397,7 +437,7 @@ namespace TPArch.Module.Project.ViewModels
 
         private void RaiseAll()
         {
-            foreach (string property in new[] { nameof(IsDoor), nameof(IsWindow), nameof(IsSkip), nameof(HasSize), nameof(HasScope), nameof(IsShared), nameof(IsOwn), nameof(Top),
+            foreach (string property in new[] { nameof(IsDoor), nameof(IsWindow), nameof(IsSkip), nameof(HasSize), nameof(HasScope), nameof(IsShared), nameof(IsOwn), nameof(Top), nameof(WidthLocked), nameof(WidthTip),
                 nameof(IsXref), nameof(SkipText), nameof(SkipTip), nameof(SharedTip), nameof(OwnTip), nameof(IsManual), nameof(KindColumns),
                 nameof(PlanSample), nameof(ElevationSample), nameof(SectionSample), nameof(HasPlanSample), nameof(HasElevationSample), nameof(HasSectionSample), nameof(NoPlanSample), nameof(NoElevationSample), nameof(NoSectionSample),
                 nameof(PlaceOpen), nameof(PlaceCenter), nameof(PlaceOther), nameof(CanSaveSample) })

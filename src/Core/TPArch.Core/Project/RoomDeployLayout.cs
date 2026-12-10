@@ -4218,6 +4218,10 @@ namespace TPArch.Core.Project
         /// Block cửa theo mẫu (spec door-views.md): giãn mẫu đúng cỡ (<see cref="DoorSamples.Fit"/>), nét → polyline layer cửa (nét cắt trên mặt cắt, nét thấy trên mặt đứng, nét đứt
         /// → nét khuất), hatch → vật liệu ⚙ Tiêu chuẩn (câu 4; vật liệu không hatch → bỏ, hatch lạ giữ mẫu gốc).
         /// </summary>
+        /// <summary>Block cửa theo mẫu đặt ngoài hình triển khai (bảng cửa — spec project/door-board.md B2): cùng tên / nét / tham số động như cửa trên mặt đứng triển khai.</summary>
+        public static DeployDoorBlock SampleDoorBlock(string code, string viewKind, DoorSample sample, double width, double height, Vector2 at, DeploySource source) =>
+            DoorBlock(null!, code, viewKind, sample, width, height, at, false, source, false);
+
         private static DeployDoorBlock DoorBlock(RoomDeployInput input, string code, string viewKind, DoorSample sample, double width, double height, Vector2 at, bool mirror,
             DeploySource source, bool cut)
         {

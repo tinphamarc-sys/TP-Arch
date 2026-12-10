@@ -555,6 +555,8 @@ namespace TPArch.Module.Project.Commands
                 (int plans, int marks) = db.Run(tr => ViewUpdater.UpdateAll(tr, db, project, settings, warnings));
                 DeploySheetSync.Sync(db); // khung tên của bộ triển khai đi theo khổ / tỷ lệ mới (B6)
                 int clips = db.Run(tr => ClipFilters.Harden(tr, db)); // khung cắt bản vẽ cũ → liên kết chặt: chép sang bản vẽ khác không mất khung cắt (08/12)
+                db.Run(tr => SyncDoorTags(tr, db, settings, _ => true)); // ký hiệu cửa (V8b): chữ theo cửa hiện tại (xref tải lại…), giữ chữ gõ tay
+                db.Run(tr => SyncDoorBoards(tr, db, settings, project)); // bảng thống kê cửa: chỉ mục đổi, giữ sửa tay (spec project/door-board.md B3)
                 if (clips > 0)
                 {
                     ProjectRuntime.Logger?.Info($"⟳: nâng {clips} khung cắt (XCLIP) sang liên kết chặt.");

@@ -62,11 +62,14 @@ namespace TPArch.Module.Project.Commands
 
             var warnings = new List<string>();
             int redrawn = RedrawChangedDeploys(db, service, warnings);
+            ProjectSettings tagSettings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            db.Run(tr => SyncDoorTags(tr, db, tagSettings, _ => true)); // ký hiệu cửa (V8b): chữ theo mã / rộng / cao / bậu mới, cùng lệnh (một bước UNDO)
+            db.Run(tr => SyncDoorBoards(tr, db, tagSettings, service.GetCurrent())); // bảng thống kê cửa: số / mẫu mới (spec project/door-board.md B3)
             ReloadXrefDoor(panel, doc);
             string key = patches[patches.Count - 1].Key;
             PartnerOpeningState? state = XrefDoorState(doc, key)?.State;
             string text = state is null ? "Đã sửa cửa xref"
-                : $"{state.Code}: {(state.Kind == PartnerOpeningType.Skip ? "ô trống" : state.Kind == PartnerOpeningType.Window ? "cửa sổ" : "cửa đi")} cao {state.Height:0}, bậu {state.Sill:0}"
+                : $"{state.Code}: {(state.Kind == PartnerOpeningType.Skip ? "ô trống" : state.Kind == PartnerOpeningType.Window ? "cửa sổ" : "cửa đi")} rộng {state.Width:0}, cao {state.Height:0}, bậu {state.Sill:0}"
                     + (state.Own ? " (riêng cửa này)" : " (mọi cửa cùng mã)");
             ed.WriteMessage("\nTP-Arch: " + text + (redrawn > 0 ? $" — vẽ lại {redrawn} bộ triển khai" : string.Empty) + ". Bấm Cập nhật xref khi muốn ghi vào file xref.");
             if (warnings.Count > 0)
@@ -235,7 +238,7 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>Bộ kiểu cửa đã lưu trong bản vẽ; chưa có / hỏng → null.</summary>
-        private static List<DoorType>? ReadStoredDoorTypes(Transaction tr, Database db)
+        internal static List<DoorType>? ReadStoredDoorTypes(Transaction tr, Database db)
         {
             try
             {

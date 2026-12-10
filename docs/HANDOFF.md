@@ -3,7 +3,29 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (09/12, tối): PANEL CỬA — ĐỈNH CỬA + ĐỔI TÊN MÃ** (nhánh `claude/cua-dinh-ma`, từ `main`). Người dùng (ảnh mini panel cửa xref D7): "Thêm thông số đỉnh cửa,
+**Mới nhất (09/12, đêm): BẢNG THỐNG KÊ CỬA DẠNG HÌNH — BC1** (nhánh `claude/bang-cua`, XẾP CHỒNG trên `claude/tag-cua` PR #92 ← #91 — merge #91 → #92 → PR này).
+Người dùng (ảnh bảng D43 / D44 / W41): quét cửa trên mặt bằng → bảng hình theo mã, dim sơ bộ, chưa có mẫu thì polyline + dim, gán mẫu thì hiện lên bảng, ký hiệu cos làm sàn
+hoàn thiện. Hỏi 6 câu (spec MỚI `docs/specs/project/door-board.md` B1–B6). Đã làm: `TPA_DOOR_BOARD` (tab Thống kê › Bảng, icon mới) — quét cửa tool / cửa xref → bấm góc
+khung (hình tạm khung A3 theo chuột) → khung polyline A3 × 100, mỗi khung ≤ 3 cột; mỗi mục một đối tượng AutoCAD thường (polyline, chữ, dim M-Dim_1.100, block Tag cửa không
+dữ liệu, block mẫu cửa `…_CUA_<mã>_MD / _MB` dùng chung, ký hiệu cos chung). JSON trên khung đầu + sổ NOD `TPA_DOOR_BOARDS`; vẽ lại chỉ mục đổi, giữ mục sửa tay / xóa
+(`Services/DoorBoardService`); tự theo qua ⟳, sửa cửa xref, `TPA_DIM_SYNC_AUTO` (bộ theo dõi). `DoorType.Construction` (trường mới, chưa có ô sửa). Test 2136, build 2021 + 2025.
+**AI đã chạy AutoCAD 2021 thử riêng** (bản sao file mẫu, 7 mã): 3 khung / 99 mục, 0,7 s cả lệnh; ⟳ giữ nguyên 99 mục; MOVE chữ → ⟳ giữ; xóa chữ → ⟳ không vẽ lại; U; in PNG soát
+hình (sửa: ký hiệu cos dời sang cột đầu cho khỏi đè kẻ cột). **CHƯA kiểm**: tự theo sau gán mẫu / đổi cửa (WPF panel), cửa tool vẽ → F 1593–1599. **Còn BC2**: mini panel bảng
+(tỷ lệ, khổ, số cột, tên loại + Cấu tạo, quét thêm / bớt, xóa; bấm hình cửa trong bảng → panel cửa) — hàng CẤU TẠO trống tới lúc đó.
+
+**(09/12, khuya): V8b KÝ HIỆU CỬA + Ô RỘNG** (nhánh `claude/tag-cua`, XẾP CHỒNG trên `claude/cua-dinh-ma` PR #91 — merge #91 trước). Người dùng (ảnh panel cửa xref
+D301 + block mẫu "Ky hieu cua" trong file mẫu): "Thêm độ rộng cửa vào bảng, nút tag cửa: quét chọn qua các cửa, tool tự tạo ra kí hiệu cửa như trong ảnh … có minitab điều chỉnh,
+có thể chỉnh tỉ lệ tự do". Hỏi 4 câu (spec `annotate-free.md` mục 2b, V8b-1 → 4). Đã làm: ô **Rộng** trên panel cửa xref (`XrefDoorEdit.Width`, Đồng bộ = kiểu, Riêng = một cửa;
+nền đối tác khóa); `TPA_TAG_DOOR` viết lại — quét chọn cửa tool / cửa xref → block `<mã>_TAG_CUA_<mẫu>` dựng giống hệt block mẫu (Core `DoorTagRules`, test `DoorTagsTests`), chữ
+tự theo cửa qua `DimRegionWatcher` → `TPA_DIM_SYNC_AUTO` + sửa cửa xref + ⟳ (giữ chữ gõ tay, chỗ dời); mini panel **Ký hiệu cửa** (`TPA_DOOR_TAG_EDIT`: Tỷ lệ gõ tự do · Kích
+thước / Cao độ · Đồng bộ ǀ Riêng · Xóa · ▸ Mẫu; kiểu đồng bộ ở NOD `TPA_DOOR_TAG_LOOK`). Test 2119, build 2021 + 2025. **AI đã chạy AutoCAD 2021 thử riêng** trên bản sao file
+mẫu (xref đã chuẩn hóa): quét cả bản vẽ → 10 ký hiệu đúng mã / kích thước / cos, tỷ lệ 50, layer ký hiệu + chữ; quét lại không tạo trùng; U xóa sạch; sửa tay chữ MA → ⟳ giữ
+nguyên (sửa lỗi XData chỉ có tên app bị AutoCAD bỏ); lệnh quét cả file ~0,3 s. Hai agent soát — đã sửa hết (layer khóa, giữ SCALE tay / chữ đã kéo, block động, panel
+khi đổi bản vẽ, đọc xref một lần). **Lượt 2** (ảnh W301): thu ký hiệu × 0,8 — 1/100 chữ mã 200, dòng dưới 150 (block `CHUAN2-`, ⟳ đổi block cũ),
+mặc định 1/100, hàng nút tỷ lệ 10…200 trên panel, chữ dài tự co vừa vòng → F 1591–1592; AI chạy AutoCAD thử: chữ 200 / 150, UCS xoay 30° đúng. **CHƯA kiểm**: mini panel (WPF), đổi tỷ lệ / mẫu / Riêng, chữ tự theo sau sửa cửa, jig một cửa, ô Rộng → F 1577–1590.
+Giới hạn: cửa nền đối tác chưa tag được; tag gõ mã tay cho nét CAD (V8-5) + tag tường quét chọn còn lại; panel cửa tool chưa có ô Rộng.
+
+**(09/12, tối): PANEL CỬA — ĐỈNH CỬA + ĐỔI TÊN MÃ** (nhánh `claude/cua-dinh-ma`, từ `main`). Người dùng (ảnh mini panel cửa xref D7): "Thêm thông số đỉnh cửa,
 khi đó tool tự tính toán lại cao cửa, bỏ chữ mã cửa bên dưới đi, chọn vào mã cửa góc trên bên phải có thể tự do đổi tên." Đã làm: ô **Đỉnh** (= bậu + cao, gõ đỉnh → cao =
 đỉnh − bậu, Core `PartnerOpeningEdits.HeightFromTop`); bỏ dòng "Mã …"; mã cam trên đầu panel bấm → gõ (khả năng chung `QuickPanelWindow.SubtitleEditable` / `SubtitleEdited`)
 → patch `Code` (nền đối tác: mẫu / cỡ / `PartnerOpeningOverride.Code` mới; xref: kiểu hoặc cửa riêng, chặn trùng mã kiểu khác — `XrefDoorEdits.CodeTaken`). Test 2098,

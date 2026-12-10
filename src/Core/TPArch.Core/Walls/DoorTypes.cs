@@ -52,6 +52,10 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "style", Order = 9)]
         public OpeningStyle Style { get; set; } = null!;
 
+        /// <summary>Cấu tạo (khung, cánh, kính, phụ kiện) hiện ở hàng CẤU TẠO của bảng cửa (spec project/door-board.md B4); rỗng = để trống.</summary>
+        [DataMember(Name = "construction", Order = 10, EmitDefaultValue = false)]
+        public string Construction { get; set; } = null!;
+
         /// <summary>"900×2200".</summary>
         public string SizeText => string.Format(CultureInfo.InvariantCulture, "{0:0.#}×{1:0.#}", Width, Height);
 
@@ -68,6 +72,7 @@ namespace TPArch.Core.Walls
             Description ??= string.Empty;
             DoorTypeId ??= string.Empty;
             Symbol ??= string.Empty;
+            Construction ??= string.Empty;
             Style = (Style ?? new OpeningStyle()).Normalize();
         }
 
@@ -78,6 +83,7 @@ namespace TPArch.Core.Walls
             Description = string.Empty;
             DoorTypeId = string.Empty;
             Symbol = string.Empty;
+            Construction = string.Empty;
             Width = 900;
             Height = 2200;
             SillHeight = 0;

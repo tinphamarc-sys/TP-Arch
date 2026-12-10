@@ -28,7 +28,9 @@ namespace TPArch.Module.Project
         public const string DimSetEdit = "TPA_DIM_SET_EDIT";    // V8a: mini panel Bộ dim gửi (phía, Đồng bộ | Riêng, Cập nhật, Gốc, Xóa)
         public const string TagAuto = "TPA_TAG_AUTO";           // Tag tự động tường + cửa một lần (R6b; giao diện dùng TagWall / TagDoor)
         public const string TagWall = "TPA_TAG_WALL";           // Tag tường: mã kiểu tường trong khung, mỗi mặt tường liền một tag (tags-v2 T1)
-        public const string TagDoor = "TPA_TAG_DOOR";           // Tag cửa: mã kiểu cửa phía không mở cánh (tags-v2 T1)
+        public const string TagDoor = "TPA_TAG_DOOR";           // V8b: ký hiệu cửa quét chọn (block mẫu công ty, mini panel); trước V8b: tag cửa theo lưới (tags-v2 T1)
+        public const string DoorTagEdit = "TPA_DOOR_TAG_EDIT";  // V8b: mini panel Ký hiệu cửa gửi (tỷ lệ, mẫu, dòng, Đồng bộ | Riêng, xóa)
+        public const string DoorBoard = "TPA_DOOR_BOARD";       // Bảng thống kê cửa dạng hình: quét cửa → mỗi mã một cột, mặt đứng + mặt bằng + dim (spec project/door-board.md)
         public const string ScenarioView = "TPA_SCENARIO_VIEW"; // Bản vẽ theo kịch bản: chép mặt bằng tầng theo hạng mục, đặt vào khung (R5a)
         public const string RoomDeploy = "TPA_ROOM_DEPLOY";     // Triển khai phòng: mặt bằng phòng + mặt đứng nội thất (+ kịch bản) trong một khung, ⟳ vẽ lại (TK2–TK5)
         public const string DeployMatch = "TPA_DEPLOY_MATCH"; // Cho khớp mặt bằng và mặt cắt phòng đã sửa tay (B5) — nút trên thông báo "không khớp"

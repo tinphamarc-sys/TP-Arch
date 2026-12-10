@@ -24,8 +24,7 @@ namespace TPArch.Module.Project.Commands
         [CommandMethod(ProjectCommandNames.TagWall)]
         public void TagWallCommand() => CreateAnnotations(dims: false, TagContents.Walls);
 
-        [CommandMethod(ProjectCommandNames.TagDoor)]
-        public void TagDoorCommand() => CreateAnnotations(dims: false, TagContents.Doors);
+        // Nút Tag cửa (TPA_TAG_DOOR) từ V8b là ký hiệu cửa QUÉT CHỌN — ProjectCommands.DoorTags.cs.
 
         /// <summary>Lệnh cũ: tag tường + cửa một lần (giữ cho bản vẽ / thói quen cũ; giao diện dùng hai nút riêng).</summary>
         [CommandMethod(ProjectCommandNames.TagAuto)]
