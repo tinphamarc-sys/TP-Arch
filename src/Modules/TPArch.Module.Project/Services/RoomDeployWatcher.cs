@@ -1049,7 +1049,7 @@ namespace TPArch.Module.Project.Services
             }
 
             var q = new TPArch.Core.Geometry.Vector2(at.X, at.Y);
-            (string Kind, string Id)? hit = XrefDoorEdits.Hit(models.SelectMany(m => m.Walls), q, reach);
+            (string Kind, string Id)? hit = XrefDoorEdits.Hit(models.SelectMany(m => m.Walls), models.SelectMany(m => m.FreeDoors), q, reach); // kể cả cửa tự do (10/12)
             if (hit?.Kind == "opening")
             {
                 return hit;

@@ -480,12 +480,12 @@ namespace TPArch.Module.Project.Commands
                     {
                         context.AddRange(model.Walls);
                         var hits = new HashSet<string>(StringComparer.Ordinal);
-                        if (pick is Point3d at && XrefDoorEdits.Hit(model.Walls, new TPArch.Core.Geometry.Vector2(at.X, at.Y), reach) is (string Kind, string Id) hit && hit.Kind == "opening")
+                        if (pick is Point3d at && XrefDoorEdits.Hit(model.Walls, model.FreeDoors, new TPArch.Core.Geometry.Vector2(at.X, at.Y), reach) is (string Kind, string Id) hit && hit.Kind == "opening")
                         {
                             hits.Add(hit.Id);
                         }
 
-                        foreach (Wall wall in model.Walls)
+                        foreach (Wall wall in model.DoorWalls) // kể cả cửa tự do trong xref (10/12)
                         {
                             foreach (WallOpening opening in wall.Openings)
                             {

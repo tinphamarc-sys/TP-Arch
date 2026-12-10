@@ -3,7 +3,18 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (10/12, sau): SỬA MẪU CỬA LỆCH CHỖ — HAI BLOCK XREF CÙNG FILE** (nhánh `claude/xref-cung-file`, XẾP CHỒNG trên `claude/cua-tu-do` PR #95). Người dùng
+**Mới nhất (10/12, cuối ngày): CỬA TỰ DO TRONG XREF Ở FILE TỔNG** (nhánh `claude/xref-cua-tu-do`, XẾP CHỒNG trên `claude/xref-cung-file` PR #96). Người dùng (ảnh panel
+Cửa D6 trong file xref): cửa tự do chuẩn hóa trong xref bấm được ở file xref nhưng ở file tổng không ra mini panel, Tag cửa không nhận. Gốc: `XrefModels.ReadXref` chỉ đọc tường
+(`WallEntities`) — block cửa tự do (`tpa.freedoor`) bị bỏ. Sửa: đọc thêm cửa tự do (Model + block nhóm) thành tường mang ảo, để RIÊNG ở `XrefModel.FreeDoors` (không lẫn vào
+tường → mặt cắt / dò phòng không thấy tường ảo); việc về cửa dùng `DoorWalls` / Core `XrefDoorEdits.Hit(walls, freeDoors, …)`; `WallModelEditor` (Cập nhật xref) ghi sửa vào block
+cửa tự do; `FreeDoorEntities.All` đọc cả block nhóm; `TPA_XREF_PICK` tìm cửa tự do theo handle (`FreeDoors.HandleOf`). cad-api-reviewer: sửa Rộng cửa tự do xref (dựng lại tường mang ảo — `FreeDoors.Refit`), thứ tự dò bấm, vẽ lại block nhóm — đã sửa. Test 2154, build 2021 + 2025. AI thử AutoCAD 2021
+(xref tự dựng 2 cửa tự do, gắn 2 lần): Tag cửa quét → 4 ký hiệu đúng chỗ / đúng mã, bấm một cửa ở bản chèn thứ hai → đúng cửa đó. **CHƯA kiểm**: mini panel khi bấm (cần chuột),
+Cập nhật xref ghi vào file, Sửa vị trí, cửa tự do trong block tầng → F 1611–1615. **Thêm (ảnh toast "Chưa ghi được xref — MB_KT_T1_v2: không còn xref này")**: sửa chờ ghi
+của xref đã gỡ — cùng file với xref còn → chuyển sang rồi ghi; gỡ hẳn → không đếm / không ghi / không báo (Core `XrefModelRules.AdoptOrphanEdits` / `Pending`, Cad
+`XrefModels.FileKeys` / `EntryKeys` / `PendingEdits`). AI thử AutoCAD 2021: sửa dưới tên `x_v2` (đã gỡ) + `GONE` → Cập nhật xref "đã ghi và tải lại xref x", không cảnh
+báo; file xref: cửa tự do D3 cao 2400, đúng chỗ / bản lề / mã. F 1616.
+
+**(10/12, sau): SỬA MẪU CỬA LỆCH CHỖ — HAI BLOCK XREF CÙNG FILE** (nhánh `claude/xref-cung-file`, XẾP CHỒNG trên `claude/cua-tu-do` PR #95). Người dùng
 (ảnh mặt cắt: mẫu mặt đứng D3 vẽ lệch ra ngoài hình; người dùng nhận ra "trong 1 file tổng tồn tại cùng lúc 2 xref có cùng đường dẫn"). Gốc: `XrefModels.Collect` đếm bản chèn
 theo BLOCK — file T1 có `MB_KT_T1_v2` và `KIMTON_T1_MB` cùng trỏ `KIMTON_T1_MB.dwg` → bản đầu của mỗi block đều giữ mã gốc → hai cửa D3 cùng mã ở hai chỗ, tra theo mã lấy
 nhầm. Sửa: đếm theo FILE (Core `XrefModelRules.FileKey`), sửa cửa chờ ghi gộp theo file (`DoorEdits`). Test 2150, build 2021 + 2025. AI thử AutoCAD 2021 (xref tự dựng gắn 2 tên):
