@@ -119,7 +119,7 @@ namespace TPArch.Core.Tests.Project
             memory.Entries[1].DoorEdits.Add(new XrefDoorEdit { OpeningId = "d3", Height = 2400 });
             memory.Entries[2].DoorEdits.Add(new XrefDoorEdit { OpeningId = "d9", Height = 900 });
             var live = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["kimton_t1_mb"] = @"D:\P\X\KIMTON_T1_MB.DWG" };
-            string KeyOf(XrefNormalizeEntry e) => live.TryGetValue(e.Block, out string? k) ? k : XrefModelRules.FileKey(@"D:\P\X\" + System.IO.Path.GetFileName(e.Path), e.Path, e.Block);
+            string KeyOf(XrefNormalizeEntry e) => live.TryGetValue(e.Block, out string? k) ? k : XrefModelRules.FileKey(@"D:\P\X\" + e.Path.Substring(e.Path.LastIndexOf('\\') + 1), e.Path, e.Block); // tách theo "\" (Linux không coi "\" là dấu thư mục)
 
             Assert.Equal(3, XrefModelRules.Pending(memory, live, KeyOf)); // GONE không tính: nút Cập nhật xref không sáng vì nó
             Assert.True(XrefModelRules.AdoptOrphanEdits(memory, live, KeyOf));
