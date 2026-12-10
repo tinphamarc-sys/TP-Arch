@@ -81,7 +81,7 @@ namespace TPArch.Module.Walls.Services
             _viewModel.MoveRequested += (sender, args) =>
             {
                 WallEditSession session = WallsRuntime.Session;
-                if (session.IsEditingOpening && session.OpeningId != null)
+                if (session.IsEditingOpening && !session.OpeningFree && session.OpeningId != null)
                 {
                     WallsRuntime.PendingDoorMove = (session.OpeningWallHandle, session.OpeningId);
                     _commands.Send(WallCommandNames.OpeningEdit);

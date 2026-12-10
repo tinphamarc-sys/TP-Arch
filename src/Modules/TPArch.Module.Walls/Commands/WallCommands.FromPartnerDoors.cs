@@ -23,9 +23,10 @@ namespace TPArch.Module.Walls.Commands
     /// của <c>xref-normalize.md</c>; chạy ở bản vẽ bất kỳ đã có tường tool): bấm block / nét cửa mẫu để HÚT LAYER → quét chọn vùng → mỗi bản chèn block, mỗi cụm nét sát nhau
     /// (Core <see cref="XrefDoorClusters"/>) nằm trên tường tool (Core <see cref="XrefDoors"/>) là một cửa → tool TỰ CHIA NHÓM theo mẫu + bề rộng (Core <see cref="XrefDoorGroups"/>,
     /// thông số lấy từ sổ mẫu NOD <c>TPA_XREF_NORMALIZE</c>) → người dùng duyệt: bấm một cửa = chọn nhóm của nó (viền nét đứt cam quanh từng cửa + nhãn ảo "mã · rộng×cao"),
-    /// mini panel Nhóm cửa đổi Loại / Cao / Bậu / Mã, bấm chỗ trống rồi quét = thêm / bớt cửa của nhóm → Enter: ô cửa khoét trên tường (bề rộng giữ số lẻ, bản lề / phía mở theo
-    /// cung cánh), mỗi nhóm một kiểu cửa, mẫu mặt bằng = chính hình block / cụm nét → XÓA block / nét gốc đã thành cửa. Không nằm trên tường / nhóm Bỏ qua: giữ nguyên. Một lệnh =
-    /// một bước UNDO.
+    /// mini panel Nhóm cửa đổi Loại / Cao / Bậu / Mã, bấm chỗ trống rồi quét = thêm / bớt cửa của nhóm → Enter: cửa nằm dọc trong thân tường → ô cửa khoét trên tường (bề rộng giữ
+    /// số lẻ, bản lề / phía mở theo cung cánh); cửa KHÔNG nằm trong tường (khe giữa hai tường, đứng riêng, nằm ngang qua tường) → CỬA TỰ DO = block cửa tool đứng riêng (người dùng
+    /// chốt 10/12, Core <see cref="FreeDoors"/>). Mỗi nhóm một kiểu cửa, mẫu mặt bằng = chính hình block / cụm nét → XÓA block / nét gốc đã thành cửa. TƯỜNG KHÔNG BAO GIỜ bị nối /
+    /// gộp / xóa (người dùng nghiêm cấm 10/12 — ảnh "mất tường"). Nhóm Bỏ qua: giữ nguyên. Một lệnh = một bước UNDO.
     /// </summary>
     public sealed partial class WallCommands
     {
@@ -72,31 +73,28 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 DoorPlan first = PlanDoors(walls, doors);
-                if (first.Placed.Count == 0)
+                if (first.Placed.Count == 0 && first.Free.Count == 0)
                 {
-                    ed.WriteMessage(walls.Count == 0
-                        ? "\nTP-Arch: bản vẽ chưa có tường tool — bấm Tường (dựng tường từ nét) trước, rồi Cửa."
-                        : $"\nTP-Arch: không cửa nào nằm trên tường tool ({first.Missed.Count} ngoài tường, {first.Duplicate} chỗ đã có cửa).");
+                    ed.WriteMessage($"\nTP-Arch: không nhận được cửa nào ({first.Missed.Count} hình không đủ nét, {first.Duplicate} chỗ đã có cửa).");
                     return;
                 }
 
                 List<XrefDoorGroup> groups = XrefDoorGroups.Build(
-                    first.Placed.Select(p => new XrefDoorCandidate(p.Door.Index, p.Door.Sample, p.Door.Layer, p.Place.Width,
+                    first.Placed.Concat(first.Free).Select(p => new XrefDoorCandidate(p.Door.Index, p.Door.Sample, p.Door.Layer, p.Place.Width,
                         DoorSamples.FromPlanFrame(p.Door.Shapes, p.Place.Frame)?.Depth ?? 0)),
                     normalize.Doors, known);
-                ed.WriteMessage($"\nTP-Arch: tìm được {first.Placed.Count} cửa, {groups.Count} nhóm"
-                    + (first.RemovedWalls.Count > 0 ? $" (nối {first.RemovedWalls.Count} khe tường)" : string.Empty)
-                    + (first.Missed.Count(d => !d.Loose) > 0 ? $", {first.Missed.Count(d => !d.Loose)} block không nằm trên tường (đỏ — giữ)" : string.Empty)
+                ed.WriteMessage($"\nTP-Arch: tìm được {first.Placed.Count + first.Free.Count} cửa ({first.Placed.Count} trên tường, {first.Free.Count} cửa tự do), {groups.Count} nhóm"
+                    + (first.Missed.Count(d => !d.Loose) > 0 ? $", {first.Missed.Count(d => !d.Loose)} block không nhận được (đỏ — giữ)" : string.Empty)
                     + (first.Duplicate > 0 ? $", {first.Duplicate} chỗ đã có cửa (bỏ qua)" : string.Empty) + ".");
                 if (!ReviewDoorGroups(ed, db, first, groups, known))
                 {
                     return;
                 }
 
-                // Vẽ: chỉ cửa của nhóm không bỏ qua. Dò lại ô cửa cho đúng tập đó (khe tường chỉ nối khi cửa trong khe được nhận).
+                // Vẽ: chỉ cửa của nhóm không bỏ qua. Dò lại ô cửa cho đúng tập đó.
                 List<PartnerDoor> accepted = doors.Where(d => XrefDoorGroups.Of(groups, d.Index) is XrefDoorGroup g && !g.Skip).ToList();
                 DoorPlan plan = PlanDoors(walls, accepted);
-                if (plan.Placed.Count == 0)
+                if (plan.Placed.Count == 0 && plan.Free.Count == 0)
                 {
                     RememberSkipped(db, normalize, groups, doors);
                     ed.WriteMessage("\nTP-Arch: mọi nhóm đều bỏ qua — không vẽ cửa nào.");
@@ -104,17 +102,12 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 List<Wall> wallData = plan.WallData;
-                int createdTypes = 0, loose = 0, seen = 0;
+                int createdTypes = 0, loose = 0, seen = 0, free = 0;
                 var codes = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
                 WallRenderer renderer = Render(db, settings, r =>
                 {
                     Transaction tr = db.TransactionManager.TopTransaction;
                     List<DoorType> types = DoorTypeStore.Read(tr, db, settings, out _);
-                    foreach (int removed in plan.RemovedWalls)
-                    {
-                        r.Erase((Entity)tr.GetObject(walls[removed].Id, OpenMode.ForWrite, false, true)); // đã gộp vào tường cùng hàng qua khe cửa
-                    }
-
                     foreach (XrefDoorGroup skipped in groups.Where(g => g.Skip))
                     {
                         foreach (int index in skipped.Members)
@@ -123,7 +116,7 @@ namespace TPArch.Module.Walls.Commands
                         }
                     }
 
-                    foreach (int index in plan.ChangedWalls.Concat(plan.Placed.Select(p => p.Place.Wall)).Distinct())
+                    foreach (int index in plan.Placed.Select(p => p.Place.Wall).Distinct())
                     {
                         WallItem item = walls[index];
                         item.Wall = wallData[index];
@@ -144,11 +137,43 @@ namespace TPArch.Module.Walls.Commands
                             item.Wall.Openings.Add(opening);
                             foreach (ObjectId id in door.Ids)
                             {
-                                tr.GetObject(id, OpenMode.ForWrite).Erase(); // block / nét gốc đã thành cửa tool (xref-normalize câu 2)
+                                tr.GetObject(id, OpenMode.ForWrite, false, true).Erase(); // block / nét gốc đã thành cửa tool (xref-normalize câu 2); layer khóa vẫn xóa được
                             }
                         }
 
                         r.Update((Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+                    }
+
+                    // Cửa tự do (10/12): block cửa đứng riêng ở đúng chỗ hình gốc, cùng nhóm / kiểu như cửa trên tường; tường không đụng tới.
+                    ObjectId model0 = SymbolUtilityServices.GetBlockModelSpaceId(db);
+                    var freeFrames = new List<DoorPlanFrame>();
+                    foreach ((PartnerDoor door, XrefDoorPlacement place) in plan.Free)
+                    {
+                        XrefDoorGroup group = XrefDoorGroups.Of(groups, door.Index)!;
+                        string? depth = null;
+                        DoorSample? sample = group.Kind == XrefDoorKind.Hole ? null : DoorSamples.FromPlanFrame(door.Shapes, place.Frame, out depth);
+                        DoorType type = XrefDoorGroups.Resolve(group, groups, types, sample, settings, depth, out bool created);
+                        XrefDoorGroups.Remember(normalize.Doors, door.Sample, group, place.Width);
+                        createdTypes += created ? 1 : 0;
+                        codes.Add(type.Code);
+                        (Vector2 at, double angle, string hinge, string swing, double thickness) = FreeDoors.Place(place.Frame);
+                        WallOpening opening = WallOpening.CreateNew();
+                        DoorTypeRules.ApplyTo(type, opening, 0);
+                        opening.Width = place.Width;
+                        opening.Hinge = hinge;
+                        opening.Swing = swing;
+                        if (r.RenderFreeDoor(door.Ids.Count > 0 ? tr.GetObject(door.Ids[0], OpenMode.ForRead).OwnerId : model0, FreeDoor.CreateNew(opening, thickness), null, at, angle).IsNull)
+                        {
+                            continue; // thông số hỏng: giữ hình gốc (cảnh báo trong renderer)
+                        }
+
+                        foreach (ObjectId id in door.Ids)
+                        {
+                            tr.GetObject(id, OpenMode.ForWrite, false, true).Erase(); // block / nét gốc đã thành cửa tự do
+                        }
+
+                        freeFrames.Add(place.Frame);
+                        free++;
                     }
 
                     // Nét rời còn lại trên layer cửa (khung / kính cửa sổ ngoài block), TRONG vùng quét, nằm trọn trong ô cửa vừa đặt → xóa (đã thành cửa tool).
@@ -168,6 +193,12 @@ namespace TPArch.Module.Walls.Commands
                             : Enumerable.Range(0, ((Polyline)curve).NumberOfVertices).Select(i => ((Polyline)curve).GetPoint2dAt(i).ToVector2()).ToList();
                         (PartnerDoor Door, XrefDoorPlacement Place)? hit = plan.Placed.Cast<(PartnerDoor, XrefDoorPlacement)?>()
                             .FirstOrDefault(p => XrefDoors.InsideOpening(wallData[p!.Value.Item2.Wall], p.Value.Item2, points));
+                        if (!hit.HasValue && freeFrames.Any(f => FreeDoors.InsideFrame(f, points)))
+                        {
+                            frames.Add(id); // khung / kính rời trong thân cửa tự do (block gốc) → xóa, không để nét trùng block cửa
+                            continue;
+                        }
+
                         if (hit.HasValue)
                         {
                             // Nét nằm đúng mặt tường (mặt tường / bệ kẻ qua ô cửa — ảnh 02/12 "chuẩn cửa sổ xong thiếu nét") → giữ, thành nét thấy; còn lại = khung / kính → xóa.
@@ -177,7 +208,7 @@ namespace TPArch.Module.Walls.Commands
 
                     foreach (ObjectId id in frames)
                     {
-                        tr.GetObject(id, OpenMode.ForWrite).Erase();
+                        tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
                         loose++;
                     }
 
@@ -186,7 +217,7 @@ namespace TPArch.Module.Walls.Commands
                         ObjectId seenLayer = SymbolTables.EnsureLayer(tr, db, settings.GetLayer(SeenLineKinds.LayerId(SeenLineKinds.Seen)));
                         foreach (ObjectId id in faces)
                         {
-                            var curve = (Entity)tr.GetObject(id, OpenMode.ForWrite);
+                            var curve = (Entity)tr.GetObject(id, OpenMode.ForWrite, false, true);
                             curve.LayerId = seenLayer;
                             curve.SetByLayer();
                             SeenLines.Tag(tr, curve, SeenLineKinds.Seen);
@@ -200,24 +231,17 @@ namespace TPArch.Module.Walls.Commands
                 });
 
                 WallsRuntime.DoorTypes?.Refresh();
-                if (plan.RemovedWalls.Count > 0)
-                {
-                    AutoJoin(ed, db, settings); // tường gộp qua khe → nối góc lại (gồm cập nhật bảng thống kê)
-                }
-                else
-                {
-                    UpdateSchedules(db, settings);
-                }
+                UpdateSchedules(db, settings);
 
                 int skippedDoors = groups.Where(g => g.Skip).Sum(g => g.Members.Count);
                 int outside = plan.Missed.Count + first.Missed.Count;
-                string text = $"đã đặt {plan.Placed.Count} cửa ({string.Join(", ", codes)})"
+                string text = $"đã đặt {plan.Placed.Count + free} cửa ({string.Join(", ", codes)})"
+                    + (free > 0 ? $", trong đó {free} cửa tự do (không nằm trong tường — tường giữ nguyên)" : string.Empty)
                     + (createdTypes > 0 ? $", tạo {createdTypes} kiểu cửa mới" : string.Empty)
-                    + (plan.RemovedWalls.Count > 0 ? $", nối {plan.RemovedWalls.Count} khe tường" : string.Empty)
                     + (loose > 0 ? $", xóa {loose} nét khung cửa rời" : string.Empty)
                     + (seen > 0 ? $", giữ {seen} nét mặt tường qua ô cửa thành nét thấy" : string.Empty)
                     + (skippedDoors > 0 ? $"; bỏ qua {skippedDoors}" : string.Empty)
-                    + (outside > 0 ? $"; {outside} block / cụm nét không nằm trên tường — giữ" : string.Empty)
+                    + (outside > 0 ? $"; {outside} block / cụm nét không nhận được — giữ" : string.Empty)
                     + (oversized > 0 ? $"; {oversized} cụm nét quá lớn, không phải cửa — giữ" : string.Empty);
                 ed.WriteMessage("\nTP-Arch: " + text + ".");
                 TPArch.UI.Feedback.Toasts.Success(char.ToUpper(text[0], CultureInfo.CurrentCulture) + text.Substring(1), "xref.doors");
@@ -355,7 +379,7 @@ namespace TPArch.Module.Walls.Commands
         /// </summary>
         private static bool ReviewDoorGroups(Editor ed, Database db, DoorPlan plan, List<XrefDoorGroup> groups, List<DoorType> types)
         {
-            Dictionary<int, (PartnerDoor Door, XrefDoorPlacement Place)> places = plan.Placed.ToDictionary(p => p.Door.Index, p => p);
+            Dictionary<int, (PartnerDoor Door, XrefDoorPlacement Place)> places = plan.Placed.Concat(plan.Free).ToDictionary(p => p.Door.Index, p => p);
             XrefDoorGroup current = groups.FirstOrDefault(g => !g.Skip) ?? groups[0];
             DoorGroupPanelHost? panel = null;
             using (var view = new TransientPreview())
@@ -587,16 +611,15 @@ namespace TPArch.Module.Walls.Commands
             return result;
         }
 
-        /// <summary>Kết quả dò ô cửa cho một tập cửa: bộ tường sau khi nối khe, cửa đặt được, cửa không nằm trên tường, số chỗ đã có cửa.</summary>
+        /// <summary>Kết quả dò ô cửa cho một tập cửa: bộ tường (không đổi), cửa đặt trên tường, cửa tự do (Place.Wall = −1), hình không nhận được, số chỗ đã có cửa.</summary>
         private sealed class DoorPlan
         {
             public List<Wall> WallData { get; set; } = new List<Wall>();
 
-            public HashSet<int> RemovedWalls { get; } = new HashSet<int>();
-
-            public HashSet<int> ChangedWalls { get; } = new HashSet<int>();
-
             public List<(PartnerDoor Door, XrefDoorPlacement Place)> Placed { get; set; } = new List<(PartnerDoor, XrefDoorPlacement)>();
+
+            /// <summary>Cửa tự do (10/12): khung đặt theo khe tường / theo hình; tường không đổi.</summary>
+            public List<(PartnerDoor Door, XrefDoorPlacement Place)> Free { get; } = new List<(PartnerDoor, XrefDoorPlacement)>();
 
             public List<PartnerDoor> Missed { get; } = new List<PartnerDoor>();
 
@@ -604,37 +627,33 @@ namespace TPArch.Module.Walls.Commands
         }
 
         /// <summary>
-        /// Dò ô cửa cả lượt (chưa ghi gì, không đổi dữ liệu tường gốc): nối khe giữa hai tường thẳng hàng có cửa nằm trong khe; ô trùng cửa đã có / trùng ô vừa dò trên cùng tường
-        /// → bỏ (chạy lại lệnh không đặt chồng); hai mép ô về lưới 1 mm của tường; ô vượt nách tường → coi như không đặt được.
+        /// Dò ô cửa cả lượt (chưa ghi gì, KHÔNG đổi tường — người dùng 10/12): cửa nằm DỌC trong thân tường → ô trên tường (trùng cửa đã có / trùng ô vừa dò trên cùng tường → bỏ, chạy
+        /// lại lệnh không đặt chồng; hai mép ô về lưới 1 mm của tường); cửa ở khe / đứng riêng / nằm ngang qua tường / vượt nách tường → cửa tự do; không đủ nét → không nhận.
         /// </summary>
         private static DoorPlan PlanDoors(List<WallItem> walls, List<PartnerDoor> doors)
         {
             var plan = new DoorPlan { WallData = walls.Select(w => w.Wall).ToList() };
             List<Wall> wallData = plan.WallData;
-
-            // Cửa trong khe giữa hai tường thẳng hàng (bước Tường không nối qua) → gộp hai tường trước, rồi mới dò ô cửa trên bộ tường cuối.
-            foreach (PartnerDoor door in doors)
+            void Free(PartnerDoor door)
             {
-                if (XrefDoors.Locate(wallData, door.Shapes) is null && XrefDoors.BridgeGap(wallData, door.Shapes) is (int kept, int removed, Wall merged))
+                if (XrefDoors.FreeFrame(wallData, door.Shapes) is DoorPlanFrame frame && frame.Width >= XrefDoors.MinWidth)
                 {
-                    wallData[kept] = merged;
-                    plan.ChangedWalls.Add(kept);
-                    if (removed >= 0)
-                    {
-                        wallData[removed] = new Wall();
-                        plan.RemovedWalls.Add(removed); // cùng kiểu → gộp; khác bề dày → chỉ kéo tường chứa cửa (Removed = −1)
-                    }
+                    var (_, _, hinge, swing, _) = FreeDoors.Place(frame);
+                    plan.Free.Add((door, new XrefDoorPlacement(-1, 0, frame.Width, hinge, swing, frame)));
+                }
+                else
+                {
+                    plan.Missed.Add(door);
                 }
             }
 
-            plan.ChangedWalls.ExceptWith(plan.RemovedWalls);
             var taken = new Dictionary<int, List<(double Start, double End)>>();
             var placed = new List<(PartnerDoor Door, XrefDoorPlacement Place)>();
             foreach (PartnerDoor door in doors)
             {
-                if (!(XrefDoors.Locate(wallData, door.Shapes) is XrefDoorPlacement place))
+                if (!(XrefDoors.Locate(wallData, door.Shapes) is XrefDoorPlacement place) || !XrefDoors.AlongWall(place, door.Shapes))
                 {
-                    plan.Missed.Add(door);
+                    Free(door);
                     continue;
                 }
 
@@ -652,8 +671,12 @@ namespace TPArch.Module.Walls.Commands
             // Hai mép ô cửa về lưới 1 mm của tường đã chuẩn hóa (người dùng 02/12: dim tạm cửa 382,2 → 382).
             (double gridX, double gridY) = XrefDoors.GridOrigin(wallData);
             placed = placed.Select(p => (p.Door, XrefDoors.RoundToGrid(wallData[p.Place.Wall], p.Place, gridX, gridY))).ToList();
-            // Ô cửa vượt nách tường (tường gãy khúc, sát góc) → giữ block / nét, báo đỏ — không để một ô hỏng chặn cả lệnh.
-            plan.Missed.AddRange(placed.Where(p => !XrefDoors.FitsSegment(wallData[p.Place.Wall], p.Place)).Select(p => p.Door));
+            // Ô cửa vượt nách tường (tường gãy khúc, sát góc) → cửa tự do (không để một ô hỏng chặn cả lệnh, không sửa tường).
+            foreach (var (door, _) in placed.Where(p => !XrefDoors.FitsSegment(wallData[p.Place.Wall], p.Place)))
+            {
+                Free(door);
+            }
+
             plan.Placed = placed.Where(p => XrefDoors.FitsSegment(wallData[p.Place.Wall], p.Place)).ToList();
             return plan;
         }
@@ -709,7 +732,7 @@ namespace TPArch.Module.Walls.Commands
             foreach (ObjectId id in model)
             {
                 if (!scope.Contains(id) || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || !NormalizeLayers.Contains(layers, entity.Layer)
-                    || WallSelection.IsToolEntity(tr, entity))
+                    || WallSelection.IsToolEntity(tr, entity) || IsToolDoor(tr, entity))
                 {
                     continue;
                 }
@@ -753,6 +776,18 @@ namespace TPArch.Module.Walls.Commands
             }
 
             return result;
+        }
+
+        /// <summary>Block cửa của tool (cửa trên tường hoặc cửa tự do) — không bao giờ là ứng viên cửa đối tác (chạy lại lệnh không chuẩn hóa chồng).</summary>
+        private static bool IsToolDoor(Transaction tr, Entity entity)
+        {
+            if (!(entity is BlockReference) || entity.ExtensionDictionary.IsNull)
+            {
+                return false;
+            }
+
+            TPArch.Core.Persistence.DataEnvelope? envelope = EnvelopeStore.Read(tr, entity);
+            return OpeningRefStorage.IsOpeningRef(envelope) || FreeDoorStorage.IsFreeDoor(envelope);
         }
 
         /// <summary>Ô cửa trên tường (hình tạm): khe trên mặt phía mở + lùi một bề dày vào tường.</summary>

@@ -5,6 +5,11 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Sửa lỗi: gỡ xref khỏi file tổng xong, bấm Cập nhật xref vẫn báo "không còn xref này trong bản vẽ tổng". Nay sửa cửa của xref đã gỡ được bỏ qua; nếu cùng file với xref còn lại thì ghi vào xref đó.
+- Sửa lỗi: cửa tự do nằm trong xref — ở file tổng bấm vào không ra mini panel, Tag cửa không nhận. Nay bấm ra panel cửa xref như cửa trên tường, Tag cửa / bảng thống kê cửa đếm được, Cập nhật xref ghi được sửa vào file xref.
+- Sửa lỗi: file tổng gắn cùng một file xref dưới hai tên khác nhau (vd. `MB_KT_T1_v2` và `KIMTON_T1_MB`) → mẫu cửa trên mặt cắt vẽ lệch chỗ, Tag cửa thiếu ký hiệu. Nay mỗi bản chèn có cửa riêng; sửa cửa ở bản chèn nào cũng hiện đúng ở mọi bản chèn.
+- **Chuẩn hóa cửa** (tab Vẽ › Chuẩn hóa › Cửa) không còn đụng vào tường bạn vẽ: trước đây cửa nằm trong khe giữa hai đoạn tường có thể làm mất một đoạn tường — nay tường giữ nguyên.
+- Cửa không nằm trong tường (cửa trong khe tường, cửa lùa / cửa xếp dài, cửa đứng riêng) nay vẫn chuẩn hóa được thành **cửa tự do**: hình giữ đúng chỗ, bấm vào ra mini panel Cửa, Tag cửa và bảng thống kê cửa đếm được; dời / xoay / chép tự do.
 - Mini panel **Cửa** (bấm cửa trên hình triển khai — cửa xref hoặc nền đối tác): thêm ô **Đỉnh** = bậu + cao; gõ đỉnh là tool tự tính lại chiều cao cửa (bậu giữ nguyên).
 - Bấm vào **mã cửa** (chữ cam góc trên bên phải panel) để đổi tên tự do: Đồng bộ đổi mọi cửa cùng mã, Riêng chỉ cửa đó. Bỏ dòng chữ "Mã …" thừa dưới Đồng bộ / Riêng.
 - Mini panel **Cửa** (cửa xref): thêm ô **Rộng** — Đồng bộ đổi cả kiểu, Riêng chỉ cửa đó.
@@ -12,6 +17,7 @@
 - Ký hiệu cửa mặc định 1/100: chữ mã cao 200, kích thước và cos bậu cao 150; dòng dài tự co cho vừa vòng tròn.
 - **Bảng thống kê cửa** (tab Thống kê): quét chọn các cửa trên mặt bằng → bảng hình khổ A3 tỷ lệ 1/100, mỗi mã một cột (ký hiệu cửa, mặt đứng, mặt bằng, dim sơ bộ, số lượng), nét sàn + ký hiệu cos "SÀN HOÀN THIỆN". Cửa đã gán mẫu hiện đúng hình mẫu, chưa có mẫu thì vẽ khung + dim.
 - Bảng thống kê cửa tự theo khi bạn sửa / gán mẫu cửa (hoặc bấm ⟳); nét, chữ bạn đã dời / sửa / xóa trong bảng được giữ.
+- Sửa lỗi: ở file tổng, bấm vào phần hình cửa nằm ngoài tường (vd. cửa sổ bục có mẫu mặt bằng nhô ra) của cửa trong xref không hiện mini panel — nay bấm vào nét nào của cửa cũng ra.
 - Bấm ký hiệu cửa → mini panel: gõ **tỷ lệ** tự do hoặc bấm nút sẵn 1/10 · 20 · 25 · 50 · 100 · 200, Đồng bộ ǀ Riêng, ẩn / hiện dòng kích thước, cos, Xóa; ▸ Nâng cao đổi mẫu ký hiệu.
 
 ## 0.3.9 — 2026-12-09

@@ -311,14 +311,26 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Cấu kiện của <paramref name="walls"/> dưới điểm bấm (cùng toạ độ): ô cửa (kể cả phần cánh mở) trước, rồi tường. null = không trúng.
+        /// Cấu kiện của <paramref name="walls"/> dưới điểm bấm (cùng toạ độ): ô cửa (dải trong tường) trước, rồi tường, rồi nét ký hiệu cửa ngoài tường (mẫu mặt bằng nhô ra như
+        /// cửa sổ bục, cánh mở — ảnh 09/12), rồi vùng cánh mở. null = không trúng.
         /// </summary>
         /// <param name="reach">Nới vùng bấm (mm).</param>
-        public static (string Kind, string Id)? Hit(IEnumerable<Wall>? walls, Vector2 at, double reach)
+        public static (string Kind, string Id)? Hit(IEnumerable<Wall>? walls, Vector2 at, double reach) =>
+            Hit((walls ?? Enumerable.Empty<Wall>()).Select(w => (w, false)), at, reach);
+
+        /// <summary>
+        /// Như <see cref="Hit(IEnumerable{Wall}, Vector2, double)"/> kèm cửa tự do (10/12 — tường mang ảo <c>FreeDoors.Placed</c>, không phải tường thật): cùng MỘT lượt dò, trúng thân
+        /// ô cửa (tường thật hay cửa tự do) trước, rồi tường thật, nét ký hiệu, cánh mở; phần thừa hai đầu tường mang ảo không bao giờ thành "tường".
+        /// </summary>
+        public static (string Kind, string Id)? Hit(IEnumerable<Wall>? walls, IEnumerable<Wall>? freeDoors, Vector2 at, double reach) =>
+            Hit((walls ?? Enumerable.Empty<Wall>()).Select(w => (w, false)).Concat((freeDoors ?? Enumerable.Empty<Wall>()).Select(w => (w, true))), at, reach);
+
+        private static (string Kind, string Id)? Hit(IEnumerable<(Wall Wall, bool Carrier)> items, Vector2 at, double reach)
         {
             (string, string)? wallHit = null;
             (string, string)? leafHit = null;
-            foreach (Wall wall in walls ?? Enumerable.Empty<Wall>())
+            var near = new List<Wall>();
+            foreach ((Wall wall, bool carrier) in items)
             {
                 WallLayout layout;
                 try
@@ -342,6 +354,11 @@ namespace TPArch.Core.Project
 
                     Vector2 u = (b - a).Normalized();
                     double along = (at - a).Dot(u), side = (at - a).Dot(u.PerpendicularLeft());
+                    if (along >= -length - reach && along <= (2 * length) + reach && Math.Abs(side) <= half + SymbolReach + reach && !near.Contains(wall))
+                    {
+                        near.Add(wall); // ký hiệu cửa có thể nhô ra ngoài dải tường — dò nét sau
+                    }
+
                     if (along < -reach || along > length + reach)
                     {
                         continue;
@@ -360,13 +377,67 @@ namespace TPArch.Core.Project
                     }
                 }
 
-                if (wallHit is null && OnWall(wall, layout, at, reach))
+                if (wallHit is null && !carrier && OnWall(wall, layout, at, reach))
                 {
                     wallHit = (SolidKinds.Wall, wall.Id);
                 }
             }
 
-            return wallHit ?? leafHit;
+            return wallHit ?? SymbolHit(near, at, reach) ?? leafHit;
+        }
+
+        /// <summary>Ký hiệu cửa nhô ra ngoài mặt tường tối đa (mm) — chỉ để lọc tường cần dò nét.</summary>
+        private const double SymbolReach = 5000;
+
+        /// <summary>Cửa có nét ký hiệu mặt bằng (mẫu mặt bằng / ký hiệu tham số, như tường vẽ) cách <paramref name="at"/> không quá <paramref name="reach"/>; gần nhất.</summary>
+        private static (string Kind, string Id)? SymbolHit(List<Wall> walls, Vector2 at, double reach)
+        {
+            (string, string)? best = null;
+            double bestDistance = double.MaxValue;
+            foreach (Wall wall in walls)
+            {
+                WallShape shape;
+                try
+                {
+                    shape = WallGeometry.Compute(wall, _ => DoorSymbol.Door1); // ký hiệu rỗng → cửa một cánh (như tường vẽ khi thiếu loại)
+                }
+                catch (ArgumentException)
+                {
+                    continue;
+                }
+
+                foreach (OpeningSymbol symbol in shape.Symbols)
+                {
+                    double distance = symbol.Lines.Select(l => l.DistanceTo(at)).Concat(symbol.Arcs.Select(c => ArcDistance(c, at))).DefaultIfEmpty(double.MaxValue).Min();
+                    if (distance <= reach && distance < bestDistance)
+                    {
+                        best = ("opening", symbol.OpeningId);
+                        bestDistance = distance;
+                    }
+                }
+            }
+
+            return best;
+        }
+
+        private static double ArcDistance(ArcData arc, Vector2 at)
+        {
+            Vector2 v = at - arc.Center;
+            double sweep = Normalize(arc.EndAngle - arc.StartAngle);
+            if (v.Length > Tolerance.Length && Normalize(v.Angle - arc.StartAngle) <= sweep)
+            {
+                return Math.Abs(v.Length - arc.Radius);
+            }
+
+            Vector2 Point(double angle) => arc.Center + new Vector2(Math.Cos(angle) * arc.Radius, Math.Sin(angle) * arc.Radius);
+            return Math.Min(Point(arc.StartAngle).DistanceTo(at), Point(arc.EndAngle).DistanceTo(at));
+        }
+
+        private static double Normalize(double angle)
+        {
+            double full = 2 * Math.PI;
+            angle %= full;
+            return angle < 0 ? angle + full : angle;
         }
 
         private static bool OnWall(Wall wall, WallLayout layout, Vector2 at, double reach)

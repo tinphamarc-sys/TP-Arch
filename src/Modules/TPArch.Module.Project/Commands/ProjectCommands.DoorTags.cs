@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Geometry;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
@@ -479,12 +480,12 @@ namespace TPArch.Module.Project.Commands
                     {
                         context.AddRange(model.Walls);
                         var hits = new HashSet<string>(StringComparer.Ordinal);
-                        if (pick is Point3d at && XrefDoorEdits.Hit(model.Walls, new TPArch.Core.Geometry.Vector2(at.X, at.Y), reach) is (string Kind, string Id) hit && hit.Kind == "opening")
+                        if (pick is Point3d at && XrefDoorEdits.Hit(model.Walls, model.FreeDoors, new TPArch.Core.Geometry.Vector2(at.X, at.Y), reach) is (string Kind, string Id) hit && hit.Kind == "opening")
                         {
                             hits.Add(hit.Id);
                         }
 
-                        foreach (Wall wall in model.Walls)
+                        foreach (Wall wall in model.DoorWalls) // kể cả cửa tự do trong xref (10/12)
                         {
                             foreach (WallOpening opening in wall.Openings)
                             {
@@ -527,6 +528,18 @@ namespace TPArch.Module.Project.Commands
                     {
                         toolWalls = true;
                         Take(opening.Id, wall, opening, door.WallHandle, DoorTagService.ToolValues(opening, types));
+                    }
+
+                    continue;
+                }
+
+                if (FreeDoorStorage.IsFreeDoor(envelope))
+                {
+                    // Cửa tự do (10/12): handle của chính block cửa thay handle tường.
+                    if (FreeDoorEntities.PlacedWall(tr, entity) is Wall carrier && carrier.Openings.Count == 1)
+                    {
+                        toolWalls = true;
+                        Take(carrier.Openings[0].Id, carrier, carrier.Openings[0], entity.Handle.Value, DoorTagService.ToolValues(carrier.Openings[0], types));
                     }
 
                     continue;

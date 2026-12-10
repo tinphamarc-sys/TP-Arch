@@ -3,7 +3,39 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (09/12, đêm): BẢNG THỐNG KÊ CỬA DẠNG HÌNH — BC1** (nhánh `claude/bang-cua`, XẾP CHỒNG trên `claude/tag-cua` PR #92 ← #91 — merge #91 → #92 → PR này).
+**Mới nhất (10/12, cuối ngày): CỬA TỰ DO TRONG XREF Ở FILE TỔNG** (nhánh `claude/xref-cua-tu-do`, XẾP CHỒNG trên `claude/xref-cung-file` PR #96). Người dùng (ảnh panel
+Cửa D6 trong file xref): cửa tự do chuẩn hóa trong xref bấm được ở file xref nhưng ở file tổng không ra mini panel, Tag cửa không nhận. Gốc: `XrefModels.ReadXref` chỉ đọc tường
+(`WallEntities`) — block cửa tự do (`tpa.freedoor`) bị bỏ. Sửa: đọc thêm cửa tự do (Model + block nhóm) thành tường mang ảo, để RIÊNG ở `XrefModel.FreeDoors` (không lẫn vào
+tường → mặt cắt / dò phòng không thấy tường ảo); việc về cửa dùng `DoorWalls` / Core `XrefDoorEdits.Hit(walls, freeDoors, …)`; `WallModelEditor` (Cập nhật xref) ghi sửa vào block
+cửa tự do; `FreeDoorEntities.All` đọc cả block nhóm; `TPA_XREF_PICK` tìm cửa tự do theo handle (`FreeDoors.HandleOf`). cad-api-reviewer: sửa Rộng cửa tự do xref (dựng lại tường mang ảo — `FreeDoors.Refit`), thứ tự dò bấm, vẽ lại block nhóm — đã sửa. Test 2154, build 2021 + 2025. AI thử AutoCAD 2021
+(xref tự dựng 2 cửa tự do, gắn 2 lần): Tag cửa quét → 4 ký hiệu đúng chỗ / đúng mã, bấm một cửa ở bản chèn thứ hai → đúng cửa đó. **CHƯA kiểm**: mini panel khi bấm (cần chuột),
+Cập nhật xref ghi vào file, Sửa vị trí, cửa tự do trong block tầng → F 1611–1615. **Thêm (ảnh toast "Chưa ghi được xref — MB_KT_T1_v2: không còn xref này")**: sửa chờ ghi
+của xref đã gỡ — cùng file với xref còn → chuyển sang rồi ghi; gỡ hẳn → không đếm / không ghi / không báo (Core `XrefModelRules.AdoptOrphanEdits` / `Pending`, Cad
+`XrefModels.FileKeys` / `EntryKeys` / `PendingEdits`). AI thử AutoCAD 2021: sửa dưới tên `x_v2` (đã gỡ) + `GONE` → Cập nhật xref "đã ghi và tải lại xref x", không cảnh
+báo; file xref: cửa tự do D3 cao 2400, đúng chỗ / bản lề / mã. F 1616.
+
+**(10/12, sau): SỬA MẪU CỬA LỆCH CHỖ — HAI BLOCK XREF CÙNG FILE** (nhánh `claude/xref-cung-file`, XẾP CHỒNG trên `claude/cua-tu-do` PR #95). Người dùng
+(ảnh mặt cắt: mẫu mặt đứng D3 vẽ lệch ra ngoài hình; người dùng nhận ra "trong 1 file tổng tồn tại cùng lúc 2 xref có cùng đường dẫn"). Gốc: `XrefModels.Collect` đếm bản chèn
+theo BLOCK — file T1 có `MB_KT_T1_v2` và `KIMTON_T1_MB` cùng trỏ `KIMTON_T1_MB.dwg` → bản đầu của mỗi block đều giữ mã gốc → hai cửa D3 cùng mã ở hai chỗ, tra theo mã lấy
+nhầm. Sửa: đếm theo FILE (Core `XrefModelRules.FileKey`), sửa cửa chờ ghi gộp theo file (`DoorEdits`). Test 2150, build 2021 + 2025. AI thử AutoCAD 2021 (xref tự dựng gắn 2 tên):
+code cũ Tag cửa ra 1 ký hiệu, code mới 2 ký hiệu đúng chỗ. **CHƯA kiểm trên file KIMTON thật** (AutoCAD thử mở file đó bị kẹt hộp thoại) → F 1609–1610. Lưu ý: bản chèn
+của tên block thứ hai đổi mã (thêm `@handle`) → ⟳ lần đầu vẽ lại các mục của nó.
+
+**(10/12): CỬA TỰ DO — CHUẨN HÓA CỬA KHÔNG ĐỤNG TƯỜNG** (nhánh `claude/cua-tu-do`, XẾP CHỒNG trên `claude/cua-xref-bam` PR #94 — merge #91 → #92 → #93 →
+#94 → PR này). Người dùng (ảnh cửa trượt trong khe tường, chuẩn hóa xong "mất tường"; "CỬA TRƯỢT + XẾP" báo "không cửa nào nằm trên tường tool"): chuẩn hóa cửa nhận cả cửa không
+nằm trong tường = **cửa tự do**, NGHIÊM CẤM làm hỏng tường. 3 câu chốt → spec `project/normalize.md` mục 3b. Gốc "mất tường": `PlanDoors` gọi `BridgeGap` nối khe tường — đã
+bỏ. Cửa dọc + trọn trong thân một đoạn tường → khoét như cũ; còn lại → block cửa tool đứng riêng (Core `Walls/FreeDoors.cs`, dữ liệu `tpa.freedoor`, dựng hình qua "tường mang ảo"
+trong bộ nhớ = đúng bộ dựng cửa trên tường); mini panel Cửa (không grip dọc tường), đổi kiểu / mẫu, Tag cửa, bảng cửa (hình + bảng) đếm được; MOVE / ROTATE / COPY tự do. Test
+2148, build 2021 + 2025, cad-api-reviewer đã sửa hết. **AI đã chạy AutoCAD 2021 thử riêng**: tường trước / sau giống hệt, 2 cửa tự do trùng nét gốc, Tag, MOVE / ROTATE + ⟳, COPY +
+Tag. **CHƯA kiểm**: panel Cửa trên cửa tự do (WPF), bảng cửa, MIRROR, block đối tác, file thật → F 1601–1608. **Còn**: cửa tự do trong mặt cắt / triển khai, trong xref ở file
+tổng, bộ áp file đối tác, dim tạm Tab.
+
+**(09/12, khuya): SỬA LỖI BẤM CỬA XREF Ở FILE TỔNG** (nhánh `claude/cua-xref-bam`, XẾP CHỒNG trên `claude/bang-cua` PR #93 — merge #91 → #92 → #93 → PR này).
+Người dùng (ảnh cửa sổ bục W303): trong file xref bấm cửa ra mini panel, ở file tổng bấm không ra. Gốc: `XrefDoorEdits.Hit` chỉ xét dải trong tường + ô cánh mở cửa đi — mẫu mặt
+bằng nhô ra ngoài tường không trúng. Sửa: thêm dò theo NÉT ký hiệu cửa như tường vẽ (`WallGeometry.Compute` → `OpeningSymbol`), sau dải tường + tường dưới con trỏ. Test 2137
+(thêm ca cửa sổ bục), build 2021. **CHƯA kiểm trong AutoCAD** (cần chuột thật, script không bấm được) → F 1600.
+
+**(09/12, đêm): BẢNG THỐNG KÊ CỬA DẠNG HÌNH — BC1** (nhánh `claude/bang-cua`, XẾP CHỒNG trên `claude/tag-cua` PR #92 ← #91 — merge #91 → #92 → PR này).
 Người dùng (ảnh bảng D43 / D44 / W41): quét cửa trên mặt bằng → bảng hình theo mã, dim sơ bộ, chưa có mẫu thì polyline + dim, gán mẫu thì hiện lên bảng, ký hiệu cos làm sàn
 hoàn thiện. Hỏi 6 câu (spec MỚI `docs/specs/project/door-board.md` B1–B6). Đã làm: `TPA_DOOR_BOARD` (tab Thống kê › Bảng, icon mới) — quét cửa tool / cửa xref → bấm góc
 khung (hình tạm khung A3 theo chuột) → khung polyline A3 × 100, mỗi khung ≤ 3 cột; mỗi mục một đối tượng AutoCAD thường (polyline, chữ, dim M-Dim_1.100, block Tag cửa không

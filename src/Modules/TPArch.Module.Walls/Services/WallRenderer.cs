@@ -1258,6 +1258,96 @@ namespace TPArch.Module.Walls.Services
 
         private List<DoorType> DoorTypes() => _doorTypes ??= DoorTypeStore.Read(_tr, _db, _settings, out _);
 
+        /// <summary>Block nhóm có cửa tự do vừa vẽ lại trong giao dịch này (đã báo bản chèn vẽ lại).</summary>
+        private HashSet<ObjectId>? _freeDoorGroups;
+
+        /// <summary>
+        /// Vẽ / vẽ lại CỬA TỰ DO (10/12 — spec normalize "Cửa tự do"): block <c>TPA_CUA_&lt;mã&gt;_&lt;băm&gt;</c> như cửa trên tường (cùng ký hiệu, cùng thuộc tính, layer cửa, vân tay)
+        /// dựng trên tường ảo của Core <see cref="FreeDoors"/>; mang dữ liệu <see cref="FreeDoor"/>. Có bản chèn cũ → GIỮ nguyên chỗ / góc / lật người dùng đặt, chỉ thay định nghĩa +
+        /// thuộc tính khi hình đổi (không đổi thì không đụng). Mới → chèn ở <paramref name="at"/>, góc <paramref name="angle"/>. Trả id bản chèn (Null = thông số hỏng, không vẽ).
+        /// </summary>
+        public ObjectId RenderFreeDoor(ObjectId spaceId, FreeDoor door, BlockReference? existing, Vector2 at, double angle)
+        {
+            _freeDoorGroups ??= new HashSet<ObjectId>();
+            OpeningLocalSymbol? local = FreeDoors.LocalSymbol(door, doorTypeId => _settings.FindDoorType(doorTypeId)?.Symbol ?? DoorSymbol.Guess(doorTypeId));
+            if (local is null)
+            {
+                Warnings.Add($"Cửa tự do {door.Opening.Name}: thông số không hợp lệ — giữ hình cũ.");
+                return existing?.ObjectId ?? ObjectId.Null;
+            }
+
+            WallOpening opening = door.Opening;
+            string code = DoorTypeRules.Find(DoorTypes(), opening.TypeId)?.Code ?? opening.Name;
+            ObjectId definitionId = EnsureOpeningBlock(OpeningObjects.BlockName(code, local), local, FreeDoors.Carrier(door));
+            Dictionary<string, string> values = OpeningObjects.AttributeValues(opening, code);
+            BlockReference reference;
+            if (existing != null && !existing.IsErased)
+            {
+                reference = existing;
+                if (reference.BlockTableRecord != definitionId)
+                {
+                    Writable(reference).BlockTableRecord = definitionId;
+                }
+            }
+            else
+            {
+                var space = (BlockTableRecord)_tr.GetObject(spaceId, OpenMode.ForWrite);
+                reference = new BlockReference(at.ToPoint3d(), definitionId) { Rotation = angle };
+                reference.SetDatabaseDefaults(_db);
+                reference.LayerId = Layer(LayerIds.Door);
+                _tr.AppendTo(space, reference);
+                reference.SetByLayer();
+            }
+
+            // Thuộc tính: đủ thẻ theo định nghĩa (bản chèn cũ thiếu thẻ → thêm), chữ theo thông số cửa; chữ đã đúng thì không mở ghi.
+            var present = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (ObjectId id in reference.AttributeCollection)
+            {
+                if (id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead) is AttributeReference attribute))
+                {
+                    continue;
+                }
+
+                present.Add(attribute.Tag);
+                if (values.TryGetValue(attribute.Tag, out string? value) && !string.Equals(attribute.TextString, value, StringComparison.Ordinal))
+                {
+                    ((AttributeReference)_tr.GetObject(id, OpenMode.ForWrite, false, true)).TextString = value;
+                }
+            }
+
+            var definition = (BlockTableRecord)_tr.GetObject(definitionId, OpenMode.ForRead);
+            foreach (ObjectId entityId in definition)
+            {
+                if (!(_tr.GetObject(entityId, OpenMode.ForRead) is AttributeDefinition attributeDefinition) || attributeDefinition.Constant || present.Contains(attributeDefinition.Tag))
+                {
+                    continue;
+                }
+
+                BlockReference target = Writable(reference);
+                var attribute = new AttributeReference();
+                attribute.SetAttributeFromBlock(attributeDefinition, target.BlockTransform);
+                attribute.TextString = values.TryGetValue(attributeDefinition.Tag, out string? value) ? value : string.Empty;
+                target.AttributeCollection.AppendAttribute(attribute);
+                _tr.AddNewlyCreatedDBObject(attribute, true);
+            }
+
+            string json = JsonCodec.Serialize(door);
+            if (!(EnvelopeStore.Read(_tr, reference) is DataEnvelope old) || !FreeDoorStorage.IsFreeDoor(old)
+                || !string.Equals(JsonCodec.Serialize(FreeDoorStorage.Serializer.Unwrap(old)), json, StringComparison.Ordinal))
+            {
+                EnvelopeStore.Write(_tr, Writable(reference), FreeDoorStorage.Serializer.Wrap(door));
+                Fingerprints.Stamp(_tr, Writable(reference), OpeningObjects.BimId(opening), BimKinds.Door);
+            }
+
+            ObjectId owner = reference.OwnerId;
+            if (owner != SymbolUtilityServices.GetBlockModelSpaceId(_db) && _freeDoorGroups.Add(owner) && GroupBlockSpaces.IsGroup(_tr, owner))
+            {
+                GroupBlockSpaces.RefreshReferences(_tr, owner); // cửa tự do trong block nhóm: bản chèn vẽ lại ngay (một lần mỗi block — vẽ lại lúc commit)
+            }
+
+            return reference.ObjectId;
+        }
+
         /// <summary>
         /// Layer nét tim (vật mang dữ liệu, <see cref="LayerIds.WallCenter"/>): tạo lần đầu thì TẮT sẵn (không hiện / không in — tim chỉ hiện nét cam đứt khi chọn tường, người
         /// dùng chốt 01/12) và chuyển mọi nét tim cũ của bản vẽ (trên layer lưới trục) sang — một lần. Người dùng / đối tác tự bật layer thì tool giữ (không tắt lại).
