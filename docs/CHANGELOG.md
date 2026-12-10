@@ -5,6 +5,9 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Cửa mặt bằng**: cửa đối tác đã chuẩn hóa có cung mở cửa nét đứt → block cửa giữ nét đứt (gạch dày như bảng thống kê cửa).
+- Nút **Phía mở / Giữa / Phía kia** của cửa có mẫu mặt bằng: cửa đứng đúng như mẫu cho tới khi bấm; bấm thì bỏ khoảng trống rồi đặt đúng chỗ. Nút lật ⇕ dưới ô Mặt bằng
+  không còn làm cửa văng ra khỏi tường (lật khuôn tại chỗ, cánh giữ nguyên).
 - **Bảng thống kê cửa**: bảng cách đều 4 cạnh khung A3 (3000 ở 1/100), ký hiệu cos sàn hoàn thiện nằm trong cột nhãn (chữ cao 200 rộng 0,7), nét sàn là nét trục, nét đứt hướng mở cửa dày đều hơn.
 - Ký hiệu cos tam giác (bảng cửa, mặt cắt, trục cos): vạch ngang cao hơn, chữ tên nằm giữa vạch và mũi — mũi đặt đúng nét sàn mà chữ không cắt nét.
 - **Cửa dời tự do**: MOVE cửa lệch trong tường → giữ đúng chỗ (không bị kéo về); kéo hẳn ra ngoài tường → thành cửa tự do đúng chỗ thả, không còn báo cấm. Nút Phía mở / Giữa / Phía kia dời được cả cửa có mẫu quét kèm khoảng trống.

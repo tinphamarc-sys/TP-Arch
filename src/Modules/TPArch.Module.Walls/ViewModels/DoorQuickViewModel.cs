@@ -195,27 +195,33 @@ namespace TPArch.Module.Walls.ViewModels
 
         public bool NoSectionSample => SectionSample is null;
 
-        /// <summary>Vị trí mẫu trong bề dày tường (câu 5). Cửa người dùng đã dời tay trong tường (<see cref="WallOpening.Depth"/>, 10/12) → không nút nào sáng; bấm nút = về đúng nút.</summary>
+        /// <summary>
+        /// Vị trí mẫu trong bề dày tường (câu 5). Cửa người dùng đã dời tay trong tường (<see cref="WallOpening.Depth"/>, 10/12) hoặc mẫu còn giữ khoảng trống như lúc lấy (cửa đối tác
+        /// chuẩn hóa — đúng chỗ gốc) → không nút nào sáng; bấm nút = về đúng nút.
+        /// </summary>
         public bool PlaceOpen
         {
-            get => _handDepth is null && DoorDepthPlacement.Normalize(_style.DepthPlacement) == DoorDepthPlacement.Open;
+            get => AtButton && DoorDepthPlacement.Normalize(_style.DepthPlacement) == DoorDepthPlacement.Open;
             set => SetPlacement(value, DoorDepthPlacement.Open);
         }
 
         public bool PlaceCenter
         {
-            get => _handDepth is null && _style.DepthPlacement == DoorDepthPlacement.Center;
+            get => AtButton && _style.DepthPlacement == DoorDepthPlacement.Center;
             set => SetPlacement(value, DoorDepthPlacement.Center);
         }
 
         public bool PlaceOther
         {
-            get => _handDepth is null && _style.DepthPlacement == DoorDepthPlacement.Other;
+            get => AtButton && _style.DepthPlacement == DoorDepthPlacement.Other;
             set => SetPlacement(value, DoorDepthPlacement.Other);
         }
 
         /// <summary>Hàng "Trong tường": chỉ khi sửa cửa CÓ mẫu mặt bằng — ký hiệu tham số choán đủ bề dày tường, nút không dời được (10/12); dời tay (MOVE) vẫn dời mọi cửa.</summary>
         public bool ShowPlacement => _isEdit && HasPlanSample;
+
+        /// <summary>Cửa đang đứng đúng một nút: chưa dời tay, mẫu mặt bằng không còn khoảng trống tới mặt tường phía mở (Phía mở mặc định = như mẫu).</summary>
+        private bool AtButton => _handDepth is null && !(PlanSample is DoorSample plan && DoorSamples.PlanBody(plan.Shapes).Top > 0.5);
 
         /// <summary>Chỗ trong tường do người dùng dời tay (mm từ mặt phía mở); null = theo nút.</summary>
         private double? _handDepth;
@@ -364,13 +370,13 @@ namespace TPArch.Module.Walls.ViewModels
 
         private void SetPlacement(bool on, string placement)
         {
-            if (!on || _loading || (_handDepth is null && DoorDepthPlacement.Normalize(_style.DepthPlacement) == placement))
+            if (!on || _loading || (AtButton && DoorDepthPlacement.Normalize(_style.DepthPlacement) == placement))
             {
                 return;
             }
 
             _handDepth = null;
-            _style.DepthPlacement = placement;
+            DoorSamples.Place(_style, placement); // như lệnh: bỏ khoảng trống mẫu → nút sáng ngay
             OnPropertyChanged(nameof(PlaceOpen));
             OnPropertyChanged(nameof(PlaceCenter));
             OnPropertyChanged(nameof(PlaceOther));

@@ -1087,6 +1087,7 @@ namespace TPArch.Module.Walls.Services
                 }
 
                 OpeningLocalSymbol local = OpeningObjects.ToLocal(symbol, anchor.Value.Point, anchor.Value.Angle);
+                local.DashScale = DashScale(wall.LevelId);
                 ObjectId definitionId = EnsureOpeningBlock(OpeningObjects.BlockName(code, local), local, wall);
                 if (existing != null && existing.TryGetValue(opening.Id, out BlockReference? old)
                     && KeepDoor(old, definitionId, anchor.Value.Point, anchor.Value.Angle, OpeningObjects.AttributeValues(opening, code)))
@@ -1227,14 +1228,38 @@ namespace TPArch.Module.Walls.Services
 
             if (!drewBlock)
             {
-                foreach (Segment2 line in local.Lines)
+                // Nét đứt của mẫu (cung mở cửa nét đứt như bảng thống kê cửa — 10/12): kiểu nét của layer nét khuất ⚙ Tiêu chuẩn, gạch theo tỷ lệ bản vẽ như block mẫu bảng cửa.
+                ObjectId dash = local.HiddenLines.Count + local.HiddenArcs.Count > 0
+                    ? SymbolTables.Linetype(_tr, _db, _settings.GetLayer(LayerIds.Hidden).Linetype)
+                    : ObjectId.Null;
+                void Dashed(Entity entity)
                 {
-                    AddToBlock(EntityFactory.CreateLine(line));
+                    if (!dash.IsNull)
+                    {
+                        entity.LinetypeId = dash;
+                        entity.LinetypeScale = local.DashScale > 0 ? local.DashScale : 1;
+                    }
                 }
 
-                foreach (ArcData arc in local.Arcs)
+                for (int i = 0; i < local.Lines.Count; i++)
                 {
-                    AddToBlock(new Arc(arc.Center.ToPoint3d(), arc.Radius, arc.StartAngle, arc.EndAngle));
+                    Entity line = EntityFactory.CreateLine(local.Lines[i]);
+                    AddToBlock(line);
+                    if (local.HiddenLines.Contains(i))
+                    {
+                        Dashed(line);
+                    }
+                }
+
+                for (int i = 0; i < local.Arcs.Count; i++)
+                {
+                    ArcData arc = local.Arcs[i];
+                    var curve = new Arc(arc.Center.ToPoint3d(), arc.Radius, arc.StartAngle, arc.EndAngle);
+                    AddToBlock(curve);
+                    if (local.HiddenArcs.Contains(i))
+                    {
+                        Dashed(curve);
+                    }
                 }
             }
 
@@ -1278,6 +1303,7 @@ namespace TPArch.Module.Walls.Services
 
             WallOpening opening = door.Opening;
             string code = DoorTypeRules.Find(DoorTypes(), opening.TypeId)?.Code ?? opening.Name;
+            local.DashScale = DashScale(null);
             ObjectId definitionId = EnsureOpeningBlock(OpeningObjects.BlockName(code, local), local, FreeDoors.Carrier(door));
             Dictionary<string, string> values = OpeningObjects.AttributeValues(opening, code);
             BlockReference reference;
@@ -1384,6 +1410,9 @@ namespace TPArch.Module.Walls.Services
 
             return layerId;
         }
+
+        /// <summary>Tỷ lệ kiểu nét của nét đứt trong block cửa (cung mở cửa) — như block mẫu bảng cửa (<see cref="DoorSamples.SwingLinetypeScale"/>).</summary>
+        private double DashScale(string? levelId) => DoorSamples.SwingLinetypeScale(_scales.Scale(_settings, levelId));
 
         private ObjectId Layer(string id)
         {

@@ -45,11 +45,31 @@ namespace TPArch.Core.Tests.Walls
             List<DoorSampleShape> center = DoorSamples.PlanShapes(sample, Frame, DoorDepthPlacement.Center);
             List<DoorSampleShape> other = DoorSamples.PlanShapes(sample, Frame, DoorDepthPlacement.Other);
 
-            Assert.Equal(0, Jamb(open).Max, 6); // sát mặt phía mở (trước: khoảng trống tính vào bề sâu → nút không đổi gì)
+            Assert.Equal(-100, Jamb(open).Max, 6); // Phía mở mặc định = đúng như mẫu (cửa đối tác đã chuẩn hóa không tự xê dịch)
             Assert.Equal(-70, Jamb(center).Max, 6); // (200 − 60) / 2
             Assert.Equal(-200, Jamb(other).Min, 6); // sát mặt kia
-            Assert.Equal(0, open[2].Points()[0][0].Point.Y, 6); // chân cánh theo khuôn
+            Assert.Equal(-100, open[2].Points()[0][0].Point.Y, 6); // chân cánh theo khuôn
             Assert.Equal(-70, center[2].Points()[0][0].Point.Y, 6);
+        }
+
+        [Fact]
+        public void Placement_Button_Drops_The_Sample_Gap_So_Open_Sits_On_The_Face()
+        {
+            var style = new OpeningStyle();
+            style.SetSample(DoorViewKind.Plan, GapSample());
+
+            DoorSamples.Place(style, DoorDepthPlacement.Open);
+
+            DoorSample placed = style.Sample(DoorViewKind.Plan)!;
+            Assert.Equal(DoorDepthPlacement.Open, style.DepthPlacement);
+            Assert.Equal((0.0, 60.0), DoorSamples.PlanBody(DoorSamples.Fit(placed, 900, 0)));
+            Assert.Equal(60, placed.Depth, 6);
+            Assert.Equal(800, placed.Height, 6); // cánh 700 + 100 khoảng trống bỏ đi
+            Assert.Equal(0, Jamb(DoorSamples.PlanShapes(placed, Frame, style.DepthPlacement)).Max, 6);
+
+            DoorSamples.Place(style, DoorDepthPlacement.Other); // bấm tiếp nút khác: mẫu đã sát mặt, không dời thêm
+            Assert.Equal(-200, Jamb(DoorSamples.PlanShapes(style.Sample(DoorViewKind.Plan)!, Frame, style.DepthPlacement)).Min, 6);
+            Assert.Equal(0, DoorSamples.PlanBody(style.Sample(DoorViewKind.Plan)!.Shapes).Top, 6);
         }
 
         [Fact]
@@ -65,12 +85,12 @@ namespace TPArch.Core.Tests.Walls
         public void Bedit_Read_Back_Undoes_The_Whole_Shape_Shift()
         {
             DoorSample sample = GapSample();
-            List<DoorSampleShape> drawn = DoorSamples.PlanShapes(sample, Frame, DoorDepthPlacement.Open);
-            double shift = DoorSamples.PlanShift(DoorSamples.Fit(sample, 900, 0), 200, DoorDepthPlacement.Open, null);
+            List<DoorSampleShape> drawn = DoorSamples.PlanShapes(sample, Frame, DoorDepthPlacement.Center);
+            double shift = DoorSamples.PlanShift(DoorSamples.Fit(sample, 900, 0), 200, DoorDepthPlacement.Center, null);
 
             DoorSample back = DoorSamples.FromBlock(DoorViewKind.Plan, drawn, 900, 0, shift)!;
 
-            Assert.Equal(-100, shift, 6); // lên 100 (âm = ra phía mở)
+            Assert.Equal(-30, shift, 6); // lên 30 (âm = ra phía mở): khuôn từ sâu 100 → 70
             Assert.Equal((100.0, 60.0), DoorSamples.PlanBody(DoorSamples.Fit(back, 900, 0)));
         }
 
@@ -165,6 +185,32 @@ namespace TPArch.Core.Tests.Walls
             Assert.Contains(OpeningSymbolGeometry.Build(frame, 0, 1550, 2450, 100, -100, door, DoorSymbol.Window).Lines, l => Math.Abs(l.Start.Y + 160) < 1e-6); // cửa sổ: mặt kia −100 → −160
             door.Swing = OpeningSwing.Right;
             Assert.Equal(-40, Hinge(door), 6); // mở sang phải: phía mở = mặt phải (y = −100)
+        }
+
+        [Fact]
+        public void Dashed_Swing_Arc_Of_The_Sample_Stays_Dashed_In_The_Door_Block()
+        {
+            // Block đối tác có cung mở cửa nét đứt (đọc thành nét khuất) → ký hiệu mặt bằng giữ nét đứt như bảng thống kê cửa (10/12).
+            var frame = new WallPathFrame(new List<Vector2> { new Vector2(0, 0), new Vector2(6000, 0) }, false);
+            Wall wall = MakeWall();
+            WallOpening door = Door(wall);
+            door.Style.SetSample(DoorViewKind.Plan, DoorSamples.FromBlock(DoorViewKind.Plan, new List<DoorSampleShape>
+            {
+                Rect(0, -60, 50, 0),
+                DoorSampleShape.Curve(new[] { P(50, 0), P(50, 850) }, false),
+                DoorSampleShape.Curve(new[] { P(900, 0, Quarter), P(50, 850) }, false, hidden: true),
+            }, 900, 0)!);
+
+            OpeningSymbol symbol = OpeningSymbolGeometry.Build(frame, 0, 1550, 2450, 100, -100, door, DoorSymbol.Door1);
+            Assert.Single(symbol.Arcs);
+            Assert.Equal(new[] { 0 }, symbol.HiddenArcs);
+            Assert.Empty(symbol.HiddenLines);
+
+            OpeningLocalSymbol local = OpeningObjects.ToLocal(symbol, new Vector2(2000, 0), 0);
+            Assert.Equal(new[] { 0 }, local.HiddenArcs);
+            string dashed = OpeningObjects.BlockName("D1", local);
+            local.HiddenArcs.Clear();
+            Assert.NotEqual(dashed, OpeningObjects.BlockName("D1", local)); // nét liền / đứt khác → block khác
         }
     }
 }

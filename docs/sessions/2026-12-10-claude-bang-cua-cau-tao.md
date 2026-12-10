@@ -51,3 +51,18 @@ hướng mở đang thưa; mini panel cửa có phần mở rộng đề xuất 
 - Test 2171 (thêm `OpeningDepthTests` 7 ca; sửa 2 test cũ theo luật "cánh theo khuôn"). Build 2021 + 2025.
 - AI thử AutoCAD 2021 (k9: LINE → TPA_WALL_FROMCURVE → TPA_OPENING_ADD → MOVE → TPA_OPENING_SYNC; k8: bảng cửa trên bản sao KIMTON): đúng như HANDOFF.
 - Chưa làm: cảnh báo "chỗ giao cắt vào cửa" ở ảnh 4 (luật nối tường, cần file để tìm gốc).
+
+## Lượt 4 (3 ảnh: bảng cửa "Vùng quét không có cửa", D301 Giữa "chưa khả dụng", ⇕ làm cửa văng khỏi tường; cung mở nét đứt)
+
+- Ảnh 1: cùng lỗi PR #99 (`DoorsIn` bỏ cửa xref khi quét Window / quét qua ký hiệu) — PR #99 chưa vào nhánh này → merge `origin/claude/bang-cua-quet-xref` (xung đột chỉ
+  docs, giữ cả hai).
+- Ảnh 2: mẫu chuẩn hóa từ block đối tác giữ khoảng trống tới mặt tường; luật lượt 3 kéo "Phía mở" sát mặt → cửa đối tác tự xê dịch, nút đang sáng bấm lại không có tác dụng.
+  Sửa: `DoorSamples.PlanTop` — Phía mở = như mẫu; `DoorSamples.Place` (lệnh + patch nền đối tác + panel) bỏ khoảng trống khi bấm nút; panel `AtButton` không sáng nút khi
+  mẫu còn khoảng trống. `OpeningDepth.Current` theo cùng luật.
+- Ảnh 3: `Transformed` FlipY mặt bằng lật quanh y = 0 → khuôn ra ngoài tường, cánh vào trong. Sửa `FlipPlan` (lật thân quanh giữa chính nó; chỉ thân → quanh giữa thân;
+  cung trong tường / không thân → quanh mặt tường để trả lại).
+- Cung nét đứt: `AddSample` bỏ cờ `Hidden` của nét mẫu → block cửa nét liền (bảng cửa thì giữ). Sửa: `OpeningSymbol` / `OpeningLocalSymbol.HiddenLines / HiddenArcs`,
+  `DashScale` vào tên block; `WallRenderer.EnsureOpeningBlock` nét khuất ⚙ + lts `SwingLinetypeScale` (cửa trên tường theo tỷ lệ tầng, cửa tự do tỷ lệ mặc định).
+- Test 2174 (+3: `Placement_Button_Drops_The_Sample_Gap…`, `Plan_Flip_Keeps_The_Door_In_The_Wall`, `Dashed_Swing_Arc…`; sửa 3 ca theo luật mới). Build 2021 + 2025.
+- AI thử AutoCAD 2021 (k10): tường 8000 + block đối tác (khuôn y −40…40, cung HIDDEN) → TPA_XREF_DOORS → block `DA_CUA_D3_…`: khuôn giữ y −40…40, cung `ACAD_ISO02W100`
+  lts 6,25. Nút vị trí / lật cần chuột → F 1635–1638.

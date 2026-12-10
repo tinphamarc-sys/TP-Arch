@@ -94,7 +94,12 @@ Mở rộng thư viện cửa có sẵn (`door-library.md` — `DoorModel`, `Doo
   tâm = bản lề, khe gần bản lề = mặt phía mở, phía có cung = phía mở; không cung → khe đầu, phía xa khe kia; rộng làm tròn 10 mm khi lệch ≤ 2 mm — nét đối tác lệch vài phần mm),
   `DoorSamples.PlanShapes` (giãn + CẢ cửa dời theo vị trí trong tường — 10/12: thân trong tường `PlanBody` (khuôn / khung, đo cả khoảng trống mẫu quét kèm) sát phía mở /
   giữa / sát phía kia, cánh / cung đi theo khuôn; người dùng MOVE cửa trong tường → `WallOpening.Depth` thắng nút, panel không nút nào sáng, bấm nút = về nút. Ký hiệu
-  tham số / block tự vẽ choán đủ bề dày → hàng nút ẩn, MOVE dời cả ký hiệu).
+  tham số / block tự vẽ choán đủ bề dày → hàng nút ẩn, MOVE dời cả ký hiệu). Lượt 4 (10/12, ảnh "chức năng này chưa khả dụng"): **Phía mở mặc định = đúng như mẫu** (cửa đối
+  tác đã chuẩn hóa không tự xê dịch; panel không nút nào sáng khi mẫu còn khoảng trống); **bấm nút** → `DoorSamples.Place` bỏ khoảng trống mẫu (đỉnh thân về mặt tường) rồi
+  đặt sát phía mở / giữa / sát phía kia (lệnh `TPA_OPENING_SAMPLE` + panel cửa nền đối tác).
+- **Nét đứt của mẫu mặt bằng giữ nét đứt trên block cửa** (10/12: "cửa mặt bằng được chuẩn hóa có đường cong bán kính mở cửa là nét đứt giống cửa trong bảng thống kê cửa"):
+  nét khuất của mẫu (`DoorSampleShape.Hidden` — nét đứt của block đối tác) → `OpeningSymbol.HiddenLines / HiddenArcs` → block cửa vẽ kiểu nét của layer nét khuất ⚙
+  (`LayerIds.Hidden`), lts = tỷ lệ tầng × 0,125 (`DoorSamples.SwingLinetypeScale`, như block mẫu bảng cửa); nét liền / đứt khác → tên block khác.
 - Nền đối tác: `PartnerBaseReader.EnsureBlocks` khi chép block nền — bản chèn cửa có kiểu (hoặc ô Riêng) mang mẫu MẶT BẰNG → chèn block `<Mã>_CUA_<mã>_MB` vào khe (khe từ
   `PartnerRooms.OpeningGaps` + khe tự khép có block phủ, khớp theo khóa bản chèn), KHÔNG chép nét cửa đối tác vào bản chép; nét gốc đối tác giữ nguyên (câu 8). Dấu block nền
   thêm `|mb:<băm mẫu>` chỉ khi có mẫu mặt bằng. Định nghĩa block dùng chung `Services/DoorBlockDefinitions` (cả mặt cắt / mặt đứng — dấu nội dung ở Comments, tên phụ _2…).
@@ -134,6 +139,9 @@ Mở rộng thư viện cửa có sẵn (`door-library.md` — `DoorModel`, `Doo
 - **Tiêu đề mini panel cửa** = MÃ cửa đang chọn, chữ cam đậm (`QuickPanelWindow.SetHeader(…, accent: true)`) — thay "Mẫu D1_plan".
 - **Xoay / lật mẫu** (người dùng: "bổ sung icon xoay / mirror cho các mặt của cửa, chọn nhầm hướng không phải pick lại"): dưới mỗi ô mẫu có ↔ Lật trái phải, ↕ Lật trên dưới
   (mặt bằng: Đổi phía mặt tường), ⟲ Xoay 90° (mặt đứng / mặt cắt) — Core `DoorSamples.Transformed` (`DoorSampleTransform`), patch `SampleTransform` / `DoorSampleRequest.Transform`.
+  Lật trên dưới MẶT BẰNG (10/12 — "nút này làm cửa văng ra khỏi tường"; trước: lật quanh mặt tường → khuôn ra ngoài, cánh chui vào tường): có thân trong tường + phần ra phía
+  mở → lật THÂN quanh giữa chính nó (đổi phía gờ khuôn), cánh / cung giữ; chỉ có thân (cửa sổ) → lật quanh giữa thân; cung cánh nằm phía trong tường hoặc mẫu nằm hẳn ngoài
+  tường (nhận nhầm phía / lần lật cũ) → lật quanh mặt tường để trả về đúng phía (`DoorSamples.FlipPlan`).
 - **Mặt bằng cửa sổ phóng to / lệch so với mặt cắt** — gốc: mẫu không có cung bị lấy "phía mở" = phía nhiều nét (chính thân cửa sổ) → thân bị coi là cánh, phóng đều + nằm ngoài
   tường. Nay `DoorSamples.SwingSide`: có cung → phía chứa cung; không cung → phía ÍT nét (thân mẫu trong bề dày tường). AI thử: mẫu không cung → nằm gọn trong tường, đúng 900.
 - **Chữ nhắc theo con trỏ** khi quét mẫu / bấm góc bản lề (`TPArch.Cad.AutoCAD.CursorHint` — hình tạm cam, không cần Dynamic Input F12).

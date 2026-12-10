@@ -61,6 +61,14 @@ namespace TPArch.Core.Walls
 
         public List<ArcData> Arcs { get; } = new List<ArcData>();
 
+        /// <summary>Chỉ số nét ĐỨT trong <see cref="Lines"/> / <see cref="Arcs"/> (nét khuất của mẫu — cung mở cửa nét đứt như bảng thống kê cửa, 10/12).</summary>
+        public HashSet<int> HiddenLines { get; } = new HashSet<int>();
+
+        public HashSet<int> HiddenArcs { get; } = new HashSet<int>();
+
+        /// <summary>Tỷ lệ kiểu nét của nét đứt (<see cref="DoorSamples.SwingLinetypeScale"/> theo tỷ lệ bản vẽ) — vào tên block khi có nét đứt.</summary>
+        public double DashScale { get; set; }
+
         /// <summary>Block model thư viện (nếu có), đã quy về toạ độ cục bộ.</summary>
         public BlockPlacement? Block { get; set; }
     }
@@ -117,6 +125,9 @@ namespace TPArch.Core.Walls
                 local.Arcs.Add(new ArcData(L(arc.Center), arc.Radius, arc.StartAngle - angle, arc.EndAngle - angle));
             }
 
+            local.HiddenLines.UnionWith(symbol.HiddenLines);
+            local.HiddenArcs.UnionWith(symbol.HiddenArcs);
+
             if (symbol.Block != null)
             {
                 BlockPlacement b = symbol.Block;
@@ -154,6 +165,24 @@ namespace TPArch.Core.Walls
                 Num(arc.Radius);
                 Num(Math.Round(arc.StartAngle, 4) * 1000);
                 Num(Math.Round(arc.EndAngle, 4) * 1000);
+            }
+
+            if (symbol.HiddenLines.Count > 0 || symbol.HiddenArcs.Count > 0)
+            {
+                // Nét đứt (cung mở cửa nét đứt — 10/12): cùng hình mà nét liền / đứt khác → block khác.
+                key.Append("|h");
+                foreach (int i in symbol.HiddenLines.OrderBy(i => i))
+                {
+                    key.Append('l').Append(i.ToString(CultureInfo.InvariantCulture));
+                }
+
+                foreach (int i in symbol.HiddenArcs.OrderBy(i => i))
+                {
+                    key.Append('a').Append(i.ToString(CultureInfo.InvariantCulture));
+                }
+
+                key.Append(';');
+                Num(symbol.DashScale);
             }
 
             if (symbol.Block != null)

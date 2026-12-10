@@ -573,7 +573,7 @@ namespace TPArch.Core.Project
 
             if (patch.DepthPlacement != null)
             {
-                style.DepthPlacement = Walls.DoorDepthPlacement.Normalize(patch.DepthPlacement);
+                Walls.DoorSamples.Place(style, patch.DepthPlacement); // bỏ khoảng trống mẫu → Phía mở sát mặt (10/12)
             }
 
             style.Normalize();

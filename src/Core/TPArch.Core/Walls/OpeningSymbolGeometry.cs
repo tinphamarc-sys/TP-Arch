@@ -72,6 +72,12 @@ namespace TPArch.Core.Walls
 
         public List<ArcData> Arcs { get; } = new List<ArcData>();
 
+        /// <summary>Chỉ số trong <see cref="Lines"/> là nét ĐỨT (nét khuất của mẫu — vd. cung mở cửa nét đứt của block đối tác; 10/12: "giống cửa trong bảng thống kê cửa").</summary>
+        public HashSet<int> HiddenLines { get; } = new HashSet<int>();
+
+        /// <summary>Chỉ số trong <see cref="Arcs"/> là nét ĐỨT (như <see cref="HiddenLines"/>).</summary>
+        public HashSet<int> HiddenArcs { get; } = new HashSet<int>();
+
         /// <summary>Khác null khi cửa dùng block tự vẽ: lớp vẽ chèn block thay cho Lines / Arcs (Lines / Arcs = hình dự phòng).</summary>
         public BlockPlacement? Block { get; set; }
     }
@@ -215,10 +221,20 @@ namespace TPArch.Core.Walls
 
                         if (DoorSamples.ArcOf(a, b, loop[i].Bulge * flip) is Curve2 arc)
                         {
+                            if (shape.Hidden)
+                            {
+                                result.HiddenArcs.Add(result.Arcs.Count);
+                            }
+
                             result.Arcs.Add(new ArcData(arc.Center, arc.Radius, arc.StartAngle, arc.StartAngle + arc.Sweep));
                         }
                         else
                         {
+                            if (shape.Hidden)
+                            {
+                                result.HiddenLines.Add(result.Lines.Count);
+                            }
+
                             result.Lines.Add(new Segment2(a, b));
                         }
                     }

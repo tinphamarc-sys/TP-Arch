@@ -31,8 +31,8 @@ namespace TPArch.Core.Walls
             OpeningStyle style = opening.Style ?? new OpeningStyle();
             if (opening.Symbol != DoorSymbol.Hole && style.Sample(DoorViewKind.Plan) is DoorSample sample && sample.Width > 1)
             {
-                double body = DoorSamples.PlanBody(DoorSamples.Fit(sample, Math.Max(1, opening.Width), 0)).Depth;
-                return (opening.Depth ?? DoorSamples.DepthOffset(style.DepthPlacement, thickness, body), body);
+                (double top, double body) = DoorSamples.PlanBody(DoorSamples.Fit(sample, Math.Max(1, opening.Width), 0));
+                return (DoorSamples.PlanTop(top, body, thickness, style.DepthPlacement, opening.Depth), body);
             }
 
             return (opening.Depth ?? 0, Math.Max(0, thickness));
