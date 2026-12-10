@@ -214,7 +214,8 @@ Thay bảng "Hiểu lại" ở trên (các dòng "giữ hình / vẽ lại / b�
 | COPY / ARRAY / MIRROR giữ gốc / Ctrl+X Ctrl+V vùng | Tường mới đúng chỗ (đủ mọi mảnh → kèm cửa; một mảnh cạnh cửa → chỉ mảnh đó) |
 | Xóa: bấm nét rồi Delete, E rồi bấm, quét khung, Ctrl+X | Bấm → xóa tường gần chỗ bấm; quét khung → mọi tường của vùng trong khung. EXPLODE / JOIN… làm mất polyline → vẽ lại vùng (không xóa tường) |
 | Nét trát: xóa hết nét của một mặt / chép / sửa lạ | Mặt đó thôi trát / nét thường / giữ hình |
-| Cửa: kéo ra khỏi tường, xoay lệch, SCALE | Tường khác trúng chỗ → cửa của tường đó; không → block thường, ô cửa khép; SCALE = đổi bề rộng; chữ sai → giữ chữ, chưa áp |
+| Cửa: dời ngang trong / sát tường (10/12) | GIỮ đúng chỗ người dùng đặt (`WallOpening.Depth`, Core `OpeningDepth`) — không kéo về tim / mặt tường; lồi ra tới nửa bề dày vẫn là cửa của tường |
+| Cửa: kéo ra khỏi tường, xoay lệch, SCALE | Tường khác trúng chỗ → cửa của tường đó; dời thẳng ra xa hơn nửa bề dày (10/12) → **cửa tự do** đúng chỗ đó (giữ mã, kiểu, mẫu, mini panel), ô cửa khép; xoay lệch → block thường; SCALE = đổi bề rộng; chữ sai → giữ chữ, chưa áp |
 
 - Tường tự do: có cửa thì giữ đường vẽ + bề dày danh nghĩa (cửa đứng yên), thân cắt ngang ở ô cửa; lớp vữa = đường bao nới từng cạnh; tường thường dừng ở mặt tường tự do (`WallFreeCut`).
 - `WallRenderer.HandEdited`: nét người dùng sửa mà tường của nó không đổi → không vẽ đè (kể cả ⟳). Bỏ hình sửa: tab Thay đổi › Áp dòng "Vùng tường".

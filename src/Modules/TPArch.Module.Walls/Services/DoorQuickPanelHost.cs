@@ -151,7 +151,7 @@ namespace TPArch.Module.Walls.Services
             bool coated = wall != null && new WallLayout(wall, useJoins: false).EndCoat > 0;
             _viewModel.Load(true, Types, opening.TypeId, Describe(OpeningTemplate.FromOpening(opening)), coated, !opening.NoJambCoat,
                 TPArch.Core.Components.LintelRules.HasTop(opening), TPArch.Core.Components.LintelRules.HasBottom(opening, TPArch.Core.Components.LintelRules.IsWindowLike(opening)),
-                opening.Style);
+                opening.Style, opening.Depth);
             _viewModel.LoadBuild(code, ReadBuild(code)); // ô ▸ Cấu tạo: theo mã cửa (10/12)
             _editing = opening;
             _viewModel.SetLibrary(new DoorLibraryService(WallsRuntime.Library).SampleModels());

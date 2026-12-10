@@ -5,7 +5,9 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
-- **Bảng thống kê cửa**: bảng cách đều 4 cạnh khung A3 (3000 ở 1/100), ký hiệu cos sàn hoàn thiện nằm trong cột nhãn (nâng khỏi nét sàn, chữ cao 200 rộng 0,7 không cắt nét sàn), nét sàn là nét trục, nét đứt hướng mở cửa dày đều hơn.
+- **Bảng thống kê cửa**: bảng cách đều 4 cạnh khung A3 (3000 ở 1/100), ký hiệu cos sàn hoàn thiện nằm trong cột nhãn (chữ cao 200 rộng 0,7), nét sàn là nét trục, nét đứt hướng mở cửa dày đều hơn.
+- Ký hiệu cos tam giác (bảng cửa, mặt cắt, trục cos): vạch ngang cao hơn, chữ tên nằm giữa vạch và mũi — mũi đặt đúng nét sàn mà chữ không cắt nét.
+- **Cửa dời tự do**: MOVE cửa lệch trong tường → giữ đúng chỗ (không bị kéo về); kéo hẳn ra ngoài tường → thành cửa tự do đúng chỗ thả, không còn báo cấm. Nút Phía mở / Giữa / Phía kia dời được cả cửa có mẫu quét kèm khoảng trống.
 - Mini panel **Cửa** có thêm mục ▸ **Cấu tạo**: chọn trong 65 mẫu cấu tạo cửa thông dụng (gỗ cánh phẳng / pano, MDF, HDF, nhôm hệ 55 / 93 / slim, uPVC, kính, thép chống cháy, cửa cuốn, cửa sổ…) hoặc gõ tự do, lưu thành "mẫu của tôi". Cửa cùng mã dùng chung cấu tạo, tự lên hàng CẤU TẠO của bảng.
 - Sửa lỗi: gỡ xref khỏi file tổng xong, bấm Cập nhật xref vẫn báo "không còn xref này trong bản vẽ tổng". Nay sửa cửa của xref đã gỡ được bỏ qua; nếu cùng file với xref còn lại thì ghi vào xref đó.
 - Sửa lỗi: cửa tự do nằm trong xref — ở file tổng bấm vào không ra mini panel, Tag cửa không nhận. Nay bấm ra panel cửa xref như cửa trên tường, Tag cửa / bảng thống kê cửa đếm được, Cập nhật xref ghi được sửa vào file xref.

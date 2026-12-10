@@ -742,6 +742,9 @@ Chặng con:
    hai mẫu). Tam giác: cao 1,634, rộng 4,902, vạch cao độ ±1,225, gạch đứng 6,046, vạch cos y = 2,778 từ −2,451 → 12,053, cos (3,24; 3,76), tên (3,24; −0,39) — chỗ chữ
    theo bản chèn (người dùng đã dời chữ so với định nghĩa block). Tròn: chữ x = 3,0. Vùng tô = hatch SOLID **xám 251** (như hatch layer A_Hatch của mẫu), không còn
    Solid ByBlock (ăn màu vàng của layer ký hiệu). Dấu `|matcat2511h`. F 1012 sửa.
+   **Mẫu tam giác lượt 3** (10/12, ảnh người dùng sửa block COS / TEN: "chỉnh model ký hiệu tương tự hình 1"): vạch cos y = 4,0 (trước 2,778), gạch đứng 7,25 (trước 6,046),
+   cos (3,24; 5,0), tên (3,24; 0,55) — tên NẰM GIỮA vạch cos và mũi, không cắt nét cao độ đi qua mũi (nét sàn bảng cửa, trục cos, mặt cắt). Mọi nơi dùng mẫu tam giác cùng
+   đổi (mục 31); bản vẽ cũ đổi khi hình vẽ lại (tên block theo băm hình). F 1630.
    **Lỗi ô tô cos tròn** (25/11, ảnh: hai "đốm" xám tràn ra ngoài vòng): bộ vẽ hatch gộp dây cung thành cung bằng sai số 0,6 mm (mm thật), mà ký hiệu vẽ theo mm GIẤY
    (vòng trong R1,667) → cả tâm quạt cũng "nằm trên cung", vòng bị gộp sai. Sửa gốc: `AppendHatch(…, arcTolerance)`, vùng tô ký hiệu dùng 0,01 → ô quạt = tâm + cung 90°
    thật (test so diện tích = ¼ vòng trong). Ký hiệu hướng nhìn không đổi (vòng R3,5 vẫn gộp đúng, hình thoi giữ cạnh thẳng). F 1013.

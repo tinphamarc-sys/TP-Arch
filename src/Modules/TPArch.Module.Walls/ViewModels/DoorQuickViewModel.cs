@@ -195,24 +195,30 @@ namespace TPArch.Module.Walls.ViewModels
 
         public bool NoSectionSample => SectionSample is null;
 
-        /// <summary>Vị trí mẫu trong bề dày tường (câu 5).</summary>
+        /// <summary>Vị trí mẫu trong bề dày tường (câu 5). Cửa người dùng đã dời tay trong tường (<see cref="WallOpening.Depth"/>, 10/12) → không nút nào sáng; bấm nút = về đúng nút.</summary>
         public bool PlaceOpen
         {
-            get => DoorDepthPlacement.Normalize(_style.DepthPlacement) == DoorDepthPlacement.Open;
+            get => _handDepth is null && DoorDepthPlacement.Normalize(_style.DepthPlacement) == DoorDepthPlacement.Open;
             set => SetPlacement(value, DoorDepthPlacement.Open);
         }
 
         public bool PlaceCenter
         {
-            get => _style.DepthPlacement == DoorDepthPlacement.Center;
+            get => _handDepth is null && _style.DepthPlacement == DoorDepthPlacement.Center;
             set => SetPlacement(value, DoorDepthPlacement.Center);
         }
 
         public bool PlaceOther
         {
-            get => _style.DepthPlacement == DoorDepthPlacement.Other;
+            get => _handDepth is null && _style.DepthPlacement == DoorDepthPlacement.Other;
             set => SetPlacement(value, DoorDepthPlacement.Other);
         }
+
+        /// <summary>Hàng "Trong tường": chỉ khi sửa cửa CÓ mẫu mặt bằng — ký hiệu tham số choán đủ bề dày tường, nút không dời được (10/12); dời tay (MOVE) vẫn dời mọi cửa.</summary>
+        public bool ShowPlacement => _isEdit && HasPlanSample;
+
+        /// <summary>Chỗ trong tường do người dùng dời tay (mm từ mặt phía mở); null = theo nút.</summary>
+        private double? _handDepth;
 
         public ObservableCollection<DoorTypeItem> Types { get; } = new ObservableCollection<DoorTypeItem>();
 
@@ -236,6 +242,7 @@ namespace TPArch.Module.Walls.ViewModels
                 if (SetProperty(ref _isEdit, value))
                 {
                     OnPropertyChanged(nameof(HasBuild));
+                    OnPropertyChanged(nameof(ShowPlacement));
                     RelayCommand.RaiseCanExecuteChanged();
                 }
             }
@@ -316,13 +323,14 @@ namespace TPArch.Module.Walls.ViewModels
         public ICommand TypesCommand { get; }
 
         internal void Load(bool isEdit, IEnumerable<DoorType> types, string typeId, string info, bool showJambCoat = false, bool jambCoat = true, bool lintelTop = true, bool lintelBottom = false,
-            OpeningStyle? style = null)
+            OpeningStyle? style = null, double? depth = null)
         {
             _loading = true;
             try
             {
                 _style = style?.Clone() ?? new OpeningStyle();
-                foreach (string property in new[] { nameof(PlanSample), nameof(ElevationSample), nameof(SectionSample), nameof(HasPlanSample), nameof(HasElevationSample),
+                _handDepth = depth;
+                foreach (string property in new[] { nameof(PlanSample), nameof(ElevationSample), nameof(SectionSample), nameof(HasPlanSample), nameof(ShowPlacement), nameof(HasElevationSample),
                     nameof(HasSectionSample), nameof(NoPlanSample), nameof(NoElevationSample), nameof(NoSectionSample), nameof(PlaceOpen), nameof(PlaceCenter), nameof(PlaceOther), nameof(CanSaveSample) })
                 {
                     OnPropertyChanged(property);
@@ -356,11 +364,12 @@ namespace TPArch.Module.Walls.ViewModels
 
         private void SetPlacement(bool on, string placement)
         {
-            if (!on || _loading || DoorDepthPlacement.Normalize(_style.DepthPlacement) == placement)
+            if (!on || _loading || (_handDepth is null && DoorDepthPlacement.Normalize(_style.DepthPlacement) == placement))
             {
                 return;
             }
 
+            _handDepth = null;
             _style.DepthPlacement = placement;
             OnPropertyChanged(nameof(PlaceOpen));
             OnPropertyChanged(nameof(PlaceCenter));

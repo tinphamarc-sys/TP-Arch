@@ -82,6 +82,14 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "lintelBottom", Order = 15, EmitDefaultValue = false)]
         public bool? LintelBottom { get; set; }
 
+        /// <summary>
+        /// Chỗ cửa trong bề dày tường do người dùng DỜI TAY (10/12 — "cấm tool ngăn cản thao tác tự do"): khoảng (mm) từ mặt tường phía mở tới mép thân cửa gần nhất (khuôn / khung
+        /// trong tường — <see cref="OpeningDepth"/>), dương = lùi vào tường; null = theo nút Phía mở / Giữa / Phía kia của kiểu (<see cref="OpeningStyle.DepthPlacement"/>). Riêng
+        /// cửa này (đổi kiểu không xóa). Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "depth", Order = 16, EmitDefaultValue = false)]
+        public double? Depth { get; set; }
+
         /// <summary>Station của mép ô cửa phía điểm đầu tường.</summary>
         public double Start => Station - (Width / 2);
 

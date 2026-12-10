@@ -67,8 +67,8 @@ namespace TPArch.Core.Tests.Project
             DoorBoardPart level = parts.Single(p => p.Kind == DoorBoardPartKinds.Level);
             double labelRight = m + (DoorBoardRules.LabelWidth * 100);
             Assert.InRange(level.Points[0].X, m, labelRight); // trong cột nhãn, không đè hình cửa
-            Assert.Equal(parts.Single(p => p.Key == "s0/floor").Points[0].Y + (DoorBoardRules.LevelLift * 100), level.Points[0].Y, 6); // nâng khỏi nét sàn
-            Assert.True(DoorBoardRules.LevelLift - 0.39 >= 0.6); // chân chữ TEN (dưới mũi 0,39) không chạm nét sàn, chừa dấu nặng
+            Assert.Equal(parts.Single(p => p.Key == "s0/floor").Points[0].Y, level.Points[0].Y, 6); // mũi cos đúng nét sàn (10/12 — như hình 1 người dùng)
+            Assert.True(LevelMarkTemplates.TriangleNameBase >= 0.5); // chữ "SÀN HOÀN THIỆN" nằm TRÊN nét sàn, chừa dấu nặng của "Ệ"
             Assert.Equal(100, parts.Single(p => p.Key == "s0/floor").Scale, 6); // nét trục: tỷ lệ nét theo tỷ lệ bảng
         }
 

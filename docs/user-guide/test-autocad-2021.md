@@ -1674,8 +1674,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1625 | Ở file tổng có xref: bấm cửa xref (hoặc cửa nền đối tác) → mini panel Cửa → ▸ Cấu tạo → gõ chữ | Ghi được (không cần Cập nhật xref — cấu tạo lưu ở file đang mở); bảng cửa có mã đó đổi theo |
 | 1626 | Sau F 1623: gõ U (Ctrl+Z) một lần | Cấu tạo về như trước, bảng cửa cũng về |
 | 1627 | Mở ▸ Cấu tạo, đóng mini panel, bấm cửa khác | Khối Cấu tạo nhớ đang mở / đóng; ô hiện đúng cấu tạo của mã cửa mới bấm (trống nếu chưa có) |
-| 1628 | Sau F 1620: xem ký hiệu cos "SÀN HOÀN THIỆN" trong bảng; bấm đúp chữ (Enhanced Attribute Editor) | Ký hiệu nằm cao hơn nét sàn, chữ không cắt nét sàn; TEN cao 200, Width Factor 0.7. Ký hiệu cos ở mặt cắt / trục cos KHÔNG đổi. Bảng cũ: bấm ⟳ → ký hiệu nâng lên |
+| 1628 | Sau F 1620: xem ký hiệu cos "SÀN HOÀN THIỆN" trong bảng; bấm đúp chữ (Enhanced Attribute Editor) | Mũi ký hiệu đúng nét sàn, chữ không cắt nét sàn (mẫu cos mới — F 1630); TEN cao 200, Width Factor 0.7. Cỡ chữ cos ở mặt cắt / trục cos KHÔNG đổi |
 | 1629 | Mini panel Cửa ▸ Cấu tạo: mở ô chọn mẫu | Danh sách ~65 mẫu theo nhóm ("Gỗ tự nhiên · …", "Nhôm hệ slim · …", "Cửa sổ · …"), cuộn được; mẫu của tôi đứng đầu |
+| 1630 | Bảng cửa cũ: bấm ⟳; xem ký hiệu cos "SÀN HOÀN THIỆN" | Mũi tam giác ĐÚNG trên nét sàn (không còn hở); vạch ngang cao hơn, chữ tên nằm giữa vạch và nét sàn như hình mẫu; mặt cắt / trục cos vẽ lại cũng theo mẫu mới |
+| 1631 | Cửa CÓ mẫu mặt bằng (ô Mặt bằng có hình), khuôn nằm lệch trong tường: ▸ Nâng cao › Trong tường bấm lần lượt Phía mở / Giữa / Phía kia | Mỗi lần bấm cả cửa (khuôn + cánh + cung) dời sát mặt phía mở / giữa / sát mặt kia; U lùi từng bước |
+| 1632 | MOVE cửa vuông góc tường một đoạn nhỏ (vd. 40) — vẫn trong / sát tường | Cửa nằm đúng chỗ đã dời, không bị kéo về; bấm cửa → hàng Trong tường không nút nào sáng; bấm Giữa → cửa về giữa |
+| 1633 | MOVE cửa ra hẳn ngoài tường (xa hơn nửa bề dày) | Không báo cấm, không kéo về: cửa thành **cửa tự do** đúng chỗ thả (bấm ra mini panel Cửa, mã giữ nguyên), ô cửa trên tường khép lại; U một lần → trả cửa về tường |
+| 1634 | Cửa không mẫu mặt bằng (ký hiệu tool vẽ) bấm vào | Không có hàng Trong tường (khuôn choán đủ bề dày); MOVE ngang vẫn dời được như F 1632 |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

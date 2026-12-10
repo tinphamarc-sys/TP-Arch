@@ -2670,10 +2670,10 @@ namespace TPArch.Core.Project
                     // Mẫu mặt cắt (spec door-views.md câu 5): giữ chiều sâu mẫu, mép trái mẫu = phía cửa mở, áp sát mặt tường phía mở (± vị trí trong tường).
                     double swingX = X(cut.SwingAtFace0 ? cut.Face0 : cut.Face1);
                     double otherX = X(cut.SwingAtFace0 ? cut.Face1 : cut.Face0);
-                    double gap = DoorSamples.DepthOffset(cut.Opening!.Style.DepthPlacement, Math.Abs(otherX - swingX), cutSample!.Width);
+                    double gap = cut.Opening!.Depth ?? DoorSamples.DepthOffset(cut.Opening.Style.DepthPlacement, Math.Abs(otherX - swingX), cutSample!.Width); // dời tay (10/12) → đúng chỗ đó
                     bool flip = swingX > otherX;
                     string code = input.CodeOf?.Invoke(cut.Opening) ?? cut.Opening.Name ?? string.Empty;
-                    view.DoorBlocks.Add(DoorBlock(input, code, DoorViewKind.Section, cutSample, cutSample.Width, y1 - y0,
+                    view.DoorBlocks.Add(DoorBlock(input, code, DoorViewKind.Section, cutSample!, cutSample!.Width, y1 - y0,
                         new Vector2(flip ? swingX - gap : swingX + gap, y0), flip, source, cut: true));
                 }
 

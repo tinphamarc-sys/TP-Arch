@@ -109,6 +109,15 @@ namespace TPArch.Core.Walls
                 return result;
             }
 
+            // Ký hiệu tham số / block tự vẽ choán đủ bề dày tường (khuôn hai má) → nút vị trí không dời được; người dùng DỜI TAY (WallOpening.Depth, 10/12) → cả ký hiệu dời theo.
+            if (opening.Depth is double hand && Math.Abs(hand) > 1e-9)
+            {
+                double inward = opening.Swing != OpeningSwing.Right ? hand : -hand;
+                leftFace -= inward;
+                rightFace -= inward;
+                mid -= inward;
+            }
+
             // Khuôn cửa ở hai má (bỏ qua nếu khuôn chiếm quá 40% ô cửa hoặc là lỗ thủng).
             double fw = symbol == DoorSymbol.Hole || style.FrameWidth * 2 > (t1 - t0) * 0.8 ? 0 : style.FrameWidth;
             if (fw > 0)
@@ -190,7 +199,7 @@ namespace TPArch.Core.Walls
             var place = new DoorPlanFrame(frame.PointAt(segment, hingeAtStart ? t0 : t1, toLeft ? leftFace : rightFace), frame.Direction(segment) * (hingeAtStart ? 1 : -1),
                 frame.Normal(segment) * (toLeft ? 1 : -1), t1 - t0, leftFace - rightFace);
             double flip = place.Mirrored ? -1 : 1;
-            foreach (DoorSampleShape shape in DoorSamples.PlanShapes(sample, place, style.DepthPlacement).Where(x => !x.IsHatch))
+            foreach (DoorSampleShape shape in DoorSamples.PlanShapes(sample, place, style.DepthPlacement, opening.Depth).Where(x => !x.IsHatch))
             {
                 foreach (List<BulgePoint> loop in shape.Points())
                 {

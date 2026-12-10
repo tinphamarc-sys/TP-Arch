@@ -282,7 +282,7 @@ namespace TPArch.Module.Project.Services
                     View = DoorViewKind.Plan,
                     OpeningId = PartnerRooms.OpeningId(PartnerRooms.CanonicalKey(gaps), pattern, gaps.Max(g => g.Length)),
                     Width = frame.Width,
-                    Shift = DoorSamples.DepthOffset(style.DepthPlacement, frame.Thickness, sample.Depth),
+                    Shift = DoorSamples.PlanShift(DoorSamples.Fit(sample, frame.Width, 0), frame.Thickness, style.DepthPlacement, null),
                 };
                 ObjectId id = DoorBlockDefinitions.Ensure(_tr, _db, DoorSamples.BlockName(type.CodeFor(frame.Width), DoorViewKind.Plan, sample, frame.Width, 0), marker, _doorClaims,
                     info, record => FillPlanDoor(record, shapes));

@@ -92,7 +92,9 @@ Mở rộng thư viện cửa có sẵn (`door-library.md` — `DoorModel`, `Doo
 
 - Core: `DoorPlanFrame` (gốc = góc bản lề trên mặt phía mở, X dọc ô cửa, Y ra phía mở, rộng, dày tường), `DoorSamples.PlanFrame(khe, nét cửa đối tác)` (cung cánh lớn nhất →
   tâm = bản lề, khe gần bản lề = mặt phía mở, phía có cung = phía mở; không cung → khe đầu, phía xa khe kia; rộng làm tròn 10 mm khi lệch ≤ 2 mm — nét đối tác lệch vài phần mm),
-  `DoorSamples.PlanShapes` (giãn + phần trong tường dời theo vị trí trong tường; cánh / cung giữ ở mặt phía mở).
+  `DoorSamples.PlanShapes` (giãn + CẢ cửa dời theo vị trí trong tường — 10/12: thân trong tường `PlanBody` (khuôn / khung, đo cả khoảng trống mẫu quét kèm) sát phía mở /
+  giữa / sát phía kia, cánh / cung đi theo khuôn; người dùng MOVE cửa trong tường → `WallOpening.Depth` thắng nút, panel không nút nào sáng, bấm nút = về nút. Ký hiệu
+  tham số / block tự vẽ choán đủ bề dày → hàng nút ẩn, MOVE dời cả ký hiệu).
 - Nền đối tác: `PartnerBaseReader.EnsureBlocks` khi chép block nền — bản chèn cửa có kiểu (hoặc ô Riêng) mang mẫu MẶT BẰNG → chèn block `<Mã>_CUA_<mã>_MB` vào khe (khe từ
   `PartnerRooms.OpeningGaps` + khe tự khép có block phủ, khớp theo khóa bản chèn), KHÔNG chép nét cửa đối tác vào bản chép; nét gốc đối tác giữ nguyên (câu 8). Dấu block nền
   thêm `|mb:<băm mẫu>` chỉ khi có mẫu mặt bằng. Định nghĩa block dùng chung `Services/DoorBlockDefinitions` (cả mặt cắt / mặt đứng — dấu nội dung ở Comments, tên phụ _2…).

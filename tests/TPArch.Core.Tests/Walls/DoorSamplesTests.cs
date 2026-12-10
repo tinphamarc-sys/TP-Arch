@@ -251,7 +251,7 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal(750, open[1].Points()[0][0].Point.X, 6); // má phải theo rộng 800
             Assert.Equal(-100, open[1].Points()[0][0].Point.Y, 6);
             Assert.Equal(-200, other[1].Points()[0][0].Point.Y, 6); // lùi 100 = 200 − 100 → sát mặt kia
-            Assert.Equal(700, other[2].Points()[0][1].Point.Y, 6); // cánh giữ ở mặt phía mở
+            Assert.Equal(600, other[2].Points()[0][1].Point.Y, 6); // cánh đi theo khuôn (10/12 — cả cửa dời, cánh không tách khỏi khuôn)
         }
 
         [Fact]
@@ -540,8 +540,8 @@ namespace TPArch.Core.Tests.Walls
         {
             var shapes = new List<DoorSampleShape>
             {
-                Rect(0, -100, 900, -50), // phần trong tường đã lùi 30 (giữa tường)
-                DoorSampleShape.Curve(new[] { P(900, 0), P(0, 900, Quarter) }, false), // cung cánh ra phía mở
+                Rect(0, -100, 900, -50), // cả cửa đã lùi 30 (giữa tường — 10/12: cánh đi theo khuôn)
+                DoorSampleShape.Curve(new[] { P(900, -30), P(0, 870, Quarter) }, false), // cung cánh ra phía mở
             };
 
             DoorSample sample = DoorSamples.FromBlock(DoorViewKind.Plan, shapes, 900, 0, shift: 30)!;
