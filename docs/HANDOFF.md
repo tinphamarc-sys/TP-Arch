@@ -9,6 +9,12 @@ khi đó tool tự tính toán lại cao cửa, bỏ chữ mã cửa bên dướ
 → patch `Code` (nền đối tác: mẫu / cỡ / `PartnerOpeningOverride.Code` mới; xref: kiểu hoặc cửa riêng, chặn trùng mã kiểu khác — `XrefDoorEdits.CodeTaken`). Test 2098,
 build 2021 + 2025. **CHƯA kiểm trong AutoCAD** (AutoCAD người dùng đang mở; phần chính là WPF) → F 1571–1576. Không đụng panel cửa của tool (`DoorQuickPanel`, mã theo kiểu).
 
+**(09/12, chiều): SỬA Ctrl+V BỘ TRIỂN KHAI KÈM XREF** (nhánh `claude/dan-ctrl-v`) — người dùng: "xử lí vấn đề coppy bản vẽ cùng xref từ file a qua b … yêu cầu coppy
+tự do, không lỗi" (ảnh: 5 hình của bộ hiện thêm ở toạ độ file A + nét chú thích dài). Gốc tìm trong nhật ký tool trên máy người dùng: `eWasErased` ở bộ theo dõi — Ctrl+V dán qua
+block tạm rồi xóa, danh sách "vừa thêm" có nét trong block đã xóa → bước nhận bộ vừa dán (PR #89) bị bỏ → đồng bộ vẽ lại theo dữ liệu cũ. Sửa: lọc đối tượng còn nằm trong
+Model / Layout (`DeployOwners.InLayout`) + lớp chặn thứ hai `AdoptMissedPaste` (bộ dán chưa được nhận → nhận lúc đồng bộ). Thử AutoCAD 2021 riêng trên bản lưu tự động của file
+người dùng: bản cũ tái hiện đúng ảnh, bản sửa giữ 262/262 nét + 2/2 khung cắt; dán bằng AutoCAD không tool rồi mở bằng tool cũng nhận đúng. **Chưa kiểm**: Ctrl+V thật bằng tay,
+Ctrl+Z sau dán, mini panel trên bộ vừa dán → F 1568–1570. Pitfalls 09/12 ghi cách giả Ctrl+V trong script.
 
 **(09/12): ĐÃ GỘP CHỒNG V VÀO MAIN** — người dùng muốn merge #83 → #88; nhánh `claude/v8-chu-thich` (chứa #83 → #87) được gộp `main` mới (đã có PR #89 chép bộ
 triển khai) — chỉ tài liệu xung đột (HANDOFF / plan / CHANGELOG / pitfalls / danh sách F), giữ cả hai bên; code tự gộp, test Core + build 2021 / 2025 chạy lại sau gộp. Merge PR #88
