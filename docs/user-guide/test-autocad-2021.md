@@ -1620,6 +1620,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1568 | File A (KIMTON_T3): quét chọn mặt bằng xref + MỘT hàng khung của một bộ → Ctrl+C → file B đã có sẵn xref cùng tên ở chỗ khác → Ctrl+V chỗ trống | Bộ dán nằm đúng chỗ dán; KHÔNG có hình thừa ở chỗ cũ / dưới mặt bằng của B, không có nét chú thích kéo dài; thông báo "Đã nhận bộ triển khai vừa dán" |
 | 1569 | Sau 1568: Ctrl+Z một lần, rồi Ctrl+V lại chỗ khác | Ctrl+Z lùi cả lần dán; dán lại vẫn đúng chỗ, không hình thừa |
 | 1570 | Sau 1568: bấm mặt bằng phòng / mặt đứng của bộ vừa dán; sửa một tường của phòng trên mặt bằng đã dán (hoặc ⟳) | Mini panel hiện; bộ vẽ lại ngay trong các khung đã dán, không nhảy về toạ độ file A |
+| 1571 | Bấm một cửa trên mặt cắt / mặt bằng triển khai (cửa xref hoặc nền đối tác) → mini panel Cửa | Có ô **Đỉnh (mm)** = bậu + cao (cửa 2400 bậu 0 → 2400; cửa sổ 1400 bậu 900 → 2300); KHÔNG còn dòng chữ "Mã D7" dưới Đồng bộ / Riêng |
+| 1572 | Gõ Đỉnh = 2600 → Enter | Cao thành 2600 − bậu, bậu giữ nguyên; mặt cắt vẽ lại cửa cao mới; Ctrl+Z một lần lùi lại |
+| 1573 | Gõ Đỉnh ≤ bậu (vd. cửa sổ bậu 900, gõ 800) → Enter | Báo "Đỉnh phải cao hơn bậu", ô trả về số cũ, bản vẽ không đổi. Đổi Bậu → Cao giữ, Đỉnh tự đổi theo |
+| 1574 | Bấm vào mã cam (vd. D7) góc trên bên phải panel → gõ tên mới (vd. DV-01) → Enter | Mã đổi trên panel + mọi bản vẽ: Đồng bộ = mọi cửa cùng mã đổi; Riêng = chỉ cửa này. Esc khi đang gõ = thôi (panel vẫn mở); bấm ra ngoài = đổi |
+| 1575 | Cửa xref, Đồng bộ: đổi mã thành mã của KIỂU cửa khác (vd. D2) | Báo "Mã D2 đã có ở kiểu cửa khác…", mã giữ nguyên. Chọn Riêng rồi đặt D2 thì được (chỉ cửa đó) |
+| 1576 | Sau 1574 (cửa xref): bấm Cập nhật xref → mở file xref | Cửa trong xref (và kiểu cửa) mang mã mới |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

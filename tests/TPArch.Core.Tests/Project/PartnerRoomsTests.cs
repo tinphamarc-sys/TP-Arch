@@ -482,6 +482,78 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal("D2", settings.ManualOpenings[0].Code);
         }
 
+        [Theory]
+        [InlineData(2400, 0, 2400.0)]
+        [InlineData(2400, 900, 1500.0)]
+        [InlineData(900, 900, null)]
+        [InlineData(800, 900, null)]
+        public void Height_From_Top_Keeps_The_Sill(double top, double sill, double? height)
+        {
+            // 09/12: ô Đỉnh trên mini panel cửa — cao = đỉnh − bậu; đỉnh không cao hơn bậu → không áp.
+            Assert.Equal(height, PartnerOpeningEdits.HeightFromTop(top, sill));
+        }
+
+        [Fact]
+        public void Rename_Manual_Opening_Code()
+        {
+            var settings = new PartnerBaseSettings();
+            settings.ManualOpenings.Add(new PartnerManualOpening { Kind = PartnerOpeningType.Door, Code = "D3" });
+
+            Assert.True(PartnerOpeningEdits.Apply(settings, "k", PartnerRooms.ManualPrefix + "0", new PartnerOpeningPatch { Code = " CD1 " }));
+            Assert.Equal("CD1", settings.ManualOpenings[0].Code);
+            Assert.False(PartnerOpeningEdits.Apply(settings, "k", PartnerRooms.ManualPrefix + "0", new PartnerOpeningPatch { Code = "CD1" }));
+            Assert.False(PartnerOpeningEdits.Apply(settings, "k", PartnerRooms.ManualPrefix + "0", new PartnerOpeningPatch { Code = "" }));
+            Assert.Equal("CD1", PartnerOpeningEdits.Current(settings, "k", PartnerRooms.ManualPrefix + "0").Code);
+        }
+
+        [Fact]
+        public void Rename_Shared_Pattern_Renames_The_Size_Code_Of_That_Width()
+        {
+            var settings = new PartnerBaseSettings();
+            var type = new PartnerOpeningType { Block = "CUA_D", Kind = PartnerOpeningType.Door, Code = "D1" };
+            settings.OpeningTypes.Add(type);
+
+            // Chưa tách mã theo cỡ → đổi mã mẫu.
+            Assert.True(PartnerOpeningEdits.Apply(settings, "k", "CUA_D", new PartnerOpeningPatch { Code = "DA" }, 900));
+            Assert.Equal("DA", type.Code);
+
+            // Đã tách theo cỡ: 900 = DA (mã mẫu), 800 = D2 → đổi 800 chỉ đổi cỡ đó; đổi 900 đổi cả mã mẫu.
+            type.Sizes = new List<PartnerSizeCode> { new PartnerSizeCode { Width = 900, Code = "DA" }, new PartnerSizeCode { Width = 800, Code = "D2" } };
+            Assert.True(PartnerOpeningEdits.Apply(settings, "k", "CUA_D", new PartnerOpeningPatch { Code = "DB" }, 800));
+            Assert.Equal("DB", type.CodeFor(800));
+            Assert.Equal("DA", type.CodeFor(900));
+            Assert.True(PartnerOpeningEdits.Apply(settings, "k", "CUA_D", new PartnerOpeningPatch { Code = "DC" }, 900));
+            Assert.Equal("DC", type.CodeFor(900));
+            Assert.Equal("DC", type.Code);
+            Assert.Equal("DB", type.CodeFor(800));
+            Assert.Equal("DC", PartnerOpeningEdits.Current(settings, "k", "CUA_D", 900).Code);
+        }
+
+        [Fact]
+        public void Rename_Own_Opening_Gives_Only_That_Opening_A_Code()
+        {
+            PartnerOutline outline = TwoRooms();
+            List<Vector2> room = PartnerRooms.FindRoom(outline, new Vector2(2000, 1500))!;
+            var settings = new PartnerBaseSettings();
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "CUA_D", Kind = PartnerOpeningType.Door, Height = 2200, Code = "D1" });
+            List<Wall> walls = PartnerRooms.Walls("p1", room, outline.Walls, 200, string.Empty);
+            PartnerRooms.PlaceOpenings(walls, outline, settings.OpeningTypes, new List<PartnerOpening>(), settings.OpeningOverrides);
+            Assert.True(PartnerRooms.TryParseOpeningId(walls.SelectMany(w => w.Openings).Single(o => o.Name == "D1").Id, settings, out string key, out _));
+
+            Assert.True(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { Own = true }));
+            Assert.True(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { Code = "DX" }));
+
+            Assert.Equal("D1", settings.OpeningTypes[0].Code); // mẫu giữ mã
+            Assert.Equal("DX", PartnerOpeningEdits.Current(settings, key, "CUA_D").Code);
+            walls = PartnerRooms.Walls("p1", room, outline.Walls, 200, string.Empty);
+            PartnerRooms.PlaceOpenings(walls, outline, settings.OpeningTypes, new List<PartnerOpening>(), settings.OpeningOverrides);
+            Assert.Single(walls.SelectMany(w => w.Openings), o => o.Name == "DX");
+
+            // Dữ liệu cũ (không có "code") đọc được, mã riêng lưu được.
+            PartnerBaseSettings back = JsonCodec.Deserialize<PartnerBaseSettings>(JsonCodec.Serialize(settings));
+            Assert.Equal("DX", back.OpeningOverrides[0].Code);
+        }
+
         [Fact]
         public void Override_Changes_Only_That_Opening()
         {

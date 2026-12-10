@@ -187,8 +187,6 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Ô cửa tự thêm không có "Bỏ" (xóa = thùng rác).</summary>
         public int KindColumns => _manual ? 2 : 3;
 
-        public bool HasCode => _code.Length > 0;
-
         public bool IsDoor
         {
             get => _kind == PartnerOpeningType.Door;
@@ -236,13 +234,36 @@ namespace TPArch.Module.Project.ViewModels
             }
         }
 
-        /// <summary>Dòng mờ: mã ô cửa (hiện trên mặt bằng / mặt cắt).</summary>
-        public string Scope => "Mã " + _code;
-
-        /// <summary>Mã ô cửa (D1…) + cao — tên gợi ý khi lưu thư viện.</summary>
+        /// <summary>Mã ô cửa (D1…) + cao — tên gợi ý khi lưu thư viện. Mã hiện + đổi tên trên đầu panel (dòng "Mã …" đã bỏ — 09/12).</summary>
         internal string Code => _code;
 
         internal string HeightText => _height;
+
+        /// <summary>
+        /// Đỉnh cửa = bậu + cao (người dùng 09/12: "thêm thông số đỉnh cửa, khi đó tool tự tính toán lại cao cửa"): gõ đỉnh → cao = đỉnh − bậu (bậu giữ, như ô "Cao độ đỉnh cửa"
+        /// của bảng cửa); đổi cao / bậu → đỉnh tự tính lại.
+        /// </summary>
+        public string Top
+        {
+            get => TryParse(_height, out double h) && TryParse(_sill, out double s) ? (s + h).ToString("0.#", CultureInfo.InvariantCulture) : string.Empty;
+            set
+            {
+                if (_loading || value == Top)
+                {
+                    return;
+                }
+
+                if (TryParse(value ?? string.Empty, out double top) && TryParse(_goodSill, out double sill)
+                    && PartnerOpeningEdits.HeightFromTop(top, sill) is double height)
+                {
+                    Height = height.ToString("0.#", CultureInfo.InvariantCulture); // áp như gõ ô Cao
+                    return;
+                }
+
+                TPArch.UI.Feedback.Toasts.Warning("Đỉnh phải cao hơn bậu (mm)", "partner.opening");
+                OnPropertyChanged(nameof(Top)); // ô trả về đỉnh đang có
+            }
+        }
 
         public string Height
         {
@@ -258,6 +279,7 @@ namespace TPArch.Module.Project.ViewModels
                 {
                     _goodHeight = _height;
                     Raise(new PartnerOpeningPatch { Height = v });
+                    OnPropertyChanged(nameof(Top));
                     return;
                 }
 
@@ -281,6 +303,7 @@ namespace TPArch.Module.Project.ViewModels
                 {
                     _goodSill = _sill;
                     Raise(new PartnerOpeningPatch { Sill = v });
+                    OnPropertyChanged(nameof(Top)); // bậu đổi, cao giữ → đỉnh dời theo
                     return;
                 }
 
@@ -374,8 +397,8 @@ namespace TPArch.Module.Project.ViewModels
 
         private void RaiseAll()
         {
-            foreach (string property in new[] { nameof(IsDoor), nameof(IsWindow), nameof(IsSkip), nameof(HasSize), nameof(HasScope), nameof(IsShared), nameof(IsOwn), nameof(Scope),
-                nameof(IsXref), nameof(SkipText), nameof(SkipTip), nameof(SharedTip), nameof(OwnTip), nameof(IsManual), nameof(KindColumns), nameof(HasCode),
+            foreach (string property in new[] { nameof(IsDoor), nameof(IsWindow), nameof(IsSkip), nameof(HasSize), nameof(HasScope), nameof(IsShared), nameof(IsOwn), nameof(Top),
+                nameof(IsXref), nameof(SkipText), nameof(SkipTip), nameof(SharedTip), nameof(OwnTip), nameof(IsManual), nameof(KindColumns),
                 nameof(PlanSample), nameof(ElevationSample), nameof(SectionSample), nameof(HasPlanSample), nameof(HasElevationSample), nameof(HasSectionSample), nameof(NoPlanSample), nameof(NoElevationSample), nameof(NoSectionSample),
                 nameof(PlaceOpen), nameof(PlaceCenter), nameof(PlaceOther), nameof(CanSaveSample) })
             {

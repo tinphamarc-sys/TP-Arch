@@ -7,6 +7,8 @@
 ## Chưa phát hành
 - Sửa: Ctrl+C / Ctrl+V bộ triển khai phòng (kèm mặt bằng xref) sang bản vẽ khác có lúc làm các hình của bộ hiện thêm một lần ở chỗ cũ, kèm nét chú thích kéo dài — nay bộ dán nằm đúng chỗ dán, không vẽ lại, không sinh hình thừa.
 - Bộ triển khai dán bằng AutoCAD không cài tool (đối tác dán rồi gửi lại) cũng được nhận đúng chỗ dán khi mở bằng tool.
+- Mini panel **Cửa** (bấm cửa trên hình triển khai — cửa xref hoặc nền đối tác): thêm ô **Đỉnh** = bậu + cao; gõ đỉnh là tool tự tính lại chiều cao cửa (bậu giữ nguyên).
+- Bấm vào **mã cửa** (chữ cam góc trên bên phải panel) để đổi tên tự do: Đồng bộ đổi mọi cửa cùng mã, Riêng chỉ cửa đó. Bỏ dòng chữ "Mã …" thừa dưới Đồng bộ / Riêng.
 
 ## 0.3.9 — 2026-12-09
 - **Dim không cần lưới** (tab Triển khai › Chú thích › **Dim**): quét chọn tường, cửa, cột hoặc nét CAD thường → ra dim đủ 4 phía (chi tiết → trục → tổng) trên cả bản vẽ trống. Sửa / dời tường, cửa là **dim tự theo**; dim bạn đã kéo tay được giữ, dim bạn đã xóa không vẽ lại.

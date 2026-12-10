@@ -68,7 +68,7 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     int before = partner.ManualOpenings.Count;
-                    changed |= PartnerOpeningEdits.Apply(partner, item.Key, itemBlock, item.Patch);
+                    changed |= PartnerOpeningEdits.Apply(partner, item.Key, itemBlock, item.Patch, item.Key == panel.Key ? panel.Width : 0); // bề rộng: đổi tên mã đúng cỡ của ô (09/12)
                     removed |= partner.ManualOpenings.Count < before;
                     if (item.Key == key)
                     {

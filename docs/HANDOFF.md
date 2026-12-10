@@ -3,8 +3,13 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
+**Mới nhất (09/12, tối): PANEL CỬA — ĐỈNH CỬA + ĐỔI TÊN MÃ** (nhánh `claude/cua-dinh-ma`, từ `main`). Người dùng (ảnh mini panel cửa xref D7): "Thêm thông số đỉnh cửa,
+khi đó tool tự tính toán lại cao cửa, bỏ chữ mã cửa bên dưới đi, chọn vào mã cửa góc trên bên phải có thể tự do đổi tên." Đã làm: ô **Đỉnh** (= bậu + cao, gõ đỉnh → cao =
+đỉnh − bậu, Core `PartnerOpeningEdits.HeightFromTop`); bỏ dòng "Mã …"; mã cam trên đầu panel bấm → gõ (khả năng chung `QuickPanelWindow.SubtitleEditable` / `SubtitleEdited`)
+→ patch `Code` (nền đối tác: mẫu / cỡ / `PartnerOpeningOverride.Code` mới; xref: kiểu hoặc cửa riêng, chặn trùng mã kiểu khác — `XrefDoorEdits.CodeTaken`). Test 2098,
+build 2021 + 2025. **CHƯA kiểm trong AutoCAD** (AutoCAD người dùng đang mở; phần chính là WPF) → F 1571–1576. Không đụng panel cửa của tool (`DoorQuickPanel`, mã theo kiểu).
 
-**Mới nhất (09/12, chiều): SỬA Ctrl+V BỘ TRIỂN KHAI KÈM XREF** (nhánh `claude/dan-ctrl-v`) — người dùng: "xử lí vấn đề coppy bản vẽ cùng xref từ file a qua b … yêu cầu coppy
+**(09/12, chiều): SỬA Ctrl+V BỘ TRIỂN KHAI KÈM XREF** (nhánh `claude/dan-ctrl-v`) — người dùng: "xử lí vấn đề coppy bản vẽ cùng xref từ file a qua b … yêu cầu coppy
 tự do, không lỗi" (ảnh: 5 hình của bộ hiện thêm ở toạ độ file A + nét chú thích dài). Gốc tìm trong nhật ký tool trên máy người dùng: `eWasErased` ở bộ theo dõi — Ctrl+V dán qua
 block tạm rồi xóa, danh sách "vừa thêm" có nét trong block đã xóa → bước nhận bộ vừa dán (PR #89) bị bỏ → đồng bộ vẽ lại theo dữ liệu cũ. Sửa: lọc đối tượng còn nằm trong
 Model / Layout (`DeployOwners.InLayout`) + lớp chặn thứ hai `AdoptMissedPaste` (bộ dán chưa được nhận → nhận lúc đồng bộ). Thử AutoCAD 2021 riêng trên bản lưu tự động của file
