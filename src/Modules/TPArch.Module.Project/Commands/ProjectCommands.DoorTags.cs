@@ -228,6 +228,8 @@ namespace TPArch.Module.Project.Commands
 
                             done.Add(target.Handle.Value);
                         }
+
+                        SyncDoorBoards(tr, db, settings, service.GetCurrent()); // ký hiệu cửa trong bảng thống kê cửa theo mẫu chung mới (mục 31), cùng bước UNDO
                     }
 
                     foreach ((BlockReference reference, DoorTagLink link) in selected)

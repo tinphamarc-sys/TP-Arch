@@ -64,6 +64,7 @@ namespace TPArch.Module.Project.Commands
             int redrawn = RedrawChangedDeploys(db, service, warnings);
             ProjectSettings tagSettings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
             db.Run(tr => SyncDoorTags(tr, db, tagSettings, _ => true)); // ký hiệu cửa (V8b): chữ theo mã / rộng / cao / bậu mới, cùng lệnh (một bước UNDO)
+            db.Run(tr => SyncDoorBoards(tr, db, tagSettings, service.GetCurrent())); // bảng thống kê cửa: số / mẫu mới (spec project/door-board.md B3)
             ReloadXrefDoor(panel, doc);
             string key = patches[patches.Count - 1].Key;
             PartnerOpeningState? state = XrefDoorState(doc, key)?.State;

@@ -10,6 +10,8 @@
 - Mini panel **Cửa** (cửa xref): thêm ô **Rộng** — Đồng bộ đổi cả kiểu, Riêng chỉ cửa đó.
 - **Tag cửa** (tab Triển khai › Chú thích): quét chọn qua các cửa → mỗi cửa một ký hiệu tròn như mẫu công ty (mã · rộng x cao · cos bậu). Đổi cửa là chữ tự theo; chữ bạn gõ tay và chỗ bạn dời được giữ.
 - Ký hiệu cửa mặc định 1/100: chữ mã cao 200, kích thước và cos bậu cao 150; dòng dài tự co cho vừa vòng tròn.
+- **Bảng thống kê cửa** (tab Thống kê): quét chọn các cửa trên mặt bằng → bảng hình khổ A3 tỷ lệ 1/100, mỗi mã một cột (ký hiệu cửa, mặt đứng, mặt bằng, dim sơ bộ, số lượng), nét sàn + ký hiệu cos "SÀN HOÀN THIỆN". Cửa đã gán mẫu hiện đúng hình mẫu, chưa có mẫu thì vẽ khung + dim.
+- Bảng thống kê cửa tự theo khi bạn sửa / gán mẫu cửa (hoặc bấm ⟳); nét, chữ bạn đã dời / sửa / xóa trong bảng được giữ.
 - Bấm ký hiệu cửa → mini panel: gõ **tỷ lệ** tự do hoặc bấm nút sẵn 1/10 · 20 · 25 · 50 · 100 · 200, Đồng bộ ǀ Riêng, ẩn / hiện dòng kích thước, cos, Xóa; ▸ Nâng cao đổi mẫu ký hiệu.
 
 ## 0.3.9 — 2026-12-09

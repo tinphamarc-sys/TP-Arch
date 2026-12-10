@@ -43,6 +43,11 @@ namespace TPArch.Module.Project.Services
         /// <summary>Lệnh <c>TPA_DIM_SYNC_AUTO</c> hỏi: ký hiệu cửa có cần cập nhật không (một lần).</summary>
         public static bool TakeDoorTags(Database db) => db != null && PendingDoorTags.Remove(db);
 
+        /// <summary>Bản vẽ có bảng thống kê cửa cần vẽ lại ở lần <c>TPA_DIM_SYNC_AUTO</c> tới (spec project/door-board.md B3 — chung lệnh theo sau).</summary>
+        private static readonly HashSet<Database> PendingDoorBoards = new HashSet<Database>();
+
+        public static bool TakeDoorBoards(Database db) => db != null && PendingDoorBoards.Remove(db);
+
         private readonly Dictionary<Database, DocState> _states = new Dictionary<Database, DocState>();
         private readonly HashSet<Document> _attached = new HashSet<Document>();
         private bool _idleHooked;
@@ -106,6 +111,7 @@ namespace TPArch.Module.Project.Services
             _states.Clear();
             Pending.Clear();
             PendingDoorTags.Clear();
+            PendingDoorBoards.Clear();
         }
 
         private sealed class DocState
@@ -122,6 +128,9 @@ namespace TPArch.Module.Project.Services
 
             /// <summary>Chủ của bản ghi dữ liệu vừa ghi (dictionary mở rộng của đối tượng) — lúc rảnh mới tìm ra đối tượng.</summary>
             public HashSet<ObjectId> Records { get; } = new HashSet<ObjectId>();
+
+            /// <summary>Bản ghi cấp bản vẽ (nằm thẳng trong NOD) vừa ghi — bảng cửa chỉ xét khi đó là bộ kiểu cửa / mẫu ký hiệu cửa / mẫu cos.</summary>
+            public HashSet<ObjectId> NodRecords { get; } = new HashSet<ObjectId>();
 
             /// <summary>Quá nhiều thay đổi — xét mọi bộ.</summary>
             public bool Everything { get; set; }
@@ -142,6 +151,7 @@ namespace TPArch.Module.Project.Services
             {
                 Touched.Clear();
                 Records.Clear();
+                NodRecords.Clear();
                 Everything = false;
             }
         }
@@ -180,6 +190,7 @@ namespace TPArch.Module.Project.Services
                 _states.Remove(db);
                 Pending.Remove(db);
                 PendingDoorTags.Remove(db);
+                PendingDoorBoards.Remove(db);
             }
         }
 
@@ -285,6 +296,10 @@ namespace TPArch.Module.Project.Services
                     else
                     {
                         state.Records.Add(owner);
+                        if (owner == db.NamedObjectsDictionaryId)
+                        {
+                            state.NodRecords.Add(obj.ObjectId); // chỉ so ObjectId, không mở gì (mục 33)
+                        }
                     }
                 }
                 else
@@ -349,6 +364,7 @@ namespace TPArch.Module.Project.Services
                     state.Check = false;
                     Pending.Remove(doc.Database);
                     PendingDoorTags.Remove(doc.Database);
+                    PendingDoorBoards.Remove(doc.Database);
                 }
                 else if (!own && state.Any)
                 {
@@ -399,7 +415,8 @@ namespace TPArch.Module.Project.Services
             || string.Equals(name, ProjectCommandNames.DimSyncAuto, StringComparison.OrdinalIgnoreCase)
             || string.Equals(name, ProjectCommandNames.DimSetEdit, StringComparison.OrdinalIgnoreCase)
             || string.Equals(name, ProjectCommandNames.TagDoor, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(name, ProjectCommandNames.DoorTagEdit, StringComparison.OrdinalIgnoreCase);
+            || string.Equals(name, ProjectCommandNames.DoorTagEdit, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, ProjectCommandNames.DoorBoard, StringComparison.OrdinalIgnoreCase);
 
         private void HookIdle()
         {
@@ -460,6 +477,7 @@ namespace TPArch.Module.Project.Services
         {
             var touched = new HashSet<long>(state.Touched);
             List<ObjectId> records = state.Records.ToList();
+            var nodRecords = new HashSet<ObjectId>(state.NodRecords);
             bool everything = state.Everything;
             state.Clear();
             ProjectService? service = ProjectRuntime.Service;
@@ -470,6 +488,7 @@ namespace TPArch.Module.Project.Services
 
             Database db = doc.Database;
             bool doorTags = false;
+            bool doorBoards = false;
             List<string> need = doc.ReadOnly(tr =>
             {
                 var result = new List<string>();
@@ -479,6 +498,18 @@ namespace TPArch.Module.Project.Services
                     {
                         touched.Add(handle);
                     }
+                }
+
+                bool drawingData = BoardDataChanged(tr, db, nodRecords);
+
+                // Bảng thống kê cửa (B3 "tự theo"): cửa tool vẽ trên tường vừa sửa / bộ kiểu cửa đổi → vẽ lại mục đổi ở cùng lệnh theo sau.
+                try
+                {
+                    doorBoards = (everything || drawingData || touched.Count > 0) && ProjectCommands.DoorBoardsStale(tr, db, everything || drawingData ? null : touched);
+                }
+                catch (System.Exception ex)
+                {
+                    ProjectRuntime.Logger?.Error("Không kiểm được bảng cửa.", ex); // không chặn dim tự theo
                 }
 
                 // Ký hiệu cửa (V8b, câu 3 "chữ tự theo"): cửa tool vẽ trên tường vừa sửa đổi số → cập nhật chữ ở cùng lệnh theo sau.
@@ -508,7 +539,7 @@ namespace TPArch.Module.Project.Services
                 return result;
             });
 
-            if (need.Count > 0 || doorTags)
+            if (need.Count > 0 || doorTags || doorBoards)
             {
                 Pending[db] = need;
                 if (doorTags)
@@ -516,8 +547,33 @@ namespace TPArch.Module.Project.Services
                     PendingDoorTags.Add(db);
                 }
 
+                if (doorBoards)
+                {
+                    PendingDoorBoards.Add(db);
+                }
+
                 EditSync.SendFollowUp(doc, ProjectCommandNames.DimSyncAuto);
             }
+        }
+
+        /// <summary>Bộ kiểu cửa / mẫu ký hiệu cửa / mẫu ký hiệu cos chung vừa ghi (bảng thống kê cửa phụ thuộc). CHỈ ĐỌC NOD.</summary>
+        private static bool BoardDataChanged(Transaction tr, Database db, HashSet<ObjectId> nodRecords)
+        {
+            if (nodRecords.Count == 0)
+            {
+                return false;
+            }
+
+            var nod = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForRead);
+            foreach (string key in new[] { TPArch.Core.Walls.DoorTypeStorage.Key, DoorTagRules.NodKey, LevelAxisMarks.LookKey })
+            {
+                if (nod.Contains(key) && nodRecords.Contains(nod.GetAt(key)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Đối tượng mang bản ghi dữ liệu (đi ngược từ dictionary chứa bản ghi); bản ghi cấp bản vẽ (NOD) → null.</summary>

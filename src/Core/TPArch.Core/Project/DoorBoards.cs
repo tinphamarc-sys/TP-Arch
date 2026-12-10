@@ -1,0 +1,560 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
+using TPArch.Core.Walls;
+
+namespace TPArch.Core.Project
+{
+    /// <summary>Một cửa đã quét vào bảng cửa (B1: chỉ đếm cửa đã quét).</summary>
+    [DataContract]
+    public sealed class DoorBoardEntry
+    {
+        [DataMember(Name = "door", Order = 1)]
+        public string DoorId { get; set; } = string.Empty;
+
+        /// <summary>Handle tường tool chứa cửa; 0 = cửa xref.</summary>
+        [DataMember(Name = "wall", Order = 2, EmitDefaultValue = false)]
+        public long WallHandle { get; set; }
+    }
+
+    /// <summary>Một mục tool đã vẽ của bảng: handle + dấu hình lúc vẽ (đổi = người dùng sửa tay) + dấu nội dung (đổi = phải vẽ lại).</summary>
+    [DataContract]
+    public sealed class DoorBoardItem
+    {
+        [DataMember(Name = "h", Order = 1)]
+        public long Handle { get; set; }
+
+        [DataMember(Name = "shape", Order = 2)]
+        public string Shape { get; set; } = string.Empty;
+
+        [DataMember(Name = "content", Order = 3)]
+        public string Content { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// Bảng cửa dạng hình (spec docs/specs/project/door-board.md): JSON trên khung khổ đầu tiên. Gốc = góc trái dưới khung đầu (toạ độ bản vẽ); các khung kế đặt sang phải.
+    /// </summary>
+    [DataContract]
+    public sealed class DoorBoard
+    {
+        public DoorBoard()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "id", Order = 1)]
+        public string Id { get; set; } = null!;
+
+        /// <summary>Mẫu số tỷ lệ (B5: mặc định 100).</summary>
+        [DataMember(Name = "scale", Order = 2)]
+        public double Scale { get; set; }
+
+        [DataMember(Name = "x", Order = 3)]
+        public double X { get; set; }
+
+        [DataMember(Name = "y", Order = 4)]
+        public double Y { get; set; }
+
+        /// <summary>Số cột tối đa một khung (B5: 3).</summary>
+        [DataMember(Name = "perSheet", Order = 5)]
+        public int PerSheet { get; set; }
+
+        [DataMember(Name = "doors", Order = 6)]
+        public List<DoorBoardEntry> Doors { get; set; } = null!;
+
+        [DataMember(Name = "items", Order = 7)]
+        public Dictionary<string, DoorBoardItem> Items { get; set; } = null!;
+
+        public Vector2 Origin => new Vector2(X, Y);
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Doors ??= new List<DoorBoardEntry>();
+            Items = new Dictionary<string, DoorBoardItem>(Items ?? new Dictionary<string, DoorBoardItem>(), StringComparer.Ordinal);
+            Scale = Scale > 0 ? Scale : DoorBoardRules.DefaultScale;
+            PerSheet = PerSheet > 0 ? PerSheet : DoorBoardRules.DefaultPerSheet;
+        }
+
+        private void SetDefaults()
+        {
+            Id = Guid.NewGuid().ToString("N");
+            Scale = DoorBoardRules.DefaultScale;
+            PerSheet = DoorBoardRules.DefaultPerSheet;
+            Doors = new List<DoorBoardEntry>();
+            Items = new Dictionary<string, DoorBoardItem>(StringComparer.Ordinal);
+        }
+    }
+
+    /// <summary>Số liệu một cửa đã quét (đọc từ bản vẽ).</summary>
+    public sealed class DoorBoardDoor
+    {
+        public string Code { get; set; } = string.Empty;
+
+        /// <summary>Tên loại (B4: mô tả kiểu cửa).</summary>
+        public string Name { get; set; } = string.Empty;
+
+        /// <summary>Cấu tạo (B4: thuộc kiểu cửa).</summary>
+        public string Construction { get; set; } = string.Empty;
+
+        public double Width { get; set; }
+
+        public double Height { get; set; }
+
+        public double Sill { get; set; }
+
+        /// <summary>Bề dày tường chứa cửa (mặt bằng mặc định).</summary>
+        public double Depth { get; set; }
+
+        /// <summary>Mẫu mặt đứng / mặt bằng (spec door-views.md); null = polyline mặc định.</summary>
+        public DoorSample? Elevation { get; set; }
+
+        public DoorSample? Plan { get; set; }
+    }
+
+    /// <summary>Một cột của bảng = một mã cửa.</summary>
+    public sealed class DoorBoardColumn
+    {
+        public DoorBoardDoor Door { get; set; } = new DoorBoardDoor();
+
+        public int Count { get; set; }
+
+        public string Code => Door.Code;
+
+        public bool IsWindow => Door.Sill > DoorBoardRules.WindowSill;
+    }
+
+    public static class DoorBoardPartKinds
+    {
+        public const string Polyline = "pline";
+        public const string Text = "text";
+        public const string Dim = "dim";
+        public const string Tag = "tag";
+        public const string Level = "level";
+        public const string Sample = "sample";
+    }
+
+    /// <summary>Vai trò layer của một mục (lớp Cad đổi sang layer ⚙ Tiêu chuẩn).</summary>
+    public static class DoorBoardRoles
+    {
+        public const string Sheet = "sheet";
+        public const string Grid = "grid";
+        public const string Floor = "floor";
+        public const string Door = "door";
+        public const string Text = "text";
+        public const string Dim = "dim";
+        public const string Tag = "tag";
+        public const string Symbol = "symbol";
+    }
+
+    /// <summary>Một mục cần vẽ của bảng (toạ độ bản vẽ). <see cref="Content"/> = dấu nội dung để chỉ vẽ lại mục đổi (AGENTS mục 33).</summary>
+    public sealed class DoorBoardPart
+    {
+        public string Key { get; set; } = string.Empty;
+
+        public string Kind { get; set; } = DoorBoardPartKinds.Polyline;
+
+        public string Role { get; set; } = DoorBoardRoles.Grid;
+
+        public List<Vector2> Points { get; } = new List<Vector2>();
+
+        public List<double> Bulges { get; } = new List<double>();
+
+        public bool Closed { get; set; }
+
+        public string Text { get; set; } = string.Empty;
+
+        /// <summary>Cao chữ (bản vẽ).</summary>
+        public double Height { get; set; }
+
+        /// <summary>Chữ: căn giữa (true) hay trái-giữa; MText cấu tạo: căn trái-trên (<see cref="TopLeft"/>).</summary>
+        public bool Centered { get; set; }
+
+        public bool TopLeft { get; set; }
+
+        /// <summary>Bề rộng khung chữ nhiều dòng (0 = không xuống dòng).</summary>
+        public double Width { get; set; }
+
+        /// <summary>Dim: điểm đường dim; góc (rad).</summary>
+        public Vector2 DimLine { get; set; }
+
+        public double Rotation { get; set; }
+
+        /// <summary>Ký hiệu cửa / mẫu cửa / ký hiệu cos.</summary>
+        public double Scale { get; set; }
+
+        public DoorTagValues? Values { get; set; }
+
+        public string View { get; set; } = string.Empty;
+
+        public DoorSample? Sample { get; set; }
+
+        public double DoorWidth { get; set; }
+
+        public double DoorHeight { get; set; }
+
+        public string Content => string.Join("|", new[]
+        {
+            Kind, Role, string.Join(";", Points.Select(P)), string.Join(";", Bulges.Select(N)), Closed ? "c" : string.Empty, Text, N(Height), Centered ? "m" : string.Empty,
+            TopLeft ? "t" : string.Empty, N(Width), P(DimLine), N(Rotation), N(Scale),
+            Values is null ? string.Empty : Values.Code + "/" + N(Values.Width) + "/" + N(Values.Height) + "/" + N(Values.Sill),
+            View, Sample is null ? string.Empty : JsonCodec.Serialize(Sample), N(DoorWidth), N(DoorHeight),
+        });
+
+        private static string N(double v) => Math.Round(v, 2).ToString("0.##", CultureInfo.InvariantCulture);
+
+        private static string P(Vector2 p) => N(p.X) + "," + N(p.Y);
+    }
+
+    /// <summary>
+    /// Bảng cửa dạng hình (người dùng chốt 09/12, spec door-board.md B1–B6): cột theo mã, khung A3 polyline, hàng KÍ HIỆU · HÌNH · SỐ LƯỢNG · CẤU TẠO, mặt đứng + mặt bằng + dim,
+    /// nét sàn + ký hiệu cos. Kích thước khung / chữ theo mm giấy × tỷ lệ; hình cửa kích thước thật.
+    /// </summary>
+    public static class DoorBoardRules
+    {
+        public const string DataType = "tpa.doorboard";
+
+        /// <summary>Sổ các khung bảng cửa của bản vẽ (NOD) — ⟳ / tự theo không phải duyệt cả Model.</summary>
+        public const string NodKey = "TPA_DOOR_BOARDS";
+
+        public const string XDataApp = "TPA_DOORBOARD";
+
+        public const double DefaultScale = 100;
+
+        public const int DefaultPerSheet = 3;
+
+        public const double PaperWidth = 420;
+
+        public const double PaperHeight = 297;
+
+        public const double Margin = 10;
+
+        public const double LabelWidth = 22;
+
+        public const double HeadRow = 14;
+
+        public const double CountRow = 7;
+
+        public const double BuildRow = 24;
+
+        public const double LabelText = 2.5;
+
+        public const double BodyText = 2;
+
+        /// <summary>Khoảng hàng dim (mm giấy — quy chuẩn dim mục 30).</summary>
+        public const double DimSpace = 7;
+
+        /// <summary>Khoảng giữa hai khung (mm giấy).</summary>
+        public const double SheetGap = 20;
+
+        /// <summary>Nét sàn ở 55 % chiều cao ô hình, tâm mặt bằng ở 22 % (từ đáy ô).</summary>
+        public const double FloorAt = 0.55;
+
+        public const double PlanAt = 0.22;
+
+        /// <summary>Bậu trên mức này (mm) = cửa sổ (dim bậu + hàng tổng).</summary>
+        public const double WindowSill = 1;
+
+        public const double DefaultDepth = 200;
+
+        public const string FloorName = "SÀN HOÀN THIỆN";
+
+        public const string FloorLevel = "±0.000";
+
+        public static readonly EnvelopeSerializer<DoorBoard> Boards = new EnvelopeSerializer<DoorBoard>(DataType, 1);
+
+        public static bool IsBoard(DataEnvelope? envelope) => envelope != null && envelope.Type == DataType;
+
+        /// <summary>"02 BỘ".</summary>
+        public static string CountText(int count) => count.ToString("00", CultureInfo.InvariantCulture) + " BỘ";
+
+        /// <summary>Tên loại hiện trong bảng (B4): mô tả kiểu, trống → CỬA ĐI / CỬA SỔ.</summary>
+        public static string NameText(DoorBoardColumn column)
+        {
+            string name = (column.Door.Name ?? string.Empty).Trim();
+            return (name.Length > 0 ? name : column.IsWindow ? "Cửa sổ" : "Cửa đi").ToUpperInvariant();
+        }
+
+        /// <summary>Cột theo mã (B1): mỗi mã một cột, số lượng = số cửa đã quét mang mã đó; số liệu hình lấy theo cửa đầu tiên của mã; xếp theo chữ rồi số tự nhiên.</summary>
+        public static List<DoorBoardColumn> Columns(IEnumerable<DoorBoardDoor> doors)
+        {
+            var result = new List<DoorBoardColumn>();
+            foreach (IGrouping<string, DoorBoardDoor> group in (doors ?? Enumerable.Empty<DoorBoardDoor>()).Where(d => d != null)
+                .GroupBy(d => (d.Code ?? string.Empty).Trim(), StringComparer.OrdinalIgnoreCase))
+            {
+                result.Add(new DoorBoardColumn { Door = group.First(), Count = group.Count() });
+            }
+
+            return result.OrderBy(c => c.Code, NaturalComparer.Instance).ToList();
+        }
+
+        /// <summary>Số khung cần cho <paramref name="columns"/> cột.</summary>
+        public static int Sheets(int columns, int perSheet) => Math.Max(1, (int)Math.Ceiling(columns / (double)Math.Max(1, perSheet)));
+
+        /// <summary>Mọi mục cần vẽ của bảng, khóa ổn định theo khung / mã cửa (vẽ lại chỉ mục đổi).</summary>
+        public static List<DoorBoardPart> Layout(IReadOnlyList<DoorBoardColumn> columns, double scale, Vector2 origin, int perSheet, double tagRadius = DoorTagRules.Radius)
+        {
+            double k = scale > 0 ? scale : DefaultScale;
+            int per = Math.Max(1, perSheet);
+            var parts = new List<DoorBoardPart>();
+            int sheets = Sheets(columns.Count, per);
+            for (int s = 0; s < sheets; s++)
+            {
+                Vector2 o = origin + new Vector2(s * (PaperWidth + SheetGap) * k, 0);
+                Vector2 W(double x, double y) => o + new Vector2(x * k, y * k);
+                List<DoorBoardColumn> here = columns.Skip(s * per).Take(per).ToList();
+                string sk = "s" + s.ToString(CultureInfo.InvariantCulture) + "/";
+
+                parts.Add(Rect(sk + "frame", DoorBoardRoles.Sheet, W(0, 0), W(PaperWidth, PaperHeight)));
+
+                double colWidth = (PaperWidth - (2 * Margin) - LabelWidth) / per;
+                double tableWidth = LabelWidth + (Math.Max(1, here.Count) * colWidth);
+                double x0 = (PaperWidth - tableWidth) / 2;
+                double x1 = x0 + tableWidth;
+                double yTop = PaperHeight - Margin;
+                double yBottom = Margin;
+                double yHead = yTop - HeadRow;
+                double yBuild = yBottom + BuildRow;
+                double yCount = yBuild + CountRow;
+                parts.Add(Rect(sk + "table", DoorBoardRoles.Grid, W(x0, yBottom), W(x1, yTop)));
+                parts.Add(Line(sk + "row-head", DoorBoardRoles.Grid, W(x0, yHead), W(x1, yHead)));
+                parts.Add(Line(sk + "row-count", DoorBoardRoles.Grid, W(x0, yCount), W(x1, yCount)));
+                parts.Add(Line(sk + "row-build", DoorBoardRoles.Grid, W(x0, yBuild), W(x1, yBuild)));
+                for (int c = 0; c < Math.Max(1, here.Count); c++)
+                {
+                    double x = x0 + LabelWidth + (c * colWidth);
+                    parts.Add(Line(sk + "col-" + c.ToString(CultureInfo.InvariantCulture), DoorBoardRoles.Grid, W(x, yBottom), W(x, yTop)));
+                }
+
+                parts.Add(Label(sk + "label-head", "KÍ HIỆU", W(x0 + 2, (yHead + yTop) / 2), k));
+                parts.Add(Label(sk + "label-count", "SỐ LƯỢNG", W(x0 + 2, (yCount + yBuild) / 2), k));
+                parts.Add(Label(sk + "label-build", "CẤU TẠO", W(x0 + 2, (yBuild + yBottom) / 2), k));
+
+                double pictureHeight = yHead - yCount;
+                double yFloor = yCount + (FloorAt * pictureHeight);
+                double yPlan = yCount + (PlanAt * pictureHeight);
+                parts.Add(Line(sk + "floor", DoorBoardRoles.Floor, W(x0, yFloor), W(x1, yFloor)));
+                parts.Add(new DoorBoardPart
+                {
+                    Key = sk + "level", Kind = DoorBoardPartKinds.Level, Role = DoorBoardRoles.Symbol, Scale = k, Text = FloorLevel,
+                    Points = { W(x0 + LabelWidth + 3, yFloor) }, // trong cột cửa đầu: chữ tên không đè đường kẻ cột nhãn
+                });
+
+                for (int c = 0; c < here.Count; c++)
+                {
+                    DoorBoardColumn column = here[c];
+                    string ck = "d/" + column.Code + "/";
+                    double cx0 = x0 + LabelWidth + (c * colWidth);
+                    double centerX = cx0 + (colWidth / 2);
+                    DoorBoardDoor door = column.Door;
+
+                    parts.Add(new DoorBoardPart
+                    {
+                        Key = ck + "tag", Kind = DoorBoardPartKinds.Tag, Role = DoorBoardRoles.Tag, Scale = k,
+                        Values = new DoorTagValues(door.Code, door.Width, door.Height, door.Sill), Points = { W(cx0 + 2 + tagRadius, (yHead + yTop) / 2) },
+                    });
+                    parts.Add(new DoorBoardPart
+                    {
+                        Key = ck + "name", Kind = DoorBoardPartKinds.Text, Role = DoorBoardRoles.Text, Text = NameText(column), Height = BodyText * k,
+                        Points = { W(cx0 + 4 + (2 * tagRadius), (yHead + yTop) / 2) },
+                    });
+                    parts.Add(new DoorBoardPart
+                    {
+                        Key = ck + "count", Kind = DoorBoardPartKinds.Text, Role = DoorBoardRoles.Text, Text = CountText(column.Count), Height = BodyText * k,
+                        Points = { W(cx0 + 2, (yCount + yBuild) / 2) },
+                    });
+                    if (!string.IsNullOrWhiteSpace(door.Construction))
+                    {
+                        parts.Add(new DoorBoardPart
+                        {
+                            Key = ck + "build", Kind = DoorBoardPartKinds.Text, Role = DoorBoardRoles.Text, Text = door.Construction.Trim().ToUpperInvariant(), Height = BodyText * k,
+                            TopLeft = true, Width = (colWidth - 4) * k, Points = { W(cx0 + 2, yBuild - 2) },
+                        });
+                    }
+
+                    Vector2 floor = W(centerX, yFloor);
+                    Vector2 plan = W(centerX, yPlan);
+                    parts.AddRange(Elevation(ck, column, floor, k));
+                    parts.AddRange(PlanView(ck, column, plan, k));
+                }
+            }
+
+            return parts;
+        }
+
+        /// <summary>Mặt đứng (B2 + B6): mẫu MD hoặc polyline kín ô cửa đứng trên sàn (cửa sổ từ bậu); dim rộng dưới sàn, dim cao bên trái (cửa sổ: bậu + cao, hàng tổng).</summary>
+        public static List<DoorBoardPart> Elevation(string key, DoorBoardColumn column, Vector2 floorCenter, double k)
+        {
+            DoorBoardDoor door = column.Door;
+            double w = Math.Max(1, door.Width);
+            double h = Math.Max(1, door.Height);
+            double sill = column.IsWindow ? door.Sill : 0;
+            double left = floorCenter.X - (w / 2);
+            double right = floorCenter.X + (w / 2);
+            double floor = floorCenter.Y;
+            double bottom = floor + sill;
+            double top = bottom + h;
+            var parts = new List<DoorBoardPart>();
+            if (door.Elevation != null)
+            {
+                parts.Add(new DoorBoardPart
+                {
+                    Key = key + "md", Kind = DoorBoardPartKinds.Sample, Role = DoorBoardRoles.Door, View = DoorViewKind.Elevation, Sample = door.Elevation, DoorWidth = w, DoorHeight = h,
+                    Points = { new Vector2(left, bottom) }, Scale = k,
+                });
+            }
+            else
+            {
+                parts.Add(Rect(key + "md", DoorBoardRoles.Door, new Vector2(left, bottom), new Vector2(right, top)));
+            }
+
+            double space = DimSpace * k;
+            parts.Add(Dim(key + "dim-w", new Vector2(left, floor), new Vector2(right, floor), new Vector2(left, floor - space), 0));
+            if (sill > 0)
+            {
+                parts.Add(Dim(key + "dim-sill", new Vector2(left, floor), new Vector2(left, bottom), new Vector2(left - space, floor), Math.PI / 2));
+                parts.Add(Dim(key + "dim-h", new Vector2(left, bottom), new Vector2(left, top), new Vector2(left - space, bottom), Math.PI / 2));
+                parts.Add(Dim(key + "dim-total", new Vector2(left, floor), new Vector2(left, top), new Vector2(left - (2 * space), floor), Math.PI / 2));
+            }
+            else
+            {
+                parts.Add(Dim(key + "dim-h", new Vector2(left, bottom), new Vector2(left, top), new Vector2(left - space, bottom), Math.PI / 2));
+            }
+
+            return parts;
+        }
+
+        /// <summary>
+        /// Mặt bằng (B2 + B6): dải tường dày bằng tường chứa cửa, tâm ở <paramref name="center"/>; mẫu MB (gốc mẫu = góc bản lề trên mặt tường phía mở, Y ra phía mở — spec
+        /// door-views.md) đặt ở mép trên dải, hoặc polyline mặc định (ô tường + cánh mở / kính); dim rộng bên dưới.
+        /// </summary>
+        public static List<DoorBoardPart> PlanView(string key, DoorBoardColumn column, Vector2 center, double k)
+        {
+            DoorBoardDoor door = column.Door;
+            double w = Math.Max(1, door.Width);
+            DoorSample? sample = door.Plan;
+            double depth = door.Depth > 0 ? door.Depth : DefaultDepth;
+            double left = center.X - (w / 2);
+            double right = center.X + (w / 2);
+            double bottom = center.Y - (depth / 2);
+            double top = center.Y + (depth / 2);
+            var parts = new List<DoorBoardPart>();
+            if (sample != null)
+            {
+                parts.Add(new DoorBoardPart
+                {
+                    Key = key + "mb", Kind = DoorBoardPartKinds.Sample, Role = DoorBoardRoles.Door, View = DoorViewKind.Plan, Sample = sample, DoorWidth = w, DoorHeight = sample.Height,
+                    Points = { new Vector2(left, top) }, Scale = k,
+                });
+            }
+            else
+            {
+                parts.Add(Rect(key + "mb", DoorBoardRoles.Door, new Vector2(left, bottom), new Vector2(right, top)));
+                if (column.IsWindow)
+                {
+                    parts.Add(Line(key + "mb-glass", DoorBoardRoles.Door, new Vector2(left, center.Y), new Vector2(right, center.Y)));
+                }
+                else
+                {
+                    // Cánh mở 90° một polyline: bản lề góc trái trên → đầu cánh → cung về mép phải.
+                    var leaf = new DoorBoardPart { Key = key + "mb-leaf", Kind = DoorBoardPartKinds.Polyline, Role = DoorBoardRoles.Door };
+                    leaf.Points.Add(new Vector2(left, top));
+                    leaf.Points.Add(new Vector2(left, top + w));
+                    leaf.Points.Add(new Vector2(right, top));
+                    leaf.Bulges.Add(0);
+                    leaf.Bulges.Add(-Math.Tan(Math.PI / 8));
+                    leaf.Bulges.Add(0);
+                    parts.Add(leaf);
+                }
+            }
+
+            parts.Add(Dim(key + "dim-p", new Vector2(left, bottom), new Vector2(right, bottom), new Vector2(left, bottom - (DimSpace * k)), 0));
+            return parts;
+        }
+
+        private static DoorBoardPart Rect(string key, string role, Vector2 a, Vector2 b)
+        {
+            var part = new DoorBoardPart { Key = key, Kind = DoorBoardPartKinds.Polyline, Role = role, Closed = true };
+            part.Points.AddRange(new[] { a, new Vector2(b.X, a.Y), b, new Vector2(a.X, b.Y) });
+            return part;
+        }
+
+        private static DoorBoardPart Line(string key, string role, Vector2 a, Vector2 b)
+        {
+            var part = new DoorBoardPart { Key = key, Kind = DoorBoardPartKinds.Polyline, Role = role };
+            part.Points.Add(a);
+            part.Points.Add(b);
+            return part;
+        }
+
+        private static DoorBoardPart Label(string key, string text, Vector2 at, double k) => new DoorBoardPart
+        {
+            Key = key, Kind = DoorBoardPartKinds.Text, Role = DoorBoardRoles.Text, Text = text, Height = LabelText * k, Points = { at },
+        };
+
+        private static DoorBoardPart Dim(string key, Vector2 a, Vector2 b, Vector2 line, double rotation)
+        {
+            var part = new DoorBoardPart { Key = key, Kind = DoorBoardPartKinds.Dim, Role = DoorBoardRoles.Dim, DimLine = line, Rotation = rotation };
+            part.Points.Add(a);
+            part.Points.Add(b);
+            return part;
+        }
+
+        /// <summary>So mã kiểu D1 &lt; D2 &lt; D10 &lt; S1.</summary>
+        private sealed class NaturalComparer : IComparer<string>
+        {
+            public static readonly NaturalComparer Instance = new NaturalComparer();
+
+            public int Compare(string? x, string? y)
+            {
+                string a = x ?? string.Empty;
+                string b = y ?? string.Empty;
+                int i = 0;
+                int j = 0;
+                while (i < a.Length && j < b.Length)
+                {
+                    if (char.IsDigit(a[i]) && char.IsDigit(b[j]))
+                    {
+                        int si = i;
+                        int sj = j;
+                        while (i < a.Length && char.IsDigit(a[i]))
+                        {
+                            i++;
+                        }
+
+                        while (j < b.Length && char.IsDigit(b[j]))
+                        {
+                            j++;
+                        }
+
+                        int byNumber = decimal.Parse(a.Substring(si, i - si), CultureInfo.InvariantCulture).CompareTo(decimal.Parse(b.Substring(sj, j - sj), CultureInfo.InvariantCulture));
+                        if (byNumber != 0)
+                        {
+                            return byNumber;
+                        }
+
+                        continue;
+                    }
+
+                    int byChar = char.ToUpperInvariant(a[i]).CompareTo(char.ToUpperInvariant(b[j]));
+                    if (byChar != 0)
+                    {
+                        return byChar;
+                    }
+
+                    i++;
+                    j++;
+                }
+
+                return (a.Length - i).CompareTo(b.Length - j);
+            }
+        }
+    }
+}
