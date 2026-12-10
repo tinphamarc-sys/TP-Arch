@@ -75,3 +75,10 @@ hướng mở đang thưa; mini panel cửa có phần mở rộng đề xuất 
   `DoorBoardService.FollowSheets` (từng khung: khung lệch + đa số mục khung lệch cùng vectơ → độ dời riêng); `FollowMove` chỉ khi mọi khung cùng dời. Dấu nội dung tính ở gốc 0,
   không cộng độ dời → dời không làm "đổi nội dung" (mục 33).
 - Test 2175 (+1). Build 2021 + 2025. AI thử k13: dời khung 2 −300000 → chữ D104–D106 ở y −368215, khung 1 / 3 giữ −68215; dời cả bảng +100000 → mọi chữ v2 theo.
+
+## Lượt 6 (11/12, ảnh: "đổi cửa trong minitab rồi nhưng trong bảng không thay đổi" — mẫu mặt đứng D102 xref)
+
+- Đọc code: mini panel cửa xref → `ApplyXrefDoors` → `SyncDoorBoards` → `Render`; bảng đọc cửa xref đã áp sửa chờ ghi (`XrefModels.Read` + `XrefDoorEdits.Apply`) → có mẫu. Mục "md"
+  của D102 đổi nội dung nhưng hình hiện tại lệch vân tay (khung đã dời mà bảng không theo — lỗi lượt 5) → coi là sửa tay, giữ hình chữ nhật cũ. Cùng gốc lượt 5.
+- Thêm: chữ / hình bản cũ vẽ ở gốc cũ sau khi người dùng đã dời (lạc chỗ) → khi ghim khung / bảng, mục còn đúng chỗ tool vẽ ở gốc cũ được dời theo (`DoorBoardService.Pin`).
+- AI thử k14: dời khung 1 nhưng chừa chữ cấu tạo → đổi cấu tạo → ⟳: D101–D103 về khung mới với nội dung mới, khung khác giữ.

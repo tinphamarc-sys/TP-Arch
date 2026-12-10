@@ -340,6 +340,7 @@ namespace TPArch.Module.Project.Services
             }
 
             var moved = new List<(DoorBoardItem Item, Entity Entity)>();
+            var left = new List<(DoorBoardItem Item, Entity Entity)>();
             int alive = 0;
             foreach (DoorBoardItem item in board.Items.Values)
             {
@@ -349,6 +350,10 @@ namespace TPArch.Module.Project.Services
                     if (Shape(entity, shift) == item.Shape)
                     {
                         moved.Add((item, entity));
+                    }
+                    else if (Shape(entity, Vector2.Zero) == item.Shape)
+                    {
+                        left.Add((item, entity));
                     }
                 }
             }
@@ -360,9 +365,25 @@ namespace TPArch.Module.Project.Services
 
             board.X += shift.X;
             board.Y += shift.Y;
+            Pin(tr, moved, left, shift);
+        }
+
+        /// <summary>
+        /// Ghim mục theo chỗ mới của bảng / khung: mục đã dời cùng → vân tay mới; mục còn ĐÚNG chỗ tool vẽ ở gốc cũ (bản trước vẽ sau khi người dùng đã dời — vd. chữ cấu tạo nằm chỗ
+        /// ban đầu, 11/12) → dời theo khung (người dùng chưa đụng tới nó), vân tay mới.
+        /// </summary>
+        private static void Pin(Transaction tr, List<(DoorBoardItem Item, Entity Entity)> moved, List<(DoorBoardItem Item, Entity Entity)> left, Vector2 shift)
+        {
             foreach ((DoorBoardItem item, Entity entity) in moved)
             {
                 item.Shape = Shape(entity, Vector2.Zero);
+            }
+
+            foreach ((DoorBoardItem item, Entity entity) in left)
+            {
+                var write = (Entity)tr.GetObject(entity.ObjectId, OpenMode.ForWrite, false, true);
+                write.TransformBy(Matrix3d.Displacement(new Vector3d(shift.X, shift.Y, 0)));
+                item.Shape = Shape(write, Vector2.Zero);
             }
         }
 
@@ -390,6 +411,7 @@ namespace TPArch.Module.Project.Services
                 }
 
                 var moved = new List<(DoorBoardItem Item, Entity Entity)>();
+                var left = new List<(DoorBoardItem Item, Entity Entity)>();
                 int alive = 0;
                 foreach (DoorBoardPart part in parts.Where(p => p.Sheet == sheet))
                 {
@@ -400,6 +422,10 @@ namespace TPArch.Module.Project.Services
                         {
                             moved.Add((item, entity));
                         }
+                        else if (Shape(entity, Vector2.Zero) == item.Shape)
+                        {
+                            left.Add((item, entity));
+                        }
                     }
                 }
 
@@ -409,10 +435,7 @@ namespace TPArch.Module.Project.Services
                 }
 
                 board.AddShift(sheet, shift);
-                foreach ((DoorBoardItem item, Entity entity) in moved)
-                {
-                    item.Shape = Shape(entity, Vector2.Zero);
-                }
+                Pin(tr, moved, left, shift);
             }
         }
 
