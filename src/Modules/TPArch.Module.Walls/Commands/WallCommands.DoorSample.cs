@@ -95,7 +95,7 @@ namespace TPArch.Module.Walls.Commands
                         }
                         else if (request.Placement != null)
                         {
-                            style.DepthPlacement = DoorDepthPlacement.Normalize(request.Placement);
+                            DoorSamples.Place(style, request.Placement); // bỏ khoảng trống mẫu → Phía mở sát mặt (10/12)
                         }
                         else if (request.Transform != null)
                         {
@@ -130,6 +130,11 @@ namespace TPArch.Module.Walls.Commands
                         {
                             o.Style ??= new OpeningStyle();
                             Apply(o.Style);
+                            if (request.Placement != null && each == item && o.Id == openingId)
+                            {
+                                o.Depth = null; // bấm nút vị trí trên cửa đã dời tay → về đúng nút (10/12)
+                            }
+
                             count++;
                         }
 
@@ -156,6 +161,11 @@ namespace TPArch.Module.Walls.Commands
 
                         door.Opening.Style ??= new OpeningStyle();
                         Apply(door.Opening.Style);
+                        if (request.Placement != null && id == freeId)
+                        {
+                            door.Opening.Depth = null;
+                        }
+
                         var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                         r.RenderFreeDoor(reference.OwnerId, door, reference, Vector2.Zero, 0);
                         updated++;

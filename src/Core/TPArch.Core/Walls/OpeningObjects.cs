@@ -61,6 +61,14 @@ namespace TPArch.Core.Walls
 
         public List<ArcData> Arcs { get; } = new List<ArcData>();
 
+        /// <summary>Chỉ số nét ĐỨT trong <see cref="Lines"/> / <see cref="Arcs"/> (nét khuất của mẫu — cung mở cửa nét đứt như bảng thống kê cửa, 10/12).</summary>
+        public HashSet<int> HiddenLines { get; } = new HashSet<int>();
+
+        public HashSet<int> HiddenArcs { get; } = new HashSet<int>();
+
+        /// <summary>Tỷ lệ kiểu nét của nét đứt (<see cref="DoorSamples.SwingLinetypeScale"/> theo tỷ lệ bản vẽ) — vào tên block khi có nét đứt.</summary>
+        public double DashScale { get; set; }
+
         /// <summary>Block model thư viện (nếu có), đã quy về toạ độ cục bộ.</summary>
         public BlockPlacement? Block { get; set; }
     }
@@ -117,6 +125,9 @@ namespace TPArch.Core.Walls
                 local.Arcs.Add(new ArcData(L(arc.Center), arc.Radius, arc.StartAngle - angle, arc.EndAngle - angle));
             }
 
+            local.HiddenLines.UnionWith(symbol.HiddenLines);
+            local.HiddenArcs.UnionWith(symbol.HiddenArcs);
+
             if (symbol.Block != null)
             {
                 BlockPlacement b = symbol.Block;
@@ -154,6 +165,24 @@ namespace TPArch.Core.Walls
                 Num(arc.Radius);
                 Num(Math.Round(arc.StartAngle, 4) * 1000);
                 Num(Math.Round(arc.EndAngle, 4) * 1000);
+            }
+
+            if (symbol.HiddenLines.Count > 0 || symbol.HiddenArcs.Count > 0)
+            {
+                // Nét đứt (cung mở cửa nét đứt — 10/12): cùng hình mà nét liền / đứt khác → block khác.
+                key.Append("|h");
+                foreach (int i in symbol.HiddenLines.OrderBy(i => i))
+                {
+                    key.Append('l').Append(i.ToString(CultureInfo.InvariantCulture));
+                }
+
+                foreach (int i in symbol.HiddenArcs.OrderBy(i => i))
+                {
+                    key.Append('a').Append(i.ToString(CultureInfo.InvariantCulture));
+                }
+
+                key.Append(';');
+                Num(symbol.DashScale);
             }
 
             if (symbol.Block != null)
@@ -219,6 +248,12 @@ namespace TPArch.Core.Walls
         public List<string> Notes { get; } = new List<string>();
 
         public bool Ok => Errors.Count == 0;
+
+        /// <summary>Người dùng dời cửa ra HẲN ngoài bề dày tường (10/12): dữ liệu tường không đổi; người gọi gỡ cửa khỏi tường, dựng cửa tự do dời <see cref="Moved"/> từ chỗ cũ.</summary>
+        public bool Detached { get; set; }
+
+        /// <summary>Véc-tơ người dùng dời block cửa (toạ độ bản vẽ) — khi <see cref="Detached"/>.</summary>
+        public Vector2 Moved { get; set; }
     }
 
     /// <summary>
@@ -326,17 +361,27 @@ namespace TPArch.Core.Walls
                 }
             }
 
-            // 2. Dời: chiếu điểm neo mới lên đường vẽ → station.
+            // 2. Dời: chiếu điểm neo mới lên đường vẽ → station; phần dời NGANG giữ đúng chỗ người dùng đặt (10/12 — "tôi cấm tool ngăn cản thao tác tự do", AGENTS mục 29):
+            //    thân cửa còn chạm bề dày tường → chỗ trong tường (WallOpening.Depth); ra hẳn ngoài tường → rời tường (người gọi đổi thành cửa tự do ở đúng chỗ đó).
             if (list.Any(f => f.Field == ChangeFields.Position))
             {
                 double station = frame.Project(new Vector2(after.X, after.Y), out double side);
-                if (Math.Abs(side - wall.CenterOffset) > (wall.Thickness / 2) + Math.Max(work.Width, 300))
+                frame.Project(new Vector2(before.X, before.Y), out double sideBefore);
+                double into = (opening.Swing == OpeningSwing.Right ? 1 : -1) * (side - sideBefore); // phía mở = mặt trái (pháp tuyến +) khi mở sang trái
+                if (Math.Abs(into) < OpeningDepth.MinMove)
                 {
-                    result.Errors.Add("Cửa bị dời ra khỏi tường — dời lại vào tường hoặc đặt lại bằng tool.");
+                    work.Station = station;
+                }
+                else if (OpeningDepth.TryMove(opening, wall.Thickness, into, out double depth))
+                {
+                    work.Station = station;
+                    work.Depth = depth;
                 }
                 else
                 {
-                    work.Station = station;
+                    result.Detached = true;
+                    result.Moved = new Vector2(after.X - before.X, after.Y - before.Y);
+                    result.Errors.Add("Cửa được dời ra khỏi tường.");
                 }
             }
 
@@ -467,7 +512,8 @@ namespace TPArch.Core.Walls
             bool changed = from.TypeId != to.TypeId || from.DoorTypeId != to.DoorTypeId || from.Symbol != to.Symbol
                 || Math.Abs(from.Width - to.Width) > 1e-6 || Math.Abs(from.Height - to.Height) > 1e-6
                 || Math.Abs(from.SillHeight - to.SillHeight) > 1e-6 || Math.Abs(from.Station - to.Station) > 1e-6
-                || from.Hinge != to.Hinge || from.Swing != to.Swing;
+                || from.Hinge != to.Hinge || from.Swing != to.Swing || from.Depth != to.Depth;
+            to.Depth = from.Depth;
             to.TypeId = from.TypeId;
             to.DoorTypeId = from.DoorTypeId;
             to.Name = from.Name;

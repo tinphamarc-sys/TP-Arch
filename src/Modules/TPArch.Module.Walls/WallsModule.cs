@@ -39,6 +39,7 @@ namespace TPArch.Module.Walls
         {
             WallsRuntime.Logger = host.Logger;
             WallsRuntime.Host = host;
+            TPArch.UI.QuickPanel.DoorBuildEditor.LoadBuiltIn(host.PluginDirectory); // mẫu cấu tạo có sẵn (standards/door-builds.json)
             ISettingsService? settings = host.GetService<ISettingsService>();
             if (settings is null)
             {

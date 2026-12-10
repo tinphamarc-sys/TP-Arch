@@ -42,18 +42,25 @@ namespace TPArch.Core.Project
 
         public const double CircleLineEnd = 11.689;
 
-        /// <summary>Mặt cắt: tam giác ngược (mũi tại điểm đo) cao / nửa rộng, vạch cos ở cao <see cref="TriangleLine"/>, gạch đứng tới <see cref="TriangleStem"/>, vạch cao độ ngắn ±.</summary>
+        /// <summary>
+        /// Mặt cắt: tam giác ngược (mũi tại điểm đo) cao / nửa rộng, vạch cos ở cao <see cref="TriangleLine"/>, gạch đứng tới <see cref="TriangleStem"/>, vạch cao độ ngắn ±. Vạch cos
+        /// + gạch đứng nâng theo mẫu người dùng sửa (10/12, ảnh block COS / TEN: "chỉnh model ký hiệu tương tự hình 1"): tên NẰM GIỮA vạch cos và mũi — không chạm nét cao độ đi qua
+        /// mũi (nét sàn, trục cos); trước 2,778 / 6,046, tên thòng dưới mũi 0,39.
+        /// </summary>
         public const double TriangleHeight = 1.634;
 
         public const double TriangleHalf = 2.451;
 
-        public const double TriangleLine = 2.778;
+        public const double TriangleLine = 4.0;
 
         public const double TriangleLineEnd = 12.053;
 
-        public const double TriangleStem = 6.046;
+        public const double TriangleStem = 7.25;
 
         public const double TriangleLevelTick = 1.225;
+
+        /// <summary>Chân chữ tên (TEN) của mẫu tam giác: trên mũi 0,55 — chữ 2,5 đỉnh ở 3,05, dưới vạch cos 0,95 (10/12).</summary>
+        public const double TriangleNameBase = 0.55;
 
         public static IReadOnlyList<string> All { get; } = new[] { Triangle, Circle };
 
@@ -88,7 +95,7 @@ namespace TPArch.Core.Project
             else
             {
                 // level_sec1 (Scale 1,736 ở 1/25): tam giác ngược mũi tại điểm đo (cao 1,634, rộng 4,902), tô xám nửa trái; vạch cao độ ngắn ±1,225; gạch đứng từ mũi lên
-                // 6,046; vạch cos y = 2,778 từ −2,451 → 12,053; cos (3,24; 3,76) trên vạch, tên (3,24; −0,39) dưới vạch cos.
+                // 7,25; vạch cos y = 4,0 từ −2,451 → 12,053; cos (3,24; 5,0) trên vạch, tên (3,24; 0,55) giữa vạch cos và mũi (10/12 — mẫu người dùng sửa).
                 double h = TriangleHeight;
                 double w = TriangleHalf;
                 symbol.Lines.Add(new Segment2(Vector2.Zero, P(w, h)));
@@ -98,8 +105,8 @@ namespace TPArch.Core.Project
                 symbol.Lines.Add(new Segment2(Vector2.Zero, new Vector2(0, TriangleStem)));
                 symbol.Lines.Add(new Segment2(P(-TriangleLevelTick, 0), P(TriangleLevelTick, 0)));
                 symbol.Lines.Add(new Segment2(P(-w, TriangleLine), P(TriangleLineEnd, TriangleLine)));
-                cosAt = P(3.24, 3.76);
-                nameAt = P(3.24, -0.39);
+                cosAt = P(3.24, TriangleLine + 1.0);
+                nameAt = P(3.24, TriangleNameBase);
             }
 
             symbol.Attributes.Add(new DeployAttribute(CosTag, "Cao độ", cos, cosAt, CosTextPaper, centered: false, widthFactor: TextWidthFactor, textStyle: "Arial")

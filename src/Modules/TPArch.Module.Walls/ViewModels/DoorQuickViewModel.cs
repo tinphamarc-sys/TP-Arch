@@ -8,6 +8,7 @@ using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.Services;
 using TPArch.UI.Mvvm;
+using TPArch.UI.QuickPanel;
 
 namespace TPArch.Module.Walls.ViewModels
 {
@@ -60,6 +61,7 @@ namespace TPArch.Module.Walls.ViewModels
 
         public DoorQuickViewModel()
         {
+            Build.Committed += (_, text) => Raise(new DoorQuickPatch { Construction = text });
             FlipHingeCommand = new RelayCommand(() => Raise(new DoorQuickPatch { FlipHinge = true }), () => _isEdit);
             FlipSwingCommand = new RelayCommand(() => Raise(new DoorQuickPatch { FlipSwing = true }), () => _isEdit);
             DeleteCommand = new RelayCommand(() => Raise(new DoorQuickPatch { Delete = true }), () => _isEdit);
@@ -193,24 +195,36 @@ namespace TPArch.Module.Walls.ViewModels
 
         public bool NoSectionSample => SectionSample is null;
 
-        /// <summary>Vị trí mẫu trong bề dày tường (câu 5).</summary>
+        /// <summary>
+        /// Vị trí mẫu trong bề dày tường (câu 5). Cửa người dùng đã dời tay trong tường (<see cref="WallOpening.Depth"/>, 10/12) hoặc mẫu còn giữ khoảng trống như lúc lấy (cửa đối tác
+        /// chuẩn hóa — đúng chỗ gốc) → không nút nào sáng; bấm nút = về đúng nút.
+        /// </summary>
         public bool PlaceOpen
         {
-            get => DoorDepthPlacement.Normalize(_style.DepthPlacement) == DoorDepthPlacement.Open;
+            get => AtButton && DoorDepthPlacement.Normalize(_style.DepthPlacement) == DoorDepthPlacement.Open;
             set => SetPlacement(value, DoorDepthPlacement.Open);
         }
 
         public bool PlaceCenter
         {
-            get => _style.DepthPlacement == DoorDepthPlacement.Center;
+            get => AtButton && _style.DepthPlacement == DoorDepthPlacement.Center;
             set => SetPlacement(value, DoorDepthPlacement.Center);
         }
 
         public bool PlaceOther
         {
-            get => _style.DepthPlacement == DoorDepthPlacement.Other;
+            get => AtButton && _style.DepthPlacement == DoorDepthPlacement.Other;
             set => SetPlacement(value, DoorDepthPlacement.Other);
         }
+
+        /// <summary>Hàng "Trong tường": chỉ khi sửa cửa CÓ mẫu mặt bằng — ký hiệu tham số choán đủ bề dày tường, nút không dời được (10/12); dời tay (MOVE) vẫn dời mọi cửa.</summary>
+        public bool ShowPlacement => _isEdit && HasPlanSample;
+
+        /// <summary>Cửa đang đứng đúng một nút: chưa dời tay, mẫu mặt bằng không còn khoảng trống tới mặt tường phía mở (Phía mở mặc định = như mẫu).</summary>
+        private bool AtButton => _handDepth is null && !(PlanSample is DoorSample plan && DoorSamples.PlanBody(plan.Shapes).Top > 0.5);
+
+        /// <summary>Chỗ trong tường do người dùng dời tay (mm từ mặt phía mở); null = theo nút.</summary>
+        private double? _handDepth;
 
         public ObservableCollection<DoorTypeItem> Types { get; } = new ObservableCollection<DoorTypeItem>();
 
@@ -233,6 +247,8 @@ namespace TPArch.Module.Walls.ViewModels
             {
                 if (SetProperty(ref _isEdit, value))
                 {
+                    OnPropertyChanged(nameof(HasBuild));
+                    OnPropertyChanged(nameof(ShowPlacement));
                     RelayCommand.RaiseCanExecuteChanged();
                 }
             }
@@ -313,13 +329,14 @@ namespace TPArch.Module.Walls.ViewModels
         public ICommand TypesCommand { get; }
 
         internal void Load(bool isEdit, IEnumerable<DoorType> types, string typeId, string info, bool showJambCoat = false, bool jambCoat = true, bool lintelTop = true, bool lintelBottom = false,
-            OpeningStyle? style = null)
+            OpeningStyle? style = null, double? depth = null)
         {
             _loading = true;
             try
             {
                 _style = style?.Clone() ?? new OpeningStyle();
-                foreach (string property in new[] { nameof(PlanSample), nameof(ElevationSample), nameof(SectionSample), nameof(HasPlanSample), nameof(HasElevationSample),
+                _handDepth = depth;
+                foreach (string property in new[] { nameof(PlanSample), nameof(ElevationSample), nameof(SectionSample), nameof(HasPlanSample), nameof(ShowPlacement), nameof(HasElevationSample),
                     nameof(HasSectionSample), nameof(NoPlanSample), nameof(NoElevationSample), nameof(NoSectionSample), nameof(PlaceOpen), nameof(PlaceCenter), nameof(PlaceOther), nameof(CanSaveSample) })
                 {
                     OnPropertyChanged(property);
@@ -353,17 +370,34 @@ namespace TPArch.Module.Walls.ViewModels
 
         private void SetPlacement(bool on, string placement)
         {
-            if (!on || _loading || DoorDepthPlacement.Normalize(_style.DepthPlacement) == placement)
+            if (!on || _loading || (AtButton && DoorDepthPlacement.Normalize(_style.DepthPlacement) == placement))
             {
                 return;
             }
 
-            _style.DepthPlacement = placement;
+            _handDepth = null;
+            DoorSamples.Place(_style, placement); // như lệnh: bỏ khoảng trống mẫu → nút sáng ngay
             OnPropertyChanged(nameof(PlaceOpen));
             OnPropertyChanged(nameof(PlaceCenter));
             OnPropertyChanged(nameof(PlaceOther));
             SampleRequested?.Invoke(this, new DoorSampleRequest { Placement = placement });
         }
+
+        /// <summary>Ô ▸ Cấu tạo (10/12): theo mã cửa, mẫu đề xuất + mẫu của tôi; ghi qua <see cref="DoorQuickPatch.Construction"/>.</summary>
+        public DoorBuildEditor Build { get; } = new DoorBuildEditor();
+
+        /// <summary>Hiện ô ▸ Cấu tạo: đang sửa cửa CÓ mã (cấu tạo ghi theo mã — cửa chưa mã không có chỗ ghi).</summary>
+        public bool HasBuild => _isEdit && _buildCode;
+
+        /// <summary>Nạp cấu tạo của mã cửa đang sửa (không ghi).</summary>
+        internal void LoadBuild(string code, string? text)
+        {
+            _buildCode = !string.IsNullOrWhiteSpace(code);
+            OnPropertyChanged(nameof(HasBuild));
+            Build.Load(text);
+        }
+
+        private bool _buildCode;
 
         private void Raise(DoorQuickPatch patch)
         {

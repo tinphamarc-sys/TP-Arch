@@ -72,6 +72,12 @@ namespace TPArch.Core.Walls
 
         public List<ArcData> Arcs { get; } = new List<ArcData>();
 
+        /// <summary>Chỉ số trong <see cref="Lines"/> là nét ĐỨT (nét khuất của mẫu — vd. cung mở cửa nét đứt của block đối tác; 10/12: "giống cửa trong bảng thống kê cửa").</summary>
+        public HashSet<int> HiddenLines { get; } = new HashSet<int>();
+
+        /// <summary>Chỉ số trong <see cref="Arcs"/> là nét ĐỨT (như <see cref="HiddenLines"/>).</summary>
+        public HashSet<int> HiddenArcs { get; } = new HashSet<int>();
+
         /// <summary>Khác null khi cửa dùng block tự vẽ: lớp vẽ chèn block thay cho Lines / Arcs (Lines / Arcs = hình dự phòng).</summary>
         public BlockPlacement? Block { get; set; }
     }
@@ -107,6 +113,15 @@ namespace TPArch.Core.Walls
             {
                 AddSample(result, frame, segment, t0, t1, leftFace, rightFace, opening, style, sample);
                 return result;
+            }
+
+            // Ký hiệu tham số / block tự vẽ choán đủ bề dày tường (khuôn hai má) → nút vị trí không dời được; người dùng DỜI TAY (WallOpening.Depth, 10/12) → cả ký hiệu dời theo.
+            if (opening.Depth is double hand && Math.Abs(hand) > 1e-9)
+            {
+                double inward = opening.Swing != OpeningSwing.Right ? hand : -hand;
+                leftFace -= inward;
+                rightFace -= inward;
+                mid -= inward;
             }
 
             // Khuôn cửa ở hai má (bỏ qua nếu khuôn chiếm quá 40% ô cửa hoặc là lỗ thủng).
@@ -190,7 +205,7 @@ namespace TPArch.Core.Walls
             var place = new DoorPlanFrame(frame.PointAt(segment, hingeAtStart ? t0 : t1, toLeft ? leftFace : rightFace), frame.Direction(segment) * (hingeAtStart ? 1 : -1),
                 frame.Normal(segment) * (toLeft ? 1 : -1), t1 - t0, leftFace - rightFace);
             double flip = place.Mirrored ? -1 : 1;
-            foreach (DoorSampleShape shape in DoorSamples.PlanShapes(sample, place, style.DepthPlacement).Where(x => !x.IsHatch))
+            foreach (DoorSampleShape shape in DoorSamples.PlanShapes(sample, place, style.DepthPlacement, opening.Depth).Where(x => !x.IsHatch))
             {
                 foreach (List<BulgePoint> loop in shape.Points())
                 {
@@ -206,10 +221,20 @@ namespace TPArch.Core.Walls
 
                         if (DoorSamples.ArcOf(a, b, loop[i].Bulge * flip) is Curve2 arc)
                         {
+                            if (shape.Hidden)
+                            {
+                                result.HiddenArcs.Add(result.Arcs.Count);
+                            }
+
                             result.Arcs.Add(new ArcData(arc.Center, arc.Radius, arc.StartAngle, arc.StartAngle + arc.Sweep));
                         }
                         else
                         {
+                            if (shape.Hidden)
+                            {
+                                result.HiddenLines.Add(result.Lines.Count);
+                            }
+
                             result.Lines.Add(new Segment2(a, b));
                         }
                     }

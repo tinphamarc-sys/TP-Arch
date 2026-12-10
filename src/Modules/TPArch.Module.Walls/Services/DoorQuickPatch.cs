@@ -23,5 +23,38 @@ namespace TPArch.Module.Walls.Services
         public int? DimIndex { get; set; }
 
         public double? DimValue { get; set; }
+
+        /// <summary>Cấu tạo theo MÃ của cửa (10/12, ô ▸ Cấu tạo) — ghi bản ghi cấu tạo của bản vẽ, không vẽ lại tường; trống = bỏ.</summary>
+        public string? Construction { get; set; }
+
+        /// <summary>Cấu tạo đi KÈM một sửa khác (gõ cấu tạo rồi bấm ngay ô khác trước khi lệnh chạy): ghi cấu tạo xong vẫn áp phần còn lại.</summary>
+        public bool WithOther { get; set; }
+
+        /// <summary>
+        /// Xếp thay đổi chờ lệnh sửa nhanh: chỉ giữ được MỘT thay đổi, nên cấu tạo đang chờ không bị thay đổi sau ghi đè mất (cad-api-reviewer 10/12) — gộp vào cùng patch.
+        /// </summary>
+        public static DoorQuickPatch Queue(DoorQuickPatch? pending, DoorQuickPatch next)
+        {
+            if (pending is null || ReferenceEquals(pending, next))
+            {
+                return next;
+            }
+
+            if (pending.Construction != null && next.Construction == null)
+            {
+                next.Construction = pending.Construction;
+                next.WithOther = true;
+                return next;
+            }
+
+            if (next.Construction != null && pending.Construction == null)
+            {
+                pending.Construction = next.Construction;
+                pending.WithOther = true;
+                return pending;
+            }
+
+            return next;
+        }
     }
 }

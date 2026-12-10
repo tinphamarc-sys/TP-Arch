@@ -195,9 +195,9 @@ namespace TPArch.Module.Project.Commands
 
         /// <summary>
         /// Bộ theo dõi (CHỈ ĐỌC): có bảng cửa phải vẽ lại không. <paramref name="walls"/> = tường vừa đổi (null = mọi bảng có cửa tool vẽ — bộ kiểu cửa / dữ liệu bản vẽ đổi). Bảng chỉ có
-        /// cửa xref theo lệnh sửa cửa xref / ⟳ (không đọc xref sau mỗi lệnh — mục 33).
+        /// cửa xref theo lệnh sửa cửa xref / ⟳, hoặc khi <paramref name="xrefToo"/> (dữ liệu bản vẽ vừa ghi — vd. cấu tạo theo mã của cửa xref, 10/12); không đọc xref sau mỗi lệnh (mục 33).
         /// </summary>
-        internal static bool DoorBoardsStale(Transaction tr, Database db, ICollection<long>? walls)
+        internal static bool DoorBoardsStale(Transaction tr, Database db, ICollection<long>? walls, bool xrefToo = false)
         {
             if (!DoorBoardService.Any(tr, db))
             {
@@ -205,7 +205,7 @@ namespace TPArch.Module.Project.Commands
             }
 
             List<DoorBoard> candidates = DoorBoardService.Boards(tr, db).Select(b => b.Board)
-                .Where(b => b.Doors.Any(d => d.WallHandle != 0 && (walls is null || walls.Contains(d.WallHandle)))).ToList();
+                .Where(b => b.Doors.Any(d => d.WallHandle == 0 ? xrefToo : walls is null || walls.Contains(d.WallHandle))).ToList();
             if (candidates.Count == 0)
             {
                 return false;

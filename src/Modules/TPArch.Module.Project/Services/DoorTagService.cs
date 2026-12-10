@@ -137,6 +137,7 @@ namespace TPArch.Module.Project.Services
             private IReadOnlyList<XrefModel>? _models;
             private List<DoorType>? _stored;
             private bool _storedRead;
+            private DoorBuildSet? _builds;
 
             public DoorReader(Transaction tr, Database db, IReadOnlyCollection<DoorType> types)
             {
@@ -207,7 +208,8 @@ namespace TPArch.Module.Project.Services
                     }
 
                     DoorType? type = DoorTypeRules.Find(_types, opening.TypeId);
-                    return Board(type?.Code ?? opening.Name ?? string.Empty, type, opening.Width, opening.Height, opening.SillHeight, wall.Thickness, opening.Style, type?.Style);
+                    string toolCode = type?.Code ?? opening.Name ?? string.Empty;
+                    return Board(toolCode, type, opening.Width, opening.Height, opening.SillHeight, wall.Thickness, opening.Style, type?.Style, Build(toolCode, type));
                 }
 
                 _models ??= XrefModels.Read(_tr, _db);
@@ -227,15 +229,23 @@ namespace TPArch.Module.Project.Services
                     .FirstOrDefault(t => string.Equals(t.Code, state.Code, StringComparison.OrdinalIgnoreCase));
                 string raw = model.RawId(door.Id);
                 double depth = model.DoorWalls.FirstOrDefault(w => w.Openings.Any(o => o.Id == doorId || o.Id == raw))?.Thickness ?? 0;
-                return Board(state.Code, byCode, door.Width, state.Height, state.Sill, depth, state.Style, byCode?.Style);
+                return Board(state.Code, byCode, door.Width, state.Height, state.Sill, depth, state.Style, byCode?.Style, Build(state.Code, byCode));
             }
 
-            private static DoorBoardDoor Board(string code, DoorType? type, double width, double height, double sill, double depth, OpeningStyle? own, OpeningStyle? typeStyle) =>
+            /// <summary>Cấu tạo của mã (panel cửa ▸ Cấu tạo — 10/12, theo mã); chưa gõ → cấu tạo của kiểu (dữ liệu cũ). Bộ cấu tạo đọc MỘT lần (mục 33).</summary>
+            private string Build(string code, DoorType? type)
+            {
+                _builds ??= DoorBuildStore.Read(_tr, _db);
+                string text = DoorBuildRules.Get(_builds, code);
+                return text.Length > 0 ? text : type?.Construction ?? string.Empty;
+            }
+
+            private static DoorBoardDoor Board(string code, DoorType? type, double width, double height, double sill, double depth, OpeningStyle? own, OpeningStyle? typeStyle, string build) =>
                 new DoorBoardDoor
                 {
                     Code = code,
                     Name = type?.Description ?? string.Empty,
-                    Construction = type?.Construction ?? string.Empty,
+                    Construction = build,
                     Width = width,
                     Height = height,
                     Sill = sill,

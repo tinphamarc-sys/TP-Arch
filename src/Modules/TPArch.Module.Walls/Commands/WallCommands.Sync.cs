@@ -362,7 +362,8 @@ namespace TPArch.Module.Walls.Commands
                 if (pose.Any(f => f.Field != ChangeFields.Scale))
                 {
                     // Người dùng dời / xoay cửa tới chỗ tường cũ không chứa được (02/12 — không trả về chỗ cũ): tường khác chứa được → cửa của tường đó; không → cửa rời tường,
-                    // ô cửa khép lại, block để nguyên chỗ người dùng đặt.
+                    // ô cửa khép lại, block để nguyên chỗ người dùng đặt. Dời ra hẳn ngoài bề dày tường (10/12) → CỬA TỰ DO đúng chỗ đó (giữ kiểu, mã, mẫu, mini panel).
+                    (Vector2 Point, double Angle)? anchor = OpeningObjects.Anchor(owner.Wall, opening);
                     owner.Wall.Openings.Remove(opening);
                     owner.Wall.OpeningRefs.Remove(opening.Id);
                     dirty.Add(wallHandle);
@@ -370,6 +371,13 @@ namespace TPArch.Module.Walls.Commands
                     {
                         erase.Add(door.Id); // tường mới tự vẽ cửa của nó
                         messages.Add($"{label} chuyển sang tường khác");
+                    }
+                    else if (result.Detached && anchor.HasValue && pose.All(f => f.Field == ChangeFields.Position)
+                        && !renderer.RenderFreeDoor(tr.GetObject(door.Id, OpenMode.ForRead, false, true).OwnerId, FreeDoor.CreateNew(opening, owner.Wall.Thickness), null,
+                            anchor.Value.Point + result.Moved, anchor.Value.Angle).IsNull)
+                    {
+                        erase.Add(door.Id); // block cửa tự do mới thay chỗ block cửa tường, cùng hình, cùng chỗ
+                        messages.Add($"{label} rời tường {owner.Wall.Name} — thành cửa tự do");
                     }
                     else
                     {

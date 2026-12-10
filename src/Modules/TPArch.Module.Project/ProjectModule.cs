@@ -40,6 +40,7 @@ namespace TPArch.Module.Project
                 return;
             }
 
+            TPArch.UI.QuickPanel.DoorBuildEditor.LoadBuiltIn(host.PluginDirectory);
             var service = new ProjectService(settings, host.Logger);
             service.StartListening();
             _service = service;

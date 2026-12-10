@@ -16,7 +16,7 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(DeploySymbolKinds.Level, mark.Kind);
             Assert.Equal(25, mark.Scale);
             Assert.Contains(mark.Lines, l => l.Start == Vector2.Zero || l.End == Vector2.Zero); // mũi tam giác tại điểm đo
-            double h = LevelMarkTemplates.TriangleLine; // vạch cos (bản chèn level_sec1 của người dùng ở 1/25: y = 2,778 mm giấy)
+            double h = LevelMarkTemplates.TriangleLine; // vạch cos (10/12 — mẫu người dùng sửa: y = 4,0 mm giấy; trước 2,778)
             DeployAttribute cos = mark.Attributes.Single(a => a.Tag == LevelMarkTemplates.CosTag);
             DeployAttribute name = mark.Attributes.Single(a => a.Tag == LevelMarkTemplates.NameTag);
             Assert.Equal("+3.600", cos.Value);
@@ -29,8 +29,11 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(0.8, cos.WidthFactor, 6);
             Assert.Equal(0.8, name.WidthFactor, 6);
             Assert.Equal("Arial", cos.TextStyle);
-            Assert.Equal(new Vector2(3.24, 3.76), cos.Position);
-            Assert.Equal(-0.39, name.Position.Y, 6);
+            Assert.Equal(new Vector2(3.24, 5.0), cos.Position);
+            Assert.Equal(0.55, name.Position.Y, 6);
+            Assert.True(name.Position.Y > 0.5 && name.Position.Y + name.Height < h - 0.8); // tên GIỮA mũi và vạch cos: không chạm nét cao độ qua mũi (hình 1, 10/12)
+            Assert.Equal(4.0, LevelMarkTemplates.TriangleLine, 6);
+            Assert.Equal(7.25, LevelMarkTemplates.TriangleStem, 6);
             Assert.Contains(mark.Lines, l => System.Math.Abs(l.Start.Y - LevelMarkTemplates.TriangleHeight) < 1e-9
                 && System.Math.Abs(System.Math.Abs(l.End.X - l.Start.X) - (2 * LevelMarkTemplates.TriangleHalf)) < 1e-9); // cạnh trên rộng 4,902
             Assert.Equal(23.5294 * 1.73611, LevelMarkTemplates.TriangleHeight * mark.Scale, 1); // 1/25: tam giác cao như level_sec1 chèn Scale 1,736

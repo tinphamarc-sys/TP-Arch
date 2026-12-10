@@ -400,6 +400,18 @@ namespace TPArch.Core.Walls
         /// <summary>Dải mép tự đo tối đa (mm) — khuôn + nẹp; không quá ¼ cạnh.</summary>
         public const double MaxBand = 150;
 
+        /// <summary>
+        /// Tỷ lệ nét đứt (nét hướng mở, nét khuất) trong block mẫu cửa = mẫu số tỷ lệ × hệ số này (người dùng 10/12: "nét kí hiệu hướng mở cửa đang bị thưa"). Nét khuất chung của
+        /// hình triển khai dùng × 0,5 → kiểu ACAD_ISO02W100 (gạch 12) ở 1/100 ra gạch 600 mm: cửa cao 2400 chỉ 2 gạch mỗi nửa. × 0,125 → gạch 150 (1,5 mm giấy), ~8 gạch.
+        /// </summary>
+        public const double SwingLinetypeFactor = 0.125;
+
+        /// <summary>Đổi khi đổi cách vẽ nét trong block mẫu → block cũ (cùng nội dung) được tạo lại.</summary>
+        public const string BlockStyleVersion = "l2";
+
+        /// <summary>Tỷ lệ nét đứt trong block mẫu cửa ở tỷ lệ <paramref name="scale"/> (không dưới 1).</summary>
+        public static double SwingLinetypeScale(double scale) => Math.Max(1, (scale > 0 ? scale : 100) * SwingLinetypeFactor);
+
         private const double Tol = 0.5;
 
         /// <summary>
@@ -859,19 +871,130 @@ namespace TPArch.Core.Walls
         }
 
         /// <summary>
-        /// Hình mẫu mặt bằng đặt vào ô cửa (toạ độ mẫu, đã giãn theo <see cref="DoorPlanFrame.Width"/>): phần trong tường dời theo vị trí trong tường (câu 5) — sát phía mở = giữ,
-        /// giữa / phía kia = lùi vào tường; phần ra phía mở (cánh, cung) giữ ở mặt tường phía mở.
+        /// Hình mẫu mặt bằng đặt vào ô cửa (toạ độ mẫu, đã giãn theo <see cref="DoorPlanFrame.Width"/>), CẢ cửa (thân trong tường + cánh, cung) dời theo vị trí trong tường
+        /// (câu 5 — 10/12, ảnh người dùng: mẫu quét kèm khoảng trống trong tường thì bấm Phía mở / Giữa / Phía kia không đổi gì; cánh tách khỏi khuôn): Phía mở = đúng như mẫu
+        /// (mẫu chuẩn hóa từ block đối tác giữ chỗ gốc — bấm nút thì <see cref="Place"/> bỏ khoảng trống trước → sát mặt), Giữa / Phía kia theo thân trong tường
+        /// (<see cref="PlanBody"/>), hoặc đúng chỗ người dùng dời tay <paramref name="depth"/> (<see cref="WallOpening.Depth"/>).
         /// </summary>
-        public static List<DoorSampleShape> PlanShapes(DoorSample sample, DoorPlanFrame frame, string? placement)
+        public static List<DoorSampleShape> PlanShapes(DoorSample sample, DoorPlanFrame frame, string? placement, double? depth = null)
         {
-            double shift = DepthOffset(placement, frame.Thickness, sample.Depth);
-            return Fit(sample, frame.Width, 0).Select(shape =>
+            List<DoorSampleShape> fitted = Fit(sample, frame.Width, 0);
+            double shift = PlanShift(fitted, frame.Thickness, placement, depth);
+            return Math.Abs(shift) <= Tol ? fitted : MovedY(fitted, -shift);
+        }
+
+        /// <summary>
+        /// Thân mẫu mặt bằng TRONG tường (hình đã giãn): các nét nằm trọn phía trong mặt tường phía mở (y ≤ 0 — khuôn, khung, kính). Đỉnh = khoảng từ mặt tường phía mở tới mép thân
+        /// gần nhất (mẫu quét kèm khoảng trống → &gt; 0), Sâu = bề dày thân. Không có nét trong tường (chỉ cánh) → (0, 0).
+        /// </summary>
+        public static (double Top, double Depth) PlanBody(IEnumerable<DoorSampleShape> fitted)
+        {
+            double max = double.NegativeInfinity, min = double.PositiveInfinity;
+            foreach (DoorSampleShape shape in fitted ?? Enumerable.Empty<DoorSampleShape>())
             {
                 List<List<BulgePoint>> loops = shape.Points();
-                bool wallPart = loops.All(l => l.All(p => p.Point.Y <= Tol));
-                return shift <= 0 || !wallPart ? shape : shape.With(loops.Select(l => l.Select(p => new BulgePoint(new Vector2(p.Point.X, p.Point.Y - shift), p.Bulge))));
-            }).ToList();
+                if (loops.Count == 0 || !loops.All(l => l.All(p => p.Point.Y <= Tol)))
+                {
+                    continue;
+                }
+
+                foreach (BulgePoint p in loops.SelectMany(l => l))
+                {
+                    max = Math.Max(max, p.Point.Y);
+                    min = Math.Min(min, p.Point.Y);
+                }
+            }
+
+            return double.IsInfinity(max) ? (0, 0) : (Math.Max(0, -max), max - min);
         }
+
+        /// <summary>
+        /// Khoảng dời (mm, dương = lùi vào tường) cả hình mẫu mặt bằng đã giãn <paramref name="fitted"/> để thân trong tường nằm ở <paramref name="depth"/> (dời tay) hoặc theo
+        /// <paramref name="placement"/> trong tường dày <paramref name="wallThickness"/>.
+        /// </summary>
+        public static double PlanShift(IReadOnlyList<DoorSampleShape> fitted, double wallThickness, string? placement, double? depth)
+        {
+            (double top, double body) = PlanBody(fitted);
+            return PlanTop(top, body, wallThickness, placement, depth) - top;
+        }
+
+        /// <summary>Đỉnh thân trong tường khi vẽ: dời tay → <paramref name="depth"/>; Phía mở → như mẫu (<paramref name="sampledTop"/>); Giữa / Phía kia → theo thân.</summary>
+        public static double PlanTop(double sampledTop, double body, double wallThickness, string? placement, double? depth) =>
+            depth ?? (DoorDepthPlacement.Normalize(placement) == DoorDepthPlacement.Open ? sampledTop : DepthOffset(placement, wallThickness, body));
+
+        /// <summary>
+        /// Bấm nút vị trí trong tường (câu 5): đặt <paramref name="placement"/> + bỏ khoảng trống giữa mặt tường phía mở và thân trong tường của mẫu mặt bằng (mẫu quét / chuẩn hóa
+        /// kèm khoảng trống) — Phía mở = sát mặt đúng như tên nút. Đổi tại chỗ.
+        /// </summary>
+        public static void Place(OpeningStyle style, string? placement)
+        {
+            if (style is null)
+            {
+                return;
+            }
+
+            style.DepthPlacement = DoorDepthPlacement.Normalize(placement);
+            if (style.Sample(DoorViewKind.Plan) is DoorSample sample && sample.Shapes.Count > 0)
+            {
+                (double top, _) = PlanBody(sample.Shapes);
+                if (top > Tol)
+                {
+                    style.SetSample(DoorViewKind.Plan, Rebuilt(sample, MovedY(sample.Shapes, top))); // đỉnh thân ở −top → lên top
+                }
+            }
+        }
+
+        /// <summary>Mẫu mặt bằng có cùng thông số, hình mới <paramref name="shapes"/>: cao / sâu đo lại, dải mép đo lại.</summary>
+        private static DoorSample Rebuilt(DoorSample sample, List<DoorSampleShape> shapes)
+        {
+            (Vector2 min, Vector2 max) = Bounds(shapes);
+            var result = new DoorSample
+            {
+                View = sample.View,
+                Shapes = shapes,
+                Width = sample.Width,
+                Height = Math.Max(0, max.Y),
+                Depth = Math.Max(0, -min.Y),
+                ForWidth = sample.ForWidth,
+                ForHeight = sample.ForHeight,
+                Dynamic = sample.Dynamic,
+            };
+            MeasureBands(result);
+            return result;
+        }
+
+        /// <summary>
+        /// Lật trên dưới mẫu MẶT BẰNG (10/12 — ảnh người dùng: "nút này làm cửa văng ra khỏi tường"; trước: lật quanh mặt tường → khuôn ra ngoài, cánh chui vào tường). Nay:
+        /// có thân trong tường + phần ra phía mở (cửa đi có cánh, cửa sổ có bậu) → lật THÂN quanh giữa chính nó (đổi phía gờ khuôn), cánh / cung giữ; chỉ có thân → lật quanh
+        /// giữa thân; cung cánh nằm phía trong tường hoặc mẫu nằm hẳn ngoài tường (nhận nhầm phía / lần lật cũ) → lật quanh mặt tường để trả về đúng phía.
+        /// </summary>
+        private static DoorSample FlipPlan(DoorSample sample)
+        {
+            List<DoorSampleShape> shapes = sample.Shapes.ToList();
+            bool Inside(DoorSampleShape s) => s.Points().All(l => l.All(p => p.Point.Y <= Tol));
+            List<DoorSampleShape> arcs = shapes.Where(s => !s.IsHatch && s.Points().Any(l => l.Any(p => Math.Abs(p.Bulge) > 1e-9))).ToList();
+            bool arcInWall = arcs.Count > 0 && arcs.All(Inside);
+            List<DoorSampleShape> body = shapes.Where(Inside).ToList();
+            DoorSampleShape Mirror(DoorSampleShape s, double axis)
+            {
+                DoorSampleShape moved = s.With(s.Points().Select(l => l.Select(p => new BulgePoint(new Vector2(p.Point.X, (2 * axis) - p.Point.Y), -p.Bulge))));
+                moved.Angle = s.IsHatch ? -s.Angle : 0;
+                return moved;
+            }
+
+            if (arcInWall || body.Count == 0)
+            {
+                return Rebuilt(sample, shapes.Select(s => Mirror(s, 0)).ToList());
+            }
+
+            double hi = body.SelectMany(s => s.Points()).SelectMany(l => l).Max(p => p.Point.Y);
+            double lo = body.SelectMany(s => s.Points()).SelectMany(l => l).Min(p => p.Point.Y);
+            double center = (hi + lo) / 2;
+            return Rebuilt(sample, shapes.Select(s => Inside(s) ? Mirror(s, center) : s).ToList());
+        }
+
+        private static List<DoorSampleShape> MovedY(IEnumerable<DoorSampleShape> shapes, double dy) =>
+            shapes.Select(s => s.With(s.Points().Select(l => l.Select(p => new BulgePoint(new Vector2(p.Point.X, p.Point.Y + dy), p.Bulge))))).ToList();
 
         /// <summary>
         /// Xoay / lật mẫu (<see cref="DoorSampleTransform"/>) rồi đặt lại về hệ của mẫu + đo lại dải mép / lát: lật ngang = quanh giữa bề rộng; lật dọc = mặt đứng / mặt cắt quanh giữa
@@ -890,6 +1013,8 @@ namespace TPArch.Core.Walls
                     mirror = true;
                     angle = a => Math.PI - a;
                     break;
+                case DoorSampleTransform.FlipY when plan:
+                    return FlipPlan(sample);
                 case DoorSampleTransform.FlipY:
                     map = p => new Vector2(p.X, plan ? -p.Y : sample.Height - p.Y);
                     mirror = true;
@@ -1009,8 +1134,8 @@ namespace TPArch.Core.Walls
 
         /// <summary>
         /// Đọc ngược block cửa đã bị sửa bằng BEDIT (DV4, spec "đối tác sửa block bằng BEDIT → đọc lại"): nét trong block (toạ độ block = hệ mẫu, đã giãn đúng cỡ
-        /// <paramref name="width"/> × <paramref name="height"/>) → mẫu mới cho mặt đó, cỡ gán = cỡ block (cửa khác cỡ giãn từ đây). Mặt bằng: phần trong tường đã bị dời
-        /// <paramref name="shift"/> theo vị trí trong tường → dời trả. Không còn nét → null.
+        /// <paramref name="width"/> × <paramref name="height"/>) → mẫu mới cho mặt đó, cỡ gán = cỡ block (cửa khác cỡ giãn từ đây). Mặt bằng: cả hình đã bị dời
+        /// <paramref name="shift"/> theo vị trí trong tường (<see cref="PlanShift"/>) → dời trả. Không còn nét → null.
         /// </summary>
         public static DoorSample? FromBlock(string view, IEnumerable<DoorSampleShape> shapes, double width, double height, double shift = 0)
         {
@@ -1021,13 +1146,9 @@ namespace TPArch.Core.Walls
                 return null;
             }
 
-            if (plan && shift > Tol)
+            if (plan && Math.Abs(shift) > Tol)
             {
-                items = items.Select(s =>
-                {
-                    List<List<BulgePoint>> loops = s.Points();
-                    return loops.All(l => l.All(p => p.Point.Y <= Tol)) ? s.With(loops.Select(l => l.Select(p => new BulgePoint(new Vector2(p.Point.X, p.Point.Y + shift), p.Bulge)))) : s;
-                }).ToList();
+                items = MovedY(items, shift);
             }
 
             (Vector2 min, Vector2 max) = Bounds(items);

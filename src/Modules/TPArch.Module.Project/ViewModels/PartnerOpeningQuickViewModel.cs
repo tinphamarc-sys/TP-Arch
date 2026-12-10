@@ -34,6 +34,7 @@ namespace TPArch.Module.Project.ViewModels
         public PartnerOpeningQuickViewModel()
         {
             DeleteCommand = new RelayCommand(() => Raise(new PartnerOpeningPatch { Kind = PartnerOpeningType.Skip }));
+            Build.Committed += (_, text) => Raise(new PartnerOpeningPatch { Construction = text, BuildCode = _code });
             PickSampleCommand = new RelayCommand((object? arg) =>
             {
                 if (!_loading && arg is string view)
@@ -377,6 +378,12 @@ namespace TPArch.Module.Project.ViewModels
             }
         }
 
+        /// <summary>Ô ▸ Cấu tạo (10/12): theo mã cửa, mẫu đề xuất + mẫu của tôi.</summary>
+        public TPArch.UI.QuickPanel.DoorBuildEditor Build { get; } = new TPArch.UI.QuickPanel.DoorBuildEditor();
+
+        /// <summary>Cửa có mã → hiện ô Cấu tạo (cấu tạo gắn theo mã).</summary>
+        public bool HasCode => !string.IsNullOrWhiteSpace(_code);
+
         internal void Load(PartnerOpeningState state)
         {
             _loading = true;
@@ -440,7 +447,7 @@ namespace TPArch.Module.Project.ViewModels
             foreach (string property in new[] { nameof(IsDoor), nameof(IsWindow), nameof(IsSkip), nameof(HasSize), nameof(HasScope), nameof(IsShared), nameof(IsOwn), nameof(Top), nameof(WidthLocked), nameof(WidthTip),
                 nameof(IsXref), nameof(SkipText), nameof(SkipTip), nameof(SharedTip), nameof(OwnTip), nameof(IsManual), nameof(KindColumns),
                 nameof(PlanSample), nameof(ElevationSample), nameof(SectionSample), nameof(HasPlanSample), nameof(HasElevationSample), nameof(HasSectionSample), nameof(NoPlanSample), nameof(NoElevationSample), nameof(NoSectionSample),
-                nameof(PlaceOpen), nameof(PlaceCenter), nameof(PlaceOther), nameof(CanSaveSample) })
+                nameof(PlaceOpen), nameof(PlaceCenter), nameof(PlaceOther), nameof(CanSaveSample), nameof(HasCode) })
             {
                 OnPropertyChanged(property);
             }

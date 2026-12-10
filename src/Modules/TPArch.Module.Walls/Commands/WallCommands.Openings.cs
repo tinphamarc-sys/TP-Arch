@@ -383,6 +383,15 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
+                if (patch.Construction != null)
+                {
+                    WriteConstruction(db, ed, opening, patch.Construction); // theo mã, không vẽ lại tường
+                    if (!patch.WithOther)
+                    {
+                        return;
+                    }
+                }
+
                 if (patch.Delete)
                 {
                     item.Wall.Openings.Remove(opening);

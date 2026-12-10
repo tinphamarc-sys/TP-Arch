@@ -5,6 +5,14 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Cửa mặt bằng**: cửa đối tác đã chuẩn hóa có cung mở cửa nét đứt → block cửa giữ nét đứt (gạch dày như bảng thống kê cửa).
+- Nút **Phía mở / Giữa / Phía kia** của cửa có mẫu mặt bằng: cửa đứng đúng như mẫu cho tới khi bấm; bấm thì bỏ khoảng trống rồi đặt đúng chỗ. Nút lật ⇕ dưới ô Mặt bằng
+  không còn làm cửa văng ra khỏi tường (lật khuôn tại chỗ, cánh giữ nguyên).
+- **Bảng thống kê cửa**: bảng cách đều 4 cạnh khung A3 (3000 ở 1/100), ký hiệu cos sàn hoàn thiện nằm trong cột nhãn (chữ cao 200 rộng 0,7), nét sàn là nét trục, nét đứt hướng mở cửa dày đều hơn.
+- Ký hiệu cos tam giác (bảng cửa, mặt cắt, trục cos): vạch ngang cao hơn, chữ tên nằm giữa vạch và mũi — mũi đặt đúng nét sàn mà chữ không cắt nét.
+- **Cửa dời tự do**: MOVE cửa lệch trong tường → giữ đúng chỗ (không bị kéo về); kéo hẳn ra ngoài tường → thành cửa tự do đúng chỗ thả, không còn báo cấm. Nút Phía mở / Giữa / Phía kia dời được cả cửa có mẫu quét kèm khoảng trống.
+- Mini panel **Cửa** có thêm mục ▸ **Cấu tạo**: chọn trong 65 mẫu cấu tạo cửa thông dụng (gỗ cánh phẳng / pano, MDF, HDF, nhôm hệ 55 / 93 / slim, uPVC, kính, thép chống cháy, cửa cuốn, cửa sổ…) hoặc gõ tự do, lưu thành "mẫu của tôi". Cửa cùng mã dùng chung cấu tạo, tự lên hàng CẤU TẠO của bảng.
+- Sửa lỗi: **Bảng thống kê cửa** và **Tag cửa** không nhận cửa của mặt bằng xref khi quét từ trái sang phải (khung xanh) hoặc khi quét qua các ký hiệu cửa — nay quét kiểu nào cũng lấy được cửa xref có tâm trong khung.
 - Sửa lỗi: gỡ xref khỏi file tổng xong, bấm Cập nhật xref vẫn báo "không còn xref này trong bản vẽ tổng". Nay sửa cửa của xref đã gỡ được bỏ qua; nếu cùng file với xref còn lại thì ghi vào xref đó.
 - Sửa lỗi: cửa tự do nằm trong xref — ở file tổng bấm vào không ra mini panel, Tag cửa không nhận. Nay bấm ra panel cửa xref như cửa trên tường, Tag cửa / bảng thống kê cửa đếm được, Cập nhật xref ghi được sửa vào file xref.
 - Sửa lỗi: file tổng gắn cùng một file xref dưới hai tên khác nhau (vd. `MB_KT_T1_v2` và `KIMTON_T1_MB`) → mẫu cửa trên mặt cắt vẽ lệch chỗ, Tag cửa thiếu ký hiệu. Nay mỗi bản chèn có cửa riêng; sửa cửa ở bản chèn nào cũng hiện đúng ở mọi bản chèn.

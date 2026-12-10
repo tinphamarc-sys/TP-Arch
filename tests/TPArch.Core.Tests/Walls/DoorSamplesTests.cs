@@ -251,7 +251,7 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal(750, open[1].Points()[0][0].Point.X, 6); // má phải theo rộng 800
             Assert.Equal(-100, open[1].Points()[0][0].Point.Y, 6);
             Assert.Equal(-200, other[1].Points()[0][0].Point.Y, 6); // lùi 100 = 200 − 100 → sát mặt kia
-            Assert.Equal(700, other[2].Points()[0][1].Point.Y, 6); // cánh giữ ở mặt phía mở
+            Assert.Equal(600, other[2].Points()[0][1].Point.Y, 6); // cánh đi theo khuôn (10/12 — cả cửa dời, cánh không tách khỏi khuôn)
         }
 
         [Fact]
@@ -349,12 +349,43 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal(900, rotated.Height, 6);
             Assert.Equal(0, DoorSamples.Bounds(rotated.Shapes).Min.X, 6);
 
-            // Mặt bằng: lật dọc đổi phần trong tường ↔ phần ra phía mở (cửa sổ bị nhận nhầm phía).
+            // Mặt bằng (10/12 — "nút này làm cửa văng ra khỏi tường"): cửa có khuôn trong tường + cánh ra phía mở → lật KHUÔN quanh giữa chính nó, cánh / cung giữ nguyên.
             DoorSample plan = DoorSamples.Normalize(DoorViewKind.Plan, Plan(), new Vector2(0, 0))!;
             DoorSample other = DoorSamples.Transformed(plan, DoorSampleTransform.FlipY);
-            Assert.Equal(100, other.Height, 6);
-            Assert.Equal(800, other.Depth, 6);
+            Assert.Equal(800, other.Height, 6);
+            Assert.Equal(100, other.Depth, 6);
+            Assert.Equal(-100, other.Shapes[0].Points()[0].Min(p => p.Point.Y), 6);
+            Assert.Equal(0, other.Shapes[0].Points()[0].Max(p => p.Point.Y), 6);
+            Assert.Equal(800, other.Shapes[2].Points()[0].Max(p => p.Point.Y), 6); // cánh vẫn ra phía mở
             Assert.Same(plan, DoorSamples.Transformed(plan, DoorSampleTransform.Rotate)); // mặt bằng không xoay
+        }
+
+        [Fact]
+        public void Plan_Flip_Keeps_The_Door_In_The_Wall()
+        {
+            // Khuôn có gờ lệch (gờ phía mở) — lật đổi gờ sang phía kia, khuôn vẫn trong tường.
+            DoorSample stepped = DoorSamples.FromBlock(DoorViewKind.Plan, new List<DoorSampleShape>
+            {
+                Rect(0, -100, 50, 0),
+                Rect(0, -100, 80, -60),
+                Line(50, 0, 50, 800),
+            }, 900, 0)!;
+            DoorSample flipped = DoorSamples.Transformed(stepped, DoorSampleTransform.FlipY);
+            Assert.Equal(-40, flipped.Shapes[1].Points()[0].Min(p => p.Point.Y), 6);
+            Assert.Equal(0, flipped.Shapes[1].Points()[0].Max(p => p.Point.Y), 6);
+            Assert.Equal(800, flipped.Height, 6);
+
+            // Chỉ có thân trong tường (cửa sổ): lật quanh giữa thân, vẫn trong tường.
+            DoorSample window = DoorSamples.FromBlock(DoorViewKind.Plan, new List<DoorSampleShape> { Rect(0, -160, 900, -100), Line(0, -150, 900, -150) }, 900, 0)!;
+            DoorSample turned = DoorSamples.Transformed(window, DoorSampleTransform.FlipY);
+            Assert.Equal(-110, turned.Shapes[1].Points()[0][0].Point.Y, 6);
+            Assert.Equal(160, turned.Depth, 6);
+
+            // Cung cánh nằm trong tường (lần lật cũ / nhận nhầm phía) → lật quanh mặt tường trả cánh ra phía mở.
+            DoorSample wrong = DoorSamples.FromBlock(DoorViewKind.Plan, Map(Plan(), p => new Vector2(p.X, -p.Y), true), 900, 0)!;
+            DoorSample back = DoorSamples.Transformed(wrong, DoorSampleTransform.FlipY);
+            Assert.Equal(800, back.Height, 6);
+            Assert.Equal(100, back.Depth, 6);
         }
 
         [Fact]
@@ -540,8 +571,8 @@ namespace TPArch.Core.Tests.Walls
         {
             var shapes = new List<DoorSampleShape>
             {
-                Rect(0, -100, 900, -50), // phần trong tường đã lùi 30 (giữa tường)
-                DoorSampleShape.Curve(new[] { P(900, 0), P(0, 900, Quarter) }, false), // cung cánh ra phía mở
+                Rect(0, -100, 900, -50), // cả cửa đã lùi 30 (giữa tường — 10/12: cánh đi theo khuôn)
+                DoorSampleShape.Curve(new[] { P(900, -30), P(0, 870, Quarter) }, false), // cung cánh ra phía mở
             };
 
             DoorSample sample = DoorSamples.FromBlock(DoorViewKind.Plan, shapes, 900, 0, shift: 30)!;

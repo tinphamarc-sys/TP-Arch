@@ -457,6 +457,12 @@ namespace TPArch.Core.Project
 
         /// <summary>Mã mới đã bỏ khoảng trắng hai đầu; null = patch không đổi mã.</summary>
         public string? CleanCode => string.IsNullOrWhiteSpace(Code) ? null : Code!.Trim();
+
+        /// <summary>Cấu tạo theo MÃ (10/12, ô ▸ Cấu tạo) — ghi bản ghi cấu tạo của bản vẽ cho <see cref="BuildCode"/>; trống = bỏ. Không đổi cửa.</summary>
+        public string? Construction { get; set; }
+
+        /// <summary>Mã cửa lúc gõ cấu tạo (panel có thể đã sang cửa khác khi lệnh chạy).</summary>
+        public string? BuildCode { get; set; }
     }
 
     /// <summary>Trạng thái một ô cửa nền đối tác cho mini panel.</summary>
@@ -567,7 +573,7 @@ namespace TPArch.Core.Project
 
             if (patch.DepthPlacement != null)
             {
-                style.DepthPlacement = Walls.DoorDepthPlacement.Normalize(patch.DepthPlacement);
+                Walls.DoorSamples.Place(style, patch.DepthPlacement); // bỏ khoảng trống mẫu → Phía mở sát mặt (10/12)
             }
 
             style.Normalize();
