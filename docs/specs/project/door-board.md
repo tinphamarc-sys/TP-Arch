@@ -23,6 +23,9 @@ Khác bảng thống kê cửa dạng danh sách (`docs/specs/walls/door-schedul
 
 - Lệnh `TPA_DOOR_BOARD` (tab Thống kê, cạnh bảng thống kê cửa): quét chọn / chọn trước cửa tool vẽ + cửa xref đã chuẩn hóa (cùng cách lấy cửa của Tag cửa — `DoorsIn`) → bấm
   góc trái dưới khung → vẽ. Bản vẽ trống vẫn chạy (mục 34).
+- Cách quét (10/12, người dùng: "nút bảng thống kê cửa hiện tại không thể quét qua các đối tượng cửa thuộc mb xref"): quét trái → phải (Window / WPolygon) — AutoCAD không chọn
+  bản chèn xref vì nó không nằm trọn trong khung → `AskDoorSelection` giữ khung làm VÙNG, `DoorsIn` lấy cửa xref (mọi bản chèn) có tâm trong khung; quét qua ký hiệu cửa → cửa của
+  ký hiệu. Dùng chung cho Tag cửa. Khung quét không chọn được đối tượng nào của file tổng thì AutoCAD trả rỗng — vẫn chưa nhận (quét kiểu crossing).
 - Bố cục (Core `DoorBoardRules`, mm giấy × tỷ lệ): khung A3; bảng cách mép khung 10; cột nhãn 22; hàng KÍ HIỆU 14 · HÌNH (còn lại) · SỐ LƯỢNG 7 · CẤU TẠO 24; chữ nhãn 2,5,
   chữ nội dung 2. Ô KÍ HIỆU: ký hiệu cửa (CÙNG block `…_TAG_CUA_…` của Tag cửa, chữ mã / kích thước / cos) + tên loại. Ô HÌNH: nét sàn ở 55 % chiều cao ô; mặt đứng đứng trên sàn
   (cửa sổ từ bậu), mặt bằng ở 22 % chiều cao, cả hai căn giữa cột; cửa to hơn ô thì vẫn vẽ đúng thước (đổi tỷ lệ ở panel — chặng sau).
