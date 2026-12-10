@@ -61,6 +61,63 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
+        /// Sửa cửa chờ ghi của mục xref KHÔNG còn block trong file tổng (người dùng gỡ xref / chuyển bản chèn sang tên block khác — ảnh 10/12 "xref không còn tồn tại trong file cad
+        /// nhưng tool vẫn báo"): cùng FILE (<paramref name="keyOf"/>) với một block xref còn trong bản vẽ (<paramref name="live"/>: tên block → khóa file) → chuyển sang mục của block
+        /// đó (sửa đã có của block đó giữ trước — cùng cửa thì không thêm); không còn block nào của file đó → để yên (không đếm, không ghi, không báo — gắn lại xref thì sửa về).
+        /// true = có chuyển.
+        /// </summary>
+        public static bool AdoptOrphanEdits(XrefNormalizeSettings? settings, IReadOnlyDictionary<string, string>? live, Func<XrefNormalizeEntry, string> keyOf)
+        {
+            if (settings is null || live is null || keyOf is null)
+            {
+                return false;
+            }
+
+            bool changed = false;
+            foreach (XrefNormalizeEntry orphan in settings.Entries.Where(e => e.DoorEdits.Count > 0 && !IsLive(live, e.Block)).ToList())
+            {
+                string key = keyOf(orphan);
+                string? target = live.Where(p => p.Value == key).Select(p => p.Key).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
+                if (target is null)
+                {
+                    continue;
+                }
+
+                XrefNormalizeEntry destination = XrefNormalize.Ensure(settings, target, XrefNormalize.Find(settings, target)?.Path ?? orphan.Path);
+                foreach (XrefDoorEdit edit in orphan.DoorEdits)
+                {
+                    if (!destination.DoorEdits.Any(d => d.OpeningId == edit.OpeningId && (edit.OpeningId.Length > 0 || d.TypeId == edit.TypeId)))
+                    {
+                        destination.DoorEdits.Add(edit);
+                    }
+                }
+
+                orphan.DoorEdits.Clear();
+                changed = true;
+            }
+
+            return changed;
+        }
+
+        /// <summary>
+        /// Số sửa cửa chờ ghi THẬT SỰ ghi được: của block xref còn trong bản vẽ, hoặc của mục đã gỡ nhưng cùng file với một block còn (<see cref="AdoptOrphanEdits"/> sẽ chuyển).
+        /// Mục của xref đã gỡ hẳn không tính — nút Cập nhật xref không sáng vì nó.
+        /// </summary>
+        public static int Pending(XrefNormalizeSettings? settings, IReadOnlyDictionary<string, string>? live, Func<XrefNormalizeEntry, string> keyOf)
+        {
+            if (settings is null || live is null || keyOf is null)
+            {
+                return 0;
+            }
+
+            var keys = new HashSet<string>(live.Values);
+            return settings.Entries.Where(e => e.DoorEdits.Count > 0 && (IsLive(live, e.Block) || keys.Contains(keyOf(e)))).Sum(e => e.DoorEdits.Count);
+        }
+
+        private static bool IsLive(IReadOnlyDictionary<string, string> live, string block) =>
+            live.Keys.Any(k => string.Equals(k, block, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
         /// Bản chép tường của xref đặt vào file tổng: đường vẽ theo <paramref name="map"/> (xref → file tổng), tầng = <paramref name="levelId"/> (rỗng = giữ tầng trong xref), mã
         /// tường + mã ô cửa thêm <paramref name="suffix"/>. Tường gốc không đổi.
         /// </summary>

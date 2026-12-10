@@ -135,6 +135,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             var count = new Dictionary<string, int>(StringComparer.Ordinal); // đếm theo FILE: hai block xref khác tên cùng một file → mã không trùng (10/12)
             var applied = new HashSet<ObjectId>();
             Dictionary<string, string>? fileKeys = null;
+            Func<XrefNormalizeEntry, string>? entryKeys = null;
             foreach (ObjectId id in model)
             {
                 if (id.IsErased || !id.ObjectClass.IsDerivedFrom(ReferenceClass) || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference)
@@ -168,7 +169,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 }
 
                 fileKeys ??= FileKeys(tr, db);
-                string fileKey = fileKeys.TryGetValue(record.Name, out string? known) ? known : FileKey(record);
+                string fileKey = fileKeys.TryGetValue(record.Name, out string? known) ? known : FileKey(record, XrefFiles.HostPath(db));
                 count.TryGetValue(fileKey, out int index);
                 count[fileKey] = index + 1;
                 string suffix = XrefModelRules.Suffix(index, reference.Handle.Value);
@@ -179,7 +180,10 @@ namespace TPArch.Cad.AutoCAD.Interop
                 if (applied.Add(record.ObjectId))
                 {
                     // Cửa sửa trên file tổng, chờ ghi vào xref (02/12) — kể cả sửa ghi dưới tên block khác cùng file (10/12). Một lần cho mỗi block (nội dung đọc chung).
-                    List<string> sameFile = fileKeys.Where(p => p.Value == fileKey).Select(p => p.Key).ToList();
+                    entryKeys ??= EntryKeys(db, fileKeys);
+                    List<string> sameFile = fileKeys.Where(p => p.Value == fileKey).Select(p => p.Key)
+                        .Concat((memory?.Entries ?? new List<XrefNormalizeEntry>()).Where(e => e.DoorEdits.Count > 0 && !fileKeys.ContainsKey(e.Block) && entryKeys(e) == fileKey).Select(e => e.Block))
+                        .ToList(); // kể cả sửa ghi dưới tên block xref đã gỡ khỏi bản vẽ (10/12)
                     List<XrefDoorEdit> edits = XrefModelRules.DoorEdits(memory, record.Name, sameFile);
                     content.Value.Walls.ForEach(w => XrefDoorEdits.Apply(edits, w));
                     content.Value.FreeDoors.ForEach(w =>
@@ -217,22 +221,44 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
         }
 
-        /// <summary>Tên block xref → khóa file (Core <see cref="XrefModelRules.FileKey"/>) của mọi block xref trong bản vẽ.</summary>
-        private static Dictionary<string, string> FileKeys(Transaction tr, Database db)
+        /// <summary>Tên block xref → khóa file (Core <see cref="XrefModelRules.FileKey"/>) của mọi block xref còn trong bản vẽ.</summary>
+        public static Dictionary<string, string> FileKeys(Transaction tr, Database db)
         {
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            string host = XrefFiles.HostPath(db);
             foreach (ObjectId id in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
             {
-                if (tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord record && record.IsFromExternalReference)
+                if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord record && record.IsFromExternalReference)
                 {
-                    map[record.Name] = FileKey(record);
+                    map[record.Name] = FileKey(record, host);
                 }
             }
 
             return map;
         }
 
-        private static string FileKey(BlockTableRecord record)
+        /// <summary>Khóa file của một mục nhớ xref: block còn → như <see cref="FileKeys"/>; đã gỡ → theo đường dẫn đã nhớ, tính từ file tổng.</summary>
+        public static Func<XrefNormalizeEntry, string> EntryKeys(Database db, IReadOnlyDictionary<string, string> live)
+        {
+            string host = XrefFiles.HostPath(db);
+            return entry => live.TryGetValue(entry.Block ?? string.Empty, out string? key)
+                ? key
+                : XrefModelRules.FileKey(XrefNormalize.Resolve(entry.Path, host), entry.Path, entry.Block ?? string.Empty);
+        }
+
+        /// <summary>Số sửa cửa chờ ghi vào xref còn trong bản vẽ (Core <see cref="XrefModelRules.Pending"/> — xref đã gỡ không tính). Chỉ đọc.</summary>
+        public static int PendingEdits(Transaction tr, Database db, XrefNormalizeSettings? settings)
+        {
+            if (settings is null || settings.Entries.All(e => e.DoorEdits.Count == 0))
+            {
+                return 0;
+            }
+
+            Dictionary<string, string> live = FileKeys(tr, db);
+            return XrefModelRules.Pending(settings, live, EntryKeys(db, live));
+        }
+
+        private static string FileKey(BlockTableRecord record, string host)
         {
             string? resolved = null;
             if (record.IsResolved)
@@ -247,7 +273,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 }
             }
 
-            return XrefModelRules.FileKey(resolved, record.PathName, record.Name);
+            return XrefModelRules.FileKey(resolved ?? XrefNormalize.Resolve(record.PathName, host), record.PathName, record.Name); // chưa tải: đường dẫn lưu tính từ file tổng (khớp mục đã gỡ)
         }
 
         /// <summary>Tầng của dự án trong bản vẽ <paramref name="db"/> (rỗng = chưa có / hỏng).</summary>

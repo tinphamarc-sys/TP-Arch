@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Sửa lỗi: gỡ xref khỏi file tổng xong, bấm Cập nhật xref vẫn báo "không còn xref này trong bản vẽ tổng". Nay sửa cửa của xref đã gỡ được bỏ qua; nếu cùng file với xref còn lại thì ghi vào xref đó.
 - Sửa lỗi: cửa tự do nằm trong xref — ở file tổng bấm vào không ra mini panel, Tag cửa không nhận. Nay bấm ra panel cửa xref như cửa trên tường, Tag cửa / bảng thống kê cửa đếm được, Cập nhật xref ghi được sửa vào file xref.
 - Sửa lỗi: file tổng gắn cùng một file xref dưới hai tên khác nhau (vd. `MB_KT_T1_v2` và `KIMTON_T1_MB`) → mẫu cửa trên mặt cắt vẽ lệch chỗ, Tag cửa thiếu ký hiệu. Nay mỗi bản chèn có cửa riêng; sửa cửa ở bản chèn nào cũng hiện đúng ở mọi bản chèn.
 - **Chuẩn hóa cửa** (tab Vẽ › Chuẩn hóa › Cửa) không còn đụng vào tường bạn vẽ: trước đây cửa nằm trong khe giữa hai đoạn tường có thể làm mất một đoạn tường — nay tường giữ nguyên.

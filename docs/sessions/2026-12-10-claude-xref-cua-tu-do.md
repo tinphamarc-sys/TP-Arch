@@ -28,8 +28,17 @@ Nhánh / PR: `claude/xref-cua-tu-do` (xếp chồng trên `claude/xref-cung-file
 - Để nguyên (như tường / cửa trên tường hiện nay): `TPA_XREF_PICK` chỉ chọn được cấu kiện ở Model của xref — cửa tự do trong block nhóm tầng của xref thì báo "Không tìm thấy".
 - Đổi kèm: `FreeDoorEntities.All` đọc cả block nhóm → bảng thống kê cửa, đổi kiểu cửa, mẫu cửa nay cũng nhận cửa tự do đã đóng vào block tầng (F 1615).
 
+## Lượt 2 — xref đã gỡ vẫn bị báo
+- Ảnh toast: "Chưa ghi được xref — MB_KT_T1_v2: không còn xref này trong bản vẽ tổng" (người dùng đã gỡ / chuyển bản chèn xref đó). Gốc: sửa cửa chờ ghi lưu theo TÊN block
+  (NOD `TPA_XREF_NORMALIZE`); block mất → mục vẫn còn sửa → nút Cập nhật xref sáng, bấm thì `WriteLoadedXref` báo lỗi mỗi lần.
+- Sửa: Core `XrefModelRules.AdoptOrphanEdits` (mục đã gỡ cùng file với block còn → chuyển sửa sang, sửa của block còn giữ trước) + `Pending` (chỉ đếm sửa ghi được); Cad
+  `XrefModels.FileKeys` (public; xref chưa tải → đường dẫn lưu tính từ file tổng), `EntryKeys`, `PendingEdits`; `Collect` gộp cả sửa của mục đã gỡ cùng file (vẫn hiện trên
+  file tổng). `TPA_XREF_UPDATE`: chuyển trước (một giao dịch có khóa), chỉ ghi mục còn block; mục gỡ hẳn để yên, không báo. Test Core 1 ca.
+- AutoCAD 2021 thử: file tổng gắn `x`, NOD có sửa dưới `x_v2` (đã gỡ, cùng file) + `GONE` (file khác) → Tag cửa hiện cao 2400 (sửa của `x_v2` vẫn hiện); Cập nhật xref →
+  "đã ghi và tải lại xref x", không cảnh báo; NOD: `x_v2` rỗng, `GONE` giữ nguyên; mở file xref: cửa tự do D3 cao 2400, mã gốc, đúng chỗ / bản lề / phía mở.
+
 ## Kiểm tra
-- Test Core 2154 xanh (thêm 4 ca `FreeDoorsTests`); build 2021 + 2025 xanh.
+- Test Core 2155 xanh (thêm 4 ca `FreeDoorsTests`, 1 ca `XrefModelsTests`); build 2021 + 2025 xanh.
 - AutoCAD 2021 thử riêng (thư mục scratchpad, không đụng AutoCAD người dùng): xref tự dựng — tường + cửa lùa trong khe + cửa đi đứng riêng → Chuẩn hóa cửa ra 2 cửa tự do; file tổng
   gắn xref 2 lần (tên `x_v2` và `x`): Tag cửa quét cả vùng → 4 ký hiệu đúng chỗ, mã `…@2C8`, `…@2E5`, `…@2C8@2AE`, `…@2E5@2AE`; Tag cửa bấm nét cánh cửa ở bản chèn thứ hai → 1 ký
   hiệu đúng cửa đó.

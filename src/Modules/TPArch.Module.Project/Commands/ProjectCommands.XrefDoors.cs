@@ -234,7 +234,7 @@ namespace TPArch.Module.Project.Commands
                 : ((PartnerOpeningState, double)?)null;
 
         /// <summary>Số sửa cửa của bản vẽ chờ ghi vào xref.</summary>
-        internal static int PendingXrefEdits(Transaction tr, Database db) => XrefDoorEdits.Pending(ReadNormalize(tr, db));
+        internal static int PendingXrefEdits(Transaction tr, Database db) => XrefModels.PendingEdits(tr, db, ReadNormalize(tr, db)); // xref đã gỡ khỏi bản vẽ không tính (10/12)
 
         private static void ReloadXrefDoor(PartnerOpeningPanelHost? panel, Document doc)
         {
@@ -332,8 +332,32 @@ namespace TPArch.Module.Project.Commands
             try
             {
                 Database db = master.Database;
-                XrefNormalizeSettings normalize = master.ReadOnly(tr => ReadNormalize(tr, db));
-                List<XrefNormalizeEntry> waiting = normalize.Entries.Where(e => e.DoorEdits.Count > 0).ToList();
+                bool orphans = master.ReadOnly(tr =>
+                {
+                    XrefNormalizeSettings memory = ReadNormalize(tr, db);
+                    Dictionary<string, string> live = XrefModels.FileKeys(tr, db);
+                    return memory.Entries.Any(e => e.DoorEdits.Count > 0 && !live.ContainsKey(e.Block)) && XrefModelRules.AdoptOrphanEdits(memory, live, XrefModels.EntryKeys(db, live));
+                });
+                if (orphans)
+                {
+                    // Sửa ghi dưới tên block xref đã gỡ (10/12): chuyển sang block còn trong bản vẽ cùng file rồi mới ghi.
+                    using (master.LockDocument())
+                    {
+                        db.Run(tr =>
+                        {
+                            XrefNormalizeSettings memory = ReadNormalize(tr, db);
+                            Dictionary<string, string> live = XrefModels.FileKeys(tr, db);
+                            if (XrefModelRules.AdoptOrphanEdits(memory, live, XrefModels.EntryKeys(db, live)))
+                            {
+                                EnvelopeStore.WriteNamed(tr, db, XrefNormalize.Key, XrefNormalize.Serializer.Wrap(memory));
+                            }
+                        });
+                    }
+                }
+
+                (XrefNormalizeSettings normalize, HashSet<string> present) = master.ReadOnly(tr =>
+                    (ReadNormalize(tr, db), new HashSet<string>(XrefModels.FileKeys(tr, db).Keys, StringComparer.OrdinalIgnoreCase)));
+                List<XrefNormalizeEntry> waiting = normalize.Entries.Where(e => e.DoorEdits.Count > 0 && present.Contains(e.Block)).ToList(); // xref đã gỡ hẳn: bỏ qua, không báo (10/12)
                 if (waiting.Count == 0)
                 {
                     ed.WriteMessage("\nTP-Arch: không có sửa nào chờ ghi vào xref.");
@@ -416,7 +440,7 @@ namespace TPArch.Module.Project.Commands
                     TPArch.UI.Feedback.Toasts.Success(title, "xref.update");
                 }
 
-                XrefUiState.Set(master.ReadOnly(tr => XrefDoorEdits.Pending(ReadNormalize(tr, db))));
+                XrefUiState.Set(master.ReadOnly(tr => PendingXrefEdits(tr, db)));
                 if (done.Count > 0)
                 {
                     EditSync.SendFollowUp(master, ProjectCommandNames.RoomDeploySync);

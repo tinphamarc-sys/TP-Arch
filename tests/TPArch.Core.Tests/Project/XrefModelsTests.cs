@@ -107,6 +107,30 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Edits_Of_A_Removed_Xref_Move_To_A_Live_Block_Of_The_Same_File_Or_Are_Ignored()
+        {
+            // Ảnh 10/12: gỡ xref MB_KT_T1_v2 khỏi file tổng → "Chưa ghi được xref — MB_KT_T1_v2: không còn xref này" mỗi lần Cập nhật xref.
+            var memory = new XrefNormalizeSettings();
+            memory.Entries.Add(new XrefNormalizeEntry { Block = "MB_KT_T1_v2", Path = @"..\X\KIMTON_T1_MB.dwg" });
+            memory.Entries.Add(new XrefNormalizeEntry { Block = "KIMTON_T1_MB", Path = @"..\X\KIMTON_T1_MB.dwg" });
+            memory.Entries.Add(new XrefNormalizeEntry { Block = "GONE", Path = @"..\X\GONE.dwg" });
+            memory.Entries[0].DoorEdits.Add(new XrefDoorEdit { OpeningId = "d3", Height = 2100 });
+            memory.Entries[0].DoorEdits.Add(new XrefDoorEdit { OpeningId = "d5", Height = 2000 });
+            memory.Entries[1].DoorEdits.Add(new XrefDoorEdit { OpeningId = "d3", Height = 2400 });
+            memory.Entries[2].DoorEdits.Add(new XrefDoorEdit { OpeningId = "d9", Height = 900 });
+            var live = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["kimton_t1_mb"] = @"D:\P\X\KIMTON_T1_MB.DWG" };
+            string KeyOf(XrefNormalizeEntry e) => live.TryGetValue(e.Block, out string? k) ? k : XrefModelRules.FileKey(@"D:\P\X\" + System.IO.Path.GetFileName(e.Path), e.Path, e.Block);
+
+            Assert.Equal(3, XrefModelRules.Pending(memory, live, KeyOf)); // GONE không tính: nút Cập nhật xref không sáng vì nó
+            Assert.True(XrefModelRules.AdoptOrphanEdits(memory, live, KeyOf));
+            Assert.Empty(memory.Entries[0].DoorEdits);
+            Assert.Equal(new double?[] { 2400, 2000 }, memory.Entries[1].DoorEdits.Select(e => e.Height).ToArray()); // sửa đã có của block còn giữ trước, cửa trùng không thêm
+            Assert.Single(memory.Entries[2].DoorEdits); // xref đã gỡ hẳn: để yên (gắn lại thì sửa về)
+            Assert.False(XrefModelRules.AdoptOrphanEdits(memory, live, KeyOf));
+            Assert.Equal(2, XrefModelRules.Pending(memory, live, KeyOf));
+        }
+
+        [Fact]
         public void Mirrored_Xref_Keeps_The_Left_Face_On_The_Correct_Side()
         {
             Wall wall = MakeWall(0, 0, 4000, 0);
