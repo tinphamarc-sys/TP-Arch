@@ -15,6 +15,8 @@ Khác bảng thống kê cửa dạng danh sách (`docs/specs/walls/door-schedul
 | B3 | Cửa đổi (rộng / cao / bậu / mã, gán mẫu) thì bảng? | **Tự theo, giữ sửa tay**: bảng nhớ các cửa đã quét; hình, dim, chữ tự đổi; nét / chữ người dùng sửa tay và chỗ đã dời giữ nguyên |
 | B4 | Tên loại + CẤU TẠO lấy ở đâu? | **Thuộc kiểu cửa**, sửa ở mini panel (D1 ở mọi bảng giống nhau); mặc định tên = mô tả kiểu (trống → "CỬA ĐI" / "CỬA SỔ"), cấu tạo trống |
 | B5 | Tỷ lệ, khổ, xếp? | **Tỷ lệ 1/100, khung khổ A3 = MỘT polyline kín** 420 × 297 mm giấy × tỷ lệ, layer khung theo ⚙ Tiêu chuẩn; bảng căn giữa khung; một khung tối đa 3 cột, nhiều mã hơn → khung kế bên phải |
+| B7 | (10/12) Cấu tạo gắn với gì? | **Theo mã cửa**: mọi cửa cùng mã (tool vẽ, xref, nền đối tác) một cấu tạo — bản ghi NOD `TPA_DOOR_BUILDS` (`tpa.doorbuilds`, Core `DoorBuildSet`); mã chưa có → `DoorType.Construction` (B4) |
+| B8 | (10/12) Mẫu cấu tạo đề xuất lấy ở đâu? | **Có sẵn + mẫu của tôi**: danh sách mẫu thông dụng VN (`standards/door-builds.json`) + mẫu người dùng lưu (nút ☆, nhớ trên máy `ToolState` `doors.build.mine`, tối đa 30, mẫu của tôi đứng đầu) |
 | B6 | Dim + ký hiệu sàn? | **Dim sơ bộ + một nét sàn chung**: mặt đứng dim rộng (dưới) + dim cao (trái; cửa sổ: bậu + cao, thêm hàng tổng); mặt bằng dim rộng (dưới); mỗi khung một nét sàn ngang xuyên các cột + **ký hiệu cos dùng chung** (mẫu cos của bản vẽ) ở cột nhãn, TEN "SÀN HOÀN THIỆN", COS "±0.000" |
 
 ## Thiết kế (AI chốt theo các câu trên + "tận dụng cái đã làm")
@@ -28,6 +30,20 @@ Khác bảng thống kê cửa dạng danh sách (`docs/specs/walls/door-schedul
 - Dim = dim AutoCAD thật, kiểu `M-Dim_1.<tỷ lệ>` (quy chuẩn dim mục 30), layer dim.
 - Dữ liệu: khung (polyline) mang JSON `tpa.doorboard` (tỷ lệ, cửa đã quét, danh sách mục đã vẽ: khóa → handle + dấu hình lúc vẽ + dấu nội dung). Vẽ lại (⟳, sau sửa cửa,
   sau gán mẫu): mục có nội dung không đổi → giữ nguyên (mục 33); nội dung đổi + người dùng chưa sửa tay → vẽ lại; người dùng sửa tay → giữ; người dùng xóa → không vẽ lại.
+
+## Bố cục + Cấu tạo (10/12, ảnh mẫu bảng 3 ô cửa của người dùng, nhánh `claude/bang-cua-cau-tao`)
+
+- Bảng cách ĐỀU 4 cạnh khung A3 **30 mm giấy** (= 3000 ở 1/100; trước 10); cột nhãn rộng 28 (trước 22) để ký hiệu cos nằm TRONG cột nhãn như ảnh (chân cos trên nét sàn,
+  cách đường kẻ trái 3,5). Core `DoorBoardRules.Margin / LabelWidth / LevelInset`.
+- Nét sàn = nét trục (layer `A_Grid` theo ⚙ — cùng layer nét trục của hình triển khai), tỷ lệ nét = tỷ lệ × 0,5 (`AxisLinetypeFactor`, như nét trục mặt cắt).
+- Nét đứt hướng mở trong block mẫu mặt đứng (`…_CUA_<mã>_MD`): tỷ lệ nét = tỷ lệ × 0,125 (1/100 → 12,5; trước 50 — gạch quá thưa), `Plinegen` để nét liền mạch qua
+  đỉnh. Block mẫu đã có tự dựng lại (dấu block thêm `l2`). Core `DoorSamples.SwingLinetypeScale`.
+- **Cấu tạo**: mini panel Cửa (cửa tool vẽ + cửa xref / nền đối tác) có khối ▸ **Cấu tạo** (`PanelMore`, nhớ đóng / mở): ô chọn mẫu đề xuất + ô chữ tự do (một đoạn, tự xuống dòng; Enter /
+  rời ô = ghi) + nút ☆ lưu / bỏ "mẫu của tôi". Chọn mẫu = chép chữ mẫu vào ô (sửa tiếp tự do). Ghi = MỘT bước UNDO, bảng cửa tự theo (bộ theo dõi NOD `TPA_DOOR_BUILDS`).
+  Cửa chưa có mã → báo "cửa chưa có mã", không ghi. Control dùng chung `TPArch.UI.QuickPanel.DoorBuildBox` / `DoorBuildEditor`.
+- Đổi mã cửa xref / nền đối tác (bấm mã trên đầu panel) → cấu tạo chép sang mã mới nếu mã mới chưa có (`DoorBuildStore.Rename`, cùng bước UNDO). Bảng chỉ có cửa xref cũng
+  tự cập nhật khi cấu tạo đổi (bộ theo dõi xét cả bảng cửa xref khi dữ liệu bản vẽ vừa ghi). Gõ cấu tạo rồi bấm ngay ô khác → hai thay đổi gộp một lệnh, không mất chữ.
+- Chưa làm: đổi mã kiểu cửa tool vẽ (bảng kiểu cửa) chưa mang cấu tạo theo; BC2 (mini panel bảng).
 
 ## Chặng
 

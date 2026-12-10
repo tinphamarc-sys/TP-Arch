@@ -1,7 +1,8 @@
 <UserControl x:Class="TPArch.Module.Project.Views.PartnerOpeningQuickPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI">
+             xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
+             xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
   <!--
     Mini panel cửa nền đối tác (đợt 2b, spec docs/specs/project/partner-base.md): bấm cửa trên hình triển khai → loại, cao, bậu, Đồng bộ (mọi ô cùng mẫu block) | Riêng (ô này).
     DataContext = PartnerOpeningQuickViewModel. Ô số áp khi Enter / rời ô (UpdateSourceTrigger=Explicit, code-behind). Khung: QuickPanelWindow (không lấy focus).
@@ -192,6 +193,10 @@
         </UniformGrid>
       </Border>
     </Grid>
+    <!-- Cấu tạo theo mã cửa (10/12): mẫu có sẵn + mẫu của tôi, lên cột Cấu tạo của bảng thống kê cửa -->
+    <qp:PanelMore Key="door.build" Title="Cấu tạo" Margin="0,6,0,0" Visibility="{Binding HasCode, Converter={StaticResource BoolToVisibility}}">
+      <qp:DoorBuildBox DataContext="{Binding Build}" />
+    </qp:PanelMore>
     <!-- Cửa trong xref (02/12): vị trí, bản lề sửa trong tab xref (rộng sửa ngay ô Rộng — 09/12) -->
     <Button Style="{StaticResource Tpa.Button}" Command="{Binding OpenSourceCommand}" Focusable="False" HorizontalAlignment="Stretch" Margin="0,8,0,0"
             Visibility="{Binding IsXref, Converter={StaticResource BoolToVisibility}}" ToolTip="Sửa vị trí, bản lề">

@@ -400,6 +400,18 @@ namespace TPArch.Core.Walls
         /// <summary>Dải mép tự đo tối đa (mm) — khuôn + nẹp; không quá ¼ cạnh.</summary>
         public const double MaxBand = 150;
 
+        /// <summary>
+        /// Tỷ lệ nét đứt (nét hướng mở, nét khuất) trong block mẫu cửa = mẫu số tỷ lệ × hệ số này (người dùng 10/12: "nét kí hiệu hướng mở cửa đang bị thưa"). Nét khuất chung của
+        /// hình triển khai dùng × 0,5 → kiểu ACAD_ISO02W100 (gạch 12) ở 1/100 ra gạch 600 mm: cửa cao 2400 chỉ 2 gạch mỗi nửa. × 0,125 → gạch 150 (1,5 mm giấy), ~8 gạch.
+        /// </summary>
+        public const double SwingLinetypeFactor = 0.125;
+
+        /// <summary>Đổi khi đổi cách vẽ nét trong block mẫu → block cũ (cùng nội dung) được tạo lại.</summary>
+        public const string BlockStyleVersion = "l2";
+
+        /// <summary>Tỷ lệ nét đứt trong block mẫu cửa ở tỷ lệ <paramref name="scale"/> (không dưới 1).</summary>
+        public static double SwingLinetypeScale(double scale) => Math.Max(1, (scale > 0 ? scale : 100) * SwingLinetypeFactor);
+
         private const double Tol = 0.5;
 
         /// <summary>

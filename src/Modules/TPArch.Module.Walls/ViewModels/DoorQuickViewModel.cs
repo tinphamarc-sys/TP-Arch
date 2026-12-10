@@ -8,6 +8,7 @@ using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.Services;
 using TPArch.UI.Mvvm;
+using TPArch.UI.QuickPanel;
 
 namespace TPArch.Module.Walls.ViewModels
 {
@@ -60,6 +61,7 @@ namespace TPArch.Module.Walls.ViewModels
 
         public DoorQuickViewModel()
         {
+            Build.Committed += (_, text) => Raise(new DoorQuickPatch { Construction = text });
             FlipHingeCommand = new RelayCommand(() => Raise(new DoorQuickPatch { FlipHinge = true }), () => _isEdit);
             FlipSwingCommand = new RelayCommand(() => Raise(new DoorQuickPatch { FlipSwing = true }), () => _isEdit);
             DeleteCommand = new RelayCommand(() => Raise(new DoorQuickPatch { Delete = true }), () => _isEdit);
@@ -233,6 +235,7 @@ namespace TPArch.Module.Walls.ViewModels
             {
                 if (SetProperty(ref _isEdit, value))
                 {
+                    OnPropertyChanged(nameof(HasBuild));
                     RelayCommand.RaiseCanExecuteChanged();
                 }
             }
@@ -364,6 +367,22 @@ namespace TPArch.Module.Walls.ViewModels
             OnPropertyChanged(nameof(PlaceOther));
             SampleRequested?.Invoke(this, new DoorSampleRequest { Placement = placement });
         }
+
+        /// <summary>Ô ▸ Cấu tạo (10/12): theo mã cửa, mẫu đề xuất + mẫu của tôi; ghi qua <see cref="DoorQuickPatch.Construction"/>.</summary>
+        public DoorBuildEditor Build { get; } = new DoorBuildEditor();
+
+        /// <summary>Hiện ô ▸ Cấu tạo: đang sửa cửa CÓ mã (cấu tạo ghi theo mã — cửa chưa mã không có chỗ ghi).</summary>
+        public bool HasBuild => _isEdit && _buildCode;
+
+        /// <summary>Nạp cấu tạo của mã cửa đang sửa (không ghi).</summary>
+        internal void LoadBuild(string code, string? text)
+        {
+            _buildCode = !string.IsNullOrWhiteSpace(code);
+            OnPropertyChanged(nameof(HasBuild));
+            Build.Load(text);
+        }
+
+        private bool _buildCode;
 
         private void Raise(DoorQuickPatch patch)
         {

@@ -450,7 +450,13 @@ namespace TPArch.Module.Project.Services
                 }
 
                 polyline.Closed = part.Closed;
-                return Add(polyline, Layer(part.Role));
+                Entity added = Add(polyline, Layer(part.Role));
+                if (part.Role == DoorBoardRoles.Floor && part.Scale > 0)
+                {
+                    polyline.LinetypeScale = Math.Max(1, part.Scale * DoorBoardRules.AxisLinetypeFactor); // nét trục gạch chấm như trục cao độ mặt cắt (10/12 "chuẩn hóa nét grid")
+                }
+
+                return added;
             }
 
             private Entity Text(DoorBoardPart part)
@@ -564,7 +570,7 @@ namespace TPArch.Module.Project.Services
                         id = StandardLayer(LayerIds.Text); // như bảng thống kê
                         break;
                     case DoorBoardRoles.Floor:
-                        id = _renderer.LayerFor(DeployLayers.Slab);
+                        id = _renderer.LayerFor(nameof(DeployStroke.Axis)); // nét sàn = nét trục (layer trục ⚙ A_Grid, gạch chấm) — 10/12 "chuẩn hóa nét grid"
                         break;
                     case DoorBoardRoles.Door:
                         id = _renderer.LayerFor(DeployLayers.Door);

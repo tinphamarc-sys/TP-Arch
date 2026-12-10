@@ -52,6 +52,26 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Table_Keeps_The_Same_Margin_On_All_Four_Sides_And_Level_Sits_In_The_Label_Column()
+        {
+            List<DoorBoardPart> parts = DoorBoardRules.Layout(DoorBoardRules.Columns(new[] { "D1", "D2", "D3" }.Select(c => Door(c))), 100, Vector2.Zero, 3);
+
+            DoorBoardPart table = parts.Single(p => p.Key == "s0/table");
+            double m = DoorBoardRules.Margin * 100; // 30 mm giấy ở 1/100 = 3000 (người dùng 10/12)
+            Assert.Equal(3000, m, 6);
+            Assert.Equal(m, table.Points[0].X, 6);
+            Assert.Equal(m, table.Points[0].Y, 6);
+            Assert.Equal(42000 - m, table.Points[2].X, 6);
+            Assert.Equal(29700 - m, table.Points[2].Y, 6);
+
+            DoorBoardPart level = parts.Single(p => p.Kind == DoorBoardPartKinds.Level);
+            double labelRight = m + (DoorBoardRules.LabelWidth * 100);
+            Assert.InRange(level.Points[0].X, m, labelRight); // trong cột nhãn, không đè hình cửa
+            Assert.Equal(parts.Single(p => p.Key == "s0/floor").Points[0].Y, level.Points[0].Y, 6);
+            Assert.Equal(100, parts.Single(p => p.Key == "s0/floor").Scale, 6); // nét trục: tỷ lệ nét theo tỷ lệ bảng
+        }
+
+        [Fact]
         public void Table_Is_Centred_When_Fewer_Columns()
         {
             List<DoorBoardPart> parts = DoorBoardRules.Layout(DoorBoardRules.Columns(new[] { Door("D1") }), 100, Vector2.Zero, 3);

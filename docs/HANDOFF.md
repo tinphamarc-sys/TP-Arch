@@ -3,6 +3,15 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
+**Mới nhất (10/12, tối): BẢNG CỬA — BỐ CỤC THEO ẢNH + CẤU TẠO CỬA** (nhánh `claude/bang-cua-cau-tao`, nền main; PR #99 quét cửa xref độc lập). Người dùng (ảnh bảng 3 ô cửa
+trên khung A3): lề đều 3000, chuẩn nét grid, cos ra cột ngoài, nét đứt hướng mở bị thưa, mini panel cửa có mẫu cấu tạo VN → hàng CẤU TẠO, sửa tự do. Chốt 2 câu: cấu tạo **theo mã
+cửa**; mẫu = **có sẵn + mẫu của tôi**. Làm: Core `DoorBoardRules` lề 30 / cột nhãn 28 / cos trong cột nhãn; nét sàn layer nét trục (`A_Grid`, lts = tỷ lệ × 0,5); nét đứt hướng
+mở trong block mẫu lts = tỷ lệ × 0,125 + Plinegen (dấu block `l2` → block cũ tự dựng lại); Core `DoorBuildSet` / `DoorBuildRules` (NOD `TPA_DOOR_BUILDS`), Cad
+`DoorBuildStore`, `standards/door-builds.json` (17 mẫu), UI dùng chung `DoorBuildBox` / `DoorBuildEditor` trong ▸ Cấu tạo của panel cửa tool vẽ (Walls) và panel cửa xref /
+nền đối tác (Project); bảng đọc cấu tạo theo mã (thiếu → `DoorType.Construction`), bộ theo dõi NOD tự cập nhật bảng. Test 2164, build 2021 + 2025. AI thử AutoCAD 2021 riêng
+(bản sao file KIMTON, xref D5793): khung bảng cách khung A3 3000, nét sàn `A_Grid` lts 50, nét đứt hướng mở lts 12,5, cấu tạo ghi NOD theo mã → lên MText hàng CẤU TẠO.
+**CHƯA kiểm** (cần chuột): mini panel ▸ Cấu tạo, ☆ mẫu của tôi, U → F 1620–1627. Sau soát (2 agent): bảng chỉ cửa xref tự cập nhật cấu tạo, gộp cấu tạo + sửa kế tiếp, chặn ghi đè bản ghi của tool mới hơn, đổi mã cửa xref mang cấu tạo theo. **Còn**: đổi mã kiểu cửa tool vẽ (bảng kiểu) chưa mang cấu tạo; BC2.
+
 **(10/12): GỘP LẠI CHUỖI CỬA #92 → #97 VÀO MAIN** (nhánh `claude/gop-chuoi-cua`) — #92 → #97 được merge vào nhánh cha SAU khi nhánh cha đã vào main,
 nên 8 commit cửa (V8b tag cửa, BC1 bảng cửa, bấm cửa xref, cửa tự do, xref cùng file, cửa tự do trong xref) dừng ở `claude/cua-dinh-ma` / `claude/bang-cua`, chưa vào
 main. Nhánh gộp = `claude/xref-cua-tu-do` + main + #90 (Ctrl+V), chỉ CHANGELOG xung đột (giữ cả hai). Lần sau chuỗi PR chồng: merge từ ĐÁY lên (#91 trước) hoặc

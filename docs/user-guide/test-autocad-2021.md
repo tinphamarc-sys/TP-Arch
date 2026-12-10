@@ -1666,6 +1666,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1614 | Panel cửa xref của cửa tự do (1611): bấm nút **Sửa vị trí, bản lề** (mở tab xref chọn sẵn cửa) | Tab xref mở, cửa tự do được chọn sẵn, mini panel Cửa hiện |
 | 1615 | File có cửa tự do đã đóng vào block tầng (Đóng tầng): đổi kiểu cửa ở bảng kiểu cửa, gán mẫu cửa Đồng bộ, cập nhật bảng thống kê cửa | Cửa tự do trong block tầng đổi hình ngay (không cần REGEN), bảng đếm cả cửa đó |
 | 1616 | File tổng có sửa cửa xref chờ ghi (nút Cập nhật xref sáng) rồi gỡ xref đó (hoặc chuyển bản chèn sang tên block khác cùng file, như `MB_KT_T1_v2` → `KIMTON_T1_MB`); bấm Cập nhật xref | Không còn thông báo "không còn xref này trong bản vẽ tổng"; cùng file → sửa ghi vào xref còn lại (AI đã thử: cửa tự do nhận cao mới, đúng chỗ); gỡ hẳn → nút không sáng vì nó |
+| 1620 | Tab Thống kê › Bảng thống kê cửa: quét 3 cửa trên mặt bằng, bấm góc → bảng A3 1/100 | Bảng cách đều 4 cạnh khung A3 3000 (đo bằng DIST); ký hiệu cos "SÀN HOÀN THIỆN" nằm trong cột nhãn bên trái, chân cos trên nét sàn, chữ không đè đường kẻ |
+| 1621 | Sau F 1620: chọn nét sàn ngang trong bảng | Layer `A_Grid` (nét trục, chấm gạch); in / xem thấy gạch đều như nét trục mặt cắt |
+| 1622 | Sau F 1620: cửa có mẫu mặt đứng (cánh mở có nét đứt hướng mở) | Nét đứt hướng mở gạch dày đều (không còn thưa), liền mạch qua góc. Mặt cắt / triển khai phòng dùng cùng mẫu cũng đổi theo |
+| 1623 | Bấm một cửa tool vẽ trên mặt bằng → mini panel Cửa → mở ▸ Cấu tạo → chọn một mẫu (vd. "Nhôm hệ 55 kính 8 ly") | Chữ mẫu vào ô; rời ô / Enter → thông báo đã ghi; bảng cửa có cửa đó tự đổi hàng CẤU TẠO; mọi cửa cùng mã cùng cấu tạo |
+| 1624 | Sau F 1623: sửa chữ trong ô (chữ dài tự xuống dòng trong bảng), bấm ☆ | Lưu thành "mẫu của tôi" (icon đổi thành thùng rác); đóng / mở AutoCAD → mẫu vẫn ở ĐẦU danh sách; bấm thùng rác → bỏ mẫu |
+| 1625 | Ở file tổng có xref: bấm cửa xref (hoặc cửa nền đối tác) → mini panel Cửa → ▸ Cấu tạo → gõ chữ | Ghi được (không cần Cập nhật xref — cấu tạo lưu ở file đang mở); bảng cửa có mã đó đổi theo |
+| 1626 | Sau F 1623: gõ U (Ctrl+Z) một lần | Cấu tạo về như trước, bảng cửa cũng về |
+| 1627 | Mở ▸ Cấu tạo, đóng mini panel, bấm cửa khác | Khối Cấu tạo nhớ đang mở / đóng; ô hiện đúng cấu tạo của mã cửa mới bấm (trống nếu chưa có) |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

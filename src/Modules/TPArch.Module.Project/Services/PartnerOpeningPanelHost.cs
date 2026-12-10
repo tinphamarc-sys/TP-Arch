@@ -2,8 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Project;
+using TPArch.Core.Walls;
 using TPArch.Module.Project.ViewModels;
 using TPArch.Module.Project.Views;
 using TPArch.UI.QuickPanel;
@@ -96,6 +99,7 @@ namespace TPArch.Module.Project.Services
             window.SetHeader("Cửa", state.Code.Length > 0 ? state.Code : state.Manual ? "Ô cửa tự thêm" : string.Empty, DoorIcon, accent: state.Code.Length > 0); // mã cửa đang chọn, chữ cam (30/11)
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });
             _viewModel.Load(state);
+            _viewModel.Build.Load(ReadBuild(doc, state.Code)); // ô ▸ Cấu tạo theo mã (10/12)
             _viewModel.SetLibrary(Library?.SampleModels() ?? Array.Empty<DoorLibraryEntry>());
             if (!wasEditing)
             {
@@ -125,6 +129,28 @@ namespace TPArch.Module.Project.Services
                     _window.SetHeader("Cửa", state.Code.Length > 0 ? state.Code : state.Manual ? "Ô cửa tự thêm" : string.Empty, DoorIcon, accent: state.Code.Length > 0); // mã có thể đổi (D → S, cỡ, đổi tên)
                 }
                 _viewModel.Load(state);
+                if (Owner != null)
+                {
+                    _viewModel.Build.Load(ReadBuild(Owner, state.Code)); // mã có thể vừa đổi
+                }
+            }
+        }
+
+        /// <summary>Cấu tạo đã ghi của mã (chỉ đọc NOD, OpenCloseTransaction — AGENTS mục 20); không đọc được → trống.</summary>
+        private static string ReadBuild(Document doc, string code)
+        {
+            if (doc is null || string.IsNullOrWhiteSpace(code))
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                return doc.ReadOnly(tr => DoorBuildRules.Get(DoorBuildStore.Read(tr, doc.Database), code));
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return string.Empty;
             }
         }
 

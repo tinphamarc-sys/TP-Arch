@@ -35,6 +35,15 @@ namespace TPArch.Module.Walls.Commands
             }
 
             WallOpening opening = door.Opening;
+            if (patch.Construction != null)
+            {
+                WriteConstruction(db, ed, opening, patch.Construction); // theo mã, không vẽ lại cửa
+                if (!patch.WithOther)
+                {
+                    return;
+                }
+            }
+
             if (patch.Delete)
             {
                 db.Run(tr => tr.GetObject(id, OpenMode.ForWrite, false, true).Erase());

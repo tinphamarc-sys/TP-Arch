@@ -113,6 +113,7 @@ namespace TPArch.Module.Project.Commands
 
                     List<XrefNormalizeEntry> sharing = models.Where(m => m.DoorWalls.Any(w => w.Openings.Any(o => o.TypeId == hit.Opening.TypeId)))
                         .Select(m => XrefNormalize.Ensure(normalize, m.Name, m.Path)).ToList();
+                    string oldCode = (DoorTypeRules.Find(types, hit.Opening.TypeId)?.Code ?? hit.Opening.Name ?? string.Empty).Trim();
                     string before = JsonCodec.Serialize(normalize);
                     string beforeTypes = JsonCodec.Serialize(new DoorTypeSet { Types = types ?? new List<DoorType>() });
                     if (!XrefDoorEdits.Edit(entry, hit.Opening, patch, types ?? new List<DoorType>(), settings, sharing))
@@ -131,6 +132,11 @@ namespace TPArch.Module.Project.Commands
                         normalize = JsonCodec.Deserialize<XrefNormalizeSettings>(before);
                         types = types is null ? null : JsonCodec.Deserialize<DoorTypeSet>(beforeTypes).Types;
                         continue;
+                    }
+
+                    if (patch.CleanCode is string newCode)
+                    {
+                        DoorBuildStore.Rename(tr, db, oldCode, newCode); // cấu tạo theo mã đi theo mã mới (10/12), cùng bước UNDO
                     }
 
                     if (hit.Opening.TypeId.Length > 0)

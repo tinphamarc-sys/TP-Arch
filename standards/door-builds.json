@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "note": "Mẫu cấu tạo cửa đề xuất (thông dụng tại Việt Nam) — mini panel Cửa ▸ Cấu tạo; chọn mẫu rồi sửa tự do. Cấu tạo gắn theo MÃ cửa, hiện ở hàng CẤU TẠO của bảng thống kê cửa (spec docs/specs/project/door-board.md).",
+  "presets": [
+    { "name": "Gỗ tự nhiên sơn PU", "text": "Cửa gỗ tự nhiên (căm xe / lim), sơn PU hoàn thiện; khung bao gỗ 60x120; bản lề lá inox, khóa tay gạt inox 304" },
+    { "name": "Gỗ công nghiệp MDF Melamine", "text": "Cánh gỗ công nghiệp MDF lõi xanh chống ẩm phủ Melamine, dày 40; khung bao MDF phủ Melamine; nẹp chỉ; bản lề lá, khóa tay gạt" },
+    { "name": "Gỗ công nghiệp HDF Veneer", "text": "Cánh HDF Veneer sơn PU, lõi gỗ ghép thanh; khung bao gỗ ghép; bản lề lá inox, khóa tay gạt" },
+    { "name": "Gỗ chống cháy EI60", "text": "Cửa gỗ chống cháy EI60, lõi Perlite / bông khoáng; gioăng chống cháy; tay co thủy lực; khóa chống cháy" },
+    { "name": "Nhựa ABS (WC)", "text": "Cửa nhựa ABS Hàn Quốc, dày 40, chịu nước; khung bao nhựa; bản lề inox, khóa tay gạt" },
+    { "name": "Nhựa gỗ composite WPC", "text": "Cửa nhựa gỗ composite (WPC) chịu nước, chống mối mọt, sơn PU; khung bao composite; bản lề inox, khóa tay gạt" },
+    { "name": "Nhôm hệ 55, kính cường lực 8 ly", "text": "Cửa nhôm hệ 55 (Xingfa) sơn tĩnh điện; kính cường lực 8 ly; phụ kiện đồng bộ, khóa đa điểm" },
+    { "name": "Nhôm hệ 55, kính hộp", "text": "Cửa nhôm hệ 55 (Xingfa) sơn tĩnh điện; kính hộp 5-9-5 cách âm, cách nhiệt; phụ kiện đồng bộ, khóa đa điểm" },
+    { "name": "Nhôm hệ 4400, kính an toàn", "text": "Cửa nhôm hệ 4400 (Việt Pháp) sơn tĩnh điện; kính an toàn 6.38 ly; phụ kiện đồng bộ" },
+    { "name": "uPVC lõi thép", "text": "Cửa nhựa uPVC lõi thép gia cường; kính an toàn 6.38 ly; gioăng EPDM; phụ kiện đồng bộ, khóa đa điểm" },
+    { "name": "Kính cường lực bản lề sàn", "text": "Cửa kính cường lực 12 ly, bản lề sàn, kẹp kính inox; tay nắm inox 304 dài 600" },
+    { "name": "Thép chống cháy EI60", "text": "Cửa thép chống cháy EI60, thép mạ kẽm sơn tĩnh điện, lõi bông thủy tinh; tay co thủy lực; thanh thoát hiểm" },
+    { "name": "Thép vân gỗ", "text": "Cửa thép vân gỗ, thép mạ kẽm sơn tĩnh điện vân gỗ; khung bao thép; bản lề 3D, khóa tay gạt" },
+    { "name": "Cửa cuốn nhôm khe thoáng", "text": "Cửa cuốn nhôm khe thoáng, nan dày 1.2 ly; mô tơ + bình lưu điện; điều khiển từ xa" },
+    { "name": "Cửa sổ lùa nhôm hệ 93", "text": "Cửa sổ lùa nhôm hệ 93 (Xingfa) sơn tĩnh điện; kính cường lực 8 ly; lưới chống muỗi" },
+    { "name": "Cửa sổ mở quay nhôm hệ 55", "text": "Cửa sổ mở quay nhôm hệ 55 (Xingfa) sơn tĩnh điện; kính cường lực 8 ly; bản lề chữ A, khóa đa điểm" },
+    { "name": "Sắt hộp sơn dầu", "text": "Cửa sắt hộp mạ kẽm 40x80, sơn chống gỉ + sơn dầu hoàn thiện; bản lề cối, khóa chốt" }
+  ]
+}

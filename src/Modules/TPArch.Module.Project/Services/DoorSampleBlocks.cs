@@ -45,7 +45,8 @@ namespace TPArch.Module.Project.Services
         private ObjectId EnsureDoorBlock(DeployDoorBlock door, double scale)
         {
             bool dynamic = door.Dynamic != null && ((BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead)).Has(door.Dynamic.Block);
-            string marker = SectionBlockRules.DoorContentHash(door) + "-" + Math.Round(scale).ToString(CultureInfo.InvariantCulture) + (dynamic ? "-y" : string.Empty);
+            string marker = SectionBlockRules.DoorContentHash(door) + "-" + Math.Round(scale).ToString(CultureInfo.InvariantCulture) + (dynamic ? "-y" : string.Empty)
+                + "-" + TPArch.Core.Walls.DoorSamples.BlockStyleVersion; // đổi cách vẽ nét → block cũ tạo lại
             var info = new DoorBlockInfo { View = door.View, OpeningId = door.Source.Id ?? string.Empty, Width = door.Width, Height = door.Height };
             List<Entity>? capture = _capture;
             _capture = null; // nét trong định nghĩa block không phải nét rời của bộ
@@ -66,7 +67,16 @@ namespace TPArch.Module.Project.Services
 
                     foreach (DeployPolyline polyline in door.Polylines)
                     {
-                        Styled(Stroke(record, Poly(polyline, Vector2.Zero), polyline.Kind, scale, polyline.LayerRole), polyline);
+                        Entity stroke = Styled(Stroke(record, Poly(polyline, Vector2.Zero), polyline.Kind, scale, polyline.LayerRole), polyline);
+                        if (polyline.Kind == DeployStroke.Hidden && polyline.Line is null)
+                        {
+                            // Nét hướng mở / nét khuất của cửa: gạch dày theo cỡ cửa (10/12 "nét hướng mở bị thưa"); kiểu nét riêng của mẫu (polyline.Line) giữ như người dùng chọn.
+                            stroke.LinetypeScale = TPArch.Core.Walls.DoorSamples.SwingLinetypeScale(scale);
+                            if (stroke is Polyline curve)
+                            {
+                                curve.Plinegen = true; // mẫu nét chạy liền qua đỉnh gãy của nét hướng mở
+                            }
+                        }
                     }
                 });
             }

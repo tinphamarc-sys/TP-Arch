@@ -7,9 +7,11 @@ using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Geometry;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
+using TPArch.Core.Walls;
 using TPArch.Module.Project.Services;
 
 namespace TPArch.Module.Project.Commands
@@ -34,6 +36,41 @@ namespace TPArch.Module.Project.Commands
                 if (panel is null || patches.Count == 0 || !ReferenceEquals(panel.Owner, doc))
                 {
                     return;
+                }
+
+                // Ô ▸ Cấu tạo (10/12): ghi theo mã vào bản ghi cấu tạo của bản vẽ (một bước UNDO với lệnh); bảng cửa tự vẽ lại hàng CẤU TẠO qua bộ theo dõi.
+                var builds = patches.Where(p => p.Patch.Construction != null).ToList();
+                if (builds.Count > 0)
+                {
+                    Database buildDb = doc.Database;
+                    if (builds.Any(p => string.IsNullOrWhiteSpace(p.Patch.BuildCode)))
+                    {
+                        TPArch.UI.Feedback.Toasts.Warning("Cửa chưa có mã — đặt mã rồi ghi cấu tạo", "door.build");
+                    }
+
+                    var written = new List<PartnerOpeningPatch>();
+                    buildDb.Run(tr =>
+                    {
+                        foreach (var p in builds.Where(p => !string.IsNullOrWhiteSpace(p.Patch.BuildCode)))
+                        {
+                            if (DoorBuildStore.Set(tr, buildDb, p.Patch.BuildCode, p.Patch.Construction))
+                            {
+                                written.Add(p.Patch);
+                            }
+                        }
+                    });
+                    if (written.Count > 0)
+                    {
+                        PartnerOpeningPatch last = written[written.Count - 1];
+                        string code = (last.BuildCode ?? string.Empty).Trim();
+                        TPArch.UI.Feedback.Toasts.Success((last.Construction ?? string.Empty).Trim().Length > 0 ? $"Cấu tạo {code}: đã ghi" : $"Cấu tạo {code}: đã bỏ", "door.build");
+                    }
+
+                    patches.RemoveAll(p => p.Patch.Construction != null);
+                    if (patches.Count == 0)
+                    {
+                        return;
+                    }
                 }
 
                 ApplyXrefDoors(doc, ed, service, panel, patches.Where(p => XrefDoorEdits.IsKey(p.Key)).Select(p => (p.Key, p.Patch)).ToList()); // cửa trong xref (02/12)

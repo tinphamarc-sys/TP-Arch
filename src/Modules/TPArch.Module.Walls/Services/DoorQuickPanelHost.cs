@@ -152,11 +152,31 @@ namespace TPArch.Module.Walls.Services
             _viewModel.Load(true, Types, opening.TypeId, Describe(OpeningTemplate.FromOpening(opening)), coated, !opening.NoJambCoat,
                 TPArch.Core.Components.LintelRules.HasTop(opening), TPArch.Core.Components.LintelRules.HasBottom(opening, TPArch.Core.Components.LintelRules.IsWindowLike(opening)),
                 opening.Style);
+            _viewModel.LoadBuild(code, ReadBuild(code)); // ô ▸ Cấu tạo: theo mã cửa (10/12)
             _editing = opening;
             _viewModel.SetLibrary(new DoorLibraryService(WallsRuntime.Library).SampleModels());
             if (!wasEditing)
             {
                 Show(window);
+            }
+        }
+
+        /// <summary>Cấu tạo đã ghi của mã (chỉ đọc NOD, ngoài lệnh: OpenCloseTransaction — AGENTS mục 20); không đọc được → trống.</summary>
+        private static string ReadBuild(string code)
+        {
+            Autodesk.AutoCAD.ApplicationServices.Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null || string.IsNullOrWhiteSpace(code))
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                return TPArch.Cad.AutoCAD.DatabaseExtensions.ReadOnly(doc, tr => DoorBuildRules.Get(TPArch.Cad.AutoCAD.Walls.DoorBuildStore.Read(tr, doc.Database), code));
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return string.Empty;
             }
         }
 
@@ -168,7 +188,7 @@ namespace TPArch.Module.Walls.Services
                 return;
             }
 
-            WallsRuntime.PendingDoorPatch = new DoorQuickPatch { DimIndex = index, DimValue = value };
+            WallsRuntime.PendingDoorPatch = DoorQuickPatch.Queue(WallsRuntime.PendingDoorPatch, new DoorQuickPatch { DimIndex = index, DimValue = value });
             _commands.Send(WallCommandNames.OpeningQuickEdit);
         }
 
@@ -305,7 +325,7 @@ namespace TPArch.Module.Walls.Services
 
             if (_mode == Mode.Edit)
             {
-                WallsRuntime.PendingDoorPatch = patch;
+                WallsRuntime.PendingDoorPatch = DoorQuickPatch.Queue(WallsRuntime.PendingDoorPatch, patch);
                 _commands.Send(WallCommandNames.OpeningQuickEdit);
                 QuickPanelWindow.FocusDrawing(); // gõ xong một ô → phím trở lại bản vẽ
             }

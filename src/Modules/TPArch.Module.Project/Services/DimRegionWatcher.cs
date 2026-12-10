@@ -505,7 +505,7 @@ namespace TPArch.Module.Project.Services
                 // Bảng thống kê cửa (B3 "tự theo"): cửa tool vẽ trên tường vừa sửa / bộ kiểu cửa đổi → vẽ lại mục đổi ở cùng lệnh theo sau.
                 try
                 {
-                    doorBoards = (everything || drawingData || touched.Count > 0) && ProjectCommands.DoorBoardsStale(tr, db, everything || drawingData ? null : touched);
+                    doorBoards = (everything || drawingData || touched.Count > 0) && ProjectCommands.DoorBoardsStale(tr, db, everything || drawingData ? null : touched, xrefToo: drawingData);
                 }
                 catch (System.Exception ex)
                 {
@@ -565,7 +565,7 @@ namespace TPArch.Module.Project.Services
             }
 
             var nod = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForRead);
-            foreach (string key in new[] { TPArch.Core.Walls.DoorTypeStorage.Key, DoorTagRules.NodKey, LevelAxisMarks.LookKey })
+            foreach (string key in new[] { TPArch.Core.Walls.DoorTypeStorage.Key, DoorTagRules.NodKey, LevelAxisMarks.LookKey, TPArch.Core.Walls.DoorBuildRules.NodKey }) // + cấu tạo theo mã (10/12)
             {
                 if (nod.Contains(key) && nodRecords.Contains(nod.GetAt(key)))
                 {

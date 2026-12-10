@@ -234,9 +234,14 @@ namespace TPArch.Core.Project
 
         public const double PaperHeight = 297;
 
-        public const double Margin = 10;
+        /// <summary>Bốn cạnh bảng cách đều mép khổ A3 (người dùng 10/12: "cách đều khổ a3 3000mm" ở 1/100 = 30 mm giấy).</summary>
+        public const double Margin = 30;
 
-        public const double LabelWidth = 22;
+        /// <summary>Cột nhãn đủ chứa ký hiệu cos sàn (10/12: cos dời ra cột nhãn).</summary>
+        public const double LabelWidth = 28;
+
+        /// <summary>Đầu ký hiệu cos sàn cách mép trái bảng (mm giấy) — ký hiệu nằm trong cột nhãn.</summary>
+        public const double LevelInset = 3.5;
 
         public const double HeadRow = 14;
 
@@ -256,6 +261,9 @@ namespace TPArch.Core.Project
 
         /// <summary>Nét sàn ở 55 % chiều cao ô hình, tâm mặt bằng ở 22 % (từ đáy ô).</summary>
         public const double FloorAt = 0.55;
+
+        /// <summary>Tỷ lệ nét trục (nét sàn gạch chấm, layer trục ⚙) = mẫu số tỷ lệ × hệ số này — như trục cao độ mặt cắt (DeployStroke.Axis).</summary>
+        public const double AxisLinetypeFactor = 0.5;
 
         public const double PlanAt = 0.22;
 
@@ -340,11 +348,13 @@ namespace TPArch.Core.Project
                 double pictureHeight = yHead - yCount;
                 double yFloor = yCount + (FloorAt * pictureHeight);
                 double yPlan = yCount + (PlanAt * pictureHeight);
-                parts.Add(Line(sk + "floor", DoorBoardRoles.Floor, W(x0, yFloor), W(x1, yFloor)));
+                DoorBoardPart floorLine = Line(sk + "floor", DoorBoardRoles.Floor, W(x0, yFloor), W(x1, yFloor));
+                floorLine.Scale = k; // nét trục gạch chấm: tỷ lệ nét theo tỷ lệ bảng (lớp Cad × AxisLinetypeFactor)
+                parts.Add(floorLine);
                 parts.Add(new DoorBoardPart
                 {
                     Key = sk + "level", Kind = DoorBoardPartKinds.Level, Role = DoorBoardRoles.Symbol, Scale = k, Text = FloorLevel,
-                    Points = { W(x0 + LabelWidth + 3, yFloor) }, // trong cột cửa đầu: chữ tên không đè đường kẻ cột nhãn
+                    Points = { W(x0 + LevelInset, yFloor) }, // trong cột nhãn (10/12, ảnh người dùng): hình cửa không bị ký hiệu đè
                 });
 
                 for (int c = 0; c < here.Count; c++)

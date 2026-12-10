@@ -32,6 +32,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <TextBlock Grid.Row="0" Text="Kiểu" Style="{StaticResource Lbl}" />
@@ -231,6 +232,11 @@
           </UniformGrid>
         </Border>
       </Grid>
+    </qp:PanelMore>
+
+    <!-- Cấu tạo theo MÃ cửa (10/12): phần mở rộng riêng — mẫu đề xuất thông dụng VN + mẫu của tôi, sửa tự do; vào hàng CẤU TẠO của bảng thống kê cửa -->
+    <qp:PanelMore Grid.Row="4" Grid.ColumnSpan="2" Key="door.build" Title="Cấu tạo" Margin="0,4,0,0" Visibility="{Binding HasBuild, Converter={StaticResource BoolToVisibility}}">
+      <qp:DoorBuildBox DataContext="{Binding Build}" />
     </qp:PanelMore>
   </Grid>
 </UserControl>
