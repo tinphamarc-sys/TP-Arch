@@ -399,6 +399,7 @@ namespace TPArch.Module.Project.Commands
             }
 
             var picks = new List<(ObjectId, List<Point3d>?, Point3d?)>();
+            var regions = new List<List<Point3d>>();
             foreach (SelectedObject selected in result.Value)
             {
                 if (selected is null)
@@ -413,6 +414,12 @@ namespace TPArch.Module.Project.Commands
                     if (selected is CrossingOrWindowSelectedObject box)
                     {
                         window = box.GetPickPoints().Select(p => p.PointOnLine).ToList();
+                        if (selected.SelectionMethod == SelectionMethod.Window && window.Count >= 2 && !regions.Any(r => SameWindow(r, window)))
+                        {
+                            // Quét trái → phải (Window / WPolygon): AutoCAD chỉ chọn thứ nằm TRỌN trong khung, bản chèn xref không lọt vào — giữ khung làm "vùng" để
+                            // DoorsIn tự tìm cửa xref có tâm trong khung (người dùng 10/12: bảng cửa không quét được cửa xref).
+                            regions.Add(window);
+                        }
                     }
                     else if (selected is PickPointSelectedObject point)
                     {
@@ -427,8 +434,12 @@ namespace TPArch.Module.Project.Commands
                 picks.Add((selected.ObjectId, window, pick));
             }
 
+            picks.AddRange(regions.Select(r => (ObjectId.Null, (List<Point3d>?)r, (Point3d?)null)));
             return picks;
         }
+
+        private static bool SameWindow(List<Point3d> a, List<Point3d> b) =>
+            a.Count == b.Count && a.Zip(b, (p, q) => p.DistanceTo(q) <= TPArch.Core.Geometry.Tolerance.Length).All(x => x);
 
         /// <summary>Sai số bấm trúng cửa xref (mm) theo khung nhìn, như bấm cửa xref mở panel Cửa.</summary>
         private static double PickReach()
@@ -465,42 +476,75 @@ namespace TPArch.Module.Project.Commands
                 }
             }
 
+            var contextRefs = new HashSet<ObjectId>();
+
+            // Cửa của một bản chèn xref: dưới điểm bấm, có tâm trong khung quét, hoặc đúng mã (ký hiệu cửa được chọn).
+            void TakeXref(XrefModel model, List<TPArch.Core.Geometry.Vector2>? box, Point3d? pick, string? doorId)
+            {
+                int before = doors.Count;
+                var hits = new HashSet<string>(StringComparer.Ordinal);
+                if (pick is Point3d at && XrefDoorEdits.Hit(model.Walls, model.FreeDoors, new TPArch.Core.Geometry.Vector2(at.X, at.Y), reach) is (string Kind, string Id) hit && hit.Kind == "opening")
+                {
+                    hits.Add(hit.Id);
+                }
+
+                if (doorId != null)
+                {
+                    hits.Add(doorId);
+                }
+
+                foreach (Wall wall in model.DoorWalls) // kể cả cửa tự do trong xref (10/12)
+                {
+                    foreach (WallOpening opening in wall.Openings)
+                    {
+                        if (!(hits.Contains(opening.Id) || (box != null && Inside(box, wall, opening))))
+                        {
+                            continue;
+                        }
+
+                        PartnerOpeningState state = XrefDoorEdits.State(opening, stored.Value); // bộ kiểu đã lưu đọc MỘT lần (mục 33)
+                        if (state.Kind != PartnerOpeningType.Skip)
+                        {
+                            Take(opening.Id, wall, opening, 0, new DoorTagValues(state.Code, opening.Width, state.Height, state.Sill));
+                        }
+                    }
+                }
+
+                if (doors.Count > before && contextRefs.Add(model.ReferenceId))
+                {
+                    context.AddRange(model.Walls); // tường quanh cửa: biết phía trong / ngoài nhà (luật tag cửa)
+                }
+            }
+
             foreach ((ObjectId id, List<Point3d>? window, Point3d? pick) in picks)
             {
-                if (id.IsNull || id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity))
+                List<TPArch.Core.Geometry.Vector2>? box = Box(window);
+                if (id.IsNull)
+                {
+                    // Khung quét trái → phải (AskDoorSelection): bản chèn xref không nằm trọn trong khung nên không được chọn — vẫn lấy cửa xref có tâm trong khung.
+                    if (box != null)
+                    {
+                        models ??= XrefModels.Read(tr, db);
+                        foreach (XrefModel model in models)
+                        {
+                            TakeXref(model, box, null, null);
+                        }
+                    }
+
+                    continue;
+                }
+
+                if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity))
                 {
                     continue;
                 }
 
-                List<TPArch.Core.Geometry.Vector2>? box = Box(window);
                 if (entity is BlockReference reference && tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead) is BlockTableRecord record && record.IsFromExternalReference)
                 {
                     models ??= XrefModels.Read(tr, db);
                     foreach (XrefModel model in models.Where(m => m.ReferenceId == id))
                     {
-                        context.AddRange(model.Walls);
-                        var hits = new HashSet<string>(StringComparer.Ordinal);
-                        if (pick is Point3d at && XrefDoorEdits.Hit(model.Walls, model.FreeDoors, new TPArch.Core.Geometry.Vector2(at.X, at.Y), reach) is (string Kind, string Id) hit && hit.Kind == "opening")
-                        {
-                            hits.Add(hit.Id);
-                        }
-
-                        foreach (Wall wall in model.DoorWalls) // kể cả cửa tự do trong xref (10/12)
-                        {
-                            foreach (WallOpening opening in wall.Openings)
-                            {
-                                if (!(hits.Contains(opening.Id) || (box != null && Inside(box, wall, opening))))
-                                {
-                                    continue;
-                                }
-
-                                PartnerOpeningState state = XrefDoorEdits.State(opening, stored.Value); // bộ kiểu đã lưu đọc MỘT lần (mục 33)
-                                if (state.Kind != PartnerOpeningType.Skip)
-                                {
-                                    Take(opening.Id, wall, opening, 0, new DoorTagValues(state.Code, opening.Width, state.Height, state.Sill));
-                                }
-                            }
-                        }
+                        TakeXref(model, box, pick, null);
                     }
 
                     continue;
@@ -508,6 +552,29 @@ namespace TPArch.Module.Project.Commands
 
                 if (entity.ExtensionDictionary.IsNull)
                 {
+                    continue;
+                }
+
+                if (DoorTagService.IsTag(entity) && DoorTagService.Link(tr, entity) is DoorTagLink link && link.DoorId.Length > 0)
+                {
+                    // Quét qua ký hiệu cửa → cửa của ký hiệu (cửa tool theo tường, cửa xref theo mã có hậu tố bản chèn).
+                    if (link.WallHandle != 0)
+                    {
+                        if (DoorTagService.WallByHandle(tr, db, link.WallHandle) is Wall tagWall && tagWall.Openings.FirstOrDefault(o => o.Id == link.DoorId) is WallOpening tagOpening)
+                        {
+                            toolWalls = true;
+                            Take(tagOpening.Id, tagWall, tagOpening, link.WallHandle, DoorTagService.ToolValues(tagOpening, types));
+                        }
+                    }
+                    else
+                    {
+                        models ??= XrefModels.Read(tr, db);
+                        foreach (XrefModel model in models.Where(m => m.DoorWalls.Any(w => w.Openings.Any(o => o.Id == link.DoorId))))
+                        {
+                            TakeXref(model, null, null, link.DoorId);
+                        }
+                    }
+
                     continue;
                 }
 

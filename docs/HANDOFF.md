@@ -3,6 +3,12 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
+**Mới nhất (10/12, chiều): BẢNG CỬA / TAG CỬA QUÉT ĐƯỢC CỬA XREF** (nhánh `claude/bang-cua-quet-xref`) — người dùng: "nút bảng thống kê cửa hiện tại không thể quét qua
+các đối tượng cửa thuộc mb xref". Gốc: `DoorsIn` chỉ lấy cửa xref khi BẢN CHÈN xref nằm trong vùng chọn; quét trái → phải (Window) không chọn xref (không nằm trọn trong
+khung) → "vùng quét không có cửa". Sửa: `AskDoorSelection` giữ khung Window làm vùng (mục ObjectId.Null), `DoorsIn` lấy cửa xref có tâm trong vùng ở mọi bản chèn; ký hiệu cửa
+được quét → cửa của nó. Thử AutoCAD 2021 riêng trên bản sao file KIMTON: bản cũ kẹt (không có cửa), bản sửa vẽ 10 mã / 11 cửa. **Chưa kiểm**: Tag cửa quét trái → phải,
+quét qua ký hiệu → F 1617–1619.
+
 **(10/12): GỘP LẠI CHUỖI CỬA #92 → #97 VÀO MAIN** (nhánh `claude/gop-chuoi-cua`) — #92 → #97 được merge vào nhánh cha SAU khi nhánh cha đã vào main,
 nên 8 commit cửa (V8b tag cửa, BC1 bảng cửa, bấm cửa xref, cửa tự do, xref cùng file, cửa tự do trong xref) dừng ở `claude/cua-dinh-ma` / `claude/bang-cua`, chưa vào
 main. Nhánh gộp = `claude/xref-cua-tu-do` + main + #90 (Ctrl+V), chỉ CHANGELOG xung đột (giữ cả hai). Lần sau chuỗi PR chồng: merge từ ĐÁY lên (#91 trước) hoặc
