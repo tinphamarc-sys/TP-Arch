@@ -10,6 +10,9 @@ hai đoạn song song ≤ 150 có phần chồng + ô góc; hatch trừ dải b�
 `_L` lật sẵn); Cad `DoorSampleReader.Read(notes:)` đọc TEXT / MTEXT / thuộc tính hiện / leader (bung) / solid / PLINE bề rộng — chỉ lúc quét mẫu + đọc ngược BEDIT; Project
 `ViewRenderer.DoorText`; UI ô Cấu tạo: chữ nhắc chỉ hiện khi trống, ô chọn tự trống sau khi chọn; ô xem trước vẽ chữ. Test 2184, build 2021 + 2025. AI thử AutoCAD 2021 riêng
 (plugin thử `TPTEST_DSR` vẽ mẫu bằng .NET): đọc đủ 13 hình (chữ, MTEXT, thuộc tính B1, solid, PLINE mũi tên, leader; dim bỏ), hatch kính tách 2 ô, diện tích đúng 4 560 000.
+**Lượt 8 (cùng nhánh)**: người dùng "cửa có hatch … xử lý quá nặng, load quá lâu" → gốc: `FrameStrips` tạo một dải cho MỌI cặp nét song song ≤ 150 (khung vẽ nhiều nét = hàng
+nghìn dải chồng nhau, `PolygonBoolean` trừ từng dải: khung 10 nét 78 s). Sửa: bỏ cặp có nét giữa phủ suốt, gộp dải thành ít chữ nhật (`MergedRects`), hatch hẹp ≤ 150 giữ
+nguyên → 10 nét 2 ms, 40 nét 26 ms. Chờ thử F 1646.
 **CHƯA kiểm** (cần chuột): chọn mẫu trên panel, block cửa có chữ trên bảng / mặt đứng, phía kia, ô Cấu tạo → F 1641–1645.
 
 **(10/12, đêm): CỬA — NÚT VỊ TRÍ, NÚT LẬT MẪU MẶT BẰNG, CUNG MỞ NÉT ĐỨT, GỘP PR #99** (nhánh `claude/bang-cua-cau-tao`, PR #100). Người dùng 3 ảnh: (1) bảng

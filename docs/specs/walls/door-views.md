@@ -192,6 +192,9 @@ cửa khi chọn cửa từ bản vẽ trong minitab". **Thay câu 3 phần "Ch�
 - **Khoét hatch** (`DoorSamples.ClipHatches`, chỉ MD / MC lúc quét chọn): hai đoạn thẳng đứng (hoặc ngang) song song cách nhau ≤ 150 mm (`MaxBand` — cùng ngưỡng dải khuôn / đố
   khi giãn) có phần chồng nhau = một dải đố / khung; thêm ô góc nơi dải đứng gặp dải ngang. Hatch (trừ tô đặc) trừ mọi dải → ô kính tách theo đố. Trừ không dựng trọn → giữ
   hatch; phủ hết → bỏ. Mẫu đã chọn trước đây không tự khoét — chọn mẫu lại.
+- **Tốc độ** (người dùng 10/12: "cửa có hatch … xử lý quá nặng, load quá lâu"): dải = HỢP các dải đã gộp thành ít chữ nhật rời nhau (lưới nén toạ độ, cộng dồn 2 chiều); cặp nét
+  có nét ở giữa chạy suốt phần chồng thì bỏ (khung N nét song song → N − 1 dải, không N² / 2). Đo: khung 10 nét 78 s → 2 ms, 40 nét 26 ms. Hatch hẹp ≤ 150 mm (hatch tiết diện
+  khung / đố của người dùng) không khoét.
 
 ## Chưa chốt / để sau
 

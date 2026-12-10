@@ -86,6 +86,38 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal(new[] { "AR-RROOF" }, DoorSamples.UnknownPatterns(sample)); // tô đặc không hỏi vật liệu
         }
 
+        /// <summary>
+        /// Người dùng 10/12 ("xử lý quá nặng, load quá lâu"): khung vẽ 20 nét song song + đố 10 nét — bản đầu trừ mọi CẶP nét (hàng nghìn dải chồng nhau), 10 nét đã mất 78 giây.
+        /// Giờ gộp dải thành ít chữ nhật: kết quả như cũ, xong trong tích tắc. Hatch tiết diện khung (hẹp cỡ một dải) giữ nguyên.
+        /// </summary>
+        [Fact]
+        public void Frame_Drawn_With_Many_Parallel_Lines_Clips_Fast_And_Keeps_Profile_Hatch()
+        {
+            var shapes = new List<DoorSampleShape>();
+            for (int k = 0; k < 20; k++)
+            {
+                shapes.Add(Rect(k * 5, k * 5, 2400 - (k * 5), 2400 - (k * 5))); // khung 0…95
+            }
+
+            for (int k = 0; k < 10; k++)
+            {
+                shapes.Add(Line(1150 + (k * 10), 95, 1150 + (k * 10), 2305)); // đố 1150…1240
+            }
+
+            shapes.Add(Glass(0, 0, 2400, 2400));
+            shapes.Add(DoorSampleShape.Hatch("ANSI32", new[] { new[] { P(0, 0), P(95, 0), P(95, 2400), P(0, 2400) } }, 0, 5)); // hatch nhôm khung trái
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            DoorSample sample = DoorSamples.Normalize(DoorViewKind.Elevation, shapes)!;
+            watch.Stop();
+
+            Assert.True(watch.ElapsedMilliseconds < 3000, $"khoét hatch mất {watch.ElapsedMilliseconds} ms");
+            DoorSampleShape glass = sample.Shapes.Single(s => s.Pattern == "AR-RROOF");
+            Assert.Equal(2, glass.Points().Count);
+            Assert.Equal((2210 - 90) * 2210, Area(glass), 0);
+            Assert.Equal(95 * 2400, Area(sample.Shapes.Single(s => s.Pattern == "ANSI32")), 0);
+        }
+
         [Fact]
         public void User_Text_Is_Kept_Without_Changing_The_Door_Size()
         {

@@ -1337,8 +1337,14 @@ namespace TPArch.Core.Walls
                     continue;
                 }
 
-                List<List<Vector2>> loops = shape.Points().Select(l => Flatten(l, true)).Where(l => l.Count >= 3).ToList();
                 (Vector2 min, Vector2 max) = Bounds(new[] { shape });
+                if (Math.Min(max.X - min.X, max.Y - min.Y) <= MaxBand)
+                {
+                    result.Add(shape); // hatch hẹp cỡ một dải = hatch tiết diện khung / đố của người dùng, giữ nguyên
+                    continue;
+                }
+
+                List<List<Vector2>> loops = shape.Points().Select(l => Flatten(l, true)).Where(l => l.Count >= 3).ToList();
                 List<List<Vector2>> cutters = strips.Where(r => r[0].X < max.X - Tol && r[2].X > min.X + Tol && r[0].Y < max.Y - Tol && r[2].Y > min.Y + Tol).ToList();
                 if (loops.Count == 0 || cutters.Count == 0)
                 {
@@ -1375,7 +1381,8 @@ namespace TPArch.Core.Walls
 
         /// <summary>
         /// Dải đố / khung: chữ nhật giữa hai đoạn thẳng đứng (hoặc ngang) song song cách nhau trong (Tol, <see cref="MaxBand"/>], trên phần chồng nhau; thêm ô góc nơi dải đứng gặp dải ngang
-        /// (góc khung, chỗ đố cắt nhau) khi nét dài hơn của mỗi dải chạy qua ô đó. Vòng ngược chiều kim đồng hồ.
+        /// (góc khung, chỗ đố cắt nhau) khi nét dài hơn của mỗi dải chạy qua ô đó. Trả về HỢP các dải đã gộp thành ít chữ nhật rời nhau (lưới nén toạ độ) — khung vẽ nhiều nét
+        /// song song cho hàng nghìn cặp chồng nhau, trừ từng cặp làm phép trừ đa giác chạy hàng phút (người dùng 10/12: "xử lý quá nặng, load quá lâu"). Vòng ngược chiều kim đồng hồ.
         /// </summary>
         private static List<List<Vector2>> FrameStrips(IEnumerable<DoorSampleShape> shapes)
         {
@@ -1408,7 +1415,7 @@ namespace TPArch.Core.Walls
                 }
             }
 
-            var result = new List<List<Vector2>>();
+            var rects = new List<(double X0, double Y0, double X1, double Y1)>();
             var bands = new List<(bool Upright, double A0, double A1, double Lo, double Hi)>(); // dải + tầm phủ của nét dài hơn
             void Pairs(List<(double At, double Lo, double Hi)> list, bool upright)
             {
@@ -1425,26 +1432,154 @@ namespace TPArch.Core.Walls
                             continue;
                         }
 
+                        // Nét ở giữa chạy suốt phần chồng → dải này = hợp hai dải hẹp hai bên nét đó, bỏ (khung N nét song song: N − 1 dải thay vì N² / 2).
+                        bool split = false;
+                        for (int m = i + 1; m < j && !split; m++)
+                        {
+                            split = list[m].At - list[i].At > Tol && list[j].At - list[m].At > Tol && list[m].Lo <= lo + Tol && list[m].Hi >= hi - Tol;
+                        }
+
+                        if (split)
+                        {
+                            continue;
+                        }
+
                         double a0 = list[i].At, a1 = list[j].At;
                         bands.Add((upright, a0, a1, Math.Min(list[i].Lo, list[j].Lo), Math.Max(list[i].Hi, list[j].Hi)));
-                        result.Add(upright
-                            ? new List<Vector2> { new Vector2(a0, lo), new Vector2(a1, lo), new Vector2(a1, hi), new Vector2(a0, hi) }
-                            : new List<Vector2> { new Vector2(lo, a0), new Vector2(hi, a0), new Vector2(hi, a1), new Vector2(lo, a1) });
+                        rects.Add(upright ? (a0, lo, a1, hi) : (lo, a0, hi, a1));
                     }
                 }
             }
 
             Pairs(vertical, true);
             Pairs(horizontal, false);
-            foreach (var v in bands.Where(b => b.Upright))
+            var uprights = bands.Where(b => b.Upright).ToList();
+            var lying = bands.Where(b => !b.Upright).ToList();
+            foreach (var v in uprights)
             {
-                foreach (var h in bands.Where(b => !b.Upright))
+                foreach (var h in lying)
                 {
                     if (v.Lo <= h.A0 + Tol && v.Hi >= h.A1 - Tol && h.Lo <= v.A0 + Tol && h.Hi >= v.A1 - Tol)
                     {
-                        result.Add(new List<Vector2> { new Vector2(v.A0, h.A0), new Vector2(v.A1, h.A0), new Vector2(v.A1, h.A1), new Vector2(v.A0, h.A1) });
+                        rects.Add((v.A0, h.A0, v.A1, h.A1));
                     }
                 }
+            }
+
+            return MergedRects(rects);
+        }
+
+        /// <summary>
+        /// Hợp các chữ nhật → ít chữ nhật rời nhau: nén toạ độ (gộp số cách nhau &lt; Tol), đánh dấu ô bị phủ, gộp ô liền nhau theo hàng rồi theo cột. Vòng ngược chiều kim đồng hồ.
+        /// </summary>
+        private static List<List<Vector2>> MergedRects(List<(double X0, double Y0, double X1, double Y1)> rects)
+        {
+            var result = new List<List<Vector2>>();
+            if (rects.Count == 0)
+            {
+                return result;
+            }
+
+            List<double> Axis(IEnumerable<double> values)
+            {
+                var axis = new List<double>();
+                foreach (double v in values.OrderBy(v => v))
+                {
+                    if (axis.Count == 0 || v - axis[axis.Count - 1] >= Tol)
+                    {
+                        axis.Add(v);
+                    }
+                }
+
+                return axis;
+            }
+
+            int Index(List<double> axis, double v)
+            {
+                int lo = 0, hi = axis.Count - 1;
+                while (lo < hi)
+                {
+                    int mid = (lo + hi) / 2;
+                    if (axis[mid] < v - Tol)
+                    {
+                        lo = mid + 1;
+                    }
+                    else
+                    {
+                        hi = mid;
+                    }
+                }
+
+                return lo;
+            }
+
+            List<double> xs = Axis(rects.SelectMany(r => new[] { r.X0, r.X1 }));
+            List<double> ys = Axis(rects.SelectMany(r => new[] { r.Y0, r.Y1 }));
+            // Cộng dồn 2 chiều: mỗi chữ nhật O(1) (khung nhiều nét cho hàng chục nghìn ô góc trùng nhau), rồi một lượt cộng dồn ra số lớp phủ từng ô.
+            var depth = new int[xs.Count + 1, ys.Count + 1];
+            foreach (var r in rects)
+            {
+                int i0 = Index(xs, r.X0), i1 = Index(xs, r.X1), j0 = Index(ys, r.Y0), j1 = Index(ys, r.Y1);
+                if (i1 > i0 && j1 > j0)
+                {
+                    depth[i0, j0]++;
+                    depth[i1, j0]--;
+                    depth[i0, j1]--;
+                    depth[i1, j1]++;
+                }
+            }
+
+            var covered = new bool[Math.Max(1, xs.Count - 1), Math.Max(1, ys.Count - 1)];
+            for (int i = 0; i < xs.Count; i++)
+            {
+                for (int j = 0; j < ys.Count; j++)
+                {
+                    depth[i, j] += (i > 0 ? depth[i - 1, j] : 0) + (j > 0 ? depth[i, j - 1] : 0) - (i > 0 && j > 0 ? depth[i - 1, j - 1] : 0);
+                    if (i < xs.Count - 1 && j < ys.Count - 1)
+                    {
+                        covered[i, j] = depth[i, j] > 0;
+                    }
+                }
+            }
+
+            // Mỗi hàng ô: các đoạn phủ liền nhau; đoạn giống hệt hàng trên → nối dài chữ nhật đang mở.
+            var open = new Dictionary<(int, int), int>(); // (cột đầu, cột cuối) → hàng bắt đầu
+            void Close((int I0, int I1) run, int j0, int j1) =>
+                result.Add(new List<Vector2> { new Vector2(xs[run.I0], ys[j0]), new Vector2(xs[run.I1], ys[j0]), new Vector2(xs[run.I1], ys[j1]), new Vector2(xs[run.I0], ys[j1]) });
+            for (int j = 0; j < ys.Count - 1; j++)
+            {
+                var runs = new HashSet<(int, int)>();
+                for (int i = 0; i < xs.Count - 1; i++)
+                {
+                    if (!covered[i, j])
+                    {
+                        continue;
+                    }
+
+                    int start = i;
+                    while (i + 1 < xs.Count - 1 && covered[i + 1, j])
+                    {
+                        i++;
+                    }
+
+                    runs.Add((start, i + 1));
+                }
+
+                foreach (var ended in open.Where(o => !runs.Contains(o.Key)).ToList())
+                {
+                    Close(ended.Key, ended.Value, j);
+                    open.Remove(ended.Key);
+                }
+
+                foreach ((int, int) run in runs.Where(r => !open.ContainsKey(r)))
+                {
+                    open[run] = j;
+                }
+            }
+
+            foreach (var rest in open)
+            {
+                Close(rest.Key, rest.Value, ys.Count - 1);
             }
 
             return result;

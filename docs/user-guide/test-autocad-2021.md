@@ -1694,6 +1694,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1642 | Cùng mẫu 1641: nhìn hatch kính trên mặt đứng triển khai / bảng cửa | Hatch KHÔNG đè lên đố / khung / nẹp kính; mỗi ô kính một vùng hatch, mẫu / góc hatch như mẫu vẽ |
 | 1643 | Cửa có mẫu 1641 nhưng rộng hơn mẫu (cỡ khác) | Cửa giãn, chữ dời theo ô kính, cỡ chữ KHÔNG to ra |
 | 1644 | Nút lật ⇔ / ⇕ / xoay dưới ô Mặt đứng của cửa có chữ; cửa nhìn từ phía kia trên mặt đứng triển khai | Chữ dời chỗ nhưng luôn đọc xuôi (không ngược / không soi gương) |
+| 1646 | Mini panel Cửa → ô Mặt đứng / Mặt cắt → Chọn mẫu → quét cửa nhôm có khung / đố vẽ NHIỀU nét song song + hatch kính (+ hatch nhôm trong khung) → Enter | Xong ngay (dưới 1 giây, không treo AutoCAD); hatch kính khoét theo đố; hatch nhôm trong khung vẫn còn |
 | 1645 | Mini panel Cửa ▸ Cấu tạo: chọn một mẫu trong danh sách, rồi bấm sang cửa khác | Ô chọn trở lại chữ mờ "Chọn mẫu" (không đè chữ); chữ cấu tạo vào ô bên dưới; chọn lại được cùng mẫu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |

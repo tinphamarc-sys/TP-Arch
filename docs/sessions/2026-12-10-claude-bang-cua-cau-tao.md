@@ -99,3 +99,12 @@ hướng mở đang thưa; mini panel cửa có phần mở rộng đề xuất 
 - Test 2184 (+9 `DoorSampleNotesTests`). Build 2021 + 2025. AI thử AutoCAD 2021 riêng: plugin thử `TPTEST_DSR` (scratchpad, không vào repo) vẽ khung 2000 × 2400 + đố 2 nét
   + hatch ANSI31 + TEXT / MTEXT / solid / PLINE mũi tên / leader / dim / block có thuộc tính → không notes 6 hình (như cũ), notes 13 hình, dim bỏ; mẫu W 2000 H 2400, hatch
   2 ô 4 560 000, chữ đúng chỗ. Chưa kiểm bằng chuột → F 1641–1645.
+
+## Lượt 8 (10/12 khuya, cùng nhánh): chọn mẫu cửa có hatch chạy quá lâu
+
+- Người dùng: "phần quét chọn cửa trong minitab cửa, đối với những cửa có hatch … tool xử lý quá nặng, load quá lâu". Đo (test tạm): khung vẽ 6 / 10 nét song song → `Normalize`
+  6,8 s / 78 s. Gốc: `FrameStrips` sinh một dải cho mọi CẶP nét song song ≤ 150 + ô góc mọi cặp dải đứng × ngang → hàng nghìn chữ nhật chồng nhau; `PolygonBoolean` (ô lưới
+  1000 mm) xét cặp cạnh O(E²) trong vài ô.
+- Sửa Core `DoorSamples`: bỏ cặp nét có nét ở giữa chạy suốt phần chồng (hợp không đổi); `MergedRects` gộp mọi dải thành ít chữ nhật rời nhau (nén toạ độ, cộng dồn 2 chiều);
+  hatch hẹp ≤ `MaxBand` (hatch nhôm tiết diện khung) không khoét — trước bị xóa nếu nằm trọn trong dải. Đo lại: 10 nét 2 ms, 20 nét 15 ms, 40 nét 26 ms; còn 5 chữ nhật cắt.
+- Test 2185 (+1 khung 20 nét + đố 10 nét, kiểm diện tích + hatch nhôm còn, dưới 3 s). Chưa kiểm trong AutoCAD → F 1646.
