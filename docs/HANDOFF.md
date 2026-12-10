@@ -14,6 +14,14 @@ hai đoạn song song ≤ 150 có phần chồng + ô góc; hatch trừ dải b�
 nghìn dải chồng nhau, `PolygonBoolean` trừ từng dải: khung 10 nét 78 s). Sửa: bỏ cặp có nét giữa phủ suốt, gộp dải thành ít chữ nhật (`MergedRects`), hatch hẹp ≤ 150 giữ
 nguyên → 10 nét 2 ms, 40 nét 26 ms. Chờ thử F 1646.
 **CHƯA kiểm** (cần chuột): chọn mẫu trên panel, block cửa có chữ trên bảng / mặt đứng, phía kia, ô Cấu tạo → F 1641–1645.
+**Lượt 9 (11/12, cùng nhánh)**: ảnh D402 trên MẶT CẮT A + "bấm vào cửa bị khựng lag … model cửa trên bản vẽ không giống cửa trên minitab". (1) Khựng: file 38 bản chèn xref —
+mỗi lần bấm đọc lại toàn bộ xref hai lần (~0,5 s mỗi lần, chép JSON cả mẫu cửa). Sửa: `XrefModelRules.CopyKeepingSamples` (mẫu gắn lại, không chép), `XrefModels.ReadShared`
+(nhớ qua giao dịch, khóa theo `db.UnmanagedObject` — `doc.Database` mỗi lần là wrapper MỚI; đọc lại khi bản vẽ thêm / sửa / xóa hoặc xref tải lại), dùng ở bấm chọn, mini panel cửa
+xref, dựng nguồn bộ triển khai; danh sách thư viện mini panel không dựng lại khi không đổi. Đo AutoCAD thử trên bản sao file KIMTON T4: 1,1–1,8 s → code tool ~15 ms (lần đầu
+sau mở 157 ms); phần còn lại là WPF dựng panel. (2) Cửa khác mẫu: gốc = các mặt cắt A–D bị dời nguyên khối nhưng 2 chữ tên hình lệch thêm ~14 mm (khung bao chữ theo font) →
+`DeployViewShifts.Uniform` đòi MỌI nét cùng vectơ → cả hình (kể cả block cửa) coi là sửa tay, không bao giờ vẽ lại. Sửa: đa số ≥ 3/4 (AGENTS.md mục 29 sửa câu chữ), dấu
+`|door1112` cho bộ có cửa theo mẫu vẽ lại một lần. Thử: sau đồng bộ, mặt cắt A + bảng cửa cùng `DA_CUA_D402_MD` 13 nét như mẫu; đồng bộ lần 2, 3 không vẽ lại. Xét cần vẽ lại
+sau lệnh ~400 ms / 6 bộ (đọc tường Model ~150 ms, còn có thể nhớ thêm nếu cần). Chờ thử F 1647–1649.
 
 **(10/12, đêm): CỬA — NÚT VỊ TRÍ, NÚT LẬT MẪU MẶT BẰNG, CUNG MỞ NÉT ĐỨT, GỘP PR #99** (nhánh `claude/bang-cua-cau-tao`, PR #100). Người dùng 3 ảnh: (1) bảng
 cửa báo "Vùng quét không có cửa" trên mặt bằng định vị cửa → gộp nhánh `claude/bang-cua-quet-xref` (PR #99: quét trái → phải / qua ký hiệu lấy được cửa xref) vào PR #100;

@@ -1633,6 +1633,17 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(-3000, same.Y, 6);
             Assert.Null(DeployViewShifts.Uniform(new Vector2[0]));
             Assert.False(new DeployViewMove("C", true, new Vector2(0.2, 0)).WholeMoved);
+
+            // 11/12: dời nguyên hình mà 2 chữ tên hình lệch thêm ~14 mm (khung bao chữ đo theo font) → vẫn là dời nguyên (trước: cả hình coi là sửa tay, cửa kẹt mẫu cũ).
+            var wholeMoves = Enumerable.Repeat(new Vector2(59865.153, -99178.598), 38).Concat(new[] { new Vector2(59879, -99165), new Vector2(59881, -99180) }).ToList();
+            Vector2 whole = DeployViewShifts.Uniform(wholeMoves)!.Value;
+            Assert.Equal(59865.153, whole.X, 3);
+            Assert.Equal(-99178.598, whole.Y, 3);
+            // Hai nhóm ngang nhau / xoay (mỗi nét lệch một kiểu) → không phải dời nguyên.
+            Assert.Null(DeployViewShifts.Uniform(Enumerable.Repeat(new Vector2(500, 0), 6).Concat(Enumerable.Repeat(new Vector2(0, 0), 4)).ToList()));
+            Assert.Null(DeployViewShifts.Uniform(Enumerable.Range(0, 20).Select(i => new Vector2(i * 10, -i * 7)).ToList()));
+            // Sai số nằm vắt qua mép ô lưới vẫn gom chung.
+            Assert.NotNull(DeployViewShifts.Uniform(new[] { new Vector2(99.999, 0), new Vector2(100.001, 0), new Vector2(99.9995, 0.0005), new Vector2(100.0004, -0.0003) }));
         }
 
         [Fact]

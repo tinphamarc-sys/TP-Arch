@@ -223,6 +223,9 @@
   `Profiles\<<Unnamed Profile>>\Editor Configuration\LogFilePath`, `Drawing Window\SDIMode`) — kể cả khi AutoCAD thử bị đóng ngang → AutoCAD của người dùng mở sau bị đổi.
   Tránh đặt các biến này; nếu đặt, trả lại trong registry sau lần chạy. COPYCLIP trong script ghi đè clipboard của người dùng — thử dán bằng WBLOCK + `-INSERT "*file"`.
   `(command "_.EXPLODE" …)` ngay sau `-INSERT` khối có xref cắt trong bản vẽ chưa lưu làm AutoCAD 2021 văng (Access Violation, cả khi không nạp TP-Arch) — chèn tách rời `*` thay.
+- 2026-12-11 — `Document.Database` trả MỘT wrapper .NET MỚI mỗi lần gọi (đo: `ReferenceEquals(doc.Database, doc.Database) == false`). Bộ nhớ đệm / từ điển theo
+  `Database` (ConditionalWeakTable, Dictionary theo tham chiếu) không bao giờ trúng → khóa theo `db.UnmanagedObject` (IntPtr) và xóa mục ở `DatabaseToBeDestroyed` (mẫu
+  `TPArch.Cad.AutoCAD.Interop.XrefModels.ReadShared`).
 - 2026-12-09 — Ctrl+V (PASTECLIP) dán vào một BLOCK TẠM, tách ra Model rồi xóa block tạm, trong CÙNG một lệnh: `Database.ObjectAppended` báo cả nét trong block tạm. Sau lệnh, nét đó
   CHƯA bị xóa (`id.IsErased == false`) nhưng block chủ đã xóa → `tr.GetObject(entity.OwnerId, OpenMode.ForRead)` ném `eWasErased`. Lọc danh sách "vừa thêm" bằng
   `GetObject(ownerId, mode, openErased: true)` + `!owner.IsErased && owner.IsLayout` (mẫu `TPArch.Module.Project.Services.DeployOwners.InLayout`); một đối tượng hỏng không được làm

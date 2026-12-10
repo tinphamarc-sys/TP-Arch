@@ -20,6 +20,9 @@ namespace TPArch.Module.Project.Services
             _last = now;
         }
 
+        /// <summary>Thời gian từ lúc tạo (ms) — ghi log chỉ khi chậm (việc chạy mỗi lần bấm).</summary>
+        public long ElapsedMs => _watch.ElapsedMilliseconds;
+
         public void Log(string title) => ProjectRuntime.Logger?.Info($"{title}: {_watch.ElapsedMilliseconds} ms —{_steps}");
     }
 }

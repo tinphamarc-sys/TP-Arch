@@ -108,3 +108,14 @@ hướng mở đang thưa; mini panel cửa có phần mở rộng đề xuất 
 - Sửa Core `DoorSamples`: bỏ cặp nét có nét ở giữa chạy suốt phần chồng (hợp không đổi); `MergedRects` gộp mọi dải thành ít chữ nhật rời nhau (nén toạ độ, cộng dồn 2 chiều);
   hatch hẹp ≤ `MaxBand` (hatch nhôm tiết diện khung) không khoét — trước bị xóa nếu nằm trọn trong dải. Đo lại: 10 nét 2 ms, 20 nét 15 ms, 40 nét 26 ms; còn 5 chữ nhật cắt.
 - Test 2185 (+1 khung 20 nét + đố 10 nét, kiểm diện tích + hatch nhôm còn, dưới 3 s). Chưa kiểm trong AutoCAD → F 1646.
+
+## Lượt 9 (11/12, cùng nhánh): bấm cửa khựng + cửa trên mặt cắt khác mẫu
+
+- Người dùng (ảnh D402 trên MẶT CẮT A): "bấm vào cửa bị khựng lag mới load được minitab … model cửa trên bản vẽ không giống cửa trên minitab". Thử trên bản sao file KIMTON T4
+  (từ .bak, xref chép theo đường dẫn tương đối) bằng AutoCAD thử riêng + plugin đo (bấm bằng SetImpliedSelection, lấy mẫu ngăn xếp).
+- Khựng: `XrefModels.Read` mỗi lần bấm (2 lần) đặt tường cho 38 bản chèn, chép JSON cả mẫu cửa (~0,5 s). Sửa: `CopyKeepingSamples` + `ReadShared` (nhớ theo
+  `db.UnmanagedObject`, sự kiện chỉ đếm; `doc.Database` trả wrapper mới mỗi lần → khóa theo đối tượng không bao giờ trúng). Bấm: 1,1–1,8 s → ~15 ms code tool.
+- Cửa khác mẫu: log tạm cho thấy cả hình A–D "giữ nét sửa tay" — mọi nét lệch (59865, −99179) trừ 2 chữ tên hình lệch thêm ~14 mm → `Uniform` trả null → không nhận dời nguyên.
+  Sửa: đa số ≥ 3/4 (gom ô lưới O(n)), dấu `|door1112` để bộ có cửa theo mẫu vẽ lại một lần. Sau đồng bộ: `DA_CUA_D402_MD` 13 nét trên mặt cắt + bảng cửa.
+- Đọc xref trong `ReadDeploySource` cũng qua `ReadShared` (bộ trên xref: 190 → ~35 ms mỗi lần xét).
+- Test 2187 (+2: Uniform đa số / hai nhóm / xoay / mép ô; Place giữ mẫu không chép). Build 2021 + 2025. Chờ thử F 1647–1649.

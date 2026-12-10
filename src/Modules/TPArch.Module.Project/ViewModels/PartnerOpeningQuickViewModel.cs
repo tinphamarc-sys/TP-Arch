@@ -126,10 +126,14 @@ namespace TPArch.Module.Project.ViewModels
             _loading = true;
             try
             {
-                LibraryModels.Clear();
-                foreach (TPArch.Core.Abstractions.DoorLibraryEntry model in models ?? Enumerable.Empty<TPArch.Core.Abstractions.DoorLibraryEntry>())
+                var list = (models ?? Enumerable.Empty<TPArch.Core.Abstractions.DoorLibraryEntry>()).ToList();
+                if (!LibraryModels.SequenceEqual(list)) // mỗi lần bấm cửa: thư viện không đổi thì giữ danh sách (khỏi dựng lại ô chọn — 11/12 bấm cửa khựng)
                 {
-                    LibraryModels.Add(model);
+                    LibraryModels.Clear();
+                    foreach (TPArch.Core.Abstractions.DoorLibraryEntry model in list)
+                    {
+                        LibraryModels.Add(model);
+                    }
                 }
 
                 SelectedLibraryModel = null;

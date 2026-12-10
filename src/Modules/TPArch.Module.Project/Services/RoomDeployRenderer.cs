@@ -549,8 +549,8 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>
-        /// Người dùng đã dời NGUYÊN hình nào (trước khi vẽ lại): mọi nét đo được của hình lệch CÙNG một vectơ so với điểm mốc lúc vẽ (<see cref="DeployTag.Ref"/>). Nét trên layer
-        /// khóa / tắt / đóng băng (MOVE không dời được) và nét chưa có điểm mốc (bộ trước 24/11) không tính. Xoay / phóng / lật / sửa riêng vài nét → lệch khác nhau → không phải dời
+        /// Người dùng đã dời NGUYÊN hình nào (trước khi vẽ lại): đa số nét đo được của hình (≥ 3/4, Core <see cref="DeployViewShifts.Uniform"/>) lệch CÙNG một vectơ so với điểm mốc lúc vẽ (<see cref="DeployTag.Ref"/>). Nét trên layer
+        /// khóa / tắt / đóng băng (MOVE không dời được) và nét chưa có điểm mốc (bộ trước 24/11) không tính. Xoay / phóng / lật / sửa nhiều nét → lệch khác nhau → không phải dời
         /// nguyên. Chỉ đọc.
         /// </summary>
         private List<DeployViewMove> ViewMoves(RoomDeploy deploy, RoomDeployDrawing drawing)
@@ -1863,7 +1863,7 @@ namespace TPArch.Module.Project.Services
             if (!deploy.PartnerBase)
             {
                 // X5: xref đã chuẩn hóa có tường quanh phòng → mặt bằng = bản chèn xref cắt theo đường bao (xref đổi → hình đổi); biến đổi bản chèn vào dấu nguồn.
-                foreach (XrefModel xref in XrefModels.Read(_tr, _db).Where(x => XrefModelRules.Serves(x.Walls, world.LevelId, new Vector2(minX, minY), new Vector2(maxX, maxY))))
+                foreach (XrefModel xref in XrefModels.ReadShared(_tr, _db).Where(x => XrefModelRules.Serves(x.Walls, world.LevelId, new Vector2(minX, minY), new Vector2(maxX, maxY))))
                 {
                     if (!source.Xrefs.ContainsKey(xref.Name))
                     {
@@ -2255,6 +2255,11 @@ namespace TPArch.Module.Project.Services
                 sb.Append("|vien0612"); // viền bao trọn cột giáp phòng + theo hình thật tường vùng tự do (06/12, RoomDeployRules.WallFaces) — CHỈ bộ có cột / tường vùng tự do quanh phòng vẽ lại một lần
             }
 
+            if (input.Openings.Any(o => o.Style?.Samples?.Count > 0))
+            {
+                sb.Append("|door1112"); // 11/12: hình dời nguyên mà vài chữ lệch thêm bị coi là sửa tay cả hình → cửa theo mẫu kẹt bản cũ — CHỈ bộ có cửa theo mẫu vẽ lại một lần
+            }
+
             if (source.Xrefs.Count > 0)
             {
                 sb.Append("|xref0212b"); // hình không có đồ (trần, lát sàn) vẽ từ dữ liệu thay bản chèn xref (02/12) — bộ trên xref cũ vẽ lại một lần
@@ -2299,7 +2304,7 @@ namespace TPArch.Module.Project.Services
             const double margin = 1000; // tường bao sát biên phòng (dày tới ~ 1 m)
             var min = new Vector2(room.Boundary.Min(p => p.X) - margin, room.Boundary.Min(p => p.Y) - margin);
             var max = new Vector2(room.Boundary.Max(p => p.X) + margin, room.Boundary.Max(p => p.Y) + margin);
-            return XrefModels.Read(_tr, _db).Any(x => XrefModelRules.Serves(x.Walls, null, min, max));
+            return XrefModels.ReadShared(_tr, _db).Any(x => XrefModelRules.Serves(x.Walls, null, min, max));
         }
 
         /// <summary>Tầng <paramref name="levelId"/> có tường tool nào không (rỗng = mọi tầng) — không có → bấm phòng dò trên nét đối tác (27/11).</summary>
