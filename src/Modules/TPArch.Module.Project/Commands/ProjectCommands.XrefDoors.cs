@@ -111,7 +111,7 @@ namespace TPArch.Module.Project.Commands
                         continue;
                     }
 
-                    List<XrefNormalizeEntry> sharing = models.Where(m => m.Walls.Any(w => w.Openings.Any(o => o.TypeId == hit.Opening.TypeId)))
+                    List<XrefNormalizeEntry> sharing = models.Where(m => m.DoorWalls.Any(w => w.Openings.Any(o => o.TypeId == hit.Opening.TypeId)))
                         .Select(m => XrefNormalize.Ensure(normalize, m.Name, m.Path)).ToList();
                     string before = JsonCodec.Serialize(normalize);
                     string beforeTypes = JsonCodec.Serialize(new DoorTypeSet { Types = types ?? new List<DoorType>() });
@@ -173,11 +173,18 @@ namespace TPArch.Module.Project.Commands
             foreach (XrefModel model in models)
             {
                 List<XrefDoorEdit>? edits = XrefNormalize.Find(normalize, model.Name)?.DoorEdits;
-                foreach (Wall wall in model.Walls.Where(w => w.Openings.Count > 0))
+                var free = new HashSet<Wall>(model.FreeDoors);
+                foreach (Wall wall in model.DoorWalls.Where(w => w.Openings.Count > 0))
                 {
                     Wall copy = JsonCodec.Deserialize<Wall>(JsonCodec.Serialize(wall));
                     copy.Openings.ForEach(o => o.Id = model.RawId(o.Id));
-                    if (XrefDoorEdits.Apply(edits, copy) && WallValidator.Validate(copy).FirstOrDefault() is string error && WallValidator.Validate(wall).Count == 0)
+                    bool changed = XrefDoorEdits.Apply(edits, copy);
+                    if (changed && free.Contains(wall))
+                    {
+                        FreeDoors.Refit(copy); // cửa tự do: tường mang ảo theo cỡ mới (không có tường thật giới hạn)
+                    }
+
+                    if (changed && WallValidator.Validate(copy).FirstOrDefault() is string error && WallValidator.Validate(wall).Count == 0)
                     {
                         return error.TrimEnd('.');
                     }
@@ -227,7 +234,7 @@ namespace TPArch.Module.Project.Commands
                 : ((PartnerOpeningState, double)?)null;
 
         /// <summary>Số sửa cửa của bản vẽ chờ ghi vào xref.</summary>
-        internal static int PendingXrefEdits(Transaction tr, Database db) => XrefDoorEdits.Pending(ReadNormalize(tr, db));
+        internal static int PendingXrefEdits(Transaction tr, Database db) => XrefModels.PendingEdits(tr, db, ReadNormalize(tr, db)); // xref đã gỡ khỏi bản vẽ không tính (10/12)
 
         private static void ReloadXrefDoor(PartnerOpeningPanelHost? panel, Document doc)
         {
@@ -325,8 +332,32 @@ namespace TPArch.Module.Project.Commands
             try
             {
                 Database db = master.Database;
-                XrefNormalizeSettings normalize = master.ReadOnly(tr => ReadNormalize(tr, db));
-                List<XrefNormalizeEntry> waiting = normalize.Entries.Where(e => e.DoorEdits.Count > 0).ToList();
+                bool orphans = master.ReadOnly(tr =>
+                {
+                    XrefNormalizeSettings memory = ReadNormalize(tr, db);
+                    Dictionary<string, string> live = XrefModels.FileKeys(tr, db);
+                    return memory.Entries.Any(e => e.DoorEdits.Count > 0 && !live.ContainsKey(e.Block)) && XrefModelRules.AdoptOrphanEdits(memory, live, XrefModels.EntryKeys(db, live));
+                });
+                if (orphans)
+                {
+                    // Sửa ghi dưới tên block xref đã gỡ (10/12): chuyển sang block còn trong bản vẽ cùng file rồi mới ghi.
+                    using (master.LockDocument())
+                    {
+                        db.Run(tr =>
+                        {
+                            XrefNormalizeSettings memory = ReadNormalize(tr, db);
+                            Dictionary<string, string> live = XrefModels.FileKeys(tr, db);
+                            if (XrefModelRules.AdoptOrphanEdits(memory, live, XrefModels.EntryKeys(db, live)))
+                            {
+                                EnvelopeStore.WriteNamed(tr, db, XrefNormalize.Key, XrefNormalize.Serializer.Wrap(memory));
+                            }
+                        });
+                    }
+                }
+
+                (XrefNormalizeSettings normalize, HashSet<string> present) = master.ReadOnly(tr =>
+                    (ReadNormalize(tr, db), new HashSet<string>(XrefModels.FileKeys(tr, db).Keys, StringComparer.OrdinalIgnoreCase)));
+                List<XrefNormalizeEntry> waiting = normalize.Entries.Where(e => e.DoorEdits.Count > 0 && present.Contains(e.Block)).ToList(); // xref đã gỡ hẳn: bỏ qua, không báo (10/12)
                 if (waiting.Count == 0)
                 {
                     ed.WriteMessage("\nTP-Arch: không có sửa nào chờ ghi vào xref.");
@@ -409,7 +440,7 @@ namespace TPArch.Module.Project.Commands
                     TPArch.UI.Feedback.Toasts.Success(title, "xref.update");
                 }
 
-                XrefUiState.Set(master.ReadOnly(tr => XrefDoorEdits.Pending(ReadNormalize(tr, db))));
+                XrefUiState.Set(master.ReadOnly(tr => PendingXrefEdits(tr, db)));
                 if (done.Count > 0)
                 {
                     EditSync.SendFollowUp(master, ProjectCommandNames.RoomDeploySync);
@@ -509,6 +540,11 @@ namespace TPArch.Module.Project.Commands
                 (ObjectId target, Extents3d? box) = xref.ReadOnly(tr =>
                 {
                     ObjectId found = FindInModel(tr, xref.Database, pending.Value.Kind, hit.Id);
+                    if (found.IsNull && FreeDoors.HandleOf(hit.Id) is long handle && xref.Database.TryGetObjectId(new Handle(handle), out ObjectId free)
+                        && FreeDoorEntities.Read(tr, free) != null && tr.GetObject(free, OpenMode.ForRead).OwnerId == SymbolUtilityServices.GetBlockModelSpaceId(xref.Database))
+                    {
+                        found = free; // cửa tự do (10/12): mã = mã cửa + handle bản chèn
+                    }
                     Extents3d? extents = null;
                     if (!found.IsNull && tr.GetObject(found, OpenMode.ForRead) is Entity entity)
                     {

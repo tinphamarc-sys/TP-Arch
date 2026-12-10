@@ -102,7 +102,7 @@ namespace TPArch.Cad.AutoCAD.Interop
         {
             foreach (XrefModel model in models)
             {
-                if (model.Walls.SelectMany(w => w.Openings).FirstOrDefault(o => o.Id == openingId) is WallOpening placed)
+                if (model.DoorWalls.SelectMany(w => w.Openings).FirstOrDefault(o => o.Id == openingId) is WallOpening placed)
                 {
                     WallOpening opening = placed.Clone();
                     opening.Id = model.RawId(placed.Id);
@@ -115,7 +115,7 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         /// <summary>Xref chứa cấu kiện (tường / cửa / cột / dầm / sàn) mã <paramref name="id"/> ở file tổng; null = không phải cấu kiện xref.</summary>
         public static XrefModel? FindOwner(IEnumerable<XrefModel> models, string id) =>
-            string.IsNullOrEmpty(id) ? null : models.FirstOrDefault(m => m.Walls.Any(w => w.Id == id || w.Openings.Any(o => o.Id == id)) || m.Solids.Any(g => g.Any(s => s.SourceId == id)));
+            string.IsNullOrEmpty(id) ? null : models.FirstOrDefault(m => m.Walls.Any(w => w.Id == id || w.Openings.Any(o => o.Id == id)) || m.FreeDoors.Any(w => w.Openings.Any(o => o.Id == id)) || m.Solids.Any(g => g.Any(s => s.SourceId == id)));
 
         private static void Collect(Transaction tr, Database db, List<XrefModel> result)
         {
@@ -131,8 +131,11 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             List<BuildingLevel> masterLevels = ReadLevels(tr, db);
             var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
-            var contents = new Dictionary<ObjectId, (List<Wall> Walls, List<List<SectionSolid>> Solids, List<BuildingLevel> Levels)?>();
-            var count = new Dictionary<ObjectId, int>();
+            var contents = new Dictionary<ObjectId, (List<Wall> Walls, List<List<SectionSolid>> Solids, List<BuildingLevel> Levels, List<Wall> FreeDoors)?>();
+            var count = new Dictionary<string, int>(StringComparer.Ordinal); // đếm theo FILE: hai block xref khác tên cùng một file → mã không trùng (10/12)
+            var applied = new HashSet<ObjectId>();
+            Dictionary<string, string>? fileKeys = null;
+            Func<XrefNormalizeEntry, string>? entryKeys = null;
             foreach (ObjectId id in model)
             {
                 if (id.IsErased || !id.ObjectClass.IsDerivedFrom(ReferenceClass) || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference)
@@ -165,16 +168,31 @@ namespace TPArch.Cad.AutoCAD.Interop
                     continue;
                 }
 
-                count.TryGetValue(record.ObjectId, out int index);
-                count[record.ObjectId] = index + 1;
+                fileKeys ??= FileKeys(tr, db);
+                string fileKey = fileKeys.TryGetValue(record.Name, out string? known) ? known : FileKey(record, XrefFiles.HostPath(db));
+                count.TryGetValue(fileKey, out int index);
+                count[fileKey] = index + 1;
                 string suffix = XrefModelRules.Suffix(index, reference.Handle.Value);
                 bool mirrored = cs.Xaxis.CrossProduct(cs.Yaxis).DotProduct(Vector3d.ZAxis) < 0;
                 Vector2 Map(Vector2 p) => new Point3d(p.X, p.Y, 0).TransformBy(transform).ToVector2();
                 XrefNormalizeEntry? entry = XrefNormalize.Find(memory, record.Name);
                 string levelId = XrefModelRules.RememberedLevel(entry?.LevelId, masterLevels); // nhớ tầng lỗi thời → tự suy như chưa nhớ
-                if (index == 0)
+                if (applied.Add(record.ObjectId))
                 {
-                    content.Value.Walls.ForEach(w => XrefDoorEdits.Apply(entry?.DoorEdits, w)); // cửa sửa trên file tổng, chờ ghi vào xref (02/12)
+                    // Cửa sửa trên file tổng, chờ ghi vào xref (02/12) — kể cả sửa ghi dưới tên block khác cùng file (10/12). Một lần cho mỗi block (nội dung đọc chung).
+                    entryKeys ??= EntryKeys(db, fileKeys);
+                    List<string> sameFile = fileKeys.Where(p => p.Value == fileKey).Select(p => p.Key)
+                        .Concat((memory?.Entries ?? new List<XrefNormalizeEntry>()).Where(e => e.DoorEdits.Count > 0 && !fileKeys.ContainsKey(e.Block) && entryKeys(e) == fileKey).Select(e => e.Block))
+                        .ToList(); // kể cả sửa ghi dưới tên block xref đã gỡ khỏi bản vẽ (10/12)
+                    List<XrefDoorEdit> edits = XrefModelRules.DoorEdits(memory, record.Name, sameFile);
+                    content.Value.Walls.ForEach(w => XrefDoorEdits.Apply(edits, w));
+                    content.Value.FreeDoors.ForEach(w =>
+                    {
+                        if (XrefDoorEdits.Apply(edits, w))
+                        {
+                            FreeDoors.Refit(w); // cửa tự do trong xref (10/12): tường mang ảo dài / cao theo rộng / cao mới
+                        }
+                    });
                 }
 
                 List<Wall> walls = content.Value.Walls.Select(w => XrefModelRules.Place(w, Map, mirrored, levelId, suffix)).ToList();
@@ -198,8 +216,64 @@ namespace TPArch.Cad.AutoCAD.Interop
                 {
                     Suffix = suffix,
                     Path = record.PathName ?? string.Empty,
+                    FreeDoors = content.Value.FreeDoors.Select(w => XrefModelRules.Place(w, Map, mirrored, levelId, suffix)).ToList(),
                 });
             }
+        }
+
+        /// <summary>Tên block xref → khóa file (Core <see cref="XrefModelRules.FileKey"/>) của mọi block xref còn trong bản vẽ.</summary>
+        public static Dictionary<string, string> FileKeys(Transaction tr, Database db)
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            string host = XrefFiles.HostPath(db);
+            foreach (ObjectId id in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+            {
+                if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord record && record.IsFromExternalReference)
+                {
+                    map[record.Name] = FileKey(record, host);
+                }
+            }
+
+            return map;
+        }
+
+        /// <summary>Khóa file của một mục nhớ xref: block còn → như <see cref="FileKeys"/>; đã gỡ → theo đường dẫn đã nhớ, tính từ file tổng.</summary>
+        public static Func<XrefNormalizeEntry, string> EntryKeys(Database db, IReadOnlyDictionary<string, string> live)
+        {
+            string host = XrefFiles.HostPath(db);
+            return entry => live.TryGetValue(entry.Block ?? string.Empty, out string? key)
+                ? key
+                : XrefModelRules.FileKey(XrefNormalize.Resolve(entry.Path, host), entry.Path, entry.Block ?? string.Empty);
+        }
+
+        /// <summary>Số sửa cửa chờ ghi vào xref còn trong bản vẽ (Core <see cref="XrefModelRules.Pending"/> — xref đã gỡ không tính). Chỉ đọc.</summary>
+        public static int PendingEdits(Transaction tr, Database db, XrefNormalizeSettings? settings)
+        {
+            if (settings is null || settings.Entries.All(e => e.DoorEdits.Count == 0))
+            {
+                return 0;
+            }
+
+            Dictionary<string, string> live = FileKeys(tr, db);
+            return XrefModelRules.Pending(settings, live, EntryKeys(db, live));
+        }
+
+        private static string FileKey(BlockTableRecord record, string host)
+        {
+            string? resolved = null;
+            if (record.IsResolved)
+            {
+                try
+                {
+                    resolved = record.GetXrefDatabase(false)?.Filename;
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    resolved = null; // không đọc được → theo đường dẫn lưu
+                }
+            }
+
+            return XrefModelRules.FileKey(resolved ?? XrefNormalize.Resolve(record.PathName, host), record.PathName, record.Name); // chưa tải: đường dẫn lưu tính từ file tổng (khớp mục đã gỡ)
         }
 
         /// <summary>Tầng của dự án trong bản vẽ <paramref name="db"/> (rỗng = chưa có / hỏng).</summary>
@@ -216,7 +290,7 @@ namespace TPArch.Cad.AutoCAD.Interop
         }
 
         /// <summary>Cấu kiện tool ở Model của database xref (toạ độ xref) + tầng của dự án trong xref; không đọc được → null.</summary>
-        private static (List<Wall> Walls, List<List<SectionSolid>> Solids, List<BuildingLevel> Levels)? ReadXref(BlockTableRecord record)
+        private static (List<Wall> Walls, List<List<SectionSolid>> Solids, List<BuildingLevel> Levels, List<Wall> FreeDoors)? ReadXref(BlockTableRecord record)
         {
             Database? xdb;
             try
@@ -234,6 +308,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             var walls = new List<Wall>();
+            var freeDoors = new List<Wall>();
             var solids = new List<List<SectionSolid>>();
             List<BuildingLevel> levels;
             using (Transaction xtr = xdb.TransactionManager.StartOpenCloseTransaction())
@@ -268,6 +343,11 @@ namespace TPArch.Cad.AutoCAD.Interop
                         {
                             solids.Add(new List<SectionSolid> { SectionSolids.FromSlab(SlabStorage.Serializer.Unwrap(envelope)) });
                         }
+                        else if (FreeDoorStorage.IsFreeDoor(envelope) && entity is BlockReference free)
+                        {
+                            // Cửa tự do (10/12): tường mang ảo theo bản chèn — mã = mã cửa + handle trong xref (FreeDoors.InstanceId), như file xref tự đọc.
+                            freeDoors.Add(FreeDoorEntities.PlacedWall(free, FreeDoorStorage.Serializer.Unwrap(envelope)));
+                        }
                     }
                     catch (System.Exception)
                     {
@@ -278,7 +358,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 xtr.Commit();
             }
 
-            return (walls, solids, levels);
+            return (walls, solids, levels, freeDoors);
         }
     }
 
@@ -326,6 +406,15 @@ namespace TPArch.Cad.AutoCAD.Interop
         public Matrix3d Transform { get; }
 
         public List<Wall> Walls { get; }
+
+        /// <summary>
+        /// Cửa tự do trong xref (10/12): tường mang ảo <c>FreeDoors.Placed</c> (toạ độ file tổng) — KHÔNG phải tường (không vẽ, không vào mặt cắt / dò phòng); chỉ để bấm / Tag / sửa
+        /// cửa như cửa trên tường (<see cref="DoorWalls"/>).
+        /// </summary>
+        public List<Wall> FreeDoors { get; set; } = new List<Wall>();
+
+        /// <summary>Mọi "tường" mang cửa: tường thật + tường mang ảo của cửa tự do — dùng khi tìm / liệt kê CỬA.</summary>
+        public IEnumerable<Wall> DoorWalls => Walls.Concat(FreeDoors);
 
         /// <summary>Khối cột / dầm / sàn (mỗi cấu kiện một nhóm, như bộ đọc mặt cắt).</summary>
         public List<List<SectionSolid>> Solids { get; }

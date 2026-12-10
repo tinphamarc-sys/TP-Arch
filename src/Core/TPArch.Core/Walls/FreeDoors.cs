@@ -123,6 +123,31 @@ namespace TPArch.Core.Walls
         }
 
         /// <summary>
+        /// Tường mang ảo (của <see cref="Placed"/>, đã đặt) dựng lại theo thông số ô cửa HIỆN TẠI — sau khi sửa rộng / cao (sửa cửa xref chờ ghi, 10/12): giữ tâm + hướng, dài =
+        /// rộng + thừa hai đầu, cao đủ chứa cửa. Không dựng lại thì cửa rộng hơn tường ảo cũ → hình học báo "không nằm gọn trong tường". Đổi tại chỗ; không phải tường mang ảo → giữ.
+        /// </summary>
+        public static void Refit(Wall carrier)
+        {
+            if (carrier is null || carrier.Path.Count != 2 || carrier.Openings.Count != 1)
+            {
+                return;
+            }
+
+            Vector2 a = new Vector2(carrier.Path[0].X, carrier.Path[0].Y), b = new Vector2(carrier.Path[1].X, carrier.Path[1].Y);
+            if (a.DistanceTo(b) < Tolerance.Length)
+            {
+                return;
+            }
+
+            WallOpening opening = carrier.Openings[0];
+            Vector2 center = (a + b) / 2, u = (b - a).Normalized();
+            double half = (Math.Max(opening.Width, 1) / 2) + Margin;
+            carrier.Path = new List<WallVertex> { new WallVertex(center.X - (u.X * half), center.Y - (u.Y * half)), new WallVertex(center.X + (u.X * half), center.Y + (u.Y * half)) };
+            opening.Station = half;
+            carrier.Height = Math.Max(Math.Max(carrier.Height, 3000), opening.SillHeight + opening.Height + 500);
+        }
+
+        /// <summary>
         /// Mọi điểm nằm trong thân ô cửa tự do (khung đặt: dọc X từ 0 tới rộng, bề dày phía sau mặt phía mở, nới <paramref name="tolerance"/> mm) — nét khung / kính rời quanh block cửa
         /// gốc, xóa cùng block khi chuẩn hóa (không để nét trùng — AGENTS mục 30). Không điểm → false.
         /// </summary>
@@ -145,6 +170,19 @@ namespace TPArch.Core.Walls
         /// <summary>Mã một cửa tự do trong bản vẽ: mã ô cửa + handle bản chèn (COPY ra bản chép cùng dữ liệu — mỗi bản chèn vẫn là một cửa cho Tag / bảng cửa).</summary>
         public static string InstanceId(string openingId, long handle) =>
             (openingId ?? string.Empty) + "@" + handle.ToString("X", System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Handle bản chèn của mã cửa tự do <see cref="InstanceId"/> (phần sau "@" CUỐI — mã trong xref ở file tổng còn hậu tố bản chèn xref thì bỏ hậu tố trước,
+        /// <c>XrefModel.RawId</c>). Không phải mã cửa tự do → null.
+        /// </summary>
+        public static long? HandleOf(string? instanceId)
+        {
+            int at = instanceId?.LastIndexOf('@') ?? -1;
+            return at > 0 && at < instanceId!.Length - 1
+                && long.TryParse(instanceId.Substring(at + 1), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out long handle) && handle > 0
+                ? handle
+                : (long?)null;
+        }
 
         /// <summary>Hình ký hiệu cửa trong toạ độ cục bộ của block (gốc = giữa ô cửa, giữa bề dày; X dọc ô cửa). Thông số hỏng → null.</summary>
         public static OpeningLocalSymbol? LocalSymbol(FreeDoor door, Func<string, string> symbolOf)

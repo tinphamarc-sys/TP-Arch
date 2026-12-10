@@ -38,17 +38,18 @@ namespace TPArch.Cad.AutoCAD.Walls
 
         /// <summary>Tường mang ảo của cửa tự do theo bản chèn (toạ độ bản vẽ — Core <see cref="FreeDoors.Placed"/>); không phải cửa tự do → null.</summary>
         public static Wall? PlacedWall(Transaction tr, DBObject? obj) =>
-            obj is BlockReference reference && Read(tr, reference) is FreeDoor door
-                ? FreeDoors.Placed(door, new TPArch.Core.Geometry.Vector2(reference.Position.X, reference.Position.Y), reference.Rotation, reference.ScaleFactors.X, reference.ScaleFactors.Y,
-                    reference.Handle.Value)
-                : null;
+            obj is BlockReference reference && Read(tr, reference) is FreeDoor door ? PlacedWall(reference, door) : null;
 
-        /// <summary>Mọi cửa tự do ở Model (cấp ngoài cùng).</summary>
+        /// <summary>Tường mang ảo của <paramref name="door"/> (đã đọc) theo bản chèn <paramref name="reference"/> của nó.</summary>
+        public static Wall PlacedWall(BlockReference reference, FreeDoor door) =>
+            FreeDoors.Placed(door, new TPArch.Core.Geometry.Vector2(reference.Position.X, reference.Position.Y), reference.Rotation, reference.ScaleFactors.X, reference.ScaleFactors.Y,
+                reference.Handle.Value);
+
+        /// <summary>Mọi cửa tự do ở Model + trong block nhóm tầng (đóng block giữ handle, toạ độ thật — <see cref="GroupBlockSpaces.ModelEntities"/>).</summary>
         public static List<(ObjectId Id, FreeDoor Door)> All(Transaction tr, Database db)
         {
             var result = new List<(ObjectId, FreeDoor)>();
-            var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
-            foreach (ObjectId id in model)
+            foreach (ObjectId id in GroupBlockSpaces.ModelEntities(tr, db))
             {
                 if (Read(tr, id) is FreeDoor door)
                 {
