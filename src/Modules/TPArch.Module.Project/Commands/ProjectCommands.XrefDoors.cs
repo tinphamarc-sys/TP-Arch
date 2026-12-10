@@ -102,6 +102,12 @@ namespace TPArch.Module.Project.Commands
 
                     XrefNormalizeEntry entry = XrefNormalize.Ensure(normalize, hit.Model.Name, hit.Model.Path);
                     XrefDoorEdits.Apply(entry.DoorEdits, hit.Opening); // sửa trước đó trong cùng lệnh
+                    if (patch.CleanCode is string code && hit.Opening.TypeId.Length > 0 && XrefDoorEdits.CodeTaken(types, hit.Opening, code))
+                    {
+                        problem = $"Mã {code} đã có ở kiểu cửa khác — chọn Riêng hoặc đặt mã khác"; // đổi tên Đồng bộ không được trùng kiểu khác (09/12)
+                        continue;
+                    }
+
                     List<XrefNormalizeEntry> sharing = models.Where(m => m.Walls.Any(w => w.Openings.Any(o => o.TypeId == hit.Opening.TypeId)))
                         .Select(m => XrefNormalize.Ensure(normalize, m.Name, m.Path)).ToList();
                     string before = JsonCodec.Serialize(normalize);

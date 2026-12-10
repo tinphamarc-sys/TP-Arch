@@ -92,6 +92,7 @@ namespace TPArch.Module.Project.Services
             Block = block;
             QuickPanelWindow window = Window();
             window.PositionKey = "partner.opening";
+            window.SubtitleEditable = state.Code.Length > 0; // bấm mã → gõ tên mới (09/12)
             window.SetHeader("Cửa", state.Code.Length > 0 ? state.Code : state.Manual ? "Ô cửa tự thêm" : string.Empty, DoorIcon, accent: state.Code.Length > 0); // mã cửa đang chọn, chữ cam (30/11)
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });
             _viewModel.Load(state);
@@ -118,7 +119,11 @@ namespace TPArch.Module.Project.Services
         {
             if (IsEditing)
             {
-                _window?.SetHeader("Cửa", state.Code.Length > 0 ? state.Code : state.Manual ? "Ô cửa tự thêm" : string.Empty, DoorIcon, accent: state.Code.Length > 0); // mã có thể đổi (D → S, cỡ)
+                if (_window != null)
+                {
+                    _window.SubtitleEditable = state.Code.Length > 0;
+                    _window.SetHeader("Cửa", state.Code.Length > 0 ? state.Code : state.Manual ? "Ô cửa tự thêm" : string.Empty, DoorIcon, accent: state.Code.Length > 0); // mã có thể đổi (D → S, cỡ, đổi tên)
+                }
                 _viewModel.Load(state);
             }
         }
@@ -171,6 +176,7 @@ namespace TPArch.Module.Project.Services
 
             var window = new QuickPanelWindow { PanelWidth = 292 }; // đủ chỗ 3 ô mẫu cửa + nút xoay / lật (30/11)
             window.SetBody(new PartnerOpeningQuickPanel(_viewModel));
+            window.SubtitleEdited += (sender, code) => OnChanged(this, new PartnerOpeningPatch { Code = code }); // đổi tên mã cửa (Đồng bộ = mọi cửa cùng mã, Riêng = cửa này)
             window.CloseRequested += (sender, args) =>
             {
                 try

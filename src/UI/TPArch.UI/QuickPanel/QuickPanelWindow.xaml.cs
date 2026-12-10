@@ -44,6 +44,7 @@ namespace TPArch.UI.QuickPanel
                 else
                 {
                     Open.Remove(this);
+                    EndSubtitleEdit(commit: false);
                     MixChanged -= OnMixChanged;
                 }
 
@@ -113,7 +114,7 @@ namespace TPArch.UI.QuickPanel
             SubtitleText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, accent ? "Tpa.Accent" : "Tpa.TextMuted");
             SubtitleText.FontWeight = accent ? FontWeights.SemiBold : FontWeights.Normal;
             SubtitleText.FontSize = accent ? 13 : 11;
-            SubtitleText.ToolTip = string.IsNullOrEmpty(subtitle) ? null : subtitle; // dài quá 90 px bị "…"
+            SubtitleText.ToolTip = _subtitleEditable ? "Bấm để đổi tên" : string.IsNullOrEmpty(subtitle) ? null : subtitle; // dài quá 90 px bị "…"
             PublishContext();
             try
             {
@@ -336,7 +337,88 @@ namespace TPArch.UI.QuickPanel
             if (e.Key == Key.Escape)
             {
                 e.Handled = true;
+                if (SubtitleBox.Visibility == Visibility.Visible)
+                {
+                    EndSubtitleEdit(commit: false); // Esc khi đang gõ tên = thôi gõ, bảng vẫn mở
+                    FocusDrawing();
+                    return;
+                }
+
                 CloseRequested?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        /// <summary>
+        /// Dòng phụ sửa được (vd. mã cửa — người dùng 09/12 "chọn vào mã cửa góc trên bên phải có thể tự do đổi tên"): bấm chữ → ô gõ; Enter / rời ô → <see cref="SubtitleEdited"/>
+        /// (chữ mới đã bỏ khoảng trắng, khác chữ cũ, không rỗng), Esc → thôi. Mặc định tắt.
+        /// </summary>
+        public bool SubtitleEditable
+        {
+            get => _subtitleEditable;
+            set
+            {
+                _subtitleEditable = value;
+                SubtitleText.Cursor = value ? Cursors.IBeam : null;
+                SubtitleText.ToolTip = value ? "Bấm để đổi tên" : string.IsNullOrEmpty(SubtitleText.Text) ? null : SubtitleText.Text;
+                if (!value)
+                {
+                    EndSubtitleEdit(commit: false);
+                }
+            }
+        }
+
+        private bool _subtitleEditable;
+
+        /// <summary>Người dùng vừa đổi chữ dòng phụ (<see cref="SubtitleEditable"/>) — chữ mới.</summary>
+        public event EventHandler<string>? SubtitleEdited;
+
+        private void OnSubtitleDown(object sender, MouseButtonEventArgs e)
+        {
+            if (!_subtitleEditable)
+            {
+                return; // bấm chữ thường = kéo bảng như đầu bảng
+            }
+
+            e.Handled = true; // không kéo bảng
+            SubtitleBox.Text = SubtitleText.Text;
+            SubtitleText.Visibility = Visibility.Hidden;
+            SubtitleBox.Visibility = Visibility.Visible;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                Activate(); // bảng hiện không lấy focus — gõ chữ cần focus bàn phím
+                SubtitleBox.Focus();
+                Keyboard.Focus(SubtitleBox);
+                SubtitleBox.SelectAll();
+            }), System.Windows.Threading.DispatcherPriority.Input);
+        }
+
+        private void OnSubtitleKey(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                EndSubtitleEdit(commit: true);
+                FocusDrawing();
+            }
+        }
+
+        private void OnSubtitleLostFocus(object sender, KeyboardFocusChangedEventArgs e) => EndSubtitleEdit(commit: true);
+
+        private void EndSubtitleEdit(bool commit)
+        {
+            if (SubtitleBox.Visibility != Visibility.Visible)
+            {
+                return;
+            }
+
+            string text = (SubtitleBox.Text ?? string.Empty).Trim();
+            SubtitleBox.Visibility = Visibility.Collapsed;
+            SubtitleText.Visibility = Visibility.Visible;
+            if (commit && text.Length > 0 && text != SubtitleText.Text)
+            {
+                SubtitleText.Text = text; // hiện ngay; module nạp lại mã thật sau khi áp
+                PublishContext();
+                SubtitleEdited?.Invoke(this, text);
             }
         }
 

@@ -371,6 +371,10 @@ namespace TPArch.Core.Project
         /// <summary>Mẫu 3 mặt của cửa (spec walls/door-views.md); null = chưa chọn mẫu (hình mặc định).</summary>
         [DataMember(Name = "style", Order = 7, EmitDefaultValue = false)]
         public Walls.OpeningStyle? Style { get; set; }
+
+        /// <summary>Mã riêng của ô này (người dùng đổi tên trên mini panel lúc Riêng — 09/12); null = mã của mẫu theo bề rộng.</summary>
+        [DataMember(Name = "code", Order = 8, EmitDefaultValue = false)]
+        public string? Code { get; set; }
     }
 
     /// <summary>Ô cửa bấm 2 mép (toạ độ thật, trên mặt trong tường): loại / cao / bậu / mã riêng.</summary>
@@ -444,6 +448,12 @@ namespace TPArch.Core.Project
 
         /// <summary>Vị trí mẫu trong bề dày tường (<see cref="Walls.DoorDepthPlacement"/>).</summary>
         public string? DepthPlacement { get; set; }
+
+        /// <summary>Đổi tên mã cửa (bấm mã trên đầu mini panel — người dùng 09/12 "tự do đổi tên"); rỗng / null = giữ.</summary>
+        public string? Code { get; set; }
+
+        /// <summary>Mã mới đã bỏ khoảng trắng hai đầu; null = patch không đổi mã.</summary>
+        public string? CleanCode => string.IsNullOrWhiteSpace(Code) ? null : Code!.Trim();
     }
 
     /// <summary>Trạng thái một ô cửa nền đối tác cho mini panel.</summary>
@@ -491,7 +501,7 @@ namespace TPArch.Core.Project
             PartnerOpeningType type = Type(settings, block) ?? new PartnerOpeningType { Block = block };
             if (settings.OpeningOverrides.FirstOrDefault(o => o.Key == key) is PartnerOpeningOverride own)
             {
-                return Lintels(new PartnerOpeningState { Kind = own.Kind, Height = own.Height, Sill = own.Sill, Own = true, Code = type.CodeFor(width), Style = Copy(own.Style ?? type.Style) }, own.LintelTop, own.LintelBottom);
+                return Lintels(new PartnerOpeningState { Kind = own.Kind, Height = own.Height, Sill = own.Sill, Own = true, Code = string.IsNullOrWhiteSpace(own.Code) ? type.CodeFor(width) : own.Code!, Style = Copy(own.Style ?? type.Style) }, own.LintelTop, own.LintelBottom);
             }
 
             return Lintels(new PartnerOpeningState { Kind = type.Kind, Height = type.Height, Sill = type.Sill, Code = type.CodeFor(width), Style = Copy(type.Style) }, type.LintelTop, type.LintelBottom);
@@ -556,8 +566,18 @@ namespace TPArch.Core.Project
             return state;
         }
 
+        /// <summary>
+        /// Cao ô cửa khi gõ ĐỈNH cửa trên mini panel (người dùng 09/12 — như ô "Cao độ đỉnh cửa" của bảng cửa 26/11): cao = đỉnh − bậu, bậu giữ. null = đỉnh không cao hơn bậu.
+        /// </summary>
+        public static double? HeightFromTop(double top, double sill)
+        {
+            double height = top - sill;
+            return double.IsNaN(height) || double.IsInfinity(height) || height < 1 ? (double?)null : height;
+        }
+
         /// <summary>Áp <paramref name="patch"/>; true = có đổi.</summary>
-        public static bool Apply(PartnerBaseSettings settings, string key, string block, PartnerOpeningPatch patch)
+        /// <param name="width">Bề rộng ô cửa đang sửa — đổi tên mã Đồng bộ đổi đúng mã theo cỡ của ô này (<see cref="PartnerOpeningType.Sizes"/>); 0 = không rõ.</param>
+        public static bool Apply(PartnerBaseSettings settings, string key, string block, PartnerOpeningPatch patch, double width = 0)
         {
             if (settings is null || patch is null)
             {
@@ -602,6 +622,12 @@ namespace TPArch.Core.Project
             if (own != null)
             {
                 changed |= Set(own, patch);
+                if (patch.CleanCode is string ownCode && ownCode != (string.IsNullOrWhiteSpace(own.Code) ? type.CodeFor(width) : own.Code))
+                {
+                    own.Code = ownCode; // Riêng: chỉ ô này mang mã mới
+                    changed = true;
+                }
+
                 return changed;
             }
 
@@ -612,7 +638,45 @@ namespace TPArch.Core.Project
                 type.Code = PartnerOpeningType.NextCode(settings, type.Kind, type); // cửa đi → cửa sổ: D… → S…
             }
 
+            if (patch.CleanCode is string code)
+            {
+                changed |= Rename(type, code, width);
+            }
+
             return changed;
+        }
+
+        /// <summary>
+        /// Đổi tên mã của mẫu (Đồng bộ, 09/12): ô rộng <paramref name="width"/> có mã theo cỡ → đổi mã cỡ đó (cỡ đang mang mã của mẫu → đổi cả mã mẫu); chưa tách mã theo cỡ
+        /// → mã mẫu (kèm các cỡ đang mang mã đó).
+        /// </summary>
+        private static bool Rename(PartnerOpeningType type, string code, double width)
+        {
+            if (type.CodeFor(width) == code)
+            {
+                return false;
+            }
+
+            double w = TPArch.Core.Walls.DoorSamples.RoundWidth(width);
+            PartnerSizeCode? size = width > 1 ? type.Sizes?.FirstOrDefault(s => Math.Abs(s.Width - w) < 0.5) : null;
+            if (size is null)
+            {
+                foreach (PartnerSizeCode same in (type.Sizes ?? new List<PartnerSizeCode>()).Where(s => s.Code == type.Code))
+                {
+                    same.Code = code;
+                }
+
+                type.Code = code;
+                return true;
+            }
+
+            if (size.Code == type.Code)
+            {
+                type.Code = code;
+            }
+
+            size.Code = code;
+            return true;
         }
 
         private static bool Set(PartnerOpeningOverride target, PartnerOpeningPatch patch)
@@ -685,6 +749,12 @@ namespace TPArch.Core.Project
             target.Sill = temp.Sill;
             target.LintelTop = temp.LintelTop;
             target.LintelBottom = temp.LintelBottom;
+            if (patch.CleanCode is string code && code != target.Code)
+            {
+                target.Code = code;
+                changed = true;
+            }
+
             return changed;
         }
 
@@ -1337,6 +1407,7 @@ namespace TPArch.Core.Project
                 double height = type.Height, sill = type.Sill;
                 bool? lintelTop = type.LintelTop, lintelBottom = type.LintelBottom;
                 Walls.OpeningStyle? style = type.Style;
+                string name = type.CodeFor(hostTo - hostFrom); // khác bề rộng → khác mã (30/11)
                 if ((overrides?.FirstOrDefault(o => o.Key == key) ?? overrides?.FirstOrDefault(o => siblings.Contains(o.Key))) is PartnerOpeningOverride own)
                 {
                     kind = own.Kind; // sửa riêng ô này (mini panel "Riêng")
@@ -1345,6 +1416,10 @@ namespace TPArch.Core.Project
                     lintelTop = own.LintelTop;
                     lintelBottom = own.LintelBottom;
                     style = own.Style ?? type.Style; // ô Riêng tạo trước khi có mẫu → theo mẫu của kiểu
+                    if (!string.IsNullOrWhiteSpace(own.Code))
+                    {
+                        name = own.Code!; // mã riêng đổi trên mini panel (09/12)
+                    }
                 }
 
                 if (kind == PartnerOpeningType.Skip)
@@ -1357,7 +1432,7 @@ namespace TPArch.Core.Project
                 {
                     Id = OpeningId(key, source.Block, hostTo - hostFrom),
                     TypeId = source.Block, // mẫu — mini panel cửa đọc lại (Đồng bộ = sửa mẫu)
-                    Name = type.CodeFor(hostTo - hostFrom), // khác bề rộng → khác mã (30/11)
+                    Name = name,
                     DoorTypeId = window ? "window" : string.Empty,
                     Symbol = window ? Settings.DoorSymbol.Window : Settings.DoorSymbol.Door1,
                     Station = (hostFrom + hostTo) / 2,
