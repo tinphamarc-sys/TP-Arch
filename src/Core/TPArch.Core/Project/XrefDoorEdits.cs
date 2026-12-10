@@ -315,12 +315,22 @@ namespace TPArch.Core.Project
         /// cửa sổ bục, cánh mở — ảnh 09/12), rồi vùng cánh mở. null = không trúng.
         /// </summary>
         /// <param name="reach">Nới vùng bấm (mm).</param>
-        public static (string Kind, string Id)? Hit(IEnumerable<Wall>? walls, Vector2 at, double reach)
+        public static (string Kind, string Id)? Hit(IEnumerable<Wall>? walls, Vector2 at, double reach) =>
+            Hit((walls ?? Enumerable.Empty<Wall>()).Select(w => (w, false)), at, reach);
+
+        /// <summary>
+        /// Như <see cref="Hit(IEnumerable{Wall}, Vector2, double)"/> kèm cửa tự do (10/12 — tường mang ảo <c>FreeDoors.Placed</c>, không phải tường thật): cùng MỘT lượt dò, trúng thân
+        /// ô cửa (tường thật hay cửa tự do) trước, rồi tường thật, nét ký hiệu, cánh mở; phần thừa hai đầu tường mang ảo không bao giờ thành "tường".
+        /// </summary>
+        public static (string Kind, string Id)? Hit(IEnumerable<Wall>? walls, IEnumerable<Wall>? freeDoors, Vector2 at, double reach) =>
+            Hit((walls ?? Enumerable.Empty<Wall>()).Select(w => (w, false)).Concat((freeDoors ?? Enumerable.Empty<Wall>()).Select(w => (w, true))), at, reach);
+
+        private static (string Kind, string Id)? Hit(IEnumerable<(Wall Wall, bool Carrier)> items, Vector2 at, double reach)
         {
             (string, string)? wallHit = null;
             (string, string)? leafHit = null;
             var near = new List<Wall>();
-            foreach (Wall wall in walls ?? Enumerable.Empty<Wall>())
+            foreach ((Wall wall, bool carrier) in items)
             {
                 WallLayout layout;
                 try
@@ -367,7 +377,7 @@ namespace TPArch.Core.Project
                     }
                 }
 
-                if (wallHit is null && OnWall(wall, layout, at, reach))
+                if (wallHit is null && !carrier && OnWall(wall, layout, at, reach))
                 {
                     wallHit = (SolidKinds.Wall, wall.Id);
                 }

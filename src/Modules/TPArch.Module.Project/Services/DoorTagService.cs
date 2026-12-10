@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
@@ -117,8 +118,11 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        /// <summary>Tường tool theo handle; handle của CỬA TỰ DO (10/12) → tường mang ảo của nó (mã ô cửa giữ nguyên) — ký hiệu / bảng cửa đọc như cửa trên tường.</summary>
         public static Wall? WallByHandle(Transaction tr, Database db, long handle) =>
-            handle != 0 && db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is Entity entity ? ReadWall(tr, entity) : null;
+            handle != 0 && db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is Entity entity
+                ? ReadWall(tr, entity) ?? FreeDoorEntities.PlacedWall(tr, entity)
+                : null;
 
         /// <summary>
         /// Đọc số liệu cửa cho nhiều ký hiệu trong MỘT giao dịch: tường đọc một lần theo handle, xref + bộ kiểu cửa đã lưu đọc một lần khi cần (AGENTS mục 33 — không đọc dữ liệu
@@ -222,7 +226,7 @@ namespace TPArch.Module.Project.Services
                 DoorType? byCode = (_stored ?? Enumerable.Empty<DoorType>()).Concat(_types)
                     .FirstOrDefault(t => string.Equals(t.Code, state.Code, StringComparison.OrdinalIgnoreCase));
                 string raw = model.RawId(door.Id);
-                double depth = model.Walls.FirstOrDefault(w => w.Openings.Any(o => o.Id == doorId || o.Id == raw))?.Thickness ?? 0;
+                double depth = model.DoorWalls.FirstOrDefault(w => w.Openings.Any(o => o.Id == doorId || o.Id == raw))?.Thickness ?? 0;
                 return Board(state.Code, byCode, door.Width, state.Height, state.Sill, depth, state.Style, byCode?.Style);
             }
 

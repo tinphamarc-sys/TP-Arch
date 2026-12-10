@@ -5,6 +5,8 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Cad.AutoCAD.Walls;
+using TPArch.Core.Geometry;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.Services;
 using TPArch.UI.State;
@@ -57,13 +59,21 @@ namespace TPArch.Module.Walls.Commands
                 string scope = string.Empty;
                 Wall? owner = null;
                 WallOpening? target = null;
+                bool free = session.OpeningFree;
+                ObjectId freeId = ObjectId.Null;
+                FreeDoor? freeTarget = null;
                 var renderer = Render(db, settings, r =>
                 {
                     Transaction tr = db.TransactionManager.TopTransaction;
                     List<WallItem> walls = WallSelection.All(tr, db, warnings).ToList();
-                    WallItem? item = walls.FirstOrDefault(i => i.Id.Handle.Value == wallHandle);
+                    WallItem? item = free ? null : walls.FirstOrDefault(i => i.Id.Handle.Value == wallHandle);
                     WallOpening? opening = item?.Wall.Openings.FirstOrDefault(o => o.Id == openingId);
-                    if (item is null || opening is null)
+                    if (free && db.TryGetObjectId(new Handle(wallHandle), out freeId) && FreeDoorEntities.Read(tr, freeId) is FreeDoor picked)
+                    {
+                        opening = picked.Opening; // cửa tự do (10/12): cùng luật mẫu — theo kiểu thì đổi cả kiểu, riêng thì chỉ cửa này
+                    }
+
+                    if (opening is null || (item is null && !free))
                     {
                         return;
                     }
@@ -116,7 +126,7 @@ namespace TPArch.Module.Walls.Commands
                     foreach (WallItem each in walls)
                     {
                         int count = 0;
-                        foreach (WallOpening o in each.Wall.Openings.Where(o => type != null ? o.TypeId == type.Id : each == item && o.Id == opening.Id))
+                        foreach (WallOpening o in each.Wall.Openings.Where(o => type != null ? o.TypeId == type.Id : !free && each == item && o.Id == opening.Id))
                         {
                             o.Style ??= new OpeningStyle();
                             Apply(o.Style);
@@ -136,7 +146,43 @@ namespace TPArch.Module.Walls.Commands
                             target = each.Wall.Openings.FirstOrDefault(o => o.Id == openingId);
                         }
                     }
+
+                    foreach ((ObjectId id, FreeDoor door) in FreeDoorEntities.All(tr, db))
+                    {
+                        if (type != null ? door.Opening.TypeId != type.Id : id != freeId)
+                        {
+                            continue;
+                        }
+
+                        door.Opening.Style ??= new OpeningStyle();
+                        Apply(door.Opening.Style);
+                        var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
+                        r.RenderFreeDoor(reference.OwnerId, door, reference, Vector2.Zero, 0);
+                        updated++;
+                        if (id == freeId)
+                        {
+                            freeTarget = door;
+                        }
+                    }
                 });
+
+                if (free)
+                {
+                    if (freeTarget is null)
+                    {
+                        session.EndOpeningEdit();
+                        WallsRuntime.DoorPanel?.Hide();
+                        ed.WriteMessage("\nTP-Arch: cửa đang chọn không còn trong bản vẽ.");
+                        return;
+                    }
+
+                    WallsRuntime.DoorTypes?.Refresh();
+                    ed.WriteMessage($"\nTP-Arch: mẫu cửa{scope} — vẽ lại {updated} cửa.");
+                    PrintWarnings(ed, warnings.Concat(renderer.Warnings));
+                    ed.SetImpliedSelection(new[] { freeId });
+                    WallsRuntime.DoorPanel?.ShowEdit(freeTarget.Opening);
+                    return;
+                }
 
                 if (owner is null || target is null)
                 {

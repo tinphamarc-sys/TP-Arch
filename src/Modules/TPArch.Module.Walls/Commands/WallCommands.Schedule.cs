@@ -79,7 +79,7 @@ namespace TPArch.Module.Walls.Commands
                 db.Run(tr =>
                 {
                     List<Wall> walls = WallSelection.All(tr, db, warnings).Select(i => i.Wall).ToList();
-                    List<DoorScheduleRow> data = DoorScheduleRules.Rows(walls, types, DoorScheduleRules.CategoryNames(settings), schedule.LevelId);
+                    List<DoorScheduleRow> data = DoorScheduleRules.Rows(WallScheduleRenderer.WithFreeDoors(tr, db, walls), types, DoorScheduleRules.CategoryNames(settings), schedule.LevelId);
                     rows = data.Count;
                     doors = data.Sum(r => r.Count);
                     WallScheduleRenderer.CreateDoors(tr, db, settings, schedule, DoorScheduleRules.Table(data, schedule), picked);

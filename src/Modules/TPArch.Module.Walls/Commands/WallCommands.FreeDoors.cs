@@ -1,0 +1,118 @@
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Walls;
+using TPArch.Core.Geometry;
+using TPArch.Core.Settings;
+using TPArch.Core.Walls;
+using TPArch.Module.Walls.Services;
+
+namespace TPArch.Module.Walls.Commands
+{
+    /// <summary>
+    /// Cửa tự do (người dùng chốt 10/12 — spec <c>docs/specs/project/normalize.md</c> "Cửa tự do"): block cửa tool đứng riêng, không thuộc tường (Core <see cref="FreeDoor"/>).
+    /// Sửa bằng CÙNG mini panel Cửa (<c>TPA_OPENING_QUICKEDIT</c>): đổi kiểu, lật bản lề / phía mở, xóa; mẫu 3 mặt qua <c>TPA_OPENING_SAMPLE</c>; đổi kiểu ở bảng kiểu cửa → cửa
+    /// tự do cùng kiểu vẽ lại. Chỗ / góc / lật do người dùng đặt (MOVE, ROTATE, MIRROR) luôn giữ — vẽ lại chỉ thay hình trong block.
+    /// </summary>
+    public sealed partial class WallCommands
+    {
+        /// <summary>Áp một thay đổi của mini panel lên cửa tự do đang chọn (trong lệnh <c>TPA_OPENING_QUICKEDIT</c> — một bước UNDO).</summary>
+        private static void FreeDoorQuickEdit(Document doc, Editor ed, ProjectSettings settings, DoorQuickPatch patch)
+        {
+            WallEditSession session = WallsRuntime.Session;
+            Database db = doc.Database;
+            ObjectId id = ObjectId.Null;
+            FreeDoor? door = db.TryGetObjectId(new Handle(session.OpeningWallHandle), out id) && !id.IsErased ? db.Run(tr => FreeDoorEntities.Read(tr, id)) : null;
+            if (door is null)
+            {
+                session.EndOpeningEdit();
+                WallsRuntime.DoorPanel?.Hide();
+                ed.WriteMessage("\nTP-Arch: cửa đang chọn không còn trong bản vẽ.");
+                return;
+            }
+
+            WallOpening opening = door.Opening;
+            if (patch.Delete)
+            {
+                db.Run(tr => tr.GetObject(id, OpenMode.ForWrite, false, true).Erase());
+                UpdateSchedules(db, settings);
+                session.EndOpeningEdit();
+                WallsRuntime.DoorPanel?.Hide();
+                ed.WriteMessage($"\nTP-Arch: đã xóa {Label(opening)}.");
+                return;
+            }
+
+            var warnings = new List<string>();
+            if (patch.TypeId != null)
+            {
+                DoorType? type = DoorTypeRules.Find(WallsRuntime.DoorTypes?.Types, patch.TypeId);
+                if (type is null)
+                {
+                    ed.WriteMessage("\nTP-Arch: kiểu cửa không còn trong bản vẽ.");
+                    return;
+                }
+
+                DoorBlocks.EnsureFor(db, WallsRuntime.Library, type.Style, warnings);
+                DoorTypeRules.ApplyTo(type, opening, 0);
+            }
+
+            if (patch.FlipHinge)
+            {
+                opening.Hinge = opening.Hinge == OpeningHinge.Start ? OpeningHinge.End : OpeningHinge.Start;
+            }
+
+            if (patch.FlipSwing)
+            {
+                opening.Swing = opening.Swing == OpeningSwing.Left ? OpeningSwing.Right : OpeningSwing.Left;
+            }
+
+            if (patch.JambCoat.HasValue)
+            {
+                opening.NoJambCoat = !patch.JambCoat.Value;
+            }
+
+            if (patch.LintelTop.HasValue)
+            {
+                opening.LintelTop = patch.LintelTop.Value;
+            }
+
+            if (patch.LintelBottom.HasValue)
+            {
+                opening.LintelBottom = patch.LintelBottom.Value;
+            }
+
+            WallRenderer renderer = Render(db, settings, r =>
+            {
+                var reference = (BlockReference)db.TransactionManager.TopTransaction.GetObject(id, OpenMode.ForRead);
+                r.RenderFreeDoor(reference.OwnerId, door, reference, Vector2.Zero, 0);
+            });
+            PrintWarnings(ed, warnings.Concat(renderer.Warnings));
+            UpdateSchedules(db, settings);
+            ed.SetImpliedSelection(new[] { id });
+            WallsRuntime.DoorPanel?.ShowEdit(opening);
+        }
+
+        /// <summary>Cửa tự do theo các kiểu vừa đổi (bảng kiểu cửa) → áp kiểu + vẽ lại hình trong block (giữ chỗ). Trả số cửa đã vẽ lại.</summary>
+        private static int UpdateFreeDoors(Transaction tr, Database db, WallRenderer renderer, IReadOnlyCollection<DoorType> changed)
+        {
+            int count = 0;
+            foreach ((ObjectId id, FreeDoor door) in FreeDoorEntities.All(tr, db))
+            {
+                DoorType? type = changed.FirstOrDefault(t => t.Id == door.Opening.TypeId);
+                if (type is null || !DoorTypeRules.ApplyTo(type, door.Opening, 0))
+                {
+                    continue;
+                }
+
+                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
+                renderer.RenderFreeDoor(reference.OwnerId, door, reference, Vector2.Zero, 0);
+                count++;
+            }
+
+            return count;
+        }
+    }
+}

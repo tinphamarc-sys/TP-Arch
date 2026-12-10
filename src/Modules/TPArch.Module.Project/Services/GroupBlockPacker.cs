@@ -66,11 +66,13 @@ namespace TPArch.Module.Project.Services
                     continue; // hệ trục: theo quan hệ neo → trục → bóng (dưới), không theo vị trí — neo là block rỗng ở gốc
                 }
 
-                if (kind == BimKinds.Door)
+                if (kind == BimKinds.Door && GroupBlockMembers.HostHandleOf(payload) is long host && host != 0)
                 {
-                    doors.Add((id, GroupBlockMembers.HostHandleOf(payload))); // cửa đi theo tường chủ
+                    doors.Add((id, host)); // cửa đi theo tường chủ
                     continue;
                 }
+
+                // Cửa tự do (10/12, không tường chủ): theo vị trí như đồ.
 
                 bool onLevel = regionLevel != null ? regionLevel.Length == 0 || regionLevel == level.Id : GroupBlockMembers.OnLevel(payload, level.Id);
                 if (!onLevel || !(Center(entity) is Vector2 center) || !inside(center))
