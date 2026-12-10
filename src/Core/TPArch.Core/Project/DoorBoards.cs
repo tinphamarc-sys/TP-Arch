@@ -35,6 +35,17 @@ namespace TPArch.Core.Project
         public string Content { get; set; } = string.Empty;
     }
 
+    /// <summary>Độ dời riêng của một khung bảng (người dùng MOVE riêng khung đó — mục 29, 11/12).</summary>
+    [DataContract]
+    public sealed class DoorBoardShift
+    {
+        [DataMember(Name = "x", Order = 1)]
+        public double X { get; set; }
+
+        [DataMember(Name = "y", Order = 2)]
+        public double Y { get; set; }
+    }
+
     /// <summary>
     /// Bảng cửa dạng hình (spec docs/specs/project/door-board.md): JSON trên khung khổ đầu tiên. Gốc = góc trái dưới khung đầu (toạ độ bản vẽ); các khung kế đặt sang phải.
     /// </summary>
@@ -69,7 +80,26 @@ namespace TPArch.Core.Project
         [DataMember(Name = "items", Order = 7)]
         public Dictionary<string, DoorBoardItem> Items { get; set; } = null!;
 
+        /// <summary>
+        /// Độ dời riêng từng khung (khóa = số khung "0", "1"…) khi người dùng MOVE riêng vài khung (11/12 — ảnh: dời bảng xong chọn cấu tạo, chữ vẫn nằm chỗ ban đầu): mục mới / vẽ lại
+        /// của khung đó theo chỗ mới; khung khác đứng yên. Dời cả bảng → gốc <see cref="X"/> / <see cref="Y"/>.
+        /// </summary>
+        [DataMember(Name = "sheetShifts", Order = 8, EmitDefaultValue = false)]
+        public Dictionary<string, DoorBoardShift>? SheetShifts { get; set; }
+
         public Vector2 Origin => new Vector2(X, Y);
+
+        /// <summary>Độ dời riêng của khung <paramref name="sheet"/> (chưa dời → 0).</summary>
+        public Vector2 ShiftOf(int sheet) =>
+            SheetShifts != null && SheetShifts.TryGetValue(sheet.ToString(CultureInfo.InvariantCulture), out DoorBoardShift? s) && s != null ? new Vector2(s.X, s.Y) : Vector2.Zero;
+
+        /// <summary>Cộng thêm độ dời riêng cho khung <paramref name="sheet"/>.</summary>
+        public void AddShift(int sheet, Vector2 delta)
+        {
+            Vector2 total = ShiftOf(sheet) + delta;
+            SheetShifts ??= new Dictionary<string, DoorBoardShift>(StringComparer.Ordinal);
+            SheetShifts[sheet.ToString(CultureInfo.InvariantCulture)] = new DoorBoardShift { X = total.X, Y = total.Y };
+        }
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
@@ -184,6 +214,23 @@ namespace TPArch.Core.Project
 
         /// <summary>Dim: điểm đường dim; góc (rad).</summary>
         public Vector2 DimLine { get; set; }
+
+        /// <summary>Số khung chứa mục (không vào <see cref="Content"/> — dời khung không làm mục "đổi nội dung").</summary>
+        public int Sheet { get; set; }
+
+        /// <summary>Dời mục <paramref name="delta"/> (điểm + đường dim) — độ dời riêng của khung.</summary>
+        public void Translate(Vector2 delta)
+        {
+            for (int i = 0; i < Points.Count; i++)
+            {
+                Points[i] += delta;
+            }
+
+            if (Kind == DoorBoardPartKinds.Dim)
+            {
+                DimLine += delta;
+            }
+        }
 
         public double Rotation { get; set; }
 
@@ -320,6 +367,7 @@ namespace TPArch.Core.Project
             int sheets = Sheets(columns.Count, per);
             for (int s = 0; s < sheets; s++)
             {
+                int first = parts.Count;
                 Vector2 o = origin + new Vector2(s * (PaperWidth + SheetGap) * k, 0);
                 Vector2 W(double x, double y) => o + new Vector2(x * k, y * k);
                 List<DoorBoardColumn> here = columns.Skip(s * per).Take(per).ToList();
@@ -399,9 +447,32 @@ namespace TPArch.Core.Project
                     parts.AddRange(Elevation(ck, column, floor, k));
                     parts.AddRange(PlanView(ck, column, plan, k));
                 }
+
+                for (int i = first; i < parts.Count; i++)
+                {
+                    parts[i].Sheet = s;
+                }
             }
 
             return parts;
+        }
+
+        /// <summary>Dời mục theo độ dời riêng của khung chứa nó (<see cref="DoorBoard.SheetShifts"/>). Đổi tại chỗ.</summary>
+        public static void ApplySheetShifts(IEnumerable<DoorBoardPart> parts, DoorBoard board)
+        {
+            if (board?.SheetShifts is null || board.SheetShifts.Count == 0)
+            {
+                return;
+            }
+
+            foreach (DoorBoardPart part in parts ?? Enumerable.Empty<DoorBoardPart>())
+            {
+                Vector2 delta = board.ShiftOf(part.Sheet);
+                if (delta.Length > 1e-9)
+                {
+                    part.Translate(delta);
+                }
+            }
         }
 
         /// <summary>Mặt đứng (B2 + B6): mẫu MD hoặc polyline kín ô cửa đứng trên sàn (cửa sổ từ bậu); dim rộng dưới sàn, dim cao bên trái (cửa sổ: bậu + cao, hàng tổng).</summary>

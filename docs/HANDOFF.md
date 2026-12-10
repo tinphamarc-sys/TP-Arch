@@ -9,7 +9,7 @@ cửa báo "Vùng quét không có cửa" trên mặt bằng định vị cửa 
 panel không sáng nút khi mẫu còn khoảng trống); (3) ⇕ dưới ô Mặt bằng làm cửa văng khỏi tường → `DoorSamples.FlipPlan` lật khuôn quanh giữa chính nó; (4) cung mở cửa nét đứt
 như bảng cửa → `OpeningSymbol.HiddenLines / HiddenArcs` → block cửa nét khuất ⚙, lts = tỷ lệ × 0,125. Test 2174, build 2021 + 2025. AI thử AutoCAD 2021 (k10: tường + block
 cửa đối tác cung HIDDEN → TPA_XREF_DOORS): cung trong block cửa `ACAD_ISO02W100` lts 6,25 (1/50), khuôn giữ đúng chỗ gốc. **CHƯA kiểm** (cần chuột): nút vị trí, nút lật,
-bảng cửa quét trên file thật → F 1635–1638. Chưa làm: cảnh báo "chỗ giao cắt vào cửa" (cần file).
+bảng cửa quét trên file thật → F 1635–1638. Chưa làm: cảnh báo "chỗ giao cắt vào cửa" (cần file). Lượt 5 (11/12, ảnh "move bảng xong chọn cấu tạo chữ vẫn nằm chỗ ban đầu"): bảng chỉ tự theo khi dời CẢ bảng; dời riêng khung → mục mới vẽ theo gốc cũ. Sửa: độ dời riêng từng khung (`DoorBoard.SheetShifts`, `DoorBoardService.FollowSheets`); dời cả bảng chỉ khi mọi khung cùng dời. AI thử (k13): dời khung 2 → chữ D104–D106 ở chỗ mới, khung khác đứng yên; dời cả bảng sau đó → mọi chữ theo. F 1639.
 
 **(10/12, tối): BẢNG CỬA — BỐ CỤC THEO ẢNH + CẤU TẠO CỬA** (nhánh `claude/bang-cua-cau-tao`, nền main; PR #99 quét cửa xref độc lập). Người dùng (ảnh bảng 3 ô cửa
 trên khung A3): lề đều 3000, chuẩn nét grid, cos ra cột ngoài, nét đứt hướng mở bị thưa, mini panel cửa có mẫu cấu tạo VN → hàng CẤU TẠO, sửa tự do. Chốt 2 câu: cấu tạo **theo mã

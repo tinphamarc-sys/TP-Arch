@@ -157,7 +157,9 @@ namespace TPArch.Module.Project.Services
         {
             Look look = ReadLook(tr, db);
             FollowMove(tr, db, board);
+            FollowSheets(tr, db, board, Parts(board, columns, look, board.Origin));
             List<DoorBoardPart> parts = Parts(board, columns, look, board.Origin);
+            DoorBoardRules.ApplySheetShifts(parts, board); // khung người dùng dời riêng: mục của khung đó vẽ ở chỗ mới (11/12)
             Dictionary<string, string> contents = Contents(board, columns, look);
             var painter = new Painter(tr, db, settings, project, spaceId, board.Scale, look.Shape, look.Template, result.Warnings);
             var wanted = new HashSet<string>(parts.Select(p => p.Key), StringComparer.Ordinal);
@@ -319,10 +321,22 @@ namespace TPArch.Module.Project.Services
             }
 
             Point2d corner = frame.GetPoint2dAt(0);
-            var shift = new Vector2(corner.X - board.X, corner.Y - board.Y);
+            Vector2 expected = board.Origin + board.ShiftOf(0);
+            var shift = new Vector2(corner.X - expected.X, corner.Y - expected.Y);
             if (shift.Length < TPArch.Core.Geometry.Tolerance.Length || Shape(frame, shift) != carrier.Shape)
             {
                 return;
+            }
+
+
+            // Mọi khung còn sống phải cùng dời (dời riêng vài khung → FollowSheets, khung không dời đứng yên — 11/12).
+            foreach (KeyValuePair<string, DoorBoardItem> other in board.Items.Where(i => i.Key != CarrierKey && i.Key.StartsWith("s", StringComparison.Ordinal)
+                && i.Key.EndsWith("/frame", StringComparison.Ordinal)))
+            {
+                if (Live(tr, db, other.Value.Handle) is Entity sheet && Shape(sheet, shift) != other.Value.Shape)
+                {
+                    return;
+                }
             }
 
             var moved = new List<(DoorBoardItem Item, Entity Entity)>();
@@ -349,6 +363,56 @@ namespace TPArch.Module.Project.Services
             foreach ((DoorBoardItem item, Entity entity) in moved)
             {
                 item.Shape = Shape(entity, Vector2.Zero);
+            }
+        }
+
+        /// <summary>
+        /// Người dùng dời RIÊNG một / vài khung của bảng (11/12 — ảnh: dời bảng xong chọn cấu tạo, chữ vẫn vẽ ở chỗ ban đầu): khung lệch chỗ tool đặt mà hình khung không đổi, và đa số
+        /// mục của khung lệch cùng vectơ → cộng độ dời riêng của khung đó (<see cref="DoorBoard.AddShift"/>), vân tay mục theo chỗ mới. Khung khác đứng yên (mục 29: dời một hình không
+        /// kéo hình khác). <paramref name="parts"/> = mục ở gốc bảng, CHƯA cộng độ dời riêng.
+        /// </summary>
+        private static void FollowSheets(Transaction tr, Database db, DoorBoard board, List<DoorBoardPart> parts)
+        {
+            foreach (DoorBoardPart sheetFrame in parts.Where(p => p.Role == DoorBoardRoles.Sheet && p.Points.Count > 0))
+            {
+                int sheet = sheetFrame.Sheet;
+                if (!board.Items.TryGetValue(sheetFrame.Key, out DoorBoardItem? carrier) || !(Live(tr, db, carrier.Handle) is Polyline frame) || frame.NumberOfVertices == 0)
+                {
+                    continue;
+                }
+
+                Point2d corner = frame.GetPoint2dAt(0);
+                Vector2 expected = sheetFrame.Points[0] + board.ShiftOf(sheet);
+                var shift = new Vector2(corner.X - expected.X, corner.Y - expected.Y);
+                if (shift.Length < TPArch.Core.Geometry.Tolerance.Length || Shape(frame, shift) != carrier.Shape)
+                {
+                    continue;
+                }
+
+                var moved = new List<(DoorBoardItem Item, Entity Entity)>();
+                int alive = 0;
+                foreach (DoorBoardPart part in parts.Where(p => p.Sheet == sheet))
+                {
+                    if (board.Items.TryGetValue(part.Key, out DoorBoardItem? item) && Live(tr, db, item.Handle) is Entity entity)
+                    {
+                        alive++;
+                        if (Shape(entity, shift) == item.Shape)
+                        {
+                            moved.Add((item, entity));
+                        }
+                    }
+                }
+
+                if (moved.Count * 2 <= alive)
+                {
+                    continue; // chỉ vài nét lệch → sửa riêng
+                }
+
+                board.AddShift(sheet, shift);
+                foreach ((DoorBoardItem item, Entity entity) in moved)
+                {
+                    item.Shape = Shape(entity, Vector2.Zero);
+                }
             }
         }
 

@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Sửa lỗi **Bảng thống kê cửa**: dời bảng (hoặc chỉ vài khung của bảng) rồi chọn cấu tạo → chữ cấu tạo vẽ đúng chỗ mới, không còn nằm ở chỗ cũ.
 - **Cửa mặt bằng**: cửa đối tác đã chuẩn hóa có cung mở cửa nét đứt → block cửa giữ nét đứt (gạch dày như bảng thống kê cửa).
 - Nút **Phía mở / Giữa / Phía kia** của cửa có mẫu mặt bằng: cửa đứng đúng như mẫu cho tới khi bấm; bấm thì bỏ khoảng trống rồi đặt đúng chỗ. Nút lật ⇕ dưới ô Mặt bằng
   không còn làm cửa văng ra khỏi tường (lật khuôn tại chỗ, cánh giữ nguyên).

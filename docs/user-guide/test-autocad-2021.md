@@ -1688,6 +1688,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1636 | Sau F 1635: bấm ⇕ dưới ô Mặt bằng (cửa có khuôn gờ lệch) | Khuôn lật tại chỗ, vẫn NẰM TRONG tường; cánh + cung giữ nguyên phía mở; bấm ⇕ lần nữa → về như cũ |
 | 1637 | Chuẩn hóa cửa đối tác có cung mở cửa nét đứt (TPA_XREF_DOORS) | Block cửa vẽ cung NÉT ĐỨT, gạch dày đều như cửa trong bảng thống kê cửa; cung nét liền của đối tác vẫn nét liền |
 | 1638 | Mặt bằng định vị cửa (cửa có Tag / cửa xref): Bảng thống kê cửa quét trái → phải và phải → trái qua các cửa | Bảng vẽ đủ các cửa (không còn "Vùng quét không có cửa") |
+| 1639 | Bảng thống kê cửa nhiều khung: MOVE riêng một khung (rồi thử MOVE cả bảng), sau đó chọn cấu tạo cho một cửa ở khung đã dời (mini panel Cửa ▸ Cấu tạo) | Chữ cấu tạo hiện ĐÚNG trong ô CẤU TẠO của khung ở chỗ mới; khung không dời giữ nguyên; U lùi được |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

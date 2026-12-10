@@ -66,3 +66,12 @@ hướng mở đang thưa; mini panel cửa có phần mở rộng đề xuất 
 - Test 2174 (+3: `Placement_Button_Drops_The_Sample_Gap…`, `Plan_Flip_Keeps_The_Door_In_The_Wall`, `Dashed_Swing_Arc…`; sửa 3 ca theo luật mới). Build 2021 + 2025.
 - AI thử AutoCAD 2021 (k10): tường 8000 + block đối tác (khuôn y −40…40, cung HIDDEN) → TPA_XREF_DOORS → block `DA_CUA_D3_…`: khuôn giữ y −40…40, cung `ACAD_ISO02W100`
   lts 6,25. Nút vị trí / lật cần chuột → F 1635–1638.
+
+## Lượt 5 (11/12, ảnh: "khi move bảng xong ⇒ chọn cấu tạo chữ vẫn nằm chỗ ban đầu")
+
+- Dựng lại (k11 / k13 trên bản sao KIMTON): MOVE cả bảng → `FollowMove` đúng; MOVE riêng một khung → khung đầu (`s0/frame`) đứng yên → không theo → chữ cấu tạo mới của khung đã
+  dời vẽ theo gốc cũ (đúng ảnh). Thêm: dời 2 / 3 khung kể cả khung đầu → "đa số mục" đạt → cả bảng ghim gốc mới, kéo theo khung không dời.
+- Sửa: Core `DoorBoardPart.Sheet` / `Translate`, `DoorBoard.SheetShifts` (+ `ShiftOf` / `AddShift`, khóa JSON chỉ ghi khi có), `DoorBoardRules.ApplySheetShifts`; Cad
+  `DoorBoardService.FollowSheets` (từng khung: khung lệch + đa số mục khung lệch cùng vectơ → độ dời riêng); `FollowMove` chỉ khi mọi khung cùng dời. Dấu nội dung tính ở gốc 0,
+  không cộng độ dời → dời không làm "đổi nội dung" (mục 33).
+- Test 2175 (+1). Build 2021 + 2025. AI thử k13: dời khung 2 −300000 → chữ D104–D106 ở y −368215, khung 1 / 3 giữ −68215; dời cả bảng +100000 → mọi chữ v2 theo.
