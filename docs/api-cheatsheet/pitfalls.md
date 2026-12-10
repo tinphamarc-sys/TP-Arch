@@ -223,3 +223,8 @@
   `Profiles\<<Unnamed Profile>>\Editor Configuration\LogFilePath`, `Drawing Window\SDIMode`) — kể cả khi AutoCAD thử bị đóng ngang → AutoCAD của người dùng mở sau bị đổi.
   Tránh đặt các biến này; nếu đặt, trả lại trong registry sau lần chạy. COPYCLIP trong script ghi đè clipboard của người dùng — thử dán bằng WBLOCK + `-INSERT "*file"`.
   `(command "_.EXPLODE" …)` ngay sau `-INSERT` khối có xref cắt trong bản vẽ chưa lưu làm AutoCAD 2021 văng (Access Violation, cả khi không nạp TP-Arch) — chèn tách rời `*` thay.
+- 2026-12-09 — Ctrl+V (PASTECLIP) dán vào một BLOCK TẠM, tách ra Model rồi xóa block tạm, trong CÙNG một lệnh: `Database.ObjectAppended` báo cả nét trong block tạm. Sau lệnh, nét đó
+  CHƯA bị xóa (`id.IsErased == false`) nhưng block chủ đã xóa → `tr.GetObject(entity.OwnerId, OpenMode.ForRead)` ném `eWasErased`. Lọc danh sách "vừa thêm" bằng
+  `GetObject(ownerId, mode, openErased: true)` + `!owner.IsErased && owner.IsLayout` (mẫu `TPArch.Module.Project.Services.DeployOwners.InLayout`); một đối tượng hỏng không được làm
+  hỏng cả lần xét (try/catch từng đối tượng). `-INSERT "*file"` KHÔNG qua block tạm → không tái hiện được; giả Ctrl+V trong script bằng MỘT biểu thức LISP:
+  `-INSERT "file"` (thành block) → `EXPLODE (entlast)` → `-PURGE _B "file" _N` (không có lúc rảnh ở giữa). PASTECLIP thật trong AutoCAD thử chạy ngầm không dán được gì.

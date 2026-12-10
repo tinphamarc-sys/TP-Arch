@@ -943,6 +943,15 @@ qua các bản vẽ khác một cách tùy ý" (ảnh file KIMTON: bên nguồn 
 - Phòng dán cùng (09/12): dữ liệu phòng trong tag vẫn mang toạ độ bản vẽ cũ cho tới khi module Nội thất ghi lại → bộ triển khai đọc phòng THEO CHỖ TAG như module Nội thất
   (`RoomPose.Apply` dùng chung): điểm tag + biên dời theo tag; tag là bản chép / dán (vân tay mang handle khác) → nét len / phào / rèm, vùng trần, khe rèm, đèn LED cũng đi theo
   (Core `RoomRules.MapPose`). Chỉ dời tag trong phòng thì các nét đó giữ chỗ. Thử AutoCAD 2021: dán lệch 100 000 → tag phòng + cos phòng dời đúng, bộ vẫn giữ 1184/1184 nét.
+- **Ctrl+V thật (09/12 — người dùng: "xử lí vấn đề coppy bản vẽ cùng xref từ file a qua b … yêu cầu coppy tự do, không lỗi")**: ảnh — chép mặt bằng + một hàng khung sang file có
+  sẵn xref cùng tên → 5 hình của bộ hiện thêm ở toạ độ file cũ (dưới mặt bằng của file đích), nét chú thích kéo dài. Gốc (nhật ký `eWasErased` ở bộ theo dõi): PASTECLIP dán qua
+  block tạm rồi xóa → danh sách "vừa thêm" có nét trong block đã xóa → bước nhận bộ vừa dán ném lỗi, bị bỏ → lần đồng bộ sau vẽ lại bộ theo dữ liệu cũ, không xóa nét dán.
+  Sửa: chỉ xét đối tượng nằm thẳng trong Model / Layout còn sống (`DeployOwners.InLayout`), lỗi một đối tượng không làm hỏng cả lần nhận. Lớp chặn thứ hai
+  (`AdoptMissedPaste`, gọi đầu `UpdateRoomDeploy`): neo lệch dữ liệu mà không handle nào trong danh sách nét trỏ tới nét của bộ → bộ dán chưa được nhận (dán lúc tool chưa nạp,
+  đối tác dán bằng AutoCAD thường…) → mọi nét mang thẻ bộ + khung tên trong Model / Layout = lần dán → nhận đúng chỗ dán như trên, không vẽ theo toạ độ cũ.
+  Thử AutoCAD 2021 (bản lưu tự động file người dùng, chọn mặt bằng + hàng khung, giả Ctrl+V bằng chèn block → tách → xóa block): bản cũ — lỗi, 486 nét (chồng), nét tới
+  x −10 369, khung tên còn handle cũ; bản sửa — không lỗi, 262/262 nét giữ, 2/2 khung cắt, khung tên handle mới. Dán bằng AutoCAD không tool rồi mở bằng tool + đồng bộ →
+  nhận đúng chỗ, 262/262 nét giữ.
 
 ## Ghi chú ảnh thử 28/11 (sửa lỗi — không hỏi)
 

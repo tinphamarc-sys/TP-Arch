@@ -3,6 +3,11 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
+**(10/12): GỘP LẠI CHUỖI CỬA #92 → #97 VÀO MAIN** (nhánh `claude/gop-chuoi-cua`) — #92 → #97 được merge vào nhánh cha SAU khi nhánh cha đã vào main,
+nên 8 commit cửa (V8b tag cửa, BC1 bảng cửa, bấm cửa xref, cửa tự do, xref cùng file, cửa tự do trong xref) dừng ở `claude/cua-dinh-ma` / `claude/bang-cua`, chưa vào
+main. Nhánh gộp = `claude/xref-cua-tu-do` + main + #90 (Ctrl+V), chỉ CHANGELOG xung đột (giữ cả hai). Lần sau chuỗi PR chồng: merge từ ĐÁY lên (#91 trước) hoặc
+đổi base về main trước khi merge.
+
 **Mới nhất (10/12, cuối ngày): CỬA TỰ DO TRONG XREF Ở FILE TỔNG** (nhánh `claude/xref-cua-tu-do`, XẾP CHỒNG trên `claude/xref-cung-file` PR #96). Người dùng (ảnh panel
 Cửa D6 trong file xref): cửa tự do chuẩn hóa trong xref bấm được ở file xref nhưng ở file tổng không ra mini panel, Tag cửa không nhận. Gốc: `XrefModels.ReadXref` chỉ đọc tường
 (`WallEntities`) — block cửa tự do (`tpa.freedoor`) bị bỏ. Sửa: đọc thêm cửa tự do (Model + block nhóm) thành tường mang ảo, để RIÊNG ở `XrefModel.FreeDoors` (không lẫn vào
@@ -63,6 +68,12 @@ khi đó tool tự tính toán lại cao cửa, bỏ chữ mã cửa bên dướ
 → patch `Code` (nền đối tác: mẫu / cỡ / `PartnerOpeningOverride.Code` mới; xref: kiểu hoặc cửa riêng, chặn trùng mã kiểu khác — `XrefDoorEdits.CodeTaken`). Test 2098,
 build 2021 + 2025. **CHƯA kiểm trong AutoCAD** (AutoCAD người dùng đang mở; phần chính là WPF) → F 1571–1576. Không đụng panel cửa của tool (`DoorQuickPanel`, mã theo kiểu).
 
+**(09/12, chiều): SỬA Ctrl+V BỘ TRIỂN KHAI KÈM XREF** (nhánh `claude/dan-ctrl-v`) — người dùng: "xử lí vấn đề coppy bản vẽ cùng xref từ file a qua b … yêu cầu coppy
+tự do, không lỗi" (ảnh: 5 hình của bộ hiện thêm ở toạ độ file A + nét chú thích dài). Gốc tìm trong nhật ký tool trên máy người dùng: `eWasErased` ở bộ theo dõi — Ctrl+V dán qua
+block tạm rồi xóa, danh sách "vừa thêm" có nét trong block đã xóa → bước nhận bộ vừa dán (PR #89) bị bỏ → đồng bộ vẽ lại theo dữ liệu cũ. Sửa: lọc đối tượng còn nằm trong
+Model / Layout (`DeployOwners.InLayout`) + lớp chặn thứ hai `AdoptMissedPaste` (bộ dán chưa được nhận → nhận lúc đồng bộ). Thử AutoCAD 2021 riêng trên bản lưu tự động của file
+người dùng: bản cũ tái hiện đúng ảnh, bản sửa giữ 262/262 nét + 2/2 khung cắt; dán bằng AutoCAD không tool rồi mở bằng tool cũng nhận đúng. **Chưa kiểm**: Ctrl+V thật bằng tay,
+Ctrl+Z sau dán, mini panel trên bộ vừa dán → F 1568–1570. Pitfalls 09/12 ghi cách giả Ctrl+V trong script.
 
 **(09/12): ĐÃ GỘP CHỒNG V VÀO MAIN** — người dùng muốn merge #83 → #88; nhánh `claude/v8-chu-thich` (chứa #83 → #87) được gộp `main` mới (đã có PR #89 chép bộ
 triển khai) — chỉ tài liệu xung đột (HANDOFF / plan / CHANGELOG / pitfalls / danh sách F), giữ cả hai bên; code tự gộp, test Core + build 2021 / 2025 chạy lại sau gộp. Merge PR #88

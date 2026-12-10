@@ -410,7 +410,6 @@ namespace TPArch.Module.Project.Commands
                     if (copied.HasValue && ReferenceEquals(copied.Value.Doc, doc))
                     {
                         adopted = renderer.AdoptDeployCopies(copied.Value.Ids);
-                        pasted = renderer.PastedSets;
                     }
 
                     int count = 0;
@@ -430,6 +429,7 @@ namespace TPArch.Module.Project.Commands
                         }
                     }
 
+                    pasted = renderer.PastedSets; // gồm bộ dán bộ theo dõi chưa nhận (UpdateRoomDeploy → AdoptMissedPaste)
                     warnings.AddRange(renderer.Warnings.Distinct());
                     SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
                     return count;

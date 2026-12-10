@@ -10,6 +10,8 @@
 - Sửa lỗi: file tổng gắn cùng một file xref dưới hai tên khác nhau (vd. `MB_KT_T1_v2` và `KIMTON_T1_MB`) → mẫu cửa trên mặt cắt vẽ lệch chỗ, Tag cửa thiếu ký hiệu. Nay mỗi bản chèn có cửa riêng; sửa cửa ở bản chèn nào cũng hiện đúng ở mọi bản chèn.
 - **Chuẩn hóa cửa** (tab Vẽ › Chuẩn hóa › Cửa) không còn đụng vào tường bạn vẽ: trước đây cửa nằm trong khe giữa hai đoạn tường có thể làm mất một đoạn tường — nay tường giữ nguyên.
 - Cửa không nằm trong tường (cửa trong khe tường, cửa lùa / cửa xếp dài, cửa đứng riêng) nay vẫn chuẩn hóa được thành **cửa tự do**: hình giữ đúng chỗ, bấm vào ra mini panel Cửa, Tag cửa và bảng thống kê cửa đếm được; dời / xoay / chép tự do.
+- Sửa: Ctrl+C / Ctrl+V bộ triển khai phòng (kèm mặt bằng xref) sang bản vẽ khác có lúc làm các hình của bộ hiện thêm một lần ở chỗ cũ, kèm nét chú thích kéo dài — nay bộ dán nằm đúng chỗ dán, không vẽ lại, không sinh hình thừa.
+- Bộ triển khai dán bằng AutoCAD không cài tool (đối tác dán rồi gửi lại) cũng được nhận đúng chỗ dán khi mở bằng tool.
 - Mini panel **Cửa** (bấm cửa trên hình triển khai — cửa xref hoặc nền đối tác): thêm ô **Đỉnh** = bậu + cao; gõ đỉnh là tool tự tính lại chiều cao cửa (bậu giữ nguyên).
 - Bấm vào **mã cửa** (chữ cam góc trên bên phải panel) để đổi tên tự do: Đồng bộ đổi mọi cửa cùng mã, Riêng chỉ cửa đó. Bỏ dòng chữ "Mã …" thừa dưới Đồng bộ / Riêng.
 - Mini panel **Cửa** (cửa xref): thêm ô **Rộng** — Đồng bộ đổi cả kiểu, Riêng chỉ cửa đó.
