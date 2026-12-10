@@ -108,7 +108,13 @@ Thiết kế:
    tường, dời theo tường, dim tạm Tab (dời bằng MOVE).
 5. **Tag cửa / Bảng thống kê cửa (hình) / Bảng thống kê cửa (bảng)** đếm cửa tự do như cửa trên tường (dày tường = bề dày khung). Bảng lọc theo tầng bỏ qua cửa tự do (không
    thuộc tầng — mục 34 "gán khi cần").
-6. Chưa làm (ghi plan): cửa tự do trong mặt cắt / triển khai phòng; đọc cửa tự do nằm TRONG xref ở file tổng; nhận cửa tự do vào tường về sau (vẽ tường qua cửa).
+6. **Cửa tự do trong XREF, ở file tổng** (10/12 — ảnh người dùng: cửa tự do chuẩn hóa trong xref bấm được ở file xref nhưng ở file tổng "k pick được lên minitab, gắn tag cũng
+   k nhận"): bộ đọc xref (`XrefModels`) đọc cả block cửa tự do trong xref (Model + block nhóm) thành tường mang ảo đặt theo bản chèn xref — để RIÊNG (`XrefModel.FreeDoors`),
+   KHÔNG lẫn vào tường (mặt cắt / dò phòng / triển khai không thấy tường ảo). Mọi việc về CỬA xref dùng cả hai (`DoorWalls`): bấm → mini panel cửa xref (cùng panel cửa trên tường
+   của xref; phần thừa hai đầu tường mang ảo không tính là "tường" — Core `XrefDoorEdits.Hit(walls, freeDoors, …)`), Tag cửa (quét / bấm), bảng thống kê cửa, sửa chờ ghi;
+   **Cập nhật xref** ghi sửa vào block cửa tự do trong file xref (giữ chỗ / xoay / lật của bản chèn). Mã cửa = mã ô cửa + handle trong xref (+ hậu tố bản chèn xref) — tab xref
+   tìm lại block theo handle (`FreeDoors.HandleOf`).
+7. Chưa làm (ghi plan): cửa tự do trong mặt cắt / triển khai phòng; nhận cửa tự do vào tường về sau (vẽ tường qua cửa).
 - Code: Core `Walls/FreeDoors.cs` (`FreeDoor`, `FreeDoorStorage`, `FreeDoors.Carrier` / `Placed` / `LocalSymbol` / `Place` / `Guess` — test `FreeDoorsTests`), `XrefDoors.AlongWall` /
   `FreeFrame`; Cad `Walls/FreeDoorEntities`; Tường `WallRenderer.RenderFreeDoor`, `WallCommands.FreeDoors` (panel), `WallCommands.FromPartnerDoors` (`DoorPlan.Free`).
 

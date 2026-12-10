@@ -226,7 +226,7 @@ namespace TPArch.Module.Project.Services
                 DoorType? byCode = (_stored ?? Enumerable.Empty<DoorType>()).Concat(_types)
                     .FirstOrDefault(t => string.Equals(t.Code, state.Code, StringComparison.OrdinalIgnoreCase));
                 string raw = model.RawId(door.Id);
-                double depth = model.Walls.FirstOrDefault(w => w.Openings.Any(o => o.Id == doorId || o.Id == raw))?.Thickness ?? 0;
+                double depth = model.DoorWalls.FirstOrDefault(w => w.Openings.Any(o => o.Id == doorId || o.Id == raw))?.Thickness ?? 0;
                 return Board(state.Code, byCode, door.Width, state.Height, state.Sill, depth, state.Style, byCode?.Style);
             }
 

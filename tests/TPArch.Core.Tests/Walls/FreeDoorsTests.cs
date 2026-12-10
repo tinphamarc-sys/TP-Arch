@@ -119,6 +119,86 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Handle_Is_Read_Back_From_The_Instance_Id()
+        {
+            Assert.Equal(0x2AEL, FreeDoors.HandleOf(FreeDoors.InstanceId("d1", 0x2AE)));
+            Assert.Null(FreeDoors.HandleOf("d1"));
+            Assert.Null(FreeDoors.HandleOf("d1@"));
+            Assert.Null(FreeDoors.HandleOf("d1@XYZ"));
+            Assert.Null(FreeDoors.HandleOf(null));
+        }
+
+        [Fact]
+        public void Free_Door_Inside_An_Xref_Is_Picked_Edited_And_Not_Taken_For_A_Wall()
+        {
+            // Ảnh 10/12: cửa tự do chuẩn hóa trong xref — bấm ở file tổng phải ra mini panel cửa, Tag cửa nhận; phần thừa hai đầu tường mang ảo không phải tường.
+            WallOpening opening = WallOpening.CreateNew();
+            opening.Width = 900;
+            opening.TypeId = "t1";
+            FreeDoor door = FreeDoor.CreateNew(opening, 200);
+            Wall carrier = FreeDoors.Placed(door, new Vector2(1000, 0), 0, 1, 1, 0x2A); // toạ độ trong xref
+            string rawId = carrier.Openings[0].Id;
+
+            // Sửa chờ ghi (mã như trong xref) áp lên cửa tự do như cửa trên tường.
+            var edits = new List<XrefDoorEdit> { new XrefDoorEdit { OpeningId = rawId, TypeId = "t1", Own = true, Height = 2400 } };
+            Assert.True(XrefDoorEdits.Apply(edits, carrier));
+            Assert.Equal(2400, carrier.Openings[0].Height, 6);
+
+            // Bản chèn xref thứ hai (dời 10 000 theo X): mã thêm hậu tố, bấm trúng cửa ở chỗ mới.
+            Wall placed = XrefModelRules.Place(carrier, p => new Vector2(p.X + 10000, p.Y), false, string.Empty, "@1F");
+            Wall real = Wall.CreateNew();
+            real.Thickness = 200;
+            real.Justification = WallJustification.Center;
+            real.Path = new List<WallVertex> { new WallVertex(12000, 0), new WallVertex(15000, 0) };
+            Assert.Equal(("opening", rawId + "@1F"), XrefDoorEdits.Hit(new[] { real }, new[] { placed }, new Vector2(11000, 0), 20));
+            Assert.Null(XrefDoorEdits.Hit(new[] { real }, new[] { placed }, new Vector2(11490, 0), 5)); // phần thừa đầu tường mang ảo: không ra "tường"
+            Assert.Equal("wall", XrefDoorEdits.Hit(new[] { real }, new[] { placed }, new Vector2(13000, 0), 20)?.Kind); // tường thật vẫn là tường
+            Assert.Null(XrefDoorEdits.Hit(new[] { real }, new[] { placed }, new Vector2(1000, 0), 20)); // chỗ cũ trong xref: không còn cửa
+
+            Assert.Equal(0x2AL, FreeDoors.HandleOf(rawId)); // tab xref tìm lại block cửa theo handle
+        }
+
+        [Fact]
+        public void Wider_Taller_Pending_Edit_Refits_The_Carrier_And_Stays_Valid()
+        {
+            // Review 10/12: sửa Rộng cửa tự do xref (+300) trên tường mang ảo cũ → "không nằm gọn trong tường"; dựng lại theo cỡ mới → hợp lệ, tâm / hướng giữ nguyên.
+            WallOpening opening = WallOpening.CreateNew();
+            opening.Width = 900;
+            FreeDoor door = FreeDoor.CreateNew(opening, 200);
+            Wall carrier = FreeDoors.Placed(door, new Vector2(3000, -400), Math.PI / 2, 1, 1, 0x2A);
+            var edits = new List<XrefDoorEdit> { new XrefDoorEdit { OpeningId = carrier.Openings[0].Id, Own = true, Width = 1200, Height = 3200 } };
+
+            Assert.True(XrefDoorEdits.Apply(edits, carrier));
+            Assert.NotEmpty(WallValidator.Validate(carrier)); // chưa dựng lại: cửa tràn tường ảo
+            FreeDoors.Refit(carrier);
+            Assert.Empty(WallValidator.Validate(carrier));
+            var layout = new WallLayout(carrier, useJoins: false);
+            Assert.True(layout.PointAtStation(carrier.Openings[0].Station, layout.Center).DistanceTo(new Vector2(3000, -400)) < 1e-6);
+            Assert.Equal(0, carrier.Path[0].X - carrier.Path[1].X, 6); // vẫn trục đứng
+        }
+
+        [Fact]
+        public void Free_Door_Body_Wins_Over_A_Neighbour_Wall_Door_Leaf()
+        {
+            // Review 10/12: thân cửa tự do nằm trong vùng cánh mở của cửa trên tường bên cạnh → bấm thân cửa tự do ra CỬA TỰ DO, không ra cửa kia.
+            WallOpening hinged = WallOpening.CreateNew();
+            hinged.Width = 900;
+            hinged.Station = 1500;
+            hinged.Swing = OpeningSwing.Left;
+            Wall real = Wall.CreateNew();
+            real.Thickness = 200;
+            real.Justification = WallJustification.Center;
+            real.Path = new List<WallVertex> { new WallVertex(0, 0), new WallVertex(4000, 0) };
+            real.Openings.Add(hinged);
+            WallOpening freeOpening = WallOpening.CreateNew();
+            freeOpening.Width = 600;
+            Wall free = FreeDoors.Placed(FreeDoor.CreateNew(freeOpening, 100), new Vector2(1500, 500), 0, 1, 1, 0x30); // trong vùng cánh (phía +y)
+
+            (string Kind, string Id)? hit = XrefDoorEdits.Hit(new[] { real }, new[] { free }, new Vector2(1500, 500), 20);
+            Assert.Equal(("opening", free.Openings[0].Id), hit);
+        }
+
+        [Fact]
         public void Placed_Carrier_Puts_The_Door_Center_At_The_Insertion_Point()
         {
             // Tag / bảng cửa đọc cửa tự do như cửa trên tường: tâm ô cửa = điểm chèn block, trục theo góc xoay, giữ mã / cỡ.

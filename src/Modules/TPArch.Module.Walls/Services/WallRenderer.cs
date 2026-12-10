@@ -1258,6 +1258,9 @@ namespace TPArch.Module.Walls.Services
 
         private List<DoorType> DoorTypes() => _doorTypes ??= DoorTypeStore.Read(_tr, _db, _settings, out _);
 
+        /// <summary>Block nhóm có cửa tự do vừa vẽ lại trong giao dịch này (đã báo bản chèn vẽ lại).</summary>
+        private HashSet<ObjectId>? _freeDoorGroups;
+
         /// <summary>
         /// Vẽ / vẽ lại CỬA TỰ DO (10/12 — spec normalize "Cửa tự do"): block <c>TPA_CUA_&lt;mã&gt;_&lt;băm&gt;</c> như cửa trên tường (cùng ký hiệu, cùng thuộc tính, layer cửa, vân tay)
         /// dựng trên tường ảo của Core <see cref="FreeDoors"/>; mang dữ liệu <see cref="FreeDoor"/>. Có bản chèn cũ → GIỮ nguyên chỗ / góc / lật người dùng đặt, chỉ thay định nghĩa +
@@ -1265,6 +1268,7 @@ namespace TPArch.Module.Walls.Services
         /// </summary>
         public ObjectId RenderFreeDoor(ObjectId spaceId, FreeDoor door, BlockReference? existing, Vector2 at, double angle)
         {
+            _freeDoorGroups ??= new HashSet<ObjectId>();
             OpeningLocalSymbol? local = FreeDoors.LocalSymbol(door, doorTypeId => _settings.FindDoorType(doorTypeId)?.Symbol ?? DoorSymbol.Guess(doorTypeId));
             if (local is null)
             {
@@ -1333,6 +1337,12 @@ namespace TPArch.Module.Walls.Services
             {
                 EnvelopeStore.Write(_tr, Writable(reference), FreeDoorStorage.Serializer.Wrap(door));
                 Fingerprints.Stamp(_tr, Writable(reference), OpeningObjects.BimId(opening), BimKinds.Door);
+            }
+
+            ObjectId owner = reference.OwnerId;
+            if (owner != SymbolUtilityServices.GetBlockModelSpaceId(_db) && _freeDoorGroups.Add(owner) && GroupBlockSpaces.IsGroup(_tr, owner))
+            {
+                GroupBlockSpaces.RefreshReferences(_tr, owner); // cửa tự do trong block nhóm: bản chèn vẽ lại ngay (một lần mỗi block — vẽ lại lúc commit)
             }
 
             return reference.ObjectId;

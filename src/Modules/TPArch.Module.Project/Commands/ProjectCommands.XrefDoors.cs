@@ -111,7 +111,7 @@ namespace TPArch.Module.Project.Commands
                         continue;
                     }
 
-                    List<XrefNormalizeEntry> sharing = models.Where(m => m.Walls.Any(w => w.Openings.Any(o => o.TypeId == hit.Opening.TypeId)))
+                    List<XrefNormalizeEntry> sharing = models.Where(m => m.DoorWalls.Any(w => w.Openings.Any(o => o.TypeId == hit.Opening.TypeId)))
                         .Select(m => XrefNormalize.Ensure(normalize, m.Name, m.Path)).ToList();
                     string before = JsonCodec.Serialize(normalize);
                     string beforeTypes = JsonCodec.Serialize(new DoorTypeSet { Types = types ?? new List<DoorType>() });
@@ -173,11 +173,18 @@ namespace TPArch.Module.Project.Commands
             foreach (XrefModel model in models)
             {
                 List<XrefDoorEdit>? edits = XrefNormalize.Find(normalize, model.Name)?.DoorEdits;
-                foreach (Wall wall in model.Walls.Where(w => w.Openings.Count > 0))
+                var free = new HashSet<Wall>(model.FreeDoors);
+                foreach (Wall wall in model.DoorWalls.Where(w => w.Openings.Count > 0))
                 {
                     Wall copy = JsonCodec.Deserialize<Wall>(JsonCodec.Serialize(wall));
                     copy.Openings.ForEach(o => o.Id = model.RawId(o.Id));
-                    if (XrefDoorEdits.Apply(edits, copy) && WallValidator.Validate(copy).FirstOrDefault() is string error && WallValidator.Validate(wall).Count == 0)
+                    bool changed = XrefDoorEdits.Apply(edits, copy);
+                    if (changed && free.Contains(wall))
+                    {
+                        FreeDoors.Refit(copy); // cửa tự do: tường mang ảo theo cỡ mới (không có tường thật giới hạn)
+                    }
+
+                    if (changed && WallValidator.Validate(copy).FirstOrDefault() is string error && WallValidator.Validate(wall).Count == 0)
                     {
                         return error.TrimEnd('.');
                     }
@@ -509,6 +516,11 @@ namespace TPArch.Module.Project.Commands
                 (ObjectId target, Extents3d? box) = xref.ReadOnly(tr =>
                 {
                     ObjectId found = FindInModel(tr, xref.Database, pending.Value.Kind, hit.Id);
+                    if (found.IsNull && FreeDoors.HandleOf(hit.Id) is long handle && xref.Database.TryGetObjectId(new Handle(handle), out ObjectId free)
+                        && FreeDoorEntities.Read(tr, free) != null && tr.GetObject(free, OpenMode.ForRead).OwnerId == SymbolUtilityServices.GetBlockModelSpaceId(xref.Database))
+                    {
+                        found = free; // cửa tự do (10/12): mã = mã cửa + handle bản chèn
+                    }
                     Extents3d? extents = null;
                     if (!found.IsNull && tr.GetObject(found, OpenMode.ForRead) is Entity entity)
                     {
