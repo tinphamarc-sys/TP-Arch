@@ -87,11 +87,39 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "scale", Order = 8, EmitDefaultValue = false)]
         public double Scale { get; set; }
 
+        /// <summary>
+        /// Chữ của người dùng trong mẫu (10/12 — "quét chọn cửa thì giữ lại chữ và ký hiệu của người dùng"): khác rỗng = hình CHỮ — vòng duy nhất một điểm = TÂM chữ, góc
+        /// <see cref="Angle"/> (radian), cao <see cref="TextHeight"/> (mm bản vẽ, không giãn theo cỡ cửa). Chữ không tính vào khung bao / dải mép của mẫu.
+        /// </summary>
+        [DataMember(Name = "text", Order = 9, EmitDefaultValue = false)]
+        public string Text { get; set; } = null!;
+
+        [DataMember(Name = "textHeight", Order = 10, EmitDefaultValue = false)]
+        public double TextHeight { get; set; }
+
+        /// <summary>Hình chữ (xem <see cref="Text"/>).</summary>
+        public bool IsText => !string.IsNullOrEmpty(Text);
+
+        /// <summary>Mẫu hatch tô đặc (mũi tên / ký hiệu tô đặc — không cần vật liệu, không bị khoét theo đố).</summary>
+        public bool IsSolidFill => IsHatch && string.Equals(Pattern, SolidPattern, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Tên mẫu hatch tô đặc của AutoCAD.</summary>
+        public const string SolidPattern = "SOLID";
+
         public static DoorSampleShape Curve(IEnumerable<BulgePoint> points, bool closed, bool hidden = false) =>
             new DoorSampleShape { Loops = new List<List<double>> { GridAxisPolyline.Pack(points) }, Closed = closed, Hidden = hidden };
 
         public static DoorSampleShape Hatch(string pattern, IEnumerable<IEnumerable<BulgePoint>> loops, double angle = 0, double scale = 0) =>
             new DoorSampleShape { Loops = loops.Select(GridAxisPolyline.Pack).ToList(), Closed = true, IsHatch = true, Pattern = pattern ?? string.Empty, Angle = angle, Scale = scale };
+
+        /// <summary>Chữ của người dùng: <paramref name="center"/> = tâm chữ, <paramref name="angle"/> radian, <paramref name="height"/> mm bản vẽ.</summary>
+        public static DoorSampleShape Note(string text, Vector2 center, double height, double angle = 0) => new DoorSampleShape
+        {
+            Loops = new List<List<double>> { GridAxisPolyline.Pack(new[] { new BulgePoint(center, 0) }) },
+            Text = text ?? string.Empty,
+            TextHeight = height,
+            Angle = angle,
+        };
 
         /// <summary>Các vòng dưới dạng đỉnh có bulge.</summary>
         public List<List<BulgePoint>> Points() => (Loops ?? new List<List<double>>()).Select(l => GridAxisPolyline.Unpack(l)).ToList();
@@ -107,6 +135,8 @@ namespace TPArch.Core.Walls
             Material = Material,
             Angle = Angle,
             Scale = Scale,
+            Text = Text,
+            TextHeight = TextHeight,
         };
 
         [OnDeserializing]
@@ -118,6 +148,7 @@ namespace TPArch.Core.Walls
             Loops ??= new List<List<double>>();
             Pattern ??= string.Empty;
             Material ??= string.Empty;
+            Text ??= string.Empty;
         }
 
         private void SetDefaults()
@@ -125,6 +156,7 @@ namespace TPArch.Core.Walls
             Loops = new List<List<double>>();
             Pattern = string.Empty;
             Material = string.Empty;
+            Text = string.Empty;
         }
     }
 
@@ -268,6 +300,10 @@ namespace TPArch.Core.Walls
 
         [DataMember(Name = "print", Order = 6)]
         public string Print { get; set; }
+
+        /// <summary>Nội dung block đã lật sẵn (x → −x — mẫu có chữ nhìn từ phía kia, 10/12): đọc ngược BEDIT lật trả trước khi thành mẫu.</summary>
+        [DataMember(Name = "mirror", Order = 7, EmitDefaultValue = false)]
+        public bool Mirror { get; set; }
 
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
@@ -421,8 +457,8 @@ namespace TPArch.Core.Walls
         /// </summary>
         public static DoorSample? Normalize(string view, IEnumerable<DoorSampleShape> shapes, Vector2? hinge = null)
         {
-            List<DoorSampleShape> items = (shapes ?? Enumerable.Empty<DoorSampleShape>()).Where(s => s.Points().Any(l => l.Count >= 2)).ToList();
-            if (items.Count == 0)
+            List<DoorSampleShape> items = Drawable(view, shapes);
+            if (!items.Any(s => !s.IsText))
             {
                 return null;
             }
@@ -436,7 +472,7 @@ namespace TPArch.Core.Walls
                     return null;
                 }
 
-                Vector2 at = items.Where(s => !s.IsHatch).SelectMany(s => s.Points().SelectMany(l => l)).Select(p => p.Point)
+                Vector2 at = items.Where(s => !s.IsHatch && !s.IsText).SelectMany(s => s.Points().SelectMany(l => l)).Select(p => p.Point)
                     .DefaultIfEmpty(pick).OrderBy(p => p.DistanceTo(pick)).First();
                 double onX = Math.Min(Math.Abs(at.X - min.X), Math.Abs(at.X - max.X));
                 double onY = Math.Min(Math.Abs(at.Y - min.Y), Math.Abs(at.Y - max.Y));
@@ -462,9 +498,14 @@ namespace TPArch.Core.Walls
                 DoorSampleShape moved = s.With(s.Points().Select(l => l.Select(p =>
                     new BulgePoint(new Vector2((p.Point - origin).Dot(ex), (p.Point - origin).Dot(ey)), flip ? -p.Bulge : p.Bulge))));
                 var dir = new Vector2(Math.Cos(s.Angle), Math.Sin(s.Angle));
-                moved.Angle = s.IsHatch ? Math.Atan2(dir.Dot(ey), dir.Dot(ex)) : 0; // góc hatch theo hệ mẫu (mặt bằng xoay / lật)
+                moved.Angle = s.IsHatch || s.IsText ? Math.Atan2(dir.Dot(ey), dir.Dot(ex)) : 0; // góc hatch / chữ theo hệ mẫu (mặt bằng xoay / lật)
                 return moved;
             }).ToList();
+            if (view != DoorViewKind.Plan)
+            {
+                local = ClipHatches(local); // hatch kính không đè lên đố / khung (10/12)
+            }
+
             (Vector2 lmin, Vector2 lmax) = Bounds(local);
             var sample = new DoorSample { View = view, Shapes = local };
             if (view == DoorViewKind.Plan)
@@ -1032,7 +1073,7 @@ namespace TPArch.Core.Walls
             List<DoorSampleShape> shapes = sample.Shapes.Select(s =>
             {
                 DoorSampleShape moved = s.With(s.Points().Select(l => l.Select(p => new BulgePoint(map(p.Point), mirror ? -p.Bulge : p.Bulge))));
-                moved.Angle = s.IsHatch ? angle(s.Angle) : 0;
+                moved.Angle = s.IsHatch ? angle(s.Angle) : s.IsText ? (mirror ? s.Angle : angle(s.Angle)) : 0; // chữ lật vẫn đọc xuôi, chỉ dời chỗ
                 return moved;
             }).ToList();
             (Vector2 min, Vector2 max) = Bounds(shapes);
@@ -1140,8 +1181,8 @@ namespace TPArch.Core.Walls
         public static DoorSample? FromBlock(string view, IEnumerable<DoorSampleShape> shapes, double width, double height, double shift = 0)
         {
             bool plan = view == DoorViewKind.Plan;
-            List<DoorSampleShape> items = (shapes ?? Enumerable.Empty<DoorSampleShape>()).Where(s => s.Points().Any(l => l.Count >= 2)).ToList();
-            if (items.Count == 0 || width <= Tol)
+            List<DoorSampleShape> items = Drawable(view, shapes);
+            if (!items.Any(s => !s.IsText) || width <= Tol)
             {
                 return null;
             }
@@ -1240,7 +1281,7 @@ namespace TPArch.Core.Walls
 
         /// <summary>Mẫu hatch chưa có vật liệu (không trùng lặp, giữ thứ tự gặp).</summary>
         public static List<string> UnknownPatterns(DoorSample sample) =>
-            sample.Shapes.Where(s => s.IsHatch && string.IsNullOrEmpty(s.Material)).Select(s => s.Pattern).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            sample.Shapes.Where(s => s.IsHatch && !s.IsSolidFill && string.IsNullOrEmpty(s.Material)).Select(s => s.Pattern).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         /// <summary>Người dùng chọn vật liệu cho một mẫu hatch lạ → gán cho mọi hatch cùng mẫu.</summary>
         public static void SetMaterial(DoorSample sample, string pattern, string materialId)
@@ -1249,6 +1290,164 @@ namespace TPArch.Core.Walls
             {
                 shape.Material = materialId ?? string.Empty;
             }
+        }
+
+        /// <summary>Nét vẽ được (≥ 2 điểm) + chữ (chỉ mặt đứng / mặt cắt — chữ trên ký hiệu mặt bằng bỏ).</summary>
+        private static List<DoorSampleShape> Drawable(string view, IEnumerable<DoorSampleShape>? shapes) =>
+            (shapes ?? Enumerable.Empty<DoorSampleShape>())
+                .Where(s => s.IsText ? view != DoorViewKind.Plan && s.TextHeight > Tol && s.Points().Any(l => l.Count >= 1) : s.Points().Any(l => l.Count >= 2))
+                .ToList();
+
+        /// <summary>
+        /// Lật gương quanh trục đứng qua gốc (x → −x) — nội dung block cửa nhìn từ phía kia khi mẫu có chữ (chữ không được lật ngược, nên block lật riêng thay vì chèn tỷ lệ −1): cung
+        /// đảo chiều, góc hatch π − a, chữ chỉ dời chỗ. Gọi hai lần = như cũ (đọc ngược BEDIT block lật).
+        /// </summary>
+        public static List<DoorSampleShape> MirrorAboutY(IEnumerable<DoorSampleShape> shapes) =>
+            (shapes ?? Enumerable.Empty<DoorSampleShape>()).Select(s =>
+            {
+                DoorSampleShape moved = s.With(s.Points().Select(l => l.Select(p => new BulgePoint(new Vector2(-p.Point.X, p.Point.Y), -p.Bulge))));
+                moved.Angle = s.IsHatch ? Math.PI - s.Angle : s.Angle;
+                return moved;
+            }).ToList();
+
+        /// <summary>
+        /// Khoét hatch chỗ đè lên đố / khung (người dùng 10/12: "tự tính toán xóa hatch nằm chồng lên đố cửa khi chọn cửa từ bản vẽ"): hai nét đứng (hoặc ngang) song song cách nhau
+        /// ≤ <see cref="MaxBand"/> (cùng ngưỡng dải khuôn / đố của <see cref="SliceStretch"/>) có phần chồng nhau = một dải đố — hatch (trừ tô đặc) trừ mọi dải đó. Trừ không dựng trọn →
+        /// giữ hatch như cũ; hatch bị phủ hết → bỏ.
+        /// </summary>
+        public static List<DoorSampleShape> ClipHatches(List<DoorSampleShape> shapes)
+        {
+            if (shapes is null || !shapes.Any(s => s.IsHatch && !s.IsSolidFill))
+            {
+                return shapes ?? new List<DoorSampleShape>();
+            }
+
+            List<List<Vector2>> strips = FrameStrips(shapes);
+            if (strips.Count == 0)
+            {
+                return shapes;
+            }
+
+            var result = new List<DoorSampleShape>();
+            foreach (DoorSampleShape shape in shapes)
+            {
+                if (!shape.IsHatch || shape.IsSolidFill)
+                {
+                    result.Add(shape);
+                    continue;
+                }
+
+                List<List<Vector2>> loops = shape.Points().Select(l => Flatten(l, true)).Where(l => l.Count >= 3).ToList();
+                (Vector2 min, Vector2 max) = Bounds(new[] { shape });
+                List<List<Vector2>> cutters = strips.Where(r => r[0].X < max.X - Tol && r[2].X > min.X + Tol && r[0].Y < max.Y - Tol && r[2].Y > min.Y + Tol).ToList();
+                if (loops.Count == 0 || cutters.Count == 0)
+                {
+                    result.Add(shape);
+                    continue;
+                }
+
+                var subject = new List<SourcedLoop>();
+                for (int i = 0; i < loops.Count; i++)
+                {
+                    int depth = loops.Where((other, j) => j != i && PolygonClip.Contains(other, loops[i][0])).Count(); // vòng lồng lẻ lần = đảo (lỗ)
+                    subject.Add(PolygonBoolean.Oriented(new SourcedLoop(loops[i]), depth % 2 == 0));
+                }
+
+                if (!PolygonBoolean.TryDifference(subject, cutters.Select(c => new SourcedLoop(c)), out List<SourcedRegion> regions))
+                {
+                    result.Add(shape);
+                    continue;
+                }
+
+                List<SourcedRegion> kept = regions.Where(r => r.Area > 1).ToList();
+                if (kept.Count == 0)
+                {
+                    continue; // hatch nằm trọn trên đố
+                }
+
+                DoorSampleShape clipped = shape.With(kept.SelectMany(r => new[] { r.Outer }.Concat(r.Holes)).Select(l => l.Points.Select(p => new BulgePoint(p, 0))));
+                clipped.Angle = shape.Angle;
+                result.Add(clipped);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Dải đố / khung: chữ nhật giữa hai đoạn thẳng đứng (hoặc ngang) song song cách nhau trong (Tol, <see cref="MaxBand"/>], trên phần chồng nhau; thêm ô góc nơi dải đứng gặp dải ngang
+        /// (góc khung, chỗ đố cắt nhau) khi nét dài hơn của mỗi dải chạy qua ô đó. Vòng ngược chiều kim đồng hồ.
+        /// </summary>
+        private static List<List<Vector2>> FrameStrips(IEnumerable<DoorSampleShape> shapes)
+        {
+            var vertical = new List<(double At, double Lo, double Hi)>();
+            var horizontal = new List<(double At, double Lo, double Hi)>();
+            foreach (DoorSampleShape shape in shapes.Where(s => !s.IsHatch && !s.IsText))
+            {
+                foreach (List<BulgePoint> loop in shape.Points())
+                {
+                    int n = loop.Count;
+                    int count = shape.Closed ? n : n - 1;
+                    for (int i = 0; i < count; i++)
+                    {
+                        BulgePoint a = loop[i];
+                        Vector2 b = loop[(i + 1) % n].Point;
+                        if (Math.Abs(a.Bulge) > 1e-9 || a.Point.DistanceTo(b) < 1)
+                        {
+                            continue;
+                        }
+
+                        if (Math.Abs(a.Point.X - b.X) < Tol)
+                        {
+                            vertical.Add(((a.Point.X + b.X) / 2, Math.Min(a.Point.Y, b.Y), Math.Max(a.Point.Y, b.Y)));
+                        }
+                        else if (Math.Abs(a.Point.Y - b.Y) < Tol)
+                        {
+                            horizontal.Add(((a.Point.Y + b.Y) / 2, Math.Min(a.Point.X, b.X), Math.Max(a.Point.X, b.X)));
+                        }
+                    }
+                }
+            }
+
+            var result = new List<List<Vector2>>();
+            var bands = new List<(bool Upright, double A0, double A1, double Lo, double Hi)>(); // dải + tầm phủ của nét dài hơn
+            void Pairs(List<(double At, double Lo, double Hi)> list, bool upright)
+            {
+                list.Sort((p, q) => p.At.CompareTo(q.At));
+                for (int i = 0; i < list.Count; i++)
+                {
+                    for (int j = i + 1; j < list.Count && list[j].At - list[i].At <= MaxBand; j++)
+                    {
+                        double gap = list[j].At - list[i].At;
+                        double lo = Math.Max(list[i].Lo, list[j].Lo);
+                        double hi = Math.Min(list[i].Hi, list[j].Hi);
+                        if (gap <= Tol || hi - lo <= Tol)
+                        {
+                            continue;
+                        }
+
+                        double a0 = list[i].At, a1 = list[j].At;
+                        bands.Add((upright, a0, a1, Math.Min(list[i].Lo, list[j].Lo), Math.Max(list[i].Hi, list[j].Hi)));
+                        result.Add(upright
+                            ? new List<Vector2> { new Vector2(a0, lo), new Vector2(a1, lo), new Vector2(a1, hi), new Vector2(a0, hi) }
+                            : new List<Vector2> { new Vector2(lo, a0), new Vector2(hi, a0), new Vector2(hi, a1), new Vector2(lo, a1) });
+                    }
+                }
+            }
+
+            Pairs(vertical, true);
+            Pairs(horizontal, false);
+            foreach (var v in bands.Where(b => b.Upright))
+            {
+                foreach (var h in bands.Where(b => !b.Upright))
+                {
+                    if (v.Lo <= h.A0 + Tol && v.Hi >= h.A1 - Tol && h.Lo <= v.A0 + Tol && h.Hi >= v.A1 - Tol)
+                    {
+                        result.Add(new List<Vector2> { new Vector2(v.A0, h.A0), new Vector2(v.A1, h.A0), new Vector2(v.A1, h.A1), new Vector2(v.A0, h.A1) });
+                    }
+                }
+            }
+
+            return result;
         }
 
         /// <summary>Khung bao (gồm phần cong của cung).</summary>
@@ -1263,7 +1462,7 @@ namespace TPArch.Core.Walls
                 maxY = Math.Max(maxY, p.Y);
             }
 
-            foreach (DoorSampleShape shape in shapes)
+            foreach (DoorSampleShape shape in shapes.Where(s => !s.IsText)) // chữ không đổi khung cửa
             {
                 foreach (List<BulgePoint> loop in shape.Points())
                 {

@@ -22,7 +22,7 @@
         </Grid>
       </Button>
       <Grid>
-        <ComboBox Style="{StaticResource Tpa.ComboBox}" Margin="0" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" IsEnabled="{Binding HasPresets}" Focusable="False"
+        <ComboBox x:Name="PresetBox" Style="{StaticResource Tpa.ComboBox}" Margin="0" SelectionChanged="OnPreset" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" IsEnabled="{Binding HasPresets}" Focusable="False"
                   ToolTip="Mẫu cấu tạo đề xuất">
           <ComboBox.ItemTemplate>
             <DataTemplate>
@@ -30,7 +30,19 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
-        <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" Margin="8,0,24,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+        <!-- Chữ nhắc chỉ hiện khi ô chọn trống (10/12 — trước luôn hiện, đè lên tên mẫu còn chọn). -->
+        <TextBlock Text="Chọn mẫu" Margin="8,0,24,0" VerticalAlignment="Center" IsHitTestVisible="False">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
+              <Setter Property="Visibility" Value="Collapsed" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding SelectedItem, ElementName=PresetBox}" Value="{x:Null}">
+                  <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
       </Grid>
     </DockPanel>
     <TextBox Style="{StaticResource Tpa.TextBox}" Margin="0" Text="{Binding Text, UpdateSourceTrigger=Explicit}" TextWrapping="Wrap" MinHeight="44" MaxHeight="120"

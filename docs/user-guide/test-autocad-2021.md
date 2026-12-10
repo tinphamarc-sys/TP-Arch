@@ -1690,6 +1690,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1638 | Mặt bằng định vị cửa (cửa có Tag / cửa xref): Bảng thống kê cửa quét trái → phải và phải → trái qua các cửa | Bảng vẽ đủ các cửa (không còn "Vùng quét không có cửa") |
 | 1639 | Bảng thống kê cửa nhiều khung: MOVE riêng một khung (rồi thử MOVE cả bảng), sau đó chọn cấu tạo cho một cửa ở khung đã dời (mini panel Cửa ▸ Cấu tạo) | Chữ cấu tạo hiện ĐÚNG trong ô CẤU TẠO của khung ở chỗ mới; khung không dời giữ nguyên; U lùi được |
 | 1640 | Bảng cửa đã dời (khung / cả bảng) bằng bản cũ, có chữ cấu tạo nằm lạc ở chỗ cũ: bấm cửa xref D102 → mini panel Cửa → gán / đổi mẫu Mặt đứng (Đồng bộ) | Bảng vẽ lại hình mặt đứng D102 theo mẫu ở đúng khung; chữ cấu tạo lạc tự về ô CẤU TẠO của khung |
+| 1641 | Mini panel Cửa → ô Mặt đứng → Chọn mẫu → quét cửa lùa có chữ "FIT", mũi tên ↔ (tô đặc / leader / PLINE có bề rộng), hatch kính phủ qua đố → Enter | Ô xem trước có chữ; mặt đứng / bảng cửa / mặt cắt: chữ và mũi tên còn, đúng chỗ; dim đo nếu có quét vào thì bỏ |
+| 1642 | Cùng mẫu 1641: nhìn hatch kính trên mặt đứng triển khai / bảng cửa | Hatch KHÔNG đè lên đố / khung / nẹp kính; mỗi ô kính một vùng hatch, mẫu / góc hatch như mẫu vẽ |
+| 1643 | Cửa có mẫu 1641 nhưng rộng hơn mẫu (cỡ khác) | Cửa giãn, chữ dời theo ô kính, cỡ chữ KHÔNG to ra |
+| 1644 | Nút lật ⇔ / ⇕ / xoay dưới ô Mặt đứng của cửa có chữ; cửa nhìn từ phía kia trên mặt đứng triển khai | Chữ dời chỗ nhưng luôn đọc xuôi (không ngược / không soi gương) |
+| 1645 | Mini panel Cửa ▸ Cấu tạo: chọn một mẫu trong danh sách, rồi bấm sang cửa khác | Ô chọn trở lại chữ mờ "Chọn mẫu" (không đè chữ); chữ cấu tạo vào ô bên dưới; chọn lại được cùng mẫu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

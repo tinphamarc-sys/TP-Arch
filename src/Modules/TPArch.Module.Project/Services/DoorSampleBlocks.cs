@@ -36,6 +36,42 @@ namespace TPArch.Module.Project.Services
             return Append(space, reference, DeployLayer(DeployLayers.Door));
         }
 
+        /// <summary>Chữ mẫu cửa: tâm chữ = điểm canh giữa, cao / góc như mẫu, layer chữ ⚙; nhiều dòng → MText.</summary>
+        private void DoorText(BlockTableRecord record, DeployDoorText note)
+        {
+            if (string.IsNullOrWhiteSpace(note.Text) || note.Height <= 0)
+            {
+                return;
+            }
+
+            ObjectId layer = DeployLayer(DeployLayers.Text);
+            if (note.Text.IndexOf('\n') >= 0)
+            {
+                var paragraph = new MText
+                {
+                    Contents = note.Text.Replace("\r", string.Empty).Replace("\n", "\\P"),
+                    TextHeight = note.Height,
+                    Attachment = AttachmentPoint.MiddleCenter,
+                    Location = note.Center.ToPoint3d(),
+                    Rotation = note.Angle,
+                };
+                Add(record, paragraph, layer);
+                return;
+            }
+
+            var text = new DBText
+            {
+                TextString = note.Text,
+                Height = note.Height,
+                Rotation = note.Angle,
+                HorizontalMode = TextHorizontalMode.TextCenter,
+                VerticalMode = TextVerticalMode.TextVerticalMid,
+            };
+            Add(record, text, layer);
+            text.AlignmentPoint = note.Center.ToPoint3d();
+            text.AdjustAlignment(_db);
+        }
+
         /// <summary>Bảng cửa (spec project/door-board.md B2): chèn block mẫu ở toạ độ bản vẽ — cùng định nghĩa với cửa trên mặt đứng / mặt bằng triển khai.</summary>
         internal Entity? InsertSampleDoor(BlockTableRecord space, DeployDoorBlock door, double scale) => DoorInsert(space, door, Vector2.Zero, scale);
 
@@ -47,7 +83,7 @@ namespace TPArch.Module.Project.Services
             bool dynamic = door.Dynamic != null && ((BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead)).Has(door.Dynamic.Block);
             string marker = SectionBlockRules.DoorContentHash(door) + "-" + Math.Round(scale).ToString(CultureInfo.InvariantCulture) + (dynamic ? "-y" : string.Empty)
                 + "-" + TPArch.Core.Walls.DoorSamples.BlockStyleVersion; // đổi cách vẽ nét → block cũ tạo lại
-            var info = new DoorBlockInfo { View = door.View, OpeningId = door.Source.Id ?? string.Empty, Width = door.Width, Height = door.Height };
+            var info = new DoorBlockInfo { View = door.View, OpeningId = door.Source.Id ?? string.Empty, Width = door.Width, Height = door.Height, Mirror = door.MirroredContent };
             List<Entity>? capture = _capture;
             _capture = null; // nét trong định nghĩa block không phải nét rời của bộ
             try
@@ -77,6 +113,11 @@ namespace TPArch.Module.Project.Services
                                 curve.Plinegen = true; // mẫu nét chạy liền qua đỉnh gãy của nét hướng mở
                             }
                         }
+                    }
+
+                    foreach (DeployDoorText note in door.Texts)
+                    {
+                        DoorText(record, note); // chữ của người dùng trong mẫu (10/12)
                     }
                 });
             }

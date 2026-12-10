@@ -44,7 +44,7 @@ namespace TPArch.Module.Project.Commands
                 var skipped = new List<string>();
                 foreach ((ObjectId id, string name, DoorBlockInfo info, List<DoorSampleShape> shapes) in edits)
                 {
-                    DoorSample? sample = DoorSamples.FromBlock(info.View, shapes, info.Width, info.Height, info.Shift);
+                    DoorSample? sample = DoorSamples.FromBlock(info.View, info.Mirror ? DoorSamples.MirrorAboutY(shapes) : shapes, info.Width, info.Height, info.Shift); // block lật sẵn (mẫu có chữ) → lật trả
                     string what = DoorSamplePicker.Label(info.View);
                     if (sample is null)
                     {

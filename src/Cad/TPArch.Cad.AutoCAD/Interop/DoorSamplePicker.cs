@@ -41,7 +41,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                     };
                 }
 
-                options.MessageForAdding = $"\nQuét chọn nét mẫu {Label(view)} của cửa (chữ, dim bỏ qua)"
+                options.MessageForAdding = $"\nQuét chọn nét mẫu {Label(view)} của cửa" + (view == DoorViewKind.Plan ? " (chữ, dim bỏ qua)" : " (dim bỏ qua)")
                     + (view != DoorViewKind.Plan ? " " + options.Keywords.GetDisplayString(true) : string.Empty);
                 picked = ed.GetSelection(options);
                 if (picked.Status != PromptStatus.OK || picked.Value.Count == 0)
@@ -64,7 +64,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             Database db = ed.Document.Database;
-            List<DoorSampleShape> shapes = db.Run(tr => DoorSampleReader.Read(tr, picked.Value.GetObjectIds()));
+            List<DoorSampleShape> shapes = db.Run(tr => DoorSampleReader.Read(tr, picked.Value.GetObjectIds(), notes: true)); // giữ chữ / ký hiệu người dùng (10/12)
             DoorSample? sample = DoorSamples.Normalize(view, shapes, hinge);
             if (sample is null || sample.Width < 1 || (view != DoorViewKind.Plan && sample.Height < 1))
             {

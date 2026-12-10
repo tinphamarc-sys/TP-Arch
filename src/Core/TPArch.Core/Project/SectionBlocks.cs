@@ -274,6 +274,12 @@ namespace TPArch.Core.Project
                 }
             }
 
+            foreach (DeployDoorText text in door.Texts)
+            {
+                sb.Append('T').Append(text.Text).Append('|').Append(Round(text.Height)).Append(Round(text.Angle)).Append(';'); // chỉ khi mẫu có chữ — block cũ không đổi dấu
+                Append(sb, text.Center);
+            }
+
             return DeployFingerprint.Hash(sb.ToString());
         }
 

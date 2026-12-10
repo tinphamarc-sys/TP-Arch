@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Chọn mẫu cửa** (Mặt đứng / Mặt cắt) quét từ bản vẽ: giữ lại chữ và ký hiệu của bạn (chữ, mũi tên tô đặc, leader); hatch kính phủ qua đố / khung tự khoét theo đố.
+- Sửa lỗi hiển thị ô **Cấu tạo** trên mini panel Cửa: chữ "Chọn mẫu" không còn đè lên tên mẫu.
 - Sửa lỗi **Bảng thống kê cửa**: dời bảng (hoặc chỉ vài khung của bảng) rồi chọn cấu tạo / đổi mẫu cửa → bảng vẽ lại đúng chỗ mới (trước: chữ nằm chỗ cũ, mẫu mặt đứng mới không lên bảng); chữ lỡ nằm chỗ cũ tự về đúng khung.
 - **Cửa mặt bằng**: cửa đối tác đã chuẩn hóa có cung mở cửa nét đứt → block cửa giữ nét đứt (gạch dày như bảng thống kê cửa).
 - Nút **Phía mở / Giữa / Phía kia** của cửa có mẫu mặt bằng: cửa đứng đúng như mẫu cho tới khi bấm; bấm thì bỏ khoảng trống rồi đặt đúng chỗ. Nút lật ⇕ dưới ô Mặt bằng

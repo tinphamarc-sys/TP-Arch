@@ -3,7 +3,16 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (10/12, đêm): CỬA — NÚT VỊ TRÍ, NÚT LẬT MẪU MẶT BẰNG, CUNG MỞ NÉT ĐỨT, GỘP PR #99** (nhánh `claude/bang-cua-cau-tao`, PR #100). Người dùng 3 ảnh: (1) bảng
+**Mới nhất (10/12, khuya): MẪU CỬA GIỮ CHỮ / KÝ HIỆU, KHOÉT HATCH THEO ĐỐ + Ô CẤU TẠO** (nhánh `claude/mau-cua-chu-hatch`, nền `claude/bang-cua-doi-khung` PR #101).
+Người dùng 2 ảnh cửa lùa ("quét chọn cửa thì giữ lại chữ và ký hiệu của người dùng"; "tự tính toán xóa hatch nằm chồng lên đố cửa khi chọn cửa từ bản vẽ trong minitab") + 1 ảnh
+ô Cấu tạo "lỗi hiển thị". Làm: Core `DoorSampleShape.Note` (chữ: tâm / cao / góc, ngoài khung bao, giãn chỉ dời chỗ, lật vẫn đọc xuôi), `DoorSamples.ClipHatches` (dải đố =
+hai đoạn song song ≤ 150 có phần chồng + ô góc; hatch trừ dải bằng `PolygonBoolean`), `MirrorAboutY` + `DeployDoorBlock.Texts / MirroredContent` (cửa phía kia có chữ → block
+`_L` lật sẵn); Cad `DoorSampleReader.Read(notes:)` đọc TEXT / MTEXT / thuộc tính hiện / leader (bung) / solid / PLINE bề rộng — chỉ lúc quét mẫu + đọc ngược BEDIT; Project
+`ViewRenderer.DoorText`; UI ô Cấu tạo: chữ nhắc chỉ hiện khi trống, ô chọn tự trống sau khi chọn; ô xem trước vẽ chữ. Test 2184, build 2021 + 2025. AI thử AutoCAD 2021 riêng
+(plugin thử `TPTEST_DSR` vẽ mẫu bằng .NET): đọc đủ 13 hình (chữ, MTEXT, thuộc tính B1, solid, PLINE mũi tên, leader; dim bỏ), hatch kính tách 2 ô, diện tích đúng 4 560 000.
+**CHƯA kiểm** (cần chuột): chọn mẫu trên panel, block cửa có chữ trên bảng / mặt đứng, phía kia, ô Cấu tạo → F 1641–1645.
+
+**(10/12, đêm): CỬA — NÚT VỊ TRÍ, NÚT LẬT MẪU MẶT BẰNG, CUNG MỞ NÉT ĐỨT, GỘP PR #99** (nhánh `claude/bang-cua-cau-tao`, PR #100). Người dùng 3 ảnh: (1) bảng
 cửa báo "Vùng quét không có cửa" trên mặt bằng định vị cửa → gộp nhánh `claude/bang-cua-quet-xref` (PR #99: quét trái → phải / qua ký hiệu lấy được cửa xref) vào PR #100;
 (2) D301 bấm Giữa "chưa khả dụng" → Phía mở mặc định = NHƯ MẪU, bấm nút = `DoorSamples.Place` bỏ khoảng trống mẫu rồi đặt (`WallCommands.DoorSample`, patch nền đối tác,
 panel không sáng nút khi mẫu còn khoảng trống); (3) ⇕ dưới ô Mặt bằng làm cửa văng khỏi tường → `DoorSamples.FlipPlan` lật khuôn quanh giữa chính nó; (4) cung mở cửa nét đứt
