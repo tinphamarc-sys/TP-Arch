@@ -17,7 +17,7 @@ Nhánh / PR: `claude/panel-cua-chung` (nền main 0.4.0)
   cùng kiểu qua `ApplyTypeChanges` (tách từ bảng kiểu cửa) + `UpdateFreeDoors`. `DoorQuickPatch.Queue` gộp các ô số gõ liền tay.
 - Bố cục (dựng thử offline WPF, rộng 270): Loại · Kiểu ⚙ · Kích thước R × C · Bậu / Đỉnh · Lanh tô ⚙ · [Đồng bộ | Riêng] + lật / mở / dời / loại cửa / sửa trong xref … 🗑 ·
   Mẫu cửa 💾 ⇄ · 3 ô mẫu (icon dọc bên phải) · Trong tường · ▸ Cấu tạo · ▸ Nâng cao.
-- Tài liệu: spec `walls/door-types.md` mục "Mini panel cửa dùng chung", CHANGELOG, HANDOFF, F 1652–1659.
+- Tài liệu: spec `walls/door-types.md` mục "Mini panel cửa dùng chung", CHANGELOG, HANDOFF, F 1652–1660.
 
 ## Review (cad-api-reviewer + ui-reviewer) — đã sửa
 - Bấm Riêng rồi gõ số liền tay (hai patch chờ) mất phạm vi → `DoorQuickPatch.Queue` gộp mọi ô (loại, số, phạm vi, lanh tô, cấu tạo); lệnh áp phạm vi trước, số sau.
@@ -27,10 +27,10 @@ Nhánh / PR: `claude/panel-cua-chung` (nền main 0.4.0)
 
 ## Kiểm
 - `dotnet test` Core 2189 xanh (gồm `XamlResourceTests`); build AutoCAD 2021 + 2025.
-- **CHƯA kiểm trong AutoCAD** (cần chuột, AutoCAD người dùng đang mở): F 1652–1659.
+- **CHƯA kiểm trong AutoCAD** (cần chuột, AutoCAD người dùng đang mở): F 1652–1660.
 
 ## Việc tiếp
-- Người dùng thử F 1652–1659 (và PR #103 F 1650–1651). PR #103 cùng thêm dòng vào `test-autocad-2021.md` — gộp sau sẽ phải chỉnh chỗ chồng.
+- Người dùng thử F 1652–1660 (và PR #103 F 1650–1651). PR #103 cùng thêm dòng vào `test-autocad-2021.md` — gộp sau sẽ phải chỉnh chỗ chồng.
 
 ## Lượt 2 (ảnh ô mẫu: "thích bố trí kiểu hình 1 … icon nằm bên cạnh cùng vùng ô demo … các ô nên cố định … kiểu mới icon bị nhỏ và chữ không cân đối")
 - Ô mẫu: icon (thùng rác → lật → xoay) cỡ đủ 22 × 22, xếp dọc mép phải TRONG ô (như thùng rác góc ô của bản cũ); hình mẫu luôn chừa chỗ cột icon → ô cố định (Height 92),
@@ -42,3 +42,8 @@ Nhánh / PR: `claude/panel-cua-chung` (nền main 0.4.0)
 - Đồng bộ chức năng: cửa tool thiếu **đổi tên mã trên đầu panel** (cửa xref có từ 09/12) → `SubtitleEditable` + `DoorQuickPatch.Code` → `DoorShapeEdit` (luật `XrefDoorEdits.Values`: Đồng bộ = mã của kiểu, Riêng = mã cửa; mã trùng kiểu khác → báo, không đổi).
 - Lỗi văng: dump `%LocalAppData%\Temp\acminidump.dmp` 21:32 (khớp dòng log cuối) = truy cập bộ nhớ 0xC0000005 khi CHẠY ở địa chỉ heap (DEP), trong lúc WPF xử lý thông điệp cửa sổ (PresentationCore / WindowsBase / clr trên ngăn xếp), không thấy khung acdbmgd / acmgd → chưa chỉ ra được dòng code; nhật ký TP-Arch không có lỗi. Chờ người dùng cho biết thao tác ngay trước khi văng để tái hiện.
 - F 1658–1659.
+
+## Lượt 4 (ảnh ô mẫu "chọn vào đây để quét chọn model để thêm hoặc thay thế"; hỏi 1 câu → "bấm vào mặt đứng thì tool tự lấy cái cửa mặt bằng đưa vào mặt đứng luôn")
+- Gốc: `TPA_OPENING_SAMPLE` (và lệnh mẫu cửa xref) có `UsePickSet` để giữ cửa đang sửa → `DoorSamplePicker.Pick` gọi `GetSelection` nhận NGAY vùng chọn sẵn (block cửa đang
+  chọn, có grip) làm nét mẫu, không chờ quét. Sửa: `Pick` bỏ vùng chọn sẵn trước khi quét, Esc / quét hỏng thì chọn lại như cũ (lệnh tự chọn lại cửa khi xong). Có thể liên quan
+  lỗi văng 21:32 (đọc chính block cửa làm mẫu rồi vẽ lại cửa đó) — chưa khẳng định. F 1660.
