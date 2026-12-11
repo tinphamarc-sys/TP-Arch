@@ -363,6 +363,12 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
+                if (patch.HasShape && !patch.Delete)
+                {
+                    DoorShapeEdit(doc, ed, settings, patch); // Loại / Rộng / Cao / Bậu / Đồng bộ | Riêng — luật chung với cửa xref (11/12)
+                    return;
+                }
+
                 if (session.OpeningFree)
                 {
                     FreeDoorQuickEdit(doc, ed, settings, patch); // cửa tự do (10/12)

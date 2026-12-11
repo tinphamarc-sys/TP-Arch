@@ -1697,6 +1697,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1647 | File có nhiều xref (vd. KIMTON T4) → bấm một cửa trên mặt cắt / mặt đứng triển khai, rồi bấm lần lượt vài cửa khác | Mini panel cửa hiện ngay, không khựng (lần bấm đầu sau mở file có thể chậm hơn chút) |
 | 1648 | File có mặt cắt triển khai đã dời nguyên khối, cửa trên mặt cắt đang khác mẫu trên mini panel → mở file, sửa bất kỳ (hoặc gõ TPA_ROOM_DEPLOY_SYNC) | Cửa trên mặt cắt vẽ lại đúng mẫu đang thấy trên mini panel; bảng thống kê cửa cũng đúng mẫu; mặt cắt vẫn ở chỗ đã dời |
 | 1649 | Dời nguyên một mặt cắt triển khai, rồi sửa riêng 1 dim trong đó → đổi mẫu mặt đứng của một cửa trên mini panel | Mặt cắt vẽ lại ở chỗ mới với cửa theo mẫu mới; dim sửa tay giữ nguyên |
+| 1652 | Bấm một cửa tool vẽ trong file (vd. D4), rồi mở file tổng bấm một cửa xref (vd. D305) | Hai mini panel CÙNG bố cục: Loại · Kiểu ⚙ (chỉ cửa trong file) · Kích thước R × C · Bậu / Đỉnh · Lanh tô ⚙ · một hàng [Đồng bộ \| Riêng] + icon … 🗑 · Mẫu cửa · 3 ô mẫu |
+| 1653 | Cửa D4 (Đồng bộ) trong file: gõ Rộng 1000 → Enter | Mọi cửa kiểu D4 rộng 1000 (giữ khoảng tới nách gần); bảng kiểu cửa cũng ra 1000; Ctrl+Z một lần lùi hết |
+| 1654 | Cửa D4: bấm Riêng → gõ Cao 2400, rồi Bậu 200 | Chỉ cửa này đổi, ô Đỉnh hiện 2600; cửa D4 khác giữ nguyên; bấm lại Đồng bộ → cửa về đúng số của kiểu D4 |
+| 1655 | Cửa D4: bấm Loại → Cửa sổ | Mã kiểu đổi thành S… (mọi cửa cùng kiểu thành cửa sổ); mặt cắt / bảng cửa theo cửa sổ |
+| 1656 | Cửa tự do (block cửa đứng riêng): đổi Rộng / Bậu, Riêng / Đồng bộ | Như cửa trên tường; cửa giữ chỗ / góc người dùng đặt |
+| 1657 | Ô mẫu có mẫu: icon thùng rác, lật, xoay xếp DỌC bên phải ô; hình mẫu thu hẹp lại | Icon không đè lên hình; bấm từng icon vẫn chạy như trước |
 | 1646 | Mini panel Cửa → ô Mặt đứng / Mặt cắt → Chọn mẫu → quét cửa nhôm có khung / đố vẽ NHIỀU nét song song + hatch kính (+ hatch nhôm trong khung) → Enter | Xong ngay (dưới 1 giây, không treo AutoCAD); hatch kính khoét theo đố; hatch nhôm trong khung vẫn còn |
 | 1645 | Mini panel Cửa ▸ Cấu tạo: chọn một mẫu trong danh sách, rồi bấm sang cửa khác | Ô chọn trở lại chữ mờ "Chọn mẫu" (không đè chữ); chữ cấu tạo vào ô bên dưới; chọn lại được cùng mẫu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |

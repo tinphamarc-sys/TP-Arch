@@ -29,3 +29,20 @@ Mã kiểu = số hiệu ghi trên cửa (`WallOpening.Name`) → thống kê c�
 - **Bấm chọn cửa** (không lệnh): watcher nhớ vị trí con trỏ (PointMonitor); chọn 1 tường mà con trỏ đang trên ô cửa / vùng cánh → mini
   panel cửa: đổi kiểu, ⇆ lật bản lề, ⇅ mở vào / ra, ✥ dời (TPA_OPENING_EDIT cho đúng cửa đó), xóa. Mỗi thay đổi = lệnh
   `TPA_OPENING_QUICKEDIT` (một bước UNDO, giữ lựa chọn).
+
+## Mini panel cửa dùng chung (người dùng chốt 11/12)
+
+Người dùng (2 ảnh: panel cửa D4 trong file KIMTON_T3_MB và panel cửa xref D305 ở file tổng): "đồng bộ chức năng và giao diện minitab … giống hệt minitab cửa trên file tổng,
+nhưng phần điền kích thước rong cao bau dinh đang thừa nhiều ô nhập, sắp xếp gọn lại, 2 minitab này từ giờ giống nhau, sửa hoặc nâng cấp thì tự đồng bộ". Hỏi 2 câu:
+- **Gộp chức năng**: giữ cả hai bộ chức năng, gộp thành MỘT bảng gọn, không trùng; thiết lập = icon bánh răng; icon thao tác xếp cạnh nhau trên MỘT hàng (không để một nút chiếm
+  cả dòng — nút Loại cửa cũng vậy); icon xoay / lật của ô mẫu xếp dọc dưới thùng rác, hình mẫu thu vào để không đè icon.
+- **Kích thước**: 2 ô một hàng — `Kích thước [R] × [C]`, `Bậu / Đỉnh [B] / [Đ]` (đỉnh = bậu + cao; gõ đỉnh thì cao tự tính lại).
+
+Làm: MỘT view `TPArch.UI.QuickPanel.DoorPanel` + ViewModel gốc `DoorPanelModel` (TPArch.UI) cho cửa tool vẽ trong file (module Tường), cửa xref ở file tổng và ô cửa nền đối tác
+(module Dự án) — module chỉ nối thao tác vào lệnh của mình. Bố cục: Loại [Cửa đi | Cửa sổ | Ô trống] · Kiểu ⚙ (cửa trong file) · Kích thước · Bậu / Đỉnh · Lanh tô ☑ Đà trên
+☐ Đà dưới ⚙ · hàng [Đồng bộ | Riêng] + lật bản lề, mở vào / ra, dời, loại cửa, sửa trong xref … 🗑 · Mẫu cửa 💾 ⇄ · 3 ô mẫu · Trong tường · ▸ Cấu tạo · ▸ Nâng cao (bước kéo,
+vữa má). Nâng cấp panel = sửa một chỗ, cả hai nơi đổi theo.
+
+Cửa trong file sửa Loại / Rộng / Cao / Bậu bằng ĐÚNG luật của cửa xref (Core `DoorPanelEdits` → `XrefDoorEdits`): **Đồng bộ** = sửa kiểu cửa của bản vẽ → mọi cửa cùng kiểu
+đổi theo (như bảng kiểu cửa; đổi rộng giữ khoảng tới nách gần; đổi cửa đi → cửa sổ thì mã D… → S…); **Riêng** = cửa rời kiểu (giữ mã của kiểu làm mã cửa), chỉ cửa này đổi;
+bấm lại Đồng bộ = về kiểu cùng mã (chưa có kiểu mã đó → báo, giữ Riêng). Một lần sửa = lệnh `TPA_OPENING_QUICKEDIT`, một bước UNDO.

@@ -5,6 +5,26 @@ namespace TPArch.Module.Walls.Services
     {
         public string? TypeId { get; set; }
 
+        /// <summary>Loại (cửa đi / cửa sổ / ô trống — <see cref="TPArch.Core.Project.PartnerOpeningType"/>) — panel cửa dùng chung (11/12); null = giữ.</summary>
+        public string? Kind { get; set; }
+
+        /// <summary>Rộng / cao / bậu (mm) — panel cửa dùng chung (11/12): Đồng bộ = sửa kiểu (mọi cửa cùng kiểu), Riêng = chỉ cửa này.</summary>
+        public double? Width { get; set; }
+
+        public double? Height { get; set; }
+
+        public double? Sill { get; set; }
+
+        /// <summary>true = Riêng (cửa rời kiểu), false = về Đồng bộ (theo kiểu cùng mã).</summary>
+        public bool? Own { get; set; }
+
+        /// <summary>Có đổi loại / kích thước / phạm vi (đi đường <see cref="TPArch.Core.Project.DoorPanelEdits"/>).</summary>
+        public bool HasShape => Kind != null || Width.HasValue || Height.HasValue || Sill.HasValue || Own.HasValue;
+
+        /// <summary>Chỉ mang số / lựa chọn của ô (loại, kích thước, phạm vi, lanh tô, cấu tạo) — gộp được với patch chờ khác cùng dạng (<see cref="Queue"/>).</summary>
+        internal bool IsPanelValue => (HasShape || LintelTop.HasValue || LintelBottom.HasValue || Construction != null)
+            && TypeId is null && !FlipHinge && !FlipSwing && !Delete && !JambCoat.HasValue && !DimIndex.HasValue;
+
         public bool FlipHinge { get; set; }
 
         public bool FlipSwing { get; set; }
@@ -37,6 +57,21 @@ namespace TPArch.Module.Walls.Services
         {
             if (pending is null || ReferenceEquals(pending, next))
             {
+                return next;
+            }
+
+            if (pending.IsPanelValue && next.IsPanelValue)
+            {
+                // Gõ Rộng rồi Cao (hay bấm Riêng rồi gõ số) liền tay trước khi lệnh chạy → giữ cả hai; lệnh áp phạm vi trước, số sau.
+                next.Kind ??= pending.Kind;
+                next.Width ??= pending.Width;
+                next.Height ??= pending.Height;
+                next.Sill ??= pending.Sill;
+                next.Own ??= pending.Own;
+                next.LintelTop ??= pending.LintelTop;
+                next.LintelBottom ??= pending.LintelBottom;
+                next.Construction ??= pending.Construction;
+                next.WithOther = next.Construction != null && (next.HasShape || next.LintelTop.HasValue || next.LintelBottom.HasValue);
                 return next;
             }
 

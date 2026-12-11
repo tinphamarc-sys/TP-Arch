@@ -462,7 +462,7 @@ namespace TPArch.Core.Project
             LintelTop = opening.LintelTop, LintelBottom = opening.LintelBottom, Style = opening.Style.Clone(), Width = opening.Width,
         };
 
-        private static void SetType(DoorType type, XrefDoorEdit edit)
+        internal static void SetType(DoorType type, XrefDoorEdit edit)
         {
             type.Code = edit.Code ?? type.Code;
             type.DoorTypeId = edit.DoorTypeId ?? type.DoorTypeId;
@@ -474,7 +474,7 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>Trường phải đổi theo <paramref name="patch"/>; null = không có gì đổi.</summary>
-        private static XrefDoorEdit? Values(WallOpening opening, DoorType? type, PartnerOpeningPatch patch, List<DoorType> types, ProjectSettings? settings)
+        internal static XrefDoorEdit? Values(WallOpening opening, DoorType? type, PartnerOpeningPatch patch, List<DoorType> types, ProjectSettings? settings)
         {
             var values = new XrefDoorEdit();
             if (patch.Kind != null)

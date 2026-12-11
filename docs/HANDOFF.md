@@ -3,7 +3,13 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (10/12, khuya): MẪU CỬA GIỮ CHỮ / KÝ HIỆU, KHOÉT HATCH THEO ĐỐ + Ô CẤU TẠO** (nhánh `claude/mau-cua-chu-hatch`, nền `claude/bang-cua-doi-khung` PR #101).
+**Mới nhất (11/12): MINI PANEL CỬA DÙNG CHUNG** (nhánh `claude/panel-cua-chung`, nền main 0.4.0). Người dùng 2 ảnh (panel cửa D4 trong file, panel cửa xref D305 ở file
+tổng): "2 minitab này từ giờ giống nhau, sửa hoặc nâng cấp thì tự đồng bộ", kích thước gọn "2 ô một hàng", icon xếp ngang một hàng, thiết lập = bánh răng, icon ô mẫu dọc dưới
+thùng rác. Làm: MỘT view `TPArch.UI.QuickPanel.DoorPanel` + `DoorPanelModel` cho cả cửa tool (Tường) lẫn cửa xref / nền đối tác (Dự án); Core `DoorPanelEdits` (luật cửa xref)
++ lệnh `WallCommands.DoorShape`: cửa trong file sửa Loại / Rộng / Cao / Bậu, Đồng bộ = sửa kiểu (mọi cửa cùng kiểu), Riêng = chỉ cửa này. Test 2189, build 2021 + 2025.
+**CHƯA kiểm** trong AutoCAD → F 1652–1657. Spec `walls/door-types.md` mục cuối. PR #103 (trục Giảm dần + dim ảo trục phụ) vẫn chờ thử F 1650–1651.
+
+**(10/12, khuya): MẪU CỬA GIỮ CHỮ / KÝ HIỆU, KHOÉT HATCH THEO ĐỐ + Ô CẤU TẠO** (nhánh `claude/mau-cua-chu-hatch`, nền `claude/bang-cua-doi-khung` PR #101).
 Người dùng 2 ảnh cửa lùa ("quét chọn cửa thì giữ lại chữ và ký hiệu của người dùng"; "tự tính toán xóa hatch nằm chồng lên đố cửa khi chọn cửa từ bản vẽ trong minitab") + 1 ảnh
 ô Cấu tạo "lỗi hiển thị". Làm: Core `DoorSampleShape.Note` (chữ: tâm / cao / góc, ngoài khung bao, giãn chỉ dời chỗ, lật vẫn đọc xuôi), `DoorSamples.ClipHatches` (dải đố =
 hai đoạn song song ≤ 150 có phần chồng + ô góc; hatch trừ dải bằng `PolygonBoolean`), `MirrorAboutY` + `DeployDoorBlock.Texts / MirroredContent` (cửa phía kia có chữ → block

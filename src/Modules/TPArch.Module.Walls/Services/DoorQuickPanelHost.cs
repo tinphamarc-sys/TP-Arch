@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.ViewModels;
-using TPArch.Module.Walls.Views;
 using TPArch.UI.QuickPanel;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
@@ -23,7 +22,7 @@ namespace TPArch.Module.Walls.Services
         private readonly ICommandSender _commands;
         private readonly DoorQuickViewModel _viewModel = new DoorQuickViewModel();
         private QuickPanelWindow? _window;
-        private DoorQuickPanel? _body;
+        private DoorPanel? _body;
         private Mode _mode;
         private Action<DoorType>? _typePicked;
 
@@ -127,7 +126,7 @@ namespace TPArch.Module.Walls.Services
                 return;
             }
 
-            _viewModel.Load(false, Types, current.TypeId, Describe(current));
+            _viewModel.Load(false, Types, current.TypeId);
         }
 
         /// <param name="wall">Tường chứa cửa — có trát thì hiện ô "Vữa má cửa"; null = không biết (ẩn ô).</param>
@@ -149,10 +148,8 @@ namespace TPArch.Module.Walls.Services
             window.SetHeader("Cửa", code.Length > 0 ? code : $"{opening.Width:0}×{opening.Height:0}", DoorIcon, accent: code.Length > 0);
             window.SetHints(new[] { ("Tab", "Sửa kích thước"), ("Esc", "Bỏ chọn") });
             bool coated = wall != null && new WallLayout(wall, useJoins: false).EndCoat > 0;
-            _viewModel.Load(true, Types, opening.TypeId, Describe(OpeningTemplate.FromOpening(opening)), coated, !opening.NoJambCoat,
-                TPArch.Core.Components.LintelRules.HasTop(opening), TPArch.Core.Components.LintelRules.HasBottom(opening, TPArch.Core.Components.LintelRules.IsWindowLike(opening)),
-                opening.Style, opening.Depth);
-            _viewModel.LoadBuild(code, ReadBuild(code)); // ô ▸ Cấu tạo: theo mã cửa (10/12)
+            _viewModel.Load(true, Types, opening.TypeId, opening, coated);
+            _viewModel.Build.Load(ReadBuild(code)); // ô ▸ Cấu tạo: theo mã cửa (10/12)
             _editing = opening;
             _viewModel.SetLibrary(new DoorLibraryService(WallsRuntime.Library).SampleModels());
             if (!wasEditing)
@@ -241,14 +238,6 @@ namespace TPArch.Module.Walls.Services
             _window = null;
         }
 
-        private static string Describe(OpeningTemplate t)
-        {
-            string size = $"{t.Width:0}×{t.Height:0}" + (t.SillHeight > 0 ? $", đáy {t.SillHeight:0}" : string.Empty);
-            return t.TypeId.Length > 0 && DoorTypeRules.Find(Types, t.TypeId) != null
-                ? size
-                : size + " — thông số riêng (không theo kiểu)";
-        }
-
         private static void Show(QuickPanelWindow window)
         {
             (int x, int y) = QuickPanelWindow.CursorPosition();
@@ -281,7 +270,7 @@ namespace TPArch.Module.Walls.Services
             }
 
             var window = new QuickPanelWindow { PanelWidth = 292 }; // đủ chỗ 3 ô mẫu cửa + nút xoay / lật (30/11)
-            _body = new DoorQuickPanel(_viewModel);
+            _body = new DoorPanel(_viewModel); // panel cửa dùng chung với cửa xref ở file tổng (11/12)
             window.SetBody(_body);
             window.CloseRequested += (sender, args) =>
             {
