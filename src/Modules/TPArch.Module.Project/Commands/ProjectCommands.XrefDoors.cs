@@ -234,8 +234,9 @@ namespace TPArch.Module.Project.Commands
         /// <summary>Trạng thái cửa xref theo khóa mini panel; null = không còn. Chỉ đọc.</summary>
         internal static (PartnerOpeningState State, double Width)? XrefDoorState(Document doc, string key) => doc.ReadOnly(tr => XrefDoorState(tr, doc.Database, XrefDoorEdits.OpeningId(key)));
 
-        internal static (PartnerOpeningState State, double Width)? XrefDoorState(Transaction tr, Database db, string openingId) =>
-            XrefModels.FindOpening(XrefModels.Read(tr, db), openingId) is (XrefModel _, WallOpening opening)
+        /// <summary>Trạng thái cửa xref cho mini panel; <paramref name="shared"/> = dữ liệu xref nhớ qua các lần bấm (chỉ đọc — <see cref="XrefModels.ReadShared"/>).</summary>
+        internal static (PartnerOpeningState State, double Width)? XrefDoorState(Transaction tr, Database db, string openingId, bool shared = false) =>
+            XrefModels.FindOpening(shared ? XrefModels.ReadShared(tr, db) : XrefModels.Read(tr, db), openingId) is (XrefModel _, WallOpening opening)
                 ? (XrefDoorEdits.State(opening, ReadStoredDoorTypes(tr, db)), opening.Width)
                 : ((PartnerOpeningState, double)?)null;
 

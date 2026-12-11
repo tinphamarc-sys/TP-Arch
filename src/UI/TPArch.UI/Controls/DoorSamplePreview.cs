@@ -54,6 +54,24 @@ namespace TPArch.UI.Controls
             foreach (DoorSampleShape shape in sample.Shapes)
             {
                 List<List<BulgePoint>> loops = shape.Points();
+                if (shape.IsText)
+                {
+                    // Chữ người dùng trong mẫu (10/12): vẽ khi đủ lớn để đọc.
+                    List<BulgePoint>? spot = loops.FirstOrDefault();
+                    double size = shape.TextHeight * k;
+                    if (spot != null && spot.Count > 0 && size >= 4)
+                    {
+                        var label = new FormattedText(shape.Text, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), size, ink,
+                            VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                        Point c = P(spot[0].Point);
+                        dc.PushTransform(new RotateTransform(-shape.Angle * 180 / Math.PI, c.X, c.Y));
+                        dc.DrawText(label, new Point(c.X - (label.Width / 2), c.Y - (label.Height / 2)));
+                        dc.Pop();
+                    }
+
+                    continue;
+                }
+
                 if (shape.IsHatch)
                 {
                     var geometry = new StreamGeometry { FillRule = FillRule.EvenOdd };

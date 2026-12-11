@@ -3,13 +3,33 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (10/12, đêm): CỬA — NÚT VỊ TRÍ, NÚT LẬT MẪU MẶT BẰNG, CUNG MỞ NÉT ĐỨT, GỘP PR #99** (nhánh `claude/bang-cua-cau-tao`, PR #100). Người dùng 3 ảnh: (1) bảng
+**Mới nhất (10/12, khuya): MẪU CỬA GIỮ CHỮ / KÝ HIỆU, KHOÉT HATCH THEO ĐỐ + Ô CẤU TẠO** (nhánh `claude/mau-cua-chu-hatch`, nền `claude/bang-cua-doi-khung` PR #101).
+Người dùng 2 ảnh cửa lùa ("quét chọn cửa thì giữ lại chữ và ký hiệu của người dùng"; "tự tính toán xóa hatch nằm chồng lên đố cửa khi chọn cửa từ bản vẽ trong minitab") + 1 ảnh
+ô Cấu tạo "lỗi hiển thị". Làm: Core `DoorSampleShape.Note` (chữ: tâm / cao / góc, ngoài khung bao, giãn chỉ dời chỗ, lật vẫn đọc xuôi), `DoorSamples.ClipHatches` (dải đố =
+hai đoạn song song ≤ 150 có phần chồng + ô góc; hatch trừ dải bằng `PolygonBoolean`), `MirrorAboutY` + `DeployDoorBlock.Texts / MirroredContent` (cửa phía kia có chữ → block
+`_L` lật sẵn); Cad `DoorSampleReader.Read(notes:)` đọc TEXT / MTEXT / thuộc tính hiện / leader (bung) / solid / PLINE bề rộng — chỉ lúc quét mẫu + đọc ngược BEDIT; Project
+`ViewRenderer.DoorText`; UI ô Cấu tạo: chữ nhắc chỉ hiện khi trống, ô chọn tự trống sau khi chọn; ô xem trước vẽ chữ. Test 2184, build 2021 + 2025. AI thử AutoCAD 2021 riêng
+(plugin thử `TPTEST_DSR` vẽ mẫu bằng .NET): đọc đủ 13 hình (chữ, MTEXT, thuộc tính B1, solid, PLINE mũi tên, leader; dim bỏ), hatch kính tách 2 ô, diện tích đúng 4 560 000.
+**Lượt 8 (cùng nhánh)**: người dùng "cửa có hatch … xử lý quá nặng, load quá lâu" → gốc: `FrameStrips` tạo một dải cho MỌI cặp nét song song ≤ 150 (khung vẽ nhiều nét = hàng
+nghìn dải chồng nhau, `PolygonBoolean` trừ từng dải: khung 10 nét 78 s). Sửa: bỏ cặp có nét giữa phủ suốt, gộp dải thành ít chữ nhật (`MergedRects`), hatch hẹp ≤ 150 giữ
+nguyên → 10 nét 2 ms, 40 nét 26 ms. Chờ thử F 1646.
+**CHƯA kiểm** (cần chuột): chọn mẫu trên panel, block cửa có chữ trên bảng / mặt đứng, phía kia, ô Cấu tạo → F 1641–1645.
+**Lượt 9 (11/12, cùng nhánh)**: ảnh D402 trên MẶT CẮT A + "bấm vào cửa bị khựng lag … model cửa trên bản vẽ không giống cửa trên minitab". (1) Khựng: file 38 bản chèn xref —
+mỗi lần bấm đọc lại toàn bộ xref hai lần (~0,5 s mỗi lần, chép JSON cả mẫu cửa). Sửa: `XrefModelRules.CopyKeepingSamples` (mẫu gắn lại, không chép), `XrefModels.ReadShared`
+(nhớ qua giao dịch, khóa theo `db.UnmanagedObject` — `doc.Database` mỗi lần là wrapper MỚI; đọc lại khi bản vẽ thêm / sửa / xóa hoặc xref tải lại), dùng ở bấm chọn, mini panel cửa
+xref, dựng nguồn bộ triển khai; danh sách thư viện mini panel không dựng lại khi không đổi. Đo AutoCAD thử trên bản sao file KIMTON T4: 1,1–1,8 s → code tool ~15 ms (lần đầu
+sau mở 157 ms); phần còn lại là WPF dựng panel. (2) Cửa khác mẫu: gốc = các mặt cắt A–D bị dời nguyên khối nhưng 2 chữ tên hình lệch thêm ~14 mm (khung bao chữ theo font) →
+`DeployViewShifts.Uniform` đòi MỌI nét cùng vectơ → cả hình (kể cả block cửa) coi là sửa tay, không bao giờ vẽ lại. Sửa: đa số ≥ 3/4 (AGENTS.md mục 29 sửa câu chữ), dấu
+`|door1112` cho bộ có cửa theo mẫu vẽ lại một lần. Thử: sau đồng bộ, mặt cắt A + bảng cửa cùng `DA_CUA_D402_MD` 13 nét như mẫu; đồng bộ lần 2, 3 không vẽ lại. Xét cần vẽ lại
+sau lệnh ~400 ms / 6 bộ (đọc tường Model ~150 ms, còn có thể nhớ thêm nếu cần). Chờ thử F 1647–1649.
+
+**(10/12, đêm): CỬA — NÚT VỊ TRÍ, NÚT LẬT MẪU MẶT BẰNG, CUNG MỞ NÉT ĐỨT, GỘP PR #99** (nhánh `claude/bang-cua-cau-tao`, PR #100). Người dùng 3 ảnh: (1) bảng
 cửa báo "Vùng quét không có cửa" trên mặt bằng định vị cửa → gộp nhánh `claude/bang-cua-quet-xref` (PR #99: quét trái → phải / qua ký hiệu lấy được cửa xref) vào PR #100;
 (2) D301 bấm Giữa "chưa khả dụng" → Phía mở mặc định = NHƯ MẪU, bấm nút = `DoorSamples.Place` bỏ khoảng trống mẫu rồi đặt (`WallCommands.DoorSample`, patch nền đối tác,
 panel không sáng nút khi mẫu còn khoảng trống); (3) ⇕ dưới ô Mặt bằng làm cửa văng khỏi tường → `DoorSamples.FlipPlan` lật khuôn quanh giữa chính nó; (4) cung mở cửa nét đứt
 như bảng cửa → `OpeningSymbol.HiddenLines / HiddenArcs` → block cửa nét khuất ⚙, lts = tỷ lệ × 0,125. Test 2174, build 2021 + 2025. AI thử AutoCAD 2021 (k10: tường + block
 cửa đối tác cung HIDDEN → TPA_XREF_DOORS): cung trong block cửa `ACAD_ISO02W100` lts 6,25 (1/50), khuôn giữ đúng chỗ gốc. **CHƯA kiểm** (cần chuột): nút vị trí, nút lật,
-bảng cửa quét trên file thật → F 1635–1638. Chưa làm: cảnh báo "chỗ giao cắt vào cửa" (cần file).
+bảng cửa quét trên file thật → F 1635–1638. Chưa làm: cảnh báo "chỗ giao cắt vào cửa" (cần file). Lượt 5 (11/12, ảnh "move bảng xong chọn cấu tạo chữ vẫn nằm chỗ ban đầu"): bảng chỉ tự theo khi dời CẢ bảng; dời riêng khung → mục mới vẽ theo gốc cũ. Sửa: độ dời riêng từng khung (`DoorBoard.SheetShifts`, `DoorBoardService.FollowSheets`); dời cả bảng chỉ khi mọi khung cùng dời. AI thử (k13): dời khung 2 → chữ D104–D106 ở chỗ mới, khung khác đứng yên; dời cả bảng sau đó → mọi chữ theo. F 1639. Lượt 6 (ảnh: đổi mẫu mặt đứng D102 xref trên mini panel, bảng không đổi): cùng gốc — khung đã dời mà bảng không theo → mọi mục của khung coi là sửa tay, không vẽ lại. Thêm `Pin`: mục còn đúng chỗ gốc cũ dời theo khung khi ghim. AI thử k14: dời khung 1 bỏ lại chữ cấu tạo → đổi cấu tạo → ⟳: chữ về khung mới, nội dung mới. F 1640.
 
 **(10/12, tối): BẢNG CỬA — BỐ CỤC THEO ẢNH + CẤU TẠO CỬA** (nhánh `claude/bang-cua-cau-tao`, nền main; PR #99 quét cửa xref độc lập). Người dùng (ảnh bảng 3 ô cửa
 trên khung A3): lề đều 3000, chuẩn nét grid, cos ra cột ngoài, nét đứt hướng mở bị thưa, mini panel cửa có mẫu cấu tạo VN → hàng CẤU TẠO, sửa tự do. Chốt 2 câu: cấu tạo **theo mã

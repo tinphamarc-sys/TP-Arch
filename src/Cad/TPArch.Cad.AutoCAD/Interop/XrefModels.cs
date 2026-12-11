@@ -56,6 +56,84 @@ namespace TPArch.Cad.AutoCAD.Interop
             return result;
         }
 
+        /// <summary>Bộ nhớ dùng chung của một bản vẽ: số lần bản vẽ đổi (đếm trong sự kiện — chỉ cộng một số, mục 33) + kết quả đọc lần trước.</summary>
+        private sealed class SharedEntry
+        {
+            public int Changes;
+            public int Generation = -1;
+            public string Stamp = string.Empty;
+            public IReadOnlyList<XrefModel> Models = Array.Empty<XrefModel>();
+        }
+
+        /// <summary>
+        /// Theo CON TRỎ database (11/12: <c>doc.Database</c> trả vỏ .NET mới mỗi lần gọi — khóa theo đối tượng .NET không bao giờ trùng). Database sắp hủy → bỏ mục (con trỏ có thể
+        /// được dùng lại cho bản vẽ khác).
+        /// </summary>
+        private static readonly Dictionary<long, SharedEntry> Shared = new Dictionary<long, SharedEntry>();
+
+        /// <summary>
+        /// Như <see cref="Read"/> nhưng NHỚ qua các giao dịch — CHỈ cho việc ĐỌC (bấm chọn / mini panel, xét + dựng nguồn bộ triển khai — không sửa tường / cửa trả về). Đọc lại khi bản vẽ có đối tượng thêm / sửa /
+        /// xóa (sự kiện chỉ đếm) hoặc xref tải lại / đổi (database xref khác). Người dùng 11/12: "bấm vào cửa bị khựng lag mới load được minitab" — file 38 bản chèn xref đọc lại
+        /// toàn bộ ~0,5 s, hai lần mỗi lần bấm.
+        /// </summary>
+        public static IReadOnlyList<XrefModel> ReadShared(Transaction tr, Database db)
+        {
+            if (tr is null || db is null)
+            {
+                return Array.Empty<XrefModel>();
+            }
+
+            long key = db.UnmanagedObject.ToInt64();
+            if (!Shared.TryGetValue(key, out SharedEntry? entry))
+            {
+                entry = new SharedEntry();
+                Shared[key] = entry;
+                SharedEntry watched = entry;
+                db.ObjectAppended += (sender, e) => watched.Changes++;
+                db.ObjectModified += (sender, e) => watched.Changes++;
+                db.ObjectErased += (sender, e) => watched.Changes++;
+                db.DatabaseToBeDestroyed += (sender, e) => Shared.Remove(key);
+            }
+
+            string stamp = XrefStamp(tr, db);
+            if (entry.Generation == entry.Changes && entry.Stamp == stamp)
+            {
+                return entry.Models;
+            }
+
+            int generation = entry.Changes;
+            IReadOnlyList<XrefModel> models = Read(tr, db);
+            entry.Models = models;
+            entry.Stamp = stamp;
+            entry.Generation = generation;
+            return models;
+        }
+
+        /// <summary>Dấu các xref của bản vẽ: block xref, đã tải chưa, database xref đang dùng (con trỏ — tải lại → database mới).</summary>
+        private static string XrefStamp(Transaction tr, Database db)
+        {
+            var parts = new List<string>();
+            foreach (ObjectId id in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+            {
+                if (tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord record && record.IsFromExternalReference)
+                {
+                    Database? xdb = null;
+                    try
+                    {
+                        xdb = record.IsResolved ? record.GetXrefDatabase(false) : null;
+                    }
+                    catch (Autodesk.AutoCAD.Runtime.Exception)
+                    {
+                        xdb = null;
+                    }
+
+                    parts.Add(id.Handle.Value + ":" + record.IsResolved + ":" + (xdb is null ? 0L : xdb.UnmanagedObject.ToInt64()));
+                }
+            }
+
+            return string.Join("|", parts);
+        }
+
         /// <summary>Tường của mọi xref (toạ độ file tổng).</summary>
         public static IEnumerable<Wall> Walls(Transaction tr, Database db) => Read(tr, db).SelectMany(x => x.Walls);
 

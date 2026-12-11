@@ -48,6 +48,35 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Placing_A_Wall_Keeps_Door_Samples_Without_Copying_Them_And_Leaves_The_Source_Intact()
+        {
+            // 11/12: file 38 bản chèn xref × mẫu cửa nhiều nét — chép JSON cả mẫu mỗi lần đặt tường làm bấm cửa khựng ~0,5 s. Mẫu chỉ đọc → gắn lại, danh sách riêng.
+            Wall wall = MakeWall(0, 0, 4000, 0);
+            WallOpening door = WallOpening.CreateNew();
+            door.Station = 1000;
+            door.Width = 900;
+            door.Style = new OpeningStyle();
+            var sample = new DoorSample { View = DoorViewKind.Elevation, Width = 900, Height = 2100 };
+            sample.Shapes.Add(new DoorSampleShape { Loops = new List<List<double>> { new List<double> { 0, 0, 900, 0, 900, 2100, 0, 2100 } }, Closed = true });
+            door.Style.Samples = new List<DoorSample> { sample };
+            wall.Openings.Add(door);
+            WallOpening plain = WallOpening.CreateNew();
+            plain.Station = 3000;
+            wall.Openings.Add(plain);
+
+            Wall placed = XrefModelRules.Place(wall, Insert, mirrored: false, levelId: "L1", suffix: "#1");
+
+            WallOpening copy = placed.Openings[0];
+            Assert.Equal(door.Id + "#1", copy.Id);
+            Assert.Same(sample, Assert.Single(copy.Style.Samples)); // cùng đối tượng mẫu (không chép nét)
+            Assert.NotSame(door.Style.Samples, copy.Style.Samples); // danh sách riêng: thêm / bớt mẫu ở bản chép không đụng bản gốc
+            Assert.NotSame(door.Style, copy.Style);
+            Assert.Same(sample, Assert.Single(door.Style.Samples)); // bản gốc còn nguyên mẫu
+            Assert.Empty(placed.Openings[1].Style?.Samples ?? new List<DoorSample>());
+            Assert.Equal(new Vector2(10000, 5000), placed.Points[0]);
+        }
+
+        [Fact]
         public void No_Remembered_Level_Keeps_The_Xref_Level_And_Second_Insert_Gets_Distinct_Ids()
         {
             Wall wall = MakeWall(0, 0, 4000, 0, level: "L2");

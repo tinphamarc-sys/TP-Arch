@@ -698,7 +698,7 @@ namespace TPArch.Core.Project
 
         public Vector2 Moved { get; }
 
-        /// <summary>Người dùng dời NGUYÊN hình (mọi nét lệch cùng một vectơ ≥ 0,5).</summary>
+        /// <summary>Người dùng dời NGUYÊN hình (đa số nét — <see cref="DeployViewShifts.WholeMoveShare"/> — lệch cùng một vectơ ≥ 0,5).</summary>
         public bool WholeMoved => AllEdited && Moved.Length >= 0.5;
     }
 
@@ -708,9 +708,14 @@ namespace TPArch.Core.Project
         /// <summary>Sai số (mm) để coi các nét lệch cùng một vectơ.</summary>
         public const double SameMoveTolerance = 1;
 
+        /// <summary>Phần nét tối thiểu (3/4) cùng lệch một vectơ để coi là dời nguyên hình.</summary>
+        public const double WholeMoveShare = 0.75;
+
         /// <summary>
-        /// Các độ lệch (điểm hiện tại − điểm mốc lúc vẽ) của những nét đo được trong một hình → vectơ chung nếu MỌI nét lệch cùng một vectơ (sai số
-        /// <see cref="SameMoveTolerance"/>); khác nhau (xoay, phóng, sửa riêng vài nét) hoặc rỗng → null.
+        /// Các độ lệch (điểm hiện tại − điểm mốc lúc vẽ) của những nét đo được trong một hình → vectơ chung nếu ĐA SỐ nét (≥ <see cref="WholeMoveShare"/>) lệch cùng một vectơ
+        /// (sai số <see cref="SameMoveTolerance"/>); khác nhau (xoay, phóng, sửa nhiều nét) hoặc rỗng → null. Không đòi MỌI nét (11/12): khung bao chữ đo theo font (máy khác
+        /// font / font thiếu → lệch vài mm) hoặc vài nét người dùng dời thêm làm cả hình bị coi là sửa tay → không bao giờ vẽ lại (cửa trên mặt cắt kẹt mẫu cũ). Nét lệch khác
+        /// vectơ chung vẫn qua kiểm vân tay từng nét (sửa thật → giữ).
         /// </summary>
         public static Vector2? Uniform(IReadOnlyList<Vector2> deltas)
         {
@@ -719,8 +724,27 @@ namespace TPArch.Core.Project
                 return null;
             }
 
-            Vector2 first = deltas[0];
-            return deltas.All(d => (d - first).Length <= SameMoveTolerance) ? new Vector2(deltas.Average(d => d.X), deltas.Average(d => d.Y)) : (Vector2?)null;
+            // Gom theo ô lưới cỡ sai số (O(n)): ô đông nhất → vectơ ứng viên = trung bình ô đó → đếm mọi nét trong sai số quanh ứng viên.
+            var buckets = new Dictionary<(long, long), List<Vector2>>();
+            List<Vector2>? best = null;
+            foreach (Vector2 d in deltas)
+            {
+                var key = ((long)Math.Floor(d.X / SameMoveTolerance), (long)Math.Floor(d.Y / SameMoveTolerance));
+                if (!buckets.TryGetValue(key, out List<Vector2>? list))
+                {
+                    buckets[key] = list = new List<Vector2>();
+                }
+
+                list.Add(d);
+                if (best is null || list.Count > best.Count)
+                {
+                    best = list;
+                }
+            }
+
+            var candidate = new Vector2(best!.Average(d => d.X), best.Average(d => d.Y));
+            List<Vector2> group = deltas.Where(d => (d - candidate).Length <= SameMoveTolerance).ToList();
+            return group.Count >= deltas.Count * WholeMoveShare ? new Vector2(group.Average(d => d.X), group.Average(d => d.Y)) : (Vector2?)null;
         }
 
         /// <summary>

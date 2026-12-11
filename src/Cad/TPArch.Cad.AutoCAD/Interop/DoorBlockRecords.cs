@@ -124,7 +124,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                     ids.Add(entity);
                 }
 
-                result.Add((id, record.Name, info, DoorSampleReader.Read(tr, ids)));
+                result.Add((id, record.Name, info, DoorSampleReader.Read(tr, ids, notes: true))); // chữ trong block giữ qua BEDIT
             }
 
             return result;

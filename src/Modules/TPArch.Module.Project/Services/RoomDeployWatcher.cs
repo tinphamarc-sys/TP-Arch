@@ -620,11 +620,13 @@ namespace TPArch.Module.Project.Services
             _pendingSync = null;
             _pendingMarkup = null;
             _pendingXref = null;
+            var timer = new RedrawTimer(); // đo một lượt rảnh (mục 33): bấm chọn → mini panel phải tức thì
             try
             {
                 if (xref != null && !xref.IsDisposed && ReferenceEquals(xref, AcApp.DocumentManager.MdiActiveDocument))
                 {
                     XrefUiState.Set(xref.ReadOnly(tr => Commands.ProjectCommands.PendingXrefEdits(tr, xref.Database)));
+                    timer.Step("xref");
                 }
 
                 if (scan != null && !scan.IsDisposed)
@@ -639,11 +641,17 @@ namespace TPArch.Module.Project.Services
                 if (markup != null && ReferenceEquals(markup, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(markup.CommandInProgress))
                 {
                     ShowMarkupPanel(markup);
+                    timer.Step("kyHieu");
                     ShowNotePanel(markup);
+                    timer.Step("ghiChu");
                     ShowLevelPanel(markup);
+                    timer.Step("cos");
                     ShowLintelPanel(markup);
+                    timer.Step("lanhTo");
                     ShowPartnerOpeningPanel(markup);
+                    timer.Step("cua");
                     ShowPartPanel(markup);
+                    timer.Step("cauKien");
                 }
 
                 if (SendCopies())
@@ -660,6 +668,12 @@ namespace TPArch.Module.Project.Services
                 if (select != null && ReferenceEquals(select, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(select.CommandInProgress) && !entity.IsNull)
                 {
                     SelectSource(select, entity);
+                    timer.Step("nguon");
+                }
+
+                if ((markup != null || select != null) && timer.ElapsedMs > 100)
+                {
+                    timer.Log("Bấm chọn trên hình triển khai chậm"); // chỉ lần chậm: bấm chạy liên tục, không ghi rác vào log
                 }
             }
             catch (System.Exception ex)
@@ -1026,7 +1040,7 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         private static (string Kind, string Id)? XrefHit(Transaction tr, Database db, string name, Point3d at, double scale, bool inXref = false)
         {
-            List<XrefModel> models = XrefModels.Read(tr, db).Where(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
+            List<XrefModel> models = XrefModels.ReadShared(tr, db).Where(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)).ToList(); // chỉ đọc lúc bấm: nhớ qua các lần bấm
             if (models.Count == 0)
             {
                 return null;
@@ -1300,7 +1314,7 @@ namespace TPArch.Module.Project.Services
                 if (!openingId.StartsWith(PartnerRooms.OpeningIdPrefix, StringComparison.Ordinal))
                 {
                     // Cửa tool trong xref đã chuẩn hóa (02/12) — cùng panel, sửa nhớ ở file tổng. Cửa tool vẽ thẳng ở file tổng → mini panel cửa module Tường.
-                    if (Commands.ProjectCommands.XrefDoorState(tr, db, openingId) is (PartnerOpeningState State, double Width) xref)
+                    if (Commands.ProjectCommands.XrefDoorState(tr, db, openingId, shared: true) is (PartnerOpeningState State, double Width) xref)
                     {
                         pickedId = openingId;
                         width = xref.Width;
@@ -1572,7 +1586,7 @@ namespace TPArch.Module.Project.Services
 
                 string srcKind = picked.Kind;
                 string srcId = picked.Id;
-                if (PickableKinds.Contains(srcKind) && XrefModels.FindOwner(XrefModels.Read(tr, db), srcId) != null)
+                if (PickableKinds.Contains(srcKind) && XrefModels.FindOwner(XrefModels.ReadShared(tr, db), srcId) != null)
                 {
                     // Cấu kiện trong xref (02/12): cửa → mini panel (ShowPartnerOpeningPanel); tường / cột / dầm / sàn → nút Sửa mở tab xref chọn sẵn.
                     pickKind = srcKind == "opening" ? string.Empty : srcKind;

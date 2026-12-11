@@ -119,7 +119,8 @@ namespace TPArch.Core.Project
 
         /// <summary>
         /// Bản chép tường của xref đặt vào file tổng: đường vẽ theo <paramref name="map"/> (xref → file tổng), tầng = <paramref name="levelId"/> (rỗng = giữ tầng trong xref), mã
-        /// tường + mã ô cửa thêm <paramref name="suffix"/>. Tường gốc không đổi.
+        /// tường + mã ô cửa thêm <paramref name="suffix"/>. Tường gốc không đổi. Mẫu cửa quét từ bản vẽ (nét / hatch toạ độ riêng của cửa, không đổi khi đặt) DÙNG CHUNG với tường
+        /// gốc, không chép (11/12: file 38 bản chèn xref, 2/3 dữ liệu là mẫu cửa — chép JSON mỗi lần bấm cửa mất ~0,5 s).
         /// </summary>
         public static Wall Place(Wall wall, Func<Vector2, Vector2> map, bool mirrored, string? levelId, string? suffix)
         {
@@ -128,7 +129,7 @@ namespace TPArch.Core.Project
                 throw new ArgumentNullException(nameof(wall));
             }
 
-            Wall copy = JsonCodec.Deserialize<Wall>(JsonCodec.Serialize(wall));
+            Wall copy = CopyKeepingSamples(wall);
             WallTransform.Apply(copy, map, mirrored);
             if (!string.IsNullOrEmpty(levelId))
             {
@@ -141,6 +142,41 @@ namespace TPArch.Core.Project
                 foreach (WallOpening opening in copy.Openings)
                 {
                     opening.Id += suffix;
+                }
+            }
+
+            return copy;
+        }
+
+        /// <summary>Bản chép JSON của tường, mẫu cửa (<see cref="OpeningStyle.Samples"/>) gắn lại chính các đối tượng mẫu của bản gốc (danh sách riêng) thay vì chép.</summary>
+        public static Wall CopyKeepingSamples(Wall wall)
+        {
+            var saved = new List<(string Id, OpeningStyle Style, List<DoorSample> Samples)>();
+            foreach (WallOpening opening in wall.Openings ?? new List<WallOpening>())
+            {
+                if (opening?.Style?.Samples is List<DoorSample> samples && samples.Count > 0)
+                {
+                    saved.Add((opening.Id ?? string.Empty, opening.Style, samples));
+                    opening.Style.Samples = new List<DoorSample>();
+                }
+            }
+
+            string json;
+            try
+            {
+                json = JsonCodec.Serialize(wall);
+            }
+            finally
+            {
+                saved.ForEach(x => x.Style.Samples = x.Samples);
+            }
+
+            Wall copy = JsonCodec.Deserialize<Wall>(json);
+            foreach ((string id, OpeningStyle _, List<DoorSample> samples) in saved)
+            {
+                if (copy.Openings.FirstOrDefault(o => o?.Style != null && (o.Id ?? string.Empty) == id && o.Style.Samples.Count == 0) is WallOpening target)
+                {
+                    target.Style.Samples = new List<DoorSample>(samples);
                 }
             }
 

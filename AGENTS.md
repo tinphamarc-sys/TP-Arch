@@ -162,7 +162,7 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    - đối tượng "đi theo" đối tượng khác (khung bản vẽ theo hình…) chỉ đổi chỗ khi CHÍNH nó phải đổi cỡ, và giữ độ lệch người dùng đã tạo; người dùng dời cái này không kéo
      cái kia (dời cả mặt bằng → khung đứng yên; dời khung → hình đứng yên) — mẫu: Core `SheetRules.PlaceKeepingUserOffset`;
    - **bố cục bản vẽ do người dùng sắp** ("việc move để sắp xếp bố cục, nội dung bảng vẽ phải được tự do… tool không được phép ràng buộc"): tool chỉ tự xếp lúc TẠO; dời một hình
-     không kéo hình khác (dời mặt bằng → mặt cắt đứng yên); người dùng dời NGUYÊN một hình (mọi nét lệch cùng một vectơ so với điểm mốc lúc vẽ) → tool ghim hình ở chỗ mới và vẽ
+     không kéo hình khác (dời mặt bằng → mặt cắt đứng yên); người dùng dời NGUYÊN một hình (đa số nét — từ 3/4 — lệch cùng một vectơ so với điểm mốc lúc vẽ; 11/12: đòi MỌI nét thì vài chữ lệch theo font làm cả hình kẹt bản cũ) → tool ghim hình ở chỗ mới và vẽ
      lại nó ở đó (vẫn cập nhật theo mô hình); xoay / phóng / sửa riêng vài nét → giữ như nét sửa tay — mẫu: `DeployTag.Ref`, Core `DeployViewShifts`, `RoomDeploy.ViewOrigin`;
    - **thay đổi người dùng làm trên MỘT đối tượng chỉ ảnh hưởng đối tượng đó** ("khi tôi thay đổi khung tên tôi chọn, tôi không muốn các khung tên khác cũng tự động vẽ lại làm
      lệch khung"): đổi khổ / tỷ lệ một khung → các hình / khung khác giữ nguyên khổ, tỷ lệ, chỗ (`RoomDeploy.KeepOtherSheets`; hình đã vẽ được ghim chỗ). NGOẠI LỆ (người dùng

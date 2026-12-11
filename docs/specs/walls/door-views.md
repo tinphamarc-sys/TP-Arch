@@ -179,6 +179,23 @@ AI tự quyết theo câu 2 ("mẫu là block động có tham số Rộng / Cao
   Dynamic Input của AutoCAD → bị che nửa đầu. Nay `CursorHint` dùng `SymbolTables.ReadableTextStyle` (kiểu hiện được tiếng Việt, thiếu thì tạo TPA_Arial) và đặt PHÍA TRÊN phải con trỏ.
 - **"Muốn mặc định quét block thường như trước, khi nào muốn lấy block động thì thay đổi lựa chọn dưới command"** — từ khóa `D Block động` ở lời nhắc quét (mặt đứng / mặt cắt).
 
+## Ghi chú 10/12 (tối): giữ chữ / ký hiệu, khoét hatch theo đố
+
+Người dùng (ảnh cửa lùa có chữ "FIT", mũi tên ↔, hatch kính phủ qua đố): "quét chọn cửa thì giữ lại chữ và ký hiệu của người dùng"; "tự tính toán xóa hatch nằm chồng lên đố
+cửa khi chọn cửa từ bản vẽ trong minitab". **Thay câu 3 phần "Chữ + dim bỏ qua"** cho Mặt đứng / Mặt cắt:
+
+- **Giữ**: chữ (TEXT, MTEXT), thuộc tính hiện của block, leader / mleader (bung: nét + đầu mũi tên + chữ), solid 2D, đoạn polyline có bề rộng (mũi tên PLINE) → vùng tô đặc
+  (`SOLID`, không hỏi vật liệu). Chữ = hình CHỮ của mẫu (`DoorSampleShape.Note`: tâm, cao, góc): không tính vào khung bao / dải mép, giãn cửa chỉ dời chỗ (cỡ chữ giữ), lật
+  ngang / dọc vẫn đọc xuôi, xoay 90° xoay theo. Block cửa vẽ chữ layer chữ ⚙ (nhiều dòng → MTEXT); cửa nhìn từ phía kia mà mẫu có chữ → block riêng hậu tố `_L` lật sẵn
+  nét (chữ không ngược), BEDIT block đó đọc ngược lật trả (`DoorBlockInfo.Mirror`).
+- **Vẫn bỏ**: dim (số đo sai khi cửa giãn), bảng; chữ trên mẫu Mặt bằng; ký hiệu cửa của đối tác (chuẩn hóa xref, nền đối tác) chỉ lấy nét như cũ.
+- **Khoét hatch** (`DoorSamples.ClipHatches`, chỉ MD / MC lúc quét chọn): hai đoạn thẳng đứng (hoặc ngang) song song cách nhau ≤ 150 mm (`MaxBand` — cùng ngưỡng dải khuôn / đố
+  khi giãn) có phần chồng nhau = một dải đố / khung; thêm ô góc nơi dải đứng gặp dải ngang. Hatch (trừ tô đặc) trừ mọi dải → ô kính tách theo đố. Trừ không dựng trọn → giữ
+  hatch; phủ hết → bỏ. Mẫu đã chọn trước đây không tự khoét — chọn mẫu lại.
+- **Tốc độ** (người dùng 10/12: "cửa có hatch … xử lý quá nặng, load quá lâu"): dải = HỢP các dải đã gộp thành ít chữ nhật rời nhau (lưới nén toạ độ, cộng dồn 2 chiều); cặp nét
+  có nét ở giữa chạy suốt phần chồng thì bỏ (khung N nét song song → N − 1 dải, không N² / 2). Đo: khung 10 nét 78 s → 2 ms, 40 nét 26 ms. Hatch hẹp ≤ 150 mm (hatch tiết diện
+  khung / đố của người dùng) không khoét.
+
 ## Chưa chốt / để sau
 
 - Nút "Mẫu phía kia" (câu 6).

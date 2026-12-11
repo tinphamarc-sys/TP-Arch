@@ -509,6 +509,30 @@ namespace TPArch.Core.Project
         public List<DeployPolyline> Polylines { get; } = new List<DeployPolyline>();
 
         public List<DeployHatch> Hatches { get; } = new List<DeployHatch>();
+
+        /// <summary>Chữ của người dùng trong mẫu (10/12) — vẽ trong block, không giãn cỡ chữ.</summary>
+        public List<DeployDoorText> Texts { get; } = new List<DeployDoorText>();
+
+        /// <summary>
+        /// Nội dung đã lật sẵn quanh trục đứng qua gốc (cửa nhìn từ phía kia mà mẫu có chữ — chèn tỷ lệ −1 sẽ lật ngược chữ): <see cref="Mirror"/> = false, tên block thêm hậu tố
+        /// <see cref="MirroredSuffix"/>; đọc ngược BEDIT lật trả lại (<see cref="DoorSamples.MirrorAboutY"/>).
+        /// </summary>
+        public bool MirroredContent { get; set; }
+
+        /// <summary>Hậu tố tên block cửa có nội dung lật sẵn.</summary>
+        public const string MirroredSuffix = "_L";
+    }
+
+    /// <summary>Chữ trong block cửa theo mẫu: tâm chữ (hệ block), cao (mm bản vẽ), góc (radian).</summary>
+    public sealed class DeployDoorText
+    {
+        public string Text { get; set; } = string.Empty;
+
+        public Vector2 Center { get; set; }
+
+        public double Height { get; set; }
+
+        public double Angle { get; set; }
     }
 
     /// <summary>Tên hình: chữ đậm + tỷ lệ bên dưới, không gạch chân (TK10).</summary>
@@ -4241,8 +4265,29 @@ namespace TPArch.Core.Project
                 block.Dynamic.Values = DoorSamples.DynamicValues(sample, width, height);
             }
 
-            foreach (DoorSampleShape shape in DoorSamples.Fit(sample, width, height))
+            List<DoorSampleShape> fitted = DoorSamples.Fit(sample, width, height);
+            if (mirror && fitted.Any(s => s.IsText))
             {
+                // Mẫu có chữ: block riêng đã lật nét (chữ giữ đọc xuôi) thay vì chèn tỷ lệ −1.
+                fitted = DoorSamples.MirrorAboutY(fitted);
+                block.Mirror = false;
+                block.MirroredContent = true;
+                block.Name += DeployDoorBlock.MirroredSuffix;
+            }
+
+            foreach (DoorSampleShape shape in fitted)
+            {
+                if (shape.IsText)
+                {
+                    List<BulgePoint>? spot = shape.Points().FirstOrDefault();
+                    if (spot != null && spot.Count > 0)
+                    {
+                        block.Texts.Add(new DeployDoorText { Text = shape.Text, Center = spot[0].Point, Height = shape.TextHeight, Angle = shape.Angle });
+                    }
+
+                    continue;
+                }
+
                 List<List<BulgePoint>> loops = shape.Points().Where(l => l.Count >= 2).ToList();
                 if (shape.IsHatch)
                 {

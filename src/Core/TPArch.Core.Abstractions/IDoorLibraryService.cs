@@ -17,6 +17,11 @@ namespace TPArch.Core.Abstractions
         public string Name { get; }
 
         public override string ToString() => Name;
+
+        /// <summary>Cùng mã + tên = cùng mục (mini panel so danh sách mới với danh sách đang hiện, giống thì giữ — khỏi dựng lại ô chọn mỗi lần bấm cửa).</summary>
+        public override bool Equals(object? obj) => obj is DoorLibraryEntry other && other.Id == Id && other.Name == Name;
+
+        public override int GetHashCode() => ((Id?.GetHashCode() ?? 0) * 397) ^ (Name?.GetHashCode() ?? 0);
     }
 
     /// <summary>

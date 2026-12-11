@@ -195,6 +195,35 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(type.Construction, type.Clone().Construction);
         }
 
+        [Fact]
+        public void Sheet_Moved_Alone_Draws_Its_New_Items_At_The_New_Spot()
+        {
+            // 11/12 (ảnh): dời riêng khung 2 rồi chọn cấu tạo → chữ cấu tạo của khung 2 phải ở chỗ mới; khung 1 đứng yên; dấu nội dung không đổi khi dời.
+            List<DoorBoardColumn> columns = DoorBoardRules.Columns(new[] { "D1", "D2", "D3", "D4" }.Select(c => Door(c)));
+            columns[3].Door.Construction = "Gỗ cánh phẳng";
+            var board = new DoorBoard { X = 1000, Y = 2000 };
+            List<DoorBoardPart> parts = DoorBoardRules.Layout(columns, 100, board.Origin, 3);
+            Assert.All(parts.Where(p => p.Key.StartsWith("s1/", System.StringComparison.Ordinal) || p.Key.StartsWith("d/D4/", System.StringComparison.Ordinal)), p => Assert.Equal(1, p.Sheet));
+            Assert.All(parts.Where(p => p.Key.StartsWith("d/D1/", System.StringComparison.Ordinal)), p => Assert.Equal(0, p.Sheet));
+
+            board.AddShift(1, new Vector2(500, 70000));
+            Dictionary<string, string> before = parts.ToDictionary(p => p.Key, p => p.Content);
+            Vector2 build = parts.Single(p => p.Key == "d/D4/build").Points[0];
+            Vector2 tag = parts.Single(p => p.Key == "d/D1/tag").Points[0];
+            DoorBoardRules.ApplySheetShifts(parts, board);
+
+            Assert.Equal(build + new Vector2(500, 70000), parts.Single(p => p.Key == "d/D4/build").Points[0]);
+            Assert.Equal(tag, parts.Single(p => p.Key == "d/D1/tag").Points[0]);
+            DoorBoardPart dim = parts.First(p => p.Key.StartsWith("d/D4/dim", System.StringComparison.Ordinal));
+            Assert.Equal(dim.Points[0].Y - 70000, DoorBoardRules.Layout(columns, 100, new Vector2(1000, 2000), 3).Single(p => p.Key == dim.Key).Points[0].Y, 6);
+
+            DoorBoard back = DoorBoardRules.Boards.Unwrap(DoorBoardRules.Boards.Wrap(board));
+            Assert.Equal(new Vector2(500, 70000), back.ShiftOf(1));
+            Assert.Equal(Vector2.Zero, back.ShiftOf(0));
+            Assert.Null(DoorBoardRules.Boards.Unwrap(DoorBoardRules.Boards.Wrap(new DoorBoard())).SheetShifts); // bảng cũ / chưa dời: không ghi khóa
+            Assert.Equal(before["d/D4/build"], DoorBoardRules.Layout(columns, 100, board.Origin, 3).Single(p => p.Key == "d/D4/build").Content);
+        }
+
         private static string[] Keys(IEnumerable<DoorBoardPart> parts, string prefix) =>
             parts.Where(p => p.Key.StartsWith(prefix)).Select(p => p.Key.Substring(p.Key.LastIndexOf('/') + 1)).OrderBy(k => k).ToArray();
     }

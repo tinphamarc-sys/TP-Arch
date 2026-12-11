@@ -589,7 +589,7 @@ Chặng con:
    tool không được phép ràng buộc việc đó"):
    - đầu nét trục cách hàng dim ngoài cùng **½d** (trước: 1d) — như dim tự động (BubbleGap 0,5 × dimspace);
    - neo (tên mặt bằng) chỉ kéo MẶT BẰNG; mặt cắt / mặt bằng kịch bản đứng yên (bù chung `RoomDeploy.OthersKey`);
-   - mỗi nét ghi điểm mốc lúc vẽ (`DeployTag.Ref` — giá trị XData thứ 9, bản cũ bỏ qua); người dùng dời NGUYÊN một hình (mọi nét đo được lệch cùng vectơ, sai số 1 mm; nét trên
+   - mỗi nét ghi điểm mốc lúc vẽ (`DeployTag.Ref` — giá trị XData thứ 9, bản cũ bỏ qua); người dùng dời NGUYÊN một hình (ĐA SỐ nét đo được — từ 3/4, `DeployViewShifts.WholeMoveShare` — lệch cùng vectơ, sai số 1 mm; 11/12: đòi MỌI nét thì chữ tên hình lệch vài mm theo font làm cả hình bị coi là sửa tay, cửa theo mẫu kẹt bản cũ; nét trên
      layer khóa / tắt / đóng băng không tính) → GHIM gốc hình (`DeployViewShift.Pinned`) — không theo bố cục tự xếp nữa — và vẽ lại hình ở đó (cập nhật theo mô hình như
      thường). Nét chỉ bị dời → vẽ lại; nét có sửa khác → giữ, điểm mốc dời theo. Xoay / phóng / lật / dời riêng vài nét → giữ như nét sửa tay. Dời nguyên mặt bằng mà không
      dời neo → neo đi theo. Khung của từng hình / khung chung tính theo chỗ thật của hình (`RoomDeployRules.PlacedBounds`) khi phải đổi cỡ. Bỏ mục của hình đã tắt;
