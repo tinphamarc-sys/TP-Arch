@@ -5,7 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
-- **Mini panel cửa** trong file và cửa xref ở file tổng nay là MỘT bảng giống hệt nhau: Kích thước rộng × cao, Bậu / Đỉnh mỗi thứ một hàng; Đồng bộ | Riêng và các icon (lật, dời, loại cửa, xóa) gom một hàng; icon xoay / lật mẫu xếp dọc cạnh ô mẫu.
+- **Mini panel cửa** trong file và cửa xref ở file tổng nay là MỘT bảng giống hệt nhau: Kích thước rộng × cao, Bậu / Đỉnh mỗi thứ một hàng; Đồng bộ | Riêng và các icon (lật, dời, loại cửa, xóa) gom một hàng; icon xóa / lật / xoay mẫu nằm dọc trong ô mẫu (cỡ đủ), ô mẫu cố định không co kéo khi chọn mẫu.
 - Cửa trong file sửa được Loại / Rộng / Cao / Bậu ngay trên mini panel: Đồng bộ = mọi cửa cùng kiểu đổi theo, Riêng = chỉ cửa này.
 
 ## 0.4.0 — 2026-12-11

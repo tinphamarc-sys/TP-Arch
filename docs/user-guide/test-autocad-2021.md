@@ -1702,7 +1702,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1654 | Cửa D4: bấm Riêng → gõ Cao 2400, rồi Bậu 200 | Chỉ cửa này đổi, ô Đỉnh hiện 2600; cửa D4 khác giữ nguyên; bấm lại Đồng bộ → cửa về đúng số của kiểu D4 |
 | 1655 | Cửa D4: bấm Loại → Cửa sổ | Mã kiểu đổi thành S… (mọi cửa cùng kiểu thành cửa sổ); mặt cắt / bảng cửa theo cửa sổ |
 | 1656 | Cửa tự do (block cửa đứng riêng): đổi Rộng / Bậu, Riêng / Đồng bộ | Như cửa trên tường; cửa giữ chỗ / góc người dùng đặt |
-| 1657 | Ô mẫu có mẫu: icon thùng rác, lật, xoay xếp DỌC bên phải ô; hình mẫu thu hẹp lại | Icon không đè lên hình; bấm từng icon vẫn chạy như trước |
+| 1657 | Ô mẫu: chọn mẫu Mặt bằng, Mặt đứng, Mặt cắt lần lượt | Ba ô GIỮ NGUYÊN cỡ trước và sau khi chọn mẫu; icon thùng rác, lật, xoay cỡ như icon khác, xếp dọc mép phải TRONG ô; chữ Mặt bằng / Mặt đứng / Mặt cắt giữa ô; bấm từng icon vẫn chạy |
 | 1646 | Mini panel Cửa → ô Mặt đứng / Mặt cắt → Chọn mẫu → quét cửa nhôm có khung / đố vẽ NHIỀU nét song song + hatch kính (+ hatch nhôm trong khung) → Enter | Xong ngay (dưới 1 giây, không treo AutoCAD); hatch kính khoét theo đố; hatch nhôm trong khung vẫn còn |
 | 1645 | Mini panel Cửa ▸ Cấu tạo: chọn một mẫu trong danh sách, rồi bấm sang cửa khác | Ô chọn trở lại chữ mờ "Chọn mẫu" (không đè chữ); chữ cấu tạo vào ô bên dưới; chọn lại được cùng mẫu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |

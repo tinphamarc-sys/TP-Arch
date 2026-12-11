@@ -31,3 +31,7 @@ Nhánh / PR: `claude/panel-cua-chung` (nền main 0.4.0)
 
 ## Việc tiếp
 - Người dùng thử F 1652–1657 (và PR #103 F 1650–1651). PR #103 cùng thêm dòng vào `test-autocad-2021.md` — gộp sau sẽ phải chỉnh chỗ chồng.
+
+## Lượt 2 (ảnh ô mẫu: "thích bố trí kiểu hình 1 … icon nằm bên cạnh cùng vùng ô demo … các ô nên cố định … kiểu mới icon bị nhỏ và chữ không cân đối")
+- Ô mẫu: icon (thùng rác → lật → xoay) cỡ đủ 22 × 22, xếp dọc mép phải TRONG ô (như thùng rác góc ô của bản cũ); hình mẫu luôn chừa chỗ cột icon → ô cố định (Height 92),
+  cỡ ô như nhau trước / sau khi chọn mẫu; chữ tên mặt giữa ô. Dựng thử offline: ô có mẫu / không mẫu cùng cỡ.

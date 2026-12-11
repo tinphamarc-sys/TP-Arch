@@ -20,17 +20,10 @@
         <Setter Property="Margin" Value="6,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
       </Style>
-      <!-- Icon nhỏ trên ô mẫu: xếp dọc dưới thùng rác -->
+      <!-- Icon trên ô mẫu: cỡ đủ (như icon khác), xếp dọc trong ô -->
       <Style x:Key="Mini" TargetType="Button" BasedOn="{StaticResource Tpa.IconButton}">
-        <Setter Property="Width" Value="20" />
-        <Setter Property="Height" Value="20" />
-      </Style>
-      <Style x:Key="MiniIcon" TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
-        <Setter Property="LayoutTransform">
-          <Setter.Value>
-            <ScaleTransform ScaleX="0.8" ScaleY="0.8" />
-          </Setter.Value>
-        </Setter>
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="22" />
       </Style>
     </ResourceDictionary>
   </UserControl.Resources>
@@ -180,96 +173,86 @@
                   IsEnabled="{Binding HasLibrary}" Focusable="False" DropDownClosed="OnDropDownClosed" ToolTip="Chọn mẫu đã lưu trong thư viện" />
       </DockPanel>
       <UniformGrid Columns="3">
-        <!-- Ô mẫu: hình mẫu bên trái (thu vào khi có icon), cột icon bên phải: thùng rác → lật trái phải → lật trên dưới (→ xoay) -->
         <StackPanel Margin="0,0,4,0">
-          <Grid Height="80">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+          <!-- Ô cố định: icon nằm TRONG ô, cột dọc mép phải (thùng rác → lật → xoay); hình mẫu chừa sẵn chỗ cột icon nên ô không co kéo khi chọn mẫu -->
+          <Grid Height="92">
             <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="mb"
                     ToolTip="Quét nét mẫu mặt bằng, rồi bấm góc bản lề phía cửa mở" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
               <Grid>
-                <c:DoorSamplePreview Sample="{Binding PlanSample}" />
+                <c:DoorSamplePreview Sample="{Binding PlanSample}" Margin="0,0,22,0" />
                 <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding NoPlanSample, Converter={StaticResource BoolToVisibility}}" />
               </Grid>
             </Button>
-            <StackPanel Grid.Column="1" Margin="2,0,0,0" Visibility="{Binding HasPlanSample, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" Visibility="{Binding HasPlanSample, Converter={StaticResource BoolToVisibility}}">
               <Button Style="{StaticResource Mini}" Command="{Binding ClearSampleCommand}" CommandParameter="mb" ToolTip="Bỏ mẫu">
-                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Delete}" />
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="mb|flipx" ToolTip="Lật trái phải">
-                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Flip}" />
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="mb|flipy" ToolTip="Đổi phía mặt tường">
-                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Swing}" />
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Swing}" />
               </Button>
             </StackPanel>
           </Grid>
-          <TextBlock Text="Mặt bằng" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+          <TextBlock Text="Mặt bằng" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" Margin="0,3,0,0" />
         </StackPanel>
         <StackPanel Margin="0,0,4,0">
-          <Grid Height="80">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+          <!-- Ô cố định: icon nằm TRONG ô, cột dọc mép phải (thùng rác → lật → xoay); hình mẫu chừa sẵn chỗ cột icon nên ô không co kéo khi chọn mẫu -->
+          <Grid Height="92">
             <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="md"
                     ToolTip="Quét nét mẫu mặt đứng (nhìn từ phía cửa mở, bản lề bên trái)" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
               <Grid>
-                <c:DoorSamplePreview Sample="{Binding ElevationSample}" />
+                <c:DoorSamplePreview Sample="{Binding ElevationSample}" Margin="0,0,22,0" />
                 <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding NoElevationSample, Converter={StaticResource BoolToVisibility}}" />
               </Grid>
             </Button>
-            <StackPanel Grid.Column="1" Margin="2,0,0,0" Visibility="{Binding HasElevationSample, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" Visibility="{Binding HasElevationSample, Converter={StaticResource BoolToVisibility}}">
               <Button Style="{StaticResource Mini}" Command="{Binding ClearSampleCommand}" CommandParameter="md" ToolTip="Bỏ mẫu">
-                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Delete}" />
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="md|flipx" ToolTip="Lật trái phải">
-                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Flip}" />
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="md|flipy" ToolTip="Lật trên dưới">
-                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Swing}" />
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Swing}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="md|rotate" ToolTip="Xoay 90°">
-                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Rotate}" />
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Rotate}" />
               </Button>
             </StackPanel>
           </Grid>
-          <TextBlock Text="Mặt đứng" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+          <TextBlock Text="Mặt đứng" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" Margin="0,3,0,0" />
         </StackPanel>
         <StackPanel Margin="0">
-          <Grid Height="80">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+          <!-- Ô cố định: icon nằm TRONG ô, cột dọc mép phải (thùng rác → lật → xoay); hình mẫu chừa sẵn chỗ cột icon nên ô không co kéo khi chọn mẫu -->
+          <Grid Height="92">
             <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="mc"
                     ToolTip="Quét nét mẫu mặt cắt (bên trái = phía cửa mở)" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
               <Grid>
-                <c:DoorSamplePreview Sample="{Binding SectionSample}" />
+                <c:DoorSamplePreview Sample="{Binding SectionSample}" Margin="0,0,22,0" />
                 <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding NoSectionSample, Converter={StaticResource BoolToVisibility}}" />
               </Grid>
             </Button>
-            <StackPanel Grid.Column="1" Margin="2,0,0,0" Visibility="{Binding HasSectionSample, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" Visibility="{Binding HasSectionSample, Converter={StaticResource BoolToVisibility}}">
               <Button Style="{StaticResource Mini}" Command="{Binding ClearSampleCommand}" CommandParameter="mc" ToolTip="Bỏ mẫu">
-                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Delete}" />
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="mc|flipx" ToolTip="Lật trái phải">
-                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Flip}" />
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="mc|flipy" ToolTip="Lật trên dưới">
-                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Swing}" />
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Swing}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="mc|rotate" ToolTip="Xoay 90°">
-                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Rotate}" />
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Rotate}" />
               </Button>
             </StackPanel>
           </Grid>
-          <TextBlock Text="Mặt cắt" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+          <TextBlock Text="Mặt cắt" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" Margin="0,3,0,0" />
         </StackPanel>
       </UniformGrid>
     </StackPanel>
