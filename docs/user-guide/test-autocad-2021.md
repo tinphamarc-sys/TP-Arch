@@ -1463,7 +1463,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1387 | Mở tab Trục & Cos | Lưới trục: nút Vẽ lưới (cam) · Quét lưới, dòng "LƯỚI ĐÃ LƯU" (chưa có thì một câu nhắc); Cao độ: Bảng cao độ (cam) · Trục cos, tóm tắt + hình cao độ. KHÔNG còn khối "Mặt bằng các tầng" / bảng lưới trên tab |
 | 1388 | Bản vẽ trống → Vẽ lưới → gõ Trục dọc 4x3600, tên 1; Trục ngang 3x3000, tên A → Vẽ | Hình xem trước đổi theo số; bấm Vẽ → lưới cam đi theo chuột, bấm điểm → lưới 5 × 4 trục, giao 1-A ở điểm bấm. Gõ sai (vd. "abc") → viền đỏ + câu lỗi dưới ô, nút Vẽ không vẽ |
 | 1389 | Vẽ lưới lần hai ở chỗ khác (số khác) → bấm một trục của lưới 1, đổi khoảng | Lưới 2 không đổi (mỗi lưới độc lập). Mở lại Vẽ lưới → ô còn số gõ lần trước |
-| 1390 | Bấm một trục giữa → mini panel | Tên + Đánh lại sau, Khoảng + Cả dãy, Lưới Đồng bộ \| Riêng + ★ Lưu, Đoạn thò, Bóng hai đầu; dim tạm tới trục trước / sau |
+| 1390 | Bấm một trục giữa → mini panel | Tên + Giảm dần + Đánh lại sau, Khoảng + Cả dãy, Lưới Đồng bộ \| Riêng + ★ Lưu, Đoạn thò, Bóng hai đầu; dim tạm tới trục trước / sau |
 | 1391 | Bỏ tích Cả dãy → đổi khoảng 3600 → 4000 | CHỈ trục này dời, các trục sau đứng yên. Tích Cả dãy → đổi lại → các trục sau dời theo. Đóng / mở AutoCAD → Cả dãy còn nhớ |
 | 1392 | Chọn trục → bấm Tab → gõ 4200 → Enter; Tab lần nữa | Ô số đè lên dim tới trục trước, khoảng thành 4200; Tab chuyển sang dim tới trục sau |
 | 1393 | Kéo grip giữa một trục sang ngang | Chỉ trục đó dời (Cả dãy tắt) / các trục sau dời theo (Cả dãy bật) |
@@ -1698,6 +1698,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1648 | File có mặt cắt triển khai đã dời nguyên khối, cửa trên mặt cắt đang khác mẫu trên mini panel → mở file, sửa bất kỳ (hoặc gõ TPA_ROOM_DEPLOY_SYNC) | Cửa trên mặt cắt vẽ lại đúng mẫu đang thấy trên mini panel; bảng thống kê cửa cũng đúng mẫu; mặt cắt vẫn ở chỗ đã dời |
 | 1649 | Dời nguyên một mặt cắt triển khai, rồi sửa riêng 1 dim trong đó → đổi mẫu mặt đứng của một cửa trên mini panel | Mặt cắt vẽ lại ở chỗ mới với cửa theo mẫu mới; dim sửa tay giữ nguyên |
 | 1646 | Mini panel Cửa → ô Mặt đứng / Mặt cắt → Chọn mẫu → quét cửa nhôm có khung / đố vẽ NHIỀU nét song song + hatch kính (+ hatch nhôm trong khung) → Enter | Xong ngay (dưới 1 giây, không treo AutoCAD); hatch kính khoét theo đố; hatch nhôm trong khung vẫn còn |
+| 1650 | Bấm một trục của dãy A–E (hoặc 1–5) → mini panel → bật ô **Giảm dần** cạnh Tên; rồi tắt lại; thử U | Bật: chữ trong bóng đảo thành E…A (5…1), trục / dim / khoảng giữ nguyên chỗ, trục phụ "2a" đổi theo trục gốc; tắt: về A…E; U lùi một lần. Trục phụ / nhóm 1 trục: không có ô này |
 | 1645 | Mini panel Cửa ▸ Cấu tạo: chọn một mẫu trong danh sách, rồi bấm sang cửa khác | Ô chọn trở lại chữ mờ "Chọn mẫu" (không đè chữ); chữ cấu tạo vào ô bên dưới; chọn lại được cùng mẫu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |

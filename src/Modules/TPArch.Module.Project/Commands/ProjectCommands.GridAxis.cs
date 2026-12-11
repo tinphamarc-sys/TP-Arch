@@ -138,6 +138,7 @@ namespace TPArch.Module.Project.Commands
                     : patch.EndFree.HasValue ? GridEndAlignment.SetFree(source, axisId, true, patch.EndFree.Value, options)
                     : patch.BubbleShow.HasValue ? GridBubbles.SetSide(source, axisId, patch.BubbleAtEnd, patch.BubbleShow.Value, options)
                     : patch.BubbleOwn.HasValue ? GridBubbles.SetOwn(source, axisId, patch.BubbleOwn.Value, options)
+                    : patch.Descending.HasValue ? GridAxisEdits.SetDescending(source, axisId, patch.Descending.Value, options)
                     : patch.Name != null ? GridAxisEdits.Rename(source, axisId, patch.Name, patch.Renumber, options)
                     : patch.Gap.HasValue ? GridAxisEdits.SetGap(source, axisId, patch.Gap.Value, options, patch.Chain)
                     : patch.NextGap.HasValue ? GridAxisEdits.SetNextGap(source, axisId, patch.NextGap.Value, options, patch.Chain)

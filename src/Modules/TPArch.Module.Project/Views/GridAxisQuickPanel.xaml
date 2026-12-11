@@ -37,17 +37,23 @@
 
     <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="{Binding Info}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,6" />
 
-    <TextBlock Grid.Row="1" Text="Tên" Style="{StaticResource Lbl}" />
-    <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Cell}">
-      <CheckBox DockPanel.Dock="Right" Content="Đánh lại sau" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding Renumber}" Focusable="False"
-                VerticalAlignment="Center" Margin="6,0,0,0" ToolTip="Các trục sau đánh tiếp (2 → 11: 3, 4… thành 12, 13…)" />
-      <TextBox Style="{StaticResource Num}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnNameLostFocus"
-               ToolTip="Tên trục — gõ rồi Enter. Trùng tên trục khác → báo, không đổi">
-        <TextBox.InputBindings>
-          <KeyBinding Key="Enter" Command="{Binding CommitNameCommand}" />
-        </TextBox.InputBindings>
-      </TextBox>
-    </DockPanel>
+    <TextBlock Grid.Row="1" Text="Tên" Style="{StaticResource Lbl}" VerticalAlignment="Top" Margin="0,5,0,6" />
+    <!-- Tên + Giảm dần (11/12: đảo tên cả dãy A–E ↔ E–A, chỉ chữ trong bóng) · dòng dưới: Đánh lại sau (khi gõ tên mới) -->
+    <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,6">
+      <DockPanel>
+        <CheckBox DockPanel.Dock="Right" Content="Giảm dần" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding Descending}" Focusable="False"
+                  VerticalAlignment="Center" Margin="6,0,0,0" Visibility="{Binding CanReverse, Converter={StaticResource BoolToVisibility}}"
+                  ToolTip="Đảo tên cả dãy: A–E → E–A, 1–5 → 5–1 (không dời trục)" />
+        <TextBox Style="{StaticResource Num}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnNameLostFocus"
+                 ToolTip="Tên trục — gõ rồi Enter. Trùng tên trục khác → báo, không đổi">
+          <TextBox.InputBindings>
+            <KeyBinding Key="Enter" Command="{Binding CommitNameCommand}" />
+          </TextBox.InputBindings>
+        </TextBox>
+      </DockPanel>
+      <CheckBox Content="Đánh lại sau" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding Renumber}" Focusable="False"
+                Margin="0,4,0,0" ToolTip="Gõ tên mới thì các trục sau đánh tiếp (2 → 11: 3, 4… thành 12, 13…)" />
+    </StackPanel>
 
     <!-- Khoảng tới trục trước + Cả dãy (V4 câu 6: trục độc lập như Revit; Cả dãy = các trục sau dời theo, nhớ trên máy). Cũng gõ được trên dim ảo (Tab). -->
     <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding GapLabel}" Style="{StaticResource Lbl}" TextWrapping="Wrap"

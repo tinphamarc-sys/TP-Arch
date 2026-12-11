@@ -3,7 +3,12 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (10/12, khuya): MẪU CỬA GIỮ CHỮ / KÝ HIỆU, KHOÉT HATCH THEO ĐỐ + Ô CẤU TẠO** (nhánh `claude/mau-cua-chu-hatch`, nền `claude/bang-cua-doi-khung` PR #101).
+**Mới nhất (11/12): MINI PANEL TRỤC — Ô "GIẢM DẦN"** (nhánh `claude/truc-giam-dan`, nền main 0.4.0). Người dùng (ảnh panel Trục A): "bên cạnh tên trục thêm nút kiểm … đánh lại
+chữ và số giảm dần, A-Z => Z-A … chỉ đổi nội dung bên trong bóng, không ảnh hưởng kích thước lưới trục". Làm: Core `GridAxisEdits.IsDescending` / `SetDescending` (đảo tên cả
+nhóm khi thứ tự khác ô — số so theo giá trị, chữ theo bảng chữ trục; trục phụ "2a" đổi phần đầu theo tên mới của trục gốc; id / khoảng / đầu trục giữ nguyên), `GridAxisInfo.Descending`;
+panel: ô Giảm dần cạnh ô Tên (ẩn khi trục lẻ / nhóm 1 trục), "Đánh lại sau" xuống dòng dưới. Test 2188, build 2021 + 2025. **CHƯA kiểm** trong AutoCAD → F 1650.
+
+**(10/12, khuya): MẪU CỬA GIỮ CHỮ / KÝ HIỆU, KHOÉT HATCH THEO ĐỐ + Ô CẤU TẠO** (nhánh `claude/mau-cua-chu-hatch`, nền `claude/bang-cua-doi-khung` PR #101).
 Người dùng 2 ảnh cửa lùa ("quét chọn cửa thì giữ lại chữ và ký hiệu của người dùng"; "tự tính toán xóa hatch nằm chồng lên đố cửa khi chọn cửa từ bản vẽ trong minitab") + 1 ảnh
 ô Cấu tạo "lỗi hiển thị". Làm: Core `DoorSampleShape.Note` (chữ: tâm / cao / góc, ngoài khung bao, giãn chỉ dời chỗ, lật vẫn đọc xuôi), `DoorSamples.ClipHatches` (dải đố =
 hai đoạn song song ≤ 150 có phần chồng + ô góc; hatch trừ dải bằng `PolygonBoolean`), `MirrorAboutY` + `DeployDoorBlock.Texts / MirroredContent` (cửa phía kia có chữ → block

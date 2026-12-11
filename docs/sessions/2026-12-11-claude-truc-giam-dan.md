@@ -1,0 +1,26 @@
+# 2026-12-11 — Claude Opus 5.5 — Mini panel trục: ô "Giảm dần"
+
+Nhánh / PR: `claude/truc-giam-dan`
+
+## Người dùng yêu cầu
+- (Ảnh mini panel Trục A, lưới A–E / 1–4) "bên cạnh tên trục thêm nút kiểm vào sẽ có chức năng đánh lại chữ và số giảm dần, A-Z => Z-A (tương tự số), lưu ý: chỉ đổi
+  nội dung bên trong bóng, không ảnh hưởng kích thước lưới trục".
+
+## Đã làm
+- Core `GridAxisEdits.IsDescending(system, axisId)` (tên trục đầu > tên trục cuối của nhóm: cùng đuôi số → theo số, chữ trục → theo bảng chữ bỏ I / O, còn lại theo chữ;
+  null = trục lẻ / nhóm < 2 trục / không so được) và `SetDescending(source, axisId, descending)` (đảo danh sách tên của nhóm khi thứ tự khác ô; trục phụ gắn trục trong
+  nhóm có tên bắt đầu bằng tên một trục của nhóm — "2a", kể cả gắn trục 3 — đổi phần đầu theo tên mới; kiểm trùng; `GridTable.Commit`). Id trục giữ nguyên → cấu kiện gắn
+  lưới, bóng riêng, khoảng, đầu trục không đổi. `GridAxisInfo.Descending`.
+- Module Project: `GridAxisPatch.Descending`, `GridAxisQuickViewModel.Descending` / `CanReverse`, lệnh `TPA_GRID_AXIS_EDIT` thêm nhánh; XAML ô "Giảm dần" cạnh ô Tên,
+  "Đánh lại sau" xuống dòng dưới (panel 268 không đủ chỗ ba ô một hàng).
+- Test: `Descending_Reverses_Only_Names_And_Keeps_Positions`, `Descending_Numbers_Compare_By_Value_And_Sub_Axes_Follow_Their_Axis`.
+- Docs: spec grid-v2 mục Giao diện 7, free-drawing bảng mini panel, CHANGELOG, test-autocad F 1390 + F 1650.
+
+## Người dùng đã chốt (trong chat)
+- Giảm dần chỉ đổi chữ trong bóng, không đổi kích thước lưới (ghi vào spec grid-v2).
+
+## Kiểm tra
+- Test Core 2188 xanh. Build 2021 + 2025 xanh. Người dùng thử AutoCAD: chưa (F 1650).
+
+## Còn dở / việc tiếp theo
+- Chờ người dùng thử F 1650.

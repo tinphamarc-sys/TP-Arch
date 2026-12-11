@@ -18,6 +18,9 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Đổi tên kèm đánh lại các trục sau trong nhóm.</summary>
         public bool Renumber { get; set; }
 
+        /// <summary>Ô "Giảm dần" (11/12): đảo tên cả nhóm A–E ↔ E–A, 1–5 ↔ 5–1 — chỉ chữ trong bóng (<see cref="GridAxisEdits.SetDescending"/>); null = không đổi.</summary>
+        public bool? Descending { get; set; }
+
         /// <summary>Ô khoảng (mm / độ, xem <see cref="GridAxisInfo.Gap"/>).</summary>
         public double? Gap { get; set; }
 
@@ -109,6 +112,8 @@ namespace TPArch.Module.Project.ViewModels
         private string _name = string.Empty;
         private string _nameCommitted = string.Empty;
         private bool _renumber;
+        private bool _descending;
+        private bool _canReverse;
         private string _gap = string.Empty;
         private string _gapCommitted = string.Empty;
         private string _gapLabel = string.Empty;
@@ -303,6 +308,26 @@ namespace TPArch.Module.Project.ViewModels
             set => SetProperty(ref _renumber, value);
         }
 
+        /// <summary>Tên nhóm chứa trục xếp giảm dần (E, D… A / 5, 4… 1): bật / tắt = đảo tên cả nhóm, không dời trục.</summary>
+        public bool Descending
+        {
+            get => _descending;
+            set
+            {
+                if (SetProperty(ref _descending, value) && !_loading)
+                {
+                    Raise(new GridAxisPatch { Descending = value });
+                }
+            }
+        }
+
+        /// <summary>Có ô "Giảm dần" (trục thuộc nhóm từ 2 trục, tên so được).</summary>
+        public bool CanReverse
+        {
+            get => _canReverse;
+            private set => SetProperty(ref _canReverse, value);
+        }
+
         public string Gap
         {
             get => _gap;
@@ -375,6 +400,8 @@ namespace TPArch.Module.Project.ViewModels
                 OnPropertyChanged(nameof(Chain));
                 Name = _nameCommitted = info.Name;
                 Renumber = false;
+                CanReverse = info.Descending.HasValue;
+                Descending = info.Descending ?? false;
                 HasGap = info.Gap.HasValue;
                 GapLabel = info.GapLabel;
                 Gap = _gapCommitted = info.Gap.HasValue ? info.Gap.Value.ToString("0.###", CultureInfo.InvariantCulture) : string.Empty;

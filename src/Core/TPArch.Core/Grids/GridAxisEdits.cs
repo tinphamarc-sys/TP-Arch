@@ -41,6 +41,9 @@ namespace TPArch.Core.Grids
 
         /// <summary>Bóng tên hai đầu (hiện / ẩn, hướng ra ngoài, riêng hay theo phía) — <see cref="GridBubbles.State"/>; null = trục chưa bố trí được.</summary>
         public GridBubbleState? Bubbles { get; internal set; }
+
+        /// <summary>Tên nhóm chứa trục đang xếp giảm dần (E, D, C… / 5, 4, 3…) — <see cref="GridAxisEdits.IsDescending"/>; null = không đảo được (nhóm dưới 2 trục, trục lẻ).</summary>
+        public bool? Descending { get; internal set; }
     }
 
     /// <summary>
@@ -66,6 +69,7 @@ namespace TPArch.Core.Grids
                 StartFree = axis.StartFree,
                 EndFree = axis.EndFree,
                 Bubbles = GridBubbles.State(system!, axis.Id),
+                Descending = IsDescending(system!, axis.Id),
             };
             GridGroup? group = system!.FindGroup(axis.Group);
             if (group != null)
@@ -143,6 +147,134 @@ namespace TPArch.Core.Grids
             }
 
             return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>
+        /// Tên nhóm chứa trục đang xếp giảm dần theo thứ tự trục (tên trục đầu "lớn" hơn tên trục cuối: số theo giá trị, chữ theo bảng chữ trục). null = trục lẻ / nhóm dưới
+        /// 2 trục / hai tên đầu cuối không so được.
+        /// </summary>
+        public static bool? IsDescending(GridSystem system, string? axisId)
+        {
+            GridAxisDef? axis = system?.FindAxis(axisId);
+            if (axis?.Group is null)
+            {
+                return null;
+            }
+
+            List<GridAxisDef> members = system!.AxesOf(axis.Group).ToList();
+            if (members.Count < 2)
+            {
+                return null;
+            }
+
+            int order = CompareNames(members[0].Name, members[members.Count - 1].Name);
+            return order == 0 ? (bool?)null : order > 0;
+        }
+
+        /// <summary>
+        /// Ô "Giảm dần" của mini panel (11/12): đảo tên các trục trong nhóm chứa trục (A, B… E ↔ E, D… A; 1… 5 ↔ 5… 1) khi thứ tự đang khác <paramref name="descending"/>.
+        /// CHỈ đổi chữ trong bóng — vị trí, khoảng, đầu trục giữ nguyên; trục phụ gắn trục trong nhóm ("2a") đổi theo tên mới của trục gốc ("4a").
+        /// </summary>
+        public static GridTableResult SetDescending(GridSystem source, string axisId, bool descending, GridLayoutOptions? options = null)
+        {
+            var result = new GridTableResult(source);
+            GridSystem system = source.Clone();
+            GridAxisDef? axis = system.FindAxis(axisId);
+            if (axis is null)
+            {
+                result.Errors.Add("Không còn trục này.");
+                return result;
+            }
+
+            bool? now = IsDescending(system, axisId);
+            if (now is null)
+            {
+                result.Errors.Add("Nhóm trục này không đảo thứ tự tên được.");
+                return result;
+            }
+
+            if (now.Value == descending)
+            {
+                return GridTable.Commit(source, system, result, options);
+            }
+
+            List<GridAxisDef> members = system.AxesOf(axis.Group!).ToList();
+            List<string> names = members.Select(a => a.Name).ToList();
+            var renamed = new Dictionary<string, string>(StringComparer.Ordinal); // id trục gốc → tên mới
+            var changed = new List<GridAxisDef>();
+            for (int i = 0; i < members.Count; i++)
+            {
+                string name = names[members.Count - 1 - i];
+                renamed[members[i].Id] = name;
+                if (!string.Equals(members[i].Name, name, StringComparison.Ordinal))
+                {
+                    members[i].Name = name;
+                    changed.Add(members[i]);
+                }
+            }
+
+            // Trục phụ của nhóm mang tên trục đứng trước ("2a" giữa 2 và 3, kể cả khi gắn trục 3) → đổi phần đầu theo tên mới của trục đó.
+            foreach (GridAxisDef sub in system.Axes.Where(a => a.Group is null && a.Ref != null && renamed.ContainsKey(a.Ref)))
+            {
+                string own = (sub.Name ?? string.Empty).Trim();
+                int match = -1;
+                for (int i = 0; i < members.Count; i++)
+                {
+                    string old = names[i].Trim();
+                    if (old.Length > 0 && own.Length > old.Length && own.StartsWith(old, StringComparison.OrdinalIgnoreCase)
+                        && (match < 0 || old.Length > names[match].Trim().Length))
+                    {
+                        match = i;
+                    }
+                }
+
+                if (match >= 0)
+                {
+                    sub.Name = renamed[members[match].Id].Trim() + own.Substring(names[match].Trim().Length);
+                    changed.Add(sub);
+                }
+            }
+
+            foreach (GridAxisDef other in changed)
+            {
+                if (system.Axes.Any(a => !changed.Contains(a) && a != other && string.Equals(a.Name.Trim(), other.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
+                {
+                    result.Errors.Add($"Đã có trục tên \"{other.Name}\" — chưa đảo được.");
+                    return result;
+                }
+            }
+
+            return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>So hai tên trục: cùng là số → theo giá trị; cùng là chữ trục → theo bảng chữ (bỏ I, O); cùng phần đầu + đuôi số (X1, X12) → theo số; còn lại theo chữ.</summary>
+        private static int CompareNames(string? a, string? b)
+        {
+            string x = (a ?? string.Empty).Trim(), y = (b ?? string.Empty).Trim();
+            if (TrailingNumber(x, out string px, out long nx) && TrailingNumber(y, out string py, out long ny) && string.Equals(px, py, StringComparison.OrdinalIgnoreCase))
+            {
+                return nx.CompareTo(ny);
+            }
+
+            if (GridNameSequence.LetterIndex(x) is int lx && GridNameSequence.LetterIndex(y) is int ly)
+            {
+                return lx.CompareTo(ly);
+            }
+
+            return string.Compare(x, y, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool TrailingNumber(string text, out string prefix, out long number)
+        {
+            int digits = 0;
+            while (digits < text.Length && char.IsDigit(text[text.Length - 1 - digits]))
+            {
+                digits++;
+            }
+
+            prefix = text.Substring(0, text.Length - digits);
+            number = 0;
+            return digits > 0 && digits <= 18 && long.TryParse(text.Substring(text.Length - digits), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out number);
         }
 
         /// <summary>
