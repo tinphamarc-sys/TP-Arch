@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+
+## 0.4.0 — 2026-12-11
 - **Bấm cửa** trên hình triển khai / mặt bằng xref: mini panel hiện ngay (trước khựng 1–2 giây trên file có nhiều bản chèn xref).
 - Sửa lỗi cửa trên **mặt cắt triển khai** khác mẫu trên mini panel: hình đã dời nguyên khối nay vẽ lại theo mẫu mới (trước bị coi là sửa tay nên giữ bản cũ); file cũ tự sửa ở lần đồng bộ đầu.
 - **Chọn mẫu cửa** (Mặt đứng / Mặt cắt) quét từ bản vẽ: giữ lại chữ và ký hiệu của bạn (chữ, mũi tên tô đặc, leader); hatch kính phủ qua đố / khung tự khoét theo đố — nhanh cả khi khung vẽ nhiều nét song song (hatch nhôm trong khung giữ nguyên).
