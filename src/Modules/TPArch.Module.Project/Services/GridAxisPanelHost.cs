@@ -141,7 +141,7 @@ namespace TPArch.Module.Project.Services
                 return _window;
             }
 
-            var window = new QuickPanelWindow { PanelWidth = 268 };
+            var window = new QuickPanelWindow { PanelWidth = 274 }; // tên + Giảm dần + Đánh tiếp một hàng (11/12)
             window.SetBody(new GridAxisQuickPanel(_viewModel));
             _viewModel.CommandRequested += OnCommandRequested;
             window.CloseRequested += (sender, args) =>

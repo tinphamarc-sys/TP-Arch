@@ -24,3 +24,8 @@ Nhánh / PR: `claude/truc-giam-dan`
 
 ## Còn dở / việc tiếp theo
 - Chờ người dùng thử F 1650.
+
+## Lượt 2 (cùng ngày)
+- Người dùng (ảnh panel): "cân chỉnh lại tên và nút kiểm 1 hàng tiết kiệm không gian tab, ô tên k cần dài vậy". Làm: ô Tên rộng 32, "Giảm dần" + "Đánh tiếp" (đổi
+  chữ từ "Đánh lại sau" cho vừa) cùng hàng; cột nhãn 84 → 66 (cả ▸ Nâng cao, "Khóa gióng" vẫn vừa); panel 268 → 274. Đo bằng cách dựng XAML ngoài AutoCAD
+  (XamlReader + RenderTargetBitmap, PowerShell STA): hàng tên dài 249 / 252 px, không cắt chữ.
