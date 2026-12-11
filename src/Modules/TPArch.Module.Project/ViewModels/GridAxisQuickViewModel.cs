@@ -27,6 +27,12 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Dim ảo tới trục SAU (mm) — <see cref="GridAxisEdits.SetNextGap"/> (V4).</summary>
         public double? NextGap { get; set; }
 
+        /// <summary>Dim ảo của trục phụ (11/12): tên trục đo tới — <see cref="GridAxisEdits.SetDistance"/> với <see cref="Distance"/>; null = không đổi.</summary>
+        public string? DistanceTo { get; set; }
+
+        /// <summary>Khoảng tới trục <see cref="DistanceTo"/> (mm).</summary>
+        public double Distance { get; set; }
+
         /// <summary>"Cả dãy" khi đổi khoảng (V4 câu 6): các trục sau dời theo.</summary>
         public bool Chain { get; set; }
 

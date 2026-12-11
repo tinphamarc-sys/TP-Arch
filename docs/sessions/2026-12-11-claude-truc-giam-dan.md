@@ -29,3 +29,9 @@ Nhánh / PR: `claude/truc-giam-dan`
 - Người dùng (ảnh panel): "cân chỉnh lại tên và nút kiểm 1 hàng tiết kiệm không gian tab, ô tên k cần dài vậy". Làm: ô Tên rộng 32, "Giảm dần" + "Đánh tiếp" (đổi
   chữ từ "Đánh lại sau" cho vừa) cùng hàng; cột nhãn 84 → 66 (cả ▸ Nâng cao, "Khóa gióng" vẫn vừa); panel 268 → 274. Đo bằng cách dựng XAML ngoài AutoCAD
   (XamlReader + RenderTargetBitmap, PowerShell STA): hàng tên dài 249 / 252 px, không cắt chữ.
+
+## Lượt 3 (cùng ngày)
+- Người dùng (ảnh chọn trục phụ Aa — chỉ có nét gióng, không có dim): "Thêm trục phụ khi có dim ảo hình 1" (hình 1 = trục A có dim ảo 3000 tới B). Gốc: `GridAxisDims.For`
+  chỉ dim trục trong nhóm song song, trục phụ (Ref) trả rỗng. Làm: trục phụ → dim tới trục thẳng song song gần nhất MỖI BÊN (thường trục gốc + trục kế, kể cả trục phụ khác),
+  `Segment = GridAxisDims.Neighbor`, `Target` = tên trục kia; gõ số → `GridAxisPatch.DistanceTo / Distance` → `GridAxisEdits.SetDistance` (MoveBody không cả dãy: chỉ trục phụ
+  dời, giữ bên). Test `Sub_Axis_Has_Temp_Dims_To_Nearest_Parallel_Axes_And_Typing_Moves_Only_It`; 2189 xanh. Chưa kiểm AutoCAD → F 1651.

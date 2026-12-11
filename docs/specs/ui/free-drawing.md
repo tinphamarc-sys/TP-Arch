@@ -161,7 +161,7 @@ Người dùng chốt 06/12 (hỏi từng câu):
 
 | Phần | Đã làm |
 | --- | --- |
-| Trục độc lập (câu 6) | Đổi khoảng / kéo grip một trục → CHỈ trục đó dời (như Revit); ô **Cả dãy** trên mini panel (nhớ trên máy) → các trục sau dời theo. Chọn trục → dim ảo tới trục trước / sau (Core `GridAxisDims`), Tab / gõ số trên dim = sửa khoảng |
+| Trục độc lập (câu 6) | Đổi khoảng / kéo grip một trục → CHỈ trục đó dời (như Revit); ô **Cả dãy** trên mini panel (nhớ trên máy) → các trục sau dời theo. Chọn trục → dim ảo tới trục trước / sau (Core `GridAxisDims`), Tab / gõ số trên dim = sửa khoảng. Trục phụ ("2a", 11/12) cũng có dim ảo tới trục song song gần nhất mỗi bên; gõ số = chỉ trục phụ dời (`GridAxisEdits.SetDistance`) |
 | Lưới riêng (V4-1) | `PlacedGrid.Own` (lưới mang hệ trục của chính nó). Mỗi lần Vẽ lưới / đặt lưới đã lưu = một lưới Riêng; lưới cũ giữ Đồng bộ. Mini panel lưới: **Đồng bộ \| Riêng** — Riêng → chép hệ trục chung thành của riêng; Đồng bộ → hệ trục theo lưới chung (lưới chung trống → lưới này thành lưới chung). Lưới riêng không bao giờ chồng với lưới khác (`GridStacking.SamePlace`) |
 | Bảng vẽ lưới gọn (V4-2) | `TPA_GRID_QUICK` (UI `GridQuickDialog`, Core `GridQuick`): Mẫu (Nhập số / lưới ★), Trục dọc khoảng + tên đầu, Trục ngang khoảng + tên đầu, hình xem trước → **Vẽ** → bấm điểm gốc (giao trục đầu, hình tạm cam theo con trỏ, theo UCS). Số gõ nhớ trên máy. Bảng đầy đủ (xiên / quạt / cung / trục phụ) ở ▸ Nâng cao của panel lưới |
 | Mini panel lưới | Ngoài: tên trục + Giảm dần + Đánh tiếp (một hàng), khoảng + Cả dãy, Lưới Đồng bộ \| Riêng + ★ Lưu, Đoạn thò, Bóng hai đầu, thêm trục phụ / xóa. ▸: bóng tên trục này, khóa gióng, Cấu kiện đi theo, Vẽ trục / Kiểm tra / Bảng đầy đủ |

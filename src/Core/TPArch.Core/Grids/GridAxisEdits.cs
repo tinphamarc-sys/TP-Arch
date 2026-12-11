@@ -396,6 +396,42 @@ namespace TPArch.Core.Grids
             return MoveBody(source, axisId, laid.CarrierPoint + (n * delta), options, 0, chain: false);
         }
 
+        /// <summary>
+        /// Dim ảo của trục phụ (11/12, <see cref="GridAxisDims.Neighbor"/>): khoảng từ trục <paramref name="axisId"/> tới trục thẳng song song tên <paramref name="target"/> =
+        /// <paramref name="value"/> — trục đang chọn dời (giữ bên của trục kia), trục kia đứng yên.
+        /// </summary>
+        public static GridTableResult SetDistance(GridSystem source, string axisId, string target, double value, GridLayoutOptions? options = null)
+        {
+            var result = new GridTableResult(source);
+            if (!(value > 0))
+            {
+                result.Errors.Add("Khoảng phải lớn hơn 0.");
+                return result;
+            }
+
+            GridLayoutResult layout = GridLayout.Compute(source, options);
+            LaidOutAxis? self = layout.Axis(axisId);
+            LaidOutAxis? other = layout.Axes.FirstOrDefault(a => a.Id != axisId && string.Equals(a.Name?.Trim(), (target ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase));
+            Vector2 u = self?.CarrierDirection.Normalized() ?? default;
+            Vector2 v = other?.CarrierDirection.Normalized() ?? default;
+            if (self is null || other is null || self.Curve.IsArc || other.Curve.IsArc || Math.Abs((u.X * v.Y) - (u.Y * v.X)) > 1e-3)
+            {
+                result.Errors.Add(self is null ? "Không còn trục này." : $"Không đo được tới trục \"{target}\".");
+                return result;
+            }
+
+            Vector2 n = self.CarrierDirection.Normalized().PerpendicularLeft();
+            double s = (other.CarrierPoint - self.CarrierPoint).Dot(n);
+            if (Math.Abs(s) <= Tolerance.Length)
+            {
+                result.Errors.Add($"Trục trùng trục \"{target}\".");
+                return result;
+            }
+
+            double delta = s - (Math.Sign(s) * value);
+            return MoveBody(source, axisId, self.CarrierPoint + (n * delta), options, 0, chain: false);
+        }
+
         /// <summary>Bóng tên: <see cref="GridAxisDef.BubbleBoth"/> / start / end / none; null / rỗng = theo lưới.</summary>
         public static GridTableResult SetBubble(GridSystem source, string axisId, string? mode, GridLayoutOptions? options = null)
         {

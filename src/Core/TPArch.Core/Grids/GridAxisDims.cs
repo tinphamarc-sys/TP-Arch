@@ -17,6 +17,12 @@ namespace TPArch.Core.Grids
 
         public const int Next = 1;
 
+        /// <summary>Dim của trục phụ tới trục song song gần nhất (<see cref="TempDim.Target"/> = tên trục đó) — gõ số = <see cref="GridAxisEdits.SetDistance"/>.</summary>
+        public const int Neighbor = 2;
+
+        /// <summary>Sin góc lệch tối đa để coi hai trục là song song (~0,06°).</summary>
+        private const double ParallelSine = 1e-3;
+
         /// <summary>Dim của trục <paramref name="axisId"/> trên lưới đã đặt; <see cref="TempDim.Segment"/> = <see cref="Previous"/> / <see cref="Next"/>.</summary>
         public static List<TempDim> For(PlacedGrid placed, string axisId, GridTolerances? tolerances = null)
         {
@@ -28,6 +34,11 @@ namespace TPArch.Core.Grids
 
             GridAxisDef? axis = placed.System.FindAxis(axisId);
             GridGroup? group = axis is null ? null : placed.System.FindGroup(axis.Group);
+            if (group is null && axis?.Ref != null)
+            {
+                return ForOffset(placed, axisId, tolerances);
+            }
+
             if (group is null || group.Kind != GridGroupKind.Parallel)
             {
                 return dims;
@@ -63,5 +74,59 @@ namespace TPArch.Core.Grids
             Add(index + 1, Next);
             return dims;
         }
+
+        /// <summary>
+        /// Trục phụ (cách trục gốc — "2a", 11/12): dim tới trục thẳng song song GẦN NHẤT mỗi bên (thường là trục gốc + trục kế), <see cref="TempDim.Segment"/> =
+        /// <see cref="Neighbor"/>, <see cref="TempDim.Target"/> = tên trục kia. Gõ số = <see cref="GridAxisEdits.SetDistance"/> (trục phụ dời, trục kia đứng yên).
+        /// </summary>
+        private static List<TempDim> ForOffset(PlacedGrid placed, string axisId, GridTolerances? tolerances)
+        {
+            var dims = new List<TempDim>();
+            GridLayoutResult layout = placed.Layout(0, tolerances);
+            LaidOutAxis? self = layout.Axis(axisId);
+            if (self is null || self.Curve.IsArc)
+            {
+                return dims;
+            }
+
+            Vector2 at = self.Curve.PointAt(0.5);
+            Vector2 u = self.CarrierDirection.Normalized();
+            Vector2 n = u.PerpendicularLeft();
+            LaidOutAxis? left = null, right = null;
+            double leftGap = double.MaxValue, rightGap = double.MaxValue;
+            foreach (LaidOutAxis other in layout.Axes)
+            {
+                if (other.Id == axisId || other.Curve.IsArc || Math.Abs(Cross(other.CarrierDirection.Normalized(), u)) > ParallelSine)
+                {
+                    continue;
+                }
+
+                double s = (other.CarrierPoint - at).Dot(n);
+                if (s > Tolerance.Length && s < leftGap)
+                {
+                    leftGap = s;
+                    left = other;
+                }
+                else if (s < -Tolerance.Length && -s < rightGap)
+                {
+                    rightGap = -s;
+                    right = other;
+                }
+            }
+
+            foreach ((LaidOutAxis? other, double gap) in new[] { (left, leftGap), (right, rightGap) })
+            {
+                if (other != null)
+                {
+                    Vector2 d = other.CarrierDirection.Normalized();
+                    Vector2 foot = other.CarrierPoint + (d * (at - other.CarrierPoint).Dot(d));
+                    dims.Add(new TempDim(TempDimKind.WallSide, at, foot, gap, other.Name ?? string.Empty, Neighbor));
+                }
+            }
+
+            return dims;
+        }
+
+        private static double Cross(Vector2 a, Vector2 b) => (a.X * b.Y) - (a.Y * b.X);
     }
 }

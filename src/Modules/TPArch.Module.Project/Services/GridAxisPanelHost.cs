@@ -222,7 +222,9 @@ namespace TPArch.Module.Project.Services
                 }
 
                 bool next = dims[index].Segment == GridAxisDims.Next;
-                Pending = next
+                Pending = dims[index].Segment == GridAxisDims.Neighbor
+                    ? new GridAxisPatch { DistanceTo = dims[index].Target, Distance = value } // trục phụ (11/12)
+                    : next
                     ? new GridAxisPatch { NextGap = value, Chain = _viewModel.Chain }
                     : new GridAxisPatch { Gap = value, Chain = _viewModel.Chain };
                 EditSync.SendFollowUp(doc, ProjectCommandNames.GridAxisEdit);

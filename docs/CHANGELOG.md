@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Trục phụ** (vd. 2a): bấm chọn hoặc vừa thêm thì hiện dim ảo tới hai trục bên cạnh như trục chính — Tab / gõ số để chỉnh khoảng.
 - Mini panel **trục**: ô **Giảm dần** cạnh tên trục — đảo tên cả dãy A–E thành E–A (1–5 thành 5–1), chỉ đổi chữ trong bóng, lưới giữ nguyên kích thước.
 
 ## 0.4.0 — 2026-12-11
