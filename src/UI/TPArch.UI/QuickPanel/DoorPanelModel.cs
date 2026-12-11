@@ -402,19 +402,6 @@ namespace TPArch.UI.QuickPanel
             }
         }
 
-        public IReadOnlyList<StepOption> Steps => StepOption.All;
-
-        /// <summary>Ô Bước kéo (▸ Nâng cao): cửa tool — bước làm tròn khi rê / kéo cửa.</summary>
-        public bool ShowStep => IsTool;
-
-        public virtual double Step
-        {
-            get => 0;
-            set
-            {
-            }
-        }
-
         public bool ShowJambCoat => _edit && _jambCoat.HasValue;
 
         /// <summary>Vữa bọc hai má cửa (cửa tool trên tường có trát).</summary>

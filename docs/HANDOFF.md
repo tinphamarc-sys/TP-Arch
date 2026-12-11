@@ -7,7 +7,7 @@
 tổng): "2 minitab này từ giờ giống nhau, sửa hoặc nâng cấp thì tự đồng bộ", kích thước gọn "2 ô một hàng", icon xếp ngang một hàng, thiết lập = bánh răng, icon ô mẫu dọc dưới
 thùng rác. Làm: MỘT view `TPArch.UI.QuickPanel.DoorPanel` + `DoorPanelModel` cho cả cửa tool (Tường) lẫn cửa xref / nền đối tác (Dự án); Core `DoorPanelEdits` (luật cửa xref)
 + lệnh `WallCommands.DoorShape`: cửa trong file sửa Loại / Rộng / Cao / Bậu, Đồng bộ = sửa kiểu (mọi cửa cùng kiểu), Riêng = chỉ cửa này. Test 2189, build 2021 + 2025.
-**CHƯA kiểm** trong AutoCAD → F 1652–1657. Spec `walls/door-types.md` mục cuối. PR #103 (trục Giảm dần + dim ảo trục phụ) vẫn chờ thử F 1650–1651.
+**CHƯA kiểm** trong AutoCAD → F 1652–1659. Spec `walls/door-types.md` mục cuối. PR #103 (trục Giảm dần + dim ảo trục phụ) vẫn chờ thử F 1650–1651.
 
 **(10/12, khuya): MẪU CỬA GIỮ CHỮ / KÝ HIỆU, KHOÉT HATCH THEO ĐỐ + Ô CẤU TẠO** (nhánh `claude/mau-cua-chu-hatch`, nền `claude/bang-cua-doi-khung` PR #101).
 Người dùng 2 ảnh cửa lùa ("quét chọn cửa thì giữ lại chữ và ký hiệu của người dùng"; "tự tính toán xóa hatch nằm chồng lên đố cửa khi chọn cửa từ bản vẽ trong minitab") + 1 ảnh

@@ -107,6 +107,7 @@ namespace TPArch.Module.Walls.Services
             _typePicked = typePicked;
             QuickPanelWindow window = Window();
             window.PositionKey = "door.place";
+            window.SubtitleEditable = false;
             window.SetHeader("Đặt cửa", string.Empty, DoorIcon);
             window.SetHints(new[]
             {
@@ -146,6 +147,7 @@ namespace TPArch.Module.Walls.Services
             DoorType? kind = DoorTypeRules.Find(Types, opening.TypeId);
             string code = kind?.Code ?? opening.Name; // mã đúng của cửa đang chọn, chữ cam (30/11)
             window.SetHeader("Cửa", code.Length > 0 ? code : $"{opening.Width:0}×{opening.Height:0}", DoorIcon, accent: code.Length > 0);
+            window.SubtitleEditable = true; // bấm mã → đổi tên (như cửa xref ở file tổng): Đồng bộ = mã của kiểu, Riêng = mã cửa này
             window.SetHints(new[] { ("Tab", "Sửa kích thước"), ("Esc", "Bỏ chọn") });
             bool coated = wall != null && new WallLayout(wall, useJoins: false).EndCoat > 0;
             _viewModel.Load(true, Types, opening.TypeId, opening, coated);
@@ -272,6 +274,13 @@ namespace TPArch.Module.Walls.Services
             var window = new QuickPanelWindow { PanelWidth = 292 }; // đủ chỗ 3 ô mẫu cửa + nút xoay / lật (30/11)
             _body = new DoorPanel(_viewModel); // panel cửa dùng chung với cửa xref ở file tổng (11/12)
             window.SetBody(_body);
+            window.SubtitleEdited += (sender, text) =>
+            {
+                if (_mode == Mode.Edit)
+                {
+                    OnChanged(this, new DoorQuickPatch { Code = text });
+                }
+            };
             window.CloseRequested += (sender, args) =>
             {
                 if (_mode == Mode.Edit)

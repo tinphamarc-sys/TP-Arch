@@ -18,8 +18,11 @@ namespace TPArch.Module.Walls.Services
         /// <summary>true = Riêng (cửa rời kiểu), false = về Đồng bộ (theo kiểu cùng mã).</summary>
         public bool? Own { get; set; }
 
+        /// <summary>Đổi tên mã (bấm mã trên đầu panel — như cửa xref ở file tổng): Đồng bộ = mã của kiểu, Riêng = mã cửa này.</summary>
+        public string? Code { get; set; }
+
         /// <summary>Có đổi loại / kích thước / phạm vi (đi đường <see cref="TPArch.Core.Project.DoorPanelEdits"/>).</summary>
-        public bool HasShape => Kind != null || Width.HasValue || Height.HasValue || Sill.HasValue || Own.HasValue;
+        public bool HasShape => Kind != null || Code != null || Width.HasValue || Height.HasValue || Sill.HasValue || Own.HasValue;
 
         /// <summary>Chỉ mang số / lựa chọn của ô (loại, kích thước, phạm vi, lanh tô, cấu tạo) — gộp được với patch chờ khác cùng dạng (<see cref="Queue"/>).</summary>
         internal bool IsPanelValue => (HasShape || LintelTop.HasValue || LintelBottom.HasValue || Construction != null)
@@ -68,6 +71,7 @@ namespace TPArch.Module.Walls.Services
                 next.Height ??= pending.Height;
                 next.Sill ??= pending.Sill;
                 next.Own ??= pending.Own;
+                next.Code ??= pending.Code;
                 next.LintelTop ??= pending.LintelTop;
                 next.LintelBottom ??= pending.LintelBottom;
                 next.Construction ??= pending.Construction;

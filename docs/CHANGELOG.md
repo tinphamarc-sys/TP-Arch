@@ -6,7 +6,7 @@
 
 ## Chưa phát hành
 - **Mini panel cửa** trong file và cửa xref ở file tổng nay là MỘT bảng giống hệt nhau: Kích thước rộng × cao, Bậu / Đỉnh mỗi thứ một hàng; Đồng bộ | Riêng và các icon (lật, dời, loại cửa, xóa) gom một hàng; icon xóa / lật / xoay mẫu nằm dọc trong ô mẫu (cỡ đủ), ô mẫu cố định không co kéo khi chọn mẫu.
-- Cửa trong file sửa được Loại / Rộng / Cao / Bậu ngay trên mini panel: Đồng bộ = mọi cửa cùng kiểu đổi theo, Riêng = chỉ cửa này.
+- Cửa trong file sửa được Loại / Rộng / Cao / Bậu và đổi tên mã (bấm mã trên đầu panel) ngay trên mini panel: Đồng bộ = mọi cửa cùng kiểu đổi theo, Riêng = chỉ cửa này. Bỏ ô Bước kéo khỏi panel cửa.
 
 ## 0.4.0 — 2026-12-11
 - **Bấm cửa** trên hình triển khai / mặt bằng xref: mini panel hiện ngay (trước khựng 1–2 giây trên file có nhiều bản chèn xref).

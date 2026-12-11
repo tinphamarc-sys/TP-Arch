@@ -7,7 +7,7 @@
     Mini panel CỬA dùng chung (người dùng chốt 11/12: "2 minitab này từ giờ giống nhau, sửa hoặc nâng cấp thì tự đồng bộ") — cửa tool vẽ trong file (module Tường), cửa xref ở file
     tổng và ô cửa nền đối tác (module Dự án) cùng MỘT bố cục. DataContext = lớp con của DoorPanelModel. Khung: QuickPanelWindow (không lấy focus).
     Bố cục gọn (11/12): Loại · Kiểu ⚙ · Kích thước R × C · Bậu / Đỉnh · Lanh tô ⚙ · Đồng bộ | Riêng · MỘT hàng icon (lật, dời, loại cửa, sửa trong xref … xóa) · Mẫu cửa 💾 ⇄ ·
-    3 ô mẫu (icon xoay / lật xếp dọc dưới thùng rác, hình mẫu thu vào) · Trong tường · ▸ Cấu tạo · ▸ Nâng cao (bước kéo, vữa má). Ô số áp khi Enter / rời ô.
+    3 ô mẫu (icon xoay / lật xếp dọc dưới thùng rác, hình mẫu thu vào) · Trong tường · ▸ Cấu tạo · ▸ Nâng cao (vữa má). Ô số áp khi Enter / rời ô.
   -->
   <UserControl.Resources>
     <ResourceDictionary>
@@ -20,10 +20,17 @@
         <Setter Property="Margin" Value="6,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
       </Style>
-      <!-- Icon trên ô mẫu: cỡ đủ (như icon khác), xếp dọc trong ô -->
+      <!-- Icon trên ô mẫu: xếp dọc trong ô, nhỏ hơn icon thường một chút (18 px — người dùng 11/12: 16 px nhỏ quá, 20 px to quá) -->
       <Style x:Key="Mini" TargetType="Button" BasedOn="{StaticResource Tpa.IconButton}">
-        <Setter Property="Width" Value="22" />
-        <Setter Property="Height" Value="22" />
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+      </Style>
+      <Style x:Key="MiniIcon" TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+        <Setter Property="LayoutTransform">
+          <Setter.Value>
+            <ScaleTransform ScaleX="0.9" ScaleY="0.9" />
+          </Setter.Value>
+        </Setter>
       </Style>
     </ResourceDictionary>
   </UserControl.Resources>
@@ -175,24 +182,24 @@
       <UniformGrid Columns="3">
         <StackPanel Margin="0,0,4,0">
           <!-- Ô cố định: icon nằm TRONG ô, cột dọc mép phải (thùng rác → lật → xoay); hình mẫu chừa sẵn chỗ cột icon nên ô không co kéo khi chọn mẫu -->
-          <Grid Height="92">
+          <Grid Height="88">
             <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="mb"
                     ToolTip="Quét nét mẫu mặt bằng, rồi bấm góc bản lề phía cửa mở" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
               <Grid>
-                <c:DoorSamplePreview Sample="{Binding PlanSample}" Margin="0,0,22,0" />
+                <c:DoorSamplePreview Sample="{Binding PlanSample}" Margin="0,0,20,0" />
                 <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding NoPlanSample, Converter={StaticResource BoolToVisibility}}" />
               </Grid>
             </Button>
             <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" Visibility="{Binding HasPlanSample, Converter={StaticResource BoolToVisibility}}">
               <Button Style="{StaticResource Mini}" Command="{Binding ClearSampleCommand}" CommandParameter="mb" ToolTip="Bỏ mẫu">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Delete}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="mb|flipx" ToolTip="Lật trái phải">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Flip}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="mb|flipy" ToolTip="Đổi phía mặt tường">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Swing}" />
+                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Swing}" />
               </Button>
             </StackPanel>
           </Grid>
@@ -200,27 +207,27 @@
         </StackPanel>
         <StackPanel Margin="0,0,4,0">
           <!-- Ô cố định: icon nằm TRONG ô, cột dọc mép phải (thùng rác → lật → xoay); hình mẫu chừa sẵn chỗ cột icon nên ô không co kéo khi chọn mẫu -->
-          <Grid Height="92">
+          <Grid Height="88">
             <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="md"
                     ToolTip="Quét nét mẫu mặt đứng (nhìn từ phía cửa mở, bản lề bên trái)" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
               <Grid>
-                <c:DoorSamplePreview Sample="{Binding ElevationSample}" Margin="0,0,22,0" />
+                <c:DoorSamplePreview Sample="{Binding ElevationSample}" Margin="0,0,20,0" />
                 <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding NoElevationSample, Converter={StaticResource BoolToVisibility}}" />
               </Grid>
             </Button>
             <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" Visibility="{Binding HasElevationSample, Converter={StaticResource BoolToVisibility}}">
               <Button Style="{StaticResource Mini}" Command="{Binding ClearSampleCommand}" CommandParameter="md" ToolTip="Bỏ mẫu">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Delete}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="md|flipx" ToolTip="Lật trái phải">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Flip}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="md|flipy" ToolTip="Lật trên dưới">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Swing}" />
+                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Swing}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="md|rotate" ToolTip="Xoay 90°">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Rotate}" />
+                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Rotate}" />
               </Button>
             </StackPanel>
           </Grid>
@@ -228,27 +235,27 @@
         </StackPanel>
         <StackPanel Margin="0">
           <!-- Ô cố định: icon nằm TRONG ô, cột dọc mép phải (thùng rác → lật → xoay); hình mẫu chừa sẵn chỗ cột icon nên ô không co kéo khi chọn mẫu -->
-          <Grid Height="92">
+          <Grid Height="88">
             <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="mc"
                     ToolTip="Quét nét mẫu mặt cắt (bên trái = phía cửa mở)" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
               <Grid>
-                <c:DoorSamplePreview Sample="{Binding SectionSample}" Margin="0,0,22,0" />
+                <c:DoorSamplePreview Sample="{Binding SectionSample}" Margin="0,0,20,0" />
                 <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding NoSectionSample, Converter={StaticResource BoolToVisibility}}" />
               </Grid>
             </Button>
             <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" Visibility="{Binding HasSectionSample, Converter={StaticResource BoolToVisibility}}">
               <Button Style="{StaticResource Mini}" Command="{Binding ClearSampleCommand}" CommandParameter="mc" ToolTip="Bỏ mẫu">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Delete}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="mc|flipx" ToolTip="Lật trái phải">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Flip}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="mc|flipy" ToolTip="Lật trên dưới">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Swing}" />
+                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Swing}" />
               </Button>
               <Button Style="{StaticResource Mini}" Command="{Binding TransformSampleCommand}" CommandParameter="mc|rotate" ToolTip="Xoay 90°">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Rotate}" />
+                <Path Style="{StaticResource MiniIcon}" Data="{StaticResource Tpa.Icon.Rotate}" />
               </Button>
             </StackPanel>
           </Grid>
@@ -278,24 +285,16 @@
       <qp:DoorBuildBox DataContext="{Binding Build}" />
     </qp:PanelMore>
 
-    <!-- ▸ Nâng cao (cửa tool): bước kéo khi rê / kéo cửa, vữa bọc má cửa -->
-    <qp:PanelMore Key="door" Margin="0,4,0,0" Visibility="{Binding ShowStep, Converter={StaticResource BoolToVisibility}}">
+    <!-- ▸ Nâng cao (cửa tool trên tường có trát): vữa bọc má cửa. Bước kéo đã bỏ khỏi panel cửa (người dùng 11/12) — bước kéo chung ở panel tường. -->
+    <qp:PanelMore Key="door" Margin="0,4,0,0" Visibility="{Binding ShowJambCoat, Converter={StaticResource BoolToVisibility}}">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="84" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <TextBlock Grid.Row="0" Text="Bước kéo" Style="{StaticResource Lbl}" />
-        <ComboBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Margin="0,0,0,6" ItemsSource="{Binding Steps}" DisplayMemberPath="Label" SelectedValuePath="Value"
-                  SelectedValue="{Binding Step}" Focusable="False" DropDownClosed="OnDropDownClosed"
-                  ToolTip="Bước kéo cửa (mm)" />
-        <TextBlock Grid.Row="1" Text="Vữa má cửa" Style="{StaticResource Lbl}" Visibility="{Binding ShowJambCoat, Converter={StaticResource BoolToVisibility}}" />
-        <CheckBox Grid.Row="1" Grid.Column="1" Content="Bọc hai má" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding JambCoat}" Focusable="False" Height="26" Margin="0,0,0,6"
-                  VerticalContentAlignment="Center" Click="OnPicked" Visibility="{Binding ShowJambCoat, Converter={StaticResource BoolToVisibility}}"
+        <TextBlock Text="Vữa má cửa" Style="{StaticResource Lbl}" />
+        <CheckBox Grid.Column="1" Content="Bọc hai má" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding JambCoat}" Focusable="False" Height="26" Margin="0,0,0,6"
+                  VerticalContentAlignment="Center" Click="OnPicked"
                   ToolTip="Lớp vữa quay vào má cửa. Bỏ chọn khi má cửa ốp khuôn / không trát" />
       </Grid>
     </qp:PanelMore>

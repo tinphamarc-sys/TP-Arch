@@ -15,11 +15,6 @@ namespace TPArch.Module.Walls.ViewModels
     /// </summary>
     public sealed class DoorQuickViewModel : DoorPanelModel
     {
-        public DoorQuickViewModel()
-        {
-            WallsRuntime.SnapStepChanged += (sender, args) => OnPropertyChanged(nameof(Step));
-        }
-
         public event EventHandler<DoorQuickPatch>? Changed;
 
         public event EventHandler? TypesRequested;
@@ -36,14 +31,7 @@ namespace TPArch.Module.Walls.ViewModels
 
         public event EventHandler? SaveRequested;
 
-        /// <summary>Bước nhảy khi rê / kéo cửa (dùng chung với tường).</summary>
-        public override double Step
-        {
-            get => WallsRuntime.SnapStep;
-            set => WallsRuntime.SnapStep = value;
-        }
-
-        /// <summary>Nạp panel: lúc đặt (<paramref name="opening"/> null — chỉ kiểu + bước kéo) hoặc lúc sửa một cửa.</summary>
+        /// <summary>Nạp panel: lúc đặt (<paramref name="opening"/> null — chỉ kiểu) hoặc lúc sửa một cửa.</summary>
         /// <param name="coated">Tường chứa cửa có trát → hiện ô "Vữa má cửa".</param>
         internal void Load(bool isEdit, IEnumerable<DoorType> types, string typeId, WallOpening? opening = null, bool coated = false)
         {

@@ -84,14 +84,22 @@ namespace TPArch.Module.Walls.Commands
 
             DoorType? type = DoorTypeRules.Find(types, opening.TypeId);
             DoorType? sharedType = null; // Đồng bộ: kiểu vừa sửa → áp cho mọi cửa cùng kiểu
-            if (patch.Kind != null || patch.Width.HasValue || patch.Height.HasValue || patch.Sill.HasValue)
+            string? code = string.IsNullOrWhiteSpace(patch.Code) ? null : patch.Code!.Trim();
+            if (code != null && type != null && XrefDoorEdits.CodeTaken(types, opening, code))
+            {
+                ed.WriteMessage($"\nTP-Arch: mã {code} đã là một kiểu cửa khác — chọn kiểu đó ở ô Kiểu, hoặc bấm Riêng rồi đặt mã.");
+                TPArch.UI.Feedback.Toasts.Warning($"Mã {code} đã có kiểu khác", group: "door.panel");
+                code = null; // như cửa xref: mã trùng kiểu khác thì không đổi
+            }
+
+            if (patch.Kind != null || code != null || patch.Width.HasValue || patch.Height.HasValue || patch.Sill.HasValue)
             {
                 if (type is null && opening.TypeId.Length > 0)
                 {
                     DoorPanelEdits.Leave(opening, types); // kiểu đã bị xóa khỏi bản vẽ → cửa riêng, không giữ mã kiểu treo
                 }
 
-                var shape = new PartnerOpeningPatch { Kind = patch.Kind, Width = patch.Width, Height = patch.Height, Sill = patch.Sill };
+                var shape = new PartnerOpeningPatch { Kind = patch.Kind, Code = code, Width = patch.Width, Height = patch.Height, Sill = patch.Sill };
                 XrefDoorEdit? values = DoorPanelEdits.Changes(opening, type, shape, types, settings);
                 if (values != null && type != null)
                 {
