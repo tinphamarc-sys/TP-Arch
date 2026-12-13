@@ -56,6 +56,9 @@ namespace TPArch.Module.Project.ViewModels
             GridSingleCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridSingle));
             LevelAxisCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelAxis));
             GridLibrary = new GridLibraryViewModel(_commands);
+            LevelSingleCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelSingle));
+            LevelScanCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelScan));
+            LevelLibrary = new LevelLibraryViewModel(_commands);
 
             _service.Changed += (sender, args) => OnServiceChanged();
             Reload(_service.GetCurrent());
@@ -167,6 +170,9 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Thẻ lưới người dùng đã ★ Lưu (thư viện cá nhân trên máy), sắp theo tên — bấm thẻ = đặt lưới đó.</summary>
         public GridLibraryViewModel GridLibrary { get; }
 
+        /// <summary>Cao độ đã lưu ★ (thẻ trên tab Trục &amp; Cos — 13/12, như lưới đã lưu).</summary>
+        public LevelLibraryViewModel LevelLibrary { get; }
+
         // ---------- 4. Khung nhìn & ký hiệu cos ----------
 
         public ObservableCollection<MarkerOption> Markers { get; } = new ObservableCollection<MarkerOption>();
@@ -236,8 +242,14 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Trục đơn: bấm điểm đầu → điểm cuối = một trục tự do (13/12).</summary>
         public ICommand GridSingleCommand { get; }
 
-        /// <summary>Trục cos: bấm 2 điểm, mỗi tầng một nét + ký hiệu cos (V4-4).</summary>
+        /// <summary>Vẽ cao độ: bảng gọn → bấm 2 điểm, mỗi tầng một nét + ký hiệu cos (V4-4, bảng gọn 13/12).</summary>
         public ICommand LevelAxisCommand { get; }
+
+        /// <summary>Cos đơn: bấm 2 điểm = một nét cos riêng (13/12).</summary>
+        public ICommand LevelSingleCommand { get; }
+
+        /// <summary>Quét cao độ từ nét CAD (chọn layer, xuyên block / xref — 13/12).</summary>
+        public ICommand LevelScanCommand { get; }
 
         /// <summary>Bản nháp: khung đã nạp (kèm ký hiệu cos đang chọn) + thông tin chung đang hiện trên tab.</summary>
         internal ProjectModel BuildModel()

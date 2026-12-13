@@ -28,9 +28,9 @@ namespace TPArch.Module.Project.Commands
         private const int ScanMaxDepth = 8;
 
         /// <summary>Layer nhớ lần trước còn có trong bản vẽ này (layer xref "XREF|TEN" chỉ có khi xref đang nạp).</summary>
-        private static List<string> RememberedScanLayers(Database db)
+        private static List<string> RememberedScanLayers(Database db, string key = ScanLayersKey)
         {
-            string saved = TPArch.UI.State.ToolState.GetString(ScanLayersKey, string.Empty);
+            string saved = TPArch.UI.State.ToolState.GetString(key, string.Empty);
             List<string> names = saved.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(n => n.Trim()).Where(n => n.Length > 0).ToList();
             if (names.Count == 0)
             {
@@ -48,11 +48,12 @@ namespace TPArch.Module.Project.Commands
         /// Bấm nét trục để lấy layer (nét trong block / xref → layer của chính nét đó; nét layer "0" → layer bản chèn chứa nó) tới khi Enter. X = bỏ hết (quét mọi layer).
         /// false = Esc.
         /// </summary>
-        private static bool AskScanLayers(Editor ed, Database db, List<string> layers)
+        /// <param name="what">Nét cần bấm — "nét trục" (Quét lưới) / "nét cao độ" (Quét cao độ, 13/12).</param>
+        private static bool AskScanLayers(Editor ed, Database db, List<string> layers, string what = "nét trục")
         {
             while (true)
             {
-                var options = new PromptNestedEntityOptions($"\nBấm nét trục để chọn layer ({GridScan.Describe(layers)}), Enter = quét") { AllowNone = true };
+                var options = new PromptNestedEntityOptions($"\nBấm {what} để chọn layer ({GridScan.Describe(layers)}), Enter = quét") { AllowNone = true };
                 options.Keywords.AddKey(KeywordAllLayers, "X", "Mọi layer"); // không dùng L / A: lời nhắc chọn đối tượng hiểu L = Last, A = Add
                 PromptNestedEntityResult picked = ed.GetNestedEntity(options);
                 if (picked.Status == PromptStatus.Keyword)

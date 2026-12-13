@@ -50,7 +50,7 @@ không có trục + dim trục.
 ```
  THANH ICON            NỘI DUNG
  ⌂ Dự án               Thông tin dự án (tùy chọn) · [Lưu template] [Nạp template] [Gốc]
- # Trục & Cos          [Vẽ lưới] [Quét lưới] · thẻ Lưới đã lưu (bấm thẻ → bấm điểm = vẽ) · [Bảng cao độ] [Trục cos MC/MĐ]
+ # Trục & Cos          [Vẽ lưới] [Trục đơn] [Quét lưới] · thẻ Lưới đã lưu · [Vẽ cao độ] [Cos đơn] [Quét cao độ] · thẻ Cao độ đã lưu · hình Bảng cao độ
  ✎ Vẽ                  SỬA ▾ (một hàng chung: F1 CHA1 TR1 EX1 O1 CO1 AR1 BR1 J1 X1 — mặc định đóng)
                        TƯỜNG  [Vẽ] [Từ nét] [Theo lưới]
                        CỬA    [Đặt] [Thư viện]
@@ -169,7 +169,7 @@ Người dùng chốt 06/12 (hỏi từng câu):
 | Quét lưới | Nút tab = `TPA_GRID_FROM_CURVES` có sẵn (13/12: chọn layer trước, xuyên block / xref — xem "Trục đơn, tỷ lệ lưới, quét lưới theo layer") |
 | Trục cos (V4-4) | `TPA_LEVEL_AXIS`: bấm điểm ±0.000 (trái) → đầu phải; gõ T trước điểm 1 chọn tầng ("1,3-5", Enter = tất cả, nhớ trên máy). Mỗi tầng một nét polyline + ký hiệu cos của tool (cùng block `LevelMark`) + tên. Chưa có tầng → tầng mặc định ⚙. Dữ liệu `tpa.levelaxis` trên nét, sổ `TPA_LEVEL_AXES` trong NOD, vân tay `levelaxis` |
 | Panel trục cos | Chọn MỘT nét trục cos → panel: Tên, Cos, **Đồng bộ \| Riêng**, icon Bảng cao độ. Đồng bộ: đổi tên / cos = đổi tầng trong Bảng cao độ (mọi trục cos Đồng bộ + bản vẽ cập nhật); Riêng: chỉ nét này dời. Bảng cao độ đổi cos → mọi trục cos Đồng bộ dời theo khi lưu bảng / ⟳ (`LevelAxes.FollowAll`). Tầng bị xóa → trục cos thành Riêng. COPY nét → bản chép thành trục cos mới (lần sửa đầu) |
-| Tab Trục & Cos | Lưới trục: [Vẽ lưới] (chính) · [Trục đơn] (13/12) · [Quét lưới] · LƯỚI ĐÃ LƯU. Cao độ: [Bảng cao độ] (chính, = bảng tầng cũ đổi tên) · [Trục cos] · tóm tắt + hình cao độ. Bỏ khối "Mặt bằng các tầng" + bảng lưới trên tab (sửa lưới = bấm trục) |
+| Tab Trục & Cos | Lưới trục: [Vẽ lưới] (chính) · [Trục đơn] (13/12) · [Quét lưới] · LƯỚI ĐÃ LƯU. Cao độ (13/12, như lưới trục): [Vẽ cao độ] (chính) · [Cos đơn] · [Quét cao độ] · CAO ĐỘ ĐÃ LƯU · BẢNG CAO ĐỘ (tóm tắt + hình — bấm hình = mở bảng; bỏ nút Bảng cao độ riêng). Bỏ khối "Mặt bằng các tầng" + bảng lưới trên tab (sửa lưới = bấm trục) |
 | Bỏ | `TPA_LEVEL_UP / _DOWN` (LT / XT) — `ShortcutSet` v9 xóa gõ tắt cũ; nút "Mặt bằng tầng" trên ribbon → "Vẽ lưới" + "Trục cos" |
 | Để chặng sau | Đối tác đổi tên trục của lưới Riêng vẫn ghi vào lưới chung (`GridPartnerApplier`); khớp đoạn thò theo dim tự động chỉ cho lưới chung; trục cos COPY chỉ theo Bảng cao độ sau lần sửa đầu; kéo grip khi có nhiều lưới Riêng chậm hơn (mỗi lưới một lần ghi) |
 
@@ -183,6 +183,26 @@ block, xref, trước khi quét sẽ pick để chọn layer trước, sau đó 
 | Tỷ lệ lưới | Mini panel lưới, lớp ngoài, hàng "Tỷ lệ" dưới Đoạn thò: ô chọn sửa được, sẵn 1/20 · 1/25 · 1/50 · 1/75 · 1/100 · 1/150 · 1/200 · 1/250 · 1/500, gõ "200", "1/200", "1:200" + Enter cũng được. Chỉ LƯỚI đang chọn đổi (`PlacedGrid.Scale` — bóng tên, nét đứt trục), một bước UNDO. Lưới MỚI (vẽ lưới, trục đơn, quét, lưới đã lưu) lấy tỷ lệ chọn lần trước trên máy (`grid.scale`), chưa chọn = **1/100**; lưới cũ chưa đặt tỷ lệ giữ tỷ lệ bản vẽ như trước. Core `GridScales` |
 | Quét lưới theo layer | Trước khi quét: "Bấm nét trục để chọn layer (…), Enter = quét" — bấm nét ở Model hoặc NÉT TRONG block / xref (layer của chính nét; nét layer "0" → layer bản chèn chứa nó), bấm nhiều lần = nhiều layer, `X Mọi layer` = bỏ hết; Enter ngay = dùng layer nhớ lần trước (còn trong bản vẽ). Quét chọn → chỉ nét trên layer đã chọn: nét ở Model + nét trong bản chèn được chọn (đọc lồng tới 8 cấp, xref đã nạp, toạ độ thật, chỉ nét chạm khung quét đã chọn bản chèn đó — bấm chọn bản chèn = cả bản chèn), bỏ vòng tròn kín bán kính < 1500 (bóng trục đối tác). Không chọn layer = như cũ (mọi layer, chỉ nét Model). Nét trong block / xref không bị hỏi xóa. Nhiều nét cùng dãy nhập vào lưới theo VỊ TRÍ (trái → phải, dưới → trên — `GridCurves.InOrder`), tên nối 7, 8, 9 chứ không chen thành 6a, 6aa. Core `GridScan` |
 | Để sau | Nét trục nhập vào lưới có sẵn lấy độ dài tự động theo các trục cắt (như quét lưới cũ), không giữ đúng độ dài nét gốc; hình tạm khi bấm trục đơn chỉ là đường kéo của AutoCAD (chưa có bóng tạm) |
+
+**Cao độ như lưới trục (13/12, người dùng: "đồng bộ bố trí giao diện và các nút chức năng vẽ nhanh và quét của cao độ giống như lưới trục" — hỏi 5 câu):**
+
+| Câu | Người dùng chọn |
+| --- | --- |
+| 1 Bố cục | 3 nút như lưới: [Vẽ cao độ] (chính) · [Cos đơn] · [Quét cao độ]; Bảng cao độ mở bằng bấm hình cao độ (bỏ nút riêng) |
+| 2 Vẽ cao độ | Bảng gọn (Cao tầng "3600 3x3300", Cos đầu, Tên đầu, hình xem trước) → Vẽ → bấm ±0.000 → đầu phải; tạo bộ cos **Riêng**, không đổi Bảng cao độ |
+| 3 Cos đơn | Bấm điểm đầu → điểm cuối = một trục cos Riêng; cos TỰ TÍNH theo bộ trục cos gần; xa mọi bộ → hỏi gõ cos (Enter = ±0.000); tên để trống |
+| 4 Quét cao độ | Như Quét lưới mới: bấm nét chọn layer, xuyên block / xref → quét chọn → mỗi nét ngang = một trục cos Riêng; LUÔN bấm nét ±0.000 (Enter = nét thấp nhất); không đọc chữ đối tác |
+| 5 Làm thêm | Ô Tỷ lệ trên panel trục cos (tỷ lệ phổ thông, mặc định 1/100, nhớ lần trước) + Cao độ đã lưu ★ (★ Lưu trên panel → thẻ trên tab, bấm thẻ = bấm 2 điểm; bảng Vẽ cao độ có Mẫu ★) |
+
+| Phần | Cách làm (AI chọn, ghi lại để AI sau theo) |
+| --- | --- |
+| Vẽ cao độ | `TPA_LEVEL_AXIS` mở `LevelQuickDialog` (Core `LevelQuick`): Mẫu = Nhập số / **Bảng cao độ** (trục Đồng bộ như cũ, ô số khóa, gõ T chọn tầng) / ★ đã lưu. Cao tầng gõ như khoảng lưới ("3600 3x3300"), tên tự đánh tiếp (`GridNameSequence`, tầng trên cùng "Mái"); số gõ nhớ `levels.quick.*`. Bộ mới lấy tỷ lệ nhớ `levels.scale` (chưa chọn = 1/100) |
+| Bộ cao độ | Core `LevelSets`: các trục cos cùng phương (UCS lúc vẽ), cùng "mốc 0" (Y − cos lệch ≤ 1 mm) và chồng / gần nhau theo phương ngang (tầm 2000 × tỷ lệ / 100) = MỘT bộ. Cos đơn tìm bộ trong tầm đứng 12000 rồi nội / ngoại suy cos (làm tròn 1 mm) |
+| Cos đơn | `TPA_LEVEL_SINGLE` (tab + ribbon): như LINE, lặp tới Enter / Esc. Nét đầu xa mọi bộ → hỏi cos; các nét sau cùng lệnh theo bộ đó |
+| Quét cao độ | `TPA_LEVEL_SCAN` (tab + ribbon): hỏi layer bằng `AskScanLayers` ("nét cao độ", nhớ `levels.scan.layers`), đọc lồng block / xref như quét lưới. Core `LevelScan`: nét ngang (lệch ≤ 1°, dài ≥ 300) theo UCS; cùng cao độ ±1 mm gộp một hàng khi các đoạn cách nhau ≤ 1000 (hai phần bản vẽ cạnh nhau cùng cao = hai hàng). Hàng đã có trục cos nằm trùng → bỏ. Xong hỏi xóa nét Model đã thành trục cos (như quét lưới) |
+| Tỷ lệ trục cos | Mini panel trục cos, hàng "Tỷ lệ" (như panel lưới, `GridScales`): đổi = cả BỘ của trục đang chọn (`LevelAxis.Scale`, 0 = tỷ lệ bản vẽ — trục cũ giữ như trước), một bước UNDO |
+| Cao độ đã lưu ★ | `TPA_LEVEL_SAVE` (★ trên panel trục cos) lưu cả bộ vào `%AppData%\TPArch\Levels\level-templates.json` (Core `PersonalLevelLibrary`) — dùng mọi bản vẽ. Tab: thẻ hình + tên + tóm tắt; bấm thẻ = `TPA_LEVEL_PLACE` (bấm ±0.000 → đầu phải, bộ Riêng); thùng rác = xóa khỏi thư viện |
+| Để sau | Cos đơn chưa có hình tạm ký hiệu cos (chỉ đường kéo AutoCAD); quét cao độ không đọc chữ cos của đối tác (tính từ nét ±0.000); bộ Riêng chưa có nút đưa ngược vào Bảng cao độ |
 
 
 **Ký hiệu trục cos hai đầu + gióng (06/12, câu V4-4b — nhánh `claude/truc-cos-ky-hieu`):**

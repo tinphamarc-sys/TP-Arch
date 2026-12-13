@@ -53,7 +53,7 @@ namespace TPArch.Module.Project.Services
             FixLayer(tr, db, context.Settings, line, axis);
             Segment2 segment = LineOf(line);
             string cos = LevelAxisRules.CosText(axis, context.Project.Levels);
-            double scale = context.Settings.DrawingScale > 0 ? context.Settings.DrawingScale : 100;
+            double scale = axis.ScaleOr(context.Settings.DrawingScale); // tỷ lệ riêng của trục (ô Tỷ lệ — 13/12), không đặt = tỷ lệ bản vẽ
             foreach (bool end in new[] { false, true })
             {
                 BlockReference? mark = Open(tr, db, axis.MarkAt(end)) as BlockReference;
@@ -371,7 +371,7 @@ namespace TPArch.Module.Project.Services
         /// <summary>Ký hiệu của trục đang chèn khác tỷ lệ bản vẽ (chỉ đọc — không mở ghi trục không đổi, AGENTS mục 33).</summary>
         private static bool WrongScale(Transaction tr, Database db, LevelAxis axis, ProjectSettings settings)
         {
-            double scale = settings.DrawingScale > 0 ? settings.DrawingScale : 100;
+            double scale = axis.ScaleOr(settings.DrawingScale);
             foreach (long handle in new[] { axis.StartMark, axis.EndMark })
             {
                 if (handle != 0 && db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased

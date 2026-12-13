@@ -8,6 +8,8 @@
 - Nút **Trục đơn** (tab Trục & Cos): bấm điểm đầu → điểm cuối là ra một trục; bấm gần lưới đang có thì trục vào lưới đó, tên tự đánh tiếp.
 - Mini panel lưới có ô **Tỷ lệ** (sẵn 1/50, 1/100, 1/200…, gõ được tỷ lệ khác); lưới mới mặc định 1/100.
 - **Quét lưới** bấm nét để chọn layer trục trước, rồi quét lấy được cả nét trục nằm trong block / xref (bỏ nét khác layer, bỏ vòng tròn bóng).
+- **Cao độ** làm như lưới trục: [Vẽ cao độ] (bảng gọn gõ "3600 3x3300" rồi bấm 2 điểm), [Cos đơn] (bấm 2 điểm, cos tự tính theo trục cos bên cạnh), [Quét cao độ] (chọn layer, quét nét ngang cả trong block / xref thành trục cos).
+- Mini panel trục cos có ô **Tỷ lệ** và nút ★ **Lưu**: cao độ đã lưu hiện thành thẻ trên tab, bấm thẻ rồi bấm 2 điểm là vẽ lại ở bản vẽ khác.
 
 ## 0.4.0 — 2026-12-11
 - **Bấm cửa** trên hình triển khai / mặt bằng xref: mini panel hiện ngay (trước khựng 1–2 giây trên file có nhiều bản chèn xref).
