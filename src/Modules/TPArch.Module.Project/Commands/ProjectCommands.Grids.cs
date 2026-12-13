@@ -293,9 +293,10 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>Hỏi xóa các nét CAD gốc đã thành trục (mặc định Không).</summary>
-        private static void OfferEraseCurves(Editor ed, Database db, IReadOnlyCollection<ObjectId> ids)
+        /// <param name="covered">Cái tool vừa vẽ đè lên nét gốc — "lưới mới" / "trục cos mới" (Quét cao độ, 13/12).</param>
+        private static void OfferEraseCurves(Editor ed, Database db, IReadOnlyCollection<ObjectId> ids, string covered = "lưới mới")
         {
-            if (ids.Count == 0 || AskYesNo(ed, "\nXóa các nét CAD gốc (lưới mới đã nằm đè lên)?", defaultYes: false) != true)
+            if (ids.Count == 0 || AskYesNo(ed, $"\nXóa các nét CAD gốc ({covered} đã nằm đè lên)?", defaultYes: false) != true)
             {
                 return;
             }

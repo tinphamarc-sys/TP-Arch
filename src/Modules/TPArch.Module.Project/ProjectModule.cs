@@ -174,8 +174,14 @@ namespace TPArch.Module.Project
                 "Công trình", "Trục đơn", ProjectCommandNames.GridSingle,
                 "Bấm điểm đầu → điểm cuối = một trục tự do; gần lưới thì vào lưới đó"));
             host.AddRibbonButton(new RibbonButtonRegistration(
-                "Công trình", "Trục cos", ProjectCommandNames.LevelAxis,
-                "Bấm điểm ±0.000 rồi đầu phải → mỗi tầng một nét + ký hiệu cos"));
+                "Công trình", "Vẽ cao độ", ProjectCommandNames.LevelAxis,
+                "Cao tầng (hoặc Bảng cao độ / cao độ đã lưu) → bấm ±0.000 rồi đầu phải → mỗi tầng một nét + ký hiệu cos"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Cos đơn", ProjectCommandNames.LevelSingle,
+                "Bấm điểm đầu → điểm cuối = một nét cos; gần trục cos có sẵn thì cos tự tính"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Quét cao độ", ProjectCommandNames.LevelScan,
+                "Bấm nét để chọn layer (kể cả trong block / xref) → quét nét ngang → bấm nét ±0.000 → trục cos"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Ghi cos", ProjectCommandNames.LevelMark, "Ký hiệu cos gắn tầng — đổi cos tầng là chữ đổi theo"));
             host.AddRibbonButton(new RibbonButtonRegistration(

@@ -28,6 +28,7 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
       <TextBlock Grid.Row="0" Text="Mẫu" Style="{StaticResource Lbl}" />
@@ -76,13 +77,27 @@
         <CheckBox Content="{Binding SecondSide}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding SecondMark}" Focusable="False"
                   VerticalAlignment="Center" Margin="12,0,0,0" />
       </StackPanel>
+
+      <!-- Tỷ lệ (13/12, như lưới): tỷ lệ phổ thông sẵn trong danh sách, gõ được tỷ lệ khác; cả bộ trục cos này; bộ mới lấy tỷ lệ chọn lần trước (chưa chọn = 1/100) -->
+      <TextBlock Grid.Row="4" Text="Tỷ lệ" Style="{StaticResource Lbl}" />
+      <ComboBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Margin="0,0,0,6" IsEditable="True" IsTextSearchEnabled="False"
+                ItemsSource="{Binding ScaleChoices}" Text="{Binding ScaleText, UpdateSourceTrigger=PropertyChanged}"
+                DropDownClosed="OnScaleDropDownClosed" LostKeyboardFocus="OnScaleLostFocus" ToolTip="Cỡ ký hiệu cos theo tỷ lệ — cả bộ trục cos này. Gõ số rồi Enter">
+        <ComboBox.InputBindings>
+          <KeyBinding Key="Enter" Command="{Binding CommitScaleCommand}" />
+        </ComboBox.InputBindings>
+      </ComboBox>
     </Grid>
 
-    <!-- Đồng bộ = theo Bảng cao độ (sửa ở đây = sửa tầng, mọi nơi đổi); Riêng = chỉ nét này -->
+    <!-- Đồng bộ = theo Bảng cao độ (sửa ở đây = sửa tầng, mọi nơi đổi); Riêng = chỉ nét này. ★ Lưu = bộ trục cos này thành thẻ trên tab (13/12, như lưới) -->
     <DockPanel Margin="84,0,0,0">
       <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding LevelsCommand}" Focusable="False" ToolTip="Bảng cao độ"
-              Margin="6,0,0,0">
+              Margin="4,0,0,0">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Table}" />
+      </Button>
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding SaveCommand}" Focusable="False" ToolTip="★ Lưu bộ cao độ"
+              Margin="6,0,0,0">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Save}" />
       </Button>
       <Border Style="{StaticResource Tpa.SegmentBar}">
         <UniformGrid Columns="2">
