@@ -105,12 +105,12 @@ namespace TPArch.Module.Walls.Commands
         }
 
         /// <summary>Cửa tự do theo các kiểu vừa đổi (bảng kiểu cửa) → áp kiểu + vẽ lại hình trong block (giữ chỗ). Trả số cửa đã vẽ lại.</summary>
-        private static int UpdateFreeDoors(Transaction tr, Database db, WallRenderer renderer, IReadOnlyCollection<DoorType> changed)
+        private static int UpdateFreeDoors(Transaction tr, Database db, WallRenderer renderer, IReadOnlyCollection<DoorType> changed, ObjectId skip = default)
         {
             int count = 0;
             foreach ((ObjectId id, FreeDoor door) in FreeDoorEntities.All(tr, db))
             {
-                DoorType? type = changed.FirstOrDefault(t => t.Id == door.Opening.TypeId);
+                DoorType? type = id == skip ? null : changed.FirstOrDefault(t => t.Id == door.Opening.TypeId); // skip: cửa tự do đang sửa — người gọi tự vẽ
                 if (type is null || !DoorTypeRules.ApplyTo(type, door.Opening, 0))
                 {
                     continue;

@@ -35,6 +35,11 @@ Sửa: `RoomPose` dời tag TRONG phòng chỉ đổi điểm tag (Core `RoomRul
 Kết quả: đồng bộ phòng 2–31 ms, xét 2 bộ ~96 ms, không vẽ lại. Mặt cắt C: nét thấy thừa ở mép cột C600×200 (cột bằng mặt tường) → Core `RoomDeployRules.SnapToFaces`
 (cạnh cột lệch mặt lõi tường ≤ 30 mm dời về mặt tường, chỉ hình cắt) + `FlushEdge` (mép đứng cột / dầm chỉ vẽ khi bậc > `SeenStepSlack` 30 mm; tường thấp không che);
 `SeenEdge` của tường cũng 5 → 30 mm. Thử: mặt cắt C còn 3 nét thấy đúng (hộp gen 500, tường 100). Chờ thử F 1667–1670. PR #104 (F 1652–1660) và #103 (F 1650–1651) vẫn chờ thử.
+**(11/12): MINI PANEL CỬA DÙNG CHUNG** (nhánh `claude/panel-cua-chung`, nền main 0.4.0). Người dùng 2 ảnh (panel cửa D4 trong file, panel cửa xref D305 ở file
+tổng): "2 minitab này từ giờ giống nhau, sửa hoặc nâng cấp thì tự đồng bộ", kích thước gọn "2 ô một hàng", icon xếp ngang một hàng, thiết lập = bánh răng, icon ô mẫu dọc dưới
+thùng rác. Làm: MỘT view `TPArch.UI.QuickPanel.DoorPanel` + `DoorPanelModel` cho cả cửa tool (Tường) lẫn cửa xref / nền đối tác (Dự án); Core `DoorPanelEdits` (luật cửa xref)
++ lệnh `WallCommands.DoorShape`: cửa trong file sửa Loại / Rộng / Cao / Bậu, Đồng bộ = sửa kiểu (mọi cửa cùng kiểu), Riêng = chỉ cửa này. Test 2189, build 2021 + 2025.
+**CHƯA kiểm** trong AutoCAD → F 1652–1660. Spec `walls/door-types.md` mục cuối. PR #103 (trục Giảm dần + dim ảo trục phụ) vẫn chờ thử F 1650–1651.
 **(11/12): MINI PANEL TRỤC — Ô "GIẢM DẦN"** (nhánh `claude/truc-giam-dan`, nền main 0.4.0). Người dùng (ảnh panel Trục A): "bên cạnh tên trục thêm nút kiểm … đánh lại
 chữ và số giảm dần, A-Z => Z-A … chỉ đổi nội dung bên trong bóng, không ảnh hưởng kích thước lưới trục". Làm: Core `GridAxisEdits.IsDescending` / `SetDescending` (đảo tên cả
 nhóm khi thứ tự khác ô — số so theo giá trị, chữ theo bảng chữ trục; trục phụ "2a" đổi phần đầu theo tên mới của trục gốc; id / khoảng / đầu trục giữ nguyên), `GridAxisInfo.Descending`;

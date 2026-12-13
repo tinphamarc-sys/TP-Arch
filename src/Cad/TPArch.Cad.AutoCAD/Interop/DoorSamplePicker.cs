@@ -22,6 +22,7 @@ namespace TPArch.Cad.AutoCAD.Interop
         public static DoorSample? Pick(Editor ed, string view)
         {
             PromptSelectionResult picked;
+            ObjectId[] before = new ObjectId[0]; // vùng chọn sẵn lúc vào lệnh (cửa đang sửa) — trả lại khi thôi quét
             Vector2? hinge = null;
             bool dynamicMode = false; // mặc định quét nét thường (người dùng 30/11); D trên dòng lệnh = lấy block động
             string plainHint = $"Quét chọn nét mẫu {Label(view)}, Enter xong";
@@ -43,9 +44,15 @@ namespace TPArch.Cad.AutoCAD.Interop
 
                 options.MessageForAdding = $"\nQuét chọn nét mẫu {Label(view)} của cửa" + (view == DoorViewKind.Plan ? " (chữ, dim bỏ qua)" : " (dim bỏ qua)")
                     + (view != DoorViewKind.Plan ? " " + options.Keywords.GetDisplayString(true) : string.Empty);
+                // Lệnh gọi có UsePickSet (giữ cửa đang sửa): bỏ vùng chọn sẵn trước khi quét — không thì GetSelection lấy luôn block cửa đang chọn làm mẫu, không cho quét
+                // (người dùng 11/12: "bấm vào mặt đứng thì tool tự lấy cái cửa mặt bằng đưa vào mặt đứng luôn"). Lệnh tự chọn lại cửa khi xong.
+                PromptSelectionResult implied = ed.SelectImplied();
+                before = implied.Status == PromptStatus.OK && implied.Value != null ? implied.Value.GetObjectIds() : new ObjectId[0];
+                ed.SetImpliedSelection(new ObjectId[0]);
                 picked = ed.GetSelection(options);
                 if (picked.Status != PromptStatus.OK || picked.Value.Count == 0)
                 {
+                    Restore(ed, before); // Esc: cửa đang sửa vẫn được chọn như trước
                     return null;
                 }
 
@@ -55,6 +62,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                     PromptPointResult point = ed.GetPoint(new PromptPointOptions("\nBấm gần góc bản lề, phía cửa mở"));
                     if (point.Status != PromptStatus.OK)
                     {
+                        Restore(ed, before);
                         return null;
                     }
 
@@ -69,6 +77,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             if (sample is null || sample.Width < 1 || (view != DoorViewKind.Plan && sample.Height < 1))
             {
                 ed.WriteMessage("\nTP-Arch: không đọc được nét mẫu (cần đường / polyline / cung / hatch).");
+                Restore(ed, before);
                 return null;
             }
 
@@ -95,6 +104,24 @@ namespace TPArch.Cad.AutoCAD.Interop
         }
 
         /// <summary>Vùng chọn chỉ có MỘT nét / hatch / bản chèn và đó là bản chèn block động → mã của nó; khác → null.</summary>
+        /// <summary>Chọn lại vùng chọn lúc vào lệnh (cửa đang sửa) khi thôi quét mẫu — mini panel giữ đúng cửa.</summary>
+        private static void Restore(Editor ed, ObjectId[] ids)
+        {
+            if (ids.Length == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                ed.SetImpliedSelection(ids.Where(id => !id.IsErased).ToArray());
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                // Không chọn lại được: người dùng bấm lại cửa.
+            }
+        }
+
         private static ObjectId? SingleDynamic(Database db, IEnumerable<ObjectId> ids) => db.Run(tr =>
         {
             var drawn = new List<Entity>();

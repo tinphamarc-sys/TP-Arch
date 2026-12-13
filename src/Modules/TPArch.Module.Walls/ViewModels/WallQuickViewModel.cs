@@ -8,6 +8,7 @@ using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.Services;
 using TPArch.UI.Mvvm;
+using TPArch.UI.QuickPanel;
 
 namespace TPArch.Module.Walls.ViewModels
 {

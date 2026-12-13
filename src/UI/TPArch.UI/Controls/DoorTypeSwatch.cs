@@ -5,7 +5,7 @@ using System.Windows.Media;
 using TPArch.Core.Geometry;
 using TPArch.Core.Walls;
 
-namespace TPArch.Module.Walls.Views
+namespace TPArch.UI.Controls
 {
     /// <summary>
     /// Ký hiệu cửa THU NHỎ cho danh sách kiểu cửa (góp ý 28/10: tab Cửa theo cách tab Tường — nhìn hình phân biệt nhanh hơn đọc chữ): một đoạn tường có

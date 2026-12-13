@@ -57,6 +57,11 @@ namespace TPArch.Module.Walls.Services
             {
                 _handles = _handles.Select(h => h == old ? fresh : h).Distinct().ToList();
             }
+
+            if (old != fresh && !OpeningFree && OpeningWallHandle == old)
+            {
+                OpeningWallHandle = fresh; // cửa đang sửa nằm trên tường vừa đổi handle (mini panel cửa nạp lại đúng tường — 11/12)
+            }
         }
 
         // ------------------------------------------------------------------ Cửa (spec opening.md)
