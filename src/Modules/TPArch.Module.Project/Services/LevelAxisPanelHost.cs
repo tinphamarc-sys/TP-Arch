@@ -23,6 +23,7 @@ namespace TPArch.Module.Project.Services
         private readonly List<LevelAxisPatch> _pending = new List<LevelAxisPatch>();
         private QuickPanelWindow? _window;
         private bool _sent;
+        private long _target;
 
         public LevelAxisPanelHost(ICommandSender commands)
         {
@@ -30,6 +31,15 @@ namespace TPArch.Module.Project.Services
             _viewModel.Changed += OnChanged;
             _viewModel.FocusDrawingRequested += (sender, args) => QuickPanelWindow.FocusDrawing();
             _viewModel.LevelsRequested += (sender, args) => _commands.Send(ProjectCommandNames.LevelsForm);
+            _viewModel.SaveRequested += (sender, args) =>
+            {
+                if (IsEditing)
+                {
+                    _target = Anchor; // lệnh ★ Lưu lấy bộ của nét đang chọn (TakeTarget)
+                    _commands.Send(ProjectCommandNames.LevelSave);
+                    QuickPanelWindow.FocusDrawing();
+                }
+            };
             QuickPanelWindow.AnyShown += OnAnyShown;
         }
 
@@ -39,6 +49,14 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>Handle nét trục cos đang sửa.</summary>
         public long Anchor { get; private set; }
+
+        /// <summary>Nét trục cos cho lệnh vừa gửi từ panel (★ Lưu) — lệnh lấy một lần.</summary>
+        public long TakeTarget()
+        {
+            long target = _target;
+            _target = 0;
+            return target;
+        }
 
         public List<LevelAxisPatch> TakePending()
         {

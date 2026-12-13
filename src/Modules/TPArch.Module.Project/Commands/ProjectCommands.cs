@@ -288,6 +288,7 @@ namespace TPArch.Module.Project.Commands
         {
             Database db = doc.Database;
             placed.Own = true;
+            placed.Scale = GridScales.ForNew(placed.Scale, TPArch.UI.State.ToolState.GetNumber(ViewModels.GridAxisQuickViewModel.ScaleKey, 0)); // 13/12: tỷ lệ chọn lần trước, chưa chọn = 1/100
             return db.Run(tr =>
             {
                 var renderer = new GridRenderer(tr, db, settings);
