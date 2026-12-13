@@ -36,6 +36,9 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Cấu kiện đi theo lưới; null = không đổi.</summary>
         public bool? FollowComponents { get; set; }
 
+        /// <summary>Tỷ lệ của lưới chứa trục (mẫu số, 100 = 1/100 — 13/12); null = không đổi. Chỉ lưới này (<see cref="PlacedGrid.Scale"/>).</summary>
+        public double? Scale { get; set; }
+
         /// <summary>Bật / tắt bóng đầu <see cref="BubbleAtEnd"/> (null = không đổi) — mọi đầu cùng phía, hoặc chỉ trục này khi bóng Riêng (<see cref="GridBubbles.SetSide"/>).</summary>
         public bool? BubbleShow { get; set; }
 
@@ -94,6 +97,9 @@ namespace TPArch.Module.Project.ViewModels
 
         public bool FollowComponents { get; set; }
 
+        /// <summary>Tỷ lệ đang dùng của lưới (mẫu số; lưới cũ chưa đặt = tỷ lệ bản vẽ).</summary>
+        public double Scale { get; set; } = GridScales.Default;
+
         /// <summary>Tóm tắt lưới ("Dọc 1–5 · Ngang A–D").</summary>
         public string Summary { get; set; } = string.Empty;
     }
@@ -128,15 +134,21 @@ namespace TPArch.Module.Project.ViewModels
         private string _overhangCommitted = string.Empty;
         private bool _follow;
         private string _gridSummary = string.Empty;
+        private string _scale = GridScales.Text(GridScales.Default);
+        private string _scaleCommitted = GridScales.Text(GridScales.Default);
 
         /// <summary>Khóa ToolState của "Cả dãy" (nhớ trên máy — AGENTS mục 22).</summary>
         public const string ChainKey = "grid.axis.chain";
+
+        /// <summary>Khóa ToolState của tỷ lệ chọn lần trước — lưới mới lấy tỷ lệ này (chưa chọn = 1/100, 13/12).</summary>
+        public const string ScaleKey = "grid.scale";
 
         public GridAxisQuickViewModel()
         {
             CommitNameCommand = new RelayCommand(CommitName);
             CommitGapCommand = new RelayCommand(CommitGap);
             CommitOverhangCommand = new RelayCommand(CommitOverhang);
+            CommitScaleCommand = new RelayCommand(CommitScale);
             AutoEndsCommand = new RelayCommand(() => Raise(new GridAxisPatch { AutoEnds = true }), () => _manualEnds);
             AddSubCommand = new RelayCommand(() => Raise(new GridAxisPatch { AddSub = true }));
             DeleteCommand = new RelayCommand(() => Raise(new GridAxisPatch { Delete = true }));
@@ -282,6 +294,18 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand CommitOverhangCommand { get; }
 
+        /// <summary>Tỷ lệ hiện sẵn (gõ tay được tỷ lệ khác).</summary>
+        public IReadOnlyList<string> ScaleChoices { get; } = GridScales.Common.Select(GridScales.Text).ToList();
+
+        /// <summary>Ô tỷ lệ lưới ("1/100"; gõ "200", "1:75"… rồi Enter).</summary>
+        public string ScaleText
+        {
+            get => _scale;
+            set => SetProperty(ref _scale, value ?? string.Empty);
+        }
+
+        public ICommand CommitScaleCommand { get; }
+
         public ICommand SaveCommand { get; }
 
         public ICommand FullTableCommand { get; }
@@ -371,6 +395,7 @@ namespace TPArch.Module.Project.ViewModels
                 IsOwn = grid.Own;
                 Overhang = _overhangCommitted = grid.Overhang.ToString("0.###", CultureInfo.InvariantCulture);
                 FollowComponents = grid.FollowComponents;
+                ScaleText = _scaleCommitted = GridScales.Text(grid.Scale > 0 ? grid.Scale : GridScales.Default);
                 GridSummary = grid.Summary;
                 OnPropertyChanged(nameof(Chain));
                 Name = _nameCommitted = info.Name;
@@ -452,6 +477,27 @@ namespace TPArch.Module.Project.ViewModels
 
             _overhangCommitted = Overhang.Trim();
             Raise(new GridAxisPatch { Overhang = value });
+        }
+
+        /// <summary>Chọn / gõ tỷ lệ → chỉ lưới này đổi; nhớ trên máy cho lưới mới (AGENTS mục 22). Gõ sai → trả số cũ.</summary>
+        private void CommitScale()
+        {
+            if (!(GridScales.Parse(ScaleText) is double value))
+            {
+                ScaleText = _scaleCommitted;
+                return;
+            }
+
+            string text = GridScales.Text(value);
+            ScaleText = text;
+            if (text == _scaleCommitted)
+            {
+                return;
+            }
+
+            _scaleCommitted = text;
+            ToolState.SetNumber(ScaleKey, value);
+            Raise(new GridAxisPatch { Scale = value });
         }
 
         private void Raise(GridAxisPatch patch) => Changed?.Invoke(this, patch);

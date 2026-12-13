@@ -12,6 +12,7 @@ using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Module.Project.Services;
 using TPArch.Module.Project.ViewModels;
+using TPArch.Module.Project.Views;
 using TPArch.UI.Feedback;
 using TPArch.UI.State;
 
@@ -25,85 +26,161 @@ namespace TPArch.Module.Project.Commands
     {
         private const string LevelAxisPickKey = "levels.axis.pick";
 
+        /// <summary>
+        /// Vẽ cao độ (13/12 — như Vẽ lưới): bảng gọn (Mẫu · Cao tầng · Cos đầu · Tên đầu) → bấm ±0.000 → đầu phải. Nhập số / mẫu ★ = bộ trục cos RIÊNG (không đổi Bảng cao độ);
+        /// mẫu "Bảng cao độ" = mỗi tầng một trục Đồng bộ như nút Trục cos trước đây (phím T chọn tầng).
+        /// </summary>
         [CommandMethod(ProjectCommandNames.LevelAxis)]
         public void LevelAxis()
         {
-            Run("vẽ trục cos", (doc, ed, service) =>
+            Run("vẽ cao độ", (doc, ed, service) =>
             {
                 ProjectModel project = service.GetCurrent();
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 bool hasLevels = project.Levels.Count > 0;
-                List<BuildingLevel> all = ProjectRules.Sorted(ProjectRules.EffectiveLevels(project.Levels, settings.Levels));
-                List<BuildingLevel> chosen = all;
-                Point3d first;
-                while (true)
-                {
-                    string which = chosen.Count == all.Count ? "mọi tầng" : $"{chosen.Count} tầng";
-                    var options = new PromptPointOptions($"\nĐiểm cos ±0.000 — đầu trái ({which})") { AllowNone = false, AppendKeywordsToMessage = true };
-                    options.Keywords.AddKey("Levels", "T", "Chọn tầng");
-                    PromptPointResult result = ed.GetPoint(options);
-                    if (result.Status == PromptStatus.Keyword)
-                    {
-                        (bool cancelled, List<BuildingLevel>? picked) = PickLevels(ed, all);
-                        if (cancelled)
-                        {
-                            return; // Esc như AutoCAD: hủy cả lệnh
-                        }
-
-                        if (picked != null)
-                        {
-                            chosen = picked;
-                        }
-
-                        continue;
-                    }
-
-                    if (result.Status != PromptStatus.OK)
-                    {
-                        return;
-                    }
-
-                    first = result.Value;
-                    break;
-                }
-
-                var second = new PromptPointOptions("\nĐầu phải") { UseBasePoint = true, BasePoint = first };
-                PromptPointResult end = ed.GetPoint(second);
-                if (end.Status != PromptStatus.OK)
+                List<BuildingLevel> table = ProjectRules.Sorted(ProjectRules.EffectiveLevels(project.Levels, settings.Levels));
+                var viewModel = new LevelQuickViewModel(table, hasLevels);
+                var dialog = new LevelQuickDialog(viewModel);
+                if (Autodesk.AutoCAD.ApplicationServices.Application.ShowModalWindow(dialog) != true || dialog.Result is null)
                 {
                     return;
                 }
 
-                Matrix3d ucs = ed.CurrentUserCoordinateSystem;
-                double angle = UcsAngle(ed);
-                double textHeight = SettingsRules.TextHeight(settings);
-                List<LevelAxisDraft> drafts = LevelAxisRules.Layout(chosen, new Vector2(first.X, first.Y), end.Value.X, textHeight);
-                foreach (LevelAxisDraft draft in drafts)
+                DrawLevelSet(doc, ed, settings, project, dialog.Result, viewModel.IsSynced, viewModel.SavedLabel);
+            });
+        }
+
+        /// <summary>Thẻ cao độ đã lưu ★ trên tab → bấm ±0.000 → đầu phải → bộ trục cos Riêng theo mẫu (gõ lệnh trần → hỏi tên mẫu).</summary>
+        [CommandMethod(ProjectCommandNames.LevelPlace)]
+        public void LevelPlace()
+        {
+            Run("đặt cao độ đã lưu", (doc, ed, service) =>
+            {
+                PersonalLevelLibrary library = FileLevelTemplateStore.Default.Load();
+                string? name = PendingLevelTemplate;
+                PendingLevelTemplate = null;
+                if (string.IsNullOrWhiteSpace(name))
                 {
-                    draft.Axis.Angle = angle;
-                    if (!hasLevels)
+                    if (library.Templates.Count == 0)
                     {
-                        draft.Axis.LevelId = string.Empty; // tầng mặc định ⚙ chưa có trong dữ liệu → cos riêng (vẽ trước, định nghĩa sau — ADR-0025)
+                        ed.WriteMessage("\nTP-Arch: chưa có cao độ đã lưu — bấm một trục cos, ★ Lưu trên mini panel.");
+                        return;
                     }
 
-                    draft.Line = new Segment2(ToWorld(draft.Line.Start, first.Z, ucs), ToWorld(draft.Line.End, first.Z, ucs));
+                    var ask = new PromptStringOptions($"\nTên cao độ đã lưu <{library.Templates[0].Name}>: ") { AllowSpaces = true };
+                    PromptResult typed = ed.GetString(ask);
+                    if (typed.Status != PromptStatus.OK)
+                    {
+                        return;
+                    }
+
+                    name = string.IsNullOrWhiteSpace(typed.StringResult) ? library.Templates[0].Name : typed.StringResult.Trim();
                 }
 
-                Database db = doc.Database;
-                db.Run(tr =>
+                if (!(library.Find(name!) is PersonalLevelTemplate template))
                 {
-                    var context = new LevelAxisContext(settings, project, LevelMarkSharing.LookForNewAxes(tr, db, out bool seeded)); // chưa lưu thiết lập → mẫu của bộ triển khai (07/12)
-                    List<ObjectId> ids = drafts.Select(d => LevelAxes.Create(tr, db, context, d)).ToList();
-                    LevelAxes.Register(tr, db, ids);
-                    if (seeded || context.LookChanged)
-                    {
-                        LevelAxes.WriteLook(tr, db, context.Look);
-                    }
-                });
+                    ed.WriteMessage($"\nTP-Arch: không có cao độ đã lưu tên \"{name}\".");
+                    return;
+                }
 
-                string what = $"{drafts.Count} trục cos" + (hasLevels ? string.Empty : " (tầng mặc định ⚙ — cos riêng)");
-                ed.WriteMessage($"\nTP-Arch: đã vẽ {what}. Bấm một nét để sửa tên / cos, ký hiệu hai đầu, khóa gióng.");
-                Toasts.Success("Đã vẽ " + what);
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                List<BuildingLevel> levels = template.Levels.Select(l => new BuildingLevel { Id = string.Empty, Name = l.Name, Elevation = l.Elevation }).ToList();
+                DrawLevelSet(doc, ed, settings, service.GetCurrent(), levels, synced: false, PersonalLevelLibrary.Marker + template.Name);
+            });
+        }
+
+        /// <summary>Mẫu ★ thẻ trên tab vừa bấm — lệnh <see cref="LevelPlace"/> lấy một lần.</summary>
+        internal static string? PendingLevelTemplate { get; set; }
+
+        /// <summary>
+        /// Bấm ±0.000 (đầu trái) → đầu phải → mỗi tầng một trục cos. <paramref name="synced"/>: tầng của Bảng cao độ (Đồng bộ, phím T chọn tầng); ngược lại bộ Riêng (mã tầng rỗng).
+        /// Tỷ lệ ký hiệu = tỷ lệ chọn lần trước trên máy (<see cref="LevelAxisQuickViewModel.ScaleKey"/>), chưa chọn = 1/100.
+        /// </summary>
+        private static void DrawLevelSet(Document doc, Editor ed, ProjectSettings settings, ProjectModel project, List<BuildingLevel> levels, bool synced, string? label)
+        {
+            List<BuildingLevel> all = ProjectRules.Sorted(levels);
+            List<BuildingLevel> chosen = all;
+            Point3d first;
+            while (true)
+            {
+                string which = chosen.Count == all.Count ? "mọi tầng" : $"{chosen.Count} tầng";
+                var options = new PromptPointOptions($"\nĐiểm cos ±0.000 — đầu trái ({which})") { AllowNone = false, AppendKeywordsToMessage = true };
+                if (synced)
+                {
+                    options.Keywords.AddKey("Levels", "T", "Chọn tầng");
+                }
+
+                PromptPointResult result = ed.GetPoint(options);
+                if (result.Status == PromptStatus.Keyword)
+                {
+                    (bool cancelled, List<BuildingLevel>? picked) = PickLevels(ed, all);
+                    if (cancelled)
+                    {
+                        return; // Esc như AutoCAD: hủy cả lệnh
+                    }
+
+                    if (picked != null)
+                    {
+                        chosen = picked;
+                    }
+
+                    continue;
+                }
+
+                if (result.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                first = result.Value;
+                break;
+            }
+
+            var second = new PromptPointOptions("\nĐầu phải") { UseBasePoint = true, BasePoint = first };
+            PromptPointResult end = ed.GetPoint(second);
+            if (end.Status != PromptStatus.OK)
+            {
+                return;
+            }
+
+            Matrix3d ucs = ed.CurrentUserCoordinateSystem;
+            double angle = UcsAngle(ed);
+            double textHeight = SettingsRules.TextHeight(settings);
+            double scale = TPArch.Core.Grids.GridScales.ForNew(0, ToolState.GetNumber(LevelAxisQuickViewModel.ScaleKey, 0));
+            List<LevelAxisDraft> drafts = LevelAxisRules.Layout(chosen, new Vector2(first.X, first.Y), end.Value.X, textHeight);
+            foreach (LevelAxisDraft draft in drafts)
+            {
+                draft.Axis.Angle = angle;
+                draft.Axis.Scale = scale;
+                if (!synced)
+                {
+                    draft.Axis.LevelId = string.Empty; // bộ Riêng (Nhập số / ★) hoặc tầng mặc định ⚙ chưa có trong dữ liệu (vẽ trước, định nghĩa sau — ADR-0025)
+                }
+
+                draft.Line = new Segment2(ToWorld(draft.Line.Start, first.Z, ucs), ToWorld(draft.Line.End, first.Z, ucs));
+            }
+
+            ProjectRuntime.GroupEdit?.OpenWorkingLevel(); // block tầng đang vẽ đã đóng → tự mở (như Vẽ lưới) — chỉ khi đã bấm đủ điểm
+            CreateLevelAxes(doc.Database, settings, project, drafts);
+            string what = $"{drafts.Count} trục cos" + (synced ? " theo Bảng cao độ" : " riêng") + (label is null ? string.Empty : $" ({label})");
+            ed.WriteMessage($"\nTP-Arch: đã vẽ {what}. Bấm một nét để sửa tên / cos, tỷ lệ, ★ Lưu.");
+            Toasts.Success("Đã vẽ " + what);
+        }
+
+        /// <summary>Ghi các trục cos (một giao dịch, một bước UNDO) + sổ trục cos; mẫu ký hiệu lấy theo bộ triển khai nếu bản vẽ chưa lưu (07/12). Trả mã các nét.</summary>
+        private static List<ObjectId> CreateLevelAxes(Database db, ProjectSettings settings, ProjectModel project, IReadOnlyList<LevelAxisDraft> drafts)
+        {
+            return db.Run(tr =>
+            {
+                var context = new LevelAxisContext(settings, project, LevelMarkSharing.LookForNewAxes(tr, db, out bool seeded));
+                List<ObjectId> ids = drafts.Select(d => LevelAxes.Create(tr, db, context, d)).ToList();
+                LevelAxes.Register(tr, db, ids);
+                if (seeded || context.LookChanged)
+                {
+                    LevelAxes.WriteLook(tr, db, context.Look);
+                }
+
+                return ids;
             });
         }
 
@@ -211,6 +288,25 @@ namespace TPArch.Module.Project.Commands
                             {
                                 LevelAxes.Shift(tr, db, context, id, axis, cos - axis.Cos, null);
                             }
+                        }
+                        else if (patch.Scale is double scale)
+                        {
+                            // Tỷ lệ (13/12, như lưới): cả BỘ trục cos chứa nét này (cùng ±0.000, cùng cột) — ký hiệu đổi cỡ, nét không dời.
+                            int count = 0;
+                            foreach ((ObjectId memberId, LevelAxis member) in SetOf(tr, db, id, axis, settings.DrawingScale))
+                            {
+                                LevelAxis target = memberId == id ? axis : member;
+                                if (memberId != id && target.Legacy)
+                                {
+                                    LevelAxes.Convert(tr, db, context, memberId, target);
+                                }
+
+                                target.Scale = scale;
+                                LevelAxes.RefreshMarks(tr, db, context, (Polyline)tr.GetObject(memberId, OpenMode.ForWrite, false, true), target, keepUserErased: true);
+                                count++;
+                            }
+
+                            done = $"Tỷ lệ {TPArch.Core.Grids.GridScales.Text(scale)} — {count} trục cos";
                         }
                         else if (patch.Template != null)
                         {
@@ -441,6 +537,7 @@ namespace TPArch.Module.Project.Commands
                 Marks = LevelAxisMarks.State(axis, look, line),
                 StartFree = axis.StartFree,
                 EndFree = axis.EndFree,
+                Scale = axis.ScaleOr(ProjectRuntime.Settings?.GetCurrent()?.DrawingScale ?? 0),
             };
         }
 

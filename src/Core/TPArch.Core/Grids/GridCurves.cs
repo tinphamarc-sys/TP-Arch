@@ -91,6 +91,33 @@ namespace TPArch.Core.Grids
         }
 
         /// <summary>
+        /// Thứ tự nhập nét vào lưới (13/12): nét thẳng gom theo phương (làm tròn 1°, toạ độ của lưới), trong mỗi phương theo vị trí — nét gần đứng trái → phải, nét gần ngang dưới →
+        /// trên — để nhiều nét cùng dãy nối tiếp tên (7, 8, 9) thay vì chen giữa nhau thành trục phụ; cung đi sau, giữ thứ tự cũ.
+        /// </summary>
+        public static List<Curve2> InOrder(IEnumerable<Curve2> curves, PlacedGrid placement)
+        {
+            if (placement is null)
+            {
+                throw new ArgumentNullException(nameof(placement));
+            }
+
+            return (curves ?? Array.Empty<Curve2>()).Where(c => c != null).Select((c, i) =>
+            {
+                if (c.IsArc)
+                {
+                    return (Curve: c, Arc: 1, Bucket: 0.0, Key: (double)i);
+                }
+
+                Vector2 a = placement.ToLocal(c.Start), b = placement.ToLocal(c.End), mid = (a + b) / 2;
+                double angle = Math.Atan2(b.Y - a.Y, b.X - a.X);
+                angle = ((angle % Math.PI) + Math.PI) % Math.PI; // [0, π)
+                double bucket = Math.Round(Angles.ToDegrees(angle)) % 180;
+                bool upright = Math.Abs(b.Y - a.Y) >= Math.Abs(b.X - a.X);
+                return (Curve: c, Arc: 0, Bucket: bucket, Key: upright ? mid.X : mid.Y);
+            }).OrderBy(x => x.Arc).ThenBy(x => x.Bucket).ThenBy(x => x.Key).Select(x => x.Curve).ToList();
+        }
+
+        /// <summary>
         /// Quét lưới có cả lưới cũ + nét mới (người dùng 06/12: "quét qua cả hệ đã có và 3 nét mới kia thì … nhập chung vào hệ lưới bên cạnh, các trục tự đánh thêm
         /// số, trục ngang kéo dài ra ôm luôn"): nét thẳng SONG SONG một nhóm song song của <paramref name="system"/> thành trục MỚI CỦA NHÓM ĐÓ (nối sau trục cuối → tên tiếp
         /// "E → F", trước trục đầu → tên tiếp + dời điểm gắn, giữa hai trục → trục phụ "B → Ba") — nhóm cắt nó tự kéo dài tới (độ dài tự động); nét trùng trục đã có bỏ qua;
@@ -115,7 +142,7 @@ namespace TPArch.Core.Grids
             var leftover = new List<Curve2>();
             var extendedIds = new List<string>();
             int skipped = 0;
-            foreach (Curve2 curve in curves ?? Array.Empty<Curve2>())
+            foreach (Curve2 curve in InOrder(curves ?? Array.Empty<Curve2>(), placement)) // theo vị trí, không theo thứ tự chọn (13/12: quét xref nhiều nét → 7, 8, 9 chứ không 6a, 6aa)
             {
                 List<Curve2> existing = placement.With(work).Layout(0, tol).Axes.Select(a => a.Curve).ToList();
                 if (existing.Any(e => Covers(e, curve, tol)))

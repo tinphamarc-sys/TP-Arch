@@ -14,6 +14,10 @@
 | Template dự án (lưu / nạp thiết lập chung sang dự án khác) | (V5) dùng lại `ProjectPackage` | spec `ui/free-drawing.md` câu 5 |
 | Lưới đã lưu (thẻ xem trước, 2 click vẽ lại) | (V4) | spec `ui/free-drawing.md` mục 6 |
 | Quét lưới (lưới CAD → chuẩn tool) | (V4) dùng lại Trục từ nét CAD; quét cả lưới cũ + nét mới = nhập chung (`GridCurves.Absorb`) | spec `ui/free-drawing.md` mục 6 |
+| Cos đơn | Nút bấm 2 điểm ra một trục cos, cos tự tính theo bộ trục cos gần (`TPA_LEVEL_SINGLE`, Core `LevelSets`) | spec `ui/free-drawing.md` "Cao độ như lưới trục" |
+| Quét cao độ | Quét nét ngang (theo layer, xuyên block / xref) → trục cos Riêng (`TPA_LEVEL_SCAN`, Core `LevelScan`) | như trên |
+| Cao độ đã lưu ★ | Bộ trục cos lưu trên máy, thẻ trên tab Trục & Cos (`TPA_LEVEL_SAVE` / `TPA_LEVEL_PLACE`, Core `PersonalLevelLibrary`) | như trên |
+| Bộ cao độ | Các trục cos cùng phương, cùng mốc 0, nằm gần nhau — đổi tỷ lệ / lưu ★ áp cả bộ (Core `LevelSets`) | như trên |
 | Chuẩn hóa (xref / block / nét CAD) | (V7) các lệnh `TPA_XREF_*` chạy ở bản vẽ bất kỳ; `NormalizeScope`, `NormalizeLayers` | spec `project/normalize.md`, `project/xref-normalize.md` |
 | Hàng Sửa chung (tab Vẽ) | nhóm `draw.edit` của `CommandPlacements` (▸ mặc định đóng, nhớ `palette.group.draw.edit.open`) | spec `ui/free-drawing.md` câu 2 |
 | Bảng lệnh → chỗ bấm | Core `TPArch.Core.Palette.CommandPlacements` (`Buttons` + `Elsewhere`), test `CommandPlacementsTests` / `CommandPlacementsRepoTests` | spec `ui/free-drawing.md` mục 7 |
