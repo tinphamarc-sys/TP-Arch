@@ -142,7 +142,7 @@ namespace TPArch.Module.Project.Services
                 return _window;
             }
 
-            var window = new QuickPanelWindow { PanelWidth = 268 };
+            var window = new QuickPanelWindow { PanelWidth = 274 }; // tên + Giảm dần + Đánh tiếp một hàng (11/12)
             window.SetBody(new GridAxisQuickPanel(_viewModel));
             _viewModel.CommandRequested += OnCommandRequested;
             window.CloseRequested += (sender, args) =>
@@ -223,7 +223,9 @@ namespace TPArch.Module.Project.Services
                 }
 
                 bool next = dims[index].Segment == GridAxisDims.Next;
-                Pending = next
+                Pending = dims[index].Segment == GridAxisDims.Neighbor
+                    ? new GridAxisPatch { DistanceTo = dims[index].Target, Distance = value } // trục phụ (11/12)
+                    : next
                     ? new GridAxisPatch { NextGap = value, Chain = _viewModel.Chain }
                     : new GridAxisPatch { Gap = value, Chain = _viewModel.Chain };
                 EditSync.SendFollowUp(doc, ProjectCommandNames.GridAxisEdit);

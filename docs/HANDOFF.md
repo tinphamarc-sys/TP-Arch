@@ -18,6 +18,10 @@ trí — sửa lỗi tên 6a, 6aa thấy khi thử xref); lệnh `TPA_GRID_SINGL
 2021 + 2025. AI thử AutoCAD 2021 riêng (bản vẽ trống + block + xref dựng bằng DLL thử): trục đơn 1, 2, A, 3 đúng điểm; quét block chỉ layer A-GRID, bỏ bóng + nét tường; quét xref
 `xg|A-GRID` nét ngoài khung bỏ, tên 7 → 11; tỷ lệ 100 → 200 (bóng 200), U trả về. **CHƯA kiểm bằng chuột**: ô Tỷ lệ trên panel thật (chọn / gõ / Enter), bấm trục đơn cạnh bóng,
 xref thật của đối tác → F 1671–1678.
+**(11/12): MINI PANEL TRỤC — Ô "GIẢM DẦN"** (nhánh `claude/truc-giam-dan`, nền main 0.4.0). Người dùng (ảnh panel Trục A): "bên cạnh tên trục thêm nút kiểm … đánh lại
+chữ và số giảm dần, A-Z => Z-A … chỉ đổi nội dung bên trong bóng, không ảnh hưởng kích thước lưới trục". Làm: Core `GridAxisEdits.IsDescending` / `SetDescending` (đảo tên cả
+nhóm khi thứ tự khác ô — số so theo giá trị, chữ theo bảng chữ trục; trục phụ "2a" đổi phần đầu theo tên mới của trục gốc; id / khoảng / đầu trục giữ nguyên), `GridAxisInfo.Descending`;
+panel: ô Tên ngắn + Giảm dần + Đánh tiếp (trước "Đánh lại sau") MỘT hàng (lượt 2: người dùng "tên và nút kiểm 1 hàng"), cột nhãn 66, panel 274; Giảm dần ẩn khi trục lẻ / nhóm 1 trục. Lượt 3 (ảnh trục phụ Aa không có dim ảo): `GridAxisDims` trục phụ → dim tới trục thẳng song song gần nhất mỗi bên (`Neighbor`), gõ số = `GridAxisEdits.SetDistance` (chỉ trục phụ dời) → F 1651. Test 2189, build 2021 + 2025. **CHƯA kiểm** trong AutoCAD → F 1650–1651.
 
 **(10/12, khuya): MẪU CỬA GIỮ CHỮ / KÝ HIỆU, KHOÉT HATCH THEO ĐỐ + Ô CẤU TẠO** (nhánh `claude/mau-cua-chu-hatch`, nền `claude/bang-cua-doi-khung` PR #101).
 Người dùng 2 ảnh cửa lùa ("quét chọn cửa thì giữ lại chữ và ký hiệu của người dùng"; "tự tính toán xóa hatch nằm chồng lên đố cửa khi chọn cửa từ bản vẽ trong minitab") + 1 ảnh

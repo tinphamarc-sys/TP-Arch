@@ -58,6 +58,50 @@ namespace TPArch.Core.Tests.Grids
         }
 
         [Fact]
+        public void Descending_Reverses_Only_Names_And_Keeps_Positions()
+        {
+            GridSystem system = GridTestData.Rectangle();
+            Assert.False(GridAxisEdits.Info(system, Id(system, "C"))!.Descending);
+            var before = GridLayout.Compute(system);
+
+            GridTableResult letters = GridAxisEdits.SetDescending(system, Id(system, "C"), true);
+            Assert.True(letters.Ok);
+            Assert.Equal(new[] { "D", "C", "B", "A" }, letters.System.AxesOf("h").Select(a => a.Name));
+            Assert.Equal(new[] { "1", "2", "3", "4", "5" }, letters.System.AxesOf("v").Select(a => a.Name)); // nhóm khác giữ nguyên
+            Assert.True(GridAxisEdits.Info(letters.System, Id(system, "A"))!.Descending);
+            var after = GridLayout.Compute(letters.System);
+            foreach (GridAxisDef axis in system.Axes)
+            {
+                Assert.Equal(before.Axis(axis.Id)!.Curve.Start.X, after.Axis(axis.Id)!.Curve.Start.X, 6); // chỉ đổi chữ trong bóng, không dời trục
+                Assert.Equal(before.Axis(axis.Id)!.Curve.Start.Y, after.Axis(axis.Id)!.Curve.Start.Y, 6);
+            }
+
+            GridTableResult back = GridAxisEdits.SetDescending(letters.System, Id(system, "A"), false);
+            Assert.Equal(new[] { "A", "B", "C", "D" }, back.System.AxesOf("h").Select(a => a.Name));
+            Assert.Equal(system.AxesOf("h").Select(a => a.Id), back.System.AxesOf("h").Select(a => a.Id));
+
+            GridTableResult same = GridAxisEdits.SetDescending(system, Id(system, "2"), false); // đã tăng dần → không đổi
+            Assert.True(same.Ok);
+            Assert.Equal(new[] { "1", "2", "3", "4", "5" }, same.System.AxesOf("v").Select(a => a.Name));
+        }
+
+        [Fact]
+        public void Descending_Numbers_Compare_By_Value_And_Sub_Axes_Follow_Their_Axis()
+        {
+            GridSystem system = GridAxisEdits.Rename(GridTestData.Rectangle(), Id(GridTestData.Rectangle(), "1"), "9", true).System; // 9 … 13
+            Assert.False(GridAxisEdits.IsDescending(system, Id(system, "13"))); // 9 < 13 theo số, không theo chữ
+            GridTableResult sub = GridAxisEdits.AddOffset(system, Id(system, "11"), -1200); // "10a" giữa 10 và 11, gắn trục 11
+            Assert.Equal("10a", sub.System.FindAxis(sub.NewRowId)!.Name);
+
+            GridTableResult reversed = GridAxisEdits.SetDescending(sub.System, Id(system, "9"), true);
+            Assert.True(reversed.Ok);
+            Assert.Equal(new[] { "13", "12", "11", "10", "9" }, reversed.System.AxesOf("v").Select(a => a.Name));
+            Assert.Equal("12a", reversed.System.FindAxis(sub.NewRowId)!.Name); // trục 10 (nay 12) mang theo trục phụ
+            Assert.Null(GridAxisEdits.IsDescending(sub.System, sub.NewRowId)); // trục lẻ: không có ô Giảm dần
+            Assert.False(GridAxisEdits.SetDescending(sub.System, sub.NewRowId!, true).Ok);
+        }
+
+        [Fact]
         public void Body_Grip_Changes_Spacing_And_First_Axis_Moves_Group()
         {
             GridSystem system = GridTestData.Rectangle();
