@@ -35,6 +35,7 @@ namespace TPArch.Module.Project.Services
             _viewModel.SampleRequested += OnSampleRequested;
             _viewModel.LibraryPicked += OnLibraryPicked;
             _viewModel.SaveRequested += OnSaveRequested;
+            _viewModel.CommandRequested += (sender, command) => _commands.Send(command); // ⚙ lanh tô
             _viewModel.SourceRequested += (sender, args) =>
             {
                 if (IsEditing && Owner is Document owner && XrefDoorEdits.IsKey(Key))
@@ -201,7 +202,7 @@ namespace TPArch.Module.Project.Services
             }
 
             var window = new QuickPanelWindow { PanelWidth = 292 }; // đủ chỗ 3 ô mẫu cửa + nút xoay / lật (30/11)
-            window.SetBody(new PartnerOpeningQuickPanel(_viewModel));
+            window.SetBody(new DoorPanel(_viewModel)); // panel cửa dùng chung với cửa tool vẽ trong file (11/12)
             window.SubtitleEdited += (sender, code) => OnChanged(this, new PartnerOpeningPatch { Code = code }); // đổi tên mã cửa (Đồng bộ = mọi cửa cùng mã, Riêng = cửa này)
             window.CloseRequested += (sender, args) =>
             {

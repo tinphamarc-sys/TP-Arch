@@ -89,36 +89,7 @@ namespace TPArch.Module.Walls.Commands
                         return;
                     }
 
-                    foreach (WallItem item in WallSelection.All(tr, db, warnings))
-                    {
-                        Wall wall = item.Wall;
-                        int count = 0;
-                        foreach (WallOpening opening in wall.Openings.ToList())
-                        {
-                            DoorType? type = changed.FirstOrDefault(t => t.Id == opening.TypeId);
-                            if (type != null && DoorTypeRules.ApplyTo(type, opening, ResizedCenter(wall, opening, type.Width)))
-                            {
-                                count++;
-                            }
-                        }
-
-                        if (count == 0)
-                        {
-                            continue;
-                        }
-
-                        IReadOnlyList<string> errors = WallValidator.Validate(wall);
-                        if (errors.Count > 0)
-                        {
-                            warnings.Add($"Tường {wall.Name}: không cập nhật được cửa — {errors[0]}");
-                            continue;
-                        }
-
-                        var reference = (Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
-                        r.Update(reference, wall);
-                        updated += count;
-                    }
-
+                    updated += ApplyTypeChanges(tr, r, WallSelection.All(tr, db, warnings), changed, warnings);
                     updated += UpdateFreeDoors(tr, db, r, changed); // cửa tự do theo kiểu (10/12)
                 });
 
@@ -130,6 +101,46 @@ namespace TPArch.Module.Walls.Commands
                 ed.WriteMessage($"\nTP-Arch: đã lưu {result.Count} kiểu cửa" + (updated > 0 ? $", cập nhật {updated} cửa theo kiểu mới." : "."));
                 PrintWarnings(ed, warnings.Concat(renderer.Warnings));
             });
+        }
+
+        /// <summary>
+        /// Áp các kiểu vừa đổi cho mọi cửa trên tường thuộc kiểu đó (giữ vị trí / bản lề / hướng mở; đổi bề rộng giữ khoảng tới nách gần) rồi vẽ lại tường đổi — dùng chung cho bảng
+        /// kiểu cửa và mini panel cửa Đồng bộ (11/12). Tường không hợp lệ sau khi đổi → bỏ qua + cảnh báo. Trả số cửa đã đổi.
+        /// </summary>
+        private static int ApplyTypeChanges(Transaction tr, WallRenderer r, IEnumerable<WallItem> walls, IReadOnlyCollection<DoorType> changed, List<string> warnings)
+        {
+            int updated = 0;
+            foreach (WallItem item in walls)
+            {
+                Wall wall = item.Wall;
+                int count = 0;
+                foreach (WallOpening opening in wall.Openings.ToList())
+                {
+                    DoorType? type = changed.FirstOrDefault(t => t.Id == opening.TypeId);
+                    if (type != null && DoorTypeRules.ApplyTo(type, opening, ResizedCenter(wall, opening, type.Width)))
+                    {
+                        count++;
+                    }
+                }
+
+                if (count == 0)
+                {
+                    continue;
+                }
+
+                IReadOnlyList<string> errors = WallValidator.Validate(wall);
+                if (errors.Count > 0)
+                {
+                    warnings.Add($"Tường {wall.Name}: không cập nhật được cửa — {errors[0]}");
+                    continue;
+                }
+
+                var reference = (Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
+                r.Update(reference, wall);
+                updated += count;
+            }
+
+            return updated;
         }
     }
 }

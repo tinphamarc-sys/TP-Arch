@@ -18,6 +18,11 @@ trí — sửa lỗi tên 6a, 6aa thấy khi thử xref); lệnh `TPA_GRID_SINGL
 2021 + 2025. AI thử AutoCAD 2021 riêng (bản vẽ trống + block + xref dựng bằng DLL thử): trục đơn 1, 2, A, 3 đúng điểm; quét block chỉ layer A-GRID, bỏ bóng + nét tường; quét xref
 `xg|A-GRID` nét ngoài khung bỏ, tên 7 → 11; tỷ lệ 100 → 200 (bóng 200), U trả về. **CHƯA kiểm bằng chuột**: ô Tỷ lệ trên panel thật (chọn / gõ / Enter), bấm trục đơn cạnh bóng,
 xref thật của đối tác → F 1671–1678.
+**(11/12): MINI PANEL CỬA DÙNG CHUNG** (nhánh `claude/panel-cua-chung`, nền main 0.4.0). Người dùng 2 ảnh (panel cửa D4 trong file, panel cửa xref D305 ở file
+tổng): "2 minitab này từ giờ giống nhau, sửa hoặc nâng cấp thì tự đồng bộ", kích thước gọn "2 ô một hàng", icon xếp ngang một hàng, thiết lập = bánh răng, icon ô mẫu dọc dưới
+thùng rác. Làm: MỘT view `TPArch.UI.QuickPanel.DoorPanel` + `DoorPanelModel` cho cả cửa tool (Tường) lẫn cửa xref / nền đối tác (Dự án); Core `DoorPanelEdits` (luật cửa xref)
++ lệnh `WallCommands.DoorShape`: cửa trong file sửa Loại / Rộng / Cao / Bậu, Đồng bộ = sửa kiểu (mọi cửa cùng kiểu), Riêng = chỉ cửa này. Test 2189, build 2021 + 2025.
+**CHƯA kiểm** trong AutoCAD → F 1652–1660. Spec `walls/door-types.md` mục cuối. PR #103 (trục Giảm dần + dim ảo trục phụ) vẫn chờ thử F 1650–1651.
 **(11/12): MINI PANEL TRỤC — Ô "GIẢM DẦN"** (nhánh `claude/truc-giam-dan`, nền main 0.4.0). Người dùng (ảnh panel Trục A): "bên cạnh tên trục thêm nút kiểm … đánh lại
 chữ và số giảm dần, A-Z => Z-A … chỉ đổi nội dung bên trong bóng, không ảnh hưởng kích thước lưới trục". Làm: Core `GridAxisEdits.IsDescending` / `SetDescending` (đảo tên cả
 nhóm khi thứ tự khác ô — số so theo giá trị, chữ theo bảng chữ trục; trục phụ "2a" đổi phần đầu theo tên mới của trục gốc; id / khoảng / đầu trục giữ nguyên), `GridAxisInfo.Descending`;
