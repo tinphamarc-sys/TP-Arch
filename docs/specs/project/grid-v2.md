@@ -149,7 +149,7 @@ Giữ nguyên nguyên tắc: bảng giữa màn hình cho nhiều số, mini pan
    (lệch 0,1°–1° — thường vẽ nhầm); hai trục gần trùng (< 50 mm); nút quá sát (< 100 mm); trục chưa tên; điểm gắn hỏng.
    Bấm một lỗi → zoom tới chỗ đó. Ngưỡng ở `standards/project-defaults.json`.
 7. **Đặt tên**: mỗi nhóm có quy tắc + chiều đánh (trái → phải, dưới → trên, quạt theo chiều kim đồng hồ); nhóm mới mặc định **đánh
-   tiếp** tên cùng loại (6, 7, 8… / E, F…), đổi được sang tiền tố. Đổi tên một trục → kiểm tra trùng + hỏi đánh lại các trục sau.
+   tiếp** tên cùng loại (6, 7, 8… / E, F…), đổi được sang tiền tố. Đổi tên một trục → kiểm tra trùng + hỏi đánh lại các trục sau. Ô **Giảm dần** cạnh tên (11/12) đảo tên cả nhóm A–E ↔ E–A, 1–5 ↔ 5–1 — chỉ chữ trong bóng, vị trí / khoảng giữ nguyên; trục phụ "2a" đổi theo trục gốc (`GridAxisEdits.SetDescending`).
 
 Mọi thay đổi qua lệnh (một bước UNDO), rồi cập nhật mọi block lưới của mọi tầng như hiện nay.
 

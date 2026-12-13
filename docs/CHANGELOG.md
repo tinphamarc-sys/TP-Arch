@@ -9,6 +9,8 @@
 - Sau mỗi lệnh, tool chỉ xét bộ triển khai có đối tượng vừa đổi (trước đọc lại mọi bộ). Lần sửa đầu tiên sau khi cập nhật bản mới vẫn vẽ lại một lần.
 - **Dời tên phòng** (tag phòng) trong phòng: tức thì, không tìm lại biên phòng, không vẽ lại bộ triển khai (trước ~1–1,5 giây mỗi lần dời).
 - **Mặt cắt triển khai**: cột nằm trong tường / lệch mặt tường ít (dưới 30 mm — nét mặt bằng vẽ chưa khít) không còn sinh nét thấy thừa ở mép cột.
+- **Trục phụ** (vd. 2a): bấm chọn hoặc vừa thêm thì hiện dim ảo tới hai trục bên cạnh như trục chính — Tab / gõ số để chỉnh khoảng.
+- Mini panel **trục**: ô **Giảm dần** cạnh tên trục — đảo tên cả dãy A–E thành E–A (1–5 thành 5–1), chỉ đổi chữ trong bóng, lưới giữ nguyên kích thước.
 - Nút **Trục đơn** (tab Trục & Cos): bấm điểm đầu → điểm cuối là ra một trục; bấm gần lưới đang có thì trục vào lưới đó, tên tự đánh tiếp.
 - Mini panel lưới có ô **Tỷ lệ** (sẵn 1/50, 1/100, 1/200…, gõ được tỷ lệ khác); lưới mới mặc định 1/100.
 - **Quét lưới** bấm nét để chọn layer trục trước, rồi quét lấy được cả nét trục nằm trong block / xref (bỏ nét khác layer, bỏ vòng tròn bóng).
