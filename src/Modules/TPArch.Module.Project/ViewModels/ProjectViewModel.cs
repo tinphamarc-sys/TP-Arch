@@ -53,6 +53,7 @@ namespace TPArch.Module.Project.ViewModels
             Templates = new TemplateLibraryViewModel(_commands);
             GridQuickCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridQuick));
             GridFromCurvesCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridFromCurves));
+            GridSingleCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridSingle));
             LevelAxisCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelAxis));
             GridLibrary = new GridLibraryViewModel(_commands);
 
@@ -231,6 +232,9 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Quét lưới từ nét CAD → một lưới riêng.</summary>
         public ICommand GridFromCurvesCommand { get; }
+
+        /// <summary>Trục đơn: bấm điểm đầu → điểm cuối = một trục tự do (13/12).</summary>
+        public ICommand GridSingleCommand { get; }
 
         /// <summary>Trục cos: bấm 2 điểm, mỗi tầng một nét + ký hiệu cos (V4-4).</summary>
         public ICommand LevelAxisCommand { get; }

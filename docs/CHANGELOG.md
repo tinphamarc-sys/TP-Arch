@@ -5,6 +5,9 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Nút **Trục đơn** (tab Trục & Cos): bấm điểm đầu → điểm cuối là ra một trục; bấm gần lưới đang có thì trục vào lưới đó, tên tự đánh tiếp.
+- Mini panel lưới có ô **Tỷ lệ** (sẵn 1/50, 1/100, 1/200…, gõ được tỷ lệ khác); lưới mới mặc định 1/100.
+- **Quét lưới** bấm nét để chọn layer trục trước, rồi quét lấy được cả nét trục nằm trong block / xref (bỏ nét khác layer, bỏ vòng tròn bóng).
 
 ## 0.4.0 — 2026-12-11
 - **Bấm cửa** trên hình triển khai / mặt bằng xref: mini panel hiện ngay (trước khựng 1–2 giây trên file có nhiều bản chèn xref).

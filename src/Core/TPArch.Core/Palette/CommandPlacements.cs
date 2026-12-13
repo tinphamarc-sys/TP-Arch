@@ -188,6 +188,7 @@ namespace TPArch.Core.Palette
 
             ["TPA_LEVELS_FORM"] = LevelsTab + " (Bảng cao độ) + mini panel trục cos",
             ["TPA_GRID_QUICK"] = LevelsTab + " (Vẽ lưới)",
+            ["TPA_GRID_SINGLE"] = LevelsTab + " (Trục đơn)",
             ["TPA_GRID_FROM_CURVES"] = LevelsTab + " (Quét lưới)",
             ["TPA_GRID_PLACE"] = LevelsTab + " (thẻ lưới đã lưu ★)",
             ["TPA_LEVEL_AXIS"] = LevelsTab + " (Trục cos)",

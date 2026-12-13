@@ -171,6 +171,9 @@ namespace TPArch.Module.Project
                 "Công trình", "Vẽ lưới", ProjectCommandNames.GridQuick,
                 "Khoảng trục dọc / ngang → bấm điểm gốc — mỗi lần vẽ là một lưới riêng"));
             host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Trục đơn", ProjectCommandNames.GridSingle,
+                "Bấm điểm đầu → điểm cuối = một trục tự do; gần lưới thì vào lưới đó"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Trục cos", ProjectCommandNames.LevelAxis,
                 "Bấm điểm ±0.000 rồi đầu phải → mỗi tầng một nét + ký hiệu cos"));
             host.AddRibbonButton(new RibbonButtonRegistration(

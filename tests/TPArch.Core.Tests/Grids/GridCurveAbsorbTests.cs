@@ -130,5 +130,18 @@ namespace TPArch.Core.Tests.Grids
             Assert.Equal(new[] { "A", "B", "C", "D", "E" }, Names(result.System, "h"));
             Assert.Equal(system.Groups.Count + 1, result.System.Groups.Count);
         }
+
+        [Fact]
+        public void Absorb_Many_Lines_In_Any_Order_Continues_Names_In_Sequence()
+        {
+            // Quét xref (13/12): nét đến theo thứ tự chọn, không theo vị trí → vẫn nối tên 6, 7, 8 (không chen thành 5a, 5aa).
+            GridSystem system = GridTestData.Rectangle();
+            var placement = new PlacedGrid(system.Clone(), 0, 0, 0);
+            var curves = new[] { 30000.0, 18000, 24000 }.Select(x => Curve2.Line(new Vector2(x, -2000), new Vector2(x, 12000))).ToList();
+
+            GridCurveMerge result = GridCurves.Absorb(system, placement, curves, null);
+
+            Assert.Equal(new[] { "1", "2", "3", "4", "5", "6", "7", "8" }, Names(result.System, "v"));
+        }
     }
 }

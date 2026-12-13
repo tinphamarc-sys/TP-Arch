@@ -69,6 +69,7 @@ namespace TPArch.Module.Project
         public const string GridForm = TpaCommandNames.GridForm; // Bảng lưới trục chung (v2 từ G2) → cập nhật mọi block lưới (P2c)
         public const string GridFromCurves = "TPA_GRID_FROM_CURVES"; // Nét CAD → trục: chọn line / arc / pline → gợi ý nhóm → bảng lưới (G2)
         public const string GridQuick = "TPA_GRID_QUICK";       // Vẽ lưới: bảng gọn (khoảng + tên đầu hai phương, mẫu ★) → bấm điểm gốc → một lưới RIÊNG (V4 06/12)
+        public const string GridSingle = "TPA_GRID_SINGLE";     // Trục đơn: bấm điểm đầu → điểm cuối = một trục tự do (gần lưới → vào lưới đó; xa → lưới riêng mới) — 13/12
         public const string GridPlace = "TPA_GRID_PLACE";       // Thẻ lưới đã lưu ★ trên tab → bấm điểm gốc → một lưới riêng theo mẫu (V4)
         public const string GridSave = "TPA_GRID_SAVE";         // ★ Lưu lưới đang chọn vào thư viện cá nhân (mini panel lưới — V4)
         public const string GridCheck = "TPA_GRID_CHECK";       // Kiểm tra lưới chung: trùng tên, gần song song / trùng, nút sát, điểm gắn hỏng (G2)

@@ -33,7 +33,7 @@
   </UserControl.Resources>
   <!--
     Tab "Trục & Cos" (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-1 → V4-4): mỗi nhóm MỘT nút chính.
-      Lưới trục: [Vẽ lưới] (bảng gọn → bấm điểm gốc) · [Quét lưới] (từ nét CAD) · thẻ lưới đã lưu ★ (sắp theo tên, bấm = đặt lưới). Sửa lưới = bấm trục → mini panel.
+      Lưới trục: [Vẽ lưới] (bảng gọn → bấm điểm gốc) · [Trục đơn] (bấm 2 điểm, 13/12) · [Quét lưới] (từ nét CAD) · thẻ lưới đã lưu ★ (sắp theo tên, bấm = đặt lưới). Sửa lưới = bấm trục → mini panel.
       Cao độ: [Bảng cao độ] · [Trục cos] (bấm 2 điểm) · tóm tắt + hình cao độ (bấm = bảng).
     DataContext = ProjectViewModel.
   -->
@@ -50,6 +50,8 @@
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="6" />
               <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="6" />
+              <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding GridQuickCommand}" Focusable="False" ToolTip="Khoảng trục → bấm điểm gốc">
               <StackPanel Orientation="Horizontal">
@@ -57,7 +59,14 @@
                 <TextBlock Text="Vẽ lưới" Margin="6,0,0,0" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
-            <Button Grid.Column="2" Style="{StaticResource Tpa.Button}" Command="{Binding GridFromCurvesCommand}" Focusable="False" ToolTip="Lưới từ nét CAD có sẵn">
+            <!-- Trục đơn (13/12): bấm điểm đầu → điểm cuối = một trục tự do -->
+            <Button Grid.Column="2" Style="{StaticResource Tpa.Button}" Command="{Binding GridSingleCommand}" Focusable="False" ToolTip="Bấm điểm đầu → điểm cuối">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Axis}" />
+                <TextBlock Text="Trục đơn" Margin="6,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="4" Style="{StaticResource Tpa.Button}" Command="{Binding GridFromCurvesCommand}" Focusable="False" ToolTip="Lưới từ nét CAD có sẵn">
               <StackPanel Orientation="Horizontal">
                 <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Scope}" />
                 <TextBlock Text="Quét lưới" Margin="6,0,0,0" VerticalAlignment="Center" />
