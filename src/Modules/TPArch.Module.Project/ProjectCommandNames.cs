@@ -7,9 +7,13 @@ namespace TPArch.Module.Project
     {
         public const string Save = "TPA_PROJECT_SAVE";          // Lưu khung công trình đang sửa trên tab vào bản vẽ (P2c)
         public const string LevelsForm = "TPA_LEVELS_FORM";     // Bảng thiết lập tầng & cao độ giữa màn hình (P2c)
-        public const string LevelAxis = "TPA_LEVEL_AXIS";       // Trục cos: bấm 2 điểm (±0.000 → đầu phải), mỗi tầng một nét + ký hiệu cos (V4 06/12)
+        public const string LevelAxis = "TPA_LEVEL_AXIS";       // Vẽ cao độ: bảng gọn (Cao tầng / Cos đầu / Tên đầu, mẫu Bảng cao độ / ★) → bấm 2 điểm (±0.000 → đầu phải), mỗi tầng một nét + ký hiệu cos (V4 06/12, bảng gọn 13/12)
         public const string LevelAxisEdit = "TPA_LEVEL_AXIS_EDIT"; // Mini panel trục cos gửi: áp tên / cos / Đồng bộ | Riêng (V4)
         public const string LevelAxisSyncAuto = "TPA_LEVEL_AXIS_SYNC_AUTO"; // Sau grip / MOVE / STRETCH / COPY / ERASE nét trục cos: đầu thẳng hàng + ký hiệu đi theo (EditSync tự gửi, 06/12)
+        public const string LevelSingle = "TPA_LEVEL_SINGLE";   // Cos đơn: bấm điểm đầu → điểm cuối = một nét cos Riêng; cos tự tính theo bộ trục cos gần, xa → gõ cos (13/12)
+        public const string LevelScan = "TPA_LEVEL_SCAN";       // Quét cao độ: chọn layer (xuyên block / xref) → quét nét ngang → bấm nét ±0.000 → bộ trục cos Riêng (13/12)
+        public const string LevelSave = "TPA_LEVEL_SAVE";       // ★ Lưu bộ trục cos đang chọn vào cao độ đã lưu trên máy (mini panel trục cos — 13/12)
+        public const string LevelPlace = "TPA_LEVEL_PLACE";     // Thẻ cao độ đã lưu ★ trên tab → bấm 2 điểm → bộ trục cos Riêng theo mẫu (13/12)
         public const string TemplateSave = "TPA_TEMPLATE_SAVE";   // Lưu thiết lập của bản vẽ thành template dự án trên máy (V5)
         public const string PackageExport = "TPA_PROJECT_EXPORT"; // Xuất một template dự án ra file .tpaproj (27/10 hồ sơ dự án → V5 template)
         public const string PackageImport = "TPA_PROJECT_IMPORT"; // Nạp template dự án: bảng tick nhóm, nhóm tick lấy theo template (tự sao lưu trước) (27/10 → V5)
@@ -69,6 +73,7 @@ namespace TPArch.Module.Project
         public const string GridForm = TpaCommandNames.GridForm; // Bảng lưới trục chung (v2 từ G2) → cập nhật mọi block lưới (P2c)
         public const string GridFromCurves = "TPA_GRID_FROM_CURVES"; // Nét CAD → trục: chọn line / arc / pline → gợi ý nhóm → bảng lưới (G2)
         public const string GridQuick = "TPA_GRID_QUICK";       // Vẽ lưới: bảng gọn (khoảng + tên đầu hai phương, mẫu ★) → bấm điểm gốc → một lưới RIÊNG (V4 06/12)
+        public const string GridSingle = "TPA_GRID_SINGLE";     // Trục đơn: bấm điểm đầu → điểm cuối = một trục tự do (gần lưới → vào lưới đó; xa → lưới riêng mới) — 13/12
         public const string GridPlace = "TPA_GRID_PLACE";       // Thẻ lưới đã lưu ★ trên tab → bấm điểm gốc → một lưới riêng theo mẫu (V4)
         public const string GridSave = "TPA_GRID_SAVE";         // ★ Lưu lưới đang chọn vào thư viện cá nhân (mini panel lưới — V4)
         public const string GridCheck = "TPA_GRID_CHECK";       // Kiểm tra lưới chung: trùng tên, gần song song / trùng, nút sát, điểm gắn hỏng (G2)

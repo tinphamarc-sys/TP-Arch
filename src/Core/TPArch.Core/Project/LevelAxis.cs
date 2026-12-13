@@ -88,6 +88,16 @@ namespace TPArch.Core.Project
         [DataMember(Name = "layerV", Order = 17, EmitDefaultValue = false)]
         public int LayerVersion { get; set; }
 
+        /// <summary>
+        /// Tỷ lệ riêng của trục (13/12 — ô Tỷ lệ trên mini panel trục cos, như lưới): ký hiệu cos chèn theo tỷ lệ này; 0 = theo tỷ lệ bản vẽ (trục vẽ trước 13/12). Trường thêm,
+        /// mặc định 0 — không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "scale", Order = 18, EmitDefaultValue = false)]
+        public double Scale { get; set; }
+
+        /// <summary>Tỷ lệ ký hiệu: riêng của trục, không đặt → <paramref name="drawingScale"/> (không có → 1/100).</summary>
+        public double ScaleOr(double drawingScale) => Scale > 0 ? Scale : drawingScale > 0 ? drawingScale : 100;
+
         /// <summary>Hướng "lên" (cos tăng) của nét trong toạ độ thật.</summary>
         public Vector2 Up => new Vector2(-Math.Sin(Angle), Math.Cos(Angle));
 

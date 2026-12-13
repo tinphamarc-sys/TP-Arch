@@ -129,6 +129,13 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
+                if (patch.Scale.HasValue)
+                {
+                    SetGridScale(doc, ed, service, settings, entry, patch.Scale.Value, panel, axisId);
+                    service.RaiseChanged();
+                    return;
+                }
+
                 GridSystem source = entry.Grid?.Source(shared) ?? shared; // lưới riêng → sửa lưới của nó (V4-1)
                 GridTableResult result =
                     patch.Delete ? GridAxisEdits.Remove(source, axisId, options)
@@ -266,6 +273,37 @@ namespace TPArch.Module.Project.Commands
             system.Overhang = patch.Overhang ?? system.Overhang;
             system.FollowComponents = patch.FollowComponents ?? system.FollowComponents;
             return GridAxisEdits.Chain(system, Array.Empty<Func<GridSystem, GridTableResult>>());
+        }
+
+        /// <summary>
+        /// Ô Tỷ lệ của mini panel lưới (13/12): chỉ lưới này vẽ lại theo tỷ lệ mới (bóng tên, nét đứt trục — <see cref="PlacedGrid.Scale"/>); lưới Đồng bộ vẫn theo lưới chung về
+        /// hình, tỷ lệ là của chỗ đặt. Một bước UNDO.
+        /// </summary>
+        private static void SetGridScale(Document doc, Editor ed, ProjectService service, ProjectSettings settings, (ObjectId Id, PlacedGrid Grid) entry, double scale,
+            GridAxisPanelHost panel, string axisId)
+        {
+            if (entry.Grid is null)
+            {
+                return;
+            }
+
+            Database db = doc.Database;
+            PlacedGrid scaled = entry.Grid.With(entry.Grid.Source(service.GetEffective().Grid));
+            scaled.Scale = scale;
+            var warnings = new List<string>();
+            bool done = db.Run(tr => UpdateOwnBlock(tr, db, settings, entry.Id, scaled, warnings));
+            PrintWarnings(ed, warnings);
+            if (!done)
+            {
+                return;
+            }
+
+            WriteAndRefresh(doc, ed, service.GetCurrent()); // tên bản vẽ / dim bám lưới này theo cỡ bóng mới
+            TPArch.UI.Feedback.Toasts.Success("Tỷ lệ lưới " + GridScales.Text(scale));
+            if (GridAxisEdits.Info(scaled.System, axisId) is GridAxisInfo info)
+            {
+                panel.ShowEdit(doc, info, panel.Anchor, scaled);
+            }
         }
 
         /// <summary>

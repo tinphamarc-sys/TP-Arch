@@ -79,6 +79,7 @@ namespace TPArch.Module.Project.Services
                 Overhang = system.Overhang,
                 Rotation = placed?.Angle ?? 0,
                 FollowComponents = system.FollowComponents,
+                Scale = placed?.ScaleOr(ProjectRuntime.Settings?.GetCurrent()?.DrawingScale ?? GridScales.Default) ?? GridScales.Default,
                 Summary = GridTable.Summary(system),
             });
             ShowDims(doc, info.Id, placed);

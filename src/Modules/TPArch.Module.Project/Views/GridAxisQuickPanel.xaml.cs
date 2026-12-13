@@ -22,5 +22,10 @@ namespace TPArch.Module.Project.Views
         private void OnGapLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitGapCommand.Execute(null);
 
         private void OnOverhangLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitOverhangCommand.Execute(null);
+
+        private void OnScaleLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitScaleCommand.Execute(null);
+
+        /// <summary>Chọn một tỷ lệ trong danh sách → áp ngay (không cần Enter).</summary>
+        private void OnScaleDropDownClosed(object sender, System.EventArgs e) => _viewModel.CommitScaleCommand.Execute(null);
     }
 }

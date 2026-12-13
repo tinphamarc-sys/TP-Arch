@@ -23,5 +23,10 @@ namespace TPArch.Module.Project.Views
         private void OnNameLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitNameCommand.Execute(null);
 
         private void OnCosLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitCosCommand.Execute(null);
+
+        /// <summary>Ô Tỷ lệ (13/12): rời ô hoặc chọn trong danh sách = áp (như ô Tỷ lệ của lưới).</summary>
+        private void OnScaleLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitScaleCommand.Execute(null);
+
+        private void OnScaleDropDownClosed(object sender, EventArgs e) => _viewModel.CommitScaleCommand.Execute(null);
     }
 }
