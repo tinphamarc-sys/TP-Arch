@@ -3,7 +3,18 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (10/12, khuya): MẪU CỬA GIỮ CHỮ / KÝ HIỆU, KHOÉT HATCH THEO ĐỐ + Ô CẤU TẠO** (nhánh `claude/mau-cua-chu-hatch`, nền `claude/bang-cua-doi-khung` PR #101).
+**Mới nhất (13/12): BẢN VẼ TRIỂN KHAI HẾT LAG KHI DỜI CHỮ / DỜI CẢ MẶT CẮT** (nhánh `claude/trien-khai-muot`, nền `main` 0.4.0). Người dùng ảnh MẶT CẮT A: "move chữ ghi chú,
+hoặc move tự do các ghi chú, quét chọn move cả một mặt cắt, thì bị lag … cả bản vẽ đều vẽ lại, hatch cũng vẽ lại". Đo trên bản sao KIMTON_T3 (AutoCAD 2021 thử riêng, LISP + reactor
+để chạy đúng lệnh đồng bộ theo sau): dời chữ ghi chú → đồng bộ 0,4–2,8 s vẽ lại CẢ bộ; dời nguyên mặt cắt → 62/66 nét bị xóa vẽ lại; mỗi lần đồng bộ xét cả 5 bộ (~350 ms). Gốc:
+(1) `NotesDisconnected` → vẽ lại cả bộ chỉ để nối leader; (2) `RemoveLoose` không đưa nét của hình đã dời vào kho dùng lại (chữ ký có gốc cũ); (3) watcher / lệnh đồng bộ không biết
+đối tượng nào vừa đổi. Sửa: watcher ghi mã block / chữ / leader vừa đổi (chỉ ghi, mục 33) → `DeploysOf` → chỉ xét bộ chứa chúng, bỏ đọc mô hình (`CheckDeploy(modelUnchanged)` →
+`DeployDirt.None / NotesOnly / Full`), lệnh đồng bộ nhận `PendingDeploySync` (chỉ các bộ đó); NotesOnly → `ReconnectNotes` nối leader tại chỗ; dời hình → nét vào kho với khóa
+`~` + chữ ký gốc cũ, lấy lại + dời thẻ (`DeployReuse.Retag`, `Shift`); block mũi tên `_ArchTick` trong block dim vô danh bị MOVE xóa / thêm → bỏ qua; nét len / phào của mặt cắt
+không ép xét mọi bộ (`OnlyDeployCurves`); `ProjectShareWatcher` bỏ "so bộ" sau lệnh đồng bộ. Kết quả: dời chữ 34 + 44 ms (nối ghi chú, không vẽ lại); dời mặt cắt 10 + 41 ms,
+51/51 nét giữ nguyên; dời mặt cắt + neo bộ vẽ lại có dùng lại 186/224 (566 ms). Bỏ vùng chọn lớn ~0,7 s là của AutoCAD (đo khi tắt TP-Arch). Còn: lần đầu sau cài bản mới vẽ lại
+một lần (BuildStamp); bấm cửa `cua=322 ms` chưa đụng. Chờ thử F 1661–1666. PR #104 (F 1652–1660) và #103 (F 1650–1651) vẫn chờ thử.
+
+**(10/12, khuya): MẪU CỬA GIỮ CHỮ / KÝ HIỆU, KHOÉT HATCH THEO ĐỐ + Ô CẤU TẠO** (nhánh `claude/mau-cua-chu-hatch`, nền `claude/bang-cua-doi-khung` PR #101).
 Người dùng 2 ảnh cửa lùa ("quét chọn cửa thì giữ lại chữ và ký hiệu của người dùng"; "tự tính toán xóa hatch nằm chồng lên đố cửa khi chọn cửa từ bản vẽ trong minitab") + 1 ảnh
 ô Cấu tạo "lỗi hiển thị". Làm: Core `DoorSampleShape.Note` (chữ: tâm / cao / góc, ngoài khung bao, giãn chỉ dời chỗ, lật vẫn đọc xuôi), `DoorSamples.ClipHatches` (dải đố =
 hai đoạn song song ≤ 150 có phần chồng + ô góc; hatch trừ dải bằng `PolygonBoolean`), `MirrorAboutY` + `DeployDoorBlock.Texts / MirroredContent` (cửa phía kia có chữ → block

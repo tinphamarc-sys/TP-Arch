@@ -135,7 +135,8 @@ namespace TPArch.Module.Project.Services
         private void OnCommandEnded(object sender, CommandEventArgs e)
         {
             string name = (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant();
-            if (sender is Document doc && (name.StartsWith("TPA_", StringComparison.Ordinal) || OtherCommands.Contains(name)))
+            // Lệnh đồng bộ hình triển khai tự gửi sau MỌI lần sửa (dời chữ, dời hình…) chỉ vẽ lại nét, không đổi dữ liệu chung → không so bộ (13/12: bớt việc thừa sau mỗi thao tác).
+            if (sender is Document doc && name != ProjectCommandNames.RoomDeploySync && (name.StartsWith("TPA_", StringComparison.Ordinal) || OtherCommands.Contains(name)))
             {
                 Request(AcApp.DocumentManager.MdiActiveDocument ?? doc);
             }
