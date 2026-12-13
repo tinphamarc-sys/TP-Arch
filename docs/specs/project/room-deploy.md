@@ -960,7 +960,8 @@ qua các bản vẽ khác một cách tùy ý" (ảnh file KIMTON: bên nguồn 
 
 - Nét cửa trên mặt cắt = polyline liền mạch: ô cửa kín (đo được từng cạnh — `DeployPolyline.Measures`, đọc ngược `SectionMeasures.PolylineReadings`), khuôn / khung kín, cánh mở gãy một
   lần; nét kính khi tường cắt qua cửa sổ vẫn là một nét. Không vẽ bậu cửa sổ. Polyline mang `Role` (layer cửa) như nét rời.
-- Nét thấy của tường không bị cắt: chỉ vẽ mép THẤY được (`RoomDeployRules.SeenEdge` — mặt nhìn thấy đầu tiên hai bên mép khác chiều sâu > 5 mm); mép nằm sau mặt tường khác bỏ.
+- Nét thấy của tường không bị cắt: chỉ vẽ mép THẤY được (`RoomDeployRules.SeenEdge` — mặt nhìn thấy đầu tiên hai bên mép khác chiều sâu > 30 mm — `SeenStepSlack`, 13/12: nét mặt bằng vẽ chưa khít không thành nét thấy); mép nằm sau mặt tường khác bỏ.
+  Cột lệch mặt lõi tường ≤ 30 mm coi như bằng mặt tường (`SnapToFaces`, chỉ hình cắt); mép đứng cột / dầm thấy chỉ khi có bậc thật với mặt bên cạnh (`FlushEdge`, 13/12 ảnh MẶT CẮT C).
 - Quy luật hình chiếu (người dùng 04/12: "mb cột nằm sau tường nhưng mc lại thấy nét cột, nét thấy của tường cột trên mc chỉ kéo tới trần thạch cao, kiểu như trần thạch cao che lại"):
   cột / dầm phía sau bị tường cùng tầng che (`SectionCutter.Build(occluders:)` — vật che không vẽ nét; tường che theo độ sâu của ĐOẠN tường ngay sau khối, không theo điểm gần nhất của cả tường — 04/12: cột nhô khỏi tường xiên vẫn thấy); nét thấy tường / cột / dầm dừng ở ĐÁY TRẦN (không trần → đáy sàn trên), không
   đâm qua khoảng trần tới sàn.

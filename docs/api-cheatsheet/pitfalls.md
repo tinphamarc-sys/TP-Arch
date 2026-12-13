@@ -29,6 +29,9 @@
 
 ## Bài học (Claude ghi thêm khi gặp lỗi mới)
 
+- 2026-12-13 — MOVE một dim (quét chọn cả hình có dim): AutoCAD dựng lại block vô danh `*D…` của dim → `ObjectErased` / `ObjectAppended` báo các BlockReference mũi tên
+  (`_ArchTick`…) NẰM TRONG block dim. Đừng coi "block bị xóa" là mô hình đổi: lọc chủ là block vô danh (`!owner.IsLayout && owner.IsAnonymous` — mẫu
+  `RoomDeployWatcher.InAnonymousBlock`). Bỏ chọn một vùng chọn lớn (~60 nét) tốn ~0,7 s ngay trong AutoCAD 2021 (đo khi KHÔNG nạp TP-Arch) — đừng tìm thủ phạm trong tool.
 <!-- Định dạng: ngày — triệu chứng — nguyên nhân — cách sửa -->
 
 - 2026-10-24 — Dim (RotatedDimension) mới tạo trong một block, rồi trong CÙNG transaction đọc `Bounds` của BlockReference chứa block đó

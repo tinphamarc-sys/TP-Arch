@@ -50,6 +50,23 @@ namespace TPArch.Module.Project.Services
 
         private bool _pendingNotesOnly;
 
+        /// <summary>
+        /// Block / thuộc tính / chữ / leader vừa đổi trong lệnh đang chạy — sự kiện CHỈ ghi mã (mục 33). Sau lệnh: chỉ toàn nét của bộ triển khai (dời chữ ghi chú, dời cả mặt cắt…)
+        /// → chỉ xét các bộ đó, bỏ đọc mô hình (người dùng 13/12: "chỉ 1 thao tác nhỏ thì cả bản vẽ bị vẽ lại"). <see cref="_touchedAll"/> = không rõ (xóa block, nét len / phào,
+        /// quá nhiều) → xét mọi bộ như cũ.
+        /// </summary>
+        private readonly Dictionary<Database, HashSet<ObjectId>> _touched = new Dictionary<Database, HashSet<ObjectId>>();
+
+        private readonly HashSet<Database> _touchedAll = new HashSet<Database>();
+
+        /// <summary>Đối tượng vừa đổi của lần đồng bộ đang chờ lúc rảnh (gộp các lệnh chưa xét); <see cref="_pendingAll"/> = xét mọi bộ.</summary>
+        private readonly HashSet<ObjectId> _pendingTouched = new HashSet<ObjectId>();
+
+        private bool _pendingAll;
+
+        /// <summary>Quá số đối tượng này (dán / sửa hàng loạt) → xét mọi bộ, không đọc thẻ từng đối tượng.</summary>
+        private const int TouchedLimit = 3000;
+
         /// <summary>Nét trần đổi trong lệnh đang chạy / bản vẽ có nét trần chờ ✓ Cập nhật / bản vẽ chờ quét lúc mở.</summary>
         private readonly HashSet<Database> _ceilingTouched = new HashSet<Database>();
 
@@ -58,6 +75,9 @@ namespace TPArch.Module.Project.Services
         /// (mỗi nét đọc cả bảng thiết lập 2 lần). Phân loại một lần khi lệnh xong (<see cref="ClassifyCurveLayers"/>).
         /// </summary>
         private readonly Dictionary<Database, HashSet<ObjectId>> _curveLayers = new Dictionary<Database, HashSet<ObjectId>>();
+
+        /// <summary>Nét vừa đổi (layer, mã) — chỉ ghi; sau lệnh xét nét trên layer len / phào là nét mặt cắt của bộ (dời cả hình) hay nét len / phào trên mặt bằng (đọc vào phòng).</summary>
+        private readonly Dictionary<Database, List<(ObjectId Layer, ObjectId Id)>> _curveIds = new Dictionary<Database, List<(ObjectId Layer, ObjectId Id)>>();
         private readonly HashSet<Document> _ceilingPending = new HashSet<Document>();
         private readonly List<Document> _ceilingScan = new List<Document>();
         private readonly List<ObjectId> _highlighted = new List<ObjectId>();
@@ -236,6 +256,9 @@ namespace TPArch.Module.Project.Services
 
             _dirty.Remove(doc.Database);
             _curveLayers.Remove(doc.Database);
+            _curveIds.Remove(doc.Database);
+            _touched.Remove(doc.Database);
+            _touchedAll.Remove(doc.Database);
         }
 
         // ---------- Đổi mô hình → vẽ lại ----------
@@ -247,14 +270,66 @@ namespace TPArch.Module.Project.Services
             if (sender is Database db && (e.DBObject is BlockReference || e.DBObject is AttributeReference))
             {
                 _dirty.Add(db); // chỉ đánh dấu (không đọc gì trong sự kiện)
+                Touch(db, e.DBObject is AttributeReference attribute ? attribute.OwnerId : e.DBObject.ObjectId);
             }
             else if (sender is Database notesDb && (e.DBObject is DBText || e.DBObject is Leader))
             {
                 _notesDirty.Add(notesDb);
+                Touch(notesDb, e.DBObject.ObjectId);
             }
             else if (sender is Database curveDb && e.DBObject is Curve curve)
             {
                 NoteCurve(curveDb, curve);
+            }
+        }
+
+        /// <summary>Ghi mã đối tượng vừa đổi (chỉ ghi — mục 33).</summary>
+        private void Touch(Database db, ObjectId id)
+        {
+            if (_touchedAll.Contains(db))
+            {
+                return;
+            }
+
+            if (id.IsNull)
+            {
+                _touchedAll.Add(db); // đối tượng chưa vào bản vẽ: không biết của ai
+                _touched.Remove(db);
+                return;
+            }
+
+            if (!_touched.TryGetValue(db, out HashSet<ObjectId>? ids))
+            {
+                _touched[db] = ids = new HashSet<ObjectId>();
+            }
+
+            ids.Add(id);
+            if (ids.Count > TouchedLimit)
+            {
+                _touchedAll.Add(db);
+                _touched.Remove(db);
+            }
+        }
+
+        /// <summary>Lệnh xong: chuyển đối tượng vừa đổi sang lần đồng bộ chờ lúc rảnh (<paramref name="keep"/>) hoặc bỏ (lệnh tool tự vẽ, lùi / làm lại).</summary>
+        private void TakeTouched(Database db, bool keep)
+        {
+            bool all = _touchedAll.Remove(db);
+            _touched.TryGetValue(db, out HashSet<ObjectId>? ids);
+            _touched.Remove(db);
+            if (!keep)
+            {
+                return;
+            }
+
+            if (all || _pendingAll)
+            {
+                _pendingAll = true;
+                _pendingTouched.Clear();
+            }
+            else if (ids != null)
+            {
+                _pendingTouched.UnionWith(ids);
             }
         }
 
@@ -317,6 +392,7 @@ namespace TPArch.Module.Project.Services
             }
 
             Commands.ProjectCommands.PendingDeployCopies = (doc, found);
+            Commands.ProjectCommands.PendingDeploySync = null; // đồng bộ cụm chép xét mọi bộ
             EditSync.SendFollowUp(doc, ProjectCommandNames.RoomDeploySync);
             return true;
         }
@@ -333,6 +409,16 @@ namespace TPArch.Module.Project.Services
                 }
 
                 layers.Add(layer);
+                if (!_curveIds.TryGetValue(db, out List<(ObjectId Layer, ObjectId Id)>? curves))
+                {
+                    _curveIds[db] = curves = new List<(ObjectId Layer, ObjectId Id)>();
+                }
+
+                if (curves.Count <= TouchedLimit)
+                {
+                    curves.Add((layer, curve.ObjectId));
+                }
+
                 if (CeilingDrawSession.Holds(db) && CeilingDrawSession.Kind == CeilingEditSession.Zone && layer == CeilingDrawSession.LayerId && !curve.ObjectId.IsNull)
                 {
                     CeilingDrawSession.Remember(curve.ObjectId); // cao đã gõ ở nút Giật cấp cho nét vừa vẽ (kể cả TRIM / FILLET tạo nét mới)
@@ -362,17 +448,22 @@ namespace TPArch.Module.Project.Services
             }
 
             _curveLayers.Remove(db);
+            _curveIds.TryGetValue(db, out List<(ObjectId Layer, ObjectId Id)>? curves);
+            _curveIds.Remove(db);
             try
             {
-                List<string> names = doc.ReadOnly(tr => layers.Where(id => !id.IsNull && !id.IsErased)
-                    .Select(id => tr.GetObject(id, OpenMode.ForRead) is LayerTableRecord record ? record.Name : string.Empty).ToList());
+                Dictionary<ObjectId, string> names = doc.ReadOnly(tr => layers.Where(id => !id.IsNull && !id.IsErased)
+                    .ToDictionary(id => id, id => tr.GetObject(id, OpenMode.ForRead) is LayerTableRecord record ? record.Name : string.Empty));
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                if (names.Any(LayerNames(settings, DeployLayers.Skirting, DeployLayers.Cornice).Contains))
+                HashSet<string> finish = LayerNames(settings, DeployLayers.Skirting, DeployLayers.Cornice);
+                var finishLayers = new HashSet<ObjectId>(names.Where(n => finish.Contains(n.Value)).Select(n => n.Key));
+                if (finishLayers.Count > 0 && !OnlyDeployCurves(doc, curves, finishLayers))
                 {
                     _dirty.Add(db); // nét len / phào trên mặt bằng (sửa / vẽ thêm) → đọc vào phòng sau lệnh (spec "Len / phào tùy chỉnh")
+                    _touchedAll.Add(db); // nét len / phào thuộc dữ liệu phòng → xét cả nguồn
                 }
 
-                if (names.Any(LayerNames(settings, DeployLayers.CeilingStep, DeployLayers.CeilingCurtain, DeployLayers.CeilingLed).Contains))
+                if (names.Values.Any(LayerNames(settings, DeployLayers.CeilingStep, DeployLayers.CeilingCurtain, DeployLayers.CeilingLed).Contains))
                 {
                     _ceilingTouched.Add(db);
                 }
@@ -383,11 +474,28 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        /// <summary>
+        /// Nét vừa đổi trên layer len / phào đều là nét mặt cắt / mặt đứng của bộ triển khai (thẻ nguồn khác nét len / phào mặt bằng) — vd. dời nguyên một mặt cắt (13/12): không phải
+        /// sửa len / phào → không xét cả nguồn. Không rõ (quá nhiều nét, nét mới vẽ, nét len / phào mặt bằng) → false. Chỉ đọc.
+        /// </summary>
+        private static bool OnlyDeployCurves(Document doc, List<(ObjectId Layer, ObjectId Id)>? curves, HashSet<ObjectId> finishLayers)
+        {
+            if (curves is null || curves.Count > TouchedLimit)
+            {
+                return false;
+            }
+
+            return doc.ReadOnly(tr => curves.Where(c => finishLayers.Contains(c.Layer)).All(c => !c.Id.IsNull && !c.Id.IsErased
+                && tr.GetObject(c.Id, OpenMode.ForRead, false, true) is Entity entity && DeployRepresentation.Read(entity) is DeployTag tag && tag.DeployId.Length > 0
+                && tag.SourceKind != DeployParts.WallFinish));
+        }
+
         private void OnObjectErased(object sender, ObjectErasedEventArgs e)
         {
             if (sender is Database db && e.DBObject is BlockReference)
             {
                 _dirty.Add(db);
+                Touch(db, e.DBObject.ObjectId); // xóa block: block ngoài bộ (tường, cửa, phòng…) → xét mọi bộ (DeploysOf)
             }
             else if (sender is Database curveDb && e.DBObject is Curve curve)
             {
@@ -478,6 +586,11 @@ namespace TPArch.Module.Project.Services
             }
 
             string name = (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant();
+            if (name != ProjectCommandNames.RoomDeploySync)
+            {
+                Commands.ProjectCommands.PendingDeploySync = null; // có lệnh khác chen trước lần đồng bộ đã gửi → lần đó xét mọi bộ (an toàn)
+            }
+
             CeilingAfterCommand(doc, name);
             NoteCopies(doc, name);
             if (XrefEditCommands.Contains(name))
@@ -505,6 +618,7 @@ namespace TPArch.Module.Project.Services
                     CeilingEditSession.HoldAfterCommand = true;
                     _dirty.Remove(doc.Database);
                     _notesDirty.Remove(doc.Database);
+                    TakeTouched(doc.Database, keep: false);
                     _pendingMarkup = doc;
                     HookIdle();
                     return;
@@ -521,21 +635,29 @@ namespace TPArch.Module.Project.Services
             {
                 _dirty.Remove(doc.Database);
                 _notesDirty.Remove(doc.Database);
+                TakeTouched(doc.Database, keep: false);
                 return;
             }
 
             bool notes = _notesDirty.Remove(doc.Database);
-            if (_dirty.Remove(doc.Database))
+            bool dirty = _dirty.Remove(doc.Database);
+            if (dirty || notes)
             {
+                bool merge = ReferenceEquals(_pendingSync, doc); // lệnh trước chưa kịp xét (chưa rảnh) → gộp
+                if (!merge)
+                {
+                    _pendingTouched.Clear();
+                    _pendingAll = false;
+                }
+
+                _pendingNotesOnly = !dirty && (!merge || _pendingNotesOnly);
                 _pendingSync = doc;
-                _pendingNotesOnly = false;
+                TakeTouched(doc.Database, keep: true);
                 HookIdle();
             }
-            else if (notes)
+            else
             {
-                _pendingSync = doc;
-                _pendingNotesOnly = true;
-                HookIdle();
+                TakeTouched(doc.Database, keep: false);
             }
         }
 
@@ -607,6 +729,10 @@ namespace TPArch.Module.Project.Services
             Document? select = _pendingSelect;
             ObjectId entity = _pendingEntity;
             Document? sync = _pendingSync;
+            bool syncAll = _pendingAll;
+            var touched = new List<ObjectId>(_pendingTouched);
+            _pendingTouched.Clear();
+            _pendingAll = false;
             Document? markup = _pendingMarkup;
             Document? scan = _ceilingScan.Count > 0 ? _ceilingScan[0] : null;
             if (scan != null)
@@ -659,8 +785,10 @@ namespace TPArch.Module.Project.Services
                     return; // lệnh đồng bộ cũng vẽ lại các bộ cần vẽ
                 }
 
-                if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress) && NeedsSync(sync, _pendingNotesOnly))
+                if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress)
+                    && NeedsSync(sync, _pendingNotesOnly, syncAll ? null : touched) is (true, var limit))
                 {
+                    Commands.ProjectCommands.PendingDeploySync = limit is null ? null : (sync, limit);
                     EditSync.SendFollowUp(sync, ProjectCommandNames.RoomDeploySync);
                     return;
                 }
@@ -956,12 +1084,17 @@ namespace TPArch.Module.Project.Services
             panel.ShowEdit(doc, info, anchor);
         }
 
-        private bool NeedsSync(Document doc, bool notesOnly = false)
+        /// <summary>
+        /// Sau lệnh: có bộ nào cần đồng bộ không. <paramref name="touched"/> = đối tượng vừa đổi (null = không rõ): toàn nét của bộ triển khai → chỉ xét các bộ đó, bỏ đọc mô hình, trả
+        /// đúng các bộ cần (lệnh đồng bộ chỉ làm các bộ này); có block ngoài bộ (tường, cửa, phòng, neo…) → xét mọi bộ như cũ (Limit null). Chỉ đọc.
+        /// </summary>
+        private (bool Needed, Dictionary<string, bool>? Limit) NeedsSync(Document doc, bool notesOnly, IReadOnlyCollection<ObjectId>? touched)
         {
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
             ProjectModel project = _service.GetCurrent();
             Database db = doc.Database;
             var timer = new RedrawTimer();
+            Dictionary<string, bool>? limit = null;
             bool needed = doc.ReadOnly(tr =>
             {
                 List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.All(tr, db).RoomDeploys;
@@ -971,14 +1104,82 @@ namespace TPArch.Module.Project.Services
                 }
 
                 var renderer = new ViewRenderer(tr, db, settings, project);
+                if (touched != null && DeploysOf(tr, touched, deploys.ToDictionary(d => d.Id, d => d.Deploy.Id)) is (HashSet<string> sets, HashSet<string> rooms))
+                {
+                    limit = new Dictionary<string, bool>(StringComparer.Ordinal);
+                    foreach ((ObjectId id, RoomDeploy deploy) in deploys)
+                    {
+                        bool room = rooms.Contains(deploy.RoomId); // tag phòng của bộ đổi → đọc lại nguồn (tên, hoàn thiện…); chỉ dời tag thì nguồn như cũ
+                        if ((room || sets.Contains(deploy.Id)) && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference
+                            && renderer.CheckDeploy(reference, deploy, modelUnchanged: !room) != DeployDirt.None)
+                        {
+                            limit[deploy.Id] = room;
+                        }
+                    }
+
+                    return limit.Count > 0;
+                }
+
                 return notesOnly
                     ? deploys.Any(d => renderer.NotesDisconnected(d.Deploy)) // chỉ chữ / leader đổi: chữ ghi chú bị dời → nối lại leader
                     : deploys.Any(d => tr.GetObject(d.Id, OpenMode.ForRead) is BlockReference reference && renderer.NeedsDeployUpdate(reference, d.Deploy));
             });
             timer.Step("xet");
-            timer.Log("Sau lệnh: xét bộ triển khai cần vẽ lại = " + needed);
-            return needed;
+            timer.Log("Sau lệnh: xét " + (limit != null ? touched!.Count + " đối tượng vừa đổi" : touched is null ? "mọi bộ (không rõ đối tượng)" : "mọi bộ") + " — cần vẽ lại = " + needed);
+            return (needed, limit);
         }
+
+        /// <summary>
+        /// Bộ triển khai chứa các đối tượng vừa đổi (thẻ <see cref="DeployTag"/>) + phòng có tag vừa đổi (dời tên phòng — 13/12: chỉ xét bộ của phòng đó); null = có block / thuộc tính
+        /// KHÔNG thuộc bộ nào (tường, cửa, neo bộ, xref…) → mô hình có thể đã đổi. Chữ / leader ngoài bộ không ảnh hưởng hình triển khai → bỏ qua. Chỉ đọc.
+        /// </summary>
+        /// <param name="anchors">Neo bộ → mã bộ (dời neo = dời mặt bằng của bộ đó, không phải mô hình).</param>
+        private static (HashSet<string> Sets, HashSet<string> Rooms)? DeploysOf(Transaction tr, IEnumerable<ObjectId> ids, IReadOnlyDictionary<ObjectId, string> anchors)
+        {
+            var sets = new HashSet<string>(StringComparer.Ordinal);
+            var rooms = new HashSet<string>(StringComparer.Ordinal);
+            foreach (ObjectId id in ids)
+            {
+                if (id.IsNull || !(tr.GetObject(id, OpenMode.ForRead, true, true) is Entity entity)) // đã xóa vẫn đọc được thẻ / chủ
+                {
+                    continue;
+                }
+
+                if (DeployRepresentation.Read(entity) is DeployTag tag && tag.DeployId.Length > 0)
+                {
+                    sets.Add(tag.DeployId);
+                }
+                else if (anchors.TryGetValue(id, out string? anchorOf))
+                {
+                    sets.Add(anchorOf);
+                }
+                else if (entity is BlockReference && EnvelopeStore.Read(tr, entity) is DataEnvelope envelope && RoomStorage.IsRoom(envelope))
+                {
+                    if (!(RoomStorage.Serializer.Unwrap(envelope) is Room room))
+                    {
+                        return null;
+                    }
+
+                    rooms.Add(room.Id);
+                }
+                else if (entity is BlockReference && RoomLevelMarkStorage.TryRead(EnvelopeStore.Read(tr, entity)) is RoomLevelMark mark)
+                {
+                    rooms.Add(mark.RoomId); // cos mặt bằng đi theo tag phòng
+                }
+                else if (entity is BlockReference && !InAnonymousBlock(tr, entity))
+                {
+                    return null;
+                }
+            }
+
+            return (sets, rooms);
+        }
+
+        /// <summary>
+        /// Đối tượng nằm trong block vô danh (dim *D…, bảng *T…): AutoCAD tạo lại nội dung dim mỗi lần dời (block mũi tên "_ArchTick" bị xóa / thêm — đo 13/12) — không phải mô hình.
+        /// </summary>
+        private static bool InAnonymousBlock(Transaction tr, Entity entity) =>
+            tr.GetObject(entity.OwnerId, OpenMode.ForRead, true, true) is BlockTableRecord owner && !owner.IsLayout && owner.IsAnonymous;
 
         /// <summary>Loại cấu kiện mở được từ hình triển khai khi gốc nằm trong block tầng (R5): cửa trước, rồi tường / cột / dầm / sàn.</summary>
         private static readonly HashSet<string> PickableKinds = new HashSet<string>(StringComparer.Ordinal) { "opening", "wall", "column", "beam", "slab" };

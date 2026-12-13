@@ -18,6 +18,16 @@ namespace TPArch.Module.Project.Services
     {
         private static readonly string[] OtherCommands = { "QSAVE", "SAVE", "SAVEAS", "XATTACH", "XREF", "-XREF", "XRELOAD", "XLOAD", "OPEN", "CLOSE", "U", "UNDO", "REDO", "MREDO" };
 
+        /// <summary>
+        /// Lệnh tool TỰ gửi ngay sau thao tác người dùng (dời tag phòng, dời chữ, sửa ký hiệu, dim, bảng, khung…) — chỉ vẽ lại / đọc lại đối tượng vừa sửa, không đổi dữ liệu chung
+        /// (thông tin dự án, tầng, thiết lập, kiểu) → không so bộ (13/12: mỗi lần dời tên phòng thêm ~70 ms so bộ thừa).
+        /// </summary>
+        private static readonly HashSet<string> FollowUps = new HashSet<string>(StringComparer.Ordinal)
+        {
+            ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeployCeilingEdge, ProjectCommandNames.DimSyncAuto, ProjectCommandNames.SymbolSyncAuto,
+            "TPA_INTERIOR_SYNC_AUTO", "TPA_SHEET_SYNC_AUTO", "TPA_TABLE_SYNC_AUTO",
+        };
+
         private readonly HashSet<Document> _attached = new HashSet<Document>();
         private Document? _pending;
         private bool _idleHooked;
@@ -135,7 +145,8 @@ namespace TPArch.Module.Project.Services
         private void OnCommandEnded(object sender, CommandEventArgs e)
         {
             string name = (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant();
-            if (sender is Document doc && (name.StartsWith("TPA_", StringComparison.Ordinal) || OtherCommands.Contains(name)))
+            // Lệnh tool tự gửi sau MỌI lần sửa (dời chữ, dời hình, dời tag phòng…) không đổi dữ liệu chung → không so bộ (13/12: bớt việc thừa sau mỗi thao tác).
+            if (sender is Document doc && !FollowUps.Contains(name) && (name.StartsWith("TPA_", StringComparison.Ordinal) || OtherCommands.Contains(name)))
             {
                 Request(AcApp.DocumentManager.MdiActiveDocument ?? doc);
             }

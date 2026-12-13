@@ -26,16 +26,28 @@ namespace TPArch.Module.Project.Services
             public int Index;
             public int Count;
             public DeployTag Tag = new DeployTag();
+
+            /// <summary>Đối tượng nằm ở hình người dùng dời nguyên: độ dời so với lúc vẽ (0 = chưa dời).</summary>
+            public Vector2 Shift;
         }
+
+        /// <summary>Tiền tố khóa nhóm của đối tượng đã dời theo hình (chỉ khớp chữ ký tính tại gốc hình CŨ — <see cref="DrawView"/>).</summary>
+        private const string ShiftedPrefix = "~";
 
         /// <summary>Chữ ký → nhóm (khóa món cũ) → đối tượng; món nhiều đối tượng (ký hiệu cos) chỉ dùng lại khi đủ cả nhóm.</summary>
         private readonly Dictionary<string, Dictionary<string, List<Reusable>>> _pool = new Dictionary<string, Dictionary<string, List<Reusable>>>(StringComparer.Ordinal);
 
+        /// <summary>Hình người dùng dời nguyên ở lần vẽ lại đang làm → độ dời (chỉ trong <see cref="UpdateRoomDeploy"/>); null = không có.</summary>
+        private IReadOnlyDictionary<string, Vector2>? _movedViews;
+
         /// <summary>Số đối tượng giữ nguyên ở lần vẽ đang làm (ghi log).</summary>
         private int _reusedCount;
 
-        /// <summary>Đối tượng chưa sửa của bộ có chữ ký → để dành; false = không dùng lại được (xóa như cũ).</summary>
-        private bool Pool(long handle, DeployTag tag)
+        /// <summary>
+        /// Đối tượng chưa sửa của bộ có chữ ký → để dành; false = không dùng lại được (xóa như cũ). <paramref name="shift"/> = đối tượng chỉ bị dời theo cả hình (người dùng dời nguyên
+        /// hình): để dành riêng, dùng lại tại chỗ đang nằm.
+        /// </summary>
+        private bool Pool(long handle, DeployTag tag, Vector2? shift = null)
         {
             string[] parts = tag.Sig.Split('/');
             if (parts.Length != 3 || !int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int index)
@@ -44,9 +56,10 @@ namespace TPArch.Module.Project.Services
                 return false;
             }
 
-            if (!_pool.TryGetValue(parts[0], out Dictionary<string, List<Reusable>>? groups))
+            string poolKey = shift.HasValue ? ShiftedPrefix + parts[0] : parts[0];
+            if (!_pool.TryGetValue(poolKey, out Dictionary<string, List<Reusable>>? groups))
             {
-                _pool[parts[0]] = groups = new Dictionary<string, List<Reusable>>(StringComparer.Ordinal);
+                _pool[poolKey] = groups = new Dictionary<string, List<Reusable>>(StringComparer.Ordinal);
             }
 
             string group = count > 1 && tag.Key.EndsWith("." + parts[1], StringComparison.Ordinal) ? tag.Key.Substring(0, tag.Key.Length - parts[1].Length - 1) : tag.Key;
@@ -55,7 +68,7 @@ namespace TPArch.Module.Project.Services
                 groups[group] = items = new List<Reusable>();
             }
 
-            items.Add(new Reusable { Handle = handle, Index = index, Count = count, Tag = tag });
+            items.Add(new Reusable { Handle = handle, Index = index, Count = count, Tag = tag, Shift = shift ?? Vector2.Zero });
             return true;
         }
 
@@ -79,11 +92,21 @@ namespace TPArch.Module.Project.Services
             return taken;
         }
 
-        /// <summary>Gắn khóa / nguồn mới cho đối tượng dùng lại — CHỈ mở ghi khi thẻ thật sự đổi.</summary>
-        private ObjectId Retag(Reusable item, DeployTag tag)
+        /// <summary>
+        /// Gắn khóa / nguồn mới cho đối tượng dùng lại — CHỈ mở ghi khi thẻ thật sự đổi. Đối tượng đã dời theo hình: vân tay + điểm mốc theo chỗ mới, chữ ký tính tại gốc hình mới
+        /// (<paramref name="signature"/>) — lần vẽ sau nhận như nét tool vừa vẽ ở đó.
+        /// </summary>
+        private ObjectId Retag(Reusable item, DeployTag tag, string signature)
         {
             _db.TryGetObjectId(new Handle(item.Handle), out ObjectId id);
             DeployTag next = tag.WithFingerprint(item.Tag.Fingerprint).WithRef(item.Tag.Ref).WithSig(item.Tag.Sig);
+            if (item.Shift.Length > 0)
+            {
+                var entity = (Entity)_tr.GetObject(id, OpenMode.ForWrite, false, true);
+                next = tag.WithFingerprint(DeployRepresentation.Fingerprint(entity)).WithRef(item.Tag.Ref is Vector2 at ? at + item.Shift : (Vector2?)null)
+                    .WithSig(signature + "/" + item.Index.ToString(CultureInfo.InvariantCulture) + "/" + item.Count.ToString(CultureInfo.InvariantCulture));
+            }
+
             if (!next.ToValues().SequenceEqual(item.Tag.ToValues(), StringComparer.Ordinal))
             {
                 DeployRepresentation.Write((Entity)_tr.GetObject(id, OpenMode.ForWrite, false, true), next);

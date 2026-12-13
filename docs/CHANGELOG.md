@@ -5,6 +5,10 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Bản vẽ triển khai mượt hơn**: dời chữ ghi chú, hay quét chọn dời nguyên một mặt cắt → không còn vẽ lại cả bộ (hatch, dim, nét giữ nguyên); leader tự nối theo chữ (trước 0,5–3 giây, nay dưới 0,1 giây).
+- Sau mỗi lệnh, tool chỉ xét bộ triển khai có đối tượng vừa đổi (trước đọc lại mọi bộ). Lần sửa đầu tiên sau khi cập nhật bản mới vẫn vẽ lại một lần.
+- **Dời tên phòng** (tag phòng) trong phòng: tức thì, không tìm lại biên phòng, không vẽ lại bộ triển khai (trước ~1–1,5 giây mỗi lần dời).
+- **Mặt cắt triển khai**: cột nằm trong tường / lệch mặt tường ít (dưới 30 mm — nét mặt bằng vẽ chưa khít) không còn sinh nét thấy thừa ở mép cột.
 - **Mini panel cửa** trong file và cửa xref ở file tổng nay là MỘT bảng giống hệt nhau: Kích thước rộng × cao, Bậu / Đỉnh mỗi thứ một hàng; Đồng bộ | Riêng và các icon (lật, dời, loại cửa, xóa) gom một hàng; icon xóa / lật / xoay mẫu nằm dọc trong ô mẫu (cỡ đủ), ô mẫu cố định không co kéo khi chọn mẫu.
 - Sửa lỗi bấm ô mẫu cửa khi cửa đang được chọn: tool tự lấy luôn block cửa làm mẫu (Mặt bằng → Mặt đứng) thay vì chờ bạn quét.
 - Cửa trong file sửa được Loại / Rộng / Cao / Bậu và đổi tên mã (bấm mã trên đầu panel) ngay trên mini panel: Đồng bộ = mọi cửa cùng kiểu đổi theo, Riêng = chỉ cửa này. Bỏ ô Bước kéo khỏi panel cửa.

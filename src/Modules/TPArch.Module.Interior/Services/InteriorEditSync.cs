@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
+using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Interop;
+using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
 
 namespace TPArch.Module.Interior.Services
@@ -38,6 +40,8 @@ namespace TPArch.Module.Interior.Services
         public static List<string> Sync(Transaction tr, Database db, ProjectSettings settings, ICollection<long>? scope)
         {
             var messages = new List<string>();
+            var timer = new SyncTimer();
+            bool labelOnly = true; // chỉ dời tag phòng trong phòng: diện tích / tên không đổi → không vẽ lại bảng thống kê
             var rooms = new RoomRenderer(tr, db, settings);
             foreach (BlockReference reference in Items(tr, db, scope).ToList())
             {
@@ -66,15 +70,20 @@ namespace TPArch.Module.Interior.Services
                         continue; // chữ không đọc được → giữ chữ người dùng gõ, không vẽ đè
                     }
 
-                    if (fields.Any(f => f.Field == ChangeFields.Position || f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror))
+                    if (fields.Any(f => f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror)
+                        || (fields.Any(f => f.Field == ChangeFields.Position) && !BoundaryKept(tr, writable, room)))
                     {
                         RefreshBoundary(tr, db, room, messages);
+                        timer.Step("bien");
                     }
 
+                    labelOnly &= fields.All(f => f.Field == ChangeFields.Position) && !copy && BoundaryKept(tr, writable, room);
                     rooms.Update(writable, room);
+                    timer.Step("ve");
                 }
                 else if (FurnitureStore.TryRead(tr, writable) is Furniture item)
                 {
+                    labelOnly = false;
                     string id = copy && ToolBlocks.IsCopy(tr, db, writable, o => FurnitureStore.TryRead(tr, o) != null)
                         ? Guid.NewGuid().ToString("D")
                         : item.Id;
@@ -105,10 +114,29 @@ namespace TPArch.Module.Interior.Services
                 }
             }
 
-            RoomScheduleRenderer.UpdateAll(tr, db, settings);
-            FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
-            ToolBlocks.PurgeOrphans(tr, db, InteriorObjects.RoomPrefix);
+            timer.Step("doc");
+            if (!labelOnly)
+            {
+                RoomScheduleRenderer.UpdateAll(tr, db, settings);
+                FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
+                ToolBlocks.PurgeOrphans(tr, db, InteriorObjects.RoomPrefix);
+                timer.Step("bang");
+            }
+
+            timer.Log(labelOnly ? "Đồng bộ phòng (chỉ dời tag)" : "Đồng bộ phòng / nội thất");
             return messages;
+        }
+
+        /// <summary>
+        /// Biên phòng đọc theo tư thế tag còn đúng biên đã lưu — tag chỉ dời trong phòng (<see cref="RoomPose"/> giữ biên, 13/12) → không tìm lại biên theo tường (đọc mọi tường +
+        /// xref mỗi lần dời tag: ~0,4 s trên file thật).
+        /// </summary>
+        private static bool BoundaryKept(Transaction tr, BlockReference reference, Room room)
+        {
+            DataEnvelope? envelope = EnvelopeStore.Read(tr, reference);
+            Room? stored = RoomStorage.IsRoom(envelope) ? RoomStorage.Serializer.Unwrap(envelope!) : null;
+            return stored != null && stored.Boundary.Count >= 3 && stored.Boundary.Count == room.Boundary.Count
+                && stored.Boundary.Zip(room.Boundary, (a, b) => Math.Abs(a.X - b.X) < TPArch.Core.Geometry.Tolerance.Length && Math.Abs(a.Y - b.Y) < TPArch.Core.Geometry.Tolerance.Length).All(same => same);
         }
 
         /// <summary>Biên phòng tính lại theo mặt tường cùng tầng tại điểm tag (không có vùng kín → giữ biên đã dời + báo).</summary>

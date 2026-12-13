@@ -2966,8 +2966,12 @@ namespace TPArch.Core.Project
             if (e.ShowBeams)
             {
                 (Vector2 bmin, Vector2 bmax) = Box(analysis.Points, input.WallMargin + 300);
+                // Cột lệch mặt lõi tường ≤ SeenStepSlack (nét mặt bằng vẽ chưa chuẩn — 13/12) → coi như bằng mặt tường (chỉ hình cắt, mô hình giữ nguyên).
+                List<IReadOnlyList<Vector2>> wallCores = input.Walls.Where(w => SameLevel(room, w)).SelectMany(SectionSolids.FromWall).Where(s => s.Footprint.Count >= 3)
+                    .Select(s => (IReadOnlyList<Vector2>)s.Footprint).ToList();
                 List<SectionSolid> structure = input.Solids
-                    .Where(s => (s.Kind == SolidKinds.Beam || s.Kind == SolidKinds.Column) && Overlaps(s.Footprint, bmin, bmax)).ToList();
+                    .Where(s => (s.Kind == SolidKinds.Beam || s.Kind == SolidKinds.Column) && Overlaps(s.Footprint, bmin, bmax))
+                    .Select(s => s.Kind == SolidKinds.Column ? SnapToFaces(s, wallCores) : s).ToList();
                 SectionDrawing cut = SectionCutter.Build(linePoint + (u * lo), linePoint + (u * hi), false, structure, cut: true, maxDepth: roomDepth + 50);
                 foreach (SectionRect rect in cut.Cuts)
                 {
@@ -2999,8 +3003,17 @@ namespace TPArch.Core.Project
                 List<SectionSolid> wallCover = input.Walls.Where(w => SameLevel(room, w)).SelectMany(SectionSolids.FromWallFinished)
                     .Where(s => s.Footprint.Count >= 3 && Overlaps(s.Footprint, bmin, bmax)).ToList();
                 List<SectionSolid> seenStructure = structure.Where(x => !IsPartnerColumn(x)).ToList();
+
+                // Mép ĐỨNG của cột / dầm thấy chỉ vẽ khi có bậc thật với mặt bên cạnh (ảnh thử 13/12 mặt cắt C: cột C600×200 nằm trong tường, bằng mặt lõi tường mà mép cột vẫn
+                // thành nét thấy từ sàn tới trần — "không khớp nét với mặt bằng"; nét mặt bằng vẽ chưa chuẩn → cột / tường lệch nhau vài chục mm): mặt gặp đầu tiên hai bên mép (lõi
+                // tường + cột / dầm, chỉ khối cao tới đỉnh nét) khác chiều sâu quá SeenStepSlack (FlushEdge).
+                Vector2 Local(Vector2 p) => new Vector2((p - linePoint).Dot(u), (p - linePoint).Dot(n));
+                List<(IReadOnlyList<Vector2> Outline, double Top)> faces = input.Walls.Where(w => SameLevel(room, w)).SelectMany(SectionSolids.FromWall).Concat(seenStructure)
+                    .Where(s => s.Footprint.Count >= 3).Select(s => ((IReadOnlyList<Vector2>)s.Footprint.Select(Local).ToList(), s.Top)).ToList();
+                bool RealEdge(Segment2 line) => Math.Abs(line.Start.X - line.End.X) > SectionCutter.Tol
+                    || !FlushEdge(faces, lo + length - line.Start.X, Math.Max(line.Start.Y, line.End.Y));
                 List<Segment2> beyond = SectionCutter.Build(linePoint + (u * lo), linePoint + (u * hi), false, seenStructure, cut: true,
-                    maxDepth: roomDepth + 50, occluders: wallCover).Beyond.ToList();
+                    maxDepth: roomDepth + 50, occluders: wallCover).Beyond.Where(RealEdge).ToList();
                 Segment2? Seen(Segment2 line) =>
                     PolygonClip.Segment(new Segment2(new Vector2(line.Start.X, Y(line.Start.Y)), new Vector2(line.End.X, Y(line.End.Y))), xr0, 0, xr1, Math.Min(seenTop, topCut), 0.5);
                 foreach (Segment2 line in beyond)
@@ -3014,7 +3027,8 @@ namespace TPArch.Core.Project
                 // Nét khuất bật ở panel viền (04/12): phần cột / dầm bị tường phía trước che = nét đứt.
                 if (deploy.PartShown(e.Name, HiddenLinePart))
                 {
-                    IEnumerable<Segment2> all = SectionCutter.Build(linePoint + (u * lo), linePoint + (u * hi), false, seenStructure, cut: true, maxDepth: roomDepth + 50).Beyond;
+                    IEnumerable<Segment2> all = SectionCutter.Build(linePoint + (u * lo), linePoint + (u * hi), false, seenStructure, cut: true, maxDepth: roomDepth + 50).Beyond
+                        .Where(RealEdge); // mép bằng mặt tường không thành nét khuất
                     foreach (Segment2 piece in SegmentsMinus(all, beyond, 0.5))
                     {
                         if (Seen(piece) is Segment2 c)
@@ -4350,9 +4364,15 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
+        /// Bậc nhỏ nhất (mm) giữa hai mặt kề nhau để mép giữa chúng là NÉT THẤY trên mặt cắt (13/12, người dùng: "tăng khả năng phán đoán sai số … cột và tường có thể không trùng
+        /// trên mặt bằng"): nét mặt bằng vẽ chưa chuẩn (cột / tường lệch vài chục mm), lớp vữa phủ liền mặt cột — không phải bậc thật. Trước 13/12: 5 mm.
+        /// </summary>
+        public const double SeenStepSlack = 30;
+
+        /// <summary>
         /// Mép đứng ở trạm <paramref name="station"/> có THẤY được trên mặt cắt không (28/11): nhìn thẳng từ đường cắt (chiều sâu 0) vào, mặt gặp đầu tiên ngay bên trái và ngay bên
-        /// phải mép (lệch ±2 mm) phải khác chiều sâu (> 5 mm) — có bậc thật (góc phòng thụt, đầu tường ngắn). Mép nằm sau một mặt tường liền (mặt sau tường ngang bị tường gần hơn
-        /// che) → hai bên cùng gặp mặt đó → không vẽ. <paramref name="outlines"/> = biên phòng + vết tường, toạ độ (trạm, chiều sâu).
+        /// phải mép (lệch ±2 mm) phải khác chiều sâu (> <see cref="SeenStepSlack"/>) — có bậc thật (góc phòng thụt, đầu tường ngắn, cột nhô). Mép nằm sau một mặt tường liền (mặt sau
+        /// tường ngang bị tường gần hơn che) → hai bên cùng gặp mặt đó → không vẽ. <paramref name="outlines"/> = biên phòng + vết tường, toạ độ (trạm, chiều sâu).
         /// </summary>
         public static bool SeenEdge(IReadOnlyList<IReadOnlyList<Vector2>> outlines, double station)
         {
@@ -4363,8 +4383,85 @@ namespace TPArch.Core.Project
                 return false;
             }
 
-            return double.IsPositiveInfinity(left) || double.IsPositiveInfinity(right) || Math.Abs(left - right) > 5;
+            return double.IsPositiveInfinity(left) || double.IsPositiveInfinity(right) || Math.Abs(left - right) > SeenStepSlack;
         }
+
+        /// <summary>
+        /// Khối (cột) có cạnh song song và lệch mặt tường <paramref name="faces"/> (vết lõi tường) không quá <paramref name="slack"/> → cạnh dời về đúng mặt tường (13/12 — "nét trên mặt
+        /// bằng người dùng vẽ chưa chuẩn, khiến cột và tường có thể không trùng"). Mặt tường phải chạy dọc cạnh cột (chồng nhau, hoặc nối tiếp cách không quá <paramref name="slack"/>).
+        /// Chỉ cho hình cắt / nhìn thấy — dữ liệu mô hình giữ nguyên. Không cạnh nào gần → trả chính khối.
+        /// </summary>
+        public static SectionSolid SnapToFaces(SectionSolid solid, IReadOnlyList<IReadOnlyList<Vector2>> faces, double slack = SeenStepSlack)
+        {
+            List<Vector2> points = solid?.Footprint ?? new List<Vector2>();
+            int count = points.Count;
+            if (solid is null || count < 3 || solid.Curved || faces is null)
+            {
+                return solid!;
+            }
+
+            var shift = new Vector2[count];
+            bool moved = false;
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 a = points[i];
+                Vector2 edge = points[(i + 1) % count] - a;
+                double length = edge.Length;
+                if (length < 1)
+                {
+                    continue;
+                }
+
+                Vector2 dir = edge / length;
+                Vector2 normal = dir.PerpendicularLeft();
+                double best = double.PositiveInfinity;
+                foreach (IReadOnlyList<Vector2> face in faces)
+                {
+                    for (int j = 0; j < face.Count; j++)
+                    {
+                        Vector2 p = face[j];
+                        Vector2 q = face[(j + 1) % face.Count];
+                        double faceLength = (q - p).Length;
+                        if (faceLength < 1 || Math.Abs(dir.Cross((q - p) / faceLength)) > 0.02)
+                        {
+                            continue; // không song song (lệch quá ~1°)
+                        }
+
+                        double offset = (p - a).Dot(normal);
+                        double t0 = Math.Min((p - a).Dot(dir), (q - a).Dot(dir));
+                        double t1 = Math.Max((p - a).Dot(dir), (q - a).Dot(dir));
+                        if (Math.Abs(offset) <= Tolerance.Length || Math.Abs(offset) > slack || Math.Abs(offset) >= Math.Abs(best) || t1 < -slack || t0 > length + slack)
+                        {
+                            continue;
+                        }
+
+                        best = offset;
+                    }
+                }
+
+                if (!double.IsPositiveInfinity(best))
+                {
+                    shift[i] += normal * best;
+                    shift[(i + 1) % count] += normal * best;
+                    moved = true;
+                }
+            }
+
+            return moved
+                ? new SectionSolid(solid.Kind, points.Select((p, i) => p + shift[i]).ToList(), solid.Bottom, solid.Top, solid.Openings, solid.Arc, solid.Sequence)
+                {
+                    SourceKind = solid.SourceKind,
+                    SourceId = solid.SourceId,
+                }
+                : solid;
+        }
+
+        /// <summary>
+        /// Mép đứng cao tới <paramref name="top"/> ở trạm <paramref name="station"/> nằm BẰNG mặt bên cạnh (không bậc thật — <see cref="SeenEdge"/>): chỉ xét khối cao tới đỉnh mép
+        /// (tường thấp trước cột không che phần cột phía trên). <paramref name="faces"/> = vết khối (trạm, chiều sâu) + cao độ đỉnh.
+        /// </summary>
+        public static bool FlushEdge(IEnumerable<(IReadOnlyList<Vector2> Outline, double Top)> faces, double station, double top) =>
+            !SeenEdge((faces ?? Enumerable.Empty<(IReadOnlyList<Vector2>, double)>()).Where(f => f.Top >= top - SectionCutter.Tol).Select(f => f.Outline).ToList(), station);
 
         /// <summary>Chiều sâu mặt gặp đầu tiên (&gt; 1 mm) khi nhìn thẳng ở trạm <paramref name="station"/>; không gặp → +∞.</summary>
         private static double FirstFace(IReadOnlyList<IReadOnlyList<Vector2>> outlines, double station)

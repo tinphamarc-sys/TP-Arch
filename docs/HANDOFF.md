@@ -18,6 +18,23 @@ trí — sửa lỗi tên 6a, 6aa thấy khi thử xref); lệnh `TPA_GRID_SINGL
 2021 + 2025. AI thử AutoCAD 2021 riêng (bản vẽ trống + block + xref dựng bằng DLL thử): trục đơn 1, 2, A, 3 đúng điểm; quét block chỉ layer A-GRID, bỏ bóng + nét tường; quét xref
 `xg|A-GRID` nét ngoài khung bỏ, tên 7 → 11; tỷ lệ 100 → 200 (bóng 200), U trả về. **CHƯA kiểm bằng chuột**: ô Tỷ lệ trên panel thật (chọn / gõ / Enter), bấm trục đơn cạnh bóng,
 xref thật của đối tác → F 1671–1678.
+**(13/12): BẢN VẼ TRIỂN KHAI HẾT LAG KHI DỜI CHỮ / DỜI CẢ MẶT CẮT** (nhánh `claude/trien-khai-muot`, nền `main` 0.4.0). Người dùng ảnh MẶT CẮT A: "move chữ ghi chú,
+hoặc move tự do các ghi chú, quét chọn move cả một mặt cắt, thì bị lag … cả bản vẽ đều vẽ lại, hatch cũng vẽ lại". Đo trên bản sao KIMTON_T3 (AutoCAD 2021 thử riêng, LISP + reactor
+để chạy đúng lệnh đồng bộ theo sau): dời chữ ghi chú → đồng bộ 0,4–2,8 s vẽ lại CẢ bộ; dời nguyên mặt cắt → 62/66 nét bị xóa vẽ lại; mỗi lần đồng bộ xét cả 5 bộ (~350 ms). Gốc:
+(1) `NotesDisconnected` → vẽ lại cả bộ chỉ để nối leader; (2) `RemoveLoose` không đưa nét của hình đã dời vào kho dùng lại (chữ ký có gốc cũ); (3) watcher / lệnh đồng bộ không biết
+đối tượng nào vừa đổi. Sửa: watcher ghi mã block / chữ / leader vừa đổi (chỉ ghi, mục 33) → `DeploysOf` → chỉ xét bộ chứa chúng, bỏ đọc mô hình (`CheckDeploy(modelUnchanged)` →
+`DeployDirt.None / NotesOnly / Full`), lệnh đồng bộ nhận `PendingDeploySync` (chỉ các bộ đó); NotesOnly → `ReconnectNotes` nối leader tại chỗ; dời hình → nét vào kho với khóa
+`~` + chữ ký gốc cũ, lấy lại + dời thẻ (`DeployReuse.Retag`, `Shift`); block mũi tên `_ArchTick` trong block dim vô danh bị MOVE xóa / thêm → bỏ qua; nét len / phào của mặt cắt
+không ép xét mọi bộ (`OnlyDeployCurves`); `ProjectShareWatcher` bỏ "so bộ" sau lệnh đồng bộ. Kết quả: dời chữ 34 + 44 ms (nối ghi chú, không vẽ lại); dời mặt cắt 10 + 41 ms,
+51/51 nét giữ nguyên; dời mặt cắt + neo bộ vẽ lại có dùng lại 186/224 (566 ms). Bỏ vùng chọn lớn ~0,7 s là của AutoCAD (đo khi tắt TP-Arch). Còn: lần đầu sau cài bản mới vẽ lại
+một lần (BuildStamp); bấm cửa `cua=322 ms` chưa đụng. Chờ thử F 1661–1666.
+**Lượt 2 (cùng nhánh)**: ảnh WC P1 + MẶT CẮT C: "tên phòng phải được di chuyển tự do, không giật lag … cột và tường có thể không trùng trên mặt bằng … phán đoán nhầm nét thấy".
+Đo bản sao (bản tự lưu 18:52): dời tag WC ~1–1,6 s = đồng bộ phòng 0,4 s (`RefreshBoundary` đọc mọi tường + xref) + so bộ 70 ms + vẽ lại 2 bộ (điểm tag nằm trong `SourceHash`).
+Sửa: `RoomPose` dời tag TRONG phòng chỉ đổi điểm tag (Core `RoomRules.MoveTagInside`), `InteriorEditSync` bỏ tìm biên + bảng thống kê khi chỉ dời tag (log `SyncTimer`),
+`SourceHash` bỏ LabelX/Y (mọi bộ vẽ lại MỘT lần sau khi cài), watcher map tag phòng / cos phòng → chỉ bộ của phòng đó, `ProjectShareWatcher` bỏ so bộ sau mọi lệnh tự gửi.
+Kết quả: đồng bộ phòng 2–31 ms, xét 2 bộ ~96 ms, không vẽ lại. Mặt cắt C: nét thấy thừa ở mép cột C600×200 (cột bằng mặt tường) → Core `RoomDeployRules.SnapToFaces`
+(cạnh cột lệch mặt lõi tường ≤ 30 mm dời về mặt tường, chỉ hình cắt) + `FlushEdge` (mép đứng cột / dầm chỉ vẽ khi bậc > `SeenStepSlack` 30 mm; tường thấp không che);
+`SeenEdge` của tường cũng 5 → 30 mm. Thử: mặt cắt C còn 3 nét thấy đúng (hộp gen 500, tường 100). Chờ thử F 1667–1670. PR #104 (F 1652–1660) và #103 (F 1650–1651) vẫn chờ thử.
 **(11/12): MINI PANEL CỬA DÙNG CHUNG** (nhánh `claude/panel-cua-chung`, nền main 0.4.0). Người dùng 2 ảnh (panel cửa D4 trong file, panel cửa xref D305 ở file
 tổng): "2 minitab này từ giờ giống nhau, sửa hoặc nâng cấp thì tự đồng bộ", kích thước gọn "2 ô một hàng", icon xếp ngang một hàng, thiết lập = bánh răng, icon ô mẫu dọc dưới
 thùng rác. Làm: MỘT view `TPArch.UI.QuickPanel.DoorPanel` + `DoorPanelModel` cho cả cửa tool (Tường) lẫn cửa xref / nền đối tác (Dự án); Core `DoorPanelEdits` (luật cửa xref)

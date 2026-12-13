@@ -1290,6 +1290,46 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Section_Column_Flush_With_Wall_Adds_No_Seen_Edges_Protruding_One_Does()
+        {
+            // Ảnh thử 13/12 (mặt cắt C — "không khớp nét với mặt bằng"): cột 600 × 200 nằm trong tường trên (lõi y 3000…3200), mặt cột lệch mặt tường 10 mm (nét mặt bằng vẽ chưa
+            // chuẩn) → không thêm nét thấy đứng nào; cột nhô 150 vào phòng → có mép thấy.
+            static List<(double X, double Y0, double Y1)> Edges(RoomDeployInput input) => RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views
+                .Where(v => v.Kind == RoomViewDrawing.ElevationKind)
+                .SelectMany(v => v.Strokes().Where(l => l.Kind == DeployStroke.Visible && Near(l.Line.Start.X, l.Line.End.X, 1e-6))
+                    .Select(l => (Math.Round(l.Line.Start.X + (1e5 * Array.IndexOf(new[] { "A", "B", "C", "D" }, v.Key)), 1), Math.Round(l.Line.Start.Y, 1), Math.Round(l.Line.End.Y, 1))))
+                .OrderBy(e => e).ToList();
+
+            List<(double, double, double)> plain = Edges(Box());
+
+            RoomDeployInput flush = Box();
+            flush.Solids.Add(new SectionSolid(SolidKinds.Column, new List<Vector2> { new Vector2(1000, 2990), new Vector2(1600, 2990), new Vector2(1600, 3190), new Vector2(1000, 3190) },
+                0, 3300).From(SolidKinds.Column, "c1"));
+            Assert.Equal(plain, Edges(flush));
+
+            RoomDeployInput proud = Box();
+            proud.Solids.Add(new SectionSolid(SolidKinds.Column, new List<Vector2> { new Vector2(1000, 2850), new Vector2(1600, 2850), new Vector2(1600, 3200), new Vector2(1000, 3200) },
+                0, 3300).From(SolidKinds.Column, "c1"));
+            Assert.True(Edges(proud).Count >= plain.Count + 2);
+        }
+
+        [Fact]
+        public void Flush_Edge_Ignores_Small_Steps_And_Low_Blocks()
+        {
+            // (trạm, chiều sâu): mặt tường ở chiều sâu 2000 (trạm 600…3000), cột trạm 0…600 mặt ở chiều sâu 2010 → bậc 10 mm = bằng mặt; cột nhô (chiều sâu 1850) → mép thật.
+            var wall = new List<Vector2> { new Vector2(600, 2000), new Vector2(3000, 2000), new Vector2(3000, 2200), new Vector2(600, 2200) };
+            var column = new List<Vector2> { new Vector2(0, 2010), new Vector2(600, 2010), new Vector2(600, 2200), new Vector2(0, 2200) };
+            var proud = new List<Vector2> { new Vector2(0, 1850), new Vector2(600, 1850), new Vector2(600, 2200), new Vector2(0, 2200) };
+            Assert.True(RoomDeployRules.FlushEdge(new[] { ((IReadOnlyList<Vector2>)wall, 3300.0), (column, 3300.0) }, 600, 2800));
+            Assert.False(RoomDeployRules.FlushEdge(new[] { ((IReadOnlyList<Vector2>)wall, 3300.0), (proud, 3300.0) }, 600, 2800));
+
+            // Tường thấp (đỉnh 1000) trước cột: không che mép cột cao tới 2800.
+            var parapet = new List<Vector2> { new Vector2(-500, 500), new Vector2(3000, 500), new Vector2(3000, 600), new Vector2(-500, 600) };
+            Assert.False(RoomDeployRules.FlushEdge(new[] { ((IReadOnlyList<Vector2>)wall, 3300.0), (proud, 3300.0), (parapet, 1000.0) }, 600, 2800));
+            Assert.True(RoomDeployRules.FlushEdge(new[] { ((IReadOnlyList<Vector2>)wall, 3300.0), (proud, 3300.0), (parapet, 3300.0) }, 600, 2800));
+        }
+
+        [Fact]
         public void Section_Seen_Beams_Are_Seen_Lines_Only_Cut_Parts_On_Structure_Layer()
         {
             RoomDeployDrawing drawing = RoomDeployRules.Build(Box(withBeam: true), new RoomDeploy { AutoScale = false });

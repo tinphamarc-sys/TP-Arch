@@ -57,6 +57,19 @@ namespace TPArch.Module.Project.Services
         public Vector2 ToWorld(Vector2 model) => Grid is null ? model : ViewRendererMath.ToWorld(model, Grid.Origin, Grid.Angle);
     }
 
+    /// <summary>Bộ triển khai cần gì sau lệnh (<see cref="ViewRenderer.CheckDeploy"/>).</summary>
+    internal enum DeployDirt
+    {
+        /// <summary>Không cần gì.</summary>
+        None,
+
+        /// <summary>Chỉ chữ ghi chú bị dời → nối lại leader tại chỗ.</summary>
+        NotesOnly,
+
+        /// <summary>Vẽ lại bộ (nguồn đổi, neo dời, ký hiệu đổi…).</summary>
+        Full,
+    }
+
     internal static class ViewRendererMath
     {
         public static Vector2 ToLocal(Vector2 p, Vector2 origin, double angle)
@@ -403,7 +416,17 @@ namespace TPArch.Module.Project.Services
             reference.ScaleFactors = new Scale3d(1);
             ToolBlocks.SetAttributes(_tr, reference, values, moved);
             timer.Step("neo");
-            List<long> handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, kept, source);
+            List<long> handles;
+            _movedViews = movedViews;
+            try
+            {
+                handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, kept, source);
+            }
+            finally
+            {
+                _movedViews = null;
+            }
+
             timer.Step("ve");
             RefreshKeptNoteTexts(kept);
             RefreshKeptDrawingElev(deploy, kept);
@@ -424,21 +447,43 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Bộ này cần vẽ lại chưa: neo bị dời hoặc dữ liệu nguồn (phòng, tường, cửa, dầm…) đổi so với lúc vẽ. Chỉ đọc.</summary>
-        internal bool NeedsDeployUpdate(BlockReference reference, RoomDeploy deploy)
+        internal bool NeedsDeployUpdate(BlockReference reference, RoomDeploy deploy) => CheckDeploy(reference, deploy, modelUnchanged: false) != DeployDirt.None;
+
+        /// <summary>
+        /// Bộ cần gì sau lệnh (người dùng 13/12: "chỉ 1 thao tác nhỏ thì cả bản vẽ bị vẽ lại nên rất lag"): <see cref="DeployDirt.NotesOnly"/> = chỉ chữ ghi chú bị dời → nối lại
+        /// leader tại chỗ (<see cref="ReconnectNotes"/>), không dựng lại cả bộ; <see cref="DeployDirt.Full"/> = vẽ lại bộ. <paramref name="modelUnchanged"/> = lệnh vừa rồi chỉ đụng nét
+        /// của bộ triển khai (bộ theo dõi đã xét) → bỏ bước đọc nguồn (phòng, tường, xref… — bước đắt nhất). Chỉ đọc.
+        /// </summary>
+        internal DeployDirt CheckDeploy(BlockReference reference, RoomDeploy deploy, bool modelUnchanged)
         {
             if (Math.Abs(reference.Position.X - deploy.AnchorX) > 0.5 || Math.Abs(reference.Position.Y - deploy.AnchorY) > 0.5 || IsEmptyCopy(deploy))
             {
-                return true;
+                return DeployDirt.Full;
             }
 
-            var warnings = Warnings.Count;
-            RoomDeploySource? source = ReadDeploySource(deploy);
-            Warnings.RemoveRange(warnings, Warnings.Count - warnings);
-            // Phòng đã xóa → không vẽ lại được → không báo cần (tránh gửi ⟳ lặp sau mỗi lệnh).
-            return source != null && (!string.Equals(SourceHash(source) + RoomDeployRules.CutKey(deploy), deploy.SourceHash, StringComparison.Ordinal) || MarkupChanged(deploy)
-                || HasUnseenSectionEdits(deploy)
-                || AdoptFinishRuns(deploy, source, write: false) // nét len / phào trên mặt bằng bị sửa / vẽ thêm
-                || NotesDisconnected(deploy)); // chữ ghi chú bị dời → nối lại leader ngay sau lệnh (như ký hiệu trích đoạn)
+            if (!modelUnchanged)
+            {
+                var warnings = Warnings.Count;
+                RoomDeploySource? source = ReadDeploySource(deploy);
+                Warnings.RemoveRange(warnings, Warnings.Count - warnings);
+                if (source is null)
+                {
+                    return DeployDirt.None; // phòng đã xóa → không vẽ lại được → không báo cần (tránh gửi ⟳ lặp sau mỗi lệnh)
+                }
+
+                if (!string.Equals(SourceHash(source) + RoomDeployRules.CutKey(deploy), deploy.SourceHash, StringComparison.Ordinal)
+                    || AdoptFinishRuns(deploy, source, write: false)) // nét len / phào trên mặt bằng bị sửa / vẽ thêm
+                {
+                    return DeployDirt.Full;
+                }
+            }
+
+            if (MarkupChanged(deploy) || HasUnseenSectionEdits(deploy))
+            {
+                return DeployDirt.Full;
+            }
+
+            return NotesDisconnected(deploy) ? DeployDirt.NotesOnly : DeployDirt.None; // chữ ghi chú bị dời → nối lại leader ngay sau lệnh (như ký hiệu trích đoạn)
         }
 
         /// <summary>Gốc hình → chỗ đặt neo: tâm tên mặt bằng (đã xếp chỗ); không có tên → góc trái dưới mặt bằng.</summary>
@@ -519,11 +564,19 @@ namespace TPArch.Module.Project.Services
                 }
                 if (edited && movedViews != null && movedViews.TryGetValue(tag.View, out Vector2 viewMove))
                 {
-                    if (MovedOnly(id, tag, viewMove))
+                    if (DeployRepresentation.Fingerprint(entity, viewMove) == tag.Fingerprint)
                     {
-                        edited = false; // chỉ dời theo hình → không phải sửa tay
+                        // Chỉ dời theo hình → không phải sửa tay. Để dành ĐÚNG CHỖ người dùng dời tới: món mới y hệt (cùng đầu vào, gốc hình mới = gốc cũ + độ dời) → giữ nguyên,
+                        // không xóa / tạo lại (người dùng 13/12: dời nguyên mặt cắt thì cả hình kể cả hatch vẽ lại — lag); không thì EraseUnused xóa.
+                        if (!Pool(handle, tag, viewMove))
+                        {
+                            _tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
+                        }
+
+                        continue;
                     }
-                    else if (tag.Ref is Vector2 at)
+
+                    if (tag.Ref is Vector2 at)
                     {
                         DeployRepresentation.Write((Entity)_tr.GetObject(id, OpenMode.ForWrite, false, true), tag.WithRef(at + viewMove));
                     }
@@ -577,23 +630,6 @@ namespace TPArch.Module.Project.Services
             return deltas.Select(d => DeployViewShifts.Uniform(d.Value) is Vector2 moved
                 ? new DeployViewMove(d.Key, true, moved)
                 : new DeployViewMove(d.Key, false, Vector2.Zero)).ToList();
-        }
-
-        /// <summary>
-        /// Nét CHỈ bị dời <paramref name="move"/> (không sửa gì khác): dịch ngược tạm NGAY trên nét (bản chép ngoài bản vẽ không có thuộc tính / khung bao hatch → vân tay sai),
-        /// đúng vân tay lúc vẽ → true (nét để nguyên chỗ cũ — bên gọi xóa rồi vẽ lại); không → dịch trả lại, false.
-        /// </summary>
-        private bool MovedOnly(ObjectId id, DeployTag tag, Vector2 move)
-        {
-            var entity = (Entity)_tr.GetObject(id, OpenMode.ForWrite, false, true);
-            entity.TransformBy(Matrix3d.Displacement(new Vector3d(-move.X, -move.Y, 0)));
-            if (DeployRepresentation.Fingerprint(entity) == tag.Fingerprint)
-            {
-                return true;
-            }
-
-            entity.TransformBy(Matrix3d.Displacement(new Vector3d(move.X, move.Y, 0)));
-            return false;
         }
 
         /// <summary>
@@ -748,6 +784,12 @@ namespace TPArch.Module.Project.Services
                     _textHeightOverride = _settings.PaperTextHeightMm * scale;
                     Vector2 at = deploy.ViewOrigin(view.Key, ReferenceEquals(view, drawing.Views[0]), origin, view.Offset); // bố cục người dùng sắp (24/11)
                     DeployViewShift entry = deploy.ShiftEntry(view.Key);
+
+                    // Hình người dùng dời nguyên (13/12): gốc mới = gốc lần vẽ trước + độ dời → nét đã dời theo khớp chữ ký tính tại gốc CŨ → giữ nguyên tại chỗ.
+                    string? movedStamp = _movedViews != null && _movedViews.TryGetValue(view.Key, out Vector2 viewMove) && entry.Drawn
+                        && (new Vector2(entry.DrawnX, entry.DrawnY) + viewMove - at).Length < 0.01
+                        ? ViewStamp(view, scale, new Vector2(entry.DrawnX, entry.DrawnY))
+                        : null;
                     entry.Drawn = true;
                     entry.DrawnX = at.X;
                     entry.DrawnY = at.Y;
@@ -761,7 +803,7 @@ namespace TPArch.Module.Project.Services
                         entry.X = at.X;
                         entry.Y = at.Y;
                     }
-                    DrawView(space, view, deploy, scale, at, kept, handles, source);
+                    DrawView(space, view, deploy, scale, at, kept, handles, source, movedStamp);
                 }
             }
             finally
@@ -773,8 +815,9 @@ namespace TPArch.Module.Project.Services
             return handles;
         }
 
+        /// <param name="movedStamp">Hình người dùng vừa dời nguyên: phần chung chữ ký tại gốc hình lần vẽ trước — nét chỉ dời theo hình (<see cref="Pool"/> có độ dời) khớp thì giữ.</param>
         private void DrawView(BlockTableRecord space, RoomViewDrawing view, RoomDeploy deploy, double scale, Vector2 o, Dictionary<string, long> kept, List<long> handles,
-            RoomDeploySource source)
+            RoomDeploySource source, string? movedStamp = null)
         {
             string key = view.Key;
             string stamp = ViewStamp(view, scale, o);
@@ -790,7 +833,8 @@ namespace TPArch.Module.Project.Services
 
                 // input = null: không dùng lại được (bản chép nội dung block tầng / nền — nội dung đổi mà đầu vào không đổi).
                 string signature = input is null ? string.Empty : DeployItemSignature.Of(stamp, role, input);
-                if (signature.Length > 0 && Take(signature, itemKey) is List<Reusable> same)
+                if (signature.Length > 0 && (Take(signature, itemKey)
+                    ?? (movedStamp is null ? null : Take(ShiftedPrefix + DeployItemSignature.Of(movedStamp, role, input), itemKey))) is List<Reusable> same)
                 {
                     for (int i = 0; i < same.Count; i++)
                     {
@@ -803,7 +847,7 @@ namespace TPArch.Module.Project.Services
                             SourceId = src.Id,
                             Key = same.Count == 1 ? itemKey : itemKey + "." + i.ToString(CultureInfo.InvariantCulture),
                         };
-                        ordered.Add(Retag(same[i], again.WithNote(note)));
+                        ordered.Add(Retag(same[i], again.WithNote(note), signature));
                         handles.Add(same[i].Handle);
                         reusedHere++;
                     }
@@ -1382,6 +1426,95 @@ namespace TPArch.Module.Project.Services
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Chỉ chữ ghi chú bị dời (mô hình không đổi — <see cref="DeployDirt.NotesOnly"/>): nối lại đầu ngoài leader tới chữ NGAY TẠI CHỖ, ghi chỗ nhớ mới — không dựng lại cả bộ,
+        /// không xóa / tạo lại nét nào (người dùng 13/12: dời chữ ghi chú, dời nguyên mặt cắt bị lag vì cả bộ vẽ lại). Leader đi cùng chữ (dời nguyên hình) → chỉ ghi chỗ nhớ.
+        /// Cùng luật với <see cref="FollowNoteLeader"/> (chấm giữ chỗ, điểm gãy thẳng đứng trên chấm theo cao độ vai). false = phải vẽ lại cả bộ (chữ kéo sang phía bên kia chấm → gióng
+        /// cột theo hình, ghi chú thiếu leader) — chưa sửa gì.
+        /// </summary>
+        internal bool ReconnectNotes(RoomDeploy deploy)
+        {
+            var texts = new List<(ObjectId Id, string Base, DeployTag Tag, Vector2 End, string ToolText)>();
+            var leaders = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
+            foreach (long handle in deploy.Handles)
+            {
+                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity)
+                    || !(DeployRepresentation.Read(entity) is DeployTag tag) || !tag.Key.Contains("/N/") || tag.Key.Length < 3)
+                {
+                    continue;
+                }
+
+                string baseKey = tag.Key.Substring(0, tag.Key.Length - 2);
+                if (entity is Leader && tag.Key.EndsWith("/L", StringComparison.Ordinal))
+                {
+                    leaders[baseKey] = id;
+                }
+                else if (entity is DBText text && tag.Key.EndsWith("/T", StringComparison.Ordinal) && DeployNoteRules.TryRead(tag.Note, out Vector2 placed, out string toolText)
+                    && (NoteEnd(text) - placed).Length > 1)
+                {
+                    texts.Add((id, baseKey, tag, NoteEnd(text), toolText));
+                }
+            }
+
+            // Xét hết trước khi sửa: một ghi chú phải vẽ lại cả bộ → không sửa gì ở đây.
+            var plan = new List<(ObjectId Text, DeployTag Tag, Vector2 End, string ToolText, ObjectId Leader)>();
+            foreach ((ObjectId id, string baseKey, DeployTag tag, Vector2 end, string toolText) in texts)
+            {
+                if (!leaders.TryGetValue(baseKey, out ObjectId leaderId) || !(_tr.GetObject(leaderId, OpenMode.ForRead, false, true) is Leader leader) || leader.NumVertices < 2)
+                {
+                    return false;
+                }
+
+                if (SideSwitched((DBText)_tr.GetObject(id, OpenMode.ForRead, false, true), leader.VertexAt(0).X) != null)
+                {
+                    return false; // kéo chữ sang phía bên kia chấm: gióng theo cột ghi chú của hình (chỉ lần dựng hình mới biết cột)
+                }
+
+                plan.Add((id, tag, end, toolText, leaderId));
+            }
+
+            foreach ((ObjectId textId, DeployTag tag, Vector2 end, string toolText, ObjectId leaderId) in plan)
+            {
+                var leader = (Leader)_tr.GetObject(leaderId, OpenMode.ForRead, false, true);
+                Point3d first = leader.VertexAt(0);
+                Point3d last = leader.VertexAt(leader.NumVertices - 1);
+                if ((end - new Vector2(last.X, last.Y)).Length > 1e-6)
+                {
+                    DeployTag? leaderTag = DeployRepresentation.Read(leader);
+                    bool fresh = leaderTag != null && leaderTag.Fingerprint == DeployRepresentation.Fingerprint(leader);
+                    leader.UpgradeOpen();
+                    if (leader.NumVertices >= 3)
+                    {
+                        Point3d bend = leader.VertexAt(1);
+                        if (Math.Abs(bend.X - first.X) < 1e-3)
+                        {
+                            leader.SetVertexAt(1, new Point3d(first.X, end.Y, bend.Z)); // gãy vuông góc giữ thẳng đứng trên chấm, ngang vai
+                        }
+                    }
+
+                    leader.SetVertexAt(leader.NumVertices - 1, new Point3d(end.X, end.Y, last.Z));
+                    try
+                    {
+                        leader.EvaluateLeader();
+                    }
+                    catch (Autodesk.AutoCAD.Runtime.Exception)
+                    {
+                        // AutoCAD tự tính lại lúc vẽ.
+                    }
+
+                    if (fresh)
+                    {
+                        // Leader tool vẽ, chưa ai sửa: vẫn là của tool (lần vẽ lại sau dựng từ dữ liệu — như ApplyNoteEdit); bỏ chữ ký vì đầu vào (vai) đã khác.
+                        DeployRepresentation.Write(leader, leaderTag!.WithFingerprint(DeployRepresentation.Fingerprint(leader)).WithSig(string.Empty));
+                    }
+                }
+
+                DeployRepresentation.Write((DBText)_tr.GetObject(textId, OpenMode.ForWrite, false, true), tag.WithNote(DeployNoteRules.Memory(end, toolText))); // vân tay cũ giữ: vẫn là chữ đã dời
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -2216,6 +2349,8 @@ namespace TPArch.Module.Project.Services
             var sb = new StringBuilder();
             Room hashed = JsonCodec.Deserialize<Room>(JsonCodec.Serialize(input.Room));
             hashed.LevelMarkHandle = string.Empty; // handle cos mặt bằng gốc đổi không làm bộ triển khai cũ
+            hashed.LabelX = 0; // dời tag phòng (13/12: "tên phòng phải được di chuyển tự do, không giật lag") — hình triển khai không dùng điểm tag gốc
+            hashed.LabelY = 0;
             sb.Append(JsonCodec.Serialize(hashed));
             foreach (Wall wall in input.Walls)
             {
