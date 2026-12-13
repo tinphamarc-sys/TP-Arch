@@ -8,6 +8,8 @@
 - **Mini panel cửa** trong file và cửa xref ở file tổng nay là MỘT bảng giống hệt nhau: Kích thước rộng × cao, Bậu / Đỉnh mỗi thứ một hàng; Đồng bộ | Riêng và các icon (lật, dời, loại cửa, xóa) gom một hàng; icon xóa / lật / xoay mẫu nằm dọc trong ô mẫu (cỡ đủ), ô mẫu cố định không co kéo khi chọn mẫu.
 - Sửa lỗi bấm ô mẫu cửa khi cửa đang được chọn: tool tự lấy luôn block cửa làm mẫu (Mặt bằng → Mặt đứng) thay vì chờ bạn quét.
 - Cửa trong file sửa được Loại / Rộng / Cao / Bậu và đổi tên mã (bấm mã trên đầu panel) ngay trên mini panel: Đồng bộ = mọi cửa cùng kiểu đổi theo, Riêng = chỉ cửa này. Bỏ ô Bước kéo khỏi panel cửa.
+- **Trục phụ** (vd. 2a): bấm chọn hoặc vừa thêm thì hiện dim ảo tới hai trục bên cạnh như trục chính — Tab / gõ số để chỉnh khoảng.
+- Mini panel **trục**: ô **Giảm dần** cạnh tên trục — đảo tên cả dãy A–E thành E–A (1–5 thành 5–1), chỉ đổi chữ trong bóng, lưới giữ nguyên kích thước.
 - Nút **Trục đơn** (tab Trục & Cos): bấm điểm đầu → điểm cuối là ra một trục; bấm gần lưới đang có thì trục vào lưới đó, tên tự đánh tiếp.
 - Mini panel lưới có ô **Tỷ lệ** (sẵn 1/50, 1/100, 1/200…, gõ được tỷ lệ khác); lưới mới mặc định 1/100.
 - **Quét lưới** bấm nét để chọn layer trục trước, rồi quét lấy được cả nét trục nằm trong block / xref (bỏ nét khác layer, bỏ vòng tròn bóng).

@@ -160,5 +160,32 @@ namespace TPArch.Core.Tests.Grids
             GridSystem fan = GridTestData.Fan();
             Assert.Empty(GridAxisDims.For(new PlacedGrid(fan, 0, 0, 0), Id(fan, "10")));
         }
+
+        [Fact]
+        public void Sub_Axis_Has_Temp_Dims_To_Nearest_Parallel_Axes_And_Typing_Moves_Only_It()
+        {
+            GridSystem system = GridTestData.Rectangle();
+            GridTableResult added = GridAxisEdits.AddOffset(system, Id(system, "2"), 1200); // "2a" giữa 2 và 3 (3600)
+            string sub = added.NewRowId!;
+            var placed = new PlacedGrid(added.System, 1000, 500, 0.3);
+            var dims = GridAxisDims.For(placed, sub);
+
+            Assert.Equal(2, dims.Count);
+            Assert.All(dims, d => Assert.Equal(GridAxisDims.Neighbor, d.Segment));
+            Assert.Equal(new[] { "2", "3" }, dims.Select(d => d.Target).OrderBy(t => t));
+            Assert.Equal(1200, dims.Single(d => d.Target == "2").Value, 6);
+            Assert.Equal(2400, dims.Single(d => d.Target == "3").Value, 6);
+
+            GridTableResult toNext = GridAxisEdits.SetDistance(added.System, sub, "3", 1000);
+            Assert.True(toNext.Ok);
+            Assert.Equal(6200, X(toNext.System, added.System.FindAxis(sub)!.Name), 6); // 3 ở 7200 → trục phụ cách 1000
+            Assert.Equal(3600, X(toNext.System, "2"), 6); // trục kia đứng yên
+            Assert.Equal(7200, X(toNext.System, "3"), 6);
+
+            GridTableResult toRef = GridAxisEdits.SetDistance(added.System, sub, "2", 900);
+            Assert.Equal(4500, X(toRef.System, added.System.FindAxis(sub)!.Name), 6);
+            Assert.False(GridAxisEdits.SetDistance(added.System, sub, "2", 0).Ok);
+            Assert.False(GridAxisEdits.SetDistance(added.System, sub, "A", 500).Ok); // trục vuông góc: không đo
+        }
     }
 }
