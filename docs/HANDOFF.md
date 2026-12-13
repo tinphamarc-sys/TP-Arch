@@ -3,7 +3,23 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (10/12, khuya): MẪU CỬA GIỮ CHỮ / KÝ HIỆU, KHOÉT HATCH THEO ĐỐ + Ô CẤU TẠO** (nhánh `claude/mau-cua-chu-hatch`, nền `claude/bang-cua-doi-khung` PR #101).
+**Mới nhất (13/12, tối): CAO ĐỘ NHƯ LƯỚI TRỤC** (nhánh `claude/cao-do-nhu-luoi`, nền `claude/truc-don-quet-layer` PR #106 — merge #106 trước rồi đổi base PR này về main).
+Người dùng: "đồng bộ bố trí giao diện và các nút chức năng vẽ nhanh và quét của cao độ giống như lưới trục" — hỏi 5 câu (spec free-drawing "Cao độ như lưới trục"). Làm: Core
+`LevelQuick` (bảng gọn), `LevelSets` (bộ cao độ, tính cos theo bộ gần), `LevelScan` (nét ngang → hàng), `PersonalLevelLibrary`, `LevelAxis.Scale`; lệnh `TPA_LEVEL_AXIS` mở
+`LevelQuickDialog`, mới `TPA_LEVEL_SINGLE` / `_SCAN` / `_SAVE` / `_PLACE`; panel trục cos thêm Tỷ lệ + ★; tab Cao độ 3 nút + thẻ đã lưu, bấm hình = Bảng cao độ. Test 2215, build
+2021 + 2025. AI thử AutoCAD 2021 riêng (DLL thử dựng nét đối tác + block): Cos đơn hỏi cos lần đầu rồi tự tính +3.300 / −0.450; quét chỉ layer A-LEVEL, xuyên block, 8 hàng,
+bỏ phần ngoài khung; tỷ lệ 200 chỉ bộ đó, U một lần về 100; lưu ★ → đặt lại 3 trục; UCS 30°. **CHƯA kiểm bằng chuột**: bảng Vẽ cao độ, panel Tỷ lệ / ★, thẻ trên tab → F 1679–1686.
+
+**(13/12): TRỤC ĐƠN + TỶ LỆ LƯỚI + QUÉT LƯỚI THEO LAYER XUYÊN BLOCK / XREF** (nhánh `claude/truc-don-quet-layer`, nền main 0.4.0; ảnh tab Trục & Cos).
+Người dùng: nút vẽ trục đơn cạnh Vẽ lưới (bấm 2 điểm = 1 trục tự do), ô thay tỷ lệ trục trên mini panel (tỷ lệ phổ thông, mặc định 1/100), quét lưới bấm chọn layer trước + nhận
+nét xuyên block / xref. Làm: Core `GridSingleAxis` (tên / chiều / lưới nhận), `GridScales`, `GridScan` (layer, vùng quét, bỏ bóng tròn), `GridCurves.InOrder` (nhập nhiều nét theo vị
+trí — sửa lỗi tên 6a, 6aa thấy khi thử xref); lệnh `TPA_GRID_SINGLE` (tab + ribbon), hàng Tỷ lệ trên panel lưới (patch `Scale` → `SetGridScale`), lưới mới lấy tỷ lệ nhớ `grid.scale`;
+`PickCurves` hỏi layer (`AskScanLayers`, nhớ `grid.scan.layers`) + đọc lồng `ReadNestedCurves`. Spec free-drawing mục "Trục đơn, tỷ lệ lưới, quét lưới theo layer". Test 2197, build
+2021 + 2025. AI thử AutoCAD 2021 riêng (bản vẽ trống + block + xref dựng bằng DLL thử): trục đơn 1, 2, A, 3 đúng điểm; quét block chỉ layer A-GRID, bỏ bóng + nét tường; quét xref
+`xg|A-GRID` nét ngoài khung bỏ, tên 7 → 11; tỷ lệ 100 → 200 (bóng 200), U trả về. **CHƯA kiểm bằng chuột**: ô Tỷ lệ trên panel thật (chọn / gõ / Enter), bấm trục đơn cạnh bóng,
+xref thật của đối tác → F 1671–1678.
+
+**(10/12, khuya): MẪU CỬA GIỮ CHỮ / KÝ HIỆU, KHOÉT HATCH THEO ĐỐ + Ô CẤU TẠO** (nhánh `claude/mau-cua-chu-hatch`, nền `claude/bang-cua-doi-khung` PR #101).
 Người dùng 2 ảnh cửa lùa ("quét chọn cửa thì giữ lại chữ và ký hiệu của người dùng"; "tự tính toán xóa hatch nằm chồng lên đố cửa khi chọn cửa từ bản vẽ trong minitab") + 1 ảnh
 ô Cấu tạo "lỗi hiển thị". Làm: Core `DoorSampleShape.Note` (chữ: tâm / cao / góc, ngoài khung bao, giãn chỉ dời chỗ, lật vẫn đọc xuôi), `DoorSamples.ClipHatches` (dải đố =
 hai đoạn song song ≤ 150 có phần chồng + ô góc; hatch trừ dải bằng `PolygonBoolean`), `MirrorAboutY` + `DeployDoorBlock.Texts / MirroredContent` (cửa phía kia có chữ → block

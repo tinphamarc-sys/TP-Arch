@@ -4,7 +4,7 @@
              xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
   <!--
     Mini panel trục + lưới (G3; V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-1, V4-2, câu 6). DataContext = GridAxisQuickViewModel. Khung: QuickPanelWindow.
-    Hai lớp (V3): ngoài = tên, khoảng + Cả dãy, lưới Đồng bộ | Riêng + ★ Lưu, đoạn thò, bóng theo phía (06/12), trục phụ / xóa; "▸ Nâng cao" = bóng Cùng phía | Riêng, khóa gióng,
+    Hai lớp (V3): ngoài = tên, khoảng + Cả dãy, lưới Đồng bộ | Riêng + ★ Lưu, đoạn thò, tỷ lệ (13/12), bóng theo phía (06/12), trục phụ / xóa; "▸ Nâng cao" = bóng Cùng phía | Riêng, khóa gióng,
     cấu kiện đi theo, vẽ trục, kiểm tra, bảng đầy đủ (V4-2).
   -->
   <UserControl.Resources>
@@ -24,6 +24,7 @@
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
@@ -90,15 +91,25 @@
       </TextBox>
     </DockPanel>
     <!-- Bóng theo phía (06/12): bật / tắt = mọi trục cùng phía; bóng Riêng (▸ Nâng cao) = chỉ trục này. Tên phía theo màn hình (Trên / Dưới, Trái / Phải). -->
-    <TextBlock Grid.Row="6" Text="Bóng" Style="{StaticResource Lbl}" ToolTip="{Binding BubbleTip}" />
-    <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6" ToolTip="{Binding BubbleTip}">
+    <!-- Tỷ lệ lưới (13/12): tỷ lệ phổ thông sẵn trong danh sách, gõ được tỷ lệ khác; chỉ lưới này; lưới mới lấy tỷ lệ chọn lần trước (chưa chọn = 1/100) -->
+    <TextBlock Grid.Row="6" Text="Tỷ lệ" Style="{StaticResource Lbl}" />
+    <ComboBox Grid.Row="6" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Margin="0,0,0,6" IsEditable="True" IsTextSearchEnabled="False"
+              ItemsSource="{Binding ScaleChoices}" Text="{Binding ScaleText, UpdateSourceTrigger=PropertyChanged}"
+              DropDownClosed="OnScaleDropDownClosed" LostKeyboardFocus="OnScaleLostFocus" ToolTip="Bóng tên, nét đứt theo tỷ lệ — chỉ lưới này. Gõ số rồi Enter">
+      <ComboBox.InputBindings>
+        <KeyBinding Key="Enter" Command="{Binding CommitScaleCommand}" />
+      </ComboBox.InputBindings>
+    </ComboBox>
+
+    <TextBlock Grid.Row="7" Text="Bóng" Style="{StaticResource Lbl}" ToolTip="{Binding BubbleTip}" />
+    <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6" ToolTip="{Binding BubbleTip}">
       <CheckBox Content="{Binding FirstSide}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding FirstBubble}" Focusable="False"
                 VerticalAlignment="Center" Margin="0" />
       <CheckBox Content="{Binding SecondSide}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding SecondBubble}" Focusable="False"
                 VerticalAlignment="Center" Margin="12,0,0,0" />
     </StackPanel>
 
-    <DockPanel Grid.Row="7" Grid.ColumnSpan="2" Margin="0,2,0,0">
+    <DockPanel Grid.Row="8" Grid.ColumnSpan="2" Margin="0,2,0,0">
       <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" Focusable="False" ToolTip="Xóa trục">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
       </Button>
@@ -108,7 +119,7 @@
       </Button>
     </DockPanel>
 
-    <qp:PanelMore Grid.Row="8" Grid.ColumnSpan="2" Key="grid">
+    <qp:PanelMore Grid.Row="9" Grid.ColumnSpan="2" Key="grid">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="84" />

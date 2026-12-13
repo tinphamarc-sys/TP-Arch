@@ -36,6 +36,9 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Nét đứt gióng qua các đầu thẳng hàng (toạ độ thật) — bộ theo dõi vẽ khi panel hiện.</summary>
         public List<Segment2> Guides { get; set; } = new List<Segment2>();
+
+        /// <summary>Tỷ lệ ký hiệu của trục (mẫu số; trục chưa đặt = tỷ lệ bản vẽ) — ô Tỷ lệ (13/12).</summary>
+        public double Scale { get; set; } = TPArch.Core.Grids.GridScales.Default;
     }
 
     /// <summary>Một thay đổi trên mini panel trục cos → lệnh <c>TPA_LEVEL_AXIS_EDIT</c>.</summary>
@@ -69,6 +72,9 @@ namespace TPArch.Module.Project.ViewModels
 
         public bool FreeAtEnd { get; set; }
 
+        /// <summary>Tỷ lệ ký hiệu cho cả BỘ trục cos chứa nét này (mẫu số, 13/12); null = không đổi.</summary>
+        public double? Scale { get; set; }
+
         /// <summary>true = áp khi rời ô (không trả focus về bản vẽ); false = Enter / bấm ô khác.</summary>
         public bool Typed { get; set; }
 
@@ -100,6 +106,11 @@ namespace TPArch.Module.Project.ViewModels
         private bool _markOwn;
         private bool _alignFirst = true;
         private bool _alignSecond = true;
+        private string _scale = TPArch.Core.Grids.GridScales.Text(TPArch.Core.Grids.GridScales.Default);
+        private string _scaleCommitted = TPArch.Core.Grids.GridScales.Text(TPArch.Core.Grids.GridScales.Default);
+
+        /// <summary>Khóa ToolState: tỷ lệ chọn lần trước — bộ trục cos MỚI (Vẽ cao độ, Cos đơn, Quét, ★) lấy tỷ lệ này, chưa chọn = 1/100.</summary>
+        public const string ScaleKey = "levels.scale";
 
         public LevelAxisQuickViewModel()
         {
@@ -123,6 +134,8 @@ namespace TPArch.Module.Project.ViewModels
                 Commit(ref _committedCos, Cos.Trim(), !Equals(p, "enter"), t => new LevelAxisPatch { Cos = t });
             });
             LevelsCommand = new RelayCommand(() => LevelsRequested?.Invoke(this, EventArgs.Empty));
+            SaveCommand = new RelayCommand(() => SaveRequested?.Invoke(this, EventArgs.Empty));
+            CommitScaleCommand = new RelayCommand(CommitScale);
             ToggleNameCommand = new RelayCommand(() =>
             {
                 FlushTyped();
@@ -140,6 +153,23 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Nút Bảng cao độ.</summary>
         public event EventHandler? LevelsRequested;
+
+        /// <summary>Nút ★ Lưu (bộ trục cos đang chọn → cao độ đã lưu).</summary>
+        public event EventHandler? SaveRequested;
+
+        public ICommand SaveCommand { get; }
+
+        public ICommand CommitScaleCommand { get; }
+
+        /// <summary>Tỷ lệ phổ thông (như ô Tỷ lệ của lưới).</summary>
+        public IReadOnlyList<string> ScaleChoices { get; } = TPArch.Core.Grids.GridScales.Common.Select(TPArch.Core.Grids.GridScales.Text).ToList();
+
+        /// <summary>Ô Tỷ lệ (chọn hoặc gõ "200", "1/200").</summary>
+        public string ScaleText
+        {
+            get => _scale;
+            set => SetProperty(ref _scale, value ?? string.Empty);
+        }
 
         public IReadOnlyList<DeployLevelQuickViewModel.Choice> Templates { get; }
 
@@ -311,6 +341,7 @@ namespace TPArch.Module.Project.ViewModels
                 _own = !info.Synced;
                 _levelName = info.LevelName;
                 _showName = !info.NameHidden;
+                ScaleText = _scaleCommitted = TPArch.Core.Grids.GridScales.Text(info.Scale > 0 ? info.Scale : TPArch.Core.Grids.GridScales.Default);
 
                 // Ô thứ nhất = đầu bên trái (trên) trên màn hình, dù nét vẽ chiều nào — cùng thứ tự với panel trục mặt bằng.
                 LevelAxisMarkState marks = info.Marks;
@@ -331,6 +362,32 @@ namespace TPArch.Module.Project.ViewModels
             {
                 _loading = false;
             }
+        }
+
+        /// <summary>Chọn / gõ tỷ lệ → cả bộ trục cos này đổi cỡ ký hiệu; nhớ trên máy cho bộ mới (AGENTS mục 22). Gõ sai → trả số cũ.</summary>
+        private void CommitScale()
+        {
+            if (_loading)
+            {
+                return;
+            }
+
+            if (!(TPArch.Core.Grids.GridScales.Parse(ScaleText) is double value))
+            {
+                ScaleText = _scaleCommitted;
+                return;
+            }
+
+            string text = TPArch.Core.Grids.GridScales.Text(value);
+            ScaleText = text;
+            if (text == _scaleCommitted)
+            {
+                return;
+            }
+
+            _scaleCommitted = text;
+            TPArch.UI.State.ToolState.SetNumber(ScaleKey, value);
+            Raise(new LevelAxisPatch { Scale = value });
         }
 
         private static int Rank(string side) => side == "Trên" || side == "Trái" ? 0 : 1;
