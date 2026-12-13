@@ -34,3 +34,17 @@ Nhánh / PR: `claude/trien-khai-muot` (nền `main` 0.4.0)
 ## Còn lại
 - Lần sửa đầu sau khi cài bản mới vẽ lại một lần (BuildStamp đổi theo bản build — cố ý).
 - Bấm cửa trên hình triển khai: `ShowPartnerOpeningPanel` ~322 ms trên file KIMTON — chưa đụng.
+
+## Lượt 2 — dời tên phòng + nét thấy cột trên mặt cắt
+- Người dùng: ảnh tag WC trên mặt bằng, MẶT BẰNG WC P1, MẶT CẮT C ("không khớp nét với mặt bằng"): "tên phòng phải được di chuyển tự do, không giật lag … tăng khả năng
+  phán đoán sai số … để khi tạo mặt cắt tool sẽ không bị lỗi phán đoán nhầm đó là nét thấy".
+- Đo (bản tự lưu 18:52 của file KIMTON_T3, AutoCAD thử riêng, MOVE tag 3 lần qua reactor): mỗi lần ~1–1,6 s = TPA_INTERIOR_SYNC_AUTO 375–453 ms (`RefreshBoundary` đọc mọi tường
+  + xref rồi dò biên) + so bộ 70 ms + đồng bộ triển khai 423–688 ms (2 bộ vẽ lại vì điểm tag nằm trong `SourceHash`).
+- Gốc nét thừa mặt cắt C: đọc xref `KIMTON_MB_TANG 3` (accoreconsole) — cột `C600X200` x −13400…−12800, mặt cột −17800,1 = mặt tường −17800,1 / −17800,2; nét thấy không nguồn ở
+  trạm 600 = mép cột (SectionCutter vẽ mọi góc khối, không biết tường bên cạnh bằng mặt).
+- Sửa: Core `RoomRules.MoveTagInside`, `RoomDeployRules.SeenStepSlack` (30), `SnapToFaces`, `FlushEdge`; Cad `RoomPose` (dời tag trong phòng giữ biên); Interior
+  `InteriorEditSync` (bỏ tìm biên / bảng thống kê khi chỉ dời tag, `SyncTimer`); Project `SourceHash` bỏ điểm tag, watcher map tag / cos phòng → bộ của phòng (`PendingDeploySync`
+  thành từ điển bộ → có đọc nguồn không), `ProjectShareWatcher` bỏ so bộ sau lệnh tự gửi.
+- Kiểm tra: test Core 2189 xanh (3 test mới). AutoCAD thử: dời tag 3 lần → đồng bộ phòng 25 / 2 / 2 ms, "xét 2 đối tượng" ~96 ms, không vẽ lại bộ nào; mặt cắt C còn đúng 3 nét
+  thấy (hộp gen 500, tường 100 hai mép) — nét ở mép cột mất.
+- Còn: lần đầu sau cài, mọi bộ vẽ lại một lần (dấu nguồn đổi). Xét 2 bộ của phòng còn ~96 ms (đọc nguồn) — có thể lưu dấu riêng của phòng nếu cần nhanh hơn.

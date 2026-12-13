@@ -1088,13 +1088,13 @@ namespace TPArch.Module.Project.Services
         /// Sau lệnh: có bộ nào cần đồng bộ không. <paramref name="touched"/> = đối tượng vừa đổi (null = không rõ): toàn nét của bộ triển khai → chỉ xét các bộ đó, bỏ đọc mô hình, trả
         /// đúng các bộ cần (lệnh đồng bộ chỉ làm các bộ này); có block ngoài bộ (tường, cửa, phòng, neo…) → xét mọi bộ như cũ (Limit null). Chỉ đọc.
         /// </summary>
-        private (bool Needed, HashSet<string>? Limit) NeedsSync(Document doc, bool notesOnly, IReadOnlyCollection<ObjectId>? touched)
+        private (bool Needed, Dictionary<string, bool>? Limit) NeedsSync(Document doc, bool notesOnly, IReadOnlyCollection<ObjectId>? touched)
         {
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
             ProjectModel project = _service.GetCurrent();
             Database db = doc.Database;
             var timer = new RedrawTimer();
-            HashSet<string>? limit = null;
+            Dictionary<string, bool>? limit = null;
             bool needed = doc.ReadOnly(tr =>
             {
                 List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.All(tr, db).RoomDeploys;
@@ -1104,10 +1104,19 @@ namespace TPArch.Module.Project.Services
                 }
 
                 var renderer = new ViewRenderer(tr, db, settings, project);
-                if (touched != null && DeploysOf(tr, touched, deploys.ToDictionary(d => d.Id, d => d.Deploy.Id)) is HashSet<string> sets)
+                if (touched != null && DeploysOf(tr, touched, deploys.ToDictionary(d => d.Id, d => d.Deploy.Id)) is (HashSet<string> sets, HashSet<string> rooms))
                 {
-                    limit = new HashSet<string>(deploys.Where(d => sets.Contains(d.Deploy.Id) && tr.GetObject(d.Id, OpenMode.ForRead) is BlockReference reference
-                        && renderer.CheckDeploy(reference, d.Deploy, modelUnchanged: true) != DeployDirt.None).Select(d => d.Deploy.Id), StringComparer.Ordinal);
+                    limit = new Dictionary<string, bool>(StringComparer.Ordinal);
+                    foreach ((ObjectId id, RoomDeploy deploy) in deploys)
+                    {
+                        bool room = rooms.Contains(deploy.RoomId); // tag phòng của bộ đổi → đọc lại nguồn (tên, hoàn thiện…); chỉ dời tag thì nguồn như cũ
+                        if ((room || sets.Contains(deploy.Id)) && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference
+                            && renderer.CheckDeploy(reference, deploy, modelUnchanged: !room) != DeployDirt.None)
+                        {
+                            limit[deploy.Id] = room;
+                        }
+                    }
+
                     return limit.Count > 0;
                 }
 
@@ -1121,13 +1130,14 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>
-        /// Bộ triển khai chứa các đối tượng vừa đổi (thẻ <see cref="DeployTag"/>); null = có block / thuộc tính KHÔNG thuộc bộ nào (tường, cửa, phòng, neo bộ, xref…) → mô hình có thể đã đổi.
-        /// Chữ / leader ngoài bộ không ảnh hưởng hình triển khai → bỏ qua. Chỉ đọc.
+        /// Bộ triển khai chứa các đối tượng vừa đổi (thẻ <see cref="DeployTag"/>) + phòng có tag vừa đổi (dời tên phòng — 13/12: chỉ xét bộ của phòng đó); null = có block / thuộc tính
+        /// KHÔNG thuộc bộ nào (tường, cửa, neo bộ, xref…) → mô hình có thể đã đổi. Chữ / leader ngoài bộ không ảnh hưởng hình triển khai → bỏ qua. Chỉ đọc.
         /// </summary>
         /// <param name="anchors">Neo bộ → mã bộ (dời neo = dời mặt bằng của bộ đó, không phải mô hình).</param>
-        private static HashSet<string>? DeploysOf(Transaction tr, IEnumerable<ObjectId> ids, IReadOnlyDictionary<ObjectId, string> anchors)
+        private static (HashSet<string> Sets, HashSet<string> Rooms)? DeploysOf(Transaction tr, IEnumerable<ObjectId> ids, IReadOnlyDictionary<ObjectId, string> anchors)
         {
             var sets = new HashSet<string>(StringComparer.Ordinal);
+            var rooms = new HashSet<string>(StringComparer.Ordinal);
             foreach (ObjectId id in ids)
             {
                 if (id.IsNull || !(tr.GetObject(id, OpenMode.ForRead, true, true) is Entity entity)) // đã xóa vẫn đọc được thẻ / chủ
@@ -1143,13 +1153,26 @@ namespace TPArch.Module.Project.Services
                 {
                     sets.Add(anchorOf);
                 }
+                else if (entity is BlockReference && EnvelopeStore.Read(tr, entity) is DataEnvelope envelope && RoomStorage.IsRoom(envelope))
+                {
+                    if (!(RoomStorage.Serializer.Unwrap(envelope) is Room room))
+                    {
+                        return null;
+                    }
+
+                    rooms.Add(room.Id);
+                }
+                else if (entity is BlockReference && RoomLevelMarkStorage.TryRead(EnvelopeStore.Read(tr, entity)) is RoomLevelMark mark)
+                {
+                    rooms.Add(mark.RoomId); // cos mặt bằng đi theo tag phòng
+                }
                 else if (entity is BlockReference && !InAnonymousBlock(tr, entity))
                 {
                     return null;
                 }
             }
 
-            return sets;
+            return (sets, rooms);
         }
 
         /// <summary>

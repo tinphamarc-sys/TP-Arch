@@ -407,9 +407,9 @@ namespace TPArch.Module.Project.Commands
                 PendingDeployCopies = null;
 
                 // Bộ theo dõi đã biết lệnh vừa rồi chỉ đụng nét của bộ nào (13/12 — chỉ xét bộ đó, bỏ đọc nguồn); gõ tay → xét mọi bộ như cũ.
-                (Autodesk.AutoCAD.ApplicationServices.Document Doc, HashSet<string> Ids)? only = PendingDeploySync;
+                (Autodesk.AutoCAD.ApplicationServices.Document Doc, Dictionary<string, bool> Sets)? only = PendingDeploySync;
                 PendingDeploySync = null;
-                HashSet<string>? limit = only.HasValue && ReferenceEquals(only.Value.Doc, doc) ? only.Value.Ids : null;
+                Dictionary<string, bool>? limit = only.HasValue && ReferenceEquals(only.Value.Doc, doc) ? only.Value.Sets : null;
                 int reconnected = 0;
                 int adopted = 0;
                 int pasted = 0;
@@ -425,14 +425,15 @@ namespace TPArch.Module.Project.Commands
                     int count = 0;
                     foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys)
                     {
-                        if (limit != null && !limit.Contains(deploy.Id))
+                        bool modelChanged = true;
+                        if (limit != null && !limit.TryGetValue(deploy.Id, out modelChanged))
                         {
                             continue;
                         }
 
                         var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                         long at = timer.ElapsedMs;
-                        DeployDirt dirt = renderer.CheckDeploy(reference, deploy, modelUnchanged: limit != null);
+                        DeployDirt dirt = renderer.CheckDeploy(reference, deploy, modelUnchanged: !modelChanged);
                         checkMs += timer.ElapsedMs - at;
                         if (dirt == DeployDirt.None)
                         {
@@ -487,10 +488,10 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>
-        /// Bộ triển khai mà lệnh vừa rồi CHỈ đụng nét của chúng (bộ theo dõi đặt ngay trước khi gửi đồng bộ, lệnh đồng bộ lấy): chỉ xét các bộ này và bỏ bước đọc nguồn (mô hình không
-        /// đổi) — người dùng 13/12: dời chữ ghi chú / cả mặt cắt mà mọi bộ bị xét + vẽ lại.
+        /// Bộ triển khai mà lệnh vừa rồi đụng tới (bộ theo dõi đặt ngay trước khi gửi đồng bộ, lệnh đồng bộ lấy): chỉ xét các bộ này — giá trị false = chỉ nét của bộ đổi, bỏ bước
+        /// đọc nguồn (mô hình không đổi); true = tag phòng của bộ đổi, đọc lại nguồn — người dùng 13/12: dời chữ ghi chú / cả mặt cắt / tên phòng mà mọi bộ bị xét + vẽ lại.
         /// </summary>
-        internal static (Autodesk.AutoCAD.ApplicationServices.Document Doc, HashSet<string> Ids)? PendingDeploySync { get; set; }
+        internal static (Autodesk.AutoCAD.ApplicationServices.Document Doc, Dictionary<string, bool> Sets)? PendingDeploySync { get; set; }
 
         /// <summary>Nét triển khai người dùng vừa COPY / dán, chờ thành bộ riêng (bộ theo dõi đặt, lệnh đồng bộ lấy).</summary>
         internal static (Autodesk.AutoCAD.ApplicationServices.Document Doc, List<ObjectId> Ids)? PendingDeployCopies { get; set; }

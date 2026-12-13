@@ -29,6 +29,11 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             bool pasted = Fingerprints.Read(tr, reference) is BimFingerprint stamp && stamp.Handle != 0 && stamp.Handle != reference.Handle.Value;
+            if (!pasted && transform.IsEqualTo(Matrix3d.Displacement(transform.Translation)) && RoomRules.MoveTagInside(room, Apply(room.Label, transform)))
+            {
+                return room; // chỉ dời tag trong phòng (13/12): biên giữ nguyên — nội thất không tìm lại biên, bộ triển khai không vẽ lại
+            }
+
             RoomRules.MapPose(room, p => Apply(p, transform), pasted);
             return room;
         }

@@ -7,6 +7,8 @@
 ## Chưa phát hành
 - **Bản vẽ triển khai mượt hơn**: dời chữ ghi chú, hay quét chọn dời nguyên một mặt cắt → không còn vẽ lại cả bộ (hatch, dim, nét giữ nguyên); leader tự nối theo chữ (trước 0,5–3 giây, nay dưới 0,1 giây).
 - Sau mỗi lệnh, tool chỉ xét bộ triển khai có đối tượng vừa đổi (trước đọc lại mọi bộ). Lần sửa đầu tiên sau khi cập nhật bản mới vẫn vẽ lại một lần.
+- **Dời tên phòng** (tag phòng) trong phòng: tức thì, không tìm lại biên phòng, không vẽ lại bộ triển khai (trước ~1–1,5 giây mỗi lần dời).
+- **Mặt cắt triển khai**: cột nằm trong tường / lệch mặt tường ít (dưới 30 mm — nét mặt bằng vẽ chưa khít) không còn sinh nét thấy thừa ở mép cột.
 
 ## 0.4.0 — 2026-12-11
 - **Bấm cửa** trên hình triển khai / mặt bằng xref: mini panel hiện ngay (trước khựng 1–2 giây trên file có nhiều bản chèn xref).

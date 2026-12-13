@@ -12,7 +12,14 @@ hoặc move tự do các ghi chú, quét chọn move cả một mặt cắt, th�
 `~` + chữ ký gốc cũ, lấy lại + dời thẻ (`DeployReuse.Retag`, `Shift`); block mũi tên `_ArchTick` trong block dim vô danh bị MOVE xóa / thêm → bỏ qua; nét len / phào của mặt cắt
 không ép xét mọi bộ (`OnlyDeployCurves`); `ProjectShareWatcher` bỏ "so bộ" sau lệnh đồng bộ. Kết quả: dời chữ 34 + 44 ms (nối ghi chú, không vẽ lại); dời mặt cắt 10 + 41 ms,
 51/51 nét giữ nguyên; dời mặt cắt + neo bộ vẽ lại có dùng lại 186/224 (566 ms). Bỏ vùng chọn lớn ~0,7 s là của AutoCAD (đo khi tắt TP-Arch). Còn: lần đầu sau cài bản mới vẽ lại
-một lần (BuildStamp); bấm cửa `cua=322 ms` chưa đụng. Chờ thử F 1661–1666. PR #104 (F 1652–1660) và #103 (F 1650–1651) vẫn chờ thử.
+một lần (BuildStamp); bấm cửa `cua=322 ms` chưa đụng. Chờ thử F 1661–1666.
+**Lượt 2 (cùng nhánh)**: ảnh WC P1 + MẶT CẮT C: "tên phòng phải được di chuyển tự do, không giật lag … cột và tường có thể không trùng trên mặt bằng … phán đoán nhầm nét thấy".
+Đo bản sao (bản tự lưu 18:52): dời tag WC ~1–1,6 s = đồng bộ phòng 0,4 s (`RefreshBoundary` đọc mọi tường + xref) + so bộ 70 ms + vẽ lại 2 bộ (điểm tag nằm trong `SourceHash`).
+Sửa: `RoomPose` dời tag TRONG phòng chỉ đổi điểm tag (Core `RoomRules.MoveTagInside`), `InteriorEditSync` bỏ tìm biên + bảng thống kê khi chỉ dời tag (log `SyncTimer`),
+`SourceHash` bỏ LabelX/Y (mọi bộ vẽ lại MỘT lần sau khi cài), watcher map tag phòng / cos phòng → chỉ bộ của phòng đó, `ProjectShareWatcher` bỏ so bộ sau mọi lệnh tự gửi.
+Kết quả: đồng bộ phòng 2–31 ms, xét 2 bộ ~96 ms, không vẽ lại. Mặt cắt C: nét thấy thừa ở mép cột C600×200 (cột bằng mặt tường) → Core `RoomDeployRules.SnapToFaces`
+(cạnh cột lệch mặt lõi tường ≤ 30 mm dời về mặt tường, chỉ hình cắt) + `FlushEdge` (mép đứng cột / dầm chỉ vẽ khi bậc > `SeenStepSlack` 30 mm; tường thấp không che);
+`SeenEdge` của tường cũng 5 → 30 mm. Thử: mặt cắt C còn 3 nét thấy đúng (hộp gen 500, tường 100). Chờ thử F 1667–1670. PR #104 (F 1652–1660) và #103 (F 1650–1651) vẫn chờ thử.
 
 **(10/12, khuya): MẪU CỬA GIỮ CHỮ / KÝ HIỆU, KHOÉT HATCH THEO ĐỐ + Ô CẤU TẠO** (nhánh `claude/mau-cua-chu-hatch`, nền `claude/bang-cua-doi-khung` PR #101).
 Người dùng 2 ảnh cửa lùa ("quét chọn cửa thì giữ lại chữ và ký hiệu của người dùng"; "tự tính toán xóa hatch nằm chồng lên đố cửa khi chọn cửa từ bản vẽ trong minitab") + 1 ảnh

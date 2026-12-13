@@ -487,6 +487,21 @@ namespace TPArch.Core.Interior
             room.LedLines = room.LedLines?.Select(l => l.Map(map)).ToList();
         }
 
+        /// <summary>
+        /// Dời tag TRONG phòng (người dùng 13/12: "tên phòng phải được di chuyển tự do, không giật lag"): chỉ điểm tag đổi — biên, nét len / phào / trần giữ nguyên, không tìm lại
+        /// biên theo tường. Điểm mới nằm ngoài biên (dời sang phòng khác) hoặc phòng chưa có biên → false, không đổi gì (tìm lại biên như cũ).
+        /// </summary>
+        public static bool MoveTagInside(Room room, Vector2 to)
+        {
+            if (room is null || room.Boundary is null || room.Boundary.Count < 3 || !Covers(room, to))
+            {
+                return false;
+            }
+
+            room.Label = to;
+            return true;
+        }
+
         /// <summary>Có lớp sàn / trần → dày hoàn thiện sàn / dày trần = tổng các lớp.</summary>
         public static void SyncLayers(Room room)
         {

@@ -11,6 +11,8 @@ mặc định cao tầng − 400, tối thiểu 2200), FloorFinish / WallFinish 
 - BlockReference ở GỐC, block `*U` CHỈ chứa tag 3 dòng tại điểm đặt: "PHÒNG NGỦ" / "P2 · 12.50 m²" / "+3.580" (cao chữ theo Cài đặt,
   dòng tên lớn hơn). Layer `room` (TPA_PHONG màu 3, ngoài `LayerIds.All`). Biên KHÔNG vẽ — bấm mép tường không chọn nhầm phòng.
 - MOVE / ROTATE tag gộp vào điểm tag + biên khi đọc; TPA_ROOM_UPDATE tìm lại biên từ điểm tag mới.
+- Dời tag TRONG phòng (13/12 — "tên phòng phải được di chuyển tự do, không giật lag"): chỉ điểm tag đổi, biên giữ nguyên, không tìm lại biên, không vẽ lại bảng thống kê / bộ triển khai
+  (`RoomRules.MoveTagInside`). Dời ra ngoài biên (sang phòng khác) → tìm lại biên như trên.
 
 ## Biên phòng
 

@@ -239,6 +239,22 @@ namespace TPArch.Core.Tests.Interior
         }
 
         [Fact]
+        public void Move_Tag_Inside_Room_Keeps_Boundary_Outside_Changes_Nothing()
+        {
+            // Người dùng 13/12: "tên phòng phải được di chuyển tự do, không giật lag" — dời tag trong phòng chỉ đổi điểm tag, không tìm lại biên.
+            var square = new[] { new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, 1000), new Vector2(0, 1000) };
+            Room room = RoomRules.Create(square, new Vector2(500, 500), "P1", "WC");
+            List<Vector2> before = room.Points.ToList();
+
+            Assert.True(RoomRules.MoveTagInside(room, new Vector2(200, 800)));
+            Assert.Equal(new Vector2(200, 800), room.Label);
+            Assert.Equal(before, room.Points.ToList());
+
+            Assert.False(RoomRules.MoveTagInside(room, new Vector2(1500, 500))); // sang phòng khác → tìm lại biên như cũ
+            Assert.Equal(new Vector2(200, 800), room.Label);
+        }
+
+        [Fact]
         public void MapPose_Tag_Only_Keeps_Features()
         {
             var square = new[] { new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, 1000), new Vector2(0, 1000) };

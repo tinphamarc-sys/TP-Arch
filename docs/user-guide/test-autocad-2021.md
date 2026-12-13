@@ -1703,6 +1703,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1664 | Sau 1662: MOVE riêng mặt bằng phòng của bộ đó (khối neo) | Mặt bằng vẽ lại ở chỗ mới; mặt cắt đã dời đứng yên ở chỗ của nó |
 | 1665 | Sửa tường / cửa của mô hình (mini panel hoặc grip) có trong bộ triển khai | Hình triển khai vẫn cập nhật theo như trước (không bị bỏ sót) |
 | 1666 | Dời một chữ ghi chú sang phía bên kia mặt cắt (qua giữa hình) | Bộ vẽ lại ghi chú phía mới đúng như trước (leader đổi phía) |
+| 1667 | Mặt bằng có phòng (tag tên phòng): MOVE / kéo grip tag tên phòng sang chỗ khác TRONG phòng, làm vài lần | Tag dời ngay, không khựng; diện tích giữ nguyên; bộ triển khai của phòng KHÔNG vẽ lại (hatch, dim không nháy) |
+| 1668 | Dời tag tên phòng sang một phòng khác (ra ngoài biên phòng cũ) | Phòng tìm lại biên theo chỗ mới như trước (diện tích đổi theo phòng mới) |
+| 1669 | Sau khi cài bản này: mở file có bộ triển khai, sửa bất kỳ (hoặc gõ TPA_ROOM_DEPLOY_SYNC) | Mọi bộ vẽ lại MỘT lần (lâu hơn chút); các lần sau bình thường |
+| 1670 | Bộ triển khai có cột nằm trong tường / sát tường lệch vài mm (vd. WC P1 — MẶT CẮT C) | Mặt cắt không còn nét thấy đứng ở mép cột; cột nhô hẳn ra phòng (≥ 30 mm) vẫn có nét thấy; dim chi tiết không còn ô 100 thừa |
 | 1646 | Mini panel Cửa → ô Mặt đứng / Mặt cắt → Chọn mẫu → quét cửa nhôm có khung / đố vẽ NHIỀU nét song song + hatch kính (+ hatch nhôm trong khung) → Enter | Xong ngay (dưới 1 giây, không treo AutoCAD); hatch kính khoét theo đố; hatch nhôm trong khung vẫn còn |
 | 1645 | Mini panel Cửa ▸ Cấu tạo: chọn một mẫu trong danh sách, rồi bấm sang cửa khác | Ô chọn trở lại chữ mờ "Chọn mẫu" (không đè chữ); chữ cấu tạo vào ô bên dưới; chọn lại được cùng mẫu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
