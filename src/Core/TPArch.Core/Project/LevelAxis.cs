@@ -95,6 +95,13 @@ namespace TPArch.Core.Project
         [DataMember(Name = "scale", Order = 18, EmitDefaultValue = false)]
         public double Scale { get; set; }
 
+        /// <summary>
+        /// Tự đánh tên (14/12 — ô "Tự đánh" cạnh ô Tên): tên các trục Riêng của bộ đánh lại theo cos sau mỗi lần thêm (COPY, Cos đơn), xóa, đổi cos — luật
+        /// <see cref="LevelAutoNames"/>. Bộ mới (Vẽ cao độ, Quét, ★) bật sẵn; trục vẽ trước 14/12 = tắt. Trường thêm, mặc định false — không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "autoName", Order = 19, EmitDefaultValue = false)]
+        public bool AutoName { get; set; }
+
         /// <summary>Tỷ lệ ký hiệu: riêng của trục, không đặt → <paramref name="drawingScale"/> (không có → 1/100).</summary>
         public double ScaleOr(double drawingScale) => Scale > 0 ? Scale : drawingScale > 0 ? drawingScale : 100;
 
@@ -177,8 +184,17 @@ namespace TPArch.Core.Project
 
         public const int CurrentVersion = 1;
 
-        /// <summary>Bản luật layer hiện hành của nét trục cos (<see cref="LevelAxis.LayerVersion"/>).</summary>
-        public const int LayerVersion = 1;
+        /// <summary>
+        /// Bản luật nét hiện hành của nét trục cos (<see cref="LevelAxis.LayerVersion"/>): 1 = nét ±0.000 về layer trục chuẩn (07/12); 2 = tỷ lệ kiểu nét theo tỷ lệ trục như nét lưới trục
+        /// (14/12 — <see cref="Grids.GridScales.LinetypeScale"/>). Mỗi bản chỉ áp MỘT lần cho trục cũ, sau đó người dùng đổi gì tool cũng giữ (AGENTS mục 29).
+        /// </summary>
+        public const int LayerVersion = 2;
+
+        /// <summary>Bản luật đưa nét ±0.000 về layer trục chuẩn.</summary>
+        public const int LayerFixVersion = 1;
+
+        /// <summary>Trục ghi trước bản luật 2 (14/12): tỷ lệ kiểu nét chưa theo tỷ lệ trục (nét gạch chấm hiện như nét liền) — đặt MỘT lần.</summary>
+        public static bool NeedsLinetypeFix(LevelAxis axis) => axis != null && axis.LayerVersion < LayerVersion;
 
         /// <summary>
         /// Vai trò layer của MỌI nét trục cos, kể cả ±0.000 (người dùng 07/12: "chưa chuẩn hóa layer" + "đồng bộ về mọi mặt … với trục cote triển khai phòng"): cùng vai trò nét trục
@@ -191,7 +207,7 @@ namespace TPArch.Core.Project
         /// đang ở đúng layer chữ của bảng ⚙ Tiêu chuẩn. Nét đã chuyển / vẽ sau 07/12 / người dùng đã đổi sang layer khác → false (giữ — mục 29).
         /// </summary>
         public static bool NeedsLayerFix(LevelAxis axis, bool onTextLayer) =>
-            axis != null && axis.LayerVersion < LayerVersion && onTextLayer && Math.Abs(axis.Cos) < Tolerance.Length;
+            axis != null && axis.LayerVersion < LayerFixVersion && onTextLayer && Math.Abs(axis.Cos) < Tolerance.Length;
 
         /// <summary>Khóa từ điển bản vẽ: danh sách handle các nét trục cos (⟳ / đổi tầng không phải duyệt cả Model — AGENTS mục 33).</summary>
         public const string RegistryKey = "TPA_LEVEL_AXES";

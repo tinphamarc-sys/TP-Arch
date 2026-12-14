@@ -128,9 +128,11 @@
         </StackPanel>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock Text="Danh sách tầng" Style="{StaticResource Tpa.Text.Section}" Margin="0,0,16,0" VerticalAlignment="Center" />
-          <TextBlock Text="Dầm" Style="{StaticResource FieldLabel}" />
-          <TextBox Width="60" Style="{StaticResource Field}" Margin="0" Text="{Binding DefaultBeamDepth}" ToolTip="Cao dầm mặc định — ô Dầm của tầng để trống dùng số này" />
-          <TextBlock Text="mm" Style="{StaticResource Unit}" />
+          <StackPanel x:Name="BeamDefault" Orientation="Horizontal">
+            <TextBlock Text="Dầm" Style="{StaticResource FieldLabel}" />
+            <TextBox Width="60" Style="{StaticResource Field}" Margin="0" Text="{Binding DefaultBeamDepth}" ToolTip="Cao dầm mặc định — ô Dầm của tầng để trống dùng số này" />
+            <TextBlock Text="mm" Style="{StaticResource Unit}" />
+          </StackPanel>
         </StackPanel>
       </DockPanel>
 
@@ -147,14 +149,14 @@
             </DataGridTextColumn.HeaderStyle>
           </DataGridTextColumn>
           <DataGridTextColumn Header="Cao tầng" Width="68" IsReadOnly="True" Binding="{Binding StoreyText}" ElementStyle="{StaticResource NumCell}" />
-          <DataGridTextColumn Header="Dầm" Width="54" Binding="{Binding BeamText, UpdateSourceTrigger=PropertyChanged}" ElementStyle="{StaticResource NumCell}">
+          <DataGridTextColumn x:Name="BeamColumn" Header="Dầm" Width="54" Binding="{Binding BeamText, UpdateSourceTrigger=PropertyChanged}" ElementStyle="{StaticResource NumCell}">
             <DataGridTextColumn.HeaderStyle>
               <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Tpa.DataGrid.Header}">
                 <Setter Property="ToolTip" Value="Cao dầm riêng của tầng — trống = dầm mặc định" />
               </Style>
             </DataGridTextColumn.HeaderStyle>
           </DataGridTextColumn>
-          <DataGridTextColumn Header="Cao tường" Width="70" IsReadOnly="True" Binding="{Binding WallText}" ElementStyle="{StaticResource NumCell}">
+          <DataGridTextColumn x:Name="WallColumn" Header="Cao tường" Width="70" IsReadOnly="True" Binding="{Binding WallText}" ElementStyle="{StaticResource NumCell}">
             <DataGridTextColumn.HeaderStyle>
               <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Tpa.DataGrid.Header}">
                 <Setter Property="ToolTip" Value="Cos tầng trên − cos tầng − cao dầm" />
@@ -177,7 +179,7 @@
         <DockPanel>
           <!-- Chú giải màu (màu của hình xem trước — ElevationPreview) -->
           <WrapPanel DockPanel.Dock="Bottom" Margin="12,0,12,10">
-            <StackPanel Orientation="Horizontal">
+            <StackPanel x:Name="WorkingLegend" Orientation="Horizontal">
               <Ellipse Width="8" Height="8" Fill="{StaticResource Tpa.Preview.Working}" />
               <TextBlock Text="Đang vẽ" Style="{StaticResource LegendText}" />
             </StackPanel>
@@ -213,7 +215,7 @@
         </StackPanel>
         <!-- Có lỗi → chữ đỏ thay dòng nhắc -->
         <Grid VerticalAlignment="Center">
-          <TextBlock Text="Tường đã vẽ giữ nguyên cao độ cho tới khi áp dụng lại." TextWrapping="Wrap">
+          <TextBlock x:Name="FooterNote" Text="Tường đã vẽ giữ nguyên cao độ cho tới khi áp dụng lại." TextWrapping="Wrap">
             <TextBlock.Style>
               <Style TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
                 <Setter Property="Visibility" Value="Collapsed" />

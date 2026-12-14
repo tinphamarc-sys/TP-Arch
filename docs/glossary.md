@@ -15,6 +15,8 @@
 | Lưới đã lưu (thẻ xem trước, 2 click vẽ lại) | (V4) | spec `ui/free-drawing.md` mục 6 |
 | Quét lưới (lưới CAD → chuẩn tool) | (V4) dùng lại Trục từ nét CAD; quét cả lưới cũ + nét mới = nhập chung (`GridCurves.Absorb`) | spec `ui/free-drawing.md` mục 6 |
 | Cos đơn | Nút bấm 2 điểm ra một trục cos, cos tự tính theo bộ trục cos gần (`TPA_LEVEL_SINGLE`, Core `LevelSets`) | spec `ui/free-drawing.md` "Cao độ như lưới trục" |
+| Tự đánh (tên trục cos) | Ô kiểm cạnh ô Tên trên mini panel trục cos Riêng: tên cả bộ tự nhảy theo cos sau COPY / xóa / dời (`LevelAxis.AutoName`, Core `LevelAutoNames`) | spec `ui/free-drawing.md` "Tự đánh tên + Bảng cao độ theo bộ" |
+| Hệ / bộ trục cos | Các trục cos cùng ±0.000, cùng cột (người dùng gọi "hệ đang chọn") — Core `LevelSets` | spec `ui/free-drawing.md` "Cao độ như lưới trục" |
 | Quét cao độ | Quét nét ngang (theo layer, xuyên block / xref) → trục cos Riêng (`TPA_LEVEL_SCAN`, Core `LevelScan`) | như trên |
 | Cao độ đã lưu ★ | Bộ trục cos lưu trên máy, thẻ trên tab Trục & Cos (`TPA_LEVEL_SAVE` / `TPA_LEVEL_PLACE`, Core `PersonalLevelLibrary`) | như trên |
 | Bộ cao độ | Các trục cos cùng phương, cùng mốc 0, nằm gần nhau — đổi tỷ lệ / lưu ★ áp cả bộ (Core `LevelSets`) | như trên |

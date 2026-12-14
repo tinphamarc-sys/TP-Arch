@@ -65,6 +65,12 @@ namespace TPArch.Module.Project.Commands
         {
             Run("thiết lập tầng & cao độ", (doc, ed, service) =>
             {
+                long target = ProjectRuntime.LevelAxisPanel?.TakeTarget() ?? 0;
+                if (target != 0 && EditLevelSet(doc, ed, service, target))
+                {
+                    return; // mini panel trục cos Riêng → bảng của bộ đó (14/12)
+                }
+
                 var dialog = new LevelsDialog(new LevelsDialogViewModel(service.GetEffective()));
                 if (AcApp.ShowModalWindow(dialog) != true || dialog.Result is null)
                 {

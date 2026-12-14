@@ -242,7 +242,7 @@ namespace TPArch.Cad.AutoCAD.Grids
             double bubbleScale = BubbleScale(_settings);
             var oldBubbleBlocks = new HashSet<ObjectId>();
             ObjectId axisLayer = Layer(LayerIds.WallAxis);
-            double ltScale = Math.Max(1, _settings.DrawingScale) / Math.Max(1e-6, _db.Ltscale);
+            double ltScale = GridScales.LinetypeScale(_settings.DrawingScale, _db.Ltscale);
             var keptLeaders = new HashSet<long>();
             foreach (LaidOutAxis axis in layout.Axes)
             {
@@ -554,7 +554,7 @@ namespace TPArch.Cad.AutoCAD.Grids
                 ObjectId bubbleBlock = GridBubbleBlocks.Ensure(_tr, _db, _settings);
                 ObjectId bubbleLayer = Layer(LayerIds.WallTag);
                 double bubbleScale = BubbleScale(_settings);
-                double ltScale = Math.Max(1, _settings.DrawingScale) / Math.Max(1e-6, _db.Ltscale);
+                double ltScale = GridScales.LinetypeScale(_settings.DrawingScale, _db.Ltscale);
                 foreach (LaidOutAxis axis in layout.Axes)
                 {
                     Add(owner, EntityFactory.CreateCurvePolyline(axis.Curve), axisLayer, ltScale); // nét trục = pline (người dùng 27/11)

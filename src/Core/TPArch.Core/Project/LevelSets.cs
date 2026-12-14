@@ -123,6 +123,17 @@ namespace TPArch.Core.Project
             return best;
         }
 
+        /// <summary>
+        /// Bản COPY một trục cos dời lên / xuống bao nhiêu (mm, làm tròn 1 mm) so với nét gốc — theo hướng "lên" <paramref name="up"/> của trục, đo ở giữa nét (14/12: chép một
+        /// trục trong bộ = thêm tầng ở cos mới, không giữ chữ cos của bản gốc).
+        /// </summary>
+        public static double CopyShift(Segment2 source, Segment2 copy, Vector2 up)
+        {
+            Vector2 from = (source.Start + source.End) / 2;
+            Vector2 to = (copy.Start + copy.End) / 2;
+            return Math.Round((to - from).Dot(up));
+        }
+
         /// <summary>Cos của chỗ cao <paramref name="y"/> theo nét <paramref name="host"/> (cùng ±0.000), làm tròn 1 mm.</summary>
         public static double CosAt(LevelLine host, double y) => Math.Round(y - host.Zero);
 

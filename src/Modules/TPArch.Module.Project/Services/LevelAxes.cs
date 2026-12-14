@@ -38,6 +38,7 @@ namespace TPArch.Module.Project.Services
             axis.LayerVersion = LevelAxisRules.LayerVersion;
             ObjectId id = tr.AppendToCurrentSpace(db, line);
             line.SetByLayer();
+            ApplyLinetypeScale(db, line, axis, context.Settings);
             axis.Store(draft.Line);
             RefreshMarks(tr, db, context, line, axis);
             return id;
@@ -54,6 +55,7 @@ namespace TPArch.Module.Project.Services
             Segment2 segment = LineOf(line);
             string cos = LevelAxisRules.CosText(axis, context.Project.Levels);
             double scale = axis.ScaleOr(context.Settings.DrawingScale); // tỷ lệ riêng của trục (ô Tỷ lệ — 13/12), không đặt = tỷ lệ bản vẽ
+            bool rescaled = false;
             foreach (bool end in new[] { false, true })
             {
                 BlockReference? mark = Open(tr, db, axis.MarkAt(end)) as BlockReference;
@@ -101,6 +103,7 @@ namespace TPArch.Module.Project.Services
                     {
                         mark.ScaleFactors = new Scale3d(scale); // đổi tỷ lệ bản vẽ — người dùng co giãn lệch X / Y thì giữ
                         changed = true;
+                        rescaled = true;
                     }
 
                     if (changed || !ToolBlocks.SameAttributes(tr, mark, values)) // bỏ mã thuộc tính đã xóa (07/12: eWasErased sau khi đổi mẫu)
@@ -110,6 +113,11 @@ namespace TPArch.Module.Project.Services
                 }
 
                 Fingerprints.Stamp(tr, mark, axis.Id + (end ? ":end" : ":start"), BimKinds.LevelAxis);
+            }
+
+            if (rescaled)
+            {
+                ApplyLinetypeScale(db, line, axis, context.Settings); // đổi tỷ lệ → nét gạch chấm theo tỷ lệ mới (như lưới trục)
             }
 
             Write(tr, line, axis);
@@ -135,6 +143,11 @@ namespace TPArch.Module.Project.Services
                 line.LayerId = LineLayer(tr, db, settings);
             }
 
+            if (LevelAxisRules.NeedsLinetypeFix(axis))
+            {
+                ApplyLinetypeScale(db, line, axis, settings); // trục trước 14/12: nét gạch chấm hiện như nét liền
+            }
+
             axis.LayerVersion = LevelAxisRules.LayerVersion;
         }
 
@@ -144,7 +157,7 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>Trục bản cũ có nét ±0.000 còn trên layer chữ (chỉ đọc — ⟳ chỉ mở ghi trục phải đổi, AGENTS mục 33).</summary>
         private static bool WrongLayer(Transaction tr, ObjectId id, LevelAxis axis, ProjectSettings settings) =>
-            axis.LayerVersion < LevelAxisRules.LayerVersion && LevelAxisRules.NeedsLayerFix(axis, OnTextLayer(tr, settings, (Entity)tr.GetObject(id, OpenMode.ForRead)));
+            LevelAxisRules.NeedsLinetypeFix(axis) || LevelAxisRules.NeedsLayerFix(axis, OnTextLayer(tr, settings, (Entity)tr.GetObject(id, OpenMode.ForRead)));
 
         /// <summary>Góc ký hiệu mới: theo hướng nét HIỆN TẠI (người dùng ROTATE nét — mục 29), chiều theo trục X của UCS lúc vẽ.</summary>
         private static double Rotation(Segment2 line, LevelAxis axis)
@@ -317,9 +330,56 @@ namespace TPArch.Module.Project.Services
             return result;
         }
 
-        /// <summary>Hai đầu mọi trục cos (cho luật gióng) — đầu theo nét hiện tại.</summary>
+        /// <summary>Hai đầu mọi trục cos (cho luật gióng, dim ảo) — đầu theo nét hiện tại, kèm phần ký hiệu thò ra mỗi đầu (điểm kéo / nét gióng ở mép ngoài ký hiệu — 14/12).</summary>
         public static List<LevelAxisEnds> Ends(Transaction tr, IEnumerable<(ObjectId Id, LevelAxis Axis)> axes) =>
-            axes.Select(a => new LevelAxisEnds(a.Axis.Id, LineOf((Polyline)tr.GetObject(a.Id, OpenMode.ForRead)), a.Axis.StartFree, a.Axis.EndFree)).ToList();
+            axes.Select(a => EndsOf(tr, (Polyline)tr.GetObject(a.Id, OpenMode.ForRead), a.Axis)).ToList();
+
+        public static LevelAxisEnds EndsOf(Transaction tr, Polyline line, LevelAxis axis) =>
+            new LevelAxisEnds(axis.Id, LineOf(line), axis.StartFree, axis.EndFree, Reach(tr, line, axis, false), Reach(tr, line, axis, true));
+
+        /// <summary>
+        /// Ký hiệu cos đầu <paramref name="end"/> thò ra ngoài đầu nét bao nhiêu (mm — khung bao thật của bản chèn, kể cả chữ COS / TEN và block công ty). Không có ký hiệu / người dùng
+        /// đã dời ký hiệu khỏi đầu nét (mục 29) → 0 (điểm kéo ở đầu nét). Chỉ đọc.
+        /// </summary>
+        public static double Reach(Transaction tr, Polyline line, LevelAxis axis, bool end)
+        {
+            long handle = axis.MarkAt(end);
+            Database? db = line.Database;
+            if (handle == 0 || db is null || !db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased
+                || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference mark))
+            {
+                return 0;
+            }
+
+            Segment2 segment = LineOf(line);
+            if (new Vector2(mark.Position.X, mark.Position.Y).DistanceTo(end ? segment.End : segment.Start) > Tolerance.Length)
+            {
+                return 0;
+            }
+
+            try
+            {
+                Extents3d box = mark.GeometricExtents;
+                return LevelAxisDims.Reach(segment, end, new Vector2(box.MinPoint.X, box.MinPoint.Y), new Vector2(box.MaxPoint.X, box.MaxPoint.Y));
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return 0; // ký hiệu rỗng / chưa có hình
+            }
+        }
+
+        /// <summary>
+        /// Tỷ lệ kiểu nét của nét trục cos như nét lưới trục (người dùng 14/12: "đồng bộ quy chuẩn nét của cote giống hệ trục" — <see cref="TPArch.Core.Grids.GridScales.LinetypeScale"/>
+        /// theo tỷ lệ của trục). Chỉ gọi lúc vẽ, đổi tỷ lệ, hoặc một lần cho trục cũ — người dùng tự đặt tỷ lệ nét khác thì các lần sửa khác giữ (mục 29). Nét phải mở ghi.
+        /// </summary>
+        public static void ApplyLinetypeScale(Database db, Polyline line, LevelAxis axis, ProjectSettings settings)
+        {
+            double value = TPArch.Core.Grids.GridScales.LinetypeScale(axis.ScaleOr(settings.DrawingScale), db.Ltscale);
+            if (Math.Abs(line.LinetypeScale - value) > 1e-9)
+            {
+                line.LinetypeScale = value;
+            }
+        }
 
         /// <summary>
         /// ⟳ / Bảng cao độ đổi: trục bản cũ chuyển sang ký hiệu dùng chung; trục Đồng bộ dời đúng phần chênh cos (cả ký hiệu) và đổi chữ cos / tên; trục Riêng / tầng đã xóa giữ nguyên.
@@ -479,10 +539,48 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        /// <summary>Tầm "gần bộ" theo ngang (mm) ở tỷ lệ 1/100 — nới theo tỷ lệ ký hiệu (như tầm bóng của trục đơn).</summary>
+        public const double ReachAt100 = 2000;
+
+        /// <summary>Tầm gần bộ của trục theo tỷ lệ ký hiệu của nó.</summary>
+        public static double ReachOf(LevelAxis axis, double drawingScale) => ReachAt100 * axis.ScaleOr(drawingScale) / 100;
+
+        /// <summary>
+        /// Các trục cos cùng bộ với <paramref name="id"/> (gồm cả nó; Core <see cref="LevelSets.Members"/>): cùng phương vẽ, cùng ±0.000, chồng theo X — tầm nới theo tỷ lệ ký hiệu
+        /// của trục. Trục <paramref name="id"/> trả đúng bản <paramref name="axis"/> đang sửa. Chỉ đọc.
+        /// </summary>
+        public static List<(ObjectId Id, LevelAxis Axis)> SetOf(Transaction tr, Database db, ObjectId id, LevelAxis axis, double drawingScale)
+        {
+            List<(ObjectId Id, LevelAxis Axis, LevelLine Line)> lines = FrameLines(tr, db, axis.Angle);
+            int index = lines.FindIndex(l => l.Id == id);
+            if (index < 0)
+            {
+                return new List<(ObjectId, LevelAxis)> { (id, axis) };
+            }
+
+            lines[index] = (id, axis, LevelSets.Line(LineOf((Polyline)tr.GetObject(id, OpenMode.ForRead)), axis.Cos, axis.Angle));
+            return LevelSets.Members(lines.Select(l => l.Line).ToList(), index, ReachOf(axis, drawingScale)).Select(i => (lines[i].Id, lines[i].Axis)).ToList();
+        }
+
+        /// <summary>Mọi trục cos cùng phương vẽ <paramref name="angle"/> → nét trong hệ phương vẽ (cos = cos ĐANG VẼ của nét, khớp cao Y). Chỉ đọc.</summary>
+        public static List<(ObjectId Id, LevelAxis Axis, LevelLine Line)> FrameLines(Transaction tr, Database db, double angle)
+        {
+            var result = new List<(ObjectId, LevelAxis, LevelLine)>();
+            foreach ((ObjectId id, LevelAxis axis) in All(tr, db))
+            {
+                if (LevelSets.SameAngle(axis.Angle, angle) && tr.GetObject(id, OpenMode.ForRead) is Polyline line)
+                {
+                    result.Add((id, axis, LevelSets.Line(LineOf(line), axis.Cos, angle)));
+                }
+            }
+
+            return result;
+        }
+
         /// <summary>
         /// Hướng "lên" theo hình nét HIỆN TẠI (người dùng xoay / lật nét bằng ROTATE / MIRROR — mục 29): vuông góc với nét, cùng phía với hướng lúc vẽ. Nét suy biến → hướng lúc vẽ.
         /// </summary>
-        private static Vector2 UpOf(Polyline line, LevelAxis axis)
+        public static Vector2 UpOf(Polyline line, LevelAxis axis)
         {
             Segment2 s = LineOf(line);
             Vector2 d = s.End - s.Start;

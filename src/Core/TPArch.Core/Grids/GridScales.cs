@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TPArch.Core.Project;
 
@@ -25,5 +26,11 @@ namespace TPArch.Core.Grids
         /// <summary>Tỷ lệ cho lưới mới: tỷ lệ đã có của lưới (&gt; 0) giữ nguyên; không có → <paramref name="remembered"/> (hợp lệ) → <see cref="Default"/>.</summary>
         public static double ForNew(double current, double remembered) =>
             current > 0 ? current : remembered >= 1 && remembered <= 10000 ? remembered : Default;
+
+        /// <summary>
+        /// Tỷ lệ kiểu nét (LinetypeScale) của nét trục theo tỷ lệ <paramref name="scale"/> và LTSCALE của bản vẽ — nét gạch chấm hiện đúng cỡ ở mọi tỷ lệ. Dùng chung cho nét lưới trục
+        /// và nét trục cos (người dùng 14/12: "đồng bộ quy chuẩn nét của cote giống hệ trục").
+        /// </summary>
+        public static double LinetypeScale(double scale, double ltscale) => Math.Max(1, scale) / Math.Max(1e-6, ltscale);
     }
 }

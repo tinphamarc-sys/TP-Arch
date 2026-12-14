@@ -28,7 +28,7 @@ namespace TPArch.Module.Project.Commands
         internal const string LevelScanLayersKey = "levels.scan.layers";
 
         /// <summary>Tầm "gần bộ" theo ngang (mm) ở tỷ lệ 1/100 — nới theo tỷ lệ ký hiệu (như tầm bóng của trục đơn).</summary>
-        private const double LevelReachAt100 = 2000;
+        private const double LevelReachAt100 = LevelAxes.ReachAt100;
 
         /// <summary>Cos đơn: bấm điểm đầu → điểm cuối = MỘT nét cos ngang (theo UCS) Riêng; lặp tới Enter / Esc như LINE. Gần bộ trục cos → cos tự tính; xa → gõ cos.</summary>
         [CommandMethod(ProjectCommandNames.LevelSingle)]
@@ -63,7 +63,8 @@ namespace TPArch.Module.Project.Commands
                     Vector2 a = LevelSets.ToFrame(new Vector2(worldStart.X, worldStart.Y), angle);
                     Point3d worldEnd = finish.Value.TransformBy(ucs);
                     Vector2 b = LevelSets.ToFrame(new Vector2(worldEnd.X, worldEnd.Y), angle);
-                    List<LevelLine> lines = db.Run(tr => FrameLines(tr, db, angle).Select(l => l.Line).ToList());
+                    List<(ObjectId Id, LevelAxis Axis, LevelLine Line)> frame = db.Run(tr => FrameLines(tr, db, angle));
+                    List<LevelLine> lines = frame.Select(l => l.Line).ToList();
                     int host = LevelSets.Host(lines, a.X, b.X, a.Y, reach);
                     double cos;
                     if (host >= 0)
@@ -86,7 +87,9 @@ namespace TPArch.Module.Project.Commands
 
                     var level = new BuildingLevel { Id = string.Empty, Name = string.Empty, Elevation = cos };
                     LevelAxisDraft draft = LevelAxisRules.Layout(new[] { level }, new Vector2(a.X, a.Y - cos), b.X, textHeight)[0];
-                    CreateLevelAxes(db, settings, project, new[] { ToWorld(draft, angle, scale) });
+                    LevelAxisDraft world = ToWorld(draft, angle, scale);
+                    world.Axis.AutoName = host >= 0 && LevelSets.Members(lines, host, reach).Any(i => frame[i].Axis.AutoName); // nhập bộ Tự đánh tên → tên theo bộ (14/12)
+                    CreateLevelAxes(db, settings, project, new[] { world });
                     string text = ProjectRules.FormatCos(cos);
                     made.Add(text);
                     ed.WriteMessage($"\nTP-Arch: nét cos {text}" + (host >= 0 ? " (tính theo trục cos bên cạnh)." : "."));
@@ -188,7 +191,9 @@ namespace TPArch.Module.Project.Commands
                 ProjectModel project = service.GetCurrent();
                 double textHeight = SettingsRules.TextHeight(settings);
                 double scale = GridScales.ForNew(0, ToolState.GetNumber(LevelAxisQuickViewModel.ScaleKey, 0));
-                List<LevelLine> existing = db.Run(tr => FrameLines(tr, db, angle).Select(l => l.Line).ToList());
+                List<(ObjectId Id, LevelAxis Axis, LevelLine Line)> frame = db.Run(tr => FrameLines(tr, db, angle));
+                List<LevelLine> existing = frame.Select(l => l.Line).ToList();
+                double reach = LevelAxes.ReachAt100 * scale / 100;
                 var drafts = new List<LevelAxisDraft>();
                 int covered = 0;
                 foreach (LevelScanRow row in rows)
@@ -202,7 +207,11 @@ namespace TPArch.Module.Project.Commands
                     double cos = TPArch.Core.Project.LevelScan.CosOf(row, zero);
                     var level = new BuildingLevel { Id = string.Empty, Name = string.Empty, Elevation = cos };
                     LevelAxisDraft draft = LevelAxisRules.Layout(new[] { level }, new Vector2(row.X0, row.Y - cos), row.X1, textHeight)[0];
-                    drafts.Add(ToWorld(draft, angle, scale));
+                    LevelAxisDraft world = ToWorld(draft, angle, scale);
+                    var placed = new LevelLine(cos, row.Y, row.X0, row.X1);
+                    List<LevelAxis> joined = frame.Where(f => LevelSets.SameSet(f.Line, placed, reach)).Select(f => f.Axis).ToList();
+                    world.Axis.AutoName = joined.Count == 0 || joined.Any(a => a.AutoName); // bộ mới tự đánh tên; quét thêm vào bộ có sẵn → theo bộ đó (14/12)
+                    drafts.Add(world);
                 }
 
                 if (drafts.Count == 0)
@@ -293,36 +302,11 @@ namespace TPArch.Module.Project.Commands
         /// <summary>Cao độ vừa lưu ★ — tab Trục &amp; Cos nghe để vẽ lại danh sách thẻ.</summary>
         internal static event Action? LevelLibraryChanged;
 
-        /// <summary>
-        /// Các trục cos cùng bộ với <paramref name="id"/> (gồm cả nó): cùng phương vẽ, cùng ±0.000, chồng theo X — tầm nới theo tỷ lệ ký hiệu của trục. Chỉ đọc.
-        /// </summary>
-        internal static List<(ObjectId Id, LevelAxis Axis)> SetOf(Transaction tr, Database db, ObjectId id, LevelAxis axis, double drawingScale)
-        {
-            List<(ObjectId Id, LevelAxis Axis, LevelLine Line)> lines = FrameLines(tr, db, axis.Angle);
-            int index = lines.FindIndex(l => l.Id == id);
-            if (index < 0)
-            {
-                return new List<(ObjectId, LevelAxis)> { (id, axis) };
-            }
+        /// <summary>Các trục cos cùng bộ với <paramref name="id"/> (gồm cả nó) — <see cref="LevelAxes.SetOf"/>. Chỉ đọc.</summary>
+        internal static List<(ObjectId Id, LevelAxis Axis)> SetOf(Transaction tr, Database db, ObjectId id, LevelAxis axis, double drawingScale) =>
+            LevelAxes.SetOf(tr, db, id, axis, drawingScale);
 
-            double reach = LevelReachAt100 * axis.ScaleOr(drawingScale) / 100;
-            return LevelSets.Members(lines.Select(l => l.Line).ToList(), index, reach).Select(i => (lines[i].Id, lines[i].Axis)).ToList();
-        }
-
-        /// <summary>Mọi trục cos cùng phương vẽ <paramref name="angle"/> → nét trong hệ phương vẽ (cos = cos ĐANG VẼ của nét, khớp cao Y). Chỉ đọc.</summary>
-        private static List<(ObjectId Id, LevelAxis Axis, LevelLine Line)> FrameLines(Transaction tr, Database db, double angle)
-        {
-            var result = new List<(ObjectId, LevelAxis, LevelLine)>();
-            foreach ((ObjectId id, LevelAxis axis) in LevelAxes.All(tr, db))
-            {
-                if (LevelSets.SameAngle(axis.Angle, angle) && tr.GetObject(id, OpenMode.ForRead) is Polyline line)
-                {
-                    result.Add((id, axis, LevelSets.Line(LevelAxes.LineOf(line), axis.Cos, angle)));
-                }
-            }
-
-            return result;
-        }
+        private static List<(ObjectId Id, LevelAxis Axis, LevelLine Line)> FrameLines(Transaction tr, Database db, double angle) => LevelAxes.FrameLines(tr, db, angle);
 
         /// <summary>Nét nháp trong hệ phương vẽ → toạ độ thật; trục Riêng, phương + tỷ lệ ký hiệu.</summary>
         private static LevelAxisDraft ToWorld(LevelAxisDraft draft, double angle, double scale)

@@ -155,6 +155,7 @@ namespace TPArch.Module.Project.Commands
                 if (!synced)
                 {
                     draft.Axis.LevelId = string.Empty; // bộ Riêng (Nhập số / ★) hoặc tầng mặc định ⚙ chưa có trong dữ liệu (vẽ trước, định nghĩa sau — ADR-0025)
+                    draft.Axis.AutoName = true; // bộ mới tự đánh tên (14/12 — người dùng chốt "luôn bật sẵn")
                 }
 
                 draft.Line = new Segment2(ToWorld(draft.Line.Start, first.Z, ucs), ToWorld(draft.Line.End, first.Z, ucs));
@@ -175,6 +176,7 @@ namespace TPArch.Module.Project.Commands
                 var context = new LevelAxisContext(settings, project, LevelMarkSharing.LookForNewAxes(tr, db, out bool seeded));
                 List<ObjectId> ids = drafts.Select(d => LevelAxes.Create(tr, db, context, d)).ToList();
                 LevelAxes.Register(tr, db, ids);
+                LevelAutoNaming.RenumberAll(tr, db, context); // bộ Tự đánh tên: trục mới nhập bộ → tên nhảy lại (14/12)
                 if (seeded || context.LookChanged)
                 {
                     LevelAxes.WriteLook(tr, db, context.Look);
@@ -238,6 +240,8 @@ namespace TPArch.Module.Project.Commands
                     bool allMarks = false;
                     string? sharedTemplate = null; // mẫu vừa đổi → bộ triển khai + mặt cắt công trình theo (07/12, mục 31)
                     bool recreate = false; // người dùng vừa bấm bật ký hiệu → vẽ lại cả ký hiệu họ đã tự xóa
+                    bool renumber = false; // bộ Tự đánh tên: vừa bật / đổi tên / đổi cos trục Riêng → tên cả bộ nhảy lại (14/12)
+                    string? typedName = null;
                     foreach (LevelAxisPatch patch in patches)
                     {
                         var line = (Polyline)tr.GetObject(id, OpenMode.ForWrite, false, true);
@@ -269,11 +273,14 @@ namespace TPArch.Module.Project.Commands
                             else
                             {
                                 LevelAxes.Shift(tr, db, context, id, axis, 0, patch.Name);
+                                renumber |= axis.AutoName;
+                                typedName = patch.Name;
                             }
                         }
-                        else if (patch.Cos != null)
+                        else if (patch.Cos != null || patch.CosValue != null)
                         {
-                            if (!ProjectRules.TryParseCos(patch.Cos, out double cos))
+                            double cos = patch.CosValue ?? 0;
+                            if (patch.CosValue is null && !ProjectRules.TryParseCos(patch.Cos, out cos))
                             {
                                 error = $"\"{patch.Cos}\" không phải cos (vd. +3.600)";
                                 continue;
@@ -287,7 +294,27 @@ namespace TPArch.Module.Project.Commands
                             else
                             {
                                 LevelAxes.Shift(tr, db, context, id, axis, cos - axis.Cos, null);
+                                renumber |= axis.AutoName;
                             }
+                        }
+                        else if (patch.AutoName is bool auto)
+                        {
+                            // Ô "Tự đánh" (14/12): cả bộ (các trục Riêng) cùng bật / tắt; bật → đánh lại tên ngay.
+                            foreach ((ObjectId memberId, LevelAxis member) in LevelAxes.SetOf(tr, db, id, axis, settings.DrawingScale).Where(m => !m.Axis.Synced))
+                            {
+                                if (member.AutoName == auto)
+                                {
+                                    continue;
+                                }
+
+                                member.AutoName = auto;
+                                var memberLine = (Polyline)tr.GetObject(memberId, OpenMode.ForWrite, false, true);
+                                LevelAxes.Write(tr, memberLine, member);
+                                TPArch.Cad.AutoCAD.Interop.Fingerprints.Stamp(tr, memberLine, member.Id, TPArch.Core.Interop.BimKinds.LevelAxis);
+                            }
+
+                            renumber |= auto;
+                            done = auto ? "Tự đánh tên — cả bộ trục cos" : "Tắt tự đánh tên";
                         }
                         else if (patch.Scale is double scale)
                         {
@@ -302,7 +329,9 @@ namespace TPArch.Module.Project.Commands
                                 }
 
                                 target.Scale = scale;
-                                LevelAxes.RefreshMarks(tr, db, context, (Polyline)tr.GetObject(memberId, OpenMode.ForWrite, false, true), target, keepUserErased: true);
+                                var memberLine = (Polyline)tr.GetObject(memberId, OpenMode.ForWrite, false, true);
+                                LevelAxes.RefreshMarks(tr, db, context, memberLine, target, keepUserErased: true);
+                                LevelAxes.ApplyLinetypeScale(db, memberLine, target, settings); // nét gạch chấm theo tỷ lệ mới, như lưới trục (14/12)
                                 count++;
                             }
 
@@ -369,6 +398,19 @@ namespace TPArch.Module.Project.Commands
 
                             LevelAxes.Write(tr, line, axis);
                             TPArch.Cad.AutoCAD.Interop.Fingerprints.Stamp(tr, line, axis.Id, TPArch.Core.Interop.BimKinds.LevelAxis);
+                        }
+                    }
+
+                    if (renumber && !axis.Synced)
+                    {
+                        int renamed = LevelAutoNaming.Renumber(tr, db, context, LevelAxes.SetOf(tr, db, id, axis, settings.DrawingScale));
+                        if (typedName != null && !string.Equals(axis.Name, typedName, StringComparison.Ordinal))
+                        {
+                            error = "Đang tự đánh tên theo cos — bỏ ô Tự đánh để đặt tên riêng";
+                        }
+                        else if (renamed > 0 && done is null)
+                        {
+                            done = $"Đánh lại tên {renamed} trục cos";
                         }
                     }
 
@@ -517,9 +559,10 @@ namespace TPArch.Module.Project.Commands
             }
 
             List<LevelAxisEnds> ends = LevelAxes.Ends(tr, LevelAxes.All(tr, db).Where(a => a.Id != id));
-            ends.Add(new LevelAxisEnds(axis.Id, segment, axis.StartFree, axis.EndFree));
+            ends.Add(LevelAxes.EndsOf(tr, line, axis)); // kèm phần ký hiệu thò ra: nét gióng ở mép ngoài ký hiệu (14/12)
             LevelAxisInfo info = LevelAxisInfoOf(axis, project, look, segment);
             info.Guides = LevelAxisAlignment.Guides(ends, axis.Id);
+            info.Dims = LevelAxisDims.For(ends, axis.Id, LevelAxes.UpOf(line, axis)); // dim ảo tới trục cos dưới / trên (14/12)
             return info;
         }
 
@@ -530,10 +573,12 @@ namespace TPArch.Module.Project.Commands
             {
                 Name = level?.Name ?? axis.Name,
                 Cos = LevelAxisRules.CosText(axis, project.Levels),
+                CosValue = level?.Elevation ?? axis.Cos,
                 Synced = level != null,
                 LevelName = level?.Name ?? string.Empty,
                 Template = look.Template,
                 NameHidden = axis.NameHidden,
+                AutoName = axis.AutoName,
                 Marks = LevelAxisMarks.State(axis, look, line),
                 StartFree = axis.StartFree,
                 EndFree = axis.EndFree,
