@@ -3,7 +3,15 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (13/12, tối): CAO ĐỘ NHƯ LƯỚI TRỤC** (nhánh `claude/cao-do-nhu-luoi`, nền `claude/truc-don-quet-layer` PR #106 — merge #106 trước rồi đổi base PR này về main).
+**Mới nhất (14/12): TAG CỬA / BẢNG CỬA QUÉT XUYÊN BLOCK / XREF** (nhánh `claude/tag-cua-xuyen-block`, nền main sau #103–#107). Người dùng: "tag cửa đang lỗi không thể
+quét xuyên qua xref/block". Gốc: `DoorsIn` chỉ đọc cửa ở Model + xref chèn thẳng ở Model — quét qua block nhóm (mặt bằng đã đóng block) chỉ chọn được bản chèn block; xref trong
+block / lồng xref không đọc. Sửa: `DoorsIn` tìm cửa tool trong Model + block nhóm theo khung quét / điểm bấm; Cad `XrefModels.ReadDeep` (xref lồng tới 8 cấp, kể cả bản chèn nằm
+trong database xref cha — `PlacementsOf` + `XrefHosts`), mã thêm hậu tố chuỗi handle (Core `NestedSuffix`); `DoorTagService` đọc ReadDeep (chữ ký hiệu / bảng cửa theo cửa lồng);
+không ra cửa mà có xref tỷ lệ khác 1 → báo tên + tỷ lệ (`XrefModels.Scaled`, Core `ScaleNote`). Bộ triển khai / mặt cắt KHÔNG đổi (vẫn `Read`). Test 2226, build 2021 + 2025. AI thử
+AutoCAD 2021 riêng (DLL thử ZzTag: block nhóm + xref trong block chèn 2 lần + xref lồng xref + xref ở Model): mọi ca đúng chỗ, đúng mã; bảng cửa 2 mã; câu báo tỷ lệ. Thấy khi thử:
+xref khác đơn vị (INSUNITS) bị AutoCAD phóng ×25,4 → tool bỏ qua cả xref (luật cũ) — có thể là gốc lỗi trên máy người dùng. Chờ F 1687–1691. Chưa làm: block thường chứa tường tool.
+
+**(13/12, tối): CAO ĐỘ NHƯ LƯỚI TRỤC** (nhánh `claude/cao-do-nhu-luoi`, nền `claude/truc-don-quet-layer` PR #106 — merge #106 trước rồi đổi base PR này về main).
 Người dùng: "đồng bộ bố trí giao diện và các nút chức năng vẽ nhanh và quét của cao độ giống như lưới trục" — hỏi 5 câu (spec free-drawing "Cao độ như lưới trục"). Làm: Core
 `LevelQuick` (bảng gọn), `LevelSets` (bộ cao độ, tính cos theo bộ gần), `LevelScan` (nét ngang → hàng), `PersonalLevelLibrary`, `LevelAxis.Scale`; lệnh `TPA_LEVEL_AXIS` mở
 `LevelQuickDialog`, mới `TPA_LEVEL_SINGLE` / `_SCAN` / `_SAVE` / `_PLACE`; panel trục cos thêm Tỷ lệ + ★; tab Cao độ 3 nút + thẻ đã lưu, bấm hình = Bảng cao độ. Test 2215, build

@@ -93,6 +93,40 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Scale_Note_Names_Only_Xrefs_Not_At_Scale_One()
+        {
+            Assert.Equal(string.Empty, XrefModelRules.ScaleNote(new[] { ("MB", 1.0), ("MB2", -1.0) })); // lật vẫn đọc được
+            Assert.Equal(string.Empty, XrefModelRules.ScaleNote(null));
+
+            string note = XrefModelRules.ScaleNote(new[] { ("MB", 1.0), ("KT_T1", 25.4), ("KT_T1", 25.4), ("DT", 0.001) });
+
+            Assert.Contains("KT_T1 (×25,4)", note);
+            Assert.Contains("DT (×0,001)", note);
+            Assert.DoesNotContain("MB ", note);
+            Assert.Equal(1, note.Split(new[] { "KT_T1" }, StringSplitOptions.None).Length - 1); // trùng tên chỉ nêu một lần
+        }
+
+        [Fact]
+        public void Nested_Xref_Doors_Get_Chain_Suffix_Unique_Per_Outer_Insert()
+        {
+            Wall wall = MakeWall(0, 0, 5000, 0, level: "L1");
+            WallOpening door = WallOpening.CreateNew();
+            wall.Openings.Add(door);
+
+            // Cùng một block "MB" (chứa xref, handle bản chèn xref trong định nghĩa = 0x51) chèn hai lần ở Model (0x2A, 0x2B).
+            string a = XrefModelRules.NestedSuffix(new long[] { 0x2A, 0x51 });
+            string b = XrefModelRules.NestedSuffix(new long[] { 0x2B, 0x51 });
+            Wall first = XrefModelRules.Place(wall, p => p, false, null, a);
+            Wall second = XrefModelRules.Place(wall, p => p + new Vector2(20000, 0), false, null, b);
+
+            Assert.Equal("@2A.51", a);
+            Assert.Equal(door.Id + "@2A.51", first.Openings[0].Id);
+            Assert.Equal(door.Id + "@2B.51", second.Openings[0].Id);
+            Assert.NotEqual(door.Id, first.Openings[0].Id); // không chiếm mã gốc của xref chèn thẳng ở Model
+            Assert.Equal(string.Empty, XrefModelRules.NestedSuffix(new long[0]));
+        }
+
+        [Fact]
         public void Two_Xref_Blocks_Of_The_Same_File_Share_One_Key()
         {
             // Ảnh 10/12: MB_KT_T1_v2 và KIMTON_T1_MB cùng trỏ ..\..\1.KIMTON_XREF\KIMTON_T1_MB.dwg → một khóa file → bản chèn thứ hai có hậu tố, mã cửa không trùng.

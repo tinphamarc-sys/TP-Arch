@@ -29,6 +29,33 @@ namespace TPArch.Core.Project
             index <= 0 ? string.Empty : "@" + handle.ToString("X", CultureInfo.InvariantCulture);
 
         /// <summary>
+        /// Câu báo khi quét không ra cửa mà bản vẽ có xref chèn tỷ lệ khác 1 (14/12 — thử thấy: đơn vị hai file khác nhau thì AutoCAD tự phóng xref ×25,4 / ×0,001…, tool bỏ qua
+        /// cả xref đó mà chỉ báo "không có cửa"). Rỗng khi không có xref nào như vậy. Tối đa 3 tên.
+        /// </summary>
+        public static string ScaleNote(IEnumerable<(string Name, double Scale)>? scaled)
+        {
+            List<(string Name, double Scale)> items = (scaled ?? Enumerable.Empty<(string, double)>()).Where(x => !Readable(x.Scale, x.Scale))
+                .GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
+            if (items.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            string names = string.Join(", ", items.Take(3).Select(x => $"{x.Name} (×{Math.Abs(x.Scale).ToString("0.####", CultureInfo.InvariantCulture).Replace('.', ',')})"));
+            return $"xref {names} đang chèn tỷ lệ khác 1 — thường do đơn vị hai file khác nhau (INSUNITS); tool chỉ đọc cửa của xref chèn tỷ lệ 1";
+        }
+
+        /// <summary>
+        /// Hậu tố mã cấu kiện của xref NẰM SÂU (trong block / lồng xref — 14/12): chuỗi handle các bản chèn từ Model xuống, ngăn bằng ".". Hai bản chèn của cùng một block chứa xref
+        /// → hai chuỗi khác nhau → mã cửa không trùng; luôn có hậu tố (không chiếm mã gốc của xref chèn thẳng ở Model). Chuỗi rỗng → rỗng.
+        /// </summary>
+        public static string NestedSuffix(IEnumerable<long> chain)
+        {
+            List<long> handles = (chain ?? Enumerable.Empty<long>()).ToList();
+            return handles.Count == 0 ? string.Empty : "@" + string.Join(".", handles.Select(h => h.ToString("X", CultureInfo.InvariantCulture)));
+        }
+
+        /// <summary>
         /// Khóa FILE của một block xref (đếm bản chèn, gộp sửa cửa): đường dẫn đã tìm thấy (đầy đủ) trước, rồi đường dẫn lưu trong file tổng, cuối cùng tên block. Không phân biệt
         /// hoa / thường, "/" = "\".
         /// </summary>

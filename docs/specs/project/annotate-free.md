@@ -110,6 +110,11 @@ Người dùng (09/12, ảnh mini panel cửa xref D301 + block mẫu "Ky hieu c
 | V8b-4 | Mini panel có gì? | **Tỷ lệ gõ tự do** (mặc định tỷ lệ bản vẽ) + **Đồng bộ | Riêng** (Đồng bộ: đổi tỷ lệ / mẫu → mọi ký hiệu cửa đồng bộ cùng đổi; Riêng: chỉ ký hiệu này) + bật / tắt dòng kích thước, dòng cos + Xóa; ▸ Nâng cao: chọn mẫu |
 
 Đã làm:
+- **Quét xuyên block / xref (14/12, người dùng: "tag cửa đang lỗi không thể quét xuyên qua xref/block")** — Tag cửa + Bảng cửa (chung bộ chọn `DoorsIn`): (1) cửa tool trong
+  BLOCK NHÓM (mặt bằng đã đóng block — ADR-0022): khung quét → mọi cửa có tâm trong khung; bấm một điểm trên block → cửa gần điểm bấm; (2) xref nằm trong block (lồng nhiều cấp,
+  tối đa 8) và xref lồng xref: Cad `XrefModels.ReadDeep` (toạ độ qua cả chuỗi bản chèn; mã cửa thêm hậu tố chuỗi handle `XrefModelRules.NestedSuffix` — block chèn 2 lần không
+  trùng mã; xref chèn thẳng ở Model giữ mã cũ). Bộ triển khai / mặt cắt vẫn đọc như cũ (`XrefModels.Read`). (3) Không ra cửa mà có xref chèn tỷ lệ khác 1 (đơn vị hai file
+  khác nhau) → báo tên xref + tỷ lệ (`XrefModelRules.ScaleNote`) thay vì chỉ "không có cửa". Chưa làm: block thường (không phải block nhóm) chứa tường tool.
 - Nút **Tag cửa** (`TPA_TAG_DOOR`, tab Triển khai › Chú thích — nút cũ, thay ruột): quét chọn (hoặc chọn trước) qua cửa tool vẽ / cửa xref đã chuẩn hóa → mỗi cửa một ký hiệu, chỗ
   đặt theo luật tag cửa đã duyệt (`AnnotationRules.OpeningTags`: phía không có cánh mở, tường ngoài → phía trong nhà); quét trúng đúng MỘT cửa → rê chuột xem trước chỗ đặt, bấm
   (Enter = chỗ mặc định). Cửa đã có ký hiệu bỏ qua (bấm ký hiệu để chỉnh). Một lệnh = một bước U.

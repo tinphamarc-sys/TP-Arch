@@ -195,7 +195,188 @@ namespace TPArch.Cad.AutoCAD.Interop
         public static XrefModel? FindOwner(IEnumerable<XrefModel> models, string id) =>
             string.IsNullOrEmpty(id) ? null : models.FirstOrDefault(m => m.Walls.Any(w => w.Id == id || w.Openings.Any(o => o.Id == id)) || m.FreeDoors.Any(w => w.Openings.Any(o => o.Id == id)) || m.Solids.Any(g => g.Any(s => s.SourceId == id)));
 
-        private static void Collect(Transaction tr, Database db, List<XrefModel> result)
+        /// <summary>
+        /// Như <see cref="Read"/> + xref NẰM SÂU: xref trong block (kể cả block lồng block) và xref lồng xref (14/12, người dùng: "tag cửa … không thể quét xuyên qua xref /
+        /// block"). Toạ độ đổi qua cả chuỗi bản chèn tới Model; <see cref="XrefModel.ReferenceId"/> = bản chèn ở Model chứa nó (để quét / bấm chọn bản chèn đó nhận cửa bên trong);
+        /// mã cấu kiện mang hậu tố theo chuỗi handle (<see cref="XrefModelRules.NestedSuffix"/>) — hai bản chèn của cùng block không trùng mã. Xref chèn thẳng ở Model giữ nguyên
+        /// mã như <see cref="Read"/>. Chỉ cho việc cần tìm CỬA (tag cửa, bảng cửa) — bộ triển khai / mặt cắt vẫn dùng <see cref="Read"/> (không đổi hình đã vẽ).
+        /// </summary>
+        public static IReadOnlyList<XrefModel> ReadDeep(Transaction tr, Database db)
+        {
+            IReadOnlyList<XrefModel> top = Read(tr, db);
+            if (tr is null || db is null)
+            {
+                return top;
+            }
+
+            if (DeepCaches.TryGetValue(tr, out List<XrefModel>? cached))
+            {
+                return cached;
+            }
+
+            var result = new List<XrefModel>(top);
+            try
+            {
+                if (HasXref(tr, db))
+                {
+                    Collect(tr, db, result, deep: true);
+                }
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                // Xref hỏng / đang tải lại: chỉ xref ở Model.
+            }
+
+            DeepCaches.Add(tr, result);
+            return result;
+        }
+
+        private static readonly ConditionalWeakTable<Transaction, List<XrefModel>> DeepCaches = new ConditionalWeakTable<Transaction, List<XrefModel>>();
+
+        /// <summary>Số cấp block lồng tối đa khi tìm xref nằm sâu (như quét lưới đọc lồng — GridScan).</summary>
+        private const int MaxDepth = 8;
+
+        /// <summary>
+        /// Mọi chỗ đặt của định nghĩa <paramref name="record"/> tính tới Model: (biến đổi tới Model, bản chèn ở Model, chuỗi handle từ Model xuống). Đi NGƯỢC từ bản chèn lên chủ
+        /// của nó (chỉ theo các chuỗi thật sự dẫn tới xref — không duyệt mọi block). Bản chèn ẩn, ở layout, mặt bằng bộ triển khai → bỏ.
+        /// </summary>
+        private static List<(Matrix3d Transform, ObjectId Top, List<long> Path)> Placements(Transaction tr, Database db, BlockTableRecord record, int depth, Func<Database, BlockTableRecord?> hostOf)
+        {
+            var found = new List<(Matrix3d, ObjectId, List<long>)>();
+            if (depth > MaxDepth)
+            {
+                return found;
+            }
+
+            foreach (ObjectId refId in record.GetBlockReferenceIds(true, false))
+            {
+                if (!refId.IsErased && tr.GetObject(refId, OpenMode.ForRead) is BlockReference reference)
+                {
+                    found.AddRange(PlacementsOf(tr, db, reference, depth, hostOf));
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary>
+        /// Chỗ đặt (tới Model của <paramref name="db"/>) của MỘT bản chèn, kể cả chính nó trong chuỗi handle. Bản chèn nằm trong DATABASE XREF khác (xref lồng xref: bản chèn
+        /// của xref con ở Model của file xref cha) → đi tiếp qua block xref cha của file tổng (<paramref name="hostOf"/>). Ẩn / ở layout / mặt bằng bộ triển khai → không có.
+        /// </summary>
+        private static List<(Matrix3d Transform, ObjectId Top, List<long> Path)> PlacementsOf(Transaction tr, Database db, BlockReference reference, int depth,
+            Func<Database, BlockTableRecord?> hostOf)
+        {
+            var found = new List<(Matrix3d, ObjectId, List<long>)>();
+            if (depth > MaxDepth || !reference.Visible)
+            {
+                return found;
+            }
+
+            Database owned = reference.Database;
+            bool foreign = owned != null && owned.UnmanagedObject != db.UnmanagedObject;
+            ObjectId ownerModel = foreign ? SymbolUtilityServices.GetBlockModelSpaceId(owned) : SymbolUtilityServices.GetBlockModelSpaceId(db);
+            if (reference.OwnerId == ownerModel)
+            {
+                if (!foreign)
+                {
+                    if (!IsDeployPlan(reference))
+                    {
+                        found.Add((reference.BlockTransform, reference.ObjectId, new List<long> { reference.Handle.Value }));
+                    }
+                }
+                else if (hostOf(owned!) is BlockTableRecord host)
+                {
+                    // Ở Model của file xref cha → theo mọi chỗ đặt của block xref cha trong file tổng.
+                    foreach ((Matrix3d up, ObjectId top, List<long> path) in Placements(tr, db, host, depth + 1, hostOf))
+                    {
+                        found.Add((up * reference.BlockTransform, top, path.Concat(new[] { reference.Handle.Value }).ToList()));
+                    }
+                }
+
+                return found;
+            }
+
+            if (!(tr.GetObject(reference.OwnerId, OpenMode.ForRead) is BlockTableRecord owner) || owner.IsLayout)
+            {
+                return found; // ở layout / chủ lạ: không phải mô hình
+            }
+
+            foreach ((Matrix3d up, ObjectId top, List<long> path) in Placements(tr, db, owner, depth + 1, hostOf))
+            {
+                found.Add((up * reference.BlockTransform, top, path.Concat(new[] { reference.Handle.Value }).ToList()));
+            }
+
+            return found;
+        }
+
+        /// <summary>
+        /// Bản chèn xref (đã tải) của file tổng, ở Model hoặc trong block, có tỷ lệ tới Model khác 1 — tool không đọc cấu kiện ở đó (<see cref="XrefModelRules.Readable"/>). Dùng để
+        /// báo rõ khi quét không ra cửa (<see cref="XrefModelRules.ScaleNote"/>). Chỉ đọc.
+        /// </summary>
+        public static List<(string Name, double Scale)> Scaled(Transaction tr, Database db)
+        {
+            var found = new List<(string, double)>();
+            if (tr is null || db is null || !HasXref(tr, db))
+            {
+                return found;
+            }
+
+            try
+            {
+                Func<Database, BlockTableRecord?> hostOf = XrefHosts(tr, db);
+                foreach (ObjectId id in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+                {
+                    if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord record) || !record.IsFromExternalReference || !record.IsResolved)
+                    {
+                        continue;
+                    }
+
+                    foreach ((Matrix3d transform, ObjectId _, List<long> _) in Placements(tr, db, record, 0, hostOf))
+                    {
+                        CoordinateSystem3d cs = transform.CoordinateSystem3d;
+                        if (!XrefModelRules.Readable(cs.Xaxis.Length, cs.Yaxis.Length))
+                        {
+                            found.Add((record.Name, cs.Xaxis.Length));
+                        }
+                    }
+                }
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                // xref hỏng / đang tải lại: không báo gì thêm
+            }
+
+            return found;
+        }
+
+        /// <summary>Block xref của file tổng theo database xref đã tải (con trỏ database) — để đi từ Model của file xref cha lên bản chèn của nó.</summary>
+        private static Func<Database, BlockTableRecord?> XrefHosts(Transaction tr, Database db)
+        {
+            var map = new Dictionary<long, BlockTableRecord>();
+            foreach (ObjectId id in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+            {
+                if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord record) || !record.IsFromExternalReference || !record.IsResolved)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    if (record.GetXrefDatabase(false) is Database xdb)
+                    {
+                        map[xdb.UnmanagedObject.ToInt64()] = record;
+                    }
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    // không đọc được database xref: bỏ
+                }
+            }
+
+            return x => map.TryGetValue(x.UnmanagedObject.ToInt64(), out BlockTableRecord? found) ? found : null;
+        }
+
+        private static void Collect(Transaction tr, Database db, List<XrefModel> result, bool deep = false)
         {
             XrefNormalizeSettings? memory = null;
             try
@@ -208,27 +389,61 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             List<BuildingLevel> masterLevels = ReadLevels(tr, db);
-            var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
+            ObjectId modelId = SymbolUtilityServices.GetBlockModelSpaceId(db);
+            var model = (BlockTableRecord)tr.GetObject(modelId, OpenMode.ForRead);
             var contents = new Dictionary<ObjectId, (List<Wall> Walls, List<List<SectionSolid>> Solids, List<BuildingLevel> Levels, List<Wall> FreeDoors)?>();
             var count = new Dictionary<string, int>(StringComparer.Ordinal); // đếm theo FILE: hai block xref khác tên cùng một file → mã không trùng (10/12)
             var applied = new HashSet<ObjectId>();
             Dictionary<string, string>? fileKeys = null;
             Func<XrefNormalizeEntry, string>? entryKeys = null;
-            foreach (ObjectId id in model)
+
+            // Chỗ đặt cần đọc: bình thường = bản chèn xref ở Model; deep = chỗ đặt NẰM SÂU (xref trong block / xref lồng xref — xref ở Model đã có trong Read).
+            var placements = new List<(BlockTableRecord Record, Matrix3d Transform, ObjectId Reference, long Handle, string? Suffix)>();
+            if (!deep)
             {
-                if (id.IsErased || !id.ObjectClass.IsDerivedFrom(ReferenceClass) || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference)
-                    || !reference.Visible)
+                foreach (ObjectId id in model)
                 {
-                    continue;
-                }
+                    if (id.IsErased || !id.ObjectClass.IsDerivedFrom(ReferenceClass) || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference)
+                        || !reference.Visible)
+                    {
+                        continue;
+                    }
 
-                var record = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
-                if (!record.IsFromExternalReference || !record.IsResolved || IsDeployPlan(reference))
+                    var record = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+                    if (record.IsFromExternalReference && record.IsResolved && !IsDeployPlan(reference))
+                    {
+                        placements.Add((record, reference.BlockTransform, reference.ObjectId, reference.Handle.Value, null));
+                    }
+                }
+            }
+            else
+            {
+                Func<Database, BlockTableRecord?> hostOf = XrefHosts(tr, db);
+                foreach (ObjectId id in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
                 {
-                    continue;
-                }
+                    if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord record) || !record.IsFromExternalReference || !record.IsResolved)
+                    {
+                        continue;
+                    }
 
-                Matrix3d transform = reference.BlockTransform;
+                    foreach (ObjectId refId in record.GetBlockReferenceIds(true, false))
+                    {
+                        if (refId.IsErased || !(tr.GetObject(refId, OpenMode.ForRead) is BlockReference reference)
+                            || (reference.Database.UnmanagedObject == db.UnmanagedObject && reference.OwnerId == modelId))
+                        {
+                            continue; // chèn thẳng ở Model của file tổng: đã đọc (Read)
+                        }
+
+                        foreach ((Matrix3d up, ObjectId top, List<long> path) in PlacementsOf(tr, db, reference, 1, hostOf))
+                        {
+                            placements.Add((record, up, top, reference.Handle.Value, XrefModelRules.NestedSuffix(path)));
+                        }
+                    }
+                }
+            }
+
+            foreach ((BlockTableRecord record, Matrix3d transform, ObjectId referenceId, long handle, string? fixedSuffix) in placements)
+            {
                 CoordinateSystem3d cs = transform.CoordinateSystem3d;
                 if (!XrefModelRules.Readable(cs.Xaxis.Length, cs.Yaxis.Length) || !cs.Zaxis.IsParallelTo(Vector3d.ZAxis))
                 {
@@ -248,9 +463,18 @@ namespace TPArch.Cad.AutoCAD.Interop
 
                 fileKeys ??= FileKeys(tr, db);
                 string fileKey = fileKeys.TryGetValue(record.Name, out string? known) ? known : FileKey(record, XrefFiles.HostPath(db));
-                count.TryGetValue(fileKey, out int index);
-                count[fileKey] = index + 1;
-                string suffix = XrefModelRules.Suffix(index, reference.Handle.Value);
+                string suffix;
+                if (fixedSuffix != null)
+                {
+                    suffix = fixedSuffix; // nằm sâu: hậu tố theo chuỗi handle, không đụng bộ đếm của xref ở Model (mã cũ giữ nguyên)
+                }
+                else
+                {
+                    count.TryGetValue(fileKey, out int index);
+                    count[fileKey] = index + 1;
+                    suffix = XrefModelRules.Suffix(index, handle);
+                }
+
                 bool mirrored = cs.Xaxis.CrossProduct(cs.Yaxis).DotProduct(Vector3d.ZAxis) < 0;
                 Vector2 Map(Vector2 p) => new Point3d(p.X, p.Y, 0).TransformBy(transform).ToVector2();
                 XrefNormalizeEntry? entry = XrefNormalize.Find(memory, record.Name);
@@ -287,7 +511,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                     record.Name,
                     levelId,
                     record.ObjectId,
-                    reference.ObjectId,
+                    referenceId,
                     transform,
                     walls,
                     content.Value.Solids.Select(g => g.Select(s => XrefModelRules.Place(s, Map, suffix)).ToList()).ToList())

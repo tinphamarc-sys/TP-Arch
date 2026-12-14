@@ -1735,6 +1735,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1684 | Bấm một trục cos → mini panel: hàng Tỷ lệ 1/100 → chọn 1/200 → Ctrl+Z | Ký hiệu cos cả BỘ to theo 1/200 (bộ khác không đổi); Ctrl+Z một lần về 1/100. Sau đó vẽ cao độ mới → mặc định 1/200 (nhớ lần trước) |
 | 1685 | Panel trục cos → ★ → gõ tên "Nhà phố" → Enter | Thẻ "Nhà phố" hiện trong CAO ĐỘ ĐÃ LƯU (hình + tóm tắt); mở bản vẽ khác → bấm thẻ → bấm 2 điểm → ra cùng bộ cos; thùng rác xóa thẻ, trục trên bản vẽ giữ nguyên |
 | 1686 | [Vẽ cao độ] → Mẫu chọn "Nhà phố" (★) → Vẽ; rồi đặt UCS xoay 30° → [Cos đơn] | Ra bộ cos như mẫu đã lưu; với UCS xoay, nét theo phương UCS |
+| 1687 | File có mặt bằng đã ĐÓNG BLOCK tầng (tường / cửa nằm trong block): [Tag cửa] → quét qua vài cửa (thử cả quét trái → phải và phải → trái) | Mỗi cửa trong vùng quét một ký hiệu, đúng chỗ |
+| 1688 | Như 1687 nhưng [Tag cửa] → bấm MỘT điểm sát một cửa trên block → Enter | Rê ký hiệu của đúng cửa đó (như bấm cửa rời) |
+| 1689 | File tổng có xref mặt bằng nằm TRONG một block (hoặc file tổng xref file A, file A lại xref mặt bằng B): [Tag cửa] quét qua cửa | Ký hiệu đúng chỗ, đúng mã; block chèn 2 chỗ → quét chỗ thứ hai cũng ra ký hiệu (không báo "đã có ký hiệu") |
+| 1690 | Như 1689: [Bảng cửa] quét qua cửa của xref trong block | Bảng ra đủ mã cửa |
+| 1691 | Quét [Tag cửa] qua xref bị AutoCAD tự phóng to / thu nhỏ (đơn vị file xref khác file tổng) | Dòng lệnh báo tên xref + tỷ lệ (vd. ×25,4) và lý do đơn vị, không chỉ "không có cửa" |
 | 1645 | Mini panel Cửa ▸ Cấu tạo: chọn một mẫu trong danh sách, rồi bấm sang cửa khác | Ô chọn trở lại chữ mờ "Chọn mẫu" (không đè chữ); chữ cấu tạo vào ô bên dưới; chọn lại được cùng mẫu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
