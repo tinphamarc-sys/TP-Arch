@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+
+## 0.4.1 — 2026-12-14
 - Sửa lỗi **Tag cửa** / **Bảng cửa** không quét được cửa nằm trong block (mặt bằng đã đóng block tầng), xref đặt trong block, xref lồng xref. Xref bị lệch tỷ lệ do khác đơn vị → báo rõ tên xref và tỷ lệ.
 - **Bản vẽ triển khai mượt hơn**: dời chữ ghi chú, hay quét chọn dời nguyên một mặt cắt → không còn vẽ lại cả bộ (hatch, dim, nét giữ nguyên); leader tự nối theo chữ (trước 0,5–3 giây, nay dưới 0,1 giây).
 - Sau mỗi lệnh, tool chỉ xét bộ triển khai có đối tượng vừa đổi (trước đọc lại mọi bộ). Lần sửa đầu tiên sau khi cập nhật bản mới vẫn vẽ lại một lần.
