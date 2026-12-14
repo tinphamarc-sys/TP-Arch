@@ -3,7 +3,14 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (14/12, khuya, lượt sau): KÉO CỬA TỪ MỌI NƠI** (cùng nhánh `claude/keo-cua-o-mau`, PR #110). Người dùng: "nâng cấp phần đặt cửa có thể lấy cửa từ bất cứ chỗ nào".
+**Mới nhất (14/12, khuya, lượt 3): BẢNG MÃ CỬA** (nhánh `claude/quan-ly-ma-cua`, nối tiếp `claude/keo-cua-o-mau` — PR #110 chưa gộp). Người dùng: "tạo nút bên cạnh nút đặt cửa … danh sách
+quản lí các mã cửa đang được sử dụng … biết cửa nào đang sử dụng với số lượng bao nhiêu, có thể xóa, đổi tên … xóa được cửa đang không dùng". Hỏi 5 câu (spec `walls/door-codes.md`):
+nâng cấp bảng Kiểu cửa cũ (nút tab "Mã cửa" + ⚙ panel cùng bảng — ngoại lệ AGENTS 32), đếm File · Block × bản chèn · Xref, xóa mã đang dùng → hỏi chuyển mã / xóa cửa, thêm Nhân
+bản + Dọn, danh sách + khung chi tiết. Làm: Core `DoorCodeRules`; Walls `DoorCodeCensus`, VM + bảng viết lại, `SaveDoorCodes` / `ApplyRemovals` / `PurgeDoorBlocks`. Test 2266,
+build 2021 + 2025. AI thử AutoCAD 2021 riêng (gọi thẳng VM + Lưu, chụp bảng PNG): đếm, xóa + UNDO, chuyển, đổi tên, nhân bản, Dọn đúng. Soát code 2 agent → đã sửa (layer khóa,
+thứ tự Dọn, block nhóm tầng, block động, FieldError…). **CHƯA kiểm bằng chuột**: F 1726–1737.
+
+**(14/12, khuya, lượt sau): KÉO CỬA TỪ MỌI NƠI** (cùng nhánh `claude/keo-cua-o-mau`, PR #110). Người dùng: "nâng cấp phần đặt cửa có thể lấy cửa từ bất cứ chỗ nào".
 Hỏi 2 câu (spec door-views "Kéo cửa từ mọi nơi"): nguồn = cửa xref chuẩn hóa, cửa trong block, cửa trong file, cửa trên hình triển khai — cùng mã ra MỘT block; cửa kéo từ xref
 thuộc file tổng, nối mã hai chiều. Làm: `NestedDoors` (bấm block chỗ cửa → panel Cửa của cửa trong block, `OpeningPin` giữ panel, Dời tắt; góc theo chuỗi bản chèn); hình triển
 khai bấm cửa → Cad `DoorDrags.ShowPanel` → panel cửa nguồn; panel cửa xref kéo được → `XrefDragSource` + Core `XrefDoorLinks.Resolve` (kiểu cùng mã vào file tổng); file tổng → xref:

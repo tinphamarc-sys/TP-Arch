@@ -1774,6 +1774,18 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1723 | Như 1716 (block có cửa D1) + một cửa D1 ở Model: chọn cửa ở Model (Đồng bộ), đổi Cao | Cửa D1 TRONG block cũng đổi cao, bản chèn block hiện ngay (không cần REGEN) |
 | 1724 | Như 1716: bấm block chỗ cửa → trên panel bấm xóa mẫu Mặt đứng (hoặc chọn mẫu khác) | Đổi được, panel vẫn mở (không báo "cửa đang chọn không còn") |
 | 1725 | Bấm một block thư viện lớn (nội thất, không có cửa tool) và một hình trích đoạn | Không hiện panel Cửa, không khựng |
+| 1726 | Tab Vẽ › nhóm Cửa: nút **Mã cửa** (icon bảng) ngay sau Đặt cửa. Bấm; rồi bấm một cửa → ⚙ trên mini panel cửa | Cả hai mở CÙNG bảng "Mã cửa": trái danh sách mã, phải chi tiết mã đang chọn |
+| 1727 | Bản vẽ có: 1 cửa D1 trên tường ở Model, 1 cửa D1 kéo ra (+ 1 hình mặt đứng D1 kéo ra), một block chứa 2 cửa D1 chèn 2 lần, một xref có 2 cửa D1. Mở Mã cửa | D1 số **9**; khung phải "File 3 · Block 4 · Xref 2 · Tổng 9" (hình mặt đứng không đếm). Mã chưa dùng (DT, S1…) chữ mờ, số 0 |
+| 1728 | Gõ "S" vào ô Tìm mã…; rồi gõ "zzz"; rồi xóa chữ | Chỉ còn mã / mô tả có S; "zzz" → "Không có mã khớp"; xóa chữ → đủ lại |
+| 1729 | Đổi ô Mã D1 → DX, Lưu. Rồi Ctrl+Z một lần | Mọi cửa D1 (tường, cửa kéo ra, trong block, hình mặt đứng) thành DX; tag cửa / bảng cửa đổi theo; Ctrl+Z một lần trả lại D1 |
+| 1730 | Đổi Mã D2 thành "d1" (trùng D1) | Ô Mã viền đỏ + "Trùng mã khác"; bấm Lưu → chân bảng đỏ, bảng không đóng; sửa lại D2 → hết đỏ |
+| 1731 | Gõ "abc" vào ô Rộng; rồi gõ 1000; Lưu | "abc" → "Nhập số lớn hơn 0"; 1000 → hết lỗi; Lưu → mọi cửa của mã rộng 1000 (giữ khoảng tới nách gần) |
+| 1732 | Chọn D2 (đang có cửa), bấm thùng rác | Khung vàng "D2 đang có n cửa trong file / block." + Chuyển sang [D1 ▾] · Chuyển · Thôi · Xóa n cửa. Bấm Thôi → khung tắt, D2 còn |
+| 1733 | Như 1732: chọn D1, bấm Chuyển, Lưu | D2 biến khỏi danh sách; cửa D2 thành D1 tại chỗ (rộng theo D1); số của D1 tăng đúng |
+| 1734 | Như 1732: bấm "Xóa n cửa", Lưu. Rồi Ctrl+Z một lần | Cửa D2 mất, ô tường khép lại; cửa D2 kéo ra + hình mặt đứng D2 bị xóa; Ctrl+Z một lần trả hết |
+| 1735 | Chọn D1, bấm icon chép (Nhân bản), Lưu | Thêm mã mới (vd. D3, chép từ D1), số 0 |
+| 1736 | Bấm Dọn (icon chổi), Lưu; rồi PURGE (chỉ xem danh sách) | Mã số 0 bỏ khỏi danh sách (mã có trong block chưa chèn thì giữ); block `…_CUA_…` của mã đã bỏ / tên cũ không còn trong bản vẽ; nút Dọn mờ khi hết mã thừa |
+| 1737 | File tổng gắn xref có mã chỉ có trong xref (file tổng chưa có kiểu đó); mặt bằng đã đóng block tầng có cửa | Mã xref hiện cuối danh sách, mờ, không sửa / xóa được; cửa trong block tầng tính cột File (không phải Block) |
 | 1645 | Mini panel Cửa ▸ Cấu tạo: chọn một mẫu trong danh sách, rồi bấm sang cửa khác | Ô chọn trở lại chữ mờ "Chọn mẫu" (không đè chữ); chữ cấu tạo vào ô bên dưới; chọn lại được cùng mẫu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |

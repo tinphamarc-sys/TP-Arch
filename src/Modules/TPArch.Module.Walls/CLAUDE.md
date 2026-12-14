@@ -292,6 +292,11 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   Hình triển khai / panel cửa xref gọi qua Cad `DoorDrags` (`ShowPanel` → `NestedDoors.ShowById`; `RequestXref` / `TakeXref` → `XrefDragSource`, kéo kiểu xref vào file tổng
   bằng Core `XrefDoorLinks.Resolve`). File tổng → xref: `DoorTypeStore.Write` → `Services/XrefTypeLinks.Record` ghi chờ "cả kiểu" + thông báo nút "Cập nhật xref"
   (`linkXref: false` khi chính kiểu được lấy từ xref).
+- Bảng Mã cửa (14/12, spec `docs/specs/walls/door-codes.md`): `TPA_DOORTYPES` = nút "Mã cửa" tab Vẽ (ngoại lệ mục 32 — người dùng yêu cầu) + ⚙ panel cửa. Đếm: `Services/DoorCodeCensus`
+  (tường `WallSelection.All` + `NestedDoors.BlockWalls`, cửa tự do mặt bằng, xref `XrefModels.ReadShared`; Model / layout / block nhóm tầng = File, block thường × số bản chèn kể cả
+  `*U` của block động) → Core `DoorCodeRules.Tally` (khớp TypeId rồi mã). VM `DoorTypesDialogViewModel` (Removals mã → mã đích / "" xóa, Dọn, lỗi ô Mã / cỡ theo FieldError);
+  Lưu = `WallCommands.SaveDoorCodes` (internal — DLL thử gọi thẳng): `DoorCodeRules.Resolve` chuỗi chuyển → `ApplyRemovals` (đổi mã giữ khoảng nách / xóa ô cửa; cửa tự do + hình md / mc)
+  → `ApplyTypeChanges` + `UpdateFreeDoors` → bảng thống kê → dọn block `…_CUA_…` không bản chèn (`db.Purge`). Một lệnh = một bước UNDO.
 - Chuẩn hóa xref X2 (01/12): `Commands/WallCommands.FromPartnerLines.cs` `TPA_XREF_WALLS` — nét + hatch mẫu → Core `WallTrace` → tường tim, kiểu `WallTypeRules.ForThickness`; xóa nét gốc đã thành tường (`WallTrace.Covered`), giữ phần vùng tự do.
 - Chuẩn hóa xref X3 (01/12): `Commands/WallCommands.FromPartnerDoors.cs` `TPA_XREF_DOORS` — block cửa mẫu (block động → tên gốc; bấm trúng tường → block nhỏ nhất bao chỗ bấm) → Core `Project/XrefDoors` (Locate / BridgeGap / TypeFor) → ô cửa trên tường, kiểu theo sổ mẫu NOD `TPA_XREF_NORMALIZE.doors`, mẫu mặt bằng `DoorSamples.FromPlanFrame`; xóa block gốc.
   Lượt 4 (02/12): mẫu nằm trọn trong tường mà cách mặt → dời sát mặt + `placement` (sát phía mở / giữa / phía kia) ghi vào kiểu (`TypeFor(…, placement)`) để nút Trong tường dời được.

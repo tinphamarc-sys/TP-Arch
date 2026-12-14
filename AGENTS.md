@@ -216,7 +216,7 @@ cách có thể điều chỉnh, thiết lập thông số… trực quan tất 
    - Tính năng mới vẽ loại đối tượng nào thì làm mini panel cho loại đó TRONG CÙNG lượt (không để "chặng sau"); phần nào chưa kịp → ghi rõ vào `docs/plan.md` + HANDOFF.
    - **Hai lớp** (V3, người dùng chốt 06/12): lớp ngoài = ô hay đổi (kiểu ⚙, số đo chính, Đồng bộ | Riêng, Lật / Xóa); ô ít đổi vào `TPArch.UI.QuickPanel.PanelMore`
      ("▸ Nâng cao", nhớ đóng / mở). Panel lúc VẼ và lúc CHỌN cùng bố cục — bảng lớn mở lúc vẽ qua `TPArch.Cad.AutoCAD.CommandResume` (đóng bảng là vẽ tiếp). Lệnh sửa theo
-     nhịp AutoCAD (mục 21) chỉ ở hàng Sửa của tab Vẽ, KHÔNG lặp lại trong panel; kiểu / bảng của một loại đối tượng chỉ ở panel của nó (không nút trên tab).
+     nhịp AutoCAD (mục 21) chỉ ở hàng Sửa của tab Vẽ, KHÔNG lặp lại trong panel; kiểu / bảng của một loại đối tượng chỉ ở panel của nó (không nút trên tab — ngoại lệ người dùng chốt 14/12: nút **Mã cửa** cạnh Đặt cửa, spec door-codes).
    - Hình chép của mô hình (mặt bằng / mặt cắt triển khai, trích đoạn) cũng vậy: bấm cấu kiện trên hình (tường, sàn, dầm, cửa, lanh tô…) → mini panel của cấu kiện, sửa
      thẳng MÔ HÌNH, mọi hình cập nhật (dữ liệu là nguồn chuẩn — quy tắc bất biến 5).
    - Ký hiệu điều khiển hình (đường cắt, hướng nhìn, viền trích đoạn…) là "tay cầm" của hình: dời / sửa ký hiệu → hình đi theo (vd. dời ký hiệu cắt → mặt cắt cắt lại
