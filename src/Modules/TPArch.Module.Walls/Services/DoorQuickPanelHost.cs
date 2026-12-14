@@ -77,6 +77,18 @@ namespace TPArch.Module.Walls.Services
                 QuickPanelWindow.FocusDrawing(); // con trỏ về bản vẽ để quét nét mẫu ngay
                 _commands.Send(WallCommandNames.OpeningSample);
             };
+            _viewModel.DragRequested += (sender, view) =>
+            {
+                // Nhấn giữ ô mẫu kéo ra bản vẽ (14/12): lệnh đặt cửa — cửa cùng mã theo con trỏ, bấm chỗ đặt.
+                if (_mode != Mode.Edit)
+                {
+                    return;
+                }
+
+                WallsRuntime.PendingDoorDrag = view;
+                QuickPanelWindow.FocusDrawing();
+                _commands.Send(WallCommandNames.DoorDrag);
+            };
             _viewModel.MoveRequested += (sender, args) =>
             {
                 WallEditSession session = WallsRuntime.Session;

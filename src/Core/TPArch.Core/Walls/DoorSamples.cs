@@ -305,6 +305,29 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "mirror", Order = 7, EmitDefaultValue = false)]
         public bool Mirror { get; set; }
 
+        /// <summary>
+        /// Block KÝ HIỆU cửa mặt bằng <c>…_CUA_&lt;mã&gt;_&lt;băm&gt;</c> (cửa trên tường / cửa tự do — 14/12): khung mẫu trong toạ độ block [gốc X, gốc Y, X.x, X.y, Y.x, Y.y, dày] —
+        /// nét trong block đưa về hệ mẫu qua khung này (<see cref="DoorSamples.FromBlockInfo"/>). Null = block mẫu <c>_MB/_MD/_MC</c> (toạ độ block = hệ mẫu).
+        /// </summary>
+        [DataMember(Name = "frame", Order = 8, EmitDefaultValue = false)]
+        public double[]? Frame { get; set; }
+
+        /// <summary>Khung mẫu mặt bằng đã ghi (<see cref="Frame"/>); không có → null.</summary>
+        public DoorPlanFrame? PlanFrame() =>
+            Frame is double[] f && f.Length >= 7
+                ? new DoorPlanFrame(new Vector2(f[0], f[1]), new Vector2(f[2], f[3]), new Vector2(f[4], f[5]), Width, f[6])
+                : null;
+
+        /// <summary>Thông tin block ký hiệu cửa mặt bằng theo khung mẫu cục bộ <paramref name="frame"/> (14/12).</summary>
+        public static DoorBlockInfo ForSymbol(string openingId, DoorPlanFrame frame, double shift) => new DoorBlockInfo
+        {
+            View = DoorViewKind.Plan,
+            OpeningId = openingId ?? string.Empty,
+            Width = (frame ?? throw new ArgumentNullException(nameof(frame))).Width,
+            Shift = shift,
+            Frame = new[] { frame.Origin.X, frame.Origin.Y, frame.X.X, frame.X.Y, frame.Y.X, frame.Y.Y, frame.Thickness },
+        };
+
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
         {
@@ -1172,6 +1195,46 @@ namespace TPArch.Core.Walls
         }
 
         private static bool Same(string a, string b) => a.Length > 0 && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Đọc ngược block cửa bị sửa bằng BEDIT theo thông tin tool đã ghi: block ký hiệu mặt bằng (có khung) → <see cref="FromPlanBlock"/>; block mẫu → <see cref="FromBlock"/>.</summary>
+        public static DoorSample? FromBlockInfo(DoorBlockInfo info, IEnumerable<DoorSampleShape> shapes)
+        {
+            if (info is null)
+            {
+                throw new ArgumentNullException(nameof(info));
+            }
+
+            List<DoorSampleShape> items = (shapes ?? Enumerable.Empty<DoorSampleShape>()).ToList();
+            if (info.PlanFrame() is DoorPlanFrame frame)
+            {
+                return FromPlanBlock(items, frame, info.Shift);
+            }
+
+            return FromBlock(info.View, info.Mirror ? MirrorAboutY(items) : items, info.Width, info.Height, info.Shift); // block lật sẵn (mẫu có chữ) → lật trả
+        }
+
+        /// <summary>
+        /// Đọc ngược block KÝ HIỆU cửa mặt bằng (cửa trên tường / cửa tự do) bị sửa bằng BEDIT (14/12): nét trong toạ độ block → hệ mẫu qua khung <paramref name="frame"/> (gốc = góc
+        /// bản lề trên mặt tường phía mở, X dọc ô cửa, Y ra phía mở; khung lật → cung đổi chiều), dời trả <paramref name="shift"/> như <see cref="FromBlock"/>. Không còn nét → null.
+        /// </summary>
+        public static DoorSample? FromPlanBlock(IEnumerable<DoorSampleShape> shapes, DoorPlanFrame frame, double shift)
+        {
+            if (frame is null)
+            {
+                throw new ArgumentNullException(nameof(frame));
+            }
+
+            bool flip = frame.Mirrored;
+            List<DoorSampleShape> local = (shapes ?? Enumerable.Empty<DoorSampleShape>()).Select(s =>
+            {
+                DoorSampleShape moved = s.With(s.Points().Select(l => l.Select(p =>
+                    new BulgePoint(new Vector2((p.Point - frame.Origin).Dot(frame.X), (p.Point - frame.Origin).Dot(frame.Y)), flip ? -p.Bulge : p.Bulge))));
+                var dir = new Vector2(Math.Cos(s.Angle), Math.Sin(s.Angle));
+                moved.Angle = Math.Atan2(dir.Dot(frame.Y), dir.Dot(frame.X));
+                return moved;
+            }).ToList();
+            return FromBlock(DoorViewKind.Plan, local, frame.Width, 0, shift);
+        }
 
         /// <summary>
         /// Đọc ngược block cửa đã bị sửa bằng BEDIT (DV4, spec "đối tác sửa block bằng BEDIT → đọc lại"): nét trong block (toạ độ block = hệ mẫu, đã giãn đúng cỡ

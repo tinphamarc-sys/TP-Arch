@@ -465,6 +465,22 @@ namespace TPArch.UI.QuickPanel
         public bool NoSectionSample => SectionSample is null;
 
         /// <summary>
+        /// Nhấn giữ ô mẫu rồi kéo ra bản vẽ (14/12 — spec walls/door-views.md "Kéo cửa từ ô mẫu"): cửa tool đang sửa; ô Mặt bằng luôn kéo được (chưa có mẫu = ký hiệu tham số), ô Mặt
+        /// đứng / Mặt cắt cần có mẫu.
+        /// </summary>
+        public bool CanDrag(string? view) =>
+            IsTool && _edit && (view == DoorViewKind.Plan || (view == DoorViewKind.Elevation && HasElevationSample) || (view == DoorViewKind.Section && HasSectionSample));
+
+        /// <summary>Thả ô mẫu <paramref name="view"/> ra ngoài panel → lệnh đặt cửa của module.</summary>
+        public void DragOut(string view)
+        {
+            if (!Loading && CanDrag(view))
+            {
+                OnDragOut(view);
+            }
+        }
+
+        /// <summary>
         /// Vị trí mẫu trong bề dày tường (câu 5). Cửa đã dời tay trong tường (10/12) hoặc mẫu còn giữ khoảng trống như lúc lấy (cửa đối tác chuẩn hóa — đúng chỗ gốc) → không nút
         /// nào sáng; bấm nút = về đúng nút.
         /// </summary>
@@ -636,6 +652,11 @@ namespace TPArch.UI.QuickPanel
         }
 
         protected virtual void OnJambCoat(bool value)
+        {
+        }
+
+        /// <summary>Kéo ô mẫu ra bản vẽ (<see cref="DragOut"/>) — chỉ module có cửa tool vẽ.</summary>
+        protected virtual void OnDragOut(string view)
         {
         }
 

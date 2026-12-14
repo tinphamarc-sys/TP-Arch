@@ -83,6 +83,26 @@ namespace TPArch.Cad.AutoCAD.Interop
             EnvelopeStore.WriteKey(tr, record, Key, new DataEnvelope(DoorBlockInfo.Type, 1, JsonCodec.Serialize(info)));
         }
 
+        /// <summary>
+        /// Block đã có thông tin nhưng chưa biết cửa nguồn (vd. block mẫu do bảng cửa dựng trước) → ghi mã cửa <paramref name="openingId"/>, GIỮ vân tay cũ (sửa BEDIT chưa đọc vẫn còn
+        /// là sửa). Đã có nguồn / không có thông tin → không đổi.
+        /// </summary>
+        public static void SetSource(Transaction tr, BlockTableRecord record, string openingId)
+        {
+            if (tr is null || record is null || string.IsNullOrEmpty(openingId) || !(Read(tr, record) is DoorBlockInfo info) || info.OpeningId.Length > 0)
+            {
+                return;
+            }
+
+            info.OpeningId = openingId;
+            if (!record.IsWriteEnabled)
+            {
+                record.UpgradeOpen();
+            }
+
+            EnvelopeStore.WriteKey(tr, record, Key, new DataEnvelope(DoorBlockInfo.Type, 1, JsonCodec.Serialize(info)));
+        }
+
         /// <summary>Thông tin tool đã ghi; block cũ (trước DV4) / block khác → null.</summary>
         public static DoorBlockInfo? Read(Transaction tr, BlockTableRecord record)
         {
@@ -148,13 +168,14 @@ namespace TPArch.Cad.AutoCAD.Interop
 
     /// <summary>
     /// Nơi ghi mẫu cho CỬA TOOL VẼ (module Tường đăng ký) — module Công trình đọc ngược block cửa sửa bằng BEDIT không biết dữ liệu tường. Trả nhãn ngắn ("D1") nếu đã ghi, null
-    /// nếu mã cửa không phải của module đó. Gọi trong lệnh (document đã khóa), mỗi lần một giao dịch riêng.
+    /// nếu mã cửa không phải của module đó. <c>block</c> = định nghĩa block vừa sửa: cửa nguồn đã bị xóa → module tìm cửa khác còn dùng block đó (14/12). Gọi trong lệnh (document
+    /// đã khóa), mỗi lần một giao dịch riêng.
     /// </summary>
     public static class DoorSampleWriters
     {
-        private static readonly List<Func<Database, string, string, DoorSample, string?>> Writers = new List<Func<Database, string, string, DoorSample, string?>>();
+        private static readonly List<Func<Database, string, string, DoorSample, ObjectId, string?>> Writers = new List<Func<Database, string, string, DoorSample, ObjectId, string?>>();
 
-        public static void Register(Func<Database, string, string, DoorSample, string?> writer)
+        public static void Register(Func<Database, string, string, DoorSample, ObjectId, string?> writer)
         {
             if (writer != null && !Writers.Contains(writer))
             {
@@ -162,11 +183,11 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
         }
 
-        public static string? Write(Database db, string openingId, string view, DoorSample sample)
+        public static string? Write(Database db, string openingId, string view, DoorSample sample, ObjectId block)
         {
-            foreach (Func<Database, string, string, DoorSample, string?> writer in Writers.ToList())
+            foreach (Func<Database, string, string, DoorSample, ObjectId, string?> writer in Writers.ToList())
             {
-                if (writer(db, openingId, view, sample) is string label)
+                if (writer(db, openingId, view, sample, block) is string label)
                 {
                     return label;
                 }
@@ -174,5 +195,43 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             return null;
         }
+    }
+}
+
+namespace TPArch.Cad.AutoCAD.Interop
+{
+    /// <summary>Yêu cầu định nghĩa block mẫu MỘT mặt của cửa (<see cref="DoorViewBlocks"/>).</summary>
+    public sealed class DoorViewBlockRequest
+    {
+        /// <summary>Mã cửa (tên block <c>&lt;Mã&gt;_CUA_&lt;mã&gt;_MD/MC</c>).</summary>
+        public string Code { get; set; } = string.Empty;
+
+        /// <summary>Mặt (<see cref="DoorViewKind"/>).</summary>
+        public string View { get; set; } = DoorViewKind.Elevation;
+
+        public DoorSample Sample { get; set; } = new DoorSample();
+
+        public double Width { get; set; }
+
+        public double Height { get; set; }
+
+        /// <summary>Mã ô cửa nguồn — ghi vào định nghĩa để đọc ngược sửa BEDIT (DV4).</summary>
+        public string OpeningId { get; set; } = string.Empty;
+
+        public List<string> Warnings { get; } = new List<string>();
+    }
+
+    /// <summary>
+    /// Định nghĩa block mẫu MẶT ĐỨNG / MẶT CẮT của cửa — CÙNG block với hình triển khai / bảng cửa (<c>&lt;Mã&gt;_CUA_&lt;mã&gt;_MD/MC</c>, module Công trình dựng, đăng ký ở đây) —
+    /// cho cửa kéo ra từ ô mẫu trên mini panel cửa (module Tường, 14/12). Chưa đăng ký / không dựng được → Null. Gọi trong giao dịch đang mở của lệnh.
+    /// </summary>
+    public static class DoorViewBlocks
+    {
+        private static Func<Transaction, Database, DoorViewBlockRequest, ObjectId>? _maker;
+
+        public static void Register(Func<Transaction, Database, DoorViewBlockRequest, ObjectId> maker) => _maker = maker;
+
+        public static ObjectId Ensure(Transaction tr, Database db, DoorViewBlockRequest request) =>
+            _maker is null || tr is null || db is null || request is null ? ObjectId.Null : _maker(tr, db, request);
     }
 }

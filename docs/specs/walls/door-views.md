@@ -196,6 +196,32 @@ cửa khi chọn cửa từ bản vẽ trong minitab". **Thay câu 3 phần "Ch�
   có nét ở giữa chạy suốt phần chồng thì bỏ (khung N nét song song → N − 1 dải, không N² / 2). Đo: khung 10 nét 78 s → 2 ms, 40 nét 26 ms. Hatch hẹp ≤ 150 mm (hatch tiết diện
   khung / đố của người dùng) không khoét.
 
+## Kéo cửa từ ô mẫu (14/12)
+
+Người dùng: "phát triển chức năng nhấn giữ vào hình minh họa cửa trên minitab có thể kéo được block cửa tự do ra, cửa này vẫn đúng là cửa của mã đó, chọn vào vẫn hiện minitab
+đồng bộ, khi sửa block cửa này thì các cửa cùng mã sẽ thay đổi theo". Hỏi 3 câu:
+
+1. **Kéo từ ô nào ra cái gì** → "kéo từ mb thì ra cửa mb, kéo mđ ra mđ, kéo mc ra mc". Ô Mặt bằng → cửa tự do mặt bằng (block ký hiệu `…_CUA_<mã>_<băm>` như cửa trên
+   tường, đếm vào Tag cửa / bảng cửa / xref). Ô Mặt đứng / Mặt cắt → bản chèn CÙNG block mẫu `…_CUA_<mã>_MD / _MC` của hình triển khai / bảng cửa (chỉ là hình vẽ, KHÔNG đếm).
+   Ô trống (chưa có mẫu mặt đó) → không kéo được (bấm để quét mẫu như cũ).
+2. **Thả thế nào** → "Thả rồi bấm điểm đặt": nhả chuột ngoài panel → lệnh `TPA_DOOR_DRAG`, cửa theo con trỏ, bấm chỗ đặt; X xoay 90°, L lật; bấm nhiều chỗ; Space / Enter xong,
+   Esc thôi (cửa đã đặt giữ). Mặt bằng: góc như cửa gốc; mặt đứng / mặt cắt: đứng thẳng theo UCS. Một lệnh = một bước UNDO. Xong → chọn sẵn cửa vừa đặt (mini panel của nó).
+3. **"Sửa block" là gì** → BEDIT / REFEDIT nét trong block: đóng Block Editor → `TPA_DOOR_BLOCK_SYNC` đọc lại thành mẫu mặt đó của mã → mọi cửa cùng mã (trên tường, tự do, kéo
+   ra) vẽ lại. Cửa Riêng giữ nguyên.
+
+Hệ quả (AI tự quyết):
+
+- Dữ liệu: `FreeDoor.View` ("" mặt bằng, "md", "mc"; dữ liệu cũ = mặt bằng). Đường đếm (`FreeDoorEntities.PlacedWall`, xref, bảng cửa) chỉ lấy mặt bằng; đường vẽ lại (đồng bộ
+  mẫu, sửa kiểu) lấy cả hình mặt đứng / mặt cắt — cửa kéo ra mặt nào cũng Đồng bộ theo mã.
+- Block ký hiệu mặt bằng (nét, không phải block thư viện) ghi `DoorBlockInfo` có **khung mẫu** (gốc bản lề, trục dọc ô cửa, trục ra phía mở, dày) + vân tay nội dung → BEDIT đọc
+  ngược qua khung (Core `DoorSamples.FromPlanBlock`; lật / xoay / bản lề / phía mở đều đúng). Block cũ được ghi khung lần đầu tool vẽ lại nó.
+- Block mẫu ghi mã cửa NGUỒN thật; cửa nguồn đã bị xóa → lấy cửa khác còn dùng chính block đó.
+- Lật hình mặt đứng / mặt cắt trên mini panel = MIRROR bản chèn qua trục đứng giữa hình (dữ liệu giữ).
+- Kéo = nhấn giữ rồi rê quá 2 lần ngưỡng kéo của Windows (con trỏ 4 chiều); rê ít hơn = bấm (quét mẫu như cũ). Nhả NGOÀI khung panel (kể cả trên palette / ribbon) là
+  bắt đầu lệnh đặt — Esc thoát nếu nhả nhầm.
+- Giới hạn: block ký hiệu dùng chung của hai cửa đối xứng nhau mang khung của một cửa; block ký hiệu cũ sau khi đọc lại thành block mồ côi (PURGE được); cửa dùng block thư viện /
+  block động không có khung (BEDIT block thư viện như cũ). Kéo ô mặt bằng của cửa chưa có mẫu mặt bằng → ký hiệu thông số (như cửa trên tường).
+
 ## Chưa chốt / để sau
 
 - Nút "Mẫu phía kia" (câu 6).

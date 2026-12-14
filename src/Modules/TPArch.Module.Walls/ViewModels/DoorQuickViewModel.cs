@@ -31,6 +31,9 @@ namespace TPArch.Module.Walls.ViewModels
 
         public event EventHandler? SaveRequested;
 
+        /// <summary>Nhấn giữ ô mẫu kéo ra bản vẽ (14/12) — tham số = mặt ("mb" / "md" / "mc") → lệnh TPA_DOOR_DRAG.</summary>
+        public event EventHandler<string>? DragRequested;
+
         /// <summary>Nạp panel: lúc đặt (<paramref name="opening"/> null — chỉ kiểu) hoặc lúc sửa một cửa.</summary>
         /// <param name="coated">Tường chứa cửa có trát → hiện ô "Vữa má cửa".</param>
         internal void Load(bool isEdit, IEnumerable<DoorType> types, string typeId, WallOpening? opening = null, bool coated = false)
@@ -96,6 +99,8 @@ namespace TPArch.Module.Walls.ViewModels
         protected override void OnTypePicked(string typeId) => Raise(new DoorQuickPatch { TypeId = typeId });
 
         protected override void OnJambCoat(bool value) => Raise(new DoorQuickPatch { JambCoat = value });
+
+        protected override void OnDragOut(string view) => DragRequested?.Invoke(this, view);
 
         private void Raise(DoorQuickPatch patch)
         {

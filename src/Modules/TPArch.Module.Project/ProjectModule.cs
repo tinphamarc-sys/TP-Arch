@@ -240,6 +240,8 @@ namespace TPArch.Module.Project
             TPArch.Cad.AutoCAD.Interop.EditSync.DeferDuringBlockEdit(ProjectCommandNames.ViewUpdate);
             TPArch.Cad.AutoCAD.Interop.EditSync.DeferDuringBlockEdit(ProjectCommandNames.DimSyncAuto); // dim mới không lọt vào block đang sửa
             TPArch.Cad.AutoCAD.Interop.EditSync.AfterBlockEdit(ProjectCommandNames.DoorBlockSync); // DV4: đóng BEDIT block cửa theo mẫu → đọc lại thành mẫu
+            TPArch.Cad.AutoCAD.Interop.DoorViewBlocks.Register((tr, db, request) => new ViewRenderer(tr, db, ProjectRuntime.Settings?.GetCurrent() ?? new TPArch.Core.Settings.ProjectSettings(),
+                ProjectRuntime.Service?.GetCurrent() ?? new TPArch.Core.Project.ProjectModel()).ViewDoorBlock(request)); // cửa mặt đứng / mặt cắt kéo ra từ ô mẫu (14/12) — cùng block triển khai
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Cho khớp mặt cắt", ProjectCommandNames.DeployMatch,
                 "Mặt cắt phòng đã sửa tay lệch mặt bằng → sửa theo một bên"));

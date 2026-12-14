@@ -6,6 +6,9 @@
 
 ## Chưa phát hành
 
+- Mini panel cửa: nhấn giữ ô hình Mặt bằng / Mặt đứng / Mặt cắt rồi kéo ra bản vẽ → đặt cửa (hoặc hình mặt đứng / mặt cắt) cùng mã, bấm nhiều chỗ, X xoay, L lật.
+- Sửa block cửa mặt bằng bằng BEDIT → mọi cửa cùng mã (trên tường và cửa kéo ra) đổi theo, như block mặt đứng / mặt cắt.
+
 ## 0.4.2 — 2026-12-14
 - **Trục cos** giống lưới trục: nét gạch chấm theo tỷ lệ như nét lưới; ô kéo hai đầu và nét đứt gióng nằm ở mép ngoài ký hiệu cos.
 - Chọn một trục cos → **dim ảo** tới trục cos dưới / trên; Tab hoặc gõ số để đổi khoảng cách giữa các cao độ.

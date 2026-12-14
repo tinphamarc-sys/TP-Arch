@@ -75,6 +75,25 @@ namespace TPArch.Module.Project.Services
         /// <summary>Bảng cửa (spec project/door-board.md B2): chèn block mẫu ở toạ độ bản vẽ — cùng định nghĩa với cửa trên mặt đứng / mặt bằng triển khai.</summary>
         internal Entity? InsertSampleDoor(BlockTableRecord space, DeployDoorBlock door, double scale) => DoorInsert(space, door, Vector2.Zero, scale);
 
+        /// <summary>
+        /// Block mẫu mặt đứng / mặt cắt cho cửa kéo ra từ ô mẫu trên mini panel cửa (module Tường qua <see cref="DoorViewBlocks"/>, 14/12): CÙNG định nghĩa với hình triển khai / bảng cửa
+        /// cùng mã + cỡ; ghi mã cửa nguồn để sửa BEDIT đọc lại được (block bảng cửa dựng trước chưa có nguồn).
+        /// </summary>
+        internal ObjectId ViewDoorBlock(DoorViewBlockRequest request)
+        {
+            DeployDoorBlock door = RoomDeployRules.SampleDoorBlock(request.Code, request.View, request.Sample, request.Width, request.Height, Vector2.Zero,
+                new DeploySource("opening", request.OpeningId));
+            ObjectId id = EnsureDoorBlock(door, _settings.DrawingScale > 0 ? _settings.DrawingScale : 100);
+            request.Warnings.AddRange(Warnings);
+            Warnings.Clear();
+            if (!id.IsNull)
+            {
+                DoorBlockRecords.SetSource(_tr, (BlockTableRecord)_tr.GetObject(id, OpenMode.ForRead), request.OpeningId);
+            }
+
+            return id;
+        }
+
         /// <summary>Layer theo vai trò triển khai (bảng layer ⚙ Tiêu chuẩn trước) — cho lệnh ngoài hình triển khai dùng cùng layer.</summary>
         internal ObjectId LayerFor(string role) => DeployLayer(role);
 

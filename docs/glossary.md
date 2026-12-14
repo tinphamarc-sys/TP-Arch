@@ -84,6 +84,7 @@
 | Len chân tường / phào tùy chỉnh (cắt ngắn chỗ tủ áp tường) | `Room.SkirtingRuns` / `CorniceRuns`, `RoomRun`, `FinishRuns` | spec `project/deploy-components.md` "Len / phào tùy chỉnh" |
 | Vẽ trần (nút Giật cấp / Khe rèm / Khe LED / ✓ Cập nhật) | `TPA_CEILING_*`, `CeilingDrawSession`, `Room.CurtainSlots` | spec `project/deploy-components.md` "Vẽ nét trần bằng PLINE" |
 | Mẫu cửa block động / đọc lại BEDIT | `DoorSample.Dynamic`, `DoorDynamicSamples`, `DoorBlockRecords`, lệnh `TPA_DOOR_BLOCK_SYNC` | spec `walls/door-views.md` "Ghi chú DV4" |
+| Kéo cửa từ ô mẫu (nhấn giữ hình Mặt bằng / Mặt đứng / Mặt cắt trên mini panel cửa kéo ra) | lệnh `TPA_DOOR_DRAG`, `FreeDoor.View`, `FreeDoorJig` | spec `walls/door-views.md` "Kéo cửa từ ô mẫu" |
 | Thư viện mẫu cửa (Lưu / chọn trên mini panel) | `IDoorLibraryService`, `DoorLibraryStore` (model cửa có `Style.Samples`) | spec `walls/door-views.md` |
 | Kính / gương (vật liệu) | `ConstructionMaterials.Glass`, `MaterialDefinition.HatchAngle` | `standards/materials.json` |
 | Cửa 3 mặt / mẫu cửa (MB, MD, MC) / Chọn mẫu / dải mép (giãn kiểu STRETCH) | block `<Mã>_CUA_<mã cửa>_MB/MD/MC` (tên gốc `TPA_CUA_…`) | spec `walls/door-views.md` |

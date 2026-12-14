@@ -1754,6 +1754,16 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1703 | Như 1698: kéo ô giữa (grip giữa) một trục lên 500, hoặc MOVE riêng nét đó | Chữ cos đổi theo chỗ mới (+500), tên đánh lại nếu vượt trục khác; MOVE CẢ bộ (chọn hết nét + ký hiệu) → cos giữ nguyên |
 | 1704 | Như 1698: bấm icon Bảng cao độ trên mini panel | Bảng tên "Bảng cao độ — bộ trục cos này", chỉ có các cao độ của bộ đang chọn (không có cột Dầm / Cao tường); đổi cos một dòng, xóa một dòng, ＋ thêm tầng trên, Lưu → các trục của bộ đổi / mất / thêm đúng, Bảng cao độ dự án không đổi; Ctrl+Z một lần trả lại |
 | 1705 | Chọn một trục cos Đồng bộ (vẽ theo mẫu Bảng cao độ), bấm icon Bảng cao độ | Mở Bảng cao độ dự án như trước |
+| 1706 | Bấm chọn một cửa trên tường (vd. D1). Trên mini panel, NHẤN GIỮ ô hình Mặt bằng rồi kéo chuột ra bản vẽ, nhả chuột | Con trỏ thành mũi tên 4 chiều lúc kéo; nhả ra → cửa D1 bám theo con trỏ, dòng lệnh "Bấm chỗ đặt cửa, Space xong [X Xoay 90°/L Lật]" |
+| 1707 | Như 1706: bấm 2 chỗ, gõ X rồi bấm chỗ thứ 3, gõ L rồi bấm chỗ thứ 4, Space | 4 cửa D1 cùng hình cửa gốc; cửa 3 xoay 90°, cửa 4 lật; cửa cuối đang được chọn + mini panel Cửa của nó (mã D1, Đồng bộ) |
+| 1708 | Như 1707: Ctrl+Z một lần | Mất cả 4 cửa vừa đặt (một lệnh = một bước) |
+| 1709 | Bấm (không kéo) ô Mặt bằng / Mặt đứng trên panel | Vẫn như cũ: mở chọn mẫu (kéo dưới vài điểm ảnh không tính là kéo) |
+| 1710 | Cửa đã có mẫu Mặt đứng: nhấn giữ ô Mặt đứng kéo ra, bấm 2 chỗ (L ở chỗ thứ 2), Space | 2 hình mặt đứng cửa đứng thẳng, cái thứ 2 lật; [Tag cửa] / [Bảng cửa] KHÔNG đếm 2 hình này. Ô Mặt cắt trống → kéo không được |
+| 1711 | Bấm chọn một hình mặt đứng vừa đặt | Mini panel Cửa của mã đó; nút lật → hình lật tại chỗ (không bị úp ngược / biến mất) |
+| 1712 | BEDIT block cửa mặt bằng của một cửa trên tường (vd. vẽ thêm một nét trong vùng cánh mở), BCLOSE lưu | Dòng lệnh "đọc lại block cửa sửa tay: D1 mặt bằng"; mọi cửa D1 (trên tường + cửa kéo ra, cả cửa xoay / lật) có nét mới đúng chỗ tương ứng |
+| 1713 | BEDIT block `…_CUA_D1_MD` (hình mặt đứng), thêm một nét, BCLOSE lưu | Mọi hình mặt đứng D1 (kéo ra + hình triển khai / bảng cửa) đổi theo; ô Mặt đứng trên panel hiện hình mới |
+| 1714 | Cửa D1 có thông số Riêng (panel gạt Riêng) rồi làm như 1712 | Cửa Riêng giữ hình cũ, cửa Đồng bộ đổi |
+| 1715 | Xóa cửa trên tường đã dùng để kéo ra, rồi BEDIT block mặt bằng / mặt đứng của các cửa còn lại | Vẫn đọc lại được (không báo "không còn cửa nguồn") |
 | 1645 | Mini panel Cửa ▸ Cấu tạo: chọn một mẫu trong danh sách, rồi bấm sang cửa khác | Ô chọn trở lại chữ mờ "Chọn mẫu" (không đè chữ); chữ cấu tạo vào ô bên dưới; chọn lại được cùng mẫu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |

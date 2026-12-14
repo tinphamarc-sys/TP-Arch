@@ -3,7 +3,17 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (14/12, tối): TRỤC COS TỰ ĐÁNH TÊN + BẢNG CAO ĐỘ CỦA BỘ + COPY / DỜI ĐỔI COS** (cùng nhánh `claude/cos-dim-ao`, PR #109). Người dùng (ảnh panel trục cos Riêng):
+**Mới nhất (14/12, khuya): KÉO CỬA TỪ Ô MẪU + BEDIT BLOCK CỬA MẶT BẰNG** (nhánh `claude/keo-cua-o-mau`, nền main 0.4.2). Người dùng: "nhấn giữ vào hình minh họa cửa trên
+minitab có thể kéo được block cửa tự do ra, cửa này vẫn đúng là cửa của mã đó, chọn vào vẫn hiện minitab đồng bộ, khi sửa block cửa này thì các cửa cùng mã sẽ thay đổi theo". Hỏi
+3 câu (spec door-views "Kéo cửa từ ô mẫu"): ô nào ra mặt đó; thả rồi bấm chỗ đặt (X xoay, L lật, nhiều chỗ, Space xong); "sửa block" = BEDIT. Làm: `FreeDoor.View` (md / mc chỉ là hình,
+không đếm — lọc ở `PlacedWall`, xref, bảng cửa); `TPA_DOOR_DRAG` + `FreeDoorJig`; panel nhấn giữ ô mẫu → `DragOut`; md / mc = block mẫu chung của Project qua Cad `DoorViewBlocks`;
+block ký hiệu mặt bằng mang khung mẫu (`DoorBlockInfo.Frame`, Core `DoorSamples.FromPlanBlock`) → BEDIT đọc lại → kiểu + mọi cửa cùng kiểu (tường + tự do) vẽ lại; cửa nguồn đã
+xóa → lấy cửa khác còn dùng block; lật hình md / mc trên panel = MIRROR qua mặt phẳng đứng. Test 2248, build 2021 + 2025. AI thử AutoCAD 2021 riêng (DLL thử ZzDoor): kéo mặt bằng 3
+cửa (X, L), mặt cắt chưa mẫu → từ chối, mặt đứng 2 hình (L); lật trên panel; BEDIT block mặt bằng → 5 cửa đổi; BEDIT `_MD` → hình đổi; cửa nguồn mất vẫn đọc; U lùi lệnh kéo; ảnh in
+đúng. Thử thấy + sửa: lệnh kéo thiếu `UsePickSet | Redraw` (mất chọn cửa vừa đặt), block mẫu ghi mã bản chép tạm (BEDIT báo "không còn cửa nguồn"), lật md úp mặt (Mirroring Line3d).
+**CHƯA kiểm bằng chuột**: nhấn giữ / kéo thật trên panel → F 1706–1715.
+
+**(14/12, tối): TRỤC COS TỰ ĐÁNH TÊN + BẢNG CAO ĐỘ CỦA BỘ + COPY / DỜI ĐỔI COS** (cùng nhánh `claude/cos-dim-ao`, PR #109 đã gộp, phát hành 0.4.2). Người dùng (ảnh panel trục cos Riêng):
 "bên cạnh ô tên có nút kiểm để tên tầng tự động nhảy lại, ví dụ thêm tầng tự do bằng cách copy … bảng cao độ trong minitab chưa đồng bộ với hệ đang chọn". Hỏi 2 câu: luật tên
 "Như Bảng cao độ", bộ mới "Luôn bật sẵn". Làm: `LevelAxis.AutoName` + Core `LevelAutoNames` (Tầng 1, 2… đánh tiếp từ tầng thấp nhất có số, Mái luôn trên cùng nếu bộ có Mái, Hầm dưới
 mặt đất, Nền / tên tự đặt giữ); ô "Tự đánh" cạnh ô Tên (chỉ Riêng); `LevelAutoNaming.RenumberAll` sau đồng bộ COPY / ERASE / grip, Cos đơn / Quét / Vẽ cao độ, lưu bảng; đổi tên / cos

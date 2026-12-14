@@ -3,6 +3,7 @@ using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Geometry;
@@ -66,6 +67,21 @@ namespace TPArch.Module.Walls.Commands
 
                 DoorBlocks.EnsureFor(db, WallsRuntime.Library, type.Style, warnings);
                 DoorTypeRules.ApplyTo(type, opening, 0);
+            }
+
+            if ((patch.FlipHinge || patch.FlipSwing) && !FreeDoors.IsPlan(door))
+            {
+                // Hình mặt đứng / mặt cắt kéo ra từ ô mẫu (14/12): lật = MIRROR bản chèn quanh trục đứng qua giữa hình (dữ liệu cửa giữ — hình là block mẫu chung của mã).
+                db.Run(tr =>
+                {
+                    var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite);
+                    Extents3d box = reference.GeometricExtents;
+                    Point3d middle = box.MinPoint + ((box.MaxPoint - box.MinPoint) / 2);
+                    Vector3d up = Vector3d.YAxis.RotateBy(reference.Rotation, Vector3d.ZAxis);
+                    reference.TransformBy(Matrix3d.Mirroring(new Plane(middle, up.CrossProduct(Vector3d.ZAxis)))); // như MIRROR: đối xứng qua mặt phẳng đứng (Line3d = xoay 180° trong 3D → úp mặt)
+                });
+                ed.SetImpliedSelection(new[] { id });
+                return;
             }
 
             if (patch.FlipHinge)
