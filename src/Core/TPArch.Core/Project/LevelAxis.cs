@@ -95,6 +95,13 @@ namespace TPArch.Core.Project
         [DataMember(Name = "scale", Order = 18, EmitDefaultValue = false)]
         public double Scale { get; set; }
 
+        /// <summary>
+        /// Tự đánh tên (14/12 — ô "Tự đánh" cạnh ô Tên): tên các trục Riêng của bộ đánh lại theo cos sau mỗi lần thêm (COPY, Cos đơn), xóa, đổi cos — luật
+        /// <see cref="LevelAutoNames"/>. Bộ mới (Vẽ cao độ, Quét, ★) bật sẵn; trục vẽ trước 14/12 = tắt. Trường thêm, mặc định false — không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "autoName", Order = 19, EmitDefaultValue = false)]
+        public bool AutoName { get; set; }
+
         /// <summary>Tỷ lệ ký hiệu: riêng của trục, không đặt → <paramref name="drawingScale"/> (không có → 1/100).</summary>
         public double ScaleOr(double drawingScale) => Scale > 0 ? Scale : drawingScale > 0 ? drawingScale : 100;
 

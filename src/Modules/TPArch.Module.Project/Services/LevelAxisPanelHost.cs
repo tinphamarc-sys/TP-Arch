@@ -34,7 +34,11 @@ namespace TPArch.Module.Project.Services
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _viewModel.Changed += OnChanged;
             _viewModel.FocusDrawingRequested += (sender, args) => QuickPanelWindow.FocusDrawing();
-            _viewModel.LevelsRequested += (sender, args) => _commands.Send(ProjectCommandNames.LevelsForm);
+            _viewModel.LevelsRequested += (sender, args) =>
+            {
+                _target = IsEditing ? Anchor : 0; // trục Riêng → bảng của BỘ đang chọn (14/12); Đồng bộ → Bảng cao độ dự án
+                _commands.Send(ProjectCommandNames.LevelsForm);
+            };
             _viewModel.SaveRequested += (sender, args) =>
             {
                 if (IsEditing)

@@ -539,6 +539,44 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        /// <summary>Tầm "gần bộ" theo ngang (mm) ở tỷ lệ 1/100 — nới theo tỷ lệ ký hiệu (như tầm bóng của trục đơn).</summary>
+        public const double ReachAt100 = 2000;
+
+        /// <summary>Tầm gần bộ của trục theo tỷ lệ ký hiệu của nó.</summary>
+        public static double ReachOf(LevelAxis axis, double drawingScale) => ReachAt100 * axis.ScaleOr(drawingScale) / 100;
+
+        /// <summary>
+        /// Các trục cos cùng bộ với <paramref name="id"/> (gồm cả nó; Core <see cref="LevelSets.Members"/>): cùng phương vẽ, cùng ±0.000, chồng theo X — tầm nới theo tỷ lệ ký hiệu
+        /// của trục. Trục <paramref name="id"/> trả đúng bản <paramref name="axis"/> đang sửa. Chỉ đọc.
+        /// </summary>
+        public static List<(ObjectId Id, LevelAxis Axis)> SetOf(Transaction tr, Database db, ObjectId id, LevelAxis axis, double drawingScale)
+        {
+            List<(ObjectId Id, LevelAxis Axis, LevelLine Line)> lines = FrameLines(tr, db, axis.Angle);
+            int index = lines.FindIndex(l => l.Id == id);
+            if (index < 0)
+            {
+                return new List<(ObjectId, LevelAxis)> { (id, axis) };
+            }
+
+            lines[index] = (id, axis, LevelSets.Line(LineOf((Polyline)tr.GetObject(id, OpenMode.ForRead)), axis.Cos, axis.Angle));
+            return LevelSets.Members(lines.Select(l => l.Line).ToList(), index, ReachOf(axis, drawingScale)).Select(i => (lines[i].Id, lines[i].Axis)).ToList();
+        }
+
+        /// <summary>Mọi trục cos cùng phương vẽ <paramref name="angle"/> → nét trong hệ phương vẽ (cos = cos ĐANG VẼ của nét, khớp cao Y). Chỉ đọc.</summary>
+        public static List<(ObjectId Id, LevelAxis Axis, LevelLine Line)> FrameLines(Transaction tr, Database db, double angle)
+        {
+            var result = new List<(ObjectId, LevelAxis, LevelLine)>();
+            foreach ((ObjectId id, LevelAxis axis) in All(tr, db))
+            {
+                if (LevelSets.SameAngle(axis.Angle, angle) && tr.GetObject(id, OpenMode.ForRead) is Polyline line)
+                {
+                    result.Add((id, axis, LevelSets.Line(LineOf(line), axis.Cos, angle)));
+                }
+            }
+
+            return result;
+        }
+
         /// <summary>
         /// Hướng "lên" theo hình nét HIỆN TẠI (người dùng xoay / lật nét bằng ROTATE / MIRROR — mục 29): vuông góc với nét, cùng phía với hướng lúc vẽ. Nét suy biến → hướng lúc vẽ.
         /// </summary>

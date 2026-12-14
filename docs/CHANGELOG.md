@@ -7,6 +7,8 @@
 ## Chưa phát hành
 - **Trục cos** giống lưới trục: nét gạch chấm theo tỷ lệ như nét lưới; ô kéo hai đầu và nét đứt gióng nằm ở mép ngoài ký hiệu cos.
 - Chọn một trục cos → **dim ảo** tới trục cos dưới / trên; Tab hoặc gõ số để đổi khoảng cách giữa các cao độ.
+- Trục cos: ô **Tự đánh** cạnh ô Tên — COPY / xóa / dời một trục thì tên tầng tự nhảy lại (Tầng 1, 2… · Mái trên cùng); COPY hoặc dời một trục lên xuống thì chữ cos đổi theo chỗ mới.
+- Nút Bảng cao độ trên mini panel trục cos Riêng mở bảng của **đúng bộ đang chọn**: sửa / thêm / xóa cao độ là các trục của bộ đổi theo.
 
 ## 0.4.1 — 2026-12-14
 - Sửa lỗi **Tag cửa** / **Bảng cửa** không quét được cửa nằm trong block (mặt bằng đã đóng block tầng), xref đặt trong block, xref lồng xref. Xref bị lệch tỷ lệ do khác đơn vị → báo rõ tên xref và tỷ lệ.

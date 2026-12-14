@@ -14,6 +14,16 @@ namespace TPArch.Module.Project.Views
             InitializeComponent();
             _viewModel = viewModel;
             DataContext = viewModel;
+            if (viewModel.SetMode)
+            {
+                // Bộ trục cos riêng (14/12): chỉ tên + cos — bỏ phần dầm / cao tường / tầng đang vẽ của Bảng cao độ dự án.
+                Title = "Bảng cao độ — bộ trục cos này";
+                BeamColumn.Visibility = Visibility.Collapsed;
+                WallColumn.Visibility = Visibility.Collapsed;
+                BeamDefault.Visibility = Visibility.Collapsed;
+                WorkingLegend.Visibility = Visibility.Collapsed;
+                FooterNote.Text = "Chỉ các trục cos của bộ này đổi — Bảng cao độ dự án giữ nguyên.";
+            }
         }
 
         public ProjectModel? Result { get; private set; }

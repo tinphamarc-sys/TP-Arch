@@ -61,6 +61,10 @@
             </Path.Style>
           </Path>
         </Button>
+        <!-- Tự đánh (14/12): tên cả bộ nhảy lại theo cos sau COPY / xóa / đổi cos — chỉ khi Riêng (Đồng bộ: tên theo Bảng cao độ) -->
+        <CheckBox DockPanel.Dock="Right" Content="Tự đánh" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding AutoName}" Focusable="False"
+                  VerticalAlignment="Center" Margin="6,0,2,0" Visibility="{Binding IsOwn, Converter={StaticResource BoolToVisibility}}"
+                  ToolTip="Tên cả bộ tự nhảy theo cos: Tầng 1, 2… · Mái trên cùng · Hầm dưới ±0.000" />
         <TextBox Style="{StaticResource Tpa.Panel.Num}" TextAlignment="Left" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                  LostKeyboardFocus="OnNameLostFocus" ToolTip="{Binding NameTip}">
           <TextBox.InputBindings>

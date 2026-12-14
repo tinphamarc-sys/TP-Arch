@@ -3,7 +3,18 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (14/12, chiều): TRỤC COS NHƯ LƯỚI — NÉT, ĐIỂM KÉO, DIM ẢO** (nhánh `claude/cos-dim-ao`, nền main 0.4.1). Người dùng (ảnh panel trục cos "Tầng 2"):
+**Mới nhất (14/12, tối): TRỤC COS TỰ ĐÁNH TÊN + BẢNG CAO ĐỘ CỦA BỘ + COPY / DỜI ĐỔI COS** (cùng nhánh `claude/cos-dim-ao`, PR #109). Người dùng (ảnh panel trục cos Riêng):
+"bên cạnh ô tên có nút kiểm để tên tầng tự động nhảy lại, ví dụ thêm tầng tự do bằng cách copy … bảng cao độ trong minitab chưa đồng bộ với hệ đang chọn". Hỏi 2 câu: luật tên
+"Như Bảng cao độ", bộ mới "Luôn bật sẵn". Làm: `LevelAxis.AutoName` + Core `LevelAutoNames` (Tầng 1, 2… đánh tiếp từ tầng thấp nhất có số, Mái luôn trên cùng nếu bộ có Mái, Hầm dưới
+mặt đất, Nền / tên tự đặt giữ); ô "Tự đánh" cạnh ô Tên (chỉ Riêng); `LevelAutoNaming.RenumberAll` sau đồng bộ COPY / ERASE / grip, Cos đơn / Quét / Vẽ cao độ, lưu bảng; đổi tên / cos
+trục Riêng → đánh lại bộ. Gốc COPY: bản chép giữ chữ cos của bản gốc và rơi khỏi bộ → `LevelAxisSync.CopyShifts` (Core `LevelSets.CopyShift`; chép cả bộ / ra ngoài cột giữ cos);
+thấy thêm F 1695 ghi sai "grip giữa đổi cos" → `MoveShifts` (dời nguyên một trục Riêng trong cột → cos theo). Nút Bảng cao độ trên panel trục Riêng → `EditLevelSet` (LevelsDialog chế
+độ bộ: tên + cos, Lưu = đổi / thêm / xóa trục của bộ, bảng dự án giữ). `SetOf` / `FrameLines` dời sang `LevelAxes`. Test 2240, build 2021 + 2025. AI thử AutoCAD 2021 riêng (gọi
+thẳng hàm đồng bộ — kịch bản không chạy được lệnh tự gửi theo sau): bật Tự đánh → Tầng 1–4; Mái; gõ tên giữa dãy → trả về + báo; COPY +1650 → +5.250 "Tầng 3", trên đánh tiếp;
+ERASE → liền số; bảng của bộ đổi / xóa / thêm đúng, Mái lên trên cùng; Cos đơn trên Mái → Mái lên; dời một trục +8000 → cos 11600, tên đổi chỗ; dời / chép cả bộ giữ cos.
+**CHƯA kiểm bằng chuột / bảng thật**: F 1698–1705 (và F 1692–1697 của phần trước).
+
+**(14/12, chiều): TRỤC COS NHƯ LƯỚI — NÉT, ĐIỂM KÉO, DIM ẢO** (nhánh `claude/cos-dim-ao`, nền main 0.4.1). Người dùng (ảnh panel trục cos "Tầng 2"):
 "đồng bộ quy chuẩn nét của cote giống hệ trục, dời nét đứt cam cũng như điểm kéo của 2 đầu trục ra bằng mép ngoài của kí hiệu, thêm dim ảo nhập số giữa các cao độ". Gốc nét:
 nét trục cos cùng layer `A_Grid` (gạch chấm) nhưng LinetypeScale = 1 → hiện như nét liền; lưới đặt tỷ lệ / LTSCALE. Làm: Core `GridScales.LinetypeScale` dùng chung (lưới + trục cos),
 `LevelAxisRules.LayerVersion = 2` (trục cũ đặt tỷ lệ nét MỘT lần, rồi giữ sửa tay); `LevelGripOverrule` (lọc XData `TPA_TRUC_COS`) — grip hai đầu ở mép ngoài ký hiệu (khung bao

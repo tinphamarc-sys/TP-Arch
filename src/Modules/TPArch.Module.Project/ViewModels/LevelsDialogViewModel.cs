@@ -31,9 +31,10 @@ namespace TPArch.Module.Project.ViewModels
         private string _error = string.Empty;
         private ImageSource? _preview;
 
-        public LevelsDialogViewModel(ProjectModel source)
+        public LevelsDialogViewModel(ProjectModel source, bool setMode = false)
         {
             _source = (source ?? throw new ArgumentNullException(nameof(source))).Clone();
+            SetMode = setMode;
             _defaultBeamDepth = _source.DefaultBeamDepth;
 
             _loading = true;
@@ -42,7 +43,7 @@ namespace TPArch.Module.Project.ViewModels
                 Levels.Add(new LevelRowViewModel(level, OnLevelEdited));
             }
 
-            _workingLevel = Levels.FirstOrDefault(r => r.Id == _source.CurrentLevelId) ?? Levels.LastOrDefault();
+            _workingLevel = setMode ? null : Levels.FirstOrDefault(r => r.Id == _source.CurrentLevelId) ?? Levels.LastOrDefault(); // bộ riêng: không có "tầng đang vẽ"
             MarkWorking();
             List<BuildingLevel> all = Levels.Select(r => r.ToLevel()).ToList();
             List<LevelRowViewModel> basements = Levels.Where(r => ProjectRules.IsBasement(all, r.ToLevel())).ToList(); // từ trên xuống
@@ -91,6 +92,12 @@ namespace TPArch.Module.Project.ViewModels
         }
 
         public ObservableCollection<LevelRowViewModel> Levels { get; } = new ObservableCollection<LevelRowViewModel>();
+
+        /// <summary>
+        /// Bảng của MỘT bộ trục cos Riêng (14/12 — nút Bảng cao độ trên mini panel trục cos Riêng, như bảng đầy đủ của lưới Riêng): Lưu chỉ đổi các trục của bộ đó, Bảng cao độ của
+        /// dự án giữ nguyên. Bỏ cột dầm / cao tường; tên được để trống / trùng (nét cos chưa đặt tên).
+        /// </summary>
+        public bool SetMode { get; }
 
         public double DefaultBeamDepth
         {
@@ -231,9 +238,30 @@ namespace TPArch.Module.Project.ViewModels
         public ProjectModel? TryBuild()
         {
             ProjectModel model = BuildModel();
-            IReadOnlyList<string> errors = ProjectRules.Validate(model);
+            IReadOnlyList<string> errors = SetMode ? SetErrors(model) : ProjectRules.Validate(model);
             Error = errors.Count == 0 ? string.Empty : "Chưa lưu được:\n• " + string.Join("\n• ", errors);
             return errors.Count == 0 ? model : null;
+        }
+
+        /// <summary>Bộ riêng: chỉ cần có tầng và không trùng cos.</summary>
+        private static IReadOnlyList<string> SetErrors(ProjectModel model)
+        {
+            var errors = new List<string>();
+            if (model.Levels.Count == 0)
+            {
+                errors.Add("Bộ trục cos cần ít nhất một cao độ.");
+            }
+
+            List<BuildingLevel> sorted = ProjectRules.Sorted(model.Levels);
+            for (int i = 1; i < sorted.Count; i++)
+            {
+                if (sorted[i].Elevation - sorted[i - 1].Elevation < TPArch.Core.Geometry.Tolerance.Length)
+                {
+                    errors.Add($"Trùng cos {ProjectRules.FormatCos(sorted[i].Elevation)}.");
+                }
+            }
+
+            return errors;
         }
 
         internal ProjectModel BuildModel()
@@ -346,7 +374,8 @@ namespace TPArch.Module.Project.ViewModels
                 Levels.Add(new LevelRowViewModel(level, OnLevelEdited));
             }
 
-            _workingLevel = Levels.FirstOrDefault(r => oldWorking.HasValue && Math.Abs(r.Elevation - oldWorking.Value) < 0.5)
+            _workingLevel = SetMode ? null
+                : Levels.FirstOrDefault(r => oldWorking.HasValue && Math.Abs(r.Elevation - oldWorking.Value) < 0.5)
                 ?? Levels.FirstOrDefault(r => Math.Abs(r.Elevation - _quickFirst) < 0.5)
                 ?? Levels.Last();
             MarkWorking();

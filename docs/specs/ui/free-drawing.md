@@ -231,6 +231,21 @@ Sửa theo ảnh (không hỏi thêm); AI chốt theo cách lưới trục đã 
 | Dim ảo | Chọn một trục cos → dim ảo (nét đứt cam, bộ dim ảo dùng chung của tường) từ giữa nét tới trục cos song song gần nhất phía dưới và phía trên — Core `LevelAxisDims.For`. Tab / gõ số = khoảng mới → cos mới của trục đang chọn (`LevelAxisDims.NewCos`), áp như ô Cos: Đồng bộ → đổi tầng trong Bảng cao độ (mọi trục cùng tầng theo), Riêng → chỉ nét này; chỉ trục đang chọn dời (như Revit). Một bước UNDO |
 | Để sau | Nét gióng khi các đầu thẳng hàng có ký hiệu rộng khác nhau (vd. "+10.200" dài hơn) đi qua điểm kéo của trục đang chọn, không qua từng điểm kéo; chưa có hình tạm gióng trong lúc rê grip trục cos (lưới có) |
 
+**Trục cos: Tự đánh tên + Bảng cao độ theo bộ đang chọn (14/12 — cùng nhánh `claude/cos-dim-ao`; ảnh panel trục cos Riêng "Tầng 2"):**
+
+Lời người dùng: "bên cạnh ô tên có nút kiểm để tên tầng tự động nhảy lại, ví dụ thêm tầng tự do bằng cách copy, tên tầng nhảy lại, bảng cao độ trong minitab chưa đồng bộ với hệ đang chọn".
+Hỏi 2 câu (14/12): luật đánh tên → **"Như Bảng cao độ"**; bộ mới có bật sẵn không → **"Luôn bật sẵn"**. Bảng cao độ của bộ: theo cách bảng đầy đủ của lưới Riêng đã có (không hỏi).
+
+| Phần | Đã làm |
+| --- | --- |
+| Ô "Tự đánh" | Cạnh ô Tên trên mini panel trục cos (chỉ hiện khi Riêng — Đồng bộ thì tên theo Bảng cao độ). Bật / tắt = cả BỘ (các trục Riêng cùng ±0.000, cùng cột — `LevelSets`); bật → đánh lại ngay. Lưu trong dữ liệu trục (`LevelAxis.AutoName`, trường thêm, trục cũ = tắt). Bộ mới của Vẽ cao độ (Nhập số / ★) và Quét cao độ bật sẵn; Cos đơn / Quét thêm vào bộ có sẵn theo bộ đó; Cos đơn đứng riêng = tắt (tên trống như trước) |
+| Luật tên | Core `LevelAutoNames` (như Bảng cao độ): trên mặt đất (Nền nếu cos ≤ 0, không thì ±0.000) tầng thấp nhất giữ tên có số đang dùng (trống / trùng → "Tầng 1"), các tầng trên đánh tiếp đuôi số (`GridNameSequence.Next` — "Lầu 1" → Lầu 2…); bộ có "Mái" → Mái luôn là tầng đánh số trên cùng; dưới mặt đất "Hầm 1, 2…" từ trên xuống; "Nền" giữ; tên tự đặt không số ở đuôi (Tầng lửng, Tum) giữ, không chiếm số. Trục cùng cos chung một tên |
+| Khi nào đánh lại | Sau COPY / ERASE / grip / MOVE (lệnh đồng bộ theo sau `TPA_LEVEL_AXIS_SYNC_AUTO`), Cos đơn / Quét / Vẽ cao độ, đổi cos (ô Cos, dim ảo), đổi tên, lưu bảng của bộ. Gõ tên có số cho trục giữa dãy khi đang Tự đánh → tên bị đánh lại + báo "bỏ ô Tự đánh để đặt tên riêng" (đổi tên trục DƯỚI CÙNG = đổi cả dãy). Chỉ ghi trục đổi tên |
+| COPY thêm tầng | Bản COPY một trục dời lên / xuống trong CỘT của bộ gốc → cos = cos gốc + phần dời (Core `LevelSets.CopyShift`; trước 14/12 bản chép giữ chữ cos của bản gốc và rơi khỏi bộ); bản chép Đồng bộ dời cos → Riêng. Giữ cos khi: chép ngang, chép ra ngoài cột, chép CẢ bộ (từ 2 trục cùng một vectơ — bộ mới ở chỗ khác), không thấy nét gốc |
+| Bảng cao độ của bộ | Nút Bảng cao độ trên panel trục cos **Riêng** → Bảng cao độ (cùng bảng, chế độ bộ: tiêu đề "Bảng cao độ — bộ trục cos này", bỏ cột dầm / cao tường / tầng đang vẽ) với các cao độ của BỘ đang chọn. Lưu: đổi tên / cos từng trục, dòng xóa → xóa trục + ký hiệu, dòng thêm → trục mới chép từ trục gần nhất của bộ (cùng dài, cùng ký hiệu); Bảng cao độ dự án giữ nguyên; một bước UNDO. Trục Đồng bộ → Bảng cao độ dự án như cũ |
+| Dời trục | MOVE / grip giữa dời NGUYÊN một trục RIÊNG lên / xuống mà vẫn trong cột của bộ (còn trục đứng yên cùng bộ) → cos = cos + phần dời (như Revit; trước 14/12 chữ cos giữ số cũ và trục rơi khỏi bộ). Dời cả bộ, kéo một đầu, xoay / lật → giữ cos |
+| Để sau | Dời trục ĐỒNG BỘ lên xuống chưa đổi cos tầng trong Bảng cao độ (giữ cos như cũ); "Tạo nhanh" trong bảng của bộ thay cả bảng = xóa + vẽ lại mọi trục của bộ (ký hiệu đã dời tay về chỗ mặc định); bộ Riêng chưa có nút đưa ngược vào Bảng cao độ dự án |
+
 **Trục cos đồng bộ mọi nơi (07/12 — nhánh `claude/truc-cos-dong-bo`; ảnh thử: đổi Mẫu → "Lỗi khi sửa trục cos" / "Lỗi khi đồng bộ trục cos", nét ±0.000 "chưa chuẩn hóa layer"):**
 
 Lời người dùng: "fix lỗi sau đó đồng bộ về mọi mặt trục cote này với trục cote triển khai phòng nhanh và toàn bộ tool liên quan tới trục cote". Sửa theo ảnh thử → không hỏi

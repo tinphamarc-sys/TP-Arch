@@ -27,6 +27,9 @@ namespace TPArch.Module.Project.ViewModels
 
         public bool NameHidden { get; set; }
 
+        /// <summary>Tự đánh tên theo cos (cả bộ — 14/12).</summary>
+        public bool AutoName { get; set; }
+
         /// <summary>Ký hiệu hai đầu (theo phía / Riêng) + tên phía theo màn hình.</summary>
         public LevelAxisMarkState Marks { get; set; } = new LevelAxisMarkState { Start = true, StartSide = "Trái", EndSide = "Phải" };
 
@@ -68,6 +71,9 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Ẩn (true) / hiện tên dưới vạch; null = không đổi.</summary>
         public bool? NameHidden { get; set; }
 
+        /// <summary>Ô Tự đánh (cả bộ trục cos Riêng); null = không đổi.</summary>
+        public bool? AutoName { get; set; }
+
         /// <summary>Bật / tắt ký hiệu đầu <see cref="MarkAtEnd"/> — mọi trục cùng phía (ký hiệu Riêng: chỉ trục này); null = không đổi.</summary>
         public bool? MarkShow { get; set; }
 
@@ -107,6 +113,7 @@ namespace TPArch.Module.Project.ViewModels
         private bool _own;
         private string _levelName = string.Empty;
         private bool _showName = true;
+        private bool _autoName;
         private bool _firstIsEnd;
         private string _firstSide = "Trái";
         private string _secondSide = "Phải";
@@ -217,6 +224,22 @@ namespace TPArch.Module.Project.ViewModels
         }
 
         public bool ShowName => _showName;
+
+        /// <summary>
+        /// Ô "Tự đánh" cạnh ô Tên (14/12): tên các trục Riêng của bộ tự nhảy lại theo cos (Tầng 1, 2… · Mái trên cùng · Hầm dưới ±0.000) sau COPY / xóa / đổi cos. Chỉ hiện khi
+        /// Riêng (Đồng bộ: tên theo Bảng cao độ).
+        /// </summary>
+        public bool AutoName
+        {
+            get => _autoName;
+            set
+            {
+                if (SetProperty(ref _autoName, value) && !_loading)
+                {
+                    Raise(new LevelAxisPatch { AutoName = value });
+                }
+            }
+        }
 
         public string ShowNameTip => _showName ? "Ẩn tên dưới vạch" : "Hiện tên dưới vạch";
 
@@ -350,6 +373,7 @@ namespace TPArch.Module.Project.ViewModels
                 _own = !info.Synced;
                 _levelName = info.LevelName;
                 _showName = !info.NameHidden;
+                _autoName = info.AutoName;
                 ScaleText = _scaleCommitted = TPArch.Core.Grids.GridScales.Text(info.Scale > 0 ? info.Scale : TPArch.Core.Grids.GridScales.Default);
 
                 // Ô thứ nhất = đầu bên trái (trên) trên màn hình, dù nét vẽ chiều nào — cùng thứ tự với panel trục mặt bằng.
@@ -362,7 +386,7 @@ namespace TPArch.Module.Project.ViewModels
                 MarkOwn = marks.Own;
                 AlignFirst = !(_firstIsEnd ? info.EndFree : info.StartFree);
                 AlignSecond = !(_firstIsEnd ? info.StartFree : info.EndFree);
-                foreach (string name in new[] { nameof(IsShared), nameof(IsOwn), nameof(NameTip), nameof(CosTip), nameof(ShowName), nameof(ShowNameTip), nameof(MarkTip) })
+                foreach (string name in new[] { nameof(IsShared), nameof(IsOwn), nameof(NameTip), nameof(CosTip), nameof(ShowName), nameof(ShowNameTip), nameof(MarkTip), nameof(AutoName) })
                 {
                     OnPropertyChanged(name);
                 }

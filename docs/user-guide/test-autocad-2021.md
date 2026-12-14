@@ -1743,9 +1743,17 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1692 | Tab Trục & Cos: [Vẽ cao độ] vài tầng (hoặc mở bản vẽ có trục cos cũ), phóng vừa | Nét trục cos là nét gạch chấm như nét lưới trục (không còn như nét liền); đổi ô Tỷ lệ trên panel → gạch to / nhỏ theo |
 | 1693 | Bấm chọn một trục cos có ký hiệu ở đầu trái | Ô vuông kéo (grip) đầu trái nằm ở MÉP NGOÀI ký hiệu (ngoài chữ cos / vạch), đầu phải không ký hiệu thì ở đầu nét; nét đứt cam gióng cũng nằm ở mép ngoài ký hiệu |
 | 1694 | Như 1693: kéo grip đầu trái sang trái 2 m rồi thả | Nét dài thêm đúng 2 m, ký hiệu đi theo đầu nét; các trục cos thẳng hàng (đầu đang khóa) chạy theo; Ctrl+Z một lần lùi hết |
-| 1695 | Như 1693: kéo grip GIỮA lên 500 | Cả nét + ký hiệu dời lên 500 (cos đổi theo như kéo nét trước đây) |
+| 1695 | Như 1693: kéo grip GIỮA lên 500 | Cả nét + ký hiệu dời lên 500; trục Riêng trong bộ: chữ cos đổi theo (+500 — sửa 14/12, trước đó cos giữ số cũ) |
 | 1696 | Bấm chọn trục cos "Tầng 2" (giữa hai trục khác) | Hiện 2 dim ảo nét đứt cam: xuống trục dưới (vd. 3600) và lên trục trên (vd. 3300) |
 | 1697 | Như 1696: Tab (hoặc gõ số) trên dim xuống, gõ 3900, Enter | Trục Tầng 2 lên +3.900 (ký hiệu, chữ cos đổi theo); trục Đồng bộ → Bảng cao độ đổi cos tầng, trục khác giữ nguyên; dim ảo cập nhật 3900 / 3000; Ctrl+Z một lần trả lại |
+| 1698 | Chọn một trục cos Riêng (bộ vừa Vẽ cao độ bằng Nhập số) | Cạnh ô Tên có ô "Tự đánh" đã tick; trục Đồng bộ thì ô này ẩn |
+| 1699 | Như 1698: COPY trục "Tầng 2" lên 1650 (bấm chọn đúng nét, không cần chọn ký hiệu) | Bản chép có chữ cos mới (vd. +5.250, không còn +3.600), ký hiệu ở đầu nét; tên nhảy lại: bản chép "Tầng 3", các tầng trên đánh tiếp, trục trên cùng vẫn "Mái"; Ctrl+Z một lần lùi hết |
+| 1700 | Như 1699: ERASE một trục giữa dãy | Ký hiệu của trục xóa mất theo; tên các tầng trên nhảy xuống cho liền số |
+| 1701 | Như 1698: bỏ tick "Tự đánh", COPY thêm một trục | Bản chép có cos theo chỗ chép nhưng KHÔNG đổi tên trục nào; tick lại → tên cả bộ đánh lại ngay |
+| 1702 | Như 1698: gõ tên "Lầu 1" cho trục DƯỚI CÙNG, Enter | Các trục trên thành Lầu 2, Lầu 3…; trục trên cùng giữ "Mái". Gõ tên có số cho trục giữa dãy → tên trả về theo dãy + báo "bỏ ô Tự đánh để đặt tên riêng" |
+| 1703 | Như 1698: kéo ô giữa (grip giữa) một trục lên 500, hoặc MOVE riêng nét đó | Chữ cos đổi theo chỗ mới (+500), tên đánh lại nếu vượt trục khác; MOVE CẢ bộ (chọn hết nét + ký hiệu) → cos giữ nguyên |
+| 1704 | Như 1698: bấm icon Bảng cao độ trên mini panel | Bảng tên "Bảng cao độ — bộ trục cos này", chỉ có các cao độ của bộ đang chọn (không có cột Dầm / Cao tường); đổi cos một dòng, xóa một dòng, ＋ thêm tầng trên, Lưu → các trục của bộ đổi / mất / thêm đúng, Bảng cao độ dự án không đổi; Ctrl+Z một lần trả lại |
+| 1705 | Chọn một trục cos Đồng bộ (vẽ theo mẫu Bảng cao độ), bấm icon Bảng cao độ | Mở Bảng cao độ dự án như trước |
 | 1645 | Mini panel Cửa ▸ Cấu tạo: chọn một mẫu trong danh sách, rồi bấm sang cửa khác | Ô chọn trở lại chữ mờ "Chọn mẫu" (không đè chữ); chữ cấu tạo vào ô bên dưới; chọn lại được cùng mẫu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
