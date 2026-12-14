@@ -169,6 +169,13 @@ namespace TPArch.UI.QuickPanel
 
         public bool IsXref => _source == DoorPanelSource.Xref;
 
+        /// <summary>Chú thích rê chuột ô mẫu Mặt bằng — dòng "Kéo ra bản vẽ" chỉ khi kéo được (cửa tool / cửa xref).</summary>
+        public string PlanSampleTip => "Quét nét mẫu mặt bằng, rồi bấm góc bản lề phía cửa mở" + (IsTool || IsXref ? "\nKéo ra bản vẽ: đặt cửa" : string.Empty);
+
+        public string ElevationSampleTip => "Quét nét mẫu mặt đứng (nhìn từ phía cửa mở, bản lề bên trái)" + (IsTool || IsXref ? "\nKéo ra bản vẽ: đặt hình mặt đứng" : string.Empty);
+
+        public string SectionSampleTip => "Quét nét mẫu mặt cắt (bên trái = phía cửa mở)" + (IsTool || IsXref ? "\nKéo ra bản vẽ: đặt hình mặt cắt" : string.Empty);
+
         public bool IsManual => _manual;
 
         /// <summary>Ô Kiểu (+ ⚙ bảng kiểu cửa): cửa tool vẽ trong file — lúc đặt lẫn lúc sửa.</summary>
@@ -465,6 +472,23 @@ namespace TPArch.UI.QuickPanel
         public bool NoSectionSample => SectionSample is null;
 
         /// <summary>
+        /// Nhấn giữ ô mẫu rồi kéo ra bản vẽ (14/12 — spec walls/door-views.md "Kéo cửa từ ô mẫu" / "Kéo cửa từ mọi nơi"): cửa tool đang sửa (trong file, trong block, trên hình triển khai)
+        /// hoặc cửa xref ở file tổng (cửa nền đối tác chưa chuẩn hóa thì không); ô Mặt bằng luôn kéo được (chưa có mẫu = ký hiệu tham số), ô Mặt
+        /// đứng / Mặt cắt cần có mẫu.
+        /// </summary>
+        public bool CanDrag(string? view) =>
+            (IsTool || IsXref) && _edit && (view == DoorViewKind.Plan || (view == DoorViewKind.Elevation && HasElevationSample) || (view == DoorViewKind.Section && HasSectionSample));
+
+        /// <summary>Thả ô mẫu <paramref name="view"/> ra ngoài panel → lệnh đặt cửa của module.</summary>
+        public void DragOut(string view)
+        {
+            if (!Loading && CanDrag(view))
+            {
+                OnDragOut(view);
+            }
+        }
+
+        /// <summary>
         /// Vị trí mẫu trong bề dày tường (câu 5). Cửa đã dời tay trong tường (10/12) hoặc mẫu còn giữ khoảng trống như lúc lấy (cửa đối tác chuẩn hóa — đúng chỗ gốc) → không nút
         /// nào sáng; bấm nút = về đúng nút.
         /// </summary>
@@ -636,6 +660,11 @@ namespace TPArch.UI.QuickPanel
         }
 
         protected virtual void OnJambCoat(bool value)
+        {
+        }
+
+        /// <summary>Kéo ô mẫu ra bản vẽ (<see cref="DragOut"/>) — module Tường (cửa tool) và Công trình (cửa xref ở file tổng).</summary>
+        protected virtual void OnDragOut(string view)
         {
         }
 

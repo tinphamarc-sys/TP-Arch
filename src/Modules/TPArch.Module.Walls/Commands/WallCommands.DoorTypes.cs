@@ -89,7 +89,7 @@ namespace TPArch.Module.Walls.Commands
                         return;
                     }
 
-                    updated += ApplyTypeChanges(tr, r, WallSelection.All(tr, db, warnings), changed, warnings);
+                    updated += ApplyTypeChanges(tr, r, WallSelection.All(tr, db, warnings).Concat(NestedDoors.BlockWalls(tr, db, warnings)), changed, warnings);
                     updated += UpdateFreeDoors(tr, db, r, changed); // cửa tự do theo kiểu (10/12)
                 });
 

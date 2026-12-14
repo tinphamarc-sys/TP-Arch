@@ -54,7 +54,7 @@ namespace TPArch.Module.Project
         public const string XrefNormalizeDone = "TPA_XREF_DONE"; // Trong tab xref: lưu, đóng, về file tổng, tải lại xref
         public const string XrefGrid = TPArch.Core.Abstractions.TpaCommandNames.XrefGrid; // Trong tab xref: lưới trục từ nét + bóng trục đối tác (X4)
         public const string XrefNormalizeCancel = "TPA_XREF_CANCEL"; // Trong tab xref: đóng không lưu
-        public const string XrefUpdate = "TPA_XREF_UPDATE"; // Ghi sửa cửa làm trên file tổng vào file xref, tải lại (nút Cập nhật xref — 02/12)
+        public const string XrefUpdate = TPArch.Core.Abstractions.TpaCommandNames.XrefUpdate; // Ghi sửa cửa làm trên file tổng vào file xref, tải lại (nút Cập nhật xref — 02/12)
         public const string XrefPick = "TPA_XREF_PICK"; // Bấm cấu kiện xref trên hình triển khai → mở tab xref, chọn sẵn (02/12)
         public const string PartnerBlockOpen = "TPA_BLOCK_OPEN"; // V7c: mở block đối tác TẠI CHỖ để chuẩn hóa (bản chèn đang chọn / bấm) — Mở xref / block tự gọi khi bấm trúng block
         public const string PartnerBlockDone = "TPA_BLOCK_DONE"; // V7c: đóng lại các block đối tác đang mở tại chỗ (✓ Xong ở đầu palette)

@@ -44,6 +44,16 @@ namespace TPArch.Module.Project.Services
                     _commands.Send(ProjectCommandNames.XrefPick);
                 }
             };
+            _viewModel.DragRequested += (sender, view) =>
+            {
+                // Cửa xref ở file tổng (14/12 — "lấy cửa từ bất cứ chỗ nào"): kéo ô mẫu ra → lệnh kéo cửa của module Tường đặt cửa tự do CÙNG mã ở file tổng (nối mã 2 chiều).
+                if (IsEditing && Owner is Document && XrefDoorEdits.IsKey(Key))
+                {
+                    DoorDrags.RequestXref(XrefDoorEdits.OpeningId(Key), view);
+                    QuickPanelWindow.FocusDrawing();
+                    _commands.Send(TpaCommandNames.DoorDrag);
+                }
+            };
             QuickPanelWindow.AnyShown += OnAnyShown;
         }
 

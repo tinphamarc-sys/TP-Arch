@@ -487,12 +487,40 @@ namespace TPArch.Module.Walls.Commands
             {
                 if (wall.OpeningRefs.TryGetValue(openingId, out long handle) && db.TryGetObjectId(new Handle(handle), out ObjectId doorId) && !doorId.IsErased)
                 {
-                    ed.SetImpliedSelection(new[] { doorId });
+                    SelectDoor(ed, db, doorId);
                 }
             }
             catch (System.Exception ex)
             {
                 WallsRuntime.Logger?.Error("Không chọn lại được cửa sau khi sửa.", ex);
+            }
+        }
+
+        /// <summary>
+        /// Chọn lại block cửa <paramref name="doorId"/> sau khi sửa (mini panel giữ). Cửa nằm TRONG block (panel mở từ bản chèn block / hình triển khai — 14/12): không chọn được đối tượng
+        /// trong block → chọn lại đúng vùng chọn lúc mở panel (<see cref="WallEditSession.OpeningPin"/>).
+        /// </summary>
+        private static void SelectDoor(Editor ed, Database db, ObjectId doorId)
+        {
+            WallEditSession session = WallsRuntime.Session;
+            if (session.OpeningPin is long[] pin)
+            {
+                var ids = new List<ObjectId>();
+                foreach (long handle in pin)
+                {
+                    if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased)
+                    {
+                        ids.Add(id);
+                    }
+                }
+
+                ed.SetImpliedSelection(ids.ToArray());
+                return;
+            }
+
+            if (db.Run(tr => tr.GetObject(tr.GetObject(doorId, OpenMode.ForRead).OwnerId, OpenMode.ForRead) is BlockTableRecord owner && owner.IsLayout)) // block cửa nằm thẳng trong Model / layout
+            {
+                ed.SetImpliedSelection(new[] { doorId });
             }
         }
 

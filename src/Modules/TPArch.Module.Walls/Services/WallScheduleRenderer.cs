@@ -59,7 +59,8 @@ namespace TPArch.Module.Walls.Services
         }
 
         /// <summary>Tường mang ảo của mọi cửa tự do (10/12) — chỉ cho bảng thống kê CỬA (bảng tường không đếm tường ảo). Cửa tự do không thuộc tầng: bảng lọc theo tầng bỏ qua nó.</summary>
-        public static List<Wall> FreeDoorWalls(Transaction tr, Database db) => FreeDoorEntities.All(tr, db).Select(d => FreeDoors.Carrier(d.Door)).ToList();
+        public static List<Wall> FreeDoorWalls(Transaction tr, Database db) =>
+            FreeDoorEntities.All(tr, db).Where(d => FreeDoors.IsPlan(d.Door)).Select(d => FreeDoors.Carrier(d.Door)).ToList(); // mặt đứng / mặt cắt kéo ra chỉ là hình (14/12)
 
         /// <summary>Tường + tường mang ảo của cửa tự do (bảng thống kê cửa).</summary>
         public static IEnumerable<Wall> WithFreeDoors(Transaction tr, Database db, IEnumerable<Wall> walls) => walls.Concat(FreeDoorWalls(tr, db));

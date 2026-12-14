@@ -207,9 +207,9 @@ namespace TPArch.Module.Walls.Services
                     }
 
                     RebuildRegions(space, level);
-                    if (GroupBlockSpaces.IsGroup(_tr, space))
+                    if (space != SymbolUtilityServices.GetBlockModelSpaceId(_db))
                     {
-                        GroupBlockSpaces.RefreshReferences(_tr, space); // vùng trong block nhóm (ADR-0022): bản chèn vẽ lại ngay
+                        GroupBlockSpaces.RefreshChain(_tr, space); // vùng trong block nhóm (ADR-0022) / block người dùng (14/12): bản chèn vẽ lại ngay (layout: bỏ qua)
                     }
                 }
 
@@ -1088,7 +1088,7 @@ namespace TPArch.Module.Walls.Services
 
                 OpeningLocalSymbol local = OpeningObjects.ToLocal(symbol, anchor.Value.Point, anchor.Value.Angle);
                 local.DashScale = DashScale(wall.LevelId);
-                ObjectId definitionId = EnsureOpeningBlock(OpeningObjects.BlockName(code, local), local, wall);
+                ObjectId definitionId = EnsureOpeningBlock(OpeningObjects.BlockName(code, local), local, wall, opening.Id);
                 if (existing != null && existing.TryGetValue(opening.Id, out BlockReference? old)
                     && KeepDoor(old, definitionId, anchor.Value.Point, anchor.Value.Angle, OpeningObjects.AttributeValues(opening, code)))
                 {
@@ -1187,13 +1187,30 @@ namespace TPArch.Module.Walls.Services
             wall.OpeningRefs[opening.Id] = doorId.Handle.Value;
         }
 
-        /// <summary>Định nghĩa block cửa theo hình cục bộ (cùng tên = cùng hình → dùng lại). Nét trên layer 0 (theo layer của block cửa).</summary>
-        private ObjectId EnsureOpeningBlock(string name, OpeningLocalSymbol local, Wall wall)
+        /// <summary>Định nghĩa block cửa đã xét thông tin đọc ngược BEDIT trong giao dịch này.</summary>
+        private HashSet<ObjectId>? _doorInfoChecked;
+
+        /// <summary>
+        /// Định nghĩa block cửa theo hình cục bộ (cùng tên = cùng hình → dùng lại). Nét trên layer 0 (theo layer của block cửa). Ký hiệu nét (không phải block thư viện) → ghi khung mẫu
+        /// mặt bằng + vân tay nội dung (<see cref="DoorBlockRecords"/>, 14/12): người dùng sửa block bằng BEDIT → đóng lại thì nét mới thành mẫu mặt bằng của mã <paramref name="openingId"/>.
+        /// </summary>
+        private ObjectId EnsureOpeningBlock(string name, OpeningLocalSymbol local, Wall wall, string openingId)
         {
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             ObjectId found = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, name); // tên theo mã dự án (27/11)
             if (!found.IsNull)
             {
+                if (local.PlanFrame != null && local.Block is null && (_doorInfoChecked ??= new HashSet<ObjectId>()).Add(found))
+                {
+                    var record = (BlockTableRecord)_tr.GetObject(found, OpenMode.ForRead);
+                    if (DoorBlockRecords.Read(_tr, record) is null)
+                    {
+                        // Block vẽ trước bản này: ghi khung + vân tay một lần (từ giờ BEDIT đọc lại được). Nội dung hiện có coi là gốc.
+                        record.UpgradeOpen();
+                        DoorBlockRecords.Write(_tr, record, DoorBlockInfo.ForSymbol(openingId, local.PlanFrame, local.PlanShift));
+                    }
+                }
+
                 return found;
             }
 
@@ -1278,6 +1295,12 @@ namespace TPArch.Module.Walls.Services
                 AddToBlock(attribute);
             }
 
+            if (!drewBlock && local.PlanFrame != null)
+            {
+                DoorBlockRecords.Write(_tr, block, DoorBlockInfo.ForSymbol(openingId, local.PlanFrame, local.PlanShift)); // vân tay nội dung VỪA vẽ — khác sau này = có người sửa
+                (_doorInfoChecked ??= new HashSet<ObjectId>()).Add(blockId);
+            }
+
             return blockId;
         }
 
@@ -1287,24 +1310,56 @@ namespace TPArch.Module.Walls.Services
         private HashSet<ObjectId>? _freeDoorGroups;
 
         /// <summary>
+        /// Định nghĩa block của cửa tự do: mặt bằng → block ký hiệu <c>TPA_CUA_&lt;mã&gt;_&lt;băm&gt;</c> (dựng trên tường ảo, như cửa trên tường); mặt đứng / mặt cắt kéo ra từ ô mẫu (14/12)
+        /// → CÙNG block mẫu <c>&lt;Mã&gt;_CUA_&lt;mã&gt;_MD/MC</c> với hình triển khai / bảng cửa (<see cref="DoorViewBlocks"/>). Không dựng được → Null + cảnh báo.
+        /// </summary>
+        public ObjectId FreeDoorBlock(FreeDoor door)
+        {
+            WallOpening opening = (door ?? throw new ArgumentNullException(nameof(door))).Opening;
+            string code = DoorTypeRules.Find(DoorTypes(), opening.TypeId)?.Code ?? opening.Name;
+            string view = FreeDoors.ViewOf(door);
+            if (view != DoorViewKind.Plan)
+            {
+                DoorSample? sample = opening.Style?.Sample(view);
+                if (sample is null || sample.Width <= 1)
+                {
+                    Warnings.Add($"Cửa {code}: chưa có mẫu {(view == DoorViewKind.Section ? "mặt cắt" : "mặt đứng")} — giữ hình cũ.");
+                    return ObjectId.Null;
+                }
+
+                var request = new DoorViewBlockRequest { Code = code, View = view, Sample = sample, Width = opening.Width, Height = opening.Height, OpeningId = opening.Id };
+                ObjectId viewBlock = DoorViewBlocks.Ensure(_tr, _db, request);
+                Warnings.AddRange(request.Warnings);
+                return viewBlock;
+            }
+
+            OpeningLocalSymbol? local = FreeDoors.LocalSymbol(door, doorTypeId => _settings.FindDoorType(doorTypeId)?.Symbol ?? DoorSymbol.Guess(doorTypeId));
+            if (local is null)
+            {
+                Warnings.Add($"Cửa tự do {opening.Name}: thông số không hợp lệ — giữ hình cũ.");
+                return ObjectId.Null;
+            }
+
+            local.DashScale = DashScale(null);
+            return EnsureOpeningBlock(OpeningObjects.BlockName(code, local), local, FreeDoors.Carrier(door), opening.Id);
+        }
+
+        /// <summary>
         /// Vẽ / vẽ lại CỬA TỰ DO (10/12 — spec normalize "Cửa tự do"): block <c>TPA_CUA_&lt;mã&gt;_&lt;băm&gt;</c> như cửa trên tường (cùng ký hiệu, cùng thuộc tính, layer cửa, vân tay)
         /// dựng trên tường ảo của Core <see cref="FreeDoors"/>; mang dữ liệu <see cref="FreeDoor"/>. Có bản chèn cũ → GIỮ nguyên chỗ / góc / lật người dùng đặt, chỉ thay định nghĩa +
         /// thuộc tính khi hình đổi (không đổi thì không đụng). Mới → chèn ở <paramref name="at"/>, góc <paramref name="angle"/>. Trả id bản chèn (Null = thông số hỏng, không vẽ).
         /// </summary>
-        public ObjectId RenderFreeDoor(ObjectId spaceId, FreeDoor door, BlockReference? existing, Vector2 at, double angle)
+        public ObjectId RenderFreeDoor(ObjectId spaceId, FreeDoor door, BlockReference? existing, Vector2 at, double angle, bool mirrored = false)
         {
             _freeDoorGroups ??= new HashSet<ObjectId>();
-            OpeningLocalSymbol? local = FreeDoors.LocalSymbol(door, doorTypeId => _settings.FindDoorType(doorTypeId)?.Symbol ?? DoorSymbol.Guess(doorTypeId));
-            if (local is null)
+            ObjectId definitionId = FreeDoorBlock(door);
+            if (definitionId.IsNull)
             {
-                Warnings.Add($"Cửa tự do {door.Opening.Name}: thông số không hợp lệ — giữ hình cũ.");
                 return existing?.ObjectId ?? ObjectId.Null;
             }
 
             WallOpening opening = door.Opening;
             string code = DoorTypeRules.Find(DoorTypes(), opening.TypeId)?.Code ?? opening.Name;
-            local.DashScale = DashScale(null);
-            ObjectId definitionId = EnsureOpeningBlock(OpeningObjects.BlockName(code, local), local, FreeDoors.Carrier(door));
             Dictionary<string, string> values = OpeningObjects.AttributeValues(opening, code);
             BlockReference reference;
             if (existing != null && !existing.IsErased)
@@ -1318,7 +1373,7 @@ namespace TPArch.Module.Walls.Services
             else
             {
                 var space = (BlockTableRecord)_tr.GetObject(spaceId, OpenMode.ForWrite);
-                reference = new BlockReference(at.ToPoint3d(), definitionId) { Rotation = angle };
+                reference = new BlockReference(at.ToPoint3d(), definitionId) { Rotation = angle, ScaleFactors = new Scale3d(mirrored ? -1 : 1, 1, 1) }; // mirrored: cửa mới lật như MIRROR (kéo từ ô mẫu, phím L)
                 reference.SetDatabaseDefaults(_db);
                 reference.LayerId = Layer(LayerIds.Door);
                 _tr.AppendTo(space, reference);
@@ -1366,9 +1421,9 @@ namespace TPArch.Module.Walls.Services
             }
 
             ObjectId owner = reference.OwnerId;
-            if (owner != SymbolUtilityServices.GetBlockModelSpaceId(_db) && _freeDoorGroups.Add(owner) && GroupBlockSpaces.IsGroup(_tr, owner))
+            if (owner != SymbolUtilityServices.GetBlockModelSpaceId(_db) && _freeDoorGroups.Add(owner))
             {
-                GroupBlockSpaces.RefreshReferences(_tr, owner); // cửa tự do trong block nhóm: bản chèn vẽ lại ngay (một lần mỗi block — vẽ lại lúc commit)
+                GroupBlockSpaces.RefreshChain(_tr, owner); // cửa tự do trong block nhóm / block người dùng: bản chèn vẽ lại ngay (một lần mỗi block — vẽ lại lúc commit)
             }
 
             return reference.ObjectId;

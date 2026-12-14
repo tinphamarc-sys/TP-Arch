@@ -25,6 +25,9 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Nút mở bảng / lệnh chung (⚙ lanh tô). Tham số = tên lệnh TPA_….</summary>
         public event EventHandler<string>? CommandRequested;
 
+        /// <summary>Cửa xref: nhấn giữ ô mẫu kéo ra bản vẽ (14/12 — spec walls/door-views.md "Kéo cửa từ mọi nơi"). Tham số = mặt ("mb" / "md" / "mc").</summary>
+        public event EventHandler<string>? DragRequested;
+
         internal void Load(PartnerOpeningState state) =>
             LoadState(DoorPanelState.From(state ?? new PartnerOpeningState(), state?.Xref == true ? DoorPanelSource.Xref : DoorPanelSource.Partner));
 
@@ -70,6 +73,8 @@ namespace TPArch.Module.Project.ViewModels
         }
 
         protected override void OnLibraryPicked(string modelId) => LibraryPicked?.Invoke(this, modelId);
+
+        protected override void OnDragOut(string view) => DragRequested?.Invoke(this, view);
 
         protected override void OnConstruction(string text) => Raise(new PartnerOpeningPatch { Construction = text, BuildCode = Code });
 

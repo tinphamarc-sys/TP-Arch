@@ -31,6 +31,14 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "thickness", Order = 3)]
         public double Thickness { get; set; }
 
+        /// <summary>
+        /// Mặt của cửa kéo ra từ ô mẫu trên mini panel (14/12 — spec walls/door-views.md "Kéo cửa từ ô mẫu"): rỗng = cửa MẶT BẰNG (block ký hiệu như cửa trên tường — đếm vào Tag /
+        /// bảng cửa); <see cref="DoorViewKind.Elevation"/> / <see cref="DoorViewKind.Section"/> = bản chèn block mẫu mặt đứng / mặt cắt của mã (chỉ là hình — không đếm là một cửa).
+        /// Dữ liệu cũ không có trường này = mặt bằng.
+        /// </summary>
+        [DataMember(Name = "view", Order = 4, EmitDefaultValue = false)]
+        public string View { get; set; } = string.Empty;
+
         public static FreeDoor CreateNew(WallOpening opening, double thickness) => new FreeDoor
         {
             Id = Guid.NewGuid().ToString("D"),
@@ -46,6 +54,7 @@ namespace TPArch.Core.Walls
         {
             Id ??= string.Empty;
             Opening ??= new WallOpening();
+            View ??= string.Empty;
         }
 
         private void SetDefaults()
@@ -53,6 +62,7 @@ namespace TPArch.Core.Walls
             Id = string.Empty;
             Opening = new WallOpening();
             Thickness = FreeDoors.DefaultThickness;
+            View = string.Empty;
         }
     }
 
@@ -73,6 +83,32 @@ namespace TPArch.Core.Walls
 
         /// <summary>Đoạn "tường ảo" thừa hai đầu ô cửa (mm) — ký hiệu không chạm đầu tường.</summary>
         private const double Margin = 50;
+
+        /// <summary>Mặt của cửa tự do (<see cref="FreeDoor.View"/>): rỗng / lạ → mặt bằng.</summary>
+        public static string ViewOf(FreeDoor? door) =>
+            door != null && (door.View == DoorViewKind.Elevation || door.View == DoorViewKind.Section) ? door.View : DoorViewKind.Plan;
+
+        /// <summary>Cửa tự do MẶT BẰNG — đếm là một cửa (Tag cửa, bảng thống kê, xref ở file tổng); mặt đứng / mặt cắt kéo ra chỉ là hình.</summary>
+        public static bool IsPlan(FreeDoor? door) => door != null && ViewOf(door) == DoorViewKind.Plan;
+
+        /// <summary>
+        /// Cửa kéo ra từ ô mẫu <paramref name="view"/> của cửa <paramref name="source"/> (14/12): CÙNG thông số (kiểu / mã, rộng, cao, bậu, bản lề, phía mở, mẫu 3 mặt) — vẫn là cửa của
+        /// mã đó, Đồng bộ theo kiểu như cửa gốc; mã ô cửa MỚI (không trùng cửa gốc); bề dày khung = bề dày tường của cửa gốc. Chỗ / góc do người đặt chọn.
+        /// </summary>
+        public static FreeDoor DragCopy(WallOpening source, double thickness, string? view)
+        {
+            if (source is null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+
+            WallOpening opening = source.Clone();
+            opening.Id = Guid.NewGuid().ToString("D");
+            opening.Station = 0;
+            FreeDoor door = FreeDoor.CreateNew(opening, thickness > 1 ? thickness : DefaultThickness);
+            door.View = view == DoorViewKind.Elevation || view == DoorViewKind.Section ? view! : string.Empty;
+            return door;
+        }
 
         /// <summary>
         /// Tường mang ảo (chỉ trong bộ nhớ, KHÔNG vẽ, không lưu): trục dọc ô cửa qua gốc (0, 0), hướng X, tim = giữa bề dày, cửa ở giữa → ký hiệu / mẫu dựng bằng ĐÚNG bộ dựng hình

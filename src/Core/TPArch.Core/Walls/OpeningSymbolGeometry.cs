@@ -80,6 +80,15 @@ namespace TPArch.Core.Walls
 
         /// <summary>Khác null khi cửa dùng block tự vẽ: lớp vẽ chèn block thay cho Lines / Arcs (Lines / Arcs = hình dự phòng).</summary>
         public BlockPlacement? Block { get; set; }
+
+        /// <summary>
+        /// Khung mẫu mặt bằng của ô cửa (toạ độ bản vẽ — gốc = góc bản lề trên mặt tường phía mở, X dọc ô cửa, Y ra phía mở; 14/12): đọc ngược nét trong block cửa sửa bằng BEDIT thành
+        /// mẫu mặt bằng của mã (<see cref="DoorSamples.FromPlanBlock"/>). Null = lỗ trống / block thư viện (không đọc ngược).
+        /// </summary>
+        public DoorPlanFrame? PlanFrame { get; set; }
+
+        /// <summary>Khoảng cả hình đã lùi vào tường khi vẽ (mm — <see cref="DoorSamples.PlanShift"/> của mẫu, hoặc chỗ dời tay của ký hiệu tham số).</summary>
+        public double PlanShift { get; set; }
     }
 
     /// <summary>Vẽ ký hiệu cửa trên mặt bằng theo kiểu + chi tiết (spec opening.md mục "Vẽ", door-library.md).</summary>
@@ -113,6 +122,12 @@ namespace TPArch.Core.Walls
             {
                 AddSample(result, frame, segment, t0, t1, leftFace, rightFace, opening, style, sample);
                 return result;
+            }
+
+            if (symbol != DoorSymbol.Hole && !style.HasBlock)
+            {
+                result.PlanFrame = PlanFrameOf(frame, segment, t0, t1, leftFace, rightFace, opening); // ký hiệu tham số: sửa BEDIT → thành mẫu (14/12)
+                result.PlanShift = opening.Depth ?? 0;
             }
 
             // Ký hiệu tham số / block tự vẽ choán đủ bề dày tường (khuôn hai má) → nút vị trí không dời được; người dùng DỜI TAY (WallOpening.Depth, 10/12) → cả ký hiệu dời theo.
@@ -200,11 +215,10 @@ namespace TPArch.Core.Walls
         private static void AddSample(OpeningSymbol result, WallPathFrame frame, int segment, double t0, double t1, double leftFace, double rightFace, WallOpening opening,
             OpeningStyle style, DoorSample sample)
         {
-            bool hingeAtStart = opening.Hinge != OpeningHinge.End;
-            bool toLeft = opening.Swing != OpeningSwing.Right;
-            var place = new DoorPlanFrame(frame.PointAt(segment, hingeAtStart ? t0 : t1, toLeft ? leftFace : rightFace), frame.Direction(segment) * (hingeAtStart ? 1 : -1),
-                frame.Normal(segment) * (toLeft ? 1 : -1), t1 - t0, leftFace - rightFace);
+            DoorPlanFrame place = PlanFrameOf(frame, segment, t0, t1, leftFace, rightFace, opening);
             double flip = place.Mirrored ? -1 : 1;
+            result.PlanFrame = place;
+            result.PlanShift = DoorSamples.PlanShift(DoorSamples.Fit(sample, place.Width, 0), place.Thickness, style.DepthPlacement, opening.Depth);
             foreach (DoorSampleShape shape in DoorSamples.PlanShapes(sample, place, style.DepthPlacement, opening.Depth).Where(x => !x.IsHatch))
             {
                 foreach (List<BulgePoint> loop in shape.Points())
@@ -240,6 +254,20 @@ namespace TPArch.Core.Walls
                     }
                 }
             }
+        }
+
+        /// <summary>Khung mẫu mặt bằng của ô cửa (gốc = góc bản lề trên mặt tường phía mở, X dọc ô cửa về má kia, Y ra phía mở) — toạ độ bản vẽ.</summary>
+        public static DoorPlanFrame PlanFrameOf(WallPathFrame frame, int segment, double t0, double t1, double leftFace, double rightFace, WallOpening opening)
+        {
+            if (frame is null || opening is null)
+            {
+                throw new ArgumentNullException(frame is null ? nameof(frame) : nameof(opening));
+            }
+
+            bool hingeAtStart = opening.Hinge != OpeningHinge.End;
+            bool toLeft = opening.Swing != OpeningSwing.Right;
+            return new DoorPlanFrame(frame.PointAt(segment, hingeAtStart ? t0 : t1, toLeft ? leftFace : rightFace), frame.Direction(segment) * (hingeAtStart ? 1 : -1),
+                frame.Normal(segment) * (toLeft ? 1 : -1), t1 - t0, leftFace - rightFace);
         }
 
         /// <summary>Vị trí chèn block theo quy ước (xem <see cref="BlockPlacement"/>).</summary>

@@ -61,6 +61,12 @@ namespace TPArch.Core.Abstractions
         /// <summary>Cửa tool từ block cửa đối tác trên tường đã chuẩn hóa (module Tường) — tab Triển khai › Mặt bằng xref gửi (spec project/xref-normalize.md X3).</summary>
         public const string XrefDoors = "TPA_XREF_DOORS";
 
+        /// <summary>Kéo ô mẫu MB / MĐ / MC trên mini panel cửa ra bản vẽ → cửa cùng mã (module Tường) — panel cửa xref ở file tổng gửi (14/12).</summary>
+        public const string DoorDrag = "TPA_DOOR_DRAG";
+
+        /// <summary>Ghi các sửa cửa làm trên file tổng vào file xref rồi tải lại (module Công trình — nút Cập nhật xref; module Tường gợi ý sau khi kiểu cửa nối với xref đổi, 14/12).</summary>
+        public const string XrefUpdate = "TPA_XREF_UPDATE";
+
         /// <summary>Nét thấy chuẩn từ nét đối tác (bệ cửa sổ, lan can… — pick mẫu + pick thêm; module Tường) — tab Triển khai › Mặt bằng xref gửi (chốt 01/12).</summary>
         public const string XrefSeen = "TPA_XREF_SEEN";
 

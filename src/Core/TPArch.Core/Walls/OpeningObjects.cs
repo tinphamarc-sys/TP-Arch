@@ -71,6 +71,12 @@ namespace TPArch.Core.Walls
 
         /// <summary>Block model thư viện (nếu có), đã quy về toạ độ cục bộ.</summary>
         public BlockPlacement? Block { get; set; }
+
+        /// <summary>Khung mẫu mặt bằng (<see cref="OpeningSymbol.PlanFrame"/>) trong toạ độ cục bộ của block — ghi vào định nghĩa block để đọc ngược sửa BEDIT (14/12).</summary>
+        public DoorPlanFrame? PlanFrame { get; set; }
+
+        /// <summary><see cref="OpeningSymbol.PlanShift"/>.</summary>
+        public double PlanShift { get; set; }
     }
 
     /// <summary>
@@ -132,6 +138,12 @@ namespace TPArch.Core.Walls
             {
                 BlockPlacement b = symbol.Block;
                 local.Block = new BlockPlacement(b.Name, L(b.Origin), b.Rotation - angle, b.Scale, b.Mirror);
+            }
+
+            if (symbol.PlanFrame is DoorPlanFrame f)
+            {
+                local.PlanFrame = new DoorPlanFrame(L(f.Origin), Rotate(f.X, -angle), Rotate(f.Y, -angle), f.Width, f.Thickness);
+                local.PlanShift = symbol.PlanShift;
             }
 
             return local;

@@ -44,7 +44,7 @@ namespace TPArch.Module.Project.Commands
                 var skipped = new List<string>();
                 foreach ((ObjectId id, string name, DoorBlockInfo info, List<DoorSampleShape> shapes) in edits)
                 {
-                    DoorSample? sample = DoorSamples.FromBlock(info.View, info.Mirror ? DoorSamples.MirrorAboutY(shapes) : shapes, info.Width, info.Height, info.Shift); // block lật sẵn (mẫu có chữ) → lật trả
+                    DoorSample? sample = DoorSamples.FromBlockInfo(info, shapes); // block lật sẵn (mẫu có chữ) → lật trả; block ký hiệu mặt bằng → qua khung mẫu (14/12)
                     string what = DoorSamplePicker.Label(info.View);
                     if (sample is null)
                     {
@@ -67,7 +67,7 @@ namespace TPArch.Module.Project.Commands
 
                         read.Add($"{xrefDoor.State.Code} {what}");
                     }
-                    else if (DoorSampleWriters.Write(db, info.OpeningId, info.View, sample) is string label)
+                    else if (DoorSampleWriters.Write(db, info.OpeningId, info.View, sample, id) is string label)
                     {
                         toolChanged = true;
                         read.Add($"{label} {what}");

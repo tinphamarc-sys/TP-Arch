@@ -109,6 +109,9 @@ namespace TPArch.Module.Walls
         /// <summary>Nút "Dời cửa" trên mini panel: cửa cần dời (handle tường, id cửa) — TPA_OPENING_EDIT không hỏi bấm chọn nữa.</summary>
         public static (long WallHandle, string OpeningId)? PendingDoorMove { get; set; }
 
+        /// <summary>Ô mẫu vừa kéo ra khỏi mini panel cửa ("mb" / "md" / "mc" — 14/12): lệnh <c>TPA_DOOR_DRAG</c> lấy một lần.</summary>
+        public static string? PendingDoorDrag { get; set; }
+
         /// <summary>Bộ thông số vẽ: kiểu tường đang chọn (vật liệu, dày, hatch, trát) + Vẽ từ / lệch / cao của mini panel.</summary>
         public static WallTemplate CurrentTemplate(ProjectSettings settings)
         {

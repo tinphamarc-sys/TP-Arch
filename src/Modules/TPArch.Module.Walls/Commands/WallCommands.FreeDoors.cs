@@ -3,6 +3,7 @@ using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Geometry;
@@ -68,6 +69,22 @@ namespace TPArch.Module.Walls.Commands
                 DoorTypeRules.ApplyTo(type, opening, 0);
             }
 
+            if ((patch.FlipHinge || patch.FlipSwing) && !FreeDoors.IsPlan(door))
+            {
+                // Hình mặt đứng / mặt cắt kéo ra từ ô mẫu (14/12): lật = MIRROR bản chèn quanh trục đứng qua giữa hình (dữ liệu cửa giữ — hình là block mẫu chung của mã).
+                db.Run(tr =>
+                {
+                    var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite);
+                    Extents3d box = reference.GeometricExtents;
+                    Point3d middle = box.MinPoint + ((box.MaxPoint - box.MinPoint) / 2);
+                    Vector3d up = Vector3d.YAxis.RotateBy(reference.Rotation, Vector3d.ZAxis);
+                    reference.TransformBy(Matrix3d.Mirroring(new Plane(middle, up.CrossProduct(Vector3d.ZAxis)))); // như MIRROR: đối xứng qua mặt phẳng đứng (Line3d = xoay 180° trong 3D → úp mặt)
+                    TPArch.Cad.AutoCAD.Interop.Fingerprints.Stamp(tr, reference, OpeningObjects.BimId(door.Opening), TPArch.Core.Interop.BimKinds.Door); // tool vừa lật — không coi là sửa tay
+                });
+                ed.SetImpliedSelection(new[] { id });
+                return;
+            }
+
             if (patch.FlipHinge)
             {
                 opening.Hinge = opening.Hinge == OpeningHinge.Start ? OpeningHinge.End : OpeningHinge.Start;
@@ -108,7 +125,7 @@ namespace TPArch.Module.Walls.Commands
         private static int UpdateFreeDoors(Transaction tr, Database db, WallRenderer renderer, IReadOnlyCollection<DoorType> changed, ObjectId skip = default)
         {
             int count = 0;
-            foreach ((ObjectId id, FreeDoor door) in FreeDoorEntities.All(tr, db))
+            foreach ((ObjectId id, FreeDoor door) in FreeDoorEntities.All(tr, db).Concat(NestedDoors.BlockFreeDoors(tr, db))) // + block thường (14/12)
             {
                 DoorType? type = id == skip ? null : changed.FirstOrDefault(t => t.Id == door.Opening.TypeId); // skip: cửa tự do đang sửa — người gọi tự vẽ
                 if (type is null || !DoorTypeRules.ApplyTo(type, door.Opening, 0))

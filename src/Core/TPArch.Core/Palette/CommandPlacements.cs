@@ -260,6 +260,7 @@ namespace TPArch.Core.Palette
             ["TPA_ROOM_UPDATE"] = Panel + " phòng (⟳ Cập nhật theo tường) / " + Header + " (⟳)",
             ["TPA_OPENING_QUICKEDIT"] = Panel + " cửa",
             ["TPA_OPENING_SAMPLE"] = Panel + " cửa (mẫu 3 mặt)",
+            ["TPA_DOOR_DRAG"] = Panel + " cửa (nhấn giữ kéo ô mẫu ra bản vẽ)",
             ["TPA_DOOR_SAMPLE"] = Panel + " cửa (ô mẫu)",
             ["TPA_SEEN_EDIT"] = Panel + " nét thấy",
             ["TPA_COLUMN_QUICKEDIT"] = Panel + " cột",

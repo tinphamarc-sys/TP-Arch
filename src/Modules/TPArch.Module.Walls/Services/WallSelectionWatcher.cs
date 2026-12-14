@@ -291,6 +291,29 @@ namespace TPArch.Module.Walls.Services
                         return;
                     }
 
+                    // Cửa nằm trong block (14/12 — "lấy cửa từ bất cứ chỗ nào"): panel đang mở cho cửa trong block mà vùng chọn vẫn như lúc mở → giữ; bấm bản chèn block mà con trỏ
+                    // trên một cửa bên trong → panel của cửa đó.
+                    if (_session.IsEditingOpening && _session.OpeningPin is long[] pin && ReferenceEquals(_session.OpeningOwner, doc) && pin.Length > 0
+                        && NestedDoors.Selection(doc.Editor).SequenceEqual(pin))
+                    {
+                        return;
+                    }
+
+                    if (SelectedNestedDoor(doc, _lastPoint) is NestedDoorHit nested)
+                    {
+                        if (!_session.IsEditingOpening || _session.OpeningId != nested.Opening.Id || !ReferenceEquals(_session.OpeningOwner, doc))
+                        {
+                            NestedDoors.Show(doc, nested, NestedDoors.Selection(doc.Editor));
+                        }
+                        else
+                        {
+                            _session.PinOpening(NestedDoors.Selection(doc.Editor));
+                            WallsRuntime.DoorPanel?.ShowEdit(nested.Opening, nested.Wall);
+                        }
+
+                        return;
+                    }
+
                     EndDoorEdit(doc);
 
                     // Nét thấy chuẩn hóa từ đối tác (01/12): chọn toàn nét thấy → mini panel Loại nét.
@@ -415,6 +438,55 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
+        /// <summary>
+        /// Đúng MỘT bản chèn block thường (không xref, không phải block cửa / hình triển khai — bản chèn có thẻ nguồn do module Công trình xét) đang chọn và con trỏ lúc bấm nằm trên một
+        /// cửa tool bên trong → cửa đó. Chỉ đọc; chỉ mở dữ liệu bản chèn có khung bao chứa con trỏ (mục 33).
+        /// </summary>
+        private static NestedDoorHit? SelectedNestedDoor(Document doc, Point3d? cursor)
+        {
+            if (!cursor.HasValue)
+            {
+                return null;
+            }
+
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count != 1)
+            {
+                return null;
+            }
+
+            ObjectId id = selection.Value.GetObjectIds()[0];
+            if (!id.ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(BlockReference))))
+            {
+                return null;
+            }
+
+            double reach = 20;
+            try
+            {
+                reach = Convert.ToDouble(AcApp.GetSystemVariable("VIEWSIZE"), System.Globalization.CultureInfo.InvariantCulture) / 100;
+            }
+            catch (System.Exception)
+            {
+                // Không đọc được khung nhìn: sai số mặc định.
+            }
+
+            using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
+            {
+                NestedDoorHit? hit = null;
+                if (tr.GetObject(id, OpenMode.ForRead) is BlockReference insert)
+                {
+                    using (ResultBuffer? tag = insert.GetXDataForApplication(TPArch.Core.Project.DeployTag.App))
+                    {
+                        hit = tag is null ? NestedDoors.At(tr, insert, cursor.Value, reach) : null;
+                    }
+                }
+
+                tr.Commit();
+                return hit;
+            }
+        }
+
         /// <summary>Nhớ vị trí con trỏ (WCS) để biết lúc bấm chọn, con trỏ đang trên cửa hay trên thân tường.</summary>
         private void OnPointMonitor(object sender, PointMonitorEventArgs e)
         {
@@ -429,7 +501,7 @@ namespace TPArch.Module.Walls.Services
         }
 
         /// <summary>Cửa dưới điểm (WCS): điểm chiếu nằm trong bề rộng ô cửa và không xa thân tường quá bề rộng cửa (vùng cánh mở).</summary>
-        private static WallOpening? OpeningAt(Wall wall, Point3d point)
+        internal static WallOpening? OpeningAt(Wall wall, Point3d point)
         {
             if (wall.Openings.Count == 0)
             {

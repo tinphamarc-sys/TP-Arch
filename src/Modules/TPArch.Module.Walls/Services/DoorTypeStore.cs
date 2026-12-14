@@ -134,8 +134,33 @@ namespace TPArch.Module.Walls.Services
             return DoorTypeRules.Defaults(settings);
         }
 
-        public static void Write(Transaction tr, Database db, IEnumerable<DoorType> types) =>
-            EnvelopeStore.WriteNamed(tr, db, DoorTypeStorage.Key, DoorTypeStorage.Serializer.Wrap(new DoorTypeSet { Types = types.ToList() }));
+        /// <summary>
+        /// Ghi bộ kiểu cửa. <paramref name="linkXref"/> (mặc định): kiểu đổi mà xref có cửa cùng kiểu → ghi chờ Đồng bộ cho xref (nối mã hai chiều — 14/12, <see cref="XrefTypeLinks"/>);
+        /// false khi kiểu vừa lấy THEO xref. Có ghi chờ → gợi ý Cập nhật xref.
+        /// </summary>
+        public static void Write(Transaction tr, Database db, IEnumerable<DoorType> types, bool linkXref = true)
+        {
+            List<DoorType> list = types.ToList();
+            List<DoorType>? before = linkXref ? XrefTypeLinks.Stored(tr, db) : null;
+            EnvelopeStore.WriteNamed(tr, db, DoorTypeStorage.Key, DoorTypeStorage.Serializer.Wrap(new DoorTypeSet { Types = list }));
+            if (before is null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (XrefTypeLinks.Record(tr, db, before, list) > 0)
+                {
+                    TPArch.UI.Feedback.Toasts.Show(TPArch.Core.Feedback.NoticeKind.Info, "Cửa cùng mã trong xref đổi theo — bấm Cập nhật xref để ghi vào file xref", "xref.link",
+                        "Cập nhật xref", TpaCommandNames.XrefUpdate);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                WallsRuntime.Logger?.Error("Ghi chờ sửa kiểu cửa cho xref.", ex); // không chặn việc sửa kiểu ở file tổng
+            }
+        }
 
         public void Dispose()
         {

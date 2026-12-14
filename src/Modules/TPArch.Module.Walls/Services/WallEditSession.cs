@@ -90,6 +90,18 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Mô tả cửa đang sửa, vd. "Cửa đi 900×2200".</summary>
         public string OpeningCaption { get; private set; } = string.Empty;
 
+        /// <summary>
+        /// Cửa đang sửa nằm TRONG block (block tầng đã đóng, block đối tác, hình triển khai trỏ về cửa trong block — 14/12 "lấy cửa từ bất cứ chỗ nào"): không chọn thẳng được block cửa
+        /// → mini panel giữ theo vùng chọn lúc mở (<see cref="OpeningPin"/>); sửa vẫn ghi thẳng mô hình trong block.
+        /// </summary>
+        public bool OpeningNested => OpeningPin != null;
+
+        /// <summary>Handle các đối tượng đang chọn lúc mở panel cửa trong block (bản chèn block / nét hình triển khai); null = cửa chọn thẳng.</summary>
+        public long[]? OpeningPin { get; private set; }
+
+        /// <summary>Cửa vừa mở (<see cref="BeginOpeningEdit"/>) nằm trong block: giữ panel khi vùng chọn vẫn là <paramref name="selection"/>.</summary>
+        public void PinOpening(long[] selection) => OpeningPin = selection ?? Array.Empty<long>();
+
         private const string LastOpeningKey = "doors.last";
 
         /// <summary>Thông số chọn lần cuối ở bảng "Thông tin cửa" (để lần sau mở bảng thấy lại) — nhớ trên máy (nguyên tắc 22).</summary>
@@ -116,6 +128,7 @@ namespace TPArch.Module.Walls.Services
             OpeningId = openingId ?? throw new ArgumentNullException(nameof(openingId));
             LoadedOpening = (loaded ?? throw new ArgumentNullException(nameof(loaded))).Clone();
             OpeningCaption = caption ?? string.Empty;
+            OpeningPin = null;
             OpeningEditStarted?.Invoke(this, EventArgs.Empty);
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -133,6 +146,7 @@ namespace TPArch.Module.Walls.Services
             OpeningId = null;
             LoadedOpening = null;
             OpeningCaption = string.Empty;
+            OpeningPin = null;
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
 

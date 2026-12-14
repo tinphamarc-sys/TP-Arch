@@ -645,7 +645,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                         {
                             solids.Add(new List<SectionSolid> { SectionSolids.FromSlab(SlabStorage.Serializer.Unwrap(envelope)) });
                         }
-                        else if (FreeDoorStorage.IsFreeDoor(envelope) && entity is BlockReference free)
+                        else if (FreeDoorStorage.IsFreeDoor(envelope) && entity is BlockReference free && FreeDoors.IsPlan(FreeDoorStorage.Serializer.Unwrap(envelope)))
                         {
                             // Cửa tự do (10/12): tường mang ảo theo bản chèn — mã = mã cửa + handle trong xref (FreeDoors.InstanceId), như file xref tự đọc.
                             freeDoors.Add(FreeDoorEntities.PlacedWall(free, FreeDoorStorage.Serializer.Unwrap(envelope)));
