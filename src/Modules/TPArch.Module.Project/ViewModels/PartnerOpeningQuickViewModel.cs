@@ -74,6 +74,8 @@ namespace TPArch.Module.Project.ViewModels
 
         protected override void OnLibraryPicked(string modelId) => LibraryPicked?.Invoke(this, modelId);
 
+        protected override void OnOpenLibrary() => CommandRequested?.Invoke(this, TPArch.Core.Abstractions.TpaCommandNames.DoorLibrary);
+
         protected override void OnDragOut(string view) => DragRequested?.Invoke(this, view);
 
         protected override void OnConstruction(string text) => Raise(new PartnerOpeningPatch { Construction = text, BuildCode = Code });

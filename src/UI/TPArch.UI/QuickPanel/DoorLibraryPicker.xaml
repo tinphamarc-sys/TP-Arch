@@ -1,0 +1,103 @@
+<Window x:Class="TPArch.UI.QuickPanel.DoorLibraryPicker"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:TPArch.UI.Controls"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        ShowInTaskbar="False" ShowActivated="False" SizeToContent="WidthAndHeight" Left="-10000" Top="-10000"
+        Title="TP-Arch">
+  <!--
+    Ô chọn nhanh thư viện cửa (spec walls/door-folder-library.md câu 4, 9): hiện CẠNH mini panel cửa, không lấy focus. Nhóm ▾ + lưới hình demo, bấm hình = chọn luôn;
+    icon Thư viện mở cửa sổ đầy đủ. Chế độ Lưu: tên + nhóm + nút Lưu. DataContext = DoorLibraryPickerModel.
+  -->
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Tile" TargetType="Button" BasedOn="{StaticResource Tpa.Button}">
+        <Setter Property="Width" Value="86" />
+        <Setter Property="Height" Value="96" />
+        <Setter Property="Margin" Value="0,0,6,6" />
+        <Setter Property="Padding" Value="3" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+      </Style>
+    </ResourceDictionary>
+  </Window.Resources>
+
+  <Border Margin="14" Width="316" Background="{DynamicResource Tpa.Background}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="10">
+    <Border.Effect>
+      <DropShadowEffect BlurRadius="22" ShadowDepth="6" Direction="270" Opacity="0.45" Color="Black" />
+    </Border.Effect>
+    <StackPanel Margin="10,8,10,10">
+      <!-- Đầu: tên phần · Thư viện · đóng -->
+      <DockPanel Margin="0,0,0,8">
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding CloseCommand}" Focusable="False" ToolTip="Đóng (Esc)">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Close}" />
+        </Button>
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding OpenLibraryCommand}" Focusable="False" ToolTip="Mở thư viện cửa"
+                Margin="0,0,4,0">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Library}" />
+        </Button>
+        <TextBlock Text="{Binding Title}" Style="{StaticResource Tpa.Text.Section}" VerticalAlignment="Center" />
+      </DockPanel>
+
+      <!-- Chọn: nhóm ▾ + lưới hình -->
+      <StackPanel Visibility="{Binding IsBrowse, Converter={StaticResource BoolToVisibility}}">
+        <ComboBox Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" Focusable="False"
+                  ToolTip="Nhóm" Margin="0,0,0,8" />
+        <ScrollViewer MaxHeight="324" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibility}}">
+          <ItemsControl ItemsSource="{Binding Items}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Style="{StaticResource Tile}" ToolTip="{Binding Tip}"
+                        Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" Style="{StaticResource Tpa.Text.Muted}" TextTrimming="CharacterEllipsis"
+                               HorizontalAlignment="Center" Margin="0,3,0,0" />
+                    <Border Background="{DynamicResource Tpa.Preview.Background}" CornerRadius="{StaticResource Tpa.Radius.Sm}" Padding="3">
+                      <Grid>
+                        <c:DoorSamplePreview Sample="{Binding Preview}" />
+                        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Door}" Stroke="{DynamicResource Tpa.Preview.Dim}"
+                              Visibility="{Binding NoPreview, Converter={StaticResource BoolToVisibility}}" />
+                      </Grid>
+                    </Border>
+                  </DockPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <c:EmptyState Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" Margin="0,10,0,10" Icon="{StaticResource Tpa.Icon.Library}"
+                      Title="{Binding EmptyText}" PrimaryText="Thư viện" PrimaryCommand="{Binding OpenLibraryCommand}" />
+      </StackPanel>
+
+      <!-- Lưu: tên + nhóm -->
+      <StackPanel Visibility="{Binding IsSave, Converter={StaticResource BoolToVisibility}}">
+        <DockPanel Margin="0,0,0,6">
+          <TextBlock Text="Tên" Style="{StaticResource Tpa.Panel.Label}" Width="52" />
+          <TextBox x:Name="NameBox" Style="{StaticResource Tpa.TextBox}" Text="{Binding SaveName, UpdateSourceTrigger=PropertyChanged}" KeyDown="OnNameKey" />
+        </DockPanel>
+        <DockPanel Margin="0,0,0,8">
+          <TextBlock Text="Nhóm" Style="{StaticResource Tpa.Panel.Label}" Width="52" />
+          <ComboBox Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding SaveGroups}" SelectedItem="{Binding SaveGroup}" Focusable="False" />
+        </DockPanel>
+        <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding SaveCommand}" HorizontalAlignment="Right" Focusable="False">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Save}" />
+            <TextBlock Text="Lưu" Margin="6,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+
+      <TextBlock Text="{Binding Hint}" Style="{StaticResource Tpa.Text.Muted}" Margin="0,6,0,0" TextWrapping="Wrap" />
+    </StackPanel>
+  </Border>
+</Window>

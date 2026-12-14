@@ -134,7 +134,7 @@ namespace TPArch.UI.QuickPanel
         private double? _handDepth;
         private bool? _jambCoat;
         private DoorTypeItem? _selectedType;
-        private DoorLibraryEntry? _libraryModel;
+        private IDoorLibraryService? _library;
 
         protected DoorPanelModel()
         {
@@ -158,7 +158,8 @@ namespace TPArch.UI.QuickPanel
             LintelCommand = Action(DoorPanelAction.LintelSettings);
             ReplaceCommand = Action(DoorPanelAction.Replace);
             OpenSourceCommand = Action(DoorPanelAction.Source);
-            SaveToLibraryCommand = new RelayCommand(() => OnAction(DoorPanelAction.Save), () => CanSaveSample);
+            SaveToLibraryCommand = new RelayCommand(OpenSave, () => CanSaveSample);
+            BrowseSetsCommand = new RelayCommand(BrowseSets);
         }
 
         // ------------------------------------------------------------------ nguồn / chế độ
@@ -431,21 +432,31 @@ namespace TPArch.UI.QuickPanel
 
         // ------------------------------------------------------------------ mẫu 3 mặt · thư viện
 
-        public ObservableCollection<DoorLibraryEntry> LibraryModels { get; } = new ObservableCollection<DoorLibraryEntry>();
-
-        public DoorLibraryEntry? SelectedLibraryModel
+        /// <summary>Thư viện cửa TP_Doors (module Tường đăng ký) — host gán; null = ẩn nút Bộ cửa / Lưu.</summary>
+        public IDoorLibraryService? Library
         {
-            get => _libraryModel;
+            get => _library;
             set
             {
-                if (SetProperty(ref _libraryModel, value) && value != null && !Loading)
+                if (SetProperty(ref _library, value))
                 {
-                    OnLibraryPicked(value.Id);
+                    OnPropertyChanged(nameof(HasLibrary));
                 }
             }
         }
 
-        public bool HasLibrary => LibraryModels.Count > 0;
+        public bool HasLibrary => _library != null;
+
+        /// <summary>Nút Bộ cửa (câu 9): ô chọn nhanh phần Bộ cửa cạnh panel → áp 3 mặt.</summary>
+        public ICommand BrowseSetsCommand { get; }
+
+        /// <summary>Tên / nhóm người dùng vừa nhập ở ô Lưu (host đọc khi nhận <see cref="DoorPanelAction.Save"/>).</summary>
+        public string SaveName { get; private set; } = string.Empty;
+
+        public string SaveGroup { get; private set; } = string.Empty;
+
+        /// <summary>Tên gợi ý khi lưu Bộ cửa (mã + cỡ).</summary>
+        protected virtual string SuggestedSaveName => (_code + " " + Width + "×" + Height).Trim();
 
         /// <summary>Có ít nhất một mặt mẫu → lưu được vào thư viện.</summary>
         public bool CanSaveSample => _style.Samples.Count > 0;
@@ -561,29 +572,74 @@ namespace TPArch.UI.QuickPanel
 
         protected bool Loading { get; private set; }
 
-        /// <summary>Nạp thư viện mẫu (không dựng lại danh sách khi không đổi — 11/12 bấm cửa khựng).</summary>
-        public void SetLibrary(IEnumerable<DoorLibraryEntry> models)
+        /// <summary>Ô chọn nhanh phần Bộ cửa (đọc thư mục lúc mở — bấm cửa không đọc thư viện).</summary>
+        private void BrowseSets()
         {
-            Loading = true;
+            if (Loading || !(_library is IDoorLibraryService library))
+            {
+                return;
+            }
+
+            DoorLibraryPickerModel picker;
             try
             {
-                var list = (models ?? Enumerable.Empty<DoorLibraryEntry>()).ToList();
-                if (!LibraryModels.SequenceEqual(list))
-                {
-                    LibraryModels.Clear();
-                    foreach (DoorLibraryEntry model in list)
-                    {
-                        LibraryModels.Add(model);
-                    }
-                }
-
-                SelectedLibraryModel = null;
-                OnPropertyChanged(nameof(HasLibrary));
+                picker = new DoorLibraryPickerModel(DoorLibrarySection.Set, library.Items(DoorLibrarySection.Set), library.Groups(DoorLibrarySection.Set));
             }
-            finally
+            catch (Exception ex) // thư mục thư viện lỗi (Drive mất mạng…) — nút panel không được làm sập AutoCAD
             {
-                Loading = false;
+                TPArch.UI.Feedback.Toasts.Error("Không đọc được thư viện cửa: " + ex.Message, "door.library");
+                return;
             }
+
+            IDisposable? open = null;
+            picker.Chosen = entry =>
+            {
+                open?.Dispose();
+                OnLibraryPicked(entry.Id);
+            };
+            picker.OpenLibrary = () =>
+            {
+                open?.Dispose();
+                OnOpenLibrary();
+            };
+            open = DoorLibraryPicker.Open(picker, IntPtr.Zero);
+        }
+
+        /// <summary>Nút Lưu (câu 9): ô Lưu cạnh panel — tên + nhóm → host lưu 3 mặt thành Bộ cửa mới.</summary>
+        private void OpenSave()
+        {
+            if (Loading || !(_library is IDoorLibraryService library))
+            {
+                return;
+            }
+
+            DoorLibraryPickerModel picker;
+            try
+            {
+                picker = new DoorLibraryPickerModel(DoorLibrarySection.Set, Array.Empty<DoorLibraryEntry>(), library.Groups(DoorLibrarySection.Set))
+                    .ForSave(SuggestedSaveName, library.DefaultGroup(IsWindow));
+            }
+            catch (Exception ex)
+            {
+                TPArch.UI.Feedback.Toasts.Error("Không đọc được thư viện cửa: " + ex.Message, "door.library");
+                return;
+            }
+
+            IDisposable? open = null;
+            picker.Saved = (name, group) =>
+            {
+                open?.Dispose();
+                SaveName = name;
+                SaveGroup = group;
+                OnAction(DoorPanelAction.Save);
+                QuickPanelWindow.FocusDrawing();
+            };
+            picker.OpenLibrary = () =>
+            {
+                open?.Dispose();
+                OnOpenLibrary();
+            };
+            open = DoorLibraryPicker.Open(picker, IntPtr.Zero);
         }
 
         /// <summary>Nạp danh sách kiểu (giữ danh sách khi không đổi) và kiểu đang chọn.</summary>
@@ -654,6 +710,11 @@ namespace TPArch.UI.QuickPanel
         protected abstract void OnLibraryPicked(string modelId);
 
         protected abstract void OnConstruction(string text);
+
+        /// <summary>Mở cửa sổ Thư viện cửa đầy đủ (lệnh TPA_DOORLIB).</summary>
+        protected virtual void OnOpenLibrary()
+        {
+        }
 
         protected virtual void OnTypePicked(string typeId)
         {

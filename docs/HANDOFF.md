@@ -3,6 +3,18 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
+**Mới nhất (15/12): THƯ VIỆN CỬA TP_DOORS** (nhánh `claude/thu-vien-cua`, nền main 11c7598). Người dùng: "nâng cấp thư viện cửa với giao diện tương đồng như mã cửa … 4 phần
+chính của cửa là mặt bằng, mặt đứng, mặt cắt, và bộ cửa … lưu thành thư mục block autocad … TP_Doors do người dùng chọn đường dẫn (google drive) … mặc định là chọn trong thư
+viện này để áp vào minitab cửa / bảng mã cửa, còn pick / quét chọn là chức năng phụ dưới thanh command". Hỏi 9 câu (spec `walls/door-folder-library.md`). Làm: Core
+`DoorFolderLibrary` (+ Section, Record, Cache — 29 test); Walls `DoorLibraryDwg` (.dwg mẫu: XRecord + hình + block, database phụ), `DoorLibraryStore` viết lại (thư mục, quét có
+bộ nhớ đệm, nhóm, chuyển thư viện cũ một lần), cửa sổ Thư viện viết lại (4 thẻ, nhóm, danh sách, hình demo, ghép Bộ cửa từ mẫu rời / quét, đổi đường dẫn); UI ô chọn nhanh
+`DoorLibraryPicker` dùng chung mini panel cửa tool / cửa đối tác (hook `DoorSamplePicker.Library` — dòng lệnh bấm / quét chạy cùng lúc, bấm hình gửi Ctrl+C hủy lời nhắc) và
+bảng Mã cửa (bấm ô mẫu / nút Bộ cửa); panel cửa: ô "Mẫu thư viện" → nút Bộ cửa, Lưu vào thư viện hỏi tên + nhóm. Test 2295, build 2021 + 2025. AI thử AutoCAD 2021 riêng
+(DLL thử ZzDoor): tạo thư mục + chuyển 2 model cũ, ghi / đọc 4 mẫu rời (đọc lại khớp), trùng tên → "(2)", ghép Bộ cửa từ 3 mẫu rời qua VM, nhóm thêm / đổi tên / xóa, chuyển /
+chép / đổi tên / xóa mẫu, quét lại 2–6 ms nhờ bộ nhớ đệm, bảng Mã cửa áp Bộ cửa + mẫu rời → Lưu → cửa đổi, Ctrl+C hủy lời nhắc chọn nét → Pick trả mẫu thư viện; ảnh cửa sổ /
+ô chọn nhanh / bảng Mã cửa. Thử thấy + sửa: icon cửa ngoài nút không có nét (model cũ không hình), ô mẫu rời của Bộ cửa trống chữ. **CHƯA kiểm bằng chuột**: F 1738–1750.
+Còn: TL5 (nhận .dwg chép tay vào thư mục).
+
 **Mới nhất (14/12, khuya, lượt 3): BẢNG MÃ CỬA** (nhánh `claude/quan-ly-ma-cua`, nối tiếp `claude/keo-cua-o-mau` — PR #110 chưa gộp). Người dùng: "tạo nút bên cạnh nút đặt cửa … danh sách
 quản lí các mã cửa đang được sử dụng … biết cửa nào đang sử dụng với số lượng bao nhiêu, có thể xóa, đổi tên … xóa được cửa đang không dùng". Hỏi 5 câu (spec `walls/door-codes.md`):
 nâng cấp bảng Kiểu cửa cũ (nút tab "Mã cửa" + ⚙ panel cùng bảng — ngoại lệ AGENTS 32), đếm File · Block × bản chèn · Xref, xóa mã đang dùng → hỏi chuyển mã / xóa cửa, thêm Nhân
@@ -768,6 +780,9 @@ hình thoi, mẫu tự vẽ; nhánh `claude/room-deploy-v3`, từ `main` sau PR 
    sàn / phòng đi theo lưới, dim góc / bán kính trong trích đoạn.
 
 ## Chờ người dùng thử trong AutoCAD
+
+- **Thư viện cửa TP_Doors** (15/12, nhánh `claude/thu-vien-cua`) — F 1738–1750: thư mục 4 phần, cửa sổ Thư viện mới, ô chọn nhanh cạnh panel cửa / bảng Mã cửa, đổi đường dẫn
+  sang Google Drive. AI đã thử phần dữ liệu + ảnh giao diện; chưa thử bằng chuột thật (focus ô chọn nhanh, Ctrl+C hủy lời nhắc khi bấm thật).
 
 - **Lưới trục chồng nhiều lớp** (23/11, nhánh `claude/jolly-feynman-2xr104`) — F 910–912: Core `GridAxisSync` bỏ bản chép trục đè đúng chỗ (trước đây thành chỗ đặt
   lưới mới tại chỗ cũ), `GridStacking` (không tạo chỗ đặt đè), `GridRenderer.SweepStackedAxes`, ⟳ gộp lưới đã chồng (`GridSync.RemoveStacked`). Spec grid-v2 "Ghi chú lưới

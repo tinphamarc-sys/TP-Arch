@@ -30,6 +30,7 @@ namespace TPArch.Module.Walls.Services
         {
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _viewModel.Changed += OnChanged;
+            _viewModel.Library = new DoorLibraryService(WallsRuntime.Library); // nút Bộ cửa + Lưu: thư viện TP_Doors (spec walls/door-folder-library.md câu 9)
             QuickPanelWindow.AnyShown += OnAnyShown; // bảng nhỏ khác (vd. cột) hiện → ẩn bảng này
             _viewModel.TypesRequested += (sender, args) =>
             {
@@ -172,7 +173,6 @@ namespace TPArch.Module.Walls.Services
             _viewModel.Load(true, Types, opening.TypeId, opening, coated);
             _viewModel.Build.Load(ReadBuild(code)); // ô ▸ Cấu tạo: theo mã cửa (10/12)
             _editing = opening;
-            _viewModel.SetLibrary(new DoorLibraryService(WallsRuntime.Library).SampleModels());
             if (!wasEditing)
             {
                 Show(window);
@@ -223,13 +223,12 @@ namespace TPArch.Module.Walls.Services
             try
             {
                 DoorType? type = DoorTypeRules.Find(Types, opening.TypeId);
-                string name = ((type?.Code ?? opening.Name) + $" {opening.Width:0}×{opening.Height:0}").Trim();
-                string saved = new DoorLibraryService(WallsRuntime.Library).Save(name, _viewModel.CurrentStyle, opening.Width, opening.Height, opening.SillHeight,
-                    TPArch.Core.Components.LintelRules.IsWindowLike(opening));
-                _viewModel.SetLibrary(new DoorLibraryService(WallsRuntime.Library).SampleModels());
-                TPArch.UI.Feedback.Toasts.Success("Đã lưu vào thư viện: " + saved, "door.sample");
+                string name = _viewModel.SaveName.Length > 0 ? _viewModel.SaveName : ((type?.Code ?? opening.Name) + $" {opening.Width:0}×{opening.Height:0}").Trim();
+                string saved = new DoorLibraryService(WallsRuntime.Library).Save(name, _viewModel.SaveGroup, _viewModel.CurrentStyle, opening.Width, opening.Height,
+                    opening.SillHeight, TPArch.Core.Components.LintelRules.IsWindowLike(opening));
+                TPArch.UI.Feedback.Toasts.Success("Đã lưu bộ cửa: " + saved, "door.sample");
             }
-            catch (System.Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            catch (System.Exception ex) // nút panel chạy ngoài lệnh: lỗi nào cũng không được làm sập AutoCAD
             {
                 TPArch.UI.Feedback.Toasts.Error("Chưa lưu được thư viện cửa: " + ex.Message, "door.sample");
             }

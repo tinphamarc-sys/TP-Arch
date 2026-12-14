@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -19,13 +20,54 @@ namespace TPArch.Cad.AutoCAD.Interop
     {
         public static string Label(string view) => view == DoorViewKind.Plan ? "mặt bằng" : view == DoorViewKind.Section ? "mặt cắt" : "mặt đứng";
 
-        public static DoorSample? Pick(Editor ed, string view)
+        /// <summary>
+        /// Ô chọn nhanh thư viện cửa TP_Doors cạnh mini panel (module Tường đăng ký — spec walls/door-folder-library.md câu 4): (mặt, báo mẫu đã chọn) → vật đóng ô.
+        /// Mở cùng lúc với dòng lệnh quét / bấm nét: chọn hình trong ô = hủy lời nhắc chọn trên bản vẽ và dùng mẫu thư viện (bản chép).
+        /// </summary>
+        public static Func<string, Action<DoorSample>, IDisposable?>? Library { get; set; }
+
+        /// <param name="useLibrary">false = chỉ chọn trên bản vẽ (thêm mẫu từ chính cửa sổ Thư viện).</param>
+        public static DoorSample? Pick(Editor ed, string view, bool useLibrary = true)
+        {
+            DoorSample? chosen = null;
+            IDisposable? library = null;
+            try
+            {
+                try
+                {
+                    library = !useLibrary ? null : Library?.Invoke(view, sample =>
+                    {
+                        if (chosen != null)
+                        {
+                            return; // bấm hai lần / nháy đúp: chỉ hủy lời nhắc MỘT lần (Ctrl+C thứ hai sẽ hủy lời nhắc kế tiếp của lệnh)
+                        }
+
+                        chosen = sample;
+                        library?.Dispose(); // đóng ô trước — không nhận thêm lần bấm
+                        ed.Document.SendStringToExecute("\x03", true, false, false); // hủy lời nhắc chọn nét đang chờ → Pick trả mẫu thư viện
+                    });
+                }
+                catch (System.Exception ex)
+                {
+                    library = null; // ô chọn nhanh lỗi (thư mục, cửa sổ) → vẫn chọn trên bản vẽ như cũ
+                    ed.WriteMessage($"\nTP-Arch: không mở được thư viện cửa ({ex.Message}) — bấm / quét nét trên bản vẽ.");
+                }
+
+                return PickOnDrawing(ed, view, () => chosen, () => library?.Dispose());
+            }
+            finally
+            {
+                library?.Dispose();
+            }
+        }
+
+        private static DoorSample? PickOnDrawing(Editor ed, string view, Func<DoorSample?> chosen, Action closeLibrary)
         {
             PromptSelectionResult picked;
             ObjectId[] before = new ObjectId[0]; // vùng chọn sẵn lúc vào lệnh (cửa đang sửa) — trả lại khi thôi quét
             Vector2? hinge = null;
             bool dynamicMode = false; // mặc định quét nét thường (người dùng 30/11); D trên dòng lệnh = lấy block động
-            string plainHint = $"Quét chọn nét mẫu {Label(view)}, Enter xong";
+            string plainHint = $"Bấm / quét nét mẫu {Label(view)}, Enter xong";
             using (CursorHint hint = CursorHint.Show(ed, plainHint)) // chữ nhắc theo con trỏ (30/11)
             {
                 var options = new PromptSelectionOptions();
@@ -42,7 +84,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                     };
                 }
 
-                options.MessageForAdding = $"\nQuét chọn nét mẫu {Label(view)} của cửa" + (view == DoorViewKind.Plan ? " (chữ, dim bỏ qua)" : " (dim bỏ qua)")
+                options.MessageForAdding = $"\nBấm / quét nét mẫu {Label(view)} của cửa" + (view == DoorViewKind.Plan ? " (chữ, dim bỏ qua)" : " (dim bỏ qua)")
                     + (view != DoorViewKind.Plan ? " " + options.Keywords.GetDisplayString(true) : string.Empty);
                 // Lệnh gọi có UsePickSet (giữ cửa đang sửa): bỏ vùng chọn sẵn trước khi quét — không thì GetSelection lấy luôn block cửa đang chọn làm mẫu, không cho quét
                 // (người dùng 11/12: "bấm vào mặt đứng thì tool tự lấy cái cửa mặt bằng đưa vào mặt đứng luôn"). Lệnh tự chọn lại cửa khi xong.
@@ -50,6 +92,13 @@ namespace TPArch.Cad.AutoCAD.Interop
                 before = implied.Status == PromptStatus.OK && implied.Value != null ? implied.Value.GetObjectIds() : new ObjectId[0];
                 ed.SetImpliedSelection(new ObjectId[0]);
                 picked = ed.GetSelection(options);
+                closeLibrary(); // chọn xong trên bản vẽ (hoặc đã chọn trong ô) → đóng ô chọn nhanh trước lời nhắc góc bản lề
+                if (chosen() is DoorSample fromLibrary)
+                {
+                    ed.WriteMessage($"\nTP-Arch: lấy mẫu {Label(view)} từ thư viện cửa.");
+                    return fromLibrary;
+                }
+
                 if (picked.Status != PromptStatus.OK || picked.Value.Count == 0)
                 {
                     Restore(ed, before); // Esc: cửa đang sửa vẫn được chọn như trước

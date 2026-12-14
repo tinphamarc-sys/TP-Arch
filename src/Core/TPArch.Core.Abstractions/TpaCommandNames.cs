@@ -34,6 +34,9 @@ namespace TPArch.Core.Abstractions
         /// <summary>Bảng thiết lập lanh tô (module Cấu kiện) — mở từ "▸ Nâng cao" của mini panel cửa (module Tường, V3 06/12).</summary>
         public const string LintelSettings = "TPA_LINTEL_SETTINGS";
 
+        /// <summary>Cửa sổ Thư viện cửa TP_Doors (module Tường) — mở từ ô chọn nhanh của mini panel cửa (cửa tool vẽ + cửa nền đối tác).</summary>
+        public const string DoorLibrary = "TPA_DOORLIB";
+
         /// <summary>Kiểm tra / tải bản mới của TP-Arch (Host, ADR-0014; nút ⬆ đầu khung, tab Trợ giúp).</summary>
         public const string Update = "TPA_UPDATE";
 

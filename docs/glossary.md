@@ -88,6 +88,10 @@
 | Kéo cửa từ ô mẫu (nhấn giữ hình Mặt bằng / Mặt đứng / Mặt cắt trên mini panel cửa kéo ra) | lệnh `TPA_DOOR_DRAG`, `FreeDoor.View`, `FreeDoorJig` | spec `walls/door-views.md` "Kéo cửa từ ô mẫu" |
 | Kéo cửa từ mọi nơi / cửa trong block / nối mã hai chiều với xref | `NestedDoors`, Cad `DoorDrags`, Core `XrefDoorLinks`, `XrefTypeLinks` | spec `walls/door-views.md` "Kéo cửa từ mọi nơi" |
 | Thư viện mẫu cửa (Lưu / chọn trên mini panel) | `IDoorLibraryService`, `DoorLibraryStore` (model cửa có `Style.Samples`) | spec `walls/door-views.md` |
+| Thư viện cửa TP_Doors, thư mục thư viện | `DoorLibraryStore` (Root, Scan), Core `DoorFolderLibrary` | spec `walls/door-folder-library.md` |
+| Mẫu rời (mặt bằng / mặt đứng / mặt cắt trong thư viện) | `DoorLibraryRecord` Kind mb / md / mc | spec `walls/door-folder-library.md` |
+| Bộ cửa (3 mặt ghép, trong thư viện) | `DoorLibraryRecord` Kind bo + `DoorModel` | spec `walls/door-folder-library.md` câu 2, 6 |
+| Ô chọn nhanh (thư viện cạnh panel) | `TPArch.UI.QuickPanel.DoorLibraryPicker` | spec `walls/door-folder-library.md` câu 4 |
 | Kính / gương (vật liệu) | `ConstructionMaterials.Glass`, `MaterialDefinition.HatchAngle` | `standards/materials.json` |
 | Cửa 3 mặt / mẫu cửa (MB, MD, MC) / Chọn mẫu / dải mép (giãn kiểu STRETCH) | block `<Mã>_CUA_<mã cửa>_MB/MD/MC` (tên gốc `TPA_CUA_…`) | spec `walls/door-views.md` |
 | Mép gờ (C) / phần hở khe LED (từ mép gờ tới tường) / máng | `LedCove.Opening` / `Outer`, `CeilingRules.LedCoves` | spec `project/deploy-components.md` "Khe LED = máng hắt" |

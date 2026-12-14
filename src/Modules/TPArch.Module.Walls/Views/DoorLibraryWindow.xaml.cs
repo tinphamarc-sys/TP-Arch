@@ -1,18 +1,18 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
-using Microsoft.Win32;
+using System.Windows.Interop;
 using TPArch.Module.Walls.ViewModels;
+using TPArch.UI.Controls;
 
 namespace TPArch.Module.Walls.Views
 {
     /// <summary>
-    /// Cửa sổ "Thư viện cửa". Mở bằng Application.ShowModalWindow (từ lệnh) hoặc ShowDialog (từ bảng cửa).
-    /// Đóng khi ViewModel yêu cầu (nút cần thao tác trong bản vẽ / Dùng model); hỏi lưu nếu còn thay đổi.
+    /// Cửa sổ "Thư viện cửa" TP_Doors. Mở bằng Application.ShowModalWindow (từ lệnh) hoặc ShowDialog (từ bảng cửa).
+    /// Đóng khi ViewModel yêu cầu (nút cần thao tác trong bản vẽ / Dùng bộ cửa); hỏi lưu nếu còn thay đổi.
     /// </summary>
     public partial class DoorLibraryWindow : Window
     {
-        private const string Filter = "Thư viện cửa TP-Arch (*.json)|*.json";
         private readonly DoorLibraryViewModel _viewModel;
         private bool _closingByRequest;
 
@@ -36,11 +36,9 @@ namespace TPArch.Module.Walls.Views
                 return;
             }
 
-            MessageBoxResult answer = MessageBox.Show(
-                this, "Thư viện cửa có thay đổi chưa lưu. Lưu lại?", "TP-Arch", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-            if (answer == MessageBoxResult.Cancel || (answer == MessageBoxResult.Yes && !_viewModel.TrySave()))
+            if (!_viewModel.TrySave())
             {
-                e.Cancel = true;
+                e.Cancel = true; // như đổi mẫu / đổi phần: tự lưu; lưu lỗi → giữ bảng, lỗi ở chân bảng
             }
         }
 
@@ -52,31 +50,39 @@ namespace TPArch.Module.Walls.Views
             }
         }
 
-        private void OnImport(object sender, RoutedEventArgs e)
+        /// <summary>Icon thư mục: chọn thư mục thư viện mới (mở sẵn thư mục đang dùng).</summary>
+        private void OnChangeRoot(object sender, RoutedEventArgs e)
         {
-            var dialog = new OpenFileDialog { Filter = Filter, Title = "Nhập thư viện cửa" };
-            if (dialog.ShowDialog(this) == true)
+            string? folder = FolderPicker.Pick(new WindowInteropHelper(this).Handle, _viewModel.RootPath, "Chọn thư mục thư viện cửa (TP_Doors)");
+            if (folder != null)
             {
-                _viewModel.ImportFrom(dialog.FileName);
+                _viewModel.ChangeRoot(folder);
             }
         }
 
-        private void OnExportSelected(object sender, RoutedEventArgs e) => Export(all: false);
-
-        private void OnExportAll(object sender, RoutedEventArgs e) => Export(all: true);
-
-        private void Export(bool all)
+        /// <summary>Xóa nhóm: nhóm có mẫu → hỏi lại (xóa cả file mẫu trong nhóm).</summary>
+        private void OnDeleteGroup(object sender, RoutedEventArgs e)
         {
-            string name = all || _viewModel.Selected is null ? "thu-vien-cua" : _viewModel.Selected.Name;
-            var dialog = new SaveFileDialog
+            if (!_viewModel.CanEditGroup)
             {
-                Filter = Filter,
-                Title = all ? "Xuất toàn bộ thư viện cửa" : "Xuất model đang chọn",
-                FileName = Services.DoorLibraryStore.SafeFileName(name) + ".json",
-            };
-            if (dialog.ShowDialog(this) == true)
+                return;
+            }
+
+            int count = _viewModel.SelectedGroupCount;
+            if (count > 0 && MessageBox.Show(this, $"Xóa nhóm \"{_viewModel.SelectedGroup?.Name}\" cùng {count} mẫu trong nhóm?", "TP-Arch",
+                MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
             {
-                _viewModel.ExportTo(dialog.FileName, all);
+                return;
+            }
+
+            _viewModel.DeleteGroupCommand.Execute(null);
+        }
+
+        private void OnGroupBoxLostFocus(object sender, RoutedEventArgs e)
+        {
+            if (_viewModel.RenameGroupCommand.CanExecute(null))
+            {
+                _viewModel.RenameGroupCommand.Execute(null);
             }
         }
     }

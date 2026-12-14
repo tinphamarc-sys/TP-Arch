@@ -1,70 +1,214 @@
 <Window x:Class="TPArch.Module.Walls.Views.DoorLibraryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
         Title="{Binding Title}"
-        Width="760" Height="600" MinWidth="620" MinHeight="480"
+        Width="920" Height="680" MinWidth="760" MinHeight="500"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResizeWithGrip"
         Background="{DynamicResource Tpa.Background}">
-  <!-- Thư viện model cửa của người dùng. Spec: docs/specs/walls/door-library.md -->
+  <!--
+    Thư viện cửa TP_Doors (spec docs/specs/walls/door-folder-library.md) — bố cục như bảng Mã cửa: trên = 4 phần + thư mục; trái = nhóm + danh sách mẫu (hình demo);
+    phải = mẫu đang chọn (thông số, hình lớn; Bộ cửa ghép 3 mặt từ mẫu rời / quét). Mỗi mẫu một file .dwg.
+  -->
   <Window.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
-      <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+      <Style x:Key="SampleCell" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Tpa.Preview.Background}" />
+        <Setter Property="CornerRadius" Value="{StaticResource Tpa.Radius.Md}" />
+        <Setter Property="Height" Value="120" />
+        <Setter Property="Padding" Value="6" />
+      </Style>
+      <Style x:Key="Num" TargetType="TextBox" BasedOn="{StaticResource Tpa.Field.Box}">
+        <Setter Property="Width" Value="70" />
+        <Setter Property="TextAlignment" Value="Right" />
+      </Style>
+      <!-- Ô chọn mẫu rời cho một mặt của Bộ cửa: hình nhỏ + tên + nhóm -->
+      <DataTemplate x:Key="PartItem">
+        <DockPanel>
+          <Border DockPanel.Dock="Left" Width="34" Height="30" Margin="0,0,6,0" Background="{DynamicResource Tpa.Preview.Background}" CornerRadius="{StaticResource Tpa.Radius.Sm}">
+            <c:DoorSamplePreview Sample="{Binding Preview}" Margin="2" />
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Group}" Style="{StaticResource Tpa.Text.Muted}" />
+          </StackPanel>
+        </DockPanel>
+      </DataTemplate>
     </ResourceDictionary>
   </Window.Resources>
 
-  <Grid Margin="10">
+  <Grid Margin="12">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="250" />
-      <ColumnDefinition Width="10" />
+      <ColumnDefinition Width="320" />
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- Danh sách model -->
-    <DockPanel Grid.Column="0">
-      <UniformGrid DockPanel.Dock="Bottom" Columns="3" Margin="0,6,0,0">
-        <Button Content="Thêm" Style="{StaticResource Tpa.Button.Good}" Command="{Binding AddCommand}" ToolTip="Model mới theo loại cửa đầu tiên trong Cài đặt" />
-        <Button Content="Nhân bản" Style="{StaticResource Tpa.Button}" Command="{Binding DuplicateCommand}" />
-        <Button Content="Xóa" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding DeleteCommand}" />
-      </UniformGrid>
-      <ListBox ItemContainerStyle="{StaticResource Tpa.ListItem}" ItemsSource="{Binding Models}" SelectedItem="{Binding Selected}"
-               Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}"
-               ScrollViewer.HorizontalScrollBarVisibility="Disabled" MouseDoubleClick="OnListDoubleClick">
-        <ListBox.ItemTemplate>
-          <DataTemplate>
-            <DockPanel Margin="2">
-              <Border DockPanel.Dock="Left" Width="72" Height="44" Margin="0,0,6,0" Background="{StaticResource Tpa.Preview.Background}"
-                      BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1">
-                <Image Source="{Binding Preview}" Stretch="Uniform" Margin="2" />
-              </Border>
-              <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextTrimming="CharacterEllipsis" />
-              </StackPanel>
-            </DockPanel>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
+    <!-- Trên: 4 phần + thư mục thư viện -->
+    <DockPanel Grid.ColumnSpan="2" Margin="0,0,0,10">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding OpenFolderCommand}" ToolTip="Mở thư mục trong Explorer" Margin="4,0,0,0">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Goto}" />
+      </Button>
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Click="OnChangeRoot" ToolTip="Đổi thư mục thư viện" Margin="4,0,0,0">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Folder}" />
+      </Button>
+      <TextBlock DockPanel.Dock="Right" Text="{Binding RootPath}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                 MaxWidth="360" ToolTip="{Binding RootPath}" Margin="12,0,0,0" />
+      <Border Style="{StaticResource Tpa.SegmentBar}" HorizontalAlignment="Left" Visibility="{Binding SectionsVisible, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton GroupName="doorLibSection" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsPlan}" Content="{Binding PlanLabel}" MinWidth="104" />
+          <RadioButton GroupName="doorLibSection" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsElevation}" Content="{Binding ElevationLabel}" MinWidth="104" />
+          <RadioButton GroupName="doorLibSection" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsCut}" Content="{Binding CutLabel}" MinWidth="104" />
+          <RadioButton GroupName="doorLibSection" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsSet}" Content="{Binding SetLabel}" MinWidth="104" />
+        </StackPanel>
+      </Border>
     </DockPanel>
 
-    <!-- Sửa model đang chọn -->
-    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" IsEnabled="{Binding HasSelection}">
-      <StackPanel DataContext="{Binding Selected}">
-        <Border Height="170" Background="{StaticResource Tpa.Preview.Background}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" Margin="0,0,0,8">
-          <Image Source="{Binding Preview}" Stretch="Uniform" Margin="8" />
+    <!-- Trái: nhóm + danh sách mẫu -->
+    <Grid Grid.Row="1" Margin="0,0,12,0">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+      <!-- Nhóm -->
+      <DockPanel Margin="0,0,0,4">
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" IsEnabled="{Binding CanEditGroup}" Click="OnDeleteGroup" ToolTip="Xóa nhóm"
+                Margin="4,0,0,0">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+        </Button>
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding AddGroupCommand}" ToolTip="Thêm nhóm">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Add}" />
+        </Button>
+        <TextBlock Text="Nhóm" Style="{StaticResource Tpa.Text.Section}" VerticalAlignment="Center" />
+      </DockPanel>
+      <StackPanel Grid.Row="1" Margin="0,0,0,10">
+        <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="{StaticResource Tpa.Radius.Lg}" Padding="4">
+          <ListBox ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" ItemContainerStyle="{StaticResource Tpa.TypeItem}" MaxHeight="150"
+                   Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Style="{StaticResource Tpa.Text.Muted}" Margin="6,0,4,0" />
+                  <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+        <DockPanel Margin="0,6,0,0" Visibility="{Binding CanEditGroup, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Text="Tên nhóm" Style="{StaticResource Tpa.Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
+          <TextBox x:Name="GroupBox" Style="{StaticResource Tpa.TextBox}" Text="{Binding GroupName, UpdateSourceTrigger=PropertyChanged}" LostFocus="OnGroupBoxLostFocus"
+                   ToolTip="Gõ tên mới rồi Enter">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Enter" Command="{Binding RenameGroupCommand}" />
+            </TextBox.InputBindings>
+          </TextBox>
+        </DockPanel>
+      </StackPanel>
+
+      <!-- Danh sách mẫu -->
+      <DockPanel Grid.Row="2">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+          <Button DockPanel.Dock="Left" Style="{StaticResource Tpa.Button}" Command="{Binding AddCommand}" ToolTip="{Binding AddTip}" Padding="8,2">
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Add}" />
+              <TextBlock Text="Thêm" Margin="4,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button DockPanel.Dock="Left" Style="{StaticResource Tpa.Button}" Command="{Binding PickDoorCommand}" Margin="4,0,0,0" Padding="8,2"
+                  ToolTip="Lấy từ cửa bản vẽ"
+                  Visibility="{Binding IsSet, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Door}" />
+              <TextBlock Text="Từ cửa" Margin="4,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button DockPanel.Dock="Left" Style="{StaticResource Tpa.IconButton}" Command="{Binding DuplicateCommand}" ToolTip="Nhân bản" Margin="4,0,0,0">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Copy}" />
+          </Button>
+          <Button DockPanel.Dock="Left" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" ToolTip="Xóa mẫu (xóa file)" Margin="4,0,0,0">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+          </Button>
+          <Grid Margin="8,0,0,0">
+            <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" ToolTip="Tìm theo tên / ghi chú" />
+            <TextBlock Text="Tìm…" IsHitTestVisible="False" VerticalAlignment="Center" Margin="8,0,0,0">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding Filter}" Value="">
+                      <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </Grid>
+        </DockPanel>
+        <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="{StaticResource Tpa.Radius.Lg}" Padding="4">
+          <Grid>
+            <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" ItemContainerStyle="{StaticResource Tpa.TypeItem}" MouseDoubleClick="OnListDoubleClick"
+                     Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel x:Name="Row">
+                    <Border DockPanel.Dock="Left" Width="52" Height="44" Margin="0,0,8,0" Background="{DynamicResource Tpa.Preview.Background}" CornerRadius="{StaticResource Tpa.Radius.Sm}">
+                      <Grid>
+                        <c:DoorSamplePreview Sample="{Binding Preview}" Margin="3" />
+                        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Door}" Stroke="{DynamicResource Tpa.Preview.Dim}" Visibility="{Binding NoPreview, Converter={StaticResource BoolToVisibility}}" />
+                      </Grid>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Group}" Style="{StaticResource Tpa.Text.Muted}" Margin="6,0,4,0" />
+                        <TextBlock Text="{Binding SizeText}" Style="{StaticResource Tpa.Text.Muted}" />
+                      </DockPanel>
+                    </StackPanel>
+                  </DockPanel>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsReady}" Value="False">
+                      <Setter TargetName="Row" Property="Opacity" Value="0.5" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <c:EmptyState VerticalAlignment="Top" Margin="8,24,8,0" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}"
+                          Icon="{StaticResource Tpa.Icon.Door}" Title="{Binding EmptyText}" PrimaryText="Thêm" PrimaryCommand="{Binding AddCommand}" />
+          </Grid>
+        </Border>
+      </DockPanel>
+    </Grid>
+
+    <c:EmptyState Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Icon="{StaticResource Tpa.Icon.Door}" Title="Chọn một mẫu"
+                  Visibility="{Binding HasNoSelection, Converter={StaticResource BoolToVisibility}}" />
+
+    <!-- Phải: mẫu đang chọn -->
+    <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto" DataContext="{Binding Selected}"
+                  Visibility="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
+      <StackPanel>
+        <!-- File .dwg không có dữ liệu TP-Arch -->
+        <Border Background="{DynamicResource Tpa.WarnSoft}" CornerRadius="{StaticResource Tpa.Radius.Lg}" Padding="10,8" Margin="0,0,0,10" Visibility="{Binding NotReady, Converter={StaticResource BoolToVisibility}}">
+          <DockPanel>
+            <Path DockPanel.Dock="Left" Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Warn}" Stroke="{DynamicResource Tpa.Warn}" Margin="0,0,6,0" />
+            <TextBlock Text="Chưa có dữ liệu TP-Arch — thêm lại bằng nút Thêm" ToolTip="File .dwg chép tay vào thư mục: chèn vào bản vẽ rồi Thêm (quét nét)"
+                       Foreground="{DynamicResource Tpa.Text}" TextWrapping="Wrap" />
+          </DockPanel>
         </Border>
 
-        <Grid>
+        <Grid IsEnabled="{Binding IsReady}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="86" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <Grid.RowDefinitions>
@@ -72,108 +216,230 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
-
-          <TextBlock Grid.Row="0" Text="Tên model:" Style="{StaticResource Tpa.Label}" />
-          <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource Tpa.TextBox}"
-                   Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-
-          <TextBlock Grid.Row="1" Text="Loại cửa:" Style="{StaticResource Tpa.Label}" />
-          <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}"
-                    ItemsSource="{Binding DataContext.DoorTypes, RelativeSource={RelativeSource AncestorType=Window}}"
-                    DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding DoorTypeId}" />
-          <TextBlock Grid.Row="1" Grid.Column="2" Text="Kiểu:" Style="{StaticResource Tpa.Label}" Margin="8,0,4,0" />
-          <ComboBox Grid.Row="1" Grid.Column="3" Style="{StaticResource Tpa.ComboBox}"
-                    ItemsSource="{Binding DataContext.SymbolOptions, RelativeSource={RelativeSource AncestorType=Window}}"
-                    DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Symbol}" />
-
-          <TextBlock Grid.Row="2" Text="Bề rộng B:" Style="{StaticResource Tpa.Label}" />
-          <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Width}" />
-          <TextBlock Grid.Row="2" Grid.Column="2" Text="Cao H:" Style="{StaticResource Tpa.Label}" Margin="8,0,4,0" />
-          <TextBox Grid.Row="2" Grid.Column="3" Style="{StaticResource Tpa.TextBox}" Text="{Binding Height}" />
-
-          <TextBlock Grid.Row="3" Text="Cao độ bậu:" Style="{StaticResource Tpa.Label}" />
-          <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding SillHeight}" />
-          <TextBlock Grid.Row="3" Grid.Column="2" Text="Tên cửa:" Style="{StaticResource Tpa.Label}" Margin="8,0,4,0" />
-          <TextBox Grid.Row="3" Grid.Column="3" Style="{StaticResource Tpa.TextBox}" Text="{Binding OpeningName}"
-                   ToolTip="Số hiệu gợi ý khi đặt, vd. D1 — để trống thì theo ký hiệu loại" />
-
-          <TextBlock Grid.Row="4" Text="Ghi chú:" Style="{StaticResource Tpa.Label}" />
-          <TextBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource Tpa.TextBox}" Text="{Binding Note}" />
+          <TextBlock Grid.Row="0" Text="Tên" Style="{StaticResource Tpa.Field.Label}" />
+          <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.Field.Box}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                   c:FieldError.Message="{Binding NameError}" ToolTip="Tên file trong thư mục" />
+          <c:FieldError Grid.Row="1" Grid.Column="1" Message="{Binding NameError}" />
+          <TextBlock Grid.Row="2" Text="Nhóm" Style="{StaticResource Tpa.Field.Label}" />
+          <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" Width="200" HorizontalAlignment="Left" Margin="0,2"
+                    ItemsSource="{Binding DataContext.GroupNames, RelativeSource={RelativeSource AncestorType=Window}}" SelectedItem="{Binding Group}" ToolTip="Chuyển sang nhóm khác" />
+          <TextBlock Grid.Row="3" Text="Ghi chú" Style="{StaticResource Tpa.Field.Label}" />
+          <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.Field.Box}" Text="{Binding Note, UpdateSourceTrigger=LostFocus}" ToolTip="Vd. Cửa gỗ phòng ngủ, hãng…" />
         </Grid>
 
-        <GroupBox Header="Chi tiết vẽ (mặt bằng)" Foreground="{DynamicResource Tpa.Text}" BorderBrush="{DynamicResource Tpa.Border}"
-                  Margin="0,8,0,0" Padding="6">
-          <StackPanel>
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-              </Grid.ColumnDefinitions>
-              <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-              </Grid.RowDefinitions>
-              <TextBlock Grid.Row="0" Text="Khuôn (mm):" Style="{StaticResource Tpa.Label}" />
-              <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding FrameWidth}"
-                       ToolTip="Bề rộng khuôn ở hai má cửa; 0 = không vẽ khuôn" />
-              <TextBlock Grid.Row="0" Grid.Column="2" Text="Cánh dày:" Style="{StaticResource Tpa.Label}" Margin="8,0,4,0" />
-              <TextBox Grid.Row="0" Grid.Column="3" Style="{StaticResource Tpa.TextBox}" Text="{Binding LeafThickness}"
-                       ToolTip="Bề dày cánh (mm); 0 = cánh là một nét" />
-              <TextBlock Grid.Row="1" Text="Góc mở (°):" Style="{StaticResource Tpa.Label}" />
-              <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding SwingAngle}"
-                       ToolTip="Góc vẽ cánh trên mặt bằng, 15–180" />
-              <TextBlock Grid.Row="1" Grid.Column="2" Text="Cánh bản lề (%):" Style="{StaticResource Tpa.Label}" Margin="8,0,4,0" />
-              <TextBox Grid.Row="1" Grid.Column="3" Style="{StaticResource Tpa.TextBox}" Text="{Binding LeafPercent}"
-                       ToolTip="Cửa 2 cánh: phần bề rộng của cánh phía bản lề (cửa mẹ bồng con), 10–90%; 50 = hai cánh bằng nhau" />
-            </Grid>
-            <TextBlock Text="{Binding BlockText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,6,0,2" />
-            <UniformGrid Columns="3">
-              <Button Content="Gắn block từ nét vẽ…" Style="{StaticResource Tpa.Button.Accent}"
-                      Command="{Binding DataContext.AttachBlockCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                      Visibility="{Binding DataContext.DrawingActionsVisible, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}"
-                      ToolTip="Đóng cửa sổ → chọn nét cửa bạn vẽ → bấm mép bản lề, mép kia, phía mở → lưu thành block của model này" />
-              <Button Content="Gắn block động…" Style="{StaticResource Tpa.Button.Accent}"
-                      Command="{Binding DataContext.AttachDynamicCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                      Visibility="{Binding DataContext.DrawingActionsVisible, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}"
-                      ToolTip="Đóng cửa sổ → bấm một block cửa ĐỘNG đã chèn trong bản vẽ (của bạn / công ty) → tool dò tham số rộng / lật / góc mở → gắn vào model này" />
-              <Button Content="Bỏ block (vẽ tham số)" Style="{StaticResource Tpa.Button}"
-                      Command="{Binding DataContext.RemoveBlockCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-            </UniformGrid>
-          </StackPanel>
-        </GroupBox>
+        <!-- Mẫu rời: hình lớn + số đo -->
+        <StackPanel Visibility="{Binding IsPart, Converter={StaticResource BoolToVisibility}}" Margin="0,10,0,0">
+          <Border Background="{DynamicResource Tpa.Preview.Background}" CornerRadius="{StaticResource Tpa.Radius.Md}" Height="240" Padding="10">
+            <c:DoorSamplePreview Sample="{Binding Preview}" />
+          </Border>
+          <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="{StaticResource Tpa.Radius.Lg}" Padding="10,8" Margin="0,10,0,0">
+            <StackPanel>
+              <TextBlock Text="Số đo khi quét" Style="{StaticResource Tpa.Text.Section}" />
+              <TextBlock Text="{Binding MeasureText}" Style="{StaticResource Tpa.Text.Mono}" TextWrapping="Wrap" Margin="0,4,0,0" />
+              <TextBlock Text="{Binding HatchText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" ToolTip="Hatch giữ khi vẽ" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Bộ cửa: 3 mặt (chọn từ mẫu rời / quét trên bản vẽ) -->
+        <StackPanel Visibility="{Binding IsSet, Converter={StaticResource BoolToVisibility}}" Margin="0,10,0,0" IsEnabled="{Binding IsReady}">
+          <UniformGrid Columns="3">
+            <StackPanel Margin="0,0,6,0">
+              <TextBlock Text="Mặt bằng" Style="{StaticResource Tpa.Text.Muted}" Margin="2,0,0,2" />
+              <Border Style="{StaticResource SampleCell}">
+                <Grid>
+                  <c:DoorSamplePreview Sample="{Binding PlanSample}" />
+                  <TextBlock Text="Ký hiệu tool" Style="{StaticResource Tpa.Text.Muted}" Foreground="{DynamicResource Tpa.Preview.Dim}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                             Visibility="{Binding NoPlanSample, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+              </Border>
+              <DockPanel Margin="0,4,0,0">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" CommandParameter="mb" ToolTip="Bỏ mẫu"
+                        Command="{Binding DataContext.ClearViewCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                  <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+                </Button>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" CommandParameter="mb" ToolTip="Bấm / quét nét trên bản vẽ"
+                        Command="{Binding DataContext.ScanViewCommand, RelativeSource={RelativeSource AncestorType=Window}}" Margin="2,0">
+                  <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Scope}" />
+                </Button>
+                <Grid>
+                  <ComboBox Style="{StaticResource Tpa.ComboBox}" ToolTip="Chọn từ mẫu rời mặt bằng" ItemTemplate="{StaticResource PartItem}"
+                          ItemsSource="{Binding DataContext.PlanParts, RelativeSource={RelativeSource AncestorType=Window}}"
+                          SelectedItem="{Binding DataContext.PlanPart, RelativeSource={RelativeSource AncestorType=Window}}" />
+                  <TextBlock Text="Từ mẫu rời…" Style="{StaticResource Tpa.Text.Muted}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="9,0,24,0" />
+                </Grid>
+              </DockPanel>
+            </StackPanel>
+            <StackPanel Margin="3,0,3,0">
+              <TextBlock Text="Mặt đứng" Style="{StaticResource Tpa.Text.Muted}" Margin="2,0,0,2" />
+              <Border Style="{StaticResource SampleCell}">
+                <Grid>
+                  <c:DoorSamplePreview Sample="{Binding ElevationSample}" />
+                  <TextBlock Text="Chưa có mẫu" Style="{StaticResource Tpa.Text.Muted}" Foreground="{DynamicResource Tpa.Preview.Dim}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                             Visibility="{Binding NoElevationSample, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+              </Border>
+              <DockPanel Margin="0,4,0,0">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" CommandParameter="md" ToolTip="Bỏ mẫu"
+                        Command="{Binding DataContext.ClearViewCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                  <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+                </Button>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" CommandParameter="md" ToolTip="Bấm / quét nét trên bản vẽ"
+                        Command="{Binding DataContext.ScanViewCommand, RelativeSource={RelativeSource AncestorType=Window}}" Margin="2,0">
+                  <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Scope}" />
+                </Button>
+                <Grid>
+                  <ComboBox Style="{StaticResource Tpa.ComboBox}" ToolTip="Chọn từ mẫu rời mặt đứng" ItemTemplate="{StaticResource PartItem}"
+                          ItemsSource="{Binding DataContext.ElevationParts, RelativeSource={RelativeSource AncestorType=Window}}"
+                          SelectedItem="{Binding DataContext.ElevationPart, RelativeSource={RelativeSource AncestorType=Window}}" />
+                  <TextBlock Text="Từ mẫu rời…" Style="{StaticResource Tpa.Text.Muted}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="9,0,24,0" />
+                </Grid>
+              </DockPanel>
+            </StackPanel>
+            <StackPanel Margin="6,0,0,0">
+              <TextBlock Text="Mặt cắt" Style="{StaticResource Tpa.Text.Muted}" Margin="2,0,0,2" />
+              <Border Style="{StaticResource SampleCell}">
+                <Grid>
+                  <c:DoorSamplePreview Sample="{Binding SectionSample}" />
+                  <TextBlock Text="Chưa có mẫu" Style="{StaticResource Tpa.Text.Muted}" Foreground="{DynamicResource Tpa.Preview.Dim}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                             Visibility="{Binding NoSectionSample, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+              </Border>
+              <DockPanel Margin="0,4,0,0">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" CommandParameter="mc" ToolTip="Bỏ mẫu"
+                        Command="{Binding DataContext.ClearViewCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                  <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+                </Button>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" CommandParameter="mc" ToolTip="Bấm / quét nét trên bản vẽ"
+                        Command="{Binding DataContext.ScanViewCommand, RelativeSource={RelativeSource AncestorType=Window}}" Margin="2,0">
+                  <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Scope}" />
+                </Button>
+                <Grid>
+                  <ComboBox Style="{StaticResource Tpa.ComboBox}" ToolTip="Chọn từ mẫu rời mặt cắt" ItemTemplate="{StaticResource PartItem}"
+                          ItemsSource="{Binding DataContext.CutParts, RelativeSource={RelativeSource AncestorType=Window}}"
+                          SelectedItem="{Binding DataContext.CutPart, RelativeSource={RelativeSource AncestorType=Window}}" />
+                  <TextBlock Text="Từ mẫu rời…" Style="{StaticResource Tpa.Text.Muted}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="9,0,24,0" />
+                </Grid>
+              </DockPanel>
+            </StackPanel>
+          </UniformGrid>
+
+          <!-- Thông số cửa của bộ (dùng khi Thay cửa / đặt theo bộ) -->
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="86" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="Loại cửa" Style="{StaticResource Tpa.Field.Label}" />
+            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,2">
+              <ComboBox Style="{StaticResource Tpa.ComboBox}" Width="180" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding DoorTypeId}"
+                        ItemsSource="{Binding DataContext.DoorTypes, RelativeSource={RelativeSource AncestorType=Window}}" />
+              <ComboBox Style="{StaticResource Tpa.ComboBox}" Width="150" Margin="8,0,0,0" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Symbol}"
+                        ItemsSource="{Binding DataContext.SymbolOptions, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="Kiểu ký hiệu" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Text="Kích thước" Style="{StaticResource Tpa.Field.Label}" />
+            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
+              <TextBox Style="{StaticResource Num}" Text="{Binding Width}" ToolTip="Rộng (mm)" />
+              <TextBlock Text="×" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" Margin="6,0" />
+              <TextBox Style="{StaticResource Num}" Text="{Binding Height}" ToolTip="Cao (mm)" />
+              <TextBlock Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
+              <TextBlock Text="Bậu" Style="{StaticResource Tpa.Field.Label}" Margin="16,0,8,0" />
+              <TextBox Style="{StaticResource Num}" Text="{Binding SillHeight}" ToolTip="Cao đáy so với sàn" />
+              <TextBlock Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
+            </StackPanel>
+            <TextBlock Grid.Row="2" Text="Tên cửa" Style="{StaticResource Tpa.Field.Label}" />
+            <TextBox Grid.Row="2" Grid.Column="1" Width="110" HorizontalAlignment="Left" Style="{StaticResource Tpa.Field.Box}" Text="{Binding OpeningName}"
+                     ToolTip="Mã gợi ý khi đặt (vd. D1); trống = theo loại" />
+            <TextBlock Grid.Row="3" Text="Khuôn / cánh" Style="{StaticResource Tpa.Field.Label}" />
+            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal">
+              <TextBox Style="{StaticResource Num}" Text="{Binding FrameWidth}" ToolTip="Bề rộng khuôn (mm)" />
+              <TextBlock Text="·" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" Margin="6,0" />
+              <TextBox Style="{StaticResource Num}" Text="{Binding LeafThickness}" ToolTip="Cánh dày (mm)" />
+              <TextBlock Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
+            </StackPanel>
+            <TextBlock Grid.Row="4" Text="Góc mở" Style="{StaticResource Tpa.Field.Label}" />
+            <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal">
+              <TextBox Style="{StaticResource Num}" Text="{Binding SwingAngle}" ToolTip="Góc mở cánh (15–180°)" />
+              <TextBlock Text="°" Style="{StaticResource Tpa.Field.Unit}" />
+              <TextBlock Text="Cánh bản lề" Style="{StaticResource Tpa.Field.Label}" Margin="16,0,8,0" />
+              <TextBox Style="{StaticResource Num}" Text="{Binding LeafPercent}" ToolTip="Cánh phía bản lề (10–90 %)" />
+              <TextBlock Text="%" Style="{StaticResource Tpa.Field.Unit}" />
+            </StackPanel>
+          </Grid>
+
+          <!-- Block tự vẽ kiểu cũ (vẫn dùng được) -->
+          <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="{StaticResource Tpa.Radius.Lg}" Padding="10,8" Margin="0,10,0,0">
+            <StackPanel>
+              <TextBlock Text="Block" Style="{StaticResource Tpa.Text.Section}" />
+              <TextBlock Text="{Binding BlockText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,6" />
+              <WrapPanel Visibility="{Binding DataContext.DrawingActionsVisible, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
+                <Button Content="Gắn block" Style="{StaticResource Tpa.Button}" Margin="0,0,6,6" ToolTip="Chọn nét vẽ cửa"
+                        Command="{Binding DataContext.AttachBlockCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                <Button Content="Block động" Style="{StaticResource Tpa.Button}" Margin="0,0,6,6" ToolTip="Bấm block động đã chèn"
+                        Command="{Binding DataContext.AttachDynamicCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                <Button Style="{StaticResource Tpa.IconButton}" Margin="0,0,6,6" ToolTip="Bỏ block"
+                        Command="{Binding DataContext.RemoveBlockCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                  <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+                </Button>
+                <Button Content="Cập nhật cửa" Style="{StaticResource Tpa.Button}" Margin="0,0,6,6" ToolTip="Vẽ lại cửa đang dùng bộ"
+                        Command="{Binding DataContext.SyncDrawingCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Vị trí trong tường (mặt bằng rời / bộ cửa) -->
+        <DockPanel Margin="0,10,0,0" Visibility="{Binding HasPlacement, Converter={StaticResource BoolToVisibility}}" IsEnabled="{Binding IsReady}">
+          <TextBlock Text="Trong tường" Style="{StaticResource Tpa.Field.Label}" Width="86" />
+          <Border Style="{StaticResource Tpa.SegmentBar}" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton GroupName="doorLibPlace" Content="Phía mở" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding PlaceOpen}" MinWidth="74"
+                           ToolTip="Mẫu sát mặt tường phía cửa mở" />
+              <RadioButton GroupName="doorLibPlace" Content="Giữa" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding PlaceCenter}" MinWidth="74"
+                           ToolTip="Mẫu giữa bề dày tường" />
+              <RadioButton GroupName="doorLibPlace" Content="Phía kia" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding PlaceOther}" MinWidth="74"
+                           ToolTip="Mẫu sát mặt tường bên kia" />
+            </StackPanel>
+          </Border>
+        </DockPanel>
+
+        <TextBlock Text="{Binding ModifiedText}" Style="{StaticResource Tpa.Text.Muted}" Margin="0,10,0,0" />
       </StackPanel>
     </ScrollViewer>
 
-    <!-- Nút dưới cùng -->
-    <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0">
-      <UniformGrid Columns="3" Visibility="{Binding DrawingActionsVisible, Converter={StaticResource BoolToVisibility}}">
-        <Button Content="Lấy từ cửa trong bản vẽ" Style="{StaticResource Tpa.Button.Warn}" Command="{Binding PickFromDrawingCommand}"
-                ToolTip="Đóng cửa sổ → bấm lên một cửa đã đặt → lưu thông số + chi tiết của cửa đó thành model" />
-        <Button Content="Tạo model từ nét vẽ (block)" Style="{StaticResource Tpa.Button.Warn}" Command="{Binding CreateFromBlockCommand}"
-                ToolTip="Đóng cửa sổ → chọn nét cửa bạn tự vẽ → bấm mép bản lề, mép kia, phía mở → model mới dùng block đó" />
-        <Button Content="Cập nhật cửa trong bản vẽ" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding SyncDrawingCommand}"
-                ToolTip="Lưu rồi vẽ lại mọi cửa đang dùng model này theo chi tiết mới (giữ kích thước, vị trí, hướng mở, tên)" />
-      </UniformGrid>
-      <DockPanel Margin="0,4,0,0">
+    <!-- Chân bảng -->
+    <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Tpa.Dialog.Footer}">
+      <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <Button Content="Dùng model này" Style="{StaticResource Tpa.Button.Good}" Command="{Binding UseCommand}" MinWidth="120"
+          <Button Content="Đóng" Style="{StaticResource Tpa.Dialog.Cancel}" />
+          <Button Content="Lưu" Style="{StaticResource Tpa.Button.Primary}" Command="{Binding SaveCommand}" MinWidth="110"
+                  Visibility="{Binding SaveVisible, Converter={StaticResource BoolToVisibility}}" />
+          <Button Content="Dùng bộ cửa" Style="{StaticResource Tpa.Button.Primary}" Command="{Binding UseCommand}" MinWidth="110" IsDefault="True"
                   Visibility="{Binding UseVisible, Converter={StaticResource BoolToVisibility}}" />
-          <Button Content="Lưu" Style="{StaticResource Tpa.Button.Good}" Command="{Binding SaveCommand}" MinWidth="80" />
-          <Button Content="Đóng" Style="{StaticResource Tpa.Button}" IsCancel="True" MinWidth="80" />
         </StackPanel>
-        <StackPanel Orientation="Horizontal">
-          <Button Content="Nhập…" Style="{StaticResource Tpa.Button}" Click="OnImport" MinWidth="70"
-                  ToolTip="Nhập file .json xuất từ máy khác (block .dwg nằm cùng thư mục được chép theo)" />
-          <Button Content="Xuất model chọn…" Style="{StaticResource Tpa.Button}" Click="OnExportSelected" MinWidth="110" />
-          <Button Content="Xuất tất cả…" Style="{StaticResource Tpa.Button}" Click="OnExportAll" MinWidth="90" />
-        </StackPanel>
+        <Path DockPanel.Dock="Left" Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Error}" Stroke="{DynamicResource Tpa.Danger}" Margin="0,0,6,0"
+              Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
+        <TextBlock Text="{Binding Footer}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding HasError}" Value="True">
+                  <Setter Property="Foreground" Value="{DynamicResource Tpa.Danger}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
       </DockPanel>
-      <TextBlock Text="{Binding Message}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
-      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" />
-    </StackPanel>
+    </Border>
   </Grid>
 </Window>

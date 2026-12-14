@@ -1786,6 +1786,19 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1735 | Chọn D1, bấm icon chép (Nhân bản), Lưu | Thêm mã mới (vd. D3, chép từ D1), số 0 |
 | 1736 | Bấm Dọn (icon chổi), Lưu; rồi PURGE (chỉ xem danh sách) | Mã số 0 bỏ khỏi danh sách (mã có trong block chưa chèn thì giữ); block `…_CUA_…` của mã đã bỏ / tên cũ không còn trong bản vẽ; nút Dọn mờ khi hết mã thừa |
 | 1737 | File tổng gắn xref có mã chỉ có trong xref (file tổng chưa có kiểu đó); mặt bằng đã đóng block tầng có cửa | Mã xref hiện cuối danh sách, mờ, không sửa / xóa được; cửa trong block tầng tính cột File (không phải Block) |
+| 1738 | Tab Vẽ → Thư viện cửa (lần đầu trên máy có thư viện cũ) | Thư mục `Documents\TP_Doors` tự tạo: 1 Mat bang / 2 Mat dung / 3 Mat cat / 4 Bo cua, mỗi phần có Cửa đi / Cửa sổ / Ô trống; model cũ hiện ở thẻ **Bộ cửa** (thông báo "đã chuyển n model cũ"); thư viện cũ vẫn còn nguyên |
+| 1739 | Thẻ **Mặt đứng** → nhóm Cửa đi → **+ Thêm** → bấm một nét / kéo khung quanh hình mặt đứng một cửa trên bản vẽ | Cửa sổ Thư viện ẩn trong lúc chọn rồi hiện lại; mẫu mới có hình demo + "Số đo khi quét"; trong Explorer (icon ⇥) có file `.dwg` mới trong `2 Mat dung\Cửa đi` |
+| 1740 | Như 1739 với thẻ **Mặt bằng** (bấm thêm góc bản lề như quét mẫu trên panel) và **Mặt cắt** | Mỗi thẻ có 1 mẫu, số trên thẻ tăng |
+| 1741 | Mở file `.dwg` vừa tạo bằng AutoCAD (File → Open) | Hình mẫu nằm trong Model kèm tên; INSERT được block `TPA_LIB_…_MD` |
+| 1742 | Thẻ **Bộ cửa** → + Thêm → đặt tên; ở 3 ô Mặt bằng / Mặt đứng / Mặt cắt chọn "Từ mẫu rời…" một mẫu; Lưu | 3 hình hiện trong 3 ô; danh sách có bộ mới với hình nhỏ; ô chọn về chữ "Từ mẫu rời…" (chọn lại được) |
+| 1743 | Trong Bộ cửa: bấm icon ⌖ dưới ô Mặt cắt → quét nét mặt cắt trên bản vẽ | Ô Mặt cắt đổi theo nét vừa quét; Lưu → giữ |
+| 1744 | Nhóm: + thêm "Cửa nhôm", đổi tên (gõ trong ô, Enter), kéo mẫu sang nhóm đó (ô Nhóm bên phải), xóa nhóm trống | Thư mục con trong TP_Doors đổi đúng như vậy |
+| 1745 | Icon thư mục cạnh đường dẫn → chọn một thư mục trong Google Drive | Thư mục mới tự có 4 phần + 3 nhóm; mở AutoCAD lần sau vẫn nhớ đường dẫn. Máy khác chọn cùng thư mục → thấy đủ mẫu |
+| 1746 | Bấm một cửa → mini panel Cửa → bấm ô **Mặt đứng** | Ô chọn nhanh hiện cạnh panel (nhóm ▾ + hình); dòng lệnh đồng thời "Bấm / quét nét mẫu…". Bấm một hình → mẫu áp ngay cho mã cửa, lời nhắc dòng lệnh tự hủy |
+| 1747 | Như 1746 nhưng KHÔNG bấm hình — bấm / quét nét trên bản vẽ | Ô chọn nhanh đóng, mẫu lấy từ nét như trước (Mặt bằng: hỏi tiếp góc bản lề) |
+| 1748 | Mini panel Cửa → nút **Bộ cửa** → bấm một bộ | Cả 3 mặt + vị trí trong tường của mã đổi theo bộ; rộng × cao, bậu giữ nguyên |
+| 1749 | Mini panel Cửa → **Lưu vào thư viện** → gõ tên, chọn nhóm, Enter | Bộ cửa mới trong thẻ Bộ cửa đúng nhóm, có đủ 3 mặt của cửa |
+| 1750 | Nút **Mã cửa** → chọn D1 → bấm ô Mặt đứng (viền cam khi rê chuột) → bấm một hình; nút **Bộ cửa** → bấm một bộ; Lưu | Ô chọn nhanh mở cạnh ô bấm, hình áp vào dòng D1; Lưu → mọi cửa D1 đổi hình. Mở mini panel cửa đối tác (nền đối tác) → bấm ô mẫu cũng ra ô chọn nhanh |
 | 1645 | Mini panel Cửa ▸ Cấu tạo: chọn một mẫu trong danh sách, rồi bấm sang cửa khác | Ô chọn trở lại chữ mờ "Chọn mẫu" (không đè chữ); chữ cấu tạo vào ô bên dưới; chọn lại được cùng mẫu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |

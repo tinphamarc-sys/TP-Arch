@@ -113,7 +113,9 @@ namespace TPArch.Module.Walls.Commands
             model.Style.BlockName = blockName;
             model.Style.BlockBaseWidth = width != null && width.Value > 0 ? width.Value : model.Width > 0 ? model.Width : 900;
             model.Style.Dynamic = map.Clone();
-            WallsRuntime.Library.Save(library);
+            warnings.Clear();
+            WallsRuntime.Library.Save(library, warnings);
+            PrintWarnings(ed, warnings);
             ed.WriteMessage($"\nTP-Arch: model \"{model.Name}\" dùng block động \"{blockName}\" ({map.Describe()}). Quy ước: gốc block = mép ô cửa phía "
                 + "BẢN LỀ trên mặt tường phía cửa MỞ, X dọc ô cửa, Y ra phía mở, tham số rộng kéo về +X (hướng dẫn: docs/user-guide/block-dong-cua.md).");
             return model.Id;
