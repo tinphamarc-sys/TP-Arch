@@ -1865,6 +1865,13 @@ namespace TPArch.Module.Project.Services
             {
                 // Cấu kiện gốc nằm trong block tầng đã đóng, hoặc bấm trúng bản chèn block nhóm / mặt cắt (R5): KHÔNG tự mở / đổi vùng chọn (bản chèn vẫn MOVE / grip được —
                 // mục 29); thông báo có nút → người dùng bấm thì lệnh mở block tầng (nếu cần) rồi chọn sẵn cấu kiện → mini panel của nó (sửa thẳng mô hình).
+                // Cửa tool nằm trong block (tầng đã đóng block, block mặt bằng…) — 14/12 "lấy cửa từ bất cứ chỗ nào": mini panel cửa của chính cửa đó (sửa thẳng mô hình, kéo ô mẫu ra
+                // bản vẽ được), vùng chọn giữ nguyên. Không mở được → thông báo có nút Sửa như cũ.
+                if (!inXref && pickKind == "opening" && pickId.Length > 0 && TPArch.Cad.AutoCAD.Walls.DoorDrags.ShowPanel(doc, pickId))
+                {
+                    return;
+                }
+
                 if (pickKind.Length > 0 && pickId.Length > 0)
                 {
                     Commands.ProjectCommands.PendingPick = (doc, pickKind, pickId);

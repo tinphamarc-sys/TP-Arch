@@ -8,6 +8,7 @@
 
 - Mini panel cửa: nhấn giữ ô hình Mặt bằng / Mặt đứng / Mặt cắt rồi kéo ra bản vẽ → đặt cửa (hoặc hình mặt đứng / mặt cắt) cùng mã, bấm nhiều chỗ, X xoay, L lật.
 - Sửa block cửa mặt bằng bằng BEDIT → mọi cửa cùng mã (trên tường và cửa kéo ra) đổi theo, như block mặt đứng / mặt cắt.
+- Kéo cửa từ mọi nơi: cửa trong block (bấm block chỗ cửa → mini panel Cửa), cửa trên hình triển khai, cửa xref — cùng mã ra cùng một block. Cửa kéo từ xref nối mã hai chiều: sửa kiểu ở file tổng → bấm "Cập nhật xref" là xref đổi theo.
 
 ## 0.4.2 — 2026-12-14
 - **Trục cos** giống lưới trục: nét gạch chấm theo tỷ lệ như nét lưới; ô kéo hai đầu và nét đứt gióng nằm ở mép ngoài ký hiệu cos.

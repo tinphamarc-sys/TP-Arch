@@ -185,7 +185,7 @@
           <Grid Height="88">
             <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="mb"
                     PreviewMouseLeftButtonDown="OnSampleDown" PreviewMouseMove="OnSampleMove" PreviewMouseLeftButtonUp="OnSampleUp" LostMouseCapture="OnSampleLost"
-                    ToolTip="Quét nét mẫu mặt bằng, rồi bấm góc bản lề phía cửa mở&#10;Kéo ra bản vẽ: đặt cửa" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                    ToolTip="{Binding PlanSampleTip}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
               <Grid>
                 <c:DoorSamplePreview Sample="{Binding PlanSample}" Margin="0,0,20,0" />
                 <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -211,7 +211,7 @@
           <Grid Height="88">
             <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="md"
                     PreviewMouseLeftButtonDown="OnSampleDown" PreviewMouseMove="OnSampleMove" PreviewMouseLeftButtonUp="OnSampleUp" LostMouseCapture="OnSampleLost"
-                    ToolTip="Quét nét mẫu mặt đứng (nhìn từ phía cửa mở, bản lề bên trái)&#10;Kéo ra bản vẽ: đặt hình mặt đứng" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                    ToolTip="{Binding ElevationSampleTip}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
               <Grid>
                 <c:DoorSamplePreview Sample="{Binding ElevationSample}" Margin="0,0,20,0" />
                 <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -240,7 +240,7 @@
           <Grid Height="88">
             <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="mc"
                     PreviewMouseLeftButtonDown="OnSampleDown" PreviewMouseMove="OnSampleMove" PreviewMouseLeftButtonUp="OnSampleUp" LostMouseCapture="OnSampleLost"
-                    ToolTip="Quét nét mẫu mặt cắt (bên trái = phía cửa mở)&#10;Kéo ra bản vẽ: đặt hình mặt cắt" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                    ToolTip="{Binding SectionSampleTip}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
               <Grid>
                 <c:DoorSamplePreview Sample="{Binding SectionSample}" Margin="0,0,20,0" />
                 <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"

@@ -228,7 +228,7 @@ namespace TPArch.Module.Walls.Commands
                 FreeDoor? door = db.Run(tr => FreeDoorEntities.Read(tr, id));
                 if (door != null)
                 {
-                    ed.SetImpliedSelection(new[] { id });
+                    SelectDoor(ed, db, id);
                     WallsRuntime.DoorPanel?.ShowEdit(door.Opening);
                 }
 

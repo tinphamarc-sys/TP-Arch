@@ -92,6 +92,12 @@ namespace TPArch.Module.Walls.Services
             _viewModel.MoveRequested += (sender, args) =>
             {
                 WallEditSession session = WallsRuntime.Session;
+                if (session.OpeningNested)
+                {
+                    TPArch.UI.Feedback.Toasts.Info("Cửa nằm trong block — mở block để dời", "door.panel"); // lệnh dời rê trên tường của không gian đang vẽ
+                    return;
+                }
+
                 if (session.IsEditingOpening && !session.OpeningFree && session.OpeningId != null)
                 {
                     WallsRuntime.PendingDoorMove = (session.OpeningWallHandle, session.OpeningId);

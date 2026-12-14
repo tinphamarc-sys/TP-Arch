@@ -3,7 +3,16 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (14/12, khuya): KÉO CỬA TỪ Ô MẪU + BEDIT BLOCK CỬA MẶT BẰNG** (nhánh `claude/keo-cua-o-mau`, nền main 0.4.2). Người dùng: "nhấn giữ vào hình minh họa cửa trên
+**Mới nhất (14/12, khuya, lượt sau): KÉO CỬA TỪ MỌI NƠI** (cùng nhánh `claude/keo-cua-o-mau`, PR #110). Người dùng: "nâng cấp phần đặt cửa có thể lấy cửa từ bất cứ chỗ nào".
+Hỏi 2 câu (spec door-views "Kéo cửa từ mọi nơi"): nguồn = cửa xref chuẩn hóa, cửa trong block, cửa trong file, cửa trên hình triển khai — cùng mã ra MỘT block; cửa kéo từ xref
+thuộc file tổng, nối mã hai chiều. Làm: `NestedDoors` (bấm block chỗ cửa → panel Cửa của cửa trong block, `OpeningPin` giữ panel, Dời tắt; góc theo chuỗi bản chèn); hình triển
+khai bấm cửa → Cad `DoorDrags.ShowPanel` → panel cửa nguồn; panel cửa xref kéo được → `XrefDragSource` + Core `XrefDoorLinks.Resolve` (kiểu cùng mã vào file tổng); file tổng → xref:
+`DoorTypeStore.Write` → `XrefTypeLinks.Record` ghi chờ "cả kiểu" + thông báo "Cập nhật xref". Test 2257, build 2021 + 2025. AI thử AutoCAD 2021 riêng: block xoay 90° chứa
+tường + cửa → bấm thân tường / vùng cánh mở ra panel D1, kéo 2 cửa cùng block, xoay 90°; lật bản lề trên panel sửa cửa trong block; hình mặt đứng kéo ra; file tổng gắn xref → kéo
+mặt bằng 2 cửa + mặt đứng 1 hình, kiểu D1 vào file tổng; sửa Cao 2300 ở file tổng → chờ xref h=2300; sửa cửa xref 2450 → cửa file tổng 2450; ảnh in đúng. Thử thấy + sửa: bấm
+thân tường ngoài khung block ký hiệu không ra cửa (thêm dò theo tường). **CHƯA kiểm bằng chuột**: F 1716–1722 (và F 1706–1715).
+
+**(14/12, khuya): KÉO CỬA TỪ Ô MẪU + BEDIT BLOCK CỬA MẶT BẰNG** (nhánh `claude/keo-cua-o-mau`, nền main 0.4.2). Người dùng: "nhấn giữ vào hình minh họa cửa trên
 minitab có thể kéo được block cửa tự do ra, cửa này vẫn đúng là cửa của mã đó, chọn vào vẫn hiện minitab đồng bộ, khi sửa block cửa này thì các cửa cùng mã sẽ thay đổi theo". Hỏi
 3 câu (spec door-views "Kéo cửa từ ô mẫu"): ô nào ra mặt đó; thả rồi bấm chỗ đặt (X xoay, L lật, nhiều chỗ, Space xong); "sửa block" = BEDIT. Làm: `FreeDoor.View` (md / mc chỉ là hình,
 không đếm — lọc ở `PlacedWall`, xref, bảng cửa); `TPA_DOOR_DRAG` + `FreeDoorJig`; panel nhấn giữ ô mẫu → `DragOut`; md / mc = block mẫu chung của Project qua Cad `DoorViewBlocks`;

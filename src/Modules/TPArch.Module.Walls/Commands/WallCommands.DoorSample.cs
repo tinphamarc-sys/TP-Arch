@@ -189,7 +189,7 @@ namespace TPArch.Module.Walls.Commands
                     WallsRuntime.DoorTypes?.Refresh();
                     ed.WriteMessage($"\nTP-Arch: mẫu cửa{scope} — vẽ lại {updated} cửa.");
                     PrintWarnings(ed, warnings.Concat(renderer.Warnings));
-                    ed.SetImpliedSelection(new[] { freeId });
+                    SelectDoor(ed, db, freeId);
                     WallsRuntime.DoorPanel?.ShowEdit(freeTarget.Opening);
                     return;
                 }

@@ -224,6 +224,33 @@ Hệ quả (AI tự quyết):
   có CHỮ trong mẫu → chữ ngược (chưa dùng block lật sẵn `_L` như hình triển khai). Bản TP-Arch trước 14/12 mở file có hình mặt đứng / mặt cắt kéo ra sẽ coi chúng là cửa mặt
   bằng (trường `view` mới, dữ liệu cũ vẫn đọc đúng). Chỉ kéo ra Model (đang ở không gian giấy → báo). Block MĐ / MC cùng nội dung đã có (hình triển khai tỷ lệ khác) → dùng nguyên.
 
+## Kéo cửa từ mọi nơi (14/12, lượt sau)
+
+Người dùng: "nâng cấp phần đặt cửa có thể lấy cửa từ bất cứ chỗ nào, hiện tại chỉ có thể kéo cửa từ bên trong file xref". Hỏi 2 câu:
+
+1. **Lấy từ đâu** → "cửa đã chuẩn hóa của xref, trong block, cửa chuẩn hóa trong file làm việc bình thường, cửa trên hình triển khai, các cửa này cùng 1 mã thì là 1 block
+   duy nhất được coppy ra, chứ không phải là block khác nhau".
+2. **Kéo cửa xref ra file tổng thì nó thuộc đâu** → "File tổng, nối mã 2 chiều": cửa kéo ra là cửa tự do của FILE TỔNG, mang kiểu cùng mã với cửa xref. Sửa kiểu ở xref
+   → file tổng theo; sửa kiểu ở file tổng → ghi chờ cho xref (bấm "Cập nhật xref" mới ghi vào file xref, như sửa cửa xref từ file tổng).
+
+Hệ quả (AI tự quyết):
+
+- **Cửa trong block** (block người dùng đóng, block nhóm / đối tác — không phải hình triển khai): bấm block ngay chỗ cửa (thân tường quanh ô cửa, ký hiệu, vùng cánh mở) →
+  mini panel Cửa của cửa đó (Core dữ liệu của tường trong block, dò sâu 3 cấp). Sửa trên panel = sửa cửa trong block (tường trong block vẽ lại). Panel giữ khi vùng chọn vẫn là
+  block đó. Nút Dời tắt (báo "mở block để dời"). Kéo ô mẫu ra = cùng block `…_CUA_<mã>_<băm>` với cửa trong block; góc theo bản chèn block (xoay / lật).
+- **Cửa trên hình triển khai** (mặt bằng phòng, mặt cắt): bấm cửa → panel Cửa của cửa NGUỒN trong mô hình (Model hoặc block) — kéo / sửa như bấm cửa gốc. Cửa nguồn nằm trong
+  xref → như cũ (panel cửa xref).
+- **Cửa xref**: panel cửa xref có kéo được (trước chỉ cửa trong file). Lúc kéo: kiểu cùng mã trong file tổng được tạo / cập nhật theo cửa xref (Core
+  `XrefDoorLinks.Resolve`: cùng mã kiểu → kiểu đó, khác → thêm kiểu mang đúng mã kiểu của xref) rồi mới đặt; mọi cửa file tổng cùng kiểu vẽ lại theo. Cửa xref Riêng → kéo ra
+  theo thông số của nó, không đụng kiểu.
+- **Nối 2 chiều**: xref → file tổng dùng đường sẵn có (sửa cửa xref từ file tổng → kiểu + cửa file tổng cùng kiểu đổi, kể cả cửa kéo ra). File tổng → xref: lưu kiểu cửa
+  (`DoorTypeStore.Write`) so kiểu cũ / mới; kiểu đổi mà xref đang dùng → ghi chờ một mục "cả kiểu" cho xref đó (`XrefDoorLinks.RecordTypeChanges`, bảng chờ `TPA_XREF_NORMALIZE`)
+  + thông báo có nút "Cập nhật xref". Trước khi bấm, file tổng đã hiện cửa xref theo số mới (đọc xref áp chờ).
+- Cửa đối tác thô (chưa chuẩn hóa) không kéo được — chuẩn hóa trước.
+
+Giới hạn: cửa trên tường lật bản lề dùng block hình đối xứng (khác băm — như trước; BEDIT vẫn đồng bộ cả mã). Kéo từ cửa xref không tính lật của bản chèn xref (MIRROR xref).
+Cửa trong block không dời được bằng panel (mở block / REFEDIT để dời).
+
 ## Chưa chốt / để sau
 
 - Nút "Mẫu phía kia" (câu 6).

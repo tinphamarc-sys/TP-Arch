@@ -287,6 +287,11 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   panel → `DoorQuickViewModel.DragRequested` → `WallsRuntime.PendingDoorDrag`. Cửa mặt đứng / mặt cắt = `FreeDoor.View` "md" / "mc" (block mẫu của Project qua Cad `DoorViewBlocks`,
   `WallRenderer.FreeDoorBlock`), KHÔNG đếm (lọc `FreeDoors.IsPlan`). Block ký hiệu mặt bằng mang `DoorBlockInfo.Frame` → BEDIT đọc lại; `OpeningSampleWriter` nhận block vừa sửa
   để tìm cửa nguồn thay khi cửa nguồn đã xóa.
+  Kéo từ mọi nơi (14/12, lượt sau): cửa trong block người dùng → `Services/NestedDoors` (`At` dò bấm trong block, `Find` theo mã cửa, `WorldAngle` góc theo chuỗi bản chèn) +
+  `WallSelectionWatcher.SelectedNestedDoor` + `WallEditSession.OpeningPin` (panel giữ khi vùng chọn = block đó; `SelectDoor` chọn lại block, không chọn cửa trong block); Dời tắt.
+  Hình triển khai / panel cửa xref gọi qua Cad `DoorDrags` (`ShowPanel` → `NestedDoors.ShowById`; `RequestXref` / `TakeXref` → `XrefDragSource`, kéo kiểu xref vào file tổng
+  bằng Core `XrefDoorLinks.Resolve`). File tổng → xref: `DoorTypeStore.Write` → `Services/XrefTypeLinks.Record` ghi chờ "cả kiểu" + thông báo nút "Cập nhật xref"
+  (`linkXref: false` khi chính kiểu được lấy từ xref).
 - Chuẩn hóa xref X2 (01/12): `Commands/WallCommands.FromPartnerLines.cs` `TPA_XREF_WALLS` — nét + hatch mẫu → Core `WallTrace` → tường tim, kiểu `WallTypeRules.ForThickness`; xóa nét gốc đã thành tường (`WallTrace.Covered`), giữ phần vùng tự do.
 - Chuẩn hóa xref X3 (01/12): `Commands/WallCommands.FromPartnerDoors.cs` `TPA_XREF_DOORS` — block cửa mẫu (block động → tên gốc; bấm trúng tường → block nhỏ nhất bao chỗ bấm) → Core `Project/XrefDoors` (Locate / BridgeGap / TypeFor) → ô cửa trên tường, kiểu theo sổ mẫu NOD `TPA_XREF_NORMALIZE.doors`, mẫu mặt bằng `DoorSamples.FromPlanFrame`; xóa block gốc.
   Lượt 4 (02/12): mẫu nằm trọn trong tường mà cách mặt → dời sát mặt + `placement` (sát phía mở / giữa / phía kia) ghi vào kiểu (`TypeFor(…, placement)`) để nút Trong tường dời được.

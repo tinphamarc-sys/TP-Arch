@@ -1764,6 +1764,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1713 | BEDIT block `…_CUA_D1_MD` (hình mặt đứng), thêm một nét, BCLOSE lưu | Mọi hình mặt đứng D1 (kéo ra + hình triển khai / bảng cửa) đổi theo; ô Mặt đứng trên panel hiện hình mới |
 | 1714 | Cửa D1 có thông số Riêng (panel gạt Riêng) rồi làm như 1712 | Cửa Riêng giữ hình cũ, cửa Đồng bộ đổi |
 | 1715 | Xóa cửa trên tường đã dùng để kéo ra, rồi BEDIT block mặt bằng / mặt đứng của các cửa còn lại | Vẫn đọc lại được (không báo "không còn cửa nguồn") |
+| 1716 | Đóng BLOCK một đoạn tường có cửa D1 (BLOCK, chọn tường + cửa), chèn block xoay 90°. Bấm block ngay chỗ cửa (thân tường cạnh ô cửa hoặc vùng cánh mở) | Mini panel Cửa D1 hiện (không phải panel block thường); bấm chỗ khác của block xa cửa → không hiện panel cửa |
+| 1717 | Như 1716: nhấn giữ ô Mặt bằng kéo ra, bấm 2 chỗ, Space | 2 cửa D1 cùng hình với cửa trong block (LIST: cùng tên block `…_CUA_D1_…`), xoay theo block (90°) |
+| 1718 | Như 1716: trên panel bấm lật bản lề / đổi Cao | Cửa TRONG block đổi; panel vẫn mở; nút Dời → thông báo "Cửa nằm trong block — mở block để dời" |
+| 1719 | Bấm một cửa trên mặt bằng phòng / mặt cắt triển khai (cửa gốc nằm trong file) | Mini panel Cửa của cửa gốc; kéo ô Mặt bằng ra → cùng block cửa gốc |
+| 1720 | File tổng gắn xref có cửa D1 đã chuẩn hóa: bấm cửa xref, nhấn giữ ô Mặt bằng kéo ra, bấm 2 chỗ | 2 cửa D1 trong file tổng; tab Kiểu cửa của file tổng có D1 (cùng Rộng / Cao như xref) |
+| 1721 | Như 1720: chọn cửa vừa kéo ra (Đồng bộ), đổi Cao 2300 | Mọi cửa D1 file tổng đổi; thông báo có nút "Cập nhật xref"; bấm cửa xref → panel hiện Cao 2300; bấm "Cập nhật xref" → mở file xref thấy D1 cao 2300 |
+| 1722 | Như 1720: bấm cửa xref, đổi Cao 2450 trên panel cửa xref | Cửa D1 kéo ra trong file tổng (mặt bằng + mặt đứng) đổi theo 2450 |
 | 1645 | Mini panel Cửa ▸ Cấu tạo: chọn một mẫu trong danh sách, rồi bấm sang cửa khác | Ô chọn trở lại chữ mờ "Chọn mẫu" (không đè chữ); chữ cấu tạo vào ô bên dưới; chọn lại được cùng mẫu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
