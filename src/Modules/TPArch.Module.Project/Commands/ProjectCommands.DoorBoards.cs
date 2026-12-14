@@ -6,6 +6,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
@@ -48,6 +49,7 @@ namespace TPArch.Module.Project.Commands
                 double reach = PickReach();
                 List<DoorTagService.Door> doors = new List<DoorTagService.Door>();
                 List<DoorBoardDoor> data = new List<DoorBoardDoor>();
+                string scaleNote = string.Empty;
                 var timer = new RedrawTimer(); // đo cả lệnh kể cả Commit (AGENTS mục 33); thời gian rê chuột đặt bảng không tính
                 doc.ReadOnly(tr =>
                 {
@@ -61,6 +63,11 @@ namespace TPArch.Module.Project.Commands
                         {
                             data.Add(one);
                         }
+                    }
+
+                    if (data.Count == 0)
+                    {
+                        scaleNote = XrefModelRules.ScaleNote(XrefModels.Scaled(tr, db)); // 14/12: xref lệch tỷ lệ → nói rõ
                     }
 
                     return 0;
@@ -77,8 +84,10 @@ namespace TPArch.Module.Project.Commands
 
                 if (data.Count == 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: vùng quét không có cửa — quét qua cửa tool vẽ hoặc cửa xref đã chuẩn hóa.");
-                    Toasts.Info("Vùng quét không có cửa", "door.board");
+                    ed.WriteMessage(scaleNote.Length > 0
+                        ? "\nTP-Arch: vùng quét không có cửa đọc được — " + scaleNote + "."
+                        : "\nTP-Arch: vùng quét không có cửa — quét qua cửa tool vẽ hoặc cửa xref đã chuẩn hóa.");
+                    Toasts.Info(scaleNote.Length > 0 ? "Xref chèn lệch tỷ lệ" : "Vùng quét không có cửa", "door.board");
                     return;
                 }
 

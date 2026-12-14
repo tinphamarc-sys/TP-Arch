@@ -57,6 +57,7 @@ namespace TPArch.Module.Project.Commands
                 DoorTagLook look = new DoorTagLook();
                 List<DoorTagService.Door> doors = new List<DoorTagService.Door>();
                 List<Wall> context = new List<Wall>();
+                string scaleNote = string.Empty;
                 var timer = new RedrawTimer(); // đo cả lệnh kể cả Commit (AGENTS mục 33); thời gian rê chuột đặt ký hiệu không tính
                 doc.ReadOnly(tr =>
                 {
@@ -66,6 +67,11 @@ namespace TPArch.Module.Project.Commands
                     HashSet<string> tagged = DoorTagService.TaggedDoors(tr, db);
                     already = doors.Count(d => tagged.Contains(d.Id));
                     doors = doors.Where(d => !tagged.Contains(d.Id)).ToList();
+                    if (doors.Count == 0 && already == 0)
+                    {
+                        scaleNote = XrefModelRules.ScaleNote(XrefModels.Scaled(tr, db)); // 14/12: xref lệch tỷ lệ (đơn vị) → nói rõ thay vì chỉ "không có cửa"
+                    }
+
                     return 0;
                 });
 
@@ -80,9 +86,11 @@ namespace TPArch.Module.Project.Commands
 
                 if (doors.Count == 0)
                 {
-                    string text = already > 0 ? "các cửa đã có ký hiệu — bấm ký hiệu để chỉnh" : "vùng quét không có cửa — quét qua cửa tool vẽ hoặc cửa xref đã chuẩn hóa";
+                    string text = already > 0 ? "các cửa đã có ký hiệu — bấm ký hiệu để chỉnh"
+                        : scaleNote.Length > 0 ? "vùng quét không có cửa đọc được — " + scaleNote
+                        : "vùng quét không có cửa — quét qua cửa tool vẽ hoặc cửa xref đã chuẩn hóa";
                     ed.WriteMessage("\nTP-Arch: " + text + ".");
-                    Toasts.Info(already > 0 ? "Các cửa đã có ký hiệu" : "Vùng quét không có cửa", "door.tag");
+                    Toasts.Info(already > 0 ? "Các cửa đã có ký hiệu" : scaleNote.Length > 0 ? "Xref chèn lệch tỷ lệ" : "Vùng quét không có cửa", "door.tag");
                     return;
                 }
 
@@ -516,15 +524,27 @@ namespace TPArch.Module.Project.Commands
                 }
             }
 
+            // Cửa tool nằm TRONG block (14/12 — người dùng: "tag cửa … không thể quét xuyên qua xref / block"): mặt bằng gốc đã đóng block nhóm (ADR-0022) → quét chỉ chọn được
+            // bản chèn block, tường / cửa bên trong không lọt vào vùng chọn. Khung quét / điểm bấm trên block → tìm trong mọi tường + cửa tự do của mô hình (Model + định nghĩa block
+            // nhóm, toạ độ thật — GroupBlockSpaces), đọc MỘT lần.
+            var boxes = new List<List<TPArch.Core.Geometry.Vector2>>();
+            var blockPicks = new List<TPArch.Core.Geometry.Vector2>();
+
             foreach ((ObjectId id, List<Point3d>? window, Point3d? pick) in picks)
             {
                 List<TPArch.Core.Geometry.Vector2>? box = Box(window);
+                if (box != null && !boxes.Any(b => b.SequenceEqual(box)))
+                {
+                    boxes.Add(box);
+                }
+
                 if (id.IsNull)
                 {
-                    // Khung quét trái → phải (AskDoorSelection): bản chèn xref không nằm trọn trong khung nên không được chọn — vẫn lấy cửa xref có tâm trong khung.
+                    // Khung quét trái → phải (AskDoorSelection): bản chèn xref không nằm trọn trong khung nên không được chọn — vẫn lấy cửa xref có tâm trong khung
+                    // (kể cả xref nằm trong block / lồng xref — ReadDeep).
                     if (box != null)
                     {
-                        models ??= XrefModels.Read(tr, db);
+                        models ??= XrefModels.ReadDeep(tr, db);
                         foreach (XrefModel model in models)
                         {
                             TakeXref(model, box, null, null);
@@ -539,15 +559,29 @@ namespace TPArch.Module.Project.Commands
                     continue;
                 }
 
-                if (entity is BlockReference reference && tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead) is BlockTableRecord record && record.IsFromExternalReference)
+                if (entity is BlockReference reference && tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead) is BlockTableRecord record)
                 {
-                    models ??= XrefModels.Read(tr, db);
-                    foreach (XrefModel model in models.Where(m => m.ReferenceId == id))
+                    bool xref = record.IsFromExternalReference;
+                    bool container = xref || entity.ExtensionDictionary.IsNull || GroupBlockSpaces.Read(tr, record.ObjectId) != null;
+                    if (container)
                     {
-                        TakeXref(model, box, pick, null);
+                        // Bản chèn xref / block thường có thể chứa xref / block nhóm chứa tường: cửa bên trong theo khung quét / điểm bấm.
+                        models ??= XrefModels.ReadDeep(tr, db);
+                        foreach (XrefModel model in models.Where(m => m.ReferenceId == id))
+                        {
+                            TakeXref(model, box, pick, null);
+                        }
+
+                        if (!xref && pick is Point3d at)
+                        {
+                            blockPicks.Add(new TPArch.Core.Geometry.Vector2(at.X, at.Y));
+                        }
                     }
 
-                    continue;
+                    if (xref || entity.ExtensionDictionary.IsNull)
+                    {
+                        continue;
+                    }
                 }
 
                 if (entity.ExtensionDictionary.IsNull)
@@ -568,7 +602,7 @@ namespace TPArch.Module.Project.Commands
                     }
                     else
                     {
-                        models ??= XrefModels.Read(tr, db);
+                        models ??= XrefModels.ReadDeep(tr, db);
                         foreach (XrefModel model in models.Where(m => m.DoorWalls.Any(w => w.Openings.Any(o => o.Id == link.DoorId))))
                         {
                             TakeXref(model, null, null, link.DoorId);
@@ -622,15 +656,58 @@ namespace TPArch.Module.Project.Commands
                 }
             }
 
-            if (toolWalls)
+            // Tường + cửa tự do của mô hình (Model + block nhóm): đọc MỘT lần khi cần (khung quét / bấm trên block / làm ngữ cảnh).
+            List<(Wall Wall, long Handle)>? hostWalls = null;
+            List<(Wall Carrier, long Handle)>? hostFree = null;
+            void ReadHost()
             {
+                if (hostWalls != null)
+                {
+                    return;
+                }
+
+                hostWalls = new List<(Wall, long)>();
+                hostFree = new List<(Wall, long)>();
                 foreach (ObjectId id in GroupBlockSpaces.ModelEntities(tr, db))
                 {
-                    if (tr.GetObject(id, OpenMode.ForRead) is Entity entity && DoorTagService.ReadWall(tr, entity) is Wall wall)
+                    if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || entity.ExtensionDictionary.IsNull)
                     {
-                        context.Add(wall); // tường quanh cửa: biết phía trong / ngoài nhà (luật tag cửa)
+                        continue;
+                    }
+
+                    if (DoorTagService.ReadWall(tr, entity) is Wall wall)
+                    {
+                        hostWalls.Add((wall, entity.Handle.Value));
+                    }
+                    else if (entity is BlockReference && FreeDoorEntities.PlacedWall(tr, entity) is Wall carrier && carrier.Openings.Count == 1)
+                    {
+                        hostFree.Add((carrier, entity.Handle.Value));
                     }
                 }
+            }
+
+            if (boxes.Count > 0 || blockPicks.Count > 0)
+            {
+                ReadHost();
+                foreach ((Wall wall, long handle) in hostWalls!.Concat(hostFree!))
+                {
+                    foreach (WallOpening opening in wall.Openings)
+                    {
+                        bool hit = boxes.Any(b => Inside(b, wall, opening))
+                            || blockPicks.Any(p => XrefDoorEdits.Hit(new[] { wall }, p, reach) is (string Kind, string Id) h && h.Kind == "opening" && h.Id == opening.Id);
+                        if (hit && !seen.Contains(opening.Id))
+                        {
+                            toolWalls = true;
+                            Take(opening.Id, wall, opening, handle, DoorTagService.ToolValues(opening, types));
+                        }
+                    }
+                }
+            }
+
+            if (toolWalls)
+            {
+                ReadHost();
+                context.AddRange(hostWalls!.Select(w => w.Wall)); // tường quanh cửa: biết phía trong / ngoài nhà (luật tag cửa)
             }
 
             return (doors, context);

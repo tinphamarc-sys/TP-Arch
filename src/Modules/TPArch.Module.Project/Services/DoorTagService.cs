@@ -166,7 +166,7 @@ namespace TPArch.Module.Project.Services
                     return opening is null ? null : ToolValues(opening, _types);
                 }
 
-                _models ??= XrefModels.Read(_tr, _db);
+                _models ??= XrefModels.ReadDeep(_tr, _db); // kể cả xref trong block / lồng xref (14/12)
                 if (!(XrefModels.FindOpening(_models, link.DoorId) is (XrefModel _, WallOpening door)))
                 {
                     return null;
@@ -212,7 +212,7 @@ namespace TPArch.Module.Project.Services
                     return Board(toolCode, type, opening.Width, opening.Height, opening.SillHeight, wall.Thickness, opening.Style, type?.Style, Build(toolCode, type));
                 }
 
-                _models ??= XrefModels.Read(_tr, _db);
+                _models ??= XrefModels.ReadDeep(_tr, _db); // kể cả xref trong block / lồng xref (14/12)
                 if (!(XrefModels.FindOpening(_models, doorId) is (XrefModel model, WallOpening door)))
                 {
                     return null;

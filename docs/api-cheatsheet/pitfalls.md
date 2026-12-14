@@ -234,3 +234,10 @@
   `GetObject(ownerId, mode, openErased: true)` + `!owner.IsErased && owner.IsLayout` (mẫu `TPArch.Module.Project.Services.DeployOwners.InLayout`); một đối tượng hỏng không được làm
   hỏng cả lần xét (try/catch từng đối tượng). `-INSERT "*file"` KHÔNG qua block tạm → không tái hiện được; giả Ctrl+V trong script bằng MỘT biểu thức LISP:
   `-INSERT "file"` (thành block) → `EXPLODE (entlast)` → `-PURGE _B "file" _N` (không có lúc rảnh ở giữa). PASTECLIP thật trong AutoCAD thử chạy ngầm không dán được gì.
+- 2026-12-14 — XREF LỒNG XREF: file tổng có xref A, trong A có xref B → bảng block file tổng có block xref "B" (`IsFromExternalReference`), nhưng `GetBlockReferenceIds(true, false)`
+  của "B" trả về bản chèn NẰM TRONG DATABASE CỦA A (`reference.Database != db`, chủ = Model của A — `IsLayout = true`, không phải Model file tổng). Đi tiếp lên: tìm block xref
+  "A" của file tổng có `GetXrefDatabase(false) == reference.Database` (so `UnmanagedObject`), nhân biến đổi các chỗ đặt của "A" với `reference.BlockTransform`. `tr.GetObject` của
+  giao dịch file tổng mở được đối tượng đó (chỉ đọc). Mẫu `TPArch.Cad.AutoCAD.Interop.XrefModels.PlacementsOf` / `XrefHosts`.
+- 2026-12-14 — XATTACH / `-XREF _Attach` tự nhân tỷ lệ theo ĐƠN VỊ hai file (INSUNITS: file tổng mm, xref inch → ×25,4; mm ↔ m → ×0,001), dù gõ tỷ lệ 1. Bộ đọc cấu kiện xref chỉ đọc bản
+  chèn tỷ lệ 1 (`XrefModelRules.Readable`) → xref như vậy bị bỏ qua cả; báo người dùng bằng `XrefModels.Scaled` + `XrefModelRules.ScaleNote`. Thử trong script: đặt INSUNITS các file
+  thử giống nhau (hoặc 0 ở file tổng) trước khi gắn xref.
