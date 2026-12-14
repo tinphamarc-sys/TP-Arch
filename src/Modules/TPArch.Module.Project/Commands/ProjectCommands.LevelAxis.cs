@@ -271,9 +271,10 @@ namespace TPArch.Module.Project.Commands
                                 LevelAxes.Shift(tr, db, context, id, axis, 0, patch.Name);
                             }
                         }
-                        else if (patch.Cos != null)
+                        else if (patch.Cos != null || patch.CosValue != null)
                         {
-                            if (!ProjectRules.TryParseCos(patch.Cos, out double cos))
+                            double cos = patch.CosValue ?? 0;
+                            if (patch.CosValue is null && !ProjectRules.TryParseCos(patch.Cos, out cos))
                             {
                                 error = $"\"{patch.Cos}\" không phải cos (vd. +3.600)";
                                 continue;
@@ -302,7 +303,9 @@ namespace TPArch.Module.Project.Commands
                                 }
 
                                 target.Scale = scale;
-                                LevelAxes.RefreshMarks(tr, db, context, (Polyline)tr.GetObject(memberId, OpenMode.ForWrite, false, true), target, keepUserErased: true);
+                                var memberLine = (Polyline)tr.GetObject(memberId, OpenMode.ForWrite, false, true);
+                                LevelAxes.RefreshMarks(tr, db, context, memberLine, target, keepUserErased: true);
+                                LevelAxes.ApplyLinetypeScale(db, memberLine, target, settings); // nét gạch chấm theo tỷ lệ mới, như lưới trục (14/12)
                                 count++;
                             }
 
@@ -517,9 +520,10 @@ namespace TPArch.Module.Project.Commands
             }
 
             List<LevelAxisEnds> ends = LevelAxes.Ends(tr, LevelAxes.All(tr, db).Where(a => a.Id != id));
-            ends.Add(new LevelAxisEnds(axis.Id, segment, axis.StartFree, axis.EndFree));
+            ends.Add(LevelAxes.EndsOf(tr, line, axis)); // kèm phần ký hiệu thò ra: nét gióng ở mép ngoài ký hiệu (14/12)
             LevelAxisInfo info = LevelAxisInfoOf(axis, project, look, segment);
             info.Guides = LevelAxisAlignment.Guides(ends, axis.Id);
+            info.Dims = LevelAxisDims.For(ends, axis.Id, LevelAxes.UpOf(line, axis)); // dim ảo tới trục cos dưới / trên (14/12)
             return info;
         }
 
@@ -530,6 +534,7 @@ namespace TPArch.Module.Project.Commands
             {
                 Name = level?.Name ?? axis.Name,
                 Cos = LevelAxisRules.CosText(axis, project.Levels),
+                CosValue = level?.Elevation ?? axis.Cos,
                 Synced = level != null,
                 LevelName = level?.Name ?? string.Empty,
                 Template = look.Template,

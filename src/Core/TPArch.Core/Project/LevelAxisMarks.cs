@@ -234,13 +234,26 @@ namespace TPArch.Core.Project
     /// <summary>Hai đầu một trục cos (đọc từ bản vẽ) cho luật gióng.</summary>
     public sealed class LevelAxisEnds
     {
-        public LevelAxisEnds(string id, Segment2 line, bool startFree, bool endFree)
+        /// <param name="startReach">Ký hiệu cos đầu đầu thò ra ngoài đầu nét bao nhiêu mm (0 = không ký hiệu) — điểm kéo + nét gióng đặt ở mép ngoài ký hiệu (14/12).</param>
+        public LevelAxisEnds(string id, Segment2 line, bool startFree, bool endFree, double startReach = 0, double endReach = 0)
         {
             Id = id ?? string.Empty;
             Line = line;
             StartFree = startFree;
             EndFree = endFree;
+            StartReach = Math.Max(0, startReach);
+            EndReach = Math.Max(0, endReach);
         }
+
+        public double StartReach { get; }
+
+        public double EndReach { get; }
+
+        /// <summary>
+        /// Điểm kéo của đầu <paramref name="end"/> (người dùng 14/12: "dời nét đứt cam cũng như điểm kéo của 2 đầu trục ra bằng mép ngoài của kí hiệu"): đầu nét dời ra ngoài theo
+        /// hướng nét đúng phần ký hiệu thò ra; đầu không ký hiệu = đầu nét.
+        /// </summary>
+        public Vector2 Grip(bool end) => Point(end) + (LevelAxisMarks.Outward(Line, end) * (end ? EndReach : StartReach));
 
         public string Id { get; }
 
@@ -360,7 +373,10 @@ namespace TPArch.Core.Project
             return moves;
         }
 
-        /// <summary>Nét đứt gióng qua các đầu thẳng hàng với đầu <paramref name="end"/> (≥ 2 đầu; đầu bỏ khóa → null).</summary>
+        /// <summary>
+        /// Nét đứt gióng qua các đầu thẳng hàng với đầu <paramref name="end"/> (≥ 2 đầu; đầu bỏ khóa → null) — đặt ở điểm kéo của đầu đó (<see cref="LevelAxisEnds.Grip"/>: mép ngoài
+        /// ký hiệu, 14/12), dài từ đầu thấp nhất tới đầu cao nhất.
+        /// </summary>
         public static Segment2? Guide(IReadOnlyList<LevelAxisEnds> axes, string id, bool end)
         {
             List<(string Id, bool End)> aligned = Aligned(axes, id, end);
@@ -375,7 +391,7 @@ namespace TPArch.Core.Project
             var n = new Vector2(-d.Y, d.X);
             Vector2 low = points.OrderBy(p => p.Dot(n)).First();
             Vector2 high = points.OrderBy(p => p.Dot(n)).Last();
-            Vector2 at = self.Point(end);
+            Vector2 at = self.Grip(end);
             return new Segment2(at + (n * (low - at).Dot(n)), at + (n * (high - at).Dot(n)));
         }
 

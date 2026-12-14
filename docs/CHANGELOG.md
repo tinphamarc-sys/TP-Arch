@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Trục cos** giống lưới trục: nét gạch chấm theo tỷ lệ như nét lưới; ô kéo hai đầu và nét đứt gióng nằm ở mép ngoài ký hiệu cos.
+- Chọn một trục cos → **dim ảo** tới trục cos dưới / trên; Tab hoặc gõ số để đổi khoảng cách giữa các cao độ.
 
 ## 0.4.1 — 2026-12-14
 - Sửa lỗi **Tag cửa** / **Bảng cửa** không quét được cửa nằm trong block (mặt bằng đã đóng block tầng), xref đặt trong block, xref lồng xref. Xref bị lệch tỷ lệ do khác đơn vị → báo rõ tên xref và tỷ lệ.

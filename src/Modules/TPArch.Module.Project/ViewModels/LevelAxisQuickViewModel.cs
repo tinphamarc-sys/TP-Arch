@@ -39,6 +39,12 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Tỷ lệ ký hiệu của trục (mẫu số; trục chưa đặt = tỷ lệ bản vẽ) — ô Tỷ lệ (13/12).</summary>
         public double Scale { get; set; } = TPArch.Core.Grids.GridScales.Default;
+
+        /// <summary>Cos đang hiện (mm) — dim ảo tính cos mới từ đây.</summary>
+        public double CosValue { get; set; }
+
+        /// <summary>Dim ảo tới trục cos dưới / trên (14/12 — <see cref="LevelAxisDims"/>), toạ độ thật.</summary>
+        public List<TPArch.Core.Walls.TempDim> Dims { get; set; } = new List<TPArch.Core.Walls.TempDim>();
     }
 
     /// <summary>Một thay đổi trên mini panel trục cos → lệnh <c>TPA_LEVEL_AXIS_EDIT</c>.</summary>
@@ -49,6 +55,9 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Chữ cos gõ (vd. +3.600, 3600); null = không đổi.</summary>
         public string? Cos { get; set; }
+
+        /// <summary>Cos mới (mm) từ dim ảo (14/12); null = không đổi. Áp như ô Cos: Đồng bộ → đổi tầng trong Bảng cao độ, Riêng → chỉ nét này.</summary>
+        public double? CosValue { get; set; }
 
         /// <summary>true = Riêng; false = Đồng bộ; null = không đổi.</summary>
         public bool? Own { get; set; }

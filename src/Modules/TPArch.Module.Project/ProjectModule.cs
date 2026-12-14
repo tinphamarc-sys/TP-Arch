@@ -22,6 +22,7 @@ namespace TPArch.Module.Project
         private GridSelectionWatcher? _gridWatcher;
         private DimRegionWatcher? _dimWatcher;
         private GridGripOverrule? _gridGrips;
+        private LevelGripOverrule? _levelGrips;
         private LevelViewFollower? _levelFollower;
         private ProjectShareWatcher? _shareWatcher;
 
@@ -122,6 +123,8 @@ namespace TPArch.Module.Project
             _gridWatcher = new GridSelectionWatcher();
             _gridGrips = new GridGripOverrule();
             _gridGrips.Register();
+            _levelGrips = new LevelGripOverrule(); // điểm kéo đầu trục cos ở mép ngoài ký hiệu (14/12)
+            _levelGrips.Register();
 
             // Một ViewModel dùng chung (ADR-0007): tab Dự án, Trục & Cos + khối Kịch bản / Ký hiệu của tab ghép Triển khai (V2 06/12 — Quy trình đã bỏ).
             ProjectViewModel? shared = null;
@@ -275,6 +278,8 @@ namespace TPArch.Module.Project
             _planWatcher = null;
             _gridGrips?.Unregister();
             _gridGrips = null;
+            _levelGrips?.Unregister();
+            _levelGrips = null;
             _dimWatcher?.Dispose();
             _dimWatcher = null;
             ProjectRuntime.DimPanel?.Dispose();

@@ -216,7 +216,20 @@ block, xref, trước khi quét sẽ pick để chọn layer trước, sau đó 
 | Sửa bằng lệnh AutoCAD | Nét mang dấu XData `TPA_TRUC_COS` (kèm handle ký hiệu) → `EditSync.TrackCurves`. COPY → trục riêng mới, ký hiệu chép cùng (nằm đúng đầu) được nhận; ERASE nét → xóa ký hiệu đi kèm; MIRROR / ROTATE → ký hiệu theo luật phía của hai đầu mới. Không trả nét về như cũ (mục 29) |
 | Trục bản cũ | Ký hiệu KHCOS ở đầu phải + chữ tên rời → lần sửa / ⟳ đầu: thêm luật phía giữ ký hiệu ở đầu cũ (`LevelAxisMarks.AdoptLegacy`), xóa KHCOS + chữ, vẽ ký hiệu mới. Dữ liệu thêm trường mặc định, không tăng phiên bản `tpa.levelaxis` (V4 chưa phát hành; bản cũ nhận ra qua `LevelAxis.Legacy` = chưa có hai đầu) |
 | Tự do (mục 29) | Người dùng ERASE một ký hiệu → đầu đó thành tắt RIÊNG trục này (đồng bộ / ⟳ không vẽ lại); bấm bật trên panel mới vẽ lại. Thay ký hiệu bằng block khác (block động / công ty) → tool chỉ đổi chữ, không thay block. Xóa nét chỉ dọn ký hiệu có vân tay trục cos của CHÍNH nét đó (bản chép / dán từ bản vẽ khác không xóa nhầm) |
-| Để sau | Cos sửa tay bằng EATTEDIT trên ký hiệu bị ghi đè khi trục được vẽ lại (Bảng cao độ là nguồn); đầu trục kéo bằng grip AutoCAD (không có grip riêng như trục mặt bằng) |
+| Để sau | Cos sửa tay bằng EATTEDIT trên ký hiệu bị ghi đè khi trục được vẽ lại (Bảng cao độ là nguồn); đầu trục kéo bằng grip AutoCAD (không có grip riêng như trục mặt bằng — 14/12 đã có grip riêng ở mép ngoài ký hiệu, xem dưới) |
+
+**Trục cos như lưới trục — nét, điểm kéo, dim ảo (14/12 — nhánh `claude/cos-dim-ao`; ảnh panel trục cos "Tầng 2"):**
+
+Lời người dùng: "đồng bộ quy chuẩn nét của cote giống hệ trục, dời nét đứt cam cũng như điểm kéo của 2 đầu trục ra bằng mép ngoài của kí hiệu, thêm dim ảo nhập số giữa các cao độ".
+Sửa theo ảnh (không hỏi thêm); AI chốt theo cách lưới trục đã được duyệt.
+
+| Phần | Đã làm |
+| --- | --- |
+| Nét | Nét trục cos (đã cùng layer lưới trục `A_Grid`, gạch chấm) nay đặt **tỷ lệ kiểu nét như nét lưới**: Core `GridScales.LinetypeScale(tỷ lệ, LTSCALE)` dùng chung (trước nét trục cos để 1 → gạch chấm hiện như nét liền). Đặt lúc vẽ, lúc đổi ô Tỷ lệ, và MỘT lần cho trục cũ (bản luật nét `LevelAxisRules.LayerVersion = 2`, `NeedsLinetypeFix`); sau đó người dùng tự đổi tỷ lệ nét thì tool giữ (mục 29) |
+| Điểm kéo | Grip riêng của nét trục cos (`LevelGripOverrule`, lọc XData `TPA_TRUC_COS`): hai đầu ở **mép ngoài ký hiệu cos** (khung bao thật của bản chèn — kể cả chữ COS / TEN, block công ty; đầu không ký hiệu / ký hiệu đã bị dời khỏi đầu nét = đầu nét) + grip giữa. Kéo grip đầu = kéo đỉnh đầu đó đúng khoảng kéo; grip giữa = dời cả nét. Sau lệnh grip, đồng bộ cũ (`LevelAxisSync`: đầu thẳng hàng chạy theo, ký hiệu theo đầu nét) giữ nguyên |
+| Nét đứt gióng | Nét đứt cam khi chọn trục cos đặt ở điểm kéo (mép ngoài ký hiệu) — Core `LevelAxisEnds.Grip`, `LevelAxisAlignment.Guide`; luật thẳng hàng vẫn theo đầu nét |
+| Dim ảo | Chọn một trục cos → dim ảo (nét đứt cam, bộ dim ảo dùng chung của tường) từ giữa nét tới trục cos song song gần nhất phía dưới và phía trên — Core `LevelAxisDims.For`. Tab / gõ số = khoảng mới → cos mới của trục đang chọn (`LevelAxisDims.NewCos`), áp như ô Cos: Đồng bộ → đổi tầng trong Bảng cao độ (mọi trục cùng tầng theo), Riêng → chỉ nét này; chỉ trục đang chọn dời (như Revit). Một bước UNDO |
+| Để sau | Nét gióng khi các đầu thẳng hàng có ký hiệu rộng khác nhau (vd. "+10.200" dài hơn) đi qua điểm kéo của trục đang chọn, không qua từng điểm kéo; chưa có hình tạm gióng trong lúc rê grip trục cos (lưới có) |
 
 **Trục cos đồng bộ mọi nơi (07/12 — nhánh `claude/truc-cos-dong-bo`; ảnh thử: đổi Mẫu → "Lỗi khi sửa trục cos" / "Lỗi khi đồng bộ trục cos", nét ±0.000 "chưa chuẩn hóa layer"):**
 

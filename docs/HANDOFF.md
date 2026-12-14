@@ -3,7 +3,17 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (14/12): TAG CỬA / BẢNG CỬA QUÉT XUYÊN BLOCK / XREF** (nhánh `claude/tag-cua-xuyen-block`, nền main sau #103–#107). Người dùng: "tag cửa đang lỗi không thể
+**Mới nhất (14/12, chiều): TRỤC COS NHƯ LƯỚI — NÉT, ĐIỂM KÉO, DIM ẢO** (nhánh `claude/cos-dim-ao`, nền main 0.4.1). Người dùng (ảnh panel trục cos "Tầng 2"):
+"đồng bộ quy chuẩn nét của cote giống hệ trục, dời nét đứt cam cũng như điểm kéo của 2 đầu trục ra bằng mép ngoài của kí hiệu, thêm dim ảo nhập số giữa các cao độ". Gốc nét:
+nét trục cos cùng layer `A_Grid` (gạch chấm) nhưng LinetypeScale = 1 → hiện như nét liền; lưới đặt tỷ lệ / LTSCALE. Làm: Core `GridScales.LinetypeScale` dùng chung (lưới + trục cos),
+`LevelAxisRules.LayerVersion = 2` (trục cũ đặt tỷ lệ nét MỘT lần, rồi giữ sửa tay); `LevelGripOverrule` (lọc XData `TPA_TRUC_COS`) — grip hai đầu ở mép ngoài ký hiệu (khung bao
+thật của bản chèn, Core `LevelAxisDims.Reach`, `LevelAxisEnds.Grip`) + grip giữa, kéo = dời đỉnh đúng khoảng, đồng bộ sau grip giữ nguyên; nét gióng ở điểm kéo; dim ảo tới trục
+dưới / trên (Core `LevelAxisDims.For` / `NewCos`, bộ dim ảo dùng chung `ITempDimEditor`) → patch `CosValue` qua `TPA_LEVEL_AXIS_EDIT` (như ô Cos). Spec free-drawing mục "Trục cos như
+lưới trục". Test 2233, build 2021 + 2025. AI thử AutoCAD 2021 riêng (DLL thử ZzLv2 + Cos đơn 4 trục): tỷ lệ nét 100, grip trái ở x −1205 (ký hiệu thò 1205), kéo −2000 → đỉnh
+−2000; grip giữa +500; U lùi; dim 3600 / 3300 → gõ 3900 → cos +3.900, dim 3900 / 3000; trục cũ v1 ⟳ → tỷ lệ nét 100; ảnh in thấy gạch chấm. **CHƯA kiểm bằng chuột**: rê grip
+thật, Tab trên dim ảo → F 1692–1697.
+
+**(14/12): TAG CỬA / BẢNG CỬA QUÉT XUYÊN BLOCK / XREF** (nhánh `claude/tag-cua-xuyen-block`, PR #108 đã gộp, phát hành 0.4.1). Người dùng: "tag cửa đang lỗi không thể
 quét xuyên qua xref/block". Gốc: `DoorsIn` chỉ đọc cửa ở Model + xref chèn thẳng ở Model — quét qua block nhóm (mặt bằng đã đóng block) chỉ chọn được bản chèn block; xref trong
 block / lồng xref không đọc. Sửa: `DoorsIn` tìm cửa tool trong Model + block nhóm theo khung quét / điểm bấm; Cad `XrefModels.ReadDeep` (xref lồng tới 8 cấp, kể cả bản chèn nằm
 trong database xref cha — `PlacementsOf` + `XrefHosts`), mã thêm hậu tố chuỗi handle (Core `NestedSuffix`); `DoorTagService` đọc ReadDeep (chữ ký hiệu / bảng cửa theo cửa lồng);

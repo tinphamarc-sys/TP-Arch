@@ -2,7 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+using TPArch.Core.Walls;
 using TPArch.Module.Project.ViewModels;
 using TPArch.Module.Project.Views;
 using TPArch.UI.QuickPanel;
@@ -82,8 +86,9 @@ namespace TPArch.Module.Project.Services
             QuickPanelWindow window = Window();
             window.PositionKey = "level.axis";
             window.SetHeader("Trục cos", info.Synced ? $"theo tầng \"{info.LevelName}\" — Bảng cao độ" : "cos riêng — chỉ nét này", LevelIcon);
-            window.SetHints(new[] { ("Esc", "Bỏ chọn") });
+            window.SetHints(new[] { ("Esc", "Bỏ chọn"), ("Tab", "Sửa khoảng") });
             _viewModel.Load(info);
+            ShowDims(doc, info);
             if (!wasEditing)
             {
                 (int x, int y) = QuickPanelWindow.CursorPosition();
@@ -113,6 +118,7 @@ namespace TPArch.Module.Project.Services
             Anchor = 0;
             _sent = false;
             _pending.Clear();
+            ClearDims();
             _window?.Hide();
         }
 
@@ -165,6 +171,55 @@ namespace TPArch.Module.Project.Services
             };
             _window = window;
             return window;
+        }
+
+        /// <summary>
+        /// Dim ảo tới trục cos dưới / trên (người dùng 14/12: "thêm dim ảo nhập số giữa các cao độ" — như dim ảo của trục mặt bằng): gõ số (Tab / số) → cos mới của trục đang chọn
+        /// (<see cref="LevelAxisDims.NewCos"/>), áp như ô Cos (Đồng bộ → đổi tầng trong Bảng cao độ; Riêng → chỉ nét này). Dùng chung bộ dim ảo của tường (<see cref="ITempDimEditor"/>).
+        /// </summary>
+        private void ShowDims(Document doc, LevelAxisInfo info)
+        {
+            ITempDimEditor? editor = ProjectRuntime.Host?.GetService<ITempDimEditor>();
+            if (editor is null)
+            {
+                return;
+            }
+
+            List<TempDim> dims = info.Dims;
+            if (dims.Count == 0)
+            {
+                editor.Clear();
+                return;
+            }
+
+            double cos = info.CosValue;
+            double height = SettingsRules.TextHeight(ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings());
+            editor.Show(dims, height > 0 ? height : 250, (index, value) =>
+            {
+                if (!IsEditing || !ReferenceEquals(Owner, doc) || index < 0 || index >= dims.Count || !(LevelAxisDims.NewCos(cos, dims[index], value) is double next))
+                {
+                    return;
+                }
+
+                _pending.Add(new LevelAxisPatch { CosValue = next, Anchor = Anchor });
+                if (!_sent)
+                {
+                    _sent = true;
+                    EditSync.SendFollowUp(doc, ProjectCommandNames.LevelAxisEdit); // một bước UNDO như grip / ô số (AGENTS mục 20)
+                }
+            });
+        }
+
+        private static void ClearDims()
+        {
+            try
+            {
+                ProjectRuntime.Host?.GetService<ITempDimEditor>()?.Clear();
+            }
+            catch (System.Exception)
+            {
+                // Module Tường chưa nạp.
+            }
         }
 
         private void OnChanged(object? sender, LevelAxisPatch patch)
