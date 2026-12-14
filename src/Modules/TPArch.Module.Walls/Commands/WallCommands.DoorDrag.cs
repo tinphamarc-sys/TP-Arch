@@ -37,6 +37,13 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 Database db = doc.Database;
+                ObjectId space = db.CurrentSpaceId;
+                if (space != SymbolUtilityServices.GetBlockModelSpaceId(db))
+                {
+                    ed.WriteMessage("\nTP-Arch: kéo cửa ra Model (đang ở không gian giấy) — vào khung nhìn hoặc tab Model rồi kéo lại.");
+                    return; // cửa tool chỉ quản lý trong Model (đếm, đồng bộ theo mã)
+                }
+
                 (WallOpening Opening, double Thickness, double Angle)? source = db.Run(tr => DragSource(tr, db, session, settings));
                 if (!(source is (WallOpening opening, double thickness, double angle)))
                 {
@@ -71,49 +78,52 @@ namespace TPArch.Module.Walls.Commands
                 ObjectId last = ObjectId.Null;
                 FreeDoor? lastDoor = null;
                 int placed = 0;
-                while (true)
+                try
                 {
-                    PromptResult result = ed.Drag(jig);
-                    if (result.Status == PromptStatus.Keyword)
+                    while (true)
                     {
-                        if (result.StringResult == FreeDoorJig.KeywordRotate)
+                        PromptResult result = ed.Drag(jig);
+                        if (result.Status == PromptStatus.Keyword)
                         {
-                            jig.Rotation += Math.PI / 2;
-                        }
-                        else if (result.StringResult == FreeDoorJig.KeywordFlip)
-                        {
-                            jig.Flipped = !jig.Flipped;
-                        }
+                            if (result.StringResult == FreeDoorJig.KeywordRotate)
+                            {
+                                jig.Rotation += Math.PI / 2;
+                            }
+                            else if (result.StringResult == FreeDoorJig.KeywordFlip)
+                            {
+                                jig.Flipped = !jig.Flipped;
+                            }
 
-                        continue;
-                    }
-
-                    if (result.Status != PromptStatus.OK)
-                    {
-                        break; // Space / Enter = xong, Esc = thôi (cửa đã đặt giữ nguyên)
-                    }
-
-                    FreeDoor door = FreeDoors.DragCopy(template.Opening, template.Thickness, view); // mỗi chỗ một cửa (mã ô cửa riêng)
-                    Point3d at = jig.Point;
-                    double turn = jig.Rotation;
-                    bool flipped = jig.Flipped;
-                    Render(db, settings, r =>
-                    {
-                        ObjectId id = r.RenderFreeDoor(db.CurrentSpaceId, door, null, new TPArch.Core.Geometry.Vector2(at.X, at.Y), turn);
-                        if (!id.IsNull && flipped)
-                        {
-                            var reference = (BlockReference)db.TransactionManager.TopTransaction.GetObject(id, OpenMode.ForWrite);
-                            reference.ScaleFactors = new Scale3d(-1, 1, 1); // lật như MIRROR — cửa tự do đọc dấu tỷ lệ (bản lề sang đầu kia)
+                            continue;
                         }
 
-                        last = id;
-                        warnings.AddRange(r.Warnings);
-                    });
-                    if (!last.IsNull)
-                    {
-                        lastDoor = door;
-                        placed++;
+                        if (result.Status != PromptStatus.OK)
+                        {
+                            break; // Space / Enter = xong, Esc = thôi (cửa đã đặt giữ nguyên)
+                        }
+
+                        FreeDoor door = FreeDoors.DragCopy(template.Opening, template.Thickness, view); // mỗi chỗ một cửa (mã ô cửa riêng)
+                        Point3d at = jig.Point;
+                        double turn = jig.Rotation;
+                        bool flipped = jig.Flipped;
+                        ObjectId placedId = ObjectId.Null;
+                        Render(db, settings, r =>
+                        {
+                            // Lật như MIRROR (cửa tự do đọc dấu tỷ lệ — bản lề sang đầu kia): đặt tỷ lệ −1 TRƯỚC thuộc tính + vân tay.
+                            placedId = r.RenderFreeDoor(space, door, null, new TPArch.Core.Geometry.Vector2(at.X, at.Y), turn, flipped);
+                            warnings.AddRange(r.Warnings);
+                        });
+                        if (!placedId.IsNull)
+                        {
+                            last = placedId;
+                            lastDoor = door;
+                            placed++;
+                        }
                     }
+                }
+                finally
+                {
+                    jig.Reference.Dispose(); // bản chèn tạm của jig không thuộc bản vẽ
                 }
 
                 PrintWarnings(ed, warnings);

@@ -59,6 +59,13 @@ Hỏi 3 câu (AGENTS — chức năng mới), ghi ở spec `walls/door-views.md`
   - con trỏ kéo có thể kẹt khi mất chuột trước ngưỡng, hoặc panel ẩn giữa lúc kéo. Sửa: reset ở `LostMouseCapture`, `Unloaded`, `IsVisibleChanged`; kiểm `IsMouseCaptured` + đúng ô;
   - tooltip dài: giữ câu cũ, thêm 1 dòng "Kéo ra bản vẽ: …";
   - nhả trên palette / ribbon cũng bắt đầu lệnh: chấp nhận, ghi spec (Esc thoát).
+- Agent soát code AutoCAD, đã sửa:
+  - jig không Dispose bản chèn tạm → `finally`;
+  - lật khi đặt gán tỷ lệ −1 SAU vân tay / thuộc tính → `RenderFreeDoor(…, mirrored)`; lật trên panel đóng lại vân tay;
+  - block MĐ / MC dựng lại theo tỷ lệ bản vẽ đè hình triển khai → cùng nội dung thì dùng nguyên;
+  - đang ở không gian giấy → báo, không đặt;
+  - `last` chỉ gán khi đặt được.
+  Ghi giới hạn vào spec: chữ ngược khi lật hình có chữ; bản cũ đọc hình MĐ / MC thành cửa mặt bằng. Chạy lại thử AutoCAD 2021: kết quả như trước.
 - Ghi chú: ký hiệu mặt bằng theo mẫu vẽ nét rời (polyline kín → 4 line), nên số hình mẫu tăng sau mỗi lần đọc lại. Hình học vẫn đúng, đây là cách vẽ có sẵn.
 
 ## Chờ người dùng

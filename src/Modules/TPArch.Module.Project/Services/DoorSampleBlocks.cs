@@ -83,7 +83,13 @@ namespace TPArch.Module.Project.Services
         {
             DeployDoorBlock door = RoomDeployRules.SampleDoorBlock(request.Code, request.View, request.Sample, request.Width, request.Height, Vector2.Zero,
                 new DeploySource("opening", request.OpeningId));
-            ObjectId id = EnsureDoorBlock(door, _settings.DrawingScale > 0 ? _settings.DrawingScale : 100);
+            // Block cùng tên + cùng NỘI DUNG đã có (hình triển khai dựng theo tỷ lệ của bộ) → dùng nguyên, không dựng lại theo tỷ lệ bản vẽ (block dùng chung — đổi là đổi mọi hình).
+            ObjectId id = ToolBlocks.Find(_tr, _db, door.Name);
+            if (id.IsNull || !(_tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord existing)
+                || (existing.Comments ?? string.Empty).IndexOf("#" + SectionBlockRules.DoorContentHash(door) + "-", StringComparison.Ordinal) < 0)
+            {
+                id = EnsureDoorBlock(door, _settings.DrawingScale > 0 ? _settings.DrawingScale : 100);
+            }
             request.Warnings.AddRange(Warnings);
             Warnings.Clear();
             if (!id.IsNull)

@@ -220,7 +220,9 @@ Hệ quả (AI tự quyết):
 - Kéo = nhấn giữ rồi rê quá 2 lần ngưỡng kéo của Windows (con trỏ 4 chiều); rê ít hơn = bấm (quét mẫu như cũ). Nhả NGOÀI khung panel (kể cả trên palette / ribbon) là
   bắt đầu lệnh đặt — Esc thoát nếu nhả nhầm.
 - Giới hạn: block ký hiệu dùng chung của hai cửa đối xứng nhau mang khung của một cửa; block ký hiệu cũ sau khi đọc lại thành block mồ côi (PURGE được); cửa dùng block thư viện /
-  block động không có khung (BEDIT block thư viện như cũ). Kéo ô mặt bằng của cửa chưa có mẫu mặt bằng → ký hiệu thông số (như cửa trên tường).
+  block động không có khung (BEDIT block thư viện như cũ). Kéo ô mặt bằng của cửa chưa có mẫu mặt bằng → ký hiệu thông số (như cửa trên tường). Lật hình mặt đứng / mặt cắt
+  có CHỮ trong mẫu → chữ ngược (chưa dùng block lật sẵn `_L` như hình triển khai). Bản TP-Arch trước 14/12 mở file có hình mặt đứng / mặt cắt kéo ra sẽ coi chúng là cửa mặt
+  bằng (trường `view` mới, dữ liệu cũ vẫn đọc đúng). Chỉ kéo ra Model (đang ở không gian giấy → báo). Block MĐ / MC cùng nội dung đã có (hình triển khai tỷ lệ khác) → dùng nguyên.
 
 ## Chưa chốt / để sau
 

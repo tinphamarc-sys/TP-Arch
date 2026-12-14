@@ -79,6 +79,7 @@ namespace TPArch.Module.Walls.Commands
                     Point3d middle = box.MinPoint + ((box.MaxPoint - box.MinPoint) / 2);
                     Vector3d up = Vector3d.YAxis.RotateBy(reference.Rotation, Vector3d.ZAxis);
                     reference.TransformBy(Matrix3d.Mirroring(new Plane(middle, up.CrossProduct(Vector3d.ZAxis)))); // như MIRROR: đối xứng qua mặt phẳng đứng (Line3d = xoay 180° trong 3D → úp mặt)
+                    TPArch.Cad.AutoCAD.Interop.Fingerprints.Stamp(tr, reference, OpeningObjects.BimId(door.Opening), TPArch.Core.Interop.BimKinds.Door); // tool vừa lật — không coi là sửa tay
                 });
                 ed.SetImpliedSelection(new[] { id });
                 return;

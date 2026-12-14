@@ -1349,7 +1349,7 @@ namespace TPArch.Module.Walls.Services
         /// dựng trên tường ảo của Core <see cref="FreeDoors"/>; mang dữ liệu <see cref="FreeDoor"/>. Có bản chèn cũ → GIỮ nguyên chỗ / góc / lật người dùng đặt, chỉ thay định nghĩa +
         /// thuộc tính khi hình đổi (không đổi thì không đụng). Mới → chèn ở <paramref name="at"/>, góc <paramref name="angle"/>. Trả id bản chèn (Null = thông số hỏng, không vẽ).
         /// </summary>
-        public ObjectId RenderFreeDoor(ObjectId spaceId, FreeDoor door, BlockReference? existing, Vector2 at, double angle)
+        public ObjectId RenderFreeDoor(ObjectId spaceId, FreeDoor door, BlockReference? existing, Vector2 at, double angle, bool mirrored = false)
         {
             _freeDoorGroups ??= new HashSet<ObjectId>();
             ObjectId definitionId = FreeDoorBlock(door);
@@ -1373,7 +1373,7 @@ namespace TPArch.Module.Walls.Services
             else
             {
                 var space = (BlockTableRecord)_tr.GetObject(spaceId, OpenMode.ForWrite);
-                reference = new BlockReference(at.ToPoint3d(), definitionId) { Rotation = angle };
+                reference = new BlockReference(at.ToPoint3d(), definitionId) { Rotation = angle, ScaleFactors = new Scale3d(mirrored ? -1 : 1, 1, 1) }; // mirrored: cửa mới lật như MIRROR (kéo từ ô mẫu, phím L)
                 reference.SetDatabaseDefaults(_db);
                 reference.LayerId = Layer(LayerIds.Door);
                 _tr.AppendTo(space, reference);
