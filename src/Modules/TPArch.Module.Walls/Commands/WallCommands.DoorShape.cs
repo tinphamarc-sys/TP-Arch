@@ -180,7 +180,7 @@ namespace TPArch.Module.Walls.Commands
                     // Mọi cửa cùng kiểu ở tường / cửa tự do KHÁC; tường (cửa tự do) đang chọn vẽ từ bản đã áp sẵn bên dưới (giữ cả phần riêng của cửa này: lanh tô, về Đồng bộ).
                     DoorTypeStore.Write(tr, db, types);
                     var list = new[] { sharedType };
-                    updated += ApplyTypeChanges(tr, r, WallSelection.All(tr, db, warnings).Where(w => item is null || w.Id != item.Id), list, warnings);
+                    updated += ApplyTypeChanges(tr, r, WallSelection.All(tr, db, warnings).Concat(NestedDoors.BlockWalls(tr, db, warnings)).Where(w => item is null || w.Id != item.Id), list, warnings);
                     updated += UpdateFreeDoors(tr, db, r, list, free ? targetId : ObjectId.Null);
                 }
 

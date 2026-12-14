@@ -28,8 +28,8 @@ namespace TPArch.Module.Walls.Services
             db.Run(tr =>
             {
                 var warnings = new List<string>();
-                List<WallItem> walls = WallSelection.All(tr, db, warnings).ToList();
-                List<(ObjectId Id, FreeDoor Door)> frees = FreeDoorEntities.All(tr, db);
+                List<WallItem> walls = WallSelection.All(tr, db, warnings).Concat(NestedDoors.BlockWalls(tr, db, warnings)).ToList(); // + block thường (14/12: cùng mã = một block)
+                List<(ObjectId Id, FreeDoor Door)> frees = FreeDoorEntities.All(tr, db).Concat(NestedDoors.BlockFreeDoors(tr, db)).ToList();
                 WallOpening? Find(string id) =>
                     string.IsNullOrEmpty(id) ? null
                     : walls.SelectMany(i => i.Wall.Openings).FirstOrDefault(o => o.Id == id) ?? frees.FirstOrDefault(f => f.Door.Opening.Id == id).Door?.Opening;

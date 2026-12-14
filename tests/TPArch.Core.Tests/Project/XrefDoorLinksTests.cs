@@ -167,6 +167,39 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void RecordTypeChanges_OnlyChangedFields_XrefKeepsItsOtherValues()
+        {
+            var normalize = new XrefNormalizeSettings();
+            DoorType before = Type();
+            before.Style.SetSample(DoorViewKind.Elevation, Sample(900));
+            DoorType after = before.Clone();
+            after.Height = 2300;
+            var xrefs = new List<(string, string, ICollection<string>)> { ("MB", "mb.dwg", new HashSet<string> { "t1" }) };
+
+            XrefDoorLinks.RecordTypeChanges(normalize, xrefs, new[] { before }, new[] { after });
+
+            XrefDoorEdit edit = Assert.Single(Assert.Single(normalize.Entries).DoorEdits);
+            Assert.Equal(2300, edit.Height);
+            Assert.Null(edit.Width);
+            Assert.Null(edit.Style);
+            Assert.Null(edit.Code);
+
+            // Cửa xref rộng 800 (khác file tổng 900) — chỉ cao đổi, rộng giữ.
+            WallOpening door = Door();
+            door.Width = 800;
+            Assert.True(XrefDoorEdits.Apply(Assert.Single(normalize.Entries).DoorEdits, door));
+            Assert.Equal(2300, door.Height);
+            Assert.Equal(800, door.Width);
+        }
+
+        [Fact]
+        public void Changes_NothingXrefCarries_ReturnsNull()
+        {
+            DoorType type = Type();
+            Assert.Null(XrefDoorLinks.Changes(type, type.Clone()));
+        }
+
+        [Fact]
         public void RecordTypeChanges_UnchangedOrNewOrUnused_RecordsNothing()
         {
             var normalize = new XrefNormalizeSettings();

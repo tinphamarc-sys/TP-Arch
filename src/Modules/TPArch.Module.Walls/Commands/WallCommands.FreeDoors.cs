@@ -125,7 +125,7 @@ namespace TPArch.Module.Walls.Commands
         private static int UpdateFreeDoors(Transaction tr, Database db, WallRenderer renderer, IReadOnlyCollection<DoorType> changed, ObjectId skip = default)
         {
             int count = 0;
-            foreach ((ObjectId id, FreeDoor door) in FreeDoorEntities.All(tr, db))
+            foreach ((ObjectId id, FreeDoor door) in FreeDoorEntities.All(tr, db).Concat(NestedDoors.BlockFreeDoors(tr, db))) // + block thường (14/12)
             {
                 DoorType? type = id == skip ? null : changed.FirstOrDefault(t => t.Id == door.Opening.TypeId); // skip: cửa tự do đang sửa — người gọi tự vẽ
                 if (type is null || !DoorTypeRules.ApplyTo(type, door.Opening, 0))

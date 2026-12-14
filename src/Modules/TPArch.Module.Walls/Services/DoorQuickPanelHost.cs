@@ -85,6 +85,7 @@ namespace TPArch.Module.Walls.Services
                     return;
                 }
 
+                TPArch.Cad.AutoCAD.Walls.DoorDrags.TakeXref(); // yêu cầu kéo cửa xref cũ chưa chạy (lệnh bị hủy trước khi tới) không được giành lượt này
                 WallsRuntime.PendingDoorDrag = view;
                 QuickPanelWindow.FocusDrawing();
                 _commands.Send(WallCommandNames.DoorDrag);

@@ -26,7 +26,7 @@ namespace TPArch.Module.Walls.Services
             var freeChanges = new List<(ObjectId Id, WallOpening Opening)>();
             db.Run(tr =>
             {
-                foreach (WallItem item in WallSelection.All(tr, db, new List<string>()))
+                foreach (WallItem item in WallSelection.All(tr, db, new List<string>()).Concat(NestedDoors.BlockWalls(tr, db, new List<string>()))) // + block thường (14/12)
                 {
                     if (change(item.Wall))
                     {
@@ -34,7 +34,7 @@ namespace TPArch.Module.Walls.Services
                     }
                 }
 
-                foreach ((ObjectId id, FreeDoor door) in FreeDoorEntities.All(tr, db))
+                foreach ((ObjectId id, FreeDoor door) in FreeDoorEntities.All(tr, db).Concat(NestedDoors.BlockFreeDoors(tr, db)))
                 {
                     if (Changed(tr, id, door) is WallOpening opening)
                     {
@@ -54,7 +54,7 @@ namespace TPArch.Module.Walls.Services
             db.Run(tr =>
             {
                 var renderer = new WallRenderer(tr, db, settings);
-                foreach (WallItem item in WallSelection.All(tr, db, notes))
+                foreach (WallItem item in WallSelection.All(tr, db, notes).Concat(NestedDoors.BlockWalls(tr, db, notes)))
                 {
                     if (!change(item.Wall))
                     {

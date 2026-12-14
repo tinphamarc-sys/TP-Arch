@@ -82,7 +82,7 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Kiểu nào trong <paramref name="after"/> khác bản <paramref name="before"/> (cùng mã kiểu) → ghi chờ Đồng bộ (đủ thông số của kiểu) cho mọi xref có cửa kiểu đó
+        /// Kiểu nào trong <paramref name="after"/> khác bản <paramref name="before"/> (cùng mã kiểu) → ghi chờ Đồng bộ (chỉ phần đổi — <see cref="Changes"/>) cho mọi xref có cửa kiểu đó
         /// (<paramref name="xrefs"/>: tên block xref, đường dẫn, các mã kiểu cửa trong xref). Kiểu mới / không xref nào dùng → bỏ qua. Trả số sửa chờ đã ghi.
         /// </summary>
         public static int RecordTypeChanges(
@@ -104,7 +104,11 @@ namespace TPArch.Core.Project
                     continue;
                 }
 
-                XrefDoorEdit values = Values(type);
+                if (!(Changes(previous, type) is XrefDoorEdit values))
+                {
+                    continue; // đổi phần xref không mang (vd. tên hiển thị khác) — không ghi chờ
+                }
+
                 foreach ((string name, string path, ICollection<string> typeIds) in list.Where(x => x.TypeIds != null && x.TypeIds.Contains(type.Id)))
                 {
                     XrefNormalizeEntry entry = XrefNormalize.Ensure(normalize, name, path ?? string.Empty);
@@ -122,18 +126,64 @@ namespace TPArch.Core.Project
             return recorded;
         }
 
-        /// <summary>Sửa Đồng bộ mang đủ thông số của <paramref name="type"/>.</summary>
-        public static XrefDoorEdit Values(DoorType type) => new XrefDoorEdit
+        /// <summary>
+        /// Sửa Đồng bộ CHỈ mang thông số đã đổi từ <paramref name="before"/> sang <paramref name="after"/> (soát 14/12: kiểu file tổng có thể khác xref ở chỗ khác — đổi cao không được kéo
+        /// theo rộng / mẫu của file tổng sang xref). null = không đổi gì xref mang.
+        /// </summary>
+        public static XrefDoorEdit? Changes(DoorType before, DoorType after)
         {
-            TypeId = (type ?? throw new ArgumentNullException(nameof(type))).Id,
-            Code = type.Code,
-            DoorTypeId = type.DoorTypeId,
-            Symbol = type.Symbol,
-            Height = type.Height,
-            Sill = type.SillHeight,
-            Style = type.Style?.Clone(),
-            Width = type.Width > 0 ? type.Width : (double?)null,
-        };
+            if (before is null || after is null)
+            {
+                return null;
+            }
+
+            static bool Same(double a, double b) => Math.Abs(a - b) <= Tolerance.Length;
+            var edit = new XrefDoorEdit { TypeId = after.Id };
+            bool any = false;
+            if (!string.Equals(before.Code, after.Code, StringComparison.Ordinal))
+            {
+                edit.Code = after.Code;
+                any = true;
+            }
+
+            if (!string.Equals(before.DoorTypeId, after.DoorTypeId, StringComparison.Ordinal))
+            {
+                edit.DoorTypeId = after.DoorTypeId;
+                any = true;
+            }
+
+            if (!string.Equals(before.Symbol, after.Symbol, StringComparison.Ordinal))
+            {
+                edit.Symbol = after.Symbol;
+                any = true;
+            }
+
+            if (after.Width > 0 && !Same(before.Width, after.Width))
+            {
+                edit.Width = after.Width;
+                any = true;
+            }
+
+            if (!Same(before.Height, after.Height))
+            {
+                edit.Height = after.Height;
+                any = true;
+            }
+
+            if (!Same(before.SillHeight, after.SillHeight))
+            {
+                edit.Sill = after.SillHeight;
+                any = true;
+            }
+
+            if (!string.Equals(JsonCodec.Serialize(before.Style), JsonCodec.Serialize(after.Style), StringComparison.Ordinal))
+            {
+                edit.Style = (after.Style ?? new OpeningStyle()).Clone();
+                any = true;
+            }
+
+            return any ? edit : null;
+        }
 
         private static void Pull(DoorType type, WallOpening opening)
         {

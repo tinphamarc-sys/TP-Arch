@@ -339,6 +339,33 @@ namespace TPArch.Cad.AutoCAD
             }
         }
 
+        /// <summary>
+        /// Như <see cref="RefreshReferences"/> cho MỌI block (block nhóm, block người dùng chứa tường / cửa — 14/12 "kéo cửa từ mọi nơi") và đi ngược lên block chứa bản chèn (block lồng,
+        /// tới <paramref name="depth"/> lớp) — bản chèn ở Model vẽ lại ngay, không đợi REGEN.
+        /// </summary>
+        public static void RefreshChain(Transaction tr, ObjectId blockId, int depth = 3)
+        {
+            if (depth <= 0 || !(tr.GetObject(blockId, OpenMode.ForRead) is BlockTableRecord record) || record.IsLayout)
+            {
+                return;
+            }
+
+            var owners = new HashSet<ObjectId>();
+            foreach (ObjectId referenceId in record.GetBlockReferenceIds(true, false))
+            {
+                if (!referenceId.IsErased && tr.GetObject(referenceId, OpenMode.ForWrite, false, true) is BlockReference reference)
+                {
+                    reference.RecordGraphicsModified(true);
+                    owners.Add(reference.OwnerId);
+                }
+            }
+
+            foreach (ObjectId owner in owners)
+            {
+                RefreshChain(tr, owner, depth - 1);
+            }
+        }
+
         /// <summary>Mọi block nhóm vẽ lại (cuối ⟳ / Vẽ lại tường).</summary>
         public static void RefreshAll(Transaction tr, Database db)
         {

@@ -207,9 +207,9 @@ namespace TPArch.Module.Walls.Services
                     }
 
                     RebuildRegions(space, level);
-                    if (GroupBlockSpaces.IsGroup(_tr, space))
+                    if (space != SymbolUtilityServices.GetBlockModelSpaceId(_db))
                     {
-                        GroupBlockSpaces.RefreshReferences(_tr, space); // vùng trong block nhóm (ADR-0022): bản chèn vẽ lại ngay
+                        GroupBlockSpaces.RefreshChain(_tr, space); // vùng trong block nhóm (ADR-0022) / block người dùng (14/12): bản chèn vẽ lại ngay (layout: bỏ qua)
                     }
                 }
 
@@ -1421,9 +1421,9 @@ namespace TPArch.Module.Walls.Services
             }
 
             ObjectId owner = reference.OwnerId;
-            if (owner != SymbolUtilityServices.GetBlockModelSpaceId(_db) && _freeDoorGroups.Add(owner) && GroupBlockSpaces.IsGroup(_tr, owner))
+            if (owner != SymbolUtilityServices.GetBlockModelSpaceId(_db) && _freeDoorGroups.Add(owner))
             {
-                GroupBlockSpaces.RefreshReferences(_tr, owner); // cửa tự do trong block nhóm: bản chèn vẽ lại ngay (một lần mỗi block — vẽ lại lúc commit)
+                GroupBlockSpaces.RefreshChain(_tr, owner); // cửa tự do trong block nhóm / block người dùng: bản chèn vẽ lại ngay (một lần mỗi block — vẽ lại lúc commit)
             }
 
             return reference.ObjectId;

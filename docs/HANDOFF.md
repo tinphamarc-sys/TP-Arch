@@ -7,10 +7,10 @@
 Hỏi 2 câu (spec door-views "Kéo cửa từ mọi nơi"): nguồn = cửa xref chuẩn hóa, cửa trong block, cửa trong file, cửa trên hình triển khai — cùng mã ra MỘT block; cửa kéo từ xref
 thuộc file tổng, nối mã hai chiều. Làm: `NestedDoors` (bấm block chỗ cửa → panel Cửa của cửa trong block, `OpeningPin` giữ panel, Dời tắt; góc theo chuỗi bản chèn); hình triển
 khai bấm cửa → Cad `DoorDrags.ShowPanel` → panel cửa nguồn; panel cửa xref kéo được → `XrefDragSource` + Core `XrefDoorLinks.Resolve` (kiểu cùng mã vào file tổng); file tổng → xref:
-`DoorTypeStore.Write` → `XrefTypeLinks.Record` ghi chờ "cả kiểu" + thông báo "Cập nhật xref". Test 2257, build 2021 + 2025. AI thử AutoCAD 2021 riêng: block xoay 90° chứa
+`DoorTypeStore.Write` → `XrefTypeLinks.Record` ghi chờ "cả kiểu" + thông báo "Cập nhật xref". Test 2259, build 2021 + 2025. AI thử AutoCAD 2021 riêng: block xoay 90° chứa
 tường + cửa → bấm thân tường / vùng cánh mở ra panel D1, kéo 2 cửa cùng block, xoay 90°; lật bản lề trên panel sửa cửa trong block; hình mặt đứng kéo ra; file tổng gắn xref → kéo
 mặt bằng 2 cửa + mặt đứng 1 hình, kiểu D1 vào file tổng; sửa Cao 2300 ở file tổng → chờ xref h=2300; sửa cửa xref 2450 → cửa file tổng 2450; ảnh in đúng. Thử thấy + sửa: bấm
-thân tường ngoài khung block ký hiệu không ra cửa (thêm dò theo tường). **CHƯA kiểm bằng chuột**: F 1716–1722 (và F 1706–1715).
+thân tường ngoài khung block ký hiệu không ra cửa (thêm dò theo tường). Soát code (agent cad-api-reviewer) → sửa: ghi chờ xref chỉ phần đổi, quét mẫu cửa trong block thường, chỉ mục dò block (mục 33), sửa kiểu tới cả cửa trong block thường + bản chèn vẽ lại ngay, góc theo bản chèn đã bấm. **CHƯA kiểm bằng chuột**: F 1716–1725 (và F 1706–1715).
 
 **(14/12, khuya): KÉO CỬA TỪ Ô MẪU + BEDIT BLOCK CỬA MẶT BẰNG** (nhánh `claude/keo-cua-o-mau`, nền main 0.4.2). Người dùng: "nhấn giữ vào hình minh họa cửa trên
 minitab có thể kéo được block cửa tự do ra, cửa này vẫn đúng là cửa của mã đó, chọn vào vẫn hiện minitab đồng bộ, khi sửa block cửa này thì các cửa cùng mã sẽ thay đổi theo". Hỏi

@@ -245,11 +245,15 @@ Hệ quả (AI tự quyết):
   theo thông số của nó, không đụng kiểu.
 - **Nối 2 chiều**: xref → file tổng dùng đường sẵn có (sửa cửa xref từ file tổng → kiểu + cửa file tổng cùng kiểu đổi, kể cả cửa kéo ra). File tổng → xref: lưu kiểu cửa
   (`DoorTypeStore.Write`) so kiểu cũ / mới; kiểu đổi mà xref đang dùng → ghi chờ một mục "cả kiểu" cho xref đó (`XrefDoorLinks.RecordTypeChanges`, bảng chờ `TPA_XREF_NORMALIZE`)
-  + thông báo có nút "Cập nhật xref". Trước khi bấm, file tổng đã hiện cửa xref theo số mới (đọc xref áp chờ).
+  + thông báo có nút "Cập nhật xref". Trước khi bấm, file tổng đã hiện cửa xref theo số mới (đọc xref áp chờ). Ghi chờ CHỈ thông số vừa đổi (`XrefDoorLinks.Changes` — đổi cao không
+  kéo rộng / mẫu của file tổng sang xref). Kéo cửa xref làm kiểu cùng mã của file tổng đổi theo xref → dòng lệnh báo "kiểu … lấy theo cửa xref — n cửa cùng kiểu trong file đổi theo".
+- **Cùng mã = một block, cả trong block thường**: sửa kiểu (panel Đồng bộ, bảng kiểu cửa, quét / xóa mẫu, BEDIT đọc lại, sửa cửa xref) đổi cả cửa cùng kiểu nằm trong block người dùng
+  (`NestedDoors.BlockWalls` / `BlockFreeDoors`; block vô danh — hình trích đoạn / kịch bản chép — không đụng); bản chèn block vẽ lại ngay (`GroupBlockSpaces.RefreshChain`).
+- Dò cửa khi bấm block dùng chỉ mục mỗi block (đối tượng có dữ liệu tool; dựng lại khi danh sách đối tượng của block đổi) — bấm block thư viện / block lớn không mở lại từng nét.
 - Cửa đối tác thô (chưa chuẩn hóa) không kéo được — chuẩn hóa trước.
 
 Giới hạn: cửa trên tường lật bản lề dùng block hình đối xứng (khác băm — như trước; BEDIT vẫn đồng bộ cả mã). Kéo từ cửa xref không tính lật của bản chèn xref (MIRROR xref).
-Cửa trong block không dời được bằng panel (mở block / REFEDIT để dời).
+Cửa trong block không dời được bằng panel (mở block / REFEDIT để dời). Hình mặt đứng / mặt cắt kéo ra mà kiểu đã xóa mẫu mặt đó → giữ hình cũ (báo).
 
 ## Chưa chốt / để sau
 

@@ -65,8 +65,13 @@ namespace TPArch.Module.Walls.Commands
                 var renderer = Render(db, settings, r =>
                 {
                     Transaction tr = db.TransactionManager.TopTransaction;
-                    List<WallItem> walls = WallSelection.All(tr, db, warnings).ToList();
+                    List<WallItem> walls = WallSelection.All(tr, db, warnings).Concat(NestedDoors.BlockWalls(tr, db, warnings)).ToList(); // + block thường (14/12: cùng mã = một block)
                     WallItem? item = free ? null : walls.FirstOrDefault(i => i.Id.Handle.Value == wallHandle);
+                    if (!free && item is null && db.TryGetObjectId(new Handle(wallHandle), out ObjectId nestedId) && WallSelection.TryRead(tr, nestedId, warnings) is WallItem nested)
+                    {
+                        walls.Add(item = nested); // cửa trong block thường (14/12 — kéo cửa từ mọi nơi): ngoài phạm vi All (Model + block nhóm)
+                    }
+
                     WallOpening? opening = item?.Wall.Openings.FirstOrDefault(o => o.Id == openingId);
                     if (free && db.TryGetObjectId(new Handle(wallHandle), out freeId) && FreeDoorEntities.Read(tr, freeId) is FreeDoor picked)
                     {
@@ -152,7 +157,13 @@ namespace TPArch.Module.Walls.Commands
                         }
                     }
 
-                    foreach ((ObjectId id, FreeDoor door) in FreeDoorEntities.All(tr, db))
+                    List<(ObjectId Id, FreeDoor Door)> frees = FreeDoorEntities.All(tr, db).Concat(NestedDoors.BlockFreeDoors(tr, db)).ToList();
+                    if (free && !freeId.IsNull && !frees.Any(f => f.Id == freeId) && FreeDoorEntities.Read(tr, freeId) is FreeDoor nestedFree)
+                    {
+                        frees.Add((freeId, nestedFree)); // cửa tự do trong block thường (14/12)
+                    }
+
+                    foreach ((ObjectId id, FreeDoor door) in frees)
                     {
                         if (type != null ? door.Opening.TypeId != type.Id : id != freeId)
                         {

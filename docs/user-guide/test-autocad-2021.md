@@ -1771,6 +1771,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1720 | File tổng gắn xref có cửa D1 đã chuẩn hóa: bấm cửa xref, nhấn giữ ô Mặt bằng kéo ra, bấm 2 chỗ | 2 cửa D1 trong file tổng; tab Kiểu cửa của file tổng có D1 (cùng Rộng / Cao như xref) |
 | 1721 | Như 1720: chọn cửa vừa kéo ra (Đồng bộ), đổi Cao 2300 | Mọi cửa D1 file tổng đổi; thông báo có nút "Cập nhật xref"; bấm cửa xref → panel hiện Cao 2300; bấm "Cập nhật xref" → mở file xref thấy D1 cao 2300 |
 | 1722 | Như 1720: bấm cửa xref, đổi Cao 2450 trên panel cửa xref | Cửa D1 kéo ra trong file tổng (mặt bằng + mặt đứng) đổi theo 2450 |
+| 1723 | Như 1716 (block có cửa D1) + một cửa D1 ở Model: chọn cửa ở Model (Đồng bộ), đổi Cao | Cửa D1 TRONG block cũng đổi cao, bản chèn block hiện ngay (không cần REGEN) |
+| 1724 | Như 1716: bấm block chỗ cửa → trên panel bấm xóa mẫu Mặt đứng (hoặc chọn mẫu khác) | Đổi được, panel vẫn mở (không báo "cửa đang chọn không còn") |
+| 1725 | Bấm một block thư viện lớn (nội thất, không có cửa tool) và một hình trích đoạn | Không hiện panel Cửa, không khựng |
 | 1645 | Mini panel Cửa ▸ Cấu tạo: chọn một mẫu trong danh sách, rồi bấm sang cửa khác | Ô chọn trở lại chữ mờ "Chọn mẫu" (không đè chữ); chữ cấu tạo vào ô bên dưới; chọn lại được cùng mẫu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |

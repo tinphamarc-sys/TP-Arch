@@ -73,6 +73,8 @@ namespace TPArch.Module.Walls.Commands
                 {
                     // Cửa xref đã sửa riêng trong file xref: kiểu ở file tổng theo cửa xref (nối mã 2 chiều) → cửa cùng kiểu đã có ở file tổng vẽ lại theo.
                     var pullWarnings = new List<string>();
+                    int followed = 0;
+                    string typeCode = opening.Name;
                     Render(db, settings, r =>
                     {
                         Transaction tr = db.TransactionManager.TopTransaction;
@@ -80,13 +82,15 @@ namespace TPArch.Module.Walls.Commands
                         if (type != null)
                         {
                             var list = new[] { type };
-                            ApplyTypeChanges(tr, r, WallSelection.All(tr, db, pullWarnings), list, pullWarnings);
-                            UpdateFreeDoors(tr, db, r, list, ObjectId.Null);
+                            typeCode = type.Code;
+                            followed += ApplyTypeChanges(tr, r, WallSelection.All(tr, db, pullWarnings).Concat(NestedDoors.BlockWalls(tr, db, pullWarnings)), list, pullWarnings);
+                            followed += UpdateFreeDoors(tr, db, r, list, ObjectId.Null);
                         }
 
                         pullWarnings.AddRange(r.Warnings);
                     });
                     PrintWarnings(ed, pullWarnings);
+                    ed.WriteMessage($"\nTP-Arch: kiểu {typeCode} lấy theo cửa xref" + (followed > 0 ? $" — {followed} cửa cùng kiểu trong file đổi theo." : "."));
                     WallsRuntime.DoorTypes?.Refresh();
                 }
 
@@ -240,7 +244,7 @@ namespace TPArch.Module.Walls.Commands
                 opening = door.Opening.Clone();
                 thickness = door.Thickness;
                 Matrix3d own = ((BlockReference)tr.GetObject(id, OpenMode.ForRead)).BlockTransform;
-                angle = NestedDoors.WorldAngle(tr, db, id, 0, own, out mirrored);
+                angle = NestedDoors.WorldAngle(tr, db, id, 0, own, session.OpeningPin, out mirrored);
             }
             else
             {
@@ -254,7 +258,7 @@ namespace TPArch.Module.Walls.Commands
 
                 opening = found.Clone();
                 thickness = item.Wall.Thickness;
-                angle = NestedDoors.WorldAngle(tr, db, id, anchor.Value.Angle, Matrix3d.Identity, out mirrored);
+                angle = NestedDoors.WorldAngle(tr, db, id, anchor.Value.Angle, Matrix3d.Identity, session.OpeningPin, out mirrored);
             }
 
             DoorType? type = opening.TypeId.Length > 0 ? DoorTypeRules.Find(DoorTypeStore.Read(tr, db, settings, out _), opening.TypeId) : null;

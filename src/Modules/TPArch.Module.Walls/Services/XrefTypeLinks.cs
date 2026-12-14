@@ -47,7 +47,7 @@ namespace TPArch.Module.Walls.Services
                 return 0;
             }
 
-            List<(string Name, string Path, ICollection<string> TypeIds)> xrefs = XrefModels.Read(tr, db)
+            List<(string Name, string Path, ICollection<string> TypeIds)> xrefs = XrefModels.ReadShared(tr, db) // chỉ đọc mã kiểu — bản nhớ, không đọc lại mọi xref mỗi lần lưu kiểu
                 .GroupBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(g => (g.First().Name, g.First().Path, (ICollection<string>)new HashSet<string>(
                     g.SelectMany(m => m.DoorWalls).SelectMany(w => w.Openings).Select(o => o.TypeId).Where(changed.Contains), StringComparer.Ordinal)))
