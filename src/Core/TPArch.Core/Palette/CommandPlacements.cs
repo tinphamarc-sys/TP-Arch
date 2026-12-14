@@ -113,6 +113,7 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_WALL_ASSIGN", "draw.walls", "Tường theo lưới", "Grid"),
 
             new CommandButton("TPA_OPENING_ADD", "draw.doors", "Đặt cửa", "Door"),
+            new CommandButton("TPA_DOORTYPES", "draw.doors", "Mã cửa", "Table"), // bảng Mã cửa (người dùng 14/12, spec walls/door-codes.md) — cũng mở từ ⚙ mini panel cửa
             new CommandButton("TPA_DOORLIB", "draw.doors", "Thư viện cửa", "Library"),
 
             // Kết cấu (spec mục 3): một nút mỗi cấu kiện; theo lưới = phím T trong lệnh, kiểu = ⚙ trên mini panel (V3 06/12).
@@ -245,7 +246,6 @@ namespace TPArch.Core.Palette
             // V3 06/12 (spec free-drawing mục 4): sửa / kiểu / bảng của MỘT loại đối tượng → mini panel của nó (không nút trùng tab ↔ panel).
             ["TPA_WALLTYPES"] = Panel + " tường (⚙ Kiểu — cả lúc vẽ)",
             ["TPA_WALL_DELETE"] = Panel + " tường (Xóa)",
-            ["TPA_DOORTYPES"] = Panel + " cửa (⚙ Kiểu — cả lúc đặt)",
             ["TPA_DOOR_CATEGORIES"] = Panel + " cửa › Nâng cao (Loại cửa)",
             ["TPA_LINTEL_SETTINGS"] = Panel + " cửa › Nâng cao (Lanh tô ⚙)",
             ["TPA_OPENING_REPLACE"] = Panel + " cửa › Nâng cao (Thay nhiều cửa)",

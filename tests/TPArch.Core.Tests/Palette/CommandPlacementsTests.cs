@@ -79,7 +79,6 @@ namespace TPArch.Core.Tests.Palette
         [Theory]
         [InlineData("TPA_WALLTYPES", "Mini panel tường")]
         [InlineData("TPA_WALL_DELETE", "Mini panel tường")]
-        [InlineData("TPA_DOORTYPES", "Mini panel cửa")]
         [InlineData("TPA_DOOR_CATEGORIES", "Mini panel cửa")]
         [InlineData("TPA_LINTEL_SETTINGS", "Mini panel cửa")]
         [InlineData("TPA_OPENING_REPLACE", "Mini panel cửa")]
@@ -97,8 +96,16 @@ namespace TPArch.Core.Tests.Palette
         public void Draw_Tab_Has_Only_Create_Buttons_Except_The_Edit_Row()
         {
             var drawGroups = CommandPlacements.GroupsOf(CommandPlacements.DrawTab).Select(g => g.Id).Where(id => id != "draw.edit").ToList();
-            Assert.DoesNotContain(CommandPlacements.Buttons, b => drawGroups.Contains(b.Group) && b.Command.EndsWith("TYPES", System.StringComparison.Ordinal));
+            Assert.DoesNotContain(CommandPlacements.Buttons, b => drawGroups.Contains(b.Group) && b.Command.EndsWith("TYPES", System.StringComparison.Ordinal)
+                && b.Command != "TPA_DOORTYPES"); // ngoại lệ người dùng chốt 14/12: nút "Mã cửa" cạnh Đặt cửa (spec walls/door-codes.md)
             Assert.Equal(new[] { "TPA_COLUMN_PLACE", "TPA_BEAM_DRAW", "TPA_SLAB_PICK" }, CommandPlacements.ButtonsOf("draw.structure").Select(b => b.Command));
+        }
+
+        /// <summary>Người dùng 14/12: nút "Mã cửa" ngay sau Đặt cửa mở bảng Mã cửa (spec walls/door-codes.md) — ngoại lệ có chủ ý của V3.</summary>
+        [Fact]
+        public void Door_Codes_Button_Sits_Next_To_Place_Door()
+        {
+            Assert.Equal(new[] { "TPA_OPENING_ADD", "TPA_DOORTYPES", "TPA_DOORLIB" }, CommandPlacements.ButtonsOf("draw.doors").Select(b => b.Command));
         }
     }
 }

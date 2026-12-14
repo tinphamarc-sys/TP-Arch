@@ -5,7 +5,7 @@ using TPArch.Module.Walls.ViewModels;
 
 namespace TPArch.Module.Walls.Views
 {
-    /// <summary>Bảng kiểu cửa. Mở bằng Application.ShowModalWindow; kết quả ở <see cref="Result"/>.</summary>
+    /// <summary>Bảng Mã cửa (spec docs/specs/walls/door-codes.md). Mở bằng Application.ShowModalWindow; kết quả ở <see cref="Result"/> + <see cref="DoorTypesDialogViewModel.Removals"/>.</summary>
     public partial class DoorTypesDialog : Window
     {
         private readonly DoorTypesDialogViewModel _viewModel;

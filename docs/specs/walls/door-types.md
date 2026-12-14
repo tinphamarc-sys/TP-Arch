@@ -2,6 +2,8 @@
 
 Trạng thái: **đã viết code, chờ build**.
 
+> 14/12: bảng Kiểu cửa nâng cấp thành bảng **Mã cửa** (đếm cửa theo nguồn, xóa / chuyển / dọn mã) — xem `door-codes.md`.
+
 ## Mục tiêu
 
 Như Revit: cửa thuộc một **kiểu** có mã (D1, D2, S1…). Đặt cửa chỉ cần chọn kiểu; sửa kiểu một lần → mọi cửa cùng kiểu đổi theo.

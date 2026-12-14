@@ -74,6 +74,7 @@
 | Tách / gộp / bo góc tường | `WallSplit`, `WallMerge`, `WallCorner` | lệnh `TPA_WALL_SPLIT`, `TPA_WALL_MERGE`, `TPA_WALL_FILLET` |
 | Cửa, cửa sổ, lỗ mở (trên tường) | `WallOpening` | lệnh `TPA_OPENING_PLACE`, spec `walls/opening.md` |
 | Kiểu cửa (D1, D2, S1…) | `DoorType` | lệnh `TPA_DOORTYPES`, spec `walls/door-types.md` |
+| Mã cửa, bảng Mã cửa (quản lý mã, số cửa đang dùng) | `DoorCodeRules`, `DoorCodeCensus`, `DoorTypesDialog` | lệnh `TPA_DOORTYPES` (nút "Mã cửa" tab Vẽ + ⚙ panel cửa), spec `walls/door-codes.md` |
 | Loại cửa (đi / sổ / vách…) | lệnh `TPA_DOOR_CATEGORIES` | tab Cửa › Loại cửa |
 | Thư viện cửa, mẫu cửa | `DoorModel` | lệnh `TPA_DOORLIB`, spec `walls/door-library.md` |
 | Cửa block động | `DoorBlockMap` | Core `Walls/DynamicDoors.cs` |
