@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+
+## 0.4.2 — 2026-12-14
 - **Trục cos** giống lưới trục: nét gạch chấm theo tỷ lệ như nét lưới; ô kéo hai đầu và nét đứt gióng nằm ở mép ngoài ký hiệu cos.
 - Chọn một trục cos → **dim ảo** tới trục cos dưới / trên; Tab hoặc gõ số để đổi khoảng cách giữa các cao độ.
 - Trục cos: ô **Tự đánh** cạnh ô Tên — COPY / xóa / dời một trục thì tên tầng tự nhảy lại (Tầng 1, 2… · Mái trên cùng); COPY hoặc dời một trục lên xuống thì chữ cos đổi theo chỗ mới.
