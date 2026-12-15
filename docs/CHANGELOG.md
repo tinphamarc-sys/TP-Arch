@@ -12,6 +12,7 @@
 - Mini panel gọn hơn: Xoay / Lật / Xóa lên đầu panel, ô số có "mm"; Trục & Cos ghim được lưới / cao độ mặc định; Xuất bản, Đối tác, Triển khai dạng thẻ như bản thiết kế.
 - Mọi nút cùng tông cam, nút chỉ sáng khi lệnh của nó đang chạy; logo mới. ⚙ Tiêu chuẩn xuống dưới Thống kê; nút Bộ dữ liệu dự án và Ghi xref (sáng khi có xref cần cập nhật) ở thanh icon dọc dưới Đối tác.
 - Đầu palette luôn có chữ "TP Arch"; thẻ lưới / cao độ đã lưu có ảnh nhỏ và tóm tắt một dòng như bản thiết kế; ⚙ Tiêu chuẩn bỏ dòng mô tả, nét mẫu layer dày hơn.
+- Icon ⚙ Tiêu chuẩn đổi thành chồng layer, ô Trợ giúp ở đáy là bánh răng; nút Bộ dữ liệu dự án và Ghi xref xuống đáy thanh icon.
 
 ## 0.4.5 — 2026-12-15
 

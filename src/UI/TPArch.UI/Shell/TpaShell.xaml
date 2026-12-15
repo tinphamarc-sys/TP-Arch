@@ -212,11 +212,11 @@
         <DockPanel Margin="0,8">
           <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding FooterTabs}" ItemTemplate="{StaticResource Shell.CompactTab}"
                         HorizontalAlignment="Center" Focusable="False" />
+          <!-- Nút module góp ở ĐÁY, ngay trên ô đáy: Bộ dữ liệu dự án, Ghi xref (người dùng 15/12 lượt 5: "dời 2 nút này xuống dưới") -->
+          <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding RailItems}" HorizontalAlignment="Center" Focusable="False" />
           <StackPanel HorizontalAlignment="Center">
             <ItemsControl ItemsSource="{Binding MainEntries}" ItemTemplateSelector="{StaticResource Shell.CompactSelector}"
                           HorizontalAlignment="Center" Focusable="False" />
-            <!-- Nút module góp ngay dưới ô tab cuối (Đối tác): Bộ dữ liệu dự án, Ghi xref (người dùng 15/12) -->
-            <ItemsControl ItemsSource="{Binding RailItems}" HorizontalAlignment="Center" Focusable="False" />
           </StackPanel>
         </DockPanel>
       </Border>

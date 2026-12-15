@@ -183,6 +183,8 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
     KHÔNG chữ ở đầu có bóng của lưới thật (quạt: đầu ngoài; bóng hai đầu → trên / trái), cao độ = nét gạch chấm + ▽ rỗng bên phải. Tên 13 thường, tóm tắt MỘT dòng 12
     (`GridTable.CardSummary` "8 × 6 trục · 1–8, A–F", `PersonalLevelLibrary.CardSummary` "5 cao độ · tầng 3 600"); bản dài vào chú thích rê chuột.
   - Tab ⚙ Tiêu chuẩn KHÔNG có dòng mô tả, dòng trạng thái "Đang dùng tiêu chuẩn gốc", gợi ý gán (icon Lưu sáng khi có thay đổi là đủ).
+- **Lượt 5 (người dùng 15/12 tối, ảnh)**: icon Tiêu chuẩn = chồng layer (icon cũ giống mặt trời, khó nhận ra); ô đáy thanh dọc (Trợ giúp: phiên bản, module, nhật ký) = bánh răng
+  (`ShellIcons` "standards" / "help"); nút Bộ dữ liệu dự án + Ghi xref xuống ĐÁY thanh dọc, ngay trên bánh răng (`RailItems` dock dưới).
 - **Mini panel**: nền `Tpa.Surface`; icon trong ô `Tpa.AccentSoft` 28 × 26 bo 6; tên đậm 13; ô gạt đang chọn (`Tpa.Segment`) cam đặc, chữ `Tpa.OnAccent` — ngoại lệ có chủ ý của
   quy tắc 19 (ô gạt đang chọn không phải nút lệnh).
 - **Giai đoạn 2 (15/12, ADR-0028 mục "Giai đoạn 2")** — làm theo demo `docs/reference/kieu-c/`:

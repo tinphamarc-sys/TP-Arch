@@ -56,3 +56,8 @@
   ghi bóng nên quạt từng ra bóng ở tâm); Core `GridTable.CardSummary`, `PersonalLevelLibrary.CardSummary` (+ test); tên 13 thường, tóm tắt 12 một dòng (`Tpa.Text.Muted` tự xuống
   dòng nên phải NoWrap). Kiểm bằng ảnh WPF vẽ thử 7 mẫu lưới + 4 bộ cao độ (so ảnh cắt từ PDF thiết kế).
 - Test 2373, build 2021 + 2025. Chưa thử AutoCAD: F 1793–1796.
+
+## Lượt 5 (ảnh thanh icon dọc)
+
+- Yêu cầu: icon Tiêu chuẩn "đổi thành icon khác dễ nhận biết đúng chức năng"; "dời 2 nút này xuống dưới" (Bộ dữ liệu dự án, Ghi xref); ô "?" đáy "đổi thành icon bánh răng".
+- Làm: `ShellIcons` "standards" = chồng layer, "help" = bánh răng (vẽ thử ảnh WPF); `TpaShell.xaml` RailItems dock dưới, trên ô đáy. Test 2373, build 2021 + 2025. Chưa thử: F 1797.
