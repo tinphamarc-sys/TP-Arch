@@ -21,52 +21,50 @@
     <Border.Effect>
       <DropShadowEffect BlurRadius="22" ShadowDepth="6" Direction="270" Opacity="0.45" Color="Black" />
     </Border.Effect>
-    <StackPanel Margin="10,8,10,10">
-      <!-- Đầu bảng: kéo để dời -->
-      <DockPanel x:Name="Header" Background="Transparent" Cursor="SizeAll" MouseLeftButtonDown="OnHeaderDown" Margin="0,0,0,8">
+    <StackPanel Margin="12,10,12,12">
+      <!-- Đầu bảng (kiểu C, demo duyệt 15/12): [ô icon cam nhạt] Tên đậm / dòng phụ mờ ··· [nút riêng: lật, xóa…] [×]; kéo để dời. Vạch ngăn dưới đầu bảng. -->
+      <DockPanel x:Name="Header" Background="Transparent" Cursor="SizeAll" MouseLeftButtonDown="OnHeaderDown" Margin="0,0,0,10">
         <Button DockPanel.Dock="Right" Click="OnClose" Cursor="Hand" ToolTip="Đóng (Esc)" Focusable="False"
-                Width="20" Height="20" Padding="0" Background="Transparent" BorderThickness="0">
+                Width="26" Height="26" Padding="0" Background="Transparent" BorderThickness="0" VerticalAlignment="Center">
           <Button.Template>
             <ControlTemplate TargetType="Button">
-              <Border x:Name="Bg" Background="Transparent" CornerRadius="4">
-                <Path Data="M4,4 L12,12 M12,4 L4,12" Stroke="{DynamicResource Tpa.TextMuted}" StrokeThickness="1.4"
+              <Border x:Name="Bg" Background="Transparent" CornerRadius="6">
+                <Path x:Name="X" Data="M4,4 L12,12 M12,4 L4,12" Stroke="{DynamicResource Tpa.TextMuted}" StrokeThickness="1.5"
                       HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
                   <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+                  <Setter TargetName="X" Property="Stroke" Value="{DynamicResource Tpa.Text}" />
                 </Trigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>
           </Button.Template>
         </Button>
-        <!-- Nút riêng của bảng (vd. ⚙ phần "Nét" của panel nét đứt) — SetHeaderActions -->
-        <ContentPresenter DockPanel.Dock="Right" x:Name="HeaderActions" VerticalAlignment="Center" Margin="4,0,0,0" />
-        <!-- Dòng phụ; SubtitleEditable (vd. mã cửa D7 — 09/12) → bấm chữ thành ô gõ: Enter / rời ô = đổi tên, Esc = thôi. -->
-        <Grid DockPanel.Dock="Right" VerticalAlignment="Center" Margin="6,0,6,0">
-          <TextBlock x:Name="SubtitleText" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="11" MaxWidth="90" TextTrimming="CharacterEllipsis"
-                     VerticalAlignment="Center" MouseLeftButtonDown="OnSubtitleDown" />
-          <TextBox x:Name="SubtitleBox" Style="{StaticResource Tpa.TextBox}" Visibility="Collapsed" Width="90" Margin="0" Padding="3,0" FontSize="12"
-                   VerticalContentAlignment="Center" PreviewKeyDown="OnSubtitleKey" LostKeyboardFocus="OnSubtitleLostFocus" />
-        </Grid>
-        <!-- Kiểu C (người dùng duyệt 15/12): icon trong ô cam nhạt 28 × 26, tên đậm 13 px -->
-        <Border x:Name="IconChip" Width="28" Height="26" CornerRadius="6" Background="{DynamicResource Tpa.AccentSoft}" VerticalAlignment="Center" Margin="0,0,8,0">
-          <!-- Lưới 20 × 20 không Stretch (mọi icon cùng cỡ — quy tắc 11), thu 0,85 cho vừa ô -->
-          <Path x:Name="IconPath" Width="20" Height="20" Stretch="None" Stroke="{DynamicResource Tpa.Accent}" StrokeThickness="1.5"
-                StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center">
-            <Path.LayoutTransform>
-              <ScaleTransform ScaleX="0.85" ScaleY="0.85" />
-            </Path.LayoutTransform>
-          </Path>
+        <!-- Nút riêng của bảng (lật, xóa, ⟳…) — SetHeaderActions -->
+        <ContentPresenter DockPanel.Dock="Right" x:Name="HeaderActions" VerticalAlignment="Center" Margin="6,0,2,0" />
+        <!-- Icon trong ô cam nhạt 32 × 30 bo 7 (lưới 20 × 20 không Stretch — quy tắc 11) -->
+        <Border x:Name="IconChip" Width="32" Height="30" CornerRadius="7" Background="{DynamicResource Tpa.AccentSoft}" VerticalAlignment="Center" Margin="0,0,10,0">
+          <Path x:Name="IconPath" Width="20" Height="20" Stretch="None" Stroke="{DynamicResource Tpa.Accent}" StrokeThickness="1.6"
+                StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
-        <TextBlock x:Name="TitleText" Foreground="{DynamicResource Tpa.Text}" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"
-                   TextTrimming="CharacterEllipsis" />
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="TitleText" Foreground="{DynamicResource Tpa.Text}" FontWeight="Bold" FontSize="13.5" TextTrimming="CharacterEllipsis" />
+          <!-- Dòng phụ; SubtitleEditable (vd. mã cửa D7 — 09/12) → bấm chữ thành ô gõ: Enter / rời ô = đổi tên, Esc = thôi. -->
+          <Grid Margin="0,1,0,0">
+            <TextBlock x:Name="SubtitleText" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="11.5" TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center" MouseLeftButtonDown="OnSubtitleDown" />
+            <TextBox x:Name="SubtitleBox" Style="{StaticResource Tpa.TextBox}" Visibility="Collapsed" MinWidth="90" HorizontalAlignment="Left" Margin="0"
+                     Padding="4,0" FontSize="12" VerticalContentAlignment="Center" PreviewKeyDown="OnSubtitleKey" LostKeyboardFocus="OnSubtitleLostFocus" />
+          </Grid>
+        </StackPanel>
       </DockPanel>
+      <Rectangle Height="1" Margin="-12,0,-12,10" Fill="{DynamicResource Tpa.Border}" SnapsToDevicePixels="True" />
 
-      <!-- Chọn nhiều loại (Quy chuẩn UI v2 E1): "Chỉ chọn [Tường 5] [Cửa 2]" — bấm chip lọc vùng chọn về một loại, panel của loại đó hiện. -->
-      <DockPanel x:Name="ChipBar" Margin="0,0,0,8" Visibility="Collapsed">
-        <TextBlock DockPanel.Dock="Left" Text="Chỉ chọn" FontSize="11" Foreground="{DynamicResource Tpa.TextMuted}" VerticalAlignment="Center"
-                   Margin="0,0,6,0" />
+      <!-- Chọn nhiều loại (Quy chuẩn UI v2 E1): "Chỉ chọn [Tường 3] [Cửa 2]" — bấm chip lọc vùng chọn về một loại, panel của loại đó hiện. -->
+      <DockPanel x:Name="ChipBar" Margin="0,0,0,10" Visibility="Collapsed">
+        <TextBlock DockPanel.Dock="Left" Text="Chỉ chọn" FontSize="12" Foreground="{DynamicResource Tpa.TextMuted}" VerticalAlignment="Center"
+                   Margin="0,0,8,0" />
         <WrapPanel x:Name="Chips" />
       </DockPanel>
 

@@ -1,6 +1,8 @@
 <Window x:Class="TPArch.UI.Grids.GridDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:TPArch.UI.Controls"
+        c:DialogChrome.Icon="Tpa.Icon.Grid"
         xmlns:b="clr-namespace:TPArch.UI.Behaviors"
         Title="{Binding Title}"
         Width="1180" Height="720" MinWidth="980" MinHeight="600"

@@ -82,6 +82,11 @@ namespace TPArch.UI.Shell
                 }
             }
 
+            if (CommandPlacements.TabHints.TryGetValue(tab, out (string Id, string Text) hint))
+            {
+                stack.Children.Add(new HintBar { HintId = hint.Id, Text = hint.Text, Margin = new Thickness(0, 10, 0, 0) });
+            }
+
             Content = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,

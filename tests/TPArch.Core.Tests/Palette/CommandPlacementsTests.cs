@@ -14,6 +14,16 @@ namespace TPArch.Core.Tests.Palette
         }
 
         [Fact]
+        public void Tag_Symbols_And_Title_Block_Sit_In_Deploy_Notes_And_Schedules_Has_A_Hint()
+        {
+            Assert.Equal("deploy.notes", CommandPlacements.Buttons.Single(b => b.Command == "TPA_TAG_SYMBOLS").Group);
+            Assert.Equal("deploy.notes", CommandPlacements.Buttons.Single(b => b.Command == "TPA_SHEET_NEW").Group);
+            Assert.DoesNotContain(CommandPlacements.Buttons, b => b.Command == "TPA_SECTION_SYMBOL");
+            Assert.All(CommandPlacements.TabHints.Values, h => Assert.False(string.IsNullOrWhiteSpace(h.Text)));
+            Assert.NotEmpty(CommandPlacements.TabHints);
+        }
+
+        [Fact]
         public void Missing_And_Duplicate_Commands_Are_Reported()
         {
             string[] real = CommandPlacements.Buttons.Select(b => b.Command).Concat(CommandPlacements.Elsewhere.Keys).Concat(new[] { "TPA_NEW_THING" }).ToArray();

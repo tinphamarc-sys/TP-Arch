@@ -9,6 +9,7 @@ using TPArch.Module.Project.Commands;
 using TPArch.UI.Feedback;
 using TPArch.UI.Grids;
 using TPArch.UI.Mvvm;
+using TPArch.UI.State;
 
 namespace TPArch.Module.Project.ViewModels
 {
@@ -18,13 +19,15 @@ namespace TPArch.Module.Project.ViewModels
         private readonly GridSystem _grid;
         private ImageSource? _thumbnail;
 
-        public SavedGridCard(string name, GridSystem grid, ICommand place, ICommand remove)
+        public SavedGridCard(string name, GridSystem grid, ICommand place, ICommand remove, bool pinned, ICommand pin)
         {
             Name = name;
             _grid = grid;
             Summary = GridTable.Summary(grid);
             PlaceCommand = place;
             RemoveCommand = remove;
+            IsPinned = pinned;
+            PinCommand = pin;
         }
 
         public string Name { get; }
@@ -39,6 +42,11 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand PlaceCommand { get; }
 
         public ICommand RemoveCommand { get; }
+
+        /// <summary>Ghim (kiểu C 15/12): hệ dùng chung — bảng Vẽ lưới / Vẽ cao độ mở sẵn mẫu này. Bấm lại = bỏ ghim.</summary>
+        public bool IsPinned { get; }
+
+        public ICommand PinCommand { get; }
     }
 
     /// <summary>
@@ -66,15 +74,28 @@ namespace TPArch.Module.Project.ViewModels
         {
             Cards.Clear();
             PersonalGridLibrary library = _store.Load();
-            foreach (PersonalGridTemplate template in library.Templates.OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase))
+            string pinned = ToolState.GetString(GridQuickViewModel.KeyTemplate, string.Empty);
+            foreach (PersonalGridTemplate template in library.Templates
+                .OrderBy(t => pinned == PersonalGridLibrary.Marker + t.Name ? 0 : 1)
+                .ThenBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase))
             {
                 string name = template.Name;
                 Cards.Add(new SavedGridCard(name, template.Grid,
                     new RelayCommand(() => Place(name)),
-                    new RelayCommand(() => Remove(name))));
+                    new RelayCommand(() => Remove(name)),
+                    pinned == PersonalGridLibrary.Marker + name,
+                    new RelayCommand(() => Pin(name))));
             }
 
             OnPropertyChanged(nameof(IsEmpty));
+        }
+
+        /// <summary>Ghim = mẫu mặc định của bảng Vẽ (cùng khóa nhớ "mẫu lần trước" của bảng đó); bấm lại = bỏ ghim.</summary>
+        private void Pin(string name)
+        {
+            string label = PersonalGridLibrary.Marker + name;
+            ToolState.SetString(GridQuickViewModel.KeyTemplate, ToolState.GetString(GridQuickViewModel.KeyTemplate, string.Empty) == label ? string.Empty : label);
+            Reload();
         }
 
         private void Place(string name)

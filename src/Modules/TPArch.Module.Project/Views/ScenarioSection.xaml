@@ -16,12 +16,26 @@
     <ItemsControl ItemsSource="{Binding Scenarios}" Focusable="False">
       <ItemsControl.ItemTemplate>
         <DataTemplate>
-          <CheckBox Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding IsChecked}" Margin="2,3" Focusable="False" ToolTip="Bật để tạo bản vẽ theo kịch bản này">
+          <!-- Kiểu C (15/12): mỗi kịch bản một thẻ hàng; bật = viền cam -->
+          <Border Margin="0,0,0,6" Padding="10,6" CornerRadius="6" BorderThickness="1">
+            <Border.Style>
+              <Style TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource Tpa.Surface}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Border}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsChecked}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <CheckBox Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding IsChecked}" Margin="0" Focusable="False" ToolTip="Bật để tạo bản vẽ theo kịch bản này">
             <TextBlock>
-              <Run Text="{Binding Name, Mode=OneWay}" Foreground="{DynamicResource Tpa.Text}" />
+              <Run Text="{Binding Name, Mode=OneWay}" Foreground="{DynamicResource Tpa.Text}" FontWeight="SemiBold" />
               <Run Text="{Binding Group, Mode=OneWay}" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="11" />
             </TextBlock>
-          </CheckBox>
+            </CheckBox>
+          </Border>
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>

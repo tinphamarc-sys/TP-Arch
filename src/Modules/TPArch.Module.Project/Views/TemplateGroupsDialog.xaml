@@ -1,6 +1,8 @@
 <Window x:Class="TPArch.Module.Project.Views.TemplateGroupsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
+        c:DialogChrome.Icon="Tpa.Icon.Import"
         Title="{Binding Title}"
         Width="380" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize"

@@ -14,15 +14,28 @@
         <Setter Property="Margin" Value="2,8,0,3" />
         <Setter Property="FontSize" Value="11" />
       </Style>
-      <!-- Nút icon + 1 từ (quy tắc giao diện 11) -->
+      <Style x:Key="Field" TargetType="TextBox" BasedOn="{StaticResource Tpa.TextBox}">
+        <Setter Property="Margin" Value="0,0,0,6" />
+      </Style>
     </ResourceDictionary>
   </UserControl.Resources>
-  <!-- Tab "Dự án" (V5 07/12, spec docs/specs/ui/free-drawing.md câu 5 + V5-1): thông tin dự án (TÙY CHỌN — không điền vẫn vẽ được) + template dự án trên máy
-       (bấm tên → bảng tick nhóm → nạp). Lưu thông tin = icon cạnh tên tab (TabHeader.Actions), sáng khi có thay đổi. DataContext = ProjectViewModel. -->
+  <!-- Tab "Dự án" (V5 07/12, spec docs/specs/ui/free-drawing.md câu 5 + V5-1; kiểu C 15/12 — ADR-0028): thông tin dự án + khung tên (TÙY CHỌN — không điền vẫn vẽ được),
+       nhãn bên trái ô; template dự án trên máy (bấm thẻ = chọn, ⤓ trên thẻ = nạp). Đầu tab: Lưu (cam, sáng khi có thay đổi) · Gốc. DataContext = ProjectViewModel. -->
   <shell:TabHeader.Actions>
-    <Button Style="{DynamicResource Tpa.IconButton}" Tag="{Binding IsDirty}" Command="{Binding SaveCommand}" ToolTip="Lưu vào bản vẽ">
-      <Path Style="{DynamicResource Tpa.Icon}" Data="{DynamicResource Tpa.Icon.Save}" />
-    </Button>
+    <StackPanel Orientation="Horizontal">
+      <Button Style="{DynamicResource Tpa.HeaderButton}" Command="{Binding Templates.ResetCommand}" ToolTip="Về thiết lập gốc" Margin="0,0,6,0">
+        <StackPanel Orientation="Horizontal">
+          <Path Style="{DynamicResource Tpa.Icon}" Data="{DynamicResource Tpa.Icon.Reset}" />
+          <TextBlock Text="Gốc" VerticalAlignment="Center" Margin="2,0,0,0" />
+        </StackPanel>
+      </Button>
+      <Button Style="{DynamicResource Tpa.HeaderButton.Primary}" Command="{Binding SaveCommand}" ToolTip="Lưu vào bản vẽ">
+        <StackPanel Orientation="Horizontal">
+          <Path Style="{DynamicResource Tpa.Icon}" Data="{DynamicResource Tpa.Icon.Save}" />
+          <TextBlock Text="Lưu" VerticalAlignment="Center" Margin="2,0,0,0" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
   </shell:TabHeader.Actions>
 
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -39,77 +52,120 @@
         </TextBlock.Style>
       </TextBlock>
 
-      <!-- Kiểu C (15/12): nhóm = tên chữ hoa màu nhấn + vạch + ▾ (Tpa.Section), không khung thẻ; thông tin không bắt buộc (ngầm hiểu — không ghi "Tùy chọn") -->
+      <!-- Kiểu C (15/12): nhóm = tên chữ hoa màu nhấn + vạch + ▾ (Tpa.Section); ô = nhãn trái 88 px + ô nhập -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Thông tin dự án" b:ExpanderMemory.Key="project.info" IsExpanded="True">
-        <StackPanel>
-          <TextBlock Text="Tên công trình" Style="{StaticResource FieldLabel}" />
-          <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
-          <TextBlock Text="Mã dự án" Style="{StaticResource FieldLabel}" />
-          <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Code, UpdateSourceTrigger=LostFocus}"
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="88" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <TextBlock Grid.Row="0" Text="Tên công trình" Style="{StaticResource Tpa.Form.Label}" />
+          <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Field}" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
+          <TextBlock Grid.Row="1" Text="Mã dự án" Style="{StaticResource Tpa.Form.Label}" />
+          <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Field}" Text="{Binding Code, UpdateSourceTrigger=LostFocus}" FontFamily="Consolas"
                    ToolTip="Viết tắt không dấu, vd. KIMTON. Để trống: lấy từ tên công trình" />
-          <TextBlock Text="Chủ đầu tư" Style="{StaticResource FieldLabel}" />
-          <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Owner, UpdateSourceTrigger=LostFocus}" />
-          <TextBlock Text="Địa điểm" Style="{StaticResource FieldLabel}" />
-          <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Address, UpdateSourceTrigger=LostFocus}" />
-          <TextBlock Text="Ghi chú" Style="{StaticResource FieldLabel}" />
-          <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Note, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap"
-                   MinHeight="64" MaxHeight="160" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+          <TextBlock Grid.Row="2" Text="Chủ đầu tư" Style="{StaticResource Tpa.Form.Label}" />
+          <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Field}" Text="{Binding Owner, UpdateSourceTrigger=LostFocus}" />
+          <TextBlock Grid.Row="3" Text="Địa điểm" Style="{StaticResource Tpa.Form.Label}" />
+          <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Field}" Text="{Binding Address, UpdateSourceTrigger=LostFocus}" />
+          <TextBlock Grid.Row="4" Text="Ghi chú" Style="{StaticResource Tpa.Form.Label}" VerticalAlignment="Top" Margin="0,6,8,0" />
+          <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Field}" Text="{Binding Note, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap"
+                   MinHeight="56" MaxHeight="160" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                    ToolTip="Vd. cos ±0.000 = +12.350" />
-        </StackPanel>
+        </Grid>
+      </Expander>
+
+      <!-- Khung tên (kiểu C 15/12 — chuyển từ ⚙ Tiêu chuẩn): điền vào mọi khung tên của bộ bản vẽ, Lưu → ⟳ ở đầu palette là khung tên cập nhật -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Khung tên" b:ExpanderMemory.Key="project.titleblock" IsExpanded="True">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="88" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <TextBlock Grid.Row="0" Text="Đơn vị TK" Style="{StaticResource Tpa.Form.Label}" />
+          <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Field}" Text="{Binding Company, UpdateSourceTrigger=LostFocus}" ToolTip="Đơn vị thiết kế" />
+          <TextBlock Grid.Row="1" Text="Chủ trì" Style="{StaticResource Tpa.Form.Label}" />
+          <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Field}" Text="{Binding Lead, UpdateSourceTrigger=LostFocus}" />
+          <TextBlock Grid.Row="2" Text="Thiết kế" Style="{StaticResource Tpa.Form.Label}" />
+          <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Field}" Text="{Binding Author, UpdateSourceTrigger=LostFocus}" />
+          <TextBlock Grid.Row="3" Text="Kiểm tra" Style="{StaticResource Tpa.Form.Label}" />
+          <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Field}" Text="{Binding Checker, UpdateSourceTrigger=LostFocus}" />
+          <TextBlock Grid.Row="4" Text="Giai đoạn" Style="{StaticResource Tpa.Form.Label}" />
+          <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Field}" Text="{Binding Phase, UpdateSourceTrigger=LostFocus}" ToolTip="Vd. Thiết kế cơ sở" />
+          <TextBlock Grid.Row="5" Text="Ngày" Style="{StaticResource Tpa.Form.Label}" />
+          <TextBox Grid.Row="5" Grid.Column="1" Style="{StaticResource Field}" Text="{Binding Date, UpdateSourceTrigger=LostFocus}"
+                   ToolTip="Ngày chung mọi khung tên. Trống: ngày của từng khung" />
+        </Grid>
       </Expander>
 
       <Expander Style="{StaticResource Tpa.Section}" Header="Template dự án" b:ExpanderMemory.Key="project.templates" IsExpanded="True"
                 ToolTip="Layer, vật liệu, chữ, ký hiệu, kiểu, mẫu triển khai, khung tên — dùng lại cho dự án khác">
-        <StackPanel DataContext="{Binding Templates}">
-          <c:TileGrid Margin="-2.5,0,-2.5,0">
-            <Button Style="{StaticResource Tpa.TabTile.Lead}" Command="{Binding SaveCommand}" Focusable="False" ToolTip="Lưu thành template">
-              <DockPanel>
-                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Save}" /></Border>
-                <TextBlock Text="Lưu mẫu" Style="{StaticResource Tpa.TileText}" />
-              </DockPanel>
-            </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding ImportCommand}" Focusable="False" ToolTip="Nhập file template">
-              <DockPanel>
-                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Import}" /></Border>
-                <TextBlock Text="Nhập" Style="{StaticResource Tpa.TileText}" />
-              </DockPanel>
-            </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding ResetCommand}" Focusable="False" ToolTip="Về thiết lập gốc">
-              <DockPanel>
-                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Reset}" /></Border>
-                <TextBlock Text="Gốc" Style="{StaticResource Tpa.TileText}" />
-              </DockPanel>
-            </Button>
-          </c:TileGrid>
+        <c:TileGrid Margin="-2.5,0,-2.5,0" DataContext="{Binding Templates}">
+          <Button Style="{StaticResource Tpa.TabTile.Lead}" Command="{Binding SaveCommand}" Focusable="False" ToolTip="Lưu thành template">
+            <DockPanel>
+              <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Save}" /></Border>
+              <TextBlock Text="Lưu mẫu" Style="{StaticResource Tpa.TileText}" />
+            </DockPanel>
+          </Button>
+          <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding ImportCommand}" Focusable="False" ToolTip="Nhập file template">
+            <DockPanel>
+              <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Import}" /></Border>
+              <TextBlock Text="Nhập" Style="{StaticResource Tpa.TileText}" />
+            </DockPanel>
+          </Button>
+          <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding ExportSelectedCommand}" Focusable="False" ToolTip="Xuất template đang chọn ra file"
+                  ToolTipService.ShowOnDisabled="True">
+            <DockPanel>
+              <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Export}" /></Border>
+              <TextBlock Text="Xuất" Style="{StaticResource Tpa.TileText}" />
+            </DockPanel>
+          </Button>
+          <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding RemoveSelectedCommand}" Focusable="False" ToolTip="Xóa template đang chọn khỏi máy"
+                  ToolTipService.ShowOnDisabled="True">
+            <DockPanel>
+              <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Delete}" /></Border>
+              <TextBlock Text="Xóa" Style="{StaticResource Tpa.TileText}" />
+            </DockPanel>
+          </Button>
+        </c:TileGrid>
+      </Expander>
 
-          <TextBlock Text="TEMPLATE ĐÃ LƯU" Style="{StaticResource Tpa.ColHead}" Margin="2,12,0,6" />
-          <TextBlock Text="Chưa có — bấm Lưu để giữ thiết lập của bản vẽ này." Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,0,2,0"
+      <Expander Style="{StaticResource Tpa.Section}" Header="Template đã lưu" b:ExpanderMemory.Key="project.templates.saved" IsExpanded="True">
+        <StackPanel DataContext="{Binding Templates}">
+          <TextBlock Text="Chưa có — bấm Lưu mẫu để giữ thiết lập của bản vẽ này." Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,0,2,0"
                      Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
-          <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
-            <ItemsControl.ItemTemplate>
+          <ListBox Style="{StaticResource Tpa.ListBox}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" ItemContainerStyle="{StaticResource Tpa.RowCard}"
+                   Focusable="False" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
               <DataTemplate>
-                <Button Style="{StaticResource Tpa.CardButton}" Command="{Binding LoadCommand}" ToolTip="{Binding Tip}">
-                  <Grid>
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="Auto" />
-                      <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Margin="4,0,4,0" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding Saved}" Style="{StaticResource Tpa.Text.Muted}" FontSize="11" Margin="0,2,0,0" />
-                    </StackPanel>
-                    <Button Grid.Column="1" Style="{StaticResource Tpa.IconButton}" Command="{Binding ExportCommand}" ToolTip="Xuất ra file" VerticalAlignment="Center">
-                      <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Export}" />
-                    </Button>
-                    <Button Grid.Column="2" Style="{StaticResource Tpa.IconButton}" Command="{Binding RemoveCommand}" ToolTip="Xóa khỏi máy" VerticalAlignment="Center">
-                      <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
-                    </Button>
-                  </Grid>
-                </Button>
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding LoadCommand}" ToolTip="{Binding Tip}" VerticalAlignment="Center">
+                    <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Import}" />
+                  </Button>
+                  <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding Name, Mode=OneWay}" Foreground="{DynamicResource Tpa.Text}" FontWeight="SemiBold" />
+                    <Run Text=" · " Foreground="{DynamicResource Tpa.TextMuted}" />
+                    <Run Text="{Binding Saved, Mode=OneWay}" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="11" />
+                  </TextBlock>
+                </DockPanel>
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+            </ListBox.ItemTemplate>
+          </ListBox>
 
           <!-- Bản tool tự sao lưu trước lần nạp / về gốc gần nhất — bấm = khôi phục (cùng bảng tick nhóm) -->
           <Button Style="{StaticResource Tpa.Button}" Command="{Binding RestoreCommand}" Focusable="False" HorizontalAlignment="Left" Margin="0,2,0,0"

@@ -33,6 +33,7 @@ namespace TPArch.Module.Settings
             service.StartListening();
             _service = service;
 
+            StandardsPick.HasSelection = HasPickfirst;
             SettingsRuntime.Service = service;
             SettingsRuntime.Logger = host.Logger;
             host.RegisterService<ISettingsService>(service);
@@ -52,6 +53,21 @@ namespace TPArch.Module.Settings
 
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Cài đặt", "Lưu cài đặt", SettingsCommandNames.Save, "Lưu tiêu chuẩn đang sửa vào bản vẽ"));
+        }
+
+        /// <summary>Vùng chọn sẵn của bản vẽ đang mở (chỉ đọc, như <c>SelectionCensus</c>); lỗi → coi như có, để lệnh tự xử lý.</summary>
+        private static bool HasPickfirst()
+        {
+            try
+            {
+                Autodesk.AutoCAD.EditorInput.PromptSelectionResult result =
+                    Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument?.Editor.SelectImplied()!;
+                return result != null && result.Status == Autodesk.AutoCAD.EditorInput.PromptStatus.OK && result.Value != null && result.Value.Count > 0;
+            }
+            catch (System.Exception)
+            {
+                return true;
+            }
         }
 
         public void Terminate()

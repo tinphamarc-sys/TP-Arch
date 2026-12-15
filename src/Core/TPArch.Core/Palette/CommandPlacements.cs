@@ -111,6 +111,12 @@ namespace TPArch.Core.Palette
             new CommandGroup("schedules.update", SchedulesTab, "Cập nhật", 10),
         };
 
+        /// <summary>Dòng gợi ý cuối tab ghép (kiểu C 15/12, HintBar tắt được — khóa nhớ <c>hints.&lt;id&gt;</c>): tab → (id, câu).</summary>
+        public static readonly IReadOnlyDictionary<string, (string Id, string Text)> TabHints = new Dictionary<string, (string Id, string Text)>(StringComparer.Ordinal)
+        {
+            [SchedulesTab] = ("schedules.edit", "Bấm vào bảng đã đặt để đổi cột, nhóm, cách tính."),
+        };
+
         public static readonly IReadOnlyList<CommandButton> Buttons = new[]
         {
             // Sửa (AGENTS.md mục 21: lệnh theo nhịp AutoCAD + 1)
@@ -161,7 +167,6 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_SECTION_VIEW", "deploy.views", "Mặt cắt", "Section"),
             new CommandButton("TPA_ELEVATION_VIEW", "deploy.views", "Mặt đứng", "Elevation"),
             new CommandButton("TPA_CALLOUT", "deploy.views", "Trích đoạn", "Callout"),
-            new CommandButton("TPA_SECTION_SYMBOL", "deploy.views", "Mẫu ký hiệu cắt", "Settings", "Mẫu cắt"),
 
             new CommandButton("TPA_3D_BUILD", "deploy.model3d", "Dựng 3D", "Cube"),
             new CommandButton("TPA_3D_VIEW", "deploy.model3d", "Xem 3D / mặt bằng", "Orbit", "Xem 3D"),
@@ -170,6 +175,8 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_DIM_AUTO", "deploy.notes", "Dim", "Dim"),
             new CommandButton("TPA_TAG_WALL", "deploy.notes", "Tag tường", "Wall"),
             new CommandButton("TPA_TAG_DOOR", "deploy.notes", "Tag cửa", "Door"),
+            new CommandButton("TPA_TAG_SYMBOLS", "deploy.notes", "Ký hiệu tag", "Tag", "Ký hiệu"), // kiểu C 15/12: bảng thiết kế ký hiệu tag
+            new CommandButton("TPA_SHEET_NEW", "deploy.notes", "Khung tên", "TitleBlock"), // kiểu C 15/12: từ tab Xuất bản sang
 
             new CommandButton("TPA_WALL_SCHEDULE", "schedules.tables", "Bảng tường", "Wall", "Tường"),
             new CommandButton("TPA_DOOR_SCHEDULE", "schedules.tables", "Bảng cửa", "Door", "Cửa"),
@@ -194,7 +201,7 @@ namespace TPArch.Core.Palette
         /// <summary>Lệnh không có nút trên tab ghép: chỗ người dùng bấm / cách lệnh chạy.</summary>
         public static readonly IReadOnlyDictionary<string, string> Elsewhere = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["TPA_PROJECT_SAVE"] = ProjectTab + " / khối Ký hiệu (Lưu)",
+            ["TPA_PROJECT_SAVE"] = ProjectTab + " (Lưu) / khối Ký hiệu cos (Lưu)",
             ["TPA_TEMPLATE_SAVE"] = ProjectTab + " (Lưu template)",
             ["TPA_XREF_DONE"] = "Thanh Đang chuẩn hóa ở đầu palette (✓ Xong)",
             ["TPA_XREF_CANCEL"] = "Thanh Đang chuẩn hóa ở đầu palette (✕ Hủy)",
@@ -205,7 +212,7 @@ namespace TPArch.Core.Palette
             ["TPA_PROJECT_IMPORT"] = ProjectTab,
             ["TPA_PROJECT_RESET"] = ProjectTab,
 
-            ["TPA_LEVELS_FORM"] = LevelsTab + " (Bảng cao độ) + mini panel trục cos",
+            ["TPA_LEVELS_FORM"] = Panel + " trục cos (Bảng cao độ) / bảng Vẽ cao độ",
             ["TPA_GRID_QUICK"] = LevelsTab + " (Vẽ lưới)",
             ["TPA_GRID_SINGLE"] = LevelsTab + " (Trục đơn)",
             ["TPA_GRID_FROM_CURVES"] = LevelsTab + " (Quét lưới)",
@@ -225,10 +232,9 @@ namespace TPArch.Core.Palette
             ["TPA_PLAN_VIEW"] = Typed + " (khung mặt bằng tầng — bản vẽ cũ; V4 bỏ khỏi tab)",
 
             ["TPA_VIEW_TEMPLATES"] = "Tab Triển khai › khối Mặt bằng (kịch bản)",
-            ["TPA_LEVELMARK_NEW"] = "Tab Triển khai › khối Ký hiệu",
-            ["TPA_TAG_SYMBOLS"] = "Tab Triển khai › khối Ký hiệu",
+            ["TPA_LEVELMARK_NEW"] = "Tab Triển khai › khối Ký hiệu cos (+)",
+            ["TPA_SECTION_SYMBOL"] = Typed + " (Mẫu ký hiệu cắt — kiểu C bỏ khỏi tab Triển khai)",
 
-            ["TPA_SHEET_NEW"] = PublishTab,
             ["TPA_SHEET_INDEX"] = PublishTab,
             ["TPA_SHEET_RENUMBER"] = PublishTab,
             ["TPA_SHEET_GOTO"] = PublishTab,
@@ -244,6 +250,10 @@ namespace TPArch.Core.Palette
 
             ["TPA_SETTINGS_SAVE"] = StandardsTab,
             ["TPA_SETTINGS_RESET"] = StandardsTab,
+            ["TPA_LAYER_ASSIGN"] = StandardsTab + " (bấm ô layer)",
+            ["TPA_LAYER_PICK"] = StandardsTab + " (hút layer)",
+            ["TPA_MATERIAL_ASSIGN"] = StandardsTab + " (bấm ô vật liệu)",
+            ["TPA_MATERIAL_PICK"] = StandardsTab + " (hút vật liệu)",
 
             ["TPA_SHORTCUTS"] = Header + " (⌨)",
             ["TPA_UPDATE"] = Header + " / tab Trợ giúp (⬆)",

@@ -28,20 +28,7 @@
 
     <TextBlock Grid.Row="0" Text="Vẽ" Style="{StaticResource Lbl}" />
     <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Cell}">
-      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleCommand}" Focusable="False" ToolTip="{Binding EnabledTip}">
-        <Path>
-          <Path.Style>
-            <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
-              <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
-              <Style.Triggers>
-                <DataTrigger Binding="{Binding Enabled}" Value="False">
-                  <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </Path.Style>
-        </Path>
-      </Button>
+      <ToggleButton Style="{StaticResource Tpa.EyeToggle}" IsChecked="{Binding Enabled, Mode=OneWay}" DockPanel.Dock="Right" Command="{Binding ToggleCommand}" ToolTip="{Binding EnabledTip}" />
       <TextBlock Text="{Binding State}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />
     </DockPanel>
 

@@ -55,6 +55,7 @@ namespace TPArch.Module.Walls.ViewModels
                 {
                     OnPropertyChanged(nameof(HasSelection));
                     OnPropertyChanged(nameof(RemoveHint));
+                    OnPropertyChanged(nameof(SaveHint));
                     RelayCommand.RaiseCanExecuteChanged();
                 }
             }
@@ -67,6 +68,9 @@ namespace TPArch.Module.Walls.ViewModels
         public string RemoveHint => _selected is null || _selected.Usage == 0
             ? string.Empty
             : $"Kiểu này đang dùng cho {_selected.Usage} tường — đổi các tường sang kiểu khác trước khi xóa.";
+
+        /// <summary>Dòng nhắc chân bảng (kiểu C): lỗi thay chỗ khi có.</summary>
+        public string SaveHint => _error.Length > 0 || _selected is null ? string.Empty : $"Lưu → mọi tường {_selected.Code} vẽ lại theo kiểu mới.";
 
         public ObservableCollection<OptionItem> Materials { get; } = new ObservableCollection<OptionItem>();
 
@@ -82,7 +86,13 @@ namespace TPArch.Module.Walls.ViewModels
         public string Error
         {
             get => _error;
-            private set => SetProperty(ref _error, value);
+            private set
+            {
+                if (SetProperty(ref _error, value))
+                {
+                    OnPropertyChanged(nameof(SaveHint));
+                }
+            }
         }
 
         public ICommand AddCommand { get; }

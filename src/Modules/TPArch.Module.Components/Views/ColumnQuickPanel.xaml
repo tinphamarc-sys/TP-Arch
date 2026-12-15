@@ -1,6 +1,8 @@
 <UserControl x:Class="TPArch.Module.Components.Views.ColumnQuickPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
+             xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
   <!-- Nội dung mini panel cột (R3a). DataContext = ColumnQuickViewModel. Khung: TPArch.UI.QuickPanel.QuickPanelWindow. -->
   <UserControl.Resources>
     <ResourceDictionary>
@@ -17,6 +19,13 @@
 
   <!-- Cùng lưới 2 cột với bảng tường / cửa (nhãn 84 px, ô 26 px, hàng cách 6 px). -->
   <Grid>
+    <!-- Đầu bảng (kiểu C): xóa đỏ cạnh × -->
+    <qp:PanelHeader.Actions>
+      <Button Style="{StaticResource Tpa.IconButton.Danger}" Command="{Binding DeleteCommand}" ToolTip="Xóa cột"
+              Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+      </Button>
+    </qp:PanelHeader.Actions>
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="84" />
       <ColumnDefinition Width="*" />
@@ -31,7 +40,7 @@
 
     <TextBlock Grid.Row="0" Text="Kiểu" Style="{StaticResource Lbl}" />
     <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Cell}">
-      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding TypesCommand}" Focusable="False" Margin="4,0,0,0" ToolTip="Bảng kiểu cột">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton.Boxed}" Command="{Binding TypesCommand}" ToolTip="Bảng kiểu cột">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Settings}" />
       </Button>
       <ComboBox Style="{StaticResource Box}" ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}"
@@ -49,11 +58,13 @@
     <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Info}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,6" />
 
     <!-- Góc: gõ số + Enter; nút ⟲ xoay thêm 90° -->
-    <TextBlock Grid.Row="2" Text="Góc (°)" Style="{StaticResource Lbl}" />
+    <TextBlock Grid.Row="2" Text="Góc" Style="{StaticResource Lbl}" />
     <DockPanel Grid.Row="2" Grid.Column="1" Style="{StaticResource Cell}">
-      <Button DockPanel.Dock="Right" Content="⟲ 90°" Style="{StaticResource Tpa.Button}" Command="{Binding RotateCommand}" Focusable="False"
-              Height="26" Margin="4,0,0,0" Padding="8,0" ToolTip="Xoay thêm 90° quanh tâm cột (khi đặt: gõ X)" />
-      <TextBox Style="{StaticResource Num}" Text="{Binding Angle, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnAngleLostFocus"
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton.Boxed}" Command="{Binding RotateCommand}"
+              ToolTip="Xoay thêm 90° quanh tâm cột (khi đặt: gõ X)">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Rotate}" />
+      </Button>
+      <TextBox Style="{StaticResource Num}" c:FieldUnit.Text="°" Text="{Binding Angle, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnAngleLostFocus"
                IsEnabled="{Binding IsEdit}" ToolTip="Góc xoay của cột (độ, ngược chiều kim đồng hồ). Enter để áp">
         <TextBox.InputBindings>
           <KeyBinding Key="Enter" Command="{Binding CommitAngleCommand}" />
@@ -62,11 +73,11 @@
     </DockPanel>
 
     <!-- Cao: theo tầng hoặc nhập tay (chỉ khi sửa) -->
-    <TextBlock Grid.Row="3" Text="Cao (mm)" Style="{StaticResource Lbl}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
+    <TextBlock Grid.Row="3" Text="Cao" Style="{StaticResource Lbl}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
     <DockPanel Grid.Row="3" Grid.Column="1" Style="{StaticResource Cell}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
-      <CheckBox DockPanel.Dock="Right" Content="theo tầng" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding HeightByLevel}"
-                Click="OnPicked" Focusable="False" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="{Binding LevelText}" />
-      <TextBox Style="{StaticResource Num}" Text="{Binding HeightValue, UpdateSourceTrigger=PropertyChanged}"
+      <CheckBox DockPanel.Dock="Right" Content="Theo tầng" Style="{StaticResource Tpa.ToggleChip}" IsChecked="{Binding HeightByLevel}"
+                Click="OnPicked" ToolTip="{Binding LevelText}" />
+      <TextBox Style="{StaticResource Num}" c:FieldUnit.Text="mm" Text="{Binding HeightValue, UpdateSourceTrigger=PropertyChanged}"
                LostKeyboardFocus="OnHeightLostFocus" ToolTip="Gõ chiều cao rồi Enter = cao nhập tay">
         <TextBox.InputBindings>
           <KeyBinding Key="Enter" Command="{Binding CommitHeightCommand}" />
@@ -74,7 +85,5 @@
       </TextBox>
     </DockPanel>
 
-    <Button Grid.Row="4" Grid.ColumnSpan="2" Content="Xóa cột" Style="{StaticResource Tpa.Button.Danger}" Margin="0,2,0,0" Height="28"
-            Command="{Binding DeleteCommand}" Focusable="False" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
   </Grid>
 </UserControl>

@@ -1002,6 +1002,28 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1761 | Bấm một tường / cửa → mini panel; mở ▸ Nâng cao | Icon panel trong ô cam nhạt, tên đậm; "NÂNG CAO" chữ cam + vạch + mũi tên; ô gạt đang chọn cam đặc |
 | 1763 | Kéo palette hẹp nhất rồi kéo rộng dần | Hẹp: nút 2 cột (Sửa 3 cột), chữ không bị cắt cụt (dài quá thì "…"); rộng: 3 cột (Sửa 4 cột) |
 | 1762 | Bấm nút theme đổi Tối → GitHub → Sáng khi đang mở tab Vẽ | Màu nhóm, ô icon, viền nút đổi theo theme ngay (theme Sáng màu đậm hơn, chữ đọc rõ) |
+| 1764 | Tab ⚙ Tiêu chuẩn: bấm chip 1:50 → bấm 1:100 → bấm "Khác", gõ 75 | Chip đang chọn màu cam; "Chữ thường / Tiêu đề / Chữ dim" hiện "→ N trên bản vẽ" đổi theo tỷ lệ; Khác hiện ô 1: gõ số; icon Lưu sáng |
+| 1765 | Đổi "Chữ dim" 2,5 → 3 rồi Lưu; dim đã vẽ | Dim tool vẽ (kiểu M-Dim_1.<tỷ lệ>) chữ to lên ngay; Ctrl+Z một lần về như cũ |
+| 1766 | Chọn vài nét trên bản vẽ → bấm ô layer "Wall" trên tab | Nét chuyển sang layer A_Wall; thông báo "Đã đưa N đối tượng vào layer…"; Ctrl+Z một lần trả lại |
+| 1767 | Không chọn gì, bấm một ô layer | Không hỏi gì trên dòng lệnh; ô đó viền cam, khung sửa (tên, layer, màu, nét) hiện bên dưới |
+| 1768 | Bấm icon hút (ống nhỏ giọt) cạnh LAYER → bấm một bức tường | Tab chọn đúng ô layer của tường; layer chưa có trong bảng → thông báo "chưa có trong bảng — bấm + để thêm" |
+| 1769 | Chọn vài hatch → bấm ô vật liệu "Gạch"; bấm icon hút cạnh VẬT LIỆU → bấm một hatch | Hatch đổi mẫu + mật độ theo vật liệu; hút → tab chọn vật liệu cùng mẫu hatch |
+| 1770 | Gõ "wall" vào ô lọc | Chỉ còn ô layer / vật liệu có chữ "wall"; số đếm cạnh tên khối đổi; xóa chữ → hiện lại hết |
+| 1771 | Mục Đặt tên: bấm {DA} rồi {VITRI}; bấm ⋯ ở một dòng đánh số | Chữ chèn vào ô mẫu tên block nhóm, dòng mẫu bên dưới đổi; ⋯ mở thêm Nhóm, Thứ tự, Từng cái |
+| 1772 | Tab Dự án: điền khối Khung tên (Đơn vị TK, Chủ trì, Thiết kế, Kiểm tra, Giai đoạn, Ngày) → Lưu; xem một khung bản vẽ | Khung tên có hàng CHỦ TRÌ / KIỂM TRA / GIAI ĐOẠN và NGÀY đúng chữ vừa nhập; bản vẽ cũ (đã có ⚙ Khung tên trước đây) vẫn hiện đúng đơn vị / người vẽ |
+| 1773 | Dự án → Lưu mẫu template; chọn thẻ template → Xuất, Xóa; nạp template ở bản vẽ khác (tick Khung tên) | Danh sách thẻ, thẻ đang chọn viền cam; Xuất / Xóa chạy theo thẻ chọn; bản vẽ khác nhận Đơn vị TK, Chủ trì… (ô trống trong template không xóa ô đang có) |
+| 1774 | Tab Trục & Cos: bấm ghim trên một thẻ lưới đã lưu → Vẽ lưới | Thẻ ghim lên đầu, viền + ghim cam; bảng Vẽ lưới mở sẵn mẫu đó; bấm ghim lần nữa = bỏ ghim |
+| 1775 | Tab Triển khai | Khối Chú thích có nút Ký hiệu tag + Khung tên; không còn nút Mẫu cắt (gõ TPA_SECTION_SYMBOL vẫn chạy); Mẫu phòng / kịch bản dạng thẻ |
+| 1776 | Tab Xuất bản: bấm một dòng bản vẽ, bấm ↑ / ↓ cạnh tên khối | Dòng là thẻ, bản đang xem số màu cam; ↑ ↓ đổi thứ tự; bấm dòng zoom tới khung; In / PDF mờ |
+| 1777 | Tab Đối tác (chưa áp thay đổi nào) | 5 ô: … + Nạp lại; NHẬT KÝ ÁP THAY ĐỔI trống có khung nét đứt + nút "Quét file đối tác" |
+| 1778 | Tab Thống kê | Dòng nhắc "Bấm vào bảng đã đặt để đổi cột, nhóm, cách tính." — tắt được, mở lại AutoCAD không hiện nữa |
+| 1779 | Bấm đồ nội thất → mini panel | Xoay / Lật / Xóa (đỏ) trên đầu panel; hàng "Áp tường" Tự do / Áp tường; bấm từng nút chạy đúng |
+| 1780 | Bấm tag phòng → mini panel | Con mắt ẩn / hiện tên, diện tích… đổi trạng thái ngay; Hạ cos / Cao trần có "mm"; nút cập nhật + xóa trên đầu panel |
+| 1781 | Bấm khung bản vẽ → mini panel | Khổ = dãy ô A4 … A0; Tự chọn là chip cạnh Tỷ lệ (bật → khổ mờ); Khe có "mm"; dòng nhắc Tự chọn ở đáy |
+| 1782 | Bấm trục cos / dim / tag cửa / trục lưới → mini panel | Nút xóa đỏ trên đầu panel (không còn trong thân); hàng "Thông số" Đồng bộ / Riêng có nhãn; trục cos: chip "Tự đánh" cạnh Cos |
+| 1783 | Mở bảng Kiểu tường, Kiểu cột / dầm / sàn, Vẽ lưới, Vẽ cao độ, Mã cửa | Thanh tên có ô icon + tên + ×; nhãn bên trái; chân bảng có dòng nhắc (Kiểu tường: "Lưu → mọi tường T… vẽ lại theo kiểu mới.") |
+| 1784 | Đổi theme Tối → GitHub → Sáng với từng tab trên | Thẻ, chip, ô gạt, mắt, nút đỏ đổi màu theo theme, chữ đọc rõ |
+| 1785 | Sau mỗi thao tác ở trên: Ctrl+Z, U, Esc, Space | Như AutoCAD thường; không có bước UNDO thừa khi chỉ bấm trên tab |
 | 913 | Ctrl+Z một lần sau khi đổi | Mặt cắt + khung về như trước |
 | 914 | Bấm đúp tên mặt cắt, sửa TY_LE thành TL 1:75 | Chữ / dim / bóng trục của mặt cắt vẽ lại theo 1:75 |
 | 915 | Tạo trích đoạn 1:25 trên mặt bằng tầng 1:50 | Hình phóng ×2; chữ tên, bóng trục, tag phòng trong trích đoạn cỡ NHƯ mặt bằng (không to gấp đôi); dim trục là dim AutoCAD thật kiểu M-Dim_1.50, số = kích thước thật |

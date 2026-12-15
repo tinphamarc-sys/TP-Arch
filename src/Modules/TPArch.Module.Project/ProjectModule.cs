@@ -144,7 +144,7 @@ namespace TPArch.Module.Project
                 () => new DeployPresetsSection(Deploy())));
             host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.scenarios", "Mặt bằng theo kịch bản", 40,
                 () => new ScenarioSection(Shared()), startOpen: false));
-            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.symbols", "Ký hiệu cos / tag", 50,
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.symbols", "Ký hiệu cos", 50,
                 () => new SymbolsSection(Shared()), startOpen: false));
 
             // Nút chỉ sáng khi có việc chờ (như nút cũ trên tab Triển khai).

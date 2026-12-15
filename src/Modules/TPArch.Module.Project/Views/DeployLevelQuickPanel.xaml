@@ -50,20 +50,7 @@
         <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding AutoNameCommand}" Focusable="False" ToolTip="Theo tên tầng">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
         </Button>
-        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleNameCommand}" Focusable="False" ToolTip="{Binding ShowNameTip}">
-          <Path>
-            <Path.Style>
-              <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
-                <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ShowName}" Value="False">
-                    <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </Path.Style>
-          </Path>
-        </Button>
+        <ToggleButton Style="{StaticResource Tpa.EyeToggle}" IsChecked="{Binding ShowName, Mode=OneWay}" DockPanel.Dock="Right" Command="{Binding ToggleNameCommand}" ToolTip="{Binding ShowNameTip}" />
         <TextBox Style="{StaticResource Tpa.Panel.Num}" TextAlignment="Left" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                  LostKeyboardFocus="OnNameLostFocus" ToolTip="{Binding NameTip}">
           <TextBox.InputBindings>
@@ -84,13 +71,16 @@
     </Grid>
 
     <!-- Đồng bộ = mẫu / phía chung mọi mặt cắt, tên / số cos chung theo cao độ; Riêng = chỉ ký hiệu này (người dùng chốt 25/11) -->
-    <Border Style="{StaticResource Tpa.SegmentBar}" Margin="84,6,0,0">
+    <DockPanel Margin="0,6,0,0">
+      <TextBlock Text="Thông số" Width="84" Style="{StaticResource Lbl}" />
+      <Border Style="{StaticResource Tpa.SegmentBar}">
       <UniformGrid Columns="2">
         <RadioButton GroupName="deployLevelScope" Content="Đồng bộ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsShared}"
                      ToolTip="Như mọi mặt cắt" />
         <RadioButton GroupName="deployLevelScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsOwn}"
                      ToolTip="Chỉ ký hiệu này" />
       </UniformGrid>
-    </Border>
+      </Border>
+    </DockPanel>
   </StackPanel>
 </UserControl>

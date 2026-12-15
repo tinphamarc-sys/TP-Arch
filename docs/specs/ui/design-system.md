@@ -168,6 +168,13 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
 - **Thanh icon dọc**: Dự án · ⚙ Tiêu chuẩn · Trục & Cos · Vẽ · Triển khai · Thống kê · Xuất bản · Đối tác; Trợ giúp ở đáy.
 - **Mini panel**: nền `Tpa.Surface`; icon trong ô `Tpa.AccentSoft` 28 × 26 bo 6; tên đậm 13; ô gạt đang chọn (`Tpa.Segment`) cam đặc, chữ `Tpa.OnAccent` — ngoại lệ có chủ ý của
   quy tắc 19 (ô gạt đang chọn không phải nút lệnh).
-- Để sau (cần spec + hỏi người dùng): hút / gán layer + vật liệu dạng nút ở ⚙ Tiêu chuẩn, tỷ lệ 1/100 tự đổi thông số, Đặt tên theo mẫu có ô chèn {DA}…, ghim "hệ chung" lưới / cao
-  độ, thông tin khung tên ở tab Dự án, nút Ký hiệu / Khung tên ở Chú thích, bỏ Bảng cao độ, thanh tên bảng giữa màn hình tự vẽ (ô icon + ×).
+- **Giai đoạn 2 (15/12, ADR-0028 mục "Giai đoạn 2")** — làm theo demo `docs/reference/kieu-c/`:
+  - thao tác của mini panel (Xoay, Lật, Cập nhật, Xóa) đặt trên đầu panel: `qp:PanelHeader.Actions`; Xóa = `Tpa.IconButton.Danger`; con mắt ẩn / hiện = `ToggleButton Style="Tpa.EyeToggle"`;
+  - ô số có đơn vị: `c:FieldUnit.Text="mm"` trên `Tpa.TextBox`; chip gạt bật / tắt: `Tpa.ToggleChip`; chọn một trong vài giá trị ngắn: `ListBox Style="Tpa.SegmentList"` (một hàng) hoặc
+    `Tpa.ChipList` (xuống dòng); hàng Đồng bộ | Riêng có nhãn "Thông số" bên trái;
+  - danh sách thẻ trên palette: `ItemContainerStyle="Tpa.RowCard"`; thẻ ghim được: `Tpa.PinCard` (`Tag` = đang ghim → viền nhấn); nút công cụ cạnh tên khối: `c:SectionTools.Content`;
+  - thao tác chính đầu tab dạng chữ: `Tpa.HeaderButton` / `Tpa.HeaderButton.Primary`; biểu mẫu nhãn trái: `Tpa.Form.Label` (rộng 84–88);
+  - bảng giữa màn hình: `Template="{StaticResource Tpa.Dialog.Template}"` + `c:DialogChrome.Icon` (ô icon + tên + ×); chân bảng có dòng nhắc kết quả của nút chính;
+  - dòng nhắc riêng của tab dựng từ bảng lệnh: `CommandPlacements.TabHints`.
+  - Chưa có: ô "Dãn" (tỷ lệ nét theo layer), mẫu tên đầy đủ (chỉ {DA} {VITRI} {NHOM} cho tên block nhóm), In / PDF.
 

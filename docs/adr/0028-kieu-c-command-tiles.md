@@ -31,3 +31,28 @@ từng nhóm, logo, thứ tự tab) rồi chốt "kiểu C".
 - Module mới thêm nút: chỉ một dòng `CommandPlacements` (kèm `label` nếu tên dài, `tone` khi tạo nhóm mới) — Host tự dựng nút kiểu C.
 - Thêm loại màu nhóm: một mã trong `PaletteTones` + màu theo theme (test tương phản tự chạy).
 - Icon mới vẽ cho demo vào `Dark.xaml` (Wall, Door, Beam, Slab, Room, Furniture, Grid, Axis, Merge, Explode, trần, WallGrid, DoorCode, ApplyCeiling, ScanGrid, TitleBlock, Print…).
+
+## Giai đoạn 2 (15/12) — palette, mini panel, bảng mở rộng giống demo
+
+Người dùng (15/12): "điều chỉnh toàn bộ tool để có được ngay giao diện đã chốt phương án C, mini palet và bảng mở rộng, yêu cầu phải giống y như đã thiết kế … làm một lượt xong hết".
+Bản demo lưu ở `docs/reference/kieu-c/` (toan-bo-tool.pdf, mini-panel.pdf, bang-mo-rong.pdf). Đây là lời người dùng chốt các mục "để sau" ở điểm 8 — làm theo demo, không hỏi lại.
+
+1. **⚙ Tiêu chuẩn**: Tỷ lệ & chữ = chip tỷ lệ (1:20 … 1:500 + Khác) + chữ thường / tiêu đề (= 2×, chỉ đọc) / chữ dim (mm giấy → "→ N trên bản vẽ"); đổi chữ dim → mọi kiểu dim
+   `<tên>{tỷ lệ}` đổi Dimtxt khi Lưu. Layer + Vật liệu = ô 2 cột (nét mẫu / hatch mẫu + tên + màu), **bấm ô = gán cho đối tượng đang chọn** (`TPA_LAYER_ASSIGN` / `TPA_MATERIAL_ASSIGN`,
+   chỉ pickfirst — chưa chọn thì chỉ chọn dòng để sửa), **icon hút** = bấm đối tượng → tab chọn đúng dòng (`TPA_LAYER_PICK` / `TPA_MATERIAL_PICK`); ô lọc chung; khung sửa dòng đang
+   chọn ở dưới. Đặt tên: ô chèn {DA} {VITRI} {NHOM} vào mẫu tên block nhóm, quy tắc đánh số dạng hàng gọn (⋯ mở chi tiết). Khung tên bỏ khỏi ⚙ (chuyển sang Dự án).
+2. **Dự án**: khối Khung tên (Đơn vị TK, Chủ trì, Thiết kế, Kiểm tra, Giai đoạn, Ngày) nằm trong thông tin dự án (`ProjectInfo.Lead / Checker / Phase / Date`); khung tên bản vẽ thêm
+   hàng CHỦ TRÌ | KIỂM TRA | GIAI ĐOẠN và NGÀY (ngày riêng của bản vẽ trước, trống → ngày dự án). Template mang các ô này qua nhóm Khung tên (`TitleBlockSettings.Lead / Checker / Phase`).
+   Template đã lưu: danh sách thẻ, nút Xuất / Xóa theo dòng đang chọn.
+3. **Trục & Cos**: thẻ lưới / cao độ đã lưu có nút **ghim** = mẫu mặc định của Vẽ lưới / Vẽ cao độ (khóa `ToolState` sẵn có), thẻ ghim lên đầu, viền cam. Bỏ ô xem trước Bảng cao độ.
+4. **Triển khai**: nút Ký hiệu tag + Khung tên vào khối Chú thích; "Mẫu cắt" (`TPA_SECTION_SYMBOL`) chỉ còn gõ lệnh; khối Ký hiệu cos giữ (thư viện ký hiệu cos — demo không vẽ
+   nhưng chưa có chỗ khác). Mẫu phòng / kịch bản dạng thẻ.
+5. **Xuất bản**: khối Bộ bản vẽ (Danh mục, In / PDF — chưa có lệnh, mờ, Đánh số) + danh sách bản vẽ dạng thẻ có ↑ ↓ trên tên khối, số bản vẽ đang xem màu nhấn.
+   **Đối tác**: 5 ô (thêm Nạp lại), Nhật ký áp thay đổi dạng thẻ + trạng thái trống có nút Quét file đối tác. **Thống kê**: dòng nhắc "Bấm vào bảng đã đặt…" (`CommandPlacements.TabHints`).
+6. **Mini panel**: thao tác Xoay / Lật / Xóa / Cập nhật lên đầu panel (`PanelHeader.Actions`, xóa = icon đỏ `Tpa.IconButton.Danger`); con mắt = `Tpa.EyeToggle`; ô số có đơn vị
+   (`FieldUnit`); "Thông số" Đồng bộ | Riêng có nhãn; Tự đánh / Tự chọn = chip gạt (`Tpa.ToggleChip`); khổ giấy khung tên = dãy ô gạt A4…A0 (`Tpa.SegmentList`); đồ nội thất
+   "Áp tường" Tự do | Áp tường.
+7. **Bảng mở rộng**: khung bảng chung (`Tpa.Dialog.Template`, `DialogChrome.Icon` — ô icon + tên + ×), nhãn trái (`Tpa.Form.Label`), dòng nhắc chân bảng (vd. Kiểu tường "Lưu → mọi
+   tường T230 vẽ lại theo kiểu mới").
+
+Chưa làm (không có dữ liệu / lệnh phía sau, báo người dùng): ô "Dãn" (tỷ lệ nét theo layer), bộ mẫu tên đầy đủ của demo (chỉ {DA} {VITRI} {NHOM} cho tên block nhóm), In / PDF.

@@ -1,0 +1,38 @@
+# 2026-12-15 — Claude (Claude Code) — Giao diện kiểu C, giai đoạn 2 (palette + mini panel + bảng mở rộng)
+
+## Người dùng yêu cầu
+
+- "điều chỉnh toàn bộ tool để có được ngay giao diện đã chốt phương án C, mini palet và bảng mở rộng, yêu cầu phải giống y như đã thiết kế trong kế hoạch, làm một lượt xong hết".
+- Gửi link demo + 3 PDF (Toàn bộ tool kiểu C, Mini panel, Bảng mở rộng) → lưu ở `docs/reference/kieu-c/`. Đây là lời chốt cho các mục "để sau" của giai đoạn 1 → làm theo demo, không hỏi lại.
+
+## Đã làm
+
+- **UI chung** (`Dark.xaml` + control): `Tpa.EyeToggle`, `Tpa.ToggleChip`, `Tpa.IconButton.Boxed / .Danger`, `Tpa.HeaderButton(.Primary)`, `Tpa.RowCard`, `Tpa.RowButton`, `Tpa.PinCard`,
+  `Tpa.Pill`, `Tpa.TokenButton`, `Tpa.FilterChip`, `Tpa.Form.Label`, `Tpa.Dialog.Template`, `Tpa.SegmentToggle`, `Tpa.SegmentList`, `Tpa.ChipList`, `Tpa.InverseBool`, icon Eyedropper /
+  Search; control `PanelHeader.Actions`, `FieldUnit`, `SectionTools`, `DialogChrome`. `CommandBar` thêm dòng nhắc tab (`CommandPlacements.TabHints`).
+- **⚙ Tiêu chuẩn**: viết lại theo demo (chip tỷ lệ + Khác, chữ thường / tiêu đề / dim, ô lọc, layer / vật liệu 2 cột + khung sửa dòng chọn, Đặt tên có ô chèn + quy tắc gọn). Lệnh mới
+  `StandardsAssignCommands` (gán / hút layer + vật liệu); Lưu đổi Dimtxt các kiểu dim khi chữ dim đổi. Tên layer trên ô bỏ "A_" (câu treo ở giai đoạn 1 — chọn bỏ cho gọn, tên đủ ở khung
+  sửa + chú thích).
+- **Dự án**: form nhãn trái, khối Khung tên (Core `ProjectInfo.Lead / Checker / Phase / Date`; khung bản vẽ thêm hàng CHỦ TRÌ | KIỂM TRA | GIAI ĐOẠN, NGÀY lấy ngày dự án khi bản vẽ
+  trống; thuộc tính `CHU_TRI / KIEM_TRA / GIAI_DOAN` thuộc dự án), template dạng thẻ + Xuất / Xóa theo thẻ chọn; Core `ProjectTemplates` chép Khung tên dự án ↔ template.
+- **Trục & Cos**: ghim thẻ lưới / cao độ (= mẫu mặc định của Vẽ lưới / Vẽ cao độ), bỏ ô xem trước Bảng cao độ (bảng vẫn mở được từ panel trục cos).
+- **Triển khai**: Ký hiệu tag + Khung tên vào Chú thích; Mẫu cắt chỉ gõ lệnh; Mẫu phòng / kịch bản thẻ. **Xuất bản**: Bộ bản vẽ + danh sách thẻ ↑ ↓. **Đối tác**: Nạp lại + nhật ký
+  thẻ + trạng thái trống. **Thống kê**: dòng nhắc.
+- **Mini panel**: nội thất, phòng, khung tên, trục cos, dim, tag cửa, trục lưới, triển khai (cos / lanh tô / cấu kiện) — thao tác lên đầu, mắt, mm, nhãn "Thông số", chip gạt.
+- **Bảng mở rộng**: khung chung + nhãn trái cho các bảng kiểu / lưới / cao độ / mã cửa / thư viện…; dòng nhắc chân bảng Kiểu tường.
+- Test mới: khung tên (Chủ trì / ngày dự án / ngày riêng / đối tác sửa Chủ trì), template ↔ khung tên, bảng lệnh (nút mới + TabHints). 2341 test xanh; build 2021 + 2025 0 lỗi.
+
+## Tự soát → đã sửa
+
+- Lệnh gán mở đối tượng với `forceOpenOnLockedLayer = true` → layer khóa vẫn bị sửa và không bao giờ báo "bỏ qua" → đổi `false`.
+- Bấm ô layer khi chưa chọn gì vẫn gửi lệnh → bước UNDO rỗng (quy tắc 20) → VM hỏi `StandardsPick.HasSelection` (module đọc pickfirst) rồi mới gửi; lệnh chỉ dùng vùng chọn sẵn, không hỏi.
+
+## Kiểm
+
+- Không chạy AutoCAD (AutoCAD của người dùng đang mở). **Chưa thử trong AutoCAD**: F 1764–1785.
+
+## Chưa làm / lệch demo
+
+- Ô "Dãn" (tỷ lệ nét theo layer — chưa có dữ liệu), bộ mẫu tên đầy đủ ({TANG}, {SO}… — chỉ {DA} {VITRI} {NHOM} cho tên block nhóm), In / PDF (chưa có lệnh, nút mờ).
+- Khối Ký hiệu cos (thư viện ký hiệu cos) vẫn ở Triển khai — demo không vẽ nhưng chưa có chỗ khác.
+- Kiểu tường / cột "Thông số Đồng bộ | Riêng" và dầm "Đáy dầm / Theo sàn" của demo chưa có dữ liệu phía sau — giữ panel cũ.

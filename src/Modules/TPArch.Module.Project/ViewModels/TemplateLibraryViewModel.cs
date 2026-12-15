@@ -45,6 +45,7 @@ namespace TPArch.Module.Project.ViewModels
     {
         private readonly ICommandSender _commands;
         private StoredTemplate? _backup;
+        private TemplateRow? _selected;
 
         internal TemplateLibraryViewModel(ICommandSender commands)
         {
@@ -53,6 +54,8 @@ namespace TPArch.Module.Project.ViewModels
             ImportCommand = new RelayCommand(() => Send(null, ProjectCommandNames.PackageImport));
             ResetCommand = new RelayCommand(() => Send(null, ProjectCommandNames.ResetDefaults));
             RestoreCommand = new RelayCommand(Restore);
+            ExportSelectedCommand = new RelayCommand(() => _selected?.ExportCommand.Execute(null), () => _selected != null);
+            RemoveSelectedCommand = new RelayCommand(() => _selected?.RemoveCommand.Execute(null), () => _selected != null);
             ProjectTemplateLibrary.Changed += Reload;
             Reload();
         }
@@ -83,6 +86,25 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Khôi phục thiết lập trước lần nạp / về gốc gần nhất.</summary>
         public ICommand RestoreCommand { get; }
 
+        /// <summary>Template đang chọn (kiểu C 15/12: bấm thẻ = chọn, vạch cam; nút Nạp trên thẻ / ô Xuất, Xóa dùng thẻ đang chọn).</summary>
+        public TemplateRow? Selected
+        {
+            get => _selected;
+            set
+            {
+                if (SetProperty(ref _selected, value))
+                {
+                    RelayCommand.RaiseCanExecuteChanged();
+                }
+            }
+        }
+
+        /// <summary>Xuất template đang chọn ra file .tpaproj.</summary>
+        public ICommand ExportSelectedCommand { get; }
+
+        /// <summary>Xóa template đang chọn khỏi máy.</summary>
+        public ICommand RemoveSelectedCommand { get; }
+
         public void Reload()
         {
             Rows.Clear();
@@ -95,6 +117,7 @@ namespace TPArch.Module.Project.ViewModels
                     new RelayCommand(() => Remove(item.Name))));
             }
 
+            Selected = null;
             _backup = ProjectTemplateLibrary.LatestBackup();
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(HasBackup));

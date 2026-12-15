@@ -3,10 +3,13 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
+using System.ComponentModel;
+using System.Windows.Data;
 using System.Windows.Input;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
+using TPArch.Module.Settings.Services;
 using TPArch.UI.Mvvm;
 
 namespace TPArch.Module.Settings.ViewModels
@@ -40,6 +43,10 @@ namespace TPArch.Module.Settings.ViewModels
         private string _titleAuthor = string.Empty;
         private string _groupBlockPattern = GroupBlockNames.DefaultPattern;
         private MaterialRowViewModel? _selectedMaterial;
+        private LayerRowViewModel? _selectedLayer;
+        private double _dimTextHeight;
+        private bool _customScale;
+        private string _filter = string.Empty;
 
         public SettingsViewModel(
             ISettingsService service,
@@ -59,6 +66,20 @@ namespace TPArch.Module.Settings.ViewModels
             SaveCommand = new RelayCommand(Save);
             ResetCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.Reset));
             UseLevelHeightCommand = new RelayCommand(() => ManualWallHeight = false);
+            AssignLayerCommand = new RelayCommand(p => AssignLayer(p as LayerRowViewModel), p => p is LayerRowViewModel);
+            PickLayerCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.LayerPick));
+            AddLayerCommand = new RelayCommand(AddLayer);
+            AssignMaterialCommand = new RelayCommand(p => AssignMaterial(p as MaterialRowViewModel), p => p is MaterialRowViewModel);
+            PickMaterialCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.MaterialPick));
+            InsertTokenCommand = new RelayCommand(p => GroupBlockPattern = (GroupBlockPattern ?? string.Empty) + (p as string ?? string.Empty));
+            StandardsPick.LayerPicked += OnLayerPicked;
+            StandardsPick.MaterialPicked += OnMaterialPicked;
+
+            LayersView = CollectionViewSource.GetDefaultView(Layers);
+            LayersView.Filter = o => o is LayerRowViewModel l && Matches(l.Name, l.Layer);
+            MaterialsView = CollectionViewSource.GetDefaultView(Materials);
+            MaterialsView.Filter = o => o is MaterialRowViewModel m && Matches(m.Name, m.Code, m.Hatch);
+            Layers.CollectionChanged += (sender, args) => OnPropertyChanged(nameof(LayerCount));
 
             Materials.CollectionChanged += (sender, args) =>
             {
@@ -76,6 +97,124 @@ namespace TPArch.Module.Settings.ViewModels
 
         public ObservableCollection<NamingRuleRowViewModel> NamingRules { get; } = new ObservableCollection<NamingRuleRowViewModel>();
 
+        // ---------- Kiểu C (15/12, ADR-0028): tỷ lệ dạng chip, 3 cỡ chữ, lọc, ô layer / vật liệu bấm = gán, hút ----------
+
+        /// <summary>Tỷ lệ phổ thông dạng chip; "Khác" (0) = gõ số.</summary>
+        public IReadOnlyList<ScaleChoice> ScaleChoices { get; } = new[] { 20d, 25, 50, 100, 200, 500 }
+            .Select(s => new ScaleChoice(s, "1/" + s.ToString(CultureInfo.InvariantCulture)))
+            .Concat(new[] { new ScaleChoice(0, "Khác") })
+            .ToList();
+
+        public ScaleChoice? SelectedScaleChoice
+        {
+            get => IsCustomScale ? ScaleChoices[ScaleChoices.Count - 1] : ScaleChoices.First(c => c.Value > 0 && Math.Abs(c.Value - _drawingScale) < 1e-6);
+            set
+            {
+                if (value is null)
+                {
+                    return;
+                }
+
+                _customScale = value.Value <= 0;
+                if (!_customScale)
+                {
+                    DrawingScale = value.Value;
+                }
+
+                OnPropertyChanged(nameof(SelectedScaleChoice));
+                OnPropertyChanged(nameof(IsCustomScale));
+            }
+        }
+
+        /// <summary>Đang chọn "Khác" hoặc tỷ lệ không nằm trong chip → hiện ô gõ số.</summary>
+        public bool IsCustomScale => _customScale || ScaleChoices.All(c => c.Value <= 0 || Math.Abs(c.Value - _drawingScale) > 1e-6);
+
+        /// <summary>"1/100" — viên nhỏ ở đầu nhóm Layer / Vật liệu.</summary>
+        public string ScaleText => "1/" + FormatNumber(_drawingScale);
+
+        /// <summary>Chữ thường (mm khi in).</summary>
+        public double PaperTextHeight
+        {
+            get => _paperTextHeight;
+            set
+            {
+                if (Change(ref _paperTextHeight, value))
+                {
+                    OnPropertyChanged(nameof(TextHeightText));
+                    OnPropertyChanged(nameof(PaperTextHeightNote));
+                    OnPropertyChanged(nameof(TitleTextHeight));
+                    OnPropertyChanged(nameof(TitleHeightText));
+                    OnPropertyChanged(nameof(TextModelText));
+                }
+            }
+        }
+
+        /// <summary>Tiêu đề hình = 2 × chữ thường (luật tên hình triển khai) — chỉ xem.</summary>
+        public double TitleTextHeight => _paperTextHeight * 2;
+
+        /// <summary>Chữ dim (mm khi in) — kiểu dim mẫu M-Dim_1.&lt;tỷ lệ&gt;.</summary>
+        public double DimTextHeight
+        {
+            get => _dimTextHeight;
+            set
+            {
+                if (Change(ref _dimTextHeight, value))
+                {
+                    OnPropertyChanged(nameof(DimHeightText));
+                }
+            }
+        }
+
+        public string TextModelText => "→ " + FormatNumber(_paperTextHeight * _drawingScale) + " trên bản vẽ";
+
+        public string TitleHeightText => "→ " + FormatNumber(TitleTextHeight * _drawingScale) + " trên bản vẽ";
+
+        public string DimHeightText => "→ " + FormatNumber(_dimTextHeight * _drawingScale) + " trên bản vẽ";
+
+        /// <summary>Lọc layer / vật liệu theo tên.</summary>
+        public string Filter
+        {
+            get => _filter;
+            set
+            {
+                if (SetProperty(ref _filter, value ?? string.Empty))
+                {
+                    LayersView.Refresh();
+                    MaterialsView.Refresh();
+                }
+            }
+        }
+
+        public ICollectionView LayersView { get; }
+
+        public ICollectionView MaterialsView { get; }
+
+        public int LayerCount => Layers.Count;
+
+        public LayerRowViewModel? SelectedLayer
+        {
+            get => _selectedLayer;
+            set => SetProperty(ref _selectedLayer, value);
+        }
+
+        /// <summary>Bấm ô layer: chọn dòng (sửa tên / màu bên dưới) + gán cho đối tượng đang chọn.</summary>
+        public ICommand AssignLayerCommand { get; }
+
+        public ICommand PickLayerCommand { get; }
+
+        public ICommand AddLayerCommand { get; }
+
+        /// <summary>Bấm ô vật liệu: chọn dòng + đổi hatch đang chọn sang vật liệu đó.</summary>
+        public ICommand AssignMaterialCommand { get; }
+
+        public ICommand PickMaterialCommand { get; }
+
+        /// <summary>Bấm chip {DA} / {VITRI} / {NHOM} → thêm vào cuối mẫu tên block nhóm.</summary>
+        public ICommand InsertTokenCommand { get; }
+
+        /// <summary>Chip mẫu tên block nhóm.</summary>
+        public IReadOnlyList<string> NamingTokens { get; } = new[] { "{DA}", "{VITRI}", "{NHOM}" };
+
         public double DrawingScale
         {
             get => _drawingScale;
@@ -84,6 +223,12 @@ namespace TPArch.Module.Settings.ViewModels
                 if (Change(ref _drawingScale, value))
                 {
                     OnPropertyChanged(nameof(TextHeightText));
+                    OnPropertyChanged(nameof(SelectedScaleChoice));
+                    OnPropertyChanged(nameof(IsCustomScale));
+                    OnPropertyChanged(nameof(ScaleText));
+                    OnPropertyChanged(nameof(TextModelText));
+                    OnPropertyChanged(nameof(TitleHeightText));
+                    OnPropertyChanged(nameof(DimHeightText));
                 }
             }
         }
@@ -270,6 +415,8 @@ namespace TPArch.Module.Settings.ViewModels
                 _drawingHasSettings = _service.CurrentDrawingHasSettings;
 
                 _paperTextHeight = _loaded.PaperTextHeightMm;
+                _dimTextHeight = _loaded.Dim.Style.TextHeight;
+                _customScale = false;
                 DrawingScale = _loaded.DrawingScale;
                 WallBaseElevation = _loaded.Levels.WallBaseElevation;
                 UpperSlabElevation = _loaded.Levels.UpperSlabElevation;
@@ -301,6 +448,12 @@ namespace TPArch.Module.Settings.ViewModels
 
                 Message = string.Empty;
                 OnPropertyChanged(nameof(PaperTextHeightNote));
+                OnPropertyChanged(nameof(PaperTextHeight));
+                OnPropertyChanged(nameof(DimTextHeight));
+                OnPropertyChanged(nameof(TitleTextHeight));
+                OnPropertyChanged(nameof(TextModelText));
+                OnPropertyChanged(nameof(TitleHeightText));
+                OnPropertyChanged(nameof(DimHeightText));
                 OnPropertyChanged(nameof(TextHeightText));
                 OnPropertyChanged(nameof(ComputedWallHeightText));
             }
@@ -318,6 +471,8 @@ namespace TPArch.Module.Settings.ViewModels
         {
             ProjectSettings settings = SettingsStorage.Clone(_loaded);
             settings.DrawingScale = DrawingScale;
+            settings.PaperTextHeightMm = PaperTextHeight;
+            settings.Dim.Style.TextHeight = DimTextHeight;
             settings.Levels.WallBaseElevation = WallBaseElevation;
             settings.Levels.UpperSlabElevation = UpperSlabElevation;
             settings.Levels.BeamDepth = BeamDepth;
@@ -345,6 +500,79 @@ namespace TPArch.Module.Settings.ViewModels
             Message = string.Empty;
             _stagePending(settings);
             _commands.Send(SettingsCommandNames.Save);
+        }
+
+        private bool Matches(params string[] values) =>
+            _filter.Trim().Length == 0 || values.Any(v => (v ?? string.Empty).IndexOf(_filter.Trim(), StringComparison.CurrentCultureIgnoreCase) >= 0);
+
+        private void AssignLayer(LayerRowViewModel? row)
+        {
+            if (row is null)
+            {
+                return;
+            }
+
+            SelectedLayer = row;
+            if (!StandardsPick.HasSelection())
+            {
+                return; // chưa chọn gì trên bản vẽ → chỉ chọn dòng để sửa
+            }
+
+            StandardsPick.PendingLayer = row.ToModel();
+            _commands.Send(SettingsCommandNames.LayerAssign);
+        }
+
+        private void AssignMaterial(MaterialRowViewModel? row)
+        {
+            if (row is null)
+            {
+                return;
+            }
+
+            SelectedMaterial = row;
+            if (!StandardsPick.HasSelection())
+            {
+                return;
+            }
+
+            StandardsPick.PendingMaterial = row.ToModel();
+            StandardsPick.PendingScale = _drawingScale;
+            _commands.Send(SettingsCommandNames.MaterialAssign);
+        }
+
+        private void OnLayerPicked(string layer)
+        {
+            LayerRowViewModel? row = Layers.FirstOrDefault(l => string.Equals(l.Layer, layer, StringComparison.OrdinalIgnoreCase));
+            if (row is null)
+            {
+                TPArch.UI.Feedback.Toasts.Info("Layer " + layer + " chưa có trong bảng — bấm + để thêm");
+                return;
+            }
+
+            Filter = string.Empty;
+            SelectedLayer = row;
+        }
+
+        private void OnMaterialPicked(string pattern)
+        {
+            MaterialRowViewModel? row = Materials.FirstOrDefault(m => string.Equals(m.Hatch, pattern, StringComparison.OrdinalIgnoreCase));
+            if (row is null)
+            {
+                TPArch.UI.Feedback.Toasts.Info("Mẫu " + pattern + " chưa có vật liệu nào dùng");
+                return;
+            }
+
+            Filter = string.Empty;
+            SelectedMaterial = row;
+            TPArch.UI.Feedback.Toasts.Info("Vật liệu " + row.Name);
+        }
+
+        private void AddLayer()
+        {
+            var row = new LayerRowViewModel(new LayerDefinition(NewId("layer"), "Layer mới", "A_New", 7), _colorPicker, MarkDirty);
+            Layers.Add(row);
+            SelectedLayer = row;
+            MarkDirty();
         }
 
         private void AddMaterial()

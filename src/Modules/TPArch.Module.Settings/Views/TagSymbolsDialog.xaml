@@ -1,6 +1,8 @@
 <Window x:Class="TPArch.Module.Settings.Views.TagSymbolsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
+        c:DialogChrome.Icon="Tpa.Icon.Tag"
         Title="Ký hiệu tag"
         Width="860" Height="560" MinWidth="760" MinHeight="500"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResizeWithGrip"

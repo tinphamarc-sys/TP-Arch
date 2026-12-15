@@ -137,6 +137,47 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Template_Takes_Title_Block_From_Project_Info_And_Keeps_Settings_When_Info_Is_Empty()
+        {
+            ProjectSettings settings = Settings(("wall", "A_Wall"));
+            settings.TitleBlock.Company = "Công ty cũ";
+            settings.TitleBlock.Author = "Người vẽ cũ";
+            var project = new ProjectModel();
+            project.Info.Company = "Công ty B";
+            project.Info.Lead = "KTS Chủ trì";
+            project.Info.Phase = "Thiết kế cơ sở";
+
+            ProjectSettings stored = SettingsStorage.Serializer.Unwrap(Template(settings, project).Records.Single(r => r.Key == SettingsStorage.DictionaryKey).ToEnvelope()!);
+
+            Assert.Equal("Công ty B", stored.TitleBlock.Company);
+            Assert.Equal("Người vẽ cũ", stored.TitleBlock.Author);
+            Assert.Equal("KTS Chủ trì", stored.TitleBlock.Lead);
+            Assert.Equal("Thiết kế cơ sở", stored.TitleBlock.Phase);
+            Assert.Equal("Công ty cũ", settings.TitleBlock.Company); // thiết lập đang dùng không bị đổi
+        }
+
+        [Fact]
+        public void Title_Block_Group_Fills_Project_Info_And_Empty_Template_Field_Keeps_Current()
+        {
+            ProjectSettings source = Settings(("wall", "A_Wall"));
+            source.TitleBlock.Company = "Công ty A";
+            source.TitleBlock.Checker = "KS Kiểm tra";
+            var project = new ProjectModel();
+            project.Info.Name = "Nhà phố";
+            project.Info.Author = "Người vẽ";
+
+            Dictionary<string, DataEnvelope> written = ProjectTemplates.Apply(Settings(("wall", "A_Wall")), project, NoRecords, Template(source),
+                new[] { TemplateGroups.TitleBlock });
+
+            ProjectModel next = ProjectStorage.Serializer.Unwrap(written[ProjectStorage.Key]);
+            Assert.Equal("Công ty A", next.Info.Company);
+            Assert.Equal("KS Kiểm tra", next.Info.Checker);
+            Assert.Equal("Người vẽ", next.Info.Author);
+            Assert.Equal("Nhà phố", next.Info.Name);
+            Assert.Equal(string.Empty, project.Info.Company); // bản đang dùng không bị sửa tại chỗ
+        }
+
+        [Fact]
         public void Nothing_Is_Written_When_No_Group_Is_Ticked_Or_Nothing_Differs()
         {
             ProjectSettings settings = Settings(("wall", "A_Wall"));

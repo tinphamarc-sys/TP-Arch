@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:TPArch.Module.Walls.Views"
-             xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
+             xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI"
+             xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI">
   <!--
     Nội dung mini panel tường (R2b). DataContext = WallQuickViewModel. Khung bảng: TPArch.UI.QuickPanel.QuickPanelWindow.
     Hai lớp (V3 06/12, spec free-drawing mục 3): ngoài = kiểu, đường vẽ, cao, lệch tim, Lật / Xóa; "▸ Nâng cao" = bước kéo, trim giao, vữa đầu, bo đặc.
@@ -23,6 +24,17 @@
 
   <!-- Bảng gọn một lưới 2 cột: nhãn trái 84 px, ô phải cùng chiều cao 26 px, khoảng cách hàng đều 6 px (góp ý 20/10). -->
   <Grid>
+    <!-- Lật / Xóa tường đang chọn: trên đầu bảng cạnh × (kiểu C — PanelHeader.Actions). Lệnh sửa theo nhịp AutoCAD ở hàng Sửa của tab Vẽ. -->
+    <qp:PanelHeader.Actions>
+      <StackPanel Orientation="Horizontal" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipCommand}" ToolTip="Lật phía">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+        </Button>
+        <Button Style="{StaticResource Tpa.IconButton.Danger}" Command="{Binding DeleteCommand}" ToolTip="{Binding Tips[TPA_WALL_DELETE]}">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+        </Button>
+      </StackPanel>
+    </qp:PanelHeader.Actions>
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="84" />
       <ColumnDefinition Width="*" />
@@ -39,7 +51,7 @@
     <!-- Kiểu tường -->
     <TextBlock Grid.Row="0" Text="Kiểu" Style="{StaticResource Lbl}" />
     <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Cell}">
-      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding TypesCommand}" Focusable="False" Margin="4,0,0,0" ToolTip="Bảng kiểu tường">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton.Boxed}" Command="{Binding TypesCommand}" ToolTip="Bảng kiểu tường">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Settings}" />
       </Button>
       <ComboBox Style="{StaticResource Box}" ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}"
@@ -75,11 +87,11 @@
     </Border>
 
     <!-- Cao -->
-    <TextBlock Grid.Row="2" Text="Cao (mm)" Style="{StaticResource Lbl}" />
+    <TextBlock Grid.Row="2" Text="Cao" Style="{StaticResource Lbl}" />
     <DockPanel Grid.Row="2" Grid.Column="1" Style="{StaticResource Cell}">
-      <CheckBox DockPanel.Dock="Right" Content="theo tầng" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding HeightByLevel}"
-                Click="OnPicked" Focusable="False" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="{Binding LevelHeightText}" />
-      <TextBox Style="{StaticResource Num}" Text="{Binding HeightValue, UpdateSourceTrigger=PropertyChanged}"
+      <CheckBox DockPanel.Dock="Right" Content="Theo tầng" Style="{StaticResource Tpa.ToggleChip}" IsChecked="{Binding HeightByLevel}"
+                Click="OnPicked" ToolTip="{Binding LevelHeightText}" />
+      <TextBox Style="{StaticResource Num}" c:FieldUnit.Text="mm" Text="{Binding HeightValue, UpdateSourceTrigger=PropertyChanged}"
                LostKeyboardFocus="OnHeightLostFocus" ToolTip="Gõ chiều cao rồi Enter = cao nhập tay">
         <TextBox.InputBindings>
           <KeyBinding Key="Enter" Command="{Binding CommitHeightCommand}" />
@@ -89,22 +101,12 @@
 
     <!-- Lệch tim -->
     <TextBlock Grid.Row="3" Text="Lệch tim" Style="{StaticResource Lbl}" />
-    <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Num}" Margin="0,0,0,6" Text="{Binding AxisOffset, UpdateSourceTrigger=PropertyChanged}"
+    <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Num}" Margin="0,0,0,6" c:FieldUnit.Text="mm" Text="{Binding AxisOffset, UpdateSourceTrigger=PropertyChanged}"
              LostKeyboardFocus="OnOffsetLostFocus" ToolTip="mm, dương = lệch sang trái đường vẽ. Enter để áp">
       <TextBox.InputBindings>
         <KeyBinding Key="Enter" Command="{Binding CommitOffsetCommand}" />
       </TextBox.InputBindings>
     </TextBox>
-
-    <!-- Lật / Xóa tường đang chọn. Lệnh sửa theo nhịp AutoCAD ở hàng Sửa của tab Vẽ (người dùng chốt 06/12: không nút trùng tab ↔ panel). -->
-    <DockPanel Grid.Row="4" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
-      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" ToolTip="{Binding Tips[TPA_WALL_DELETE]}" Focusable="False">
-        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
-      </Button>
-      <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipCommand}" ToolTip="Lật phía" Focusable="False" HorizontalAlignment="Left">
-        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
-      </Button>
-    </DockPanel>
 
     <qp:PanelMore Grid.Row="5" Grid.ColumnSpan="2" Key="wall">
       <Grid>
