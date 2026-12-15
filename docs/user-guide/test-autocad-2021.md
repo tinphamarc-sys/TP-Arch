@@ -1024,6 +1024,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1783 | Mở bảng Kiểu tường, Kiểu cột / dầm / sàn, Vẽ lưới, Vẽ cao độ, Mã cửa | Thanh tên có ô icon + tên + ×; nhãn bên trái; chân bảng có dòng nhắc (Kiểu tường: "Lưu → mọi tường T… vẽ lại theo kiểu mới.") |
 | 1784 | Đổi theme Tối → GitHub → Sáng với từng tab trên | Thẻ, chip, ô gạt, mắt, nút đỏ đổi màu theo theme, chữ đọc rõ |
 | 1785 | Sau mỗi thao tác ở trên: Ctrl+Z, U, Esc, Space | Như AutoCAD thường; không có bước UNDO thừa khi chỉ bấm trên tab |
+| 1786 | Mở palette, xem tab Vẽ / Triển khai / Thống kê / Dự án / Trục & Cos / Xuất bản / Đối tác | Mọi nút, ô icon, tên nhóm cùng tông cam (không còn xanh, đỏ, tím, vàng); không nút nào sáng sẵn |
+| 1787 | Bấm Vẽ tường (hoặc Triển khai, Vẽ lưới…) | Nút đó sáng cam (nền cam nhạt + viền) trong lúc lệnh chạy; Esc / xong lệnh → hết sáng |
+| 1788 | Đầu palette | Logo compa giống bản thiết kế (gạch T cam dày, vòng khớp tròn có lỗ, chân bút trắng nhọn) + "TP Arch" |
+| 1789 | Thanh icon dọc | Thứ tự: Dự án, Trục & Cos, Vẽ, Triển khai, Thống kê, ⚙ Tiêu chuẩn, Xuất bản, Đối tác, Bộ dữ liệu dự án, Ghi xref; Trợ giúp ở đáy; đầu palette không còn icon Đồng bộ |
+| 1790 | Bấm nút Bộ dữ liệu dự án (thanh dọc) | Danh sách bộ mở sang phải như trước; có thay đổi chờ → nút sáng cam, bấm = cập nhật |
+| 1791 | Sửa kiểu cửa trên file tổng có xref (cửa từ xref) | Nút Ghi xref (thanh dọc) sáng cam, rê chuột ghi số cửa chờ; bấm → xref cập nhật, nút hết sáng; tab Vẽ không còn nút Ghi xref |
+| 1792 | Tab ⚙ Tiêu chuẩn | Thứ tự: Layer → Vật liệu → Tỷ lệ & chữ → Đặt tên; ô layer 3 cột, nét mẫu mảnh, không ô vuông màu; ô vật liệu 3 cột |
 | 913 | Ctrl+Z một lần sau khi đổi | Mặt cắt + khung về như trước |
 | 914 | Bấm đúp tên mặt cắt, sửa TY_LE thành TL 1:75 | Chữ / dim / bóng trục của mặt cắt vẽ lại theo 1:75 |
 | 915 | Tạo trích đoạn 1:25 trên mặt bằng tầng 1:50 | Hình phóng ×2; chữ tên, bóng trục, tag phòng trong trích đoạn cỡ NHƯ mặt bằng (không to gấp đôi); dim trục là dim AutoCAD thật kiểu M-Dim_1.50, số = kích thước thật |

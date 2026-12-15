@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FontFamily="Segoe UI">
   <!--
-    Icon Đồng bộ ở đầu khung palette, mọi tab (spec docs/specs/project/project-share.md câu 2, 4): sáng (cam) khi file chưa có bộ mà tab bên cạnh có bộ, hoặc có thay đổi bản vẽ
+    Nút Bộ dữ liệu dự án trên THANH ICON DỌC dưới Đối tác (người dùng 15/12; trước ở đầu khung palette) (spec docs/specs/project/project-share.md câu 2, 4): sáng (cam) khi file chưa có bộ mà tab bên cạnh có bộ, hoặc có thay đổi bản vẽ
     chờ bấm; rê chuột = file chính + dòng thay đổi. DataContext = ShareChipViewModel. Nằm trong khung → DynamicResource.
   -->
   <UserControl.Resources>
@@ -39,44 +39,13 @@
     </ResourceDictionary>
   </UserControl.Resources>
 
-  <Grid Margin="4,0,0,0">
-    <Button x:Name="Chip" Command="{Binding ClickCommand}" IsHitTestVisible="{Binding IsClosed}" ToolTip="{Binding Tip}" Cursor="Hand" Focusable="False">
-      <Button.Template>
-        <ControlTemplate TargetType="Button">
-          <Border x:Name="Bg" Width="26" Height="26" CornerRadius="6" BorderThickness="1" SnapsToDevicePixels="True"
-                  Background="Transparent" BorderBrush="{DynamicResource Tpa.Border}">
-            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Border>
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
-            </Trigger>
-            <DataTrigger Binding="{Binding Lit}" Value="True">
-              <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.AccentSoft}" />
-              <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
-            </DataTrigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Button.Template>
-      <Path Data="{StaticResource ShareIcon}" Width="20" Height="20" Stretch="None" StrokeThickness="1.6" StrokeLineJoin="Round"
-            StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center">
-        <Path.LayoutTransform>
-          <ScaleTransform ScaleX="0.8" ScaleY="0.8" />
-        </Path.LayoutTransform>
-        <Path.Style>
-          <Style TargetType="Path">
-            <Setter Property="Stroke" Value="{DynamicResource Tpa.TextMuted}" />
-            <Style.Triggers>
-              <DataTrigger Binding="{Binding Lit}" Value="True">
-                <Setter Property="Stroke" Value="{DynamicResource Tpa.Accent}" />
-              </DataTrigger>
-            </Style.Triggers>
-          </Style>
-        </Path.Style>
-      </Path>
+  <Grid>
+    <Button x:Name="Chip" Style="{StaticResource Tpa.RailAction}" Command="{Binding ClickCommand}" IsHitTestVisible="{Binding IsClosed}" ToolTip="{Binding Tip}"
+            Tag="{Binding Lit}">
+      <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource ShareIcon}" />
     </Button>
 
-    <Popup IsOpen="{Binding IsOpen}" PlacementTarget="{Binding ElementName=Chip}" Placement="Bottom" VerticalOffset="4"
+    <Popup IsOpen="{Binding IsOpen}" PlacementTarget="{Binding ElementName=Chip}" Placement="Right" HorizontalOffset="6"
            StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
       <Border Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1"
               CornerRadius="8" Padding="4" MinWidth="230" MaxWidth="340" Margin="0,0,8,8">

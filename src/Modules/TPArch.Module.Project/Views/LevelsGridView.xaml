@@ -47,19 +47,19 @@
       <Expander Style="{StaticResource Tpa.Section}" Header="Lưới trục" b:ExpanderMemory.Key="levels.grid" IsExpanded="True">
         <StackPanel>
           <c:TileGrid Margin="-2.5,0,-2.5,0">
-            <Button Style="{StaticResource Tpa.TabTile.Lead}" Command="{Binding GridQuickCommand}" Focusable="False" ToolTip="Lưới theo khoảng trục">
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding GridQuickCommand}" c:TileLight.Command="TPA_GRID_QUICK" Focusable="False" ToolTip="Lưới theo khoảng trục">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Grid}" /></Border>
                 <TextBlock Text="Vẽ lưới" Style="{StaticResource Tpa.TileText}" />
               </DockPanel>
             </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding GridSingleCommand}" Focusable="False" ToolTip="Một trục / cos tự do">
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding GridSingleCommand}" c:TileLight.Command="TPA_GRID_SINGLE" Focusable="False" ToolTip="Một trục / cos tự do">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Axis}" /></Border>
                 <TextBlock Text="Trục đơn" Style="{StaticResource Tpa.TileText}" />
               </DockPanel>
             </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding GridFromCurvesCommand}" Focusable="False" ToolTip="Lưới từ nét CAD">
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding GridFromCurvesCommand}" c:TileLight.Command="TPA_GRID_FROM_CURVES" Focusable="False" ToolTip="Lưới từ nét CAD">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.ScanGrid}" /></Border>
                 <TextBlock Text="Quét lưới" Style="{StaticResource Tpa.TileText}" />
@@ -119,19 +119,19 @@
         <StackPanel>
           <!-- 13/12: cùng bố trí với Lưới trục — [Vẽ cao độ] (chính) · [Cos đơn] · [Quét cao độ] -->
           <c:TileGrid Margin="-2.5,0,-2.5,0">
-            <Button Style="{StaticResource Tpa.TabTile.Lead}" Command="{Binding LevelAxisCommand}" Focusable="False" ToolTip="Cao độ theo cao tầng">
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding LevelAxisCommand}" c:TileLight.Command="TPA_LEVEL_AXIS" Focusable="False" ToolTip="Cao độ theo cao tầng">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Levels}" /></Border>
                 <TextBlock Text="Vẽ cao độ" Style="{StaticResource Tpa.TileText}" />
               </DockPanel>
             </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding LevelSingleCommand}" Focusable="False" ToolTip="Một trục / cos tự do">
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding LevelSingleCommand}" c:TileLight.Command="TPA_LEVEL_SINGLE" Focusable="False" ToolTip="Một trục / cos tự do">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.LevelSingle}" /></Border>
                 <TextBlock Text="Cos đơn" Style="{StaticResource Tpa.TileText}" />
               </DockPanel>
             </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding LevelScanCommand}" Focusable="False" ToolTip="Cao độ từ nét CAD">
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding LevelScanCommand}" c:TileLight.Command="TPA_LEVEL_SCAN" Focusable="False" ToolTip="Cao độ từ nét CAD">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Scope}" /></Border>
                 <TextBlock Text="Quét cos" Style="{StaticResource Tpa.TileText}" />

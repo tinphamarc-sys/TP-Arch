@@ -166,6 +166,16 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
 - **Chữ trên nút** = `CommandButton.Label` (≤ 2 chữ, ≤ 10 ký tự — test); tên đầy đủ ở chú thích rê chuột.
 - **Tên tab**: icon tab màu nhấn 20 px + tên 16 đậm. **Đầu palette** cao 48: logo compa T + A 26 px + "TP" đậm / "Arch" màu nhấn 17 px.
 - **Thanh icon dọc**: Dự án · ⚙ Tiêu chuẩn · Trục & Cos · Vẽ · Triển khai · Thống kê · Xuất bản · Đối tác; Trợ giúp ở đáy.
+- **Lượt 2 (người dùng 15/12 tối, ảnh — thay các dòng trên khi khác)**:
+  - MỌI nút / tên nhóm dùng **màu nhấn cam** (`PaletteTones.Color` luôn trả màu nhấn — mã nhóm giữ để đổi lại ở một chỗ); hàng Sửa cũng cam.
+  - **Không nút nào nổi bật sẵn**: nút chỉ SÁNG (nền `Tpa.Tone.Accent.Soft` + viền `Tpa.Tone.Accent.Line`) khi lệnh của nó đang chạy — `c:TileLight.Command="TPA_…"` (XAML) /
+    `TileLight.SetCommand` (CommandBar); Host `RunningCommandWatcher` ghi lệnh TPA_* bắt đầu / xong. `Tpa.TabTile.Lead` = `Tpa.TabTile`. Tag = true (đang ở chế độ / có việc
+    chờ) cũng sáng cam.
+  - **Thanh icon dọc**: Dự án · Trục & Cos · Vẽ · Triển khai · Thống kê · ⚙ Tiêu chuẩn · Xuất bản · Đối tác · Bộ dữ liệu dự án · Ghi xref; Trợ giúp ở đáy. Hai nút cuối là
+    nút module góp (`ITpaHost.AddRailItem`, style `Tpa.RailAction` — Tag = true → sáng cam): Bộ dữ liệu dự án (trước ở đầu palette), Ghi xref (trước ở khối Chuẩn hóa tab Vẽ)
+    sáng khi có cửa chờ ghi vào xref.
+  - **Logo** theo số đo bản thiết kế (`docs/reference/kieu-c/toan-bo-tool.pdf`), 28 px.
+  - ⚙ Tiêu chuẩn: Layer → Vật liệu → Tỷ lệ & chữ → Đặt tên; ô layer / vật liệu **3 cột**, ô layer không còn ô vuông màu, nét mẫu mảnh 1 px.
 - **Mini panel**: nền `Tpa.Surface`; icon trong ô `Tpa.AccentSoft` 28 × 26 bo 6; tên đậm 13; ô gạt đang chọn (`Tpa.Segment`) cam đặc, chữ `Tpa.OnAccent` — ngoại lệ có chủ ý của
   quy tắc 19 (ô gạt đang chọn không phải nút lệnh).
 - **Giai đoạn 2 (15/12, ADR-0028 mục "Giai đoạn 2")** — làm theo demo `docs/reference/kieu-c/`:

@@ -85,9 +85,11 @@ namespace TPArch.Module.Project
             // câu 4 "gán tầng khi cần"); lệnh lên / xuống tầng (LT / XT) bỏ ở V4.
             _levelFollower = new LevelViewFollower(service);
 
-            // Bộ dữ liệu chung file tổng + xref (spec project-share): icon Đồng bộ đầu palette + so bộ lúc rảnh.
+            // Bộ dữ liệu chung file tổng + xref (spec project-share): so bộ lúc rảnh. Nút Bộ dữ liệu dự án + Ghi xref trên THANH ICON DỌC dưới Đối tác (người dùng 15/12 —
+            // trước là icon đầu palette / nút Ghi xref của khối Chuẩn hóa tab Vẽ); Ghi xref sáng cam khi có cửa chờ ghi.
             _shareWatcher = new ProjectShareWatcher();
-            host.AddPaletteHeaderItem(() => new ShareChip(new ShareChipViewModel(host.Commands)));
+            host.AddRailItem(() => new ShareChip(new ShareChipViewModel(host.Commands)));
+            host.AddRailItem(() => new XrefRailButton(new XrefRailViewModel(host.Commands)));
 
             // Block tầng (ADR-0022, B3): thanh "Đang sửa · Lưu" ở đầu palette, gợi ý mở khi chọn block tầng, lệnh vẽ của module khác tự mở tầng đang vẽ.
             var groupEdit = new GroupBlockEditService(service);
@@ -163,9 +165,6 @@ namespace TPArch.Module.Project
                     () => CeilingUiState.Mode.StartsWith(prefix, System.StringComparison.Ordinal) ? "đang vẽ " + CeilingUiState.Mode + ", bấm lại để thôi" : string.Empty,
                     () => CeilingUiState.Mode.StartsWith(prefix, System.StringComparison.Ordinal)));
             }
-
-            host.AddCommandState(new PaletteCommandState(ProjectCommandNames.XrefUpdate, () => XrefUiState.Pending > 0,
-                handler => XrefUiState.Changed += handler, () => XrefUiState.Pending > 0 ? XrefUiState.Pending + " cửa chờ ghi" : string.Empty));
 
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Tầng & cao độ", ProjectCommandNames.LevelsForm,

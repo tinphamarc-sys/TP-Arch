@@ -100,3 +100,7 @@ Thuộc loại (a) → dòng chờ trên icon. Mô tả từng dòng bằng ch�
 | DS4 | Loại (a): dòng chờ + áp một lệnh, vẽ lại đúng phần đổi | Đổi cos tầng ở A → B sáng, chú thích đúng; bấm → B cập nhật, Ctrl+Z một lần về như cũ |
 | DS5 | Đọc file đã lấy bộ trên ổ đĩa (đường dẫn tương đối) | Mở riêng xref ở máy khác (copy cả thư mục) → biết file tổng đã đổi |
 | DS6 | Chuẩn hóa xref dùng bộ chung (thay chép một chiều) | Mở tab chuẩn hóa → có sẵn tầng, lưới |
+
+## Ghi chú 15/12 (kiểu C lượt 2)
+
+- Icon Đồng bộ (Bộ dữ liệu dự án) chuyển từ đầu palette xuống **thanh icon dọc**, ngay dưới Đối tác (người dùng 15/12); nút Ghi xref (Cập nhật xref) ngay dưới nó, sáng cam khi có cửa chờ ghi. Cách bấm / sáng giữ nguyên.

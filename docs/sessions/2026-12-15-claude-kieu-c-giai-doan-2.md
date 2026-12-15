@@ -36,3 +36,12 @@
 - Ô "Dãn" (tỷ lệ nét theo layer — chưa có dữ liệu), bộ mẫu tên đầy đủ ({TANG}, {SO}… — chỉ {DA} {VITRI} {NHOM} cho tên block nhóm), In / PDF (chưa có lệnh, nút mờ).
 - Khối Ký hiệu cos (thư viện ký hiệu cos) vẫn ở Triển khai — demo không vẽ nhưng chưa có chỗ khác.
 - Kiểu tường / cột "Thông số Đồng bộ | Riêng" và dầm "Đáy dầm / Theo sàn" của demo chưa có dữ liệu phía sau — giữ panel cũ.
+
+## Lượt 3 (cùng ngày, theo ảnh người dùng)
+
+- Yêu cầu: "chuyển hết toàn bộ các nút của tool đồng bộ sang tone cam … chỉ sáng khi nào nút đó đang được sử dụng / chọn", logo chuẩn như thiết kế, ⚙ Tiêu chuẩn xuống dưới
+  Thống kê, Tỷ lệ & chữ xuống dưới Vật liệu, ô layer 3 cột bỏ ô màu + nét mảnh, vật liệu 3 cột, Ghi xref + Bộ dữ liệu dự án thành nút thanh dọc dưới Đối tác.
+- Làm: `PaletteTones.Color` → màu nhấn (test `Every_Tone_Is_The_Theme_Accent`); `TPArch.UI.Controls.TileLight` (lệnh đang chạy → `IsLit`) + Host `Palette/RunningCommandWatcher`;
+  `Tpa.CommandTile` sáng theo `IsLit` / Tag, `Tpa.TabTile.Lead` thôi nổi bật; XAML tile gắn `c:TileLight.Command`; logo vẽ lại theo số đo PDF (xuất trang PDF bằng
+  Windows.Data.Pdf, so ảnh WPF vẽ thử); `ITpaHost.AddRailItem` + `ShellViewModel.RailItems` + style `Tpa.RailAction`; `ShareChip` thành nút thanh dọc (danh sách mở sang phải),
+  `XrefRailButton` mới; `TPA_XREF_UPDATE` rời tab Vẽ (`Elsewhere` = Thanh icon dọc). Test 2370, build 2021 + 2025. Chưa thử AutoCAD: F 1786–1792.

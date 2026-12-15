@@ -85,17 +85,17 @@
           </Setter.Value>
         </Setter>
       </Style>
-      <!-- Ô layer / vật liệu kiểu C (2 cột): nền Surface, viền, rê chuột viền cam; bấm = gán -->
+      <!-- Ô layer / vật liệu kiểu C (3 cột — người dùng 15/12): nền Surface, viền, rê chuột viền cam; bấm = gán -->
       <Style x:Key="GridCard" TargetType="Button">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Focusable" Value="False" />
-        <Setter Property="Margin" Value="3" />
+        <Setter Property="Margin" Value="2" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="Button">
               <Border x:Name="Bd" Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="6"
-                      Padding="8,5" SnapsToDevicePixels="True">
+                      Padding="6,5" SnapsToDevicePixels="True">
                 <ContentPresenter />
               </Border>
               <ControlTemplate.Triggers>
@@ -168,45 +168,6 @@
 
       <c:HintBar HintId="settings.assign" Text="Chọn đối tượng trên bản vẽ → bấm một nút để gán ngay." />
 
-      <!-- 1. Tỷ lệ & chữ -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="Tỷ lệ &amp; chữ" b:ExpanderMemory.Key="settings.scale" IsExpanded="True">
-        <StackPanel>
-          <ListBox Style="{StaticResource Tpa.ChipList}" ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding SelectedScaleChoice}" DisplayMemberPath="Label"
-                   ToolTip="Tỷ lệ chính của bản vẽ" />
-          <DockPanel Margin="0,0,0,6" Visibility="{Binding IsCustomScale, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock Text="1 :" Style="{StaticResource RowLabel}" Width="80" TextAlignment="Right" />
-            <TextBox Width="80" HorizontalAlignment="Left" Style="{StaticResource Tpa.TextBox}" TextAlignment="Right" Text="{Binding DrawingScale}"
-                     ToolTip="Mẫu số tỷ lệ, vd. 75 → 1:75" />
-          </DockPanel>
-          <Grid Margin="0,2,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="80" />
-              <ColumnDefinition Width="78" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <TextBlock Grid.Row="0" Text="Chữ thường" Style="{StaticResource Tpa.Form.Label}" />
-            <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" TextAlignment="Right" Margin="0,0,0,6" c:FieldUnit.Text="mm"
-                     Text="{Binding PaperTextHeight}" ToolTip="{Binding PaperTextHeightNote}" />
-            <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding TextModelText}" Style="{StaticResource Tpa.Text.Muted}" Margin="8,0,0,6" VerticalAlignment="Center" />
-            <TextBlock Grid.Row="1" Text="Tiêu đề" Style="{StaticResource Tpa.Form.Label}" />
-            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" TextAlignment="Right" Margin="0,0,0,6" c:FieldUnit.Text="mm" IsReadOnly="True"
-                     Text="{Binding TitleTextHeight, Mode=OneWay}" ToolTip="Tên hình = 2 × chữ thường (tự tính)" />
-            <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding TitleHeightText}" Style="{StaticResource Tpa.Text.Muted}" Margin="8,0,0,6" VerticalAlignment="Center" />
-            <TextBlock Grid.Row="2" Text="Chữ dim" Style="{StaticResource Tpa.Form.Label}" />
-            <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" TextAlignment="Right" Margin="0,0,0,6" c:FieldUnit.Text="mm"
-                     Text="{Binding DimTextHeight}" ToolTip="Cỡ chữ của kiểu dim mẫu (M-Dim_1.tỷ lệ)" />
-            <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding DimHeightText}" Style="{StaticResource Tpa.Text.Muted}" Margin="8,0,0,6" VerticalAlignment="Center" />
-          </Grid>
-          <TextBlock Style="{StaticResource Tpa.Text.Muted}" FontSize="11" TextWrapping="Wrap" Margin="2,2,2,0"
-                     Text="Cỡ chữ tính theo mm khi in. Đổi tỷ lệ → chữ, dãn nét, tỷ lệ hatch tự đổi theo." />
-        </StackPanel>
-      </Expander>
-
       <!-- Lọc layer, vật liệu -->
       <Grid Margin="0,10,0,0">
         <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" Padding="26,3,6,3" ToolTip="Lọc layer, vật liệu theo tên" />
@@ -245,10 +206,10 @@
           </StackPanel>
         </c:SectionTools.Content>
         <StackPanel>
-          <ItemsControl ItemsSource="{Binding LayersView}" Focusable="False" Margin="-3,0,-3,0">
+          <ItemsControl ItemsSource="{Binding LayersView}" Focusable="False" Margin="-2,0,-2,0">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <UniformGrid Columns="2" />
+                <UniformGrid Columns="3" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
@@ -256,16 +217,15 @@
                 <Button Style="{StaticResource GridCard}" ToolTip="{Binding Tip}"
                         Command="{Binding DataContext.AssignLayerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                   <DockPanel>
-                    <Border DockPanel.Dock="Right" Width="14" Height="14" CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource Tpa.Border}"
-                            Background="{Binding Color, Converter={StaticResource AciBrush}}" VerticalAlignment="Center" />
-                    <Line x:Name="Swatch" DockPanel.Dock="Left" X1="0" Y1="0" X2="18" Y2="0" StrokeThickness="2" VerticalAlignment="Center" Margin="0,0,7,0"
-                          Stroke="{Binding Color, Converter={StaticResource AciBrush}}" />
-                    <TextBlock Text="{Binding ShortName}" Foreground="{DynamicResource Tpa.Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <Line x:Name="Swatch" DockPanel.Dock="Left" X1="0" Y1="0" X2="14" Y2="0" StrokeThickness="1" VerticalAlignment="Center" Margin="0,0,5,0"
+                          SnapsToDevicePixels="True" Stroke="{Binding Color, Converter={StaticResource AciBrush}}" />
+                    <TextBlock Text="{Binding ShortName}" Foreground="{DynamicResource Tpa.Text}" FontSize="11.5" TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
                   </DockPanel>
                 </Button>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding IsDashed}" Value="True">
-                    <Setter TargetName="Swatch" Property="StrokeDashArray" Value="2 1.5" />
+                    <Setter TargetName="Swatch" Property="StrokeDashArray" Value="3 2" />
                   </DataTrigger>
                 </DataTemplate.Triggers>
               </DataTemplate>
@@ -316,10 +276,10 @@
         </c:SectionTools.Content>
         <StackPanel>
           <TextBlock Text="{Binding MissingPatternsText}" Style="{StaticResource Note}" Foreground="{DynamicResource Tpa.Warn}" Margin="2,0,0,4" />
-          <ItemsControl ItemsSource="{Binding MaterialsView}" Focusable="False" Margin="-3,0,-3,0">
+          <ItemsControl ItemsSource="{Binding MaterialsView}" Focusable="False" Margin="-2,0,-2,0">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <UniformGrid Columns="2" />
+                <UniformGrid Columns="3" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
@@ -327,11 +287,9 @@
                 <Button Style="{StaticResource GridCard}" ToolTip="{Binding Tip}"
                         Command="{Binding DataContext.AssignMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                   <DockPanel>
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding HatchSpacing}" Style="{StaticResource Tpa.Text.Muted}" FontSize="11" VerticalAlignment="Center"
-                               Margin="4,0,0,0" ToolTip="Mật độ: khoảng nét khi in (mm)" />
-                    <Rectangle DockPanel.Dock="Left" Width="22" Height="14" Margin="0,0,7,0" Style="{StaticResource HatchSwatch}" VerticalAlignment="Center"
+                    <Rectangle DockPanel.Dock="Left" Width="16" Height="12" Margin="0,0,5,0" Style="{StaticResource HatchSwatch}" VerticalAlignment="Center"
                                Fill="{Binding Hatch, Converter={StaticResource HatchPreview}, TargetNullValue={StaticResource Tpa.Preview.Background}}" />
-                    <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontSize="11.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                   </DockPanel>
                 </Button>
               </DataTemplate>
@@ -367,6 +325,45 @@
                        Text="{Binding HatchSpacing}" ToolTip="Mật độ: khoảng nét khi in (mm) — tỉ lệ hatch tự tính theo tỷ lệ bản vẽ" Margin="4,0,0,0" />
             </Grid>
           </Border>
+        </StackPanel>
+      </Expander>
+
+      <!-- 1. Tỷ lệ & chữ -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Tỷ lệ &amp; chữ" b:ExpanderMemory.Key="settings.scale" IsExpanded="True">
+        <StackPanel>
+          <ListBox Style="{StaticResource Tpa.ChipList}" ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding SelectedScaleChoice}" DisplayMemberPath="Label"
+                   ToolTip="Tỷ lệ chính của bản vẽ" />
+          <DockPanel Margin="0,0,0,6" Visibility="{Binding IsCustomScale, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="1 :" Style="{StaticResource RowLabel}" Width="80" TextAlignment="Right" />
+            <TextBox Width="80" HorizontalAlignment="Left" Style="{StaticResource Tpa.TextBox}" TextAlignment="Right" Text="{Binding DrawingScale}"
+                     ToolTip="Mẫu số tỷ lệ, vd. 75 → 1:75" />
+          </DockPanel>
+          <Grid Margin="0,2,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="80" />
+              <ColumnDefinition Width="78" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="Chữ thường" Style="{StaticResource Tpa.Form.Label}" />
+            <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" TextAlignment="Right" Margin="0,0,0,6" c:FieldUnit.Text="mm"
+                     Text="{Binding PaperTextHeight}" ToolTip="{Binding PaperTextHeightNote}" />
+            <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding TextModelText}" Style="{StaticResource Tpa.Text.Muted}" Margin="8,0,0,6" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="1" Text="Tiêu đề" Style="{StaticResource Tpa.Form.Label}" />
+            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" TextAlignment="Right" Margin="0,0,0,6" c:FieldUnit.Text="mm" IsReadOnly="True"
+                     Text="{Binding TitleTextHeight, Mode=OneWay}" ToolTip="Tên hình = 2 × chữ thường (tự tính)" />
+            <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding TitleHeightText}" Style="{StaticResource Tpa.Text.Muted}" Margin="8,0,0,6" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="2" Text="Chữ dim" Style="{StaticResource Tpa.Form.Label}" />
+            <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" TextAlignment="Right" Margin="0,0,0,6" c:FieldUnit.Text="mm"
+                     Text="{Binding DimTextHeight}" ToolTip="Cỡ chữ của kiểu dim mẫu (M-Dim_1.tỷ lệ)" />
+            <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding DimHeightText}" Style="{StaticResource Tpa.Text.Muted}" Margin="8,0,0,6" VerticalAlignment="Center" />
+          </Grid>
+          <TextBlock Style="{StaticResource Tpa.Text.Muted}" FontSize="11" TextWrapping="Wrap" Margin="2,2,2,0"
+                     Text="Cỡ chữ tính theo mm khi in. Đổi tỷ lệ → chữ, dãn nét, tỷ lệ hatch tự đổi theo." />
         </StackPanel>
       </Expander>
 

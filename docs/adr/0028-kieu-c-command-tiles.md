@@ -56,3 +56,14 @@ Bản demo lưu ở `docs/reference/kieu-c/` (toan-bo-tool.pdf, mini-panel.pdf, 
    tường T230 vẽ lại theo kiểu mới").
 
 Chưa làm (không có dữ liệu / lệnh phía sau, báo người dùng): ô "Dãn" (tỷ lệ nét theo layer), bộ mẫu tên đầy đủ của demo (chỉ {DA} {VITRI} {NHOM} cho tên block nhóm), In / PDF.
+
+## Lượt 2 (15/12 tối) — một tông cam, sáng khi đang dùng
+
+Người dùng (ảnh nhóm BẢN VẼ của tab Triển khai): "chuyển hết toàn bộ các nút của tool đồng bộ sang tone cam … toàn bộ nút cam sáng lên … chỉ sáng khi nào nút đó đang được sử
+dụng / chọn", logo chuẩn như thiết kế, ⚙ Tiêu chuẩn xuống dưới Thống kê, Tỷ lệ & chữ xuống dưới Vật liệu, ô layer / vật liệu 3 cột (bỏ ô màu, nét mảnh), Ghi xref + Bộ dữ liệu
+dự án thành nút thanh dọc dưới Đối tác (Ghi xref sáng cam khi có xref cần cập nhật). Thay điểm 1–2 ở trên:
+
+- Màu nhóm (điểm 2) BỎ — mọi nhóm màu nhấn (`PaletteTones.Color` = Accent; mã nhóm giữ).
+- Nút đầu nhóm nổi bật (điểm 1) BỎ — nút sáng cam khi lệnh của nó đang chạy (`TPArch.UI.Controls.TileLight` + Host `RunningCommandWatcher`, sự kiện chỉ ghi tên lệnh).
+- Thanh icon dọc (điểm 5): ⚙ Tiêu chuẩn chặng Bản vẽ, ngay sau Thống kê; nút module góp dưới ô tab bằng `ITpaHost.AddRailItem` (style `Tpa.RailAction`).
+- `TPA_XREF_UPDATE` rời khối Chuẩn hóa tab Vẽ (mỗi chức năng một chỗ — mục 34); icon Đồng bộ rời đầu palette.

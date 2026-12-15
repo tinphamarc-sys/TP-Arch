@@ -40,6 +40,7 @@ namespace TPArch.Plugin
                 host.AddPaletteHeaderItem(() => new UpdateChip(updates));
                 RibbonBuilder.ScheduleBuild(host);
                 Selection.MixedSelectionWatcher.Start(host);
+                Palette.RunningCommandWatcher.Start(); // nút lệnh sáng cam khi lệnh của nó đang chạy (15/12)
                 // Nét sáng cam khi chọn: BỎ (người dùng 30/11 — gây lag) — SelectionGlow.Enabled = false, không khởi động PanelGlowWatcher.
                 Selection.PanelEscWatcher.Start(host); // Esc trong bản vẽ đóng mini panel đang giữ sau khi sửa (28/11)
                 AcApp.Idle += SyncShortcutsOnce;

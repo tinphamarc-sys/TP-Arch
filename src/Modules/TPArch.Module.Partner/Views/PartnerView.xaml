@@ -19,25 +19,25 @@
       <Expander Style="{StaticResource Tpa.Section}" Header="Nhận file" b:ExpanderMemory.Key="partner.scan" IsExpanded="True">
         <StackPanel>
           <c:TileGrid Margin="-2.5,0,-2.5,0">
-            <Button Style="{StaticResource Tpa.TabTile.Lead}" Command="{Binding ScanCommand}" ToolTip="Quét file đối tác gửi lại">
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding ScanCommand}" c:TileLight.Command="TPA_PARTNER_SCAN" ToolTip="Quét file đối tác gửi lại">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Import}" /></Border>
                 <TextBlock Text="Quét file" Style="{StaticResource Tpa.TileText}" />
               </DockPanel>
             </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding ScanSelfCommand}" ToolTip="Quét file đang mở">
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding ScanSelfCommand}" c:TileLight.Command="TPA_PARTNER_SCAN_SELF" ToolTip="Quét file đang mở">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Scope}" /></Border>
                 <TextBlock Text="File này" Style="{StaticResource Tpa.TileText}" />
               </DockPanel>
             </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding OpenChangesCommand}" ToolTipService.ShowOnDisabled="True" ToolTip="Bảng thay đổi">
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding OpenChangesCommand}" c:TileLight.Command="TPA_PARTNER_CHANGES" ToolTipService.ShowOnDisabled="True" ToolTip="Bảng thay đổi">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Table}" /></Border>
                 <TextBlock Text="Thay đổi" Style="{StaticResource Tpa.TileText}" />
               </DockPanel>
             </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding AdoptCommand}" ToolTip="Nhận block / nét thành của tool">
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding AdoptCommand}" c:TileLight.Command="TPA_ADOPT" ToolTip="Nhận block / nét thành của tool">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Add}" /></Border>
                 <TextBlock Text="Nhận nuôi" Style="{StaticResource Tpa.TileText}" />

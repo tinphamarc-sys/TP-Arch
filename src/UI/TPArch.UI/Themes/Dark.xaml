@@ -351,8 +351,8 @@
 
   <!--
     Nút LỆNH trên tab ghép (giao diện kiểu C — người dùng duyệt 15/12, spec docs/specs/ui/design-system.md mục "Nút lệnh trên tab"): chữ nhật bo 8, nền Surface, viền mảnh;
-    nội dung = ô icon tô nhạt màu nhóm + chữ ngắn (TPArch.UI.Shell.CommandBar dựng). Foreground = MÀU NHÓM (icon nét đọc theo, viền khi rê chuột); nút đầu nhóm đặt
-    Background / BorderBrush nhạt màu nhóm tại chỗ. Tag = true → đang có việc chờ (viền màu nhấn). Không lấy focus (quy tắc 27).
+    nội dung = ô icon tô nhạt màu nhóm + chữ ngắn (TPArch.UI.Shell.CommandBar dựng). Foreground = MÀU NHÓM (icon nét đọc theo, viền khi rê chuột); KHÔNG nút nào nổi bật sẵn —
+    lệnh của nút đang chạy (c:TileLight.Command) → nền + viền cam nhạt (người dùng 15/12 lượt 2). Tag = true → đang ở chế độ / có việc chờ (nền cam nhạt, viền màu nhấn). Không lấy focus (quy tắc 27).
   -->
   <Style x:Key="Tpa.CommandTile" TargetType="Button">
     <Setter Property="Background" Value="{DynamicResource Tpa.Surface}" />
@@ -378,10 +378,16 @@
               <Trigger.Value>
                 <sys:Boolean>True</sys:Boolean>
               </Trigger.Value>
+              <Setter TargetName="Root" Property="Background" Value="{DynamicResource Tpa.Tone.Accent.Soft}" />
               <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
             </Trigger>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Root" Property="BorderBrush" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
+            </Trigger>
+            <!-- Lệnh của nút đang chạy (c:TileLight.Command) → sáng cam như nút đang chọn (người dùng 15/12 lượt 2: chỉ sáng khi đang dùng) -->
+            <Trigger Property="c:TileLight.IsLit" Value="True">
+              <Setter TargetName="Root" Property="Background" Value="{DynamicResource Tpa.Tone.Accent.Soft}" />
+              <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Tpa.Tone.Accent.Line}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
               <Setter TargetName="Root" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
@@ -404,10 +410,8 @@
     <Setter Property="Height" Value="36" />
     <Setter Property="Padding" Value="6,0,3,0" />
   </Style>
-  <Style x:Key="Tpa.TabTile.Lead" TargetType="Button" BasedOn="{StaticResource Tpa.TabTile}">
-    <Setter Property="Background" Value="{DynamicResource Tpa.Tone.Accent.Soft}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Tone.Accent.Line}" />
-  </Style>
+  <!-- Từ 15/12 (lượt 2) nút đầu nhóm KHÔNG còn nổi bật sẵn — chỉ sáng khi đang dùng (c:TileLight). Giữ khóa cho view cũ. -->
+  <Style x:Key="Tpa.TabTile.Lead" TargetType="Button" BasedOn="{StaticResource Tpa.TabTile}" />
   <Style x:Key="Tpa.TileChip" TargetType="Border">
     <Setter Property="DockPanel.Dock" Value="Left" />
     <Setter Property="Width" Value="24" />
@@ -1702,6 +1706,47 @@
             </Setter.Value>
           </Setter>
         </Style>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!--
+    Nút trên THANH ICON DỌC do module góp (ITpaHost.AddRailItem — người dùng 15/12 lượt 2: Bộ dữ liệu dự án, Ghi xref dưới Đối tác): ô 36 × 36 như ô tab, icon chữ mờ;
+    Tag = true → có việc chờ: nền cam nhạt + viền + icon cam (sáng lên). Không lấy focus (quy tắc 27).
+  -->
+  <Style x:Key="Tpa.RailAction" TargetType="Button">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="36" />
+    <Setter Property="Margin" Value="0,1" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
+    <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Bg" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+              <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+            </Trigger>
+            <Trigger Property="Tag">
+              <Trigger.Value>
+                <sys:Boolean>True</sys:Boolean>
+              </Trigger.Value>
+              <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.Tone.Accent.Soft}" />
+              <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource Tpa.Tone.Accent.Line}" />
+              <Setter Property="Foreground" Value="{DynamicResource Tpa.Accent}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Bg" Property="Opacity" Value="0.45" />
+              <Setter Property="Opacity" Value="0.45" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
       </Setter.Value>
     </Setter>
   </Style>

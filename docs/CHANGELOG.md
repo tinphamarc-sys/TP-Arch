@@ -10,6 +10,7 @@
 - Logo và tên "TP Arch" ở đầu palette; ⚙ Tiêu chuẩn chuyển lên ngay sau Dự án; nhóm Sửa xuống cuối tab Vẽ.
 - ⚙ Tiêu chuẩn mới: chọn tỷ lệ bằng chip, cỡ chữ dim đổi được; chọn đối tượng rồi bấm ô layer / vật liệu là gán ngay, icon hút lấy layer / vật liệu từ bản vẽ. Khung tên (Chủ trì, Kiểm tra, Giai đoạn, Ngày) chuyển về tab Dự án.
 - Mini panel gọn hơn: Xoay / Lật / Xóa lên đầu panel, ô số có "mm"; Trục & Cos ghim được lưới / cao độ mặc định; Xuất bản, Đối tác, Triển khai dạng thẻ như bản thiết kế.
+- Mọi nút cùng tông cam, nút chỉ sáng khi lệnh của nó đang chạy; logo mới. ⚙ Tiêu chuẩn xuống dưới Thống kê; nút Bộ dữ liệu dự án và Ghi xref (sáng khi có xref cần cập nhật) ở thanh icon dọc dưới Đối tác.
 
 ## 0.4.5 — 2026-12-15
 

@@ -23,8 +23,14 @@ namespace TPArch.UI.Shell
         private bool _isExpanded;
 
         /// <param name="headerItems">Phần tử module gắn vào đầu khung cạnh logo (vd. ô tầng đang vẽ); không có → hiện chữ "TP-Arch".</param>
-        public ShellViewModel(IEnumerable<ShellTab> tabs, ICommandSender commands, ShellPreferences preferences, IEnumerable<object>? headerItems = null)
+        /// <param name="railItems">Nút module gắn vào thanh icon dọc, dưới các ô tab.</param>
+        public ShellViewModel(IEnumerable<ShellTab> tabs, ICommandSender commands, ShellPreferences preferences, IEnumerable<object>? headerItems = null, IEnumerable<object>? railItems = null)
         {
+            foreach (object item in railItems ?? Enumerable.Empty<object>())
+            {
+                RailItems.Add(item);
+            }
+
             foreach (object item in headerItems ?? Enumerable.Empty<object>())
             {
                 HeaderItems.Add(item);
@@ -90,6 +96,9 @@ namespace TPArch.UI.Shell
         public ObservableCollection<object> HeaderItems { get; } = new ObservableCollection<object>();
 
         public bool HasHeaderItems => HeaderItems.Count > 0;
+
+        /// <summary>Nút module góp vào thanh icon dọc, dưới các ô tab (Bộ dữ liệu dự án, Ghi xref — 15/12).</summary>
+        public ObservableCollection<object> RailItems { get; } = new ObservableCollection<object>();
 
         /// <summary>Đáy thanh icon: Tiêu chuẩn, Trợ giúp.</summary>
         public ObservableCollection<ShellTab> FooterTabs { get; } = new ObservableCollection<ShellTab>();

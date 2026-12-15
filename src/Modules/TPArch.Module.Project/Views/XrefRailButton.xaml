@@ -1,0 +1,16 @@
+<UserControl x:Class="TPArch.Module.Project.Views.XrefRailButton"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Segoe UI">
+  <!-- Nút Ghi xref trên thanh icon dọc (người dùng 15/12): sáng cam khi có sửa chờ ghi vào xref. DataContext = XrefRailViewModel. -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <Button Style="{StaticResource Tpa.RailAction}" Command="{Binding UpdateCommand}" ToolTip="{Binding Tip}" Tag="{Binding Lit}">
+    <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Xref}" />
+  </Button>
+</UserControl>

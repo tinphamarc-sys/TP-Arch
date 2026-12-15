@@ -4,9 +4,8 @@ using TPArch.Core.Feedback;
 namespace TPArch.Core.Palette
 {
     /// <summary>
-    /// Màu nhóm nút trên palette (giao diện kiểu C — người dùng duyệt 15/12, spec docs/specs/ui/design-system.md mục "Nút lệnh trên tab"). Tab Vẽ mỗi nhóm một màu
-    /// (Tường xanh ngọc, Cửa xanh dương, Kết cấu đỏ, Nội thất xanh lá, Trần tím, Chuẩn hóa vàng, Sửa xám); tab khác dùng màu nhấn cam (Triển khai: Chú thích
-    /// xanh ngọc, 3D tím). Màu là TOKEN theo theme (<see cref="Color"/>), view không viết hex. Mỗi màu có hai nền dịu pha với Surface: <see cref="Soft"/> (ô icon,
+    /// Màu nhóm nút trên palette (giao diện kiểu C — người dùng duyệt 15/12, spec docs/specs/ui/design-system.md mục "Nút lệnh trên tab"). Từ 15/12 (lượt 2) MỌI nhóm
+    /// dùng màu nhấn cam (người dùng: "đồng bộ sang tone cam") — mã nhóm giữ để đổi lại được ở một chỗ. Màu là TOKEN theo theme (<see cref="Color"/>), view không viết hex. Mỗi màu có hai nền dịu pha với Surface: <see cref="Soft"/> (ô icon,
     /// nền nút nổi bật) và <see cref="Line"/> (viền nút nổi bật). Test <c>PaletteTonesTests</c>: chữ tên nhóm đọc được trên nền mọi theme.
     /// </summary>
     public static class PaletteTones
@@ -40,28 +39,8 @@ namespace TPArch.Core.Palette
                 throw new ArgumentNullException(nameof(theme));
             }
 
-            bool light = !theme.IsDark;
-            switch (NormalizeId(tone))
-            {
-                case Wall:
-                case Notes:
-                    return ThemeColor.Parse(light ? "#0B7A83" : "#39C5CF");
-                case Door:
-                    return ThemeColor.Parse(light ? "#2563EB" : "#4493F8");
-                case Structure:
-                    return ThemeColor.Parse(light ? "#C42B2B" : "#F85149");
-                case Interior:
-                    return ThemeColor.Parse(light ? "#2E7D3A" : "#4CB872");
-                case Ceiling:
-                case Model3d:
-                    return ThemeColor.Parse(light ? "#7C3AED" : "#A371F7");
-                case Normalize:
-                    return ThemeColor.Parse(light ? "#8A5700" : "#E3B341");
-                case Edit:
-                    return theme.TextMuted;
-                default:
-                    return theme.Accent;
-            }
+            // Người dùng 15/12 (lượt 2): "chuyển hết toàn bộ các nút của tool đồng bộ sang tone cam" — mọi nhóm dùng màu nhấn. Mã nhóm giữ (dữ liệu bảng lệnh), chỉ còn MỘT màu.
+            return theme.Accent;
         }
 
         /// <summary>Nền dịu: ô icon trên nút, nền nút nổi bật đầu nhóm (màu nhóm ~14 % trên Surface).</summary>

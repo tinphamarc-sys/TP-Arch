@@ -40,15 +40,14 @@ namespace TPArch.Core.Tests.Palette
             Assert.Equal(PaletteTones.Wall, PaletteTones.NormalizeId(" WALL "));
         }
 
-        [Fact]
-        public void GitHub_Draw_Tones_Match_Approved_Demo()
+        /// <summary>Người dùng 15/12 (lượt 2): mọi nút đồng bộ tông cam — nhóm nào cũng là màu nhấn của theme.</summary>
+        [Theory]
+        [MemberData(nameof(ThemesAndTones))]
+        public void Every_Tone_Is_The_Theme_Accent(string themeId, string tone)
         {
-            Assert.Equal("#39C5CF", PaletteTones.Color(ThemeColors.GitHub, PaletteTones.Wall).ToHex());
-            Assert.Equal("#4493F8", PaletteTones.Color(ThemeColors.GitHub, PaletteTones.Door).ToHex());
-            Assert.Equal("#F85149", PaletteTones.Color(ThemeColors.GitHub, PaletteTones.Structure).ToHex());
-            Assert.Equal("#4CB872", PaletteTones.Color(ThemeColors.GitHub, PaletteTones.Interior).ToHex());
-            Assert.Equal("#A371F7", PaletteTones.Color(ThemeColors.GitHub, PaletteTones.Ceiling).ToHex());
-            Assert.Equal("#E3B341", PaletteTones.Color(ThemeColors.GitHub, PaletteTones.Normalize).ToHex());
+            ThemeColors theme = ThemeColors.For(themeId);
+
+            Assert.Equal(theme.Accent, PaletteTones.Color(theme, tone));
         }
 
         [Fact]

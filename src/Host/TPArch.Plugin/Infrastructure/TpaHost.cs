@@ -15,6 +15,7 @@ namespace TPArch.Plugin.Infrastructure
         private readonly List<ITpaModule> _modules = new List<ITpaModule>();
         private readonly List<PaletteTabRegistration> _paletteTabs = new List<PaletteTabRegistration>();
         private readonly List<Func<object>> _paletteHeaderItems = new List<Func<object>>();
+        private readonly List<Func<object>> _railItems = new List<Func<object>>();
         private readonly List<PaletteSectionRegistration> _paletteSections = new List<PaletteSectionRegistration>();
         private readonly List<PaletteCommandState> _commandStates = new List<PaletteCommandState>();
         private readonly List<RibbonButtonRegistration> _ribbonButtons = new List<RibbonButtonRegistration>();
@@ -45,6 +46,9 @@ namespace TPArch.Plugin.Infrastructure
         /// <summary>Phần tử đầu khung palette module đăng ký (theo thứ tự nạp module).</summary>
         public IReadOnlyList<Func<object>> PaletteHeaderItems => _paletteHeaderItems;
 
+        /// <summary>Nút module góp vào thanh icon dọc (dưới các ô tab).</summary>
+        public IReadOnlyList<Func<object>> RailItems => _railItems;
+
         /// <summary>Khối module góp vào tab ghép (V2).</summary>
         public IReadOnlyList<PaletteSectionRegistration> PaletteSections => _paletteSections;
 
@@ -58,6 +62,9 @@ namespace TPArch.Plugin.Infrastructure
 
         public void AddPaletteHeaderItem(Func<object> createView) =>
             _paletteHeaderItems.Add(createView ?? throw new ArgumentNullException(nameof(createView)));
+
+        public void AddRailItem(Func<object> createView) =>
+            _railItems.Add(createView ?? throw new ArgumentNullException(nameof(createView)));
 
         public void AddPaletteSection(PaletteSectionRegistration section) =>
             _paletteSections.Add(section ?? throw new ArgumentNullException(nameof(section)));

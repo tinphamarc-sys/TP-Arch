@@ -10,6 +10,9 @@ Khung tên → tab Dự án (`ProjectInfo.Lead / Checker / Phase / Date`, khung 
 độ; Ký hiệu tag + Khung tên vào Chú thích, Mẫu cắt chỉ gõ lệnh; Xuất bản / Đối tác / Mẫu phòng / kịch bản / template dạng thẻ; mini panel thao tác trên đầu (`PanelHeader.Actions`), mắt
 `Tpa.EyeToggle`, `FieldUnit`, khổ giấy `Tpa.SegmentList`; bảng giữa màn hình khung chung `Tpa.Dialog.Template`. Test 2341, build 2021 + 2025. **CHƯA thử trong AutoCAD**: F 1764–1785.
 Chưa: ô "Dãn", bộ mẫu tên đầy đủ, In / PDF (mờ). Khối Ký hiệu cos (thư viện) vẫn ở Triển khai dù demo không vẽ.
+**Lượt 3 (theo ảnh người dùng)**: mọi nút một tông cam (`PaletteTones.Color` = màu nhấn), không nút nổi bật sẵn — sáng cam khi lệnh đang chạy (`TileLight` + Host
+`RunningCommandWatcher`); logo đo lại từ PDF; ⚙ Tiêu chuẩn chặng Bản vẽ sau Thống kê; Tỷ lệ & chữ xuống dưới Vật liệu, ô layer / vật liệu 3 cột; Bộ dữ liệu dự án + Ghi xref
+thành nút thanh dọc dưới Đối tác (`ITpaHost.AddRailItem`, `Tpa.RailAction`). Chờ thử F 1786–1792.
 
 **(15/12, phiên web): GIAO DIỆN KIỂU C — giai đoạn 1 (diện mạo)** (nhánh `claude/jolly-feynman-2xr104`, nền main 670f135 = 0.4.5). Người dùng duyệt demo "kiểu C, mini
 panel, bảng mở rộng" (ADR-0028, spec design-system mục 9): nút lệnh chữ nhật 3 cột có ô icon màu nhóm + chữ ngắn (`CommandButton.Label`), màu nhóm tab Vẽ = token Core `PaletteTones`

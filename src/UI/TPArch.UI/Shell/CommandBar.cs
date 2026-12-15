@@ -16,7 +16,7 @@ namespace TPArch.UI.Shell
     /// <summary>
     /// Trang của tab GHÉP (Vẽ / Triển khai / Thống kê — V2 06/12, spec docs/specs/ui/free-drawing.md mục 3): mỗi nhóm của bảng Core <see cref="CommandPlacements"/> là
     /// "TÊN NHÓM ──── ▾" + lưới nút, xen với khối module góp (<see cref="PaletteSectionRegistration"/>) theo Order. Giao diện kiểu C (người dùng duyệt 15/12, spec
-    /// docs/specs/ui/design-system.md mục "Nút lệnh trên tab"): nút chữ nhật 3 cột = ô icon tô nhạt màu nhóm + chữ ngắn; nút đầu nhóm nổi bật; nhóm Compact (Sửa) nút
+    /// docs/specs/ui/design-system.md mục "Nút lệnh trên tab"): nút chữ nhật 3 cột = ô icon tô nhạt màu nhóm + chữ ngắn; nút sáng cam khi lệnh của nó đang chạy; nhóm Compact (Sửa) nút
     /// nhỏ 4 cột. Màu nhóm = token theme (<see cref="TpaPalette.Tone"/>). Rê chuột = "Tên lệnh · gõ tắt". Nhóm / khối nhớ đóng / mở trên máy (ToolState
     /// <c>palette.group.&lt;mã&gt;.open</c>, AGENTS.md mục 22). Nút chỉ GỬI lệnh TPA_* (quy tắc bất biến 3) — không tự làm gì với bản vẽ.
     /// </summary>
@@ -104,11 +104,9 @@ namespace TPArch.UI.Shell
             var grid = group.Compact
                 ? new TileGrid { MinColumnWidth = 76, MaxColumns = 4, Margin = new Thickness(-2.5, 0, -2.5, 2) }
                 : new TileGrid { MinColumnWidth = 104, MaxColumns = 3, Margin = new Thickness(-2.5, 0, -2.5, 2) };
-            bool lead = !group.Compact;
             foreach (CommandButton button in CommandPlacements.ButtonsOf(group.Id))
             {
-                grid.Children.Add(Tile(button, group, lead));
-                lead = false;
+                grid.Children.Add(Tile(button, group));
             }
 
             var block = new StackPanel();
@@ -138,10 +136,10 @@ namespace TPArch.UI.Shell
             Collapse.Header(OpenKey(id), title, startOpen, open => target.Visibility = open ? Visibility.Visible : Visibility.Collapsed, tone);
 
         /// <summary>
-        /// Một nút lệnh kiểu C: [ô icon tô nhạt màu nhóm] Chữ ngắn. Nút đầu nhóm (<paramref name="lead"/>) nền + viền nhạt màu nhóm. Foreground của nút = màu nhóm
+        /// Một nút lệnh kiểu C: [ô icon tô nhạt màu nhóm] Chữ ngắn. Không nút nào nổi bật sẵn — sáng cam khi lệnh đang chạy (<see cref="TileLight"/>). Foreground của nút = màu nhóm
         /// (icon nét đọc theo, viền rê chuột trong style Tpa.CommandTile); chữ giữ màu chữ thường.
         /// </summary>
-        private Button Tile(CommandButton spec, CommandGroup group, bool lead)
+        private Button Tile(CommandButton spec, CommandGroup group)
         {
             bool compact = group.Compact;
             double scale = compact ? 0.68 : 0.85;
@@ -186,11 +184,7 @@ namespace TPArch.UI.Shell
                 Foreground = TpaPalette.Tone(group.Tone),
             };
             button.SetResourceReference(StyleProperty, "Tpa.CommandTile");
-            if (lead)
-            {
-                button.Background = TpaPalette.Tone(group.Tone, TonePart.Soft);
-                button.BorderBrush = TpaPalette.Tone(group.Tone, TonePart.Line);
-            }
+            TileLight.SetCommand(button, spec.Command); // chỉ sáng cam khi lệnh này đang chạy (người dùng 15/12 lượt 2)
 
             button.Click += (sender, args) => _send(spec.Command);
             button.ToolTipOpening += (sender, args) => button.ToolTip = Tip(spec);

@@ -160,7 +160,6 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_XREF_COLUMNS", "draw.normalize", "Cột từ nét", "Column", "Cột"),
             new CommandButton("TPA_XREF_GRID", "draw.normalize", "Trục từ nét", "Axis", "Trục"),
             new CommandButton("TPA_XREF_NORMALIZE", "draw.normalize", "Mở xref / block", "Xref", "Mở xref"),
-            new CommandButton("TPA_XREF_UPDATE", "draw.normalize", "Ghi cửa vào xref", "Export", "Ghi xref"),
 
             new CommandButton("TPA_ROOM_DEPLOY", "deploy.views", "Triển khai phòng", "Room", "Triển khai"),
             new CommandButton("TPA_SCENARIO_VIEW", "deploy.views", "Mặt bằng", "Plan"), // V6-6: mặt bằng đã quét × kịch bản
@@ -194,6 +193,7 @@ namespace TPArch.Core.Palette
         private const string PartnerTab = "Tab Đối tác";
         private const string StandardsTab = "Tab ⚙ Tiêu chuẩn";
         private const string Header = "Đầu khung palette";
+        private const string Rail = "Thanh icon dọc";
         private const string Panel = "Mini panel";
         private const string Auto = "Tự chạy (sau lệnh / sự kiện)";
         private const string Typed = "Chỉ gõ lệnh / ribbon";
@@ -262,8 +262,9 @@ namespace TPArch.Core.Palette
             ["TPA_COMPONENT_REGEN"] = Header + " (⟳ Cập nhật tất cả)",
             ["TPA_SHEET_UPDATE"] = Header + " (⟳ Cập nhật tất cả)",
             ["TPA_REFRESH_DONE"] = Header + " (cuối chuỗi ⟳)",
-            ["TPA_SHARE_ASSIGN"] = Header + " (icon Đồng bộ)",
-            ["TPA_SHARE_APPLY"] = Header + " (icon Đồng bộ)",
+            ["TPA_SHARE_ASSIGN"] = Rail + " (Bộ dữ liệu dự án, dưới Đối tác)",
+            ["TPA_SHARE_APPLY"] = Rail + " (Bộ dữ liệu dự án, dưới Đối tác)",
+            ["TPA_XREF_UPDATE"] = Rail + " (Ghi xref — sáng cam khi có cửa chờ ghi)",
             ["TPA_GROUP_EDIT"] = Header + " (thanh Đang sửa block tầng) / ribbon",
             ["TPA_GROUP_SAVE"] = Header + " (thanh Đang sửa block tầng) / ribbon",
             ["TPA_PALETTE"] = Typed,
