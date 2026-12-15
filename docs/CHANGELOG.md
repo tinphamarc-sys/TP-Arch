@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+## 0.4.5 — 2026-12-15
+
 - Giao diện thứ ba đổi sang tông trang web GitHub (nền tối gần đen, khung xám xanh, chữ sáng), nút chính vẫn cam. Nút theme đầu palette đổi vòng Tối → GitHub → Sáng; ai đã chọn giao diện AutoCAD sẽ tự sang GitHub.
 
 ## 0.4.4 — 2026-12-15
