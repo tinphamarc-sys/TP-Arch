@@ -3,6 +3,10 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
+**Mới nhất (15/12, phiên web): THEME "AUTOCAD"** (nhánh `claude/jolly-feynman-2xr104`, nền main ee31938 = 0.4.3). Người dùng gửi ảnh ribbon AutoCAD: "thêm 1 setting theme cho
+tp arch với tone màu như mặc định của autocad"; hỏi 1 câu → giữ màu nhấn cam. Core `ThemeColors.AutoCad` + `ThemeIds` (dark / autocad / light, vòng `Next`), `TpaPalette.Apply(string)`,
+nút theme đầu palette đổi vòng Tối → AutoCAD → Sáng, nhớ `ShellPreferences.Theme`. Spec design-system mục 1 "Ba theme". Chờ thử F 1751–1753 (chưa thử trong AutoCAD).
+
 **Mới nhất (15/12): THƯ VIỆN CỬA TP_DOORS** (nhánh `claude/thu-vien-cua`, nền main 11c7598). Người dùng: "nâng cấp thư viện cửa với giao diện tương đồng như mã cửa … 4 phần
 chính của cửa là mặt bằng, mặt đứng, mặt cắt, và bộ cửa … lưu thành thư mục block autocad … TP_Doors do người dùng chọn đường dẫn (google drive) … mặc định là chọn trong thư
 viện này để áp vào minitab cửa / bảng mã cửa, còn pick / quét chọn là chức năng phụ dưới thanh command". Hỏi 9 câu (spec `walls/door-folder-library.md`). Làm: Core

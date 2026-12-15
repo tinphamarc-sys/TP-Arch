@@ -27,11 +27,12 @@ namespace TPArch.Core.Tests.Feedback
         }
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Text_Is_Readable_On_Every_Surface(bool dark)
+        [InlineData(ThemeIds.Dark)]
+        [InlineData(ThemeIds.Light)]
+        [InlineData(ThemeIds.AutoCad)]
+        public void Text_Is_Readable_On_Every_Surface(string id)
         {
-            ThemeColors t = ThemeColors.For(dark);
+            ThemeColors t = ThemeColors.For(id);
             foreach (ThemeColor bg in new[] { t.Background, t.Surface, t.SurfaceAlt, t.Overlay })
             {
                 Assert.True(ThemeColor.Contrast(t.Text, bg) >= 4.5, $"Text trên {bg}");
@@ -44,11 +45,12 @@ namespace TPArch.Core.Tests.Feedback
         }
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Accent_And_Status_Colors_Stand_Out(bool dark)
+        [InlineData(ThemeIds.Dark)]
+        [InlineData(ThemeIds.Light)]
+        [InlineData(ThemeIds.AutoCad)]
+        public void Accent_And_Status_Colors_Stand_Out(string id)
         {
-            ThemeColors t = ThemeColors.For(dark);
+            ThemeColors t = ThemeColors.For(id);
 
             Assert.True(ThemeColor.Contrast(t.OnAccent, t.Accent) >= 4.5);
             Assert.True(ThemeColor.Contrast(t.Accent, t.Background) >= 4.5);
@@ -73,6 +75,37 @@ namespace TPArch.Core.Tests.Feedback
             Assert.True(t.Background.Luminance < t.Surface.Luminance);
             Assert.True(t.Surface.Luminance < t.SurfaceAlt.Luminance);
             Assert.True(t.SurfaceAlt.Luminance < t.Overlay.Luminance);
+        }
+    
+        [Fact]
+        public void AutoCad_Theme_Uses_AutoCad_Dark_Ui_Tones()
+        {
+            ThemeColors t = ThemeColors.AutoCad;
+
+            // Đo từ ảnh ribbon AutoCAD người dùng gửi (15/12).
+            Assert.Equal("#3B4453", t.Background.ToHex());
+            Assert.Equal("#222933", t.Rail.ToHex());
+            Assert.Equal("#4E5A6E", t.SurfaceAlt.ToHex());
+            Assert.True(t.IsDark);
+            Assert.True(t.Rail.Luminance < t.Background.Luminance);
+            Assert.True(t.Background.Luminance < t.Surface.Luminance);
+            Assert.True(t.Surface.Luminance < t.SurfaceAlt.Luminance);
+            // Nhấn vẫn là cam (đỏ trội hơn xanh lá, xanh lá trội hơn xanh dương).
+            Assert.True(t.Accent.R > t.Accent.G && t.Accent.G > t.Accent.B);
+        }
+
+        [Fact]
+        public void Theme_Ids_Cycle_And_Normalize()
+        {
+            Assert.Equal(ThemeIds.AutoCad, ThemeIds.Next(ThemeIds.Dark));
+            Assert.Equal(ThemeIds.Light, ThemeIds.Next(ThemeIds.AutoCad));
+            Assert.Equal(ThemeIds.Dark, ThemeIds.Next(ThemeIds.Light));
+            Assert.Equal(ThemeIds.Dark, ThemeIds.Normalize(""));
+            Assert.Equal(ThemeIds.AutoCad, ThemeIds.Normalize(" AutoCAD "));
+            Assert.Same(ThemeColors.AutoCad, ThemeColors.For("autocad"));
+            Assert.Same(ThemeColors.Dark, ThemeColors.For("lạ"));
+            Assert.Equal("AutoCAD", ThemeIds.Title(ThemeIds.AutoCad));
+            Assert.Equal("Sáng", ThemeIds.Title(ThemeIds.Light));
         }
     }
 }

@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Giao diện mới "AutoCAD": palette, mini panel và các bảng TP-Arch dùng nền xanh xám như AutoCAD, nút chính vẫn cam. Bấm nút theme ở đầu palette để đổi vòng Tối → AutoCAD → Sáng; tool nhớ lựa chọn.
+
 ## 0.4.3 — 2026-12-15
 
 - Mini panel cửa: nhấn giữ ô hình Mặt bằng / Mặt đứng / Mặt cắt rồi kéo ra bản vẽ → đặt cửa (hoặc hình mặt đứng / mặt cắt) cùng mã, bấm nhiều chỗ, X xoay, L lật.

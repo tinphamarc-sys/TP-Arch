@@ -16,6 +16,12 @@ Nguồn: Core `TPArch.Core.Feedback.ThemeColors` (giá trị + test độ tươn
 Color của mỗi brush `TpaPalette` là binding tới `PaletteColorSource` → WPF không freeze được (07/11: trước đó thanh icon + nền gợi ý kẹt màu sáng trong palette tối).
 Code vẽ dùng brush `Tpa.*` (TryFindResource) KHÔNG `Freeze()` bút / hình chứa nó (sẽ lỗi); cần bản riêng thì `CloneCurrentValue()`.
 
+**Ba theme** (người dùng chốt 15/12): **Tối** (xám, mặc định), **AutoCAD** (nền xanh xám như giao diện tối mặc định của AutoCAD — đo ảnh ribbon: nền `#3B4453`, thanh icon
+`#222933`, ô nhập `#4E5A6E`, gợi ý / thông báo `#2A303B`; nhấn GIỮ cam TP-Arch, sáng hơn một bậc `#FF9470` để chữ cam ≥ 4,5:1 trên nền xanh xám), **Sáng**. Nút theme đầu
+palette đổi vòng Tối → AutoCAD → Sáng (icon trăng / hình tròn kẻ / mặt trời; chú thích "Giao diện: … · bấm → …"), nhớ trong ui.json (`ShellPreferences.Theme` =
+`dark` / `autocad` / `light`, Core `ThemeIds`); chưa chọn → theo COLORTHEME của AutoCAD như trước. Theme mới: thêm một nhánh trong `ThemeColors` + một dòng `ThemeIds` —
+test `ThemeColorsTests` chạy cho mọi theme. Ô xem trước bản vẽ vẫn luôn tối (mục 1.3).
+
 ### 1.1 Nền 4 cấp (cái gì nổi lên thì sáng hơn một bậc)
 
 | Cấp | Key | Tối | Sáng | Dùng cho |
@@ -134,7 +140,7 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
 4. Lệnh làm thay đổi bản vẽ → thông báo nhỏ khi xong; lệnh lặp cả bản vẽ → `CadProgress`.
 5. Bảng giữa màn hình → chân bảng chuẩn; lỗi theo ô dùng `FieldError` nếu VM biết ô lỗi.
 6. Không giành phím AutoCAD; việc tự chạy chỉ đọc + có giới hạn; thiết lập nhớ qua `ToolState` (quy tắc 22).
-7. Thử cả sáng / tối; mục F trong `docs/user-guide/test-autocad-2021.md` có bước mở đúng tab / bảng đó.
+7. Thử cả ba theme (Tối / AutoCAD / Sáng); mục F trong `docs/user-guide/test-autocad-2021.md` có bước mở đúng tab / bảng đó.
 
 ## 8. Đã làm (06/11, chặng UI5) / để sau
 
