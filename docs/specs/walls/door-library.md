@@ -5,7 +5,9 @@ Code: Core `OpeningStyle`, `DoorModel`, `DoorLibrary`, `DoorModelApplier`, `Open
 module `DoorLibraryStore`, `DoorBlocks`, `DoorLibraryViewModel` / `DoorLibraryWindow`, `WallCommands.DoorLibrary.cs`.
 
 > Mở rộng 30/11: hình 3 mặt (mặt bằng / mặt đứng / mặt cắt) + chọn mẫu trên bản vẽ — spec `door-views.md`.
-
+>
+> Nâng cấp 15/12: thư viện thành THƯ MỤC `TP_Doors` (4 phần Mặt bằng / Mặt đứng / Mặt cắt / Bộ cửa → nhóm → file .dwg), ô chọn nhanh cạnh panel — spec
+> `door-folder-library.md` (đè lên phần lưu trữ `door-library.json` bên dưới; "model" = Bộ cửa).
 ## Model = cửa gốc của tool + chi tiết
 
 | Trường | Ý nghĩa |

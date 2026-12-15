@@ -18,7 +18,10 @@ Tên lệnh: `WallCommandNames.cs` (nguồn duy nhất).
   `OpeningPlacementSolver` (có test) — jig chỉ vẽ.
 - Sửa cửa = cùng jig (`EditMode`): cửa nhấc khỏi `Wall.Openings` rồi rê; Enter giữ vị trí; đổi bề rộng giữ khoảng cách nách gần
   (`ResizeCenter`). Mọi thay đổi bề rộng cửa đã đặt PHẢI qua quy tắc này, không đổi Width mà giữ tâm.
-- Thư viện model cửa (spec door-library.md): `DoorLibraryStore` (%AppData%\TPArch\DoorLibrary, JSON + block .dwg),
+- Thư viện cửa (spec door-library.md + door-folder-library.md 15/12): `DoorLibraryStore` = thư mục `TP_Doors` (4 phần → nhóm → .dwg; dữ liệu trong
+  XRecord `TPA_DOORLIB` của từng file — `DoorLibraryDwg` ghi / đọc bằng database phụ; quét có bộ nhớ đệm `door-library-cache.json`; API cũ Load / Save = Bộ cửa;
+  block tự vẽ kiểu cũ ở `TP_Doors\_Block`). Ô chọn nhanh: `DoorLibraryQuickPick` đăng ký `DoorSamplePicker.Library` (mọi panel cửa có); bảng Mã cửa mở thẳng
+  `DoorLibraryPicker`.
   `DoorBlocks` (tạo / nạp / chèn block — gọi `Ensure` NGOÀI transaction trước khi rê / vẽ lại), cửa sổ `DoorLibraryWindow`,
   lệnh `TPA_DOORLIB` / `TPA_DOORLIB_BLOCK` / `TPA_OPENING_REPLACE`. Chi tiết vẽ nằm trong `WallOpening.Style` (bản vẽ tự đủ).
 - Tab nhóm 4 KHÔNG còn ô nhập cửa; mặc định bảng cửa = lần đặt trước (`WallsRuntime.CurrentOpening`). Bảng cửa không có ô

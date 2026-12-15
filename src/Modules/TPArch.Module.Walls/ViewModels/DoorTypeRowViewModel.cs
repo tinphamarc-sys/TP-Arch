@@ -198,6 +198,44 @@ namespace TPArch.Module.Walls.ViewModels
             OnPropertyChanged(nameof(SectionSample));
         }
 
+        /// <summary>Ô mẫu bấm chọn trong thư viện (spec walls/door-folder-library.md câu 4): thay một mặt (chép, không liên kết — câu 7).</summary>
+        public void SetSample(string view, DoorSample sample)
+        {
+            DoorSample copy = TPArch.Core.Persistence.JsonCodec.Deserialize<DoorSample>(TPArch.Core.Persistence.JsonCodec.Serialize(sample));
+            copy.ForWidth = _type.Width; // cỡ của mã: block gốc <Mã>_CUA_<mã>_<mặt> (như quét trên panel)
+            copy.ForHeight = _type.Height;
+            _type.Style.SetSample(view, copy);
+            _type.Style.Normalize();
+            RaiseSamples();
+        }
+
+        /// <summary>Bộ cửa (câu 6 "Chỉ áp 3 mặt"): thay 3 mặt + vị trí trong tường; R × C, bậu, loại giữ nguyên.</summary>
+        public void ApplySet(OpeningStyle library)
+        {
+            _type.Style.Samples = library.Clone().Samples;
+            foreach (DoorSample sample in _type.Style.Samples)
+            {
+                sample.ForWidth = _type.Width;
+                sample.ForHeight = _type.Height;
+            }
+
+            _type.Style.DepthPlacement = library.DepthPlacement;
+            _type.Style.Normalize();
+            RaiseSamples();
+        }
+
+        private void RaiseSamples()
+        {
+            OnPropertyChanged(nameof(PlanSample));
+            OnPropertyChanged(nameof(ElevationSample));
+            OnPropertyChanged(nameof(SectionSample));
+            OnPropertyChanged(nameof(HasPlanSample));
+            OnPropertyChanged(nameof(NoPlanSample));
+            OnPropertyChanged(nameof(NoElevationSample));
+            OnPropertyChanged(nameof(NoSectionSample));
+            OnPropertyChanged(nameof(Summary));
+        }
+
         public DoorType ToType()
         {
             DoorType type = _type.Clone();

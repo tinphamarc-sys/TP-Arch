@@ -29,14 +29,16 @@ namespace TPArch.Module.Walls.Commands
             Run("mở thư viện cửa", (doc, ed, settings) =>
             {
                 string? select = null;
+                string? section = null;
                 while (true)
                 {
-                    DoorLibraryViewModel vm = ShowLibrary(settings, DoorLibraryMode.Manage, select);
-                    select = vm.RequestedModelId ?? vm.SelectedId;
+                    DoorLibraryViewModel vm = ShowLibrary(settings, DoorLibraryMode.Manage, select, section);
+                    select = vm.SelectedPath ?? vm.RequestedModelId;
+                    section = vm.Section;
                     switch (vm.RequestedAction)
                     {
                         case DoorLibraryAction.PickFromDrawing:
-                            select = ModelFromDrawing(ed, settings) ?? select;
+                            select = ModelFromDrawing(ed, settings, vm.RequestedGroup) ?? select;
                             continue;
 
                         case DoorLibraryAction.CreateFromBlock:
@@ -49,6 +51,14 @@ namespace TPArch.Module.Walls.Commands
 
                         case DoorLibraryAction.SyncDrawing:
                             SyncModel(ed, doc.Database, settings, vm.RequestedModelId);
+                            continue;
+
+                        case DoorLibraryAction.AddPart:
+                            select = AddLibraryPart(ed, vm.RequestedSection, vm.RequestedGroup) ?? select;
+                            continue;
+
+                        case DoorLibraryAction.ScanSetView:
+                            select = ScanSetView(ed, vm.RequestedModelId, vm.RequestedView) ?? select;
                             continue;
 
                         default:
@@ -163,9 +173,9 @@ namespace TPArch.Module.Walls.Commands
         // ------------------------------------------------------------------ hỗ trợ
 
         /// <summary>Mở cửa sổ thư viện (modal, giữa AutoCAD); trả về ViewModel để đọc yêu cầu của người dùng.</summary>
-        private static DoorLibraryViewModel ShowLibrary(ProjectSettings settings, DoorLibraryMode mode, string? select)
+        private static DoorLibraryViewModel ShowLibrary(ProjectSettings settings, DoorLibraryMode mode, string? select, string? section = null)
         {
-            var vm = new DoorLibraryViewModel(settings, WallsRuntime.Library, mode, select);
+            var vm = new DoorLibraryViewModel(settings, WallsRuntime.Library, mode, select, section);
             AcApp.ShowModalWindow(new DoorLibraryWindow(vm));
             Editor? ed = AcApp.DocumentManager.MdiActiveDocument?.Editor;
             if (ed != null)
@@ -292,32 +302,111 @@ namespace TPArch.Module.Walls.Commands
             return count;
         }
 
-        /// <summary>Bấm lên một cửa trong bản vẽ → lưu thành model mới. Trả về id model (null nếu hủy).</summary>
-        private static string? ModelFromDrawing(Editor ed, ProjectSettings settings)
+        /// <summary>
+        /// Bấm lên một cửa trong bản vẽ → Bộ cửa mới (3 mặt + thông số) trong <paramref name="group"/> (rỗng = theo loại cửa). Trả về đường dẫn file (null nếu hủy).
+        /// </summary>
+        private static string? ModelFromDrawing(Editor ed, ProjectSettings settings, string group = "")
         {
-            PickedWall? picked = PickWall(ed, "\nBấm lên cửa để lưu thành model", allowPlacementKeywords: false, out _);
+            PickedWall? picked = PickWall(ed, "\nBấm lên cửa để lưu thành bộ cửa", allowPlacementKeywords: false, out _);
             WallOpening? opening = picked is null ? null : FindOpening(picked);
             if (opening is null)
             {
                 return null;
             }
 
-            var warnings = new List<string>();
-            DoorLibrary library = WallsRuntime.Library.Load(warnings);
-            PrintWarnings(ed, warnings);
-            string suggested = library.UniqueName(
-                $"{(opening.Name.Length > 0 ? opening.Name : DoorSymbol.Label(WallsRuntime.SymbolOf(settings, opening.DoorTypeId)))} {N(opening.Width)}x{N(opening.Height)}");
+            string symbol = WallsRuntime.SymbolOf(settings, opening.DoorTypeId);
+            string suggested = $"{(opening.Name.Length > 0 ? opening.Name : DoorSymbol.Label(symbol))} {N(opening.Width)}x{N(opening.Height)}";
             string? name = AskName(ed, suggested);
             if (name is null)
             {
                 return null;
             }
 
-            DoorModel model = DoorModel.FromTemplate(OpeningTemplate.FromOpening(opening), library.UniqueName(name));
-            library.Models.Add(model);
-            WallsRuntime.Library.Save(library);
-            ed.WriteMessage($"\nTP-Arch: đã lưu model \"{model.Name}\".");
-            return model.Id;
+            DoorModel model = DoorModel.FromTemplate(OpeningTemplate.FromOpening(opening), name);
+            try
+            {
+                Services.DoorLibraryItem item = WallsRuntime.Library.Add(DoorLibrarySection.Set, group.Length > 0 ? group : DoorFolderLibrary.DefaultGroup(symbol),
+                    name, DoorLibraryRecord.ForSet(model));
+                ed.WriteMessage($"\nTP-Arch: đã lưu bộ cửa \"{item.Name}\" ({item.Group}).");
+                return item.Path;
+            }
+            catch (System.Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is Autodesk.AutoCAD.Runtime.Exception)
+            {
+                ed.WriteMessage($"\nTP-Arch: không lưu được bộ cửa ({ex.Message}).");
+                return null;
+            }
+        }
+
+        /// <summary>Nút + của phần Mặt bằng / Mặt đứng / Mặt cắt: bấm / quét nét trên bản vẽ → mẫu rời mới (hỏi tên). Trả về đường dẫn file (null nếu hủy).</summary>
+        private static string? AddLibraryPart(Editor ed, string section, string group)
+        {
+            if (!DoorLibrarySection.IsView(section))
+            {
+                return null;
+            }
+
+            DoorSample? sample = TPArch.Cad.AutoCAD.Interop.DoorSamplePicker.Pick(ed, section, useLibrary: false);
+            if (sample is null)
+            {
+                return null;
+            }
+
+            string label = DoorLibrarySection.Label(section);
+            string? name = AskName(ed, $"{label} {N(sample.Width)}x{N(section == DoorViewKind.Plan ? sample.Depth : sample.Height)}");
+            if (name is null)
+            {
+                return null;
+            }
+
+            try
+            {
+                Services.DoorLibraryItem item = WallsRuntime.Library.Add(section, group.Length > 0 ? group : DoorFolderLibrary.DoorGroup, name,
+                    DoorLibraryRecord.ForPart(section, name, sample));
+                ed.WriteMessage($"\nTP-Arch: đã lưu mẫu {label.ToLowerInvariant()} \"{item.Name}\" ({item.Group}).");
+                return item.Path;
+            }
+            catch (System.Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is Autodesk.AutoCAD.Runtime.Exception)
+            {
+                ed.WriteMessage($"\nTP-Arch: không lưu được mẫu ({ex.Message}).");
+                return null;
+            }
+        }
+
+        /// <summary>Ô quét của Bộ cửa: bấm / quét nét một mặt trên bản vẽ → ghi vào bộ <paramref name="setId"/>. Trả về đường dẫn file (null nếu hủy).</summary>
+        private static string? ScanSetView(Editor ed, string? setId, string view)
+        {
+            Services.DoorLibraryItem? item = WallsRuntime.Library.Scan(force: true).Items
+                .FirstOrDefault(i => i.Section == DoorLibrarySection.Set && i.Entry != null && i.Entry.Id == setId);
+            if (item is null || !DoorLibrarySection.IsView(view))
+            {
+                return null;
+            }
+
+            DoorSample? sample = TPArch.Cad.AutoCAD.Interop.DoorSamplePicker.Pick(ed, view, useLibrary: false);
+            if (sample is null)
+            {
+                return item.Path;
+            }
+
+            DoorLibraryRecord record = item.Entry!.Clone();
+            if (record.Model is null)
+            {
+                return item.Path;
+            }
+
+            record.Model.Style.SetSample(view, sample);
+            record.Model.Style.Normalize();
+            try
+            {
+                item = WallsRuntime.Library.Update(item, record);
+                ed.WriteMessage($"\nTP-Arch: đã ghi mặt {DoorLibrarySection.Label(view).ToLowerInvariant()} vào bộ \"{item.Name}\".");
+            }
+            catch (System.Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is Autodesk.AutoCAD.Runtime.Exception)
+            {
+                ed.WriteMessage($"\nTP-Arch: không ghi được bộ cửa ({ex.Message}).");
+            }
+
+            return item.Path;
         }
 
         /// <summary>
@@ -410,7 +499,9 @@ namespace TPArch.Module.Walls.Commands
 
             model.Style.BlockName = blockName;
             model.Style.BlockBaseWidth = width;
-            WallsRuntime.Library.Save(library);
+            warnings.Clear();
+            WallsRuntime.Library.Save(library, warnings);
+            PrintWarnings(ed, warnings);
             ed.WriteMessage($"\nTP-Arch: đã lưu block {blockName} (rộng gốc {N(width)}) vào model \"{model.Name}\".");
             return model.Id;
         }

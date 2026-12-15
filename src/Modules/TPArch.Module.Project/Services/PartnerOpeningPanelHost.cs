@@ -111,7 +111,7 @@ namespace TPArch.Module.Project.Services
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });
             _viewModel.Load(state);
             _viewModel.Build.Load(ReadBuild(doc, state.Code)); // ô ▸ Cấu tạo theo mã (10/12)
-            _viewModel.SetLibrary(Library?.SampleModels() ?? Array.Empty<DoorLibraryEntry>());
+            _viewModel.Library = Library; // nút Bộ cửa + Lưu: thư viện TP_Doors (đọc thư mục lúc bấm nút, không lúc chọn cửa)
             if (!wasEditing)
             {
                 (int x, int y) = QuickPanelWindow.CursorPosition();
@@ -253,12 +253,11 @@ namespace TPArch.Module.Project.Services
             try
             {
                 double.TryParse(_viewModel.HeightText, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double height);
-                string name = (_viewModel.Code + (Width > 1 ? $" {Width:0}×{height:0}" : string.Empty)).Trim();
-                string saved = library.Save(name, _viewModel.CurrentStyle, Width, height, 0, _viewModel.IsWindow);
-                _viewModel.SetLibrary(library.SampleModels());
-                TPArch.UI.Feedback.Toasts.Success("Đã lưu vào thư viện: " + saved, "partner.opening");
+                string name = _viewModel.SaveName.Length > 0 ? _viewModel.SaveName : (_viewModel.Code + (Width > 1 ? $" {Width:0}×{height:0}" : string.Empty)).Trim();
+                string saved = library.Save(name, _viewModel.SaveGroup, _viewModel.CurrentStyle, Width, height, 0, _viewModel.IsWindow);
+                TPArch.UI.Feedback.Toasts.Success("Đã lưu bộ cửa: " + saved, "partner.opening");
             }
-            catch (System.Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            catch (System.Exception ex) // nút panel chạy ngoài lệnh: lỗi nào cũng không được làm sập AutoCAD
             {
                 TPArch.UI.Feedback.Toasts.Error("Chưa lưu được thư viện cửa: " + ex.Message, "partner.opening");
             }

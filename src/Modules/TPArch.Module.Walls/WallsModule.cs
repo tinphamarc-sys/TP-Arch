@@ -136,6 +136,7 @@ namespace TPArch.Module.Walls
             TPArch.Cad.AutoCAD.Walls.WallModelEditors.Register(WallModelEditor.Apply); // 02/12: ghi sửa cửa từ file tổng vào file xref
             TPArch.Cad.AutoCAD.Walls.DoorDrags.RegisterPanel(NestedDoors.ShowById); // 14/12: hình triển khai trỏ về cửa nằm trong block → mini panel cửa (kéo ô mẫu ra được)
             TPArch.Cad.AutoCAD.Interop.DoorSampleWriters.Register(OpeningSampleWriter.Write); // DV4: block cửa sửa bằng BEDIT → mẫu mới cho cửa tool vẽ
+            TPArch.Cad.AutoCAD.Interop.DoorSamplePicker.Library = DoorLibraryQuickPick.Open; // 15/12: bấm ô mẫu → ô chọn nhanh thư viện TP_Doors + dòng lệnh bấm / quét
             host.RegisterService<ITempDimEditor>(new TempDimEditorService()); // 29/11: dim ảo + Tab dùng chung (nét trần mặt bằng triển khai)
             TPArch.Cad.AutoCAD.Grids.GridFollowers.Register(new Commands.WallGridFollower()); // G6: tường đã gắn nhịp đi theo lưới
             TPArch.Cad.AutoCAD.Interop.WallCutters.Register(new WallColumnRefresher()); // 07/11: cột đặt / dời / xóa → tường chạm cột vẽ lại (dừng ở mặt cột)
@@ -143,6 +144,7 @@ namespace TPArch.Module.Walls
 
         public void Terminate()
         {
+            TPArch.Cad.AutoCAD.Interop.DoorSamplePicker.Library = null;
             _selectionWatcher?.Dispose();
             _selectionWatcher = null;
             _scheduleWatcher?.Dispose();

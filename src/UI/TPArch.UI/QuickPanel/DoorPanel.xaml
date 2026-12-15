@@ -172,12 +172,19 @@
                 Visibility="{Binding ShowTools, Converter={StaticResource BoolToVisibility}}">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Replace}" />
         </Button>
-        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding SaveToLibraryCommand}" Focusable="False" ToolTip="Lưu vào thư viện" Margin="4,0,0,0">
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding SaveToLibraryCommand}" Focusable="False" ToolTip="Lưu vào thư viện" Margin="4,0,0,0"
+                Visibility="{Binding HasLibrary, Converter={StaticResource BoolToVisibility}}">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Save}" />
         </Button>
         <TextBlock Text="Mẫu cửa" Style="{StaticResource Lbl}" Width="84" Margin="0" />
-        <ComboBox Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding LibraryModels}" SelectedItem="{Binding SelectedLibraryModel}" DisplayMemberPath="Name"
-                  IsEnabled="{Binding HasLibrary}" Focusable="False" DropDownClosed="OnDropDownClosed" ToolTip="Chọn mẫu đã lưu trong thư viện" />
+        <!-- Nút Bộ cửa (spec walls/door-folder-library.md câu 9): ô chọn nhanh thư viện TP_Doors cạnh panel, bấm hình = áp 3 mặt -->
+        <Button Style="{StaticResource Tpa.Button}" Command="{Binding BrowseSetsCommand}" Focusable="False" ToolTip="Chọn bộ cửa trong thư viện"
+                HorizontalAlignment="Left" Visibility="{Binding HasLibrary, Converter={StaticResource BoolToVisibility}}">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Library}" />
+            <TextBlock Text="Bộ cửa" Margin="6,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
       </DockPanel>
       <UniformGrid Columns="3">
         <StackPanel Margin="0,0,4,0">

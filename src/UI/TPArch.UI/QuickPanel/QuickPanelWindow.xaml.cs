@@ -67,6 +67,12 @@ namespace TPArch.UI.QuickPanel
         /// <summary>Có mini panel nào đang hiện không (để bảng chip "chọn nhiều loại" biết có nên tự hiện).</summary>
         public static bool AnyVisible => Open.Count > 0;
 
+        /// <summary>Khung mini panel đang hiện (đơn vị WPF) — ô chọn nhanh thư viện cửa đặt cạnh; không có → null.</summary>
+        public static Rect? VisibleBounds => Open.FirstOrDefault(w => w.IsVisible) is QuickPanelWindow w ? new Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight) : (Rect?)null;
+
+        /// <summary>Cửa sổ chủ (AutoCAD) của mini panel đang hiện; không có → 0.</summary>
+        public static IntPtr VisibleOwner => Open.FirstOrDefault(w => w.IsVisible) is QuickPanelWindow w ? new WindowInteropHelper(w).Owner : IntPtr.Zero;
+
         /// <summary>
         /// Đóng mọi mini panel đang hiện như người dùng bấm × / Esc trong bảng (mỗi module tự bỏ chọn + ẩn) — Host gọi khi Esc trong BẢN VẼ lúc không có lệnh (28/11: "điều chỉnh
         /// đối tượng xong, esc không thoát" — panel giữ lại sau khi sửa, vùng chọn đã rỗng nên AutoCAD không báo đổi vùng chọn).

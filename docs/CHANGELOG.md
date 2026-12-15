@@ -10,6 +10,8 @@
 - Sửa block cửa mặt bằng bằng BEDIT → mọi cửa cùng mã (trên tường và cửa kéo ra) đổi theo, như block mặt đứng / mặt cắt.
 - Kéo cửa từ mọi nơi: cửa trong block (bấm block chỗ cửa → mini panel Cửa), cửa trên hình triển khai, cửa xref — cùng mã ra cùng một block. Cửa kéo từ xref nối mã hai chiều: sửa kiểu ở file tổng → bấm "Cập nhật xref" là xref đổi theo.
 - Nút **Mã cửa** (tab Vẽ, cạnh Đặt cửa): danh sách mọi mã cửa kèm số cửa đang dùng (trong file · trong block · trong xref). Đổi tên, sửa cỡ, nhân bản mã; xóa mã đang dùng thì chọn chuyển cửa sang mã khác hoặc xóa luôn các cửa đó; Dọn bỏ mã và block cửa không dùng.
+- **Thư viện cửa** thành thư mục `TP_Doors` (mặc định trong Documents, đổi sang Google Drive được — máy khác chọn cùng thư mục là dùng chung): 4 phần Mặt bằng · Mặt đứng · Mặt cắt · Bộ cửa, chia nhóm, mỗi mẫu một file .dwg có hình demo. Thêm mẫu bằng bấm / quét nét; Bộ cửa ghép từ 3 mẫu rời hoặc quét. Thư viện cũ tự chuyển vào.
+- Bấm ô Mặt bằng / Mặt đứng / Mặt cắt trên mini panel cửa hoặc bảng Mã cửa → ô chọn nhanh thư viện hiện cạnh bên, bấm hình là áp; vẫn bấm / quét nét trên bản vẽ được cùng lúc. Nút **Bộ cửa** áp cả 3 mặt.
 
 ## 0.4.2 — 2026-12-14
 - **Trục cos** giống lưới trục: nét gạch chấm theo tỷ lệ như nét lưới; ô kéo hai đầu và nét đứt gióng nằm ở mép ngoài ký hiệu cos.
