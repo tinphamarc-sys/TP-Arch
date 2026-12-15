@@ -9,19 +9,20 @@ using System.Windows.Shapes;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Palette;
 using TPArch.UI.Controls;
+using TPArch.UI.Themes;
 
 namespace TPArch.UI.Shell
 {
     /// <summary>
-    /// Trang của tab GHÉP (Vẽ / Triển khai / Thống kê — V2 06/12, spec docs/specs/ui/free-drawing.md mục 3): mỗi nhóm của bảng Core <see cref="CommandPlacements"/>
-    /// là MỘT hàng "TÊN NHÓM | icon icon icon" (chữ ít, icon trước — AGENTS.md mục 11), xen với khối module góp (<see cref="PaletteSectionRegistration"/>) theo Order.
-    /// Không đoạn mô tả, không gợi ý dài; rê chuột icon = "Tên lệnh · gõ tắt". Nhóm có ▾ (hàng Sửa) / khối module nhớ đóng / mở trên máy (ToolState
+    /// Trang của tab GHÉP (Vẽ / Triển khai / Thống kê — V2 06/12, spec docs/specs/ui/free-drawing.md mục 3): mỗi nhóm của bảng Core <see cref="CommandPlacements"/> là
+    /// "TÊN NHÓM ──── ▾" + lưới nút, xen với khối module góp (<see cref="PaletteSectionRegistration"/>) theo Order. Giao diện kiểu C (người dùng duyệt 15/12, spec
+    /// docs/specs/ui/design-system.md mục "Nút lệnh trên tab"): nút chữ nhật 3 cột = ô icon tô nhạt màu nhóm + chữ ngắn; nút đầu nhóm nổi bật; nhóm Compact (Sửa) nút
+    /// nhỏ 4 cột. Màu nhóm = token theme (<see cref="TpaPalette.Tone"/>). Rê chuột = "Tên lệnh · gõ tắt". Nhóm / khối nhớ đóng / mở trên máy (ToolState
     /// <c>palette.group.&lt;mã&gt;.open</c>, AGENTS.md mục 22). Nút chỉ GỬI lệnh TPA_* (quy tắc bất biến 3) — không tự làm gì với bản vẽ.
     /// </summary>
     public sealed class CommandBar : UserControl
     {
         private const string IconPrefix = "Tpa.Icon.";
-        private const double CaptionWidth = 66;
 
         private readonly Action<string> _send;
         private readonly Func<string, string, string> _tip;
@@ -47,7 +48,7 @@ namespace TPArch.UI.Shell
             Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml") });
             SetResourceReference(BackgroundProperty, "Tpa.Background");
 
-            var stack = new StackPanel { Margin = new Thickness(12, 2, 12, 12) };
+            var stack = new StackPanel { Margin = new Thickness(12, 0, 12, 12) };
             var items = new List<(int Order, Func<UIElement?> Build)>();
             foreach (CommandGroup group in CommandPlacements.GroupsOf(tab))
             {
@@ -72,22 +73,13 @@ namespace TPArch.UI.Shell
                 }));
             }
 
-            bool first = true;
             foreach ((int _, Func<UIElement?> build) in items.OrderBy(i => i.Order))
             {
                 UIElement? element = build();
-                if (element == null)
+                if (element != null)
                 {
-                    continue;
+                    stack.Children.Add(element);
                 }
-
-                if (!first)
-                {
-                    stack.Children.Add(Divider());
-                }
-
-                stack.Children.Add(element);
-                first = false;
             }
 
             Content = new ScrollViewer
@@ -103,20 +95,21 @@ namespace TPArch.UI.Shell
 
         private UIElement GroupRow(CommandGroup group)
         {
-            var buttons = new WrapPanel();
+            // Số cột theo bề ngang palette (hẹp → ít cột để chữ không bị cắt): nút thường ≥ 104 px / tối đa 3, nút nhỏ hàng Sửa ≥ 76 px / tối đa 4.
+            var grid = group.Compact
+                ? new TileGrid { MinColumnWidth = 76, MaxColumns = 4, Margin = new Thickness(-2.5, 0, -2.5, 2) }
+                : new TileGrid { MinColumnWidth = 104, MaxColumns = 3, Margin = new Thickness(-2.5, 0, -2.5, 2) };
+            bool lead = !group.Compact;
             foreach (CommandButton button in CommandPlacements.ButtonsOf(group.Id))
             {
-                buttons.Children.Add(IconButton(button));
+                grid.Children.Add(Tile(button, group, lead));
+                lead = false;
             }
 
-            var row = new DockPanel { Margin = new Thickness(0, 1, 0, 1) };
-            FrameworkElement caption = group.Collapsible ? Toggle(group.Id, group.Title, group.StartOpen, buttons) : Caption(group.Title);
-            caption.Width = CaptionWidth;
-            caption.VerticalAlignment = VerticalAlignment.Top;
-            DockPanel.SetDock(caption, Dock.Left);
-            row.Children.Add(caption);
-            row.Children.Add(buttons);
-            return row;
+            var block = new StackPanel();
+            block.Children.Add(Toggle(group.Id, group.Title, group.StartOpen, grid, TpaPalette.Tone(group.Tone)));
+            block.Children.Add(grid);
+            return block;
         }
 
         private UIElement SectionBlock(PaletteSectionRegistration section)
@@ -129,28 +122,71 @@ namespace TPArch.UI.Shell
             }
 
             var block = new StackPanel();
-            FrameworkElement header = section.Title.Length > 0 ? Toggle(section.Id, section.Title, section.StartOpen, body) : new Border();
-            header.HorizontalAlignment = HorizontalAlignment.Left;
+            FrameworkElement header = section.Title.Length > 0 ? Toggle(section.Id, section.Title, section.StartOpen, body, null) : new Border();
             block.Children.Add(header);
             block.Children.Add(body);
             return block;
         }
 
-        private static TextBlock Caption(string title) => Collapse.Caption(title);
-
         /// <summary>Tên nhóm bấm được: ▸ đóng / ▾ mở, nhớ trên máy; <paramref name="target"/> ẩn / hiện theo (kiểu chung <see cref="Collapse"/>).</summary>
-        private static FrameworkElement Toggle(string id, string title, bool startOpen, UIElement target) =>
-            Collapse.Header(OpenKey(id), title, startOpen, open => target.Visibility = open ? Visibility.Visible : Visibility.Collapsed);
+        private static FrameworkElement Toggle(string id, string title, bool startOpen, UIElement target, Brush? tone) =>
+            Collapse.Header(OpenKey(id), title, startOpen, open => target.Visibility = open ? Visibility.Visible : Visibility.Collapsed, tone);
 
-        private Button IconButton(CommandButton spec)
+        /// <summary>
+        /// Một nút lệnh kiểu C: [ô icon tô nhạt màu nhóm] Chữ ngắn. Nút đầu nhóm (<paramref name="lead"/>) nền + viền nhạt màu nhóm. Foreground của nút = màu nhóm
+        /// (icon nét đọc theo, viền rê chuột trong style Tpa.CommandTile); chữ giữ màu chữ thường.
+        /// </summary>
+        private Button Tile(CommandButton spec, CommandGroup group, bool lead)
         {
-            var icon = new Path();
+            bool compact = group.Compact;
+            double scale = compact ? 0.68 : 0.85;
+            var icon = new Path { LayoutTransform = new ScaleTransform(scale, scale) };
             icon.SetResourceReference(StyleProperty, "Tpa.Icon");
-            string key = IconPrefix + spec.Icon;
-            icon.SetResourceReference(Path.DataProperty, key);
+            icon.SetResourceReference(Path.DataProperty, IconPrefix + spec.Icon);
+            icon.HorizontalAlignment = HorizontalAlignment.Center;
+            icon.VerticalAlignment = VerticalAlignment.Center;
 
-            var button = new Button { Content = icon, ToolTip = spec.Name };
-            button.SetResourceReference(StyleProperty, "Tpa.IconButton");
+            var chip = new Border
+            {
+                Width = compact ? 19 : 24,
+                Height = compact ? 18 : 22,
+                CornerRadius = new CornerRadius(5),
+                Background = TpaPalette.Tone(group.Tone, TonePart.Soft),
+                Child = icon,
+                Margin = new Thickness(0, 0, compact ? 5 : 6, 0),
+            };
+
+            var label = new TextBlock
+            {
+                Text = spec.Label,
+                FontSize = compact ? 10 : 11.5,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "Tpa.Text");
+
+            // DockPanel (không StackPanel ngang): chữ nhận đúng bề rộng còn lại → chữ dài hiện "…" (tên đầy đủ ở chú thích rê chuột).
+            DockPanel.SetDock(chip, Dock.Left);
+            var content = new DockPanel { LastChildFill = true };
+            content.Children.Add(chip);
+            content.Children.Add(label);
+
+            var button = new Button
+            {
+                Content = content,
+                ToolTip = spec.Name,
+                Height = compact ? 30 : 36,
+                Padding = new Thickness(compact ? 4 : 6, 0, 3, 0),
+                Foreground = TpaPalette.Tone(group.Tone),
+            };
+            button.SetResourceReference(StyleProperty, "Tpa.CommandTile");
+            if (lead)
+            {
+                button.Background = TpaPalette.Tone(group.Tone, TonePart.Soft);
+                button.BorderBrush = TpaPalette.Tone(group.Tone, TonePart.Line);
+            }
+
             button.Click += (sender, args) => _send(spec.Command);
             button.ToolTipOpening += (sender, args) => button.ToolTip = Tip(spec);
             ToolTipService.SetShowOnDisabled(button, true); // nút tắt vẫn cho rê chuột đọc lý do (ghi chú trạng thái)
@@ -173,8 +209,7 @@ namespace TPArch.UI.Shell
                     }
 
                     button.IsEnabled = on;
-                    button.Opacity = on ? 1 : 0.4;
-                    button.Tag = active; // có việc chờ / đang ở chế độ này → icon màu nhấn (Tpa.IconButton Tag = true)
+                    button.Tag = active; // có việc chờ / đang ở chế độ này → viền màu nhấn (Tpa.CommandTile Tag = true)
                 }
 
                 Apply();
@@ -225,11 +260,5 @@ namespace TPArch.UI.Shell
             return tip;
         }
 
-        private static UIElement Divider()
-        {
-            var line = new Rectangle { Height = 1, Margin = new Thickness(0, 3, 0, 3) };
-            line.SetResourceReference(Shape.FillProperty, "Tpa.Border");
-            return line;
-        }
     }
 }

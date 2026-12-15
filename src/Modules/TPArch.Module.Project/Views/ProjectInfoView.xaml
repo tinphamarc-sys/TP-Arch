@@ -2,6 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shell="clr-namespace:TPArch.UI.Shell;assembly=TPArch.UI"
+             xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
+             xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
              Background="{DynamicResource Tpa.Background}">
   <UserControl.Resources>
     <ResourceDictionary>
@@ -13,10 +15,6 @@
         <Setter Property="FontSize" Value="11" />
       </Style>
       <!-- Nút icon + 1 từ (quy tắc giao diện 11) -->
-      <Style x:Key="IconLabel" TargetType="TextBlock">
-        <Setter Property="Margin" Value="4,0,0,0" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-      </Style>
     </ResourceDictionary>
   </UserControl.Resources>
   <!-- Tab "Dự án" (V5 07/12, spec docs/specs/ui/free-drawing.md câu 5 + V5-1): thông tin dự án (TÙY CHỌN — không điền vẫn vẽ được) + template dự án trên máy
@@ -41,13 +39,9 @@
         </TextBlock.Style>
       </TextBlock>
 
-      <Border Style="{StaticResource Tpa.Card}">
+      <!-- Kiểu C (15/12): nhóm = tên chữ hoa màu nhấn + vạch + ▾ (Tpa.Section), không khung thẻ; thông tin không bắt buộc (ngầm hiểu — không ghi "Tùy chọn") -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Thông tin dự án" b:ExpanderMemory.Key="project.info" IsExpanded="True">
         <StackPanel>
-          <DockPanel>
-            <TextBlock DockPanel.Dock="Right" Text="Tùy chọn" Style="{StaticResource Tpa.Text.Muted}" FontSize="11" VerticalAlignment="Center"
-                       ToolTip="Không điền vẫn vẽ được" />
-            <TextBlock Text="Thông tin dự án" Style="{StaticResource Tpa.Text.Section}" ToolTip="Điền vào khung tên" />
-          </DockPanel>
           <TextBlock Text="Tên công trình" Style="{StaticResource FieldLabel}" />
           <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
           <TextBlock Text="Mã dự án" Style="{StaticResource FieldLabel}" />
@@ -62,39 +56,31 @@
                    MinHeight="64" MaxHeight="160" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                    ToolTip="Vd. cos ±0.000 = +12.350" />
         </StackPanel>
-      </Border>
+      </Expander>
 
-      <Border Style="{StaticResource Tpa.Card}" Margin="0,8,0,0">
+      <Expander Style="{StaticResource Tpa.Section}" Header="Template dự án" b:ExpanderMemory.Key="project.templates" IsExpanded="True"
+                ToolTip="Layer, vật liệu, chữ, ký hiệu, kiểu, mẫu triển khai, khung tên — dùng lại cho dự án khác">
         <StackPanel DataContext="{Binding Templates}">
-          <TextBlock Text="Template dự án" Style="{StaticResource Tpa.Text.Section}"
-                     ToolTip="Layer, vật liệu, chữ, ký hiệu, kiểu, mẫu triển khai, khung tên — dùng lại cho dự án khác" />
-          <Grid Margin="0,8,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="6" />
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="6" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding SaveCommand}" Focusable="False" ToolTip="Lưu thiết lập của bản vẽ này thành template">
-              <StackPanel Orientation="Horizontal">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Save}" />
-                <TextBlock Text="Lưu" Style="{StaticResource IconLabel}" />
-              </StackPanel>
+          <c:TileGrid Margin="-2.5,0,-2.5,0">
+            <Button Style="{StaticResource Tpa.TabTile.Lead}" Command="{Binding SaveCommand}" Focusable="False" ToolTip="Lưu thành template">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Save}" /></Border>
+                <TextBlock Text="Lưu mẫu" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
             </Button>
-            <Button Grid.Column="2" Style="{StaticResource Tpa.Button}" Command="{Binding ImportCommand}" Focusable="False" ToolTip="Thêm file template từ máy khác">
-              <StackPanel Orientation="Horizontal">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Import}" />
-                <TextBlock Text="Nhập" Style="{StaticResource IconLabel}" />
-              </StackPanel>
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding ImportCommand}" Focusable="False" ToolTip="Nhập file template">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Import}" /></Border>
+                <TextBlock Text="Nhập" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
             </Button>
-            <Button Grid.Column="4" Style="{StaticResource Tpa.Button}" Command="{Binding ResetCommand}" Focusable="False" ToolTip="Thiết lập gốc của tool">
-              <StackPanel Orientation="Horizontal">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
-                <TextBlock Text="Gốc" Style="{StaticResource IconLabel}" />
-              </StackPanel>
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding ResetCommand}" Focusable="False" ToolTip="Về thiết lập gốc">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Reset}" /></Border>
+                <TextBlock Text="Gốc" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
             </Button>
-          </Grid>
+          </c:TileGrid>
 
           <TextBlock Text="TEMPLATE ĐÃ LƯU" Style="{StaticResource Tpa.ColHead}" Margin="2,12,0,6" />
           <TextBlock Text="Chưa có — bấm Lưu để giữ thiết lập của bản vẽ này." Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,0,2,0"
@@ -135,7 +121,7 @@
             </StackPanel>
           </Button>
         </StackPanel>
-      </Border>
+      </Expander>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

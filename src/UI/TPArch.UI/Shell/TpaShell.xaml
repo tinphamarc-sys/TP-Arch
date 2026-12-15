@@ -18,6 +18,7 @@
 
       <!-- Ô icon (thanh thu gọn) -->
       <Style x:Key="Shell.RailButton" TargetType="Button">
+        <Setter Property="Focusable" Value="False" />
         <Setter Property="Width" Value="36" />
         <Setter Property="Height" Value="36" />
         <Setter Property="Margin" Value="0,1" />
@@ -53,6 +54,7 @@
 
       <!-- Dòng icon + tên (thanh mở rộng) -->
       <Style x:Key="Shell.RailRow" TargetType="Button">
+        <Setter Property="Focusable" Value="False" />
         <Setter Property="Height" Value="34" />
         <Setter Property="Margin" Value="0,1" />
         <Setter Property="Cursor" Value="Hand" />
@@ -141,7 +143,7 @@
 
   <Grid>
     <Grid.RowDefinitions>
-      <RowDefinition Height="40" />
+      <RowDefinition Height="48" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
@@ -163,14 +165,17 @@
             <Path Style="{StaticResource Tpa.Icon}" Data="{Binding RailIcon}" />
           </Button>
         </StackPanel>
-        <!-- Logo: dầm + cột (chữ T), khối nhấn màu, đường nền ±0.000 -->
-        <Viewbox Width="22" Height="22" VerticalAlignment="Center">
-          <Canvas Width="20" Height="20">
-            <Path Data="M3,4.5 H17" Stroke="{DynamicResource Tpa.Text}" StrokeThickness="1.5" StrokeStartLineCap="Square" StrokeEndLineCap="Square" />
-            <Path Data="M8.6,4.5 V16.8" Stroke="{DynamicResource Tpa.Text}" StrokeThickness="1.5" StrokeStartLineCap="Square" StrokeEndLineCap="Square" />
-            <Rectangle Canvas.Left="11.6" Canvas.Top="10.6" Width="4.4" Height="4.4" Fill="{DynamicResource Tpa.Accent}" />
-            <Path Data="M2.5,16.8 H17.5" Stroke="{DynamicResource Tpa.Text}" StrokeThickness="0.9" Opacity="0.45"
+        <!-- Logo kiểu C (người dùng duyệt 15/12): compa ghép chữ T + A — gạch T cam, chân kim cam, chân bút trắng có ngòi, cung nét đứt, khớp tròn -->
+        <Viewbox Width="26" Height="26" VerticalAlignment="Center" Margin="2,0,0,0">
+          <Canvas Width="24" Height="24">
+            <Path Data="M4.5,3.5 H19.5" Stroke="{DynamicResource Tpa.Accent}" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <Path Data="M11.3,5.3 L5,20.8" Stroke="{DynamicResource Tpa.Accent}" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <Path Data="M12.7,5.3 L18.2,18.6" Stroke="{DynamicResource Tpa.Text}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <Path Data="M17.4,19 L19,21.2 L19.2,18.3 Z" Fill="{DynamicResource Tpa.Text}" />
+            <Path Data="M7.6,14.5 Q12,16.3 16.2,14.5" Stroke="{DynamicResource Tpa.TextMuted}" StrokeThickness="1.1" StrokeDashArray="1.36 1.18"
                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <Ellipse Canvas.Left="10.1" Canvas.Top="1.6" Width="3.8" Height="3.8" Fill="{DynamicResource Tpa.Background}" Stroke="{DynamicResource Tpa.Accent}"
+                     StrokeThickness="1.5" />
           </Canvas>
         </Viewbox>
         <!-- Module gắn vào cạnh logo (ô tầng đang vẽ…); không có thì hiện chữ "TP-Arch" (thanh tiêu đề AutoCAD đã ghi tên tool) -->
@@ -182,8 +187,9 @@
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
         </ItemsControl>
-        <TextBlock Text="TP-Arch" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="Medium"
-                   Foreground="{DynamicResource Tpa.Text}">
+        <!-- Tên tool kiểu C: "TP" đậm màu chữ + "Arch" màu nhấn, 17 px -->
+        <TextBlock Margin="7,0,0,0" VerticalAlignment="Center" FontSize="17" Foreground="{DynamicResource Tpa.Text}">
+          <Run Text="TP" FontWeight="Bold" /><Run Text=" Arch" FontWeight="Normal" Foreground="{DynamicResource Tpa.Accent}" />
           <TextBlock.Style>
             <Style TargetType="TextBlock">
               <Style.Triggers>
@@ -220,7 +226,12 @@
           <ContentControl DockPanel.Dock="Right" VerticalAlignment="Top" Focusable="False"
                           Content="{Binding Selected.View.(shell:TabHeader.Actions)}" />
           <StackPanel>
-            <TextBlock Text="{Binding Selected.Title}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
+            <!-- Tên tab kiểu C: icon tab màu nhấn (cùng icon thanh dọc) + tên -->
+            <StackPanel Orientation="Horizontal">
+              <Path Data="{Binding Selected.Icon}" Width="20" Height="20" Stretch="None" StrokeThickness="1.5" StrokeLineJoin="Round"
+                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stroke="{DynamicResource Tpa.Accent}" Margin="0,0,7,0" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Selected.Title}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" VerticalAlignment="Center" />
+            </StackPanel>
             <!-- Mô tả tab; khi có ngữ cảnh (đang vẽ / đang chọn — Quy chuẩn UI v2 E2) thì dòng ngữ cảnh THAY chỗ. Cả hai nằm chung MỘT ô cao cố định, một dòng
                  (chữ dài → "…" + chú thích rê chuột): chọn / bỏ chọn đối tượng không làm nội dung tab nhảy lên xuống (người dùng góp ý 09/11). -->
             <Grid Height="22" Margin="0,2,0,0">

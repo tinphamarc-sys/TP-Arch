@@ -64,6 +64,31 @@ namespace TPArch.UI.Themes
 
         public static SolidColorBrush InfoSoft { get; } = Bound(nameof(PaletteColorSource.InfoSoft));
 
+        private static readonly System.Collections.Generic.Dictionary<string, SolidColorBrush> Tones =
+            new System.Collections.Generic.Dictionary<string, SolidColorBrush>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Brush màu nhóm nút (giao diện kiểu C, Core <see cref="TPArch.Core.Palette.PaletteTones"/>): <paramref name="part"/> = <see cref="TonePart.Main"/> (chữ tên nhóm,
+        /// icon, viền rê chuột), <see cref="TonePart.Soft"/> (ô icon, nền nút nổi bật), <see cref="TonePart.Line"/> (viền nút nổi bật). Cùng brush cho cùng mã — đổi theme đổi theo.
+        /// </summary>
+        public static SolidColorBrush Tone(string? tone, TonePart part = TonePart.Main)
+        {
+            string key = TPArch.Core.Palette.PaletteTones.NormalizeId(tone) + "." + part.ToString().ToLowerInvariant();
+            if (!Tones.TryGetValue(key, out SolidColorBrush? brush))
+            {
+                brush = Bound("[" + key + "]");
+                Tones[key] = brush;
+            }
+
+            return brush;
+        }
+
+        /// <summary>Nền dịu màu nhấn của nút lệnh (ô icon, nút nổi bật) — XAML: <c>Tpa.Tone.Accent.Soft</c>.</summary>
+        public static SolidColorBrush ToneAccentSoft => Tone(TPArch.Core.Palette.PaletteTones.Accent, TonePart.Soft);
+
+        /// <summary>Viền nút nổi bật màu nhấn — XAML: <c>Tpa.Tone.Accent.Line</c>.</summary>
+        public static SolidColorBrush ToneAccentLine => Tone(TPArch.Core.Palette.PaletteTones.Accent, TonePart.Line);
+
         public static bool IsDark { get; private set; } = true;
 
         /// <summary>Mã theme đang dùng (<see cref="ThemeIds"/>): tối / GitHub / sáng.</summary>
@@ -92,6 +117,19 @@ namespace TPArch.UI.Themes
         }
     }
 
+    /// <summary>Phần của màu nhóm (<see cref="TpaPalette.Tone"/>).</summary>
+    public enum TonePart
+    {
+        /// <summary>Màu chính: chữ tên nhóm, icon.</summary>
+        Main,
+
+        /// <summary>Nền dịu: ô icon, nền nút nổi bật.</summary>
+        Soft,
+
+        /// <summary>Viền nút nổi bật.</summary>
+        Line,
+    }
+
     /// <summary>Nguồn màu cho binding của <see cref="TpaPalette"/> (public: binding WPF tới kiểu không public lỗi im lặng). Không dùng trực tiếp.</summary>
     public sealed class PaletteColorSource : INotifyPropertyChanged
     {
@@ -110,6 +148,7 @@ namespace TPArch.UI.Themes
             {
                 _colors = value ?? throw new ArgumentNullException(nameof(value));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(Binding.IndexerName));
             }
         }
 
@@ -150,6 +189,24 @@ namespace TPArch.UI.Themes
         public Color Info => ToColor(_colors.Info);
 
         public Color InfoSoft => ToColor(_colors.InfoSoft);
+
+        /// <summary>Màu nhóm theo khóa "&lt;mã&gt;.main|soft|line" (<see cref="TpaPalette.Tone"/>).</summary>
+        public Color this[string key]
+        {
+            get
+            {
+                string value = key ?? string.Empty;
+                int dot = value.LastIndexOf('.');
+                string tone = dot > 0 ? value.Substring(0, dot) : value;
+                string part = dot > 0 ? value.Substring(dot + 1) : "main";
+                return ToColor(part switch
+                {
+                    "soft" => TPArch.Core.Palette.PaletteTones.Soft(_colors, tone),
+                    "line" => TPArch.Core.Palette.PaletteTones.Line(_colors, tone),
+                    _ => TPArch.Core.Palette.PaletteTones.Color(_colors, tone),
+                });
+            }
+        }
 
         private static Color ToColor(ThemeColor color) => Color.FromRgb(color.R, color.G, color.B);
     }

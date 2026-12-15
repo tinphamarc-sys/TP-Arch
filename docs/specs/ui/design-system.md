@@ -151,3 +151,23 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
   gợi ý 5 tab, dòng ngữ cảnh, chip chọn nhiều loại, Quy trình tab Dự án, Có gì mới sau cập nhật, Hiện lại gợi ý, chuyển tab mờ dần, thông báo trượt lên.
 - Để sau: ô phím dưới icon trên mini panel (E3 — dòng phím ở đáy panel đã có), bảng dữ liệu sắp xếp / lọc (H), xem trước trong ⚙ Tiêu chuẩn (G3), gộp `ShellIcons` vào XAML,
   tách Dark.xaml thành nhiều file (giữ một file — thứ tự StaticResource), đổi dần `Tpa.Button.Accent` cũ sang Primary / Button.
+
+## 9. Nút lệnh trên tab — giao diện kiểu C (người dùng duyệt 15/12, ADR-0028)
+
+- **Nút lệnh**: chữ nhật bo 8, cao 36, **3 cột** (`c:TileGrid` — tự còn 2 cột khi palette hẹp < ~360 px để chữ không bị cắt; lề -2,5); trái = ô icon 24 × 22 bo 5 tô nhạt màu nhóm, icon 17 px màu nhóm; phải = chữ ngắn ≤ 2 chữ, đậm 11,5,
+  màu chữ thường; chữ trong DockPanel (không StackPanel ngang) → dài thì "…". Icon thẳng cột (căn trái, không căn giữa cụm). Nút **đầu nhóm** nền + viền nhạt màu nhóm. Rê chuột → viền màu nhóm. Nút tắt mờ 40 %; có việc chờ (Tag = true)
+  → viền màu nhấn.
+- **Hàng Sửa** (tab Vẽ): nút nhỏ 4 cột (hẹp → 3), cao 30, ô icon 19 × 18, chữ 10; không nút nổi bật; nằm CUỐI tab, mặc định đóng.
+- **Tên nhóm**: CHỮ HOA đậm 11 theo màu nhóm → vạch 1 px `Tpa.SurfaceAlt` → mũi tên ▾ phải; bấm để thu gọn, nhớ trên máy. Nhóm tab ghép: `Collapse.Header(…, tone)`;
+  nhóm XAML: `Expander Style="Tpa.Section"` (đã cùng kiểu, không còn khung thẻ); mini panel: `PanelMore` (màu nhấn).
+- **Màu nhóm** (Core `PaletteTones`, test tương phản `PaletteTonesTests`): Vẽ — Tường xanh ngọc `#39C5CF`, Cửa xanh dương `#4493F8`, Kết cấu đỏ `#F85149`, Nội thất xanh lá
+  `#4CB872`, Trần tím `#A371F7`, Chuẩn hóa vàng `#E3B341`, Sửa xám (= chữ mờ); theme Sáng dùng bản đậm hơn. Tab khác: màu nhấn; Triển khai › Chú thích xanh ngọc, 3D tím.
+  Code: `TpaPalette.Tone(mã, TonePart.Main|Soft|Line)`; XAML (màu nhấn): `Tpa.TabTile` / `Tpa.TabTile.Lead` + `Tpa.TileChip` + `Tpa.TileIcon` + `Tpa.TileText`.
+- **Chữ trên nút** = `CommandButton.Label` (≤ 2 chữ, ≤ 10 ký tự — test); tên đầy đủ ở chú thích rê chuột.
+- **Tên tab**: icon tab màu nhấn 20 px + tên 16 đậm. **Đầu palette** cao 48: logo compa T + A 26 px + "TP" đậm / "Arch" màu nhấn 17 px.
+- **Thanh icon dọc**: Dự án · ⚙ Tiêu chuẩn · Trục & Cos · Vẽ · Triển khai · Thống kê · Xuất bản · Đối tác; Trợ giúp ở đáy.
+- **Mini panel**: nền `Tpa.Surface`; icon trong ô `Tpa.AccentSoft` 28 × 26 bo 6; tên đậm 13; ô gạt đang chọn (`Tpa.Segment`) cam đặc, chữ `Tpa.OnAccent` — ngoại lệ có chủ ý của
+  quy tắc 19 (ô gạt đang chọn không phải nút lệnh).
+- Để sau (cần spec + hỏi người dùng): hút / gán layer + vật liệu dạng nút ở ⚙ Tiêu chuẩn, tỷ lệ 1/100 tự đổi thông số, Đặt tên theo mẫu có ô chèn {DA}…, ghim "hệ chung" lưới / cao
+  độ, thông tin khung tên ở tab Dự án, nút Ký hiệu / Khung tên ở Chú thích, bỏ Bảng cao độ, thanh tên bảng giữa màn hình tự vẽ (ô icon + ×).
+

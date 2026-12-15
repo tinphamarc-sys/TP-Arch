@@ -25,3 +25,4 @@ Muốn đổi một quyết định: viết ADR mới thay thế, ghi "Thay th�
 | [0023](0023-block-names-project-code.md) | Tên block tool mang mã dự án thay "TPA" (kể cả thư viện); ⟳ / đổi Mã dự án tự đổi tên; chỉ nhận mã đã biết — không đụng block người dùng |
 | [0024](0024-grid-axis-polyline.md) | Nét trục lưới = Polyline mang dữ liệu (thay block trục); grip tool giữ nguyên; sửa thành hình khác → giữ hình, lưới theo hai đầu nét |
 | [0025](0025-free-drawing.md) | Vẽ tự do, vẽ nhanh: vẽ trước định nghĩa sau, thông tin dự án chỉ là gợi ý, tab = nút tạo / mini panel = sửa, thanh icon 7 ô (chặng V) |
+| [0028](0028-kieu-c-command-tiles.md) | Giao diện kiểu C: nút lệnh chữ nhật có ô icon màu nhóm + chữ ngắn, tên nhóm màu, màu nhóm là token theo theme, Tiêu chuẩn sau Dự án, logo compa |

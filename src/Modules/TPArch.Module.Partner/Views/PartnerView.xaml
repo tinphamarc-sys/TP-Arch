@@ -21,18 +21,32 @@
       <Expander Style="{StaticResource Tpa.Section}" Header="File đối tác gửi lại" b:ExpanderMemory.Key="partner.scan" IsExpanded="True">
         <StackPanel>
           <TextBlock Text="{Binding Hint, Mode=OneTime}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" FontSize="11" Margin="2,0,2,8" />
-          <UniformGrid Columns="2">
-            <Button Content="Quét file đối tác…" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding ScanCommand}"
-                    ToolTip="Chọn file (hoặc cả thư mục) đối tác gửi lại — tool đọc ngầm, không sửa file đó" />
-            <Button Content="Mở bảng thay đổi" Style="{StaticResource Tpa.Button}" Command="{Binding OpenChangesCommand}"
-                    ToolTip="Bảng thay đổi của lần quét gần nhất: áp từng mục / áp hết, zoom tới đối tượng" ToolTipService.ShowOnDisabled="True" />
-          </UniformGrid>
-          <UniformGrid Columns="2" Margin="0,4,0,0">
-            <Button Content="Quét file đang mở" Style="{StaticResource Tpa.Button}" Command="{Binding ScanSelfCommand}"
-                    ToolTip="Đã mở thẳng file đối tác gửi lại: so hiện trạng với lúc tool ghi (vân tay + mục lục trong file). Quét trước khi lưu." />
-            <Button Content="Nhận nuôi…" Style="{StaticResource Tpa.Button}" Command="{Binding AdoptCommand}"
-                    ToolTip="Chọn block cửa / nội thất thư viện chưa có dữ liệu, hoặc nét trên layer tim tường → biến thành cửa / đồ / tường của tool" />
-          </UniformGrid>
+          <c:TileGrid Margin="-2.5,0,-2.5,0">
+            <Button Style="{StaticResource Tpa.TabTile.Lead}" Command="{Binding ScanCommand}" ToolTip="Quét file đối tác gửi lại">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Import}" /></Border>
+                <TextBlock Text="Quét file" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
+            </Button>
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding ScanSelfCommand}" ToolTip="Quét file đang mở">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Scope}" /></Border>
+                <TextBlock Text="File này" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
+            </Button>
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding OpenChangesCommand}" ToolTipService.ShowOnDisabled="True" ToolTip="Bảng thay đổi">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Table}" /></Border>
+                <TextBlock Text="Thay đổi" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
+            </Button>
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding AdoptCommand}" ToolTip="Nhận block / nét thành của tool">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Add}" /></Border>
+                <TextBlock Text="Nhận nuôi" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
+            </Button>
+          </c:TileGrid>
           <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,8,2,0" />
         </StackPanel>
       </Expander>

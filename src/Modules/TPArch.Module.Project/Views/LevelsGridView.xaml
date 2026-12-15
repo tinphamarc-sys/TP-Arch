@@ -46,34 +46,26 @@
       <!-- 1. Lưới trục -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Lưới trục" b:ExpanderMemory.Key="levels.grid" IsExpanded="True">
         <StackPanel>
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="6" />
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="6" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding GridQuickCommand}" Focusable="False" ToolTip="Khoảng trục → bấm điểm gốc">
-              <StackPanel Orientation="Horizontal">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Grid}" />
-                <TextBlock Text="Vẽ lưới" Margin="6,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
+          <c:TileGrid Margin="-2.5,0,-2.5,0">
+            <Button Style="{StaticResource Tpa.TabTile.Lead}" Command="{Binding GridQuickCommand}" Focusable="False" ToolTip="Lưới theo khoảng trục">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Grid}" /></Border>
+                <TextBlock Text="Vẽ lưới" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
             </Button>
-            <!-- Trục đơn (13/12): bấm điểm đầu → điểm cuối = một trục tự do -->
-            <Button Grid.Column="2" Style="{StaticResource Tpa.Button}" Command="{Binding GridSingleCommand}" Focusable="False" ToolTip="Bấm điểm đầu → điểm cuối">
-              <StackPanel Orientation="Horizontal">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Axis}" />
-                <TextBlock Text="Trục đơn" Margin="6,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding GridSingleCommand}" Focusable="False" ToolTip="Một trục / cos tự do">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Axis}" /></Border>
+                <TextBlock Text="Trục đơn" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
             </Button>
-            <Button Grid.Column="4" Style="{StaticResource Tpa.Button}" Command="{Binding GridFromCurvesCommand}" Focusable="False" ToolTip="Lưới từ nét CAD có sẵn">
-              <StackPanel Orientation="Horizontal">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Scope}" />
-                <TextBlock Text="Quét lưới" Margin="6,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding GridFromCurvesCommand}" Focusable="False" ToolTip="Lưới từ nét CAD">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.ScanGrid}" /></Border>
+                <TextBlock Text="Quét lưới" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
             </Button>
-          </Grid>
+          </c:TileGrid>
 
           <TextBlock Text="LƯỚI ĐÃ LƯU" Style="{StaticResource Tpa.ColHead}" Margin="2,12,0,6" />
           <TextBlock Text="Chưa có — bấm một trục, ★ Lưu trên mini panel." Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,0,2,0"
@@ -112,34 +104,26 @@
       <Expander Style="{StaticResource Tpa.Section}" Header="Cao độ" b:ExpanderMemory.Key="levels.levels" IsExpanded="True">
         <StackPanel>
           <!-- 13/12: cùng bố trí với Lưới trục — [Vẽ cao độ] (chính) · [Cos đơn] · [Quét cao độ] -->
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="6" />
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="6" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding LevelAxisCommand}" Focusable="False" ToolTip="Cao tầng → bấm ±0.000, đầu phải">
-              <StackPanel Orientation="Horizontal">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Levels}" />
-                <TextBlock Text="Vẽ cao độ" Margin="6,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-              </StackPanel>
+          <c:TileGrid Margin="-2.5,0,-2.5,0">
+            <Button Style="{StaticResource Tpa.TabTile.Lead}" Command="{Binding LevelAxisCommand}" Focusable="False" ToolTip="Cao độ theo cao tầng">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Levels}" /></Border>
+                <TextBlock Text="Vẽ cao độ" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
             </Button>
-            <!-- Cos đơn: bấm điểm đầu → điểm cuối = một nét cos (cos tự tính theo trục cos bên cạnh) -->
-            <Button Grid.Column="2" Style="{StaticResource Tpa.Button}" Command="{Binding LevelSingleCommand}" Focusable="False" ToolTip="Bấm điểm đầu → điểm cuối">
-              <StackPanel Orientation="Horizontal">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.LevelSingle}" />
-                <TextBlock Text="Cos đơn" Margin="6,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding LevelSingleCommand}" Focusable="False" ToolTip="Một trục / cos tự do">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.LevelSingle}" /></Border>
+                <TextBlock Text="Cos đơn" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
             </Button>
-            <Button Grid.Column="4" Style="{StaticResource Tpa.Button}" Command="{Binding LevelScanCommand}" Focusable="False" ToolTip="Cao độ từ nét CAD có sẵn">
-              <StackPanel Orientation="Horizontal">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Scope}" />
-                <TextBlock Text="Quét cao độ" Margin="6,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding LevelScanCommand}" Focusable="False" ToolTip="Cao độ từ nét CAD">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Scope}" /></Border>
+                <TextBlock Text="Quét cos" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
             </Button>
-          </Grid>
+          </c:TileGrid>
 
           <TextBlock Text="CAO ĐỘ ĐÃ LƯU" Style="{StaticResource Tpa.ColHead}" Margin="2,12,0,6" />
           <TextBlock Text="Chưa có — bấm một trục cos, ★ Lưu trên mini panel." Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,0,2,0"

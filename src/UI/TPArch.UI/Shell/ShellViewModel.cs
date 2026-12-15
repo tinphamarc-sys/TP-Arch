@@ -127,8 +127,6 @@ namespace TPArch.UI.Shell
             }
         }
 
-        public Geometry LogoIcon => ShellIcons.Get("project");
-
         public Geometry RefreshIcon => ShellIcons.Get("refresh");
 
         /// <summary>Mở bảng Phím tắt (gõ tắt lệnh + phím trong lúc vẽ).</summary>

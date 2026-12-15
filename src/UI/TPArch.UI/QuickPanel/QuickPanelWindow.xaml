@@ -17,7 +17,7 @@
   </Window.Resources>
 
   <Border Margin="14" Width="{Binding PanelWidth, RelativeSource={RelativeSource AncestorType=Window}}"
-          Background="{DynamicResource Tpa.Background}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="10">
+          Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="10">
     <Border.Effect>
       <DropShadowEffect BlurRadius="22" ShadowDepth="6" Direction="270" Opacity="0.45" Color="Black" />
     </Border.Effect>
@@ -49,9 +49,17 @@
           <TextBox x:Name="SubtitleBox" Style="{StaticResource Tpa.TextBox}" Visibility="Collapsed" Width="90" Margin="0" Padding="3,0" FontSize="12"
                    VerticalContentAlignment="Center" PreviewKeyDown="OnSubtitleKey" LostKeyboardFocus="OnSubtitleLostFocus" />
         </Grid>
-        <Path x:Name="IconPath" Width="16" Height="16" Stretch="Uniform" Stroke="{DynamicResource Tpa.Accent}" StrokeThickness="1.5"
-              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="0,0,7,0" />
-        <TextBlock x:Name="TitleText" Foreground="{DynamicResource Tpa.Text}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"
+        <!-- Kiểu C (người dùng duyệt 15/12): icon trong ô cam nhạt 28 × 26, tên đậm 13 px -->
+        <Border x:Name="IconChip" Width="28" Height="26" CornerRadius="6" Background="{DynamicResource Tpa.AccentSoft}" VerticalAlignment="Center" Margin="0,0,8,0">
+          <!-- Lưới 20 × 20 không Stretch (mọi icon cùng cỡ — quy tắc 11), thu 0,85 cho vừa ô -->
+          <Path x:Name="IconPath" Width="20" Height="20" Stretch="None" Stroke="{DynamicResource Tpa.Accent}" StrokeThickness="1.5"
+                StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Path.LayoutTransform>
+              <ScaleTransform ScaleX="0.85" ScaleY="0.85" />
+            </Path.LayoutTransform>
+          </Path>
+        </Border>
+        <TextBlock x:Name="TitleText" Foreground="{DynamicResource Tpa.Text}" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis" />
       </DockPanel>
 

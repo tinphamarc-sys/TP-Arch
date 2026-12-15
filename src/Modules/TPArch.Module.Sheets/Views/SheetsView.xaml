@@ -70,22 +70,33 @@
 
   <!-- Tab "Xuất bản" (R1b, spec docs/specs/ui/README.md mục 4). DataContext = SheetsViewModel. -->
   <DockPanel Margin="12,4,12,12">
-    <Border DockPanel.Dock="Top" Style="{StaticResource Tpa.Card}">
-      <StackPanel>
-        <UniformGrid Columns="2">
-          <Button Content="+ Khung bản vẽ" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding NewCommand}"
-                  ToolTip="Bảng tên / nhóm / khổ / tỷ lệ → rê khung giấy trên Model (con trỏ ở tâm) → bấm đặt. Số hiệu tự đánh KT-01, KT-02…" />
-          <Button Content="▤ Danh mục" Style="{StaticResource Tpa.Button}" Command="{Binding IndexCommand}"
-                  ToolTip="Bấm góc trái trên → bảng danh mục bản vẽ (STT, số hiệu, tên, khổ, tỷ lệ); thêm / sửa / đánh số là bảng tự cập nhật" />
-        </UniformGrid>
-        <UniformGrid Columns="2" Margin="0,4,0,0">
-          <Button Content="# Đánh số lại" Style="{StaticResource Tpa.Button}" Command="{Binding RenumberCommand}"
-                  ToolTip="Mỗi nhóm đánh lại 01, 02… theo thứ tự trên danh sách (sau khi xóa khung)" />
-          <Button Content="⎙ In / PDF" Style="{StaticResource Tpa.Button}" IsEnabled="False"
-                  ToolTip="Sắp có (R7): in / xuất PDF cả bộ theo khung trên Model" ToolTipService.ShowOnDisabled="True" />
-        </UniformGrid>
-      </StackPanel>
-    </Border>
+    <!-- Kiểu C (15/12): nút lệnh chữ nhật 3 cột, ô icon màu nhấn -->
+    <c:TileGrid DockPanel.Dock="Top" Margin="-2.5,0,-2.5,0">
+      <Button Style="{StaticResource Tpa.TabTile.Lead}" Command="{Binding NewCommand}" ToolTip="Đặt khung bản vẽ">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.TitleBlock}" /></Border>
+                <TextBlock Text="Khung tên" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
+            </Button>
+      <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding IndexCommand}" ToolTip="Bảng danh mục bản vẽ">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Table}" /></Border>
+                <TextBlock Text="Danh mục" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
+            </Button>
+      <Button Style="{StaticResource Tpa.TabTile}" IsEnabled="False" ToolTip="Sắp có: in cả bộ" ToolTipService.ShowOnDisabled="True">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Print}" /></Border>
+                <TextBlock Text="In / PDF" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
+            </Button>
+      <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding RenumberCommand}" ToolTip="Đánh lại số hiệu">
+              <DockPanel>
+                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Tag}" /></Border>
+                <TextBlock Text="Đánh số" Style="{StaticResource Tpa.TileText}" />
+              </DockPanel>
+            </Button>
+    </c:TileGrid>
 
     <DockPanel DockPanel.Dock="Top" Margin="2,10,2,4">
       <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />

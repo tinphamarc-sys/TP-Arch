@@ -3,6 +3,12 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
+**Mới nhất (15/12, phiên web): GIAO DIỆN KIỂU C — giai đoạn 1 (diện mạo)** (nhánh `claude/jolly-feynman-2xr104`, nền main 670f135 = 0.4.5). Người dùng duyệt demo "kiểu C, mini
+panel, bảng mở rộng" (ADR-0028, spec design-system mục 9): nút lệnh chữ nhật 3 cột có ô icon màu nhóm + chữ ngắn (`CommandButton.Label`), màu nhóm tab Vẽ = token Core `PaletteTones`
+→ `TpaPalette.Tone`, tên nhóm màu + vạch + ▾ (`Collapse.Header`, `Tpa.Section`), Sửa cuối tab Vẽ (nhỏ 4 cột), Triển khai: Bản vẽ → Chú thích → khối → 3D, ⚙ Tiêu chuẩn ngay sau
+Dự án, logo compa + "TP Arch", icon trước tên tab, mini panel ô icon cam; nút XAML các tab khác dùng `Tpa.TabTile`. Chờ thử F 1756–1763 (chưa thử trong AutoCAD). **Giai đoạn 2
+(chức năng trong demo) CHƯA làm — phải hỏi người dùng từng câu + viết spec**: xem `docs/sessions/2026-12-15-claude-giao-dien-kieu-c.md` mục "Để sau".
+
 **Mới nhất (15/12, phiên web): THEME THỨ BA ĐỔI SANG TÔNG GITHUB** (nhánh `claude/jolly-feynman-2xr104`, nền main 2340425 = 0.4.4). Người dùng: "tôi thích tone của trang web
 github, hãy điều chỉnh bộ theme vừa rồi giống web github" → `ThemeColors.GitHub` (Primer dark: nền #0D1117, thanh #010409, khung #161B22, viền #30363D), nhấn giữ cam #F2603D;
 mã `github`, mã cũ `autocad` (0.4.4) đọc thành `github`. Chờ thử F 1754–1755 (chưa thử trong AutoCAD).

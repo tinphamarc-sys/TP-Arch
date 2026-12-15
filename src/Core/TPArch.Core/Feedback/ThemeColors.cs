@@ -43,6 +43,13 @@ namespace TPArch.Core.Feedback
             return (hi + 0.05) / (lo + 0.05);
         }
 
+        /// <summary>Pha màu: <paramref name="t"/> = 0 → <paramref name="from"/>, 1 → <paramref name="to"/> (vd. nền dịu = màu nhóm 14 % trên Surface).</summary>
+        public static ThemeColor Mix(ThemeColor from, ThemeColor to, double t)
+        {
+            double k = t < 0 ? 0 : (t > 1 ? 1 : t);
+            return new ThemeColor(Blend(from.R, to.R, k), Blend(from.G, to.G, k), Blend(from.B, to.B, k));
+        }
+
         public string ToHex() => "#" + R.ToString("X2", CultureInfo.InvariantCulture) + G.ToString("X2", CultureInfo.InvariantCulture) + B.ToString("X2", CultureInfo.InvariantCulture);
 
         public bool Equals(ThemeColor other) => R == other.R && G == other.G && B == other.B;
@@ -52,6 +59,8 @@ namespace TPArch.Core.Feedback
         public override int GetHashCode() => (R << 16) | (G << 8) | B;
 
         public override string ToString() => ToHex();
+
+        private static byte Blend(byte a, byte b, double t) => (byte)Math.Round(a + ((b - a) * t), MidpointRounding.AwayFromZero);
 
         private static double Channel(byte value)
         {

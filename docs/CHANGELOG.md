@@ -6,6 +6,9 @@
 
 ## Chưa phát hành
 
+- Giao diện mới "kiểu C": nút lệnh to hơn, có tên ngắn dưới dạng chữ cạnh icon, mỗi nhóm một màu (tab Vẽ); tên nhóm có màu, bấm để thu gọn.
+- Logo và tên "TP Arch" ở đầu palette; ⚙ Tiêu chuẩn chuyển lên ngay sau Dự án; nhóm Sửa xuống cuối tab Vẽ.
+
 ## 0.4.5 — 2026-12-15
 
 - Giao diện thứ ba đổi sang tông trang web GitHub (nền tối gần đen, khung xám xanh, chữ sáng), nút chính vẫn cam. Nút theme đầu palette đổi vòng Tối → GitHub → Sáng; ai đã chọn giao diện AutoCAD sẽ tự sang GitHub.

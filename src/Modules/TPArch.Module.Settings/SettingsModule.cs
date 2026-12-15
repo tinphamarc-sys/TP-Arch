@@ -41,8 +41,8 @@ namespace TPArch.Module.Settings
                 PaletteTabIds.Standards,
                 "Tiêu chuẩn",
                 "Layer, vật liệu, ký hiệu, đặt tên.",
-                PaletteStage.Footer,
-                200,
+                PaletteStage.Setup, // kiểu C (người dùng 15/12): Tiêu chuẩn ngay sau Dự án trên thanh icon dọc
+                15,
                 () => new SettingsView(new SettingsViewModel(
                     service,
                     host.Commands,

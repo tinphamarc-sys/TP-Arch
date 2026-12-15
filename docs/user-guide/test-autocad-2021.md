@@ -994,6 +994,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 910 | Tạo mặt cắt (hoặc mặt đứng) công trình, đặt / chép một khung bản vẽ bao quanh nó, bấm chọn khung | Bảng nhỏ hiện tên "Mặt cắt a-a" (hoặc mặt đứng), Tỷ lệ = tỷ lệ mặt cắt (chưa đặt = ⚙ Cài đặt); không có ô Tự |
 | 911 | Đổi Tỷ lệ (vd. 1:50 → 1:100) | Tên TL 1:100, chữ cos / tên tầng / dim / bóng trục to gấp đôi; tường / sàn / dầm bị cắt giữ đúng cỡ; khung đổi cỡ quanh mặt cắt |
 | 912 | Bấm ⟳ | Mặt cắt vẫn 1:100 |
+| 1756 | Mở palette (theme GitHub hoặc Tối), tab Vẽ | Nút chữ nhật 3 cột: ô icon tô nhạt màu nhóm + chữ ngắn (Vẽ tường, Từ nét, Theo lưới…); nút đầu mỗi nhóm nền / viền nhạt; tên nhóm chữ hoa có màu (Tường xanh ngọc, Cửa xanh dương, Kết cấu đỏ, Nội thất xanh lá, Trần tím, Chuẩn hóa vàng); nhóm SỬA ở cuối, nút nhỏ 4 cột, mặc định đóng |
+| 1757 | Rê chuột lên một nút; bấm tên nhóm; đóng / mở AutoCAD | Viền nút sáng màu nhóm; chú thích "Tên lệnh · gõ tắt"; bấm tên nhóm thu gọn / mở, lần sau mở AutoCAD giữ nguyên |
+| 1758 | Bấm từng nút tab Vẽ / Triển khai / Thống kê | Chạy đúng lệnh như trước (chỉ đổi giao diện); tab Triển khai: Bản vẽ → Chú thích → Mẫu phòng → kịch bản → ký hiệu → 3D dưới cùng |
+| 1759 | Đầu palette + thanh icon dọc | Logo compa (gạch T cam, chân bút trắng) + "TP Arch" ("Arch" màu cam); thanh dọc: Dự án, ⚙ Tiêu chuẩn, Trục & Cos, Vẽ, …; tên tab có icon cam đứng trước |
+| 1760 | Tab Trục & Cos, Dự án, Xuất bản, Đối tác | Nút cùng kiểu chữ nhật có ô icon cam nhạt (nút đầu nổi bật); tên nhóm chữ cam + vạch + ▾ (không còn khung thẻ) |
+| 1761 | Bấm một tường / cửa → mini panel; mở ▸ Nâng cao | Icon panel trong ô cam nhạt, tên đậm; "NÂNG CAO" chữ cam + vạch + mũi tên; ô gạt đang chọn cam đặc |
+| 1763 | Kéo palette hẹp nhất rồi kéo rộng dần | Hẹp: nút 2 cột (Sửa 3 cột), chữ không bị cắt cụt (dài quá thì "…"); rộng: 3 cột (Sửa 4 cột) |
+| 1762 | Bấm nút theme đổi Tối → GitHub → Sáng khi đang mở tab Vẽ | Màu nhóm, ô icon, viền nút đổi theo theme ngay (theme Sáng màu đậm hơn, chữ đọc rõ) |
 | 913 | Ctrl+Z một lần sau khi đổi | Mặt cắt + khung về như trước |
 | 914 | Bấm đúp tên mặt cắt, sửa TY_LE thành TL 1:75 | Chữ / dim / bóng trục của mặt cắt vẽ lại theo 1:75 |
 | 915 | Tạo trích đoạn 1:25 trên mặt bằng tầng 1:50 | Hình phóng ×2; chữ tên, bóng trục, tag phòng trong trích đoạn cỡ NHƯ mặt bằng (không to gấp đôi); dim trục là dim AutoCAD thật kiểu M-Dim_1.50, số = kích thước thật |

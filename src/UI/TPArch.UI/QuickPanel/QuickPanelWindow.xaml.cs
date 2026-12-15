@@ -130,6 +130,8 @@ namespace TPArch.UI.QuickPanel
             {
                 IconPath.Data = null;
             }
+
+            IconChip.Visibility = IconPath.Data == null ? Visibility.Collapsed : Visibility.Visible; // không icon → không để ô cam trống
         }
 
         public void SetBody(object? content) => Body.Content = content;
