@@ -1036,6 +1036,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1795 | Tab Trục & Cos có cao độ đã lưu | Ảnh nhỏ: nét gạch chấm + tam giác rỗng bên phải mỗi cao độ; dòng dưới "5 cao độ · tầng 3 600"; tên chữ thường 13 |
 | 1796 | Tab ⚙ Tiêu chuẩn | Không còn dòng mô tả, "Đang dùng tiêu chuẩn gốc của tool", gợi ý "Chọn đối tượng…"; nét mẫu layer dày hơn, nét đứt vẫn thấy rõ |
 | 1797 | Thanh icon dọc | ⚙ Tiêu chuẩn có icon chồng layer; ô đáy (Trợ giúp) là bánh răng; nút Bộ dữ liệu dự án + Ghi xref nằm ở đáy, ngay trên bánh răng, vẫn sáng cam khi có việc chờ |
+| 1798 | Theme Tối, palette cạnh nền AutoCAD | Nền palette xám hơi lạnh, không còn cảm giác ám nâu; ô icon trên nút cam nhạt hơn; chữ, chữ mờ vẫn đọc rõ |
+| 1799 | Tab Vẽ, Trục & Cos, Xuất bản, ⚙ Tiêu chuẩn; mini panel có ▸ Nâng cao | Tên nhóm (TƯỜNG, CỬA, CHUẨN HÓA, LAYER…) chữ trắng (theme Sáng: chữ đậm màu tối), vạch + ▾ như cũ; nút / icon vẫn cam |
+| 1798 | Theme Tối, palette cạnh nền AutoCAD | Nền palette xám hơi lạnh, không còn cảm giác ám nâu; ô icon trên nút cam nhạt hơn; chữ, chữ mờ vẫn đọc rõ |
 | 913 | Ctrl+Z một lần sau khi đổi | Mặt cắt + khung về như trước |
 | 914 | Bấm đúp tên mặt cắt, sửa TY_LE thành TL 1:75 | Chữ / dim / bóng trục của mặt cắt vẽ lại theo 1:75 |
 | 915 | Tạo trích đoạn 1:25 trên mặt bằng tầng 1:50 | Hình phóng ×2; chữ tên, bóng trục, tag phòng trong trích đoạn cỡ NHƯ mặt bằng (không to gấp đôi); dim trục là dim AutoCAD thật kiểu M-Dim_1.50, số = kích thước thật |

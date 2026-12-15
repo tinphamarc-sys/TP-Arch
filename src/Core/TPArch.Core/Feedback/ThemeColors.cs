@@ -108,16 +108,16 @@ namespace TPArch.Core.Feedback
             }
             else if (IsDark)
             {
-                Background = ThemeColor.Parse("#232323");
-                Rail = ThemeColor.Parse("#1C1C1C");
-                Surface = ThemeColor.Parse("#2E2E2E");
-                SurfaceAlt = ThemeColor.Parse("#383838");
-                Overlay = ThemeColor.Parse("#444444");
-                Border = ThemeColor.Parse("#474747");
+                Background = ThemeColor.Parse("#222326"); // 15/12 lượt 6: xám nghiêng lạnh một chút — cạnh nền xanh xám AutoCAD bớt "ám nâu"
+                Rail = ThemeColor.Parse("#1B1C1F");
+                Surface = ThemeColor.Parse("#2D2E32");
+                SurfaceAlt = ThemeColor.Parse("#37383D");
+                Overlay = ThemeColor.Parse("#434449");
+                Border = ThemeColor.Parse("#46474D");
                 Text = ThemeColor.Parse("#EDEDED");
                 TextMuted = ThemeColor.Parse("#A8A8A8");
                 Accent = ThemeColor.Parse("#F2603D");
-                AccentSoft = ThemeColor.Parse("#352723");
+                AccentSoft = ThemeColor.Parse("#33292A");
                 OnAccent = ThemeColor.Parse("#1A1A1A");
                 Good = ThemeColor.Parse("#5BD16B");
                 GoodSoft = ThemeColor.Parse("#22382A");

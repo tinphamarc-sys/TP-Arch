@@ -43,8 +43,8 @@ namespace TPArch.Core.Palette
             return theme.Accent;
         }
 
-        /// <summary>Nền dịu: ô icon trên nút, nền nút nổi bật đầu nhóm (màu nhóm ~14 % trên Surface).</summary>
-        public static ThemeColor Soft(ThemeColors theme, string? tone) => ThemeColor.Mix(theme.Surface, Color(theme, tone), 0.14);
+        /// <summary>Nền dịu: ô icon trên nút, nền nút đang sáng (màu nhóm ~10 % trên Surface — 15/12 lượt 6 giảm từ 14 %: người dùng "giảm độ ám cam nâu").</summary>
+        public static ThemeColor Soft(ThemeColors theme, string? tone) => ThemeColor.Mix(theme.Surface, Color(theme, tone), 0.10);
 
         /// <summary>Viền nút nổi bật đầu nhóm (màu nhóm ~40 % trên Surface).</summary>
         public static ThemeColor Line(ThemeColors theme, string? tone) => ThemeColor.Mix(theme.Surface, Color(theme, tone), 0.4);

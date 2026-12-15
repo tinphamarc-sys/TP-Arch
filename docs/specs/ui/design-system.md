@@ -27,11 +27,11 @@ một dòng `ThemeIds` — test `ThemeColorsTests` chạy cho mọi theme. Ô xe
 
 | Cấp | Key | Tối | Sáng | Dùng cho |
 | --- | --- | --- | --- | --- |
-| 0 | `Tpa.Background` | #232323 | #F5F5F4 | nền palette, bảng giữa màn hình |
-| — | `Tpa.Rail` | #1C1C1C | #EBEBEA | thanh icon |
-| 1 | `Tpa.Surface` | #2E2E2E | #FFFFFF | nhóm (`Tpa.Section`, `Tpa.Card`), thẻ |
-| 2 | `Tpa.SurfaceAlt` | #383838 | #E4E4E2 | ô nhập, dòng rê / chọn, nút phụ |
-| 3 | `Tpa.Overlay` | #444444 | #FFFFFF + viền | chú thích rê chuột, thông báo nhỏ, menu nổi |
+| 0 | `Tpa.Background` | #222326 | #F5F5F4 | nền palette, bảng giữa màn hình |
+| — | `Tpa.Rail` | #1B1C1F | #EBEBEA | thanh icon |
+| 1 | `Tpa.Surface` | #2D2E32 | #FFFFFF | nhóm (`Tpa.Section`, `Tpa.Card`), thẻ |
+| 2 | `Tpa.SurfaceAlt` | #37383D | #E4E4E2 | ô nhập, dòng rê / chọn, nút phụ |
+| 3 | `Tpa.Overlay` | #434449 | #FFFFFF + viền | chú thích rê chuột, thông báo nhỏ, menu nổi |
 
 `Tpa.Border` viền mảnh; `Tpa.Text` chữ; `Tpa.TextMuted` chữ mờ (tóm tắt, số tính ra, nhãn — đạt ≥ 4,5:1 trên cấp 0–2, KHÔNG dùng trên cấp 3).
 
@@ -185,6 +185,7 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
   - Tab ⚙ Tiêu chuẩn KHÔNG có dòng mô tả, dòng trạng thái "Đang dùng tiêu chuẩn gốc", gợi ý gán (icon Lưu sáng khi có thay đổi là đủ).
 - **Lượt 5 (người dùng 15/12 tối, ảnh)**: icon Tiêu chuẩn = chồng layer (icon cũ giống mặt trời, khó nhận ra); ô đáy thanh dọc (Trợ giúp: phiên bản, module, nhật ký) = bánh răng
   (`ShellIcons` "standards" / "help"); nút Bộ dữ liệu dự án + Ghi xref xuống ĐÁY thanh dọc, ngay trên bánh răng (`RailItems` dock dưới).
+- **Lượt 6**: theme Tối nghiêng lạnh một chút (bảng 1.1) + nền dịu màu nút `PaletteTones.Soft` 10 % — người dùng "giảm độ ám cam nâu". Tên nhóm (tab + `Tpa.Section` + ▸ Nâng cao) chữ `Tpa.Text` (trắng ở theme tối), không còn cam — người dùng "chuyển màu chữ ở cấp độ này thành trắng".
 - **Mini panel**: nền `Tpa.Surface`; icon trong ô `Tpa.AccentSoft` 28 × 26 bo 6; tên đậm 13; ô gạt đang chọn (`Tpa.Segment`) cam đặc, chữ `Tpa.OnAccent` — ngoại lệ có chủ ý của
   quy tắc 19 (ô gạt đang chọn không phải nút lệnh).
 - **Giai đoạn 2 (15/12, ADR-0028 mục "Giai đoạn 2")** — làm theo demo `docs/reference/kieu-c/`:

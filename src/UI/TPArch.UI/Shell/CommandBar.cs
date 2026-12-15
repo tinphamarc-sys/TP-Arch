@@ -110,7 +110,7 @@ namespace TPArch.UI.Shell
             }
 
             var block = new StackPanel();
-            block.Children.Add(Toggle(group.Id, group.Title, group.StartOpen, grid, TpaPalette.Tone(group.Tone)));
+            block.Children.Add(Toggle(group.Id, group.Title, group.StartOpen, grid));
             block.Children.Add(grid);
             return block;
         }
@@ -125,15 +125,15 @@ namespace TPArch.UI.Shell
             }
 
             var block = new StackPanel();
-            FrameworkElement header = section.Title.Length > 0 ? Toggle(section.Id, section.Title, section.StartOpen, body, null) : new Border();
+            FrameworkElement header = section.Title.Length > 0 ? Toggle(section.Id, section.Title, section.StartOpen, body) : new Border();
             block.Children.Add(header);
             block.Children.Add(body);
             return block;
         }
 
         /// <summary>Tên nhóm bấm được: ▸ đóng / ▾ mở, nhớ trên máy; <paramref name="target"/> ẩn / hiện theo (kiểu chung <see cref="Collapse"/>).</summary>
-        private static FrameworkElement Toggle(string id, string title, bool startOpen, UIElement target, Brush? tone) =>
-            Collapse.Header(OpenKey(id), title, startOpen, open => target.Visibility = open ? Visibility.Visible : Visibility.Collapsed, tone);
+        private static FrameworkElement Toggle(string id, string title, bool startOpen, UIElement target) =>
+            Collapse.Header(OpenKey(id), title, startOpen, open => target.Visibility = open ? Visibility.Visible : Visibility.Collapsed);
 
         /// <summary>
         /// Một nút lệnh kiểu C: [ô icon tô nhạt màu nhóm] Chữ ngắn. Không nút nào nổi bật sẵn — sáng cam khi lệnh đang chạy (<see cref="TileLight"/>). Foreground của nút = màu nhóm

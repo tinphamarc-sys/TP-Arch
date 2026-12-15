@@ -29,12 +29,11 @@ namespace TPArch.UI.Controls
         }
 
         /// <summary>
-        /// Tiêu đề nhóm bấm được — giao diện kiểu C (người dùng duyệt 15/12): "TÊN NHÓM ─────── ▾" (chữ hoa theo màu nhóm, vạch mảnh, mũi tên bên phải).
+        /// Tiêu đề nhóm bấm được — giao diện kiểu C (người dùng duyệt 15/12): "TÊN NHÓM ─────── ▾" (chữ hoa màu chữ — trắng ở theme tối, người dùng 15/12 lượt 6; vạch mảnh, mũi tên bên phải).
         /// <paramref name="apply"/> chạy NGAY với trạng thái đã nhớ (hoặc <paramref name="startOpen"/>) rồi mỗi lần bấm.
         /// </summary>
         /// <param name="stateKey">Khóa ToolState (vd. <c>palette.group.draw.edit.open</c>, <c>panel.wall.more</c>).</param>
-        /// <param name="tone">Màu chữ tên nhóm (TpaPalette.Tone); null = màu nhấn.</param>
-        public static FrameworkElement Header(string stateKey, string title, bool startOpen, Action<bool> apply, Brush? tone = null)
+        public static FrameworkElement Header(string stateKey, string title, bool startOpen, Action<bool> apply)
         {
             if (apply is null)
             {
@@ -50,7 +49,7 @@ namespace TPArch.UI.Controls
             chevron.RenderTransform = rotate;
             DockPanel.SetDock(chevron, Dock.Right);
 
-            TextBlock caption = GroupCaption(title, tone);
+            TextBlock caption = GroupCaption(title);
             DockPanel.SetDock(caption, Dock.Left);
 
             var line = new Rectangle { Height = 1, Margin = new Thickness(8, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -83,8 +82,8 @@ namespace TPArch.UI.Controls
             return host;
         }
 
-        /// <summary>Chữ tên nhóm kiểu C: hoa, đậm, 11 px, theo màu nhóm (<paramref name="tone"/>; null = màu nhấn).</summary>
-        public static TextBlock GroupCaption(string title, Brush? tone)
+        /// <summary>Chữ tên nhóm kiểu C: hoa, đậm, 11 px, màu chữ <c>Tpa.Text</c> (người dùng 15/12 lượt 6: "chuyển màu chữ ở cấp độ này thành trắng" — trước là cam).</summary>
+        public static TextBlock GroupCaption(string title)
         {
             var text = new TextBlock
             {
@@ -94,14 +93,7 @@ namespace TPArch.UI.Controls
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };
-            if (tone != null)
-            {
-                text.Foreground = tone;
-            }
-            else
-            {
-                text.SetResourceReference(TextBlock.ForegroundProperty, "Tpa.Accent");
-            }
+            text.SetResourceReference(TextBlock.ForegroundProperty, "Tpa.Text");
 
             return text;
         }

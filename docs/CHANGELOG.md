@@ -13,6 +13,7 @@
 - Mọi nút cùng tông cam, nút chỉ sáng khi lệnh của nó đang chạy; logo mới. ⚙ Tiêu chuẩn xuống dưới Thống kê; nút Bộ dữ liệu dự án và Ghi xref (sáng khi có xref cần cập nhật) ở thanh icon dọc dưới Đối tác.
 - Đầu palette luôn có chữ "TP Arch"; thẻ lưới / cao độ đã lưu có ảnh nhỏ và tóm tắt một dòng như bản thiết kế; ⚙ Tiêu chuẩn bỏ dòng mô tả, nét mẫu layer dày hơn.
 - Icon ⚙ Tiêu chuẩn đổi thành chồng layer, ô Trợ giúp ở đáy là bánh răng; nút Bộ dữ liệu dự án và Ghi xref xuống đáy thanh icon.
+- Giao diện tối bớt ám nâu: nền xám nghiêng lạnh một chút, ô icon cam nhạt hơn. Tên nhóm (Tường, Cửa, Chuẩn hóa…) chữ trắng.
 
 ## 0.4.5 — 2026-12-15
 

@@ -61,3 +61,11 @@
 
 - Yêu cầu: icon Tiêu chuẩn "đổi thành icon khác dễ nhận biết đúng chức năng"; "dời 2 nút này xuống dưới" (Bộ dữ liệu dự án, Ghi xref); ô "?" đáy "đổi thành icon bánh răng".
 - Làm: `ShellIcons` "standards" = chồng layer, "help" = bánh răng (vẽ thử ảnh WPF); `TpaShell.xaml` RailItems dock dưới, trên ô đáy. Test 2373, build 2021 + 2025. Chưa thử: F 1797.
+
+## Lượt 6 (ảnh tab Xuất bản: "giảm độ ám cam nâu này của tool xuống 1 chút")
+
+- Đo ảnh: nền palette #232323 (xám trung tính) cạnh nền AutoCAD #2E3440 (xanh xám) → trông ấm / nâu; ô icon cam pha 14 % (#493530) làm nâu thêm.
+- Làm: theme Tối nghiêng lạnh vài đơn vị (Background #222326, Rail #1B1C1F, Surface #2D2E32, SurfaceAlt #37383D, Overlay #434449, Border #46474D, AccentSoft #33292A);
+  `PaletteTones.Soft` 14 % → 10 %. Bảng màu design-system 1.1 cập nhật. Test 2373 (gồm độ tương phản), build 2021 + 2025. Chưa thử: F 1798.
+- Cùng lượt (ảnh tab Vẽ: "chuyển màu chữ ở cấp độ này thành trắng"): tên nhóm = `Tpa.Text` ở MỌI chỗ — `Collapse.GroupCaption` (CommandBar, `PanelMore`; bỏ tham số màu nhóm)
+  + template `Tpa.Section`. F 1799.

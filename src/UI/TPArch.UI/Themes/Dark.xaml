@@ -220,7 +220,7 @@
                           <ColumnDefinition Width="Auto" />
                           <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock VerticalAlignment="Center" FontWeight="Bold" FontSize="11.5" Foreground="{DynamicResource Tpa.Accent}"
+                        <TextBlock VerticalAlignment="Center" FontWeight="Bold" FontSize="11.5" Foreground="{DynamicResource Tpa.Text}"
                                    TextTrimming="CharacterEllipsis"
                                    Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Tpa.UpperCase}}" />
                         <Rectangle Grid.Column="1" Height="1" Margin="10,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Tpa.SurfaceAlt}" />
