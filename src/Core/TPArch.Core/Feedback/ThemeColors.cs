@@ -72,29 +72,30 @@ namespace TPArch.Core.Feedback
         {
             Id = id;
             IsDark = id != ThemeIds.Light;
-            if (id == ThemeIds.AutoCad)
+            if (id == ThemeIds.GitHub)
             {
-                // Tông giao diện tối mặc định của AutoCAD (đo điểm ảnh ribbon AutoCAD 2021+, 15/12): nền #3B4453, thanh đậm #222933, ô nhập #4E5A6E.
-                // Màu nhấn giữ cam TP-Arch (người dùng chốt 15/12), sáng hơn một bậc để chữ / icon cam đọc rõ trên nền xanh xám (≥ 4,5:1).
-                Background = ThemeColor.Parse("#3B4453");
-                Rail = ThemeColor.Parse("#222933");
-                Surface = ThemeColor.Parse("#434D5E");
-                SurfaceAlt = ThemeColor.Parse("#4E5A6E");
-                Overlay = ThemeColor.Parse("#2A303B");
-                Border = ThemeColor.Parse("#586478");
-                Text = ThemeColor.Parse("#F5F5F5");
-                TextMuted = ThemeColor.Parse("#D0D4DB");
-                Accent = ThemeColor.Parse("#FF9470");
-                AccentSoft = ThemeColor.Parse("#4C4044");
+                // Tông giao diện tối của trang web GitHub (bảng màu Primer "dark" — người dùng chốt 15/12, thay tông AutoCAD xanh xám): nền #0D1117, thanh trên cùng
+                // #010409, khung #161B22, nút / ô #21262D, viền #30363D, chữ #E6EDF3 / #9198A1, màu báo xanh lá / vàng / đỏ / xanh dương của GitHub.
+                // Màu nhấn GIỮ cam TP-Arch #F2603D (người dùng chọn giữ cam) — trên nền gần đen vẫn đọc rõ (≥ 4,5:1).
+                Background = ThemeColor.Parse("#0D1117");
+                Rail = ThemeColor.Parse("#010409");
+                Surface = ThemeColor.Parse("#161B22");
+                SurfaceAlt = ThemeColor.Parse("#21262D");
+                Overlay = ThemeColor.Parse("#1C2128");
+                Border = ThemeColor.Parse("#30363D");
+                Text = ThemeColor.Parse("#E6EDF3");
+                TextMuted = ThemeColor.Parse("#9198A1");
+                Accent = ThemeColor.Parse("#F2603D");
+                AccentSoft = ThemeColor.Parse("#2D1D16");
                 OnAccent = ThemeColor.Parse("#1A1A1A");
-                Good = ThemeColor.Parse("#6FE07E");
-                GoodSoft = ThemeColor.Parse("#3E4D4A");
-                Warn = ThemeColor.Parse("#F2B33D");
-                WarnSoft = ThemeColor.Parse("#4E4A3E");
-                Danger = ThemeColor.Parse("#FF9088");
-                DangerSoft = ThemeColor.Parse("#503E45");
-                Info = ThemeColor.Parse("#8CC8FF");
-                InfoSoft = ThemeColor.Parse("#38496A");
+                Good = ThemeColor.Parse("#3FB950");
+                GoodSoft = ThemeColor.Parse("#12261E");
+                Warn = ThemeColor.Parse("#D29922");
+                WarnSoft = ThemeColor.Parse("#272115");
+                Danger = ThemeColor.Parse("#F85149");
+                DangerSoft = ThemeColor.Parse("#25171C");
+                Info = ThemeColor.Parse("#4493F8");
+                InfoSoft = ThemeColor.Parse("#121D2F");
             }
             else if (IsDark)
             {
@@ -146,8 +147,8 @@ namespace TPArch.Core.Feedback
 
         public static ThemeColors Light { get; } = new ThemeColors(ThemeIds.Light);
 
-        /// <summary>Tông AutoCAD: nền xanh xám như giao diện tối mặc định của AutoCAD, nhấn cam TP-Arch (người dùng 15/12).</summary>
-        public static ThemeColors AutoCad { get; } = new ThemeColors(ThemeIds.AutoCad);
+        /// <summary>Tông GitHub: nền tối như trang web GitHub (Primer dark), nhấn cam TP-Arch (người dùng 15/12).</summary>
+        public static ThemeColors GitHub { get; } = new ThemeColors(ThemeIds.GitHub);
 
         public static ThemeColors For(bool dark) => dark ? Dark : Light;
 
@@ -155,7 +156,7 @@ namespace TPArch.Core.Feedback
         public static ThemeColors For(string? id) => ThemeIds.Normalize(id) switch
         {
             ThemeIds.Light => Light,
-            ThemeIds.AutoCad => AutoCad,
+            ThemeIds.GitHub => GitHub,
             _ => Dark,
         };
 
@@ -204,25 +205,33 @@ namespace TPArch.Core.Feedback
     }
 
     /// <summary>
-    /// Mã theme palette TP-Arch, lưu trong ui.json (<c>ShellPreferences.Theme</c>): Tối (xám, mặc định), AutoCAD (xanh xám như AutoCAD — thêm 15/12), Sáng. Nút theme ở đầu
-    /// palette đổi vòng Tối → AutoCAD → Sáng → Tối (<see cref="Next"/>).
+    /// Mã theme palette TP-Arch, lưu trong ui.json (<c>ShellPreferences.Theme</c>): Tối (xám, mặc định), GitHub (nền tối như trang web GitHub — 15/12; mã cũ "autocad"
+    /// của bản 0.4.4 đọc thành GitHub), Sáng. Nút theme ở đầu palette đổi vòng Tối → GitHub → Sáng → Tối (<see cref="Next"/>).
     /// </summary>
     public static class ThemeIds
     {
         public const string Dark = "dark";
 
-        public const string AutoCad = "autocad";
+        public const string GitHub = "github";
+
+        /// <summary>Mã theme xanh xám AutoCAD của bản 0.4.4 — đã thay bằng <see cref="GitHub"/>; ui.json cũ ghi mã này vẫn ra theme thứ ba.</summary>
+        public const string LegacyAutoCad = "autocad";
 
         public const string Light = "light";
 
         /// <summary>Thứ tự vòng đổi theme.</summary>
-        public static readonly string[] Cycle = { Dark, AutoCad, Light };
+        public static readonly string[] Cycle = { Dark, GitHub, Light };
 
         /// <summary>Mã chuẩn (chữ thường); mã lạ / rỗng → <see cref="Dark"/>.</summary>
         public static string Normalize(string? id)
         {
             string value = (id ?? string.Empty).Trim().ToLowerInvariant();
-            return value == AutoCad || value == Light ? value : Dark;
+            if (value == LegacyAutoCad)
+            {
+                return GitHub;
+            }
+
+            return value == GitHub || value == Light ? value : Dark;
         }
 
         /// <summary>Theme kế tiếp trong vòng đổi.</summary>
@@ -232,10 +241,10 @@ namespace TPArch.Core.Feedback
             return Cycle[(index + 1) % Cycle.Length];
         }
 
-        /// <summary>Tên hiện cho người dùng: "Tối", "AutoCAD", "Sáng".</summary>
+        /// <summary>Tên hiện cho người dùng: "Tối", "GitHub", "Sáng".</summary>
         public static string Title(string? id) => Normalize(id) switch
         {
-            AutoCad => "AutoCAD",
+            GitHub => "GitHub",
             Light => "Sáng",
             _ => "Tối",
         };

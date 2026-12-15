@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Giao diện thứ ba đổi sang tông trang web GitHub (nền tối gần đen, khung xám xanh, chữ sáng), nút chính vẫn cam. Nút theme đầu palette đổi vòng Tối → GitHub → Sáng; ai đã chọn giao diện AutoCAD sẽ tự sang GitHub.
+
 ## 0.4.4 — 2026-12-15
 
 - Giao diện mới "AutoCAD": palette, mini panel và các bảng TP-Arch dùng nền xanh xám như AutoCAD, nút chính vẫn cam. Bấm nút theme ở đầu palette để đổi vòng Tối → AutoCAD → Sáng; tool nhớ lựa chọn.

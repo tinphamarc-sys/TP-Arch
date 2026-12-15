@@ -21,3 +21,11 @@ Nhánh: `claude/jolly-feynman-2xr104` (đặt lại từ `main` ee31938 = 0.4.3;
 - `dotnet test tests/TPArch.Core.Tests`: 2299 xanh (máy chủ mới: cài .NET 8 qua apt).
 - Biên dịch thử Cad + UI + Host (net48, AutoCAD.NET 24, XAML lớp giả): 0 lỗi, không cảnh báo mới.
 - Chưa thử trong AutoCAD (phiên web) → F 1751–1753.
+
+## Lượt 2 — đổi sang tông GitHub (sau khi PR #113 gộp, bản 0.4.4)
+- Người dùng: "tôi thích tone của trang web github, hãy điều chỉnh bộ theme vừa rồi giống web github". Nhánh làm lại từ main 2340425.
+- Core `ThemeColors.GitHub` thay `AutoCad`: bảng màu Primer dark (nền `#0D1117`, thanh `#010409`, khung `#161B22`, nút / ô `#21262D`, gợi ý `#1C2128`, viền `#30363D`, chữ
+  `#E6EDF3` / `#9198A1`, màu báo GitHub, nền dịu pha theo nền); nhấn giữ đúng cam TP-Arch `#F2603D` (đủ tương phản trên nền gần đen). `ThemeIds.GitHub = "github"`,
+  `LegacyAutoCad = "autocad"` → `Normalize` ra `github` (máy đã chọn AutoCAD ở 0.4.4 không bị về Tối). Icon `theme-alt`. Test cập nhật.
+- `dotnet test`: 2299 xanh; biên dịch thử Cad + UI + Host: 0 lỗi. Chưa thử trong AutoCAD → F 1754–1755.
+

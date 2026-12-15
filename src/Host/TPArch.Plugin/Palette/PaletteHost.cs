@@ -63,7 +63,7 @@ namespace TPArch.Plugin.Palette
 
         private static PaletteSet Create(TpaHost host)
         {
-            // Theme: lựa chọn của người dùng (tối / AutoCAD / sáng); chưa chọn → theo theme AutoCAD (COLORTHEME 1 = sáng, còn lại = tối).
+            // Theme: lựa chọn của người dùng (tối / GitHub / sáng); chưa chọn → theo theme AutoCAD (COLORTHEME 1 = sáng, còn lại = tối).
             ShellPreferences preferences = ShellPreferences.Current;
             string theme = string.IsNullOrWhiteSpace(preferences.Theme)
                 ? (Equals(Convert.ToInt32(AcadEnvironment.SafeGetSystemVariable("COLORTHEME") ?? 0), 1) ? ThemeIds.Light : ThemeIds.Dark)

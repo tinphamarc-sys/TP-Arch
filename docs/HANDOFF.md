@@ -3,6 +3,10 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
+**Mới nhất (15/12, phiên web): THEME THỨ BA ĐỔI SANG TÔNG GITHUB** (nhánh `claude/jolly-feynman-2xr104`, nền main 2340425 = 0.4.4). Người dùng: "tôi thích tone của trang web
+github, hãy điều chỉnh bộ theme vừa rồi giống web github" → `ThemeColors.GitHub` (Primer dark: nền #0D1117, thanh #010409, khung #161B22, viền #30363D), nhấn giữ cam #F2603D;
+mã `github`, mã cũ `autocad` (0.4.4) đọc thành `github`. Chờ thử F 1754–1755 (chưa thử trong AutoCAD).
+
 **Mới nhất (15/12, phiên web): THEME "AUTOCAD"** (nhánh `claude/jolly-feynman-2xr104`, nền main ee31938 = 0.4.3). Người dùng gửi ảnh ribbon AutoCAD: "thêm 1 setting theme cho
 tp arch với tone màu như mặc định của autocad"; hỏi 1 câu → giữ màu nhấn cam. Core `ThemeColors.AutoCad` + `ThemeIds` (dark / autocad / light, vòng `Next`), `TpaPalette.Apply(string)`,
 nút theme đầu palette đổi vòng Tối → AutoCAD → Sáng, nhớ `ShellPreferences.Theme`. Spec design-system mục 1 "Ba theme". Chờ thử F 1751–1753 (chưa thử trong AutoCAD).

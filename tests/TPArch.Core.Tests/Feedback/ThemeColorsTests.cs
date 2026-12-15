@@ -29,7 +29,7 @@ namespace TPArch.Core.Tests.Feedback
         [Theory]
         [InlineData(ThemeIds.Dark)]
         [InlineData(ThemeIds.Light)]
-        [InlineData(ThemeIds.AutoCad)]
+        [InlineData(ThemeIds.GitHub)]
         public void Text_Is_Readable_On_Every_Surface(string id)
         {
             ThemeColors t = ThemeColors.For(id);
@@ -47,7 +47,7 @@ namespace TPArch.Core.Tests.Feedback
         [Theory]
         [InlineData(ThemeIds.Dark)]
         [InlineData(ThemeIds.Light)]
-        [InlineData(ThemeIds.AutoCad)]
+        [InlineData(ThemeIds.GitHub)]
         public void Accent_And_Status_Colors_Stand_Out(string id)
         {
             ThemeColors t = ThemeColors.For(id);
@@ -78,33 +78,36 @@ namespace TPArch.Core.Tests.Feedback
         }
     
         [Fact]
-        public void AutoCad_Theme_Uses_AutoCad_Dark_Ui_Tones()
+        public void GitHub_Theme_Uses_GitHub_Dark_Tones_With_TpArch_Orange()
         {
-            ThemeColors t = ThemeColors.AutoCad;
+            ThemeColors t = ThemeColors.GitHub;
 
-            // Đo từ ảnh ribbon AutoCAD người dùng gửi (15/12).
-            Assert.Equal("#3B4453", t.Background.ToHex());
-            Assert.Equal("#222933", t.Rail.ToHex());
-            Assert.Equal("#4E5A6E", t.SurfaceAlt.ToHex());
+            // Bảng màu tối của trang web GitHub (Primer dark) — người dùng 15/12.
+            Assert.Equal("#0D1117", t.Background.ToHex());
+            Assert.Equal("#010409", t.Rail.ToHex());
+            Assert.Equal("#161B22", t.Surface.ToHex());
+            Assert.Equal("#30363D", t.Border.ToHex());
+            Assert.Equal("#E6EDF3", t.Text.ToHex());
             Assert.True(t.IsDark);
             Assert.True(t.Rail.Luminance < t.Background.Luminance);
             Assert.True(t.Background.Luminance < t.Surface.Luminance);
             Assert.True(t.Surface.Luminance < t.SurfaceAlt.Luminance);
-            // Nhấn vẫn là cam (đỏ trội hơn xanh lá, xanh lá trội hơn xanh dương).
-            Assert.True(t.Accent.R > t.Accent.G && t.Accent.G > t.Accent.B);
+            // Nhấn giữ đúng cam TP-Arch (người dùng chọn giữ cam).
+            Assert.Equal(ThemeColors.Dark.Accent.ToHex(), t.Accent.ToHex());
         }
 
         [Fact]
         public void Theme_Ids_Cycle_And_Normalize()
         {
-            Assert.Equal(ThemeIds.AutoCad, ThemeIds.Next(ThemeIds.Dark));
-            Assert.Equal(ThemeIds.Light, ThemeIds.Next(ThemeIds.AutoCad));
+            Assert.Equal(ThemeIds.GitHub, ThemeIds.Next(ThemeIds.Dark));
+            Assert.Equal(ThemeIds.Light, ThemeIds.Next(ThemeIds.GitHub));
             Assert.Equal(ThemeIds.Dark, ThemeIds.Next(ThemeIds.Light));
             Assert.Equal(ThemeIds.Dark, ThemeIds.Normalize(""));
-            Assert.Equal(ThemeIds.AutoCad, ThemeIds.Normalize(" AutoCAD "));
-            Assert.Same(ThemeColors.AutoCad, ThemeColors.For("autocad"));
+            Assert.Equal(ThemeIds.GitHub, ThemeIds.Normalize(" GitHub "));
+            Assert.Equal(ThemeIds.GitHub, ThemeIds.Normalize("autocad")); // ui.json của bản 0.4.4 vẫn ra theme thứ ba
+            Assert.Same(ThemeColors.GitHub, ThemeColors.For("github"));
             Assert.Same(ThemeColors.Dark, ThemeColors.For("lạ"));
-            Assert.Equal("AutoCAD", ThemeIds.Title(ThemeIds.AutoCad));
+            Assert.Equal("GitHub", ThemeIds.Title(ThemeIds.GitHub));
             Assert.Equal("Sáng", ThemeIds.Title(ThemeIds.Light));
         }
     }
