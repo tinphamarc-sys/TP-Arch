@@ -24,7 +24,7 @@ namespace TPArch.Module.Project.ViewModels
         {
             Name = name;
             _levels = levels;
-            Summary = PersonalLevelLibrary.Summary(levels);
+            Summary = PersonalLevelLibrary.CardSummary(levels);
             PlaceCommand = place;
             RemoveCommand = remove;
             IsPinned = pinned;
@@ -35,10 +35,10 @@ namespace TPArch.Module.Project.ViewModels
 
         public string Summary { get; }
 
-        public string Tip => $"Vẽ cao độ \"{Name}\" — {Summary}";
+        public string Tip => $"Vẽ cao độ \"{Name}\" — {PersonalLevelLibrary.Summary(_levels)}";
 
         /// <summary>Hình vẽ khi thẻ hiện lần đầu (không vẽ cả thư viện lúc mở tab — AGENTS mục 33).</summary>
-        public ImageSource Thumbnail => _thumbnail ??= Views.ElevationPreview.RenderThumbnail(_levels, null);
+        public ImageSource Thumbnail => _thumbnail ??= Views.ElevationPreview.RenderCard(_levels);
 
         public ICommand PlaceCommand { get; }
 

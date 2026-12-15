@@ -23,7 +23,7 @@ namespace TPArch.Module.Project.ViewModels
         {
             Name = name;
             _grid = grid;
-            Summary = GridTable.Summary(grid);
+            Summary = GridTable.CardSummary(grid);
             PlaceCommand = place;
             RemoveCommand = remove;
             IsPinned = pinned;
@@ -34,10 +34,10 @@ namespace TPArch.Module.Project.ViewModels
 
         public string Summary { get; }
 
-        public string Tip => $"Đặt lưới \"{Name}\" — {Summary}";
+        public string Tip => $"Đặt lưới \"{Name}\" — {GridTable.Summary(_grid)}";
 
         /// <summary>Hình vẽ khi thẻ hiện lần đầu (không vẽ cả thư viện lúc mở tab — AGENTS mục 33).</summary>
-        public ImageSource Thumbnail => _thumbnail ??= GridPreview.RenderThumbnail(_grid);
+        public ImageSource Thumbnail => _thumbnail ??= GridPreview.RenderCard(_grid);
 
         public ICommand PlaceCommand { get; }
 

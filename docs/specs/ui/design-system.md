@@ -175,7 +175,14 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
     nút module góp (`ITpaHost.AddRailItem`, style `Tpa.RailAction` — Tag = true → sáng cam): Bộ dữ liệu dự án (trước ở đầu palette), Ghi xref (trước ở khối Chuẩn hóa tab Vẽ)
     sáng khi có cửa chờ ghi vào xref.
   - **Logo** theo số đo bản thiết kế (`docs/reference/kieu-c/toan-bo-tool.pdf`), 28 px.
-  - ⚙ Tiêu chuẩn: Layer → Vật liệu → Tỷ lệ & chữ → Đặt tên; ô layer / vật liệu **3 cột**, ô layer không còn ô vuông màu, nét mẫu mảnh 1 px.
+  - ⚙ Tiêu chuẩn: Layer → Vật liệu → Tỷ lệ & chữ → Đặt tên; ô layer / vật liệu **3 cột**, ô layer không còn ô vuông màu, nét mẫu 2 px (lượt 4: "dày hơn chút để dễ nhìn").
+- **Lượt 4 (người dùng 15/12 tối, ảnh)**:
+  - Đầu palette: chữ **"TP Arch" LUÔN hiện** cạnh logo; thứ module gắn vào đầu khung (bản cập nhật, đang sửa block tầng, chuẩn hóa) nằm bên phải, trước các icon — như chip
+    "BAIXEP · Tầng 1" của thiết kế; chật thì chữ "TP Arch" rút "…".
+  - Thẻ lưới / cao độ đã lưu (Trục & Cos): ảnh 72 × 52 vẽ theo điểm ảnh (`GridPreview.RenderCard`, `ElevationPreview.RenderCard`) — nét gạch chấm màu chữ bản vẽ, bóng tròn nhỏ
+    KHÔNG chữ ở đầu có bóng của lưới thật (quạt: đầu ngoài; bóng hai đầu → trên / trái), cao độ = nét gạch chấm + ▽ rỗng bên phải. Tên 13 thường, tóm tắt MỘT dòng 12
+    (`GridTable.CardSummary` "8 × 6 trục · 1–8, A–F", `PersonalLevelLibrary.CardSummary` "5 cao độ · tầng 3 600"); bản dài vào chú thích rê chuột.
+  - Tab ⚙ Tiêu chuẩn KHÔNG có dòng mô tả, dòng trạng thái "Đang dùng tiêu chuẩn gốc", gợi ý gán (icon Lưu sáng khi có thay đổi là đủ).
 - **Mini panel**: nền `Tpa.Surface`; icon trong ô `Tpa.AccentSoft` 28 × 26 bo 6; tên đậm 13; ô gạt đang chọn (`Tpa.Segment`) cam đặc, chữ `Tpa.OnAccent` — ngoại lệ có chủ ý của
   quy tắc 19 (ô gạt đang chọn không phải nút lệnh).
 - **Giai đoạn 2 (15/12, ADR-0028 mục "Giai đoạn 2")** — làm theo demo `docs/reference/kieu-c/`:

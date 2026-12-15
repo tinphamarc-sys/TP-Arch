@@ -45,3 +45,14 @@
   `Tpa.CommandTile` sáng theo `IsLit` / Tag, `Tpa.TabTile.Lead` thôi nổi bật; XAML tile gắn `c:TileLight.Command`; logo vẽ lại theo số đo PDF (xuất trang PDF bằng
   Windows.Data.Pdf, so ảnh WPF vẽ thử); `ITpaHost.AddRailItem` + `ShellViewModel.RailItems` + style `Tpa.RailAction`; `ShareChip` thành nút thanh dọc (danh sách mở sang phải),
   `XrefRailButton` mới; `TPA_XREF_UPDATE` rời tab Vẽ (`Elsewhere` = Thanh icon dọc). Test 2370, build 2021 + 2025. Chưa thử AutoCAD: F 1786–1792.
+
+## Lượt 4 (cùng ngày, 3 ảnh người dùng)
+
+- Yêu cầu: "LOGO CHƯA CÓ CHỮ TP Arch như trong thiết kế", "phần giao diện lưới trục và cao độ chưa đúng với ảnh thiết kế", tab ⚙ Tiêu chuẩn "bỏ phần mô tả này đi" (dòng mô tả,
+  "Đang dùng tiêu chuẩn gốc của tool", gợi ý gán), "nét demo layer dày hơn chút".
+- Gốc lỗi chữ "TP Arch": DataTrigger `HasHeaderItems` ẩn chữ khi module có thứ gắn đầu khung (chip cập nhật, thanh sửa block, chuẩn hóa — luôn đăng ký dù đang ẩn) → bỏ trigger,
+  đầu khung thành Grid: logo · "TP Arch" (rút "…") · thứ module gắn · icon.
+- Thẻ lưới / cao độ: `GridPreview.RenderCard` + `ElevationPreview.RenderCard` (vẽ theo điểm ảnh 66 × 46; đầu có bóng lấy từ `GridLayout` với `BubbleRadius` > 0 — mặc định 0 thì không
+  ghi bóng nên quạt từng ra bóng ở tâm); Core `GridTable.CardSummary`, `PersonalLevelLibrary.CardSummary` (+ test); tên 13 thường, tóm tắt 12 một dòng (`Tpa.Text.Muted` tự xuống
+  dòng nên phải NoWrap). Kiểm bằng ảnh WPF vẽ thử 7 mẫu lưới + 4 bộ cao độ (so ảnh cắt từ PDF thiết kế).
+- Test 2373, build 2021 + 2025. Chưa thử AutoCAD: F 1793–1796.

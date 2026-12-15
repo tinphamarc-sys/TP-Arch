@@ -82,12 +82,12 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Border Background="{StaticResource Tpa.Preview.Background}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="3"
-                            Height="52" Padding="3">
+                            Height="52" Padding="2">
                       <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="8,0,4,0" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                      <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                     </StackPanel>
                     <Button Grid.Column="2" Command="{Binding PinCommand}" VerticalAlignment="Center" ToolTip="Ghim — mẫu mặc định khi Vẽ">
                       <Button.Style>
@@ -154,12 +154,12 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Border Background="{StaticResource Tpa.Preview.Background}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="3"
-                            Height="52" Padding="3">
+                            Height="52" Padding="2">
                       <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="8,0,4,0" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                      <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                     </StackPanel>
                     <Button Grid.Column="2" Command="{Binding PinCommand}" VerticalAlignment="Center" ToolTip="Ghim — mẫu mặc định khi Vẽ">
                       <Button.Style>

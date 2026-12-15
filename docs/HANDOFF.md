@@ -13,6 +13,8 @@ Chưa: ô "Dãn", bộ mẫu tên đầy đủ, In / PDF (mờ). Khối Ký hi�
 **Lượt 3 (theo ảnh người dùng)**: mọi nút một tông cam (`PaletteTones.Color` = màu nhấn), không nút nổi bật sẵn — sáng cam khi lệnh đang chạy (`TileLight` + Host
 `RunningCommandWatcher`); logo đo lại từ PDF; ⚙ Tiêu chuẩn chặng Bản vẽ sau Thống kê; Tỷ lệ & chữ xuống dưới Vật liệu, ô layer / vật liệu 3 cột; Bộ dữ liệu dự án + Ghi xref
 thành nút thanh dọc dưới Đối tác (`ITpaHost.AddRailItem`, `Tpa.RailAction`). Chờ thử F 1786–1792.
+**Lượt 4 (3 ảnh)**: chữ "TP Arch" luôn hiện cạnh logo (trigger `HasHeaderItems` từng ẩn chữ), thứ module gắn đầu khung sang phải; thẻ lưới / cao độ đã lưu vẽ như thiết kế
+(`GridPreview.RenderCard`, `ElevationPreview.RenderCard`, tóm tắt Core `CardSummary`); ⚙ Tiêu chuẩn bỏ mô tả / trạng thái / gợi ý, nét mẫu layer 2 px. Chờ thử F 1793–1796.
 
 **(15/12, phiên web): GIAO DIỆN KIỂU C — giai đoạn 1 (diện mạo)** (nhánh `claude/jolly-feynman-2xr104`, nền main 670f135 = 0.4.5). Người dùng duyệt demo "kiểu C, mini
 panel, bảng mở rộng" (ADR-0028, spec design-system mục 9): nút lệnh chữ nhật 3 cột có ô icon màu nhóm + chữ ngắn (`CommandButton.Label`), màu nhóm tab Vẽ = token Core `PaletteTones`

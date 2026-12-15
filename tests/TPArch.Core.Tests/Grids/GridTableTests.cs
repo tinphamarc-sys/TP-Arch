@@ -279,5 +279,17 @@ namespace TPArch.Core.Tests.Grids
             Assert.Equal("Chưa có trục.", GridTable.Summary(new GridSystem()));
             Assert.Equal("2 nhóm, 9 trục — tổng 14400 × 9000", GridTable.Summary(GridTestData.Rectangle()));
         }
+
+        [Fact]
+        public void CardSummary_Counts_Groups_And_Name_Ranges()
+        {
+            Assert.Equal("Chưa có trục", GridTable.CardSummary(new GridSystem()));
+            Assert.Equal("5 × 4 trục · 1–5, A–D", GridTable.CardSummary(GridTestData.Rectangle()));
+            Assert.Equal("4 nhóm · 14 trục", GridTable.CardSummary(GridTestData.LWing()));
+
+            GridSystem withFree = GridTestData.Rectangle();
+            withFree.Axes.Add(new GridAxisDef { Name = "2a", Ref = GridTestData.Id(withFree, "2"), Offset = -1200 });
+            Assert.Equal("5 × 4 × 1 trục · 1–5, A–D, 2a", GridTable.CardSummary(withFree));
+        }
     }
 }

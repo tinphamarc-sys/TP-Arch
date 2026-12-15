@@ -120,6 +120,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Ảnh nhỏ tab (29/10): `ElevationPreview.RenderThumbnail` (vẽ theo điểm ảnh) + `TPArch.UI.Grids.GridPreview.RenderThumbnail` (không dim); ảnh là nút mở bảng
   (`PreviewButton` trong `LevelsGridView`). Bảng lưới làm lại: chân bảng Hủy + nút chính (`GridDialogViewModel.OkText / OkTip / FooterHint`), Lưu mẫu tên trống =
   `PersonalGridLibrary.SuggestName`.
+  Thẻ lưới / cao độ ĐÃ LƯU (kiểu C 15/12) dùng `GridPreview.RenderCard` / `ElevationPreview.RenderCard` + tóm tắt `GridTable.CardSummary` / `PersonalLevelLibrary.CardSummary`.
 - Tab Chú thích làm lại (02/11): Cao độ (nút chính Ghi cos, icon thêm / thư mục / xóa ký hiệu cos), Kích thước (nút chính Dim tự động), Tag (Tag tường / Tag cửa + ô hình
   ký hiệu tag `ViewModels/TagTilesViewModel` đọc `ISettingsService`, bấm = `TpaCommandNames.TagSymbols`). Ký hiệu tag chuyển từ tab Tiêu chuẩn.
 - Triển khai phòng TK2–TK5 (02/11, ADR-0015, spec `docs/specs/project/room-deploy.md`): Core `Project/RoomDeploy.cs` (`tpa.roomdeploy`, block `TPA_TK_PHONG_`, không vân tay),

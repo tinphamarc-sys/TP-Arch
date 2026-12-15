@@ -220,6 +220,60 @@ namespace TPArch.Module.Project.Views
         /// <summary>Rộng ảnh nhỏ (px) — gần bề rộng palette để ảnh hiện gần đúng 1 : 1.</summary>
         public const double ThumbWidth = 250;
 
+        /// <summary>
+        /// Ảnh trên THẺ cao độ đã lưu (kiểu C, 15/12 — y như thiết kế): vẽ theo điểm ảnh 66 × 46, mỗi cao độ một nét gạch chấm màu chữ bản vẽ + tam giác rỗng chỉ
+        /// xuống ở đầu phải, không chữ (số tầng / chiều cao tầng ở dòng tóm tắt). Khoảng cách theo cao độ thật, hai nét gần nhau giãn tối thiểu 5 px.
+        /// </summary>
+        public static ImageSource RenderCard(IReadOnlyList<BuildingLevel> levels)
+        {
+            const double width = 66, height = 46, top = 7, bottom = 41, left = 6, right = 52, tri = 3.2, minGap = 5;
+            List<BuildingLevel> sorted = ProjectRules.Sorted(levels ?? Array.Empty<BuildingLevel>());
+            var drawing = new DrawingGroup();
+            drawing.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, width, height))));
+            if (sorted.Count > 0)
+            {
+                var ys = new List<double>();
+                double low = sorted[0].Elevation, span = Math.Max(sorted[sorted.Count - 1].Elevation - low, 1);
+                double usable = sorted.Count < 2 ? 0 : bottom - top - 2; // như thiết kế: cụm nét luôn cao ~30 px, chia theo cao độ thật
+                double start = (top + bottom + usable) / 2; // cụm nét nằm giữa ảnh theo chiều đứng
+                foreach (BuildingLevel level in sorted)
+                {
+                    double y = sorted.Count < 2 ? (top + bottom) / 2 : start - ((level.Elevation - low) / span * usable);
+                    ys.Add(ys.Count > 0 ? Math.Min(y, ys[ys.Count - 1] - minGap) : y);
+                }
+
+                // Giãn tối thiểu đẩy nét trên vượt khung → ép cả cụm vừa khung.
+                if (ys.Count > 1 && ys[ys.Count - 1] < top)
+                {
+                    double y0 = ys[0], k = (y0 - top) / (y0 - ys[ys.Count - 1]);
+                    ys = ys.Select(y => y0 - ((y0 - y) * k)).ToList();
+                }
+
+                var lines = new GeometryGroup();
+                var marks = new GeometryGroup();
+                foreach (double y in ys)
+                {
+                    lines.Children.Add(new LineGeometry(new Point(left, y), new Point(right, y)));
+                    var triangle = new StreamGeometry();
+                    using (StreamGeometryContext c = triangle.Open())
+                    {
+                        double x = right + tri + 1.5;
+                        c.BeginFigure(new Point(x, y), false, true);
+                        c.LineTo(new Point(x - tri, y - (tri * 1.2)), true, false);
+                        c.LineTo(new Point(x + tri, y - (tri * 1.2)), true, false);
+                    }
+
+                    triangle.Freeze();
+                    marks.Children.Add(triangle);
+                }
+
+                drawing.Children.Add(new GeometryDrawing(null, new Pen(TextBrush, 0.9) { DashStyle = new DashStyle(new[] { 4.5, 1.8, 1, 1.8 }, 0) }, lines));
+                drawing.Children.Add(new GeometryDrawing(null, new Pen(TextBrush, 0.9) { LineJoin = PenLineJoin.Miter }, marks));
+            }
+
+            return Done(drawing);
+        }
+
         private static ImageSource Done(DrawingGroup drawing)
         {
             var image = new DrawingImage(drawing);

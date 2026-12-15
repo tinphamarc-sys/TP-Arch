@@ -151,7 +151,6 @@
           </Style>
         </TextBlock.Style>
       </TextBlock>
-      <TextBlock Text="{Binding StatusText}" Style="{StaticResource Note}" Margin="2,0,2,6" />
 
       <!-- Bản vẽ cũ đặt cao tường cố định ở tab này → nhắc + một chạm trả về theo tầng (cao tường nay sửa ở mini panel tường) -->
       <Border Style="{StaticResource Tpa.Card}" Margin="0,0,0,8" Visibility="{Binding ManualWallHeight, Converter={StaticResource BoolToVisibility}}">
@@ -166,7 +165,6 @@
         </DockPanel>
       </Border>
 
-      <c:HintBar HintId="settings.assign" Text="Chọn đối tượng trên bản vẽ → bấm một nút để gán ngay." />
 
       <!-- Lọc layer, vật liệu -->
       <Grid Margin="0,10,0,0">
@@ -217,7 +215,7 @@
                 <Button Style="{StaticResource GridCard}" ToolTip="{Binding Tip}"
                         Command="{Binding DataContext.AssignLayerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                   <DockPanel>
-                    <Line x:Name="Swatch" DockPanel.Dock="Left" X1="0" Y1="0" X2="14" Y2="0" StrokeThickness="1" VerticalAlignment="Center" Margin="0,0,5,0"
+                    <Line x:Name="Swatch" DockPanel.Dock="Left" X1="0" Y1="0" X2="14" Y2="0" StrokeThickness="2" VerticalAlignment="Center" Margin="0,0,5,0"
                           SnapsToDevicePixels="True" Stroke="{Binding Color, Converter={StaticResource AciBrush}}" />
                     <TextBlock Text="{Binding ShortName}" Foreground="{DynamicResource Tpa.Text}" FontSize="11.5" TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center" />
@@ -225,7 +223,7 @@
                 </Button>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding IsDashed}" Value="True">
-                    <Setter TargetName="Swatch" Property="StrokeDashArray" Value="3 2" />
+                    <Setter TargetName="Swatch" Property="StrokeDashArray" Value="2 1.2" />
                   </DataTrigger>
                 </DataTemplate.Triggers>
               </DataTemplate>
