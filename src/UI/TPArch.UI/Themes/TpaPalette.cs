@@ -7,7 +7,7 @@ using TPArch.Core.Feedback;
 namespace TPArch.UI.Themes
 {
     /// <summary>
-    /// Bảng màu TP-Arch (ADR-0007, Quy chuẩn UI v2 — ADR-0017): xám trung tính + màu nhấn cam đỏ, ba theme: tối, AutoCAD (xanh xám như giao diện tối của AutoCAD), sáng. Mỗi màu là MỘT brush dùng chung
+    /// Bảng màu TP-Arch (ADR-0007, Quy chuẩn UI v2 — ADR-0017): xám trung tính + màu nhấn cam đỏ, ba theme: tối, GitHub (nền tối như trang web GitHub), sáng. Mỗi màu là MỘT brush dùng chung
     /// (Dark.xaml trỏ tới bằng x:Static) — đổi chế độ = đổi nguồn màu, mọi view / bảng đang mở đổi theo ngay. Giá trị màu: Core <see cref="ThemeColors"/>
     /// (một nguồn, có test độ tương phản). Nền 4 cấp: Background (0) → Surface (1) → SurfaceAlt (2) → Overlay (3).
     /// Color của mỗi brush là BINDING tới <see cref="PaletteColorSource"/>: brush có binding thì WPF không freeze được (CanFreeze = false), nên không
@@ -66,7 +66,7 @@ namespace TPArch.UI.Themes
 
         public static bool IsDark { get; private set; } = true;
 
-        /// <summary>Mã theme đang dùng (<see cref="ThemeIds"/>): tối / AutoCAD / sáng.</summary>
+        /// <summary>Mã theme đang dùng (<see cref="ThemeIds"/>): tối / GitHub / sáng.</summary>
         public static string ThemeId { get; private set; } = ThemeIds.Dark;
 
         public static event EventHandler? Changed;
@@ -74,7 +74,7 @@ namespace TPArch.UI.Themes
         /// <summary>Đổi chế độ sáng / tối (gọi trên luồng giao diện).</summary>
         public static void Apply(bool dark) => Apply(dark ? ThemeIds.Dark : ThemeIds.Light);
 
-        /// <summary>Đổi theme theo mã (<see cref="ThemeIds"/>: tối / AutoCAD / sáng — gọi trên luồng giao diện).</summary>
+        /// <summary>Đổi theme theo mã (<see cref="ThemeIds"/>: tối / GitHub / sáng — gọi trên luồng giao diện).</summary>
         public static void Apply(string? themeId)
         {
             ThemeColors colors = ThemeColors.For(themeId);

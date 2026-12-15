@@ -134,9 +134,9 @@ namespace TPArch.UI.Shell
         /// <summary>Mở bảng Phím tắt (gõ tắt lệnh + phím trong lúc vẽ).</summary>
         public ICommand ShortcutsCommand { get; }
 
-        public Geometry ThemeIcon => ShellIcons.Get(TpaPalette.ThemeId == TPArch.Core.Feedback.ThemeIds.AutoCad ? "theme-cad" : TpaPalette.IsDark ? "moon" : "sun");
+        public Geometry ThemeIcon => ShellIcons.Get(TpaPalette.ThemeId == TPArch.Core.Feedback.ThemeIds.GitHub ? "theme-alt" : TpaPalette.IsDark ? "moon" : "sun");
 
-        /// <summary>"Giao diện: Tối · bấm → AutoCAD" — vòng đổi Tối → AutoCAD → Sáng.</summary>
+        /// <summary>"Giao diện: Tối · bấm → GitHub" — vòng đổi Tối → GitHub → Sáng.</summary>
         public string ThemeTip => "Giao diện: " + TPArch.Core.Feedback.ThemeIds.Title(TpaPalette.ThemeId) + " · bấm → " + TPArch.Core.Feedback.ThemeIds.Title(TPArch.Core.Feedback.ThemeIds.Next(TpaPalette.ThemeId));
 
         public Geometry RailIcon => ShellIcons.Get(_isExpanded ? "rail-close" : "rail");
@@ -192,7 +192,7 @@ namespace TPArch.UI.Shell
 
         private void ToggleTheme()
         {
-            TpaPalette.Apply(TPArch.Core.Feedback.ThemeIds.Next(TpaPalette.ThemeId)); // Tối → AutoCAD → Sáng → Tối
+            TpaPalette.Apply(TPArch.Core.Feedback.ThemeIds.Next(TpaPalette.ThemeId)); // Tối → GitHub → Sáng → Tối
             _preferences.Theme = TpaPalette.ThemeId;
             _preferences.Save();
         }
