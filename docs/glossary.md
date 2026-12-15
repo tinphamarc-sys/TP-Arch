@@ -172,6 +172,7 @@
 | Dòng gợi ý | `HintBar` | UI `Controls/` |
 | Tab trống | `EmptyState` | UI `Controls/` |
 | Chế độ sáng / tối, màu | `TpaPalette`, `ThemeColors` | UI `Themes/`, Core `Feedback/` |
+| Theme, giao diện Tối / AutoCAD / Sáng ("tone màu như AutoCAD") | `ThemeIds`, `ThemeColors.AutoCad`, `TpaPalette.Apply(themeId)` | spec `ui/design-system.md` mục 1 "Ba theme" |
 | Hình tạm (nét đứt cam) | `TransientPreview` | Cad |
 | Phím tắt, gõ tắt (F1, TR1…) | `ShortcutRules`, `KeyHook` | spec `ui/shortcuts.md` |
 | Thiết lập nhớ trên máy | `ToolState` (Core `UserState`), `CommandMemory` | AGENTS.md quy tắc 22 |

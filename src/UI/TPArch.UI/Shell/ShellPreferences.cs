@@ -10,7 +10,7 @@ namespace TPArch.UI.Shell
     [DataContract]
     public sealed class ShellPreferences
     {
-        /// <summary>"dark" / "light"; rỗng = theo theme AutoCAD (COLORTHEME).</summary>
+        /// <summary>"dark" / "autocad" / "light" (<c>TPArch.Core.Feedback.ThemeIds</c>); rỗng = theo theme AutoCAD (COLORTHEME).</summary>
         [DataMember(Name = "theme", Order = 1)]
         public string Theme { get; set; } = string.Empty;
 

@@ -1799,6 +1799,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1748 | Mini panel Cửa → nút **Bộ cửa** → bấm một bộ | Cả 3 mặt + vị trí trong tường của mã đổi theo bộ; rộng × cao, bậu giữ nguyên |
 | 1749 | Mini panel Cửa → **Lưu vào thư viện** → gõ tên, chọn nhóm, Enter | Bộ cửa mới trong thẻ Bộ cửa đúng nhóm, có đủ 3 mặt của cửa |
 | 1750 | Nút **Mã cửa** → chọn D1 → bấm ô Mặt đứng (viền cam khi rê chuột) → bấm một hình; nút **Bộ cửa** → bấm một bộ; Lưu | Ô chọn nhanh mở cạnh ô bấm, hình áp vào dòng D1; Lưu → mọi cửa D1 đổi hình. Mở mini panel cửa đối tác (nền đối tác) → bấm ô mẫu cũng ra ô chọn nhanh |
+| 1751 | Đầu palette: bấm nút theme (icon trăng) một lần | Palette đổi sang nền xanh xám giống ribbon AutoCAD (thanh icon trái đậm hơn, ô nhập xanh xám), nút chính vẫn cam; icon thành hình tròn kẻ, rê chuột: "Giao diện: AutoCAD · bấm → Sáng" |
+| 1752 | Ở theme AutoCAD: mở một mini panel (bấm một tường), một bảng giữa màn hình (Kiểu tường), rê chuột lên nút cho hiện chú thích, làm một việc cho hiện thông báo nhỏ | Mọi phần cùng tông xanh xám, chữ đọc rõ, không ô nào còn nền xám cũ / trắng |
+| 1753 | Bấm nút theme tiếp → Sáng → bấm tiếp → Tối; đặt lại AutoCAD rồi đóng / mở AutoCAD | Vòng đổi Tối → AutoCAD → Sáng → Tối; mở lại vẫn đúng theme AutoCAD đã chọn |
 | 1645 | Mini panel Cửa ▸ Cấu tạo: chọn một mẫu trong danh sách, rồi bấm sang cửa khác | Ô chọn trở lại chữ mờ "Chọn mẫu" (không đè chữ); chữ cấu tạo vào ô bên dưới; chọn lại được cùng mẫu |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |

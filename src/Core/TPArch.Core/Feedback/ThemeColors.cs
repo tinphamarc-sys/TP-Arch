@@ -68,10 +68,35 @@ namespace TPArch.Core.Feedback
     /// </summary>
     public sealed class ThemeColors
     {
-        private ThemeColors(bool dark)
+        private ThemeColors(string id)
         {
-            IsDark = dark;
-            if (dark)
+            Id = id;
+            IsDark = id != ThemeIds.Light;
+            if (id == ThemeIds.AutoCad)
+            {
+                // Tông giao diện tối mặc định của AutoCAD (đo điểm ảnh ribbon AutoCAD 2021+, 15/12): nền #3B4453, thanh đậm #222933, ô nhập #4E5A6E.
+                // Màu nhấn giữ cam TP-Arch (người dùng chốt 15/12), sáng hơn một bậc để chữ / icon cam đọc rõ trên nền xanh xám (≥ 4,5:1).
+                Background = ThemeColor.Parse("#3B4453");
+                Rail = ThemeColor.Parse("#222933");
+                Surface = ThemeColor.Parse("#434D5E");
+                SurfaceAlt = ThemeColor.Parse("#4E5A6E");
+                Overlay = ThemeColor.Parse("#2A303B");
+                Border = ThemeColor.Parse("#586478");
+                Text = ThemeColor.Parse("#F5F5F5");
+                TextMuted = ThemeColor.Parse("#D0D4DB");
+                Accent = ThemeColor.Parse("#FF9470");
+                AccentSoft = ThemeColor.Parse("#4C4044");
+                OnAccent = ThemeColor.Parse("#1A1A1A");
+                Good = ThemeColor.Parse("#6FE07E");
+                GoodSoft = ThemeColor.Parse("#3E4D4A");
+                Warn = ThemeColor.Parse("#F2B33D");
+                WarnSoft = ThemeColor.Parse("#4E4A3E");
+                Danger = ThemeColor.Parse("#FF9088");
+                DangerSoft = ThemeColor.Parse("#503E45");
+                Info = ThemeColor.Parse("#8CC8FF");
+                InfoSoft = ThemeColor.Parse("#38496A");
+            }
+            else if (IsDark)
             {
                 Background = ThemeColor.Parse("#232323");
                 Rail = ThemeColor.Parse("#1C1C1C");
@@ -117,11 +142,25 @@ namespace TPArch.Core.Feedback
             }
         }
 
-        public static ThemeColors Dark { get; } = new ThemeColors(true);
+        public static ThemeColors Dark { get; } = new ThemeColors(ThemeIds.Dark);
 
-        public static ThemeColors Light { get; } = new ThemeColors(false);
+        public static ThemeColors Light { get; } = new ThemeColors(ThemeIds.Light);
+
+        /// <summary>Tông AutoCAD: nền xanh xám như giao diện tối mặc định của AutoCAD, nhấn cam TP-Arch (người dùng 15/12).</summary>
+        public static ThemeColors AutoCad { get; } = new ThemeColors(ThemeIds.AutoCad);
 
         public static ThemeColors For(bool dark) => dark ? Dark : Light;
+
+        /// <summary>Bảng màu theo mã (<see cref="ThemeIds"/>); mã lạ / rỗng → tối.</summary>
+        public static ThemeColors For(string? id) => ThemeIds.Normalize(id) switch
+        {
+            ThemeIds.Light => Light,
+            ThemeIds.AutoCad => AutoCad,
+            _ => Dark,
+        };
+
+        /// <summary>Mã theme (<see cref="ThemeIds"/>).</summary>
+        public string Id { get; }
 
         public bool IsDark { get; }
 
@@ -162,5 +201,43 @@ namespace TPArch.Core.Feedback
         public ThemeColor Info { get; }
 
         public ThemeColor InfoSoft { get; }
+    }
+
+    /// <summary>
+    /// Mã theme palette TP-Arch, lưu trong ui.json (<c>ShellPreferences.Theme</c>): Tối (xám, mặc định), AutoCAD (xanh xám như AutoCAD — thêm 15/12), Sáng. Nút theme ở đầu
+    /// palette đổi vòng Tối → AutoCAD → Sáng → Tối (<see cref="Next"/>).
+    /// </summary>
+    public static class ThemeIds
+    {
+        public const string Dark = "dark";
+
+        public const string AutoCad = "autocad";
+
+        public const string Light = "light";
+
+        /// <summary>Thứ tự vòng đổi theme.</summary>
+        public static readonly string[] Cycle = { Dark, AutoCad, Light };
+
+        /// <summary>Mã chuẩn (chữ thường); mã lạ / rỗng → <see cref="Dark"/>.</summary>
+        public static string Normalize(string? id)
+        {
+            string value = (id ?? string.Empty).Trim().ToLowerInvariant();
+            return value == AutoCad || value == Light ? value : Dark;
+        }
+
+        /// <summary>Theme kế tiếp trong vòng đổi.</summary>
+        public static string Next(string? id)
+        {
+            int index = Array.IndexOf(Cycle, Normalize(id));
+            return Cycle[(index + 1) % Cycle.Length];
+        }
+
+        /// <summary>Tên hiện cho người dùng: "Tối", "AutoCAD", "Sáng".</summary>
+        public static string Title(string? id) => Normalize(id) switch
+        {
+            AutoCad => "AutoCAD",
+            Light => "Sáng",
+            _ => "Tối",
+        };
     }
 }

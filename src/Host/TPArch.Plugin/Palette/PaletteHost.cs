@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.Windows;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Shortcuts;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Feedback;
 using TPArch.Core.Palette;
 using TPArch.Core.Shortcuts;
 using TPArch.Plugin.Infrastructure;
@@ -62,15 +63,12 @@ namespace TPArch.Plugin.Palette
 
         private static PaletteSet Create(TpaHost host)
         {
-            // Chế độ sáng / tối: lựa chọn của người dùng, chưa chọn → theo theme AutoCAD (COLORTHEME 1 = sáng).
+            // Theme: lựa chọn của người dùng (tối / AutoCAD / sáng); chưa chọn → theo theme AutoCAD (COLORTHEME 1 = sáng, còn lại = tối).
             ShellPreferences preferences = ShellPreferences.Current;
-            bool dark = preferences.Theme switch
-            {
-                "light" => false,
-                "dark" => true,
-                _ => !Equals(Convert.ToInt32(AcadEnvironment.SafeGetSystemVariable("COLORTHEME") ?? 0), 1),
-            };
-            TpaPalette.Apply(dark);
+            string theme = string.IsNullOrWhiteSpace(preferences.Theme)
+                ? (Equals(Convert.ToInt32(AcadEnvironment.SafeGetSystemVariable("COLORTHEME") ?? 0), 1) ? ThemeIds.Light : ThemeIds.Dark)
+                : ThemeIds.Normalize(preferences.Theme);
+            TpaPalette.Apply(theme);
 
             var tabs = new List<ShellTab>();
             foreach (PaletteTabRegistration registration in host.PaletteTabs)
