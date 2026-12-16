@@ -1039,6 +1039,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1798 | Theme Tối, palette cạnh nền AutoCAD | Nền palette xám hơi lạnh, không còn cảm giác ám nâu; ô icon trên nút cam nhạt hơn; chữ, chữ mờ vẫn đọc rõ |
 | 1799 | Tab Vẽ, Trục & Cos, Xuất bản, ⚙ Tiêu chuẩn; mini panel có ▸ Nâng cao | Tên nhóm (TƯỜNG, CỬA, CHUẨN HÓA, LAYER…) chữ trắng (theme Sáng: chữ đậm màu tối), vạch + ▾ như cũ; nút / icon vẫn cam |
 | 1798 | Theme Tối, palette cạnh nền AutoCAD | Nền palette xám hơi lạnh, không còn cảm giác ám nâu; ô icon trên nút cam nhạt hơn; chữ, chữ mờ vẫn đọc rõ |
+| 1823 | Bấm chọn một tường (không lệnh) | Đầu panel "Tường", dòng dưới mờ "T200 · dài 4 250" (chọn nhiều: "T200 · 3 tường"); ô Kiểu thấy đủ mã · hình · bề dày; "Mép trái · Tim · Mép phải" đủ chữ, không chạm mép |
+| 1824 | Cùng panel: ô Cao, Lệch tim; ▸ Nâng cao | Số hiện đủ nét (không bị cắt mép), căn phải sát "mm"; gõ số + Enter vẫn áp như cũ; "Bỏ ở tường này" đủ chữ |
+| 1825 | Vẽ tường (lệnh), panel cạnh con trỏ; mở panel cột / dầm / phòng có ô số | Ô phím F cạnh "Đường vẽ" vừa cột nhãn; số trong ô của các panel khác cũng không bị cắt mép dưới |
 | 913 | Ctrl+Z một lần sau khi đổi | Mặt cắt + khung về như trước |
 | 914 | Bấm đúp tên mặt cắt, sửa TY_LE thành TL 1:75 | Chữ / dim / bóng trục của mặt cắt vẽ lại theo 1:75 |
 | 915 | Tạo trích đoạn 1:25 trên mặt bằng tầng 1:50 | Hình phóng ×2; chữ tên, bóng trục, tag phòng trong trích đoạn cỡ NHƯ mặt bằng (không to gấp đôi); dim trục là dim AutoCAD thật kiểu M-Dim_1.50, số = kích thước thật |

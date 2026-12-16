@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Mini panel tường rộng hơn: đủ chữ "Mép trái · Tim · Mép phải", ô kiểu, số cao; đầu panel ghi "Tường" + mã kiểu · chiều dài. Số trong ô nhập của mọi mini panel không còn bị cắt mép dưới.
+
 ## 0.4.6 — 2026-12-16
 
 - Giao diện mới "kiểu C": nút lệnh to hơn, có tên ngắn dưới dạng chữ cạnh icon, mỗi nhóm một màu (tab Vẽ); tên nhóm có màu, bấm để thu gọn.
