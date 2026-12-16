@@ -5,11 +5,14 @@ namespace TPArch.Module.Settings
     /// <summary>Tên lệnh của module Cài đặt — nguồn duy nhất.</summary>
     public static class SettingsCommandNames
     {
-        /// <summary>Ghi bản nháp trên tab Cài đặt vào bản vẽ (NOD TPA_SETTINGS) + tạo / cập nhật layer.</summary>
+        /// <summary>Ghi bản nháp trên tab Tiêu chuẩn vào bộ tiêu chuẩn chung (thư mục TP Arch, ADR-0031) + áp lên bản vẽ đang mở (layer, chữ dim, vẽ lại).</summary>
         public const string Save = "TPA_SETTINGS_SAVE";
 
-        /// <summary>Xóa cài đặt riêng của bản vẽ → dùng lại mặc định standards/.</summary>
-        public const string Reset = "TPA_SETTINGS_RESET";
+        /// <summary>Dùng bộ tiêu chuẩn khác (danh sách 📂 trên tab) + áp lên bản vẽ đang mở.</summary>
+        public const string Load = "TPA_SETTINGS_LOAD";
+
+        /// <summary>Tự chạy sau lệnh TP-Arch khi bản vẽ chưa theo bộ tiêu chuẩn chung: áp layer + chữ dim + ghi dấu bộ đã áp.</summary>
+        public const string Sync = TpaCommandNames.SettingsSync;
 
         /// <summary>Bảng Ký hiệu tag (tags-v2 T3 / T4): chọn / thiết kế ký hiệu tag tường, cửa, cửa sổ; lưu vào bản vẽ + vẽ lại tag.</summary>
         public const string TagSymbols = TpaCommandNames.TagSymbols;

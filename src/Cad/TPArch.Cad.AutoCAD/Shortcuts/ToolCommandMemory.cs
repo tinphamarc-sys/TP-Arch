@@ -13,8 +13,10 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
     {
         private static CommandMemory? _current;
 
+        static ToolCommandMemory() => TPArch.Core.Persistence.TpaFolder.Changed += () => _current = null; // đổi thư mục TP Arch → đọc lại
+
         public static string FilePath =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch", "commands.json");
+            TPArch.Core.Persistence.TpaFolder.SettingsFile("commands.json");
 
         public static CommandMemory Current
         {

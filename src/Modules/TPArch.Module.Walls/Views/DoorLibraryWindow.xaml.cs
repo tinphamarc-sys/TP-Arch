@@ -50,16 +50,6 @@ namespace TPArch.Module.Walls.Views
             }
         }
 
-        /// <summary>Icon thư mục: chọn thư mục thư viện mới (mở sẵn thư mục đang dùng).</summary>
-        private void OnChangeRoot(object sender, RoutedEventArgs e)
-        {
-            string? folder = FolderPicker.Pick(new WindowInteropHelper(this).Handle, _viewModel.RootPath, "Chọn thư mục thư viện cửa (TP_Doors)");
-            if (folder != null)
-            {
-                _viewModel.ChangeRoot(folder);
-            }
-        }
-
         /// <summary>Xóa nhóm: nhóm có mẫu → hỏi lại (xóa cả file mẫu trong nhóm).</summary>
         private void OnDeleteGroup(object sender, RoutedEventArgs e)
         {

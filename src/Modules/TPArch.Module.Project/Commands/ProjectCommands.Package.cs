@@ -47,7 +47,8 @@ namespace TPArch.Module.Project.Commands
     /// </summary>
     public sealed partial class ProjectCommands
     {
-        private static string LibraryRoot => ProjectTemplateLibrary.Root;
+        /// <summary>Thư viện cửa kiểu cũ (<c>DoorLibrary/</c> trong hồ sơ) vẫn ở <c>%AppData%TPArch</c> cho bước chuyển cũ của thư viện cửa đọc (ADR-0031).</summary>
+        private static string LegacyRoot => TpaFolder.LocalFolder;
 
         /// <summary>Template tab vừa bấm — lệnh nạp / xuất lấy một lần (gõ lệnh trần → hộp chọn file / template của bản vẽ đang mở).</summary>
         internal static TemplateRequest? PendingTemplateRequest { get; set; }
@@ -206,11 +207,22 @@ namespace TPArch.Module.Project.Commands
             if (changes.Count > 0)
             {
                 backup = SaveBackup(doc, service, settings, project);
+                bool shared = false;
+                if (changes.TryGetValue(SettingsStorage.DictionaryKey, out DataEnvelope? standards) && ProjectRuntime.Settings != null)
+                {
+                    // Tiêu chuẩn là bộ CHUNG trong thư mục TP Arch (ADR-0031): ghi đè bộ đang dùng, không ghi vào bản vẽ; layer / chữ dim của bản vẽ đổi ở lệnh đồng bộ theo sau.
+                    ProjectRuntime.Settings.SaveShared(SettingsStorage.Serializer.Unwrap(standards));
+                    shared = true;
+                }
+
                 db.Run(tr =>
                 {
                     foreach (KeyValuePair<string, DataEnvelope> change in changes)
                     {
-                        EnvelopeStore.WriteNamed(tr, db, change.Key, change.Value);
+                        if (!(shared && change.Key == SettingsStorage.DictionaryKey))
+                        {
+                            EnvelopeStore.WriteNamed(tr, db, change.Key, change.Value);
+                        }
                     }
                 });
 
@@ -286,7 +298,7 @@ namespace TPArch.Module.Project.Commands
             return new TemplateRequest(added.Name, added.Path);
         }
 
-        private static string RecentFolderPath => Path.Combine(LibraryRoot, ProjectPackages.RecentFolderFile);
+        private static string RecentFolderPath => TpaFolder.SettingsFile(ProjectPackages.RecentFolderFile);
 
         /// <summary>Thư mục mở sẵn của hộp chọn file template: thư mục xuất / nhập lần trước → thư mục bản vẽ.</summary>
         private static string PackageFolder(Document doc)
@@ -313,7 +325,7 @@ namespace TPArch.Module.Project.Commands
         {
             try
             {
-                Directory.CreateDirectory(LibraryRoot);
+                Directory.CreateDirectory(TpaFolder.SettingsFolder);
                 File.WriteAllText(RecentFolderPath, Path.GetDirectoryName(packagePath) ?? string.Empty, new UTF8Encoding(false));
             }
             catch (System.Exception ex)
@@ -406,11 +418,13 @@ namespace TPArch.Module.Project.Commands
                 }
             });
 
-            if (includeLibrary && Directory.Exists(LibraryRoot))
+            if (includeLibrary)
             {
-                foreach (string file in Directory.GetFiles(LibraryRoot, "*", SearchOption.AllDirectories))
+                // Đường dẫn trong hồ sơ giữ kiểu cũ (Symbols/…, Furniture/…, RoomDeploy/…) — file trên đĩa ở thư mục TP Arch (ADR-0031); DoorLibrary/ kiểu cũ ở %AppData%.
+                foreach (KeyValuePair<string, string> entry in LibraryFiles())
                 {
-                    string relative = file.Substring(LibraryRoot.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    string relative = entry.Key;
+                    string file = entry.Value;
                     if (ProjectTemplates.GroupOfFile(relative) is null)
                     {
                         continue; // thiết lập cá nhân (phím tắt, ui.json…), lưới đã lưu, template khác, bản sao lưu
@@ -433,8 +447,27 @@ namespace TPArch.Module.Project.Commands
             return package;
         }
 
+        /// <summary>File thư viện đưa được vào hồ sơ: (đường dẫn trong hồ sơ, file trên đĩa) — thư mục TP Arch + thư viện cửa kiểu cũ ở %AppData%\TPArch\DoorLibrary.</summary>
+        private static IEnumerable<KeyValuePair<string, string>> LibraryFiles()
+        {
+            foreach (KeyValuePair<string, string> entry in TpaFolder.PackageFiles())
+            {
+                yield return entry;
+            }
+
+            string legacyDoors = Path.Combine(LegacyRoot, "DoorLibrary");
+            if (Directory.Exists(legacyDoors))
+            {
+                foreach (string file in Directory.GetFiles(legacyDoors, "*", SearchOption.AllDirectories))
+                {
+                    yield return new KeyValuePair<string, string>(
+                        file.Substring(LegacyRoot.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Replace('\\', '/'), file);
+                }
+            }
+        }
+
         /// <summary>
-        /// Thư viện của các nhóm tick → %AppData%\TPArch: CHỈ THÊM (V5-4) — file chưa có thì chép, file danh mục thì thêm mục chưa có, không bao giờ ghi đè. Trả về số file
+        /// Thư viện của các nhóm tick → thư mục TP Arch (ADR-0031): CHỈ THÊM (V5-4) — file chưa có thì chép, file danh mục thì thêm mục chưa có, không bao giờ ghi đè. Trả về số file
         /// đã ghi.
         /// </summary>
         private static int WriteLibrary(ProjectPackage package, ICollection<string> groups)
@@ -450,7 +483,8 @@ namespace TPArch.Module.Project.Commands
 
                 try
                 {
-                    string target = Path.Combine(LibraryRoot, ProjectPackages.Normalize(file.Path).Replace('/', Path.DirectorySeparatorChar));
+                    string target = TpaFolder.PackageFile(file.Path)
+                        ?? Path.Combine(LegacyRoot, ProjectPackages.Normalize(file.Path).Replace('/', Path.DirectorySeparatorChar));
                     byte[]? existing = File.Exists(target) ? File.ReadAllBytes(target) : null;
                     byte[]? content = ProjectTemplates.MergeLibraryFile(file.Path, existing, file.Bytes());
                     if (content is null)

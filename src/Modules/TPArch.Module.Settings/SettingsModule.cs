@@ -31,6 +31,7 @@ namespace TPArch.Module.Settings
             HatchPreviewCache.Provider = () => HatchPatternCatalog.GetPatterns(HostApplicationServices.WorkingDatabase);
             var service = new SettingsService(defaults, host.Logger);
             service.StartListening();
+            StandardsSyncWatcher.Start(); // bản vẽ khác theo bộ tiêu chuẩn chung sau lệnh TP-Arch đầu tiên (ADR-0031)
             _service = service;
 
             StandardsPick.HasSelection = HasPickfirst;
@@ -49,10 +50,11 @@ namespace TPArch.Module.Settings
                     host.Commands,
                     new AcadColorPicker(),
                     new AcadHatchPicker(),
-                    pending => service.Pending = pending))));
+                    pending => service.Pending = pending,
+                    service))));
 
             host.AddRibbonButton(new RibbonButtonRegistration(
-                "Cài đặt", "Lưu cài đặt", SettingsCommandNames.Save, "Lưu tiêu chuẩn đang sửa vào bản vẽ"));
+                "Cài đặt", "Lưu cài đặt", SettingsCommandNames.Save, "Lưu tiêu chuẩn đang sửa vào bộ tiêu chuẩn chung"));
         }
 
         /// <summary>Vùng chọn sẵn của bản vẽ đang mở (chỉ đọc, như <c>SelectionCensus</c>); lỗi → coi như có, để lệnh tự xử lý.</summary>
@@ -72,6 +74,7 @@ namespace TPArch.Module.Settings
 
         public void Terminate()
         {
+            StandardsSyncWatcher.Stop();
             _service?.Dispose();
         }
     }

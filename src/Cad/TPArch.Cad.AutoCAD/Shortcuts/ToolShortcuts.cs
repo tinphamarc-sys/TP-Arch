@@ -16,8 +16,10 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
     {
         private static ShortcutSet? _current;
 
+        static ToolShortcuts() => TPArch.Core.Persistence.TpaFolder.Changed += () => _current = null; // đổi thư mục TP Arch → đọc lại (gõ tắt acad.pgp ghi lại ở lần mở AutoCAD sau)
+
         public static string FilePath =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch", "shortcuts.json");
+            TPArch.Core.Persistence.TpaFolder.SettingsFile("shortcuts.json");
 
         /// <summary>Bộ phím tắt đang dùng (đọc file lần đầu; chưa có file → mặc định).</summary>
         public static ShortcutSet Current

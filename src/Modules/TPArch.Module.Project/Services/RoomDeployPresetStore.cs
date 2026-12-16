@@ -23,7 +23,7 @@ namespace TPArch.Module.Project.Services
     {
         public static readonly FileRoomDeployPresetStore Default = new FileRoomDeployPresetStore();
 
-        public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch", "RoomDeploy");
+        public static string Folder => TPArch.Core.Persistence.TpaFolder.DeployFolder;
 
         public static string LibraryFile => Path.Combine(Folder, "presets.json");
 

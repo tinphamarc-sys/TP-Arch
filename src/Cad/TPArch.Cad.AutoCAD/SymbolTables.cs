@@ -45,28 +45,60 @@ namespace TPArch.Cad.AutoCAD
                 return id;
             }
 
-            var layer = (LayerTableRecord)tr.GetObject(id, OpenMode.ForWrite);
+            // Chỉ mở ghi khi có thuộc tính khác thật (16/12: áp bộ tiêu chuẩn chung tự chạy trên bản vẽ khác — không sinh hàng loạt ObjectModified, mục 33).
+            var layer = (LayerTableRecord)tr.GetObject(id, OpenMode.ForRead);
             (byte R, byte G, byte B)? rgb = LayerStyles.ParseTrueColor(definition.TrueColor);
-            layer.Color = rgb.HasValue
+            Color color = rgb.HasValue
                 ? Color.FromRgb(rgb.Value.R, rgb.Value.G, rgb.Value.B)
                 : Color.FromColorIndex(ColorMethod.ByAci, definition.Color);
+            if (!SameColor(layer.Color, color))
+            {
+                Write(layer).Color = color;
+            }
+
             if (!existed || !string.IsNullOrWhiteSpace(definition.Linetype))
             {
-                layer.LinetypeObjectId = Linetype(tr, db, definition.Linetype);
+                ObjectId linetype = Linetype(tr, db, definition.Linetype);
+                if (layer.LinetypeObjectId != linetype)
+                {
+                    Write(layer).LinetypeObjectId = linetype;
+                }
             }
 
             if (!existed || definition.LineWeight != LayerStyles.DefaultLineWeight)
             {
-                layer.LineWeight = (LineWeight)LayerStyles.NearestLineWeight(definition.LineWeight);
+                var weight = (LineWeight)LayerStyles.NearestLineWeight(definition.LineWeight);
+                if (layer.LineWeight != weight)
+                {
+                    Write(layer).LineWeight = weight;
+                }
             }
 
             if (!existed || definition.Transparency > 0)
             {
-                layer.Transparency = new Transparency(LayerStyles.Alpha(definition.Transparency));
+                var transparency = new Transparency(LayerStyles.Alpha(definition.Transparency));
+                if (!layer.Transparency.Equals(transparency))
+                {
+                    Write(layer).Transparency = transparency;
+                }
             }
 
             return id;
         }
+
+        private static LayerTableRecord Write(LayerTableRecord layer)
+        {
+            if (!layer.IsWriteEnabled)
+            {
+                layer.UpgradeOpen();
+            }
+
+            return layer;
+        }
+
+        private static bool SameColor(Color a, Color b) =>
+            a.ColorMethod == b.ColorMethod
+            && (a.ColorMethod == ColorMethod.ByAci ? a.ColorIndex == b.ColorIndex : a.ColorValue.ToArgb() == b.ColorValue.ToArgb());
 
         /// <summary>Kiểu nét theo tên (nạp từ acadiso.lin / acad.lin theo MEASUREMENT nếu chưa có); rỗng / Continuous / không nạp được → Continuous.</summary>
         public static ObjectId Linetype(Transaction tr, Database db, string? name)

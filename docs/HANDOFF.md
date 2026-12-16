@@ -3,6 +3,18 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
+**Mới nhất (16/12): THƯ MỤC TP ARCH + TAB THIẾT LẬP + BỘ TIÊU CHUẨN CHUNG** (nhánh `claude/thu-muc-tp-arch`, nền main 4d32124; spec `settings/tp-arch-folder.md`, ADR-0031).
+Người dùng: "đổi tên nút bánh răng thành tên Thiết lập … đường dẫn chỉ cần chỉ tới tên folder thư mục tổng của TP Arch … lưu trên google drive hoặc copy qua máy khác … bấm
+icon lưu thì thông tin tab tiêu chuẩn lưu vào thư mục … thêm nút load"; hỏi 9 câu → thư mục `Documents\TP Arch` (Thư viện / Tiêu chuẩn / Mẫu / Thiết lập, tên có dấu), chép
+(không xóa) dữ liệu cũ, thư mục trống thì hỏi chép, MỘT bộ tiêu chuẩn chung cho mọi bản vẽ (không đọc `TPA_SETTINGS` trong bản vẽ nữa), 💾 ghi đè bộ đang dùng, 📂 thẻ danh
+sách bộ (dùng / lưu mới / đổi tên / xóa), bản vẽ khác theo bộ ở lần đầu tool vẽ trong đó, mọi thiết lập cá nhân theo thư mục. Làm: Core `TpaFolder` / `TpaFolderLayout` /
+`StandardsLibrary`; `SettingsService` đọc bộ chung (đệm, kiểm ngày sửa ≤ 2 s / lần); `DrawingSettingsStore` dấu `TPA_STANDARDS_STAMP`; lệnh `TPA_SETTINGS_LOAD` /
+`TPA_SETTINGS_SYNC` (bỏ `TPA_SETTINGS_RESET` — Gốc nạp vào nháp); `StandardsSyncWatcher` (chỉ sau lệnh TP-Arch đã đổi bản vẽ, `EditSync.SendFollowUp`); tab Thiết lập
+(Host `HomeView`): Thư mục trên, Phiên bản dưới; `SymbolTables.EnsureLayer` chỉ mở ghi layer khác thật; template / gói có nhóm ⚙ ghi vào bộ chung. Test xanh, build 2021 + 2025.
+**CHƯA thử trong AutoCAD** (AutoCAD của người dùng đang mở; chạy thử sẽ chép dữ liệu thật sang `Documents`): F 1826–1838. Lần đầu mở bản này tool CHÉP dữ liệu AppData sang
+`Documents\TP Arch`, bản cũ trong AppData giữ nguyên. Còn: Ctrl+Z sau Lưu / Nạp chỉ lùi bản vẽ; theme / chỗ palette theo thư mục mới sau khi mở lại AutoCAD; chép chưa có tiến
+trình; gói chia sẻ dự án vẫn mang `TPA_SETTINGS` (thừa).
+
 **Mới nhất (16/12): MẶT CẮT / TRIỂN KHAI CHUẨN ĐÚNG — SAI SỐ 4 MM, KHÓA THEO NỘI DUNG, NHƯỜNG DIM NGƯỜI DÙNG** (nhánh `claude/mat-cat-chuan`, nền main ced0ae5 = 0.4.6;
 spec `project/deploy-precision.md`, ADR-0030). Người dùng: "fix tool xử lí triệt để vấn đề tạo các mặt cắt … sai số dưới 3–4 mm coi như nét trùng … tường 200 chứ không phải
 199 … tool cứ vẽ đúng phần của mình … gộp dim thủ công thì tool ngầm nhớ không dim lại"; chốt P1 4 mm, P2 số tròn, P3 giữ mặt thẳng hàng, P4 chuẩn hóa lại, P5 A–D ("Không

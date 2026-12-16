@@ -10,13 +10,15 @@ using TPArch.Core.Abstractions;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Module.Settings.Services;
+using TPArch.Standards;
+using TPArch.UI.Feedback;
 using TPArch.UI.Mvvm;
 
 namespace TPArch.Module.Settings.ViewModels
 {
     /// <summary>
-    /// Tab "Cài đặt" (spec docs/specs/settings/settings-tab.md). Sửa trên BẢN NHÁP; nút Lưu chỉ gửi lệnh TPA_SETTINGS_SAVE —
-    /// lệnh mới ghi vào bản vẽ (có UNDO). ViewModel không gọi AutoCAD API (rule wpf-mvvm).
+    /// Tab "Tiêu chuẩn" (spec docs/specs/settings/settings-tab.md, tp-arch-folder.md). Sửa trên BẢN NHÁP; nút Lưu chỉ gửi lệnh TPA_SETTINGS_SAVE —
+    /// lệnh mới ghi bộ tiêu chuẩn chung (thư mục TP Arch) + áp lên bản vẽ (có UNDO); nút Nạp = danh sách bộ (<see cref="StandardsSetsViewModel"/>). ViewModel không gọi AutoCAD API (rule wpf-mvvm).
     /// </summary>
     public sealed class SettingsViewModel : ObservableObject
     {
@@ -25,6 +27,7 @@ namespace TPArch.Module.Settings.ViewModels
         private readonly IColorPicker _colorPicker;
         private readonly IHatchPicker _hatchPicker;
         private readonly Action<ProjectSettings> _stagePending;
+        private readonly IStandardsSets _sets;
 
         private ProjectSettings _loaded = new ProjectSettings();
         private bool _loading;
@@ -53,7 +56,8 @@ namespace TPArch.Module.Settings.ViewModels
             ICommandSender commands,
             IColorPicker colorPicker,
             IHatchPicker hatchPicker,
-            Action<ProjectSettings> stagePending)
+            Action<ProjectSettings> stagePending,
+            IStandardsSets sets)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
@@ -64,7 +68,9 @@ namespace TPArch.Module.Settings.ViewModels
             AddMaterialCommand = new RelayCommand(AddMaterial);
             RemoveMaterialCommand = new RelayCommand(RemoveMaterial, () => SelectedMaterial != null);
             SaveCommand = new RelayCommand(Save);
-            ResetCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.Reset));
+            ResetCommand = new RelayCommand(LoadDefaults);
+            _sets = sets ?? throw new ArgumentNullException(nameof(sets));
+            Sets = new StandardsSetsViewModel(sets, commands, StageDraft, () => IsDirty, Reload);
             UseLevelHeightCommand = new RelayCommand(() => ManualWallHeight = false);
             AssignLayerCommand = new RelayCommand(p => AssignLayer(p as LayerRowViewModel), p => p is LayerRowViewModel);
             PickLayerCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.LayerPick));
@@ -87,7 +93,15 @@ namespace TPArch.Module.Settings.ViewModels
                 OnPropertyChanged(nameof(MissingPatternsText));
             };
 
-            _service.Changed += (sender, args) => Reload();
+            _service.Changed += (sender, args) =>
+            {
+                if (IsDirty && _sets.DocumentSwitch)
+                {
+                    return; // bộ tiêu chuẩn là bộ CHUNG: chuyển bản vẽ không bỏ bản nháp đang sửa (ADR-0031)
+                }
+
+                Reload();
+            };
             Reload();
         }
 
@@ -405,13 +419,36 @@ namespace TPArch.Module.Settings.ViewModels
         /// <summary>Bỏ cao tường cố định → cao theo tầng.</summary>
         public ICommand UseLevelHeightCommand { get; }
 
-        /// <summary>Nạp lại từ bản vẽ đang mở (bỏ bản nháp).</summary>
+        /// <summary>Nút Nạp: danh sách bộ tiêu chuẩn trong thư mục TP Arch.</summary>
+        public StandardsSetsViewModel Sets { get; }
+
+        /// <summary>Nạp lại bộ tiêu chuẩn đang dùng (bỏ bản nháp).</summary>
         public void Reload()
+        {
+            Load(_service.GetCurrent());
+            IsDirty = false;
+            OnPropertyChanged(nameof(StatusText));
+            if (Sets.IsOpen)
+            {
+                Sets.Reload();
+            }
+        }
+
+        /// <summary>Gốc: tiêu chuẩn gốc của tool vào bản nháp (icon Lưu sáng) — chưa ghi gì; bấm Lưu mới ghi đè bộ đang dùng (spec tp-arch-folder.md).</summary>
+        private void LoadDefaults()
+        {
+            Load(_service.GetDefaults());
+            IsDirty = true;
+            OnPropertyChanged(nameof(StatusText));
+            Toasts.Info("Đã nạp tiêu chuẩn gốc — bấm Lưu để ghi");
+        }
+
+        private void Load(ProjectSettings source)
         {
             _loading = true;
             try
             {
-                _loaded = _service.GetCurrent();
+                _loaded = source;
                 _drawingHasSettings = _service.CurrentDrawingHasSettings;
 
                 _paperTextHeight = _loaded.PaperTextHeightMm;
@@ -446,7 +483,7 @@ namespace TPArch.Module.Settings.ViewModels
                     NamingRules.Add(new NamingRuleRowViewModel(r, MarkDirty));
                 }
 
-                Message = string.Empty;
+                Message = _sets.ReadError;
                 OnPropertyChanged(nameof(PaperTextHeightNote));
                 OnPropertyChanged(nameof(PaperTextHeight));
                 OnPropertyChanged(nameof(DimTextHeight));
@@ -461,9 +498,6 @@ namespace TPArch.Module.Settings.ViewModels
             {
                 _loading = false;
             }
-
-            IsDirty = false;
-            OnPropertyChanged(nameof(StatusText));
         }
 
         /// <summary>Gom bản nháp thành <see cref="ProjectSettings"/> (giữ các phần tab chưa hiển thị từ bản đã nạp).</summary>
@@ -489,17 +523,26 @@ namespace TPArch.Module.Settings.ViewModels
 
         private void Save()
         {
+            if (StageDraft())
+            {
+                _commands.Send(SettingsCommandNames.Save);
+            }
+        }
+
+        /// <summary>Kiểm hợp lệ + đặt bản nháp chờ lệnh Lưu (Lưu / Lưu thành bộ mới). Lỗi → dòng đỏ đầu tab, false.</summary>
+        private bool StageDraft()
+        {
             ProjectSettings settings = BuildSettings();
             IReadOnlyList<string> errors = SettingsValidator.Validate(settings);
             if (errors.Count > 0)
             {
                 Message = "Chưa lưu được:\n• " + string.Join("\n• ", errors);
-                return;
+                return false;
             }
 
             Message = string.Empty;
             _stagePending(settings);
-            _commands.Send(SettingsCommandNames.Save);
+            return true;
         }
 
         private bool Matches(params string[] values) =>

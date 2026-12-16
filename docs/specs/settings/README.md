@@ -1,6 +1,6 @@
 # Specs — tab Cài đặt (module Settings + hạ tầng TPArch.Standards)
 
-Ảnh mẫu: `docs/reference/sxcad-ui/05-cai-dat.png`. Quyết định lưu trữ: ADR-0005. Mặc định: `standards/*.json`.
+Ảnh mẫu: `docs/reference/sxcad-ui/05-cai-dat.png`. Quyết định lưu trữ: ADR-0005 → từ 16/12 ADR-0031 (bộ tiêu chuẩn chung trong thư mục TP Arch, không lưu trong bản vẽ). Mặc định: `standards/*.json`.
 
 | Spec (Đã duyệt) | Giai đoạn | Nội dung |
 | --- | --- | --- |
@@ -8,6 +8,7 @@
 | [settings-tab.md](settings-tab.md) | P1 | Giao diện 4 nhóm: Tỷ lệ; bảng Vật liệu (bấm ô Ký hiệu để gõ, bấm ô Hatch → hộp chọn mẫu hatch AutoCAD) + Thêm / Xóa dòng; bảng Loại cửa + Thêm / Xóa; Chiều cao tường (tự tính / nhập tay); bảng Layer & màu (bấm ô màu → hộp chọn màu AutoCAD) |
 | [naming-rules.md](naming-rules.md) | P1 | Quy tắc đặt tên do người dùng thiết lập, theo từng loại đối tượng (tường, cửa, cấu kiện): tiền tố, số bắt đầu, cách nhóm (cùng kích thước chung tên / mỗi cái một tên), thứ tự đánh số (vị trí / kích thước / thứ tự chọn), định dạng số trong nhóm (`{ten}.{n}`), giữ tên đã khóa |
 | [settings-apply.md](settings-apply.md) | P1 | Tạo layer theo cài đặt; "áp dụng lại" cho đối tượng đã vẽ khi đổi layer / màu / hatch |
+| [tp-arch-folder.md](tp-arch-folder.md) | 16/12 | Thư mục TP Arch (cây Thư viện / Tiêu chuẩn / Mẫu / Thiết lập, đổi ở tab Thiết lập, chép dữ liệu cũ) + bộ tiêu chuẩn CHUNG (Lưu / Nạp / Lưu thành bộ mới, bản vẽ khác tự theo) — ADR-0031 |
 
 ## Giá trị mẫu từ palette gốc
 

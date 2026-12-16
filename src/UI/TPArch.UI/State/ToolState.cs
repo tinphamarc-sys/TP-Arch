@@ -15,8 +15,11 @@ namespace TPArch.UI.State
         private static readonly object Gate = new object();
         private static UserState? _current;
 
+        // Đổi thư mục TP Arch (tab Thiết lập) → đọc lại state.json của thư mục mới ở lần hỏi sau (ADR-0031).
+        static ToolState() => TPArch.Core.Persistence.TpaFolder.Changed += () => { lock (Gate) { _current = null; } };
+
         public static string FilePath =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch", "state.json");
+            TPArch.Core.Persistence.TpaFolder.SettingsFile("state.json");
 
         private static UserState Current
         {

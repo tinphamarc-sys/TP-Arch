@@ -32,7 +32,7 @@ namespace TPArch.UI.Shell
         public static ShellPreferences Current { get; } = Load();
 
         public static string FilePath =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch", "ui.json");
+            TPArch.Core.Persistence.TpaFolder.SettingsFile("ui.json");
 
         public static ShellPreferences Load()
         {

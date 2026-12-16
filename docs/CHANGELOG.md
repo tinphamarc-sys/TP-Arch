@@ -5,7 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
-
+- Tab bánh răng đổi tên **Thiết lập**: chọn **thư mục TP Arch** chứa mọi thư viện (cửa, ký hiệu, nội thất, hatch), mẫu (lưới, cao độ, dự án, triển khai), bộ tiêu chuẩn và thiết lập cá nhân (phím tắt, lựa chọn lần trước). Lần đầu tool tự tạo `Documents\TP Arch` và chép dữ liệu cũ sang; để thư mục này trên Google Drive hoặc copy sang máy khác, chọn lại ở tab Thiết lập là có đủ.
+- ⚙ Tiêu chuẩn giờ là MỘT bộ chung cho mọi bản vẽ: Lưu ghi vào thư mục TP Arch; nút **Nạp** (cạnh Lưu) mở danh sách bộ đã lưu — bấm để dùng, lưu thành bộ mới, đổi tên, xóa. Bản vẽ khác tự theo bộ mới ở lần đầu bạn vẽ / sửa bằng tool trong đó.
 - Nhanh hơn trên bản vẽ có nhiều bộ triển khai phòng: sau mỗi lệnh, bấm ⟳, bấm ký hiệu, Áp trần — tool không còn đọc lại cả bản vẽ cho từng bộ (file 12 bộ: bước xét từ ~1 giây còn ~0,2 giây).
 - Sửa lỗi: bảng thống kê tường / cửa / phòng không tạo được trên bản vẽ mới; "Tường từ nét đối tác" lỗi cả lệnh khi hatch tường chồng lệch; lỗi ghi log khi đóng AutoCAD, khi chọn tường có cửa sát mép, khi xóa đối tượng cạnh bộ triển khai.
 - Lệnh mới `TPA_PERF` (gõ tay): đo tốc độ bộ triển khai trên bản vẽ đang mở — gửi kèm file log khi thấy chậm.

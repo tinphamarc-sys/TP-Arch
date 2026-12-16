@@ -11,14 +11,13 @@ using TPArch.UI.State;
 namespace TPArch.Module.Walls.Services
 {
     /// <summary>
-    /// Thư viện cửa TP_Doors (spec walls/door-folder-library.md): thư mục người dùng chọn (mặc định <c>Documents\TP_Doors</c>, nhớ trên máy) gồm 4 phần
+    /// Thư viện cửa TP_Doors (spec walls/door-folder-library.md): <c>TP Arch\Thư viện\Cửa</c> (ADR-0031 — theo thư mục TP Arch ở tab Thiết lập; trước 16/12 người dùng chọn riêng, mặc định <c>Documents\TP_Doors</c>) gồm 4 phần
     /// <c>1 Mat bang / 2 Mat dung / 3 Mat cat / 4 Bo cua</c> → nhóm (thư mục con) → mỗi mẫu một file .dwg (<see cref="DoorLibraryDwg"/>). Đọc thư mục nhờ bộ nhớ đệm
     /// <c>%AppData%\TPArch\door-library-cache.json</c> — chỉ mở .dwg mới / đổi. Giữ API cũ (<see cref="Load"/> / <see cref="Save"/> = các Bộ cửa) cho mọi chỗ đang dùng
     /// thư viện model (Thay cửa, Cập nhật cửa, Tạo model từ nét vẽ, gắn block). Lần đầu tự chuyển thư viện cũ <c>%AppData%\TPArch\DoorLibrary</c> vào <c>4 Bo cua</c>.
     /// </summary>
     internal sealed class DoorLibraryStore
     {
-        public const string RootKey = "walls.doorLibrary.root";
         private const string MigratedKey = "walls.doorLibrary.migrated";
         private const string LegacyFileName = "door-library.json";
         private static readonly TimeSpan Fresh = TimeSpan.FromSeconds(3);
@@ -28,40 +27,26 @@ namespace TPArch.Module.Walls.Services
         private DoorLibraryScan? _scan;
         private DateTime _scanAt;
         private DoorLibraryCache? _cache;
-        private string? _root;
 
         public DoorLibraryStore()
         {
             string appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch");
             _legacyFolder = Path.Combine(appData, "DoorLibrary");
             _cacheFile = Path.Combine(appData, "door-library-cache.json");
+            TpaFolder.Changed += () => { Invalidate(); Saved?.Invoke(this, EventArgs.Empty); }; // đổi thư mục TP Arch → danh sách đọc lại
         }
 
         /// <summary>Sửa đổi gần nhất được lưu (bảng / panel tự nạp lại danh sách).</summary>
         public event EventHandler? Saved;
 
-        public static string DefaultRoot =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), DoorFolderLibrary.RootName);
-
-        /// <summary>Thư mục TP_Doors đang dùng (nhớ trên máy — ToolState <c>walls.doorLibrary.root</c>).</summary>
-        public string Root => _root ??= RootFromState();
+        /// <summary>Thư mục thư viện cửa đang dùng: <c>TP Arch\Thư viện\Cửa</c>.</summary>
+        public string Root => TpaFolder.DoorsFolder;
 
         /// <summary>Giữ tên cũ cho chỗ đang dùng.</summary>
         public string Folder => Root;
 
         /// <summary>File block tự vẽ kiểu cũ của model (<c>TP_Doors\_Block</c>).</summary>
         public string BlockFile(string blockName) => Path.Combine(Root, DoorFolderLibrary.BlockFolder, SafeFileName(blockName) + ".dwg");
-
-        /// <summary>Đổi thư mục thư viện (vd. thư mục Google Drive) — tạo 4 phần + 3 nhóm nếu thư mục mới chưa có.</summary>
-        public void SetRoot(string root)
-        {
-            string full = Path.GetFullPath(root);
-            ToolState.SetString(RootKey, full);
-            _root = full;
-            Invalidate();
-            EnsureStructure(full);
-            Saved?.Invoke(this, EventArgs.Empty);
-        }
 
         /// <summary>Đọc lại thư mục ở lần hỏi sau (file đổi bên ngoài / vừa ghi).</summary>
         public void Invalidate() => _scan = null;
@@ -414,12 +399,6 @@ namespace TPArch.Module.Walls.Services
             }
 
             return copy;
-        }
-
-        private string RootFromState()
-        {
-            string saved = ToolState.GetString(RootKey);
-            return saved.Length > 0 ? saved : DefaultRoot;
         }
 
         /// <summary>Lần đầu: tạo 4 phần + 3 nhóm mặc định; chuyển thư viện cũ (một lần trên máy). Thư mục phần đã có thì không tạo lại nhóm (người dùng đã xóa).</summary>
