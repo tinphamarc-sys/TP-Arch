@@ -5,9 +5,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Abstractions;
-using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
-using TPArch.Module.Settings.Services;
 using TPArch.Standards;
 using TPArch.UI.Feedback;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
@@ -17,13 +15,14 @@ using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 namespace TPArch.Module.Settings.Commands
 {
     /// <summary>
-    /// Lệnh bộ tiêu chuẩn chung (spec docs/specs/settings/tp-arch-folder.md, ADR-0031): Lưu (ghi bộ + áp lên bản vẽ đang mở), Nạp (đổi bộ đang dùng + áp), Đồng bộ (tự chạy:
-    /// bản vẽ chưa theo bộ chung → áp layer + chữ dim). Áp = một giao dịch = một bước UNDO.
+    /// Lệnh bộ chuẩn (spec docs/specs/settings/tp-arch-folder.md, ADR-0031; người dùng chốt 17/12): Lưu / Nạp chỉ ghi file trong thư mục TP Arch — KHÔNG đụng bản vẽ;
+    /// bản vẽ chỉ đổi khi bấm Áp chuẩn (<see cref="Apply"/>: áp bộ chuẩn ĐÃ LƯU, một giao dịch = một bước UNDO).
     /// </summary>
     public sealed class SettingsCommands
     {
         private const string ToastGroup = "settings";
 
+        /// <summary>Bộ chuẩn › Lưu / Lưu mới: ghi bản nháp của tab (gõ lệnh tay → bộ chuẩn đang dùng). Từ hộp hỏi "Lưu và áp chuẩn" → áp luôn lên bản vẽ.</summary>
         [CommandMethod(SettingsCommandNames.Save)]
         public void Save()
         {
@@ -35,9 +34,10 @@ namespace TPArch.Module.Settings.Commands
             }
 
             Editor ed = doc.Editor;
+            bool applyAfter = service.ApplyAfterSave;
+            service.ApplyAfterSave = false;
             try
             {
-                // Không có bản nháp (gõ lệnh tay) → lưu tiêu chuẩn đang dùng.
                 ProjectSettings settings = service.Pending ?? service.GetCurrent();
                 IReadOnlyList<string> errors = SettingsValidator.Validate(settings);
                 if (errors.Count > 0)
@@ -51,18 +51,25 @@ namespace TPArch.Module.Settings.Commands
                     return;
                 }
 
-                ProjectSettings before = service.GetCurrent();
                 string name = service.Save(settings, service.PendingSaveAs);
                 service.Pending = null;
                 service.PendingSaveAs = null;
-                ApplyAndRedraw(doc, service, before, settings, "Đã lưu bộ \"" + name + "\"");
+                service.RaiseChanged();
+                if (applyAfter)
+                {
+                    ApplyToDrawing(doc, service, "Đã lưu và áp bộ chuẩn \"" + name + "\"");
+                    return;
+                }
+
+                Toasts.Success("Đã lưu bộ chuẩn \"" + name + "\"", ToastGroup);
+                ed.WriteMessage("\nTP-Arch: đã lưu bộ chuẩn \"" + name + "\".");
             }
             catch (System.Exception ex) when (ex is System.IO.IOException || ex is System.UnauthorizedAccessException || ex is System.ArgumentException)
             {
                 service.PendingSaveAs = null;
-                SettingsRuntime.Logger?.Warn("Không ghi được bộ tiêu chuẩn: " + ex.Message);
+                SettingsRuntime.Logger?.Warn("Không ghi được bộ chuẩn: " + ex.Message);
                 Toasts.Error("Không ghi được vào thư mục TP Arch — " + ex.Message, ToastGroup);
-                ed.WriteMessage($"\nTP-Arch: không ghi được bộ tiêu chuẩn — {ex.Message}");
+                ed.WriteMessage($"\nTP-Arch: không ghi được bộ chuẩn — {ex.Message}");
             }
             catch (System.Exception ex)
             {
@@ -72,7 +79,7 @@ namespace TPArch.Module.Settings.Commands
             }
         }
 
-        /// <summary>Dùng bộ khác: bấm một bộ trong danh sách Nạp (tên chờ ở <see cref="SettingsService.PendingLoad"/>); gõ lệnh tay → hỏi tên.</summary>
+        /// <summary>Bộ chuẩn › bấm một bộ chuẩn (tên chờ ở <see cref="SettingsService.PendingLoad"/>); gõ lệnh tay → hỏi tên. Chỉ đổi bộ chuẩn đang dùng, không đụng bản vẽ.</summary>
         [CommandMethod(SettingsCommandNames.Load)]
         public void Load()
         {
@@ -93,12 +100,12 @@ namespace TPArch.Module.Settings.Commands
                     IReadOnlyList<string> names = service.SetNames();
                     if (names.Count == 0)
                     {
-                        ed.WriteMessage("\nTP-Arch: thư mục TP Arch chưa có bộ tiêu chuẩn nào — bấm Lưu trên tab Tiêu chuẩn để tạo.");
+                        ed.WriteMessage("\nTP-Arch: thư mục TP Arch chưa có bộ chuẩn nào — Bộ chuẩn › Lưu trên tab Tiêu chuẩn để tạo.");
                         return;
                     }
 
-                    ed.WriteMessage("\nTP-Arch: các bộ tiêu chuẩn: " + string.Join(" · ", names));
-                    PromptResult typed = ed.GetString(new PromptStringOptions("\nTên bộ tiêu chuẩn: ") { AllowSpaces = true });
+                    ed.WriteMessage("\nTP-Arch: các bộ chuẩn: " + string.Join(" · ", names));
+                    PromptResult typed = ed.GetString(new PromptStringOptions("\nTên bộ chuẩn: ") { AllowSpaces = true });
                     if (typed.Status != PromptStatus.OK || string.IsNullOrWhiteSpace(typed.StringResult))
                     {
                         return;
@@ -107,30 +114,29 @@ namespace TPArch.Module.Settings.Commands
                     name = typed.StringResult.Trim();
                 }
 
-                ProjectSettings before = service.GetCurrent();
-                ProjectSettings settings = service.Use(name!);
+                service.Use(name!);
                 service.Pending = null;
-                ApplyAndRedraw(doc, service, before, settings, "Đang dùng bộ \"" + (service.ActiveName ?? name) + "\"");
+                service.RaiseChanged();
+                string active = service.ActiveName ?? name!;
+                Toasts.Success("Đang dùng bộ chuẩn \"" + active + "\" — bấm Áp chuẩn để đổi bản vẽ", ToastGroup);
+                ed.WriteMessage("\nTP-Arch: đang dùng bộ chuẩn \"" + active + "\".");
             }
             catch (System.Exception ex) when (ex is System.IO.InvalidDataException || ex is System.ArgumentException || ex is System.IO.IOException
                 || ex is System.UnauthorizedAccessException)
             {
                 Toasts.Error(ex.Message, ToastGroup);
-                ed.WriteMessage($"\nTP-Arch: không nạp được bộ tiêu chuẩn — {ex.Message}");
+                ed.WriteMessage($"\nTP-Arch: không nạp được bộ chuẩn — {ex.Message}");
             }
             catch (System.Exception ex)
             {
-                SettingsRuntime.Logger?.Error("Lỗi khi nạp bộ tiêu chuẩn.", ex);
-                ed.WriteMessage($"\nTP-Arch: lỗi khi nạp bộ tiêu chuẩn — {ex.Message}");
+                SettingsRuntime.Logger?.Error("Lỗi khi nạp bộ chuẩn.", ex);
+                ed.WriteMessage($"\nTP-Arch: lỗi khi nạp bộ chuẩn — {ex.Message}");
             }
         }
 
-        /// <summary>
-        /// Tự chạy (<see cref="StandardsSyncWatcher"/>, theo sau lệnh TP-Arch vừa xong — Ctrl+Z lùi chung): bản vẽ chưa theo bộ chung → áp layer + chữ dim + ghi dấu. Không vẽ lại
-        /// đối tượng (mục 33 — người dùng bấm ⟳ khi cần).
-        /// </summary>
-        [CommandMethod(SettingsCommandNames.Sync, CommandFlags.UsePickSet | CommandFlags.Redraw | CommandFlags.NoHistory)]
-        public void Sync()
+        /// <summary>Nút Áp chuẩn: bộ chuẩn ĐÃ LƯU → bản vẽ đang mở (layer, chữ dim, dấu bộ chuẩn). Bản nháp chưa lưu không áp — tab hỏi trước (Lưu và áp chuẩn / Áp bản đã lưu / Hủy).</summary>
+        [CommandMethod(SettingsCommandNames.Apply)]
+        public void Apply()
         {
             Document? doc = AcApp.DocumentManager.MdiActiveDocument;
             SettingsService? service = SettingsRuntime.Service;
@@ -141,50 +147,34 @@ namespace TPArch.Module.Settings.Commands
 
             try
             {
-                string? stamp = service.CurrentStamp;
-                if (stamp is null)
-                {
-                    return;
-                }
-
-                ProjectSettings settings = service.GetCurrent();
-                bool applied = doc.Database.Run(tr =>
-                {
-                    if (DrawingSettingsStore.ReadStamp(tr, doc.Database) == stamp)
-                    {
-                        return false;
-                    }
-
-                    DrawingSettingsStore.Apply(tr, doc.Database, settings, stamp);
-                    return true;
-                });
-                StandardsSyncWatcher.MarkApplied(doc.Database, stamp);
-                if (applied)
-                {
-                    Toasts.Info("Bản vẽ đã theo bộ \"" + service.ActiveName + "\" (layer, chữ dim)", ToastGroup);
-                }
+                string done = service.ActiveName is null ? "Đã áp tiêu chuẩn gốc" : "Đã áp bộ chuẩn \"" + service.ActiveName + "\"";
+                ApplyToDrawing(doc, service, done);
             }
             catch (System.Exception ex)
             {
-                StandardsSyncWatcher.MarkApplied(doc.Database, service.CurrentStamp); // không gửi lại mỗi lệnh — lỗi ghi log một lần cho bộ này
-                SettingsRuntime.Logger?.Error("Lỗi khi đồng bộ tiêu chuẩn vào bản vẽ.", ex);
+                SettingsRuntime.Logger?.Error("Lỗi khi áp tiêu chuẩn vào bản vẽ.", ex);
+                Toasts.Error("Chưa áp chuẩn được — " + ex.Message, ToastGroup);
+                doc.Editor.WriteMessage($"\nTP-Arch: lỗi khi áp tiêu chuẩn — {ex.Message}");
             }
         }
 
-        /// <summary>Áp <paramref name="settings"/> lên bản vẽ đang mở; đổi thật (vật liệu / hatch / tỷ lệ / layer…) → vẽ lại đối tượng đã có (người dùng 02/11).</summary>
-        private static void ApplyAndRedraw(Document doc, SettingsService service, ProjectSettings before, ProjectSettings settings, string done)
+        /// <summary>
+        /// Áp bộ chuẩn đang dùng (đã lưu) lên bản vẽ: layer + chữ dim + ghi dấu, một giao dịch. Bản vẽ trước đó theo bộ chuẩn / nội dung khác (dấu khác, kể cả bản vẽ cũ chưa có dấu)
+        /// → vẽ lại đối tượng đã có (người dùng 02/11); dấu trùng → chỉ đặt lại layer / chữ dim (nhanh, mục 33).
+        /// </summary>
+        private static void ApplyToDrawing(Document doc, SettingsService service, string done)
         {
             Editor ed = doc.Editor;
+            ProjectSettings settings = service.GetCurrent();
             string? stamp = service.CurrentStamp;
-            bool changed = !string.Equals(JsonCodec.Serialize(before), JsonCodec.Serialize(settings), System.StringComparison.Ordinal);
-            doc.Database.Run(tr => DrawingSettingsStore.Apply(tr, doc.Database, settings, stamp));
-            if (stamp != null)
+            bool outdated = doc.Database.Run(tr =>
             {
-                StandardsSyncWatcher.MarkApplied(doc.Database, stamp);
-            }
+                string? old = DrawingSettingsStore.ReadStamp(tr, doc.Database);
+                DrawingSettingsStore.Apply(tr, doc.Database, settings, stamp);
+                return stamp != null && !string.Equals(old, stamp, System.StringComparison.Ordinal);
+            });
 
-            service.RaiseChanged();
-            if (!changed)
+            if (!outdated)
             {
                 Toasts.Success(done, ToastGroup);
                 ed.WriteMessage("\nTP-Arch: " + done + ".");

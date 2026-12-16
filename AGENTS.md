@@ -138,7 +138,7 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    trong một thư mục người dùng chọn ở tab Thiết lập (mặc định `Documents\TP Arch`; copy / Google Drive sang máy khác là mang theo hết). Kho mới lấy đường dẫn qua Core
    `TpaFolder` (`SettingsFile(...)`, `DoorsFolder`, `StandardsFolder`…, nhánh mới → thêm vào `TpaFolderLayout`) — KHÔNG tự ghép `%AppData%` (chỉ còn `root.txt` + bộ nhớ
    đệm riêng máy). ⚙ Tiêu chuẩn là MỘT bộ chung cho mọi bản vẽ (`Tiêu chuẩn\<tên>.json`, không đọc NOD `TPA_SETTINGS`); đổi tiêu chuẩn = ghi bộ chung qua lệnh
-   (`TPA_SETTINGS_SAVE` / `ISettingsService.SaveShared`), bản vẽ khác tự theo bằng `TPA_SETTINGS_SYNC`.
+   (`TPA_SETTINGS_SAVE` / `ISettingsService.SaveShared`) — KHÔNG đụng bản vẽ; bản vẽ chỉ theo bộ chung khi người dùng bấm **Áp chuẩn** (`TPA_SETTINGS_APPLY`, chốt 17/12).
 
 **Quy chuẩn UI v2** (người dùng chốt 06/11 sau khi xem demo — ADR-0017, chi tiết + checklist BẮT BUỘC đọc: `docs/specs/ui/design-system.md`):
 

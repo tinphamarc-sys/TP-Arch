@@ -11,7 +11,7 @@ namespace TPArch.Standards
     /// </summary>
     public static class DrawingSettingsStore
     {
-        /// <summary>NOD: dấu bộ tiêu chuẩn đã áp lên bản vẽ (tên + dấu nội dung) — khác bộ chung → TPA_SETTINGS_SYNC áp lại.</summary>
+        /// <summary>NOD: dấu bộ tiêu chuẩn đã áp lên bản vẽ (tên + dấu nội dung) — khác bộ đang dùng → nút Áp chuẩn vẽ lại đối tượng (ADR-0031).</summary>
         public const string StampKey = "TPA_STANDARDS_STAMP";
 
         private const string StampType = "tpa.standards.stamp";

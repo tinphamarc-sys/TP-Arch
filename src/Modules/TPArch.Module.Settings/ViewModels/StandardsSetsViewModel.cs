@@ -63,9 +63,9 @@ namespace TPArch.Module.Settings.ViewModels
     }
 
     /// <summary>
-    /// Nút Nạp (cạnh Lưu) trên tab Tiêu chuẩn — spec settings/tp-arch-folder.md câu 6: danh sách bộ trong <c>TP Arch\Tiêu chuẩn</c> (theo tên, ● bộ đang dùng); bấm bộ = lệnh
-    /// TPA_SETTINGS_LOAD; ô "Lưu thành bộ mới" chép bản nháp đang có thành bộ mới (lệnh TPA_SETTINGS_SAVE); đổi tên / xóa là thao tác file (không đụng bản vẽ).
-    /// Không hiện tên bộ trên tab chính (người dùng chốt).
+    /// Nút Bộ chuẩn (ngoài cùng đầu tab Tiêu chuẩn — người dùng chốt 17/12: gộp Lưu / Nạp / Gốc vào một nút vì ít dùng) — spec settings/tp-arch-folder.md câu 6: thẻ mở ngay
+    /// trên tab gồm Lưu (ghi đè bộ đang dùng, lệnh TPA_SETTINGS_SAVE) · Gốc (tiêu chuẩn gốc vào bản nháp) · danh sách bộ trong <c>TP Arch\Tiêu chuẩn</c> (bấm = lệnh
+    /// TPA_SETTINGS_LOAD) · ô "Lưu mới". Đổi tên / xóa là thao tác file. Không thao tác nào ở đây đụng bản vẽ — bản vẽ đổi khi bấm Áp chuẩn.
     /// </summary>
     public sealed class StandardsSetsViewModel : ObservableObject
     {
@@ -74,6 +74,7 @@ namespace TPArch.Module.Settings.ViewModels
         private readonly Func<bool> _stageDraft;
         private readonly Func<bool> _isDirty;
         private readonly Action _discard;
+        private readonly Action _loadDefaults;
         private bool _isOpen;
         private string _newName = string.Empty;
         private string _error = string.Empty;
@@ -81,15 +82,23 @@ namespace TPArch.Module.Settings.ViewModels
         /// <param name="stageDraft">Kiểm hợp lệ + đặt bản nháp của tab chờ lệnh Lưu; false = bản nháp lỗi (tab tự báo).</param>
         /// <param name="isDirty">Tab đang có thay đổi chưa lưu.</param>
         /// <param name="discard">Bỏ bản nháp, nạp lại bộ đang dùng.</param>
-        internal StandardsSetsViewModel(IStandardsSets sets, ICommandSender commands, Func<bool> stageDraft, Func<bool> isDirty, Action discard)
+        /// <param name="loadDefaults">Tiêu chuẩn gốc của tool vào bản nháp (chưa ghi gì).</param>
+        internal StandardsSetsViewModel(IStandardsSets sets, ICommandSender commands, Func<bool> stageDraft, Func<bool> isDirty, Action discard, Action loadDefaults)
         {
             _sets = sets ?? throw new ArgumentNullException(nameof(sets));
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _stageDraft = stageDraft ?? throw new ArgumentNullException(nameof(stageDraft));
             _isDirty = isDirty ?? throw new ArgumentNullException(nameof(isDirty));
             _discard = discard ?? throw new ArgumentNullException(nameof(discard));
+            _loadDefaults = loadDefaults ?? throw new ArgumentNullException(nameof(loadDefaults));
             ToggleCommand = new RelayCommand(() => IsOpen = !IsOpen);
             SaveAsCommand = new RelayCommand(SaveAs, () => NewName.Trim().Length > 0);
+            SaveCommand = new RelayCommand(Save, () => _isDirty() || _sets.ActiveName is null); // chưa có bộ nào → Lưu tạo bộ đầu tiên
+            DefaultsCommand = new RelayCommand(() =>
+            {
+                IsOpen = false;
+                _loadDefaults();
+            });
         }
 
         public ObservableCollection<StandardsSetRow> Rows { get; } = new ObservableCollection<StandardsSetRow>();
@@ -136,6 +145,14 @@ namespace TPArch.Module.Settings.ViewModels
 
         public ICommand SaveAsCommand { get; }
 
+        /// <summary>Lưu: ghi đè bộ đang dùng bằng bản nháp (bấm được khi có thay đổi chưa lưu).</summary>
+        public ICommand SaveCommand { get; }
+
+        /// <summary>Gốc: tiêu chuẩn gốc của tool vào bản nháp.</summary>
+        public ICommand DefaultsCommand { get; }
+
+        public string SaveTip => _sets.ActiveName is null ? "Lưu thành bộ \"Tiêu chuẩn chung\"" : $"Ghi đè bộ \"{_sets.ActiveName}\"";
+
         public void Reload()
         {
             Rows.Clear();
@@ -146,6 +163,8 @@ namespace TPArch.Module.Settings.ViewModels
             }
 
             OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(SaveTip));
+            RelayCommand.RaiseCanExecuteChanged();
         }
 
         internal void Use(StandardsSetRow row)
@@ -225,6 +244,19 @@ namespace TPArch.Module.Settings.ViewModels
             }
         }
 
+        private void Save()
+        {
+            if (!_stageDraft())
+            {
+                return;
+            }
+
+            IsOpen = false;
+            _sets.PendingSaveAs = null;
+            _sets.ApplyAfterSave = false;
+            _commands.Send(SettingsCommandNames.Save);
+        }
+
         private void SaveAs()
         {
             string name = NewName.Trim();
@@ -235,6 +267,7 @@ namespace TPArch.Module.Settings.ViewModels
 
             IsOpen = false;
             _sets.PendingSaveAs = name;
+            _sets.ApplyAfterSave = false;
             _commands.Send(SettingsCommandNames.Save);
         }
     }

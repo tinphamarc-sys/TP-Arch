@@ -17,8 +17,9 @@ using TPArch.UI.Mvvm;
 namespace TPArch.Module.Settings.ViewModels
 {
     /// <summary>
-    /// Tab "Tiêu chuẩn" (spec docs/specs/settings/settings-tab.md, tp-arch-folder.md). Sửa trên BẢN NHÁP; nút Lưu chỉ gửi lệnh TPA_SETTINGS_SAVE —
-    /// lệnh mới ghi bộ tiêu chuẩn chung (thư mục TP Arch) + áp lên bản vẽ (có UNDO); nút Nạp = danh sách bộ (<see cref="StandardsSetsViewModel"/>). ViewModel không gọi AutoCAD API (rule wpf-mvvm).
+    /// Tab "Tiêu chuẩn" (spec docs/specs/settings/settings-tab.md, tp-arch-folder.md). Sửa trên BẢN NHÁP. Đầu tab hai nút (người dùng chốt 17/12): Áp chuẩn (lệnh
+    /// TPA_SETTINGS_APPLY — bộ đã lưu → bản vẽ; còn bản nháp thì hỏi trước) và Bộ chuẩn (<see cref="StandardsSetsViewModel"/>: Lưu / Gốc / các bộ / Lưu mới — chỉ ghi file,
+    /// không đụng bản vẽ). ViewModel không gọi AutoCAD API (rule wpf-mvvm).
     /// </summary>
     public sealed class SettingsViewModel : ObservableObject
     {
@@ -32,6 +33,7 @@ namespace TPArch.Module.Settings.ViewModels
         private ProjectSettings _loaded = new ProjectSettings();
         private bool _loading;
         private bool _isDirty;
+        private bool _askApply;
         private bool _drawingHasSettings;
         private string _message = string.Empty;
 
@@ -67,10 +69,16 @@ namespace TPArch.Module.Settings.ViewModels
 
             AddMaterialCommand = new RelayCommand(AddMaterial);
             RemoveMaterialCommand = new RelayCommand(RemoveMaterial, () => SelectedMaterial != null);
-            SaveCommand = new RelayCommand(Save);
-            ResetCommand = new RelayCommand(LoadDefaults);
+            ApplyCommand = new RelayCommand(Apply);
+            SaveAndApplyCommand = new RelayCommand(SaveAndApply);
+            ApplySavedCommand = new RelayCommand(() =>
+            {
+                AskApply = false;
+                _commands.Send(SettingsCommandNames.Apply); // bản nháp giữ nguyên trên tab
+            });
+            CancelApplyCommand = new RelayCommand(() => AskApply = false);
             _sets = sets ?? throw new ArgumentNullException(nameof(sets));
-            Sets = new StandardsSetsViewModel(sets, commands, StageDraft, () => IsDirty, Reload);
+            Sets = new StandardsSetsViewModel(sets, commands, StageDraft, () => IsDirty, Reload, LoadDefaults);
             UseLevelHeightCommand = new RelayCommand(() => ManualWallHeight = false);
             AssignLayerCommand = new RelayCommand(p => AssignLayer(p as LayerRowViewModel), p => p is LayerRowViewModel);
             PickLayerCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.LayerPick));
@@ -391,6 +399,7 @@ namespace TPArch.Module.Settings.ViewModels
                 if (SetProperty(ref _isDirty, value))
                 {
                     OnPropertyChanged(nameof(StatusText));
+                    RelayCommand.RaiseCanExecuteChanged(); // Bộ chuẩn › Lưu chỉ bấm được khi có thay đổi
                 }
             }
         }
@@ -412,14 +421,28 @@ namespace TPArch.Module.Settings.ViewModels
 
         public ICommand RemoveMaterialCommand { get; }
 
-        public ICommand SaveCommand { get; }
+        /// <summary>Nút Áp chuẩn (đầu tab): bộ chuẩn đã lưu → bản vẽ đang mở.</summary>
+        public ICommand ApplyCommand { get; }
 
-        public ICommand ResetCommand { get; }
+        /// <summary>Hộp hỏi khi Áp chuẩn lúc còn thay đổi chưa lưu: Lưu rồi áp.</summary>
+        public ICommand SaveAndApplyCommand { get; }
+
+        /// <summary>Hộp hỏi: áp bộ đã lưu, giữ bản nháp trên tab.</summary>
+        public ICommand ApplySavedCommand { get; }
+
+        public ICommand CancelApplyCommand { get; }
+
+        /// <summary>Đang hiện hộp hỏi của nút Áp chuẩn (thẻ đầu tab).</summary>
+        public bool AskApply
+        {
+            get => _askApply;
+            private set => SetProperty(ref _askApply, value);
+        }
 
         /// <summary>Bỏ cao tường cố định → cao theo tầng.</summary>
         public ICommand UseLevelHeightCommand { get; }
 
-        /// <summary>Nút Nạp: danh sách bộ tiêu chuẩn trong thư mục TP Arch.</summary>
+        /// <summary>Nút Bộ chuẩn: Lưu · Gốc · danh sách bộ chuẩn trong thư mục TP Arch · Lưu mới.</summary>
         public StandardsSetsViewModel Sets { get; }
 
         /// <summary>Nạp lại bộ tiêu chuẩn đang dùng (bỏ bản nháp).</summary>
@@ -427,6 +450,7 @@ namespace TPArch.Module.Settings.ViewModels
         {
             Load(_service.GetCurrent());
             IsDirty = false;
+            AskApply = false;
             OnPropertyChanged(nameof(StatusText));
             if (Sets.IsOpen)
             {
@@ -434,13 +458,13 @@ namespace TPArch.Module.Settings.ViewModels
             }
         }
 
-        /// <summary>Gốc: tiêu chuẩn gốc của tool vào bản nháp (icon Lưu sáng) — chưa ghi gì; bấm Lưu mới ghi đè bộ đang dùng (spec tp-arch-folder.md).</summary>
+        /// <summary>Bộ chuẩn › Gốc: tiêu chuẩn gốc của tool vào bản nháp (icon Bộ chuẩn sáng) — chưa ghi gì; Bộ chuẩn › Lưu mới ghi đè bộ đang dùng (spec tp-arch-folder.md).</summary>
         private void LoadDefaults()
         {
             Load(_service.GetDefaults());
             IsDirty = true;
             OnPropertyChanged(nameof(StatusText));
-            Toasts.Info("Đã nạp tiêu chuẩn gốc — bấm Lưu để ghi");
+            Toasts.Info("Đã nạp tiêu chuẩn gốc — Bộ chuẩn › Lưu để ghi");
         }
 
         private void Load(ProjectSettings source)
@@ -521,10 +545,27 @@ namespace TPArch.Module.Settings.ViewModels
             return settings;
         }
 
-        private void Save()
+        /// <summary>Áp chuẩn: không có gì chưa lưu → áp bộ đã lưu ngay; còn bản nháp → hỏi Lưu và áp / Áp bản đã lưu / Hủy (người dùng chốt 17/12).</summary>
+        private void Apply()
         {
+            if (!IsDirty)
+            {
+                AskApply = false;
+                _commands.Send(SettingsCommandNames.Apply);
+                return;
+            }
+
+            Sets.IsOpen = false;
+            AskApply = true;
+        }
+
+        private void SaveAndApply()
+        {
+            AskApply = false;
             if (StageDraft())
             {
+                _sets.PendingSaveAs = null;
+                _sets.ApplyAfterSave = true;
                 _commands.Send(SettingsCommandNames.Save);
             }
         }
