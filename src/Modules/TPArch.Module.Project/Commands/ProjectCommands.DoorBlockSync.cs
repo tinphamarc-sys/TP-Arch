@@ -106,7 +106,7 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 var renderer = new ViewRenderer(tr, db, settings, project);
-                foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys.Where(d => all || d.Deploy.PartnerBase))
+                foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, db).Where(d => all || d.Deploy.PartnerBase))
                 {
                     if (renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(id, OpenMode.ForWrite), deploy))
                     {

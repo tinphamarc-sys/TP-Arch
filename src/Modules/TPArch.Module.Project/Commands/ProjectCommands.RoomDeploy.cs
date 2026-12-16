@@ -413,27 +413,55 @@ namespace TPArch.Module.Project.Commands
                 int reconnected = 0;
                 int adopted = 0;
                 int pasted = 0;
-                int updated = db.Run(tr =>
+
+                // Xét bộ nào cần vẽ lại bằng giao dịch CHỈ ĐỌC (OpenClose — đo 16/12 trên bản sao Kim Ton: 12 bộ 400 ms, trong giao dịch ghi 750 ms); không bộ nào cần → khỏi mở
+                // giao dịch ghi. Có nét chép chờ nhận → xét trong giao dịch ghi như cũ (nhận chép đổi dữ liệu bộ trước khi xét).
+                Dictionary<ObjectId, DeployDirt>? prechecked = null;
+                if (!(copied.HasValue && ReferenceEquals(copied.Value.Doc, doc)))
+                {
+                    long checkStart = timer.ElapsedMs;
+                    prechecked = doc.ReadOnly(tr =>
+                    {
+                        var dirty = new Dictionary<ObjectId, DeployDirt>();
+                        var checker = new ViewRenderer(tr, db, settings, project);
+                        checker.CacheModel();
+                        foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, db))
+                        {
+                            bool modelChanged = true;
+                            if ((limit == null || limit.TryGetValue(deploy.Id, out modelChanged)) && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference
+                                && checker.CheckDeploy(reference, deploy, modelUnchanged: !modelChanged) is DeployDirt dirt && dirt != DeployDirt.None)
+                            {
+                                dirty[id] = dirt;
+                            }
+                        }
+
+                        return dirty;
+                    });
+                    checkMs = timer.ElapsedMs - checkStart;
+                }
+
+                int updated = prechecked != null && prechecked.Count == 0 ? 0 : db.Run(tr =>
                 {
                     ClipFilters.HardenOnce(tr, db); // khung cắt bản vẽ cũ → liên kết chặt (một lần mỗi phiên): chép sang bản vẽ khác không mất khung cắt (08/12)
                     var renderer = new ViewRenderer(tr, db, settings, project);
+                    renderer.CacheModel(); // đọc mô hình một lần cho mọi bộ (16/12, B2 — 13 bộ từng mất 8 giây)
                     if (copied.HasValue && ReferenceEquals(copied.Value.Doc, doc))
                     {
                         adopted = renderer.AdoptDeployCopies(copied.Value.Ids);
                     }
 
                     int count = 0;
-                    foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys)
+                    foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, db))
                     {
                         bool modelChanged = true;
-                        if (limit != null && !limit.TryGetValue(deploy.Id, out modelChanged))
+                        if (prechecked != null ? !prechecked.ContainsKey(id) : limit != null && !limit.TryGetValue(deploy.Id, out modelChanged))
                         {
                             continue;
                         }
 
                         var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                         long at = timer.ElapsedMs;
-                        DeployDirt dirt = renderer.CheckDeploy(reference, deploy, modelUnchanged: !modelChanged);
+                        DeployDirt dirt = prechecked != null ? prechecked[id] : renderer.CheckDeploy(reference, deploy, modelUnchanged: !modelChanged);
                         checkMs += timer.ElapsedMs - at;
                         if (dirt == DeployDirt.None)
                         {
@@ -464,7 +492,7 @@ namespace TPArch.Module.Project.Commands
                     timer.Step("trong(xet=" + checkMs + " ve=" + drawMs + ")");
                     return count;
                 });
-                timer.Step("ghi");
+                timer.Step(prechecked != null && prechecked.Count == 0 ? "chiXet" : "ghi");
                 if (updated > 0)
                 {
                     DeploySheetSync.Sync(db, redrawn); // khung tên đi theo tỷ lệ chung mới (B6) — chỉ bộ vừa vẽ lại: khung dời tay của bộ khác không bị kéo về

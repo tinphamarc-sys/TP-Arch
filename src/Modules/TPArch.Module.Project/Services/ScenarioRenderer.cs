@@ -671,6 +671,17 @@ namespace TPArch.Module.Project.Services
 
         private IEnumerable<Room> ReadRooms()
         {
+            if (_model is null)
+            {
+                return ScanRooms();
+            }
+
+            _model.Rooms ??= ScanRooms();
+            return _model.Rooms.Select(r => r.Clone()); // bản sao: người gọi được sửa phòng (len / phào đọc lại) mà không làm bẩn bộ nhớ của bộ sau
+        }
+
+        private List<Room> ScanRooms()
+        {
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));

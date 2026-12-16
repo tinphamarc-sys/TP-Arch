@@ -241,3 +241,17 @@
 - 2026-12-14 — XATTACH / `-XREF _Attach` tự nhân tỷ lệ theo ĐƠN VỊ hai file (INSUNITS: file tổng mm, xref inch → ×25,4; mm ↔ m → ×0,001), dù gõ tỷ lệ 1. Bộ đọc cấu kiện xref chỉ đọc bản
   chèn tỷ lệ 1 (`XrefModelRules.Readable`) → xref như vậy bị bỏ qua cả; báo người dùng bằng `XrefModels.Scaled` + `XrefModelRules.ScaleNote`. Thử trong script: đặt INSUNITS các file
   thử giống nhau (hoặc 0 ở file tổng) trước khi gắn xref.
+- 2026-12-16 — **`Table` mới tạo chưa có block hình**: sau `AppendEntity` + `GenerateLayout`, `table.BlockTableRecord` vẫn là `ObjectId.Null` tới lần vẽ màn hình → đọc tên block
+  (vân tay `Fingerprints.EffectiveName`) ném `eNullObjectId` — bảng thống kê không tạo được trên bản vẽ mới. Gọi `table.RecomputeTableBlock(true)` trước khi đọc / đóng vân tay
+  (`ToolTables.Create`); hàm đọc tên block chặn `id.IsNull || id.IsErased`.
+- 2026-12-16 — **Đối tượng vừa xóa mở bằng `openErased: true`**: entity đọc được nhưng extension dictionary / Xrecord của nó cũng đã xóa → `GetObject(dict)` ném `eWasErased`. Bộ
+  theo dõi sau lệnh (mở id trong danh sách "vừa đổi" — có cả đối tượng vừa xóa) phải kiểm `entity.IsErased` trước khi đọc dữ liệu; `EnvelopeStore.ReadKey` trả null khi từ điển /
+  bản ghi đã xóa. XData (`GetXDataForApplication`) vẫn đọc được trên đối tượng đã xóa.
+- 2026-12-16 — **`TransientManager.CurrentTransientManager` lúc đóng AutoCAD** ném `InvalidOperationException` (module `Terminate` xóa hình tạm) → `TransientPreview.Clear` không
+  có gì thì không lấy manager; lỗi → chỉ `Dispose` entity.
+- 2026-12-16 — **Tìm bản chèn của một loại block**: `BlockTableRecord.GetBlockReferenceIds(directOnly: true, forceValidity: false)` trên các định nghĩa đúng tên nhanh hơn duyệt
+  cả Model (12 bộ triển khai: 9–17 ms ↔ 9–95 ms lúc mới mở file), nhưng trả cả bản chèn trong block khác / Paper space / đã xóa → lọc `OwnerId == ModelSpace` + `IsErased`.
+- 2026-12-16 — **AI thử bằng script trên file thật**: (a) hộp thoại "Proxy Information" lúc mở file chặn script → bộ chạy thử đóng hộp thoại `#32770` của ĐÚNG tiến trình thử
+  bằng `PostMessage(WM_CLOSE)`; (b) cửa sổ AutoCAD thử thu nhỏ thì bảng WPF của tool không hiện (treo) — đặt cửa sổ NGOÀI màn hình (`ShowWindow(SW_SHOWNOACTIVATE)` +
+  `SetWindowPos(-2600, 0, …, SWP_NOACTIVATE)`) thì không che việc người dùng mà hộp thoại vẫn chụp được bằng `PrintWindow`; (c) lệnh không có trong bản build cũ gõ trong .scr
+  sau `(load …)` có thể làm script đứng — bản so sánh "trước" chỉ gõ lệnh có thật; (d) treo mà CPU 5 giây ≈ 0 = đang chờ nhập (bảng / lời nhắc), không phải tính lâu.

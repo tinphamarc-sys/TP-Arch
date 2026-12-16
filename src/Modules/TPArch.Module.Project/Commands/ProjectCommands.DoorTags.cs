@@ -106,6 +106,8 @@ namespace TPArch.Module.Project.Commands
                     at[door.Id] = new Point3d(p.X, p.Y, 0);
                 }
 
+                timer.Step("đọc cửa"); // TRƯỚC lúc rê ký hiệu: log cũ tính cả thời gian người dùng rê chuột (tới 4,7 giây — không phải tool chậm)
+                timer.Log("TPA_TAG_DOOR đọc");
                 if (doors.Count == 1)
                 {
                     // Trúng đúng MỘT cửa (V8-3): rê ký hiệu chọn chỗ; Enter = chỗ mặc định; Esc = thôi.
@@ -122,7 +124,6 @@ namespace TPArch.Module.Project.Commands
                     }
                 }
 
-                timer.Step("đọc cửa");
                 var writeTimer = new RedrawTimer();
                 int placed = db.Run(tr =>
                 {
@@ -138,7 +139,6 @@ namespace TPArch.Module.Project.Commands
                 });
 
                 writeTimer.Step("ghi + commit");
-                timer.Log("TPA_TAG_DOOR đọc");
                 writeTimer.Log("TPA_TAG_DOOR ghi " + placed + " ký hiệu");
                 string skipped = already > 0 ? $" (bỏ {already} cửa đã có ký hiệu)" : string.Empty;
                 ed.WriteMessage($"\nTP-Arch: đã đặt {placed} ký hiệu cửa{skipped}. Bấm một ký hiệu để chỉnh tỷ lệ / mẫu; sửa cửa thì chữ tự theo.");

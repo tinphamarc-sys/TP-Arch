@@ -229,7 +229,7 @@ namespace TPArch.Module.Project.Services
 
             if (markup.Number <= 0)
             {
-                markup.Number = DeployMarkupRules.NextNumber(ViewReader.All(_tr, _db).RoomDeploys.Where(d => d.Deploy.Id != deploy.Id).Select(d => d.Deploy.Markup.Number));
+                markup.Number = DeployMarkupRules.NextNumber(ViewReader.RoomDeploys(_tr, _db).Where(d => d.Deploy.Id != deploy.Id).Select(d => d.Deploy.Markup.Number));
             }
 
             (DeployMarkupInput input, RoomDeployElevation?[] slots) = MarkupInput(deploy, source);

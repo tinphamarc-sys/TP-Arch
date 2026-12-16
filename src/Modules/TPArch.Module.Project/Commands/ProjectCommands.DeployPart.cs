@@ -133,7 +133,7 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     var renderer = new ViewRenderer(tr, db, settings, project);
-                    foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys)
+                    foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, db))
                     {
                         bool own = false;
                         if (deploy.Id == deployId)
@@ -192,7 +192,7 @@ namespace TPArch.Module.Project.Commands
 
         private static CeilingContext? ReadCeilingContext(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, string deployId)
         {
-            RoomDeploy? deploy = ViewReader.All(tr, db).RoomDeploys.Select(d => d.Deploy).FirstOrDefault(d => d.Id == deployId);
+            RoomDeploy? deploy = ViewReader.RoomDeploys(tr, db).Select(d => d.Deploy).FirstOrDefault(d => d.Id == deployId);
             var renderer = new ViewRenderer(tr, db, settings, project);
             if (deploy is null || !(renderer.ReadDeploySource(deploy) is RoomDeploySource source))
             {
