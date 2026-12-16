@@ -50,33 +50,14 @@ namespace TPArch.Module.Walls
         // Tab "MB Tường" — spec docs/specs/walls/plan-walls.md
         public const string GridForm = TpaCommandNames.GridForm; // Form lưới trục chung — lệnh của module Công trình (P2c)
         public const string AssignToPlan = "TPA_WALL_ASSIGN";   // Áp tường lên mặt bằng: chọn nét tim → tường (P2)
-        public const string Adjust = "TPA_WALL_ADJUST";         // Điều chỉnh tường: kích thước, lệch trái/tim/phải (P2)
-        public const string OpeningPlace = "TPA_OPENING_PLACE"; // Đặt cửa: điểm đầu [Center/Left/Right] + hướng (P2)
         public const string OpeningSync = "TPA_OPENING_SYNC";   // Đồng bộ block cửa sửa bằng lệnh AutoCAD vào tường — cả bản vẽ (ADR-0011 I3)
         public const string OpeningSyncAuto = "TPA_OPENING_SYNC_AUTO"; // Như trên, chỉ đối tượng vừa sửa trong phiên (OpeningSyncWatcher tự gửi)
         public const string Schedule = "TPA_WALL_SCHEDULE";     // Bảng thống kê tường theo kiểu, tự cập nhật (R2d)
         public const string ScheduleUpdate = "TPA_WALL_SCHEDULE_UPDATE"; // Vẽ lại mọi bảng thống kê tường + cửa (R2d, R6a)
         public const string DoorSchedule = "TPA_DOOR_SCHEDULE";  // Bảng thống kê cửa theo kiểu D1 / S1, tự cập nhật (R6a)
 
-        public const string Tag = "TPA_TAG";                    // Ghi chú tường (P4)
-        public const string TagRotate = "TPA_TAG_ROTATE";       // Xoay hướng ghi chú (P4)
-        public const string Dim = "TPA_WALL_DIM";               // Dim tường (P4)
 
         // Các lệnh dưới đây có ở nhiều tab (cả module Components) → dự kiến chuyển sang module dùng chung ở P4 (ADR khi đó).
-        public const string DimOuter = "TPA_DIM_OUTER";         // Dim tường bao (P4)
-        public const string DimGrid = "TPA_DIM_GRID";           // Dim theo trục (P4)
-        public const string QtoComponents = "TPA_QTO_COMPONENTS"; // Xuất thống kê cấu kiện (P4)
-        public const string QtoEstimate = "TPA_QTO_ESTIMATE";   // Xuất khối lượng ra dự toán (P4)
-        public const string QtoExcel = "TPA_QTO_EXCEL";         // Xuất khối lượng → Excel (P4)
-        public const string QtoTable = "TPA_QTO_TABLE";         // Xuất khối lượng → CAD (P4)
-        public const string QtoLocate = "TPA_QTO_LOCATE";       // Soi sang Excel (P4)
-        public const string QtoFollow = "TPA_QTO_FOLLOW";       // Bám theo Excel (P4)
 
-        public const string Section = "TPA_SECTION";            // Vẽ mặt cắt (P5)
-        public const string Stack3D = "TPA_3D_STACK";           // Ghép tầng 3D (P5)
-        public const string Build3D = "TPA_3D_BUILD";           // Tạo mô hình 3D (P5)
-        public const string Clear3D = "TPA_3D_CLEAR";           // Xóa khối 3D (P5)
-        public const string ViewIso = "TPA_VIEW_ISO";           // Góc nhìn ISO (P5)
-        public const string ViewTop = "TPA_VIEW_TOP";           // Về Top (P5)
     }
 }

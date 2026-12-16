@@ -124,6 +124,8 @@ namespace TPArch.Module.Project.Services
                 return false;
             }
 
+            ForgetModel(); // phòng vừa ghi: bộ sau trong cùng lượt đọc lại phòng mới
+
             foreach (ObjectId id in consumed.Distinct())
             {
                 if (!id.IsErased && _tr.GetObject(id, OpenMode.ForWrite, false, true) is Entity entity)

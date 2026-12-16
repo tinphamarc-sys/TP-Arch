@@ -54,7 +54,8 @@ namespace TPArch.Module.Project.Commands
                 db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
-                    List<(ObjectId Id, RoomDeploy Deploy)> all = ViewReader.All(tr, db).RoomDeploys;
+                    renderer.CacheModel(); // phòng / tường / xref đọc MỘT lần cho mọi bộ (16/12: "tìm phòng" từng mất 1,3 giây — đọc lại mô hình cho từng bộ)
+                    List<(ObjectId Id, RoomDeploy Deploy)> all = ViewReader.RoomDeploys(tr, db);
 
                     // Phòng có nét trần chưa vào dữ liệu (vẽ mới / sửa / xóa) + phòng đang vẽ: chỉ vẽ lại bộ của các phòng đó.
                     var rooms = new HashSet<string>(StringComparer.Ordinal);
@@ -77,7 +78,7 @@ namespace TPArch.Module.Project.Commands
 
                     timer.Step("veLai");
                     var left = new HashSet<ObjectId>();
-                    foreach ((ObjectId _, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys.Where(d => redrawn.Contains(d.Deploy.Id)))
+                    foreach ((ObjectId _, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, db).Where(d => redrawn.Contains(d.Deploy.Id)))
                     {
                         if (renderer.ReadDeploySource(deploy) is RoomDeploySource source)
                         {
@@ -172,7 +173,7 @@ namespace TPArch.Module.Project.Commands
                 (string Layer, bool Shown, ObjectId Id)? ready = db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
-                    (ObjectId id, RoomDeploy deploy) = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Deploy.Id == deployId);
+                    (ObjectId id, RoomDeploy deploy) = ViewReader.RoomDeploys(tr, db).FirstOrDefault(d => d.Deploy.Id == deployId);
                     Room? room = deploy is null ? null : renderer.ReadRoom(deploy.RoomId);
                     if (deploy is null || room is null)
                     {
@@ -250,7 +251,7 @@ namespace TPArch.Module.Project.Commands
             {
                 var renderer = new ViewRenderer(tr, db, settings, project);
                 var list = new List<(string DeployId, string View, List<Vector2> Box)>();
-                foreach ((ObjectId _, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys)
+                foreach ((ObjectId _, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, db))
                 {
                     if (renderer.ReadDeploySource(deploy) is RoomDeploySource source)
                     {

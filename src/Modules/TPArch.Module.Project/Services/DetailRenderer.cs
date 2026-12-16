@@ -332,6 +332,16 @@ namespace TPArch.Module.Project.Services
         /// <summary>Block lưới ở Model + trong block nhóm Hệ trục (ADR-0022 — định nghĩa giữ toạ độ thật).</summary>
         private IEnumerable<(ObjectId Id, PlacedGrid Grid)> AllGrids()
         {
+            if (_model is null)
+            {
+                return ScanGrids();
+            }
+
+            return _model.Grids ??= ScanGrids().ToList();
+        }
+
+        private IEnumerable<(ObjectId Id, PlacedGrid Grid)> ScanGrids()
+        {
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
             foreach (ObjectId id in GroupBlockSpaces.ModelEntities(_tr, _db))
             {

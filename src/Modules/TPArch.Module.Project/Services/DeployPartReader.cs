@@ -32,7 +32,7 @@ namespace TPArch.Module.Project.Services
         /// <summary>null = không còn phòng / bộ.</summary>
         public static DeployPartInfo? Info(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, string kind, string roomId, string deployId, string view)
         {
-            (ObjectId Id, RoomDeploy Deploy) found = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Deploy.Id == deployId);
+            (ObjectId Id, RoomDeploy Deploy) found = ViewReader.RoomDeploys(tr, db).FirstOrDefault(d => d.Deploy.Id == deployId);
             if (found.Deploy is null)
             {
                 return null;

@@ -164,6 +164,24 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         private List<SectionSolid> LocalSolids(bool useGrids, out int skipped)
         {
+            if (_model != null)
+            {
+                _model.LocalSolids ??= new Dictionary<bool, (List<SectionSolid> Solids, int Skipped)>();
+                if (!_model.LocalSolids.TryGetValue(useGrids, out (List<SectionSolid> Solids, int Skipped) known))
+                {
+                    known = (ScanLocalSolids(useGrids, out int missed), missed);
+                    _model.LocalSolids[useGrids] = known;
+                }
+
+                skipped = known.Skipped;
+                return new List<SectionSolid>(known.Solids);
+            }
+
+            return ScanLocalSolids(useGrids, out skipped);
+        }
+
+        private List<SectionSolid> ScanLocalSolids(bool useGrids, out int skipped)
+        {
             skipped = 0;
             var result = new List<SectionSolid>();
             double radius = GridRenderer.BubbleRadius(_settings);
