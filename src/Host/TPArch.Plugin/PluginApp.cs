@@ -96,6 +96,14 @@ namespace TPArch.Plugin
             {
                 Host?.Logger.Error("Lỗi khi kiểm tra bản cập nhật.", ex);
             }
+
+            if (!TPArch.Core.Persistence.TpaFolder.IsAvailable)
+            {
+                // Ổ Google Drive chưa chạy / USB rút (ADR-0031): tool vẫn chạy với tiêu chuẩn gốc — báo một lần, không tự tạo thư mục ở chỗ khác.
+                Host?.Logger.Warn("Không mở được thư mục TP Arch: " + TPArch.Core.Persistence.TpaFolder.Root);
+                TPArch.UI.Feedback.Toasts.Warning("Không mở được thư mục TP Arch — xem tab Thiết lập");
+                WriteToCommandLine("\nTP-Arch: không mở được thư mục TP Arch (" + TPArch.Core.Persistence.TpaFolder.Root + ") — đang dùng tiêu chuẩn gốc. Đổi ở tab Thiết lập.");
+            }
         }
 
         /// <summary>Vừa cài bản mới: bảng "Có gì mới" một lần, không chặn (Quy chuẩn UI v2 — F2). Đang có lệnh thì để lần mở sau.</summary>

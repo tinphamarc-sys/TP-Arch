@@ -18,7 +18,7 @@ namespace TPArch.UI.Grids
     {
         public static readonly FileGridTemplateStore Default = new FileGridTemplateStore();
 
-        public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch", "Grids");
+        public static string Folder => TPArch.Core.Persistence.TpaFolder.GridsFolder;
 
         public static string LibraryFile => Path.Combine(Folder, "grid-templates.json");
 

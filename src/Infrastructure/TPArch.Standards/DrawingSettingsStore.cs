@@ -5,24 +5,47 @@ using TPArch.Core.Settings;
 
 namespace TPArch.Standards
 {
-    /// <summary>Cài đặt lưu trong bản vẽ: NOD khóa "TPA_SETTINGS" (ADR-0005). Gọi bên trong transaction của người gọi.</summary>
+    /// <summary>
+    /// Phần tiêu chuẩn nằm TRONG bản vẽ. Từ 16/12 (ADR-0031) tiêu chuẩn là bộ chung trong thư mục TP Arch — bản vẽ chỉ còn: layer + chữ dim đã áp và dấu bộ đã áp
+    /// (<see cref="StampKey"/>). NOD "TPA_SETTINGS" cũ (ADR-0005) không đọc nữa; <see cref="Read"/> còn cho gói dự án / đối tác. Gọi bên trong transaction của người gọi.
+    /// </summary>
     public static class DrawingSettingsStore
     {
-        /// <summary>Null nếu bản vẽ chưa lưu cài đặt.</summary>
+        /// <summary>NOD: dấu bộ tiêu chuẩn đã áp lên bản vẽ (tên + dấu nội dung) — khác bộ chung → TPA_SETTINGS_SYNC áp lại.</summary>
+        public const string StampKey = "TPA_STANDARDS_STAMP";
+
+        private const string StampType = "tpa.standards.stamp";
+
+        /// <summary>Bản ghi cũ trong bản vẽ (null nếu không có) — chỉ còn để đọc gói dự án / file cũ, KHÔNG dùng làm tiêu chuẩn.</summary>
         public static ProjectSettings? Read(Transaction tr, Database db)
         {
             DataEnvelope? envelope = EnvelopeStore.ReadNamed(tr, db, SettingsStorage.DictionaryKey);
             return envelope is null ? null : SettingsStorage.Serializer.Unwrap(envelope);
         }
 
-        public static bool Exists(Transaction tr, Database db) =>
-            EnvelopeStore.ReadNamed(tr, db, SettingsStorage.DictionaryKey) != null;
+        /// <summary>Dấu bộ đã áp lên bản vẽ; chưa áp lần nào → rỗng.</summary>
+        public static string ReadStamp(Transaction tr, Database db)
+        {
+            DataEnvelope? envelope = EnvelopeStore.ReadNamed(tr, db, StampKey);
+            return envelope != null && envelope.Type == StampType ? envelope.Payload ?? string.Empty : string.Empty;
+        }
 
-        public static void Write(Transaction tr, Database db, ProjectSettings settings) =>
-            EnvelopeStore.WriteNamed(tr, db, SettingsStorage.DictionaryKey, SettingsStorage.Serializer.Wrap(settings));
+        /// <summary>
+        /// Áp bộ tiêu chuẩn lên bản vẽ: tạo / cập nhật màu mọi layer, đổi chữ của các kiểu dim mẫu đã có, ghi dấu bộ đã áp. Một giao dịch = một bước UNDO của người gọi.
+        /// </summary>
+        public static void Apply(Transaction tr, Database db, ProjectSettings settings, string? stamp)
+        {
+            ApplyLayers(tr, db, settings);
+            if (settings.Dim.Style.TextHeight > 0)
+            {
+                UpdateDimText(tr, db, settings.Dim.Style);
+            }
 
-        public static bool Remove(Transaction tr, Database db) =>
-            EnvelopeStore.RemoveNamed(tr, db, SettingsStorage.DictionaryKey);
+            if (!string.IsNullOrEmpty(stamp) && ReadStamp(tr, db) != stamp)
+            {
+                EnvelopeStore.WriteNamed(tr, db, StampKey, new DataEnvelope(StampType, 1, stamp!));
+            }
+        }
 
         /// <summary>Tạo / cập nhật màu mọi layer trong cài đặt (spec settings-apply).</summary>
         public static void ApplyLayers(Transaction tr, Database db, ProjectSettings settings)
@@ -30,6 +53,31 @@ namespace TPArch.Standards
             foreach (LayerDefinition layer in settings.Layers)
             {
                 SymbolTables.EnsureLayer(tr, db, layer, apply: true);
+            }
+        }
+
+        /// <summary>
+        /// "Chữ dim" trên tab (kiểu C 15/12) → cỡ chữ của mọi kiểu dim mẫu đã có trong bản vẽ (tên theo mẫu, vd. M-Dim_1.100) đổi theo; kiểu dim khác giữ nguyên.
+        /// Chỉ mở ghi kiểu dim khác cỡ (mục 33).
+        /// </summary>
+        public static void UpdateDimText(Transaction tr, Database db, DimStyleSpec spec)
+        {
+            int brace = (spec.Name ?? string.Empty).IndexOf('{');
+            string prefix = brace > 0 ? spec.Name!.Substring(0, brace) : spec.Name ?? string.Empty;
+            if (prefix.Length == 0)
+            {
+                return;
+            }
+
+            var table = (DimStyleTable)tr.GetObject(db.DimStyleTableId, OpenMode.ForRead);
+            foreach (ObjectId id in table)
+            {
+                var style = (DimStyleTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                if (style.Name.StartsWith(prefix, System.StringComparison.OrdinalIgnoreCase) && System.Math.Abs(style.Dimtxt - spec.TextHeight) > 1e-9)
+                {
+                    style.UpgradeOpen();
+                    style.Dimtxt = spec.TextHeight;
+                }
             }
         }
     }

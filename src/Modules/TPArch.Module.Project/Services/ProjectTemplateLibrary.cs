@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
@@ -27,7 +26,7 @@ namespace TPArch.Module.Project.Services
     }
 
     /// <summary>
-    /// Template dự án trên máy (V5-1, spec docs/specs/ui/free-drawing.md): mỗi template một file <c>%AppData%\TPArch\Templates\&lt;tên&gt;.tpaproj</c> — bản vẽ nào cũng thấy,
+    /// Template dự án trên máy (V5-1, spec docs/specs/ui/free-drawing.md): mỗi template một file <c>TP Arch\Mẫu\Dự án\&lt;tên&gt;.tpaproj</c> (trước 16/12: %AppData%\TPArch\Templates) — bản vẽ nào cũng thấy,
     /// cập nhật tool không xóa (AGENTS mục 22). Chỉ đọc / ghi file, không gọi AutoCAD (tab dùng trực tiếp được). Liệt kê chỉ đọc TÊN + ngày file, không mở nội dung (mục 33).
     /// </summary>
     internal static class ProjectTemplateLibrary
@@ -35,11 +34,10 @@ namespace TPArch.Module.Project.Services
         /// <summary>Danh sách template trên máy vừa đổi (lưu / nhập / xóa / có bản sao lưu mới) — tab Dự án nghe để nạp lại.</summary>
         public static event Action? Changed;
 
-        public static string Root => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch");
+        /// <summary><c>TP Arch\Mẫu\Dự án</c>, sao lưu tự động ở <c>Sao lưu\</c> bên trong (ADR-0031).</summary>
+        public static string Folder => TPArch.Core.Persistence.TpaFolder.ProjectsFolder;
 
-        public static string Folder => Path.Combine(Root, ProjectTemplates.Folder);
-
-        public static string BackupFolder => Path.Combine(Root, ProjectPackages.BackupFolder);
+        public static string BackupFolder => TPArch.Core.Persistence.TpaFolder.BackupsFolder;
 
         /// <summary>Template trên máy, sắp theo tên.</summary>
         public static List<StoredTemplate> List() =>
@@ -58,7 +56,7 @@ namespace TPArch.Module.Project.Services
             string path = Path.Combine(Folder, ProjectTemplates.FileName(name));
             string temp = path + ".tmp";
             File.WriteAllText(temp, ProjectPackages.Serialize(package), new UTF8Encoding(false)); // ghi xong bản mới rồi mới bỏ bản cũ
-            if (File.Exists(path) && !Recycle(path))
+            if (File.Exists(path) && !TPArch.Cad.AutoCAD.RecycleBin.TryRecycle(path))
             {
                 File.Delete(path);
             }
@@ -89,47 +87,13 @@ namespace TPArch.Module.Project.Services
                 return false;
             }
 
-            if (!Recycle(template.Path))
+            if (!TPArch.Cad.AutoCAD.RecycleBin.TryRecycle(template.Path))
             {
                 File.Delete(template.Path);
             }
 
             Changed?.Invoke();
             return true;
-        }
-
-        private const int FoDelete = 3;
-
-        private const ushort FofSilentUndo = 0x0004 | 0x0010 | 0x0040 | 0x0400; // FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI
-
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        private struct FileOperation
-        {
-            public IntPtr Window;
-            public int Function;
-            public string From;
-            public string? To;
-            public ushort Flags;
-            public bool Aborted;
-            public IntPtr NameMappings;
-            public string? ProgressTitle;
-        }
-
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-        private static extern int SHFileOperation(ref FileOperation operation);
-
-        /// <summary>Đưa file vào Thùng rác; không được (ổ không có thùng rác…) → false để bên gọi xóa thẳng.</summary>
-        private static bool Recycle(string path)
-        {
-            try
-            {
-                var operation = new FileOperation { Function = FoDelete, From = path + "\0\0", Flags = FofSilentUndo };
-                return SHFileOperation(ref operation) == 0 && !File.Exists(path);
-            }
-            catch (Exception ex) when (ex is DllNotFoundException || ex is EntryPointNotFoundException)
-            {
-                return false;
-            }
         }
 
         /// <summary>Đọc file template / hồ sơ / bản sao lưu; không phải file TP-Arch → <see cref="InvalidDataException"/> (lời báo tiếng Việt).</summary>

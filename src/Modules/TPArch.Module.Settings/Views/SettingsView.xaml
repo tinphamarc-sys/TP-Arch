@@ -125,14 +125,17 @@
   <!--
     Tab "⚙ Tiêu chuẩn" (kiểu C 15/12 — ADR-0028, demo docs/reference/kieu-c/toan-bo-tool.pdf): Tỷ lệ & chữ (chip tỷ lệ + 3 cỡ chữ mm khi in) · lọc · Layer (ô 2 cột: bấm =
     đưa đối tượng đang chọn vào layer, hút = bấm đối tượng → chọn dòng, ô chọn sửa tên / màu bên dưới) · Vật liệu (ô hatch: bấm = đổi hatch đang chọn) · Đặt tên (chip mẫu).
-    Khung tên chuyển sang tab Dự án. Lưu / Gốc = icon cạnh tên tab. DataContext = SettingsViewModel. Spec docs/specs/settings/settings-tab.md
+    Khung tên chuyển sang tab Dự án. Gốc / Nạp / Lưu = icon cạnh tên tab (16/12: bộ tiêu chuẩn chung trong thư mục TP Arch). DataContext = SettingsViewModel. Spec docs/specs/settings/settings-tab.md
   -->
   <shell:TabHeader.Actions>
     <StackPanel Orientation="Horizontal">
-      <Button Style="{DynamicResource Tpa.IconButton}" Command="{Binding ResetCommand}" ToolTip="Về tiêu chuẩn gốc">
+      <Button Style="{DynamicResource Tpa.IconButton}" Command="{Binding ResetCommand}" ToolTip="Nạp tiêu chuẩn gốc">
         <Path Style="{DynamicResource Tpa.Icon}" Data="{DynamicResource Tpa.Icon.Reset}" />
       </Button>
-      <Button Style="{DynamicResource Tpa.IconButton}" Tag="{Binding IsDirty}" Command="{Binding SaveCommand}" ToolTip="Lưu + vẽ lại bản vẽ">
+      <Button Style="{DynamicResource Tpa.IconButton}" Command="{Binding Sets.ToggleCommand}" ToolTip="Nạp bộ tiêu chuẩn khác">
+        <Path Style="{DynamicResource Tpa.Icon}" Data="{DynamicResource Tpa.Icon.Import}" />
+      </Button>
+      <Button Style="{DynamicResource Tpa.IconButton}" Tag="{Binding IsDirty}" Command="{Binding SaveCommand}" ToolTip="Lưu và áp bản vẽ">
         <Path Style="{DynamicResource Tpa.Icon}" Data="{DynamicResource Tpa.Icon.Save}" />
       </Button>
     </StackPanel>
@@ -151,6 +154,93 @@
           </Style>
         </TextBlock.Style>
       </TextBlock>
+
+      <!-- Nút Nạp: các bộ tiêu chuẩn trong thư mục TP Arch \ Tiêu chuẩn (spec settings/tp-arch-folder.md câu 6). Bấm bộ = dùng; vạch cam = bộ đang dùng -->
+      <Border Style="{StaticResource Tpa.Card}" Margin="0,0,0,8" DataContext="{Binding Sets}" Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel>
+          <DockPanel Margin="0,0,0,6">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleCommand}" ToolTip="Đóng danh sách">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Close}" />
+            </Button>
+            <TextBlock Text="Bộ tiêu chuẩn" Style="{StaticResource Tpa.Text.Section}" VerticalAlignment="Center" />
+          </DockPanel>
+          <TextBlock Text="Chưa có bộ nào — bấm Lưu để tạo bộ đầu tiên" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,0,2,6"
+                     Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Button Tag="{Binding IsActive}" Command="{Binding UseCommand}" ToolTip="{Binding UseTip}">
+                    <Button.Style>
+                      <Style TargetType="Button" BasedOn="{StaticResource Tpa.RowButton}">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Button.Style>
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  </Button>
+                  <TextBox Style="{StaticResource Tpa.TextBox}" Margin="0,0,0,6" Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
+                           Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}" b:TextBoxBehaviors.FocusWhenVisible="True"
+                           PreviewKeyDown="OnRenameKeyDown" LostKeyboardFocus="OnRenameLostFocus" ToolTip="Enter để đổi tên" />
+                  <Button Grid.Column="1" Style="{StaticResource Tpa.IconButton}" Command="{Binding RenameCommand}" ToolTip="Đổi tên" Margin="4,0,0,6">
+                    <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Rename}" />
+                  </Button>
+                  <Button Grid.Column="2" Style="{StaticResource Tpa.IconButton.Danger}" Command="{Binding DeleteCommand}" ToolTip="{Binding DeleteTip}"
+                          ToolTipService.ShowOnDisabled="True" Margin="2,0,0,6">
+                    <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <DockPanel Margin="2,0,2,6">
+            <DockPanel.Style>
+              <Style TargetType="DockPanel">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Error}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </DockPanel.Style>
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Error}" Stroke="{DynamicResource Tpa.Danger}" VerticalAlignment="Top" Margin="0,0,6,0" />
+            <TextBlock Text="{Binding Error}" Style="{StaticResource Tpa.Text.Error}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </DockPanel>
+          <DockPanel Margin="0,2,0,0">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.Button}" Focusable="False" Command="{Binding SaveAsCommand}" Margin="6,0,0,0"
+                    ToolTip="Lưu thành bộ mới">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Save}" />
+                <TextBlock Text="Lưu mới" Margin="6,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Grid>
+              <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"
+                       PreviewKeyDown="OnNewNameKeyDown" ToolTip="Enter để lưu" />
+              <TextBlock Text="Tên bộ mới…" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding NewName}" Value="">
+                        <Setter Property="Visibility" Value="Visible" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </Grid>
+          </DockPanel>
+        </StackPanel>
+      </Border>
 
       <!-- Bản vẽ cũ đặt cao tường cố định ở tab này → nhắc + một chạm trả về theo tầng (cao tường nay sửa ở mini panel tường) -->
       <Border Style="{StaticResource Tpa.Card}" Margin="0,0,0,8" Visibility="{Binding ManualWallHeight, Converter={StaticResource BoolToVisibility}}">

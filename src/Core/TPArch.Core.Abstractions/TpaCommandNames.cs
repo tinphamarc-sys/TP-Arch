@@ -37,8 +37,11 @@ namespace TPArch.Core.Abstractions
         /// <summary>Cửa sổ Thư viện cửa TP_Doors (module Tường) — mở từ ô chọn nhanh của mini panel cửa (cửa tool vẽ + cửa nền đối tác).</summary>
         public const string DoorLibrary = "TPA_DOORLIB";
 
-        /// <summary>Kiểm tra / tải bản mới của TP-Arch (Host, ADR-0014; nút ⬆ đầu khung, tab Trợ giúp).</summary>
+        /// <summary>Kiểm tra / tải bản mới của TP-Arch (Host, ADR-0014; nút ⬆ đầu khung, tab Thiết lập).</summary>
         public const string Update = "TPA_UPDATE";
+
+        /// <summary>Áp bộ tiêu chuẩn chung lên bản vẽ đang mở nếu bản vẽ chưa theo (module Cài đặt; tự chạy sau lệnh, và sau khi đổi thư mục TP Arch ở tab Thiết lập — ADR-0031).</summary>
+        public const string SettingsSync = "TPA_SETTINGS_SYNC";
 
         /// <summary>
         /// "Cập nhật tất cả" — thứ tự vẽ lại: mô hình trước (tường → cấu kiện → phòng), khung nhìn sau (trích đoạn / kịch bản / triển khai chép lại từ mô hình đã cập nhật),

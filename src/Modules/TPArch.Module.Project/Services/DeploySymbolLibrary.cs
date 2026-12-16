@@ -16,16 +16,18 @@ namespace TPArch.Module.Project.Services
         public const string FileName = "deploy-symbols.json";
 
         public DeploySymbolLibrary()
-            : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch", "Symbols"))
         {
         }
 
         public DeploySymbolLibrary(string folder)
         {
-            Folder = folder;
+            _folder = folder;
         }
 
-        public string Folder { get; }
+        private readonly string? _folder;
+
+        /// <summary>Thư mục thư viện: <c>TP ArchThư việnKý hiệu</c> (ADR-0031 — theo thư mục TP Arch đang dùng, đổi thư mục là đổi theo); test truyền thư mục riêng.</summary>
+        public string Folder => _folder ?? TPArch.Core.Persistence.TpaFolder.SymbolsFolder;
 
         public string LibraryFile => Path.Combine(Folder, FileName);
 

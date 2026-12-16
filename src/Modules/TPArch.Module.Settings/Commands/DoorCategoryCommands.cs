@@ -15,7 +15,7 @@ namespace TPArch.Module.Settings.Commands
 {
     /// <summary>
     /// TPA_DOOR_CATEGORIES — bảng Loại cửa (mã tiền tố D / W / VK…, cách vẽ), mở từ tab Cửa (chuyển khỏi tab Tiêu chuẩn 02/11 — thiết lập gắn công cụ đặt cạnh công cụ,
-    /// nguyên tắc giao diện 3). Lưu → ghi <c>doorTypes</c> vào cài đặt bản vẽ (một bước UNDO), giữ phần đang sửa trên tab Tiêu chuẩn.
+    /// nguyên tắc giao diện 3). Lưu → ghi <c>doorTypes</c> vào bộ tiêu chuẩn chung (thư mục TP Arch, ADR-0031) + áp lên bản vẽ (một bước UNDO), giữ phần đang sửa trên tab Tiêu chuẩn.
     /// </summary>
     public sealed class DoorCategoryCommands
     {
@@ -53,7 +53,9 @@ namespace TPArch.Module.Settings.Commands
                 }
 
                 settings.DoorTypes = viewModel.Build();
-                db.Run(tr => DrawingSettingsStore.Write(tr, db, settings));
+                service.Save(settings, null);
+                db.Run(tr => DrawingSettingsStore.Apply(tr, db, settings, service.CurrentStamp));
+                TPArch.Module.Settings.Services.StandardsSyncWatcher.MarkApplied(db, service.CurrentStamp);
                 if (service.Pending != null)
                 {
                     service.Pending.DoorTypes = viewModel.Build();

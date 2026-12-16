@@ -31,7 +31,10 @@
 | Tầng đang vẽ (ô đầu palette BỎ ở V2 — tầng gán khi cần, ADR-0025) | `CurrentLevel` (module), chip đầu palette | spec `project/working-level.md`; lệnh `TPA_LEVEL_UP` / `TPA_LEVEL_DOWN` (LT / XT) BỎ ở V4 |
 | Cos, cao độ, ký hiệu cos | `LevelMark` (ký hiệu), cao độ tầng `BuildingLevel` | lệnh `TPA_LEVELMARK` |
 | Quy trình 8 bước (tab Dự án) — BỎ ở V2 (ADR-0025) | `WorkflowProgress`, `WorkflowStep` | Core `Project/` |
-| ⚙ Tiêu chuẩn | `ProjectSettings` (lưu trong bản vẽ) | Core `Settings/`, module `Settings`, spec `settings/` |
+| ⚙ Tiêu chuẩn | `ProjectSettings` — từ 16/12 MỘT bộ chung trong thư mục TP Arch (không lưu trong bản vẽ) | Core `Settings/`, module `Settings`, spec `settings/`, ADR-0031 |
+| Thư mục TP Arch (thư mục tổng, bộ lưu cá nhân của người dùng với tool) | Core `TpaFolder`, cây `TpaFolderLayout` (Thư viện / Tiêu chuẩn / Mẫu / Thiết lập + `tparch.json`) | spec `settings/tp-arch-folder.md`, ADR-0031 |
+| Bộ tiêu chuẩn (Lưu / Nạp / Lưu thành bộ mới) | `Tiêu chuẩn\<tên>.json`, Core `StandardsSets`, `StandardsLibrary`; lệnh `TPA_SETTINGS_SAVE` / `_LOAD` / `_SYNC` | như trên |
+| Thiết lập (tab bánh răng ở đáy, trước 16/12 là "Trợ giúp") | Host `HomeView` (khối Thư mục TP Arch + Phiên bản), `PaletteTabIds.Help` | như trên |
 | Khung tên | `TitleBlockSettings`, `TitleInfo` | Core `Settings/` |
 | Vật liệu, hatch vật liệu | `MaterialDefinition`, `ConstructionMaterials` | Core `Settings/`, `Hatching/`, `standards/materials.json` |
 | Mật độ hatch (khoảng nét khi in, mm) | `MaterialDefinition.HatchSpacing`, `HatchDensity` | ADR-0018 |

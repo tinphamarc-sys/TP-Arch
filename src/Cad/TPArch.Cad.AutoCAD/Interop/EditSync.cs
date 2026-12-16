@@ -644,8 +644,15 @@ namespace TPArch.Cad.AutoCAD.Interop
             return true;
         }
 
+        /// <summary>
+        /// Lệnh cấp ngoài cùng vừa xong trên <paramref name="db"/> có sửa đối tượng nào không (đọc được từ CommandEnded tới khi lệnh kế bắt đầu). Bản vẽ chưa được theo dõi
+        /// (chưa module nào đăng ký) → null = không biết.
+        /// </summary>
+        public static bool? LastCommandChanged(Database db) =>
+            db != null && Attached.TryGetValue(db, out DocState? state) ? state.CommandChanged : (bool?)null;
+
         /// <summary>Lệnh TPA_* có cờ NoUndoMarker không ghi bước UNDO (đo 10/11: mọi lệnh khác, kể cả ID / ZOOM / lệnh rỗng, đều ghi).</summary>
-        private static bool IsNoUndoCommand(string name)
+        public static bool IsNoUndoCommand(string name)
         {
             if (!name.StartsWith("TPA_", StringComparison.Ordinal))
             {

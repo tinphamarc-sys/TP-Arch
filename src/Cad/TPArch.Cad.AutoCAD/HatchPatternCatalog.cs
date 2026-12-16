@@ -35,12 +35,14 @@ namespace TPArch.Cad.AutoCAD
             new Dictionary<string, Dictionary<string, HatchPattern>>(StringComparer.OrdinalIgnoreCase);
         private static IReadOnlyList<HatchPattern>? _patterns;
         private static IReadOnlyList<string>? _names;
+
+        static HatchPatternCatalog() => TPArch.Core.Persistence.TpaFolder.Changed += () => { _patterns = null; _names = null; }; // mẫu .pat người dùng theo thư mục TP Arch mới
         private static Encoding? _ansi;
         private static bool _supportChecked;
 
         /// <summary>Thư viện hatch người dùng thêm qua TP-Arch: %AppData%\TPArch\Hatch (mỗi mẫu một file, được thêm vào đường dẫn Support của AutoCAD).</summary>
         public static string UserFolder =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch", "Hatch");
+            TPArch.Core.Persistence.TpaFolder.HatchFolder;
 
         /// <summary>Định nghĩa đầy đủ các mẫu: của AutoCAD trước (theo thứ tự trong file), rồi mẫu người dùng (theo tên). Rỗng nếu không đọc được file.</summary>
         public static IReadOnlyList<HatchPattern> GetPatterns(Database? db)

@@ -1055,6 +1055,19 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1823 | Bấm chọn một tường (không lệnh) | Đầu panel "Tường", dòng dưới mờ "T200 · dài 4 250" (chọn nhiều: "T200 · 3 tường"); ô Kiểu thấy đủ mã · hình · bề dày; "Mép trái · Tim · Mép phải" đủ chữ, không chạm mép |
 | 1824 | Cùng panel: ô Cao, Lệch tim; ▸ Nâng cao | Số hiện đủ nét (không bị cắt mép), căn phải sát "mm"; gõ số + Enter vẫn áp như cũ; "Bỏ ở tường này" đủ chữ |
 | 1825 | Vẽ tường (lệnh), panel cạnh con trỏ; mở panel cột / dầm / phòng có ô số | Ô phím F cạnh "Đường vẽ" vừa cột nhãn; số trong ô của các panel khác cũng không bị cắt mép dưới |
+| 1826 | Cài bản này, mở AutoCAD lần đầu; mở Explorer `Documents\TP Arch` | Có thư mục TP Arch với Thư viện / Tiêu chuẩn / Mẫu / Thiết lập + `tparch.json`; Thư viện\Cửa có mẫu cửa cũ, Mẫu\Lưới trục / Cao độ / Dự án có đủ thẻ cũ; phím tắt, lựa chọn lần trước như cũ; `%AppData%\TPArch` cũ còn nguyên |
+| 1827 | Bấm bánh răng ở đáy thanh icon | Tên tab "Thiết lập"; khối Thư mục TP Arch (đường dẫn, 📁, ↗, dòng mờ "Cửa N mẫu · …") trên, khối Phiên bản / Có gì mới / Module dưới |
+| 1828 | 📁 chọn một thư mục TRỐNG (vd. `G:\My Drive\TP Arch`) | Hỏi "Thư mục trống — chép dữ liệu hiện tại sang?" → Chép: thư mục mới có đủ dữ liệu, thông báo "Đang dùng thư mục …"; Hủy: không đổi gì |
+| 1829 | 📁 chọn lại thư mục cũ (đã có dữ liệu) | Đổi ngay, không hỏi; thư viện cửa / thẻ lưới / template trên tab đổi theo thư mục |
+| 1830 | ⚙ Tiêu chuẩn: đổi một màu layer, bấm Lưu | Thông báo "Đã lưu bộ "Tiêu chuẩn chung""; file `TP Arch\Tiêu chuẩn\Tiêu chuẩn chung.json` có; layer trong bản vẽ đổi màu; Ctrl+Z một lần lùi màu trên bản vẽ |
+| 1831 | Mở bản vẽ khác (cũ), chưa làm gì; xem tiêu đề cửa sổ | Bản vẽ KHÔNG bị đánh dấu sửa (không dấu *); mở palette / đổi tab cũng không |
+| 1832 | Trong bản vẽ đó vẽ một tường | Sau lệnh: thông báo "Bản vẽ đã theo bộ …"; layer đổi màu như bộ chung; Ctrl+Z một lần lùi cả tường lẫn bước áp tiêu chuẩn |
+| 1833 | Bấm Nạp (cạnh Lưu): gõ tên "Công ty A" vào ô dưới danh sách, Enter | Bộ mới "Công ty A" có vạch cam (đang dùng); ✎ đổi tên (Enter đổi, Esc / bấm ra ngoài thôi), 🗑 bộ đang dùng mờ, bộ khác xóa được (vào Thùng rác) |
+| 1834 | Bấm "Tiêu chuẩn chung" trong danh sách | Tab nạp bộ đó, bản vẽ áp ngay (layer / chữ dim; đổi thật thì vẽ lại); thông báo "Đang dùng bộ …" |
+| 1835 | Bấm Gốc (⟲) | Thông báo "Đã nạp tiêu chuẩn gốc — bấm Lưu để ghi", icon Lưu sáng, file chưa đổi; bấm lại bộ đang dùng trong Nạp → về bộ đã lưu |
+| 1836 | Đóng AutoCAD, đổi tên thư mục TP Arch trong Explorer (giả ổ Drive chưa chạy), mở lại | Thông báo "Không mở được thư mục TP Arch"; tab Thiết lập dòng đỏ có icon; tool vẫn vẽ được với tiêu chuẩn gốc; trả tên thư mục, mở lại → bình thường |
+| 1837 | Thư viện cửa (TPA_DOORLIB) | Không còn nút đổi thư mục; đường dẫn mờ là `…\TP Arch\Thư viện\Cửa`, nút mở thư mục vẫn có |
+| 1838 | Tab Dự án: nạp một template có tick nhóm ⚙ Tiêu chuẩn | Bộ tiêu chuẩn đang dùng đổi theo template (⚙ Tiêu chuẩn hiện số mới); "Trước lần nạp" khôi phục được bộ cũ |
 | 1813 | Bản vẽ có bộ triển khai phòng vẽ từ bản cũ (như T3): bấm ⟳ cập nhật bộ (hoặc dời neo 1 mm rồi đồng bộ) | Thông báo một lần "bỏ N nét sửa tay cũ (… Ctrl+Z để lấy lại)"; mặt cắt không còn nét thấy / dim cũ lệch chồng nét mới; ⟳ lần hai không báo gì thêm |
 | 1814 | Mặt cắt có hàng dim người dùng tự tách (kéo grip dim tool + chép ra, vd. 5546 → 2700 · 600 · 1500 · 300 · 446,6): ⟳ | Hàng dim tách tay giữ nguyên, tool KHÔNG vẽ thêm dim 5546 đè lên; dim tổng / hàng khác vẫn đủ |
 | 1815 | Kéo grip một dim tool trên mặt cắt nối sang hết dim bên cạnh (gộp hai đoạn), rồi ⟳ (hoặc đổi mô hình để bộ vẽ lại) | Dim bên cạnh KHÔNG hiện lại; dim đã kéo giữ đúng chỗ |

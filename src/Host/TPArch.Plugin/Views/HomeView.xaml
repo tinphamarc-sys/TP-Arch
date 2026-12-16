@@ -14,16 +14,55 @@
 
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="12,4,12,12">
+      <!-- Thư mục TP Arch (spec settings/tp-arch-folder.md, ADR-0031): mọi thư viện, mẫu, bộ tiêu chuẩn, thiết lập cá nhân. Đường dẫn chỉ đọc — đổi bằng 📁 -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Thư mục TP Arch" b:ExpanderMemory.Key="home.folder" IsExpanded="True">
+        <StackPanel>
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding OpenFolderCommand}" ToolTip="Mở trong Explorer" Margin="2,0,0,0">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Goto}" />
+            </Button>
+            <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Click="OnPickFolder" ToolTip="Chọn thư mục" Margin="4,0,0,0">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Folder}" />
+            </Button>
+            <Border Background="{DynamicResource Tpa.SurfaceAlt}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="4" Padding="8,4"
+                    ToolTip="{Binding FolderPath}">
+              <TextBlock Text="{Binding FolderPath}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Tpa.Text}" VerticalAlignment="Center" />
+            </Border>
+          </DockPanel>
+          <TextBlock Text="{Binding FolderSummary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,6,2,0"
+                     Visibility="{Binding FolderAvailable, Converter={StaticResource BoolToVisibility}}" />
+          <DockPanel Margin="2,6,2,0" Visibility="{Binding FolderMissing, Converter={StaticResource BoolToVisibility}}" ToolTip="Ổ mạng / Google Drive chưa chạy?">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Error}" Stroke="{DynamicResource Tpa.Danger}" VerticalAlignment="Top" Margin="0,0,6,0" />
+            <TextBlock Text="Không mở được thư mục — dùng tiêu chuẩn gốc" Style="{StaticResource Tpa.Text.Error}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </DockPanel>
+          <!-- Thư mục vừa chọn chưa có dữ liệu TP Arch: hỏi ngay trong tab -->
+          <Border Style="{StaticResource Tpa.Card}" Margin="0,8,0,0" Visibility="{Binding AskCopy, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <TextBlock Text="{Binding AskText}" TextWrapping="Wrap" Foreground="{DynamicResource Tpa.Text}" Margin="0,0,0,8" />
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Style="{StaticResource Tpa.Button}" Focusable="False" Command="{Binding CancelCommand}" Content="Hủy" Margin="0,0,6,0" />
+                <Button Style="{StaticResource Tpa.Button}" Focusable="False" Command="{Binding NoCopyCommand}" Content="Không chép" Margin="0,0,6,0"
+                        ToolTip="Bắt đầu thư mục trống" />
+                <Button Style="{StaticResource Tpa.Button.Primary}" Focusable="False" Command="{Binding CopyCommand}" Content="Chép"
+                        ToolTip="Chép dữ liệu sang (giữ bản cũ)" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Expander>
+
       <!-- Phiên bản + kiểm tra bản mới (ADR-0014) -->
-      <DockPanel Margin="0,0,0,10">
-        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.Button}" Command="{Binding CheckUpdateCommand}" ToolTip="Kiểm tra bản mới">
-          <StackPanel Orientation="Horizontal">
-            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Update}" />
-            <TextBlock Text="Cập nhật" Margin="4,0,0,0" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-        <TextBlock Text="{Binding Version}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />
-      </DockPanel>
+      <Expander Style="{StaticResource Tpa.Section}" Header="Phiên bản" b:ExpanderMemory.Key="home.version" IsExpanded="True">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.Button}" Command="{Binding CheckUpdateCommand}" ToolTip="Kiểm tra bản mới">
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Update}" />
+              <TextBlock Text="Cập nhật" Margin="4,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <TextBlock Text="{Binding Version}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />
+        </DockPanel>
+      </Expander>
 
       <Expander Style="{StaticResource Tpa.Section}" Header="Có gì mới" b:ExpanderMemory.Key="home.whatsnew" IsExpanded="True"
                 Visibility="{Binding HasWhatsNew, Converter={StaticResource BoolToVisibility}}">

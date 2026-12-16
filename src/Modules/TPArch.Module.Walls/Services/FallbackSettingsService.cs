@@ -22,6 +22,8 @@ namespace TPArch.Module.Walls.Services
 
         public ProjectSettings GetDefaults() => new ProjectSettings();
 
+        public string SaveShared(ProjectSettings settings) => string.Empty;
+
         public void RaiseChanged()
         {
         }

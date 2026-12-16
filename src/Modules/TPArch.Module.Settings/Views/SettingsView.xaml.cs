@@ -1,9 +1,15 @@
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using TPArch.Module.Settings.ViewModels;
+using TPArch.UI.QuickPanel;
 
 namespace TPArch.Module.Settings.Views
 {
-    /// <summary>Tab "Cài đặt". Logic ở <see cref="SettingsViewModel"/> (rule wpf-mvvm).</summary>
+    /// <summary>
+    /// Tab "Tiêu chuẩn". Logic ở <see cref="SettingsViewModel"/> (rule wpf-mvvm); code-behind chỉ lo phím của hai ô tên trong danh sách bộ (Enter / Esc xong → trả phím
+    /// về bản vẽ, quy tắc 20 / 27) và bấm ra ngoài ô đổi tên = hủy.
+    /// </summary>
     public partial class SettingsView : UserControl
     {
         public SettingsView(SettingsViewModel viewModel)
@@ -13,6 +19,54 @@ namespace TPArch.Module.Settings.Views
 
             // Vẽ sẵn ảnh xem trước hatch ở luồng nền → bảng "Chọn mẫu hatch" mở ngay khi bấm.
             Loaded += (sender, args) => _ = TPArch.UI.Hatching.HatchPreviewCache.WarmUpAsync();
+        }
+
+        /// <summary>Ô đổi tên một bộ: Enter = đổi, Esc = thôi.</summary>
+        private void OnRenameKeyDown(object sender, KeyEventArgs e)
+        {
+            if (!(sender is FrameworkElement box) || !(box.DataContext is StandardsSetRow row) || (e.Key != Key.Enter && e.Key != Key.Escape))
+            {
+                return;
+            }
+
+            e.Handled = true;
+            (e.Key == Key.Enter ? row.CommitRenameCommand : row.CancelRenameCommand).Execute(null);
+            QuickPanelWindow.FocusDrawing();
+        }
+
+        /// <summary>Bấm ra ngoài ô đổi tên (chưa Enter) = thôi, như Esc.</summary>
+        private void OnRenameLostFocus(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement box && box.DataContext is StandardsSetRow row && row.IsEditing)
+            {
+                row.CancelRenameCommand.Execute(null);
+            }
+        }
+
+        /// <summary>Ô "Lưu thành bộ mới": Enter = lưu, Esc = xóa ô; xong trả phím về bản vẽ.</summary>
+        private void OnNewNameKeyDown(object sender, KeyEventArgs e)
+        {
+            if (!(DataContext is SettingsViewModel vm) || (e.Key != Key.Enter && e.Key != Key.Escape))
+            {
+                return;
+            }
+
+            e.Handled = true;
+            if (e.Key == Key.Enter)
+            {
+                if (!vm.Sets.SaveAsCommand.CanExecute(null))
+                {
+                    return;
+                }
+
+                vm.Sets.SaveAsCommand.Execute(null);
+            }
+            else
+            {
+                vm.Sets.NewName = string.Empty;
+            }
+
+            QuickPanelWindow.FocusDrawing();
         }
     }
 }

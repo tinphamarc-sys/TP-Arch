@@ -129,11 +129,16 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
      (`ShortcutRules.Tooltip`; XAML `ToolTip="{Binding Tips[TPA_…]}"`, vd. `WallCommandTips`).
 
 22. **Mọi thiết lập người dùng NHỚ trên máy** (người dùng chốt 02/11): mọi lựa chọn khi dùng tool — bước nhỏ lúc vẽ (đường vẽ, lệch, bước nhảy, cửa lần
-   trước…), kiểu đang chọn, ô trên tab / mini panel / bảng giữa màn hình, nhóm thu gọn, chỗ đặt mini panel… — ghi NGAY khi đổi vào `%AppData%\TPArch` và đọc lại
+   trước…), kiểu đang chọn, ô trên tab / mini panel / bảng giữa màn hình, nhóm thu gọn, chỗ đặt mini panel… — ghi NGAY khi đổi vào **thư mục TP Arch** và đọc lại
    khi mở AutoCAD. KHÔNG có thiết lập "chỉ nhớ trong phiên". Dùng `TPArch.UI.State.ToolState` (Core `UserState`, file `state.json`, khóa
    `<module>.<việc>.<thông số>`), hoặc kho riêng đã có (`ShellPreferences` ui.json, `ToolCommandMemory` commands.json, `ToolShortcuts`, thư viện cá nhân). Cập
-   nhật phiên bản KHÔNG được xóa / ghi đè thư mục này; đổi ý nghĩa một khóa → khóa mới (khóa cũ bỏ qua), không làm hỏng thiết lập cũ. Thiết lập thuộc BẢN VẼ
-   (tiêu chuẩn, kiểu đối tượng…) vẫn lưu trong bản vẽ — `ToolState` chỉ nhớ lựa chọn của người dùng.
+   nhật phiên bản KHÔNG được xóa / ghi đè thư mục này; đổi ý nghĩa một khóa → khóa mới (khóa cũ bỏ qua), không làm hỏng thiết lập cũ. Kiểu đối tượng (tường, cửa…)
+   vẫn lưu trong bản vẽ — `ToolState` chỉ nhớ lựa chọn của người dùng.
+   **Thư mục TP Arch** (người dùng chốt 16/12, ADR-0031, spec `settings/tp-arch-folder.md`): MỌI dữ liệu người dùng (thư viện, mẫu, bộ tiêu chuẩn, thiết lập cá nhân) nằm
+   trong một thư mục người dùng chọn ở tab Thiết lập (mặc định `Documents\TP Arch`; copy / Google Drive sang máy khác là mang theo hết). Kho mới lấy đường dẫn qua Core
+   `TpaFolder` (`SettingsFile(...)`, `DoorsFolder`, `StandardsFolder`…, nhánh mới → thêm vào `TpaFolderLayout`) — KHÔNG tự ghép `%AppData%` (chỉ còn `root.txt` + bộ nhớ
+   đệm riêng máy). ⚙ Tiêu chuẩn là MỘT bộ chung cho mọi bản vẽ (`Tiêu chuẩn\<tên>.json`, không đọc NOD `TPA_SETTINGS`); đổi tiêu chuẩn = ghi bộ chung qua lệnh
+   (`TPA_SETTINGS_SAVE` / `ISettingsService.SaveShared`), bản vẽ khác tự theo bằng `TPA_SETTINGS_SYNC`.
 
 **Quy chuẩn UI v2** (người dùng chốt 06/11 sau khi xem demo — ADR-0017, chi tiết + checklist BẮT BUỘC đọc: `docs/specs/ui/design-system.md`):
 

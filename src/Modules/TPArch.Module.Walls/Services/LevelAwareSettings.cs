@@ -31,6 +31,8 @@ namespace TPArch.Module.Walls.Services
 
         public void RaiseChanged() => _inner.RaiseChanged();
 
+        public string SaveShared(ProjectSettings settings) => _inner.SaveShared(settings);
+
         public ProjectSettings GetCurrent()
         {
             ProjectSettings settings = _inner.GetCurrent();

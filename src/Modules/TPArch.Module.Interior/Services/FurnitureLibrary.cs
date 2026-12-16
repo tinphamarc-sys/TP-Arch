@@ -58,7 +58,7 @@ namespace TPArch.Module.Interior.Services
     internal static class FurnitureLibrary
     {
         public static string Folder =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch", "Furniture");
+            TPArch.Core.Persistence.TpaFolder.FurnitureFolder;
 
         public static List<FurnitureChoice> Choices(Database? db)
         {

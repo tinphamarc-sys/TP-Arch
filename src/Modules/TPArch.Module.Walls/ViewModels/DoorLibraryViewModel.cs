@@ -131,27 +131,6 @@ namespace TPArch.Module.Walls.ViewModels
 
         public ICommand OpenFolderCommand { get; }
 
-        /// <summary>Đổi thư mục thư viện (View hỏi thư mục rồi gọi).</summary>
-        public void ChangeRoot(string folder)
-        {
-            if (!TrySave())
-            {
-                return;
-            }
-
-            try
-            {
-                _store.SetRoot(folder);
-                Reload(null);
-                OnPropertyChanged(nameof(RootPath));
-                Message = "Thư viện: " + _store.Root;
-            }
-            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
-            {
-                Error = "Không dùng được thư mục này: " + ex.Message;
-            }
-        }
-
         // ------------------------------------------------------------------ 4 phần
 
         public string Section => _section;

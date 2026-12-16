@@ -117,8 +117,8 @@ namespace TPArch.Plugin.Palette
                     () => ShellPlaceholder.Create(slot.Title, plan), isPlaceholder: true));
             }
 
-            // Trợ giúp luôn ở đáy: phiên bản, module đã nạp, lỗi nạp module.
-            tabs.Add(new ShellTab(PaletteTabIds.Help, "Trợ giúp", "Phiên bản, module đã nạp, nhật ký lỗi.", PaletteStage.Footer, 210,
+            // Thiết lập (bánh răng) luôn ở đáy: thư mục TP Arch (ADR-0031) + phiên bản, module đã nạp, lỗi nạp module. Trước 16/12 tên "Trợ giúp".
+            tabs.Add(new ShellTab(PaletteTabIds.Help, "Thiết lập", string.Empty, PaletteStage.Footer, 210,
                 () => new HomeView(new HomeViewModel(host))));
 
             var palette = new PaletteSet("TP-Arch", "TPA_PALETTE", PaletteId)

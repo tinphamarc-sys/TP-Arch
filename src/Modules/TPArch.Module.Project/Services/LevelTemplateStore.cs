@@ -18,7 +18,7 @@ namespace TPArch.Module.Project.Services
     {
         public static readonly FileLevelTemplateStore Default = new FileLevelTemplateStore();
 
-        public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch", "Levels");
+        public static string Folder => TPArch.Core.Persistence.TpaFolder.LevelsFolder;
 
         public static string LibraryFile => Path.Combine(Folder, "level-templates.json");
 

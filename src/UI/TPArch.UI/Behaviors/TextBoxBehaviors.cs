@@ -36,6 +36,43 @@ namespace TPArch.UI.Behaviors
             }
         }
 
+        /// <summary>Ô hiện ra (vd. bấm ✎ đổi tên ngay trên dòng) → tự lấy focus + bôi đen, gõ luôn không phải bấm thêm.</summary>
+        public static readonly DependencyProperty FocusWhenVisibleProperty = DependencyProperty.RegisterAttached(
+            "FocusWhenVisible",
+            typeof(bool),
+            typeof(TextBoxBehaviors),
+            new PropertyMetadata(false, OnFocusWhenVisibleChanged));
+
+        public static bool GetFocusWhenVisible(DependencyObject element) => (bool)element.GetValue(FocusWhenVisibleProperty);
+
+        public static void SetFocusWhenVisible(DependencyObject element, bool value) => element.SetValue(FocusWhenVisibleProperty, value);
+
+        private static void OnFocusWhenVisibleChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (!(d is TextBox box))
+            {
+                return;
+            }
+
+            box.IsVisibleChanged -= OnVisibleChanged;
+            if ((bool)e.NewValue)
+            {
+                box.IsVisibleChanged += OnVisibleChanged;
+            }
+        }
+
+        private static void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (sender is TextBox box && box.IsVisible)
+            {
+                box.Dispatcher.BeginInvoke(new System.Action(() =>
+                {
+                    box.Focus();
+                    box.SelectAll();
+                }), System.Windows.Threading.DispatcherPriority.Input);
+            }
+        }
+
         private static void OnGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) => ((TextBox)sender).SelectAll();
 
         private static void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
