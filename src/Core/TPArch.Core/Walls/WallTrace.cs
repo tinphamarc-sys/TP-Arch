@@ -656,7 +656,11 @@ namespace TPArch.Core.Walls
             var subject = areas.Select((a, i) => new SourcedLoop(a.ToList(), "a" + i.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList();
             List<SourcedLoop> cutters = StripCutters(strips).Concat(done.Select(r => new SourcedLoop(Grow(r, Snap), "net"))).ToList();
             // Giữ LỖ của vùng gộp (tường chữ U + tường sau = một vùng có lỗ — lấy mỗi vòng ngoài thì lòng chữ U thành "tường", thử file thật).
-            IEnumerable<SourcedLoop> merged = PolygonBoolean.Union(subject)
+            // Hợp cả nhóm không dựng trọn (hatch đối tác tự cắt / lệch vụn — "Lỗi khi dựng tường từ nét đối tác", log 10/12) → hợp TỪNG vùng, vùng nào vẫn hỏng thì bỏ: tường theo
+            // nét vẫn dựng, chỉ thiếu vùng hỏng đó (trước: cả lệnh lỗi, không dựng được gì).
+            List<SourcedRegion> unions = PolygonBoolean.TryUnion(subject, out List<SourcedRegion> all) ? all
+                : subject.SelectMany(s => PolygonBoolean.TryUnion(new[] { s }, out List<SourcedRegion> one) ? one : new List<SourcedRegion>()).ToList();
+            IEnumerable<SourcedLoop> merged = unions
                 .SelectMany(r => new[] { PolygonBoolean.Oriented(r.Outer, true) }.Concat(r.Holes.Select(h => PolygonBoolean.Oriented(h, false))));
             if (!PolygonBoolean.TryDifference(merged, cutters, out List<SourcedRegion> rest))
             {

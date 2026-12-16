@@ -100,7 +100,7 @@ namespace TPArch.Module.Project.Services
                 return look;
             }
 
-            foreach ((ObjectId _, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys)
+            foreach ((ObjectId _, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, db))
             {
                 if (LevelMarkRules.SharedSectionTemplate(deploy.LevelMarks) is string template)
                 {

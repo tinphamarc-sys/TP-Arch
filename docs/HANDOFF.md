@@ -4,7 +4,7 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 **Mới nhất (16/12): MẶT CẮT / TRIỂN KHAI CHUẨN ĐÚNG — SAI SỐ 4 MM, KHÓA THEO NỘI DUNG, NHƯỜNG DIM NGƯỜI DÙNG** (nhánh `claude/mat-cat-chuan`, nền main ced0ae5 = 0.4.6;
-spec `project/deploy-precision.md`, ADR-0029). Người dùng: "fix tool xử lí triệt để vấn đề tạo các mặt cắt … sai số dưới 3–4 mm coi như nét trùng … tường 200 chứ không phải
+spec `project/deploy-precision.md`, ADR-0030). Người dùng: "fix tool xử lí triệt để vấn đề tạo các mặt cắt … sai số dưới 3–4 mm coi như nét trùng … tường 200 chứ không phải
 199 … tool cứ vẽ đúng phần của mình … gộp dim thủ công thì tool ngầm nhớ không dim lại"; chốt P1 4 mm, P2 số tròn, P3 giữ mặt thẳng hàng, P4 chuẩn hóa lại, P5 A–D ("Không
 tự dim" nét người dùng). Làm: Core `DeployItemKeys` (khóa nội dung, sổ `itemKeys` / `removedKeys`), `Tolerance.Draft` dùng ở `SectionModel.Merge`, `RemoveDuplicateLines`,
 `MergeCollinear`, mốc dim, trục trích đoạn, `LineSnap`; `WallTrace.KeptFaceCenter`, `LineSnap.Round` (bội 10 lệch ≤ 3 / bội 5), `XrefDoors` mép khít đầu tường, cửa mặt cắt theo bề
@@ -16,6 +16,15 @@ Xung đột khi gộp với PR #116 (cùng sửa `RoomDeployRenderer`, `RoomDepl
 nguồn đổi → giữ độ lệch (P5-D phần dời); bước Cửa chưa có "chuẩn hóa lại" riêng; đỉnh đường bao tường vùng tự do chưa nắn 4 mm.
 
 **Mới nhất (15/12, phiên web, lượt 2): GIAO DIỆN KIỂU C — giai đoạn 2 (palette + mini panel + bảng mở rộng giống demo)** (cùng nhánh `claude/jolly-feynman-2xr104`, PR #115).
+
+**(16/12, PC): THỬ TOÀN BỘ TOOL + TỐI ƯU TỐC ĐỘ (kế hoạch A–E)** (nhánh `claude/toi-uu-toc-do`, nền main ced0ae5 = 0.4.6; nhật ký
+`docs/sessions/2026-12-16-claude-toi-uu-toc-do.md`, ADR-0029). Người dùng: "test thử 1 lượt hết các chức năng … tối ưu … không giật lag" → duyệt "làm 1 lượt xong hết a-e,
+file thử dùng bản sao chép riêng, nghiêm cấm làm trên file gốc". Làm: tìm bộ triển khai qua block neo (`ViewReader.RoomDeploys`), đọc mô hình MỘT lần cho mọi bộ
+(`ViewRenderer.CacheModel`, `Services/ModelCache.cs`), lệnh đồng bộ xét trước bằng giao dịch chỉ đọc, Áp trần dùng chung; sửa bảng thống kê không tạo được trên bản vẽ mới,
+lỗi đóng AutoCAD, eWasErased, `WallTrace` hợp vùng hỏng, dim tạm vector 0; lệnh đo `TPA_PERF`; bỏ 19 hằng lệnh chết. Đo trên BẢN SAO Kim Ton (12 bộ): xét 1060 → 223 ms, đồng
+bộ không đổi 1198 → 591 ms, vẽ lại 6 bộ 3967 → 2759 ms. Test 2375, build 2021 + 2025. Chờ thử F 1800–1807 (bộ theo dõi sau lệnh + bấm chuột thật chưa thử tự động được).
+
+**(15/12, phiên web, lượt 2): GIAO DIỆN KIỂU C — giai đoạn 2 (palette + mini panel + bảng mở rộng giống demo)** (cùng nhánh `claude/jolly-feynman-2xr104`, PR #115).
 Người dùng: "điều chỉnh toàn bộ tool … giống y như đã thiết kế … làm một lượt xong hết" — demo PDF lưu ở `docs/reference/kieu-c/`; ADR-0028 mục "Giai đoạn 2", design-system mục 9.
 Làm: ⚙ Tiêu chuẩn viết lại (chip tỷ lệ, chữ dim, ô layer / vật liệu 2 cột bấm = gán vùng chọn sẵn, hút; lệnh `TPA_LAYER_ASSIGN / _PICK`, `TPA_MATERIAL_ASSIGN / _PICK`; ô chèn tên);
 Khung tên → tab Dự án (`ProjectInfo.Lead / Checker / Phase / Date`, khung tên thêm hàng CHỦ TRÌ | KIỂM TRA | GIAI ĐOẠN + NGÀY, template mang qua `TitleBlockSettings`); ghim lưới / cao
@@ -821,6 +830,10 @@ hình thoi, mẫu tự vẽ; nhánh `claude/room-deploy-v3`, từ `main` sau PR 
    sàn / phòng đi theo lưới, dim góc / bán kính trong trích đoạn.
 
 ## Chờ người dùng thử trong AutoCAD
+
+- **Tối ưu tốc độ A–E** (16/12, nhánh `claude/toi-uu-toc-do`) — F 1800–1807: `TPA_PERF` trên file nhiều bộ triển khai (không có chữ "KHÁC"), sửa tường / cửa → bộ cập nhật đúng,
+  đồng bộ không đổi < 1 s, bấm ký hiệu, Áp trần, bảng thống kê trên bản vẽ mới, tường từ nét đối tác hatch chồng lệch, log không lỗi mới. AI đã thử bằng script trên bản sao
+  Kim Ton + bản vẽ trống; chưa thử bộ theo dõi sau lệnh (chạy lúc rảnh) và chuột thật.
 
 - **Thư viện cửa TP_Doors** (15/12, nhánh `claude/thu-vien-cua`) — F 1738–1750: thư mục 4 phần, cửa sổ Thư viện mới, ô chọn nhanh cạnh panel cửa / bảng Mã cửa, đổi đường dẫn
   sang Google Drive. AI đã thử phần dữ liệu + ảnh giao diện; chưa thử bằng chuột thật (focus ô chọn nhanh, Ctrl+C hủy lời nhắc khi bấm thật).

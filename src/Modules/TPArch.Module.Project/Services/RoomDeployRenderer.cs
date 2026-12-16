@@ -254,7 +254,7 @@ namespace TPArch.Module.Project.Services
         /// <summary>Thẻ nguồn của bản chèn block nhóm trong mặt bằng triển khai (ADR-0022 B4).</summary>
         internal const string GroupSourceKind = "group";
 
-        private const string DeployComment = "TP-Arch: neo bộ triển khai phòng — dời neo rồi ⟳ là cả bộ dời theo; các nét của bộ là đối tượng rời có thẻ TPA_REPR";
+        private const string DeployComment = ViewReader.RoomDeployAnchorComment;
 
         /// <summary>Thực thể vừa thêm (để gắn thẻ ký hiệu nhiều nét như ký hiệu cos); null = không ghi.</summary>
         private List<Entity>? _capture;
@@ -475,35 +475,51 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         internal DeployDirt CheckDeploy(BlockReference reference, RoomDeploy deploy, bool modelUnchanged)
         {
+            long mark = PerfStats.Now;
             if (Math.Abs(reference.Position.X - deploy.AnchorX) > 0.5 || Math.Abs(reference.Position.Y - deploy.AnchorY) > 0.5 || IsEmptyCopy(deploy))
             {
                 return DeployDirt.Full;
             }
 
+            Stats?.Add("neo", ref mark);
             if (!modelUnchanged)
             {
                 var warnings = Warnings.Count;
                 RoomDeploySource? source = ReadDeploySource(deploy);
                 Warnings.RemoveRange(warnings, Warnings.Count - warnings);
+                Stats?.Add("nguon", ref mark);
                 if (source is null)
                 {
                     return DeployDirt.None; // phòng đã xóa → không vẽ lại được → không báo cần (tránh gửi ⟳ lặp sau mỗi lệnh)
                 }
 
-                if (!string.Equals(SourceHash(source) + RoomDeployRules.CutKey(deploy), deploy.SourceHash, StringComparison.Ordinal)
-                    || AdoptFinishRuns(deploy, source, write: false)) // nét len / phào trên mặt bằng bị sửa / vẽ thêm
+                bool hashDiffers = !string.Equals(SourceHash(source) + RoomDeployRules.CutKey(deploy), deploy.SourceHash, StringComparison.Ordinal);
+                Stats?.Add("dau", ref mark);
+                if (hashDiffers || AdoptFinishRuns(deploy, source, write: false)) // nét len / phào trên mặt bằng bị sửa / vẽ thêm
                 {
+                    Stats?.Add("lenPhao", ref mark);
                     return DeployDirt.Full;
                 }
+
+                Stats?.Add("lenPhao", ref mark);
             }
 
-            if (MarkupChanged(deploy) || HasUnseenSectionEdits(deploy))
+            bool markup = MarkupChanged(deploy);
+            Stats?.Add("kyHieu", ref mark);
+            if (markup || HasUnseenSectionEdits(deploy))
             {
+                Stats?.Add("matCat", ref mark);
                 return DeployDirt.Full;
             }
 
-            return NotesDisconnected(deploy) ? DeployDirt.NotesOnly : DeployDirt.None; // chữ ghi chú bị dời → nối lại leader ngay sau lệnh (như ký hiệu trích đoạn)
+            Stats?.Add("matCat", ref mark);
+            bool notes = NotesDisconnected(deploy);
+            Stats?.Add("ghiChu", ref mark);
+            return notes ? DeployDirt.NotesOnly : DeployDirt.None; // chữ ghi chú bị dời → nối lại leader ngay sau lệnh (như ký hiệu trích đoạn)
         }
+
+        /// <summary>Đo từng bước của <see cref="CheckDeploy"/> (lệnh <c>TPA_PERF</c>); null = không đo.</summary>
+        internal PerfStats? Stats { get; set; }
 
         /// <summary>Gốc hình → chỗ đặt neo: tâm tên mặt bằng (đã xếp chỗ); không có tên → góc trái dưới mặt bằng.</summary>
         internal static Vector2 AnchorLocal(RoomDeployDrawing drawing)
@@ -1978,7 +1994,9 @@ namespace TPArch.Module.Project.Services
         /// <param name="draft">Phòng chưa ghi vào bản vẽ / đang sửa trên bảng (toạ độ thật); null = đọc phòng <see cref="RoomDeploy.RoomId"/>.</param>
         internal RoomDeploySource? ReadDeploySource(RoomDeploy deploy, Room? draft = null)
         {
+            long mark = PerfStats.Now;
             Room? world = draft ?? ReadRooms().FirstOrDefault(r => r.Id == deploy.RoomId);
+            Stats?.Add("n.phong", ref mark);
             if (world is null || world.Boundary.Count < 3)
             {
                 string name = string.IsNullOrWhiteSpace(deploy.Title) ? "Bộ triển khai phòng" : $"Bộ triển khai \"{deploy.Title}\"";
@@ -1993,6 +2011,8 @@ namespace TPArch.Module.Project.Services
             {
                 ReadGroupBlocks(source, world, gridEntry.Value.Id.Handle.Value);
             }
+
+            Stats?.Add("n.luoi", ref mark);
 
             Room model = world.Clone();
             model.Boundary = world.Boundary.Select(v => source.ToModel(new Vector2(v.X, v.Y))).Select(p => new RoomVertex(p.X, p.Y)).ToList();
@@ -2013,6 +2033,7 @@ namespace TPArch.Module.Project.Services
             double minY = boundary.Min(p => p.Y) - reach;
             double maxY = boundary.Max(p => p.Y) + reach;
             List<Wall> allWalls = ReadWorldWalls();
+            Stats?.Add("n.tuong", ref mark);
             var outlineWalls = new List<Wall>();
             var partnerColumns = new List<SectionSolid>();
             if (deploy.PartnerBase)
@@ -2025,7 +2046,7 @@ namespace TPArch.Module.Project.Services
             if (!deploy.PartnerBase)
             {
                 // X5: xref đã chuẩn hóa có tường quanh phòng → mặt bằng = bản chèn xref cắt theo đường bao (xref đổi → hình đổi); biến đổi bản chèn vào dấu nguồn.
-                foreach (XrefModel xref in XrefModels.ReadShared(_tr, _db).Where(x => XrefModelRules.Serves(x.Walls, world.LevelId, new Vector2(minX, minY), new Vector2(maxX, maxY))))
+                foreach (XrefModel xref in SharedXrefs().Where(x => XrefModelRules.Serves(x.Walls, world.LevelId, new Vector2(minX, minY), new Vector2(maxX, maxY))))
                 {
                     if (!source.Xrefs.ContainsKey(xref.Name))
                     {
@@ -2035,6 +2056,7 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
+            Stats?.Add("n.xref", ref mark);
             List<DoorType> doorTypes = ReadDoorTypes();
             List<RoomOpening> openings = RoomDeployRules.Openings(world, nearWalls, o =>
                     DoorTypeRules.Find(doorTypes, o.TypeId)?.Code ?? (string.IsNullOrWhiteSpace(o.Name) ? string.Empty : o.Name))
@@ -2050,16 +2072,23 @@ namespace TPArch.Module.Project.Services
                 return copy;
             }).ToList();
 
+            Stats?.Add("n.cua", ref mark);
             BuildingLevel? level = _project.Levels.FirstOrDefault(l => l.Id == world.LevelId);
             double? above = level is null ? null : ProjectRules.Above(_project, level)?.Elevation;
+            List<SectionSolid> localSolids = LocalSolids(useGrids: grid != null, out _);
+            Stats?.Add("n.k.khoi", ref mark);
+            List<DeployFurniture> furniture = ReadFurniture(source, minX, minY, maxX, maxY);
+            Stats?.Add("n.k.do", ref mark);
+            double wallMargin = WallMargin(world, nearWalls); // = mọi tường (tường sát biên phòng ≤ 30 mm luôn nằm trong vùng quanh phòng 3 m) — xét cả công trình mất 11 ms mỗi bộ (16/12)
+            Stats?.Add("n.k.cachTuong", ref mark);
             source.Input = new RoomDeployInput
             {
                 Room = model,
-                Solids = LocalSolids(useGrids: grid != null, out _).Concat(partnerColumns.Select(c => grid is null ? c
+                Solids = localSolids.Concat(partnerColumns.Select(c => grid is null ? c
                     : new SectionSolid(c.Kind, c.Footprint.Select(source.ToModel).ToList(), c.Bottom, c.Top).From(c.SourceKind, c.SourceId))).ToList(),
                 Openings = openings,
                 Walls = modelWalls,
-                Furniture = ReadFurniture(source, minX, minY, maxX, maxY),
+                Furniture = furniture,
                 Materials = _settings.Materials.ToList(),
                 Construction = _settings.Construction ?? new ConstructionSettings(),
                 Lintel = ReadLintel(),
@@ -2067,7 +2096,7 @@ namespace TPArch.Module.Project.Services
                 SymbolOf = id => _settings.FindDoorType(id)?.Symbol ?? DoorSymbol.Guess(id),
                 CodeOf = o => DoorTypeRules.Find(doorTypes, o.TypeId)?.Code ?? (string.IsNullOrWhiteSpace(o.Name) ? string.Empty : o.Name),
                 UpperLevelElevation = above,
-                WallMargin = WallMargin(world, allWalls),
+                WallMargin = wallMargin,
                 LevelName = level?.Name ?? string.Empty,
                 UpperLevelName = level is null ? string.Empty : ProjectRules.Above(_project, level)?.Name ?? string.Empty,
                 GroupBlocks = source.GroupBlocks.Keys.ToList(),
@@ -2087,9 +2116,11 @@ namespace TPArch.Module.Project.Services
                 ElevItem = DrawingElevItemOrShared(deploy.Markup), // ký hiệu hướng nhìn giống mặt bằng gốc, hoặc mẫu riêng "Chỉ bản vẽ này" (24/11)
             };
 
+            Stats?.Add("n.khoi", ref mark);
             source.TemplateList = ViewTemplateStore.Read(_tr, _db, out _);
             source.Templates = source.TemplateList.Select(t => (t.Id, t.Name)).ToList();
             source.Input.CeilingPlanIds = source.TemplateList.Where(t => t.Overlay == ViewOverlays.Ceiling).Select(t => t.Id).ToList(); // mặt bằng trần: nét trần luôn hiện
+            Stats?.Add("n.mau", ref mark);
             return source;
         }
 
@@ -2302,8 +2333,44 @@ namespace TPArch.Module.Project.Services
         private List<DeployFurniture> ReadFurniture(RoomDeploySource source, double minX, double minY, double maxX, double maxY)
         {
             var result = new List<DeployFurniture>();
+            List<FurnitureEntry> entries = _model is null ? ScanFurniture(minX, minY, maxX, maxY) : _model.Furniture ??= ScanFurniture(double.MinValue, double.MinValue, double.MaxValue, double.MaxValue);
+            foreach (FurnitureEntry entry in entries)
+            {
+                if (entry.X < minX || entry.X > maxX || entry.Y < minY || entry.Y > maxY)
+                {
+                    continue;
+                }
+
+                Furniture data = entry.Data;
+                Extents3d extents = entry.Extents;
+                string furnitureId = string.IsNullOrEmpty(data.Id) ? entry.Handle : data.Id;
+                var item = new DeployFurniture
+                {
+                    Id = furnitureId,
+                    Name = data.Name,
+                    Position = new Vector2(entry.X, entry.Y),
+                    Rotation = entry.Rotation,
+                    ScaleX = entry.ScaleX,
+                    ScaleY = entry.ScaleY,
+                };
+                item.Footprint.AddRange(new[]
+                {
+                    new Vector2(extents.MinPoint.X, extents.MinPoint.Y), new Vector2(extents.MaxPoint.X, extents.MinPoint.Y),
+                    new Vector2(extents.MaxPoint.X, extents.MaxPoint.Y), new Vector2(extents.MinPoint.X, extents.MaxPoint.Y),
+                });
+                result.Add(item.Map(source.ToModel, -source.ModelAngle));
+                source.FurnitureBlocks[furnitureId] = entry.BlockId;
+            }
+
+            return result;
+        }
+
+        /// <summary>Đồ nội thất (bản chèn có dữ liệu đồ) có điểm chèn trong khung — Model + block nhóm (ADR-0022).</summary>
+        private List<FurnitureEntry> ScanFurniture(double minX, double minY, double maxX, double maxY)
+        {
+            var result = new List<FurnitureEntry>();
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
-            foreach (ObjectId id in GroupBlockSpaces.ModelEntities(_tr, _db)) // + block nhóm (ADR-0022)
+            foreach (ObjectId id in GroupBlockSpaces.ModelEntities(_tr, _db))
             {
                 if (!id.ObjectClass.IsDerivedFrom(referenceClass))
                 {
@@ -2322,35 +2389,14 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                Furniture data;
-                Extents3d extents;
                 try
                 {
-                    data = FurnitureStorage.Serializer.Unwrap(envelope!);
-                    extents = reference.GeometricExtents;
+                    result.Add(new FurnitureEntry(FurnitureStorage.Serializer.Unwrap(envelope!), reference.BlockTableRecord, reference, reference.GeometricExtents));
                 }
                 catch (System.Exception)
                 {
-                    continue;
+                    // Dữ liệu hỏng / không có khung bao: bỏ qua đồ này.
                 }
-
-                string furnitureId = string.IsNullOrEmpty(data.Id) ? reference.Handle.ToString() : data.Id;
-                var item = new DeployFurniture
-                {
-                    Id = furnitureId,
-                    Name = data.Name,
-                    Position = new Vector2(reference.Position.X, reference.Position.Y),
-                    Rotation = reference.Rotation,
-                    ScaleX = reference.ScaleFactors.X,
-                    ScaleY = reference.ScaleFactors.Y,
-                };
-                item.Footprint.AddRange(new[]
-                {
-                    new Vector2(extents.MinPoint.X, extents.MinPoint.Y), new Vector2(extents.MaxPoint.X, extents.MinPoint.Y),
-                    new Vector2(extents.MaxPoint.X, extents.MaxPoint.Y), new Vector2(extents.MinPoint.X, extents.MaxPoint.Y),
-                });
-                result.Add(item.Map(source.ToModel, -source.ModelAngle));
-                source.FurnitureBlocks[furnitureId] = reference.BlockTableRecord;
             }
 
             return result;
@@ -2468,7 +2514,7 @@ namespace TPArch.Module.Project.Services
             const double margin = 1000; // tường bao sát biên phòng (dày tới ~ 1 m)
             var min = new Vector2(room.Boundary.Min(p => p.X) - margin, room.Boundary.Min(p => p.Y) - margin);
             var max = new Vector2(room.Boundary.Max(p => p.X) + margin, room.Boundary.Max(p => p.Y) + margin);
-            return XrefModels.ReadShared(_tr, _db).Any(x => XrefModelRules.Serves(x.Walls, null, min, max));
+            return SharedXrefs().Any(x => XrefModelRules.Serves(x.Walls, null, min, max));
         }
 
         /// <summary>Tầng <paramref name="levelId"/> có tường tool nào không (rỗng = mọi tầng) — không có → bấm phòng dò trên nét đối tác (27/11).</summary>
@@ -2501,6 +2547,17 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>Mọi tường cấp ngoài cùng trong Model (toạ độ thật).</summary>
         private List<Wall> ReadWorldWalls()
+        {
+            if (_model is null)
+            {
+                return ScanWorldWalls();
+            }
+
+            _model.Walls ??= ScanWorldWalls();
+            return new List<Wall>(_model.Walls); // danh sách mới: người gọi thêm tường ngầm nền đối tác; tường được chép (JSON) trước khi đổi toạ độ
+        }
+
+        private List<Wall> ScanWorldWalls()
         {
             var walls = new List<Wall>();
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));

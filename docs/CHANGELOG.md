@@ -6,6 +6,9 @@
 
 ## Chưa phát hành
 
+- Nhanh hơn trên bản vẽ có nhiều bộ triển khai phòng: sau mỗi lệnh, bấm ⟳, bấm ký hiệu, Áp trần — tool không còn đọc lại cả bản vẽ cho từng bộ (file 12 bộ: bước xét từ ~1 giây còn ~0,2 giây).
+- Sửa lỗi: bảng thống kê tường / cửa / phòng không tạo được trên bản vẽ mới; "Tường từ nét đối tác" lỗi cả lệnh khi hatch tường chồng lệch; lỗi ghi log khi đóng AutoCAD, khi chọn tường có cửa sát mép, khi xóa đối tượng cạnh bộ triển khai.
+- Lệnh mới `TPA_PERF` (gõ tay): đo tốc độ bộ triển khai trên bản vẽ đang mở — gửi kèm file log khi thấy chậm.
 - Mặt cắt, mặt bằng triển khai chuẩn hơn: nét / dim lệch dưới 4 mm coi là một (hết nét thấy kép, dim lẻ 1–4 mm); cửa trên mặt cắt khít đúng bề dày tường; nét sửa tay cũ không còn chặn nét đúng (báo một lần "bỏ N nét sửa tay cũ", Ctrl+Z lấy lại).
 - Dim bạn tự tách / gộp (kéo grip, chép dim) được giữ, tool không vẽ dim đè lên; dim / nét tool đã xóa không tự hiện lại khi cập nhật.
 - Chuẩn hóa xref: tường dày lẻ về số tròn (98 → 100, 197 → 200) giữ mặt thẳng hàng, cửa lệch đầu tường ≤ 4 mm tự khít; bấm lại bước Tường trên file đã chuẩn hóa để cân chỉnh tại chỗ.

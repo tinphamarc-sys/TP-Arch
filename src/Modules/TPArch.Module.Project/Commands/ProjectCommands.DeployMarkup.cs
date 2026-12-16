@@ -95,7 +95,7 @@ namespace TPArch.Module.Project.Commands
                 int changed = db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
-                    List<(ObjectId Id, RoomDeploy Deploy)> all = ViewReader.All(tr, db).RoomDeploys;
+                    List<(ObjectId Id, RoomDeploy Deploy)> all = ViewReader.RoomDeploys(tr, db);
                     List<(ObjectId Id, RoomDeploy Deploy)> targets = all.Where(d => anchors.Contains(d.Id.Handle.Value)).ToList();
                     var redraw = new List<(ObjectId Id, RoomDeploy Deploy)>();
                     var rebuild = new List<(ObjectId Id, RoomDeploy Deploy)>();
@@ -284,7 +284,7 @@ namespace TPArch.Module.Project.Commands
             List<ObjectId> targets = db.Run(tr =>
             {
                 var renderer = new ViewRenderer(tr, db, settings, project);
-                return ViewReader.All(tr, db).RoomDeploys.Where(d => anchors.Contains(d.Id.Handle.Value))
+                return ViewReader.RoomDeploys(tr, db).Where(d => anchors.Contains(d.Id.Handle.Value))
                     .Select(d => inDrawing ? renderer.DrawingElevEntity(d.Deploy) : renderer.MarkupEntity(d.Deploy, kind)).Where(id => !id.IsNull).ToList(); // đang sửa từ trích đoạn → chọn lại ký hiệu trên trích đoạn
             });
             if (targets.Count > 0)

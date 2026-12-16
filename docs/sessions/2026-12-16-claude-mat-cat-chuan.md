@@ -11,7 +11,7 @@ Nhánh / PR: `claude/mat-cat-chuan` (nền main ced0ae5 = 0.4.6), PR ghi ở HAN
 
 ## Người dùng đã chốt (trong chat)
 - P1 4 mm · P2 số tròn ("Bội số 5 mm" + ví dụ 197 → 200 của người dùng → cài: bội 10 lệch ≤ 3, không thì bội 5) · P3 mặt thẳng hàng · P4 chuẩn hóa lại · P5 A–D, nét người dùng
-  vẽ thêm "Không tự dim". Ghi ở spec `project/deploy-precision.md` + ADR-0029.
+  vẽ thêm "Không tự dim". Ghi ở spec `project/deploy-precision.md` + ADR-0030.
 
 ## Đã làm
 - Gốc lỗi đo được: khóa món theo thứ tự → món sửa tay chặn món mới khác hẳn cùng số. Core `DeployItemKeys` (khóa nội dung), Module `DeployItemBook` (sổ khóa, bỏ sửa tay lỗi thời,

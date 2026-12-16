@@ -589,6 +589,59 @@ namespace TPArch.Module.Project.Services
             return set;
         }
 
+        /// <summary>
+        /// Các bộ triển khai phòng trong Model — CÙNG kết quả với <c>All(tr, db).RoomDeploys</c> (neo chép trùng mã bỏ ra, giữ neo gốc handle nhỏ nhất) nhưng KHÔNG quét cả bản vẽ:
+        /// chỉ đi qua bản chèn của định nghĩa block neo (tên <see cref="RoomDeployStorage.BlockPrefix"/> theo mã dự án bất kỳ, hoặc chú thích neo — đối tác đổi tên block vẫn nhận).
+        /// Người dùng 16/12 (nhật ký 14 ngày): quét cả bản vẽ sau MỖI lệnh / mỗi lần bấm mất tới 1–2,8 giây trên bản vẽ thật.
+        /// </summary>
+        public static List<(ObjectId Id, RoomDeploy Deploy)> RoomDeploys(Transaction tr, Database db) => RoomDeploySet(tr, db).Deploys;
+
+        /// <summary><see cref="RoomDeploys"/> kèm neo chép chưa thành bộ riêng.</summary>
+        public static (List<(ObjectId Id, RoomDeploy Deploy)> Deploys, List<(ObjectId Id, RoomDeploy Deploy)> Copied) RoomDeploySet(Transaction tr, Database db)
+        {
+            var deploys = new List<(ObjectId Id, RoomDeploy Deploy)>();
+            var copied = new List<(ObjectId Id, RoomDeploy Deploy)>();
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            ObjectId modelId = table[BlockTableRecord.ModelSpace];
+            foreach (ObjectId recordId in table)
+            {
+                if (recordId.IsErased || !(tr.GetObject(recordId, OpenMode.ForRead) is BlockTableRecord record) || record.IsLayout || record.IsFromExternalReference
+                    || record.IsDependent || !(ToolBlocks.Is(record.Name, RoomDeployStorage.BlockPrefix) || string.Equals(record.Comments, RoomDeployAnchorComment, StringComparison.Ordinal)))
+                {
+                    continue;
+                }
+
+                foreach (ObjectId id in record.GetBlockReferenceIds(true, false))
+                {
+                    if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference) || reference.OwnerId != modelId || reference.ExtensionDictionary.IsNull)
+                    {
+                        continue;
+                    }
+
+                    DataEnvelope? envelope = EnvelopeStore.Read(tr, reference);
+                    if (RoomDeployStorage.IsDeploy(envelope))
+                    {
+                        deploys.Add((id, RoomDeployStorage.Serializer.Unwrap(envelope!)));
+                    }
+                }
+            }
+
+            deploys.Sort((a, b) => a.Id.Handle.Value.CompareTo(b.Id.Handle.Value)); // = thứ tự Model của All (đối tượng mới thêm cuối danh sách)
+            foreach (IGrouping<string, (ObjectId Id, RoomDeploy Deploy)> same in deploys.GroupBy(d => d.Deploy.Id, StringComparer.Ordinal).Where(g => g.Count() > 1).ToList())
+            {
+                foreach ((ObjectId Id, RoomDeploy Deploy) extra in same.Skip(1).ToList())
+                {
+                    deploys.Remove(extra);
+                    copied.Add(extra);
+                }
+            }
+
+            return (deploys, copied);
+        }
+
+        /// <summary>Chú thích định nghĩa block neo bộ triển khai (= <c>ViewRenderer.DeployComment</c>).</summary>
+        internal const string RoomDeployAnchorComment = "TP-Arch: neo bộ triển khai phòng — dời neo rồi ⟳ là cả bộ dời theo; các nét của bộ là đối tượng rời có thẻ TPA_REPR";
+
         /// <summary>Đối tượng khung của TP-Arch (lưới, khung tên, trích đoạn, khung vùng trích) — không chép vào trích đoạn.</summary>
         public static bool IsFrameObject(DataEnvelope? envelope) =>
             envelope != null && (ViewStorage.IsPlanView(envelope) || DetailStorage.IsDetail(envelope)
@@ -654,7 +707,7 @@ namespace TPArch.Module.Project.Services
             }
 
             // Mẫu ký hiệu mặt bằng gốc tự vẽ (V4): bản vẽ chưa có block → chép từ thư viện trên máy (thiếu file → ký hiệu mẫu của tool + báo).
-            List<string> markupBlocks = db.Run(tr => ViewReader.All(tr, db).RoomDeploys
+            List<string> markupBlocks = db.Run(tr => ViewReader.RoomDeploys(tr, db)
                 .SelectMany(d => new[] { d.Deploy.Markup.ElevSymbol, d.Deploy.Markup.CalloutSymbol, d.Deploy.Markup.DrawingElevOwn ? d.Deploy.Markup.DrawingElevSymbol : string.Empty })
                 .Where(b => !string.IsNullOrEmpty(b)).Distinct(StringComparer.OrdinalIgnoreCase).ToList());
             foreach (string block in markupBlocks)
@@ -836,11 +889,13 @@ namespace TPArch.Module.Project.Services
             }
 
             // Bộ triển khai phòng (TK2): chép lại mặt bằng (đã cập nhật ở trên) + cắt lại mặt đứng từ mô hình hiện tại.
+            renderer.CacheModel(); // mọi bộ dùng chung một lần đọc mô hình (16/12, B2)
             foreach ((ObjectId id, RoomDeploy deploy) in set.RoomDeploys)
             {
                 progress.Step();
                 renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(id, OpenMode.ForWrite), deploy);
             }
+            renderer.EndCacheModel();
 
             // Mô hình 3D (R5c): dựng lại từ mô hình hiện tại.
             foreach ((ObjectId id, Model3dView view) in set.Models)

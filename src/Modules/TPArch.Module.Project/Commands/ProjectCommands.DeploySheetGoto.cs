@@ -137,7 +137,7 @@ namespace TPArch.Module.Project.Commands
         private static (Vector2 Min, Vector2 Max, string Label, string Kind)? GotoTarget(Transaction tr, Database db, IReadOnlyList<ObjectId> picked, IReadOnlyList<long> panelAnchors,
             bool back, string panelKind, Vector2? cursor)
         {
-            List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.All(tr, db).RoomDeploys;
+            List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.RoomDeploys(tr, db);
             (ObjectId Id, RoomDeploy Deploy) found = default;
             string source = string.Empty;
             BlockReference? drawingSymbol = null; // ký hiệu hướng nhìn trên TRÍCH ĐOẠN (cùng chức năng Tab — AGENTS.md mục 31)

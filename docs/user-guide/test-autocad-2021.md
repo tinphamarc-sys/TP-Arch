@@ -1038,6 +1038,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1797 | Thanh icon dọc | ⚙ Tiêu chuẩn có icon chồng layer; ô đáy (Trợ giúp) là bánh răng; nút Bộ dữ liệu dự án + Ghi xref nằm ở đáy, ngay trên bánh răng, vẫn sáng cam khi có việc chờ |
 | 1798 | Theme Tối, palette cạnh nền AutoCAD | Nền palette xám hơi lạnh, không còn cảm giác ám nâu; ô icon trên nút cam nhạt hơn; chữ, chữ mờ vẫn đọc rõ |
 | 1799 | Tab Vẽ, Trục & Cos, Xuất bản, ⚙ Tiêu chuẩn; mini panel có ▸ Nâng cao | Tên nhóm (TƯỜNG, CỬA, CHUẨN HÓA, LAYER…) chữ trắng (theme Sáng: chữ đậm màu tối), vạch + ▾ như cũ; nút / icon vẫn cam |
+| 1800 | File có nhiều bộ triển khai phòng (vd. Kim Ton tầng 3): gõ `TPA_PERF` | Dòng lệnh in "tìm bộ: … qua block neo … (N bộ)" KHÔNG có chữ "KHÁC"; dòng "đọc mô hình một lần" nhỏ hơn hẳn dòng "đọc mô hình từng bộ" |
+| 1801 | Cùng file: dời một tường / sửa một cửa nằm trong phòng đã triển khai | Hình triển khai của phòng đó cập nhật đúng như trước; sau lệnh không khựng lâu (log "Sau lệnh: xét …" thường dưới 0,6 giây) |
+| 1802 | Cùng file, không đổi gì: gõ `TPA_ROOM_DEPLOY_SYNC` | Xong dưới 1 giây, không bộ nào bị vẽ lại; Ctrl+Z không lùi thêm bước thừa |
+| 1803 | Bấm ký hiệu hướng nhìn / trích đoạn / cos trên hình triển khai | Mini panel hiện ngay, đúng thông số như trước |
+| 1804 | Vẽ nét Giật cấp / Khe rèm rồi Áp trần (file nhiều bộ) | Trần cập nhật đúng phòng vừa vẽ, các phòng khác giữ nguyên; nhanh hơn trước (log "Cập nhật trần … timPhong" nhỏ) |
+| 1805 | Bản vẽ MỚI có vài tường / cửa / phòng: Thống kê → bảng tường, bảng cửa, bảng phòng | Mỗi lệnh ra một bảng (trước đây báo lỗi, không có bảng) |
+| 1806 | Tường từ nét đối tác trên file hatch tường chồng lệch (file từng báo "Không dựng trọn được vùng") | Tường theo nét vẫn dựng; không còn báo lỗi cả lệnh |
+| 1807 | Chọn tường có cửa sát mép tường; xóa một tường cạnh bộ triển khai rồi U; đóng AutoCAD | Không lỗi nào mới trong file log (vector độ dài 0, eWasErased, "Lỗi khi dừng module walls") |
 | 1798 | Theme Tối, palette cạnh nền AutoCAD | Nền palette xám hơi lạnh, không còn cảm giác ám nâu; ô icon trên nút cam nhạt hơn; chữ, chữ mờ vẫn đọc rõ |
 | 1813 | Bản vẽ có bộ triển khai phòng vẽ từ bản cũ (như T3): bấm ⟳ cập nhật bộ (hoặc dời neo 1 mm rồi đồng bộ) | Thông báo một lần "bỏ N nét sửa tay cũ (… Ctrl+Z để lấy lại)"; mặt cắt không còn nét thấy / dim cũ lệch chồng nét mới; ⟳ lần hai không báo gì thêm |
 | 1814 | Mặt cắt có hàng dim người dùng tự tách (kéo grip dim tool + chép ra, vd. 5546 → 2700 · 600 · 1500 · 300 · 446,6): ⟳ | Hàng dim tách tay giữ nguyên, tool KHÔNG vẽ thêm dim 5546 đè lên; dim tổng / hàng khác vẫn đủ |

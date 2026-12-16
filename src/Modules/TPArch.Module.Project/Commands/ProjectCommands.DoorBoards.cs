@@ -93,6 +93,7 @@ namespace TPArch.Module.Project.Commands
 
                 List<DoorBoardColumn> columns = DoorBoardRules.Columns(data);
                 timer.Step("đọc cửa");
+                timer.Log("TPA_DOOR_BOARD đọc"); // ngay sau khi đọc: tổng không tính lúc người dùng rê chuột đặt bảng
                 var board = new DoorBoard();
                 board.Doors.AddRange(doors.Select(d => new DoorBoardEntry { DoorId = d.Id, WallHandle = d.WallHandle }));
                 var jig = new DoorBoardJig(columns, board.Scale, board.PerSheet, Point3d.Origin);
@@ -120,7 +121,6 @@ namespace TPArch.Module.Project.Commands
                 });
 
                 writeTimer.Step("ghi + commit");
-                timer.Log("TPA_DOOR_BOARD đọc");
                 writeTimer.Log("TPA_DOOR_BOARD vẽ " + result.Drawn + " mục");
                 if (!drawn)
                 {

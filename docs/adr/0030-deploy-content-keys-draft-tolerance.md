@@ -1,4 +1,4 @@
-# ADR-0029: Món của hình triển khai khóa theo NỘI DUNG, sai số bản vẽ 4 mm, dim người dùng được nhường
+# ADR-0030: Món của hình triển khai khóa theo NỘI DUNG, sai số bản vẽ 4 mm, dim người dùng được nhường
 
 Trạng thái: Chấp nhận (2026-12-16, người dùng chốt P1–P5 trong chat — spec `docs/specs/project/deploy-precision.md`). Bổ sung ADR-0016 (neo + nét rời), ADR-0011 (tự do sửa).
 
