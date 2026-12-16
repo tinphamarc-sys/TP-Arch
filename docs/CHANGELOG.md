@@ -10,6 +10,7 @@
 - Sửa lỗi: bảng thống kê tường / cửa / phòng không tạo được trên bản vẽ mới; "Tường từ nét đối tác" lỗi cả lệnh khi hatch tường chồng lệch; lỗi ghi log khi đóng AutoCAD, khi chọn tường có cửa sát mép, khi xóa đối tượng cạnh bộ triển khai.
 - Lệnh mới `TPA_PERF` (gõ tay): đo tốc độ bộ triển khai trên bản vẽ đang mở — gửi kèm file log khi thấy chậm.
 - Bảng thống kê cửa: mặc định tỷ lệ 1/50 trong khung A4 ngang; gõ T khi đặt bảng để đổi sang 1/100 khung A3. Hình cửa luôn đúng kích thước thật, chỉ khung, chữ, ký hiệu, nét nhỏ theo tỷ lệ.
+- Mini panel tường rộng hơn: đủ chữ "Mép trái · Tim · Mép phải", ô kiểu, số cao; đầu panel ghi "Tường" + mã kiểu · chiều dài. Số trong ô nhập của mọi mini panel không còn bị cắt mép dưới.
 
 ## 0.4.6 — 2026-12-16
 

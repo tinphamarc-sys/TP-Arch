@@ -1052,6 +1052,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1810 | So hai bảng 1/50 A4 và 1/100 A3 của cùng cửa: DIST đo rộng / cao hình cửa; xem chữ, ký hiệu cửa, cos, dim | Hình cửa đo ra đúng kích thước thật ở cả hai bảng; ở bảng 1/50 khung, chữ, ký hiệu, cos, khoảng dim nhỏ bằng nửa bảng 1/100; dim dùng kiểu M-Dim_1.50 |
 | 1811 | Chạy lại nút Bảng cửa sau khi đã gõ T ở lần trước | Lần mới vẫn mở sẵn 1/50 A4 (cố ý không nhớ — chỉ gõ T mới đổi) |
 | 1812 | Bản vẽ có bảng cửa cũ (vẽ trước bản này, 1/100 A3): sửa một cửa / bấm ⟳ | Bảng cũ vẫn khung A3 1/100, chỉ cột cửa đổi vẽ lại; Esc lúc đặt bảng mới → không vẽ gì, Ctrl+Z một lần bỏ cả bảng vừa vẽ |
+| 1823 | Bấm chọn một tường (không lệnh) | Đầu panel "Tường", dòng dưới mờ "T200 · dài 4 250" (chọn nhiều: "T200 · 3 tường"); ô Kiểu thấy đủ mã · hình · bề dày; "Mép trái · Tim · Mép phải" đủ chữ, không chạm mép |
+| 1824 | Cùng panel: ô Cao, Lệch tim; ▸ Nâng cao | Số hiện đủ nét (không bị cắt mép), căn phải sát "mm"; gõ số + Enter vẫn áp như cũ; "Bỏ ở tường này" đủ chữ |
+| 1825 | Vẽ tường (lệnh), panel cạnh con trỏ; mở panel cột / dầm / phòng có ô số | Ô phím F cạnh "Đường vẽ" vừa cột nhãn; số trong ô của các panel khác cũng không bị cắt mép dưới |
 | 913 | Ctrl+Z một lần sau khi đổi | Mặt cắt + khung về như trước |
 | 914 | Bấm đúp tên mặt cắt, sửa TY_LE thành TL 1:75 | Chữ / dim / bóng trục của mặt cắt vẽ lại theo 1:75 |
 | 915 | Tạo trích đoạn 1:25 trên mặt bằng tầng 1:50 | Hình phóng ×2; chữ tên, bóng trục, tag phòng trong trích đoạn cỡ NHƯ mặt bằng (không to gấp đôi); dim trục là dim AutoCAD thật kiểu M-Dim_1.50, số = kích thước thật |

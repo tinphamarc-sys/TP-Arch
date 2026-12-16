@@ -125,8 +125,7 @@ namespace TPArch.Module.Walls.Services
             WallType? type = WallTypeRules.Find(types, first.TypeId);
             QuickPanelWindow window = Window();
             window.PositionKey = "wall.edit";
-            window.SetHeader(type is null ? "Tường (chưa có kiểu)" : "Tường " + type.Code,
-                walls.Count == 1 ? (first.Name.Length > 1 ? first.Name : string.Empty) : walls.Count.ToString(CultureInfo.InvariantCulture) + " tường", WallIcon);
+            window.SetHeader("Tường", EditSubtitle(walls, type), WallIcon);
             window.SetHints(new[] { ("Tab", "Sửa kích thước"), ("Esc", "Bỏ chọn") });
             _viewModel.Load(true, types, WallsRuntime.Settings.GetCurrent().Materials, first.TypeId, first.Justification, first.AxisOffset, first.IsManualHeight, first.Height,
                 first.IsManualHeight ? "đang nhập tay" : "theo tầng của tường", first.NoJoin);
@@ -178,6 +177,33 @@ namespace TPArch.Module.Walls.Services
 
         private static string N(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
+        /// <summary>
+        /// Dòng phụ đầu bảng sửa (kiểu C, demo duyệt 15/12: "T230 · dài 4 250"): mã kiểu · dài (một tường) hoặc số tường · tên tường nếu có.
+        /// Mã kiểu không nằm ở tên bảng nữa (16/12 — tên "Tường T200" lặp đúng ô Kiểu ngay dưới).
+        /// </summary>
+        private static string EditSubtitle(IReadOnlyList<Wall> walls, WallType? type)
+        {
+            var parts = new List<string> { type is null ? "chưa có kiểu" : type.Code };
+            Wall first = walls[0];
+            if (walls.Count == 1)
+            {
+                parts.Add("dài " + WallPath.CenterLength(first).ToString("#,0", Thousands));
+                if (first.Name.Length > 1)
+                {
+                    parts.Add(first.Name);
+                }
+            }
+            else
+            {
+                parts.Add(walls.Count.ToString(CultureInfo.InvariantCulture) + " tường");
+            }
+
+            return string.Join(" · ", parts);
+        }
+
+        /// <summary>Nghìn cách bằng khoảng trắng như số dim ("4 250").</summary>
+        private static readonly NumberFormatInfo Thousands = new NumberFormatInfo { NumberGroupSeparator = " ", NumberGroupSizes = new[] { 3 } };
+
         private static string LevelName() =>
             WallsRuntime.Settings is LevelAwareSettings levels && levels.CurrentLevelName.Length > 0 ? levels.CurrentLevelName : string.Empty;
 
@@ -212,7 +238,7 @@ namespace TPArch.Module.Walls.Services
                 return _window;
             }
 
-            var window = new QuickPanelWindow { PanelWidth = 268 };
+            var window = new QuickPanelWindow { PanelWidth = 292 }; // ô 190 px: "Mép phải", số cao + Theo tầng, mã + hình + dày không bị cắt (16/12)
             _body = new WallQuickPanel(_viewModel);
             window.SetBody(_body);
             window.CloseRequested += (sender, args) =>

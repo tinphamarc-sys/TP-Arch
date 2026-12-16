@@ -22,7 +22,7 @@
     </ResourceDictionary>
   </UserControl.Resources>
 
-  <!-- Bảng gọn một lưới 2 cột: nhãn trái 84 px, ô phải cùng chiều cao 26 px, khoảng cách hàng đều 6 px (góp ý 20/10). -->
+  <!-- Bảng gọn một lưới 2 cột: nhãn trái 72 px (bảng rộng 292 — 16/12: ô 194 px, đủ "Mép trái · Tim · Mép phải", mã + hình + dày, số cao + Theo tầng không bị cắt), ô phải cùng chiều cao 26 px, khoảng cách hàng đều 6 px (góp ý 20/10). -->
   <Grid>
     <!-- Lật / Xóa tường đang chọn: trên đầu bảng cạnh × (kiểu C — PanelHeader.Actions). Lệnh sửa theo nhịp AutoCAD ở hàng Sửa của tab Vẽ. -->
     <qp:PanelHeader.Actions>
@@ -36,7 +36,7 @@
       </StackPanel>
     </qp:PanelHeader.Actions>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="84" />
+      <ColumnDefinition Width="72" />
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
     <Grid.RowDefinitions>
@@ -91,7 +91,7 @@
     <DockPanel Grid.Row="2" Grid.Column="1" Style="{StaticResource Cell}">
       <CheckBox DockPanel.Dock="Right" Content="Theo tầng" Style="{StaticResource Tpa.ToggleChip}" IsChecked="{Binding HeightByLevel}"
                 Click="OnPicked" ToolTip="{Binding LevelHeightText}" />
-      <TextBox Style="{StaticResource Num}" c:FieldUnit.Text="mm" Text="{Binding HeightValue, UpdateSourceTrigger=PropertyChanged}"
+      <TextBox Style="{StaticResource Num}" TextAlignment="Right" c:FieldUnit.Text="mm" Text="{Binding HeightValue, UpdateSourceTrigger=PropertyChanged}"
                LostKeyboardFocus="OnHeightLostFocus" ToolTip="Gõ chiều cao rồi Enter = cao nhập tay">
         <TextBox.InputBindings>
           <KeyBinding Key="Enter" Command="{Binding CommitHeightCommand}" />
@@ -101,7 +101,7 @@
 
     <!-- Lệch tim -->
     <TextBlock Grid.Row="3" Text="Lệch tim" Style="{StaticResource Lbl}" />
-    <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Num}" Margin="0,0,0,6" c:FieldUnit.Text="mm" Text="{Binding AxisOffset, UpdateSourceTrigger=PropertyChanged}"
+    <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Num}" TextAlignment="Right" Margin="0,0,0,6" c:FieldUnit.Text="mm" Text="{Binding AxisOffset, UpdateSourceTrigger=PropertyChanged}"
              LostKeyboardFocus="OnOffsetLostFocus" ToolTip="mm, dương = lệch sang trái đường vẽ. Enter để áp">
       <TextBox.InputBindings>
         <KeyBinding Key="Enter" Command="{Binding CommitOffsetCommand}" />
@@ -111,7 +111,7 @@
     <qp:PanelMore Grid.Row="5" Grid.ColumnSpan="2" Key="wall">
       <Grid>
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="84" />
+          <ColumnDefinition Width="72" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
@@ -129,7 +129,7 @@
         <!-- Trim giao: tường này (chỉ khi sửa) + tự trim khi vẽ / sửa (chung, nhớ trên máy). Hàng cao 26, ô Margin 0 + giữa dọc (góp ý 28/10). -->
         <TextBlock Grid.Row="1" Text="Trim giao" Style="{StaticResource Lbl}" />
         <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Height="26" Margin="0,0,0,6">
-          <CheckBox Content="Tự động" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding AutoJoin}" Click="OnPicked" Focusable="False" Margin="0,0,12,0"
+          <CheckBox Content="Tự động" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding AutoJoin}" Click="OnPicked" Focusable="False" Margin="0,0,10,0"
                     VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="Tự trim chỗ giao khi vẽ / sửa tường (mọi tường)" />
           <CheckBox Content="Bỏ ở tường này" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding NoJoin}" Click="OnPicked" Focusable="False" Margin="0"
                     VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="Tường này không trim giao (đầu vuông)"
@@ -160,7 +160,7 @@
           <CheckBox Content="Xây rỗng" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding FillHollow}" Click="OnPicked" Focusable="False"
                     Margin="0" VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="Chỉ vỏ theo mép bo là đặc, phần trong để trống" />
           <TextBlock Grid.Column="1" Text="Vỏ" Style="{StaticResource Lbl}" Margin="6,0,4,0" VerticalAlignment="Center" />
-          <TextBox Grid.Column="2" Style="{StaticResource Num}" Text="{Binding FillShell, UpdateSourceTrigger=PropertyChanged}"
+          <TextBox Grid.Column="2" Style="{StaticResource Num}" TextAlignment="Right" Text="{Binding FillShell, UpdateSourceTrigger=PropertyChanged}"
                    LostKeyboardFocus="OnShellLostFocus" ToolTip="Dày vỏ (mm). Enter để áp">
             <TextBox.InputBindings>
               <KeyBinding Key="Enter" Command="{Binding CommitShellCommand}" />
