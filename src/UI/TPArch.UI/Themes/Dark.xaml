@@ -1054,6 +1054,8 @@
   <Style x:Key="Tpa.Panel.Num" TargetType="TextBox" BasedOn="{StaticResource Tpa.TextBox}">
     <Setter Property="Height" Value="26" />
     <Setter Property="Margin" Value="0" />
+    <!-- Đệm dọc 0 (16/12): ô 26 − viền 2 − đệm 6 còn 18 px < một dòng chữ → số bị cắt mép dưới ("320" mini panel tường). Chữ vẫn giữa nhờ căn giữa dọc. -->
+    <Setter Property="Padding" Value="6,0" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 

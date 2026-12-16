@@ -1052,6 +1052,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1810 | So hai bảng 1/50 A4 và 1/100 A3 của cùng cửa: DIST đo rộng / cao hình cửa; xem chữ, ký hiệu cửa, cos, dim | Hình cửa đo ra đúng kích thước thật ở cả hai bảng; ở bảng 1/50 khung, chữ, ký hiệu, cos, khoảng dim nhỏ bằng nửa bảng 1/100; dim dùng kiểu M-Dim_1.50 |
 | 1811 | Chạy lại nút Bảng cửa sau khi đã gõ T ở lần trước | Lần mới vẫn mở sẵn 1/50 A4 (cố ý không nhớ — chỉ gõ T mới đổi) |
 | 1812 | Bản vẽ có bảng cửa cũ (vẽ trước bản này, 1/100 A3): sửa một cửa / bấm ⟳ | Bảng cũ vẫn khung A3 1/100, chỉ cột cửa đổi vẽ lại; Esc lúc đặt bảng mới → không vẽ gì, Ctrl+Z một lần bỏ cả bảng vừa vẽ |
+| 1823 | Bấm chọn một tường (không lệnh) | Đầu panel "Tường", dòng dưới mờ "T200 · dài 4 250" (chọn nhiều: "T200 · 3 tường"); ô Kiểu thấy đủ mã · hình · bề dày; "Mép trái · Tim · Mép phải" đủ chữ, không chạm mép |
+| 1824 | Cùng panel: ô Cao, Lệch tim; ▸ Nâng cao | Số hiện đủ nét (không bị cắt mép), căn phải sát "mm"; gõ số + Enter vẫn áp như cũ; "Bỏ ở tường này" đủ chữ |
+| 1825 | Vẽ tường (lệnh), panel cạnh con trỏ; mở panel cột / dầm / phòng có ô số | Ô phím F cạnh "Đường vẽ" vừa cột nhãn; số trong ô của các panel khác cũng không bị cắt mép dưới |
 | 1813 | Bản vẽ có bộ triển khai phòng vẽ từ bản cũ (như T3): bấm ⟳ cập nhật bộ (hoặc dời neo 1 mm rồi đồng bộ) | Thông báo một lần "bỏ N nét sửa tay cũ (… Ctrl+Z để lấy lại)"; mặt cắt không còn nét thấy / dim cũ lệch chồng nét mới; ⟳ lần hai không báo gì thêm |
 | 1814 | Mặt cắt có hàng dim người dùng tự tách (kéo grip dim tool + chép ra, vd. 5546 → 2700 · 600 · 1500 · 300 · 446,6): ⟳ | Hàng dim tách tay giữ nguyên, tool KHÔNG vẽ thêm dim 5546 đè lên; dim tổng / hàng khác vẫn đủ |
 | 1815 | Kéo grip một dim tool trên mặt cắt nối sang hết dim bên cạnh (gộp hai đoạn), rồi ⟳ (hoặc đổi mô hình để bộ vẽ lại) | Dim bên cạnh KHÔNG hiện lại; dim đã kéo giữ đúng chỗ |

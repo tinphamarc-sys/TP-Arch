@@ -17,6 +17,11 @@ nguồn đổi → giữ độ lệch (P5-D phần dời); bước Cửa chưa c
 
 **(15/12, phiên web, lượt 2): GIAO DIỆN KIỂU C — giai đoạn 2 (palette + mini panel + bảng mở rộng giống demo)** (cùng nhánh `claude/jolly-feynman-2xr104`, PR #115).
 
+**(16/12): MINI PANEL TƯỜNG — soát giao diện theo ảnh người dùng** (nhánh `claude/panel-tuong`). Chữ bị cắt ("Mép phải", ô Kiểu, "Bỏ ở tường này",
+số cao "320"): panel 268 → 292, cột nhãn 84 → 72 (ô 194 px); số căn phải sát "mm" như demo kiểu C; đầu panel "Tường" + dòng phụ "mã · dài" (`EditSubtitle`). Gốc số bị cắt:
+`Tpa.Panel.Num` cao 26 nhưng đệm dọc 3 + viền còn 18 px < một dòng → đệm dọc 0 (sửa chung mọi mini panel). Ảnh dựng ngoài AutoCAD (WPF RenderTargetBitmap) đã soát;
+chờ thử F 1823–1825.
+
 **(16/12): BẢNG CỬA TỶ LỆ 1/50 A4** (nhánh `claude/bang-cua-ty-le`, nền main ced0ae5 = 0.4.6). Người dùng: "thêm lựa chọn tỷ lệ 1/50 đặt trong khung a4, 1/50 mặc định,
 1/100 là lựa chọn dưới thanh command … chỉ giảm những thứ xung quanh, model cửa vẫn đúng kích thước". Hỏi 3 câu → A4 ngang, lề 15 mm giấy, mỗi lần mặc định 1/50 (cố ý không
 nhớ), gõ T → 1/100 A3 (spec door-board câu B9). Core `DoorBoardRules` (`PaperSize`, `ToggleScale`, `Layout(…, paper)`), `DoorBoard.Paper` (JSON `paper` tùy chọn, bảng cũ → A3);

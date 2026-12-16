@@ -10,6 +10,7 @@
 - Sửa lỗi: bảng thống kê tường / cửa / phòng không tạo được trên bản vẽ mới; "Tường từ nét đối tác" lỗi cả lệnh khi hatch tường chồng lệch; lỗi ghi log khi đóng AutoCAD, khi chọn tường có cửa sát mép, khi xóa đối tượng cạnh bộ triển khai.
 - Lệnh mới `TPA_PERF` (gõ tay): đo tốc độ bộ triển khai trên bản vẽ đang mở — gửi kèm file log khi thấy chậm.
 - Bảng thống kê cửa: mặc định tỷ lệ 1/50 trong khung A4 ngang; gõ T khi đặt bảng để đổi sang 1/100 khung A3. Hình cửa luôn đúng kích thước thật, chỉ khung, chữ, ký hiệu, nét nhỏ theo tỷ lệ.
+- Mini panel tường rộng hơn: đủ chữ "Mép trái · Tim · Mép phải", ô kiểu, số cao; đầu panel ghi "Tường" + mã kiểu · chiều dài. Số trong ô nhập của mọi mini panel không còn bị cắt mép dưới.
 - Mặt cắt, mặt bằng triển khai chuẩn hơn: nét / dim lệch dưới 4 mm coi là một (hết nét thấy kép, dim lẻ 1–4 mm); cửa trên mặt cắt khít đúng bề dày tường; nét sửa tay cũ không còn chặn nét đúng (báo một lần "bỏ N nét sửa tay cũ", Ctrl+Z lấy lại).
 - Dim bạn tự tách / gộp (kéo grip, chép dim) được giữ, tool không vẽ dim đè lên; dim / nét tool đã xóa không tự hiện lại khi cập nhật.
 - Chuẩn hóa xref: tường dày lẻ về số tròn (98 → 100, 197 → 200) giữ mặt thẳng hàng, cửa lệch đầu tường ≤ 4 mm tự khít; bấm lại bước Tường trên file đã chuẩn hóa để cân chỉnh tại chỗ.
