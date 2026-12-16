@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+## 0.4.6 — 2026-12-16
+
 - Giao diện mới "kiểu C": nút lệnh to hơn, có tên ngắn dưới dạng chữ cạnh icon, mỗi nhóm một màu (tab Vẽ); tên nhóm có màu, bấm để thu gọn.
 - Logo và tên "TP Arch" ở đầu palette; ⚙ Tiêu chuẩn chuyển lên ngay sau Dự án; nhóm Sửa xuống cuối tab Vẽ.
 - ⚙ Tiêu chuẩn mới: chọn tỷ lệ bằng chip, cỡ chữ dim đổi được; chọn đối tượng rồi bấm ô layer / vật liệu là gán ngay, icon hút lấy layer / vật liệu từ bản vẽ. Khung tên (Chủ trì, Kiểm tra, Giai đoạn, Ngày) chuyển về tab Dự án.
