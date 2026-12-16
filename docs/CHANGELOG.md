@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Bảng thống kê cửa: mặc định tỷ lệ 1/50 trong khung A4 ngang; gõ T khi đặt bảng để đổi sang 1/100 khung A3. Hình cửa luôn đúng kích thước thật, chỉ khung, chữ, ký hiệu, nét nhỏ theo tỷ lệ.
+
 ## 0.4.6 — 2026-12-16
 
 - Giao diện mới "kiểu C": nút lệnh to hơn, có tên ngắn dưới dạng chữ cạnh icon, mỗi nhóm một màu (tab Vẽ); tên nhóm có màu, bấm để thu gọn.

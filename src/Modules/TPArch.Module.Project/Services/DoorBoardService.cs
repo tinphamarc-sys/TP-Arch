@@ -274,7 +274,7 @@ namespace TPArch.Module.Project.Services
         public static List<DoorBoardPart> Parts(DoorBoard board, IReadOnlyList<DoorBoardColumn> columns, Look look, Vector2 origin)
         {
             double radius = Math.Max(look.Shape.CircleRadius, look.Shape.EllipseA);
-            List<DoorBoardPart> parts = DoorBoardRules.Layout(columns, board.Scale, origin, board.PerSheet, radius > 0 ? radius : DoorTagRules.Radius);
+            List<DoorBoardPart> parts = DoorBoardRules.Layout(columns, board.Scale, origin, board.PerSheet, radius > 0 ? radius : DoorTagRules.Radius, board.Paper);
             foreach (DoorBoardPart part in parts)
             {
                 if (part.Kind == DoorBoardPartKinds.Tag)

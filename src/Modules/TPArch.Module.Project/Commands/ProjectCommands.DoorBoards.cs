@@ -95,10 +95,25 @@ namespace TPArch.Module.Project.Commands
                 timer.Step("đọc cửa");
                 var board = new DoorBoard();
                 board.Doors.AddRange(doors.Select(d => new DoorBoardEntry { DoorId = d.Id, WallHandle = d.WallHandle }));
-                var jig = new DoorBoardJig(columns, board.Scale, board.PerSheet, Point3d.Origin);
-                if (ed.Drag(jig).Status != PromptStatus.OK)
+                // 16/12: mỗi lần chạy mặc định 1/50 A4 ngang (người dùng chọn "Luôn 1/50, gõ T đổi" — cố ý KHÔNG nhớ, ngoại lệ AGENTS mục 22); T → 1/100 A3 cho lần này.
+                board.UseScale(DoorBoardRules.NewBoardScale);
+                var jig = new DoorBoardJig(columns, board.Scale, board.PerSheet, board.Paper, Point3d.Origin);
+                while (true)
                 {
-                    return;
+                    PromptResult picked = ed.Drag(jig);
+                    if (picked.Status == PromptStatus.Keyword && picked.StringResult == DoorBoardJig.KeywordScale)
+                    {
+                        board.UseScale(DoorBoardRules.ToggleScale(board.Scale));
+                        jig = new DoorBoardJig(columns, board.Scale, board.PerSheet, board.Paper, jig.At);
+                        continue;
+                    }
+
+                    if (picked.Status != PromptStatus.OK)
+                    {
+                        return;
+                    }
+
+                    break;
                 }
 
                 board.X = jig.At.X;
@@ -135,7 +150,8 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 int sheets = DoorBoardRules.Sheets(columns.Count, board.PerSheet);
-                string text = $"bảng cửa {columns.Count} mã, {doors.Count} cửa" + (sheets > 1 ? $", {sheets} khung" : string.Empty);
+                string text = $"bảng cửa {columns.Count} mã, {doors.Count} cửa" + (sheets > 1 ? $", {sheets} khung" : string.Empty)
+                    + ", " + DoorBoardRules.ScaleLabel(board.Scale, board.Paper);
                 ed.WriteMessage($"\nTP-Arch: đã vẽ {text}. Gán mẫu cửa trên mini panel cửa → bảng tự vẽ lại hình.");
                 Toasts.Success("Đã vẽ " + text, "door.board");
             });

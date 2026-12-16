@@ -3,7 +3,13 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (15/12, phiên web, lượt 2): GIAO DIỆN KIỂU C — giai đoạn 2 (palette + mini panel + bảng mở rộng giống demo)** (cùng nhánh `claude/jolly-feynman-2xr104`, PR #115).
+**Mới nhất (16/12): BẢNG CỬA TỶ LỆ 1/50 A4** (nhánh `claude/bang-cua-ty-le`, nền main ced0ae5 = 0.4.6). Người dùng: "thêm lựa chọn tỷ lệ 1/50 đặt trong khung a4, 1/50 mặc định,
+1/100 là lựa chọn dưới thanh command … chỉ giảm những thứ xung quanh, model cửa vẫn đúng kích thước". Hỏi 3 câu → A4 ngang, lề 15 mm giấy, mỗi lần mặc định 1/50 (cố ý không
+nhớ), gõ T → 1/100 A3 (spec door-board câu B9). Core `DoorBoardRules` (`PaperSize`, `ToggleScale`, `Layout(…, paper)`), `DoorBoard.Paper` (JSON `paper` tùy chọn, bảng cũ → A3);
+`DoorBoardJig` từ khóa T kéo lại tại chỗ. Test 2376, build 2021 + 2025. **CHƯA thử trong AutoCAD** (AutoCAD của người dùng đang mở): F 1808–1812. Còn BC2 (đổi tỷ lệ bảng đã vẽ).
+Song song: PR #116 (`claude/toi-uu-toc-do`, tối ưu tốc độ, F 1800–1807) — PR nào gộp sau cần sửa xung đột CHANGELOG / HANDOFF.
+
+**(15/12, phiên web, lượt 2): GIAO DIỆN KIỂU C — giai đoạn 2 (palette + mini panel + bảng mở rộng giống demo)** (cùng nhánh `claude/jolly-feynman-2xr104`, PR #115).
 Người dùng: "điều chỉnh toàn bộ tool … giống y như đã thiết kế … làm một lượt xong hết" — demo PDF lưu ở `docs/reference/kieu-c/`; ADR-0028 mục "Giai đoạn 2", design-system mục 9.
 Làm: ⚙ Tiêu chuẩn viết lại (chip tỷ lệ, chữ dim, ô layer / vật liệu 2 cột bấm = gán vùng chọn sẵn, hút; lệnh `TPA_LAYER_ASSIGN / _PICK`, `TPA_MATERIAL_ASSIGN / _PICK`; ô chèn tên);
 Khung tên → tab Dự án (`ProjectInfo.Lead / Checker / Phase / Date`, khung tên thêm hàng CHỦ TRÌ | KIỂM TRA | GIAI ĐOẠN + NGÀY, template mang qua `TitleBlockSettings`); ghim lưới / cao

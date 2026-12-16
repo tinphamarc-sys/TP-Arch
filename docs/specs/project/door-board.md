@@ -14,9 +14,10 @@ Khác bảng thống kê cửa dạng danh sách (`docs/specs/walls/door-schedul
 | B2 | Hình mặt đứng / mặt bằng dùng gì? | **Dùng chung block mẫu 3 mặt** `<Mã>_CUA_<mã>_MD` / `_MB` (spec `walls/door-views.md`) — cùng block với mặt cắt / mặt bằng triển khai; chưa có mẫu → polyline kín mặc định |
 | B3 | Cửa đổi (rộng / cao / bậu / mã, gán mẫu) thì bảng? | **Tự theo, giữ sửa tay**: bảng nhớ các cửa đã quét; hình, dim, chữ tự đổi; nét / chữ người dùng sửa tay và chỗ đã dời giữ nguyên |
 | B4 | Tên loại + CẤU TẠO lấy ở đâu? | **Thuộc kiểu cửa**, sửa ở mini panel (D1 ở mọi bảng giống nhau); mặc định tên = mô tả kiểu (trống → "CỬA ĐI" / "CỬA SỔ"), cấu tạo trống |
-| B5 | Tỷ lệ, khổ, xếp? | **Tỷ lệ 1/100, khung khổ A3 = MỘT polyline kín** 420 × 297 mm giấy × tỷ lệ, layer khung theo ⚙ Tiêu chuẩn; bảng căn giữa khung; một khung tối đa 3 cột, nhiều mã hơn → khung kế bên phải |
+| B5 | Tỷ lệ, khổ, xếp? | (16/12: mặc định đổi thành 1/50 A4 — câu B9) **Tỷ lệ 1/100, khung khổ A3 = MỘT polyline kín** 420 × 297 mm giấy × tỷ lệ, layer khung theo ⚙ Tiêu chuẩn; bảng căn giữa khung; một khung tối đa 3 cột, nhiều mã hơn → khung kế bên phải |
 | B7 | (10/12) Cấu tạo gắn với gì? | **Theo mã cửa**: mọi cửa cùng mã (tool vẽ, xref, nền đối tác) một cấu tạo — bản ghi NOD `TPA_DOOR_BUILDS` (`tpa.doorbuilds`, Core `DoorBuildSet`); mã chưa có → `DoorType.Construction` (B4) |
 | B8 | (10/12) Mẫu cấu tạo đề xuất lấy ở đâu? | **Có sẵn + mẫu của tôi**: danh sách mẫu thông dụng VN (`standards/door-builds.json`) + mẫu người dùng lưu (nút ☆, nhớ trên máy `ToolState` `doors.build.mine`, tối đa 30, mẫu của tôi đứng đầu) |
+| B9 | (16/12) Thêm tỷ lệ 1/50? | **1/50 khung A4 NGANG (297 × 210 mm giấy), lề bảng 15 mm giấy; mỗi lần chạy lệnh mặc định 1/50 A4, gõ `T` ở dòng lệnh → 1/100 A3 (lề 30) cho lần đó** — người dùng chọn "Luôn 1/50, gõ T đổi": CỐ Ý không nhớ lần trước (ngoại lệ AGENTS mục 22). Đổi tỷ lệ chỉ đổi khung / lề / chữ / ký hiệu / tỷ lệ nét / dim (mm giấy × tỷ lệ); hình cửa luôn kích thước thật |
 | B6 | Dim + ký hiệu sàn? | **Dim sơ bộ + một nét sàn chung**: mặt đứng dim rộng (dưới) + dim cao (trái; cửa sổ: bậu + cao, thêm hàng tổng); mặt bằng dim rộng (dưới); mỗi khung một nét sàn ngang xuyên các cột + **ký hiệu cos dùng chung** (mẫu cos của bản vẽ) ở cột nhãn, TEN "SÀN HOÀN THIỆN", COS "±0.000" |
 
 ## Thiết kế (AI chốt theo các câu trên + "tận dụng cái đã làm")
@@ -52,6 +53,16 @@ Khác bảng thống kê cửa dạng danh sách (`docs/specs/walls/door-schedul
 - (10/12) Thư viện mẫu cấu tạo mở rộng 65 mẫu, tên dạng "Nhóm · tên" (Gỗ tự nhiên, Gỗ công nghiệp, Chống cháy, Thép, Nhựa, Nhôm hệ 55 / 93 / 4400 / slim / cầu cách
   nhiệt / xếp trượt / lùa nâng, Kính, Đặc biệt, Cuốn / Gara / Kéo, Cửa sổ).
 - Chưa làm: đổi mã kiểu cửa tool vẽ (bảng kiểu cửa) chưa mang cấu tạo theo; BC2 (mini panel bảng).
+
+## Tỷ lệ 1/50 A4 (16/12, câu B9, nhánh `claude/bang-cua-ty-le`)
+
+- Lệnh `TPA_DOOR_BOARD` sau khi quét: hình tạm khung 1/50 A4 đi theo con trỏ, dòng lệnh `Bấm góc trái dưới khung bảng 1/50 A4 [T Tỷ lệ 1/100 A3]`; gõ / bấm `T` → hình tạm
+  đổi ngay sang 1/100 A3 tại chỗ con trỏ (gõ T lần nữa → về 1/50 A4). Thông báo xong ghi tỷ lệ + khổ.
+- Core: `DoorBoardRules.NewBoardScale` = 50, `ToggleScale`, `PaperFor` (1/50 → A4, còn lại A3), `PaperSize` (A4 297 × 210 lề 15; A3 420 × 297 lề 30), `ScaleLabel`;
+  `Layout(..., paper)`; `DoorBoard.Paper` (JSON `paper`, tùy chọn — bảng cũ không có → A3, không đổi phiên bản dữ liệu), `DoorBoard.UseScale`. Test `DoorBoardsTests` (A4).
+- Kiểm chỗ: A4 1/50 lề 15 → vùng hình 135 mm giấy = 6750; từ nét sàn lên hàng KÍ HIỆU ≈ 3000 → cửa cao 2,7 m vẫn lọt; cột ≈ 80 mm giấy = 3980 (cửa 3 m + dim vẫn lọt).
+  Lề 30 như A3 thì cửa 2,4 m chạm hàng KÍ HIỆU — vì vậy lề A4 = 15.
+- Bảng đã vẽ giữ khổ / tỷ lệ của nó khi ⟳ / tự theo (đọc từ JSON). Đổi tỷ lệ bảng ĐÃ vẽ = BC2 (mini panel bảng), chưa làm.
 
 ## Chặng
 
