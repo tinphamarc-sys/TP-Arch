@@ -8,6 +8,12 @@ số cao "320"): panel 268 → 292, cột nhãn 84 → 72 (ô 194 px); số căn
 `Tpa.Panel.Num` cao 26 nhưng đệm dọc 3 + viền còn 18 px < một dòng → đệm dọc 0 (sửa chung mọi mini panel). Ảnh dựng ngoài AutoCAD (WPF RenderTargetBitmap) đã soát;
 chờ thử F 1823–1825.
 
+**(16/12): BẢNG CỬA TỶ LỆ 1/50 A4** (nhánh `claude/bang-cua-ty-le`, nền main ced0ae5 = 0.4.6). Người dùng: "thêm lựa chọn tỷ lệ 1/50 đặt trong khung a4, 1/50 mặc định,
+1/100 là lựa chọn dưới thanh command … chỉ giảm những thứ xung quanh, model cửa vẫn đúng kích thước". Hỏi 3 câu → A4 ngang, lề 15 mm giấy, mỗi lần mặc định 1/50 (cố ý không
+nhớ), gõ T → 1/100 A3 (spec door-board câu B9). Core `DoorBoardRules` (`PaperSize`, `ToggleScale`, `Layout(…, paper)`), `DoorBoard.Paper` (JSON `paper` tùy chọn, bảng cũ → A3);
+`DoorBoardJig` từ khóa T kéo lại tại chỗ. Test 2376, build 2021 + 2025. **CHƯA thử trong AutoCAD** (AutoCAD của người dùng đang mở): F 1808–1812. Còn BC2 (đổi tỷ lệ bảng đã vẽ).
+Song song: PR #116 (`claude/toi-uu-toc-do`, tối ưu tốc độ, F 1800–1807) — PR nào gộp sau cần sửa xung đột CHANGELOG / HANDOFF.
+
 **(16/12, PC): THỬ TOÀN BỘ TOOL + TỐI ƯU TỐC ĐỘ (kế hoạch A–E)** (nhánh `claude/toi-uu-toc-do`, nền main ced0ae5 = 0.4.6; nhật ký
 `docs/sessions/2026-12-16-claude-toi-uu-toc-do.md`, ADR-0029). Người dùng: "test thử 1 lượt hết các chức năng … tối ưu … không giật lag" → duyệt "làm 1 lượt xong hết a-e,
 file thử dùng bản sao chép riêng, nghiêm cấm làm trên file gốc". Làm: tìm bộ triển khai qua block neo (`ViewReader.RoomDeploys`), đọc mô hình MỘT lần cho mọi bộ
@@ -36,15 +42,15 @@ panel, bảng mở rộng" (ADR-0028, spec design-system mục 9): nút lệnh c
 Dự án, logo compa + "TP Arch", icon trước tên tab, mini panel ô icon cam; nút XAML các tab khác dùng `Tpa.TabTile`. Chờ thử F 1756–1763 (chưa thử trong AutoCAD). Giai đoạn 2
 đã làm ở lượt 2 (mục trên).
 
-**Mới nhất (15/12, phiên web): THEME THỨ BA ĐỔI SANG TÔNG GITHUB** (nhánh `claude/jolly-feynman-2xr104`, nền main 2340425 = 0.4.4). Người dùng: "tôi thích tone của trang web
+**(15/12, phiên web): THEME THỨ BA ĐỔI SANG TÔNG GITHUB** (nhánh `claude/jolly-feynman-2xr104`, nền main 2340425 = 0.4.4). Người dùng: "tôi thích tone của trang web
 github, hãy điều chỉnh bộ theme vừa rồi giống web github" → `ThemeColors.GitHub` (Primer dark: nền #0D1117, thanh #010409, khung #161B22, viền #30363D), nhấn giữ cam #F2603D;
 mã `github`, mã cũ `autocad` (0.4.4) đọc thành `github`. Chờ thử F 1754–1755 (chưa thử trong AutoCAD).
 
-**Mới nhất (15/12, phiên web): THEME "AUTOCAD"** (nhánh `claude/jolly-feynman-2xr104`, nền main ee31938 = 0.4.3). Người dùng gửi ảnh ribbon AutoCAD: "thêm 1 setting theme cho
+**(15/12, phiên web): THEME "AUTOCAD"** (nhánh `claude/jolly-feynman-2xr104`, nền main ee31938 = 0.4.3). Người dùng gửi ảnh ribbon AutoCAD: "thêm 1 setting theme cho
 tp arch với tone màu như mặc định của autocad"; hỏi 1 câu → giữ màu nhấn cam. Core `ThemeColors.AutoCad` + `ThemeIds` (dark / autocad / light, vòng `Next`), `TpaPalette.Apply(string)`,
 nút theme đầu palette đổi vòng Tối → AutoCAD → Sáng, nhớ `ShellPreferences.Theme`. Spec design-system mục 1 "Ba theme". Chờ thử F 1751–1753 (chưa thử trong AutoCAD).
 
-**Mới nhất (15/12): THƯ VIỆN CỬA TP_DOORS** (nhánh `claude/thu-vien-cua`, nền main 11c7598). Người dùng: "nâng cấp thư viện cửa với giao diện tương đồng như mã cửa … 4 phần
+**(15/12): THƯ VIỆN CỬA TP_DOORS** (nhánh `claude/thu-vien-cua`, nền main 11c7598). Người dùng: "nâng cấp thư viện cửa với giao diện tương đồng như mã cửa … 4 phần
 chính của cửa là mặt bằng, mặt đứng, mặt cắt, và bộ cửa … lưu thành thư mục block autocad … TP_Doors do người dùng chọn đường dẫn (google drive) … mặc định là chọn trong thư
 viện này để áp vào minitab cửa / bảng mã cửa, còn pick / quét chọn là chức năng phụ dưới thanh command". Hỏi 9 câu (spec `walls/door-folder-library.md`). Làm: Core
 `DoorFolderLibrary` (+ Section, Record, Cache — 29 test); Walls `DoorLibraryDwg` (.dwg mẫu: XRecord + hình + block, database phụ), `DoorLibraryStore` viết lại (thư mục, quét có
@@ -56,7 +62,7 @@ chép / đổi tên / xóa mẫu, quét lại 2–6 ms nhờ bộ nhớ đệm, 
 ô chọn nhanh / bảng Mã cửa. Thử thấy + sửa: icon cửa ngoài nút không có nét (model cũ không hình), ô mẫu rời của Bộ cửa trống chữ. **CHƯA kiểm bằng chuột**: F 1738–1750.
 Còn: TL5 (nhận .dwg chép tay vào thư mục).
 
-**Mới nhất (14/12, khuya, lượt 3): BẢNG MÃ CỬA** (nhánh `claude/quan-ly-ma-cua`, nối tiếp `claude/keo-cua-o-mau` — PR #110 chưa gộp). Người dùng: "tạo nút bên cạnh nút đặt cửa … danh sách
+**(14/12, khuya, lượt 3): BẢNG MÃ CỬA** (nhánh `claude/quan-ly-ma-cua`, nối tiếp `claude/keo-cua-o-mau` — PR #110 chưa gộp). Người dùng: "tạo nút bên cạnh nút đặt cửa … danh sách
 quản lí các mã cửa đang được sử dụng … biết cửa nào đang sử dụng với số lượng bao nhiêu, có thể xóa, đổi tên … xóa được cửa đang không dùng". Hỏi 5 câu (spec `walls/door-codes.md`):
 nâng cấp bảng Kiểu cửa cũ (nút tab "Mã cửa" + ⚙ panel cùng bảng — ngoại lệ AGENTS 32), đếm File · Block × bản chèn · Xref, xóa mã đang dùng → hỏi chuyển mã / xóa cửa, thêm Nhân
 bản + Dọn, danh sách + khung chi tiết. Làm: Core `DoorCodeRules`; Walls `DoorCodeCensus`, VM + bảng viết lại, `SaveDoorCodes` / `ApplyRemovals` / `PurgeDoorBlocks`. Test 2266,
@@ -200,7 +206,7 @@ nên 8 commit cửa (V8b tag cửa, BC1 bảng cửa, bấm cửa xref, cửa t�
 main. Nhánh gộp = `claude/xref-cua-tu-do` + main + #90 (Ctrl+V), chỉ CHANGELOG xung đột (giữ cả hai). Lần sau chuỗi PR chồng: merge từ ĐÁY lên (#91 trước) hoặc
 đổi base về main trước khi merge.
 
-**Mới nhất (10/12, cuối ngày): CỬA TỰ DO TRONG XREF Ở FILE TỔNG** (nhánh `claude/xref-cua-tu-do`, XẾP CHỒNG trên `claude/xref-cung-file` PR #96). Người dùng (ảnh panel
+**(10/12, cuối ngày): CỬA TỰ DO TRONG XREF Ở FILE TỔNG** (nhánh `claude/xref-cua-tu-do`, XẾP CHỒNG trên `claude/xref-cung-file` PR #96). Người dùng (ảnh panel
 Cửa D6 trong file xref): cửa tự do chuẩn hóa trong xref bấm được ở file xref nhưng ở file tổng không ra mini panel, Tag cửa không nhận. Gốc: `XrefModels.ReadXref` chỉ đọc tường
 (`WallEntities`) — block cửa tự do (`tpa.freedoor`) bị bỏ. Sửa: đọc thêm cửa tự do (Model + block nhóm) thành tường mang ảo, để RIÊNG ở `XrefModel.FreeDoors` (không lẫn vào
 tường → mặt cắt / dò phòng không thấy tường ảo); việc về cửa dùng `DoorWalls` / Core `XrefDoorEdits.Hit(walls, freeDoors, …)`; `WallModelEditor` (Cập nhật xref) ghi sửa vào block
