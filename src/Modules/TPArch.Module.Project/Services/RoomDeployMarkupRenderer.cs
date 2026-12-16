@@ -107,6 +107,7 @@ namespace TPArch.Module.Project.Services
             }
 
             deploy.Handles = deploy.Handles.Where(h => !stale.Contains(h)).ToList();
+            BeginItemBook(null, discardEdits: true); // sổ khóa của lần vẽ bộ trước không áp sang đây
             deploy.Handles.AddRange(DrawMarkup(deploy, source, reference.OwnerId, kept));
             EnvelopeStore.Write(_tr, reference, RoomDeployStorage.Serializer.Wrap(deploy));
         }

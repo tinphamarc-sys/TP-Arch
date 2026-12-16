@@ -36,7 +36,7 @@ namespace TPArch.Core.Tests.Walls
             var faces = new[] { S(0, 5000, 3000, 5000), S(0, 5113, 3000, 5113) }; // tường theo nét ở chỗ khác (nét không nắn đỉnh hatch)
             WallTraceResult? result = null;
             Assert.Null(Record.Exception(() => result = WallTrace.Trace(faces, wallAreas: Broken.Concat(new[] { L(0, 5000, 3000, 5000, 3000, 5113, 0, 5113) }))));
-            Assert.Equal(113, Assert.Single(result!.Walls).Thickness, 3); // tường theo nét vẫn dựng
+            Assert.Equal(110, Assert.Single(result!.Walls).Thickness, 3); // tường theo nét vẫn dựng (113 làm tròn 110 — sai số bản vẽ 4 mm, ADR-0030)
         }
     }
 }

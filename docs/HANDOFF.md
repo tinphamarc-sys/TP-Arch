@@ -3,7 +3,21 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (16/12): MINI PANEL TƯỜNG — soát giao diện theo ảnh người dùng** (nhánh `claude/panel-tuong`). Chữ bị cắt ("Mép phải", ô Kiểu, "Bỏ ở tường này",
+**Mới nhất (16/12): MẶT CẮT / TRIỂN KHAI CHUẨN ĐÚNG — SAI SỐ 4 MM, KHÓA THEO NỘI DUNG, NHƯỜNG DIM NGƯỜI DÙNG** (nhánh `claude/mat-cat-chuan`, nền main ced0ae5 = 0.4.6;
+spec `project/deploy-precision.md`, ADR-0030). Người dùng: "fix tool xử lí triệt để vấn đề tạo các mặt cắt … sai số dưới 3–4 mm coi như nét trùng … tường 200 chứ không phải
+199 … tool cứ vẽ đúng phần của mình … gộp dim thủ công thì tool ngầm nhớ không dim lại"; chốt P1 4 mm, P2 số tròn, P3 giữ mặt thẳng hàng, P4 chuẩn hóa lại, P5 A–D ("Không
+tự dim" nét người dùng). Làm: Core `DeployItemKeys` (khóa nội dung, sổ `itemKeys` / `removedKeys`), `Tolerance.Draft` dùng ở `SectionModel.Merge`, `RemoveDuplicateLines`,
+`MergeCollinear`, mốc dim, trục trích đoạn, `LineSnap`; `WallTrace.KeptFaceCenter`, `LineSnap.Round` (bội 10 lệch ≤ 3 / bội 5), `XrefDoors` mép khít đầu tường, cửa mặt cắt theo bề
+dày tường (`DoorSamples.Fit(sectionDepth)`); `DeployDimCover` + Module `DeployItemBook` (bỏ sửa tay lỗi thời, nhớ xóa, dọn bản trùng, nhường dim người dùng); `WallTidy` + bấm lại
+`TPA_XREF_WALLS` = "Chuẩn hóa lại". Test 2412, build 2021 + 2025. AI thử AutoCAD 2021 riêng trên bản chép T3 (13 bộ): hết dim trùng ở hành lang / WC / mặt cắt D (giữ hàng dim
+người dùng tự tách), gộp dim bằng grip → dim bên cạnh không vẽ lại, xóa dim nhớ qua 2 lần đồng bộ, đồng bộ 13 bộ 3,0 s (mỗi bộ 110–470 ms); chuẩn hóa lại xref tầng 3 bản chép:
+khít 1 cửa lệch, bấm lần hai không đổi gì (các tường 174 / 176,2 / 100,1 ở đó là tường vùng tự do — đúng là không đổi). **Chờ người dùng thử**: F 1813–1822.
+Xung đột khi gộp với PR #116 (cùng sửa `RoomDeployRenderer`, `RoomDeployMarkupRenderer`, `WallTrace`) và tài liệu với #116 / #117 — PR gộp sau phải sửa. Còn: dời món tool rồi
+nguồn đổi → giữ độ lệch (P5-D phần dời); bước Cửa chưa có "chuẩn hóa lại" riêng; đỉnh đường bao tường vùng tự do chưa nắn 4 mm.
+
+**(15/12, phiên web, lượt 2): GIAO DIỆN KIỂU C — giai đoạn 2 (palette + mini panel + bảng mở rộng giống demo)** (cùng nhánh `claude/jolly-feynman-2xr104`, PR #115).
+
+**(16/12): MINI PANEL TƯỜNG — soát giao diện theo ảnh người dùng** (nhánh `claude/panel-tuong`). Chữ bị cắt ("Mép phải", ô Kiểu, "Bỏ ở tường này",
 số cao "320"): panel 268 → 292, cột nhãn 84 → 72 (ô 194 px); số căn phải sát "mm" như demo kiểu C; đầu panel "Tường" + dòng phụ "mã · dài" (`EditSubtitle`). Gốc số bị cắt:
 `Tpa.Panel.Num` cao 26 nhưng đệm dọc 3 + viền còn 18 px < một dòng → đệm dọc 0 (sửa chung mọi mini panel). Ảnh dựng ngoài AutoCAD (WPF RenderTargetBitmap) đã soát;
 chờ thử F 1823–1825.

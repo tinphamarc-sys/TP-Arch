@@ -2694,11 +2694,14 @@ namespace TPArch.Core.Project
                     // Mẫu mặt cắt (spec door-views.md câu 5): giữ chiều sâu mẫu, mép trái mẫu = phía cửa mở, áp sát mặt tường phía mở (± vị trí trong tường).
                     double swingX = X(cut.SwingAtFace0 ? cut.Face0 : cut.Face1);
                     double otherX = X(cut.SwingAtFace0 ? cut.Face1 : cut.Face0);
-                    double gap = cut.Opening!.Depth ?? DoorSamples.DepthOffset(cut.Opening.Style.DepthPlacement, Math.Abs(otherX - swingX), cutSample!.Width); // dời tay (10/12) → đúng chỗ đó
+                    // Mẫu sâu lệch bề dày tường ≤ 4 mm (khuôn đối tác 200,28 trên tường 200 — 16/12) → co / giãn đúng bề dày: không nét khuôn thò ra mặt tường.
+                    double wallDepth = Math.Abs(otherX - swingX);
+                    double sampleDepth = Math.Abs(cutSample!.Width - wallDepth) <= Tolerance.Draft ? wallDepth : cutSample.Width;
+                    double gap = cut.Opening!.Depth ?? DoorSamples.DepthOffset(cut.Opening.Style.DepthPlacement, Math.Abs(otherX - swingX), sampleDepth); // dời tay (10/12) → đúng chỗ đó
                     bool flip = swingX > otherX;
                     string code = input.CodeOf?.Invoke(cut.Opening) ?? cut.Opening.Name ?? string.Empty;
-                    view.DoorBlocks.Add(DoorBlock(input, code, DoorViewKind.Section, cutSample!, cutSample!.Width, y1 - y0,
-                        new Vector2(flip ? swingX - gap : swingX + gap, y0), flip, source, cut: true));
+                    view.DoorBlocks.Add(DoorBlock(input, code, DoorViewKind.Section, cutSample, cutSample.Width, y1 - y0,
+                        new Vector2(flip ? swingX - gap : swingX + gap, y0), flip, source, cut: true, sectionDepth: sampleDepth));
                 }
 
                 IEnumerable<(List<Vector2> Rect, DeployStroke Kind)> shapes = cut.Hole || sampled
@@ -3029,7 +3032,7 @@ namespace TPArch.Core.Project
                 {
                     IEnumerable<Segment2> all = SectionCutter.Build(linePoint + (u * lo), linePoint + (u * hi), false, seenStructure, cut: true, maxDepth: roomDepth + 50).Beyond
                         .Where(RealEdge); // mép bằng mặt tường không thành nét khuất
-                    foreach (Segment2 piece in SegmentsMinus(all, beyond, 0.5))
+                    foreach (Segment2 piece in SegmentsMinus(all, beyond, Tolerance.Draft))
                     {
                         if (Seen(piece) is Segment2 c)
                         {
@@ -3862,7 +3865,7 @@ namespace TPArch.Core.Project
 
         /// <summary>
         /// KHÔNG vẽ nét trùng nhau (người dùng 28/11: "nghiêm cấm tool tạo ra các nét trùng nhau như vậy, lưu vào quy chuẩn" — mặt cắt có nét thấy chồng 3–4 lần do nhiều đoạn tường
-        /// cùng sinh): bỏ nét rời trùng một nét rời trước nó, hoặc nằm gọn trên một cạnh polyline (thẳng hàng, lệch ≤ 0,5 mm). Nét đo được (đọc ngược) và nét trục giữ.
+        /// cùng sinh): bỏ nét rời trùng một nét rời trước nó, hoặc nằm gọn trên một cạnh polyline (thẳng hàng, lệch ≤ 4 mm — sai số bản vẽ <see cref="Tolerance.Draft"/>, 16/12). Nét đo được (đọc ngược) và nét trục giữ.
         /// Hai polyline kín kề nhau dùng chung cạnh là đúng (mỗi cấu kiện một polyline kín).
         /// </summary>
         public static void RemoveDuplicateLines(RoomViewDrawing view)
@@ -3872,10 +3875,10 @@ namespace TPArch.Core.Project
                 return;
             }
 
-            const double tol = 0.5;
+            const double tol = Tolerance.Draft; // 16/12: mặt bằng thật lệch vài mm → nét thấy song song cách ≤ 4 mm là trùng (hai đầu nằm trong dải, không đòi song song tuyệt đối)
             bool Covers(Segment2 outer, Segment2 inner)
             {
-                if (outer.Length < tol || Math.Abs(outer.Direction.Cross(inner.Direction)) > 1e-6
+                if (outer.Length < tol || Math.Abs(outer.Direction.Cross(inner.Direction)) > 0.05 // lệch hướng ≤ ~3°
                     || Math.Abs((inner.Start - outer.Start).Cross(outer.Direction)) > tol || Math.Abs((inner.End - outer.Start).Cross(outer.Direction)) > tol)
                 {
                     return false;
@@ -3916,7 +3919,7 @@ namespace TPArch.Core.Project
         /// </summary>
         private static List<DeployLine> MergeCollinear(List<DeployLine> lines)
         {
-            const double tol = 0.5;
+            const double tol = Tolerance.Draft; // lệch ngang ≤ 4 mm, hở ≤ 4 mm → một nét (16/12)
             bool Mergeable(DeployLine l) => l.Kind != DeployStroke.Axis && !l.PreviewOnly && l.Measure.Length == 0 && l.Line.Length > tol;
             var result = new List<DeployLine>();
             var used = new HashSet<int>();
@@ -3960,7 +3963,7 @@ namespace TPArch.Core.Project
                     foreach (int j in groups[(line.Kind, line.Role, line.Source.Kind, line.Source.Id)])
                     {
                         DeployLine other = lines[j];
-                        if (j <= i || used.Contains(j) || Math.Abs(u.Cross(other.Line.Direction)) > 1e-6
+                        if (j <= i || used.Contains(j) || Math.Abs(u.Cross(other.Line.Direction)) > 0.05
                             || Math.Abs((other.Line.Start - origin).Cross(u)) > tol || Math.Abs((other.Line.End - origin).Cross(u)) > tol)
                         {
                             continue;
@@ -4261,16 +4264,16 @@ namespace TPArch.Core.Project
             DoorBlock(null!, code, viewKind, sample, width, height, at, false, source, false);
 
         private static DeployDoorBlock DoorBlock(RoomDeployInput input, string code, string viewKind, DoorSample sample, double width, double height, Vector2 at, bool mirror,
-            DeploySource source, bool cut)
+            DeploySource source, bool cut, double? sectionDepth = null)
         {
             var block = new DeployDoorBlock
             {
                 Source = source,
-                Name = DoorSamples.BlockName(code, viewKind, sample, width, height),
+                Name = DoorSamples.BlockName(code, viewKind, sample, width, height, sectionDepth),
                 Position = at,
                 Mirror = mirror,
                 View = viewKind,
-                Width = viewKind == DoorViewKind.Section ? sample.Width : width,
+                Width = viewKind == DoorViewKind.Section ? sectionDepth ?? sample.Width : width, // mặt cắt: bề sâu mẫu (khớp bề dày tường ≤ 4 mm — 16/12)
                 Height = height,
             };
             if (sample.Dynamic is DoorSampleDynamic dynamic && dynamic.Block.Length > 0)
@@ -4279,7 +4282,7 @@ namespace TPArch.Core.Project
                 block.Dynamic.Values = DoorSamples.DynamicValues(sample, width, height);
             }
 
-            List<DoorSampleShape> fitted = DoorSamples.Fit(sample, width, height);
+            List<DoorSampleShape> fitted = DoorSamples.Fit(sample, width, height, sectionDepth);
             if (mirror && fitted.Any(s => s.IsText))
             {
                 // Mẫu có chữ: block riêng đã lật nét (chữ giữ đọc xuôi) thay vì chèn tỷ lệ −1.
@@ -5452,7 +5455,7 @@ namespace TPArch.Core.Project
             var result = new List<double>();
             foreach (double value in values.OrderBy(v => v))
             {
-                if (result.Count == 0 || value - result[result.Count - 1] > 1)
+                if (result.Count == 0 || value - result[result.Count - 1] > Tolerance.Draft) // mốc dim cách ≤ 4 mm = một mốc (16/12 — dim "1230525")
                 {
                     result.Add(value);
                 }

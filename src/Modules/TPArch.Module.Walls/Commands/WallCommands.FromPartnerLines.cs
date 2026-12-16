@@ -11,6 +11,7 @@ using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Project;
 using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.Services;
@@ -54,7 +55,11 @@ namespace TPArch.Module.Walls.Commands
                 WallTraceResult traced = WallTrace.Trace(input.Faces.Where(f => !f.Arc).Select(f => f.Segment), input.Openings, input.Areas.Select(a => (IReadOnlyList<Vector2>)a.Loop));
                 if (traced.Walls.Count == 0 && traced.Regions.Count == 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: không dò được tường nào trong vùng quét (cần cặp nét song song cách 50–450 mm trên layer đã hút).");
+                    if (!TidyExisting(ed, db, settings, scope)) // file đã chuẩn hóa: bấm lại = cân chỉnh tại chỗ (spec deploy-precision P4)
+                    {
+                        ed.WriteMessage("\nTP-Arch: không dò được tường nào trong vùng quét (cần cặp nét song song cách 50–450 mm trên layer đã hút).");
+                    }
+
                     return;
                 }
 
@@ -170,13 +175,93 @@ namespace TPArch.Module.Walls.Commands
                 string text = $"đã dựng {traced.Walls.Count} tường"
                     + (freeWalls > 0 ? $" + {freeWalls} tường vùng tự do" : string.Empty)
                     + " từ nét đối tác"
-                    + (traced.Adjusted > 0 ? $" (nắn {traced.Adjusted} nét hở / lệch / xiên dưới 2 mm)" : string.Empty)
+                    + (traced.Adjusted > 0 ? $" (nắn {traced.Adjusted} nét hở / lệch / xiên dưới 4 mm)" : string.Empty)
                     + (createdTypes > 0 ? $", tạo {createdTypes} kiểu tường mới" : string.Empty)
                     + $"; xóa {erased} nét / hatch gốc" + (kept > 0 ? $", giữ {kept} nét lạ" : string.Empty);
                 ed.WriteMessage("\nTP-Arch: " + text + ".");
                 TPArch.UI.Feedback.Toasts.Success(char.ToUpper(text[0], CultureInfo.CurrentCulture) + text.Substring(1), "xref.walls");
                 PrintWarnings(ed, renderer.Warnings);
+                TidyExisting(ed, db, settings, scope); // tường tool cũ trong vùng quét còn dày lẻ / cửa lệch → cân chỉnh luôn (P4)
             });
+        }
+
+        /// <summary>
+        /// "Chuẩn hóa lại" (spec deploy-precision P4, người dùng 16/12): tường TOOL trong vùng quét có bề dày lẻ → số tròn, giữ mặt thẳng hàng tường bên cạnh (Core <see cref="WallTidy"/>);
+        /// ô cửa bề rộng lẻ / cách đầu tường ≤ 4 mm → tròn / khít. Hỏi Vẽ / Hủy như bước dựng tường. false = không có gì để chỉnh.
+        /// </summary>
+        private static bool TidyExisting(Editor ed, Database db, ProjectSettings settings, NormalizeScope scope)
+        {
+            var warnings = new List<string>();
+            List<WallItem> items = db.Run(tr => WallSelection.All(tr, db, warnings));
+            List<Wall> walls = items.Select(i => i.Wall).ToList();
+            List<WallTidyChange> thick = WallTidy.Thicknesses(walls, i => scope.Contains(items[i].Id));
+            List<Wall> trial = items.Where(i => scope.Contains(i.Id)).Select(i => JsonCodec.Deserialize<Wall>(JsonCodec.Serialize(i.Wall))).ToList();
+            int doors = trial.Count(WallTidy.Openings);
+            if (thick.Count == 0 && doors == 0)
+            {
+                return false;
+            }
+
+            string sizes = string.Join(", ", thick.GroupBy(c => (From: Math.Round(walls[c.Index].Thickness, 1), To: c.Thickness)).OrderBy(g => g.Key.From)
+                .Select(g => g.Key.From.ToString("0.#", CultureInfo.InvariantCulture) + " → " + g.Key.To.ToString("0.#", CultureInfo.InvariantCulture)));
+            var ask = new PromptKeywordOptions("\nChuẩn hóa lại: " + (thick.Count > 0 ? $"{thick.Count} tường dày lẻ ({sizes})" : string.Empty)
+                + (thick.Count > 0 && doors > 0 ? ", " : string.Empty) + (doors > 0 ? $"cửa lệch trên {doors} tường" : string.Empty)) { AllowNone = true };
+            ask.Keywords.AddKey("Draw", "V", "Vẽ");
+            ask.Keywords.AddKey("Cancel", "H", "Hủy");
+            ask.Keywords.Default = "Draw";
+            PromptResult answer = ed.GetKeywords(ask);
+            if (!((answer.Status == PromptStatus.OK && answer.StringResult == "Draw") || answer.Status == PromptStatus.None))
+            {
+                return true;
+            }
+
+            int updated = 0, createdTypes = 0;
+            WallRenderer renderer = Render(db, settings, r =>
+            {
+                Transaction tr = db.TransactionManager.TopTransaction;
+                List<WallType> types = WallTypeStore.Read(tr, db, settings, out _);
+                var changed = new HashSet<int>();
+                foreach (WallTidyChange change in thick)
+                {
+                    WallType type = WallTypeRules.ForThickness(types, change.Thickness, out bool created);
+                    createdTypes += created ? 1 : 0;
+                    if (WallTypeRules.ApplyTo(type, walls[change.Index], change.KeepSide))
+                    {
+                        changed.Add(change.Index);
+                    }
+                }
+
+                for (int i = 0; i < items.Count; i++)
+                {
+                    if (scope.Contains(items[i].Id) && WallTidy.Openings(walls[i]))
+                    {
+                        changed.Add(i);
+                    }
+                }
+
+                if (createdTypes > 0)
+                {
+                    WallTypeStore.Write(tr, db, types);
+                }
+
+                foreach (int i in changed)
+                {
+                    r.Update((Entity)tr.GetObject(items[i].Id, OpenMode.ForWrite, false, true), walls[i]);
+                    updated++;
+                }
+            });
+
+            WallsRuntime.Types?.Refresh();
+            if (updated > 0)
+            {
+                AutoJoin(ed, db, settings); // đổi bề dày → chỗ giao tính lại
+            }
+
+            string text = $"chuẩn hóa lại {updated} tường" + (createdTypes > 0 ? $", tạo {createdTypes} kiểu tường mới" : string.Empty);
+            ed.WriteMessage("\nTP-Arch: " + text + ".");
+            TPArch.UI.Feedback.Toasts.Success(char.ToUpper(text[0], CultureInfo.CurrentCulture) + text.Substring(1), "xref.walls");
+            PrintWarnings(ed, warnings.Concat(renderer.Warnings));
+            return true;
         }
 
         /// <summary>Bấm nét / hatch mẫu tới khi Enter; X = xóa layer đã hút, hút lại từ đầu. Có sẵn layer nhớ từ lần trước → Enter ngay là dùng luôn. false = Esc.</summary>

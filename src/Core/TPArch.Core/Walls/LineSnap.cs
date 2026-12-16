@@ -98,8 +98,8 @@ namespace TPArch.Core.Walls
     /// </summary>
     public static class LineSnap
     {
-        /// <summary>Dung sai bắt nét (mm): hở, lệch mặt, thừa đầu nhỏ hơn thì nắn (người dùng nói "dưới 1 mm"; file thật có chỗ lệch 1,4–1,7 mm → 2).</summary>
-        public const double Tolerance = 2;
+        /// <summary>Dung sai bắt nét (mm): hở, lệch mặt, thừa đầu nhỏ hơn thì nắn — sai số bản vẽ 4 mm (người dùng chốt 16/12; trước: 2).</summary>
+        public const double Tolerance = Geometry.Tolerance.Draft;
 
         /// <summary>Lệch đầu nét tối đa (mm) khi nắn hướng — nét dài xiên vài mm vẫn nắn được.</summary>
         public const double MaxSkew = 5;
@@ -127,16 +127,28 @@ namespace TPArch.Core.Walls
             return (x, y);
         }
 
-        /// <summary>Bề dày lệch số tròn 5 mm tối đa thì làm tròn về số tròn (mm) — đúng lời người dùng "dưới 1 mm"; số lẻ nguyên mm (113) giữ (câu 5 spec), phần thập phân không còn
-        /// từ khi nét nằm trên lưới 1 mm (02/12).</summary>
-        public const double ThicknessTolerance = 0.75;
+        /// <summary>Bề dày lệch số tròn 5 mm tối đa thì làm tròn về số tròn (mm) — người dùng chốt 16/12: "tường dày 98, 99, 97 phải là 100" → mọi bề dày về bội 5 (lệch tối đa 2,5 ≤ 4 mm,
+        /// spec deploy-precision P2; trước 16/12: 0,75 — giữ số lẻ 113).</summary>
+        public const double ThicknessTolerance = Geometry.Tolerance.Draft;
 
-        /// <summary>Số tròn <see cref="RoundStep"/> gần <paramref name="value"/> nếu lệch ≤ <paramref name="tolerance"/>, không thì giữ (bề dày tường đo từ nét).</summary>
+        /// <summary>
+        /// Bề dày đo từ nét → số tròn: bội 10 nếu lệch ≤ <see cref="TenTolerance"/> (người dùng 16/12: "tường 200 chứ không phải 199, 198, 197"), không thì bội <see cref="RoundStep"/>
+        /// gần nhất nếu lệch ≤ <paramref name="tolerance"/> (174 / 176,2 → 175), không thì giữ.
+        /// </summary>
         public static double Round(double value, double tolerance = ThicknessTolerance)
         {
+            double ten = Math.Round(value / 10) * 10;
+            if (Math.Abs(value - ten) <= Math.Min(TenTolerance, tolerance))
+            {
+                return ten;
+            }
+
             double round = Math.Round(value / RoundStep) * RoundStep;
             return Math.Abs(value - round) <= tolerance ? round : value;
         }
+
+        /// <summary>Lệch tối đa (mm) để bề dày về bội 10 trước bội 5 (197 → 200, 196 → 195).</summary>
+        public const double TenTolerance = 3;
 
         /// <param name="origin">Gốc lưới 1 mm cho nét thẳng trục (người dùng 02/12: hết phần thập phân); null = tự tính từ chính các nét (<see cref="GridOrigin"/>).</param>
         public static LineSnapResult Snap(IEnumerable<Segment2> faces, double tolerance = Tolerance, double maxSkew = MaxSkew, (double X, double Y)? origin = null)

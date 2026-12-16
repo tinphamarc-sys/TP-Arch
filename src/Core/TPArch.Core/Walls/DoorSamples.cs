@@ -786,13 +786,14 @@ namespace TPArch.Core.Walls
         /// Hình mẫu ở kích thước cửa (câu 2): mặt đứng giãn cả hai chiều; mặt cắt chỉ giãn cao; mặt bằng giãn ngang phần trong tường, phần ra phía cửa mở (cánh, cung) phóng
         /// đều quanh bản lề gần nó để cung vẫn tròn. Trong dải mép → giữ khoảng tới mép đó; giữa → giãn tuyến tính.
         /// </summary>
-        public static List<DoorSampleShape> Fit(DoorSample sample, double width, double height)
+        /// <param name="sectionDepth">Mặt cắt: bề sâu đích (mẫu lệch bề dày tường ≤ 4 mm → giãn đúng bề dày — 16/12); null = giữ bề sâu mẫu.</param>
+        public static List<DoorSampleShape> Fit(DoorSample sample, double width, double height, double? sectionDepth = null)
         {
             double w = sample.Width;
             double h = sample.Height;
             bool plan = sample.View == DoorViewKind.Plan;
             bool section = sample.View == DoorViewKind.Section;
-            double targetW = section ? w : width;
+            double targetW = section ? sectionDepth ?? w : width;
             double targetH = plan ? h : height;
             List<double> xs = sample.XCuts is List<double> cx && cx.Count > 0 ? cx : new List<double> { 0, sample.Left, w - sample.Right, w };
             List<double> ys = sample.YCuts is List<double> cy && cy.Count > 0 ? cy : new List<double> { 0, sample.Bottom, h - sample.Top, h };
@@ -827,15 +828,19 @@ namespace TPArch.Core.Walls
         /// Tên gốc block một mặt của cửa (câu 9): <c>TPA_CUA_<mã>_<MB|MD|MC></c> (mã dự án thay TPA khi tạo — <c>ToolBlocks</c>); cửa khác cỡ lúc gán mẫu (<see cref="DoorSample.ForWidth"/>)
         /// → thêm <c>_<rộng>x<cao></c> (block riêng, không phóng block chung). Mã chỉ giữ chữ không dấu / số / gạch.
         /// </summary>
-        public static string BlockName(string? code, string view, DoorSample sample, double width, double height)
+        /// <param name="sectionDepth">Mặt cắt: bề sâu đã khớp bề dày tường (≤ 4 mm — 16/12); khác bề sâu mẫu → block riêng hậu tố <c>_D&lt;sâu&gt;</c>.</param>
+        public static string BlockName(string? code, string view, DoorSample sample, double width, double height, double? sectionDepth = null)
         {
             string clean = new string((code ?? string.Empty).ToUpperInvariant().Where(c => (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-').ToArray());
             string name = OpeningObjects.BlockPrefix + (clean.Length > 0 ? clean : "CUA") + "_" + DoorViewKind.Suffix(view);
             bool wide = view != DoorViewKind.Section && sample.ForWidth > 0 && Math.Abs(width - sample.ForWidth) > Tol;
             bool tall = view != DoorViewKind.Plan && sample.ForHeight > 0 && Math.Abs(height - sample.ForHeight) > Tol;
-            return wide || tall
+            string depth = view == DoorViewKind.Section && sectionDepth is double d && Math.Abs(d - sample.Width) > Tol
+                ? "_D" + Math.Round(d, 1).ToString(System.Globalization.CultureInfo.InvariantCulture).Replace(".", "-")
+                : string.Empty;
+            return (wide || tall
                 ? name + "_" + Math.Round(width).ToString(System.Globalization.CultureInfo.InvariantCulture) + "x" + Math.Round(height).ToString(System.Globalization.CultureInfo.InvariantCulture)
-                : name;
+                : name) + depth;
         }
 
         /// <summary>Vòng có cung → điểm (cung chia dây, võng ≤ <paramref name="maxSagitta"/>) — biên hatch.</summary>
@@ -927,11 +932,12 @@ namespace TPArch.Core.Walls
             return faces.OrderByDescending(g => Math.Round(Side(g), 1)).ThenBy(g => g.DistanceTo(swing.Center)).First();
         }
 
-        /// <summary>Bề rộng ô cửa đo từ nét đối tác: lệch ≤ 2 mm so với bội 10 → làm tròn 10 (thử 30/11: 899,63 / 799,57), còn lại tròn 1 mm.</summary>
+        /// <summary>Bề rộng ô cửa đo từ nét đối tác: lệch ≤ 4 mm so với bội 10 → làm tròn 10 (thử 30/11: 899,63 / 799,57; 16/12 sai số bản vẽ 4 mm — "cửa lệch dưới 3-4mm
+        /// thì tự cân đối lại về chẵn"), còn lại tròn 1 mm.</summary>
         public static double RoundWidth(double length)
         {
             double ten = Math.Round(length / 10) * 10;
-            return Math.Abs(length - ten) <= 2 ? ten : Math.Round(length);
+            return Math.Abs(length - ten) <= Tolerance.Draft ? ten : Math.Round(length);
         }
 
         /// <summary>

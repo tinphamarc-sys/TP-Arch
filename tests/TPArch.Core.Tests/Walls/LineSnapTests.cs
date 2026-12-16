@@ -110,11 +110,17 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
-        public void Thickness_Rounds_Only_Sub_Millimetre_Noise()
+        public void Thickness_Rounds_To_A_Multiple_Of_Five()
         {
             Assert.Equal(200, LineSnap.Round(199.838), 6);
             Assert.Equal(100, LineSnap.Round(100.56), 6);
-            Assert.Equal(113.5, LineSnap.Round(113.5), 6); // số lẻ cố ý giữ (spec câu 5)
+            Assert.Equal(100, LineSnap.Round(98), 6); // người dùng 16/12: "tường dày 98, 99, 97 phải là 100" (spec deploy-precision P2)
+            Assert.Equal(200, LineSnap.Round(197), 6);
+            Assert.Equal(115, LineSnap.Round(113.5), 6); // trước 16/12 giữ số lẻ; nay về bội 10 (lệch ≤ 3) hoặc bội 5
+            Assert.Equal(195, LineSnap.Round(196), 6);
+            Assert.Equal(175, LineSnap.Round(176.2), 6);
+            Assert.Equal(220, LineSnap.Round(222.5), 6);
+            Assert.Equal(306.2, LineSnap.Round(306.2, 0.75), 6); // dung sai hẹp do người gọi đặt → giữ
         }
     }
 

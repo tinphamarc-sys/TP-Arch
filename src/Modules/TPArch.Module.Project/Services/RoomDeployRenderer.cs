@@ -296,8 +296,10 @@ namespace TPArch.Module.Project.Services
             reference.SetByLayer();
             ToolBlocks.SetAttributes(_tr, reference, values);
             RememberDrawingSlots(deploy, drawing, source);
+            BeginItemBook(null, discardEdits: true);
             deploy.Handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, new Dictionary<string, long>(), source);
             deploy.Handles.AddRange(DrawMarkup(deploy, source, reference.OwnerId, new Dictionary<string, long>()));
+            EndItemBook(deploy, deploy.Handles, new Dictionary<string, long>());
             Stamp(deploy, at, source);
             EnvelopeStore.Write(_tr, reference, RoomDeployStorage.Serializer.Wrap(deploy));
             return id;
@@ -384,6 +386,8 @@ namespace TPArch.Module.Project.Services
             RememberDrawingSlots(deploy, drawing, source);
             _pool.Clear();
             _reusedCount = 0;
+            BeginItemBook(deploy, discardEdits);
+            var owned = new HashSet<long>(deploy.Handles);
             timer.Step("doi");
             Dictionary<string, long> kept = RemoveLoose(deploy, discardEdits, discardBorder, movedViews);
             timer.Step("xoa");
@@ -391,12 +395,6 @@ namespace TPArch.Module.Project.Services
             if (replaced > 0)
             {
                 Warnings.Add($"{RoomDeployRules.RoomTitle(source.Room, deploy)}: mặt bằng nay là bản chèn block tầng — bỏ {replaced} nét tường / đồ đã sửa tay (sửa trong block tầng).");
-            }
-
-            int keptLines = kept.Keys.Count(k => !k.Contains("/N/")); // ghi chú vật liệu dời tay = bình thường (vẫn đi theo mô hình), không báo
-            if (keptLines > 0)
-            {
-                Warnings.Add($"{RoomDeployRules.RoomTitle(source.Room, deploy)}: giữ {keptLines} nét đã sửa tay (Triển khai phòng › Cập nhật › \"Vẽ lại cả nét sửa tay\" để bỏ).");
             }
 
             Dictionary<string, Autodesk.AutoCAD.Geometry.Vector3d> moved = ToolBlocks.MovedAttributes(_tr, reference); // tên / tỷ lệ người dùng dời riêng → giữ (24/11)
@@ -418,6 +416,7 @@ namespace TPArch.Module.Project.Services
             timer.Step("neo");
             List<long> handles;
             _movedViews = movedViews;
+            _dimOwned = owned;
             try
             {
                 handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, kept, source);
@@ -425,6 +424,7 @@ namespace TPArch.Module.Project.Services
             finally
             {
                 _movedViews = null;
+                _dimOwned = null;
             }
 
             timer.Step("ve");
@@ -436,13 +436,32 @@ namespace TPArch.Module.Project.Services
             EraseUnused(); // đối tượng cũ không còn món nào trùng
             handles.AddRange(DrawMarkup(deploy, source, reference.OwnerId, kept));
             timer.Step("kyHieu");
+
+            // Mã cố định (16/12, spec deploy-precision): nét sửa tay chỉ chặn ĐÚNG món của nó; món không còn (nguồn đổi / khóa thứ tự cũ) → bỏ, báo số.
+            string title = RoomDeployRules.RoomTitle(source.Room, deploy);
+            int obsolete = DropObsoleteEdits(kept);
+            if (obsolete > 0)
+            {
+                Warnings.Add($"{title}: bỏ {obsolete} nét sửa tay cũ (hình đã đổi theo mô hình — Ctrl+Z để lấy lại).");
+            }
+
+            int keptLines = kept.Keys.Count(k => !k.Contains("/N/")); // ghi chú vật liệu dời tay = bình thường (vẫn đi theo mô hình), không báo
+            if (keptLines > 0)
+            {
+                Warnings.Add($"{title}: giữ {keptLines} nét đã sửa tay (Triển khai phòng › Cập nhật › \"Vẽ lại cả nét sửa tay\" để bỏ).");
+            }
+
             handles.AddRange(kept.Values);
+            owned.UnionWith(handles);
+            int strays = EraseStrays(deploy, owned);
+            timer.Step("don");
+            EndItemBook(deploy, handles, kept);
             deploy.Handles = handles;
             Stamp(deploy, anchorAt, source);
             EnvelopeStore.Write(_tr, reference, RoomDeployStorage.Serializer.Wrap(deploy));
             reference.RecordGraphicsModified(true);
             timer.Step("luu");
-            timer.Log($"Vẽ lại bộ \"{deploy.Title}\" ({handles.Count} đối tượng, giữ nguyên {_reusedCount})");
+            timer.Log($"Vẽ lại bộ \"{deploy.Title}\" ({handles.Count} đối tượng, giữ nguyên {_reusedCount}, bỏ sửa tay cũ {obsolete}, dọn bản trùng {strays}, nhớ xóa {deploy.RemovedKeys.Count}, nhường dim tay {_userDimSkips})");
             return true;
         }
 
@@ -557,9 +576,16 @@ namespace TPArch.Module.Project.Services
         private Dictionary<string, long> RemoveLoose(RoomDeploy deploy, bool discardEdits, bool discardBorder = false, IReadOnlyDictionary<string, Vector2>? movedViews = null)
         {
             var kept = new Dictionary<string, long>(StringComparer.Ordinal);
+            Dictionary<long, string>? book = discardEdits ? null : DeployItemKeys.ReadBook(deploy.ItemKeys);
             foreach (long handle in deploy.Handles)
             {
-                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity))
+                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased)
+                {
+                    NoteRemoved(book, handle); // người dùng xóa món của bộ → nhớ, không vẽ lại (spec deploy-precision P5-D)
+                    continue;
+                }
+
+                if (!(_tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity))
                 {
                     continue;
                 }
@@ -837,12 +863,15 @@ namespace TPArch.Module.Project.Services
         {
             string key = view.Key;
             string stamp = ViewStamp(view, scale, o);
+            _drawnViews.Add(key);
             var ordered = new List<ObjectId>(); // mọi đối tượng của hình theo thứ tự chồng
             int reusedHere = 0;
+            var keys = new DeployItemKeys(); // mã cố định theo nội dung (16/12)
+            var keptItems = new HashSet<string>(kept.Keys.Select(DeployItemKeys.ItemKey), StringComparer.Ordinal); // món nhiều đối tượng: sửa một cái = giữ cả món
             int madeHere = 0;
             void Put(string itemKey, DeploySource src, string role, object? input, Func<Entity?> make, string note = "")
             {
-                if (kept.ContainsKey(itemKey))
+                if (SkipRemoved(itemKey) || keptItems.Contains(itemKey))
                 {
                     return;
                 }
@@ -865,6 +894,7 @@ namespace TPArch.Module.Project.Services
                         };
                         ordered.Add(Retag(same[i], again.WithNote(note), signature));
                         handles.Add(same[i].Handle);
+                        _itemBook[same[i].Handle] = itemKey;
                         reusedHere++;
                     }
 
@@ -904,6 +934,7 @@ namespace TPArch.Module.Project.Services
                     string sig = signature.Length == 0 ? string.Empty
                         : signature + "/" + i.ToString(CultureInfo.InvariantCulture) + "/" + entities.Count.ToString(CultureInfo.InvariantCulture);
                     DeployRepresentation.Write(entity, tag.WithFingerprint(DeployRepresentation.Fingerprint(entity)).WithRef(RefPoint(entity)).WithNote(note).WithSig(sig)); // điểm mốc: nhận ra dời nguyên hình (24/11); ghi chú: chỗ chấm + chữ tool đặt (25/11)
+                    _itemBook[entity.Handle.Value] = itemKey;
                     handles.Add(entity.Handle.Value);
                     ordered.Add(entity.ObjectId);
                     madeHere++;
@@ -930,42 +961,37 @@ namespace TPArch.Module.Project.Services
                     () => SectionInsert(space, sectionId, sectionOrigin, o));
             }
 
-            int index = 0;
             foreach (DeployLine line in view.Lines.Where(l => !l.PreviewOnly && !(sectionBlock && SectionBlockRules.InBlock(l))))
             {
                 DeployLine captured = line;
-                Put($"{key}/L/{index++}", line.Source, line.Kind.ToString(), captured, () => Stroke(space, EntityFactory.CreateLine(Shift(captured.Line, o)), captured.Kind, scale, captured.LayerRole));
+                Put(keys.Next(key, "L", captured), line.Source, line.Kind.ToString(), captured, () => Stroke(space, EntityFactory.CreateLine(Shift(captured.Line, o)), captured.Kind, scale, captured.LayerRole));
             }
 
-            index = 0;
             foreach (DeployLeader leader in view.Leaders.Where(l => l.Points.Count >= 2))
             {
                 DeployLeader captured = leader;
-                Put($"{key}/LD/{index++}", leader.Source, DeployLayers.Symbol, captured, () => LeaderEntity(space, captured, o, scale));
+                Put(keys.Next(key, "LD", captured), leader.Source, DeployLayers.Symbol, captured, () => LeaderEntity(space, captured, o, scale));
             }
 
-            index = 0;
             foreach (DeployHatch hatch in view.Hatches.Where(h => !h.PreviewOnly && !(sectionBlock && SectionBlockRules.InBlock(h))))
             {
                 DeployHatch captured = hatch;
-                Put($"{key}/H/{index++}", hatch.Source, DeployLayers.Hatch, captured, () => Fill(space, captured, o, scale));
+                Put(keys.Next(key, "H", captured), hatch.Source, DeployLayers.Hatch, captured, () => Fill(space, captured, o, scale));
             }
 
-            index = 0;
             foreach (DeployPolyline polyline in view.Polylines.Where(p => !(sectionBlock && SectionBlockRules.InBlock(p))))
             {
                 DeployPolyline captured = polyline;
-                string itemKey = polyline.Source.Kind == RoomDeployRules.BorderSourceKind ? $"{key}/B" : $"{key}/P/{index++}"; // viền: khóa cố định (không theo thứ tự)
+                string itemKey = polyline.Source.Kind == RoomDeployRules.BorderSourceKind ? $"{key}/B" : keys.Next(key, "P", captured); // viền: khóa cố định (không theo thứ tự)
                 Put(itemKey, polyline.Source, polyline.Kind.ToString(), captured, () => Styled(Stroke(space, Poly(captured, o), captured.Kind, scale, captured.LayerRole), captured));
             }
 
             if (!sectionBlock)
             {
-                index = 0;
                 foreach (DeployDoorBlock door in view.DoorBlocks)
                 {
                     DeployDoorBlock captured = door; // cửa theo mẫu (spec door-views.md): block <Mã>_CUA_<mã>_MD / _MC
-                    Put($"{key}/DB/{index++}", door.Source, DeployLayers.Door, new { captured, scale }, () => DoorInsert(space, captured, o, scale));
+                    Put(keys.Next(key, "DB", captured), door.Source, DeployLayers.Door, new { captured, scale }, () => DoorInsert(space, captured, o, scale));
                 }
             }
 
@@ -975,19 +1001,17 @@ namespace TPArch.Module.Project.Services
                 Put($"{key}/F", DeploySource.None, nameof(DeployStroke.Frame), new { frame, deploy.Frame }, () => FrameEntity(space, frame, o, deploy.Frame, scale));
             }
 
-            index = 0;
             foreach ((Vector2 center, double radius) in view.Circles)
             {
                 Vector2 c = center;
                 double r = radius;
-                Put($"{key}/C/{index++}", DeploySource.None, DeployLayers.Text, new { c, r }, () => Append(space, new Circle((c + o).ToPoint3d(), Vector3d.ZAxis, r), DeployLayer(DeployLayers.Text)));
+                Put(keys.Next(key, "C", c, r), DeploySource.None, DeployLayers.Text, new { c, r }, () => Append(space, new Circle((c + o).ToPoint3d(), Vector3d.ZAxis, r), DeployLayer(DeployLayers.Text)));
             }
 
-            index = 0;
             foreach (DeployText label in view.Texts)
             {
                 DeployText captured = label;
-                Put($"{key}/T/{index++}", label.Source, DeployLayers.Text, captured, () => Text(space, captured.Text, captured.At + o, captured.Height, captured.Rotation, captured.LeftAligned));
+                Put(keys.Next(key, "T", captured), label.Source, DeployLayers.Text, captured, () => Text(space, captured.Text, captured.At + o, captured.Height, captured.Rotation, captured.LeftAligned));
             }
 
             // Ghi chú vật liệu = Leader + chữ như ký hiệu trích đoạn (25/11): chữ người dùng đã dời / sửa → giữ chỗ, leader nối lại tới chữ; leader đã sửa → chấm đi theo cấu kiện
@@ -1023,11 +1047,17 @@ namespace TPArch.Module.Project.Services
             if (view.Dims.Count > 0)
             {
                 ObjectId style = EnsureDimStyle(scale); // kiểu dim mẫu chung (11/11), không còn kiểu riêng TPA_TK_DIM_
-                index = 0;
-                foreach (DimLine dim in view.Dims)
+                List<string> dimKeys = view.Dims.Select(d => keys.Next(key, "D", d)).ToList();
+                for (int di = 0; di < view.Dims.Count; di++)
                 {
-                    DimLine captured = dim;
-                    string dimKey = $"{key}/D/{index++}";
+                    DimLine captured = view.Dims[di];
+                    string dimKey = dimKeys[di];
+                    if (UserDimsCover(captured.A + o, captured.B + o, kept))
+                    {
+                        SkipRemoved(dimKey); // người dùng đã tự dim chỗ này (tách / gộp tay) → không vẽ đè (16/12)
+                        continue;
+                    }
+
                     Put(dimKey, DeploySource.None, DeployLayers.Dim, new { captured, Style = style.Handle.Value }, () =>
                     {
                         Vector2 a = captured.A + o;
@@ -1048,15 +1078,14 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
-            index = 0;
             foreach (DeploySymbol symbol in view.Symbols)
             {
                 DeploySymbol captured = symbol;
-                string symbolKey = symbol.Kind == DeploySymbolKinds.Elevation ? $"{key}/S/elev" : $"{key}/S/{index++}"; // khóa cố định (giữ tay không trùng ký hiệu khác)
+                string symbolKey = symbol.Kind == DeploySymbolKinds.Elevation ? $"{key}/S/elev" // khóa cố định (giữ tay không trùng ký hiệu khác)
+                    : !symbol.Source.IsEmpty ? keys.Next(key, "S", symbol.Kind, symbol.Source) : keys.Next(key, "S", captured); // ký hiệu có nguồn: theo nguồn (dời tay giữ khi chữ đổi)
                 Put(symbolKey, symbol.Source, DeployLayers.Text, captured, () => InsertSymbol(space, captured, o));
             }
 
-            index = 0;
             foreach (DeployBlock block in view.Blocks)
             {
                 DeployBlock captured = block;
@@ -1065,7 +1094,7 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                Put($"{key}/B/{index++}", block.Source, nameof(DeployStroke.Furniture), new { captured, Block = blockId.Handle.Value }, () =>
+                Put(keys.Next(key, "B", captured), block.Source, nameof(DeployStroke.Furniture), new { captured, Block = blockId.Handle.Value }, () =>
                 {
                     var reference = new BlockReference((captured.Position + o).ToPoint3d(), blockId)
                     {

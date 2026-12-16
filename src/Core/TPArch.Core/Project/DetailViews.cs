@@ -449,6 +449,7 @@ namespace TPArch.Core.Project
 
         private static void AddChain(DetailLayout layout, List<double> positions, double k, double row, double textHeight, bool vertical)
         {
+            positions = DraftDistinct(positions); // trục cách ≤ 4 mm (lưới vẽ trùng lệch) = một mốc — không dim "1,7" (16/12)
             if (positions.Count < 2)
             {
                 return;
@@ -492,6 +493,7 @@ namespace TPArch.Core.Project
                     .Select(m => (m.Axis.Line.Start * k) + (u * (s0 - (m.Axis.Line.Start * k).Dot(u))))
                     .OrderBy(p => p.Dot(v))
                     .ToList();
+                feet = feet.Aggregate(new List<Vector2>(), (kept, p) => { if (kept.Count == 0 || (p - kept[kept.Count - 1]).Dot(v) > Tolerance.Draft * k) { kept.Add(p); } return kept; }); // trục cách ≤ 4 mm = một (16/12)
                 double rotation = Math.Atan2(v.Y, v.X);
                 if (rotation <= -Math.PI / 2 || rotation > Math.PI / 2)
                 {
@@ -512,6 +514,21 @@ namespace TPArch.Core.Project
                     });
                 }
             }
+        }
+
+        /// <summary>Mốc đã sắp tăng dần, bỏ mốc cách mốc giữ trước nó ≤ <see cref="Tolerance.Draft"/> (sai số bản vẽ 4 mm).</summary>
+        private static List<double> DraftDistinct(List<double> positions)
+        {
+            var result = new List<double>();
+            foreach (double p in positions.OrderBy(p => p))
+            {
+                if (result.Count == 0 || p - result[result.Count - 1] > Tolerance.Draft)
+                {
+                    result.Add(p);
+                }
+            }
+
+            return result;
         }
 
         private static void AddDim(DetailLayout layout, Vector2 a, Vector2 b, double real, double textHeight, bool vertical)

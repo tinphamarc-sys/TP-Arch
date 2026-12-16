@@ -27,3 +27,4 @@ Muốn đổi một quyết định: viết ADR mới thay thế, ghi "Thay th�
 | [0025](0025-free-drawing.md) | Vẽ tự do, vẽ nhanh: vẽ trước định nghĩa sau, thông tin dự án chỉ là gợi ý, tab = nút tạo / mini panel = sửa, thanh icon 7 ô (chặng V) |
 | [0028](0028-kieu-c-command-tiles.md) | Giao diện kiểu C: nút lệnh chữ nhật có ô icon màu nhóm + chữ ngắn, tên nhóm màu, màu nhóm là token theo theme, Tiêu chuẩn sau Dự án, logo compa |
 | [0029](0029-deploy-model-snapshot.md) | Bộ triển khai phòng: tìm bộ qua block neo (không quét cả Model), đọc mô hình MỘT lần cho mọi bộ trong vòng xét / vẽ lại; lệnh `TPA_PERF` đo tốc độ |
+| [0030](0030-deploy-content-keys-draft-tolerance.md) | Món hình triển khai khóa theo nội dung (sửa tay chỉ chặn món cùng khóa, nhớ món đã xóa), sai số bản vẽ 4 mm dùng chung, dim người dùng tách / gộp được nhường |

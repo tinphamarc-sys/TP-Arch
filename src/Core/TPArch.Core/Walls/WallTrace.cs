@@ -161,9 +161,9 @@ namespace TPArch.Core.Walls
         /// tường tự do <paramref name="regions"/> (trong hoặc trên biên) → xóa được (câu 2). Nét dài chạy qua nhiều tường (mặt ngoài liền cả dãy) cũng tính (thử file thật 01/12:
         /// trước chỉ xét từng tường → nét đó còn lại đè lên tường tool). Nét có đoạn nằm ngoài (nét lạ) → giữ.
         /// </summary>
-        public static bool Covered(IEnumerable<TracedWall> walls, Segment2 face, double tolerance = 2) => Covered(walls, null, face, tolerance);
+        public static bool Covered(IEnumerable<TracedWall> walls, Segment2 face, double tolerance = Tolerance.Draft) => Covered(walls, null, face, tolerance);
 
-        public static bool Covered(IEnumerable<TracedWall> walls, IEnumerable<IReadOnlyList<Vector2>>? regions, Segment2 face, double tolerance = 2)
+        public static bool Covered(IEnumerable<TracedWall> walls, IEnumerable<IReadOnlyList<Vector2>>? regions, Segment2 face, double tolerance = Tolerance.Draft)
         {
             var boxes = new List<(Vector2 Start, Vector2 U, Vector2 N, double Length, double Half)>();
             foreach (TracedWall wall in walls ?? Enumerable.Empty<TracedWall>())
@@ -328,10 +328,12 @@ namespace TPArch.Core.Walls
                     }
                     else if (d >= MinThickness - Snap)
                     {
-                        // Bề dày lệch ≤ 2 mm so với số tròn 5 mm (hai mặt nét cùng hơi xiên — 199,838) → làm tròn, giữ tim (người dùng 01/12: "làm tròn bắt nét lại").
+                        // Bề dày về bội 5 mm khi lệch ≤ 4 mm (người dùng 16/12: "tường dày 98, 99, 97 phải là 100"), giữ MẶT THẲNG HÀNG với tường bên cạnh (spec deploy-precision P3).
+                        double t = LineSnap.Round(d);
                         yield return new Strip
                         {
-                            U = line.U, N = line.N, C = line.C + (side * d / 2), T = LineSnap.Round(d), A = from, B = to, LineA = Math.Min(line.A, oa), LineB = Math.Max(line.B, ob),
+                            U = line.U, N = line.N, C = line.C + (side * KeptFaceCenter(d, t, line.A, line.B, oa, ob, from, to)), T = t, A = from, B = to,
+                            LineA = Math.Min(line.A, oa), LineB = Math.Max(line.B, ob),
                         };
                         line.Used += to - from;
                         other.Used += to - from;
@@ -355,6 +357,33 @@ namespace TPArch.Core.Walls
                     yield break;
                 }
             }
+        }
+
+        /// <summary>
+        /// Tim dải (khoảng cách từ mặt <c>line</c>, về phía mặt kia) khi bề dày đo <paramref name="measured"/> làm tròn thành <paramref name="rounded"/> (spec deploy-precision P3, 16/12):
+        /// mặt nào chạy DÀI QUA đoạn dải (thẳng hàng với tường / mặt phòng bên cạnh — nét gộp chung) mà mặt kia không → giữ mặt đó, đổi phía còn lại; cả hai / không mặt nào →
+        /// giữ tim. Bề dày không đổi → tim giữa.
+        /// </summary>
+        public static double KeptFaceCenter(double measured, double rounded, double lineA, double lineB, double otherA, double otherB, double from, double to)
+        {
+            if (Math.Abs(measured - rounded) < 1e-9)
+            {
+                return measured / 2;
+            }
+
+            bool lineRuns = lineA < from - MinPiece || lineB > to + MinPiece;
+            bool otherRuns = otherA < from - MinPiece || otherB > to + MinPiece;
+            if (lineRuns && !otherRuns)
+            {
+                return rounded / 2; // giữ mặt line
+            }
+
+            if (otherRuns && !lineRuns)
+            {
+                return measured - (rounded / 2); // giữ mặt kia
+            }
+
+            return measured / 2;
         }
 
         /// <summary>
