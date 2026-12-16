@@ -99,6 +99,18 @@ namespace TPArch.Core.Sheets
         public string Company { get; set; } = string.Empty;
 
         public string Author { get; set; } = string.Empty;
+
+        /// <summary>Chủ trì (kiểu C 15/12).</summary>
+        public string Lead { get; set; } = string.Empty;
+
+        /// <summary>Kiểm tra.</summary>
+        public string Checker { get; set; } = string.Empty;
+
+        /// <summary>Giai đoạn thiết kế.</summary>
+        public string Phase { get; set; } = string.Empty;
+
+        /// <summary>Ngày chung mọi khung (tab Dự án); khung có ngày riêng thì dùng ngày riêng.</summary>
+        public string Date { get; set; } = string.Empty;
     }
 
     /// <summary>Một dòng chữ trong khung (toạ độ cục bộ khung: gốc = góc trái dưới tờ giấy, đơn vị bản vẽ).</summary>
@@ -392,7 +404,7 @@ namespace TPArch.Core.Sheets
             double x1 = w - margin;
             double x0 = x1 - tbW;
             double y0 = margin;
-            double[] rows = { 10, 8, 12, 8, 8 }; // từ dưới lên: số hiệu | thiết kế | tên bản vẽ | chủ đầu tư | công trình
+            double[] rows = { 10, 8, 8, 12, 8, 8 }; // từ dưới lên: số hiệu | đơn vị TK, thiết kế | chủ trì, kiểm tra, giai đoạn | tên bản vẽ | chủ đầu tư | công trình (kiểu C 15/12)
             double y = y0;
             var lines = new List<double> { y0 };
             foreach (double r in rows)
@@ -420,23 +432,30 @@ namespace TPArch.Core.Sheets
             d.Thin.Add(new Segment2(new Vector2(x0 + (2 * third), lines[0]), new Vector2(x0 + (2 * third), lines[1])));
             Cell(d, x0, lines[0], lines[1], "SỐ HIỆU", sheet.Number, label, 4 * s, pad, SheetAttributeTags.Number);
             Cell(d, x0 + third, lines[0], lines[1], "TỶ LỆ", "1:" + s.ToString("0.##", CultureInfo.InvariantCulture), label, value, pad, SheetAttributeTags.Scale);
-            Cell(d, x0 + (2 * third), lines[0], lines[1], "NGÀY", sheet.Date, label, value, pad, SheetAttributeTags.Date);
+            Cell(d, x0 + (2 * third), lines[0], lines[1], "NGÀY", string.IsNullOrWhiteSpace(sheet.Date) ? info.Date : sheet.Date, label, value, pad, SheetAttributeTags.Date);
 
-            // Hàng 2: thiết kế | người vẽ.
+            // Hàng 2: đơn vị thiết kế | thiết kế (người).
             d.Thin.Add(new Segment2(new Vector2(half, lines[1]), new Vector2(half, lines[2])));
-            Cell(d, x0, lines[1], lines[2], "THIẾT KẾ", info.Company, label, value, pad, SheetAttributeTags.Company);
-            Cell(d, half, lines[1], lines[2], "NGƯỜI VẼ", info.Author, label, value, pad, SheetAttributeTags.Author);
+            Cell(d, x0, lines[1], lines[2], "ĐƠN VỊ THIẾT KẾ", info.Company, label, value, pad, SheetAttributeTags.Company);
+            Cell(d, half, lines[1], lines[2], "THIẾT KẾ", info.Author, label, value, pad, SheetAttributeTags.Author);
 
-            // Hàng 3: tên bản vẽ (chữ lớn).
-            Cell(d, x0, lines[2], lines[3], "TÊN BẢN VẼ", sheet.Name.ToUpper(CultureInfo.InvariantCulture), label, 4 * s, pad, SheetAttributeTags.Name);
+            // Hàng 3: chủ trì | kiểm tra | giai đoạn (kiểu C 15/12).
+            d.Thin.Add(new Segment2(new Vector2(x0 + third, lines[2]), new Vector2(x0 + third, lines[3])));
+            d.Thin.Add(new Segment2(new Vector2(x0 + (2 * third), lines[2]), new Vector2(x0 + (2 * third), lines[3])));
+            Cell(d, x0, lines[2], lines[3], "CHỦ TRÌ", info.Lead, label, value, pad, SheetAttributeTags.Lead);
+            Cell(d, x0 + third, lines[2], lines[3], "KIỂM TRA", info.Checker, label, value, pad, SheetAttributeTags.Checker);
+            Cell(d, x0 + (2 * third), lines[2], lines[3], "GIAI ĐOẠN", info.Phase, label, value, pad, SheetAttributeTags.Phase);
 
-            // Hàng 4: chủ đầu tư | địa điểm.
-            d.Thin.Add(new Segment2(new Vector2(half, lines[3]), new Vector2(half, lines[4])));
-            Cell(d, x0, lines[3], lines[4], "CHỦ ĐẦU TƯ", info.Owner, label, value, pad, SheetAttributeTags.Owner);
-            Cell(d, half, lines[3], lines[4], "ĐỊA ĐIỂM", info.Address, label, value, pad, SheetAttributeTags.Address);
+            // Hàng 4: tên bản vẽ (chữ lớn).
+            Cell(d, x0, lines[3], lines[4], "TÊN BẢN VẼ", sheet.Name.ToUpper(CultureInfo.InvariantCulture), label, 4 * s, pad, SheetAttributeTags.Name);
 
-            // Hàng 5: công trình.
-            Cell(d, x0, lines[4], lines[5], "CÔNG TRÌNH", info.Project.ToUpper(CultureInfo.InvariantCulture), label, value * 1.2, pad, SheetAttributeTags.Project);
+            // Hàng 5: chủ đầu tư | địa điểm.
+            d.Thin.Add(new Segment2(new Vector2(half, lines[4]), new Vector2(half, lines[5])));
+            Cell(d, x0, lines[4], lines[5], "CHỦ ĐẦU TƯ", info.Owner, label, value, pad, SheetAttributeTags.Owner);
+            Cell(d, half, lines[4], lines[5], "ĐỊA ĐIỂM", info.Address, label, value, pad, SheetAttributeTags.Address);
+
+            // Hàng 6: công trình.
+            Cell(d, x0, lines[5], lines[6], "CÔNG TRÌNH", info.Project.ToUpper(CultureInfo.InvariantCulture), label, value * 1.2, pad, SheetAttributeTags.Project);
             return d;
         }
 

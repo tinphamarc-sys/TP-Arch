@@ -63,3 +63,12 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
 - Hatch theo mật độ (07/11, ADR-0018): bảng Vật liệu cột "Mật độ" = `MaterialDefinition.HatchSpacing` (mm khi in); tỉ lệ hatch tự tính lúc vẽ (Core `HatchDensity`, Cad
   `HatchPatternCatalog.ScaleFor`) — không còn nhân tay theo tỷ lệ. `standards/materials.json` = bảng hatch công ty.
 - Triển khai phòng TK7 (03/11): `ProjectSettings.Construction` (Core `Settings/Construction.cs`, `standards/project-defaults.json` mục `construction`: sàn kết cấu, lớp sàn, lớp trần, len) — chưa có ô trên tab (sửa trong bảng Triển khai, ghi vào phòng); `standards/materials.json` thêm BTCT, vữa lót, vữa trát, gạch lát, thạch cao.
+
+## Kiểu C giai đoạn 2 (15/12, ADR-0028)
+
+- Khung tên CHUYỂN về tab Dự án (`ProjectInfo.Company / Author / Lead / Checker / Phase / Date`); `SheetRenderer.InfoFrom` lấy thông tin dự án trước, trống → `ProjectSettings.TitleBlock`
+  (dữ liệu cũ vẫn đọc). Tab ⚙ không còn mục Khung tên; template mang các ô qua `TitleBlockSettings` (Core `ProjectTemplates.Create / Apply`).
+- Tab: chip tỷ lệ (`ScaleChoice`), chữ dim mm giấy (`Dim.Style.TextHeight` — Lưu đổi Dimtxt mọi kiểu dim cùng tên gốc, `SettingsCommands.UpdateDimText`), ô lọc chung (`Filter` → `LayersView`
+  / `MaterialsView`), ô layer / vật liệu 2 cột + khung sửa dòng chọn, ô chèn {DA} {VITRI} {NHOM}.
+- Gán / hút: `Commands/StandardsAssignCommands.cs` (`TPA_LAYER_ASSIGN`, `TPA_LAYER_PICK`, `TPA_MATERIAL_ASSIGN`, `TPA_MATERIAL_PICK`); VM đặt dòng vào `Services/StandardsPick` rồi gửi lệnh,
+  lệnh hút báo lại qua sự kiện `LayerPicked / MaterialPicked`. Gán chỉ dùng vùng chọn sẵn (không hỏi), đối tượng trên layer khóa bỏ qua.

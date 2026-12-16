@@ -34,6 +34,101 @@ namespace TPArch.UI.Grids
         /// </summary>
         public static ImageSource RenderThumbnail(GridSystem system) => Build(system, null, null, null, thumbnail: true);
 
+        /// <summary>
+        /// Ảnh trên THẺ lưới đã lưu (kiểu C, 15/12 — y như thiết kế docs/reference/kieu-c/toan-bo-tool.pdf trang Trục &amp; Cos): vẽ theo điểm ảnh 66 × 46, nét trục
+        /// gạch chấm màu chữ bản vẽ, bóng tròn nhỏ KHÔNG chữ chỉ ở một đầu, đầu kia thò 2 px. Đầu có bóng = đầu có bóng của lưới thật (phía bóng, quạt đầu ngoài);
+        /// bóng cả hai đầu / không bóng → trục đứng đầu trên, trục ngang đầu trái. Trục cung kín (vòng tròn) không bóng. Tên trục đã có ở dòng tóm tắt.
+        /// </summary>
+        public static ImageSource RenderCard(GridSystem system)
+        {
+            const double width = 66, height = 46, bubble = 2.6, lead = 2.5, tail = 2;
+            var drawing = new DrawingGroup();
+            drawing.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, width, height))));
+
+            GridSystem local = (system ?? new GridSystem()).Clone();
+            local.Overhang = 0;
+            foreach (GridAxisDef axis in local.Axes)
+            {
+                axis.StartOverhang = axis.EndOverhang = null;
+            }
+
+            GridLayoutResult layout = GridLayout.Compute(local, new GridLayoutOptions { BubbleRadius = 1 }); // bán kính > 0 thì GridLayout mới ghi đầu có bóng
+            List<LaidOutAxis> axes = layout.Axes.ToList();
+            List<List<Vector2>> curves = axes
+                .Select(a => (a.Curve.IsArc ? a.Curve.Tessellate(Math.Max(a.Curve.Length / 400, 1)) : new[] { a.Curve.Start, a.Curve.End }).ToList())
+                .ToList();
+            List<Vector2> all = curves.SelectMany(c => c).ToList();
+            if (all.Count > 0)
+            {
+                double minX = all.Min(p => p.X), maxX = all.Max(p => p.X), minY = all.Min(p => p.Y), maxY = all.Max(p => p.Y);
+                double near = Math.Max(Math.Max(maxX - minX, maxY - minY), 1) / 200;
+
+                // Chọn đầu có bóng (đưa lên đầu danh sách) + hướng bóng theo điểm ảnh (Y lật).
+                var heads = new List<Vector?>();
+                for (int i = 0; i < curves.Count; i++)
+                {
+                    List<Vector2> c = curves[i];
+                    Vector2 a = c[0], b = c[c.Count - 1];
+                    if (a.DistanceTo(b) < near)
+                    {
+                        heads.Add(null); // cung kín
+                        continue;
+                    }
+
+                    // Bóng của lưới thật (GridLayout, theo phía bóng / quạt chỉ đầu ngoài) nằm ở đầu nào thì vẽ ở đầu đó; hai đầu / không bóng → luật trên–trái.
+                    int sa = axes[i].Bubbles.Count(p => p.DistanceTo(a) < p.DistanceTo(b));
+                    int sb = axes[i].Bubbles.Count - sa;
+                    bool vertical = Math.Abs(b.Y - a.Y) > Math.Abs(b.X - a.X);
+                    bool headAtStart = (sa == 0) != (sb == 0) ? sa > 0 : vertical ? a.Y >= b.Y : a.X <= b.X;
+                    if (!headAtStart)
+                    {
+                        c.Reverse();
+                    }
+
+                    Vector2 d = (c[0] - c[1]).Normalized();
+                    heads.Add(new Vector(d.X, -d.Y));
+                }
+
+                // Lề từng phía đủ cho bóng thò ra theo hướng của nó; tối thiểu đủ cho đầu thò.
+                double reach = lead + (bubble * 2) + 0.6;
+                double Margin(Func<Vector, double> along) => Math.Max(tail + 1, heads.Where(h => h.HasValue).Select(h => Math.Max(0, along(h!.Value)) * reach).DefaultIfEmpty(0).Max());
+                double mL = Margin(v => -v.X), mR = Margin(v => v.X), mT = Margin(v => -v.Y), mB = Margin(v => v.Y);
+                double scale = Math.Min((width - mL - mR) / Math.Max(maxX - minX, 1), (height - mT - mB) / Math.Max(maxY - minY, 1));
+                double offX = mL + ((width - mL - mR - ((maxX - minX) * scale)) / 2);
+                double offY = mT + ((height - mT - mB - ((maxY - minY) * scale)) / 2);
+                Point Px(Vector2 v) => new Point(offX + ((v.X - minX) * scale), offY + ((maxY - v.Y) * scale));
+
+                var lines = new GeometryGroup();
+                var bubbles = new GeometryGroup();
+                for (int i = 0; i < curves.Count; i++)
+                {
+                    List<Point> pts = curves[i].Select(Px).ToList();
+                    if (heads[i] is Vector headDir)
+                    {
+                        Vector tailDir = pts[pts.Count - 1] - pts[pts.Count - 2];
+                        tailDir.Normalize();
+                        pts[pts.Count - 1] += tailDir * tail;
+                        Point head = pts[0] + (headDir * lead);
+                        pts.Insert(0, head);
+                        bubbles.Children.Add(new EllipseGeometry(head + (headDir * bubble), bubble, bubble));
+                    }
+
+                    var figure = new PathFigure { StartPoint = pts[0], IsClosed = false, IsFilled = false };
+                    figure.Segments.Add(new PolyLineSegment(pts.Skip(1), true));
+                    var path = new PathGeometry();
+                    path.Figures.Add(figure);
+                    lines.Children.Add(path);
+                }
+
+                drawing.Children.Add(new GeometryDrawing(null, new Pen(TextBrush, 0.9) { DashStyle = new DashStyle(new[] { 4.5, 1.8, 1, 1.8 }, 0) }, lines));
+                drawing.Children.Add(new GeometryDrawing(null, new Pen(TextBrush, 0.9), bubbles));
+            }
+
+            var image = new DrawingImage(drawing);
+            image.Freeze();
+            return image;
+        }
+
         private static ImageSource Build(GridSystem system, IReadOnlyCollection<string>? highlight, Vector2? marker, GridTolerances? tolerances, bool thumbnail)
         {
             var hot = new HashSet<string>(highlight ?? Array.Empty<string>());

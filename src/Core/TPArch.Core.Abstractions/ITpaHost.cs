@@ -27,6 +27,12 @@ namespace TPArch.Core.Abstractions
         /// </summary>
         void AddPaletteHeaderItem(Func<object> createView);
 
+        /// <summary>
+        /// Thêm một nút vào THANH ICON DỌC, ngay dưới các ô tab (dưới Đối tác — người dùng 15/12: Bộ dữ liệu dự án, Ghi xref). <paramref name="createView"/> trả về WPF
+        /// UIElement 36 × 36 (style <c>Tpa.RailAction</c>), gọi một lần khi tạo palette; thứ tự = thứ tự đăng ký.
+        /// </summary>
+        void AddRailItem(Func<object> createView);
+
         /// <summary>Góp một khối vào tab ghép Vẽ / Triển khai / Thống kê (V2 — phần có trạng thái; nút lệnh thường khai ở bảng Core CommandPlacements).</summary>
         void AddPaletteSection(PaletteSectionRegistration section);
 

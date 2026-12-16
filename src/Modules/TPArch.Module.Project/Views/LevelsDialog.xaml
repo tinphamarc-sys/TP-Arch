@@ -1,6 +1,8 @@
 <Window x:Class="TPArch.Module.Project.Views.LevelsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
+        c:DialogChrome.Icon="Tpa.Icon.Levels"
         xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
         Title="Bảng cao độ"
         Width="1000" Height="640" MinWidth="820" MinHeight="520"

@@ -99,6 +99,34 @@ namespace TPArch.Core.Project
                 : $"{count} · {ProjectRules.FormatCos(sorted[0].Elevation)} → {ProjectRules.FormatCos(sorted[sorted.Count - 1].Elevation)}";
         }
 
+        /// <summary>
+        /// Tóm tắt ngắn cho THẺ cao độ đã lưu (kiểu C, 15/12): "5 cao độ · tầng 3 600" — chiều cao tầng hay gặp nhất (bằng nhau thì lấy số lớn hơn), số nghìn cách
+        /// bằng dấu cách như thiết kế. Một cao độ → "1 cao độ · ±0.000".
+        /// </summary>
+        public static string CardSummary(IReadOnlyList<BuildingLevel> levels)
+        {
+            List<BuildingLevel> sorted = ProjectRules.Sorted(levels ?? Array.Empty<BuildingLevel>());
+            if (sorted.Count == 0)
+            {
+                return "Trống";
+            }
+
+            string count = $"{sorted.Count.ToString(CultureInfo.InvariantCulture)} cao độ";
+            if (sorted.Count == 1)
+            {
+                return $"{count} · {ProjectRules.FormatCos(sorted[0].Elevation)}";
+            }
+
+            double typical = Enumerable.Range(1, sorted.Count - 1)
+                .Select(i => Math.Round(sorted[i].Elevation - sorted[i - 1].Elevation))
+                .GroupBy(step => step)
+                .OrderByDescending(g => g.Count())
+                .ThenByDescending(g => g.Key)
+                .First().Key;
+            string height = typical.ToString("#,0", CultureInfo.InvariantCulture).Replace(",", " ");
+            return $"{count} · tầng {height}";
+        }
+
         public string ToJson() => JsonCodec.Serialize(this);
 
         /// <summary>Đọc file; hỏng / rỗng → thư viện trống.</summary>

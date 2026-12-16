@@ -43,6 +43,13 @@ namespace TPArch.Core.Feedback
             return (hi + 0.05) / (lo + 0.05);
         }
 
+        /// <summary>Pha màu: <paramref name="t"/> = 0 → <paramref name="from"/>, 1 → <paramref name="to"/> (vd. nền dịu = màu nhóm 14 % trên Surface).</summary>
+        public static ThemeColor Mix(ThemeColor from, ThemeColor to, double t)
+        {
+            double k = t < 0 ? 0 : (t > 1 ? 1 : t);
+            return new ThemeColor(Blend(from.R, to.R, k), Blend(from.G, to.G, k), Blend(from.B, to.B, k));
+        }
+
         public string ToHex() => "#" + R.ToString("X2", CultureInfo.InvariantCulture) + G.ToString("X2", CultureInfo.InvariantCulture) + B.ToString("X2", CultureInfo.InvariantCulture);
 
         public bool Equals(ThemeColor other) => R == other.R && G == other.G && B == other.B;
@@ -52,6 +59,8 @@ namespace TPArch.Core.Feedback
         public override int GetHashCode() => (R << 16) | (G << 8) | B;
 
         public override string ToString() => ToHex();
+
+        private static byte Blend(byte a, byte b, double t) => (byte)Math.Round(a + ((b - a) * t), MidpointRounding.AwayFromZero);
 
         private static double Channel(byte value)
         {
@@ -99,16 +108,16 @@ namespace TPArch.Core.Feedback
             }
             else if (IsDark)
             {
-                Background = ThemeColor.Parse("#232323");
-                Rail = ThemeColor.Parse("#1C1C1C");
-                Surface = ThemeColor.Parse("#2E2E2E");
-                SurfaceAlt = ThemeColor.Parse("#383838");
-                Overlay = ThemeColor.Parse("#444444");
-                Border = ThemeColor.Parse("#474747");
+                Background = ThemeColor.Parse("#222326"); // 15/12 lượt 6: xám nghiêng lạnh một chút — cạnh nền xanh xám AutoCAD bớt "ám nâu"
+                Rail = ThemeColor.Parse("#1B1C1F");
+                Surface = ThemeColor.Parse("#2D2E32");
+                SurfaceAlt = ThemeColor.Parse("#37383D");
+                Overlay = ThemeColor.Parse("#434449");
+                Border = ThemeColor.Parse("#46474D");
                 Text = ThemeColor.Parse("#EDEDED");
                 TextMuted = ThemeColor.Parse("#A8A8A8");
                 Accent = ThemeColor.Parse("#F2603D");
-                AccentSoft = ThemeColor.Parse("#352723");
+                AccentSoft = ThemeColor.Parse("#33292A");
                 OnAccent = ThemeColor.Parse("#1A1A1A");
                 Good = ThemeColor.Parse("#5BD16B");
                 GoodSoft = ThemeColor.Parse("#22382A");

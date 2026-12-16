@@ -29,7 +29,8 @@ namespace TPArch.UI.Controls
         }
 
         /// <summary>
-        /// Tiêu đề bấm được. <paramref name="apply"/> chạy NGAY với trạng thái đã nhớ (hoặc <paramref name="startOpen"/>) rồi mỗi lần bấm.
+        /// Tiêu đề nhóm bấm được — giao diện kiểu C (người dùng duyệt 15/12): "TÊN NHÓM ─────── ▾" (chữ hoa màu chữ — trắng ở theme tối, người dùng 15/12 lượt 6; vạch mảnh, mũi tên bên phải).
+        /// <paramref name="apply"/> chạy NGAY với trạng thái đã nhớ (hoặc <paramref name="startOpen"/>) rồi mỗi lần bấm.
         /// </summary>
         /// <param name="stateKey">Khóa ToolState (vd. <c>palette.group.draw.edit.open</c>, <c>panel.wall.more</c>).</param>
         public static FrameworkElement Header(string stateKey, string title, bool startOpen, Action<bool> apply)
@@ -40,25 +41,30 @@ namespace TPArch.UI.Controls
             }
 
             bool open = ToolState.GetFlag(stateKey, startOpen);
-            var chevron = new Path { Width = 20, Height = 20, Stretch = Stretch.None, StrokeThickness = 1.5, Margin = new Thickness(-6, 0, -3, 0) };
+            var chevron = new Path { Width = 20, Height = 20, Stretch = Stretch.None, StrokeThickness = 1.5, Margin = new Thickness(2, 0, -4, 0) };
             chevron.SetResourceReference(Path.DataProperty, "Tpa.Icon.Chevron");
             chevron.SetResourceReference(Shape.StrokeProperty, "Tpa.TextMuted");
             chevron.RenderTransformOrigin = new Point(0.5, 0.5);
             var rotate = new RotateTransform(open ? 90 : 0);
             chevron.RenderTransform = rotate;
+            DockPanel.SetDock(chevron, Dock.Right);
 
-            TextBlock caption = Caption(title ?? string.Empty);
-            caption.Margin = new Thickness(0);
-            caption.VerticalAlignment = VerticalAlignment.Center;
-            var content = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.Transparent };
+            TextBlock caption = GroupCaption(title);
+            DockPanel.SetDock(caption, Dock.Left);
+
+            var line = new Rectangle { Height = 1, Margin = new Thickness(8, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
+            line.SetResourceReference(Shape.FillProperty, "Tpa.SurfaceAlt");
+
+            var content = new DockPanel { Background = Brushes.Transparent, LastChildFill = true };
             content.Children.Add(chevron);
             content.Children.Add(caption);
+            content.Children.Add(line);
 
             var host = new Border
             {
                 Child = content,
                 Cursor = Cursors.Hand,
-                Padding = new Thickness(2, 4, 2, 4),
+                Padding = new Thickness(0, 6, 0, 4),
                 Background = Brushes.Transparent,
                 Focusable = false,
                 ToolTip = open ? "Thu gọn" : "Mở",
@@ -74,6 +80,22 @@ namespace TPArch.UI.Controls
                 args.Handled = true;
             };
             return host;
+        }
+
+        /// <summary>Chữ tên nhóm kiểu C: hoa, đậm, 11 px, màu chữ <c>Tpa.Text</c> (người dùng 15/12 lượt 6: "chuyển màu chữ ở cấp độ này thành trắng" — trước là cam).</summary>
+        public static TextBlock GroupCaption(string title)
+        {
+            var text = new TextBlock
+            {
+                Text = (title ?? string.Empty).ToUpper(CultureInfo.GetCultureInfo("vi-VN")),
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+            text.SetResourceReference(TextBlock.ForegroundProperty, "Tpa.Text");
+
+            return text;
         }
     }
 }

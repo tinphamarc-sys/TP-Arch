@@ -27,11 +27,11 @@ một dòng `ThemeIds` — test `ThemeColorsTests` chạy cho mọi theme. Ô xe
 
 | Cấp | Key | Tối | Sáng | Dùng cho |
 | --- | --- | --- | --- | --- |
-| 0 | `Tpa.Background` | #232323 | #F5F5F4 | nền palette, bảng giữa màn hình |
-| — | `Tpa.Rail` | #1C1C1C | #EBEBEA | thanh icon |
-| 1 | `Tpa.Surface` | #2E2E2E | #FFFFFF | nhóm (`Tpa.Section`, `Tpa.Card`), thẻ |
-| 2 | `Tpa.SurfaceAlt` | #383838 | #E4E4E2 | ô nhập, dòng rê / chọn, nút phụ |
-| 3 | `Tpa.Overlay` | #444444 | #FFFFFF + viền | chú thích rê chuột, thông báo nhỏ, menu nổi |
+| 0 | `Tpa.Background` | #222326 | #F5F5F4 | nền palette, bảng giữa màn hình |
+| — | `Tpa.Rail` | #1B1C1F | #EBEBEA | thanh icon |
+| 1 | `Tpa.Surface` | #2D2E32 | #FFFFFF | nhóm (`Tpa.Section`, `Tpa.Card`), thẻ |
+| 2 | `Tpa.SurfaceAlt` | #37383D | #E4E4E2 | ô nhập, dòng rê / chọn, nút phụ |
+| 3 | `Tpa.Overlay` | #434449 | #FFFFFF + viền | chú thích rê chuột, thông báo nhỏ, menu nổi |
 
 `Tpa.Border` viền mảnh; `Tpa.Text` chữ; `Tpa.TextMuted` chữ mờ (tóm tắt, số tính ra, nhãn — đạt ≥ 4,5:1 trên cấp 0–2, KHÔNG dùng trên cấp 3).
 
@@ -151,3 +151,50 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
   gợi ý 5 tab, dòng ngữ cảnh, chip chọn nhiều loại, Quy trình tab Dự án, Có gì mới sau cập nhật, Hiện lại gợi ý, chuyển tab mờ dần, thông báo trượt lên.
 - Để sau: ô phím dưới icon trên mini panel (E3 — dòng phím ở đáy panel đã có), bảng dữ liệu sắp xếp / lọc (H), xem trước trong ⚙ Tiêu chuẩn (G3), gộp `ShellIcons` vào XAML,
   tách Dark.xaml thành nhiều file (giữ một file — thứ tự StaticResource), đổi dần `Tpa.Button.Accent` cũ sang Primary / Button.
+
+## 9. Nút lệnh trên tab — giao diện kiểu C (người dùng duyệt 15/12, ADR-0028)
+
+- **Nút lệnh**: chữ nhật bo 8, cao 36, **3 cột** (`c:TileGrid` — tự còn 2 cột khi palette hẹp < ~360 px để chữ không bị cắt; lề -2,5); trái = ô icon 24 × 22 bo 5 tô nhạt màu nhóm, icon 17 px màu nhóm; phải = chữ ngắn ≤ 2 chữ, đậm 11,5,
+  màu chữ thường; chữ trong DockPanel (không StackPanel ngang) → dài thì "…". Icon thẳng cột (căn trái, không căn giữa cụm). Nút **đầu nhóm** nền + viền nhạt màu nhóm. Rê chuột → viền màu nhóm. Nút tắt mờ 40 %; có việc chờ (Tag = true)
+  → viền màu nhấn.
+- **Hàng Sửa** (tab Vẽ): nút nhỏ 4 cột (hẹp → 3), cao 30, ô icon 19 × 18, chữ 10; không nút nổi bật; nằm CUỐI tab, mặc định đóng.
+- **Tên nhóm**: CHỮ HOA đậm 11 theo màu nhóm → vạch 1 px `Tpa.SurfaceAlt` → mũi tên ▾ phải; bấm để thu gọn, nhớ trên máy. Nhóm tab ghép: `Collapse.Header(…, tone)`;
+  nhóm XAML: `Expander Style="Tpa.Section"` (đã cùng kiểu, không còn khung thẻ); mini panel: `PanelMore` (màu nhấn).
+- **Màu nhóm** (Core `PaletteTones`, test tương phản `PaletteTonesTests`): Vẽ — Tường xanh ngọc `#39C5CF`, Cửa xanh dương `#4493F8`, Kết cấu đỏ `#F85149`, Nội thất xanh lá
+  `#4CB872`, Trần tím `#A371F7`, Chuẩn hóa vàng `#E3B341`, Sửa xám (= chữ mờ); theme Sáng dùng bản đậm hơn. Tab khác: màu nhấn; Triển khai › Chú thích xanh ngọc, 3D tím.
+  Code: `TpaPalette.Tone(mã, TonePart.Main|Soft|Line)`; XAML (màu nhấn): `Tpa.TabTile` / `Tpa.TabTile.Lead` + `Tpa.TileChip` + `Tpa.TileIcon` + `Tpa.TileText`.
+- **Chữ trên nút** = `CommandButton.Label` (≤ 2 chữ, ≤ 10 ký tự — test); tên đầy đủ ở chú thích rê chuột.
+- **Tên tab**: icon tab màu nhấn 20 px + tên 16 đậm. **Đầu palette** cao 48: logo compa T + A 26 px + "TP" đậm / "Arch" màu nhấn 17 px.
+- **Thanh icon dọc**: Dự án · ⚙ Tiêu chuẩn · Trục & Cos · Vẽ · Triển khai · Thống kê · Xuất bản · Đối tác; Trợ giúp ở đáy.
+- **Lượt 2 (người dùng 15/12 tối, ảnh — thay các dòng trên khi khác)**:
+  - MỌI nút / tên nhóm dùng **màu nhấn cam** (`PaletteTones.Color` luôn trả màu nhấn — mã nhóm giữ để đổi lại ở một chỗ); hàng Sửa cũng cam.
+  - **Không nút nào nổi bật sẵn**: nút chỉ SÁNG (nền `Tpa.Tone.Accent.Soft` + viền `Tpa.Tone.Accent.Line`) khi lệnh của nó đang chạy — `c:TileLight.Command="TPA_…"` (XAML) /
+    `TileLight.SetCommand` (CommandBar); Host `RunningCommandWatcher` ghi lệnh TPA_* bắt đầu / xong. `Tpa.TabTile.Lead` = `Tpa.TabTile`. Tag = true (đang ở chế độ / có việc
+    chờ) cũng sáng cam.
+  - **Thanh icon dọc**: Dự án · Trục & Cos · Vẽ · Triển khai · Thống kê · ⚙ Tiêu chuẩn · Xuất bản · Đối tác · Bộ dữ liệu dự án · Ghi xref; Trợ giúp ở đáy. Hai nút cuối là
+    nút module góp (`ITpaHost.AddRailItem`, style `Tpa.RailAction` — Tag = true → sáng cam): Bộ dữ liệu dự án (trước ở đầu palette), Ghi xref (trước ở khối Chuẩn hóa tab Vẽ)
+    sáng khi có cửa chờ ghi vào xref.
+  - **Logo** theo số đo bản thiết kế (`docs/reference/kieu-c/toan-bo-tool.pdf`), 28 px.
+  - ⚙ Tiêu chuẩn: Layer → Vật liệu → Tỷ lệ & chữ → Đặt tên; ô layer / vật liệu **3 cột**, ô layer không còn ô vuông màu, nét mẫu 2 px (lượt 4: "dày hơn chút để dễ nhìn").
+- **Lượt 4 (người dùng 15/12 tối, ảnh)**:
+  - Đầu palette: chữ **"TP Arch" LUÔN hiện** cạnh logo; thứ module gắn vào đầu khung (bản cập nhật, đang sửa block tầng, chuẩn hóa) nằm bên phải, trước các icon — như chip
+    "BAIXEP · Tầng 1" của thiết kế; chật thì chữ "TP Arch" rút "…".
+  - Thẻ lưới / cao độ đã lưu (Trục & Cos): ảnh 72 × 52 vẽ theo điểm ảnh (`GridPreview.RenderCard`, `ElevationPreview.RenderCard`) — nét gạch chấm màu chữ bản vẽ, bóng tròn nhỏ
+    KHÔNG chữ ở đầu có bóng của lưới thật (quạt: đầu ngoài; bóng hai đầu → trên / trái), cao độ = nét gạch chấm + ▽ rỗng bên phải. Tên 13 thường, tóm tắt MỘT dòng 12
+    (`GridTable.CardSummary` "8 × 6 trục · 1–8, A–F", `PersonalLevelLibrary.CardSummary` "5 cao độ · tầng 3 600"); bản dài vào chú thích rê chuột.
+  - Tab ⚙ Tiêu chuẩn KHÔNG có dòng mô tả, dòng trạng thái "Đang dùng tiêu chuẩn gốc", gợi ý gán (icon Lưu sáng khi có thay đổi là đủ).
+- **Lượt 5 (người dùng 15/12 tối, ảnh)**: icon Tiêu chuẩn = chồng layer (icon cũ giống mặt trời, khó nhận ra); ô đáy thanh dọc (Trợ giúp: phiên bản, module, nhật ký) = bánh răng
+  (`ShellIcons` "standards" / "help"); nút Bộ dữ liệu dự án + Ghi xref xuống ĐÁY thanh dọc, ngay trên bánh răng (`RailItems` dock dưới).
+- **Lượt 6**: theme Tối nghiêng lạnh một chút (bảng 1.1) + nền dịu màu nút `PaletteTones.Soft` 10 % — người dùng "giảm độ ám cam nâu". Tên nhóm (tab + `Tpa.Section` + ▸ Nâng cao) chữ `Tpa.Text` (trắng ở theme tối), không còn cam — người dùng "chuyển màu chữ ở cấp độ này thành trắng".
+- **Mini panel**: nền `Tpa.Surface`; icon trong ô `Tpa.AccentSoft` 28 × 26 bo 6; tên đậm 13; ô gạt đang chọn (`Tpa.Segment`) cam đặc, chữ `Tpa.OnAccent` — ngoại lệ có chủ ý của
+  quy tắc 19 (ô gạt đang chọn không phải nút lệnh).
+- **Giai đoạn 2 (15/12, ADR-0028 mục "Giai đoạn 2")** — làm theo demo `docs/reference/kieu-c/`:
+  - thao tác của mini panel (Xoay, Lật, Cập nhật, Xóa) đặt trên đầu panel: `qp:PanelHeader.Actions`; Xóa = `Tpa.IconButton.Danger`; con mắt ẩn / hiện = `ToggleButton Style="Tpa.EyeToggle"`;
+  - ô số có đơn vị: `c:FieldUnit.Text="mm"` trên `Tpa.TextBox`; chip gạt bật / tắt: `Tpa.ToggleChip`; chọn một trong vài giá trị ngắn: `ListBox Style="Tpa.SegmentList"` (một hàng) hoặc
+    `Tpa.ChipList` (xuống dòng); hàng Đồng bộ | Riêng có nhãn "Thông số" bên trái;
+  - danh sách thẻ trên palette: `ItemContainerStyle="Tpa.RowCard"`; thẻ ghim được: `Tpa.PinCard` (`Tag` = đang ghim → viền nhấn); nút công cụ cạnh tên khối: `c:SectionTools.Content`;
+  - thao tác chính đầu tab dạng chữ: `Tpa.HeaderButton` / `Tpa.HeaderButton.Primary`; biểu mẫu nhãn trái: `Tpa.Form.Label` (rộng 84–88);
+  - bảng giữa màn hình: `Template="{StaticResource Tpa.Dialog.Template}"` + `c:DialogChrome.Icon` (ô icon + tên + ×); chân bảng có dòng nhắc kết quả của nút chính;
+  - dòng nhắc riêng của tab dựng từ bảng lệnh: `CommandPlacements.TabHints`.
+  - Chưa có: ô "Dãn" (tỷ lệ nét theo layer), mẫu tên đầy đủ (chỉ {DA} {VITRI} {NHOM} cho tên block nhóm), In / PDF.
+

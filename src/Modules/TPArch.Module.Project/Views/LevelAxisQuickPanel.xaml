@@ -37,6 +37,10 @@
 
       <TextBlock Grid.Row="1" Text="Cos" Style="{StaticResource Lbl}" />
       <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Cell}">
+        <!-- Tự đánh (14/12): tên cả bộ nhảy lại theo cos sau COPY / xóa / đổi cos — chỉ khi Riêng (Đồng bộ: tên theo Bảng cao độ) -->
+        <ToggleButton DockPanel.Dock="Right" Content="Tự đánh" Style="{StaticResource Tpa.ToggleChip}" IsChecked="{Binding AutoName}"
+                  VerticalAlignment="Center" Visibility="{Binding IsOwn, Converter={StaticResource BoolToVisibility}}"
+                  ToolTip="Tên cả bộ tự nhảy theo cos: Tầng 1, 2… · Mái trên cùng · Hầm dưới ±0.000" />
         <TextBox Style="{StaticResource Tpa.Panel.Num}" TextAlignment="Left" Text="{Binding Cos, UpdateSourceTrigger=PropertyChanged}"
                  LostKeyboardFocus="OnCosLostFocus" ToolTip="{Binding CosTip}">
           <TextBox.InputBindings>
@@ -47,24 +51,7 @@
 
       <TextBlock Grid.Row="2" Text="Tên" Style="{StaticResource Lbl}" />
       <DockPanel Grid.Row="2" Grid.Column="1" Style="{StaticResource Cell}">
-        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleNameCommand}" Focusable="False" ToolTip="{Binding ShowNameTip}">
-          <Path>
-            <Path.Style>
-              <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
-                <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ShowName}" Value="False">
-                    <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </Path.Style>
-          </Path>
-        </Button>
-        <!-- Tự đánh (14/12): tên cả bộ nhảy lại theo cos sau COPY / xóa / đổi cos — chỉ khi Riêng (Đồng bộ: tên theo Bảng cao độ) -->
-        <CheckBox DockPanel.Dock="Right" Content="Tự đánh" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding AutoName}" Focusable="False"
-                  VerticalAlignment="Center" Margin="6,0,2,0" Visibility="{Binding IsOwn, Converter={StaticResource BoolToVisibility}}"
-                  ToolTip="Tên cả bộ tự nhảy theo cos: Tầng 1, 2… · Mái trên cùng · Hầm dưới ±0.000" />
+        <ToggleButton Style="{StaticResource Tpa.EyeToggle}" IsChecked="{Binding ShowName, Mode=OneWay}" DockPanel.Dock="Right" Command="{Binding ToggleNameCommand}" ToolTip="{Binding ShowNameTip}" />
         <TextBox Style="{StaticResource Tpa.Panel.Num}" TextAlignment="Left" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                  LostKeyboardFocus="OnNameLostFocus" ToolTip="{Binding NameTip}">
           <TextBox.InputBindings>
@@ -94,7 +81,8 @@
     </Grid>
 
     <!-- Đồng bộ = theo Bảng cao độ (sửa ở đây = sửa tầng, mọi nơi đổi); Riêng = chỉ nét này. ★ Lưu = bộ trục cos này thành thẻ trên tab (13/12, như lưới) -->
-    <DockPanel Margin="84,0,0,0">
+    <DockPanel>
+      <TextBlock DockPanel.Dock="Left" Text="Thông số" Width="84" Style="{StaticResource Lbl}" />
       <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding LevelsCommand}" Focusable="False" ToolTip="Bảng cao độ"
               Margin="4,0,0,0">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Table}" />

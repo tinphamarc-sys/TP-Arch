@@ -16,6 +16,12 @@
   </UserControl.Resources>
 
   <StackPanel>
+    <!-- Đầu bảng (kiểu C): xóa đỏ cạnh × -->
+    <qp:PanelHeader.Actions>
+      <Button Style="{StaticResource Tpa.IconButton.Danger}" Command="{Binding DeleteCommand}" ToolTip="Xóa ký hiệu">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+      </Button>
+    </qp:PanelHeader.Actions>
     <Grid>
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="84" />
@@ -56,10 +62,8 @@
     </Grid>
 
     <!-- Đồng bộ = đổi tỷ lệ / mẫu ở đây thì mọi ký hiệu cửa Đồng bộ cùng đổi; Riêng = chỉ ký hiệu này (AGENTS mục 31) -->
-    <DockPanel Margin="84,0,0,0">
-      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" Focusable="False" ToolTip="Xóa ký hiệu" Margin="6,0,0,0">
-        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
-      </Button>
+    <DockPanel>
+      <TextBlock DockPanel.Dock="Left" Text="Thông số" Width="84" Style="{StaticResource Lbl}" />
       <Border Style="{StaticResource Tpa.SegmentBar}">
         <UniformGrid Columns="2">
           <RadioButton GroupName="doorTagScope" Content="Đồng bộ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsShared}" ToolTip="Mọi ký hiệu cửa cùng đổi" />

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
 using TPArch.Core.Sheets;
 using Xunit;
 
@@ -117,6 +118,40 @@ namespace TPArch.Core.Tests.Sheets
             Assert.Contains(d.Texts, t => t.Text == "NHÀ PHỐ");
             Assert.Contains(d.Texts, t => t.Text == "1:100");
             Assert.All(d.Texts, t => Assert.True(t.Position.X > 2500 && t.Position.X < 84100 - 1000)); // trong lề 25 / 10 mm
+        }
+
+        [Fact]
+        public void Frame_Fills_Lead_Checker_Phase_And_Project_Date_When_Sheet_Has_None()
+        {
+            var sheet = new SheetFrame { Paper = "A3", Scale = 100, Name = "MB", Number = "KT-01", Date = string.Empty };
+            var info = new TitleInfo { Lead = "KTS Bình", Checker = "KTS Cường", Phase = "Thiết kế cơ sở", Date = "15/12/2026" };
+
+            Dictionary<string, string> values = SheetObjects.Values(SheetRules.Frame(sheet, info));
+
+            Assert.Equal("KTS Bình", values[SheetAttributeTags.Lead]);
+            Assert.Equal("KTS Cường", values[SheetAttributeTags.Checker]);
+            Assert.Equal("Thiết kế cơ sở", values[SheetAttributeTags.Phase]);
+            Assert.Equal("15/12/2026", values[SheetAttributeTags.Date]);
+        }
+
+        [Fact]
+        public void Frame_Keeps_Own_Sheet_Date_Over_Project_Date()
+        {
+            var sheet = new SheetFrame { Paper = "A3", Scale = 100, Name = "MB", Number = "KT-01", Date = "01/12/2026" };
+
+            Dictionary<string, string> values = SheetObjects.Values(SheetRules.Frame(sheet, new TitleInfo { Date = "15/12/2026" }));
+
+            Assert.Equal("01/12/2026", values[SheetAttributeTags.Date]);
+        }
+
+        [Fact]
+        public void Partner_Edit_Of_Lead_Is_Reported_As_Project_Info_Not_Applied()
+        {
+            var sheet = new SheetFrame { Name = "MB" };
+            SheetSyncResult result = SheetObjects.Apply(sheet, new[] { new FieldChange { Field = ChangeFields.AttributePrefix + SheetAttributeTags.Lead, Before = "A", After = "B" } });
+
+            Assert.False(result.Changed);
+            Assert.Equal("B", result.ProjectEdits[SheetAttributeTags.Lead]);
         }
 
         [Fact]

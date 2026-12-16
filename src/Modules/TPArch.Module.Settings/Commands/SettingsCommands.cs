@@ -46,10 +46,15 @@ namespace TPArch.Module.Settings.Commands
 
                 // Đổi gì thật (vật liệu / hatch / tỷ lệ / layer…) → vẽ lại đối tượng đã có ngay (người dùng 02/11: "chỉnh hatch xong không có chỗ nào cập nhật").
                 bool changed = !string.Equals(JsonCodec.Serialize(service.GetCurrent()), JsonCodec.Serialize(settings), System.StringComparison.Ordinal);
+                double oldDimText = service.GetCurrent().Dim.Style.TextHeight;
                 doc.Database.Run(tr =>
                 {
                     DrawingSettingsStore.Write(tr, doc.Database, settings);
                     DrawingSettingsStore.ApplyLayers(tr, doc.Database, settings);
+                    if (System.Math.Abs(oldDimText - settings.Dim.Style.TextHeight) > 1e-9 && settings.Dim.Style.TextHeight > 0)
+                    {
+                        UpdateDimText(tr, doc.Database, settings.Dim.Style);
+                    }
                 });
 
                 service.Pending = null;
@@ -68,6 +73,30 @@ namespace TPArch.Module.Settings.Commands
             {
                 SettingsRuntime.Logger?.Error("Lỗi khi lưu cài đặt.", ex);
                 ed.WriteMessage($"\nTP-Arch: lỗi khi lưu cài đặt — {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Đổi "Chữ dim" trên tab (kiểu C 15/12) → cỡ chữ của mọi kiểu dim mẫu đã có trong bản vẽ (tên theo mẫu, vd. M-Dim_1.100) đổi theo; kiểu dim khác giữ nguyên.
+        /// </summary>
+        private static void UpdateDimText(Autodesk.AutoCAD.DatabaseServices.Transaction tr, Autodesk.AutoCAD.DatabaseServices.Database db, DimStyleSpec spec)
+        {
+            int brace = (spec.Name ?? string.Empty).IndexOf('{');
+            string prefix = brace > 0 ? spec.Name!.Substring(0, brace) : spec.Name ?? string.Empty;
+            if (prefix.Length == 0)
+            {
+                return;
+            }
+
+            var table = (Autodesk.AutoCAD.DatabaseServices.DimStyleTable)tr.GetObject(db.DimStyleTableId, Autodesk.AutoCAD.DatabaseServices.OpenMode.ForRead);
+            foreach (Autodesk.AutoCAD.DatabaseServices.ObjectId id in table)
+            {
+                var style = (Autodesk.AutoCAD.DatabaseServices.DimStyleTableRecord)tr.GetObject(id, Autodesk.AutoCAD.DatabaseServices.OpenMode.ForRead);
+                if (style.Name.StartsWith(prefix, System.StringComparison.OrdinalIgnoreCase) && System.Math.Abs(style.Dimtxt - spec.TextHeight) > 1e-9)
+                {
+                    style.UpgradeOpen();
+                    style.Dimtxt = spec.TextHeight;
+                }
             }
         }
 

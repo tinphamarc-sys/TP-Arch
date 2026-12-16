@@ -1,6 +1,8 @@
 <Window x:Class="TPArch.Module.Components.Views.SlabTypesDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
+        c:DialogChrome.Icon="Tpa.Icon.Slab"
         xmlns:views="clr-namespace:TPArch.Module.Components.Views"
         Title="Kiểu sàn"
         Width="760" Height="500" MinWidth="640" MinHeight="420"

@@ -137,6 +137,34 @@ namespace TPArch.Core.Grids
 
         public static GridTableRow? Row(GridSystem system, string? id) => Rows(system).FirstOrDefault(r => r.Id == id);
 
+        /// <summary>
+        /// Tóm tắt ngắn cho THẺ lưới đã lưu (kiểu C, 15/12): số trục từng nhóm nối "×" + tên đầu–cuối từng nhóm, vd. "8 × 6 trục · 1–8, A–F". Trục lẻ (không nhóm) tính
+        /// là một nhóm cuối. Quá 3 nhóm → "4 nhóm · 20 trục". Một dòng, không kích thước (ảnh nhỏ đã cho thấy hình).
+        /// </summary>
+        public static string CardSummary(GridSystem system)
+        {
+            if (system is null || system.Axes.Count == 0)
+            {
+                return "Chưa có trục";
+            }
+
+            var buckets = system.Groups.Select(g => system.AxesOf(g.Id).Select(a => a.Name.Trim()).ToList()).Where(b => b.Count > 0).ToList();
+            List<string> free = system.Axes.Where(a => string.IsNullOrEmpty(a.Group)).Select(a => a.Name.Trim()).ToList();
+            if (free.Count > 0)
+            {
+                buckets.Add(free);
+            }
+
+            if (buckets.Count > 3)
+            {
+                return $"{buckets.Count.ToString(Inv)} nhóm · {system.Axes.Count.ToString(Inv)} trục";
+            }
+
+            string counts = string.Join(" × ", buckets.Select(b => b.Count.ToString(Inv)));
+            string names = string.Join(", ", buckets.Select(b => b.Count == 1 ? b[0] : b[0] + "–" + b[b.Count - 1]));
+            return $"{counts} trục · {names}";
+        }
+
         /// <summary>Tóm tắt ("2 nhóm, 9 trục — tổng 14400 × 9000").</summary>
         public static string Summary(GridSystem system, GridLayoutResult? layout = null)
         {

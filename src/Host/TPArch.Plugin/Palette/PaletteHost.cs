@@ -144,9 +144,22 @@ namespace TPArch.Plugin.Palette
                 }
             }
 
+            var railItems = new List<object>();
+            foreach (Func<object> create in host.RailItems)
+            {
+                try
+                {
+                    railItems.Add(create());
+                }
+                catch (Exception ex)
+                {
+                    host.Logger.Error("Không tạo được nút thanh icon dọc.", ex);
+                }
+            }
+
             try
             {
-                _shell = new ShellViewModel(tabs, host.Commands, preferences, headerItems);
+                _shell = new ShellViewModel(tabs, host.Commands, preferences, headerItems, railItems);
                 palette.AddVisual("TP-Arch", new TpaShell(_shell));
             }
             catch (Exception ex)

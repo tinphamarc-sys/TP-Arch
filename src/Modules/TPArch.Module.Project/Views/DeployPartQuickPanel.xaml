@@ -79,20 +79,7 @@
 
       <TextBlock Grid.Row="3" Text="Ty treo" Style="{StaticResource Lbl}" />
       <DockPanel Grid.Row="3" Grid.Column="1" Style="{StaticResource Cell}" IsEnabled="{Binding IsGypsum}">
-        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleHangersCommand}" Focusable="False" ToolTip="{Binding HangersTip}">
-          <Path>
-            <Path.Style>
-              <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
-                <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ShowHangers}" Value="False">
-                    <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </Path.Style>
-          </Path>
-        </Button>
+        <ToggleButton Style="{StaticResource Tpa.EyeToggle}" IsChecked="{Binding ShowHangers, Mode=OneWay}" DockPanel.Dock="Right" Command="{Binding ToggleHangersCommand}" ToolTip="{Binding HangersTip}" />
         <TextBlock Text="{Binding HangersState}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />
       </DockPanel>
 
@@ -230,40 +217,14 @@
 
       <TextBlock Grid.Row="0" Text="Len (mm)" Style="{StaticResource Lbl}" />
       <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Cell}">
-        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleSkirtingCommand}" Focusable="False" ToolTip="{Binding SkirtingTip}" Margin="4,0,0,0">
-          <Path>
-            <Path.Style>
-              <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
-                <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ShowSkirting}" Value="False">
-                    <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </Path.Style>
-          </Path>
-        </Button>
+        <ToggleButton Style="{StaticResource Tpa.EyeToggle}" IsChecked="{Binding ShowSkirting, Mode=OneWay}" DockPanel.Dock="Right" Command="{Binding ToggleSkirtingCommand}" ToolTip="{Binding SkirtingTip}" Margin="4,0,0,0" />
         <TextBox Style="{StaticResource Tpa.Panel.Num}" Text="{Binding Skirting, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
                  ToolTip="Cao len chân tường (0 = không có)" />
       </DockPanel>
 
       <TextBlock Grid.Row="1" Text="Phào (mm)" Style="{StaticResource Lbl}" />
       <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Cell}">
-        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleCorniceCommand}" Focusable="False" ToolTip="{Binding CorniceTip}" Margin="4,0,0,0">
-          <Path>
-            <Path.Style>
-              <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
-                <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ShowCornice}" Value="False">
-                    <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </Path.Style>
-          </Path>
-        </Button>
+        <ToggleButton Style="{StaticResource Tpa.EyeToggle}" IsChecked="{Binding ShowCornice, Mode=OneWay}" DockPanel.Dock="Right" Command="{Binding ToggleCorniceCommand}" ToolTip="{Binding CorniceTip}" Margin="4,0,0,0" />
         <TextBox Style="{StaticResource Tpa.Panel.Num}" Text="{Binding Cornice, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
                  ToolTip="Cao phào trần (0 = không có)" />
       </DockPanel>

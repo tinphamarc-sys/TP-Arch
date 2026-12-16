@@ -108,6 +108,9 @@ namespace TPArch.Module.Settings.ViewModels
 
         public ICommand PickHatchCommand { get; }
 
+        /// <summary>Chú thích rê chuột ô vật liệu kiểu C.</summary>
+        public string Tip => Name + " — " + (string.IsNullOrEmpty(_hatch) ? "không hatch" : _hatch) + "\nBấm: đổi hatch đang chọn sang vật liệu này";
+
         /// <summary>Mật độ hatch = khoảng nét khi in (mm). Tỉ lệ hatch tự tính theo tỷ lệ bản vẽ lúc vẽ (ADR-0018) — không phải nhân tay.</summary>
         public double HatchSpacing
         {
@@ -189,7 +192,26 @@ namespace TPArch.Module.Settings.ViewModels
         /// <summary>Tên đối tượng: "Tim tường" (không sửa).</summary>
         public string Name { get; }
 
-        public string Layer { get => _layer; set => Set(ref _layer, (value ?? string.Empty).Trim()); }
+        public string Layer
+        {
+            get => _layer;
+            set
+            {
+                if (Set(ref _layer, (value ?? string.Empty).Trim()))
+                {
+                    OnPropertyChanged(nameof(ShortName));
+                }
+            }
+        }
+
+        /// <summary>Tên ngắn trên ô layer kiểu C (bỏ tiền tố "A_"): A_Wall → Wall.</summary>
+        public string ShortName => _layer.StartsWith("A_", StringComparison.OrdinalIgnoreCase) && _layer.Length > 2 ? _layer.Substring(2) : _layer;
+
+        /// <summary>Nét đứt (kiểu nét khác Continuous) — ô layer kiểu C vẽ vạch đứt.</summary>
+        public bool IsDashed => !string.IsNullOrWhiteSpace(_source.Linetype) && !string.Equals(_source.Linetype, "Continuous", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Chú thích rê chuột ô layer: đối tượng · layer · kiểu nét; bấm = gán cho đối tượng đang chọn.</summary>
+        public string Tip => Name + " — " + _layer + " · " + StyleText + "\nBấm: đưa đối tượng đang chọn vào layer này";
 
         public short Color { get => _color; set => Set(ref _color, value); }
 

@@ -1,6 +1,8 @@
 <Window x:Class="TPArch.Module.Settings.Views.DoorCategoriesDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
+        c:DialogChrome.Icon="Tpa.Icon.Door"
         xmlns:vm="clr-namespace:TPArch.Module.Settings.ViewModels"
         Title="Loại cửa"
         Width="460" Height="420" MinWidth="380" MinHeight="300"

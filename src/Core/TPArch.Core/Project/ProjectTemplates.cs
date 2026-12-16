@@ -166,6 +166,18 @@ namespace TPArch.Core.Project
                 throw new ArgumentNullException(nameof(settings));
             }
 
+            if (project != null)
+            {
+                // Khối Khung tên của tab Dự án (kiểu C 15/12) nằm trong thông tin dự án → chép vào nhóm Khung tên của template (trống → giữ giá trị ⚙ cũ).
+                settings = SettingsStorage.Clone(settings);
+                TitleBlockSettings title = settings.TitleBlock;
+                title.Company = TitleBlockSettings.Pick(project.Info.Company, title.Company);
+                title.Author = TitleBlockSettings.Pick(project.Info.Author, title.Author);
+                title.Lead = TitleBlockSettings.Pick(project.Info.Lead, title.Lead);
+                title.Checker = TitleBlockSettings.Pick(project.Info.Checker, title.Checker);
+                title.Phase = TitleBlockSettings.Pick(project.Info.Phase, title.Phase);
+            }
+
             ProjectPackage template = Defaults(settings);
             template.Created = full.Created;
             template.Tool = full.Tool;
@@ -390,20 +402,31 @@ namespace TPArch.Core.Project
                     () => new ViewTemplateSet { Items = ScenarioRules.Defaults() }, t => t.Name, t => t.Id, (t, id) => t.Id = id, exact);
             }
 
+            ProjectModel changed = project.Clone();
+            if (source != null && Has(TemplateGroups.TitleBlock))
+            {
+                // Nhóm Khung tên → khối Khung tên của tab Dự án (thông tin dự án), kiểu C 15/12. Ô trống trong template không xóa ô đang có.
+                ProjectInfo info = changed.Info;
+                info.Company = TitleBlockSettings.Pick(source.TitleBlock.Company, info.Company);
+                info.Author = TitleBlockSettings.Pick(source.TitleBlock.Author, info.Author);
+                info.Lead = TitleBlockSettings.Pick(source.TitleBlock.Lead, info.Lead);
+                info.Checker = TitleBlockSettings.Pick(source.TitleBlock.Checker, info.Checker);
+                info.Phase = TitleBlockSettings.Pick(source.TitleBlock.Phase, info.Phase);
+            }
+
             if (Has(TemplateGroups.Levels) && Read(template, ProjectStorage.Key, ProjectStorage.Serializer) is ProjectModel levels && (exact || levels.Levels.Count > 0))
             {
-                ProjectModel changed = project.Clone();
                 changed.Levels = exact ? levels.Levels.Select(l => l.Clone()).ToList() : MergeLevels(project.Levels, levels.Levels);
                 changed.DefaultBeamDepth = levels.DefaultBeamDepth;
                 if (changed.Levels.All(l => l.Id != changed.CurrentLevelId))
                 {
                     changed.CurrentLevelId = string.Empty;
                 }
+            }
 
-                if (JsonCodec.Serialize(changed) != JsonCodec.Serialize(project))
-                {
-                    result[ProjectStorage.Key] = ProjectStorage.Serializer.Wrap(changed);
-                }
+            if (JsonCodec.Serialize(changed) != JsonCodec.Serialize(project))
+            {
+                result[ProjectStorage.Key] = ProjectStorage.Serializer.Wrap(changed);
             }
 
             return result;

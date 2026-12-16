@@ -34,14 +34,18 @@ namespace TPArch.Module.Sheets.Services
             _info = info ?? new TitleInfo();
         }
 
-        /// <summary>Ô khung tên: dự án (tên, chủ đầu tư, địa điểm) + ⚙ Tiêu chuẩn › Khung tên (đơn vị thiết kế, người vẽ; trống → giá trị cũ của dự án).</summary>
+        /// <summary>Ô khung tên: tab Dự án (tên, chủ đầu tư, địa điểm + khối Khung tên — kiểu C 15/12); đơn vị thiết kế / thiết kế trống → giá trị ⚙ Tiêu chuẩn cũ (bản vẽ trước 15/12, template).</summary>
         public static TitleInfo InfoFrom(ProjectModel? project, ProjectSettings? settings = null) => new TitleInfo
         {
             Project = project?.Info.Name ?? string.Empty,
             Owner = project?.Info.Owner ?? string.Empty,
             Address = project?.Info.Address ?? string.Empty,
-            Company = TitleBlockSettings.Pick(settings?.TitleBlock.Company, project?.Info.Company),
-            Author = TitleBlockSettings.Pick(settings?.TitleBlock.Author, project?.Info.Author),
+            Company = TitleBlockSettings.Pick(project?.Info.Company, settings?.TitleBlock.Company),
+            Author = TitleBlockSettings.Pick(project?.Info.Author, settings?.TitleBlock.Author),
+            Lead = project?.Info.Lead ?? string.Empty,
+            Checker = project?.Info.Checker ?? string.Empty,
+            Phase = project?.Info.Phase ?? string.Empty,
+            Date = project?.Info.Date ?? string.Empty,
         };
 
         /// <summary>Khung mới, góc trái dưới tờ giấy tại <paramref name="origin"/>.</summary>

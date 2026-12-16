@@ -1,6 +1,8 @@
 <Window x:Class="TPArch.UI.Shortcuts.ShortcutsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:TPArch.UI.Controls"
+        c:DialogChrome.Icon="Tpa.Icon.Keyboard"
         Title="Phím tắt"
         Width="560" Height="640" MinWidth="480" MinHeight="480"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResizeWithGrip"

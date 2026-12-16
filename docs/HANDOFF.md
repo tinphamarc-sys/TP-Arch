@@ -3,6 +3,27 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
+**Mới nhất (15/12, phiên web, lượt 2): GIAO DIỆN KIỂU C — giai đoạn 2 (palette + mini panel + bảng mở rộng giống demo)** (cùng nhánh `claude/jolly-feynman-2xr104`, PR #115).
+Người dùng: "điều chỉnh toàn bộ tool … giống y như đã thiết kế … làm một lượt xong hết" — demo PDF lưu ở `docs/reference/kieu-c/`; ADR-0028 mục "Giai đoạn 2", design-system mục 9.
+Làm: ⚙ Tiêu chuẩn viết lại (chip tỷ lệ, chữ dim, ô layer / vật liệu 2 cột bấm = gán vùng chọn sẵn, hút; lệnh `TPA_LAYER_ASSIGN / _PICK`, `TPA_MATERIAL_ASSIGN / _PICK`; ô chèn tên);
+Khung tên → tab Dự án (`ProjectInfo.Lead / Checker / Phase / Date`, khung tên thêm hàng CHỦ TRÌ | KIỂM TRA | GIAI ĐOẠN + NGÀY, template mang qua `TitleBlockSettings`); ghim lưới / cao
+độ; Ký hiệu tag + Khung tên vào Chú thích, Mẫu cắt chỉ gõ lệnh; Xuất bản / Đối tác / Mẫu phòng / kịch bản / template dạng thẻ; mini panel thao tác trên đầu (`PanelHeader.Actions`), mắt
+`Tpa.EyeToggle`, `FieldUnit`, khổ giấy `Tpa.SegmentList`; bảng giữa màn hình khung chung `Tpa.Dialog.Template`. Test 2341, build 2021 + 2025. **CHƯA thử trong AutoCAD**: F 1764–1785.
+Chưa: ô "Dãn", bộ mẫu tên đầy đủ, In / PDF (mờ). Khối Ký hiệu cos (thư viện) vẫn ở Triển khai dù demo không vẽ.
+**Lượt 3 (theo ảnh người dùng)**: mọi nút một tông cam (`PaletteTones.Color` = màu nhấn), không nút nổi bật sẵn — sáng cam khi lệnh đang chạy (`TileLight` + Host
+`RunningCommandWatcher`); logo đo lại từ PDF; ⚙ Tiêu chuẩn chặng Bản vẽ sau Thống kê; Tỷ lệ & chữ xuống dưới Vật liệu, ô layer / vật liệu 3 cột; Bộ dữ liệu dự án + Ghi xref
+thành nút thanh dọc dưới Đối tác (`ITpaHost.AddRailItem`, `Tpa.RailAction`). Chờ thử F 1786–1792.
+**Lượt 4 (3 ảnh)**: chữ "TP Arch" luôn hiện cạnh logo (trigger `HasHeaderItems` từng ẩn chữ), thứ module gắn đầu khung sang phải; thẻ lưới / cao độ đã lưu vẽ như thiết kế
+(`GridPreview.RenderCard`, `ElevationPreview.RenderCard`, tóm tắt Core `CardSummary`); ⚙ Tiêu chuẩn bỏ mô tả / trạng thái / gợi ý, nét mẫu layer 2 px. Chờ thử F 1793–1796.
+**Lượt 5**: icon Tiêu chuẩn = chồng layer, ô đáy = bánh răng, Bộ dữ liệu dự án + Ghi xref xuống đáy thanh dọc. Chờ thử F 1797.
+**Lượt 6**: theme Tối bớt ám nâu (xám nghiêng lạnh, ô icon cam 10 %). Tên nhóm chữ trắng (`Tpa.Text`). Chờ thử F 1798–1799.
+
+**(15/12, phiên web): GIAO DIỆN KIỂU C — giai đoạn 1 (diện mạo)** (nhánh `claude/jolly-feynman-2xr104`, nền main 670f135 = 0.4.5). Người dùng duyệt demo "kiểu C, mini
+panel, bảng mở rộng" (ADR-0028, spec design-system mục 9): nút lệnh chữ nhật 3 cột có ô icon màu nhóm + chữ ngắn (`CommandButton.Label`), màu nhóm tab Vẽ = token Core `PaletteTones`
+→ `TpaPalette.Tone`, tên nhóm màu + vạch + ▾ (`Collapse.Header`, `Tpa.Section`), Sửa cuối tab Vẽ (nhỏ 4 cột), Triển khai: Bản vẽ → Chú thích → khối → 3D, ⚙ Tiêu chuẩn ngay sau
+Dự án, logo compa + "TP Arch", icon trước tên tab, mini panel ô icon cam; nút XAML các tab khác dùng `Tpa.TabTile`. Chờ thử F 1756–1763 (chưa thử trong AutoCAD). Giai đoạn 2
+đã làm ở lượt 2 (mục trên).
+
 **Mới nhất (15/12, phiên web): THEME THỨ BA ĐỔI SANG TÔNG GITHUB** (nhánh `claude/jolly-feynman-2xr104`, nền main 2340425 = 0.4.4). Người dùng: "tôi thích tone của trang web
 github, hãy điều chỉnh bộ theme vừa rồi giống web github" → `ThemeColors.GitHub` (Primer dark: nền #0D1117, thanh #010409, khung #161B22, viền #30363D), nhấn giữ cam #F2603D;
 mã `github`, mã cũ `autocad` (0.4.4) đọc thành `github`. Chờ thử F 1754–1755 (chưa thử trong AutoCAD).

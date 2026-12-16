@@ -10,6 +10,7 @@ using TPArch.Module.Project.Commands;
 using TPArch.Module.Project.Services;
 using TPArch.UI.Feedback;
 using TPArch.UI.Mvvm;
+using TPArch.UI.State;
 
 namespace TPArch.Module.Project.ViewModels
 {
@@ -19,27 +20,34 @@ namespace TPArch.Module.Project.ViewModels
         private readonly IReadOnlyList<BuildingLevel> _levels;
         private ImageSource? _thumbnail;
 
-        public SavedLevelCard(string name, IReadOnlyList<BuildingLevel> levels, ICommand place, ICommand remove)
+        public SavedLevelCard(string name, IReadOnlyList<BuildingLevel> levels, ICommand place, ICommand remove, bool pinned, ICommand pin)
         {
             Name = name;
             _levels = levels;
-            Summary = PersonalLevelLibrary.Summary(levels);
+            Summary = PersonalLevelLibrary.CardSummary(levels);
             PlaceCommand = place;
             RemoveCommand = remove;
+            IsPinned = pinned;
+            PinCommand = pin;
         }
 
         public string Name { get; }
 
         public string Summary { get; }
 
-        public string Tip => $"Vẽ cao độ \"{Name}\" — {Summary}";
+        public string Tip => $"Vẽ cao độ \"{Name}\" — {PersonalLevelLibrary.Summary(_levels)}";
 
         /// <summary>Hình vẽ khi thẻ hiện lần đầu (không vẽ cả thư viện lúc mở tab — AGENTS mục 33).</summary>
-        public ImageSource Thumbnail => _thumbnail ??= Views.ElevationPreview.RenderThumbnail(_levels, null);
+        public ImageSource Thumbnail => _thumbnail ??= Views.ElevationPreview.RenderCard(_levels);
 
         public ICommand PlaceCommand { get; }
 
         public ICommand RemoveCommand { get; }
+
+        /// <summary>Ghim (kiểu C 15/12): hệ dùng chung — bảng Vẽ lưới / Vẽ cao độ mở sẵn mẫu này. Bấm lại = bỏ ghim.</summary>
+        public bool IsPinned { get; }
+
+        public ICommand PinCommand { get; }
     }
 
     /// <summary>
@@ -67,15 +75,28 @@ namespace TPArch.Module.Project.ViewModels
         {
             Cards.Clear();
             PersonalLevelLibrary library = _store.Load();
-            foreach (PersonalLevelTemplate template in library.Templates.OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase))
+            string pinned = ToolState.GetString(LevelQuickViewModel.KeyTemplate, string.Empty);
+            foreach (PersonalLevelTemplate template in library.Templates
+                .OrderBy(t => pinned == PersonalLevelLibrary.Marker + t.Name ? 0 : 1)
+                .ThenBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase))
             {
                 string name = template.Name;
                 Cards.Add(new SavedLevelCard(name, template.Levels,
                     new RelayCommand(() => Place(name)),
-                    new RelayCommand(() => Remove(name))));
+                    new RelayCommand(() => Remove(name)),
+                    pinned == PersonalLevelLibrary.Marker + name,
+                    new RelayCommand(() => Pin(name))));
             }
 
             OnPropertyChanged(nameof(IsEmpty));
+        }
+
+        /// <summary>Ghim = mẫu mặc định của bảng Vẽ (cùng khóa nhớ "mẫu lần trước" của bảng đó); bấm lại = bỏ ghim.</summary>
+        private void Pin(string name)
+        {
+            string label = PersonalLevelLibrary.Marker + name;
+            ToolState.SetString(LevelQuickViewModel.KeyTemplate, ToolState.GetString(LevelQuickViewModel.KeyTemplate, string.Empty) == label ? string.Empty : label);
+            Reload();
         }
 
         private void Place(string name)

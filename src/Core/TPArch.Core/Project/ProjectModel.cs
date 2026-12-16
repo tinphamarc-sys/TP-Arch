@@ -139,6 +139,22 @@ namespace TPArch.Core.Project
         [DataMember(Name = "pastCodes", Order = 9, EmitDefaultValue = false)]
         public List<string>? PastCodes { get; set; }
 
+        /// <summary>Chủ trì (khung tên — kiểu C 15/12, tab Dự án › Khung tên). Thêm trường có mặc định → không tăng phiên bản.</summary>
+        [DataMember(Name = "lead", Order = 10, EmitDefaultValue = false)]
+        public string Lead { get; set; } = null!;
+
+        /// <summary>Kiểm tra (khung tên).</summary>
+        [DataMember(Name = "checker", Order = 11, EmitDefaultValue = false)]
+        public string Checker { get; set; } = null!;
+
+        /// <summary>Giai đoạn thiết kế (khung tên), vd. "Thiết kế cơ sở".</summary>
+        [DataMember(Name = "phase", Order = 12, EmitDefaultValue = false)]
+        public string Phase { get; set; } = null!;
+
+        /// <summary>Ngày ghi trên khung tên (chung mọi khung; khung có ngày riêng thì giữ ngày riêng). Trống = ngày của từng khung.</summary>
+        [DataMember(Name = "date", Order = 13, EmitDefaultValue = false)]
+        public string Date { get; set; } = null!;
+
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
@@ -153,6 +169,10 @@ namespace TPArch.Core.Project
             Author ??= string.Empty;
             Note ??= string.Empty;
             Code ??= string.Empty;
+            Lead ??= string.Empty;
+            Checker ??= string.Empty;
+            Phase ??= string.Empty;
+            Date ??= string.Empty;
         }
 
         private void SetDefaults()
@@ -165,6 +185,10 @@ namespace TPArch.Core.Project
             Author = string.Empty;
             Note = string.Empty;
             Code = string.Empty;
+            Lead = string.Empty;
+            Checker = string.Empty;
+            Phase = string.Empty;
+            Date = string.Empty;
         }
     }
 

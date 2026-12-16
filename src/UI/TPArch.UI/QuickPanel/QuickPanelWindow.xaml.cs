@@ -119,8 +119,9 @@ namespace TPArch.UI.QuickPanel
             SubtitleText.Text = subtitle ?? string.Empty;
             SubtitleText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, accent ? "Tpa.Accent" : "Tpa.TextMuted");
             SubtitleText.FontWeight = accent ? FontWeights.SemiBold : FontWeights.Normal;
-            SubtitleText.FontSize = accent ? 13 : 11;
-            SubtitleText.ToolTip = _subtitleEditable ? "Bấm để đổi tên" : string.IsNullOrEmpty(subtitle) ? null : subtitle; // dài quá 90 px bị "…"
+            SubtitleText.FontSize = accent ? 12.5 : 11.5;
+            SubtitleText.ToolTip = _subtitleEditable ? "Bấm để đổi tên" : string.IsNullOrEmpty(subtitle) ? null : subtitle; // dài quá bề ngang bị "…"
+            SubtitleText.Visibility = string.IsNullOrEmpty(subtitle) && !_subtitleEditable ? Visibility.Collapsed : Visibility.Visible;
             PublishContext();
             try
             {
@@ -130,9 +131,25 @@ namespace TPArch.UI.QuickPanel
             {
                 IconPath.Data = null;
             }
+
+            IconChip.Visibility = IconPath.Data == null ? Visibility.Collapsed : Visibility.Visible; // không icon → không để ô cam trống
         }
 
-        public void SetBody(object? content) => Body.Content = content;
+        public void SetBody(object? content)
+        {
+            Body.Content = content;
+
+            // Nút đầu bảng khai trong thân panel (PanelHeader.Actions) → lên cạnh ×, cùng DataContext với thân panel.
+            // Khai ở thân UserControl hoặc ở phần tử gốc bên trong nó (Grid / StackPanel).
+            FrameworkElement? actions = content is FrameworkElement root
+                ? PanelHeader.GetActions(root) ?? ((root as System.Windows.Controls.ContentControl)?.Content is DependencyObject inner ? PanelHeader.GetActions(inner) : null)
+                : null;
+            if (content is FrameworkElement body && actions != null)
+            {
+                actions.SetBinding(DataContextProperty, new System.Windows.Data.Binding(nameof(DataContext)) { Source = body });
+                HeaderActions.Content = actions;
+            }
+        }
 
         /// <summary>Nút riêng của bảng trên dòng tên, cạnh nút đóng (vd. ⚙ mở phần chỉnh chuyên sâu); null = không có.</summary>
         public void SetHeaderActions(object? content) => HeaderActions.Content = content;
@@ -156,39 +173,23 @@ namespace TPArch.UI.QuickPanel
 
             foreach (KindCount kind in mix.Kinds)
             {
-                Chips.Children.Add(MakeChip(kind));
+                Chips.Children.Add(MakeChip(kind, string.Equals(kind.Name, TitleText.Text, StringComparison.OrdinalIgnoreCase)));
             }
 
             ChipBar.Visibility = Visibility.Visible;
         }
 
-        private static Button MakeChip(KindCount kind)
+        // Kiểu C (demo duyệt 15/12): viên bo tròn "Tường 3"; loại của bảng đang hiện = cam đặc.
+        private static Button MakeChip(KindCount kind, bool current)
         {
-            var name = new TextBlock { Text = kind.Name, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
-            name.SetResourceReference(TextBlock.ForegroundProperty, "Tpa.Text");
-            var count = new TextBlock
-            {
-                Text = kind.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                FontSize = 10.5,
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(5, 0, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            count.SetResourceReference(TextBlock.ForegroundProperty, "Tpa.Accent");
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 0, 2, 0) };
-            row.Children.Add(name);
-            row.Children.Add(count);
-
             var chip = new Button
             {
-                Content = row,
-                Focusable = false,
-                Margin = new Thickness(0, 0, 4, 4),
-                Padding = new Thickness(6, 1, 6, 1),
-                MinHeight = 22,
+                Content = kind.Name + " " + kind.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                Tag = current,
                 ToolTip = "Chỉ giữ " + kind.Text,
+                Margin = new Thickness(0, 0, 6, 4),
             };
-            chip.SetResourceReference(StyleProperty, "Tpa.Button");
+            chip.SetResourceReference(StyleProperty, "Tpa.FilterChip");
             string type = kind.DataType;
             chip.Click += (sender, args) =>
             {

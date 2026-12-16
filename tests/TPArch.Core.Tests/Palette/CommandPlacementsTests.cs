@@ -14,6 +14,16 @@ namespace TPArch.Core.Tests.Palette
         }
 
         [Fact]
+        public void Tag_Symbols_And_Title_Block_Sit_In_Deploy_Notes_And_Schedules_Has_A_Hint()
+        {
+            Assert.Equal("deploy.notes", CommandPlacements.Buttons.Single(b => b.Command == "TPA_TAG_SYMBOLS").Group);
+            Assert.Equal("deploy.notes", CommandPlacements.Buttons.Single(b => b.Command == "TPA_SHEET_NEW").Group);
+            Assert.DoesNotContain(CommandPlacements.Buttons, b => b.Command == "TPA_SECTION_SYMBOL");
+            Assert.All(CommandPlacements.TabHints.Values, h => Assert.False(string.IsNullOrWhiteSpace(h.Text)));
+            Assert.NotEmpty(CommandPlacements.TabHints);
+        }
+
+        [Fact]
         public void Missing_And_Duplicate_Commands_Are_Reported()
         {
             string[] real = CommandPlacements.Buttons.Select(b => b.Command).Concat(CommandPlacements.Elsewhere.Keys).Concat(new[] { "TPA_NEW_THING" }).ToArray();
@@ -41,16 +51,44 @@ namespace TPArch.Core.Tests.Palette
             }
         }
 
+        /// <summary>Kiểu C (người dùng duyệt 15/12): hàng Sửa xuống CUỐI tab Vẽ, nút nhỏ, mặc định đóng; mỗi nhóm Vẽ một màu.</summary>
         [Fact]
-        public void Draw_Tab_Starts_With_Collapsed_Shared_Edit_Row()
+        public void Draw_Tab_Ends_With_Collapsed_Compact_Edit_Row()
         {
             var groups = CommandPlacements.GroupsOf(CommandPlacements.DrawTab);
 
-            Assert.Equal("draw.edit", groups[0].Id);
-            Assert.True(groups[0].Collapsible);
-            Assert.False(groups[0].StartOpen);
-            Assert.Equal("Tường", groups[1].Title);
+            Assert.Equal("Tường", groups[0].Title);
+            CommandGroup edit = groups[groups.Count - 1];
+            Assert.Equal("draw.edit", edit.Id);
+            Assert.True(edit.Collapsible);
+            Assert.False(edit.StartOpen);
+            Assert.True(edit.Compact);
             Assert.Contains(CommandPlacements.ButtonsOf("draw.edit"), b => b.Command == "TPA_WALL_FILLET");
+            Assert.Equal(groups.Count, groups.Select(g => g.Tone).Distinct().Count());
+        }
+
+        [Fact]
+        public void Deploy_Tab_Orders_Views_Notes_Then_3D_Last()
+        {
+            Assert.Equal(new[] { "deploy.views", "deploy.notes", "deploy.model3d" }, CommandPlacements.GroupsOf(CommandPlacements.DeployTab).Select(g => g.Id));
+            Assert.Equal(PaletteTones.Notes, CommandPlacements.GroupsOf(CommandPlacements.DeployTab)[1].Tone);
+        }
+
+        /// <summary>Chữ trên nút ngắn (AGENTS.md mục 11): tối đa 2 chữ, tối đa 10 ký tự — vừa nút 3 cột của palette hẹp.</summary>
+        [Fact]
+        public void Button_Labels_Are_Short()
+        {
+            foreach (CommandButton button in CommandPlacements.Buttons)
+            {
+                Assert.True(button.Label.Split(' ').Length <= 2 && button.Label.Length <= 10, button.Command + " → \"" + button.Label + "\" dài quá");
+            }
+        }
+
+        [Fact]
+        public void Label_Defaults_To_Name()
+        {
+            Assert.Equal("Vẽ tường", new CommandButton("TPA_X", "g", "Vẽ tường", "Wall").Label);
+            Assert.Equal("Từ nét", CommandPlacements.Buttons.Single(b => b.Command == "TPA_WALL_FROMCURVE").Label);
         }
 
         [Theory]

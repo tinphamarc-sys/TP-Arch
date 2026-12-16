@@ -16,6 +16,12 @@
   </UserControl.Resources>
 
   <StackPanel>
+    <!-- Đầu bảng (kiểu C): xóa đỏ cạnh × -->
+    <qp:PanelHeader.Actions>
+      <Button Style="{StaticResource Tpa.IconButton.Danger}" Command="{Binding DeleteCommand}" ToolTip="Xóa bộ dim">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+      </Button>
+    </qp:PanelHeader.Actions>
     <Grid>
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="84" />
@@ -42,9 +48,6 @@
     </Border>
 
     <DockPanel Margin="0,8,0,0">
-      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" Focusable="False" ToolTip="Xóa bộ dim">
-        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
-      </Button>
       <Button DockPanel.Dock="Left" Style="{StaticResource Tpa.IconButton}" Command="{Binding UpdateCommand}" Focusable="False" ToolTip="Cập nhật, giữ sửa tay">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
       </Button>

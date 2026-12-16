@@ -168,6 +168,16 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "author", Order = 2)]
         public string Author { get; set; } = string.Empty;
 
+        /// <summary>Chủ trì / kiểm tra / giai đoạn — chỉ để template mang khối Khung tên của tab Dự án (kiểu C 15/12); khung tên đọc từ thông tin dự án.</summary>
+        [DataMember(Name = "lead", Order = 3, EmitDefaultValue = false)]
+        public string Lead { get; set; } = string.Empty;
+
+        [DataMember(Name = "checker", Order = 4, EmitDefaultValue = false)]
+        public string Checker { get; set; } = string.Empty;
+
+        [DataMember(Name = "phase", Order = 5, EmitDefaultValue = false)]
+        public string Phase { get; set; } = string.Empty;
+
         /// <summary>Ô khung tên: giá trị ở ⚙ Tiêu chuẩn, trống → giá trị cũ của dự án (bản vẽ trước 27/10).</summary>
         public static string Pick(string? setting, string? legacy) =>
             string.IsNullOrWhiteSpace(setting) ? (legacy ?? string.Empty).Trim() : setting!.Trim();
@@ -177,6 +187,9 @@ namespace TPArch.Core.Settings
         {
             Company ??= string.Empty;
             Author ??= string.Empty;
+            Lead ??= string.Empty;
+            Checker ??= string.Empty;
+            Phase ??= string.Empty;
         }
     }
 

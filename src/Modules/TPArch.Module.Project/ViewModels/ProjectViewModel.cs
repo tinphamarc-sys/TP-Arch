@@ -35,6 +35,12 @@ namespace TPArch.Module.Project.ViewModels
         private string _note = string.Empty;
         private string _owner = string.Empty;
         private string _code = string.Empty;
+        private string _company = string.Empty;
+        private string _author = string.Empty;
+        private string _lead = string.Empty;
+        private string _checker = string.Empty;
+        private string _phase = string.Empty;
+        private string _date = string.Empty;
         private LevelRowViewModel? _workingLevel;
         private ImageSource? _elevationPreview;
 
@@ -143,6 +149,48 @@ namespace TPArch.Module.Project.ViewModels
         {
             get => _owner;
             set => Edit(ref _owner, value ?? string.Empty);
+        }
+
+        /// <summary>Khung tên (kiểu C 15/12): Đơn vị thiết kế.</summary>
+        public string Company
+        {
+            get => _company;
+            set => Edit(ref _company, value ?? string.Empty);
+        }
+
+        /// <summary>Khung tên (kiểu C 15/12): Thiết kế (người).</summary>
+        public string Author
+        {
+            get => _author;
+            set => Edit(ref _author, value ?? string.Empty);
+        }
+
+        /// <summary>Khung tên (kiểu C 15/12): Chủ trì.</summary>
+        public string Lead
+        {
+            get => _lead;
+            set => Edit(ref _lead, value ?? string.Empty);
+        }
+
+        /// <summary>Khung tên (kiểu C 15/12): Kiểm tra.</summary>
+        public string Checker
+        {
+            get => _checker;
+            set => Edit(ref _checker, value ?? string.Empty);
+        }
+
+        /// <summary>Khung tên (kiểu C 15/12): Giai đoạn.</summary>
+        public string Phase
+        {
+            get => _phase;
+            set => Edit(ref _phase, value ?? string.Empty);
+        }
+
+        /// <summary>Khung tên (kiểu C 15/12): Ngày chung mọi khung tên (trống = ngày của từng khung).</summary>
+        public string Date
+        {
+            get => _date;
+            set => Edit(ref _date, value ?? string.Empty);
         }
 
         // ---------- 2. Tầng & cao độ (tóm tắt) ----------
@@ -260,6 +308,12 @@ namespace TPArch.Module.Project.ViewModels
             model.Info.Note = _note.Trim();
             model.Info.Owner = _owner.Trim();
             model.Info.Code = _code.Trim();
+            model.Info.Company = _company.Trim();
+            model.Info.Author = _author.Trim();
+            model.Info.Lead = _lead.Trim();
+            model.Info.Checker = _checker.Trim();
+            model.Info.Phase = _phase.Trim();
+            model.Info.Date = _date.Trim();
             model.CurrentLevelId = _workingLevel?.Id ?? model.CurrentLevelId;
             return model;
         }
@@ -299,6 +353,12 @@ namespace TPArch.Module.Project.ViewModels
                     _note = project.Info.Note;
                     _owner = project.Info.Owner;
                     _code = project.Info.Code;
+                    _company = project.Info.Company;
+                    _author = project.Info.Author;
+                    _lead = project.Info.Lead;
+                    _checker = project.Info.Checker;
+                    _phase = project.Info.Phase;
+                    _date = project.Info.Date;
                     _isDirty = false;
                     RelayCommand.RaiseCanExecuteChanged();
                     Message = string.Empty;

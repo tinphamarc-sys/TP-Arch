@@ -994,6 +994,51 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 910 | Tạo mặt cắt (hoặc mặt đứng) công trình, đặt / chép một khung bản vẽ bao quanh nó, bấm chọn khung | Bảng nhỏ hiện tên "Mặt cắt a-a" (hoặc mặt đứng), Tỷ lệ = tỷ lệ mặt cắt (chưa đặt = ⚙ Cài đặt); không có ô Tự |
 | 911 | Đổi Tỷ lệ (vd. 1:50 → 1:100) | Tên TL 1:100, chữ cos / tên tầng / dim / bóng trục to gấp đôi; tường / sàn / dầm bị cắt giữ đúng cỡ; khung đổi cỡ quanh mặt cắt |
 | 912 | Bấm ⟳ | Mặt cắt vẫn 1:100 |
+| 1756 | Mở palette (theme GitHub hoặc Tối), tab Vẽ | Nút chữ nhật 3 cột: ô icon tô nhạt màu nhóm + chữ ngắn (Vẽ tường, Từ nét, Theo lưới…); nút đầu mỗi nhóm nền / viền nhạt; tên nhóm chữ hoa có màu (Tường xanh ngọc, Cửa xanh dương, Kết cấu đỏ, Nội thất xanh lá, Trần tím, Chuẩn hóa vàng); nhóm SỬA ở cuối, nút nhỏ 4 cột, mặc định đóng |
+| 1757 | Rê chuột lên một nút; bấm tên nhóm; đóng / mở AutoCAD | Viền nút sáng màu nhóm; chú thích "Tên lệnh · gõ tắt"; bấm tên nhóm thu gọn / mở, lần sau mở AutoCAD giữ nguyên |
+| 1758 | Bấm từng nút tab Vẽ / Triển khai / Thống kê | Chạy đúng lệnh như trước (chỉ đổi giao diện); tab Triển khai: Bản vẽ → Chú thích → Mẫu phòng → kịch bản → ký hiệu → 3D dưới cùng |
+| 1759 | Đầu palette + thanh icon dọc | Logo compa (gạch T cam, chân bút trắng) + "TP Arch" ("Arch" màu cam); thanh dọc: Dự án, ⚙ Tiêu chuẩn, Trục & Cos, Vẽ, …; tên tab có icon cam đứng trước |
+| 1760 | Tab Trục & Cos, Dự án, Xuất bản, Đối tác | Nút cùng kiểu chữ nhật có ô icon cam nhạt (nút đầu nổi bật); tên nhóm chữ cam + vạch + ▾ (không còn khung thẻ) |
+| 1761 | Bấm một tường / cửa → mini panel; mở ▸ Nâng cao | Icon panel trong ô cam nhạt, tên đậm; "NÂNG CAO" chữ cam + vạch + mũi tên; ô gạt đang chọn cam đặc |
+| 1763 | Kéo palette hẹp nhất rồi kéo rộng dần | Hẹp: nút 2 cột (Sửa 3 cột), chữ không bị cắt cụt (dài quá thì "…"); rộng: 3 cột (Sửa 4 cột) |
+| 1762 | Bấm nút theme đổi Tối → GitHub → Sáng khi đang mở tab Vẽ | Màu nhóm, ô icon, viền nút đổi theo theme ngay (theme Sáng màu đậm hơn, chữ đọc rõ) |
+| 1764 | Tab ⚙ Tiêu chuẩn: bấm chip 1:50 → bấm 1:100 → bấm "Khác", gõ 75 | Chip đang chọn màu cam; "Chữ thường / Tiêu đề / Chữ dim" hiện "→ N trên bản vẽ" đổi theo tỷ lệ; Khác hiện ô 1: gõ số; icon Lưu sáng |
+| 1765 | Đổi "Chữ dim" 2,5 → 3 rồi Lưu; dim đã vẽ | Dim tool vẽ (kiểu M-Dim_1.<tỷ lệ>) chữ to lên ngay; Ctrl+Z một lần về như cũ |
+| 1766 | Chọn vài nét trên bản vẽ → bấm ô layer "Wall" trên tab | Nét chuyển sang layer A_Wall; thông báo "Đã đưa N đối tượng vào layer…"; Ctrl+Z một lần trả lại |
+| 1767 | Không chọn gì, bấm một ô layer | Không hỏi gì trên dòng lệnh; ô đó viền cam, khung sửa (tên, layer, màu, nét) hiện bên dưới |
+| 1768 | Bấm icon hút (ống nhỏ giọt) cạnh LAYER → bấm một bức tường | Tab chọn đúng ô layer của tường; layer chưa có trong bảng → thông báo "chưa có trong bảng — bấm + để thêm" |
+| 1769 | Chọn vài hatch → bấm ô vật liệu "Gạch"; bấm icon hút cạnh VẬT LIỆU → bấm một hatch | Hatch đổi mẫu + mật độ theo vật liệu; hút → tab chọn vật liệu cùng mẫu hatch |
+| 1770 | Gõ "wall" vào ô lọc | Chỉ còn ô layer / vật liệu có chữ "wall"; số đếm cạnh tên khối đổi; xóa chữ → hiện lại hết |
+| 1771 | Mục Đặt tên: bấm {DA} rồi {VITRI}; bấm ⋯ ở một dòng đánh số | Chữ chèn vào ô mẫu tên block nhóm, dòng mẫu bên dưới đổi; ⋯ mở thêm Nhóm, Thứ tự, Từng cái |
+| 1772 | Tab Dự án: điền khối Khung tên (Đơn vị TK, Chủ trì, Thiết kế, Kiểm tra, Giai đoạn, Ngày) → Lưu; xem một khung bản vẽ | Khung tên có hàng CHỦ TRÌ / KIỂM TRA / GIAI ĐOẠN và NGÀY đúng chữ vừa nhập; bản vẽ cũ (đã có ⚙ Khung tên trước đây) vẫn hiện đúng đơn vị / người vẽ |
+| 1773 | Dự án → Lưu mẫu template; chọn thẻ template → Xuất, Xóa; nạp template ở bản vẽ khác (tick Khung tên) | Danh sách thẻ, thẻ đang chọn viền cam; Xuất / Xóa chạy theo thẻ chọn; bản vẽ khác nhận Đơn vị TK, Chủ trì… (ô trống trong template không xóa ô đang có) |
+| 1774 | Tab Trục & Cos: bấm ghim trên một thẻ lưới đã lưu → Vẽ lưới | Thẻ ghim lên đầu, viền + ghim cam; bảng Vẽ lưới mở sẵn mẫu đó; bấm ghim lần nữa = bỏ ghim |
+| 1775 | Tab Triển khai | Khối Chú thích có nút Ký hiệu tag + Khung tên; không còn nút Mẫu cắt (gõ TPA_SECTION_SYMBOL vẫn chạy); Mẫu phòng / kịch bản dạng thẻ |
+| 1776 | Tab Xuất bản: bấm một dòng bản vẽ, bấm ↑ / ↓ cạnh tên khối | Dòng là thẻ, bản đang xem số màu cam; ↑ ↓ đổi thứ tự; bấm dòng zoom tới khung; In / PDF mờ |
+| 1777 | Tab Đối tác (chưa áp thay đổi nào) | 5 ô: … + Nạp lại; NHẬT KÝ ÁP THAY ĐỔI trống có khung nét đứt + nút "Quét file đối tác" |
+| 1778 | Tab Thống kê | Dòng nhắc "Bấm vào bảng đã đặt để đổi cột, nhóm, cách tính." — tắt được, mở lại AutoCAD không hiện nữa |
+| 1779 | Bấm đồ nội thất → mini panel | Xoay / Lật / Xóa (đỏ) trên đầu panel; hàng "Áp tường" Tự do / Áp tường; bấm từng nút chạy đúng |
+| 1780 | Bấm tag phòng → mini panel | Con mắt ẩn / hiện tên, diện tích… đổi trạng thái ngay; Hạ cos / Cao trần có "mm"; nút cập nhật + xóa trên đầu panel |
+| 1781 | Bấm khung bản vẽ → mini panel | Khổ = dãy ô A4 … A0; Tự chọn là chip cạnh Tỷ lệ (bật → khổ mờ); Khe có "mm"; dòng nhắc Tự chọn ở đáy |
+| 1782 | Bấm trục cos / dim / tag cửa / trục lưới → mini panel | Nút xóa đỏ trên đầu panel (không còn trong thân); hàng "Thông số" Đồng bộ / Riêng có nhãn; trục cos: chip "Tự đánh" cạnh Cos |
+| 1783 | Mở bảng Kiểu tường, Kiểu cột / dầm / sàn, Vẽ lưới, Vẽ cao độ, Mã cửa | Thanh tên có ô icon + tên + ×; nhãn bên trái; chân bảng có dòng nhắc (Kiểu tường: "Lưu → mọi tường T… vẽ lại theo kiểu mới.") |
+| 1784 | Đổi theme Tối → GitHub → Sáng với từng tab trên | Thẻ, chip, ô gạt, mắt, nút đỏ đổi màu theo theme, chữ đọc rõ |
+| 1785 | Sau mỗi thao tác ở trên: Ctrl+Z, U, Esc, Space | Như AutoCAD thường; không có bước UNDO thừa khi chỉ bấm trên tab |
+| 1786 | Mở palette, xem tab Vẽ / Triển khai / Thống kê / Dự án / Trục & Cos / Xuất bản / Đối tác | Mọi nút, ô icon, tên nhóm cùng tông cam (không còn xanh, đỏ, tím, vàng); không nút nào sáng sẵn |
+| 1787 | Bấm Vẽ tường (hoặc Triển khai, Vẽ lưới…) | Nút đó sáng cam (nền cam nhạt + viền) trong lúc lệnh chạy; Esc / xong lệnh → hết sáng |
+| 1788 | Đầu palette | Logo compa giống bản thiết kế (gạch T cam dày, vòng khớp tròn có lỗ, chân bút trắng nhọn) + "TP Arch" |
+| 1789 | Thanh icon dọc | Thứ tự: Dự án, Trục & Cos, Vẽ, Triển khai, Thống kê, ⚙ Tiêu chuẩn, Xuất bản, Đối tác, Bộ dữ liệu dự án, Ghi xref; Trợ giúp ở đáy; đầu palette không còn icon Đồng bộ |
+| 1790 | Bấm nút Bộ dữ liệu dự án (thanh dọc) | Danh sách bộ mở sang phải như trước; có thay đổi chờ → nút sáng cam, bấm = cập nhật |
+| 1791 | Sửa kiểu cửa trên file tổng có xref (cửa từ xref) | Nút Ghi xref (thanh dọc) sáng cam, rê chuột ghi số cửa chờ; bấm → xref cập nhật, nút hết sáng; tab Vẽ không còn nút Ghi xref |
+| 1792 | Tab ⚙ Tiêu chuẩn | Thứ tự: Layer → Vật liệu → Tỷ lệ & chữ → Đặt tên; ô layer 3 cột, nét mẫu mảnh, không ô vuông màu; ô vật liệu 3 cột |
+| 1793 | Đầu palette (cả khi có bản cập nhật / đang sửa block tầng) | Logo + chữ "TP Arch" luôn hiện; chip cập nhật / thanh sửa block nằm bên phải, trước các icon |
+| 1794 | Tab Trục & Cos có lưới đã lưu (lưới vuông, lưới quạt) | Ảnh nhỏ: nét trắng gạch chấm, bóng tròn nhỏ không chữ ở đầu trên / trái (quạt: đầu ngoài); dòng dưới tên một dòng "5 × 4 trục · 1–5, A–D"; rê chuột thấy tóm tắt đủ |
+| 1795 | Tab Trục & Cos có cao độ đã lưu | Ảnh nhỏ: nét gạch chấm + tam giác rỗng bên phải mỗi cao độ; dòng dưới "5 cao độ · tầng 3 600"; tên chữ thường 13 |
+| 1796 | Tab ⚙ Tiêu chuẩn | Không còn dòng mô tả, "Đang dùng tiêu chuẩn gốc của tool", gợi ý "Chọn đối tượng…"; nét mẫu layer dày hơn, nét đứt vẫn thấy rõ |
+| 1797 | Thanh icon dọc | ⚙ Tiêu chuẩn có icon chồng layer; ô đáy (Trợ giúp) là bánh răng; nút Bộ dữ liệu dự án + Ghi xref nằm ở đáy, ngay trên bánh răng, vẫn sáng cam khi có việc chờ |
+| 1798 | Theme Tối, palette cạnh nền AutoCAD | Nền palette xám hơi lạnh, không còn cảm giác ám nâu; ô icon trên nút cam nhạt hơn; chữ, chữ mờ vẫn đọc rõ |
+| 1799 | Tab Vẽ, Trục & Cos, Xuất bản, ⚙ Tiêu chuẩn; mini panel có ▸ Nâng cao | Tên nhóm (TƯỜNG, CỬA, CHUẨN HÓA, LAYER…) chữ trắng (theme Sáng: chữ đậm màu tối), vạch + ▾ như cũ; nút / icon vẫn cam |
+| 1798 | Theme Tối, palette cạnh nền AutoCAD | Nền palette xám hơi lạnh, không còn cảm giác ám nâu; ô icon trên nút cam nhạt hơn; chữ, chữ mờ vẫn đọc rõ |
 | 913 | Ctrl+Z một lần sau khi đổi | Mặt cắt + khung về như trước |
 | 914 | Bấm đúp tên mặt cắt, sửa TY_LE thành TL 1:75 | Chữ / dim / bóng trục của mặt cắt vẽ lại theo 1:75 |
 | 915 | Tạo trích đoạn 1:25 trên mặt bằng tầng 1:50 | Hình phóng ×2; chữ tên, bóng trục, tag phòng trong trích đoạn cỡ NHƯ mặt bằng (không to gấp đôi); dim trục là dim AutoCAD thật kiểu M-Dim_1.50, số = kích thước thật |

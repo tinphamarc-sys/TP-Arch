@@ -18,6 +18,7 @@
 
       <!-- Ô icon (thanh thu gọn) -->
       <Style x:Key="Shell.RailButton" TargetType="Button">
+        <Setter Property="Focusable" Value="False" />
         <Setter Property="Width" Value="36" />
         <Setter Property="Height" Value="36" />
         <Setter Property="Margin" Value="0,1" />
@@ -53,6 +54,7 @@
 
       <!-- Dòng icon + tên (thanh mở rộng) -->
       <Style x:Key="Shell.RailRow" TargetType="Button">
+        <Setter Property="Focusable" Value="False" />
         <Setter Property="Height" Value="34" />
         <Setter Property="Margin" Value="0,1" />
         <Setter Property="Cursor" Value="Hand" />
@@ -141,14 +143,20 @@
 
   <Grid>
     <Grid.RowDefinitions>
-      <RowDefinition Height="40" />
+      <RowDefinition Height="48" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
     <!-- Đầu khung: logo, ⟳, sáng / tối, nút gạt thanh icon -->
     <Border Grid.Row="0" BorderBrush="{DynamicResource Tpa.SurfaceAlt}" BorderThickness="0,0,0,1">
-      <DockPanel Margin="10,0,8,0">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+      <Grid Margin="10,0,8,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" MinWidth="0" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
           <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ShortcutsCommand}" ToolTip="Phím tắt">
             <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Keyboard}" />
           </Button>
@@ -163,18 +171,22 @@
             <Path Style="{StaticResource Tpa.Icon}" Data="{Binding RailIcon}" />
           </Button>
         </StackPanel>
-        <!-- Logo: dầm + cột (chữ T), khối nhấn màu, đường nền ±0.000 -->
-        <Viewbox Width="22" Height="22" VerticalAlignment="Center">
-          <Canvas Width="20" Height="20">
-            <Path Data="M3,4.5 H17" Stroke="{DynamicResource Tpa.Text}" StrokeThickness="1.5" StrokeStartLineCap="Square" StrokeEndLineCap="Square" />
-            <Path Data="M8.6,4.5 V16.8" Stroke="{DynamicResource Tpa.Text}" StrokeThickness="1.5" StrokeStartLineCap="Square" StrokeEndLineCap="Square" />
-            <Rectangle Canvas.Left="11.6" Canvas.Top="10.6" Width="4.4" Height="4.4" Fill="{DynamicResource Tpa.Accent}" />
-            <Path Data="M2.5,16.8 H17.5" Stroke="{DynamicResource Tpa.Text}" StrokeThickness="0.9" Opacity="0.45"
+        <!-- Logo kiểu C (người dùng duyệt 15/12): compa ghép chữ T + A — gạch T cam, chân kim cam, chân bút trắng có ngòi, cung nét đứt, khớp tròn -->
+        <!-- Hình đo từ bản thiết kế (docs/reference/kieu-c/toan-bo-tool.pdf, 15/12 lượt 2): gạch T dày 2,4, chân kim cam 1,9 dài tới đáy, chân bút trắng 1,4 vuốt nhọn,
+             cung nét đứt xám, khớp tròn cam có lỗ -->
+        <Viewbox Width="28" Height="28" VerticalAlignment="Center" Margin="2,0,0,0">
+          <Canvas Width="24" Height="24">
+            <Path Data="M4.1,3.5 H19.6" Stroke="{DynamicResource Tpa.Accent}" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <Path Data="M10.6,5.7 L4.1,22.5" Stroke="{DynamicResource Tpa.Accent}" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <Path Data="M12.15,6.57 L13.45,6.03 L19.03,19.55 L19.36,22.2 L17.73,20.09 Z" Fill="{DynamicResource Tpa.Text}" />
+            <Path Data="M7.2,15.55 Q11.9,17.35 16.55,15.36" Stroke="{DynamicResource Tpa.TextMuted}" StrokeThickness="0.95" StrokeDashArray="1.7 1.8"
                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <Ellipse Canvas.Left="9.64" Canvas.Top="1.44" Width="4.12" Height="4.12" Fill="{DynamicResource Tpa.Background}" Stroke="{DynamicResource Tpa.Accent}"
+                     StrokeThickness="1.06" />
           </Canvas>
         </Viewbox>
-        <!-- Module gắn vào cạnh logo (ô tầng đang vẽ…); không có thì hiện chữ "TP-Arch" (thanh tiêu đề AutoCAD đã ghi tên tool) -->
-        <ItemsControl ItemsSource="{Binding HeaderItems}" Margin="8,0,6,0" VerticalAlignment="Center" Focusable="False"
+        <!-- Module gắn vào đầu khung (bản cập nhật, đang sửa block tầng…): nằm bên phải như chip của thiết kế; chữ "TP Arch" luôn hiện (15/12 lượt 4), chật thì "…" -->
+        <ItemsControl Grid.Column="2" ItemsSource="{Binding HeaderItems}" Margin="6,0,4,0" VerticalAlignment="Center" Focusable="False"
                       Visibility="{Binding HasHeaderItems, Converter={StaticResource BoolToVisibility}}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
@@ -182,19 +194,11 @@
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
         </ItemsControl>
-        <TextBlock Text="TP-Arch" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="Medium"
-                   Foreground="{DynamicResource Tpa.Text}">
-          <TextBlock.Style>
-            <Style TargetType="TextBlock">
-              <Style.Triggers>
-                <DataTrigger Binding="{Binding HasHeaderItems}" Value="True">
-                  <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </TextBlock.Style>
+        <!-- Tên tool kiểu C: "TP" đậm màu chữ + "Arch" màu nhấn, 17 px -->
+        <TextBlock Grid.Column="1" Margin="7,0,0,0" VerticalAlignment="Center" FontSize="17" Foreground="{DynamicResource Tpa.Text}" TextTrimming="CharacterEllipsis">
+          <Run Text="TP" FontWeight="Bold" /><Run Text=" Arch" FontWeight="Normal" Foreground="{DynamicResource Tpa.Accent}" />
         </TextBlock>
-      </DockPanel>
+      </Grid>
     </Border>
 
     <Grid Grid.Row="1">
@@ -208,8 +212,12 @@
         <DockPanel Margin="0,8">
           <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding FooterTabs}" ItemTemplate="{StaticResource Shell.CompactTab}"
                         HorizontalAlignment="Center" Focusable="False" />
-          <ItemsControl ItemsSource="{Binding MainEntries}" ItemTemplateSelector="{StaticResource Shell.CompactSelector}"
-                        HorizontalAlignment="Center" Focusable="False" />
+          <!-- Nút module góp ở ĐÁY, ngay trên ô đáy: Bộ dữ liệu dự án, Ghi xref (người dùng 15/12 lượt 5: "dời 2 nút này xuống dưới") -->
+          <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding RailItems}" HorizontalAlignment="Center" Focusable="False" />
+          <StackPanel HorizontalAlignment="Center">
+            <ItemsControl ItemsSource="{Binding MainEntries}" ItemTemplateSelector="{StaticResource Shell.CompactSelector}"
+                          HorizontalAlignment="Center" Focusable="False" />
+          </StackPanel>
         </DockPanel>
       </Border>
 
@@ -220,7 +228,12 @@
           <ContentControl DockPanel.Dock="Right" VerticalAlignment="Top" Focusable="False"
                           Content="{Binding Selected.View.(shell:TabHeader.Actions)}" />
           <StackPanel>
-            <TextBlock Text="{Binding Selected.Title}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
+            <!-- Tên tab kiểu C: icon tab màu nhấn (cùng icon thanh dọc) + tên -->
+            <StackPanel Orientation="Horizontal">
+              <Path Data="{Binding Selected.Icon}" Width="20" Height="20" Stretch="None" StrokeThickness="1.5" StrokeLineJoin="Round"
+                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stroke="{DynamicResource Tpa.Accent}" Margin="0,0,7,0" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Selected.Title}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" VerticalAlignment="Center" />
+            </StackPanel>
             <!-- Mô tả tab; khi có ngữ cảnh (đang vẽ / đang chọn — Quy chuẩn UI v2 E2) thì dòng ngữ cảnh THAY chỗ. Cả hai nằm chung MỘT ô cao cố định, một dòng
                  (chữ dài → "…" + chú thích rê chuột): chọn / bỏ chọn đối tượng không làm nội dung tab nhảy lên xuống (người dùng góp ý 09/11). -->
             <Grid Height="22" Margin="0,2,0,0">

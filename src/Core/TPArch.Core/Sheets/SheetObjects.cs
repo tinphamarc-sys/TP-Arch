@@ -18,6 +18,9 @@ namespace TPArch.Core.Sheets
         public const string Owner = "CHU_DAU_TU";
         public const string Address = "DIA_DIEM";
         public const string Project = "CONG_TRINH";
+        public const string Lead = "CHU_TRI";
+        public const string Checker = "KIEM_TRA";
+        public const string Phase = "GIAI_DOAN";
 
         public static string Prompt(string tag)
         {
@@ -27,7 +30,10 @@ namespace TPArch.Core.Sheets
                 case Scale: return "Tỷ lệ (theo khổ giấy của tool)";
                 case Date: return "Ngày";
                 case Company: return "Đơn vị thiết kế";
-                case Author: return "Người vẽ";
+                case Author: return "Thiết kế";
+                case Lead: return "Chủ trì";
+                case Checker: return "Kiểm tra";
+                case Phase: return "Giai đoạn";
                 case Name: return "Tên bản vẽ";
                 case Owner: return "Chủ đầu tư";
                 case Address: return "Địa điểm";
@@ -37,7 +43,7 @@ namespace TPArch.Core.Sheets
         }
 
         /// <summary>Thông tin dự án (chung mọi khung tên) — sửa ở tab Dự án.</summary>
-        public static readonly IReadOnlyList<string> ProjectWide = new[] { Company, Author, Owner, Address, Project };
+        public static readonly IReadOnlyList<string> ProjectWide = new[] { Company, Author, Owner, Address, Project, Lead, Checker, Phase };
     }
 
     /// <summary>Khung bản vẽ là block có tên + thuộc tính (ADR-0011, I7). Thuần — test <c>SheetObjectsTests</c>.</summary>

@@ -59,8 +59,7 @@ namespace TPArch.UI.QuickPanel
                         KeepOnScreen();
                     }
                 });
-            header.HorizontalAlignment = HorizontalAlignment.Left;
-            header.Margin = new Thickness(-2, 2, 0, 2);
+            header.Margin = new Thickness(0, 4, 0, 2);
             Children.Add(header);
             Children.Add(_body);
         }

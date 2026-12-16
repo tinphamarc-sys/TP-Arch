@@ -39,46 +39,42 @@
     </ResourceDictionary>
   </UserControl.Resources>
   <StackPanel>
-    <DockPanel>
-      <StackPanel DockPanel.Dock="Right" VerticalAlignment="Top">
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ReloadCommand}" ToolTip="Đọc lại" Focusable="False">
-          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
-        </Button>
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ImportCommand}" ToolTip="Nhập mẫu" Focusable="False">
-          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Import}" />
-        </Button>
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ExportCommand}" ToolTip="Xuất mẫu" Focusable="False">
-          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Export}" />
-        </Button>
-      </StackPanel>
-      <ListBox Style="{StaticResource Tpa.ListBox}" ItemsSource="{Binding Presets}" SelectedItem="{Binding ActivePreset}" MaxHeight="180"
-               ToolTip="Bấm một mẫu để dùng" Focusable="False">
-        <ListBox.ItemContainerStyle>
-          <Style TargetType="ListBoxItem" BasedOn="{StaticResource Tpa.ListItem}">
-            <Setter Property="Focusable" Value="False" />
-          </Style>
-        </ListBox.ItemContainerStyle>
-        <ListBox.ItemTemplate>
-          <DataTemplate>
-            <DockPanel>
-              <Button DockPanel.Dock="Right" Style="{StaticResource PresetRowButton}" ToolTip="Xóa mẫu" CommandParameter="{Binding}"
-                      Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
-              </Button>
-              <Button DockPanel.Dock="Right" Style="{StaticResource PresetRowButton}" ToolTip="Nhân bản" CommandParameter="{Binding}"
-                      Command="{Binding DataContext.DuplicateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Copy}" />
-              </Button>
-              <TextBlock DockPanel.Dock="Right" Text="{Binding RoomName}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center"
-                         Margin="6,0" MaxWidth="110" TextTrimming="CharacterEllipsis" />
-              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Tpa.Text}" />
-            </DockPanel>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-    </DockPanel>
+    <!-- Kiểu C (15/12): mỗi mẫu một thẻ hàng "Tên — phòng"; mẫu đang dùng có vạch cam bên trái; nhân bản / xóa ngay trên thẻ -->
+    <ListBox Style="{StaticResource Tpa.ListBox}" ItemsSource="{Binding Presets}" SelectedItem="{Binding ActivePreset}" MaxHeight="240"
+             ItemContainerStyle="{StaticResource Tpa.RowCard}" ToolTip="Bấm một mẫu để dùng" Focusable="False">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource PresetRowButton}" ToolTip="Xóa mẫu" CommandParameter="{Binding}"
+                    Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+            </Button>
+            <Button DockPanel.Dock="Right" Style="{StaticResource PresetRowButton}" ToolTip="Nhân bản" CommandParameter="{Binding}"
+                    Command="{Binding DataContext.DuplicateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Copy}" />
+            </Button>
+            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+              <Run Text="{Binding Label, Mode=OneWay}" Foreground="{DynamicResource Tpa.Text}" FontWeight="SemiBold" />
+              <Run Text=" — " Foreground="{DynamicResource Tpa.TextMuted}" />
+              <Run Text="{Binding RoomName, Mode=OneWay}" Foreground="{DynamicResource Tpa.TextMuted}" />
+            </TextBlock>
+          </DockPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
     <TextBlock Text="Chưa có mẫu" Style="{StaticResource EmptyNote}" Margin="2,4,2,0"
                ToolTip="Bấm ký hiệu hướng nhìn của một bộ → Thiết lập bộ → Lưu mẫu" />
     <TextBlock Text="{Binding Message}" Style="{StaticResource ErrorText}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+      <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ReloadCommand}" ToolTip="Đọc lại" Focusable="False">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
+      </Button>
+      <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ImportCommand}" ToolTip="Nhập mẫu" Focusable="False">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Import}" />
+      </Button>
+      <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ExportCommand}" ToolTip="Xuất mẫu" Focusable="False">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Export}" />
+      </Button>
+    </StackPanel>
   </StackPanel>
 </UserControl>
