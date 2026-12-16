@@ -112,7 +112,7 @@ namespace TPArch.Module.Project.Services
                 string key = DeployId + "|" + View;
                 (List<Segment2>, double, double)? frame = doc.ReadOnly(tr =>
                 {
-                    RoomDeploy? deploy = ViewReader.All(tr, db).RoomDeploys.Select(d => d.Deploy).FirstOrDefault(d => d.Id == DeployId);
+                    RoomDeploy? deploy = ViewReader.RoomDeploys(tr, db).Select(d => d.Deploy).FirstOrDefault(d => d.Id == DeployId);
                     DeployViewShift? shift = deploy?.ViewShifts.FirstOrDefault(v => v.Key == View);
                     if (deploy is null || shift is null)
                     {

@@ -39,7 +39,7 @@ namespace TPArch.Module.Project.Commands
                 List<SectionMismatch> found = db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
-                    return ViewReader.All(tr, db).RoomDeploys.SelectMany(d => renderer.FindSectionMismatches(d.Deploy)).ToList();
+                    return ViewReader.RoomDeploys(tr, db).SelectMany(d => renderer.FindSectionMismatches(d.Deploy)).ToList();
                 });
 
                 if (found.Count == 0)
@@ -103,7 +103,7 @@ namespace TPArch.Module.Project.Commands
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
                     renderer.RebuildSections.UnionWith(rebuild);
-                    foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys.Where(d => deployIds.Contains(d.Deploy.Id)))
+                    foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, db).Where(d => deployIds.Contains(d.Deploy.Id)))
                     {
                         renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(id, OpenMode.ForWrite), deploy);
                     }

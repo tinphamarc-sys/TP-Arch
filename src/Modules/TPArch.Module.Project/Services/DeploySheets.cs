@@ -38,7 +38,7 @@ namespace TPArch.Module.Project.Services
             var shared = new HashSet<long>();
             using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
             {
-                List<RoomDeploy> all = ViewReader.All(tr, db).RoomDeploys.Select(d => d.Deploy).ToList();
+                List<RoomDeploy> all = ViewReader.RoomDeploys(tr, db).Select(d => d.Deploy).ToList();
                 shared = new HashSet<long>(all.SelectMany(d => d.SheetLayout.Select(p => p.Handle).Where(h => h != 0).Distinct())
                     .GroupBy(h => h).Where(g => g.Count() > 1).Select(g => g.Key));
                 places = all.Where(d => deployIds is null || deployIds.Contains(d.Id))
@@ -223,7 +223,7 @@ namespace TPArch.Module.Project.Services
                 db.TryGetObjectId(new Handle(entityHandle), out ObjectId id) && !id.IsErased
                 && tr.GetObject(id, OpenMode.ForRead) is Curve curve
                 && DeployRepresentation.Read(curve) is DeployTag tag && tag.SourceKind == RoomDeployRules.BorderSourceKind
-                && ViewReader.All(tr, db).RoomDeploys.Any(d => d.Deploy.Id == tag.DeployId && d.Deploy.Handles.Contains(entityHandle)) // viền chép rời (xoay, lật…): không điều khiển hình gốc
+                && ViewReader.RoomDeploys(tr, db).Any(d => d.Deploy.Id == tag.DeployId && d.Deploy.Handles.Contains(entityHandle)) // viền chép rời (xoay, lật…): không điều khiển hình gốc
                     ? ViewId(tag.DeployId, tag.View ?? string.Empty)
                     : string.Empty);
         }
@@ -334,7 +334,7 @@ namespace TPArch.Module.Project.Services
             db.Run(tr =>
             {
                 var renderer = new ViewRenderer(tr, db, settings, project);
-                foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys.Where(d => d.Deploy.RoomId == room.Id))
+                foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, db).Where(d => d.Deploy.RoomId == room.Id))
                 {
                     if (renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(id, OpenMode.ForWrite), deploy))
                     {
@@ -501,7 +501,7 @@ namespace TPArch.Module.Project.Services
 
             return doc.ReadOnly(tr =>
             {
-                foreach ((ObjectId _, RoomDeploy deploy) in ViewReader.All(tr, doc.Database).RoomDeploys)
+                foreach ((ObjectId _, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, doc.Database))
                 {
                     if (deploy.SheetHandles.Contains(sheetHandle))
                     {
@@ -595,7 +595,7 @@ namespace TPArch.Module.Project.Services
         /// <summary>Bộ có khung <paramref name="sheetHandle"/> + hình của khung (rỗng = khung chung) + neo.</summary>
         private static (ObjectId AnchorId, (RoomDeploy Deploy, string Key) Item)? Find(Transaction tr, Database db, long sheetHandle)
         {
-            foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys)
+            foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, db))
             {
                 int at = deploy.SheetHandles.IndexOf(sheetHandle);
                 if (at >= 0)
@@ -633,7 +633,7 @@ namespace TPArch.Module.Project.Services
 
             string deployId = viewId.Substring(0, bar);
             string view = viewId.Substring(bar + 1);
-            foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys)
+            foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, db))
             {
                 if (deploy.Id == deployId && (view == PlanKey || deploy.Elevations.Any(e => e.Name == view)))
                 {

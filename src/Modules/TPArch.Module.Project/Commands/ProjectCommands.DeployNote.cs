@@ -53,7 +53,7 @@ namespace TPArch.Module.Project.Commands
                 ObjectId selected = db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
-                    (ObjectId Id, RoomDeploy Deploy) target = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Id.Handle.Value == last.Anchor);
+                    (ObjectId Id, RoomDeploy Deploy) target = ViewReader.RoomDeploys(tr, db).FirstOrDefault(d => d.Id.Handle.Value == last.Anchor);
                     if (target.Deploy is null)
                     {
                         return ObjectId.Null;
@@ -152,7 +152,7 @@ namespace TPArch.Module.Project.Commands
 
             Room? room = db.Run(tr =>
             {
-                (ObjectId Id, RoomDeploy Deploy) target = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Id.Handle.Value == patch.Anchor);
+                (ObjectId Id, RoomDeploy Deploy) target = ViewReader.RoomDeploys(tr, db).FirstOrDefault(d => d.Id.Handle.Value == patch.Anchor);
                 return target.Deploy is null ? null : new ViewRenderer(tr, db, settings, project).ReadRoom(target.Deploy.RoomId);
             });
             if (room is null)

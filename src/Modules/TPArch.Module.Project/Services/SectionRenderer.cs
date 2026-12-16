@@ -569,7 +569,8 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Khối đứng của mọi tường / cột / dầm / sàn cấp ngoài cùng trong Model (mỗi cấu kiện một nhóm, toạ độ thật).</summary>
-        private IEnumerable<List<SectionSolid>> ReadSolids() => ReadSolidGroups().Select(g => g.Solids);
+        private IEnumerable<List<SectionSolid>> ReadSolids() =>
+            (_model is null ? ReadSolidGroups() : _solidGroups ??= ReadSolidGroups()).Select(g => g.Solids); // đang nhớ mô hình (B2): đọc cấu kiện một lần cho mọi bộ
 
         /// <summary>Như <see cref="ReadSolids"/>, kèm tầng của cấu kiện (rỗng = tự do — V1).</summary>
         private List<(List<SectionSolid> Solids, string LevelId)> ReadSolidGroups()

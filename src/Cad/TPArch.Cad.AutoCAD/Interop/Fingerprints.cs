@@ -273,6 +273,11 @@ namespace TPArch.Cad.AutoCAD.Interop
         public static string EffectiveName(Transaction tr, BlockReference reference)
         {
             ObjectId id = reference.IsDynamicBlock ? reference.DynamicBlockTableRecord : reference.BlockTableRecord;
+            if (id.IsNull || id.IsErased)
+            {
+                return string.Empty; // Table mới chưa dựng block / block vừa xóa (16/12) — không ném eNullObjectId / eWasErased
+            }
+
             return tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord record ? record.Name : reference.Name;
         }
 

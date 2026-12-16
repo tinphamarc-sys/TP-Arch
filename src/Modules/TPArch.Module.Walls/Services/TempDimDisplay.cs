@@ -131,7 +131,7 @@ namespace TPArch.Module.Walls.Services
             {
                 index++;
                 Vector2 along = dim.To - dim.From;
-                if (along.Length < 1e-6)
+                if (!(along.Length >= TPArch.Core.Geometry.Tolerance.Length)) // = ngưỡng của Normalized (1e-6 cũ lọt dim 1e-6..1e-4 → lỗi khi chọn tường có cửa sát mép, log 10/12); NaN cũng bỏ
                 {
                     continue;
                 }

@@ -33,7 +33,7 @@ namespace TPArch.Module.Project.Services
                 List<(ObjectId Id, RoomDeploy Deploy, List<Vector2> Area, double Margin, string Level)> todo = db.Run(tr =>
                 {
                     var list = new List<(ObjectId, RoomDeploy, List<Vector2>, double, string)>();
-                    List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.All(tr, db).RoomDeploys.Where(d => !d.Deploy.AutoBeams).ToList();
+                    List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.RoomDeploys(tr, db).Where(d => !d.Deploy.AutoBeams).ToList();
                     if (deploys.Count == 0)
                     {
                         return list;

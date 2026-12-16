@@ -47,7 +47,7 @@ namespace TPArch.Cad.AutoCAD
         /// <summary>Đọc từ Extension Dictionary dưới khóa <paramref name="key"/>; null nếu không có.</summary>
         public static DataEnvelope? ReadKey(Transaction tr, DBObject owner, string key)
         {
-            if (owner.ExtensionDictionary.IsNull)
+            if (owner.ExtensionDictionary.IsNull || owner.ExtensionDictionary.IsErased) // đối tượng vừa xóa (mở openErased) / từ điển vừa xóa: không đọc được — eWasErased trong bộ theo dõi sau lệnh (log 16/12)
             {
                 return null;
             }
@@ -202,7 +202,8 @@ namespace TPArch.Cad.AutoCAD
                 return null;
             }
 
-            if (!(tr.GetObject(dictionary.GetAt(key), OpenMode.ForRead) is Xrecord record))
+            ObjectId recordId = dictionary.GetAt(key);
+            if (recordId.IsErased || !(tr.GetObject(recordId, OpenMode.ForRead) is Xrecord record))
             {
                 return null;
             }
