@@ -261,9 +261,15 @@ namespace TPArch.Core.Project
                 return null;
             }
 
+            // Mép ô cách đầu tường ≤ 4 mm (bắt điểm lệch) → khít đầu tường (16/12, spec deploy-precision mục 3).
+            bool atStart = lo <= Tolerance.Draft, atEnd = frame.Total - hi <= Tolerance.Draft;
+            lo = atStart ? 0 : lo;
+            hi = atEnd ? frame.Total : hi;
             double width = DoorSamples.RoundWidth(hi - lo);
-            // Bề rộng làm tròn có thể nhô quá đầu tường vài phần mm (cửa sổ sát đầu tường kéo tới — thử AutoCAD 02/12, lượt 5) → dịch ô vào trong tường.
-            double center = Math.Min(Math.Max((lo + hi) / 2, width / 2), frame.Total - (width / 2));
+            // Bề rộng làm tròn có thể nhô quá đầu tường vài phần mm (cửa sổ sát đầu tường kéo tới — thử AutoCAD 02/12, lượt 5) → dịch ô vào trong tường; mép khít đầu tường giữ khít.
+            double center = atStart && !atEnd ? width / 2
+                : atEnd && !atStart ? frame.Total - (width / 2)
+                : Math.Min(Math.Max((lo + hi) / 2, width / 2), frame.Total - (width / 2));
             int segment = s0;
             bool hingeAtStart = plan.X.Dot(frame.Direction(segment)) >= 0;
             bool toLeft = plan.Y.Dot(frame.Normal(segment)) >= 0;

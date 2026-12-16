@@ -407,7 +407,7 @@ namespace TPArch.Core.Project
                 for (int j = 0; j < items.Count; j++)
                 {
                     double depth = items[j].Profile is { } profile ? DepthIn(profile, item.S0, item.S1) : items[j].Depth;
-                    if (j != i && depth <= item.Depth + Tol)
+                    if (j != i && depth <= item.Depth + Tolerance.Draft) // mặt lệch ≤ 4 mm (bắt điểm không chuẩn) = cùng mặt → liền mạch (16/12)
                     {
                         cover.Add(Grow(items[j].Rect, Tol));
                     }
@@ -555,47 +555,63 @@ namespace TPArch.Core.Project
                 .ToList();
         }
 
-        /// <summary>Gộp các đoạn ngang / đứng cùng hàng chồng hoặc nối nhau (hở ≤ 2 × dung sai).</summary>
+        /// <summary>
+        /// Gộp các đoạn ngang / đứng cùng hàng chồng hoặc nối nhau (hở ≤ 2 × dung sai). Cùng hàng = lệch ngang ≤ <see cref="Tolerance.Draft"/> (4 mm — 16/12: mặt bằng thật bắt điểm
+        /// lệch vài mm → hai nét thấy song song sát nhau là MỘT nét); nét gộp nằm đúng hàng của đoạn dài nhất (không dời nét chuẩn theo nét lệch).
+        /// </summary>
         public static List<Segment2> Merge(IEnumerable<Segment2> segments)
         {
             var result = new List<Segment2>();
-            var groups = segments
+            var parts = segments
                 .Where(s => s.Length >= Tol)
                 .Select(s =>
                 {
                     bool horizontal = Math.Abs(s.Start.Y - s.End.Y) <= Math.Abs(s.Start.X - s.End.X);
-                    double key = horizontal ? s.Start.Y : s.Start.X;
+                    double key = horizontal ? (s.Start.Y + s.End.Y) / 2 : (s.Start.X + s.End.X) / 2;
                     double lo = horizontal ? Math.Min(s.Start.X, s.End.X) : Math.Min(s.Start.Y, s.End.Y);
                     double hi = horizontal ? Math.Max(s.Start.X, s.End.X) : Math.Max(s.Start.Y, s.End.Y);
-                    return (Horizontal: horizontal, Key: Math.Round(key / Tol) * Tol, Lo: lo, Hi: hi);
-                })
-                .GroupBy(s => (s.Horizontal, s.Key));
-            foreach (var group in groups)
+                    return (Horizontal: horizontal, Key: key, Lo: lo, Hi: hi);
+                });
+            foreach (var direction in parts.GroupBy(p => p.Horizontal))
             {
-                double? lo = null;
-                double hi = 0;
-                foreach (var part in group.OrderBy(x => x.Lo))
+                // Cụm hàng: các khóa cách khóa đầu cụm ≤ 4 mm (không nối dây chuyền).
+                var rows = new List<List<(bool Horizontal, double Key, double Lo, double Hi)>>();
+                foreach (var part in direction.OrderBy(p => p.Key))
                 {
-                    if (lo is null)
+                    if (rows.Count == 0 || part.Key - rows[rows.Count - 1][0].Key > Tolerance.Draft)
                     {
-                        lo = part.Lo;
-                        hi = part.Hi;
+                        rows.Add(new List<(bool, double, double, double)>());
                     }
-                    else if (part.Lo <= hi + (2 * Tol))
-                    {
-                        hi = Math.Max(hi, part.Hi);
-                    }
-                    else
-                    {
-                        result.Add(Make(group.Key.Horizontal, group.Key.Key, lo.Value, hi));
-                        lo = part.Lo;
-                        hi = part.Hi;
-                    }
+
+                    rows[rows.Count - 1].Add(part);
                 }
 
-                if (lo != null)
+                foreach (var row in rows)
                 {
-                    result.Add(Make(group.Key.Horizontal, group.Key.Key, lo.Value, hi));
+                    var run = new List<(bool Horizontal, double Key, double Lo, double Hi)>();
+                    double hi = 0;
+                    void Flush()
+                    {
+                        if (run.Count > 0)
+                        {
+                            var longest = run.OrderByDescending(p => p.Hi - p.Lo).First();
+                            result.Add(Make(direction.Key, longest.Key, run.Min(p => p.Lo), run.Max(p => p.Hi)));
+                            run.Clear();
+                        }
+                    }
+
+                    foreach (var part in row.OrderBy(x => x.Lo))
+                    {
+                        if (run.Count > 0 && part.Lo > hi + (2 * Tol))
+                        {
+                            Flush();
+                        }
+
+                        hi = run.Count == 0 ? part.Hi : Math.Max(hi, part.Hi);
+                        run.Add(part);
+                    }
+
+                    Flush();
                 }
             }
 

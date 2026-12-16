@@ -1039,6 +1039,16 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1798 | Theme Tối, palette cạnh nền AutoCAD | Nền palette xám hơi lạnh, không còn cảm giác ám nâu; ô icon trên nút cam nhạt hơn; chữ, chữ mờ vẫn đọc rõ |
 | 1799 | Tab Vẽ, Trục & Cos, Xuất bản, ⚙ Tiêu chuẩn; mini panel có ▸ Nâng cao | Tên nhóm (TƯỜNG, CỬA, CHUẨN HÓA, LAYER…) chữ trắng (theme Sáng: chữ đậm màu tối), vạch + ▾ như cũ; nút / icon vẫn cam |
 | 1798 | Theme Tối, palette cạnh nền AutoCAD | Nền palette xám hơi lạnh, không còn cảm giác ám nâu; ô icon trên nút cam nhạt hơn; chữ, chữ mờ vẫn đọc rõ |
+| 1813 | Bản vẽ có bộ triển khai phòng vẽ từ bản cũ (như T3): bấm ⟳ cập nhật bộ (hoặc dời neo 1 mm rồi đồng bộ) | Thông báo một lần "bỏ N nét sửa tay cũ (… Ctrl+Z để lấy lại)"; mặt cắt không còn nét thấy / dim cũ lệch chồng nét mới; ⟳ lần hai không báo gì thêm |
+| 1814 | Mặt cắt có hàng dim người dùng tự tách (kéo grip dim tool + chép ra, vd. 5546 → 2700 · 600 · 1500 · 300 · 446,6): ⟳ | Hàng dim tách tay giữ nguyên, tool KHÔNG vẽ thêm dim 5546 đè lên; dim tổng / hàng khác vẫn đủ |
+| 1815 | Kéo grip một dim tool trên mặt cắt nối sang hết dim bên cạnh (gộp hai đoạn), rồi ⟳ (hoặc đổi mô hình để bộ vẽ lại) | Dim bên cạnh KHÔNG hiện lại; dim đã kéo giữ đúng chỗ |
+| 1816 | Xóa một dim (hoặc nét thấy) tool vẽ trên mặt cắt, ⟳ hai lần; lưu, đóng, mở lại, ⟳ | Thứ đã xóa không hiện lại; "Vẽ lại cả nét sửa tay" trên panel → hiện lại |
+| 1817 | COPY một dim tool ra chỗ khác trong hình (có thể kéo grip thêm), ⟳; rồi COPY một dim dán trùng khít chỗ cũ (điểm gốc = điểm đích), ⟳ | Bản chép ra chỗ khác giữ nguyên (là dim của người dùng, tool không vẽ dim đè lên nó); bản dán trùng khít bị tự dọn (không còn hai dim chồng) |
+| 1818 | Mặt cắt có cửa đi trên tường 200, mẫu mặt cắt cửa quét sâu 200,3 (hoặc 99,5 trên tường 100) | Khung / cánh cửa trên mặt cắt khít đúng bề dày tường, không lòi / hụt vài mm |
+| 1819 | Mặt cắt qua tường đối tác vẽ lệch (hai nét cách nhau ≤ 4 mm, nét thấy song song gần nhau) | Chỉ còn MỘT nét, không có dim lẻ 1–4 mm, không có nét thấy kép |
+| 1820 | Chuẩn hóa xref: bấm bước Tường trên mặt bằng có tường dày 98 / 197 / 113 | Tường ra 100 / 200 / 110; tường nối tiếp tường khác giữ mặt thẳng hàng (mặt chung không lệch); tường vùng tự do (hình chữ T, khấc) giữ hình |
+| 1821 | File xref ĐÃ chuẩn hóa từ bản cũ còn tường dày lẻ / cửa lệch đầu tường 1–4 mm: bấm lại bước Tường, Enter dùng layer cũ, T Enter | Dòng lệnh hỏi "Chuẩn hóa lại: N tường dày lẻ (… → …), cửa lệch trên M tường [Vẽ/Hủy]" → Enter: tường tròn số, cửa khít đầu tường, góc nối lại; bấm lại lần nữa → không hỏi gì; Ctrl+Z một lần lùi hết |
+| 1822 | Cửa xref chèn cách đầu tường 3 mm (bắt điểm lệch) → bước Cửa | Ô cửa khít đầu tường, rộng 800 / 900 tròn (không 803 / 897) |
 | 913 | Ctrl+Z một lần sau khi đổi | Mặt cắt + khung về như trước |
 | 914 | Bấm đúp tên mặt cắt, sửa TY_LE thành TL 1:75 | Chữ / dim / bóng trục của mặt cắt vẽ lại theo 1:75 |
 | 915 | Tạo trích đoạn 1:25 trên mặt bằng tầng 1:50 | Hình phóng ×2; chữ tên, bóng trục, tag phòng trong trích đoạn cỡ NHƯ mặt bằng (không to gấp đôi); dim trục là dim AutoCAD thật kiểu M-Dim_1.50, số = kích thước thật |

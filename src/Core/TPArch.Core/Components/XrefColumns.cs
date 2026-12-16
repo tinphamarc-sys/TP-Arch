@@ -216,7 +216,7 @@ namespace TPArch.Core.Components
             return angle;
         }
 
-        /// <summary>Tiết diện: lệch bội 5 ≤ 0,75 mm → bội 5; còn lại tròn 1 mm (không còn phần thập phân).</summary>
+        /// <summary>Tiết diện: số tròn theo <see cref="LineSnap.Round"/> (bội 10 / bội 5, lệch ≤ 4 mm — 16/12); còn lại tròn 1 mm (không còn phần thập phân).</summary>
         private static double Size(double value)
         {
             double rounded = LineSnap.Round(value);

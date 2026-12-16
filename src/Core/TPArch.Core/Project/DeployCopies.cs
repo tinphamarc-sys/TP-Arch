@@ -57,6 +57,7 @@ namespace TPArch.Core.Project
             copy.SheetKeys.Clear();
             copy.SheetLayout.Clear();
             copy.Handles.Clear();
+            copy.ItemKeys.Clear(); // sổ handle → khóa trỏ đối tượng của bộ gốc (khóa đã xóa giữ: món người dùng bỏ ở bản gốc bản chép cũng bỏ)
             Shift(copy, delta);
             copy.ViewShifts.RemoveAll(v => v.Key != RoomDeploy.OthersKey && !copy.Draws(v.Key));
             return copy;
@@ -87,6 +88,7 @@ namespace TPArch.Core.Project
             }
 
             deploy.Handles = (handles ?? Enumerable.Empty<long>()).Where(h => h != 0).Distinct().ToList();
+            deploy.ItemKeys.Clear(); // handle cũ của chỗ chép không còn đúng
 
             sheets ??= new Dictionary<long, long>();
             deploy.SheetHandle = sheets.TryGetValue(deploy.SheetHandle, out long single) ? single : 0;

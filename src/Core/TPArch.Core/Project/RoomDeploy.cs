@@ -384,6 +384,19 @@ namespace TPArch.Core.Project
         [DataMember(Name = "anchorHidden", Order = 38, EmitDefaultValue = false)]
         public bool AnchorHidden { get; set; }
 
+        /// <summary>
+        /// Sổ "handle → khóa" của các món có mã theo nội dung (16/12, <see cref="DeployItemKeys"/>, dạng <c>hex=khóa</c>): người dùng xóa món → lần vẽ sau vẫn biết khóa của nó (đối
+        /// tượng đã mất sau lưu / mở). Thêm trường có mặc định → không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "itemKeys", Order = 39, EmitDefaultValue = false)]
+        public List<string> ItemKeys { get; set; } = null!;
+
+        /// <summary>
+        /// Khóa món người dùng đã XÓA (spec deploy-precision P5-D): vẽ lại không vẽ món đó tới khi nguồn đổi (khóa khác); "Vẽ lại cả nét sửa tay" xóa sổ này.
+        /// </summary>
+        [DataMember(Name = "removedKeys", Order = 40, EmitDefaultValue = false)]
+        public List<string> RemovedKeys { get; set; } = null!;
+
         /// <summary>Bộ của cụm hình chép (không phải bộ lúc triển khai).</summary>
         public bool IsCopy => Views.Count > 0;
 
@@ -532,6 +545,8 @@ namespace TPArch.Core.Project
             copy.HiddenParts = HiddenParts.ToList();
             copy.DetailScales = DetailScales.Select(v => v.Clone()).ToList();
             copy.Views = Views.ToList();
+            copy.ItemKeys = ItemKeys.ToList();
+            copy.RemovedKeys = RemovedKeys.ToList();
             return copy;
         }
 
@@ -564,6 +579,8 @@ namespace TPArch.Core.Project
             HiddenParts = (HiddenParts ?? new List<string>()).Where(k => !string.IsNullOrEmpty(k)).Distinct().ToList();
             DetailScales = (DetailScales ?? new List<DeployViewSheet>()).Where(v => v != null && !string.IsNullOrEmpty(v.Key) && v.Scale > 0).ToList();
             Views = (Views ?? new List<string>()).Where(v => !string.IsNullOrEmpty(v)).ToList();
+            ItemKeys = (ItemKeys ?? new List<string>()).Where(k => !string.IsNullOrEmpty(k)).ToList();
+            RemovedKeys = (RemovedKeys ?? new List<string>()).Where(k => !string.IsNullOrEmpty(k)).Distinct().ToList();
             if (!(Scale > 0))
             {
                 Scale = DefaultScale;
@@ -604,6 +621,8 @@ namespace TPArch.Core.Project
             HiddenParts = new List<string>();
             DetailScales = new List<DeployViewSheet>();
             Views = new List<string>();
+            ItemKeys = new List<string>();
+            RemovedKeys = new List<string>();
         }
     }
 

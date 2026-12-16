@@ -21,19 +21,22 @@ namespace TPArch.Core.Project
 
         private static readonly ConcurrentDictionary<Type, MemberInfo[]> Members = new ConcurrentDictionary<Type, MemberInfo[]>();
 
-        public static string Of(params object?[] parts)
+        public static string Of(params object?[] parts) => Rounded(4, parts);
+
+        /// <summary>Như <see cref="Of"/> nhưng số làm tròn <paramref name="digits"/> chữ số thập phân (mã cố định của món — <see cref="DeployItemKeys"/>: lệch vụn không đổi mã).</summary>
+        public static string Rounded(int digits, params object?[] parts)
         {
             var sb = new StringBuilder();
             foreach (object? part in parts ?? new object?[0])
             {
-                Describe(sb, part, 0);
+                Describe(sb, part, 0, digits);
                 sb.Append('|');
             }
 
             return DeployFingerprint.Hash(sb.ToString()) + "-" + sb.Length.ToString("x", CultureInfo.InvariantCulture);
         }
 
-        private static void Describe(StringBuilder sb, object? value, int depth)
+        private static void Describe(StringBuilder sb, object? value, int depth, int digits)
         {
             switch (value)
             {
@@ -44,7 +47,7 @@ namespace TPArch.Core.Project
                     sb.Append(text.Length).Append(':').Append(text);
                     return;
                 case double number:
-                    sb.Append((Math.Round(number, 4) + 0.0).ToString("R", CultureInfo.InvariantCulture));
+                    sb.Append((Math.Round(number, digits) + 0.0).ToString("R", CultureInfo.InvariantCulture));
                     return;
                 case float single:
                     sb.Append(single.ToString("R", CultureInfo.InvariantCulture));
@@ -59,14 +62,14 @@ namespace TPArch.Core.Project
                     sb.Append(flag ? '1' : '0');
                     return;
                 case Vector2 point: // toạ độ — bỏ các thuộc tính tính ra (độ dài, góc)
-                    Describe(sb, point.X, depth);
+                    Describe(sb, point.X, depth, digits);
                     sb.Append(';');
-                    Describe(sb, point.Y, depth);
+                    Describe(sb, point.Y, depth, digits);
                     return;
                 case Segment2 segment:
-                    Describe(sb, segment.Start, depth);
+                    Describe(sb, segment.Start, depth, digits);
                     sb.Append('>');
-                    Describe(sb, segment.End, depth);
+                    Describe(sb, segment.End, depth, digits);
                     return;
             }
 
@@ -80,7 +83,7 @@ namespace TPArch.Core.Project
                 sb.Append('[');
                 foreach (object? item in sequence)
                 {
-                    Describe(sb, item, depth + 1);
+                    Describe(sb, item, depth + 1, digits);
                     sb.Append(',');
                 }
 
@@ -103,7 +106,7 @@ namespace TPArch.Core.Project
                     held = null; // thuộc tính tính ra không tính được cho dữ liệu này (vd. hướng của đoạn dài 0)
                 }
 
-                Describe(sb, held, depth + 1);
+                Describe(sb, held, depth + 1, digits);
                 sb.Append(';');
             }
 

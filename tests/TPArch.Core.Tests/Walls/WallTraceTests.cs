@@ -19,17 +19,17 @@ namespace TPArch.Core.Tests.Walls
             new List<Segment2> { S(x0, y0, x1, y0), S(x1, y0, x1, y1), S(x1, y1, x0, y1), S(x0, y1, x0, y0) };
 
         [Fact]
-        public void Two_Parallel_Lines_Make_One_Wall_On_The_Centre_With_The_Exact_Odd_Thickness()
+        public void Two_Parallel_Lines_Make_One_Wall_On_The_Centre_With_A_Rounded_Thickness()
         {
             WallTraceResult result = WallTrace.Trace(new[] { S(0, 0, 3000, 0), S(0, 113, 3000, 113) });
 
             TracedWall wall = Assert.Single(result.Walls);
-            Assert.Equal(113, wall.Thickness, 3); // số lẻ nguyên mm giữ (câu 5)
+            Assert.Equal(110, wall.Thickness, 3); // số tròn (16/12, spec deploy-precision P2: bội 10 lệch ≤ 3); hai mặt dài như nhau → giữ tim (P3)
             Assert.Equal(56.5, wall.Start.Y, 3);
             Assert.Equal(3000, wall.Length, 3);
 
-            // Phần thập phân thì không (người dùng 02/12: "làm tròn về hàng đơn vị") — 113,4 → 113.
-            Assert.Equal(113, Assert.Single(WallTrace.Trace(new[] { S(0, 0, 3000, 0), S(0, 113.4, 3000, 113.4) }).Walls).Thickness, 3);
+            // 98,6 → 100 (bắt điểm lệch).
+            Assert.Equal(100, Assert.Single(WallTrace.Trace(new[] { S(0, 0, 3000, 0), S(0, 98.6, 3000, 98.6) }).Walls).Thickness, 3);
         }
 
         [Fact]
@@ -335,7 +335,7 @@ namespace TPArch.Core.Tests.Walls
 
             TracedWall wall = Assert.Single(result.Walls);
             Assert.Equal(200, wall.Thickness, 6);
-            Assert.False(WallTrace.Covered(result.Walls, faces[1]));
+            Assert.True(WallTrace.Covered(result.Walls, faces[1])); // 16/12: lệch ≤ 4 mm = trùng (Tolerance.Draft)
             Assert.True(WallTrace.Covered(result.Walls, result.Snapped(faces[1])));
         }
 

@@ -68,6 +68,18 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Door_Three_Millimetres_From_The_Wall_End_Snaps_Flush()
+        {
+            // Đối tác bắt điểm lệch: tường bắt đầu ở x 997, cửa ở 1000..1800 → ô khít đầu tường, rộng 800 (16/12, spec deploy-precision mục 3).
+            var walls = new List<Wall> { Straight(997, 50, 5000, 50, 100) };
+
+            XrefDoorPlacement placed = XrefDoors.Locate(walls, D1Plan(p => p + new Vector2(1000, 0)))!;
+
+            Assert.Equal(800, placed.Width, 3);
+            Assert.Equal(400, placed.Station, 3);
+        }
+
+        [Fact]
         public void Reversed_Wall_Flips_Hinge_And_Swing_But_Not_The_Place()
         {
             var walls = new List<Wall> { Straight(5000, 50, 0, 50, 100) };
