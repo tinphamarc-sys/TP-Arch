@@ -103,6 +103,7 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             EnvelopeStore.Write(tr, table, data ?? throw new ArgumentNullException(nameof(data)));
             Fill(tr, db, table, spec);
+            table.RecomputeTableBlock(true); // bảng mới chưa có block hình (BlockTableRecord rỗng) tới lúc vẽ màn hình → vân tay đọc tên block ném eNullObjectId: bảng thống kê không tạo được trên bản vẽ mới (16/12)
             Fingerprints.Stamp(tr, table, NewBimId(), kind);
             return id;
         }

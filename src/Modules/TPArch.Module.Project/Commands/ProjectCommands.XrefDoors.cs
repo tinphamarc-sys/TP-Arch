@@ -209,7 +209,7 @@ namespace TPArch.Module.Project.Commands
             db.Run(tr =>
             {
                 var renderer = new ViewRenderer(tr, db, settings, project);
-                foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys)
+                foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, db))
                 {
                     var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                     if (!renderer.NeedsDeployUpdate(reference, deploy))

@@ -269,6 +269,7 @@ namespace TPArch.Core.Palette
             ["TPA_GROUP_SAVE"] = Header + " (thanh Đang sửa block tầng) / ribbon",
             ["TPA_PALETTE"] = Typed,
             ["TPA_DIAG"] = Typed,
+            ["TPA_PERF"] = Typed + " (đo tốc độ bộ triển khai — gửi kèm log khi thấy chậm)",
 
             ["TPA_WALL_QUICKEDIT"] = Panel + " tường",
 

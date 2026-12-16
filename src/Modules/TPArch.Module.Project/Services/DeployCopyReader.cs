@@ -74,7 +74,7 @@ namespace TPArch.Module.Project.Services
                 return new List<ObjectId>();
             }
 
-            List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.All(tr, db).RoomDeploys;
+            List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.RoomDeploys(tr, db);
             var pasted = new HashSet<string>(deploys.Where(d => anchors.Contains(d.Id)).Select(d => d.Deploy.Id), StringComparer.Ordinal);
             Dictionary<string, HashSet<long>> owned = deploys.ToDictionary(d => d.Deploy.Id, d => new HashSet<long>(d.Deploy.Handles), StringComparer.Ordinal);
             return deploys.Where(d => anchors.Contains(d.Id)).Select(d => d.Id)
@@ -93,7 +93,7 @@ namespace TPArch.Module.Project.Services
             var batch = new HashSet<ObjectId>(appended.Where(id => !id.IsNull && !id.IsErased));
             PastedSets = 0;
             var taken = new HashSet<ObjectId>();
-            foreach ((ObjectId anchorId, RoomDeploy pasted) in ViewReader.All(_tr, _db).RoomDeploys.Where(d => batch.Contains(d.Id)).ToList())
+            foreach ((ObjectId anchorId, RoomDeploy pasted) in ViewReader.RoomDeploys(_tr, _db).Where(d => batch.Contains(d.Id)).ToList())
             {
                 PastedSets += AdoptPasted(anchorId, pasted, batch, taken) ? 1 : 0;
             }

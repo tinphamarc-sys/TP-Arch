@@ -33,9 +33,30 @@ namespace TPArch.Cad.AutoCAD
 
         public void Clear()
         {
+            if (_items.Count == 0)
+            {
+                return; // không có gì để xóa: khỏi lấy TransientManager (lúc đóng AutoCAD nó ném InvalidOperationException — log 110 lần, 16/12)
+            }
+
+            TransientManager manager;
             try
             {
-                TransientManager manager = TransientManager.CurrentTransientManager;
+                manager = TransientManager.CurrentTransientManager;
+            }
+            catch (InvalidOperationException)
+            {
+                // AutoCAD đang đóng: không còn màn hình để xóa hình tạm — chỉ giải phóng entity.
+                foreach (Entity entity in _items)
+                {
+                    entity.Dispose();
+                }
+
+                _items.Clear();
+                return;
+            }
+
+            try
+            {
                 foreach (Entity entity in _items)
                 {
                     try

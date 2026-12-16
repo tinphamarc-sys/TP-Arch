@@ -6,6 +6,9 @@
 
 ## Chưa phát hành
 
+- Nhanh hơn trên bản vẽ có nhiều bộ triển khai phòng: sau mỗi lệnh, bấm ⟳, bấm ký hiệu, Áp trần — tool không còn đọc lại cả bản vẽ cho từng bộ (file 12 bộ: bước xét từ ~1 giây còn ~0,2 giây).
+- Sửa lỗi: bảng thống kê tường / cửa / phòng không tạo được trên bản vẽ mới; "Tường từ nét đối tác" lỗi cả lệnh khi hatch tường chồng lệch; lỗi ghi log khi đóng AutoCAD, khi chọn tường có cửa sát mép, khi xóa đối tượng cạnh bộ triển khai.
+- Lệnh mới `TPA_PERF` (gõ tay): đo tốc độ bộ triển khai trên bản vẽ đang mở — gửi kèm file log khi thấy chậm.
 - Mini panel tường rộng hơn: đủ chữ "Mép trái · Tim · Mép phải", ô kiểu, số cao; đầu panel ghi "Tường" + mã kiểu · chiều dài. Số trong ô nhập của mọi mini panel không còn bị cắt mép dưới.
 
 ## 0.4.6 — 2026-12-16

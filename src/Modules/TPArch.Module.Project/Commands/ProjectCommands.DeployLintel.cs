@@ -63,7 +63,7 @@ namespace TPArch.Module.Project.Commands
 
                     EnvelopeStore.WriteNamed(tr, db, LintelStorage.Key, LintelStorage.Serializer.Wrap(lintel));
                     var renderer = new ViewRenderer(tr, db, settings, project);
-                    foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys)
+                    foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, db))
                     {
                         if (renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(id, OpenMode.ForWrite), deploy))
                         {

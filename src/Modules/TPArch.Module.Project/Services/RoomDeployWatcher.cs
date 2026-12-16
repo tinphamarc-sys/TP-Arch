@@ -553,7 +553,7 @@ namespace TPArch.Module.Project.Services
             bool found = doc.ReadOnly(tr =>
             {
                 var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
-                if (ViewReader.All(tr, db).RoomDeploys.Count == 0)
+                if (ViewReader.RoomDeploys(tr, db).Count == 0)
                 {
                     return false;
                 }
@@ -853,7 +853,7 @@ namespace TPArch.Module.Project.Services
                     return (null, new List<long>()); // không chọn ký hiệu nào: khỏi quét bản vẽ (Esc / bỏ chọn — lúc rảnh)
                 }
 
-                List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.All(tr, db).RoomDeploys.Where(d => deployIds.Contains(d.Deploy.Id)).ToList();
+                List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.RoomDeploys(tr, db).Where(d => deployIds.Contains(d.Deploy.Id)).ToList();
                 if (deploys.Count == 0)
                 {
                     return (null, new List<long>());
@@ -969,7 +969,7 @@ namespace TPArch.Module.Project.Services
 
                 string noteId = parts[2];
                 string textKey = string.Join("/", parts.Take(3)) + "/T";
-                (ObjectId Id, RoomDeploy Deploy) found = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Deploy.Id == tag.DeployId);
+                (ObjectId Id, RoomDeploy Deploy) found = ViewReader.RoomDeploys(tr, db).FirstOrDefault(d => d.Deploy.Id == tag.DeployId);
                 if (found.Deploy is null)
                 {
                     return (null, 0L);
@@ -1044,7 +1044,7 @@ namespace TPArch.Module.Project.Services
                     return ((DeployLevelInfo?)null, 0L);
                 }
 
-                (ObjectId Id, RoomDeploy Deploy) found = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Deploy.Id == tag.DeployId);
+                (ObjectId Id, RoomDeploy Deploy) found = ViewReader.RoomDeploys(tr, db).FirstOrDefault(d => d.Deploy.Id == tag.DeployId);
                 if (found.Deploy is null)
                 {
                     return (null, 0L);
@@ -1097,13 +1097,15 @@ namespace TPArch.Module.Project.Services
             Dictionary<string, bool>? limit = null;
             bool needed = doc.ReadOnly(tr =>
             {
-                List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.All(tr, db).RoomDeploys;
+                List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.RoomDeploys(tr, db);
                 if (deploys.Count == 0)
                 {
                     return false;
                 }
 
                 var renderer = new ViewRenderer(tr, db, settings, project);
+
+                renderer.CacheModel(); // một lần đọc mô hình cho mọi bộ (16/12, B2)
                 if (touched != null && DeploysOf(tr, touched, deploys.ToDictionary(d => d.Id, d => d.Deploy.Id)) is (HashSet<string> sets, HashSet<string> rooms))
                 {
                     limit = new Dictionary<string, bool>(StringComparer.Ordinal);
@@ -1152,6 +1154,13 @@ namespace TPArch.Module.Project.Services
                 else if (anchors.TryGetValue(id, out string? anchorOf))
                 {
                     sets.Add(anchorOf);
+                }
+                else if (entity.IsErased)
+                {
+                    if (entity is BlockReference)
+                    {
+                        return null; // block vừa xóa (tường, cửa, tag phòng…): từ điển dữ liệu đã xóa theo, không đọc được (eWasErased — log 16/12) → coi như mô hình đổi
+                    }
                 }
                 else if (entity is BlockReference && EnvelopeStore.Read(tr, entity) is DataEnvelope envelope && RoomStorage.IsRoom(envelope))
                 {

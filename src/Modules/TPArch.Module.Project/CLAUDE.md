@@ -269,3 +269,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   Mini panel `Services/DimRegionPanelHost` + `Views/DimSetQuickPanel` → `TPA_DIM_SET_EDIT`. Thành viên của bộ = handle nét TIM tường (không phải nét bao — nét bao bị vẽ lại),
   cột, nét CAD, bản chèn block nhóm + tường / cột bên trong (Mở / Trả block không mất dim). Loại đối tượng tool MỚI đo được → thêm vào `DimMembers` + `AddDimSource`; vân tay dim
   (`DimState`) đổi cách tính = mọi dim cũ thành "sửa tay" → đừng đổi khi không cần. Nhánh `dims: true` của `CreateAnnotations` (bộ dim theo lưới) hết được gọi — dọn ở V8b.
+- **Tốc độ bộ triển khai phòng (16/12, ADR-0029)**: cần danh sách bộ → `ViewReader.RoomDeploys(tr, db)` (qua block neo), KHÔNG `ViewReader.All(tr, db).RoomDeploys` (quét cả
+  Model). Vòng xét / vẽ lại NHIỀU bộ → `renderer.CacheModel()` (phòng / tường / lưới / đồ / khối / xref đọc một lần — `Services/ModelCache.cs`); ghi phòng giữa chừng →
+  `ForgetModel()`. Hàm đọc mô hình mới trong renderer: thêm trường vào `ModelSnapshot` (chỉ dữ liệu, không giữ Entity). Đo: `TPA_PERF` + `Stats?.Add(...)` (`PerfStats`).
