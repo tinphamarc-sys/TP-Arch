@@ -87,7 +87,20 @@ namespace TPArch.Core.Project
         [DataMember(Name = "sheetShifts", Order = 8, EmitDefaultValue = false)]
         public Dictionary<string, DoorBoardShift>? SheetShifts { get; set; }
 
+        /// <summary>
+        /// Khổ khung (16/12): "A4" (bảng 1/50) / "A3" (bảng 1/100). Trường thêm sau, tùy chọn: JSON cũ không có → A3 (đúng khổ đã vẽ) — không đổi phiên bản dữ liệu.
+        /// </summary>
+        [DataMember(Name = "paper", Order = 9, EmitDefaultValue = false)]
+        public string Paper { get; set; } = null!;
+
         public Vector2 Origin => new Vector2(X, Y);
+
+        /// <summary>Đặt tỷ lệ cho bảng MỚI kèm khổ đi theo (1/50 → A4, 1/100 → A3).</summary>
+        public void UseScale(double scale)
+        {
+            Scale = scale > 0 ? scale : DoorBoardRules.NewBoardScale;
+            Paper = DoorBoardRules.PaperFor(Scale);
+        }
 
         /// <summary>Độ dời riêng của khung <paramref name="sheet"/> (chưa dời → 0).</summary>
         public Vector2 ShiftOf(int sheet) =>
@@ -111,6 +124,7 @@ namespace TPArch.Core.Project
             Items = new Dictionary<string, DoorBoardItem>(Items ?? new Dictionary<string, DoorBoardItem>(), StringComparer.Ordinal);
             Scale = Scale > 0 ? Scale : DoorBoardRules.DefaultScale;
             PerSheet = PerSheet > 0 ? PerSheet : DoorBoardRules.DefaultPerSheet;
+            Paper = string.IsNullOrWhiteSpace(Paper) ? DoorBoardRules.PaperA3 : Paper; // bảng trước 16/12: khổ A3
         }
 
         private void SetDefaults()
@@ -118,6 +132,7 @@ namespace TPArch.Core.Project
             Id = Guid.NewGuid().ToString("N");
             Scale = DoorBoardRules.DefaultScale;
             PerSheet = DoorBoardRules.DefaultPerSheet;
+            Paper = DoorBoardRules.PaperA3;
             Doors = new List<DoorBoardEntry>();
             Items = new Dictionary<string, DoorBoardItem>(StringComparer.Ordinal);
         }
@@ -273,9 +288,22 @@ namespace TPArch.Core.Project
 
         public const string XDataApp = "TPA_DOORBOARD";
 
+        /// <summary>Tỷ lệ của bảng cũ (JSON trước 16/12 không ghi khổ / tỷ lệ = 1/100 A3).</summary>
         public const double DefaultScale = 100;
 
+        /// <summary>Tỷ lệ mở sẵn khi tạo bảng MỚI (người dùng 16/12: "tỷ lệ 1/50 để mặc định" — mỗi lần lệnh, không nhớ lần trước); gõ T ở dòng lệnh → 1/100 A3.</summary>
+        public const double NewBoardScale = 50;
+
+        /// <summary>Tỷ lệ thứ hai (A3) — từ khóa T của lệnh bảng cửa đổi qua lại.</summary>
+        public const double AltScale = 100;
+
         public const int DefaultPerSheet = 3;
+
+        /// <summary>Khổ A3 ngang (B5 — bảng 1/100).</summary>
+        public const string PaperA3 = "A3";
+
+        /// <summary>Khổ A4 ngang (16/12 — bảng 1/50).</summary>
+        public const string PaperA4 = "A4";
 
         public const double PaperWidth = 420;
 
@@ -283,6 +311,27 @@ namespace TPArch.Core.Project
 
         /// <summary>Bốn cạnh bảng cách đều mép khổ A3 (người dùng 10/12: "cách đều khổ a3 3000mm" ở 1/100 = 30 mm giấy).</summary>
         public const double Margin = 30;
+
+        public const double PaperWidthA4 = 297;
+
+        public const double PaperHeightA4 = 210;
+
+        /// <summary>Lề bảng trong khổ A4 (người dùng chốt 16/12: 15 mm giấy — 30 mm như A3 thì cửa cao 2,4 m ở 1/50 chạm hàng KÍ HIỆU).</summary>
+        public const double MarginA4 = 15;
+
+        /// <summary>Khổ đi kèm tỷ lệ (người dùng 16/12): 1/50 → A4 ngang, còn lại → A3 ngang.</summary>
+        public static string PaperFor(double scale) => Math.Abs(scale - NewBoardScale) < 0.5 ? PaperA4 : PaperA3;
+
+        /// <summary>Khổ giấy (mm giấy, ngang) + lề bảng của <paramref name="paper"/>; khổ lạ / trống → A3 (bảng cũ).</summary>
+        public static (double Width, double Height, double Margin) PaperSize(string? paper) =>
+            string.Equals(paper, PaperA4, StringComparison.OrdinalIgnoreCase) ? (PaperWidthA4, PaperHeightA4, MarginA4) : (PaperWidth, PaperHeight, Margin);
+
+        /// <summary>Chữ tỷ lệ + khổ cho dòng lệnh / thông báo: "1/50 A4".</summary>
+        public static string ScaleLabel(double scale, string? paper) =>
+            "1/" + scale.ToString("0.##", CultureInfo.InvariantCulture) + " " + (string.Equals(paper, PaperA4, StringComparison.OrdinalIgnoreCase) ? PaperA4 : PaperA3);
+
+        /// <summary>Đổi tỷ lệ của bảng sắp tạo (từ khóa T): 1/50 A4 ↔ 1/100 A3.</summary>
+        public static double ToggleScale(double scale) => Math.Abs(scale - NewBoardScale) < 0.5 ? AltScale : NewBoardScale;
 
         /// <summary>Cột nhãn đủ chứa ký hiệu cos sàn (10/12: cos dời ra cột nhãn).</summary>
         public const double LabelWidth = 28;
@@ -359,28 +408,31 @@ namespace TPArch.Core.Project
         public static int Sheets(int columns, int perSheet) => Math.Max(1, (int)Math.Ceiling(columns / (double)Math.Max(1, perSheet)));
 
         /// <summary>Mọi mục cần vẽ của bảng, khóa ổn định theo khung / mã cửa (vẽ lại chỉ mục đổi).</summary>
-        public static List<DoorBoardPart> Layout(IReadOnlyList<DoorBoardColumn> columns, double scale, Vector2 origin, int perSheet, double tagRadius = DoorTagRules.Radius)
+        /// <param name="paper">Khổ khung (<see cref="PaperA3"/> / <see cref="PaperA4"/>; trống = A3 — bảng cũ). Khung / lề / chữ / ký hiệu theo mm giấy × tỷ lệ, hình cửa kích thước thật.</param>
+        public static List<DoorBoardPart> Layout(IReadOnlyList<DoorBoardColumn> columns, double scale, Vector2 origin, int perSheet, double tagRadius = DoorTagRules.Radius,
+            string? paper = null)
         {
             double k = scale > 0 ? scale : DefaultScale;
+            (double paperWidth, double paperHeight, double margin) = PaperSize(paper);
             int per = Math.Max(1, perSheet);
             var parts = new List<DoorBoardPart>();
             int sheets = Sheets(columns.Count, per);
             for (int s = 0; s < sheets; s++)
             {
                 int first = parts.Count;
-                Vector2 o = origin + new Vector2(s * (PaperWidth + SheetGap) * k, 0);
+                Vector2 o = origin + new Vector2(s * (paperWidth + SheetGap) * k, 0);
                 Vector2 W(double x, double y) => o + new Vector2(x * k, y * k);
                 List<DoorBoardColumn> here = columns.Skip(s * per).Take(per).ToList();
                 string sk = "s" + s.ToString(CultureInfo.InvariantCulture) + "/";
 
-                parts.Add(Rect(sk + "frame", DoorBoardRoles.Sheet, W(0, 0), W(PaperWidth, PaperHeight)));
+                parts.Add(Rect(sk + "frame", DoorBoardRoles.Sheet, W(0, 0), W(paperWidth, paperHeight)));
 
-                double colWidth = (PaperWidth - (2 * Margin) - LabelWidth) / per;
+                double colWidth = (paperWidth - (2 * margin) - LabelWidth) / per;
                 double tableWidth = LabelWidth + (Math.Max(1, here.Count) * colWidth);
-                double x0 = (PaperWidth - tableWidth) / 2;
+                double x0 = (paperWidth - tableWidth) / 2;
                 double x1 = x0 + tableWidth;
-                double yTop = PaperHeight - Margin;
-                double yBottom = Margin;
+                double yTop = paperHeight - margin;
+                double yBottom = margin;
                 double yHead = yTop - HeadRow;
                 double yBuild = yBottom + BuildRow;
                 double yCount = yBuild + CountRow;
