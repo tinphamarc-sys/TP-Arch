@@ -3,7 +3,13 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (16/12, PC): THỬ TOÀN BỘ TOOL + TỐI ƯU TỐC ĐỘ (kế hoạch A–E)** (nhánh `claude/toi-uu-toc-do`, nền main ced0ae5 = 0.4.6; nhật ký
+**Mới nhất (16/12): BẢNG CỬA TỶ LỆ 1/50 A4** (nhánh `claude/bang-cua-ty-le`, nền main ced0ae5 = 0.4.6). Người dùng: "thêm lựa chọn tỷ lệ 1/50 đặt trong khung a4, 1/50 mặc định,
+1/100 là lựa chọn dưới thanh command … chỉ giảm những thứ xung quanh, model cửa vẫn đúng kích thước". Hỏi 3 câu → A4 ngang, lề 15 mm giấy, mỗi lần mặc định 1/50 (cố ý không
+nhớ), gõ T → 1/100 A3 (spec door-board câu B9). Core `DoorBoardRules` (`PaperSize`, `ToggleScale`, `Layout(…, paper)`), `DoorBoard.Paper` (JSON `paper` tùy chọn, bảng cũ → A3);
+`DoorBoardJig` từ khóa T kéo lại tại chỗ. Test 2376, build 2021 + 2025. **CHƯA thử trong AutoCAD** (AutoCAD của người dùng đang mở): F 1808–1812. Còn BC2 (đổi tỷ lệ bảng đã vẽ).
+Song song: PR #116 (`claude/toi-uu-toc-do`, tối ưu tốc độ, F 1800–1807) — PR nào gộp sau cần sửa xung đột CHANGELOG / HANDOFF.
+
+**(16/12, PC): THỬ TOÀN BỘ TOOL + TỐI ƯU TỐC ĐỘ (kế hoạch A–E)** (nhánh `claude/toi-uu-toc-do`, nền main ced0ae5 = 0.4.6; nhật ký
 `docs/sessions/2026-12-16-claude-toi-uu-toc-do.md`, ADR-0029). Người dùng: "test thử 1 lượt hết các chức năng … tối ưu … không giật lag" → duyệt "làm 1 lượt xong hết a-e,
 file thử dùng bản sao chép riêng, nghiêm cấm làm trên file gốc". Làm: tìm bộ triển khai qua block neo (`ViewReader.RoomDeploys`), đọc mô hình MỘT lần cho mọi bộ
 (`ViewRenderer.CacheModel`, `Services/ModelCache.cs`), lệnh đồng bộ xét trước bằng giao dịch chỉ đọc, Áp trần dùng chung; sửa bảng thống kê không tạo được trên bản vẽ mới,

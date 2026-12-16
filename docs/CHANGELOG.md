@@ -9,6 +9,7 @@
 - Nhanh hơn trên bản vẽ có nhiều bộ triển khai phòng: sau mỗi lệnh, bấm ⟳, bấm ký hiệu, Áp trần — tool không còn đọc lại cả bản vẽ cho từng bộ (file 12 bộ: bước xét từ ~1 giây còn ~0,2 giây).
 - Sửa lỗi: bảng thống kê tường / cửa / phòng không tạo được trên bản vẽ mới; "Tường từ nét đối tác" lỗi cả lệnh khi hatch tường chồng lệch; lỗi ghi log khi đóng AutoCAD, khi chọn tường có cửa sát mép, khi xóa đối tượng cạnh bộ triển khai.
 - Lệnh mới `TPA_PERF` (gõ tay): đo tốc độ bộ triển khai trên bản vẽ đang mở — gửi kèm file log khi thấy chậm.
+- Bảng thống kê cửa: mặc định tỷ lệ 1/50 trong khung A4 ngang; gõ T khi đặt bảng để đổi sang 1/100 khung A3. Hình cửa luôn đúng kích thước thật, chỉ khung, chữ, ký hiệu, nét nhỏ theo tỷ lệ.
 
 ## 0.4.6 — 2026-12-16
 

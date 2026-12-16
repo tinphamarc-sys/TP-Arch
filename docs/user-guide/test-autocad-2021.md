@@ -1047,6 +1047,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1806 | Tường từ nét đối tác trên file hatch tường chồng lệch (file từng báo "Không dựng trọn được vùng") | Tường theo nét vẫn dựng; không còn báo lỗi cả lệnh |
 | 1807 | Chọn tường có cửa sát mép tường; xóa một tường cạnh bộ triển khai rồi U; đóng AutoCAD | Không lỗi nào mới trong file log (vector độ dài 0, eWasErased, "Lỗi khi dừng module walls") |
 | 1798 | Theme Tối, palette cạnh nền AutoCAD | Nền palette xám hơi lạnh, không còn cảm giác ám nâu; ô icon trên nút cam nhạt hơn; chữ, chữ mờ vẫn đọc rõ |
+| 1808 | Bấm nút Bảng cửa, quét vài cửa (có cửa đi cao 2,4–2,7 m và cửa sổ) | Hình tạm khung A4 nằm ngang đi theo chuột; dòng lệnh "Bấm góc trái dưới khung bảng 1/50 A4 [T Tỷ lệ 1/100 A3]"; bấm đặt → khung A4 1/50, bảng cách đều mép khung, cửa cao nhất không chạm hàng KÍ HIỆU |
+| 1809 | Như 1808 nhưng trước khi bấm đặt gõ `T` (hoặc bấm chữ T trên dòng lệnh / menu cạnh con trỏ) | Hình tạm đổi NGAY sang khung A3 to gấp đôi tại chỗ chuột, dòng lệnh ghi 1/100 A3; gõ T lần nữa → về 1/50 A4; bấm đặt → bảng đúng tỷ lệ đang hiện |
+| 1810 | So hai bảng 1/50 A4 và 1/100 A3 của cùng cửa: DIST đo rộng / cao hình cửa; xem chữ, ký hiệu cửa, cos, dim | Hình cửa đo ra đúng kích thước thật ở cả hai bảng; ở bảng 1/50 khung, chữ, ký hiệu, cos, khoảng dim nhỏ bằng nửa bảng 1/100; dim dùng kiểu M-Dim_1.50 |
+| 1811 | Chạy lại nút Bảng cửa sau khi đã gõ T ở lần trước | Lần mới vẫn mở sẵn 1/50 A4 (cố ý không nhớ — chỉ gõ T mới đổi) |
+| 1812 | Bản vẽ có bảng cửa cũ (vẽ trước bản này, 1/100 A3): sửa một cửa / bấm ⟳ | Bảng cũ vẫn khung A3 1/100, chỉ cột cửa đổi vẽ lại; Esc lúc đặt bảng mới → không vẽ gì, Ctrl+Z một lần bỏ cả bảng vừa vẽ |
 | 913 | Ctrl+Z một lần sau khi đổi | Mặt cắt + khung về như trước |
 | 914 | Bấm đúp tên mặt cắt, sửa TY_LE thành TL 1:75 | Chữ / dim / bóng trục của mặt cắt vẽ lại theo 1:75 |
 | 915 | Tạo trích đoạn 1:25 trên mặt bằng tầng 1:50 | Hình phóng ×2; chữ tên, bóng trục, tag phòng trong trích đoạn cỡ NHƯ mặt bằng (không to gấp đôi); dim trục là dim AutoCAD thật kiểu M-Dim_1.50, số = kích thước thật |

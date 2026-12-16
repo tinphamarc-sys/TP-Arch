@@ -224,6 +224,80 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(before["d/D4/build"], DoorBoardRules.Layout(columns, 100, board.Origin, 3).Single(p => p.Key == "d/D4/build").Content);
         }
 
+        [Fact]
+        public void A4_Frame_At_1_50_With_15mm_Margin_Door_Stays_True_Size()
+        {
+            // 16/12: 1/50 → khung A4 ngang, lề 15 mm giấy; khung / chữ / ký hiệu nhỏ đi theo tỷ lệ, hình cửa vẫn kích thước thật.
+            List<DoorBoardColumn> columns = DoorBoardRules.Columns(new[] { Door("D1", 900, 2400), Door("S1", 1200, 1500, 900), Door("D2", 1800, 2700), Door("D3") });
+            List<DoorBoardPart> a4 = DoorBoardRules.Layout(columns, 50, new Vector2(1000, 2000), 3, paper: DoorBoardRules.PaperA4);
+            List<DoorBoardPart> a3 = DoorBoardRules.Layout(columns, 100, new Vector2(1000, 2000), 3, paper: DoorBoardRules.PaperA3);
+
+            DoorBoardPart frame = a4.Single(p => p.Key == "s0/frame");
+            Assert.Equal(new Vector2(1000, 2000), frame.Points[0]);
+            Assert.Equal(new Vector2(1000 + 14850, 2000 + 10500), frame.Points[2]);
+            Assert.Equal(1000 + ((297 + 20) * 50), a4.Single(p => p.Key == "s1/frame").Points[0].X, 6);
+
+            DoorBoardPart table = a4.Single(p => p.Key == "s0/table");
+            Assert.Equal(1000 + 750, table.Points[0].X, 6);
+            Assert.Equal(2000 + 750, table.Points[0].Y, 6);
+            Assert.Equal(1000 + 14850 - 750, table.Points[2].X, 6);
+            Assert.Equal(2000 + 10500 - 750, table.Points[2].Y, 6);
+
+            foreach (string code in new[] { "D1", "S1", "D2" })
+            {
+                Assert.Equal(Size(a3.Single(p => p.Key == "d/" + code + "/md")), Size(a4.Single(p => p.Key == "d/" + code + "/md")));
+                Assert.Equal(Size(a3.Single(p => p.Key == "d/" + code + "/mb")), Size(a4.Single(p => p.Key == "d/" + code + "/mb")));
+            }
+
+            // Cửa cao nhất (2,7 m) vẫn nằm dưới hàng KÍ HIỆU; khoảng dim = 7 mm giấy × 50.
+            double head = a4.Single(p => p.Key == "s0/row-head").Points[0].Y;
+            Assert.True(a4.Single(p => p.Key == "d/D2/md").Points.Max(p => p.Y) < head);
+            DoorBoardPart dim = a4.Single(p => p.Key == "d/D1/dim-w");
+            Assert.Equal(350, dim.Points[0].Y - dim.DimLine.Y, 6);
+            Assert.Equal(DoorBoardRules.BodyText * 50, a4.Single(p => p.Key == "d/D1/count").Height, 6);
+        }
+
+        [Fact]
+        public void New_Board_Defaults_To_1_50_A4_And_T_Toggles_To_1_100_A3()
+        {
+            var board = new DoorBoard();
+            board.UseScale(DoorBoardRules.NewBoardScale);
+            Assert.Equal(50, board.Scale);
+            Assert.Equal(DoorBoardRules.PaperA4, board.Paper);
+            Assert.Equal("1/50 A4", DoorBoardRules.ScaleLabel(board.Scale, board.Paper));
+
+            board.UseScale(DoorBoardRules.ToggleScale(board.Scale));
+            Assert.Equal(100, board.Scale);
+            Assert.Equal(DoorBoardRules.PaperA3, board.Paper);
+            Assert.Equal("1/100 A3", DoorBoardRules.ScaleLabel(board.Scale, board.Paper));
+            Assert.Equal(50, DoorBoardRules.ToggleScale(100));
+
+            DoorBoard back = DoorBoardRules.Boards.Unwrap(DoorBoardRules.Boards.Wrap(WithScale(50)));
+            Assert.Equal(DoorBoardRules.PaperA4, back.Paper);
+            Assert.Equal(50, back.Scale);
+        }
+
+        [Fact]
+        public void Old_Board_Without_Paper_Reads_As_A3()
+        {
+            DoorBoard old = TPArch.Core.Persistence.JsonCodec.Deserialize<DoorBoard>("{\"scale\":100,\"x\":0,\"y\":0}");
+            Assert.Equal(DoorBoardRules.PaperA3, old.Paper);
+            Assert.Equal(100, old.Scale);
+            Assert.Equal(DoorBoardRules.PaperA3, new DoorBoard().Paper);
+            Assert.Equal(DoorBoardRules.PaperSize(null), DoorBoardRules.PaperSize(DoorBoardRules.PaperA3));
+            Assert.Equal((297.0, 210.0, 15.0), DoorBoardRules.PaperSize("a4"));
+        }
+
+        private static DoorBoard WithScale(double scale)
+        {
+            var board = new DoorBoard();
+            board.UseScale(scale);
+            return board;
+        }
+
+        private static (double W, double H) Size(DoorBoardPart part) =>
+            (System.Math.Round(part.Points.Max(p => p.X) - part.Points.Min(p => p.X), 6), System.Math.Round(part.Points.Max(p => p.Y) - part.Points.Min(p => p.Y), 6));
+
         private static string[] Keys(IEnumerable<DoorBoardPart> parts, string prefix) =>
             parts.Where(p => p.Key.StartsWith(prefix)).Select(p => p.Key.Substring(p.Key.LastIndexOf('/') + 1)).OrderBy(k => k).ToArray();
     }
