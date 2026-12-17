@@ -85,10 +85,13 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
 
 - Bấm ô (`AssignMaterial`): đang chọn → `TPA_MATERIAL_ASSIGN` (đổi hatch đã chọn, layer riêng nếu có), không → `TPA_MATERIAL_HATCH` (HPNAME / HPSCALE / HPANG rồi `_.HATCH`; layer riêng → HPLAYER tạm, `Services/HatchLayerRestore` trả lại khi HATCH xong / hủy). Bấm KHÔNG mở khung sửa.
 - Chuột phải = `MaterialMenu` (Sửa / Mẫu hatch / Layer ▸ / Nhân bản / Xóa); menu con Layer = `MaterialRowViewModel.LayerChoices`, dựng lại ở `RefreshMaterialLayers` (gọi trong `UpdateRoutes` + đổi tên layer). Layer riêng lưu `MaterialDefinition.LayerId` (id dòng layer thường, rỗng = theo layer hatch).
-- Lượt 4 (17/12): KHÔNG bảng sửa / khung sửa — chỉnh nhanh trong dòng menu: `MaterialMenu` = Tên / Mã / Mật độ / Góc (ô nhập style `MenuField` + `MenuFieldItem`, xử lý
+- Lượt 4 (17/12): KHÔNG bảng sửa / khung sửa — chỉnh nhanh trong dòng menu: `MaterialMenu` = Tên / Mã / Mật độ / Góc (ô nhập trong dòng — BỎ ở lượt 6, xem dưới; xử lý cũ
   `OnMenuFieldMouseDown` (SetFocus Win32 cho menu) / `OnMenuFieldKeyDown`) · Mẫu hatch… · Layer ▸ (`LayerShort`) · Nhân bản · Xóa; `LayerMenu` thêm Kiểu nét ▸ / Độ dày ▸
   (`LayerTileViewModel.LinetypeChoices` / `LineWeightChoices`, `MenuChoice`) + Trong suốt. Sửa ở tab → `LayerDefinition.StyleSet` = Áp chuẩn đặt cả giá trị mặc định.
   `Tpa.ContextMenu` KHÔNG nhận `Separator` (ItemContainerStyle MenuItem → sập khi mở menu). Ô vật liệu 2 cột cao 30.
 - Lượt 5 (17/12): ô layer HAI TẦNG (`LayerTile`: tên trên, `Strip` nét mẫu dưới); ô hiện hành = lớp `Fill` (Tpa.Accent, Opacity 0.35) trong `LayerCard` + dải tối dưới nét.
   Màu vật liệu `MaterialRowViewModel.Color` / `ColorLabel` / `SwatchColor` (ByLayer → màu layer hatch, truyền qua `SetLayerInfo`) / `PickColorCommand` (`IColorPicker.PickWithByLayer`);
   lệnh: HPCOLOR tạm trong `TPA_MATERIAL_HATCH` (`HatchLayerRestore` trả NHIỀU biến), `hatch.ColorIndex` trong `TPA_MATERIAL_ASSIGN`. Spec material-tiles "lượt 5".
+- Lượt 6 (17/12): ô nhập TRONG menu chuột phải không gõ được trong AutoCAD → bỏ `MenuField` / `OnMenuField*`; menu chỉ còn dòng bấm (Tên… / Mã… / Mật độ… / Góc… /
+  Trong suốt…, giá trị chữ mờ), ô gõ hiện TRÊN ô (`MaterialRowViewModel.BeginEdit` / `CommitEdit`, `LayerTileViewModel.StartTransparencyEdit`; style `TileField`, phím ở
+  `SettingsView.OnTileFieldKeyDown` / `OnTileFieldLostFocus`; số đọc bằng Core `TileFieldInput`). KHÔNG đặt ô nhập trong ContextMenu / Popup (api-cheatsheet pitfalls).

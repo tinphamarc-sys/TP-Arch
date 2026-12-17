@@ -81,6 +81,11 @@ namespace TPArch.Module.Settings.ViewModels
 
                 afterPick?.Invoke();
             });
+
+            EditNameCommand = new RelayCommand(() => BeginEdit(FieldName));
+            EditCodeCommand = new RelayCommand(() => BeginEdit(FieldCode));
+            EditSpacingCommand = new RelayCommand(() => BeginEdit(FieldSpacing));
+            EditAngleCommand = new RelayCommand(() => BeginEdit(FieldAngle));
         }
 
         public string Id { get; }
@@ -220,20 +225,131 @@ namespace TPArch.Module.Settings.ViewModels
         public double HatchSpacing
         {
             get => _hatchSpacing;
-            set => Set(ref _hatchSpacing, value);
+            set
+            {
+                if (Set(ref _hatchSpacing, value))
+                {
+                    OnPropertyChanged(nameof(SpacingText));
+                }
+            }
         }
 
-        /// <summary>Góc hatch (độ) — bảng sửa vật liệu (chuột phải ô, 17/12).</summary>
+        /// <summary>Góc hatch (độ) — chuột phải ô › Góc… (17/12).</summary>
         public double HatchAngle
         {
             get => _hatchAngle;
-            set => Set(ref _hatchAngle, value);
+            set
+            {
+                if (Set(ref _hatchAngle, value))
+                {
+                    OnPropertyChanged(nameof(AngleText));
+                }
+            }
         }
+
+        /// <summary>Chữ mờ bên phải dòng Mật độ của menu: "2 mm".</summary>
+        public string SpacingText => TileFieldInput.Format(_hatchSpacing) + " mm";
+
+        /// <summary>Chữ mờ bên phải dòng Góc của menu: "45°".</summary>
+        public string AngleText => TileFieldInput.Format(_hatchAngle) + "°";
+
+        // ---- Ô nhập ngay trên ô vật liệu (người dùng 17/12 lượt 6: ô nhập TRONG menu chuột phải không gõ được trong AutoCAD — menu là cửa sổ nổi riêng, AutoCAD
+        //      không chuyển phím vào; ô trên palette thì gõ được như Đổi tên layer). Chuột phải › Tên… / Mã… / Mật độ… / Góc… → ô hiện trên chính ô vật liệu.
+        public const string FieldName = "Name";
+        public const string FieldCode = "Code";
+        public const string FieldSpacing = "Spacing";
+        public const string FieldAngle = "Angle";
+
+        public ICommand EditNameCommand { get; }
+
+        public ICommand EditCodeCommand { get; }
+
+        public ICommand EditSpacingCommand { get; }
+
+        public ICommand EditAngleCommand { get; }
+
+        /// <summary>Ô đang sửa trên ô vật liệu ("" = không sửa).</summary>
+        public string EditField
+        {
+            get => _editField;
+            private set
+            {
+                if (SetProperty(ref _editField, value ?? string.Empty))
+                {
+                    OnPropertyChanged(nameof(IsEditing));
+                    OnPropertyChanged(nameof(IsEditingNumber));
+                    OnPropertyChanged(nameof(EditLabel));
+                    OnPropertyChanged(nameof(EditUnit));
+                }
+            }
+        }
+
+        public bool IsEditing => _editField.Length > 0;
+
+        /// <summary>Đang sửa ô số (Mật độ / Góc) — chữ căn phải.</summary>
+        public bool IsEditingNumber => _editField == FieldSpacing || _editField == FieldAngle;
+
+        public string EditLabel => _editField == FieldName ? "Tên" : _editField == FieldCode ? "Mã" : _editField == FieldSpacing ? "Mật độ" : _editField == FieldAngle ? "Góc" : string.Empty;
+
+        public string EditUnit => _editField == FieldSpacing ? "mm" : _editField == FieldAngle ? "°" : string.Empty;
+
+        /// <summary>Chữ đang gõ (chưa ghi tới khi Enter / bấm ra ngoài).</summary>
+        public string EditText { get => _editText; set => SetProperty(ref _editText, value ?? string.Empty); }
+
+        public void BeginEdit(string field)
+        {
+            EditText = field == FieldName ? Name : field == FieldCode ? Code : field == FieldSpacing ? TileFieldInput.Format(_hatchSpacing)
+                : field == FieldAngle ? TileFieldInput.Format(_hatchAngle) : string.Empty;
+            EditField = field;
+        }
+
+        /// <summary>Enter / bấm ra ngoài: ghi ô đang sửa. Số sai → giữ số cũ, trả false (tab báo).</summary>
+        public bool CommitEdit()
+        {
+            string field = _editField;
+            string text = _editText.Trim();
+            EditField = string.Empty;
+            switch (field)
+            {
+                case FieldName:
+                    if (text.Length > 0)
+                    {
+                        Name = text;
+                    }
+
+                    return true;
+                case FieldCode:
+                    Code = text;
+                    return true;
+                case FieldSpacing:
+                    if (TileFieldInput.TrySpacing(text, out double spacing))
+                    {
+                        HatchSpacing = spacing;
+                        return true;
+                    }
+
+                    return false;
+                case FieldAngle:
+                    if (TileFieldInput.TryAngle(text, out double angle))
+                    {
+                        HatchAngle = angle;
+                        return true;
+                    }
+
+                    return false;
+                default:
+                    return true;
+            }
+        }
+
+        public void CancelEdit() => EditField = string.Empty;
 
         public MaterialDefinition ToModel() =>
             new MaterialDefinition(Id, Name.Trim(), Code, Hatch, _hatchScale) { HatchSpacing = _hatchSpacing, HatchAngle = _hatchAngle, LayerId = _layerId, Color = _color };
 
         private double _hatchAngle;
+        private string _editField = string.Empty;
+        private string _editText = string.Empty;
         private string _layerId;
         private short _color;
         private short _layerColor;
