@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+
+## 0.5.1 — 2026-12-17
 - ⚙ Tiêu chuẩn › Vật liệu: ô 2 cột thấp hơn (tên + mẫu hatch chữ nhỏ), thấy hết không cần lăn chuột. Chuột phải ô vật liệu chỉnh nhanh ngay trong menu: tên, mã, mẫu, mật độ, góc, layer.
 - Chuột phải ô layer thêm Kiểu nét, Độ dày, Trong suốt; Áp chuẩn đặt đúng các thuộc tính này vào bản vẽ.
 
