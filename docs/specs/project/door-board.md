@@ -18,6 +18,8 @@ Khác bảng thống kê cửa dạng danh sách (`docs/specs/walls/door-schedul
 | B7 | (10/12) Cấu tạo gắn với gì? | **Theo mã cửa**: mọi cửa cùng mã (tool vẽ, xref, nền đối tác) một cấu tạo — bản ghi NOD `TPA_DOOR_BUILDS` (`tpa.doorbuilds`, Core `DoorBuildSet`); mã chưa có → `DoorType.Construction` (B4) |
 | B8 | (10/12) Mẫu cấu tạo đề xuất lấy ở đâu? | **Có sẵn + mẫu của tôi**: danh sách mẫu thông dụng VN (`standards/door-builds.json`) + mẫu người dùng lưu (nút ☆, nhớ trên máy `ToolState` `doors.build.mine`, tối đa 30, mẫu của tôi đứng đầu) |
 | B9 | (16/12) Thêm tỷ lệ 1/50? | **1/50 khung A4 NGANG (297 × 210 mm giấy), lề bảng 15 mm giấy; mỗi lần chạy lệnh mặc định 1/50 A4, gõ `T` ở dòng lệnh → 1/100 A3 (lề 30) cho lần đó** — người dùng chọn "Luôn 1/50, gõ T đổi": CỐ Ý không nhớ lần trước (ngoại lệ AGENTS mục 22). Đổi tỷ lệ chỉ đổi khung / lề / chữ / ký hiệu / tỷ lệ nét / dim (mm giấy × tỷ lệ); hình cửa luôn kích thước thật |
+| B10 | (17/12, xem demo 2 lượt) Cửa rộng tràn cột, chỗ mặt đứng chật? | **Tool tự tính**: mỗi cột cần rộng = hình cửa + hàng dim cao (cửa sổ 2 hàng) + chỗ số + lề; xếp theo mã, khung hết bề ngang → khung mới (tối đa 3 cột / khung) — cửa rộng ~4 m thì một tờ A4 1/50 chỉ 1–2 cửa; khung có cửa rộng → giãn đều các cột cho kín bề ngang bảng; khung toàn cửa thường → 3 cột bằng nhau như cũ. **Nét sàn tự cân** (lượt 2: "dời mặt đứng lên chút vì bên trên dư nhiều mà cửa mb lại hơi hẹp"): vùng mặt bằng vừa đủ (cánh mở lớn nhất + tường + 2 dim), vùng mặt đứng theo cửa cao nhất, phần dư CHIA ĐÔI; mặt bằng nằm giữa vùng của nó; chung một mức cho mọi khung của bảng |
+| B11 | (17/12) Dời tay từng mục rồi đổi cấu tạo không lên bảng? | **Dời = vẫn tự theo**: người dùng chỉ MOVE một mục (chữ cấu tạo, hình, dim…) → tool nhớ độ dời riêng của mục; nội dung đổi → vẽ nội dung mới ở chỗ đã dời. Sửa khác (gõ đè chữ, kéo đỉnh) vẫn là sửa tay — giữ |
 | B6 | Dim + ký hiệu sàn? | **Dim sơ bộ + một nét sàn chung**: mặt đứng dim rộng (dưới) + dim cao (trái; cửa sổ: bậu + cao, thêm hàng tổng); mặt bằng dim rộng (dưới); mỗi khung một nét sàn ngang xuyên các cột + **ký hiệu cos dùng chung** (mẫu cos của bản vẽ) ở cột nhãn, TEN "SÀN HOÀN THIỆN", COS "±0.000" |
 
 ## Thiết kế (AI chốt theo các câu trên + "tận dụng cái đã làm")
@@ -28,8 +30,8 @@ Khác bảng thống kê cửa dạng danh sách (`docs/specs/walls/door-schedul
   bản chèn xref vì nó không nằm trọn trong khung → `AskDoorSelection` giữ khung làm VÙNG, `DoorsIn` lấy cửa xref (mọi bản chèn) có tâm trong khung; quét qua ký hiệu cửa → cửa của
   ký hiệu. Dùng chung cho Tag cửa. Khung quét không chọn được đối tượng nào của file tổng thì AutoCAD trả rỗng — vẫn chưa nhận (quét kiểu crossing).
 - Bố cục (Core `DoorBoardRules`, mm giấy × tỷ lệ): khung A3; bảng cách mép khung 10; cột nhãn 22; hàng KÍ HIỆU 14 · HÌNH (còn lại) · SỐ LƯỢNG 7 · CẤU TẠO 24; chữ nhãn 2,5,
-  chữ nội dung 2. Ô KÍ HIỆU: ký hiệu cửa (CÙNG block `…_TAG_CUA_…` của Tag cửa, chữ mã / kích thước / cos) + tên loại. Ô HÌNH: nét sàn ở 55 % chiều cao ô; mặt đứng đứng trên sàn
-  (cửa sổ từ bậu), mặt bằng ở 22 % chiều cao, cả hai căn giữa cột; cửa to hơn ô thì vẫn vẽ đúng thước (đổi tỷ lệ ở panel — chặng sau).
+  chữ nội dung 2. Ô KÍ HIỆU: ký hiệu cửa (CÙNG block `…_TAG_CUA_…` của Tag cửa, chữ mã / kích thước / cos) + tên loại. Ô HÌNH: nét sàn + mặt bằng theo B10 (17/12 — trước:
+  55 % / 22 % chiều cao ô); mặt đứng đứng trên sàn (cửa sổ từ bậu); cụm hình + dim cao bên trái căn giữa cột; cột rộng theo cửa (B10).
 - Hình = kích thước thật (mm) — bảng ở tỷ lệ 1/100 thì khung / chữ / ký hiệu × 100, hình cửa 1:1 như mọi hình triển khai.
 - Dim = dim AutoCAD thật, kiểu `M-Dim_1.<tỷ lệ>` (quy chuẩn dim mục 30), layer dim.
 - Dữ liệu: khung (polyline) mang JSON `tpa.doorboard` (tỷ lệ, cửa đã quét, danh sách mục đã vẽ: khóa → handle + dấu hình lúc vẽ + dấu nội dung). Vẽ lại (⟳, sau sửa cửa,
@@ -63,6 +65,20 @@ Khác bảng thống kê cửa dạng danh sách (`docs/specs/walls/door-schedul
 - Kiểm chỗ: A4 1/50 lề 15 → vùng hình 135 mm giấy = 6750; từ nét sàn lên hàng KÍ HIỆU ≈ 3000 → cửa cao 2,7 m vẫn lọt; cột ≈ 80 mm giấy = 3980 (cửa 3 m + dim vẫn lọt).
   Lề 30 như A3 thì cửa 2,4 m chạm hàng KÍ HIỆU — vì vậy lề A4 = 15.
 - Bảng đã vẽ giữ khổ / tỷ lệ của nó khi ⟳ / tự theo (đọc từ JSON). Đổi tỷ lệ bảng ĐÃ vẽ = BC2 (mini panel bảng), chưa làm.
+
+## Tự xếp cửa / tờ + nét sàn cân + dời tay vẫn tự theo (17/12, câu B10–B11, nhánh `claude/bang-cua-tu-xep`)
+
+- Ảnh người dùng: bảng A4 1/50 3 cột, cửa trượt ~4 m và cửa xếp ~4,8 m đè sang cột bên; mặt bằng thừa chỗ, mặt đứng chật. Demo (HTML, cùng số đo khung) 2 lượt rồi duyệt.
+- Core `DoorBoardRules`: `NeedWidth` (rộng cửa / tỷ lệ + hàng dim × 7 + 3 + 2 × 4 mm giấy), `Pack` (chia khung, cột rộng theo cửa, giãn kín khi có cột rộng; cửa rộng hơn cả bảng →
+  một mình một khung, cột = bề ngang bảng), `Sheets(columns, scale, paper, perSheet)`, `PlanSwing` (mẫu MB → cao mẫu; mặc định cửa đi = rộng cửa, cửa sổ = 0), `Levels` (nét sàn +
+  tâm dải tường: vùng mặt bằng `PlanPad` 4 + dim + tường + cánh mở + `PlanPad` + dim; vùng mặt đứng = cửa cao nhất + `ElevationHeadroom` 8; dư chia đôi, làm tròn `FloorStep` 5 mm
+  giấy để sửa nhỏ một cửa không dời cả bảng; không đủ chỗ → mặt đứng ưu tiên). Bỏ `FloorAt` / `PlanAt`.
+- Nét sàn theo cửa cao nhất / cánh mở lớn nhất của cả bảng → đổi cửa lớn nhất thì cả bảng vẽ lại (chấp nhận: các khung phải thẳng hàng). Bảng cũ ⟳ lần đầu → xếp lại theo cách mới.
+- B11: `DoorBoardItem.At` (mốc lúc vẽ / ghim — JSON `at`) + `Offset` (độ dời riêng — `offset`), tùy chọn (bảng cũ không có → mốc = điểm đầu trong dấu nội dung, `ContentAnchor`;
+  không đổi phiên bản dữ liệu). Cad `DoorBoardService`: nội dung đổi mà hình lệch → `UserMove` (mốc hiện tại − mốc đã ghi; lùi đúng độ lệch đó thì hình y như lúc vẽ) → cộng độ dời
+  riêng, vẽ lại ở đó; dời riêng mục rồi dời cả bảng / khung → giữ độ lệch so với khung. Mốc: đỉnh đầu polyline, điểm chèn block, chỗ đặt chữ, gốc gióng đầu dim. Mẫu cửa của bảng
+  cũ (chưa ghi mốc) không đoán được → vẫn coi là sửa tay tới khi tool vẽ lại nó một lần.
+- Test `DoorBoardsTests` (6 test mới). Chưa thử trong AutoCAD: F 1867–1873.
 
 ## Chặng
 

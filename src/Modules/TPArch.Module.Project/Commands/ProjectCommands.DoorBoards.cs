@@ -149,7 +149,7 @@ namespace TPArch.Module.Project.Commands
                     ed.WriteMessage("\nTP-Arch: " + warning);
                 }
 
-                int sheets = DoorBoardRules.Sheets(columns.Count, board.PerSheet);
+                int sheets = DoorBoardRules.Sheets(columns, board.Scale, board.Paper, board.PerSheet);
                 string text = $"bảng cửa {columns.Count} mã, {doors.Count} cửa" + (sheets > 1 ? $", {sheets} khung" : string.Empty)
                     + ", " + DoorBoardRules.ScaleLabel(board.Scale, board.Paper);
                 ed.WriteMessage($"\nTP-Arch: đã vẽ {text}. Gán mẫu cửa trên mini panel cửa → bảng tự vẽ lại hình.");

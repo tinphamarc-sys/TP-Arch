@@ -3,7 +3,14 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (17/12, lượt 4): Ô VẬT LIỆU 2 CỘT + CHỈNH NHANH TRONG MENU CHUỘT PHẢI** (nhánh `claude/chinh-nhanh-menu`, nền main ec16f24 = 0.5.0; spec
+**Mới nhất (17/12, lượt 5): BẢNG CỬA TỰ XẾP CỬA / TỜ + NÉT SÀN CÂN + DỜI TAY VẪN TỰ THEO** (nhánh `claude/bang-cua-tu-xep`, nền main 5e78cd0 = 0.5.1; spec
+`project/door-board.md` câu B10–B11). Ảnh người dùng: cửa trượt ~4 m / cửa xếp ~4,8 m đè sang cột bên, mặt bằng thừa chỗ; xem demo 2 lượt rồi duyệt ("dời mặt đứng lên chút"); thêm:
+"move sắp xếp lại tự do, thì đổi nội dung cấu tạo cửa thì chưa thấy cập nhật vào bảng". Làm: Core `DoorBoardRules.Pack` / `NeedWidth` / `Levels` / `PlanSwing` (cột rộng theo cửa, 1–3 cửa /
+tờ, giãn kín; nét sàn: vùng mặt bằng vừa đủ + vùng mặt đứng theo cửa cao nhất, dư chia đôi, làm tròn 5 mm giấy), `DoorBoardItem.At` / `Offset` (JSON tùy chọn); Cad `DoorBoardService`
+`UserMove` → mục chỉ bị DỜI thì vẽ nội dung mới ở chỗ dời (gốc lỗi: mọi mục lệch chỗ bị coi là sửa tay nên giữ nội dung cũ). Test 2496, build 2021 + 2025; hình dựng từ Core thật khớp
+demo. **CHƯA thử trong AutoCAD**: F 1867–1873 (nhất là 1870–1871 dời tay rồi đổi cấu tạo).
+
+**(17/12, lượt 4): Ô VẬT LIỆU 2 CỘT + CHỈNH NHANH TRONG MENU CHUỘT PHẢI** (PR #125 đã gộp, phát hành 0.5.1; nhánh `claude/chinh-nhanh-menu`, nền main ec16f24 = 0.5.0; spec
 `settings/system-layers.md` + `material-tiles.md` mục "Sửa 17/12 lượt 4"). Người dùng xem 3 lượt demo rồi duyệt: ô vật liệu 2 cột cao 30 (tên + mẫu hatch chữ nhỏ), không bảng sửa
 riêng — chuột phải ô vật liệu: Tên / Mã / Mẫu hatch… / Mật độ / Góc / Layer ▸ / Nhân bản / Xóa (ô nhập ngay trong dòng); ô layer thêm Kiểu nét ▸ / Độ dày ▸ / Trong suốt.
 `LayerDefinition.StyleSet` → Áp chuẩn đặt cả Continuous / Mặc định / 0 % cho layer đã chỉnh ở tab. CHƯA thử trong AutoCAD: F 1861–1866 (gõ phím trong menu là rủi ro chính).
