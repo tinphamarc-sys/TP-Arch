@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- ⚙ Tiêu chuẩn › Layer gọn hơn: layer trùng tên gom một ô, ghi đủ tên (`A_Dim`); bấm ô khi chưa chọn gì = đặt layer hiện hành (ô hiện hành sáng cam), chọn đối tượng trước = đưa vào layer. Chuột phải ô → Làm layer dim / hatch: dim, hatch bạn vẽ tự vào layer đó.
+- Nhóm mới **Layer hệ thống** (tim tường ẩn, len, phào, trần) dưới nhóm Layer, thu gọn được. Áp chuẩn chỉ thêm layer thường vào bản vẽ; layer hệ thống đã có thì cập nhật màu / nét. Layer `A_illustrator` đổi chữ i thường.
 
 ## 0.4.7 — 2026-12-17
 - Tab bánh răng đổi tên **Thiết lập**: chọn **thư mục TP Arch** chứa mọi thư viện (cửa, ký hiệu, nội thất, hatch), mẫu (lưới, cao độ, dự án, triển khai), bộ tiêu chuẩn và thiết lập cá nhân (phím tắt, lựa chọn lần trước). Lần đầu tool tự tạo `Documents\TP Arch` và chép dữ liệu cũ sang; để thư mục này trên Google Drive hoặc copy sang máy khác, chọn lại ở tab Thiết lập là có đủ.

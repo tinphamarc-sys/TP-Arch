@@ -1068,6 +1068,16 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1836 | Đóng AutoCAD, đổi tên thư mục TP Arch trong Explorer (giả ổ Drive chưa chạy), mở lại | Thông báo "Không mở được thư mục TP Arch"; tab Thiết lập dòng đỏ có icon; tool vẫn vẽ được với tiêu chuẩn gốc; trả tên thư mục, mở lại → bình thường |
 | 1837 | Thư viện cửa (TPA_DOORLIB) | Không còn nút đổi thư mục; đường dẫn mờ là `…\TP Arch\Thư viện\Cửa`, nút mở thư mục vẫn có |
 | 1838 | Tab Dự án: nạp một template có tick nhóm ⚙ Tiêu chuẩn | Bộ tiêu chuẩn đang dùng đổi theo template (⚙ Tiêu chuẩn hiện số mới); "Trước lần nạp" khôi phục được bộ cũ |
+| 1839 | ⚙ Tiêu chuẩn › nhóm Layer (bộ chuẩn đang dùng) | Mỗi tên layer chỉ MỘT ô, ghi đủ tên (`A_Dim`, `A_illustrator` chữ i thường); 2 ô cuối "Dim  A_Dim" · "Hatch  A_Hatch"; ô layer hiện hành nền cam nhạt viền cam |
+| 1840 | Dưới nhóm Layer có nhóm LAYER HỆ THỐNG (6): bấm tên nhóm thu gọn / mở, đóng mở AutoCAD | Nhóm có A_Wall_Center, A_Len, A_Phao, A_Tran_GiatCap, A_Tran_KheRem, A_Tran_LED; mở lại AutoCAD giữ đúng trạng thái thu gọn / mở lần trước |
+| 1841 | Không chọn gì, bấm ô `A_Text` | Dòng lệnh / thông báo "Layer hiện hành: A_Text"; ô layer của AutoCAD đổi sang A_Text; ô A_Text trên tab sáng cam; vẽ LINE → nằm trên A_Text; bấm lại ô A_Text → chỉ báo, không thêm bước U |
+| 1842 | Đổi layer hiện hành bằng ô layer của AutoCAD (ribbon / LAYER) | Ô sáng cam trên tab chuyển theo ngay; chuyển sang bản vẽ khác → ô sáng theo layer hiện hành của bản vẽ đó |
+| 1843 | Chọn vài nét trước, rồi bấm ô `A_Wall` | Các nét vào A_Wall như trước (không đổi layer hiện hành); U một lần lùi |
+| 1844 | Bản vẽ chưa có A_Len: không chọn gì, bấm ô A_Len (nhóm hệ thống) | Tạo A_Len theo bộ chuẩn và thành layer hiện hành; ô hệ thống KHÔNG có menu chuột phải |
+| 1845 | Chuột phải ô `A_Text` › Làm layer dim; gõ DIMLINEAR vẽ một dim khi layer hiện hành là A_Wall | Ô cuối đổi "Dim  A_Text", menu có ✓ ở mục đang dùng; dim mới nằm trên A_Text; icon Bộ chuẩn sáng (chưa lưu) |
+| 1846 | Chuột phải ô cuối "Hatch" › Theo layer hiện hành; vẽ HATCH | Ô ghi "Theo hiện hành" mờ; hatch mới theo layer hiện hành như AutoCAD gốc |
+| 1847 | Bộ chuẩn › Lưu sau F 1845–1846; mở bản vẽ MỚI → Áp chuẩn | Bản vẽ mới có đủ layer thường, KHÔNG có A_Len / A_Phao / A_Tran_* / A_Wall_Center; DIMLAYER = A_Text, HPLAYER theo hiện hành (gõ DIMLAYER / HPLAYER kiểm) |
+| 1848 | Bản vẽ ĐÃ có A_Len và A_Illustrator (chữ I hoa): đổi màu A_Len trên tab, Lưu, Áp chuẩn | A_Len đổi màu theo bộ chuẩn; layer A_Illustrator đổi tên thành A_illustrator (nét trên đó giữ nguyên); đổi tên ô `A_Seen` thành `A_Wall` → hai ô gộp một |
 | 1813 | Bản vẽ có bộ triển khai phòng vẽ từ bản cũ (như T3): bấm ⟳ cập nhật bộ (hoặc dời neo 1 mm rồi đồng bộ) | Thông báo một lần "bỏ N nét sửa tay cũ (… Ctrl+Z để lấy lại)"; mặt cắt không còn nét thấy / dim cũ lệch chồng nét mới; ⟳ lần hai không báo gì thêm |
 | 1814 | Mặt cắt có hàng dim người dùng tự tách (kéo grip dim tool + chép ra, vd. 5546 → 2700 · 600 · 1500 · 300 · 446,6): ⟳ | Hàng dim tách tay giữ nguyên, tool KHÔNG vẽ thêm dim 5546 đè lên; dim tổng / hàng khác vẫn đủ |
 | 1815 | Kéo grip một dim tool trên mặt cắt nối sang hết dim bên cạnh (gộp hai đoạn), rồi ⟳ (hoặc đổi mô hình để bộ vẽ lại) | Dim bên cạnh KHÔNG hiện lại; dim đã kéo giữ đúng chỗ |

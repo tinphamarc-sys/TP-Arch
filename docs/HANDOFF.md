@@ -3,7 +3,16 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (17/12): TAB ⚙ TIÊU CHUẨN — 2 NÚT ÁP CHUẨN · BỘ CHUẨN** (nhánh `claude/tieu-chuan-ap-ban-ve`, nền main a060cf9 = sau PR #120; spec `settings/tp-arch-folder.md`
+**Mới nhất (17/12, lượt 2): LAYER HỆ THỐNG + Ô LAYER GỘP + LAYER DIM / HATCH** (nhánh `claude/layer-he-thong`, nền main 37e2969 = 0.4.7; spec `settings/system-layers.md`).
+Người dùng: "tách riêng 1 hệ … layer hệ thống, thu gọn/mở ra được nhớ … áp chuẩn chỉ đưa hệ layer thường vào bản vẽ, khi chỉ bấm vào các nút layer thì thành layer hiện hành, chọn đối
+tượng trước mới bấm thì gán"; hỏi 2 câu + làm rõ → 6 layer hệ thống (Wall_Center, Len, Phào, 3 layer trần), chuột phải MỌI ô thường → Làm layer dim / hatch (DIMLAYER / HPLAYER), 2 ô cuối
+hiện layer dim / hatch, layer trùng tên gom một ô ghi đủ tên, `A_illustrator` chữ i thường, Áp chuẩn cập nhật layer hệ thống đã có (không tạo). Làm: Core `LayerIds.SystemIds`,
+`LayerGroups`, `ProjectSettings.DimLayer / HatchLayer` (null = mặc định, không đổi dấu bộ cũ), `FixOldDefaultLayerNames`; lệnh `TPA_LAYER_CURRENT`, `TPA_LAYER_ROUTE`; Áp chuẩn
+bỏ layer hệ thống chưa có + đặt DIMLAYER / HPLAYER + đổi chữ hoa / thường tên layer; tab ô gộp, ô hiện hành sáng cam (nghe CLAYER), nhóm LAYER HỆ THỐNG, menu `Tpa.ContextMenu`.
+Test 2472, build 2021 + 2025; ảnh tab dựng ngoài AutoCAD (tối + sáng) đã soát. **CHƯA thử trong AutoCAD** (AutoCAD người dùng đang mở, thư mục TP Arch trên Google Drive —
+AutoCAD thử sẽ ghi vào đó): F 1839–1848.
+
+**(17/12): TAB ⚙ TIÊU CHUẨN — 2 NÚT ÁP CHUẨN · BỘ CHUẨN** (nhánh `claude/tieu-chuan-ap-ban-ve`, nền main a060cf9 = sau PR #120; spec `settings/tp-arch-folder.md`
 mục "Sửa 17/12", ADR-0031 bổ sung). Người dùng: "gom chức năng nạp, tiêu chuẩn gốc, tiêu chuẩn khác, lưu vào cùng 1 nút … bên cạnh thêm 1 nút áp bộ chuẩn vào bản vẽ"; chốt:
 bản vẽ CHỈ đổi khi bấm Áp chuẩn (bỏ tự đồng bộ `TPA_SETTINGS_SYNC` + `StandardsSyncWatcher`), Áp chuẩn chỉ áp bộ ĐÃ LƯU, còn sửa chưa lưu thì thẻ hỏi Lưu và áp / Áp bản cũ /
 Hủy, nút gộp mở thẻ ngay trên tab, tên 2 chữ "Áp chuẩn" · "Bộ chuẩn". Làm: lệnh mới `TPA_SETTINGS_APPLY` (dấu bản vẽ khác → ⟳ vẽ lại; trùng → chỉ layer / chữ dim), Lưu / Nạp chỉ

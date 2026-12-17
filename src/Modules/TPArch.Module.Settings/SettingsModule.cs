@@ -34,6 +34,7 @@ namespace TPArch.Module.Settings
             _service = service;
 
             StandardsPick.HasSelection = HasPickfirst;
+            TrackCurrentLayer(true);
             SettingsRuntime.Service = service;
             SettingsRuntime.Logger = host.Logger;
             host.RegisterService<ISettingsService>(service);
@@ -71,8 +72,51 @@ namespace TPArch.Module.Settings
             }
         }
 
+        /// <summary>
+        /// Tab ⚙ Tiêu chuẩn tô ô layer hiện hành (17/12): nghe CLAYER đổi + đổi bản vẽ. Sự kiện chỉ so tên biến và đọc MỘT chuỗi (không giao dịch, mục 33).
+        /// </summary>
+        private static void TrackCurrentLayer(bool on)
+        {
+            if (on)
+            {
+                Autodesk.AutoCAD.ApplicationServices.Application.SystemVariableChanged += OnSystemVariableChanged;
+                Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.DocumentBecameCurrent += OnDocumentBecameCurrent;
+                ReadCurrentLayer();
+            }
+            else
+            {
+                Autodesk.AutoCAD.ApplicationServices.Application.SystemVariableChanged -= OnSystemVariableChanged;
+                Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.DocumentBecameCurrent -= OnDocumentBecameCurrent;
+            }
+        }
+
+        private static void OnSystemVariableChanged(object? sender, Autodesk.AutoCAD.ApplicationServices.SystemVariableChangedEventArgs e)
+        {
+            if (string.Equals(e.Name, "CLAYER", System.StringComparison.OrdinalIgnoreCase))
+            {
+                ReadCurrentLayer();
+            }
+        }
+
+        private static void OnDocumentBecameCurrent(object? sender, Autodesk.AutoCAD.ApplicationServices.DocumentCollectionEventArgs e) => ReadCurrentLayer();
+
+        private static void ReadCurrentLayer()
+        {
+            try
+            {
+                StandardsPick.SetCurrentLayer(Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument is null
+                    ? string.Empty
+                    : Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("CLAYER") as string);
+            }
+            catch (System.Exception)
+            {
+                // không có bản vẽ / đang đóng — bỏ qua
+            }
+        }
+
         public void Terminate()
         {
+            TrackCurrentLayer(false);
             _service?.Dispose();
         }
     }

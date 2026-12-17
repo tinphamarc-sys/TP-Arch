@@ -174,6 +174,15 @@ namespace TPArch.Module.Settings.Commands
                 return stamp != null && !string.Equals(old, stamp, System.StringComparison.Ordinal);
             });
 
+            try
+            {
+                StandardsAssignCommands.ApplyRoutes(doc, settings); // DIMLAYER / HPLAYER theo bộ chuẩn (17/12)
+            }
+            catch (System.Exception ex)
+            {
+                SettingsRuntime.Logger?.Error("Không đặt được DIMLAYER / HPLAYER.", ex); // layer đã áp xong — chỉ ghi log
+            }
+
             if (!outdated)
             {
                 Toasts.Success(done, ToastGroup);

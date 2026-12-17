@@ -81,6 +81,142 @@ namespace TPArch.Module.Settings.Commands
             }
         }
 
+        /// <summary>
+        /// Bấm ô layer khi chưa chọn đối tượng (người dùng chốt 17/12): layer thành layer hiện hành — bản vẽ chưa có thì tạo theo bộ chuẩn (kể cả layer hệ thống: người dùng chủ động
+        /// bấm). Layer đóng băng → không đặt được (như lệnh LAYER của AutoCAD), báo; layer tắt → vẫn đặt, nhắc.
+        /// </summary>
+        [CommandMethod(SettingsCommandNames.LayerCurrent, CommandFlags.Modal | CommandFlags.NoHistory)]
+        public void LayerCurrent()
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            LayerDefinition? layer = StandardsPick.PendingLayer;
+            StandardsPick.PendingLayer = null;
+            if (doc is null || layer is null || string.IsNullOrWhiteSpace(layer.Layer))
+            {
+                return;
+            }
+
+            Editor ed = doc.Editor;
+            try
+            {
+                if (string.Equals(AcApp.GetSystemVariable("CLAYER") as string, layer.Layer, StringComparison.OrdinalIgnoreCase))
+                {
+                    Toasts.Info("Layer hiện hành: " + layer.Layer);
+                    return; // đã là hiện hành → không mở giao dịch (không thêm bước UNDO rỗng)
+                }
+
+                string state = doc.Database.Run(tr =>
+                {
+                    ObjectId id = SymbolTables.EnsureLayer(tr, doc.Database, layer);
+                    var record = (LayerTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                    if (record.IsFrozen)
+                    {
+                        return "frozen";
+                    }
+
+                    doc.Database.Clayer = id;
+                    return record.IsOff ? "off" : string.Empty;
+                });
+
+                if (state == "frozen")
+                {
+                    ed.WriteMessage("\nTP-Arch: layer " + layer.Layer + " đang đóng băng — không đặt làm hiện hành được.");
+                    Toasts.Warning("Layer " + layer.Layer + " đang đóng băng");
+                    return;
+                }
+
+                StandardsPick.SetCurrentLayer(layer.Layer);
+                string text = "Layer hiện hành: " + layer.Layer + (state == "off" ? " (đang tắt)" : string.Empty);
+                ed.WriteMessage("\nTP-Arch: " + text + ".");
+                Toasts.Success(text);
+            }
+            catch (System.Exception ex)
+            {
+                SettingsRuntime.Logger?.Error("Lỗi khi đặt layer hiện hành.", ex);
+                ed.WriteMessage($"\nTP-Arch: lỗi khi đặt layer hiện hành — {ex.Message}");
+                Toasts.Error("Không đặt được layer hiện hành — " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Chuột phải ô layer › Làm layer dim / hatch (người dùng chốt 17/12): đặt DIMLAYER / HPLAYER — dim / hatch người dùng vẽ tự vào layer đó; "Theo layer hiện hành" = "."
+        /// như AutoCAD gốc. Tab đã ghi lựa chọn vào bản nháp bộ chuẩn; Áp chuẩn đặt lại cho bản vẽ khác (<see cref="ApplyRoutes"/>).
+        /// </summary>
+        [CommandMethod(SettingsCommandNames.LayerRoute, CommandFlags.Modal | CommandFlags.NoHistory)]
+        public void LayerRoute()
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            LayerRouteKind? kind = StandardsPick.PendingRoute;
+            LayerDefinition? layer = StandardsPick.PendingRouteLayer;
+            StandardsPick.PendingRoute = null;
+            StandardsPick.PendingRouteLayer = null;
+            if (doc is null || kind is null)
+            {
+                return;
+            }
+
+            try
+            {
+                string label = kind == LayerRouteKind.Dim ? "dim" : "hatch";
+                bool hasLayer = layer != null && !string.IsNullOrWhiteSpace(layer.Layer);
+                if (hasLayer && !LayerExists(doc, layer!.Layer))
+                {
+                    doc.Database.Run(tr => SymbolTables.EnsureLayer(tr, doc.Database, layer!));
+                }
+
+                SetRoute(kind.Value, hasLayer ? layer!.Layer : LayerGroups.UseCurrent);
+                string text = hasLayer ? $"Layer {label}: {layer!.Layer}" : $"Layer {label}: theo layer hiện hành";
+                doc.Editor.WriteMessage("\nTP-Arch: " + text + ".");
+                Toasts.Success(text);
+            }
+            catch (System.Exception ex)
+            {
+                SettingsRuntime.Logger?.Error("Lỗi khi đặt layer dim / hatch.", ex);
+                doc.Editor.WriteMessage($"\nTP-Arch: lỗi khi đặt layer dim / hatch — {ex.Message}");
+                Toasts.Error("Không đặt được layer dim / hatch — " + ex.Message);
+            }
+        }
+
+        /// <summary>Áp chuẩn: DIMLAYER / HPLAYER theo bộ chuẩn (gọi SAU giao dịch áp layer — layer thường đã có). Chỉ đặt biến khác giá trị hiện có.</summary>
+        internal static void ApplyRoutes(Document doc, ProjectSettings settings)
+        {
+            foreach ((LayerRouteKind kind, string id) in new[] { (LayerRouteKind.Dim, settings.DimLayer), (LayerRouteKind.Hatch, settings.HatchLayer) })
+            {
+                string value = LayerGroups.RouteValue(settings, id);
+                if (value != LayerGroups.UseCurrent && !LayerExists(doc, value))
+                {
+                    value = LayerGroups.UseCurrent; // tên layer lỗi / chưa tạo được → không để biến trỏ layer không có
+                }
+
+                SetRoute(kind, value);
+            }
+        }
+
+        private static void SetRoute(LayerRouteKind kind, string value)
+        {
+            string name = kind == LayerRouteKind.Dim ? "DIMLAYER" : "HPLAYER";
+            string current = AcApp.GetSystemVariable(name) as string ?? string.Empty;
+            bool currentIsUseCurrent = current.Length == 0 || current == LayerGroups.UseCurrent || current.StartsWith("Use Current", StringComparison.OrdinalIgnoreCase);
+            if (value == LayerGroups.UseCurrent ? currentIsUseCurrent : string.Equals(current, value, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            AcApp.SetSystemVariable(name, value);
+        }
+
+        private static bool LayerExists(Document doc, string name)
+        {
+            try
+            {
+                return doc.ReadOnly(tr => ((LayerTable)tr.GetObject(doc.Database.LayerTableId, OpenMode.ForRead)).Has(name));
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return false; // tên không hợp lệ
+            }
+        }
+
         [CommandMethod(SettingsCommandNames.LayerPick, CommandFlags.Modal | CommandFlags.NoUndoMarker | CommandFlags.NoHistory)]
         public void LayerPick()
         {

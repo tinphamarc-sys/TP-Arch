@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TPArch.Core.Settings
 {
@@ -96,6 +98,15 @@ namespace TPArch.Core.Settings
             string.Equals(materialId, ConstructionMaterials.Concrete, System.StringComparison.Ordinal) && settings?.FindLayer(WallStructure) != null
                 ? WallStructure
                 : WallEdge;
+
+        /// <summary>
+        /// Layer HỆ THỐNG (người dùng chốt 17/12, spec settings/system-layers.md): layer tool dựa vào để NHẬN nét — tim tường ẩn, len, phào, trần giật cấp, khe rèm, khe LED.
+        /// Tab ⚙ Tiêu chuẩn xếp riêng nhóm dưới layer thường (không thêm / xóa); Áp chuẩn không tạo mới, chỉ cập nhật nếu bản vẽ đã có.
+        /// </summary>
+        public static readonly IReadOnlyList<string> SystemIds = new[] { WallCenter, Skirting, Cornice, CeilingStep, CeilingCurtain, CeilingLed };
+
+        /// <summary>Layer hệ thống (<see cref="SystemIds"/>)?</summary>
+        public static bool IsSystem(string? id) => id != null && SystemIds.Contains(id, StringComparer.Ordinal);
 
         public static readonly IReadOnlyList<string> All = new[]
         {
