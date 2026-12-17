@@ -3,7 +3,14 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (17/12, lượt 4): Ô VẬT LIỆU 2 CỘT + CHỈNH NHANH TRONG MENU CHUỘT PHẢI** (nhánh `claude/chinh-nhanh-menu`, nền main ec16f24 = 0.5.0; spec
+**Mới nhất (17/12, lượt 5): Ô LAYER HAI TẦNG + BỎ KHOẢNG TRỐNG ĐẦU TAB + MÀU VẬT LIỆU** (nhánh `claude/o-layer-2-tang`, nền main 5e78cd0 = 0.5.1; spec
+`settings/material-tiles.md` mục "Sửa 17/12 lượt 5"). Người dùng xem 4 lượt demo (ảnh dựng từ giao diện thật) rồi chốt "duyet 35": ô layer 4 cột cao 26 — tên trên, nét mẫu dài
+dưới; ô hiện hành nền cam mờ 35 % + viền cam, nét trên dải tối; bỏ ô mô tả / ngữ cảnh 22 px dưới tên tab (chip ngữ cảnh cạnh tên, mô tả tab → chú thích rê chuột); chuột phải
+ô vật liệu thêm **Màu…** (ByLayer mặc định, hộp màu AutoCAD có ByLayer / ByBlock) → `MaterialDefinition.Color` (JSON `color` chỉ ghi khi khác ByLayer), HPCOLOR tạm trong
+`TPA_MATERIAL_HATCH` (`HatchLayerRestore` trả nhiều biến; chỉ đổi khi cần — Core `MaterialColors`), `hatch.ColorIndex` trong `TPA_MATERIAL_ASSIGN`. Test 2498, build 2021 + 2025.
+**CHƯA thử trong AutoCAD**: F 1874–1880 (rủi ro chính: AutoCAD nhận HPCOLOR "BYLAYER" / số và trả lại "."). PR #126 (bảng cửa tự xếp) vẫn chờ thử F 1867–1873.
+
+**(17/12, lượt 4): Ô VẬT LIỆU 2 CỘT + CHỈNH NHANH TRONG MENU CHUỘT PHẢI** (PR #125 đã gộp, phát hành 0.5.1; spec
 `settings/system-layers.md` + `material-tiles.md` mục "Sửa 17/12 lượt 4"). Người dùng xem 3 lượt demo rồi duyệt: ô vật liệu 2 cột cao 30 (tên + mẫu hatch chữ nhỏ), không bảng sửa
 riêng — chuột phải ô vật liệu: Tên / Mã / Mẫu hatch… / Mật độ / Góc / Layer ▸ / Nhân bản / Xóa (ô nhập ngay trong dòng); ô layer thêm Kiểu nét ▸ / Độ dày ▸ / Trong suốt.
 `LayerDefinition.StyleSet` → Áp chuẩn đặt cả Continuous / Mặc định / 0 % cho layer đã chỉnh ở tab. CHƯA thử trong AutoCAD: F 1861–1866 (gõ phím trong menu là rủi ro chính).

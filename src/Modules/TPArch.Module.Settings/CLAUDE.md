@@ -89,3 +89,6 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
   `OnMenuFieldMouseDown` (SetFocus Win32 cho menu) / `OnMenuFieldKeyDown`) · Mẫu hatch… · Layer ▸ (`LayerShort`) · Nhân bản · Xóa; `LayerMenu` thêm Kiểu nét ▸ / Độ dày ▸
   (`LayerTileViewModel.LinetypeChoices` / `LineWeightChoices`, `MenuChoice`) + Trong suốt. Sửa ở tab → `LayerDefinition.StyleSet` = Áp chuẩn đặt cả giá trị mặc định.
   `Tpa.ContextMenu` KHÔNG nhận `Separator` (ItemContainerStyle MenuItem → sập khi mở menu). Ô vật liệu 2 cột cao 30.
+- Lượt 5 (17/12): ô layer HAI TẦNG (`LayerTile`: tên trên, `Strip` nét mẫu dưới); ô hiện hành = lớp `Fill` (Tpa.Accent, Opacity 0.35) trong `LayerCard` + dải tối dưới nét.
+  Màu vật liệu `MaterialRowViewModel.Color` / `ColorLabel` / `SwatchColor` (ByLayer → màu layer hatch, truyền qua `SetLayerInfo`) / `PickColorCommand` (`IColorPicker.PickWithByLayer`);
+  lệnh: HPCOLOR tạm trong `TPA_MATERIAL_HATCH` (`HatchLayerRestore` trả NHIỀU biến), `hatch.ColorIndex` trong `TPA_MATERIAL_ASSIGN`. Spec material-tiles "lượt 5".

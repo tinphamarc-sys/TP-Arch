@@ -46,6 +46,7 @@ namespace TPArch.Core.Settings
                 HatchSpacing = source.HatchSpacing,
                 HatchAngle = source.HatchAngle,
                 LayerId = source.LayerId,
+                Color = source.Color,
             };
         }
     }

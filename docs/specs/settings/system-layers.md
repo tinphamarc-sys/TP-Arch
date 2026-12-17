@@ -41,6 +41,10 @@ Trạng thái: Đã code 17/12 (nhánh `claude/layer-he-thong`), chưa thử tro
   mục đang ✓ = bỏ (theo layer hiện hành) — thay menu "Theo layer hiện hành" của ô Dim / Hatch cũ. ＋ thêm layer → ô mới mở ô gõ tên. Hút layer → thông báo tên + loại đối tượng.
 - Icon mới (người dùng chọn trên bảng mẫu): **Áp chuẩn** = mũi tên xuống khay (`Tpa.Icon.Stamp`), **Hút** = ống hút thanh (`Tpa.Icon.Eyedropper`); Bộ chuẩn giữ icon đĩa lưu.
 
+## Sửa 17/12 lượt 5
+
+Ô layer hai tầng (tên trên, nét mẫu dài dưới), ô hiện hành nền cam mờ 35 % + viền cam; bỏ khoảng trống dưới tên tab — chi tiết spec `material-tiles.md` mục "lượt 5".
+
 ## Sửa 17/12 lượt 4 (người dùng xem 3 lượt demo dựng từ giao diện thật rồi chốt "duyet")
 
 Người dùng: "cân chỉnh lại kích thước của các ô layer và vật liệu tương đồng nhau hơn … thấy đủ các ô vật liệu mà không phải lăn chuột … thêm các điều chỉnh nâng cao cho layer,

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
@@ -248,7 +249,8 @@ namespace TPArch.Module.Settings.Commands
         /// <summary>
         /// Bấm ô vật liệu khi chưa chọn gì (người dùng chốt 17/12, spec settings/material-tiles.md): đặt HPNAME / HPSCALE / HPANG theo vật liệu (tỉ lệ tự tính như Đổi hatch) rồi
         /// chạy lệnh HATCH gốc của AutoCAD. Vật liệu có layer riêng → HPLAYER = layer đó trong lúc HATCH chạy, trả lại khi HATCH xong / hủy (<see cref="HatchLayerRestore"/>);
-        /// không có → hatch theo HPLAYER của bộ chuẩn (không đụng biến). HPNAME / HPSCALE / HPANG để nguyên như AutoCAD nhớ mẫu lần trước.
+        /// không có → hatch theo HPLAYER của bộ chuẩn (không đụng biến). Màu vật liệu (mặc định ByLayer — 17/12 lượt 5) → HPCOLOR tương tự, chỉ đổi khi hatch mới chưa ra đúng
+        /// màu đó (<see cref="MaterialColors.SameHatchVariable"/>). HPNAME / HPSCALE / HPANG để nguyên như AutoCAD nhớ mẫu lần trước.
         /// </summary>
         [CommandMethod(SettingsCommandNames.MaterialHatch, CommandFlags.Modal | CommandFlags.NoHistory)]
         public void MaterialHatch()
@@ -271,6 +273,7 @@ namespace TPArch.Module.Settings.Commands
                 return;
             }
 
+            HatchLayerRestore.RestoreNow(); // lần chờ trước (HATCH chưa chạy) trả TRƯỚC khi đọc giá trị cũ — không thì nó đè biến vừa đặt
             try
             {
                 try
@@ -290,18 +293,36 @@ namespace TPArch.Module.Settings.Commands
                 AcApp.SetSystemVariable("HPSCALE", scale > 0 ? scale : 1.0);
                 AcApp.SetSystemVariable("HPANG", material.HatchAngleRadians);
 
+                var saved = new List<KeyValuePair<string, string>>();
+                var set = new List<KeyValuePair<string, string>>();
                 if (layer != null && !string.IsNullOrWhiteSpace(layer.Layer))
                 {
-                    string saved = AcApp.GetSystemVariable("HPLAYER") as string ?? string.Empty;
-                    if (!string.Equals(saved, layer.Layer, StringComparison.OrdinalIgnoreCase))
+                    string old = AcApp.GetSystemVariable("HPLAYER") as string ?? string.Empty;
+                    if (!string.Equals(old, layer.Layer, StringComparison.OrdinalIgnoreCase))
                     {
                         if (!LayerExists(doc, layer.Layer))
                         {
                             doc.Database.Run(tr => SymbolTables.EnsureLayer(tr, doc.Database, layer));
                         }
 
-                        AcApp.SetSystemVariable("HPLAYER", layer.Layer);
-                        HatchLayerRestore.Arm(doc, IsUseCurrent(saved) ? LayerGroups.UseCurrent : saved);
+                        saved.Add(new KeyValuePair<string, string>("HPLAYER", IsUseCurrent(old) ? LayerGroups.UseCurrent : old));
+                        set.Add(new KeyValuePair<string, string>("HPLAYER", layer.Layer));
+                    }
+                }
+
+                string oldColor = AcApp.GetSystemVariable("HPCOLOR") as string ?? string.Empty;
+                if (!MaterialColors.SameHatchVariable(oldColor, AcApp.GetSystemVariable("CECOLOR") as string, material.Color))
+                {
+                    saved.Add(new KeyValuePair<string, string>("HPCOLOR", oldColor.Trim().Length == 0 ? MaterialColors.UseCurrent : oldColor));
+                    set.Add(new KeyValuePair<string, string>("HPCOLOR", MaterialColors.HatchVariable(material.Color)));
+                }
+
+                if (saved.Count > 0)
+                {
+                    HatchLayerRestore.Arm(doc, saved); // nhớ TRƯỚC khi đổi biến: lỗi giữa chừng (catch → RestoreNow) vẫn trả đủ
+                    foreach (KeyValuePair<string, string> variable in set)
+                    {
+                        AcApp.SetSystemVariable(variable.Key, variable.Value);
                     }
                 }
 
@@ -370,6 +391,7 @@ namespace TPArch.Module.Settings.Commands
                                     hatch.LayerId = layerId; // vật liệu có layer riêng → hatch vào layer đó (spec material-tiles)
                                 }
 
+                                hatch.ColorIndex = material.Color; // màu vật liệu (mặc định ByLayer = 256, ByBlock = 0 — 17/12 lượt 5)
                                 hatch.PatternScale = scale > 0 ? scale : 1;
                                 hatch.SetHatchPattern(type, material.Hatch);
                                 if (Math.Abs(material.HatchAngle) > TPArch.Core.Geometry.Tolerance.Unit)

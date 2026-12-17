@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- ⚙ Tiêu chuẩn: ô layer hai tầng (tên trên, nét dưới) dễ nhìn hơn, layer hiện hành tô cam nhẹ. Bỏ khoảng trống dưới tên tab ở mọi tab.
+- Chuột phải ô vật liệu thêm Màu (mặc định ByLayer): hatch vẽ hoặc đổi từ ô ra đúng màu đã chọn.
 
 ## 0.5.1 — 2026-12-17
 - ⚙ Tiêu chuẩn › Vật liệu: ô 2 cột thấp hơn (tên + mẫu hatch chữ nhỏ), thấy hết không cần lăn chuột. Chuột phải ô vật liệu chỉnh nhanh ngay trong menu: tên, mã, mẫu, mật độ, góc, layer.

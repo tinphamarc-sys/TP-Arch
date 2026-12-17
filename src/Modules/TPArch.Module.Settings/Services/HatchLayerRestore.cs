@@ -1,11 +1,12 @@
 using System;
+using System.Collections.Generic;
 using Autodesk.AutoCAD.ApplicationServices;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace TPArch.Module.Settings.Services
 {
     /// <summary>
-    /// Trả HPLAYER về giá trị cũ sau lệnh HATCH mà ô vật liệu có layer riêng đã mở (spec settings/material-tiles.md; AGENTS mục 20 — đổi biến hệ thống phải trả lại).
+    /// Trả HPLAYER / HPCOLOR về giá trị cũ sau lệnh HATCH mà ô vật liệu đã mở với layer / màu riêng (spec settings/material-tiles.md; AGENTS mục 20 — đổi biến hệ thống phải trả lại).
     /// Chỉ nghe sự kiện lệnh của MỘT bản vẽ trong lúc chờ (gỡ ngay sau khi trả), sự kiện chỉ so tên lệnh (mục 33). Lệnh trong suốt giữa HATCH ('ZOOM, 'PAN) không trả sớm;
     /// HATCH không chạy được (lệnh khác chạy trước) → trả ngay khi lệnh đó xong.
     /// </summary>
@@ -14,11 +15,11 @@ namespace TPArch.Module.Settings.Services
         private const string HatchCommand = "HATCH";
 
         private static Document? _doc;
-        private static string? _saved;
+        private static IReadOnlyList<KeyValuePair<string, string>>? _saved;
         private static bool _hatchStarted;
 
-        /// <summary>Ghi nhớ giá trị HPLAYER cũ và chờ HATCH (thay lần chờ trước nếu có — trả lần trước ngay).</summary>
-        public static void Arm(Document doc, string saved)
+        /// <summary>Ghi nhớ giá trị cũ của các biến (tên → giá trị) và chờ HATCH (thay lần chờ trước nếu có — trả lần trước ngay).</summary>
+        public static void Arm(Document doc, IReadOnlyList<KeyValuePair<string, string>> saved)
         {
             RestoreNow();
             _doc = doc;
@@ -31,27 +32,32 @@ namespace TPArch.Module.Settings.Services
             doc.BeginDocumentClose += OnClosing;
         }
 
-        /// <summary>Trả HPLAYER ngay (lỗi giữa chừng / chờ lần mới) và thôi nghe sự kiện.</summary>
+        /// <summary>Trả các biến ngay (lỗi giữa chừng / chờ lần mới) và thôi nghe sự kiện.</summary>
         public static void RestoreNow()
         {
             Document? doc = _doc;
-            string? saved = _saved;
+            IReadOnlyList<KeyValuePair<string, string>>? saved = _saved;
             Disarm();
             if (doc is null || saved is null)
             {
                 return;
             }
 
-            try
+            if (doc != AcApp.DocumentManager.MdiActiveDocument)
             {
-                if (doc == AcApp.DocumentManager.MdiActiveDocument)
-                {
-                    AcApp.SetSystemVariable("HPLAYER", saved);
-                }
+                return;
             }
-            catch (System.Exception ex)
+
+            foreach (KeyValuePair<string, string> variable in saved)
             {
-                SettingsRuntime.Logger?.Error("Không trả lại được HPLAYER sau lệnh HATCH.", ex);
+                try
+                {
+                    AcApp.SetSystemVariable(variable.Key, variable.Value);
+                }
+                catch (System.Exception ex)
+                {
+                    SettingsRuntime.Logger?.Error("Không trả lại được " + variable.Key + " sau lệnh HATCH.", ex);
+                }
             }
         }
 
