@@ -192,6 +192,13 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "transparency", Order = 8)]
         public int Transparency { get; set; }
 
+        /// <summary>
+        /// Kiểu nét / độ dày / trong suốt do người dùng chỉnh ở tab (chuột phải ô layer, 17/12): Áp chuẩn đặt cả giá trị mặc định (Continuous, độ dày Mặc định, 0 %) lên layer
+        /// đã có. false (bảng cũ, chưa chỉnh) → chỉ đặt thuộc tính khác mặc định, giữ kiểu nét / độ dày người dùng tự đặt trong bản vẽ. Thêm trường có mặc định — không tăng version.
+        /// </summary>
+        [DataMember(Name = "styleSet", Order = 9, EmitDefaultValue = false)]
+        public bool StyleSet { get; set; }
+
         /// <summary>Bản sao đủ mọi thuộc tính.</summary>
         public LayerDefinition Clone() => new LayerDefinition(Id, Name, Layer, Color)
         {
@@ -199,6 +206,7 @@ namespace TPArch.Core.Settings
             Linetype = Linetype,
             LineWeight = LineWeight,
             Transparency = Transparency,
+            StyleSet = StyleSet,
         };
 
         [OnDeserializing]

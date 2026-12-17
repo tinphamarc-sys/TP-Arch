@@ -3,7 +3,12 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (17/12, lượt 3): Ô VẬT LIỆU — BẤM = HATCH AUTOCAD, CHUỘT PHẢI = SỬA** (nhánh `claude/o-vat-lieu`, nền main 967b1b3 = 0.4.8; spec `settings/material-tiles.md`).
+**Mới nhất (17/12, lượt 4): Ô VẬT LIỆU 2 CỘT + CHỈNH NHANH TRONG MENU CHUỘT PHẢI** (nhánh `claude/chinh-nhanh-menu`, nền main ec16f24 = 0.5.0; spec
+`settings/system-layers.md` + `material-tiles.md` mục "Sửa 17/12 lượt 4"). Người dùng xem 3 lượt demo rồi duyệt: ô vật liệu 2 cột cao 30 (tên + mẫu hatch chữ nhỏ), không bảng sửa
+riêng — chuột phải ô vật liệu: Tên / Mã / Mẫu hatch… / Mật độ / Góc / Layer ▸ / Nhân bản / Xóa (ô nhập ngay trong dòng); ô layer thêm Kiểu nét ▸ / Độ dày ▸ / Trong suốt.
+`LayerDefinition.StyleSet` → Áp chuẩn đặt cả Continuous / Mặc định / 0 % cho layer đã chỉnh ở tab. CHƯA thử trong AutoCAD: F 1861–1866 (gõ phím trong menu là rủi ro chính).
+
+**(17/12, lượt 3): Ô VẬT LIỆU — BẤM = HATCH AUTOCAD, CHUỘT PHẢI = SỬA** (nhánh `claude/o-vat-lieu`, nền main 967b1b3 = 0.4.8; spec `settings/material-tiles.md`).
 Người dùng: "khi bấm vào nút sẽ bật chức năng hatch mặc định của cad, vật liệu chưa gán layer mặc định là layer trong hplayer, các chức năng chỉnh chuyên sâu … chuột phải, chỉnh kích
 thước nút … demo vật liệu lớn hơn, cho tôi xem trước"; xem ảnh dựng từ giao diện thật (A / B / B2 / B3) → **B2**: 2 cột, ô cao 44, hình 52 rộng + tên + chữ mờ mẫu; đang chọn hatch →
 đổi hatch đã chọn; menu 5 mục Sửa · Mẫu hatch · Layer ▸ · Nhân bản · Xóa. Làm: Core `MaterialDefinition.LayerId` (rỗng không ghi — dấu bộ cũ không đổi), `MaterialRules`

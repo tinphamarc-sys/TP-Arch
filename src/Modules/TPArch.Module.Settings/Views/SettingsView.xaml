@@ -112,24 +112,39 @@
           </Setter.Value>
         </Setter>
       </Style>
-      <!-- Khung sửa dòng đang chọn (layer / vật liệu): ẩn khi chưa chọn -->
-      <Style x:Key="SelectedEditor" TargetType="Border" BasedOn="{StaticResource Tpa.Card}">
-        <Style.Triggers>
-          <Trigger Property="DataContext" Value="{x:Null}">
-            <Setter Property="Visibility" Value="Collapsed" />
-          </Trigger>
-        </Style.Triggers>
+      <!--
+        Ô layer + ô vật liệu (người dùng chốt 17/12 lượt 4, spec settings/system-layers.md + material-tiles.md): layer 4 cột cao 26; vật liệu 2 cột cao 30 (tên + chữ mẫu hatch
+        nhỏ hơn) — đủ mọi ô trong một tầm nhìn. Ô layer hiện hành (CLAYER) nền cam nhạt viền cam; chữ cam D / H = layer dim / hatch của bộ chuẩn. Chuột phải ô = menu có
+        chỉnh nhanh ngay trong dòng (không bảng sửa riêng).
+      -->
+      <!-- Ô số / chữ ngay trong dòng menu (chỉnh nhanh — người dùng chốt 17/12 lượt 4): Enter = ghi + đóng menu, Esc = thôi -->
+      <Style x:Key="MenuField" TargetType="TextBox" BasedOn="{StaticResource Tpa.Panel.Num}">
+        <Setter Property="Width" Value="78" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="TextAlignment" Value="Right" />
+        <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnMenuFieldMouseDown" />
+        <EventSetter Event="PreviewKeyDown" Handler="OnMenuFieldKeyDown" />
+      </Style>
+      <!-- Dòng menu chứa ô nhập: bấm vào dòng không đóng menu -->
+      <Style x:Key="MenuFieldItem" TargetType="MenuItem" BasedOn="{StaticResource Tpa.MenuItem}">
+        <Setter Property="StaysOpenOnClick" Value="True" />
+      </Style>
+      <!-- Danh sách con (kiểu nét, độ dày, layer): Label · ✓ dòng đang dùng · Command -->
+      <Style x:Key="ChoiceItem" TargetType="MenuItem" BasedOn="{StaticResource Tpa.MenuItem}">
+        <Setter Property="Header" Value="{Binding Label}" />
+        <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}" />
+        <Setter Property="Command" Value="{Binding Command}" />
       </Style>
       <!--
-        Ô layer (người dùng chốt 17/12, spec settings/system-layers.md): 4 cột; ô layer hiện hành (CLAYER) nền cam nhạt viền cam; ô là layer dim / hatch của bộ chuẩn có chữ cam
-        D / H bên phải (thay 2 ô Dim / Hatch cuối nhóm; người dùng chốt bỏ nét cam). Chuột phải = Đổi tên · Màu · Làm layer dim / hatch (layer hệ thống: Đổi tên · Màu). Tag = ViewModel của tab cho menu.
+        Menu chuột phải ô layer (người dùng chốt 17/12 lượt 4: chỉnh nhanh nằm ngay trong menu, không bảng sửa riêng): Đổi tên (gõ trên ô) · Màu · Kiểu nét ▸ · Độ dày ▸ ·
+        Trong suốt [ % ] · Làm layer dim / hatch (layer thường). DataContext = ViewModel của tab (Tag); ô layer = PlacementTarget.DataContext.
       -->
       <ContextMenu x:Key="LayerMenu" x:Shared="False" Style="{StaticResource Tpa.ContextMenu}"
                    DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
         <MenuItem Header="Đổi tên…" Command="{Binding PlacementTarget.DataContext.RenameCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
         <MenuItem Command="{Binding PlacementTarget.DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
           <MenuItem.Header>
-            <DockPanel MinWidth="120">
+            <DockPanel MinWidth="150">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
                 <Border Width="11" Height="11" CornerRadius="2" BorderThickness="1" BorderBrush="{DynamicResource Tpa.Border}" VerticalAlignment="Center"
                         Background="{Binding PlacementTarget.DataContext.Color, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource AciBrush}}" />
@@ -137,6 +152,35 @@
                            Foreground="{DynamicResource Tpa.TextMuted}" VerticalAlignment="Center" />
               </StackPanel>
               <TextBlock Text="Màu…" VerticalAlignment="Center" />
+            </DockPanel>
+          </MenuItem.Header>
+        </MenuItem>
+        <MenuItem ItemsSource="{Binding PlacementTarget.DataContext.LinetypeChoices, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                  ItemContainerStyle="{StaticResource ChoiceItem}">
+          <MenuItem.Header>
+            <DockPanel MinWidth="150">
+              <TextBlock DockPanel.Dock="Right" Text="{Binding PlacementTarget.DataContext.Linetype, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                         Foreground="{DynamicResource Tpa.TextMuted}" Margin="12,0,0,0" MaxWidth="96" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="Kiểu nét" />
+            </DockPanel>
+          </MenuItem.Header>
+        </MenuItem>
+        <MenuItem ItemsSource="{Binding PlacementTarget.DataContext.LineWeightChoices, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                  ItemContainerStyle="{StaticResource ChoiceItem}">
+          <MenuItem.Header>
+            <DockPanel MinWidth="150">
+              <TextBlock DockPanel.Dock="Right" Text="{Binding PlacementTarget.DataContext.LineWeightText, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                         Foreground="{DynamicResource Tpa.TextMuted}" Margin="12,0,0,0" />
+              <TextBlock Text="Độ dày" />
+            </DockPanel>
+          </MenuItem.Header>
+        </MenuItem>
+        <MenuItem Style="{StaticResource MenuFieldItem}">
+          <MenuItem.Header>
+            <DockPanel MinWidth="150">
+              <TextBox DockPanel.Dock="Right" Style="{StaticResource MenuField}" c:FieldUnit.Text="%" ToolTip="0–90 %" Margin="12,0,0,0"
+                       Text="{Binding PlacementTarget.DataContext.Transparency, RelativeSource={RelativeSource AncestorType=ContextMenu}, UpdateSourceTrigger=LostFocus}" />
+              <TextBlock Text="Trong suốt" VerticalAlignment="Center" />
             </DockPanel>
           </MenuItem.Header>
         </MenuItem>
@@ -149,14 +193,86 @@
                   IsChecked="{Binding PlacementTarget.DataContext.IsHatchLayer, RelativeSource={RelativeSource AncestorType=ContextMenu}, Mode=OneWay}"
                   Visibility="{Binding PlacementTarget.DataContext.IsNormal, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}" />
       </ContextMenu>
+      <!--
+        Menu chuột phải ô vật liệu (người dùng chốt 17/12 lượt 4 — bỏ "Sửa vật liệu…" + bảng sửa, chỉnh nhanh ngay trong menu): Tên [ ] · Mã [ ] · Mẫu hatch… · Mật độ [ mm ] ·
+        Góc [ ° ] · Layer ▸ · Nhân bản · Xóa. DataContext = ViewModel của tab (Tag); ô vật liệu = PlacementTarget.DataContext.
+      -->
+      <ContextMenu x:Key="MaterialMenu" x:Shared="False" Style="{StaticResource Tpa.ContextMenu}"
+                   DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+        <MenuItem Style="{StaticResource MenuFieldItem}">
+          <MenuItem.Header>
+            <DockPanel MinWidth="196">
+              <TextBox DockPanel.Dock="Right" Style="{StaticResource MenuField}" Width="132" TextAlignment="Left" Margin="12,0,0,0"
+                       Text="{Binding PlacementTarget.DataContext.Name, RelativeSource={RelativeSource AncestorType=ContextMenu}, UpdateSourceTrigger=LostFocus}" />
+              <TextBlock Text="Tên" VerticalAlignment="Center" />
+            </DockPanel>
+          </MenuItem.Header>
+        </MenuItem>
+        <MenuItem Style="{StaticResource MenuFieldItem}">
+          <MenuItem.Header>
+            <DockPanel MinWidth="196">
+              <TextBox DockPanel.Dock="Right" Style="{StaticResource MenuField}" Width="132" TextAlignment="Left" Margin="12,0,0,0" ToolTip="Mã vật liệu (TG, BTCT…)"
+                       Text="{Binding PlacementTarget.DataContext.Code, RelativeSource={RelativeSource AncestorType=ContextMenu}, UpdateSourceTrigger=LostFocus}" />
+              <TextBlock Text="Mã" VerticalAlignment="Center" />
+            </DockPanel>
+          </MenuItem.Header>
+        </MenuItem>
+        <MenuItem Command="{Binding PlacementTarget.DataContext.PickHatchCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+          <MenuItem.Header>
+            <DockPanel MinWidth="196">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                <Rectangle Width="22" Height="13" Style="{StaticResource HatchSwatch}"
+                           Fill="{Binding PlacementTarget.DataContext.Hatch, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource HatchPreview}, TargetNullValue={StaticResource Tpa.Preview.Background}}" />
+                <TextBlock Text="{Binding PlacementTarget.DataContext.Hatch, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Margin="6,0,0,0"
+                           Foreground="{DynamicResource Tpa.TextMuted}" VerticalAlignment="Center" MaxWidth="86" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <TextBlock Text="Mẫu hatch…" VerticalAlignment="Center" />
+            </DockPanel>
+          </MenuItem.Header>
+        </MenuItem>
+        <MenuItem Style="{StaticResource MenuFieldItem}">
+          <MenuItem.Header>
+            <DockPanel MinWidth="196">
+              <TextBox DockPanel.Dock="Right" Style="{StaticResource MenuField}" c:FieldUnit.Text="mm" Margin="12,0,0,0" ToolTip="Khoảng nét khi in — tỉ lệ hatch tự tính theo tỷ lệ bản vẽ"
+                       Text="{Binding PlacementTarget.DataContext.HatchSpacing, RelativeSource={RelativeSource AncestorType=ContextMenu}, UpdateSourceTrigger=LostFocus}" />
+              <TextBlock Text="Mật độ" VerticalAlignment="Center" />
+            </DockPanel>
+          </MenuItem.Header>
+        </MenuItem>
+        <MenuItem Style="{StaticResource MenuFieldItem}">
+          <MenuItem.Header>
+            <DockPanel MinWidth="196">
+              <TextBox DockPanel.Dock="Right" Style="{StaticResource MenuField}" c:FieldUnit.Text="°" Margin="12,0,0,0"
+                       Text="{Binding PlacementTarget.DataContext.HatchAngle, RelativeSource={RelativeSource AncestorType=ContextMenu}, UpdateSourceTrigger=LostFocus}" />
+              <TextBlock Text="Góc" VerticalAlignment="Center" />
+            </DockPanel>
+          </MenuItem.Header>
+        </MenuItem>
+        <MenuItem ItemsSource="{Binding PlacementTarget.DataContext.LayerChoices, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                  ItemContainerStyle="{StaticResource ChoiceItem}">
+          <MenuItem.Header>
+            <DockPanel MinWidth="196">
+              <TextBlock DockPanel.Dock="Right" Text="{Binding PlacementTarget.DataContext.LayerShort, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                         Foreground="{DynamicResource Tpa.TextMuted}" Margin="12,0,0,0" MaxWidth="110" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="Layer" />
+            </DockPanel>
+          </MenuItem.Header>
+        </MenuItem>
+        <MenuItem Header="Nhân bản" Command="{Binding DuplicateMaterialCommand}"
+                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Header="Xóa" Command="{Binding RemoveMaterialCommand}"
+                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+      </ContextMenu>
       <Style x:Key="LayerCard" TargetType="Button" BasedOn="{StaticResource GridCard}">
         <Setter Property="ContextMenu" Value="{StaticResource LayerMenu}" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="5,0" />
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="Button">
               <Border x:Name="Bd" Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="6"
-                      Padding="5" SnapsToDevicePixels="True">
-                <ContentPresenter />
+                      Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                <ContentPresenter VerticalAlignment="Center" />
               </Border>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
@@ -185,7 +301,7 @@
                        VerticalAlignment="Center" Margin="2,0,0,0" />
             <Grid>
               <TextBlock x:Name="LayerName" Text="{Binding Layer}" Foreground="{DynamicResource Tpa.Text}" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-              <!-- Đổi tên ngay trên ô: Enter = đổi, Esc / bấm ra ngoài = thôi -->
+              <!-- Đổi tên ngay trên ô (layer mới thêm): Enter = đổi, Esc / bấm ra ngoài = thôi -->
               <TextBox x:Name="Rename" Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" Visibility="Collapsed" FontSize="11" Padding="1,0" Margin="-2,-2"
                        Background="{DynamicResource Tpa.Background}" Foreground="{DynamicResource Tpa.Text}" BorderBrush="{DynamicResource Tpa.Accent}" BorderThickness="1"
                        CaretBrush="{DynamicResource Tpa.Text}" b:TextBoxBehaviors.FocusWhenVisible="True"
@@ -203,35 +319,12 @@
           </DataTrigger>
         </DataTemplate.Triggers>
       </DataTemplate>
-      <!--
-        Ô vật liệu (người dùng chốt 17/12, spec settings/material-tiles.md): 2 cột, cao 44 — hình hatch lớn + tên + chữ mờ mẫu (· layer riêng). Bấm = vẽ hatch AutoCAD / đổi hatch
-        đang chọn; chuột phải = Sửa · Mẫu hatch · Layer ▸ · Nhân bản · Xóa (Tag = ViewModel của tab cho menu).
-      -->
-      <ContextMenu x:Key="MaterialMenu" x:Shared="False" Style="{StaticResource Tpa.ContextMenu}"
-                   DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
-        <MenuItem Header="Sửa vật liệu…" Command="{Binding EditMaterialCommand}"
-                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-        <MenuItem Header="Mẫu hatch…" Command="{Binding PlacementTarget.DataContext.PickHatchCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-        <MenuItem Header="Layer" ItemsSource="{Binding PlacementTarget.DataContext.LayerChoices, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-          <MenuItem.ItemContainerStyle>
-            <Style TargetType="MenuItem" BasedOn="{StaticResource Tpa.MenuItem}">
-              <Setter Property="Header" Value="{Binding Label}" />
-              <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}" />
-              <Setter Property="Command" Value="{Binding Command}" />
-            </Style>
-          </MenuItem.ItemContainerStyle>
-        </MenuItem>
-        <MenuItem Header="Nhân bản" Command="{Binding DuplicateMaterialCommand}"
-                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-        <MenuItem Header="Xóa" Command="{Binding RemoveMaterialCommand}"
-                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-      </ContextMenu>
       <DataTemplate x:Key="MaterialTile">
-        <Button Style="{StaticResource GridCard}" Height="38" Padding="6,3" ToolTip="{Binding Tip}" ContextMenu="{StaticResource MaterialMenu}"
+        <Button Style="{StaticResource LayerCard}" Height="30" Padding="3,0,6,0" ToolTip="{Binding Tip}" ContextMenu="{StaticResource MaterialMenu}"
                 Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
                 Command="{Binding DataContext.AssignMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
           <DockPanel>
-            <Border DockPanel.Dock="Left" Width="46" Margin="0,0,7,0" CornerRadius="3" BorderThickness="1" ClipToBounds="True">
+            <Border DockPanel.Dock="Left" Width="34" Height="22" Margin="0,0,6,0" CornerRadius="3" BorderThickness="1" ClipToBounds="True">
               <Border.Style>
                 <Style TargetType="Border">
                   <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Border}" />
@@ -245,8 +338,8 @@
               <Rectangle Fill="{Binding Hatch, Converter={StaticResource HatchPreview}, TargetNullValue={StaticResource Tpa.Preview.Background}}" />
             </Border>
             <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
-              <TextBlock Text="{Binding SubText}" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+              <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontSize="11" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding SubText}" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="9" TextTrimming="CharacterEllipsis" Margin="0,-1,0,0" />
             </StackPanel>
           </DockPanel>
         </Button>
@@ -460,7 +553,7 @@
           </StackPanel>
         </c:SectionTools.Content>
         <StackPanel>
-          <ItemsControl ItemsSource="{Binding NormalLayersView}" ItemTemplate="{StaticResource LayerTile}" Focusable="False" Margin="-2,0,-2,0">
+          <ItemsControl x:Name="NormalLayerTiles" ItemsSource="{Binding NormalLayersView}" ItemTemplate="{StaticResource LayerTile}" Focusable="False" Margin="-2,0,-2,0">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <UniformGrid Columns="4" />
@@ -477,7 +570,7 @@
                      ToolTip="Layer tool dùng để nhận nét" />
         </c:SectionTools.Content>
         <StackPanel>
-          <ItemsControl ItemsSource="{Binding SystemLayersView}" ItemTemplate="{StaticResource LayerTile}" Focusable="False" Margin="-2,0,-2,0">
+          <ItemsControl x:Name="SystemLayerTiles" ItemsSource="{Binding SystemLayersView}" ItemTemplate="{StaticResource LayerTile}" Focusable="False" Margin="-2,0,-2,0">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <UniformGrid Columns="4" />
@@ -503,43 +596,13 @@
         </c:SectionTools.Content>
         <StackPanel>
           <TextBlock Text="{Binding MissingPatternsText}" Style="{StaticResource Note}" Foreground="{DynamicResource Tpa.Warn}" Margin="2,0,0,4" />
-          <ItemsControl ItemsSource="{Binding MaterialsView}" Focusable="False" Margin="-2,0,-2,0" ItemTemplate="{StaticResource MaterialTile}">
+          <ItemsControl x:Name="MaterialTiles" ItemsSource="{Binding MaterialsView}" Focusable="False" Margin="-2,0,-2,0" ItemTemplate="{StaticResource MaterialTile}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <UniformGrid Columns="2" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
           </ItemsControl>
-
-          <!-- Vật liệu đang sửa (chuột phải › Sửa vật liệu…, ＋, hút): mã, tên, mẫu hatch, mật độ, xóa -->
-          <Border Margin="0,6,0,0" Style="{StaticResource SelectedEditor}" DataContext="{Binding SelectedMaterial}">
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="58" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
-              <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-              </Grid.RowDefinitions>
-              <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Code, UpdateSourceTrigger=LostFocus}" ToolTip="Mã vật liệu (TG, BTCT…)" Margin="0,0,6,6" />
-              <TextBox Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" ToolTip="Tên vật liệu" Margin="0,0,0,6" />
-              <Button Grid.Column="2" Style="{StaticResource Tpa.IconButton.Danger}" ToolTip="Xóa vật liệu" Margin="4,0,0,6"
-                      Command="{Binding DataContext.RemoveMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
-              </Button>
-              <Button Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource CellButton}" Command="{Binding PickHatchCommand}" ToolTip="Bấm để chọn mẫu hatch">
-                <StackPanel Orientation="Horizontal">
-                  <Rectangle Width="34" Height="16" Style="{StaticResource HatchSwatch}"
-                             Fill="{Binding Hatch, Converter={StaticResource HatchPreview}, TargetNullValue={StaticResource Tpa.Preview.Background}}" />
-                  <TextBlock Text="{Binding HatchLabel}" Margin="6,0,0,0" Foreground="{DynamicResource Tpa.Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-              </Button>
-              <TextBox Grid.Row="1" Grid.Column="2" Width="64" Style="{StaticResource Tpa.TextBox}" TextAlignment="Right" c:FieldUnit.Text="mm"
-                       Text="{Binding HatchSpacing}" ToolTip="Mật độ: khoảng nét khi in (mm) — tỉ lệ hatch tự tính theo tỷ lệ bản vẽ" Margin="4,0,0,0" />
-            </Grid>
-          </Border>
         </StackPanel>
       </Expander>
 

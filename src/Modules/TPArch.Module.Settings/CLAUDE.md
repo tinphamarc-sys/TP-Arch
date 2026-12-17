@@ -85,3 +85,7 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
 
 - Bấm ô (`AssignMaterial`): đang chọn → `TPA_MATERIAL_ASSIGN` (đổi hatch đã chọn, layer riêng nếu có), không → `TPA_MATERIAL_HATCH` (HPNAME / HPSCALE / HPANG rồi `_.HATCH`; layer riêng → HPLAYER tạm, `Services/HatchLayerRestore` trả lại khi HATCH xong / hủy). Bấm KHÔNG mở khung sửa.
 - Chuột phải = `MaterialMenu` (Sửa / Mẫu hatch / Layer ▸ / Nhân bản / Xóa); menu con Layer = `MaterialRowViewModel.LayerChoices`, dựng lại ở `RefreshMaterialLayers` (gọi trong `UpdateRoutes` + đổi tên layer). Layer riêng lưu `MaterialDefinition.LayerId` (id dòng layer thường, rỗng = theo layer hatch).
+- Lượt 4 (17/12): KHÔNG bảng sửa / khung sửa — chỉnh nhanh trong dòng menu: `MaterialMenu` = Tên / Mã / Mật độ / Góc (ô nhập style `MenuField` + `MenuFieldItem`, xử lý
+  `OnMenuFieldMouseDown` (SetFocus Win32 cho menu) / `OnMenuFieldKeyDown`) · Mẫu hatch… · Layer ▸ (`LayerShort`) · Nhân bản · Xóa; `LayerMenu` thêm Kiểu nét ▸ / Độ dày ▸
+  (`LayerTileViewModel.LinetypeChoices` / `LineWeightChoices`, `MenuChoice`) + Trong suốt. Sửa ở tab → `LayerDefinition.StyleSet` = Áp chuẩn đặt cả giá trị mặc định.
+  `Tpa.ContextMenu` KHÔNG nhận `Separator` (ItemContainerStyle MenuItem → sập khi mở menu). Ô vật liệu 2 cột cao 30.

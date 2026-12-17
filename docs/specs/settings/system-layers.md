@@ -41,6 +41,24 @@ Trạng thái: Đã code 17/12 (nhánh `claude/layer-he-thong`), chưa thử tro
   mục đang ✓ = bỏ (theo layer hiện hành) — thay menu "Theo layer hiện hành" của ô Dim / Hatch cũ. ＋ thêm layer → ô mới mở ô gõ tên. Hút layer → thông báo tên + loại đối tượng.
 - Icon mới (người dùng chọn trên bảng mẫu): **Áp chuẩn** = mũi tên xuống khay (`Tpa.Icon.Stamp`), **Hút** = ống hút thanh (`Tpa.Icon.Eyedropper`); Bộ chuẩn giữ icon đĩa lưu.
 
+## Sửa 17/12 lượt 4 (người dùng xem 3 lượt demo dựng từ giao diện thật rồi chốt "duyet")
+
+Người dùng: "cân chỉnh lại kích thước của các ô layer và vật liệu tương đồng nhau hơn … thấy đủ các ô vật liệu mà không phải lăn chuột … thêm các điều chỉnh nâng cao cho layer,
+ví dụ kiểu nét, độ dày". Demo 1 (bảng sửa nhỏ hiện khi chuột phải) → "chuột phải vào các nút vẫn giữ như trước đó" → demo 2 (bảng mở từ dòng Sửa…) → "bảng sửa vật liệu loại
+bỏ bớt các chức năng trùng … ưu tiên giữ và đưa chỉnh nhanh vào các dòng khi chuột phải vào nút luôn" → demo 3, chốt:
+
+- **Ô vật liệu 2 cột, cao 30** (ô layer 4 cột cao 26): hình hatch 34 × 22 + tên (11) + chữ mờ mẫu hatch NHỎ HƠN (9) — đủ ~20 ô trong một tầm nhìn palette, không lăn chuột.
+- **Không bảng sửa riêng, không khung sửa dưới bảng** — chỉnh nhanh nằm NGAY trong dòng menu chuột phải (ô nhập trong dòng / danh sách con ▸, giá trị đang dùng chữ mờ bên phải):
+  - ô vật liệu: Tên [ ] · Mã [ ] · Mẫu hatch… (hình + tên mẫu) · Mật độ [ mm ] · Góc [ ° ] · Layer ▸ · Nhân bản · Xóa (bỏ dòng "Sửa vật liệu…");
+  - ô layer: Đổi tên… (gõ trên ô) · Màu… · **Kiểu nét ▸** (Continuous, DASHED, HIDDEN, CENTER, DASHDOT, PHANTOM, DOT, ACAD_ISO02/04/05W100 + kiểu của bảng công ty; ✓) ·
+    **Độ dày ▸** (Mặc định + độ dày AutoCAD cho phép; ✓) · **Trong suốt [ % ]** (0–90) · Làm layer dim / hatch (layer thường).
+- Ô nhập trong menu: Enter = ghi + đóng menu, Esc = bỏ chữ đang gõ + đóng, bấm ra ngoài = ghi. Menu là cửa sổ con AutoCAD không kích hoạt → bấm vào ô thì đặt focus Win32 cho
+  menu (chỉ lúc người dùng bấm ô — quy tắc 20 / 27).
+- Bấm ＋ vật liệu / hút vật liệu không mở gì thêm (đổi tên = chuột phải ô "Vật liệu mới" › Tên).
+- **Áp chuẩn ghi đủ kiểu nét / độ dày / trong suốt của layer đã chỉnh ở tab** — kể cả về Continuous / Mặc định / 0 %: `LayerDefinition.StyleSet` (JSON `styleSet`, thêm trường
+  có mặc định, không tăng version), Core `LayerStyles.AppliesLinetype / AppliesLineWeight / AppliesTransparency`. Layer chưa chỉnh giữ cách cũ (chỉ đặt giá trị khác mặc định,
+  không đè kiểu nét người dùng tự đặt trong bản vẽ).
+
 ## Code
 
 | Việc | Ở đâu |

@@ -1,3 +1,4 @@
+using System.Linq;
 using TPArch.Core.Settings;
 using Xunit;
 
@@ -88,6 +89,60 @@ namespace TPArch.Core.Tests.Settings
             Assert.Equal("DASHED", copy.Linetype);
             Assert.Equal(50, copy.LineWeight);
             Assert.Equal(20, copy.Transparency);
+        }
+
+        [Theory]
+        [InlineData(-3, "Mặc định")]
+        [InlineData(35, "0.35 mm")]
+        [InlineData(0, "0.00 mm")]
+        public void LineWeightText_Shows_Mm_Or_Default(int weight, string expected)
+        {
+            Assert.Equal(expected, LayerStyles.LineWeightText(weight));
+        }
+
+        [Theory]
+        [InlineData(-5, 0)]
+        [InlineData(40, 40)]
+        [InlineData(95, 90)]
+        public void ClampTransparency_Keeps_0_To_90(int input, int expected)
+        {
+            Assert.Equal(expected, LayerStyles.ClampTransparency(input));
+        }
+
+        [Fact]
+        public void CommonLinetypes_Start_With_Continuous_And_Every_Dashed_Type_Loads()
+        {
+            Assert.Equal("Continuous", LayerStyles.CommonLinetypes[0]);
+            Assert.Null(LayerStyles.LinetypeToLoad(LayerStyles.CommonLinetypes[0]));
+            Assert.All(LayerStyles.CommonLinetypes.Skip(1), t => Assert.Equal(t, LayerStyles.LinetypeToLoad(t)));
+        }
+
+        [Fact]
+        public void Applies_Defaults_On_Existing_Layer_Only_When_Style_Set_In_Tab()
+        {
+            var plain = new LayerDefinition("wall", "Tường", "A_Wall", 4);
+            Assert.False(LayerStyles.AppliesLinetype(true, plain));
+            Assert.False(LayerStyles.AppliesLineWeight(true, plain));
+            Assert.False(LayerStyles.AppliesTransparency(true, plain));
+            Assert.True(LayerStyles.AppliesLinetype(false, plain));
+            Assert.True(LayerStyles.AppliesLineWeight(false, plain));
+            Assert.True(LayerStyles.AppliesTransparency(false, plain));
+
+            var set = plain.Clone();
+            set.StyleSet = true;
+            Assert.True(set.Clone().StyleSet);
+            Assert.True(LayerStyles.AppliesLinetype(true, set));
+            Assert.True(LayerStyles.AppliesLineWeight(true, set));
+            Assert.True(LayerStyles.AppliesTransparency(true, set));
+        }
+
+        [Fact]
+        public void Applies_Declared_Values_On_Existing_Layer()
+        {
+            var declared = new LayerDefinition("hidden", "Nét khuất", "A_Hidden", 8) { Linetype = "DASHED", LineWeight = 13, Transparency = 30 };
+            Assert.True(LayerStyles.AppliesLinetype(true, declared));
+            Assert.True(LayerStyles.AppliesLineWeight(true, declared));
+            Assert.True(LayerStyles.AppliesTransparency(true, declared));
         }
     }
 }

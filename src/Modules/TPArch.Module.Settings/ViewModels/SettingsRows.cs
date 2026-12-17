@@ -26,6 +26,9 @@ namespace TPArch.Module.Settings.ViewModels
             _onChanged();
             return true;
         }
+
+        /// <summary>Báo ViewModel cha có thay đổi (thuộc tính tự ghi, không qua <see cref="Set{T}"/>).</summary>
+        protected void NotifyChanged() => _onChanged();
     }
 
     /// <summary>Một dòng bảng "Danh sách vật liệu".</summary>
@@ -147,6 +150,9 @@ namespace TPArch.Module.Settings.ViewModels
         /// <summary>Tên layer hatch sẽ vào (ViewModel cha tra từ bảng layer): tên layer riêng, hoặc "theo layer hatch (A_Hatch)".</summary>
         public string LayerText => _layerText;
 
+        /// <summary>Chữ mờ bên phải dòng Layer của menu chuột phải: tên layer riêng, hoặc "Theo hatch".</summary>
+        public string LayerShort => string.IsNullOrEmpty(_layerId) ? "Theo hatch" : _layerText;
+
         /// <summary>Menu con chuột phải › Layer: "Theo layer hatch" + các ô layer thường (ViewModel cha dựng lại khi bảng layer / lựa chọn đổi).</summary>
         public IReadOnlyList<MaterialLayerChoice> LayerChoices => _layerChoices;
 
@@ -158,6 +164,7 @@ namespace TPArch.Module.Settings.ViewModels
             {
                 _layerText = layerText;
                 OnPropertyChanged(nameof(LayerText));
+                OnPropertyChanged(nameof(LayerShort));
                 OnPropertyChanged(nameof(SubText));
                 OnPropertyChanged(nameof(Tip));
             }
@@ -170,10 +177,17 @@ namespace TPArch.Module.Settings.ViewModels
             set => Set(ref _hatchSpacing, value);
         }
 
+        /// <summary>Góc hatch (độ) — bảng sửa vật liệu (chuột phải ô, 17/12).</summary>
+        public double HatchAngle
+        {
+            get => _hatchAngle;
+            set => Set(ref _hatchAngle, value);
+        }
+
         public MaterialDefinition ToModel() =>
             new MaterialDefinition(Id, Name.Trim(), Code, Hatch, _hatchScale) { HatchSpacing = _hatchSpacing, HatchAngle = _hatchAngle, LayerId = _layerId };
 
-        private readonly double _hatchAngle;
+        private double _hatchAngle;
         private string _layerId;
         private string _layerText = string.Empty;
         private IReadOnlyList<MaterialLayerChoice> _layerChoices = Array.Empty<MaterialLayerChoice>();
@@ -287,6 +301,70 @@ namespace TPArch.Module.Settings.ViewModels
         public string Tip => Name + " — " + _layer + " · " + StyleText + "\nBấm: đưa đối tượng đang chọn vào layer này";
 
         public short Color { get => _color; set => Set(ref _color, value); }
+
+        /// <summary>Kiểu nét (bảng sửa layer — chuột phải ô, 17/12); rỗng = Continuous.</summary>
+        public string Linetype
+        {
+            get => string.IsNullOrWhiteSpace(_source.Linetype) ? "Continuous" : _source.Linetype;
+            set
+            {
+                string text = (value ?? string.Empty).Trim();
+                string stored = LayerStyles.LinetypeToLoad(text) ?? string.Empty;
+                if (string.Equals(stored, _source.Linetype, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                _source.Linetype = stored;
+                _source.StyleSet = true; // Áp chuẩn đặt cả giá trị mặc định (Continuous / Mặc định / 0 %)
+                OnStyleChanged(nameof(Linetype));
+            }
+        }
+
+        /// <summary>Độ dày nét in, 1/100 mm; âm = mặc định.</summary>
+        public int LineWeight
+        {
+            get => _source.LineWeight;
+            set
+            {
+                int weight = LayerStyles.NearestLineWeight(value);
+                if (weight == _source.LineWeight)
+                {
+                    return;
+                }
+
+                _source.LineWeight = weight;
+                _source.StyleSet = true; // Áp chuẩn đặt cả giá trị mặc định (Continuous / Mặc định / 0 %)
+                OnStyleChanged(nameof(LineWeight));
+            }
+        }
+
+        /// <summary>Độ trong suốt 0–90 (%).</summary>
+        public int Transparency
+        {
+            get => _source.Transparency;
+            set
+            {
+                int percent = LayerStyles.ClampTransparency(value);
+                if (percent == _source.Transparency)
+                {
+                    return;
+                }
+
+                _source.Transparency = percent;
+                _source.StyleSet = true; // Áp chuẩn đặt cả giá trị mặc định (Continuous / Mặc định / 0 %)
+                OnStyleChanged(nameof(Transparency));
+            }
+        }
+
+        private void OnStyleChanged(string name)
+        {
+            OnPropertyChanged(name);
+            OnPropertyChanged(nameof(IsDashed));
+            OnPropertyChanged(nameof(StyleText));
+            OnPropertyChanged(nameof(Tip));
+            NotifyChanged();
+        }
 
         public ICommand PickColorCommand { get; }
 
