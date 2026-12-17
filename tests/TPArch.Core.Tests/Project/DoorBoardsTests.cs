@@ -123,8 +123,9 @@ namespace TPArch.Core.Tests.Project
         [Fact]
         public void Content_Changes_Only_For_The_Changed_Door()
         {
-            List<DoorBoardPart> before = DoorBoardRules.Layout(DoorBoardRules.Columns(new[] { Door("D1"), Door("D2") }), 100, Vector2.Zero, 3);
-            List<DoorBoardPart> after = DoorBoardRules.Layout(DoorBoardRules.Columns(new[] { Door("D1"), Door("D2", 1000) }), 100, Vector2.Zero, 3);
+            // Nét sàn chung theo cửa rộng / cao nhất (B10) — D3 lớn nhất nên đổi D2 không dời nét sàn.
+            List<DoorBoardPart> before = DoorBoardRules.Layout(DoorBoardRules.Columns(new[] { Door("D1"), Door("D2"), Door("D3", 1200) }), 100, Vector2.Zero, 3);
+            List<DoorBoardPart> after = DoorBoardRules.Layout(DoorBoardRules.Columns(new[] { Door("D1"), Door("D2", 1000), Door("D3", 1200) }), 100, Vector2.Zero, 3);
 
             Dictionary<string, string> a = before.ToDictionary(p => p.Key, p => p.Content);
             List<string> changed = after.Where(p => !a.TryGetValue(p.Key, out string? c) || c != p.Content).Select(p => p.Key).ToList();
@@ -286,6 +287,128 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(DoorBoardRules.PaperA3, new DoorBoard().Paper);
             Assert.Equal(DoorBoardRules.PaperSize(null), DoorBoardRules.PaperSize(DoorBoardRules.PaperA3));
             Assert.Equal((297.0, 210.0, 15.0), DoorBoardRules.PaperSize("a4"));
+        }
+
+        [Fact]
+        public void Wide_Doors_Take_One_Or_Two_Per_A4_Sheet_And_Stay_Inside_Their_Column()
+        {
+            // 17/12 (ảnh người dùng): cửa trượt 4 m + cửa xếp 4,8 m tràn sang cột bên → tool tự chia 1–2 cửa / tờ, cột rộng theo cửa, giãn kín bề ngang bảng.
+            List<DoorBoardColumn> columns = DoorBoardRules.Columns(new[] { Door("D1", 900, 2200), Door("D2", 4000, 2800), Door("D3", 4800, 2800) });
+            List<List<(DoorBoardColumn Column, double Width)>> packed = DoorBoardRules.Pack(columns, 50, DoorBoardRules.PaperA4, 3);
+
+            Assert.Equal(2, packed.Count);
+            Assert.Equal(new[] { "D1", "D2" }, packed[0].Select(c => c.Column.Code).ToArray());
+            Assert.Equal(new[] { "D3" }, packed[1].Select(c => c.Column.Code).ToArray());
+            double avail = 297 - (2 * 15) - DoorBoardRules.LabelWidth;
+            Assert.All(packed, sheet => Assert.Equal(avail, sheet.Sum(c => c.Width), 6)); // khung có cửa rộng: cột kín bề ngang bảng
+            Assert.Equal(2, DoorBoardRules.Sheets(columns, 50, DoorBoardRules.PaperA4, 3));
+
+            List<DoorBoardPart> parts = DoorBoardRules.Layout(columns, 50, Vector2.Zero, 3, paper: DoorBoardRules.PaperA4);
+            foreach (string code in new[] { "D1", "D2", "D3" })
+            {
+                int sheet = parts.Single(p => p.Key == "d/" + code + "/md").Sheet;
+                List<double> lines = parts.Where(p => p.Sheet == sheet && (p.Key.Contains("/col-") || p.Key.EndsWith("/table"))).SelectMany(p => p.Points.Select(q => q.X)).Distinct().OrderBy(x => x).ToList();
+                DoorBoardPart door = parts.Single(p => p.Key == "d/" + code + "/md");
+                double left = parts.Single(p => p.Key == "d/" + code + "/dim-h").DimLine.X;
+                double right = door.Points.Max(p => p.X);
+                double colLeft = lines.Last(x => x <= left);
+                double colRight = lines.First(x => x >= right);
+                Assert.True(lines.Count(x => x > left && x < right) == 0, code + " đè đường kẻ cột");
+                Assert.True(left - colLeft >= DoorBoardRules.DimTextRoom * 50 - 1e-6, code + " dim cao sát mép cột");
+                Assert.True(colRight - right > 0, code);
+            }
+        }
+
+        [Fact]
+        public void Ordinary_Doors_Keep_Three_Equal_Columns()
+        {
+            List<DoorBoardColumn> columns = DoorBoardRules.Columns(new[] { Door("D1"), Door("D2", 1200), Door("S1", 1500, 1500, 900), Door("D4") });
+            List<List<(DoorBoardColumn Column, double Width)>> packed = DoorBoardRules.Pack(columns, 50, DoorBoardRules.PaperA4, 3);
+
+            double standard = (297 - 30 - DoorBoardRules.LabelWidth) / 3;
+            Assert.Equal(new[] { 3, 1 }, packed.Select(s => s.Count).ToArray());
+            Assert.All(packed.SelectMany(s => s), c => Assert.Equal(standard, c.Width, 6));
+        }
+
+        [Fact]
+        public void Door_Wider_Than_The_Table_Gets_A_Sheet_Of_Its_Own()
+        {
+            List<DoorBoardColumn> columns = DoorBoardRules.Columns(new[] { Door("D1"), Door("D2", 14000), Door("D3") });
+            List<List<(DoorBoardColumn Column, double Width)>> packed = DoorBoardRules.Pack(columns, 50, DoorBoardRules.PaperA4, 3);
+
+            Assert.Equal(new[] { "D1", "D2", "D3" }, packed.Select(s => string.Join(",", s.Select(c => c.Column.Code))).ToArray());
+            Assert.Equal(297 - 30 - DoorBoardRules.LabelWidth, packed[1][0].Width, 6); // bằng bề ngang bảng, không lấn khung
+            Assert.Single(DoorBoardRules.Pack(new List<DoorBoardColumn>(), 50, DoorBoardRules.PaperA4, 3)); // bảng trống: một khung
+        }
+
+        [Fact]
+        public void Floor_Line_Splits_Spare_Height_Between_Plan_And_Elevation()
+        {
+            // 17/12: vùng mặt bằng vừa đủ (cánh mở lớn nhất + tường + dim), vùng mặt đứng theo cửa cao nhất, phần dư chia đôi; mặt bằng nằm giữa vùng của nó.
+            DoorBoardDoor sliding = Door("D2", 4000, 2800);
+            sliding.Plan = new DoorSample { View = DoorViewKind.Plan, Width = 4000, Height = 150 }; // cửa trượt: mẫu MB nhô 150
+            List<DoorBoardColumn> columns = DoorBoardRules.Columns(new[] { Door("D1", 900, 2200), sliding });
+            (double floor, double plan) = DoorBoardRules.Levels(columns, 50, DoorBoardRules.PaperA4);
+            double yHead = 210 - 15 - DoorBoardRules.HeadRow;
+            double yCount = 15 + DoorBoardRules.BuildRow + DoorBoardRules.CountRow;
+            double planNeed = (2 * DoorBoardRules.PlanPad) + (2 * DoorBoardRules.DimSpace) + (200 / 50.0) + (900 / 50.0);
+            double elevationNeed = (2800 / 50.0) + DoorBoardRules.ElevationHeadroom;
+            double spare = yHead - yCount - planNeed - elevationNeed;
+
+            Assert.InRange(floor - yCount - planNeed, (spare / 2) - (DoorBoardRules.FloorStep / 2) - 1e-6, (spare / 2) + (DoorBoardRules.FloorStep / 2) + 1e-6);
+            double wallBottom = plan - (200 / 50.0 / 2);
+            double below = wallBottom - DoorBoardRules.DimSpace - yCount;
+            double above = floor - DoorBoardRules.DimSpace - DoorBoardRules.DimTextRoom - (plan + (200 / 50.0 / 2) + (900 / 50.0));
+            Assert.InRange(below - above, -1e-6, 1e-6); // mặt bằng nằm giữa vùng
+
+            List<DoorBoardPart> parts = DoorBoardRules.Layout(columns, 50, Vector2.Zero, 3, paper: DoorBoardRules.PaperA4);
+            Assert.Equal(floor * 50, parts.Single(p => p.Key == "s0/floor").Points[0].Y, 6);
+            Assert.True(parts.Single(p => p.Key == "d/D1/mb-leaf").Points.Max(p => p.Y) < parts.Single(p => p.Key == "d/D1/dim-w").DimLine.Y); // cánh mở dưới dim rộng mặt đứng
+            Assert.True(parts.Single(p => p.Key == "d/D1/dim-p").DimLine.Y > yCount * 50); // dim mặt bằng trên hàng SỐ LƯỢNG
+        }
+
+        [Fact]
+        public void Tall_Door_Still_Fits_Under_The_Head_Row()
+        {
+            List<DoorBoardColumn> columns = DoorBoardRules.Columns(new[] { Door("D4", 1400, 3400), Door("S1", 1500, 1800, 900), Door("D5", 900, 2400) });
+            List<DoorBoardPart> parts = DoorBoardRules.Layout(columns, 50, Vector2.Zero, 3, paper: DoorBoardRules.PaperA4);
+            double head = parts.Single(p => p.Key == "s0/row-head").Points[0].Y;
+
+            Assert.True(parts.Single(p => p.Key == "d/D4/md").Points.Max(p => p.Y) <= head - (DoorBoardRules.ElevationHeadroom * 50) + 1e-6);
+            Assert.True(parts.Single(p => p.Key == "d/D5/mb-leaf").Points.Max(p => p.Y) < parts.Single(p => p.Key == "d/D5/dim-w").DimLine.Y);
+        }
+
+        [Fact]
+        public void Moved_Item_Keeps_Its_Own_Offset_And_Old_Items_Read_The_Anchor_From_Content()
+        {
+            // 17/12: người dùng dời riêng chữ cấu tạo rồi đổi cấu tạo → vẽ lại ở chỗ đã dời; bảng cũ chưa ghi mốc → mốc = điểm đầu trong dấu nội dung.
+            List<DoorBoardColumn> columns = DoorBoardRules.Columns(new[] { Door("D1"), Door("D2") });
+            columns[0].Door.Construction = "Gỗ";
+            List<DoorBoardPart> parts = DoorBoardRules.Layout(columns, 50, Vector2.Zero, 3, paper: DoorBoardRules.PaperA4);
+            DoorBoardPart build = parts.Single(p => p.Key == "d/D1/build");
+            Assert.Equal(build.Points[0].X, DoorBoardRules.ContentAnchor(build.Content)!.Value.X, 2);
+            Assert.Equal(build.Points[0].Y, DoorBoardRules.ContentAnchor(build.Content)!.Value.Y, 2);
+            Assert.Null(DoorBoardRules.ContentAnchor("hỏng"));
+
+            var board = new DoorBoard();
+            var item = new DoorBoardItem { Handle = 1, Content = build.Content };
+            item.AddOffset(new Vector2(300, -200));
+            item.Mark(new Vector2(10, 20));
+            board.Items["d/D1/build"] = item;
+            Vector2 before = build.Points[0];
+            Vector2 tag = parts.Single(p => p.Key == "d/D1/tag").Points[0];
+            DoorBoardRules.ApplyItemOffsets(parts, board);
+            Assert.Equal(before + new Vector2(300, -200), build.Points[0]);
+            Assert.Equal(tag, parts.Single(p => p.Key == "d/D1/tag").Points[0]); // mục khác đứng yên
+
+            DoorBoard back = DoorBoardRules.Boards.Unwrap(DoorBoardRules.Boards.Wrap(board));
+            Assert.Equal(new Vector2(300, -200), back.Items["d/D1/build"].OffsetOf());
+            Assert.Equal(10, back.Items["d/D1/build"].At!.X);
+            item.AddOffset(new Vector2(-300, 200));
+            Assert.Null(item.Offset); // dời về chỗ cũ: không ghi
+            DoorBoardItem old = TPArch.Core.Persistence.JsonCodec.Deserialize<DoorBoardItem>("{\"h\":5,\"shape\":\"A\",\"content\":\"x\"}");
+            Assert.Null(old.At);
+            Assert.Equal(Vector2.Zero, old.OffsetOf());
         }
 
         private static DoorBoard WithScale(double scale)

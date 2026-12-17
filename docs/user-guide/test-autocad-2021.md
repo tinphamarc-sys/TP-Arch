@@ -1096,6 +1096,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1864 | Chuột phải ô layer A_Hidden › Kiểu nét ▸ DASHED; › Độ dày ▸ 0.35 mm; › Trong suốt gõ 30, Enter | Dấu ✓ đúng mục; ô layer vạch đứt; rê chuột ô thấy "DASHED · 0.35 mm · trong suốt 30%"; Bộ chuẩn sáng |
 | 1865 | Tiếp 1864: Bộ chuẩn › Lưu, bấm Áp chuẩn; LAYER (bảng layer AutoCAD) | A_Hidden: Linetype DASHED, Lineweight 0.35, Transparency 30 |
 | 1866 | Chuột phải A_Hidden › Kiểu nét ▸ Continuous, Độ dày ▸ Mặc định, Trong suốt 0 → Lưu, Áp chuẩn; layer khác chưa đụng (vd. A_Wall đã tự đặt nét đứt bằng LAYER) | A_Hidden về Continuous / Default / 0; A_Wall vẫn nét đứt bạn tự đặt |
+| 1867 | Bản vẽ có cửa đi ~900, cửa trượt ~4 m, cửa xếp ~4,8 m (như ảnh 17/12): [Bảng cửa] quét cả 3, Enter đặt 1/50 A4 | 2 khung A4: khung 1 = cửa đi + cửa trượt, khung 2 = cửa xếp; cột giãn kín bề ngang bảng; hình + dim cao nằm gọn trong cột, không đè đường kẻ; dòng lệnh báo "2 khung" |
+| 1868 | [Bảng cửa] với 3 cửa thường (rộng ≤ ~2 m) | Vẫn 3 cột bằng nhau một khung; nét sàn thấp hơn bản cũ: mặt bằng nằm giữa vùng dưới nét sàn (không sát hàng SỐ LƯỢNG), mặt đứng có chỗ trống phía trên |
+| 1869 | Trên bảng 1868: đổi cao một cửa thành 3400 (panel cửa) | Bảng tự vẽ lại, nét sàn hạ xuống: cửa 3,4 m vẫn dưới hàng KÍ HIỆU; cánh mở mặt bằng không chạm dim rộng mặt đứng |
+| 1870 | MOVE riêng chữ CẤU TẠO của một cột (và một hình mặt đứng) sang chỗ khác; rồi đổi cấu tạo mã đó ở panel cửa ▸ Cấu tạo | Chữ mới hiện ĐÚNG chỗ vừa dời (không về chỗ cũ, không kẹt chữ cũ); Ctrl+Z một lần trả chữ cũ |
+| 1871 | Tiếp 1870: MOVE cả khung chứa cột đó, đổi cấu tạo lần nữa | Chữ mới đi theo khung, giữ độ lệch đã dời so với khung |
+| 1872 | Gõ đè nội dung chữ cấu tạo trong bảng (MTEDIT / bấm đúp) rồi đổi cấu tạo ở panel | Chữ gõ tay giữ nguyên (tool không ghi đè sửa tay) |
+| 1873 | Bảng cửa vẽ từ bản trước, có chữ đã MOVE tay: bấm ⟳ | Bảng xếp lại theo cách mới (có thể thêm khung, nét sàn dời); chữ / hình đã dời tay giữ chỗ dời; đổi cấu tạo sau đó → chữ mới ở chỗ dời |
 | 1813 | Bản vẽ có bộ triển khai phòng vẽ từ bản cũ (như T3): bấm ⟳ cập nhật bộ (hoặc dời neo 1 mm rồi đồng bộ) | Thông báo một lần "bỏ N nét sửa tay cũ (… Ctrl+Z để lấy lại)"; mặt cắt không còn nét thấy / dim cũ lệch chồng nét mới; ⟳ lần hai không báo gì thêm |
 | 1814 | Mặt cắt có hàng dim người dùng tự tách (kéo grip dim tool + chép ra, vd. 5546 → 2700 · 600 · 1500 · 300 · 446,6): ⟳ | Hàng dim tách tay giữ nguyên, tool KHÔNG vẽ thêm dim 5546 đè lên; dim tổng / hàng khác vẫn đủ |
 | 1815 | Kéo grip một dim tool trên mặt cắt nối sang hết dim bên cạnh (gộp hai đoạn), rồi ⟳ (hoặc đổi mô hình để bộ vẽ lại) | Dim bên cạnh KHÔNG hiện lại; dim đã kéo giữ đúng chỗ |
