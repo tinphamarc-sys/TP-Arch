@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace TPArch.Standards
 {
     /// <summary>
-    /// Danh sách bộ tiêu chuẩn trong thư mục TP Arch cho nút Nạp trên tab Tiêu chuẩn (spec settings/tp-arch-folder.md câu 6). Chỉ thao tác file (đổi tên, xóa);
+    /// Danh sách bộ tiêu chuẩn trong thư mục TP Arch cho nút Bộ chuẩn trên tab Tiêu chuẩn (spec settings/tp-arch-folder.md câu 6). Chỉ thao tác file (đổi tên, xóa);
     /// dùng bộ / lưu bộ mới đi qua lệnh (đặt tên chờ rồi gửi TPA_SETTINGS_LOAD / _SAVE).
     /// </summary>
     public interface IStandardsSets
@@ -19,6 +19,9 @@ namespace TPArch.Standards
 
         /// <summary>Tên bộ mới chờ lệnh TPA_SETTINGS_SAVE (null = ghi đè bộ đang dùng).</summary>
         string? PendingSaveAs { get; set; }
+
+        /// <summary>Lệnh TPA_SETTINGS_SAVE vừa ghi xong thì áp luôn bộ đó lên bản vẽ (hộp hỏi "Lưu và áp" của nút Áp chuẩn).</summary>
+        bool ApplyAfterSave { get; set; }
 
         /// <summary>Lần báo Changed đang chạy là do chuyển bản vẽ (tiêu chuẩn không đổi) — tab giữ bản nháp đang sửa.</summary>
         bool DocumentSwitch { get; }

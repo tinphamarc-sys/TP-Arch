@@ -15,17 +15,15 @@ namespace TPArch.Plugin.Views
 {
     /// <summary>
     /// Tab "Thiết lập" (bánh răng ở đáy thanh icon — trước 16/12 là "Trợ giúp"): khối THƯ MỤC TP ARCH (spec docs/specs/settings/tp-arch-folder.md, ADR-0031) + khối PHIÊN BẢN
-    /// (phiên bản, cập nhật, có gì mới, module, nhật ký). Chỉ đọc / ghi file — bản vẽ đổi qua lệnh TPA_SETTINGS_SYNC.
+    /// (phiên bản, cập nhật, có gì mới, module, nhật ký). Chỉ đọc / ghi file — không đụng bản vẽ (bản vẽ theo bộ chuẩn của thư mục mới khi người dùng bấm Áp chuẩn ở tab Tiêu chuẩn).
     /// </summary>
     public sealed class HomeViewModel : ObservableObject
     {
-        private readonly ICommandSender _commands;
         private string? _pendingFolder;
         private string _folderSummary = string.Empty;
 
         internal HomeViewModel(TpaHost host)
         {
-            _commands = host.Commands;
             Version = "Phiên bản " + host.Version;
             Modules = host.DescribeModules().ToList();
             Failures = host.ModuleFailures.ToList();
@@ -129,8 +127,7 @@ namespace TPArch.Plugin.Views
             try
             {
                 TpaFolder.SetRoot(folder, copy); // kho dữ liệu nạp lại qua TpaFolder.Changed
-                Toasts.Success("Đang dùng thư mục " + TpaFolder.Root);
-                _commands.Send(TpaCommandNames.SettingsSync); // bản vẽ đang mở theo bộ tiêu chuẩn của thư mục mới
+                Toasts.Success("Đang dùng thư mục " + TpaFolder.Root + " — bấm Áp chuẩn ở tab Tiêu chuẩn để đổi bản vẽ");
             }
             catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {

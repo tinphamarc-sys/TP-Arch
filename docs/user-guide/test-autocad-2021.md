@@ -1059,12 +1059,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1827 | Bấm bánh răng ở đáy thanh icon | Tên tab "Thiết lập"; khối Thư mục TP Arch (đường dẫn, 📁, ↗, dòng mờ "Cửa N mẫu · …") trên, khối Phiên bản / Có gì mới / Module dưới |
 | 1828 | 📁 chọn một thư mục TRỐNG (vd. `G:\My Drive\TP Arch`) | Hỏi "Thư mục trống — chép dữ liệu hiện tại sang?" → Chép: thư mục mới có đủ dữ liệu, thông báo "Đang dùng thư mục …"; Hủy: không đổi gì |
 | 1829 | 📁 chọn lại thư mục cũ (đã có dữ liệu) | Đổi ngay, không hỏi; thư viện cửa / thẻ lưới / template trên tab đổi theo thư mục |
-| 1830 | ⚙ Tiêu chuẩn: đổi một màu layer, bấm Lưu | Thông báo "Đã lưu bộ "Tiêu chuẩn chung""; file `TP Arch\Tiêu chuẩn\Tiêu chuẩn chung.json` có; layer trong bản vẽ đổi màu; Ctrl+Z một lần lùi màu trên bản vẽ |
-| 1831 | Mở bản vẽ khác (cũ), chưa làm gì; xem tiêu đề cửa sổ | Bản vẽ KHÔNG bị đánh dấu sửa (không dấu *); mở palette / đổi tab cũng không |
-| 1832 | Trong bản vẽ đó vẽ một tường | Sau lệnh: thông báo "Bản vẽ đã theo bộ …"; layer đổi màu như bộ chung; Ctrl+Z một lần lùi cả tường lẫn bước áp tiêu chuẩn |
-| 1833 | Bấm Nạp (cạnh Lưu): gõ tên "Công ty A" vào ô dưới danh sách, Enter | Bộ mới "Công ty A" có vạch cam (đang dùng); ✎ đổi tên (Enter đổi, Esc / bấm ra ngoài thôi), 🗑 bộ đang dùng mờ, bộ khác xóa được (vào Thùng rác) |
-| 1834 | Bấm "Tiêu chuẩn chung" trong danh sách | Tab nạp bộ đó, bản vẽ áp ngay (layer / chữ dim; đổi thật thì vẽ lại); thông báo "Đang dùng bộ …" |
-| 1835 | Bấm Gốc (⟲) | Thông báo "Đã nạp tiêu chuẩn gốc — bấm Lưu để ghi", icon Lưu sáng, file chưa đổi; bấm lại bộ đang dùng trong Nạp → về bộ đã lưu |
+| 1830 | ⚙ Tiêu chuẩn: đổi một màu layer | Đầu tab còn 2 icon: Áp chuẩn (con dấu) và Bộ chuẩn (ngoài cùng); Bộ chuẩn sáng màu nhấn; bản vẽ CHƯA đổi gì |
+| 1831 | Bấm Áp chuẩn | Thẻ "Còn thay đổi chưa lưu…" với Hủy / Áp bản cũ / Lưu và áp. Hủy → thẻ đóng, không đổi gì. Áp bản cũ → bản vẽ theo bộ đã lưu, tab vẫn giữ màu mới, Bộ chuẩn vẫn sáng |
+| 1832 | Bấm Áp chuẩn lần nữa → Lưu và áp | Thông báo "Đã lưu và áp bộ chuẩn "Tiêu chuẩn chung""; có file `TP Arch\Tiêu chuẩn\Tiêu chuẩn chung.json`; layer trong bản vẽ đổi màu; Bộ chuẩn hết sáng; Ctrl+Z một lần lùi màu trên bản vẽ |
+| 1833 | Mở bản vẽ khác (cũ), vẽ một tường, đổi tab palette | Bản vẽ KHÔNG tự đổi theo bộ (không thông báo, layer giữ màu cũ). Bấm Áp chuẩn → layer đổi màu + tường / cửa vẽ lại; bấm Áp chuẩn lần hai → chỉ thông báo, không vẽ lại |
+| 1834 | Bấm Bộ chuẩn: gõ "Công ty A" vào ô dưới danh sách, Enter; rồi bấm "Tiêu chuẩn chung" | Thẻ có Lưu (mờ khi không có thay đổi) · Gốc · danh sách · Lưu mới. Bộ "Công ty A" có vạch cam; ✎ đổi tên (Enter đổi, Esc thôi), 🗑 bộ đang dùng mờ. Bấm "Tiêu chuẩn chung" → tab nạp bộ đó, bản vẽ KHÔNG đổi, thông báo "… bấm Áp chuẩn để đổi bản vẽ" |
+| 1835 | Bộ chuẩn › Gốc | Thông báo "Đã nạp tiêu chuẩn gốc — Bộ chuẩn › Lưu để ghi", Bộ chuẩn sáng, file chưa đổi; Bộ chuẩn › bấm lại bộ đang dùng → về bộ đã lưu |
 | 1836 | Đóng AutoCAD, đổi tên thư mục TP Arch trong Explorer (giả ổ Drive chưa chạy), mở lại | Thông báo "Không mở được thư mục TP Arch"; tab Thiết lập dòng đỏ có icon; tool vẫn vẽ được với tiêu chuẩn gốc; trả tên thư mục, mở lại → bình thường |
 | 1837 | Thư viện cửa (TPA_DOORLIB) | Không còn nút đổi thư mục; đường dẫn mờ là `…\TP Arch\Thư viện\Cửa`, nút mở thư mục vẫn có |
 | 1838 | Tab Dự án: nạp một template có tick nhóm ⚙ Tiêu chuẩn | Bộ tiêu chuẩn đang dùng đổi theo template (⚙ Tiêu chuẩn hiện số mới); "Trước lần nạp" khôi phục được bộ cũ |

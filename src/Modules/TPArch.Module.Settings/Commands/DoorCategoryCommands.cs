@@ -55,7 +55,6 @@ namespace TPArch.Module.Settings.Commands
                 settings.DoorTypes = viewModel.Build();
                 service.Save(settings, null);
                 db.Run(tr => DrawingSettingsStore.Apply(tr, db, settings, service.CurrentStamp));
-                TPArch.Module.Settings.Services.StandardsSyncWatcher.MarkApplied(db, service.CurrentStamp);
                 if (service.Pending != null)
                 {
                     service.Pending.DoorTypes = viewModel.Build();

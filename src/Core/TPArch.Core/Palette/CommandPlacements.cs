@@ -248,9 +248,9 @@ namespace TPArch.Core.Palette
             ["TPA_PARTNER_CHANGES"] = PartnerTab,
             ["TPA_ADOPT"] = PartnerTab,
 
-            ["TPA_SETTINGS_SAVE"] = StandardsTab + " (Lưu)",
-            ["TPA_SETTINGS_LOAD"] = StandardsTab + " (Nạp › bấm một bộ tiêu chuẩn)",
-            ["TPA_SETTINGS_SYNC"] = Auto + " (bản vẽ chưa theo bộ tiêu chuẩn chung)",
+            ["TPA_SETTINGS_SAVE"] = StandardsTab + " (Bộ › Lưu)",
+            ["TPA_SETTINGS_LOAD"] = StandardsTab + " (Bộ › bấm một bộ tiêu chuẩn)",
+            ["TPA_SETTINGS_APPLY"] = StandardsTab + " (Áp vào bản vẽ)",
             ["TPA_LAYER_ASSIGN"] = StandardsTab + " (bấm ô layer)",
             ["TPA_LAYER_PICK"] = StandardsTab + " (hút layer)",
             ["TPA_MATERIAL_ASSIGN"] = StandardsTab + " (bấm ô vật liệu)",

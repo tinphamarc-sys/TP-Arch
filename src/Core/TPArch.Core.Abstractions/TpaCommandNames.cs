@@ -40,8 +40,8 @@ namespace TPArch.Core.Abstractions
         /// <summary>Kiểm tra / tải bản mới của TP-Arch (Host, ADR-0014; nút ⬆ đầu khung, tab Thiết lập).</summary>
         public const string Update = "TPA_UPDATE";
 
-        /// <summary>Áp bộ tiêu chuẩn chung lên bản vẽ đang mở nếu bản vẽ chưa theo (module Cài đặt; tự chạy sau lệnh, và sau khi đổi thư mục TP Arch ở tab Thiết lập — ADR-0031).</summary>
-        public const string SettingsSync = "TPA_SETTINGS_SYNC";
+        /// <summary>Áp bộ tiêu chuẩn đã lưu lên bản vẽ đang mở (nút Áp đầu tab Tiêu chuẩn; module Cài đặt — ADR-0031). Bản vẽ chỉ đổi khi người dùng bấm.</summary>
+        public const string SettingsApply = "TPA_SETTINGS_APPLY";
 
         /// <summary>
         /// "Cập nhật tất cả" — thứ tự vẽ lại: mô hình trước (tường → cấu kiện → phòng), khung nhìn sau (trích đoạn / kịch bản / triển khai chép lại từ mô hình đã cập nhật),

@@ -52,6 +52,9 @@ namespace TPArch.Standards
         /// <summary>Bộ chờ lệnh TPA_SETTINGS_LOAD dùng (bấm một bộ trong danh sách 📂).</summary>
         public string? PendingLoad { get; set; }
 
+        /// <summary>Lệnh TPA_SETTINGS_SAVE áp luôn bộ vừa ghi lên bản vẽ đang mở ("Lưu và áp" của nút Áp chuẩn).</summary>
+        public bool ApplyAfterSave { get; set; }
+
         public bool DocumentSwitch { get; private set; }
 
         /// <summary>Thư mục các bộ: <c>TP Arch\Tiêu chuẩn</c>.</summary>

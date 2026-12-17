@@ -2,6 +2,10 @@
 
 Trạng thái: Chấp nhận (2026-12-16, người dùng chốt 9 câu trong chat — spec `docs/specs/settings/tp-arch-folder.md`). Thay một phần ADR-0005 (cài đặt lưu trong NOD bản vẽ).
 
+**Sửa 2026-12-17** (người dùng chốt, spec mục "Sửa 17/12"): bản vẽ CHỈ theo bộ chung khi người dùng bấm **Áp chuẩn** (`TPA_SETTINGS_APPLY`, áp bộ ĐÃ LƯU) — thay mục 4 bên
+dưới: bỏ `TPA_SETTINGS_SYNC` + bộ theo dõi sau lệnh; Lưu / Nạp (gộp vào nút **Bộ chuẩn**) chỉ ghi file, không đụng bản vẽ. Lý do: tool không tự ý đổi bản vẽ (mục 29 / 34),
+nhanh hơn (mục 33), Ctrl+Z gọn; người dùng thường chỉ dùng một bộ, đổi bộ hiếm. Dấu `TPA_STANDARDS_STAMP` giữ để Áp chuẩn biết có cần vẽ lại đối tượng không.
+
 ## Bối cảnh
 
 Người dùng (16/12): "đổi tên nút bánh răng thành Thiết lập … nơi hiệu chỉnh đường dẫn chứa folder tổng thể tool TP Arch … lưu folder này trên Google Drive hoặc copy cả folder

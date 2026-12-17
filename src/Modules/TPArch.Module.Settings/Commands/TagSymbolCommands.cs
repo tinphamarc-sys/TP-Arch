@@ -47,7 +47,6 @@ namespace TPArch.Module.Settings.Commands
                 settings.TagSymbols = viewModel.Build();
                 service.Save(settings, null);
                 db.Run(tr => DrawingSettingsStore.Apply(tr, db, settings, service.CurrentStamp));
-                TPArch.Module.Settings.Services.StandardsSyncWatcher.MarkApplied(db, service.CurrentStamp);
                 if (service.Pending != null)
                 {
                     service.Pending.TagSymbols = settings.TagSymbols.Clone(); // giữ phần đang sửa trên tab Tiêu chuẩn
