@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+
+## 0.4.9 — 2026-12-17
 - ⚙ Tiêu chuẩn › Vật liệu: ô to hơn (2 cột, hình hatch lớn + tên mẫu). Bấm ô khi chưa chọn gì = chạy lệnh HATCH của AutoCAD với sẵn mẫu, tỉ lệ, góc của vật liệu; đang chọn hatch thì đổi các hatch đó sang vật liệu.
 - Chuột phải ô vật liệu: Sửa vật liệu, Mẫu hatch, Layer riêng (mặc định theo layer hatch), Nhân bản, Xóa.
 
