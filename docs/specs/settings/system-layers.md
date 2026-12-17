@@ -1,0 +1,50 @@
+# Layer thường · Layer hệ thống · layer dim / hatch (tab ⚙ Tiêu chuẩn)
+
+Trạng thái: Đã code 17/12 (nhánh `claude/layer-he-thong`), chưa thử trong AutoCAD (F 1839–1848) · Liên quan: `settings-tab.md`, `tp-arch-folder.md`, ADR-0031
+
+## Yêu cầu (người dùng 17/12)
+
+> "trong mục layer cần tách riêng 1 hệ để thiết lập layer các nét chuyên biệt do tool tạo ra để tool hiểu và hđ bình thường, gọi là layer hệ thống, thu gọn/mở ra được
+> nhớ lần chỉnh trước đó, mục nằm dưới layer bình thường, khi bấm áp chuẩn chỉ đưa hệ layer thường vào bản vẽ, khi chỉ bấm vào các nút layer, thì nó sẽ thành layer hiện
+> hành, còn chọn đối tượng trước mới bấm nút thì gán layer vào đối tượng, tất cả đều có thể lưu vào bộ chuẩn"
+
+## Các lựa chọn đã chốt
+
+| # | Câu hỏi | Người dùng chọn |
+| --- | --- | --- |
+| 1 | Layer nào là hệ thống? | **6 layer tool đọc nét trên đó**: Tim tường ẩn (`A_Wall_Center`), Len (`A_Len`), Phào (`A_Phao`), Trần giật cấp, Khe rèm, Khe LED (Core `LayerIds.SystemIds`). Wall, Door, Dim, Text… ở nhóm thường. Nhóm hệ thống không thêm / xóa, vẫn sửa tên / màu và lưu vào bộ chuẩn |
+| 1b | (thêm) Layer dim / hatch | Có 2 ô cuối nhóm layer thường hiện **layer dim** (DIMLAYER) và **layer hatch** (HPLAYER) đang dùng; **chuột phải MỌI ô layer thường** → menu "Làm layer dim" / "Làm layer hatch" (cách B). Chuột phải ô Dim / Hatch cuối → "Theo layer hiện hành" |
+| 1c | (thêm) Xếp gọn bộ mặc định | Layer trùng tên **gom một ô** (vd. `A_Structure slab` = tường BTCT · cột · dầm · sàn); ô hiện **đúng tên layer** (`A_Dim`, không bỏ "A_"); mặc định xếp theo nhóm việc |
+| 1d | (thêm) Tên `A_illustrator` | Chữ i thường. Bộ đã lưu có tên cũ `A_Illustrator` (giá trị mặc định cũ của 3 dòng tool) tự đổi khi đọc; Áp chuẩn đổi chữ layer trong bản vẽ |
+| 2 | Áp chuẩn với layer hệ thống bản vẽ đã có | **Cập nhật** màu / nét / độ dày theo bộ chuẩn; chưa có thì **không tạo** (tool tự tạo khi vẽ đối tượng cần) |
+
+## Hành vi
+
+- **Bấm ô layer** (thường hoặc hệ thống): luôn chọn ô (khung sửa bên dưới nhóm của ô). Đang chọn đối tượng trên bản vẽ → đưa vào layer (`TPA_LAYER_ASSIGN`, như cũ).
+  Chưa chọn gì → **layer hiện hành** (`TPA_LAYER_CURRENT`): bản vẽ chưa có layer thì tạo theo bộ chuẩn (kể cả layer hệ thống — người dùng chủ động bấm); layer đóng
+  băng → báo, không đặt (như lệnh LAYER của AutoCAD); layer tắt → vẫn đặt, nhắc "(đang tắt)"; đã là hiện hành → chỉ báo (không thêm bước UNDO).
+- Ô layer **hiện hành** (CLAYER) nền cam nhạt viền cam — tab nghe biến CLAYER + đổi bản vẽ (sự kiện chỉ đọc một chuỗi, mục 33).
+- **Chuột phải** ô layer thường › Làm layer dim / hatch (dấu ✓ ở mục đang dùng): ghi vào bản nháp bộ chuẩn (icon Bộ chuẩn sáng — Lưu để giữ) + đặt NGAY DIMLAYER / HPLAYER của
+  bản vẽ đang mở (`TPA_LAYER_ROUTE`; tạo layer nếu chưa có). Dim / hatch người dùng vẽ bằng lệnh AutoCAD tự vào layer đó; đối tượng tool vẽ không đổi (tool đặt layer riêng).
+- **Áp chuẩn** (`TPA_SETTINGS_APPLY`, cả lệnh dùng chung `DrawingSettingsStore.Apply`): layer thường tạo / cập nhật; layer hệ thống chỉ cập nhật nếu đã có (Core
+  `LayerGroups.ShouldApply`); sau đó đặt DIMLAYER / HPLAYER theo bộ chuẩn (khác giá trị hiện có mới đặt). Layer chỉ khác hoa / thường → đổi đúng chữ bộ chuẩn.
+- **Lưu**: `ProjectSettings.DimLayerId` / `HatchLayerId` (JSON `dimLayer` / `hatchLayer`) = id dòng layer; null (không ghi) = mặc định `dim` / `wall-hatch` (dấu bộ cũ
+  không đổi); rỗng = theo layer hiện hành. Id trỏ dòng không có / layer hệ thống → theo hiện hành (`LayerGroups.RouteValue`).
+- Đổi tên ở khung sửa = đổi mọi loại đối tượng của ô; tên trùng ô khác → hai ô gộp (khung sửa giữ ô vừa sửa).
+- Nhóm **LAYER HỆ THỐNG** (`b:ExpanderMemory.Key="settings.layers.system"`, mặc định thu gọn, nhớ lần chỉnh) nằm ngay dưới nhóm Layer; đếm số ô; ô lọc chung lọc cả hai nhóm.
+
+## Code
+
+| Việc | Ở đâu |
+| --- | --- |
+| Danh sách hệ thống, gom ô, luật Áp chuẩn, giá trị DIMLAYER / HPLAYER | Core `Settings/LayerIds.cs` (`SystemIds`, `IsSystem`), `Settings/LayerGroups.cs` — test `LayerGroupsTests` |
+| Lưu lựa chọn dim / hatch, sửa tên `A_Illustrator` cũ | Core `Settings/ProjectSettings.cs` (`DimLayer`, `HatchLayer`, `FixOldDefaultLayerNames`) |
+| Áp chuẩn bỏ layer hệ thống chưa có | `TPArch.Standards/DrawingSettingsStore.ApplyLayers`; đổi chữ hoa / thường `SymbolTables.EnsureLayer` |
+| Lệnh | Module Settings `Commands/StandardsAssignCommands.cs` (`TPA_LAYER_CURRENT`, `TPA_LAYER_ROUTE`, `ApplyRoutes`) |
+| Theo dõi CLAYER | `SettingsModule.TrackCurrentLayer` → `Services/StandardsPick.CurrentLayer` |
+| Giao diện | `ViewModels/LayerTiles.cs` (`LayerTileViewModel`, `LayerRouteViewModel`), `SettingsViewModel` (ô, menu), `Views/SettingsView.xaml`; menu chuột phải `Tpa.ContextMenu` / `Tpa.MenuItem` (Dark.xaml) |
+
+## Ngoài phạm vi / để sau
+
+- Tách một loại đối tượng sang layer riêng khỏi ô gộp (hiện đổi tên ô = đổi cả nhóm).
+- Ô màu ACI 7 (trắng) trên nền sáng chưa đổi thành đen như AutoCAD (có từ trước).

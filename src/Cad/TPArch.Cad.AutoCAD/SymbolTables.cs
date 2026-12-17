@@ -47,6 +47,12 @@ namespace TPArch.Cad.AutoCAD
 
             // Chỉ mở ghi khi có thuộc tính khác thật (16/12: áp bộ tiêu chuẩn chung tự chạy trên bản vẽ khác — không sinh hàng loạt ObjectModified, mục 33).
             var layer = (LayerTableRecord)tr.GetObject(id, OpenMode.ForRead);
+            if (existed && !layer.IsDependent && !string.Equals(layer.Name, definition.Layer, System.StringComparison.Ordinal)
+                && string.Equals(layer.Name, definition.Layer, System.StringComparison.OrdinalIgnoreCase))
+            {
+                Write(layer).Name = definition.Layer; // chỉ khác hoa / thường (vd. A_Illustrator → A_illustrator, người dùng 17/12) → áp chuẩn đổi đúng chữ như bộ chuẩn
+            }
+
             (byte R, byte G, byte B)? rgb = LayerStyles.ParseTrueColor(definition.TrueColor);
             Color color = rgb.HasValue
                 ? Color.FromRgb(rgb.Value.R, rgb.Value.G, rgb.Value.B)

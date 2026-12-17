@@ -47,12 +47,19 @@ namespace TPArch.Standards
             }
         }
 
-        /// <summary>Tạo / cập nhật màu mọi layer trong cài đặt (spec settings-apply).</summary>
+        /// <summary>
+        /// Tạo / cập nhật layer thường; layer HỆ THỐNG (<see cref="LayerIds.SystemIds"/>) chỉ cập nhật khi bản vẽ đã có — không tạo (người dùng chốt 17/12,
+        /// spec settings/system-layers.md; tool tự tạo khi vẽ đối tượng cần).
+        /// </summary>
         public static void ApplyLayers(Transaction tr, Database db, ProjectSettings settings)
         {
+            var table = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
             foreach (LayerDefinition layer in settings.Layers)
             {
-                SymbolTables.EnsureLayer(tr, db, layer, apply: true);
+                if (LayerGroups.ShouldApply(layer, !string.IsNullOrWhiteSpace(layer.Layer) && table.Has(layer.Layer)))
+                {
+                    SymbolTables.EnsureLayer(tr, db, layer, apply: true);
+                }
             }
         }
 

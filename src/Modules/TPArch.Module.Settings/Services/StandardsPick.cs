@@ -28,8 +28,37 @@ namespace TPArch.Module.Settings.Services
         /// <summary>Lệnh hút vật liệu vừa đọc được tên mẫu hatch.</summary>
         public static event Action<string>? MaterialPicked;
 
+        /// <summary>Layer dim / hatch chờ đặt (lệnh TPA_LAYER_ROUTE đọc rồi xóa); <see cref="PendingRouteLayer"/> null = theo layer hiện hành.</summary>
+        public static LayerRouteKind? PendingRoute { get; set; }
+
+        public static LayerDefinition? PendingRouteLayer { get; set; }
+
+        /// <summary>Layer hiện hành (CLAYER) của bản vẽ đang mở — module cập nhật khi biến đổi / đổi bản vẽ; tab tô ô layer hiện hành.</summary>
+        public static string CurrentLayer { get; private set; } = string.Empty;
+
+        public static event Action? CurrentLayerChanged;
+
+        public static void SetCurrentLayer(string? layer)
+        {
+            layer ??= string.Empty;
+            if (string.Equals(layer, CurrentLayer, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            CurrentLayer = layer;
+            CurrentLayerChanged?.Invoke();
+        }
+
         public static void RaiseLayerPicked(string layer) => LayerPicked?.Invoke(layer ?? string.Empty);
 
         public static void RaiseMaterialPicked(string pattern) => MaterialPicked?.Invoke(pattern ?? string.Empty);
+    }
+
+    /// <summary>Biến AutoCAD đưa đối tượng mới vào một layer cố định: DIMLAYER (dim) / HPLAYER (hatch).</summary>
+    public enum LayerRouteKind
+    {
+        Dim,
+        Hatch,
     }
 }

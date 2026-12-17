@@ -23,6 +23,12 @@ namespace TPArch.Module.Settings
         /// <summary>Gán layer đang bấm trên tab ⚙ Tiêu chuẩn cho đối tượng đang chọn (kiểu C 15/12).</summary>
         public const string LayerAssign = "TPA_LAYER_ASSIGN";
 
+        /// <summary>Bấm ô layer khi chưa chọn đối tượng → layer đó thành layer hiện hành (tạo nếu bản vẽ chưa có; người dùng chốt 17/12).</summary>
+        public const string LayerCurrent = "TPA_LAYER_CURRENT";
+
+        /// <summary>Chuột phải ô layer › Làm layer dim / hatch → đặt DIMLAYER / HPLAYER của bản vẽ (bộ chuẩn nhớ lựa chọn, Áp chuẩn đặt lại).</summary>
+        public const string LayerRoute = "TPA_LAYER_ROUTE";
+
         /// <summary>Hút layer: bấm một đối tượng → tab ⚙ Tiêu chuẩn chọn đúng dòng layer của nó.</summary>
         public const string LayerPick = "TPA_LAYER_PICK";
 

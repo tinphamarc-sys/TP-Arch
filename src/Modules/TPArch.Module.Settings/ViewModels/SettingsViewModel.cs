@@ -48,7 +48,10 @@ namespace TPArch.Module.Settings.ViewModels
         private string _titleAuthor = string.Empty;
         private string _groupBlockPattern = GroupBlockNames.DefaultPattern;
         private MaterialRowViewModel? _selectedMaterial;
-        private LayerRowViewModel? _selectedLayer;
+        private LayerTileViewModel? _selectedLayer;
+        private string _dimLayerId = LayerIds.Dim;
+        private string _hatchLayerId = LayerIds.WallHatch;
+        private bool _rebuildingTiles;
         private double _dimTextHeight;
         private bool _customScale;
         private string _filter = string.Empty;
@@ -80,20 +83,34 @@ namespace TPArch.Module.Settings.ViewModels
             _sets = sets ?? throw new ArgumentNullException(nameof(sets));
             Sets = new StandardsSetsViewModel(sets, commands, StageDraft, () => IsDirty, Reload, LoadDefaults);
             UseLevelHeightCommand = new RelayCommand(() => ManualWallHeight = false);
-            AssignLayerCommand = new RelayCommand(p => AssignLayer(p as LayerRowViewModel), p => p is LayerRowViewModel);
+            AssignLayerCommand = new RelayCommand(p => AssignLayer(p as LayerTileViewModel ?? (p as LayerRouteViewModel)?.Tile),
+                p => p is LayerTileViewModel || (p as LayerRouteViewModel)?.Tile != null);
             PickLayerCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.LayerPick));
             AddLayerCommand = new RelayCommand(AddLayer);
+            MakeDimLayerCommand = new RelayCommand(p => MakeRoute(LayerRouteKind.Dim, p)); // menu chuột phải: tham số gắn sau lệnh — không chặn CanExecute theo tham số
+            MakeHatchLayerCommand = new RelayCommand(p => MakeRoute(LayerRouteKind.Hatch, p));
+            ClearRouteCommand = new RelayCommand(p =>
+            {
+                if (p is LayerRouteViewModel route && route.IsOn)
+                {
+                    SetRoute(route == HatchRoute ? LayerRouteKind.Hatch : LayerRouteKind.Dim, null);
+                }
+            });
+            StandardsPick.CurrentLayerChanged += UpdateCurrentLayer;
             AssignMaterialCommand = new RelayCommand(p => AssignMaterial(p as MaterialRowViewModel), p => p is MaterialRowViewModel);
             PickMaterialCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.MaterialPick));
             InsertTokenCommand = new RelayCommand(p => GroupBlockPattern = (GroupBlockPattern ?? string.Empty) + (p as string ?? string.Empty));
             StandardsPick.LayerPicked += OnLayerPicked;
             StandardsPick.MaterialPicked += OnMaterialPicked;
 
-            LayersView = CollectionViewSource.GetDefaultView(Layers);
-            LayersView.Filter = o => o is LayerRowViewModel l && Matches(l.Name, l.Layer);
+            NormalLayersView = CollectionViewSource.GetDefaultView(NormalLayers);
+            NormalLayersView.Filter = o => o is LayerTileViewModel t && t.Matches(_filter.Trim());
+            SystemLayersView = CollectionViewSource.GetDefaultView(SystemLayers);
+            SystemLayersView.Filter = o => o is LayerTileViewModel t && t.Matches(_filter.Trim());
             MaterialsView = CollectionViewSource.GetDefaultView(Materials);
             MaterialsView.Filter = o => o is MaterialRowViewModel m && Matches(m.Name, m.Code, m.Hatch);
-            Layers.CollectionChanged += (sender, args) => OnPropertyChanged(nameof(LayerCount));
+            NormalLayers.CollectionChanged += (sender, args) => OnPropertyChanged(nameof(LayerCount));
+            SystemLayers.CollectionChanged += (sender, args) => OnPropertyChanged(nameof(SystemLayerCount));
 
             Materials.CollectionChanged += (sender, args) =>
             {
@@ -201,26 +218,64 @@ namespace TPArch.Module.Settings.ViewModels
             {
                 if (SetProperty(ref _filter, value ?? string.Empty))
                 {
-                    LayersView.Refresh();
+                    NormalLayersView.Refresh();
+                    SystemLayersView.Refresh();
                     MaterialsView.Refresh();
                 }
             }
         }
 
-        public ICollectionView LayersView { get; }
+        /// <summary>Ô layer thường (layer trùng tên gom một ô — người dùng chốt 17/12).</summary>
+        public ObservableCollection<LayerTileViewModel> NormalLayers { get; } = new ObservableCollection<LayerTileViewModel>();
+
+        /// <summary>Ô layer hệ thống (Core <c>LayerIds.SystemIds</c>) — nhóm riêng dưới layer thường.</summary>
+        public ObservableCollection<LayerTileViewModel> SystemLayers { get; } = new ObservableCollection<LayerTileViewModel>();
+
+        public ICollectionView NormalLayersView { get; }
+
+        public ICollectionView SystemLayersView { get; }
 
         public ICollectionView MaterialsView { get; }
 
-        public int LayerCount => Layers.Count;
+        public int LayerCount => NormalLayers.Count;
 
-        public LayerRowViewModel? SelectedLayer
+        public int SystemLayerCount => SystemLayers.Count;
+
+        /// <summary>Ô cuối nhóm layer thường: layer dim (DIMLAYER).</summary>
+        public LayerRouteViewModel DimRoute { get; } = new LayerRouteViewModel("Dim");
+
+        /// <summary>Ô cuối nhóm layer thường: layer hatch (HPLAYER).</summary>
+        public LayerRouteViewModel HatchRoute { get; } = new LayerRouteViewModel("Hatch");
+
+        public LayerTileViewModel? SelectedLayer
         {
             get => _selectedLayer;
-            set => SetProperty(ref _selectedLayer, value);
+            set
+            {
+                if (SetProperty(ref _selectedLayer, value))
+                {
+                    OnPropertyChanged(nameof(SelectedNormalLayer));
+                    OnPropertyChanged(nameof(SelectedSystemLayer));
+                }
+            }
         }
 
-        /// <summary>Bấm ô layer: chọn dòng (sửa tên / màu bên dưới) + gán cho đối tượng đang chọn.</summary>
+        /// <summary>Khung sửa dưới nhóm layer thường (ẩn khi ô đang chọn là layer hệ thống).</summary>
+        public LayerTileViewModel? SelectedNormalLayer => _selectedLayer is { IsSystem: false } ? _selectedLayer : null;
+
+        public LayerTileViewModel? SelectedSystemLayer => _selectedLayer is { IsSystem: true } ? _selectedLayer : null;
+
+        /// <summary>Bấm ô layer: chọn ô (sửa tên / màu bên dưới) + đang chọn đối tượng → gán; chưa chọn gì → layer hiện hành.</summary>
         public ICommand AssignLayerCommand { get; }
+
+        /// <summary>Chuột phải ô layer thường › Làm layer dim.</summary>
+        public ICommand MakeDimLayerCommand { get; }
+
+        /// <summary>Chuột phải ô layer thường › Làm layer hatch.</summary>
+        public ICommand MakeHatchLayerCommand { get; }
+
+        /// <summary>Chuột phải ô Dim / Hatch cuối nhóm › Theo layer hiện hành.</summary>
+        public ICommand ClearRouteCommand { get; }
 
         public ICommand PickLayerCommand { get; }
 
@@ -501,6 +556,10 @@ namespace TPArch.Module.Settings.ViewModels
                     Layers.Add(new LayerRowViewModel(l, _colorPicker, MarkDirty));
                 }
 
+                _dimLayerId = _loaded.DimLayer;
+                _hatchLayerId = _loaded.HatchLayer;
+                RebuildTiles();
+
                 NamingRules.Clear();
                 foreach (NamingRule r in _loaded.Naming.Rules)
                 {
@@ -538,6 +597,8 @@ namespace TPArch.Module.Settings.ViewModels
             settings.WallHeight.ManualValue = ManualWallHeightValue;
             settings.Materials = Materials.Select(m => m.ToModel()).ToList();
             settings.Layers = Layers.Select(l => l.ToModel()).ToList();
+            settings.DimLayer = _dimLayerId;
+            settings.HatchLayer = _hatchLayerId;
             settings.Naming.Rules = NamingRules.Select(r => r.ToModel()).ToList();
             settings.Naming.GroupBlock = string.IsNullOrWhiteSpace(GroupBlockPattern) ? GroupBlockNames.DefaultPattern : GroupBlockPattern.Trim();
             settings.TitleBlock.Company = TitleCompany.Trim();
@@ -589,21 +650,136 @@ namespace TPArch.Module.Settings.ViewModels
         private bool Matches(params string[] values) =>
             _filter.Trim().Length == 0 || values.Any(v => (v ?? string.Empty).IndexOf(_filter.Trim(), StringComparison.CurrentCultureIgnoreCase) >= 0);
 
-        private void AssignLayer(LayerRowViewModel? row)
+        /// <summary>
+        /// Bấm ô layer (người dùng chốt 17/12): luôn chọn ô để sửa; đang chọn đối tượng → đưa vào layer (TPA_LAYER_ASSIGN); chưa chọn gì → layer hiện hành (TPA_LAYER_CURRENT).
+        /// </summary>
+        private void AssignLayer(LayerTileViewModel? tile)
         {
-            if (row is null)
+            if (tile is null)
             {
                 return;
             }
 
-            SelectedLayer = row;
-            if (!StandardsPick.HasSelection())
+            SelectedLayer = tile;
+            StandardsPick.PendingLayer = tile.First.ToModel();
+            _commands.Send(StandardsPick.HasSelection() ? SettingsCommandNames.LayerAssign : SettingsCommandNames.LayerCurrent);
+        }
+
+        private void MakeRoute(LayerRouteKind kind, object? parameter)
+        {
+            if (parameter is LayerTileViewModel { IsSystem: false } tile)
             {
-                return; // chưa chọn gì trên bản vẽ → chỉ chọn dòng để sửa
+                SetRoute(kind, tile);
+            }
+        }
+
+        /// <summary>Làm layer dim / hatch (<paramref name="tile"/> null = theo layer hiện hành): ghi vào bản nháp bộ chuẩn + đặt ngay biến của bản vẽ đang mở.</summary>
+        private void SetRoute(LayerRouteKind kind, LayerTileViewModel? tile)
+        {
+            if (tile is { IsSystem: true })
+            {
+                return;
             }
 
-            StandardsPick.PendingLayer = row.ToModel();
-            _commands.Send(SettingsCommandNames.LayerAssign);
+            string id = tile?.Id ?? string.Empty;
+            if (kind == LayerRouteKind.Dim)
+            {
+                _dimLayerId = id;
+            }
+            else
+            {
+                _hatchLayerId = id;
+            }
+
+            MarkDirty();
+            UpdateRoutes();
+            StandardsPick.PendingRoute = kind;
+            StandardsPick.PendingRouteLayer = tile?.First.ToModel();
+            _commands.Send(SettingsCommandNames.LayerRoute);
+        }
+
+        /// <summary>Gom dòng layer thành ô (Core <c>LayerGroups</c>): trùng tên một ô, hệ thống nhóm riêng; giữ ô đang chọn.</summary>
+        private void RebuildTiles()
+        {
+            string? selectedId = _selectedLayer?.Id;
+            _rebuildingTiles = true;
+            try
+            {
+                foreach (LayerTileViewModel old in NormalLayers.Concat(SystemLayers))
+                {
+                    old.PropertyChanged -= OnTileChanged;
+                    old.Detach();
+                }
+
+                NormalLayers.Clear();
+                SystemLayers.Clear();
+                foreach (LayerGroup<LayerRowViewModel> group in LayerGroups.Group(Layers, r => r.Id, r => r.Layer))
+                {
+                    var tile = new LayerTileViewModel(group.Members, group.IsSystem, _colorPicker);
+                    tile.PropertyChanged += OnTileChanged;
+                    (group.IsSystem ? SystemLayers : NormalLayers).Add(tile);
+                }
+            }
+            finally
+            {
+                _rebuildingTiles = false;
+            }
+
+            SelectedLayer = selectedId is null ? null : AllTiles().FirstOrDefault(t => t.Members.Any(m => m.Id == selectedId));
+            UpdateRoutes();
+            UpdateCurrentLayer();
+        }
+
+        private IEnumerable<LayerTileViewModel> AllTiles() => NormalLayers.Concat(SystemLayers);
+
+        /// <summary>Đổi tên layer ở khung sửa → tên trùng ô khác thì gộp, tách thì tách (xếp lại khi cách gom đổi thật).</summary>
+        private void OnTileChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (_rebuildingTiles || e.PropertyName != nameof(LayerTileViewModel.Layer))
+            {
+                return;
+            }
+
+            IReadOnlyList<LayerGroup<LayerRowViewModel>> groups = LayerGroups.Group(Layers, r => r.Id, r => r.Layer);
+            bool same = groups.Count == NormalLayers.Count + SystemLayers.Count
+                && groups.Where(g => !g.IsSystem).Concat(groups.Where(g => g.IsSystem)).Zip(AllTiles(), (g, t) => g.Members.SequenceEqual(t.Members)).All(x => x);
+            if (same)
+            {
+                DimRoute.Refresh();
+                HatchRoute.Refresh();
+                UpdateCurrentLayer();
+                return;
+            }
+
+            RebuildTiles();
+        }
+
+        private void UpdateRoutes()
+        {
+            LayerTileViewModel? dim = RouteTile(_dimLayerId);
+            LayerTileViewModel? hatch = RouteTile(_hatchLayerId);
+            foreach (LayerTileViewModel tile in AllTiles())
+            {
+                tile.IsDimLayer = tile == dim;
+                tile.IsHatchLayer = tile == hatch;
+            }
+
+            DimRoute.Tile = dim;
+            HatchRoute.Tile = hatch;
+            DimRoute.Refresh();
+            HatchRoute.Refresh();
+        }
+
+        private LayerTileViewModel? RouteTile(string id) =>
+            string.IsNullOrEmpty(id) ? null : NormalLayers.FirstOrDefault(t => t.Members.Any(m => m.Id == id && !string.IsNullOrWhiteSpace(m.Layer)));
+
+        private void UpdateCurrentLayer()
+        {
+            string current = StandardsPick.CurrentLayer;
+            foreach (LayerTileViewModel tile in AllTiles())
+            {
+                tile.IsCurrent = current.Length > 0 && string.Equals(tile.Layer, current, StringComparison.OrdinalIgnoreCase);
+            }
         }
 
         private void AssignMaterial(MaterialRowViewModel? row)
@@ -626,15 +802,19 @@ namespace TPArch.Module.Settings.ViewModels
 
         private void OnLayerPicked(string layer)
         {
-            LayerRowViewModel? row = Layers.FirstOrDefault(l => string.Equals(l.Layer, layer, StringComparison.OrdinalIgnoreCase));
-            if (row is null)
+            LayerTileViewModel? tile = AllTiles().FirstOrDefault(t => string.Equals(t.Layer, layer, StringComparison.OrdinalIgnoreCase));
+            if (tile is null)
             {
                 TPArch.UI.Feedback.Toasts.Info("Layer " + layer + " chưa có trong bảng — bấm + để thêm");
                 return;
             }
 
             Filter = string.Empty;
-            SelectedLayer = row;
+            SelectedLayer = tile;
+            if (tile.IsSystem)
+            {
+                TPArch.UI.Feedback.Toasts.Info("Layer hệ thống " + tile.Layer);
+            }
         }
 
         private void OnMaterialPicked(string pattern)
@@ -655,7 +835,8 @@ namespace TPArch.Module.Settings.ViewModels
         {
             var row = new LayerRowViewModel(new LayerDefinition(NewId("layer"), "Layer mới", "A_New", 7), _colorPicker, MarkDirty);
             Layers.Add(row);
-            SelectedLayer = row;
+            RebuildTiles();
+            SelectedLayer = NormalLayers.FirstOrDefault(t => t.Members.Contains(row));
             MarkDirty();
         }
 

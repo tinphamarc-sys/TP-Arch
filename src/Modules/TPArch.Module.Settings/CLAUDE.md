@@ -72,3 +72,10 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
   / `MaterialsView`), ô layer / vật liệu 2 cột + khung sửa dòng chọn, ô chèn {DA} {VITRI} {NHOM}.
 - Gán / hút: `Commands/StandardsAssignCommands.cs` (`TPA_LAYER_ASSIGN`, `TPA_LAYER_PICK`, `TPA_MATERIAL_ASSIGN`, `TPA_MATERIAL_PICK`); VM đặt dòng vào `Services/StandardsPick` rồi gửi lệnh,
   lệnh hút báo lại qua sự kiện `LayerPicked / MaterialPicked`. Gán chỉ dùng vùng chọn sẵn (không hỏi), đối tượng trên layer khóa bỏ qua.
+
+## Layer hệ thống · ô gộp · layer dim / hatch (17/12, spec `docs/specs/settings/system-layers.md`)
+
+- Ô layer = `ViewModels/LayerTiles.cs` (`LayerTileViewModel` gom các `LayerRowViewModel` cùng tên layer qua Core `LayerGroups.Group`; `LayerRouteViewModel` = 2 ô Dim / Hatch cuối nhóm).
+  Dữ liệu vẫn là `Layers` (một dòng một loại đối tượng); `NormalLayers` / `SystemLayers` dựng lại bằng `RebuildTiles` (sau nạp, thêm, đổi tên làm đổi cách gom).
+- Bấm ô: đang chọn đối tượng → `TPA_LAYER_ASSIGN`, không → `TPA_LAYER_CURRENT`. Chuột phải (layer thường) → `TPA_LAYER_ROUTE` (DIMLAYER / HPLAYER) + ghi `ProjectSettings.DimLayer` / `HatchLayer` vào nháp.
+- Áp chuẩn: `DrawingSettingsStore.ApplyLayers` bỏ layer hệ thống chưa có (`LayerGroups.ShouldApply`), rồi `StandardsAssignCommands.ApplyRoutes`. Tab tô ô hiện hành theo `StandardsPick.CurrentLayer` (module nghe CLAYER).

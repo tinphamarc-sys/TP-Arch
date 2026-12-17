@@ -74,6 +74,31 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "seenMaterials", Order = 14, EmitDefaultValue = false)]
         public List<string>? SeenMaterials { get; set; }
 
+        /// <summary>
+        /// Layer dim (biến DIMLAYER — dim người dùng vẽ tự vào layer này; người dùng chốt 17/12, spec settings/system-layers.md): id layer trong <see cref="Layers"/>.
+        /// null = mặc định (<see cref="LayerIds.Dim"/>, không ghi ra JSON để dấu bộ cũ không đổi); rỗng = theo layer hiện hành như AutoCAD gốc. Đọc qua <see cref="DimLayer"/>.
+        /// </summary>
+        [DataMember(Name = "dimLayer", Order = 15, EmitDefaultValue = false)]
+        public string? DimLayerId { get; set; }
+
+        /// <summary>Layer hatch (biến HPLAYER) — như <see cref="DimLayerId"/>, mặc định <see cref="LayerIds.WallHatch"/>. Đọc qua <see cref="HatchLayer"/>.</summary>
+        [DataMember(Name = "hatchLayer", Order = 16, EmitDefaultValue = false)]
+        public string? HatchLayerId { get; set; }
+
+        /// <summary>Id layer dim đang dùng (rỗng = theo layer hiện hành).</summary>
+        public string DimLayer
+        {
+            get => DimLayerId ?? LayerIds.Dim;
+            set => DimLayerId = string.Equals(value, LayerIds.Dim, StringComparison.Ordinal) ? null : value ?? string.Empty;
+        }
+
+        /// <summary>Id layer hatch đang dùng (rỗng = theo layer hiện hành).</summary>
+        public string HatchLayer
+        {
+            get => HatchLayerId ?? LayerIds.WallHatch;
+            set => HatchLayerId = string.Equals(value, LayerIds.WallHatch, StringComparison.Ordinal) ? null : value ?? string.Empty;
+        }
+
         /// <summary>Vật liệu mặc định thêm sau (theo thứ tự) — bảng vật liệu cũ tự có thêm một lần.</summary>
         public static readonly IReadOnlyList<string> AddedMaterials = new[] { ConstructionMaterials.Glass };
 
@@ -115,7 +140,33 @@ namespace TPArch.Core.Settings
             AddNewDefaultMaterials();
             DoorTypes.RemoveAll(d => d is null);
             Layers.RemoveAll(l => l is null);
+            FixOldDefaultLayerNames(Layers);
         }
+
+        /// <summary>
+        /// Tên layer mặc định cũ viết sai hoa / thường → tên đúng của bảng công ty (người dùng 17/12: "A_illustrator, chữ i ghi thường"). Chỉ đổi đúng giá trị mặc định cũ của các
+        /// dòng tool (người dùng tự đặt tên khác thì giữ); Áp chuẩn đổi tên layer trong bản vẽ theo (<c>SymbolTables.EnsureLayer</c> đổi chữ hoa / thường).
+        /// </summary>
+        public static void FixOldDefaultLayerNames(List<LayerDefinition> layers)
+        {
+            foreach (LayerDefinition layer in layers)
+            {
+                if (OldDefaultNames.TryGetValue(layer.Layer ?? string.Empty, out string? fixedName) && OldDefaultIds.Contains(layer.Id))
+                {
+                    layer.Layer = fixedName;
+                }
+            }
+        }
+
+        private static readonly Dictionary<string, string> OldDefaultNames = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["A_Illustrator"] = "A_illustrator",
+        };
+
+        private static readonly HashSet<string> OldDefaultIds = new HashSet<string>(StringComparer.Ordinal)
+        {
+            LayerIds.FinishInner, LayerIds.FinishOuter, LayerIds.Illustrator,
+        };
 
         /// <summary>Bảng vật liệu của bản vẽ chưa từng có vật liệu mặc định mới (<see cref="AddedMaterials"/>) → thêm bản dùng sẵn, ghi đã thêm.</summary>
         public void AddNewDefaultMaterials()
@@ -155,6 +206,8 @@ namespace TPArch.Core.Settings
             TagSymbols = new TagSymbolSettings();
             TitleBlock = new TitleBlockSettings();
             Construction = new ConstructionSettings();
+            DimLayerId = null;
+            HatchLayerId = null;
         }
     }
 
