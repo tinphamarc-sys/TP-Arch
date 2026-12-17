@@ -78,6 +78,7 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
 - Ô layer = `ViewModels/LayerTiles.cs` (`LayerTileViewModel` gom các `LayerRowViewModel` cùng tên layer qua Core `LayerGroups.Group`; `LayerRouteViewModel` = 2 ô Dim / Hatch cuối nhóm).
   Dữ liệu vẫn là `Layers` (một dòng một loại đối tượng); `NormalLayers` / `SystemLayers` dựng lại bằng `RebuildTiles` (sau nạp, thêm, đổi tên làm đổi cách gom).
 - Bấm ô: đang chọn đối tượng → `TPA_LAYER_ASSIGN`, không → `TPA_LAYER_CURRENT`. Chuột phải (layer thường) → `TPA_LAYER_ROUTE` (DIMLAYER / HPLAYER) + ghi `ProjectSettings.DimLayer` / `HatchLayer` vào nháp.
+- Lượt 2 (17/12): ô 4 cột, KHÔNG còn ô Dim / Hatch cuối nhóm (`DimRoute` / `HatchRoute` chỉ còn giữ trạng thái — chữ cam `LayerTileViewModel.RouteLetter`) và KHÔNG còn khung sửa; menu `LayerMenu` = Đổi tên (`IsRenaming` / `EditName`, phím ở `SettingsView.OnLayerRenameKeyDown`) · Màu · Làm layer dim / hatch (bấm lại = bỏ, `MakeRoute`).
 - Áp chuẩn: `DrawingSettingsStore.ApplyLayers` bỏ layer hệ thống chưa có (`LayerGroups.ShouldApply`), rồi `StandardsAssignCommands.ApplyRoutes`. Tab tô ô hiện hành theo `StandardsPick.CurrentLayer` (module nghe CLAYER).
 
 ## Ô vật liệu (17/12, spec `docs/specs/settings/material-tiles.md`)

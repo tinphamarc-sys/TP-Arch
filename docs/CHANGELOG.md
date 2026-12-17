@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Nhóm Layer gọn hơn: 4 ô một hàng, bỏ 2 ô Dim / Hatch (layer dim / hatch có chữ cam D / H trên ô) và bỏ khung sửa; chuột phải ô layer để Đổi tên (gõ ngay trên ô), Màu, Làm layer dim / hatch. Icon Áp chuẩn, Hút mới. Ô vật liệu thấp hơn, thấy nhiều ô hơn.
+- Palette TP-Arch nhớ cỡ bạn kéo: mở lại AutoCAD vẫn đúng bề rộng (khi dock) / rộng × cao (khi nổi).
 
 ## 0.4.9 — 2026-12-17
 - ⚙ Tiêu chuẩn › Vật liệu: ô to hơn (2 cột, hình hatch lớn + tên mẫu). Bấm ô khi chưa chọn gì = chạy lệnh HATCH của AutoCAD với sẵn mẫu, tỉ lệ, góc của vật liệu; đang chọn hatch thì đổi các hatch đó sang vật liệu.

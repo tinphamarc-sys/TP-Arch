@@ -36,6 +36,7 @@ namespace TPArch.Module.Settings.ViewModels
                     Color = picked.Value;
                 }
             });
+            RenameCommand = new RelayCommand(StartRename);
         }
 
         public IReadOnlyList<LayerRowViewModel> Members { get; }
@@ -46,6 +47,9 @@ namespace TPArch.Module.Settings.ViewModels
         public string Id => First.Id;
 
         public bool IsSystem { get; }
+
+        /// <summary>Layer thường (menu chuột phải có Làm layer dim / hatch).</summary>
+        public bool IsNormal => !IsSystem;
 
         /// <summary>Tên layer đúng như trong bản vẽ (vd. A_Dim — người dùng 17/12: không bỏ tiền tố). Đổi = đổi mọi dòng chung layer.</summary>
         public string Layer
@@ -92,16 +96,79 @@ namespace TPArch.Module.Settings.ViewModels
         /// <summary>Loại đối tượng dùng layer này: "Tường BTCT · Cột · Dầm · Sàn".</summary>
         public string Uses => string.Join(" · ", Members.Select(m => m.Name));
 
-        public string Tip => Layer + " — " + Uses + "\n" + StyleText
+        public string Tip => Layer + (RouteMark.Length > 0 ? "  (layer " + RouteMark.ToLowerInvariant() + ")" : string.Empty) + "\n" + Uses + "\n" + StyleText
             + "\nBấm: layer hiện hành · đang chọn đối tượng: đưa vào layer"
-            + (IsSystem ? string.Empty : "\nChuột phải: làm layer dim / hatch");
+            + (IsSystem ? "\nChuột phải: đổi tên, màu" : "\nChuột phải: đổi tên, màu, layer dim / hatch");
 
         /// <summary>Layer hiện hành (CLAYER) của bản vẽ đang mở.</summary>
         public bool IsCurrent { get => _isCurrent; set => SetProperty(ref _isCurrent, value); }
 
-        public bool IsDimLayer { get => _isDimLayer; set => SetProperty(ref _isDimLayer, value); }
+        public bool IsDimLayer
+        {
+            get => _isDimLayer;
+            set
+            {
+                if (SetProperty(ref _isDimLayer, value))
+                {
+                    OnRouteChanged();
+                }
+            }
+        }
 
-        public bool IsHatchLayer { get => _isHatchLayer; set => SetProperty(ref _isHatchLayer, value); }
+        public bool IsHatchLayer
+        {
+            get => _isHatchLayer;
+            set
+            {
+                if (SetProperty(ref _isHatchLayer, value))
+                {
+                    OnRouteChanged();
+                }
+            }
+        }
+
+        /// <summary>Chữ nhỏ cạnh nét cam: "Dim", "Hatch", "Dim · Hatch".</summary>
+        public string RouteMark => _isDimLayer && _isHatchLayer ? "Dim · Hatch" : _isDimLayer ? "Dim" : _isHatchLayer ? "Hatch" : string.Empty;
+
+        /// <summary>Chữ cam trên ô layer dim / hatch của bộ chuẩn (người dùng chốt 17/12 thay 2 ô Dim / Hatch cuối nhóm; ô 4 cột hẹp): "D", "H", "DH".</summary>
+        public string RouteLetter => (_isDimLayer ? "D" : string.Empty) + (_isHatchLayer ? "H" : string.Empty);
+
+        /// <summary>Đang đổi tên ngay trên ô (chuột phải › Đổi tên…, layer mới thêm); Enter / bấm ra ngoài = xong, Esc = bỏ.</summary>
+        public bool IsRenaming { get => _isRenaming; set => SetProperty(ref _isRenaming, value); }
+
+        public ICommand RenameCommand { get; }
+
+        /// <summary>Chữ đang gõ trong ô đổi tên.</summary>
+        public string EditName { get => _editName; set => SetProperty(ref _editName, value ?? string.Empty); }
+
+        public void StartRename()
+        {
+            EditName = Layer;
+            IsRenaming = true;
+        }
+
+        /// <summary>Enter: đổi tên (rỗng / như cũ → thôi). Đổi = mọi loại đối tượng trong ô; tab gộp / tách ô theo tên mới.</summary>
+        public void CommitRename()
+        {
+            string name = EditName.Trim();
+            IsRenaming = false;
+            if (name.Length > 0 && !string.Equals(name, Layer, StringComparison.Ordinal))
+            {
+                Layer = name;
+            }
+        }
+
+        public void CancelRename() => IsRenaming = false;
+
+        private bool _isRenaming;
+        private string _editName = string.Empty;
+
+        private void OnRouteChanged()
+        {
+            OnPropertyChanged(nameof(RouteMark));
+            OnPropertyChanged(nameof(RouteLetter));
+            OnPropertyChanged(nameof(Tip));
+        }
 
         public bool Matches(string filter) =>
             filter.Length == 0

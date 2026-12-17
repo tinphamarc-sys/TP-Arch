@@ -10,6 +10,10 @@ thước nút … demo vật liệu lớn hơn, cho tôi xem trước"; xem ản
 (`CopyName`, `Copy`), `LayerGroups.Find`; lệnh `TPA_MATERIAL_HATCH` (HPNAME / HPSCALE / HPANG rồi `_.HATCH`; layer riêng → HPLAYER tạm, `Services/HatchLayerRestore` trả lại khi
 HATCH xong / hủy); `TPA_MATERIAL_ASSIGN` đưa hatch vào layer riêng; `Tpa.MenuItem` có menu con. Test 2477, build 2021 + 2025; ảnh tab + menu dựng ngoài AutoCAD đã soát.
 **CHƯA thử trong AutoCAD**: F 1849–1854 (nhất là HATCH nhận HPNAME mẫu riêng của công ty, Ctrl+Z sau hatch, HPLAYER trả lại).
+**Lượt 2** (PR #123 đã gộp + phát hành 0.4.9 với lượt 1; lượt 2 ở nhánh `claude/o-layer-icon`, nền main 57f7d58 — người dùng ghi chú trên ảnh tab, xem trước rồi chốt): ô layer 4 cột, bỏ 2 ô Dim / Hatch → chữ cam D / H trên ô (bỏ nét cam), bỏ khung sửa layer →
+chuột phải Đổi tên (gõ trên ô) · Màu · Làm layer dim / hatch (bấm lại = bỏ), icon Áp chuẩn = mũi tên xuống khay, Hút = ống hút thanh, ô vật liệu cao 38 (`GridCard` có Padding). F 1855–1858;
+F 1844–1846 viết lại. Thêm (người dùng: "khi chỉnh kích thước tab của tool thì phải nhớ lại"): palette nhớ cỡ — ui.json `paletteDockedWidth` / `paletteWidth` × `paletteHeight`
+(Core `PaletteSizeMemory`, Host `PaletteHost.RestoreSize` / `SizeChanged` gom 400 ms); F 1859–1860, CHƯA kiểm trong AutoCAD (nhất là đặt bề rộng lúc đang dock).
 
 **(17/12, lượt 2): LAYER HỆ THỐNG + Ô LAYER GỘP + LAYER DIM / HATCH** (PR #122 đã gộp, phát hành 0.4.8; spec `settings/system-layers.md`).
 Người dùng: "tách riêng 1 hệ … layer hệ thống, thu gọn/mở ra được nhớ … áp chuẩn chỉ đưa hệ layer thường vào bản vẽ, khi chỉ bấm vào các nút layer thì thành layer hiện hành, chọn đối
