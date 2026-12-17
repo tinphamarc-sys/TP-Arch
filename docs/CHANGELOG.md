@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+
+## 0.4.8 — 2026-12-17
 - ⚙ Tiêu chuẩn › Layer gọn hơn: layer trùng tên gom một ô, ghi đủ tên (`A_Dim`); bấm ô khi chưa chọn gì = đặt layer hiện hành (ô hiện hành sáng cam), chọn đối tượng trước = đưa vào layer. Chuột phải ô → Làm layer dim / hatch: dim, hatch bạn vẽ tự vào layer đó.
 - Nhóm mới **Layer hệ thống** (tim tường ẩn, len, phào, trần) dưới nhóm Layer, thu gọn được. Áp chuẩn chỉ thêm layer thường vào bản vẽ; layer hệ thống đã có thì cập nhật màu / nét. Layer `A_illustrator` đổi chữ i thường.
 
