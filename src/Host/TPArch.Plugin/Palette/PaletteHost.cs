@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows.Threading;
 using Autodesk.AutoCAD.Windows;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Shortcuts;
@@ -25,6 +27,9 @@ namespace TPArch.Plugin.Palette
         private static readonly Guid PaletteId = new Guid("CBFBF4A4-13BC-45D0-BBEF-FC900438CDDC");
         private static PaletteSet? _palette;
         private static ShellViewModel? _shell;
+        private static bool _restoring;
+        private static DispatcherTimer? _sizeTimer;
+        private static (int Width, int Height)? _pendingSize;
 
         /// <summary>
         /// Tab GHÉP (V2 06/12, spec docs/specs/ui/free-drawing.md câu 1): nút dựng từ bảng Core CommandPlacements + khối module góp (ITpaHost.AddPaletteSection).
@@ -50,12 +55,135 @@ namespace TPArch.Plugin.Palette
 
         public static void Show(TpaHost host)
         {
+            bool created = false;
             if (_palette is null)
             {
                 _palette = Create(host);
+                created = true;
             }
 
             _palette.Visible = true;
+            if (created)
+            {
+                RestoreSize(host);
+                _palette.SizeChanged += (_, e) => OnSizeChanged(host, e);
+            }
+        }
+
+        /// <summary>
+        /// Đặt lại cỡ người dùng kéo lần trước (ui.json — người dùng chốt 17/12): dock → chỉ bề rộng (bề cao do AutoCAD theo cửa sổ), nổi → rộng × cao.
+        /// GUID của PaletteSet không giữ bề rộng ổn định giữa các phiên nên tool tự nhớ.
+        /// </summary>
+        private static void RestoreSize(TpaHost host)
+        {
+            PaletteSet? palette = _palette;
+            if (palette is null)
+            {
+                return;
+            }
+
+            ShellPreferences preferences = ShellPreferences.Current;
+            try
+            {
+                _restoring = true;
+                DockSides dock = palette.Dock;
+                bool docked = dock != DockSides.None;
+                System.Drawing.Size current = palette.Size;
+                (int Width, int Height)? size = PaletteSizeMemory.Restore(
+                    docked ? preferences.PaletteDockedWidth : preferences.PaletteWidth,
+                    docked ? (current.Height > 0 ? current.Height : (int?)null) : preferences.PaletteHeight,
+                    palette.MinimumSize.Width,
+                    palette.MinimumSize.Height,
+                    PaletteNativeMethods.GetSystemMetrics(PaletteNativeMethods.SmCxVirtualScreen),
+                    PaletteNativeMethods.GetSystemMetrics(PaletteNativeMethods.SmCyVirtualScreen));
+                if (size is null || (size.Value.Width == current.Width && size.Value.Height == current.Height))
+                {
+                    return;
+                }
+
+                var target = new System.Drawing.Size(size.Value.Width, size.Value.Height);
+                palette.Size = target;
+                if (docked && palette.Size.Width != target.Width)
+                {
+                    // Palette đang dock bỏ qua Size → thả nổi, đặt cỡ, dock lại đúng phía cũ.
+                    palette.Dock = DockSides.None;
+                    palette.Size = target;
+                    palette.Dock = dock;
+                }
+            }
+            catch (Exception ex)
+            {
+                host.Logger.Error("Không đặt lại được cỡ palette TP-Arch.", ex);
+            }
+            finally
+            {
+                _restoring = false;
+            }
+        }
+
+        /// <summary>Người dùng kéo cỡ palette → ghi ui.json sau khi thả tay (gom các lần đổi liên tục trong 400 ms; sự kiện chỉ ghi nhớ — quy tắc 33).</summary>
+        private static void OnSizeChanged(TpaHost host, PaletteSetSizeEventArgs e)
+        {
+            if (_restoring)
+            {
+                return;
+            }
+
+            _pendingSize = (e.Width, e.Height);
+            if (_sizeTimer is null)
+            {
+                _sizeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+                _sizeTimer.Tick += (_, __) =>
+                {
+                    _sizeTimer?.Stop();
+                    SaveSize(host);
+                };
+            }
+
+            _sizeTimer.Stop();
+            _sizeTimer.Start();
+        }
+
+        private static void SaveSize(TpaHost host)
+        {
+            PaletteSet? palette = _palette;
+            if (palette is null || _pendingSize is null)
+            {
+                return;
+            }
+
+            try
+            {
+                (int width, int height) = _pendingSize.Value;
+                _pendingSize = null;
+                ShellPreferences preferences = ShellPreferences.Current;
+                if (palette.Dock != DockSides.None)
+                {
+                    // Dock: chỉ bề rộng là của người dùng (bề cao theo cửa sổ AutoCAD).
+                    if (!PaletteSizeMemory.ShouldSave(preferences.PaletteDockedWidth, 1, width, 1))
+                    {
+                        return;
+                    }
+
+                    preferences.PaletteDockedWidth = width;
+                }
+                else
+                {
+                    if (!PaletteSizeMemory.ShouldSave(preferences.PaletteWidth, preferences.PaletteHeight, width, height))
+                    {
+                        return;
+                    }
+
+                    preferences.PaletteWidth = width;
+                    preferences.PaletteHeight = height;
+                }
+
+                preferences.Save();
+            }
+            catch (Exception ex)
+            {
+                host.Logger.Error("Không ghi được cỡ palette TP-Arch.", ex);
+            }
         }
 
         /// <summary>Chọn tab theo mã (palette phải đã tạo — gọi sau <see cref="Show"/>).</summary>
@@ -169,5 +297,15 @@ namespace TPArch.Plugin.Palette
 
             return palette;
         }
+    }
+
+    internal static class PaletteNativeMethods
+    {
+        internal const int SmCxVirtualScreen = 78;
+        internal const int SmCyVirtualScreen = 79;
+
+        /// <summary>Cỡ màn hình ảo (pixel) — kẹp cỡ palette đã lưu khi ui.json chép từ máy màn hình to sang máy nhỏ.</summary>
+        [DllImport("user32.dll")]
+        internal static extern int GetSystemMetrics(int index);
     }
 }

@@ -1088,6 +1088,8 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1856 | Chuột phải ô A_Wall › Đổi tên…, gõ A_Wall2, Enter; làm lại rồi Esc; làm lại rồi bấm ra ngoài | Enter: ô đổi tên A_Wall2, Bộ chuẩn sáng; Esc / bấm ra ngoài: giữ tên cũ; phím trả về bản vẽ (gõ lệnh được ngay) |
 | 1857 | Chuột phải ô › Màu…; bấm ＋ thêm layer | Hộp màu AutoCAD, chọn màu → nét màu trên ô đổi; ＋ → ô A_New hiện ô gõ tên ngay |
 | 1858 | Nhìn icon: Áp chuẩn (đầu tab), Hút (nhóm Layer, Vật liệu); ô vật liệu | Áp chuẩn = mũi tên xuống khay; Hút = ống hút thanh; Bộ chuẩn giữ icon đĩa lưu; ô vật liệu thấp hơn (thấy thêm ~1 hàng), chữ dòng 2 không bị cắt (thấy dấu _ trong GOST_GLASS) |
+| 1859 | Palette dock bên phải: kéo mép palette rộng ra (vd. gấp rưỡi), đóng AutoCAD, mở lại, mở palette | Palette mở đúng bề rộng vừa kéo, không về cỡ hẹp mặc định |
+| 1860 | Kéo palette ra nổi, chỉnh rộng × cao, đóng / mở lại AutoCAD; dock lại bên trái | Lúc nổi: đúng cỡ vừa chỉnh; dock: theo bề rộng dock lần trước (cỡ nổi và cỡ dock nhớ riêng); kéo cỡ không giật, dòng lệnh không in gì |
 | 1813 | Bản vẽ có bộ triển khai phòng vẽ từ bản cũ (như T3): bấm ⟳ cập nhật bộ (hoặc dời neo 1 mm rồi đồng bộ) | Thông báo một lần "bỏ N nét sửa tay cũ (… Ctrl+Z để lấy lại)"; mặt cắt không còn nét thấy / dim cũ lệch chồng nét mới; ⟳ lần hai không báo gì thêm |
 | 1814 | Mặt cắt có hàng dim người dùng tự tách (kéo grip dim tool + chép ra, vd. 5546 → 2700 · 600 · 1500 · 300 · 446,6): ⟳ | Hàng dim tách tay giữ nguyên, tool KHÔNG vẽ thêm dim 5546 đè lên; dim tổng / hàng khác vẫn đủ |
 | 1815 | Kéo grip một dim tool trên mặt cắt nối sang hết dim bên cạnh (gộp hai đoạn), rồi ⟳ (hoặc đổi mô hình để bộ vẽ lại) | Dim bên cạnh KHÔNG hiện lại; dim đã kéo giữ đúng chỗ |

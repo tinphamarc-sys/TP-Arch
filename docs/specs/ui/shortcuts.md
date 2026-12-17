@@ -82,6 +82,7 @@ Người dùng yêu cầu chuẩn hóa như chuyên gia và lưu thành quy tắ
 ## 4. Mini panel cố định
 
 - Mọi mini panel hiện ở CÙNG một chỗ: chỗ người dùng kéo tới gần nhất (nhớ `ui.json` panelLeft / panelTop).
+- Palette TP-Arch nhớ cỡ người dùng kéo (17/12): dock → bề rộng (`paletteDockedWidth`), nổi → rộng × cao (`paletteWidth` / `paletteHeight`), trong ui.json.
 - Chưa kéo lần nào → lần đầu cạnh con trỏ, rồi đứng yên cả phiên.
 - Đang hiện thì không tự dời.
 

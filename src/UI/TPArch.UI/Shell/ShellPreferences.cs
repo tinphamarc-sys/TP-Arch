@@ -28,6 +28,22 @@ namespace TPArch.UI.Shell
         [DataMember(Name = "panelTop", Order = 5)]
         public double? PanelTop { get; set; }
 
+        /// <summary>
+        /// Cỡ khung palette TP-Arch người dùng kéo gần nhất (pixel, người dùng chốt 17/12 "chỉnh kích thước tab của tool thì phải nhớ lại"): khi dock (trái / phải) và khi nổi
+        /// nhớ riêng — dock chỉ đổi bề rộng, nổi đổi cả hai chiều. Null = chưa kéo, để AutoCAD tự đặt.
+        /// </summary>
+        [DataMember(Name = "paletteDockedWidth", Order = 6, EmitDefaultValue = false)]
+        public int? PaletteDockedWidth { get; set; }
+
+        [DataMember(Name = "paletteDockedHeight", Order = 7, EmitDefaultValue = false)]
+        public int? PaletteDockedHeight { get; set; }
+
+        [DataMember(Name = "paletteWidth", Order = 8, EmitDefaultValue = false)]
+        public int? PaletteWidth { get; set; }
+
+        [DataMember(Name = "paletteHeight", Order = 9, EmitDefaultValue = false)]
+        public int? PaletteHeight { get; set; }
+
         /// <summary>Bản dùng chung cho khung palette và module (một file, tránh ghi đè lẫn nhau).</summary>
         public static ShellPreferences Current { get; } = Load();
 

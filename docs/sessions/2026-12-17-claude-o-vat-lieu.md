@@ -34,6 +34,9 @@ Nhánh / PR: `claude/o-vat-lieu` (nền main 967b1b3 = 0.4.8)
 - Làm: `LayerTileViewModel` (`RouteLetter`, `IsNormal`, `IsRenaming` / `EditName` / `StartRename` / `CommitRename` / `CancelRename`), bỏ `SelectedLayer` / `ClearRouteCommand`,
   `MakeRoute` bấm lại = bỏ; XAML `LayerMenu` mới, bỏ `RouteTile` / `RouteMenu` / `LayerEditor` / `TileEditorHost`, lưới 4 cột; `GridCard` nhận Padding (ô vật liệu 38, lề 3 —
   ảnh đầu bị cắt chân chữ dòng 2, đã sửa); icon `Tpa.Icon.Stamp` / `Tpa.Icon.Eyedropper` mới. F 1855–1858, viết lại F 1844–1846. Test 2477, build 2021 + 2025.
+- Người dùng thêm: "khi chỉnh kích thước tab của tool thì phải nhớ lại, đưa vào PR 124". GUID của PaletteSet không giữ bề rộng ổn định → tool tự nhớ trong
+  ui.json: dock chỉ nhớ bề rộng (`paletteDockedWidth`, bề cao theo cửa sổ AutoCAD), nổi nhớ rộng × cao; Core `PaletteSizeMemory` (kẹp trong [cỡ tối thiểu, màn hình],
+  4 test), Host đặt lại ngay sau lần hiện đầu (dock bỏ qua Size → thả nổi, đặt, dock lại), `SizeChanged` chỉ ghi nhớ, 400 ms sau mới ghi file. F 1859–1860. Test 2481.
 
 ## Còn dở / việc tiếp theo
 - Chưa kiểm trong AutoCAD: HATCH có nhận HPNAME là mẫu riêng (file trong thư mục Hatch của TP Arch) không; Ctrl+Z sau hatch (lệnh `TPA_MATERIAL_HATCH` là một bước riêng, chỉ đổi
