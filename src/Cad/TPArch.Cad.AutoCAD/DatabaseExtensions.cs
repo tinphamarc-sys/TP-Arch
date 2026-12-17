@@ -97,6 +97,7 @@ namespace TPArch.Cad.AutoCAD
             EntityFactory.ReadableText(tr, db, entity);
             ObjectId id = space.AppendEntity(entity);
             tr.AddNewlyCreatedDBObject(entity, true);
+            LayerLinetypeScales.ApplyNew(tr, entity); // độ giãn nét theo layer ⚙ Tiêu chuẩn (17/12) — sau khi vào bản vẽ (AppendEntity không đặt lại)
             return id;
         }
     }

@@ -643,7 +643,7 @@ namespace TPArch.Module.Project.Services
                 Entity added = Add(polyline, Layer(part.Role));
                 if (part.Role == DoorBoardRoles.Floor && part.Scale > 0)
                 {
-                    polyline.LinetypeScale = Math.Max(1, part.Scale * DoorBoardRules.AxisLinetypeFactor); // nét trục gạch chấm như trục cao độ mặt cắt (10/12 "chuẩn hóa nét grid")
+                    LayerLinetypeScales.Set(_tr, polyline, Math.Max(1, part.Scale * DoorBoardRules.AxisLinetypeFactor)); // nét trục gạch chấm như trục cao độ mặt cắt (10/12 "chuẩn hóa nét grid")
                 }
 
                 return added;

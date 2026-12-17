@@ -85,6 +85,9 @@ namespace TPArch.Module.Settings.Views
                 case LayerTileViewModel tile when field == LayerTileViewModel.FieldTransparency:
                     ok = tile.ApplyTransparency(box.Text);
                     break;
+                case LayerTileViewModel tile when field == LayerTileViewModel.FieldLinetypeScale:
+                    ok = tile.ApplyLinetypeScale(box.Text);
+                    break;
                 case LayerTileViewModel tile when field == LayerTileViewModel.FieldName:
                     tile.ApplyName(box.Text);
                     break;

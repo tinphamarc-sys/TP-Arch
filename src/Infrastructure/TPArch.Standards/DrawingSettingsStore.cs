@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Persistence;
@@ -54,13 +55,34 @@ namespace TPArch.Standards
         public static void ApplyLayers(Transaction tr, Database db, ProjectSettings settings)
         {
             var table = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
+            var rescale = new Dictionary<ObjectId, (double Old, double New)>();
             foreach (LayerDefinition layer in settings.Layers)
             {
-                if (LayerGroups.ShouldApply(layer, !string.IsNullOrWhiteSpace(layer.Layer) && table.Has(layer.Layer)))
+                bool existed = !string.IsNullOrWhiteSpace(layer.Layer) && table.Has(layer.Layer);
+                if (!LayerGroups.ShouldApply(layer, existed))
                 {
-                    SymbolTables.EnsureLayer(tr, db, layer, apply: true);
+                    continue;
+                }
+
+                double old = existed ? LayerLinetypeScales.Read(tr, table[layer.Layer]) : 1;
+                ObjectId id = SymbolTables.EnsureLayer(tr, db, layer, apply: true);
+                double now = LayerStyles.LinetypeFactor(layer);
+                if (existed)
+                {
+                    // Độ giãn nét đổi (17/12): nét tool đã vẽ trên layer đổi theo; nhiều loại đối tượng chung một layer → giữ hệ số cũ đầu tiên, lấy hệ số mới cuối cùng.
+                    rescale[id] = (rescale.TryGetValue(id, out (double Old, double New) seen) ? seen.Old : old, now);
                 }
             }
+
+            foreach (ObjectId id in new List<ObjectId>(rescale.Keys))
+            {
+                if (System.Math.Abs(rescale[id].Old - rescale[id].New) < 1e-9)
+                {
+                    rescale.Remove(id);
+                }
+            }
+
+            LayerLinetypeScales.RescaleTool(tr, db, rescale);
         }
 
         /// <summary>

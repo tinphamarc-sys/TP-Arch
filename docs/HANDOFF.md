@@ -3,7 +3,14 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (17/12, lượt 7): GÕ NGAY TRONG MENU CHUỘT PHẢI + MŨI TÊN › + Ô LAYER A–Z** (nhánh `claude/go-trong-menu`, nền main 111d618; spec `settings/material-tiles.md` mục
+**Mới nhất (17/12, lượt 8): ĐỘ GIÃN NÉT CỦA LAYER** (nhánh `claude/gian-net-layer`, nền main d1f5f53; spec `settings/system-layers.md` mục "Độ giãn nét"). Người dùng (ảnh menu
+ô A_Hidden Line): "thêm phần điền độ giãn nét — linetype scale". Layer AutoCAD không có độ giãn nét → hỏi 1 câu, người dùng chọn **Hệ số nhân**: ô Độ giãn nét [×] dưới Kiểu nét;
+nét tool vẽ trên layer = độ giãn tool tự tính theo tỷ lệ × hệ số; hệ số vào bản vẽ khi tạo layer / Áp chuẩn (XData `TPA_LTF` của layer); Áp chuẩn đổi hệ số → nét tool đã vẽ
+(XData TPA… hoặc trong block tool) đổi theo, nét người dùng tự vẽ giữ. Core `LayerDefinition.LinetypeScale` (JSON `ltScale`), `LayerStyles.LinetypeFactor` / `RescaleLinetype`,
+`TileFieldInput.TryLinetypeFactor`; Cad `LayerLinetypeScales` (hook trong `AppendTo` / `AppendToCurrentSpace`, 11 chỗ tự đặt độ giãn đổi sang `Set`). Test 2561, build 2021 + 2025,
+harness: gõ 0,5 → 0.5, gõ 0 → giữ, ảnh đã soát. **CHƯA thử trong AutoCAD**: F 1892–1895 (rủi ro: nét tool nào không mang XData TPA… thì Áp chuẩn không đổi — vẽ lại ⟳ là đúng).
+
+**(17/12, lượt 7): GÕ NGAY TRONG MENU CHUỘT PHẢI + MŨI TÊN › + Ô LAYER A–Z** (PR #129 đã gộp; nhánh `claude/go-trong-menu`, nền main 111d618; spec `settings/material-tiles.md` mục
 "lượt 7"). Người dùng xem ảnh thử lượt 6: "tôi muốn nhập trực tiếp trong bảng luôn được không", "lỗi giao diện" (› cắt nửa), "sắp xếp các nút theo thứ tự từ a-z". Làm: menu chuột
 phải = `TPArch.UI.Controls.MenuWindow` (cửa sổ tự `Activate()` như ô đổi tên mini panel — ContextMenu không nhận phím), ô gõ Tên / Mã / Mật độ / Góc (vật liệu), Tên / Trong suốt
 (layer) ngay trong menu; style `Tpa.MenuRow` / `Tpa.MenuField`; menu con › = ContextMenu mở bên phải (cuộn); Core `LayerGroups.SortByName` + `NaturalOrder` (chung với bảng cửa).

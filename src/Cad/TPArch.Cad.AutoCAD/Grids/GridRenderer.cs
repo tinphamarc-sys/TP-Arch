@@ -289,7 +289,7 @@ namespace TPArch.Cad.AutoCAD.Grids
 
                 if (!hand)
                 {
-                    line.LinetypeScale = ltScale > 0 ? ltScale : 1; // nét đứt theo tỷ lệ bản vẽ của lưới
+                    LayerLinetypeScales.Set(_tr, line, ltScale > 0 ? ltScale : 1); // nét đứt theo tỷ lệ bản vẽ của lưới × độ giãn nét của layer (17/12)
                 }
 
                 GridAxisCarrier.Mark(_tr, line);
@@ -585,7 +585,7 @@ namespace TPArch.Cad.AutoCAD.Grids
             entity.SetByLayer();
             if (linetypeScale.HasValue && linetypeScale.Value > 0)
             {
-                entity.LinetypeScale = linetypeScale.Value;
+                LayerLinetypeScales.Set(_tr, entity, linetypeScale.Value);
             }
         }
 

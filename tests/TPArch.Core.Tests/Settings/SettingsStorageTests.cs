@@ -27,6 +27,18 @@ namespace TPArch.Core.Tests.Settings
         }
 
         [Fact]
+        public void Layer_Linetype_Scale_Round_Trips_And_Is_Omitted_When_Unset()
+        {
+            ProjectSettings original = TestStandards.Load();
+            Assert.DoesNotContain("\"ltScale\"", JsonCodec.Serialize(original)); // chưa đặt (= 1) → không ghi, file bộ chuẩn cũ giữ nguyên
+
+            original.Layers[0].LinetypeScale = 0.5;
+            ProjectSettings copy = SettingsStorage.Serializer.Unwrap(SettingsStorage.Serializer.Wrap(original));
+            Assert.Equal(0.5, copy.Layers[0].LinetypeScale);
+            Assert.Equal(0, copy.Layers[1].LinetypeScale);
+        }
+
+        [Fact]
         public void Clone_Is_Independent()
         {
             ProjectSettings original = TestStandards.Load();

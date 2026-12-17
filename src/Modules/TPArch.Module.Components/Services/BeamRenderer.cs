@@ -254,7 +254,7 @@ namespace TPArch.Module.Components.Services
                     if (dashed)
                     {
                         polyline.Linetype = DashedLinetype;
-                        polyline.LinetypeScale = scale;
+                        LayerLinetypeScales.Set(_tr, polyline, scale);
                     }
                 }
 
@@ -271,7 +271,7 @@ namespace TPArch.Module.Components.Services
                 if (dashed)
                 {
                     line.Linetype = DashedLinetype;
-                    line.LinetypeScale = scale;
+                    LayerLinetypeScales.Set(_tr, line, scale);
                 }
             }
         }

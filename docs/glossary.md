@@ -41,6 +41,7 @@
 | Mật độ hatch (khoảng nét khi in, mm) | `MaterialDefinition.HatchSpacing`, `HatchDensity` | ADR-0018 |
 | Layer chuẩn | `LayerDefinition`, `LayerIds` | Core `Settings/`, `standards/layers.json` |
 | Layer hệ thống (nhóm dưới Layer: tim tường ẩn, len, phào, trần) | `LayerIds.SystemIds`, `LayerGroups` — Áp chuẩn không tạo, chỉ cập nhật nếu đã có | spec `settings/system-layers.md` |
+| Độ giãn nét của layer (linetype scale, ô "Độ giãn nét" chuột phải ô layer) | `LayerDefinition.LinetypeScale` (JSON `ltScale`, 0 = 1) — HỆ SỐ NHÂN vào độ giãn tool tự tính theo tỷ lệ; trong bản vẽ = XData `TPA_LTF` của layer | Core `LayerStyles.LinetypeFactor`, Cad `LayerLinetypeScales`, spec `settings/system-layers.md` mục "Độ giãn nét" |
 | Ô layer (layer trùng tên gom một ô) | `LayerTileViewModel`, Core `LayerGroups.Group` | như trên |
 | Layer hiện hành (bấm ô layer khi chưa chọn gì) | CLAYER, lệnh `TPA_LAYER_CURRENT` | như trên |
 | Layer dim / layer hatch (chuột phải ô layer) | DIMLAYER / HPLAYER, `ProjectSettings.DimLayer` / `HatchLayer`, lệnh `TPA_LAYER_ROUTE` | như trên |

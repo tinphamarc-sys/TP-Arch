@@ -1254,7 +1254,7 @@ namespace TPArch.Module.Walls.Services
                     if (!dash.IsNull)
                     {
                         entity.LinetypeId = dash;
-                        entity.LinetypeScale = local.DashScale > 0 ? local.DashScale : 1;
+                        LayerLinetypeScales.Set(_tr, _db, entity, local.DashScale > 0 ? local.DashScale : 1, _settings.GetLayer(LayerIds.Hidden).Layer); // × độ giãn nét layer nét khuất (17/12)
                     }
                 }
 

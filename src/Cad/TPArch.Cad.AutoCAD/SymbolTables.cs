@@ -89,6 +89,12 @@ namespace TPArch.Cad.AutoCAD
                 }
             }
 
+            double factor = LayerStyles.LinetypeFactor(definition);
+            if (Math.Abs(LayerLinetypeScales.Read(tr, id) - factor) > 1e-9)
+            {
+                LayerLinetypeScales.Write(tr, db, Write(layer), factor); // độ giãn nét của layer (17/12) — nét tool đã vẽ đổi theo ở DrawingSettingsStore.ApplyLayers
+            }
+
             return id;
         }
 

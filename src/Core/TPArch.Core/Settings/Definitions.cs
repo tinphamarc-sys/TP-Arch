@@ -212,6 +212,13 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "styleSet", Order = 9, EmitDefaultValue = false)]
         public bool StyleSet { get; set; }
 
+        /// <summary>
+        /// Độ giãn nét của layer (người dùng chốt 17/12): HỆ SỐ NHÂN vào độ giãn tool tự tính theo tỷ lệ bản vẽ cho mọi nét tool vẽ lên layer này (0,5 = gạch dày gấp đôi).
+        /// 0 = chưa đặt = 1 (<see cref="LayerStyles.LinetypeFactor(LayerDefinition)"/>). Thêm trường có mặc định — không tăng version.
+        /// </summary>
+        [DataMember(Name = "ltScale", Order = 10, EmitDefaultValue = false)]
+        public double LinetypeScale { get; set; }
+
         /// <summary>Bản sao đủ mọi thuộc tính.</summary>
         public LayerDefinition Clone() => new LayerDefinition(Id, Name, Layer, Color)
         {
@@ -220,6 +227,7 @@ namespace TPArch.Core.Settings
             LineWeight = LineWeight,
             Transparency = Transparency,
             StyleSet = StyleSet,
+            LinetypeScale = LinetypeScale,
         };
 
         [OnDeserializing]
@@ -233,6 +241,7 @@ namespace TPArch.Core.Settings
             Linetype = string.Empty;
             LineWeight = LayerStyles.DefaultLineWeight;
             Transparency = 0;
+            LinetypeScale = 0;
         }
 
         [OnDeserialized]

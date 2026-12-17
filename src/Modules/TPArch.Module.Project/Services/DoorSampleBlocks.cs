@@ -132,7 +132,7 @@ namespace TPArch.Module.Project.Services
                         if (polyline.Kind == DeployStroke.Hidden && polyline.Line is null)
                         {
                             // Nét hướng mở / nét khuất của cửa: gạch dày theo cỡ cửa (10/12 "nét hướng mở bị thưa"); kiểu nét riêng của mẫu (polyline.Line) giữ như người dùng chọn.
-                            stroke.LinetypeScale = TPArch.Core.Walls.DoorSamples.SwingLinetypeScale(scale);
+                            LayerLinetypeScales.Set(_tr, stroke, TPArch.Core.Walls.DoorSamples.SwingLinetypeScale(scale));
                             if (stroke is Polyline curve)
                             {
                                 curve.Plinegen = true; // mẫu nét chạy liền qua đỉnh gãy của nét hướng mở

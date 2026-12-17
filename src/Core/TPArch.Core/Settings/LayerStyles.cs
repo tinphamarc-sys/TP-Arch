@@ -43,6 +43,32 @@ namespace TPArch.Core.Settings
         public static bool AppliesTransparency(bool existed, LayerDefinition definition) =>
             !existed || definition.StyleSet || definition.Transparency > 0;
 
+        /// <summary>Độ giãn nét nhỏ / lớn nhất cho phép (hệ số nhân).</summary>
+        public const double MinLinetypeFactor = 0.01;
+
+        public const double MaxLinetypeFactor = 100;
+
+        /// <summary>Hệ số độ giãn nét của layer (<see cref="LayerDefinition.LinetypeScale"/>): chưa đặt (0) / sai → 1; kẹp <see cref="MinLinetypeFactor"/>–<see cref="MaxLinetypeFactor"/>.</summary>
+        public static double LinetypeFactor(LayerDefinition? definition) => LinetypeFactor(definition?.LinetypeScale ?? 0);
+
+        /// <summary>Hệ số độ giãn nét từ số lưu: ≤ 0 / sai → 1; kẹp <see cref="MinLinetypeFactor"/>–<see cref="MaxLinetypeFactor"/>.</summary>
+        public static double LinetypeFactor(double stored) =>
+            stored > 0 && !double.IsInfinity(stored) && !double.IsNaN(stored) ? Math.Max(MinLinetypeFactor, Math.Min(MaxLinetypeFactor, stored)) : 1;
+
+        /// <summary>Số lưu cho hệ số vừa gõ: kẹp, làm tròn 3 số lẻ; bằng 1 → 0 (chưa đặt, JSON không ghi).</summary>
+        public static double StoredLinetypeFactor(double factor)
+        {
+            double value = Math.Round(LinetypeFactor(factor), 3);
+            return Math.Abs(value - 1) < 1e-9 ? 0 : value;
+        }
+
+        /// <summary>
+        /// Áp chuẩn đổi hệ số layer <paramref name="oldFactor"/> → <paramref name="newFactor"/>: độ giãn mới của một nét tool đã vẽ (đã nhân hệ số cũ). Giữ phần tool tự tính
+        /// theo tỷ lệ / người dùng đặt riêng cho nét, chỉ đổi phần hệ số. Độ giãn hiện tại ≤ 0 coi như 1.
+        /// </summary>
+        public static double RescaleLinetype(double current, double oldFactor, double newFactor) =>
+            (current > 0 ? current : 1) * LinetypeFactor(newFactor) / LinetypeFactor(oldFactor);
+
         /// <summary>Độ trong suốt kẹp trong 0–<see cref="MaxTransparency"/> (%).</summary>
         public static int ClampTransparency(int percent) => Math.Max(0, Math.Min(MaxTransparency, percent));
 

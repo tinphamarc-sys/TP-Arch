@@ -144,5 +144,66 @@ namespace TPArch.Core.Tests.Settings
             Assert.True(LayerStyles.AppliesLineWeight(true, declared));
             Assert.True(LayerStyles.AppliesTransparency(true, declared));
         }
+
+        [Theory]
+        [InlineData(0, 1)]
+        [InlineData(-2, 1)]
+        [InlineData(0.5, 0.5)]
+        [InlineData(2, 2)]
+        [InlineData(0.001, LayerStyles.MinLinetypeFactor)]
+        [InlineData(1000, LayerStyles.MaxLinetypeFactor)]
+        [InlineData(double.NaN, 1)]
+        [InlineData(double.PositiveInfinity, 1)]
+        public void LinetypeFactor_Unset_Is_One_And_Clamped(double stored, double expected)
+        {
+            Assert.Equal(expected, LayerStyles.LinetypeFactor(stored), 9);
+            Assert.Equal(expected, LayerStyles.LinetypeFactor(new LayerDefinition { LinetypeScale = stored }), 9);
+        }
+
+        [Fact]
+        public void LinetypeFactor_Of_Missing_Layer_Is_One()
+        {
+            Assert.Equal(1, LayerStyles.LinetypeFactor((LayerDefinition?)null));
+        }
+
+        [Theory]
+        [InlineData(1, 0)]
+        [InlineData(1.0004, 0)]
+        [InlineData(0.5, 0.5)]
+        [InlineData(0.33333, 0.333)]
+        [InlineData(500, LayerStyles.MaxLinetypeFactor)]
+        public void StoredLinetypeFactor_Keeps_One_As_Unset(double typed, double expected)
+        {
+            Assert.Equal(expected, LayerStyles.StoredLinetypeFactor(typed), 9);
+        }
+
+        [Theory]
+        [InlineData(50, 1, 0.5, 25)]   // nét 1:100 (gạch × 50) — đặt hệ số 0,5 → 25
+        [InlineData(25, 0.5, 2, 100)]  // 0,5 → 2: bỏ hệ số cũ rồi nhân hệ số mới
+        [InlineData(3, 0, 1, 3)]       // 0 = chưa đặt = 1 → không đổi
+        [InlineData(0, 1, 2, 2)]       // độ giãn 0 / sai coi như 1
+        public void RescaleLinetype_Swaps_Only_The_Layer_Factor(double current, double oldFactor, double newFactor, double expected)
+        {
+            Assert.Equal(expected, LayerStyles.RescaleLinetype(current, oldFactor, newFactor), 9);
+        }
+
+        [Fact]
+        public void RescaleLinetype_Round_Trip_Returns_Original()
+        {
+            double scaled = LayerStyles.RescaleLinetype(37.5, 1, 0.3);
+            Assert.Equal(37.5, LayerStyles.RescaleLinetype(scaled, 0.3, 1), 9);
+        }
+
+        [Fact]
+        public void LinetypeScale_Is_Cloned_And_Validated()
+        {
+            var layer = new LayerDefinition("hidden", "Nét khuất", "A_Hidden", 8) { LinetypeScale = 0.5 };
+            Assert.Equal(0.5, layer.Clone().LinetypeScale);
+
+            ProjectSettings settings = TestStandards.Load();
+            Assert.DoesNotContain(SettingsValidator.Validate(settings), e => e.Contains("độ giãn nét"));
+            settings.Layers.Add(new LayerDefinition("bad", "Sai", "A_Bad", 7) { LinetypeScale = -1 });
+            Assert.Contains(SettingsValidator.Validate(settings), e => e.Contains("độ giãn nét"));
+        }
     }
 }
