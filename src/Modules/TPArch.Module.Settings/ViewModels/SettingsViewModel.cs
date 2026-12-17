@@ -524,7 +524,7 @@ namespace TPArch.Module.Settings.ViewModels
                 Materials.Clear();
                 foreach (MaterialDefinition m in _loaded.Materials)
                 {
-                    var row = new MaterialRowViewModel(m, MarkDirty, _hatchPicker, RefreshHatchAvailability);
+                    var row = new MaterialRowViewModel(m, MarkDirty, _hatchPicker, RefreshHatchAvailability, _colorPicker);
                     Materials.Add(row);
                 }
 
@@ -774,7 +774,7 @@ namespace TPArch.Module.Settings.ViewModels
                 choices.Add(new MaterialLayerChoice(tile.Layer, tile == own, new RelayCommand(() => SetMaterialLayer(row, id))));
             }
 
-            row.SetLayerInfo(own?.Layer ?? fallback, choices);
+            row.SetLayerInfo(own?.Layer ?? fallback, choices, (own ?? HatchRoute.Tile)?.Color ?? 0);
         }
 
         private void SetMaterialLayer(MaterialRowViewModel row, string layerId)
@@ -841,7 +841,7 @@ namespace TPArch.Module.Settings.ViewModels
             }
 
             MaterialDefinition copy = MaterialRules.Copy(row.ToModel(), NewId("material"), MaterialRules.CopyName(row.Name, Materials.Select(m => m.Name)));
-            var added = new MaterialRowViewModel(copy, MarkDirty, _hatchPicker, RefreshHatchAvailability);
+            var added = new MaterialRowViewModel(copy, MarkDirty, _hatchPicker, RefreshHatchAvailability, _colorPicker);
             int index = Materials.IndexOf(row);
             Materials.Insert(index < 0 ? Materials.Count : index + 1, added);
             RefreshMaterialLayer(added);
@@ -891,7 +891,8 @@ namespace TPArch.Module.Settings.ViewModels
                 new MaterialDefinition(NewId("material"), "Vật liệu mới", string.Empty, string.Empty, 200),
                 MarkDirty,
                 _hatchPicker,
-                RefreshHatchAvailability);
+                RefreshHatchAvailability,
+                _colorPicker);
             Materials.Add(row);
             RefreshMaterialLayer(row);
             Filter = string.Empty;

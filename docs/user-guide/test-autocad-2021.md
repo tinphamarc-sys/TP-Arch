@@ -1103,6 +1103,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1871 | Tiếp 1870: MOVE cả khung chứa cột đó, đổi cấu tạo lần nữa | Chữ mới đi theo khung, giữ độ lệch đã dời so với khung |
 | 1872 | Gõ đè nội dung chữ cấu tạo trong bảng (MTEDIT / bấm đúp) rồi đổi cấu tạo ở panel | Chữ gõ tay giữ nguyên (tool không ghi đè sửa tay) |
 | 1873 | Bảng cửa vẽ từ bản trước, có chữ đã MOVE tay: bấm ⟳ | Bảng xếp lại theo cách mới (có thể thêm khung, nét sàn dời); chữ / hình đã dời tay giữ chỗ dời; đổi cấu tạo sau đó → chữ mới ở chỗ dời |
+| 1874 | ⚙ Tiêu chuẩn › nhóm Layer; đổi layer hiện hành (LAYER hoặc bấm ô khi chưa chọn gì) sang A_Border, rồi A_Text | Ô 4 cột, tên trên, nét mẫu dài dưới; ô hiện hành nền cam MỜ (không chói) + viền cam, tên đậm, nét nằm trên dải tối (A_Border cam, A_Text vàng vẫn thấy); rê chuột ô khác chỉ viền cam |
+| 1875 | Đầu mọi tab (Dự án, Vẽ, Tiêu chuẩn, Xuất bản, Đối tác) | KHÔNG còn khoảng trống dưới tên tab; Xuất bản / Đối tác: rê chuột lên tên tab thấy mô tả; tab Tiêu chuẩn ô lọc sát dưới tên |
+| 1876 | Đang vẽ / chọn đối tượng có mini panel (vd. chọn một tường), nhìn đầu palette; bỏ chọn | Chip "● …" hiện NGAY SAU tên tab cùng hàng; chọn / bỏ chọn nội dung tab KHÔNG nhảy lên xuống |
+| 1877 | Chuột phải ô vật liệu Tường gạch | Dòng **Màu…** sau Layer ▸: ô vuông màu layer hatch (vd. xám A_Hatch) + chữ "ByLayer" |
+| 1878 | Tiếp 1877: bấm Màu… › chọn đỏ (Index 1) › OK; mở lại menu; bấm Màu… › nút ByLayer › OK | Ô Tường gạch có chấm đỏ bên phải, menu "Màu 1" ô đỏ; Bộ chuẩn sáng (Lưu để giữ); về ByLayer → chấm mất. Chọn True Color → nhắc chỉ dùng màu Index, không đổi |
+| 1879 | Tường gạch màu 1: chưa chọn gì, bấm ô → vẽ hatch xong; gõ HPCOLOR; Esc giữa HATCH lần nữa rồi gõ HPCOLOR | Hatch mới màu đỏ (Properties: Color = Red); HPCOLOR trả về như trước khi bấm (thường "."); hủy giữa chừng cũng trả |
+| 1880 | Chọn 2 hatch (một màu xanh tự đặt), bấm ô Tường gạch màu 1; đổi vật liệu về ByLayer, chọn lại, bấm ô; Ctrl+Z | Hatch đổi mẫu + màu đỏ; lần sau về ByLayer; Ctrl+Z một lần lùi cả lần đổi |
 | 1813 | Bản vẽ có bộ triển khai phòng vẽ từ bản cũ (như T3): bấm ⟳ cập nhật bộ (hoặc dời neo 1 mm rồi đồng bộ) | Thông báo một lần "bỏ N nét sửa tay cũ (… Ctrl+Z để lấy lại)"; mặt cắt không còn nét thấy / dim cũ lệch chồng nét mới; ⟳ lần hai không báo gì thêm |
 | 1814 | Mặt cắt có hàng dim người dùng tự tách (kéo grip dim tool + chép ra, vd. 5546 → 2700 · 600 · 1500 · 300 · 446,6): ⟳ | Hàng dim tách tay giữ nguyên, tool KHÔNG vẽ thêm dim 5546 đè lên; dim tổng / hàng khác vẫn đủ |
 | 1815 | Kéo grip một dim tool trên mặt cắt nối sang hết dim bên cạnh (gộp hai đoạn), rồi ⟳ (hoặc đổi mô hình để bộ vẽ lại) | Dim bên cạnh KHÔNG hiện lại; dim đã kéo giữ đúng chỗ |

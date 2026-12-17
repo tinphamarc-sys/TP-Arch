@@ -195,7 +195,7 @@
       </ContextMenu>
       <!--
         Menu chuột phải ô vật liệu (người dùng chốt 17/12 lượt 4 — bỏ "Sửa vật liệu…" + bảng sửa, chỉnh nhanh ngay trong menu): Tên [ ] · Mã [ ] · Mẫu hatch… · Mật độ [ mm ] ·
-        Góc [ ° ] · Layer ▸ · Nhân bản · Xóa. DataContext = ViewModel của tab (Tag); ô vật liệu = PlacementTarget.DataContext.
+        Góc [ ° ] · Layer ▸ · Màu… (17/12 lượt 5) · Nhân bản · Xóa. DataContext = ViewModel của tab (Tag); ô vật liệu = PlacementTarget.DataContext.
       -->
       <ContextMenu x:Key="MaterialMenu" x:Shared="False" Style="{StaticResource Tpa.ContextMenu}"
                    DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
@@ -258,6 +258,20 @@
             </DockPanel>
           </MenuItem.Header>
         </MenuItem>
+        <!-- Màu riêng của hatch (người dùng chốt 17/12 lượt 5): mặc định ByLayer — ô vuông = màu layer hatch sẽ vào; bấm → hộp màu AutoCAD có ByLayer / ByBlock -->
+        <MenuItem Command="{Binding PlacementTarget.DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+          <MenuItem.Header>
+            <DockPanel MinWidth="196">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                <Border Width="11" Height="11" CornerRadius="2" BorderThickness="1" BorderBrush="{DynamicResource Tpa.Border}" VerticalAlignment="Center"
+                        Background="{Binding PlacementTarget.DataContext.SwatchColor, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource AciBrush}}" />
+                <TextBlock Text="{Binding PlacementTarget.DataContext.ColorLabel, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Margin="5,0,0,0"
+                           Foreground="{DynamicResource Tpa.TextMuted}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Text="Màu…" VerticalAlignment="Center" />
+            </DockPanel>
+          </MenuItem.Header>
+        </MenuItem>
         <MenuItem Header="Nhân bản" Command="{Binding DuplicateMaterialCommand}"
                   CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
         <MenuItem Header="Xóa" Command="{Binding RemoveMaterialCommand}"
@@ -270,10 +284,15 @@
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="Button">
-              <Border x:Name="Bd" Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="6"
-                      Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
-                <ContentPresenter VerticalAlignment="Center" />
-              </Border>
+              <!-- Ô hiện hành (người dùng chốt 17/12 lượt 5: "cam mờ 35%"): lớp Fill = màu nhấn mờ 35 % trên nền Surface, viền cam -->
+              <Grid SnapsToDevicePixels="True">
+                <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="6" />
+                <Border x:Name="Fill" Background="{DynamicResource Tpa.Accent}" CornerRadius="6" Opacity="0.35" Visibility="Collapsed" />
+                <Border x:Name="Bd" Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="6"
+                        Padding="{TemplateBinding Padding}">
+                  <ContentPresenter VerticalAlignment="Center" />
+                </Border>
+              </Grid>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
                   <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
@@ -281,7 +300,8 @@
                 </Trigger>
                 <DataTrigger Binding="{Binding IsCurrent}" Value="True">
                   <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
-                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Tpa.AccentSoft}" />
+                  <Setter TargetName="Bd" Property="Background" Value="Transparent" />
+                  <Setter TargetName="Fill" Property="Visibility" Value="Visible" />
                 </DataTrigger>
                 <Trigger Property="IsPressed" Value="True">
                   <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Tpa.AccentSoft}" />
@@ -292,12 +312,15 @@
         </Setter>
       </Style>
       <DataTemplate x:Key="LayerTile">
-        <Button Style="{StaticResource LayerCard}" ToolTip="{Binding Tip}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+        <Button Style="{StaticResource LayerCard}" Padding="5,1,5,3" ToolTip="{Binding Tip}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
                 Command="{Binding DataContext.AssignLayerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+          <!-- Hai tầng (người dùng chốt 17/12 lượt 5: "chữ và nét xếp trên và dưới"): tên trên, nét mẫu dài dưới; ô hiện hành → nét nằm trên dải nền tối -->
           <DockPanel>
-            <Line x:Name="Swatch" DockPanel.Dock="Left" X1="0" Y1="0" X2="10" Y2="0" StrokeThickness="2" VerticalAlignment="Center" Margin="1,0,4,0"
-                  SnapsToDevicePixels="True" Stroke="{Binding Color, Converter={StaticResource AciBrush}}" />
-            <TextBlock DockPanel.Dock="Right" Text="{Binding RouteLetter}" Foreground="{DynamicResource Tpa.Accent}" FontSize="9.5" FontWeight="SemiBold"
+            <Border x:Name="Strip" DockPanel.Dock="Bottom" Margin="0,1.5,0,0" Padding="0,1" CornerRadius="1">
+              <Line x:Name="Swatch" X1="0" Y1="0" X2="200" Y2="0" StrokeThickness="2" Stretch="Fill" Height="2"
+                    SnapsToDevicePixels="True" Stroke="{Binding Color, Converter={StaticResource AciBrush}}" />
+            </Border>
+            <TextBlock x:Name="Route" DockPanel.Dock="Right" Text="{Binding RouteLetter}" Foreground="{DynamicResource Tpa.Accent}" FontSize="9.5" FontWeight="SemiBold"
                        VerticalAlignment="Center" Margin="2,0,0,0" />
             <Grid>
               <TextBlock x:Name="LayerName" Text="{Binding Layer}" Foreground="{DynamicResource Tpa.Text}" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
@@ -311,7 +334,13 @@
         </Button>
         <DataTemplate.Triggers>
           <DataTrigger Binding="{Binding IsDashed}" Value="True">
-            <Setter TargetName="Swatch" Property="StrokeDashArray" Value="2 1.2" />
+            <Setter TargetName="Swatch" Property="StrokeDashArray" Value="3 2" />
+          </DataTrigger>
+          <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+            <Setter TargetName="LayerName" Property="FontWeight" Value="SemiBold" />
+            <Setter TargetName="Route" Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+            <Setter TargetName="Strip" Property="Background" Value="{DynamicResource Tpa.Background}" />
+            <Setter TargetName="Strip" Property="Padding" Value="2,1" />
           </DataTrigger>
           <DataTrigger Binding="{Binding IsRenaming}" Value="True">
             <Setter TargetName="LayerName" Property="Visibility" Value="Hidden" />
@@ -337,6 +366,10 @@
               </Border.Style>
               <Rectangle Fill="{Binding Hatch, Converter={StaticResource HatchPreview}, TargetNullValue={StaticResource Tpa.Preview.Background}}" />
             </Border>
+            <!-- Chấm màu riêng (khác ByLayer); ByBlock = chấm rỗng viền -->
+            <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Margin="4,0,0,0" VerticalAlignment="Center" StrokeThickness="1" Stroke="{DynamicResource Tpa.Border}"
+                     Fill="{Binding Color, Converter={StaticResource AciBrush}}" ToolTip="{Binding ColorLabel}"
+                     Visibility="{Binding HasOwnColor, Converter={StaticResource BoolToVisibility}}" />
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontSize="11" TextTrimming="CharacterEllipsis" />
               <TextBlock Text="{Binding SubText}" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="9" TextTrimming="CharacterEllipsis" Margin="0,-1,0,0" />
@@ -515,7 +548,7 @@
 
 
       <!-- Lọc layer, vật liệu -->
-      <Grid Margin="0,10,0,0">
+      <Grid Margin="0,2,0,0">
         <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" Padding="26,3,6,3" ToolTip="Lọc layer, vật liệu theo tên" />
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Search}" Stroke="{DynamicResource Tpa.TextMuted}" HorizontalAlignment="Left"
               Margin="5,0,0,0" IsHitTestVisible="False">

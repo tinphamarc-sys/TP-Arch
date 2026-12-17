@@ -83,7 +83,6 @@ namespace TPArch.UI.Shell
             {
                 OnPropertyChanged(nameof(ContextText));
                 OnPropertyChanged(nameof(HasContext));
-                OnPropertyChanged(nameof(HasNoContext));
             };
 
             Select(ordered.FirstOrDefault(t => t.Id == TPArch.Core.Palette.CommandPlacements.CurrentTab(_preferences.LastTab) && !t.IsPlaceholder) ?? ordered.FirstOrDefault(t => !t.IsPlaceholder));
@@ -106,12 +105,10 @@ namespace TPArch.UI.Shell
         /// <summary>Thông báo nhỏ đang hiện ở đáy palette (Quy chuẩn UI v2 B2).</summary>
         public ObservableCollection<ToastItem> Toasts => Feedback.Toasts.Items;
 
-        /// <summary>Dòng ngữ cảnh dưới tên tab (đang vẽ / đang chọn); rỗng = hiện mô tả tab.</summary>
+        /// <summary>Chip ngữ cảnh cạnh tên tab (đang vẽ / đang chọn); rỗng = không hiện.</summary>
         public string ContextText => ShellContext.Text;
 
         public bool HasContext => ContextText.Length > 0;
-
-        public bool HasNoContext => !HasContext;
 
         /// <summary>Tất cả tab (kể cả đáy thanh icon), để chọn theo mã.</summary>
         public IEnumerable<ShellTab> AllTabs => MainEntries.OfType<ShellTab>().Concat(FooterTabs);

@@ -43,7 +43,8 @@ namespace TPArch.Module.Settings.ViewModels
         private bool _hatchMissing;
 
         /// <param name="afterPick">Gọi sau mỗi lần mở bảng chọn mẫu (có thể đã Thêm thư viện → dòng khác hết thiếu mẫu).</param>
-        public MaterialRowViewModel(MaterialDefinition source, Action onChanged, IHatchPicker hatchPicker, Action? afterPick = null)
+        /// <param name="colorPicker">Hộp màu cho dòng Màu của menu chuột phải (ByLayer / ByBlock / Index); null = dòng Màu không mở hộp.</param>
+        public MaterialRowViewModel(MaterialDefinition source, Action onChanged, IHatchPicker hatchPicker, Action? afterPick = null, IColorPicker? colorPicker = null)
             : base(onChanged)
         {
             _hatchPicker = hatchPicker ?? throw new ArgumentNullException(nameof(hatchPicker));
@@ -57,6 +58,17 @@ namespace TPArch.Module.Settings.ViewModels
             _hatchAngle = source.HatchAngle; // giữ góc hatch (kính / gương 45°) khi sửa dòng khác
             _hatchMissing = !string.IsNullOrEmpty(_hatch) && !hatchPicker.IsAvailable(_hatch);
             _layerId = source.LayerId;
+            _color = source.Color;
+
+            // Chuột phải › Màu… → hộp màu AutoCAD có nút ByLayer / ByBlock (người dùng chốt 17/12 lượt 5).
+            PickColorCommand = new RelayCommand(() =>
+            {
+                short? picked = colorPicker?.PickWithByLayer(Color);
+                if (picked.HasValue)
+                {
+                    Color = picked.Value;
+                }
+            });
 
             // Bấm MỘT LẦN vào ô Hatch → bảng chọn mẫu có ảnh xem trước.
             PickHatchCommand = new RelayCommand(() =>
@@ -125,9 +137,36 @@ namespace TPArch.Module.Settings.ViewModels
 
         public ICommand PickHatchCommand { get; }
 
+        public ICommand PickColorCommand { get; }
+
+        /// <summary>Màu hatch vẽ từ ô: <see cref="MaterialColors.ByLayer"/> (mặc định), ByBlock (0) hoặc Index 1–255.</summary>
+        public short Color
+        {
+            get => _color;
+            set
+            {
+                if (Set(ref _color, MaterialColors.IsValid(value) ? value : MaterialColors.ByLayer))
+                {
+                    OnPropertyChanged(nameof(ColorLabel));
+                    OnPropertyChanged(nameof(SwatchColor));
+                    OnPropertyChanged(nameof(HasOwnColor));
+                    OnPropertyChanged(nameof(Tip));
+                }
+            }
+        }
+
+        /// <summary>Chữ mờ dòng Màu: "ByLayer", "ByBlock", "Màu 1"…</summary>
+        public string ColorLabel => MaterialColors.Label(_color);
+
+        /// <summary>Màu ô vuông dòng Màu: ByLayer → màu của layer hatch sẽ vào (thấy đúng màu sẽ ra); ByBlock → 0 (ô rỗng).</summary>
+        public short SwatchColor => _color == MaterialColors.ByLayer ? _layerColor : _color;
+
+        /// <summary>Có màu riêng (khác ByLayer) → chấm màu trên ô vật liệu.</summary>
+        public bool HasOwnColor => _color != MaterialColors.ByLayer;
+
         /// <summary>Chú thích rê chuột ô vật liệu (spec material-tiles): tên, mẫu, layer, cách bấm.</summary>
-        public string Tip => Name + "\n" + (string.IsNullOrEmpty(_hatch) ? "Chưa có mẫu hatch" : "Mẫu " + _hatch) + " · layer " + _layerText
-            + "\nBấm: vẽ hatch · đang chọn hatch thì đổi sang vật liệu này\nChuột phải: sửa, mẫu, layer";
+        public string Tip => Name + "\n" + (string.IsNullOrEmpty(_hatch) ? "Chưa có mẫu hatch" : "Mẫu " + _hatch) + " · layer " + _layerText + " · màu " + MaterialColors.Label(_color)
+            + "\nBấm: vẽ hatch · đang chọn hatch thì đổi sang vật liệu này\nChuột phải: sửa, mẫu, layer, màu";
 
         /// <summary>Dòng chữ mờ thứ hai của ô: mẫu hatch (+ layer riêng nếu có).</summary>
         public string SubText => (string.IsNullOrEmpty(_hatch) ? "(không)" : _hatchMissing ? _hatch + " — chưa có mẫu" : _hatch)
@@ -156,8 +195,15 @@ namespace TPArch.Module.Settings.ViewModels
         /// <summary>Menu con chuột phải › Layer: "Theo layer hatch" + các ô layer thường (ViewModel cha dựng lại khi bảng layer / lựa chọn đổi).</summary>
         public IReadOnlyList<MaterialLayerChoice> LayerChoices => _layerChoices;
 
-        internal void SetLayerInfo(string layerText, IReadOnlyList<MaterialLayerChoice> choices)
+        /// <param name="layerColor">Màu (ACI) của layer hatch sẽ vào — ô vuông dòng Màu khi ByLayer; 0 = chưa biết (ô rỗng).</param>
+        internal void SetLayerInfo(string layerText, IReadOnlyList<MaterialLayerChoice> choices, short layerColor)
         {
+            if (_layerColor != layerColor)
+            {
+                _layerColor = layerColor;
+                OnPropertyChanged(nameof(SwatchColor));
+            }
+
             _layerChoices = choices;
             OnPropertyChanged(nameof(LayerChoices));
             if (_layerText != layerText)
@@ -185,10 +231,12 @@ namespace TPArch.Module.Settings.ViewModels
         }
 
         public MaterialDefinition ToModel() =>
-            new MaterialDefinition(Id, Name.Trim(), Code, Hatch, _hatchScale) { HatchSpacing = _hatchSpacing, HatchAngle = _hatchAngle, LayerId = _layerId };
+            new MaterialDefinition(Id, Name.Trim(), Code, Hatch, _hatchScale) { HatchSpacing = _hatchSpacing, HatchAngle = _hatchAngle, LayerId = _layerId, Color = _color };
 
         private double _hatchAngle;
         private string _layerId;
+        private short _color;
+        private short _layerColor;
         private string _layerText = string.Empty;
         private IReadOnlyList<MaterialLayerChoice> _layerChoices = Array.Empty<MaterialLayerChoice>();
     }

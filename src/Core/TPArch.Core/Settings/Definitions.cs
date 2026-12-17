@@ -62,6 +62,19 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "layerId", Order = 8, EmitDefaultValue = false)]
         private string? _layerId;
 
+        /// <summary>
+        /// Màu riêng của hatch vẽ / đổi từ ô vật liệu (người dùng chốt 17/12 lượt 5: "mặc định là màu by layer"): <see cref="MaterialColors.ByLayer"/> (256, mặc định — không ghi
+        /// JSON), <see cref="MaterialColors.ByBlock"/> (0) hoặc màu Index 1–255. Số khác → ByLayer. Như <see cref="LayerId"/>: hatch tool tự vẽ (tường, mặt cắt) không dùng.
+        /// </summary>
+        public short Color
+        {
+            get => _color ?? MaterialColors.ByLayer;
+            set => _color = MaterialColors.IsValid(value) && value != MaterialColors.ByLayer ? value : (short?)null;
+        }
+
+        [DataMember(Name = "color", Order = 9, EmitDefaultValue = false)]
+        private short? _color;
+
         /// <summary>Góc hatch theo radian (vẽ AutoCAD).</summary>
         public double HatchAngleRadians => HatchAngle * System.Math.PI / 180;
 

@@ -4,6 +4,11 @@ namespace TPArch.Module.Settings.ViewModels
     public interface IColorPicker
     {
         short? Pick(short current);
+
+        /// <summary>
+        /// Hộp màu có thêm nút ByLayer / ByBlock (màu riêng ô vật liệu — người dùng chốt 17/12 lượt 5): trả 256 = ByLayer, 0 = ByBlock, 1–255 = Index; null = hủy.
+        /// </summary>
+        short? PickWithByLayer(short current);
     }
 
     /// <summary>

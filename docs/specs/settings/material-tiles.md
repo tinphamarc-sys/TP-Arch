@@ -54,15 +54,34 @@ bỏ bớt các chức năng trùng … ưu tiên giữ và đưa chỉnh nhanh 
   có mặc định, không tăng version), Core `LayerStyles.AppliesLinetype / AppliesLineWeight / AppliesTransparency`. Layer chưa chỉnh giữ cách cũ (chỉ đặt giá trị khác mặc định,
   không đè kiểu nét người dùng tự đặt trong bản vẽ).
 
+## Sửa 17/12 lượt 5 (người dùng xem 4 lượt demo dựng từ giao diện thật rồi chốt "duyet 35")
+
+Người dùng: "thiết kế lại nút dễ nhìn hơn, hiện tại hơi nhức mắt, có thể theo phương án chữ và nét xếp trên và dưới" · "thêm nút vuông chỉnh màu riêng … mặc định là màu by layer" ·
+"chọn 4 cột, nhưng giảm tiếp chiều cao của từng nút thêm, loại bỏ không gian trống" (khoảng trống dưới tên tab) · "màu cam khi chọn nút chuyển thành đặc" → "cho cam mờ lại" → chốt
+mức **35 %**:
+
+- **Ô layer hai tầng, 4 cột, cao 26**: tên layer ở trên (chữ D / H cam bên phải như cũ), nét mẫu DÀI hết bề ngang ô ở dưới (màu layer, nét đứt nếu kiểu nét đứt).
+- **Ô layer hiện hành** = nền màu nhấn mờ 35 % (lớp `Fill` trong `LayerCard`) + viền cam, tên đậm; nét mẫu nằm trên dải nền tối nhỏ để nét cam / vàng vẫn thấy trên nền cam.
+  Rê chuột ô khác = chỉ viền cam (không lẫn với ô đang chọn).
+- **Bỏ khoảng trống dưới tên tab** (mọi tab — khung palette `TpaShell`): bỏ ô mô tả / ngữ cảnh cao 22 px dưới tên; chip ngữ cảnh "Đang chọn …" nằm NGAY SAU tên tab trên
+  cùng hàng cao cố định 26 (chọn / bỏ chọn không làm nội dung nhảy); mô tả tab (Xuất bản, Đối tác) thành chú thích rê chuột trên tên tab. Ô lọc tab Tiêu chuẩn sát lên (lề 2).
+- **Màu riêng của vật liệu**: menu chuột phải ô vật liệu thêm dòng **Màu…** sau Layer ▸ — ô vuông + chữ mờ "ByLayer" / "ByBlock" / "Màu 1"…; ByLayer (mặc định) thì ô vuông
+  = màu của layer hatch sẽ vào. Bấm → hộp màu AutoCAD có nút ByLayer / ByBlock (chỉ nhận màu Index như bảng layer). Lưu `MaterialDefinition.Color` (JSON `color`, chỉ ghi
+  khi khác ByLayer — bộ cũ không đổi dấu, không tăng version). Ô vật liệu có màu riêng → chấm màu nhỏ bên phải (ByBlock = chấm rỗng).
+  - Bấm ô khi chưa chọn gì (`TPA_MATERIAL_HATCH`): HPCOLOR = màu vật liệu trong lúc HATCH chạy, trả lại khi xong / hủy (cùng chỗ trả HPLAYER — `HatchLayerRestore`); chỉ đổi
+    khi hatch mới chưa ra đúng màu đó (HPCOLOR "." → xét CECOLOR; Core `MaterialColors.SameHatchVariable`) — mặc định AutoCAD + vật liệu ByLayer thì không đụng biến.
+  - Đang chọn hatch (`TPA_MATERIAL_ASSIGN`): hatch đổi sang màu vật liệu (ByLayer = 256).
+  - Như layer riêng: hatch tool tự vẽ (tường, mặt cắt) không dùng màu này.
+
 ## Code
 
 | Việc | Ở đâu |
 | --- | --- |
-| Trường layer, tên bản sao | Core `Settings/Definitions.cs` (`MaterialDefinition.LayerId`), `Settings/MaterialRules.cs` (`CopyName`), `LayerGroups.Find` — test `MaterialRulesTests` |
+| Trường layer, màu, tên bản sao | Core `Settings/Definitions.cs` (`MaterialDefinition.LayerId` / `Color`), `Settings/MaterialRules.cs` (`CopyName`), `Settings/MaterialColors.cs`, `LayerGroups.Find` — test `MaterialRulesTests` |
 | Lệnh | Module Settings `Commands/StandardsAssignCommands.cs` (`TPA_MATERIAL_HATCH`, layer trong `TPA_MATERIAL_ASSIGN`), `Services/HatchLayerRestore.cs` |
 | Giao diện | `ViewModels/SettingsRows.cs` (`MaterialRowViewModel`: `LayerId`, `SubText`, `LayerChoices`), `SettingsViewModel` (bấm, menu), `Views/SettingsView.xaml` (`MaterialTile`, `MaterialMenu`) |
 
 ## Ngoài phạm vi / để sau
 
-- Đổi màu / độ trong suốt / nền hatch theo vật liệu (HPCOLOR, HPBACKGROUNDCOLOR).
+- Độ trong suốt / nền hatch theo vật liệu (HPTRANSPARENCY, HPBACKGROUNDCOLOR) — màu đã làm lượt 5.
 - Kéo ô để xếp lại thứ tự vật liệu.

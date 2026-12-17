@@ -7,6 +7,8 @@
 ## Chưa phát hành
 - Bảng cửa tự tính số cửa mỗi tờ: cửa rộng (cửa trượt, cửa xếp…) không còn đè sang cột bên — một tờ A4 chứa 1–2 cửa, cột giãn theo cửa. Nét sàn tự cân giữa mặt đứng và mặt bằng, cửa cao vẫn đủ chỗ.
 - Bảng cửa: chữ / hình bạn đã dời tay vẫn cập nhật khi đổi cấu tạo hay kích thước cửa — nội dung mới hiện ngay chỗ bạn đã dời.
+- ⚙ Tiêu chuẩn: ô layer hai tầng (tên trên, nét dưới) dễ nhìn hơn, layer hiện hành tô cam nhẹ. Bỏ khoảng trống dưới tên tab ở mọi tab.
+- Chuột phải ô vật liệu thêm Màu (mặc định ByLayer): hatch vẽ hoặc đổi từ ô ra đúng màu đã chọn.
 
 ## 0.5.1 — 2026-12-17
 - ⚙ Tiêu chuẩn › Vật liệu: ô 2 cột thấp hơn (tên + mẫu hatch chữ nhỏ), thấy hết không cần lăn chuột. Chuột phải ô vật liệu chỉnh nhanh ngay trong menu: tên, mã, mẫu, mật độ, góc, layer.

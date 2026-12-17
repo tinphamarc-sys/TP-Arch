@@ -3,7 +3,14 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (17/12, lượt 5): BẢNG CỬA TỰ XẾP CỬA / TỜ + NÉT SÀN CÂN + DỜI TAY VẪN TỰ THEO** (nhánh `claude/bang-cua-tu-xep`, nền main 5e78cd0 = 0.5.1; spec
+**Mới nhất (17/12, lượt 5): Ô LAYER HAI TẦNG + BỎ KHOẢNG TRỐNG ĐẦU TAB + MÀU VẬT LIỆU** (nhánh `claude/o-layer-2-tang`, nền main 5e78cd0 = 0.5.1; spec
+`settings/material-tiles.md` mục "Sửa 17/12 lượt 5"). Người dùng xem 4 lượt demo (ảnh dựng từ giao diện thật) rồi chốt "duyet 35": ô layer 4 cột cao 26 — tên trên, nét mẫu dài
+dưới; ô hiện hành nền cam mờ 35 % + viền cam, nét trên dải tối; bỏ ô mô tả / ngữ cảnh 22 px dưới tên tab (chip ngữ cảnh cạnh tên, mô tả tab → chú thích rê chuột); chuột phải
+ô vật liệu thêm **Màu…** (ByLayer mặc định, hộp màu AutoCAD có ByLayer / ByBlock) → `MaterialDefinition.Color` (JSON `color` chỉ ghi khi khác ByLayer), HPCOLOR tạm trong
+`TPA_MATERIAL_HATCH` (`HatchLayerRestore` trả nhiều biến; chỉ đổi khi cần — Core `MaterialColors`), `hatch.ColorIndex` trong `TPA_MATERIAL_ASSIGN`. Test 2498, build 2021 + 2025.
+**CHƯA thử trong AutoCAD**: F 1874–1880 (rủi ro chính: AutoCAD nhận HPCOLOR "BYLAYER" / số và trả lại "."). PR #126 (bảng cửa tự xếp) đã gộp, vẫn chờ thử F 1867–1873.
+
+**(17/12): BẢNG CỬA TỰ XẾP CỬA / TỜ + NÉT SÀN CÂN + DỜI TAY VẪN TỰ THEO** (PR #126 đã gộp; nhánh `claude/bang-cua-tu-xep`, nền main 5e78cd0 = 0.5.1; spec
 `project/door-board.md` câu B10–B11). Ảnh người dùng: cửa trượt ~4 m / cửa xếp ~4,8 m đè sang cột bên, mặt bằng thừa chỗ; xem demo 2 lượt rồi duyệt ("dời mặt đứng lên chút"); thêm:
 "move sắp xếp lại tự do, thì đổi nội dung cấu tạo cửa thì chưa thấy cập nhật vào bảng". Làm: Core `DoorBoardRules.Pack` / `NeedWidth` / `Levels` / `PlanSwing` (cột rộng theo cửa, 1–3 cửa /
 tờ, giãn kín; nét sàn: vùng mặt bằng vừa đủ + vùng mặt đứng theo cửa cao nhất, dư chia đôi, làm tròn 5 mm giấy), `DoorBoardItem.At` / `Offset` (JSON tùy chọn); Cad `DoorBoardService`
