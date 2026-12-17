@@ -33,6 +33,33 @@ namespace TPArch.Core.Project
 
         [DataMember(Name = "content", Order = 3)]
         public string Content { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Điểm mốc của đối tượng lúc tool vẽ / ghim lần cuối (toạ độ bản vẽ — điểm chèn block, đỉnh đầu polyline, chỗ đặt chữ, gốc gióng đầu dim). So với mốc hiện tại để biết
+        /// người dùng chỉ DỜI mục (17/12). Trường thêm sau, tùy chọn: bảng cũ không có → lấy điểm đầu trong <see cref="Content"/>.
+        /// </summary>
+        [DataMember(Name = "at", Order = 4, EmitDefaultValue = false)]
+        public DoorBoardShift? At { get; set; }
+
+        /// <summary>
+        /// Độ dời người dùng tự dời riêng mục này (17/12: "move sắp xếp lại tự do … đổi nội dung cấu tạo cửa thì chưa thấy cập nhật"): vẽ lại khi nội dung đổi → vẽ ở chỗ đã dời.
+        /// Không vào dấu nội dung. Chưa dời → không ghi.
+        /// </summary>
+        [DataMember(Name = "offset", Order = 5, EmitDefaultValue = false)]
+        public DoorBoardShift? Offset { get; set; }
+
+        /// <summary>Độ dời riêng của mục (chưa dời → 0).</summary>
+        public Vector2 OffsetOf() => Offset is null ? Vector2.Zero : new Vector2(Offset.X, Offset.Y);
+
+        /// <summary>Cộng thêm độ dời riêng.</summary>
+        public void AddOffset(Vector2 delta)
+        {
+            Vector2 total = OffsetOf() + delta;
+            Offset = total.Length < 1e-9 ? null : new DoorBoardShift { X = total.X, Y = total.Y };
+        }
+
+        /// <summary>Ghi điểm mốc.</summary>
+        public void Mark(Vector2? at) => At = at is Vector2 p ? new DoorBoardShift { X = p.X, Y = p.Y } : null;
     }
 
     /// <summary>Độ dời riêng của một khung bảng (người dùng MOVE riêng khung đó — mục 29, 11/12).</summary>
@@ -360,13 +387,28 @@ namespace TPArch.Core.Project
         /// <summary>Khoảng giữa hai khung (mm giấy).</summary>
         public const double SheetGap = 20;
 
-        /// <summary>Nét sàn ở 55 % chiều cao ô hình, tâm mặt bằng ở 22 % (từ đáy ô).</summary>
-        public const double FloorAt = 0.55;
-
         /// <summary>Tỷ lệ nét trục (nét sàn gạch chấm, layer trục ⚙) = mẫu số tỷ lệ × hệ số này — như trục cao độ mặt cắt (DeployStroke.Axis).</summary>
         public const double AxisLinetypeFactor = 0.5;
 
-        public const double PlanAt = 0.22;
+        /// <summary>Lề hai bên hình cửa trong cột (mm giấy) — tính cột đủ rộng (17/12).</summary>
+        public const double ColumnPad = 4;
+
+        /// <summary>Chỗ cho số dim đứng bên trái đường dim (mm giấy).</summary>
+        public const double DimTextRoom = 3;
+
+        /// <summary>Lề trên / dưới vùng mặt bằng (mm giấy).</summary>
+        public const double PlanPad = 4;
+
+        /// <summary>Khoảng hở tối thiểu từ đỉnh cửa cao nhất tới hàng KÍ HIỆU (mm giấy).</summary>
+        public const double ElevationHeadroom = 8;
+
+        /// <summary>Nét sàn làm tròn theo bước này (mm giấy): sửa nhỏ một cửa không làm cả bảng dời theo (chỉ vẽ lại chỗ đổi — mục 33).</summary>
+        public const double FloorStep = 5;
+
+        /// <summary>Cánh mở mặt bằng / cao cửa giả định khi bảng chưa có cửa (mm).</summary>
+        public const double DefaultSwing = 900;
+
+        public const double DefaultHeight = 2400;
 
         /// <summary>Bậu trên mức này (mm) = cửa sổ (dim bậu + hàng tổng).</summary>
         public const double WindowSill = 1;
@@ -404,8 +446,134 @@ namespace TPArch.Core.Project
             return result.OrderBy(c => c.Code, NaturalComparer.Instance).ToList();
         }
 
-        /// <summary>Số khung cần cho <paramref name="columns"/> cột.</summary>
-        public static int Sheets(int columns, int perSheet) => Math.Max(1, (int)Math.Ceiling(columns / (double)Math.Max(1, perSheet)));
+        /// <summary>Số khung của bảng (theo cách xếp <see cref="Pack"/>).</summary>
+        public static int Sheets(IReadOnlyList<DoorBoardColumn> columns, double scale, string? paper, int perSheet) => Pack(columns, scale, paper, perSheet).Count;
+
+        /// <summary>Bề rộng cột cần cho cửa (mm giấy): hình cửa + hàng dim cao bên trái (cửa sổ 2 hàng) + chỗ số dim + lề hai bên.</summary>
+        public static double NeedWidth(DoorBoardColumn column, double scale)
+        {
+            double k = scale > 0 ? scale : DefaultScale;
+            int rows = column.IsWindow ? 2 : 1;
+            return (Math.Max(1, column.Door.Width) / k) + (rows * DimSpace) + DimTextRoom + (2 * ColumnPad);
+        }
+
+        /// <summary>
+        /// Chia cột vào các khung (người dùng chốt 17/12, spec door-board B10): xếp theo mã, khung hết bề ngang thì sang khung mới, tối đa <paramref name="perSheet"/> cột / khung. Cột
+        /// thường = bề ngang bảng / <paramref name="perSheet"/> (như cũ); cửa rộng hơn → cột rộng theo cửa, và khung có cột rộng thì giãn đều các cột cho kín bề ngang bảng. Cửa rộng hơn
+        /// cả bảng → một mình một khung, cột bằng bề ngang bảng (hình cửa vẫn đúng thước). Bảng trống → một khung không cột.
+        /// </summary>
+        public static List<List<(DoorBoardColumn Column, double Width)>> Pack(IReadOnlyList<DoorBoardColumn> columns, double scale, string? paper, int perSheet)
+        {
+            (double paperWidth, _, double margin) = PaperSize(paper);
+            int per = Math.Max(1, perSheet);
+            double avail = paperWidth - (2 * margin) - LabelWidth;
+            double standard = avail / per;
+            var sheets = new List<List<(DoorBoardColumn Column, double Width)>>();
+            var current = new List<(DoorBoardColumn Column, double Width)>();
+            double used = 0;
+            foreach (DoorBoardColumn column in columns ?? Array.Empty<DoorBoardColumn>())
+            {
+                double width = Math.Min(avail, Math.Max(standard, NeedWidth(column, scale)));
+                if (current.Count > 0 && (current.Count >= per || used + width > avail + Tolerance.Length))
+                {
+                    sheets.Add(current);
+                    current = new List<(DoorBoardColumn Column, double Width)>();
+                    used = 0;
+                }
+
+                current.Add((column, width));
+                used += width;
+            }
+
+            sheets.Add(current);
+            for (int s = 0; s < sheets.Count; s++)
+            {
+                List<(DoorBoardColumn Column, double Width)> sheet = sheets[s];
+                if (sheet.Any(c => c.Width > standard + Tolerance.Length))
+                {
+                    double extra = (avail - sheet.Sum(c => c.Width)) / sheet.Count;
+                    if (extra > 0)
+                    {
+                        sheets[s] = sheet.Select(c => (c.Column, c.Width + extra)).ToList();
+                    }
+                }
+            }
+
+            return sheets;
+        }
+
+        /// <summary>Phần mặt bằng nhô ra phía cửa mở (mm): mẫu MB → cao mẫu; mặc định cửa đi = cánh mở 90° (bằng rộng cửa), cửa sổ = 0.</summary>
+        public static double PlanSwing(DoorBoardColumn column)
+        {
+            if (column.Door.Plan != null)
+            {
+                return Math.Max(0, column.Door.Plan.Height);
+            }
+
+            return column.IsWindow ? 0 : Math.Max(1, column.Door.Width);
+        }
+
+        /// <summary>
+        /// Nét sàn + tâm dải tường mặt bằng (mm giấy, tính từ đáy khung) — chung cho mọi khung của bảng (các khung thẳng hàng). Người dùng chốt 17/12 (spec B10): vùng mặt bằng vừa đủ
+        /// (lề + dim rộng + dày tường + cánh mở lớn nhất + dim rộng mặt đứng), vùng mặt đứng theo cửa cao nhất (+ khoảng hở); phần dư CHIA ĐÔI cho hai vùng; mặt bằng nằm giữa vùng của
+        /// nó. Nét sàn làm tròn <see cref="FloorStep"/>. Không đủ chỗ (cửa quá cao / cánh mở quá lớn) → mặt đứng ưu tiên (hình chính), mặt bằng giữ chỗ tối thiểu cho tường + dim.
+        /// </summary>
+        public static (double Floor, double Plan) Levels(IReadOnlyList<DoorBoardColumn> columns, double scale, string? paper)
+        {
+            double k = scale > 0 ? scale : DefaultScale;
+            (_, double paperHeight, double margin) = PaperSize(paper);
+            double yHead = paperHeight - margin - HeadRow;
+            double yCount = margin + BuildRow + CountRow;
+            double picture = yHead - yCount;
+            bool any = columns != null && columns.Count > 0;
+            double depth = (any ? columns!.Max(c => c.Door.Depth > 0 ? c.Door.Depth : DefaultDepth) : DefaultDepth) / k;
+            double swing = (any ? columns!.Max(PlanSwing) : DefaultSwing) / k;
+            double tallest = (any ? columns!.Max(c => (c.IsWindow ? c.Door.Sill : 0) + Math.Max(1, c.Door.Height)) : DefaultHeight) / k;
+
+            double planNeed = PlanPad + DimSpace + depth + swing + PlanPad + DimSpace;
+            double elevationNeed = tallest + ElevationHeadroom;
+            double slack = Math.Max(0, picture - planNeed - elevationNeed);
+            double floor = yCount + planNeed + (slack / 2);
+            floor = Math.Round((floor - yCount) / FloorStep) * FloorStep + yCount;
+            double low = yCount + planNeed;
+            double high = yHead - elevationNeed;
+            floor = high >= low
+                ? Math.Min(Math.Max(floor, low), high) // làm tròn không lấn chỗ tối thiểu
+                : Math.Max(yCount + PlanPad + (2 * DimSpace) + depth + DimTextRoom, high); // không đủ chỗ: mặt đứng (hình chính, đúng thước) ưu tiên, cánh mở mặt bằng có thể chạm dim
+
+            double zoneTop = floor - DimSpace - DimTextRoom; // dưới dim rộng mặt đứng
+            double content = DimSpace + depth + swing;
+            double wallBottom = yCount + Math.Max(PlanPad, (zoneTop - yCount - content) / 2) + DimSpace;
+            return (floor, wallBottom + (depth / 2));
+        }
+
+        /// <summary>Điểm đầu đã ghi trong dấu nội dung <paramref name="content"/> (vẽ ở gốc 0) — mốc của mục bảng cũ chưa ghi <see cref="DoorBoardItem.At"/>; không đọc được → null.</summary>
+        public static Vector2? ContentAnchor(string? content)
+        {
+            string[] fields = (content ?? string.Empty).Split('|');
+            if (fields.Length < 3)
+            {
+                return null;
+            }
+
+            string[] xy = fields[2].Split(';')[0].Split(',');
+            return xy.Length == 2 && double.TryParse(xy[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double x)
+                && double.TryParse(xy[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double y)
+                ? new Vector2(x, y)
+                : (Vector2?)null;
+        }
+
+        /// <summary>Dời mục theo độ dời riêng người dùng đã dời từng mục (<see cref="DoorBoardItem.Offset"/>). Đổi tại chỗ.</summary>
+        public static void ApplyItemOffsets(IEnumerable<DoorBoardPart> parts, DoorBoard board)
+        {
+            foreach (DoorBoardPart part in parts ?? Enumerable.Empty<DoorBoardPart>())
+            {
+                if (board?.Items != null && board.Items.TryGetValue(part.Key, out DoorBoardItem? item) && item?.Offset != null)
+                {
+                    part.Translate(item.OffsetOf());
+                }
+            }
+        }
 
         /// <summary>Mọi mục cần vẽ của bảng, khóa ổn định theo khung / mã cửa (vẽ lại chỉ mục đổi).</summary>
         /// <param name="paper">Khổ khung (<see cref="PaperA3"/> / <see cref="PaperA4"/>; trống = A3 — bảng cũ). Khung / lề / chữ / ký hiệu theo mm giấy × tỷ lệ, hình cửa kích thước thật.</param>
@@ -414,21 +582,22 @@ namespace TPArch.Core.Project
         {
             double k = scale > 0 ? scale : DefaultScale;
             (double paperWidth, double paperHeight, double margin) = PaperSize(paper);
-            int per = Math.Max(1, perSheet);
             var parts = new List<DoorBoardPart>();
-            int sheets = Sheets(columns.Count, per);
+            List<List<(DoorBoardColumn Column, double Width)>> packed = Pack(columns, k, paper, perSheet);
+            (double yFloor, double yPlan) = Levels(columns, k, paper);
+            int sheets = packed.Count;
             for (int s = 0; s < sheets; s++)
             {
                 int first = parts.Count;
                 Vector2 o = origin + new Vector2(s * (paperWidth + SheetGap) * k, 0);
                 Vector2 W(double x, double y) => o + new Vector2(x * k, y * k);
-                List<DoorBoardColumn> here = columns.Skip(s * per).Take(per).ToList();
+                List<(DoorBoardColumn Column, double Width)> here = packed[s];
                 string sk = "s" + s.ToString(CultureInfo.InvariantCulture) + "/";
 
                 parts.Add(Rect(sk + "frame", DoorBoardRoles.Sheet, W(0, 0), W(paperWidth, paperHeight)));
 
-                double colWidth = (paperWidth - (2 * margin) - LabelWidth) / per;
-                double tableWidth = LabelWidth + (Math.Max(1, here.Count) * colWidth);
+                double emptyWidth = (paperWidth - (2 * margin) - LabelWidth) / Math.Max(1, perSheet); // bảng trống: một ô cột thường
+                double tableWidth = LabelWidth + (here.Count > 0 ? here.Sum(c => c.Width) : emptyWidth);
                 double x0 = (paperWidth - tableWidth) / 2;
                 double x1 = x0 + tableWidth;
                 double yTop = paperHeight - margin;
@@ -442,7 +611,7 @@ namespace TPArch.Core.Project
                 parts.Add(Line(sk + "row-build", DoorBoardRoles.Grid, W(x0, yBuild), W(x1, yBuild)));
                 for (int c = 0; c < Math.Max(1, here.Count); c++)
                 {
-                    double x = x0 + LabelWidth + (c * colWidth);
+                    double x = x0 + LabelWidth + here.Take(c).Sum(h => h.Width);
                     parts.Add(Line(sk + "col-" + c.ToString(CultureInfo.InvariantCulture), DoorBoardRoles.Grid, W(x, yBottom), W(x, yTop)));
                 }
 
@@ -450,9 +619,6 @@ namespace TPArch.Core.Project
                 parts.Add(Label(sk + "label-count", "SỐ LƯỢNG", W(x0 + 2, (yCount + yBuild) / 2), k));
                 parts.Add(Label(sk + "label-build", "CẤU TẠO", W(x0 + 2, (yBuild + yBottom) / 2), k));
 
-                double pictureHeight = yHead - yCount;
-                double yFloor = yCount + (FloorAt * pictureHeight);
-                double yPlan = yCount + (PlanAt * pictureHeight);
                 DoorBoardPart floorLine = Line(sk + "floor", DoorBoardRoles.Floor, W(x0, yFloor), W(x1, yFloor));
                 floorLine.Scale = k; // nét trục gạch chấm: tỷ lệ nét theo tỷ lệ bảng (lớp Cad × AxisLinetypeFactor)
                 parts.Add(floorLine);
@@ -464,10 +630,11 @@ namespace TPArch.Core.Project
 
                 for (int c = 0; c < here.Count; c++)
                 {
-                    DoorBoardColumn column = here[c];
+                    DoorBoardColumn column = here[c].Column;
+                    double colWidth = here[c].Width;
                     string ck = "d/" + column.Code + "/";
-                    double cx0 = x0 + LabelWidth + (c * colWidth);
-                    double centerX = cx0 + (colWidth / 2);
+                    double cx0 = x0 + LabelWidth + here.Take(c).Sum(h => h.Width);
+                    double centerX = cx0 + (colWidth / 2) + ((((column.IsWindow ? 2 : 1) * DimSpace) + DimTextRoom) / 2); // cả cụm hình + dim cao bên trái nằm giữa cột (17/12)
                     DoorBoardDoor door = column.Door;
 
                     parts.Add(new DoorBoardPart

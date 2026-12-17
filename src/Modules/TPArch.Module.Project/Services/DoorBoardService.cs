@@ -156,8 +156,15 @@ namespace TPArch.Module.Project.Services
             IReadOnlyList<DoorBoardColumn> columns, RenderResult result)
         {
             Look look = ReadLook(tr, db);
-            FollowMove(tr, db, board);
-            FollowSheets(tr, db, board, Parts(board, columns, look, board.Origin));
+            List<DoorBoardPart> unshifted = Parts(board, columns, look, board.Origin);
+            var sheetOf = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (DoorBoardPart part in unshifted)
+            {
+                sheetOf[part.Key] = part.Sheet;
+            }
+
+            FollowMove(tr, db, board, sheetOf);
+            FollowSheets(tr, db, board, Parts(board, columns, look, board.Origin), sheetOf);
             List<DoorBoardPart> parts = Parts(board, columns, look, board.Origin);
             DoorBoardRules.ApplySheetShifts(parts, board); // khung người dùng dời riêng: mục của khung đó vẽ ở chỗ mới (11/12)
             Dictionary<string, string> contents = Contents(board, columns, look);
@@ -191,12 +198,22 @@ namespace TPArch.Module.Project.Services
                     if (item.Handle != 0) // Handle 0 = lần trước chưa vẽ được → thử lại
                     {
                         current = Live(tr, db, item.Handle);
+                        if (current != null && Shape(current, Vector2.Zero) != item.Shape && UserMove(board, item, current, part.Sheet) is Vector2 moved)
+                        {
+                            PinUserMove(item, current, moved); // 17/12: người dùng chỉ DỜI mục (sắp xếp lại) → vẽ nội dung mới ở chỗ đã dời
+                        }
+
                         if (current is null || Shape(current, Vector2.Zero) != item.Shape)
                         {
                             item.Content = content; // người dùng xóa / sửa tay → giữ như vậy, không vẽ lại (mục 29); ghi nhận nội dung để lần sau không coi là cũ
                             result.Kept++;
                             continue;
                         }
+                    }
+
+                    if (item.Offset != null)
+                    {
+                        part.Translate(item.OffsetOf()); // mục người dùng đã dời riêng: vẽ lại ở chỗ đó
                     }
                 }
 
@@ -215,7 +232,7 @@ namespace TPArch.Module.Project.Services
                 {
                     if (current is null)
                     {
-                        board.Items[part.Key] = new DoorBoardItem { Content = content }; // chưa vẽ được: nội dung đổi / ⟳ sau sẽ thử lại, không làm bảng "cũ" mãi
+                        board.Items[part.Key] = new DoorBoardItem { Content = content, Offset = item?.Offset }; // chưa vẽ được: nội dung đổi / ⟳ sau sẽ thử lại, không làm bảng "cũ" mãi
                     }
                     else
                     {
@@ -230,7 +247,9 @@ namespace TPArch.Module.Project.Services
                     Erase(tr, current);
                 }
 
-                board.Items[part.Key] = new DoorBoardItem { Handle = drawn.Handle.Value, Shape = Shape(drawn, Vector2.Zero), Content = content };
+                var next = new DoorBoardItem { Handle = drawn.Handle.Value, Shape = Shape(drawn, Vector2.Zero), Content = content, Offset = item?.Offset };
+                next.Mark(Anchor(drawn));
+                board.Items[part.Key] = next;
                 result.Drawn++;
             }
 
@@ -313,7 +332,7 @@ namespace TPArch.Module.Project.Services
         /// Người dùng dời NGUYÊN bảng (MOVE cả bảng — mục 29): khung đầu lệch so với gốc mà hình khung không đổi, và đa số mục lệch cùng vectơ → ghim bảng ở chỗ mới (gốc mới, vân tay
         /// các mục theo chỗ mới), vẫn tự theo. Mục lệch khác (sửa riêng) giữ là sửa tay.
         /// </summary>
-        private static void FollowMove(Transaction tr, Database db, DoorBoard board)
+        private static void FollowMove(Transaction tr, Database db, DoorBoard board, IReadOnlyDictionary<string, int> sheetOf)
         {
             if (!board.Items.TryGetValue(CarrierKey, out DoorBoardItem? carrier) || !(Live(tr, db, carrier.Handle) is Polyline frame) || frame.NumberOfVertices == 0)
             {
@@ -341,9 +360,11 @@ namespace TPArch.Module.Project.Services
 
             var moved = new List<(DoorBoardItem Item, Entity Entity)>();
             var left = new List<(DoorBoardItem Item, Entity Entity)>();
+            var own = new List<(DoorBoardItem Item, Entity Entity, Vector2 Moved)>();
             int alive = 0;
-            foreach (DoorBoardItem item in board.Items.Values)
+            foreach (KeyValuePair<string, DoorBoardItem> pair in board.Items)
             {
+                DoorBoardItem item = pair.Value;
                 if (Live(tr, db, item.Handle) is Entity entity)
                 {
                     alive++;
@@ -354,6 +375,10 @@ namespace TPArch.Module.Project.Services
                     else if (Shape(entity, Vector2.Zero) == item.Shape)
                     {
                         left.Add((item, entity));
+                    }
+                    else if (UserMove(board, item, entity, sheetOf.TryGetValue(pair.Key, out int sheet) ? sheet : 0) is Vector2 total)
+                    {
+                        own.Add((item, entity, total - shift)); // người dùng dời riêng mục này (trước / cùng lúc dời bảng): giữ độ lệch so với bảng
                     }
                 }
             }
@@ -366,6 +391,10 @@ namespace TPArch.Module.Project.Services
             board.X += shift.X;
             board.Y += shift.Y;
             Pin(tr, moved, left, shift);
+            foreach ((DoorBoardItem item, Entity entity, Vector2 delta) in own)
+            {
+                PinUserMove(item, entity, delta);
+            }
         }
 
         /// <summary>
@@ -377,6 +406,7 @@ namespace TPArch.Module.Project.Services
             foreach ((DoorBoardItem item, Entity entity) in moved)
             {
                 item.Shape = Shape(entity, Vector2.Zero);
+                ShiftMark(item, shift);
             }
 
             foreach ((DoorBoardItem item, Entity entity) in left)
@@ -384,6 +414,7 @@ namespace TPArch.Module.Project.Services
                 var write = (Entity)tr.GetObject(entity.ObjectId, OpenMode.ForWrite, false, true);
                 write.TransformBy(Matrix3d.Displacement(new Vector3d(shift.X, shift.Y, 0)));
                 item.Shape = Shape(write, Vector2.Zero);
+                ShiftMark(item, shift);
             }
         }
 
@@ -392,7 +423,7 @@ namespace TPArch.Module.Project.Services
         /// mục của khung lệch cùng vectơ → cộng độ dời riêng của khung đó (<see cref="DoorBoard.AddShift"/>), vân tay mục theo chỗ mới. Khung khác đứng yên (mục 29: dời một hình không
         /// kéo hình khác). <paramref name="parts"/> = mục ở gốc bảng, CHƯA cộng độ dời riêng.
         /// </summary>
-        private static void FollowSheets(Transaction tr, Database db, DoorBoard board, List<DoorBoardPart> parts)
+        private static void FollowSheets(Transaction tr, Database db, DoorBoard board, List<DoorBoardPart> parts, IReadOnlyDictionary<string, int> sheetOf)
         {
             foreach (DoorBoardPart sheetFrame in parts.Where(p => p.Role == DoorBoardRoles.Sheet && p.Points.Count > 0))
             {
@@ -412,6 +443,7 @@ namespace TPArch.Module.Project.Services
 
                 var moved = new List<(DoorBoardItem Item, Entity Entity)>();
                 var left = new List<(DoorBoardItem Item, Entity Entity)>();
+                var own = new List<(DoorBoardItem Item, Entity Entity, Vector2 Moved)>();
                 int alive = 0;
                 foreach (DoorBoardPart part in parts.Where(p => p.Sheet == sheet))
                 {
@@ -426,6 +458,10 @@ namespace TPArch.Module.Project.Services
                         {
                             left.Add((item, entity));
                         }
+                        else if (UserMove(board, item, entity, sheetOf.TryGetValue(part.Key, out int at) ? at : sheet) is Vector2 total)
+                        {
+                            own.Add((item, entity, total - shift));
+                        }
                     }
                 }
 
@@ -436,6 +472,10 @@ namespace TPArch.Module.Project.Services
 
                 board.AddShift(sheet, shift);
                 Pin(tr, moved, left, shift);
+                foreach ((DoorBoardItem item, Entity entity, Vector2 delta) in own)
+                {
+                    PinUserMove(item, entity, delta);
+                }
             }
         }
 
@@ -444,6 +484,69 @@ namespace TPArch.Module.Project.Services
         {
             var write = (Polyline)tr.GetObject(frame.ObjectId, OpenMode.ForWrite, false, true);
             EnvelopeStore.Write(tr, write, DoorBoardRules.Boards.Wrap(board));
+        }
+
+        /// <summary>
+        /// Người dùng chỉ DỜI mục <paramref name="item"/> (MOVE / grip dời — 17/12 "move sắp xếp lại tự do"): mốc hiện tại lệch mốc đã ghi, và lùi đúng độ lệch đó thì hình y như lúc
+        /// tool vẽ → trả độ dời; sửa khác (đổi chữ, kéo đỉnh, xoay…) / không đọc được mốc → null (giữ là sửa tay — mục 29). Mốc đã ghi: <see cref="DoorBoardItem.At"/>; bảng cũ chưa ghi
+        /// → điểm đầu trong dấu nội dung + gốc bảng + độ dời khung + độ dời riêng (đúng với nét, chữ, dim, ký hiệu; mẫu cửa không đoán được → null).
+        /// </summary>
+        private static Vector2? UserMove(DoorBoard board, DoorBoardItem item, Entity entity, int sheet)
+        {
+            if (!(Anchor(entity) is Vector2 now))
+            {
+                return null;
+            }
+
+            Vector2? was = item.At != null
+                ? new Vector2(item.At.X, item.At.Y)
+                : DoorBoardRules.ContentAnchor(item.Content) is Vector2 drawn ? drawn + board.Origin + board.ShiftOf(sheet) + item.OffsetOf() : (Vector2?)null;
+            if (!(was is Vector2 at))
+            {
+                return null;
+            }
+
+            Vector2 moved = now - at;
+            return moved.Length >= TPArch.Core.Geometry.Tolerance.Length && Shape(entity, moved) == item.Shape ? moved : (Vector2?)null;
+        }
+
+        /// <summary>Ghi nhận mục người dùng dời riêng: độ dời riêng += <paramref name="delta"/>, vân tay + mốc theo chỗ mới (lần sau vẽ lại ở đó).</summary>
+        private static void PinUserMove(DoorBoardItem item, Entity entity, Vector2 delta)
+        {
+            item.AddOffset(delta);
+            item.Shape = Shape(entity, Vector2.Zero);
+            item.Mark(Anchor(entity));
+        }
+
+        /// <summary>Mục dời theo bảng / khung: mốc đã ghi dời theo (bảng cũ chưa ghi mốc → mốc tính từ gốc bảng, tự đúng).</summary>
+        private static void ShiftMark(DoorBoardItem item, Vector2 shift)
+        {
+            if (item.At != null)
+            {
+                item.Mark(new Vector2(item.At.X + shift.X, item.At.Y + shift.Y));
+            }
+        }
+
+        /// <summary>Điểm mốc của đối tượng bảng (đi theo MOVE): đỉnh đầu polyline, điểm chèn block, chỗ đặt chữ, gốc gióng đầu dim.</summary>
+        private static Vector2? Anchor(Entity entity)
+        {
+            switch (entity)
+            {
+                case Polyline polyline when polyline.NumberOfVertices > 0:
+                    Point2d first = polyline.GetPoint2dAt(0);
+                    return new Vector2(first.X, first.Y);
+                case BlockReference reference:
+                    return new Vector2(reference.Position.X, reference.Position.Y);
+                case MText mtext:
+                    return new Vector2(mtext.Location.X, mtext.Location.Y);
+                case DBText text:
+                    Point3d at = text.HorizontalMode == TextHorizontalMode.TextLeft && text.VerticalMode == TextVerticalMode.TextBase ? text.Position : text.AlignmentPoint;
+                    return new Vector2(at.X, at.Y);
+                case RotatedDimension dimension:
+                    return new Vector2(dimension.XLine1Point.X, dimension.XLine1Point.Y);
+                default:
+                    return null;
+            }
         }
 
         /// <summary>Đối tượng của mục bảng còn sống; đã xóa → null.</summary>
