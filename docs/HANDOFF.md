@@ -3,7 +3,13 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (17/12, lượt 5): Ô LAYER HAI TẦNG + BỎ KHOẢNG TRỐNG ĐẦU TAB + MÀU VẬT LIỆU** (nhánh `claude/o-layer-2-tang`, nền main 5e78cd0 = 0.5.1; spec
+**Mới nhất (17/12, lượt 6): SỬA Ô NHẬP SỐ Ở MENU CHUỘT PHẢI** (nhánh `claude/sua-o-nhap-menu`, nền main 4a7e4d7; spec `settings/material-tiles.md` mục "lượt 6").
+Người dùng: ô nhập trong menu chuột phải (nút vật liệu) không gõ được số. Gốc: menu là cửa sổ nổi riêng — trong AutoCAD phím không vào ô (SetFocus lượt 4 không đủ). Rà mọi
+tab: chỉ tab ⚙ Tiêu chuẩn có ô nhập trong menu / popup. Sửa: menu chỉ còn dòng bấm (Tên… / Mã… / Mật độ… / Góc… / Trong suốt…, giá trị chữ mờ), ô gõ hiện TRÊN ô layer /
+vật liệu trong palette (như Đổi tên layer); Core `TileFieldInput` (nhận "2,5", đơn vị, kẹp). Test 2525, build 2021 + 2025, ảnh dựng từ XAML thật đã soát.
+**CHƯA thử trong AutoCAD**: F 1881–1884. PR #126 + #127 đã gộp, chờ thử F 1867–1880.
+
+**(17/12, lượt 5): Ô LAYER HAI TẦNG + BỎ KHOẢNG TRỐNG ĐẦU TAB + MÀU VẬT LIỆU** (PR #127 đã gộp; nhánh `claude/o-layer-2-tang`, nền main 5e78cd0 = 0.5.1; spec
 `settings/material-tiles.md` mục "Sửa 17/12 lượt 5"). Người dùng xem 4 lượt demo (ảnh dựng từ giao diện thật) rồi chốt "duyet 35": ô layer 4 cột cao 26 — tên trên, nét mẫu dài
 dưới; ô hiện hành nền cam mờ 35 % + viền cam, nét trên dải tối; bỏ ô mô tả / ngữ cảnh 22 px dưới tên tab (chip ngữ cảnh cạnh tên, mô tả tab → chú thích rê chuột); chuột phải
 ô vật liệu thêm **Màu…** (ByLayer mặc định, hộp màu AutoCAD có ByLayer / ByBlock) → `MaterialDefinition.Color` (JSON `color` chỉ ghi khi khác ByLayer), HPCOLOR tạm trong

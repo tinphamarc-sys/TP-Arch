@@ -117,17 +117,22 @@
         nhỏ hơn) — đủ mọi ô trong một tầm nhìn. Ô layer hiện hành (CLAYER) nền cam nhạt viền cam; chữ cam D / H = layer dim / hatch của bộ chuẩn. Chuột phải ô = menu có
         chỉnh nhanh ngay trong dòng (không bảng sửa riêng).
       -->
-      <!-- Ô số / chữ ngay trong dòng menu (chỉnh nhanh — người dùng chốt 17/12 lượt 4): Enter = ghi + đóng menu, Esc = thôi -->
-      <Style x:Key="MenuField" TargetType="TextBox" BasedOn="{StaticResource Tpa.Panel.Num}">
-        <Setter Property="Width" Value="78" />
-        <Setter Property="Height" Value="24" />
-        <Setter Property="TextAlignment" Value="Right" />
-        <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnMenuFieldMouseDown" />
-        <EventSetter Event="PreviewKeyDown" Handler="OnMenuFieldKeyDown" />
-      </Style>
-      <!-- Dòng menu chứa ô nhập: bấm vào dòng không đóng menu -->
-      <Style x:Key="MenuFieldItem" TargetType="MenuItem" BasedOn="{StaticResource Tpa.MenuItem}">
-        <Setter Property="StaysOpenOnClick" Value="True" />
+      <!--
+        Ô nhập ngay TRÊN ô layer / vật liệu (17/12 lượt 6 — người dùng: "nút vật liệu đang lỗi không cho nhập số"): ô nhập trong menu chuột phải không nhận phím trong AutoCAD
+        (menu là cửa sổ nổi riêng, phím chạy ra dòng lệnh) → menu chỉ còn dòng bấm, ô gõ hiện trên palette như Đổi tên layer. Enter / bấm ra ngoài = ghi, Esc = thôi.
+      -->
+      <Style x:Key="TileField" TargetType="TextBox">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Padding" Value="2,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource Tpa.Background}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Tpa.Text}" />
+        <Setter Property="b:TextBoxBehaviors.FocusWhenVisible" Value="True" />
+        <EventSetter Event="PreviewKeyDown" Handler="OnTileFieldKeyDown" />
+        <EventSetter Event="LostKeyboardFocus" Handler="OnTileFieldLostFocus" />
       </Style>
       <!-- Danh sách con (kiểu nét, độ dày, layer): Label · ✓ dòng đang dùng · Command -->
       <Style x:Key="ChoiceItem" TargetType="MenuItem" BasedOn="{StaticResource Tpa.MenuItem}">
@@ -137,7 +142,7 @@
       </Style>
       <!--
         Menu chuột phải ô layer (người dùng chốt 17/12 lượt 4: chỉnh nhanh nằm ngay trong menu, không bảng sửa riêng): Đổi tên (gõ trên ô) · Màu · Kiểu nét ▸ · Độ dày ▸ ·
-        Trong suốt [ % ] · Làm layer dim / hatch (layer thường). DataContext = ViewModel của tab (Tag); ô layer = PlacementTarget.DataContext.
+        Trong suốt… (gõ trên ô — lượt 6) · Làm layer dim / hatch (layer thường). DataContext = ViewModel của tab (Tag); ô layer = PlacementTarget.DataContext.
       -->
       <ContextMenu x:Key="LayerMenu" x:Shared="False" Style="{StaticResource Tpa.ContextMenu}"
                    DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
@@ -175,12 +180,12 @@
             </DockPanel>
           </MenuItem.Header>
         </MenuItem>
-        <MenuItem Style="{StaticResource MenuFieldItem}">
+        <MenuItem Command="{Binding PlacementTarget.DataContext.EditTransparencyCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
           <MenuItem.Header>
             <DockPanel MinWidth="150">
-              <TextBox DockPanel.Dock="Right" Style="{StaticResource MenuField}" c:FieldUnit.Text="%" ToolTip="0–90 %" Margin="12,0,0,0"
-                       Text="{Binding PlacementTarget.DataContext.Transparency, RelativeSource={RelativeSource AncestorType=ContextMenu}, UpdateSourceTrigger=LostFocus}" />
-              <TextBlock Text="Trong suốt" VerticalAlignment="Center" />
+              <TextBlock DockPanel.Dock="Right" Text="{Binding PlacementTarget.DataContext.TransparencyLabel, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                         Foreground="{DynamicResource Tpa.TextMuted}" Margin="12,0,0,0" />
+              <TextBlock Text="Trong suốt…" />
             </DockPanel>
           </MenuItem.Header>
         </MenuItem>
@@ -194,26 +199,26 @@
                   Visibility="{Binding PlacementTarget.DataContext.IsNormal, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}" />
       </ContextMenu>
       <!--
-        Menu chuột phải ô vật liệu (người dùng chốt 17/12 lượt 4 — bỏ "Sửa vật liệu…" + bảng sửa, chỉnh nhanh ngay trong menu): Tên [ ] · Mã [ ] · Mẫu hatch… · Mật độ [ mm ] ·
-        Góc [ ° ] · Layer ▸ · Màu… (17/12 lượt 5) · Nhân bản · Xóa. DataContext = ViewModel của tab (Tag); ô vật liệu = PlacementTarget.DataContext.
+        Menu chuột phải ô vật liệu (người dùng chốt 17/12 lượt 4 — bỏ "Sửa vật liệu…" + bảng sửa): Tên… · Mã… · Mẫu hatch… · Mật độ… · Góc… · Layer ▸ · Màu… (lượt 5) · Nhân bản ·
+        Xóa; giá trị đang dùng chữ mờ bên phải. Tên / Mã / Mật độ / Góc → ô gõ hiện TRÊN ô vật liệu (lượt 6). DataContext = ViewModel của tab (Tag); ô = PlacementTarget.DataContext.
       -->
       <ContextMenu x:Key="MaterialMenu" x:Shared="False" Style="{StaticResource Tpa.ContextMenu}"
                    DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
-        <MenuItem Style="{StaticResource MenuFieldItem}">
+        <MenuItem Command="{Binding PlacementTarget.DataContext.EditNameCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
           <MenuItem.Header>
             <DockPanel MinWidth="196">
-              <TextBox DockPanel.Dock="Right" Style="{StaticResource MenuField}" Width="132" TextAlignment="Left" Margin="12,0,0,0"
-                       Text="{Binding PlacementTarget.DataContext.Name, RelativeSource={RelativeSource AncestorType=ContextMenu}, UpdateSourceTrigger=LostFocus}" />
-              <TextBlock Text="Tên" VerticalAlignment="Center" />
+              <TextBlock DockPanel.Dock="Right" Text="{Binding PlacementTarget.DataContext.Name, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                         Foreground="{DynamicResource Tpa.TextMuted}" Margin="12,0,0,0" MaxWidth="120" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="Tên…" />
             </DockPanel>
           </MenuItem.Header>
         </MenuItem>
-        <MenuItem Style="{StaticResource MenuFieldItem}">
+        <MenuItem Command="{Binding PlacementTarget.DataContext.EditCodeCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" ToolTip="Mã vật liệu (TG, BTCT…)">
           <MenuItem.Header>
             <DockPanel MinWidth="196">
-              <TextBox DockPanel.Dock="Right" Style="{StaticResource MenuField}" Width="132" TextAlignment="Left" Margin="12,0,0,0" ToolTip="Mã vật liệu (TG, BTCT…)"
-                       Text="{Binding PlacementTarget.DataContext.Code, RelativeSource={RelativeSource AncestorType=ContextMenu}, UpdateSourceTrigger=LostFocus}" />
-              <TextBlock Text="Mã" VerticalAlignment="Center" />
+              <TextBlock DockPanel.Dock="Right" Text="{Binding PlacementTarget.DataContext.Code, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                         Foreground="{DynamicResource Tpa.TextMuted}" Margin="12,0,0,0" MaxWidth="120" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="Mã…" />
             </DockPanel>
           </MenuItem.Header>
         </MenuItem>
@@ -230,21 +235,22 @@
             </DockPanel>
           </MenuItem.Header>
         </MenuItem>
-        <MenuItem Style="{StaticResource MenuFieldItem}">
+        <MenuItem Command="{Binding PlacementTarget.DataContext.EditSpacingCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                  ToolTip="Khoảng nét khi in — tỉ lệ hatch tự tính theo tỷ lệ bản vẽ">
           <MenuItem.Header>
             <DockPanel MinWidth="196">
-              <TextBox DockPanel.Dock="Right" Style="{StaticResource MenuField}" c:FieldUnit.Text="mm" Margin="12,0,0,0" ToolTip="Khoảng nét khi in — tỉ lệ hatch tự tính theo tỷ lệ bản vẽ"
-                       Text="{Binding PlacementTarget.DataContext.HatchSpacing, RelativeSource={RelativeSource AncestorType=ContextMenu}, UpdateSourceTrigger=LostFocus}" />
-              <TextBlock Text="Mật độ" VerticalAlignment="Center" />
+              <TextBlock DockPanel.Dock="Right" Text="{Binding PlacementTarget.DataContext.SpacingText, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                         Foreground="{DynamicResource Tpa.TextMuted}" Margin="12,0,0,0" />
+              <TextBlock Text="Mật độ…" />
             </DockPanel>
           </MenuItem.Header>
         </MenuItem>
-        <MenuItem Style="{StaticResource MenuFieldItem}">
+        <MenuItem Command="{Binding PlacementTarget.DataContext.EditAngleCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
           <MenuItem.Header>
             <DockPanel MinWidth="196">
-              <TextBox DockPanel.Dock="Right" Style="{StaticResource MenuField}" c:FieldUnit.Text="°" Margin="12,0,0,0"
-                       Text="{Binding PlacementTarget.DataContext.HatchAngle, RelativeSource={RelativeSource AncestorType=ContextMenu}, UpdateSourceTrigger=LostFocus}" />
-              <TextBlock Text="Góc" VerticalAlignment="Center" />
+              <TextBlock DockPanel.Dock="Right" Text="{Binding PlacementTarget.DataContext.AngleText, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                         Foreground="{DynamicResource Tpa.TextMuted}" Margin="12,0,0,0" />
+              <TextBlock Text="Góc…" />
             </DockPanel>
           </MenuItem.Header>
         </MenuItem>
@@ -329,6 +335,12 @@
                        Background="{DynamicResource Tpa.Background}" Foreground="{DynamicResource Tpa.Text}" BorderBrush="{DynamicResource Tpa.Accent}" BorderThickness="1"
                        CaretBrush="{DynamicResource Tpa.Text}" b:TextBoxBehaviors.FocusWhenVisible="True"
                        PreviewKeyDown="OnLayerRenameKeyDown" LostKeyboardFocus="OnLayerRenameLostFocus" ToolTip="Enter để đổi tên" />
+              <!-- Trong suốt (chuột phải › Trong suốt…): gõ số 0–90 ngay trên ô -->
+              <DockPanel x:Name="TransparencyEdit" Visibility="Collapsed" Margin="-2,-2">
+                <TextBlock DockPanel.Dock="Right" Text="%" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="10.5" VerticalAlignment="Center" Margin="3,0,0,0" />
+                <TextBox Style="{StaticResource TileField}" Text="{Binding TransparencyText, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right"
+                         ToolTip="Trong suốt 0–90 % · Enter để ghi" />
+              </DockPanel>
             </Grid>
           </DockPanel>
         </Button>
@@ -345,6 +357,10 @@
           <DataTrigger Binding="{Binding IsRenaming}" Value="True">
             <Setter TargetName="LayerName" Property="Visibility" Value="Hidden" />
             <Setter TargetName="Rename" Property="Visibility" Value="Visible" />
+          </DataTrigger>
+          <DataTrigger Binding="{Binding IsEditingTransparency}" Value="True">
+            <Setter TargetName="LayerName" Property="Visibility" Value="Hidden" />
+            <Setter TargetName="TransparencyEdit" Property="Visibility" Value="Visible" />
           </DataTrigger>
         </DataTemplate.Triggers>
       </DataTemplate>
@@ -370,12 +386,29 @@
             <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Margin="4,0,0,0" VerticalAlignment="Center" StrokeThickness="1" Stroke="{DynamicResource Tpa.Border}"
                      Fill="{Binding Color, Converter={StaticResource AciBrush}}" ToolTip="{Binding ColorLabel}"
                      Visibility="{Binding HasOwnColor, Converter={StaticResource BoolToVisibility}}" />
-            <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontSize="11" TextTrimming="CharacterEllipsis" />
-              <TextBlock Text="{Binding SubText}" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="9" TextTrimming="CharacterEllipsis" Margin="0,-1,0,0" />
-            </StackPanel>
+            <Grid>
+              <StackPanel x:Name="Texts" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding SubText}" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="9" TextTrimming="CharacterEllipsis" Margin="0,-1,0,0" />
+              </StackPanel>
+              <!-- Tên / Mã / Mật độ / Góc (chuột phải › …): gõ ngay trên ô — nhãn mờ · ô gõ · đơn vị -->
+              <DockPanel x:Name="FieldEdit" Visibility="Collapsed" VerticalAlignment="Center">
+                <TextBlock DockPanel.Dock="Left" Text="{Binding EditLabel}" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="10.5" VerticalAlignment="Center" Margin="0,0,5,0" />
+                <TextBlock DockPanel.Dock="Right" Text="{Binding EditUnit}" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="10.5" VerticalAlignment="Center" Margin="3,0,0,0" />
+                <TextBox x:Name="FieldBox" Style="{StaticResource TileField}" Height="20" Text="{Binding EditText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Enter để ghi · Esc để thôi" />
+              </DockPanel>
+            </Grid>
           </DockPanel>
         </Button>
+        <DataTemplate.Triggers>
+          <DataTrigger Binding="{Binding IsEditing}" Value="True">
+            <Setter TargetName="Texts" Property="Visibility" Value="Hidden" />
+            <Setter TargetName="FieldEdit" Property="Visibility" Value="Visible" />
+          </DataTrigger>
+          <DataTrigger Binding="{Binding IsEditingNumber}" Value="True">
+            <Setter TargetName="FieldBox" Property="TextAlignment" Value="Right" />
+          </DataTrigger>
+        </DataTemplate.Triggers>
       </DataTemplate>
     </ResourceDictionary>
   </UserControl.Resources>

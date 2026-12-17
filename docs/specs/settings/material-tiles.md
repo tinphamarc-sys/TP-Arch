@@ -73,6 +73,17 @@ mức **35 %**:
   - Đang chọn hatch (`TPA_MATERIAL_ASSIGN`): hatch đổi sang màu vật liệu (ByLayer = 256).
   - Như layer riêng: hatch tool tự vẽ (tường, mặt cắt) không dùng màu này.
 
+## Sửa 17/12 lượt 6 (người dùng báo lỗi, sửa không hỏi)
+
+Người dùng: "kiểm tra lại chức năng nhập số trong các bảng khi chuột phải vào các nút vd như nút vật liệu đang lỗi không cho nhập số, rà soát lại các tab còn lỗi thì sửa luôn".
+Gốc lỗi: ô nhập nằm TRONG menu chuột phải — menu là cửa sổ nổi riêng, trong AutoCAD phím không vào ô (chạy ra dòng lệnh); đặt focus Win32 cho menu (lượt 4) không đủ. Rà các
+tab: chỉ tab ⚙ Tiêu chuẩn có ô nhập trong menu / popup (5 ô: Trong suốt của layer; Tên, Mã, Mật độ, Góc của vật liệu).
+
+- Menu chỉ còn **dòng bấm** "Tên…", "Mã…", "Mật độ…", "Góc…" (vật liệu), "Trong suốt…" (layer); giá trị đang dùng chữ mờ bên phải ("2 mm", "0°", "30 %").
+- Bấm dòng → **ô gõ hiện ngay trên ô** layer / vật liệu trong palette (như Đổi tên layer — palette nhận phím): ô vật liệu = nhãn mờ · ô gõ (chữ chọn sẵn) · đơn vị; ô layer =
+  ô số + "%". Enter / bấm ra ngoài = ghi, Esc = thôi; xong trả phím về bản vẽ. Mỗi lúc một ô gõ (mở ô khác = ô trước tự ghi).
+- Số nhận "2,5" như "2.5", gõ kèm đơn vị được (Core `TileFieldInput`); mật độ phải > 0, góc quy về ±360, trong suốt kẹp 0–90. Sai → giữ số cũ + thông báo "Số không hợp lệ".
+
 ## Code
 
 | Việc | Ở đâu |

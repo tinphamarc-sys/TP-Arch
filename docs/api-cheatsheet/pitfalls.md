@@ -255,3 +255,7 @@
   bằng `PostMessage(WM_CLOSE)`; (b) cửa sổ AutoCAD thử thu nhỏ thì bảng WPF của tool không hiện (treo) — đặt cửa sổ NGOÀI màn hình (`ShowWindow(SW_SHOWNOACTIVATE)` +
   `SetWindowPos(-2600, 0, …, SWP_NOACTIVATE)`) thì không che việc người dùng mà hộp thoại vẫn chụp được bằng `PrintWindow`; (c) lệnh không có trong bản build cũ gõ trong .scr
   sau `(load …)` có thể làm script đứng — bản so sánh "trước" chỉ gõ lệnh có thật; (d) treo mà CPU 5 giây ≈ 0 = đang chờ nhập (bảng / lời nhắc), không phải tính lâu.
+- 2026-12-17 — Ô nhập (TextBox) đặt TRONG ContextMenu / Popup mở từ palette: trong AutoCAD gõ không vào (người dùng báo "không cho nhập số"); đặt focus Win32 (`SetFocus`
+  cửa sổ menu) cũng không đủ — menu là cửa sổ nổi riêng, phím chạy ra dòng lệnh. Cách dùng: menu chỉ có dòng bấm (giá trị chữ mờ bên phải), bấm → ô gõ hiện NGAY TRÊN
+  palette (vd. ô layer / vật liệu tab ⚙ Tiêu chuẩn, style `TileField` + `TextBoxBehaviors.FocusWhenVisible`) — palette `KeepFocus` nhận phím bình thường. Cần ô gõ nổi
+  → `QuickPanelWindow` (cửa sổ WPF, `Activate()` trước khi focus ô).
