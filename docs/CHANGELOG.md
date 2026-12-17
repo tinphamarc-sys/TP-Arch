@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+
+## 0.4.7 — 2026-12-17
 - Tab bánh răng đổi tên **Thiết lập**: chọn **thư mục TP Arch** chứa mọi thư viện (cửa, ký hiệu, nội thất, hatch), mẫu (lưới, cao độ, dự án, triển khai), bộ tiêu chuẩn và thiết lập cá nhân (phím tắt, lựa chọn lần trước). Lần đầu tool tự tạo `Documents\TP Arch` và chép dữ liệu cũ sang; để thư mục này trên Google Drive hoặc copy sang máy khác, chọn lại ở tab Thiết lập là có đủ.
 - ⚙ Tiêu chuẩn giờ là MỘT bộ chung cho mọi bản vẽ, đầu tab còn 2 nút: **Bộ chuẩn** (Lưu, Gốc, chọn bộ khác, lưu thành bộ mới, đổi tên, xóa — chỉ ghi vào thư mục TP Arch) và **Áp chuẩn** (áp bộ đã lưu vào bản vẽ đang mở). Bản vẽ chỉ đổi khi bạn bấm Áp chuẩn.
 - Nhanh hơn trên bản vẽ có nhiều bộ triển khai phòng: sau mỗi lệnh, bấm ⟳, bấm ký hiệu, Áp trần — tool không còn đọc lại cả bản vẽ cho từng bộ (file 12 bộ: bước xét từ ~1 giây còn ~0,2 giây).
