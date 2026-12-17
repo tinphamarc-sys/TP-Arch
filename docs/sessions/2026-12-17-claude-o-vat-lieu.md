@@ -26,6 +26,15 @@ Nhánh / PR: `claude/o-vat-lieu` (nền main 967b1b3 = 0.4.8)
 - Test Core: xanh (2477). Build 2021 + 2025: xanh. Ảnh tab + menu con dựng từ giao diện thật đã soát (ô layer riêng hiện "· A_Text", ✓ đúng dòng, Nhân bản ra "Tên (2)").
 - Người dùng thử AutoCAD: CHƯA (AutoCAD của người dùng đang mở) — F 1849–1854.
 
+## Lượt 2 (cùng PR #123)
+- Người dùng gửi ảnh chụp tab có ghi chú: đổi icon Áp chuẩn / Bộ chuẩn / Hút "tinh tế hơn", layer 4 nút một hàng, "tích hợp điều chỉnh nâng cao vào từng nút giống ô vật
+  liệu", bỏ 2 ô Dim / Hatch ("nút layer nào được chọn thì bên mép ngoài hiện nét cam đánh dấu"), bỏ khung sửa, ô vật liệu thấp thêm. "Cho xem demo trước".
+- Dựng ảnh từ giao diện thật + bảng mẫu icon (3 mẫu mỗi nút). Người dùng chọn: Áp chuẩn **A3** (mũi tên xuống khay), Bộ chuẩn **giữ hiện tại**, Hút **E1** (ống hút
+  thanh), đánh dấu **bỏ nét cam, giữ chữ D / H** — ghi ở spec `system-layers.md` mục "Sửa 17/12 lượt 2".
+- Làm: `LayerTileViewModel` (`RouteLetter`, `IsNormal`, `IsRenaming` / `EditName` / `StartRename` / `CommitRename` / `CancelRename`), bỏ `SelectedLayer` / `ClearRouteCommand`,
+  `MakeRoute` bấm lại = bỏ; XAML `LayerMenu` mới, bỏ `RouteTile` / `RouteMenu` / `LayerEditor` / `TileEditorHost`, lưới 4 cột; `GridCard` nhận Padding (ô vật liệu 38, lề 3 —
+  ảnh đầu bị cắt chân chữ dòng 2, đã sửa); icon `Tpa.Icon.Stamp` / `Tpa.Icon.Eyedropper` mới. F 1855–1858, viết lại F 1844–1846. Test 2477, build 2021 + 2025.
+
 ## Còn dở / việc tiếp theo
 - Chưa kiểm trong AutoCAD: HATCH có nhận HPNAME là mẫu riêng (file trong thư mục Hatch của TP Arch) không; Ctrl+Z sau hatch (lệnh `TPA_MATERIAL_HATCH` là một bước riêng, chỉ đổi
   biến / tạo layer); HPLAYER trả lại khi Esc giữa HATCH.

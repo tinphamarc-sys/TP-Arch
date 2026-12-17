@@ -1073,9 +1073,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1841 | Không chọn gì, bấm ô `A_Text` | Dòng lệnh / thông báo "Layer hiện hành: A_Text"; ô layer của AutoCAD đổi sang A_Text; ô A_Text trên tab sáng cam; vẽ LINE → nằm trên A_Text; bấm lại ô A_Text → chỉ báo, không thêm bước U |
 | 1842 | Đổi layer hiện hành bằng ô layer của AutoCAD (ribbon / LAYER) | Ô sáng cam trên tab chuyển theo ngay; chuyển sang bản vẽ khác → ô sáng theo layer hiện hành của bản vẽ đó |
 | 1843 | Chọn vài nét trước, rồi bấm ô `A_Wall` | Các nét vào A_Wall như trước (không đổi layer hiện hành); U một lần lùi |
-| 1844 | Bản vẽ chưa có A_Len: không chọn gì, bấm ô A_Len (nhóm hệ thống) | Tạo A_Len theo bộ chuẩn và thành layer hiện hành; ô hệ thống KHÔNG có menu chuột phải |
-| 1845 | Chuột phải ô `A_Text` › Làm layer dim; gõ DIMLINEAR vẽ một dim khi layer hiện hành là A_Wall | Ô cuối đổi "Dim  A_Text", menu có ✓ ở mục đang dùng; dim mới nằm trên A_Text; icon Bộ chuẩn sáng (chưa lưu) |
-| 1846 | Chuột phải ô cuối "Hatch" › Theo layer hiện hành; vẽ HATCH | Ô ghi "Theo hiện hành" mờ; hatch mới theo layer hiện hành như AutoCAD gốc |
+| 1844 | Bản vẽ chưa có A_Len: không chọn gì, bấm ô A_Len (nhóm hệ thống) | Tạo A_Len theo bộ chuẩn và thành layer hiện hành; chuột phải ô hệ thống chỉ có Đổi tên… và Màu… |
+| 1845 | Chuột phải ô `A_Text` › Làm layer dim; gõ DIMLINEAR vẽ một dim khi layer hiện hành là A_Wall | Ô A_Text có chữ cam **D** bên phải (ô A_Dim mất chữ D), menu có ✓ ở mục đang dùng; dim mới nằm trên A_Text; icon Bộ chuẩn sáng (chưa lưu) |
+| 1846 | Chuột phải ô có chữ **H** › bấm lại "Làm layer hatch" (đang ✓); vẽ HATCH | Chữ H mất (không ô nào có H); hatch mới theo layer hiện hành như AutoCAD gốc |
 | 1847 | Bộ chuẩn › Lưu sau F 1845–1846; mở bản vẽ MỚI → Áp chuẩn | Bản vẽ mới có đủ layer thường, KHÔNG có A_Len / A_Phao / A_Tran_* / A_Wall_Center; DIMLAYER = A_Text, HPLAYER theo hiện hành (gõ DIMLAYER / HPLAYER kiểm) |
 | 1848 | Bản vẽ ĐÃ có A_Len và A_Illustrator (chữ I hoa): đổi màu A_Len trên tab, Lưu, Áp chuẩn | A_Len đổi màu theo bộ chuẩn; layer A_Illustrator đổi tên thành A_illustrator (nét trên đó giữ nguyên); đổi tên ô `A_Seen` thành `A_Wall` → hai ô gộp một |
 | 1849 | ⚙ Tiêu chuẩn › nhóm Vật liệu | Ô 2 cột, cao vừa: hình hatch lớn bên trái, tên + chữ mờ tên mẫu; rê chuột: tên, mẫu, layer, "Bấm: vẽ hatch…" |
@@ -1084,6 +1084,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1852 | Chọn vài hatch có sẵn (lẫn vài nét), bấm ô Kính / gương | Các hatch đổi sang AR-RROOF xoay 45°, nét khác giữ nguyên, thông báo "Đã đổi N hatch… bỏ qua M"; vật liệu có layer riêng (F 1851) → hatch vào layer đó; U một lần lùi |
 | 1853 | Chuột phải một ô: Sửa vật liệu… / Mẫu hatch… / Nhân bản / Xóa | Sửa → khung sửa hiện dưới bảng (bấm trái ô KHÔNG mở khung này); Mẫu hatch → bảng chọn mẫu; Nhân bản → ô "Tên (2)" ngay sau, khung sửa mở; Xóa → ô mất; Bộ chuẩn sáng — Lưu, đóng mở AutoCAD còn layer riêng / bản sao |
 | 1854 | Ô Tấm tường (chưa có mẫu): bấm trái | Không chạy HATCH, thông báo "Vật liệu chưa có mẫu hatch — chuột phải › Mẫu hatch…" |
+| 1855 | ⚙ Tiêu chuẩn › nhóm Layer | Ô 4 cột một hàng, KHÔNG còn 2 ô Dim / Hatch cuối nhóm, KHÔNG còn khung sửa dưới nhóm; A_Dim có chữ cam D, A_Hatch chữ H; rê chuột: tên đủ + loại đối tượng + "(layer dim)" |
+| 1856 | Chuột phải ô A_Wall › Đổi tên…, gõ A_Wall2, Enter; làm lại rồi Esc; làm lại rồi bấm ra ngoài | Enter: ô đổi tên A_Wall2, Bộ chuẩn sáng; Esc / bấm ra ngoài: giữ tên cũ; phím trả về bản vẽ (gõ lệnh được ngay) |
+| 1857 | Chuột phải ô › Màu…; bấm ＋ thêm layer | Hộp màu AutoCAD, chọn màu → nét màu trên ô đổi; ＋ → ô A_New hiện ô gõ tên ngay |
+| 1858 | Nhìn icon: Áp chuẩn (đầu tab), Hút (nhóm Layer, Vật liệu); ô vật liệu | Áp chuẩn = mũi tên xuống khay; Hút = ống hút thanh; Bộ chuẩn giữ icon đĩa lưu; ô vật liệu thấp hơn (thấy thêm ~1 hàng), chữ dòng 2 không bị cắt (thấy dấu _ trong GOST_GLASS) |
 | 1813 | Bản vẽ có bộ triển khai phòng vẽ từ bản cũ (như T3): bấm ⟳ cập nhật bộ (hoặc dời neo 1 mm rồi đồng bộ) | Thông báo một lần "bỏ N nét sửa tay cũ (… Ctrl+Z để lấy lại)"; mặt cắt không còn nét thấy / dim cũ lệch chồng nét mới; ⟳ lần hai không báo gì thêm |
 | 1814 | Mặt cắt có hàng dim người dùng tự tách (kéo grip dim tool + chép ra, vd. 5546 → 2700 · 600 · 1500 · 300 · 446,6): ⟳ | Hàng dim tách tay giữ nguyên, tool KHÔNG vẽ thêm dim 5546 đè lên; dim tổng / hàng khác vẫn đủ |
 | 1815 | Kéo grip một dim tool trên mặt cắt nối sang hết dim bên cạnh (gộp hai đoạn), rồi ⟳ (hoặc đổi mô hình để bộ vẽ lại) | Dim bên cạnh KHÔNG hiện lại; dim đã kéo giữ đúng chỗ |

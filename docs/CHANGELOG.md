@@ -7,6 +7,7 @@
 ## Chưa phát hành
 - ⚙ Tiêu chuẩn › Vật liệu: ô to hơn (2 cột, hình hatch lớn + tên mẫu). Bấm ô khi chưa chọn gì = chạy lệnh HATCH của AutoCAD với sẵn mẫu, tỉ lệ, góc của vật liệu; đang chọn hatch thì đổi các hatch đó sang vật liệu.
 - Chuột phải ô vật liệu: Sửa vật liệu, Mẫu hatch, Layer riêng (mặc định theo layer hatch), Nhân bản, Xóa.
+- Nhóm Layer gọn hơn: 4 ô một hàng, bỏ 2 ô Dim / Hatch (layer dim / hatch có chữ cam D / H trên ô) và bỏ khung sửa; chuột phải ô layer để Đổi tên (gõ ngay trên ô), Màu, Làm layer dim / hatch. Icon Áp chuẩn, Hút mới.
 
 ## 0.4.8 — 2026-12-17
 - ⚙ Tiêu chuẩn › Layer gọn hơn: layer trùng tên gom một ô, ghi đủ tên (`A_Dim`); bấm ô khi chưa chọn gì = đặt layer hiện hành (ô hiện hành sáng cam), chọn đối tượng trước = đưa vào layer. Chuột phải ô → Làm layer dim / hatch: dim, hatch bạn vẽ tự vào layer đó.

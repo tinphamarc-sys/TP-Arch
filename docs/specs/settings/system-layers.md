@@ -33,6 +33,14 @@ Trạng thái: Đã code 17/12 (nhánh `claude/layer-he-thong`), chưa thử tro
 - Đổi tên ở khung sửa = đổi mọi loại đối tượng của ô; tên trùng ô khác → hai ô gộp (khung sửa giữ ô vừa sửa).
 - Nhóm **LAYER HỆ THỐNG** (`b:ExpanderMemory.Key="settings.layers.system"`, mặc định thu gọn, nhớ lần chỉnh) nằm ngay dưới nhóm Layer; đếm số ô; ô lọc chung lọc cả hai nhóm.
 
+## Sửa 17/12 lượt 2 (người dùng ghi chú trên ảnh chụp tab, xem trước rồi chốt)
+
+- Ô layer **4 cột một hàng** (tiết kiệm chỗ). **Bỏ 2 ô Dim / Hatch** cuối nhóm: ô layer đang làm layer dim / hatch có **chữ cam D / H** bên phải (người dùng xem bản
+  nét cam mép trái + chữ, chốt "bỏ nét cam giữ chữ"). **Bỏ khung sửa** dưới nhóm Layer / Layer hệ thống: chỉnh nâng cao vào **chuột phải từng ô** như ô vật liệu —
+  Đổi tên… (gõ ngay trên ô: Enter = đổi, Esc / bấm ra ngoài = thôi) · Màu… (ô màu + số ACI) · Làm layer dim · Làm layer hatch (layer hệ thống chỉ Đổi tên · Màu). Bấm lại
+  mục đang ✓ = bỏ (theo layer hiện hành) — thay menu "Theo layer hiện hành" của ô Dim / Hatch cũ. ＋ thêm layer → ô mới mở ô gõ tên. Hút layer → thông báo tên + loại đối tượng.
+- Icon mới (người dùng chọn trên bảng mẫu): **Áp chuẩn** = mũi tên xuống khay (`Tpa.Icon.Stamp`), **Hút** = ống hút thanh (`Tpa.Icon.Eyedropper`); Bộ chuẩn giữ icon đĩa lưu.
+
 ## Code
 
 | Việc | Ở đâu |

@@ -11,7 +11,7 @@ Trạng thái: Đã code 17/12 (nhánh `claude/o-vat-lieu`), chưa thử trong A
 
 | # | Câu hỏi | Người dùng chọn |
 | --- | --- | --- |
-| 1 | Bố cục ô | **2 cột** (bản B), ô **thấp 44** để thấy nhiều ô hơn: hình hatch 52 rộng bên trái, dòng 1 tên vật liệu, dòng 2 chữ mờ tên mẫu hatch (· layer riêng nếu có) |
+| 1 | Bố cục ô | **2 cột** (bản B), ô **thấp 44** để thấy nhiều ô hơn (lượt 2 cùng ngày: **38**, hình 46 rộng): hình hatch 52 rộng bên trái, dòng 1 tên vật liệu, dòng 2 chữ mờ tên mẫu hatch (· layer riêng nếu có) |
 | 2 | Bấm ô khi đang chọn đối tượng | **Đổi hatch đã chọn** sang vật liệu (như cũ, `TPA_MATERIAL_ASSIGN`). Chưa chọn gì → **lệnh HATCH của AutoCAD** đặt sẵn mẫu, tỉ lệ, góc, layer của vật liệu |
 | 3 | Menu chuột phải | **5 mục**: Sửa vật liệu… · Mẫu hatch… · Layer ▸ · Nhân bản · Xóa. Không lặp "Đổi hatch đang chọn" (bấm trái đã làm — một chức năng một chỗ); layer gom vào menu con |
 

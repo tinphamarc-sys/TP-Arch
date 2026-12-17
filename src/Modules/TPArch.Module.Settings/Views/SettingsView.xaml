@@ -91,11 +91,12 @@
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Margin" Value="2" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="6,5" />
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="Button">
               <Border x:Name="Bd" Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="6"
-                      Padding="6,5" SnapsToDevicePixels="True">
+                      Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
                 <ContentPresenter />
               </Border>
               <ControlTemplate.Triggers>
@@ -120,22 +121,33 @@
         </Style.Triggers>
       </Style>
       <!--
-        Ô layer (người dùng chốt 17/12, spec settings/system-layers.md): như GridCard + ô layer hiện hành (CLAYER) nền cam nhạt viền cam; layer thường có menu chuột phải
-        Làm layer dim / hatch (Tag = ViewModel của tab cho menu), layer hệ thống không có menu.
+        Ô layer (người dùng chốt 17/12, spec settings/system-layers.md): 4 cột; ô layer hiện hành (CLAYER) nền cam nhạt viền cam; ô là layer dim / hatch của bộ chuẩn có chữ cam
+        D / H bên phải (thay 2 ô Dim / Hatch cuối nhóm; người dùng chốt bỏ nét cam). Chuột phải = Đổi tên · Màu · Làm layer dim / hatch (layer hệ thống: Đổi tên · Màu). Tag = ViewModel của tab cho menu.
       -->
       <ContextMenu x:Key="LayerMenu" x:Shared="False" Style="{StaticResource Tpa.ContextMenu}"
                    DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+        <MenuItem Header="Đổi tên…" Command="{Binding PlacementTarget.DataContext.RenameCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Command="{Binding PlacementTarget.DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+          <MenuItem.Header>
+            <DockPanel MinWidth="120">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                <Border Width="11" Height="11" CornerRadius="2" BorderThickness="1" BorderBrush="{DynamicResource Tpa.Border}" VerticalAlignment="Center"
+                        Background="{Binding PlacementTarget.DataContext.Color, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource AciBrush}}" />
+                <TextBlock Text="{Binding PlacementTarget.DataContext.Color, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Margin="5,0,0,0"
+                           Foreground="{DynamicResource Tpa.TextMuted}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Text="Màu…" VerticalAlignment="Center" />
+            </DockPanel>
+          </MenuItem.Header>
+        </MenuItem>
         <MenuItem Header="Làm layer dim" Command="{Binding MakeDimLayerCommand}"
                   CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                  IsChecked="{Binding PlacementTarget.DataContext.IsDimLayer, RelativeSource={RelativeSource AncestorType=ContextMenu}, Mode=OneWay}" />
+                  IsChecked="{Binding PlacementTarget.DataContext.IsDimLayer, RelativeSource={RelativeSource AncestorType=ContextMenu}, Mode=OneWay}"
+                  Visibility="{Binding PlacementTarget.DataContext.IsNormal, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}" />
         <MenuItem Header="Làm layer hatch" Command="{Binding MakeHatchLayerCommand}"
                   CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                  IsChecked="{Binding PlacementTarget.DataContext.IsHatchLayer, RelativeSource={RelativeSource AncestorType=ContextMenu}, Mode=OneWay}" />
-      </ContextMenu>
-      <ContextMenu x:Key="RouteMenu" x:Shared="False" Style="{StaticResource Tpa.ContextMenu}"
-                   DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
-        <MenuItem Header="Theo layer hiện hành" Command="{Binding ClearRouteCommand}"
-                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                  IsChecked="{Binding PlacementTarget.DataContext.IsHatchLayer, RelativeSource={RelativeSource AncestorType=ContextMenu}, Mode=OneWay}"
+                  Visibility="{Binding PlacementTarget.DataContext.IsNormal, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}" />
       </ContextMenu>
       <Style x:Key="LayerCard" TargetType="Button" BasedOn="{StaticResource GridCard}">
         <Setter Property="ContextMenu" Value="{StaticResource LayerMenu}" />
@@ -143,7 +155,7 @@
           <Setter.Value>
             <ControlTemplate TargetType="Button">
               <Border x:Name="Bd" Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="6"
-                      Padding="6,5" SnapsToDevicePixels="True">
+                      Padding="5" SnapsToDevicePixels="True">
                 <ContentPresenter />
               </Border>
               <ControlTemplate.Triggers>
@@ -162,48 +174,32 @@
             </ControlTemplate>
           </Setter.Value>
         </Setter>
-        <Style.Triggers>
-          <DataTrigger Binding="{Binding IsSystem}" Value="True">
-            <Setter Property="ContextMenu" Value="{x:Null}" />
-          </DataTrigger>
-        </Style.Triggers>
       </Style>
       <DataTemplate x:Key="LayerTile">
         <Button Style="{StaticResource LayerCard}" ToolTip="{Binding Tip}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
                 Command="{Binding DataContext.AssignLayerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
           <DockPanel>
-            <Line x:Name="Swatch" DockPanel.Dock="Left" X1="0" Y1="0" X2="14" Y2="0" StrokeThickness="2" VerticalAlignment="Center" Margin="0,0,5,0"
+            <Line x:Name="Swatch" DockPanel.Dock="Left" X1="0" Y1="0" X2="10" Y2="0" StrokeThickness="2" VerticalAlignment="Center" Margin="1,0,4,0"
                   SnapsToDevicePixels="True" Stroke="{Binding Color, Converter={StaticResource AciBrush}}" />
-            <TextBlock Text="{Binding Layer}" Foreground="{DynamicResource Tpa.Text}" FontSize="11.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <TextBlock DockPanel.Dock="Right" Text="{Binding RouteLetter}" Foreground="{DynamicResource Tpa.Accent}" FontSize="9.5" FontWeight="SemiBold"
+                       VerticalAlignment="Center" Margin="2,0,0,0" />
+            <Grid>
+              <TextBlock x:Name="LayerName" Text="{Binding Layer}" Foreground="{DynamicResource Tpa.Text}" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              <!-- Đổi tên ngay trên ô: Enter = đổi, Esc / bấm ra ngoài = thôi -->
+              <TextBox x:Name="Rename" Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" Visibility="Collapsed" FontSize="11" Padding="1,0" Margin="-2,-2"
+                       Background="{DynamicResource Tpa.Background}" Foreground="{DynamicResource Tpa.Text}" BorderBrush="{DynamicResource Tpa.Accent}" BorderThickness="1"
+                       CaretBrush="{DynamicResource Tpa.Text}" b:TextBoxBehaviors.FocusWhenVisible="True"
+                       PreviewKeyDown="OnLayerRenameKeyDown" LostKeyboardFocus="OnLayerRenameLostFocus" ToolTip="Enter để đổi tên" />
+            </Grid>
           </DockPanel>
         </Button>
         <DataTemplate.Triggers>
           <DataTrigger Binding="{Binding IsDashed}" Value="True">
             <Setter TargetName="Swatch" Property="StrokeDashArray" Value="2 1.2" />
           </DataTrigger>
-        </DataTemplate.Triggers>
-      </DataTemplate>
-      <!-- Ô Dim / Hatch cuối nhóm layer thường: layer DIMLAYER / HPLAYER của bộ chuẩn; bấm = như ô layer đó, chuột phải = theo layer hiện hành -->
-      <DataTemplate x:Key="RouteTile">
-        <Button Style="{StaticResource GridCard}" ToolTip="{Binding Tip}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                ContextMenu="{StaticResource RouteMenu}"
-                Command="{Binding DataContext.AssignLayerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
-          <DockPanel>
-            <TextBlock DockPanel.Dock="Left" Text="{Binding Title}" Style="{StaticResource Tpa.Text.Muted}" FontSize="10.5" FontWeight="SemiBold"
-                       VerticalAlignment="Center" Margin="0,0,5,0" />
-            <Line x:Name="Swatch" DockPanel.Dock="Left" X1="0" Y1="0" X2="10" Y2="0" StrokeThickness="2" VerticalAlignment="Center" Margin="0,0,4,0"
-                  SnapsToDevicePixels="True" Stroke="{Binding Tile.Color, Converter={StaticResource AciBrush}}" />
-            <TextBlock x:Name="LayerName" Text="{Binding LayerText}" Foreground="{DynamicResource Tpa.Text}" FontSize="11.5" TextTrimming="CharacterEllipsis"
-                       VerticalAlignment="Center" />
-          </DockPanel>
-        </Button>
-        <DataTemplate.Triggers>
-          <DataTrigger Binding="{Binding IsOn}" Value="False">
-            <Setter TargetName="Swatch" Property="Visibility" Value="Collapsed" />
-            <Setter TargetName="LayerName" Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
-          </DataTrigger>
-          <DataTrigger Binding="{Binding Tile.IsDashed}" Value="True">
-            <Setter TargetName="Swatch" Property="StrokeDashArray" Value="2 1.2" />
+          <DataTrigger Binding="{Binding IsRenaming}" Value="True">
+            <Setter TargetName="LayerName" Property="Visibility" Value="Hidden" />
+            <Setter TargetName="Rename" Property="Visibility" Value="Visible" />
           </DataTrigger>
         </DataTemplate.Triggers>
       </DataTemplate>
@@ -231,11 +227,11 @@
                   CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
       </ContextMenu>
       <DataTemplate x:Key="MaterialTile">
-        <Button Style="{StaticResource GridCard}" Height="44" ToolTip="{Binding Tip}" ContextMenu="{StaticResource MaterialMenu}"
+        <Button Style="{StaticResource GridCard}" Height="38" Padding="6,3" ToolTip="{Binding Tip}" ContextMenu="{StaticResource MaterialMenu}"
                 Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
                 Command="{Binding DataContext.AssignMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
           <DockPanel>
-            <Border DockPanel.Dock="Left" Width="52" Margin="0,0,7,0" CornerRadius="3" BorderThickness="1" ClipToBounds="True">
+            <Border DockPanel.Dock="Left" Width="46" Margin="0,0,7,0" CornerRadius="3" BorderThickness="1" ClipToBounds="True">
               <Border.Style>
                 <Style TargetType="Border">
                   <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Border}" />
@@ -255,44 +251,6 @@
           </DockPanel>
         </Button>
       </DataTemplate>
-      <!-- Khung sửa ô layer đang chọn: tên layer (đổi = đổi mọi loại đối tượng dùng chung), màu, các loại đối tượng dùng layer, kiểu nét -->
-      <DataTemplate x:Key="LayerEditor">
-        <Border Margin="0,6,0,0" Style="{StaticResource Tpa.Card}">
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Layer, UpdateSourceTrigger=LostFocus}" ToolTip="Tên layer" />
-            <Button Grid.Column="1" Style="{StaticResource CellButton}" Command="{Binding PickColorCommand}" ToolTip="Chọn màu AutoCAD (1–255)" Margin="6,0,0,0">
-              <StackPanel Orientation="Horizontal">
-                <Border Width="14" Height="14" CornerRadius="2" BorderThickness="1" BorderBrush="{DynamicResource Tpa.Border}"
-                        Background="{Binding Color, Converter={StaticResource AciBrush}}" />
-                <TextBlock Text="{Binding Color}" Margin="5,0,0,0" Foreground="{DynamicResource Tpa.Text}" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
-            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Uses}" Style="{StaticResource Tpa.Text.Muted}" FontSize="11" Margin="0,5,0,0"
-                       TextWrapping="Wrap" ToolTip="Loại đối tượng tool vẽ lên layer này" />
-            <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding StyleText}" Style="{StaticResource Tpa.Text.Muted}" FontSize="11" Margin="0,2,0,0"
-                       TextTrimming="CharacterEllipsis" />
-          </Grid>
-        </Border>
-      </DataTemplate>
-      <!-- Chỗ đặt khung sửa ô layer: chưa chọn ô nào trong nhóm → ẩn (ContentControl vẫn dựng mẫu khi nội dung null) -->
-      <Style x:Key="TileEditorHost" TargetType="ContentControl">
-        <Setter Property="Focusable" Value="False" />
-        <Setter Property="ContentTemplate" Value="{StaticResource LayerEditor}" />
-        <Style.Triggers>
-          <Trigger Property="Content" Value="{x:Null}">
-            <Setter Property="Visibility" Value="Collapsed" />
-          </Trigger>
-        </Style.Triggers>
-      </Style>
     </ResourceDictionary>
   </UserControl.Resources>
 
@@ -486,8 +444,8 @@
         </TextBlock>
       </Grid>
 
-      <!-- 2. Layer thường (người dùng chốt 17/12): ô 3 cột — layer trùng tên gom một ô, tên đúng như bản vẽ; bấm = layer hiện hành / đang chọn đối tượng thì đưa vào layer;
-           chuột phải = làm layer dim / hatch; 2 ô cuối = layer dim / hatch của bộ chuẩn -->
+      <!-- 2. Layer thường (người dùng chốt 17/12): ô 4 cột — layer trùng tên gom một ô, tên đúng như bản vẽ; bấm = layer hiện hành / đang chọn đối tượng thì đưa vào layer;
+           chuột phải = đổi tên · màu · layer dim / hatch (chữ cam D / H = layer dim / hatch) -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Layer" b:ExpanderMemory.Key="settings.layers" IsExpanded="True">
         <c:SectionTools.Content>
           <StackPanel Orientation="Horizontal">
@@ -505,15 +463,10 @@
           <ItemsControl ItemsSource="{Binding NormalLayersView}" ItemTemplate="{StaticResource LayerTile}" Focusable="False" Margin="-2,0,-2,0">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <UniformGrid Columns="3" />
+                <UniformGrid Columns="4" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
           </ItemsControl>
-          <UniformGrid Columns="3" Margin="-2,0,-2,0">
-            <ContentControl Content="{Binding DimRoute}" ContentTemplate="{StaticResource RouteTile}" Focusable="False" />
-            <ContentControl Content="{Binding HatchRoute}" ContentTemplate="{StaticResource RouteTile}" Focusable="False" />
-          </UniformGrid>
-          <ContentControl Content="{Binding SelectedNormalLayer}" Style="{StaticResource TileEditorHost}" />
         </StackPanel>
       </Expander>
 
@@ -527,11 +480,10 @@
           <ItemsControl ItemsSource="{Binding SystemLayersView}" ItemTemplate="{StaticResource LayerTile}" Focusable="False" Margin="-2,0,-2,0">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <UniformGrid Columns="3" />
+                <UniformGrid Columns="4" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
           </ItemsControl>
-          <ContentControl Content="{Binding SelectedSystemLayer}" Style="{StaticResource TileEditorHost}" />
         </StackPanel>
       </Expander>
 

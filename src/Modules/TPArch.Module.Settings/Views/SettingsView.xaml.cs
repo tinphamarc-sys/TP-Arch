@@ -21,6 +21,36 @@ namespace TPArch.Module.Settings.Views
             Loaded += (sender, args) => _ = TPArch.UI.Hatching.HatchPreviewCache.WarmUpAsync();
         }
 
+        /// <summary>Ô đổi tên ngay trên ô layer (chuột phải › Đổi tên…, layer mới): Enter = đổi, Esc = thôi; xong trả phím về bản vẽ.</summary>
+        private void OnLayerRenameKeyDown(object sender, KeyEventArgs e)
+        {
+            if (!(sender is FrameworkElement box) || !(box.DataContext is LayerTileViewModel tile) || (e.Key != Key.Enter && e.Key != Key.Escape))
+            {
+                return;
+            }
+
+            e.Handled = true;
+            if (e.Key == Key.Enter)
+            {
+                tile.CommitRename();
+            }
+            else
+            {
+                tile.CancelRename();
+            }
+
+            QuickPanelWindow.FocusDrawing();
+        }
+
+        /// <summary>Bấm ra ngoài ô đổi tên layer (chưa Enter) = thôi, như ô đổi tên bộ chuẩn.</summary>
+        private void OnLayerRenameLostFocus(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement box && box.DataContext is LayerTileViewModel tile && tile.IsRenaming)
+            {
+                tile.CancelRename();
+            }
+        }
+
         /// <summary>Ô đổi tên một bộ: Enter = đổi, Esc = thôi.</summary>
         private void OnRenameKeyDown(object sender, KeyEventArgs e)
         {
