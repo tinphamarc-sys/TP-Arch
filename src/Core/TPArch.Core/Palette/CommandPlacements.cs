@@ -133,8 +133,6 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_WALL_TRIM", "draw.edit", "Trim giao", "Trim", "Trim"),
 
             new CommandButton("TPA_WALL_DRAW", "draw.walls", "Vẽ tường", "Wall"),
-            new CommandButton("TPA_WALL_FROMCURVE", "draw.walls", "Tường từ nét CAD", "LineToWall", "Từ nét"),
-            new CommandButton("TPA_WALL_ASSIGN", "draw.walls", "Tường theo lưới", "WallGrid", "Theo lưới"),
 
             new CommandButton("TPA_OPENING_ADD", "draw.doors", "Đặt cửa", "Door"),
             new CommandButton("TPA_DOORTYPES", "draw.doors", "Mã cửa", "DoorCode"), // bảng Mã cửa (người dùng 14/12, spec walls/door-codes.md) — cũng mở từ ⚙ mini panel cửa
@@ -312,6 +310,8 @@ namespace TPArch.Core.Palette
             ["TPA_ROOM_DEPLOY_APPLY"] = Panel + " Thiết lập bộ triển khai",
             ["TPA_ROOM_DEPLOY_CEILING_EDGE"] = Panel + " nét trần (dim ảo)",
             ["TPA_DEPLOY_SHEET_GOTO"] = Panel + " trích đoạn (phím Tab)",
+            ["TPA_WALL_FROMCURVE"] = "Vẽ tường (phím N Từ nét ở lượt điểm đầu — 17/12)",
+            ["TPA_WALL_ASSIGN"] = "Vẽ tường (phím L Theo lưới ở lượt điểm đầu — 17/12)",
             ["TPA_PARTNER_OPENING"] = Panel + " cửa nền đối tác",
             ["TPA_PARTNER_OPENING_ADD"] = Panel + " cửa nền đối tác (thêm ô cửa)",
             ["TPA_SELECT_ONLY"] = Panel + " (chip Chỉ chọn)",

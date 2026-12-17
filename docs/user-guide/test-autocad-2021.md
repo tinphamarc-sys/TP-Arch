@@ -1121,6 +1121,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1889 | Chuột phải ô vật liệu › bấm dòng Layer; chọn A_Wood | Danh sách layer mở bên phải (cuộn được), dòng đang dùng có ✓; chọn xong cả menu đóng, ô vật liệu ghi "· A_Wood" |
 | 1890 | Chuột phải ô layer A_Hidden Line: ô Trong suốt gõ 30 Enter; mở lại, ô Tên gõ A_An Enter; mở lại › Kiểu nét › DASHED | Menu sau thấy 30 %; ô đổi tên thành A_An và tự về đầu nhóm (A–Z); kiểu nét đổi, menu đóng |
 | 1891 | Mở menu chuột phải rồi: bấm vào bản vẽ / gõ LINE ngay sau Enter / bấm palette nổi (palette không gắn mép) / màn hình thứ hai (nếu có) | Menu đóng khi bấm ra ngoài; LINE chạy bình thường; menu hiện cạnh con trỏ, không ra ngoài màn hình, nằm trên palette nổi |
+| 1896 | Tab Vẽ › nhóm Tường | Chỉ còn nút **Vẽ tường** (không còn Từ nét / Theo lưới) |
+| 1897 | Bấm Vẽ tường: dòng lệnh "Điểm đầu tường (…) [N Từ nét/L Theo lưới]"; gõ N Enter (hoặc bấm chữ "N Từ nét" ở dòng lệnh / menu chuột phải) | Chuyển sang hỏi "Chọn line / polyline / cung / đường tròn để chuyển thành tường" — chọn nét → thành tường như nút Từ nét cũ; Ctrl+Z một lần lùi hết |
+| 1898 | Bấm Vẽ tường, gõ L Enter | Chuyển sang tường theo lưới (chọn nét tim / lưới trục → tường đặt giữa tim) như nút Theo lưới cũ |
+| 1899 | Bấm Vẽ tường, bấm điểm đầu rồi vẽ bình thường; F đổi đường vẽ, Tab gõ số dim | Vẽ tường như cũ; ở lượt điểm tiếp theo L vẫn là Lùi |
 | 1813 | Bản vẽ có bộ triển khai phòng vẽ từ bản cũ (như T3): bấm ⟳ cập nhật bộ (hoặc dời neo 1 mm rồi đồng bộ) | Thông báo một lần "bỏ N nét sửa tay cũ (… Ctrl+Z để lấy lại)"; mặt cắt không còn nét thấy / dim cũ lệch chồng nét mới; ⟳ lần hai không báo gì thêm |
 | 1814 | Mặt cắt có hàng dim người dùng tự tách (kéo grip dim tool + chép ra, vd. 5546 → 2700 · 600 · 1500 · 300 · 446,6): ⟳ | Hàng dim tách tay giữ nguyên, tool KHÔNG vẽ thêm dim 5546 đè lên; dim tổng / hàng khác vẫn đủ |
 | 1815 | Kéo grip một dim tool trên mặt cắt nối sang hết dim bên cạnh (gộp hai đoạn), rồi ⟳ (hoặc đổi mô hình để bộ vẽ lại) | Dim bên cạnh KHÔNG hiện lại; dim đã kéo giữ đúng chỗ |

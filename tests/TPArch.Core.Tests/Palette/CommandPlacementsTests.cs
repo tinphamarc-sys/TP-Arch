@@ -88,7 +88,16 @@ namespace TPArch.Core.Tests.Palette
         public void Label_Defaults_To_Name()
         {
             Assert.Equal("Vẽ tường", new CommandButton("TPA_X", "g", "Vẽ tường", "Wall").Label);
-            Assert.Equal("Từ nét", CommandPlacements.Buttons.Single(b => b.Command == "TPA_WALL_FROMCURVE").Label);
+            Assert.Equal("Thư viện", CommandPlacements.Buttons.Single(b => b.Command == "TPA_DOORLIB").Label);
+        }
+
+        [Fact]
+        public void Wall_From_Curve_And_Along_Grid_Are_Options_Of_Draw_Wall()
+        {
+            // Người dùng 17/12: bỏ 2 nút Từ nét / Theo lưới, thành tùy chọn N / L của Vẽ tường.
+            Assert.Equal(new[] { "TPA_WALL_DRAW" }, CommandPlacements.Buttons.Where(b => b.Group == "draw.walls").Select(b => b.Command).ToArray());
+            Assert.StartsWith("Vẽ tường", CommandPlacements.Elsewhere["TPA_WALL_FROMCURVE"]);
+            Assert.StartsWith("Vẽ tường", CommandPlacements.Elsewhere["TPA_WALL_ASSIGN"]);
         }
 
         [Theory]

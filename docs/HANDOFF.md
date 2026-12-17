@@ -3,7 +3,12 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (17/12, lượt 7): GÕ NGAY TRONG MENU CHUỘT PHẢI + MŨI TÊN › + Ô LAYER A–Z** (nhánh `claude/go-trong-menu`, nền main 111d618; spec `settings/material-tiles.md` mục
+**Mới nhất (17/12): TƯỜNG TỪ NÉT / THEO LƯỚI THÀNH TÙY CHỌN CỦA VẼ TƯỜNG** (nhánh `claude/ve-tuong-tuy-chon`, nền main d1f5f53; spec `walls/wall-draw.md` bước 1,
+`ui/free-drawing.md`). Người dùng (ảnh tab Vẽ): "chuyển 2 nút này thành lựa chọn phụ dưới command lúc bấm vẽ tường". Làm: bỏ 2 nút `TPA_WALL_FROMCURVE` / `TPA_WALL_ASSIGN`
+khỏi `CommandPlacements.Buttons` (→ `Elsewhere`); lượt "Điểm đầu tường" có `[N Từ nét/L Theo lưới]` → gọi thẳng `FromCurve()` / `AssignToPlan()` sau khi thoát phần vẽ (một
+lệnh). Tên lệnh, gõ tắt, ribbon giữ. Test 2529, build 2021 + 2025. **CHƯA thử trong AutoCAD**: F 1896–1899. PR #130 (độ giãn nét layer, F 1892–1895) chờ gộp.
+
+**(17/12, lượt 7): GÕ NGAY TRONG MENU CHUỘT PHẢI + MŨI TÊN › + Ô LAYER A–Z** (PR #129 đã gộp; nhánh `claude/go-trong-menu`, nền main 111d618; spec `settings/material-tiles.md` mục
 "lượt 7"). Người dùng xem ảnh thử lượt 6: "tôi muốn nhập trực tiếp trong bảng luôn được không", "lỗi giao diện" (› cắt nửa), "sắp xếp các nút theo thứ tự từ a-z". Làm: menu chuột
 phải = `TPArch.UI.Controls.MenuWindow` (cửa sổ tự `Activate()` như ô đổi tên mini panel — ContextMenu không nhận phím), ô gõ Tên / Mã / Mật độ / Góc (vật liệu), Tên / Trong suốt
 (layer) ngay trong menu; style `Tpa.MenuRow` / `Tpa.MenuField`; menu con › = ContextMenu mở bên phải (cuộn); Core `LayerGroups.SortByName` + `NaturalOrder` (chung với bảng cửa).

@@ -9,7 +9,8 @@ Tên tường, Vật liệu (danh sách từ Cài đặt), Bề dày, Vẽ từ 
 
 ## TPA_WALL_DRAW
 
-1. "Điểm đầu tường:" — ESC thoát êm.
+1. "Điểm đầu tường [N Từ nét/L Theo lưới]:" — ESC thoát êm. **N** → chạy `TPA_WALL_FROMCURVE`, **L** → chạy `TPA_WALL_ASSIGN` (tường theo lưới / nét tim) ngay trong
+   lệnh (người dùng chốt 17/12: bỏ 2 nút Từ nét / Theo lưới trên tab Vẽ, thành "lựa chọn phụ dưới command lúc bấm vẽ tường"; tên lệnh và gõ tắt giữ nguyên).
 2. Lặp: "Điểm tiếp theo <Enter = kết thúc> [Đóng/Lùi]:" (dây cao su từ điểm trước + xem trước hai mép tường).
    `Đóng` (gõ D, cần ≥ 3 điểm) → tường kín, kết thúc. `Lùi` (gõ L) → bỏ điểm cuối.
 3. Enter với ≥ 2 điểm → tạo một tường. ESC → hủy, không tạo gì.

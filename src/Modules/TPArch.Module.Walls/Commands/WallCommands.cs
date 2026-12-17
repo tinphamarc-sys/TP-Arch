@@ -30,9 +30,15 @@ namespace TPArch.Module.Walls.Commands
         /// <summary>Từ khóa ẩn: phím Tab (gõ số trên dim tạm) gửi vào lượt hỏi điểm của Vẽ tường.</summary>
         private const string KeyTempDim = "TempDim";
 
+        /// <summary>Từ khóa lượt hỏi điểm đầu của Vẽ tường: N = tường từ nét CAD (<see cref="FromCurve"/>), L = tường theo lưới (<see cref="AssignToPlan"/>).</summary>
+        private const string KeyFromCurve = "FromCurve";
+
+        private const string KeyAlongGrid = "AlongGrid";
+
         [CommandMethod(WallCommandNames.Draw)]
         public void Draw()
         {
+            string? switchTo = null;
             Run("vẽ tường", (doc, ed, settings) =>
             {
                 WallsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
@@ -105,7 +111,17 @@ namespace TPArch.Module.Walls.Commands
                         }))
                     {
                     string keys = KeyHook.Hint((ToolActions.Distance, "khoảng cách"), (ToolActions.Cycle, "đường vẽ"));
-                    PromptPointResult first = ed.GetPoint($"\nĐiểm đầu tường ({keys}): ");
+                    // Tường từ nét CAD / theo lưới = tùy chọn của lệnh Vẽ tường (người dùng 17/12: bỏ 2 nút trên tab, "lựa chọn phụ dưới command").
+                    var firstOptions = new PromptPointOptions($"\nĐiểm đầu tường ({keys})") { AppendKeywordsToMessage = true };
+                    firstOptions.Keywords.AddKey(KeyFromCurve, "N", "Từ nét");
+                    firstOptions.Keywords.AddKey(KeyAlongGrid, "L", "Theo lưới");
+                    PromptPointResult first = ed.GetPoint(firstOptions);
+                    if (first.Status == PromptStatus.Keyword)
+                    {
+                        switchTo = first.StringResult;
+                        return;
+                    }
+
                     if (first.Status != PromptStatus.OK)
                     {
                         return;
@@ -266,6 +282,16 @@ namespace TPArch.Module.Walls.Commands
                 PrintWarnings(ed, renderer.Warnings);
                 AutoJoin(ed, doc.Database, settings);
             });
+
+            // N / L ở lượt hỏi điểm đầu: chạy lệnh tương ứng ngay trong lệnh này (không gửi chuỗi lệnh mới — một lệnh, một bước UNDO).
+            if (switchTo == KeyFromCurve)
+            {
+                FromCurve();
+            }
+            else if (switchTo == KeyAlongGrid)
+            {
+                AssignToPlan();
+            }
         }
 
         /// <summary>
