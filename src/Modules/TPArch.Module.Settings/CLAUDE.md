@@ -79,3 +79,8 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
   Dữ liệu vẫn là `Layers` (một dòng một loại đối tượng); `NormalLayers` / `SystemLayers` dựng lại bằng `RebuildTiles` (sau nạp, thêm, đổi tên làm đổi cách gom).
 - Bấm ô: đang chọn đối tượng → `TPA_LAYER_ASSIGN`, không → `TPA_LAYER_CURRENT`. Chuột phải (layer thường) → `TPA_LAYER_ROUTE` (DIMLAYER / HPLAYER) + ghi `ProjectSettings.DimLayer` / `HatchLayer` vào nháp.
 - Áp chuẩn: `DrawingSettingsStore.ApplyLayers` bỏ layer hệ thống chưa có (`LayerGroups.ShouldApply`), rồi `StandardsAssignCommands.ApplyRoutes`. Tab tô ô hiện hành theo `StandardsPick.CurrentLayer` (module nghe CLAYER).
+
+## Ô vật liệu (17/12, spec `docs/specs/settings/material-tiles.md`)
+
+- Bấm ô (`AssignMaterial`): đang chọn → `TPA_MATERIAL_ASSIGN` (đổi hatch đã chọn, layer riêng nếu có), không → `TPA_MATERIAL_HATCH` (HPNAME / HPSCALE / HPANG rồi `_.HATCH`; layer riêng → HPLAYER tạm, `Services/HatchLayerRestore` trả lại khi HATCH xong / hủy). Bấm KHÔNG mở khung sửa.
+- Chuột phải = `MaterialMenu` (Sửa / Mẫu hatch / Layer ▸ / Nhân bản / Xóa); menu con Layer = `MaterialRowViewModel.LayerChoices`, dựng lại ở `RefreshMaterialLayers` (gọi trong `UpdateRoutes` + đổi tên layer). Layer riêng lưu `MaterialDefinition.LayerId` (id dòng layer thường, rỗng = theo layer hatch).

@@ -35,6 +35,9 @@ namespace TPArch.Module.Settings
         /// <summary>Gán vật liệu (mẫu + tỉ lệ hatch) đang bấm trên tab ⚙ Tiêu chuẩn cho hatch đang chọn.</summary>
         public const string MaterialAssign = "TPA_MATERIAL_ASSIGN";
 
+        /// <summary>Bấm ô vật liệu khi chưa chọn gì → lệnh HATCH của AutoCAD đặt sẵn mẫu / tỉ lệ / góc / layer của vật liệu (người dùng chốt 17/12, spec material-tiles).</summary>
+        public const string MaterialHatch = "TPA_MATERIAL_HATCH";
+
         /// <summary>Hút vật liệu: bấm một hatch → tab ⚙ Tiêu chuẩn chọn đúng vật liệu theo mẫu.</summary>
         public const string MaterialPick = "TPA_MATERIAL_PICK";
     }

@@ -71,7 +71,9 @@ namespace TPArch.Module.Settings.ViewModels
             _stagePending = stagePending ?? throw new ArgumentNullException(nameof(stagePending));
 
             AddMaterialCommand = new RelayCommand(AddMaterial);
-            RemoveMaterialCommand = new RelayCommand(RemoveMaterial, () => SelectedMaterial != null);
+            RemoveMaterialCommand = new RelayCommand(p => RemoveMaterial(p as MaterialRowViewModel)); // menu chuột phải: tham số gắn sau — không chặn CanExecute
+            EditMaterialCommand = new RelayCommand(p => EditMaterial(p as MaterialRowViewModel));
+            DuplicateMaterialCommand = new RelayCommand(p => DuplicateMaterial(p as MaterialRowViewModel));
             ApplyCommand = new RelayCommand(Apply);
             SaveAndApplyCommand = new RelayCommand(SaveAndApply);
             ApplySavedCommand = new RelayCommand(() =>
@@ -476,6 +478,12 @@ namespace TPArch.Module.Settings.ViewModels
 
         public ICommand RemoveMaterialCommand { get; }
 
+        /// <summary>Chuột phải ô vật liệu › Sửa vật liệu… (mở khung sửa dưới bảng).</summary>
+        public ICommand EditMaterialCommand { get; }
+
+        /// <summary>Chuột phải ô vật liệu › Nhân bản.</summary>
+        public ICommand DuplicateMaterialCommand { get; }
+
         /// <summary>Nút Áp chuẩn (đầu tab): bộ chuẩn đã lưu → bản vẽ đang mở.</summary>
         public ICommand ApplyCommand { get; }
 
@@ -748,6 +756,7 @@ namespace TPArch.Module.Settings.ViewModels
                 DimRoute.Refresh();
                 HatchRoute.Refresh();
                 UpdateCurrentLayer();
+                RefreshMaterialLayers();
                 return;
             }
 
@@ -768,6 +777,48 @@ namespace TPArch.Module.Settings.ViewModels
             HatchRoute.Tile = hatch;
             DimRoute.Refresh();
             HatchRoute.Refresh();
+            RefreshMaterialLayers();
+        }
+
+        /// <summary>
+        /// Layer của từng ô vật liệu (spec material-tiles): chữ "layer …" + menu con chuột phải › Layer ("Theo layer hatch (A_Hatch)" + các ô layer thường, ✓ ở lựa chọn đang
+        /// dùng). Gọi khi bảng layer / layer hatch / lựa chọn của vật liệu đổi.
+        /// </summary>
+        private void RefreshMaterialLayers()
+        {
+            foreach (MaterialRowViewModel row in Materials)
+            {
+                RefreshMaterialLayer(row);
+            }
+        }
+
+        private void RefreshMaterialLayer(MaterialRowViewModel row)
+        {
+            LayerTileViewModel? own = RouteTile(row.LayerId);
+            string fallback = "theo layer hatch (" + (HatchRoute.Tile?.Layer ?? "layer hiện hành") + ")";
+            var choices = new List<MaterialLayerChoice>
+            {
+                new MaterialLayerChoice("Theo layer hatch (" + (HatchRoute.Tile?.Layer ?? "layer hiện hành") + ")", own is null,
+                    new RelayCommand(() => SetMaterialLayer(row, string.Empty))),
+            };
+            foreach (LayerTileViewModel tile in NormalLayers.Where(t => !string.IsNullOrWhiteSpace(t.Layer)))
+            {
+                string id = tile.Id;
+                choices.Add(new MaterialLayerChoice(tile.Layer, tile == own, new RelayCommand(() => SetMaterialLayer(row, id))));
+            }
+
+            row.SetLayerInfo(own?.Layer ?? fallback, choices);
+        }
+
+        private void SetMaterialLayer(MaterialRowViewModel row, string layerId)
+        {
+            if (string.Equals(RouteTile(row.LayerId)?.Id ?? string.Empty, layerId, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            row.LayerId = layerId; // ghi bản nháp (Set → MarkDirty): Lưu bộ chuẩn để giữ
+            RefreshMaterialLayer(row);
         }
 
         private LayerTileViewModel? RouteTile(string id) =>
@@ -782,6 +833,10 @@ namespace TPArch.Module.Settings.ViewModels
             }
         }
 
+        /// <summary>
+        /// Bấm ô vật liệu (người dùng chốt 17/12, spec material-tiles): đang chọn đối tượng → đổi hatch đã chọn sang vật liệu (<c>TPA_MATERIAL_ASSIGN</c>); chưa chọn gì →
+        /// lệnh HATCH của AutoCAD đặt sẵn mẫu / tỉ lệ / góc / layer (<c>TPA_MATERIAL_HATCH</c>). Bấm KHÔNG mở khung sửa (chuột phải › Sửa vật liệu…).
+        /// </summary>
         private void AssignMaterial(MaterialRowViewModel? row)
         {
             if (row is null)
@@ -789,15 +844,42 @@ namespace TPArch.Module.Settings.ViewModels
                 return;
             }
 
-            SelectedMaterial = row;
-            if (!StandardsPick.HasSelection())
+            if (string.IsNullOrEmpty(row.Hatch))
             {
+                TPArch.UI.Feedback.Toasts.Warning("Vật liệu chưa có mẫu hatch — chuột phải › Mẫu hatch…");
                 return;
             }
 
             StandardsPick.PendingMaterial = row.ToModel();
+            StandardsPick.PendingMaterialLayer = LayerGroups.Find(Layers.Select(l => l.ToModel()), row.LayerId);
             StandardsPick.PendingScale = _drawingScale;
-            _commands.Send(SettingsCommandNames.MaterialAssign);
+            _commands.Send(StandardsPick.HasSelection() ? SettingsCommandNames.MaterialAssign : SettingsCommandNames.MaterialHatch);
+        }
+
+        private void EditMaterial(MaterialRowViewModel? row)
+        {
+            if (row != null)
+            {
+                Filter = string.Empty;
+                SelectedMaterial = row;
+            }
+        }
+
+        /// <summary>Chuột phải › Nhân bản: bản sao "Tên (2)" ngay sau ô gốc, mở khung sửa.</summary>
+        private void DuplicateMaterial(MaterialRowViewModel? row)
+        {
+            if (row is null)
+            {
+                return;
+            }
+
+            MaterialDefinition copy = MaterialRules.Copy(row.ToModel(), NewId("material"), MaterialRules.CopyName(row.Name, Materials.Select(m => m.Name)));
+            var added = new MaterialRowViewModel(copy, MarkDirty, _hatchPicker, RefreshHatchAvailability);
+            int index = Materials.IndexOf(row);
+            Materials.Insert(index < 0 ? Materials.Count : index + 1, added);
+            RefreshMaterialLayer(added);
+            SelectedMaterial = added;
+            MarkDirty();
         }
 
         private void OnLayerPicked(string layer)
@@ -848,15 +930,23 @@ namespace TPArch.Module.Settings.ViewModels
                 _hatchPicker,
                 RefreshHatchAvailability);
             Materials.Add(row);
+            RefreshMaterialLayer(row);
+            Filter = string.Empty;
             SelectedMaterial = row;
             MarkDirty();
         }
 
-        private void RemoveMaterial()
+        /// <summary>Xóa vật liệu (thùng rác khung sửa = vật liệu đang sửa; chuột phải › Xóa = ô được bấm). Chỉ xóa khỏi bản nháp — Lưu bộ chuẩn để giữ.</summary>
+        private void RemoveMaterial(MaterialRowViewModel? row)
         {
-            if (SelectedMaterial != null && Materials.Remove(SelectedMaterial))
+            row ??= SelectedMaterial;
+            if (row != null && Materials.Remove(row))
             {
-                SelectedMaterial = null;
+                if (SelectedMaterial == row)
+                {
+                    SelectedMaterial = null;
+                }
+
                 MarkDirty();
             }
         }

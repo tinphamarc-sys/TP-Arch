@@ -781,20 +781,45 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="MenuItem">
-          <Border x:Name="Bd" Background="Transparent" CornerRadius="{StaticResource Tpa.Radius.Sm}" Padding="6,5,12,5" SnapsToDevicePixels="True">
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="20" />
-                <ColumnDefinition Width="*" />
-              </Grid.ColumnDefinitions>
-              <Path x:Name="Check" Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Tpa.Icon.Check}" Stroke="{DynamicResource Tpa.Accent}"
-                    StrokeThickness="2" VerticalAlignment="Center" HorizontalAlignment="Left" Visibility="Hidden" />
-              <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="False" />
-            </Grid>
-          </Border>
+          <Grid>
+            <Border x:Name="Bd" Background="Transparent" CornerRadius="{StaticResource Tpa.Radius.Sm}" Padding="6,5,12,5" SnapsToDevicePixels="True">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="20" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Path x:Name="Check" Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Tpa.Icon.Check}" Stroke="{DynamicResource Tpa.Accent}"
+                      StrokeThickness="2" VerticalAlignment="Center" HorizontalAlignment="Left" Visibility="Hidden" />
+                <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="False" />
+                <Path x:Name="Arrow" Grid.Column="2" Width="12" Height="12" Margin="12,0,-6,0" Stretch="None" Data="{StaticResource Tpa.Icon.Chevron}"
+                      Stroke="{DynamicResource Tpa.TextMuted}" StrokeThickness="1.4" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5" Visibility="Collapsed">
+                  <Path.RenderTransform>
+                    <TranslateTransform X="-4" Y="-4" />
+                  </Path.RenderTransform>
+                </Path>
+              </Grid>
+            </Border>
+            <!-- Menu con (vd. chuột phải ô vật liệu › Layer ▸): mở bên phải dòng, cuộn khi dài -->
+            <Popup x:Name="PART_Popup" Placement="Right" HorizontalOffset="2" VerticalOffset="-4" AllowsTransparency="True" Focusable="False" PopupAnimation="None"
+                   IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
+              <Border Background="{DynamicResource Tpa.Overlay}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1"
+                      CornerRadius="{StaticResource Tpa.Radius.Md}" Padding="3" SnapsToDevicePixels="True">
+                <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                  <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                </ScrollViewer>
+              </Border>
+            </Popup>
+          </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="HasItems" Value="True">
+              <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsSubmenuOpen" Value="True">
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
             </Trigger>
             <Trigger Property="IsHighlighted" Value="True">
               <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />

@@ -17,8 +17,11 @@ namespace TPArch.Module.Settings.Services
 
         public static double PendingScale { get; set; } = 100;
 
+        /// <summary>Layer riêng của vật liệu chờ gán / vẽ (null = theo layer hatch HPLAYER) — ViewModel tra từ bảng layer đang sửa (Core <c>LayerGroups.Find</c>).</summary>
+        public static LayerDefinition? PendingMaterialLayer { get; set; }
+
         /// <summary>
-        /// Bản vẽ đang có vùng chọn sẵn không (module gắn hàm đọc pickfirst). Không có → bấm ô chỉ chọn dòng, KHÔNG gửi lệnh gán (lệnh rỗng vẫn thành một bước UNDO — quy tắc 20).
+        /// Bản vẽ đang có vùng chọn sẵn không (module gắn hàm đọc pickfirst). Không có → ô layer: layer hiện hành; ô vật liệu: lệnh HATCH (không gửi lệnh gán rỗng — lệnh rỗng vẫn thành một bước UNDO, quy tắc 20).
         /// </summary>
         public static Func<bool> HasSelection { get; set; } = () => true;
 

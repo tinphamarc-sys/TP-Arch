@@ -3,7 +3,15 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (17/12, lượt 2): LAYER HỆ THỐNG + Ô LAYER GỘP + LAYER DIM / HATCH** (nhánh `claude/layer-he-thong`, nền main 37e2969 = 0.4.7; spec `settings/system-layers.md`).
+**Mới nhất (17/12, lượt 3): Ô VẬT LIỆU — BẤM = HATCH AUTOCAD, CHUỘT PHẢI = SỬA** (nhánh `claude/o-vat-lieu`, nền main 967b1b3 = 0.4.8; spec `settings/material-tiles.md`).
+Người dùng: "khi bấm vào nút sẽ bật chức năng hatch mặc định của cad, vật liệu chưa gán layer mặc định là layer trong hplayer, các chức năng chỉnh chuyên sâu … chuột phải, chỉnh kích
+thước nút … demo vật liệu lớn hơn, cho tôi xem trước"; xem ảnh dựng từ giao diện thật (A / B / B2 / B3) → **B2**: 2 cột, ô cao 44, hình 52 rộng + tên + chữ mờ mẫu; đang chọn hatch →
+đổi hatch đã chọn; menu 5 mục Sửa · Mẫu hatch · Layer ▸ · Nhân bản · Xóa. Làm: Core `MaterialDefinition.LayerId` (rỗng không ghi — dấu bộ cũ không đổi), `MaterialRules`
+(`CopyName`, `Copy`), `LayerGroups.Find`; lệnh `TPA_MATERIAL_HATCH` (HPNAME / HPSCALE / HPANG rồi `_.HATCH`; layer riêng → HPLAYER tạm, `Services/HatchLayerRestore` trả lại khi
+HATCH xong / hủy); `TPA_MATERIAL_ASSIGN` đưa hatch vào layer riêng; `Tpa.MenuItem` có menu con. Test 2477, build 2021 + 2025; ảnh tab + menu dựng ngoài AutoCAD đã soát.
+**CHƯA thử trong AutoCAD**: F 1849–1854 (nhất là HATCH nhận HPNAME mẫu riêng của công ty, Ctrl+Z sau hatch, HPLAYER trả lại).
+
+**(17/12, lượt 2): LAYER HỆ THỐNG + Ô LAYER GỘP + LAYER DIM / HATCH** (PR #122 đã gộp, phát hành 0.4.8; spec `settings/system-layers.md`).
 Người dùng: "tách riêng 1 hệ … layer hệ thống, thu gọn/mở ra được nhớ … áp chuẩn chỉ đưa hệ layer thường vào bản vẽ, khi chỉ bấm vào các nút layer thì thành layer hiện hành, chọn đối
 tượng trước mới bấm thì gán"; hỏi 2 câu + làm rõ → 6 layer hệ thống (Wall_Center, Len, Phào, 3 layer trần), chuột phải MỌI ô thường → Làm layer dim / hatch (DIMLAYER / HPLAYER), 2 ô cuối
 hiện layer dim / hatch, layer trùng tên gom một ô ghi đủ tên, `A_illustrator` chữ i thường, Áp chuẩn cập nhật layer hệ thống đã có (không tạo). Làm: Core `LayerIds.SystemIds`,

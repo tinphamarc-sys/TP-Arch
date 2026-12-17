@@ -196,14 +196,17 @@ namespace TPArch.Module.Settings.Commands
         {
             string name = kind == LayerRouteKind.Dim ? "DIMLAYER" : "HPLAYER";
             string current = AcApp.GetSystemVariable(name) as string ?? string.Empty;
-            bool currentIsUseCurrent = current.Length == 0 || current == LayerGroups.UseCurrent || current.StartsWith("Use Current", StringComparison.OrdinalIgnoreCase);
-            if (value == LayerGroups.UseCurrent ? currentIsUseCurrent : string.Equals(current, value, StringComparison.OrdinalIgnoreCase))
+            if (value == LayerGroups.UseCurrent ? IsUseCurrent(current) : string.Equals(current, value, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
 
             AcApp.SetSystemVariable(name, value);
         }
+
+        /// <summary>DIMLAYER / HPLAYER đang "theo layer hiện hành" ("." — AutoCAD có bản trả chữ "Use Current").</summary>
+        private static bool IsUseCurrent(string value) =>
+            value.Length == 0 || value == LayerGroups.UseCurrent || value.StartsWith("Use Current", StringComparison.OrdinalIgnoreCase);
 
         private static bool LayerExists(Document doc, string name)
         {
@@ -242,12 +245,85 @@ namespace TPArch.Module.Settings.Commands
             Toasts.Info("Layer " + name);
         }
 
+        /// <summary>
+        /// Bấm ô vật liệu khi chưa chọn gì (người dùng chốt 17/12, spec settings/material-tiles.md): đặt HPNAME / HPSCALE / HPANG theo vật liệu (tỉ lệ tự tính như Đổi hatch) rồi
+        /// chạy lệnh HATCH gốc của AutoCAD. Vật liệu có layer riêng → HPLAYER = layer đó trong lúc HATCH chạy, trả lại khi HATCH xong / hủy (<see cref="HatchLayerRestore"/>);
+        /// không có → hatch theo HPLAYER của bộ chuẩn (không đụng biến). HPNAME / HPSCALE / HPANG để nguyên như AutoCAD nhớ mẫu lần trước.
+        /// </summary>
+        [CommandMethod(SettingsCommandNames.MaterialHatch, CommandFlags.Modal | CommandFlags.NoHistory)]
+        public void MaterialHatch()
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            MaterialDefinition? material = StandardsPick.PendingMaterial;
+            LayerDefinition? layer = StandardsPick.PendingMaterialLayer;
+            StandardsPick.PendingMaterial = null;
+            StandardsPick.PendingMaterialLayer = null;
+            if (doc is null)
+            {
+                return;
+            }
+
+            Editor ed = doc.Editor;
+            if (material is null || string.IsNullOrWhiteSpace(material.Hatch))
+            {
+                ed.WriteMessage("\nTP-Arch: vật liệu chưa có mẫu hatch — chuột phải ô › Mẫu hatch….");
+                Toasts.Warning("Vật liệu chưa có mẫu hatch");
+                return;
+            }
+
+            try
+            {
+                try
+                {
+                    AcApp.SetSystemVariable("HPNAME", material.Hatch);
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    ed.WriteMessage($"\nTP-Arch: AutoCAD không tìm thấy mẫu hatch {material.Hatch}.");
+                    Toasts.Warning("Máy chưa có mẫu " + material.Hatch + " — Thêm thư viện hatch");
+                    return; // không chạy HATCH với mẫu lần trước (người dùng tưởng là vật liệu này)
+                }
+
+                double viewScale = StandardsPick.PendingScale > 0 ? StandardsPick.PendingScale : 100;
+                double scale = HatchPatternCatalog.ScaleFor(doc.Database, material.Hatch, HatchDensity.PaperSpacingOrDefault(material.HatchSpacing), viewScale,
+                    material.HatchScale);
+                AcApp.SetSystemVariable("HPSCALE", scale > 0 ? scale : 1.0);
+                AcApp.SetSystemVariable("HPANG", material.HatchAngleRadians);
+
+                if (layer != null && !string.IsNullOrWhiteSpace(layer.Layer))
+                {
+                    string saved = AcApp.GetSystemVariable("HPLAYER") as string ?? string.Empty;
+                    if (!string.Equals(saved, layer.Layer, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (!LayerExists(doc, layer.Layer))
+                        {
+                            doc.Database.Run(tr => SymbolTables.EnsureLayer(tr, doc.Database, layer));
+                        }
+
+                        AcApp.SetSystemVariable("HPLAYER", layer.Layer);
+                        HatchLayerRestore.Arm(doc, IsUseCurrent(saved) ? LayerGroups.UseCurrent : saved);
+                    }
+                }
+
+                doc.SendStringToExecute("_.HATCH ", true, false, false);
+            }
+            catch (System.Exception ex)
+            {
+                HatchLayerRestore.RestoreNow();
+                SettingsRuntime.Logger?.Error("Lỗi khi bắt đầu hatch theo vật liệu.", ex);
+                ed.WriteMessage($"\nTP-Arch: lỗi khi bắt đầu hatch — {ex.Message}");
+                Toasts.Error("Không bắt đầu được hatch — " + ex.Message);
+            }
+        }
+
         [CommandMethod(SettingsCommandNames.MaterialAssign, CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void MaterialAssign()
         {
             Document? doc = AcApp.DocumentManager.MdiActiveDocument;
             MaterialDefinition? material = StandardsPick.PendingMaterial;
+            LayerDefinition? layer = StandardsPick.PendingMaterialLayer;
             StandardsPick.PendingMaterial = null;
+            StandardsPick.PendingMaterialLayer = null;
             if (doc is null)
             {
                 return;
@@ -274,14 +350,26 @@ namespace TPArch.Module.Settings.Commands
                 double scale = HatchPatternCatalog.ScaleFor(doc.Database, material.Hatch, HatchDensity.PaperSpacingOrDefault(material.HatchSpacing), viewScale,
                     material.HatchScale);
                 HatchPatternType type = HatchPatternCatalog.TypeOf(material.Hatch);
+                bool withLayer = layer != null && !string.IsNullOrWhiteSpace(layer.Layer);
                 doc.Database.Run(tr =>
                 {
+                    ObjectId layerId = ObjectId.Null;
                     foreach (ObjectId id in ids)
                     {
                         try
                         {
                             if (tr.GetObject(id, OpenMode.ForWrite, false, false) is Hatch hatch)
                             {
+                                if (withLayer)
+                                {
+                                    if (layerId.IsNull)
+                                    {
+                                        layerId = SymbolTables.EnsureLayer(tr, doc.Database, layer!); // chỉ tạo khi vùng chọn thật có hatch
+                                    }
+
+                                    hatch.LayerId = layerId; // vật liệu có layer riêng → hatch vào layer đó (spec material-tiles)
+                                }
+
                                 hatch.PatternScale = scale > 0 ? scale : 1;
                                 hatch.SetHatchPattern(type, material.Hatch);
                                 if (Math.Abs(material.HatchAngle) > TPArch.Core.Geometry.Tolerance.Unit)

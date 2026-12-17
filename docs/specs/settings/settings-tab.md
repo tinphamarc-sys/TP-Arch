@@ -24,6 +24,7 @@ Các nhóm (Expander, không đánh số, nhớ trạng thái thu gọn):
    theo mật độ + tỷ lệ bản vẽ + cỡ gốc của mẫu (ADR-0018) — người dùng không phải nhân tay khi đổi tỷ lệ. Giải thích ở chú thích rê chuột tiêu đề cột.
    Tên dài cắt "…" (rê chuột xem đủ). Mẫu máy chưa có → ô hình viền cam + dòng cam trên bảng "Máy chưa có mẫu: … — bấm ô hatch › Thêm thư viện" (07/11).
    Ô đang sửa của MỌI bảng dùng màu theme (`DataGridBehaviors.OnPreparingCellForEdit`) — hết ô trắng của Windows.
+   Từ 17/12: ô 2 cột, bấm = lệnh HATCH AutoCAD / đổi hatch đang chọn, chuột phải = Sửa · Mẫu hatch · Layer ▸ · Nhân bản · Xóa — spec `material-tiles.md`.
 3. **Layer & màu** — bảng Đối tượng | Layer | Màu (ô vuông màu + số ACI, bấm → hộp chọn màu AutoCAD, Index 1–255). Từ 17/12: ô gộp theo tên layer, nhóm Layer hệ thống,
    bấm = hiện hành / gán, chuột phải = layer dim / hatch — spec `system-layers.md`.
 4. **Đặt tên** — mỗi loại đối tượng: tên đậm + ô Tiền tố + ô Số bắt đầu cùng hàng; Nhóm / Thứ tự / Từng cái thẳng cột (`naming-rules.md`).

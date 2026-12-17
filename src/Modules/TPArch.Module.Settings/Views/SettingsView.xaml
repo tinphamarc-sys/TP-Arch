@@ -207,6 +207,54 @@
           </DataTrigger>
         </DataTemplate.Triggers>
       </DataTemplate>
+      <!--
+        Ô vật liệu (người dùng chốt 17/12, spec settings/material-tiles.md): 2 cột, cao 44 — hình hatch lớn + tên + chữ mờ mẫu (· layer riêng). Bấm = vẽ hatch AutoCAD / đổi hatch
+        đang chọn; chuột phải = Sửa · Mẫu hatch · Layer ▸ · Nhân bản · Xóa (Tag = ViewModel của tab cho menu).
+      -->
+      <ContextMenu x:Key="MaterialMenu" x:Shared="False" Style="{StaticResource Tpa.ContextMenu}"
+                   DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+        <MenuItem Header="Sửa vật liệu…" Command="{Binding EditMaterialCommand}"
+                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Header="Mẫu hatch…" Command="{Binding PlacementTarget.DataContext.PickHatchCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Header="Layer" ItemsSource="{Binding PlacementTarget.DataContext.LayerChoices, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+          <MenuItem.ItemContainerStyle>
+            <Style TargetType="MenuItem" BasedOn="{StaticResource Tpa.MenuItem}">
+              <Setter Property="Header" Value="{Binding Label}" />
+              <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}" />
+              <Setter Property="Command" Value="{Binding Command}" />
+            </Style>
+          </MenuItem.ItemContainerStyle>
+        </MenuItem>
+        <MenuItem Header="Nhân bản" Command="{Binding DuplicateMaterialCommand}"
+                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Header="Xóa" Command="{Binding RemoveMaterialCommand}"
+                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+      </ContextMenu>
+      <DataTemplate x:Key="MaterialTile">
+        <Button Style="{StaticResource GridCard}" Height="44" ToolTip="{Binding Tip}" ContextMenu="{StaticResource MaterialMenu}"
+                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                Command="{Binding DataContext.AssignMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+          <DockPanel>
+            <Border DockPanel.Dock="Left" Width="52" Margin="0,0,7,0" CornerRadius="3" BorderThickness="1" ClipToBounds="True">
+              <Border.Style>
+                <Style TargetType="Border">
+                  <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Border}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding HatchMissing}" Value="True">
+                      <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Warn}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <Rectangle Fill="{Binding Hatch, Converter={StaticResource HatchPreview}, TargetNullValue={StaticResource Tpa.Preview.Background}}" />
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding SubText}" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+            </StackPanel>
+          </DockPanel>
+        </Button>
+      </DataTemplate>
       <!-- Khung sửa ô layer đang chọn: tên layer (đổi = đổi mọi loại đối tượng dùng chung), màu, các loại đối tượng dùng layer, kiểu nét -->
       <DataTemplate x:Key="LayerEditor">
         <Border Margin="0,6,0,0" Style="{StaticResource Tpa.Card}">
@@ -250,7 +298,7 @@
 
   <!--
     Tab "⚙ Tiêu chuẩn" (kiểu C 15/12 — ADR-0028, demo docs/reference/kieu-c/toan-bo-tool.pdf): Tỷ lệ & chữ (chip tỷ lệ + 3 cỡ chữ mm khi in) · lọc · Layer (ô 2 cột: bấm =
-    đưa đối tượng đang chọn vào layer, hút = bấm đối tượng → chọn dòng, ô chọn sửa tên / màu bên dưới) · Vật liệu (ô hatch: bấm = đổi hatch đang chọn) · Đặt tên (chip mẫu).
+    đưa đối tượng đang chọn vào layer, hút = bấm đối tượng → chọn dòng, ô chọn sửa tên / màu bên dưới) · Vật liệu (ô hatch: bấm = vẽ hatch AutoCAD / đổi hatch đang chọn, chuột phải = sửa) · Đặt tên (chip mẫu).
     Khung tên chuyển sang tab Dự án. Gốc / Nạp / Lưu = icon cạnh tên tab (16/12: bộ tiêu chuẩn chung trong thư mục TP Arch). DataContext = SettingsViewModel. Spec docs/specs/settings/settings-tab.md
   -->
   <shell:TabHeader.Actions>
@@ -487,7 +535,7 @@
         </StackPanel>
       </Expander>
 
-      <!-- 3. Vật liệu: ô 2 cột — hình hatch + tên + mật độ; bấm ô = đổi hatch đang chọn sang vật liệu -->
+      <!-- 3. Vật liệu: ô 2 cột (MaterialTile) — bấm = vẽ hatch / đổi hatch đang chọn; chuột phải = sửa -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Vật liệu" b:ExpanderMemory.Key="settings.materials" IsExpanded="True">
         <c:SectionTools.Content>
           <StackPanel Orientation="Horizontal">
@@ -503,27 +551,15 @@
         </c:SectionTools.Content>
         <StackPanel>
           <TextBlock Text="{Binding MissingPatternsText}" Style="{StaticResource Note}" Foreground="{DynamicResource Tpa.Warn}" Margin="2,0,0,4" />
-          <ItemsControl ItemsSource="{Binding MaterialsView}" Focusable="False" Margin="-2,0,-2,0">
+          <ItemsControl ItemsSource="{Binding MaterialsView}" Focusable="False" Margin="-2,0,-2,0" ItemTemplate="{StaticResource MaterialTile}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <UniformGrid Columns="3" />
+                <UniformGrid Columns="2" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Button Style="{StaticResource GridCard}" ToolTip="{Binding Tip}"
-                        Command="{Binding DataContext.AssignMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
-                  <DockPanel>
-                    <Rectangle DockPanel.Dock="Left" Width="16" Height="12" Margin="0,0,5,0" Style="{StaticResource HatchSwatch}" VerticalAlignment="Center"
-                               Fill="{Binding Hatch, Converter={StaticResource HatchPreview}, TargetNullValue={StaticResource Tpa.Preview.Background}}" />
-                    <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontSize="11.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                  </DockPanel>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
           </ItemsControl>
 
-          <!-- Vật liệu đang chọn (bấm ô / hút): mã, tên, mẫu hatch, mật độ, xóa -->
+          <!-- Vật liệu đang sửa (chuột phải › Sửa vật liệu…, ＋, hút): mã, tên, mẫu hatch, mật độ, xóa -->
           <Border Margin="0,6,0,0" Style="{StaticResource SelectedEditor}" DataContext="{Binding SelectedMaterial}">
             <Grid>
               <Grid.ColumnDefinitions>
