@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows.Input;
+using TPArch.Core.Settings;
 using TPArch.UI.Mvvm;
 
 namespace TPArch.Module.Settings.ViewModels
@@ -88,6 +89,55 @@ namespace TPArch.Module.Settings.ViewModels
         }
 
         public ICommand PickColorCommand { get; }
+
+        /// <summary>Menu chuột phải › Kiểu nét ▸ (17/12 lượt 4): kiểu hay dùng + kiểu của bảng công ty; ✓ kiểu đang dùng.</summary>
+        public IReadOnlyList<MenuChoice> LinetypeChoices =>
+            LayerStyles.CommonLinetypes.Concat(Members.Select(m => m.Linetype)).Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(t => new MenuChoice(t, string.Equals(t, Linetype, StringComparison.OrdinalIgnoreCase), new RelayCommand(() => Linetype = t))).ToList();
+
+        /// <summary>Menu chuột phải › Độ dày ▸: Mặc định + các độ dày AutoCAD cho phép; ✓ độ dày đang dùng.</summary>
+        public IReadOnlyList<MenuChoice> LineWeightChoices =>
+            new[] { LayerStyles.DefaultLineWeight }.Concat(LayerStyles.LineWeights)
+                .Select(w => new MenuChoice(LayerStyles.LineWeightText(w), w == First.LineWeight,
+                    new RelayCommand(() => LineWeightValue = w.ToString(System.Globalization.CultureInfo.InvariantCulture)))).ToList();
+
+        /// <summary>Độ dày đang dùng — chữ mờ bên phải dòng Độ dày: "0.35 mm" / "Mặc định".</summary>
+        public string LineWeightText => LayerStyles.LineWeightText(First.LineWeight);
+
+        /// <summary>Kiểu nét — đổi = mọi loại đối tượng trong ô.</summary>
+        public string Linetype
+        {
+            get => First.Linetype;
+            set => ForAll(row => row.Linetype = value);
+        }
+
+        /// <summary>Độ dày nét (Value của <see cref="LineWeightOptions"/>).</summary>
+        public string LineWeightValue
+        {
+            get => First.LineWeight.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            set
+            {
+                if (int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int weight))
+                {
+                    ForAll(row => row.LineWeight = weight);
+                }
+            }
+        }
+
+        /// <summary>Độ trong suốt 0–90 (%).</summary>
+        public int Transparency
+        {
+            get => First.Transparency;
+            set => ForAll(row => row.Transparency = value);
+        }
+
+        private void ForAll(Action<LayerRowViewModel> apply)
+        {
+            foreach (LayerRowViewModel row in Members)
+            {
+                apply(row);
+            }
+        }
 
         public bool IsDashed => First.IsDashed;
 
@@ -194,7 +244,37 @@ namespace TPArch.Module.Settings.ViewModels
             {
                 OnPropertyChanged(nameof(Color));
             }
+            else if (e.PropertyName == nameof(LayerRowViewModel.Linetype) || e.PropertyName == nameof(LayerRowViewModel.LineWeight)
+                     || e.PropertyName == nameof(LayerRowViewModel.Transparency))
+            {
+                OnPropertyChanged(nameof(Linetype));
+                OnPropertyChanged(nameof(LineWeightValue));
+                OnPropertyChanged(nameof(Transparency));
+                OnPropertyChanged(nameof(LinetypeChoices));
+                OnPropertyChanged(nameof(LineWeightChoices));
+                OnPropertyChanged(nameof(LineWeightText));
+                OnPropertyChanged(nameof(IsDashed));
+                OnPropertyChanged(nameof(StyleText));
+                OnPropertyChanged(nameof(Tip));
+            }
         }
+    }
+
+    /// <summary>Một dòng danh sách con trong menu chuột phải (kiểu nét, độ dày): chữ · ✓ đang dùng · lệnh chọn.</summary>
+    public sealed class MenuChoice
+    {
+        public MenuChoice(string label, bool isChecked, ICommand command)
+        {
+            Label = label;
+            IsChecked = isChecked;
+            Command = command;
+        }
+
+        public string Label { get; }
+
+        public bool IsChecked { get; }
+
+        public ICommand Command { get; }
     }
 
     /// <summary>

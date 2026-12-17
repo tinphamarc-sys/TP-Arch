@@ -33,7 +33,7 @@ namespace TPArch.Cad.AutoCAD
         /// <summary>
         /// Layer theo định nghĩa trong ⚙ Tiêu chuẩn (bảng layer công ty, 07/11): tạo nếu chưa có với ĐỦ màu (ACI / RGB), kiểu nét, độ dày nét, độ trong suốt.
         /// <paramref name="apply"/> = true (lưu Tiêu chuẩn) → layer đã có được đặt lại màu + các thuộc tính ĐÃ KHAI BÁO (kiểu nét khác rỗng, độ dày khác Default,
-        /// trong suốt &gt; 0) — bản vẽ cũ chưa khai báo thì giữ kiểu nét / độ dày người dùng tự đặt; false (vẽ) → layer đã có giữ nguyên.
+        /// trong suốt &gt; 0) — bản vẽ cũ chưa khai báo thì giữ kiểu nét / độ dày người dùng tự đặt (layer đã chỉnh kiểu nét ở tab — <see cref="LayerDefinition.StyleSet"/> — đặt cả giá trị mặc định); false (vẽ) → layer đã có giữ nguyên.
         /// </summary>
         public static ObjectId EnsureLayer(Transaction tr, Database db, LayerDefinition definition, bool apply = false)
         {
@@ -62,7 +62,7 @@ namespace TPArch.Cad.AutoCAD
                 Write(layer).Color = color;
             }
 
-            if (!existed || !string.IsNullOrWhiteSpace(definition.Linetype))
+            if (LayerStyles.AppliesLinetype(existed, definition))
             {
                 ObjectId linetype = Linetype(tr, db, definition.Linetype);
                 if (layer.LinetypeObjectId != linetype)
@@ -71,7 +71,7 @@ namespace TPArch.Cad.AutoCAD
                 }
             }
 
-            if (!existed || definition.LineWeight != LayerStyles.DefaultLineWeight)
+            if (LayerStyles.AppliesLineWeight(existed, definition))
             {
                 var weight = (LineWeight)LayerStyles.NearestLineWeight(definition.LineWeight);
                 if (layer.LineWeight != weight)
@@ -80,7 +80,7 @@ namespace TPArch.Cad.AutoCAD
                 }
             }
 
-            if (!existed || definition.Transparency > 0)
+            if (LayerStyles.AppliesTransparency(existed, definition))
             {
                 var transparency = new Transparency(LayerStyles.Alpha(definition.Transparency));
                 if (!layer.Transparency.Equals(transparency))
