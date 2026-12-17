@@ -10,6 +10,37 @@ namespace TPArch.Core.Tests.Settings
         private static LayerDefinition L(string id, string layer) => new LayerDefinition(id, id, layer, 7);
 
         [Fact]
+        public void SortByName_Orders_A_To_Z_Ignoring_Case_With_Numbers_By_Value_And_Unnamed_Last()
+        {
+            var rows = new[] { L("a", "A_Wall"), L("b", ""), L("c", "a_door"), L("d", "A_Layer10"), L("e", "A_Layer2"), L("f", "A_Grid") };
+
+            var sorted = LayerGroups.SortByName(LayerGroups.Group(rows, r => r.Id, r => r.Layer));
+
+            Assert.Equal(new[] { "a_door", "A_Grid", "A_Layer2", "A_Layer10", "A_Wall", "" }, sorted.Select(g => g.Layer));
+        }
+
+        [Fact]
+        public void SortByName_Keeps_Original_Order_For_Equal_Names_In_Different_Groups()
+        {
+            var rows = new[] { L(LayerIds.Skirting, "A_Len"), L("layer-x", "a_len") };
+
+            var sorted = LayerGroups.SortByName(LayerGroups.Group(rows, r => r.Id, r => r.Layer));
+
+            Assert.True(sorted[0].IsSystem);
+            Assert.False(sorted[1].IsSystem);
+        }
+
+        [Fact]
+        public void NaturalOrder_Compares_Numbers_By_Value_Even_Very_Long()
+        {
+            Assert.True(NaturalOrder.Instance.Compare("D2", "D10") < 0);
+            Assert.True(NaturalOrder.Instance.Compare("D10", "S1") < 0);
+            Assert.Equal(0, NaturalOrder.Instance.Compare("a_wall", "A_WALL"));
+            Assert.True(NaturalOrder.Instance.Compare("L99999999999999999999999999999999", "L100000000000000000000000000000000") < 0);
+            Assert.True(NaturalOrder.Instance.Compare("L007", "L8") < 0);
+        }
+
+        [Fact]
         public void Group_Merges_Same_Layer_Name_Keeping_First_Order()
         {
             var rows = new[]

@@ -792,12 +792,9 @@
                 <Path x:Name="Check" Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Tpa.Icon.Check}" Stroke="{DynamicResource Tpa.Accent}"
                       StrokeThickness="2" VerticalAlignment="Center" HorizontalAlignment="Left" Visibility="Hidden" />
                 <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="False" />
-                <Path x:Name="Arrow" Grid.Column="2" Width="12" Height="12" Margin="12,0,-6,0" Stretch="None" Data="{StaticResource Tpa.Icon.Chevron}"
-                      Stroke="{DynamicResource Tpa.TextMuted}" StrokeThickness="1.4" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5" Visibility="Collapsed">
-                  <Path.RenderTransform>
-                    <TranslateTransform X="-4" Y="-4" />
-                  </Path.RenderTransform>
-                </Path>
+                <!-- Mũi tên menu con: co hình về 6 × 10 (17/12 lượt 7 — Stretch None trong ô 12 × 12 cắt mất nửa dưới mũi tên "›") -->
+                <Path x:Name="Arrow" Grid.Column="2" Width="6" Height="10" Margin="10,0,-4,0" Stretch="Fill" Data="{StaticResource Tpa.Icon.Chevron}"
+                      Stroke="{DynamicResource Tpa.TextMuted}" StrokeThickness="1.4" VerticalAlignment="Center" Visibility="Collapsed" />
               </Grid>
             </Border>
             <!-- Menu con (vd. chuột phải ô vật liệu › Layer ▸): mở bên phải dòng, cuộn khi dài -->
@@ -840,11 +837,72 @@
         <ControlTemplate TargetType="ContextMenu">
           <Border Background="{DynamicResource Tpa.Overlay}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1"
                   CornerRadius="{StaticResource Tpa.Radius.Md}" Padding="3" SnapsToDevicePixels="True">
-            <ItemsPresenter />
+            <!-- Danh sách dài (menu con Layer của c:MenuWindow): cuộn, không tràn màn hình -->
+            <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+              <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+            </ScrollViewer>
           </Border>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
+  </Style>
+
+  <!-- Menu có ô gõ (c:MenuWindow, 17/12 lượt 7): dòng bấm trông như Tpa.MenuItem — Tag=True hiện ✓, có ContextMenu = menu con (mũi tên ›); ô gõ Tpa.MenuField căn phải dòng -->
+  <Style x:Key="Tpa.MenuRow" TargetType="Button">
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Bd" Background="Transparent" CornerRadius="{StaticResource Tpa.Radius.Sm}" Padding="6,5,12,5" SnapsToDevicePixels="True">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Path x:Name="Check" Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Tpa.Icon.Check}" Stroke="{DynamicResource Tpa.Accent}"
+                    StrokeThickness="2" VerticalAlignment="Center" HorizontalAlignment="Left" Visibility="Hidden" />
+              <ContentPresenter Grid.Column="1" VerticalAlignment="Center" RecognizesAccessKey="False" />
+              <Path x:Name="Arrow" Grid.Column="2" Width="6" Height="10" Margin="10,0,-4,0" Stretch="Fill" Data="{StaticResource Tpa.Icon.Chevron}"
+                    Stroke="{DynamicResource Tpa.TextMuted}" StrokeThickness="1.4" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+              <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding ContextMenu, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+              <Setter TargetName="Arrow" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.45" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <!-- Dòng có ô gõ: nhãn thẳng cột chữ của Tpa.MenuRow (6 + 20), ô bên phải -->
+  <Style x:Key="Tpa.MenuFieldRow" TargetType="DockPanel">
+    <Setter Property="Margin" Value="26,1,6,1" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style x:Key="Tpa.MenuField" TargetType="TextBox" BasedOn="{StaticResource Tpa.TextBox}">
+    <Setter Property="DockPanel.Dock" Value="Right" />
+    <Setter Property="Width" Value="104" />
+    <Setter Property="Height" Value="23" />
+    <Setter Property="Margin" Value="12,0,0,0" />
+    <Setter Property="Padding" Value="5,0" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="TextAlignment" Value="Right" />
   </Style>
 
   <!-- Danh sách: dòng bo 5, rê sáng nền cấp 2, chọn nền cam nhạt + vạch cam bên trái (mẫu danh sách kiểu tường). -->

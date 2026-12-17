@@ -37,8 +37,6 @@ namespace TPArch.Module.Settings.ViewModels
                     Color = picked.Value;
                 }
             });
-            RenameCommand = new RelayCommand(StartRename);
-            EditTransparencyCommand = new RelayCommand(StartTransparencyEdit);
         }
 
         public IReadOnlyList<LayerRowViewModel> Members { get; }
@@ -184,10 +182,8 @@ namespace TPArch.Module.Settings.ViewModels
         /// <summary>Chữ cam trên ô layer dim / hatch của bộ chuẩn (người dùng chốt 17/12 thay 2 ô Dim / Hatch cuối nhóm; ô 4 cột hẹp): "D", "H", "DH".</summary>
         public string RouteLetter => (_isDimLayer ? "D" : string.Empty) + (_isHatchLayer ? "H" : string.Empty);
 
-        /// <summary>Đang đổi tên ngay trên ô (chuột phải › Đổi tên…, layer mới thêm); Enter / bấm ra ngoài = xong, Esc = bỏ.</summary>
+        /// <summary>Đang đổi tên ngay trên ô (layer mới thêm); Enter / bấm ra ngoài = xong, Esc = bỏ.</summary>
         public bool IsRenaming { get => _isRenaming; set => SetProperty(ref _isRenaming, value); }
-
-        public ICommand RenameCommand { get; }
 
         /// <summary>Chữ đang gõ trong ô đổi tên.</summary>
         public string EditName { get => _editName; set => SetProperty(ref _editName, value ?? string.Empty); }
@@ -211,30 +207,33 @@ namespace TPArch.Module.Settings.ViewModels
 
         public void CancelRename() => IsRenaming = false;
 
-        /// <summary>
-        /// Đang gõ độ trong suốt ngay trên ô (chuột phải › Trong suốt… — 17/12 lượt 6: ô nhập trong menu không nhận phím trong AutoCAD). Enter / bấm ra ngoài = ghi, Esc = thôi.
-        /// </summary>
-        public bool IsEditingTransparency { get => _isEditingTransparency; private set => SetProperty(ref _isEditingTransparency, value); }
-
-        public ICommand EditTransparencyCommand { get; }
-
-        /// <summary>Số đang gõ trong ô trong suốt.</summary>
-        public string TransparencyText { get => _transparencyText; set => SetProperty(ref _transparencyText, value ?? string.Empty); }
-
-        /// <summary>Chữ mờ bên phải dòng Trong suốt của menu: "30 %".</summary>
-        public string TransparencyLabel => Transparency + " %";
-
-        public void StartTransparencyEdit()
+        /// <summary>Ô Tên trong menu chuột phải (17/12 lượt 7): đổi tên như <see cref="CommitRename"/> — rỗng / như cũ → thôi.</summary>
+        public void ApplyName(string? text)
         {
-            TransparencyText = Transparency.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            IsEditingTransparency = true;
+            string name = (text ?? string.Empty).Trim();
+            if (name.Length > 0 && !string.Equals(name, Layer, StringComparison.Ordinal))
+            {
+                Layer = name;
+            }
         }
 
-        /// <summary>Ghi số đang gõ (kẹp 0–90). Số sai → giữ số cũ, trả false (tab báo).</summary>
-        public bool CommitTransparency()
+        /// <summary>Tên ô gõ trong menu chuột phải (Tag của ô).</summary>
+        public const string FieldName = "Name";
+
+        public const string FieldTransparency = "Transparency";
+
+        /// <summary>Số trong ô Trong suốt của menu chuột phải ("30" — đơn vị % hiện trong ô; gõ thẳng trong menu, 17/12 lượt 7).</summary>
+        public string TransparencyValue => Transparency.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>Ghi số vừa gõ trong ô Trong suốt (Enter / rời ô; kẹp 0–90). Số sai → giữ số cũ, trả false (view báo).</summary>
+        public bool ApplyTransparency(string? text)
         {
-            IsEditingTransparency = false;
-            if (!TileFieldInput.TryTransparency(_transparencyText, out int percent))
+            if (string.Equals((text ?? string.Empty).Trim(), TransparencyValue, StringComparison.Ordinal))
+            {
+                return true; // chưa gõ gì (rời ô) — không đánh dấu thay đổi
+            }
+
+            if (!TileFieldInput.TryTransparency(text, out int percent))
             {
                 return false;
             }
@@ -242,11 +241,6 @@ namespace TPArch.Module.Settings.ViewModels
             Transparency = percent;
             return true;
         }
-
-        public void CancelTransparency() => IsEditingTransparency = false;
-
-        private bool _isEditingTransparency;
-        private string _transparencyText = string.Empty;
 
         private bool _isRenaming;
         private string _editName = string.Empty;
@@ -288,7 +282,7 @@ namespace TPArch.Module.Settings.ViewModels
                 OnPropertyChanged(nameof(Linetype));
                 OnPropertyChanged(nameof(LineWeightValue));
                 OnPropertyChanged(nameof(Transparency));
-                OnPropertyChanged(nameof(TransparencyLabel));
+                OnPropertyChanged(nameof(TransparencyValue));
                 OnPropertyChanged(nameof(LinetypeChoices));
                 OnPropertyChanged(nameof(LineWeightChoices));
                 OnPropertyChanged(nameof(LineWeightText));

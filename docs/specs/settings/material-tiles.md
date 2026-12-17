@@ -73,7 +73,7 @@ mức **35 %**:
   - Đang chọn hatch (`TPA_MATERIAL_ASSIGN`): hatch đổi sang màu vật liệu (ByLayer = 256).
   - Như layer riêng: hatch tool tự vẽ (tường, mặt cắt) không dùng màu này.
 
-## Sửa 17/12 lượt 6 (người dùng báo lỗi, sửa không hỏi)
+## Sửa 17/12 lượt 6 (người dùng báo lỗi, sửa không hỏi — ô gõ trên ô đã THAY bằng ô gõ trong menu ở lượt 7)
 
 Người dùng: "kiểm tra lại chức năng nhập số trong các bảng khi chuột phải vào các nút vd như nút vật liệu đang lỗi không cho nhập số, rà soát lại các tab còn lỗi thì sửa luôn".
 Gốc lỗi: ô nhập nằm TRONG menu chuột phải — menu là cửa sổ nổi riêng, trong AutoCAD phím không vào ô (chạy ra dòng lệnh); đặt focus Win32 cho menu (lượt 4) không đủ. Rà các
@@ -83,6 +83,21 @@ tab: chỉ tab ⚙ Tiêu chuẩn có ô nhập trong menu / popup (5 ô: Trong s
 - Bấm dòng → **ô gõ hiện ngay trên ô** layer / vật liệu trong palette (như Đổi tên layer — palette nhận phím): ô vật liệu = nhãn mờ · ô gõ (chữ chọn sẵn) · đơn vị; ô layer =
   ô số + "%". Enter / bấm ra ngoài = ghi, Esc = thôi; xong trả phím về bản vẽ. Mỗi lúc một ô gõ (mở ô khác = ô trước tự ghi).
 - Số nhận "2,5" như "2.5", gõ kèm đơn vị được (Core `TileFieldInput`); mật độ phải > 0, góc quy về ±360, trong suốt kẹp 0–90. Sai → giữ số cũ + thông báo "Số không hợp lệ".
+
+## Sửa 17/12 lượt 7 (người dùng xem ảnh thử, sửa không hỏi)
+
+Người dùng (ảnh menu chuột phải sau lượt 6): "tôi muốn nhập trực tiếp trong bảng luôn được không"; ảnh menu con Layer: "lỗi giao diện" (mũi tên › bị cắt nửa); ảnh nhóm
+Layer: "sắp xếp các nút theo thứ tự từ a-z".
+
+- **Ô gõ NGAY TRONG menu chuột phải** (thay ô gõ trên ô của lượt 6): menu là cửa sổ riêng tự lấy focus (`TPArch.UI.Controls.MenuWindow`, cùng cách ô đổi tên của mini panel —
+  `Activate()` rồi gõ), không còn là ContextMenu WPF. Ô vật liệu: **Tên [ ] · Mã [ ] · Mật độ [ mm] · Góc [ °]** · Mẫu hatch… · Layer › · Màu… · Nhân bản · Xóa. Ô layer:
+  **Tên [ ]** · Màu… · Kiểu nét › · Độ dày › · **Trong suốt [ %]** · Làm layer dim / hatch. Ô gõ nền tối, đơn vị trong ô, số căn phải; bấm vào ô = chọn sẵn chữ cũ.
+- Enter = ghi + đóng menu + trả phím về bản vẽ; Esc = bỏ chữ đang gõ + đóng; Tab / bấm dòng khác / bấm ra ngoài menu = ghi. Chưa gõ gì mà rời ô → không đổi gì (không đánh
+  dấu thay đổi). Số sai → giữ số cũ + thông báo (Core `TileFieldInput` như lượt 6).
+- Dòng có › (Kiểu nét, Độ dày, Layer) = bấm → danh sách mở bên phải (cuộn khi dài); chọn một dòng → đóng cả menu. Dòng thường (Màu…, Mẫu hatch…, Nhân bản…) bấm xong đóng menu.
+- Mũi tên › hiện đủ (lượt 4 vẽ hình 20 px trong ô 12 px không co → cắt nửa dưới).
+- **Ô layer xếp A–Z** theo tên (không phân biệt hoa thường, số theo giá trị: A_Layer2 trước A_Layer10 — Core `LayerGroups.SortByName`, `NaturalOrder` dùng chung với bảng cửa);
+  đổi tên → ô tự về đúng chỗ. Chỉ đổi thứ tự HIỆN — thứ tự dòng trong bộ tiêu chuẩn giữ nguyên. Vật liệu giữ thứ tự cũ.
 
 ## Code
 

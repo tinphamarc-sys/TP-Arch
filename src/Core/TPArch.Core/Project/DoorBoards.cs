@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.Serialization;
 using TPArch.Core.Geometry;
 using TPArch.Core.Persistence;
+using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 
 namespace TPArch.Core.Project
@@ -443,7 +444,7 @@ namespace TPArch.Core.Project
                 result.Add(new DoorBoardColumn { Door = group.First(), Count = group.Count() });
             }
 
-            return result.OrderBy(c => c.Code, NaturalComparer.Instance).ToList();
+            return result.OrderBy(c => c.Code, NaturalOrder.Instance).ToList();
         }
 
         /// <summary>Số khung của bảng (theo cách xếp <see cref="Pack"/>).</summary>
@@ -810,56 +811,6 @@ namespace TPArch.Core.Project
             part.Points.Add(a);
             part.Points.Add(b);
             return part;
-        }
-
-        /// <summary>So mã kiểu D1 &lt; D2 &lt; D10 &lt; S1.</summary>
-        private sealed class NaturalComparer : IComparer<string>
-        {
-            public static readonly NaturalComparer Instance = new NaturalComparer();
-
-            public int Compare(string? x, string? y)
-            {
-                string a = x ?? string.Empty;
-                string b = y ?? string.Empty;
-                int i = 0;
-                int j = 0;
-                while (i < a.Length && j < b.Length)
-                {
-                    if (char.IsDigit(a[i]) && char.IsDigit(b[j]))
-                    {
-                        int si = i;
-                        int sj = j;
-                        while (i < a.Length && char.IsDigit(a[i]))
-                        {
-                            i++;
-                        }
-
-                        while (j < b.Length && char.IsDigit(b[j]))
-                        {
-                            j++;
-                        }
-
-                        int byNumber = decimal.Parse(a.Substring(si, i - si), CultureInfo.InvariantCulture).CompareTo(decimal.Parse(b.Substring(sj, j - sj), CultureInfo.InvariantCulture));
-                        if (byNumber != 0)
-                        {
-                            return byNumber;
-                        }
-
-                        continue;
-                    }
-
-                    int byChar = char.ToUpperInvariant(a[i]).CompareTo(char.ToUpperInvariant(b[j]));
-                    if (byChar != 0)
-                    {
-                        return byChar;
-                    }
-
-                    i++;
-                    j++;
-                }
-
-                return (a.Length - i).CompareTo(b.Length - j);
-            }
         }
     }
 }

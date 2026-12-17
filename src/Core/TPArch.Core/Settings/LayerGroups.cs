@@ -65,6 +65,25 @@ namespace TPArch.Core.Settings
             return groups.Select(g => new LayerGroup<T>(g.Layer, g.System, g.Members)).ToList();
         }
 
+        /// <summary>
+        /// Xếp ô theo tên A–Z (người dùng 17/12 lượt 7: "sắp xếp các nút theo thứ tự từ a-z") — không phân biệt hoa thường, số theo giá trị (<see cref="NaturalOrder"/>);
+        /// ô chưa đặt tên đứng cuối; tên trùng giữ thứ tự cũ. Chỉ đổi thứ tự HIỆN, không đổi thứ tự dòng trong bộ tiêu chuẩn.
+        /// </summary>
+        public static IReadOnlyList<LayerGroup<T>> SortByName<T>(IEnumerable<LayerGroup<T>> groups)
+        {
+            if (groups is null)
+            {
+                throw new ArgumentNullException(nameof(groups));
+            }
+
+            return groups.Select((g, i) => (Group: g, Index: i))
+                .OrderBy(x => x.Group.Layer.Length == 0 ? 1 : 0)
+                .ThenBy(x => x.Group.Layer, NaturalOrder.Instance)
+                .ThenBy(x => x.Index)
+                .Select(x => x.Group)
+                .ToList();
+        }
+
         /// <summary>Áp chuẩn có đụng layer này không: layer thường luôn (tạo / cập nhật); layer hệ thống chỉ khi bản vẽ đã có (cập nhật, không tạo — người dùng chốt 17/12).</summary>
         public static bool ShouldApply(LayerDefinition layer, bool existsInDrawing) =>
             layer != null && !string.IsNullOrWhiteSpace(layer.Layer) && (existsInDrawing || !LayerIds.IsSystem(layer.Id));

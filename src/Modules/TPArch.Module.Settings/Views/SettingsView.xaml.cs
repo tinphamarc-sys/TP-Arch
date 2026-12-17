@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TPArch.Module.Settings.ViewModels;
+using TPArch.UI.Controls;
 using TPArch.UI.QuickPanel;
 
 namespace TPArch.Module.Settings.Views
@@ -22,12 +23,29 @@ namespace TPArch.Module.Settings.Views
         }
 
         /// <summary>
-        /// Ô gõ ngay trên ô vật liệu (Tên / Mã / Mật độ / Góc) hoặc ô layer (Trong suốt) — mở từ menu chuột phải (17/12 lượt 6: ô nhập TRONG menu không nhận phím trong
-        /// AutoCAD). Enter = ghi, Esc = thôi; xong trả phím về bản vẽ (quy tắc 20 / 27). Số sai → giữ số cũ + báo.
+        /// Chuột phải ô layer / vật liệu → menu có ô gõ (c:MenuWindow, 17/12 lượt 7 — người dùng: "nhập trực tiếp trong bảng luôn"; ContextMenu WPF không nhận phím trong AutoCAD).
         /// </summary>
-        private void OnTileFieldKeyDown(object sender, KeyEventArgs e)
+        private void OnTileMenu(object sender, MouseButtonEventArgs e)
         {
-            if (!(sender is FrameworkElement box) || (e.Key != Key.Enter && e.Key != Key.Escape))
+            if (!(sender is FrameworkElement tile))
+            {
+                return;
+            }
+
+            string? key = tile.DataContext is MaterialRowViewModel ? "MaterialMenu" : tile.DataContext is LayerTileViewModel ? "LayerMenu" : null;
+            if (key is null || !(Resources[key] is DataTemplate template))
+            {
+                return;
+            }
+
+            e.Handled = true;
+            MenuWindow.Show(tile, tile.DataContext, template, Resources, DataContext);
+        }
+
+        /// <summary>Ô gõ trong menu chuột phải: Enter = ghi, Esc = thôi; cả hai đóng menu và trả phím về bản vẽ (quy tắc 20 / 27).</summary>
+        private void OnMenuFieldKeyDown(object sender, KeyEventArgs e)
+        {
+            if (!(sender is TextBox box) || (e.Key != Key.Enter && e.Key != Key.Escape))
             {
                 return;
             }
@@ -35,52 +53,53 @@ namespace TPArch.Module.Settings.Views
             e.Handled = true;
             if (e.Key == Key.Enter)
             {
-                CommitTileField(box.DataContext);
+                CommitMenuField(box);
             }
             else
             {
-                CancelTileField(box.DataContext);
+                box.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget(); // trả chữ cũ — lúc đóng menu ô mất focus, ghi lại số cũ = không đổi gì
             }
 
-            QuickPanelWindow.FocusDrawing();
+            MenuWindow.CloseOpen(focusDrawing: true);
         }
 
-        /// <summary>Bấm ra ngoài ô gõ (chưa Enter) = ghi, như ô nhập cũ trong menu.</summary>
-        private void OnTileFieldLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+        /// <summary>Rời ô (Tab, bấm dòng khác, bấm ra ngoài menu) = ghi.</summary>
+        private void OnMenuFieldLostFocus(object sender, KeyboardFocusChangedEventArgs e)
         {
-            if (sender is FrameworkElement box)
+            if (sender is TextBox box)
             {
-                CommitTileField(box.DataContext);
+                CommitMenuField(box);
             }
         }
 
-        private static void CommitTileField(object? context)
+        /// <summary>Ghi chữ trong ô (Tag = tên ô). Số sai → giữ số cũ + báo; xong hiện lại giá trị đang dùng (vd. "2,5" → "2.5").</summary>
+        private static void CommitMenuField(TextBox box)
         {
-            bool ok = context switch
+            string field = box.Tag as string ?? string.Empty;
+            bool ok = true;
+            switch (box.DataContext)
             {
-                MaterialRowViewModel { IsEditing: true } material => material.CommitEdit(),
-                LayerTileViewModel { IsEditingTransparency: true } tile => tile.CommitTransparency(),
-                _ => true,
-            };
+                case MaterialRowViewModel material:
+                    ok = material.ApplyField(field, box.Text);
+                    break;
+                case LayerTileViewModel tile when field == LayerTileViewModel.FieldTransparency:
+                    ok = tile.ApplyTransparency(box.Text);
+                    break;
+                case LayerTileViewModel tile when field == LayerTileViewModel.FieldName:
+                    tile.ApplyName(box.Text);
+                    break;
+            }
+
             if (!ok)
             {
                 TPArch.UI.Feedback.Toasts.Warning("Số không hợp lệ — giữ số cũ");
             }
+
+            box.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
         }
 
-        private static void CancelTileField(object? context)
-        {
-            if (context is MaterialRowViewModel material)
-            {
-                material.CancelEdit();
-            }
-            else if (context is LayerTileViewModel tile)
-            {
-                tile.CancelTransparency();
-            }
-        }
 
-        /// <summary>Ô đổi tên ngay trên ô layer (chuột phải › Đổi tên…, layer mới): Enter = đổi, Esc = thôi; xong trả phím về bản vẽ.</summary>
+        /// <summary>Ô đổi tên ngay trên ô layer (layer mới thêm): Enter = đổi, Esc = thôi; xong trả phím về bản vẽ.</summary>
         private void OnLayerRenameKeyDown(object sender, KeyEventArgs e)
         {
             if (!(sender is FrameworkElement box) || !(box.DataContext is LayerTileViewModel tile) || (e.Key != Key.Enter && e.Key != Key.Escape))
