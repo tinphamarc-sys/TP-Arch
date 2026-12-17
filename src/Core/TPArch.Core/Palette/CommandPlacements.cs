@@ -255,7 +255,8 @@ namespace TPArch.Core.Palette
             ["TPA_LAYER_CURRENT"] = StandardsTab + " (bấm ô layer khi chưa chọn gì)",
             ["TPA_LAYER_ROUTE"] = StandardsTab + " (chuột phải ô layer › Làm layer dim / hatch)",
             ["TPA_LAYER_PICK"] = StandardsTab + " (hút layer)",
-            ["TPA_MATERIAL_ASSIGN"] = StandardsTab + " (bấm ô vật liệu)",
+            ["TPA_MATERIAL_ASSIGN"] = StandardsTab + " (bấm ô vật liệu khi đang chọn hatch)",
+            ["TPA_MATERIAL_HATCH"] = StandardsTab + " (bấm ô vật liệu khi chưa chọn gì → lệnh HATCH)",
             ["TPA_MATERIAL_PICK"] = StandardsTab + " (hút vật liệu)",
 
             ["TPA_SHORTCUTS"] = Header + " (⌨)",

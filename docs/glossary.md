@@ -100,6 +100,7 @@
 | Mẫu rời (mặt bằng / mặt đứng / mặt cắt trong thư viện) | `DoorLibraryRecord` Kind mb / md / mc | spec `walls/door-folder-library.md` |
 | Bộ cửa (3 mặt ghép, trong thư viện) | `DoorLibraryRecord` Kind bo + `DoorModel` | spec `walls/door-folder-library.md` câu 2, 6 |
 | Ô chọn nhanh (thư viện cạnh panel) | `TPArch.UI.QuickPanel.DoorLibraryPicker` | spec `walls/door-folder-library.md` câu 4 |
+| Ô vật liệu (bấm = hatch AutoCAD, chuột phải = sửa), layer riêng của vật liệu, "theo layer hatch" | `MaterialDefinition.LayerId`, `TPA_MATERIAL_HATCH`, `HatchLayerRestore`, `MaterialRules` | spec `settings/material-tiles.md` |
 | Kính / gương (vật liệu) | `ConstructionMaterials.Glass`, `MaterialDefinition.HatchAngle` | `standards/materials.json` |
 | Cửa 3 mặt / mẫu cửa (MB, MD, MC) / Chọn mẫu / dải mép (giãn kiểu STRETCH) | block `<Mã>_CUA_<mã cửa>_MB/MD/MC` (tên gốc `TPA_CUA_…`) | spec `walls/door-views.md` |
 | Mép gờ (C) / phần hở khe LED (từ mép gờ tới tường) / máng | `LedCove.Opening` / `Outer`, `CeilingRules.LedCoves` | spec `project/deploy-components.md` "Khe LED = máng hắt" |

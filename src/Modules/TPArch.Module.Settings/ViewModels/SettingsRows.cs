@@ -53,6 +53,7 @@ namespace TPArch.Module.Settings.ViewModels
             _hatchSpacing = source.HatchSpacing;
             _hatchAngle = source.HatchAngle; // giữ góc hatch (kính / gương 45°) khi sửa dòng khác
             _hatchMissing = !string.IsNullOrEmpty(_hatch) && !hatchPicker.IsAvailable(_hatch);
+            _layerId = source.LayerId;
 
             // Bấm MỘT LẦN vào ô Hatch → bảng chọn mẫu có ảnh xem trước.
             PickHatchCommand = new RelayCommand(() =>
@@ -69,7 +70,17 @@ namespace TPArch.Module.Settings.ViewModels
 
         public string Id { get; }
 
-        public string Name { get => _name; set => Set(ref _name, value ?? string.Empty); }
+        public string Name
+        {
+            get => _name;
+            set
+            {
+                if (Set(ref _name, value ?? string.Empty))
+                {
+                    OnPropertyChanged(nameof(Tip));
+                }
+            }
+        }
 
         public string Code { get => _code; set => Set(ref _code, (value ?? string.Empty).Trim().ToUpperInvariant()); }
 
@@ -83,6 +94,8 @@ namespace TPArch.Module.Settings.ViewModels
                 {
                     RefreshAvailability();
                     OnPropertyChanged(nameof(HatchLabel));
+                    OnPropertyChanged(nameof(SubText));
+                    OnPropertyChanged(nameof(Tip));
                 }
             }
         }
@@ -103,13 +116,52 @@ namespace TPArch.Module.Settings.ViewModels
                 _hatchMissing = missing;
                 OnPropertyChanged(nameof(HatchMissing));
                 OnPropertyChanged(nameof(HatchLabel));
+                OnPropertyChanged(nameof(SubText));
             }
         }
 
         public ICommand PickHatchCommand { get; }
 
-        /// <summary>Chú thích rê chuột ô vật liệu kiểu C.</summary>
-        public string Tip => Name + " — " + (string.IsNullOrEmpty(_hatch) ? "không hatch" : _hatch) + "\nBấm: đổi hatch đang chọn sang vật liệu này";
+        /// <summary>Chú thích rê chuột ô vật liệu (spec material-tiles): tên, mẫu, layer, cách bấm.</summary>
+        public string Tip => Name + "\n" + (string.IsNullOrEmpty(_hatch) ? "Chưa có mẫu hatch" : "Mẫu " + _hatch) + " · layer " + _layerText
+            + "\nBấm: vẽ hatch · đang chọn hatch thì đổi sang vật liệu này\nChuột phải: sửa, mẫu, layer";
+
+        /// <summary>Dòng chữ mờ thứ hai của ô: mẫu hatch (+ layer riêng nếu có).</summary>
+        public string SubText => (string.IsNullOrEmpty(_hatch) ? "(không)" : _hatchMissing ? _hatch + " — chưa có mẫu" : _hatch)
+            + (string.IsNullOrEmpty(_layerId) ? string.Empty : " · " + _layerText);
+
+        /// <summary>Id dòng layer riêng (rỗng = theo layer hatch HPLAYER của bộ chuẩn) — chọn ở chuột phải › Layer.</summary>
+        public string LayerId
+        {
+            get => _layerId;
+            set
+            {
+                if (Set(ref _layerId, value ?? string.Empty))
+                {
+                    OnPropertyChanged(nameof(SubText));
+                    OnPropertyChanged(nameof(Tip));
+                }
+            }
+        }
+
+        /// <summary>Tên layer hatch sẽ vào (ViewModel cha tra từ bảng layer): tên layer riêng, hoặc "theo layer hatch (A_Hatch)".</summary>
+        public string LayerText => _layerText;
+
+        /// <summary>Menu con chuột phải › Layer: "Theo layer hatch" + các ô layer thường (ViewModel cha dựng lại khi bảng layer / lựa chọn đổi).</summary>
+        public IReadOnlyList<MaterialLayerChoice> LayerChoices => _layerChoices;
+
+        internal void SetLayerInfo(string layerText, IReadOnlyList<MaterialLayerChoice> choices)
+        {
+            _layerChoices = choices;
+            OnPropertyChanged(nameof(LayerChoices));
+            if (_layerText != layerText)
+            {
+                _layerText = layerText;
+                OnPropertyChanged(nameof(LayerText));
+                OnPropertyChanged(nameof(SubText));
+                OnPropertyChanged(nameof(Tip));
+            }
+        }
 
         /// <summary>Mật độ hatch = khoảng nét khi in (mm). Tỉ lệ hatch tự tính theo tỷ lệ bản vẽ lúc vẽ (ADR-0018) — không phải nhân tay.</summary>
         public double HatchSpacing
@@ -118,9 +170,30 @@ namespace TPArch.Module.Settings.ViewModels
             set => Set(ref _hatchSpacing, value);
         }
 
-        public MaterialDefinition ToModel() => new MaterialDefinition(Id, Name.Trim(), Code, Hatch, _hatchScale) { HatchSpacing = _hatchSpacing, HatchAngle = _hatchAngle };
+        public MaterialDefinition ToModel() =>
+            new MaterialDefinition(Id, Name.Trim(), Code, Hatch, _hatchScale) { HatchSpacing = _hatchSpacing, HatchAngle = _hatchAngle, LayerId = _layerId };
 
         private readonly double _hatchAngle;
+        private string _layerId;
+        private string _layerText = string.Empty;
+        private IReadOnlyList<MaterialLayerChoice> _layerChoices = Array.Empty<MaterialLayerChoice>();
+    }
+
+    /// <summary>Một dòng menu con chuột phải › Layer của ô vật liệu.</summary>
+    public sealed class MaterialLayerChoice
+    {
+        public MaterialLayerChoice(string label, bool isChecked, ICommand command)
+        {
+            Label = label;
+            IsChecked = isChecked;
+            Command = command;
+        }
+
+        public string Label { get; }
+
+        public bool IsChecked { get; }
+
+        public ICommand Command { get; }
     }
 
     /// <summary>Một dòng bảng "Danh sách loại cửa" (Tên | Ký hiệu | Kiểu ký hiệu vẽ).</summary>

@@ -79,14 +79,20 @@ namespace TPArch.Core.Settings
         }
 
         /// <summary>Dòng layer được chọn làm layer dim / hatch (null = theo layer hiện hành).</summary>
-        public static LayerDefinition? Route(ProjectSettings settings, string? layerId)
+        public static LayerDefinition? Route(ProjectSettings settings, string? layerId) => settings is null ? null : Find(settings.Layers, layerId);
+
+        /// <summary>
+        /// Dòng layer THƯỜNG theo id (layer dim / hatch, layer riêng của vật liệu): id rỗng, không có trong bảng, tên layer rỗng hoặc là layer hệ thống → null (= theo mặc định:
+        /// layer hiện hành / layer hatch).
+        /// </summary>
+        public static LayerDefinition? Find(IEnumerable<LayerDefinition>? layers, string? layerId)
         {
-            if (settings is null || string.IsNullOrWhiteSpace(layerId) || LayerIds.IsSystem(layerId))
+            if (layers is null || string.IsNullOrWhiteSpace(layerId) || LayerIds.IsSystem(layerId))
             {
                 return null;
             }
 
-            LayerDefinition? layer = settings.FindLayer(layerId!);
+            LayerDefinition? layer = layers.FirstOrDefault(l => l != null && string.Equals(l.Id, layerId, StringComparison.Ordinal));
             return layer is null || string.IsNullOrWhiteSpace(layer.Layer) ? null : layer;
         }
     }

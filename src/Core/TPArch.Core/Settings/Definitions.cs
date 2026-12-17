@@ -49,6 +49,19 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "hatchAngle", Order = 7, EmitDefaultValue = false)]
         public double HatchAngle { get; set; }
 
+        /// <summary>
+        /// Layer riêng khi vẽ / đổi hatch từ ô vật liệu (id dòng layer — người dùng chốt 17/12, spec settings/material-tiles.md). Rỗng = theo layer hatch (HPLAYER) của bộ
+        /// chuẩn; không ghi JSON khi rỗng (dấu bộ cũ không đổi). Hatch tool tự vẽ (tường, mặt cắt) không dùng trường này.
+        /// </summary>
+        public string LayerId
+        {
+            get => _layerId ?? string.Empty;
+            set => _layerId = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+
+        [DataMember(Name = "layerId", Order = 8, EmitDefaultValue = false)]
+        private string? _layerId;
+
         /// <summary>Góc hatch theo radian (vẽ AutoCAD).</summary>
         public double HatchAngleRadians => HatchAngle * System.Math.PI / 180;
 
