@@ -9,7 +9,8 @@
 - Bảng cửa: chữ / hình bạn đã dời tay vẫn cập nhật khi đổi cấu tạo hay kích thước cửa — nội dung mới hiện ngay chỗ bạn đã dời.
 - ⚙ Tiêu chuẩn: ô layer hai tầng (tên trên, nét dưới) dễ nhìn hơn, layer hiện hành tô cam nhẹ. Bỏ khoảng trống dưới tên tab ở mọi tab.
 - Chuột phải ô vật liệu thêm Màu (mặc định ByLayer): hatch vẽ hoặc đổi từ ô ra đúng màu đã chọn.
-- Sửa: gõ số mật độ, góc, tên, mã vật liệu và trong suốt layer không được — chuột phải › chọn dòng, ô gõ hiện ngay trên ô (nhận cả "2,5").
+- Sửa: gõ số mật độ, góc, tên, mã vật liệu và trong suốt, tên layer không được — giờ gõ NGAY trong menu chuột phải (nhận cả "2,5"), Enter là xong. Mũi tên › trong menu hiện đủ.
+- ⚙ Tiêu chuẩn: ô layer xếp theo tên A–Z.
 
 ## 0.5.1 — 2026-12-17
 - ⚙ Tiêu chuẩn › Vật liệu: ô 2 cột thấp hơn (tên + mẫu hatch chữ nhỏ), thấy hết không cần lăn chuột. Chuột phải ô vật liệu chỉnh nhanh ngay trong menu: tên, mã, mẫu, mật độ, góc, layer.

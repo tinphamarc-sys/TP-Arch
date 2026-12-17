@@ -3,11 +3,18 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (17/12, lượt 6): SỬA Ô NHẬP SỐ Ở MENU CHUỘT PHẢI** (nhánh `claude/sua-o-nhap-menu`, nền main 4a7e4d7; spec `settings/material-tiles.md` mục "lượt 6").
+**Mới nhất (17/12, lượt 7): GÕ NGAY TRONG MENU CHUỘT PHẢI + MŨI TÊN › + Ô LAYER A–Z** (nhánh `claude/go-trong-menu`, nền main 111d618; spec `settings/material-tiles.md` mục
+"lượt 7"). Người dùng xem ảnh thử lượt 6: "tôi muốn nhập trực tiếp trong bảng luôn được không", "lỗi giao diện" (› cắt nửa), "sắp xếp các nút theo thứ tự từ a-z". Làm: menu chuột
+phải = `TPArch.UI.Controls.MenuWindow` (cửa sổ tự `Activate()` như ô đổi tên mini panel — ContextMenu không nhận phím), ô gõ Tên / Mã / Mật độ / Góc (vật liệu), Tên / Trong suốt
+(layer) ngay trong menu; style `Tpa.MenuRow` / `Tpa.MenuField`; menu con › = ContextMenu mở bên phải (cuộn); Core `LayerGroups.SortByName` + `NaturalOrder` (chung với bảng cửa).
+Test 2528, build 2021 + 2025; chạy thử ngoài AutoCAD (harness): Enter / Esc / rời ô / số sai / menu con / đổi tên xếp lại — đúng; ảnh đã soát.
+**CHƯA thử trong AutoCAD**: F 1885–1891 (rủi ro chính: menu cửa sổ riêng có lấy được focus trong AutoCAD — cùng cách ô đổi tên mini panel đã chạy). Chờ thử F 1867–1880.
+
+**(17/12, lượt 6): SỬA Ô NHẬP SỐ Ở MENU CHUỘT PHẢI** (PR #128 đã gộp; nhánh `claude/sua-o-nhap-menu`, nền main 4a7e4d7; spec `settings/material-tiles.md` mục "lượt 6").
 Người dùng: ô nhập trong menu chuột phải (nút vật liệu) không gõ được số. Gốc: menu là cửa sổ nổi riêng — trong AutoCAD phím không vào ô (SetFocus lượt 4 không đủ). Rà mọi
 tab: chỉ tab ⚙ Tiêu chuẩn có ô nhập trong menu / popup. Sửa: menu chỉ còn dòng bấm (Tên… / Mã… / Mật độ… / Góc… / Trong suốt…, giá trị chữ mờ), ô gõ hiện TRÊN ô layer /
 vật liệu trong palette (như Đổi tên layer); Core `TileFieldInput` (nhận "2,5", đơn vị, kẹp). Test 2525, build 2021 + 2025, ảnh dựng từ XAML thật đã soát.
-**CHƯA thử trong AutoCAD**: F 1881–1884. PR #126 + #127 đã gộp, chờ thử F 1867–1880.
+Ô gõ trên ô đã thay bằng ô gõ trong menu ở lượt 7 (F 1881–1884 bỏ).
 
 **(17/12, lượt 5): Ô LAYER HAI TẦNG + BỎ KHOẢNG TRỐNG ĐẦU TAB + MÀU VẬT LIỆU** (PR #127 đã gộp; nhánh `claude/o-layer-2-tang`, nền main 5e78cd0 = 0.5.1; spec
 `settings/material-tiles.md` mục "Sửa 17/12 lượt 5"). Người dùng xem 4 lượt demo (ảnh dựng từ giao diện thật) rồi chốt "duyet 35": ô layer 4 cột cao 26 — tên trên, nét mẫu dài

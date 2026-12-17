@@ -95,3 +95,8 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
 - Lượt 6 (17/12): ô nhập TRONG menu chuột phải không gõ được trong AutoCAD → bỏ `MenuField` / `OnMenuField*`; menu chỉ còn dòng bấm (Tên… / Mã… / Mật độ… / Góc… /
   Trong suốt…, giá trị chữ mờ), ô gõ hiện TRÊN ô (`MaterialRowViewModel.BeginEdit` / `CommitEdit`, `LayerTileViewModel.StartTransparencyEdit`; style `TileField`, phím ở
   `SettingsView.OnTileFieldKeyDown` / `OnTileFieldLostFocus`; số đọc bằng Core `TileFieldInput`). KHÔNG đặt ô nhập trong ContextMenu / Popup (api-cheatsheet pitfalls).
+- Lượt 7 (17/12): ô gõ NGAY TRONG menu chuột phải — menu = `TPArch.UI.Controls.MenuWindow` (cửa sổ tự `Activate()`, KHÔNG phải ContextMenu); nội dung = DataTemplate `LayerMenu` /
+  `MaterialMenu` (DataContext = ô, `Tag` của cửa sổ = `SettingsViewModel`), mở ở `SettingsView.OnTileMenu` (EventSetter PreviewMouseRightButtonUp trong `LayerCard`). Dòng =
+  `Tpa.MenuRow` (Tag=True → ✓; có ContextMenu → menu con ›), ô gõ = style `MenuField` (Tag = tên ô) → `OnMenuFieldKeyDown` / `OnMenuFieldLostFocus` → `MaterialRowViewModel.ApplyField`,
+  `LayerTileViewModel.ApplyName` / `ApplyTransparency`. Bỏ ô gõ trên ô của lượt 6 (`BeginEdit` / `TileField`…); đổi tên trên ô chỉ còn cho layer mới thêm (＋). Ô layer xếp A–Z
+  (`LayerGroups.SortByName` ở `RebuildTiles` + `OnTileChanged` — hai chỗ phải cùng thứ tự).

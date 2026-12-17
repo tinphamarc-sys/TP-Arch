@@ -89,6 +89,7 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
 | Gợi ý lần đầu | `TPArch.UI.Controls.HintBar` (HintId, Text) | MỘT dòng ngắn (≤ ~35 chữ cái — palette 280 px); × = không hiện lại (`TPArch.UI.State.Hints`, khóa `hints.<id>.dismissed`); Trợ giúp › Hiện lại gợi ý |
 | Lỗi theo ô | `c:FieldError.Message` trên ô + `<c:FieldError Message=…/>` dưới ô | viền đỏ + icon + câu ngắn |
 | Chân bảng giữa màn hình | `Tpa.Dialog.Footer` (Border) + `Tpa.Dialog.Cancel` + `Tpa.Button.Primary` | trái: dòng nhắc (lỗi thay chỗ, `Tpa.Text.Error`); phải: Hủy rồi MỘT nút chính |
+| Menu chuột phải | chỉ chọn: `Tpa.ContextMenu` + `Tpa.MenuItem` (menu con, ✓); CÓ Ô GÕ: `TPArch.UI.Controls.MenuWindow.Show(...)` + `Tpa.MenuRow` / `Tpa.MenuFieldRow` + `Tpa.MenuField` | ContextMenu / Popup không nhận phím trong AutoCAD — ô gõ trong menu phải dùng `MenuWindow` (17/12) |
 | Thông báo nhỏ | `TPArch.UI.Feedback.Toasts.Success / Info / Warning / Error(text, group)` | xem mục 3 |
 | Thanh tiến độ lệnh dài | `TPArch.Cad.AutoCAD.Feedback.CadProgress` (`using`, `Step()`) | thanh trạng thái AutoCAD; < 25 việc thì không hiện |
 | Chuyển động | `TPArch.UI.Controls.Motion` (FadeIn, SlideUp) | 100–150 ms; Windows tắt hiệu ứng / Remote Desktop → không chuyển động |

@@ -689,7 +689,7 @@ namespace TPArch.Module.Settings.ViewModels
 
                 NormalLayers.Clear();
                 SystemLayers.Clear();
-                foreach (LayerGroup<LayerRowViewModel> group in LayerGroups.Group(Layers, r => r.Id, r => r.Layer))
+                foreach (LayerGroup<LayerRowViewModel> group in LayerGroups.SortByName(LayerGroups.Group(Layers, r => r.Id, r => r.Layer)))
                 {
                     var tile = new LayerTileViewModel(group.Members, group.IsSystem, _colorPicker);
                     tile.PropertyChanged += OnTileChanged;
@@ -715,7 +715,7 @@ namespace TPArch.Module.Settings.ViewModels
                 return;
             }
 
-            IReadOnlyList<LayerGroup<LayerRowViewModel>> groups = LayerGroups.Group(Layers, r => r.Id, r => r.Layer);
+            IReadOnlyList<LayerGroup<LayerRowViewModel>> groups = LayerGroups.SortByName(LayerGroups.Group(Layers, r => r.Id, r => r.Layer));
             bool same = groups.Count == NormalLayers.Count + SystemLayers.Count
                 && groups.Where(g => !g.IsSystem).Concat(groups.Where(g => g.IsSystem)).Zip(AllTiles(), (g, t) => g.Members.SequenceEqual(t.Members)).All(x => x);
             if (same)
