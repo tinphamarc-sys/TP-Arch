@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Các tab khác — kiểu D</title>
+<style>
+.dark{--bg:#1b1d21;--rail:#17181b;--sf:#24272c;--sf2:#2c3036;--bd:#2f3338;--tx:#e4e6ea;--mu:#8b9099;--dim:#5d626b;--icn:#d3d6db;--ac:#f2603d;--acs:rgba(242,96,61,.14);--tipbg:#3a3f46;--tiptx:#f1f2f4;--in:#141518}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;font-size:13px;line-height:1.35}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px;align-items:start}
+.cap{margin:0 0 8px;font-weight:600}.cap small{font-weight:400;color:var(--muted-foreground,#8b9099);margin-left:6px}
+.note{color:var(--muted-foreground,#8b9099);font-size:12px;line-height:1.55;margin:0}
+.note b{color:var(--foreground,#ddd);font-weight:600}.note p{margin:0 0 8px}
+.pal{display:flex;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;overflow:hidden}
+.rail{width:38px;flex:none;background:var(--rail);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px;border-right:1px solid var(--bd)}
+.rail .r{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:5px;color:var(--mu)}
+.rail .r.on{color:var(--ac);background:var(--acs)}.rail .sep{width:18px;height:1px;background:var(--bd);margin:3px 0}
+.body{flex:1;min-width:0;padding:11px 10px 12px}
+.th{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:600;margin:0 0 4px}
+.th .acts{margin-left:auto;display:flex;gap:1px;align-items:center}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.th>svg{color:var(--ac)}
+.rd{display:flex;border-bottom:1px solid var(--bd);padding:5px 0}
+.rd:last-child{border-bottom:0}
+.rl{width:70px;flex:none;display:flex;align-items:flex-start;gap:4px;color:var(--mu);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding-top:8px;line-height:1.25;cursor:pointer;user-select:none}
+.rl:hover{color:var(--tx)}.rl .cv{order:-1;width:8px;flex:none;color:var(--dim);font-size:9px;transition:transform .12s}
+.rd.shut .cv{transform:rotate(-90deg)}
+.rd.shut .rt,.rd.shut .sec,.rd.shut .fl{display:none}
+.sum{display:none;color:var(--dim);font-size:11px;padding-top:7px}.rd.shut .sum{display:block}
+.rt{display:flex;flex-wrap:wrap;gap:1px;flex:1;min-width:0}
+.td{width:52px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 4px;border-radius:5px;font-size:10.5px;color:var(--mu);cursor:pointer;text-align:center;line-height:1.15}
+.td svg{color:var(--icn)}.td:hover{background:var(--sf2);color:var(--tx)}.td:hover svg{color:var(--ac)}
+.off{opacity:.35;pointer-events:none}
+.ib{position:relative;width:26px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:5px;color:var(--icn);cursor:pointer}
+.ib svg{width:16px;height:16px}.ib:hover{background:var(--sf2);color:var(--ac)}
+.ib.hot{color:var(--ac)}
+.tip{position:absolute;right:0;bottom:calc(100% + 5px);white-space:nowrap;background:var(--tipbg);color:var(--tiptx);font-size:11px;font-weight:400;letter-spacing:0;text-transform:none;padding:3px 7px;border-radius:4px;pointer-events:none;display:none;z-index:2}
+.ib:hover .tip{display:block}
+.rd.wide{flex-direction:column}.rd.wide .rl{width:auto;align-items:center;padding-top:6px}
+.rl .tools{margin-left:auto;display:flex;gap:1px}
+.rd.wide.shut .tools{display:none}
+.sec{margin-top:6px}
+.empty{border:1px dashed var(--bd);border-radius:5px;padding:11px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--mu);font-size:11.5px;text-align:center}
+.empty svg{color:var(--dim);width:22px;height:22px}
+.fl{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.f{display:flex;align-items:center;gap:6px}
+.f label{width:84px;flex:none;color:var(--mu);font-size:11.5px}
+.inp{flex:1;min-width:0;height:24px;border:1px solid var(--bd);background:var(--in);border-radius:4px;padding:0 7px;display:flex;align-items:center;font-size:12px;color:var(--tx)}
+.inp.ph{color:var(--dim)}.inp.num{justify-content:flex-end;flex:0 0 64px}.u{color:var(--dim);font-size:11px}
+.hint{display:flex;align-items:center;gap:7px;margin-top:10px;padding:7px 9px;border-radius:5px;background:var(--sf);color:var(--mu);font-size:11.5px}
+.hint svg{width:16px;height:16px;color:var(--mu)}.hint .x{margin-left:auto;color:var(--dim);cursor:pointer}
+.sel{height:24px;border:1px solid var(--bd);background:var(--in);border-radius:4px;padding:0 7px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:400;color:var(--tx)}
+.sel:after{content:"▾";color:var(--dim);font-size:9px}
+.search{display:flex;align-items:center;gap:6px;height:26px;border:1px solid var(--bd);background:var(--in);border-radius:4px;padding:0 7px;color:var(--dim);font-size:12px;margin:6px 0 2px}
+.search svg{width:15px;height:15px}
+.lays{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px;margin-top:6px}
+.ly{display:flex;align-items:center;gap:6px;height:24px;padding:0 5px;border-radius:4px;font-size:11.5px;white-space:nowrap;overflow:hidden;cursor:pointer}
+.ly:hover{background:var(--sf2)}.ly i{width:10px;height:10px;border-radius:2px;flex:none}
+.ly span{overflow:hidden;text-overflow:ellipsis}.ly em{margin-left:auto;font-style:normal;color:var(--dim);font-size:10.5px}
+.mats{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:6px}
+.mt{display:flex;align-items:center;gap:7px;height:30px;padding:0 5px;border-radius:4px;font-size:11.5px;cursor:pointer}.mt:hover{background:var(--sf2)}
+.mt b{font-weight:600;font-size:10.5px;color:var(--mu);margin-left:auto}
+.sw{width:22px;height:22px;border:1px solid var(--bd);border-radius:3px;flex:none;background-color:var(--in)}
+</style></head><body>
+<div class="grid" id="root"></div>
+<script>
+const I={Grid:"M7.5,5.5 V18 M14.5,5.5 V18 M5.5,8.5 H18 M5.5,14.5 H18 M9.2,3.8 A1.7,1.7 0 1 1 5.8,3.8 A1.7,1.7 0 1 1 9.2,3.8 Z M16.2,3.8 A1.7,1.7 0 1 1 12.8,3.8 A1.7,1.7 0 1 1 16.2,3.8 Z M5.5,8.5 A1.7,1.7 0 1 1 2.1,8.5 A1.7,1.7 0 1 1 5.5,8.5 Z M5.5,14.5 A1.7,1.7 0 1 1 2.1,14.5 A1.7,1.7 0 1 1 5.5,14.5 Z",
+Axis:"M12.5,4.5 A2.5,2.5 0 1 1 7.5,4.5 A2.5,2.5 0 1 1 12.5,4.5 Z M10,7 V10 M10,11.5 V12.2 M10,13.7 V16.7 M10,18.2 V18.5",
+ScanGrid:"M3.5,6.5 V3.5 H6.5 M13.5,3.5 H16.5 V6.5 M16.5,13.5 V16.5 H13.5 M6.5,16.5 H3.5 V13.5 M8.5,6.5 V13.5 M11.5,6.5 V13.5 M6.5,8.5 H13.5 M6.5,11.5 H13.5",
+Levels:"M2.5,6.5 H12.5 M2.5,11 H12.5 M2.5,15.5 H12.5 M14.5,4.5 H18.5 L16.5,7 Z M16.5,7 V15.5",
+LevelSingle:"M2.5,13 H17.5 M5.5,8.5 H10.5 L8,13 Z",
+Save:"M4.5,3.5 H13 L16.5,7 V15.5 A1,1 0 0 1 15.5,16.5 H4.5 A1,1 0 0 1 3.5,15.5 V4.5 A1,1 0 0 1 4.5,3.5 Z M7,3.5 V7.5 H12.5 V3.5 M6.5,16.5 V11.5 H13.5 V16.5",
+Reset:"M4.5,10 A5.5,5.5 0 1 0 6.2,6 M4.5,3.5 V6.8 H7.8",
+Import:"M10,3.5 V12.5 M6.5,9 L10,12.5 L13.5,9 M3.5,11.5 V16.5 H16.5 V11.5",
+Export:"M10,12.5 V3.5 M6.5,7 L10,3.5 L13.5,7 M3.5,11.5 V16.5 H16.5 V11.5",
+Delete:"M4,6 H16 M8,6 V4 H12 V6 M5.8,6 L6.8,17 H13.2 L14.2,6 M8.8,9 V14 M11.2,9 V14",
+Add:"M10,4 V16 M4,10 H16",
+Eyedropper:"M10.6,7.6 L14.4,11.4 M11.6,8.6 L5.8,14.4 L5.2,16.8 L7.6,16.2 L13.4,10.4 M12.4,7.6 L14.7,5.3 A1.7,1.7 0 0 1 17.1,7.7 L14.8,10",
+Stamp:"M10,3.5 V11 M7,8 L10,11 L13,8 M4,12.5 V15.5 A1,1 0 0 0 5,16.5 H15 A1,1 0 0 0 16,15.5 V12.5",
+Search:"M3.5,8.5 A5,5 0 1 0 13.5,8.5 A5,5 0 1 0 3.5,8.5 M12,12 L16.5,16.5",
+Table:"M3,4 H17 V16 H3 Z M3,8 H17 M3,12 H17 M8,4 V16",
+Print:"M5.5,8 V3.5 H14.5 V8 M5.5,13.5 H3.5 V8 H16.5 V13.5 H14.5 M5.5,11.5 H14.5 V16.5 H5.5 Z",
+Rename:"M4,16 L4.6,12.6 L12.6,4.6 L15.4,7.4 L7.4,15.4 Z M11.2,6 L14,8.8",
+TitleBlock:"M2.5,3.5 H17.5 V16.5 H2.5 Z M10.5,11.5 H17.5 M10.5,11.5 V16.5 M10.5,14 H17.5 M5,6 H9 M5,8.5 H8",
+Scope:"M3.5,6.5 V3.5 H6.5 M13.5,3.5 H16.5 V6.5 M16.5,13.5 V16.5 H13.5 M6.5,16.5 H3.5 V13.5 M7,7 H13 V13 H7 Z",
+Goto:"M3.5,4.5 H16.5 V15.5 H3.5 Z M7,10 H13 M10.5,7.5 L13,10 L10.5,12.5",
+Check:"M4,10.5 L8,14.5 L16,5.5",
+Folder:"M2.5,5 H8 L9.5,6.8 H17.5 V15.5 H2.5 Z",
+Reload:"M15.5,10 A5.5,5.5 0 1 1 13.9,6.1 M14,3 V6.5 H10.5",
+Info:"M17,10 A7,7 0 1 1 3,10 A7,7 0 1 1 17,10 Z M10,9 V14 M10,6.3 V6.6",
+Pen:"M4,16 L5,12 L13,4 L16,7 L8,15 Z M11.5,5.5 L14.5,8.5",
+Home:"M3.5,9 L10,3.5 L16.5,9 V16.5 H3.5 Z M8,16.5 V12 H12 V16.5",
+Hash:"M7.5,3 V17 M12.5,3 V17 M3,7.5 H17 M3,12.5 H17",
+Deploy:"M3.5,3.5 H9 V9 H3.5 Z M11,3.5 H16.5 V9 H11 Z M3.5,11 H9 V16.5 H3.5 Z M11,11 H16.5 V16.5 H11 Z",
+Swap:"M4,7 H16 M13,4 L16,7 L13,10 M16,13 H4 M7,10 L4,13 L7,16",
+Gear:"M13,10 A3,3 0 1 1 7,10 A3,3 0 1 1 13,10 Z M10,2.5 V4.5 M10,15.5 V17.5 M2.5,10 H4.5 M15.5,10 H17.5 M4.7,4.7 L6.1,6.1 M13.9,13.9 L15.3,15.3 M4.7,15.3 L6.1,13.9 M13.9,6.1 L15.3,4.7"};
+const ic=n=>`<svg class="i" viewBox="0 0 20 20"><path d="${I[n]}"/></svg>`;
+const ib=(t,n,c="")=>`<span class="ib ${c}">${ic(n)}<span class="tip">${t}</span></span>`;
+const tog=`onclick="if(!event.target.closest('.tools'))this.parentNode.classList.toggle('shut')"`;
+const grp=(g,xs,o={})=>`<div class="rd ${o.shut?"shut":""}"><div class="rl" ${tog}>${g}<span class="cv">▾</span></div><div class="rt">`+xs.map(x=>`<div class="td ${x[2]?"off":""}" title="${x[0]}">${ic(x[1])}${x[0]}</div>`).join("")+`</div><div class="sum">${xs.length} lệnh</div></div>`;
+const sec=(g,tools,inner,o={})=>`<div class="rd wide ${o.shut?"shut":""}"><div class="rl" ${tog}>${g}<span class="cv">▾</span><span class="tools">${tools.map(t=>ib(t[0],t[1])).join("")}</span></div><div class="sec">${inner}</div></div>`;
+const empty=(n,t)=>`<div class="empty">${ic(n)}${t}</div>`;
+const field=(l,v,ph)=>`<div class="f"><label>${l}</label><div class="inp ${ph?"ph":""}">${v}</div></div>`;
+const num=(l,v,u)=>`<div class="f"><label>${l}</label><div class="inp num">${v}</div><span class="u">${u}</span></div>`;
+const hint=t=>`<div class="hint">${ic("Info")}${t}<span class="x">✕</span></div>`;
+function pal(on,title,icon,acts,body){
+ const rail=[["Home","home"],["Hash","levels"],0,["Pen"],["Deploy"],["Table"],0,["Print","publish"],["Swap","partner"]].map(r=>r===0?`<div class="sep"></div>`:`<div class="r ${r[1]===on?"on":""}">${ic(r[0])}</div>`).join("");
+ return `<div class="pal dark"><div class="rail">${rail}<div style="flex:1"></div><div class="r ${on=="std"?"on":""}">${ic("Gear")}</div></div><div class="body"><div class="th">${ic(icon)}${title}<span class="acts">${acts}</span></div>${body}</div></div>`;
+}
+const duan=pal("home","Dự án","Home",ib("Gốc","Reset")+ib("Lưu vào bản vẽ","Save","hot"),
+ sec("Thông tin dự án",[],`<div class="fl">${field("Tên công trình","","")}${field("Mã dự án","Vd. KIMTON",1)}${field("Chủ đầu tư","")}${field("Địa điểm","")}${field("Ghi chú","Vd. cos ±0.000 = +12.350",1)}</div>`)+
+ sec("Khung tên",[],`<div class="fl">${field("Đơn vị TK","")}${field("Chủ trì","")}</div>`,{shut:1})+
+ sec("Template dự án",[["Lưu mẫu","Save"],["Nhập","Import"],["Xuất","Export"],["Xóa","Delete"]],empty("Folder","Chưa có — bấm Lưu mẫu để giữ thiết lập của bản vẽ này.")));
+const truc=pal("levels","Trục & Cos","Hash","",
+ grp("Lưới trục",[["Vẽ lưới","Grid"],["Trục đơn","Axis"],["Quét lưới","ScanGrid"]])+
+ sec("Lưới đã lưu",[],empty("Grid","Chưa có — bấm một trục, ★ Lưu trên mini panel."))+
+ grp("Cao độ",[["Vẽ cao độ","Levels"],["Cos đơn","LevelSingle"],["Quét cos","ScanGrid"]])+
+ sec("Cao độ đã lưu",[],empty("Levels","Chưa có — bấm một trục cos, ★ Lưu trên mini panel."),{shut:1})+
+ hint("Ghim một hệ để chức năng khác dùng chung."));
+const xb=pal("publish","Xuất bản","Print","",
+ grp("Bộ bản vẽ",[["Danh mục","Table"],["Đánh số","Rename"],["In / PDF","Print",1]])+
+ sec("Bản vẽ trên Model",[],empty("TitleBlock","Chưa có khung bản vẽ.<br>Đặt khung quanh mặt bằng, mặt cắt trên Model.")));
+const dt=pal("partner","Đối tác","Swap","",
+ grp("Nhận file",[["Quét file","Search"],["File này","Scope"],["Thay đổi","Goto"],["Nhận nuôi","Check"]])+
+ sec("Nhật ký áp thay đổi",[["Nạp lại","Reload"]],empty("Swap","Chưa áp thay đổi nào trong bản vẽ này.")));
+const L=[["A_Wall","#00ffff","0.35"],["A_Structure slab","#ff00ff","0.35"],["A_Door and Window","#3b6cff",""],["A_Grid","#7a7a7a",""],["A_Dim","#c0c0c0",""],["A_Hatch","#7a7a7a",""],["A_Hidden Line","#7a7a7a",""],["A_Seen","#e8e8e8",""],["A_Border","#d98a3a",""],["A_Furniture","#7a7a7a",""]];
+const hatch=(k)=>({TG:"repeating-linear-gradient(45deg,#8b9099 0 1px,transparent 1px 5px)",BTCT:"repeating-linear-gradient(45deg,#8b9099 0 1px,transparent 1px 7px),radial-gradient(#8b9099 1px,transparent 1.2px) 0 0/6px 6px",DA:"repeating-linear-gradient(135deg,#8b9099 0 1px,transparent 1px 4px)",BTL:"radial-gradient(#8b9099 1px,transparent 1.3px) 0 0/5px 5px"}[k]);
+const M=[["Tường gạch","TG"],["Bê tông cốt thép","BTCT"],["BT lót","BTL"],["Đá","DA"]];
+const tc=pal("std","Tiêu chuẩn","Gear",`<span class="sel">Bộ chuẩn</span>`+ib("Lưu","Save")+ib("Áp chuẩn vào bản vẽ","Stamp"),
+ `<div class="search">${ic("Search")}Lọc layer, vật liệu…</div>`+
+ sec("Layer",[["Hút layer từ đối tượng","Eyedropper"],["Thêm layer","Add"]],`<div class="lays">${L.map(l=>`<div class="ly"><i style="background:${l[1]}"></i><span>${l[0]}</span><em>${l[2]}</em></div>`).join("")}</div>`)+
+ sec("Layer hệ thống",[],"",{shut:1})+
+ sec("Vật liệu",[["Hút vật liệu từ hatch","Eyedropper"],["Thêm vật liệu","Add"]],`<div class="mats">${M.map(m=>`<div class="mt"><span class="sw" style="background:${hatch(m[1])}"></span>${m[0]}<b>${m[1]}</b></div>`).join("")}</div>`)+
+ sec("Tỷ lệ & chữ",[],`<div class="fl">${num("Tỷ lệ chính","1 : 100","")}${num("Chữ thường","2,5","mm")}${num("Chữ dim","2,5","mm")}</div>`,{shut:1})+
+ sec("Đặt tên",[],"",{shut:1}));
+document.getElementById("root").innerHTML=
+ `<div><p class="cap">Dự án<small>(Khung tên đang thu)</small></p>${duan}</div>`+
+ `<div><p class="cap">Trục & Cos</p>${truc}</div>`+
+ `<div><p class="cap">Xuất bản</p>${xb}</div>`+
+ `<div><p class="cap">Đối tác</p>${dt}</div>`+
+ `<div><p class="cap">⚙ Tiêu chuẩn<small>(rút gọn)</small></p>${tc}</div>`+
+ `<div class="note"><p><b>Cùng một "ngôn ngữ" cho mọi tab:</b></p>
+ <p>• <b>Nút lệnh</b> (Vẽ lưới, Quét file, Danh mục…) xếp thành hàng như tab Vẽ, tên nhóm ở cột trái.</p>
+ <p>• <b>Khối có danh sách / ô nhập</b> (Thông tin dự án, Lưới đã lưu, Layer…): tên khối một dòng riêng, icon thao tác nhỏ ở bên phải dòng tên (Lưu mẫu, Nhập, Xuất, Hút, Thêm), không còn hàng nút to bên dưới.</p>
+ <p>• <b>Thu / mở ▾</b> ở mọi nhóm và khối, tool nhớ trạng thái.</p>
+ <p>• <b>Thao tác chính của tab</b> (Lưu, Gốc, Áp chuẩn) ở góc phải cạnh tên tab, như hiện nay.</p>
+ <p>• Trống thì hiện khung nét đứt + một câu hướng dẫn (dùng đúng câu đang có trong tool).</p>
+ <p>Tab ⚙ Tiêu chuẩn mình vẽ rút gọn. Ô layer / vật liệu thật vẫn giữ chức năng bấm sửa như bây giờ, chỉ đổi cách xếp.</p></div>`;
+</script></body></html>

@@ -86,6 +86,10 @@ namespace TPArch.Module.Settings.Commands
                 string text = $"Đã đưa {done} đối tượng vào layer {layer.Layer}" + FactorNote(layer) + (skipped > 0 ? $" — bỏ qua {skipped} (layer khóa)" : string.Empty);
                 ed.WriteMessage("\nTP-Arch: " + text + ".");
                 Toasts.Success(text);
+                if (done > 0)
+                {
+                    StandardsPick.RaiseLayerAssigned(layer.Layer); // ô layer trên tab sáng xanh thoáng qua (kiểu D 18/12)
+                }
             }
             catch (System.Exception ex)
             {
@@ -448,6 +452,7 @@ namespace TPArch.Module.Settings.Commands
                 string text = $"Đã đổi {done} hatch sang {material.Name}" + (skipped > 0 ? $" — bỏ qua {skipped} đối tượng không phải hatch / layer khóa" : string.Empty);
                 ed.WriteMessage("\nTP-Arch: " + text + ".");
                 Toasts.Success(text);
+                StandardsPick.RaiseMaterialAssigned(material.Id); // ô vật liệu trên tab sáng xanh thoáng qua (kiểu D 18/12)
             }
             catch (System.Exception ex)
             {

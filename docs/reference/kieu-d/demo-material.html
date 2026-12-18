@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Ô vật liệu — có tên hatch</title>
+<style>
+.dark{--bg:#1b1d21;--sf:#24272c;--sf2:#2c3036;--bd:#2f3338;--tx:#e4e6ea;--mu:#8b9099;--dim:#6a7079;--icn:#d3d6db;--ac:#f2603d;--acs:rgba(242,96,61,.16);--good:#5cb87a;--goods:rgba(92,184,122,.14);--warn:#e0a63a;--in:#141518;--hk:#9a9ea6}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;font-size:13px;line-height:1.35}
+.sc{display:grid;grid-template-columns:350px 1fr;gap:18px;align-items:start;margin-bottom:20px}
+.cap{margin:0 0 6px;font-weight:600}.cap span{color:#f2603d;margin-right:6px}
+.note{color:var(--muted-foreground,#8b9099);font-size:12px;line-height:1.55;padding-top:22px}
+.note b{color:var(--foreground,#ddd);font-weight:600}.note p{margin:0 0 7px}
+.pal{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:10px}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hd{display:flex;align-items:center;gap:6px;color:var(--mu);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.hd .cv{color:#5d626b;font-size:9px}
+.hd .ctx{text-transform:none;letter-spacing:0;font-weight:400;font-size:11px;color:var(--ac);display:flex;align-items:center;gap:4px}
+.hd .ctx:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ac)}
+.hd .tools{margin-left:auto;display:flex;gap:2px;color:var(--icn)}
+.hd .tools span{width:24px;height:22px;display:flex;align-items:center;justify-content:center}
+.mats{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.m{position:relative;display:flex;align-items:center;gap:7px;height:38px;padding:0 6px 0 4px;border-radius:5px;border:1px solid transparent;cursor:pointer;min-width:0}
+.m:hover{background:var(--sf2)}
+.sw{width:34px;height:26px;border:1px solid var(--bd);border-radius:3px;flex:none;background-color:var(--in)}
+.tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.l1{display:flex;align-items:center;gap:4px;font-size:11.5px;white-space:nowrap;min-width:0}
+.l1 .nm{overflow:hidden;text-overflow:ellipsis}
+.l1 b{margin-left:auto;font-size:10px;font-weight:600;color:var(--mu);flex:none}
+.l2{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
+.l2.none{font-style:italic}
+.m.miss .sw{border-color:var(--warn)}.m.miss .l2{color:var(--warn)}
+.cnt{min-width:16px;height:15px;padding:0 4px;border-radius:8px;background:var(--ac);color:#fff;font-size:9.5px;font-weight:600;line-height:15px;text-align:center;flex:none}
+.m.sel{border-color:var(--ac)}
+.m.done{border-color:var(--good);background:var(--goods)}
+.toast{margin-top:9px;display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:5px;background:var(--goods);font-size:11.5px}
+.toast svg{color:var(--good)}.toast em{font-style:normal;color:var(--mu);margin-left:auto;font-size:10.5px}
+.legend{display:flex;flex-direction:column;gap:6px}
+.lg{display:flex;align-items:center;gap:10px}.lg .m{width:165px;flex:none;pointer-events:none}
+.lg .note{padding:0}
+</style></head><body>
+<div id="root"></div>
+<script>
+const P={Eye:"M10.6,7.6 L14.4,11.4 M11.6,8.6 L5.8,14.4 L5.2,16.8 L7.6,16.2 L13.4,10.4 M12.4,7.6 L14.7,5.3 A1.7,1.7 0 0 1 17.1,7.7 L14.8,10",Add:"M10,4 V16 M4,10 H16",Check:"M4,10.5 L8,14.5 L16,5.5"};
+const ic=n=>`<svg class="i" viewBox="0 0 20 20"><path d="${P[n]}"/></svg>`;
+const k="var(--hk)";
+const H={
+ ANSI31:`repeating-linear-gradient(45deg,${k} 0 1px,transparent 1px 5px)`,
+ ANSI38:`repeating-linear-gradient(45deg,${k} 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,${k} 0 1px,transparent 1px 10px)`,
+ "BT-01":`radial-gradient(${k} .9px,transparent 1.2px) 1px 1px/6px 6px,repeating-linear-gradient(45deg,${k} 0 1px,transparent 1px 8px)`,
+ GOST_GLASS:`repeating-linear-gradient(45deg,${k} 0 1px,transparent 1px 3px,transparent 3px 9px)`,
+ GRAVEL:`radial-gradient(circle at 30% 40%,${k} 1.4px,transparent 1.8px) 0 0/8px 7px,radial-gradient(circle,${k} 1px,transparent 1.4px) 4px 3px/7px 8px`,
+ CROSS:`linear-gradient(${k} 0 0) 3px 1px/1px 4px no-repeat,linear-gradient(${k} 0 0) 1px 3px/5px 1px no-repeat`,
+ HOUND:`repeating-linear-gradient(0deg,${k} 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,transparent 0 3px,var(--in) 3px 6px)`,
+ DOTS:`radial-gradient(${k} .9px,transparent 1.2px) 0 0/4px 4px`,
+ WOOD7:`repeating-radial-gradient(ellipse at 0 50%,transparent 0 3px,${k} 3px 4px)`,
+ ANSI37:`repeating-linear-gradient(45deg,${k} 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,${k} 0 1px,transparent 1px 5px)`,
+ ANSI33:`repeating-linear-gradient(45deg,${k} 0 1px,transparent 1px 4px,${k} 4px 4.6px,transparent 4.6px 8px)`,
+ "AR-SAND":`radial-gradient(${k} .6px,transparent .9px) 0 0/3px 3px,radial-gradient(${k} .6px,transparent .9px) 1.5px 1.5px/5px 4px`,
+};
+H.CROSS=`radial-gradient(${k} 0 0) 0 0/0 0`; // vẽ bằng svg bên dưới
+const swatch=h=>h=="CROSS"?`<svg class="sw" viewBox="0 0 34 26" style="padding:0"><g stroke="#9a9ea6" stroke-width="1">${[...Array(12)].map((_,i)=>{const x=4+(i%4)*8,y=5+Math.floor(i/4)*8;return `<path d="M${x-2},${y}H${x+2}M${x},${y-2}V${y+2}"/>`}).join("")}</g></svg>`:`<span class="sw" style="background:${h?H[h]:"var(--in)"}"></span>`;
+// tên, mã, hatch
+const M=[["Tường gạch","TG","ANSI31"],["Tường chịu lửa","TCL","ANSI38"],["Tấm tường / panel","TT",""],["Bê tông cốt thép","BTCT","BT-01"],["BT lót (gạch vỡ, đá)","BTL","GOST_GLASS"],["Đá","DA","GRAVEL"],["Thảm cỏ, cây xanh","CX","CROSS"],["Đất tự nhiên (san nền)","DAT","HOUND"],["Lớp tôn nền","TN","DOTS"],["Gỗ","GO","WOOD7"],["Tôn sóng","TS","ANSI33"],["Vữa xi măng","VXM","AR-SAND"],["Gạch lát / ốp","G","ANSI37"]];
+function tile(m,st={}){
+ const c=[st.sel?"sel":"",st.done?"done":"",st.miss?"miss":""].join(" ");
+ const l2=!m[2]?`<span class="l2 none">Không hatch</span>`:st.miss?`<span class="l2">${m[2]} · chưa cài</span>`:`<span class="l2">${m[2]}</span>`;
+ return `<div class="m ${c}" title="${m[0]} · ${m[2]||"không hatch"}">${swatch(m[2])}<div class="tx"><div class="l1"><span class="nm">${m[0]}</span>${st.sel?`<span class="cnt">${st.sel}</span>`:""}<b>${m[1]}</b></div>${l2}</div></div>`}
+function pal(st,ctx,toast){return `<div class="pal dark"><div class="hd"><span class="cv">▾</span>Vật liệu${ctx?`<span class="ctx">${ctx}</span>`:""}<span class="tools"><span>${ic("Eye")}</span><span>${ic("Add")}</span></span></div><div class="mats">${M.map(m=>tile(m,st[m[1]]||{})).join("")}</div>${toast?`<div class="toast">${ic("Check")}${toast}</div>`:""}</div>`}
+const legend=`<div class="pal dark legend">
+ <div class="lg">${tile(M[0])}<span class="note">Bình thường: tên + mã, dưới là <b>tên mẫu hatch</b> chữ mờ</span></div>
+ <div class="lg">${tile(M[2])}<span class="note">Vật liệu không có hatch</span></div>
+ <div class="lg">${tile(M[3],{miss:1})}<span class="note">Mẫu hatch <b>chưa cài</b> trên máy (vàng, như hiện nay)</span></div>
+ <div class="lg">${tile(M[0],{sel:3})}<span class="note"><b>Có hatch đang chọn</b> dùng vật liệu này</span></div>
+ <div class="lg">${tile(M[0],{done:1})}<span class="note"><b>Vừa gán</b> — xanh, mờ dần</span></div></div>`;
+const S=[
+ ["1","Không chọn gì",pal({}),`<p>Dòng chữ mờ thứ hai là <b>tên mẫu hatch</b> (ANSI31, BT-01, GRAVEL…), giống cách AutoCAD gọi tên, nên người quen CAD nhận ra ngay. Tên dài quá thì cắt "…"; rê chuột hiện đủ.</p><p>Bấm ô = vẽ hatch bằng vật liệu đó (như hiện nay).</p>`],
+ ["2","Đang chọn 4 hatch (3 Tường gạch, 1 BTCT)",pal({TG:{sel:3},BTCT:{sel:1}},"Đang chọn 4 · bấm ô để gán"),`<p>Cùng cách đánh dấu như ô layer: <b>viền cam + số</b> = có bao nhiêu hatch đang chọn dùng vật liệu này.</p><p>Dòng tên khối báo bấm ô lúc này là <b>gán</b>, không phải vẽ hatch mới.</p>`],
+ ["3","Vừa bấm ô Bê tông cốt thép",pal({BTCT:{done:1,sel:4}},"Đang chọn 4 · bấm ô để gán","Gán 4 hatch → Bê tông cốt thép<em>Ctrl+Z để lùi</em>"),`<p>Cả 4 hatch thành BTCT: ô BTCT <b>xanh</b> một chút rồi về viền cam + số 4; ô Tường gạch hết số.</p><p>Thông báo ngay dưới ô vật liệu.</p>`],
+];
+document.getElementById("root").innerHTML=`<div class="sc"><div><p class="cap">Chú giải ô vật liệu</p>${legend}</div><div class="note"><p>Ô vật liệu cao thêm một chút (38 px) để có <b>dòng thứ hai</b> cho tên hatch. Hình hatch bên trái vẫn vẽ theo màu (ByLayer → màu layer, màu riêng → màu đó — như PR #132).</p><p>Hình hatch ở demo là vẽ phỏng bằng trình duyệt; trong tool vẫn là hình mẫu thật của AutoCAD.</p></div></div>`+
+ S.map(s=>`<div class="sc"><div><p class="cap"><span>${s[0]}</span>${s[1]}</p>${s[2]}</div><div class="note">${s[3]}</div></div>`).join("");
+</script></body></html>

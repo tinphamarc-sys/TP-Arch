@@ -153,7 +153,28 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
 - Để sau: ô phím dưới icon trên mini panel (E3 — dòng phím ở đáy panel đã có), bảng dữ liệu sắp xếp / lọc (H), xem trước trong ⚙ Tiêu chuẩn (G3), gộp `ShellIcons` vào XAML,
   tách Dark.xaml thành nhiều file (giữ một file — thứ tự StaticResource), đổi dần `Tpa.Button.Accent` cũ sang Primary / Button.
 
-## 9. Nút lệnh trên tab — giao diện kiểu C (người dùng duyệt 15/12, ADR-0028)
+## 9. Nút lệnh trên tab — giao diện kiểu D (người dùng duyệt 18/12 qua demo; thay kiểu C bên dưới khi khác)
+
+**Kiểu D (18/12 — người dùng xem 4 demo A / B / C / D, chọn D, phần Sửa theo A; "làm hết toàn bộ 1 lần")**:
+- **Nhóm nút** (`Expander Style="Tpa.Section.Row"`; tab ghép: `CommandBar` dựng): tên nhóm ở **cột trái 70 px** (▾ bên trái, CHỮ HOA mờ 10 px `Tpa.GroupCaption`, dài thì
+  xuống dòng), nút xếp ngang bên phải (`WrapPanel`); vạch mảnh `Tpa.SurfaceAlt` dưới mỗi nhóm. Bấm tên = thu / mở, nhớ trên máy (người dùng 18/12: **giữ** ▾ thu / mở).
+- **Nút lệnh** (`Tpa.CommandTile` / XAML `Tpa.TabTile` + `Tpa.TileChip` (icon, Dock Top) + `Tpa.TileIcon` + `Tpa.TileText`): ô 54 px KHÔNG nền, KHÔNG viền; icon 20 px TRÊN, chữ
+  10,5 px mờ DƯỚI (căn giữa, dài "…"). **Icon màu trung tính** — không màu nhóm, KHÔNG nút nào nổi bật sẵn (người dùng 18/12 hỏi "hàng nút đầu tại sao lại màu cam" → bỏ).
+  CAM chỉ khi: rê chuột (nền `Tpa.SurfaceAlt` + icon cam + chữ sáng) hoặc lệnh của nút đang chạy / Tag = true (nền `Tpa.Tone.Accent.Soft` + icon cam). Tắt: mờ 35 %.
+- **Hàng Sửa**: nút CHỈ icon 32 × 30 (`Tpa.CommandTile.Icon`), tên + gõ tắt ở chú thích rê chuột; mặc định **mở** (khóa nhớ mới `palette.group.draw.edit.d.open`).
+- **Khối danh sách / ô nhập** (`Tpa.Section`; khối module góp của tab ghép): tên khối một dòng riêng "▾ TÊN KHỐI" (mờ 10 px) + icon thao tác bên phải (`c:SectionTools.Content`),
+  nội dung bên dưới, vạch mảnh dưới khối. Chữ tên nhóm / khối MỜ (thay `Tpa.Text` của kiểu C lượt 6 — theo demo người dùng duyệt 18/12); mini panel / bảng giữa màn hình dùng
+  `Tpa.Section` cũng đổi theo.
+- **Áp cho mọi tab**: Vẽ · Triển khai · Thống kê (bảng Core `CommandPlacements`), Dự án (Template dự án = nhóm nút), Trục & Cos (Lưới trục / Cao độ = nhóm nút; Lưới đã lưu /
+  Cao độ đã lưu = khối; gợi ý ghim xuống cuối), Xuất bản (Bộ bản vẽ = nhóm nút), Đối tác (Nhận file = nhóm nút; Nhật ký = khối, Nạp lại = icon cạnh tên khối), ⚙ Tiêu chuẩn.
+- **⚙ Tiêu chuẩn — ô layer**: 3 cột, cao 32, KHÔNG nền / viền; hai tầng (tên trên, nét mẫu đúng màu + kiểu nét dưới); chữ D / H mờ. Ô layer hiện hành = nền cam nhạt +
+  vạch cam 2 px bên trái + chữ đậm. **Ô vật liệu**: 2 cột, cao 38: hình hatch · tên (trên) + **tên mẫu hatch chữ mờ** (dưới; "Không hatch"; thiếu mẫu → vàng "· chưa cài");
+  KHÔNG hiện mã vật liệu (người dùng 18/12: "không cần hiển thị mã" — mã vẫn sửa ở chuột phải).
+- **Vừa gán** (bấm ô khi đang chọn đối tượng, lệnh gán có đổi ≥ 1 đối tượng): ô sáng nền + viền xanh `Tpa.Good` rồi mờ dần ~1,5 s (`StandardsPick.LayerAssigned` /
+  `MaterialAssigned` → `Blink()`); thông báo nhỏ như cũ. KHÔNG hiện số / viền theo vùng chọn (người dùng 18/12: "không cần hiện thông số đối tượng đang được chọn").
+- Demo đã duyệt: `docs/reference/kieu-d/` (trang HTML mở bằng trình duyệt: `index.html` bốn kiểu A–D, `demo-tabs.html` mọi tab, `demo-layer.html` / `demo-material.html` ô layer · vật liệu).
+
+**Kiểu C (15/12, ADR-0028) — lịch sử, chỗ khác với kiểu D ở trên thì theo kiểu D:**
 
 - **Nút lệnh**: chữ nhật bo 8, cao 36, **3 cột** (`c:TileGrid` — tự còn 2 cột khi palette hẹp < ~360 px để chữ không bị cắt; lề -2,5); trái = ô icon 24 × 22 bo 5 tô nhạt màu nhóm, icon 17 px màu nhóm; phải = chữ ngắn ≤ 2 chữ, đậm 11,5,
   màu chữ thường; chữ trong DockPanel (không StackPanel ngang) → dài thì "…". Icon thẳng cột (căn trái, không căn giữa cụm). Nút **đầu nhóm** nền + viền nhạt màu nhóm. Rê chuột → viền màu nhóm. Nút tắt mờ 40 %; có việc chờ (Tag = true)

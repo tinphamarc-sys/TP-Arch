@@ -52,7 +52,7 @@
         </TextBlock.Style>
       </TextBlock>
 
-      <!-- Kiểu C (15/12): nhóm = tên chữ hoa màu nhấn + vạch + ▾ (Tpa.Section); ô = nhãn trái 88 px + ô nhập -->
+      <!-- Kiểu D (18/12): khối ô nhập = Tpa.Section (tên khối một dòng, ▾ bên trái); nhóm nút = Tpa.Section.Row; ô = nhãn trái 88 px + ô nhập -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Thông tin dự án" b:ExpanderMemory.Key="project.info" IsExpanded="True">
         <Grid>
           <Grid.ColumnDefinitions>
@@ -113,9 +113,9 @@
         </Grid>
       </Expander>
 
-      <Expander Style="{StaticResource Tpa.Section}" Header="Template dự án" b:ExpanderMemory.Key="project.templates" IsExpanded="True"
+      <Expander Style="{StaticResource Tpa.Section.Row}" Header="Template dự án" b:ExpanderMemory.Key="project.templates" IsExpanded="True"
                 ToolTip="Layer, vật liệu, chữ, ký hiệu, kiểu, mẫu triển khai, khung tên — dùng lại cho dự án khác">
-        <c:TileGrid Margin="-2.5,0,-2.5,0" DataContext="{Binding Templates}">
+        <WrapPanel DataContext="{Binding Templates}">
           <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding SaveCommand}" c:TileLight.Command="TPA_TEMPLATE_SAVE" Focusable="False" ToolTip="Lưu thành template">
             <DockPanel>
               <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Save}" /></Border>
@@ -142,7 +142,7 @@
               <TextBlock Text="Xóa" Style="{StaticResource Tpa.TileText}" />
             </DockPanel>
           </Button>
-        </c:TileGrid>
+        </WrapPanel>
       </Expander>
 
       <Expander Style="{StaticResource Tpa.Section}" Header="Template đã lưu" b:ExpanderMemory.Key="project.templates.saved" IsExpanded="True">

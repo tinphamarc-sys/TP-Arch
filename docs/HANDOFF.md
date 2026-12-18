@@ -3,7 +3,16 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (18/12, lượt 2): ĐỘ GIÃN NÉT THEO Ô CHO NÉT NGƯỜI DÙNG** (nhánh `claude/gian-net-theo-o`, nền main 718dfab; spec `settings/system-layers.md` mục "Độ giãn nét —
+**Mới nhất (18/12, lượt 3): GIAO DIỆN KIỂU D CHO MỌI TAB** (nhánh `claude/giao-dien-kieu-d`, nền main 46bf350 = 0.5.3; spec `ui/design-system.md` mục 9, demo đã duyệt
+`docs/reference/kieu-d/`). Người dùng xem 4 demo A–D: chọn D (tên nhóm cột trái, nút icon trên / chữ dưới xếp ngang), hàng Sửa theo A (chỉ icon, chú thích "Tên · gõ tắt"), icon
+trung tính — cam chỉ khi rê chuột / lệnh đang chạy, giữ ▾ thu mở, áp cho mọi tab; ô layer: "đang vẽ" nền cam nhạt + vạch cam, "vừa gán" sáng xanh rồi mờ; ô vật liệu chữ mờ tên
+mẫu hatch, KHÔNG hiện mã / số đối tượng đang chọn; "làm hết toàn bộ 1 lần". Làm: Dark.xaml `Tpa.Section` / `Tpa.Section.Row` / `Tpa.GroupToggle`, `Tpa.CommandTile` mới; `CommandBar`
+dựng hàng D (Sửa = `Compact`, khóa nhớ mới `palette.group.draw.edit.d.open` để Sửa mở lần đầu); tab Trục & Cos / Dự án / Xuất bản / Đối tác chuyển sang Section.Row; ⚙ ô layer 3 cột +
+`Motion.FlashWhen` (tắt theo Windows) + sự kiện `StandardsPick.LayerAssigned` / `MaterialAssigned`. Test 2571, build 2021 + 2025, ảnh dựng ngoài AutoCAD đã soát (tab Vẽ, Thống kê,
+Triển khai, ⚙). **CHƯA thử trong AutoCAD**: F 1908–1917. Lưu ý: tên nhóm giờ chữ MỜ (thay chữ trắng 15/12 lượt 6), `Tpa.Section` đổi nên mini panel Thiết lập bộ / bảng Ô cửa /
+trang Home cũng đổi tiêu đề khối theo (F 1917).
+
+**(18/12, lượt 2): ĐỘ GIÃN NÉT THEO Ô CHO NÉT NGƯỜI DÙNG** (nhánh `claude/gian-net-theo-o`, nền main 718dfab; spec `settings/system-layers.md` mục "Độ giãn nét —
 theo ô"). Người dùng (ảnh ô A_Hidden Line ×5 mà Properties Linetype scale 1): "đồng bộ thông số trên nút đúng với thực tế"; hỏi 1 câu → "chọn vào nét, hoặc chọn nút layer đó vẽ
 mới thì thông số phải theo nút". Làm: `TPA_LAYER_ASSIGN` đặt Linetype scale nét người dùng = hệ số ô (nét tool giữ phần tự tính; hai layer đều ×1 → giữ); CELTSCALE theo ô của
 layer hiện hành (Core `LinetypeFollow.Next`, module `Services/LinetypeFollower.Sync` trong sự kiện CLAYER + `TPA_LAYER_CURRENT`), trả về số người dùng khi sang layer ×1; gõ số mới

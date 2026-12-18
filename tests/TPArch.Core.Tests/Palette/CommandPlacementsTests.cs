@@ -51,9 +51,9 @@ namespace TPArch.Core.Tests.Palette
             }
         }
 
-        /// <summary>Kiểu C (người dùng duyệt 15/12): hàng Sửa xuống CUỐI tab Vẽ, nút nhỏ, mặc định đóng; mỗi nhóm Vẽ một màu.</summary>
+        /// <summary>Kiểu D (người dùng duyệt 18/12): hàng Sửa xuống CUỐI tab Vẽ, nút chỉ icon, mặc định mở (vẫn thu được).</summary>
         [Fact]
-        public void Draw_Tab_Ends_With_Collapsed_Compact_Edit_Row()
+        public void Draw_Tab_Ends_With_Open_Compact_Edit_Row()
         {
             var groups = CommandPlacements.GroupsOf(CommandPlacements.DrawTab);
 
@@ -61,7 +61,7 @@ namespace TPArch.Core.Tests.Palette
             CommandGroup edit = groups[groups.Count - 1];
             Assert.Equal("draw.edit", edit.Id);
             Assert.True(edit.Collapsible);
-            Assert.False(edit.StartOpen);
+            Assert.True(edit.StartOpen);
             Assert.True(edit.Compact);
             Assert.Contains(CommandPlacements.ButtonsOf("draw.edit"), b => b.Command == "TPA_WALL_FILLET");
             Assert.Equal(groups.Count, groups.Select(g => g.Tone).Distinct().Count());

@@ -38,6 +38,7 @@ namespace TPArch.Module.Settings.ViewModels
         private readonly double _hatchScale;
         private string _name;
         private string _code;
+        private bool _flash;
         private string _hatch;
         private double _hatchSpacing;
         private bool _hatchMissing;
@@ -164,12 +165,25 @@ namespace TPArch.Module.Settings.ViewModels
         /// <summary>Có màu riêng (khác ByLayer) → chấm màu trên ô vật liệu.</summary>
         public bool HasOwnColor => _color != MaterialColors.ByLayer;
 
+        /// <summary>Vừa đổi hatch sang vật liệu này → ô sáng xanh rồi mờ dần (kiểu D 18/12; XAML chạy hiệu ứng khi chuyển false → true).</summary>
+        public bool Flash { get => _flash; private set => SetProperty(ref _flash, value); }
+
+        /// <summary>Ô vật liệu dùng chung kiểu ô với layer (LayerCard) — vật liệu không có "hiện hành", luôn false (tránh lỗi binding).</summary>
+        public bool IsCurrent => false;
+
+        /// <summary>Cho ô sáng xanh thoáng qua (gọi lại được nhiều lần).</summary>
+        public void Blink()
+        {
+            Flash = false;
+            Flash = true;
+        }
+
         /// <summary>Chú thích rê chuột ô vật liệu (spec material-tiles): tên, mẫu, layer, cách bấm.</summary>
         public string Tip => Name + "\n" + (string.IsNullOrEmpty(_hatch) ? "Chưa có mẫu hatch" : "Mẫu " + _hatch) + " · layer " + _layerText + " · màu " + MaterialColors.Label(_color)
             + "\nBấm: vẽ hatch · đang chọn hatch thì đổi sang vật liệu này\nChuột phải: sửa, mẫu, layer, màu";
 
         /// <summary>Dòng chữ mờ thứ hai của ô: mẫu hatch (+ layer riêng nếu có).</summary>
-        public string SubText => (string.IsNullOrEmpty(_hatch) ? "(không)" : _hatchMissing ? _hatch + " — chưa có mẫu" : _hatch)
+        public string SubText => (string.IsNullOrEmpty(_hatch) ? "Không hatch" : _hatchMissing ? _hatch + " · chưa cài" : _hatch)
             + (string.IsNullOrEmpty(_layerId) ? string.Empty : " · " + _layerText);
 
         /// <summary>Id dòng layer riêng (rỗng = theo layer hatch HPLAYER của bộ chuẩn) — chọn ở chuột phải › Layer.</summary>

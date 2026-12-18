@@ -40,20 +40,17 @@
   -->
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12,4,12,12">
-      <!-- Gợi ý lần đầu (kiểu C 15/12): ghim một hệ = mẫu mặc định của Vẽ lưới / Vẽ cao độ -->
-      <c:HintBar HintId="levels.pin" Text="Ghim một hệ để chức năng khác dùng chung." />
 
       <!-- 1. Lưới trục -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="Lưới trục" b:ExpanderMemory.Key="levels.grid" IsExpanded="True">
-        <StackPanel>
-          <c:TileGrid Margin="-2.5,0,-2.5,0">
+      <Expander Style="{StaticResource Tpa.Section.Row}" Header="Lưới trục" b:ExpanderMemory.Key="levels.grid" IsExpanded="True">
+        <WrapPanel>
             <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding GridQuickCommand}" c:TileLight.Command="TPA_GRID_QUICK" Focusable="False" ToolTip="Lưới theo khoảng trục">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Grid}" /></Border>
                 <TextBlock Text="Vẽ lưới" Style="{StaticResource Tpa.TileText}" />
               </DockPanel>
             </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding GridSingleCommand}" c:TileLight.Command="TPA_GRID_SINGLE" Focusable="False" ToolTip="Một trục / cos tự do">
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding GridSingleCommand}" c:TileLight.Command="TPA_GRID_SINGLE" Focusable="False" ToolTip="Một trục tự do">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Axis}" /></Border>
                 <TextBlock Text="Trục đơn" Style="{StaticResource Tpa.TileText}" />
@@ -65,9 +62,11 @@
                 <TextBlock Text="Quét lưới" Style="{StaticResource Tpa.TileText}" />
               </DockPanel>
             </Button>
-          </c:TileGrid>
+          </WrapPanel>
+      </Expander>
 
-          <TextBlock Text="Lưới đã lưu" Style="{StaticResource Tpa.Text.Muted}" Margin="2,12,0,6" />
+      <Expander Style="{StaticResource Tpa.Section}" Header="Lưới đã lưu" b:ExpanderMemory.Key="levels.gridlib" IsExpanded="True">
+        <StackPanel>
           <TextBlock Text="Chưa có — bấm một trục, ★ Lưu trên mini panel." Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,0,2,0"
                      Visibility="{Binding GridLibrary.IsEmpty, Converter={StaticResource BoolToVisibility}}" />
           <ItemsControl ItemsSource="{Binding GridLibrary.Cards}" Focusable="False">
@@ -115,17 +114,15 @@
       </Expander>
 
       <!-- 2. Cao độ -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="Cao độ" b:ExpanderMemory.Key="levels.levels" IsExpanded="True">
-        <StackPanel>
-          <!-- 13/12: cùng bố trí với Lưới trục — [Vẽ cao độ] (chính) · [Cos đơn] · [Quét cao độ] -->
-          <c:TileGrid Margin="-2.5,0,-2.5,0">
+      <Expander Style="{StaticResource Tpa.Section.Row}" Header="Cao độ" b:ExpanderMemory.Key="levels.levels" IsExpanded="True">
+        <WrapPanel>
             <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding LevelAxisCommand}" c:TileLight.Command="TPA_LEVEL_AXIS" Focusable="False" ToolTip="Cao độ theo cao tầng">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Levels}" /></Border>
                 <TextBlock Text="Vẽ cao độ" Style="{StaticResource Tpa.TileText}" />
               </DockPanel>
             </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding LevelSingleCommand}" c:TileLight.Command="TPA_LEVEL_SINGLE" Focusable="False" ToolTip="Một trục / cos tự do">
+            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding LevelSingleCommand}" c:TileLight.Command="TPA_LEVEL_SINGLE" Focusable="False" ToolTip="Một cos tự do">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.LevelSingle}" /></Border>
                 <TextBlock Text="Cos đơn" Style="{StaticResource Tpa.TileText}" />
@@ -137,9 +134,11 @@
                 <TextBlock Text="Quét cos" Style="{StaticResource Tpa.TileText}" />
               </DockPanel>
             </Button>
-          </c:TileGrid>
+          </WrapPanel>
+      </Expander>
 
-          <TextBlock Text="Cao độ đã lưu" Style="{StaticResource Tpa.Text.Muted}" Margin="2,12,0,6" />
+      <Expander Style="{StaticResource Tpa.Section}" Header="Cao độ đã lưu" b:ExpanderMemory.Key="levels.levellib" IsExpanded="True">
+        <StackPanel>
           <TextBlock Text="Chưa có — bấm một trục cos, ★ Lưu trên mini panel." Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,0,2,0"
                      Visibility="{Binding LevelLibrary.IsEmpty, Converter={StaticResource BoolToVisibility}}" />
           <ItemsControl ItemsSource="{Binding LevelLibrary.Cards}" Focusable="False">
@@ -185,6 +184,9 @@
           </ItemsControl>
         </StackPanel>
       </Expander>
+
+      <!-- Gợi ý lần đầu (kiểu C 15/12): ghim một hệ = mẫu mặc định của Vẽ lưới / Vẽ cao độ -->
+      <c:HintBar HintId="levels.pin" Text="Ghim một hệ để chức năng khác dùng chung." Margin="0,10,0,0" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>
