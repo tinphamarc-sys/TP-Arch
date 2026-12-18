@@ -98,9 +98,6 @@ namespace TPArch.Module.Settings.ViewModels
             InsertTokenCommand = new RelayCommand(p => GroupBlockPattern = (GroupBlockPattern ?? string.Empty) + (p as string ?? string.Empty));
             StandardsPick.LayerPicked += OnLayerPicked;
             StandardsPick.MaterialPicked += OnMaterialPicked;
-            StandardsPick.LayerAssigned += layer => AllTiles().FirstOrDefault(t => string.Equals(t.Layer, layer, StringComparison.OrdinalIgnoreCase))?.Blink();
-            StandardsPick.MaterialAssigned += id => Materials.FirstOrDefault(m => string.Equals(m.Id, id, StringComparison.Ordinal))?.Blink();
-
             NormalLayersView = CollectionViewSource.GetDefaultView(NormalLayers);
             NormalLayersView.Filter = o => o is LayerTileViewModel t && t.Matches(_filter.Trim());
             SystemLayersView = CollectionViewSource.GetDefaultView(SystemLayers);

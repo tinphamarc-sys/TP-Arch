@@ -59,46 +59,5 @@ namespace TPArch.UI.Controls
             shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(milliseconds)) { EasingFunction = ease });
             element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(milliseconds)) { EasingFunction = ease });
         }
-
-        /// <summary>
-        /// Gắn vào lớp sáng (Opacity = 0 sẵn): giá trị chuyển false → true → <see cref="Flash"/>. XAML: <c>c:Motion.FlashWhen="{Binding Flash}"</c>
-        /// (ô layer / vật liệu "vừa gán" — kiểu D 18/12).
-        /// </summary>
-        public static readonly DependencyProperty FlashWhenProperty = DependencyProperty.RegisterAttached(
-            "FlashWhen", typeof(bool), typeof(Motion), new PropertyMetadata(false, (d, e) =>
-            {
-                if (d is UIElement element && e.NewValue is true)
-                {
-                    Flash(element);
-                }
-            }));
-
-        public static bool GetFlashWhen(DependencyObject element) => (bool)element.GetValue(FlashWhenProperty);
-
-        public static void SetFlashWhen(DependencyObject element, bool value) => element.SetValue(FlashWhenProperty, value);
-
-        /// <summary>Sáng rồi mờ dần (~1,5 s) — báo "vừa đổi xong ở đây". Tắt hiệu ứng → hiện đứng yên ~1 s rồi tắt hẳn (không chuyển động).</summary>
-        public static void Flash(UIElement element)
-        {
-            if (element is null)
-            {
-                return;
-            }
-
-            var keys = new DoubleAnimationUsingKeyFrames();
-            if (Enabled)
-            {
-                keys.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-                keys.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(600))));
-                keys.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1500))));
-            }
-            else
-            {
-                keys.KeyFrames.Add(new DiscreteDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-                keys.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1000))));
-            }
-
-            element.BeginAnimation(UIElement.OpacityProperty, keys);
-        }
     }
 }

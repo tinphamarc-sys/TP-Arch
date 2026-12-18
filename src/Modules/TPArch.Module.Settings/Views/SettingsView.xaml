@@ -265,7 +265,7 @@
       </DataTemplate>
       <!--
         Ô layer / vật liệu kiểu D (người dùng duyệt 18/12): KHÔNG nền, KHÔNG viền; rê chuột = nền xám nhạt. Ô layer hiện hành (CLAYER) = nền cam nhạt + vạch cam bên trái + chữ đậm
-        (thay "cam mờ 35 % + viền cam" của 17/12 lượt 5). Vừa gán (Flash false → true, StandardsPick.LayerAssigned / MaterialAssigned) = viền + nền xanh rồi mờ dần ~1,5 s.
+        (thay "cam mờ 35 % + viền cam" của 17/12 lượt 5). Vừa gán: KHÔNG hiệu ứng trên ô, chỉ thông báo nhỏ (người dùng 18/12 bỏ nền xanh "vừa gán").
         KHÔNG hiện số / viền theo vùng chọn (người dùng 18/12: "không cần hiện thông số đối tượng đang được chọn").
       -->
       <Style x:Key="LayerCard" TargetType="Button" BasedOn="{StaticResource GridCard}">
@@ -278,10 +278,8 @@
           <Setter.Value>
             <ControlTemplate TargetType="Button">
               <Grid SnapsToDevicePixels="True">
-                <!-- Lớp: nền (rê chuột / hiện hành) → nền xanh "vừa gán" → chữ + nét → vạch cam hiện hành -->
+                <!-- Lớp: nền (rê chuột / hiện hành) → chữ + nét → vạch cam hiện hành -->
                 <Border x:Name="Bd" Background="Transparent" CornerRadius="5" />
-                <Border x:Name="Flash" CornerRadius="5" BorderThickness="1" BorderBrush="{DynamicResource Tpa.Good}" Background="{DynamicResource Tpa.GoodSoft}"
-                        Opacity="0" IsHitTestVisible="False" c:Motion.FlashWhen="{Binding Flash}" />
                 <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
                 <Border x:Name="Bar" Width="2" Margin="0,6" HorizontalAlignment="Left" CornerRadius="1" Background="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
               </Grid>

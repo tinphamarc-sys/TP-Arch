@@ -104,10 +104,8 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
   (`LayerDefinition.LinetypeScale`, 0 = 1). Hệ số vào bản vẽ = XData `TPA_LTF` của layer (Cad `LayerLinetypeScales`, ghi ở `SymbolTables.EnsureLayer`); nét tool mới nhân hệ số
   trong `AppendTo` / `AppendToCurrentSpace`, chỗ tự đặt độ giãn dùng `LayerLinetypeScales.Set` (KHÔNG gán `LinetypeScale =` trần — mất hệ số); Áp chuẩn đổi nét tool đã vẽ
   (`RescaleTool`). Spec `system-layers.md` mục "Độ giãn nét".
-- Kiểu D (18/12, spec design-system mục 9): ô layer 3 cột; `LayerCard` = các lớp nền `Bd` (rê chuột / hiện hành `Tpa.Tone.Accent.Soft`) → `Flash` (xanh "vừa gán",
-  `c:Motion.FlashWhen="{Binding Flash}"` — tắt hiệu ứng theo Windows) → chữ → vạch cam `Bar` (hiện hành). Thay lớp `Fill` của lượt 5. `LayerTileViewModel` /
-  `MaterialRowViewModel.Blink()` bật `Flash`; lệnh `TPA_LAYER_ASSIGN` / `TPA_MATERIAL_ASSIGN` gán xong gọi `StandardsPick.RaiseLayerAssigned` / `RaiseMaterialAssigned`, VM nghe và
-  Blink ô đúng tên. Ô vật liệu: tên + `SubText` (tên mẫu hatch mờ, "Không hatch", "· chưa cài" màu Warn) — KHÔNG hiện mã, không hiện số đối tượng đang chọn (người dùng chốt).
+- Kiểu D (18/12, spec design-system mục 9): ô layer 3 cột; `LayerCard` = các lớp nền `Bd` (rê chuột / hiện hành `Tpa.Tone.Accent.Soft`) → chữ → vạch cam `Bar` (hiện hành).
+  Thay lớp `Fill` của lượt 5. Gán layer / vật liệu xong KHÔNG có hiệu ứng trên ô (người dùng 18/12 bỏ nền xanh "vừa gán" — đừng thêm lại), chỉ thông báo nhỏ. Ô vật liệu: tên + `SubText` (tên mẫu hatch mờ, "Không hatch", "· chưa cài" màu Warn) — KHÔNG hiện mã, không hiện số đối tượng đang chọn (người dùng chốt).
   `MaterialRowViewModel.IsCurrent` luôn false (dùng chung `LayerCard`).
 - Số ô một hàng (18/12 lượt 2, spec design-system mục 9): số lượng trên đầu khối = nút `CountButton` (Tag Layer / Material) → `SettingsView.OnColumnsClick` →
   `MenuWindow.Show(…, vm.ColumnsChoice(materials), ColumnsMenu)`; `SettingsViewModel.LayerColumns` / `MaterialColumns` đọc / ghi `ToolState` (`settings.layers.columns` /

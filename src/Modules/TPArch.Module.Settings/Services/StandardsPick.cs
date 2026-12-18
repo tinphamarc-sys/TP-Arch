@@ -59,16 +59,6 @@ namespace TPArch.Module.Settings.Services
             CurrentLayerChanged?.Invoke();
         }
 
-        /// <summary>Lệnh gán layer vừa đưa đối tượng vào layer này (tên layer) — tab cho ô sáng xanh thoáng qua (kiểu D 18/12).</summary>
-        public static event Action<string>? LayerAssigned;
-
-        /// <summary>Lệnh gán vật liệu vừa đổi hatch sang vật liệu này (Id) — tab cho ô sáng xanh thoáng qua.</summary>
-        public static event Action<string>? MaterialAssigned;
-
-        public static void RaiseLayerAssigned(string layer) => LayerAssigned?.Invoke(layer ?? string.Empty);
-
-        public static void RaiseMaterialAssigned(string id) => MaterialAssigned?.Invoke(id ?? string.Empty);
-
         public static void RaiseLayerPicked(string layer) => LayerPicked?.Invoke(layer ?? string.Empty);
 
         public static void RaiseMaterialPicked(string pattern) => MaterialPicked?.Invoke(pattern ?? string.Empty);
