@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+
+## 0.5.3 — 2026-12-18
 - ⚙ Tiêu chuẩn › Độ giãn nét của ô layer giờ áp cả cho nét bạn vẽ: chọn nét rồi bấm ô → nét nhận đúng độ giãn của ô; bấm ô để vẽ mới → nét vẽ ra theo độ giãn đó (đổi sang layer khác thì trả lại như cũ).
 - ⚙ Tiêu chuẩn › Vật liệu: hình hatch trên ô vẽ đúng màu sẽ ra trên bản vẽ — mặc định màu của layer (ByLayer), chọn Màu riêng thì theo màu đó; đổi màu layer, ô đổi theo.
 
