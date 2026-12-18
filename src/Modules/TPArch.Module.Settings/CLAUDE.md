@@ -100,3 +100,7 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
   `Tpa.MenuRow` (Tag=True → ✓; có ContextMenu → menu con ›), ô gõ = style `MenuField` (Tag = tên ô) → `OnMenuFieldKeyDown` / `OnMenuFieldLostFocus` → `MaterialRowViewModel.ApplyField`,
   `LayerTileViewModel.ApplyName` / `ApplyTransparency`. Bỏ ô gõ trên ô của lượt 6 (`BeginEdit` / `TileField`…); đổi tên trên ô chỉ còn cho layer mới thêm (＋). Ô layer xếp A–Z
   (`LayerGroups.SortByName` ở `RebuildTiles` + `OnTileChanged` — hai chỗ phải cùng thứ tự).
+- Lượt 8 (17/12): ô **Độ giãn nét** trong `LayerMenu` (Tag `LinetypeScale`, đơn vị ×) → `LayerTileViewModel.ApplyLinetypeScale` → `LayerRowViewModel.LinetypeFactor`
+  (`LayerDefinition.LinetypeScale`, 0 = 1). Hệ số vào bản vẽ = XData `TPA_LTF` của layer (Cad `LayerLinetypeScales`, ghi ở `SymbolTables.EnsureLayer`); nét tool mới nhân hệ số
+  trong `AppendTo` / `AppendToCurrentSpace`, chỗ tự đặt độ giãn dùng `LayerLinetypeScales.Set` (KHÔNG gán `LinetypeScale =` trần — mất hệ số); Áp chuẩn đổi nét tool đã vẽ
+  (`RescaleTool`). Spec `system-layers.md` mục "Độ giãn nét".

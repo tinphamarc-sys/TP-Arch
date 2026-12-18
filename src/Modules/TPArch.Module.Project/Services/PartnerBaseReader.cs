@@ -369,7 +369,7 @@ namespace TPArch.Module.Project.Services
                     polyline.SetByLayer();
                     if (shape.Hidden)
                     {
-                        polyline.LinetypeScale = Math.Max(1, _viewScale * 0.5);
+                        LayerLinetypeScales.Set(_tr, polyline, Math.Max(1, _viewScale * 0.5));
                     }
                 }
             }

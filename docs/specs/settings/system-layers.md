@@ -41,6 +41,26 @@ Trạng thái: Đã code 17/12 (nhánh `claude/layer-he-thong`), chưa thử tro
   mục đang ✓ = bỏ (theo layer hiện hành) — thay menu "Theo layer hiện hành" của ô Dim / Hatch cũ. ＋ thêm layer → ô mới mở ô gõ tên. Hút layer → thông báo tên + loại đối tượng.
 - Icon mới (người dùng chọn trên bảng mẫu): **Áp chuẩn** = mũi tên xuống khay (`Tpa.Icon.Stamp`), **Hút** = ống hút thanh (`Tpa.Icon.Eyedropper`); Bộ chuẩn giữ icon đĩa lưu.
 
+## Độ giãn nét (17/12 lượt 8)
+
+Người dùng (ảnh menu chuột phải ô A_Hidden Line): "thêm phần điền độ giãn nét — linetype scale". Layer AutoCAD KHÔNG có độ giãn nét riêng (LTSCALE là của cả bản vẽ,
+CELTSCALE / LinetypeScale là của từng nét). Hỏi 1 câu, người dùng chọn **Hệ số nhân**:
+
+- Ô **Độ giãn nét** [số ×] ngay dưới Kiểu nét trong menu chuột phải ô layer (gõ như Trong suốt: Enter / rời ô = ghi, Esc = thôi; nhận "0,5", "x2"; ≤ 0 / chữ → báo "Số không
+  hợp lệ — giữ số cũ"; kẹp 0,01–100). Mặc định 1. Chú thích rê chuột ô layer thêm "giãn ×0.5" khi khác 1.
+- Nét **tool vẽ** lên layer có độ giãn = độ giãn tool tự tính theo tỷ lệ bản vẽ (lưới trục, trục cos, nét khuất / nét đứt triển khai, dầm khuất, nét hướng mở cửa…) × hệ số.
+  Ví dụ A_Hidden Line hệ số 0,5 → gạch dày gấp đôi ở mọi tỷ lệ 1:50 / 1:100. Nét liền không đổi hình (hệ số chỉ có tác dụng với kiểu nét đứt).
+- Hệ số vào bản vẽ khi layer được TẠO hoặc khi bấm **Áp chuẩn** (như màu / kiểu nét — bản vẽ chỉ theo bộ chung khi bấm Áp chuẩn). Áp chuẩn đổi hệ số → **nét tool đã vẽ**
+  trên layer đổi theo (giữ phần tool tự tính / người dùng tự đặt cho nét, chỉ đổi phần hệ số). **Nét người dùng tự vẽ** (LINE, PLINE…) giữ nguyên — dùng CELTSCALE / Properties
+  như AutoCAD.
+- Chữ, hatch, dim, block reference không nhận hệ số (chỉ nét — `Curve`). Nét cửa trong block tường (layer 0, kiểu nét của layer nét khuất) lấy hệ số của layer nét khuất lúc vẽ;
+  cửa đã vẽ đổi theo khi tường vẽ lại (⟳), Áp chuẩn không quét nét layer 0.
+
+Code: Core `LayerDefinition.LinetypeScale` (JSON `ltScale`, chỉ ghi khi khác 1 — thêm trường có mặc định, không tăng version), `LayerStyles.LinetypeFactor` /
+`StoredLinetypeFactor` / `RescaleLinetype`, `TileFieldInput.TryLinetypeFactor`; Cad `LayerLinetypeScales` (XData `TPA_LTF` (1040) trên layer, `ApplyNew` trong `AppendTo` /
+`AppendToCurrentSpace`, `Set` ở chỗ tool tự đặt độ giãn, `RescaleTool` gọi từ `DrawingSettingsStore.ApplyLayers`; nét tool = có XData RegApp `TPA…` hoặc nằm trong block tên
+tool); module Settings `LayerTileViewModel.ApplyLinetypeScale`, ô `LinetypeScale` trong `LayerMenu`. Test `LayerStylesTests`, `TileFieldInputTests`, `SettingsStorageTests`.
+
 ## Sửa 17/12 lượt 7
 
 Ô layer (thường và hệ thống) xếp A–Z theo tên (người dùng: "sắp xếp các nút theo thứ tự từ a-z"); chuột phải ô layer: Tên / Trong suốt gõ ngay trong menu — chi tiết spec

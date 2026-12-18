@@ -6,7 +6,14 @@
 **Mới nhất (17/12): TƯỜNG TỪ NÉT / THEO LƯỚI THÀNH TÙY CHỌN CỦA VẼ TƯỜNG** (nhánh `claude/ve-tuong-tuy-chon`, nền main d1f5f53; spec `walls/wall-draw.md` bước 1,
 `ui/free-drawing.md`). Người dùng (ảnh tab Vẽ): "chuyển 2 nút này thành lựa chọn phụ dưới command lúc bấm vẽ tường". Làm: bỏ 2 nút `TPA_WALL_FROMCURVE` / `TPA_WALL_ASSIGN`
 khỏi `CommandPlacements.Buttons` (→ `Elsewhere`); lượt "Điểm đầu tường" có `[N Từ nét/L Theo lưới]` → gọi thẳng `FromCurve()` / `AssignToPlan()` sau khi thoát phần vẽ (một
-lệnh). Tên lệnh, gõ tắt, ribbon giữ. Test 2529, build 2021 + 2025. **CHƯA thử trong AutoCAD**: F 1896–1899. PR #130 (độ giãn nét layer, F 1892–1895) chờ gộp.
+lệnh). Tên lệnh, gõ tắt, ribbon giữ. Test 2529, build 2021 + 2025. **CHƯA thử trong AutoCAD**: F 1896–1899. PR #130 (độ giãn nét layer, F 1892–1895) đã gộp.
+
+**(17/12, lượt 8): ĐỘ GIÃN NÉT CỦA LAYER** (PR #130 đã gộp; nhánh `claude/gian-net-layer`, nền main d1f5f53; spec `settings/system-layers.md` mục "Độ giãn nét"). Người dùng (ảnh menu
+ô A_Hidden Line): "thêm phần điền độ giãn nét — linetype scale". Layer AutoCAD không có độ giãn nét → hỏi 1 câu, người dùng chọn **Hệ số nhân**: ô Độ giãn nét [×] dưới Kiểu nét;
+nét tool vẽ trên layer = độ giãn tool tự tính theo tỷ lệ × hệ số; hệ số vào bản vẽ khi tạo layer / Áp chuẩn (XData `TPA_LTF` của layer); Áp chuẩn đổi hệ số → nét tool đã vẽ
+(XData TPA… hoặc trong block tool) đổi theo, nét người dùng tự vẽ giữ. Core `LayerDefinition.LinetypeScale` (JSON `ltScale`), `LayerStyles.LinetypeFactor` / `RescaleLinetype`,
+`TileFieldInput.TryLinetypeFactor`; Cad `LayerLinetypeScales` (hook trong `AppendTo` / `AppendToCurrentSpace`, 11 chỗ tự đặt độ giãn đổi sang `Set`). Test 2561, build 2021 + 2025,
+harness: gõ 0,5 → 0.5, gõ 0 → giữ, ảnh đã soát. **CHƯA thử trong AutoCAD**: F 1892–1895 (rủi ro: nét tool nào không mang XData TPA… thì Áp chuẩn không đổi — vẽ lại ⟳ là đúng).
 
 **(17/12, lượt 7): GÕ NGAY TRONG MENU CHUỘT PHẢI + MŨI TÊN › + Ô LAYER A–Z** (PR #129 đã gộp; nhánh `claude/go-trong-menu`, nền main 111d618; spec `settings/material-tiles.md` mục
 "lượt 7"). Người dùng xem ảnh thử lượt 6: "tôi muốn nhập trực tiếp trong bảng luôn được không", "lỗi giao diện" (› cắt nửa), "sắp xếp các nút theo thứ tự từ a-z". Làm: menu chuột

@@ -9,6 +9,11 @@ ObjectId layerId = SymbolTables.EnsureLayer(tr, db, "TPA-WALL", 7);
 entity.LayerId = layerId;   // dùng LayerId, không gán bằng tên
 ```
 
+- `LayerTableRecord` KHÔNG có độ giãn nét (linetype scale): chỉ có LTSCALE của bản vẽ và `Entity.LinetypeScale` từng nét. Độ giãn nét "theo layer" của ⚙ Tiêu chuẩn
+  (17/12) = hệ số lưu ở XData `TPA_LTF` của layer, nhân vào nét tool lúc thêm (`LayerLinetypeScales.ApplyNew` trong `AppendTo` / `AppendToCurrentSpace`). Chỗ tool tự đặt độ
+  giãn theo tỷ lệ → `LayerLinetypeScales.Set(tr, entity, base)`, đừng gán `entity.LinetypeScale = …` trần (mất hệ số layer).
+- Gán `layer.XData = new ResultBuffer(new TypedValue(1001, app))` (chỉ tên RegApp) = XÓA XData của app đó trên đối tượng.
+
 ## Polyline (tim / mép tường)
 
 ```csharp

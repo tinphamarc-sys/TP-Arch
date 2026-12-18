@@ -331,7 +331,7 @@ namespace TPArch.Module.Project.Commands
                                 target.Scale = scale;
                                 var memberLine = (Polyline)tr.GetObject(memberId, OpenMode.ForWrite, false, true);
                                 LevelAxes.RefreshMarks(tr, db, context, memberLine, target, keepUserErased: true);
-                                LevelAxes.ApplyLinetypeScale(db, memberLine, target, settings); // nét gạch chấm theo tỷ lệ mới, như lưới trục (14/12)
+                                LevelAxes.ApplyLinetypeScale(tr, db, memberLine, target, settings); // nét gạch chấm theo tỷ lệ mới, như lưới trục (14/12)
                                 count++;
                             }
 

@@ -67,6 +67,20 @@ namespace TPArch.Core.Settings
             return true;
         }
 
+        /// <summary>Độ giãn nét layer (hệ số nhân: "0,5", "2", "x2", "×0.5"): số dương, kẹp <see cref="LayerStyles.MinLinetypeFactor"/>–<see cref="LayerStyles.MaxLinetypeFactor"/>.</summary>
+        public static bool TryLinetypeFactor(string? text, out double factor)
+        {
+            string s = (text ?? string.Empty).Trim().Trim('x', 'X', '×').Trim();
+            if (!TryNumber(s, out factor) || factor <= 0)
+            {
+                factor = 1;
+                return false;
+            }
+
+            factor = LayerStyles.LinetypeFactor(factor);
+            return true;
+        }
+
         /// <summary>Số hiện trong ô / menu: tối đa 3 chữ số lẻ, dấu chấm ("2.5", "45").</summary>
         public static string Format(double value) => Math.Round(value, 3).ToString("0.###", CultureInfo.InvariantCulture);
     }

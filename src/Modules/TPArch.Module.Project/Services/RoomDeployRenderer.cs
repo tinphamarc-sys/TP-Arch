@@ -1747,7 +1747,7 @@ namespace TPArch.Module.Project.Services
             Append(space, entity, DeployLayer(role ?? kind.ToString()));
             if (kind == DeployStroke.Hidden || kind == DeployStroke.Axis || kind == DeployStroke.Frame || role == DeployLayers.CeilingLed) // Frame: nét đứt bao phòng trên mặt bằng gốc (V3); nét khe LED theo kiểu nét của layer
             {
-                entity.LinetypeScale = Math.Max(1, scale * 0.5);
+                LayerLinetypeScales.Set(_tr, entity, Math.Max(1, scale * 0.5));
             }
 
             return entity;
@@ -1833,7 +1833,7 @@ namespace TPArch.Module.Project.Services
 
             if (line.LinetypeScale > 0)
             {
-                entity.LinetypeScale = line.LinetypeScale;
+                LayerLinetypeScales.Set(_tr, entity, line.LinetypeScale);
             }
 
             if (line.Color != DeployLineStyle.ByLayer)
@@ -1870,7 +1870,7 @@ namespace TPArch.Module.Project.Services
                 polyline.LinetypeId = linetype;
             }
 
-            polyline.LinetypeScale = settings.LinetypeScale > 0 ? settings.LinetypeScale : Math.Max(1, scale * 0.5);
+            LayerLinetypeScales.Set(_tr, polyline, settings.LinetypeScale > 0 ? settings.LinetypeScale : Math.Max(1, scale * 0.5));
             if (frame.Width > 0)
             {
                 polyline.ConstantWidth = frame.Width; // bề dày đều theo mm giấy × tỷ lệ (TK13)

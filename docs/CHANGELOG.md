@@ -12,6 +12,7 @@
 - Sửa: gõ số mật độ, góc, tên, mã vật liệu và trong suốt, tên layer không được — giờ gõ NGAY trong menu chuột phải (nhận cả "2,5"), Enter là xong. Mũi tên › trong menu hiện đủ.
 - ⚙ Tiêu chuẩn: ô layer xếp theo tên A–Z.
 - Tab Vẽ gọn hơn: nhóm Tường chỉ còn nút Vẽ tường — "Từ nét" và "Theo lưới" thành lựa chọn ngay dòng lệnh khi vẽ tường (gõ N / L).
+- Chuột phải ô layer thêm **Độ giãn nét** (hệ số, vd. 0,5 = gạch dày gấp đôi): nét đứt tool vẽ trên layer đó giãn theo; bấm Áp chuẩn thì nét tool đã vẽ cũng đổi.
 
 ## 0.5.1 — 2026-12-17
 - ⚙ Tiêu chuẩn › Vật liệu: ô 2 cột thấp hơn (tên + mẫu hatch chữ nhỏ), thấy hết không cần lăn chuột. Chuột phải ô vật liệu chỉnh nhanh ngay trong menu: tên, mã, mẫu, mật độ, góc, layer.

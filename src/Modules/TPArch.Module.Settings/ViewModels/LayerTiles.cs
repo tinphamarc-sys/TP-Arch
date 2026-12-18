@@ -130,6 +130,13 @@ namespace TPArch.Module.Settings.ViewModels
             set => ForAll(row => row.Transparency = value);
         }
 
+        /// <summary>Độ giãn nét (hệ số nhân, 1 = như tool tự tính theo tỷ lệ) — đổi = mọi loại đối tượng trong ô.</summary>
+        public double LinetypeFactor
+        {
+            get => First.LinetypeFactor;
+            set => ForAll(row => row.LinetypeFactor = value);
+        }
+
         private void ForAll(Action<LayerRowViewModel> apply)
         {
             foreach (LayerRowViewModel row in Members)
@@ -242,6 +249,28 @@ namespace TPArch.Module.Settings.ViewModels
             return true;
         }
 
+        public const string FieldLinetypeScale = "LinetypeScale";
+
+        /// <summary>Số trong ô Giãn nét của menu chuột phải ("1", "0.5" — hệ số nhân, ký hiệu × hiện trong ô).</summary>
+        public string LinetypeScaleValue => TileFieldInput.Format(LinetypeFactor);
+
+        /// <summary>Ghi hệ số vừa gõ trong ô Giãn nét (Enter / rời ô; kẹp 0,01–100). Số sai / ≤ 0 → giữ số cũ, trả false (view báo).</summary>
+        public bool ApplyLinetypeScale(string? text)
+        {
+            if (string.Equals((text ?? string.Empty).Trim(), LinetypeScaleValue, StringComparison.Ordinal))
+            {
+                return true; // chưa gõ gì (rời ô) — không đánh dấu thay đổi
+            }
+
+            if (!TileFieldInput.TryLinetypeFactor(text, out double factor))
+            {
+                return false;
+            }
+
+            LinetypeFactor = factor;
+            return true;
+        }
+
         private bool _isRenaming;
         private string _editName = string.Empty;
 
@@ -277,8 +306,10 @@ namespace TPArch.Module.Settings.ViewModels
                 OnPropertyChanged(nameof(Color));
             }
             else if (e.PropertyName == nameof(LayerRowViewModel.Linetype) || e.PropertyName == nameof(LayerRowViewModel.LineWeight)
-                     || e.PropertyName == nameof(LayerRowViewModel.Transparency))
+                     || e.PropertyName == nameof(LayerRowViewModel.Transparency) || e.PropertyName == nameof(LayerRowViewModel.LinetypeFactor))
             {
+                OnPropertyChanged(nameof(LinetypeFactor));
+                OnPropertyChanged(nameof(LinetypeScaleValue));
                 OnPropertyChanged(nameof(Linetype));
                 OnPropertyChanged(nameof(LineWeightValue));
                 OnPropertyChanged(nameof(Transparency));

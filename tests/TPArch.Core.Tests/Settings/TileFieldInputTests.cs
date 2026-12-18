@@ -68,5 +68,31 @@ namespace TPArch.Core.Tests.Settings
             Assert.Equal("45", TileFieldInput.Format(45.0));
             Assert.Equal("0.333", TileFieldInput.Format(1.0 / 3));
         }
+
+        [Theory]
+        [InlineData("0,5", 0.5)]
+        [InlineData("2", 2)]
+        [InlineData(" x2 ", 2)]
+        [InlineData("×0.25", 0.25)]
+        [InlineData("0.5x", 0.5)]
+        [InlineData("0.001", LayerStyles.MinLinetypeFactor)]
+        [InlineData("5000", LayerStyles.MaxLinetypeFactor)]
+        public void TryLinetypeFactor_Reads_Positive_Factor(string text, double expected)
+        {
+            Assert.True(TileFieldInput.TryLinetypeFactor(text, out double factor));
+            Assert.Equal(expected, factor, 9);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("0")]
+        [InlineData("-1")]
+        [InlineData("abc")]
+        [InlineData("1,2,3")]
+        public void TryLinetypeFactor_Rejects_Zero_Negative_And_Text(string text)
+        {
+            Assert.False(TileFieldInput.TryLinetypeFactor(text, out double factor));
+            Assert.Equal(1, factor);
+        }
     }
 }
