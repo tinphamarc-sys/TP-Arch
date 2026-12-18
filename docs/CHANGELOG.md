@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+
+## 0.5.2 — 2026-12-18
 - Bảng cửa tự tính số cửa mỗi tờ: cửa rộng (cửa trượt, cửa xếp…) không còn đè sang cột bên — một tờ A4 chứa 1–2 cửa, cột giãn theo cửa. Nét sàn tự cân giữa mặt đứng và mặt bằng, cửa cao vẫn đủ chỗ.
 - Bảng cửa: chữ / hình bạn đã dời tay vẫn cập nhật khi đổi cấu tạo hay kích thước cửa — nội dung mới hiện ngay chỗ bạn đã dời.
 - ⚙ Tiêu chuẩn: ô layer hai tầng (tên trên, nét dưới) dễ nhìn hơn, layer hiện hành tô cam nhẹ. Bỏ khoảng trống dưới tên tab ở mọi tab.
