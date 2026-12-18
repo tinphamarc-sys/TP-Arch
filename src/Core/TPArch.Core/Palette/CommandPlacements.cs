@@ -133,6 +133,7 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_WALL_TRIM", "draw.edit", "Trim giao", "Trim", "Trim"),
 
             new CommandButton("TPA_WALL_DRAW", "draw.walls", "Vẽ tường", "Wall"),
+            new CommandButton("TPA_NICHE_ADD", "draw.walls", "Hốc tường", "Niche"), // spec walls/niche.md (18/12): đặt như cửa, sửa trên mini panel hốc
 
             new CommandButton("TPA_OPENING_ADD", "draw.doors", "Đặt cửa", "Door"),
             new CommandButton("TPA_DOORTYPES", "draw.doors", "Mã cửa", "DoorCode"), // bảng Mã cửa (người dùng 14/12, spec walls/door-codes.md) — cũng mở từ ⚙ mini panel cửa
@@ -295,6 +296,7 @@ namespace TPArch.Core.Palette
             ["TPA_DOOR_DRAG"] = Panel + " cửa (nhấn giữ kéo ô mẫu ra bản vẽ)",
             ["TPA_DOOR_SAMPLE"] = Panel + " cửa (ô mẫu)",
             ["TPA_SEEN_EDIT"] = Panel + " nét thấy",
+            ["TPA_NICHE_EDIT"] = Panel + " hốc tường",
             ["TPA_COLUMN_QUICKEDIT"] = Panel + " cột",
             ["TPA_BEAM_QUICKEDIT"] = Panel + " dầm",
             ["TPA_SLAB_QUICKEDIT"] = Panel + " sàn",

@@ -1,6 +1,6 @@
 # Hốc tường — spec (grill-me 18/12, người dùng chốt 7 câu)
 
-Trạng thái: **Đã chốt thiết kế, chưa code** · Chặng: HT1–HT5 (`docs/plan.md`) · Lệnh dự kiến: `TPA_NICHE_ADD` (đặt), `TPA_NICHE_QUICKEDIT` (mini panel)
+Trạng thái: **Đã code lượt đầu 18/12 (chưa thử trong AutoCAD)** · Chặng: HT1–HT5 (`docs/plan.md`) · Lệnh: `TPA_NICHE_ADD` (đặt), `TPA_NICHE_EDIT` (mini panel)
 
 ## Lời người dùng (18/12, kèm ảnh mặt bằng WC — 2 hốc nét tím trong tường trái, trên tường nét CAD nền đối tác)
 
@@ -42,6 +42,30 @@ không còn nét tường phía trên nữa, có nét polyline kín tượng tr�
   KHÔNG cần nữa.
 - **Hốc xuyên**: mất nét tường ở mặt bên kia trong khoảng hốc; hai má hốc là nét tường; polyline kín nét thấy phủ hết bề dày (mặt bậu xuyên).
 - **Mặt đứng**: khung hốc mặc định trên layer nét thấy.
+
+## Mặt cắt qua hốc (18/12, lượt 3)
+
+Người dùng: "mắt cắt qua hốc phải có polyline kín nét thấy của mặt bên của hốc, sau code 1 lượt cho xong luôn". Đường cắt đi qua hốc → tường cắt lõm đúng sâu từ bậu tới
+đỉnh, phần lõm = **MỘT polyline kín nét thấy** (mặt bên của hốc nhìn thấy, layer nét thấy), lanh tô trên đỉnh hốc (tắt được), đà dưới bậu (bật được); mặt vữa của mặt tường có
+hốc hở đúng khoảng hốc.
+
+## Bản đã code (18/12, lượt 3 — THAY các mục "Dữ liệu", "Quy tắc", "File dự kiến" bên dưới khi mâu thuẫn)
+
+- **Mọi hốc = MỘT block tool đứng riêng** `TPA_HOC_<rộng>x<sâu>` (xuyên `…_XUYEN`, hình tự do `TPA_HOC_TD_<băm>`; loại mới trong `ToolBlockNames.Kinds`), kể cả trên tường
+  TP-Arch — KHÔNG thêm trường vào `WallOpening` (không cần migration). Trong block: wipeout che lòng hốc + quá mặt tường 20 mm (`NicheRules.MaskOverlap` — đủ che nửa nét đậm
+  khi in), nét tường cắt (layer mép tường), polyline kín nét thấy (layer nét thấy), thuộc tính ẩn RONG / SAU / BAU / CAO / MA. Dữ liệu `WallNiche` (`tpa.niche` v1) trên bản
+  chèn + vân tay `BimKinds.Niche`. Chỗ đặt = bản chèn (gốc = mép đầu miệng, trục X dọc miệng, trục Y vào tường): MOVE / ROTATE / MIRROR / SCALE là hốc theo
+  (`NicheEntities.Placed` đọc lật / co giãn).
+- **Hình triển khai** (mặt bằng / mặt cắt / mặt đứng phòng): bộ vẽ đọc mọi block hốc, `NicheRules.Attach` gắn vào BẢN CHÉP tường quanh phòng (`Wall.Niches` chỉ trong bộ nhớ,
+  không ghi vào bản vẽ) → `WallGeometry` khoét mép + hatch + vữa, thêm polyline kín nét thấy; mặt cắt chia tường cắt theo sâu hốc + lanh tô; mặt đứng / tường thấy = khung hốc
+  polyline kín nét thấy (`RoomOpening.Niche`). Nền đối tác / block nhóm (nét tường chỉ là bản chèn nền): thêm vùng che (`RoomViewDrawing.Masks` → wipeout) + nét cắt + nét thấy.
+- **Đặt**: lần đầu bấm nút → panel "Đặt hốc" (nhớ `walls.niche.*` trong `ToolState`, cờ `walls.niche.sized`); dòng lệnh `[K Kích thước/F Lật mặt/V Vẽ khung/N Từ nét]`;
+  bám mặt tường TP-Arch hoặc mọi đoạn thẳng LINE / PLINE ở không gian hiện tại (bề dày tường nét CAD = nét song song gần nhất phía trong ≤ 600, `NicheRules.Opposite`);
+  không gần mặt nào → hốc tự do tại con trỏ. N: nét chọn nối thành một chuỗi hở (`NicheRules.Chain`) → hốc hình bất kỳ, nét gốc chuyển vào block (báo trên dòng lệnh, Ctrl+Z lấy lại).
+- **Sửa**: chọn MỘT block hốc → mini panel (`TPA_NICHE_EDIT`, một bước UNDO mỗi lần đổi): Rộng · Sâu (mờ với hốc tự do) · Bậu · Cao · Đỉnh, Lật (xoay 180° sang mặt kia
+  theo bề dày đã đo), Xóa, ▸ Lanh tô Trên / Dưới, Mã.
+- **Chưa làm (để lượt sau)**: dim tạm 2 bên + Tab gõ số lúc rê; gõ tắt mặc định (`HT`); khối lượng tường trừ hốc + lanh tô hốc vào bảng cấu kiện; mặt cắt / mặt đứng CÔNG
+  TRÌNH (chỉ mới hình triển khai phòng); bắt mặt tường trong xref / block lồng; hình triển khai cũ không tự đánh dấu cần vẽ lại khi thêm / sửa hốc — bấm ⟳.
 
 ## Hành vi
 
