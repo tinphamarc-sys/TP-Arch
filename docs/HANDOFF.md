@@ -3,13 +3,13 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (18/12, lượt 3): GIAO DIỆN KIỂU D CHO MỌI TAB** (nhánh `claude/giao-dien-kieu-d`, nền main 46bf350 = 0.5.3; spec `ui/design-system.md` mục 9, demo đã duyệt
+**Mới nhất (18/12, lượt 3): GIAO DIỆN KIỂU D CHO MỌI TAB** (PR #134 đã gộp, nhánh `claude/giao-dien-kieu-d`; lượt 2 "số ô một hàng" ở nhánh `claude/so-o-mot-hang`, nền main 189bbac; spec `ui/design-system.md` mục 9, demo đã duyệt
 `docs/reference/kieu-d/`). Người dùng xem 4 demo A–D: chọn D (tên nhóm cột trái, nút icon trên / chữ dưới xếp ngang), hàng Sửa theo A (chỉ icon, chú thích "Tên · gõ tắt"), icon
 trung tính — cam chỉ khi rê chuột / lệnh đang chạy, giữ ▾ thu mở, áp cho mọi tab; ô layer: "đang vẽ" nền cam nhạt + vạch cam, "vừa gán" sáng xanh rồi mờ; ô vật liệu chữ mờ tên
 mẫu hatch, KHÔNG hiện mã / số đối tượng đang chọn; "làm hết toàn bộ 1 lần". Làm: Dark.xaml `Tpa.Section` / `Tpa.Section.Row` / `Tpa.GroupToggle`, `Tpa.CommandTile` mới; `CommandBar`
 dựng hàng D (Sửa = `Compact`, khóa nhớ mới `palette.group.draw.edit.d.open` để Sửa mở lần đầu); tab Trục & Cos / Dự án / Xuất bản / Đối tác chuyển sang Section.Row; ⚙ ô layer 3 cột +
-`Motion.FlashWhen` (tắt theo Windows) + sự kiện `StandardsPick.LayerAssigned` / `MaterialAssigned`. Test 2571, build 2021 + 2025, ảnh dựng ngoài AutoCAD đã soát (tab Vẽ, Thống kê,
-Triển khai, ⚙). **CHƯA thử trong AutoCAD**: F 1908–1917. Lưu ý: tên nhóm giờ chữ MỜ (thay chữ trắng 15/12 lượt 6), `Tpa.Section` đổi nên mini panel Thiết lập bộ / bảng Ô cửa /
+`Motion.FlashWhen` (tắt theo Windows) + sự kiện `StandardsPick.LayerAssigned` / `MaterialAssigned`. Lượt 2 (người dùng xem ảnh palette thật: "bấm vào ô số lượng layer, vật liệu … chọn bố cục 2, 3, 4, 5 nút"): số lượng trên đầu khối Layer / Vật liệu = nút mở bảng nhỏ chọn số ô một hàng (`MenuWindow` + `ColumnsMenu`, Core `TileColumns`, nhớ `settings.*.columns`), ô vật liệu đổi kiểu theo số (F 1918–1921). Test 2581, build 2021 + 2025, ảnh dựng ngoài AutoCAD đã soát (tab Vẽ, Thống kê,
+Triển khai, ⚙). **CHƯA thử trong AutoCAD**: F 1908–1921. Chờ người dùng: tên thật của mẫu hatch "Gỗ mặt cắt 2" (hiện chữ rác "Ã¾²Â2" — chưa rõ gốc). Lưu ý: tên nhóm giờ chữ MỜ (thay chữ trắng 15/12 lượt 6), `Tpa.Section` đổi nên mini panel Thiết lập bộ / bảng Ô cửa /
 trang Home cũng đổi tiêu đề khối theo (F 1917).
 
 **(18/12, lượt 2): ĐỘ GIÃN NÉT THEO Ô CHO NÉT NGƯỜI DÙNG** (nhánh `claude/gian-net-theo-o`, nền main 718dfab; spec `settings/system-layers.md` mục "Độ giãn nét —

@@ -23,6 +23,20 @@ namespace TPArch.Module.Settings.Views
         }
 
         /// <summary>
+        /// Bấm số lượng trên đầu khối Layer / Vật liệu → bảng nhỏ "Số ô một hàng" (2 · 3 · 4 · 5, người dùng chốt 18/12) tại con trỏ; bấm một ô = đổi + đóng (c:MenuWindow).
+        /// </summary>
+        private void OnColumnsClick(object sender, RoutedEventArgs e)
+        {
+            if (!(sender is FrameworkElement button) || !(DataContext is SettingsViewModel vm) || !(Resources["ColumnsMenu"] is DataTemplate template))
+            {
+                return;
+            }
+
+            e.Handled = true;
+            MenuWindow.Show(button, vm.ColumnsChoice(materials: Equals(button.Tag, "Material")), template, Resources, vm);
+        }
+
+        /// <summary>
         /// Chuột phải ô layer / vật liệu → menu có ô gõ (c:MenuWindow, 17/12 lượt 7 — người dùng: "nhập trực tiếp trong bảng luôn"; ContextMenu WPF không nhận phím trong AutoCAD).
         /// </summary>
         private void OnTileMenu(object sender, MouseButtonEventArgs e)

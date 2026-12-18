@@ -170,6 +170,12 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
 - **⚙ Tiêu chuẩn — ô layer**: 3 cột, cao 32, KHÔNG nền / viền; hai tầng (tên trên, nét mẫu đúng màu + kiểu nét dưới); chữ D / H mờ. Ô layer hiện hành = nền cam nhạt +
   vạch cam 2 px bên trái + chữ đậm. **Ô vật liệu**: 2 cột, cao 38: hình hatch · tên (trên) + **tên mẫu hatch chữ mờ** (dưới; "Không hatch"; thiếu mẫu → vàng "· chưa cài");
   KHÔNG hiện mã vật liệu (người dùng 18/12: "không cần hiển thị mã" — mã vẫn sửa ở chuột phải).
+- **Số ô một hàng do người dùng chọn** (18/12 lượt 2 — người dùng xem ảnh palette thật: "giữ nguyên không sửa gì, chỉ nâng cấp khi bấm vào nút ô số lượng layer, vật liệu, sẽ hiện ra
+  bảng nhỏ để chọn bố cục cho nút … 2 nút, 3 nút, 4 nút, 5 nút"; demo `docs/reference/kieu-d/demo-cols.html`): số lượng trên đầu khối Layer / Vật liệu là nút (số + icon
+  `Tpa.Icon.Tiles`, chú thích "Số ô một hàng"); bấm → bảng nhỏ tại con trỏ (`MenuWindow`, mẫu `ColumnsMenu`) 2 · 3 · 4 · 5, ô đang dùng nền cam nhạt + viền cam; bấm = đổi ngay
+  + đóng, bấm ra ngoài / Esc = đóng. Mặc định giữ như trên (layer 3, vật liệu 2); nhớ trên máy (`settings.layers.columns` / `settings.materials.columns`, Core `TileColumns`);
+  layer hệ thống theo số của layer. Ô layer giữ một kiểu ở mọi số. Ô vật liệu đổi kiểu theo số: 2 = như trên; 3 = hình 22 px + tên + mẫu chữ nhỏ (cao 32); 4 = hình rộng trên,
+  tên dưới (cao 50); 5 = chỉ hình (cao 36). Tên / mẫu / layer luôn ở chú thích rê chuột.
 - **Vừa gán** (bấm ô khi đang chọn đối tượng, lệnh gán có đổi ≥ 1 đối tượng): ô sáng nền + viền xanh `Tpa.Good` rồi mờ dần ~1,5 s (`StandardsPick.LayerAssigned` /
   `MaterialAssigned` → `Blink()`); thông báo nhỏ như cũ. KHÔNG hiện số / viền theo vùng chọn (người dùng 18/12: "không cần hiện thông số đối tượng đang được chọn").
 - Demo đã duyệt: `docs/reference/kieu-d/` (trang HTML mở bằng trình duyệt: `index.html` bốn kiểu A–D, `demo-tabs.html` mọi tab, `demo-layer.html` / `demo-material.html` ô layer · vật liệu).

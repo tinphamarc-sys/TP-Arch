@@ -7,12 +7,14 @@ using System.ComponentModel;
 using System.Windows.Data;
 using System.Windows.Input;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Palette;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Module.Settings.Services;
 using TPArch.Standards;
 using TPArch.UI.Feedback;
 using TPArch.UI.Mvvm;
+using TPArch.UI.State;
 
 namespace TPArch.Module.Settings.ViewModels
 {
@@ -236,6 +238,36 @@ namespace TPArch.Module.Settings.ViewModels
         public int LayerCount => NormalLayers.Count;
 
         public int SystemLayerCount => SystemLayers.Count;
+
+        private const string LayerColumnsKey = "settings.layers.columns";
+        private const string MaterialColumnsKey = "settings.materials.columns";
+
+        /// <summary>Số ô layer một hàng (2–5, mặc định 3) — chọn ở bảng nhỏ khi bấm số lượng layer, nhớ trên máy (người dùng chốt 18/12). Dùng cho cả layer hệ thống.</summary>
+        public int LayerColumns
+        {
+            get => TileColumns.Normalize(ToolState.GetNumber(LayerColumnsKey, TileColumns.LayerDefault), TileColumns.LayerDefault);
+            set
+            {
+                ToolState.SetNumber(LayerColumnsKey, TileColumns.Normalize(value, TileColumns.LayerDefault));
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>Số ô vật liệu một hàng (2–5, mặc định 2); 4 = hình trên tên dưới, 5 = chỉ hình (view đổi kiểu ô theo số này).</summary>
+        public int MaterialColumns
+        {
+            get => TileColumns.Normalize(ToolState.GetNumber(MaterialColumnsKey, TileColumns.MaterialDefault), TileColumns.MaterialDefault);
+            set
+            {
+                ToolState.SetNumber(MaterialColumnsKey, TileColumns.Normalize(value, TileColumns.MaterialDefault));
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>Bảng nhỏ chọn số ô một hàng cho khối <paramref name="materials"/> = vật liệu, còn lại = layer.</summary>
+        public TileColumnsChoice ColumnsChoice(bool materials) => materials
+            ? new TileColumnsChoice(MaterialColumns, n => MaterialColumns = n)
+            : new TileColumnsChoice(LayerColumns, n => LayerColumns = n);
 
         /// <summary>Ô cuối nhóm layer thường: layer dim (DIMLAYER).</summary>
         public LayerRouteViewModel DimRoute { get; } = new LayerRouteViewModel("Dim");
