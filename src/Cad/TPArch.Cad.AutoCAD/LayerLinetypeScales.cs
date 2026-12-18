@@ -168,7 +168,7 @@ namespace TPArch.Cad.AutoCAD
         }
 
         /// <summary>Đối tượng tool vẽ: có XData của một RegApp TP-Arch (TPA, TPA_TRUC, TPA_REPR…).</summary>
-        private static bool HasToolData(DBObject obj)
+        public static bool HasToolData(DBObject obj)
         {
             using (ResultBuffer? data = obj.XData)
             {

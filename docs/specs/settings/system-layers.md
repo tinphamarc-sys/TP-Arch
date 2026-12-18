@@ -61,6 +61,21 @@ Code: Core `LayerDefinition.LinetypeScale` (JSON `ltScale`, chỉ ghi khi khác 
 `AppendToCurrentSpace`, `Set` ở chỗ tool tự đặt độ giãn, `RescaleTool` gọi từ `DrawingSettingsStore.ApplyLayers`; nét tool = có XData RegApp `TPA…` hoặc nằm trong block tên
 tool); module Settings `LayerTileViewModel.ApplyLinetypeScale`, ô `LinetypeScale` trong `LayerMenu`. Test `LayerStylesTests`, `TileFieldInputTests`, `SettingsStorageTests`.
 
+### Độ giãn nét — theo ô (18/12)
+
+Người dùng (ảnh: ô A_Hidden Line ×5, Properties vẫn Linetype scale 1): "yêu cầu đồng bộ thông số trên nút đúng với thực tế"; hỏi 1 câu, người dùng trả lời "chọn vào nét,
+hoặc chọn nút layer đó vẽ mới thì thông số phải theo nút". Dùng ĐÚNG số đang hiện trên ô (kể cả chưa Lưu / chưa Áp chuẩn):
+
+- **Chọn nét rồi bấm ô layer** (`TPA_LAYER_ASSIGN`): nét người dùng vẽ → Linetype scale = hệ số ô (cả khi nét đã nằm sẵn trên layer đó — trường hợp trong ảnh). Đi giữa hai
+  layer đều hệ số 1 → giữ độ giãn người dùng tự đặt (tool chỉ thêm). Nét tool vẽ → giữ phần tool tự tính, đổi phần hệ số theo layer bản vẽ (như lượt 8). Chỉ nét (`Curve`).
+- **Bấm ô layer để vẽ mới** (`TPA_LAYER_CURRENT`) và mọi lần layer hiện hành đổi (hộp layer AutoCAD, lệnh…): CELTSCALE = hệ số ô khi ô ≠ 1; sang layer hệ số 1 → trả CELTSCALE về
+  số người dùng tự đặt trước đó; tool chưa từng đổi CELTSCALE thì không đụng. Người dùng tự gõ CELTSCALE khác → số đó thành số của người dùng (Core `LinetypeFollow.Next`).
+- Gõ độ giãn mới trên ô đang hiện hành → gửi `TPA_LAYER_CURRENT` đặt lại CELTSCALE ngay (đang có lệnh khác thì lệnh đó bị hủy như mọi nút palette).
+- Thông báo gán / đặt hiện hành thêm " · giãn nét ×5" khi ô khác 1.
+
+Code: Core `LinetypeFollow` (`Next`, `Assigned`, test `LinetypeFollowTests`); module Settings `Services/LinetypeFollower.Sync` (nhớ theo bản vẽ; gọi trong sự kiện CLAYER của
+`SettingsModule` + lệnh `TPA_LAYER_CURRENT`), `StandardsPick.LayerFactor` (ViewModel gắn — số trên ô), `LayerTileViewModel.FactorEdited`; Cad `LayerLinetypeScales.HasToolData` (public).
+
 ## Sửa 17/12 lượt 7
 
 Ô layer (thường và hệ thống) xếp A–Z theo tên (người dùng: "sắp xếp các nút theo thứ tự từ a-z"); chuột phải ô layer: Tên / Trong suốt gõ ngay trong menu — chi tiết spec

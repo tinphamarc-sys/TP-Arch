@@ -267,9 +267,18 @@ namespace TPArch.Module.Settings.ViewModels
                 return false;
             }
 
+            double old = LinetypeFactor;
             LinetypeFactor = factor;
+            if (Math.Abs(old - LinetypeFactor) > 1e-9)
+            {
+                FactorEdited?.Invoke(this);
+            }
+
             return true;
         }
+
+        /// <summary>Người dùng vừa gõ độ giãn nét khác số cũ (tab đồng bộ CELTSCALE khi ô đang hiện hành — 18/12).</summary>
+        public event Action<LayerTileViewModel>? FactorEdited;
 
         private bool _isRenaming;
         private string _editName = string.Empty;

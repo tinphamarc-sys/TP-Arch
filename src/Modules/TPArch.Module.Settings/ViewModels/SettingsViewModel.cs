@@ -90,6 +90,7 @@ namespace TPArch.Module.Settings.ViewModels
             MakeDimLayerCommand = new RelayCommand(p => MakeRoute(LayerRouteKind.Dim, p)); // menu chuột phải: tham số gắn sau lệnh — không chặn CanExecute theo tham số
             MakeHatchLayerCommand = new RelayCommand(p => MakeRoute(LayerRouteKind.Hatch, p));
             StandardsPick.CurrentLayerChanged += UpdateCurrentLayer;
+            StandardsPick.LayerFactor = LayerFactor; // lệnh gán layer + CELTSCALE theo đúng số đang hiện trên ô (18/12)
             AssignMaterialCommand = new RelayCommand(p => AssignMaterial(p as MaterialRowViewModel), p => p is MaterialRowViewModel);
             PickMaterialCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.MaterialPick));
             InsertTokenCommand = new RelayCommand(p => GroupBlockPattern = (GroupBlockPattern ?? string.Empty) + (p as string ?? string.Empty));
@@ -684,6 +685,7 @@ namespace TPArch.Module.Settings.ViewModels
                 foreach (LayerTileViewModel old in NormalLayers.Concat(SystemLayers))
                 {
                     old.PropertyChanged -= OnTileChanged;
+                    old.FactorEdited -= OnFactorEdited;
                     old.Detach();
                 }
 
@@ -693,6 +695,7 @@ namespace TPArch.Module.Settings.ViewModels
                 {
                     var tile = new LayerTileViewModel(group.Members, group.IsSystem, _colorPicker);
                     tile.PropertyChanged += OnTileChanged;
+                    tile.FactorEdited += OnFactorEdited;
                     (group.IsSystem ? SystemLayers : NormalLayers).Add(tile);
                 }
             }
@@ -706,6 +709,26 @@ namespace TPArch.Module.Settings.ViewModels
         }
 
         private IEnumerable<LayerTileViewModel> AllTiles() => NormalLayers.Concat(SystemLayers);
+
+        /// <summary>Hệ số độ giãn nét đang hiện trên ô của layer <paramref name="layer"/> (không có ô → 1) — <see cref="StandardsPick.LayerFactor"/>.</summary>
+        private double LayerFactor(string layer)
+        {
+            LayerTileViewModel? tile = AllTiles().FirstOrDefault(t => string.Equals(t.Layer, layer, StringComparison.OrdinalIgnoreCase));
+            return tile?.LinetypeFactor ?? 1;
+        }
+
+        /// <summary>
+        /// Người dùng vừa gõ độ giãn nét mới trên ô layer HIỆN HÀNH → nét vẽ tiếp theo số mới ngay (người dùng 18/12: "đồng bộ thông số trên nút đúng với thực tế") — lệnh
+        /// TPA_LAYER_CURRENT đặt lại CELTSCALE. Ô không hiện hành: số mới dùng khi bấm ô.
+        /// </summary>
+        private void OnFactorEdited(LayerTileViewModel tile)
+        {
+            if (tile.IsCurrent)
+            {
+                StandardsPick.PendingLayer = tile.First.ToModel();
+                _commands.Send(SettingsCommandNames.LayerCurrent);
+            }
+        }
 
         /// <summary>Đổi tên layer ở khung sửa → tên trùng ô khác thì gộp, tách thì tách (xếp lại khi cách gom đổi thật).</summary>
         private void OnTileChanged(object? sender, PropertyChangedEventArgs e)

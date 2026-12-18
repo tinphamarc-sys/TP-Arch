@@ -41,6 +41,12 @@ namespace TPArch.Module.Settings.Services
 
         public static event Action? CurrentLayerChanged;
 
+        /// <summary>
+        /// Hệ số độ giãn nét của ô layer theo tên layer, đúng số đang hiện trên tab (kể cả chưa lưu / chưa Áp chuẩn — người dùng 18/12: "thông số phải theo nút"); layer không có
+        /// ô → 1. ViewModel tab gắn hàm đọc; lệnh gán layer + theo dõi CELTSCALE dùng.
+        /// </summary>
+        public static Func<string, double> LayerFactor { get; set; } = _ => 1;
+
         public static void SetCurrentLayer(string? layer)
         {
             layer ??= string.Empty;

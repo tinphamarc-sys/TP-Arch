@@ -95,6 +95,8 @@ namespace TPArch.Module.Settings
             if (string.Equals(e.Name, "CLAYER", System.StringComparison.OrdinalIgnoreCase))
             {
                 ReadCurrentLayer();
+                // Nét người dùng vẽ tiếp theo độ giãn của ô layer mới hiện hành (18/12) — chỉ đọc 2 biến, đặt CELTSCALE khi cần.
+                Services.LinetypeFollower.Sync(Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument);
             }
         }
 
