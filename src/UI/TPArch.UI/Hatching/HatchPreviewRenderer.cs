@@ -16,12 +16,17 @@ namespace TPArch.UI.Hatching
         private static readonly Brush Background = Freeze(new SolidColorBrush(Color.FromRgb(0x23, 0x27, 0x2E)));
         private static readonly Brush Ink = Freeze(new SolidColorBrush(Color.FromRgb(0xE6, 0xE6, 0xE6)));
 
-        public static ImageSource Render(HatchPattern pattern)
+        public static ImageSource Render(HatchPattern pattern) => Render(pattern, null);
+
+        /// <summary>Vẽ ảnh với màu nét riêng (ô vật liệu: màu layer khi ByLayer, màu riêng khi người dùng chọn); null = nét sáng mặc định.</summary>
+        public static ImageSource Render(HatchPattern pattern, Color? ink)
         {
             if (pattern is null)
             {
                 throw new ArgumentNullException(nameof(pattern));
             }
+
+            Brush inkBrush = ink.HasValue ? Freeze(new SolidColorBrush(ink.Value)) : Ink;
 
             double size = HatchPreviewGeometry.SuggestWindow(pattern);
             var bounds = new Rect(0, 0, size, size);
@@ -29,7 +34,7 @@ namespace TPArch.UI.Hatching
 
             if (pattern.IsSolid)
             {
-                drawing.Children.Add(new GeometryDrawing(Ink, null, new RectangleGeometry(bounds)));
+                drawing.Children.Add(new GeometryDrawing(inkBrush, null, new RectangleGeometry(bounds)));
             }
             else
             {
@@ -49,7 +54,7 @@ namespace TPArch.UI.Hatching
 
                 lines.Freeze();
 
-                var pen = new Pen(Ink, size / 48) { StartLineCap = PenLineCap.Square, EndLineCap = PenLineCap.Square };
+                var pen = new Pen(inkBrush, size / 48) { StartLineCap = PenLineCap.Square, EndLineCap = PenLineCap.Square };
                 pen.Freeze();
                 drawing.Children.Add(new GeometryDrawing(null, pen, lines));
             }

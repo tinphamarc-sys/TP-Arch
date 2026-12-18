@@ -11,6 +11,20 @@ namespace TPArch.Module.Settings.Views
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
+            System.Windows.Media.Color? color = ToColor(value);
+            if (color is null)
+            {
+                return Brushes.Transparent;
+            }
+
+            var brush = new SolidColorBrush(color.Value);
+            brush.Freeze();
+            return brush;
+        }
+
+        /// <summary>Số màu ACI (1–255) → màu RGB như AutoCAD hiện; ngoài khoảng (ByBlock 0, ByLayer 256) / không phải số → null.</summary>
+        internal static System.Windows.Media.Color? ToColor(object? value)
+        {
             short index;
             try
             {
@@ -18,18 +32,16 @@ namespace TPArch.Module.Settings.Views
             }
             catch (Exception)
             {
-                return Brushes.Transparent;
+                return null;
             }
 
             if (index < 1 || index > 255)
             {
-                return Brushes.Transparent;
+                return null;
             }
 
             System.Drawing.Color rgb = Autodesk.AutoCAD.Colors.Color.FromColorIndex(ColorMethod.ByAci, index).ColorValue;
-            var brush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(rgb.R, rgb.G, rgb.B));
-            brush.Freeze();
-            return brush;
+            return System.Windows.Media.Color.FromRgb(rgb.R, rgb.G, rgb.B);
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>

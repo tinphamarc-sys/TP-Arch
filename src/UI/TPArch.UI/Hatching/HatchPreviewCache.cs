@@ -162,11 +162,49 @@ namespace TPArch.UI.Hatching
             });
         }
 
-        private static ImageSource? SafeRender(HatchPattern pattern)
+        /// <summary>
+        /// Ảnh dạng brush vẽ bằng màu nét riêng (ô vật liệu ⚙ Tiêu chuẩn — người dùng chốt 18/12: mặc định theo màu layer, chỉnh màu thì theo màu đó).
+        /// null màu = như <see cref="GetBrush(string?)"/>. Nhớ theo tên + màu (ít màu, vài chục mẫu → nhẹ).
+        /// </summary>
+        public static Brush? GetBrush(string? name, Color? ink)
+        {
+            if (ink is null)
+            {
+                return GetBrush(name);
+            }
+
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return null;
+            }
+
+            HatchPattern? pattern = Find(name);
+            if (pattern is null)
+            {
+                return null;
+            }
+
+            Color color = ink.Value;
+            string key = name!.Trim() + "|" + color.R + "," + color.G + "," + color.B;
+            return BrushCache.GetOrAdd(key, _ =>
+            {
+                ImageSource? image = SafeRender(pattern, color);
+                if (image is null)
+                {
+                    return null;
+                }
+
+                var brush = new ImageBrush(image) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top };
+                brush.Freeze();
+                return brush;
+            });
+        }
+
+        private static ImageSource? SafeRender(HatchPattern pattern, Color? ink = null)
         {
             try
             {
-                return HatchPreviewRenderer.Render(pattern);
+                return HatchPreviewRenderer.Render(pattern, ink);
             }
             catch (Exception)
             {
