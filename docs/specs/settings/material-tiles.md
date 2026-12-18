@@ -99,6 +99,17 @@ Layer: "sắp xếp các nút theo thứ tự từ a-z".
 - **Ô layer xếp A–Z** theo tên (không phân biệt hoa thường, số theo giá trị: A_Layer2 trước A_Layer10 — Core `LayerGroups.SortByName`, `NaturalOrder` dùng chung với bảng cửa);
   đổi tên → ô tự về đúng chỗ. Chỉ đổi thứ tự HIỆN — thứ tự dòng trong bộ tiêu chuẩn giữ nguyên. Vật liệu giữ thứ tự cũ.
 
+## Sửa 18/12 (người dùng xem ảnh bản cũ, sửa không hỏi)
+
+Người dùng (ảnh tab ⚙ Tiêu chuẩn bản 0.5.1): "bỏ không gian thừa này" (ô trống dưới tên tab) + "mặc định theo by layer, người dùng chỉnh màu thì theo màu".
+
+- Khoảng trống dưới tên tab: đã bỏ ở lượt 5 (bản 0.5.2) — ảnh là bản cũ (ô layer còn một hàng). Không sửa thêm.
+- **Hình hatch trên ô vật liệu vẽ đúng màu sẽ ra trên bản vẽ**: Màu = ByLayer (mặc định) → nét hatch màu của layer hatch sẽ vào (layer riêng của vật liệu, không có thì layer
+  hatch của bộ chuẩn); người dùng chọn Màu… → nét theo màu đó. Cùng màu ô vuông dòng Màu (`MaterialRowViewModel.SwatchColor`). ByBlock / layer chưa biết màu → nét sáng như cũ.
+  Áp cho ô vật liệu và ô Mẫu hatch trong menu chuột phải; bảng chọn hatch giữ nét sáng. Đổi màu layer → ô vật liệu theo layer đó đổi màu ngay.
+- Code: `HatchPreviewRenderer.Render(pattern, ink)`, `HatchPreviewCache.GetBrush(name, ink)` (nhớ theo tên + màu), `Views/MaterialHatchConverter` ([mẫu, ACI] → brush),
+  `AciBrushConverter.ToColor`; `SettingsViewModel.OnTileChanged` gọi `RefreshMaterialLayers` khi màu ô layer đổi.
+
 ## Code
 
 | Việc | Ở đâu |

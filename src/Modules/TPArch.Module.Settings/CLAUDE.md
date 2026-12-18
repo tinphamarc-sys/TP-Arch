@@ -90,7 +90,7 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
   (`LayerTileViewModel.LinetypeChoices` / `LineWeightChoices`, `MenuChoice`) + Trong suốt. Sửa ở tab → `LayerDefinition.StyleSet` = Áp chuẩn đặt cả giá trị mặc định.
   `Tpa.ContextMenu` KHÔNG nhận `Separator` (ItemContainerStyle MenuItem → sập khi mở menu). Ô vật liệu 2 cột cao 30.
 - Lượt 5 (17/12): ô layer HAI TẦNG (`LayerTile`: tên trên, `Strip` nét mẫu dưới); ô hiện hành = lớp `Fill` (Tpa.Accent, Opacity 0.35) trong `LayerCard` + dải tối dưới nét.
-  Màu vật liệu `MaterialRowViewModel.Color` / `ColorLabel` / `SwatchColor` (ByLayer → màu layer hatch, truyền qua `SetLayerInfo`) / `PickColorCommand` (`IColorPicker.PickWithByLayer`);
+  Màu vật liệu `MaterialRowViewModel.Color` / `ColorLabel` / `SwatchColor` (ByLayer → màu layer hatch, truyền qua `SetLayerInfo`) — cũng là màu nét hình hatch trên ô (`Views/MaterialHatchConverter`, 18/12) / `PickColorCommand` (`IColorPicker.PickWithByLayer`);
   lệnh: HPCOLOR tạm trong `TPA_MATERIAL_HATCH` (`HatchLayerRestore` trả NHIỀU biến), `hatch.ColorIndex` trong `TPA_MATERIAL_ASSIGN`. Spec material-tiles "lượt 5".
 - Lượt 6 (17/12): ô nhập TRONG menu chuột phải không gõ được trong AutoCAD → bỏ `MenuField` / `OnMenuField*`; menu chỉ còn dòng bấm (Tên… / Mã… / Mật độ… / Góc… /
   Trong suốt…, giá trị chữ mờ), ô gõ hiện TRÊN ô (`MaterialRowViewModel.BeginEdit` / `CommitEdit`, `LayerTileViewModel.StartTransparencyEdit`; style `TileField`, phím ở

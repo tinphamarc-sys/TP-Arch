@@ -14,7 +14,7 @@
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
       <views:AciBrushConverter x:Key="AciBrush" />
-      <hatching:HatchPreviewConverter x:Key="HatchPreview" />
+      <views:MaterialHatchConverter x:Key="MaterialHatch" />
       <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
       <!-- Chữ mờ một dòng; rỗng thì ẩn -->
@@ -222,8 +222,15 @@
           <Button Style="{StaticResource Tpa.MenuRow}" Command="{Binding PickHatchCommand}">
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
-                <Rectangle Width="22" Height="13" Style="{StaticResource HatchSwatch}"
-                           Fill="{Binding Hatch, Converter={StaticResource HatchPreview}, TargetNullValue={StaticResource Tpa.Preview.Background}}" />
+                <!-- Hình hatch vẽ theo màu sẽ ra: ByLayer → màu layer, màu riêng → màu đó (18/12) -->
+                <Rectangle Width="22" Height="13" Style="{StaticResource HatchSwatch}">
+                  <Rectangle.Fill>
+                    <MultiBinding Converter="{StaticResource MaterialHatch}" TargetNullValue="{StaticResource Tpa.Preview.Background}">
+                      <Binding Path="Hatch" />
+                      <Binding Path="SwatchColor" />
+                    </MultiBinding>
+                  </Rectangle.Fill>
+                </Rectangle>
                 <TextBlock Text="{Binding Hatch}" Margin="6,0,0,0" Foreground="{DynamicResource Tpa.TextMuted}" VerticalAlignment="Center" MaxWidth="86"
                            TextTrimming="CharacterEllipsis" />
               </StackPanel>
@@ -344,7 +351,15 @@
                   </Style.Triggers>
                 </Style>
               </Border.Style>
-              <Rectangle Fill="{Binding Hatch, Converter={StaticResource HatchPreview}, TargetNullValue={StaticResource Tpa.Preview.Background}}" />
+              <!-- Hình hatch vẽ theo màu sẽ ra: ByLayer → màu layer, màu riêng → màu đó (người dùng 18/12) -->
+              <Rectangle>
+                <Rectangle.Fill>
+                  <MultiBinding Converter="{StaticResource MaterialHatch}" TargetNullValue="{StaticResource Tpa.Preview.Background}">
+                    <Binding Path="Hatch" />
+                    <Binding Path="SwatchColor" />
+                  </MultiBinding>
+                </Rectangle.Fill>
+              </Rectangle>
             </Border>
             <!-- Chấm màu riêng (khác ByLayer); ByBlock = chấm rỗng viền -->
             <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Margin="4,0,0,0" VerticalAlignment="Center" StrokeThickness="1" Stroke="{DynamicResource Tpa.Border}"

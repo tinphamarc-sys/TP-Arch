@@ -710,6 +710,13 @@ namespace TPArch.Module.Settings.ViewModels
         /// <summary>Đổi tên layer ở khung sửa → tên trùng ô khác thì gộp, tách thì tách (xếp lại khi cách gom đổi thật).</summary>
         private void OnTileChanged(object? sender, PropertyChangedEventArgs e)
         {
+            // Đổi màu layer → hình hatch trên ô vật liệu ByLayer đổi màu theo (người dùng 18/12: "mặc định theo by layer").
+            if (!_rebuildingTiles && e.PropertyName == nameof(LayerTileViewModel.Color))
+            {
+                RefreshMaterialLayers();
+                return;
+            }
+
             if (_rebuildingTiles || e.PropertyName != nameof(LayerTileViewModel.Layer))
             {
                 return;

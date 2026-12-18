@@ -3,7 +3,13 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (17/12): TƯỜNG TỪ NÉT / THEO LƯỚI THÀNH TÙY CHỌN CỦA VẼ TƯỜNG** (nhánh `claude/ve-tuong-tuy-chon`, nền main d1f5f53; spec `walls/wall-draw.md` bước 1,
+**Mới nhất (18/12): HÌNH HATCH Ô VẬT LIỆU THEO MÀU** (nhánh `claude/mau-o-vat-lieu`, nền main e3fe5b0 = 0.5.2; spec `settings/material-tiles.md` mục "Sửa 18/12").
+Người dùng (ảnh tab ⚙ Tiêu chuẩn bản 0.5.1): "bỏ không gian thừa này" — đã bỏ ở 0.5.2 (lượt 5), không sửa thêm; "mặc định theo by layer, người dùng chỉnh màu thì theo màu" →
+hình hatch trên ô vật liệu + ô Mẫu hatch trong menu vẽ bằng `SwatchColor` (ByLayer → màu layer hatch sẽ vào; màu riêng → màu đó) qua `Views/MaterialHatchConverter`,
+`HatchPreviewCache.GetBrush(name, ink)`; đổi màu ô layer → `RefreshMaterialLayers`. Test 2562, build 2021 + 2025, ảnh dựng ngoài AutoCAD đã soát (ô màu riêng đỏ, ô ByLayer xám 251,
+đổi màu layer hatch 251 → 3 thì ô theo). **CHƯA thử trong AutoCAD**: F 1900–1902.
+
+**(17/12): TƯỜNG TỪ NÉT / THEO LƯỚI THÀNH TÙY CHỌN CỦA VẼ TƯỜNG** (PR #131 đã gộp; nhánh `claude/ve-tuong-tuy-chon`, nền main d1f5f53; spec `walls/wall-draw.md` bước 1,
 `ui/free-drawing.md`). Người dùng (ảnh tab Vẽ): "chuyển 2 nút này thành lựa chọn phụ dưới command lúc bấm vẽ tường". Làm: bỏ 2 nút `TPA_WALL_FROMCURVE` / `TPA_WALL_ASSIGN`
 khỏi `CommandPlacements.Buttons` (→ `Elsewhere`); lượt "Điểm đầu tường" có `[N Từ nét/L Theo lưới]` → gọi thẳng `FromCurve()` / `AssignToPlan()` sau khi thoát phần vẽ (một
 lệnh). Tên lệnh, gõ tắt, ribbon giữ. Test 2529, build 2021 + 2025. **CHƯA thử trong AutoCAD**: F 1896–1899. PR #130 (độ giãn nét layer, F 1892–1895) đã gộp.
