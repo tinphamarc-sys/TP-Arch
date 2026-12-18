@@ -141,7 +141,7 @@
         <Setter Property="VerticalAlignment" Value="Center" />
       </Style>
       <!--
-        Menu chuột phải ô layer (người dùng chốt 17/12 lượt 4: chỉnh nhanh nằm ngay trong menu, không bảng sửa riêng): Tên [ô gõ] · Màu · Kiểu nét ▸ · Độ dày ▸ ·
+        Menu chuột phải ô layer (người dùng chốt 17/12 lượt 4: chỉnh nhanh nằm ngay trong menu, không bảng sửa riêng): Tên [ô gõ] · Màu · Kiểu nét ▸ · Độ giãn nét [ô gõ ×] · Độ dày ▸ ·
         Trong suốt [ô gõ %] (lượt 7) · Làm layer dim / hatch (layer thường). DataContext = ô layer; ViewModel của tab = Tag của cửa sổ menu.
       -->
       <DataTemplate x:Key="LayerMenu">
@@ -169,6 +169,11 @@
               <TextBlock Text="Kiểu nét" />
             </DockPanel>
           </Button>
+          <DockPanel Style="{StaticResource Tpa.MenuFieldRow}">
+            <TextBox Style="{StaticResource MenuField}" Tag="LinetypeScale" Text="{Binding LinetypeScaleValue, Mode=OneWay}" c:FieldUnit.Text="×"
+                     ToolTip="Nhân với độ giãn theo tỷ lệ · 0,5 = gạch dày gấp đôi" />
+            <TextBlock Text="Độ giãn nét" VerticalAlignment="Center" />
+          </DockPanel>
           <Button Style="{StaticResource Tpa.MenuRow}">
             <Button.ContextMenu>
               <ContextMenu Style="{StaticResource Tpa.ContextMenu}" ItemsSource="{Binding LineWeightChoices}" ItemContainerStyle="{StaticResource ChoiceItem}" />

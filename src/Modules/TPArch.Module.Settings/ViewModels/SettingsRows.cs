@@ -477,6 +477,23 @@ namespace TPArch.Module.Settings.ViewModels
             }
         }
 
+        /// <summary>Độ giãn nét — hệ số nhân vào độ giãn tool tự tính (1 = như tool tính; người dùng chốt 17/12).</summary>
+        public double LinetypeFactor
+        {
+            get => LayerStyles.LinetypeFactor(_source);
+            set
+            {
+                double stored = LayerStyles.StoredLinetypeFactor(value);
+                if (Math.Abs(stored - _source.LinetypeScale) < 1e-9)
+                {
+                    return;
+                }
+
+                _source.LinetypeScale = stored;
+                OnStyleChanged(nameof(LinetypeFactor));
+            }
+        }
+
         private void OnStyleChanged(string name)
         {
             OnPropertyChanged(name);
@@ -497,7 +514,8 @@ namespace TPArch.Module.Settings.ViewModels
                 string weight = _source.LineWeight < 0 ? "Default" : (_source.LineWeight / 100.0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " mm";
                 string color = string.IsNullOrWhiteSpace(_source.TrueColor) ? string.Empty : " · RGB " + _source.TrueColor;
                 string transparency = _source.Transparency > 0 ? " · trong suốt " + _source.Transparency + "%" : string.Empty;
-                return linetype + " · " + weight + color + transparency;
+                string factor = _source.LinetypeScale > 0 ? " · giãn ×" + TileFieldInput.Format(LayerStyles.LinetypeFactor(_source)) : string.Empty;
+                return linetype + factor + " · " + weight + color + transparency;
             }
         }
 

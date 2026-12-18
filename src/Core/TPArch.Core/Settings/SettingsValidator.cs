@@ -123,6 +123,11 @@ namespace TPArch.Core.Settings
                 {
                     errors.Add($"Layer của '{layer.Name}': độ trong suốt phải trong khoảng 0–{LayerStyles.MaxTransparency}.");
                 }
+
+                if (layer.LinetypeScale < 0 || double.IsNaN(layer.LinetypeScale) || double.IsInfinity(layer.LinetypeScale))
+                {
+                    errors.Add($"Layer của '{layer.Name}': độ giãn nét phải là số dương.");
+                }
             }
 
             foreach (string id in LayerIds.All)

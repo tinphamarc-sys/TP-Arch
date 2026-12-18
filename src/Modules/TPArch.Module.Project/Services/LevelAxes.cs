@@ -38,7 +38,7 @@ namespace TPArch.Module.Project.Services
             axis.LayerVersion = LevelAxisRules.LayerVersion;
             ObjectId id = tr.AppendToCurrentSpace(db, line);
             line.SetByLayer();
-            ApplyLinetypeScale(db, line, axis, context.Settings);
+            ApplyLinetypeScale(tr, db, line, axis, context.Settings);
             axis.Store(draft.Line);
             RefreshMarks(tr, db, context, line, axis);
             return id;
@@ -117,7 +117,7 @@ namespace TPArch.Module.Project.Services
 
             if (rescaled)
             {
-                ApplyLinetypeScale(db, line, axis, context.Settings); // đổi tỷ lệ → nét gạch chấm theo tỷ lệ mới (như lưới trục)
+                ApplyLinetypeScale(tr, db, line, axis, context.Settings); // đổi tỷ lệ → nét gạch chấm theo tỷ lệ mới (như lưới trục)
             }
 
             Write(tr, line, axis);
@@ -145,7 +145,7 @@ namespace TPArch.Module.Project.Services
 
             if (LevelAxisRules.NeedsLinetypeFix(axis))
             {
-                ApplyLinetypeScale(db, line, axis, settings); // trục trước 14/12: nét gạch chấm hiện như nét liền
+                ApplyLinetypeScale(tr, db, line, axis, settings); // trục trước 14/12: nét gạch chấm hiện như nét liền
             }
 
             axis.LayerVersion = LevelAxisRules.LayerVersion;
@@ -370,15 +370,11 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>
         /// Tỷ lệ kiểu nét của nét trục cos như nét lưới trục (người dùng 14/12: "đồng bộ quy chuẩn nét của cote giống hệ trục" — <see cref="TPArch.Core.Grids.GridScales.LinetypeScale"/>
-        /// theo tỷ lệ của trục). Chỉ gọi lúc vẽ, đổi tỷ lệ, hoặc một lần cho trục cũ — người dùng tự đặt tỷ lệ nét khác thì các lần sửa khác giữ (mục 29). Nét phải mở ghi.
+        /// theo tỷ lệ của trục) × độ giãn nét của layer. Chỉ gọi lúc vẽ, đổi tỷ lệ, hoặc một lần cho trục cũ — người dùng tự đặt tỷ lệ nét khác thì các lần sửa khác giữ (mục 29). Nét phải mở ghi.
         /// </summary>
-        public static void ApplyLinetypeScale(Database db, Polyline line, LevelAxis axis, ProjectSettings settings)
+        public static void ApplyLinetypeScale(Transaction tr, Database db, Polyline line, LevelAxis axis, ProjectSettings settings)
         {
-            double value = TPArch.Core.Grids.GridScales.LinetypeScale(axis.ScaleOr(settings.DrawingScale), db.Ltscale);
-            if (Math.Abs(line.LinetypeScale - value) > 1e-9)
-            {
-                line.LinetypeScale = value;
-            }
+            TPArch.Cad.AutoCAD.LayerLinetypeScales.Set(tr, line, TPArch.Core.Grids.GridScales.LinetypeScale(axis.ScaleOr(settings.DrawingScale), db.Ltscale)); // × độ giãn nét của layer (17/12)
         }
 
         /// <summary>
