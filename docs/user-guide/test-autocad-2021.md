@@ -1133,6 +1133,16 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1905 | Tiếp 1904: bấm ô A_Wall (×1), vẽ LINE; rồi chọn A_Hidden Line ở hộp layer của AutoCAD (không qua tab), vẽ LINE | Sang A_Wall: CELTSCALE về số cũ (1), nét mới độ giãn 1; về A_Hidden Line bằng hộp layer: CELTSCALE 5 lại (nếu không được — dòng lệnh / log báo — ghi lại để sửa) ; Ctrl+Z / U như không có TP-Arch |
 | 1906 | A_Hidden Line đang hiện hành: chuột phải ô › Độ giãn nét gõ 2 Enter | CELTSCALE đổi ngay thành 2 (không cần bấm lại ô) |
 | 1907 | Chọn một nét tự vẽ trên A_Wall có Linetype scale 3, bấm ô A_Grid (cả hai ô ×1) | Độ giãn giữ 3 (chỉ đổi layer) |
+| 1908 | Mở tab Vẽ, Triển khai, Thống kê (giao diện kiểu D, 18/12) | Tên nhóm chữ nhỏ mờ IN HOA ở cột trái, nút icon trên / chữ dưới xếp ngang; icon xám trung tính, không nút nào cam sẵn; như demo `docs/reference/kieu-d/demo-tabs.html` |
+| 1909 | Rê chuột lên một nút; bấm Vẽ tường (lệnh đang chạy) rồi Esc | Rê chuột: nền xám nhạt + icon cam; trong lúc Vẽ tường: nút nền cam nhạt + icon cam; Esc → về xám |
+| 1910 | Hàng Sửa (cuối tab Vẽ): rê chuột từng icon; bấm một icon | Chỉ icon, không chữ; chú thích "Tên · gõ tắt" (vd. "Bo tường · F1"); lần đầu nhóm Sửa MỞ sẵn; bấm chạy đúng lệnh như trước |
+| 1911 | Bấm ▾ thu nhóm Tường và Sửa; đóng / mở lại AutoCAD | Hai nhóm vẫn thu; bấm ▾ lần nữa mở lại, nhớ tiếp |
+| 1912 | Tab Dự án, Trục & Cos, Xuất bản, Đối tác | Cùng kiểu: tên nhóm cột trái, nút icon + chữ; Trục & Cos có khối "Lưới đã lưu" / "Cao độ đã lưu" thu mở được; Đối tác có khối "Nhật ký áp thay đổi" + icon nạp lại ở đầu khối; rê chuột Trục đơn / Cos đơn thấy "Một trục tự do" / "Một cos tự do" |
+| 1913 | ⚙ Tiêu chuẩn › Layer: bấm ô A_Wall (không chọn gì) | Ô layer 3 cột; A_Wall nền cam nhạt + vạch cam mảnh bên trái, tên đậm (đang vẽ); đổi layer ở hộp layer AutoCAD → ô cam theo layer đó |
+| 1914 | Chọn vài nét, bấm ô A_Door and Window | Nét sang layer đó; ô A_Door and Window sáng viền + nền xanh rồi mờ dần (~1,5 giây); thông báo như cũ |
+| 1915 | Chọn một hatch, bấm ô vật liệu Bê tông cốt thép | Hatch đổi; ô vật liệu sáng xanh rồi mờ; ô vật liệu có tên mẫu hatch chữ mờ dưới tên (không hiện mã); vật liệu không hatch hiện "Không hatch", mẫu chưa cài chữ vàng "· chưa cài" |
+| 1916 | Windows tắt hiệu ứng (Settings › Ease of Access › Show animations = Off) rồi làm lại 1914 | Ô vẫn sáng xanh khoảng 1 giây rồi tắt hẳn (không mờ dần) |
+| 1917 | Đổi theme Sáng (và GitHub) ở tab Thiết lập; xem lại 1908–1915; mở mini panel Thiết lập bộ triển khai phòng và bảng Ô cửa | Màu nhóm / nút / ô layer đúng theme; tên khối trong mini panel và bảng giờ chữ mờ nhỏ IN HOA có ▾ bên trái (cùng kiểu tab) — báo lại nếu thấy khó đọc |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |
@@ -1596,7 +1606,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1367 | Mở palette TP-Arch | Thanh icon bên trái còn 7 ô: Dự án · Trục & Cos · Vẽ · Triển khai · Thống kê · Xuất bản · Đối tác (+ ⚙ / Trợ giúp ở dưới); đầu palette KHÔNG còn ô "tầng đang vẽ", thanh trạng thái AutoCAD không còn ô tầng |
 | 1368 | Tab Vẽ | Các hàng: Sửa ▸ (đóng) · Tường · Cửa · Cột · Dầm · Sàn · Nội thất · Trần · Chuẩn hóa; không phải lăn chuột (palette cao bình thường) |
 | 1369 | Bấm "Sửa ▸" → mở; đóng AutoCAD, mở lại | Hàng Sửa hiện 12 icon; mở lại AutoCAD hàng Sửa vẫn mở (nhớ trên máy) |
-| 1370 | Rê chuột lên từng icon tab Vẽ, bấm thử vài nút (Vẽ tường, Đặt cửa, Đặt cột, Fillet) | Chú thích "Tên lệnh · gõ tắt" (vd. "Fillet · F1"); bấm = chạy đúng lệnh như nút cũ |
+| 1370 | Rê chuột lên từng icon tab Vẽ, bấm thử vài nút (Vẽ tường, Đặt cửa, Đặt cột, Fillet) | Chú thích "Tên lệnh · gõ tắt" (vd. "Bo tường · F1"); bấm = chạy đúng lệnh như nút cũ |
 | 1371 | Tab Triển khai | Hàng Bản vẽ (triển khai phòng, mặt cắt, mặt đứng, trích đoạn, ký hiệu mặt cắt) · 3D · Chú thích (cos, dim, tag tường, tag cửa); khối Mẫu phòng mở, Mặt bằng theo kịch bản / Ký hiệu cos / tag đóng — bấm tên khối mở / đóng, nhớ lại |
 | 1372 | Tab Thống kê | Hàng Bảng (tường, cửa, cấu kiện, phòng, đồ) + Cập nhật; bấm từng nút ra bảng như trước |
 | 1373 | Hàng Trần: bấm Giật cấp → vẽ; nhìn lại palette | Nút Giật cấp tô màu nhấn khi đang vẽ; nút ✓ Áp trần mờ khi chưa có gì chờ, sáng khi có thay đổi chờ áp |

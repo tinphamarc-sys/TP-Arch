@@ -70,8 +70,8 @@
 
   <!-- Tab "Xuất bản" (R1b, spec docs/specs/ui/README.md mục 4; kiểu C 15/12). DataContext = SheetsViewModel. -->
   <DockPanel Margin="12,4,12,12">
-    <Expander DockPanel.Dock="Top" Style="{StaticResource Tpa.Section}" Header="Bộ bản vẽ" b:ExpanderMemory.Key="sheets.set" IsExpanded="True">
-      <c:TileGrid Margin="-2.5,0,-2.5,0">
+    <Expander DockPanel.Dock="Top" Style="{StaticResource Tpa.Section.Row}" Header="Bộ bản vẽ" b:ExpanderMemory.Key="sheets.set" IsExpanded="True">
+      <WrapPanel>
         <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding IndexCommand}" c:TileLight.Command="TPA_SHEET_INDEX" ToolTip="Bảng danh mục bản vẽ">
           <DockPanel>
             <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Table}" /></Border>
@@ -90,7 +90,7 @@
             <TextBlock Text="Đánh số" Style="{StaticResource Tpa.TileText}" />
           </DockPanel>
         </Button>
-      </c:TileGrid>
+      </WrapPanel>
     </Expander>
 
     <c:HintBar DockPanel.Dock="Bottom" HintId="sheets.zoom" Text="Bấm một dòng → zoom tới khung đó." Margin="0,8,0,0" />

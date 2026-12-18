@@ -15,10 +15,10 @@
   </UserControl.Resources>
 
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="10">
-      <Expander Style="{StaticResource Tpa.Section}" Header="Nhận file" b:ExpanderMemory.Key="partner.scan" IsExpanded="True">
+    <StackPanel Margin="12,4,12,12">
+      <Expander Style="{StaticResource Tpa.Section.Row}" Header="Nhận file" b:ExpanderMemory.Key="partner.scan" IsExpanded="True">
         <StackPanel>
-          <c:TileGrid Margin="-2.5,0,-2.5,0">
+          <WrapPanel>
             <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding ScanCommand}" c:TileLight.Command="TPA_PARTNER_SCAN" ToolTip="Quét file đối tác gửi lại">
               <DockPanel>
                 <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Import}" /></Border>
@@ -43,19 +43,19 @@
                 <TextBlock Text="Nhận nuôi" Style="{StaticResource Tpa.TileText}" />
               </DockPanel>
             </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding RefreshCommand}" ToolTip="Nạp lại nhật ký">
-              <DockPanel>
-                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Reset}" /></Border>
-                <TextBlock Text="Nạp lại" Style="{StaticResource Tpa.TileText}" />
-              </DockPanel>
-            </Button>
-          </c:TileGrid>
+          </WrapPanel>
           <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,8,2,0" />
         </StackPanel>
       </Expander>
 
-      <!-- Nhật ký (kiểu C): tiêu đề mờ, danh sách; trống → khung nét đứt + nút Quét file đối tác -->
-      <TextBlock Text="NHẬT KÝ ÁP THAY ĐỔI" Style="{StaticResource Tpa.ColHead}" Margin="2,14,2,8" />
+      <!-- Nhật ký (kiểu D 18/12): khối Tpa.Section, Nạp lại = icon cạnh tên khối; trống → khung nét đứt + nút Quét file đối tác -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Nhật ký áp thay đổi" b:ExpanderMemory.Key="partner.log" IsExpanded="True">
+        <c:SectionTools.Content>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding RefreshCommand}" ToolTip="Nạp lại nhật ký" Focusable="False">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
+          </Button>
+        </c:SectionTools.Content>
+        <StackPanel>
       <ItemsControl ItemsSource="{Binding Log}" Focusable="False">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
@@ -81,6 +81,8 @@
           </Button>
         </StackPanel>
       </Grid>
+        </StackPanel>
+      </Expander>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

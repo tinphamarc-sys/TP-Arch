@@ -6,8 +6,8 @@ namespace TPArch.Core.Palette
 {
     /// <summary>
     /// Một nhóm nút trên tab (vd. "Tường" của tab Vẽ). <see cref="Collapsible"/> = có nút ▾ thu gọn, <see cref="StartOpen"/> = mở lần đầu.
-    /// Giao diện kiểu C (người dùng duyệt 15/12, spec docs/specs/ui/design-system.md mục "Nút lệnh trên tab"): tên nhóm chữ hoa theo màu <see cref="Tone"/>
-    /// (<see cref="PaletteTones"/>), nút chữ nhật 3 cột có ô icon tô nhạt màu nhóm, nút đầu nhóm nổi bật; <see cref="Compact"/> = nút nhỏ 4 cột, không nút nổi bật (hàng Sửa).
+    /// Giao diện kiểu D (người dùng duyệt 18/12, spec docs/specs/ui/design-system.md mục 9): tên nhóm cột trái, nút icon trên / chữ dưới, icon trung tính, cam chỉ khi rê chuột / lệnh đang chạy.
+    /// <see cref="Compact"/> = chỉ icon, không chữ (hàng Sửa; tên lệnh + gõ tắt ở chú thích rê chuột). Mọi nhóm có tên đều thu / mở được (▾, nhớ trên máy).
     /// </summary>
     public sealed class CommandGroup
     {
@@ -24,10 +24,10 @@ namespace TPArch.Core.Palette
             Compact = compact;
         }
 
-        /// <summary>Mã màu nhóm (<see cref="PaletteTones"/>): tên nhóm, icon, viền nút nổi bật / rê chuột.</summary>
+        /// <summary>Mã màu nhóm (<see cref="PaletteTones"/>) — kiểu D không tô màu theo nhóm, giữ làm dữ liệu.</summary>
         public string Tone { get; }
 
-        /// <summary>Nút nhỏ 4 cột, không nút nổi bật (hàng Sửa của tab Vẽ).</summary>
+        /// <summary>Chỉ icon, không chữ dưới (hàng Sửa của tab Vẽ).</summary>
         public bool Compact { get; }
 
         public string Id { get; }
@@ -93,14 +93,14 @@ namespace TPArch.Core.Palette
 
         public static readonly IReadOnlyList<CommandGroup> Groups = new[]
         {
-            // Vẽ (kiểu C 15/12): các nhóm theo thứ tự dựng hình, mỗi nhóm một màu; hàng Sửa chung xuống CUỐI, nút nhỏ, mặc định đóng (nhớ đóng / mở).
+            // Vẽ (kiểu C 15/12 → kiểu D 18/12): các nhóm theo thứ tự dựng hình; hàng Sửa chung xuống CUỐI, nút chỉ icon, mặc định MỞ (kiểu D gọn — người dùng 18/12; nhớ đóng / mở). Tone chỉ còn là dữ liệu: kiểu D vẽ icon trung tính.
             new CommandGroup("draw.walls", DrawTab, "Tường", 10, tone: PaletteTones.Wall),
             new CommandGroup("draw.doors", DrawTab, "Cửa", 20, tone: PaletteTones.Door),
             new CommandGroup("draw.structure", DrawTab, "Kết cấu", 30, tone: PaletteTones.Structure),
             new CommandGroup("draw.interior", DrawTab, "Nội thất", 40, tone: PaletteTones.Interior),
             new CommandGroup("draw.ceiling", DrawTab, "Trần", 50, tone: PaletteTones.Ceiling),
             new CommandGroup("draw.normalize", DrawTab, "Chuẩn hóa", 60, tone: PaletteTones.Normalize),
-            new CommandGroup("draw.edit", DrawTab, "Sửa", 100, collapsible: true, startOpen: false, tone: PaletteTones.Edit, compact: true),
+            new CommandGroup("draw.edit", DrawTab, "Sửa", 100, collapsible: true, tone: PaletteTones.Edit, compact: true),
 
             // Triển khai (kiểu C 15/12): Bản vẽ → Chú thích → khối module (Mẫu phòng 30, kịch bản 40, ký hiệu 50) → 3D dưới cùng.
             new CommandGroup("deploy.views", DeployTab, "Bản vẽ", 0),
