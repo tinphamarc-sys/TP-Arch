@@ -333,33 +333,39 @@
           </DataTrigger>
         </DataTemplate.Triggers>
       </DataTemplate>
+      <!-- Hình hatch của ô vật liệu (dùng chung 4 kiểu ô): vẽ theo màu sẽ ra — ByLayer → màu layer, màu riêng → màu đó (người dùng 18/12); mẫu chưa cài = viền vàng.
+           Cỡ đặt trên ContentPresenter chứa nó. -->
+      <DataTemplate x:Key="MaterialSwatch">
+        <Border CornerRadius="3" BorderThickness="1" ClipToBounds="True">
+          <Border.Style>
+            <Style TargetType="Border">
+              <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Border}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding HatchMissing}" Value="True">
+                  <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Warn}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
+          <Rectangle>
+            <Rectangle.Fill>
+              <MultiBinding Converter="{StaticResource MaterialHatch}" TargetNullValue="{StaticResource Tpa.Preview.Background}">
+                <Binding Path="Hatch" />
+                <Binding Path="SwatchColor" />
+              </MultiBinding>
+            </Rectangle.Fill>
+          </Rectangle>
+        </Border>
+      </DataTemplate>
+      <!-- Ô vật liệu theo số ô một hàng (người dùng chốt 18/12 — bấm số lượng vật liệu để chọn): 2 = MaterialTile (hình · tên + mẫu hatch mờ), 3 = MaterialTile3 (hình nhỏ),
+           4 = MaterialTile4 (hình trên, tên dưới), 5 = MaterialTile5 (chỉ hình). Tên / mẫu / layer luôn có ở chú thích rê chuột (Tip). -->
       <DataTemplate x:Key="MaterialTile">
         <!-- Ô vật liệu kiểu D: hình hatch · tên (trên) + tên mẫu hatch chữ mờ (dưới); KHÔNG mã vật liệu (người dùng 18/12 — mã vẫn sửa ở chuột phải) -->
         <Button Style="{StaticResource LayerCard}" Height="38" Padding="4,0,6,0" ToolTip="{Binding Tip}"
                 Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
                 Command="{Binding DataContext.AssignMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
           <DockPanel>
-            <Border DockPanel.Dock="Left" Width="34" Height="26" Margin="0,0,7,0" CornerRadius="3" BorderThickness="1" ClipToBounds="True">
-              <Border.Style>
-                <Style TargetType="Border">
-                  <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Border}" />
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding HatchMissing}" Value="True">
-                      <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Warn}" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </Border.Style>
-              <!-- Hình hatch vẽ theo màu sẽ ra: ByLayer → màu layer, màu riêng → màu đó (người dùng 18/12) -->
-              <Rectangle>
-                <Rectangle.Fill>
-                  <MultiBinding Converter="{StaticResource MaterialHatch}" TargetNullValue="{StaticResource Tpa.Preview.Background}">
-                    <Binding Path="Hatch" />
-                    <Binding Path="SwatchColor" />
-                  </MultiBinding>
-                </Rectangle.Fill>
-              </Rectangle>
-            </Border>
+            <ContentPresenter DockPanel.Dock="Left" Width="34" Height="26" Margin="0,0,7,0" Content="{Binding}" ContentTemplate="{StaticResource MaterialSwatch}" />
             <!-- Chấm màu riêng (khác ByLayer); ByBlock = chấm rỗng viền -->
             <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Margin="4,0,0,0" VerticalAlignment="Center" StrokeThickness="1" Stroke="{DynamicResource Tpa.Border}"
                      Fill="{Binding Color, Converter={StaticResource AciBrush}}" ToolTip="{Binding ColorLabel}"
@@ -375,6 +381,131 @@
             <Setter TargetName="Sub" Property="Foreground" Value="{DynamicResource Tpa.Warn}" />
           </DataTrigger>
         </DataTemplate.Triggers>
+      </DataTemplate>
+      <DataTemplate x:Key="MaterialTile3">
+        <Button Style="{StaticResource LayerCard}" Height="32" Padding="3,0,4,0" ToolTip="{Binding Tip}"
+                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                Command="{Binding DataContext.AssignMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+          <DockPanel>
+            <ContentPresenter DockPanel.Dock="Left" Width="22" Height="22" Margin="0,0,5,0" Content="{Binding}" ContentTemplate="{StaticResource MaterialSwatch}" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+              <TextBlock x:Name="Sub" Text="{Binding SubText}" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="9" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </DockPanel>
+        </Button>
+        <DataTemplate.Triggers>
+          <DataTrigger Binding="{Binding HatchMissing}" Value="True">
+            <Setter TargetName="Sub" Property="Foreground" Value="{DynamicResource Tpa.Warn}" />
+          </DataTrigger>
+        </DataTemplate.Triggers>
+      </DataTemplate>
+      <DataTemplate x:Key="MaterialTile4">
+        <Button Style="{StaticResource LayerCard}" Height="50" Padding="3" ToolTip="{Binding Tip}"
+                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                Command="{Binding DataContext.AssignMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+          <DockPanel>
+            <ContentPresenter DockPanel.Dock="Top" Height="28" Content="{Binding}" ContentTemplate="{StaticResource MaterialSwatch}" />
+            <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" FontSize="10" TextTrimming="CharacterEllipsis" TextAlignment="Center"
+                       VerticalAlignment="Center" Margin="0,2,0,0" />
+          </DockPanel>
+        </Button>
+      </DataTemplate>
+      <DataTemplate x:Key="MaterialTile5">
+        <Button Style="{StaticResource LayerCard}" Height="36" Padding="3" ToolTip="{Binding Tip}"
+                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                Command="{Binding DataContext.AssignMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+          <ContentPresenter Height="28" Content="{Binding}" ContentTemplate="{StaticResource MaterialSwatch}" /> <!-- ô của LayerCard căn giữa dọc → phải có cao riêng -->
+        </Button>
+      </DataTemplate>
+
+      <!-- Số lượng trên đầu khối Layer / Vật liệu = nút mở bảng nhỏ "Số ô một hàng" (người dùng chốt 18/12). Tag = "Layer" / "Material". -->
+      <Style x:Key="CountButton" TargetType="Button">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
+        <Setter Property="ToolTip" Value="Số ô một hàng" />
+        <EventSetter Event="Click" Handler="OnColumnsClick" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="5,2" Margin="0,0,4,0">
+                <StackPanel Orientation="Horizontal">
+                  <ContentPresenter VerticalAlignment="Center" />
+                  <Path Width="10" Height="10" Margin="4,0,0,0" Stretch="Uniform" Data="{StaticResource Tpa.Icon.Tiles}" StrokeThickness="1.2"
+                        Stroke="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+                  <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <!-- Một lựa chọn trong bảng: hình N vạch + số; đang dùng = nền cam nhạt + viền cam -->
+      <Style x:Key="ColumnsOption" TargetType="Button">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Bd" Height="42" Margin="2,0" CornerRadius="5" BorderThickness="1" BorderBrush="Transparent" Background="Transparent">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+                  <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Tpa.Tone.Accent.Soft}" />
+                  <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+                  <Setter Property="Foreground" Value="{DynamicResource Tpa.Accent}" />
+                </DataTrigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <!-- Bảng nhỏ "Số ô một hàng" (c:MenuWindow, DataContext = TileColumnsChoice): bấm một ô = đổi ngay, menu tự đóng; bấm ra ngoài / Esc = đóng -->
+      <DataTemplate x:Key="ColumnsMenu">
+        <StackPanel Margin="3,2,3,3">
+          <TextBlock Text="Số ô một hàng" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="10" Margin="3,0,0,6" />
+          <ItemsControl ItemsSource="{Binding Options}" Focusable="False">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Rows="1" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Style="{StaticResource ColumnsOption}" Command="{Binding Apply}" ToolTip="{Binding Tip}">
+                  <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Bars}" Width="26" Focusable="False">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <UniformGrid Rows="1" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Border Height="5" Margin="1,0" CornerRadius="1"
+                                  Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding Count}" FontSize="10.5" HorizontalAlignment="Center" Margin="0,5,0,0" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
       </DataTemplate>
     </ResourceDictionary>
   </UserControl.Resources>
@@ -569,13 +700,13 @@
         </TextBlock>
       </Grid>
 
-      <!-- 2. Layer thường (người dùng chốt 17/12; kiểu D 18/12: ô 3 cột) — layer trùng tên gom một ô, tên đúng như bản vẽ; bấm = layer hiện hành / đang chọn đối tượng thì đưa vào layer;
+      <!-- 2. Layer thường (người dùng chốt 17/12; kiểu D 18/12: mặc định 3 ô một hàng, bấm số lượng để chọn 2–5) — layer trùng tên gom một ô, tên đúng như bản vẽ; bấm = layer hiện hành / đang chọn đối tượng thì đưa vào layer;
            chuột phải = đổi tên · màu · layer dim / hatch (chữ cam D / H = layer dim / hatch) -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Layer" b:ExpanderMemory.Key="settings.layers" IsExpanded="True">
         <c:SectionTools.Content>
           <StackPanel Orientation="Horizontal">
             <Border Style="{StaticResource Tpa.Pill}"><TextBlock Text="{Binding ScaleText}" Style="{StaticResource Tpa.Text.Muted}" FontSize="11" /></Border>
-            <TextBlock Text="{Binding LayerCount}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <Button Style="{StaticResource CountButton}" Tag="Layer" Content="{Binding LayerCount}" />
             <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding PickLayerCommand}" ToolTip="Hút layer từ đối tượng">
               <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Eyedropper}" />
             </Button>
@@ -588,7 +719,7 @@
           <ItemsControl x:Name="NormalLayerTiles" ItemsSource="{Binding NormalLayersView}" ItemTemplate="{StaticResource LayerTile}" Focusable="False" Margin="0,0,-2,0">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <UniformGrid Columns="3" />
+                <UniformGrid Columns="{Binding LayerColumns}" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
           </ItemsControl>
@@ -605,19 +736,19 @@
           <ItemsControl x:Name="SystemLayerTiles" ItemsSource="{Binding SystemLayersView}" ItemTemplate="{StaticResource LayerTile}" Focusable="False" Margin="0,0,-2,0">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <UniformGrid Columns="3" />
+                <UniformGrid Columns="{Binding LayerColumns}" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
           </ItemsControl>
         </StackPanel>
       </Expander>
 
-      <!-- 3. Vật liệu: ô 2 cột (MaterialTile) — bấm = vẽ hatch / đổi hatch đang chọn; chuột phải = sửa -->
+      <!-- 3. Vật liệu: mặc định 2 ô một hàng (MaterialTile; bấm số lượng chọn 2–5, kiểu ô đổi theo) — bấm = vẽ hatch / đổi hatch đang chọn; chuột phải = sửa -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Vật liệu" b:ExpanderMemory.Key="settings.materials" IsExpanded="True">
         <c:SectionTools.Content>
           <StackPanel Orientation="Horizontal">
             <Border Style="{StaticResource Tpa.Pill}"><TextBlock Text="{Binding ScaleText}" Style="{StaticResource Tpa.Text.Muted}" FontSize="11" /></Border>
-            <TextBlock Text="{Binding Materials.Count}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <Button Style="{StaticResource CountButton}" Tag="Material" Content="{Binding Materials.Count}" />
             <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding PickMaterialCommand}" ToolTip="Hút vật liệu từ hatch">
               <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Eyedropper}" />
             </Button>
@@ -628,10 +759,26 @@
         </c:SectionTools.Content>
         <StackPanel>
           <TextBlock Text="{Binding MissingPatternsText}" Style="{StaticResource Note}" Foreground="{DynamicResource Tpa.Warn}" Margin="2,0,0,4" />
-          <ItemsControl x:Name="MaterialTiles" ItemsSource="{Binding MaterialsView}" Focusable="False" Margin="0,0,-2,0" ItemTemplate="{StaticResource MaterialTile}">
+          <ItemsControl x:Name="MaterialTiles" ItemsSource="{Binding MaterialsView}" Focusable="False" Margin="0,0,-2,0">
+            <ItemsControl.Style>
+              <Style TargetType="ItemsControl">
+                <Setter Property="ItemTemplate" Value="{StaticResource MaterialTile}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding MaterialColumns}" Value="3">
+                    <Setter Property="ItemTemplate" Value="{StaticResource MaterialTile3}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding MaterialColumns}" Value="4">
+                    <Setter Property="ItemTemplate" Value="{StaticResource MaterialTile4}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding MaterialColumns}" Value="5">
+                    <Setter Property="ItemTemplate" Value="{StaticResource MaterialTile5}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </ItemsControl.Style>
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <UniformGrid Columns="2" />
+                <UniformGrid Columns="{Binding MaterialColumns}" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
           </ItemsControl>

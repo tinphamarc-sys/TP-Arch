@@ -109,3 +109,7 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
   `MaterialRowViewModel.Blink()` bật `Flash`; lệnh `TPA_LAYER_ASSIGN` / `TPA_MATERIAL_ASSIGN` gán xong gọi `StandardsPick.RaiseLayerAssigned` / `RaiseMaterialAssigned`, VM nghe và
   Blink ô đúng tên. Ô vật liệu: tên + `SubText` (tên mẫu hatch mờ, "Không hatch", "· chưa cài" màu Warn) — KHÔNG hiện mã, không hiện số đối tượng đang chọn (người dùng chốt).
   `MaterialRowViewModel.IsCurrent` luôn false (dùng chung `LayerCard`).
+- Số ô một hàng (18/12 lượt 2, spec design-system mục 9): số lượng trên đầu khối = nút `CountButton` (Tag Layer / Material) → `SettingsView.OnColumnsClick` →
+  `MenuWindow.Show(…, vm.ColumnsChoice(materials), ColumnsMenu)`; `SettingsViewModel.LayerColumns` / `MaterialColumns` đọc / ghi `ToolState` (`settings.layers.columns` /
+  `settings.materials.columns`, Core `TileColumns.Normalize`), `UniformGrid Columns` bind thẳng. Ô vật liệu: Style của ItemsControl đổi `ItemTemplate` theo `MaterialColumns`
+  (`MaterialTile` / `MaterialTile3` / `4` / `5`, hình chung `MaterialSwatch` — ContentPresenter chứa nó PHẢI có Height vì `LayerCard` căn giữa dọc).

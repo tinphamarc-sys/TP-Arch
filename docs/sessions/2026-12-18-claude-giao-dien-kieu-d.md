@@ -27,3 +27,13 @@ Nhánh / PR: `claude/giao-dien-kieu-d` (nền main 46bf350 = 0.5.3)
 ## Lưu ý cho AI sau
 - Tên nhóm đổi từ chữ trắng (15/12 lượt 6) sang chữ mờ theo demo D đã duyệt; `Tpa.Section` dùng chung nên `DeploySettingsQuickPanel`, `OpeningDialog`, `HomeView` cũng đổi theo.
 - Style `CellButton` trong `SettingsView.xaml` không còn dùng (để lại, dọn sau). Đối tác có thể dùng `EmptyState` cho nhật ký trống.
+
+## Lượt 2 — chọn số ô một hàng (nhánh `claude/so-o-mot-hang`, nền main 189bbac — PR #134 đã gộp)
+- Người dùng gửi ảnh palette thật (vật liệu phải lăn chuột): "cân chỉnh lại chút để có thể thấy hết các nút vật liệu" → demo `demo-fit.html` (A 3 cột / B 2 cột một
+  dòng) rồi layer 4 cột (C / D) → người dùng: "giữ nguyên không sửa gì, chỉ nâng cấp khi bấm vào nút ô số lượng … bảng nhỏ để chọn bố cục 2, 3, 4, 5 nút" → demo
+  `docs/reference/kieu-d/demo-cols.html` → "làm đi".
+- Core `Palette/TileColumns` (Normalize, Options, mặc định) + 10 test; VM `LayerColumns` / `MaterialColumns` (ToolState), `TileColumnsChoice`; view `CountButton`,
+  `ColumnsMenu` (MenuWindow), `MaterialTile3/4/5` + `MaterialSwatch`; icon `Tpa.Icon.Tiles`. F 1918–1921.
+- Kiểm: test 2581, build 2021 + 2025; ảnh harness 4 tổ hợp (layer 3/4/5/2 × vật liệu 2/3/4/5) + bảng nhỏ — sửa lỗi ô 5 cột hình dẹt (ContentPresenter thiếu Height).
+  Harness trỏ thư mục TP Arch sang thư mục tạm (reflection `TpaFolder._root`) để không ghi vào state.json thật.
+- Còn: chữ rác tên mẫu hatch "Gỗ mặt cắt 2" — đã hỏi người dùng tên mẫu / file .pat.
