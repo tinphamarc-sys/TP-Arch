@@ -2,8 +2,17 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
+**Mới nhất (18/12, lượt 8): HỐC TRONG XREF LÊN TRIỂN KHAI** (cùng nhánh `claude/bo-sang-xanh-gan`, PR #137). Người dùng: "hốc tường vẫn chưa thấy xuất hiện trong mặt cắt triển khai".
+Gốc lỗi (đọc bản sao file KIMTON bằng accoreconsole): 8 hốc nằm TRONG file xref `KIMTON_MB_TANG 3.dwg` (tường TP-Arch), bộ triển khai ở file tổng chỉ đọc hốc của chính file tổng.
+Sửa: `XrefModels` đọc polyline hốc của xref (`NicheEntities.Outlines`), dời đỉnh theo bản chèn → `XrefModel.Niches` (mã + hậu tố bản chèn); `RoomDeployRenderer.ReadNiches` + `SectionRenderer`
+(gắn vào BẢN CHÉP tường xref) dùng thêm hốc xref. CHƯA thử trong AutoCAD: F 1946–1947. Còn: hốc trong block nhóm tầng có bản chèn dời khỏi gốc chưa tính phép dời.
 
-**Mới nhất (18/12, lượt 6): HỐC TƯỜNG = POLYLINE THƯỜNG + làm hết các lượt sau** (nhánh `claude/hoc-tuong-spec`, PR #136; spec `walls/niche.md` mục "lượt 6",
+**(18/12, lượt 7): BỎ SÁNG XANH KHI GÁN** (nhánh `claude/bo-sang-xanh-gan`, nền main 7cd5f8a — PR #136 hốc tường đã gộp). Người dùng (ảnh ô A_Seen viền xanh sau khi gán):
+"bỏ cái hiệu ứng xanh khi gán đi". Gỡ hẳn: lớp `Flash` trong `LayerCard`, `Flash` / `Blink()` của ô layer / vật liệu, sự kiện `StandardsPick.LayerAssigned` / `MaterialAssigned`,
+`Motion.FlashWhen` / `Motion.Flash`. Gán xong chỉ còn thông báo nhỏ. Spec design-system mục 9 + F 1914–1916 sửa theo. Build 2021 + 2025, test 2614. CHƯA thử trong AutoCAD (F 1914–1915).
+
+
+**(18/12, lượt 6): HỐC TƯỜNG = POLYLINE THƯỜNG + làm hết các lượt sau** (nhánh `claude/hoc-tuong-spec`, PR #136; spec `walls/niche.md` mục "lượt 6",
 ADR-0032 viết lại). Người dùng thử bản block (hốc lòi ra ~20 mm): "hốc tường tool vẽ ra là nét polyline thường, không phải là block … làm hết các lượt sau trong 1 lần … chưa cần
 thống kê khối lượng, hatch gỗ mặt cắt tôi tự sửa"; tường nét CAD: "cắt nét mặt tường, nhưng tool tự trim hatch tường luôn". Làm: Cad `NicheEntities` đọc polyline hốc + dấu XData
 `TPA_HOC` (`NicheMark`); module Tường `NicheWriter` (ghi polyline, tìm chỗ gắn: tường TP-Arch → `WallRenderer` gắn hốc lúc tính nên tường tự khoét; nét CAD → cắt nét mặt tường

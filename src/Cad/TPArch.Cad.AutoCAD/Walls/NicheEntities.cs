@@ -134,6 +134,24 @@ namespace TPArch.Cad.AutoCAD.Walls
         /// <summary>Mọi hốc đặt theo hình polyline (cho dựng hình triển khai / mặt cắt — <see cref="NicheRules.Attach"/>).</summary>
         public static List<PlacedNiche> AllPlaced(Transaction tr, Database db) => Place(tr, All(tr, db));
 
+        /// <summary>
+        /// Đỉnh polyline + dữ liệu của mọi hốc ở Model + block nhóm của <paramref name="db"/> (toạ độ của chính file đó) — cho hốc trong XREF: file tổng dời đỉnh theo bản chèn rồi
+        /// đọc lại bằng <see cref="NicheRules.FromOutline"/> (đúng cả khi bản chèn soi gương).
+        /// </summary>
+        public static List<(List<Vector2> Outline, WallNiche Niche)> Outlines(Transaction tr, Database db)
+        {
+            var result = new List<(List<Vector2>, WallNiche)>();
+            foreach ((ObjectId id, WallNiche niche) in All(tr, db))
+            {
+                if (tr.GetObject(id, OpenMode.ForRead) is Polyline polyline && polyline.Visible)
+                {
+                    result.Add((Vertices(polyline), niche));
+                }
+            }
+
+            return result;
+        }
+
         /// <summary>Hốc trong một không gian (layout / block nhóm) — tường trong không gian đó tự khoét khi vẽ lại.</summary>
         public static List<PlacedNiche> InSpace(Transaction tr, ObjectId spaceId)
         {

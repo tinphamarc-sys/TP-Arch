@@ -15,7 +15,6 @@ namespace TPArch.Module.Settings.ViewModels
     public sealed class LayerTileViewModel : ObservableObject
     {
         private bool _isCurrent;
-        private bool _flash;
         private bool _isDimLayer;
         private bool _isHatchLayer;
         private bool _settingLayer;
@@ -159,16 +158,6 @@ namespace TPArch.Module.Settings.ViewModels
 
         /// <summary>Layer hiện hành (CLAYER) của bản vẽ đang mở.</summary>
         public bool IsCurrent { get => _isCurrent; set => SetProperty(ref _isCurrent, value); }
-
-        /// <summary>Vừa gán đối tượng vào layer này → ô sáng xanh rồi mờ dần (kiểu D 18/12; XAML chạy hiệu ứng khi chuyển false → true).</summary>
-        public bool Flash { get => _flash; private set => SetProperty(ref _flash, value); }
-
-        /// <summary>Cho ô sáng xanh thoáng qua (gọi lại được nhiều lần).</summary>
-        public void Blink()
-        {
-            Flash = false;
-            Flash = true;
-        }
 
         public bool IsDimLayer
         {

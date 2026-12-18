@@ -1139,13 +1139,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1911 | Bấm ▾ thu nhóm Tường và Sửa; đóng / mở lại AutoCAD | Hai nhóm vẫn thu; bấm ▾ lần nữa mở lại, nhớ tiếp |
 | 1912 | Tab Dự án, Trục & Cos, Xuất bản, Đối tác | Cùng kiểu: tên nhóm cột trái, nút icon + chữ; Trục & Cos có khối "Lưới đã lưu" / "Cao độ đã lưu" thu mở được; Đối tác có khối "Nhật ký áp thay đổi" + icon nạp lại ở đầu khối; rê chuột Trục đơn / Cos đơn thấy "Một trục tự do" / "Một cos tự do" |
 | 1913 | ⚙ Tiêu chuẩn › Layer: bấm ô A_Wall (không chọn gì) | Ô layer 3 cột; A_Wall nền cam nhạt + vạch cam mảnh bên trái, tên đậm (đang vẽ); đổi layer ở hộp layer AutoCAD → ô cam theo layer đó |
-| 1914 | Chọn vài nét, bấm ô A_Door and Window | Nét sang layer đó; ô A_Door and Window sáng viền + nền xanh rồi mờ dần (~1,5 giây); thông báo như cũ |
-| 1915 | Chọn một hatch, bấm ô vật liệu Bê tông cốt thép | Hatch đổi; ô vật liệu sáng xanh rồi mờ; ô vật liệu có tên mẫu hatch chữ mờ dưới tên (không hiện mã); vật liệu không hatch hiện "Không hatch", mẫu chưa cài chữ vàng "· chưa cài" |
-| 1916 | Windows tắt hiệu ứng (Settings › Ease of Access › Show animations = Off) rồi làm lại 1914 | Ô vẫn sáng xanh khoảng 1 giây rồi tắt hẳn (không mờ dần) |
+| 1914 | Chọn vài nét, bấm ô A_Door and Window | Nét sang layer đó; thông báo nhỏ như cũ; ô A_Door and Window KHÔNG sáng xanh (đã bỏ 18/12) |
+| 1915 | Chọn một hatch, bấm ô vật liệu Bê tông cốt thép | Hatch đổi; ô vật liệu KHÔNG sáng xanh (đã bỏ 18/12); ô vật liệu có tên mẫu hatch chữ mờ dưới tên (không hiện mã); vật liệu không hatch hiện "Không hatch", mẫu chưa cài chữ vàng "· chưa cài" |
+| 1916 | (Bỏ 18/12 — không còn hiệu ứng sáng xanh khi gán) | — |
 | 1917 | Đổi theme Sáng (và GitHub) ở tab Thiết lập; xem lại 1908–1915; mở mini panel Thiết lập bộ triển khai phòng và bảng Ô cửa | Màu nhóm / nút / ô layer đúng theme; tên khối trong mini panel và bảng giờ chữ mờ nhỏ IN HOA có ▾ bên trái (cùng kiểu tab) — báo lại nếu thấy khó đọc |
 | 1918 | ⚙ Tiêu chuẩn › Layer: rê chuột lên số lượng (vd. "20 ▦" cạnh 1/50), bấm | Chú thích "Số ô một hàng"; bảng nhỏ hiện cạnh con trỏ: 2 · 3 · 4 · 5, ô 3 tô cam (mặc định) |
 | 1919 | Trong bảng nhỏ bấm 4; mở lại bảng bấm 2; mở lại rồi bấm ra ngoài; mở lại rồi Esc | Bấm 4 → layer xếp 4 ô một hàng ngay, bảng tự đóng; 2 → 2 ô; bấm ra ngoài / Esc → bảng đóng, không đổi. Layer hệ thống (mở khối) xếp cùng số |
-| 1920 | Vật liệu: bấm số lượng, lần lượt chọn 3, 4, 5, 2 | 3 = hình nhỏ + tên + mẫu hatch chữ nhỏ; 4 = hình hatch rộng trên, tên dưới; 5 = chỉ hình hatch (rê chuột thấy tên · mẫu · layer); 2 = như cũ. Bấm ô / chuột phải ô vẫn chạy như cũ ở mọi kiểu; ô vừa gán vẫn sáng xanh |
+| 1920 | Vật liệu: bấm số lượng, lần lượt chọn 3, 4, 5, 2 | 3 = hình nhỏ + tên + mẫu hatch chữ nhỏ; 4 = hình hatch rộng trên, tên dưới; 5 = chỉ hình hatch (rê chuột thấy tên · mẫu · layer); 2 = như cũ. Bấm ô / chuột phải ô vẫn chạy như cũ ở mọi kiểu |
 | 1921 | Chọn layer 4 ô, vật liệu 5 ô; đóng / mở lại AutoCAD | Vẫn layer 4 ô, vật liệu 5 ô |
 | 1922 | Tab Vẽ › nhóm Tường: nút **Hốc tường** cạnh Vẽ tường; bấm lần ĐẦU | Mini panel "Đặt hốc" hiện (Rộng 600 · Sâu 100 · Bậu 900 · Cao 600 · Đỉnh 1500); dòng lệnh `Đặt hốc [K Kích thước/F Lật mặt/V Vẽ khung/N Từ nét]` |
 | 1923 | Rê chuột dọc một tường TP-Arch (và dọc nét LINE / PLINE thường) | Khung hốc cam dính vào mặt tường phía con trỏ, khoét vào trong tường, trượt dọc mặt; gần giữa mặt hiện "EQ"; gõ F → khoét sang phía kia |
@@ -1171,6 +1171,8 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1943 | Gõ HT ở dòng lệnh; nhấn F lúc đang rê | HT chạy lệnh đặt hốc; F lật phía khoét ngay (không phải Enter) |
 | 1944 | Bộ triển khai phòng có tường chứa hốc: dời / sửa / xóa hốc (không bấm ⟳) | Hình triển khai tự vẽ lại theo hốc mới |
 | 1945 | Mặt cắt công trình (và mặt đứng) có đường cắt đi qua hốc / nhìn về tường có hốc | Mặt cắt: tường lõm từ bậu tới đỉnh, mặt bên hốc nét thấy, không có nét giữa hai khối cắt; mặt đứng: khung hốc chỉ thấy ở phía có hốc |
+| 1946 | File tổng KIMTON (xref mặt bằng tầng 3 có hốc đặt TRONG file xref): ⟳ bộ triển khai phòng WC có hốc | Mặt cắt qua hốc: tường lõm + mặt bên hốc nét thấy + lanh tô; mặt đứng nhìn về tường có hốc: khung hốc. Trước đây hốc trong xref không hiện |
+| 1947 | Mở file xref, dời / thêm một hốc, lưu; về file tổng tải lại xref (XREF › Reload) | Bộ triển khai báo cần vẽ lại; ⟳ → hốc ở chỗ mới. Mặt cắt / mặt đứng công trình trên file tổng cũng có hốc của xref |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

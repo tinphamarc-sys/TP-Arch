@@ -176,8 +176,8 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
   + đóng, bấm ra ngoài / Esc = đóng. Mặc định giữ như trên (layer 3, vật liệu 2); nhớ trên máy (`settings.layers.columns` / `settings.materials.columns`, Core `TileColumns`);
   layer hệ thống theo số của layer. Ô layer giữ một kiểu ở mọi số. Ô vật liệu đổi kiểu theo số: 2 = như trên; 3 = hình 22 px + tên + mẫu chữ nhỏ (cao 32); 4 = hình rộng trên,
   tên dưới (cao 50); 5 = chỉ hình (cao 36). Tên / mẫu / layer luôn ở chú thích rê chuột.
-- **Vừa gán** (bấm ô khi đang chọn đối tượng, lệnh gán có đổi ≥ 1 đối tượng): ô sáng nền + viền xanh `Tpa.Good` rồi mờ dần ~1,5 s (`StandardsPick.LayerAssigned` /
-  `MaterialAssigned` → `Blink()`); thông báo nhỏ như cũ. KHÔNG hiện số / viền theo vùng chọn (người dùng 18/12: "không cần hiện thông số đối tượng đang được chọn").
+- **Vừa gán** (bấm ô khi đang chọn đối tượng): chỉ thông báo nhỏ, ô KHÔNG sáng / đổi màu (người dùng 18/12 sau khi thử: "bỏ cái hiệu ứng xanh khi gán đi" — thay nền + viền
+  xanh mờ dần của cùng ngày). KHÔNG hiện số / viền theo vùng chọn (người dùng 18/12: "không cần hiện thông số đối tượng đang được chọn").
 - Demo đã duyệt: `docs/reference/kieu-d/` (trang HTML mở bằng trình duyệt: `index.html` bốn kiểu A–D, `demo-tabs.html` mọi tab, `demo-layer.html` / `demo-material.html` ô layer · vật liệu).
 
 **Kiểu C (15/12, ADR-0028) — lịch sử, chỗ khác với kiểu D ở trên thì theo kiểu D:**
