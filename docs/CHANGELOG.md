@@ -7,6 +7,7 @@
 ## Chưa phát hành
 - Giao diện mới cho mọi tab: tên nhóm ở cột trái, nút icon + chữ xếp ngang gọn; icon trung tính, chỉ sáng cam khi rê chuột hoặc lệnh đang chạy. Mọi nhóm thu / mở được (▾) và nhớ trên máy; hàng Sửa chỉ còn icon (rê chuột xem tên + gõ tắt).
 - ⚙ Tiêu chuẩn: ô layer 3 cột, layer đang vẽ nền cam nhạt + vạch cam bên trái; ô layer / vật liệu vừa gán sáng xanh thoáng qua. Ô vật liệu hiện tên mẫu hatch chữ mờ dưới tên.
+- ⚙ Tiêu chuẩn: bấm số lượng layer / vật liệu trên đầu khối để chọn 2 – 5 ô một hàng (nhớ trên máy). Vật liệu 4 ô = hình trên tên dưới, 5 ô = chỉ hình, rê chuột xem tên.
 
 ## 0.5.3 — 2026-12-18
 - ⚙ Tiêu chuẩn › Độ giãn nét của ô layer giờ áp cả cho nét bạn vẽ: chọn nét rồi bấm ô → nét nhận đúng độ giãn của ô; bấm ô để vẽ mới → nét vẽ ra theo độ giãn đó (đổi sang layer khác thì trả lại như cũ).
