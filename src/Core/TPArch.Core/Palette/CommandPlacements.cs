@@ -325,6 +325,7 @@ namespace TPArch.Core.Palette
             ["TPA_GRID_GRIPAPPLY"] = Auto,
             ["TPA_OPENING_SYNC"] = Auto,
             ["TPA_OPENING_SYNC_AUTO"] = Auto,
+            ["TPA_NICHE_SYNC_AUTO"] = Auto,
             ["TPA_COMPONENT_SYNC"] = Auto,
             ["TPA_COMPONENT_SYNC_AUTO"] = Auto,
             ["TPA_INTERIOR_SYNC"] = Auto,

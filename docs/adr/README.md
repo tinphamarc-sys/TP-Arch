@@ -29,4 +29,4 @@ Muốn đổi một quyết định: viết ADR mới thay thế, ghi "Thay th�
 | [0029](0029-deploy-model-snapshot.md) | Bộ triển khai phòng: tìm bộ qua block neo (không quét cả Model), đọc mô hình MỘT lần cho mọi bộ trong vòng xét / vẽ lại; lệnh `TPA_PERF` đo tốc độ |
 | [0030](0030-deploy-content-keys-draft-tolerance.md) | Món hình triển khai khóa theo nội dung (sửa tay chỉ chặn món cùng khóa, nhớ món đã xóa), sai số bản vẽ 4 mm dùng chung, dim người dùng tách / gộp được nhường |
 | [0031](0031-tp-arch-folder-shared-standards.md) | Thư mục TP Arch (thư viện, mẫu, tiêu chuẩn, thiết lập cá nhân — đổi ở tab Thiết lập, copy / Google Drive sang máy khác) + MỘT bộ tiêu chuẩn chung cho mọi bản vẽ (thay NOD `TPA_SETTINGS`) |
-| [0032](0032-niche-standalone-block.md) | Hốc tường là block `TPA_HOC_…` đứng riêng (wipeout khoét mặt bằng), gắn vào bản chép tường chỉ lúc dựng hình triển khai — không đổi schema tường |
+| [0032](0032-niche-plain-polyline.md) | Hốc tường là polyline thường (dữ liệu + XData), tường TP-Arch tự khoét lúc vẽ lại, nét / hatch tường CAD bị cắt ở miệng hốc và trả lại khi dời / xóa |

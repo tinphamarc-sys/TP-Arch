@@ -16,7 +16,7 @@ namespace TPArch.Core.Shortcuts
     public sealed class ShortcutSet
     {
         /// <summary>2 (28/10): gõ tắt bo tường đổi BG → F1 (như FILLET của AutoCAD + 1 — quy tắc AGENTS.md mục 21), thêm BD (bo góc đặc).</summary>
-        public const int CurrentVersion = 9;
+        public const int CurrentVersion = 10;
 
         [DataMember(Name = "version", Order = 1)]
         public int Version { get; set; } = CurrentVersion;
@@ -84,7 +84,7 @@ namespace TPArch.Core.Shortcuts
     /// <summary>Thao tác trong lệnh có phím một chạm. Space luôn = xong (như AutoCAD), Esc = hủy — không gán được.</summary>
     public static class ToolActions
     {
-        public const string Flip = "flip";         // Cửa: lật bản lề trái ↔ phải
+        public const string Flip = "flip";         // Cửa: lật bản lề trái ↔ phải; hốc: lật mặt khoét
         public const string Swing = "swing";       // Cửa mở vào ↔ ra
         public const string Cycle = "cycle";       // Tường: đổi đường vẽ (mép trái → tim → mép phải)
         public const string Distance = "distance"; // Gõ số ngay trên dim tạm: tường đang vẽ → tường bên cạnh / dài; cửa → nách
@@ -96,9 +96,9 @@ namespace TPArch.Core.Shortcuts
         public static readonly IReadOnlyList<(string Id, string Name, string Default, string Tool)> All = new[]
         {
             (Cycle, "Đổi đường vẽ", "F", "Tường"),
-            (Flip, "Lật bản lề", "F", "Cửa"),
+            (Flip, "Lật bản lề / mặt hốc", "F", "Cửa, Hốc"),
             (Swing, "Mở vào / ra", "V", "Cửa"),
-            (Distance, "Gõ số trên dim tạm", "Tab", "Tường, Cửa"),
+            (Distance, "Gõ số trên dim tạm", "Tab", "Tường, Cửa, Hốc"),
             (Center, "Hút giữa", "G", "Cửa"),
             (Params, "Thông số riêng", "T", "Cửa"),
             (SheetToggle, "Đến / về bản vẽ", "Tab", "Trích đoạn, hướng nhìn"),
@@ -180,6 +180,7 @@ namespace TPArch.Core.Shortcuts
         public static readonly IReadOnlyList<(string Alias, string Command, string Label)> DefaultAliases = new[]
         {
             ("TT", "TPA_WALL_DRAW", "Vẽ tường"),
+            ("HT", "TPA_NICHE_ADD", "Hốc tường"),
             ("CC", "TPA_OPENING_ADD", "Đặt cửa"),
             ("BR1", "TPA_WALL_SPLIT", "Tách tường (như BREAK)"),
             ("J1", "TPA_WALL_MERGE", "Gộp tường (như JOIN)"),
@@ -371,7 +372,7 @@ namespace TPArch.Core.Shortcuts
         /// gõ tắt và X1 còn trống. v5 → v6 (góp ý 29/10: Tab và F khi vẽ tường cùng việc): đổi đường vẽ Tab → F, Tab nhường cho gõ số trên dim tạm (giữ nếu người
         /// dùng đã đổi phím khác Tab, hoặc đã gán F cho gõ số). v6 → v7 (10/11, bản thử): từng thêm gõ tắt BV cho "đến bản vẽ"; v7 → v8: người dùng đổi sang phím Tab (thao tác
         /// <see cref="ToolActions.SheetToggle"/>) → bỏ gõ tắt BV của lệnh đó (gõ tắt người dùng tự đặt khác BV thì giữ). v8 → v9 (V4 06/12): bỏ mọi gõ tắt của
-        /// TPA_LEVEL_UP / TPA_LEVEL_DOWN (lệnh đã bỏ).
+        /// TPA_LEVEL_UP / TPA_LEVEL_DOWN (lệnh đã bỏ). v9 → v10 (18/12): thêm HT cho Hốc tường nếu lệnh chưa có gõ tắt và HT còn trống.
         /// </summary>
         private static void Migrate(ShortcutSet set)
         {
@@ -442,6 +443,11 @@ namespace TPArch.Core.Shortcuts
                 // V4 (06/12): bỏ lệnh lên / xuống tầng đang vẽ — gõ tắt trỏ tới hai lệnh đó (LT / XT hay người dùng tự đặt) không còn tác dụng.
                 set.Aliases.RemoveAll(a => string.Equals(a.Command, "TPA_LEVEL_UP", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(a.Command, "TPA_LEVEL_DOWN", StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (set.Version < 10 && !set.Aliases.Any(a => string.Equals(a.Command, "TPA_NICHE_ADD", StringComparison.OrdinalIgnoreCase)) && !Used("HT"))
+            {
+                set.Aliases.Add(new CommandAlias("HT", "TPA_NICHE_ADD")); // hốc tường (spec walls/niche.md, 18/12)
             }
 
             set.Version = ShortcutSet.CurrentVersion;

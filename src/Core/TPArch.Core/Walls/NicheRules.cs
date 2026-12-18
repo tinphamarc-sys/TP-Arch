@@ -6,7 +6,10 @@ using TPArch.Core.Geometry;
 
 namespace TPArch.Core.Walls
 {
-    /// <summary>Hình mặt bằng của một hốc (toạ độ cục bộ): vùng che (wipeout), nét tường cắt quanh hốc (layer tường), polyline kín nét thấy của bậu hốc.</summary>
+    /// <summary>
+    /// Hình mặt bằng của một hốc (toạ độ cục bộ): vùng che VỪA KHÍT hốc (chỉ cho nét trong xref / block — không lòi ra ngoài mặt tường, người dùng 18/12), nét tường cắt quanh hốc (nét
+    /// CAD: hai má + đáy, hốc xuyên hai má), polyline kín nét thấy của bậu hốc.
+    /// </summary>
     public sealed class NichePlan
     {
         public List<Vector2> Mask { get; } = new List<Vector2>();
@@ -53,8 +56,8 @@ namespace TPArch.Core.Walls
         /// <summary>Miệng hốc cách mặt tường tối đa (mm) để coi là hốc của tường đó.</summary>
         public const double HostTolerance = 30;
 
-        /// <summary>Che quá mặt tường ra ngoài (mm) — wipeout phủ cả nét mặt tường ở miệng hốc (nét đậm in 0,35–0,5 mm: nửa bề dày nét ở tỷ lệ 1:50–1:100 ≈ 10–25 mm).</summary>
-        public const double MaskOverlap = 20;
+        /// <summary>Sai số bắt nét mặt tường khi cắt / nối nét CAD ở miệng hốc (mm).</summary>
+        public const double CadTolerance = 1;
 
         /// <summary>Kẹp số về khoảng hợp lệ; hốc tự do: rộng / sâu đọc lại từ hình.</summary>
         public static WallNiche Normalize(WallNiche niche)
@@ -166,19 +169,16 @@ namespace TPArch.Core.Walls
             plan.Seen.AddRange(outline);
             bool through = Through(niche, niche.Thickness) && !niche.IsFree;
             double w = niche.Width;
+            plan.Mask.AddRange(outline); // vừa khít hốc (lượt 6: vùng che nới 20 mm ra ngoài mặt tường làm hốc "lòi ra")
             if (through)
             {
                 double t = niche.Thickness;
                 plan.Cut.Add(new List<Vector2> { new Vector2(0, 0), new Vector2(0, t) });
                 plan.Cut.Add(new List<Vector2> { new Vector2(w, 0), new Vector2(w, t) });
-                plan.Mask.AddRange(new[] { new Vector2(0, -MaskOverlap), new Vector2(0, t + MaskOverlap), new Vector2(w, t + MaskOverlap), new Vector2(w, -MaskOverlap) });
                 return plan;
             }
 
             plan.Cut.Add(outline.ToList());
-            plan.Mask.Add(new Vector2(outline[0].X, -MaskOverlap));
-            plan.Mask.AddRange(outline);
-            plan.Mask.Add(new Vector2(outline[outline.Count - 1].X, -MaskOverlap));
             return plan;
         }
 
@@ -299,7 +299,7 @@ namespace TPArch.Core.Walls
         /// Rê hốc dọc một mặt tường dài <paramref name="faceLength"/> (jig): tâm theo con trỏ <paramref name="along"/>, kẹp trong mặt; gần giữa (≤ max(15 % rộng, 100)) → hút giữa
         /// (dim "EQ"). Trả vị trí mép đầu hốc trên mặt + có đang ở giữa không. Mặt ngắn hơn hốc → hốc nằm giữa mặt.
         /// </summary>
-        public static (double Start, bool Centered) Slide(double faceLength, double along, double width)
+        public static (double Start, bool Centered) Slide(double faceLength, double along, double width, double step = 0)
         {
             double middle = faceLength / 2;
             if (faceLength <= width + Tolerance.Length)
@@ -314,21 +314,64 @@ namespace TPArch.Core.Walls
             }
 
             double center = Math.Min(Math.Max(along, width / 2), faceLength - (width / 2));
-            return (center - (width / 2), false);
+            double start = center - (width / 2);
+            if (step > Tolerance.Length)
+            {
+                // Số trên dim tạm khớp bước kéo, làm tròn theo nách GẦN (AGENTS mục 19 — như đặt cửa).
+                double before = start;
+                double after = faceLength - start - width;
+                start = before <= after
+                    ? Math.Round(before / step) * step
+                    : faceLength - width - (Math.Round(after / step) * step);
+                start = Math.Min(Math.Max(start, 0), faceLength - width);
+            }
+
+            return (start, false);
+        }
+
+        /// <summary>Khoảng hở hai bên hốc trên mặt <paramref name="face"/> (dim tạm tới hai đầu mặt): (đầu mặt → mép hốc gần đầu, mép hốc kia → cuối mặt).</summary>
+        public static (double Before, double After) Clearances(Segment2 face, Vector2 origin, Vector2 dir, double width)
+        {
+            Vector2 along = face.Direction;
+            double sa = (origin - face.Start).Dot(along);
+            double sb = (origin + (dir * width) - face.Start).Dot(along);
+            return (Math.Min(sa, sb), face.Length - Math.Max(sa, sb));
+        }
+
+        /// <summary>
+        /// Mép đầu hốc trên mặt dài <paramref name="faceLength"/> khi người dùng gõ khoảng hở <paramref name="value"/> từ đầu mặt (<paramref name="fromStart"/>) hoặc từ cuối mặt (phím Tab trên
+        /// dim tạm). Âm / không vừa → null.
+        /// </summary>
+        public static double? AtClearance(double faceLength, double width, double value, bool fromStart)
+        {
+            if (value < -Tolerance.Length || width < MinSize || value + width > faceLength + Tolerance.Length)
+            {
+                return null;
+            }
+
+            double start = fromStart ? value : faceLength - width - value;
+            return Math.Min(Math.Max(start, 0), Math.Max(0, faceLength - width));
+        }
+
+        /// <summary>Gốc + hướng miệng hốc khi mép đầu cách đầu mặt <paramref name="start"/>, vào tường theo <paramref name="inward"/> (phía trong nằm bên TRÁI hướng — <see cref="PlacedNiche"/>).</summary>
+        public static (Vector2 Origin, Vector2 Dir) Orient(Segment2 face, double start, double width, Vector2 inward)
+        {
+            Vector2 along = face.Direction;
+            Vector2 a = face.Start + (along * start);
+            Vector2 b = a + (along * width);
+            return along.PerpendicularLeft().Dot(inward) > 0 ? (a, along) : (b, -along);
         }
 
         /// <summary>
         /// Đặt hốc trên mặt <paramref name="face"/> theo con trỏ (jig): vào tường ngược phía con trỏ (<paramref name="flip"/> = phím F), trượt dọc mặt (<see cref="Slide"/>). Trả gốc +
         /// hướng miệng sao cho phía trong nằm bên TRÁI hướng (quy ước <see cref="PlacedNiche"/>) + có đang hút giữa.
         /// </summary>
-        public static (Vector2 Origin, Vector2 Dir, bool Centered) Place(Segment2 face, Vector2 cursor, double width, bool flip)
+        public static (Vector2 Origin, Vector2 Dir, bool Centered) Place(Segment2 face, Vector2 cursor, double width, bool flip, double step = 0)
         {
             Vector2 inward = Inward(face, cursor, flip);
-            Vector2 along = face.Direction;
-            (double start, bool centered) = Slide(face.Length, (cursor - face.Start).Dot(along), width);
-            Vector2 a = face.Start + (along * start);
-            Vector2 b = a + (along * width);
-            return along.PerpendicularLeft().Dot(inward) > 0 ? (a, along, centered) : (b, -along, centered);
+            (double start, bool centered) = Slide(face.Length, (cursor - face.Start).Dot(face.Direction), width, step);
+            (Vector2 origin, Vector2 dir) = Orient(face, start, width, inward);
+            return (origin, dir, centered);
         }
 
         /// <summary>
@@ -370,50 +413,218 @@ namespace TPArch.Core.Walls
             return best;
         }
 
-        /// <summary>
-        /// Tên gốc block hốc (định nghĩa dùng chung theo hình): <c>TPA_HOC_600x100</c>, hốc xuyên <c>TPA_HOC_600x200_XUYEN</c>, hốc tự do <c>TPA_HOC_TD_&lt;băm&gt;</c>.
-        /// </summary>
-        public static string BlockName(WallNiche niche)
+        /// <summary>Đường bao hốc trên bản vẽ (toạ độ thật) = đỉnh của polyline hốc: đỉnh đầu / cuối = hai mép miệng hốc, cạnh khép = miệng.</summary>
+        public static List<Vector2> WorldOutline(PlacedNiche placed)
         {
-            if (niche is null)
+            if (placed is null)
             {
-                throw new ArgumentNullException(nameof(niche));
+                throw new ArgumentNullException(nameof(placed));
             }
 
-            if (niche.IsFree)
-            {
-                string key = string.Join(";", niche.Shape!.Select(p => N(p.X) + "," + N(p.Y)));
-                ulong hash = 14695981039346656037UL;
-                foreach (char c in key)
-                {
-                    hash ^= c;
-                    hash *= 1099511628211UL;
-                }
-
-                return "TPA_HOC_TD_" + hash.ToString("X16", CultureInfo.InvariantCulture).Substring(0, 8);
-            }
-
-            return Through(niche, niche.Thickness)
-                ? $"TPA_HOC_{N(niche.Width)}x{N(niche.Thickness)}_XUYEN"
-                : $"TPA_HOC_{N(niche.Width)}x{N(niche.Depth)}";
+            return placed.ToWorld(Outline(placed.Niche));
         }
 
-        /// <summary>Thuộc tính ẩn của block hốc (đối tác đọc / sửa — ADR-0011): rộng, sâu, bậu, cao, mã.</summary>
-        public static Dictionary<string, string> AttributeValues(WallNiche niche) =>
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["RONG"] = N(niche?.Width ?? 0),
-                ["SAU"] = N(niche?.Depth ?? 0),
-                ["BAU"] = N(niche?.Sill ?? 0),
-                ["CAO"] = N(niche?.Height ?? 0),
-                ["MA"] = niche?.Name ?? string.Empty,
-            };
-
-        /// <summary>Thẻ thuộc tính + lời nhắc (tiếng Việt) của block hốc.</summary>
-        public static IReadOnlyList<(string Tag, string Prompt)> AttributeTags { get; } = new[]
+        /// <summary>
+        /// Đọc hốc từ đỉnh polyline hốc (người dùng có thể đã MOVE / ROTATE / MIRROR / kéo grip — AGENTS mục 29: tool nhận lại, không trả về): đỉnh đầu → đỉnh cuối = miệng hốc, phần giữa
+        /// đi vào tường (<see cref="FromChain"/>). Bốn đỉnh vuông góc → hốc chữ nhật (rộng × sâu; hốc xuyên giữ số sâu đã nhập khi hình vẫn bằng bề dày tường); khác → hốc tự do. Thông số
+        /// không thuộc hình (bậu, cao, lanh tô, mã, bề dày) lấy từ <paramref name="data"/>. Hình không thành hốc (ít hơn 3 đỉnh, miệng quá ngắn, không có chiều sâu) → null.
+        /// </summary>
+        public static (Vector2 Origin, Vector2 Dir, WallNiche Niche)? FromOutline(IReadOnlyList<Vector2> vertices, WallNiche data)
         {
-            ("RONG", "Rộng hốc (mm)"), ("SAU", "Sâu hốc (mm)"), ("BAU", "Bậu hốc (mm)"), ("CAO", "Cao hốc (mm)"), ("MA", "Mã hốc"),
-        };
+            if (vertices is null || data is null)
+            {
+                return null;
+            }
+
+            var chain = new List<Vector2>();
+            foreach (Vector2 p in vertices)
+            {
+                if (chain.Count == 0 || chain[chain.Count - 1].DistanceTo(p) > Tolerance.Length)
+                {
+                    chain.Add(p);
+                }
+            }
+
+            if (chain.Count > 3 && chain[0].DistanceTo(chain[chain.Count - 1]) <= Tolerance.Length)
+            {
+                chain.RemoveAt(chain.Count - 1); // polyline vẽ khép bằng đỉnh trùng đỉnh đầu
+            }
+
+            if (!(FromChain(chain) is (Vector2 Origin, Vector2 Dir, List<NichePoint> Shape) read))
+            {
+                return null;
+            }
+
+            WallNiche niche = data.Clone();
+            List<NichePoint> shape = read.Shape;
+            if (IsRect(shape, out double width, out double depth))
+            {
+                bool keepThrough = !data.IsFree && data.Thickness > MinSize && Math.Abs(depth - data.Thickness) <= 0.5 && data.Depth >= data.Thickness - Tolerance.Draft;
+                niche.Shape = null;
+                niche.Width = width;
+                niche.Depth = keepThrough ? data.Depth : depth;
+            }
+            else
+            {
+                niche.Shape = shape;
+            }
+
+            Normalize(niche);
+            return (read.Origin, read.Dir, niche);
+        }
+
+        /// <summary>Hình cục bộ (0, 0) → (0, sâu) → (rộng, sâu) → (rộng, 0) (sai số 0,5 mm).</summary>
+        public static bool IsRect(IReadOnlyList<NichePoint> shape, out double width, out double depth)
+        {
+            width = depth = 0;
+            if (shape is null || shape.Count != 4)
+            {
+                return false;
+            }
+
+            const double tol = 0.5;
+            width = shape[3].X;
+            depth = shape[1].Y;
+            return Math.Abs(shape[0].X) <= tol && Math.Abs(shape[0].Y) <= tol
+                && Math.Abs(shape[1].X) <= tol && depth > MinSize
+                && Math.Abs(shape[2].X - width) <= tol && Math.Abs(shape[2].Y - depth) <= tol
+                && Math.Abs(shape[3].Y) <= tol && width > MinSize;
+        }
+
+        /// <summary>Hai vòng đỉnh trùng nhau (cùng thứ tự, sai số <paramref name="tolerance"/>) — hình hốc trên bản vẽ còn đúng như tool ghi lần trước.</summary>
+        public static bool SameOutline(IReadOnlyList<Vector2>? a, IReadOnlyList<Vector2>? b, double tolerance = 0.5)
+        {
+            if (a is null || b is null || a.Count != b.Count)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < a.Count; i++)
+            {
+                if (a[i].DistanceTo(b[i]) > tolerance)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Chỗ cắt nét mặt tường CAD (người dùng chọn 18/12 "cắt nét mặt tường" — <see cref="NicheHosts.Cad"/>): miệng hốc trên mặt có hốc; hốc xuyên thêm đoạn đối diện trên mặt kia
+        /// (cách đúng bề dày).
+        /// </summary>
+        public static List<Segment2> CadGaps(PlacedNiche placed)
+        {
+            if (placed is null)
+            {
+                throw new ArgumentNullException(nameof(placed));
+            }
+
+            var gaps = new List<Segment2> { new Segment2(placed.Origin, placed.End) };
+            WallNiche niche = placed.Niche;
+            if (!niche.IsFree && Through(niche, niche.Thickness))
+            {
+                Vector2 shift = placed.Inward * niche.Thickness;
+                gaps.Add(new Segment2(placed.Origin + shift, placed.End + shift));
+            }
+
+            return gaps;
+        }
+
+        /// <summary>Nét tường cắt quanh hốc trên tường nét CAD (toạ độ thật): hai má + đáy (một nét liền); hốc xuyên: hai má.</summary>
+        public static List<List<Vector2>> CadCuts(PlacedNiche placed)
+        {
+            if (placed is null)
+            {
+                throw new ArgumentNullException(nameof(placed));
+            }
+
+            return Plan(placed.Niche).Cut.Select(placed.ToWorld).ToList();
+        }
+
+        /// <summary>
+        /// Nối lại hai mảnh nét mặt tường ở chỗ hốc cũ (dời / sửa / xóa hốc trên tường nét CAD): mảnh đầu có một đầu tại <paramref name="a"/>, mảnh sau có một đầu tại
+        /// <paramref name="b"/> (đỉnh + bulge của đoạn tới đỉnh sau). Trả một chuỗi liền: mảnh đầu (đảo nếu cần để kết thúc ở a) → đoạn thẳng a → b → mảnh sau (đảo nếu cần); đỉnh a / b
+        /// thẳng hàng giữa hai đoạn thẳng được bỏ. Một mảnh không chạm đúng điểm → null.
+        /// </summary>
+        public static List<(Vector2 Point, double Bulge)>? JoinPieces(IReadOnlyList<(Vector2 Point, double Bulge)> first, IReadOnlyList<(Vector2 Point, double Bulge)> second, Vector2 a,
+            Vector2 b, double tolerance = CadTolerance)
+        {
+            if (first is null || second is null || first.Count < 2 || second.Count < 2)
+            {
+                return null;
+            }
+
+            List<(Vector2 Point, double Bulge)> head = first.ToList();
+            if (head[head.Count - 1].Point.DistanceTo(a) > tolerance)
+            {
+                if (head[0].Point.DistanceTo(a) > tolerance)
+                {
+                    return null;
+                }
+
+                head = Reverse(head);
+            }
+
+            List<(Vector2 Point, double Bulge)> tail = second.ToList();
+            if (tail[0].Point.DistanceTo(b) > tolerance)
+            {
+                if (tail[tail.Count - 1].Point.DistanceTo(b) > tolerance)
+                {
+                    return null;
+                }
+
+                tail = Reverse(tail);
+            }
+
+            var result = new List<(Vector2 Point, double Bulge)>(head.Take(head.Count - 1)) { (a, 0) };
+            result.AddRange(tail);
+            return Simplify(result);
+        }
+
+        /// <summary>Đảo chiều chuỗi đỉnh + bulge (bulge đoạn i → i + 1 đổi dấu, dời chỗ).</summary>
+        public static List<(Vector2 Point, double Bulge)> Reverse(IReadOnlyList<(Vector2 Point, double Bulge)> chain)
+        {
+            int n = chain.Count;
+            var result = new List<(Vector2 Point, double Bulge)>(n);
+            for (int k = 0; k < n; k++)
+            {
+                double bulge = k < n - 1 ? -chain[n - k - 2].Bulge : 0;
+                result.Add((chain[n - k - 1].Point, bulge));
+            }
+
+            return result;
+        }
+
+        /// <summary>Bỏ đỉnh nằm giữa hai đoạn thẳng thẳng hàng (chỗ nối lại nét mặt tường).</summary>
+        private static List<(Vector2 Point, double Bulge)> Simplify(List<(Vector2 Point, double Bulge)> chain)
+        {
+            for (int i = chain.Count - 2; i >= 1; i--)
+            {
+                (Vector2 prev, double prevBulge) = chain[i - 1];
+                (Vector2 here, double bulge) = chain[i];
+                Vector2 next = chain[i + 1].Point;
+                if (Math.Abs(prevBulge) > 1e-9 || Math.Abs(bulge) > 1e-9)
+                {
+                    continue;
+                }
+
+                Vector2 d1 = here - prev;
+                Vector2 d2 = next - here;
+                if (d1.Length < Tolerance.Length || d2.Length < Tolerance.Length
+                    || (Math.Abs(d1.Normalized().Cross(d2.Normalized())) <= 1e-6 && d1.Dot(d2) > 0))
+                {
+                    chain.RemoveAt(i);
+                }
+            }
+
+            return chain;
+        }
+
+        /// <summary>Hốc nằm trên mặt một tường TP-Arch (tường tự khoét khi vẽ lại — <see cref="NicheHosts.Wall"/>).</summary>
+        public static bool OnWall(IEnumerable<Wall> walls, PlacedNiche placed) =>
+            placed != null && walls != null && Best(walls.ToList(), placed, new Dictionary<Wall, WallLayout?>()) != null;
 
         /// <summary>Hướng vào tường của mặt <paramref name="face"/>: ngược phía con trỏ (con trỏ đứng trong phòng); <paramref name="flip"/> = phím F.</summary>
         public static Vector2 Inward(Segment2 face, Vector2 cursor, bool flip)
@@ -439,16 +650,36 @@ namespace TPArch.Core.Walls
             var layouts = new Dictionary<Wall, WallLayout?>();
             foreach (PlacedNiche item in placed)
             {
-                WallNiche niche = item.Niche;
-                if (niche.Width < MinSize)
+                if (item?.Niche is null)
                 {
                     continue;
                 }
 
-                Vector2 a = item.Origin;
-                Vector2 b = item.End;
-                Vector2 inward = item.Inward;
-                (Wall Wall, WallNicheHost Host, double Error)? best = null;
+                if (Best(walls, item, layouts) is (Wall Wall, WallNicheHost Host, double _) best)
+                {
+                    best.Wall.Niches ??= new List<WallNicheHost>();
+                    best.Wall.Niches.Add(best.Host);
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        /// <summary>Tường + chỗ gắn khớp nhất của một hốc (sai lệch nhỏ nhất ≤ <see cref="HostTolerance"/>); không khớp → null.</summary>
+        private static (Wall Wall, WallNicheHost Host, double Error)? Best(IReadOnlyList<Wall> walls, PlacedNiche item, Dictionary<Wall, WallLayout?> layouts)
+        {
+            WallNiche niche = item.Niche;
+            if (niche.Width < MinSize)
+            {
+                return null;
+            }
+
+            Vector2 a = item.Origin;
+            Vector2 b = item.End;
+            Vector2 inward = item.Inward;
+            (Wall Wall, WallNicheHost Host, double Error)? best = null;
+            {
                 foreach (Wall wall in walls)
                 {
                     if (wall is null || wall.IsFree)
@@ -518,16 +749,9 @@ namespace TPArch.Core.Walls
                         }
                     }
                 }
-
-                if (best.HasValue)
-                {
-                    best.Value.Wall.Niches ??= new List<WallNicheHost>();
-                    best.Value.Wall.Niches.Add(best.Value.Host);
-                    count++;
-                }
             }
 
-            return count;
+            return best;
         }
 
         /// <summary>Đường bao hốc trên tường (toạ độ bản vẽ, vòng kín); <paramref name="outward"/> &gt; 0: kéo miệng hốc ra ngoài mặt tường chừng đó (vùng trừ hatch / vữa).</summary>

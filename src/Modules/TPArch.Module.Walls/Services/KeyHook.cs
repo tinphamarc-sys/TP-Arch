@@ -73,6 +73,15 @@ namespace TPArch.Module.Walls.Services
             return hook;
         }
 
+        /// <summary>Đặt hốc tường: lật mặt khoét (F), gõ khoảng hở trên dim tạm (Tab) — như đặt cửa.</summary>
+        public static KeyHook ForNiche(Action flip)
+        {
+            var hook = new KeyHook();
+            hook.Bind(ToolActions.Flip, flip);
+            hook.Bind(ToolActions.Distance, () => SendKeyword(NicheJig.KeyDistance));
+            return hook;
+        }
+
         /// <summary>Chữ nhắc phím hiện tại, vd. "F lật · V vào / ra" — theo bảng Phím tắt.</summary>
         public static string Hint(params (string Action, string Text)[] items)
         {

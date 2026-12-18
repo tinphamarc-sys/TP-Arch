@@ -46,3 +46,24 @@ Nhánh / PR: `claude/hoc-tuong-spec` (nền main 3360d51 = 0.5.4)
 - Bộ vẽ triển khai: đừng gắn hốc vào `_model.Walls` (bộ nhớ dùng chung giữa các bộ) — gắn trên bản chép, nếu không hốc nhân đôi mỗi bộ.
 - Hốc nằm trong block nhóm tầng mà hình theo block nhóm → có thể vẽ trùng (block hốc trong nhóm + nét hốc thêm) — chưa gặp, theo dõi.
 - Chưa thử trong AutoCAD: F 1922–1933.
+
+## Lượt 6 — hốc là polyline thường + làm hết các lượt sau
+- Người dùng (2 ảnh thử, hốc lòi ra ~20 mm ngoài mặt tường): "kiểm tra lại kết quả, sau đó làm hết các lượt sau trong 1 lần, hốc tường tool vẽ ra là nét polyline thường, không
+  phải là block, phần hốc tường đang bị lỗi lòi ra chút, chưa cần làm phần thống kê khối lượng, hatch gỗ mặt cắt tôi tự sửa". Hỏi 2 câu: chọn "Polyline thường"; tường nét CAD
+  "chọn 1 (cắt nét mặt tường), nhưng tool tự trim hatch tường luôn".
+- Gốc lỗi lòi ra: wipeout trong block cố ý nới 20 mm ra ngoài mặt tường (`NicheRules.MaskOverlap`) + khung wipeout. Bỏ hẳn: tường TP-Arch tự khoét, nét CAD bị cắt thật, chỉ nét
+  trong xref / block mới dùng vùng che và che VỪA KHÍT.
+- Core: `WallNiche.Host` + `NicheHosts`; `NicheRules` bỏ `BlockName` / thuộc tính / `MaskOverlap`, thêm `WorldOutline`, `FromOutline` (đọc hốc từ đỉnh polyline — dời / xoay / soi
+  gương / grip), `IsRect`, `SameOutline`, `CadGaps`, `CadCuts`, `JoinPieces`, `Reverse`, `OnWall`, `Clearances`, `AtClearance`, `Orient`, `Place`, `Slide(step)`; mặt cắt công trình
+  `SolidNiche`, `SectionSolid.Niches`, `SectionRect.Group` (không vẽ nét giữa hai khối cắt của cùng đoạn tường), `SectionSolids.FromWallWithNiches`; `ShortcutSet` v10 thêm HT.
+- Cad: `NicheEntities` viết lại cho polyline (+ `NicheMark` XData). Module Tường: `NicheWriter` (mới), `NicheJig` (dim tạm, Tab, bước kéo, mặt trong xref / block),
+  `WallCommands.Niches` (đặt / sửa / lật / xóa / V / N / `TPA_NICHE_SYNC_AUTO`), `WallRenderer.Compute` gắn hốc, `KeyHook.ForNiche`, `WallSelectionWatcher` đọc polyline;
+  bỏ `NicheBlocks`. Module Dự án: `RoomDeployWatcher` (`NoteNiche`, `DeploysOf`), `SectionRenderer.ReadSolidGroups` gắn hốc.
+- Kiểm tra: `dotnet test` 2614 xanh (test hốc mới: đọc lại từ polyline, cắt / nối nét CAD, khoảng hở dim tạm, mặt cắt / mặt đứng công trình; test phím tắt HT); build 2021 + 2025 0 lỗi. CHƯA thử trong AutoCAD: F 1922–1945.
+
+## Lưu ý cho AI sau (lượt 6)
+- Polyline hốc đã xóa: từ điển dữ liệu không đọc được → mọi thứ cần để trả lại (chỗ cắt, nét cắt, hatch + vòng khoét, đường bao lần ghi) nằm trong XData `TPA_HOC` (`NicheMark`).
+- `NicheMark.Self` ≠ handle hiện tại = bản COPY / dán → hốc mới, KHÔNG gỡ tác động của bản gốc.
+- Nét mặt tường tách / nối lại phải giữ thuộc tính người dùng: thêm bằng `AppendEntity` trần, không `tr.AppendTo` (hàm đó áp độ giãn nét theo layer của tool).
+- `WallRenderer` gắn hốc vào `wall.Niches` TẠM trong `Compute` rồi trả lại — đừng để lọt vào `WriteCarrier` (dữ liệu tường không chứa hốc).
+- Mô hình 3D (`Model3dRenderer`) chưa khoét hốc.

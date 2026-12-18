@@ -28,9 +28,10 @@ namespace TPArch.Core.Walls
     }
 
     /// <summary>
-    /// HỐC TƯỜNG (spec <c>docs/specs/walls/niche.md</c>, người dùng chốt 18/12): chỗ lõm vào MỘT mặt tường, có bậu / đỉnh, lanh tô trên. Trên bản vẽ là MỘT block tool đứng riêng
-    /// <c>TPA_HOC_…</c> mang dữ liệu này (<see cref="NicheStorage"/>); chỗ đặt = chính bản chèn (dời / xoay tự do — AGENTS mục 29). Toạ độ cục bộ: X dọc miệng hốc (0 → <see cref="Width"/>),
-    /// Y sâu vào tường (0 = mặt tường).
+    /// HỐC TƯỜNG (spec <c>docs/specs/walls/niche.md</c>, người dùng chốt 18/12): chỗ lõm vào MỘT mặt tường, có bậu / đỉnh, lanh tô trên. Trên bản vẽ là MỘT polyline kín nét thấy
+    /// THƯỜNG (người dùng 18/12 lượt 6: "hốc tường tool vẽ ra là nét polyline thường, không phải là block" — ADR-0032) mang dữ liệu này (<see cref="NicheStorage"/>); hình hốc = chính
+    /// polyline (đỉnh đầu → đỉnh cuối = hai mép miệng hốc, cạnh khép = miệng — <see cref="NicheRules.FromOutline"/>): dời / kéo grip tự do (AGENTS mục 29). Toạ độ cục bộ: X dọc miệng hốc
+    /// (0 → <see cref="Width"/>), Y sâu vào tường (0 = mặt tường).
     /// </summary>
     [DataContract]
     public sealed class WallNiche
@@ -71,13 +72,20 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "lintelBottom", Order = 8)]
         public bool LintelBottom { get; set; }
 
-        /// <summary>Bề dày tường đo lúc đặt (mm, 0 = chưa biết) — để block vẽ hốc xuyên mất nét tường mặt kia.</summary>
+        /// <summary>Bề dày tường đo lúc đặt (mm, 0 = chưa biết) — hốc xuyên khoét cả nét tường mặt kia.</summary>
         [DataMember(Name = "thickness", Order = 9, EmitDefaultValue = false)]
         public double Thickness { get; set; }
 
         /// <summary>Hình hốc vẽ tự do (phím N Từ nét): đỉnh từ (0, 0) tới (<see cref="Width"/>, 0) đi vào trong tường; null = hốc chữ nhật.</summary>
         [DataMember(Name = "shape", Order = 10, EmitDefaultValue = false)]
         public List<NichePoint>? Shape { get; set; }
+
+        /// <summary>
+        /// Cách tool khoét tường lần ghi gần nhất (<see cref="NicheHosts"/>): tường TP-Arch tự khoét / cắt nét CAD / vùng che (nét trong xref, block) / tự do. Sửa / dời hốc → tool trả lại
+        /// đúng chỗ cũ theo cách này rồi khoét chỗ mới.
+        /// </summary>
+        [DataMember(Name = "host", Order = 11, EmitDefaultValue = false)]
+        public string? Host { get; set; }
 
         public double Top => Sill + Height;
 
@@ -110,11 +118,12 @@ namespace TPArch.Core.Walls
             LintelBottom = false;
             Thickness = 0;
             Shape = null;
+            Host = null;
         }
     }
 
     /// <summary>
-    /// Hốc gắn vào một tường (chỉ dùng lúc tính — triển khai phòng / mặt cắt / khối lượng; KHÔNG ghi vào dữ liệu tường trên bản vẽ: hốc nằm ở block riêng). Miệng hốc trên mặt
+    /// Hốc gắn vào một tường (chỉ dùng lúc tính — vẽ vùng tường, triển khai phòng, mặt cắt; KHÔNG ghi vào dữ liệu tường trên bản vẽ: hốc là polyline riêng). Miệng hốc trên mặt
     /// <see cref="Side"/> từ station <see cref="From"/> tới <see cref="To"/> (dọc đường vẽ tường); hình cục bộ của <see cref="Niche"/> theo chiều From → To.
     /// </summary>
     [DataContract]
@@ -134,6 +143,24 @@ namespace TPArch.Core.Walls
         public string Side { get; set; } = OpeningSwing.Left;
 
         public bool Left => !string.Equals(Side, OpeningSwing.Right, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Cách tool khoét tường cho một hốc (<see cref="WallNiche.Host"/>).</summary>
+    public static class NicheHosts
+    {
+        /// <summary>Tường TP-Arch: vùng tường tự khoét khi vẽ lại (không đụng nét nào khác).</summary>
+        public const string Wall = "wall";
+
+        /// <summary>Nét CAD / nền đối tác trong không gian vẽ: tool cắt nét mặt tường ở miệng hốc, thêm nét cắt quanh hốc, trim hatch tường (người dùng chọn 18/12).</summary>
+        public const string Cad = "cad";
+
+        /// <summary>Nét trong xref / block (không cắt được): vùng che (wipeout) vừa khít hốc.</summary>
+        public const string Mask = "mask";
+
+        /// <summary>Không bám tường nào.</summary>
+        public const string None = "";
+
+        public static string Of(string? host) => host == Wall || host == Cad || host == Mask ? host! : None;
     }
 
     public static class NicheStorage

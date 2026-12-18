@@ -55,6 +55,45 @@ namespace TPArch.Core.Project
     }
 
     /// <summary>
+    /// Hốc tường trong một khối tường (spec walls/niche.md — mặt cắt / mặt đứng công trình, 18/12 lượt 6): lòng hốc trên mặt bằng (đa giác, cạnh đầu → cuối khép ở miệng) × bậu → đỉnh,
+    /// hướng vào tường từ miệng. Đường cắt qua hốc → phần cắt lõm đúng sâu + nét thấy mặt bên hốc; mặt đứng / tường thấy quay miệng về người nhìn → khung hốc.
+    /// </summary>
+    public sealed class SolidNiche
+    {
+        public SolidNiche(IReadOnlyList<Vector2> footprint, double bottom, double top, Vector2 inward, bool through)
+        {
+            Footprint = footprint?.ToList() ?? new List<Vector2>();
+            Bottom = Math.Min(bottom, top);
+            Top = Math.Max(bottom, top);
+            Inward = inward.Length > 1e-9 ? inward.Normalized() : inward;
+            Through = through;
+        }
+
+        public List<Vector2> Footprint { get; }
+
+        public double Bottom { get; }
+
+        public double Top { get; }
+
+        /// <summary>Hướng từ miệng hốc vào trong tường (đơn vị).</summary>
+        public Vector2 Inward { get; }
+
+        /// <summary>Hốc xuyên (thấy từ cả hai phía).</summary>
+        public bool Through { get; }
+
+        /// <summary>Id hốc (nguồn nét).</summary>
+        public string Id { get; set; } = string.Empty;
+
+        public SolidNiche Map(Func<Vector2, Vector2> map)
+        {
+            Vector2 origin = Footprint.Count > 0 ? Footprint[0] : Vector2.Zero;
+            return new SolidNiche(Footprint.Select(map).ToList(), Bottom, Top, map(origin + Inward) - map(origin), Through) { Id = Id };
+        }
+
+        public SolidNiche Raise(double dz) => new SolidNiche(Footprint, Bottom + dz, Top + dz, Inward, Through) { Id = Id };
+    }
+
+    /// <summary>
     /// Khối đứng của một cấu kiện: đường bao mặt bằng (đa giác) × cao độ đáy → đỉnh. Tường tách theo đoạn (mỗi đoạn một khối có lỗ mở),
     /// cột / dầm / sàn mỗi cái một khối. Mọi hình chiếu lên mặt phẳng cắt là hình chữ nhật thẳng góc → che khuất tính bằng khoảng 1D.
     /// </summary>
@@ -98,6 +137,9 @@ namespace TPArch.Core.Project
 
         public List<SolidOpening> Openings { get; }
 
+        /// <summary>Hốc tường của khối (chỉ khối tường dựng bằng <see cref="SectionSolids.FromWallWithNiches"/>).</summary>
+        public List<SolidNiche> Niches { get; } = new List<SolidNiche>();
+
         /// <summary>Loại cấu kiện nguồn (wall / column / beam / slab) — để bản vẽ triển khai gắn thẻ nguồn (TK6). Rỗng = không rõ.</summary>
         public string SourceKind { get; set; } = string.Empty;
 
@@ -109,22 +151,33 @@ namespace TPArch.Core.Project
             : new Vector2(Footprint.Average(p => p.X), Footprint.Average(p => p.Y));
 
         /// <summary>Đổi toạ độ mặt bằng (vd. toàn cục → cục bộ lưới của tầng).</summary>
-        public SectionSolid Map(Func<Vector2, Vector2> map) =>
-            new SectionSolid(Kind, Footprint.Select(map).ToList(), Bottom, Top, Openings.Select(o => o.Map(map)), Arc, Sequence)
+        public SectionSolid Map(Func<Vector2, Vector2> map)
+        {
+            var mapped = new SectionSolid(Kind, Footprint.Select(map).ToList(), Bottom, Top, Openings.Select(o => o.Map(map)), Arc, Sequence)
             {
                 SourceKind = SourceKind,
                 SourceId = SourceId,
             };
+            mapped.Niches.AddRange(Niches.Select(n => n.Map(map)));
+            return mapped;
+        }
 
         /// <summary>Nâng cả khối (và lỗ mở) lên <paramref name="dz"/> mm — cấu kiện tự do trên mặt bằng quét có cos (V6).</summary>
-        public SectionSolid Raise(double dz) =>
-            Math.Abs(dz) < Tolerance.Length
-                ? this
-                : new SectionSolid(Kind, Footprint, Bottom + dz, Top + dz, Openings.Select(o => new SolidOpening(o.A, o.B, o.Bottom + dz, o.Top + dz) { Id = o.Id }), Arc, Sequence)
-                {
-                    SourceKind = SourceKind,
-                    SourceId = SourceId,
-                };
+        public SectionSolid Raise(double dz)
+        {
+            if (Math.Abs(dz) < Tolerance.Length)
+            {
+                return this;
+            }
+
+            var raised = new SectionSolid(Kind, Footprint, Bottom + dz, Top + dz, Openings.Select(o => new SolidOpening(o.A, o.B, o.Bottom + dz, o.Top + dz) { Id = o.Id }), Arc, Sequence)
+            {
+                SourceKind = SourceKind,
+                SourceId = SourceId,
+            };
+            raised.Niches.AddRange(Niches.Select(n => n.Raise(dz)));
+            return raised;
+        }
 
         /// <summary>Gắn nguồn (trả chính nó).</summary>
         public SectionSolid From(string kind, string? id)
@@ -159,6 +212,12 @@ namespace TPArch.Core.Project
 
         /// <summary>Mã cấu kiện nguồn (TK6) — rỗng nếu không rõ.</summary>
         public string SourceId { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Nhóm phần cắt của CÙNG một khoảng cắt bị hốc chia ra (đường cắt qua hốc): cạnh hai phần cùng nhóm áp vào nhau là cạnh trong → viền cắt bỏ (một hình liền, lõm ở hốc).
+        /// Rỗng = không nhóm.
+        /// </summary>
+        public string Group { get; set; } = string.Empty;
 
         public double Width => X1 - X0;
 
@@ -279,9 +338,12 @@ namespace TPArch.Core.Project
 
             var items = new List<Item>();
             var occluderCuts = new List<SectionRect>();
+            var notches = new List<SectionRect>(); // mặt bên hốc sau đường cắt (nét thấy ở miệng hốc)
             var hidden = new HashSet<SectionSolid>(occluders ?? Enumerable.Empty<SectionSolid>());
+            int solidIndex = 0;
             foreach (SectionSolid solid in solids.Concat(hidden))
             {
+                solidIndex++;
                 if (solid.Footprint.Count < 3 || solid.Top - solid.Bottom < Tol)
                 {
                     continue;
@@ -298,6 +360,7 @@ namespace TPArch.Core.Project
                 bool isCut = false;
                 if (cut)
                 {
+                    int interval = 0;
                     foreach ((double s0, double s1) in CutIntervals(solid.Footprint, depths, solid.Footprint.Select(Station).ToArray()))
                     {
                         double a = Math.Max(0, s0);
@@ -308,6 +371,41 @@ namespace TPArch.Core.Project
                         }
 
                         isCut = true;
+                        interval++;
+                        if (!occluder && solid.Niches.Count > 0 && NicheCuts(solid, a, b, Station, Depth) is { Count: > 0 } hits)
+                        {
+                            // Đường cắt qua hốc (spec walls/niche.md, 18/12 lượt 6): phần cắt lõm đúng sâu từ bậu tới đỉnh — chia khoảng cắt theo mép hốc, cùng nhóm để viền cắt liền một hình.
+                            string group = solidIndex + "/" + interval;
+                            List<double> marks = new[] { a, b }.Concat(hits.SelectMany(h => new[] { h.A, h.B })).OrderBy(x => x).ToList();
+                            for (int m = 0; m + 1 < marks.Count; m++)
+                            {
+                                double m0 = marks[m], m1 = marks[m + 1];
+                                if (m1 - m0 < Tol)
+                                {
+                                    continue;
+                                }
+
+                                Vector2 at = start + (u * ((m0 + m1) / 2));
+                                IEnumerable<(double Lo, double Hi)> holes = OpeningsAt(solid, at)
+                                    .Concat(hits.Where(h => h.A <= m0 + Tol && h.B >= m1 - Tol).Select(h => (h.Niche.Bottom, h.Niche.Top)));
+                                foreach ((double y0, double y1) in Subtract(solid.Bottom, solid.Top, holes))
+                                {
+                                    drawing.Cuts.Add(new SectionRect(X(m0), X(m1), y0, y1, solid.Kind) { SourceId = solid.SourceId, Group = group });
+                                }
+                            }
+
+                            foreach ((double ha, double hb, SolidNiche niche) in hits)
+                            {
+                                double ny0 = Math.Max(solid.Bottom, niche.Bottom), ny1 = Math.Min(solid.Top, niche.Top);
+                                if (ny1 - ny0 >= Tol)
+                                {
+                                    notches.Add(new SectionRect(X(ha), X(hb), ny0, ny1, SolidKinds.Wall) { SourceId = niche.Id });
+                                }
+                            }
+
+                            continue;
+                        }
+
                         Vector2 mid = start + (u * ((a + b) / 2));
                         foreach ((double y0, double y1) in Subtract(solid.Bottom, solid.Top, OpeningsAt(solid, mid)))
                         {
@@ -360,6 +458,25 @@ namespace TPArch.Core.Project
                     }
                 }
 
+                foreach (SolidNiche niche in solid.Niches)
+                {
+                    // Hốc quay miệng về người nhìn (mặt đứng / tường thấy): khung hốc = nét thấy như ô cửa (spec walls/niche.md).
+                    if (!niche.Through && niche.Inward.Dot(n) <= 0)
+                    {
+                        continue;
+                    }
+
+                    double[] ns = niche.Footprint.Select(Station).ToArray();
+                    double ha = Math.Max(lo, ns.Min());
+                    double hb = Math.Min(hi, ns.Max());
+                    double y0 = Math.Max(solid.Bottom, niche.Bottom);
+                    double y1 = Math.Min(solid.Top, niche.Top);
+                    if (ns.Length >= 3 && hb - ha >= Tol && y1 - y0 >= Tol)
+                    {
+                        item.Holes.Add(new SectionRect(X(ha), X(hb), y0, y1));
+                    }
+                }
+
                 if (occluder)
                 {
                     items.Add(item); // chỉ che: không gộp dây cung, lỗ mở không xét
@@ -388,13 +505,26 @@ namespace TPArch.Core.Project
                 var others = drawing.Cuts.Where((r, j) => j != i).Select(r => Shrink(r, Tol)).ToList();
                 foreach (Segment2 edge in rect.Edges())
                 {
-                    drawing.CutOutline.AddRange(Visible(edge, others));
+                    foreach (Segment2 part in Exposed(rect, edge, drawing.Cuts))
+                    {
+                        drawing.CutOutline.AddRange(Visible(part, others));
+                    }
                 }
             }
 
             // Nét phía sau: bỏ phần bị vùng cắt hoặc khối gần hơn (kể cả cùng độ sâu — nối liền mạch hai đoạn tường thẳng hàng) che.
             List<SectionRect> cutCover = drawing.Cuts.Concat(occluderCuts).Select(r => Grow(r, Tol)).ToList();
             var beyond = new List<Segment2>();
+            foreach (SectionRect notch in notches)
+            {
+                // Mặt bên hốc sau đường cắt: chỉ còn nét ở miệng hốc (các cạnh khác trùng viền cắt lõm); mặt bên che mọi thứ phía sau nó.
+                foreach (Segment2 edge in notch.Edges())
+                {
+                    beyond.AddRange(Visible(edge, cutCover));
+                }
+            }
+
+            cutCover.AddRange(notches.Select(r => Grow(r, Tol)));
             for (int i = 0; i < items.Count; i++)
             {
                 Item item = items[i];
@@ -424,6 +554,65 @@ namespace TPArch.Core.Project
             drawing.CutOutline.Clear();
             drawing.CutOutline.AddRange(outline);
             return drawing;
+        }
+
+        /// <summary>Khoảng trạm của các hốc trong khối mà đường cắt đi qua, kẹp trong khoảng cắt [<paramref name="a"/>, <paramref name="b"/>].</summary>
+        private static List<(double A, double B, SolidNiche Niche)> NicheCuts(SectionSolid solid, double a, double b, Func<Vector2, double> station, Func<Vector2, double> depth)
+        {
+            var hits = new List<(double, double, SolidNiche)>();
+            foreach (SolidNiche niche in solid.Niches.Where(x => x.Footprint.Count >= 3))
+            {
+                foreach ((double s0, double s1) in CutIntervals(niche.Footprint, niche.Footprint.Select(depth).ToArray(), niche.Footprint.Select(station).ToArray()))
+                {
+                    double na = Math.Max(a, s0), nb = Math.Min(b, s1);
+                    if (nb - na >= Tol)
+                    {
+                        hits.Add((na, nb, niche));
+                    }
+                }
+            }
+
+            return hits;
+        }
+
+        /// <summary>Phần cạnh của một phần cắt KHÔNG áp vào phần cắt cùng nhóm (<see cref="SectionRect.Group"/>) — cạnh trong của hình lõm ở hốc bỏ đi.</summary>
+        private static IEnumerable<Segment2> Exposed(SectionRect rect, Segment2 edge, IReadOnlyList<SectionRect> cuts)
+        {
+            if (rect.Group.Length == 0)
+            {
+                yield return edge;
+                yield break;
+            }
+
+            bool horizontal = Math.Abs(edge.Start.Y - edge.End.Y) <= Math.Abs(edge.Start.X - edge.End.X);
+            double fixedValue = horizontal ? edge.Start.Y : edge.Start.X;
+            bool high = horizontal ? Math.Abs(fixedValue - rect.Y1) <= Tol : Math.Abs(fixedValue - rect.X1) <= Tol;
+            var covered = new List<(double, double)>();
+            foreach (SectionRect other in cuts)
+            {
+                if (ReferenceEquals(other, rect) || other.Group != rect.Group)
+                {
+                    continue;
+                }
+
+                if (horizontal && Math.Abs((high ? other.Y0 : other.Y1) - fixedValue) <= Tol)
+                {
+                    covered.Add((Math.Max(rect.X0, other.X0), Math.Min(rect.X1, other.X1)));
+                }
+                else if (!horizontal && Math.Abs((high ? other.X0 : other.X1) - fixedValue) <= Tol)
+                {
+                    covered.Add((Math.Max(rect.Y0, other.Y0), Math.Min(rect.Y1, other.Y1)));
+                }
+            }
+
+            double lo = horizontal ? Math.Min(edge.Start.X, edge.End.X) : Math.Min(edge.Start.Y, edge.End.Y);
+            double hi = horizontal ? Math.Max(edge.Start.X, edge.End.X) : Math.Max(edge.Start.Y, edge.End.Y);
+            foreach ((double p0, double p1) in Subtract(lo, hi, covered.Where(c => c.Item2 - c.Item1 > 0)))
+            {
+                yield return horizontal
+                    ? new Segment2(new Vector2(p0, fixedValue), new Vector2(p1, fixedValue))
+                    : new Segment2(new Vector2(fixedValue, p0), new Vector2(fixedValue, p1));
+            }
         }
 
         /// <summary>Gộp các ô lỗ mở cùng cao độ chạm / chồng nhau theo phương ngang (lỗ mở trải nhiều dây cung — G5).</summary>
@@ -650,6 +839,63 @@ namespace TPArch.Core.Project
         }
 
         public static List<SectionSolid> FromWall(Wall wall) => FromWall(wall, wall?.LeftFaceOffset ?? 0, (wall?.Thickness ?? 0) - (wall?.LeftFaceOffset ?? 0));
+
+        /// <summary>
+        /// Như <see cref="FromWall(Wall)"/> + hốc đã gắn vào tường (<see cref="Wall.Niches"/> — <see cref="NicheRules.Attach"/>): mỗi hốc vào khối đoạn tường chứa miệng hốc (mặt cắt / mặt đứng
+        /// công trình — spec walls/niche.md, 18/12 lượt 6).
+        /// </summary>
+        public static List<SectionSolid> FromWallWithNiches(Wall wall)
+        {
+            List<SectionSolid> solids = FromWall(wall);
+            if (wall?.Niches is null || wall.Niches.Count == 0 || wall.IsFree || solids.Count == 0)
+            {
+                return solids;
+            }
+
+            TPArch.Core.Walls.WallLayout layout;
+            try
+            {
+                layout = new TPArch.Core.Walls.WallLayout(wall);
+            }
+            catch (ArgumentException)
+            {
+                return solids;
+            }
+
+            double wallTop = wall.BaseElevation + wall.Height;
+            foreach (WallNicheHost host in wall.Niches.Where(h => h?.Niche != null && h.To - h.From > Tolerance.Length))
+            {
+                List<Vector2> outline = NicheRules.HostOutline(layout, host);
+                if (outline.Count < 3)
+                {
+                    continue;
+                }
+
+                Vector2 a = outline[0];
+                Vector2 b = outline[outline.Count - 1];
+                Vector2 mouth = (a + b) / 2;
+                Vector2 centroid = new Vector2(outline.Average(p => p.X), outline.Average(p => p.Y));
+                Vector2 inward = (b - a).Normalized().PerpendicularLeft();
+                if (inward.Dot(centroid - mouth) < 0)
+                {
+                    inward = -inward;
+                }
+
+                double bottom = wall.BaseElevation + Math.Max(0, host.Niche.Sill);
+                double top = Math.Min(wallTop, bottom + host.Niche.Height);
+                if (top - bottom < SectionCutter.Tol)
+                {
+                    continue;
+                }
+
+                Vector2 probe = mouth + inward;
+                SectionSolid target = solids.FirstOrDefault(s => PolygonClip.Contains(s.Footprint, probe))
+                    ?? solids.OrderBy(s => s.Centroid.DistanceTo(probe)).First();
+                target.Niches.Add(new SolidNiche(outline, bottom, top, inward, NicheRules.HostThrough(layout, host)) { Id = host.Niche.Id ?? string.Empty });
+            }
+
+            return solids;
+        }
 
         /// <summary>Khối đứng giữa mặt trái (dời <paramref name="left"/>) và mặt phải (dời −<paramref name="right"/>) so với đường tường.</summary>
         private static List<SectionSolid> FromWall(Wall wall, double left, double right)

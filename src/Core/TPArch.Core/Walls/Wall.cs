@@ -131,7 +131,7 @@ namespace TPArch.Core.Walls
         public List<WallVertex>? Outline { get; set; }
 
         /// <summary>
-        /// Hốc gắn vào tường LÚC TÍNH (triển khai phòng, mặt cắt — <see cref="NicheRules.Attach"/>; spec walls/niche.md). Hốc thật nằm ở block <c>TPA_HOC_…</c> riêng; module không
+        /// Hốc gắn vào tường LÚC TÍNH (triển khai phòng, mặt cắt — <see cref="NicheRules.Attach"/>; spec walls/niche.md). Hốc thật là polyline hốc riêng; module không
         /// ghi trường này vào tường trên bản vẽ. Có trong JSON để bản chép tường (dời theo lưới) giữ hốc. Thêm trường có mặc định → không tăng version.
         /// </summary>
         [DataMember(Name = "niches", Order = 26, EmitDefaultValue = false)]

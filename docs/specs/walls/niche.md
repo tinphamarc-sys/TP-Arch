@@ -1,6 +1,6 @@
 # Hốc tường — spec (grill-me 18/12, người dùng chốt 7 câu)
 
-Trạng thái: **Đã code lượt đầu 18/12 (chưa thử trong AutoCAD)** · Chặng: HT1–HT5 (`docs/plan.md`) · Lệnh: `TPA_NICHE_ADD` (đặt), `TPA_NICHE_EDIT` (mini panel)
+Trạng thái: **Đã code lượt 6 — polyline thường (18/12, chưa thử trong AutoCAD)** · Chặng: HT1–HT5 (`docs/plan.md`) · Lệnh: `TPA_NICHE_ADD` (đặt), `TPA_NICHE_EDIT` (mini panel)
 
 ## Lời người dùng (18/12, kèm ảnh mặt bằng WC — 2 hốc nét tím trong tường trái, trên tường nét CAD nền đối tác)
 
@@ -49,7 +49,27 @@ Người dùng: "mắt cắt qua hốc phải có polyline kín nét thấy củ
 đỉnh, phần lõm = **MỘT polyline kín nét thấy** (mặt bên của hốc nhìn thấy, layer nét thấy), lanh tô trên đỉnh hốc (tắt được), đà dưới bậu (bật được); mặt vữa của mặt tường có
 hốc hở đúng khoảng hốc.
 
-## Bản đã code (18/12, lượt 3 — THAY các mục "Dữ liệu", "Quy tắc", "File dự kiến" bên dưới khi mâu thuẫn)
+## Bản đã code — lượt 6: hốc là POLYLINE THƯỜNG (18/12 — THAY mục "Bản đã code lượt 3" và các mục bên dưới khi mâu thuẫn; ADR-0032)
+
+Người dùng thử bản block (2 ảnh, hốc lòi ra ~20 mm ngoài mặt tường): "kiểm tra lại kết quả, sau đó làm hết các lượt sau trong 1 lần, hốc tường tool vẽ ra là nét polyline
+thường, không phải là block, phần hốc tường đang bị lỗi lòi ra chút, chưa cần làm phần thống kê khối lượng, hatch gỗ mặt cắt tôi tự sửa". Hỏi 2 câu, chốt: **Polyline thường**;
+tường nét CAD: **"chọn 1 (cắt nét mặt tường), nhưng tool tự trim hatch tường luôn"**.
+
+- **Hốc = MỘT polyline kín** layer nét thấy (đỉnh đầu → đỉnh cuối = hai mép miệng hốc, cạnh khép = miệng), dữ liệu `WallNiche` (`tpa.niche`, thêm `host`) + vân tay + dấu
+  XData `TPA_HOC`. Hình hốc = hình polyline: MOVE / ROTATE / MIRROR / grip → hốc theo (4 đỉnh vuông = hốc chữ nhật, khác = hốc tự do); COPY → hốc riêng; kéo grip thành hình
+  không còn là hốc → giữ hình người dùng, bỏ khoét, báo ngắn.
+- **Tường TP-Arch**: tường tự khoét khi vẽ lại (mép cắt quanh hốc + hatch + vữa trừ lòng hốc) — không vùng che, không lòi ra.
+- **Tường nét CAD / nền đối tác đã chép vào bản vẽ**: nét mặt tường (LINE / PLINE) bị cắt đúng miệng hốc (hốc xuyên: cắt cả mặt kia), hai má + đáy = polyline nét cắt cùng
+  layer / màu / nét của nét mặt tường, hatch tường có thêm vòng khoét đúng hình hốc. Dời / sửa / xóa hốc → nét mặt tường nối lại, hatch lấp lại như cũ, rồi cắt ở chỗ mới.
+- **Nét tường nằm trong xref / block**: vùng che VỪA KHÍT hốc (không quá mặt tường).
+- **Đặt**: như trước + **dim tạm hai bên** tới hai đầu mặt tường (theo bước kéo của tường), **Tab** = ô gõ số đè lên dim (Tab trong ô = dim bên kia, Enter = đặt), F = lật mặt
+  (phím một chạm, đổi được ở ⌨ Phím tắt); bắt cả mặt tường là nét trong xref / block. Gõ tắt mặc định **HT**.
+- **Sau lệnh AutoCAD** (MOVE / COPY / ERASE / grip / ROTATE / MIRROR polyline hốc): lệnh tự chạy `TPA_NICHE_SYNC_AUTO` (Ctrl+Z một lần lùi cả thao tác).
+- **Mặt cắt / mặt đứng CÔNG TRÌNH**: tường cắt qua hốc lõm từ bậu tới đỉnh, mặt bên hốc = nét thấy; mặt đứng thấy khung hốc phía có hốc. **Hình triển khai phòng** tự đánh dấu cần
+  vẽ lại khi thêm / dời / sửa / xóa hốc.
+- **Chưa làm**: khối lượng tường trừ hốc + lanh tô hốc trong bảng cấu kiện (người dùng: chưa cần); hatch "Gỗ mặt cắt 2" (người dùng tự sửa); hốc trên mô hình 3D.
+
+## Bản đã code (18/12, lượt 3 — ĐÃ THAY bằng lượt 6 ở trên: hốc không còn là block)
 
 - **Mọi hốc = MỘT block tool đứng riêng** `TPA_HOC_<rộng>x<sâu>` (xuyên `…_XUYEN`, hình tự do `TPA_HOC_TD_<băm>`; loại mới trong `ToolBlockNames.Kinds`), kể cả trên tường
   TP-Arch — KHÔNG thêm trường vào `WallOpening` (không cần migration). Trong block: wipeout che lòng hốc + quá mặt tường 20 mm (`NicheRules.MaskOverlap` — đủ che nửa nét đậm

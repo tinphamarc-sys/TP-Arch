@@ -1750,7 +1750,7 @@ namespace TPArch.Core.Project
                 var source = new DeploySource(NicheSourceKind, id);
                 if (layout != null && wall.Niches?.FirstOrDefault(h => h.Niche.Id == id) is WallNicheHost host)
                 {
-                    view.Masks.Add(new DeployMask(NicheRules.HostOutline(layout, host, NicheRules.MaskOverlap + 1).Select(local), source));
+                    view.Masks.Add(new DeployMask(NicheRules.HostOutline(layout, host).Select(local), source)); // vừa khít hốc — không lòi ra ngoài mặt tường (18/12 lượt 6)
                     foreach (List<Vector2> cut in NicheRules.HostCutLines(layout, host))
                     {
                         var line = new DeployPolyline { Closed = false, Kind = DeployStroke.Cut, Source = new DeploySource(SolidKinds.Wall, wall.Id) };
@@ -2689,7 +2689,7 @@ namespace TPArch.Core.Project
         /// <summary>Nguồn của nét / hatch lanh tô trên mặt cắt (mã = mã cửa) — bấm → mini panel lanh tô (R5).</summary>
         public const string LintelSourceKind = "lintel";
 
-        /// <summary>Nguồn nét của hốc tường (spec walls/niche.md) — id = id hốc (block <c>TPA_HOC_…</c>).</summary>
+        /// <summary>Nguồn nét của hốc tường (spec walls/niche.md) — id = id hốc (polyline hốc).</summary>
         public const string NicheSourceKind = "niche";
 
         /// <summary>Khóa hình mặt bằng phòng chính của bộ.</summary>

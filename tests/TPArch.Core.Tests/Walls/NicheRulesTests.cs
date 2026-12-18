@@ -71,7 +71,8 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal(4, plan.Seen.Count); // polyline kín nét thấy (đóng ở miệng)
             Assert.Single(plan.Cut);
             Assert.Equal(4, plan.Cut[0].Count); // hai má + đáy, hở miệng
-            Assert.Contains(plan.Mask, p => p.Y < 0); // che quá mặt tường
+            Assert.DoesNotContain(plan.Mask, p => p.Y < -1e-9); // vùng che vừa khít — không lòi ra ngoài mặt tường (người dùng 18/12)
+            Assert.Equal(plan.Seen, plan.Mask);
         }
 
         [Fact]
@@ -84,8 +85,7 @@ namespace TPArch.Core.Tests.Walls
 
             Assert.Equal(2, plan.Cut.Count);
             Assert.All(plan.Cut, c => Assert.Equal(2, c.Count));
-            Assert.Contains(plan.Mask, p => p.Y < 0);
-            Assert.Contains(plan.Mask, p => p.Y > 200);
+            Assert.DoesNotContain(plan.Mask, p => p.Y < -1e-9 || p.Y > 200 + 1e-9); // vừa khít bề dày
             Assert.Equal(200, plan.Seen.Max(p => p.Y), 6);
         }
 
@@ -194,32 +194,143 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
-        public void Block_Name_By_Shape()
+        public void World_Outline_Reads_Back_As_The_Same_Niche()
         {
-            Assert.Equal("TPA_HOC_600x100", NicheRules.BlockName(Rect(600, 100)));
-            WallNiche through = Rect(600, 250);
-            through.Thickness = 200;
-            Assert.Equal("TPA_HOC_600x200_XUYEN", NicheRules.BlockName(through));
-            WallNiche free = Rect();
-            free.Shape = new List<NichePoint> { new NichePoint(0, 0), new NichePoint(0, 100), new NichePoint(500, 0) };
-            Assert.StartsWith("TPA_HOC_TD_", NicheRules.BlockName(free));
-            Assert.True(Core.Interop.ToolBlockNames.IsTool(NicheRules.BlockName(free)));
+            WallNiche data = Rect(600, 100, 900, 600);
+            var placed = new PlacedNiche(data, P(1000, 0), P(-1, 0));
+            List<Vector2> outline = NicheRules.WorldOutline(placed);
+
+            (Vector2 origin, Vector2 dir, WallNiche read) = NicheRules.FromOutline(outline, data)!.Value;
+
+            Assert.Equal(P(1000, 0), origin);
+            Assert.Equal(-1, dir.X, 6);
+            Assert.False(read.IsFree);
+            Assert.Equal(600, read.Width, 6);
+            Assert.Equal(100, read.Depth, 6);
+            Assert.Equal(900, read.Sill); // thông số ngoài hình giữ từ dữ liệu
+            Assert.True(NicheRules.SameOutline(outline, NicheRules.WorldOutline(new PlacedNiche(read, origin, dir))));
         }
 
         [Fact]
-        public void Attribute_Values_Carry_Sizes()
+        public void From_Outline_Follows_Move_Mirror_And_Grip_Edits()
         {
-            WallNiche niche = Rect(600, 100, 900, 600);
-            niche.Name = "H1";
+            WallNiche data = Rect(600, 100);
+            List<Vector2> outline = NicheRules.WorldOutline(new PlacedNiche(data, P(0, 0), P(1, 0))); // (0,0) (0,100) (600,100) (600,0)
 
-            Dictionary<string, string> values = NicheRules.AttributeValues(niche);
+            // MIRROR qua trục x: đỉnh đảo chiều quay — vẫn là hốc 600 × 100, khoét về −y.
+            List<Vector2> mirrored = outline.Select(p => P(p.X, -p.Y)).ToList();
+            (Vector2 mo, Vector2 md, WallNiche m) = NicheRules.FromOutline(mirrored, data)!.Value;
+            Assert.Equal(600, m.Width, 6);
+            Assert.Equal(100, m.Depth, 6);
+            Assert.True(md.PerpendicularLeft().Y < 0);
+            Assert.True(mo.X == 0 || mo.X == 600);
 
-            Assert.Equal("600", values["RONG"]);
-            Assert.Equal("100", values["SAU"]);
-            Assert.Equal("900", values["BAU"]);
-            Assert.Equal("600", values["CAO"]);
-            Assert.Equal("H1", values["MA"]);
-            Assert.Equal(NicheRules.AttributeTags.Select(t => t.Tag).OrderBy(t => t), values.Keys.OrderBy(k => k));
+            // Kéo grip một đỉnh đáy → hốc tự do (hình theo người dùng).
+            List<Vector2> dragged = outline.ToList();
+            dragged[2] = P(600, 160);
+            WallNiche free = NicheRules.FromOutline(dragged, data)!.Value.Niche;
+            Assert.True(free.IsFree);
+            Assert.Equal(160, free.Depth, 6);
+
+            // Polyline khép bằng đỉnh trùng đỉnh đầu vẫn đọc được; hình dẹt → null.
+            Assert.NotNull(NicheRules.FromOutline(outline.Concat(new[] { outline[0] }).ToList(), data));
+            Assert.Null(NicheRules.FromOutline(new[] { P(0, 0), P(300, 0), P(600, 0) }, data));
+        }
+
+        [Fact]
+        public void Through_Niche_Keeps_Typed_Depth_While_Outline_Equals_Thickness()
+        {
+            WallNiche data = Rect(600, 300);
+            data.Thickness = 200;
+            List<Vector2> outline = NicheRules.WorldOutline(new PlacedNiche(data, P(0, 0), P(1, 0)));
+
+            WallNiche read = NicheRules.FromOutline(outline, data)!.Value.Niche;
+
+            Assert.Equal(200, outline.Max(p => p.Y), 6);
+            Assert.Equal(300, read.Depth, 6); // số người dùng gõ (≥ bề dày) không bị đổi thành 200
+        }
+
+        [Fact]
+        public void Cad_Gaps_And_Cuts()
+        {
+            var plain = new PlacedNiche(Rect(600, 100), P(0, 0), P(1, 0)); // vào tường về +y
+            Assert.Single(NicheRules.CadGaps(plain));
+            List<List<Vector2>> cuts = NicheRules.CadCuts(plain);
+            Assert.Single(cuts);
+            Assert.Equal(new[] { P(0, 0), P(0, 100), P(600, 100), P(600, 0) }, cuts[0]);
+
+            WallNiche through = Rect(600, 250);
+            through.Thickness = 200;
+            var placed = new PlacedNiche(through, P(0, 0), P(1, 0));
+            List<Segment2> gaps = NicheRules.CadGaps(placed);
+            Assert.Equal(2, gaps.Count);
+            Assert.Equal(200, gaps[1].Start.Y, 6); // mặt kia
+            Assert.Equal(2, NicheRules.CadCuts(placed).Count); // hai má
+        }
+
+        [Fact]
+        public void Join_Pieces_Bridges_The_Old_Gap_In_Any_Direction()
+        {
+            var left = new List<(Vector2, double)> { (P(-500, 0), 0), (P(0, 0), 0) };
+            var right = new List<(Vector2, double)> { (P(1000, 0), 0), (P(600, 0), 0) }; // ngược chiều
+
+            List<(Vector2 Point, double Bulge)> joined = NicheRules.JoinPieces(left, right, P(0, 0), P(600, 0))!;
+
+            Assert.Equal(new[] { P(-500, 0), P(1000, 0) }, joined.Select(v => v.Point)); // thẳng hàng → một đoạn
+            Assert.Null(NicheRules.JoinPieces(left, right, P(5, 5), P(600, 0)));
+
+            var bent = new List<(Vector2, double)> { (P(-500, 500), 0), (P(-500, 0), 0), (P(-50, 0), 0) }; // góc tường
+            List<(Vector2 Point, double Bulge)> corner = NicheRules.JoinPieces(bent, right, P(-50, 0), P(600, 0))!;
+            Assert.Equal(new[] { P(-500, 500), P(-500, 0), P(1000, 0) }, corner.Select(v => v.Point));
+        }
+
+        [Fact]
+        public void Reverse_Moves_And_Negates_Bulges()
+        {
+            var chain = new List<(Vector2, double)> { (P(0, 0), 0.5), (P(10, 0), 0), (P(20, 0), 0) };
+
+            List<(Vector2 Point, double Bulge)> back = NicheRules.Reverse(chain);
+
+            Assert.Equal(new[] { P(20, 0), P(10, 0), P(0, 0) }, back.Select(v => v.Point));
+            Assert.Equal(new[] { 0.0, -0.5, 0.0 }, back.Select(v => v.Bulge));
+        }
+
+        [Fact]
+        public void Slide_Rounds_The_Near_Clearance_To_The_Step()
+        {
+            (double start, bool centered) = NicheRules.Slide(4000, 703, 600, 10);
+            Assert.False(centered);
+            Assert.Equal(400, start, 6); // 403 → 400 (nách đầu gần hơn)
+
+            (double end, _) = NicheRules.Slide(4000, 3297, 600, 10);
+            Assert.Equal(4000 - 600 - 400, end, 6); // làm tròn theo nách cuối
+        }
+
+        [Fact]
+        public void Clearances_And_Typed_Clearance()
+        {
+            var face = new Segment2(P(0, 0), P(4000, 0));
+            (double before, double after) = NicheRules.Clearances(face, P(1600, 0), P(-1, 0), 600); // miệng 1000 → 1600 (hướng ngược mặt)
+            Assert.Equal(1000, before, 6);
+            Assert.Equal(2400, after, 6);
+
+            Assert.Equal(500, NicheRules.AtClearance(4000, 600, 500, fromStart: true)!.Value, 6);
+            Assert.Equal(4000 - 600 - 500, NicheRules.AtClearance(4000, 600, 500, fromStart: false)!.Value, 6);
+            Assert.Null(NicheRules.AtClearance(4000, 600, 3500, fromStart: true)); // không vừa
+            Assert.Null(NicheRules.AtClearance(4000, 600, -20, fromStart: true));
+
+            (Vector2 origin, Vector2 dir) = NicheRules.Orient(face, 1000, 600, P(0, -1)); // vào tường về −y
+            Assert.Equal(P(1600, 0), origin);
+            Assert.Equal(-1, dir.X, 6);
+        }
+
+        [Fact]
+        public void On_Wall_Matches_Tool_Wall_Faces_Only()
+        {
+            Wall wall = WallAlongX();
+            Assert.True(NicheRules.OnWall(new[] { wall }, OnTopFace(Rect(), 1000, 1600)));
+            Assert.False(NicheRules.OnWall(new[] { wall }, new PlacedNiche(Rect(), P(1000, 500), P(1, 0))));
+            Assert.Null(wall.Niches); // chỉ hỏi, không gắn
         }
 
         [Fact]
@@ -379,6 +490,44 @@ namespace TPArch.Core.Tests.Walls
                 Assert.Equal(600, side.Points.Max(q => q.Y) - side.Points.Min(q => q.Y), 0);
                 Assert.Equal(100, side.Points.Max(q => q.X) - side.Points.Min(q => q.X), 0);
             }
+        }
+
+        private static List<SectionSolid> WallSolidsWithNiche()
+        {
+            Wall wall = WallAlongX();
+            NicheRules.Attach(new[] { wall }, new[] { OnTopFace(Rect(600, 100, 900, 600), 1000, 1600) });
+            return SectionSolids.FromWallWithNiches(wall);
+        }
+
+        [Fact]
+        public void Building_Section_Through_Niche_Notches_The_Cut_And_Shows_The_Mouth()
+        {
+            // Đường cắt x = 1300 đi từ y = 1000 xuống y = −1000: trạm s = 1000 − y → mặt có hốc (y = 0) ở s = 1000, đáy hốc s = 1100, mặt kia s = 1200.
+            SectionDrawing drawing = SectionCutter.Build(P(1300, 1000), P(1300, -1000), lookLeft: true, WallSolidsWithNiche());
+
+            Assert.Contains(drawing.Cuts, r => Math.Abs(r.X0 - 1000) < 1 && Math.Abs(r.X1 - 1100) < 1 && Math.Abs(r.Y1 - 900) < 1); // dưới bậu
+            Assert.Contains(drawing.Cuts, r => Math.Abs(r.X0 - 1000) < 1 && Math.Abs(r.Y0 - 1500) < 1); // trên đỉnh hốc
+            Assert.DoesNotContain(drawing.Cuts, r => r.X0 < 1099 && r.Y0 < 1400 && r.Y1 > 1000); // lòng hốc không tô
+            Assert.Contains(drawing.CutOutline, s => Math.Abs(s.Start.X - 1100) < 1 && Math.Abs(s.End.X - 1100) < 1
+                && Math.Abs(Math.Min(s.Start.Y, s.End.Y) - 900) < 1 && Math.Abs(Math.Max(s.Start.Y, s.End.Y) - 1500) < 1); // đáy hốc
+            Assert.DoesNotContain(drawing.CutOutline, s => Math.Abs(s.Start.X - 1100) < 1 && Math.Abs(s.End.X - 1100) < 1 && Math.Min(s.Start.Y, s.End.Y) < 800); // không vạch trong
+            Assert.Contains(drawing.Beyond, s => Math.Abs(s.Start.X - 1000) < 1 && Math.Abs(s.End.X - 1000) < 1
+                && Math.Abs(Math.Max(s.Start.Y, s.End.Y) - Math.Min(s.Start.Y, s.End.Y) - 600) < 2); // nét thấy miệng hốc (mặt bên hốc)
+        }
+
+        [Fact]
+        public void Building_Elevation_Shows_Niche_Frame_Only_From_Its_Side()
+        {
+            // Nhìn từ phía +y về tường (n = −y): thấy miệng hốc → khung hốc x 1000 → 1600, cao 900 → 1500.
+            SectionDrawing front = SectionCutter.Build(P(0, 1000), P(4000, 1000), lookLeft: false, WallSolidsWithNiche(), cut: false);
+            double x0 = SectionRules.DrawingX(1000, 4000, false), x1 = SectionRules.DrawingX(1600, 4000, false);
+            Assert.Contains(front.Beyond, s => Math.Abs(s.Start.X - s.End.X) < 1e-6 && Math.Abs(s.Start.X - x0) < 1
+                && Math.Abs(Math.Min(s.Start.Y, s.End.Y) - 900) < 1 && Math.Abs(Math.Max(s.Start.Y, s.End.Y) - 1500) < 1);
+            Assert.Contains(front.Beyond, s => Math.Abs(s.Start.X - s.End.X) < 1e-6 && Math.Abs(s.Start.X - x1) < 1);
+
+            // Phía sau (hốc không xuyên): không thấy hốc.
+            SectionDrawing back = SectionCutter.Build(P(0, -1000), P(4000, -1000), lookLeft: true, WallSolidsWithNiche(), cut: false);
+            Assert.DoesNotContain(back.Beyond, s => Math.Abs(s.Start.X - s.End.X) < 1e-6 && Math.Abs(s.Start.X - 1000) < 1);
         }
     }
 }

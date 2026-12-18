@@ -291,7 +291,7 @@ namespace TPArch.Module.Walls.Services
                         return;
                     }
 
-                    // Hốc tường (spec walls/niche.md): chọn đúng MỘT block hốc → mini panel hốc.
+                    // Hốc tường (spec walls/niche.md): chọn đúng MỘT polyline hốc → mini panel hốc.
                     if (SelectedNiche(doc) is (long, WallNiche) niche)
                     {
                         EndDoorEdit(doc);
@@ -433,7 +433,7 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
-        /// <summary>Đúng MỘT đối tượng đang chọn và là hốc tường → (handle, dữ liệu theo bản chèn: rộng / sâu đã theo co giãn); khác → null. Chỉ đọc.</summary>
+        /// <summary>Đúng MỘT đối tượng đang chọn và là polyline hốc tường → (handle, dữ liệu theo hình polyline hiện tại); khác → null. Chỉ đọc.</summary>
         private static (long Handle, WallNiche Niche)? SelectedNiche(Document doc)
         {
             PromptSelectionResult selection = doc.Editor.SelectImplied();
@@ -443,7 +443,7 @@ namespace TPArch.Module.Walls.Services
             }
 
             ObjectId id = selection.Value.GetObjectIds()[0];
-            if (!id.ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(BlockReference))))
+            if (!id.ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(Polyline))))
             {
                 return null;
             }
