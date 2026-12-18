@@ -3,7 +3,14 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (18/12): HÌNH HATCH Ô VẬT LIỆU THEO MÀU** (nhánh `claude/mau-o-vat-lieu`, nền main e3fe5b0 = 0.5.2; spec `settings/material-tiles.md` mục "Sửa 18/12").
+**Mới nhất (18/12, lượt 2): ĐỘ GIÃN NÉT THEO Ô CHO NÉT NGƯỜI DÙNG** (nhánh `claude/gian-net-theo-o`, nền main 718dfab; spec `settings/system-layers.md` mục "Độ giãn nét —
+theo ô"). Người dùng (ảnh ô A_Hidden Line ×5 mà Properties Linetype scale 1): "đồng bộ thông số trên nút đúng với thực tế"; hỏi 1 câu → "chọn vào nét, hoặc chọn nút layer đó vẽ
+mới thì thông số phải theo nút". Làm: `TPA_LAYER_ASSIGN` đặt Linetype scale nét người dùng = hệ số ô (nét tool giữ phần tự tính; hai layer đều ×1 → giữ); CELTSCALE theo ô của
+layer hiện hành (Core `LinetypeFollow.Next`, module `Services/LinetypeFollower.Sync` trong sự kiện CLAYER + `TPA_LAYER_CURRENT`), trả về số người dùng khi sang layer ×1; gõ số mới
+trên ô hiện hành → gửi `TPA_LAYER_CURRENT`. Test 2571, build 2021 + 2025. **CHƯA thử trong AutoCAD**: F 1903–1907 (rủi ro chính: đặt CELTSCALE ngay trong sự kiện CLAYER khi đổi
+bằng hộp layer AutoCAD — không được thì chỉ ghi log; cần xem Ctrl+Z sau đổi hộp layer).
+
+**(18/12): HÌNH HATCH Ô VẬT LIỆU THEO MÀU** (PR #132 đã gộp; nhánh `claude/mau-o-vat-lieu`, nền main e3fe5b0 = 0.5.2; spec `settings/material-tiles.md` mục "Sửa 18/12").
 Người dùng (ảnh tab ⚙ Tiêu chuẩn bản 0.5.1): "bỏ không gian thừa này" — đã bỏ ở 0.5.2 (lượt 5), không sửa thêm; "mặc định theo by layer, người dùng chỉnh màu thì theo màu" →
 hình hatch trên ô vật liệu + ô Mẫu hatch trong menu vẽ bằng `SwatchColor` (ByLayer → màu layer hatch sẽ vào; màu riêng → màu đó) qua `Views/MaterialHatchConverter`,
 `HatchPreviewCache.GetBrush(name, ink)`; đổi màu ô layer → `RefreshMaterialLayers`. Test 2562, build 2021 + 2025, ảnh dựng ngoài AutoCAD đã soát (ô màu riêng đỏ, ô ByLayer xám 251,

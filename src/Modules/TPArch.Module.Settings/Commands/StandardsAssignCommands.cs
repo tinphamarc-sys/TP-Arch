@@ -49,15 +49,28 @@ namespace TPArch.Module.Settings.Commands
             {
                 int done = 0;
                 int skipped = 0;
+                double targetTile = LayerStyles.LinetypeFactor(layer);
                 doc.Database.Run(tr =>
                 {
                     ObjectId layerId = SymbolTables.EnsureLayer(tr, doc.Database, layer);
+                    double targetDrawing = LayerLinetypeScales.Read(tr, layerId);
                     foreach (ObjectId id in ids)
                     {
                         try
                         {
                             if (tr.GetObject(id, OpenMode.ForWrite, false, false) is Entity entity)
                             {
+                                // Độ giãn nét theo ô (người dùng 18/12: "chọn vào nét … thông số phải theo nút"): nét người dùng = hệ số ô; nét tool giữ phần tự tính.
+                                if (LayerLinetypeScales.Applies(entity))
+                                {
+                                    double? scale = LinetypeFollow.Assigned(entity.LinetypeScale, LayerLinetypeScales.HasToolData(entity),
+                                        StandardsPick.LayerFactor(entity.Layer), targetTile, LayerLinetypeScales.Read(tr, entity.LayerId), targetDrawing);
+                                    if (scale.HasValue)
+                                    {
+                                        entity.LinetypeScale = scale.Value;
+                                    }
+                                }
+
                                 entity.LayerId = layerId;
                                 done++;
                             }
@@ -70,7 +83,7 @@ namespace TPArch.Module.Settings.Commands
                 });
 
                 ed.SetImpliedSelection(Array.Empty<ObjectId>());
-                string text = $"Đã đưa {done} đối tượng vào layer {layer.Layer}" + (skipped > 0 ? $" — bỏ qua {skipped} (layer khóa)" : string.Empty);
+                string text = $"Đã đưa {done} đối tượng vào layer {layer.Layer}" + FactorNote(layer) + (skipped > 0 ? $" — bỏ qua {skipped} (layer khóa)" : string.Empty);
                 ed.WriteMessage("\nTP-Arch: " + text + ".");
                 Toasts.Success(text);
             }
@@ -80,6 +93,13 @@ namespace TPArch.Module.Settings.Commands
                 ed.WriteMessage($"\nTP-Arch: lỗi khi gán layer — {ex.Message}");
                 Toasts.Error("Không gán được layer — " + ex.Message);
             }
+        }
+
+        /// <summary>Chữ thêm vào thông báo khi ô có độ giãn nét khác 1: " · giãn nét ×5".</summary>
+        private static string FactorNote(LayerDefinition layer)
+        {
+            double factor = LayerStyles.LinetypeFactor(layer);
+            return Math.Abs(factor - 1) < 1e-9 ? string.Empty : " · giãn nét ×" + TileFieldInput.Format(factor);
         }
 
         /// <summary>
@@ -102,7 +122,8 @@ namespace TPArch.Module.Settings.Commands
             {
                 if (string.Equals(AcApp.GetSystemVariable("CLAYER") as string, layer.Layer, StringComparison.OrdinalIgnoreCase))
                 {
-                    Toasts.Info("Layer hiện hành: " + layer.Layer);
+                    LinetypeFollower.Sync(doc); // đã hiện hành: chỉ đồng bộ độ giãn nét vẽ mới theo ô (vd. vừa đổi số trên ô) — không mở giao dịch
+                    Toasts.Info("Layer hiện hành: " + layer.Layer + FactorNote(layer));
                     return; // đã là hiện hành → không mở giao dịch (không thêm bước UNDO rỗng)
                 }
 
@@ -127,7 +148,8 @@ namespace TPArch.Module.Settings.Commands
                 }
 
                 StandardsPick.SetCurrentLayer(layer.Layer);
-                string text = "Layer hiện hành: " + layer.Layer + (state == "off" ? " (đang tắt)" : string.Empty);
+                LinetypeFollower.Sync(doc); // sự kiện CLAYER đã đặt — gọi lại cho chắc (đặt rồi thì không đổi gì)
+                string text = "Layer hiện hành: " + layer.Layer + FactorNote(layer) + (state == "off" ? " (đang tắt)" : string.Empty);
                 ed.WriteMessage("\nTP-Arch: " + text + ".");
                 Toasts.Success(text);
             }
