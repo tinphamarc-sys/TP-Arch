@@ -3,7 +3,14 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (18/12, lượt 3): GIAO DIỆN KIỂU D CHO MỌI TAB** (PR #134 đã gộp, nhánh `claude/giao-dien-kieu-d`; lượt 2 "số ô một hàng" ở nhánh `claude/so-o-mot-hang`, nền main 189bbac; spec `ui/design-system.md` mục 9, demo đã duyệt
+**Mới nhất (18/12, lượt 4): KẾ HOẠCH HỐC TƯỜNG — CHỈ SPEC, CHƯA CODE** (nhánh `claude/hoc-tuong-spec`, nền main 3360d51 = 0.5.4; spec `walls/niche.md`, plan chặng HT).
+Người dùng (ảnh mặt bằng WC, 2 hốc nét tím trong tường nét CAD): "nút vẽ hốc tường … cạnh nút vẽ tường, lấy chức năng như vẽ cửa … trên mặt cắt sẽ có dầm lanh tô, bấm vào nét
+hốc … chỉnh được bậu, cao, rộng, đỉnh hốc … vẽ một cách tự do nhất". Hỏi 7 câu, chốt: đặt như cửa + phím V vẽ khung 2 điểm; mặt bằng LUÔN nét liền (khoét tường); sâu ≥ dày =
+xuyên (vẫn là hốc); lanh tô trên có / dưới không; layer dòng riêng "Hốc tường" mặc định A_Wall; lượt đầu làm CẢ tường tool lẫn nét CAD / nền đối tác; kệ / LED trong hốc để sau.
+**Việc tiếp theo**: code HT1 (Core: `DoorSymbol.Niche`, `WallOpening.NicheDepth` / `NicheSide` — KHÔNG dùng `WallOpening.Depth`, `NicheRules`, lanh tô, khối lượng + test) → HT2–HT5
+theo spec. PR #135 (số ô một hàng) đã gộp, có trong 0.5.4.
+
+**(18/12, lượt 3): GIAO DIỆN KIỂU D CHO MỌI TAB** (PR #134 đã gộp, nhánh `claude/giao-dien-kieu-d`; lượt 2 "số ô một hàng" ở nhánh `claude/so-o-mot-hang`, nền main 189bbac; spec `ui/design-system.md` mục 9, demo đã duyệt
 `docs/reference/kieu-d/`). Người dùng xem 4 demo A–D: chọn D (tên nhóm cột trái, nút icon trên / chữ dưới xếp ngang), hàng Sửa theo A (chỉ icon, chú thích "Tên · gõ tắt"), icon
 trung tính — cam chỉ khi rê chuột / lệnh đang chạy, giữ ▾ thu mở, áp cho mọi tab; ô layer: "đang vẽ" nền cam nhạt + vạch cam, "vừa gán" sáng xanh rồi mờ; ô vật liệu chữ mờ tên
 mẫu hatch, KHÔNG hiện mã / số đối tượng đang chọn; "làm hết toàn bộ 1 lần". Làm: Dark.xaml `Tpa.Section` / `Tpa.Section.Row` / `Tpa.GroupToggle`, `Tpa.CommandTile` mới; `CommandBar`
