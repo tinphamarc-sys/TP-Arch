@@ -23,3 +23,8 @@ Nhánh / PR: `claude/hoc-tuong-spec` (nền main 3360d51 = 0.5.4)
 
 ## Kiểm tra
 - Chỉ tài liệu, không có code → không chạy test / build.
+
+## Lượt 2 — xem demo
+- Demo thao tác (`docs/reference/hoc-tuong/demo-hoc.html`). Người dùng sửa: kích thước gom vào MỘT minitab (hiện lần đầu, sau nhớ, đổi = phím K); thêm N Từ nét cho hốc
+  hình bất kỳ; mặt bằng thêm polyline kín nét thấy (bậu hốc), hốc xuyên mất nét tường mặt bên kia; mặt đứng khung hốc theo layer nét thấy. Ghi vào spec mục "Sửa sau khi xem
+  demo"; bỏ dòng layer riêng "Hốc tường".

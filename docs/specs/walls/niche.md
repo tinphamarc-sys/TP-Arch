@@ -20,9 +20,28 @@ và mọi hình triển khai (mặt cắt, mặt đứng) tự có hốc + dầm
 | 2 | Nét hốc trên mặt bằng | **Luôn nét liền**: hốc nào cũng khoét tường (mép + hatch) và vẽ nét liền, không phụ thuộc bậu / đỉnh so với cao cắt mặt bằng. |
 | 3 | Sâu ≥ dày tường | **Cho xuyên**: hốc thành lỗ xuyên tường (như ô thủng có bậu) nhưng VẪN là hốc, sửa ở mini panel hốc. Không chặn, không báo lỗi. Hai hốc ở hai mặt cùng chỗ vẫn đặt được. |
 | 4 | Lanh tô mặc định | **Trên có, dưới không**: dầm lanh tô trên đỉnh hốc (cao, độ gối theo ⚙ Lanh tô của cửa; sâu = sâu hốc), không đà dưới bậu. Bật / tắt từng hốc ở ▸ Nâng cao. |
-| 5 | Layer | **Dòng riêng "Hốc tường" trong bảng layer ⚙ Tiêu chuẩn, mặc định layer `A_Wall`** (mép hốc là mép tường); muốn màu riêng (tím như ảnh) thì đổi ô đó sang layer khác. |
+| 5 | Layer | ~~Dòng riêng "Hốc tường" mặc định A_Wall~~ → **đổi sau demo lượt 2**: mép tường cắt theo layer tường, hốc = polyline kín layer nét thấy (A_Seen). |
 | 6 | Phạm vi lượt đầu | **Cả hai loại tường**: tường tool VÀ tường nét CAD / nền đối tác, có mini panel; mặt cắt triển khai phòng hiện hốc + lanh tô. |
 | 7 | Thứ trong lòng hốc (nét xanh trong ảnh) | **Chưa cần**: tool chỉ vẽ hốc + lanh tô; kệ / kính / đèn người dùng vẽ tay, tool giữ nguyên (mục 29). Kệ / LED ghi vào "Để sau". |
+
+## Sửa sau khi xem demo (18/12, lượt 2 — THAY các chỗ khác trong file khi mâu thuẫn; demo `docs/reference/hoc-tuong/demo-hoc.html`)
+
+Người dùng: "Phần nhập kích thước nên gom chung thành 1 lệnh, bấm lệnh để hiện minitab nhập kích thước 1 lần, lần sau nhớ theo lần trước đó, đổi thì chọn lệnh mở bảng sửa
+lại, thêm cách vẽ tự do bằng nét cad để có các hình dạng khác, vì hốc k chỉ là hình chữ nhật hay vuông. Khi vẽ xong kết quả thì thêm polyline kín nét thấy, hốc xuyên thì
+không còn nét tường phía trên nữa, có nét polyline kín tượng trưng cho phần thấy của bậu hốc. Nét thấy của hốc trên mặt đứng mặc định theo layer nét thấy."
+
+- **Kích thước gom một chỗ**: bấm nút LẦN ĐẦU → minitab "Kích thước hốc" (Rộng · Sâu · Bậu · Cao · Đỉnh + Lanh tô trên / Đà dưới bậu; Enter = bắt đầu vẽ, Esc = hủy). Lần
+  sau bấm nút là vẽ luôn bằng số đã nhớ, không hiện minitab. Muốn đổi: gõ **K Kích thước** trong lệnh → minitab hiện lại. Minitab này CÙNG bố cục mini panel khi bấm hốc đã
+  vẽ (mục 32). Bỏ các phím R / S / B / C riêng.
+- Dòng lệnh: `Đặt hốc [K Kích thước/F Lật mặt/V Vẽ khung/N Từ nét]:` (Tab vẫn gõ số trên dim tạm).
+- **N Từ nét — hốc hình bất kỳ**: người dùng vẽ hình hốc bằng PLINE / LINE / ARC (vòm, xiên, gãy khúc…) trên tường → gõ N, quét chọn nét (Enter = xong) → mỗi nhóm nét
+  khép với mặt tường thành một hốc, tường khoét đúng hình. Bậu / cao / đỉnh vẫn sửa ở minitab; Rộng = bề rộng hình ở mặt tường, Sâu = chỗ sâu nhất (chỉ đọc khi hình không
+  phải chữ nhật). Nét người dùng vẽ thành đường bao của hốc (không xóa im lặng — giữ trong dữ liệu hốc).
+- **Mặt bằng** (thay câu 5 phần nét hốc): mép tường cắt quanh hốc theo layer tường (A_Wall, như tường); hốc thêm **MỘT polyline kín trên layer nét thấy** (dòng "Nét thấy" ⚙,
+  mặc định A_Seen) = mặt bậu nhìn từ trên. Polyline kín này dùng chung cạnh với mép tường (hai polyline kín kề nhau dùng chung cạnh — đúng mục 30). Dòng layer riêng "Hốc tường"
+  KHÔNG cần nữa.
+- **Hốc xuyên**: mất nét tường ở mặt bên kia trong khoảng hốc; hai má hốc là nét tường; polyline kín nét thấy phủ hết bề dày (mặt bậu xuyên).
+- **Mặt đứng**: khung hốc mặc định trên layer nét thấy.
 
 ## Hành vi
 

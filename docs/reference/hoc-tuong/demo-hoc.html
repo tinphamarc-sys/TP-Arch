@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<style>
+  body{margin:0}
+  .wrap{display:flex;flex-direction:column;gap:18px}
+  .step h3{margin:0 0 4px;font-size:14px;font-weight:600}
+  .step p{margin:0 0 8px;font-size:12.5px;color:var(--muted-foreground);line-height:1.45}
+  .cad{background:#1E1E1E;border-radius:var(--radius);overflow:hidden;border:1px solid #333}
+  .cad svg{display:block;width:100%;height:auto}
+  .cmd{font:11.5px var(--font-mono);color:#cfcfcf;background:#141414;padding:6px 10px;border-top:1px solid #333}
+  .cmd b{color:#6db3ff;font-weight:400}
+  .row{display:flex;gap:10px;align-items:stretch}
+  .row > .cad{flex:1;min-width:0} .row .cad svg.tall{height:300px}
+  .cap{font:11px var(--font-sans);color:#9a9a9a;padding:4px 10px 6px}
+  /* palette giả lập kiểu D */
+  .pal{background:#17191c;border:1px solid #2a2d31;border-radius:var(--radius);padding:10px 12px;display:flex;gap:14px;align-items:flex-start;width:max-content}
+  .pal .grp{font:600 10px var(--font-sans);color:#7d838b;letter-spacing:.04em;width:58px;padding-top:6px}
+  .tile{width:66px;display:flex;flex-direction:column;align-items:center;gap:4px;font:11px var(--font-sans);color:#c9ccd1;padding:6px 0;border-radius:6px;position:relative}
+  .tile svg{width:20px;height:20px}
+  .tile.new{outline:1.5px solid #F2603D;background:rgba(242,96,61,.08);color:#fff}
+  .tile.new::after{content:"mới";position:absolute;top:-8px;right:-6px;background:#F2603D;color:#fff;font-size:9px;padding:1px 4px;border-radius:6px}
+  /* mini panel */
+  .panel{width:236px;flex:none;background:#202326;border:1px solid #34383d;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.45);font:11.5px var(--font-sans);color:#d6d8db;padding:10px 12px;align-self:center}
+  .panel .hd{display:flex;align-items:center;gap:6px;font-weight:600;margin-bottom:8px}
+  .panel .hd .code{color:#F2603D}
+  .panel .hd .x{margin-left:auto;color:#7d838b;font-weight:400}
+  .panel .ctx{font-size:10px;color:#7d838b;margin:-6px 0 8px}
+  .grid{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 6px;align-items:center}
+  .grid label{color:#9aa0a6}
+  .f{background:#15171a;border:1px solid #3a3e44;border-radius:4px;padding:3px 6px;text-align:right;font-family:var(--font-mono)}
+  .f.hot{border-color:#F2603D}
+  .btns{display:flex;gap:6px;margin-top:8px}
+  .b{border:1px solid #3a3e44;border-radius:4px;padding:3px 8px;color:#c9ccd1;display:flex;gap:4px;align-items:center}
+  .b.del{margin-left:auto;padding:3px 6px}
+  .more{margin-top:8px;border-top:1px solid #2f3337;padding-top:6px}
+  .more .t{color:#9aa0a6;margin-bottom:5px}
+  .chk{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .box{display:inline-block;width:10px;height:10px;border:1px solid #6b7178;border-radius:2px;vertical-align:-1px;margin-right:4px}
+  .box.on{background:#F2603D;border-color:#F2603D}
+  .note{font-size:12px;color:var(--muted-foreground);border-left:3px solid var(--warning);padding:4px 10px}
+</style></head><body><div class="wrap" id="app"></div>
+<script>
+const W='#4ec9d4', H='#5d6a70', O='#F2603D', T='#e8e8e8', S='#f2f2f2', Y='#f5d76e', BG='#1E1E1E';
+const defs=`<defs>
+ <pattern id="ansi" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="${H}" stroke-width="1"/></pattern>
+ <pattern id="bt" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0 M0 0 L6 6" stroke="#8d8d8d" stroke-width=".7"/></pattern>
+</defs>`;
+// mặt bằng: tường ngang mặt ngoài y=70, mặt phòng y=110 (200 mm = 40 px, 1 px = 5 mm); nách trái x=70, nách phải x=590
+const wallPoly='M30 70 H630 V230 H590 V110 H70 V230 H30 Z';
+const rectN=(x0,x1,y)=>({x0,x1,thr:y<=70,d:`M${x0} 110 V${y} H${x1} V110`});
+// cuts: {x0,x1,d (đường khoét từ (x0,110) tới (x1,110)), thr (xuyên)}; seen = vẽ polyline kín nét thấy
+function wall(cuts=[],seen=true){
+  let s=`<path d="${wallPoly}" fill="url(#ansi)"/>`;
+  cuts.forEach(c=>s+=`<path d="${c.d} Z" fill="${BG}" stroke="${BG}" stroke-width="1"/>`);
+  const gaps=(y,x0,x1,list)=>{let p='',x=x0;list.slice().sort((a,b)=>a.x0-b.x0).forEach(c=>{p+=`M${x} ${y} H${c.x0} `;x=c.x1;});return p+`M${x} ${y} H${x1}`;};
+  s+=`<path d="${gaps(70,30,630,cuts.filter(c=>c.thr))} ${gaps(110,70,590,cuts)} M30 70 V230 M70 110 V230 M630 70 V230 M590 110 V230" stroke="${W}" stroke-width="1.6" fill="none"/>`;
+  cuts.forEach(c=>{
+    if(c.thr) s+=`<path d="M${c.x0} 70 V110 M${c.x1} 70 V110" stroke="${W}" stroke-width="1.6" fill="none"/>`;
+    else s+=`<path d="${c.d}" stroke="${W}" stroke-width="1.6" fill="none"/>`;
+    if(seen) s+=`<path d="${c.d} Z" fill="rgba(255,255,255,.07)" stroke="${S}" stroke-width="1"/>`;
+  });
+  return s;
+}
+function dimH(x0,x1,y,txt,col=T,ext=110){
+  return `<g stroke="${col}" stroke-width="1" fill="none"><path d="M${x0} ${ext+4} V${y+5} M${x1} ${ext+4} V${y+5} M${x0} ${y} H${x1}"/>
+  <path d="M${x0-4} ${y+4} L${x0+4} ${y-4} M${x1-4} ${y+4} L${x1+4} ${y-4}" stroke-width="1.4"/></g>
+  <text x="${(x0+x1)/2}" y="${y-5}" fill="${col}" font-size="12" text-anchor="middle" font-family="Arial">${txt}</text>`;
+}
+function cursor(x,y){return `<g stroke="#ddd" stroke-width="1"><path d="M${x-22} ${y} H${x+22} M${x} ${y-22} V${y+22}"/><rect x="${x-4}" y="${y-4}" width="8" height="8" fill="none"/></g>`}
+const label=(x,y,t,c='#9a9a9a',a='start')=>`<text x="${x}" y="${y}" fill="${c}" font-size="11" font-family="Arial" text-anchor="${a}">${t}</text>`;
+const svg=(vb,body,cls='')=>`<svg viewBox="${vb}" ${cls?`class="${cls}"`:''}>${defs}${body}</svg>`;
+const ghost=(x0,x1,y)=>`<rect x="${x0}" y="${y}" width="${x1-x0}" height="${110-y}" fill="rgba(242,96,61,.10)" stroke="${O}" stroke-dasharray="5 3" stroke-width="1.4"/>`;
+const kw='Đặt hốc [<b>K Kích thước</b>/<b>F Lật mặt</b>/<b>V Vẽ khung</b>/<b>N Từ nét</b>]:';
+const PV='0 50 660 140';
+function panel(title,code,ctx,foot){
+ return `<div class="panel"><div class="hd">${title} ${code?`<span class="code">${code}</span>`:''}<span class="x">✕</span></div>
+<div class="ctx">${ctx}</div>
+<div class="grid"><label>Rộng</label><div class="f">600</div><label>Sâu</label><div class="f">100</div>
+<label>Bậu</label><div class="f">900</div><label>Cao</label><div class="f">600</div>
+<label>Đỉnh</label><div class="f">1500</div><span></span><span></span></div>
+${foot}</div>`;
+}
+const frames=[];
+// 1. nút + minitab lần đầu
+frames.push(`<div class="step"><h3>1. Bấm nút "Hốc tường": lần đầu hiện minitab để nhập kích thước MỘT lần</h3>
+<p>Lần sau bấm nút là vẽ luôn bằng số lần trước, không hỏi lại. Muốn đổi số: gõ <b>K</b> trong lệnh, minitab này hiện lại.</p>
+<div class="row" style="align-items:center;gap:14px"><div class="pal"><div class="grp">TƯỜNG</div>
+ <div class="tile"><svg viewBox="0 0 20 20" fill="none" stroke="#c9ccd1" stroke-width="1.4"><path d="M3 16V4h7v4h7v8"/><path d="M6 7l2-2M6 11l4-4M6 15l8-8M10 15l6-6"/></svg>Vẽ tường</div>
+ <div class="tile new"><svg viewBox="0 0 20 20" fill="none" stroke="#F2603D" stroke-width="1.4"><path d="M2 6H18M2 14H7V10H13V14H18"/><path d="M4 6l-2 2M8 6l-4 4M12 6l-2 2M16 6l-2 2M18 8l-2 2"/></svg>Hốc tường</div>
+</div><div style="color:#7d838b;font-size:20px">→</div>
+${panel('Kích thước hốc','','Nhập một lần · lần sau tự nhớ',`<div class="more"><div class="chk"><span><span class="box on"></span>Lanh tô trên</span><span><span class="box"></span>Đà dưới bậu</span></div></div><div class="ctx" style="margin:8px 0 0">Enter = bắt đầu vẽ · Esc = hủy</div>`)}</div></div>`);
+
+// 2. rê dọc tường
+frames.push(`<div class="step"><h3>2. Rê chuột tới tường: hốc dính vào mặt tường phía con trỏ</h3>
+<p>Rê dọc tường thì hốc trượt theo, 2 dim tạm đo tới nách; gần giữa thì tự vào giữa (EQ). Tab = gõ số lên dim. Bấm = đặt, đặt tiếp hốc khác; Space / Enter = xong; Esc = hủy.</p>
+<div class="cad">${svg(PV, wall()+ghost(190,310,90)+dimH(70,190,150,'600',O)+dimH(310,590,150,'1400',O)+cursor(250,168)+label(330,182,'Đang rê — nét đứt cam là hình tạm'))}
+<div class="cmd">${kw}</div></div></div>`);
+
+// 3. phím V
+frames.push(`<div class="step"><h3>3. Gõ V: tự vẽ khung chữ nhật bằng 2 điểm + độ sâu</h3>
+<div class="cad">${svg(PV, wall()+`<rect x="150" y="86" width="90" height="24" fill="rgba(242,96,61,.10)" stroke="${O}" stroke-dasharray="5 3" stroke-width="1.4"/>
+<circle cx="150" cy="110" r="3.5" fill="${O}"/><circle cx="240" cy="110" r="3.5" fill="${O}"/>`+dimH(150,240,150,'450',O)+
+`<g stroke="${O}" fill="none"><path d="M262 86 H250 M262 110 H246 M258 86 V110"/></g>`+label(266,102,'120',O)+cursor(240,86)+label(330,182,'Phím V — vẽ khung'))}
+<div class="cmd">Điểm 1 › Điểm 2 › Độ sâu hốc &lt;100&gt;: <span style="color:#fff">120</span></div></div></div>`);
+
+// 4. phím N từ nét CAD — hình bất kỳ
+const arcD='M100 110 A32.5 32.5 0 0 1 160 110', trapD='M185 110 L200 88 L240 88 L255 110', lD='M280 110 V94 H305 V84 H340 V110';
+const free=[{x0:100,x1:160,d:arcD},{x0:185,x1:255,d:trapD},{x0:280,x1:340,d:lD}];
+const VZ='88 64 264 60';
+frames.push(`<div class="step"><h3>4. Gõ N: biến nét CAD tự vẽ thành hốc, hình gì cũng được</h3>
+<p>Vẽ hình hốc bằng PLINE / LINE / ARC như bình thường (vòm, xiên, gãy khúc…) → gõ N, quét chọn nét → tool khoét tường theo đúng hình. Bậu / cao / đỉnh vẫn sửa ở minitab.</p>
+<div class="row"><div class="cad">${svg(VZ, wall()+`<path d="${arcD} M${trapD.slice(1)} M${lD.slice(1)}" stroke="${Y}" stroke-width="1.3" fill="none"/>`)}<div class="cap">Trước: nét CAD vẽ tay trên tường</div></div>
+<div class="cad">${svg(VZ, wall(free))}<div class="cap">Sau: 3 hốc theo đúng hình</div></div></div>
+<div class="cad" style="margin-top:6px"><div class="cmd" style="border:0">Chọn nét tạo hốc (quét chọn, Enter = xong): <span style="color:#fff">3 nét → 3 hốc</span></div></div></div>`);
+
+// 5. kết quả mặt bằng
+frames.push(`<div class="step"><h3>5. Kết quả mặt bằng: mép tường khoét + polyline kín nét thấy của bậu hốc</h3>
+<p>Hốc thường: mép tường (A_Wall) ôm quanh hốc, thêm MỘT polyline kín trên layer nét thấy (A_Seen) là mặt bậu nhìn từ trên. Hốc xuyên: mất nét tường ở mặt bên kia, polyline kín nét thấy phủ hết bề dày.</p>
+<div class="cad">${svg(PV, wall([rectN(150,270,90),rectN(450,530,70)])+label(210,135,'Hốc 600 × sâu 100','#bbb','middle')+label(490,135,'Hốc xuyên (sâu ≥ dày)','#bbb','middle')+
+`<g font-family="Arial" font-size="10.5"><rect x="330" y="160" width="14" height="3" fill="${W}"/><text x="350" y="165" fill="#bbb">Mép tường cắt — A_Wall</text>
+<rect x="330" y="176" width="14" height="3" fill="${S}"/><text x="350" y="181" fill="#bbb">Polyline kín bậu hốc — nét thấy A_Seen</text></g>`)}
+</div></div>`);
+
+// 6. bấm hốc → mini panel
+const grips=[[150,110],[270,110],[150,90],[270,90]].map(p=>`<rect x="${p[0]-4}" y="${p[1]-4}" width="8" height="8" fill="#3d6bff" stroke="#9fb6ff" stroke-width=".8"/>`).join('');
+frames.push(`<div class="step"><h3>6. Bấm vào hốc: cùng minitab đó hiện ra để sửa, đổi ô nào bản vẽ đổi ngay</h3>
+<p>Sửa Đỉnh thì Cao tự tính lại. Kéo grip / MOVE / STRETCH bằng AutoCAD: tool đọc lại số mới, không trả về chỗ cũ.</p>
+<div class="row"><div class="cad">${svg('20 50 400 140', wall([rectN(150,270,90)])+grips+label(330,182,'Hốc đang chọn'))}</div>
+${panel('Hốc tường','H1','Tường T220 · mặt phải',`<div class="btns"><div class="b">⇅ Lật mặt</div><div class="b del" title="Xóa">🗑</div></div>
+<div class="more"><div class="t">▾ Nâng cao</div><div class="chk"><span><span class="box on"></span>Lanh tô trên</span><span><span class="box"></span>Đà dưới bậu</span></div>
+<div class="grid" style="margin-top:6px;grid-template-columns:auto 1fr"><label>Mã</label><div class="f" style="text-align:left">H1</div></div></div>`)}</div></div>`);
+
+// 7. mặt cắt + mặt đứng
+const fl=360, s=0.12, yv=mm=>fl-mm*s;
+const wx0=150, wx1=174, nd=wx1-100*s;
+const sec=`<rect x="40" y="${fl}" width="270" height="12" fill="url(#bt)" stroke="${T}" stroke-width="1"/>
+<rect x="40" y="12" width="270" height="12" fill="url(#bt)" stroke="${T}" stroke-width="1"/>
+<path d="M${wx0} 24 H${wx1} V${yv(1500)} H${nd} V${yv(900)} H${wx1} V${fl} H${wx0} Z" fill="url(#ansi)" stroke="${W}" stroke-width="1.6"/>
+<rect x="${nd}" y="${yv(1700)}" width="${wx1-nd}" height="${200*s}" fill="${BG}"/><rect x="${nd}" y="${yv(1700)}" width="${wx1-nd}" height="${200*s}" fill="url(#bt)" stroke="${T}" stroke-width="1.2"/>
+<g stroke="${T}" fill="none" stroke-width="1">
+ <path d="M${wx1+6} ${fl} H222 M${wx1+6} ${yv(900)} H222 M${wx1+6} ${yv(1500)} H222 M${wx1+6} 24 H252"/>
+ <path d="M218 ${fl} V24 M248 ${fl} V24"/>
+ ${[fl,yv(900),yv(1500),24].map(y=>`<path d="M214 ${y+4} L222 ${y-4} M244 ${y+4} L252 ${y-4}" stroke-width="1.4"/>`).join('')}
+</g>
+${[[fl,yv(900),'900'],[yv(900),yv(1500),'600'],[yv(1500),24,'1300']].map(d=>`<text transform="translate(213 ${(d[0]+d[1])/2}) rotate(-90)" fill="${T}" font-size="11" text-anchor="middle" font-family="Arial">${d[2]}</text>`).join('')}
+<text transform="translate(243 ${(fl+24)/2}) rotate(-90)" fill="${T}" font-size="11" text-anchor="middle" font-family="Arial">2800</text>
+<g stroke="#9a9a9a" fill="none"><path d="M${nd+5} ${yv(1600)} L120 ${yv(1950)} H60"/><path d="M${nd+5} ${yv(1200)} L120 ${yv(1200)} H60"/></g>
+<circle cx="${nd+5}" cy="${yv(1600)}" r="2" fill="#9a9a9a"/><circle cx="${nd+5}" cy="${yv(1200)}" r="2" fill="#9a9a9a"/>
+${label(60,yv(1950)-4,'Lanh tô 100×200','#bbb')}${label(60,yv(1200)-4,'Hốc sâu 100','#bbb')}
+${label(275,fl-6,'Phòng','#777')}`;
+const ef=330, ex=35, ev=mm=>ef-mm*0.1, eh=mm=>ex+mm*0.1;
+const ele=`<rect x="${ex}" y="${ev(2800)}" width="260" height="280" fill="none" stroke="${T}" stroke-width="1.4"/>
+<rect x="${eh(1000)}" y="${ev(1500)}" width="60" height="60" fill="none" stroke="${S}" stroke-width="1"/>
+<g stroke="${T}" fill="none" stroke-width="1"><path d="M${ex} ${ef+6} V${ef+26} M${eh(1000)} ${ef+6} V${ef+26} M${eh(1600)} ${ef+6} V${ef+26} M${eh(2600)} ${ef+6} V${ef+26} M${ex} ${ef+22} H${eh(2600)}"/>
+${[ex,eh(1000),eh(1600),eh(2600)].map(x=>`<path d="M${x-4} ${ef+26} L${x+4} ${ef+18}" stroke-width="1.4"/>`).join('')}
+<path d="M${eh(1000)-6} ${ev(900)} H${ex-20} M${eh(1000)-6} ${ev(1500)} H${ex-20} M${ex-6} ${ef} H${ex-20} M${ex-16} ${ef} V${ev(1500)}"/>
+${[ef,ev(900),ev(1500)].map(y=>`<path d="M${ex-20} ${y+4} L${ex-12} ${y-4}" stroke-width="1.4"/>`).join('')}</g>
+${[[ex,eh(1000),'1000'],[eh(1000),eh(1600),'600'],[eh(1600),eh(2600),'1000']].map(d=>`<text x="${(d[0]+d[1])/2}" y="${ef+18}" fill="${T}" font-size="11" text-anchor="middle" font-family="Arial">${d[2]}</text>`).join('')}
+${[[ef,ev(900),'900'],[ev(900),ev(1500),'600']].map(d=>`<text transform="translate(${ex-20} ${(d[0]+d[1])/2}) rotate(-90)" dy="-3" fill="${T}" font-size="11" text-anchor="middle" font-family="Arial">${d[2]}</text>`).join('')}
+${label(eh(1300),ev(1500)-8,'Khung hốc — nét thấy A_Seen','#bbb','middle')}`;
+frames.push(`<div class="step"><h3>7. Hình triển khai: mặt cắt có lanh tô, mặt đứng có khung hốc nét thấy</h3>
+<p>Mặt cắt: tường lõm đúng sâu từ bậu tới đỉnh, dầm lanh tô ở trên (cỡ theo ⚙ Lanh tô), dim bậu / đỉnh như cửa. Mặt đứng: khung hốc mặc định trên layer nét thấy, không vẽ lanh tô. Khối xây tự trừ phần hốc.</p>
+<div class="row"><div class="cad">${svg('0 0 320 380',sec,'tall')}<div class="cap">Mặt cắt qua hốc</div></div>
+<div class="cad">${svg('0 0 320 380',`<g transform="translate(10,0)">${ele}</g>`,'tall')}<div class="cap">Mặt đứng tường có hốc</div></div></div></div>`);
+
+frames.push(`<div class="note">Ảnh mô phỏng để duyệt cách thao tác, chưa phải ảnh chụp từ AutoCAD. Màu nét theo layer trong ⚙ Tiêu chuẩn của bạn (trong ảnh: A_Wall xanh, A_Seen trắng).</div>`);
+document.getElementById('app').innerHTML=frames.join('');
+</script></body></html>

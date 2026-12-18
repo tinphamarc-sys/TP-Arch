@@ -6,7 +6,7 @@
 **Mới nhất (18/12, lượt 4): KẾ HOẠCH HỐC TƯỜNG — CHỈ SPEC, CHƯA CODE** (nhánh `claude/hoc-tuong-spec`, nền main 3360d51 = 0.5.4; spec `walls/niche.md`, plan chặng HT).
 Người dùng (ảnh mặt bằng WC, 2 hốc nét tím trong tường nét CAD): "nút vẽ hốc tường … cạnh nút vẽ tường, lấy chức năng như vẽ cửa … trên mặt cắt sẽ có dầm lanh tô, bấm vào nét
 hốc … chỉnh được bậu, cao, rộng, đỉnh hốc … vẽ một cách tự do nhất". Hỏi 7 câu, chốt: đặt như cửa + phím V vẽ khung 2 điểm; mặt bằng LUÔN nét liền (khoét tường); sâu ≥ dày =
-xuyên (vẫn là hốc); lanh tô trên có / dưới không; layer dòng riêng "Hốc tường" mặc định A_Wall; lượt đầu làm CẢ tường tool lẫn nét CAD / nền đối tác; kệ / LED trong hốc để sau.
+xuyên (vẫn là hốc); lanh tô trên có / dưới không; (lượt 2 sau demo) kích thước gom MỘT minitab (lần đầu, đổi = phím K), N Từ nét cho hốc hình bất kỳ, hốc = polyline kín nét thấy + mép tường cắt, hốc xuyên mất nét tường mặt kia; lượt đầu làm CẢ tường tool lẫn nét CAD / nền đối tác; kệ / LED trong hốc để sau.
 **Việc tiếp theo**: code HT1 (Core: `DoorSymbol.Niche`, `WallOpening.NicheDepth` / `NicheSide` — KHÔNG dùng `WallOpening.Depth`, `NicheRules`, lanh tô, khối lượng + test) → HT2–HT5
 theo spec. PR #135 (số ô một hàng) đã gộp, có trong 0.5.4.
 
