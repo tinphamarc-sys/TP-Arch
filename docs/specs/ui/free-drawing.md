@@ -52,7 +52,7 @@ không có trục + dim trục.
  ⌂ Dự án               Thông tin dự án (tùy chọn) · [Lưu template] [Nạp template] [Gốc]
  # Trục & Cos          [Vẽ lưới] [Trục đơn] [Quét lưới] · thẻ Lưới đã lưu · [Vẽ cao độ] [Cos đơn] [Quét cao độ] · thẻ Cao độ đã lưu · hình Bảng cao độ
  ✎ Vẽ                  SỬA ▾ (một hàng chung: F1 CHA1 TR1 EX1 O1 CO1 AR1 BR1 J1 X1 — mặc định đóng)
-                       TƯỜNG  [Vẽ] [Từ nét] [Theo lưới]
+                       TƯỜNG  [Vẽ]  (Từ nét / Theo lưới = phím N / L trong lệnh — 17/12)
                        CỬA    [Đặt] [Thư viện]
                        KẾT CẤU [Cột] [Dầm] [Sàn]
                        NỘI THẤT [Phòng] [Đồ] [Trần]
@@ -142,7 +142,7 @@ Người dùng chốt 06/12 (hỏi từng câu):
 | Cửa | Ngoài: Kiểu ⚙, thông tin, Lật bản lề · Mở vào / ra · Dời · Xóa. ▸: Bước kéo, Vữa má, Lanh tô (+ ⚙ thiết lập lanh tô), Loại cửa, Mẫu cửa 3 mặt (+ Thay nhiều cửa), Trong tường |
 | Phòng | Ngoài: Tên / số, diện tích, cos (ẩn / hiện), ⟳ Cập nhật theo tường (trước ở tab), Xóa (icon). ▸: Sàn / Tường / Trần hoàn thiện, Hạ cos, Cao trần |
 | Cột / dầm / sàn | ⚙ Kiểu hiện cả lúc đặt / vẽ / tạo (panel ít ô — không cần ▸) |
-| Tab Vẽ còn lại | Sửa ▸ · Tường [Vẽ, Từ nét, Theo lưới] · Cửa [Đặt, Thư viện] · **Kết cấu [Cột, Dầm, Sàn]** (theo lưới = phím T trong lệnh) · Nội thất [Phòng, Đồ] · Trần · Chuẩn hóa |
+| Tab Vẽ còn lại | Sửa ▸ · Tường [Vẽ] (Từ nét / Theo lưới = phím N / L ở lượt điểm đầu — 17/12) · Cửa [Đặt, Thư viện] · **Kết cấu [Cột, Dầm, Sàn]** (theo lưới = phím T trong lệnh) · Nội thất [Phòng, Đồ] · Trần · Chuẩn hóa |
 | Bảng lệnh | `CommandPlacements`: 15 lệnh chuyển từ nút tab sang `Elsewhere` "Mini panel …" / "Dòng lệnh … (T Trục)"; test `Edits_Of_One_Object_Live_In_Its_Mini_Panel`, `Draw_Tab_Has_Only_Create_Buttons_Except_The_Edit_Row` |
 | Để chặng sau | Panel cột / dầm / sàn / đồ còn nút chữ "Xóa …" đỏ (đổi icon khi làm lại các panel đó); panel lưới / trục → V4; panel hình triển khai / ký hiệu cắt / trần → V6; phiên chuẩn hóa (Xong / Hủy trong panel) → V7; khung tên → V9 |
 

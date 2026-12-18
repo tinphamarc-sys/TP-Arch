@@ -3,7 +3,12 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (17/12, lượt 8): ĐỘ GIÃN NÉT CỦA LAYER** (nhánh `claude/gian-net-layer`, nền main d1f5f53; spec `settings/system-layers.md` mục "Độ giãn nét"). Người dùng (ảnh menu
+**Mới nhất (17/12): TƯỜNG TỪ NÉT / THEO LƯỚI THÀNH TÙY CHỌN CỦA VẼ TƯỜNG** (nhánh `claude/ve-tuong-tuy-chon`, nền main d1f5f53; spec `walls/wall-draw.md` bước 1,
+`ui/free-drawing.md`). Người dùng (ảnh tab Vẽ): "chuyển 2 nút này thành lựa chọn phụ dưới command lúc bấm vẽ tường". Làm: bỏ 2 nút `TPA_WALL_FROMCURVE` / `TPA_WALL_ASSIGN`
+khỏi `CommandPlacements.Buttons` (→ `Elsewhere`); lượt "Điểm đầu tường" có `[N Từ nét/L Theo lưới]` → gọi thẳng `FromCurve()` / `AssignToPlan()` sau khi thoát phần vẽ (một
+lệnh). Tên lệnh, gõ tắt, ribbon giữ. Test 2529, build 2021 + 2025. **CHƯA thử trong AutoCAD**: F 1896–1899. PR #130 (độ giãn nét layer, F 1892–1895) đã gộp.
+
+**(17/12, lượt 8): ĐỘ GIÃN NÉT CỦA LAYER** (PR #130 đã gộp; nhánh `claude/gian-net-layer`, nền main d1f5f53; spec `settings/system-layers.md` mục "Độ giãn nét"). Người dùng (ảnh menu
 ô A_Hidden Line): "thêm phần điền độ giãn nét — linetype scale". Layer AutoCAD không có độ giãn nét → hỏi 1 câu, người dùng chọn **Hệ số nhân**: ô Độ giãn nét [×] dưới Kiểu nét;
 nét tool vẽ trên layer = độ giãn tool tự tính theo tỷ lệ × hệ số; hệ số vào bản vẽ khi tạo layer / Áp chuẩn (XData `TPA_LTF` của layer); Áp chuẩn đổi hệ số → nét tool đã vẽ
 (XData TPA… hoặc trong block tool) đổi theo, nét người dùng tự vẽ giữ. Core `LayerDefinition.LinetypeScale` (JSON `ltScale`), `LayerStyles.LinetypeFactor` / `RescaleLinetype`,

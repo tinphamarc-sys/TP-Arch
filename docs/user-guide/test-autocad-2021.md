@@ -1121,6 +1121,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1889 | Chuột phải ô vật liệu › bấm dòng Layer; chọn A_Wood | Danh sách layer mở bên phải (cuộn được), dòng đang dùng có ✓; chọn xong cả menu đóng, ô vật liệu ghi "· A_Wood" |
 | 1890 | Chuột phải ô layer A_Hidden Line: ô Trong suốt gõ 30 Enter; mở lại, ô Tên gõ A_An Enter; mở lại › Kiểu nét › DASHED | Menu sau thấy 30 %; ô đổi tên thành A_An và tự về đầu nhóm (A–Z); kiểu nét đổi, menu đóng |
 | 1891 | Mở menu chuột phải rồi: bấm vào bản vẽ / gõ LINE ngay sau Enter / bấm palette nổi (palette không gắn mép) / màn hình thứ hai (nếu có) | Menu đóng khi bấm ra ngoài; LINE chạy bình thường; menu hiện cạnh con trỏ, không ra ngoài màn hình, nằm trên palette nổi |
+| 1896 | Tab Vẽ › nhóm Tường | Chỉ còn nút **Vẽ tường** (không còn Từ nét / Theo lưới) |
+| 1897 | Bấm Vẽ tường: dòng lệnh "Điểm đầu tường (…) [N Từ nét/L Theo lưới]"; gõ N Enter (hoặc bấm chữ "N Từ nét" ở dòng lệnh / menu chuột phải) | Chuyển sang hỏi "Chọn line / polyline / cung / đường tròn để chuyển thành tường" — chọn nét → thành tường như nút Từ nét cũ; Ctrl+Z một lần lùi hết |
+| 1898 | Bấm Vẽ tường, gõ L Enter | Chuyển sang tường theo lưới (chọn nét tim / lưới trục → tường đặt giữa tim) như nút Theo lưới cũ |
+| 1899 | Bấm Vẽ tường, bấm điểm đầu rồi vẽ bình thường; F đổi đường vẽ, Tab gõ số dim | Vẽ tường như cũ; ở lượt điểm tiếp theo L vẫn là Lùi |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |
