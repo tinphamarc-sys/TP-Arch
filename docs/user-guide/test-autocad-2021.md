@@ -1171,6 +1171,8 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1943 | Gõ HT ở dòng lệnh; nhấn F lúc đang rê | HT chạy lệnh đặt hốc; F lật phía khoét ngay (không phải Enter) |
 | 1944 | Bộ triển khai phòng có tường chứa hốc: dời / sửa / xóa hốc (không bấm ⟳) | Hình triển khai tự vẽ lại theo hốc mới |
 | 1945 | Mặt cắt công trình (và mặt đứng) có đường cắt đi qua hốc / nhìn về tường có hốc | Mặt cắt: tường lõm từ bậu tới đỉnh, mặt bên hốc nét thấy, không có nét giữa hai khối cắt; mặt đứng: khung hốc chỉ thấy ở phía có hốc |
+| 1946 | File tổng KIMTON (xref mặt bằng tầng 3 có hốc đặt TRONG file xref): ⟳ bộ triển khai phòng WC có hốc | Mặt cắt qua hốc: tường lõm + mặt bên hốc nét thấy + lanh tô; mặt đứng nhìn về tường có hốc: khung hốc. Trước đây hốc trong xref không hiện |
+| 1947 | Mở file xref, dời / thêm một hốc, lưu; về file tổng tải lại xref (XREF › Reload) | Bộ triển khai báo cần vẽ lại; ⟳ → hốc ở chỗ mới. Mặt cắt / mặt đứng công trình trên file tổng cũng có hốc của xref |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

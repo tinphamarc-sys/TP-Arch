@@ -651,7 +651,19 @@ namespace TPArch.Module.Project.Services
             // X5: cấu kiện trong xref đã chuẩn hóa (toạ độ file tổng) — mặt cắt / mặt đứng / bộ triển khai trên file tổng thấy tường, cửa, cột, dầm, sàn của xref.
             foreach (XrefModel xref in XrefModels.Read(_tr, _db))
             {
-                result.AddRange(xref.Walls.Select(w => (SectionSolids.FromWall(w), "xref")));
+                if (xref.Niches.Count > 0)
+                {
+                    // Hốc trong xref (18/12): gắn vào BẢN CHÉP tường của xref (tường xref đọc chung, không gắn thẳng) → mặt cắt khoét + nét thấy mặt bên hốc, mặt đứng khung hốc.
+                    List<TPArch.Core.Walls.Wall> copies = xref.Walls.Select(w => JsonCodec.Deserialize<TPArch.Core.Walls.Wall>(JsonCodec.Serialize(w))).ToList();
+                    copies.ForEach(w => w.Niches = null);
+                    TPArch.Core.Walls.NicheRules.Attach(copies, xref.Niches);
+                    result.AddRange(copies.Select(w => (SectionSolids.FromWallWithNiches(w), "xref")));
+                }
+                else
+                {
+                    result.AddRange(xref.Walls.Select(w => (SectionSolids.FromWall(w), "xref")));
+                }
+
                 result.AddRange(xref.Solids.Select(s => (s, "xref")));
             }
 

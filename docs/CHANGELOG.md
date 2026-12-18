@@ -9,6 +9,7 @@
 - Hốc là polyline thường: tường TP-Arch tự khoét, tường nét CAD bị cắt nét + khoét hatch đúng miệng hốc; MOVE / COPY / xóa hốc bằng lệnh AutoCAD thì tường tự nối lại / khoét chỗ mới. Mặt cắt / mặt đứng công trình và triển khai phòng có hốc, tự cập nhật.
 - Bấm một hốc → bảng nhỏ sửa Rộng · Sâu · Bậu · Cao · Đỉnh, lật mặt, lanh tô. Triển khai phòng có hốc: mặt bằng khoét tường, mặt cắt qua hốc có mặt bên hốc nét thấy + lanh tô, mặt đứng có khung hốc.
 - ⚙ Tiêu chuẩn: bấm ô layer / vật liệu để gán không còn làm ô sáng xanh — chỉ hiện thông báo nhỏ.
+- Hốc tường đặt trong file xref mặt bằng giờ hiện trên mặt cắt / mặt đứng triển khai phòng và mặt cắt công trình ở file tổng.
 
 ## 0.5.4 — 2026-12-18
 - Giao diện mới cho mọi tab: tên nhóm ở cột trái, nút icon + chữ xếp ngang gọn; icon trung tính, chỉ sáng cam khi rê chuột hoặc lệnh đang chạy. Mọi nhóm thu / mở được (▾) và nhớ trên máy; hàng Sửa chỉ còn icon (rê chuột xem tên + gõ tắt).

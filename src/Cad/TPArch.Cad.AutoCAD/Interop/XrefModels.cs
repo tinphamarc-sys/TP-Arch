@@ -391,7 +391,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             List<BuildingLevel> masterLevels = ReadLevels(tr, db);
             ObjectId modelId = SymbolUtilityServices.GetBlockModelSpaceId(db);
             var model = (BlockTableRecord)tr.GetObject(modelId, OpenMode.ForRead);
-            var contents = new Dictionary<ObjectId, (List<Wall> Walls, List<List<SectionSolid>> Solids, List<BuildingLevel> Levels, List<Wall> FreeDoors)?>();
+            var contents = new Dictionary<ObjectId, (List<Wall> Walls, List<List<SectionSolid>> Solids, List<BuildingLevel> Levels, List<Wall> FreeDoors, List<(List<Vector2> Outline, WallNiche Niche)> Niches)?>();
             var count = new Dictionary<string, int>(StringComparer.Ordinal); // đếm theo FILE: hai block xref khác tên cùng một file → mã không trùng (10/12)
             var applied = new HashSet<ObjectId>();
             Dictionary<string, string>? fileKeys = null;
@@ -519,6 +519,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                     Suffix = suffix,
                     Path = record.PathName ?? string.Empty,
                     FreeDoors = content.Value.FreeDoors.Select(w => XrefModelRules.Place(w, Map, mirrored, levelId, suffix)).ToList(),
+                    Niches = PlaceNiches(content.Value.Niches, Map, suffix),
                 });
             }
         }
@@ -591,8 +592,24 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
         }
 
+        /// <summary>Hốc của xref theo toạ độ file tổng: dời đỉnh polyline theo bản chèn rồi đọc lại (soi gương vẫn đúng phía); mã hốc thêm hậu tố bản chèn như tường.</summary>
+        private static List<PlacedNiche> PlaceNiches(List<(List<Vector2> Outline, WallNiche Niche)> niches, Func<Vector2, Vector2> map, string suffix)
+        {
+            var result = new List<PlacedNiche>();
+            foreach ((List<Vector2> outline, WallNiche data) in niches)
+            {
+                if (NicheRules.FromOutline(outline.Select(map).ToList(), data) is (Vector2 Origin, Vector2 Dir, WallNiche Niche) read)
+                {
+                    read.Niche.Id = (read.Niche.Id ?? string.Empty) + suffix;
+                    result.Add(new PlacedNiche(read.Niche, read.Origin, read.Dir));
+                }
+            }
+
+            return result;
+        }
+
         /// <summary>Cấu kiện tool ở Model của database xref (toạ độ xref) + tầng của dự án trong xref; không đọc được → null.</summary>
-        private static (List<Wall> Walls, List<List<SectionSolid>> Solids, List<BuildingLevel> Levels, List<Wall> FreeDoors)? ReadXref(BlockTableRecord record)
+        private static (List<Wall> Walls, List<List<SectionSolid>> Solids, List<BuildingLevel> Levels, List<Wall> FreeDoors, List<(List<Vector2> Outline, WallNiche Niche)> Niches)? ReadXref(BlockTableRecord record)
         {
             Database? xdb;
             try
@@ -612,12 +629,15 @@ namespace TPArch.Cad.AutoCAD.Interop
             var walls = new List<Wall>();
             var freeDoors = new List<Wall>();
             var solids = new List<List<SectionSolid>>();
+            List<(List<Vector2> Outline, WallNiche Niche)> niches;
             List<BuildingLevel> levels;
             using (Transaction xtr = xdb.TransactionManager.StartOpenCloseTransaction())
             {
                 levels = ReadLevels(xtr, xdb);
                 ObjectId modelId = SymbolUtilityServices.GetBlockModelSpaceId(xdb);
                 walls.AddRange(WallEntities.InSpace(xtr, modelId).Select(w => w.Wall)); // nét tim + block cũ + block nhóm (đường vẽ đã gộp phép dời)
+                // Hốc tường trong xref (18/12 — người dùng đặt hốc trong file xref mặt bằng, triển khai ở file tổng): polyline hốc, dời theo bản chèn ở Collect.
+                niches = walls.Count > 0 ? NicheEntities.Outlines(xtr, xdb) : new List<(List<Vector2>, WallNiche)>();
                 foreach (ObjectId id in GroupBlockSpaces.SpaceEntities(xtr, xdb, modelId))
                 {
                     if (id.IsErased || !(id.ObjectClass.IsDerivedFrom(ReferenceClass) || id.ObjectClass.IsDerivedFrom(CurveClass)))
@@ -660,7 +680,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 xtr.Commit();
             }
 
-            return (walls, solids, levels, freeDoors);
+            return (walls, solids, levels, freeDoors, niches);
         }
     }
 
@@ -714,6 +734,12 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// cửa như cửa trên tường (<see cref="DoorWalls"/>).
         /// </summary>
         public List<Wall> FreeDoors { get; set; } = new List<Wall>();
+
+        /// <summary>
+        /// Hốc tường (polyline hốc) trong xref, toạ độ file tổng — CHỈ để gắn vào bản chép tường lúc dựng hình triển khai / mặt cắt (<see cref="NicheRules.Attach"/>); tường của xref
+        /// (<see cref="Walls"/>) dùng chung, không gắn thẳng vào.
+        /// </summary>
+        public List<PlacedNiche> Niches { get; set; } = new List<PlacedNiche>();
 
         /// <summary>Mọi "tường" mang cửa: tường thật + tường mang ảo của cửa tự do — dùng khi tìm / liệt kê CỬA.</summary>
         public IEnumerable<Wall> DoorWalls => Walls.Concat(FreeDoors);

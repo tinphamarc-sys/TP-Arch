@@ -2,7 +2,12 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (18/12, lượt 7): BỎ SÁNG XANH KHI GÁN** (nhánh `claude/bo-sang-xanh-gan`, nền main 7cd5f8a — PR #136 hốc tường đã gộp). Người dùng (ảnh ô A_Seen viền xanh sau khi gán):
+**Mới nhất (18/12, lượt 8): HỐC TRONG XREF LÊN TRIỂN KHAI** (cùng nhánh `claude/bo-sang-xanh-gan`, PR #137). Người dùng: "hốc tường vẫn chưa thấy xuất hiện trong mặt cắt triển khai".
+Gốc lỗi (đọc bản sao file KIMTON bằng accoreconsole): 8 hốc nằm TRONG file xref `KIMTON_MB_TANG 3.dwg` (tường TP-Arch), bộ triển khai ở file tổng chỉ đọc hốc của chính file tổng.
+Sửa: `XrefModels` đọc polyline hốc của xref (`NicheEntities.Outlines`), dời đỉnh theo bản chèn → `XrefModel.Niches` (mã + hậu tố bản chèn); `RoomDeployRenderer.ReadNiches` + `SectionRenderer`
+(gắn vào BẢN CHÉP tường xref) dùng thêm hốc xref. CHƯA thử trong AutoCAD: F 1946–1947. Còn: hốc trong block nhóm tầng có bản chèn dời khỏi gốc chưa tính phép dời.
+
+**(18/12, lượt 7): BỎ SÁNG XANH KHI GÁN** (nhánh `claude/bo-sang-xanh-gan`, nền main 7cd5f8a — PR #136 hốc tường đã gộp). Người dùng (ảnh ô A_Seen viền xanh sau khi gán):
 "bỏ cái hiệu ứng xanh khi gán đi". Gỡ hẳn: lớp `Flash` trong `LayerCard`, `Flash` / `Blink()` của ô layer / vật liệu, sự kiện `StandardsPick.LayerAssigned` / `MaterialAssigned`,
 `Motion.FlashWhen` / `Motion.Flash`. Gán xong chỉ còn thông báo nhỏ. Spec design-system mục 9 + F 1914–1916 sửa theo. Build 2021 + 2025, test 2614. CHƯA thử trong AutoCAD (F 1914–1915).
 

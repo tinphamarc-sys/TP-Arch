@@ -17,3 +17,13 @@ Nhánh / PR: `claude/bo-sang-xanh-gan` (nền main 7cd5f8a)
 
 ## Lưu ý cho AI sau
 - Người dùng không muốn hiệu ứng nổi trên ô sau khi gán — đừng thêm lại (cùng tinh thần AGENTS.md mục 32 "không làm sáng").
+
+## Lượt 2 — hốc trong xref lên triển khai
+- Người dùng: "kiểm tra hiện tại hốc tường vẫn chưa thấy xuất hiện trong mặt cắt triển khai".
+- Tìm gốc: log không có lỗi dựng hình; chép file tổng `051226_CT_NOITHAT_T3_KIM TON_tin.dwg` + xref `KIMTON_MB_TANG 3.dwg` vào scratchpad, LISP qua accoreconsole tìm polyline có
+  XData `TPA_HOC`: file tổng 0 hốc, xref 8 hốc (host "wall"). Bộ triển khai / mặt cắt công trình ở file tổng chỉ đọc `NicheEntities.AllPlaced` của file tổng → không có hốc để gắn.
+- Sửa: `NicheEntities.Outlines` (đỉnh + dữ liệu); `XrefModels.ReadXref` đọc hốc khi xref có tường, `PlaceNiches` dời đỉnh theo bản chèn rồi `NicheRules.FromOutline` (soi gương đúng
+  phía — có test sẵn), mã hốc + hậu tố bản chèn; `XrefModel.Niches`; `RoomDeployRenderer.ReadNiches` cộng hốc xref; `SectionRenderer.ReadSolidGroups` gắn hốc vào bản chép tường xref
+  (`FromWallWithNiches`). Băm nguồn bộ triển khai đã gồm `Wall.Niches` → xref đổi hốc → bộ báo cần vẽ lại.
+- Kiểm: build 2021 + 2025, test 2614. Trong AutoCAD: CHƯA (F 1946–1947).
+- Ghi chú: log 21:10 có "Không đưa hốc lên trên … eWasErased" (`NicheWriter.ToTop`) — chưa tìm ra đường gây, hốc vẫn ghi được; theo dõi tiếp.

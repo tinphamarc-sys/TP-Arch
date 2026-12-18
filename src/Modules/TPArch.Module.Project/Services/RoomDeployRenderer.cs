@@ -2595,7 +2595,10 @@ namespace TPArch.Module.Project.Services
             return new List<Wall>(_model.Walls); // danh sách mới: người gọi thêm tường ngầm nền đối tác; tường được chép (JSON) trước khi đổi toạ độ
         }
 
-        /// <summary>Mọi hốc tường của bản vẽ (block <c>TPA_HOC_…</c> ở Model + block nhóm), theo bản chèn — nhớ trong vòng xét nhiều bộ.</summary>
+        /// <summary>
+        /// Mọi hốc tường (polyline hốc ở Model + block nhóm) + hốc trong XREF đã chuẩn hóa (toạ độ file tổng — 18/12: hốc đặt trong file xref mặt bằng, tường xref đã vào
+        /// <see cref="ScanWorldWalls"/>) — nhớ trong vòng xét nhiều bộ.
+        /// </summary>
         private List<PlacedNiche> ReadNiches()
         {
             if (_model?.Niches != null)
@@ -2604,6 +2607,7 @@ namespace TPArch.Module.Project.Services
             }
 
             List<PlacedNiche> niches = TPArch.Cad.AutoCAD.Walls.NicheEntities.AllPlaced(_tr, _db);
+            niches.AddRange(XrefModels.Read(_tr, _db).SelectMany(x => x.Niches));
             if (_model != null)
             {
                 _model.Niches = niches;
