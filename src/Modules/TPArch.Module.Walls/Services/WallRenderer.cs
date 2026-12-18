@@ -42,6 +42,7 @@ namespace TPArch.Module.Walls.Services
 
         /// <summary>Cột theo không gian (đọc một lần mỗi renderer — một lệnh).</summary>
         private readonly Dictionary<ObjectId, IReadOnlyList<ColumnCutter>> _columns = new Dictionary<ObjectId, IReadOnlyList<ColumnCutter>>();
+        private readonly Dictionary<ObjectId, List<PlacedNiche>> _niches = new Dictionary<ObjectId, List<PlacedNiche>>();
 
         /// <summary>Tầng (theo không gian) cần dựng lại vùng gộp ở <see cref="FlushRegions"/>.</summary>
         private readonly HashSet<(ObjectId Space, string Level)> _dirty = new HashSet<(ObjectId, string)>();
@@ -391,9 +392,42 @@ namespace TPArch.Module.Walls.Services
         /// </summary>
         private WallShape Compute(Wall wall, ObjectId spaceId)
         {
-            WallShape shape = WallGeometry.Compute(wall, doorTypeId => _settings.FindDoorType(doorTypeId)?.Symbol ?? DoorSymbol.Guess(doorTypeId));
-            WallColumnCut.Apply(shape, ColumnsIn(spaceId).Where(c => WallColumnCut.SameLevel(wall.LevelId, c.LevelId)).Select(c => c.Outline));
-            return shape;
+            // Hốc tường (spec walls/niche.md, 18/12): polyline hốc gắn tường này → tường tự khoét (gắn LÚC TÍNH, không ghi vào dữ liệu tường).
+            List<WallNicheHost>? saved = wall.Niches;
+            List<PlacedNiche> niches = wall.IsFree ? new List<PlacedNiche>() : NichesIn(spaceId);
+            if (niches.Count > 0)
+            {
+                wall.Niches = null;
+                NicheRules.Attach(new[] { wall }, niches);
+            }
+
+            try
+            {
+                WallShape shape = WallGeometry.Compute(wall, doorTypeId => _settings.FindDoorType(doorTypeId)?.Symbol ?? DoorSymbol.Guess(doorTypeId));
+                WallColumnCut.Apply(shape, ColumnsIn(spaceId).Where(c => WallColumnCut.SameLevel(wall.LevelId, c.LevelId)).Select(c => c.Outline));
+                return shape;
+            }
+            finally
+            {
+                wall.Niches = saved;
+            }
+        }
+
+        /// <summary>Hốc gắn tường TP-Arch trong không gian (đọc một lần mỗi lệnh).</summary>
+        private List<PlacedNiche> NichesIn(ObjectId spaceId)
+        {
+            if (spaceId.IsNull)
+            {
+                return new List<PlacedNiche>();
+            }
+
+            if (!_niches.TryGetValue(spaceId, out List<PlacedNiche>? niches))
+            {
+                niches = NicheEntities.InSpace(_tr, spaceId).Where(n => NicheHosts.Of(n.Niche.Host) == NicheHosts.Wall).ToList();
+                _niches[spaceId] = niches;
+            }
+
+            return niches;
         }
 
         /// <summary>

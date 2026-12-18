@@ -187,6 +187,18 @@ namespace TPArch.Core.Tests.Shortcuts
         }
 
         [Fact]
+        public void Version9_Adds_HT_For_Niche_Unless_Taken()
+        {
+            ShortcutSet old = ShortcutRules.Deserialize("{\"version\":9,\"aliases\":[{\"alias\":\"TT\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[]}");
+            Assert.Equal("TPA_NICHE_ADD", ShortcutRules.CommandOf(old, "HT"));
+            Assert.Equal(ShortcutSet.CurrentVersion, old.Version);
+
+            ShortcutSet taken = ShortcutRules.Deserialize("{\"version\":9,\"aliases\":[{\"alias\":\"HT\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[]}");
+            Assert.Equal("TPA_WALL_DRAW", ShortcutRules.CommandOf(taken, "HT")); // người dùng đã dùng HT → giữ
+            Assert.Equal(string.Empty, ShortcutRules.AliasOf(taken, "TPA_NICHE_ADD"));
+        }
+
+        [Fact]
         public void Broken_File_Falls_Back_And_New_Actions_Get_Defaults()
         {
             Assert.Equal(ShortcutRules.Defaults().Aliases.Count, ShortcutRules.Deserialize("không phải json").Aliases.Count);

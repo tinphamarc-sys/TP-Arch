@@ -72,6 +72,7 @@ namespace TPArch.Core.Walls
             {
                 var cuts = new List<(double, double)>(finish ? openingCuts : coreCuts);
                 cuts.AddRange(joins.Gaps.Where(g => g.Line == line).Select(g => (g.From, g.To)));
+                cuts.AddRange(NicheCuts(wall, layout, line == LineKind.Left || line == LineKind.LeftFinish)); // hốc (spec walls/niche.md): hở mặt có hốc, hốc xuyên hở cả hai
                 if (wall.Closed && cuts.Count == 0)
                 {
                     target.Add(new WallPiece(vertices, true));
@@ -150,7 +151,93 @@ namespace TPArch.Core.Walls
             AddFinishRegions(shape, layout, openings);
 
             AddOpenings(shape, layout, openings, symbolOf, jambCoats: true);
+            AddNiches(shape, layout, wall);
             return shape;
+        }
+
+        /// <summary>Khoảng hở do hốc trên một mặt (station dọc đường vẽ): hốc ở mặt đó, hoặc hốc xuyên.</summary>
+        private static IEnumerable<(double, double)> NicheCuts(Wall wall, WallLayout layout, bool left)
+        {
+            if (wall.Niches is null)
+            {
+                yield break;
+            }
+
+            foreach (WallNicheHost host in wall.Niches)
+            {
+                if (host.To - host.From > Tolerance.Length && (host.Left == left || NicheRules.HostThrough(layout, host)))
+                {
+                    yield return (host.From, host.To);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Hốc gắn vào tường (spec walls/niche.md — chỉ có lúc tính triển khai / mặt cắt): vùng hatch + vỏ trát trừ lòng hốc (kéo miệng ra quá mặt trát), nét tường cắt quanh hốc
+        /// vào mép mặt có hốc (hốc xuyên: hai má vào <see cref="WallShape.Jambs"/>), đường bao hốc (polyline kín nét thấy) vào <see cref="WallShape.NicheOutlines"/>.
+        /// </summary>
+        private static void AddNiches(WallShape shape, WallLayout layout, Wall wall)
+        {
+            if (wall.Niches is null || wall.Niches.Count == 0)
+            {
+                return;
+            }
+
+            double coat = Math.Max(Math.Abs(layout.LeftFinish - layout.LeftFace), Math.Abs(layout.RightFinish - layout.RightFace));
+            foreach (WallNicheHost host in wall.Niches.Where(h => h.To - h.From > Tolerance.Length))
+            {
+                List<Vector2> cutter = NicheRules.HostOutline(layout, host, coat + 1);
+                Subtract(shape.HatchRegions, cutter);
+                Subtract(shape.LeftFinishShell, cutter);
+                Subtract(shape.RightFinishShell, cutter);
+                List<List<Vector2>> cutLines = NicheRules.HostCutLines(layout, host);
+                if (NicheRules.HostThrough(layout, host))
+                {
+                    shape.Jambs.AddRange(cutLines.Where(l => l.Count == 2).Select(l => new Segment2(l[0], l[1])));
+                }
+                else
+                {
+                    (host.Left ? shape.LeftEdgePieces : shape.RightEdgePieces).AddRange(cutLines.Select(l => new WallPiece(l, false)));
+                }
+
+                shape.NicheOutlines.Add((host.Niche.Id, NicheRules.HostOutline(layout, host)));
+            }
+        }
+
+        /// <summary>Trừ một vòng khỏi các vùng (vòng đầu mỗi vùng = biên ngoài). Phép trừ hỏng → giữ vùng cũ.</summary>
+        private static void Subtract(List<IReadOnlyList<IReadOnlyList<Vector2>>> regions, List<Vector2> cutter)
+        {
+            if (regions.Count == 0 || cutter.Count < 3)
+            {
+                return;
+            }
+
+            var cutters = new[] { PolygonBoolean.Oriented(new SourcedLoop(cutter), true) };
+            var result = new List<IReadOnlyList<IReadOnlyList<Vector2>>>();
+            foreach (IReadOnlyList<IReadOnlyList<Vector2>> region in regions)
+            {
+                if (region.Count == 0)
+                {
+                    continue;
+                }
+
+                List<SourcedLoop> subject = region.Select((loop, i) => PolygonBoolean.Oriented(new SourcedLoop(loop.ToList()), i == 0)).ToList();
+                if (!PolygonBoolean.TryDifference(subject, cutters, out List<SourcedRegion> pieces))
+                {
+                    result.Add(region);
+                    continue;
+                }
+
+                foreach (SourcedRegion piece in pieces.Where(p => p.Area > 1))
+                {
+                    var loops = new List<IReadOnlyList<Vector2>> { piece.Outer.Points };
+                    loops.AddRange(piece.Holes.Select(h => (IReadOnlyList<Vector2>)h.Points));
+                    result.Add(loops);
+                }
+            }
+
+            regions.Clear();
+            regions.AddRange(result);
         }
 
         /// <summary>Má cửa, vữa bọc má và ký hiệu từng ô cửa.</summary>
@@ -748,6 +835,9 @@ namespace TPArch.Core.Walls
 
         /// <summary>Không dựng được dải trát (bo góc đặc có trát) → vẽ nét trát rời như trước (<see cref="LeftFinishPieces"/>, <see cref="FinishCaps"/>).</summary>
         public bool FinishRegionsUnsupported { get; set; }
+
+        /// <summary>Đường bao từng hốc gắn vào tường (id hốc, vòng kín) — polyline kín nét thấy của bậu hốc (spec walls/niche.md).</summary>
+        public List<(string Id, List<Vector2> Outline)> NicheOutlines { get; } = new List<(string Id, List<Vector2> Outline)>();
 
         /// <summary>Ký hiệu cửa (cánh, cung, nét cửa sổ...).</summary>
         public List<OpeningSymbol> Symbols { get; } = new List<OpeningSymbol>();

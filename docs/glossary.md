@@ -89,6 +89,7 @@
 | Cửa block động | `DoorBlockMap` | Core `Walls/DynamicDoors.cs` |
 | Thiết lập lúc đặt cửa | `OpeningTemplate`, `OpeningStyle` | Core `Walls/` |
 | Lanh tô | `Lintel` | spec `components/lintels.md` |
+| Hốc tường (lõm vào một mặt tường, có bậu / đỉnh, lanh tô trên) | `DoorSymbol.Niche`, `WallOpening.NicheDepth` / `NicheSide`, block `TPA_HOC` (dự kiến) | lệnh `TPA_NICHE_ADD` (nút "Hốc tường" cạnh Vẽ tường), spec `walls/niche.md` |
 | Đà lanh tô trên / dưới (đà dưới bậu cửa sổ) | `WallOpening.LintelTop` / `LintelBottom`, `LintelRules.HasBottom` | spec `project/deploy-components.md` câu 4 |
 | Minitab cấu kiện (trần, sàn, lớp sàn, tường nền) | `DeployParts`, `DeployPartPanelHost` | spec `project/deploy-components.md` |
 | Len chân tường / phào tùy chỉnh (cắt ngắn chỗ tủ áp tường) | `Room.SkirtingRuns` / `CorniceRuns`, `RoomRun`, `FinishRuns` | spec `project/deploy-components.md` "Len / phào tùy chỉnh" |

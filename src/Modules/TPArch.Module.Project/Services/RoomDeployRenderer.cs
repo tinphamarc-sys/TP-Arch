@@ -951,6 +951,13 @@ namespace TPArch.Module.Project.Services
                 Put($"{key}/G/{group}", new DeploySource(GroupSourceKind, group), GroupSourceKind, input, () => GroupInsert(space, view, captured, o, source, scale));
             }
 
+            // Hốc trên nền đối tác / block nhóm (spec walls/niche.md): vùng che miệng hốc nằm trên bản chèn nền, dưới nét của hình.
+            foreach (DeployMask mask in view.Masks.Where(m => m.Points.Count >= 3))
+            {
+                DeployMask captured = mask;
+                Put(keys.Next(key, "W", captured), mask.Source, nameof(DeployStroke.Visible), captured, () => MaskEntity(space, captured, o));
+            }
+
             // Mặt cắt phòng theo block nhóm (B5): nét cắt / nhìn + hatch nằm trong block, ở đây chỉ chú thích.
             bool sectionBlock = UsesSectionBlock(view, source);
             if (sectionBlock)
@@ -1844,6 +1851,29 @@ namespace TPArch.Module.Project.Services
             return entity;
         }
 
+        /// <summary>Vùng che (wipeout) của hốc trên nền; bản AutoCAD không tạo được wipeout → bỏ, ghi cảnh báo.</summary>
+        private Entity? MaskEntity(BlockTableRecord space, DeployMask mask, Vector2 o)
+        {
+            try
+            {
+                var points = new Point2dCollection();
+                foreach (Vector2 p in mask.Points.Concat(new[] { mask.Points[0] }))
+                {
+                    points.Add(new Point2d(p.X + o.X, p.Y + o.Y));
+                }
+
+                var wipeout = new Wipeout();
+                wipeout.SetDatabaseDefaults(_db);
+                wipeout.SetFrom(points, Vector3d.ZAxis);
+                return Append(space, wipeout, DeployLayer(nameof(DeployStroke.Visible)));
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex)
+            {
+                Warnings.Add($"Chưa che được miệng hốc trên mặt bằng triển khai ({ex.ErrorStatus}).");
+                return null;
+            }
+        }
+
         private static Polyline Poly(DeployPolyline source, Vector2 o)
         {
             var polyline = new Polyline();
@@ -2043,6 +2073,14 @@ namespace TPArch.Module.Project.Services
 
             // Xét cả ĐOẠN tường, không chỉ đỉnh (ảnh thử 27/11: tường bao dài chạy sát phòng nhưng đỉnh ở góc nhà bị bỏ → nét đứt cắt vào tường, mặt cắt thiếu tường).
             List<Wall> nearWalls = allWalls.Where(w => RoomDeployRules.SameLevel(world, w) && Polyline2.TouchesBox(w.Points, w.Closed, new Vector2(minX, minY), new Vector2(maxX, maxY))).ToList();
+            List<PlacedNiche> niches = ReadNiches().Where(n => n.Origin.X >= minX && n.Origin.X <= maxX && n.Origin.Y >= minY && n.Origin.Y <= maxY).ToList();
+            if (niches.Count > 0)
+            {
+                // Hốc tường (spec walls/niche.md): gắn vào BẢN CHÉP tường quanh phòng (bản đọc chung của bộ nhớ mô hình không đổi) → mặt bằng khoét, mặt cắt / mặt đứng có hốc.
+                nearWalls = nearWalls.Select(w => JsonCodec.Deserialize<Wall>(JsonCodec.Serialize(w))).ToList();
+                NicheRules.Attach(nearWalls, niches);
+            }
+
             if (!deploy.PartnerBase)
             {
                 // X5: xref đã chuẩn hóa có tường quanh phòng → mặt bằng = bản chèn xref cắt theo đường bao (xref đổi → hình đổi); biến đổi bản chèn vào dấu nguồn.
@@ -2555,6 +2593,23 @@ namespace TPArch.Module.Project.Services
 
             _model.Walls ??= ScanWorldWalls();
             return new List<Wall>(_model.Walls); // danh sách mới: người gọi thêm tường ngầm nền đối tác; tường được chép (JSON) trước khi đổi toạ độ
+        }
+
+        /// <summary>Mọi hốc tường của bản vẽ (block <c>TPA_HOC_…</c> ở Model + block nhóm), theo bản chèn — nhớ trong vòng xét nhiều bộ.</summary>
+        private List<PlacedNiche> ReadNiches()
+        {
+            if (_model?.Niches != null)
+            {
+                return _model.Niches;
+            }
+
+            List<PlacedNiche> niches = TPArch.Cad.AutoCAD.Walls.NicheEntities.AllPlaced(_tr, _db);
+            if (_model != null)
+            {
+                _model.Niches = niches;
+            }
+
+            return niches;
         }
 
         private List<Wall> ScanWorldWalls()

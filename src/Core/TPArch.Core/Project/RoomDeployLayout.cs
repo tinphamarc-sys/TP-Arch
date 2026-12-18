@@ -119,6 +119,20 @@ namespace TPArch.Core.Project
     }
 
     /// <summary>Polyline (có cung — bulge) — viền bao bo góc, biên phòng không tường.</summary>
+    /// <summary>Vùng che nền (wipeout) — hốc tường trên mặt bằng theo nền đối tác / block nhóm: che nét mặt tường ở miệng hốc (spec walls/niche.md).</summary>
+    public sealed class DeployMask
+    {
+        public DeployMask(IEnumerable<Vector2> points, DeploySource source)
+        {
+            Points = points.ToList();
+            Source = source;
+        }
+
+        public List<Vector2> Points { get; }
+
+        public DeploySource Source { get; }
+    }
+
     public sealed class DeployPolyline
     {
         public List<Vector2> Points { get; } = new List<Vector2>();
@@ -586,6 +600,9 @@ namespace TPArch.Core.Project
         /// <summary>Chi tiết vẽ của cửa (mẫu 3 mặt — spec door-views.md); null = cửa thường.</summary>
         public OpeningStyle? Style { get; set; }
 
+        /// <summary>Hốc tường (spec walls/niche.md): vẽ khung hốc nét thấy, không cửa / mã / lanh tô.</summary>
+        public bool Niche { get; set; }
+
         public bool IsWindow => Sill > 1;
 
         public Vector2 Center => (A + B) / 2;
@@ -763,6 +780,9 @@ namespace TPArch.Core.Project
         public List<DeployHatch> Hatches { get; } = new List<DeployHatch>();
 
         public List<DeployPolyline> Polylines { get; } = new List<DeployPolyline>();
+
+        /// <summary>Vùng che nền nằm trên block nhóm / nền đối tác, dưới nét của hình (hốc tường — spec walls/niche.md).</summary>
+        public List<DeployMask> Masks { get; } = new List<DeployMask>();
 
         /// <summary>
         /// Mọi nét thẳng của hình: nét rời + từng cạnh polyline thẳng (khối cắt / cửa là polyline kín từ 28/11), mang loại nét / nguồn / vai trò layer của polyline — để đo /
@@ -1041,6 +1061,58 @@ namespace TPArch.Core.Project
         /// Cửa / cửa sổ mở ra phòng: tâm ô cửa (trên tim tường) cách biên phòng ≤ nửa bề dày tường + 30 mm (như <see cref="RoomRules.OpeningArea"/>); tường khác tầng bỏ qua.
         /// Toạ độ theo tường (thường là toạ độ thật) — đổi sang toạ độ mô hình bằng <see cref="RoomOpening.Map"/>.
         /// </summary>
+        /// <summary>Hốc mở về phía phòng (miệng hốc nhìn vào trong phòng) → ô hốc để vẽ trên mặt đứng / tường thấy của mặt cắt. A, B trên tim tường như cửa.</summary>
+        private static void AddNicheOpenings(List<RoomOpening> result, Room room, Wall wall, List<Segment2> edges)
+        {
+            WallLayout layout;
+            try
+            {
+                layout = new WallLayout(wall);
+            }
+            catch (ArgumentException)
+            {
+                return;
+            }
+
+            foreach (WallNicheHost host in wall.Niches!)
+            {
+                if (host?.Niche is null || host.To - host.From <= Tolerance.Length)
+                {
+                    continue;
+                }
+
+                double mid = (host.From + host.To) / 2;
+                double face = host.Left ? layout.LeftFace : layout.RightFace;
+                Vector2 front = layout.PointAtStation(mid, face + (host.Left ? 50 : -50));
+                Vector2 center = layout.PointAtStation(mid, layout.Center);
+                if (edges.Min(e => e.DistanceTo(center)) > (wall.Thickness / 2) + 30 || !PolygonClip.Contains(room.Points, front))
+                {
+                    continue;
+                }
+
+                WallNiche niche = host.Niche;
+                double sill = Math.Max(0, niche.Sill);
+                double bottom = wall.BaseElevation + sill;
+                Vector2 a = layout.PointAtStation(host.From, layout.Center);
+                Vector2 b = layout.PointAtStation(host.To, layout.Center);
+                result.Add(new RoomOpening
+                {
+                    Code = niche.Name ?? string.Empty,
+                    WallId = wall.Id ?? string.Empty,
+                    OpeningId = niche.Id ?? string.Empty,
+                    A = a,
+                    B = b,
+                    Bottom = bottom,
+                    Top = bottom + niche.Height,
+                    Width = a.DistanceTo(b),
+                    Height = niche.Height,
+                    Sill = sill,
+                    Thickness = wall.Thickness,
+                    Niche = true,
+                });
+            }
+        }
+
         public static List<RoomOpening> Openings(Room room, IEnumerable<Wall> walls, Func<WallOpening, string>? codeOf = null)
         {
             var result = new List<RoomOpening>();
@@ -1057,6 +1129,11 @@ namespace TPArch.Core.Project
 
             foreach (Wall wall in walls ?? Enumerable.Empty<Wall>())
             {
+                if (wall?.Niches?.Count > 0 && SameLevel(room, wall))
+                {
+                    AddNicheOpenings(result, room, wall, edges);
+                }
+
                 if (wall?.Openings is null || wall.Openings.Count == 0 || !SameLevel(room, wall))
                 {
                     continue;
@@ -1637,6 +1714,59 @@ namespace TPArch.Core.Project
             return sheet;
         }
 
+        /// <summary>
+        /// Hốc trên mặt bằng triển khai (spec walls/niche.md): polyline kín nét thấy (bậu hốc nhìn từ trên). Hình theo block nhóm / nền đối tác (nét tường chỉ xem trước): thêm
+        /// vùng che miệng hốc + nét tường cắt quanh hốc thành nét thật — nền không có hốc. Hốc ra ngoài đường bao → bỏ.
+        /// </summary>
+        private static void AddNichePlan(RoomViewDrawing view, Wall wall, WallShape shape, Func<Vector2, Vector2> local, List<Vector2> clipPath, bool grouped)
+        {
+            if (shape.NicheOutlines.Count == 0)
+            {
+                return;
+            }
+
+            bool Inside(IEnumerable<Vector2> points) => clipPath.Count < 3 || points.All(p => PolygonClip.Contains(clipPath, p));
+            WallLayout? layout = null;
+            if (grouped)
+            {
+                try
+                {
+                    layout = new WallLayout(wall);
+                }
+                catch (ArgumentException)
+                {
+                    layout = null;
+                }
+            }
+
+            foreach ((string id, List<Vector2> outline) in shape.NicheOutlines)
+            {
+                List<Vector2> seen = outline.Select(local).ToList();
+                if (!Inside(seen))
+                {
+                    continue;
+                }
+
+                var source = new DeploySource(NicheSourceKind, id);
+                if (layout != null && wall.Niches?.FirstOrDefault(h => h.Niche.Id == id) is WallNicheHost host)
+                {
+                    view.Masks.Add(new DeployMask(NicheRules.HostOutline(layout, host).Select(local), source)); // vừa khít hốc — không lòi ra ngoài mặt tường (18/12 lượt 6)
+                    foreach (List<Vector2> cut in NicheRules.HostCutLines(layout, host))
+                    {
+                        var line = new DeployPolyline { Closed = false, Kind = DeployStroke.Cut, Source = new DeploySource(SolidKinds.Wall, wall.Id) };
+                        line.Points.AddRange(cut.Select(local));
+                        line.Bulges.AddRange(cut.Select(_ => 0.0));
+                        view.Polylines.Add(line);
+                    }
+                }
+
+                var polyline = new DeployPolyline { Closed = true, Kind = DeployStroke.Visible, Source = source };
+                polyline.Points.AddRange(seen);
+                polyline.Bulges.AddRange(seen.Select(_ => 0.0));
+                view.Polylines.Add(polyline);
+            }
+        }
+
         // ---------- Mặt bằng (sinh từ dữ liệu, cắt theo khung chữ nhật — TK9) ----------
 
         private static RoomViewDrawing Plan(RoomDeployInput input, RoomAnalysis analysis, RoomDeploy deploy, IReadOnlyList<RoomDeployElevation> elevations, double t, double scale,
@@ -1763,6 +1893,7 @@ namespace TPArch.Core.Project
                 }
 
                 drawnWalls++;
+                AddNichePlan(view, wall, shape, local, clipPath, grouped);
                 if (walls && wall.Hatch && Material(input, wall.MaterialId) is MaterialDefinition material && material.HasHatch)
                 {
                     foreach (IReadOnlyList<IReadOnlyList<Vector2>> region in shape.HatchRegions)
@@ -2558,6 +2689,9 @@ namespace TPArch.Core.Project
         /// <summary>Nguồn của nét / hatch lanh tô trên mặt cắt (mã = mã cửa) — bấm → mini panel lanh tô (R5).</summary>
         public const string LintelSourceKind = "lintel";
 
+        /// <summary>Nguồn nét của hốc tường (spec walls/niche.md) — id = id hốc (polyline hốc).</summary>
+        public const string NicheSourceKind = "niche";
+
         /// <summary>Khóa hình mặt bằng phòng chính của bộ.</summary>
         public const string PlanViewKey = "plan";
 
@@ -2684,6 +2818,17 @@ namespace TPArch.Core.Project
             var cutOpeningYs = new List<(double X, double Y)>(); // theo phía (trái / phải) — dim đứng mỗi bên lấy cửa của tường bên đó
             foreach (OpeningCut cut in openingCuts)
             {
+                if (cut.Niche)
+                {
+                    // Hốc (spec walls/niche.md, người dùng 18/12): mặt bên hốc sau đường cắt = MỘT polyline kín nét thấy; bậu + đỉnh hốc vào hàng dim chi tiết.
+                    double ny0 = Y(cut.Bottom), ny1 = Y(cut.Top);
+                    AddShape(view, Rect(X(cut.S1), ny0, X(cut.S0), ny1), true, DeployStroke.Visible, new DeploySource(NicheSourceKind, cut.OpeningId), string.Empty);
+                    double ncx = (X(cut.S1) + X(cut.S0)) / 2;
+                    cutOpeningYs.Add((ncx, ny0));
+                    cutOpeningYs.Add((ncx, ny1));
+                    continue;
+                }
+
                 var source = new DeploySource("opening", cut.OpeningId);
                 double y0 = Y(cut.Bottom);
                 double y1 = Y(cut.Top);
@@ -3228,6 +3373,17 @@ namespace TPArch.Core.Project
                 if (!opening.IsWindow)
                 {
                     doorSpans.Add((left, right));
+                }
+
+                if (opening.Niche)
+                {
+                    // Hốc trên mặt tường thấy (spec walls/niche.md, sau demo 18/12): khung hốc = polyline kín nét thấy, không mã, không mẫu cửa.
+                    if (e.ShowOpenings && right - left > 1 && top - bottom > 1)
+                    {
+                        AddShape(view, Rect(left, bottom, right, top), true, DeployStroke.Visible, new DeploySource(NicheSourceKind, opening.OpeningId), string.Empty);
+                    }
+
+                    continue;
                 }
 
                 if (e.ShowOpenings)
@@ -4055,6 +4211,9 @@ namespace TPArch.Core.Project
 
             public double Face1 { get; }
 
+            /// <summary>Hốc tường (spec walls/niche.md): <see cref="S0"/>–<see cref="S1"/> = phần sâu của hốc; vẽ mặt bên hốc = polyline kín nét thấy, có dim bậu / đỉnh.</summary>
+            public bool Niche { get; set; }
+
             /// <summary>Lỗ mở của mô hình (mẫu mặt cắt, mã cửa); null = khối mở không tìm thấy lỗ mở.</summary>
             public WallOpening? Opening { get; set; }
 
@@ -4097,6 +4256,43 @@ namespace TPArch.Core.Project
         /// Cắt một tường bằng đường cắt: mỗi đoạn tường cắt được → lõi (vật liệu tường) + trát hai phía (vữa trát) — khoảng station + cao độ. Cửa / lỗ mở tại chỗ cắt (24/11) →
         /// lõi + trát hở đúng khoảng cao của lỗ; trên đỉnh lỗ là lanh tô bê tông (<paramref name="lintel"/>: cao, bật / tắt) nếu còn đủ chỗ dưới đỉnh tường.
         /// </summary>
+        /// <summary>
+        /// Phần hốc tường trong khoảng cắt [<paramref name="s0"/>, <paramref name="s1"/>] của thân tường (station theo đường cắt): từ mặt có hốc vào đúng sâu (theo góc cắt), từ bậu tới
+        /// đỉnh (kẹp dưới đỉnh tường). Spec walls/niche.md.
+        /// </summary>
+        private static List<(double F0, double F1, double Lo, double Hi, bool AtS0, WallNiche Niche)> NicheSpans(Wall wall, Vector2 linePoint, Vector2 u, double s0, double s1, double top)
+        {
+            var spans = new List<(double, double, double, double, bool, WallNiche)>();
+            if (wall.Niches is null || wall.Niches.Count == 0)
+            {
+                return spans;
+            }
+
+            foreach (NicheCutHit hit in NicheRules.CutAt(wall, linePoint + (u * ((s0 + s1) / 2))))
+            {
+                double cos = Math.Abs(hit.Inward.Dot(u));
+                if (cos < 0.05)
+                {
+                    continue; // đường cắt chạy dọc tường
+                }
+
+                double face = (hit.Face - linePoint).Dot(u);
+                bool atS0 = Math.Abs(face - s0) <= Math.Abs(face - s1);
+                double along = hit.Depth / cos;
+                double f0 = atS0 ? s0 : Math.Max(s0, s1 - along);
+                double f1 = atS0 ? Math.Min(s1, s0 + along) : s1;
+                WallNiche niche = hit.Host.Niche;
+                double lo = wall.BaseElevation + Math.Max(0, niche.Sill);
+                double hi = Math.Min(top, lo + niche.Height);
+                if (f1 - f0 >= SectionCutter.Tol && hi - lo >= SectionCutter.Tol)
+                {
+                    spans.Add((f0, f1, lo, hi, atS0, niche));
+                }
+            }
+
+            return spans;
+        }
+
         private static void CutWall(Wall wall, Vector2 linePoint, Vector2 u, Vector2 n, double rlo, double rhi, double reach, double ssl, double floor, double ceiling,
             double? topLimit, LintelSettings lintel, Func<string, string>? symbolOf,
             List<(double S0, double S1, string Material, DeploySource Source, bool Core, double Y0, double Y1, string Role)> result,
@@ -4194,15 +4390,59 @@ namespace TPArch.Core.Project
                         }
                     }
 
-                    foreach ((double y0, double y1) in SectionCutter.Subtract(ssl, top, gaps.Concat(lintels)))
+                    // Hốc tường (spec walls/niche.md): đường cắt qua miệng hốc → phần tường phía mặt có hốc lõm đúng sâu từ bậu tới đỉnh, lanh tô trên (đà dưới nếu bật) sâu bằng hốc;
+                    // phần sau lưng hốc giữ nguyên. Mặt bên hốc phía sau đường cắt = polyline kín nét thấy (người dùng 18/12).
+                    List<(double F0, double F1, double Lo, double Hi, bool AtS0, WallNiche Niche)> niches = NicheSpans(wall, linePoint, u, s0, s1, top);
+                    foreach ((double f0, double f1, double nlo, double nhi, bool _, WallNiche niche) in niches)
                     {
-                        result.Add((s0, s1, wall.Hatch ? wall.MaterialId : string.Empty, source, true, y0, y1, string.Empty));
+                        openingCuts.Add(new OpeningCut(f0, f1, nlo, nhi, false, niche.Id, f0, f1) { Hole = true, Niche = true });
                     }
 
-                    for (int l = 0; l < lintels.Count; l++)
+                    var marks = new List<double> { s0, s1 };
+                    marks.AddRange(niches.SelectMany(x => new[] { x.F0, x.F1 }));
+                    marks = marks.OrderBy(x => x).Distinct().ToList();
+                    for (int m = 0; m + 1 < marks.Count; m++)
                     {
-                        (double y0, double y1) = lintels[l];
-                        result.Add((s0, s1, ConstructionMaterials.Concrete, new DeploySource(LintelSourceKind, lintelOwners[l]), true, y0, y1, DeployLayers.Beam));
+                        double a = marks[m], b = marks[m + 1];
+                        if (b - a < SectionCutter.Tol)
+                        {
+                            continue;
+                        }
+
+                        var covering = niches.Where(x => x.F0 <= a + SectionCutter.Tol && x.F1 >= b - SectionCutter.Tol).ToList();
+                        var nicheLintels = new List<(double Lo, double Hi, string Id)>();
+                        if (lintel.Enabled && lintel.Height > 0)
+                        {
+                            foreach ((double _, double _, double nlo, double nhi, bool _, WallNiche niche) in covering)
+                            {
+                                if (niche.LintelTop && nhi + lintel.Height <= top + 1e-6)
+                                {
+                                    nicheLintels.Add((nhi, nhi + lintel.Height, niche.Id));
+                                }
+
+                                if (niche.LintelBottom && nlo - lintel.Height >= Math.Max(ssl, wall.BaseElevation) - 1e-6)
+                                {
+                                    nicheLintels.Add((nlo - lintel.Height, nlo, niche.Id));
+                                }
+                            }
+                        }
+
+                        IEnumerable<(double, double)> holes = gaps.Concat(lintels).Concat(covering.Select(x => (x.Lo, x.Hi))).Concat(nicheLintels.Select(x => (x.Lo, x.Hi)));
+                        foreach ((double y0, double y1) in SectionCutter.Subtract(ssl, top, holes))
+                        {
+                            result.Add((a, b, wall.Hatch ? wall.MaterialId : string.Empty, source, true, y0, y1, string.Empty));
+                        }
+
+                        for (int l = 0; l < lintels.Count; l++)
+                        {
+                            (double y0, double y1) = lintels[l];
+                            result.Add((a, b, ConstructionMaterials.Concrete, new DeploySource(LintelSourceKind, lintelOwners[l]), true, y0, y1, DeployLayers.Beam));
+                        }
+
+                        foreach ((double y0, double y1, string id) in nicheLintels.Where(x => !lintels.Any(l => l.Lo < x.Hi - 1e-6 && l.Hi > x.Lo + 1e-6)))
+                        {
+                            result.Add((a, b, ConstructionMaterials.Concrete, new DeploySource(LintelSourceKind, id), true, y0, y1, DeployLayers.Beam));
+                        }
                     }
 
                     if (wrap > 0)
@@ -4231,7 +4471,9 @@ namespace TPArch.Core.Project
                             y1 = Math.Min(y1, wall.BaseElevation + finish.Height);
                         }
 
-                        foreach ((double p0, double p1) in SectionCutter.Subtract(y0, y1, finished))
+                        IEnumerable<(double, double)> faceHoles = finished.Concat(niches.Where(x => sign < 0 ? x.F0 <= s0 + SectionCutter.Tol : x.F1 >= s1 - SectionCutter.Tol)
+                            .Select(x => (x.Lo, x.Hi))); // vữa mặt có hốc hở ở miệng hốc
+                        foreach ((double p0, double p1) in SectionCutter.Subtract(y0, y1, faceHoles))
                         {
                             if (p1 - p0 > SectionCutter.Tol)
                             {
@@ -4721,7 +4963,9 @@ namespace TPArch.Core.Project
 
             foreach (RoomOpening opening in input.Openings)
             {
-                drawing.Sources[opening.OpeningId] = $"{(opening.IsWindow ? "Cửa sổ" : "Cửa")} {opening.Code} · {opening.Width:0}×{opening.Height:0} · bậu {opening.Sill:0}";
+                drawing.Sources[opening.OpeningId] = opening.Niche
+                    ? $"Hốc{(opening.Code.Length > 0 ? " " + opening.Code : string.Empty)} · {opening.Width:0}×{opening.Height:0} · bậu {opening.Sill:0}"
+                    : $"{(opening.IsWindow ? "Cửa sổ" : "Cửa")} {opening.Code} · {opening.Width:0}×{opening.Height:0} · bậu {opening.Sill:0}";
             }
 
             foreach (SectionSolid solid in input.Solids.Where(s => !s.SourceId.Equals(string.Empty) && s.Kind != SolidKinds.Wall))

@@ -3,7 +3,30 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (18/12, lượt 3): GIAO DIỆN KIỂU D CHO MỌI TAB** (PR #134 đã gộp, nhánh `claude/giao-dien-kieu-d`; lượt 2 "số ô một hàng" ở nhánh `claude/so-o-mot-hang`, nền main 189bbac; spec `ui/design-system.md` mục 9, demo đã duyệt
+**Mới nhất (18/12, lượt 6): HỐC TƯỜNG = POLYLINE THƯỜNG + làm hết các lượt sau** (nhánh `claude/hoc-tuong-spec`, PR #136; spec `walls/niche.md` mục "lượt 6",
+ADR-0032 viết lại). Người dùng thử bản block (hốc lòi ra ~20 mm): "hốc tường tool vẽ ra là nét polyline thường, không phải là block … làm hết các lượt sau trong 1 lần … chưa cần
+thống kê khối lượng, hatch gỗ mặt cắt tôi tự sửa"; tường nét CAD: "cắt nét mặt tường, nhưng tool tự trim hatch tường luôn". Làm: Cad `NicheEntities` đọc polyline hốc + dấu XData
+`TPA_HOC` (`NicheMark`); module Tường `NicheWriter` (ghi polyline, tìm chỗ gắn: tường TP-Arch → `WallRenderer` gắn hốc lúc tính nên tường tự khoét; nét CAD → cắt nét mặt tường
++ nét cắt dấu `TPA_HOC_CAT` + vòng khoét hatch; nét xref / block → wipeout vừa khít; dời / xóa → trả lại như cũ), `TPA_NICHE_SYNC_AUTO` (EditSync sau MOVE / COPY / ERASE / grip),
+jig dim tạm hai bên + Tab (`KeyHook.ForNiche`, `DimInputBox`), bắt mặt trong xref / block, gõ tắt HT (`ShortcutSet` v10); Dự án: `RoomDeployWatcher` đánh dấu khi polyline hốc
+đổi, `SectionRenderer` gắn hốc cho mặt cắt / mặt đứng công trình (`FromWallWithNiches`). Bỏ `NicheBlocks`, `TPA_HOC_` khỏi `ToolBlockNames`. Test 2614, build 2021 + 2025.
+**CHƯA thử trong AutoCAD**: F 1922–1945 (rủi ro: tách / nối nét PLINE kín, hatch liên kết, hốc trong block nhóm tầng). **Việc tiếp theo**: chờ ảnh thử; còn khối lượng (để sau).
+
+(Lượt 5 — bản block, đã thay:) HỐC TƯỜNG — ĐÃ CODE LƯỢT ĐẦU (cùng nhánh `claude/hoc-tuong-spec`, PR #136; spec `walls/niche.md` mục "Bản đã code").
+Người dùng: "mắt cắt qua hốc phải có polyline kín nét thấy của mặt bên của hốc, sau code 1 lượt cho xong luôn". Làm: Core `WallNiche` / `NicheRules` (hình, đặt, gắn tường,
+chuỗi nét, tên block, thuộc tính), `Wall.Niches` CHỈ trong bộ nhớ (gắn lúc dựng hình triển khai), `WallGeometry` khoét mép / hatch / vữa, `RoomDeployLayout` mặt cắt lõm + mặt bên
+polyline kín nét thấy + lanh tô / đà, mặt đứng khung hốc (`RoomOpening.Niche`), mặt bằng nền đối tác có vùng che (`RoomViewDrawing.Masks`); Cad `NicheEntities`; module Tường
+`TPA_NICHE_ADD` (jig bám mặt tường tool + mọi LINE / PLINE, K panel / F lật / V khung / N từ nét), `TPA_NICHE_EDIT` + mini panel hốc; nút "Hốc tường" + `Tpa.Icon.Niche`.
+Test 2604 (23 test hốc), build 2021 + 2025. **CHƯA thử trong AutoCAD**: F 1922–1933 (rủi ro: khung wipeout khi WIPEOUTFRAME = 1, jig trên bản vẽ nhiều nét, nhập số trên panel lúc
+đang rê). **Việc tiếp theo**: chờ ảnh thử; còn dim tạm + Tab, gõ tắt HT, khối lượng, mặt cắt công trình, bắt mặt tường trong xref / block lồng.
+
+**(18/12, lượt 4): KẾ HOẠCH HỐC TƯỜNG — CHỈ SPEC, CHƯA CODE** (nhánh `claude/hoc-tuong-spec`, nền main 3360d51 = 0.5.4; spec `walls/niche.md`, plan chặng HT).
+Người dùng (ảnh mặt bằng WC, 2 hốc nét tím trong tường nét CAD): "nút vẽ hốc tường … cạnh nút vẽ tường, lấy chức năng như vẽ cửa … trên mặt cắt sẽ có dầm lanh tô, bấm vào nét
+hốc … chỉnh được bậu, cao, rộng, đỉnh hốc … vẽ một cách tự do nhất". Hỏi 7 câu, chốt: đặt như cửa + phím V vẽ khung 2 điểm; mặt bằng LUÔN nét liền (khoét tường); sâu ≥ dày =
+xuyên (vẫn là hốc); lanh tô trên có / dưới không; (lượt 2 sau demo) kích thước gom MỘT minitab (lần đầu, đổi = phím K), N Từ nét cho hốc hình bất kỳ, hốc = polyline kín nét thấy + mép tường cắt, hốc xuyên mất nét tường mặt kia; lượt đầu làm CẢ tường tool lẫn nét CAD / nền đối tác; kệ / LED trong hốc để sau.
+(Lượt 5 đổi cách lưu: mọi hốc là block riêng, không thêm trường vào `WallOpening`.) PR #135 (số ô một hàng) đã gộp, có trong 0.5.4.
+
+**(18/12, lượt 3): GIAO DIỆN KIỂU D CHO MỌI TAB** (PR #134 đã gộp, nhánh `claude/giao-dien-kieu-d`; lượt 2 "số ô một hàng" ở nhánh `claude/so-o-mot-hang`, nền main 189bbac; spec `ui/design-system.md` mục 9, demo đã duyệt
 `docs/reference/kieu-d/`). Người dùng xem 4 demo A–D: chọn D (tên nhóm cột trái, nút icon trên / chữ dưới xếp ngang), hàng Sửa theo A (chỉ icon, chú thích "Tên · gõ tắt"), icon
 trung tính — cam chỉ khi rê chuột / lệnh đang chạy, giữ ▾ thu mở, áp cho mọi tab; ô layer: "đang vẽ" nền cam nhạt + vạch cam, "vừa gán" sáng xanh rồi mờ; ô vật liệu chữ mờ tên
 mẫu hatch, KHÔNG hiện mã / số đối tượng đang chọn; "làm hết toàn bộ 1 lần". Làm: Dark.xaml `Tpa.Section` / `Tpa.Section.Row` / `Tpa.GroupToggle`, `Tpa.CommandTile` mới; `CommandBar`

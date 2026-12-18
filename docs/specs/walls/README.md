@@ -32,6 +32,7 @@ Thứ tự theo quy trình làm việc; mỗi thông số nhập MỘT chỗ (nh
 | [temp-dims.md](temp-dims.md) — dim tạm khi chọn tường / cửa, gõ số để dời, bước nhảy khi kéo (R2f) | R2 | Đã viết code, chờ build |
 | [wall-joins.md](wall-joins.md) — trim giao L/T/X, nối thẳng, nút nhiều tường (giao cột ở P3) | P2 | Build OK 19/10 (nút nhiều tường chờ build) |
 | [opening.md](opening.md) — chèn / sửa / xóa lỗ mở, cửa; kiểu ký hiệu; trừ khối lượng | P2 | **Đã duyệt** |
+| [niche.md](niche.md) — hốc tường: đặt như cửa + phím V vẽ khung, mini panel rộng / sâu / bậu / cao / đỉnh, lanh tô trên, tường tool + nét CAD | HT | **Đã chốt 7 câu 18/12**, chưa code |
 | [plan-walls.md](plan-walls.md) — dựng tường từ lưới trục (nhóm 3 + 4 + 6 của tab Shop Tường): lưới trục, áp tường lên nét tim, lệch tim, thống kê tường, dim | P2 | Lưới + áp tường đã viết, chờ build |
 | tag-dim.md — ghi chú, xoay, dim tường, dim tường bao, dim theo trục | P4 | Chưa viết |
 | [qto-excel.md](qto-excel.md) — "Bảng tổng hợp khối lượng": XAY, TRA, quy tắc trừ cột / cửa, cạnh cửa | P4 | **Nháp** (từ video 2) |

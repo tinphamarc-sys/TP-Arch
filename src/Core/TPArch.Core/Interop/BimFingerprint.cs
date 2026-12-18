@@ -117,6 +117,9 @@ namespace TPArch.Core.Interop
         public const string Tag = "tag";
         public const string Wall = "wall";
         public const string Door = "door";
+
+        /// <summary>Hốc tường (spec walls/niche.md): block hốc đứng riêng mang dữ liệu <c>tpa.niche</c> — chưa có bộ áp file đối tác (như nét thấy).</summary>
+        public const string Niche = "niche";
         public const string Column = "column";
         public const string Beam = "beam";
         public const string Slab = "slab";
@@ -173,6 +176,8 @@ namespace TPArch.Core.Interop
                     return "Tường";
                 case Door:
                     return "Cửa";
+                case Niche:
+                    return "Hốc tường";
                 case Column:
                     return "Cột";
                 case Beam:

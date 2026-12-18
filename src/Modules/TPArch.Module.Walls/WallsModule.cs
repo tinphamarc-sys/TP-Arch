@@ -23,6 +23,7 @@ namespace TPArch.Module.Walls
         private DoorTypeStore? _doorTypes;
         private DoorQuickPanelHost? _doorPanel;
         private SeenPanelHost? _seenPanel;
+        private NichePanelHost? _nichePanel;
         private WallGripOverrule? _grips;
         private TempDimInput? _dimInput;
         private WallScheduleWatcher? _scheduleWatcher;
@@ -64,6 +65,8 @@ namespace TPArch.Module.Walls
             WallsRuntime.DoorPanel = _doorPanel;
             _seenPanel = new SeenPanelHost(host.Commands);
             WallsRuntime.SeenPanel = _seenPanel;
+            _nichePanel = new NichePanelHost(host.Commands);
+            WallsRuntime.NichePanel = _nichePanel;
 
             // Kiểu tường của bản vẽ (R2a): NOD TPA_WALLTYPES, chưa lưu → bộ mặc định.
             _types = new WallTypeStore(WallsRuntime.Settings, host.Logger);
@@ -124,6 +127,10 @@ namespace TPArch.Module.Walls
             // ADR-0011 I3: cửa là block riêng → sửa bằng lệnh AutoCAD thì đồng bộ vào tường; bộ áp file đối tác cho cửa.
             _syncWatcher = new OpeningSyncWatcher();
             PartnerAppliers.Register(new DoorPartnerApplier());
+            // Hốc tường (18/12 — polyline thường): MOVE / COPY / ERASE / grip polyline hốc → nét / hatch tường CAD chỗ cũ trả lại, chỗ mới cắt lại; tường TP-Arch khoét / lấp.
+            EditSync.TrackCurves(TPArch.Cad.AutoCAD.Walls.NicheEntities.CarrierApp);
+            EditSync.Register(WallCommandNames.NicheSyncAuto, (tr, db, scope) => Commands.WallCommands.NicheNeedsSync(tr, db, scope),
+                (message, ex) => WallsRuntime.Logger?.Error(message, ex));
             TPArch.Cad.AutoCAD.LevelScaleFollowers.Register(new WallLevelScaleFollower()); // B6c2: tỷ lệ tầng đổi → hatch tường của tầng vẽ lại
             PartnerAppliers.Register(new WallPartnerApplier()); // I4: tường là block có tên + thuộc tính; W4b: + dòng tường từ vùng gộp bị sửa
             PartnerAppliers.Register(new WallRegionPartnerApplier()); // W4b: dòng "Vùng tường" chưa hiểu / bị xóa / bị chép
@@ -151,6 +158,7 @@ namespace TPArch.Module.Walls
             _scheduleWatcher = null;
             _syncWatcher?.Dispose();
             _syncWatcher = null;
+            EditSync.Unregister(WallCommandNames.NicheSyncAuto);
             _grips?.Unregister();
             _grips = null;
             _dimInput?.Dispose();
@@ -168,6 +176,9 @@ namespace TPArch.Module.Walls
             _seenPanel?.Dispose();
             _seenPanel = null;
             WallsRuntime.SeenPanel = null;
+            _nichePanel?.Dispose();
+            _nichePanel = null;
+            WallsRuntime.NichePanel = null;
             WallsRuntime.DoorPanel = null;
 
             if (!_listening)

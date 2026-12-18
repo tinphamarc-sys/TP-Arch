@@ -291,6 +291,19 @@ namespace TPArch.Module.Walls.Services
                         return;
                     }
 
+                    // Hốc tường (spec walls/niche.md): chọn đúng MỘT polyline hốc → mini panel hốc.
+                    if (SelectedNiche(doc) is (long, WallNiche) niche)
+                    {
+                        EndDoorEdit(doc);
+                        WallsRuntime.NichePanel?.ShowEdit(doc, niche.Item1, niche.Item2);
+                        return;
+                    }
+
+                    if (WallsRuntime.NichePanel?.IsEditing == true)
+                    {
+                        WallsRuntime.NichePanel.Hide();
+                    }
+
                     // Cửa nằm trong block (14/12 — "lấy cửa từ bất cứ chỗ nào"): panel đang mở cho cửa trong block mà vùng chọn vẫn như lúc mở → giữ; bấm bản chèn block mà con trỏ
                     // trên một cửa bên trong → panel của cửa đó.
                     if (_session.IsEditingOpening && _session.OpeningPin is long[] pin && ReferenceEquals(_session.OpeningOwner, doc) && pin.Length > 0
@@ -417,6 +430,29 @@ namespace TPArch.Module.Walls.Services
             if (WallsRuntime.DoorPanel?.IsEditing == true)
             {
                 WallsRuntime.DoorPanel.Hide();
+            }
+        }
+
+        /// <summary>Đúng MỘT đối tượng đang chọn và là polyline hốc tường → (handle, dữ liệu theo hình polyline hiện tại); khác → null. Chỉ đọc.</summary>
+        private static (long Handle, WallNiche Niche)? SelectedNiche(Document doc)
+        {
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count != 1)
+            {
+                return null;
+            }
+
+            ObjectId id = selection.Value.GetObjectIds()[0];
+            if (!id.ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(Polyline))))
+            {
+                return null;
+            }
+
+            using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
+            {
+                PlacedNiche? placed = TPArch.Cad.AutoCAD.Walls.NicheEntities.Placed(tr, tr.GetObject(id, OpenMode.ForRead));
+                tr.Commit();
+                return placed is null ? ((long, WallNiche)?)null : (id.Handle.Value, placed.Niche);
             }
         }
 

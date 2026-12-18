@@ -100,6 +100,9 @@ namespace TPArch.Module.Walls
         /// <summary>Mini panel nét thấy chuẩn hóa từ đối tác (01/12).</summary>
         public static SeenPanelHost? SeenPanel { get; set; }
 
+        /// <summary>Mini panel hốc tường (đặt / sửa — spec walls/niche.md).</summary>
+        public static NichePanelHost? NichePanel { get; set; }
+
         /// <summary>Thay đổi trên mini panel cửa, chờ lệnh TPA_OPENING_QUICKEDIT.</summary>
         public static DoorQuickPatch? PendingDoorPatch { get; set; }
 

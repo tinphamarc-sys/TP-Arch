@@ -578,6 +578,7 @@ namespace TPArch.Module.Project.Services
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
             Autodesk.AutoCAD.Runtime.RXClass curveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve)); // tường nét rời: nét tim (ADR-0021)
             var result = new List<(List<SectionSolid> Solids, string LevelId)>();
+            var walls = new List<(int Index, TPArch.Core.Walls.Wall Wall)>(); // hốc tường gắn sau khi đọc hết tường (18/12)
             foreach (ObjectId id in GroupBlockSpaces.ModelEntities(_tr, _db)) // + block nhóm (ADR-0022)
             {
                 if (!id.ObjectClass.IsDerivedFrom(referenceClass) && !id.ObjectClass.IsDerivedFrom(curveClass))
@@ -602,7 +603,8 @@ namespace TPArch.Module.Project.Services
                     if (TPArch.Core.Walls.WallStorage.IsWall(envelope))
                     {
                         TPArch.Core.Walls.Wall wall = TPArch.Core.Walls.WallStorage.Serializer.Unwrap(envelope);
-                        result.Add((SectionSolids.FromWall(wall), wall.LevelId ?? string.Empty));
+                        walls.Add((result.Count, wall));
+                        result.Add((new List<SectionSolid>(), wall.LevelId ?? string.Empty));
                     }
                     else if (TPArch.Core.Components.ColumnStorage.IsColumn(envelope))
                     {
@@ -623,6 +625,26 @@ namespace TPArch.Module.Project.Services
                 catch (System.Exception)
                 {
                     // Dữ liệu hỏng / bản mới hơn: bỏ qua cấu kiện đó.
+                }
+            }
+
+            // Hốc tường (spec walls/niche.md, 18/12): mặt cắt công trình khoét thân tường + nét thấy mặt bên hốc; mặt đứng thấy khung hốc phía có hốc.
+            if (walls.Count > 0)
+            {
+                List<TPArch.Core.Walls.PlacedNiche> niches = TPArch.Cad.AutoCAD.Walls.NicheEntities.AllPlaced(_tr, _db);
+                if (niches.Count > 0)
+                {
+                    foreach ((int _, TPArch.Core.Walls.Wall wall) in walls)
+                    {
+                        wall.Niches = null;
+                    }
+
+                    TPArch.Core.Walls.NicheRules.Attach(walls.Select(w => w.Wall).ToList(), niches);
+                }
+
+                foreach ((int index, TPArch.Core.Walls.Wall wall) in walls)
+                {
+                    result[index] = (SectionSolids.FromWallWithNiches(wall), result[index].LevelId);
                 }
             }
 

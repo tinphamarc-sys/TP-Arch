@@ -45,6 +45,9 @@ namespace TPArch.Module.Project.Services
 
             public List<Wall>? Walls;
 
+            /// <summary>Hốc tường theo bản chèn (spec walls/niche.md).</summary>
+            public List<PlacedNiche>? Niches;
+
             public List<(ObjectId Id, PlacedGrid Grid)>? Grids;
 
             public List<FurnitureEntry>? Furniture;

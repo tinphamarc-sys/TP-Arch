@@ -279,7 +279,25 @@ namespace TPArch.Module.Project.Services
             }
             else if (sender is Database curveDb && e.DBObject is Curve curve)
             {
+                NoteNiche(curveDb, curve);
                 NoteCurve(curveDb, curve);
+            }
+        }
+
+        /// <summary>Polyline hốc tường (18/12 — hốc là polyline thường) đổi / xóa → mô hình đổi: bộ triển khai có tường chứa hốc vẽ lại. Chỉ đọc dấu XData (rẻ — mục 33).</summary>
+        private void NoteNiche(Database db, Curve curve)
+        {
+            try
+            {
+                if (TPArch.Cad.AutoCAD.Walls.NicheEntities.IsCarrier(curve))
+                {
+                    _dirty.Add(db);
+                    Touch(db, curve.ObjectId);
+                }
+            }
+            catch (System.Exception)
+            {
+                // Đối tượng chưa đọc được (đang tạo) → bỏ qua.
             }
         }
 
@@ -499,6 +517,7 @@ namespace TPArch.Module.Project.Services
             }
             else if (sender is Database curveDb && e.DBObject is Curve curve)
             {
+                NoteNiche(curveDb, curve);
                 NoteCurve(curveDb, curve);
             }
         }
@@ -1154,6 +1173,10 @@ namespace TPArch.Module.Project.Services
                 else if (anchors.TryGetValue(id, out string? anchorOf))
                 {
                     sets.Add(anchorOf);
+                }
+                else if (TPArch.Cad.AutoCAD.Walls.NicheEntities.IsCarrier(entity))
+                {
+                    return null; // hốc tường dời / sửa / xóa (polyline — dấu XData đọc được cả khi đã xóa) → mô hình đổi
                 }
                 else if (entity.IsErased)
                 {

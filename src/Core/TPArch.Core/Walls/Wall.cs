@@ -130,6 +130,13 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "outline", Order = 25, EmitDefaultValue = false)]
         public List<WallVertex>? Outline { get; set; }
 
+        /// <summary>
+        /// Hốc gắn vào tường LÚC TÍNH (triển khai phòng, mặt cắt — <see cref="NicheRules.Attach"/>; spec walls/niche.md). Hốc thật là polyline hốc riêng; module không
+        /// ghi trường này vào tường trên bản vẽ. Có trong JSON để bản chép tường (dời theo lưới) giữ hốc. Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "niches", Order = 26, EmitDefaultValue = false)]
+        public List<WallNicheHost>? Niches { get; set; }
+
         /// <summary>Tường vùng tự do (<see cref="Outline"/>).</summary>
         public bool IsFree => Outline != null && Outline.Count >= 3;
 

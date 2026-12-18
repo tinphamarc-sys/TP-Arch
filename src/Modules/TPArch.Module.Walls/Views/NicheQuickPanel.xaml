@@ -1,0 +1,117 @@
+<UserControl x:Class="TPArch.Module.Walls.Views.NicheQuickPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
+             xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
+  <!-- Mini panel hốc tường (spec walls/niche.md). DataContext = NicheQuickViewModel. Gõ số + Enter / rời ô = áp. -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+      <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
+      <Style x:Key="Num" TargetType="TextBox" BasedOn="{StaticResource Tpa.Panel.Num}">
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+        <Setter Property="c:FieldUnit.Text" Value="mm" />
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <Grid>
+    <qp:PanelHeader.Actions>
+      <StackPanel Orientation="Horizontal">
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipCommand}" ToolTip="Lật sang mặt kia · F">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+        </Button>
+        <Button Style="{StaticResource Tpa.IconButton.Danger}" Command="{Binding DeleteCommand}" ToolTip="Xóa hốc"
+                Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+        </Button>
+      </StackPanel>
+    </qp:PanelHeader.Actions>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="84" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <TextBlock Grid.Row="0" Text="Rộng" Style="{StaticResource Lbl}" />
+    <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Num}" Text="{Binding WidthText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSize}"
+             LostKeyboardFocus="OnWidthLost" ToolTip="Rộng miệng hốc. Enter để áp">
+      <TextBox.InputBindings>
+        <KeyBinding Key="Enter" Command="{Binding CommitWidthCommand}" />
+      </TextBox.InputBindings>
+    </TextBox>
+
+    <TextBlock Grid.Row="1" Text="Sâu" Style="{StaticResource Lbl}" />
+    <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Num}" Text="{Binding DepthText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSize}"
+             LostKeyboardFocus="OnDepthLost" ToolTip="Sâu vào tường. Bằng bề dày tường trở lên = hốc xuyên">
+      <TextBox.InputBindings>
+        <KeyBinding Key="Enter" Command="{Binding CommitDepthCommand}" />
+      </TextBox.InputBindings>
+    </TextBox>
+
+    <TextBlock Grid.Row="2" Text="Bậu" Style="{StaticResource Lbl}" />
+    <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Num}" Text="{Binding SillText, UpdateSourceTrigger=PropertyChanged}"
+             LostKeyboardFocus="OnSillLost" ToolTip="Đáy hốc so với chân tường">
+      <TextBox.InputBindings>
+        <KeyBinding Key="Enter" Command="{Binding CommitSillCommand}" />
+      </TextBox.InputBindings>
+    </TextBox>
+
+    <TextBlock Grid.Row="3" Text="Cao" Style="{StaticResource Lbl}" />
+    <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Num}" Text="{Binding HeightText, UpdateSourceTrigger=PropertyChanged}"
+             LostKeyboardFocus="OnHeightLost" ToolTip="Cao lòng hốc">
+      <TextBox.InputBindings>
+        <KeyBinding Key="Enter" Command="{Binding CommitHeightCommand}" />
+      </TextBox.InputBindings>
+    </TextBox>
+
+    <TextBlock Grid.Row="4" Text="Đỉnh" Style="{StaticResource Lbl}" />
+    <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Num}" Text="{Binding TopText, UpdateSourceTrigger=PropertyChanged}"
+             LostKeyboardFocus="OnTopLost" ToolTip="Đỉnh hốc = bậu + cao (đổi đỉnh: giữ bậu, đổi cao)">
+      <TextBox.InputBindings>
+        <KeyBinding Key="Enter" Command="{Binding CommitTopCommand}" />
+      </TextBox.InputBindings>
+    </TextBox>
+
+    <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Info}" Style="{StaticResource Tpa.Text.Muted}" Margin="0,0,0,6" />
+
+    <qp:PanelMore Grid.Row="6" Grid.ColumnSpan="2" Key="niche" Margin="0,4,0,0">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="84" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Text="Lanh tô" Style="{StaticResource Lbl}" />
+        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
+          <CheckBox Content="Trên" Style="{StaticResource Tpa.ToggleChip}" IsChecked="{Binding LintelTop}" Click="OnPicked"
+                    ToolTip="Lanh tô trên đỉnh hốc (mặt cắt)" Margin="0,0,6,0" />
+          <CheckBox Content="Dưới" Style="{StaticResource Tpa.ToggleChip}" IsChecked="{Binding LintelBottom}" Click="OnPicked"
+                    ToolTip="Đà dưới bậu hốc (mặt cắt)" />
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="Mã" Style="{StaticResource Lbl}" />
+        <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" TextAlignment="Left" Margin="0,0,0,6" Text="{Binding NameText, UpdateSourceTrigger=PropertyChanged}"
+                 LostKeyboardFocus="OnNameLost" ToolTip="Mã hốc (thuộc tính MA)">
+          <TextBox.InputBindings>
+            <KeyBinding Key="Enter" Command="{Binding CommitNameCommand}" />
+          </TextBox.InputBindings>
+        </TextBox>
+      </Grid>
+    </qp:PanelMore>
+  </Grid>
+</UserControl>
