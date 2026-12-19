@@ -24,7 +24,7 @@ Trạng thái: Đã code 17/12 (nhánh `claude/o-vat-lieu`, PR #123 — bản 0.
   AutoCAD vốn nhớ mẫu lần trước, HATCH lần sau gõ tay sẽ dùng mẫu vừa dùng.
 - Vật liệu chưa có mẫu hatch → không chạy lệnh, báo "chuột phải › Mẫu hatch…".
 - **Bấm ô khi đang chọn đối tượng** → đổi mẫu / tỉ lệ / góc mọi hatch trong vùng chọn (như cũ); vật liệu có layer riêng → hatch cũng vào layer đó. Một bước UNDO.
-- Bấm trái KHÔNG mở khung sửa (bấm là để vẽ). Khung sửa (mã, tên, mẫu, mật độ, xóa) mở bằng **chuột phải › Sửa vật liệu…**, ô ＋ (vật liệu mới) hoặc hút vật liệu.
+- Bấm trái KHÔNG mở khung sửa (bấm là để vẽ). Khung sửa (mã, tên, mẫu, mật độ, xóa) mở bằng **chuột phải › Sửa vật liệu…**, ô ＋ (vật liệu mới) (19/12: hút vật liệu THÊM ô mới — spec `harvest.md`).
 - **Chuột phải** ô vật liệu:
   - *Sửa vật liệu…* — mở khung sửa dưới bảng;
   - *Mẫu hatch…* — bảng chọn mẫu có ảnh (như ô mẫu trong khung sửa);

@@ -1177,6 +1177,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1949 | Tiếp 1948: BCLOSE (REFCLOSE) thoát vùng làm việc block / xref | Palette về đúng bề rộng + chỗ trước khi vào BEDIT (không còn to ra). Đóng / mở AutoCAD → vẫn bề rộng đã kéo |
 | 1950 | Ngay sau khi vào / ra BEDIT, kéo mép palette sang cỡ khác rồi thả | Cỡ mới được nhớ (đóng / mở AutoCAD vẫn cỡ đó); tool không kéo palette về cỡ cũ |
 | 1951 | Palette thả nổi: đổi workspace (WSCURRENT) / vào ra BEDIT | Palette nổi giữ rộng × cao đã kéo |
+| 1957 | ⚙ Tiêu chuẩn: bấm icon hút cạnh LAYER, bấm liên tiếp vài nét có layer CHƯA có ô (vd. layer của file đối tác), Enter | Mỗi lần bấm thêm một ô layer đúng tên + màu + kiểu nét của layer đó, thông báo "Đã thêm layer … — bấm Lưu để giữ"; icon Lưu chuyển cam |
+| 1958 | Tiếp 1957: bấm nét có layer ĐÃ có ô (vd. A_Wall) | Thông báo "Layer A_Wall đã có", không thêm ô trùng |
+| 1959 | Bấm icon hút cạnh VẬT LIỆU, bấm hatch có mẫu chưa có vật liệu (vd. AR-PARQ1, GRAVEL), Enter | Thêm ô vật liệu tên = tên mẫu, hình hatch đúng mẫu + góc; mật độ hợp lý theo tỷ lệ đang chọn; hatch mẫu đã có → "đã có vật liệu" |
+| 1960 | Hút hatch dùng mẫu riêng của file đối tác (máy chưa có file .pat) | Thông báo có "· mẫu lưu vào thư mục TP Arch"; thư mục TP Arch › Thư viện › Hatch có file <TÊN>.pat; ô vật liệu hiện hình mẫu (không "chưa cài"); bấm ô vẽ hatch được |
+| 1961 | Hút vài ô rồi KHÔNG bấm Lưu, đóng / mở lại AutoCAD | Ô vừa hút không còn (chưa Lưu); làm lại rồi bấm Lưu → đóng mở vẫn còn |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

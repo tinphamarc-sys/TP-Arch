@@ -120,5 +120,8 @@ namespace TPArch.Core.Settings
             int percent = Math.Max(0, Math.Min(MaxTransparency, transparencyPercent));
             return (byte)Math.Round(255 * (100 - percent) / 100.0);
         }
+
+        /// <summary>Alpha AutoCAD (255 = đặc) → độ trong suốt (%), kẹp [0, <see cref="MaxTransparency"/>] — ngược của <see cref="Alpha"/>.</summary>
+        public static int TransparencyPercent(byte alpha) => ClampTransparency((int)Math.Round(100 - alpha * 100 / 255.0));
     }
 }

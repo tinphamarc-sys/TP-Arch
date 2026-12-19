@@ -2,7 +2,13 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (19/12): PALETTE GIỮ CỠ KHI VÀO / RA BEDIT, REFEDIT** (nhánh `claude/giu-co-palette`, nền main d8f3a50 = 0.5.5). Người dùng (3 ảnh: palette dock phải đã kéo hẹp → vào
+**Mới nhất (19/12, lượt 3): HÚT ĐỂ THÊM Ô LAYER / VẬT LIỆU** (nhánh `claude/hut-them-nut`, nền main 4311623 = 0.5.6; spec `settings/harvest.md`). Người dùng (ảnh icon hút cạnh
+LAYER / VẬT LIỆU): "điều chỉnh chức năng này dùng để hút trên bản vẽ để thêm nhanh nút layer / vật liệu" → demo duyệt → "chờ bấm Lưu, và thư viện vd: hatch sẽ lưu vào thư mục
+TP Arch chung". Làm: `TPA_LAYER_PICK` / `TPA_MATERIAL_PICK` bấm liên tiếp (Enter = xong), đọc kiểu layer / thông số hatch → tab thêm ô chưa có vào bản nháp (Core
+`StandardsHarvest`); mẫu Custom chưa có trên máy → Core `PatWriter` dựng .pat từ nét hatch, ghi vào TP Arch › Thư viện › Hatch lúc hút. Test 2639, build 2021 + 2025.
+CHƯA thử trong AutoCAD: F 1957–1961. PR #139 (Số lẻ / LUPREC, F 1952–1956) vẫn chờ thử — hai PR độc lập.
+
+**(19/12, lượt 1): PALETTE GIỮ CỠ KHI VÀO / RA BEDIT, REFEDIT** (đã phát hành 0.5.6) (nhánh `claude/giu-co-palette`, nền main d8f3a50 = 0.5.5). Người dùng (3 ảnh: palette dock phải đã kéo hẹp → vào
 vùng làm việc block / xref thì bị đẩy xuống dưới bảng Block Authoring + nới rộng → thoát ra vẫn to): "tool luôn giữ đúng kích thước và vị trí mà người dùng đã chỉnh trước đó".
 Gốc lỗi: `PaletteHost.OnSizeChanged` coi MỌI đổi cỡ là người dùng kéo → AutoCAD nới cột dock lúc BEDIT thì bề rộng to bị GHI vào ui.json, thoát ra không có gì đặt lại.
 Sửa: Core `PaletteResizeGuard` (giữ chuột = người dùng; không giữ chuột mà có lệnh / ≤ 2,5 s sau đổi BLOCKEDITOR · REFEDITNAME · WSCURRENT = AutoCAD → không ghi); Host nghe

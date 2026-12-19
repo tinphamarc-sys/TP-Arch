@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- ⚙ Tiêu chuẩn: icon hút cạnh LAYER / VẬT LIỆU giờ THÊM nhanh ô mới — bấm liên tiếp nét / hatch trên bản vẽ (Enter = xong), ô lấy đúng màu, kiểu nét, mẫu hatch; bấm Lưu để giữ. Mẫu hatch riêng chưa có trên máy được lưu vào thư mục TP Arch › Thư viện › Hatch.
 
 ## 0.5.6 — 2026-12-19
 - Palette TP-Arch giữ đúng bề rộng bạn đã kéo khi vào / ra Block Editor (BEDIT) hoặc sửa xref (REFEDIT) — không còn bị nới to; cỡ AutoCAD tự đổi không còn bị nhớ nhầm.

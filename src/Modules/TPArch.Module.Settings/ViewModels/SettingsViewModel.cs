@@ -910,30 +910,49 @@ namespace TPArch.Module.Settings.ViewModels
             MarkDirty();
         }
 
-        private void OnLayerPicked(string layer)
+        /// <summary>
+        /// Hút layer (19/12, spec settings/harvest.md): layer chưa có ô → thêm ô mang kiểu của layer trong bản vẽ (bản nháp — bấm Lưu để giữ); đã có → chỉ báo.
+        /// </summary>
+        private void OnLayerPicked(PickedLayer picked)
         {
-            LayerTileViewModel? tile = AllTiles().FirstOrDefault(t => string.Equals(t.Layer, layer, StringComparison.OrdinalIgnoreCase));
-            if (tile is null)
+            LayerDefinition? added = StandardsHarvest.NewLayer(
+                NewId("layer"), picked.Name, picked.Color, picked.TrueColor, picked.Linetype, picked.LineWeight, picked.Transparency, Layers.Select(l => l.ToModel()));
+            if (added is null)
             {
-                TPArch.UI.Feedback.Toasts.Info("Layer " + layer + " chưa có trong bảng — bấm + để thêm");
+                TPArch.UI.Feedback.Toasts.Info("Layer " + picked.Name + " đã có", "harvest");
                 return;
             }
 
-            TPArch.UI.Feedback.Toasts.Info((tile.IsSystem ? "Layer hệ thống " : "Layer ") + tile.Layer + " — " + tile.Uses); // khung sửa đã bỏ (17/12): chuột phải ô để sửa
+            Layers.Add(new LayerRowViewModel(added, _colorPicker, MarkDirty));
+            RebuildTiles();
+            Filter = string.Empty;
+            MarkDirty();
+            TPArch.UI.Feedback.Toasts.Success("Đã thêm layer " + added.Layer + " — bấm Lưu để giữ", "harvest");
         }
 
-        private void OnMaterialPicked(string pattern)
+        /// <summary>
+        /// Hút vật liệu (19/12): mẫu chưa có vật liệu → thêm ô (mẫu / góc / mật độ theo tỷ lệ đang chọn / màu / layer riêng nếu layer hatch có ô thường); đã có → báo.
+        /// </summary>
+        private void OnMaterialPicked(PickedHatch picked)
         {
-            MaterialRowViewModel? row = Materials.FirstOrDefault(m => string.Equals(m.Hatch, pattern, StringComparison.OrdinalIgnoreCase));
-            if (row is null)
+            string layerId = Layers.FirstOrDefault(l => string.Equals(l.Layer, picked.Layer, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(l.Id, _hatchLayerId, StringComparison.Ordinal))?.Id ?? string.Empty;
+            MaterialDefinition? added = StandardsHarvest.NewMaterial(
+                NewId("material"), picked.Pattern, picked.Scale, picked.AngleDegrees, picked.Color, layerId, picked.NativeSpacing, DrawingScale,
+                Materials.Select(m => m.ToModel()));
+            if (added is null)
             {
-                TPArch.UI.Feedback.Toasts.Info("Mẫu " + pattern + " chưa có vật liệu nào dùng");
+                TPArch.UI.Feedback.Toasts.Info("Mẫu " + picked.Pattern + " đã có vật liệu", "harvest");
                 return;
             }
 
+            var row = new MaterialRowViewModel(added, MarkDirty, _hatchPicker, RefreshHatchAvailability, _colorPicker);
+            Materials.Add(row);
+            RefreshMaterialLayer(row);
+            RefreshHatchAvailability();
             Filter = string.Empty;
-            SelectedMaterial = row;
-            TPArch.UI.Feedback.Toasts.Info("Vật liệu " + row.Name);
+            MarkDirty();
+            TPArch.UI.Feedback.Toasts.Success("Đã thêm vật liệu " + added.Name + (picked.SavedToLibrary ? " · mẫu lưu vào thư mục TP Arch" : string.Empty) + " — bấm Lưu để giữ", "harvest");
         }
 
         private void AddLayer()

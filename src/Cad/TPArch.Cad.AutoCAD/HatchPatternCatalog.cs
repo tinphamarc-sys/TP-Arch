@@ -172,6 +172,25 @@ namespace TPArch.Cad.AutoCAD
         }
 
         /// <summary>
+        /// Lưu MỘT mẫu (nội dung .pat) vào <see cref="UserFolder"/> là &lt;TÊN&gt;.pat — hút hatch có mẫu riêng chưa cài (19/12, spec settings/harvest.md). Đã có file → giữ nguyên, trả false.
+        /// Ghi xong: thêm thư mục vào Support, đọc lại danh sách mẫu. Lỗi đĩa ném ra (lệnh báo).
+        /// </summary>
+        public static bool SaveUserPattern(string name, string content)
+        {
+            Directory.CreateDirectory(UserFolder);
+            string path = Path.Combine(UserFolder, PatWriter.FileName(name));
+            if (File.Exists(path))
+            {
+                return false;
+            }
+
+            File.WriteAllText(path, content, Ansi());
+            EnsureSupportPath(UserFolder);
+            Reset();
+            return true;
+        }
+
+        /// <summary>
         /// Thư mục <see cref="UserFolder"/> có mẫu nhưng chưa nằm trong Support của AutoCAD (máy mới chép thư mục sang, AutoCAD đặt lại hồ sơ…) → thêm vào, để hatch
         /// vẽ bằng mẫu đó không lỗi. Chỉ THÊM một thư mục, không đổi gì khác của AutoCAD.
         /// </summary>
