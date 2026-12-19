@@ -1,6 +1,6 @@
 # 2026-12-19 — Claude (Opus 5.5) — Hút trên bản vẽ để thêm ô layer / vật liệu
 
-Nhánh / PR: `claude/hut-them-nut` (nền main 4311623 = 0.5.6)
+Nhánh / PR: `claude/hut-them-nut` (nền main 4311623 = 0.5.6, đã gộp main a0a1cf2 có PR #139)
 
 ## Người dùng yêu cầu
 - Ảnh tab ⚙ Tiêu chuẩn, mũi tên chỉ icon hút cạnh LAYER / VẬT LIỆU: "điều chỉnh chức năng này dùng để hút trên bản vẽ để thêm nhanh nút layer / vật liệu, cho xem demo".
@@ -15,8 +15,8 @@ Nhánh / PR: `claude/hut-them-nut` (nền main 4311623 = 0.5.6)
 - Spec `settings/harvest.md`, F 1957–1961, CHANGELOG, HANDOFF, CLAUDE.md module.
 
 ## Kiểm tra
-- Test Core 2639 xanh; build module Settings 2021 + 2025 xanh. Trong AutoCAD: CHƯA (F 1957–1961).
+- Test Core 2650 xanh (sau khi gộp main); build module Settings 2021 + 2025 xanh. Trong AutoCAD: CHƯA (F 1957–1961).
 
 ## Còn dở / lưu ý cho AI sau
 - Hatch User-defined (U) chưa thêm được thành vật liệu (không có tên mẫu để lưu).
-- F 1952–1956 thuộc PR #139 (Số lẻ) — nhánh này bỏ trống các số đó để không trùng.
+- F 1952–1956 thuộc PR #139 (Số lẻ, đã gộp).

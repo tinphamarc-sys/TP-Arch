@@ -6,6 +6,7 @@
 
 ## Chưa phát hành
 - ⚙ Tiêu chuẩn: icon hút cạnh LAYER / VẬT LIỆU giờ THÊM nhanh ô mới — bấm liên tiếp nét / hatch trên bản vẽ (Enter = xong), ô lấy đúng màu, kiểu nét, mẫu hatch; bấm Lưu để giữ. Mẫu hatch riêng chưa có trên máy được lưu vào thư mục TP Arch › Thư viện › Hatch.
+- ⚙ Tiêu chuẩn › Tỷ lệ & chữ: dòng **Số lẻ** (= UNITS › Precision) có nút gạt — bật thì bản vẽ mở / tạo mới và khi Lưu tự theo số lẻ của tool; tắt thì bản vẽ giữ số riêng, tool vẫn nhớ số đã chọn.
 
 ## 0.5.6 — 2026-12-19
 - Palette TP-Arch giữ đúng bề rộng bạn đã kéo khi vào / ra Block Editor (BEDIT) hoặc sửa xref (REFEDIT) — không còn bị nới to; cỡ AutoCAD tự đổi không còn bị nhớ nhầm.

@@ -1177,6 +1177,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1949 | Tiếp 1948: BCLOSE (REFCLOSE) thoát vùng làm việc block / xref | Palette về đúng bề rộng + chỗ trước khi vào BEDIT (không còn to ra). Đóng / mở AutoCAD → vẫn bề rộng đã kéo |
 | 1950 | Ngay sau khi vào / ra BEDIT, kéo mép palette sang cỡ khác rồi thả | Cỡ mới được nhớ (đóng / mở AutoCAD vẫn cỡ đó); tool không kéo palette về cỡ cũ |
 | 1951 | Palette thả nổi: đổi workspace (WSCURRENT) / vào ra BEDIT | Palette nổi giữ rộng × cao đã kéo |
+| 1952 | ⚙ Tiêu chuẩn › Tỷ lệ & chữ: nhìn dòng **Số lẻ** dưới Chữ dim | Ô chọn 0 … 0.0000, chữ mờ "Không theo tool", nút gạt tắt (lần đầu); bật nút gạt → ô sáng, chữ "VD 1250" |
+| 1953 | Bật nút gạt, chọn 0.00, bấm Lưu; gõ UNITS | Precision = 0.00; số dim / Properties hiện 2 số lẻ; Ctrl+Z một lần trả lại cả lần Lưu |
+| 1954 | Tiếp 1953: mở một file cũ (Precision 0.0000) và tạo bản vẽ mới (QNEW) | Cả hai tự thành 0.00 (UNITS); không báo lỗi, không in chữ ra dòng lệnh |
+| 1955 | Trong file vừa mở, đổi UNITS › Precision về 0; chuyển sang file khác rồi quay lại | Giữ 0 (tool không đặt lại tới lần mở file sau) |
+| 1956 | Tắt nút gạt, Lưu; đóng / mở AutoCAD; mở file Precision 0.0000 | File giữ 0.0000; tab: nút gạt tắt, ô vẫn nhớ 0.00; bật lại → ô 0.00 sẵn |
 | 1957 | ⚙ Tiêu chuẩn: bấm icon hút cạnh LAYER, bấm liên tiếp vài nét có layer CHƯA có ô (vd. layer của file đối tác), Enter | Mỗi lần bấm thêm một ô layer đúng tên + màu + kiểu nét của layer đó, thông báo "Đã thêm layer … — bấm Lưu để giữ"; icon Lưu chuyển cam |
 | 1958 | Tiếp 1957: bấm nét có layer ĐÃ có ô (vd. A_Wall) | Thông báo "Layer A_Wall đã có", không thêm ô trùng |
 | 1959 | Bấm icon hút cạnh VẬT LIỆU, bấm hatch có mẫu chưa có vật liệu (vd. AR-PARQ1, GRAVEL), Enter | Thêm ô vật liệu tên = tên mẫu, hình hatch đúng mẫu + góc; mật độ hợp lý theo tỷ lệ đang chọn; hatch mẫu đã có → "đã có vật liệu" |

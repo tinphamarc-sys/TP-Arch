@@ -85,6 +85,10 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "hatchLayer", Order = 16, EmitDefaultValue = false)]
         public string? HatchLayerId { get; set; }
 
+        /// <summary>Số lẻ đơn vị dài + nút gạt theo tool (19/12, spec settings/drawing-units.md). null = không theo tool, số lẻ 0.</summary>
+        [DataMember(Name = "units", Order = 17, EmitDefaultValue = false)]
+        public UnitsSettings? Units { get; set; }
+
         /// <summary>Id layer dim đang dùng (rỗng = theo layer hiện hành).</summary>
         public string DimLayer
         {
@@ -208,6 +212,7 @@ namespace TPArch.Core.Settings
             Construction = new ConstructionSettings();
             DimLayerId = null;
             HatchLayerId = null;
+            Units = null;
         }
     }
 

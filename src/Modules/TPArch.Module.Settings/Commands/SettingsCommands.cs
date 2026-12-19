@@ -55,6 +55,7 @@ namespace TPArch.Module.Settings.Commands
                 service.Pending = null;
                 service.PendingSaveAs = null;
                 service.RaiseChanged();
+                ApplyUnits(doc, settings); // nút gạt Số lẻ bật → bản vẽ đang mở theo ngay (19/12, spec settings/drawing-units.md)
                 if (applyAfter)
                 {
                     ApplyToDrawing(doc, service, "Đã lưu và áp bộ chuẩn \"" + name + "\"");
@@ -183,6 +184,7 @@ namespace TPArch.Module.Settings.Commands
                 SettingsRuntime.Logger?.Error("Không đặt được DIMLAYER / HPLAYER.", ex); // layer đã áp xong — chỉ ghi log
             }
 
+            ApplyUnits(doc, settings);
             if (!outdated)
             {
                 Toasts.Success(done, ToastGroup);
@@ -194,6 +196,19 @@ namespace TPArch.Module.Settings.Commands
             ed.WriteMessage("\nTP-Arch: " + done + " — đang vẽ lại tường, cấu kiện, phòng, khung nhìn theo tiêu chuẩn mới.");
             // Xếp hàng sau lệnh (không kèm ESC như CommandInvoker khi đang có lệnh — ESC sẽ hủy lệnh vẽ lại trước đó).
             doc.SendStringToExecute(string.Concat(TpaCommandNames.RefreshAll.Select(c => "_" + c + " ")), true, false, false);
+        }
+
+        /// <summary>Số lẻ đơn vị (LUPREC) theo bộ chuẩn khi nút gạt bật — lỗi chỉ ghi log (phần chính đã xong).</summary>
+        private static void ApplyUnits(Document doc, ProjectSettings settings)
+        {
+            try
+            {
+                Services.UnitsFollower.ApplyNow(doc, settings);
+            }
+            catch (System.Exception ex)
+            {
+                SettingsRuntime.Logger?.Warn("Không đặt được số lẻ đơn vị (LUPREC): " + ex.Message);
+            }
         }
     }
 }

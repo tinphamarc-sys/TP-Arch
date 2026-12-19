@@ -112,6 +112,11 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
   `settings.materials.columns`, Core `TileColumns.Normalize`), `UniformGrid Columns` bind thẳng. Ô vật liệu: Style của ItemsControl đổi `ItemTemplate` theo `MaterialColumns`
   (`MaterialTile` / `MaterialTile3` / `4` / `5`, hình chung `MaterialSwatch` — ContentPresenter chứa nó PHẢI có Height vì `LayerCard` căn giữa dọc).
 
+## Số lẻ đơn vị (19/12, spec `docs/specs/settings/drawing-units.md`)
+
+- Dòng **Số lẻ** cuối lưới Tỷ lệ & chữ: `SettingsViewModel.UnitsFollow` / `UnitsPrecision` ↔ `ProjectSettings.Units` (Core `UnitsSettings`, `UnitRules.ToSettings` — tắt + 0 = null).
+- Đặt LUPREC: `Services/UnitsFollower` (mở / tạo bản vẽ → Idle, một lần mỗi Database, chỉ khi nút gạt bật) + `SettingsCommands.ApplyUnits` trong Lưu / Áp chuẩn. Nút gạt = style `Tpa.Switch`.
+
 ## Hút để thêm ô (19/12, spec `docs/specs/settings/harvest.md`)
 
 - Icon hút cạnh LAYER / VẬT LIỆU THÊM ô mới (không còn chỉ báo ô khớp): `TPA_LAYER_PICK` / `TPA_MATERIAL_PICK` lặp GetEntity (AllowNone, Enter = xong), đọc bằng `doc.ReadOnly`, báo
