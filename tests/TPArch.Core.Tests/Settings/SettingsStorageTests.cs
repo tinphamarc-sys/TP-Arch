@@ -69,5 +69,29 @@ namespace TPArch.Core.Tests.Settings
             LayerDefinition layer = new ProjectSettings().GetLayer("khong-co");
             Assert.Equal("TPA_KHAC", layer.Layer);
         }
+
+        [Fact]
+        public void Snapshot_Same_For_Clone_Differs_After_Change()
+        {
+            var saved = new ProjectSettings();
+            ProjectSettings draft = SettingsStorage.Clone(saved);
+            Assert.Equal(SettingsStorage.Snapshot(saved), SettingsStorage.Snapshot(draft));
+
+            draft.DrawingScale = saved.DrawingScale + 50;
+            Assert.NotEqual(SettingsStorage.Snapshot(saved), SettingsStorage.Snapshot(draft));
+        }
+
+        [Fact]
+        public void Snapshot_Back_To_Saved_After_Add_Then_Remove_Material()
+        {
+            var saved = new ProjectSettings();
+            ProjectSettings draft = SettingsStorage.Clone(saved);
+            var added = new MaterialDefinition("material-x", "Vật liệu mới", string.Empty, string.Empty, 200);
+            draft.Materials.Add(added);
+            Assert.NotEqual(SettingsStorage.Snapshot(saved), SettingsStorage.Snapshot(draft));
+
+            draft.Materials.Remove(added);
+            Assert.Equal(SettingsStorage.Snapshot(saved), SettingsStorage.Snapshot(draft));
+        }
     }
 }

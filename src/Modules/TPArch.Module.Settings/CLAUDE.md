@@ -123,3 +123,8 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
   `StandardsPick.LayerPicked(PickedLayer)` / `MaterialPicked(PickedHatch)` → `SettingsViewModel.OnLayerPicked` / `OnMaterialPicked` dựng ô qua Core `StandardsHarvest` (bản nháp, chờ Lưu).
 - Mẫu hatch Custom chưa có trên máy → Core `PatWriter.FromDrawnLines` (bỏ tỉ lệ / góc của hatch) → `HatchPatternCatalog.SaveUserPattern` ghi vào thư mục TP Arch › Thư viện › Hatch
   ngay lúc hút (không ghi đè file đã có). Hatch User-defined bỏ qua.
+
+## Icon Lưu (19/12)
+
+- `IsDirty` = bản nháp KHÁC bộ đã lưu: `Reload` ghi `_savedSnapshot` (Core `SettingsStorage.Snapshot(BuildSettings())`), `MarkDirty` so lại — thêm rồi xóa ô / đổi rồi trả lại → icon mờ.
+  Mọi chỗ đổi dữ liệu gọi `MarkDirty()` SAU khi đã đổi.

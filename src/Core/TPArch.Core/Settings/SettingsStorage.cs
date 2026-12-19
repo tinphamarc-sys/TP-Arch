@@ -18,5 +18,11 @@ namespace TPArch.Core.Settings
         /// <summary>Bản sao sâu (qua JSON) — tab Cài đặt sửa trên bản sao này.</summary>
         public static ProjectSettings Clone(ProjectSettings settings) =>
             JsonCodec.Deserialize<ProjectSettings>(JsonCodec.Serialize(settings));
+
+        /// <summary>
+        /// Dấu nội dung (JSON) để so bản nháp với bộ đã lưu — tab ⚙ chỉ sáng icon Lưu khi dấu KHÁC (người dùng 19/12: thêm rồi xóa ô thì không còn thay đổi, icon không sáng).
+        /// </summary>
+        public static string Snapshot(ProjectSettings settings) =>
+            JsonCodec.Serialize(settings ?? throw new System.ArgumentNullException(nameof(settings)));
     }
 }

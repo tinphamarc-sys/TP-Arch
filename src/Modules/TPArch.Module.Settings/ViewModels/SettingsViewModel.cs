@@ -33,6 +33,9 @@ namespace TPArch.Module.Settings.ViewModels
         private readonly IStandardsSets _sets;
 
         private ProjectSettings _loaded = new ProjectSettings();
+
+        /// <summary>Dấu nội dung bộ đã lưu (lúc nạp) — <see cref="MarkDirty"/> so bản nháp với dấu này (19/12: đổi rồi trả lại như cũ = không có thay đổi).</summary>
+        private string _savedSnapshot = string.Empty;
         private bool _loading;
         private bool _isDirty;
         private bool _askApply;
@@ -556,6 +559,7 @@ namespace TPArch.Module.Settings.ViewModels
         public void Reload()
         {
             Load(_service.GetCurrent());
+            _savedSnapshot = SettingsStorage.Snapshot(BuildSettings());
             IsDirty = false;
             AskApply = false;
             OnPropertyChanged(nameof(StatusText));
@@ -569,7 +573,7 @@ namespace TPArch.Module.Settings.ViewModels
         private void LoadDefaults()
         {
             Load(_service.GetDefaults());
-            IsDirty = true;
+            IsDirty = HasChanges();
             OnPropertyChanged(nameof(StatusText));
             Toasts.Info("Đã nạp tiêu chuẩn gốc — Bộ chuẩn › Lưu để ghi");
         }
@@ -1055,13 +1059,18 @@ namespace TPArch.Module.Settings.ViewModels
             return true;
         }
 
+        /// <summary>
+        /// Một ô vừa đổi → icon Lưu sáng CHỈ KHI bản nháp khác bộ đã lưu (người dùng 19/12: tạo ô vật liệu rồi xóa đi thì không còn thay đổi — icon không được sáng).
+        /// </summary>
         private void MarkDirty()
         {
             if (!_loading)
             {
-                IsDirty = true;
+                IsDirty = HasChanges();
             }
         }
+
+        private bool HasChanges() => _savedSnapshot.Length == 0 || SettingsStorage.Snapshot(BuildSettings()) != _savedSnapshot;
 
         private static string NewId(string prefix) => prefix + "-" + Guid.NewGuid().ToString("N").Substring(0, 8);
 
