@@ -2,7 +2,14 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (18/12, lượt 8): HỐC TRONG XREF LÊN TRIỂN KHAI** (cùng nhánh `claude/bo-sang-xanh-gan`, PR #137). Người dùng: "hốc tường vẫn chưa thấy xuất hiện trong mặt cắt triển khai".
+**Mới nhất (19/12): PALETTE GIỮ CỠ KHI VÀO / RA BEDIT, REFEDIT** (nhánh `claude/giu-co-palette`, nền main d8f3a50 = 0.5.5). Người dùng (3 ảnh: palette dock phải đã kéo hẹp → vào
+vùng làm việc block / xref thì bị đẩy xuống dưới bảng Block Authoring + nới rộng → thoát ra vẫn to): "tool luôn giữ đúng kích thước và vị trí mà người dùng đã chỉnh trước đó".
+Gốc lỗi: `PaletteHost.OnSizeChanged` coi MỌI đổi cỡ là người dùng kéo → AutoCAD nới cột dock lúc BEDIT thì bề rộng to bị GHI vào ui.json, thoát ra không có gì đặt lại.
+Sửa: Core `PaletteResizeGuard` (giữ chuột = người dùng; không giữ chuột mà có lệnh / ≤ 2,5 s sau đổi BLOCKEDITOR · REFEDITNAME · WSCURRENT = AutoCAD → không ghi); Host nghe
+`SystemVariableChanged` (chỉ ghi nhớ + hẹn 300 ms) rồi `RestoreSize` về cỡ đã nhớ (tối đa 3 lần mỗi đợt). Test 2628, build 2021 + 2025. CHƯA thử trong AutoCAD: F 1948–1951
+(rủi ro: lúc BEDIT palette đang chung cột, đặt lại bề rộng phải thả nổi rồi dock lại → có thể tách thành cột riêng; ui.json máy người dùng đã lỡ ghi bề rộng to → kéo lại một lần).
+
+**(18/12, lượt 8): HỐC TRONG XREF LÊN TRIỂN KHAI** (cùng nhánh `claude/bo-sang-xanh-gan`, PR #137). Người dùng: "hốc tường vẫn chưa thấy xuất hiện trong mặt cắt triển khai".
 Gốc lỗi (đọc bản sao file KIMTON bằng accoreconsole): 8 hốc nằm TRONG file xref `KIMTON_MB_TANG 3.dwg` (tường TP-Arch), bộ triển khai ở file tổng chỉ đọc hốc của chính file tổng.
 Sửa: `XrefModels` đọc polyline hốc của xref (`NicheEntities.Outlines`), dời đỉnh theo bản chèn → `XrefModel.Niches` (mã + hậu tố bản chèn); `RoomDeployRenderer.ReadNiches` + `SectionRenderer`
 (gắn vào BẢN CHÉP tường xref) dùng thêm hốc xref. CHƯA thử trong AutoCAD: F 1946–1947. Còn: hốc trong block nhóm tầng có bản chèn dời khỏi gốc chưa tính phép dời.

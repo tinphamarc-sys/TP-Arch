@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Palette TP-Arch giữ đúng bề rộng bạn đã kéo khi vào / ra Block Editor (BEDIT) hoặc sửa xref (REFEDIT) — không còn bị nới to; cỡ AutoCAD tự đổi không còn bị nhớ nhầm.
 
 ## 0.5.5 — 2026-12-19
 - Nút **Hốc tường** (gõ tắt HT) cạnh Vẽ tường: rê dọc mặt tường (tường TP-Arch, nét CAD, nét trong xref) như đặt cửa, có dim tạm hai bên, Tab gõ số; kích thước nhập một lần trên bảng nhỏ (gõ K để đổi); V vẽ khung 2 điểm, N biến nét PLINE / LINE / ARC thành hốc hình bất kỳ; sâu ≥ dày tường = hốc xuyên.
