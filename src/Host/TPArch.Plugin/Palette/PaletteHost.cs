@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
+using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.Windows;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Shortcuts;
@@ -30,6 +32,9 @@ namespace TPArch.Plugin.Palette
         private static bool _restoring;
         private static DispatcherTimer? _sizeTimer;
         private static (int Width, int Height)? _pendingSize;
+        private static DispatcherTimer? _restoreTimer;
+        private static readonly PaletteResizeGuard Guard = new PaletteResizeGuard();
+        private static readonly Stopwatch Clock = Stopwatch.StartNew();
 
         /// <summary>
         /// Tab GHÉP (V2 06/12, spec docs/specs/ui/free-drawing.md câu 1): nút dựng từ bảng Core CommandPlacements + khối module góp (ITpaHost.AddPaletteSection).
@@ -67,14 +72,47 @@ namespace TPArch.Plugin.Palette
             {
                 RestoreSize(host);
                 _palette.SizeChanged += (_, e) => OnSizeChanged(host, e);
+                Autodesk.AutoCAD.ApplicationServices.Application.SystemVariableChanged += (_, e) => OnSystemVariableChanged(host, e);
             }
+        }
+
+        /// <summary>
+        /// Vào / ra Block Editor, REFEDIT, đổi workspace → AutoCAD xếp lại palette (người dùng 19/12: palette bị đẩy xuống, nới rộng, thoát ra vẫn to).
+        /// Sự kiện chỉ ghi nhớ + hẹn đặt lại cỡ người dùng lúc rảnh (quy tắc 33).
+        /// </summary>
+        private static void OnSystemVariableChanged(TpaHost host, SystemVariableChangedEventArgs e)
+        {
+            if (!PaletteResizeGuard.IsLayoutVariable(e.Name))
+            {
+                return;
+            }
+
+            Guard.LayoutChanged(Clock.ElapsedMilliseconds);
+            ScheduleRestore(host);
+        }
+
+        /// <summary>Hẹn đặt lại cỡ người dùng sau khi AutoCAD xếp xong (gom mọi sự kiện trong 300 ms).</summary>
+        private static void ScheduleRestore(TpaHost host)
+        {
+            if (_restoreTimer is null)
+            {
+                _restoreTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+                _restoreTimer.Tick += (_, __) =>
+                {
+                    _restoreTimer?.Stop();
+                    RestoreSize(host, Guard);
+                };
+            }
+
+            _restoreTimer.Stop();
+            _restoreTimer.Start();
         }
 
         /// <summary>
         /// Đặt lại cỡ người dùng kéo lần trước (ui.json — người dùng chốt 17/12): dock → chỉ bề rộng (bề cao do AutoCAD theo cửa sổ), nổi → rộng × cao.
         /// GUID của PaletteSet không giữ bề rộng ổn định giữa các phiên nên tool tự nhớ.
         /// </summary>
-        private static void RestoreSize(TpaHost host)
+        private static void RestoreSize(TpaHost host, PaletteResizeGuard? guard = null)
         {
             PaletteSet? palette = _palette;
             if (palette is null)
@@ -97,6 +135,12 @@ namespace TPArch.Plugin.Palette
                     PaletteNativeMethods.GetSystemMetrics(PaletteNativeMethods.SmCxVirtualScreen),
                     PaletteNativeMethods.GetSystemMetrics(PaletteNativeMethods.SmCyVirtualScreen));
                 if (size is null || (size.Value.Width == current.Width && size.Value.Height == current.Height))
+                {
+                    return;
+                }
+
+                // AutoCAD vừa tự đổi cỡ: đặt lại tối đa vài lần mỗi đợt — AutoCAD không chịu thì thôi, không giằng co.
+                if (guard != null && !guard.TryRestore(Clock.ElapsedMilliseconds))
                 {
                     return;
                 }
@@ -129,6 +173,16 @@ namespace TPArch.Plugin.Palette
                 return;
             }
 
+            // Người dùng kéo = đang giữ chuột; không giữ chuột mà đang có lệnh / AutoCAD vừa xếp lại palette → cỡ của AutoCAD: không ghi, đặt lại cỡ người dùng.
+            bool user = Guard.OnResize(
+                Clock.ElapsedMilliseconds,
+                PaletteNativeMethods.MouseDown(),
+                !Equals(Convert.ToInt32(AcadEnvironment.SafeGetSystemVariable("CMDACTIVE") ?? 0), 0));
+            if (!user)
+            {
+                ScheduleRestore(host);
+            }
+
             _pendingSize = (e.Width, e.Height);
             if (_sizeTimer is null)
             {
@@ -147,8 +201,16 @@ namespace TPArch.Plugin.Palette
         private static void SaveSize(TpaHost host)
         {
             PaletteSet? palette = _palette;
+            bool save = Guard.TakeSave();
             if (palette is null || _pendingSize is null)
             {
+                return;
+            }
+
+            if (!save)
+            {
+                // Đợt đổi cỡ có phần AutoCAD tự làm (Block Editor…) — không ghi đè cỡ người dùng.
+                _pendingSize = null;
                 return;
             }
 
@@ -179,6 +241,7 @@ namespace TPArch.Plugin.Palette
                 }
 
                 preferences.Save();
+                Guard.UserResized();
             }
             catch (Exception ex)
             {
@@ -307,5 +370,14 @@ namespace TPArch.Plugin.Palette
         /// <summary>Cỡ màn hình ảo (pixel) — kẹp cỡ palette đã lưu khi ui.json chép từ máy màn hình to sang máy nhỏ.</summary>
         [DllImport("user32.dll")]
         internal static extern int GetSystemMetrics(int index);
+
+        private const int VkLButton = 0x01;
+        private const int VkRButton = 0x02;
+
+        /// <summary>Đang giữ chuột (nút vật lý trái / phải — chuột tay trái đảo nút) = người dùng đang kéo cỡ palette.</summary>
+        internal static bool MouseDown() => (GetAsyncKeyState(VkLButton) & 0x8000) != 0 || (GetAsyncKeyState(VkRButton) & 0x8000) != 0;
+
+        [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int key);
     }
 }

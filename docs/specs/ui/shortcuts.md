@@ -83,6 +83,8 @@ Người dùng yêu cầu chuẩn hóa như chuyên gia và lưu thành quy tắ
 
 - Mọi mini panel hiện ở CÙNG một chỗ: chỗ người dùng kéo tới gần nhất (nhớ `ui.json` panelLeft / panelTop).
 - Palette TP-Arch nhớ cỡ người dùng kéo (17/12): dock → bề rộng (`paletteDockedWidth`), nổi → rộng × cao (`paletteWidth` / `paletteHeight`), trong ui.json.
+  Chỉ nhớ cỡ NGƯỜI DÙNG kéo (19/12): AutoCAD tự đổi cỡ (vào / ra BEDIT, REFEDIT, đổi workspace — không giữ chuột mà đang có lệnh, hoặc ≤ 2,5 s sau khi đổi BLOCKEDITOR /
+  REFEDITNAME / WSCURRENT) → không ghi, tool đặt lại cỡ đã nhớ (tối đa 3 lần mỗi đợt, Core `PaletteResizeGuard`).
 - Chưa kéo lần nào → lần đầu cạnh con trỏ, rồi đứng yên cả phiên.
 - Đang hiện thì không tự dời.
 
