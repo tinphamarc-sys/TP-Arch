@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Runtime.Serialization;
 
@@ -87,6 +88,26 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "centerMark", Order = 17)]
         public double CenterMark { get; set; }
 
+        /// <summary>Chữ nằm TRÊN đường dim (DIMTAD = 1); false = chữ giữa đường, cắt đường dim (DIMTAD = 0). Mục KIỂU DIM 19/12.</summary>
+        [DataMember(Name = "textAbove", Order = 18)]
+        public bool TextAbove { get; set; }
+
+        /// <summary>Số lẻ của số dim — DIMDEC (0 = 1250, 1 = 1250.0…).</summary>
+        [DataMember(Name = "decimals", Order = 19)]
+        public int Decimals { get; set; }
+
+        /// <summary>Làm tròn số đo (mm thật) — DIMRND; 0 = không làm tròn.</summary>
+        [DataMember(Name = "rounding", Order = 20)]
+        public double Rounding { get; set; }
+
+        /// <summary>Áp chuẩn tạo / ghi đè kiểu dim cho các tỷ lệ này (mẫu số; tỷ lệ bản vẽ luôn được thêm) — ô "Tạo cho".</summary>
+        [DataMember(Name = "scales", Order = 21)]
+        public List<double> Scales { get; set; } = null!;
+
+        /// <summary>Tên mẫu dim đang chọn ở ô "Mẫu" (rỗng = mẫu của tool) — chỉ để hiện, số đo nằm ở các trường trên.</summary>
+        [DataMember(Name = "sample", Order = 22)]
+        public string Sample { get; set; } = null!;
+
         /// <summary>Tên kiểu dim cho tỷ lệ 1:<paramref name="scale"/> (tỷ lệ ≤ 0 → 100).</summary>
         public string NameFor(double scale)
         {
@@ -119,6 +140,16 @@ namespace TPArch.Core.Settings
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Scales ??= DefaultScales();
+            Sample ??= string.Empty;
+        }
+
+        /// <summary>Tỷ lệ "Tạo cho" mặc định: 1:20, 1:25, 1:50, 1:100, 1:200.</summary>
+        public static List<double> DefaultScales() => new List<double> { 20, 25, 50, 100, 200 };
+
         /// <summary>Thông số kiểu M-Dim_1.100 của người dùng (đọc từ file thử 11/11).</summary>
         private void SetDefaults()
         {
@@ -139,6 +170,11 @@ namespace TPArch.Core.Settings
             ExtensionColor = 253;
             TextColor = 2;
             CenterMark = 1.5;
+            TextAbove = true;
+            Decimals = 0;
+            Rounding = 0;
+            Scales = DefaultScales();
+            Sample = string.Empty;
         }
     }
 }

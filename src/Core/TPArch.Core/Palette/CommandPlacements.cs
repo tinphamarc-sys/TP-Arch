@@ -257,6 +257,8 @@ namespace TPArch.Core.Palette
             ["TPA_MATERIAL_ASSIGN"] = StandardsTab + " (bấm ô vật liệu khi đang chọn hatch)",
             ["TPA_MATERIAL_HATCH"] = StandardsTab + " (bấm ô vật liệu khi chưa chọn gì → lệnh HATCH)",
             ["TPA_MATERIAL_PICK"] = StandardsTab + " (hút vật liệu)",
+            ["TPA_DIM_SAMPLE_PICK"] = StandardsTab + " (Kiểu dim · hút mẫu)",
+            ["TPA_DIM_APPLY"] = StandardsTab + " (Kiểu dim · Áp dim chọn)",
 
             ["TPA_SHORTCUTS"] = Header + " (⌨)",
             ["TPA_UPDATE"] = Header + " / tab Thiết lập (⬆)",

@@ -56,7 +56,6 @@ namespace TPArch.Module.Settings.ViewModels
         private string _dimLayerId = LayerIds.Dim;
         private string _hatchLayerId = LayerIds.WallHatch;
         private bool _rebuildingTiles;
-        private double _dimTextHeight;
         private bool _unitsFollow;
         private int _unitsPrecision;
         private bool _customScale;
@@ -75,6 +74,7 @@ namespace TPArch.Module.Settings.ViewModels
             _colorPicker = colorPicker ?? throw new ArgumentNullException(nameof(colorPicker));
             _hatchPicker = hatchPicker ?? throw new ArgumentNullException(nameof(hatchPicker));
             _stagePending = stagePending ?? throw new ArgumentNullException(nameof(stagePending));
+            DimStyle = new DimStyleViewModel(commands, colorPicker, MarkDirty, () => DrawingScale > 0 ? DrawingScale : 100);
 
             AddMaterialCommand = new RelayCommand(AddMaterial);
             RemoveMaterialCommand = new RelayCommand(p => RemoveMaterial(p as MaterialRowViewModel)); // menu chuột phải: tham số gắn sau — không chặn CanExecute
@@ -191,24 +191,9 @@ namespace TPArch.Module.Settings.ViewModels
         /// <summary>Tiêu đề hình = 2 × chữ thường (luật tên hình triển khai) — chỉ xem.</summary>
         public double TitleTextHeight => _paperTextHeight * 2;
 
-        /// <summary>Chữ dim (mm khi in) — kiểu dim mẫu M-Dim_1.&lt;tỷ lệ&gt;.</summary>
-        public double DimTextHeight
-        {
-            get => _dimTextHeight;
-            set
-            {
-                if (Change(ref _dimTextHeight, value))
-                {
-                    OnPropertyChanged(nameof(DimHeightText));
-                }
-            }
-        }
-
         public string TextModelText => "→ " + FormatNumber(_paperTextHeight * _drawingScale) + " trên bản vẽ";
 
         public string TitleHeightText => "→ " + FormatNumber(TitleTextHeight * _drawingScale) + " trên bản vẽ";
-
-        public string DimHeightText => "→ " + FormatNumber(_dimTextHeight * _drawingScale) + " trên bản vẽ";
 
         /// <summary>Số lẻ đơn vị dài chọn được (như ô Precision của bảng UNITS): 0, 0.0 … 0.0000.</summary>
         public IReadOnlyList<UnitPrecisionChoice> PrecisionChoices { get; } =
@@ -354,7 +339,7 @@ namespace TPArch.Module.Settings.ViewModels
                     OnPropertyChanged(nameof(ScaleText));
                     OnPropertyChanged(nameof(TextModelText));
                     OnPropertyChanged(nameof(TitleHeightText));
-                    OnPropertyChanged(nameof(DimHeightText));
+                    DimStyle?.OnDrawingScaleChanged();
                 }
             }
         }
@@ -552,6 +537,9 @@ namespace TPArch.Module.Settings.ViewModels
         /// <summary>Bỏ cao tường cố định → cao theo tầng.</summary>
         public ICommand UseLevelHeightCommand { get; }
 
+        /// <summary>Mục KIỂU DIM (19/12, spec settings/dim-style.md).</summary>
+        public DimStyleViewModel DimStyle { get; }
+
         /// <summary>Nút Bộ chuẩn: Lưu · Gốc · danh sách bộ chuẩn trong thư mục TP Arch · Lưu mới.</summary>
         public StandardsSetsViewModel Sets { get; }
 
@@ -587,7 +575,6 @@ namespace TPArch.Module.Settings.ViewModels
                 _drawingHasSettings = _service.CurrentDrawingHasSettings;
 
                 _paperTextHeight = _loaded.PaperTextHeightMm;
-                _dimTextHeight = _loaded.Dim.Style.TextHeight;
                 _unitsFollow = _loaded.Units?.Follow ?? false;
                 _unitsPrecision = UnitRules.Normalize(_loaded.Units?.Precision ?? 0);
                 _customScale = false;
@@ -627,7 +614,7 @@ namespace TPArch.Module.Settings.ViewModels
                 Message = _sets.ReadError;
                 OnPropertyChanged(nameof(PaperTextHeightNote));
                 OnPropertyChanged(nameof(PaperTextHeight));
-                OnPropertyChanged(nameof(DimTextHeight));
+                DimStyle.Load(_loaded.Dim.Style);
                 OnPropertyChanged(nameof(UnitsFollow));
                 OnPropertyChanged(nameof(UnitsPrecision));
                 OnPropertyChanged(nameof(UnitsSample));
@@ -635,7 +622,6 @@ namespace TPArch.Module.Settings.ViewModels
                 OnPropertyChanged(nameof(TitleTextHeight));
                 OnPropertyChanged(nameof(TextModelText));
                 OnPropertyChanged(nameof(TitleHeightText));
-                OnPropertyChanged(nameof(DimHeightText));
                 OnPropertyChanged(nameof(TextHeightText));
                 OnPropertyChanged(nameof(ComputedWallHeightText));
             }
@@ -651,7 +637,7 @@ namespace TPArch.Module.Settings.ViewModels
             ProjectSettings settings = SettingsStorage.Clone(_loaded);
             settings.DrawingScale = DrawingScale;
             settings.PaperTextHeightMm = PaperTextHeight;
-            settings.Dim.Style.TextHeight = DimTextHeight;
+            DimStyle.Write(settings);
             settings.Units = UnitRules.ToSettings(_unitsFollow, _unitsPrecision);
             settings.Levels.WallBaseElevation = WallBaseElevation;
             settings.Levels.UpperSlabElevation = UpperSlabElevation;

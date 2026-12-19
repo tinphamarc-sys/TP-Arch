@@ -86,6 +86,80 @@ namespace TPArch.Standards
         }
 
         /// <summary>
+        /// Mục KIỂU DIM (người dùng chốt 19/12, spec settings/dim-style.md): tạo / GHI ĐÈ kiểu <c>&lt;tên&gt;_1.&lt;tỷ lệ&gt;</c> cho mỗi tỷ lệ "Tạo cho" + tỷ lệ bản vẽ, đặt kiểu
+        /// theo tỷ lệ bản vẽ làm hiện hành, tính lại dim đang dùng kiểu bị ghi đè (thiết lập riêng trên từng dim giữ nguyên). Trả số kiểu đã tạo / ghi đè.
+        /// </summary>
+        public static int ApplyDimStyles(Transaction tr, Database db, ProjectSettings settings)
+        {
+            DimStyleSpec spec = settings.Dim.Style;
+            double drawingScale = settings.DrawingScale > 0 ? settings.DrawingScale : 100;
+            var overwritten = new HashSet<ObjectId>();
+            ObjectId current = ObjectId.Null;
+            int count = 0;
+            foreach (double scale in DimStyleRules.ScalesToApply(spec, drawingScale))
+            {
+                ObjectId id = DimStyles.Write(tr, db, spec, scale, out bool changed);
+                count++;
+                if (changed)
+                {
+                    overwritten.Add(id);
+                }
+
+                if (System.Math.Abs(scale - drawingScale) < 1e-6)
+                {
+                    current = id;
+                }
+            }
+
+            DimStyles.MakeCurrent(tr, db, current);
+            RecomputeDims(tr, db, overwritten);
+            return count;
+        }
+
+        /// <summary>Dim dùng kiểu vừa ghi đè → tính lại hình (không tính thì giữ hình cũ tới khi REGEN / sửa). Dim trên layer khóa / lỗi → bỏ qua.</summary>
+        private static void RecomputeDims(Transaction tr, Database db, HashSet<ObjectId> styles)
+        {
+            if (styles.Count == 0)
+            {
+                return;
+            }
+
+            var blocks = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            foreach (ObjectId blockId in blocks)
+            {
+                var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
+                if (block.IsFromExternalReference || block.IsDependent)
+                {
+                    continue;
+                }
+
+                foreach (ObjectId id in block)
+                {
+                    if (!id.ObjectClass.IsDerivedFrom(DimensionClass))
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        var dim = (Dimension)tr.GetObject(id, OpenMode.ForRead);
+                        if (styles.Contains(dim.DimensionStyle))
+                        {
+                            dim.UpgradeOpen();
+                            dim.RecomputeDimensionBlock(true);
+                        }
+                    }
+                    catch (Autodesk.AutoCAD.Runtime.Exception)
+                    {
+                        // layer khóa… → dim giữ hình cũ tới lần REGEN
+                    }
+                }
+            }
+        }
+
+        private static readonly Autodesk.AutoCAD.Runtime.RXClass DimensionClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Dimension));
+
+        /// <summary>
         /// "Chữ dim" trên tab (kiểu C 15/12) → cỡ chữ của mọi kiểu dim mẫu đã có trong bản vẽ (tên theo mẫu, vd. M-Dim_1.100) đổi theo; kiểu dim khác giữ nguyên.
         /// Chỉ mở ghi kiểu dim khác cỡ (mục 33).
         /// </summary>

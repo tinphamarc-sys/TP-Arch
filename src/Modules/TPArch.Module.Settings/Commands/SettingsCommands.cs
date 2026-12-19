@@ -6,6 +6,7 @@ using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Settings;
+using TPArch.Module.Settings.Services;
 using TPArch.Standards;
 using TPArch.UI.Feedback;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
@@ -51,6 +52,7 @@ namespace TPArch.Module.Settings.Commands
                     return;
                 }
 
+                SaveDimSamples(); // mẫu dim hút về → TP Arch\Thư viện\Dim (19/12) — trước khi lưu bộ (lưu xong tab nạp lại, bỏ mẫu chờ)
                 string name = service.Save(settings, service.PendingSaveAs);
                 service.Pending = null;
                 service.PendingSaveAs = null;
@@ -160,7 +162,7 @@ namespace TPArch.Module.Settings.Commands
         }
 
         /// <summary>
-        /// Áp bộ chuẩn đang dùng (đã lưu) lên bản vẽ: layer + chữ dim + ghi dấu, một giao dịch. Bản vẽ trước đó theo bộ chuẩn / nội dung khác (dấu khác, kể cả bản vẽ cũ chưa có dấu)
+        /// Áp bộ chuẩn đang dùng (đã lưu) lên bản vẽ: layer + kiểu dim (tạo / ghi đè theo mục KIỂU DIM) + ghi dấu, một giao dịch. Bản vẽ trước đó theo bộ chuẩn / nội dung khác (dấu khác, kể cả bản vẽ cũ chưa có dấu)
         /// → vẽ lại đối tượng đã có (người dùng 02/11); dấu trùng → chỉ đặt lại layer / chữ dim (nhanh, mục 33).
         /// </summary>
         private static void ApplyToDrawing(Document doc, SettingsService service, string done)
@@ -172,6 +174,7 @@ namespace TPArch.Module.Settings.Commands
             {
                 string? old = DrawingSettingsStore.ReadStamp(tr, doc.Database);
                 DrawingSettingsStore.Apply(tr, doc.Database, settings, stamp);
+                DrawingSettingsStore.ApplyDimStyles(tr, doc.Database, settings); // mục KIỂU DIM: tạo / ghi đè M-Dim_1.xx (19/12)
                 return stamp != null && !string.Equals(old, stamp, System.StringComparison.Ordinal);
             });
 
@@ -196,6 +199,24 @@ namespace TPArch.Module.Settings.Commands
             ed.WriteMessage("\nTP-Arch: " + done + " — đang vẽ lại tường, cấu kiện, phòng, khung nhìn theo tiêu chuẩn mới.");
             // Xếp hàng sau lệnh (không kèm ESC như CommandInvoker khi đang có lệnh — ESC sẽ hủy lệnh vẽ lại trước đó).
             doc.SendStringToExecute(string.Concat(TpaCommandNames.RefreshAll.Select(c => "_" + c + " ")), true, false, false);
+        }
+
+        /// <summary>Mẫu dim hút về chờ Lưu → mỗi mẫu một file trong thư mục TP Arch (cùng tên → ghi đè). Lỗi ghi → ném lên (Lưu báo lỗi ghi thư mục).</summary>
+        private static void SaveDimSamples()
+        {
+            List<DimStyleSpec> samples = StandardsPick.PendingDimSamples;
+            if (samples.Count == 0)
+            {
+                return;
+            }
+
+            string folder = TPArch.Core.Persistence.TpaFolder.DimFolder;
+            foreach (DimStyleSpec sample in samples)
+            {
+                DimSampleLibrary.Write(folder, sample);
+            }
+
+            samples.Clear();
         }
 
         /// <summary>Số lẻ đơn vị (LUPREC) theo bộ chuẩn khi nút gạt bật — lỗi chỉ ghi log (phần chính đã xong).</summary>

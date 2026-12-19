@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TPArch.Core.Settings;
 
 namespace TPArch.Module.Settings.Services
@@ -59,9 +60,42 @@ namespace TPArch.Module.Settings.Services
             CurrentLayerChanged?.Invoke();
         }
 
+        /// <summary>"Áp dim chọn" (mục KIỂU DIM, 19/12): thông số trên tab + các ô đã đổi so với bộ đã lưu — lệnh TPA_DIM_APPLY đọc rồi xóa.</summary>
+        public static DimApplyRequest? PendingDimApply { get; set; }
+
+        /// <summary>Mẫu dim hút về chưa lưu — lệnh Lưu ghi vào <c>TP Arch\Thư viện\Dim</c> rồi xóa (người dùng chốt 19/12: chờ bấm Lưu).</summary>
+        public static List<DimStyleSpec> PendingDimSamples { get; } = new List<DimStyleSpec>();
+
+        /// <summary>Lệnh hút mẫu dim vừa đọc được một dim (tab đổi ra số giấy theo tỷ lệ đang chọn).</summary>
+        public static event Action<DimReading>? DimPicked;
+
+        /// <summary>Lệnh Áp dim chọn xong (đã đổi ít nhất một dim) — tab trả các ô về bộ đã lưu (người dùng chốt 19/12).</summary>
+        public static event Action? DimApplied;
+
+        public static void RaiseDimPicked(DimReading reading) => DimPicked?.Invoke(reading);
+
+        public static void RaiseDimApplied() => DimApplied?.Invoke();
+
         public static void RaiseLayerPicked(PickedLayer layer) => LayerPicked?.Invoke(layer);
 
         public static void RaiseMaterialPicked(PickedHatch hatch) => MaterialPicked?.Invoke(hatch);
+    }
+
+    /// <summary>Yêu cầu "Áp dim chọn": thông số trên tab, các ô cần áp, tỷ lệ bản vẽ trên tab (dim vẽ cỡ thật nhân theo tỷ lệ này).</summary>
+    public sealed class DimApplyRequest
+    {
+        public DimApplyRequest(DimStyleSpec spec, IReadOnlyList<DimField> fields, double drawingScale)
+        {
+            Spec = spec;
+            Fields = fields;
+            DrawingScale = drawingScale;
+        }
+
+        public DimStyleSpec Spec { get; }
+
+        public IReadOnlyList<DimField> Fields { get; }
+
+        public double DrawingScale { get; }
     }
 
     /// <summary>Layer của đối tượng vừa hút: tên + kiểu trong bảng layer của bản vẽ.</summary>

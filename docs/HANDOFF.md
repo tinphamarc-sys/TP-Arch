@@ -2,7 +2,15 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (19/12, lượt 4): ICON LƯU CHỈ SÁNG KHI CÓ THAY ĐỔI THẬT** (nhánh `claude/luu-chi-khi-doi`, nền main 8f7bd3a — PR #140 đã gộp). Người dùng (ảnh icon Lưu sáng):
+**Mới nhất (19/12, lượt 7): MỤC KIỂU DIM TRONG ⚙ TIÊU CHUẨN** (nhánh `claude/kieu-dim`, nền main 19831ce = 0.5.7; spec `settings/dim-style.md`, demo 4 lượt đã duyệt
+https://claude.ai/artifact/MtnchkNbumBxdMF497eV2j). Người dùng: hút một dim làm mẫu (lưu thư mục TP Arch), Áp chuẩn tạo kiểu cho các tỷ lệ thông dụng (thêm / bớt), thay M-Dim cho
+mọi dim tool vẽ, khối riêng dưới Tỷ lệ & chữ, gióng cố định luôn bật, Áp chuẩn ghi đè kiểu trùng tên, thiết lập thường dùng + ▸ Nâng cao, "Áp dim chọn" (đổi ô → icon áp → quét dim,
+ô tự về như chuẩn). Core `DimStyleRules` / `DimRows` / `DimSampleLibrary` (+ test), Cad `DimStyles.Write / Read / ApplyOverrides`, `DrawingSettingsStore.ApplyDimStyles`, module Settings
+`DimStyleViewModel` + `DimStyleCommands` (`TPA_DIM_SAMPLE_PICK`, `TPA_DIM_APPLY`). Test 2696, build 2021 + 2025. CHƯA thử trong AutoCAD: F 1970–1976.
+Hai câu người dùng không trả lời — làm theo đề xuất, đã báo: tên kiểu theo ô "Tên kiểu" (M-Dim); Áp chuẩn giữ thiết lập riêng trên dim. PR #142 (hatch chép khi Lưu, F 1963–1965)
+và PR #143 (hốc lệch tường, F 1966–1969) vẫn chờ thử.
+
+**(19/12, lượt 4): ICON LƯU CHỈ SÁNG KHI CÓ THAY ĐỔI THẬT** (nhánh `claude/luu-chi-khi-doi`, nền main 8f7bd3a — PR #140 đã gộp). Người dùng (ảnh icon Lưu sáng):
 "nếu chưa có sự thay đổi thì không sáng, vd: bấm vào tạo ô vật liệu, nhưng người dùng đã xóa bỏ rồi … mà nút vẫn sáng". Gốc: `SettingsViewModel.MarkDirty` đặt `IsDirty = true`
 ở MỌI lần đổi. Sửa: Core `SettingsStorage.Snapshot` (JSON) — lúc nạp ghi dấu bộ đã lưu, mỗi lần đổi so `BuildSettings()` với dấu → khác mới sáng. Test 2652, build 2021 + 2025.
 CHƯA thử trong AutoCAD: F 1962.
