@@ -803,6 +803,7 @@
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <TextBlock Grid.Row="0" Text="Chữ thường" Style="{StaticResource Tpa.Form.Label}" />
             <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" TextAlignment="Right" Margin="0,0,0,6" c:FieldUnit.Text="mm"
@@ -816,6 +817,15 @@
             <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" TextAlignment="Right" Margin="0,0,0,6" c:FieldUnit.Text="mm"
                      Text="{Binding DimTextHeight}" ToolTip="Cỡ chữ của kiểu dim mẫu (M-Dim_1.tỷ lệ)" />
             <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding DimHeightText}" Style="{StaticResource Tpa.Text.Muted}" Margin="8,0,0,6" VerticalAlignment="Center" />
+            <!-- Số lẻ đơn vị dài = UNITS › Precision (LUPREC) + nút gạt theo tool (19/12, spec settings/drawing-units.md) -->
+            <TextBlock Grid.Row="3" Text="Số lẻ" Style="{StaticResource Tpa.Form.Label}" ToolTip="{Binding UnitsTip}" />
+            <ComboBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" Margin="0,0,0,6" ItemsSource="{Binding PrecisionChoices}"
+                      DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding UnitsPrecision}" IsEnabled="{Binding UnitsFollow}"
+                      ToolTip="{Binding UnitsTip}" />
+            <DockPanel Grid.Row="3" Grid.Column="2" Margin="8,0,0,6">
+              <CheckBox DockPanel.Dock="Right" Style="{StaticResource Tpa.Switch}" IsChecked="{Binding UnitsFollow}" ToolTip="{Binding UnitsTip}" />
+              <TextBlock Text="{Binding UnitsSample}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
           </Grid>
           <TextBlock Style="{StaticResource Tpa.Text.Muted}" FontSize="11" TextWrapping="Wrap" Margin="2,2,2,0"
                      Text="Cỡ chữ tính theo mm khi in. Đổi tỷ lệ → chữ, dãn nét, tỷ lệ hatch tự đổi theo." />
