@@ -7,8 +7,13 @@ https://claude.ai/artifact/MtnchkNbumBxdMF497eV2j). Người dùng: hút một d
 mọi dim tool vẽ, khối riêng dưới Tỷ lệ & chữ, gióng cố định luôn bật, Áp chuẩn ghi đè kiểu trùng tên, thiết lập thường dùng + ▸ Nâng cao, "Áp dim chọn" (đổi ô → icon áp → quét dim,
 ô tự về như chuẩn). Core `DimStyleRules` / `DimRows` / `DimSampleLibrary` (+ test), Cad `DimStyles.Write / Read / ApplyOverrides`, `DrawingSettingsStore.ApplyDimStyles`, module Settings
 `DimStyleViewModel` + `DimStyleCommands` (`TPA_DIM_SAMPLE_PICK`, `TPA_DIM_APPLY`). Test 2696, build 2021 + 2025. CHƯA thử trong AutoCAD: F 1970–1976.
-Hai câu người dùng không trả lời — làm theo đề xuất, đã báo: tên kiểu theo ô "Tên kiểu" (M-Dim); Áp chuẩn giữ thiết lập riêng trên dim. PR #142 (hatch chép khi Lưu, F 1963–1965)
-và PR #143 (hốc lệch tường, F 1966–1969) vẫn chờ thử.
+Hai câu người dùng không trả lời — làm theo đề xuất, đã báo: tên kiểu theo ô "Tên kiểu" (M-Dim); Áp chuẩn giữ thiết lập riêng trên dim. PR #143 (hốc lệch tường, F 1966–1969) vẫn chờ thử.
+
+**(19/12, lượt 5 — PR #142 đã gộp): LƯU CHÉP MẪU HATCH VÀO THƯ VIỆN TP ARCH** (nhánh `claude/hatch-chep-khi-luu`, nền main 19831ce = 0.5.7; spec `settings/harvest.md`). Người dùng
+(ảnh: hút hatch YQ13_600_300, ô vẫn "chưa cài"): "những thư viện hatch chưa có sẽ được tool tự sao chép đưa vào bộ thư viện của TP Arch khi được bấm lưu để máy khác vẫn có thể sử dụng được".
+Gốc lỗi lượt 1: chỉ dựng mẫu từ hatch kiểu Custom — hatch đối tác kiểu PreDefined (mẫu chép thêm vào acadiso.pat máy họ) bị bỏ. Sửa: Cad `HatchPatternCatalog.FromHatch` (mọi
+kiểu trừ U) / `FindInDrawing` / `InUserFolder`; hút → `StandardsPick.AddPendingPattern` (ô vẽ được hình, icon Lưu sáng); `SettingsCommands.CopyHatchPatterns` lúc Lưu chép mẫu
+không phải AutoCAD gốc (Core `StockHatchPatterns`) chưa có .pat trong thư viện — nguồn: chờ → máy → bản vẽ. Test 2660, build 2021 + 2025. CHƯA thử trong AutoCAD: F 1960, 1963–1965.
 
 **(19/12, lượt 4): ICON LƯU CHỈ SÁNG KHI CÓ THAY ĐỔI THẬT** (nhánh `claude/luu-chi-khi-doi`, nền main 8f7bd3a — PR #140 đã gộp). Người dùng (ảnh icon Lưu sáng):
 "nếu chưa có sự thay đổi thì không sáng, vd: bấm vào tạo ô vật liệu, nhưng người dùng đã xóa bỏ rồi … mà nút vẫn sáng". Gốc: `SettingsViewModel.MarkDirty` đặt `IsDirty = true`

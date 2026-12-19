@@ -121,8 +121,9 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
 
 - Icon hút cạnh LAYER / VẬT LIỆU THÊM ô mới (không còn chỉ báo ô khớp): `TPA_LAYER_PICK` / `TPA_MATERIAL_PICK` lặp GetEntity (AllowNone, Enter = xong), đọc bằng `doc.ReadOnly`, báo
   `StandardsPick.LayerPicked(PickedLayer)` / `MaterialPicked(PickedHatch)` → `SettingsViewModel.OnLayerPicked` / `OnMaterialPicked` dựng ô qua Core `StandardsHarvest` (bản nháp, chờ Lưu).
-- Mẫu hatch Custom chưa có trên máy → Core `PatWriter.FromDrawnLines` (bỏ tỉ lệ / góc của hatch) → `HatchPatternCatalog.SaveUserPattern` ghi vào thư mục TP Arch › Thư viện › Hatch
-  ngay lúc hút (không ghi đè file đã có). Hatch User-defined bỏ qua.
+- Máy chưa có mẫu → Cad `HatchPatternCatalog.FromHatch` (mọi kiểu trừ U; Core `PatWriter.FromDrawnLines` bỏ tỉ lệ / góc) → `StandardsPick.AddPendingPattern` (chờ, `SettingsModule.WithPendingPatterns`
+  cho ảnh xem trước, `HasChanges` sáng icon Lưu). Lưu (`SettingsCommands.CopyHatchPatterns`, 19/12 lượt 2): mẫu vật liệu không phải AutoCAD gốc (Core `StockHatchPatterns`) chưa có
+  .pat trong thư viện TP Arch → ghi `<TÊN>.pat` (nguồn: chờ → máy → `FindInDrawing`), không ghi đè. Hatch User-defined bỏ qua.
 
 ## Icon Lưu (19/12)
 

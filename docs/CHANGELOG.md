@@ -7,6 +7,7 @@
 ## Chưa phát hành
 - ⚙ Tiêu chuẩn: khối mới **Kiểu dim** — hút một dim trên bản vẽ làm mẫu (Lưu → thư mục TP Arch), chỉnh nhanh chữ, mũi tên, gióng cố định, khoảng lớp, màu…; Áp chuẩn tạo / ghi đè kiểu M-Dim_1.xx cho các tỷ lệ bạn chọn, mọi dim tool vẽ dùng theo.
 - Đổi ô trong khối Kiểu dim (nhãn cam) rồi bấm icon áp + quét dim: chỉ các dim đó đổi theo, ô tự về như chuẩn.
+- ⚙ Tiêu chuẩn: bấm Lưu là mẫu hatch chưa có trong thư viện TP Arch (mẫu đối tác, mẫu công ty) được chép vào TP Arch › Thư viện › Hatch — máy khác dùng thư mục TP Arch là có mẫu. Hút hatch đối tác giờ nhận cả mẫu kiểu PreDefined.
 
 ## 0.5.7 — 2026-12-19
 - ⚙ Tiêu chuẩn: icon Lưu chỉ sáng khi có thay đổi thật — thêm rồi xóa ô, hay đổi rồi chọn lại như cũ thì icon mờ lại.
