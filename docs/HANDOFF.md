@@ -9,6 +9,11 @@ mọi dim tool vẽ, khối riêng dưới Tỷ lệ & chữ, gióng cố địn
 `DimStyleViewModel` + `DimStyleCommands` (`TPA_DIM_SAMPLE_PICK`, `TPA_DIM_APPLY`). Test 2696, build 2021 + 2025. CHƯA thử trong AutoCAD: F 1970–1976.
 Hai câu người dùng không trả lời — làm theo đề xuất, đã báo: tên kiểu theo ô "Tên kiểu" (M-Dim); Áp chuẩn giữ thiết lập riêng trên dim. PR #143 (hốc lệch tường, F 1966–1969) vẫn chờ thử.
 
+**(19/12, lượt 8 — PR #145 đã gộp): GIẢM PHÚT GITHUB ACTIONS** (nhánh `claude/giam-phut-actions`). Từ 14:03 mọi workflow bị từ chối: "recent account payments have failed or your spending
+limit needs to be increased" — repo riêng tư, gói Free, chưa gắn thanh toán → hết phút miễn phí của tháng. Mỗi lần đẩy lên PR tốn ≈ 2 (ci push) + 2 (ci PR) + 5 × 2 (release Windows)
+phút. Sửa: ci push chỉ cho main; PR chỉ sửa docs / *.md không chạy ci lẫn release; concurrency hủy lần chạy cũ của cùng PR; release PR bỏ Test Core (ci Linux đã chạy); cache NuGet.
+Chưa đo được (Actions đang bị chặn) — chạy lại khi có phút. PR #143, #144 đã gỡ xung đột với main, chờ phút để chạy kiểm tra.
+
 **(19/12, lượt 5 — PR #142 đã gộp): LƯU CHÉP MẪU HATCH VÀO THƯ VIỆN TP ARCH** (nhánh `claude/hatch-chep-khi-luu`, nền main 19831ce = 0.5.7; spec `settings/harvest.md`). Người dùng
 (ảnh: hút hatch YQ13_600_300, ô vẫn "chưa cài"): "những thư viện hatch chưa có sẽ được tool tự sao chép đưa vào bộ thư viện của TP Arch khi được bấm lưu để máy khác vẫn có thể sử dụng được".
 Gốc lỗi lượt 1: chỉ dựng mẫu từ hatch kiểu Custom — hatch đối tác kiểu PreDefined (mẫu chép thêm vào acadiso.pat máy họ) bị bỏ. Sửa: Cad `HatchPatternCatalog.FromHatch` (mọi
