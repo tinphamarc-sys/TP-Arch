@@ -116,3 +116,10 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
 
 - Dòng **Số lẻ** cuối lưới Tỷ lệ & chữ: `SettingsViewModel.UnitsFollow` / `UnitsPrecision` ↔ `ProjectSettings.Units` (Core `UnitsSettings`, `UnitRules.ToSettings` — tắt + 0 = null).
 - Đặt LUPREC: `Services/UnitsFollower` (mở / tạo bản vẽ → Idle, một lần mỗi Database, chỉ khi nút gạt bật) + `SettingsCommands.ApplyUnits` trong Lưu / Áp chuẩn. Nút gạt = style `Tpa.Switch`.
+
+## Hút để thêm ô (19/12, spec `docs/specs/settings/harvest.md`)
+
+- Icon hút cạnh LAYER / VẬT LIỆU THÊM ô mới (không còn chỉ báo ô khớp): `TPA_LAYER_PICK` / `TPA_MATERIAL_PICK` lặp GetEntity (AllowNone, Enter = xong), đọc bằng `doc.ReadOnly`, báo
+  `StandardsPick.LayerPicked(PickedLayer)` / `MaterialPicked(PickedHatch)` → `SettingsViewModel.OnLayerPicked` / `OnMaterialPicked` dựng ô qua Core `StandardsHarvest` (bản nháp, chờ Lưu).
+- Mẫu hatch Custom chưa có trên máy → Core `PatWriter.FromDrawnLines` (bỏ tỉ lệ / góc của hatch) → `HatchPatternCatalog.SaveUserPattern` ghi vào thư mục TP Arch › Thư viện › Hatch
+  ngay lúc hút (không ghi đè file đã có). Hatch User-defined bỏ qua.

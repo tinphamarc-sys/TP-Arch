@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
@@ -243,6 +244,10 @@ namespace TPArch.Module.Settings.Commands
             }
         }
 
+        /// <summary>
+        /// Hút layer (người dùng chốt 19/12, spec settings/harvest.md): bấm liên tiếp các đối tượng, Enter = xong; mỗi lần đọc tên + màu / kiểu nét / độ dày / trong suốt của layer
+        /// rồi báo tab — tab thêm ô layer nếu chưa có (vào bản nháp, bấm Lưu để giữ). Chỉ đọc bản vẽ.
+        /// </summary>
         [CommandMethod(SettingsCommandNames.LayerPick, CommandFlags.Modal | CommandFlags.NoUndoMarker | CommandFlags.NoHistory)]
         public void LayerPick()
         {
@@ -252,20 +257,61 @@ namespace TPArch.Module.Settings.Commands
                 return;
             }
 
-            PromptEntityResult picked = doc.Editor.GetEntity("\nBấm đối tượng để lấy layer: ");
-            if (picked.Status != PromptStatus.OK)
+            var options = new PromptEntityOptions("\nChọn đối tượng để thêm layer [Enter = xong]: ") { AllowNone = true };
+            while (true)
             {
-                return;
+                PromptEntityResult picked = doc.Editor.GetEntity(options);
+                if (picked.Status != PromptStatus.OK)
+                {
+                    return; // Enter / Esc = xong
+                }
+
+                try
+                {
+                    PickedLayer? layer = doc.ReadOnly(tr => ReadLayer(tr, picked.ObjectId));
+                    if (layer != null)
+                    {
+                        StandardsPick.RaiseLayerPicked(layer);
+                    }
+                }
+                catch (System.Exception ex)
+                {
+                    SettingsRuntime.Logger?.Error("Không đọc được layer của đối tượng.", ex);
+                    doc.Editor.WriteMessage("\nTP-Arch: không đọc được layer — " + ex.Message);
+                }
+            }
+        }
+
+        private static PickedLayer? ReadLayer(Transaction tr, ObjectId id)
+        {
+            if (!(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || !(tr.GetObject(entity.LayerId, OpenMode.ForRead) is LayerTableRecord record))
+            {
+                return null;
             }
 
-            string name = doc.ReadOnly(tr => tr.GetObject(picked.ObjectId, OpenMode.ForRead) is Entity entity ? entity.Layer : string.Empty);
-            if (name.Length == 0)
+            var layer = new PickedLayer { Name = record.Name, LineWeight = (int)record.LineWeight };
+            Autodesk.AutoCAD.Colors.Color color = record.Color;
+            if (color.IsByColor)
             {
-                return;
+                layer.TrueColor = color.Red + "," + color.Green + "," + color.Blue;
+                layer.Color = Autodesk.AutoCAD.Colors.EntityColor.LookUpAci(color.Red, color.Green, color.Blue);
+            }
+            else
+            {
+                layer.Color = color.ColorIndex;
             }
 
-            StandardsPick.RaiseLayerPicked(name);
-            Toasts.Info("Layer " + name);
+            if (tr.GetObject(record.LinetypeObjectId, OpenMode.ForRead) is LinetypeTableRecord linetype)
+            {
+                layer.Linetype = linetype.Name;
+            }
+
+            if (record.Transparency.IsByAlpha)
+            {
+                layer.Transparency = LayerStyles.TransparencyPercent(record.Transparency.Alpha);
+            }
+
+            return layer;
         }
 
         /// <summary>
@@ -456,6 +502,10 @@ namespace TPArch.Module.Settings.Commands
             }
         }
 
+        /// <summary>
+        /// Hút vật liệu (người dùng chốt 19/12, spec settings/harvest.md): bấm liên tiếp các hatch, Enter = xong; mỗi lần đọc mẫu / tỉ lệ / góc / màu / layer rồi báo tab — tab thêm
+        /// ô vật liệu nếu mẫu chưa có (bản nháp, bấm Lưu). Mẫu riêng chưa cài trên máy → ghi &lt;TÊN&gt;.pat vào thư mục TP Arch › Thư viện › Hatch (dùng chung mọi bản vẽ / máy).
+        /// </summary>
         [CommandMethod(SettingsCommandNames.MaterialPick, CommandFlags.Modal | CommandFlags.NoUndoMarker | CommandFlags.NoHistory)]
         public void MaterialPick()
         {
@@ -465,22 +515,92 @@ namespace TPArch.Module.Settings.Commands
                 return;
             }
 
-            var options = new PromptEntityOptions("\nBấm một hatch để lấy vật liệu: ");
+            var options = new PromptEntityOptions("\nChọn hatch để thêm vật liệu [Enter = xong]: ") { AllowNone = true };
             options.SetRejectMessage("\nChỉ chọn hatch.");
             options.AddAllowedClass(typeof(Hatch), true);
-            PromptEntityResult picked = doc.Editor.GetEntity(options);
-            if (picked.Status != PromptStatus.OK)
+            while (true)
             {
-                return;
+                PromptEntityResult picked = doc.Editor.GetEntity(options);
+                if (picked.Status != PromptStatus.OK)
+                {
+                    return; // Enter / Esc = xong
+                }
+
+                try
+                {
+                    (PickedHatch? hatch, HatchPattern? drawn) = doc.ReadOnly(tr => ReadHatch(tr, picked.ObjectId));
+                    if (hatch is null)
+                    {
+                        continue;
+                    }
+
+                    HatchPattern? pattern = HatchPatternCatalog.Find(hatch.Pattern, doc.Database);
+                    if (pattern is null && drawn != null && drawn.Families.Count > 0)
+                    {
+                        hatch.SavedToLibrary = HatchPatternCatalog.SaveUserPattern(hatch.Pattern, PatWriter.Write(drawn));
+                        pattern = HatchPatternCatalog.Find(hatch.Pattern, doc.Database) ?? drawn;
+                    }
+
+                    hatch.NativeSpacing = HatchDensity.NativeSpacing(pattern);
+                    StandardsPick.RaiseMaterialPicked(hatch);
+                }
+                catch (System.Exception ex) when (ex is System.IO.IOException || ex is System.UnauthorizedAccessException)
+                {
+                    Toasts.Error("Không ghi được mẫu hatch vào thư mục TP Arch — " + ex.Message);
+                    doc.Editor.WriteMessage("\nTP-Arch: không ghi được mẫu hatch — " + ex.Message);
+                }
+                catch (System.Exception ex)
+                {
+                    SettingsRuntime.Logger?.Error("Không đọc được hatch.", ex);
+                    doc.Editor.WriteMessage("\nTP-Arch: không đọc được hatch — " + ex.Message);
+                }
+            }
+        }
+
+        /// <summary>Thông số hatch + định nghĩa mẫu dựng lại từ nét của hatch (chỉ dùng khi máy chưa có mẫu). Hatch User-defined (U, không tên mẫu) → báo, bỏ qua.</summary>
+        private static (PickedHatch? Hatch, HatchPattern? Drawn) ReadHatch(Transaction tr, ObjectId id)
+        {
+            if (!(tr.GetObject(id, OpenMode.ForRead) is Hatch hatch) || string.IsNullOrWhiteSpace(hatch.PatternName))
+            {
+                return (null, null);
             }
 
-            string pattern = doc.ReadOnly(tr => tr.GetObject(picked.ObjectId, OpenMode.ForRead) is Hatch hatch ? hatch.PatternName : string.Empty);
-            if (pattern.Length == 0)
+            if (hatch.PatternType == HatchPatternType.UserDefined)
             {
-                return;
+                Toasts.Info("Hatch kiểu User-defined (nét song song tự đặt) chưa thêm được thành vật liệu");
+                return (null, null);
             }
 
-            StandardsPick.RaiseMaterialPicked(pattern);
+            Autodesk.AutoCAD.Colors.Color color = hatch.Color;
+            short aci = color.IsByLayer ? MaterialColors.ByLayer
+                : color.IsByBlock ? MaterialColors.ByBlock
+                : color.IsByColor ? Autodesk.AutoCAD.Colors.EntityColor.LookUpAci(color.Red, color.Green, color.Blue)
+                : color.ColorIndex;
+            double angle = hatch.PatternAngle * 180 / System.Math.PI;
+            var picked = new PickedHatch
+            {
+                Pattern = hatch.PatternName.Trim().ToUpperInvariant(),
+                Scale = hatch.PatternScale,
+                AngleDegrees = angle,
+                Color = aci,
+                Layer = hatch.Layer,
+            };
+
+            HatchPattern? drawn = null;
+            if (hatch.PatternType == HatchPatternType.CustomDefined && hatch.NumberOfPatternDefinitions > 0)
+            {
+                var lines = new List<HatchLineFamily>();
+                for (int i = 0; i < hatch.NumberOfPatternDefinitions; i++)
+                {
+                    PatternDefinition definition = hatch.GetPatternDefinitionAt(i);
+                    lines.Add(new HatchLineFamily(definition.Angle * 180 / System.Math.PI, definition.BaseX, definition.BaseY,
+                        definition.OffsetX, definition.OffsetY, definition.GetDashes().Cast<double>().ToArray()));
+                }
+
+                drawn = PatWriter.FromDrawnLines(picked.Pattern, lines, hatch.PatternScale, angle);
+            }
+
+            return (picked, drawn);
         }
 
         /// <summary>

@@ -25,11 +25,11 @@ namespace TPArch.Module.Settings.Services
         /// </summary>
         public static Func<bool> HasSelection { get; set; } = () => true;
 
-        /// <summary>Lệnh hút layer vừa đọc được tên layer của đối tượng.</summary>
-        public static event Action<string>? LayerPicked;
+        /// <summary>Lệnh hút layer vừa đọc được layer của đối tượng (19/12: tab thêm ô layer nếu chưa có).</summary>
+        public static event Action<PickedLayer>? LayerPicked;
 
-        /// <summary>Lệnh hút vật liệu vừa đọc được tên mẫu hatch.</summary>
-        public static event Action<string>? MaterialPicked;
+        /// <summary>Lệnh hút vật liệu vừa đọc được một hatch (19/12: tab thêm ô vật liệu nếu mẫu chưa có).</summary>
+        public static event Action<PickedHatch>? MaterialPicked;
 
         /// <summary>Layer dim / hatch chờ đặt (lệnh TPA_LAYER_ROUTE đọc rồi xóa); <see cref="PendingRouteLayer"/> null = theo layer hiện hành.</summary>
         public static LayerRouteKind? PendingRoute { get; set; }
@@ -59,9 +59,43 @@ namespace TPArch.Module.Settings.Services
             CurrentLayerChanged?.Invoke();
         }
 
-        public static void RaiseLayerPicked(string layer) => LayerPicked?.Invoke(layer ?? string.Empty);
+        public static void RaiseLayerPicked(PickedLayer layer) => LayerPicked?.Invoke(layer);
 
-        public static void RaiseMaterialPicked(string pattern) => MaterialPicked?.Invoke(pattern ?? string.Empty);
+        public static void RaiseMaterialPicked(PickedHatch hatch) => MaterialPicked?.Invoke(hatch);
+    }
+
+    /// <summary>Layer của đối tượng vừa hút: tên + kiểu trong bảng layer của bản vẽ.</summary>
+    public sealed class PickedLayer
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public short Color { get; set; } = 7;
+
+        public string TrueColor { get; set; } = string.Empty;
+
+        public string Linetype { get; set; } = string.Empty;
+
+        public int LineWeight { get; set; } = LayerStyles.DefaultLineWeight;
+
+        public int Transparency { get; set; }
+    }
+
+    /// <summary>Hatch vừa hút: mẫu, tỉ lệ, góc (độ), màu (256 = ByLayer), layer, khoảng nét gốc của mẫu (null = không đọc được) + đã lưu .pat vào thư mục TP Arch chưa.</summary>
+    public sealed class PickedHatch
+    {
+        public string Pattern { get; set; } = string.Empty;
+
+        public double Scale { get; set; } = 1;
+
+        public double AngleDegrees { get; set; }
+
+        public short Color { get; set; } = MaterialColors.ByLayer;
+
+        public string Layer { get; set; } = string.Empty;
+
+        public double? NativeSpacing { get; set; }
+
+        public bool SavedToLibrary { get; set; }
     }
 
     /// <summary>Biến AutoCAD đưa đối tượng mới vào một layer cố định: DIMLAYER (dim) / HPLAYER (hatch).</summary>

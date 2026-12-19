@@ -705,7 +705,7 @@
           <StackPanel Orientation="Horizontal">
             <Border Style="{StaticResource Tpa.Pill}"><TextBlock Text="{Binding ScaleText}" Style="{StaticResource Tpa.Text.Muted}" FontSize="11" /></Border>
             <Button Style="{StaticResource CountButton}" Tag="Layer" Content="{Binding LayerCount}" />
-            <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding PickLayerCommand}" ToolTip="Hút layer từ đối tượng">
+            <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding PickLayerCommand}" ToolTip="Hút layer từ bản vẽ">
               <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Eyedropper}" />
             </Button>
             <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding AddLayerCommand}" ToolTip="Thêm layer">

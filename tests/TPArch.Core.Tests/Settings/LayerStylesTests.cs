@@ -109,6 +109,15 @@ namespace TPArch.Core.Tests.Settings
             Assert.Equal(expected, LayerStyles.ClampTransparency(input));
         }
 
+        [Theory]
+        [InlineData(255, 0)]
+        [InlineData(0, 90)]
+        [InlineData(153, 40)]
+        public void TransparencyPercent_Converts_Alpha_And_Clamps(int alpha, int expected)
+        {
+            Assert.Equal(expected, LayerStyles.TransparencyPercent((byte)alpha));
+        }
+
         [Fact]
         public void CommonLinetypes_Start_With_Continuous_And_Every_Dashed_Type_Loads()
         {
