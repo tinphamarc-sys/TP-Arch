@@ -2,6 +2,11 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
+**Mới nhất (19/12, lượt 8): GIẢM PHÚT GITHUB ACTIONS** (nhánh `claude/giam-phut-actions`). Từ 14:03 mọi workflow bị từ chối: "recent account payments have failed or your spending
+limit needs to be increased" — repo riêng tư, gói Free, chưa gắn thanh toán → hết phút miễn phí của tháng. Mỗi lần đẩy lên PR tốn ≈ 2 (ci push) + 2 (ci PR) + 5 × 2 (release Windows)
+phút. Sửa: ci push chỉ cho main; PR chỉ sửa docs / *.md không chạy ci lẫn release; concurrency hủy lần chạy cũ của cùng PR; release PR bỏ Test Core (ci Linux đã chạy); cache NuGet.
+Chưa đo được (Actions đang bị chặn) — chạy lại khi có phút. PR #143, #144 đã gỡ xung đột với main, chờ phút để chạy kiểm tra.
+
 **Mới nhất (19/12, lượt 5): LƯU CHÉP MẪU HATCH VÀO THƯ VIỆN TP ARCH** (nhánh `claude/hatch-chep-khi-luu`, nền main 19831ce = 0.5.7; spec `settings/harvest.md`). Người dùng
 (ảnh: hút hatch YQ13_600_300, ô vẫn "chưa cài"): "những thư viện hatch chưa có sẽ được tool tự sao chép đưa vào bộ thư viện của TP Arch khi được bấm lưu để máy khác vẫn có thể sử dụng được".
 Gốc lỗi lượt 1: chỉ dựng mẫu từ hatch kiểu Custom — hatch đối tác kiểu PreDefined (mẫu chép thêm vào acadiso.pat máy họ) bị bỏ. Sửa: Cad `HatchPatternCatalog.FromHatch` (mọi

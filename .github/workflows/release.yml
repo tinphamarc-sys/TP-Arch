@@ -6,11 +6,14 @@ name: release
 #   - đẩy tag:   git tag v0.2.0 ; git push origin v0.2.0
 #   - bấm tay:   tab Actions → release → Run workflow → nhập phiên bản (tự tạo tag v<phiên bản>)
 # Pull request: chỉ build thử cả 3 bản (không đăng release) — biết trước khi merge là plugin còn build được.
+# Tiết kiệm phút (19/12): máy Windows tính GẤP ĐÔI phút → PR chỉ sửa tài liệu không build; đẩy liên tiếp lên cùng PR → hủy lần build cũ;
+# test Core của PR do workflow ci chạy trên Linux (không chạy lại ở đây); gói NuGet (DLL AutoCAD) lấy từ bộ nhớ đệm.
 
 on:
   push:
     tags: ['v*']
   pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
     inputs:
       version:
@@ -19,6 +22,11 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  # PR: lần đẩy mới hủy lần build cũ. Phát hành (tag / bấm tay): không hủy.
+  group: release-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   release:
@@ -33,6 +41,12 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-windows-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-windows-
+
       - name: Phiên bản
         id: ver
         shell: pwsh
@@ -46,6 +60,7 @@ jobs:
           "version=$v" >> $env:GITHUB_OUTPUT
 
       - name: Test Core
+        if: github.event_name != 'pull_request'
         run: dotnet test tests/TPArch.Core.Tests/TPArch.Core.Tests.csproj --nologo
 
       - name: Build + đóng gói
