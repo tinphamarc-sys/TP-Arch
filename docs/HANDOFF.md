@@ -7,6 +7,12 @@
 Sửa (spec `walls/niche.md` "lượt 7"): Core `NicheRules.FaceOffset / FinishedThickness / FinishedFaces / ShiftMouth`, gắn theo mặt hoàn thiện, xuyên theo bề dày cả vữa; hốc cũ ở mặt
 lõi → `WallNicheHost.Realigned` → `WallRenderer.RealignNiches` ghi lại polyline. Test 2658, build Walls 2021 + 2025, Project 2025. CHƯA thử trong AutoCAD: F 1966–1969.
 
+**(19/12, lượt 5 — PR #142 đã gộp): LƯU CHÉP MẪU HATCH VÀO THƯ VIỆN TP ARCH** (nhánh `claude/hatch-chep-khi-luu`, nền main 19831ce = 0.5.7; spec `settings/harvest.md`). Người dùng
+(ảnh: hút hatch YQ13_600_300, ô vẫn "chưa cài"): "những thư viện hatch chưa có sẽ được tool tự sao chép đưa vào bộ thư viện của TP Arch khi được bấm lưu để máy khác vẫn có thể sử dụng được".
+Gốc lỗi lượt 1: chỉ dựng mẫu từ hatch kiểu Custom — hatch đối tác kiểu PreDefined (mẫu chép thêm vào acadiso.pat máy họ) bị bỏ. Sửa: Cad `HatchPatternCatalog.FromHatch` (mọi
+kiểu trừ U) / `FindInDrawing` / `InUserFolder`; hút → `StandardsPick.AddPendingPattern` (ô vẽ được hình, icon Lưu sáng); `SettingsCommands.CopyHatchPatterns` lúc Lưu chép mẫu
+không phải AutoCAD gốc (Core `StockHatchPatterns`) chưa có .pat trong thư viện — nguồn: chờ → máy → bản vẽ. Test 2660, build 2021 + 2025. CHƯA thử trong AutoCAD: F 1960, 1963–1965.
+
 **(19/12, lượt 4): ICON LƯU CHỈ SÁNG KHI CÓ THAY ĐỔI THẬT** (nhánh `claude/luu-chi-khi-doi`, nền main 8f7bd3a — PR #140 đã gộp). Người dùng (ảnh icon Lưu sáng):
 "nếu chưa có sự thay đổi thì không sáng, vd: bấm vào tạo ô vật liệu, nhưng người dùng đã xóa bỏ rồi … mà nút vẫn sáng". Gốc: `SettingsViewModel.MarkDirty` đặt `IsDirty = true`
 ở MỌI lần đổi. Sửa: Core `SettingsStorage.Snapshot` (JSON) — lúc nạp ghi dấu bộ đã lưu, mỗi lần đổi so `BuildSettings()` với dấu → khác mới sáng. Test 2652, build 2021 + 2025.

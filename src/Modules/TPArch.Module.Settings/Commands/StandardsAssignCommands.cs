@@ -504,7 +504,7 @@ namespace TPArch.Module.Settings.Commands
 
         /// <summary>
         /// Hút vật liệu (người dùng chốt 19/12, spec settings/harvest.md): bấm liên tiếp các hatch, Enter = xong; mỗi lần đọc mẫu / tỉ lệ / góc / màu / layer rồi báo tab — tab thêm
-        /// ô vật liệu nếu mẫu chưa có (bản nháp, bấm Lưu). Mẫu riêng chưa cài trên máy → ghi &lt;TÊN&gt;.pat vào thư mục TP Arch › Thư viện › Hatch (dùng chung mọi bản vẽ / máy).
+        /// ô vật liệu nếu mẫu chưa có (bản nháp, bấm Lưu). Máy chưa có mẫu → dựng lại từ nét hatch, chờ Lưu chép vào thư viện TP Arch (dùng chung mọi máy).
         /// </summary>
         [CommandMethod(SettingsCommandNames.MaterialPick, CommandFlags.Modal | CommandFlags.NoUndoMarker | CommandFlags.NoHistory)]
         public void MaterialPick()
@@ -537,8 +537,10 @@ namespace TPArch.Module.Settings.Commands
                     HatchPattern? pattern = HatchPatternCatalog.Find(hatch.Pattern, doc.Database);
                     if (pattern is null && drawn != null && drawn.Families.Count > 0)
                     {
-                        hatch.SavedToLibrary = HatchPatternCatalog.SaveUserPattern(hatch.Pattern, PatWriter.Write(drawn));
-                        pattern = HatchPatternCatalog.Find(hatch.Pattern, doc.Database) ?? drawn;
+                        StandardsPick.AddPendingPattern(drawn); // chép vào thư viện TP Arch khi bấm Lưu (19/12)
+                        TPArch.UI.Hatching.HatchPreviewCache.Reset();
+                        hatch.PatternPending = true;
+                        pattern = drawn;
                     }
 
                     hatch.NativeSpacing = HatchDensity.NativeSpacing(pattern);
@@ -557,7 +559,7 @@ namespace TPArch.Module.Settings.Commands
             }
         }
 
-        /// <summary>Thông số hatch + định nghĩa mẫu dựng lại từ nét của hatch (chỉ dùng khi máy chưa có mẫu). Hatch User-defined (U, không tên mẫu) → báo, bỏ qua.</summary>
+        /// <summary>Thông số hatch + định nghĩa mẫu dựng lại từ nét của hatch (mọi kiểu trừ User-defined — 19/12: hatch đối tác kiểu PreDefined cũng dựng; chỉ dùng khi máy chưa có mẫu). Hatch User-defined (U, không tên mẫu) → báo, bỏ qua.</summary>
         private static (PickedHatch? Hatch, HatchPattern? Drawn) ReadHatch(Transaction tr, ObjectId id)
         {
             if (!(tr.GetObject(id, OpenMode.ForRead) is Hatch hatch) || string.IsNullOrWhiteSpace(hatch.PatternName))
@@ -586,21 +588,7 @@ namespace TPArch.Module.Settings.Commands
                 Layer = hatch.Layer,
             };
 
-            HatchPattern? drawn = null;
-            if (hatch.PatternType == HatchPatternType.CustomDefined && hatch.NumberOfPatternDefinitions > 0)
-            {
-                var lines = new List<HatchLineFamily>();
-                for (int i = 0; i < hatch.NumberOfPatternDefinitions; i++)
-                {
-                    PatternDefinition definition = hatch.GetPatternDefinitionAt(i);
-                    lines.Add(new HatchLineFamily(definition.Angle * 180 / System.Math.PI, definition.BaseX, definition.BaseY,
-                        definition.OffsetX, definition.OffsetY, definition.GetDashes().Cast<double>().ToArray()));
-                }
-
-                drawn = PatWriter.FromDrawnLines(picked.Pattern, lines, hatch.PatternScale, angle);
-            }
-
-            return (picked, drawn);
+            return (picked, HatchPatternCatalog.FromHatch(hatch));
         }
 
         /// <summary>

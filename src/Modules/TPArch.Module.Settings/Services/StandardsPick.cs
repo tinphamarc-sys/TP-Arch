@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using TPArch.Core.Hatching;
 using TPArch.Core.Settings;
 
 namespace TPArch.Module.Settings.Services
@@ -59,6 +61,22 @@ namespace TPArch.Module.Settings.Services
             CurrentLayerChanged?.Invoke();
         }
 
+        /// <summary>
+        /// Mẫu hatch hút được mà máy chưa có (dựng lại từ nét hatch) — chờ bấm Lưu bộ chuẩn để chép vào thư viện TP Arch (người dùng chốt 19/12: "khi được bấm lưu").
+        /// Có mẫu chờ → icon Lưu sáng; bảng chọn / ô vật liệu vẽ được hình mẫu này.
+        /// </summary>
+        private static readonly Dictionary<string, HatchPattern> PendingPatterns = new Dictionary<string, HatchPattern>(StringComparer.OrdinalIgnoreCase);
+
+        public static bool HasPendingPatterns => PendingPatterns.Count > 0;
+
+        public static IReadOnlyCollection<HatchPattern> PendingPatternList => new List<HatchPattern>(PendingPatterns.Values);
+
+        public static void AddPendingPattern(HatchPattern pattern) => PendingPatterns[pattern.Name] = pattern;
+
+        public static HatchPattern? PendingPattern(string name) => PendingPatterns.TryGetValue(name ?? string.Empty, out HatchPattern? pattern) ? pattern : null;
+
+        public static void ClearPendingPatterns() => PendingPatterns.Clear();
+
         public static void RaiseLayerPicked(PickedLayer layer) => LayerPicked?.Invoke(layer);
 
         public static void RaiseMaterialPicked(PickedHatch hatch) => MaterialPicked?.Invoke(hatch);
@@ -80,7 +98,7 @@ namespace TPArch.Module.Settings.Services
         public int Transparency { get; set; }
     }
 
-    /// <summary>Hatch vừa hút: mẫu, tỉ lệ, góc (độ), màu (256 = ByLayer), layer, khoảng nét gốc của mẫu (null = không đọc được) + đã lưu .pat vào thư mục TP Arch chưa.</summary>
+    /// <summary>Hatch vừa hút: mẫu, tỉ lệ, góc (độ), màu (256 = ByLayer), layer, khoảng nét gốc của mẫu (null = không đọc được) + mẫu chờ Lưu để chép vào thư viện TP Arch.</summary>
     public sealed class PickedHatch
     {
         public string Pattern { get; set; } = string.Empty;
@@ -95,7 +113,8 @@ namespace TPArch.Module.Settings.Services
 
         public double? NativeSpacing { get; set; }
 
-        public bool SavedToLibrary { get; set; }
+        /// <summary>Máy chưa có mẫu → đã dựng lại từ nét hatch, chờ Lưu để chép vào thư viện TP Arch.</summary>
+        public bool PatternPending { get; set; }
     }
 
     /// <summary>Biến AutoCAD đưa đối tượng mới vào một layer cố định: DIMLAYER (dim) / HPLAYER (hatch).</summary>

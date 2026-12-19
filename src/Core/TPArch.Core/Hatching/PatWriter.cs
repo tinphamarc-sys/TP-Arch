@@ -52,7 +52,7 @@ namespace TPArch.Core.Hatching
                 text.Append(string.Join(", ", numbers.Select(Number))).Append("\r\n");
             }
 
-            return text.ToString();
+            return text.Append("\r\n").ToString(); // dòng trống cuối như file tách của PatLibrary (AutoCAD cần)
         }
 
         /// <summary>Tên file của mẫu: &lt;TÊN&gt;.pat (AutoCAD tìm mẫu riêng theo tên file).</summary>

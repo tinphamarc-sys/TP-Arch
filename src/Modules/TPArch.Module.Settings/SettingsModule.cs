@@ -28,7 +28,7 @@ namespace TPArch.Module.Settings
             ProjectSettings defaults = StandardsFiles.LoadDefaults(host.PluginDirectory, host.Logger);
 
             // Ảnh xem trước hatch (tab Cài đặt, bảng chọn hatch): đọc acadiso.pat / acad.pat khi cần lần đầu.
-            HatchPreviewCache.Provider = () => HatchPatternCatalog.GetPatterns(HostApplicationServices.WorkingDatabase);
+            HatchPreviewCache.Provider = () => WithPendingPatterns(HatchPatternCatalog.GetPatterns(HostApplicationServices.WorkingDatabase));
             var service = new SettingsService(defaults, host.Logger);
             service.StartListening();
             _service = service;
@@ -59,6 +59,27 @@ namespace TPArch.Module.Settings
         }
 
         /// <summary>Vùng chọn sẵn của bản vẽ đang mở (chỉ đọc, như <c>SelectionCensus</c>); lỗi → coi như có, để lệnh tự xử lý.</summary>
+        /// <summary>Danh sách mẫu cho bảng chọn / ô vật liệu + mẫu hút được đang chờ Lưu (chưa có file .pat). Chưa đọc được file .pat (rỗng) → giữ rỗng, lần sau đọc lại.</summary>
+        private static System.Collections.Generic.IReadOnlyList<TPArch.Core.Hatching.HatchPattern> WithPendingPatterns(
+            System.Collections.Generic.IReadOnlyList<TPArch.Core.Hatching.HatchPattern> patterns)
+        {
+            if (patterns.Count == 0 || !StandardsPick.HasPendingPatterns)
+            {
+                return patterns;
+            }
+
+            var result = new System.Collections.Generic.List<TPArch.Core.Hatching.HatchPattern>(patterns);
+            foreach (TPArch.Core.Hatching.HatchPattern pending in StandardsPick.PendingPatternList)
+            {
+                if (!result.Exists(p => string.Equals(p.Name, pending.Name, System.StringComparison.OrdinalIgnoreCase)))
+                {
+                    result.Add(pending);
+                }
+            }
+
+            return result;
+        }
+
         private static bool HasPickfirst()
         {
             try

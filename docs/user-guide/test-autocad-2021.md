@@ -1185,9 +1185,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1957 | ⚙ Tiêu chuẩn: bấm icon hút cạnh LAYER, bấm liên tiếp vài nét có layer CHƯA có ô (vd. layer của file đối tác), Enter | Mỗi lần bấm thêm một ô layer đúng tên + màu + kiểu nét của layer đó, thông báo "Đã thêm layer … — bấm Lưu để giữ"; icon Lưu chuyển cam |
 | 1958 | Tiếp 1957: bấm nét có layer ĐÃ có ô (vd. A_Wall) | Thông báo "Layer A_Wall đã có", không thêm ô trùng |
 | 1959 | Bấm icon hút cạnh VẬT LIỆU, bấm hatch có mẫu chưa có vật liệu (vd. AR-PARQ1, GRAVEL), Enter | Thêm ô vật liệu tên = tên mẫu, hình hatch đúng mẫu + góc; mật độ hợp lý theo tỷ lệ đang chọn; hatch mẫu đã có → "đã có vật liệu" |
-| 1960 | Hút hatch dùng mẫu riêng của file đối tác (máy chưa có file .pat) | Thông báo có "· mẫu lưu vào thư mục TP Arch"; thư mục TP Arch › Thư viện › Hatch có file <TÊN>.pat; ô vật liệu hiện hình mẫu (không "chưa cài"); bấm ô vẽ hatch được |
+| 1960 | Hút hatch dùng mẫu riêng của file đối tác (máy chưa có file .pat, vd. YQ13_600_300) | Ô vật liệu hiện đúng hình mẫu (không "chưa cài"), icon Lưu sáng, thông báo "… bấm Lưu"; CHƯA có file trong thư mục TP Arch cho tới khi Lưu (đổi 19/12 lượt 2 — xem 1963) |
 | 1961 | Hút vài ô rồi KHÔNG bấm Lưu, đóng / mở lại AutoCAD | Ô vừa hút không còn (chưa Lưu); làm lại rồi bấm Lưu → đóng mở vẫn còn |
 | 1962 | ⚙ Tiêu chuẩn (icon Lưu mờ): bấm ＋ vật liệu rồi xóa ô vừa tạo; đổi tỷ lệ rồi chọn lại tỷ lệ cũ; hút một layer rồi xóa ô đó | Sau mỗi lần trả về như cũ, icon Lưu mờ lại (không còn sáng); đổi thật một ô → icon sáng |
+| 1963 | Tiếp 1960: bấm Lưu | Thông báo "Đã lưu bộ chuẩn … · chép 1 mẫu hatch vào thư viện TP Arch"; TP Arch › Thư viện › Hatch có YQ13_600_300.pat; bấm ô vẽ hatch được |
+| 1964 | Ô vật liệu đang "chưa cài" (đã lưu từ trước): mở bản vẽ có hatch mẫu đó, hút lại hatch | Thông báo "Mẫu … sẽ chép vào thư viện TP Arch — bấm Lưu", icon Lưu sáng; Lưu → hết "chưa cài" |
+| 1965 | Máy khác (hoặc đổi thư mục TP Arch sang bản chép) mở AutoCAD, bấm ô vật liệu YQ13_600_300 | Vẽ hatch đúng mẫu, không báo thiếu mẫu |
 | 1966 | Tường TP-Arch có trát (vd. dày 100 + vữa 15 hai mặt): đặt hốc (HT) rê dọc mặt tường | Hình tạm dính đúng nét mặt vữa (không lùi vào trong); đặt xong polyline hốc trùng nét mặt vữa, hai bên mép hốc nét tường liền |
 | 1967 | Hốc xuyên trên tường đó: gõ Sâu = 130 (bề dày tính cả vữa) | Panel ghi "hốc xuyên · tường 130"; mất nét cả hai mặt (lõi + vữa) trong khoảng hốc; Sâu 100 → hốc không xuyên, còn 30 phía sau |
 | 1968 | Bản vẽ có hốc vẽ bằng bản cũ (lệch vào trong như ảnh 19/12): bấm ⟳ (hoặc đổi một ô trên panel hốc) | Polyline hốc tự dời ra đúng mặt vữa, đáy hốc giữ chỗ cũ; hốc xuyên cũ vẫn xuyên; Ctrl+Z một lần trả lại |

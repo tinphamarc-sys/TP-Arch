@@ -5,9 +5,12 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Hatching;
 using TPArch.Core.Settings;
+using TPArch.Module.Settings.Services;
 using TPArch.Standards;
 using TPArch.UI.Feedback;
+using TPArch.UI.Hatching;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 [assembly: CommandClass(typeof(TPArch.Module.Settings.Commands.SettingsCommands))]
@@ -54,15 +57,16 @@ namespace TPArch.Module.Settings.Commands
                 string name = service.Save(settings, service.PendingSaveAs);
                 service.Pending = null;
                 service.PendingSaveAs = null;
+                string hatchNote = CopyHatchPatterns(doc, settings); // mẫu hatch chưa có → thư viện TP Arch (người dùng chốt 19/12), trước khi tab nạp lại
                 service.RaiseChanged();
                 ApplyUnits(doc, settings); // nút gạt Số lẻ bật → bản vẽ đang mở theo ngay (19/12, spec settings/drawing-units.md)
                 if (applyAfter)
                 {
-                    ApplyToDrawing(doc, service, "Đã lưu và áp bộ chuẩn \"" + name + "\"");
+                    ApplyToDrawing(doc, service, "Đã lưu và áp bộ chuẩn \"" + name + "\"" + hatchNote);
                     return;
                 }
 
-                Toasts.Success("Đã lưu bộ chuẩn \"" + name + "\"", ToastGroup);
+                Toasts.Success("Đã lưu bộ chuẩn \"" + name + "\"" + hatchNote, ToastGroup);
                 ed.WriteMessage("\nTP-Arch: đã lưu bộ chuẩn \"" + name + "\".");
             }
             catch (System.Exception ex) when (ex is System.IO.IOException || ex is System.UnauthorizedAccessException || ex is System.ArgumentException)
@@ -78,6 +82,52 @@ namespace TPArch.Module.Settings.Commands
                 SettingsRuntime.Logger?.Error("Lỗi khi lưu tiêu chuẩn.", ex);
                 ed.WriteMessage($"\nTP-Arch: lỗi khi lưu tiêu chuẩn — {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// Chép mẫu hatch vật liệu dùng mà thư viện TP Arch chưa có (không phải mẫu AutoCAD gốc) thành &lt;TÊN&gt;.pat trong TP Arch › Thư viện › Hatch — máy khác dùng
+        /// thư mục TP Arch là có mẫu (người dùng chốt 19/12, spec settings/harvest.md). Nguồn: mẫu hút đang chờ → file .pat trên máy → hatch trong bản vẽ đang mở.
+        /// Trả chữ thêm vào thông báo Lưu ("" nếu không chép gì); mẫu không tìm được nguồn → cảnh báo riêng.
+        /// </summary>
+        private static string CopyHatchPatterns(Document doc, ProjectSettings settings)
+        {
+            IReadOnlyList<string> names = StockHatchPatterns.ToCopy(settings.Materials.Select(m => m.Hatch), HatchPatternCatalog.InUserFolder);
+            var missing = new List<string>();
+            int copied = 0;
+            try
+            {
+                foreach (string name in names)
+                {
+                    HatchPattern? pattern = StandardsPick.PendingPattern(name)
+                        ?? HatchPatternCatalog.Find(name, doc.Database)
+                        ?? doc.ReadOnly(tr => HatchPatternCatalog.FindInDrawing(tr, doc.Database, name));
+                    if (pattern is null || pattern.Families.Count == 0)
+                    {
+                        missing.Add(name);
+                        continue;
+                    }
+
+                    if (HatchPatternCatalog.SaveUserPattern(name, PatWriter.Write(pattern)))
+                    {
+                        copied++;
+                    }
+                }
+            }
+            catch (System.Exception ex) when (ex is System.IO.IOException || ex is System.UnauthorizedAccessException || ex is System.ArgumentException)
+            {
+                SettingsRuntime.Logger?.Warn("Không chép được mẫu hatch vào thư mục TP Arch: " + ex.Message);
+                Toasts.Error("Không chép được mẫu hatch vào thư mục TP Arch — " + ex.Message, ToastGroup);
+                return string.Empty;
+            }
+
+            StandardsPick.ClearPendingPatterns();
+            HatchPreviewCache.Reset();
+            if (missing.Count > 0)
+            {
+                Toasts.Warning("Chưa chép được mẫu " + string.Join(", ", missing) + " — máy và bản vẽ đang mở không có hatch này");
+            }
+
+            return copied == 0 ? string.Empty : " · chép " + copied + " mẫu hatch vào thư viện TP Arch";
         }
 
         /// <summary>Bộ chuẩn › bấm một bộ chuẩn (tên chờ ở <see cref="SettingsService.PendingLoad"/>); gõ lệnh tay → hỏi tên. Chỉ đổi bộ chuẩn đang dùng, không đụng bản vẽ.</summary>
