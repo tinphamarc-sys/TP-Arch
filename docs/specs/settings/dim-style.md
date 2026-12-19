@@ -38,5 +38,7 @@ https://claude.ai/artifact/MtnchkNbumBxdMF497eV2j
 
 ## Lưu ý
 
+- Bố cục palette (19/12, người dùng: "điều chỉnh lại cho gọn gàng giống thiết kế của demo"): nhãn đủ chữ, mỗi dòng cao một ô nhập; mũi tên = 4 nút nhỏ một hàng;
+  "Vị trí chữ" một dòng riêng; Màu = "Nét ▢ · Chữ ▢"; Tạo cho = chip nhỏ "1:20 ×" + ô "1: [ ] ＋" cuối cùng hàng; ▸ Nâng cao kèm tên biến AutoCAD mờ.
 - Mũi tên đặc = DIMBLK rỗng; Gạch chéo mảnh = block `_OBLIQUE`; block mũi tên tạo bằng cách đặt tạm DIMBLK (`ArrowBlocks`) — chỉ được khi bản vẽ đang mở.
 - Dim trên layer khóa: Áp dim chọn bỏ qua + báo số; Áp chuẩn không tính lại được hình (đổi khi REGEN).

@@ -136,4 +136,6 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
   `Load(saved)` trong `SettingsViewModel.Load`, `Write(settings)` trong `BuildSettings` (Khoảng lớp đổi → `Dim.SpacingPaper`). Nhãn ô khác bộ đã lưu = cam (`Edited[<DimField>]`, style `DimLabel`).
 - Hút mẫu `TPA_DIM_SAMPLE_PICK` → `StandardsPick.DimPicked` → Core `DimStyleRules.FromDimension`; mẫu chờ ở `StandardsPick.PendingDimSamples`, Lưu ghi `TP Arch\Thư viện\Dim` (Core `DimSampleLibrary`).
 - Áp dim chọn `TPA_DIM_APPLY` (đọc `StandardsPick.PendingDimApply` = bản nháp + `DimStyleRules.Changes`) → override từng dim (`DimStyles.ApplyOverrides`) + `DimRows.Respace` → `DimApplied` → ô về như chuẩn.
+- Bố cục (19/12 lượt 2, làm gọn theo demo): style cục bộ `DimField` / `DimHint` / `DimSysvar` / `DimArrowList` (mũi tên một hàng) / `DimSwatch` / `DimChipButton` / `DimChipBox`;
+  chip "Tạo cho" và ô thêm "1: [ ] ＋" cùng MỘT ItemsControl (phần tử cuối `DimScaleChip.Adder()`, `IsAdd`) để ô thêm không xuống dòng riêng — đếm tỷ lệ bỏ phần tử này.
 - Áp chuẩn: `DrawingSettingsStore.ApplyDimStyles` tạo / GHI ĐÈ `<tên>_1.<tỷ lệ>` (`DimStyles.Write`) cho `DimStyleRules.ScalesToApply`, đặt hiện hành, tính lại dim kiểu bị ghi đè.

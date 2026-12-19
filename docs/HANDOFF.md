@@ -2,7 +2,12 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (19/12, lượt 7): MỤC KIỂU DIM TRONG ⚙ TIÊU CHUẨN** (nhánh `claude/kieu-dim`, nền main 19831ce = 0.5.7; spec `settings/dim-style.md`, demo 4 lượt đã duyệt
+**Mới nhất (19/12, lượt 8): LÀM GỌN KHỐI KIỂU DIM THEO DEMO** (nhánh `claude/kieu-dim-gon`, nền main sau PR #144). Ảnh palette thật chật / lệch so với demo → sửa XAML
+khối Kiểu dim (`SettingsView.xaml`): cột nhãn 92, ô số một dòng (style `DimField` / `DimHint`), mũi tên `DimArrowList` một hàng nút nhỏ, dòng riêng "Vị trí chữ", màu = ô nhỏ
+`DimSwatch`, Tạo cho = chip nhỏ + ô thêm cuối hàng (`DimScaleChip.IsAdd`), Nâng cao có tên biến mờ (`DimSysvar`). Test 2710, build 2021 + 2025. CHƯA thử trong AutoCAD: F 1977–1978
+(+ F 1963–1976 của các PR trước).
+
+**(19/12, lượt 7 — PR #144 đã gộp): MỤC KIỂU DIM TRONG ⚙ TIÊU CHUẨN** (nhánh `claude/kieu-dim`, nền main 19831ce = 0.5.7; spec `settings/dim-style.md`, demo 4 lượt đã duyệt
 https://claude.ai/artifact/MtnchkNbumBxdMF497eV2j). Người dùng: hút một dim làm mẫu (lưu thư mục TP Arch), Áp chuẩn tạo kiểu cho các tỷ lệ thông dụng (thêm / bớt), thay M-Dim cho
 mọi dim tool vẽ, khối riêng dưới Tỷ lệ & chữ, gióng cố định luôn bật, Áp chuẩn ghi đè kiểu trùng tên, thiết lập thường dùng + ▸ Nâng cao, "Áp dim chọn" (đổi ô → icon áp → quét dim,
 ô tự về như chuẩn). Core `DimStyleRules` / `DimRows` / `DimSampleLibrary` (+ test), Cad `DimStyles.Write / Read / ApplyOverrides`, `DrawingSettingsStore.ApplyDimStyles`, module Settings
