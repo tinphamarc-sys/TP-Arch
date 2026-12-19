@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- ⚙ Tiêu chuẩn: bấm Lưu là mẫu hatch chưa có trong thư viện TP Arch (mẫu đối tác, mẫu công ty) được chép vào TP Arch › Thư viện › Hatch — máy khác dùng thư mục TP Arch là có mẫu. Hút hatch đối tác giờ nhận cả mẫu kiểu PreDefined.
 
 ## 0.5.7 — 2026-12-19
 - ⚙ Tiêu chuẩn: icon Lưu chỉ sáng khi có thay đổi thật — thêm rồi xóa ô, hay đổi rồi chọn lại như cũ thì icon mờ lại.

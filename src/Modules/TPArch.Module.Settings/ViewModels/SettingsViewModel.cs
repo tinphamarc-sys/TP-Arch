@@ -372,7 +372,7 @@ namespace TPArch.Module.Settings.ViewModels
             get
             {
                 string[] missing = Materials.Where(m => m.HatchMissing).Select(m => m.Hatch).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                return missing.Length == 0 ? string.Empty : "Máy chưa có mẫu: " + string.Join(", ", missing) + " — bấm ô hatch › Thêm thư viện";
+                return missing.Length == 0 ? string.Empty : "Máy chưa có mẫu: " + string.Join(", ", missing) + " — hút hatch đó trên bản vẽ rồi Lưu, hoặc Thêm thư viện";
             }
         }
 
@@ -995,6 +995,14 @@ namespace TPArch.Module.Settings.ViewModels
                 Materials.Select(m => m.ToModel()));
             if (added is null)
             {
+                if (picked.PatternPending)
+                {
+                    RefreshHatchAvailability();
+                    MarkDirty();
+                    TPArch.UI.Feedback.Toasts.Success("Mẫu " + picked.Pattern + " sẽ chép vào thư viện TP Arch — bấm Lưu", "harvest");
+                    return;
+                }
+
                 TPArch.UI.Feedback.Toasts.Info("Mẫu " + picked.Pattern + " đã có vật liệu", "harvest");
                 return;
             }
@@ -1005,7 +1013,7 @@ namespace TPArch.Module.Settings.ViewModels
             RefreshHatchAvailability();
             Filter = string.Empty;
             MarkDirty();
-            TPArch.UI.Feedback.Toasts.Success("Đã thêm vật liệu " + added.Name + (picked.SavedToLibrary ? " · mẫu lưu vào thư mục TP Arch" : string.Empty) + " — bấm Lưu để giữ", "harvest");
+            TPArch.UI.Feedback.Toasts.Success("Đã thêm vật liệu " + added.Name + " — bấm Lưu để giữ" + (picked.PatternPending ? " (chép cả mẫu vào thư viện TP Arch)" : string.Empty), "harvest");
         }
 
         private void AddLayer()
@@ -1070,7 +1078,9 @@ namespace TPArch.Module.Settings.ViewModels
             }
         }
 
-        private bool HasChanges() => _savedSnapshot.Length == 0 || SettingsStorage.Snapshot(BuildSettings()) != _savedSnapshot;
+        /// <summary>Bản nháp khác bộ đã lưu, hoặc còn mẫu hatch hút được chờ chép vào thư viện TP Arch (Lưu sẽ chép — 19/12).</summary>
+        private bool HasChanges() =>
+            _savedSnapshot.Length == 0 || StandardsPick.HasPendingPatterns || SettingsStorage.Snapshot(BuildSettings()) != _savedSnapshot;
 
         private static string NewId(string prefix) => prefix + "-" + Guid.NewGuid().ToString("N").Substring(0, 8);
 
