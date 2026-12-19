@@ -7,6 +7,11 @@
 Sửa (spec `walls/niche.md` "lượt 7"): Core `NicheRules.FaceOffset / FinishedThickness / FinishedFaces / ShiftMouth`, gắn theo mặt hoàn thiện, xuyên theo bề dày cả vữa; hốc cũ ở mặt
 lõi → `WallNicheHost.Realigned` → `WallRenderer.RealignNiches` ghi lại polyline. Test 2658, build Walls 2021 + 2025, Project 2025. CHƯA thử trong AutoCAD: F 1966–1969.
 
+**(19/12, lượt 8 — PR #145 đã gộp): GIẢM PHÚT GITHUB ACTIONS** (nhánh `claude/giam-phut-actions`). Từ 14:03 mọi workflow bị từ chối: "recent account payments have failed or your spending
+limit needs to be increased" — repo riêng tư, gói Free, chưa gắn thanh toán → hết phút miễn phí của tháng. Mỗi lần đẩy lên PR tốn ≈ 2 (ci push) + 2 (ci PR) + 5 × 2 (release Windows)
+phút. Sửa: ci push chỉ cho main; PR chỉ sửa docs / *.md không chạy ci lẫn release; concurrency hủy lần chạy cũ của cùng PR; release PR bỏ Test Core (ci Linux đã chạy); cache NuGet.
+Chưa đo được (Actions đang bị chặn) — chạy lại khi có phút. PR #143, #144 đã gỡ xung đột với main, chờ phút để chạy kiểm tra.
+
 **(19/12, lượt 5 — PR #142 đã gộp): LƯU CHÉP MẪU HATCH VÀO THƯ VIỆN TP ARCH** (nhánh `claude/hatch-chep-khi-luu`, nền main 19831ce = 0.5.7; spec `settings/harvest.md`). Người dùng
 (ảnh: hút hatch YQ13_600_300, ô vẫn "chưa cài"): "những thư viện hatch chưa có sẽ được tool tự sao chép đưa vào bộ thư viện của TP Arch khi được bấm lưu để máy khác vẫn có thể sử dụng được".
 Gốc lỗi lượt 1: chỉ dựng mẫu từ hatch kiểu Custom — hatch đối tác kiểu PreDefined (mẫu chép thêm vào acadiso.pat máy họ) bị bỏ. Sửa: Cad `HatchPatternCatalog.FromHatch` (mọi
