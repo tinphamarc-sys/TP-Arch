@@ -718,40 +718,117 @@ namespace TPArch.Core.Walls
 
                         double da = (a - seg.Start).Dot(normal);
                         double db = (b - seg.Start).Dot(normal);
+                        double finished = FinishedThickness(layout);
+                        double core = Math.Abs(layout.LeftFace - layout.RightFace);
                         foreach (bool left in new[] { true, false })
                         {
-                            double offset = left ? layout.LeftFace : layout.RightFace;
-                            double error = Math.Max(Math.Abs(da - offset), Math.Abs(db - offset));
                             bool into = left ? inward.Dot(normal) < 0 : inward.Dot(normal) > 0;
-                            if (error > HostTolerance || !into || (best.HasValue && best.Value.Error <= error))
+                            if (!into)
                             {
                                 continue;
                             }
 
-                            WallNiche copy = niche.Clone();
-                            bool reversed = ta > tb;
-                            if (reversed && copy.IsFree)
+                            // Mặt hoàn thiện trước; miệng hốc nằm ở mặt LÕI của mặt có trát = hốc vẽ trước 19/12 → dời miệng ra mặt hoàn thiện (Realign).
+                            double finishOffset = FaceOffset(layout, left);
+                            double coreOffset = left ? layout.LeftFace : layout.RightFace;
+                            double coat = Math.Abs(finishOffset - coreOffset);
+                            foreach (bool legacy in coat > Tolerance.Length ? new[] { false, true } : new[] { false })
                             {
-                                double w = copy.Width;
-                                copy.Shape = copy.Shape!.Select(p => new NichePoint(w - p.X, p.Y)).Reverse().ToList();
-                            }
+                                double offset = legacy ? coreOffset : finishOffset;
+                                double error = Math.Max(Math.Abs(da - offset), Math.Abs(db - offset));
+                                if (error > HostTolerance || (best.HasValue && best.Value.Error <= error))
+                                {
+                                    continue;
+                                }
 
-                            double start = frame.SegmentStart(i);
-                            var host = new WallNicheHost
-                            {
-                                Niche = copy,
-                                From = start + Math.Max(0, Math.Min(ta, tb)),
-                                To = start + Math.Min(seg.Length, Math.Max(ta, tb)),
-                                Side = left ? OpeningSwing.Left : OpeningSwing.Right,
-                            };
-                            host.Niche.Thickness = Math.Abs(layout.LeftFace - layout.RightFace);
-                            best = (wall, host, error);
+                                WallNiche shifted = legacy ? ShiftMouth(niche, coat, core, finished) : niche;
+                                WallNiche copy = shifted.Clone();
+                                bool reversed = ta > tb;
+                                if (reversed && copy.IsFree)
+                                {
+                                    double w = copy.Width;
+                                    copy.Shape = copy.Shape!.Select(p => new NichePoint(w - p.X, p.Y)).Reverse().ToList();
+                                }
+
+                                double start = frame.SegmentStart(i);
+                                var host = new WallNicheHost
+                                {
+                                    Niche = copy,
+                                    From = start + Math.Max(0, Math.Min(ta, tb)),
+                                    To = start + Math.Min(seg.Length, Math.Max(ta, tb)),
+                                    Side = left ? OpeningSwing.Left : OpeningSwing.Right,
+                                    Realign = legacy ? coat : 0,
+                                    Realigned = legacy ? new PlacedNiche(Stamp(shifted, finished), item.Origin - (item.Inward * coat), item.Dir, item.Handle) : null,
+                                };
+                                host.Niche.Thickness = finished;
+                                best = (wall, host, error);
+                            }
                         }
                     }
                 }
             }
 
             return best;
+        }
+
+        /// <summary>
+        /// Mặt tường hốc bám (dời so với đường vẽ): MẶT HOÀN THIỆN — mặt lớp vữa nếu mặt đó có trát, không thì mặt lõi (người dùng 19/12: "hốc tường tool tạo ra lệch với tường" —
+        /// trước đây bám mặt lõi nên lùi vào đúng bề dày vữa; AGENTS mục 30: số đo tới mặt hoàn thiện).
+        /// </summary>
+        public static double FaceOffset(WallLayout layout, bool left) =>
+            layout is null ? throw new ArgumentNullException(nameof(layout)) : left ? layout.LeftFinish : layout.RightFinish;
+
+        /// <summary>Bề dày tường tính cả lớp vữa hai mặt — hốc sâu từ mặt hoàn thiện ≥ số này là hốc xuyên.</summary>
+        public static double FinishedThickness(WallLayout layout) =>
+            layout is null ? throw new ArgumentNullException(nameof(layout)) : Math.Abs(layout.LeftFinish - layout.RightFinish);
+
+        /// <summary>Hai mặt hoàn thiện của tường (toạ độ bản vẽ, đầu tường theo chỗ nối) để rê hốc bám vào + bề dày hoàn thiện. Tường lỗi / vùng tự do → null.</summary>
+        public static (List<Vector2> Left, List<Vector2> Right, double Thickness)? FinishedFaces(Wall wall)
+        {
+            if (wall is null || wall.IsFree || !(TryLayout(wall) is WallLayout layout))
+            {
+                return null;
+            }
+
+            return (layout.Polyline(layout.LeftFinish, layout.HasLeftFinish), layout.Polyline(layout.RightFinish, layout.HasRightFinish), FinishedThickness(layout));
+        }
+
+        /// <summary>
+        /// Hốc có miệng ở mặt lõi (vẽ trước 19/12) → cùng hốc với miệng dời ra mặt hoàn thiện <paramref name="coat"/> mm: đáy hốc giữ nguyên chỗ (sâu + lớp vữa); hốc xuyên lõi →
+        /// xuyên cả bề dày hoàn thiện; hốc tự do thêm hai má ngắn từ mặt hoàn thiện tới mặt lõi. Trả bản chép.
+        /// </summary>
+        public static WallNiche ShiftMouth(WallNiche niche, double coat, double coreThickness, double finishedThickness)
+        {
+            if (niche is null)
+            {
+                throw new ArgumentNullException(nameof(niche));
+            }
+
+            WallNiche copy = niche.Clone();
+            if (coat <= Tolerance.Length)
+            {
+                return copy;
+            }
+
+            if (copy.IsFree && copy.Shape != null && copy.Shape.Count >= 2)
+            {
+                var shape = new List<NichePoint> { new NichePoint(copy.Shape[0].X, 0) };
+                shape.AddRange(copy.Shape.Select(p => new NichePoint(p.X, p.Y + coat)));
+                shape.Add(new NichePoint(copy.Shape[copy.Shape.Count - 1].X, 0));
+                copy.Shape = shape;
+                copy.Depth += coat;
+                return copy;
+            }
+
+            copy.Depth = Through(niche, coreThickness) ? Math.Max(finishedThickness, niche.Depth + coat) : niche.Depth + coat;
+            return copy;
+        }
+
+        private static WallNiche Stamp(WallNiche niche, double thickness)
+        {
+            WallNiche copy = niche.Clone();
+            copy.Thickness = thickness;
+            return copy;
         }
 
         /// <summary>Đường bao hốc trên tường (toạ độ bản vẽ, vòng kín); <paramref name="outward"/> &gt; 0: kéo miệng hốc ra ngoài mặt tường chừng đó (vùng trừ hatch / vữa).</summary>
@@ -763,7 +840,7 @@ namespace TPArch.Core.Walls
             }
 
             WallNiche niche = host.Niche;
-            double thickness = Math.Abs(layout.LeftFace - layout.RightFace);
+            double thickness = FinishedThickness(layout);
             bool through = Through(niche, thickness) && !niche.IsFree;
             List<Vector2> local = through ? Rect(host.To - host.From, thickness) : Outline(niche);
             if (outward > 0)
@@ -790,7 +867,7 @@ namespace TPArch.Core.Walls
         public static List<List<Vector2>> HostCutLines(WallLayout layout, WallNicheHost host)
         {
             WallNiche niche = host.Niche;
-            double thickness = Math.Abs(layout.LeftFace - layout.RightFace);
+            double thickness = FinishedThickness(layout);
             double w = host.To - host.From;
             if (Through(niche, thickness) && !niche.IsFree)
             {
@@ -806,7 +883,7 @@ namespace TPArch.Core.Walls
 
         /// <summary>Hốc xuyên trên tường đó (khoét cả mặt kia).</summary>
         public static bool HostThrough(WallLayout layout, WallNicheHost host) =>
-            !host.Niche.IsFree && Through(host.Niche, Math.Abs(layout.LeftFace - layout.RightFace));
+            !host.Niche.IsFree && Through(host.Niche, FinishedThickness(layout));
 
         /// <summary>
         /// Hốc của tường mà đường cắt mặt cắt đi qua tại <paramref name="point"/> (điểm trên thân tường, ngay chỗ cắt): sâu tại đó, điểm trên mặt có hốc, hướng vào tường. Chỉ hốc có
@@ -842,7 +919,7 @@ namespace TPArch.Core.Walls
             }
 
             double station = frame.SegmentStart(bestSegment) + bestT;
-            double thickness = Math.Abs(layout.LeftFace - layout.RightFace);
+            double thickness = FinishedThickness(layout);
             Vector2 normal = frame.Normal(bestSegment);
             foreach (WallNicheHost host in wall.Niches)
             {
@@ -857,8 +934,7 @@ namespace TPArch.Core.Walls
                     continue;
                 }
 
-                double offset = host.Left ? layout.LeftFace : layout.RightFace;
-                Vector2 face = frame.PointAt(bestSegment, bestT, offset);
+                Vector2 face = frame.PointAt(bestSegment, bestT, FaceOffset(layout, host.Left));
                 result.Add(new NicheCutHit(host, depth, face, host.Left ? -normal : normal));
             }
 
@@ -881,7 +957,7 @@ namespace TPArch.Core.Walls
 
         private static Vector2 ToWorld(WallLayout layout, WallNicheHost host, Vector2 local)
         {
-            double offset = host.Left ? layout.LeftFace - local.Y : layout.RightFace + local.Y;
+            double offset = host.Left ? layout.LeftFinish - local.Y : layout.RightFinish + local.Y;
             return layout.PointAtStation(host.From + local.X, offset);
         }
 

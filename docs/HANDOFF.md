@@ -2,7 +2,12 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (19/12, lượt 4): ICON LƯU CHỈ SÁNG KHI CÓ THAY ĐỔI THẬT** (nhánh `claude/luu-chi-khi-doi`, nền main 8f7bd3a — PR #140 đã gộp). Người dùng (ảnh icon Lưu sáng):
+**Mới nhất (19/12, lượt 6): HỐC TƯỜNG BÁM MẶT VỮA** (nhánh `claude/hoc-lech-tuong`, nền main 19831ce = 0.5.7; PR #142 hatch chưa gộp — F 1963–1965 thuộc PR đó). Người dùng
+(ảnh hốc 600 × 2800 xuyên "tường 100", polyline hốc lệch vào trong so với nét tường): "hốc tường tool tạo ra lệch với tường". Gốc: tường TP-Arch có vữa — hốc rê / gắn theo MẶT LÕI.
+Sửa (spec `walls/niche.md` "lượt 7"): Core `NicheRules.FaceOffset / FinishedThickness / FinishedFaces / ShiftMouth`, gắn theo mặt hoàn thiện, xuyên theo bề dày cả vữa; hốc cũ ở mặt
+lõi → `WallNicheHost.Realigned` → `WallRenderer.RealignNiches` ghi lại polyline. Test 2658, build Walls 2021 + 2025, Project 2025. CHƯA thử trong AutoCAD: F 1966–1969.
+
+**(19/12, lượt 4): ICON LƯU CHỈ SÁNG KHI CÓ THAY ĐỔI THẬT** (nhánh `claude/luu-chi-khi-doi`, nền main 8f7bd3a — PR #140 đã gộp). Người dùng (ảnh icon Lưu sáng):
 "nếu chưa có sự thay đổi thì không sáng, vd: bấm vào tạo ô vật liệu, nhưng người dùng đã xóa bỏ rồi … mà nút vẫn sáng". Gốc: `SettingsViewModel.MarkDirty` đặt `IsDirty = true`
 ở MỌI lần đổi. Sửa: Core `SettingsStorage.Snapshot` (JSON) — lúc nạp ghi dấu bộ đã lưu, mỗi lần đổi so `BuildSettings()` với dấu → khác mới sáng. Test 2652, build 2021 + 2025.
 CHƯA thử trong AutoCAD: F 1962.

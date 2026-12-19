@@ -347,6 +347,117 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal(200, host.Niche.Thickness, 6);
         }
 
+        /// <summary><see cref="WallAlongX"/> có vữa 15 hai mặt: mặt lõi y = 0 / −200, mặt hoàn thiện y = 15 / −215.</summary>
+        private static Wall PlasteredWall()
+        {
+            Wall wall = WallAlongX();
+            wall.Finishes = new WallFinishes
+            {
+                Left = new WallFinish(FinishType.Inner, 15, true, 0),
+                Right = new WallFinish(FinishType.Inner, 15, true, 0),
+                Top = WallFinish.None(),
+                Bottom = WallFinish.None(),
+            };
+            return wall;
+        }
+
+        private static PlacedNiche OnFace(WallNiche niche, double from, double to, double y)
+        {
+            niche.Width = to - from;
+            return new PlacedNiche(niche, P(to, y), P(-1, 0));
+        }
+
+        [Fact]
+        public void Plastered_Wall_Hosts_Niche_On_The_Finished_Face()
+        {
+            Wall wall = PlasteredWall();
+            NicheRules.Attach(new[] { wall }, new[] { OnFace(Rect(600, 100), 1000, 1600, 15) });
+
+            WallNicheHost host = Assert.Single(wall.Niches!);
+            Assert.Equal(0, host.Realign, 6);
+            Assert.Null(host.Realigned);
+            Assert.Equal(230, host.Niche.Thickness, 6); // 200 lõi + 2 × 15 vữa
+            List<Vector2> outline = NicheRules.HostOutline(new WallLayout(wall), host);
+            Assert.Equal(15, outline[0].Y, 6); // miệng hốc trên mặt vữa — không lùi vào mặt lõi
+            Assert.Equal(15, outline[outline.Count - 1].Y, 6);
+            Assert.Equal(-85, outline.Min(p => p.Y), 6); // sâu 100 tính từ mặt hoàn thiện
+        }
+
+        [Fact]
+        public void Plastered_Wall_Through_Niche_Needs_Finished_Thickness()
+        {
+            Wall wall = PlasteredWall();
+            NicheRules.Attach(new[] { wall }, new[] { OnFace(Rect(600, 200), 1000, 1600, 15) });
+            var layout = new WallLayout(wall);
+
+            Assert.False(NicheRules.HostThrough(layout, Assert.Single(wall.Niches!)));
+
+            Wall through = PlasteredWall();
+            NicheRules.Attach(new[] { through }, new[] { OnFace(Rect(600, 230), 1000, 1600, 15) });
+            List<Vector2> outline = NicheRules.HostOutline(layout, Assert.Single(through.Niches!));
+            Assert.True(NicheRules.HostThrough(layout, through.Niches![0]));
+            Assert.Equal(15, outline.Max(p => p.Y), 6);
+            Assert.Equal(-215, outline.Min(p => p.Y), 6);
+        }
+
+        [Fact]
+        public void Niche_Drawn_On_The_Core_Face_Is_Realigned_To_The_Finished_Face()
+        {
+            Wall wall = PlasteredWall();
+            NicheRules.Attach(new[] { wall }, new[] { OnFace(Rect(600, 100), 1000, 1600, 0) });
+
+            WallNicheHost host = Assert.Single(wall.Niches!);
+            Assert.Equal(15, host.Realign, 6);
+            Assert.Equal(115, host.Niche.Depth, 6); // đáy hốc giữ chỗ cũ (y = −100)
+            List<Vector2> outline = NicheRules.HostOutline(new WallLayout(wall), host);
+            Assert.Equal(15, outline[0].Y, 6);
+            Assert.Equal(-100, outline.Min(p => p.Y), 6);
+
+            // Polyline hốc ghi lại: miệng dời ra y = 15, cùng handle, bề dày hoàn thiện.
+            PlacedNiche realigned = host.Realigned!;
+            Assert.NotNull(realigned);
+            List<Vector2> world = NicheRules.WorldOutline(realigned);
+            Assert.Equal(15, world[0].Y, 6);
+            Assert.Equal(-100, world.Min(p => p.Y), 6);
+            Assert.Equal(230, realigned.Niche.Thickness, 6);
+        }
+
+        [Fact]
+        public void Old_Through_Niche_On_Core_Stays_Through_After_Realign()
+        {
+            Wall wall = PlasteredWall();
+            NicheRules.Attach(new[] { wall }, new[] { OnFace(Rect(600, 200), 1000, 1600, 0) });
+
+            WallNicheHost host = Assert.Single(wall.Niches!);
+            Assert.Equal(230, host.Niche.Depth, 6);
+            Assert.True(NicheRules.HostThrough(new WallLayout(wall), host));
+        }
+
+        [Fact]
+        public void Shift_Mouth_Adds_Short_Sides_To_Free_Shape()
+        {
+            WallNiche free = Rect(600, 100);
+            free.Shape = new List<NichePoint> { new NichePoint(0, 0), new NichePoint(300, 80), new NichePoint(600, 0) };
+
+            WallNiche moved = NicheRules.ShiftMouth(free, 15, 200, 230);
+
+            Assert.Equal(new[] { 0.0, 15, 95, 15, 0 }, moved.Shape!.Select(p => p.Y).ToArray());
+            Assert.Equal(new[] { 0.0, 0, 300, 600, 600 }, moved.Shape!.Select(p => p.X).ToArray());
+            Assert.Equal(100, free.Shape[1].Y + 20, 6); // bản gốc không đổi
+        }
+
+        [Fact]
+        public void Finished_Faces_Follow_The_Plaster()
+        {
+            var faces = NicheRules.FinishedFaces(PlasteredWall());
+
+            Assert.NotNull(faces);
+            Assert.All(faces!.Value.Left, p => Assert.Equal(15, p.Y, 6));
+            Assert.All(faces.Value.Right, p => Assert.Equal(-215, p.Y, 6));
+            Assert.Equal(230, faces.Value.Thickness, 6);
+            Assert.Null(NicheRules.FinishedFaces(null!));
+        }
+
         [Fact]
         public void Attach_Skips_Niche_Facing_Out_Of_The_Wall_Or_Far_Away()
         {

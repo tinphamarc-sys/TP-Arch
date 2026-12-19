@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Hốc tường trên tường có trát giờ bám đúng mặt vữa (trước bị lùi vào trong bằng bề dày vữa); hốc đã vẽ tự dời ra đúng chỗ khi bấm ⟳. Hốc xuyên tính bề dày cả lớp vữa.
 
 ## 0.5.7 — 2026-12-19
 - ⚙ Tiêu chuẩn: icon Lưu chỉ sáng khi có thay đổi thật — thêm rồi xóa ô, hay đổi rồi chọn lại như cũ thì icon mờ lại.

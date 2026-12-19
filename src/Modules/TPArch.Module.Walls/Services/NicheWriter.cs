@@ -124,6 +124,30 @@ namespace TPArch.Module.Walls.Services
         }
 
         /// <summary>
+        /// Hốc vẽ trước 19/12 có miệng ở mặt LÕI tường có trát (lệch vào trong đúng bề dày vữa) → ghi lại polyline (cùng handle, layer, màu) + dữ liệu theo <paramref name="placed"/>
+        /// (miệng trên mặt hoàn thiện — Core <see cref="NicheRules.ShiftMouth"/>). Gọi trong lệnh (bộ vẽ tường). Không mở được → bỏ qua.
+        /// </summary>
+        internal static void Realign(Transaction tr, Database db, PlacedNiche placed)
+        {
+            if (placed.Handle == 0 || !db.TryGetObjectId(new Handle(placed.Handle), out ObjectId id) || id.IsErased
+                || !(tr.GetObject(id, OpenMode.ForWrite, false, true) is Polyline polyline))
+            {
+                return;
+            }
+
+            List<Vector2> outline = NicheRules.WorldOutline(placed);
+            SetVertices(polyline, outline.Select(p => (p, 0.0)).ToList());
+            polyline.Closed = true;
+            EnvelopeStore.Write(tr, polyline, NicheStorage.Serializer.Wrap(placed.Niche));
+            if (NicheEntities.ReadMark(polyline) is NicheMark mark && mark.Self == polyline.Handle.Value)
+            {
+                mark.Loop.Clear();
+                mark.Loop.AddRange(outline); // hình khớp dấu → bộ theo dõi không coi là người dùng sửa
+                NicheEntities.WriteMark(tr, polyline, mark);
+            }
+        }
+
+        /// <summary>
         /// Polyline hốc bị xóa (ERASE / Ctrl+X) → trả nét / hatch tường CAD như cũ, xóa nét cắt / vùng che, tường TP-Arch lấp lại hốc. Đọc dấu XData của polyline đã xóa.
         /// </summary>
         public static void Erased(Transaction tr, Database db, DBObject erased, ICollection<string> warnings)

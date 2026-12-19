@@ -399,6 +399,7 @@ namespace TPArch.Module.Walls.Services
             {
                 wall.Niches = null;
                 NicheRules.Attach(new[] { wall }, niches);
+                RealignNiches(wall, niches);
             }
 
             try
@@ -410,6 +411,37 @@ namespace TPArch.Module.Walls.Services
             finally
             {
                 wall.Niches = saved;
+            }
+        }
+
+        /// <summary>
+        /// Hốc vẽ trước 19/12 bám mặt lõi tường có trát (người dùng: "hốc tường tool tạo ra lệch với tường") → ghi lại polyline hốc ra mặt hoàn thiện, một lần (thay trong danh sách
+        /// đã đọc để các lần tính sau dùng hình mới).
+        /// </summary>
+        private void RealignNiches(Wall wall, List<PlacedNiche> niches)
+        {
+            foreach (WallNicheHost host in wall.Niches ?? new List<WallNicheHost>())
+            {
+                if (!(host.Realigned is PlacedNiche realigned))
+                {
+                    continue;
+                }
+
+                int index = niches.FindIndex(n => n.Handle == realigned.Handle);
+                if (index < 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    NicheWriter.Realign(_tr, _db, realigned);
+                    niches[index] = realigned;
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception ex)
+                {
+                    Warnings.Add("Không dời được hốc ra mặt vữa: " + ex.Message);
+                }
             }
         }
 
