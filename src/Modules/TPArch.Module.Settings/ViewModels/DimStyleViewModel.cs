@@ -272,7 +272,7 @@ namespace TPArch.Module.Settings.ViewModels
             set => SetProperty(ref _newScale, value ?? string.Empty);
         }
 
-        public string ScalesSummary => Scales.Count + " tỷ lệ";
+        public string ScalesSummary => Scales.Count(s => !s.IsAdd) + " tỷ lệ";
 
         /// <summary>Nạp bộ đã lưu: <paramref name="saved"/> = kiểu dim của bộ chuẩn đang dùng (bỏ mẫu hút chưa lưu).</summary>
         public void Load(DimStyleSpec saved)
@@ -438,6 +438,9 @@ namespace TPArch.Module.Settings.ViewModels
                 Scales.Add(new DimScaleChip(scale, DimStyleRules.ScaleLabel(scale), RemoveScaleCommand));
             }
 
+            // Ô "1 : [  ] ＋" đứng cuối hàng chip (cùng WrapPanel, không xuống dòng riêng — 19/12 làm gọn theo demo)
+            Scales.Add(DimScaleChip.Adder());
+
             OnPropertyChanged(nameof(ScalesSummary));
         }
 
@@ -565,6 +568,11 @@ namespace TPArch.Module.Settings.ViewModels
         public string Label { get; }
 
         public ICommand RemoveCommand { get; }
+
+        /// <summary>Phần tử cuối danh sách = ô thêm tỷ lệ (XAML đổi mẫu theo cờ này).</summary>
+        public bool IsAdd { get; private set; }
+
+        public static DimScaleChip Adder() => new DimScaleChip(0, string.Empty, null) { IsAdd = true };
     }
 
     /// <summary>Vị trí chữ dim: trên đường (DIMTAD 1) / giữa đường (0).</summary>
