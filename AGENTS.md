@@ -40,6 +40,8 @@ GIỐNG nhánh cũ đã được người dùng duyệt (so ảnh / dữ liệu 
    lấy nhánh → build → cài vào AutoCAD), link PR + checklist thử trong AutoCAD. Người dùng hiện vibe code trên web
    (claude.ai), không có AI trên PC — mọi thay đổi phải nằm trên GitHub.
    Kiểm tra `release` của PR build đủ 3 bản AutoCAD và tạo gói thử (Artifacts) — xanh mới được merge.
+   Tiết kiệm phút GitHub Actions (19/12 — repo riêng tư từng hết phút miễn phí): PR chỉ sửa `docs/` / `*.md` KHÔNG chạy kiểm tra (không có dấu nào là bình thường);
+   gộp nhiều sửa vào một lần đẩy, tránh đẩy lặt vặt lên PR (mỗi lần đẩy ≈ 10 phút máy Windows, tính gấp đôi).
 5. Không tự phát hành: người dùng tự bấm Actions → release → Run workflow (`docs/HUONG-DAN-QUY-TRINH.md`). Phát hành → tool trên máy người dùng tự báo bản mới
    (ADR-0014, cần secret `RELEASES_TOKEN` — `docs/user-guide/cap-nhat-tu-dong.md`).
 

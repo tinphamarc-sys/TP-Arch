@@ -3,9 +3,18 @@ name: ci
 # CI không có AutoCAD → chỉ build + test Core (phần quan trọng nhất về logic).
 # Phần chạy trong AutoCAD được build và test tay trên máy dev (docs/getting-started.md).
 
+# Tiết kiệm phút GitHub Actions (người dùng 19/12 — repo riêng tư hết phút miễn phí): đẩy lên nhánh có PR đã chạy theo pull_request → push chỉ cho main;
+# PR chỉ sửa tài liệu không chạy; đẩy liên tiếp lên cùng PR → hủy lần chạy cũ.
 on:
   push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   core-tests:
@@ -15,5 +24,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-linux-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-linux-
       - name: Test Core
         run: dotnet test tests/TPArch.Core.Tests/TPArch.Core.Tests.csproj --nologo
