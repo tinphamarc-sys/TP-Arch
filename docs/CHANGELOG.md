@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Hốc tường trên tường có trát giờ bám đúng mặt vữa (trước bị lùi vào trong bằng bề dày vữa); hốc đã vẽ tự dời ra đúng chỗ khi bấm ⟳. Hốc xuyên tính bề dày cả lớp vữa.
 - ⚙ Tiêu chuẩn: bấm Lưu là mẫu hatch chưa có trong thư viện TP Arch (mẫu đối tác, mẫu công ty) được chép vào TP Arch › Thư viện › Hatch — máy khác dùng thư mục TP Arch là có mẫu. Hút hatch đối tác giờ nhận cả mẫu kiểu PreDefined.
 
 ## 0.5.7 — 2026-12-19

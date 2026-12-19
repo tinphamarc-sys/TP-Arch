@@ -1082,7 +1082,7 @@ namespace TPArch.Core.Project
                 }
 
                 double mid = (host.From + host.To) / 2;
-                double face = host.Left ? layout.LeftFace : layout.RightFace;
+                double face = NicheRules.FaceOffset(layout, host.Left);
                 Vector2 front = layout.PointAtStation(mid, face + (host.Left ? 50 : -50));
                 Vector2 center = layout.PointAtStation(mid, layout.Center);
                 if (edges.Min(e => e.DistanceTo(center)) > (wall.Thickness / 2) + 30 || !PolygonClip.Contains(room.Points, front))

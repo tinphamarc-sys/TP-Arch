@@ -1191,6 +1191,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1963 | Tiếp 1960: bấm Lưu | Thông báo "Đã lưu bộ chuẩn … · chép 1 mẫu hatch vào thư viện TP Arch"; TP Arch › Thư viện › Hatch có YQ13_600_300.pat; bấm ô vẽ hatch được |
 | 1964 | Ô vật liệu đang "chưa cài" (đã lưu từ trước): mở bản vẽ có hatch mẫu đó, hút lại hatch | Thông báo "Mẫu … sẽ chép vào thư viện TP Arch — bấm Lưu", icon Lưu sáng; Lưu → hết "chưa cài" |
 | 1965 | Máy khác (hoặc đổi thư mục TP Arch sang bản chép) mở AutoCAD, bấm ô vật liệu YQ13_600_300 | Vẽ hatch đúng mẫu, không báo thiếu mẫu |
+| 1966 | Tường TP-Arch có trát (vd. dày 100 + vữa 15 hai mặt): đặt hốc (HT) rê dọc mặt tường | Hình tạm dính đúng nét mặt vữa (không lùi vào trong); đặt xong polyline hốc trùng nét mặt vữa, hai bên mép hốc nét tường liền |
+| 1967 | Hốc xuyên trên tường đó: gõ Sâu = 130 (bề dày tính cả vữa) | Panel ghi "hốc xuyên · tường 130"; mất nét cả hai mặt (lõi + vữa) trong khoảng hốc; Sâu 100 → hốc không xuyên, còn 30 phía sau |
+| 1968 | Bản vẽ có hốc vẽ bằng bản cũ (lệch vào trong như ảnh 19/12): bấm ⟳ (hoặc đổi một ô trên panel hốc) | Polyline hốc tự dời ra đúng mặt vữa, đáy hốc giữ chỗ cũ; hốc xuyên cũ vẫn xuyên; Ctrl+Z một lần trả lại |
+| 1969 | Tiếp 1966: mặt cắt triển khai phòng / mặt cắt công trình qua hốc | Tường cắt lõm từ mặt vữa, đúng sâu; không còn dải vữa thừa ở miệng hốc |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

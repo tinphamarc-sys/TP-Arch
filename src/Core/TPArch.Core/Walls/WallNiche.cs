@@ -143,6 +143,15 @@ namespace TPArch.Core.Walls
         public string Side { get; set; } = OpeningSwing.Left;
 
         public bool Left => !string.Equals(Side, OpeningSwing.Right, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// &gt; 0: polyline hốc trên bản vẽ có miệng ở mặt LÕI (vẽ trước 19/12) — hình trong <see cref="Niche"/> đã dời ra mặt hoàn thiện chừng này mm; bộ vẽ tường ghi lại polyline cho
+        /// khớp (<see cref="NicheRules.ShiftMouth"/>). Chỉ trong bộ nhớ (không ghi JSON).
+        /// </summary>
+        public double Realign { get; set; }
+
+        /// <summary>Khi <see cref="Realign"/> &gt; 0: hốc đặt lại theo khung của polyline (miệng trên mặt hoàn thiện, cùng handle) — bộ vẽ tường ghi polyline theo đây.</summary>
+        public PlacedNiche? Realigned { get; set; }
     }
 
     /// <summary>Cách tool khoét tường cho một hốc (<see cref="WallNiche.Host"/>).</summary>

@@ -44,9 +44,15 @@ namespace TPArch.Module.Walls.Services
             var result = new List<NicheFace>();
             foreach (WallCandidate wall in WallCandidate.Collect(tr, db, warnings))
             {
-                foreach (IReadOnlyList<Vector2> edge in new[] { wall.LeftEdge, wall.RightEdge })
+                // Mặt HOÀN THIỆN (mặt vữa nếu có trát) + bề dày tính cả vữa — 19/12: bám mặt lõi làm hốc lùi vào đúng bề dày vữa ("hốc tường tool tạo ra lệch với tường").
+                if (!(NicheRules.FinishedFaces(wall.Wall) is (List<Vector2> left, List<Vector2> right, double thickness)))
                 {
-                    result.AddRange(Polyline2.Segments(edge.ToList(), wall.Wall.Closed).Where(s => !s.IsDegenerate).Select(s => new NicheFace(s, wall.Wall.Thickness)));
+                    continue;
+                }
+
+                foreach (List<Vector2> edge in new[] { left, right })
+                {
+                    result.AddRange(Polyline2.Segments(edge, wall.Wall.Closed).Where(s => !s.IsDegenerate).Select(s => new NicheFace(s, thickness)));
                 }
             }
 

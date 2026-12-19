@@ -49,6 +49,15 @@ Người dùng: "mắt cắt qua hốc phải có polyline kín nét thấy củ
 đỉnh, phần lõm = **MỘT polyline kín nét thấy** (mặt bên của hốc nhìn thấy, layer nét thấy), lanh tô trên đỉnh hốc (tắt được), đà dưới bậu (bật được); mặt vữa của mặt tường có
 hốc hở đúng khoảng hốc.
 
+## Hốc bám MẶT HOÀN THIỆN (19/12, lượt 7 — THAY các chỗ nói "mặt tường" của tường TP-Arch có trát)
+
+Người dùng (ảnh hốc 600 × 2800 xuyên, "tường 100": polyline hốc lệch vào trong so với nét tường): "hốc tường tool tạo ra lệch với tường". Gốc: với tường TP-Arch có lớp vữa,
+hốc bám MẶT LÕI (rê theo `shape.LeftEdge / RightEdge`, gắn theo `layout.LeftFace / RightFace`) → miệng hốc lùi vào đúng bề dày vữa so với nét mặt vữa.
+- Hốc bám **mặt hoàn thiện** (mặt vữa nếu mặt đó có trát — như dim, AGENTS mục 30): rê theo `NicheRules.FinishedFaces`, gắn theo `NicheRules.FaceOffset`; **Sâu** tính từ mặt
+  hoàn thiện; **xuyên** khi sâu ≥ bề dày tính cả vữa hai mặt (`FinishedThickness` — panel hiện "tường 130" cho tường 100 + vữa 15 hai mặt). Lòng hốc không có lớp vữa riêng.
+- Hốc đã vẽ (miệng ở mặt lõi): khi tường vẽ lại (⟳, sửa hốc / tường) tool tự dời polyline hốc ra mặt hoàn thiện, đáy hốc giữ chỗ cũ (sâu + vữa); hốc xuyên lõi → xuyên cả vữa
+  (`NicheRules.ShiftMouth`, `WallNicheHost.Realigned`, module Tường `WallRenderer.RealignNiches` → `NicheWriter.Realign`).
+
 ## Bản đã code — lượt 6: hốc là POLYLINE THƯỜNG (18/12 — THAY mục "Bản đã code lượt 3" và các mục bên dưới khi mâu thuẫn; ADR-0032)
 
 Người dùng thử bản block (2 ảnh, hốc lòi ra ~20 mm ngoài mặt tường): "kiểm tra lại kết quả, sau đó làm hết các lượt sau trong 1 lần, hốc tường tool vẽ ra là nét polyline
