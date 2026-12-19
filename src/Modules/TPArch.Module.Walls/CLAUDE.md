@@ -315,3 +315,9 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   lại lúc vẽ cho đúng tập cửa được nhận), nhóm Core `XrefDoorGroups`, duyệt `ReviewDoorGroups` (GetPoint: bấm cửa / bấm chỗ trống rồi quét) + mini panel `Services/DoorGroupPanelHost`
   (sống trong một lần chạy lệnh; hàm đổi nhóm chạy từ sự kiện WPF lúc lệnh đứng ở lời nhắc → CHỈ đổi dữ liệu + hình tạm, bọc try / catch; nút Nhận gửi từ khóa `_Accept` qua
   `KeyHook.SendKeyword`). Kiểu cửa của nhóm: `XrefDoorGroups.Resolve` (không gọi `XrefDoors.TypeFor` ở bước này nữa).
+
+## Hốc bám mặt hoàn thiện (19/12, spec `docs/specs/walls/niche.md` "lượt 7")
+
+- Tường TP-Arch có trát: hốc rê theo Core `NicheRules.FinishedFaces` (`NicheJig.Collect`), gắn theo `FaceOffset` (mặt vữa), xuyên theo `FinishedThickness`. Hốc cũ miệng ở mặt lõi →
+  `WallNicheHost.Realigned` → `WallRenderer.RealignNiches` → `NicheWriter.Realign` (ghi lại polyline + dữ liệu + dấu, một lần; thay trong danh sách đã đọc).
+

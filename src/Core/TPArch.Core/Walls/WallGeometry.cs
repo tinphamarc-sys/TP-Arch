@@ -183,10 +183,9 @@ namespace TPArch.Core.Walls
                 return;
             }
 
-            double coat = Math.Max(Math.Abs(layout.LeftFinish - layout.LeftFace), Math.Abs(layout.RightFinish - layout.RightFace));
             foreach (WallNicheHost host in wall.Niches.Where(h => h.To - h.From > Tolerance.Length))
             {
-                List<Vector2> cutter = NicheRules.HostOutline(layout, host, coat + 1);
+                List<Vector2> cutter = NicheRules.HostOutline(layout, host, 1); // miệng hốc ở mặt hoàn thiện (19/12) — kéo ra 1 mm cho chắc trừ hết vỏ trát
                 Subtract(shape.HatchRegions, cutter);
                 Subtract(shape.LeftFinishShell, cutter);
                 Subtract(shape.RightFinishShell, cutter);
