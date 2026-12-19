@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- ⚙ Tiêu chuẩn: icon Lưu chỉ sáng khi có thay đổi thật — thêm rồi xóa ô, hay đổi rồi chọn lại như cũ thì icon mờ lại.
 - ⚙ Tiêu chuẩn: icon hút cạnh LAYER / VẬT LIỆU giờ THÊM nhanh ô mới — bấm liên tiếp nét / hatch trên bản vẽ (Enter = xong), ô lấy đúng màu, kiểu nét, mẫu hatch; bấm Lưu để giữ. Mẫu hatch riêng chưa có trên máy được lưu vào thư mục TP Arch › Thư viện › Hatch.
 - ⚙ Tiêu chuẩn › Tỷ lệ & chữ: dòng **Số lẻ** (= UNITS › Precision) có nút gạt — bật thì bản vẽ mở / tạo mới và khi Lưu tự theo số lẻ của tool; tắt thì bản vẽ giữ số riêng, tool vẫn nhớ số đã chọn.
 
