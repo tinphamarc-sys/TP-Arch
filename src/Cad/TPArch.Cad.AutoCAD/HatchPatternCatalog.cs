@@ -172,7 +172,7 @@ namespace TPArch.Cad.AutoCAD
         }
 
         /// <summary>
-        /// Lưu MỘT mẫu (nội dung .pat) vào <see cref="UserFolder"/> là &lt;TÊN&gt;.pat — hút hatch có mẫu riêng chưa cài (19/12, spec settings/harvest.md). Đã có file → giữ nguyên, trả false.
+        /// Lưu MỘT mẫu (nội dung .pat) vào <see cref="UserFolder"/> là &lt;TÊN&gt;.pat — Lưu bộ chuẩn chép mẫu chưa có trong thư viện (19/12, spec settings/harvest.md). Đã có file → giữ nguyên, trả false.
         /// Ghi xong: thêm thư mục vào Support, đọc lại danh sách mẫu. Lỗi đĩa ném ra (lệnh báo).
         /// </summary>
         public static bool SaveUserPattern(string name, string content)
@@ -188,6 +188,62 @@ namespace TPArch.Cad.AutoCAD
             EnsureSupportPath(UserFolder);
             Reset();
             return true;
+        }
+
+        /// <summary>Thư viện TP Arch đã có file &lt;TÊN&gt;.pat của mẫu này.</summary>
+        public static bool InUserFolder(string name) =>
+            !string.IsNullOrWhiteSpace(name) && File.Exists(Path.Combine(UserFolder, PatWriter.FileName(name)));
+
+        /// <summary>
+        /// Dựng lại định nghĩa mẫu từ nét của một hatch (mọi kiểu trừ User-defined; bỏ tỉ lệ / góc của hatch) — dùng khi máy không có file .pat của mẫu
+        /// (hatch đối tác, mẫu công ty chép thêm vào acadiso.pat máy khác). Không có nét (SOLID…) → null.
+        /// </summary>
+        public static HatchPattern? FromHatch(Hatch hatch)
+        {
+            if (hatch is null || hatch.PatternType == HatchPatternType.UserDefined || string.IsNullOrWhiteSpace(hatch.PatternName)
+                || hatch.NumberOfPatternDefinitions == 0)
+            {
+                return null;
+            }
+
+            var lines = new List<HatchLineFamily>();
+            for (int i = 0; i < hatch.NumberOfPatternDefinitions; i++)
+            {
+                PatternDefinition definition = hatch.GetPatternDefinitionAt(i);
+                lines.Add(new HatchLineFamily(definition.Angle * 180 / Math.PI, definition.BaseX, definition.BaseY,
+                    definition.OffsetX, definition.OffsetY, definition.GetDashes().Cast<double>().ToArray()));
+            }
+
+            return PatWriter.FromDrawnLines(hatch.PatternName.Trim().ToUpperInvariant(), lines, hatch.PatternScale, hatch.PatternAngle * 180 / Math.PI);
+        }
+
+        /// <summary>Hatch đầu tiên trong bản vẽ (model, layout, định nghĩa block — không vào xref) dùng mẫu <paramref name="name"/> → định nghĩa mẫu dựng lại; không có → null.</summary>
+        public static HatchPattern? FindInDrawing(Transaction tr, Database db, string name)
+        {
+            Autodesk.AutoCAD.Runtime.RXClass hatchClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Hatch));
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            foreach (ObjectId recordId in table)
+            {
+                if (!(tr.GetObject(recordId, OpenMode.ForRead) is BlockTableRecord record) || record.IsFromExternalReference || record.IsDependent)
+                {
+                    continue;
+                }
+
+                foreach (ObjectId id in record)
+                {
+                    if (id.ObjectClass.IsDerivedFrom(hatchClass) && tr.GetObject(id, OpenMode.ForRead) is Hatch hatch
+                        && string.Equals(hatch.PatternName?.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase))
+                    {
+                        HatchPattern? pattern = FromHatch(hatch);
+                        if (pattern != null)
+                        {
+                            return pattern;
+                        }
+                    }
+                }
+            }
+
+            return null;
         }
 
         /// <summary>

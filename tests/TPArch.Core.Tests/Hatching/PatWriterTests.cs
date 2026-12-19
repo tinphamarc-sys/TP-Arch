@@ -48,6 +48,7 @@ namespace TPArch.Core.Tests.Hatching
             HatchPattern parsed = Assert.Single(PatFileParser.Parse(text));
 
             Assert.StartsWith("*PARQ-X, Sàn gỗ\r\n", text);
+            Assert.EndsWith("\r\n\r\n", text);
             Assert.Equal("PARQ-X", parsed.Name);
             Assert.Equal(2, parsed.Families.Count);
             Assert.Equal(30, parsed.Families[1].DeltaY, 6);
