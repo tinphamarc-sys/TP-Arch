@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+
+## 0.5.6 — 2026-12-19
 - Palette TP-Arch giữ đúng bề rộng bạn đã kéo khi vào / ra Block Editor (BEDIT) hoặc sửa xref (REFEDIT) — không còn bị nới to; cỡ AutoCAD tự đổi không còn bị nhớ nhầm.
 
 ## 0.5.5 — 2026-12-19
