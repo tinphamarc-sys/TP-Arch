@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- ⚙ Tiêu chuẩn › Tỷ lệ & chữ: dòng **Số lẻ** (= UNITS › Precision) có nút gạt — bật thì bản vẽ mở / tạo mới và khi Lưu tự theo số lẻ của tool; tắt thì bản vẽ giữ số riêng, tool vẫn nhớ số đã chọn.
 
 ## 0.5.6 — 2026-12-19
 - Palette TP-Arch giữ đúng bề rộng bạn đã kéo khi vào / ra Block Editor (BEDIT) hoặc sửa xref (REFEDIT) — không còn bị nới to; cỡ AutoCAD tự đổi không còn bị nhớ nhầm.

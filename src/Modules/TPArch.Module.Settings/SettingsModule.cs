@@ -35,6 +35,7 @@ namespace TPArch.Module.Settings
 
             StandardsPick.HasSelection = HasPickfirst;
             TrackCurrentLayer(true);
+            Services.UnitsFollower.Start(); // số lẻ đơn vị theo tool khi mở bản vẽ (19/12)
             SettingsRuntime.Service = service;
             SettingsRuntime.Logger = host.Logger;
             host.RegisterService<ISettingsService>(service);
@@ -119,6 +120,7 @@ namespace TPArch.Module.Settings
         public void Terminate()
         {
             TrackCurrentLayer(false);
+            Services.UnitsFollower.Stop();
             _service?.Dispose();
         }
     }

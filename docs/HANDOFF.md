@@ -2,7 +2,12 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (19/12): PALETTE GIỮ CỠ KHI VÀO / RA BEDIT, REFEDIT** (nhánh `claude/giu-co-palette`, nền main d8f3a50 = 0.5.5). Người dùng (3 ảnh: palette dock phải đã kéo hẹp → vào
+**Mới nhất (19/12, lượt 2): SỐ LẺ ĐƠN VỊ TRONG ⚙ TIÊU CHUẨN** (nhánh `claude/do-chinh-xac-don-vi`, nền main 4311623 = 0.5.6; spec `settings/drawing-units.md`, demo đã duyệt
+https://claude.ai/artifact/RqXw6duhw3nxqkhKwSxvk2). Người dùng: dòng thiết lập UNITS › Precision dưới Tỷ lệ & chữ, nút gạt bật = theo tool, tắt = không theo, nhớ lần lưu trước.
+Hỏi "khi nào đặt" → người dùng chỉ "duyệt" demo → làm theo đề xuất (mở / tạo bản vẽ + Lưu / Áp chuẩn; mặc định TẮT). Core `UnitsSettings` / `UnitRules` (+7 test), `ProjectSettings.Units`,
+module Settings `UnitsFollower` + `ApplyUnits`, style `Tpa.Switch`. Test 2639, build 2021 + 2025. CHƯA thử trong AutoCAD: F 1952–1956 (rủi ro: khóa + ghi `Database.Luprec` lúc rảnh sau mở file).
+
+**(19/12): PALETTE GIỮ CỠ KHI VÀO / RA BEDIT, REFEDIT** (nhánh `claude/giu-co-palette`, nền main d8f3a50 = 0.5.5). Người dùng (3 ảnh: palette dock phải đã kéo hẹp → vào
 vùng làm việc block / xref thì bị đẩy xuống dưới bảng Block Authoring + nới rộng → thoát ra vẫn to): "tool luôn giữ đúng kích thước và vị trí mà người dùng đã chỉnh trước đó".
 Gốc lỗi: `PaletteHost.OnSizeChanged` coi MỌI đổi cỡ là người dùng kéo → AutoCAD nới cột dock lúc BEDIT thì bề rộng to bị GHI vào ui.json, thoát ra không có gì đặt lại.
 Sửa: Core `PaletteResizeGuard` (giữ chuột = người dùng; không giữ chuột mà có lệnh / ≤ 2,5 s sau đổi BLOCKEDITOR · REFEDITNAME · WSCURRENT = AutoCAD → không ghi); Host nghe

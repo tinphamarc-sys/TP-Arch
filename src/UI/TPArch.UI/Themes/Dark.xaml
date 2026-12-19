@@ -727,6 +727,38 @@
 
   <Style x:Key="Tpa.CheckBox.Base" TargetType="CheckBox" BasedOn="{StaticResource Tpa.CheckBox}" />
 
+  <!-- Nút gạt bật / tắt (19/12 — dòng Số lẻ ở ⚙ Tiêu chuẩn): rãnh 30 × 16 bo tròn, bật = rãnh cam + núm trắng bên phải. Dùng cho CheckBox: <CheckBox Style="{StaticResource Tpa.Switch}" IsChecked="{Binding …}" />. -->
+  <Style x:Key="Tpa.Switch" TargetType="CheckBox">
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Tpa.FocusVisual}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="CheckBox">
+          <Border x:Name="Track" Width="30" Height="16" CornerRadius="8" BorderThickness="1" Background="{DynamicResource Tpa.SurfaceAlt}"
+                  BorderBrush="{DynamicResource Tpa.Border}" SnapsToDevicePixels="True">
+            <Ellipse x:Name="Knob" Width="10" Height="10" Margin="2,0" HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{DynamicResource Tpa.TextMuted}" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Track" Property="Background" Value="{DynamicResource Tpa.Accent}" />
+              <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+              <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+              <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource Tpa.OnAccent}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.45" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style TargetType="CheckBox" BasedOn="{StaticResource Tpa.CheckBox}">
     <Setter Property="Margin" Value="0" />
   </Style>

@@ -54,6 +54,8 @@ namespace TPArch.Module.Settings.ViewModels
         private string _hatchLayerId = LayerIds.WallHatch;
         private bool _rebuildingTiles;
         private double _dimTextHeight;
+        private bool _unitsFollow;
+        private int _unitsPrecision;
         private bool _customScale;
         private string _filter = string.Empty;
 
@@ -204,6 +206,46 @@ namespace TPArch.Module.Settings.ViewModels
         public string TitleHeightText => "→ " + FormatNumber(TitleTextHeight * _drawingScale) + " trên bản vẽ";
 
         public string DimHeightText => "→ " + FormatNumber(_dimTextHeight * _drawingScale) + " trên bản vẽ";
+
+        /// <summary>Số lẻ đơn vị dài chọn được (như ô Precision của bảng UNITS): 0, 0.0 … 0.0000.</summary>
+        public IReadOnlyList<UnitPrecisionChoice> PrecisionChoices { get; } =
+            Enumerable.Range(0, 5).Select(n => new UnitPrecisionChoice(n, UnitRules.Label(n))).ToList();
+
+        /// <summary>Nút gạt "theo tool" (19/12, spec settings/drawing-units.md): bật = bản vẽ theo số lẻ dưới; tắt = bản vẽ giữ số riêng, tool vẫn nhớ số đã chọn.</summary>
+        public bool UnitsFollow
+        {
+            get => _unitsFollow;
+            set
+            {
+                if (Change(ref _unitsFollow, value))
+                {
+                    OnPropertyChanged(nameof(UnitsSample));
+                    OnPropertyChanged(nameof(UnitsTip));
+                }
+            }
+        }
+
+        /// <summary>Số lẻ đơn vị dài (LUPREC).</summary>
+        public int UnitsPrecision
+        {
+            get => _unitsPrecision;
+            set
+            {
+                if (Change(ref _unitsPrecision, UnitRules.Normalize(value)))
+                {
+                    OnPropertyChanged(nameof(UnitsSample));
+                    OnPropertyChanged(nameof(UnitsTip));
+                }
+            }
+        }
+
+        /// <summary>Chữ mờ cạnh ô: số mẫu theo số lẻ; tắt → "Không theo tool".</summary>
+        public string UnitsSample => _unitsFollow ? "VD " + UnitRules.Format(1250, _unitsPrecision) : "Không theo tool";
+
+        /// <summary>Chú thích rê chuột dòng Số lẻ.</summary>
+        public string UnitsTip => _unitsFollow
+            ? "Bản vẽ mở / tạo mới tự theo số lẻ " + UnitRules.Label(_unitsPrecision) + " (UNITS › Precision)"
+            : "Bản vẽ giữ số lẻ riêng — tool vẫn nhớ " + UnitRules.Label(_unitsPrecision);
 
         /// <summary>Lọc layer / vật liệu theo tên.</summary>
         public string Filter
@@ -542,6 +584,8 @@ namespace TPArch.Module.Settings.ViewModels
 
                 _paperTextHeight = _loaded.PaperTextHeightMm;
                 _dimTextHeight = _loaded.Dim.Style.TextHeight;
+                _unitsFollow = _loaded.Units?.Follow ?? false;
+                _unitsPrecision = UnitRules.Normalize(_loaded.Units?.Precision ?? 0);
                 _customScale = false;
                 DrawingScale = _loaded.DrawingScale;
                 WallBaseElevation = _loaded.Levels.WallBaseElevation;
@@ -580,6 +624,10 @@ namespace TPArch.Module.Settings.ViewModels
                 OnPropertyChanged(nameof(PaperTextHeightNote));
                 OnPropertyChanged(nameof(PaperTextHeight));
                 OnPropertyChanged(nameof(DimTextHeight));
+                OnPropertyChanged(nameof(UnitsFollow));
+                OnPropertyChanged(nameof(UnitsPrecision));
+                OnPropertyChanged(nameof(UnitsSample));
+                OnPropertyChanged(nameof(UnitsTip));
                 OnPropertyChanged(nameof(TitleTextHeight));
                 OnPropertyChanged(nameof(TextModelText));
                 OnPropertyChanged(nameof(TitleHeightText));
@@ -600,6 +648,7 @@ namespace TPArch.Module.Settings.ViewModels
             settings.DrawingScale = DrawingScale;
             settings.PaperTextHeightMm = PaperTextHeight;
             settings.Dim.Style.TextHeight = DimTextHeight;
+            settings.Units = UnitRules.ToSettings(_unitsFollow, _unitsPrecision);
             settings.Levels.WallBaseElevation = WallBaseElevation;
             settings.Levels.UpperSlabElevation = UpperSlabElevation;
             settings.Levels.BeamDepth = BeamDepth;
