@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- ⚙ Tiêu chuẩn: khối mới **Kiểu dim** — hút một dim trên bản vẽ làm mẫu (Lưu → thư mục TP Arch), chỉnh nhanh chữ, mũi tên, gióng cố định, khoảng lớp, màu…; Áp chuẩn tạo / ghi đè kiểu M-Dim_1.xx cho các tỷ lệ bạn chọn, mọi dim tool vẽ dùng theo.
+- Đổi ô trong khối Kiểu dim (nhãn cam) rồi bấm icon áp + quét dim: chỉ các dim đó đổi theo, ô tự về như chuẩn.
 - Hốc tường trên tường có trát giờ bám đúng mặt vữa (trước bị lùi vào trong bằng bề dày vữa); hốc đã vẽ tự dời ra đúng chỗ khi bấm ⟳. Hốc xuyên tính bề dày cả lớp vữa.
 - ⚙ Tiêu chuẩn: bấm Lưu là mẫu hatch chưa có trong thư viện TP Arch (mẫu đối tác, mẫu công ty) được chép vào TP Arch › Thư viện › Hatch — máy khác dùng thư mục TP Arch là có mẫu. Hút hatch đối tác giờ nhận cả mẫu kiểu PreDefined.
 

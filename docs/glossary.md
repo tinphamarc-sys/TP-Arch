@@ -157,6 +157,8 @@
 | Block mặt cắt, cho khớp mặt bằng / mặt cắt | block `…-MCA-P1-TUONG` (`viewKind` section), lệnh `TPA_DEPLOY_MATCH` | spec `project/room-deploy.md` "B5" |
 | Mở block tại chỗ, đóng block tầng | REFEDIT / `AssumeOwnershipOf` | ADR-0022 |
 | Kiểu dim mẫu, M-Dim_1.100 | `DimStyleSpec` (Core), `DimStyles` (Cad), kiểu `M-Dim_1.<tỷ lệ>` | spec `project/annotations.md` "Kiểu dim mẫu" |
+| Mẫu dim (hút dim làm mẫu), Kiểu dim ⚙ | `DimStyleRules`, `DimSampleLibrary` (Core), khối Kiểu dim tab ⚙ Tiêu chuẩn, thư mục TP Arch › Thư viện › Dim | spec `settings/dim-style.md` |
+| Áp dim chọn (đổi ô → icon áp → quét dim) | lệnh `TPA_DIM_APPLY`, `DimStyles.ApplyOverrides`, `DimRows.Respace` | spec `settings/dim-style.md` mục 9 |
 | Bảng thống kê | `ToolTables` (AutoCAD Table) | lệnh `TPA_*_SCHEDULE` |
 
 ## Đối tác, dữ liệu

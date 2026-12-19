@@ -129,3 +129,11 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
 
 - `IsDirty` = bản nháp KHÁC bộ đã lưu: `Reload` ghi `_savedSnapshot` (Core `SettingsStorage.Snapshot(BuildSettings())`), `MarkDirty` so lại — thêm rồi xóa ô / đổi rồi trả lại → icon mờ.
   Mọi chỗ đổi dữ liệu gọi `MarkDirty()` SAU khi đã đổi.
+
+## Kiểu dim (19/12, spec `docs/specs/settings/dim-style.md`)
+
+- Khối "Kiểu dim" dưới Tỷ lệ & chữ = `ViewModels/DimStyleViewModel` (`SettingsViewModel.DimStyle`, Expander `DataContext="{Binding DimStyle}"`); ô Chữ dim chuyển vào đây.
+  `Load(saved)` trong `SettingsViewModel.Load`, `Write(settings)` trong `BuildSettings` (Khoảng lớp đổi → `Dim.SpacingPaper`). Nhãn ô khác bộ đã lưu = cam (`Edited[<DimField>]`, style `DimLabel`).
+- Hút mẫu `TPA_DIM_SAMPLE_PICK` → `StandardsPick.DimPicked` → Core `DimStyleRules.FromDimension`; mẫu chờ ở `StandardsPick.PendingDimSamples`, Lưu ghi `TP Arch\Thư viện\Dim` (Core `DimSampleLibrary`).
+- Áp dim chọn `TPA_DIM_APPLY` (đọc `StandardsPick.PendingDimApply` = bản nháp + `DimStyleRules.Changes`) → override từng dim (`DimStyles.ApplyOverrides`) + `DimRows.Respace` → `DimApplied` → ô về như chuẩn.
+- Áp chuẩn: `DrawingSettingsStore.ApplyDimStyles` tạo / GHI ĐÈ `<tên>_1.<tỷ lệ>` (`DimStyles.Write`) cho `DimStyleRules.ScalesToApply`, đặt hiện hành, tính lại dim kiểu bị ghi đè.

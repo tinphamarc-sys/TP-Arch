@@ -2,7 +2,14 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (19/12, lượt 6): HỐC TƯỜNG BÁM MẶT VỮA** (nhánh `claude/hoc-lech-tuong`, nền main 19831ce = 0.5.7; PR #142 hatch chưa gộp — F 1963–1965 thuộc PR đó). Người dùng
+**Mới nhất (19/12, lượt 7): MỤC KIỂU DIM TRONG ⚙ TIÊU CHUẨN** (nhánh `claude/kieu-dim`, nền main 19831ce = 0.5.7; spec `settings/dim-style.md`, demo 4 lượt đã duyệt
+https://claude.ai/artifact/MtnchkNbumBxdMF497eV2j). Người dùng: hút một dim làm mẫu (lưu thư mục TP Arch), Áp chuẩn tạo kiểu cho các tỷ lệ thông dụng (thêm / bớt), thay M-Dim cho
+mọi dim tool vẽ, khối riêng dưới Tỷ lệ & chữ, gióng cố định luôn bật, Áp chuẩn ghi đè kiểu trùng tên, thiết lập thường dùng + ▸ Nâng cao, "Áp dim chọn" (đổi ô → icon áp → quét dim,
+ô tự về như chuẩn). Core `DimStyleRules` / `DimRows` / `DimSampleLibrary` (+ test), Cad `DimStyles.Write / Read / ApplyOverrides`, `DrawingSettingsStore.ApplyDimStyles`, module Settings
+`DimStyleViewModel` + `DimStyleCommands` (`TPA_DIM_SAMPLE_PICK`, `TPA_DIM_APPLY`). Test 2696, build 2021 + 2025. CHƯA thử trong AutoCAD: F 1970–1976.
+Hai câu người dùng không trả lời — làm theo đề xuất, đã báo: tên kiểu theo ô "Tên kiểu" (M-Dim); Áp chuẩn giữ thiết lập riêng trên dim. PR #143 (hốc lệch tường, F 1966–1969) đã gộp, chờ thử.
+
+**(19/12, lượt 6 — PR #143 đã gộp): HỐC TƯỜNG BÁM MẶT VỮA** (nhánh `claude/hoc-lech-tuong`, nền main 19831ce = 0.5.7; PR #142 hatch chưa gộp — F 1963–1965 thuộc PR đó). Người dùng
 (ảnh hốc 600 × 2800 xuyên "tường 100", polyline hốc lệch vào trong so với nét tường): "hốc tường tool tạo ra lệch với tường". Gốc: tường TP-Arch có vữa — hốc rê / gắn theo MẶT LÕI.
 Sửa (spec `walls/niche.md` "lượt 7"): Core `NicheRules.FaceOffset / FinishedThickness / FinishedFaces / ShiftMouth`, gắn theo mặt hoàn thiện, xuyên theo bề dày cả vữa; hốc cũ ở mặt
 lõi → `WallNicheHost.Realigned` → `WallRenderer.RealignNiches` ghi lại polyline. Test 2658, build Walls 2021 + 2025, Project 2025. CHƯA thử trong AutoCAD: F 1966–1969.

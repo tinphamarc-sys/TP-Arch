@@ -98,6 +98,9 @@ namespace TPArch.Core.Persistence
 
         public static string HatchFolder => Sub(TpaFolderLayout.Library, TpaFolderLayout.Hatch);
 
+        /// <summary>Mẫu dim hút từ bản vẽ (mục KIỂU DIM của ⚙ Tiêu chuẩn): một file JSON một mẫu.</summary>
+        public static string DimFolder => Sub(TpaFolderLayout.Library, TpaFolderLayout.Dim);
+
         public static string StandardsFolder => Sub(TpaFolderLayout.Standards);
 
         public static string GridsFolder => Sub(TpaFolderLayout.Templates, TpaFolderLayout.Grids);

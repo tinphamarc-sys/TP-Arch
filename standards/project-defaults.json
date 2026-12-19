@@ -29,7 +29,7 @@
     "spacingPaper": 7,
     "spacingByScale": { "100": 700 },
     "style": {
-      "note": "Kiểu dim mẫu cho mọi dim tool vẽ (theo kiểu M-Dim_1.100 của người dùng, chốt 11/11). name: {0} = mẫu số tỷ lệ. Số đo = mm giấy, DIMSCALE = tỷ lệ. Bản vẽ đã có kiểu cùng tên → dùng nguyên. Màu ACI (256 = ByLayer)",
+      "note": "Kiểu dim mẫu cho mọi dim tool vẽ (theo kiểu M-Dim_1.100 của người dùng, chốt 11/11). name: {0} = mẫu số tỷ lệ. Số đo = mm giấy, DIMSCALE = tỷ lệ. Áp chuẩn tạo / ghi đè kiểu cho mỗi tỷ lệ trong scales + tỷ lệ bản vẽ (19/12, spec settings/dim-style.md). Màu ACI (256 = ByLayer)",
       "name": "M-Dim_1.{0}",
       "textStyle": "Arial",
       "font": "arial.ttf",
@@ -46,7 +46,11 @@
       "lineColor": 253,
       "extensionColor": 253,
       "textColor": 2,
-      "centerMark": 1.5
+      "centerMark": 1.5,
+      "textAbove": true,
+      "decimals": 0,
+      "rounding": 0,
+      "scales": [20, 25, 50, 100, 200]
     }
   },
   "construction": {

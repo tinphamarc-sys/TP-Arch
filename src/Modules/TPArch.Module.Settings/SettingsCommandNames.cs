@@ -40,5 +40,11 @@ namespace TPArch.Module.Settings
 
         /// <summary>Hút vật liệu: bấm một hatch → tab ⚙ Tiêu chuẩn chọn đúng vật liệu theo mẫu.</summary>
         public const string MaterialPick = "TPA_MATERIAL_PICK";
+
+        /// <summary>Icon hút cạnh Mẫu (mục KIỂU DIM, 19/12): bấm một dim → tab lấy thông số của nó làm mẫu mới (chờ Lưu).</summary>
+        public const string DimSamplePick = "TPA_DIM_SAMPLE_PICK";
+
+        /// <summary>Nút Áp dim chọn (mục KIỂU DIM, 19/12): các ô đã đổi trên tab → đặt riêng lên dim chọn / quét (kiểu dim giữ nguyên); một lệnh = một bước UNDO.</summary>
+        public const string DimApply = "TPA_DIM_APPLY";
     }
 }

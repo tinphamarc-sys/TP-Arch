@@ -65,6 +65,8 @@ chép bộ dim trong cùng lượt ⟳). Kiểu dim: **kiểu dim mẫu** `M-Dim
 
 ### Kiểu dim mẫu (người dùng chốt 11/11)
 
+> 19/12: thông số kiểu dim chỉnh ở ⚙ Tiêu chuẩn › Kiểu dim (mẫu hút từ bản vẽ, Áp chuẩn GHI ĐÈ kiểu trùng tên) — spec `settings/dim-style.md`. Vẽ dim vẫn dùng nguyên kiểu đã có.
+
 Người dùng lấy kiểu dim **M-Dim_1.100** trong file thử của mình làm chuẩn. Các lựa chọn đã chốt (hỏi từng câu):
 
 1. **Áp cho MỌI dim tool vẽ**: dim tự động mặt bằng (`TPA_DIM_AUTO`) và dim trong bộ triển khai phòng — bỏ kiểu riêng `TPA_TK_DIM_` (chữ 2 mm xám, TK13).
