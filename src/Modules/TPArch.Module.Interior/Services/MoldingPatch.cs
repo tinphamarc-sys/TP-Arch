@@ -1,0 +1,165 @@
+using TPArch.Core.Interior;
+using TPArch.UI.State;
+
+namespace TPArch.Module.Interior.Services
+{
+    /// <summary>Một thay đổi từ mini panel chỉ trần (ô null = giữ).</summary>
+    public sealed class MoldingPatch
+    {
+        public MoldingProfile? Profile { get; set; }
+
+        public double? Width { get; set; }
+
+        public double? Height { get; set; }
+
+        public double? Elevation { get; set; }
+
+        public bool? SquareEnds { get; set; }
+
+        public bool? OutlineOnly { get; set; }
+
+        public bool? FreeRatio { get; set; }
+
+        public string? SupplierCode { get; set; }
+
+        public double? UnitPrice { get; set; }
+
+        /// <summary>Gạt "Tự do": bỏ gắn phòng (giữ cos).</summary>
+        public bool Unbind { get; set; }
+
+        public bool Flip { get; set; }
+
+        public bool Delete { get; set; }
+
+        /// <summary>Áp vào dữ liệu chỉ (không đụng hình — bộ ghi đặt lại hình theo dữ liệu mới).</summary>
+        public void ApplyTo(CeilingMolding molding)
+        {
+            if (Profile != null)
+            {
+                molding.Profile = Profile.Clone();
+                molding.Width = Profile.Width;
+                molding.Height = Profile.Height;
+                molding.SupplierCode = Profile.SupplierCode;
+                molding.UnitPrice = Profile.UnitPrice;
+            }
+
+            if (FreeRatio is bool free)
+            {
+                molding.FreeRatio = free;
+            }
+
+            if (Width.HasValue || Height.HasValue)
+            {
+                (double w, double h) = MoldingRules.Resize(molding.Width, molding.Height, Width, Height, !molding.FreeRatio);
+                molding.Width = w;
+                molding.Height = h;
+            }
+
+            if (Elevation is double elevation)
+            {
+                molding.Elevation = elevation;
+            }
+
+            if (SquareEnds is bool square)
+            {
+                molding.SquareEnds = square;
+            }
+
+            if (OutlineOnly is bool outline)
+            {
+                molding.OutlineOnly = outline;
+            }
+
+            if (SupplierCode != null)
+            {
+                molding.SupplierCode = SupplierCode.Trim();
+            }
+
+            if (UnitPrice is double price)
+            {
+                molding.UnitPrice = price < 0 ? 0 : price;
+            }
+
+            if (Unbind)
+            {
+                molding.RoomId = string.Empty;
+                molding.RoomName = string.Empty;
+            }
+        }
+    }
+
+    /// <summary>Thiết lập vẽ chỉ trần nhớ trên máy (AGENTS mục 22): biên dạng, cỡ, cos, đầu chỉ, nét mặt bằng, phía tường.</summary>
+    internal static class MoldingDrawState
+    {
+        private const string Prefix = "interior.molding.";
+
+        public static string Code
+        {
+            get => ToolState.GetString(Prefix + "code", "CT1");
+            set => ToolState.SetString(Prefix + "code", value);
+        }
+
+        public static string Recent
+        {
+            get => ToolState.GetString(Prefix + "recent", string.Empty);
+            set => ToolState.SetString(Prefix + "recent", value);
+        }
+
+        public static bool WallLeft
+        {
+            get => ToolState.GetFlag(Prefix + "wallLeft", true);
+            set => ToolState.SetFlag(Prefix + "wallLeft", value);
+        }
+
+        public static bool SectionFlip
+        {
+            get => ToolState.GetFlag(Prefix + "sectionFlip", false);
+            set => ToolState.SetFlag(Prefix + "sectionFlip", value);
+        }
+
+        /// <summary>Chỉ mẫu cho lần vẽ tới (biên dạng theo thư viện, số lần trước).</summary>
+        public static CeilingMolding Template(System.Collections.Generic.IReadOnlyList<MoldingProfile> library)
+        {
+            MoldingProfile profile = Find(library, Code) ?? MoldingProfiles.BuiltIn[0];
+            CeilingMolding molding = CeilingMolding.Create(profile, MoldingKinds.Plan);
+            molding.Width = ToolState.GetNumber(Prefix + "width", profile.Width);
+            molding.Height = ToolState.GetNumber(Prefix + "height", profile.Height);
+            if (molding.Width < MoldingRules.MinSize || molding.Height < MoldingRules.MinSize)
+            {
+                molding.Width = profile.Width;
+                molding.Height = profile.Height;
+            }
+
+            molding.Elevation = ToolState.GetNumber(Prefix + "cos", MoldingRules.DefaultElevation);
+            molding.SquareEnds = ToolState.GetFlag(Prefix + "square", false);
+            molding.OutlineOnly = ToolState.GetFlag(Prefix + "outline", false);
+            molding.FreeRatio = ToolState.GetFlag(Prefix + "freeRatio", false);
+            molding.WallLeft = WallLeft;
+            return molding;
+        }
+
+        public static void Save(CeilingMolding molding)
+        {
+            Code = molding.Profile.Code;
+            ToolState.SetNumber(Prefix + "width", molding.Width);
+            ToolState.SetNumber(Prefix + "height", molding.Height);
+            ToolState.SetNumber(Prefix + "cos", molding.Elevation);
+            ToolState.SetFlag(Prefix + "square", molding.SquareEnds);
+            ToolState.SetFlag(Prefix + "outline", molding.OutlineOnly);
+            ToolState.SetFlag(Prefix + "freeRatio", molding.FreeRatio);
+        }
+
+        public static MoldingProfile? Find(System.Collections.Generic.IReadOnlyList<MoldingProfile> library, string code)
+        {
+            foreach (MoldingProfile p in library)
+            {
+                if (string.Equals(p.Code, code, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    return p;
+                }
+            }
+
+            return null;
+        }
+    }
+}

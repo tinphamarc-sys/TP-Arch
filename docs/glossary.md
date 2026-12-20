@@ -90,6 +90,9 @@
 | Thiết lập lúc đặt cửa | `OpeningTemplate`, `OpeningStyle` | Core `Walls/` |
 | Lanh tô | `Lintel` | spec `components/lintels.md` |
 | Hốc tường (lõm vào một mặt tường, có bậu / đỉnh, lanh tô trên) | `DoorSymbol.Niche`, `WallOpening.NicheDepth` / `NicheSide`, block `TPA_HOC` (dự kiến) | lệnh `TPA_NICHE_ADD` (nút "Hốc tường" cạnh Vẽ tường), spec `walls/niche.md` |
+| Chỉ trần (chỉ thạch cao / PU ở góc trần – tường) | `CeilingMolding`, `MoldingRules`, dữ liệu `tpa.molding`, XData `TPA_CT` / `TPA_CT_NET` | lệnh `TPA_CEILING_MOLDING` (nút "Chỉ trần" nhóm Trần), spec `interior/ceiling-molding.md` — thay "Phào" (dải chiều cao) ở triển khai phòng (CT3) |
+| Biên dạng chỉ (mặt cắt của chỉ; CT1…CT4 của tool, CT5… của người dùng) | `MoldingProfile`, `MoldingProfiles.BuiltIn`, `MoldingLibraryStore` | thư mục TP Arch › Thư viện › Chỉ trần, spec `interior/ceiling-molding.md` |
+| Gân chỉ (nét song song mép chỉ trên mặt bằng, mỗi bậc của biên dạng) | `MoldingRules.Ribs` / `PlanLines`; [Gân | Viền] = `CeilingMolding.OutlineOnly` | spec `interior/ceiling-molding.md` |
 | Đà lanh tô trên / dưới (đà dưới bậu cửa sổ) | `WallOpening.LintelTop` / `LintelBottom`, `LintelRules.HasBottom` | spec `project/deploy-components.md` câu 4 |
 | Minitab cấu kiện (trần, sàn, lớp sàn, tường nền) | `DeployParts`, `DeployPartPanelHost` | spec `project/deploy-components.md` |
 | Len chân tường / phào tùy chỉnh (cắt ngắn chỗ tủ áp tường) | `Room.SkirtingRuns` / `CorniceRuns`, `RoomRun`, `FinishRuns` | spec `project/deploy-components.md` "Len / phào tùy chỉnh" |

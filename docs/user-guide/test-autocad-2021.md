@@ -1204,6 +1204,22 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1976 | Dim tự động / triển khai phòng sau khi Lưu + Áp chuẩn với mẫu KT-DIM | Dim mới vẽ bằng kiểu M-Dim_1.<tỷ lệ> mang hình dáng KT-DIM |
 | 1977 | Mở ⚙ Tiêu chuẩn › Kiểu dim ở palette hẹp (~300 px), mở ▸ Nâng cao | Nhãn đủ chữ ("Gióng cố định"); mỗi dòng cao một ô; 4 nút mũi tên nhỏ một hàng; dòng riêng "Vị trí chữ" không bị cắt; Màu = "Nét ▢ Chữ ▢" ô nhỏ; Tạo cho = chip nhỏ "1:20 ×" và ô "1: [ ] ＋" nằm cuối cùng hàng chip; Nâng cao có tên biến mờ (DIMGAP…) |
 | 1978 | Trong Tạo cho: gõ 75 vào ô "1:" rồi bấm ＋; bấm × trên chip 1:75 | Chip 1:75 thêm vào đúng thứ tự, ô thêm vẫn ở cuối; × bỏ chip; số trên đầu khối ("N tỷ lệ") không đếm ô thêm |
+| 1979 | Tab Vẽ, nhóm Trần: rê chuột nút **Chỉ trần** (cạnh Khe LED), bấm | Bảng nhỏ "Chỉ trần CT1" hiện: [Tự do\|Phòng] · [Vát\|Vuông] · 4 ô hình · ⌖ ▤ · Cao 80 Rộng 60 🔒 Cos +2.700 · ▸ Nâng cao; dòng lệnh `Điểm đầu (theo mặt tường) [N Từ nét/P Phòng/C Mặt cắt/F Lật]` |
+| 1980 | Tiếp 1979: bấm 3 điểm dọc mặt trong hai bức tường vuông góc, rê chuột | Hình tạm cam NÉT ĐỨT có đủ gân + nền cam nhạt chạy theo con trỏ; gõ F → chỉ sang phía kia; U → bỏ điểm cuối |
+| 1981 | Tiếp 1980: Enter | Polyline mép chỉ + các nét gân mảnh trên layer Phào (A_Phao); hai đầu vát 45°, góc trong có nét vát chéo; KHÔNG có nét trùng nét tường |
+| 1982 | Trong lệnh: đổi ô hình sang CT2, gõ Cao 100 Enter (🔒 bật) | Hình tạm đổi ngay (không cần rê chuột); Rộng tự đổi theo tỷ lệ; lần bấm nút sau vẫn nhớ CT2 + cỡ mới |
+| 1983 | Gõ P, bấm trong một phòng TP-Arch có cửa đi; Enter | Chỉ chạy kín quanh mặt trong tường, KHÔNG bị cắt ở chỗ cửa |
+| 1984 | Gõ N, chọn một polyline hở vẽ dọc tường; F; Enter | Hiện chỉ tạm, F lật phía, Enter ra chỉ theo nét đó; chọn polyline kín → chỉ nằm phía trong |
+| 1985 | Gõ C trên một mặt cắt, rê tới góc trần – tường, F, bấm 2 chỗ, Enter | Biên dạng tạm theo con trỏ, F lật trái / phải, mỗi lần bấm một polyline kín biên dạng; Enter về lời nhắc chính |
+| 1986 | Không có lệnh: bấm polyline mép chỉ (hoặc một nét gân) | Bảng "Chỉ trần CT… · 80×60 · mặt bằng" hiện, có ⇄ 🗑; Esc đóng bảng và bỏ chọn |
+| 1987 | Tiếp 1986: đổi [Vát\|Vuông], đổi ô hình, gõ Rộng 120, bấm ⇄ | Mỗi lần đổi: chỉ vẽ lại tại chỗ (đường tường giữ nguyên), U một lần lùi đúng một thay đổi |
+| 1988 | Tiếp 1986: gạt Phòng, bấm trong phòng (trên mặt bằng) | Cos nhảy theo cos trần phòng (sàn + cao thông thủy; trong vùng trần giật cấp cộng phần nâng), tiêu đề thêm tên phòng; gõ Cos 2.85 Enter vẫn đổi tự do; gạt lại Tự do bỏ gắn phòng |
+| 1989 | MOVE / ROTATE / grip một đỉnh polyline mép chỉ | Sau lệnh nét gân vẽ lại đúng hình mới; chỉ KHÔNG bị trả về chỗ cũ; Ctrl+Z một lần lùi cả thao tác |
+| 1990 | COPY cả chỉ (mép + gân) sang chỗ khác; ERASE polyline mép của bản gốc | Bản chép có ĐÚNG một bộ gân (không chồng 2 lớp nét); xóa mép thì gân của nó mất theo |
+| 1991 | Vẽ một polyline kín hình chỉ trên mặt cắt; bảng chỉ: bấm ⌖ cạnh ô hình, chọn polyline, Enter (góc trên trái) | Khung "Lưu biên dạng" mã CT5: gõ Tên, Vật liệu, Lưu → ô CT5 vào hàng ô; file CT5.json trong TP Arch › Thư viện › Chỉ trần; vẽ tiếp bằng CT5 |
+| 1992 | Bấm ▤, chuột phải ô CT5: Đổi tên (mã CT9), Lật, Nhân bản, Thông tin (Mã NCC, Giá), Xóa | Mỗi việc có thông báo nhỏ; ô / file đổi đúng; chuột phải CT1 (của tool): Đổi tên / Lấy lại hình / Lật / Xóa mờ, Nhân bản được |
+| 1993 | Chuột phải một ô → Chèn ra bản vẽ, bấm một điểm; sửa hình polyline; chuột phải ô đó → Lấy lại hình, chọn polyline | Polyline kín cỡ thật hiện tại điểm bấm; Lấy lại hình thay hình biên dạng (CT của tool: Lấy lại hình mờ) |
+| 1994 | ▸ Nâng cao: [Gân\|Viền] đổi Viền; gõ Mã NCC, Giá 85000 | Chỉ mặt bằng chỉ còn mép + đầu chỉ (không gân); giá hiện "85.000"; chọn lại chỉ vẫn giữ Mã / Giá |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

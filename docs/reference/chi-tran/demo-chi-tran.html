@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<style>
+  body{margin:0}
+  .wrap{display:flex;flex-direction:column;gap:18px}
+  .step h3{margin:0 0 4px;font-size:14px;font-weight:600}
+  .step p{margin:0 0 8px;font-size:12.5px;color:var(--muted-foreground);line-height:1.45}
+  .cad{background:#1E1E1E;border-radius:var(--radius);overflow:hidden;border:1px solid #333}
+  .cad svg{display:block;width:100%;height:auto}
+  .cmd{font:11.5px var(--font-mono);color:#cfcfcf;background:#141414;padding:6px 10px;border-top:1px solid #333}
+  .cmd b{color:#6db3ff;font-weight:400}
+  .row{display:flex;gap:10px;align-items:stretch}
+  .row > .cad{flex:1;min-width:0}
+  .pal{background:#17191c;border:1px solid #2a2d31;border-radius:var(--radius);padding:10px 12px;display:flex;gap:14px;align-items:flex-start;width:max-content}
+  .pal .grp{font:600 10px var(--font-sans);color:#7d838b;letter-spacing:.04em;width:40px;padding-top:6px}
+  .tile{width:62px;display:flex;flex-direction:column;align-items:center;gap:4px;font:11px var(--font-sans);color:#c9ccd1;padding:6px 0;border-radius:6px;position:relative}
+  .tile svg{width:20px;height:20px}
+  .tile.new{outline:1.5px solid #F2603D;background:rgba(242,96,61,.08);color:#fff}
+  .tile.new::after{content:"mới";position:absolute;top:-8px;right:-6px;background:#F2603D;color:#fff;font-size:9px;padding:1px 4px;border-radius:6px}
+  .panel{width:262px;flex:none;background:#202326;border:1px solid #34383d;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.45);font:11.5px var(--font-sans);color:#d6d8db;padding:10px 12px;align-self:center}
+  .panel .hd{display:flex;align-items:center;gap:6px;font-weight:600;margin-bottom:8px}
+  .panel .hd .code{color:#F2603D}
+  .panel .hd .x{margin-left:auto;color:#7d838b;font-weight:400}
+  .panel .ctx{font-size:10px;color:#7d838b;margin:-6px 0 8px}
+  .lib-h{display:flex;align-items:center;gap:6px;color:#9aa0a6;margin-bottom:5px}
+  .lib-h .ib{margin-left:auto;display:flex;gap:4px}
+  .ibtn{border:1px solid #3a3e44;border-radius:4px;width:22px;height:20px;display:flex;align-items:center;justify-content:center;color:#c9ccd1}
+  .ibtn.hot{border-color:#F2603D;color:#F2603D}
+  .lib{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .th{background:#15171a;border:1px solid #33373c;border-radius:5px;padding:3px 2px 2px;text-align:center;font-size:10px;color:#aeb3b9}
+  .th svg{width:100%;height:40px;display:block}
+  .th.sel{border-color:#F2603D;color:#fff;background:rgba(242,96,61,.08)}
+  .th.add{border-style:dashed;color:#7d838b;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px}
+  .muted{color:#7d838b;font-size:10.5px;margin:5px 0 8px}
+  .grid{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 6px;align-items:center}
+  .grid label{color:#9aa0a6}
+  .f{background:#15171a;border:1px solid #3a3e44;border-radius:4px;padding:3px 6px;text-align:right;font-family:var(--font-mono)}
+  .f.hot{border-color:#F2603D}
+  .seg{display:flex;border:1px solid #3a3e44;border-radius:4px;overflow:hidden;grid-column:span 3}
+  .seg span{flex:1;text-align:center;padding:3px 0;color:#9aa0a6}
+  .seg span.on{background:#3a3e44;color:#fff}
+  .btns{display:flex;gap:6px;margin-top:8px}
+  .b{border:1px solid #3a3e44;border-radius:4px;padding:3px 8px;color:#c9ccd1;display:flex;gap:4px;align-items:center}
+  .b.del{margin-left:auto;padding:3px 6px}
+  .more{margin-top:8px;border-top:1px solid #2f3337;padding-top:6px}
+  .more .t{color:#9aa0a6;margin-bottom:5px}
+  .note{font-size:12px;color:var(--muted-foreground);border-left:3px solid var(--warning);padding:4px 10px;line-height:1.5}
+  .save{background:#202326;border:1px solid #34383d;border-radius:8px;padding:10px 12px;font:11.5px var(--font-sans);color:#d6d8db;width:230px;align-self:center;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  .save .pv{background:#1E1E1E;border-radius:4px;margin:6px 0}
+  .save .pv svg{display:block;width:100%;height:90px}
+  .pri{background:#F2603D;color:#fff;border-radius:4px;padding:3px 10px}
+  .tog{display:flex;border:1px solid #3a3e44;border-radius:12px;overflow:hidden;margin-bottom:8px}
+  .tog span{flex:1;text-align:center;padding:3px 0;color:#9aa0a6;font-size:11px}
+  .tog span.on{background:#F2603D;color:#fff}
+  .room{font-size:10.5px;color:#9aa0a6;margin:-4px 0 8px;display:flex;gap:6px}
+  .room b{color:#d6d8db;font-weight:500}
+  .chain{border:1px solid #3a3e44;border-radius:4px;padding:2px 5px;color:#7d838b;font-size:10px;white-space:nowrap}
+  .chain.on{border-color:#F2603D;color:#F2603D}
+  .f.dim{color:#8b9096}
+  .menu{background:#26292d;border:1px solid #3a3e44;border-radius:6px;box-shadow:0 8px 20px rgba(0,0,0,.5);font:11.5px var(--font-sans);color:#d6d8db;padding:4px 0;width:200px;align-self:flex-start}
+  .menu div{padding:4px 12px;display:flex;gap:8px}
+  .menu div i{font-style:normal;color:#7d838b;width:14px}
+  .menu div.sep{border-top:1px solid #34383d;padding:0;margin:4px 0}
+  .menu div.off{color:#5f646a}
+  .menu div.hi{background:rgba(242,96,61,.15)}
+  .pn{width:214px;flex:none;background:#202326;border:1px solid #34383d;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.45);font:11px var(--font-sans);color:#d6d8db;padding:7px 9px;align-self:center;display:flex;flex-direction:column;gap:6px}
+  .pn .hd{display:flex;align-items:center;gap:5px;font-weight:600}
+  .pn .hd .code{color:#F2603D}
+  .pn .hd .sub{color:#8b9096;font-weight:400;font-size:10px}
+  .pn .hd .ic{margin-left:auto;display:flex;gap:7px;color:#9aa0a6;font-weight:400}
+  .pn .tg{display:flex;border:1px solid #3a3e44;border-radius:10px;overflow:hidden;font-size:10px}
+  .pn .tg span{padding:1px 7px;color:#9aa0a6}
+  .pn .tg span.on{background:#F2603D;color:#fff}
+  .pn .lb{display:grid;grid-template-columns:repeat(4,1fr) 18px;gap:3px}
+  .pn .th{padding:2px 1px 1px;font-size:9.5px}
+  .pn .th svg{height:26px}
+  .pn .side{display:flex;flex-direction:column;gap:3px}
+  .pn .side span{flex:1;border:1px solid #3a3e44;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#c9ccd1;font-size:10px}
+  .pn .r{display:flex;align-items:center;gap:4px}
+  .pn .r label{color:#9aa0a6;white-space:nowrap}
+  .pn .f{padding:2px 5px;min-width:0;flex:1}
+  .pn .x2{color:#7d838b}
+  .pn .ib2{border:1px solid #3a3e44;border-radius:4px;padding:1px 4px;color:#7d838b;font-size:10px}
+  .pn .ib2.on{border-color:#F2603D;color:#F2603D}
+  .pn .seg{grid-column:auto;font-size:10px}
+  .pn .seg span{padding:2px 6px;white-space:nowrap}
+  .pn .mr{border-top:1px solid #2f3337;padding-top:5px;color:#9aa0a6;display:flex;flex-direction:column;gap:5px}
+</style></head><body><div class="wrap" id="app"></div>
+<script>
+const W='#4ec9d4', H='#5d6a70', O='#F2603D', T='#e8e8e8', M='#b9a3ff', BG='#1E1E1E', C='#f5d76e';
+const defs=`<defs>
+ <pattern id="ansi" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="${H}" stroke-width="1"/></pattern>
+</defs>`;
+const svg=(vb,body)=>`<svg viewBox="${vb}">${defs}${body}</svg>`;
+const label=(x,y,t,c='#9a9a9a',a='start',s=11)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${s}" font-family="Arial" text-anchor="${a}">${t}</text>`;
+function cursor(x,y){return `<g stroke="#ddd" stroke-width="1"><path d="M${x-22} ${y} H${x+22} M${x} ${y-22} V${y+22}"/><rect x="${x-4}" y="${y-4}" width="8" height="8" fill="none"/></g>`}
+
+// ---- Biên dạng (mm): x = đổ ra khỏi tường dọc trần, y = xuống dưới trần; góc (0,0) = góc trần – tường ----
+function arc(cx,cy,rx,ry,a0,a1,n=10){const p=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;p.push([cx+rx*Math.cos(a),cy+ry*Math.sin(a)]);}return p;}
+function bez(p0,p1,p2,p3,n=14){const p=[];for(let i=0;i<=n;i++){const t=i/n,u=1-t;p.push([0,1].map(k=>u*u*u*p0[k]+3*u*u*t*p1[k]+3*u*t*t*p2[k]+t*t*t*p3[k]));}return p;}
+const PROFILES=[
+ {code:'CT1',name:'Cổ điển',w:60,h:80,mat:'PU',pts:[[0,0],[60,0],[60,6],[54,6],[54,12],...arc(12,12,42,60,0,Math.PI/2),[12,74],[6,74],[6,80],[0,80]]},
+ {code:'CT2',name:'Bậc',w:40,h:60,mat:'Thạch cao',pts:[[0,0],[40,0],[40,10],[30,10],[30,25],[18,25],[18,45],[8,45],[8,60],[0,60]]},
+ {code:'CT3',name:'Ogee',w:80,h:100,mat:'PU',pts:[[0,0],[80,0],[80,8],[72,8],...bez([72,8],[72,55],[14,40],[14,84]),[14,92],[6,92],[6,100],[0,100]]},
+ {code:'CT4',name:'Vát',w:50,h:50,mat:'Thạch cao',pts:[[0,0],[50,0],[50,6],[6,50],[0,50]]},
+ {code:'CT5',name:'Của tôi',w:70,h:45,mat:'Gỗ',pts:[[0,0],[70,0],[70,15],...arc(70,45,30,30,-Math.PI/2,-Math.PI,8),[40,45],[0,45]]},
+];
+// gân trên mặt bằng = các bậc đứng của biên dạng chiếu xuống (x riêng biệt, bỏ phần cong)
+function ribs(p){const xs=new Set();for(let i=0;i<p.pts.length;i++){const a=p.pts[i],b=p.pts[(i+1)%p.pts.length];if(Math.abs(a[0]-b[0])<0.01&&a[0]>0.01)xs.add(+a[0].toFixed(1));}return [...xs].sort((a,b)=>a-b);}
+function profPath(p,ox,oy,k,sx=1,sy=1){return 'M'+p.pts.map(q=>`${(ox+sx*q[0]*k).toFixed(1)} ${(oy+sy*q[1]*k).toFixed(1)}`).join(' L')+' Z';}
+function thumb(p,sel){const k=34/Math.max(p.w,p.h);
+ return `<div class="th ${sel?'sel':''}"><svg viewBox="0 0 48 44"><path d="M4 3 V42 M4 3 H46" stroke="#555" stroke-width="1"/><path d="${profPath(p,4,3,k)}" fill="rgba(185,163,255,.18)" stroke="${M}" stroke-width="1"/></svg>${p.code}</div>`;}
+
+// ---- Mặt bằng: 1 px = 2,5 mm; mặt tường trong: y=100 (tường trên), x=100 (tường trái) ----
+const PX=2.5;
+function planWalls(){return `<path d="M20 20 H650 V100 H100 V330 H20 Z" fill="url(#ansi)"/>
+ <path d="M20 20 H650 M100 100 H650 M20 20 V330 M100 100 V330" stroke="${W}" stroke-width="1.6" fill="none"/>`;}
+function moldingPlan(p,xEnd,yEnd,col,dash=false){
+ const r=ribs(p), out=p.w/PX; let s='';
+ const st=dash?`stroke-dasharray="5 3"`:'';
+ r.forEach(x=>{const o=x/PX, edge=Math.abs(x-p.w)<0.01;
+   s+=`<path d="${xEnd?`M${100+o} ${100+o} H${xEnd}`:''} ${yEnd?`M${100+o} ${100+o} V${yEnd}`:''}" stroke="${col}" stroke-width="${edge?1.4:.8}" ${st} fill="none" opacity="${edge?1:.85}"/>`;});
+ s+=`<path d="M100 100 L${100+out} ${100+out}" stroke="${col}" stroke-width="1" ${st}/>`;
+ if(xEnd) s+=`<path d="M${xEnd} 100 V${100+out}" stroke="${col}" stroke-width="1" ${st}/>`;
+ if(yEnd) s+=`<path d="M100 ${yEnd} H${100+out}" stroke="${col}" stroke-width="1" ${st}/>`;
+ return s;}
+
+const P=PROFILES[0];
+function thumbS(p,sel){const k=22/Math.max(p.w,p.h);
+ return `<div class="th ${sel?'sel':''}" title="${p.name} · ${p.h} × ${p.w}"><svg viewBox="0 0 30 28"><path d="M3 2 V27 M3 2 H29" stroke="#555" stroke-width="1"/><path d="${profPath(p,3,2,k)}" fill="rgba(185,163,255,.18)" stroke="${M}" stroke-width="1"/></svg>${p.code}</div>`;}
+// o = {mode:'free'|'room', more, chain}
+function panel(o){
+ const room=o.mode==='room';
+ return `<div class="pn" style="width:252px">
+<div class="hd">Chỉ trần <span class="code">${P.code}</span>${room&&o.bound?'<span class="sub">· P.Khách 01</span>':''}<span class="ic"><span title="Lật">⇄</span><span title="Xóa">🗑</span><span>✕</span></span></div>
+<div class="r"><div class="tg"><span class="${room?'':'on'}">Tự do</span><span class="${room?'on':''}">Phòng</span></div>${room?`<span class="ib2 ${o.pick?'on':''}" title="Bám nét trần">⌖ Nét trần</span>`:''}<span style="flex:1"></span><div class="seg"><span class="on">Vát</span><span>Vuông</span></div></div>
+<div class="lb">${PROFILES.slice(0,4).map((p,i)=>thumbS(p,i===0)).join('')}<div class="side"><span title="Lấy từ bản vẽ">⌖</span><span title="Thư viện">▤</span></div></div>
+<div class="r"><label>Cao</label><div class="f">80</div><label>Rộng</label><div class="f">60</div><span class="ib2 on" title="Giữ tỷ lệ">🔒</span><label>Cos</label><div class="f ${o.cosHot?'hot':''}" style="flex:1.6">${o.cos||'+2.700'}</div></div>
+<div class="mr">${o.more?`<div class="r"><span title="Thu gọn">▾</span><div class="seg" title="Nét mặt bằng"><span class="on">Gân</span><span>Viền</span></div><label>Mã</label><div class="f dim" style="text-align:left">—</div><label>Giá</label><div class="f dim" style="color:#5f646a">đ/m</div></div>`:'<div>▸ Nâng cao</div>'}</div></div>`;}
+const kwPlan='Điểm đầu [<b>N Từ nét</b>/<b>P Phòng</b>/<b>F Lật</b>]:';
+const ghostTint=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgba(242,96,61,.10)"/>`;
+function roomPlan(){
+ let s=`<path d="M10 10 H450 V320 H10 Z M30 30 V300 H430 V30 Z" fill="url(#ansi)" fill-rule="evenodd"/><rect x="300" y="300" width="80" height="20" fill="${BG}"/>`;
+ s+=`<path d="M10 10 H450 V320 H380 M300 320 H10 Z M30 30 H430 V300 H380 M300 300 H30 Z M300 300 V320 M380 300 V320" stroke="${W}" stroke-width="1.4" fill="none"/>`;
+ // cửa sổ tường trên
+ s+=`<rect x="120" y="10" width="140" height="20" fill="${BG}"/><path d="M120 10 V30 M260 10 V30 M120 17 H260 M120 23 H260" stroke="${W}" stroke-width="1"/>`;
+ // cửa đi tường dưới
+ s+=`<path d="M300 300 V222 M300 222 A78 78 0 0 1 378 300" stroke="#d6d6d6" stroke-width="1" fill="none"/>`;
+ ribs(P).forEach(x=>{const o=x/10,e=Math.abs(x-P.w)<.01;s+=`<rect x="${30+o}" y="${30+o}" width="${400-2*o}" height="${270-2*o}" fill="none" stroke="${M}" stroke-width="${e?1.3:.7}"/>`;});
+ const out=P.w/10;[[30,30,1,1],[430,30,-1,1],[430,300,-1,-1],[30,300,1,-1]].forEach(([x,y,a,b])=>s+=`<path d="M${x} ${y} l${a*out} ${b*out}" stroke="${M}" stroke-width="1"/>`);
+ s+=label(230,160,'P.Khách 01','#d6d6d6','middle',12)+label(230,176,'trần +2.700','#9a9a9a','middle',10);
+ s+=cursor(230,215)+label(242,235,'P','#F2603D');
+ s+=`<path d="M340 280 L340 262" stroke="#9a9a9a" stroke-width=".8"/>`+label(340,256,'liền qua cửa','#9a9a9a','middle',10);
+ return svg('0 0 460 330',s);}
+
+// mặt bằng trần giật cấp (bước 5): 1 px = 15 mm
+function stepPlan(){
+ let s=`<path d="M7 7 H233 V193 H7 Z M20 20 V180 H220 V20 Z" fill="url(#ansi)" fill-rule="evenodd"/><path d="M7 7 H233 V193 H7 Z M20 20 H220 V180 H20 Z" stroke="${W}" stroke-width="1.2" fill="none"/>`;
+ s+=`<path d="M90 60 H150 L170 80 V120 L150 140 H90 L70 120 V80 Z" fill="none" stroke="#d6d6d6" stroke-width="1"/>`;
+ s+=`<path d="M92 63 H148 L167 82 V118 L148 137 H92 L73 118 V82 Z" fill="none" stroke="${M}" stroke-width="1.1"/>`;
+ s+=`<rect x="24" y="24" width="192" height="152" fill="none" stroke="${M}" stroke-width="1.1"/>`;
+ s+=`<path d="M0 100 H240" stroke="#e05050" stroke-width="1" stroke-dasharray="10 3 2 3"/><path d="M6 100 V88 l-4 6 M6 88 l4 6 M234 100 V88 l-4 6 M234 88 l4 6" stroke="#e05050" stroke-width="1" fill="none"/>`;
+ s+=label(12,96,'A','#e05050')+label(222,96,'A','#e05050')+label(120,104,'giật cấp +2.900','#9a9a9a','middle',9)+label(120,36,'CT1 dọc tường','#b9a3ff','middle',9)+label(120,152,'CT2 dọc giật cấp','#b9a3ff','middle',9);
+ return svg('0 0 240 200',s);}
+
+// mặt cắt A (bước 5): 1 px = 5 mm
+function stepSection(extra=''){
+ const k=.2, Q=PROFILES[1]; let s='';
+ s+=`<rect x="20" y="10" width="680" height="30" fill="url(#ansi)" stroke="${W}" stroke-width="1"/>`;
+ s+=`<rect x="20" y="40" width="40" height="190" fill="url(#ansi)"/><rect x="660" y="40" width="40" height="190" fill="url(#ansi)"/><path d="M60 40 V230 M660 40 V230" stroke="${W}" stroke-width="1.4"/>`;
+ // trần: tấm thấp + vách giật cấp + tấm cao (polyline kín)
+ s+=`<path d="M60 148 H210 V108 H510 V148 H660 V150 H508 V110 H212 V150 H60 Z" fill="rgba(255,255,255,.10)" stroke="${T}" stroke-width="1"/>`;
+ // nét thấy chỉ CT1 dọc tường sau
+ const ysA=[6,74,80]; ysA.forEach(y=>s+=`<path d="M${60+P.w*k} ${150+y*k} H${660-P.w*k}" stroke="${M}" stroke-width="${y===80?1.1:.7}"/>`);
+ // nét thấy chỉ CT2 dọc 3 cạnh gấp khúc phía sau + góc gấp
+ const ysB=[10,25,45,60]; ysB.forEach(y=>s+=`<path d="M${212+Q.w*k} ${110+y*k} H${508-Q.w*k}" stroke="${M}" stroke-width="${y===60?1.1:.7}"/>`);
+ [272,448].forEach(x=>s+=`<path d="M${x} 110 V${110+Q.h*k}" stroke="${M}" stroke-width=".9"/><path d="M${x} ${110+Q.h*k} V148" stroke="${T}" stroke-width=".7"/>`);
+ // biên dạng cắt
+ s+=`<path d="${profPath(P,60,150,k)}" fill="rgba(185,163,255,.3)" stroke="${M}" stroke-width="1.2"/><path d="${profPath(P,660,150,k,-1)}" fill="rgba(185,163,255,.3)" stroke="${M}" stroke-width="1.2"/>`;
+ s+=`<path d="${profPath(Q,212,110,k)}" fill="rgba(185,163,255,.3)" stroke="${M}" stroke-width="1.2"/><path d="${profPath(Q,508,110,k,-1)}" fill="rgba(185,163,255,.3)" stroke="${M}" stroke-width="1.2"/>`;
+ s+=label(100,143,'+2.700','#9a9a9a','start',10)+label(360,103,'+2.900','#9a9a9a','middle',10);
+ s+=`<path d="M272 124 L250 195 M448 124 L470 195" stroke="#777" stroke-width=".7"/>`+label(360,205,'góc gấp','#9a9a9a','middle',10);
+ s+=`<path d="M560 166 L590 190" stroke="#777" stroke-width=".7"/>`+label(595,200,'nét thấy','#9a9a9a','middle',10);
+ return svg('0 0 720 225',s+extra);}
+
+const steps=[
+{h:'1 · Nút mới nhóm Trần',
+ p:'Bấm là vẽ, mini panel hiện cùng lúc.',
+ html:`<div class="pal"><div class="grp">TRẦN</div>
+ ${[['Giật cấp','M3 6 H17 M3 6 V14 H17 V10 H7 V6'],['Khe rèm','M3 5 H17 M6 5 V15 M9 5 V15'],['Khe LED','M3 6 H17 M3 10 H11 V14 H17']].map(t=>`<div class="tile"><svg viewBox="0 0 20 20"><path d="${t[1]}" stroke="#c9ccd1" fill="none" stroke-width="1.3"/></svg>${t[0]}</div>`).join('')}
+ <div class="tile new"><svg viewBox="0 0 20 20"><path d="M3 3 H17 M3 3 V17 M3 3 H12 V5 H10 Q6 6 5 11 V13 H3" stroke="#F2603D" fill="rgba(242,96,61,.2)" stroke-width="1.3"/></svg>Chỉ trần</div>
+ <div class="tile"><svg viewBox="0 0 20 20"><path d="M4 10 L8 14 L16 5" stroke="#c9ccd1" fill="none" stroke-width="1.6"/></svg>Áp trần</div></div>`},
+{h:'2 · Tự do (mặc định) — vẽ như PLINE',
+ p:'Bấm dọc mặt tường, góc tự vát. Hình tạm cam nét đứt đủ gân, đổi trên panel là đổi ngay.',
+ html:`<div class="row"><div class="cad">${svg('20 20 430 310',planWalls()
+   +moldingPlan(P,650,0,M)
+   +ghostTint(100,100,P.w/PX,200)+moldingPlan(P,0,300,O,true)
+   +cursor(100,300)+label(110,292,'CT1','#F2603D'))}
+   <div class="cmd">${kwPlan}</div></div>${panel({mode:'free'})}</div>`},
+{h:'3 · P quanh phòng',
+ p:'Chạy liền quanh phòng, không cắt ở cửa.',
+ html:`<div class="row"><div class="cad">${roomPlan()}<div class="cmd">Bấm trong phòng: <span style="color:#7d838b">P.Khách 01</span></div></div>${panel({mode:'free',more:true})}</div>`},
+{h:'4 · Gạt Phòng → ⌖ bám nét trần',
+ p:'Chọn chỉ, gạt Phòng, bấm ⌖ Nét trần rồi chọn nét trần (mặt bằng hoặc mặt cắt): chỉ bám trần đó, Cos nhảy theo (vẫn gõ đổi được), tự vào mặt cắt phòng. Thay Phào cũ.',
+ html:`<div class="row"><div class="cad">${stepSection(`<path d="M212 107 H508 V111 H212 Z" fill="rgba(242,96,61,.12)" stroke="${O}" stroke-dasharray="5 3" stroke-width="1.2"/>`+cursor(400,109))}<div class="cmd">Chọn nét trần: <span style="color:#7d838b">giật cấp +2.900 · P.Khách 01</span></div></div>${panel({mode:'room',pick:true,bound:true,cos:'+2.900',cosHot:true})}</div>`},
+{h:'5 · Mặt bằng: đủ gân',
+ p:'Mỗi bậc của biên dạng là một nét. Cao × Rộng khóa tỷ lệ (🔒): đổi một ô, ô kia theo.',
+ html:`<div class="cad">${svg('0 40 670 130',`<rect x="0" y="40" width="670" height="130" fill="${BG}"/>`
+   +(()=>{let s='';const r=ribs(P),y0=70,x0=40,x1=630;s+=`<path d="M${x0-20} ${y0} H${x1+20} M${x0-20} ${y0-14} H${x1+20}" stroke="${W}" stroke-width="1.6"/>`;
+     r.forEach(x=>{const o=x*0.9;s+=`<path d="M${x0+o} ${y0+o} H${x1-o}" stroke="${M}" stroke-width="${Math.abs(x-P.w)<.01?1.4:.8}"/>`;});
+     const out=P.w*0.9;s+=`<path d="M${x0} ${y0} L${x0+out} ${y0+out} M${x1} ${y0} L${x1-out} ${y0+out}" stroke="${M}" stroke-width="1"/>`;
+     return s;})())}</div>`},
+{h:'6 · Trần giật cấp nhiều cạnh',
+ p:'Chỉ theo mọi cạnh. Mặt cắt / mặt đứng: biên dạng cắt + nét thấy, góc gấp có nét đứng. Vẽ tay trên mặt cắt: bấm góc trần, F lật.',
+ html:`<div class="row"><div class="cad" style="flex:0 0 240px">${stepPlan()}</div><div class="cad">${stepSection()}</div></div>`},
+{h:'7 · Lấy biên dạng từ bản vẽ (⌖)',
+ p:'Chọn polyline kín → bấm góc trần → Lưu vào thư viện.',
+ html:`<div class="row"><div class="cad">${svg('0 0 670 230',(()=>{
+   const p=PROFILES[4],k=2.6,ox=200,oy=40; let s='';
+   s+=`<path d="${profPath(p,ox,oy,k)}" fill="none" stroke="${T}" stroke-width="1.4"/>`;
+   s+=`<path d="${profPath(p,ox,oy,k)}" fill="rgba(242,96,61,.10)" stroke="${O}" stroke-dasharray="5 3" stroke-width="1.2"/>`;
+   s+=cursor(ox,oy);
+   s+=`<path d="M${ox} ${oy} V${oy+150} M${ox} ${oy} H${ox+260}" stroke="#555" stroke-dasharray="3 3"/>`;
+   s+=label(ox+5,oy+165,'tường','#7d838b')+label(ox+235,oy-8,'trần','#7d838b');
+   return s;})())}<div class="cmd">Chọn polyline kín: <span style="color:#7d838b">1</span> · Góc trần:</div></div>
+   <div class="pn" style="width:190px"><div class="hd">Lưu biên dạng<span class="ic"><span>✕</span></span></div>
+   <div class="save" style="all:unset"><div class="pv" style="background:#1E1E1E;border-radius:4px">${svg('0 0 120 60',`<path d="M10 5 V58 M10 5 H115" stroke="#555"/><path d="${profPath(PROFILES[4],10,5,0.8)}" fill="rgba(185,163,255,.2)" stroke="${M}"/>`+label(112,55,'45 × 70','#8b9096','end',9))}</div></div>
+   <div class="r"><label>Mã</label><div class="f" style="text-align:left;flex:0 0 40px">CT5</div><label>Tên</label><div class="f" style="text-align:left">Gỗ cong</div></div>
+   <div class="r"><label>Vật liệu</label><div class="f" style="text-align:left">Gỗ</div><span class="pri">Lưu</span></div></div></div>`},
+{h:'8 · Thư viện · chuột phải',
+ p:'Mẫu của tool: chỉ nhân bản được.',
+ html:`<div class="row" style="align-items:flex-start"><div class="pn" style="width:260px;align-self:flex-start"><div class="hd">Thư viện chỉ<span class="ic"><span>✕</span></span></div>
+ <div class="lib" style="grid-template-columns:repeat(5,1fr)">${PROFILES.map((p,i)=>thumb(p,i===4)).join('')}</div></div>
+ <div class="menu" style="width:150px">
+ <div class="hi"><i>✓</i>Dùng</div>
+ <div><i>★</i>Mặc định</div>
+ <div class="sep"></div>
+ <div><i>✎</i>Đổi tên</div>
+ <div><i>ⓘ</i>Thông tin</div>
+ <div><i>⌖</i>Lấy lại hình</div>
+ <div><i>⇄</i>Lật</div>
+ <div><i>⤓</i>Chèn ra bản vẽ</div>
+ <div><i>⧉</i>Nhân bản</div>
+ <div class="sep"></div>
+ <div><i>🗑</i>Xóa</div></div></div>`},
+];
+document.getElementById('app').innerHTML=steps.map(s=>`<div class="step"><h3>${s.h}</h3><p>${s.p}</p>${s.html}</div>`).join('')
+ +`<div class="note"><b>Đã chốt:</b> mặc định Tự do · gạt Phòng + bám nét trần thay Phào cũ · 🔒 tỷ lệ bật · mặt bằng Đủ gân.</div>`;
+</script></body></html>

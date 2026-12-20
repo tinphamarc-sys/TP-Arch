@@ -1,0 +1,761 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
+
+namespace TPArch.Core.Interior
+{
+    /// <summary>Một đỉnh biên dạng chỉ trần (mm): X = rộng ra khỏi tường dọc trần, Y = xuống dưới trần. (0, 0) = góc trần – tường.</summary>
+    [DataContract]
+    public sealed class MoldingPoint
+    {
+        public MoldingPoint()
+        {
+        }
+
+        public MoldingPoint(double x, double y)
+        {
+            X = x;
+            Y = y;
+        }
+
+        [DataMember(Name = "x", Order = 1)]
+        public double X { get; set; }
+
+        [DataMember(Name = "y", Order = 2)]
+        public double Y { get; set; }
+
+        public Vector2 ToVector() => new Vector2(X, Y);
+    }
+
+    /// <summary>
+    /// BIÊN DẠNG chỉ trần (spec <c>docs/specs/interior/ceiling-molding.md</c>, người dùng chốt 20/12): polyline kín cỡ thật (mm) trong hệ góc trần – tường, đỉnh đầu (0, 0).
+    /// Mẫu của tool <see cref="MoldingProfiles.BuiltIn"/>; mẫu của người dùng = file JSON trong <c>TP Arch\Thư viện\Chỉ trần</c> (<see cref="MoldingLibraryStore"/>).
+    /// </summary>
+    [DataContract]
+    public sealed class MoldingProfile
+    {
+        public MoldingProfile()
+        {
+            SetDefaults();
+        }
+
+        /// <summary>Mã (CT1…) — khóa trong thư viện.</summary>
+        [DataMember(Name = "code", Order = 1)]
+        public string Code { get; set; } = null!;
+
+        [DataMember(Name = "name", Order = 2)]
+        public string Name { get; set; } = null!;
+
+        [DataMember(Name = "material", Order = 3)]
+        public string Material { get; set; } = null!;
+
+        /// <summary>Mã sản phẩm của nhà cung cấp (không bắt buộc).</summary>
+        [DataMember(Name = "supplierCode", Order = 4, EmitDefaultValue = false)]
+        public string SupplierCode { get; set; } = null!;
+
+        /// <summary>Đơn giá (đ/m, 0 = chưa có).</summary>
+        [DataMember(Name = "unitPrice", Order = 5, EmitDefaultValue = false)]
+        public double UnitPrice { get; set; }
+
+        [DataMember(Name = "points", Order = 6)]
+        public List<MoldingPoint> Points { get; set; } = null!;
+
+        /// <summary>Rộng (ra khỏi tường) cỡ gốc.</summary>
+        public double Width => Points.Count == 0 ? 0 : Points.Max(p => p.X);
+
+        /// <summary>Cao (xuống dưới trần) cỡ gốc.</summary>
+        public double Height => Points.Count == 0 ? 0 : Points.Max(p => p.Y);
+
+        public List<Vector2> Vectors() => Points.Select(p => p.ToVector()).ToList();
+
+        public MoldingProfile Clone() => new MoldingProfile
+        {
+            Code = Code,
+            Name = Name,
+            Material = Material,
+            SupplierCode = SupplierCode,
+            UnitPrice = UnitPrice,
+            Points = Points.Select(p => new MoldingPoint(p.X, p.Y)).ToList(),
+        };
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Code ??= string.Empty;
+            Name ??= string.Empty;
+            Material ??= string.Empty;
+            SupplierCode ??= string.Empty;
+            Points ??= new List<MoldingPoint>();
+        }
+
+        private void SetDefaults()
+        {
+            Code = string.Empty;
+            Name = string.Empty;
+            Material = string.Empty;
+            SupplierCode = string.Empty;
+            Points = new List<MoldingPoint>();
+        }
+    }
+
+    /// <summary>Kiểu hình chỉ trần trên bản vẽ.</summary>
+    public static class MoldingKinds
+    {
+        /// <summary>Trên mặt bằng: polyline mép chỉ + nét gân.</summary>
+        public const string Plan = "plan";
+
+        /// <summary>Trên mặt cắt / mặt đứng: polyline kín biên dạng ở góc trần – tường.</summary>
+        public const string Section = "section";
+    }
+
+    /// <summary>
+    /// CHỈ TRẦN trên bản vẽ (spec <c>docs/specs/interior/ceiling-molding.md</c>): polyline THƯỜNG mang dữ liệu này (<see cref="MoldingStorage"/>). Mặt bằng: polyline = MÉP chỉ (mép xa
+    /// tường), nét gân / đầu chỉ do tool vẽ theo (<see cref="MoldingRules.PlanLines"/>); mặt cắt: polyline kín = biên dạng. Hình = chính polyline: MOVE / grip / COPY tự do (AGENTS mục 29).
+    /// </summary>
+    [DataContract]
+    public sealed class CeilingMolding
+    {
+        public CeilingMolding()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "id", Order = 1)]
+        public string Id { get; set; } = null!;
+
+        /// <summary><see cref="MoldingKinds"/>.</summary>
+        [DataMember(Name = "kind", Order = 2)]
+        public string Kind { get; set; } = null!;
+
+        /// <summary>Bản chép biên dạng lúc vẽ (bản vẽ không phụ thuộc thư viện trên máy).</summary>
+        [DataMember(Name = "profile", Order = 3)]
+        public MoldingProfile Profile { get; set; } = null!;
+
+        /// <summary>Rộng đang dùng (mm, ra khỏi tường).</summary>
+        [DataMember(Name = "width", Order = 4)]
+        public double Width { get; set; }
+
+        /// <summary>Cao đang dùng (mm, xuống dưới trần).</summary>
+        [DataMember(Name = "height", Order = 5)]
+        public double Height { get; set; }
+
+        /// <summary>Cos mặt trần chỉ tì vào (mm, so với ±0.000).</summary>
+        [DataMember(Name = "elevation", Order = 6)]
+        public double Elevation { get; set; }
+
+        /// <summary>Đầu chỉ hở: true = vát 45° (mặc định), false = vuông.</summary>
+        [DataMember(Name = "squareEnds", Order = 7, EmitDefaultValue = false)]
+        public bool SquareEnds { get; set; }
+
+        /// <summary>Mặt bằng chỉ vẽ viền (không gân).</summary>
+        [DataMember(Name = "outlineOnly", Order = 8, EmitDefaultValue = false)]
+        public bool OutlineOnly { get; set; }
+
+        /// <summary>Mặt bằng: tường ở phía TRÁI của chiều polyline mép chỉ.</summary>
+        [DataMember(Name = "wallLeft", Order = 9, EmitDefaultValue = false)]
+        public bool WallLeft { get; set; }
+
+        /// <summary>Theo phòng (gạt "Phòng"): mã phòng; rỗng = tự do.</summary>
+        [DataMember(Name = "roomId", Order = 10, EmitDefaultValue = false)]
+        public string RoomId { get; set; } = null!;
+
+        /// <summary>Tên phòng lúc gắn (hiện trên panel).</summary>
+        [DataMember(Name = "roomName", Order = 11, EmitDefaultValue = false)]
+        public string RoomName { get; set; } = null!;
+
+        [DataMember(Name = "supplierCode", Order = 12, EmitDefaultValue = false)]
+        public string SupplierCode { get; set; } = null!;
+
+        /// <summary>Đơn giá (đ/m, 0 = chưa có).</summary>
+        [DataMember(Name = "unitPrice", Order = 13, EmitDefaultValue = false)]
+        public double UnitPrice { get; set; }
+
+        /// <summary>Cao / Rộng đổi giữ tỷ lệ (🔒, mặc định bật).</summary>
+        [DataMember(Name = "freeRatio", Order = 14, EmitDefaultValue = false)]
+        public bool FreeRatio { get; set; }
+
+        public bool IsPlan => !string.Equals(Kind, MoldingKinds.Section, StringComparison.Ordinal);
+
+        public bool InRoom => !string.IsNullOrEmpty(RoomId);
+
+        public static CeilingMolding Create(MoldingProfile profile, string kind)
+        {
+            if (profile is null)
+            {
+                throw new ArgumentNullException(nameof(profile));
+            }
+
+            return new CeilingMolding
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Kind = kind ?? MoldingKinds.Plan,
+                Profile = profile.Clone(),
+                Width = profile.Width,
+                Height = profile.Height,
+                SupplierCode = profile.SupplierCode,
+                UnitPrice = profile.UnitPrice,
+            };
+        }
+
+        public CeilingMolding Clone()
+        {
+            var copy = (CeilingMolding)MemberwiseClone();
+            copy.Profile = Profile.Clone();
+            return copy;
+        }
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        private void SetDefaults()
+        {
+            Id = string.Empty;
+            Kind = MoldingKinds.Plan;
+            Profile = new MoldingProfile();
+            Elevation = MoldingRules.DefaultElevation;
+            RoomId = string.Empty;
+            RoomName = string.Empty;
+            SupplierCode = string.Empty;
+        }
+    }
+
+    public static class MoldingStorage
+    {
+        public const string DataType = "tpa.molding";
+
+        public static readonly EnvelopeSerializer<CeilingMolding> Serializer = new EnvelopeSerializer<CeilingMolding>(DataType, 1);
+
+        public static bool IsMolding(DataEnvelope? envelope) => envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);
+    }
+
+    /// <summary>Biên dạng mẫu của tool (không xóa / đổi tên được — chỉ nhân bản ra mẫu của người dùng).</summary>
+    public static class MoldingProfiles
+    {
+        public static IReadOnlyList<MoldingProfile> BuiltIn { get; } = new[]
+        {
+            Make("CT1", "Cổ điển", "PU", Join(new[] { (0.0, 0.0), (60, 0), (60, 6), (54, 6), (54, 12) }, Arc(12, 12, 42, 60, 0, Math.PI / 2, 10).Skip(1),
+                new[] { (12.0, 74.0), (6, 74), (6, 80), (0, 80) })),
+            Make("CT2", "Bậc", "Thạch cao", new[] { (0.0, 0.0), (40, 0), (40, 10), (30, 10), (30, 25), (18, 25), (18, 45), (8, 45), (8, 60), (0, 60) }),
+            Make("CT3", "Ogee", "PU", Join(new[] { (0.0, 0.0), (80, 0), (80, 8), (72, 8) }, Bezier((72, 8), (72, 55), (14, 40), (14, 84), 14).Skip(1),
+                new[] { (14.0, 92.0), (6, 92), (6, 100), (0, 100) })),
+            Make("CT4", "Vát", "Thạch cao", new[] { (0.0, 0.0), (50, 0), (50, 6), (6, 50), (0, 50) }),
+        };
+
+        public static bool IsBuiltIn(string? code) => BuiltIn.Any(p => string.Equals(p.Code, code, StringComparison.OrdinalIgnoreCase));
+
+        private static MoldingProfile Make(string code, string name, string material, IEnumerable<(double X, double Y)> points) => new MoldingProfile
+        {
+            Code = code,
+            Name = name,
+            Material = material,
+            Points = points.Select(p => new MoldingPoint(Math.Round(p.X, 2), Math.Round(p.Y, 2))).ToList(),
+        };
+
+        private static IEnumerable<(double, double)> Join(params IEnumerable<(double, double)>[] parts) => parts.SelectMany(p => p);
+
+        private static IEnumerable<(double, double)> Arc(double cx, double cy, double rx, double ry, double a0, double a1, int n)
+        {
+            for (int i = 0; i <= n; i++)
+            {
+                double a = a0 + ((a1 - a0) * i / n);
+                yield return (cx + (rx * Math.Cos(a)), cy + (ry * Math.Sin(a)));
+            }
+        }
+
+        private static IEnumerable<(double, double)> Bezier((double X, double Y) p0, (double X, double Y) p1, (double X, double Y) p2, (double X, double Y) p3, int n)
+        {
+            for (int i = 0; i <= n; i++)
+            {
+                double t = (double)i / n, u = 1 - t;
+                double a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+                yield return ((a * p0.X) + (b * p1.X) + (c * p2.X) + (d * p3.X), (a * p0.Y) + (b * p1.Y) + (c * p2.Y) + (d * p3.Y));
+            }
+        }
+    }
+
+    /// <summary>Một nét tool vẽ theo chỉ trần trên mặt bằng.</summary>
+    public sealed class MoldingLine
+    {
+        public MoldingLine(IReadOnlyList<Vector2> points, bool closed, bool rib)
+        {
+            Points = points;
+            Closed = closed;
+            Rib = rib;
+        }
+
+        public IReadOnlyList<Vector2> Points { get; }
+
+        public bool Closed { get; }
+
+        /// <summary>Gân trong (nét mảnh); false = đầu chỉ / nét vát góc.</summary>
+        public bool Rib { get; }
+    }
+
+    /// <summary>Luật hình học chỉ trần (Core, có test): gân mặt bằng, đầu vát, biên dạng mặt cắt, chuẩn hóa biên dạng lấy từ bản vẽ, cỡ giữ tỷ lệ, cos.</summary>
+    public static class MoldingRules
+    {
+        public const double MinSize = 5;
+        public const double MaxSize = 2000;
+        public const double DefaultElevation = 2700;
+
+        /// <summary>Hai gân gần hơn chừng này (mm) coi là một.</summary>
+        private const double RibMerge = 0.5;
+
+        /// <summary>Biên dạng co giãn theo cỡ đang dùng.</summary>
+        public static List<Vector2> Scaled(MoldingProfile profile, double width, double height)
+        {
+            double pw = profile.Width, ph = profile.Height;
+            double sx = pw > 0 ? width / pw : 1, sy = ph > 0 ? height / ph : 1;
+            return profile.Points.Select(p => new Vector2(p.X * sx, p.Y * sy)).ToList();
+        }
+
+        public static List<Vector2> Scaled(CeilingMolding molding) => Scaled(molding.Profile, molding.Width, molding.Height);
+
+        /// <summary>Cỡ mới khi đổi một ô (cao hoặc rộng; ô kia null): khóa tỷ lệ → ô kia theo tỷ lệ hiện tại. Kẹp [<see cref="MinSize"/>, <see cref="MaxSize"/>].</summary>
+        public static (double Width, double Height) Resize(double width, double height, double? newWidth, double? newHeight, bool lockRatio)
+        {
+            double ratio = width > 0 ? height / width : 1;
+            double w = width, h = height;
+            if (newWidth is double nw && nw > 0)
+            {
+                w = Clamp(nw);
+                if (lockRatio)
+                {
+                    h = Clamp(w * ratio);
+                }
+            }
+
+            if (newHeight is double nh && nh > 0)
+            {
+                h = Clamp(nh);
+                if (lockRatio)
+                {
+                    w = Clamp(ratio > 0 ? h / ratio : h);
+                }
+            }
+
+            return (w, h);
+        }
+
+        private static double Clamp(double v) => Math.Round(Math.Max(MinSize, Math.Min(MaxSize, v)), 1);
+
+        /// <summary>
+        /// Gân trên mặt bằng = khoảng cách từ tường của mỗi BẬC ĐỨNG của biên dạng (cạnh song song mặt tường), không kể mặt tường (x = 0); luôn có mép <paramref name="width"/>.
+        /// Chỉ viền → chỉ mép. Xếp tăng dần.
+        /// </summary>
+        public static List<double> Ribs(IReadOnlyList<Vector2> scaled, double width, bool outlineOnly)
+        {
+            var result = new List<double> { width };
+            if (!outlineOnly && scaled != null)
+            {
+                double tol = Math.Max(1e-6, width * 1e-3);
+                for (int i = 0; i < scaled.Count; i++)
+                {
+                    Vector2 a = scaled[i], b = scaled[(i + 1) % scaled.Count];
+                    if (Math.Abs(a.X - b.X) <= tol && Math.Abs(a.Y - b.Y) > tol && a.X > RibMerge && a.X < width - RibMerge)
+                    {
+                        result.Add(a.X);
+                    }
+                }
+            }
+
+            result.Sort();
+            var merged = new List<double>();
+            foreach (double x in result)
+            {
+                if (merged.Count == 0 || x - merged[merged.Count - 1] > RibMerge)
+                {
+                    merged.Add(x);
+                }
+                else if (Math.Abs(x - width) < 1e-9)
+                {
+                    merged[merged.Count - 1] = width;
+                }
+            }
+
+            return merged;
+        }
+
+        /// <summary>
+        /// Mép chỉ (polyline mang dữ liệu) từ đường mặt tường người dùng bấm: dời ra phía phòng một đoạn <paramref name="width"/>; đường hở + đầu vát → mỗi đầu lùi
+        /// <paramref name="width"/> (đầu vát 45° về phía tường). <paramref name="wallLeft"/> = tường ở bên TRÁI chiều đường.
+        /// </summary>
+        public static List<Vector2> EdgeFromWall(IReadOnlyList<Vector2> wallPath, bool closed, bool wallLeft, double width, bool squareEnds)
+        {
+            List<Vector2> path = Polyline2.RemoveDuplicates(wallPath, closed);
+            if (path.Count < 2)
+            {
+                return path;
+            }
+
+            List<Vector2> edge = Polyline2.Offset(path, closed, wallLeft ? -width : width, MaxMiter(width));
+            if (!closed && !squareEnds)
+            {
+                edge = Trim(edge, width, width);
+            }
+
+            return edge;
+        }
+
+        /// <summary>Đường mặt tường suy ngược từ mép chỉ (ngược <see cref="EdgeFromWall"/>) — để đổi rộng / lật / đổi đầu chỉ mà giữ chỗ tường.</summary>
+        public static List<Vector2> WallPath(IReadOnlyList<Vector2> edge, bool closed, bool wallLeft, double width, bool squareEnds)
+        {
+            List<Vector2> path = Polyline2.RemoveDuplicates(edge ?? Array.Empty<Vector2>(), closed);
+            if (path.Count < 2)
+            {
+                return path;
+            }
+
+            List<Vector2> wall = Polyline2.Offset(path, closed, wallLeft ? width : -width, MaxMiter(width));
+            if (!closed && !squareEnds)
+            {
+                wall = Trim(wall, -width, -width);
+            }
+
+            return wall;
+        }
+
+        /// <summary>
+        /// Nét tool vẽ theo mép chỉ <paramref name="edge"/> trên mặt bằng: mỗi gân (trừ mép) = mép dời về phía tường; đường hở có hai nét đầu chỉ (vát 45° / vuông) tới mặt tường;
+        /// góc gãy có nét vát góc tới mặt tường. Mặt tường (x = 0) không vẽ (trùng nét tường — AGENTS mục 30).
+        /// </summary>
+        public static List<MoldingLine> PlanLines(IReadOnlyList<Vector2> edge, bool closed, bool wallLeft, double width, IReadOnlyList<double> ribs, bool squareEnds)
+        {
+            var result = new List<MoldingLine>();
+            List<Vector2> path = Polyline2.RemoveDuplicates(edge ?? Array.Empty<Vector2>(), closed);
+            if (path.Count < 2 || width <= 0)
+            {
+                return result;
+            }
+
+            double sign = wallLeft ? 1 : -1;
+            double miter = MaxMiter(width);
+            foreach (double x in ribs ?? Array.Empty<double>())
+            {
+                double d = width - x;
+                if (d <= RibMerge || x <= RibMerge)
+                {
+                    continue;
+                }
+
+                List<Vector2> rib = Polyline2.Offset(path, closed, sign * d, miter);
+                if (!closed && !squareEnds)
+                {
+                    rib = Trim(rib, -d, -d);
+                }
+
+                result.Add(new MoldingLine(rib, closed, true));
+            }
+
+            List<Vector2> wall = Polyline2.Offset(path, closed, sign * width, miter);
+            if (!closed)
+            {
+                if (!squareEnds)
+                {
+                    wall = Trim(wall, -width, -width);
+                }
+
+                result.Add(new MoldingLine(new[] { path[0], wall[0] }, false, false));
+                result.Add(new MoldingLine(new[] { path[path.Count - 1], wall[wall.Count - 1] }, false, false));
+            }
+
+            int n = path.Count;
+            for (int i = 0; i < n; i++)
+            {
+                if (!closed && (i == 0 || i == n - 1))
+                {
+                    continue;
+                }
+
+                Vector2 before = (path[i] - path[(i - 1 + n) % n]).Normalized();
+                Vector2 after = (path[(i + 1) % n] - path[i]).Normalized();
+                if (Math.Abs(before.Cross(after)) < 0.02 && before.Dot(after) > 0)
+                {
+                    continue; // thẳng hàng — không có góc
+                }
+
+                result.Add(new MoldingLine(new[] { path[i], wall[i] }, false, false));
+            }
+
+            return result;
+        }
+
+        /// <summary>Biên dạng mặt cắt (toạ độ bản vẽ, mặt cắt đứng thẳng): góc trần – tường tại <paramref name="corner"/>, chỉ chạy sang phải (lật = sang trái), xuống dưới.</summary>
+        public static List<Vector2> SectionOutline(IReadOnlyList<Vector2> scaled, Vector2 corner, bool flip) =>
+            scaled.Select(p => new Vector2(corner.X + (flip ? -p.X : p.X), corner.Y - p.Y)).ToList();
+
+        /// <summary>
+        /// Hệ toạ độ của biên dạng mặt cắt ĐANG có trên bản vẽ (người dùng có thể đã dời / xoay / soi gương / SCALE): từ 3 đỉnh (đầu, thứ hai, cuối) của <paramref name="world"/> ứng với
+        /// <paramref name="local"/> → gốc + ma trận 2×2 (cột = ảnh của trục x, trục y cục bộ). null = suy biến / số đỉnh không khớp.
+        /// </summary>
+        public static (Vector2 Origin, Vector2 AxisX, Vector2 AxisY)? SectionFrame(IReadOnlyList<Vector2> world, IReadOnlyList<Vector2> local)
+        {
+            if (world is null || local is null || world.Count != local.Count || world.Count < 3)
+            {
+                return null;
+            }
+
+            int last = world.Count - 1;
+            Vector2 l1 = local[1] - local[0], l2 = local[last] - local[0];
+            Vector2 w1 = world[1] - world[0], w2 = world[last] - world[0];
+            double det = l1.Cross(l2);
+            if (Math.Abs(det) < 1e-9)
+            {
+                return null;
+            }
+
+            // A · [l1 l2] = [w1 w2]  →  A = [w1 w2] · inv([l1 l2])
+            double i11 = l2.Y / det, i12 = -l2.X / det, i21 = -l1.Y / det, i22 = l1.X / det;
+            var axisX = new Vector2((w1.X * i11) + (w2.X * i21), (w1.Y * i11) + (w2.Y * i21));
+            var axisY = new Vector2((w1.X * i12) + (w2.X * i22), (w1.Y * i12) + (w2.Y * i22));
+            if (axisX.Length < 1e-9 || axisY.Length < 1e-9)
+            {
+                return null;
+            }
+
+            Vector2 origin = world[0] - ((axisX * local[0].X) + (axisY * local[0].Y));
+            return (origin, axisX, axisY);
+        }
+
+        /// <summary>Đặt biên dạng theo hệ toạ độ (trục đã chuẩn hóa độ dài — cỡ lấy từ <paramref name="scaled"/>).</summary>
+        public static List<Vector2> Place(IReadOnlyList<Vector2> scaled, Vector2 origin, Vector2 axisX, Vector2 axisY)
+        {
+            Vector2 ex = axisX.Normalized(), ey = axisY.Normalized();
+            return scaled.Select(p => origin + (ex * p.X) + (ey * p.Y)).ToList();
+        }
+
+        /// <summary>
+        /// Biên dạng từ polyline kín người dùng vẽ trên mặt cắt + điểm góc trần – tường <paramref name="corner"/>: phía tường / phía trần suy từ vị trí phần đặc so với góc (mặt cắt đứng
+        /// thẳng); dời về góc khung bao (0, 0), đỉnh đầu = đỉnh gần góc nhất, đi dọc trần trước. null = không đủ hình (dưới 3 đỉnh / cỡ &lt; <see cref="MinSize"/>).
+        /// </summary>
+        public static List<Vector2>? Normalize(IReadOnlyList<Vector2> outline, Vector2 corner)
+        {
+            List<Vector2> pts = Polyline2.RemoveDuplicates(outline ?? Array.Empty<Vector2>(), true);
+            if (pts.Count < 3)
+            {
+                return null;
+            }
+
+            Vector2 c = Polyline2.Centroid(pts);
+            double sx = c.X >= corner.X ? 1 : -1;
+            double sy = c.Y <= corner.Y ? 1 : -1;
+            List<Vector2> local = pts.Select(p => new Vector2((p.X - corner.X) * sx, (corner.Y - p.Y) * sy)).ToList();
+            double minX = local.Min(p => p.X), minY = local.Min(p => p.Y);
+            local = local.Select(p => new Vector2(Math.Round(p.X - minX, 2), Math.Round(p.Y - minY, 2))).ToList();
+            if (local.Max(p => p.X) < MinSize || local.Max(p => p.Y) < MinSize)
+            {
+                return null;
+            }
+
+            int start = 0;
+            for (int i = 1; i < local.Count; i++)
+            {
+                if (local[i].Length < local[start].Length - 1e-9)
+                {
+                    start = i;
+                }
+            }
+
+            int n = local.Count;
+            Vector2 next = local[(start + 1) % n], prev = local[(start - 1 + n) % n];
+            bool forward = next.Y < prev.Y - 1e-9 || (Math.Abs(next.Y - prev.Y) <= 1e-9 && next.X >= prev.X);
+            var result = new List<Vector2>(n);
+            for (int k = 0; k < n; k++)
+            {
+                result.Add(local[forward ? (start + k) % n : (start - k + n) % n]);
+            }
+
+            return result;
+        }
+
+        /// <summary>Cos theo kiểu "+2.700" (mét, 3 số lẻ).</summary>
+        public static string ElevationText(double mm)
+        {
+            double m = Math.Round(mm) / 1000.0;
+            if (Math.Abs(m) < 0.0005)
+            {
+                return "±0.000";
+            }
+
+            return (m > 0 ? "+" : "-") + Math.Abs(m).ToString("0.000", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Đọc ô Cos: "+2.700" / "2.7" (có dấu chấm / phẩy và nhỏ hơn 100 → mét), "2700" → mm. null = không đọc được.</summary>
+        public static double? ParseElevation(string? text)
+        {
+            string t = (text ?? string.Empty).Trim().Replace("±", string.Empty).Replace(" ", string.Empty);
+            if (t.Length == 0)
+            {
+                return null;
+            }
+
+            bool hasDecimal = t.IndexOf('.') >= 0 || t.IndexOf(',') >= 0;
+            if (!double.TryParse(t.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) || double.IsNaN(value) || double.IsInfinity(value))
+            {
+                return null;
+            }
+
+            return hasDecimal && Math.Abs(value) < 100 ? Math.Round(value * 1000, 1) : value;
+        }
+
+        /// <summary>Cos trần của phòng (sàn hoàn thiện + cao thông thủy) — điểm trong vùng giật cấp thì cộng phần nâng.</summary>
+        public static double RoomCeilingElevation(Room room, Vector2? point = null)
+        {
+            if (room is null)
+            {
+                throw new ArgumentNullException(nameof(room));
+            }
+
+            double elevation = room.LevelElevation + room.FloorOffset + room.CeilingHeight;
+            if (point is Vector2 p && room.CeilingZones != null)
+            {
+                foreach (Project.CeilingZone zone in room.CeilingZones)
+                {
+                    IReadOnlyList<Vector2> pts = zone.Points;
+                    if (pts.Count >= 3 && PolygonClip.Contains(pts, p))
+                    {
+                        elevation += zone.Raise;
+                        break;
+                    }
+                }
+            }
+
+            return elevation;
+        }
+
+        /// <summary>Chiều dài chỉ (mm) theo mép chỉ — cho thống kê sau này.</summary>
+        public static double Length(IReadOnlyList<Vector2> edge, bool closed) => edge is null || edge.Count < 2 ? 0 : Polyline2.Length(edge, closed);
+
+        private static double MaxMiter(double width) => Math.Max(width, 1) * 20;
+
+        /// <summary>Cắt bớt (dương) / kéo dài (âm) hai đầu đường hở dọc đoạn đầu / cuối.</summary>
+        private static List<Vector2> Trim(List<Vector2> path, double atStart, double atEnd)
+        {
+            var result = new List<Vector2>(path);
+            int n = result.Count;
+            if (n < 2)
+            {
+                return result;
+            }
+
+            Vector2 d0 = (result[1] - result[0]).Normalized();
+            Vector2 d1 = (result[n - 1] - result[n - 2]).Normalized();
+            double first = result[0].DistanceTo(result[1]), lastLen = result[n - 1].DistanceTo(result[n - 2]);
+            if (atStart < first - Tolerance.Length || atStart < 0)
+            {
+                result[0] = result[0] + (d0 * atStart);
+            }
+
+            if (atEnd < lastLen - Tolerance.Length || atEnd < 0)
+            {
+                result[n - 1] = result[n - 1] - (d1 * atEnd);
+            }
+
+            return result;
+        }
+    }
+
+    /// <summary>Thư viện chỉ trần = mẫu tool + mẫu của người dùng (mỗi mẫu một file JSON trong <c>TP Arch\Thư viện\Chỉ trần</c>).</summary>
+    public static class MoldingLibraryRules
+    {
+        /// <summary>Mẫu tool trước (CT1…), rồi mẫu của người dùng theo mã; mã người dùng trùng mẫu tool → bỏ.</summary>
+        public static List<MoldingProfile> Merge(IEnumerable<MoldingProfile>? user)
+        {
+            var result = MoldingProfiles.BuiltIn.Select(p => p.Clone()).ToList();
+            foreach (MoldingProfile p in (user ?? Enumerable.Empty<MoldingProfile>()).OrderBy(p => CodeNumber(p.Code)).ThenBy(p => p.Code, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!string.IsNullOrWhiteSpace(p.Code) && p.Points.Count >= 3 && result.All(r => !string.Equals(r.Code, p.Code, StringComparison.OrdinalIgnoreCase)))
+                {
+                    result.Add(p);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Mã mới chưa dùng: CT + (số lớn nhất + 1).</summary>
+        public static string NextCode(IEnumerable<string>? codes)
+        {
+            int max = 0;
+            foreach (string code in codes ?? Enumerable.Empty<string>())
+            {
+                max = Math.Max(max, CodeNumber(code));
+            }
+
+            return "CT" + (max + 1).ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Hàng ô trên mini panel: mẫu dùng gần nhất trước (tối đa <paramref name="count"/>), đủ chỗ thì thêm theo thứ tự thư viện.</summary>
+        public static List<MoldingProfile> Recent(IReadOnlyList<MoldingProfile> all, IEnumerable<string>? recentCodes, int count)
+        {
+            var result = new List<MoldingProfile>();
+            foreach (string code in recentCodes ?? Enumerable.Empty<string>())
+            {
+                MoldingProfile? p = all.FirstOrDefault(a => string.Equals(a.Code, code, StringComparison.OrdinalIgnoreCase));
+                if (p != null && !result.Contains(p))
+                {
+                    result.Add(p);
+                }
+
+                if (result.Count >= count)
+                {
+                    return result;
+                }
+            }
+
+            foreach (MoldingProfile p in all)
+            {
+                if (result.Count >= count)
+                {
+                    break;
+                }
+
+                if (!result.Contains(p))
+                {
+                    result.Add(p);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Đưa mã lên đầu danh sách dùng gần nhất (tối đa 12).</summary>
+        public static List<string> Touch(IEnumerable<string>? recentCodes, string code)
+        {
+            var list = (recentCodes ?? Enumerable.Empty<string>()).Where(c => !string.Equals(c, code, StringComparison.OrdinalIgnoreCase)).ToList();
+            list.Insert(0, code);
+            return list.Take(12).ToList();
+        }
+
+        /// <summary>Lật biên dạng qua đường chéo góc (đổi cao ↔ rộng: chỉ tì tường thành tì trần).</summary>
+        public static MoldingProfile Transpose(MoldingProfile profile)
+        {
+            MoldingProfile copy = profile.Clone();
+            copy.Points = Enumerable.Reverse(profile.Points).Select(p => new MoldingPoint(p.Y, p.X)).ToList();
+            if (copy.Points.Count > 0)
+            {
+                // Giữ đỉnh đầu ở góc: đảo chiều đi làm (0, 0) thành đỉnh cuối → xoay về đầu.
+                int start = copy.Points.FindIndex(p => Math.Abs(p.X) < 1e-9 && Math.Abs(p.Y) < 1e-9);
+                if (start > 0)
+                {
+                    copy.Points = copy.Points.Skip(start).Concat(copy.Points.Take(start)).ToList();
+                }
+            }
+
+            return copy;
+        }
+
+        private static int CodeNumber(string? code)
+        {
+            string digits = new string((code ?? string.Empty).SkipWhile(c => !char.IsDigit(c)).TakeWhile(char.IsDigit).ToArray());
+            return int.TryParse(digits, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) ? n : 0;
+        }
+    }
+}

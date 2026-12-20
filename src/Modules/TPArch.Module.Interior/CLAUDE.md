@@ -22,6 +22,11 @@ Spec `docs/specs/interior/rooms.md` (R4a), `furniture.md` (R4b). Order = 14.
   `Services/FurnitureLibrary` (Choices, ImportFile ngoài transaction, EnsureBlock `TPA_NT_*`, Size), `FurnitureStore`, `FurnitureJig`
   (EntityJig), `FurnitureQuickPanelHost` + Patch, `FurnitureScheduleRenderer`. Watcher chọn (RoomWatchers) xử lý cả phòng và đồ.
 - `RoomScheduleRenderer`; `Commands/RoomCommands` (+ `RunShared` cho `FurnitureCommands`) — `Run(..., updateSchedules)` vẽ lại bảng phòng cuối lệnh.
+- Chỉ trần (spec `interior/ceiling-molding.md`, 21/12): Core `Interior/CeilingMoldings.cs` (`CeilingMolding`, `MoldingRules` — gân, mép từ đường tường + ngược lại, đầu vát,
+  khung mặt cắt từ 3 đỉnh, `RoomCeilingElevation`; `MoldingLibraryRules`) + `MoldingLibraryStore` (JSON trong TP Arch › Thư viện › Chỉ trần). Cad `Interior/MoldingEntities` (dấu
+  `TPA_CT` trên polyline mép, `TPA_CT_NET` trên nét gân). Module: `MoldingWriter` (ghi / Reshape / Resync), `MoldingJig` (hình tạm nét đứt cam + `CurvePoints`), `MoldingPanelHost`
+  (vẽ / sửa / lưu biên dạng; thư viện đọc ghi ngay, việc cần bấm bản vẽ thì gửi lệnh), `Commands/MoldingCommands` (vẽ, `_EDIT`, `_BIND`, `_PICK`, `_INSERT`, `_SYNC_AUTO` qua EditSync;
+  nét gân chép theo bản COPY bị xóa — `StrayPart`). `RoomWatchers` chọn polyline mép HOẶC nét gân → panel chỉ.
 
 ## Quy tắc
 

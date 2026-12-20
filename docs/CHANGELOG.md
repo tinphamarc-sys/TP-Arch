@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Nút mới **Chỉ trần** (nhóm Trần): vẽ chỉ thạch cao / PU trên mặt bằng như PLINE theo mặt tường, chọn nét có sẵn (N), quanh cả phòng (P — không cắt ở cửa) hoặc đặt biên dạng trên mặt cắt (C). Mặt bằng có đủ gân, đầu chỉ vát 45° hoặc vuông.
+- Bảng nhỏ Chỉ trần: chọn biên dạng bằng hình, Cao · Rộng (giữ tỷ lệ) · Cos một hàng, gạt Tự do / Phòng (bấm trong phòng để cos theo trần); ⌖ lấy biên dạng từ polyline kín → thư viện TP Arch › Thư viện › Chỉ trần, chuột phải ô hình để đổi tên, lật, nhân bản, chèn ra bản vẽ…
 - ⚙ Tiêu chuẩn: khối mới **Kiểu dim** — hút một dim trên bản vẽ làm mẫu (Lưu → thư mục TP Arch), chỉnh nhanh chữ, mũi tên, gióng cố định, khoảng lớp, màu…; Áp chuẩn tạo / ghi đè kiểu M-Dim_1.xx cho các tỷ lệ bạn chọn, mọi dim tool vẽ dùng theo.
 - Khối Kiểu dim gọn hơn: nút mũi tên nhỏ một hàng, dòng riêng cho vị trí chữ, ô màu nhỏ, chip tỷ lệ nhỏ có ô thêm ngay cuối hàng.
 - Đổi ô trong khối Kiểu dim (nhãn cam) rồi bấm icon áp + quét dim: chỉ các dim đó đổi theo, ô tự về như chuẩn.

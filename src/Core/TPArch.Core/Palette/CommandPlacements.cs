@@ -150,6 +150,7 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_CEILING_STEP", "draw.ceiling", "Giật cấp", "CeilingStep"),
             new CommandButton("TPA_CEILING_CURTAIN", "draw.ceiling", "Khe rèm", "Curtain"),
             new CommandButton("TPA_CEILING_LED", "draw.ceiling", "Khe LED", "Led"),
+            new CommandButton("TPA_CEILING_MOLDING", "draw.ceiling", "Chỉ trần", "Molding"),
             new CommandButton("TPA_CEILING_APPLY", "draw.ceiling", "Áp trần", "ApplyCeiling"),
 
             // V7 (spec project/normalize.md): 5 bước chạy ở bản vẽ bất kỳ theo nhịp hút layer → quét chọn; Mở xref = làm trong file xref; Xong / Hủy / Dọn ở thanh đầu palette.
@@ -304,6 +305,10 @@ namespace TPArch.Core.Palette
             ["TPA_SLAB_QUICKEDIT"] = Panel + " sàn",
             ["TPA_ROOM_QUICKEDIT"] = Panel + " phòng",
             ["TPA_FURNITURE_QUICKEDIT"] = Panel + " đồ",
+            ["TPA_CEILING_MOLDING_EDIT"] = Panel + " chỉ trần",
+            ["TPA_CEILING_MOLDING_PICK"] = Panel + " chỉ trần (⌖ lấy biên dạng)",
+            ["TPA_CEILING_MOLDING_BIND"] = Panel + " chỉ trần (⌖ Nét trần)",
+            ["TPA_CEILING_MOLDING_INSERT"] = Panel + " chỉ trần (chuột phải biên dạng → Chèn ra bản vẽ)",
             ["TPA_GRID_AXIS_EDIT"] = Panel + " trục",
             ["TPA_ROOM_DEPLOY_LINTEL"] = Panel + " lanh tô (hình triển khai)",
             ["TPA_ROOM_DEPLOY_PART"] = Panel + " cấu kiện (hình triển khai)",
@@ -328,6 +333,7 @@ namespace TPArch.Core.Palette
             ["TPA_OPENING_SYNC"] = Auto,
             ["TPA_OPENING_SYNC_AUTO"] = Auto,
             ["TPA_NICHE_SYNC_AUTO"] = Auto,
+            ["TPA_CEILING_MOLDING_SYNC_AUTO"] = Auto,
             ["TPA_COMPONENT_SYNC"] = Auto,
             ["TPA_COMPONENT_SYNC_AUTO"] = Auto,
             ["TPA_INTERIOR_SYNC"] = Auto,

@@ -13,5 +13,13 @@ namespace TPArch.Module.Interior
         public const string FurnitureSchedule = "TPA_FURNITURE_SCHEDULE";   // Đặt bảng thống kê đồ nội thất
         public const string Sync = "TPA_INTERIOR_SYNC";                // Đồng bộ phòng / đồ sửa bằng lệnh AutoCAD — cả không gian (ADR-0011 I6)
         public const string SyncAuto = "TPA_INTERIOR_SYNC_AUTO";       // Như trên, chỉ đối tượng vừa sửa trong phiên (EditSync tự gửi)
+
+        // Chỉ trần (spec docs/specs/interior/ceiling-molding.md, 20/12)
+        public const string Molding = "TPA_CEILING_MOLDING";              // Nút "Chỉ trần" (nhóm Trần): vẽ trên mặt bằng (bấm theo mặt tường / N Từ nét / P Phòng) hoặc mặt cắt (C)
+        public const string MoldingEdit = "TPA_CEILING_MOLDING_EDIT";     // Mini panel sửa chỉ (một bước UNDO)
+        public const string MoldingPick = "TPA_CEILING_MOLDING_PICK";     // ⌖ Lấy biên dạng từ polyline kín trên bản vẽ → thư viện
+        public const string MoldingBind = "TPA_CEILING_MOLDING_BIND";     // ⌖ Nét trần: gắn chỉ vào phòng, cos theo trần
+        public const string MoldingInsert = "TPA_CEILING_MOLDING_INSERT"; // Chuột phải biên dạng → Chèn ra bản vẽ (polyline để sửa)
+        public const string MoldingSyncAuto = "TPA_CEILING_MOLDING_SYNC_AUTO"; // Sau MOVE / COPY / ERASE / grip chỉ: nét gân vẽ lại (EditSync tự gửi)
     }
 }
