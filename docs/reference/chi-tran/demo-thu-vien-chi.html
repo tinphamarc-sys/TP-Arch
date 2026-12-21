@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Demo — mini panel chỉ trần, thư viện gộp trong panel</title>
+<style>
+  :root { --panel:#1E2024; --alt:#25282D; --ov:#2C3036; --line:#34383F; --text:#E6E6E6; --muted:#9AA0A6; --dim:#6F757C; --accent:#F2603D; --good:#4CC38A; --danger:#E5534B; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--text); font:13px "Segoe UI", system-ui, sans-serif; }
+  .wrap { display:grid; grid-template-columns:minmax(0,1fr) 304px; grid-template-areas:"l r" "g r"; gap:10px 12px; align-items:start; }
+  .left { grid-area:l; } .right { grid-area:r; } .guide { grid-area:g; margin-top:0 !important; }
+  @media (max-width:900px) { .wrap { grid-template-columns:304px minmax(0,1fr); grid-template-areas:"l l" "r g"; } }
+  .left { flex:1; min-width:0; }
+  canvas.dwg { display:block; width:100%; background:#000; border:1px solid var(--line); border-radius:6px; }
+  .cmd { margin-top:6px; background:#C8C8C8; color:#111; font:12px Consolas, monospace; border-radius:4px; overflow:hidden; }
+  .cmd .hist { padding:3px 8px; white-space:pre; height:44px; overflow:hidden; color:#333; }
+  .cmd .now { background:#fff; padding:4px 8px; border-top:1px solid #999; }
+  .kw { background:#E8E8E8; color:#1a4fd1; padding:0 3px; border-radius:2px; }
+  .right { width:304px; display:flex; flex-direction:column; gap:6px; }
+  .qp { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 11px; }
+  .hd { display:flex; gap:10px; align-items:center; }
+  .hd .ic { width:34px; height:34px; border-radius:6px; background:#3a1d16; display:grid; place-items:center; flex:none; }
+  .hd .t { font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hd .s { color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hd .acts { margin-left:auto; display:flex; gap:2px; flex:none; }
+  .ib { width:26px; height:26px; display:grid; place-items:center; background:none; border:0; color:var(--muted); border-radius:5px; cursor:pointer; font:14px "Segoe UI Symbol", sans-serif; flex:none; }
+  .ib:hover { background:var(--ov); color:var(--text); }
+  .ib.danger:hover { color:var(--danger); }
+  .ib[disabled] { opacity:.3; cursor:default; background:none; }
+  .row { display:flex; align-items:center; gap:5px; margin-top:10px; }
+  .seg { display:inline-flex; background:#111; border-radius:6px; padding:2px; }
+  .seg button { background:none; border:0; color:var(--text); padding:3px 8px; border-radius:4px; font:inherit; cursor:pointer; }
+  .seg button.on { background:var(--accent); color:#fff; }
+  .num { width:48px; background:#111; border:1px solid var(--line); color:var(--text); border-radius:5px; padding:4px 2px; text-align:center; font:inherit; }
+  .txt { flex:1; min-width:0; background:#111; border:1px solid var(--line); color:var(--text); border-radius:5px; padding:3px 6px; font:inherit; }
+  .txt:focus, .num:focus { outline:none; border-color:var(--accent); }
+  .txt[disabled] { color:var(--dim); }
+  .lab { color:var(--muted); font-size:12px; flex:none; }
+  .tiles { display:flex; gap:5px; margin-top:10px; justify-content:space-between; }
+  .tile { display:flex; flex-direction:column; align-items:center; gap:1px; background:none; border:0; color:var(--muted); cursor:pointer; padding:0; font:11px "Segoe UI", sans-serif; min-width:0; }
+  .tile canvas { width:42px; height:42px; background:#121315; border:1px solid var(--line); border-radius:6px; }
+  .tile span { max-width:60px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile.on canvas { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  .tile.on { color:var(--text); font-weight:600; }
+  .tile:hover canvas { border-color:#777; }
+  .sec { margin-top:10px; display:flex; align-items:center; gap:8px; color:var(--muted); font-size:11px; letter-spacing:.5px; cursor:pointer; user-select:none; }
+  .sec::after { content:""; flex:1; border-top:1px solid var(--line); order:1; }
+  .sec .n { color:var(--dim); letter-spacing:0; }
+  .sec .chev { order:2; transition:transform .12s; }
+  .sec.open .chev { transform:rotate(90deg); }
+  .sec:hover { color:var(--text); }
+  .body { display:none; }
+  .body.open { display:block; animation:in .12s ease-out; }
+  @keyframes in { from { opacity:0; transform:translateY(-3px); } }
+  select.txt { flex:none; width:104px; }
+  .chips { display:flex; gap:4px; flex-wrap:wrap; margin-top:6px; }
+  .chip { background:var(--alt); border:1px solid var(--line); color:var(--muted); border-radius:11px; padding:1px 8px; font:11.5px "Segoe UI", sans-serif; cursor:pointer; }
+  .chip.on { color:#fff; background:var(--accent); border-color:var(--accent); }
+  .grid { display:grid; grid-template-columns:repeat(5, 1fr); gap:6px 4px; margin-top:8px; max-height:142px; overflow:auto; padding:2px 0; }
+  .grid .tile canvas { width:42px; height:42px; }
+  .grid .tile.new canvas { border-style:dashed; border-color:var(--accent); }
+  .empty { grid-column:1/-1; color:var(--muted); text-align:center; padding:12px 0; font-size:12px; }
+  .info { margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); }
+  .info .fr { display:flex; align-items:center; gap:5px; margin-top:5px; }
+  .info .fr:first-child { margin-top:0; }
+  .note { color:var(--dim); font-size:11px; }
+  .btn { background:var(--alt); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:3px 9px; cursor:pointer; font:inherit; white-space:nowrap; }
+  .btn:hover { border-color:#666; }
+  .saved { color:var(--good); font-size:11px; opacity:0; transition:opacity .2s; }
+  .saved.show { opacity:1; }
+  .keys { color:var(--muted); font-size:12px; margin-top:10px; border-top:1px solid var(--line); padding-top:8px; }
+  .k { display:inline-block; background:var(--ov); color:var(--text); border-radius:3px; padding:0 5px; font:11px Consolas, monospace; margin-right:3px; }
+  .toast { background:var(--ov); border:1px solid var(--line); border-left:3px solid var(--good); border-radius:6px; padding:5px 10px; font-size:12px; opacity:0; transition:opacity .2s; min-height:28px; }
+  .toast.show { opacity:1; }
+  .guide { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; color:var(--muted); font-size:12px; line-height:1.6; margin-top:10px; }
+  .guide b { color:var(--text); }
+  .guide ol { margin:4px 0 0; padding-left:18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="left">
+    <canvas class="dwg" id="cv" width="760" height="470"></canvas>
+    <div class="cmd"><div class="hist" id="hist"></div><div class="now" id="now"></div></div>
+  </div>
+  <div class="right">
+    <div class="qp">
+      <div class="hd">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 3h14v3h-2v2c-4 0-8 3-8 8H5v1H3z" fill="none" stroke="#F2603D" stroke-width="1.6"/></svg></div>
+        <div style="min-width:0"><div class="t" id="title"></div><div class="s" id="sub"></div></div>
+        <div class="acts"><button class="ib" title="Lật · F">⇋</button><button class="ib" title="Đóng · Esc">✕</button></div>
+      </div>
+      <div class="row">
+        <div class="seg"><button class="on">Tự do</button><button>Phòng</button></div>
+        <span style="flex:1"></span>
+        <div class="seg"><button class="on">Vát</button><button>Vuông</button></div>
+      </div>
+      <div class="tiles" id="recent" title="Dùng gần đây"></div>
+      <div class="row">
+        <span class="lab">Cao</span><input class="num" id="inH">
+        <span class="lab">Rộng</span><input class="num" id="inW">
+        <span class="lab">🔒</span>
+        <span class="lab">Cos</span><input class="num" style="width:62px" value="+2.700">
+      </div>
+
+      <div class="sec" id="secLib"><span>THƯ VIỆN <span class="n" id="libCount"></span></span><span class="chev">›</span></div>
+      <div class="body" id="bodyLib">
+        <div class="row" style="margin-top:8px">
+          <input class="txt" id="q" placeholder="Tìm mã, tên, NCC…">
+          <select class="txt" id="set" title="Bộ thư viện = thư mục con"></select>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="grid" id="grid"></div>
+        <div class="info" id="info"></div>
+      </div>
+
+      <div class="sec" id="secAdv"><span>NÂNG CAO</span><span class="chev">›</span></div>
+      <div class="body" id="bodyAdv">
+        <div class="row" style="margin-top:8px">
+          <div class="seg"><button class="on">Gân</button><button>Viền</button></div>
+          <span class="lab">Mã NCC</span><input class="txt" style="width:56px;flex:none" id="advNcc">
+          <span class="lab">Giá</span><input class="txt" id="advPrice" placeholder="đ/m">
+        </div>
+      </div>
+      <div class="keys"><span class="k">F</span>Lật &nbsp; <span class="k">Enter</span>Xong</div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+<div class="guide">
+  <b>Thử các thao tác:</b>
+  <ol>
+    <li><b>Đổi chỉ nhanh:</b> bấm một ô ở hàng trên cùng (5 chỉ dùng gần đây), hình trên bản vẽ đổi ngay.</li>
+    <li><b>Mở thư viện:</b> bấm dòng <b>THƯ VIỆN ›</b>, thư viện mở ra NGAY TRONG panel, giống Nâng cao, bấm lại là thu gọn. Panel không lan sang bên cạnh, không chiếm chỗ vẽ.</li>
+    <li><b>Chọn chỉ:</b> gõ tìm, chọn bộ hoặc bấm lọc, rồi <b>bấm một ô là dùng luôn</b>. Không còn bước chọn rồi mới bấm Dùng.</li>
+    <li><b>Lưu chỉ mới:</b> bấm ô <b>＋ Từ bản vẽ</b> đầu lưới, rồi bấm polyline kín màu trắng trên bản vẽ. Chỉ tự lưu vào bộ “Của tôi” với mã kế tiếp và dùng ngay; con trỏ nằm sẵn ở ô Tên để đặt tên.</li>
+    <li><b>Sửa thông tin mẫu:</b> Tên / Vật liệu dưới lưới là của chỉ đang dùng, đổi là lưu ngay; Mã NCC / Giá vẫn ở Nâng cao như đã chốt. Mẫu tool chỉ xem được, bấm ⧉ để nhân bản rồi sửa.</li>
+  </ol>
+</div>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  // ---------- Biên dạng (x dọc trần từ tường, y xuống dọc tường; gốc = góc trần – tường) ----------
+  const arc = (cx, cy, rx, ry, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
+  const sc = (p, w0, h0, w, h) => p.map(([x, y]) => [x * w / w0, y * h / h0]);
+  const SHAPES = {
+    classic: (w, h) => sc([[0, 0], [60, 0], [60, 6], [54, 6], [54, 10], ...arc(54, 66, 40, 56, -Math.PI / 2, -Math.PI, 24).slice(1), [14, 72], [6, 72], [6, 80], [0, 80]], 60, 80, w, h),
+    step: (w, h) => sc([[0, 0], [60, 0], [60, 20], [40, 20], [40, 45], [20, 45], [20, 80], [0, 80]], 60, 80, w, h),
+    ogee: (w, h) => sc([[0, 0], [60, 0], [60, 8], ...arc(60, 40, 22, 32, -Math.PI / 2, -Math.PI, 12).slice(1), ...arc(16, 40, 22, 32, 0, Math.PI / 2, 12).slice(1), [6, 72], [6, 80], [0, 80]], 60, 80, w, h),
+    chamfer: (w, h) => sc([[0, 0], [60, 0], [60, 8], [8, 80], [0, 80]], 60, 80, w, h),
+    cove: (w, h) => sc([[0, 0], [60, 0], ...arc(60, 80, 60, 80, -Math.PI / 2, -Math.PI, 24).slice(1)], 60, 80, w, h),
+    bead: (w, h) => sc([[0, 0], [60, 0], [60, 10], ...arc(30, 10, 30, 60, 0, Math.PI / 2, 14).slice(1), [30, 80], [0, 80]], 60, 80, w, h),
+    flat: (w, h) => sc([[0, 0], [20, 0], [20, 80], [0, 80]], 20, 80, w, h),
+    user: (w, h) => sc([[0, 0], [70, 0], [70, 12], [58, 12], [58, 22], ...arc(58, 70, 34, 48, -Math.PI / 2, -Math.PI, 16).slice(1), [24, 80], [12, 80], [12, 92], [0, 92]], 70, 92, w, h),
+  };
+  const SETS = [{ id: 'tool', name: 'Mẫu tool', ro: true }, { id: 'mine', name: 'Của tôi' }, { id: 'nccA', name: 'Catalog NCC A' }];
+  let lib = [
+    { code: 'CT1', name: 'Cổ điển', mat: 'PU', shape: 'classic', w: 60, h: 80, set: 'tool', ncc: '', price: '' },
+    { code: 'CT2', name: 'Bậc', mat: 'Thạch cao', shape: 'step', w: 40, h: 60, set: 'tool', ncc: '', price: '' },
+    { code: 'CT3', name: 'Ogee', mat: 'PU', shape: 'ogee', w: 80, h: 100, set: 'tool', ncc: '', price: '' },
+    { code: 'CT4', name: 'Vát', mat: 'Thạch cao', shape: 'chamfer', w: 50, h: 50, set: 'tool', ncc: '', price: '' },
+    { code: 'CT5', name: 'Cung lõm', mat: 'Thạch cao', shape: 'cove', w: 70, h: 70, set: 'mine', ncc: '', price: '65.000', star: true },
+    { code: 'CT6', name: 'Nẹp phẳng', mat: 'Gỗ', shape: 'flat', w: 20, h: 80, set: 'mine', ncc: '', price: '' },
+    { code: 'PU-120', name: 'Phào PU 120', mat: 'PU', shape: 'classic', w: 90, h: 120, set: 'nccA', ncc: 'A-120', price: '145.000', star: true },
+    { code: 'PU-090', name: 'Phào PU 90', mat: 'PU', shape: 'ogee', w: 70, h: 90, set: 'nccA', ncc: 'A-090', price: '110.000' },
+    { code: 'PU-060', name: 'Chỉ PU 60', mat: 'PU', shape: 'bead', w: 45, h: 60, set: 'nccA', ncc: 'A-060', price: '68.000' },
+    { code: 'G-80', name: 'Chỉ gỗ 80', mat: 'Gỗ', shape: 'step', w: 50, h: 80, set: 'nccA', ncc: 'A-G80', price: '180.000' },
+  ];
+  let cur = lib[0], recent = ['CT1', 'CT3', 'PU-120', 'CT4', 'CT5'], W = cur.w, H = cur.h;
+  let libOpen = false, advOpen = false, setSel = 'all', chip = 'all', picking = false, justNew = false;
+  const find = c => lib.find(p => p.code === c);
+  const pts = (p, w, h) => SHAPES[p.shape](w ?? p.w, h ?? p.h);
+  const setOf = p => SETS.find(s => s.id === p.set);
+
+  // ---------- Hình thu nhỏ: nét xám sáng; chỉ đang dùng = nét cam ----------
+  function thumb(cv, p, on, w, h) {
+    const g = cv.getContext('2d'), S = cv.width, pad = S * 0.15;
+    g.clearRect(0, 0, S, S);
+    const P = pts(p, w, h), mw = Math.max(...P.map(q => q[0])), mh = Math.max(...P.map(q => q[1])), k = (S - 2 * pad) / Math.max(mw, mh);
+    g.strokeStyle = '#4A4F57'; g.lineWidth = Math.max(1, S / 44);
+    g.beginPath(); g.moveTo(pad - 2, S - 3); g.lineTo(pad - 2, pad - 2); g.lineTo(S - 3, pad - 2); g.stroke();
+    g.beginPath(); P.forEach(([x, y], i) => { const X = pad + x * k, Y = pad + y * k; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath();
+    g.fillStyle = on ? 'rgba(242,96,61,.16)' : 'rgba(215,218,222,.08)'; g.fill();
+    g.strokeStyle = on ? '#F2603D' : '#D7DADE'; g.lineWidth = Math.max(1.2, S / 36); g.stroke();
+  }
+  function tileEl(p, on, label) {
+    const b = document.createElement('button'); b.className = 'tile' + (on ? ' on' : '');
+    const c = document.createElement('canvas'); c.width = c.height = 84; b.appendChild(c); thumb(c, p, on);
+    const s = document.createElement('span'); s.textContent = label ?? ((p.star ? '★' : '') + p.code); b.appendChild(s);
+    b.title = `${p.code} · ${p.name} · ${p.mat} · ${p.w}×${p.h}${p.price ? ' · ' + p.price + ' đ/m' : ''}\nBấm = dùng`;
+    return b;
+  }
+
+  // ---------- Bản vẽ ----------
+  const cv = $('cv'), g = cv.getContext('2d');
+  const hist = ['Command: TPA_CEILING_MOLDING'];
+  let onPoly = false;
+  const UP = { x: 560, y: 270, k: 1.6 };
+  function drawDwg() {
+    g.clearRect(0, 0, cv.width, cv.height);
+    const ox = 90, oy = 70, k = 2.2;
+    g.save(); g.beginPath(); g.rect(ox - 50, oy - 40, 50, 360); g.rect(ox - 50, oy - 40, 420, 40); g.clip();
+    g.strokeStyle = '#3F444B'; for (let t = -400; t < 900; t += 8) { g.beginPath(); g.moveTo(t, 0); g.lineTo(t + 400, 400); g.stroke(); }
+    g.restore();
+    g.strokeStyle = '#BFC3C8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(ox, oy + 320); g.lineTo(ox, oy); g.lineTo(ox + 370, oy); g.stroke();
+    const P = pts(cur, W, H);
+    g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(ox + x * k, oy + y * k) : g.moveTo(ox + x * k, oy + y * k)); g.closePath();
+    g.fillStyle = 'rgba(255,255,255,.07)'; g.fill(); g.strokeStyle = '#F4F5F6'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#8A9097'; g.font = '13px Consolas';
+    g.fillText(`${cur.code} ${cur.name} — ${W}×${H}`, ox + 12, oy + H * k + 28);
+    g.fillText('(màu thật theo layer Phào ở ⚙ Tiêu chuẩn)', ox + 12, oy + H * k + 46);
+    const U = SHAPES.user(70, 92);
+    g.beginPath(); U.forEach(([x, y], i) => i ? g.lineTo(UP.x + x * UP.k, UP.y + y * UP.k) : g.moveTo(UP.x + x * UP.k, UP.y + y * UP.k)); g.closePath();
+    g.strokeStyle = picking && onPoly ? '#F2603D' : '#FFFFFF'; g.lineWidth = picking && onPoly ? 2.4 : 1.2;
+    if (picking && onPoly) g.setLineDash([6, 4]); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#6B6B6B'; g.fillText('polyline bạn tự vẽ', UP.x - 10, UP.y - 12);
+    if (picking) { g.fillStyle = '#F2603D'; g.fillText('← bấm vào đây', UP.x + 125, UP.y + 70); }
+  }
+  cv.addEventListener('mousemove', e => {
+    const r = cv.getBoundingClientRect(), f = cv.width / r.width, x = (e.clientX - r.left) * f, y = (e.clientY - r.top) * f;
+    const on = x > UP.x - 10 && x < UP.x + 125 && y > UP.y - 10 && y < UP.y + 160;
+    if (on !== onPoly) { onPoly = on; drawDwg(); }
+    cv.style.cursor = picking && on ? 'pointer' : 'crosshair';
+  });
+  cv.addEventListener('mousedown', () => {
+    if (!picking || !onPoly) return;
+    picking = false;
+    const p = { code: nextCode(), name: '', mat: '', shape: 'user', w: 70, h: 92, set: 'mine', ncc: '', price: '' };
+    lib.push(p);
+    hist.push('Chọn polyline kín: 1 found'); hist.push('Góc trần – tường <góc trên trái>: ↵');
+    justNew = true; use(p, `Đã lưu ${p.code} vào “Của tôi” · đặt tên ở ô Tên`);
+    setTimeout(() => { const i = $('fName'); if (i) { i.focus(); } }, 30);
+  });
+  const nextCode = () => { let n = 1; while (find('CT' + n)) n++; return 'CT' + n; };
+
+  // ---------- Panel ----------
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+  function use(p, msg) {
+    cur = p; W = p.w; H = p.h;
+    recent = [p.code, ...recent.filter(c => c !== p.code)].slice(0, 5);
+    hist.push(`Kiểu chỉ: ${p.code}${p.name ? ' ' + p.name : ''}`);
+    toast(msg || `Vẽ bằng ${p.code} · ${p.name}`);
+    render();
+  }
+  $('secLib').onclick = () => { libOpen = !libOpen; render(); };
+  $('secAdv').onclick = () => { advOpen = !advOpen; render(); };
+  $('q').oninput = () => render();
+  $('set').onchange = e => {
+    if (e.target.value === '__new') { const n = prompt('Tên bộ mới (một thư mục con)', 'Catalog NCC B'); if (n) { SETS.push({ id: 'set' + SETS.length, name: n }); setSel = SETS[SETS.length - 1].id; toast(`Đã tạo bộ “${n}”`); } }
+    else setSel = e.target.value;
+    render();
+  };
+  ['inH', 'inW'].forEach(id => $(id).addEventListener('change', e => { const v = parseFloat(e.target.value); if (v > 0) { if (id === 'inH') H = v; else W = v; render(); } }));
+
+  const filtered = () => {
+    const q = $('q').value.trim().toLowerCase();
+    return lib.filter(p => (setSel === 'all' || p.set === setSel)
+      && (chip === 'all' || (chip === 'star' ? p.star : p.mat === chip))
+      && (!q || [p.code, p.name, p.mat, p.ncc].join(' ').toLowerCase().includes(q)));
+  };
+
+  function renderInfo() {
+    const box = $('info'), p = cur, ro = setOf(p)?.ro;
+    box.innerHTML = '';
+    const fr = () => { const r = document.createElement('div'); r.className = 'fr'; box.appendChild(r); return r; };
+    const input = (r, lab, key, ph, width, id) => {
+      const l = document.createElement('span'); l.className = 'lab'; l.textContent = lab; r.appendChild(l);
+      const i = document.createElement('input'); i.className = 'txt'; i.value = p[key] || ''; i.placeholder = ph || ''; i.disabled = ro;
+      if (id) i.id = id; if (width) { i.style.flex = '0 0 ' + width + 'px'; }
+      i.onchange = () => { p[key] = i.value.trim(); flash(); render(); };
+      r.appendChild(i);
+    };
+    let r = fr();
+    r.innerHTML = `<b>${p.code}</b><span class="note">${p.w}×${p.h} · ${setOf(p)?.name}${ro ? ' · chỉ xem' : ''}</span><span style="flex:1"></span><span class="saved" id="saved">✓ đã lưu</span>`;
+    r = fr(); input(r, 'Tên', 'name', justNew ? 'đặt tên…' : '', null, 'fName'); input(r, 'V.liệu', 'mat', 'PU…', 58);
+    r = fr();
+    const ib = (t, tip, fn, dis, cls) => { const b = document.createElement('button'); b.className = 'ib' + (cls ? ' ' + cls : ''); b.textContent = t; b.title = tip; b.disabled = !!dis; b.onclick = fn; r.appendChild(b); };
+    ib(p.star ? '★' : '☆', p.star ? 'Bỏ hay dùng' : 'Hay dùng', () => { p.star = !p.star; render(); });
+    ib('⧉', 'Nhân bản để sửa', () => { const c = { ...p, code: nextCode(), name: (p.name || p.code) + ' (bản sao)', set: 'mine', star: false }; lib.push(c); use(c, `Đã nhân bản thành ${c.code} trong “Của tôi”`); });
+    ib('⤓', 'Chèn ra bản vẽ để sửa hình', () => { hist.push(`Chèn ${p.code} ra bản vẽ — sửa xong bấm ⟲`); toast('Đã chèn polyline biên dạng ra bản vẽ'); render(); });
+    ib('⟲', 'Lấy lại hình từ polyline', () => { }, ro);
+    ib('🗑', 'Xóa khỏi thư viện', () => { lib = lib.filter(x => x !== p); recent = recent.filter(c => c !== p.code); use(find(recent[0]) || lib[0], `Đã xóa ${p.code} khỏi thư viện`); }, ro, 'danger');
+    const sp = document.createElement('span'); sp.style.flex = '1'; r.appendChild(sp);
+    ib('📁', 'Mở thư mục TP Arch › Thư viện › Chỉ trần', () => { });
+  }
+  const flash = () => setTimeout(() => { const s = $('saved'); if (s) { s.classList.add('show'); setTimeout(() => s.classList.remove('show'), 1200); } }, 0);
+
+  function render() {
+    $('title').textContent = `Chỉ trần ${cur.code}${cur.name ? ' · ' + cur.name : ''}`;
+    $('sub').textContent = `${cur.mat || '—'} · ${W}×${H} · ${setOf(cur)?.name}${cur.price ? ' · ' + cur.price + ' đ/m' : ''}`;
+    if (document.activeElement !== $('inH')) $('inH').value = H;
+    if (document.activeElement !== $('inW')) $('inW').value = W;
+    const rc = $('recent'); rc.innerHTML = '';
+    recent.map(find).filter(Boolean).forEach(p => { const t = tileEl(p, p === cur); t.onclick = () => use(p); rc.appendChild(t); });
+    // Thư viện (gộp trong panel)
+    $('secLib').classList.toggle('open', libOpen); $('bodyLib').classList.toggle('open', libOpen);
+    $('secAdv').classList.toggle('open', advOpen); $('bodyAdv').classList.toggle('open', advOpen);
+    $('libCount').textContent = `· ${lib.length} mẫu`;
+    const s = $('set'), keep = setSel; s.innerHTML = '';
+    s.add(new Option('Tất cả bộ', 'all')); SETS.forEach(x => s.add(new Option(x.name + (x.ro ? ' 🔒' : ''), x.id))); s.add(new Option('＋ Bộ mới…', '__new')); s.value = keep;
+    const ch = $('chips'); ch.innerHTML = '';
+    [['star', '★ Hay dùng'], ['PU', 'PU'], ['Thạch cao', 'Thạch cao'], ['Gỗ', 'Gỗ']].forEach(([v, t]) => {
+      const b = document.createElement('button'); b.className = 'chip' + (chip === v ? ' on' : ''); b.textContent = t; b.onclick = () => { chip = chip === v ? 'all' : v; render(); }; ch.appendChild(b);
+    });
+    const gEl = $('grid'); gEl.innerHTML = '';
+    const items = filtered();
+    { const t = document.createElement('button'); t.className = 'tile new'; t.title = 'Lấy biên dạng từ polyline kín trên bản vẽ — tự lưu vào “Của tôi”';
+      const c = document.createElement('canvas'); c.width = c.height = 84; const x = c.getContext('2d'); x.strokeStyle = '#F2603D'; x.lineWidth = 4; x.beginPath(); x.moveTo(42, 24); x.lineTo(42, 60); x.moveTo(24, 42); x.lineTo(60, 42); x.stroke();
+      t.appendChild(c); const s = document.createElement('span'); s.textContent = 'Từ bản vẽ'; t.appendChild(s);
+      t.onclick = () => { picking = true; hist.push('Lấy biên dạng'); render(); }; gEl.appendChild(t); }
+    items.forEach(p => { const t = tileEl(p, p === cur); t.onclick = () => { justNew = false; use(p); }; gEl.appendChild(t); });
+    if (!items.length) gEl.insertAdjacentHTML('afterbegin', '<div class="empty">Không có mẫu khớp — đổi bộ hoặc bỏ lọc.</div>');
+    renderInfo();
+    $('advNcc').value = cur.ncc || ''; $('advPrice').value = cur.price || '';
+    $('hist').textContent = hist.slice(-3).join('\n');
+    $('now').innerHTML = picking
+      ? '<b>TPA_CEILING_MOLDING</b> Chọn polyline kín biên dạng chỉ:'
+      : `<b>TPA_CEILING_MOLDING</b> Điểm đầu (theo mặt tường) [<span class="kw">N Từ nét</span>/<span class="kw">P Phòng</span>/<span class="kw">C Mặt cắt</span>/<span class="kw">F Lật</span>]:`;
+    drawDwg();
+  }
+  render();
+  window.__demo = { open: () => { libOpen = true; render(); } };
+})();
+</script>
+</body>
+</html>

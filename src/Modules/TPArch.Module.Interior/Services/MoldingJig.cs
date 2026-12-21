@@ -59,6 +59,25 @@ namespace TPArch.Module.Interior.Services
             return (Dashes.Split(outline, true, dash, dash * 0.6), outline);
         }
 
+        /// <summary>Nét đứt của chỉ nhiều điểm trên mặt cắt (biên dạng cắt / thấy, nét thấy, nét đáy); tô cam nhạt các biên dạng cắt.</summary>
+        public static (List<Segment2> Dashes, List<Vector2>? Fill) Run(CeilingMolding molding, double dash)
+        {
+            var dashes = new List<Segment2>();
+            MoldingRunShape shape = MoldingRunRules.Build(molding);
+            foreach (List<Vector2> cut in shape.Cut)
+            {
+                dashes.AddRange(Dashes.Split(cut, true, dash, dash * 0.6));
+            }
+
+            foreach (List<Vector2> seen in shape.Seen)
+            {
+                dashes.AddRange(Dashes.Split(seen, false, dash, dash * 0.6));
+            }
+
+            dashes.AddRange(Dashes.Split(new[] { shape.BottomA, shape.BottomB }, false, dash, dash * 0.6));
+            return (dashes, shape.Cut.Count > 0 ? shape.Cut[0] : null);
+        }
+
         public static void Draw(WorldDraw draw, (List<Segment2> Dashes, List<Vector2>? Fill) sketch)
         {
             draw.SubEntityTraits.Color = TransientPreview.TentativeColor;
@@ -267,6 +286,145 @@ namespace TPArch.Module.Interior.Services
         }
     }
 
+    /// <summary>
+    /// Chỉ NHIỀU ĐIỂM trên mặt cắt (người dùng 21/12, demo đã duyệt): đã bấm góc trần → bấm các góc gấp của tường → điểm cuối; mọi điểm khóa ở cao độ điểm đầu. F lật biên dạng ở góc
+    /// vừa bấm (chưa có góc → lật trái / phải), C đổi đầu đang kéo (cắt → thấy → cụt), U lùi một điểm, Enter / Space xong (một điểm = biên dạng cắt đơn như cũ). Hình tạm nét đứt cam.
+    /// </summary>
+    internal sealed class MoldingRunJig : DrawJig
+    {
+        public const string KeyFlip = "Flip";
+        public const string KeyEnd = "End";
+        public const string KeyUndo = "Undo";
+
+        private readonly List<Vector2> _clicks = new List<Vector2>();
+        private readonly List<int> _faces = new List<int>();
+        private readonly double _dash;
+        private Point3d _cursor = new Point3d(double.NaN, double.NaN, 0);
+
+        public MoldingRunJig(Point3d first, CeilingMolding template, bool flip, double dash)
+        {
+            _clicks.Add(first.ToVector2());
+            Template = template ?? throw new ArgumentNullException(nameof(template));
+            Flip = flip;
+            _dash = dash > 0 ? dash : 40;
+        }
+
+        public CeilingMolding Template { get; set; }
+
+        /// <summary>Một điểm: biên dạng quay trái (lật) / phải.</summary>
+        public bool Flip { get; set; }
+
+        public int EndA { get; set; } = MoldingEnds.Cut;
+
+        /// <summary>Đầu ở điểm cuối (đang kéo); null = mặc định cắt.</summary>
+        public int EndB { get; set; } = MoldingEnds.Cut;
+
+        public IReadOnlyList<Vector2> Clicks => _clicks;
+
+        public Point3d Cursor => _cursor;
+
+        public Vector2 First => _clicks[0];
+
+        /// <summary>Điểm đã bấm (Y khóa theo điểm đầu).</summary>
+        public void Add(Point3d point)
+        {
+            var p = new Vector2(point.X, _clicks[0].Y);
+            if (Math.Abs(p.X - _clicks[_clicks.Count - 1].X) >= MoldingRunRules.MinStep)
+            {
+                _clicks.Add(p);
+                _faces.Add(0);
+            }
+        }
+
+        public bool Undo()
+        {
+            if (_clicks.Count <= 1)
+            {
+                return false;
+            }
+
+            _clicks.RemoveAt(_clicks.Count - 1);
+            _faces.RemoveAt(_faces.Count - 1);
+            return true;
+        }
+
+        /// <summary>F: lật biên dạng thấy ở góc vừa bấm; chưa có góc → lật biên dạng đơn.</summary>
+        public void FlipLast()
+        {
+            int i = _clicks.Count - 1;
+            if (i < 1)
+            {
+                Flip = !Flip;
+                return;
+            }
+
+            int current = _faces[i - 1] != 0 ? _faces[i - 1] : MoldingRunRules.DefaultFace(i);
+            _faces[i - 1] = -current;
+        }
+
+        public void NextEnd() => EndB = MoldingEnds.Next(EndB);
+
+        /// <summary>Chỉ nhiều điểm từ các điểm đã bấm (+ con trỏ nếu <paramref name="withCursor"/>); null = một điểm.</summary>
+        public MoldingRun? Run(bool withCursor)
+        {
+            var clicks = new List<Vector2>(_clicks);
+            if (withCursor && !double.IsNaN(_cursor.X))
+            {
+                clicks.Add(new Vector2(_cursor.X, _clicks[0].Y));
+            }
+
+            return MoldingRunRules.FromClicks(clicks, _faces, EndA, EndB);
+        }
+
+        protected override SamplerStatus Sampler(JigPrompts prompts)
+        {
+            var options = new JigPromptPointOptions("\nĐiểm tiếp")
+            {
+                UserInputControls = UserInputControls.Accept3dCoordinates | UserInputControls.NullResponseAccepted,
+                UseBasePoint = true,
+                BasePoint = _clicks[_clicks.Count - 1].ToPoint3d(),
+                AppendKeywordsToMessage = true,
+            };
+            options.Keywords.AddKey(KeyFlip, "F", "Lật");
+            options.Keywords.AddKey(KeyEnd, "C", "Đầu");
+            options.Keywords.AddKey(KeyUndo, "U", "Lùi");
+            PromptPointResult result = prompts.AcquirePoint(options);
+            if (result.Status == PromptStatus.Cancel || result.Status == PromptStatus.Error)
+            {
+                return SamplerStatus.Cancel;
+            }
+
+            if (result.Status != PromptStatus.OK)
+            {
+                return SamplerStatus.OK;
+            }
+
+            if (!double.IsNaN(_cursor.X) && result.Value.DistanceTo(_cursor) < 1e-6)
+            {
+                return SamplerStatus.NoChange;
+            }
+
+            _cursor = result.Value;
+            return SamplerStatus.OK;
+        }
+
+        protected override bool WorldDraw(WorldDraw draw)
+        {
+            MoldingRun? run = Run(true);
+            if (run is null)
+            {
+                MoldingPreview.Draw(draw, MoldingPreview.Section(_clicks[0], Flip, Template, _dash));
+                return true;
+            }
+
+            CeilingMolding molding = Template.Clone();
+            molding.Kind = MoldingKinds.Run;
+            molding.Run = run;
+            MoldingPreview.Draw(draw, MoldingPreview.Run(molding, _dash));
+            return true;
+        }
+    }
+
     /// <summary>Đọc đỉnh của nét người dùng chọn (LINE / LWPOLYLINE / cung / polyline 2D) — cung chia nhỏ.</summary>
     internal static class CurvePoints
     {
@@ -278,29 +436,26 @@ namespace TPArch.Module.Interior.Services
                     return (new List<Vector2> { line.StartPoint.ToVector2(), line.EndPoint.ToVector2() }, false);
                 case Polyline pl:
                 {
-                    var points = new List<Vector2>();
-                    int n = pl.NumberOfVertices;
-                    int segments = pl.Closed ? n : n - 1;
-                    for (int i = 0; i < n; i++)
+                    // Cung chia mịn (dây cung võng ≤ 0,02 mm) — mép / gân / biên dạng ghi lại thành cung thật, không gãy 10° như trước.
+                    var bulges = new List<BulgePoint>(pl.NumberOfVertices);
+                    for (int i = 0; i < pl.NumberOfVertices; i++)
                     {
-                        points.Add(pl.GetPoint2dAt(i).ToVector2());
-                        if (i < segments && Math.Abs(pl.GetBulgeAt(i)) > 1e-9)
-                        {
-                            CircularArc2d arc = pl.GetArcSegment2dAt(i);
-                            AddArc(points, arc.StartPoint, arc.EndPoint, arc.Center, arc.Radius, !arc.IsClockWise);
-                        }
+                        bulges.Add(new BulgePoint(pl.GetPoint2dAt(i).ToVector2(), pl.GetBulgeAt(i)));
                     }
 
-                    return (points, pl.Closed);
+                    return (MoldingRules.Dense(bulges, pl.Closed), pl.Closed);
                 }
 
                 case Arc arc:
                 {
-                    var points = new List<Vector2> { arc.StartPoint.ToVector2() };
-                    AddArc(points, new Point2d(arc.StartPoint.X, arc.StartPoint.Y), new Point2d(arc.EndPoint.X, arc.EndPoint.Y),
-                        new Point2d(arc.Center.X, arc.Center.Y), arc.Radius, true);
-                    points.Add(arc.EndPoint.ToVector2());
-                    return (points, false);
+                    double sweep = arc.EndAngle - arc.StartAngle;
+                    while (sweep <= 0)
+                    {
+                        sweep += 2 * Math.PI;
+                    }
+
+                    var bulges = new List<BulgePoint> { new BulgePoint(arc.StartPoint.ToVector2(), Math.Tan(sweep / 4)), new BulgePoint(arc.EndPoint.ToVector2(), 0) };
+                    return (MoldingRules.Dense(bulges, false), false);
                 }
 
                 case Curve curve:
@@ -323,25 +478,6 @@ namespace TPArch.Module.Interior.Services
 
                 default:
                     return null;
-            }
-        }
-
-        /// <summary>Điểm giữa cung (không gồm hai đầu), mỗi đoạn ≤ 10°.</summary>
-        private static void AddArc(List<Vector2> points, Point2d start, Point2d end, Point2d center, double radius, bool ccw)
-        {
-            double a0 = Math.Atan2(start.Y - center.Y, start.X - center.X);
-            double a1 = Math.Atan2(end.Y - center.Y, end.X - center.X);
-            double sweep = ccw ? a1 - a0 : a0 - a1;
-            while (sweep <= 0)
-            {
-                sweep += 2 * Math.PI;
-            }
-
-            int n = Math.Max(2, (int)Math.Ceiling(sweep / (Math.PI / 18)));
-            for (int i = 1; i < n; i++)
-            {
-                double a = a0 + ((ccw ? 1 : -1) * sweep * i / n);
-                points.Add(new Vector2(center.X + (radius * Math.Cos(a)), center.Y + (radius * Math.Sin(a))));
             }
         }
     }

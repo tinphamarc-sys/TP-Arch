@@ -48,11 +48,20 @@ namespace TPArch.Module.Interior.Commands
                 double dash = MoldingPreview.DashSize(ed);
                 MoldingPathJig? pathJig = null;
                 MoldingSectionJig? sectionJig = null;
+                MoldingRunJig? runJig = null;
                 int drawn = 0;
 
                 void Flip()
                 {
-                    if (sectionJig != null)
+                    if (runJig != null)
+                    {
+                        runJig.FlipLast();
+                        if (runJig.Clicks.Count < 2)
+                        {
+                            MoldingDrawState.SectionFlip = runJig.Flip;
+                        }
+                    }
+                    else if (sectionJig != null)
                     {
                         sectionJig.Flip = !sectionJig.Flip;
                         MoldingDrawState.SectionFlip = sectionJig.Flip;
@@ -83,7 +92,7 @@ namespace TPArch.Module.Interior.Commands
                     {
                         patch.ApplyTo(template);
                         MoldingDrawState.Save(template);
-                        host.RefreshDraw(template, sectionJig != null ? "mặt cắt · bấm góc trần" : "bấm theo mặt tường");
+                        host.RefreshDraw(template, runJig != null ? "mặt cắt · bấm góc gấp, điểm cuối" : sectionJig != null ? "mặt cắt · bấm góc trần" : "bấm theo mặt tường");
                     }
 
                     CursorNudge.Nudge(); // hình tạm vẽ lại ngay (AGENTS mục 16)
@@ -120,7 +129,7 @@ namespace TPArch.Module.Interior.Commands
                                 case KeySection:
                                     host?.RefreshDraw(template, "mặt cắt · bấm góc trần");
                                     sectionJig = new MoldingSectionJig(template, dash) { Flip = MoldingDrawState.SectionFlip };
-                                    drawn += Section(ed, db, settings, sectionJig, template);
+                                    drawn += Section(ed, db, settings, sectionJig, template, j => runJig = j, host);
                                     sectionJig = null;
                                     host?.RefreshDraw(template, "bấm theo mặt tường");
                                     break;
@@ -201,6 +210,7 @@ namespace TPArch.Module.Interior.Commands
                 // Chọn nhiều chỉ (21/12): ô vừa đổi áp cho mọi chỉ — một lệnh, một bước UNDO.
                 var results = new List<(long Handle, CeilingMolding Molding)>();
                 int deleted = 0;
+                MoldingWriter.KeptLines = 0;
                 db.Run(tr =>
                 {
                     foreach (ObjectId id in ids)
@@ -220,7 +230,8 @@ namespace TPArch.Module.Interior.Commands
 
                         CeilingMolding after = before.Clone();
                         patch.ApplyTo(after);
-                        bool reshape = patch.Flip || patch.Profile != null || patch.Width.HasValue || patch.Height.HasValue || patch.SquareEnds.HasValue;
+                        bool reshape = patch.Flip || patch.Profile != null || patch.Width.HasValue || patch.Height.HasValue || patch.SquareEnds.HasValue
+                            || patch.EndA.HasValue || patch.EndB.HasValue;
                         if (reshape)
                         {
                             MoldingWriter.Reshape(tr, db, carrier, before, after, patch.Flip);
@@ -238,6 +249,8 @@ namespace TPArch.Module.Interior.Commands
                 {
                     UpdateSchedules(db, settings); // bảng chỉ trần: dài / đơn giá / mã đổi
                 }
+
+                ReportKept();
 
                 if (deleted > 0)
                 {
@@ -435,7 +448,7 @@ namespace TPArch.Module.Interior.Commands
                     return;
                 }
 
-                panel.ShowSave(profile, request);
+                panel.SavedNew(profile, request);
             }, updateSchedules: false);
         }
 
@@ -463,7 +476,7 @@ namespace TPArch.Module.Interior.Commands
                 Vector2 corner = at.Value.TransformBy(ed.CurrentUserCoordinateSystem).ToVector2();
                 Database db = doc.Database;
                 db.Run(tr => MoldingWriter.CreatePlain(tr, db, MoldingRules.SectionOutline(profile.Vectors(), corner, false)));
-                Toasts.Info($"Sửa hình {profile.Code} rồi chuột phải ô → Lấy lại hình", "molding");
+                Toasts.Info($"Sửa hình {profile.Code} rồi bấm Lấy lại hình (Thư viện)", "molding");
             }, updateSchedules: false);
         }
 
@@ -486,6 +499,7 @@ namespace TPArch.Module.Interior.Commands
                 Database db = doc.Database;
                 int changed = 0;
                 int erased = 0;
+                MoldingWriter.KeptLines = 0;
                 db.Run(tr =>
                 {
                     var parts = new List<ObjectId>();
@@ -538,6 +552,8 @@ namespace TPArch.Module.Interior.Commands
                 {
                     UpdateSchedules(db, settings); // MOVE / grip / COPY / ERASE chỉ → dài trong bảng đổi
                 }
+
+                ReportKept();
 
                 MoldingPanelHost? panel = InteriorRuntime.MoldingPanel;
                 if (panel?.IsEditing == true && ReferenceEquals(panel.Owner, doc) && (changed > 0 || erased > 0))
@@ -639,8 +655,23 @@ namespace TPArch.Module.Interior.Commands
             }
         }
 
-        /// <summary>C: đặt biên dạng trên mặt cắt — mỗi lần bấm một chỉ; F lật; Enter / Esc về lời nhắc chính.</summary>
-        private static int Section(Editor ed, Database db, ProjectSettings settings, MoldingSectionJig jig, CeilingMolding template)
+        /// <summary>Nét CAD người dùng đã tự sửa nên chỉ không trả lại / không cắt → một dòng báo (spec ceiling-molding "Chỉ che nét thấy").</summary>
+        private static void ReportKept()
+        {
+            int kept = MoldingWriter.KeptLines;
+            MoldingWriter.KeptLines = 0;
+            if (kept > 0)
+            {
+                Toasts.Warning($"Giữ {kept} nét bạn đã tự sửa sau chỉ", "molding");
+            }
+        }
+
+        /// <summary>
+        /// C: chỉ trên mặt cắt (người dùng 21/12): bấm góc trần → bấm các góc gấp của tường → điểm cuối, Enter xong (MỘT điểm + Enter = biên dạng cắt đơn như cũ). Trong lúc bấm:
+        /// F lật biên dạng ở góc vừa bấm, C đổi đầu (cắt → thấy → cụt), U lùi. Enter khi chưa bấm góc trần / Esc → về lời nhắc chính.
+        /// </summary>
+        private static int Section(Editor ed, Database db, ProjectSettings settings, MoldingSectionJig jig, CeilingMolding template, Action<MoldingRunJig?> track,
+            MoldingPanelHost? host)
         {
             int placed = 0;
             while (true)
@@ -662,9 +693,82 @@ namespace TPArch.Module.Interior.Commands
                     return placed;
                 }
 
+                var run = new MoldingRunJig(jig.Cursor, template, jig.Flip, MoldingPreview.DashSize(ed));
+                track(run);
+                host?.RefreshDraw(template, "mặt cắt · bấm góc gấp, điểm cuối");
+                bool? done = null;
+                try
+                {
+                    while (done is null)
+                    {
+                        PromptResult step = ed.Drag(run);
+                        if (step.Status == PromptStatus.Keyword)
+                        {
+                            switch (step.StringResult)
+                            {
+                                case MoldingRunJig.KeyFlip:
+                                    run.FlipLast();
+                                    break;
+                                case MoldingRunJig.KeyEnd:
+                                    run.NextEnd();
+                                    break;
+                                case MoldingRunJig.KeyUndo:
+                                    if (!run.Undo())
+                                    {
+                                        done = false; // lùi hết → bấm lại góc trần
+                                    }
+
+                                    break;
+                            }
+
+                            continue;
+                        }
+
+                        if (step.Status == PromptStatus.OK)
+                        {
+                            if (!double.IsNaN(run.Cursor.X))
+                            {
+                                run.Add(run.Cursor);
+                            }
+                        }
+                        else
+                        {
+                            done = step.Status == PromptStatus.None;
+                        }
+                    }
+                }
+                finally
+                {
+                    track(null);
+                    host?.RefreshDraw(template, "mặt cắt · bấm góc trần");
+                }
+
+                if (done != true)
+                {
+                    if (done is null)
+                    {
+                        return placed;
+                    }
+
+                    continue;
+                }
+
                 CeilingMolding molding = Fresh(template);
-                List<Vector2> outline = MoldingRules.SectionOutline(MoldingRules.Scaled(molding), jig.Cursor.ToVector2(), jig.Flip);
-                db.Run(tr => MoldingWriter.CreateSection(tr, db, settings, db.CurrentSpaceId, outline, molding));
+                MoldingRun? data = run.Run(false);
+                if (data is null)
+                {
+                    jig.Flip = run.Flip;
+                    MoldingDrawState.SectionFlip = run.Flip;
+                    List<Vector2> outline = MoldingRules.SectionOutline(MoldingRules.Scaled(molding), run.First, run.Flip);
+                    db.Run(tr => MoldingWriter.CreateSection(tr, db, settings, db.CurrentSpaceId, outline, molding));
+                }
+                else
+                {
+                    MoldingWriter.KeptLines = 0;
+                    db.Run(tr => MoldingWriter.CreateRun(tr, db, settings, db.CurrentSpaceId, data, molding));
+                    ReportKept();
+                }
+
                 placed++;
             }
         }

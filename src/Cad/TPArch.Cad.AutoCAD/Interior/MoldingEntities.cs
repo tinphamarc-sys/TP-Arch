@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
+using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
 using Vector2 = TPArch.Core.Geometry.Vector2;
@@ -22,6 +23,54 @@ namespace TPArch.Cad.AutoCAD.Interior
         public string Shape { get; set; } = string.Empty;
 
         public List<long> Parts { get; } = new List<long>();
+
+        /// <summary>Nét CAD thường của người dùng chỉ nhiều điểm đã cắt ở đáy chỉ (xóa / sửa chỉ → trả lại).</summary>
+        public List<MoldingTrim> Trims { get; } = new List<MoldingTrim>();
+    }
+
+    /// <summary>
+    /// Một đầu nét CAD thường (Line / polyline hở) bị chỉ che: handle, đỉnh (Line: 0 đầu, 1 cuối; polyline: chỉ số đỉnh), toạ độ GỐC và toạ độ sau khi cắt. Trả lại chỉ khi đầu
+    /// nét còn đúng ở chỗ cắt (người dùng tự sửa → giữ).
+    /// </summary>
+    public sealed class MoldingTrim
+    {
+        public long Handle { get; set; }
+
+        public int Vertex { get; set; }
+
+        public Vector2 Original { get; set; }
+
+        public Vector2 Trimmed { get; set; }
+
+        public string Encode() => string.Join(",", new[]
+        {
+            Handle.ToString("X", CultureInfo.InvariantCulture),
+            Vertex.ToString(CultureInfo.InvariantCulture),
+            N(Original.X), N(Original.Y), N(Trimmed.X), N(Trimmed.Y),
+        });
+
+        public static MoldingTrim? Decode(string text)
+        {
+            string[] parts = (text ?? string.Empty).Split(',');
+            if (parts.Length != 6 || !long.TryParse(parts[0], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out long handle)
+                || !int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int vertex))
+            {
+                return null;
+            }
+
+            var values = new double[4];
+            for (int i = 0; i < 4; i++)
+            {
+                if (!double.TryParse(parts[i + 2], NumberStyles.Float, CultureInfo.InvariantCulture, out values[i]))
+                {
+                    return null;
+                }
+            }
+
+            return new MoldingTrim { Handle = handle, Vertex = vertex, Original = new Vector2(values[0], values[1]), Trimmed = new Vector2(values[2], values[3]) };
+        }
+
+        private static string N(double v) => v.ToString("R", CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -116,14 +165,14 @@ namespace TPArch.Cad.AutoCAD.Interior
             {
                 if (molding.IsPlan && tr.GetObject(id, OpenMode.ForRead) is Polyline polyline)
                 {
-                    result.Add((molding, Vertices(polyline), polyline.Closed));
+                    result.Add((molding, Points(polyline), polyline.Closed));
                 }
             }
 
             return result;
         }
 
-        /// <summary>Đỉnh polyline (toạ độ bản vẽ, bỏ cung).</summary>
+        /// <summary>Đỉnh polyline đúng như trên bản vẽ (toạ độ bản vẽ, KHÔNG chia cung) — hệ toạ độ biên dạng mặt cắt, vân hình.</summary>
         public static List<Vector2> Vertices(Polyline polyline)
         {
             var points = new List<Vector2>(polyline.NumberOfVertices);
@@ -136,14 +185,34 @@ namespace TPArch.Cad.AutoCAD.Interior
             return points;
         }
 
-        /// <summary>Vân hình: đỉnh làm tròn 0,01 mm + kín / hở.</summary>
+        /// <summary>Đỉnh + bulge (cung) của polyline.</summary>
+        public static List<BulgePoint> Bulges(Polyline polyline)
+        {
+            var points = new List<BulgePoint>(polyline.NumberOfVertices);
+            for (int i = 0; i < polyline.NumberOfVertices; i++)
+            {
+                var p = polyline.GetPoint2dAt(i);
+                points.Add(new BulgePoint(new Vector2(p.X, p.Y), polyline.GetBulgeAt(i)));
+            }
+
+            return points;
+        }
+
+        /// <summary>Đường polyline thành dãy điểm dày (cung chia mịn — Core <see cref="MoldingRules.Dense"/>): mép chỉ đi qua tường cong dời / gân vẫn là cung đồng tâm.</summary>
+        public static List<Vector2> Points(Polyline polyline) => MoldingRules.Dense(Bulges(polyline), polyline.Closed);
+
+        /// <summary>Vân hình: đỉnh làm tròn 0,01 mm (+ bulge nếu là cung) + kín / hở.</summary>
         public static string Shape(Polyline polyline)
         {
             var sb = new StringBuilder(polyline.Closed ? "c" : "o");
-            foreach (Vector2 p in Vertices(polyline))
+            foreach (BulgePoint p in Bulges(polyline))
             {
-                sb.Append(';').Append(Math.Round(p.X, 2).ToString("0.##", CultureInfo.InvariantCulture))
-                    .Append(',').Append(Math.Round(p.Y, 2).ToString("0.##", CultureInfo.InvariantCulture));
+                sb.Append(';').Append(Math.Round(p.Point.X, 2).ToString("0.##", CultureInfo.InvariantCulture))
+                    .Append(',').Append(Math.Round(p.Point.Y, 2).ToString("0.##", CultureInfo.InvariantCulture));
+                if (Math.Abs(p.Bulge) > 1e-6)
+                {
+                    sb.Append(',').Append(Math.Round(p.Bulge, 4).ToString("0.####", CultureInfo.InvariantCulture));
+                }
             }
 
             return sb.ToString();
@@ -192,6 +261,13 @@ namespace TPArch.Cad.AutoCAD.Interior
                             {
                                 mark.Shape += text.Substring(2); // vân hình dài → nhiều chuỗi 250 ký tự
                             }
+                            else if (text.StartsWith("t:", StringComparison.Ordinal))
+                            {
+                                if (MoldingTrim.Decode(text.Substring(2)) is MoldingTrim trim)
+                                {
+                                    mark.Trims.Add(trim);
+                                }
+                            }
                             else if (ParseHandle(text) is long part && part != 0)
                             {
                                 mark.Parts.Add(part);
@@ -222,6 +298,7 @@ namespace TPArch.Cad.AutoCAD.Interior
             }
 
             values.AddRange(mark.Parts.Select(h => new TypedValue((int)DxfCode.ExtendedDataAsciiString, Hex(h))));
+            values.AddRange(mark.Trims.Select(t => new TypedValue((int)DxfCode.ExtendedDataAsciiString, "t:" + t.Encode())));
             using (var rb = new ResultBuffer(values.ToArray()))
             {
                 carrier.XData = rb;

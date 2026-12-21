@@ -1,0 +1,406 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Geometry;
+
+namespace TPArch.Core.Interior
+{
+    /// <summary>Kiểu đầu của chỉ nhiều điểm trên mặt cắt (phím C khi vẽ xoay vòng cắt → thấy → cụt).</summary>
+    public static class MoldingEnds
+    {
+        /// <summary>Biên dạng CẮT (polyline kín, nét cắt) — đầu chỉ chạm tường bị cắt.</summary>
+        public const int Cut = 0;
+
+        /// <summary>Biên dạng THẤY (viền ngoài, nét thấy) — chỉ quay góc ra sau.</summary>
+        public const int Seen = 1;
+
+        /// <summary>Đầu CỤT: một nét đứng từ trần xuống đáy chỉ.</summary>
+        public const int Open = 2;
+
+        public static int Next(int end) => (Normalize(end) + 1) % 3;
+
+        public static int Normalize(int end) => end < Cut || end > Open ? Cut : end;
+
+        public static string Label(int end) => Normalize(end) switch
+        {
+            Seen => "Thấy",
+            Open => "Cụt",
+            _ => "Cắt",
+        };
+    }
+
+    /// <summary>
+    /// CHỈ NHIỀU ĐIỂM trên mặt cắt / mặt đứng (người dùng chốt 21/12, spec interior/ceiling-molding.md "Chỉ nhiều điểm"): bấm góc trần → các góc gấp của tường → điểm cuối, mọi điểm
+    /// CÙNG một cao độ (trần giật cấp = vẽ đoạn khác). Toạ độ bản vẽ (WCS): gốc = điểm trần đầu tiên, các trạm theo trục X.
+    /// </summary>
+    [DataContract]
+    public sealed class MoldingRun
+    {
+        public MoldingRun()
+        {
+            SetDefaults();
+        }
+
+        /// <summary>X điểm trần đầu tiên (mm, toạ độ bản vẽ).</summary>
+        [DataMember(Name = "x", Order = 1)]
+        public double OriginX { get; set; }
+
+        /// <summary>Y mặt trần (mm, toạ độ bản vẽ) — mọi điểm cùng cao độ này.</summary>
+        [DataMember(Name = "y", Order = 2)]
+        public double OriginY { get; set; }
+
+        /// <summary>Trạm theo X tính từ <see cref="OriginX"/> theo thứ tự bấm: đầu = 0, giữa = góc gấp, cuối = đầu kia (một chiều, tăng hoặc giảm).</summary>
+        [DataMember(Name = "stations", Order = 3)]
+        public List<double> Stations { get; set; } = null!;
+
+        /// <summary>Mỗi góc gấp (trạm giữa): biên dạng thấy quay về −1 = đoạn TRƯỚC, +1 = đoạn SAU (theo chiều bấm). Thiếu → <see cref="MoldingRunRules.DefaultFace"/>.</summary>
+        [DataMember(Name = "faces", Order = 4)]
+        public List<int> Faces { get; set; } = null!;
+
+        /// <summary>Đầu ở điểm bấm đầu tiên — <see cref="MoldingEnds"/>.</summary>
+        [DataMember(Name = "endA", Order = 5, EmitDefaultValue = false)]
+        public int EndA { get; set; }
+
+        /// <summary>Đầu ở điểm bấm cuối — <see cref="MoldingEnds"/>.</summary>
+        [DataMember(Name = "endB", Order = 6, EmitDefaultValue = false)]
+        public int EndB { get; set; }
+
+        /// <summary>Hướng chạy theo X (+1 / −1).</summary>
+        public int Direction => Stations.Count > 0 && Stations[Stations.Count - 1] < 0 ? -1 : 1;
+
+        public double StartX => OriginX + (Stations.Count > 0 ? Stations[0] : 0);
+
+        public double EndX => OriginX + (Stations.Count > 0 ? Stations[Stations.Count - 1] : 0);
+
+        /// <summary>Mặt của góc gấp thứ <paramref name="fold"/> (1 = trạm giữa đầu tiên).</summary>
+        public int FaceAt(int fold) =>
+            fold - 1 >= 0 && fold - 1 < Faces.Count && Faces[fold - 1] != 0 ? Math.Sign(Faces[fold - 1]) : MoldingRunRules.DefaultFace(fold);
+
+        public MoldingRun Clone() => new MoldingRun
+        {
+            OriginX = OriginX,
+            OriginY = OriginY,
+            Stations = Stations.ToList(),
+            Faces = Faces.ToList(),
+            EndA = EndA,
+            EndB = EndB,
+        };
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        private void SetDefaults()
+        {
+            Stations = new List<double>();
+            Faces = new List<int>();
+        }
+    }
+
+    /// <summary>Nét của chỉ nhiều điểm: biên dạng cắt (kín), nét thấy (hở), nét đáy chỉ = polyline mang dữ liệu.</summary>
+    public sealed class MoldingRunShape
+    {
+        public List<List<Vector2>> Cut { get; } = new List<List<Vector2>>();
+
+        public List<List<Vector2>> Seen { get; } = new List<List<Vector2>>();
+
+        /// <summary>Nét thấy đáy chỉ (từ phía đầu A sang đầu B) — chính polyline mang dữ liệu.</summary>
+        public Vector2 BottomA { get; set; }
+
+        public Vector2 BottomB { get; set; }
+    }
+
+    /// <summary>Vùng chỉ nhiều điểm che (nét thấy đứng nằm trong bị cắt ở đáy chỉ — "phào che nét thấy cạnh tường", người dùng 21/12).</summary>
+    public readonly struct MoldingCover
+    {
+        public MoldingCover(double x0, double x1, double bottom, double top)
+        {
+            X0 = Math.Min(x0, x1);
+            X1 = Math.Max(x0, x1);
+            Bottom = bottom;
+            Top = top;
+        }
+
+        public double X0 { get; }
+
+        public double X1 { get; }
+
+        /// <summary>Y đáy chỉ (trần − cao).</summary>
+        public double Bottom { get; }
+
+        /// <summary>Y mặt trần.</summary>
+        public double Top { get; }
+    }
+
+    /// <summary>Luật hình học chỉ nhiều điểm trên mặt cắt (Core, có test) — giống demo người dùng duyệt 21/12.</summary>
+    public static class MoldingRunRules
+    {
+        /// <summary>Hai trạm gần hơn chừng này (mm) coi là một.</summary>
+        public const double MinStep = 1;
+
+        /// <summary>Nét thấy nằm trong dải chỉ (không tính sát hai đầu chừng này mm) bị che.</summary>
+        private const double CoverInset = 0.5;
+
+        /// <summary>Đầu nét thấy cao hơn mặt trần quá chừng này thì không phải nét cạnh tường dưới trần → không cắt.</summary>
+        private const double CoverSlack = 1;
+
+        /// <summary>Mặc định "trụ lồi": góc gấp lẻ quay về đoạn trước, góc chẵn về đoạn sau.</summary>
+        public static int DefaultFace(int fold) => fold % 2 == 1 ? -1 : 1;
+
+        /// <summary>Chỉ nhiều điểm hợp lệ: ≥ 2 trạm, đầu = 0, cùng một chiều, mỗi bước ≥ <see cref="MinStep"/>.</summary>
+        public static bool IsValid(MoldingRun? run)
+        {
+            if (run is null || run.Stations.Count < 2 || Math.Abs(run.Stations[0]) > 1e-9)
+            {
+                return false;
+            }
+
+            int dir = run.Direction;
+            for (int i = 1; i < run.Stations.Count; i++)
+            {
+                if ((run.Stations[i] - run.Stations[i - 1]) * dir < MinStep)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Dựng chỉ từ các điểm bấm (toạ độ bản vẽ): giữ cao độ điểm đầu, bỏ điểm trùng / quay ngược chiều. null = chưa đủ hai điểm khác nhau (một điểm = biên dạng cắt đơn như cũ).
+        /// </summary>
+        public static MoldingRun? FromClicks(IReadOnlyList<Vector2> clicks, IReadOnlyList<int>? faces, int endA, int endB)
+        {
+            if (clicks is null || clicks.Count < 2)
+            {
+                return null;
+            }
+
+            var run = new MoldingRun { OriginX = clicks[0].X, OriginY = clicks[0].Y, EndA = MoldingEnds.Normalize(endA), EndB = MoldingEnds.Normalize(endB) };
+            run.Stations.Add(0);
+            int dir = 0;
+            var kept = new List<int> { 0 };
+            for (int i = 1; i < clicks.Count; i++)
+            {
+                double s = clicks[i].X - clicks[0].X;
+                double step = s - run.Stations[run.Stations.Count - 1];
+                if (Math.Abs(step) < MinStep)
+                {
+                    continue;
+                }
+
+                int sign = Math.Sign(step);
+                if (dir == 0)
+                {
+                    dir = sign;
+                }
+                else if (sign != dir)
+                {
+                    continue; // quay ngược chiều: bỏ điểm (một chỉ đi một chiều)
+                }
+
+                run.Stations.Add(s);
+                kept.Add(i);
+            }
+
+            if (run.Stations.Count < 2)
+            {
+                return null;
+            }
+
+            for (int k = 1; k < kept.Count - 1; k++)
+            {
+                int click = kept[k];
+                int face = faces != null && click - 1 >= 0 && click - 1 < faces.Count && faces[click - 1] != 0 ? Math.Sign(faces[click - 1]) : DefaultFace(k);
+                run.Faces.Add(face);
+            }
+
+            return run;
+        }
+
+        /// <summary>Bề rộng biên dạng ở độ hạ <paramref name="depth"/> (mm dưới trần) — chỗ nét thấy ngang chạm biên dạng ở đầu chỉ.</summary>
+        public static double ExtentAt(IReadOnlyList<Vector2> scaled, double depth)
+        {
+            double best = 0;
+            if (scaled is null)
+            {
+                return best;
+            }
+
+            for (int i = 0; i < scaled.Count; i++)
+            {
+                Vector2 a = scaled[i], b = scaled[(i + 1) % scaled.Count];
+                if (Math.Abs(a.Y - depth) < 1e-6)
+                {
+                    best = Math.Max(best, a.X);
+                }
+
+                if ((a.Y - depth) * (b.Y - depth) < 0)
+                {
+                    best = Math.Max(best, a.X + ((b.X - a.X) * (depth - a.Y) / (b.Y - a.Y)));
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>Độ hạ các nét thấy ngang (mỗi bậc nằm ngang của biên dạng + đáy chỉ), tăng dần; cuối = đáy chỉ.</summary>
+        public static List<double> Drops(CeilingMolding molding)
+        {
+            List<Vector2> swapped = MoldingRules.Scaled(molding).Select(p => new Vector2(p.Y, p.X)).ToList();
+            return MoldingRules.Ribs(swapped, molding.Height, molding.OutlineOnly);
+        }
+
+        /// <summary>
+        /// Nét chỉ nhiều điểm: hai đầu (cắt = biên dạng kín / thấy = viền ngoài biên dạng / cụt = nét đứng), nét thấy ngang mỗi bậc (dừng ở biên dạng đầu chỉ), mỗi góc gấp = viền
+        /// ngoài biên dạng quay theo <see cref="MoldingRun.FaceAt"/>. Nét đáy chỉ tách riêng (<see cref="MoldingRunShape.BottomA"/> → B).
+        /// </summary>
+        public static MoldingRunShape Build(CeilingMolding molding)
+        {
+            var shape = new MoldingRunShape();
+            MoldingRun? run = molding?.Run;
+            if (molding is null || run is null || run.Stations.Count < 2)
+            {
+                return shape;
+            }
+
+            List<Vector2> scaled = MoldingRules.Scaled(molding);
+            double y = run.OriginY, h = molding.Height;
+            int dir = run.Direction;
+            double xa = run.StartX, xb = run.EndX;
+            List<Vector2> Outline(double x, int toward) => scaled.Select(p => new Vector2(x + (toward * p.X), y - p.Y)).ToList();
+            List<Vector2> Silhouette(double x, int toward) => scaled.Skip(1).Select(p => new Vector2(x + (toward * p.X), y - p.Y)).ToList();
+
+            void End(double x, int type, int toward)
+            {
+                switch (MoldingEnds.Normalize(type))
+                {
+                    case MoldingEnds.Seen:
+                        shape.Seen.Add(Silhouette(x, toward));
+                        break;
+                    case MoldingEnds.Open:
+                        shape.Seen.Add(new List<Vector2> { new Vector2(x, y), new Vector2(x, y - h) });
+                        break;
+                    default:
+                        shape.Cut.Add(Outline(x, toward));
+                        break;
+                }
+            }
+
+            End(xa, run.EndA, dir);
+            End(xb, run.EndB, -dir);
+            List<double> drops = Drops(molding);
+            for (int i = 0; i < drops.Count; i++)
+            {
+                double d = drops[i];
+                double ext = ExtentAt(scaled, d);
+                double a = xa + (MoldingEnds.Normalize(run.EndA) != MoldingEnds.Open ? dir * ext : 0);
+                double b = xb - (MoldingEnds.Normalize(run.EndB) != MoldingEnds.Open ? dir * ext : 0);
+                bool bottom = i == drops.Count - 1;
+                if ((b - a) * dir <= MinStep)
+                {
+                    if (bottom)
+                    {
+                        a = xa;
+                        b = xb; // chỉ quá ngắn: nét đáy vẫn có (polyline mang dữ liệu)
+                    }
+                    else
+                    {
+                        continue;
+                    }
+                }
+
+                if (bottom)
+                {
+                    shape.BottomA = new Vector2(a, y - d);
+                    shape.BottomB = new Vector2(b, y - d);
+                }
+                else
+                {
+                    shape.Seen.Add(new List<Vector2> { new Vector2(a, y - d), new Vector2(b, y - d) });
+                }
+            }
+
+            for (int i = 1; i < run.Stations.Count - 1; i++)
+            {
+                shape.Seen.Add(Silhouette(run.OriginX + run.Stations[i], run.FaceAt(i) * dir));
+            }
+
+            return shape;
+        }
+
+        /// <summary>
+        /// Polyline mang dữ liệu (nét đáy) bị người dùng sửa: MOVE → dời gốc; kéo grip một đầu → đầu đó dài / ngắn ra, góc gấp giữa đứng yên (góc tường không đổi chỗ).
+        /// <paramref name="expectedA"/> / <paramref name="expectedB"/> = nét đáy theo dữ liệu, <paramref name="actualA"/> / <paramref name="actualB"/> = đang có trên bản vẽ.
+        /// </summary>
+        public static MoldingRun Resync(MoldingRun run, Vector2 expectedA, Vector2 expectedB, Vector2 actualA, Vector2 actualB)
+        {
+            MoldingRun next = run.Clone();
+            Vector2 da = actualA - expectedA, db = actualB - expectedB;
+            if (da.Length < Tolerance.Length && db.Length < Tolerance.Length)
+            {
+                return next;
+            }
+
+            if ((da - db).Length < 0.01)
+            {
+                next.OriginX += da.X;
+                next.OriginY += da.Y; // dời nguyên chỉ
+                return next;
+            }
+
+            // Kéo một / hai đầu: gốc theo đầu A, góc gấp giữ toạ độ tuyệt đối, đầu B theo grip.
+            next.OriginX += da.X;
+            next.OriginY += da.Y;
+            for (int i = 1; i < next.Stations.Count; i++)
+            {
+                next.Stations[i] -= da.X;
+            }
+
+            next.Stations[next.Stations.Count - 1] += db.X;
+            int dir = run.Direction;
+            int last = next.Stations.Count - 1;
+            double min = next.Stations[last - 1] + (dir * MinStep);
+            if ((next.Stations[last] - min) * dir < 0)
+            {
+                next.Stations[last] = min;
+            }
+
+            if (next.Stations.Count > 2 && (next.Stations[1] - 0) * dir < MinStep)
+            {
+                next.Stations[1] = dir * MinStep;
+            }
+
+            return next;
+        }
+
+        /// <summary>Vùng che của chỉ nhiều điểm (giữa hai đầu, từ đáy chỉ lên trần).</summary>
+        public static MoldingCover? Cover(CeilingMolding? molding)
+        {
+            if (molding?.Run is not MoldingRun run || !molding.IsRun || run.Stations.Count < 2)
+            {
+                return null;
+            }
+
+            return new MoldingCover(run.StartX, run.EndX, run.OriginY - molding.Height, run.OriginY);
+        }
+
+        /// <summary>
+        /// Đầu <paramref name="end"/> của nét thấy (đoạn tới <paramref name="other"/>) nằm SAU chỉ: trong dải (không tính sát hai đầu), từ đáy chỉ lên tới trần, đoạn đi xuống ra dưới
+        /// đáy chỉ → điểm mới ở đáy chỉ. null = không bị che (nằm ngoài, nằm ngang, cả đoạn trong vùng che…).
+        /// </summary>
+        public static Vector2? TrimEnd(MoldingCover cover, Vector2 end, Vector2 other)
+        {
+            if (end.X <= cover.X0 + CoverInset || end.X >= cover.X1 - CoverInset || end.Y <= cover.Bottom + Tolerance.Length || end.Y > cover.Top + CoverSlack
+                || other.Y >= cover.Bottom - Tolerance.Length)
+            {
+                return null;
+            }
+
+            double t = (end.Y - cover.Bottom) / (end.Y - other.Y);
+            Vector2 p = end + ((other - end) * t);
+            return p.X > cover.X0 + CoverInset && p.X < cover.X1 - CoverInset ? new Vector2(p.X, cover.Bottom) : (Vector2?)null;
+        }
+    }
+}

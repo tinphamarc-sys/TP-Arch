@@ -27,6 +27,11 @@ namespace TPArch.Module.Interior.Services
         /// <summary>Gạt "Tự do": bỏ gắn phòng (giữ cos).</summary>
         public bool Unbind { get; set; }
 
+        /// <summary>Chỉ nhiều điểm: kiểu đầu A / B (<see cref="MoldingEnds"/>).</summary>
+        public int? EndA { get; set; }
+
+        public int? EndB { get; set; }
+
         public bool Flip { get; set; }
 
         public bool Delete { get; set; }
@@ -80,6 +85,20 @@ namespace TPArch.Module.Interior.Services
                 molding.UnitPrice = price < 0 ? 0 : price;
             }
 
+            if (molding.Run != null && (EndA.HasValue || EndB.HasValue))
+            {
+                molding.Run = molding.Run.Clone();
+                if (EndA is int a)
+                {
+                    molding.Run.EndA = MoldingEnds.Normalize(a);
+                }
+
+                if (EndB is int b)
+                {
+                    molding.Run.EndB = MoldingEnds.Normalize(b);
+                }
+            }
+
             if (Unbind)
             {
                 molding.RoomId = string.Empty;
@@ -109,6 +128,26 @@ namespace TPArch.Module.Interior.Services
         {
             get => ToolState.GetFlag(Prefix + "wallLeft", true);
             set => ToolState.SetFlag(Prefix + "wallLeft", value);
+        }
+
+        /// <summary>Bộ thư viện đang xem (khối Thư viện của mini panel); "Của tôi" lưu là "~".</summary>
+        public static string LibrarySet
+        {
+            get
+            {
+                string value = ToolState.GetString(Prefix + "librarySet", MoldingLibraryRules.AllSets);
+                return value == "~" ? string.Empty : value;
+            }
+
+            set => ToolState.SetString(Prefix + "librarySet", string.IsNullOrEmpty(value) ? "~" : value);
+        }
+
+        /// <summary>Mã biên dạng ★ hay dùng (mẫu tool cũng đánh dấu được).</summary>
+        public static System.Collections.Generic.List<string> Favorites
+        {
+            get => new System.Collections.Generic.List<string>(ToolState.GetString(Prefix + "favorites", string.Empty)
+                .Split(new[] { ';' }, System.StringSplitOptions.RemoveEmptyEntries));
+            set => ToolState.SetString(Prefix + "favorites", string.Join(";", value ?? new System.Collections.Generic.List<string>()));
         }
 
         public static bool SectionFlip

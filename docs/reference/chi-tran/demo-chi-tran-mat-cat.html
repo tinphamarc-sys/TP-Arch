@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Demo chỉ trần — mặt cắt nhiều điểm + mặt bằng cung tròn</title>
+<style>
+  :root { --panel:#1E2024; --line:#2E3136; --text:#E6E6E6; --muted:#9AA0A6; --accent:#F2603D; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--text); font:13px "Segoe UI", system-ui, sans-serif; }
+  .tabs { display:flex; gap:6px; margin-bottom:8px; align-items:center; flex-wrap:wrap; }
+  .tab { background:#2A2D32; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 12px; cursor:pointer; font:inherit; }
+  .tab.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .cmp { margin-left:auto; }
+  #cmp[hidden] { display:none; }
+  .wrap { display:flex; gap:12px; }
+  @media (max-width:900px) { .wrap { flex-direction:column; } .side { width:auto !important; flex-direction:row !important; flex-wrap:wrap; } .side > * { flex:1 1 300px; } }
+  .stage { position:relative; flex:1; min-width:0; }
+  canvas { display:block; width:100%; background:#000; border:1px solid var(--line); border-radius:6px; cursor:none; outline:none; }
+  .dyn { position:absolute; pointer-events:none; display:none; gap:4px; font:12px Consolas, monospace; }
+  .dyn span { background:#8C8C8C; color:#000; padding:1px 6px; }
+  .dyn .v { background:#fff; }
+  .cmd { margin-top:8px; background:#C8C8C8; color:#111; font:12px Consolas, monospace; border-radius:4px; overflow:hidden; }
+  .cmd .hist { padding:4px 8px; white-space:pre; height:62px; overflow:hidden; color:#333; }
+  .cmd .now { background:#fff; padding:5px 8px; border-top:1px solid #999; }
+  .kw { background:#E8E8E8; color:#1a4fd1; padding:0 3px; border-radius:2px; }
+  .side { width:280px; flex:none; display:flex; flex-direction:column; gap:12px; }
+  .qp { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .qp .hd { display:flex; gap:10px; align-items:center; }
+  .qp .ic { width:34px; height:34px; border-radius:6px; background:#3a1d16; display:grid; place-items:center; }
+  .qp .t { font-weight:600; font-size:14px; }
+  .qp .s { color:var(--muted); font-size:12px; }
+  .row { display:flex; align-items:center; gap:6px; margin-top:10px; }
+  .seg { display:inline-flex; background:#111; border-radius:6px; padding:2px; }
+  .seg button { background:none; border:0; color:var(--text); padding:4px 8px; border-radius:4px; font:inherit; cursor:pointer; }
+  .seg button.on { background:var(--accent); color:#fff; }
+  .num { width:46px; background:#111; border:1px solid var(--line); color:var(--text); border-radius:5px; padding:4px; text-align:center; font:inherit; }
+  .lab { color:var(--muted); }
+  .keys { color:var(--muted); font-size:12px; margin-top:12px; border-top:1px solid var(--line); padding-top:8px; line-height:1.9; }
+  .k { display:inline-block; background:#2A2D32; color:var(--text); border-radius:3px; padding:0 5px; font:11px Consolas, monospace; margin-right:3px; }
+  .note { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; color:var(--muted); line-height:1.55; font-size:12px; }
+  .note h4 { margin:0 0 6px; color:var(--text); font-size:13px; }
+  .note ol { margin:0; padding-left:18px; }
+  .lg { display:flex; align-items:center; gap:8px; margin:3px 0; }
+  .sw { width:28px; height:0; border-top:2px solid; }
+  .btns { display:flex; gap:6px; }
+  .btn { flex:1; background:#2A2D32; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px; cursor:pointer; font:inherit; }
+  .btn.p { background:var(--accent); border-color:var(--accent); color:#fff; }
+</style>
+</head>
+<body>
+<div class="tabs">
+  <button class="tab on" data-mode="cut">Mặt cắt — bấm nhiều điểm</button>
+  <button class="tab" data-mode="plan">Mặt bằng — chọn nét có cung</button>
+  <div class="seg cmp" id="cmp" hidden><button data-v="old">Hiện nay</button><button data-v="new" class="on">Sau khi sửa</button></div>
+</div>
+<div class="wrap">
+  <div class="stage">
+    <canvas id="cv" width="1100" height="460" tabindex="0"></canvas>
+    <div class="dyn" id="dyn"><span id="dynLab"></span><span class="v" id="dynVal"></span></div>
+    <div class="cmd"><div class="hist" id="hist"></div><div class="now" id="now"></div></div>
+  </div>
+  <div class="side">
+    <div class="qp">
+      <div class="hd">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 3h14v3h-2v2c-4 0-8 3-8 8H5v1H3z" fill="none" stroke="#F2603D" stroke-width="1.6"/></svg></div>
+        <div><div class="t">Chỉ trần CT1</div><div class="s" id="sub"></div></div>
+      </div>
+      <div class="row">
+        <div class="seg"><button class="on">Tự do</button><button>Phòng</button></div>
+        <span style="flex:1"></span>
+        <div class="seg"><button class="on">Vát</button><button>Vuông</button></div>
+      </div>
+      <div class="row">
+        <span class="lab">Cao</span><input class="num" id="inH" value="80">
+        <span class="lab">Rộng</span><input class="num" id="inW" value="60">
+        <span class="lab">Cos</span><input class="num" style="width:58px" value="+2.700" disabled>
+      </div>
+      <div class="keys" id="keys"></div>
+    </div>
+    <div class="note" id="note"></div>
+    <div class="btns">
+      <button class="btn p" id="play">▶ Chạy mẫu</button>
+      <button class="btn" id="clear">Xóa hình</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('cv'), g = cv.getContext('2d');
+  const ORANGE = '#F2603D', CUT = '#FFE14D', SEEN = '#E8D27A', WALLC = '#D0D0D0';
+  const $ = id => document.getElementById(id);
+
+  // ================= Khung nhìn =================
+  const views = { cut: { vx0: -250, vy0: 1950, k: 1100 / 2900 }, plan: { vx0: -1650, vy0: 640, k: 460 / 2180 } };
+  let mode = 'cut', vx0, vy0, k, VH = cv.height;
+  const useView = () => ({ vx0, vy0, k } = views[mode]);
+  const sx = x => (x - vx0) * k, sy = y => VH - (y - vy0) * k;
+  const wx = px => px / k + vx0, wy = py => (VH - py) / k + vy0;
+  function line(a, b) { g.beginPath(); g.moveTo(sx(a[0]), sy(a[1])); g.lineTo(sx(b[0]), sy(b[1])); g.stroke(); }
+  function poly(p, close) { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(sx(x), sy(y)) : g.moveTo(sx(x), sy(y))); if (close) g.closePath(); g.stroke(); }
+  function fillPoly(p) { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(sx(x), sy(y)) : g.moveTo(sx(x), sy(y))); g.closePath(); g.fill(); }
+
+  // ================= Biên dạng chỉ (gốc 60 × 80, cung tròn thật) =================
+  // x ra khỏi tường, y xuống dưới trần. Cung lõm R42×60 vẽ mịn (trong AutoCAD = cung có bán kính, không gãy).
+  let W = 60, H = 80;
+  const BASE = [[0, 0], [60, 0], [60, 6], [54, 6], [54, 10]];
+  for (let i = 1; i <= 48; i++) { const a = i / 48 * Math.PI / 2; BASE.push([54 - 40 * Math.sin(a), 10 + 56 * (1 - Math.cos(a))]); }
+  BASE.push([14, 72], [6, 72], [6, 80], [0, 80]);
+  const DROPS = [6, 10, 72, 80];          // bậc thấy trên mặt cắt / mặt đứng
+  const RIBS = [6, 14, 54, 60];           // gân trên mặt bằng (khoảng cách từ tường)
+  const prof = () => BASE.map(([x, y]) => [x * W / 60, y * H / 80]);
+  const drops = () => DROPS.map(d => d * H / 80);
+  const ribs = () => RIBS.map(r => r * W / 60);
+  function profX(d) {
+    const p = prof(); let best = 0;
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length];
+      if (Math.abs(a[1] - d) < 1e-6) best = Math.max(best, a[0]);
+      if ((a[1] - d) * (b[1] - d) < 0) best = Math.max(best, a[0] + (b[0] - a[0]) * (d - a[1]) / (b[1] - a[1]));
+    }
+    return best;
+  }
+
+  // ================= Lịch sử dòng lệnh =================
+  const hist = [];
+  const kw = (a, t) => `<span class="kw">${a} ${t}</span>`;
+  const kb = (a, t) => `<span class="k">${a}</span>${t}&nbsp;&nbsp;`;
+
+  // =====================================================================
+  //  MẶT CẮT
+  // =====================================================================
+  const C = { CEIL: 2700, SLAB: 150, WALL: 200, L: 0, R: 2400, PIERS: [1000, 1400] };
+  C.VERT = [C.L, C.R, ...C.PIERS];
+  const cut = { pts: [], faces: {}, endType: null, active: true, flip: false, done: [], sel: null };
+  // Chỉ nhớ các nét tường nó đã cắt (nét + điểm đầu gốc) → xóa chỉ thì trả nét về như cũ.
+  const trimmedBy = m => C.PIERS.filter(x => !m.single && coverBottom(x, [m]) < C.CEIL);
+  function cutHit(px, py) {
+    const X = wx(px), Y = wy(py), tol = 8 / k;
+    for (let i = cut.done.length - 1; i >= 0; i--) {
+      const m = cut.done[i], xs = m.pts.map(p => p[0]);
+      const lo = xs[0], hi = m.single ? xs[0] + (m.flip ? -m.W : m.W) : xs[xs.length - 1];
+      if (X >= Math.min(lo, hi) - tol && X <= Math.max(lo, hi) + tol && Y <= m.y + tol && Y >= m.y - m.H - tol) return i;
+    }
+    return null;
+  }
+  const END_TYPES = ['cắt', 'thấy', 'cụt'];
+  const isWallFace = x => Math.abs(x - C.L) < 1 || Math.abs(x - C.R) < 1;
+
+  function hatch(x0, y0, x1, y1) {
+    g.save(); g.beginPath(); g.rect(sx(x0), sy(y1), sx(x1) - sx(x0), sy(y0) - sy(y1)); g.clip();
+    g.strokeStyle = '#4A4F57'; g.lineWidth = 1;
+    for (let t = -1200; t < 2400; t += 9) { g.beginPath(); g.moveTo(t, -50); g.lineTo(t + 900, 850); g.stroke(); }
+    g.restore();
+    g.strokeStyle = WALLC; g.lineWidth = 1.2; poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], true);
+  }
+  // Nét đứng ở x nằm TRONG dải phào (không tính đúng hai đầu) bị phào che từ trần xuống đáy phào.
+  function coverBottom(x, moldings) {
+    let top = C.CEIL;
+    for (const m of moldings) {
+      if (m.single) continue;
+      const xs = m.pts.map(p => p[0]), lo = Math.min(...xs), hi = Math.max(...xs);
+      if (x > lo + 0.5 && x < hi - 0.5) top = Math.min(top, m.y - m.H);
+    }
+    return top;
+  }
+  function cutScene() {
+    hatch(C.L - C.WALL, 1500, C.L, C.CEIL + C.SLAB);
+    hatch(C.R, 1500, C.R + C.WALL, C.CEIL + C.SLAB);
+    hatch(C.L - C.WALL, C.CEIL, C.R + C.WALL, C.CEIL + C.SLAB);
+    // Nét thấy cạnh tường (mép trụ): phần nằm sau phào bị che → dừng ở đáy phào.
+    // Chỉ đã vẽ: cắt hẳn. Đang vẽ: phần sẽ bị che hiện mờ để người dùng thấy trước.
+    const preview = cut.active ? cutModel(true) : null;
+    C.PIERS.forEach(x => {
+      const top = coverBottom(x, cut.done);
+      const topPreview = preview && !preview.single ? coverBottom(x, [preview]) : C.CEIL;
+      const visibleTop = Math.min(top, topPreview);
+      g.strokeStyle = '#9A9A9A'; g.lineWidth = 1; line([x, 1500], [x, visibleTop]);
+      if (visibleTop < top) { g.strokeStyle = '#3A3A3A'; g.setLineDash([2, 3]); line([x, visibleTop], [x, top]); g.setLineDash([]); }
+    });
+    g.strokeStyle = '#7C7C7C';
+    poly([[250, 1300], [750, 1300], [750, 2350], [250, 2350]], true);
+    poly([[1650, 1300], [2150, 1300], [2150, 2350], [1650, 2350]], true);
+    g.fillStyle = '#6B6B6B'; g.font = '12px Consolas';
+    g.fillText('trụ lồi (tường gấp khúc)', sx(1000) + 6, sy(2050));
+    g.fillText('tường cắt', sx(C.L - C.WALL) + 2, sy(2050));
+    g.fillText('tường cắt', sx(C.R) + 2, sy(2050));
+  }
+  // Mặt hiện biên dạng ở góc gấp: mặc định trụ lồi (gấp lẻ nhìn về đoạn trước, gấp chẵn về đoạn sau); F lật.
+  const defaultFace = i => (i % 2 === 1 ? -1 : 1);
+  function cutModel(withCursor) {
+    if (!cut.pts.length) return null;
+    const P = cut.pts.map(p => p.slice());
+    if (withCursor && cursor) P.push([cursor[0], P[0][1]]);
+    const n = P.length, last = P[n - 1][0];
+    const endB = cut.endType !== null ? cut.endType : (isWallFace(last) ? 0 : 2);
+    const faces = {}; for (let i = 1; i < n - 1; i++) faces[i] = cut.faces[i] !== undefined ? cut.faces[i] : defaultFace(i);
+    return { pts: P, y: P[0][1], endA: isWallFace(P[0][0]) ? 0 : 2, endB, faces, W, H, single: n < 2 || Math.abs(last - P[0][0]) < 1, flip: cut.flip };
+  }
+  function cutBuild(m) {
+    const o = { cut: [], seen: [] };
+    const sW = W, sH = H; W = m.W; H = m.H;
+    const P = m.pts, y = m.y, xa = P[0][0];
+    const outline = (x, dir) => prof().map(([px, py]) => [x + dir * px, y - py]);
+    if (m.single) { o.cut.push(outline(xa, m.flip ? -1 : 1)); W = sW; H = sH; return o; }
+    const xb = P[P.length - 1][0], dir = xb > xa ? 1 : -1;
+    const end = (x, type, d) => {
+      if (type === 0) o.cut.push(outline(x, d));
+      else if (type === 1) o.seen.push(silhouetteOf(x, d, y));
+      else o.seen.push([[x, y], [x, y - H]]);
+    };
+    end(xa, m.endA, dir); end(xb, m.endB, -dir);
+    for (const d of drops()) {
+      const a = xa + (m.endA < 2 ? dir * profX(d) : 0), b = xb - (m.endB < 2 ? dir * profX(d) : 0);
+      if ((b - a) * dir > 0) o.seen.push([[a, y - d], [b, y - d]]);
+    }
+    for (let i = 1; i < P.length - 1; i++) o.seen.push(silhouetteOf(P[i][0], m.faces[i] * dir, y));
+    W = sW; H = sH; return o;
+  }
+  // Biên dạng THẤY: viền ngoài của phào (bỏ cạnh dán trần + cạnh dán tường)
+  function silhouetteOf(x, dir, y) { const p = prof(); return p.slice(1).map(([px, py]) => [x + dir * px, y - py]); }
+
+  function cutDraw(m, temp) {
+    const o = cutBuild(m);
+    g.setLineDash(temp ? [6, 4] : []);
+    if (!temp) { g.fillStyle = 'rgba(255,225,77,.16)'; o.cut.forEach(fillPoly); }
+    g.strokeStyle = temp ? ORANGE : CUT; g.lineWidth = temp ? 1.4 : 2.2; o.cut.forEach(p => poly(p, true));
+    g.strokeStyle = temp ? ORANGE : SEEN; g.lineWidth = temp ? 1.2 : 1; o.seen.forEach(p => poly(p, false));
+    g.setLineDash([]);
+  }
+  function cutWorld() {
+    cutScene();
+    cut.done.forEach(m => cutDraw(m, false));
+    if (cut.active) {
+      const m = cutModel(true);
+      if (m) cutDraw(m, true);
+      else if (cursor && snap) cutDraw({ pts: [cursor], y: cursor[1], single: true, flip: cut.flip, W, H }, true);
+    }
+  }
+  function cutSnap(px, py) {
+    let x = wx(px), y = wy(py), s = null;
+    const tol = 14 / k;
+    if (cut.pts.length) y = cut.pts[0][1];
+    else if (Math.abs(y - C.CEIL) < 40 / k) { y = C.CEIL; s = 'ceil'; }
+    for (const v of C.VERT) if (Math.abs(x - v) < tol && (cut.pts.length || s)) { x = v; s = 'corner'; }
+    return { x, y, s };
+  }
+  function cutClick(p) {
+    if (!cut.active) { cut.active = true; hist.push('Lệnh: TPA_CEILING_MOLDING  (C Mặt cắt)'); }
+    cut.pts.push([p.x, p.y]);
+    hist.push(cut.pts.length === 1 ? `Góc trần: ${Math.round(p.x)},${Math.round(p.y)}` : `Điểm tiếp: ${Math.round(p.x)}${p.s === 'corner' ? ' (góc tường)' : ''}`);
+  }
+  function cutFinish() {
+    if (!cut.active || !cut.pts.length) return;
+    const m = cutModel(false);
+    if (!m.single) {
+      const nf = m.pts.length - 2;
+      hist.push(`Điểm tiếp: ↵  → ${nf} góc gấp (biên dạng thấy), đầu ${END_TYPES[m.endA]} / ${END_TYPES[m.endB]}`);
+    } else hist.push('Điểm tiếp: ↵  → một biên dạng cắt (như hiện nay)');
+    cut.done.push(m); cut.pts = []; cut.faces = {}; cut.endType = null; cut.active = false;
+  }
+  function cutKey(c) {
+    if (!cut.active && cut.sel !== null) {
+      if (c === 'delete' || c === 'backspace') {
+        const m = cut.done[cut.sel], n = trimmedBy(m).length;
+        cut.done.splice(cut.sel, 1); cut.sel = null;
+        hist.push('Command: ERASE  1 found');
+        hist.push(n ? `→ xóa chỉ, trả lại ${n} nét tường đã cắt` : '→ xóa chỉ');
+      } else if (c === 'escape') cut.sel = null;
+      return;
+    }
+    if (c === 'u' && cut.pts.length) { delete cut.faces[cut.pts.length - 1]; cut.pts.pop(); hist.push('Lùi một điểm'); }
+    else if (c === 'c' && cut.pts.length) { const m = cutModel(true); cut.endType = (m.endB + 1) % 3; }
+    else if (c === 'f') {
+      const n = cut.pts.length;
+      if (n >= 2) { const i = n - 1, cur = cut.faces[i] !== undefined ? cut.faces[i] : defaultFace(i); cut.faces[i] = -cur; hist.push(`Lật biên dạng ở góc ${i}`); }
+      else cut.flip = !cut.flip;
+    }
+    else if (c === 'escape') { cut.pts = []; cut.faces = {}; cut.endType = null; cut.active = false; hist.push('*Hủy*'); }
+  }
+  function cutUi() {
+    if (!cut.active && cut.sel !== null) {
+      const n = trimmedBy(cut.done[cut.sel]).length;
+      return { now: '<b>Lệnh:</b> đã chọn 1 chỉ — Delete để xóa', sub: `mặt cắt · đã chọn · che ${n} nét tường`, keys: kb('Delete', 'Xóa') + kb('Esc', 'Bỏ chọn') };
+    }
+    if (!cut.active) return { now: '<b>Lệnh:</b> bấm vào bản vẽ để vẽ chỉ mới', sub: 'mặt cắt', keys: kb('Bấm', 'Vẽ chỉ mới') };
+    if (!cut.pts.length) return { now: `<b>TPA_CEILING_MOLDING</b> Góc trần [${kw('F', 'Lật')}]:`, sub: 'mặt cắt · bấm góc trần', keys: kb('F', 'Lật') + kb('Enter', 'Xong') };
+    const m = cutModel(true);
+    return {
+      now: `<b>TPA_CEILING_MOLDING</b> Góc tường gấp / điểm cuối [${kw('F', 'Lật góc')}/${kw('C', 'Đầu ' + END_TYPES[m.endB])}/${kw('U', 'Lùi')}] &lt;Xong&gt;:`,
+      sub: `mặt cắt · ${cut.pts.length} điểm · Enter xong`,
+      keys: kb('F', 'Lật góc vừa bấm') + kb('C', 'Đầu cắt / thấy / cụt') + '<br>' + kb('U', 'Lùi') + kb('Enter', 'Xong') + kb('Esc', 'Hủy')
+    };
+  }
+  const cutNote = `<h4>Mặt cắt — bấm nhiều điểm</h4><ol>
+    <li>Bấm <b>góc trần</b> bên trái (tường cắt gặp trần).</li>
+    <li>Bấm hai <b>mép trụ</b> — mỗi góc gấp hiện <b>biên dạng thấy</b> của phào (đúng hình chỉ, không phải nét thẳng). <span class="k">F</span> lật phía biên dạng ở góc vừa bấm (trụ lồi / hốc lõm).</li>
+    <li>Bấm góc trần bên phải, <span class="k">Enter</span> = xong. <span class="k">C</span> đổi đầu: cắt / thấy (góc trong) / cụt.</li>
+    <li>Bấm chọn chỉ đã vẽ, <span class="k">Delete</span> → mép trụ bị che <b>tự dài lại</b> như cũ.</li></ol>
+    <div style="margin-top:8px">
+    <div class="lg"><span class="sw" style="border-color:#F2603D;border-top-style:dashed"></span>Hình tạm lúc vẽ</div>
+    <div class="lg"><span class="sw" style="border-color:#FFE14D;border-top-width:3px"></span>Nét cắt (biên dạng kín, đậm)</div>
+    <div class="lg"><span class="sw" style="border-color:#E8D27A;border-top-width:1px"></span>Nét thấy (bậc chỉ + biên dạng ở góc)</div>
+    <div class="lg"><span class="sw" style="border-color:#5A5A5A;border-top-style:dotted"></span>Cạnh tường bị phào che (xong → cắt bỏ)</div></div>`;
+
+  // =====================================================================
+  //  MẶT BẰNG — nét tường có cung tròn (giống ảnh: thẳng, nấc, cung R1350)
+  // =====================================================================
+  // Đoạn: L = thẳng {a,b}; A = cung {c, r, a0, a1, cw}
+  const ARC_C = [350, 2300], ARC_R = 1350;
+  const PATH = [
+    { t: 'L', a: [0, 800], b: [0, 2600] },
+    { t: 'L', a: [0, 2600], b: [1900, 2600] },
+    { t: 'L', a: [1900, 2600], b: [1900, 2300] },
+    { t: 'L', a: [1900, 2300], b: [1700, 2300] },
+    { t: 'A', c: ARC_C, r: ARC_R, a0: 0, a1: -Math.PI / 2, cw: true },
+    { t: 'L', a: [350, 950], b: [200, 950] },
+    { t: 'L', a: [200, 950], b: [200, 800] },
+    { t: 'L', a: [200, 800], b: [0, 800] },
+  ];
+  const plan = { side: 1, done: false, hover: false, cmp: 'new' };
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1]], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], mul = (a, s) => [a[0] * s, a[1] * s];
+  const len = a => Math.hypot(a[0], a[1]), nrm = a => mul(a, 1 / len(a)), dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+  const ang = (c, p) => Math.atan2(p[1] - c[1], p[0] - c[0]);
+  const at = (c, r, a) => [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)];
+  const segStart = s => s.t === 'L' ? s.a : at(s.c, s.r, s.a0);
+  const segEnd = s => s.t === 'L' ? s.b : at(s.c, s.r, s.a1);
+  function tanAt(s, start) {
+    if (s.t === 'L') return nrm(sub(s.b, s.a));
+    const a = start ? s.a0 : s.a1, d = [-Math.sin(a), Math.cos(a)];
+    return s.cw ? mul(d, -1) : d;
+  }
+  function tessellate(path) { // cách hiện nay: cung → dây cung 10°
+    const out = [];
+    for (const s of path) {
+      if (s.t === 'L') { out.push(s); continue; }
+      let sw = s.cw ? s.a0 - s.a1 : s.a1 - s.a0; while (sw <= 0) sw += 2 * Math.PI;
+      const n = Math.max(2, Math.ceil(sw / (Math.PI / 18)));
+      for (let i = 0; i < n; i++) {
+        const a = s.a0 + (s.cw ? -1 : 1) * sw * i / n, b = s.a0 + (s.cw ? -1 : 1) * sw * (i + 1) / n;
+        out.push({ t: 'L', a: at(s.c, s.r, a), b: at(s.c, s.r, b) });
+      }
+    }
+    return out;
+  }
+  // Dời một đoạn sang phải (side = +1) khoảng d
+  function offsetSeg(s, d, side) {
+    if (s.t === 'L') { const t = nrm(sub(s.b, s.a)), n = mul([t[1], -t[0]], side * d); return { t: 'L', a: add(s.a, n), b: add(s.b, n) }; }
+    const toward = s.cw ? 1 : -1; // bên phải của cung chạy cùng chiều kim đồng hồ là phía tâm
+    return { t: 'A', c: s.c, r: s.r - toward * side * d, a0: s.a0, a1: s.a1, cw: s.cw };
+  }
+  function interLL(p, q) { const r = sub(p.b, p.a), s = sub(q.b, q.a), den = r[0] * s[1] - r[1] * s[0]; if (Math.abs(den) < 1e-12) return null; const t = ((q.a[0] - p.a[0]) * s[1] - (q.a[1] - p.a[1]) * s[0]) / den; return add(p.a, mul(r, t)); }
+  function interLC(l, c, r) { const d = nrm(sub(l.b, l.a)), f = sub(l.a, c), b = dot(f, d), cc = dot(f, f) - r * r, disc = b * b - cc; if (disc < 0) return []; const q = Math.sqrt(disc); return [add(l.a, mul(d, -b - q)), add(l.a, mul(d, -b + q))]; }
+  function joint(s1, s2, V) {
+    let cands = [];
+    if (s1.t === 'L' && s2.t === 'L') { const p = interLL(s1, s2); if (p) cands = [p]; }
+    else if (s1.t === 'L') cands = interLC(s1, s2.c, s2.r);
+    else if (s2.t === 'L') cands = interLC(s2, s1.c, s1.r);
+    if (!cands.length) return segEnd(s1);
+    return cands.reduce((m, p) => len(sub(p, V)) < len(sub(m, V)) ? p : m);
+  }
+  function offsetPath(path, d, side) { // chuỗi đoạn đã cắt / nối đúng góc
+    const n = path.length, off = path.map(s => offsetSeg(s, d, side)), J = [];
+    for (let i = 0; i < n; i++) {
+      const s1 = path[i], s2 = path[(i + 1) % n], V = segEnd(s1);
+      const tangent = Math.abs(1 - dot(tanAt(s1, false), tanAt(s2, true))) < 1e-6;
+      J.push({ p: tangent ? segEnd(off[i]) : joint(off[i], off[(i + 1) % n], V), corner: !tangent, V });
+    }
+    return off.map((s, i) => ({ s, from: J[(i - 1 + n) % n].p, to: J[i].p })).concat([{ joints: J }]);
+  }
+  function drawSegPiece(s, from, to) {
+    if (s.t === 'L') { line(from, to); return; }
+    let a0 = ang(s.c, from), a1 = ang(s.c, to), sw = s.cw ? a0 - a1 : a1 - a0; while (sw < 0) sw += 2 * Math.PI;
+    const pts = []; for (let i = 0; i <= 96; i++) pts.push(at(s.c, s.r, a0 + (s.cw ? -1 : 1) * sw * i / 96));
+    poly(pts, false);
+  }
+  function planWorld() {
+    // Nét tường người dùng chọn
+    g.strokeStyle = plan.hover && !plan.done ? '#8FB8FF' : WALLC; g.lineWidth = plan.hover && !plan.done ? 2 : 1.3;
+    PATH.forEach(s => drawSegPiece(s, segStart(s), segEnd(s)));
+    g.fillStyle = '#6B6B6B'; g.font = '12px Consolas';
+    g.fillText('R' + ARC_R, sx(1300), sy(1500));
+    if (!plan.done && !plan.hover) return;
+    const temp = !plan.done;
+    const path = plan.cmp === 'old' ? tessellate(PATH) : PATH;
+    g.setLineDash(temp ? [6, 4] : []);
+    g.strokeStyle = temp ? ORANGE : SEEN; g.lineWidth = temp ? 1.2 : 1;
+    let joints = null;
+    for (const r of ribs()) {
+      const o = offsetPath(path, r, plan.side); joints = o.pop().joints;
+      o.forEach(p => drawSegPiece(p.s, p.from, p.to));
+    }
+    // Nét vát ở góc thật (cung nối tiếp tuyến thì KHÔNG có nét)
+    joints.forEach(j => { if (j.corner) line(j.V, j.p); });
+    g.setLineDash([]);
+  }
+  function planHit(px, py) {
+    const P = [wx(px), wy(py)], tol = 12 / k;
+    for (const s of PATH) {
+      if (s.t === 'L') { const d = sub(s.b, s.a), t = Math.max(0, Math.min(1, dot(sub(P, s.a), d) / dot(d, d))); if (len(sub(P, add(s.a, mul(d, t)))) < tol) return true; }
+      else { const a = ang(s.c, P); if (a <= 0.01 && a >= -Math.PI / 2 - 0.01 && Math.abs(len(sub(P, s.c)) - s.r) < tol) return true; }
+    }
+    return false;
+  }
+  function planUi() {
+    if (plan.done) return { now: '<b>Lệnh:</b> bấm “Xóa hình” để chọn lại', sub: 'mặt bằng · theo nét · 1 cung R' + ARC_R, keys: kb('Bấm', 'Mini panel') };
+    return { now: `<b>TPA_CEILING_MOLDING</b> Chọn nét tường [${kw('F', 'Lật')}]:`, sub: 'mặt bằng · chọn nét tường', keys: kb('F', 'Lật phía chỉ') + kb('Esc', 'Hủy') };
+  }
+  const planNote = `<h4>Mặt bằng — nét có cung</h4><ol>
+    <li>Rê chuột lên nét tường (polyline có cung) → hiện chỉ nét đứt cam.</li>
+    <li>Bấm chọn → chỉ chạy theo nét: đoạn thẳng là nét thẳng, đoạn cung là <b>cung đồng tâm</b> có bán kính, mịn, không gãy.</li>
+    <li>Nét vát chỉ ở <b>góc thật</b> (nấc, góc vuông); chỗ cung nối tiếp tuyến không có nét.</li></ol>
+    <div style="margin-top:6px">So sánh bằng nút <b>Hiện nay / Sau khi sửa</b> ở trên. <span class="k">F</span> lật chỉ ra phía ngoài nét.</div>`;
+
+  // =====================================================================
+  //  Chung: chuột, phím, ô phóng to, dòng lệnh
+  // =====================================================================
+  let cursor = null, snap = null;
+  function drawLoupe(world, c) {
+    const iw = 300, ih = 190, ix = cv.width - iw - 10, iy = mode === 'cut' ? cv.height - ih - 10 : 10, Z = mode === 'cut' ? 5 : 4;
+    const s0 = [vx0, vy0, k, VH];
+    k = s0[2] * Z; VH = ih; vx0 = c[0] - iw / 2 / k; vy0 = c[1] - ih / 2 / k;
+    g.save(); g.translate(ix, iy); g.beginPath(); g.rect(0, 0, iw, ih); g.clip();
+    g.fillStyle = '#000'; g.fillRect(0, 0, iw, ih); world();
+    g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(iw / 2 - 8, ih / 2); g.lineTo(iw / 2 + 8, ih / 2); g.moveTo(iw / 2, ih / 2 - 8); g.lineTo(iw / 2, ih / 2 + 8); g.stroke();
+    g.restore(); [vx0, vy0, k, VH] = s0;
+    g.strokeStyle = '#666'; g.lineWidth = 1; g.strokeRect(ix + .5, iy + .5, iw, ih);
+    g.fillStyle = '#9AA0A6'; g.font = '11px Segoe UI'; g.fillText('Phóng ×' + Z + ' quanh con trỏ', ix + 8, iy + ih - 8);
+  }
+  function drawCursor() {
+    if (!cursor) return;
+    const X = sx(cursor[0]), Y = sy(cursor[1]);
+    g.strokeStyle = '#fff'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(X - 90, Y); g.lineTo(X + 90, Y); g.moveTo(X, Y - 90); g.lineTo(X, Y + 90); g.stroke();
+    g.strokeRect(X - 4, Y - 4, 8, 8);
+    if (snap === 'corner' || snap === 'ceil') {
+      g.strokeStyle = '#3CE03C'; g.lineWidth = 2;
+      if (snap === 'corner') g.strokeRect(X - 7, Y - 7, 14, 14);
+      else { g.beginPath(); g.moveTo(X - 7, Y + 6); g.lineTo(X + 7, Y + 6); g.lineTo(X, Y - 7); g.closePath(); g.stroke(); }
+    }
+    if (mode === 'cut' && cut.pts.length) { g.setLineDash([3, 3]); g.strokeStyle = '#888'; line(cut.pts[cut.pts.length - 1], cursor); g.setLineDash([]); }
+  }
+  function render() {
+    g.clearRect(0, 0, cv.width, cv.height);
+    const world = mode === 'cut' ? cutWorld : planWorld;
+    world(); drawCursor();
+    let c = cursor;
+    if (!c) c = mode === 'cut' ? (cut.pts[0] || (cut.done.length ? cut.done[cut.done.length - 1].pts[0] : [C.L, C.CEIL])) : [1700, 2300];
+    drawLoupe(world, c);
+    const u = mode === 'cut' ? cutUi() : planUi();
+    $('now').innerHTML = u.now; $('sub').textContent = u.sub; $('keys').innerHTML = u.keys;
+    $('hist').textContent = hist.slice(-4).join('\n');
+    const dyn = $('dyn');
+    if (mode === 'cut' && cut.active && cursor) {
+      dyn.style.display = 'flex';
+      const r = cv.getBoundingClientRect(), f = r.width / cv.width;
+      dyn.style.left = (sx(cursor[0]) * f + 18) + 'px'; dyn.style.top = (sy(cursor[1]) * f + 14) + 'px';
+      $('dynLab').textContent = cut.pts.length ? 'Dài' : 'Góc trần';
+      $('dynVal').textContent = cut.pts.length ? Math.round(Math.abs(cursor[0] - cut.pts[cut.pts.length - 1][0])) : Math.round(cursor[0]);
+    } else dyn.style.display = 'none';
+  }
+  const toCanvas = e => { const r = cv.getBoundingClientRect(), f = cv.width / r.width; return [(e.clientX - r.left) * f, (e.clientY - r.top) * f]; };
+  cv.addEventListener('mousemove', e => {
+    const [px, py] = toCanvas(e);
+    if (mode === 'cut') { const s = cutSnap(px, py); cursor = [s.x, s.y]; snap = s.s; }
+    else { cursor = [wx(px), wy(py)]; snap = null; plan.hover = planHit(px, py); }
+    render();
+  });
+  cv.addEventListener('mouseleave', () => { cursor = null; render(); });
+  cv.addEventListener('mousedown', e => {
+    cv.focus(); const [px, py] = toCanvas(e);
+    if (mode === 'cut') {
+      if (e.button === 2) cutFinish();
+      else if (!cut.active && cutHit(px, py) !== null) { cut.sel = cutHit(px, py); }
+      else { cut.sel = null; cutClick(cutSnap(px, py)); }
+    }
+    else if (e.button === 0 && !plan.done && planHit(px, py)) { plan.done = true; hist.push('Chọn nét tường: polyline (7 đoạn thẳng + 1 cung R' + ARC_R + ')'); }
+    render();
+  });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('wheel', e => {
+    e.preventDefault(); const [px, py] = toCanvas(e), X = wx(px), Y = wy(py);
+    k = Math.min(4, Math.max(0.1, k * (e.deltaY < 0 ? 1.2 : 1 / 1.2))); vx0 = X - px / k; vy0 = Y - (VH - py) / k;
+    views[mode] = { vx0, vy0, k }; render();
+  }, { passive: false });
+  cv.addEventListener('keydown', e => {
+    const c = e.key.toLowerCase();
+    if (c === 'enter' || c === ' ') { e.preventDefault(); if (mode === 'cut') cutFinish(); }
+    else if (mode === 'cut') cutKey(c);
+    else if (c === 'f') plan.side = -plan.side;
+    else if (c === 'escape') { plan.hover = false; }
+    render();
+  });
+  ['inH', 'inW'].forEach(id => $(id).addEventListener('input', e => { const v = parseFloat(e.target.value); if (v > 0) { if (id === 'inH') H = v; else W = v; render(); } }));
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+    mode = b.dataset.mode; useView(); cursor = null; hist.length = 0;
+    hist.push(mode === 'cut' ? 'Điểm đầu (theo mặt tường) [N Từ nét/P Phòng/C Mặt cắt/F Lật]: c' : 'Điểm đầu (theo mặt tường) [N Từ nét/P Phòng/C Mặt cắt/F Lật]: n');
+    $('cmp').hidden = mode !== 'plan';
+    $('note').innerHTML = mode === 'cut' ? cutNote : planNote; render(); cv.focus();
+  });
+  document.querySelectorAll('#cmp button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#cmp button').forEach(x => x.classList.toggle('on', x === b)); plan.cmp = b.dataset.v; render();
+  });
+  $('clear').onclick = () => {
+    if (mode === 'cut') { cut.sel = null; cut.done.length = 0; cut.pts = []; cut.faces = {}; cut.active = true; }
+    else { plan.done = false; plan.hover = false; }
+    hist.length = 0; render(); cv.focus();
+  };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  $('play').onclick = async () => {
+    if (mode === 'cut') {
+      cut.done.length = 0; cut.pts = []; cut.faces = {}; cut.endType = null; cut.active = true; hist.length = 0;
+      const route = [[C.L, C.CEIL], [C.PIERS[0], C.CEIL], [C.PIERS[1], C.CEIL], [C.R, C.CEIL]];
+      let from = [700, 1900];
+      for (const [x, y] of route) {
+        for (let i = 1; i <= 24; i++) {
+          const t = i / 24; cursor = [from[0] + (x - from[0]) * t, cut.pts.length ? cut.pts[0][1] : from[1] + (y - from[1]) * t];
+          snap = i === 24 ? 'corner' : null; render(); await wait(26);
+        }
+        await wait(300); cutClick({ x, y, s: 'corner' }); render(); from = [x, y]; await wait(380);
+      }
+      await wait(400); cutFinish(); cursor = null; render();
+    } else {
+      plan.done = false; hist.length = 0;
+      const path = [[1500, 1200], [1450, 1500], [ARC_C[0] + ARC_R * Math.cos(-0.7), ARC_C[1] + ARC_R * Math.sin(-0.7)]];
+      for (let s = 0; s < path.length - 1; s++) for (let i = 1; i <= 20; i++) {
+        const t = i / 20; cursor = [path[s][0] + (path[s + 1][0] - path[s][0]) * t, path[s][1] + (path[s + 1][1] - path[s][1]) * t];
+        plan.hover = planHit(sx(cursor[0]), sy(cursor[1])); render(); await wait(30);
+      }
+      plan.hover = true; render(); await wait(900);
+      plan.done = true; hist.push('Chọn nét tường: polyline (7 đoạn thẳng + 1 cung R' + ARC_R + ')'); render();
+    }
+  };
+  useView(); $('note').innerHTML = cutNote;
+  hist.push('Điểm đầu (theo mặt tường) [N Từ nét/P Phòng/C Mặt cắt/F Lật]: c');
+  render(); cv.focus();
+  window.__demo = { cut, plan, cutClick, cutFinish, render, setMode: m => document.querySelector(`.tab[data-mode="${m}"]`).click(), setCursor: (c, s) => { cursor = c; snap = s; } };
+})();
+</script>
+</body>
+</html>

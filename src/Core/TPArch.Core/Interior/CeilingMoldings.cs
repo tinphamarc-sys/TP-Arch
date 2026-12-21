@@ -64,6 +64,15 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "points", Order = 6)]
         public List<MoldingPoint> Points { get; set; } = null!;
 
+        /// <summary>Bộ thư viện chứa mẫu (thư mục con của <c>Thư việnChỉ trần</c>; rỗng = "Của tôi"; mẫu tool = <see cref="MoldingLibraryRules.ToolSet"/>). Không lưu vào file / bản vẽ.</summary>
+        public string Set
+        {
+            get => _set ?? string.Empty;
+            set => _set = value;
+        }
+
+        private string? _set;
+
         /// <summary>Rộng (ra khỏi tường) cỡ gốc.</summary>
         public double Width => Points.Count == 0 ? 0 : Points.Max(p => p.X);
 
@@ -80,6 +89,7 @@ namespace TPArch.Core.Interior
             SupplierCode = SupplierCode,
             UnitPrice = UnitPrice,
             Points = Points.Select(p => new MoldingPoint(p.X, p.Y)).ToList(),
+            Set = Set,
         };
 
         [OnDeserializing]
@@ -113,6 +123,9 @@ namespace TPArch.Core.Interior
 
         /// <summary>Trên mặt cắt / mặt đứng: polyline kín biên dạng ở góc trần – tường.</summary>
         public const string Section = "section";
+
+        /// <summary>Trên mặt cắt / mặt đứng: chỉ NHIỀU ĐIỂM chạy dọc trần (góc gấp của tường = biên dạng thấy; hai đầu cắt / thấy / cụt) — <see cref="MoldingRun"/>.</summary>
+        public const string Run = "run";
     }
 
     /// <summary>
@@ -181,7 +194,15 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "freeRatio", Order = 14, EmitDefaultValue = false)]
         public bool FreeRatio { get; set; }
 
-        public bool IsPlan => !string.Equals(Kind, MoldingKinds.Section, StringComparison.Ordinal);
+        /// <summary>Chỉ nhiều điểm trên mặt cắt (polyline mang dữ liệu = nét thấy đáy chỉ, <see cref="MoldingRun"/>).</summary>
+        [DataMember(Name = "run", Order = 15, EmitDefaultValue = false)]
+        public MoldingRun? Run { get; set; }
+
+        /// <summary>Trên mặt bằng (không phải mặt cắt một biên dạng / chỉ nhiều điểm trên mặt cắt).</summary>
+        public bool IsPlan => !string.Equals(Kind, MoldingKinds.Section, StringComparison.Ordinal) && !IsRun;
+
+        /// <summary>Chỉ nhiều điểm trên mặt cắt.</summary>
+        public bool IsRun => string.Equals(Kind, MoldingKinds.Run, StringComparison.Ordinal);
 
         public bool InRoom => !string.IsNullOrEmpty(RoomId);
 
@@ -208,6 +229,7 @@ namespace TPArch.Core.Interior
         {
             var copy = (CeilingMolding)MemberwiseClone();
             copy.Profile = Profile.Clone();
+            copy.Run = Run?.Clone();
             return copy;
         }
 
@@ -240,10 +262,10 @@ namespace TPArch.Core.Interior
     {
         public static IReadOnlyList<MoldingProfile> BuiltIn { get; } = new[]
         {
-            Make("CT1", "Cổ điển", "PU", Join(new[] { (0.0, 0.0), (60, 0), (60, 6), (54, 6), (54, 12) }, Arc(12, 12, 42, 60, 0, Math.PI / 2, 10).Skip(1),
+            Make("CT1", "Cổ điển", "PU", Join(new[] { (0.0, 0.0), (60, 0), (60, 6), (54, 6), (54, 12) }, Arc(12, 12, 42, 42, 0, Math.PI / 2, 32).Skip(1),
                 new[] { (12.0, 74.0), (6, 74), (6, 80), (0, 80) })),
             Make("CT2", "Bậc", "Thạch cao", new[] { (0.0, 0.0), (40, 0), (40, 10), (30, 10), (30, 25), (18, 25), (18, 45), (8, 45), (8, 60), (0, 60) }),
-            Make("CT3", "Ogee", "PU", Join(new[] { (0.0, 0.0), (80, 0), (80, 8), (72, 8) }, Bezier((72, 8), (72, 55), (14, 40), (14, 84), 14).Skip(1),
+            Make("CT3", "Ogee", "PU", Join(new[] { (0.0, 0.0), (80, 0), (80, 8), (72, 8) }, Bezier((72, 8), (72, 55), (14, 40), (14, 84), 32).Skip(1),
                 new[] { (14.0, 92.0), (6, 92), (6, 100), (0, 100) })),
             Make("CT4", "Vát", "Thạch cao", new[] { (0.0, 0.0), (50, 0), (50, 6), (6, 50), (0, 50) }),
         };
@@ -307,6 +329,93 @@ namespace TPArch.Core.Interior
 
         /// <summary>Hai gân gần hơn chừng này (mm) coi là một.</summary>
         private const double RibMerge = 0.5;
+
+        /// <summary>Độ võng dây cung khi chia cung đọc từ bản vẽ (mm) — đủ mịn để dời mép / gân giữ đúng đường tròn và nhận lại cung khi ghi (<see cref="Smooth"/>).</summary>
+        public const double DenseSagitta = 0.02;
+
+        /// <summary>Sai số nhận lại cung khi ghi polyline / tìm góc thật (mm).</summary>
+        public const double ArcTolerance = 0.08;
+
+        /// <summary>Hai đoạn lệch hướng quá chừng này (sin góc) tại một đỉnh = góc THẬT (có nét vát góc).</summary>
+        private const double CornerSine = 0.02;
+
+        /// <summary>
+        /// Đỉnh polyline có bulge (cung) → dãy điểm dày (dây cung võng ≤ <see cref="DenseSagitta"/>): đường cong của tường / biên dạng đi qua dời mép, gân vẫn là đường tròn đồng tâm.
+        /// Kín: không lặp đỉnh đầu ở cuối.
+        /// </summary>
+        public static List<Vector2> Dense(IReadOnlyList<BulgePoint> points, bool closed)
+        {
+            var result = new List<Vector2>();
+            if (points is null || points.Count == 0)
+            {
+                return result;
+            }
+
+            int n = points.Count;
+            int count = closed ? n : n - 1;
+            for (int i = 0; i < count; i++)
+            {
+                BulgePoint a = points[i], b = points[(i + 1) % n];
+                List<Vector2> piece = ArcFit.Densify(a.Point, b.Point, a.Bulge, DenseSagitta);
+                result.AddRange(piece.Take(piece.Count - 1));
+            }
+
+            if (!closed)
+            {
+                result.Add(points[n - 1].Point);
+            }
+
+            return result;
+        }
+
+        /// <summary>Dãy điểm dày → đỉnh polyline có cung (nhận lại cung thật — mép / gân / biên dạng vẽ bằng cung mịn, không gãy dây cung).</summary>
+        public static List<BulgePoint> Smooth(IReadOnlyList<Vector2> points, bool closed) => ArcFit.Compress(points ?? Array.Empty<Vector2>(), closed, ArcTolerance);
+
+        /// <summary>
+        /// Góc THẬT của đường (cờ theo chỉ số điểm): đỉnh còn lại sau khi nhận lại cung mà hai bên lệch hướng tiếp tuyến. Điểm nằm giữa một cung (dây cung) không phải góc → không vẽ
+        /// nét vát góc / nét bán kính ở đó. Đường hở: hai đầu không tính.
+        /// </summary>
+        public static bool[] Corners(IReadOnlyList<Vector2> path, bool closed)
+        {
+            int n = path?.Count ?? 0;
+            var flags = new bool[n];
+            if (n < 3)
+            {
+                return flags;
+            }
+
+            List<BulgePoint> fit = Smooth(path!, closed);
+            int m = fit.Count;
+            var index = new int[m];
+            int j = 0;
+            for (int k = 0; k < m; k++)
+            {
+                while (j < n && !path![j].IsEqualTo(fit[k].Point, 1e-7))
+                {
+                    j++;
+                }
+
+                index[k] = j < n ? j : -1;
+            }
+
+            for (int k = 0; k < m; k++)
+            {
+                if (index[k] < 0 || (!closed && (k == 0 || k == m - 1)))
+                {
+                    continue;
+                }
+
+                BulgePoint prev = fit[(k - 1 + m) % m], cur = fit[k], next = fit[(k + 1) % m];
+                Vector2 into = ArcFit.EndTangent(prev.Point, cur.Point, prev.Bulge);
+                Vector2 outOf = -ArcFit.EndTangent(next.Point, cur.Point, -cur.Bulge);
+                if (Math.Abs(into.Cross(outOf)) >= CornerSine || into.Dot(outOf) <= 0)
+                {
+                    flags[index[k]] = true;
+                }
+            }
+
+            return flags;
+        }
 
         /// <summary>Biên dạng co giãn theo cỡ đang dùng.</summary>
         public static List<Vector2> Scaled(MoldingProfile profile, double width, double height)
@@ -466,19 +575,12 @@ namespace TPArch.Core.Interior
                 result.Add(new MoldingLine(new[] { path[path.Count - 1], wall[wall.Count - 1] }, false, false));
             }
 
-            int n = path.Count;
-            for (int i = 0; i < n; i++)
+            bool[] corners = Corners(path, closed); // điểm giữa cung (dây cung) không phải góc — không có nét bán kính
+            for (int i = 0; i < path.Count; i++)
             {
-                if (!closed && (i == 0 || i == n - 1))
+                if (!corners[i])
                 {
                     continue;
-                }
-
-                Vector2 before = (path[i] - path[(i - 1 + n) % n]).Normalized();
-                Vector2 after = (path[(i + 1) % n] - path[i]).Normalized();
-                if (Math.Abs(before.Cross(after)) < 0.02 && before.Dot(after) > 0)
-                {
-                    continue; // thẳng hàng — không có góc
                 }
 
                 result.Add(new MoldingLine(new[] { path[i], wall[i] }, false, false));
@@ -690,10 +792,105 @@ namespace TPArch.Core.Interior
     /// <summary>Thư viện chỉ trần = mẫu tool + mẫu của người dùng (mỗi mẫu một file JSON trong <c>TP Arch\Thư viện\Chỉ trần</c>).</summary>
     public static class MoldingLibraryRules
     {
+        /// <summary>Khóa bộ "Mẫu tool" (chỉ xem — nhân bản ra "Của tôi" để sửa).</summary>
+        public const string ToolSet = "#tool";
+
+        /// <summary>Lọc "tất cả bộ".</summary>
+        public const string AllSets = "*";
+
+        /// <summary>Chip vật liệu trên thư viện (bật nhiều chip = hiện mẫu thuộc MỘT trong các vật liệu đã bật).</summary>
+        public static IReadOnlyList<string> MaterialChips { get; } = new[] { "PU", "Thạch cao", "Gỗ" };
+
+        /// <summary>Tên bộ hiện cho người dùng.</summary>
+        public static string SetLabel(string? set) =>
+            string.Equals(set, ToolSet, StringComparison.Ordinal) ? "Mẫu tool" : string.IsNullOrEmpty(set) ? "Của tôi" : set!;
+
+        /// <summary>
+        /// Mẫu hiện trong lưới thư viện: theo bộ (<see cref="AllSets"/> = mọi bộ), chữ tìm (mã / tên / vật liệu / mã NCC, không phân biệt hoa thường, dấu), chỉ hay dùng
+        /// (<paramref name="favoritesOnly"/>), vật liệu (rỗng = mọi vật liệu).
+        /// </summary>
+        public static List<MoldingProfile> Filter(IEnumerable<MoldingProfile>? all, string? set, string? query, bool favoritesOnly, IEnumerable<string>? favorites,
+            IEnumerable<string>? materials)
+        {
+            var favs = new HashSet<string>(favorites ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            List<string> mats = (materials ?? Enumerable.Empty<string>()).Select(Fold).Where(m => m.Length > 0).ToList();
+            string q = Fold(query);
+            var result = new List<MoldingProfile>();
+            foreach (MoldingProfile p in all ?? Enumerable.Empty<MoldingProfile>())
+            {
+                if (set != null && set != AllSets && !string.Equals(p.Set, set, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (favoritesOnly && !favs.Contains(p.Code))
+                {
+                    continue;
+                }
+
+                string material = Fold(p.Material);
+                if (mats.Count > 0 && !mats.Any(m => material.Contains(m)))
+                {
+                    continue;
+                }
+
+                if (q.Length > 0 && !(Fold(p.Code).Contains(q) || Fold(p.Name).Contains(q) || material.Contains(q) || Fold(p.SupplierCode).Contains(q)))
+                {
+                    continue;
+                }
+
+                result.Add(p);
+            }
+
+            return result;
+        }
+
+        /// <summary>Bật / tắt ★ hay dùng của một mã (danh sách mã nhớ trên máy).</summary>
+        public static List<string> ToggleFavorite(IEnumerable<string>? favorites, string code)
+        {
+            var list = (favorites ?? Enumerable.Empty<string>()).Where(c => !string.IsNullOrWhiteSpace(c)).ToList();
+            int index = list.FindIndex(c => string.Equals(c, code, StringComparison.OrdinalIgnoreCase));
+            if (index >= 0)
+            {
+                list.RemoveAt(index);
+            }
+            else if (!string.IsNullOrWhiteSpace(code))
+            {
+                list.Add(code);
+            }
+
+            return list;
+        }
+
+        /// <summary>Chữ thường, bỏ dấu tiếng Việt (đ → d) — tìm "thach cao" ra "Thạch cao".</summary>
+        public static string Fold(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return string.Empty;
+            }
+
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in text!.Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD))
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                {
+                    sb.Append(c == 'đ' ? 'd' : c);
+                }
+            }
+
+            return sb.ToString().Normalize(System.Text.NormalizationForm.FormC);
+        }
+
         /// <summary>Mẫu tool trước (CT1…), rồi mẫu của người dùng theo mã; mã người dùng trùng mẫu tool → bỏ.</summary>
         public static List<MoldingProfile> Merge(IEnumerable<MoldingProfile>? user)
         {
-            var result = MoldingProfiles.BuiltIn.Select(p => p.Clone()).ToList();
+            var result = MoldingProfiles.BuiltIn.Select(p =>
+            {
+                MoldingProfile copy = p.Clone();
+                copy.Set = ToolSet;
+                return copy;
+            }).ToList();
             foreach (MoldingProfile p in (user ?? Enumerable.Empty<MoldingProfile>()).OrderBy(p => CodeNumber(p.Code)).ThenBy(p => p.Code, StringComparer.OrdinalIgnoreCase))
             {
                 if (!string.IsNullOrWhiteSpace(p.Code) && p.Points.Count >= 3 && result.All(r => !string.Equals(r.Code, p.Code, StringComparison.OrdinalIgnoreCase)))

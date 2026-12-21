@@ -1,8 +1,8 @@
 # Chỉ trần — spec (demo 5 lượt, người dùng chốt 20/12)
 
-Trạng thái: **Đã code lượt 1 (21/12, chưa thử trong AutoCAD)** · Chặng: CT1–CT4 (`docs/plan.md`) · Nút: **Chỉ trần** (tab Vẽ, nhóm Trần, cạnh Khe LED)
+Trạng thái: **Đã code lượt 1–3 (lượt 3 code 21/12: chỉ nhiều điểm trên mặt cắt, che nét thấy, cung mịn, thư viện trong panel — chưa thử trong AutoCAD)** · Chặng: CT1–CT4 (`docs/plan.md`) · Nút: **Chỉ trần** (tab Vẽ, nhóm Trần, cạnh Khe LED)
 · Lệnh: `TPA_CEILING_MOLDING` (vẽ), `TPA_CEILING_MOLDING_EDIT` (mini panel), `_PICK` (⌖ lấy biên dạng), `_BIND` (⌖ Nét trần), `_INSERT` (chèn biên dạng ra bản vẽ),
-`_SYNC_AUTO` (đồng bộ sau lệnh AutoCAD) · Demo đã duyệt: `docs/reference/chi-tran/demo-chi-tran.html`
+`_SYNC_AUTO` (đồng bộ sau lệnh AutoCAD) · Demo đã duyệt: `docs/reference/chi-tran/demo-chi-tran.html`, lượt 3: `demo-chi-tran-mat-cat.html` (chỉ nhiều điểm, che nét thấy, cung), `demo-thu-vien-chi.html` (panel + thư viện)
 
 ## Lời người dùng (20/12, kèm ảnh một đoạn chỉ trần thạch cao)
 
@@ -18,7 +18,7 @@ lưu thư viện phào chỉ để chọn nhanh, … thiết lập nhanh thông 
 | 3 | Cos | Sửa tự do; hoặc gắn theo cos trần phòng (không bắt buộc). |
 | 4 | Tự do / Phòng | Nút gạt **[Tự do \| Phòng]**, **Tự do mặc định** ("triết lí vẽ tự do hơn, không gò ép"). Chuyển: chọn chỉ → gạt Phòng → nút **⌖ Nét trần** bấm vào trần / trong phòng → cos nhảy đúng theo trần đó (vẫn sửa tự do sau). Phòng = có thông tin phòng + tự ra mặt cắt triển khai; chỉ trần **thay "Phào"** (dải chiều cao) đang có trong triển khai phòng. |
 | 5 | Nét thấy | Trần gấp khúc / giật cấp: mặt cắt / mặt đứng phải có nét thấy của chỉ. |
-| 6 | Chuột phải biên dạng | **Dùng · Mặc định · Đổi tên · Thông tin · Lấy lại hình · Lật · Chèn ra bản vẽ · Nhân bản · Xóa**. Biên dạng của tool (CT1–CT4) chỉ Dùng / Mặc định / Thông tin / Chèn / Nhân bản. |
+| 6 | Chuột phải biên dạng | (Lượt 3, 21/12: BỎ menu chuột phải — thay bằng khối ▸ Thư viện, xem "Lượt 3".) Trước: **Dùng · Mặc định · Đổi tên · Thông tin · Lấy lại hình · Lật · Chèn ra bản vẽ · Nhân bản · Xóa**. Biên dạng của tool (CT1–CT4) chỉ Dùng / Mặc định / Thông tin / Chèn / Nhân bản. |
 | 7 | Hình tạm | Màu cam, **nét đứt**, đủ gân như demo (nền cam nhạt trong dải chỉ). |
 | 8 | Đơn giá, Mã NCC | Có nhưng không bắt buộc, thuộc ▸ Nâng cao — MỘT hàng `[Gân \| Viền] Mã [ ] Giá [đ/m]`. Vật liệu không nằm trên panel — thuộc biên dạng trong thư viện. |
 | 9 | Mặt bằng | Mặc định **Gân** (đủ gân); ▸ Nâng cao đổi sang **Viền**. |
@@ -93,6 +93,56 @@ Cao [80] Rộng [60] 🔒 Cos [+2.700]
 - **Chọn nhiều chỉ**: quét chọn nhiều chỉ (hoặc nét gân của chúng) → MỘT panel "Chỉ trần · n chỉ"; ô hiện số của chỉ đầu, đổi ô / Lật / ⌖ Nét trần / Xóa = áp cho cả nhóm (một
   bước UNDO).
 
+## Lượt 3 (người dùng chốt 21/12 qua demo, "oke bắt đầu code")
+
+### Chỉ nhiều điểm trên mặt cắt (C Mặt cắt)
+
+- Bấm **góc trần** → bấm các **góc gấp của tường** (điểm giữa) → **điểm cuối**, Enter xong. Một điểm + Enter = MỘT biên dạng cắt như trước.
+- **Mọi điểm khóa ở cao độ điểm đầu** (người dùng chọn **B — giữ một cao độ**, 21/12; trần giật cấp = vẽ đoạn khác). Chỉ chạy theo trục X của bản vẽ.
+- Trong lúc bấm: **F** lật biên dạng ở góc vừa bấm (chưa có góc → lật trái / phải như cũ; phím một chạm F vẫn dùng được), **C** đổi đầu đang kéo **cắt → thấy → cụt**, **U** lùi một
+  điểm (lùi hết → bấm lại góc trần), Esc bỏ đoạn đang vẽ. Hình tạm nét đứt cam như mọi hình tạm.
+- Hình ra (Core `MoldingRunRules.Build`):
+  - hai đầu: **cắt** = biên dạng kín (nét cắt, theo layer) · **thấy** = viền ngoài biên dạng (bỏ cạnh dán trần + cạnh dán tường) · **cụt** = một nét đứng trần → đáy chỉ;
+  - **nét thấy ngang** mỗi bậc nằm ngang của biên dạng, dừng ở biên dạng đầu chỉ (đầu cụt: chạy tới nét đứng);
+  - mỗi **góc gấp** = **biên dạng THẤY đúng hình phào** (không phải nét thẳng — người dùng 21/12), mặc định "trụ lồi": góc lẻ quay về đoạn trước, góc chẵn về đoạn sau; F lật.
+- **Polyline mang dữ liệu = nét thấy đáy chỉ** (kiểu `run`, dữ liệu `CeilingMolding.Run` — `MoldingRun`: gốc X / Y, các trạm theo X, mặt từng góc gấp, kiểu hai đầu; trường mới không
+  bắt buộc, dữ liệu cũ đọc như trước, `schemaVersion` giữ 1). MOVE nét đáy → dời cả chỉ; kéo grip một đầu → đầu đó dài / ngắn ra, góc gấp giữa đứng yên; COPY → chỉ riêng.
+- Mini panel khi chọn chỉ nhiều điểm: ô **Đầu [Cắt|Thấy|Cụt] × 2** thay chỗ [Vát | Vuông]; ⇄ Lật = đổi mọi góc gấp (trụ lồi ↔ hốc lõm). Không vào bảng chỉ trần (như biên dạng
+  mặt cắt).
+
+### Chỉ che nét thấy cạnh tường ("phào phải che được nét thấy của cạnh tường")
+
+- Vùng che = giữa hai đầu chỉ (không tính đúng hai đầu — mặt tường cắt), từ trần xuống đáy chỉ. Nét thấy có một đầu trong vùng che và đi xuống ra dưới đáy chỉ → đầu đó dừng ở đáy chỉ
+  (Core `MoldingRunRules.TrimEnd`). Nét nằm ngang / ngoài vùng / cao hơn trần không đụng.
+- **Hình tool vẽ (bộ triển khai phòng)**: mặt cắt / mặt đứng tự cắt nét thấy sau chỉ Phòng mỗi lần vẽ lại (`DeployMoldingRules.HideBehind`).
+- **Nét CAD thường của người dùng** (Line / polyline hở, không phải nét tool, layer không khóa / tắt): chỉ nhiều điểm cắt và **TỰ NHỚ** toạ độ gốc trong dấu của chỉ ("t:" trong XData
+  `TPA_CT`). **Xóa chỉ → nét tự trở lại** (người dùng 21/12); sửa chỉ (Cao, dời, kéo dài…) → trả lại rồi cắt lại theo chỗ mới; cùng một bước Ctrl+Z. Người dùng đã tự sửa đầu nét đó
+  → GIỮ như người dùng sửa, báo một dòng "Giữ n nét bạn đã tự sửa sau chỉ". Nét tool (khung, tường triển khai…) không đụng — tự vẽ lại theo dữ liệu.
+
+### Cung tròn mịn (mặt bằng + biên dạng)
+
+- Tường / nét người dùng có cung (polyline bulge, Arc): mép chỉ + gân là **cung đồng tâm thật** (polyline có bulge), không gãy dây cung 10° như trước; **nét vát góc chỉ ở góc THẬT**
+  (không nét bán kính ở điểm dây cung). Cách làm: đọc cung chia rất mịn (võng ≤ 0,02 mm — `MoldingRules.Dense`), dời mép / gân, ghi ra nhận lại cung (`MoldingRules.Smooth`, sai số
+  0,08 mm); góc thật = đỉnh còn lại sau khi nhận cung mà tiếp tuyến hai bên lệch (`MoldingRules.Corners`).
+- Biên dạng có bán kính (kể cả biên dạng người dùng lấy từ polyline có cung) giữ là cung: biên dạng cắt / thấy, "Chèn ra bản vẽ" vẽ bằng cung. Mẫu tool **CT1 = cung tròn R42** thật
+  (trước là elip), CT3 mịn hơn.
+
+### Mini panel + thư viện (demo "demo-thu-vien-chi-v2", 304 px — người dùng duyệt 21/12)
+
+- Đầu bảng "Chỉ trần CT1 · Cổ điển", dòng dưới "PU · 80×60 · Mẫu tool" (+ phòng). Hàng [Tự do | Phòng] … [Vát | Vuông]. Hàng **5 ô dùng gần đây** có mã dưới hình; ô đang dùng viền
+  + nét cam. Cao / Rộng / 🔒 / Cos. Màu: KHÔNG vàng; hình thu nhỏ xám trung tính, đang dùng = cam nhấn.
+- **▸ THƯ VIỆN gộp TRONG panel** (như Nâng cao, nhớ đóng / mở — không mở bảng bên cạnh làm hết chỗ vẽ): ô tìm (mã, tên, vật liệu, mã NCC, không phân biệt dấu) + ô **Bộ** (Tất cả bộ ·
+  Mẫu tool 🔒 · Của tôi · các bộ khác · ＋ Bộ mới…); **bộ = thư mục con** của TP Arch › Thư viện › Chỉ trần (file ngay trong thư mục = "Của tôi"); chip **★ Hay dùng · PU · Thạch
+  cao · Gỗ** (bật một chip, bấm lại tắt — không có chip "Tất cả"); lưới 5 cột, ô đầu **＋ Từ bản vẽ** (viền đứt cam); **bấm ô = dùng ngay**.
+- Thông tin biên dạng ĐANG DÙNG dưới lưới: mã + cỡ + bộ (mẫu tool: "chỉ xem"), ô **Tên** / **V.liệu** đổi là lưu (mẫu tool khóa); nút ☆/★ hay dùng (nhớ trên máy, mẫu tool cũng
+  đánh dấu được) · ⧉ Nhân bản vào "Của tôi" (dùng ngay bản sao, sửa được) · ⤓ Chèn ra bản vẽ · ⟲ Lấy lại hình · 🗑 Xóa (mẫu tool khóa; chỉ đã vẽ giữ nguyên bản chép) · 📁 mở thư mục.
+- **＋ Từ bản vẽ**: chọn polyline kín → bấm góc trần – tường (Enter = góc trên trái) → TỰ LƯU vào "Của tôi" mã kế tiếp, dùng ngay (đang sửa → chỉ đó đổi; đang vẽ → vẽ tiếp), đặt tên ở
+  ô Tên. (Không tự đưa con trỏ vào ô Tên: panel không lấy phím của AutoCAD lúc đang vẽ — quy tắc 27.)
+- Đổi Tên / V.liệu chỉ đổi THƯ VIỆN; chỉ đã vẽ giữ bản chép biên dạng của nó (bản vẽ không phụ thuộc thư viện).
+- ▸ NÂNG CAO giữ [Gân | Viền] + Mã NCC + Giá. Bỏ menu chuột phải trên ô hình.
+
 ## Còn để sau
 
 - Ô giá trị khác nhau giữa các chỉ trong nhóm chưa hiện "—" (hiện số của chỉ đầu).
+- Chỉ nhiều điểm vẽ trên hình triển khai của tool không cắt nét của hình đó (hình tự vẽ lại theo dữ liệu); góc gấp trên mặt cắt triển khai phòng chưa vẽ biên dạng thấy.
+- Chỉ nhiều điểm chỉ theo trục X của bản vẽ (mặt cắt xoay trong UCS chưa hỗ trợ).
