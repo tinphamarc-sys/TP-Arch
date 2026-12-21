@@ -2,7 +2,12 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (21/12, lượt 4): CHỈ TRẦN — ĐỦ NÉT + NHỚ CÁCH VẼ** (nhánh `claude/chi-tran-4`, nền main 99bc353 sau PR #149). Ảnh thử người dùng "fix thiếu nét": vẽ ở chỗ trống thì
+**Mới nhất (21/12, lượt 5): LEN CHÂN TƯỜNG — SPEC + DEMO, CHỜ DUYỆT** (nhánh `claude/len-chan-tuong`, nền `claude/chi-tran-4` — PR #150 chưa gộp). Người dùng: "tận dụng lại công cụ vẽ chỉ
+trần để làm nút vẽ len chân tường, nằm trong mục Sàn trong tab công cụ vẽ, cho xem demo trước". Demo `docs/reference/len-chan-tuong/demo-len-chan-tuong.html` + 7 câu đã chốt (spec
+`interior/skirting.md`): nhóm Sàn mới; tự cắt ở cửa đi + gạt Liền; mặt bằng = MỘT polyline trùng mặt tường; thư viện riêng (L1…); THAY HẲN len cũ của triển khai phòng; Bảng len riêng;
+cos theo sàn như chỉ trần. CHƯA code — chờ người dùng duyệt demo.
+
+**(21/12, lượt 4 — PR #150): CHỈ TRẦN — ĐỦ NÉT + NHỚ CÁCH VẼ** (nhánh `claude/chi-tran-4`, nền main 99bc353 sau PR #149). Ảnh thử người dùng "fix thiếu nét": vẽ ở chỗ trống thì
 mặt bằng thiếu nét lưng chỉ (nét vát thò ra) và mặt cắt nhiều điểm thiếu nét đỉnh dán trần — gốc: tool cố ý bỏ hai nét đó vì "đã có nét tường / trần". Sửa: `MoldingRules.PlanLines(…, back: true)`
 (chỉ tự do; triển khai phòng giữ không nét lưng), `MoldingRunRules.Build` thêm nét đỉnh. Người dùng: "các thao tác vẽ phải ghi nhớ các thiết lập trước đó … lưu quy luật này vào quy chuẩn
 code" → AGENTS mục 22 thêm "cách vẽ / nhánh lệnh cũng nhớ"; lệnh Chỉ trần nhớ cách vẽ (`MoldingDrawState.Mode`, từ khóa `MoldingModeKeys` M / N / P / C ở lời nhắc đầu mỗi cách,
