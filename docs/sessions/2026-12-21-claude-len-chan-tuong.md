@@ -1,6 +1,6 @@
 # 21/12 — Claude — Len chân tường (code)
 
-**Nhánh**: `claude/len-chan-tuong` (nền `claude/chi-tran-4`, PR #150 chưa gộp) · **PR** #151 · Spec `docs/specs/interior/skirting.md` (7 câu chốt cùng ngày, nhật ký
+**Nhánh**: `claude/len-chan-tuong` (nền main f9a08ff sau PR #150) · **PR** #151 · Spec `docs/specs/interior/skirting.md` (7 câu chốt cùng ngày, nhật ký
 `2026-12-21-claude-len-chan-tuong-spec.md`).
 
 **Người dùng**: "tận dụng lại công cụ vẽ chỉ trần để làm nút vẽ len chân tường, nằm trong mục Sàn trong tab công cụ vẽ, cho xem demo trước" → duyệt demo → "bat dau code".

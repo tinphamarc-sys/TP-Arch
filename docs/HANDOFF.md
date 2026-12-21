@@ -2,7 +2,7 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (21/12, lượt 5 — PR #151): LEN CHÂN TƯỜNG — ĐÃ CODE** (nhánh `claude/len-chan-tuong`, nền `claude/chi-tran-4` — PR #150 chưa gộp, gộp #150 trước). Người dùng: "tận dụng lại
+**Mới nhất (21/12, lượt 5 — PR #151): LEN CHÂN TƯỜNG — ĐÃ CODE** (nhánh `claude/len-chan-tuong`, nền main f9a08ff sau PR #150). Người dùng: "tận dụng lại
 công cụ vẽ chỉ trần để làm nút vẽ len chân tường, nằm trong mục Sàn trong tab công cụ vẽ" → demo + 7 câu (spec `interior/skirting.md`) → "bat dau code". Làm: len = `CeilingMolding`
 `Place = "floor"` (Core `MoldingPlaces`, `SkirtingProfiles` L1–L5, `MoldingCover` theo hướng `Away`, `SkirtingRules` cắt / nối ở cửa đi, `MoldingScheduleRules` lọc theo chỗ);
 module Interior `MoldingTool.Ceiling / Floor` + `MoldingDrawState.For(place)` (nhớ riêng `interior.skirting.*`), hai `MoldingPanelHost` cùng XAML (len: ô Dày, gạt Cắt cửa / Liền,
