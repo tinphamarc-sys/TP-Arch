@@ -152,6 +152,29 @@ namespace TPArch.Core.Project
                 }
             }
 
+            return MergeSpans(result);
+        }
+
+        /// <summary>Khoảng liền / chồng nhau của cùng một chỉ gộp một (tường cong = nhiều đoạn dây cung ngắn → một nét thấy liền, không trăm nét vụn).</summary>
+        private static List<(double S0, double S1, CeilingMolding Molding)> MergeSpans(List<(double S0, double S1, CeilingMolding Molding)> spans)
+        {
+            var result = new List<(double S0, double S1, CeilingMolding Molding)>();
+            foreach (var group in spans.GroupBy(s => s.Molding))
+            {
+                foreach ((double s0, double s1, CeilingMolding molding) in group.OrderBy(s => s.S0))
+                {
+                    int last = result.Count - 1;
+                    if (last >= 0 && ReferenceEquals(result[last].Molding, molding) && s0 <= result[last].S1 + Tolerance.Length)
+                    {
+                        result[last] = (result[last].S0, Math.Max(result[last].S1, s1), molding);
+                    }
+                    else
+                    {
+                        result.Add((s0, s1, molding));
+                    }
+                }
+            }
+
             return result;
         }
 

@@ -2,7 +2,16 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (21/12, lượt 2): CHỈ TRẦN — 6 VIỆC CÒN LẠI** (cùng nhánh `claude/chi-tran`, PR #147). Người dùng "làm tiếp": (1) ⌖ Nét trần bấm trên nét trần mặt cắt triển khai
+**Mới nhất (21/12, lượt 3): CHỈ TRẦN — VẼ NHIỀU ĐIỂM TRÊN MẶT CẮT, CHE NÉT THẤY, CUNG TRƠN, THƯ VIỆN TRONG PANEL** (nhánh `claude/chi-tran-3`, nền main 00c4def sau PR #148;
+demo đã duyệt `docs/reference/chi-tran/demo-chi-tran-mat-cat.html` + `demo-thu-vien-chi.html`, spec `interior/ceiling-molding.md` mục "Lượt 3"). (1) C Mặt cắt: góc trần → các góc gấp →
+điểm cuối, cùng cos điểm đầu; đầu Cắt / Thấy / Cụt (C), góc gấp hiện hình phào trụ lồi xen kẽ, F lật góc cuối, U lùi — Core `MoldingRuns.cs` (`MoldingRun`, `MoldingRunRules`), kiểu
+`MoldingKinds.Run`, jig `MoldingRunJig`, `MoldingWriter.CreateRun`. (2) Chỉ che nét thấy cạnh tường sau nó: triển khai phòng `DeployMoldingRules.HideBehind`; nét CAD thường bị cắt +
+ghi bản gốc trong dấu `TPA_CT` ("t:", `MoldingTrims`) — xóa / sửa chỉ trả nét, nét người dùng tự sửa thì giữ + báo. (3) Cung trơn: `MoldingRules.Dense / Smooth / Corners`
+(polyline có bulge, vát chỉ ở góc thật, CT1 cung thật). (4) Panel 304 px theo demo: 5 ô gần đây, ▸ Thư viện (tìm, bộ = thư mục con, chip ★ / vật liệu, ＋ Từ bản vẽ tự lưu "Của tôi",
+Tên / V.liệu sửa tại chỗ, ☆ ⧉ ⤓ ⟲ 🗑 📁); bỏ menu chuột phải. Test 2763, build 2021 + 2025. CHƯA thử trong AutoCAD: F 2005–2015 (+ F 1979–2004 lượt 1–2). Lệch demo (đã báo):
+ô Tên không tự lấy focus (giữ phím AutoCAD); chỉ nhiều điểm trên hình triển khai của tool không cắt nét tool (hình tự vẽ lại che); chỉ nhiều điểm theo trục X của WCS.
+
+**(21/12, lượt 2 — PR #148 đã gộp): CHỈ TRẦN — 6 VIỆC CÒN LẠI** (cùng nhánh `claude/chi-tran`, PR #147). Người dùng "làm tiếp": (1) ⌖ Nét trần bấm trên nét trần mặt cắt triển khai
 (`MoldingCeilingPick` — chọn lồng không tương tác tại điểm bấm, thẻ nguồn trần → phòng, cao tấm trần − nét sàn hoàn thiện cùng hình → `MoldingRules.SnapCeilingElevation`);
 (2)(3) chỉ Phòng thay Phào trên triển khai phòng: Core `DeployMoldingRules` + `RoomDeployInput.Moldings` (mặt bằng mép + gân; mặt cắt biên dạng cắt giãn theo tường xiên + nét thấy
 mỗi bậc, cos riêng từng chỉ), module Dự án đọc chỉ (`MoldingEntities.AllPlan`, nhớ trong `ModelCache`), mã nguồn bộ đổi khi chỉ đổi, bộ theo dõi coi polyline chỉ như hốc, nét phào

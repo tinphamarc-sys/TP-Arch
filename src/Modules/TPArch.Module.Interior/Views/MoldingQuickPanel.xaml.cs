@@ -24,10 +24,14 @@ namespace TPArch.Module.Interior.Views
 
         private void OnPickedClosed(object sender, EventArgs e)
         {
-            if (!_viewModel.NewSetVisible)
+            if (_viewModel.NewSetVisible && sender is ComboBox box)
             {
-                QuickPanelWindow.FocusDrawing();
+                // "＋ Bộ mới…" không phải một bộ: ô chọn quay về bộ đang xem, con trỏ sang ô tên bộ.
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => box.SelectedValue = _viewModel.SelectedSet));
+                return;
             }
+
+            QuickPanelWindow.FocusDrawing();
         }
 
         private void OnWidthLost(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitWidthCommand.Execute(null);

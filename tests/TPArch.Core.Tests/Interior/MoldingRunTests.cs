@@ -204,6 +204,20 @@ namespace TPArch.Core.Tests.Interior
         }
 
         [Fact]
+        public void Smoothed_Profiles_Keep_Corner_Ceiling_And_Wall_Vertices()
+        {
+            // Bộ ghi lấy hệ toạ độ biên dạng mặt cắt từ đỉnh 0, 1, cuối của polyline đã ghi bằng cung — ba đỉnh đó phải giữ nguyên.
+            foreach (MoldingProfile p in MoldingProfiles.BuiltIn)
+            {
+                List<Vector2> raw = MoldingRules.Scaled(p, p.Width, p.Height);
+                List<BulgePoint> fit = MoldingRules.Smooth(raw, true);
+                Assert.True(fit[0].Point.IsEqualTo(raw[0], 1e-9), p.Code);
+                Assert.True(fit[1].Point.IsEqualTo(raw[1], 1e-9), p.Code);
+                Assert.True(fit[fit.Count - 1].Point.IsEqualTo(raw[raw.Count - 1], 1e-9), p.Code);
+            }
+        }
+
+        [Fact]
         public void Built_In_Ct1_Is_A_True_Radius()
         {
             List<BulgePoint> fit = MoldingRules.Smooth(MoldingRules.Scaled(Ct1, 60, 80), true);

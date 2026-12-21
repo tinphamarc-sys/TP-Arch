@@ -223,15 +223,19 @@ namespace TPArch.Module.Interior.Services
         }
 
         /// <summary>
-        /// Hệ toạ độ biên dạng mặt cắt đang có: đỉnh polyline (đã ghi bằng cung) ứng với biên dạng đã nhận lại cung; polyline cũ (ghi trước lượt 3, không cung) ứng với biên dạng
-        /// nguyên.
+        /// Hệ toạ độ biên dạng mặt cắt đang có: đỉnh đầu, đỉnh thứ hai, đỉnh cuối của polyline (ghi bằng cung — số đỉnh ít hơn biên dạng dày, nhưng ba đỉnh này luôn là đỉnh thật của biên
+        /// dạng: góc trần, mép chỉ trên trần, mép chỉ trên tường) ứng với ba đỉnh đó của biên dạng.
         /// </summary>
         private static (Vector2 Origin, Vector2 AxisX, Vector2 AxisY)? SectionFrame(Polyline carrier, CeilingMolding molding)
         {
             List<Vector2> world = MoldingEntities.Vertices(carrier);
             List<Vector2> local = MoldingRules.Scaled(molding);
-            List<Vector2> smooth = MoldingRules.Smooth(local, true).Select(b => b.Point).ToList();
-            return MoldingRules.SectionFrame(world, smooth.Count == world.Count ? smooth : local);
+            if (world.Count < 3 || local.Count < 3)
+            {
+                return null;
+            }
+
+            return MoldingRules.SectionFrame(new[] { world[0], world[1], world[world.Count - 1] }, new[] { local[0], local[1], local[local.Count - 1] });
         }
 
         /// <summary>Chỉ nhiều điểm theo nét đáy đang có trên bản vẽ (người dùng dời / kéo grip).</summary>
