@@ -27,6 +27,11 @@ namespace TPArch.Module.Interior.Services
         /// <summary>Gạt "Tự do": bỏ gắn phòng (giữ cos).</summary>
         public bool Unbind { get; set; }
 
+        /// <summary>Chỉ nhiều điểm: kiểu đầu A / B (<see cref="MoldingEnds"/>).</summary>
+        public int? EndA { get; set; }
+
+        public int? EndB { get; set; }
+
         public bool Flip { get; set; }
 
         public bool Delete { get; set; }
@@ -78,6 +83,20 @@ namespace TPArch.Module.Interior.Services
             if (UnitPrice is double price)
             {
                 molding.UnitPrice = price < 0 ? 0 : price;
+            }
+
+            if (molding.Run != null && (EndA.HasValue || EndB.HasValue))
+            {
+                molding.Run = molding.Run.Clone();
+                if (EndA is int a)
+                {
+                    molding.Run.EndA = MoldingEnds.Normalize(a);
+                }
+
+                if (EndB is int b)
+                {
+                    molding.Run.EndB = MoldingEnds.Normalize(b);
+                }
             }
 
             if (Unbind)
