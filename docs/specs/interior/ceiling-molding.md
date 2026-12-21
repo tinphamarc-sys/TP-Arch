@@ -75,11 +75,24 @@ Cao [80] Rộng [60] 🔒 Cos [+2.700]
   (đang sửa chỉ → chỉ đó đổi sang; đang vẽ → vẽ tiếp bằng nó).
 - Lật = đổi Cao ↔ Rộng (lật qua đường chéo góc). Chèn ra bản vẽ = polyline kín cỡ thật để sửa, rồi Lấy lại hình.
 
-## Để sau (lượt 2 — ghi trong `docs/plan.md` CT3–CT4)
+## Lượt 2 (code 21/12 — người dùng "làm tiếp" 6 việc còn lại)
 
-- Triển khai phòng: chỉ **Phòng** tự vẽ trên mặt cắt / mặt bằng triển khai, THAY "Phào" (dải chiều cao) hiện có.
-- Nét thấy của chỉ trên mặt cắt / mặt đứng khi trần gấp khúc / giật cấp.
-- ⌖ Nét trần bấm trên NÉT TRẦN của mặt cắt triển khai (lượt 1: bấm trong phòng trên mặt bằng).
-- Phím một chạm F trong lệnh qua `KeyHook` (lượt 1: F là từ khóa dòng lệnh).
-- Thống kê chỉ trần (chiều dài × đơn giá) — dữ liệu đã có (Mã NCC, đơn giá, `MoldingRules.Length`).
-- Chọn nhiều chỉ → panel sửa chung.
+- **Triển khai phòng (CT3)**: chỉ **Phòng** (mặt bằng, gắn phòng) tự vẽ trên bộ triển khai của phòng đó và **THAY "Phào"** dải chiều cao: phòng có chỉ → không vẽ phào (mặt cắt lẫn nét
+  phào mặt bằng; nét phào không đọc ngược). Phòng không có chỉ → như cũ. Mặt bằng triển khai: mép + gân như mô hình, layer Phào, hiện cùng nét trần (mặt bằng trần luôn hiện; mặt bằng
+  khác bật mắt "Nét trần"). Mặt cắt / mặt đứng: **biên dạng cắt** (polyline kín, nét cắt) ở chỗ đường cắt qua chỉ — tường xiên → bề rộng giãn theo góc (tối đa ×3); **nét thấy
+  ngang** mỗi bậc nằm ngang của biên dạng + đáy chỉ trên mặt tường nhìn thấy phía trước đường cắt (tường xiên / gấp khúc chiếu lên; mép trần giật cấp = mỗi chỉ theo cos riêng). Ẩn
+  cùng mắt **Phào** của hình. Nguồn nét `molding` + mã chỉ → bấm nét chỉ trên hình = mini panel của chỉ trong mô hình (sửa thẳng mô hình, mọi hình cập nhật). Core
+  `DeployMoldingRules`, đầu vào `RoomDeployInput.Moldings`.
+- **⌖ Nét trần trên mặt cắt**: bấm trong phòng (mặt bằng) HOẶC bấm nét trần trên mặt cắt triển khai (kể cả trong block mặt cắt) → gắn phòng của nét đó; cos = cao mặt dưới tấm trần
+  được bấm so với sàn hoàn thiện của hình, làm tròn về cao trần gần nhất của phòng (trần chính / vùng giật cấp, lệch ≤ 50 mm — `MoldingRules.SnapCeilingElevation`).
+- **Phím một chạm F** (bảng ⌨ Phím tắt, thao tác "Lật" chung với cửa / hốc): lật ngay khi đang rê (mặt bằng: phía chỉ; mặt cắt: trái / phải), không cần Enter. Tắt trong câu hỏi
+  phía của N / P (vẫn gõ F). Lõi phím một chạm chuyển về lớp CAD (`OneTouchKeys`, `CursorNudge`) — tường / cửa / hốc dùng chung.
+- **Thống kê (CT4)**: nút **Bảng chỉ trần** ở tab Thống kê (`TPA_CEILING_MOLDING_SCHEDULE`) — AutoCAD Table như bảng đồ: STT · Mã · Tên (· vật liệu) · Mã NCC · Cao×Rộng · Phòng ·
+  Dài (m) · Đơn giá (đ/m) · Thành tiền + dòng TỔNG. Gộp dòng theo mã + cỡ + Mã NCC + đơn giá. **Dài đo theo mặt tường** (lưng chỉ — cạnh dài nhất, đúng lượng mua); chỉ biên dạng
+  trên mặt cắt không tính. Chưa có đơn giá → ô trống. Vẽ / sửa / xóa / MOVE / COPY chỉ → bảng tự cập nhật.
+- **Chọn nhiều chỉ**: quét chọn nhiều chỉ (hoặc nét gân của chúng) → MỘT panel "Chỉ trần · n chỉ"; ô hiện số của chỉ đầu, đổi ô / Lật / ⌖ Nét trần / Xóa = áp cho cả nhóm (một
+  bước UNDO).
+
+## Còn để sau
+
+- Ô giá trị khác nhau giữa các chỉ trong nhóm chưa hiện "—" (hiện số của chỉ đầu).

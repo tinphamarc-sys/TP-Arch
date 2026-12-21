@@ -59,7 +59,7 @@ namespace TPArch.Module.Project.Services
             })
             {
                 List<DeployViewShift> views = deploy.ViewShifts.Where(v => v.Drawn && v.Magnify > 0 && deploy.PartShown(v.Key, part)).ToList();
-                if (views.Count == 0)
+                if (views.Count == 0 || (!skirting && source.Input?.Moldings.Count > 0)) // phòng có chỉ trần Phòng: chỉ thay phào (CT3) — không đọc nét phào
                 {
                     continue;
                 }

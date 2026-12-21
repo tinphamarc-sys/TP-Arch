@@ -284,12 +284,12 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        /// <summary>Polyline hốc tường (18/12 — hốc là polyline thường) đổi / xóa → mô hình đổi: bộ triển khai có tường chứa hốc vẽ lại. Chỉ đọc dấu XData (rẻ — mục 33).</summary>
+        /// <summary>Polyline hốc tường (18/12 — hốc là polyline thường) đổi / xóa (hoặc polyline chỉ trần — CT3) → mô hình đổi: bộ triển khai có tường chứa hốc vẽ lại. Chỉ đọc dấu XData (rẻ — mục 33).</summary>
         private void NoteNiche(Database db, Curve curve)
         {
             try
             {
-                if (TPArch.Cad.AutoCAD.Walls.NicheEntities.IsCarrier(curve))
+                if (TPArch.Cad.AutoCAD.Walls.NicheEntities.IsCarrier(curve) || TPArch.Cad.AutoCAD.Interior.MoldingEntities.IsCarrier(curve)) // + chỉ trần (CT3, 21/12)
                 {
                     _dirty.Add(db);
                     Touch(db, curve.ObjectId);
@@ -1174,9 +1174,9 @@ namespace TPArch.Module.Project.Services
                 {
                     sets.Add(anchorOf);
                 }
-                else if (TPArch.Cad.AutoCAD.Walls.NicheEntities.IsCarrier(entity))
+                else if (TPArch.Cad.AutoCAD.Walls.NicheEntities.IsCarrier(entity) || TPArch.Cad.AutoCAD.Interior.MoldingEntities.IsCarrier(entity))
                 {
-                    return null; // hốc tường dời / sửa / xóa (polyline — dấu XData đọc được cả khi đã xóa) → mô hình đổi
+                    return null; // hốc tường / chỉ trần (CT3) dời / sửa / xóa (polyline — dấu XData đọc được cả khi đã xóa) → mô hình đổi
                 }
                 else if (entity.IsErased)
                 {

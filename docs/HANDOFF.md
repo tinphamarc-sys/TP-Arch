@@ -2,12 +2,20 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (21/12): CHỈ TRẦN — NÚT MỚI NHÓM TRẦN** (nhánh `claude/chi-tran`, nền main 4cb7d82 sau PR #146; spec `interior/ceiling-molding.md`, demo 5 lượt đã duyệt
+**Mới nhất (21/12, lượt 2): CHỈ TRẦN — 6 VIỆC CÒN LẠI** (cùng nhánh `claude/chi-tran`, PR #147). Người dùng "làm tiếp": (1) ⌖ Nét trần bấm trên nét trần mặt cắt triển khai
+(`MoldingCeilingPick` — chọn lồng không tương tác tại điểm bấm, thẻ nguồn trần → phòng, cao tấm trần − nét sàn hoàn thiện cùng hình → `MoldingRules.SnapCeilingElevation`);
+(2)(3) chỉ Phòng thay Phào trên triển khai phòng: Core `DeployMoldingRules` + `RoomDeployInput.Moldings` (mặt bằng mép + gân; mặt cắt biên dạng cắt giãn theo tường xiên + nét thấy
+mỗi bậc, cos riêng từng chỉ), module Dự án đọc chỉ (`MoldingEntities.AllPlan`, nhớ trong `ModelCache`), mã nguồn bộ đổi khi chỉ đổi, bộ theo dõi coi polyline chỉ như hốc, nét phào
+không đọc ngược khi có chỉ; (4) bảng thống kê `TPA_CEILING_MOLDING_SCHEDULE` (Core `MoldingScheduleRules`, `MoldingScheduleRenderer`, tự cập nhật sau lệnh chỉ / đồng bộ);
+(5) chọn nhiều chỉ → `MoldingPanelHost.Handles`, lệnh sửa / ⌖ áp cả nhóm; (6) phím một chạm F: lõi `KeyHook` chuyển về lớp CAD `OneTouchKeys` + `CursorNudge` (Tường dùng
+chung, hành vi giữ nguyên). Test 2749, build 2021 + 2025. CHƯA thử trong AutoCAD: F 1995–2004 (+ F 1979–1994 lượt 1).
+
+**(21/12, lượt 1): CHỈ TRẦN — NÚT MỚI NHÓM TRẦN** (nhánh `claude/chi-tran`, nền main 4cb7d82 sau PR #146; spec `interior/ceiling-molding.md`, demo 5 lượt đã duyệt
 `docs/reference/chi-tran/demo-chi-tran.html`). Người dùng (ảnh đoạn chỉ thạch cao): nút vẽ nhanh chỉ trần trên mặt bằng / mặt cắt, minitab chọn biên dạng bằng hình + ô pick + thư viện.
 Chốt qua demo: không cắt cửa; Cao · Rộng (không "Đổ ra") · 🔒 (bật) · Cos một hàng; [Tự do | Phòng] Tự do mặc định, gạt Phòng + ⌖ Nét trần → cos theo trần; chuột phải biên dạng 9 việc;
 hình tạm cam nét đứt đủ gân; Mã NCC + Giá trong ▸ Nâng cao cùng [Gân | Viền]. Làm lượt 1: Core `CeilingMoldings` / `MoldingLibraryStore` (+44 test), chỉ = polyline thường (như hốc),
 module Interior `MoldingCommands` (vẽ PLINE / N / P / C, sửa, gắn phòng, ⌖ lấy biên dạng, chèn, đồng bộ sau lệnh), `MoldingPanelHost` + XAML (đã dựng thử ngoài AutoCAD, chụp hình bảng).
-Test 2734, build 2021 + 2025. CHƯA thử trong AutoCAD: F 1979–1994. Còn (CT3–CT4): triển khai phòng thay Phào, nét thấy trần giật cấp, ⌖ Nét trần trên mặt cắt, thống kê.
+Test 2734, build 2021 + 2025. CHƯA thử trong AutoCAD: F 1979–1994. (CT3–CT4 làm ở lượt 2 ngay trên.)
 
 **(19/12, lượt 8 — PR #146 đã gộp): LÀM GỌN KHỐI KIỂU DIM THEO DEMO** (nhánh `claude/kieu-dim-gon`, nền main sau PR #144). Ảnh palette thật chật / lệch so với demo → sửa XAML
 khối Kiểu dim (`SettingsView.xaml`): cột nhãn 92, ô số một dòng (style `DimField` / `DimHint`), mũi tên `DimArrowList` một hàng nút nhỏ, dòng riêng "Vị trí chữ", màu = ô nhỏ

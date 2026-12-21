@@ -84,7 +84,7 @@ namespace TPArch.Core.Shortcuts
     /// <summary>Thao tác trong lệnh có phím một chạm. Space luôn = xong (như AutoCAD), Esc = hủy — không gán được.</summary>
     public static class ToolActions
     {
-        public const string Flip = "flip";         // Cửa: lật bản lề trái ↔ phải; hốc: lật mặt khoét
+        public const string Flip = "flip";         // Cửa: lật bản lề trái ↔ phải; hốc: lật mặt khoét; chỉ trần: lật phía tường (21/12)
         public const string Swing = "swing";       // Cửa mở vào ↔ ra
         public const string Cycle = "cycle";       // Tường: đổi đường vẽ (mép trái → tim → mép phải)
         public const string Distance = "distance"; // Gõ số ngay trên dim tạm: tường đang vẽ → tường bên cạnh / dài; cửa → nách
@@ -96,7 +96,7 @@ namespace TPArch.Core.Shortcuts
         public static readonly IReadOnlyList<(string Id, string Name, string Default, string Tool)> All = new[]
         {
             (Cycle, "Đổi đường vẽ", "F", "Tường"),
-            (Flip, "Lật bản lề / mặt hốc", "F", "Cửa, Hốc"),
+            (Flip, "Lật bản lề / mặt hốc / chỉ", "F", "Cửa, Hốc, Chỉ trần"),
             (Swing, "Mở vào / ra", "V", "Cửa"),
             (Distance, "Gõ số trên dim tạm", "Tab", "Tường, Cửa, Hốc"),
             (Center, "Hút giữa", "G", "Cửa"),

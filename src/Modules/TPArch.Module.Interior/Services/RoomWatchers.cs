@@ -180,7 +180,7 @@ namespace TPArch.Module.Interior.Services
                 List<(long Handle, Room Room)> rooms = Selected(doc, out List<(long Handle, Furniture Item)> furniture, out Dictionary<long, CeilingMolding> moldings, out bool others);
                 bool roomsOnly = rooms.Count > 0 && furniture.Count == 0 && moldings.Count == 0 && !others;
                 bool furnitureOnly = furniture.Count > 0 && rooms.Count == 0 && moldings.Count == 0 && !others;
-                bool moldingOnly = moldings.Count == 1 && rooms.Count == 0 && furniture.Count == 0 && !others; // một chỉ (polyline mép + nét gân của nó)
+                bool moldingOnly = moldings.Count > 0 && rooms.Count == 0 && furniture.Count == 0 && !others; // một / nhiều chỉ (polyline mép + nét gân; nét chỉ trên hình triển khai) — 21/12: chọn nhiều → sửa cả nhóm
                 MoldingPanelHost? moldingPanel = InteriorRuntime.MoldingPanel;
                 if (!moldingOnly && moldingPanel?.IsEditing == true)
                 {
@@ -206,8 +206,7 @@ namespace TPArch.Module.Interior.Services
                 }
                 else if (moldingOnly)
                 {
-                    KeyValuePair<long, CeilingMolding> one = moldings.First();
-                    moldingPanel?.ShowEdit(doc, one.Key, one.Value);
+                    moldingPanel?.ShowEdit(doc, moldings.Select(m => (m.Key, m.Value)).ToList());
                 }
             }
             catch (System.Exception ex)
@@ -231,14 +230,32 @@ namespace TPArch.Module.Interior.Services
 
             RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
             RXClass polylineClass = RXObject.GetClass(typeof(Polyline));
+            RXClass lineClass = RXObject.GetClass(typeof(Line));
+            Dictionary<string, ObjectId>? carriers = null; // nét chỉ trên hình triển khai → polyline chỉ gốc (đọc một lần khi cần)
             Dictionary<string, RoomItem>? byRoom = null;
             using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
             {
                 foreach (ObjectId id in selection.Value.GetObjectIds())
                 {
-                    if (id.ObjectClass.IsDerivedFrom(polylineClass))
+                    if (id.ObjectClass.IsDerivedFrom(polylineClass) || id.ObjectClass.IsDerivedFrom(lineClass))
                     {
-                        SelectMolding(tr, doc.Database, tr.GetObject(id, OpenMode.ForRead), moldings);
+                        DBObject curve = tr.GetObject(id, OpenMode.ForRead);
+                        if (DeployTags.Read(curve) is TPArch.Core.Project.DeployTag tag)
+                        {
+                            // Nét chỉ trên mặt bằng / mặt cắt triển khai (CT3) → mini panel của chỉ trong mô hình (AGENTS mục 32: hình chép sửa thẳng mô hình).
+                            if (string.Equals(tag.SourceKind, TPArch.Core.Project.DeployMoldingRules.SourceKind, StringComparison.Ordinal) && tag.SourceId.Length > 0)
+                            {
+                                carriers ??= MoldingEntities.Carriers(tr, doc.Database).GroupBy(c => c.Molding.Id).ToDictionary(g => g.Key, g => g.First().Id, StringComparer.Ordinal);
+                                if (carriers.TryGetValue(tag.SourceId, out ObjectId carrier))
+                                {
+                                    SelectMolding(tr, doc.Database, tr.GetObject(carrier, OpenMode.ForRead), moldings);
+                                }
+                            }
+
+                            continue;
+                        }
+
+                        SelectMolding(tr, doc.Database, curve, moldings);
                         continue;
                     }
 

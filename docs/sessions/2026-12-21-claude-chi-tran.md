@@ -23,3 +23,22 @@ chỉ, … lưu thư viện phào chỉ để chọn nhanh, … thiết lập nh
 
 **Để sau** (plan CT3–CT4): triển khai phòng vẽ chỉ Phòng thay Phào; nét thấy của chỉ khi trần giật cấp; ⌖ Nét trần bấm trên mặt cắt; phím một chạm F (KeyHook); thống kê chỉ;
 sửa nhiều chỉ một lúc.
+
+## Lượt 2 (21/12) — người dùng "làm tiếp" 6 việc còn lại
+
+**Đã làm**:
+- **Triển khai phòng (CT3)**: Core `Project/DeployMoldings.cs` (`DeployMolding`, `DeployMoldingRules`: nét mặt bằng, độ hạ nét thấy = bậc ngang biên dạng, khoảng nhìn thấy trước
+  đường cắt, chỗ cắt + hệ số giãn tường xiên, biên dạng cắt); `RoomDeployLayout`: `RoomDeployInput.Moldings`, `AddMoldingLines` (mặt bằng, theo mắt Nét trần), khối mặt cắt (theo mắt
+  Phào), phòng có chỉ → không vẽ phào. Module Dự án: `ReadMoldings` (nhớ `ModelCache`), mã nguồn bộ có `|ct:`, `RoomDeployWatcher` coi polyline chỉ như hốc, `FinishRunReader` bỏ đọc
+  nét phào khi có chỉ. Bấm nét `molding` trên hình → panel chỉ (`RoomWatchers`).
+- **⌖ Nét trần trên mặt cắt**: `MoldingCeilingPick` (GetNestedEntity không tương tác tại điểm bấm, thẻ `part.ceiling` → phòng; cao = mặt dưới tấm − nét sàn hoàn thiện cùng hình);
+  `MoldingRules.SnapCeilingElevation`. Đọc thẻ chung `TPArch.Cad.AutoCAD.Interop.DeployTags` (Dự án trỏ về).
+- **Phím một chạm F**: lõi `KeyHook` → `TPArch.Cad.AutoCAD.Shortcuts.OneTouchKeys` + `CursorNudge` (bỏ hai bản chép); `KeyHook` của Tường thành vỏ mỏng (cùng phím / hành vi).
+  Lệnh Chỉ trần bật hook quanh vòng vẽ, tắt khi hỏi phía (N / P). Thao tác "Lật" trên bảng Phím tắt ghi thêm "Chỉ trần".
+- **Thống kê (CT4)**: Core `Interior/MoldingSchedules.cs` (dài theo mặt tường, gộp mã + cỡ + Mã NCC + giá, bảng có TỔNG), `MoldingScheduleRenderer` + `MoldingTableSource`, lệnh
+  `TPA_CEILING_MOLDING_SCHEDULE` (nút tab Thống kê), tự cập nhật sau vẽ / sửa / ⌖ / đồng bộ.
+- **Chọn nhiều chỉ**: `MoldingPanelHost.ShowEdit(items)` + `Handles`; `Edit` / `Bind` áp cả nhóm một bước UNDO; đồng bộ sau lệnh giữ nhóm.
+
+**Kiểm**: Core test 2749 xanh (+15: `DeployMoldingTests`, `MoldingScheduleTests`); build 2021 + 2025 xanh. CHƯA thử trong AutoCAD: F 1995–2004.
+
+**Lưu ý cho AI sau**: tiền trong bảng cách nhóm bằng dấu cách (cột dài dùng dấu chấm thập phân như bảng tường); panel vẫn hiện "85.000". Chọn nhiều chỉ: ô hiện số của chỉ đầu.

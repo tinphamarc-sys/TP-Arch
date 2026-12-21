@@ -53,7 +53,7 @@ namespace TPArch.Core.Tests.Project
         }
 
         /// <summary>Phòng 4000 × 3000 (lòng), tường 200 tim lệch 100 ra ngoài; cửa D1 900 ở tường dưới (tâm x = 900), cửa sổ S1 1200 ở tường trên (tâm x = 2000, bậu 900).</summary>
-        private static RoomDeployInput Box(bool withBeam = false)
+        internal static RoomDeployInput Box(bool withBeam = false)
         {
             Room room = MakeRoom(0, 0, 4000, 0, 4000, 3000, 0, 3000);
             Wall bottom = MakeWall(-100, -100, 4100, -100);

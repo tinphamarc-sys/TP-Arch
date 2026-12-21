@@ -183,6 +183,7 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_COMPONENT_SCHEDULE", "schedules.tables", "Bảng cấu kiện", "Column", "Cấu kiện"),
             new CommandButton("TPA_ROOM_SCHEDULE", "schedules.tables", "Bảng phòng", "Room", "Phòng"),
             new CommandButton("TPA_FURNITURE_SCHEDULE", "schedules.tables", "Bảng đồ nội thất", "Furniture", "Nội thất"),
+            new CommandButton("TPA_CEILING_MOLDING_SCHEDULE", "schedules.tables", "Bảng chỉ trần", "Molding", "Chỉ trần"), // dài theo mặt tường × đơn giá (CT4, 21/12)
             new CommandButton("TPA_WALL_SCHEDULE_UPDATE", "schedules.update", "Cập nhật bảng tường", "Wall", "Tường"),
             new CommandButton("TPA_COMPONENT_SCHEDULE_UPDATE", "schedules.update", "Cập nhật bảng cấu kiện", "Column", "Cấu kiện"),
         };

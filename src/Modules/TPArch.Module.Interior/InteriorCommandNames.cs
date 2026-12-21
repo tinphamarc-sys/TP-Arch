@@ -21,5 +21,6 @@ namespace TPArch.Module.Interior
         public const string MoldingBind = "TPA_CEILING_MOLDING_BIND";     // ⌖ Nét trần: gắn chỉ vào phòng, cos theo trần
         public const string MoldingInsert = "TPA_CEILING_MOLDING_INSERT"; // Chuột phải biên dạng → Chèn ra bản vẽ (polyline để sửa)
         public const string MoldingSyncAuto = "TPA_CEILING_MOLDING_SYNC_AUTO"; // Sau MOVE / COPY / ERASE / grip chỉ: nét gân vẽ lại (EditSync tự gửi)
+        public const string MoldingSchedule = "TPA_CEILING_MOLDING_SCHEDULE"; // Đặt bảng thống kê chỉ trần (dài × đơn giá — tự cập nhật)
     }
 }

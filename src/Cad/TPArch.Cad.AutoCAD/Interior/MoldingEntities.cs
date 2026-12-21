@@ -85,6 +85,44 @@ namespace TPArch.Cad.AutoCAD.Interior
         public static CeilingMolding? Read(Transaction tr, ObjectId id) =>
             id.IsNull || id.IsErased || !id.ObjectClass.IsDerivedFrom(PolylineClass) ? null : Read(tr, tr.GetObject(id, OpenMode.ForRead));
 
+        /// <summary>Mọi polyline chỉ trần (mặt bằng + mặt cắt) đang hiện ở Model + dữ liệu. Chỉ đọc.</summary>
+        public static List<(ObjectId Id, CeilingMolding Molding)> Carriers(Transaction tr, Database db)
+        {
+            var result = new List<(ObjectId, CeilingMolding)>();
+            var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
+            foreach (ObjectId id in model)
+            {
+                if (id.IsErased || !id.ObjectClass.IsDerivedFrom(PolylineClass))
+                {
+                    continue;
+                }
+
+                if (tr.GetObject(id, OpenMode.ForRead) is Polyline polyline && polyline.Visible && Read(tr, polyline) is CeilingMolding molding)
+                {
+                    result.Add((id, molding));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Mọi chỉ MẶT BẰNG ở Model: dữ liệu + đỉnh mép (toạ độ thật) — bộ triển khai phòng (chỉ gắn phòng thay phào, CT3) và bảng thống kê (CT4) đọc. Chỉ đọc.
+        /// </summary>
+        public static List<(CeilingMolding Molding, List<Vector2> Edge, bool Closed)> AllPlan(Transaction tr, Database db)
+        {
+            var result = new List<(CeilingMolding, List<Vector2>, bool)>();
+            foreach ((ObjectId id, CeilingMolding molding) in Carriers(tr, db))
+            {
+                if (molding.IsPlan && tr.GetObject(id, OpenMode.ForRead) is Polyline polyline)
+                {
+                    result.Add((molding, Vertices(polyline), polyline.Closed));
+                }
+            }
+
+            return result;
+        }
+
         /// <summary>Đỉnh polyline (toạ độ bản vẽ, bỏ cung).</summary>
         public static List<Vector2> Vertices(Polyline polyline)
         {

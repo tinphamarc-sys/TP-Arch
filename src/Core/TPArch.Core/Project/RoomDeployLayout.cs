@@ -727,6 +727,9 @@ namespace TPArch.Core.Project
         /// toạ độ thật); null = chưa dời. Mặt cắt cắt qua điểm này, ký hiệu trên mặt bằng triển khai đặt tại đây (R4, spec room-deploy câu 23).
         /// </summary>
         public Vector2? CutPoint { get; set; }
+
+        /// <summary>Chỉ trần gắn phòng này (chế độ Phòng — spec interior/ceiling-molding.md CT3), toạ độ như <see cref="Room"/>. Có chỉ → không vẽ Phào dải chiều cao.</summary>
+        public List<DeployMolding> Moldings { get; set; } = new List<DeployMolding>();
     }
 
     /// <summary>Một hình trong khung triển khai (toạ độ cục bộ; vị trí trong khung = điểm + <see cref="Offset"/>).</summary>
@@ -2103,7 +2106,9 @@ namespace TPArch.Core.Project
             }
 
             AddFinishRunLines(view, input, analysis, deploy, local);
-            AddCeilingLines(view, input, analysis, deploy, local, t, !main && input.CeilingPlanIds.Contains(templateId!));
+            bool ceilingPlan = !main && input.CeilingPlanIds.Contains(templateId!);
+            AddCeilingLines(view, input, analysis, deploy, local, t, ceilingPlan);
+            AddMoldingLines(view, input, deploy, local, ceilingPlan);
             AssignRoles(view);
             RemoveDuplicateLines(view); // không nét trùng (28/11 — quy chuẩn chung)
             Measure(view, t);
@@ -2119,7 +2124,7 @@ namespace TPArch.Core.Project
         {
             Room room = input.Room;
             bool skirting = deploy.PartShown(view.Key, SkirtingLinePart) && room.SkirtingHeight > 0;
-            bool cornice = deploy.PartShown(view.Key, CorniceLinePart) && room.CorniceHeight > 0 && !room.NoCeiling;
+            bool cornice = deploy.PartShown(view.Key, CorniceLinePart) && room.CorniceHeight > 0 && !room.NoCeiling && input.Moldings.Count == 0; // có chỉ trần Phòng → chỉ thay phào (20/12)
             if (!skirting && !cornice)
             {
                 return;
@@ -2148,6 +2153,30 @@ namespace TPArch.Core.Project
             if (cornice)
             {
                 Add(room.CorniceRuns, false, FinishRuns.CorniceOffset, DeployLayers.Cornice);
+            }
+        }
+
+        /// <summary>
+        /// Chỉ trần Phòng trên mặt bằng triển khai (CT3, spec interior/ceiling-molding.md): mép + gân như chỉ trong mô hình, layer Phào — hiện cùng nét trần (mặt bằng trần luôn hiện,
+        /// mặt bằng khác bật mắt "Nét trần" ở panel viền).
+        /// </summary>
+        private static void AddMoldingLines(RoomViewDrawing view, RoomDeployInput input, RoomDeploy deploy, Func<Vector2, Vector2> local, bool ceilingPlan)
+        {
+            if (input.Moldings.Count == 0 || !CeilingLinesShown(deploy, view.Key, ceilingPlan))
+            {
+                return;
+            }
+
+            foreach (DeployMolding item in input.Moldings)
+            {
+                var source = new DeploySource(DeployMoldingRules.SourceKind, item.Id);
+                foreach (MoldingLine line in DeployMoldingRules.PlanLines(item).Where(l => l.Points.Count >= 2))
+                {
+                    var shape = new DeployPolyline { Closed = line.Closed, Kind = DeployStroke.Thin, Source = source, Role = DeployLayers.Cornice };
+                    shape.Points.AddRange(line.Points.Select(local));
+                    shape.Bulges.AddRange(line.Points.Select(_ => 0.0));
+                    view.Polylines.Add(shape);
+                }
             }
         }
 
@@ -3451,12 +3480,47 @@ namespace TPArch.Core.Project
                 }
             }
 
-            if (room.CorniceHeight > 0 && room.CorniceHeight < ceiling && !deploy.PartHidden(view.Key, CornicePart) && !room.NoCeiling) // không trần → không phào
+            if (room.CorniceHeight > 0 && room.CorniceHeight < ceiling && !deploy.PartHidden(view.Key, CornicePart) && !room.NoCeiling && input.Moldings.Count == 0) // không trần → không phào; chỉ trần Phòng thay phào (20/12)
             {
                 double yc = ceiling - room.CorniceHeight;
                 foreach ((double x0, double x1) in FinishSpans(room.CorniceRuns, cutDoors: false))
                 {
                     view.Lines.Add(new DeployLine(new Segment2(new Vector2(x0, yc), new Vector2(x1, yc)), DeployStroke.Thin, wallFinishPart) { Role = DeployLayers.Cornice });
+                }
+            }
+
+            // Chỉ trần Phòng (CT3, người dùng 20/12 — thay phào): biên dạng cắt ở chỗ đường cắt qua chỉ + nét thấy ngang mỗi bậc biên dạng trên mặt tường nhìn thấy, kể cả tường
+            // xiên / gấp khúc và mép trần giật cấp (mỗi chỉ theo cos riêng). Ẩn cùng mắt "Phào" của hình.
+            if (input.Moldings.Count > 0 && !deploy.PartHidden(view.Key, CornicePart))
+            {
+                foreach ((double s0, double s1, CeilingMolding molding) in DeployMoldingRules.SeenSpans(input.Moldings, linePoint, u, n))
+                {
+                    double a = Math.Max(xr0, Math.Min(X(s0), X(s1)));
+                    double b = Math.Min(xr1, Math.Max(X(s0), X(s1)));
+                    if (b - a <= 1)
+                    {
+                        continue;
+                    }
+
+                    double top = Y(molding.Elevation);
+                    var moldingPart = new DeploySource(DeployMoldingRules.SourceKind, molding.Id);
+                    foreach (double drop in DeployMoldingRules.SeenDrops(molding))
+                    {
+                        view.Lines.Add(new DeployLine(new Segment2(new Vector2(a, top - drop), new Vector2(b, top - drop)), DeployStroke.Thin, moldingPart) { Role = DeployLayers.Cornice });
+                    }
+                }
+
+                foreach (MoldingCut cut in DeployMoldingRules.Cuts(input.Moldings, linePoint, u, n))
+                {
+                    double x = X(cut.Station);
+                    if (x < xMin - 1 || x > xMax + 1)
+                    {
+                        continue;
+                    }
+
+                    // X của hình lật (X = length − (s − lo)): chỉ về phía +u → về phía −X.
+                    AddShape(view, DeployMoldingRules.CutOutline(cut.Molding, x, Y(cut.Molding.Elevation), !cut.TowardPlusU, cut.Stretch), true, DeployStroke.Cut,
+                        new DeploySource(DeployMoldingRules.SourceKind, cut.Molding.Id), DeployLayers.Cornice);
                 }
             }
 

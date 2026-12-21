@@ -9,10 +9,12 @@ using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interior;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Cad.AutoCAD.Shortcuts;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
+using TPArch.Core.Shortcuts;
 using TPArch.Module.Interior.Services;
 using TPArch.UI.Feedback;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
@@ -62,6 +64,15 @@ namespace TPArch.Module.Interior.Commands
                     }
                 }
 
+                // Phím một chạm F (bảng Phím tắt, thao tác Lật — như cửa / hốc; 21/12): lật ngay khi đang rê, không cần Enter. Tắt trong lượt hỏi phía (N / P — câu hỏi riêng).
+                OneTouchKeys? keys = null;
+                void KeysOn() => keys ??= new OneTouchKeys().Bind(ToolActions.Flip, Flip);
+                void KeysOff()
+                {
+                    keys?.Dispose();
+                    keys = null;
+                }
+
                 IDisposable? panel = host?.ShowDraw(template, "bấm theo mặt tường", patch =>
                 {
                     if (patch.Flip)
@@ -78,6 +89,7 @@ namespace TPArch.Module.Interior.Commands
                     CursorNudge.Nudge(); // hình tạm vẽ lại ngay (AGENTS mục 16)
                 });
 
+                KeysOn();
                 try
                 {
                     while (true)
@@ -96,10 +108,14 @@ namespace TPArch.Module.Interior.Commands
                                     Flip();
                                     break;
                                 case KeyLines:
+                                    KeysOff();
                                     drawn += FromLines(ed, db, settings, template) ? 1 : 0;
+                                    KeysOn();
                                     break;
                                 case KeyRoom:
+                                    KeysOff();
                                     drawn += AroundRoom(ed, db, settings, template);
+                                    KeysOn();
                                     break;
                                 case KeySection:
                                     host?.RefreshDraw(template, "mặt cắt · bấm góc trần");
@@ -139,11 +155,13 @@ namespace TPArch.Module.Interior.Commands
                 finally
                 {
                     panel?.Dispose();
+                    KeysOff();
                 }
 
                 if (drawn > 0)
                 {
                     MoldingPanelHost.Touch(template.Profile.Code);
+                    UpdateSchedules(db, settings);
                     ed.WriteMessage($"\nTP-Arch: đã vẽ {drawn} chỉ trần {template.Profile.Code}.");
                     Toasts.Success($"Đã vẽ {drawn} chỉ trần {template.Profile.Code}", "molding");
                 }
@@ -164,61 +182,82 @@ namespace TPArch.Module.Interior.Commands
 
                 panel.Pending = null;
                 Database db = doc.Database;
-                if (!db.TryGetObjectId(new Handle(panel.Handle), out ObjectId id) || id.IsErased)
+                var ids = new List<ObjectId>();
+                foreach (long handle in panel.Handles.DefaultIfEmpty(panel.Handle))
+                {
+                    if (db.TryGetObjectId(new Handle(handle), out ObjectId found) && !found.IsErased)
+                    {
+                        ids.Add(found);
+                    }
+                }
+
+                if (ids.Count == 0)
                 {
                     panel.Hide();
                     ed.WriteMessage("\nTP-Arch: chỉ đang chọn không còn trong bản vẽ.");
                     return;
                 }
 
-                CeilingMolding? result = null;
-                bool deleted = false;
+                // Chọn nhiều chỉ (21/12): ô vừa đổi áp cho mọi chỉ — một lệnh, một bước UNDO.
+                var results = new List<(long Handle, CeilingMolding Molding)>();
+                int deleted = 0;
                 db.Run(tr =>
                 {
-                    if (!(tr.GetObject(id, OpenMode.ForWrite, false, true) is Polyline carrier) || !(MoldingEntities.Read(tr, carrier) is CeilingMolding before))
+                    foreach (ObjectId id in ids)
                     {
-                        return;
-                    }
+                        if (!(tr.GetObject(id, OpenMode.ForWrite, false, true) is Polyline carrier) || !(MoldingEntities.Read(tr, carrier) is CeilingMolding before))
+                        {
+                            continue;
+                        }
 
-                    if (patch.Delete)
-                    {
-                        carrier.Erase();
-                        MoldingWriter.Erased(tr, db, carrier);
-                        deleted = true;
-                        return;
-                    }
+                        if (patch.Delete)
+                        {
+                            carrier.Erase();
+                            MoldingWriter.Erased(tr, db, carrier);
+                            deleted++;
+                            continue;
+                        }
 
-                    CeilingMolding after = before.Clone();
-                    patch.ApplyTo(after);
-                    bool reshape = patch.Flip || patch.Profile != null || patch.Width.HasValue || patch.Height.HasValue || patch.SquareEnds.HasValue;
-                    if (reshape)
-                    {
-                        MoldingWriter.Reshape(tr, db, carrier, before, after, patch.Flip);
-                    }
-                    else
-                    {
-                        MoldingWriter.Write(tr, db, carrier, after);
-                    }
+                        CeilingMolding after = before.Clone();
+                        patch.ApplyTo(after);
+                        bool reshape = patch.Flip || patch.Profile != null || patch.Width.HasValue || patch.Height.HasValue || patch.SquareEnds.HasValue;
+                        if (reshape)
+                        {
+                            MoldingWriter.Reshape(tr, db, carrier, before, after, patch.Flip);
+                        }
+                        else
+                        {
+                            MoldingWriter.Write(tr, db, carrier, after);
+                        }
 
-                    result = after;
+                        results.Add((id.Handle.Value, after));
+                    }
                 });
 
-                if (deleted)
+                if (deleted > 0 || results.Count > 0)
+                {
+                    UpdateSchedules(db, settings); // bảng chỉ trần: dài / đơn giá / mã đổi
+                }
+
+                if (deleted > 0)
                 {
                     panel.Hide();
-                    ed.WriteMessage("\nTP-Arch: đã xóa chỉ trần.");
+                    ed.WriteMessage(deleted == 1 ? "\nTP-Arch: đã xóa chỉ trần." : $"\nTP-Arch: đã xóa {deleted} chỉ trần.");
                     return;
                 }
 
-                if (result != null)
+                if (results.Count > 0)
                 {
-                    ed.SetImpliedSelection(new[] { id });
-                    panel.ShowEdit(doc, id.Handle.Value, result);
+                    ed.SetImpliedSelection(ids.Where(i => results.Any(r => r.Handle == i.Handle.Value)).ToArray());
+                    panel.ShowEdit(doc, results);
                 }
             }, updateSchedules: false);
         }
 
-        /// <summary>⌖ Nét trần: bấm trong phòng (mặt bằng) → chỉ gắn phòng, cos nhảy theo trần phòng (vùng giật cấp cộng phần nâng); vẫn sửa cos tự do sau đó.</summary>
+        /// <summary>
+        /// ⌖ Nét trần: bấm trong phòng (mặt bằng) hoặc bấm NÉT TRẦN trên mặt cắt triển khai (người dùng 21/12) → chỉ gắn phòng, cos theo trần chỗ bấm (vùng giật cấp cộng phần nâng;
+        /// mặt cắt: cao tấm trần được bấm, làm tròn về cao trần gần nhất của phòng). Chọn nhiều chỉ → gắn cả nhóm. Vẫn sửa cos tự do sau đó.
+        /// </summary>
         [CommandMethod(InteriorCommandNames.MoldingBind, CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void Bind()
         {
@@ -231,56 +270,92 @@ namespace TPArch.Module.Interior.Commands
                 }
 
                 Database db = doc.Database;
-                if (!db.TryGetObjectId(new Handle(panel.Handle), out ObjectId id) || id.IsErased)
+                List<ObjectId> ids = Live(db, panel);
+                if (ids.Count == 0)
                 {
                     panel.Hide();
                     return;
                 }
 
-                long handle = panel.Handle;
-                PromptPointResult picked = ed.GetPoint(new PromptPointOptions("\nBấm trong phòng (trần chỗ gắn chỉ)") { AllowNone = true });
-                CeilingMolding? result = null;
-                bool found = false;
+                PromptPointResult picked = ed.GetPoint(new PromptPointOptions("\nBấm trong phòng hoặc nét trần trên mặt cắt") { AllowNone = true });
+                var results = new List<(long Handle, CeilingMolding Molding)>();
+                CeilingMolding? bound = null;
                 if (picked.Status == PromptStatus.OK)
                 {
                     Vector2 point = picked.Value.TransformBy(ed.CurrentUserCoordinateSystem).ToVector2();
+                    bool inPlan = doc.ReadOnly(tr => RoomAt(tr, db, point) != null);
+                    MoldingCeilingPick? section = inPlan ? null : MoldingCeilingPick.At(ed, db, picked.Value);
                     db.Run(tr =>
                     {
-                        if (!(tr.GetObject(id, OpenMode.ForWrite, false, true) is Polyline carrier) || !(MoldingEntities.Read(tr, carrier) is CeilingMolding molding))
+                        Room? room = inPlan ? RoomAt(tr, db, point) : section != null ? RoomById(tr, db, section.RoomId) : null;
+                        foreach (ObjectId id in ids)
                         {
-                            return;
-                        }
+                            if (!(tr.GetObject(id, OpenMode.ForWrite, false, true) is Polyline carrier) || !(MoldingEntities.Read(tr, carrier) is CeilingMolding molding))
+                            {
+                                continue;
+                            }
 
-                        found = BindAt(tr, db, molding, point, true);
-                        if (found)
-                        {
-                            MoldingWriter.Write(tr, db, carrier, molding);
-                        }
+                            if (room != null)
+                            {
+                                Attach(molding, room, inPlan ? point : (Vector2?)null);
+                                if (!inPlan && section?.Height is double height)
+                                {
+                                    molding.Elevation = MoldingRules.SnapCeilingElevation(room, room.FloorElevation + height);
+                                }
 
-                        result = molding;
+                                MoldingWriter.Write(tr, db, carrier, molding);
+                                bound = molding;
+                            }
+
+                            results.Add((id.Handle.Value, molding));
+                        }
                     });
                 }
 
-                if (picked.Status == PromptStatus.OK && !found)
+                if (picked.Status == PromptStatus.OK && bound is null)
                 {
-                    ed.WriteMessage("\nTP-Arch: điểm bấm không nằm trong phòng TP-Arch nào — chỉ giữ cos tự do.");
-                    Toasts.Warning("Không thấy phòng ở điểm này — chỉ giữ Tự do", "molding");
+                    ed.WriteMessage("\nTP-Arch: điểm bấm không nằm trong phòng TP-Arch nào, cũng không trên nét trần mặt cắt — chỉ giữ cos tự do.");
+                    Toasts.Warning("Không thấy phòng / nét trần ở điểm này — chỉ giữ Tự do", "molding");
                 }
-                else if (found && result != null)
+                else if (bound != null)
                 {
-                    Toasts.Success($"Chỉ theo {result.RoomName} · cos {MoldingRules.ElevationText(result.Elevation)}", "molding");
-                }
-
-                if (result is null)
-                {
-                    result = doc.ReadOnly(tr => MoldingEntities.Read(tr, id));
+                    UpdateSchedules(db, settings); // cột Phòng của bảng chỉ trần
+                    Toasts.Success($"Chỉ theo {bound.RoomName} · cos {MoldingRules.ElevationText(bound.Elevation)}", "molding");
                 }
 
-                if (result != null)
+                if (results.Count == 0)
                 {
-                    ed.SetImpliedSelection(new[] { id });
-                    panel.ShowEdit(doc, handle, result);
+                    results = doc.ReadOnly(tr => ids.Select(id => (id.Handle.Value, MoldingEntities.Read(tr, id))).Where(r => r.Item2 != null)
+                        .Select(r => (r.Item1, r.Item2!)).ToList());
                 }
+
+                if (results.Count > 0)
+                {
+                    ed.SetImpliedSelection(ids.ToArray());
+                    panel.ShowEdit(doc, results);
+                }
+            }, updateSchedules: false);
+        }
+
+        /// <summary>Bảng thống kê chỉ trần (CT4): AutoCAD Table — mã, tên, mã NCC, cỡ, phòng, dài theo mặt tường, đơn giá, thành tiền; vẽ / sửa / xóa chỉ là bảng tự cập nhật.</summary>
+        [CommandMethod(InteriorCommandNames.MoldingSchedule)]
+        public void PlaceSchedule()
+        {
+            RoomCommands.RunShared("đặt bảng thống kê chỉ trần", (doc, ed, settings) =>
+            {
+                PromptPointResult result = ed.GetPoint("\nGóc trái trên bảng thống kê chỉ trần: ");
+                if (result.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                Point3d topLeft = result.Value.TransformBy(ed.CurrentUserCoordinateSystem);
+                Database db = doc.Database;
+                var schedule = new MoldingSchedule { Scale = settings.DrawingScale > 0 ? settings.DrawingScale : 100 };
+                int rows = 0;
+                db.Run(tr => MoldingScheduleRenderer.Create(tr, db, settings, schedule, topLeft, out rows));
+                ed.WriteMessage($"\nTP-Arch: đã đặt bảng thống kê chỉ trần ({rows} dòng) — vẽ / sửa / xóa chỉ là bảng tự cập nhật.");
+                Toasts.Success(rows == 0 ? "Đã đặt bảng chỉ trần (chưa có chỉ nào)" : $"Đã đặt bảng chỉ trần · {rows} dòng", "molding");
             }, updateSchedules: false);
         }
 
@@ -410,6 +485,7 @@ namespace TPArch.Module.Interior.Commands
             {
                 Database db = doc.Database;
                 int changed = 0;
+                int erased = 0;
                 db.Run(tr =>
                 {
                     var parts = new List<ObjectId>();
@@ -426,6 +502,7 @@ namespace TPArch.Module.Interior.Commands
                             if (MoldingEntities.IsCarrier(obj))
                             {
                                 MoldingWriter.Erased(tr, db, obj);
+                                erased++;
                             }
 
                             continue;
@@ -457,17 +534,25 @@ namespace TPArch.Module.Interior.Commands
                     }
                 });
 
-                MoldingPanelHost? panel = InteriorRuntime.MoldingPanel;
-                if (changed > 0 && panel != null && panel.IsEditing && ReferenceEquals(panel.Owner, doc)
-                    && db.TryGetObjectId(new Handle(panel.Handle), out ObjectId selected) && !selected.IsErased
-                    && doc.ReadOnly(tr => MoldingEntities.Read(tr, selected)) is CeilingMolding now)
+                if (changed > 0 || erased > 0)
                 {
-                    panel.ShowEdit(doc, selected.Handle.Value, now);
+                    UpdateSchedules(db, settings); // MOVE / grip / COPY / ERASE chỉ → dài trong bảng đổi
                 }
-                else if (panel?.IsEditing == true && ReferenceEquals(panel.Owner, doc)
-                    && (!db.TryGetObjectId(new Handle(panel.Handle), out ObjectId gone) || gone.IsErased))
+
+                MoldingPanelHost? panel = InteriorRuntime.MoldingPanel;
+                if (panel?.IsEditing == true && ReferenceEquals(panel.Owner, doc) && (changed > 0 || erased > 0))
                 {
-                    panel.Hide();
+                    // Bảng đang sửa một / nhiều chỉ: số mới sau MOVE / grip; chỉ bị xóa rời khỏi nhóm; hết chỉ → đóng.
+                    List<ObjectId> live = Live(db, panel);
+                    var items = doc.ReadOnly(tr => live.Select(id => (id.Handle.Value, MoldingEntities.Read(tr, id))).Where(r => r.Item2 != null).Select(r => (r.Item1, r.Item2!)).ToList());
+                    if (items.Count == 0)
+                    {
+                        panel.Hide();
+                    }
+                    else
+                    {
+                        panel.ShowEdit(doc, items);
+                    }
                 }
             }, updateSchedules: false);
         }
@@ -712,7 +797,29 @@ namespace TPArch.Module.Interior.Commands
             }
         }
 
-        private static bool BindAt(Transaction tr, Database db, CeilingMolding molding, Vector2 point, bool inRoom)
+        /// <summary>Chỉ đang chọn (một hoặc nhiều) còn trong bản vẽ.</summary>
+        private static List<ObjectId> Live(Database db, MoldingPanelHost panel)
+        {
+            var ids = new List<ObjectId>();
+            foreach (long handle in panel.Handles.DefaultIfEmpty(panel.Handle))
+            {
+                if (handle != 0 && db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && !ids.Contains(id))
+                {
+                    ids.Add(id);
+                }
+            }
+
+            return ids;
+        }
+
+        /// <summary>Vẽ lại bảng thống kê chỉ trần (nếu có) — cùng lệnh, cùng bước UNDO.</summary>
+        private static void UpdateSchedules(Database db, ProjectSettings settings) => db.Run(tr => MoldingScheduleRenderer.UpdateAll(tr, db, settings));
+
+        private static Room? RoomById(Transaction tr, Database db, string id) =>
+            RoomReader.All(tr, db).Select(r => r.Room).FirstOrDefault(r => string.Equals(r.Id, id, StringComparison.Ordinal));
+
+        private static bool BindAt(Transaction tr
+, Database db, CeilingMolding molding, Vector2 point, bool inRoom)
         {
             if (!inRoom || !(RoomAt(tr, db, point) is Room room))
             {
@@ -723,7 +830,7 @@ namespace TPArch.Module.Interior.Commands
             return true;
         }
 
-        private static void Attach(CeilingMolding molding, Room room, Vector2 point)
+        private static void Attach(CeilingMolding molding, Room room, Vector2? point)
         {
             molding.RoomId = room.Id;
             molding.RoomName = string.IsNullOrWhiteSpace(room.Number) ? room.Name : $"{room.Name} {room.Number}";
