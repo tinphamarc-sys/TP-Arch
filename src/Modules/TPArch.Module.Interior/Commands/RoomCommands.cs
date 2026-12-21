@@ -113,7 +113,7 @@ namespace TPArch.Module.Interior.Commands
         /// Vùng kín của nét CAD bất kỳ quanh điểm bấm (<see cref="Editor.TraceBoundary"/> — như lệnh BOUNDARY; điểm theo UCS như GetPoint trả về). Polyline đầu tiên hợp lệ
         /// → đỉnh (cung chia nhỏ); không có → null. Đối tượng trả về không nằm trong bản vẽ → luôn Dispose.
         /// </summary>
-        private static List<Vector2>? TraceCadBoundary(Editor ed, Point3d pickedUcs)
+        internal static List<Vector2>? TraceCadBoundary(Editor ed, Point3d pickedUcs)
         {
             DBObjectCollection found;
             try

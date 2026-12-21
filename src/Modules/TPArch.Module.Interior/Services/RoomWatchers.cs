@@ -7,9 +7,11 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interior;
 using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+using Polyline = Autodesk.AutoCAD.DatabaseServices.Polyline;
 
 namespace TPArch.Module.Interior.Services
 {
@@ -105,6 +107,12 @@ namespace TPArch.Module.Interior.Services
             {
                 furniture.Hide();
             }
+
+            MoldingPanelHost? molding = InteriorRuntime.MoldingPanel;
+            if (molding?.IsEditing == true && !ReferenceEquals(molding.Owner, e.Document))
+            {
+                molding.Hide();
+            }
         }
 
         private void OnImpliedSelectionChanged(object sender, EventArgs e)
@@ -169,9 +177,15 @@ namespace TPArch.Module.Interior.Services
 
             try
             {
-                List<(long Handle, Room Room)> rooms = Selected(doc, out List<(long Handle, Furniture Item)> furniture, out bool others);
-                bool roomsOnly = rooms.Count > 0 && furniture.Count == 0 && !others;
-                bool furnitureOnly = furniture.Count > 0 && rooms.Count == 0 && !others;
+                List<(long Handle, Room Room)> rooms = Selected(doc, out List<(long Handle, Furniture Item)> furniture, out Dictionary<long, CeilingMolding> moldings, out bool others);
+                bool roomsOnly = rooms.Count > 0 && furniture.Count == 0 && moldings.Count == 0 && !others;
+                bool furnitureOnly = furniture.Count > 0 && rooms.Count == 0 && moldings.Count == 0 && !others;
+                bool moldingOnly = moldings.Count == 1 && rooms.Count == 0 && furniture.Count == 0 && !others; // một chỉ (polyline mép + nét gân của nó)
+                MoldingPanelHost? moldingPanel = InteriorRuntime.MoldingPanel;
+                if (!moldingOnly && moldingPanel?.IsEditing == true)
+                {
+                    moldingPanel.Hide();
+                }
                 if (!roomsOnly && panel?.IsEditing == true)
                 {
                     panel.Hide();
@@ -190,6 +204,11 @@ namespace TPArch.Module.Interior.Services
                 {
                     furniturePanel?.ShowEdit(doc, furniture, FurnitureLibrary.Choices(doc.Database));
                 }
+                else if (moldingOnly)
+                {
+                    KeyValuePair<long, CeilingMolding> one = moldings.First();
+                    moldingPanel?.ShowEdit(doc, one.Key, one.Value);
+                }
             }
             catch (System.Exception ex)
             {
@@ -198,9 +217,10 @@ namespace TPArch.Module.Interior.Services
         }
 
         /// <summary>Phòng đang chọn; <paramref name="others"/> = có đối tượng TP-Arch khác (tường, cột…) → nhường bảng của chúng.</summary>
-        private static List<(long Handle, Room Room)> Selected(Document doc, out List<(long Handle, Furniture Item)> furniture, out bool others)
+        private static List<(long Handle, Room Room)> Selected(Document doc, out List<(long Handle, Furniture Item)> furniture, out Dictionary<long, CeilingMolding> moldings, out bool others)
         {
             others = false;
+            moldings = new Dictionary<long, CeilingMolding>();
             furniture = new List<(long Handle, Furniture Item)>();
             var result = new List<(long, Room)>();
             PromptSelectionResult selection = doc.Editor.SelectImplied();
@@ -210,11 +230,18 @@ namespace TPArch.Module.Interior.Services
             }
 
             RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
+            RXClass polylineClass = RXObject.GetClass(typeof(Polyline));
             Dictionary<string, RoomItem>? byRoom = null;
             using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
             {
                 foreach (ObjectId id in selection.Value.GetObjectIds())
                 {
+                    if (id.ObjectClass.IsDerivedFrom(polylineClass))
+                    {
+                        SelectMolding(tr, doc.Database, tr.GetObject(id, OpenMode.ForRead), moldings);
+                        continue;
+                    }
+
                     if (!id.ObjectClass.IsDerivedFrom(referenceClass))
                     {
                         continue;
@@ -258,6 +285,21 @@ namespace TPArch.Module.Interior.Services
             }
 
             return result.GroupBy(r => r.Item1).Select(g => g.First()).ToList(); // chọn cả tag lẫn cos của cùng phòng → một mục
+        }
+
+        /// <summary>Polyline mép chỉ trần hoặc nét gân của nó → chỉ đó (theo handle polyline mép).</summary>
+        private static void SelectMolding(Transaction tr, Database db, DBObject obj, Dictionary<long, CeilingMolding> moldings)
+        {
+            long owner = MoldingEntities.IsCarrier(obj) ? obj.Handle.Value : MoldingEntities.PartOwner(obj);
+            if (owner == 0 || moldings.ContainsKey(owner) || !db.TryGetObjectId(new Handle(owner), out ObjectId ownerId) || ownerId.IsErased)
+            {
+                return;
+            }
+
+            if (MoldingEntities.Read(tr, ownerId) is CeilingMolding molding)
+            {
+                moldings[owner] = molding;
+            }
         }
     }
 }

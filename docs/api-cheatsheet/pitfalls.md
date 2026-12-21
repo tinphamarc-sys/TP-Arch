@@ -259,3 +259,10 @@
   cửa sổ menu) cũng không đủ — ContextMenu / Popup không bao giờ được kích hoạt nên phím chạy ra dòng lệnh. Cách dùng: menu có ô gõ = `TPArch.UI.Controls.MenuWindow`
   (Window riêng, `ShowActivated` + `Activate()`, chủ = cửa sổ gốc của palette, bấm ra ngoài = Deactivated → đóng; lượt 7); ô gõ nổi khác → `QuickPanelWindow` (`Activate()` trước khi
   focus ô); hoặc ô gõ ngay trên palette (`KeepFocus` nhận phím). TextBox bind OneWay: code đặt `Text =` sẽ XÓA binding — giả lập gõ dùng `SetCurrentValue`.
+- 2026-12-21 — **ContextMenu có `ItemContainerStyle` = `Tpa.MenuItem`** (style `Tpa.ContextMenu`): thêm `<Separator />` vào menu → WPF áp style MenuItem cho Separator →
+  `InvalidOperationException` lúc mở menu. Menu dùng style này không đặt Separator (hoặc đặt ItemContainerStyleSelector riêng).
+- 2026-12-21 — **Icon `Tpa.Icon` trong ToggleButton không hiện**: style lấy `Stroke` từ `Foreground` của Button cha (`AncestorType=Button`) — ToggleButton / CheckBox không phải Button →
+  nét trống. Đặt `Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"` trên Path.
+- 2026-12-21 — **Xem thử XAML mini panel ngoài AutoCAD**: DLL module có `[assembly: CommandClass]` → `InitializeComponent` (ResourceManager đọc thuộc tính assembly) đòi nạp
+  accoremgd → lỗi. Cách được: chương trình WPF net8.0-windows nạp TPArch.Core / TPArch.UI / module bằng `Assembly.LoadFrom`, tạo ViewModel thật, đọc file .xaml, bỏ `x:Class`,
+  `x:Shared`, thuộc tính sự kiện (Click, LostKeyboardFocus…) rồi `XamlReader.Parse` + `RenderTargetBitmap` ra PNG.

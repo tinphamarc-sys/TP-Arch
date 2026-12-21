@@ -101,6 +101,9 @@ namespace TPArch.Core.Persistence
         /// <summary>Mẫu dim hút từ bản vẽ (mục KIỂU DIM của ⚙ Tiêu chuẩn): một file JSON một mẫu.</summary>
         public static string DimFolder => Sub(TpaFolderLayout.Library, TpaFolderLayout.Dim);
 
+        /// <summary>Biên dạng chỉ trần của người dùng (spec interior/ceiling-molding.md).</summary>
+        public static string MoldingsFolder => Sub(TpaFolderLayout.Library, TpaFolderLayout.Moldings);
+
         public static string StandardsFolder => Sub(TpaFolderLayout.Standards);
 
         public static string GridsFolder => Sub(TpaFolderLayout.Templates, TpaFolderLayout.Grids);

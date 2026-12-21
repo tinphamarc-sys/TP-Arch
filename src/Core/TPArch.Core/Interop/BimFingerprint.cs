@@ -120,6 +120,9 @@ namespace TPArch.Core.Interop
 
         /// <summary>Hốc tường (spec walls/niche.md): block hốc đứng riêng mang dữ liệu <c>tpa.niche</c> — chưa có bộ áp file đối tác (như nét thấy).</summary>
         public const string Niche = "niche";
+
+        /// <summary>Chỉ trần (spec interior/ceiling-molding.md): polyline thường mang dữ liệu <c>tpa.molding</c> — chưa có bộ áp file đối tác (như nét thấy).</summary>
+        public const string Molding = "molding";
         public const string Column = "column";
         public const string Beam = "beam";
         public const string Slab = "slab";
@@ -178,6 +181,8 @@ namespace TPArch.Core.Interop
                     return "Cửa";
                 case Niche:
                     return "Hốc tường";
+                case Molding:
+                    return "Chỉ trần";
                 case Column:
                     return "Cột";
                 case Beam:

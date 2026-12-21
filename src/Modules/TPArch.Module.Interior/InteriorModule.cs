@@ -15,6 +15,7 @@ namespace TPArch.Module.Interior
     {
         private RoomQuickPanelHost? _panel;
         private FurnitureQuickPanelHost? _furniturePanel;
+        private MoldingPanelHost? _moldingPanel;
         private RoomWatchers? _watchers;
 
         public string Id => "interior";
@@ -38,6 +39,8 @@ namespace TPArch.Module.Interior
             InteriorRuntime.Panel = _panel;
             _furniturePanel = new FurnitureQuickPanelHost(host.Commands);
             InteriorRuntime.FurniturePanel = _furniturePanel;
+            _moldingPanel = new MoldingPanelHost(host.Commands);
+            InteriorRuntime.MoldingPanel = _moldingPanel;
             _watchers = new RoomWatchers();
 
             // ADR-0011 I6: tag phòng / đồ nội thất là block có tên + thuộc tính → sửa bằng lệnh AutoCAD thì đồng bộ; bộ áp file đối tác.
@@ -49,6 +52,11 @@ namespace TPArch.Module.Interior
             ToolTables.Register(new RoomTableSource()); // I7d: bảng thống kê phòng / nội thất là AutoCAD Table
             ToolTables.Register(new FurnitureTableSource());
             Adopters.Register(new FurnitureAdopter()); // I8b: nhận nuôi block đồ nội thất thư viện
+            // Chỉ trần (20/12): polyline thường mang dữ liệu — MOVE / COPY / ERASE / grip → nét gân vẽ lại sau lệnh; nét gân chép theo bản COPY bị bỏ.
+            EditSync.TrackCurves(TPArch.Cad.AutoCAD.Interior.MoldingEntities.CarrierApp);
+            EditSync.TrackCurves(TPArch.Cad.AutoCAD.Interior.MoldingEntities.PartApp);
+            EditSync.Register(InteriorCommandNames.MoldingSyncAuto, (tr, db, scope) => Commands.MoldingCommands.NeedsSync(tr, db, scope),
+                (message, ex) => InteriorRuntime.Logger?.Error(message, ex));
             host.RegisterService<IRoomBuilder>(new RoomBuilderService()); // TK3: bảng Triển khai phòng (module Công trình) tạo / ghi phòng
 
             // Nút phòng / đồ / thống kê: tab ghép Vẽ / Thống kê (V2 06/12, bảng Core CommandPlacements); thư mục thư viện đồ: mini panel đồ.
@@ -70,6 +78,7 @@ namespace TPArch.Module.Interior
         public void Terminate()
         {
             EditSync.Unregister(InteriorCommandNames.SyncAuto);
+            EditSync.Unregister(InteriorCommandNames.MoldingSyncAuto);
             _watchers?.Dispose();
             _watchers = null;
             _panel?.Dispose();
@@ -78,6 +87,9 @@ namespace TPArch.Module.Interior
             _furniturePanel?.Dispose();
             _furniturePanel = null;
             InteriorRuntime.FurniturePanel = null;
+            _moldingPanel?.Dispose();
+            _moldingPanel = null;
+            InteriorRuntime.MoldingPanel = null;
         }
     }
 }
