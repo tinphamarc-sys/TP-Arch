@@ -108,10 +108,12 @@ namespace TPArch.Module.Interior.Services
                 furniture.Hide();
             }
 
-            MoldingPanelHost? molding = InteriorRuntime.MoldingPanel;
-            if (molding?.IsEditing == true && !ReferenceEquals(molding.Owner, e.Document))
+            foreach (MoldingPanelHost? molding in new[] { InteriorRuntime.MoldingPanel, InteriorRuntime.SkirtingPanel })
             {
-                molding.Hide();
+                if (molding?.IsEditing == true && !ReferenceEquals(molding.Owner, e.Document))
+                {
+                    molding.Hide();
+                }
             }
         }
 
@@ -180,11 +182,17 @@ namespace TPArch.Module.Interior.Services
                 List<(long Handle, Room Room)> rooms = Selected(doc, out List<(long Handle, Furniture Item)> furniture, out Dictionary<long, CeilingMolding> moldings, out bool others);
                 bool roomsOnly = rooms.Count > 0 && furniture.Count == 0 && moldings.Count == 0 && !others;
                 bool furnitureOnly = furniture.Count > 0 && rooms.Count == 0 && moldings.Count == 0 && !others;
-                bool moldingOnly = moldings.Count > 0 && rooms.Count == 0 && furniture.Count == 0 && !others; // một / nhiều chỉ (polyline mép + nét gân; nét chỉ trên hình triển khai) — 21/12: chọn nhiều → sửa cả nhóm
-                MoldingPanelHost? moldingPanel = InteriorRuntime.MoldingPanel;
-                if (!moldingOnly && moldingPanel?.IsEditing == true)
+                // Một / nhiều chỉ (polyline mép + nét gân; nét chỉ trên hình triển khai) — 21/12: chọn nhiều → sửa cả nhóm. Len (spec skirting.md) có panel riêng; chọn lẫn chỉ trần + len → không panel nào.
+                bool floor = moldings.Count > 0 && moldings.Values.All(m => m.IsFloor);
+                bool samePlace = floor || (moldings.Count > 0 && moldings.Values.All(m => !m.IsFloor));
+                bool moldingOnly = samePlace && rooms.Count == 0 && furniture.Count == 0 && !others;
+                MoldingPanelHost? moldingPanel = floor ? InteriorRuntime.SkirtingPanel : InteriorRuntime.MoldingPanel;
+                foreach (MoldingPanelHost? host in new[] { InteriorRuntime.MoldingPanel, InteriorRuntime.SkirtingPanel })
                 {
-                    moldingPanel.Hide();
+                    if (host?.IsEditing == true && (!moldingOnly || !ReferenceEquals(host, moldingPanel)))
+                    {
+                        host.Hide();
+                    }
                 }
                 if (!roomsOnly && panel?.IsEditing == true)
                 {

@@ -83,9 +83,9 @@ namespace TPArch.Module.Interior.Services
                     mark.Trims.AddRange(MoldingTrims.Apply(tr, db, carrier.OwnerId, cover));
                 }
             }
-            else if (molding.IsPlan)
+            else if (molding.IsPlan && !molding.IsFloor)
             {
-                DrawParts(tr, db, carrier, molding, mark);
+                DrawParts(tr, db, carrier, molding, mark); // len mặt bằng = MỘT polyline trùng mặt tường, không nét phụ (spec skirting.md câu 3)
             }
 
             EnvelopeStore.Write(tr, carrier, MoldingStorage.Serializer.Wrap(molding));
@@ -117,6 +117,13 @@ namespace TPArch.Module.Interior.Services
                 SetVertices(carrier, new[] { shape.BottomA, shape.BottomB });
                 carrier.Closed = false;
             }
+            else if (after.IsPlan && after.IsFloor)
+            {
+                if (flip)
+                {
+                    after.WallLeft = !before.WallLeft; // len nằm trên mặt tường: lật chỉ đổi phía phòng (cho mặt cắt), polyline đứng yên
+                }
+            }
             else if (after.IsPlan)
             {
                 List<Vector2> current = MoldingEntities.Points(carrier);
@@ -136,7 +143,7 @@ namespace TPArch.Module.Interior.Services
             {
                 List<Vector2> current = MoldingEntities.Vertices(carrier);
                 (Vector2 Origin, Vector2 AxisX, Vector2 AxisY) frame = SectionFrame(carrier, before)
-                    ?? (current.Count > 0 ? current[0] : Vector2.Zero, new Vector2(1, 0), new Vector2(0, -1));
+                    ?? (current.Count > 0 ? current[0] : Vector2.Zero, new Vector2(1, 0), new Vector2(0, after.Away));
                 Vector2 axisX = flip ? -frame.AxisX : frame.AxisX;
                 SetSmooth(carrier, MoldingRules.Place(MoldingRules.Scaled(after), frame.Origin, axisX, frame.AxisY), true);
             }
@@ -266,7 +273,7 @@ namespace TPArch.Module.Interior.Services
             }
 
             polyline.SetDatabaseDefaults(db);
-            polyline.LayerId = SymbolTables.EnsureLayer(tr, db, settings.GetLayer(LayerIds.Cornice));
+            polyline.LayerId = SymbolTables.EnsureLayer(tr, db, settings.GetLayer(MoldingTool.Of(molding).LayerId)); // chỉ trần → Phào, len → Len chân tường
             if (molding.IsRun)
             {
                 polyline.LineWeight = LineWeight.LineWeight009; // nét thấy đáy chỉ — mảnh như nét thấy khác

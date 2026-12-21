@@ -99,16 +99,23 @@
         <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipCommand}" ToolTip="Lật · F">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
         </Button>
-        <Button Style="{StaticResource Tpa.IconButton.Danger}" Command="{Binding DeleteCommand}" ToolTip="Xóa chỉ"
+        <Button Style="{StaticResource Tpa.IconButton.Danger}" Command="{Binding DeleteCommand}" ToolTip="{Binding DeleteTip}"
                 Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
         </Button>
       </StackPanel>
     </qp:PanelHeader.Actions>
 
-    <!-- Hàng 1: [Tự do | Phòng] (+ ⌖ Nét trần) · [Vát | Vuông] (mặt bằng) / Đầu A – Đầu B (chỉ nhiều điểm trên mặt cắt) -->
+    <!-- Hàng 1: [Tự do | Phòng] (+ ⌖ Nét trần / sàn) · [Vát | Vuông] (chỉ trần mặt bằng) / [Cắt cửa | Liền] (len mặt bằng) / Đầu A – Đầu B (mặt cắt nhiều điểm) -->
     <DockPanel Margin="0,0,0,8">
-      <Border DockPanel.Dock="Right" Style="{StaticResource Tpa.SegmentBar}" Width="96" Visibility="{Binding IsPlan, Converter={StaticResource BoolToVisibility}}"
+      <Border DockPanel.Dock="Right" Style="{StaticResource Tpa.SegmentBar}" Width="112" Visibility="{Binding ShowDoorCut, Converter={StaticResource BoolToVisibility}}"
+              ToolTip="Len dừng ở má cửa đi hay chạy liền qua">
+        <UniformGrid Rows="1">
+          <RadioButton GroupName="moldDoor" Content="Cắt cửa" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding CutDoors}" Click="OnPicked" />
+          <RadioButton GroupName="moldDoor" Content="Liền" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding Continuous}" Click="OnPicked" />
+        </UniformGrid>
+      </Border>
+      <Border DockPanel.Dock="Right" Style="{StaticResource Tpa.SegmentBar}" Width="96" Visibility="{Binding ShowPlanStyle, Converter={StaticResource BoolToVisibility}}"
               ToolTip="Đầu chỉ hở: vát 45° hay cắt vuông">
         <UniformGrid Rows="1">
           <RadioButton GroupName="moldEnd" Content="Vát" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding Miter}" Click="OnPicked" />
@@ -123,13 +130,13 @@
                   ToolTip="Đầu bấm sau: cắt / thấy / cụt" DropDownClosed="OnPickedClosed" />
       </StackPanel>
       <Border Style="{StaticResource Tpa.SegmentBar}" Width="104" HorizontalAlignment="Left"
-              ToolTip="Phòng: cos theo trần phòng, chỉ có tên phòng">
+              ToolTip="{Binding RoomTip}">
         <UniformGrid Rows="1">
           <RadioButton GroupName="moldRoom" Content="Tự do" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsFree}" Click="OnPicked" />
           <RadioButton GroupName="moldRoom" Content="Phòng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsRoom}" Click="OnPicked" />
         </UniformGrid>
       </Border>
-      <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding BindCommand}" ToolTip="Nét trần · bấm trong phòng"
+      <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding BindCommand}" ToolTip="{Binding BindTip}"
               Visibility="{Binding CanBind, Converter={StaticResource BoolToVisibility}}" HorizontalAlignment="Left" Margin="2,0,0,0">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Eyedropper}" />
       </Button>
@@ -139,7 +146,7 @@
     <ItemsControl ItemsSource="{Binding RecentTiles}" ItemTemplate="{StaticResource TileTemplate}" ItemsPanel="{StaticResource FiveColumns}" Margin="0,0,0,4"
                   ToolTip="Dùng gần đây" />
 
-    <!-- Hàng 3: Cao · Rộng · 🔒 · Cos (nhãn sát ô — người dùng chốt 20/12) -->
+    <!-- Hàng 3: Cao · Rộng (len: Dày) · 🔒 · Cos (nhãn sát ô — người dùng chốt 20/12) -->
     <Grid Margin="0,0,0,2">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
@@ -152,26 +159,26 @@
       </Grid.ColumnDefinitions>
       <TextBlock Text="Cao" Style="{StaticResource Lbl}" />
       <TextBox Grid.Column="1" Style="{StaticResource Num}" Text="{Binding HeightText, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnHeightLost"
-               ToolTip="Cao chỉ (mm) — đo dọc tường">
+               ToolTip="{Binding HeightTip}">
         <TextBox.InputBindings>
           <KeyBinding Key="Enter" Command="{Binding CommitHeightCommand}" />
         </TextBox.InputBindings>
       </TextBox>
-      <TextBlock Grid.Column="2" Text="Rộng" Style="{StaticResource Lbl}" Margin="6,0,4,0" />
+      <TextBlock Grid.Column="2" Text="{Binding WidthLabel}" Style="{StaticResource Lbl}" Margin="6,0,4,0" />
       <TextBox Grid.Column="3" Style="{StaticResource Num}" Text="{Binding WidthText, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnWidthLost"
-               ToolTip="Rộng chỉ (mm) — đo trên trần, từ mặt tường">
+               ToolTip="{Binding WidthTip}">
         <TextBox.InputBindings>
           <KeyBinding Key="Enter" Command="{Binding CommitWidthCommand}" />
         </TextBox.InputBindings>
       </TextBox>
       <ToggleButton Grid.Column="4" Style="{StaticResource Tpa.SegmentToggle}" IsChecked="{Binding LockRatio}" Width="22" Margin="2,0,6,0" Click="OnPicked"
-                    ToolTip="Giữ tỷ lệ Cao / Rộng">
+                    ToolTip="{Binding LockTip}">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Lock}"
               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
       </ToggleButton>
       <TextBlock Grid.Column="5" Text="Cos" Style="{StaticResource Lbl}" />
       <TextBox Grid.Column="6" Style="{StaticResource Num}" Text="{Binding CosText, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnCosLost"
-               ToolTip="Cos đáy trần chỗ gắn chỉ (gõ 2.7 hoặc 2700)">
+               ToolTip="{Binding CosTip}">
         <TextBox.InputBindings>
           <KeyBinding Key="Enter" Command="{Binding CommitCosCommand}" />
         </TextBox.InputBindings>
@@ -188,7 +195,7 @@
         <TextBox Style="{StaticResource Txt}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" ToolTip="Tìm theo mã, tên, vật liệu, mã NCC" />
         <TextBlock Text="Tìm mã, tên, NCC…" Style="{StaticResource Hint}" Visibility="{Binding QueryEmpty, Converter={StaticResource BoolToVisibility}}" />
         <ComboBox Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" Height="24" Margin="6,0,0,0" ItemsSource="{Binding SetOptions}" DisplayMemberPath="Label"
-                  SelectedValuePath="Key" SelectedValue="{Binding SelectedSet}" ToolTip="Bộ thư viện = thư mục con của Thư viện › Chỉ trần" DropDownClosed="OnPickedClosed" />
+                  SelectedValuePath="Key" SelectedValue="{Binding SelectedSet}" ToolTip="{Binding SetTip}" DropDownClosed="OnPickedClosed" />
       </Grid>
 
       <!-- ＋ Bộ mới…: gõ tên + Enter (Esc bỏ) -->
@@ -207,9 +214,11 @@
         <TextBlock DockPanel.Dock="Right" Text="{Binding LibraryCount}" Style="{StaticResource Tpa.Text.Muted}" FontSize="11" VerticalAlignment="Top" Margin="4,3,0,0" />
         <WrapPanel>
           <ToggleButton Content="★ Hay dùng" Style="{StaticResource Chip}" IsChecked="{Binding ChipStar}" Click="OnPicked" />
-          <ToggleButton Content="PU" Style="{StaticResource Chip}" IsChecked="{Binding ChipPu}" Click="OnPicked" />
-          <ToggleButton Content="Thạch cao" Style="{StaticResource Chip}" IsChecked="{Binding ChipGypsum}" Click="OnPicked" />
-          <ToggleButton Content="Gỗ" Style="{StaticResource Chip}" IsChecked="{Binding ChipWood}" Click="OnPicked" />
+          <ToggleButton Content="{Binding Chip1Label}" Style="{StaticResource Chip}" IsChecked="{Binding Chip1}" Click="OnPicked" />
+          <ToggleButton Content="{Binding Chip2Label}" Style="{StaticResource Chip}" IsChecked="{Binding Chip2}" Click="OnPicked" />
+          <ToggleButton Content="{Binding Chip3Label}" Style="{StaticResource Chip}" IsChecked="{Binding Chip3}" Click="OnPicked" />
+          <ToggleButton Content="{Binding Chip4Label}" Style="{StaticResource Chip}" IsChecked="{Binding Chip4}" Click="OnPicked"
+                        Visibility="{Binding Chip4Visible, Converter={StaticResource BoolToVisibility}}" />
         </WrapPanel>
       </DockPanel>
 
@@ -243,14 +252,14 @@
             <TextBlock Grid.Column="1" Text="đặt tên…" Style="{StaticResource Hint}" Visibility="{Binding InfoNameEmpty, Converter={StaticResource BoolToVisibility}}" />
             <TextBlock Grid.Column="2" Text="V.liệu" Style="{StaticResource Lbl}" Margin="6,0,4,0" />
             <TextBox Grid.Column="3" Style="{StaticResource Txt}" Text="{Binding InfoMaterial, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsCurrentUser}"
-                     LostKeyboardFocus="OnInfoLost" ToolTip="Vật liệu (PU, thạch cao, gỗ…) — Enter / rời ô là lưu">
+                     LostKeyboardFocus="OnInfoLost" ToolTip="{Binding MaterialTip}">
               <TextBox.InputBindings>
                 <KeyBinding Key="Enter" Command="{Binding CommitInfoCommand}" />
               </TextBox.InputBindings>
             </TextBox>
           </Grid>
           <DockPanel>
-            <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding OpenFolderCommand}" ToolTip="Mở thư mục Thư viện › Chỉ trần">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding OpenFolderCommand}" ToolTip="{Binding FolderTip}">
               <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Folder}" />
             </Button>
             <StackPanel Orientation="Horizontal">
@@ -283,7 +292,7 @@
     <!-- ▸ Nâng cao: [Gân | Viền] · Mã NCC · Giá một hàng (người dùng chốt 20/12) -->
     <qp:PanelMore Key="molding">
       <DockPanel Margin="0,2,0,0">
-        <Border Style="{StaticResource Tpa.SegmentBar}" Width="84" Margin="0,0,6,0" Visibility="{Binding IsPlan, Converter={StaticResource BoolToVisibility}}"
+        <Border Style="{StaticResource Tpa.SegmentBar}" Width="84" Margin="0,0,6,0" Visibility="{Binding ShowPlanStyle, Converter={StaticResource BoolToVisibility}}"
                 ToolTip="Mặt bằng: đủ gân hay chỉ viền">
           <UniformGrid Rows="1">
             <RadioButton GroupName="moldLines" Content="Gân" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding Ribs}" Click="OnPicked" />

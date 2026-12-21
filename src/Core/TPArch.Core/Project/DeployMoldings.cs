@@ -24,8 +24,8 @@ namespace TPArch.Core.Project
 
         public string Id => Molding.Id ?? string.Empty;
 
-        /// <summary>Đường mặt tường (chỗ chỉ áp) suy từ mép.</summary>
-        public List<Vector2> WallPath() => MoldingRules.WallPath(Edge, Closed, Molding.WallLeft, Molding.Width, Molding.SquareEnds);
+        /// <summary>Đường mặt tường (chỗ chỉ áp) suy từ mép; len: polyline mang dữ liệu CHÍNH LÀ đường mặt tường (spec skirting.md câu 3).</summary>
+        public List<Vector2> WallPath() => Molding.IsFloor ? Edge.ToList() : MoldingRules.WallPath(Edge, Closed, Molding.WallLeft, Molding.Width, Molding.SquareEnds);
 
         /// <summary>Dời toàn bộ đỉnh (vd. toạ độ thật → toạ độ lưới của bộ).</summary>
         public DeployMolding Map(Func<Vector2, Vector2> map) => new DeployMolding(Molding, Edge.Select(map).ToList(), Closed);
@@ -78,9 +78,9 @@ namespace TPArch.Core.Project
         public static List<MoldingLine> PlanLines(DeployMolding item)
         {
             var result = new List<MoldingLine>();
-            if (item is null || item.Edge.Count < 2)
+            if (item is null || item.Edge.Count < 2 || item.Molding.IsFloor)
             {
-                return result;
+                return result; // len nằm TRÙNG nét mặt tường (spec skirting.md câu 3) — mặt bằng triển khai không vẽ thêm nét trùng (AGENTS mục 30)
             }
 
             CeilingMolding m = item.Molding;
@@ -248,13 +248,13 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Biên dạng cắt trên hình mặt cắt: góc trần – tường tại (<paramref name="x"/>, <paramref name="ceilingY"/>), chạy theo <paramref name="towardPlusX"/>, xuống dưới; bề rộng
+        /// Biên dạng cắt trên hình mặt cắt: góc trần (len: sàn) – tường tại (<paramref name="x"/>, <paramref name="ceilingY"/>), chạy theo <paramref name="towardPlusX"/>, xuống dưới (len: lên); bề rộng
         /// nhân <paramref name="stretch"/> (tường xiên).
         /// </summary>
         public static List<Vector2> CutOutline(CeilingMolding molding, double x, double ceilingY, bool towardPlusX, double stretch)
         {
             double k = stretch > 0 ? stretch : 1;
-            return MoldingRules.Scaled(molding).Select(p => new Vector2(x + ((towardPlusX ? 1 : -1) * p.X * k), ceilingY - p.Y)).ToList();
+            return MoldingRules.Scaled(molding).Select(p => new Vector2(x + ((towardPlusX ? 1 : -1) * p.X * k), ceilingY + (molding.Away * p.Y))).ToList();
         }
     }
 }

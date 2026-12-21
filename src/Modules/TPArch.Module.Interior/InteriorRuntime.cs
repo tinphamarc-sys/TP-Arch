@@ -29,6 +29,9 @@ namespace TPArch.Module.Interior
         /// <summary>Mini panel chỉ trần (spec interior/ceiling-molding.md).</summary>
         public static MoldingPanelHost? MoldingPanel { get; set; }
 
+        /// <summary>Mini panel len chân tường (spec interior/skirting.md) — cùng lớp với panel chỉ trần, chỗ = sàn.</summary>
+        public static MoldingPanelHost? SkirtingPanel { get; set; }
+
         /// <summary>Thay đổi chờ lệnh TPA_FURNITURE_QUICKEDIT.</summary>
         public static FurnitureQuickPatch? PendingFurniturePatch { get; set; }
 

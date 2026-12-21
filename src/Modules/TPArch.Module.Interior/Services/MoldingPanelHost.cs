@@ -36,7 +36,10 @@ namespace TPArch.Module.Interior.Services
     {
         private const string MoldingIcon = "M2.5,3 H17.5 M3,3 V17.5 M3,3 H11.5 V5 H9.5 C6.5,5.5 5,8 5,11 V12.5 H3";
 
+        private const string SkirtingIcon = "M3,2.5 V17 H17.5 M3,8.5 H5.5 L7,10 V17"; // = Tpa.Icon.Skirting
+
         private readonly ICommandSender _commands;
+        private readonly MoldingTool _tool;
         private readonly MoldingQuickViewModel _viewModel = new MoldingQuickViewModel();
         private QuickPanelWindow? _window;
         private Mode _mode;
@@ -44,9 +47,11 @@ namespace TPArch.Module.Interior.Services
         private List<MoldingProfile>? _library;
         private List<string>? _sets;
 
-        public MoldingPanelHost(ICommandSender commands)
+        public MoldingPanelHost(ICommandSender commands, MoldingTool tool)
         {
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
+            _tool = tool ?? throw new ArgumentNullException(nameof(tool));
+            _viewModel.Place = tool.Place;
             _viewModel.Changed += OnChanged;
             _viewModel.Library += OnLibrary;
             QuickPanelWindow.AnyShown += OnAnyShown;
@@ -87,17 +92,19 @@ namespace TPArch.Module.Interior.Services
         /// <summary>Các bộ thư viện (thư mục con).</summary>
         public IReadOnlyList<string> Sets => _sets ??= ReadSets();
 
-        public static List<string> RecentCodes() =>
-            MoldingDrawState.Recent.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+        /// <summary>Chỗ của panel (chỉ trần / len).</summary>
+        public MoldingTool Tool => _tool;
 
-        public static void Touch(string code) =>
-            MoldingDrawState.Recent = string.Join(";", MoldingLibraryRules.Touch(RecentCodes(), code));
+        private string Icon => _tool.IsFloor ? SkirtingIcon : MoldingIcon;
 
-        /// <summary>Gạt [Tự do | Phòng] lúc vẽ — nhớ trên máy.</summary>
-        public static bool DrawInRoom
+        private List<string> RecentCodes() => _tool.State.RecentCodes();
+
+        private void Touch(string code) => _tool.State.Touch(code);
+
+        private bool DrawInRoom
         {
-            get => ToolState.GetFlag("interior.molding.room", false);
-            set => ToolState.SetFlag("interior.molding.room", value);
+            get => _tool.State.DrawInRoom;
+            set => _tool.State.DrawInRoom = value;
         }
 
         /// <summary>Bảng lúc vẽ; <paramref name="changed"/> chạy mỗi khi đổi một ô. Dispose = ẩn.</summary>
@@ -145,6 +152,7 @@ namespace TPArch.Module.Interior.Services
             bool wasEditing = _mode == Mode.Edit && _window != null && _window.IsVisible && _handles.SequenceEqual(handles);
             InteriorRuntime.Panel?.Hide();
             InteriorRuntime.FurniturePanel?.Hide();
+            (_tool.IsFloor ? InteriorRuntime.MoldingPanel : InteriorRuntime.SkirtingPanel)?.Hide();
             _mode = Mode.Edit;
             Owner = doc;
             Handle = handle;
@@ -154,13 +162,13 @@ namespace TPArch.Module.Interior.Services
             if (handles.Count > 1)
             {
                 string codes = string.Join(", ", items.Select(i => i.Molding.Profile.Code).Distinct(StringComparer.OrdinalIgnoreCase).Take(3));
-                window.SetHeader("Chỉ trần · " + handles.Count + " chỉ", codes, MoldingIcon);
+                window.SetHeader(_tool.Title + " · " + handles.Count + (_tool.IsFloor ? " len" : " chỉ"), codes, Icon);
             }
             else
             {
                 (string title, string sub) = Header(molding);
                 string room = molding.InRoom && !string.IsNullOrWhiteSpace(molding.RoomName) ? " · " + molding.RoomName : string.Empty;
-                window.SetHeader(title, sub + room, MoldingIcon);
+                window.SetHeader(title, sub + room, Icon);
             }
 
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });
@@ -178,16 +186,16 @@ namespace TPArch.Module.Interior.Services
         public void SavedNew(MoldingProfile profile, MoldingPickRequest request)
         {
             profile.Set = string.Empty;
-            if (MoldingLibraryStore.Write(TpaFolder.MoldingsFolder, profile) is null)
+            if (MoldingLibraryStore.Write(_tool.Folder, profile) is null)
             {
-                Toasts.Warning("Không lưu được biên dạng", "molding");
+                Toasts.Warning("Không lưu được biên dạng", _tool.Group);
                 return;
             }
 
-            MoldingDrawState.Code = profile.Code;
+            _tool.State.Code = profile.Code;
             Touch(profile.Code);
             ReloadLibrary();
-            Toasts.Success($"Đã lưu {profile.Code} vào Của tôi · đặt tên ở ô Tên", "molding");
+            Toasts.Success($"Đã lưu {profile.Code} vào Của tôi · đặt tên ở ô Tên", _tool.Group);
             if (request.ReturnHandle != 0 && request.ReturnDoc != null)
             {
                 Owner = request.ReturnDoc;
@@ -195,11 +203,11 @@ namespace TPArch.Module.Interior.Services
                 _handles = new List<long> { request.ReturnHandle };
                 _mode = Mode.Edit;
                 Pending = new MoldingPatch { Profile = profile };
-                _commands.Send(InteriorCommandNames.MoldingEdit);
+                _commands.Send(_tool.EditCommand);
             }
             else
             {
-                _commands.Send(InteriorCommandNames.Molding); // vẽ tiếp bằng biên dạng mới
+                _commands.Send(_tool.DrawCommand); // vẽ tiếp bằng biên dạng mới
             }
         }
 
@@ -235,16 +243,16 @@ namespace TPArch.Module.Interior.Services
             _window = null;
         }
 
-        private static List<MoldingProfile> ReadLibrary()
+        private List<MoldingProfile> ReadLibrary()
         {
             try
             {
-                return MoldingLibraryStore.All(TpaFolder.MoldingsFolder);
+                return MoldingLibraryStore.All(_tool.Folder, _tool.Place);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                InteriorRuntime.Logger?.Error("Không đọc được thư viện chỉ trần — chỉ dùng mẫu của tool.", ex);
-                return MoldingLibraryRules.Merge(null);
+                InteriorRuntime.Logger?.Error($"Không đọc được thư viện {_tool.Noun} — chỉ dùng mẫu của tool.", ex);
+                return MoldingLibraryRules.Merge(null, _tool.Place);
             }
         }
 
@@ -324,7 +332,7 @@ namespace TPArch.Module.Interior.Services
             if (_mode == Mode.Edit)
             {
                 Pending = patch;
-                _commands.Send(InteriorCommandNames.MoldingEdit);
+                _commands.Send(_tool.EditCommand);
                 QuickPanelWindow.FocusDrawing();
             }
         }
@@ -337,20 +345,20 @@ namespace TPArch.Module.Interior.Services
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
             {
-                InteriorRuntime.Logger?.Error("Lỗi thư viện chỉ trần.", ex);
-                Toasts.Error("Không ghi được thư viện chỉ trần — " + ex.Message, "molding");
+                InteriorRuntime.Logger?.Error($"Lỗi thư viện {_tool.Noun}.", ex);
+                Toasts.Error($"Không ghi được thư viện {_tool.Noun} — " + ex.Message, _tool.Group);
             }
         }
 
         private void Process(MoldingLibraryRequest request)
         {
-            string folder = TpaFolder.MoldingsFolder;
+            string folder = _tool.Folder;
             switch (request.Action)
             {
                 case MoldingLibraryAction.Bind:
                     if (_mode == Mode.Edit)
                     {
-                        _commands.Send(InteriorCommandNames.MoldingBind);
+                        _commands.Send(_tool.BindCommand);
                     }
                     else
                     {
@@ -367,12 +375,12 @@ namespace TPArch.Module.Interior.Services
                         ReturnHandle = _mode == Mode.Edit ? Handle : 0,
                         ReturnDoc = _mode == Mode.Edit ? Owner : null,
                     };
-                    _commands.Send(InteriorCommandNames.MoldingPick);
+                    _commands.Send(_tool.PickCommand);
                     return;
 
                 case MoldingLibraryAction.Insert:
                     PendingInsert = request.Code;
-                    _commands.Send(InteriorCommandNames.MoldingInsert);
+                    _commands.Send(_tool.InsertCommand);
                     return;
 
                 case MoldingLibraryAction.OpenFolder:
@@ -381,7 +389,7 @@ namespace TPArch.Module.Interior.Services
                     return;
 
                 case MoldingLibraryAction.Favorite:
-                    MoldingDrawState.Favorites = MoldingLibraryRules.ToggleFavorite(MoldingDrawState.Favorites, request.Code);
+                    _tool.State.Favorites = MoldingLibraryRules.ToggleFavorite(_tool.State.Favorites, request.Code);
                     break;
 
                 case MoldingLibraryAction.NewSet:
@@ -390,7 +398,7 @@ namespace TPArch.Module.Interior.Services
                         ReloadLibrary();
                         Reload();
                         _viewModel.ShowSet(set);
-                        Toasts.Success($"Đã tạo bộ {set}", "molding");
+                        Toasts.Success($"Đã tạo bộ {set}", _tool.Group);
                     }
 
                     return;
@@ -399,12 +407,12 @@ namespace TPArch.Module.Interior.Services
                     if ((Find(request.Code) ?? request.Profile) is MoldingProfile source)
                     {
                         MoldingProfile copy = source.Clone();
-                        copy.Code = MoldingLibraryRules.NextCode(Library.Select(p => p.Code));
+                        copy.Code = MoldingLibraryRules.NextCode(Library.Select(p => p.Code), _tool.Place);
                         copy.Name = (string.IsNullOrWhiteSpace(source.Name) ? source.Code : source.Name) + " (bản sao)";
                         copy.Set = string.Empty;
                         MoldingLibraryStore.Write(folder, copy);
                         ReloadLibrary();
-                        Toasts.Success($"Đã nhân bản {request.Code} → {copy.Code} trong Của tôi", "molding");
+                        Toasts.Success($"Đã nhân bản {request.Code} → {copy.Code} trong Của tôi", _tool.Group);
                         UseProfile(copy); // dùng ngay bản sao (sửa được)
                         return;
                     }
@@ -414,9 +422,9 @@ namespace TPArch.Module.Interior.Services
                 case MoldingLibraryAction.Delete:
                     if (MoldingLibraryStore.Delete(folder, request.Code))
                     {
-                        MoldingDrawState.Recent = string.Join(";", RecentCodes().Where(c => !string.Equals(c, request.Code, StringComparison.OrdinalIgnoreCase)));
-                        MoldingDrawState.Favorites = MoldingDrawState.Favorites.Where(c => !string.Equals(c, request.Code, StringComparison.OrdinalIgnoreCase)).ToList();
-                        Toasts.Success($"Đã xóa {request.Code} khỏi thư viện (chỉ đã vẽ giữ nguyên)", "molding");
+                        _tool.State.Recent = string.Join(";", RecentCodes().Where(c => !string.Equals(c, request.Code, StringComparison.OrdinalIgnoreCase)));
+                        _tool.State.Favorites = _tool.State.Favorites.Where(c => !string.Equals(c, request.Code, StringComparison.OrdinalIgnoreCase)).ToList();
+                        Toasts.Success($"Đã xóa {request.Code} khỏi thư viện ({_tool.Noun} đã vẽ giữ nguyên)", _tool.Group);
                     }
 
                     break;
@@ -424,7 +432,7 @@ namespace TPArch.Module.Interior.Services
                 case MoldingLibraryAction.SaveInfo:
                     if (request.Profile is MoldingProfile edited && MoldingLibraryStore.Write(folder, edited) != null)
                     {
-                        Toasts.Success($"Đã lưu {edited.Code}", "molding");
+                        Toasts.Success($"Đã lưu {edited.Code}", _tool.Group);
                     }
 
                     break;
@@ -454,14 +462,14 @@ namespace TPArch.Module.Interior.Services
         }
 
         private void LoadView(bool isEdit, CeilingMolding molding) =>
-            _viewModel.Load(isEdit, molding, Library, RecentCodes(), MoldingDrawState.Favorites, Sets);
+            _viewModel.Load(isEdit, molding, Library, RecentCodes(), _tool.State.Favorites, Sets);
 
         /// <summary>"Chỉ trần CT1 · Cổ điển" / "PU · 80×60 · Mẫu tool" (demo người dùng duyệt 21/12).</summary>
         private (string Title, string Sub) Header(CeilingMolding molding)
         {
             MoldingProfile? inLibrary = Find(molding.Profile.Code);
             string name = inLibrary?.Name ?? molding.Profile.Name;
-            string title = "Chỉ trần " + molding.Profile.Code + (string.IsNullOrWhiteSpace(name) ? string.Empty : " · " + name);
+            string title = _tool.Title + " " + molding.Profile.Code + (string.IsNullOrWhiteSpace(name) ? string.Empty : " · " + name);
             string material = inLibrary?.Material ?? molding.Profile.Material;
             var parts = new List<string>();
             if (!string.IsNullOrWhiteSpace(material))
@@ -478,7 +486,7 @@ namespace TPArch.Module.Interior.Services
         private void SetDrawHeader(QuickPanelWindow window, CeilingMolding molding, string hint)
         {
             (string title, string sub) = Header(molding);
-            window.SetHeader(title, sub, MoldingIcon);
+            window.SetHeader(title, sub, Icon);
             string flip = TPArch.Cad.AutoCAD.Shortcuts.ToolShortcuts.KeyName(TPArch.Core.Shortcuts.ToolActions.Flip); // phím theo bảng Phím tắt (21/12)
             hint ??= string.Empty;
             if (hint.Contains("góc gấp"))
@@ -499,11 +507,11 @@ namespace TPArch.Module.Interior.Services
             }
         }
 
-        private static List<string> ReadSets()
+        private List<string> ReadSets()
         {
             try
             {
-                return MoldingLibraryStore.Sets(TpaFolder.MoldingsFolder);
+                return MoldingLibraryStore.Sets(_tool.Folder);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

@@ -2,10 +2,12 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (21/12, lượt 5): LEN CHÂN TƯỜNG — SPEC + DEMO, CHỜ DUYỆT** (nhánh `claude/len-chan-tuong`, nền `claude/chi-tran-4` — PR #150 chưa gộp). Người dùng: "tận dụng lại công cụ vẽ chỉ
-trần để làm nút vẽ len chân tường, nằm trong mục Sàn trong tab công cụ vẽ, cho xem demo trước". Demo `docs/reference/len-chan-tuong/demo-len-chan-tuong.html` + 7 câu đã chốt (spec
-`interior/skirting.md`): nhóm Sàn mới; tự cắt ở cửa đi + gạt Liền; mặt bằng = MỘT polyline trùng mặt tường; thư viện riêng (L1…); THAY HẲN len cũ của triển khai phòng; Bảng len riêng;
-cos theo sàn như chỉ trần. CHƯA code — chờ người dùng duyệt demo.
+**Mới nhất (21/12, lượt 5 — PR #151): LEN CHÂN TƯỜNG — ĐÃ CODE** (nhánh `claude/len-chan-tuong`, nền `claude/chi-tran-4` — PR #150 chưa gộp, gộp #150 trước). Người dùng: "tận dụng lại
+công cụ vẽ chỉ trần để làm nút vẽ len chân tường, nằm trong mục Sàn trong tab công cụ vẽ" → demo + 7 câu (spec `interior/skirting.md`) → "bat dau code". Làm: len = `CeilingMolding`
+`Place = "floor"` (Core `MoldingPlaces`, `SkirtingProfiles` L1–L5, `MoldingCover` theo hướng `Away`, `SkirtingRules` cắt / nối ở cửa đi, `MoldingScheduleRules` lọc theo chỗ);
+module Interior `MoldingTool.Ceiling / Floor` + `MoldingDrawState.For(place)` (nhớ riêng `interior.skirting.*`), hai `MoldingPanelHost` cùng XAML (len: ô Dày, gạt Cắt cửa / Liền,
+chip Gỗ / Gạch / Nhựa / Nhôm, không Vát / Vuông, Gân / Viền); nút Len tường (nhóm Sàn mới) + Bảng len; triển khai phòng vẽ len từ đối tượng len (mặt cắt), bỏ len cũ (ô Cao len,
+nét len C1d, mắt "Nét len"). Test 2779, build 2021 + 2025. CHƯA thử trong AutoCAD: F 2020–2031. Lệch đã biết: hình tạm lúc vẽ chưa hiện chỗ hở cửa (cắt khi ghi).
 
 **(21/12, lượt 4 — PR #150): CHỈ TRẦN — ĐỦ NÉT + NHỚ CÁCH VẼ** (nhánh `claude/chi-tran-4`, nền main 99bc353 sau PR #149). Ảnh thử người dùng "fix thiếu nét": vẽ ở chỗ trống thì
 mặt bằng thiếu nét lưng chỉ (nét vát thò ra) và mặt cắt nhiều điểm thiếu nét đỉnh dán trần — gốc: tool cố ý bỏ hai nét đó vì "đã có nét tường / trần". Sửa: `MoldingRules.PlanLines(…, back: true)`

@@ -98,6 +98,7 @@ namespace TPArch.Core.Palette
             new CommandGroup("draw.doors", DrawTab, "Cửa", 20, tone: PaletteTones.Door),
             new CommandGroup("draw.structure", DrawTab, "Kết cấu", 30, tone: PaletteTones.Structure),
             new CommandGroup("draw.interior", DrawTab, "Nội thất", 40, tone: PaletteTones.Interior),
+            new CommandGroup("draw.floor", DrawTab, "Sàn", 45, tone: PaletteTones.Floor), // spec interior/skirting.md câu 1 (21/12): giữa Nội thất và Trần; hoàn thiện sàn sau này vào đây
             new CommandGroup("draw.ceiling", DrawTab, "Trần", 50, tone: PaletteTones.Ceiling),
             new CommandGroup("draw.normalize", DrawTab, "Chuẩn hóa", 60, tone: PaletteTones.Normalize),
             new CommandGroup("draw.edit", DrawTab, "Sửa", 100, collapsible: true, tone: PaletteTones.Edit, compact: true),
@@ -147,6 +148,7 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_ROOM_PLACE", "draw.interior", "Đặt phòng", "Room"),
             new CommandButton("TPA_FURNITURE_PLACE", "draw.interior", "Đặt đồ", "Furniture"),
 
+            new CommandButton("TPA_SKIRTING", "draw.floor", "Len tường", "Skirting"), // len chân tường (21/12) — dùng chung bộ vẽ chỉ trần, theo sàn
             new CommandButton("TPA_CEILING_STEP", "draw.ceiling", "Giật cấp", "CeilingStep"),
             new CommandButton("TPA_CEILING_CURTAIN", "draw.ceiling", "Khe rèm", "Curtain"),
             new CommandButton("TPA_CEILING_LED", "draw.ceiling", "Khe LED", "Led"),
@@ -184,6 +186,7 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_ROOM_SCHEDULE", "schedules.tables", "Bảng phòng", "Room", "Phòng"),
             new CommandButton("TPA_FURNITURE_SCHEDULE", "schedules.tables", "Bảng đồ nội thất", "Furniture", "Nội thất"),
             new CommandButton("TPA_CEILING_MOLDING_SCHEDULE", "schedules.tables", "Bảng chỉ trần", "Molding", "Chỉ trần"), // dài theo mặt tường × đơn giá (CT4, 21/12)
+            new CommandButton("TPA_SKIRTING_SCHEDULE", "schedules.tables", "Bảng len", "Skirting", "Len"), // spec skirting.md câu 6: dài theo mặt tường, trừ khúc cửa
             new CommandButton("TPA_WALL_SCHEDULE_UPDATE", "schedules.update", "Cập nhật bảng tường", "Wall", "Tường"),
             new CommandButton("TPA_COMPONENT_SCHEDULE_UPDATE", "schedules.update", "Cập nhật bảng cấu kiện", "Column", "Cấu kiện"),
         };
@@ -310,6 +313,10 @@ namespace TPArch.Core.Palette
             ["TPA_CEILING_MOLDING_PICK"] = Panel + " chỉ trần (⌖ lấy biên dạng)",
             ["TPA_CEILING_MOLDING_BIND"] = Panel + " chỉ trần (⌖ Nét trần)",
             ["TPA_CEILING_MOLDING_INSERT"] = Panel + " chỉ trần (chuột phải biên dạng → Chèn ra bản vẽ)",
+            ["TPA_SKIRTING_EDIT"] = Panel + " len tường",
+            ["TPA_SKIRTING_PICK"] = Panel + " len tường (⌖ lấy biên dạng)",
+            ["TPA_SKIRTING_BIND"] = Panel + " len tường (⌖ Nét sàn)",
+            ["TPA_SKIRTING_INSERT"] = Panel + " len tường (chuột phải biên dạng → Chèn ra bản vẽ)",
             ["TPA_GRID_AXIS_EDIT"] = Panel + " trục",
             ["TPA_ROOM_DEPLOY_LINTEL"] = Panel + " lanh tô (hình triển khai)",
             ["TPA_ROOM_DEPLOY_PART"] = Panel + " cấu kiện (hình triển khai)",

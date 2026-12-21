@@ -17,7 +17,7 @@ namespace TPArch.Core.Interior
         public const string Extension = ".json";
 
         /// <summary>Mẫu tool + mẫu của người dùng (<see cref="MoldingLibraryRules.Merge"/>).</summary>
-        public static List<MoldingProfile> All(string folder) => MoldingLibraryRules.Merge(ReadUser(folder));
+        public static List<MoldingProfile> All(string folder, string? place = null) => MoldingLibraryRules.Merge(ReadUser(folder), place);
 
         /// <summary>Mẫu của người dùng ở mọi bộ ("Của tôi" trước, rồi các bộ theo tên); <see cref="MoldingProfile.Set"/> = bộ chứa.</summary>
         public static List<MoldingProfile> ReadUser(string folder)

@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Nút mới **Len tường** (nhóm Sàn mới, tab Vẽ): vẽ len chân tường như chỉ trần — bấm điểm theo mặt tường, chọn nét có sẵn (N), quanh phòng (P) hoặc trên mặt cắt (C, nhiều điểm, đứng trên sàn). Mặt bằng là một nét trùng mặt tường, tự hở ở cửa đi (gạt Cắt cửa / Liền); thư viện len riêng L1–L5 (gỗ, gạch, nhựa, nhôm).
+- Nút mới **Bảng len** (tab Thống kê): dài theo tường trừ chỗ cửa đi. Triển khai phòng vẽ len từ len bạn đã vẽ (thay ô "Cao len" cũ).
 - Nút mới **Chỉ trần** (nhóm Trần): vẽ chỉ thạch cao / PU trên mặt bằng như PLINE theo mặt tường, chọn nét có sẵn (N), quanh cả phòng (P — không cắt ở cửa) hoặc đặt biên dạng trên mặt cắt (C). Mặt bằng có đủ gân, đầu chỉ vát 45° hoặc vuông.
 - Bảng nhỏ Chỉ trần: 5 biên dạng gần đây, Cao · Rộng (giữ tỷ lệ) · Cos một hàng, gạt Tự do / Phòng; khối **Thư viện** ngay trong bảng: tìm, chọn bộ (thư mục con), lọc ★ / vật liệu, bấm ô là dùng, ＋ Từ bản vẽ tự lưu vào "Của tôi", sửa tên / vật liệu, nhân bản, chèn ra bản vẽ, lấy lại hình.
 - Chỉ trần trên mặt cắt vẽ được nhiều điểm: bấm góc trần → các góc gấp của tường → điểm cuối; góc gấp hiện đúng hình phào, đầu chỉ cắt / thấy / cụt (phím C), F lật góc, U lùi. Chỉ che nét thấy cạnh tường phía sau — xóa / sửa chỉ thì nét tự trở lại.

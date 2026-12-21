@@ -473,7 +473,8 @@ namespace TPArch.Module.Project.Services
                 Dictionary<ObjectId, string> names = doc.ReadOnly(tr => layers.Where(id => !id.IsNull && !id.IsErased)
                     .ToDictionary(id => id, id => tr.GetObject(id, OpenMode.ForRead) is LayerTableRecord record ? record.Name : string.Empty));
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                HashSet<string> finish = LayerNames(settings, DeployLayers.Skirting, DeployLayers.Cornice);
+                // Len = đối tượng Len tường riêng trên layer len (spec interior/skirting.md câu 5) — không đọc vào phòng; chỉ nét phào.
+                HashSet<string> finish = LayerNames(settings, DeployLayers.Cornice);
                 var finishLayers = new HashSet<ObjectId>(names.Where(n => finish.Contains(n.Value)).Select(n => n.Key));
                 if (finishLayers.Count > 0 && !OnlyDeployCurves(doc, curves, finishLayers))
                 {

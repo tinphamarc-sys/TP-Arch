@@ -129,6 +129,83 @@ namespace TPArch.Core.Interior
     }
 
     /// <summary>
+    /// CHỖ của chỉ (người dùng chốt 21/12, spec <c>docs/specs/interior/skirting.md</c>): chỉ trần (góc trần – tường, biên dạng đi XUỐNG) hay len chân tường (góc sàn – tường, biên dạng đi
+    /// LÊN). Cùng dữ liệu / bộ ghi / panel / thư viện / bảng — chỉ khác hướng biên dạng, cos mặc định, mẫu tool, mã, chip vật liệu, thư mục thư viện.
+    /// </summary>
+    public static class MoldingPlaces
+    {
+        /// <summary>Chỉ trần (mặc định — dữ liệu cũ không có ô <c>place</c>).</summary>
+        public const string Ceiling = "";
+
+        /// <summary>Len chân tường.</summary>
+        public const string Floor = "floor";
+
+        public static bool IsFloor(string? place) => string.Equals(place, Floor, StringComparison.Ordinal);
+
+        public static string Normalize(string? place) => IsFloor(place) ? Floor : Ceiling;
+
+        /// <summary>Hướng Y bản vẽ đi RA KHỎI mặt tì (mặt cắt đứng thẳng): trần −1 (xuống), sàn +1 (lên).</summary>
+        public static int Away(string? place) => IsFloor(place) ? 1 : -1;
+
+        /// <summary>Cos mặc định: trần +2.700, len ±0.000 (mặt sàn hoàn thiện).</summary>
+        public static double DefaultElevation(string? place) => IsFloor(place) ? 0 : MoldingRules.DefaultElevation;
+
+        /// <summary>Tiền tố mã mẫu: CT1… / L1….</summary>
+        public static string CodePrefix(string? place) => IsFloor(place) ? "L" : "CT";
+
+        public static IReadOnlyList<MoldingProfile> BuiltIn(string? place) => IsFloor(place) ? SkirtingProfiles.BuiltIn : MoldingProfiles.BuiltIn;
+
+        public static bool IsBuiltIn(string? place, string? code) => BuiltIn(place).Any(p => string.Equals(p.Code, code, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Chip vật liệu trên thư viện.</summary>
+        public static IReadOnlyList<string> MaterialChips(string? place) => IsFloor(place) ? SkirtingChips : CeilingChips;
+
+        /// <summary>Tên gọi (chữ thường): "chỉ trần" / "len tường".</summary>
+        public static string Noun(string? place) => IsFloor(place) ? "len tường" : "chỉ trần";
+
+        /// <summary>Tiêu đề (hoa chữ đầu): "Chỉ trần" / "Len tường".</summary>
+        public static string Title(string? place) => IsFloor(place) ? "Len tường" : "Chỉ trần";
+
+        /// <summary>Góc tì: "góc trần – tường" / "góc sàn – tường".</summary>
+        public static string Corner(string? place) => IsFloor(place) ? "góc sàn – tường" : "góc trần – tường";
+
+        private static readonly string[] CeilingChips = { "PU", "Thạch cao", "Gỗ" };
+
+        private static readonly string[] SkirtingChips = { "Gỗ", "Gạch", "Nhựa", "Nhôm" };
+    }
+
+    /// <summary>Biên dạng len mẫu của tool (spec skirting.md câu 4): (0, 0) = góc sàn – tường, X = dày ra khỏi tường, Y = cao LÊN khỏi sàn.</summary>
+    public static class SkirtingProfiles
+    {
+        public static IReadOnlyList<MoldingProfile> BuiltIn { get; } = new[]
+        {
+            Make("L1", "Gỗ phẳng", "Gỗ", new[] { (0.0, 0.0), (12, 0), (12, 94), (9, 100), (0, 100) }),
+            Make("L2", "Cổ điển", "Gỗ", new[] { (0.0, 0.0), (18, 0), (18, 84) }.Concat(Arc(9, 84, 9, 14, 0, Math.PI / 2, 10).Skip(1))
+                .Concat(new[] { (9.0, 104.0), (5, 108), (5, 120), (0, 120) })),
+            Make("L3", "Gạch cắt", "Gạch", new[] { (0.0, 0.0), (10, 0), (10, 100), (0, 100) }),
+            Make("L4", "Nhựa vát", "Nhựa", new[] { (0.0, 0.0), (15, 0), (15, 55), (5, 80), (0, 80) }),
+            Make("L5", "Nhôm âm", "Nhôm", new[] { (0.0, 0.0), (10, 0), (10, 3), (3, 3), (3, 57), (10, 57), (10, 60), (0, 60) }),
+        };
+
+        private static MoldingProfile Make(string code, string name, string material, IEnumerable<(double X, double Y)> points) => new MoldingProfile
+        {
+            Code = code,
+            Name = name,
+            Material = material,
+            Points = points.Select(p => new MoldingPoint(Math.Round(p.X, 2), Math.Round(p.Y, 2))).ToList(),
+        };
+
+        private static IEnumerable<(double, double)> Arc(double cx, double cy, double rx, double ry, double a0, double a1, int n)
+        {
+            for (int i = 0; i <= n; i++)
+            {
+                double a = a0 + ((a1 - a0) * i / n);
+                yield return (cx + (rx * Math.Cos(a)), cy + (ry * Math.Sin(a)));
+            }
+        }
+    }
+
+    /// <summary>
     /// CHỈ TRẦN trên bản vẽ (spec <c>docs/specs/interior/ceiling-molding.md</c>): polyline THƯỜNG mang dữ liệu này (<see cref="MoldingStorage"/>). Mặt bằng: polyline = MÉP chỉ (mép xa
     /// tường), nét gân / đầu chỉ do tool vẽ theo (<see cref="MoldingRules.PlanLines"/>); mặt cắt: polyline kín = biên dạng. Hình = chính polyline: MOVE / grip / COPY tự do (AGENTS mục 29).
     /// </summary>
@@ -198,6 +275,20 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "run", Order = 15, EmitDefaultValue = false)]
         public MoldingRun? Run { get; set; }
 
+        /// <summary>Chỗ: <see cref="MoldingPlaces.Ceiling"/> (rỗng — chỉ trần, dữ liệu cũ) hoặc <see cref="MoldingPlaces.Floor"/> (len chân tường, spec skirting.md).</summary>
+        [DataMember(Name = "place", Order = 16, EmitDefaultValue = false)]
+        public string Place { get; set; } = null!;
+
+        /// <summary>Len mặt bằng: gạt [Cắt cửa | Liền] = Liền (không dừng ở cửa đi).</summary>
+        [DataMember(Name = "continuous", Order = 17, EmitDefaultValue = false)]
+        public bool Continuous { get; set; }
+
+        /// <summary>Len chân tường (không phải chỉ trần).</summary>
+        public bool IsFloor => MoldingPlaces.IsFloor(Place);
+
+        /// <summary>Hướng Y bản vẽ ra khỏi mặt tì trên mặt cắt (<see cref="MoldingPlaces.Away"/>).</summary>
+        public int Away => MoldingPlaces.Away(Place);
+
         /// <summary>Trên mặt bằng (không phải mặt cắt một biên dạng / chỉ nhiều điểm trên mặt cắt).</summary>
         public bool IsPlan => !string.Equals(Kind, MoldingKinds.Section, StringComparison.Ordinal) && !IsRun;
 
@@ -206,7 +297,7 @@ namespace TPArch.Core.Interior
 
         public bool InRoom => !string.IsNullOrEmpty(RoomId);
 
-        public static CeilingMolding Create(MoldingProfile profile, string kind)
+        public static CeilingMolding Create(MoldingProfile profile, string kind, string? place = null)
         {
             if (profile is null)
             {
@@ -217,9 +308,11 @@ namespace TPArch.Core.Interior
             {
                 Id = Guid.NewGuid().ToString("N"),
                 Kind = kind ?? MoldingKinds.Plan,
+                Place = MoldingPlaces.Normalize(place),
                 Profile = profile.Clone(),
                 Width = profile.Width,
                 Height = profile.Height,
+                Elevation = MoldingPlaces.DefaultElevation(place),
                 SupplierCode = profile.SupplierCode,
                 UnitPrice = profile.UnitPrice,
             };
@@ -240,6 +333,7 @@ namespace TPArch.Core.Interior
         {
             Id = string.Empty;
             Kind = MoldingKinds.Plan;
+            Place = MoldingPlaces.Ceiling;
             Profile = new MoldingProfile();
             Elevation = MoldingRules.DefaultElevation;
             RoomId = string.Empty;
@@ -270,7 +364,9 @@ namespace TPArch.Core.Interior
             Make("CT4", "Vát", "Thạch cao", new[] { (0.0, 0.0), (50, 0), (50, 6), (6, 50), (0, 50) }),
         };
 
-        public static bool IsBuiltIn(string? code) => BuiltIn.Any(p => string.Equals(p.Code, code, StringComparison.OrdinalIgnoreCase));
+        /// <summary>Mã của mẫu tool (chỉ trần CT1… HOẶC len L1… — mã mẫu tool giữ riêng ở cả hai thư viện: không ghi / xóa / đổi tên).</summary>
+        public static bool IsBuiltIn(string? code) =>
+            BuiltIn.Concat(SkirtingProfiles.BuiltIn).Any(p => string.Equals(p.Code, code, StringComparison.OrdinalIgnoreCase));
 
         private static MoldingProfile Make(string code, string name, string material, IEnumerable<(double X, double Y)> points) => new MoldingProfile
         {
@@ -595,9 +691,9 @@ namespace TPArch.Core.Interior
             return result;
         }
 
-        /// <summary>Biên dạng mặt cắt (toạ độ bản vẽ, mặt cắt đứng thẳng): góc trần – tường tại <paramref name="corner"/>, chỉ chạy sang phải (lật = sang trái), xuống dưới.</summary>
-        public static List<Vector2> SectionOutline(IReadOnlyList<Vector2> scaled, Vector2 corner, bool flip) =>
-            scaled.Select(p => new Vector2(corner.X + (flip ? -p.X : p.X), corner.Y - p.Y)).ToList();
+        /// <summary>Biên dạng mặt cắt (toạ độ bản vẽ, mặt cắt đứng thẳng): góc trần (sàn) – tường tại <paramref name="corner"/>, chỉ chạy sang phải (lật = sang trái), đi theo <paramref name="away"/> (−1 xuống — chỉ trần, +1 lên — len).</summary>
+        public static List<Vector2> SectionOutline(IReadOnlyList<Vector2> scaled, Vector2 corner, bool flip, int away = -1) =>
+            scaled.Select(p => new Vector2(corner.X + (flip ? -p.X : p.X), corner.Y + ((away > 0 ? 1 : -1) * p.Y))).ToList();
 
         /// <summary>
         /// Hệ toạ độ của biên dạng mặt cắt ĐANG có trên bản vẽ (người dùng có thể đã dời / xoay / soi gương / SCALE): từ 3 đỉnh (đầu, thứ hai, cuối) của <paramref name="world"/> ứng với
@@ -888,10 +984,10 @@ namespace TPArch.Core.Interior
             return sb.ToString().Normalize(System.Text.NormalizationForm.FormC);
         }
 
-        /// <summary>Mẫu tool trước (CT1…), rồi mẫu của người dùng theo mã; mã người dùng trùng mẫu tool → bỏ.</summary>
-        public static List<MoldingProfile> Merge(IEnumerable<MoldingProfile>? user)
+        /// <summary>Mẫu tool trước (CT1… / L1… theo <paramref name="place"/>), rồi mẫu của người dùng theo mã; mã người dùng trùng mẫu tool → bỏ.</summary>
+        public static List<MoldingProfile> Merge(IEnumerable<MoldingProfile>? user, string? place = null)
         {
-            var result = MoldingProfiles.BuiltIn.Select(p =>
+            var result = MoldingPlaces.BuiltIn(place).Select(p =>
             {
                 MoldingProfile copy = p.Clone();
                 copy.Set = ToolSet;
@@ -908,8 +1004,8 @@ namespace TPArch.Core.Interior
             return result;
         }
 
-        /// <summary>Mã mới chưa dùng: CT + (số lớn nhất + 1).</summary>
-        public static string NextCode(IEnumerable<string>? codes)
+        /// <summary>Mã mới chưa dùng: CT (len: L) + (số lớn nhất + 1).</summary>
+        public static string NextCode(IEnumerable<string>? codes, string? place = null)
         {
             int max = 0;
             foreach (string code in codes ?? Enumerable.Empty<string>())
@@ -917,7 +1013,7 @@ namespace TPArch.Core.Interior
                 max = Math.Max(max, CodeNumber(code));
             }
 
-            return "CT" + (max + 1).ToString(CultureInfo.InvariantCulture);
+            return MoldingPlaces.CodePrefix(place) + (max + 1).ToString(CultureInfo.InvariantCulture);
         }
 
         /// <summary>Hàng ô trên mini panel: mẫu dùng gần nhất trước (tối đa <paramref name="count"/>), đủ chỗ thì thêm theo thứ tự thư viện.</summary>

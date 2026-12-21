@@ -29,6 +29,7 @@ namespace TPArch.Core.Persistence
         public const string Hatch = "Hatch";
         public const string Dim = "Dim";
         public const string Moldings = "Chỉ trần";
+        public const string Skirtings = "Len chân tường";
 
         public const string Grids = "Lưới trục";
         public const string Levels = "Cao độ";
@@ -40,7 +41,7 @@ namespace TPArch.Core.Persistence
         public static IReadOnlyList<string[]> Folders { get; } = new[]
         {
             new[] { Library }, new[] { Library, Doors }, new[] { Library, Symbols }, new[] { Library, Furniture }, new[] { Library, Hatch },
-            new[] { Library, Dim }, new[] { Library, Moldings },
+            new[] { Library, Dim }, new[] { Library, Moldings }, new[] { Library, Skirtings },
             new[] { Standards },
             new[] { Templates }, new[] { Templates, Grids }, new[] { Templates, Levels }, new[] { Templates, Projects }, new[] { Templates, Projects, Backups },
             new[] { Templates, Deploy },

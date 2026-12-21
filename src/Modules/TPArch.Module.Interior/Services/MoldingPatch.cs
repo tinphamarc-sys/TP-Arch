@@ -1,9 +1,14 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using TPArch.Core.Interior;
+using TPArch.Core.Persistence;
+using TPArch.Core.Settings;
 using TPArch.UI.State;
 
 namespace TPArch.Module.Interior.Services
 {
-    /// <summary>Một thay đổi từ mini panel chỉ trần (ô null = giữ).</summary>
+    /// <summary>Một thay đổi từ mini panel chỉ trần / len (ô null = giữ).</summary>
     public sealed class MoldingPatch
     {
         public MoldingProfile? Profile { get; set; }
@@ -19,6 +24,9 @@ namespace TPArch.Module.Interior.Services
         public bool? OutlineOnly { get; set; }
 
         public bool? FreeRatio { get; set; }
+
+        /// <summary>Len: gạt [Cắt cửa | Liền] (true = Liền). Trên len đang chọn: Cắt cửa → cắt lại ở cửa đi, Liền → nối các khúc qua cửa (lệnh sửa).</summary>
+        public bool? Continuous { get; set; }
 
         public string? SupplierCode { get; set; }
 
@@ -75,6 +83,11 @@ namespace TPArch.Module.Interior.Services
                 molding.OutlineOnly = outline;
             }
 
+            if (Continuous is bool continuous)
+            {
+                molding.Continuous = continuous;
+            }
+
             if (SupplierCode != null)
             {
                 molding.SupplierCode = SupplierCode.Trim();
@@ -107,119 +120,161 @@ namespace TPArch.Module.Interior.Services
         }
     }
 
-    /// <summary>Thiết lập vẽ chỉ trần nhớ trên máy (AGENTS mục 22): biên dạng, cỡ, cos, đầu chỉ, nét mặt bằng, phía tường.</summary>
-    internal static class MoldingDrawState
+    /// <summary>
+    /// Thiết lập vẽ nhớ trên máy (AGENTS mục 22) — MỘT bộ cho mỗi chỗ: chỉ trần (<c>interior.molding.*</c>) và len chân tường (<c>interior.skirting.*</c>, spec skirting.md):
+    /// biên dạng, cỡ, cos, đầu chỉ, nét mặt bằng, phía tường, cách vẽ lần trước, [Tự do | Phòng], [Cắt cửa | Liền].
+    /// </summary>
+    internal sealed class MoldingDrawState
     {
-        private const string Prefix = "interior.molding.";
-
-        public static string Code
-        {
-            get => ToolState.GetString(Prefix + "code", "CT1");
-            set => ToolState.SetString(Prefix + "code", value);
-        }
-
-        public static string Recent
-        {
-            get => ToolState.GetString(Prefix + "recent", string.Empty);
-            set => ToolState.SetString(Prefix + "recent", value);
-        }
-
-        public static bool WallLeft
-        {
-            get => ToolState.GetFlag(Prefix + "wallLeft", true);
-            set => ToolState.SetFlag(Prefix + "wallLeft", value);
-        }
-
-        /// <summary>Bộ thư viện đang xem (khối Thư viện của mini panel); "Của tôi" lưu là "~".</summary>
-        public static string LibrarySet
-        {
-            get
-            {
-                string value = ToolState.GetString(Prefix + "librarySet", MoldingLibraryRules.AllSets);
-                return value == "~" ? string.Empty : value;
-            }
-
-            set => ToolState.SetString(Prefix + "librarySet", string.IsNullOrEmpty(value) ? "~" : value);
-        }
-
-        /// <summary>Mã biên dạng ★ hay dùng (mẫu tool cũng đánh dấu được).</summary>
-        public static System.Collections.Generic.List<string> Favorites
-        {
-            get => new System.Collections.Generic.List<string>(ToolState.GetString(Prefix + "favorites", string.Empty)
-                .Split(new[] { ';' }, System.StringSplitOptions.RemoveEmptyEntries));
-            set => ToolState.SetString(Prefix + "favorites", string.Join(";", value ?? new System.Collections.Generic.List<string>()));
-        }
-
         public const string ModePlan = "plan";
         public const string ModeLines = "lines";
         public const string ModeRoom = "room";
         public const string ModeSection = "section";
 
+        public static readonly MoldingDrawState Ceiling = new MoldingDrawState("interior.molding.", MoldingPlaces.Ceiling);
+
+        public static readonly MoldingDrawState Floor = new MoldingDrawState("interior.skirting.", MoldingPlaces.Floor);
+
+        private readonly string _prefix;
+
+        private MoldingDrawState(string prefix, string place)
+        {
+            _prefix = prefix;
+            Place = place;
+        }
+
+        public static MoldingDrawState For(string? place) => MoldingPlaces.IsFloor(place) ? Floor : Ceiling;
+
+        /// <summary><see cref="MoldingPlaces"/>.</summary>
+        public string Place { get; }
+
+        public bool IsFloor => MoldingPlaces.IsFloor(Place);
+
+        public string Code
+        {
+            get => ToolState.GetString(_prefix + "code", MoldingPlaces.BuiltIn(Place)[0].Code);
+            set => ToolState.SetString(_prefix + "code", value);
+        }
+
+        public string Recent
+        {
+            get => ToolState.GetString(_prefix + "recent", string.Empty);
+            set => ToolState.SetString(_prefix + "recent", value);
+        }
+
+        public bool WallLeft
+        {
+            get => ToolState.GetFlag(_prefix + "wallLeft", true);
+            set => ToolState.SetFlag(_prefix + "wallLeft", value);
+        }
+
+        /// <summary>Bộ thư viện đang xem (khối Thư viện của mini panel); "Của tôi" lưu là "~".</summary>
+        public string LibrarySet
+        {
+            get
+            {
+                string value = ToolState.GetString(_prefix + "librarySet", MoldingLibraryRules.AllSets);
+                return value == "~" ? string.Empty : value;
+            }
+
+            set => ToolState.SetString(_prefix + "librarySet", string.IsNullOrEmpty(value) ? "~" : value);
+        }
+
+        /// <summary>Mã biên dạng ★ hay dùng (mẫu tool cũng đánh dấu được).</summary>
+        public List<string> Favorites
+        {
+            get => new List<string>(ToolState.GetString(_prefix + "favorites", string.Empty).Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries));
+            set => ToolState.SetString(_prefix + "favorites", string.Join(";", value ?? new List<string>()));
+        }
+
         /// <summary>
         /// Cách vẽ lần trước (bấm điểm mặt bằng / N Từ nét / P Phòng / C Mặt cắt) — gọi lại lệnh vào thẳng cách đó (người dùng 21/12: "đang vẽ chỉ mặt cắt thì khi bấm lệnh lại vẫn
         /// nhớ là đang vẽ ở chế độ mặt cắt"; AGENTS mục 22).
         /// </summary>
-        public static string Mode
+        public string Mode
         {
             get
             {
-                string value = ToolState.GetString(Prefix + "mode", ModePlan);
+                string value = ToolState.GetString(_prefix + "mode", ModePlan);
                 return value == ModeLines || value == ModeRoom || value == ModeSection ? value : ModePlan;
             }
 
-            set => ToolState.SetString(Prefix + "mode", value);
+            set => ToolState.SetString(_prefix + "mode", value);
         }
 
         /// <summary>Đầu cuối của chỉ nhiều điểm trên mặt cắt (phím C: cắt / thấy / cụt) lần trước.</summary>
-        public static int RunEnd
+        public int RunEnd
         {
-            get => MoldingEnds.Normalize((int)ToolState.GetNumber(Prefix + "runEnd", MoldingEnds.Cut));
-            set => ToolState.SetNumber(Prefix + "runEnd", MoldingEnds.Normalize(value));
+            get => MoldingEnds.Normalize((int)ToolState.GetNumber(_prefix + "runEnd", MoldingEnds.Cut));
+            set => ToolState.SetNumber(_prefix + "runEnd", MoldingEnds.Normalize(value));
         }
 
-        public static bool SectionFlip
+        public bool SectionFlip
         {
-            get => ToolState.GetFlag(Prefix + "sectionFlip", false);
-            set => ToolState.SetFlag(Prefix + "sectionFlip", value);
+            get => ToolState.GetFlag(_prefix + "sectionFlip", false);
+            set => ToolState.SetFlag(_prefix + "sectionFlip", value);
         }
+
+        /// <summary>Gạt [Tự do | Phòng] lúc vẽ.</summary>
+        public bool DrawInRoom
+        {
+            get => ToolState.GetFlag(_prefix + "room", false);
+            set => ToolState.SetFlag(_prefix + "room", value);
+        }
+
+        /// <summary>Len: gạt [Cắt cửa | Liền] (mặc định Cắt cửa — spec skirting.md câu 2).</summary>
+        public bool Continuous
+        {
+            get => ToolState.GetFlag(_prefix + "continuous", false);
+            set => ToolState.SetFlag(_prefix + "continuous", value);
+        }
+
+        public List<string> RecentCodes() => Recent.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+
+        public void Touch(string code) => Recent = string.Join(";", MoldingLibraryRules.Touch(RecentCodes(), code));
 
         /// <summary>Chỉ mẫu cho lần vẽ tới (biên dạng theo thư viện, số lần trước).</summary>
-        public static CeilingMolding Template(System.Collections.Generic.IReadOnlyList<MoldingProfile> library)
+        public CeilingMolding Template(IReadOnlyList<MoldingProfile> library)
         {
-            MoldingProfile profile = Find(library, Code) ?? MoldingProfiles.BuiltIn[0];
-            CeilingMolding molding = CeilingMolding.Create(profile, MoldingKinds.Plan);
-            molding.Width = ToolState.GetNumber(Prefix + "width", profile.Width);
-            molding.Height = ToolState.GetNumber(Prefix + "height", profile.Height);
+            MoldingProfile profile = Find(library, Code) ?? MoldingPlaces.BuiltIn(Place)[0];
+            CeilingMolding molding = CeilingMolding.Create(profile, MoldingKinds.Plan, Place);
+            molding.Width = ToolState.GetNumber(_prefix + "width", profile.Width);
+            molding.Height = ToolState.GetNumber(_prefix + "height", profile.Height);
             if (molding.Width < MoldingRules.MinSize || molding.Height < MoldingRules.MinSize)
             {
                 molding.Width = profile.Width;
                 molding.Height = profile.Height;
             }
 
-            molding.Elevation = ToolState.GetNumber(Prefix + "cos", MoldingRules.DefaultElevation);
-            molding.SquareEnds = ToolState.GetFlag(Prefix + "square", false);
-            molding.OutlineOnly = ToolState.GetFlag(Prefix + "outline", false);
-            molding.FreeRatio = ToolState.GetFlag(Prefix + "freeRatio", false);
+            molding.Elevation = ToolState.GetNumber(_prefix + "cos", MoldingPlaces.DefaultElevation(Place));
+            molding.SquareEnds = !IsFloor && ToolState.GetFlag(_prefix + "square", false);
+            molding.OutlineOnly = !IsFloor && ToolState.GetFlag(_prefix + "outline", false);
+            molding.FreeRatio = ToolState.GetFlag(_prefix + "freeRatio", false);
+            molding.Continuous = IsFloor && Continuous;
             molding.WallLeft = WallLeft;
             return molding;
         }
 
-        public static void Save(CeilingMolding molding)
+        public void Save(CeilingMolding molding)
         {
             Code = molding.Profile.Code;
-            ToolState.SetNumber(Prefix + "width", molding.Width);
-            ToolState.SetNumber(Prefix + "height", molding.Height);
-            ToolState.SetNumber(Prefix + "cos", molding.Elevation);
-            ToolState.SetFlag(Prefix + "square", molding.SquareEnds);
-            ToolState.SetFlag(Prefix + "outline", molding.OutlineOnly);
-            ToolState.SetFlag(Prefix + "freeRatio", molding.FreeRatio);
+            ToolState.SetNumber(_prefix + "width", molding.Width);
+            ToolState.SetNumber(_prefix + "height", molding.Height);
+            ToolState.SetNumber(_prefix + "cos", molding.Elevation);
+            ToolState.SetFlag(_prefix + "square", molding.SquareEnds);
+            ToolState.SetFlag(_prefix + "outline", molding.OutlineOnly);
+            ToolState.SetFlag(_prefix + "freeRatio", molding.FreeRatio);
+            if (IsFloor)
+            {
+                Continuous = molding.Continuous;
+            }
         }
 
-        public static MoldingProfile? Find(System.Collections.Generic.IReadOnlyList<MoldingProfile> library, string code)
+        public static MoldingProfile? Find(IReadOnlyList<MoldingProfile> library, string code)
         {
             foreach (MoldingProfile p in library)
             {
-                if (string.Equals(p.Code, code, System.StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(p.Code, code, StringComparison.OrdinalIgnoreCase))
                 {
                     return p;
                 }
@@ -227,5 +282,72 @@ namespace TPArch.Module.Interior.Services
 
             return null;
         }
+    }
+
+    /// <summary>
+    /// Chỗ của bộ vẽ chỉ (spec skirting.md, 21/12 — "tận dụng lại công cụ vẽ chỉ trần"): CHỈ TRẦN hoặc LEN CHÂN TƯỜNG dùng chung lệnh / jig / bộ ghi / panel / thư viện / bảng; khác nhau
+    /// ở đây — tên lệnh, thiết lập nhớ, panel, thư mục thư viện, layer, chữ hiện cho người dùng.
+    /// </summary>
+    internal sealed class MoldingTool
+    {
+        public static readonly MoldingTool Ceiling = new MoldingTool(MoldingPlaces.Ceiling, InteriorCommandNames.Molding, InteriorCommandNames.MoldingEdit, InteriorCommandNames.MoldingPick,
+            InteriorCommandNames.MoldingBind, InteriorCommandNames.MoldingInsert, "molding");
+
+        public static readonly MoldingTool Floor = new MoldingTool(MoldingPlaces.Floor, InteriorCommandNames.Skirting, InteriorCommandNames.SkirtingEdit, InteriorCommandNames.SkirtingPick,
+            InteriorCommandNames.SkirtingBind, InteriorCommandNames.SkirtingInsert, "skirting");
+
+        private MoldingTool(string place, string draw, string edit, string pick, string bind, string insert, string group)
+        {
+            Place = place;
+            DrawCommand = draw;
+            EditCommand = edit;
+            PickCommand = pick;
+            BindCommand = bind;
+            InsertCommand = insert;
+            Group = group;
+        }
+
+        public static MoldingTool For(string? place) => MoldingPlaces.IsFloor(place) ? Floor : Ceiling;
+
+        public static MoldingTool Of(CeilingMolding? molding) => For(molding?.Place);
+
+        public string Place { get; }
+
+        public bool IsFloor => MoldingPlaces.IsFloor(Place);
+
+        public string DrawCommand { get; }
+
+        public string EditCommand { get; }
+
+        public string PickCommand { get; }
+
+        public string BindCommand { get; }
+
+        public string InsertCommand { get; }
+
+        /// <summary>Nhóm thông báo (Toasts) + khóa chỗ đặt mini panel.</summary>
+        public string Group { get; }
+
+        public MoldingDrawState State => MoldingDrawState.For(Place);
+
+        /// <summary>Mini panel của chỗ này (mỗi chỗ một panel — chọn len hiện panel len).</summary>
+        public MoldingPanelHost? Panel => IsFloor ? InteriorRuntime.SkirtingPanel : InteriorRuntime.MoldingPanel;
+
+        /// <summary>Thư viện = mẫu tool + mẫu người dùng của chỗ này.</summary>
+        public IReadOnlyList<MoldingProfile> Library => Panel?.Library ?? MoldingLibraryRules.Merge(null, Place);
+
+        public string Folder => IsFloor ? TpaFolder.SkirtingsFolder : TpaFolder.MoldingsFolder;
+
+        /// <summary>Layer polyline mang dữ liệu (⚙ Tiêu chuẩn): len → "Len chân tường", chỉ trần → "Phào".</summary>
+        public string LayerId => IsFloor ? LayerIds.Skirting : LayerIds.Cornice;
+
+        /// <summary>"chỉ trần" / "len tường".</summary>
+        public string Noun => MoldingPlaces.Noun(Place);
+
+        /// <summary>"Chỉ trần" / "Len tường".</summary>
+        public string Title => MoldingPlaces.Title(Place);
+
+        /// <summary>"góc trần" / "góc sàn" (lời nhắc mặt cắt).</summary>
+        public string CornerWord => IsFloor ? "góc sàn" : "góc trần";
     }
 }

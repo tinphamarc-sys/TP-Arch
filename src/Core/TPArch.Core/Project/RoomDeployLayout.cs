@@ -2123,9 +2123,9 @@ namespace TPArch.Core.Project
         private static void AddFinishRunLines(RoomViewDrawing view, RoomDeployInput input, RoomAnalysis analysis, RoomDeploy deploy, Func<Vector2, Vector2> local)
         {
             Room room = input.Room;
-            bool skirting = deploy.PartShown(view.Key, SkirtingLinePart) && room.SkirtingHeight > 0;
-            bool cornice = deploy.PartShown(view.Key, CorniceLinePart) && room.CorniceHeight > 0 && !room.NoCeiling && input.Moldings.Count == 0; // có chỉ trần Phòng → chỉ thay phào (20/12)
-            if (!skirting && !cornice)
+            // Len: chỉ còn len vẽ bằng nút Len tường (spec skirting.md câu 5, người dùng chốt 21/12 — "thay hẳn cách cũ"), nét len cũ không vẽ nữa.
+            bool cornice = deploy.PartShown(view.Key, CorniceLinePart) && room.CorniceHeight > 0 && !room.NoCeiling && !HasCeilingMoldings(input); // có chỉ trần Phòng → chỉ thay phào (20/12)
+            if (!cornice)
             {
                 return;
             }
@@ -2145,16 +2145,11 @@ namespace TPArch.Core.Project
                 }
             }
 
-            if (skirting)
-            {
-                Add(room.SkirtingRuns, true, FinishRuns.SkirtingOffset, DeployLayers.Skirting);
-            }
-
-            if (cornice)
-            {
-                Add(room.CorniceRuns, false, FinishRuns.CorniceOffset, DeployLayers.Cornice);
-            }
+            Add(room.CorniceRuns, false, FinishRuns.CorniceOffset, DeployLayers.Cornice);
         }
+
+        /// <summary>Bộ có chỉ trần Phòng (không tính len — len ở chân tường, không thay phào).</summary>
+        private static bool HasCeilingMoldings(RoomDeployInput input) => input.Moldings.Any(m => !m.Molding.IsFloor);
 
         /// <summary>
         /// Chỉ trần Phòng trên mặt bằng triển khai (CT3, spec interior/ceiling-molding.md): mép + gân như chỉ trong mô hình, layer Phào — hiện cùng nét trần (mặt bằng trần luôn hiện,
@@ -3469,18 +3464,7 @@ namespace TPArch.Core.Project
                 return spans;
             }
 
-            if (room.SkirtingHeight > 0 && !deploy.PartHidden(view.Key, SkirtingPart))
-            {
-                foreach ((double x0, double x1) in FinishSpans(room.SkirtingRuns, cutDoors: true))
-                {
-                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(x0, room.SkirtingHeight), new Vector2(x1, room.SkirtingHeight)), DeployStroke.Thin, wallFinishPart)
-                    {
-                        Role = DeployLayers.Skirting,
-                    });
-                }
-            }
-
-            if (room.CorniceHeight > 0 && room.CorniceHeight < ceiling && !deploy.PartHidden(view.Key, CornicePart) && !room.NoCeiling && input.Moldings.Count == 0) // không trần → không phào; chỉ trần Phòng thay phào (20/12)
+            if (room.CorniceHeight > 0 && room.CorniceHeight < ceiling && !deploy.PartHidden(view.Key, CornicePart) && !room.NoCeiling && !HasCeilingMoldings(input)) // không trần → không phào; chỉ trần Phòng thay phào (20/12)
             {
                 double yc = ceiling - room.CorniceHeight;
                 foreach ((double x0, double x1) in FinishSpans(room.CorniceRuns, cutDoors: false))
@@ -3490,10 +3474,15 @@ namespace TPArch.Core.Project
             }
 
             // Chỉ trần Phòng (CT3, người dùng 20/12 — thay phào): biên dạng cắt ở chỗ đường cắt qua chỉ + nét thấy ngang mỗi bậc biên dạng trên mặt tường nhìn thấy, kể cả tường
-            // xiên / gấp khúc và mép trần giật cấp (mỗi chỉ theo cos riêng). Ẩn cùng mắt "Phào" của hình.
-            if (input.Moldings.Count > 0 && !deploy.PartHidden(view.Key, CornicePart))
+            // xiên / gấp khúc và mép trần giật cấp (mỗi chỉ theo cos riêng). Ẩn cùng mắt "Phào" của hình. Len (spec skirting.md, 21/12 — thay nét len cũ) cùng cách, theo SÀN, mắt "Len".
+            void AddMoldings(List<DeployMolding> items, string role)
             {
-                foreach ((double s0, double s1, CeilingMolding molding) in DeployMoldingRules.SeenSpans(input.Moldings, linePoint, u, n))
+                if (items.Count == 0)
+                {
+                    return;
+                }
+
+                foreach ((double s0, double s1, CeilingMolding molding) in DeployMoldingRules.SeenSpans(items, linePoint, u, n))
                 {
                     double a = Math.Max(xr0, Math.Min(X(s0), X(s1)));
                     double b = Math.Min(xr1, Math.Max(X(s0), X(s1)));
@@ -3502,18 +3491,20 @@ namespace TPArch.Core.Project
                         continue;
                     }
 
-                    double top = Y(molding.Elevation);
+                    double slab = Y(molding.Elevation);
+                    int away = molding.Away;
                     var moldingPart = new DeploySource(DeployMoldingRules.SourceKind, molding.Id);
                     foreach (double drop in DeployMoldingRules.SeenDrops(molding))
                     {
-                        view.Lines.Add(new DeployLine(new Segment2(new Vector2(a, top - drop), new Vector2(b, top - drop)), DeployStroke.Thin, moldingPart) { Role = DeployLayers.Cornice });
+                        double y = slab + (away * drop);
+                        view.Lines.Add(new DeployLine(new Segment2(new Vector2(a, y), new Vector2(b, y)), DeployStroke.Thin, moldingPart) { Role = role });
                     }
 
-                    // Chỉ che nét thấy cạnh tường phía sau (người dùng 21/12): nét đứng nằm trong dải chỉ dừng ở đáy chỉ.
-                    DeployMoldingRules.HideBehind(view.Lines, new MoldingCover(a, b, top - molding.Height, top));
+                    // Chỉ che nét thấy cạnh tường phía sau (người dùng 21/12): nét đứng nằm trong dải chỉ dừng ở mép chỉ (len: đỉnh len).
+                    DeployMoldingRules.HideBehind(view.Lines, new MoldingCover(a, b, slab + (away * molding.Height), slab));
                 }
 
-                foreach (MoldingCut cut in DeployMoldingRules.Cuts(input.Moldings, linePoint, u, n))
+                foreach (MoldingCut cut in DeployMoldingRules.Cuts(items, linePoint, u, n))
                 {
                     double x = X(cut.Station);
                     if (x < xMin - 1 || x > xMax + 1)
@@ -3523,8 +3514,18 @@ namespace TPArch.Core.Project
 
                     // X của hình lật (X = length − (s − lo)): chỉ về phía +u → về phía −X.
                     AddShape(view, DeployMoldingRules.CutOutline(cut.Molding, x, Y(cut.Molding.Elevation), !cut.TowardPlusU, cut.Stretch), true, DeployStroke.Cut,
-                        new DeploySource(DeployMoldingRules.SourceKind, cut.Molding.Id), DeployLayers.Cornice);
+                        new DeploySource(DeployMoldingRules.SourceKind, cut.Molding.Id), role);
                 }
+            }
+
+            if (!deploy.PartHidden(view.Key, CornicePart))
+            {
+                AddMoldings(input.Moldings.Where(m => !m.Molding.IsFloor).ToList(), DeployLayers.Cornice);
+            }
+
+            if (!deploy.PartHidden(view.Key, SkirtingPart))
+            {
+                AddMoldings(input.Moldings.Where(m => m.Molding.IsFloor).ToList(), DeployLayers.Skirting);
             }
 
             // 5b. Viền (24/11 — "Viền bao chưa đúng như quy chuẩn"): CÙNG viền mặt bằng phòng = nét đứt bao phòng của mặt bằng gốc (layer, kiểu nét, màu, độ dày, bo góc,

@@ -46,10 +46,20 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "scale", Order = 1)]
         public double Scale { get; set; }
 
+        /// <summary>Bảng của chỗ nào: rỗng = chỉ trần, <see cref="MoldingPlaces.Floor"/> = bảng len (spec skirting.md câu 6).</summary>
+        [DataMember(Name = "place", Order = 2, EmitDefaultValue = false)]
+        public string Place { get; set; } = null!;
+
+        public bool IsFloor => MoldingPlaces.IsFloor(Place);
+
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
-        private void SetDefaults() => Scale = 100;
+        private void SetDefaults()
+        {
+            Scale = 100;
+            Place = MoldingPlaces.Ceiling;
+        }
     }
 
     public static class MoldingScheduleStorage
@@ -71,7 +81,10 @@ namespace TPArch.Core.Interior
 
         public static readonly IReadOnlyList<double> Widths = new[] { 10.0, 14, 32, 22, 20, 30, 16, 24, 28 };
 
-        /// <summary>Dài một chỉ mặt bằng (mm) theo mặt tường suy từ mép.</summary>
+        /// <summary>Bảng len: cột cỡ là cao × dày.</summary>
+        public static readonly IReadOnlyList<string> FloorHeads = new[] { "STT", "MÃ", "TÊN", "MÃ NCC", "CAO×DÀY", "PHÒNG", "DÀI (m)", "ĐƠN GIÁ (đ/m)", "THÀNH TIỀN (đ)" };
+
+        /// <summary>Dài một chỉ mặt bằng (mm) theo mặt tường suy từ mép; len: polyline mang dữ liệu = mặt tường, đã dừng ở cửa đi.</summary>
         public static double PieceLength(CeilingMolding molding, IReadOnlyList<Vector2> edge, bool closed)
         {
             if (molding is null || edge is null || edge.Count < 2)
@@ -79,17 +92,17 @@ namespace TPArch.Core.Interior
                 return 0;
             }
 
-            List<Vector2> wall = MoldingRules.WallPath(edge, closed, molding.WallLeft, molding.Width, molding.SquareEnds);
+            List<Vector2> wall = molding.IsFloor ? edge.ToList() : MoldingRules.WallPath(edge, closed, molding.WallLeft, molding.Width, molding.SquareEnds);
             return MoldingRules.Length(wall, closed);
         }
 
-        /// <summary>Gộp dòng: chỉ mặt bằng cùng mã + cỡ + mã NCC + đơn giá; cột Phòng = các phòng (số / tên) có chỉ đó.</summary>
-        public static List<MoldingScheduleRow> Rows(IEnumerable<(CeilingMolding Molding, double Length, string Room)> items)
+        /// <summary>Gộp dòng (chỉ của <paramref name="place"/> — bảng chỉ trần không lẫn len): chỉ mặt bằng cùng mã + cỡ + mã NCC + đơn giá; cột Phòng = các phòng (số / tên) có chỉ đó.</summary>
+        public static List<MoldingScheduleRow> Rows(IEnumerable<(CeilingMolding Molding, double Length, string Room)> items, string? place = null)
         {
             var rows = new Dictionary<string, MoldingScheduleRow>(StringComparer.Ordinal);
             foreach ((CeilingMolding molding, double length, string room) in items ?? Enumerable.Empty<(CeilingMolding, double, string)>())
             {
-                if (molding is null || !molding.IsPlan || length <= 0)
+                if (molding is null || !molding.IsPlan || length <= 0 || molding.IsFloor != MoldingPlaces.IsFloor(place))
                 {
                     continue;
                 }
@@ -134,7 +147,8 @@ namespace TPArch.Core.Interior
             {
                 string.Empty, string.Empty, "TỔNG", string.Empty, string.Empty, string.Empty, Meters(rows.Sum(r => r.Length)), string.Empty, total > 0 ? Money(total) : string.Empty,
             };
-            return new TableSpec("THỐNG KÊ CHỈ TRẦN", Heads, Widths, body, schedule?.Scale ?? 100, new[] { 1, 2, 3, 5 }, totals);
+            bool floor = schedule?.IsFloor == true;
+            return new TableSpec(floor ? "THỐNG KÊ LEN CHÂN TƯỜNG" : "THỐNG KÊ CHỈ TRẦN", floor ? FloorHeads : Heads, Widths, body, schedule?.Scale ?? 100, new[] { 1, 2, 3, 5 }, totals);
         }
 
         /// <summary>Mét, 2 số lẻ (như bảng tường / cấu kiện).</summary>

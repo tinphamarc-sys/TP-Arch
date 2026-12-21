@@ -110,26 +110,35 @@ namespace TPArch.Core.Interior
         public Vector2 BottomB { get; set; }
     }
 
-    /// <summary>Vùng chỉ nhiều điểm che (nét thấy đứng nằm trong bị cắt ở đáy chỉ — "phào che nét thấy cạnh tường", người dùng 21/12).</summary>
+    /// <summary>
+    /// Vùng chỉ nhiều điểm che (nét thấy đứng nằm trong bị cắt ở mép chỉ — "phào che nét thấy cạnh tường", người dùng 21/12). Chỉ trần: mép = đáy chỉ, mặt tì = trần; len: mép = đỉnh
+    /// len, mặt tì = sàn (nét thấy từ trên xuống bị cắt ở đỉnh len).
+    /// </summary>
     public readonly struct MoldingCover
     {
-        public MoldingCover(double x0, double x1, double bottom, double top)
+        public MoldingCover(double x0, double x1, double edge, double slab)
         {
             X0 = Math.Min(x0, x1);
             X1 = Math.Max(x0, x1);
-            Bottom = bottom;
-            Top = top;
+            Edge = edge;
+            Slab = slab;
         }
 
         public double X0 { get; }
 
         public double X1 { get; }
 
-        /// <summary>Y đáy chỉ (trần − cao).</summary>
-        public double Bottom { get; }
+        /// <summary>Y mép xa mặt tì (chỉ trần: đáy chỉ = trần − cao; len: đỉnh len = sàn + cao).</summary>
+        public double Edge { get; }
 
-        /// <summary>Y mặt trần.</summary>
-        public double Top { get; }
+        /// <summary>Y mặt tì (trần / sàn).</summary>
+        public double Slab { get; }
+
+        /// <summary>Hướng Y từ mặt tì ra mép: −1 chỉ trần, +1 len.</summary>
+        public int Away => Edge > Slab ? 1 : -1;
+
+        /// <summary>Độ xa mặt tì của <paramref name="y"/> (dương = về phía mép chỉ).</summary>
+        public double Depth(double y) => (y - Slab) * Away;
     }
 
     /// <summary>Luật hình học chỉ nhiều điểm trên mặt cắt (Core, có test) — giống demo người dùng duyệt 21/12.</summary>
@@ -267,10 +276,11 @@ namespace TPArch.Core.Interior
 
             List<Vector2> scaled = MoldingRules.Scaled(molding);
             double y = run.OriginY, h = molding.Height;
+            int s = molding.Away; // chỉ trần đi xuống, len đi lên
             int dir = run.Direction;
             double xa = run.StartX, xb = run.EndX;
-            List<Vector2> Outline(double x, int toward) => scaled.Select(p => new Vector2(x + (toward * p.X), y - p.Y)).ToList();
-            List<Vector2> Silhouette(double x, int toward) => scaled.Skip(1).Select(p => new Vector2(x + (toward * p.X), y - p.Y)).ToList();
+            List<Vector2> Outline(double x, int toward) => scaled.Select(p => new Vector2(x + (toward * p.X), y + (s * p.Y))).ToList();
+            List<Vector2> Silhouette(double x, int toward) => scaled.Skip(1).Select(p => new Vector2(x + (toward * p.X), y + (s * p.Y))).ToList();
 
             void End(double x, int type, int toward)
             {
@@ -280,7 +290,7 @@ namespace TPArch.Core.Interior
                         shape.Seen.Add(Silhouette(x, toward));
                         break;
                     case MoldingEnds.Open:
-                        shape.Seen.Add(new List<Vector2> { new Vector2(x, y), new Vector2(x, y - h) });
+                        shape.Seen.Add(new List<Vector2> { new Vector2(x, y), new Vector2(x, y + (s * h)) });
                         break;
                     default:
                         shape.Cut.Add(Outline(x, toward));
@@ -322,12 +332,12 @@ namespace TPArch.Core.Interior
 
                 if (bottom)
                 {
-                    shape.BottomA = new Vector2(a, y - d);
-                    shape.BottomB = new Vector2(b, y - d);
+                    shape.BottomA = new Vector2(a, y + (s * d));
+                    shape.BottomB = new Vector2(b, y + (s * d));
                 }
                 else
                 {
-                    shape.Seen.Add(new List<Vector2> { new Vector2(a, y - d), new Vector2(b, y - d) });
+                    shape.Seen.Add(new List<Vector2> { new Vector2(a, y + (s * d)), new Vector2(b, y + (s * d)) });
                 }
             }
 
@@ -392,7 +402,7 @@ namespace TPArch.Core.Interior
                 return null;
             }
 
-            return new MoldingCover(run.StartX, run.EndX, run.OriginY - molding.Height, run.OriginY);
+            return new MoldingCover(run.StartX, run.EndX, run.OriginY + (molding.Away * molding.Height), run.OriginY);
         }
 
         /// <summary>
@@ -401,15 +411,15 @@ namespace TPArch.Core.Interior
         /// </summary>
         public static Vector2? TrimEnd(MoldingCover cover, Vector2 end, Vector2 other)
         {
-            if (end.X <= cover.X0 + CoverInset || end.X >= cover.X1 - CoverInset || end.Y <= cover.Bottom + Tolerance.Length || end.Y > cover.Top + CoverSlack
-                || other.Y >= cover.Bottom - Tolerance.Length)
+            double h = cover.Depth(cover.Edge), de = cover.Depth(end.Y), dother = cover.Depth(other.Y);
+            if (end.X <= cover.X0 + CoverInset || end.X >= cover.X1 - CoverInset || de >= h - Tolerance.Length || de < -CoverSlack || dother <= h + Tolerance.Length)
             {
                 return null;
             }
 
-            double t = (end.Y - cover.Bottom) / (end.Y - other.Y);
+            double t = (h - de) / (dother - de);
             Vector2 p = end + ((other - end) * t);
-            return p.X > cover.X0 + CoverInset && p.X < cover.X1 - CoverInset ? new Vector2(p.X, cover.Bottom) : (Vector2?)null;
+            return p.X > cover.X0 + CoverInset && p.X < cover.X1 - CoverInset ? new Vector2(p.X, cover.Edge) : (Vector2?)null;
         }
     }
 }

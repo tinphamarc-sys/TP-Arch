@@ -16,13 +16,14 @@ namespace TPArch.Core.Palette
         public const string Structure = "structure";
         public const string Interior = "interior";
         public const string Ceiling = "ceiling";
+        public const string Floor = "floor";
         public const string Normalize = "normalize";
         public const string Edit = "edit";
         public const string Notes = "notes";
         public const string Model3d = "model3d";
 
         /// <summary>Mọi mã màu nhóm.</summary>
-        public static readonly string[] All = { Accent, Wall, Door, Structure, Interior, Ceiling, Normalize, Edit, Notes, Model3d };
+        public static readonly string[] All = { Accent, Wall, Door, Structure, Interior, Floor, Ceiling, Normalize, Edit, Notes, Model3d };
 
         /// <summary>Mã chuẩn (chữ thường); mã lạ / rỗng → <see cref="Accent"/>.</summary>
         public static string NormalizeId(string? tone)

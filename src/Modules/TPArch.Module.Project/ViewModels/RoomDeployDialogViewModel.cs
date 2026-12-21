@@ -530,12 +530,6 @@ namespace TPArch.Module.Project.ViewModels
             set => SetRoom(() => _room.SlabThickness = Math.Max(0, value));
         }
 
-        public double SkirtingHeight
-        {
-            get => _room.SkirtingHeight;
-            set => SetRoom(() => _room.SkirtingHeight = Math.Max(0, value));
-        }
-
         public double CorniceHeight
         {
             get => _room.CorniceHeight;
@@ -1130,7 +1124,7 @@ namespace TPArch.Module.Project.ViewModels
         {
             foreach (string name in new[]
             {
-                nameof(Number), nameof(RoomName), nameof(CeilingHeight), nameof(FloorOffset), nameof(SlabThickness), nameof(SkirtingHeight), nameof(CorniceHeight),
+                nameof(Number), nameof(RoomName), nameof(CeilingHeight), nameof(FloorOffset), nameof(SlabThickness), nameof(CorniceHeight),
                 nameof(ShowDims), nameof(ShowLevels), nameof(ShowTitles), nameof(ShowOpeningCodes), nameof(Scale), nameof(Gap),
                 nameof(Paper), nameof(Orientation), nameof(AutoScale), nameof(HasPaper), nameof(ScaleEditable),
                 nameof(FrameStyle), nameof(HasFrame), nameof(IsRoundedFrame), nameof(FrameLinetype), nameof(FrameOffset), nameof(FrameRadius), nameof(FrameLayer),

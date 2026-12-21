@@ -1,7 +1,12 @@
 # Len chân tường — spec (demo + 7 câu, người dùng chốt 21/12)
 
-Trạng thái: **Spec đã chốt, chờ người dùng duyệt demo để code** · Lệnh dự kiến: `TPA_SKIRTING` (vẽ), `TPA_SKIRTING_EDIT` (mini panel), `TPA_SKIRTING_SCHEDULE` (bảng),
-`_PICK` / `_BIND` / `_INSERT` / `_SYNC_AUTO` như chỉ trần · Demo: `docs/reference/len-chan-tuong/demo-len-chan-tuong.html`.
+Trạng thái: **Đã code 21/12 (nhánh `claude/len-chan-tuong`) — chưa thử trong AutoCAD (F 2020–2031)** · Lệnh: `TPA_SKIRTING` (vẽ), `TPA_SKIRTING_EDIT` (mini panel),
+`TPA_SKIRTING_SCHEDULE` (bảng), `_PICK` / `_BIND` / `_INSERT` như chỉ trần; đồng bộ sau lệnh dùng chung `TPA_CEILING_MOLDING_SYNC_AUTO` · Demo: `docs/reference/len-chan-tuong/demo-len-chan-tuong.html`.
+
+Cách làm (dùng lại đường Chỉ trần): len = `CeilingMolding` có `Place = "floor"` (cùng dữ liệu, cùng polyline mang dữ liệu, cùng bộ đồng bộ); hướng biên dạng theo
+`MoldingPlaces.Away` (+1 = lên khỏi sàn); mặt bằng = nét mang dữ liệu nằm đúng trên đường vẽ (không gân); cắt cửa đi bằng Core `SkirtingRules` (`DoorGaps` / `Cut` / `Bridge`);
+module có `MoldingTool.Ceiling / Floor` + `MoldingDrawState.For(place)` (khóa nhớ `interior.skirting.*` riêng), hai mini panel cùng XAML. Len cũ của triển khai phòng (ô Cao len,
+nét len C1d, mắt "Nét len") đã bỏ; dữ liệu cũ (`Room.SkirtingHeight`, `SkirtingRuns`) giữ nguyên trong bản vẽ nhưng không còn vẽ.
 
 ## Lời người dùng (21/12)
 

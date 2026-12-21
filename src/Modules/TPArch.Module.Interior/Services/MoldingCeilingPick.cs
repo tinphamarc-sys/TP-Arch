@@ -31,6 +31,44 @@ namespace TPArch.Module.Interior.Services
         /// <summary>Cao mặt dưới trần chỗ bấm so với sàn hoàn thiện (mm); không tìm được nét sàn → null (dùng cao trần phòng).</summary>
         public double? Height { get; }
 
+        /// <summary>
+        /// ⌖ Nét sàn (len — spec skirting.md câu 7): nét SÀN mặt cắt triển khai dưới điểm bấm → mã phòng (cos len = mặt sàn hoàn thiện của phòng, không đo trên hình). Không phải → null.
+        /// </summary>
+        public static MoldingCeilingPick? FloorAt(Editor ed, Database db, Point3d ucsPoint)
+        {
+            if (!(Picked(ed, ucsPoint) is PromptNestedEntityResult hit))
+            {
+                return null;
+            }
+
+            using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
+            {
+                MoldingCeilingPick? result = null;
+                if (tr.GetObject(hit.ObjectId, OpenMode.ForRead) is Curve picked && DeployTags.Read(picked) is DeployTag tag
+                    && string.Equals(tag.SourceKind, DeployParts.Floor, StringComparison.Ordinal) && tag.SourceId.Length > 0)
+                {
+                    result = new MoldingCeilingPick(tag.SourceId, null);
+                }
+
+                tr.Commit();
+                return result;
+            }
+        }
+
+        private static PromptNestedEntityResult? Picked(Editor ed, Point3d ucsPoint)
+        {
+            try
+            {
+                var options = new PromptNestedEntityOptions(string.Empty) { NonInteractivePickPoint = ucsPoint, UseNonInteractivePickPoint = true };
+                PromptNestedEntityResult hit = ed.GetNestedEntity(options);
+                return hit.Status == PromptStatus.OK && !hit.ObjectId.IsNull ? hit : null;
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return null;
+            }
+        }
+
         /// <summary>Nét trần mặt cắt dưới <paramref name="ucsPoint"/> (điểm người dùng vừa bấm, toạ độ UCS); không phải → null.</summary>
         public static MoldingCeilingPick? At(Editor ed, Database db, Point3d ucsPoint)
         {
