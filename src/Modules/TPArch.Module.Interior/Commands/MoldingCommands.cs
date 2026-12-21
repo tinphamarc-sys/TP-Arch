@@ -92,7 +92,7 @@ namespace TPArch.Module.Interior.Commands
                     {
                         patch.ApplyTo(template);
                         MoldingDrawState.Save(template);
-                        host.RefreshDraw(template, sectionJig != null ? "mặt cắt · bấm góc trần" : "bấm theo mặt tường");
+                        host.RefreshDraw(template, runJig != null ? "mặt cắt · bấm góc gấp, điểm cuối" : sectionJig != null ? "mặt cắt · bấm góc trần" : "bấm theo mặt tường");
                     }
 
                     CursorNudge.Nudge(); // hình tạm vẽ lại ngay (AGENTS mục 16)
@@ -448,7 +448,7 @@ namespace TPArch.Module.Interior.Commands
                     return;
                 }
 
-                panel.ShowSave(profile, request);
+                panel.SavedNew(profile, request);
             }, updateSchedules: false);
         }
 
@@ -476,7 +476,7 @@ namespace TPArch.Module.Interior.Commands
                 Vector2 corner = at.Value.TransformBy(ed.CurrentUserCoordinateSystem).ToVector2();
                 Database db = doc.Database;
                 db.Run(tr => MoldingWriter.CreatePlain(tr, db, MoldingRules.SectionOutline(profile.Vectors(), corner, false)));
-                Toasts.Info($"Sửa hình {profile.Code} rồi chuột phải ô → Lấy lại hình", "molding");
+                Toasts.Info($"Sửa hình {profile.Code} rồi bấm Lấy lại hình (Thư viện)", "molding");
             }, updateSchedules: false);
         }
 

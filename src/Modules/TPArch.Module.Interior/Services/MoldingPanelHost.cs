@@ -42,6 +42,7 @@ namespace TPArch.Module.Interior.Services
         private Mode _mode;
         private Action<MoldingPatch>? _drawChanged;
         private List<MoldingProfile>? _library;
+        private List<string>? _sets;
 
         public MoldingPanelHost(ICommandSender commands)
         {
@@ -56,9 +57,6 @@ namespace TPArch.Module.Interior.Services
             None,
             Draw,
             Edit,
-
-            /// <summary>Chỉ hiện bảng nhập "Lưu biên dạng" sau lệnh ⌖.</summary>
-            Save,
         }
 
         public bool IsEditing => _mode == Mode.Edit;
@@ -83,11 +81,11 @@ namespace TPArch.Module.Interior.Services
         /// <summary>Mã biên dạng chờ lệnh Chèn ra bản vẽ.</summary>
         public string? PendingInsert { get; set; }
 
-        /// <summary>Lưu xong biên dạng mới từ ⌖: áp cho chỉ này (0 = vẽ tiếp bằng nó).</summary>
-        private MoldingPickRequest? _saveReturn;
-
         /// <summary>Thư viện = mẫu tool + mẫu người dùng (đọc lại khi thư viện đổi).</summary>
         public IReadOnlyList<MoldingProfile> Library => _library ??= ReadLibrary();
+
+        /// <summary>Các bộ thư viện (thư mục con).</summary>
+        public IReadOnlyList<string> Sets => _sets ??= ReadSets();
 
         public static List<string> RecentCodes() =>
             MoldingDrawState.Recent.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).ToList();
@@ -109,9 +107,8 @@ namespace TPArch.Module.Interior.Services
             _drawChanged = changed;
             QuickPanelWindow window = Window();
             window.PositionKey = "interior.molding";
-            window.SetHeader("Chỉ trần " + molding.Profile.Code, hint, MoldingIcon);
-            window.SetHints(new[] { (TPArch.Cad.AutoCAD.Shortcuts.ToolShortcuts.KeyName(TPArch.Core.Shortcuts.ToolActions.Flip), "Lật"), ("Enter", "Xong") }); // phím theo bảng Phím tắt (21/12)
-            _viewModel.Load(false, molding, Library, RecentCodes());
+            SetDrawHeader(window, molding, hint);
+            LoadView(false, molding);
             _viewModel.SetRoomChoice(DrawInRoom);
             if (!window.IsVisible)
             {
@@ -121,13 +118,13 @@ namespace TPArch.Module.Interior.Services
             return new Closer(this, Mode.Draw);
         }
 
-        /// <summary>Cập nhật bảng vẽ (sau khi lật / đổi biên dạng từ dòng lệnh).</summary>
+        /// <summary>Cập nhật bảng vẽ (sau khi lật / đổi biên dạng / đổi bước vẽ từ dòng lệnh).</summary>
         public void RefreshDraw(CeilingMolding molding, string hint)
         {
             if (_mode == Mode.Draw && _window != null)
             {
-                _window.SetHeader("Chỉ trần " + molding.Profile.Code, hint, MoldingIcon);
-                _viewModel.Load(false, molding, Library, RecentCodes());
+                SetDrawHeader(_window, molding, hint);
+                LoadView(false, molding);
                 _viewModel.SetRoomChoice(DrawInRoom);
             }
         }
@@ -154,8 +151,6 @@ namespace TPArch.Module.Interior.Services
             _handles = handles;
             QuickPanelWindow window = Window();
             window.PositionKey = "interior.molding";
-            string room = molding.InRoom && !string.IsNullOrWhiteSpace(molding.RoomName) ? " · " + molding.RoomName : string.Empty;
-            string where = molding.IsPlan ? "mặt bằng" : "mặt cắt";
             if (handles.Count > 1)
             {
                 string codes = string.Join(", ", items.Select(i => i.Molding.Profile.Code).Distinct(StringComparer.OrdinalIgnoreCase).Take(3));
@@ -163,39 +158,56 @@ namespace TPArch.Module.Interior.Services
             }
             else
             {
-                window.SetHeader("Chỉ trần " + molding.Profile.Code + room, $"{molding.Height:0}×{molding.Width:0} · {where}", MoldingIcon);
+                (string title, string sub) = Header(molding);
+                string room = molding.InRoom && !string.IsNullOrWhiteSpace(molding.RoomName) ? " · " + molding.RoomName : string.Empty;
+                window.SetHeader(title, sub + room, MoldingIcon);
             }
 
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });
-            _viewModel.Load(true, molding, Library, RecentCodes());
+            LoadView(true, molding);
             if (!wasEditing)
             {
                 Show(window);
             }
         }
 
-        /// <summary>Sau lệnh ⌖: hiện bảng nhập lưu biên dạng (mã kế tiếp).</summary>
-        public void ShowSave(MoldingProfile profile, MoldingPickRequest request)
+        /// <summary>
+        /// Sau lệnh "＋ Từ bản vẽ" (người dùng chốt 21/12): biên dạng mới TỰ LƯU vào "Của tôi" với mã kế tiếp rồi DÙNG NGAY — chỉ đang sửa đổi sang nó, hoặc vẽ tiếp bằng nó; đặt tên ở
+        /// ô Tên của khối Thư viện.
+        /// </summary>
+        public void SavedNew(MoldingProfile profile, MoldingPickRequest request)
         {
-            // Luôn chuyển sang chế độ Lưu (kể cả đang sửa): lệnh ⌖ xong bỏ chọn → bảng sửa tự ẩn, bảng lưu thì giữ.
-            _saveReturn = request;
-            _mode = Mode.Save;
-            Handle = 0;
-            _handles.Clear();
-            QuickPanelWindow window = Window();
-            window.PositionKey = "interior.molding";
-            window.SetHeader("Lưu biên dạng", $"{profile.Height:0}×{profile.Width:0}", MoldingIcon);
-            window.SetHints(new[] { ("Esc", "Đóng") });
-            _viewModel.Load(false, CeilingMolding.Create(profile, MoldingKinds.Section), Library, RecentCodes());
-            if (!window.IsVisible)
+            profile.Set = string.Empty;
+            if (MoldingLibraryStore.Write(TpaFolder.MoldingsFolder, profile) is null)
             {
-                Show(window);
+                Toasts.Warning("Không lưu được biên dạng", "molding");
+                return;
             }
 
-            _viewModel.OpenNew(profile);
+            MoldingDrawState.Code = profile.Code;
+            Touch(profile.Code);
+            ReloadLibrary();
+            Toasts.Success($"Đã lưu {profile.Code} vào Của tôi · đặt tên ở ô Tên", "molding");
+            if (request.ReturnHandle != 0 && request.ReturnDoc != null)
+            {
+                Owner = request.ReturnDoc;
+                Handle = request.ReturnHandle;
+                _handles = new List<long> { request.ReturnHandle };
+                _mode = Mode.Edit;
+                Pending = new MoldingPatch { Profile = profile };
+                _commands.Send(InteriorCommandNames.MoldingEdit);
+            }
+            else
+            {
+                _commands.Send(InteriorCommandNames.Molding); // vẽ tiếp bằng biên dạng mới
+            }
         }
 
-        public void ReloadLibrary() => _library = ReadLibrary();
+        public void ReloadLibrary()
+        {
+            _library = ReadLibrary();
+            _sets = ReadSets();
+        }
 
         public void Hide()
         {
@@ -267,7 +279,7 @@ namespace TPArch.Module.Interior.Services
                 return _window;
             }
 
-            var window = new QuickPanelWindow { PanelWidth = 268 };
+            var window = new QuickPanelWindow { PanelWidth = 304 };
             window.SetBody(new MoldingQuickPanel(_viewModel));
             window.CloseRequested += (sender, args) =>
             {
@@ -363,29 +375,38 @@ namespace TPArch.Module.Interior.Services
                     _commands.Send(InteriorCommandNames.MoldingInsert);
                     return;
 
-                case MoldingLibraryAction.SetDefault:
-                    MoldingDrawState.Code = request.Code;
-                    Touch(request.Code);
-                    Toasts.Success($"{request.Code} là biên dạng mặc định", "molding");
+                case MoldingLibraryAction.OpenFolder:
+                    Directory.CreateDirectory(folder);
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + folder + "\"") { UseShellExecute = true });
+                    return;
+
+                case MoldingLibraryAction.Favorite:
+                    MoldingDrawState.Favorites = MoldingLibraryRules.ToggleFavorite(MoldingDrawState.Favorites, request.Code);
                     break;
 
-                case MoldingLibraryAction.Flip:
-                    if (Find(request.Code) is MoldingProfile flip)
+                case MoldingLibraryAction.NewSet:
+                    if (MoldingLibraryStore.CreateSet(folder, request.Code) is string set)
                     {
-                        MoldingLibraryStore.Write(folder, MoldingLibraryRules.Transpose(flip));
-                        Toasts.Success($"Đã lật {request.Code}", "molding");
+                        ReloadLibrary();
+                        Reload();
+                        _viewModel.ShowSet(set);
+                        Toasts.Success($"Đã tạo bộ {set}", "molding");
                     }
 
-                    break;
+                    return;
 
                 case MoldingLibraryAction.Duplicate:
-                    if (Find(request.Code) is MoldingProfile source)
+                    if ((Find(request.Code) ?? request.Profile) is MoldingProfile source)
                     {
                         MoldingProfile copy = source.Clone();
                         copy.Code = MoldingLibraryRules.NextCode(Library.Select(p => p.Code));
-                        copy.Name = string.IsNullOrWhiteSpace(source.Name) ? source.Code : source.Name;
+                        copy.Name = (string.IsNullOrWhiteSpace(source.Name) ? source.Code : source.Name) + " (bản sao)";
+                        copy.Set = string.Empty;
                         MoldingLibraryStore.Write(folder, copy);
-                        Toasts.Success($"Đã nhân bản {request.Code} → {copy.Code}", "molding");
+                        ReloadLibrary();
+                        Toasts.Success($"Đã nhân bản {request.Code} → {copy.Code} trong Của tôi", "molding");
+                        UseProfile(copy); // dùng ngay bản sao (sửa được)
+                        return;
                     }
 
                     break;
@@ -394,85 +415,96 @@ namespace TPArch.Module.Interior.Services
                     if (MoldingLibraryStore.Delete(folder, request.Code))
                     {
                         MoldingDrawState.Recent = string.Join(";", RecentCodes().Where(c => !string.Equals(c, request.Code, StringComparison.OrdinalIgnoreCase)));
-                        Toasts.Success($"Đã xóa {request.Code} khỏi thư viện", "molding");
+                        MoldingDrawState.Favorites = MoldingDrawState.Favorites.Where(c => !string.Equals(c, request.Code, StringComparison.OrdinalIgnoreCase)).ToList();
+                        Toasts.Success($"Đã xóa {request.Code} khỏi thư viện (chỉ đã vẽ giữ nguyên)", "molding");
                     }
 
                     break;
 
-                case MoldingLibraryAction.Save:
-                    if (!Save(folder, request))
+                case MoldingLibraryAction.SaveInfo:
+                    if (request.Profile is MoldingProfile edited && MoldingLibraryStore.Write(folder, edited) != null)
                     {
-                        return;
+                        Toasts.Success($"Đã lưu {edited.Code}", "molding");
                     }
 
                     break;
             }
 
             ReloadLibrary();
+            Reload();
+        }
+
+        /// <summary>Nạp lại bảng (thư viện / ★ vừa đổi), giữ chỉ đang vẽ / sửa.</summary>
+        private void Reload()
+        {
             if (_mode == Mode.Draw || _mode == Mode.Edit)
             {
-                _viewModel.Load(_mode == Mode.Edit, _viewModel.Committed, Library, RecentCodes());
+                LoadView(_mode == Mode.Edit, _viewModel.Committed);
             }
         }
 
-        private bool Save(string folder, MoldingLibraryRequest request)
+        /// <summary>Dùng biên dạng như bấm ô: vẽ → chỉ đang rê đổi theo; sửa → lệnh sửa (một bước UNDO).</summary>
+        private void UseProfile(MoldingProfile profile)
         {
-            MoldingProfile? profile = request.Profile;
-            if (profile is null)
+            CeilingMolding next = _viewModel.Committed.Clone();
+            var patch = new MoldingPatch { Profile = profile };
+            patch.ApplyTo(next);
+            LoadView(_mode == Mode.Edit, next);
+            OnChanged(_viewModel, patch);
+        }
+
+        private void LoadView(bool isEdit, CeilingMolding molding) =>
+            _viewModel.Load(isEdit, molding, Library, RecentCodes(), MoldingDrawState.Favorites, Sets);
+
+        /// <summary>"Chỉ trần CT1 · Cổ điển" / "PU · 80×60 · Mẫu tool" (demo người dùng duyệt 21/12).</summary>
+        private (string Title, string Sub) Header(CeilingMolding molding)
+        {
+            MoldingProfile? inLibrary = Find(molding.Profile.Code);
+            string name = inLibrary?.Name ?? molding.Profile.Name;
+            string title = "Chỉ trần " + molding.Profile.Code + (string.IsNullOrWhiteSpace(name) ? string.Empty : " · " + name);
+            string material = inLibrary?.Material ?? molding.Profile.Material;
+            var parts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(material))
             {
-                return false;
+                parts.Add(material);
             }
 
-            bool isNew = string.IsNullOrEmpty(request.Code);
-            bool codeChanged = !isNew && !string.Equals(request.Code, profile.Code, StringComparison.OrdinalIgnoreCase);
-            if ((isNew || codeChanged) && Find(profile.Code) != null)
-            {
-                _viewModel.ShowEditorError($"Mã {profile.Code} đã có");
-                return false;
-            }
+            parts.Add($"{molding.Height:0}×{molding.Width:0}");
+            parts.Add(inLibrary != null ? MoldingLibraryRules.SetLabel(inLibrary.Set) : "trong bản vẽ");
+            return (title, string.Join(" · ", parts));
+        }
 
-            if (codeChanged)
+        /// <summary>Đầu bảng lúc vẽ + dòng phím theo bước vẽ (mặt bằng / góc trần mặt cắt / chỉ nhiều điểm).</summary>
+        private void SetDrawHeader(QuickPanelWindow window, CeilingMolding molding, string hint)
+        {
+            (string title, string sub) = Header(molding);
+            window.SetHeader(title, sub, MoldingIcon);
+            string flip = TPArch.Cad.AutoCAD.Shortcuts.ToolShortcuts.KeyName(TPArch.Core.Shortcuts.ToolActions.Flip); // phím theo bảng Phím tắt (21/12)
+            hint ??= string.Empty;
+            if (hint.Contains("góc gấp"))
             {
-                MoldingLibraryStore.Rename(folder, request.Code, profile);
-                List<string> recent = RecentCodes().Select(c => string.Equals(c, request.Code, StringComparison.OrdinalIgnoreCase) ? profile.Code : c).ToList();
-                MoldingDrawState.Recent = string.Join(";", recent);
-                if (string.Equals(MoldingDrawState.Code, request.Code, StringComparison.OrdinalIgnoreCase))
-                {
-                    MoldingDrawState.Code = profile.Code;
-                }
+                window.SetHints(new[] { (flip, "Lật góc"), ("C", "Đầu"), ("U", "Lùi"), ("Enter", "Xong") });
+            }
+            else if (hint.Contains("mặt cắt"))
+            {
+                window.SetHints(new[] { (flip, "Lật"), ("Enter", "Xong") });
             }
             else
             {
-                MoldingLibraryStore.Write(folder, profile);
+                window.SetHints(new[] { (flip, "Lật"), ("C", "Mặt cắt"), ("Enter", "Xong") });
             }
+        }
 
-            Toasts.Success($"Đã lưu biên dạng {profile.Code}", "molding");
-            if (!isNew)
+        private static List<string> ReadSets()
+        {
+            try
             {
-                return true;
+                return MoldingLibraryStore.Sets(TpaFolder.MoldingsFolder);
             }
-
-            // Biên dạng mới từ ⌖: dùng ngay — chỉ đang sửa đổi sang nó, hoặc vẽ tiếp bằng nó.
-            MoldingDrawState.Code = profile.Code;
-            Touch(profile.Code);
-            MoldingPickRequest? back = _saveReturn;
-            _saveReturn = null;
-            ReloadLibrary();
-            if (back != null && back.ReturnHandle != 0 && back.ReturnDoc != null)
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                Owner = back.ReturnDoc;
-                Handle = back.ReturnHandle;
-                _mode = Mode.Edit;
-                Pending = new MoldingPatch { Profile = profile };
-                _commands.Send(InteriorCommandNames.MoldingEdit);
+                return new List<string>();
             }
-            else if (_mode == Mode.Save)
-            {
-                Hide();
-                _commands.Send(InteriorCommandNames.Molding);
-            }
-
-            return true;
         }
 
         private MoldingProfile? Find(string code) => MoldingDrawState.Find(Library, code);

@@ -64,6 +64,15 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "points", Order = 6)]
         public List<MoldingPoint> Points { get; set; } = null!;
 
+        /// <summary>Bộ thư viện chứa mẫu (thư mục con của <c>Thư việnChỉ trần</c>; rỗng = "Của tôi"; mẫu tool = <see cref="MoldingLibraryRules.ToolSet"/>). Không lưu vào file / bản vẽ.</summary>
+        public string Set
+        {
+            get => _set ?? string.Empty;
+            set => _set = value;
+        }
+
+        private string? _set;
+
         /// <summary>Rộng (ra khỏi tường) cỡ gốc.</summary>
         public double Width => Points.Count == 0 ? 0 : Points.Max(p => p.X);
 
@@ -80,6 +89,7 @@ namespace TPArch.Core.Interior
             SupplierCode = SupplierCode,
             UnitPrice = UnitPrice,
             Points = Points.Select(p => new MoldingPoint(p.X, p.Y)).ToList(),
+            Set = Set,
         };
 
         [OnDeserializing]
@@ -782,10 +792,105 @@ namespace TPArch.Core.Interior
     /// <summary>Thư viện chỉ trần = mẫu tool + mẫu của người dùng (mỗi mẫu một file JSON trong <c>TP Arch\Thư viện\Chỉ trần</c>).</summary>
     public static class MoldingLibraryRules
     {
+        /// <summary>Khóa bộ "Mẫu tool" (chỉ xem — nhân bản ra "Của tôi" để sửa).</summary>
+        public const string ToolSet = "#tool";
+
+        /// <summary>Lọc "tất cả bộ".</summary>
+        public const string AllSets = "*";
+
+        /// <summary>Chip vật liệu trên thư viện (bật nhiều chip = hiện mẫu thuộc MỘT trong các vật liệu đã bật).</summary>
+        public static IReadOnlyList<string> MaterialChips { get; } = new[] { "PU", "Thạch cao", "Gỗ" };
+
+        /// <summary>Tên bộ hiện cho người dùng.</summary>
+        public static string SetLabel(string? set) =>
+            string.Equals(set, ToolSet, StringComparison.Ordinal) ? "Mẫu tool" : string.IsNullOrEmpty(set) ? "Của tôi" : set!;
+
+        /// <summary>
+        /// Mẫu hiện trong lưới thư viện: theo bộ (<see cref="AllSets"/> = mọi bộ), chữ tìm (mã / tên / vật liệu / mã NCC, không phân biệt hoa thường, dấu), chỉ hay dùng
+        /// (<paramref name="favoritesOnly"/>), vật liệu (rỗng = mọi vật liệu).
+        /// </summary>
+        public static List<MoldingProfile> Filter(IEnumerable<MoldingProfile>? all, string? set, string? query, bool favoritesOnly, IEnumerable<string>? favorites,
+            IEnumerable<string>? materials)
+        {
+            var favs = new HashSet<string>(favorites ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            List<string> mats = (materials ?? Enumerable.Empty<string>()).Select(Fold).Where(m => m.Length > 0).ToList();
+            string q = Fold(query);
+            var result = new List<MoldingProfile>();
+            foreach (MoldingProfile p in all ?? Enumerable.Empty<MoldingProfile>())
+            {
+                if (set != null && set != AllSets && !string.Equals(p.Set, set, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (favoritesOnly && !favs.Contains(p.Code))
+                {
+                    continue;
+                }
+
+                string material = Fold(p.Material);
+                if (mats.Count > 0 && !mats.Any(m => material.Contains(m)))
+                {
+                    continue;
+                }
+
+                if (q.Length > 0 && !(Fold(p.Code).Contains(q) || Fold(p.Name).Contains(q) || material.Contains(q) || Fold(p.SupplierCode).Contains(q)))
+                {
+                    continue;
+                }
+
+                result.Add(p);
+            }
+
+            return result;
+        }
+
+        /// <summary>Bật / tắt ★ hay dùng của một mã (danh sách mã nhớ trên máy).</summary>
+        public static List<string> ToggleFavorite(IEnumerable<string>? favorites, string code)
+        {
+            var list = (favorites ?? Enumerable.Empty<string>()).Where(c => !string.IsNullOrWhiteSpace(c)).ToList();
+            int index = list.FindIndex(c => string.Equals(c, code, StringComparison.OrdinalIgnoreCase));
+            if (index >= 0)
+            {
+                list.RemoveAt(index);
+            }
+            else if (!string.IsNullOrWhiteSpace(code))
+            {
+                list.Add(code);
+            }
+
+            return list;
+        }
+
+        /// <summary>Chữ thường, bỏ dấu tiếng Việt (đ → d) — tìm "thach cao" ra "Thạch cao".</summary>
+        public static string Fold(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return string.Empty;
+            }
+
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in text!.Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD))
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                {
+                    sb.Append(c == 'đ' ? 'd' : c);
+                }
+            }
+
+            return sb.ToString().Normalize(System.Text.NormalizationForm.FormC);
+        }
+
         /// <summary>Mẫu tool trước (CT1…), rồi mẫu của người dùng theo mã; mã người dùng trùng mẫu tool → bỏ.</summary>
         public static List<MoldingProfile> Merge(IEnumerable<MoldingProfile>? user)
         {
-            var result = MoldingProfiles.BuiltIn.Select(p => p.Clone()).ToList();
+            var result = MoldingProfiles.BuiltIn.Select(p =>
+            {
+                MoldingProfile copy = p.Clone();
+                copy.Set = ToolSet;
+                return copy;
+            }).ToList();
             foreach (MoldingProfile p in (user ?? Enumerable.Empty<MoldingProfile>()).OrderBy(p => CodeNumber(p.Code)).ThenBy(p => p.Code, StringComparer.OrdinalIgnoreCase))
             {
                 if (!string.IsNullOrWhiteSpace(p.Code) && p.Points.Count >= 3 && result.All(r => !string.Equals(r.Code, p.Code, StringComparison.OrdinalIgnoreCase)))

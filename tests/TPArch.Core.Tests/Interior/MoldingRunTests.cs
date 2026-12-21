@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
@@ -208,6 +209,57 @@ namespace TPArch.Core.Tests.Interior
             List<BulgePoint> fit = MoldingRules.Smooth(MoldingRules.Scaled(Ct1, 60, 80), true);
             Assert.Contains(fit, b => Math.Abs(b.Bulge) > 0.1); // cung R42 nhận lại thành cung thật
             Assert.True(fit.Count < 15);
+        }
+        [Fact]
+        public void Library_Sets_Are_Subfolders_And_Filter_By_Set_Search_Chips()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "tpa-molding-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                MoldingProfile mine = MoldingProfiles.BuiltIn[1].Clone();
+                mine.Code = "CT5";
+                mine.Name = "Bậc gỗ";
+                mine.Material = "Gỗ sồi";
+                mine.Set = string.Empty;
+                MoldingLibraryStore.Write(folder, mine);
+                Assert.Equal("Catalog A", MoldingLibraryStore.CreateSet(folder, "Catalog A"));
+                MoldingProfile cat = mine.Clone();
+                cat.Code = "A-01";
+                cat.Name = "Phào thạch cao";
+                cat.Material = "Thạch cao";
+                cat.Set = "Catalog A";
+                MoldingLibraryStore.Write(folder, cat);
+
+                Assert.Equal(new[] { "Catalog A" }, MoldingLibraryStore.Sets(folder));
+                List<MoldingProfile> all = MoldingLibraryStore.All(folder);
+                Assert.Equal(MoldingLibraryRules.ToolSet, all.First(p => p.Code == "CT1").Set);
+                Assert.Equal(string.Empty, all.First(p => p.Code == "CT5").Set);
+                Assert.Equal("Catalog A", all.First(p => p.Code == "A-01").Set);
+                Assert.Equal("Mẫu tool", MoldingLibraryRules.SetLabel(MoldingLibraryRules.ToolSet));
+                Assert.Equal("Của tôi", MoldingLibraryRules.SetLabel(string.Empty));
+
+                Assert.Equal(new[] { "A-01" }, MoldingLibraryRules.Filter(all, "Catalog A", null, false, null, null).Select(p => p.Code));
+                Assert.Equal(new[] { "A-01" }, MoldingLibraryRules.Filter(all, MoldingLibraryRules.AllSets, "thach cao", false, null, new[] { "Thạch cao" })
+                    .Where(p => p.Set != MoldingLibraryRules.ToolSet).Select(p => p.Code));
+                Assert.Equal(new[] { "CT5" }, MoldingLibraryRules.Filter(all, MoldingLibraryRules.AllSets, null, false, null, new[] { "Gỗ" }).Select(p => p.Code));
+                List<string> favs = MoldingLibraryRules.ToggleFavorite(null, "CT3");
+                Assert.Equal(new[] { "CT3" }, MoldingLibraryRules.Filter(all, MoldingLibraryRules.AllSets, null, true, favs, null).Select(p => p.Code));
+                Assert.Empty(MoldingLibraryRules.ToggleFavorite(favs, "ct3"));
+
+                // Xóa / lấy lại hình tìm đúng file trong bộ.
+                cat.Name = "Đổi tên";
+                MoldingLibraryStore.Write(folder, cat);
+                Assert.Equal("Đổi tên", MoldingLibraryStore.ReadUser(folder).First(p => p.Code == "A-01").Name);
+                Assert.True(MoldingLibraryStore.Delete(folder, "A-01"));
+                Assert.DoesNotContain(MoldingLibraryStore.ReadUser(folder), p => p.Code == "A-01");
+            }
+            finally
+            {
+                if (Directory.Exists(folder))
+                {
+                    Directory.Delete(folder, true);
+                }
+            }
         }
     }
 }

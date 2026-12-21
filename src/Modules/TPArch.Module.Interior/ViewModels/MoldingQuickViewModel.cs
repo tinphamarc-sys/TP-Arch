@@ -12,20 +12,29 @@ using TPArch.UI.Mvvm;
 
 namespace TPArch.Module.Interior.ViewModels
 {
-    /// <summary>Việc trên thư viện biên dạng (ô hình + menu chuột phải, spec interior/ceiling-molding.md câu 6).</summary>
+    /// <summary>Việc trên thư viện biên dạng (khối Thư viện trong mini panel — demo người dùng duyệt 21/12).</summary>
     public enum MoldingLibraryAction
     {
-        /// <summary>⌖ cạnh ô hình: lấy biên dạng mới từ polyline kín.</summary>
+        /// <summary>＋ Từ bản vẽ: lấy biên dạng mới từ polyline kín — tự lưu vào "Của tôi", dùng ngay.</summary>
         Pick,
-        SetDefault,
+
+        /// <summary>Lấy lại hình biên dạng đang dùng từ polyline.</summary>
         Repick,
-        Flip,
         Insert,
         Duplicate,
         Delete,
 
-        /// <summary>Lưu bảng nhập (Mã, Tên, Vật liệu, Mã NCC, Giá) — biên dạng mới hoặc đổi tên / thông tin.</summary>
-        Save,
+        /// <summary>Đổi Tên / Vật liệu của biên dạng đang dùng (lưu ngay).</summary>
+        SaveInfo,
+
+        /// <summary>☆ / ★ hay dùng.</summary>
+        Favorite,
+
+        /// <summary>Mở thư mục thư viện trong Explorer.</summary>
+        OpenFolder,
+
+        /// <summary>Tạo bộ mới (thư mục con) — tên trong <see cref="MoldingLibraryRequest.Code"/>.</summary>
+        NewSet,
 
         /// <summary>⌖ Nét trần: gắn chỉ đang sửa vào phòng.</summary>
         Bind,
@@ -42,31 +51,62 @@ namespace TPArch.Module.Interior.ViewModels
 
         public MoldingLibraryAction Action { get; }
 
-        /// <summary>Mã biên dạng (khi Lưu: mã CŨ — đổi mã = đổi tên file).</summary>
+        /// <summary>Mã biên dạng (Bộ mới: tên bộ).</summary>
         public string Code { get; }
 
         public MoldingProfile? Profile { get; }
     }
 
-    /// <summary>Một ô hình biên dạng (hình thu nhỏ vẽ từ đỉnh biên dạng, góc trần – tường ở trên trái).</summary>
+    /// <summary>Một mục trong ô chọn bộ thư viện.</summary>
+    public sealed class MoldingSetOption
+    {
+        public MoldingSetOption(string key, string label)
+        {
+            Key = key;
+            Label = label;
+        }
+
+        /// <summary><see cref="MoldingLibraryRules.AllSets"/>, <see cref="MoldingLibraryRules.ToolSet"/>, "" (Của tôi), tên bộ, hoặc <see cref="MoldingQuickViewModel.NewSetKey"/>.</summary>
+        public string Key { get; }
+
+        public string Label { get; }
+
+        public override string ToString() => Label;
+    }
+
+    /// <summary>Một ô hình biên dạng (hình thu nhỏ vẽ từ đỉnh biên dạng, góc trần – tường ở trên trái) + mã dưới hình.</summary>
     public sealed class MoldingTile : ObservableObject
     {
+        private const double Box = 32;
+        private const double Pad = 4;
+
         private bool _isSelected;
 
-        public MoldingTile(MoldingProfile profile)
+        public MoldingTile(MoldingProfile profile, bool favorite)
         {
             Profile = profile;
+            Favorite = favorite;
             Data = Thumbnail(profile);
+        }
+
+        private MoldingTile()
+        {
+            Profile = new MoldingProfile();
+            IsAdd = true;
+            Data = Geometry.Empty;
         }
 
         public MoldingProfile Profile { get; }
 
         public string Code => Profile.Code;
 
-        public bool IsBuiltIn => MoldingProfiles.IsBuiltIn(Profile.Code);
+        public bool Favorite { get; }
 
-        /// <summary>Sửa được (biên dạng của tool chỉ nhân bản được).</summary>
-        public bool IsUser => !IsBuiltIn;
+        /// <summary>Ô đầu lưới "＋ Từ bản vẽ".</summary>
+        public bool IsAdd { get; }
+
+        /// <summary>Chữ dưới hình: ★ + mã.</summary>
+        public string Label => IsAdd ? "Từ bản vẽ" : (Favorite ? "★" : string.Empty) + Profile.Code;
 
         public Geometry Data { get; }
 
@@ -74,8 +114,25 @@ namespace TPArch.Module.Interior.ViewModels
         {
             get
             {
-                string material = string.IsNullOrWhiteSpace(Profile.Material) ? string.Empty : " · " + Profile.Material;
-                return $"{Profile.Code} {Profile.Name}{material} · {Profile.Width:0}×{Profile.Height:0}";
+                if (IsAdd)
+                {
+                    return "Lấy biên dạng từ polyline kín — tự lưu vào Của tôi";
+                }
+
+                var sb = new StringBuilder(Profile.Code);
+                if (!string.IsNullOrWhiteSpace(Profile.Name))
+                {
+                    sb.Append(" · ").Append(Profile.Name);
+                }
+
+                if (!string.IsNullOrWhiteSpace(Profile.Material))
+                {
+                    sb.Append(" · ").Append(Profile.Material);
+                }
+
+                sb.Append(" · ").Append(Profile.Width.ToString("0", CultureInfo.InvariantCulture)).Append('×').Append(Profile.Height.ToString("0", CultureInfo.InvariantCulture));
+                sb.Append(" · ").Append(MoldingLibraryRules.SetLabel(Profile.Set));
+                return sb.ToString();
             }
         }
 
@@ -85,18 +142,19 @@ namespace TPArch.Module.Interior.ViewModels
             set => SetProperty(ref _isSelected, value);
         }
 
+        public static MoldingTile AddTile() => new MoldingTile();
+
         private static Geometry Thumbnail(MoldingProfile profile)
         {
-            const double box = 22, pad = 3;
             double w = Math.Max(profile.Width, 1), h = Math.Max(profile.Height, 1);
-            double s = box / Math.Max(w, h);
+            double s = Box / Math.Max(w, h);
             var sb = new StringBuilder();
             for (int i = 0; i < profile.Points.Count; i++)
             {
                 MoldingPoint p = profile.Points[i];
                 sb.Append(i == 0 ? "M" : " L")
-                    .Append((pad + (p.X * s)).ToString("0.##", CultureInfo.InvariantCulture)).Append(',')
-                    .Append((pad + (p.Y * s)).ToString("0.##", CultureInfo.InvariantCulture));
+                    .Append((Pad + (p.X * s)).ToString("0.##", CultureInfo.InvariantCulture)).Append(',')
+                    .Append((Pad + (p.Y * s)).ToString("0.##", CultureInfo.InvariantCulture));
             }
 
             sb.Append(" Z");
@@ -114,43 +172,46 @@ namespace TPArch.Module.Interior.ViewModels
     }
 
     /// <summary>
-    /// Nội dung mini panel chỉ trần (spec interior/ceiling-molding.md, demo lượt 5 người dùng duyệt 20/12):
-    /// đầu bảng ⇄ Lật · 🗑 Xóa; [Tự do | Phòng] (+ ⌖ Nét trần) · [Vát | Vuông]; 4 ô biên dạng gần đây + ⌖ lấy hình · ▤ cả thư viện; Cao · Rộng · 🔒 · Cos một hàng;
-    /// ▸ Nâng cao: [Gân | Viền] · Mã · Giá. Đổi ô = <see cref="Changed"/>; việc trên thư viện = <see cref="Library"/>.
+    /// Nội dung mini panel chỉ trần (spec interior/ceiling-molding.md, demo người dùng duyệt 21/12 "demo-thu-vien-chi-v2"): đầu bảng ⇄ Lật · 🗑 Xóa; [Tự do | Phòng] (+ ⌖ Nét trần) ·
+    /// [Vát | Vuông] (chỉ nhiều điểm: Đầu A / Đầu B); 5 biên dạng gần đây; Cao · Rộng · 🔒 · Cos; ▸ THƯ VIỆN (tìm, bộ, chip ★ / vật liệu, lưới — bấm ô = dùng ngay, ＋ Từ bản vẽ;
+    /// thông tin biên dạng đang dùng: Tên / V.liệu lưu ngay, ☆ ⧉ ⤓ ⟲ 🗑 📁); ▸ Nâng cao: [Gân | Viền] · Mã NCC · Giá. Đổi ô = <see cref="Changed"/>; việc thư viện = <see cref="Library"/>.
     /// </summary>
     public sealed class MoldingQuickViewModel : ObservableObject
     {
-        private const int RecentCount = 4;
+        /// <summary>Mục "＋ Bộ mới…" trong ô chọn bộ.</summary>
+        public const string NewSetKey = "#new";
+
+        private const int RecentCount = 5;
+        private const string ChipFavorite = "star";
 
         private bool _loading;
         private bool _isEdit;
         private bool _isSection;
+        private bool _isRun;
         private bool _isRoom;
         private bool _square;
         private bool _outlineOnly;
         private bool _lockRatio = true;
-        private bool _showAll;
         private string _width = string.Empty;
         private string _height = string.Empty;
         private string _cos = string.Empty;
         private string _supplier = string.Empty;
         private string _price = string.Empty;
         private string _room = string.Empty;
+        private string _query = string.Empty;
+        private string _set = MoldingLibraryRules.AllSets;
+        private string _chip = string.Empty;
+        private string _infoName = string.Empty;
+        private string _infoMaterial = string.Empty;
+        private string _newSetName = string.Empty;
+        private bool _newSetVisible;
+        private int _endA;
+        private int _endB;
         private CeilingMolding _committed = new CeilingMolding();
         private IReadOnlyList<MoldingProfile> _library = MoldingProfiles.BuiltIn;
         private IReadOnlyList<string> _recent = Array.Empty<string>();
-
-        // Bảng nhập biên dạng (lưu mới / đổi tên / thông tin).
-        private bool _editorVisible;
-        private string _editorTitle = string.Empty;
-        private string _editorOldCode = string.Empty;
-        private MoldingProfile? _editorProfile;
-        private string _editCode = string.Empty;
-        private string _editName = string.Empty;
-        private string _editMaterial = string.Empty;
-        private string _editSupplier = string.Empty;
-        private string _editPrice = string.Empty;
-        private string _editorError = string.Empty;
+        private IReadOnlyList<string> _favorites = Array.Empty<string>();
+        private IReadOnlyList<string> _sets = Array.Empty<string>();
 
         public MoldingQuickViewModel()
         {
@@ -158,18 +219,20 @@ namespace TPArch.Module.Interior.ViewModels
             DeleteCommand = new RelayCommand(() => Raise(new MoldingPatch { Delete = true }), () => _isEdit);
             BindCommand = new RelayCommand(() => Ask(MoldingLibraryAction.Bind, string.Empty));
             PickCommand = new RelayCommand(() => Ask(MoldingLibraryAction.Pick, string.Empty));
-            ToggleAllCommand = new RelayCommand(() => ShowAll = !ShowAll);
             UseCommand = new RelayCommand(p => Use(p as MoldingTile));
-            DefaultCommand = new RelayCommand(p => AskTile(p, MoldingLibraryAction.SetDefault));
-            RenameCommand = new RelayCommand(p => OpenEditor(p as MoldingTile, "Đổi tên", false), p => (p as MoldingTile)?.IsUser == true);
-            InfoCommand = new RelayCommand(p => OpenEditor(p as MoldingTile, "Thông tin", true));
-            RepickCommand = new RelayCommand(p => AskTile(p, MoldingLibraryAction.Repick), p => (p as MoldingTile)?.IsUser == true);
-            FlipProfileCommand = new RelayCommand(p => AskTile(p, MoldingLibraryAction.Flip), p => (p as MoldingTile)?.IsUser == true);
-            InsertCommand = new RelayCommand(p => AskTile(p, MoldingLibraryAction.Insert));
-            DuplicateCommand = new RelayCommand(p => AskTile(p, MoldingLibraryAction.Duplicate));
-            DeleteProfileCommand = new RelayCommand(p => AskTile(p, MoldingLibraryAction.Delete), p => (p as MoldingTile)?.IsUser == true);
-            SaveEditorCommand = new RelayCommand(SaveEditor);
-            CancelEditorCommand = new RelayCommand(() => EditorVisible = false);
+            FavoriteCommand = new RelayCommand(() => Ask(MoldingLibraryAction.Favorite, CurrentCode));
+            DuplicateCommand = new RelayCommand(() => Ask(MoldingLibraryAction.Duplicate, CurrentCode, Current));
+            InsertCommand = new RelayCommand(() => Ask(MoldingLibraryAction.Insert, CurrentCode, Current));
+            RepickCommand = new RelayCommand(() => Ask(MoldingLibraryAction.Repick, CurrentCode), () => IsCurrentUser);
+            DeleteProfileCommand = new RelayCommand(() => Ask(MoldingLibraryAction.Delete, CurrentCode), () => IsCurrentUser);
+            OpenFolderCommand = new RelayCommand(() => Ask(MoldingLibraryAction.OpenFolder, string.Empty));
+            CommitInfoCommand = new RelayCommand(CommitInfo);
+            CommitNewSetCommand = new RelayCommand(CommitNewSet);
+            CancelNewSetCommand = new RelayCommand(() =>
+            {
+                NewSetVisible = false;
+                NewSetName = string.Empty;
+            });
             CommitWidthCommand = new RelayCommand(() => CommitSize(_width, _committed.Width, true));
             CommitHeightCommand = new RelayCommand(() => CommitSize(_height, _committed.Height, false));
             CommitCosCommand = new RelayCommand(CommitCos);
@@ -208,7 +271,13 @@ namespace TPArch.Module.Interior.ViewModels
 
         public ObservableCollection<MoldingTile> RecentTiles { get; } = new ObservableCollection<MoldingTile>();
 
-        public ObservableCollection<MoldingTile> AllTiles { get; } = new ObservableCollection<MoldingTile>();
+        /// <summary>Lưới thư viện đã lọc (ô "＋ Từ bản vẽ" đứng đầu, vẽ riêng trong view).</summary>
+        public ObservableCollection<MoldingTile> LibraryTiles { get; } = new ObservableCollection<MoldingTile>();
+
+        public ObservableCollection<MoldingSetOption> SetOptions { get; } = new ObservableCollection<MoldingSetOption>();
+
+        /// <summary>Kiểu đầu chỉ nhiều điểm (Cắt / Thấy / Cụt).</summary>
+        public IReadOnlyList<string> EndLabels { get; } = new[] { MoldingEnds.Label(MoldingEnds.Cut), MoldingEnds.Label(MoldingEnds.Seen), MoldingEnds.Label(MoldingEnds.Open) };
 
         public bool IsEdit
         {
@@ -218,12 +287,13 @@ namespace TPArch.Module.Interior.ViewModels
                 if (SetProperty(ref _isEdit, value))
                 {
                     OnPropertyChanged(nameof(CanBind));
+                    OnPropertyChanged(nameof(ShowEnds));
                     RelayCommand.RaiseCanExecuteChanged();
                 }
             }
         }
 
-        /// <summary>Chỉ trên mặt cắt: không có Vát / Vuông, Gân / Viền.</summary>
+        /// <summary>Chỉ trên mặt cắt (một biên dạng / nhiều điểm): không có Vát / Vuông, Gân / Viền.</summary>
         public bool IsSection
         {
             get => _isSection;
@@ -237,6 +307,9 @@ namespace TPArch.Module.Interior.ViewModels
         }
 
         public bool IsPlan => !_isSection;
+
+        /// <summary>Chỉ nhiều điểm đang sửa → hiện Đầu A / Đầu B.</summary>
+        public bool ShowEnds => _isEdit && _isRun;
 
         /// <summary>Gạt [Tự do | Phòng] — Tự do mặc định (người dùng chốt 20/12 "vẽ tự do hơn, không gò ép").</summary>
         public bool IsRoom
@@ -283,7 +356,6 @@ namespace TPArch.Module.Interior.ViewModels
         /// <summary>Nút ⌖ Nét trần: chỉ khi đang sửa một chỉ và gạt Phòng.</summary>
         public bool CanBind => _isEdit && _isRoom;
 
-        /// <summary>Tên phòng đang gắn (chữ mờ trên đầu bảng do host đặt).</summary>
         public string RoomText
         {
             get => _room;
@@ -312,6 +384,31 @@ namespace TPArch.Module.Interior.ViewModels
         {
             get => !_square;
             set => Square = !value;
+        }
+
+        /// <summary>Đầu A của chỉ nhiều điểm (chỉ số trong <see cref="EndLabels"/>).</summary>
+        public int EndA
+        {
+            get => _endA;
+            set
+            {
+                if (SetProperty(ref _endA, MoldingEnds.Normalize(value)) && !_loading)
+                {
+                    Raise(new MoldingPatch { EndA = _endA });
+                }
+            }
+        }
+
+        public int EndB
+        {
+            get => _endB;
+            set
+            {
+                if (SetProperty(ref _endB, MoldingEnds.Normalize(value)) && !_loading)
+                {
+                    Raise(new MoldingPatch { EndB = _endB });
+                }
+            }
         }
 
         /// <summary>Mặt bằng chỉ vẽ viền (false = đủ gân — mặc định).</summary>
@@ -352,12 +449,6 @@ namespace TPArch.Module.Interior.ViewModels
             }
         }
 
-        public bool ShowAll
-        {
-            get => _showAll;
-            set => SetProperty(ref _showAll, value);
-        }
-
         public string WidthText
         {
             get => _width;
@@ -388,57 +479,140 @@ namespace TPArch.Module.Interior.ViewModels
             set => SetProperty(ref _price, value ?? string.Empty);
         }
 
-        public bool EditorVisible
+        // ---------------- Thư viện ----------------
+
+        /// <summary>Chữ tìm (mã, tên, vật liệu, mã NCC — không phân biệt dấu). Gõ = lọc ngay.</summary>
+        public string Query
         {
-            get => _editorVisible;
-            set => SetProperty(ref _editorVisible, value);
+            get => _query;
+            set
+            {
+                if (SetProperty(ref _query, value ?? string.Empty))
+                {
+                    OnPropertyChanged(nameof(QueryEmpty));
+                    FillLibrary();
+                }
+            }
         }
 
-        public string EditorTitle
+        public bool QueryEmpty => _query.Length == 0;
+
+        /// <summary>Bộ đang xem (khóa <see cref="MoldingSetOption.Key"/>). "＋ Bộ mới…" → hiện ô nhập tên.</summary>
+        public string SelectedSet
         {
-            get => _editorTitle;
-            private set => SetProperty(ref _editorTitle, value);
+            get => _set;
+            set
+            {
+                string key = value ?? MoldingLibraryRules.AllSets;
+                if (key == NewSetKey)
+                {
+                    NewSetVisible = true;
+                    OnPropertyChanged(nameof(SelectedSet)); // ô chọn quay về bộ đang xem
+                    return;
+                }
+
+                if (SetProperty(ref _set, key))
+                {
+                    MoldingDrawState.LibrarySet = key;
+                    FillLibrary();
+                }
+            }
         }
 
-        public string EditCode
+        public bool NewSetVisible
         {
-            get => _editCode;
-            set => SetProperty(ref _editCode, value ?? string.Empty);
+            get => _newSetVisible;
+            set => SetProperty(ref _newSetVisible, value);
         }
 
-        public string EditName
+        public string NewSetName
         {
-            get => _editName;
-            set => SetProperty(ref _editName, value ?? string.Empty);
+            get => _newSetName;
+            set
+            {
+                if (SetProperty(ref _newSetName, value ?? string.Empty))
+                {
+                    OnPropertyChanged(nameof(NewSetEmpty));
+                }
+            }
         }
 
-        public string EditMaterial
+        public bool NewSetEmpty => _newSetName.Length == 0;
+
+        public bool ChipStar
         {
-            get => _editMaterial;
-            set => SetProperty(ref _editMaterial, value ?? string.Empty);
+            get => _chip == ChipFavorite;
+            set => SetChip(ChipFavorite, value);
         }
 
-        public string EditSupplier
+        public bool ChipPu
         {
-            get => _editSupplier;
-            set => SetProperty(ref _editSupplier, value ?? string.Empty);
+            get => _chip == MoldingLibraryRules.MaterialChips[0];
+            set => SetChip(MoldingLibraryRules.MaterialChips[0], value);
         }
 
-        public string EditPrice
+        public bool ChipGypsum
         {
-            get => _editPrice;
-            set => SetProperty(ref _editPrice, value ?? string.Empty);
+            get => _chip == MoldingLibraryRules.MaterialChips[1];
+            set => SetChip(MoldingLibraryRules.MaterialChips[1], value);
         }
 
-        /// <summary>Bảng nhập đang hiện thông tin đủ (Mã NCC, Giá) — "Thông tin" / lưu mới.</summary>
-        public bool EditorFull { get; private set; }
-
-        /// <summary>Lỗi bảng nhập (mã trùng / trống) — thay dòng nhắc.</summary>
-        public string EditorError
+        public bool ChipWood
         {
-            get => _editorError;
-            private set => SetProperty(ref _editorError, value ?? string.Empty);
+            get => _chip == MoldingLibraryRules.MaterialChips[2];
+            set => SetChip(MoldingLibraryRules.MaterialChips[2], value);
         }
+
+        /// <summary>Không có mẫu khớp bộ lọc → dòng nhắc.</summary>
+        public bool LibraryEmpty => LibraryTiles.Count <= 1;
+
+        /// <summary>Số mẫu trong thư viện (cạnh chữ tìm).</summary>
+        public string LibraryCount => $"{_library.Count} mẫu";
+
+        /// <summary>Biên dạng đang dùng (bản trong thư viện nếu có).</summary>
+        public MoldingProfile? Current { get; private set; }
+
+        public string CurrentCode => Current?.Code ?? _committed.Profile?.Code ?? string.Empty;
+
+        /// <summary>"60×80 · Mẫu tool · chỉ xem".</summary>
+        public string CurrentInfo
+        {
+            get
+            {
+                MoldingProfile? p = Current;
+                if (p is null)
+                {
+                    return "chỉ có trong bản vẽ";
+                }
+
+                string text = $"{N(p.Width)}×{N(p.Height)} · {MoldingLibraryRules.SetLabel(p.Set)}";
+                return IsCurrentUser ? text : text + " · chỉ xem";
+            }
+        }
+
+        /// <summary>Biên dạng đang dùng sửa được (không phải mẫu tool, có trong thư viện).</summary>
+        public bool IsCurrentUser => Current != null && !string.Equals(Current.Set, MoldingLibraryRules.ToolSet, StringComparison.Ordinal) && !MoldingProfiles.IsBuiltIn(Current.Code);
+
+        public bool IsFavorite => _favorites.Any(c => string.Equals(c, CurrentCode, StringComparison.OrdinalIgnoreCase));
+
+        public bool NotFavorite => !IsFavorite;
+
+        public string FavoriteTip => IsFavorite ? "Bỏ hay dùng" : "Hay dùng";
+
+        public string InfoName
+        {
+            get => _infoName;
+            set => SetProperty(ref _infoName, value ?? string.Empty);
+        }
+
+        public string InfoMaterial
+        {
+            get => _infoMaterial;
+            set => SetProperty(ref _infoMaterial, value ?? string.Empty);
+        }
+
+        /// <summary>Chữ mờ trong ô Tên khi mẫu mới chưa có tên.</summary>
+        public bool InfoNameEmpty => _infoName.Length == 0 && IsCurrentUser;
 
         public ICommand FlipCommand { get; }
 
@@ -448,29 +622,25 @@ namespace TPArch.Module.Interior.ViewModels
 
         public ICommand PickCommand { get; }
 
-        public ICommand ToggleAllCommand { get; }
-
         public ICommand UseCommand { get; }
 
-        public ICommand DefaultCommand { get; }
-
-        public ICommand RenameCommand { get; }
-
-        public ICommand InfoCommand { get; }
-
-        public ICommand RepickCommand { get; }
-
-        public ICommand FlipProfileCommand { get; }
-
-        public ICommand InsertCommand { get; }
+        public ICommand FavoriteCommand { get; }
 
         public ICommand DuplicateCommand { get; }
 
+        public ICommand InsertCommand { get; }
+
+        public ICommand RepickCommand { get; }
+
         public ICommand DeleteProfileCommand { get; }
 
-        public ICommand SaveEditorCommand { get; }
+        public ICommand OpenFolderCommand { get; }
 
-        public ICommand CancelEditorCommand { get; }
+        public ICommand CommitInfoCommand { get; }
+
+        public ICommand CommitNewSetCommand { get; }
+
+        public ICommand CancelNewSetCommand { get; }
 
         public ICommand CommitWidthCommand { get; }
 
@@ -484,8 +654,9 @@ namespace TPArch.Module.Interior.ViewModels
 
         internal CeilingMolding Committed => _committed;
 
-        /// <summary>Nạp chỉ (đang vẽ / đang sửa) + thư viện + mã gần đây.</summary>
-        internal void Load(bool isEdit, CeilingMolding molding, IReadOnlyList<MoldingProfile> library, IReadOnlyList<string> recent)
+        /// <summary>Nạp chỉ (đang vẽ / đang sửa) + thư viện + mã gần đây + mã hay dùng + các bộ.</summary>
+        internal void Load(bool isEdit, CeilingMolding molding, IReadOnlyList<MoldingProfile> library, IReadOnlyList<string> recent, IReadOnlyList<string>? favorites = null,
+            IReadOnlyList<string>? sets = null)
         {
             _loading = true;
             try
@@ -493,19 +664,32 @@ namespace TPArch.Module.Interior.ViewModels
                 _committed = molding.Clone();
                 _library = library ?? MoldingProfiles.BuiltIn;
                 _recent = recent ?? Array.Empty<string>();
+                _favorites = favorites ?? _favorites;
+                _sets = sets ?? _sets;
                 IsEdit = isEdit;
+                _isRun = molding.IsRun;
                 IsSection = !molding.IsPlan;
+                OnPropertyChanged(nameof(ShowEnds));
                 IsRoom = molding.InRoom || (_isRoom && !isEdit); // lúc vẽ nhớ lựa chọn gạt; lúc sửa theo chỉ
                 RoomText = molding.RoomName ?? string.Empty;
                 Square = molding.SquareEnds;
                 OutlineOnly = molding.OutlineOnly;
                 LockRatio = !molding.FreeRatio;
+                EndA = molding.Run?.EndA ?? MoldingEnds.Cut;
+                EndB = molding.Run?.EndB ?? MoldingEnds.Cut;
                 WidthText = N(molding.Width);
                 HeightText = N(molding.Height);
                 CosText = MoldingRules.ElevationText(molding.Elevation);
                 SupplierText = molding.SupplierCode ?? string.Empty;
                 PriceText = Money(molding.UnitPrice);
+                if (_set == MoldingLibraryRules.AllSets)
+                {
+                    _set = MoldingDrawState.LibrarySet; // bộ đang xem nhớ trên máy
+                }
+
+                FillSets();
                 FillTiles();
+                FillInfo();
             }
             finally
             {
@@ -527,50 +711,92 @@ namespace TPArch.Module.Interior.ViewModels
             }
         }
 
-        /// <summary>Mở bảng nhập cho biên dạng MỚI vừa lấy từ bản vẽ (mã kế tiếp, đủ ô).</summary>
-        internal void OpenNew(MoldingProfile profile)
+        private void SetChip(string chip, bool on)
         {
-            _editorProfile = profile;
-            _editorOldCode = string.Empty;
-            EditorFull = true;
-            OnPropertyChanged(nameof(EditorFull));
-            EditorTitle = "Lưu biên dạng";
-            EditCode = profile.Code;
-            EditName = profile.Name;
-            EditMaterial = profile.Material;
-            EditSupplier = profile.SupplierCode;
-            EditPrice = Money(profile.UnitPrice);
-            EditorError = string.Empty;
-            EditorVisible = true;
+            string next = on ? chip : (_chip == chip ? string.Empty : _chip);
+            if (next == _chip)
+            {
+                return;
+            }
+
+            _chip = next;
+            OnPropertyChanged(nameof(ChipStar));
+            OnPropertyChanged(nameof(ChipPu));
+            OnPropertyChanged(nameof(ChipGypsum));
+            OnPropertyChanged(nameof(ChipWood));
+            FillLibrary();
         }
 
-        /// <summary>Host báo lỗi lưu (mã trùng…).</summary>
-        internal void ShowEditorError(string message)
+        private void FillSets()
         {
-            EditorError = message;
-            EditorVisible = true;
+            string keep = _set;
+            SetOptions.Clear();
+            SetOptions.Add(new MoldingSetOption(MoldingLibraryRules.AllSets, "Tất cả bộ"));
+            SetOptions.Add(new MoldingSetOption(MoldingLibraryRules.ToolSet, "Mẫu tool 🔒"));
+            SetOptions.Add(new MoldingSetOption(string.Empty, "Của tôi"));
+            foreach (string set in _sets)
+            {
+                SetOptions.Add(new MoldingSetOption(set, set));
+            }
+
+            SetOptions.Add(new MoldingSetOption(NewSetKey, "＋ Bộ mới…"));
+            _set = SetOptions.Any(o => o.Key == keep) ? keep : MoldingLibraryRules.AllSets;
+            OnPropertyChanged(nameof(SelectedSet));
         }
 
         private void FillTiles()
         {
             string current = _committed.Profile?.Code ?? string.Empty;
+            Current = _library.FirstOrDefault(p => string.Equals(p.Code, current, StringComparison.OrdinalIgnoreCase));
             RecentTiles.Clear();
             List<MoldingProfile> recent = MoldingLibraryRules.Recent(_library, _recent, RecentCount);
             if (!recent.Any(p => string.Equals(p.Code, current, StringComparison.OrdinalIgnoreCase)) && _committed.Profile != null && recent.Count > 0)
             {
-                recent[recent.Count - 1] = _library.FirstOrDefault(p => string.Equals(p.Code, current, StringComparison.OrdinalIgnoreCase)) ?? _committed.Profile;
+                recent[recent.Count - 1] = Current ?? _committed.Profile;
             }
 
             foreach (MoldingProfile p in recent)
             {
-                RecentTiles.Add(new MoldingTile(p) { IsSelected = string.Equals(p.Code, current, StringComparison.OrdinalIgnoreCase) });
+                RecentTiles.Add(Tile(p, current));
             }
 
-            AllTiles.Clear();
-            foreach (MoldingProfile p in _library)
+            FillLibrary();
+        }
+
+        private void FillLibrary()
+        {
+            string current = _committed.Profile?.Code ?? string.Empty;
+            List<string> materials = _chip.Length > 0 && _chip != ChipFavorite ? new List<string> { _chip } : new List<string>();
+            LibraryTiles.Clear();
+            LibraryTiles.Add(MoldingTile.AddTile());
+            foreach (MoldingProfile p in MoldingLibraryRules.Filter(_library, _set, _query, _chip == ChipFavorite, _favorites, materials))
             {
-                AllTiles.Add(new MoldingTile(p) { IsSelected = string.Equals(p.Code, current, StringComparison.OrdinalIgnoreCase) });
+                LibraryTiles.Add(Tile(p, current));
             }
+
+            OnPropertyChanged(nameof(LibraryEmpty));
+            OnPropertyChanged(nameof(LibraryCount));
+        }
+
+        private MoldingTile Tile(MoldingProfile p, string current) =>
+            new MoldingTile(p, _favorites.Any(c => string.Equals(c, p.Code, StringComparison.OrdinalIgnoreCase)))
+            {
+                IsSelected = string.Equals(p.Code, current, StringComparison.OrdinalIgnoreCase),
+            };
+
+        private void FillInfo()
+        {
+            InfoName = Current?.Name ?? _committed.Profile?.Name ?? string.Empty;
+            InfoMaterial = Current?.Material ?? _committed.Profile?.Material ?? string.Empty;
+            OnPropertyChanged(nameof(Current));
+            OnPropertyChanged(nameof(CurrentCode));
+            OnPropertyChanged(nameof(CurrentInfo));
+            OnPropertyChanged(nameof(IsCurrentUser));
+            OnPropertyChanged(nameof(IsFavorite));
+            OnPropertyChanged(nameof(FavoriteTip));
+            OnPropertyChanged(nameof(NotFavorite));
+            OnPropertyChanged(nameof(InfoNameEmpty));
+            RelayCommand.RaiseCanExecuteChanged();
         }
 
         private void Use(MoldingTile? tile)
@@ -580,7 +806,12 @@ namespace TPArch.Module.Interior.ViewModels
                 return;
             }
 
-            ShowAll = false;
+            if (tile.IsAdd)
+            {
+                Ask(MoldingLibraryAction.Pick, string.Empty);
+                return;
+            }
+
             if (string.Equals(tile.Code, _committed.Profile?.Code, StringComparison.OrdinalIgnoreCase)
                 && PointsEqual(tile.Profile, _committed.Profile))
             {
@@ -597,6 +828,7 @@ namespace TPArch.Module.Interior.ViewModels
                 SupplierText = _committed.SupplierCode ?? string.Empty;
                 PriceText = Money(_committed.UnitPrice);
                 FillTiles();
+                FillInfo();
             }
             finally
             {
@@ -606,77 +838,49 @@ namespace TPArch.Module.Interior.ViewModels
             Raise(patch);
         }
 
-        private void AskTile(object? parameter, MoldingLibraryAction action)
+        private void CommitInfo()
         {
-            if (parameter is MoldingTile tile)
+            OnPropertyChanged(nameof(InfoNameEmpty));
+            MoldingProfile? p = Current;
+            if (p is null || !IsCurrentUser)
             {
-                Ask(action, tile.Code);
+                return;
             }
+
+            string name = (_infoName ?? string.Empty).Trim(), material = (_infoMaterial ?? string.Empty).Trim();
+            if (string.Equals(name, p.Name ?? string.Empty, StringComparison.Ordinal) && string.Equals(material, p.Material ?? string.Empty, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            MoldingProfile edited = p.Clone();
+            edited.Name = name;
+            edited.Material = material;
+            Ask(MoldingLibraryAction.SaveInfo, p.Code, edited);
+        }
+
+        private void CommitNewSet()
+        {
+            string name = (_newSetName ?? string.Empty).Trim();
+            NewSetVisible = false;
+            NewSetName = string.Empty;
+            if (name.Length > 0)
+            {
+                Ask(MoldingLibraryAction.NewSet, name);
+            }
+        }
+
+        /// <summary>Host vừa tạo bộ mới → xem bộ đó.</summary>
+        internal void ShowSet(string set)
+        {
+            _set = set ?? MoldingLibraryRules.AllSets;
+            MoldingDrawState.LibrarySet = _set;
+            FillSets();
+            FillLibrary();
         }
 
         private void Ask(MoldingLibraryAction action, string code, MoldingProfile? profile = null) =>
             Library?.Invoke(this, new MoldingLibraryRequest(action, code, profile));
-
-        private void OpenEditor(MoldingTile? tile, string title, bool full)
-        {
-            if (tile is null)
-            {
-                return;
-            }
-
-            _editorProfile = tile.Profile;
-            _editorOldCode = tile.Code;
-            EditorFull = full;
-            OnPropertyChanged(nameof(EditorFull));
-            EditorTitle = title + " " + tile.Code;
-            EditCode = tile.Code;
-            EditName = tile.Profile.Name;
-            EditMaterial = tile.Profile.Material;
-            EditSupplier = tile.Profile.SupplierCode;
-            EditPrice = Money(tile.Profile.UnitPrice);
-            EditorError = string.Empty;
-            EditorVisible = true;
-        }
-
-        private void SaveEditor()
-        {
-            if (_editorProfile is null)
-            {
-                EditorVisible = false;
-                return;
-            }
-
-            string code = (_editCode ?? string.Empty).Trim();
-            if (code.Length == 0)
-            {
-                EditorError = "Cần mã biên dạng";
-                return;
-            }
-
-            if (MoldingProfiles.IsBuiltIn(code) && !string.Equals(code, _editorOldCode, StringComparison.OrdinalIgnoreCase))
-            {
-                EditorError = "Mã trùng biên dạng của tool";
-                return;
-            }
-
-            double price = 0;
-            string priceText = (_editPrice ?? string.Empty).Trim();
-            if (priceText.Length > 0 && !TryParse(priceText.Replace(".", string.Empty), out price))
-            {
-                EditorError = "Giá là số (đ/m)";
-                return;
-            }
-
-            MoldingProfile edited = _editorProfile.Clone();
-            edited.Code = code;
-            edited.Name = (_editName ?? string.Empty).Trim();
-            edited.Material = (_editMaterial ?? string.Empty).Trim();
-            edited.SupplierCode = (_editSupplier ?? string.Empty).Trim();
-            edited.UnitPrice = Math.Max(0, price);
-            EditorError = string.Empty;
-            EditorVisible = false;
-            Ask(MoldingLibraryAction.Save, _editorOldCode, edited);
-        }
 
         private void CommitSize(string text, double committed, bool width)
         {

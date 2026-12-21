@@ -130,6 +130,26 @@ namespace TPArch.Module.Interior.Services
             set => ToolState.SetFlag(Prefix + "wallLeft", value);
         }
 
+        /// <summary>Bộ thư viện đang xem (khối Thư viện của mini panel); "Của tôi" lưu là "~".</summary>
+        public static string LibrarySet
+        {
+            get
+            {
+                string value = ToolState.GetString(Prefix + "librarySet", MoldingLibraryRules.AllSets);
+                return value == "~" ? string.Empty : value;
+            }
+
+            set => ToolState.SetString(Prefix + "librarySet", string.IsNullOrEmpty(value) ? "~" : value);
+        }
+
+        /// <summary>Mã biên dạng ★ hay dùng (mẫu tool cũng đánh dấu được).</summary>
+        public static System.Collections.Generic.List<string> Favorites
+        {
+            get => new System.Collections.Generic.List<string>(ToolState.GetString(Prefix + "favorites", string.Empty)
+                .Split(new[] { ';' }, System.StringSplitOptions.RemoveEmptyEntries));
+            set => ToolState.SetString(Prefix + "favorites", string.Join(";", value ?? new System.Collections.Generic.List<string>()));
+        }
+
         public static bool SectionFlip
         {
             get => ToolState.GetFlag(Prefix + "sectionFlip", false);
