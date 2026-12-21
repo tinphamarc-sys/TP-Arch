@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Shortcuts;
 using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Geometry;
 using TPArch.Core.Settings;

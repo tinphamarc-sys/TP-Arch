@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
 using TPArch.Core.Interior;
 using TPArch.Core.Project;
@@ -47,6 +48,9 @@ namespace TPArch.Module.Project.Services
 
             /// <summary>Hốc tường theo bản chèn (spec walls/niche.md).</summary>
             public List<PlacedNiche>? Niches;
+
+            /// <summary>Chỉ trần mặt bằng gắn phòng (CT3 — toạ độ thật).</summary>
+            public List<(CeilingMolding Molding, List<Vector2> Edge, bool Closed)>? Moldings;
 
             public List<(ObjectId Id, PlacedGrid Grid)>? Grids;
 

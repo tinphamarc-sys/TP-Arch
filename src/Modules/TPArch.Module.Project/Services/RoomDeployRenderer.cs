@@ -94,19 +94,7 @@ namespace TPArch.Module.Project.Services
     /// </summary>
     internal static class DeployRepresentation
     {
-        public static DeployTag? Read(DBObject obj)
-        {
-            using (ResultBuffer? data = obj.GetXDataForApplication(DeployTag.App))
-            {
-                if (data is null)
-                {
-                    return null;
-                }
-
-                List<string> values = data.AsArray().Skip(1).Select(v => Convert.ToString(v.Value, CultureInfo.InvariantCulture) ?? string.Empty).ToList();
-                return DeployTag.FromValues(values);
-            }
-        }
+        public static DeployTag? Read(DBObject obj) => DeployTags.Read(obj);
 
         public static bool IsRepresentation(DBObject obj) => Read(obj) != null;
 
@@ -2152,6 +2140,8 @@ namespace TPArch.Module.Project.Services
                 }).ToList(),
                 MarkupScale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100, // = RoomDeployMarkupRenderer.MarkupScale (nét đứt mặt bằng gốc)
                 ElevItem = DrawingElevItemOrShared(deploy.Markup), // ký hiệu hướng nhìn giống mặt bằng gốc, hoặc mẫu riêng "Chỉ bản vẽ này" (24/11)
+                Moldings = ReadMoldings().Where(m => string.Equals(m.Molding.RoomId, world.Id, StringComparison.Ordinal))
+                    .Select(m => new DeployMolding(m.Molding, m.Edge, m.Closed).Map(source.ToModel)).ToList(), // chỉ trần Phòng thay phào (CT3, 21/12)
             };
 
             Stats?.Add("n.khoi", ref mark);
@@ -2513,6 +2503,16 @@ namespace TPArch.Module.Project.Services
                 sb.Append("|xref0212b"); // hình không có đồ (trần, lát sàn) vẽ từ dữ liệu thay bản chèn xref (02/12) — bộ trên xref cũ vẽ lại một lần
             }
 
+            foreach (DeployMolding molding in input.Moldings)
+            {
+                // Chỉ trần Phòng (CT3, 21/12): đổi chỉ / mép → vẽ lại bộ của phòng đó (bộ không có chỉ giữ mã cũ).
+                sb.Append("|ct:").Append(JsonCodec.Serialize(molding.Molding)).Append(molding.Closed ? 'c' : 'o');
+                foreach (Vector2 p in molding.Edge)
+                {
+                    sb.Append(Math.Round(p.X)).Append(',').Append(Math.Round(p.Y)).Append(';');
+                }
+            }
+
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {
                 sb.Append("|g:").Append(group.Key).Append('=').Append(group.Value); // đóng / trả block tầng → vẽ lại theo cách mới (B4)
@@ -2614,6 +2614,23 @@ namespace TPArch.Module.Project.Services
             }
 
             return niches;
+        }
+
+        /// <summary>Chỉ trần mặt bằng gắn phòng ở Model (CT3) — nhớ trong vòng xét nhiều bộ.</summary>
+        private List<(CeilingMolding Molding, List<Vector2> Edge, bool Closed)> ReadMoldings()
+        {
+            if (_model?.Moldings != null)
+            {
+                return _model.Moldings;
+            }
+
+            List<(CeilingMolding Molding, List<Vector2> Edge, bool Closed)> moldings = TPArch.Cad.AutoCAD.Interior.MoldingEntities.AllPlan(_tr, _db);
+            if (_model != null)
+            {
+                _model.Moldings = moldings;
+            }
+
+            return moldings;
         }
 
         private List<Wall> ScanWorldWalls()

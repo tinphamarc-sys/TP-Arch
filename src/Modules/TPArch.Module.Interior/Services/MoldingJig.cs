@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.InteropServices;
 using Autodesk.AutoCAD.Colors;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
@@ -266,44 +265,6 @@ namespace TPArch.Module.Interior.Services
 
             return true;
         }
-    }
-
-    /// <summary>Dịch con trỏ 1 điểm ảnh để jig vẽ lại ngay sau khi đổi số trên mini panel (như module Tường).</summary>
-    internal static class CursorNudge
-    {
-        private static int _step = 1;
-        private static int _last = Environment.TickCount - 1000;
-
-        public static void Nudge()
-        {
-            int now = Environment.TickCount;
-            if (unchecked(now - _last) < 40)
-            {
-                return;
-            }
-
-            _last = now;
-            if (GetCursorPos(out NativePoint p))
-            {
-                SetCursorPos(p.X + _step, p.Y);
-                _step = -_step;
-            }
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct NativePoint
-        {
-            public int X;
-            public int Y;
-        }
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GetCursorPos(out NativePoint point);
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool SetCursorPos(int x, int y);
     }
 
     /// <summary>Đọc đỉnh của nét người dùng chọn (LINE / LWPOLYLINE / cung / polyline 2D) — cung chia nhỏ.</summary>

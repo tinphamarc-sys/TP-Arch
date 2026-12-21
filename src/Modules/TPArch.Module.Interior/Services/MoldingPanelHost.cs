@@ -65,8 +65,13 @@ namespace TPArch.Module.Interior.Services
 
         public bool IsDrawing => _mode == Mode.Draw;
 
-        /// <summary>Chỉ đang sửa (handle polyline mang dữ liệu).</summary>
+        /// <summary>Chỉ đang sửa (handle polyline mang dữ liệu) — chỉ đầu tiên khi chọn nhiều.</summary>
         public long Handle { get; private set; }
+
+        /// <summary>Mọi chỉ đang sửa (quét chọn nhiều chỉ → đổi ô áp cho cả nhóm — CT, 21/12).</summary>
+        public IReadOnlyList<long> Handles => _handles;
+
+        private List<long> _handles = new List<long>();
 
         public Document? Owner { get; private set; }
 
@@ -105,7 +110,7 @@ namespace TPArch.Module.Interior.Services
             QuickPanelWindow window = Window();
             window.PositionKey = "interior.molding";
             window.SetHeader("Chỉ trần " + molding.Profile.Code, hint, MoldingIcon);
-            window.SetHints(new[] { ("F", "Lật"), ("Enter", "Xong") });
+            window.SetHints(new[] { (TPArch.Cad.AutoCAD.Shortcuts.ToolShortcuts.KeyName(TPArch.Core.Shortcuts.ToolActions.Flip), "Lật"), ("Enter", "Xong") }); // phím theo bảng Phím tắt (21/12)
             _viewModel.Load(false, molding, Library, RecentCodes());
             _viewModel.SetRoomChoice(DrawInRoom);
             if (!window.IsVisible)
@@ -127,19 +132,40 @@ namespace TPArch.Module.Interior.Services
             }
         }
 
-        public void ShowEdit(Document doc, long handle, CeilingMolding molding)
+        public void ShowEdit(Document doc, long handle, CeilingMolding molding) => ShowEdit(doc, new[] { (handle, molding) });
+
+        /// <summary>Bảng sửa cho một hoặc nhiều chỉ đang chọn: ô hiện số của chỉ đầu, đổi ô = áp cho mọi chỉ (một bước UNDO).</summary>
+        public void ShowEdit(Document doc, IReadOnlyList<(long Handle, CeilingMolding Molding)> items)
         {
-            bool wasEditing = _mode == Mode.Edit && _window != null && _window.IsVisible && Handle == handle;
+            if (items is null || items.Count == 0)
+            {
+                return;
+            }
+
+            long handle = items[0].Handle;
+            CeilingMolding molding = items[0].Molding;
+            List<long> handles = items.Select(i => i.Handle).Distinct().ToList();
+            bool wasEditing = _mode == Mode.Edit && _window != null && _window.IsVisible && _handles.SequenceEqual(handles);
             InteriorRuntime.Panel?.Hide();
             InteriorRuntime.FurniturePanel?.Hide();
             _mode = Mode.Edit;
             Owner = doc;
             Handle = handle;
+            _handles = handles;
             QuickPanelWindow window = Window();
             window.PositionKey = "interior.molding";
             string room = molding.InRoom && !string.IsNullOrWhiteSpace(molding.RoomName) ? " · " + molding.RoomName : string.Empty;
             string where = molding.IsPlan ? "mặt bằng" : "mặt cắt";
-            window.SetHeader("Chỉ trần " + molding.Profile.Code + room, $"{molding.Height:0}×{molding.Width:0} · {where}", MoldingIcon);
+            if (handles.Count > 1)
+            {
+                string codes = string.Join(", ", items.Select(i => i.Molding.Profile.Code).Distinct(StringComparer.OrdinalIgnoreCase).Take(3));
+                window.SetHeader("Chỉ trần · " + handles.Count + " chỉ", codes, MoldingIcon);
+            }
+            else
+            {
+                window.SetHeader("Chỉ trần " + molding.Profile.Code + room, $"{molding.Height:0}×{molding.Width:0} · {where}", MoldingIcon);
+            }
+
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });
             _viewModel.Load(true, molding, Library, RecentCodes());
             if (!wasEditing)
@@ -155,6 +181,7 @@ namespace TPArch.Module.Interior.Services
             _saveReturn = request;
             _mode = Mode.Save;
             Handle = 0;
+            _handles.Clear();
             QuickPanelWindow window = Window();
             window.PositionKey = "interior.molding";
             window.SetHeader("Lưu biên dạng", $"{profile.Height:0}×{profile.Width:0}", MoldingIcon);
@@ -175,6 +202,7 @@ namespace TPArch.Module.Interior.Services
             _mode = Mode.None;
             _drawChanged = null;
             Handle = 0;
+            _handles.Clear();
             Owner = null;
             _window?.Hide();
         }

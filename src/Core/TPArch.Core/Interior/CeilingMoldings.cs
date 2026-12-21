@@ -630,6 +630,31 @@ namespace TPArch.Core.Interior
             return elevation;
         }
 
+        /// <summary>Độ lệch tối đa (mm) giữa cos đo trên mặt cắt và một cao trần của phòng để coi là đúng cao trần đó.</summary>
+        public const double CeilingSnap = 50;
+
+        /// <summary>
+        /// ⌖ Nét trần bấm trên MẶT CẮT (CT, người dùng 21/12): cos đo được từ nét trần (<paramref name="measured"/>) → cao trần gần nhất của phòng (trần chính hoặc vùng giật cấp)
+        /// trong <see cref="CeilingSnap"/>; không gần cao nào → giữ số đo (làm tròn 1 mm).
+        /// </summary>
+        public static double SnapCeilingElevation(Room room, double measured)
+        {
+            if (room is null)
+            {
+                throw new ArgumentNullException(nameof(room));
+            }
+
+            double baseline = RoomCeilingElevation(room);
+            var candidates = new List<double> { baseline };
+            if (room.CeilingZones != null)
+            {
+                candidates.AddRange(room.CeilingZones.Where(z => z.Points.Count >= 3).Select(z => baseline + z.Raise));
+            }
+
+            double best = candidates.OrderBy(c => Math.Abs(c - measured)).First();
+            return Math.Abs(best - measured) <= CeilingSnap ? best : Math.Round(measured);
+        }
+
         /// <summary>Chiều dài chỉ (mm) theo mép chỉ — cho thống kê sau này.</summary>
         public static double Length(IReadOnlyList<Vector2> edge, bool closed) => edge is null || edge.Count < 2 ? 0 : Polyline2.Length(edge, closed);
 

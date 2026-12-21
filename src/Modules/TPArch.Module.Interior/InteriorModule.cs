@@ -51,6 +51,7 @@ namespace TPArch.Module.Interior
             PartnerAppliers.Register(new InteriorPartnerApplier(BimKinds.Furniture));
             ToolTables.Register(new RoomTableSource()); // I7d: bảng thống kê phòng / nội thất là AutoCAD Table
             ToolTables.Register(new FurnitureTableSource());
+            ToolTables.Register(new MoldingTableSource()); // CT4: bảng thống kê chỉ trần
             Adopters.Register(new FurnitureAdopter()); // I8b: nhận nuôi block đồ nội thất thư viện
             // Chỉ trần (20/12): polyline thường mang dữ liệu — MOVE / COPY / ERASE / grip → nét gân vẽ lại sau lệnh; nét gân chép theo bản COPY bị bỏ.
             EditSync.TrackCurves(TPArch.Cad.AutoCAD.Interior.MoldingEntities.CarrierApp);
