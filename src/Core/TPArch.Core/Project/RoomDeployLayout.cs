@@ -3508,6 +3508,9 @@ namespace TPArch.Core.Project
                     {
                         view.Lines.Add(new DeployLine(new Segment2(new Vector2(a, top - drop), new Vector2(b, top - drop)), DeployStroke.Thin, moldingPart) { Role = DeployLayers.Cornice });
                     }
+
+                    // Chỉ che nét thấy cạnh tường phía sau (người dùng 21/12): nét đứng nằm trong dải chỉ dừng ở đáy chỉ.
+                    DeployMoldingRules.HideBehind(view.Lines, new MoldingCover(a, b, top - molding.Height, top));
                 }
 
                 foreach (MoldingCut cut in DeployMoldingRules.Cuts(input.Moldings, linePoint, u, n))

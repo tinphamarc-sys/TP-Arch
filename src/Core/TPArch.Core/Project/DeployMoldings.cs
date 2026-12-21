@@ -188,6 +188,43 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
+        /// Chỉ che nét thấy phía sau (người dùng 21/12 "phào phải che được nét thấy của cạnh tường"): nét thấy (không phải của chỉ, không phải nét cắt) có một đầu nằm trong dải chỉ
+        /// từ đáy chỉ lên trần và đi xuống dưới đáy chỉ → đầu đó dừng ở đáy chỉ (<see cref="MoldingRunRules.TrimEnd"/>). Trả số nét đã cắt.
+        /// </summary>
+        public static int HideBehind(IList<DeployLine> lines, MoldingCover cover)
+        {
+            int count = 0;
+            if (lines is null)
+            {
+                return count;
+            }
+
+            for (int i = 0; i < lines.Count; i++)
+            {
+                DeployLine line = lines[i];
+                if (line.Kind == DeployStroke.Cut || line.Kind == DeployStroke.Axis || line.Kind == DeployStroke.Frame
+                    || string.Equals(line.Source.Kind, SourceKind, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                Vector2 a = line.Line.Start, b = line.Line.End;
+                if (MoldingRunRules.TrimEnd(cover, a, b) is Vector2 na)
+                {
+                    lines[i] = line.With(new Segment2(na, b));
+                    count++;
+                }
+                else if (MoldingRunRules.TrimEnd(cover, b, a) is Vector2 nb)
+                {
+                    lines[i] = line.With(new Segment2(a, nb));
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        /// <summary>
         /// Biên dạng cắt trên hình mặt cắt: góc trần – tường tại (<paramref name="x"/>, <paramref name="ceilingY"/>), chạy theo <paramref name="towardPlusX"/>, xuống dưới; bề rộng
         /// nhân <paramref name="stretch"/> (tường xiên).
         /// </summary>
