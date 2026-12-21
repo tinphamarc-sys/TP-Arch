@@ -54,7 +54,6 @@ namespace TPArch.Module.Project.Services
             var consumed = new List<ObjectId>();
             foreach ((string part, string role, double offset, bool skirting) in new[]
             {
-                (RoomDeployRules.SkirtingLinePart, DeployLayers.Skirting, FinishRuns.SkirtingOffset, true),
                 (RoomDeployRules.CorniceLinePart, DeployLayers.Cornice, FinishRuns.CorniceOffset, false),
             })
             {

@@ -203,7 +203,7 @@
       </Button>
     </StackPanel>
 
-    <!-- Hoàn thiện tường thấy: len chân tường + phào (ảnh thử 28/11; C3 thêm vùng ốp / sơn). Nút mắt = ẩn / hiện trên mặt cắt của bộ -->
+    <!-- Hoàn thiện tường thấy: phào (ảnh thử 28/11; C3 thêm vùng ốp / sơn). Len = đối tượng Len tường riêng (spec interior/skirting.md câu 5). Nút mắt = ẩn / hiện trên mặt cắt của bộ -->
     <Grid Visibility="{Binding IsWallFinish, Converter={StaticResource BoolToVisibility}}">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="84" />
@@ -215,11 +215,10 @@
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <TextBlock Grid.Row="0" Text="Len (mm)" Style="{StaticResource Lbl}" />
-      <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Cell}">
+      <TextBlock Grid.Row="0" Text="Len" Style="{StaticResource Lbl}" Visibility="{Binding ShowSkirtingRow, Converter={StaticResource BoolToVisibility}}" />
+      <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Cell}" Visibility="{Binding ShowSkirtingRow, Converter={StaticResource BoolToVisibility}}">
         <ToggleButton Style="{StaticResource Tpa.EyeToggle}" IsChecked="{Binding ShowSkirting, Mode=OneWay}" DockPanel.Dock="Right" Command="{Binding ToggleSkirtingCommand}" ToolTip="{Binding SkirtingTip}" Margin="4,0,0,0" />
-        <TextBox Style="{StaticResource Tpa.Panel.Num}" Text="{Binding Skirting, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
-                 ToolTip="Cao len chân tường (0 = không có)" />
+        <TextBlock Text="Vẽ bằng nút Len tường" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />
       </DockPanel>
 
       <TextBlock Grid.Row="1" Text="Phào (mm)" Style="{StaticResource Lbl}" />
@@ -229,9 +228,9 @@
                  ToolTip="Cao phào trần (0 = không có)" />
       </DockPanel>
 
-      <!-- Len / phào đã cắt trên mặt bằng (sửa polyline) → về chạy đủ quanh phòng -->
+      <!-- Phào đã cắt trên mặt bằng (sửa polyline) → về chạy đủ quanh phòng -->
       <Button Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.Button}" Command="{Binding ResetRunsCommand}" Focusable="False" HorizontalAlignment="Left"
-              Margin="0,0,0,6" ToolTip="Len / phào chạy đủ quanh phòng (cắt ở cửa đi)">
+              Margin="0,0,0,6" ToolTip="Phào chạy đủ quanh phòng (cắt ở cửa đi)">
         <StackPanel Orientation="Horizontal">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" Margin="0,0,4,0" />
           <TextBlock Text="Đủ quanh phòng" VerticalAlignment="Center" />

@@ -29,6 +29,14 @@ namespace TPArch.Module.Interior.Services
                 return (dashes, null);
             }
 
+            if (molding.IsFloor)
+            {
+                // Len (spec skirting.md câu 3): MỘT nét trùng mặt tường; tô dải dày len phía phòng cho dễ thấy phía.
+                dashes.AddRange(Dashes.Split(wallPath, closed, dash, dash * 0.6));
+                List<Vector2> band = MoldingRules.EdgeFromWall(wallPath, false, molding.WallLeft, Math.Max(molding.Width, dash * 0.6), true);
+                return (dashes, closed || band.Count < 2 ? null : wallPath.Concat(Enumerable.Reverse(band)).ToList());
+            }
+
             List<Vector2> edge = MoldingRules.EdgeFromWall(wallPath, closed, molding.WallLeft, molding.Width, molding.SquareEnds);
             if (edge.Count < 2)
             {
@@ -55,7 +63,7 @@ namespace TPArch.Module.Interior.Services
         /// <summary>Đoạn nét đứt + vùng tô của biên dạng mặt cắt đặt ở góc <paramref name="corner"/>.</summary>
         public static (List<Segment2> Dashes, List<Vector2> Fill) Section(Vector2 corner, bool flip, CeilingMolding molding, double dash)
         {
-            List<Vector2> outline = MoldingRules.SectionOutline(MoldingRules.Scaled(molding), corner, flip);
+            List<Vector2> outline = MoldingRules.SectionOutline(MoldingRules.Scaled(molding), corner, flip, molding.Away);
             return (Dashes.Split(outline, true, dash, dash * 0.6), outline);
         }
 
@@ -248,7 +256,7 @@ namespace TPArch.Module.Interior.Services
 
         protected override SamplerStatus Sampler(JigPrompts prompts)
         {
-            var options = new JigPromptPointOptions("\nGóc trần")
+            var options = new JigPromptPointOptions(Template.IsFloor ? "\nGóc sàn" : "\nGóc trần")
             {
                 UserInputControls = UserInputControls.Accept3dCoordinates | UserInputControls.NullResponseAccepted,
                 AppendKeywordsToMessage = true,

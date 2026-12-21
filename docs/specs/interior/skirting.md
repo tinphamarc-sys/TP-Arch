@@ -1,0 +1,41 @@
+# Len chân tường — spec (demo + 7 câu, người dùng chốt 21/12)
+
+Trạng thái: **Đã code 21/12 (nhánh `claude/len-chan-tuong`) — chưa thử trong AutoCAD (F 2020–2031)** · Lệnh: `TPA_SKIRTING` (vẽ), `TPA_SKIRTING_EDIT` (mini panel),
+`TPA_SKIRTING_SCHEDULE` (bảng), `_PICK` / `_BIND` / `_INSERT` như chỉ trần; đồng bộ sau lệnh dùng chung `TPA_CEILING_MOLDING_SYNC_AUTO` · Demo: `docs/reference/len-chan-tuong/demo-len-chan-tuong.html`.
+
+Cách làm (dùng lại đường Chỉ trần): len = `CeilingMolding` có `Place = "floor"` (cùng dữ liệu, cùng polyline mang dữ liệu, cùng bộ đồng bộ); hướng biên dạng theo
+`MoldingPlaces.Away` (+1 = lên khỏi sàn); mặt bằng = nét mang dữ liệu nằm đúng trên đường vẽ (không gân); cắt cửa đi bằng Core `SkirtingRules` (`DoorGaps` / `Cut` / `Bridge`);
+module có `MoldingTool.Ceiling / Floor` + `MoldingDrawState.For(place)` (khóa nhớ `interior.skirting.*` riêng), hai mini panel cùng XAML. Len cũ của triển khai phòng (ô Cao len,
+nét len C1d, mắt "Nét len") đã bỏ; dữ liệu cũ (`Room.SkirtingHeight`, `SkirtingRuns`) giữ nguyên trong bản vẽ nhưng không còn vẽ.
+
+## Lời người dùng (21/12)
+
+"tận dụng lại công cụ vẽ chỉ trần để làm nút vẽ len chân tường, nằm trong mục Sàn trong tab công cụ vẽ, cho xem demo trước"
+
+## Các lựa chọn đã chốt (21/12)
+
+| # | Câu | Chốt |
+| --- | --- | --- |
+| 1 | Chỗ nút | Nhóm **Sàn** MỚI trên tab Vẽ, giữa Nội thất và Trần; nút **Len tường**. Tạo sàn vẫn ở Kết cấu. Nút hoàn thiện sàn sau này (lát gạch, nẹp…) vào nhóm này. |
+| 2 | Qua cửa đi | MỌI cách vẽ (bấm điểm, N Từ nét, P Phòng) đi qua cửa đi / lỗ tường thì **tự dừng ở má cửa**; gạt **[Cắt cửa \| Liền]** trên panel (mặc định Cắt cửa, nhớ lựa chọn). Cửa sổ không cắt. |
+| 3 | Nét mặt bằng | **MỘT polyline nằm TRÙNG nét mặt tường** (layer "Len chân tường" A_Len của ⚙ Tiêu chuẩn) — không gân, không nét đầu, không lệch vào phòng. Bỏ gạt Vát / Vuông và [Gân \| Viền] của chỉ trần. |
+| 4 | Thư viện | Thư mục riêng **TP Arch › Thư viện › Len chân tường**, mã L1, L2…; cùng khối Thư viện trong panel như chỉ trần (bộ = thư mục con, ★, chip **Gỗ / Gạch / Nhựa / Nhôm**). |
+| 5 | Triển khai phòng | Len vẽ bằng nút này **THAY HẲN** cách cũ: bỏ ô "Len (mm)" của phòng + nét len tùy chỉnh (C1d — `Room.SkirtingHeight` / `SkirtingRuns`, mắt "Nét len"). Muốn có len trên triển khai → vẽ len (P Phòng một lần bấm). |
+| 6 | Thống kê | Nút riêng **Bảng len** ở tab Thống kê, cùng mẫu Bảng chỉ trần (Mã · Tên · Vật liệu · Cỡ · Mã NCC · Dài · Đơn giá · Thành tiền + TỔNG); dài theo mặt tường, đã trừ khúc cửa. |
+| 7 | Cos | Như chỉ trần, theo SÀN: ô Cos mặc định **±0.000** (mặt sàn hoàn thiện), gõ đổi tự do; gạt **Phòng** + bấm trong phòng → cos = mặt sàn hoàn thiện của phòng (đổi lớp sàn → len theo); **⌖ Nét sàn** trên mặt cắt gắn phòng như ⌖ Nét trần. |
+
+## Giống chỉ trần (dùng lại — AGENTS "Tận dụng cái đã làm")
+
+- Lệnh vẽ theo nhịp chỉ trần: bấm điểm như PLINE theo mặt tường / `N Từ nét` / `P Phòng` / `C Mặt cắt`, **nhớ cách vẽ lần trước** (AGENTS mục 22), F lật, U lùi, Enter / Esc xong.
+- Mặt cắt nhiều điểm: góc sàn – tường → các góc gấp → điểm cuối, cùng cos điểm đầu; đầu Cắt / Thấy / Cụt (C), góc gấp hiện hình len; nét đỉnh + nét bậc; len che nét thấy cạnh tường
+  phía sau (cắt / trả nét như chỉ trần). Biên dạng gốc (0, 0) = góc SÀN – tường, x ra khỏi tường, y LÊN.
+- Mini panel: tiêu đề "Len tường L1 · Gỗ phẳng" + dòng phụ; [Tự do | Phòng] … [Cắt cửa | Liền]; 5 mẫu gần đây; Cao · Dày · 🔒 · Cos; ▸ Thư viện; ▸ Nâng cao: Mã NCC + Giá.
+- Polyline thường mang dữ liệu + vân tay, sửa tự do bằng lệnh AutoCAD, đồng bộ sau lệnh; chọn nhiều len sửa một lần.
+- Mẫu tool: L1 Gỗ phẳng 12×100, L2 Cổ điển 18×120, L3 Gạch cắt 10×100, L4 Nhựa vát 15×80, L5 Nhôm âm 10×60.
+
+## Ghi chú kỹ thuật (để code)
+
+- Dùng chung dữ liệu / bộ ghi / jig / panel / thư viện / bảng của chỉ trần, thêm "chỗ" (trần | sàn): biên dạng lật đứng, cos theo sàn, thư mục thư viện + mã + layer + chip theo chỗ.
+- Mặt bằng len: polyline mang dữ liệu = đường mặt tường (không phần phụ); cắt ở cửa đi dùng lại luật đã có (`FinishRuns.Covered` — đoạn phủ trừ cửa đi).
+- Triển khai phòng: đọc len như đọc chỉ trần (`ReadMoldings` → `RoomDeployInput`), bỏ đường len cũ (`SkirtingHeight` / `SkirtingRuns` / `FinishRunReader` phần len). Bản vẽ cũ có
+  len kiểu cũ: triển khai không còn vẽ len cũ — báo một lần, vẽ lại bằng P Phòng.

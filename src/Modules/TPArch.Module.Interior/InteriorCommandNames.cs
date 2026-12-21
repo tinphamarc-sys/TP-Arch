@@ -22,5 +22,13 @@ namespace TPArch.Module.Interior
         public const string MoldingInsert = "TPA_CEILING_MOLDING_INSERT"; // Chuột phải biên dạng → Chèn ra bản vẽ (polyline để sửa)
         public const string MoldingSyncAuto = "TPA_CEILING_MOLDING_SYNC_AUTO"; // Sau MOVE / COPY / ERASE / grip chỉ: nét gân vẽ lại (EditSync tự gửi)
         public const string MoldingSchedule = "TPA_CEILING_MOLDING_SCHEDULE"; // Đặt bảng thống kê chỉ trần (dài × đơn giá — tự cập nhật)
+
+        // Len chân tường (spec docs/specs/interior/skirting.md, 21/12) — dùng chung bộ vẽ / panel / thư viện / bảng của chỉ trần, theo SÀN. Đồng bộ sau lệnh AutoCAD: chung MoldingSyncAuto.
+        public const string Skirting = "TPA_SKIRTING";                    // Nút "Len tường" (nhóm Sàn): bấm theo mặt tường / N Từ nét / P Phòng (dừng ở cửa đi) / C Mặt cắt
+        public const string SkirtingEdit = "TPA_SKIRTING_EDIT";           // Mini panel sửa len (một bước UNDO)
+        public const string SkirtingPick = "TPA_SKIRTING_PICK";           // ⌖ Lấy biên dạng len từ polyline kín → thư viện len
+        public const string SkirtingBind = "TPA_SKIRTING_BIND";           // ⌖ Nét sàn: gắn len vào phòng, cos theo sàn hoàn thiện
+        public const string SkirtingInsert = "TPA_SKIRTING_INSERT";       // Chuột phải biên dạng len → Chèn ra bản vẽ
+        public const string SkirtingSchedule = "TPA_SKIRTING_SCHEDULE";   // Đặt bảng thống kê len (dài theo mặt tường, đã trừ khúc cửa)
     }
 }

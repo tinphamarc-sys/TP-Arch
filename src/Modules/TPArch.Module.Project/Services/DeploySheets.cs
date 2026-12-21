@@ -189,10 +189,9 @@ namespace TPArch.Module.Project.Services
             });
         }
 
-        /// <summary>Nút mắt nét len / phào SỬA ĐƯỢC trên mặt bằng (mặc định ẩn — spec "Len / phào tùy chỉnh" câu 3).</summary>
+        /// <summary>Nút mắt nét phào SỬA ĐƯỢC trên mặt bằng (mặc định ẩn — spec "Len / phào tùy chỉnh" câu 3).</summary>
         private static void AddFinishLineToggles(SheetContentInfo info, RoomDeploy deploy, string view)
         {
-            info.Toggles.Add(new SheetContentToggle(RoomDeployRules.SkirtingLinePart, "Nét len", deploy.PartShown(view, RoomDeployRules.SkirtingLinePart)));
             info.Toggles.Add(new SheetContentToggle(RoomDeployRules.CorniceLinePart, "Nét phào", deploy.PartShown(view, RoomDeployRules.CorniceLinePart)));
         }
 

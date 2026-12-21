@@ -622,6 +622,7 @@
   <Geometry x:Key="Tpa.Icon.ApplyCeiling">M2.5,2.5 H17.5 V5 H2.5 Z M3.5,5 V17.5 M16.5,5 V17.5 M3.5,12.5 H16.5 M10,6.5 V10.5 M8,8.5 L10,10.5 L12,8.5</Geometry>
   <!-- Chỉ trần (20/12, spec interior/ceiling-molding.md): trần + tường + biên dạng chỉ ở góc -->
   <Geometry x:Key="Tpa.Icon.Molding">M2.5,3 H17.5 M3,3 V17.5 M3,3 H11.5 V5 H9.5 C6.5,5.5 5,8 5,11 V12.5 H3</Geometry>
+  <Geometry x:Key="Tpa.Icon.Skirting">M3,2.5 V17 H17.5 M3,8.5 H5.5 L7,10 V17</Geometry>
   <!-- Khóa tỷ lệ (Cao / Rộng chỉ trần) -->
   <Geometry x:Key="Tpa.Icon.Lock">M5.5,9.5 H14.5 V16.5 H5.5 Z M7.5,9.5 V7 A2.5,2.5 0 0 1 12.5,7 V9.5 M10,12 V14</Geometry>
 

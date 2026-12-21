@@ -104,6 +104,9 @@ namespace TPArch.Core.Persistence
         /// <summary>Biên dạng chỉ trần của người dùng (spec interior/ceiling-molding.md).</summary>
         public static string MoldingsFolder => Sub(TpaFolderLayout.Library, TpaFolderLayout.Moldings);
 
+        /// <summary>Biên dạng len chân tường của người dùng (spec interior/skirting.md câu 4).</summary>
+        public static string SkirtingsFolder => Sub(TpaFolderLayout.Library, TpaFolderLayout.Skirtings);
+
         public static string StandardsFolder => Sub(TpaFolderLayout.Standards);
 
         public static string GridsFolder => Sub(TpaFolderLayout.Templates, TpaFolderLayout.Grids);

@@ -2,7 +2,14 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (21/12, lượt 4): CHỈ TRẦN — ĐỦ NÉT + NHỚ CÁCH VẼ** (nhánh `claude/chi-tran-4`, nền main 99bc353 sau PR #149). Ảnh thử người dùng "fix thiếu nét": vẽ ở chỗ trống thì
+**Mới nhất (21/12, lượt 5 — PR #151): LEN CHÂN TƯỜNG — ĐÃ CODE** (nhánh `claude/len-chan-tuong`, nền main f9a08ff sau PR #150). Người dùng: "tận dụng lại
+công cụ vẽ chỉ trần để làm nút vẽ len chân tường, nằm trong mục Sàn trong tab công cụ vẽ" → demo + 7 câu (spec `interior/skirting.md`) → "bat dau code". Làm: len = `CeilingMolding`
+`Place = "floor"` (Core `MoldingPlaces`, `SkirtingProfiles` L1–L5, `MoldingCover` theo hướng `Away`, `SkirtingRules` cắt / nối ở cửa đi, `MoldingScheduleRules` lọc theo chỗ);
+module Interior `MoldingTool.Ceiling / Floor` + `MoldingDrawState.For(place)` (nhớ riêng `interior.skirting.*`), hai `MoldingPanelHost` cùng XAML (len: ô Dày, gạt Cắt cửa / Liền,
+chip Gỗ / Gạch / Nhựa / Nhôm, không Vát / Vuông, Gân / Viền); nút Len tường (nhóm Sàn mới) + Bảng len; triển khai phòng vẽ len từ đối tượng len (mặt cắt), bỏ len cũ (ô Cao len,
+nét len C1d, mắt "Nét len"). Test 2779, build 2021 + 2025. CHƯA thử trong AutoCAD: F 2020–2031. Lệch đã biết: hình tạm lúc vẽ chưa hiện chỗ hở cửa (cắt khi ghi).
+
+**(21/12, lượt 4 — PR #150): CHỈ TRẦN — ĐỦ NÉT + NHỚ CÁCH VẼ** (nhánh `claude/chi-tran-4`, nền main 99bc353 sau PR #149). Ảnh thử người dùng "fix thiếu nét": vẽ ở chỗ trống thì
 mặt bằng thiếu nét lưng chỉ (nét vát thò ra) và mặt cắt nhiều điểm thiếu nét đỉnh dán trần — gốc: tool cố ý bỏ hai nét đó vì "đã có nét tường / trần". Sửa: `MoldingRules.PlanLines(…, back: true)`
 (chỉ tự do; triển khai phòng giữ không nét lưng), `MoldingRunRules.Build` thêm nét đỉnh. Người dùng: "các thao tác vẽ phải ghi nhớ các thiết lập trước đó … lưu quy luật này vào quy chuẩn
 code" → AGENTS mục 22 thêm "cách vẽ / nhánh lệnh cũng nhớ"; lệnh Chỉ trần nhớ cách vẽ (`MoldingDrawState.Mode`, từ khóa `MoldingModeKeys` M / N / P / C ở lời nhắc đầu mỗi cách,

@@ -16,6 +16,7 @@ namespace TPArch.Module.Interior
         private RoomQuickPanelHost? _panel;
         private FurnitureQuickPanelHost? _furniturePanel;
         private MoldingPanelHost? _moldingPanel;
+        private MoldingPanelHost? _skirtingPanel;
         private RoomWatchers? _watchers;
 
         public string Id => "interior";
@@ -39,8 +40,10 @@ namespace TPArch.Module.Interior
             InteriorRuntime.Panel = _panel;
             _furniturePanel = new FurnitureQuickPanelHost(host.Commands);
             InteriorRuntime.FurniturePanel = _furniturePanel;
-            _moldingPanel = new MoldingPanelHost(host.Commands);
+            _moldingPanel = new MoldingPanelHost(host.Commands, MoldingTool.Ceiling);
             InteriorRuntime.MoldingPanel = _moldingPanel;
+            _skirtingPanel = new MoldingPanelHost(host.Commands, MoldingTool.Floor); // len chân tường (21/12): cùng panel, chỗ = sàn
+            InteriorRuntime.SkirtingPanel = _skirtingPanel;
             _watchers = new RoomWatchers();
 
             // ADR-0011 I6: tag phòng / đồ nội thất là block có tên + thuộc tính → sửa bằng lệnh AutoCAD thì đồng bộ; bộ áp file đối tác.
@@ -91,6 +94,9 @@ namespace TPArch.Module.Interior
             _moldingPanel?.Dispose();
             _moldingPanel = null;
             InteriorRuntime.MoldingPanel = null;
+            _skirtingPanel?.Dispose();
+            _skirtingPanel = null;
+            InteriorRuntime.SkirtingPanel = null;
         }
     }
 }

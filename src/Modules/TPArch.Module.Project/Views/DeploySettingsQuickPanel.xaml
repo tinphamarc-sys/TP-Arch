@@ -144,16 +144,10 @@
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <TextBlock Text="Sàn kết cấu" Style="{StaticResource FieldLabel}" />
             <StackPanel Grid.Column="1" Orientation="Horizontal">
               <TextBox Style="{StaticResource NumField}" Text="{Binding SlabThickness}" ToolTip="Dày sàn BTCT khi mô hình chưa vẽ sàn" />
-              <TextBlock Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
-            </StackPanel>
-            <TextBlock Grid.Row="1" Text="Len chân tường" Style="{StaticResource FieldLabel}" />
-            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
-              <TextBox Style="{StaticResource NumField}" Text="{Binding SkirtingHeight}" ToolTip="Cao len (0 = không vẽ)" />
               <TextBlock Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
             </StackPanel>
           </Grid>

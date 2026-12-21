@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Demo — Len chân tường (dùng lại công cụ Chỉ trần)</title>
+<style>
+  :root { --panel:#1E2024; --alt:#25282D; --ov:#2C3036; --line:#34383F; --text:#E6E6E6; --muted:#9AA0A6; --dim:#6F757C; --accent:#F2603D; --good:#4CC38A; --danger:#E5534B; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--text); font:13px "Segoe UI", system-ui, sans-serif; }
+  .wrap { display:grid; grid-template-columns:minmax(0,1fr) 304px; grid-template-areas:"t r" "l r" "g r"; gap:10px 12px; align-items:start; }
+  .tabbar { grid-area:t; } .left { grid-area:l; min-width:0; } .right { grid-area:r; } .guide { grid-area:g; }
+  @media (max-width:900px) { .wrap { grid-template-columns:304px minmax(0,1fr); grid-template-areas:"t t" "l l" "r g"; } }
+  /* Thanh nút tab Vẽ (mô phỏng) */
+  .tabbar { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 8px; display:flex; gap:12px; align-items:flex-end; overflow:auto; }
+  .grp { display:flex; flex-direction:column; gap:3px; flex:none; }
+  .grp .gt { color:var(--dim); font-size:10.5px; letter-spacing:.4px; text-transform:uppercase; }
+  .grp .bs { display:flex; gap:2px; }
+  .tb { width:30px; height:30px; display:grid; place-items:center; border-radius:5px; color:var(--muted); background:none; border:0; }
+  .tb.new { background:var(--ov); box-shadow:0 0 0 1px var(--accent); color:var(--accent); }
+  .grp.new .gt { color:var(--accent); }
+  canvas.dwg { display:block; width:100%; background:#000; border:1px solid var(--line); border-radius:6px; }
+  .cmd { margin-top:6px; background:#C8C8C8; color:#111; font:12px Consolas, monospace; border-radius:4px; overflow:hidden; }
+  .cmd .hist { padding:3px 8px; white-space:pre; height:44px; overflow:hidden; color:#333; }
+  .cmd .now { background:#fff; padding:4px 8px; border-top:1px solid #999; }
+  .kw { background:#E8E8E8; color:#1a4fd1; padding:0 3px; border-radius:2px; cursor:pointer; }
+  .kw:hover { background:#d4defa; }
+  .right { width:304px; display:flex; flex-direction:column; gap:6px; }
+  .qp { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 11px; }
+  .hd { display:flex; gap:10px; align-items:center; }
+  .hd .ic { width:34px; height:34px; border-radius:6px; background:#3a1d16; display:grid; place-items:center; flex:none; }
+  .hd .t { font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hd .s { color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hd .acts { margin-left:auto; display:flex; gap:2px; flex:none; }
+  .ib { width:26px; height:26px; display:grid; place-items:center; background:none; border:0; color:var(--muted); border-radius:5px; cursor:pointer; font:14px "Segoe UI Symbol", sans-serif; flex:none; }
+  .ib:hover { background:var(--ov); color:var(--text); }
+  .ib.danger:hover { color:var(--danger); }
+  .ib[disabled] { opacity:.3; cursor:default; background:none; }
+  .row { display:flex; align-items:center; gap:5px; margin-top:10px; }
+  .seg { display:inline-flex; background:#111; border-radius:6px; padding:2px; }
+  .seg button { background:none; border:0; color:var(--text); padding:3px 8px; border-radius:4px; font:inherit; cursor:pointer; }
+  .seg button.on { background:var(--accent); color:#fff; }
+  .num { width:48px; background:#111; border:1px solid var(--line); color:var(--text); border-radius:5px; padding:4px 2px; text-align:center; font:inherit; }
+  .txt { flex:1; min-width:0; background:#111; border:1px solid var(--line); color:var(--text); border-radius:5px; padding:3px 6px; font:inherit; }
+  .txt:focus, .num:focus { outline:none; border-color:var(--accent); }
+  .txt[disabled] { color:var(--dim); }
+  .lab { color:var(--muted); font-size:12px; flex:none; }
+  .tiles { display:flex; gap:5px; margin-top:10px; justify-content:space-between; }
+  .tile { display:flex; flex-direction:column; align-items:center; gap:1px; background:none; border:0; color:var(--muted); cursor:pointer; padding:0; font:11px "Segoe UI", sans-serif; min-width:0; }
+  .tile canvas { width:42px; height:42px; background:#121315; border:1px solid var(--line); border-radius:6px; }
+  .tile span { max-width:60px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile.on canvas { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  .tile.on { color:var(--text); font-weight:600; }
+  .tile:hover canvas { border-color:#777; }
+  .sec { margin-top:10px; display:flex; align-items:center; gap:8px; color:var(--muted); font-size:11px; letter-spacing:.5px; cursor:pointer; user-select:none; }
+  .sec::after { content:""; flex:1; border-top:1px solid var(--line); order:1; }
+  .sec .n { color:var(--dim); letter-spacing:0; }
+  .sec .chev { order:2; transition:transform .12s; }
+  .sec.open .chev { transform:rotate(90deg); }
+  .sec:hover { color:var(--text); }
+  .body { display:none; }
+  .body.open { display:block; animation:in .12s ease-out; }
+  @keyframes in { from { opacity:0; transform:translateY(-3px); } }
+  select.txt { flex:none; width:104px; }
+  .chips { display:flex; gap:4px; flex-wrap:wrap; margin-top:6px; }
+  .chip { background:var(--alt); border:1px solid var(--line); color:var(--muted); border-radius:11px; padding:1px 8px; font:11.5px "Segoe UI", sans-serif; cursor:pointer; }
+  .chip.on { color:#fff; background:var(--accent); border-color:var(--accent); }
+  .grid { display:grid; grid-template-columns:repeat(5, 1fr); gap:6px 4px; margin-top:8px; max-height:142px; overflow:auto; padding:2px 0; }
+  .grid .tile.new canvas { border-style:dashed; border-color:var(--accent); }
+  .empty { grid-column:1/-1; color:var(--muted); text-align:center; padding:12px 0; font-size:12px; }
+  .info { margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); }
+  .info .fr { display:flex; align-items:center; gap:5px; margin-top:5px; }
+  .info .fr:first-child { margin-top:0; }
+  .note { color:var(--dim); font-size:11px; }
+  .keys { color:var(--muted); font-size:12px; margin-top:10px; border-top:1px solid var(--line); padding-top:8px; }
+  .k { display:inline-block; background:var(--ov); color:var(--text); border-radius:3px; padding:0 5px; font:11px Consolas, monospace; margin-right:3px; }
+  .toast { background:var(--ov); border:1px solid var(--line); border-left:3px solid var(--good); border-radius:6px; padding:5px 10px; font-size:12px; opacity:0; transition:opacity .2s; min-height:28px; }
+  .toast.show { opacity:1; }
+  .guide { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; color:var(--muted); font-size:12px; line-height:1.6; }
+  .guide b { color:var(--text); }
+  .guide ol { margin:4px 0 0; padding-left:18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tabbar" id="tabbar"></div>
+  <div class="left">
+    <canvas class="dwg" id="cv" width="760" height="440"></canvas>
+    <div class="cmd"><div class="hist" id="hist"></div><div class="now" id="now"></div></div>
+  </div>
+  <div class="right">
+    <div class="qp">
+      <div class="hd">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 2v15h15" fill="none" stroke="#9AA0A6" stroke-width="1.4"/><path d="M4 16V8l2-1h1v9z" fill="none" stroke="#F2603D" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+        <div style="min-width:0"><div class="t" id="title"></div><div class="s" id="sub"></div></div>
+        <div class="acts"><button class="ib" title="Lật · F" id="btnFlip">⇋</button><button class="ib" title="Đóng · Esc">✕</button></div>
+      </div>
+      <div class="row">
+        <div class="seg" id="segRoom"><button class="on">Tự do</button><button>Phòng</button></div>
+        <span style="flex:1"></span>
+        <div class="seg" id="segDoor" title="Đi qua cửa đi"><button class="on">Cắt cửa</button><button>Liền</button></div>
+      </div>
+      <div class="tiles" id="recent" title="Dùng gần đây"></div>
+      <div class="row">
+        <span class="lab">Cao</span><input class="num" id="inH">
+        <span class="lab">Dày</span><input class="num" id="inW">
+        <span class="lab">🔒</span>
+        <span class="lab">Cos</span><input class="num" style="width:62px" value="±0.000" title="Mặt sàn hoàn thiện">
+      </div>
+
+      <div class="sec" id="secLib"><span>THƯ VIỆN <span class="n" id="libCount"></span></span><span class="chev">›</span></div>
+      <div class="body" id="bodyLib">
+        <div class="row" style="margin-top:8px">
+          <input class="txt" id="q" placeholder="Tìm mã, tên, NCC…">
+          <select class="txt" id="set" title="Bộ thư viện = thư mục con"></select>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="grid" id="grid"></div>
+        <div class="info" id="info"></div>
+      </div>
+
+      <div class="sec" id="secAdv"><span>NÂNG CAO</span><span class="chev">›</span></div>
+      <div class="body" id="bodyAdv">
+        <div class="row" style="margin-top:8px">
+          <span class="lab">Mã NCC</span><input class="txt" style="width:56px;flex:none" id="advNcc">
+          <span class="lab">Giá</span><input class="txt" id="advPrice" placeholder="đ/m">
+        </div>
+      </div>
+      <div class="keys" id="keys"></div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <div class="guide">
+    <b>Thử các thao tác</b> (bấm chữ xanh ở dòng lệnh như trong AutoCAD):
+    <ol>
+      <li><b>Nút mới</b> (câu 1): nhóm <b>Sàn</b> mới trên tab Vẽ, giữa Nội thất và Trần — nút <b>Len tường</b>; Tạo sàn vẫn ở Kết cấu.</li>
+      <li><b>Mặt bằng</b> (câu 3): len = <b>MỘT polyline nằm trùng nét mặt tường</b>, layer Len chân tường. Bấm <span class="k">P Phòng</span> rồi bấm trong phòng → chạy đủ quanh phòng.</li>
+      <li><b>Cửa đi</b> (câu 2): mọi cách vẽ đi qua cửa đi / lỗ tường thì <b>tự dừng ở má cửa</b> (ô phóng to); gạt <b>Liền</b> để chạy liền qua (nhớ lựa chọn). Cửa sổ không cắt.</li>
+      <li><b>Mặt cắt:</b> <span class="k">C Mặt cắt</span> → góc sàn – tường → các góc gấp → điểm cuối, như chỉ trần nhưng ở chân tường; đầu ở cửa = Thấy; nét tường sau len bị che. Bấm lại lệnh vẫn ở Mặt cắt.</li>
+      <li><b>Panel:</b> như Chỉ trần — 5 mẫu gần đây · Cao / Dày / 🔒 / Cos (câu 7: ±0.000 = mặt sàn hoàn thiện; gạt Phòng → theo sàn hoàn thiện của phòng, ⌖ Nét sàn trên mặt cắt).
+        Thư viện riêng (câu 4): TP Arch › Thư viện › Len chân tường, mã L1, L2…, chip Gỗ / Gạch / Nhựa / Nhôm. Nâng cao: Mã NCC + Giá.</li>
+      <li><b>Triển khai phòng</b> (câu 5): len vẽ bằng nút này THAY HẲN ô "Len (mm)" + nét len cũ. <b>Thống kê</b> (câu 6): nút riêng <b>Bảng len</b> ở tab Thống kê, cùng mẫu Bảng chỉ trần.</li>
+    </ol>
+  </div>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  // ---------- Biên dạng len (x = dày ra khỏi tường, y = cao lên từ sàn; gốc = góc sàn – tường) ----------
+  const arc = (cx, cy, rx, ry, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
+  const sc = (p, w0, h0, w, h) => p.map(([x, y]) => [x * w / w0, y * h / h0]);
+  const SHAPES = {
+    flat: (w, h) => sc([[0, 0], [12, 0], [12, 94], [9, 100], [0, 100]], 12, 100, w, h),
+    classic: (w, h) => sc([[0, 0], [18, 0], [18, 84], ...arc(9, 84, 9, 14, 0, Math.PI / 2, 10).slice(1), [9, 104], [5, 108], [5, 120], [0, 120]], 18, 120, w, h),
+    tile: (w, h) => sc([[0, 0], [10, 0], [10, 100], [0, 100]], 10, 100, w, h),
+    bevel: (w, h) => sc([[0, 0], [15, 0], [15, 55], [5, 80], [0, 80]], 15, 80, w, h),
+    alu: (w, h) => sc([[0, 0], [10, 0], [10, 3], [3, 3], [3, 57], [10, 57], [10, 60], [0, 60]], 10, 60, w, h),
+    round: (w, h) => sc([[0, 0], [15, 0], [15, 140], ...arc(7.5, 140, 7.5, 10, 0, Math.PI, 10).slice(1), [0, 150]], 15, 150, w, h),
+  };
+  const SETS = [{ id: 'tool', name: 'Mẫu tool', ro: true }, { id: 'mine', name: 'Của tôi' }, { id: 'nccA', name: 'Catalog NCC A' }];
+  let lib = [
+    { code: 'L1', name: 'Gỗ phẳng', mat: 'Gỗ', shape: 'flat', w: 12, h: 100, set: 'tool' },
+    { code: 'L2', name: 'Cổ điển', mat: 'Gỗ', shape: 'classic', w: 18, h: 120, set: 'tool' },
+    { code: 'L3', name: 'Gạch cắt', mat: 'Gạch', shape: 'tile', w: 10, h: 100, set: 'tool' },
+    { code: 'L4', name: 'Nhựa vát', mat: 'Nhựa', shape: 'bevel', w: 15, h: 80, set: 'tool' },
+    { code: 'L5', name: 'Nhôm âm', mat: 'Nhôm', shape: 'alu', w: 10, h: 60, set: 'tool' },
+    { code: 'L6', name: 'MDF sơn trắng', mat: 'Gỗ', shape: 'round', w: 15, h: 150, set: 'mine', star: true },
+    { code: 'W-120', name: 'Len gỗ sồi 120', mat: 'Gỗ', shape: 'flat', w: 15, h: 120, set: 'nccA', ncc: 'A-W120', price: '95.000', star: true },
+    { code: 'PVC-80', name: 'Len nhựa 80', mat: 'Nhựa', shape: 'bevel', w: 12, h: 80, set: 'nccA', ncc: 'A-P80', price: '45.000' },
+  ];
+  let cur = lib[0], recent = ['L1', 'L3', 'W-120', 'L4', 'L6'], W = cur.w, H = cur.h;
+  let libOpen = false, advOpen = false, setSel = 'all', chip = 'all';
+  let mode = 'plan', roomPick = false, drawn = false, cutDoor = true, flip = false, hoverRoom = false;
+  const find = c => lib.find(p => p.code === c);
+  const pts = (p, w, h) => SHAPES[p.shape](w ?? p.w, h ?? p.h);
+  const setOf = p => SETS.find(s => s.id === p.set);
+
+  // ---------- Thanh nút tab Vẽ (mô phỏng chỗ đặt nút) ----------
+  const ico = d => `<svg width="18" height="18" viewBox="0 0 20 20"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+  const GROUPS = [
+    ['Tường', ['M3 6h14M3 14h14']], ['Cửa', ['M4 17V3h9v14M13 3l3 2v14']], ['Kết cấu', ['M5 5h10v10H5z', 'M3 8h14', 'M4 12h12v4H4z']],
+    ['Nội thất', ['M3 4h14v12H3z', 'M5 12h4v-4h6v8']], ['Sàn', ['M3 2v15h15M4 16V8l2-1h1v9z'], true], ['Trần', ['M3 4h14M5 4v4h10V4', 'M3 3h14v3h-2v2c-4 0-8 3-8 8H5v1H3z', 'M3 15h14']],
+  ];
+  $('tabbar').innerHTML = GROUPS.map(([n, icons, isNew]) => `<div class="grp${isNew ? ' new' : ''}"><div class="gt">${n}</div><div class="bs">${icons.map(d => `<button class="tb${isNew ? ' new' : ''}" title="${isNew ? 'Len tường · LEN' : ''}">${ico(d)}</button>`).join('')}</div></div>`).join('');
+
+  // ---------- Hình thu nhỏ (góc sàn – tường ở dưới trái; dày phóng ×2 cho dễ nhận) ----------
+  function thumb(cv, p, on) {
+    const g = cv.getContext('2d'), S = cv.width, pad = S * 0.14;
+    g.clearRect(0, 0, S, S);
+    const P = pts(p), mw = Math.max(...P.map(q => q[0])), mh = Math.max(...P.map(q => q[1])), k = (S - 2 * pad) / Math.max(mw * 2, mh), kx = k * 2;
+    g.strokeStyle = '#4A4F57'; g.lineWidth = Math.max(1, S / 44);
+    g.beginPath(); g.moveTo(pad - 2, pad - 2); g.lineTo(pad - 2, S - pad + 2); g.lineTo(S - 3, S - pad + 2); g.stroke();
+    g.beginPath(); P.forEach(([x, y], i) => { const X = pad + x * kx, Y = S - pad - y * k; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath();
+    g.fillStyle = on ? 'rgba(242,96,61,.16)' : 'rgba(215,218,222,.08)'; g.fill();
+    g.strokeStyle = on ? '#F2603D' : '#D7DADE'; g.lineWidth = Math.max(1.2, S / 36); g.stroke();
+  }
+  function tileEl(p, on) {
+    const b = document.createElement('button'); b.className = 'tile' + (on ? ' on' : '');
+    const c = document.createElement('canvas'); c.width = c.height = 84; b.appendChild(c); thumb(c, p, on);
+    const s = document.createElement('span'); s.textContent = (p.star ? '★' : '') + p.code; b.appendChild(s);
+    b.title = `${p.code} · ${p.name} · ${p.mat} · dày ${p.w} × cao ${p.h}${p.price ? ' · ' + p.price + ' đ/m' : ''}\nBấm = dùng`;
+    return b;
+  }
+
+  // ---------- Bản vẽ ----------
+  const cv = $('cv'), g = cv.getContext('2d');
+  const hist = ['Command: TPA_SKIRTING'];
+  const LEN = '#FF7F00';           // layer Len chân tường (A_Len, màu 30) của ⚙ Tiêu chuẩn
+  const WALL = '#E8E8E8', SEEN = '#9AA0A6';
+  function hatch(x, y, w, h, step) {
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.strokeStyle = '#4A4F57'; g.lineWidth = 1;
+    for (let t = -h; t < w + h; t += step) { g.beginPath(); g.moveTo(x + t, y + h); g.lineTo(x + t + h, y); g.stroke(); }
+    g.restore(); g.strokeStyle = WALL; g.lineWidth = 1.3; g.strokeRect(x, y, w, h);
+  }
+  function poly(P, close, color, lw, dash) {
+    g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); if (close) g.closePath();
+    g.strokeStyle = color; g.lineWidth = lw || 1.2; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]);
+  }
+  const label = (t, x, y, c) => { g.fillStyle = c || '#8A9097'; g.font = '12px Consolas'; g.fillText(t, x, y); };
+
+  // Mặt bằng: phòng 3600 × 2600 trong lòng, tường 200, cửa đi tường dưới (600 → 1500), cửa sổ tường trên.
+  const RW = 3600, RH = 2600, T = 200, DOOR = [600, 1500];
+  function lenPath() { // đường len (mm, lệch vào trong phòng một bề dày) — hở ở cửa đi khi Cắt cửa
+    const t = 0; // câu 3: len trên mặt bằng = MỘT polyline trùng nét mặt tường
+    const loop = [[DOOR[1], RH - t], [RW - t, RH - t], [RW - t, t], [t, t], [t, RH - t], [DOOR[0], RH - t]];
+    return cutDoor ? [loop] : [[[t, RH - t], [RW - t, RH - t], [RW - t, t], [t, t], [t, RH - t]].concat([[t, RH - t]])];
+  }
+  function drawPlan() {
+    const k = 0.13, ox = 46, oy = 46, X = x => ox + x * k, Y = y => oy + y * k;
+    // tường
+    hatch(X(-T), Y(-T), (RW + 2 * T) * k, T * k, 6); hatch(X(-T), Y(RH), (DOOR[0] + T) * k, T * k, 6); hatch(X(DOOR[1]), Y(RH), (RW - DOOR[1] + T) * k, T * k, 6);
+    hatch(X(-T), Y(0), T * k, RH * k, 6); hatch(X(RW), Y(0), T * k, RH * k, 6);
+    // cửa sổ tường trên
+    g.fillStyle = '#000'; g.fillRect(X(1800), Y(-T) - 1, 1200 * k, T * k + 2);
+    [-T, -T / 2, 0].forEach(v => poly([[X(1800), Y(v)], [X(3000), Y(v)]], false, WALL, 1));
+    poly([[X(1800), Y(-T)], [X(1800), Y(0)]], false, WALL); poly([[X(3000), Y(-T)], [X(3000), Y(0)]], false, WALL);
+    // cửa đi: cánh + cung
+    poly([[X(DOOR[0]), Y(RH)], [X(DOOR[0]), Y(RH - 900)]], false, WALL, 1.4);
+    g.beginPath(); g.arc(X(DOOR[0]), Y(RH), 900 * k, -Math.PI / 2, 0); g.strokeStyle = SEEN; g.lineWidth = 1; g.stroke();
+    label('Cửa đi D1', X(DOOR[0]) + 18, Y(RH) + 22); label('Cửa sổ', X(2200), Y(-T) - 6);
+    label(roomPick ? 'Bấm trong phòng' : (drawn ? '' : 'Phòng ngủ'), X(1300), Y(1250), roomPick ? '#F2603D' : '#8A9097');
+    // len (thật) hoặc hình tạm cam nét đứt khi rê trong phòng
+    const show = drawn || (roomPick && hoverRoom);
+    if (show) lenPath().forEach(P => {
+      poly(P.map(([x, y]) => [X(x), Y(y)]), false, drawn ? LEN : '#F2603D', drawn ? 1.3 : 1.6, drawn ? [] : [6, 4]);
+    });
+    // ô phóng to: má cửa trái
+    const zx = 562, zy = 40, zw = 186, zh = 150, zk = 0.55, cx = 600 - 230, cy = RH - 140;
+    g.save(); g.beginPath(); g.rect(zx, zy, zw, zh); g.clip(); g.fillStyle = '#050505'; g.fillRect(zx, zy, zw, zh);
+    const ZX = x => zx + (x - cx) * zk, ZY = y => zy + (y - cy) * zk;
+    g.save(); g.beginPath(); g.rect(ZX(-T), ZY(RH), (DOOR[0] + T) * zk, T * zk); g.clip(); g.strokeStyle = '#3F444B';
+    for (let t = -200; t < 400; t += 8) { g.beginPath(); g.moveTo(ZX(cx) + t, ZY(RH + T)); g.lineTo(ZX(cx) + t + 110, ZY(RH)); g.stroke(); } g.restore();
+    poly([[ZX(-T), ZY(RH)], [ZX(DOOR[0]), ZY(RH)], [ZX(DOOR[0]), ZY(RH + T)]], false, WALL, 1.4);
+    poly([[ZX(DOOR[0]), ZY(RH)], [ZX(DOOR[0] + 50), ZY(RH)], [ZX(DOOR[0] + 50), ZY(RH + 100)], [ZX(DOOR[0]), ZY(RH + 100)]], true, WALL, 1); // khuôn cửa
+    poly([[ZX(DOOR[0]), ZY(RH)], [ZX(DOOR[0]), ZY(RH - 300)]], false, WALL, 1.4);
+    if (show) {
+      poly([[ZX(t0()), ZY(RH)], [ZX(DOOR[0]), ZY(RH)]].concat(cutDoor ? [] : [[ZX(DOOR[0] + 400), ZY(RH)]]), false, drawn ? LEN : '#F2603D', 2.4, drawn ? [] : [6, 4]);
+    }
+    g.restore(); g.strokeStyle = '#555'; g.lineWidth = 1; g.strokeRect(zx, zy, zw, zh);
+    label('Phóng to: má cửa', zx + 4, zy + zh + 16); label(cutDoor ? 'len dừng ở má cửa' : 'len chạy liền qua cửa', zx + 4, zy + zh + 32, cutDoor ? '#8A9097' : '#F2603D');
+    g.strokeStyle = '#555'; g.setLineDash([3, 3]); g.strokeRect(X(DOOR[0] - 230), Y(RH - 140), 400 * k, 270 * k); g.setLineDash([]);
+  }
+  const t0 = () => -T;
+
+  // Mặt cắt (nhìn mặt tường trong phòng): tường cắt bên trái, sàn dưới, góc gấp ở 1400, cửa đi 2000 → 2900.
+  function drawSection() {
+    const k = 0.16, ox = 70, fy = 360, X = x => ox + x * k, Y = y => fy - y * k, top = 1500;
+    hatch(X(-200), Y(top), 200 * k, top * k, 6); hatch(X(-200), Y(0), 3200 * k, 150 * k, 6);
+    poly([[X(0), Y(0)], [X(3000), Y(0)]], false, WALL, 1.4);
+    const hTop = H; // nét góc gấp tường (thấy) — bị len che phần dưới
+    poly([[X(1400), Y(top)], [X(1400), Y(hTop)]], false, SEEN, 1);
+    poly([[X(2000), Y(top)], [X(2000), Y(0)]], false, SEEN, 1); poly([[X(2050), Y(top)], [X(2050), Y(0)]], false, SEEN, 1);
+    poly([[X(2900), Y(top)], [X(2900), Y(0)]], false, SEEN, 1); poly([[X(2850), Y(top)], [X(2850), Y(0)]], false, SEEN, 1);
+    label('Cửa đi D1', X(2250), Y(700)); label('Mặt cắt A-A', X(0), Y(top) - 10);
+    g.strokeStyle = '#555'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(-260), Y(top)); g.lineTo(X(3060), Y(top)); g.stroke(); g.setLineDash([]);
+    // len: đầu cắt (biên dạng kín) ở tường cắt → góc gấp (hình len) → đầu thấy ở má cửa
+    const P = pts(cur, W, H), dir = flip ? -1 : 1, c = drawn ? LEN : '#F2603D', dash = drawn ? [] : [6, 4];
+    poly(P.map(([x, y]) => [X(x * dir), Y(y)]), true, c, 1.4, dash);
+    const steps = [...new Set(P.filter((p, i) => i && Math.abs(P[(i + 1) % P.length][1] - p[1]) < 1e-6 && p[1] > 0).map(p => p[1]))];
+    steps.forEach(h => poly([[X(Math.max(...P.filter(p => Math.abs(p[1] - h) < 1e-6).map(p => p[0]))), Y(h)], [X(2000 - W), Y(h)]], false, c, 1, dash));
+    poly(P.slice(1).map(([x, y]) => [X(1400 - x), Y(y)]), false, c, 1.1, dash);
+    poly(P.slice(1).map(([x, y]) => [X(2000 - x), Y(y)]), false, c, 1.1, dash);
+    // ô phóng to góc cắt
+    const zx = 572, zy = 40, zs = 176, zk = 1.05, cx = -60, cy = 150;
+    g.save(); g.beginPath(); g.rect(zx, zy, zs, zs); g.clip(); g.fillStyle = '#050505'; g.fillRect(zx, zy, zs, zs);
+    const ZX = x => zx + (x - cx) * zk, ZY = y => zy + (cy - y) * zk;
+    g.save(); g.beginPath(); g.rect(ZX(-200), ZY(400), 200 * zk, 400 * zk); g.rect(ZX(-200), ZY(0), 600 * zk, 150 * zk); g.clip(); g.strokeStyle = '#3F444B';
+    for (let t = -300; t < 400; t += 9) { g.beginPath(); g.moveTo(zx + t, zy + zs); g.lineTo(zx + t + zs, zy); g.stroke(); } g.restore();
+    poly([[ZX(0), ZY(400)], [ZX(0), ZY(0)], [ZX(400), ZY(0)]], false, WALL, 1.4);
+    poly(P.map(([x, y]) => [ZX(x * dir), ZY(y)]), true, c, 2, dash);
+    g.restore(); g.strokeStyle = '#555'; g.lineWidth = 1; g.strokeRect(zx, zy, zs, zs);
+    label('Phóng to: góc sàn – tường', zx, zy + zs + 16); label(`${cur.code} · dày ${W} × cao ${H}`, zx, zy + zs + 32);
+    label('(nét tường sau len bị che)', X(1400) + 6, Y(H) - 6, '#6F757C');
+  }
+  function draw() { g.clearRect(0, 0, cv.width, cv.height); mode === 'section' ? drawSection() : drawPlan(); }
+  cv.addEventListener('mousemove', e => {
+    const r = cv.getBoundingClientRect(), f = cv.width / r.width, x = (e.clientX - r.left) * f, y = (e.clientY - r.top) * f;
+    const on = mode === 'plan' && x > 46 && x < 46 + RW * 0.13 && y > 46 && y < 46 + RH * 0.13;
+    if (on !== hoverRoom) { hoverRoom = on; draw(); }
+  });
+  cv.addEventListener('mousedown', () => {
+    if (mode === 'plan' && roomPick && hoverRoom) {
+      drawn = true; hist.push('Bấm trong phòng: phòng ngủ');
+      toast(cutDoor ? 'Đã vẽ len L quanh phòng — cắt ở 1 cửa đi' : 'Đã vẽ len quanh phòng (liền qua cửa)'); render();
+    } else if (mode === 'section') { drawn = true; hist.push('Góc sàn → góc gấp → điểm cuối ↵'); toast('Đã vẽ len trên mặt cắt (3 điểm)'); render(); }
+  });
+
+  // ---------- Panel ----------
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+  function use(p) { cur = p; W = p.w; H = p.h; recent = [p.code, ...recent.filter(c => c !== p.code)].slice(0, 5); hist.push(`Kiểu len: ${p.code} ${p.name}`); render(); }
+  const segs = (id, fn) => [...$(id).children].forEach((b, i) => b.onclick = () => { [...$(id).children].forEach((x, j) => x.classList.toggle('on', i === j)); fn(i); });
+  segs('segDoor', i => { cutDoor = i === 0; render(); });
+  segs('segRoom', () => { });
+  $('btnFlip').onclick = () => { flip = !flip; render(); };
+  $('secLib').onclick = () => { libOpen = !libOpen; render(); };
+  $('secAdv').onclick = () => { advOpen = !advOpen; render(); };
+  $('q').oninput = () => render();
+  $('set').onchange = e => { setSel = e.target.value; render(); };
+  ['inH', 'inW'].forEach(id => $(id).addEventListener('change', e => { const v = parseFloat(e.target.value); if (v > 0) { if (id === 'inH') H = v; else W = v; render(); } }));
+  const filtered = () => {
+    const q = $('q').value.trim().toLowerCase();
+    return lib.filter(p => (setSel === 'all' || p.set === setSel) && (chip === 'all' || (chip === 'star' ? p.star : p.mat === chip))
+      && (!q || [p.code, p.name, p.mat, p.ncc || ''].join(' ').toLowerCase().includes(q)));
+  };
+  function renderInfo() {
+    const box = $('info'), p = cur, ro = setOf(p)?.ro;
+    box.innerHTML = `<div class="fr"><b>${p.code}</b><span class="note">dày ${p.w} × cao ${p.h} · ${setOf(p)?.name}${ro ? ' · chỉ xem' : ''}</span></div>
+      <div class="fr"><span class="lab">Tên</span><input class="txt" value="${p.name}" ${ro ? 'disabled' : ''}><span class="lab">V.liệu</span><input class="txt" style="flex:0 0 58px" value="${p.mat}" ${ro ? 'disabled' : ''}></div>
+      <div class="fr"><button class="ib" title="Hay dùng">${p.star ? '★' : '☆'}</button><button class="ib" title="Nhân bản để sửa">⧉</button><button class="ib" title="Chèn ra bản vẽ để sửa hình">⤓</button>
+      <button class="ib" title="Lấy lại hình từ polyline" ${ro ? 'disabled' : ''}>⟲</button><button class="ib danger" title="Xóa khỏi thư viện" ${ro ? 'disabled' : ''}>🗑</button><span style="flex:1"></span>
+      <button class="ib" title="Mở thư mục TP Arch › Thư viện › Len chân tường">📁</button></div>`;
+  }
+  function render() {
+    $("title").textContent = `Len tường ${cur.code} · ${cur.name}`;
+    $('sub').textContent = `${cur.mat} · ${W}×${H} · ${setOf(cur)?.name}${cur.price ? ' · ' + cur.price + ' đ/m' : ''}`;
+    if (document.activeElement !== $('inH')) $('inH').value = H;
+    if (document.activeElement !== $('inW')) $('inW').value = W;
+    const rc = $('recent'); rc.innerHTML = '';
+    recent.map(find).filter(Boolean).forEach(p => { const t = tileEl(p, p === cur); t.onclick = () => use(p); rc.appendChild(t); });
+    $('secLib').classList.toggle('open', libOpen); $('bodyLib').classList.toggle('open', libOpen);
+    $('secAdv').classList.toggle('open', advOpen); $('bodyAdv').classList.toggle('open', advOpen);
+    $('libCount').textContent = `· ${lib.length} mẫu`;
+    const s = $('set'), keep = setSel; s.innerHTML = '';
+    s.add(new Option('Tất cả bộ', 'all')); SETS.forEach(x => s.add(new Option(x.name + (x.ro ? ' 🔒' : ''), x.id))); s.add(new Option('＋ Bộ mới…', '__new')); s.value = keep;
+    const ch = $('chips'); ch.innerHTML = '';
+    [['star', '★ Hay dùng'], ['Gỗ', 'Gỗ'], ['Gạch', 'Gạch'], ['Nhựa', 'Nhựa'], ['Nhôm', 'Nhôm']].forEach(([v, t]) => {
+      const b = document.createElement('button'); b.className = 'chip' + (chip === v ? ' on' : ''); b.textContent = t; b.onclick = () => { chip = chip === v ? 'all' : v; render(); }; ch.appendChild(b);
+    });
+    const gEl = $('grid'); gEl.innerHTML = '';
+    { const t = document.createElement('button'); t.className = 'tile new'; t.title = 'Lấy biên dạng từ polyline kín trên bản vẽ — tự lưu vào “Của tôi”';
+      const c = document.createElement('canvas'); c.width = c.height = 84; const x = c.getContext('2d'); x.strokeStyle = '#F2603D'; x.lineWidth = 4; x.beginPath(); x.moveTo(42, 24); x.lineTo(42, 60); x.moveTo(24, 42); x.lineTo(60, 42); x.stroke();
+      t.appendChild(c); const sp = document.createElement('span'); sp.textContent = 'Từ bản vẽ'; t.appendChild(sp); gEl.appendChild(t); }
+    const items = filtered();
+    items.forEach(p => { const t = tileEl(p, p === cur); t.onclick = () => use(p); gEl.appendChild(t); });
+    if (!items.length) gEl.insertAdjacentHTML('beforeend', '<div class="empty">Không có mẫu khớp — đổi bộ hoặc bỏ lọc.</div>');
+    renderInfo();
+    $('advNcc').value = cur.ncc || ''; $('advPrice').value = cur.price || '';
+    $('keys').innerHTML = mode === 'section'
+      ? '<span class="k">F</span>Lật &nbsp; <span class="k">M</span>Mặt bằng &nbsp; <span class="k">Enter</span>Xong'
+      : roomPick ? '<span class="k">M</span>Mặt bằng &nbsp; <span class="k">C</span>Mặt cắt &nbsp; <span class="k">Enter</span>Xong'
+      : '<span class="k">F</span>Lật &nbsp; <span class="k">C</span>Mặt cắt &nbsp; <span class="k">Enter</span>Xong';
+    $('hist').textContent = hist.slice(-3).join('\n');
+    const kw = (key, t) => `<span class="kw" data-k="${key}">${t}</span>`;
+    $('now').innerHTML = mode === 'section'
+      ? `<b>TPA_SKIRTING</b> Góc sàn [${kw('F', 'F Lật')}/${kw('M', 'M Mặt bằng')}/${kw('N', 'N Từ nét')}/${kw('P', 'P Phòng')}]:`
+      : roomPick ? `<b>TPA_SKIRTING</b> Bấm trong phòng [${kw('M', 'M Mặt bằng')}/${kw('N', 'N Từ nét')}/${kw('C', 'C Mặt cắt')}]:`
+      : `<b>TPA_SKIRTING</b> Điểm đầu (theo mặt tường) [${kw('N', 'N Từ nét')}/${kw('P', 'P Phòng')}/${kw('C', 'C Mặt cắt')}/${kw('F', 'F Lật')}]:`;
+    [...$('now').querySelectorAll('.kw')].forEach(el => el.onclick = () => key(el.dataset.k));
+    draw();
+  }
+  function key(k) {
+    if (k === 'P') { mode = 'plan'; roomPick = true; drawn = false; hist.push('P'); }
+    else if (k === 'C') { mode = 'section'; roomPick = false; drawn = false; hist.push('C'); }
+    else if (k === 'M') { mode = 'plan'; roomPick = false; hist.push('M'); }
+    else if (k === 'F') { flip = !flip; hist.push('F'); }
+    else if (k === 'N') { hist.push('N — chọn nét mặt tường'); toast('N Từ nét: chọn Line / Polyline làm mặt tường'); }
+    render();
+  }
+  render();
+  window.__demo = { key, open: () => { libOpen = true; render(); }, done: () => { drawn = true; render(); } };
+})();
+</script>
+</body>
+</html>

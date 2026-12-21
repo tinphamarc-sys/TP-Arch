@@ -191,6 +191,8 @@ namespace TPArch.Module.Interior.ViewModels
         private bool _isRoom;
         private bool _square;
         private bool _outlineOnly;
+        private bool _continuous;
+        private string _place = MoldingPlaces.Ceiling;
         private bool _lockRatio = true;
         private string _width = string.Empty;
         private string _height = string.Empty;
@@ -302,11 +304,124 @@ namespace TPArch.Module.Interior.ViewModels
                 if (SetProperty(ref _isSection, value))
                 {
                     OnPropertyChanged(nameof(IsPlan));
+                    OnPropertyChanged(nameof(ShowPlanStyle));
+                    OnPropertyChanged(nameof(ShowDoorCut));
                 }
             }
         }
 
         public bool IsPlan => !_isSection;
+
+        /// <summary>Chỗ của panel (host đặt một lần): chỉ trần / len chân tường (spec skirting.md).</summary>
+        public string Place
+        {
+            get => _place;
+            set
+            {
+                string place = MoldingPlaces.Normalize(value);
+                if (SetProperty(ref _place, place))
+                {
+                    OnPropertyChanged(string.Empty); // mọi nhãn / ô ẩn hiện theo chỗ
+                }
+            }
+        }
+
+        public bool IsFloor => MoldingPlaces.IsFloor(_place);
+
+        /// <summary>[Vát | Vuông] + [Gân | Viền]: chỉ trần mặt bằng (len nằm trùng mặt tường — không có, spec skirting.md câu 3).</summary>
+        public bool ShowPlanStyle => IsPlan && !IsFloor;
+
+        /// <summary>[Cắt cửa | Liền]: len mặt bằng.</summary>
+        public bool ShowDoorCut => IsPlan && IsFloor;
+
+        /// <summary>Len: Liền (không dừng ở cửa đi).</summary>
+        public bool Continuous
+        {
+            get => _continuous;
+            set
+            {
+                if (SetProperty(ref _continuous, value))
+                {
+                    OnPropertyChanged(nameof(CutDoors));
+                    if (!_loading)
+                    {
+                        _committed.Continuous = value;
+                        Raise(new MoldingPatch { Continuous = value });
+                    }
+                }
+            }
+        }
+
+        /// <summary>Len: dừng ở má cửa đi (mặc định).</summary>
+        public bool CutDoors
+        {
+            get => !_continuous;
+            set => Continuous = !value;
+        }
+
+        public string WidthLabel => IsFloor ? "Dày" : "Rộng";
+
+        public string WidthTip => IsFloor ? "Dày len (mm) — đo ra khỏi mặt tường" : "Rộng chỉ (mm) — đo trên trần, từ mặt tường";
+
+        public string HeightTip => IsFloor ? "Cao len (mm) — đo từ mặt sàn lên" : "Cao chỉ (mm) — đo dọc tường";
+
+        public string LockTip => IsFloor ? "Giữ tỷ lệ Cao / Dày" : "Giữ tỷ lệ Cao / Rộng";
+
+        public string CosTip => IsFloor ? "Cos mặt sàn hoàn thiện chỗ len (gõ 0 hoặc 0.15)" : "Cos đáy trần chỗ gắn chỉ (gõ 2.7 hoặc 2700)";
+
+        public string RoomTip => IsFloor ? "Phòng: cos theo sàn hoàn thiện của phòng, len có tên phòng" : "Phòng: cos theo trần phòng, chỉ có tên phòng";
+
+        public string BindTip => IsFloor ? "Nét sàn · bấm trong phòng" : "Nét trần · bấm trong phòng";
+
+        public string DeleteTip => IsFloor ? "Xóa len" : "Xóa chỉ";
+
+        public string SetTip => "Bộ thư viện = thư mục con của Thư viện › " + (IsFloor ? "Len chân tường" : "Chỉ trần");
+
+        public string FolderTip => "Mở thư mục Thư viện › " + (IsFloor ? "Len chân tường" : "Chỉ trần");
+
+        public string MaterialTip => IsFloor ? "Vật liệu (gỗ, gạch, nhựa, nhôm…) — Enter / rời ô là lưu" : "Vật liệu (PU, thạch cao, gỗ…) — Enter / rời ô là lưu";
+
+        private IReadOnlyList<string> Chips => MoldingPlaces.MaterialChips(_place);
+
+        public string Chip1Label => Chips.Count > 0 ? Chips[0] : string.Empty;
+
+        public string Chip2Label => Chips.Count > 1 ? Chips[1] : string.Empty;
+
+        public string Chip3Label => Chips.Count > 2 ? Chips[2] : string.Empty;
+
+        public string Chip4Label => Chips.Count > 3 ? Chips[3] : string.Empty;
+
+        public bool Chip4Visible => Chips.Count > 3;
+
+        public bool Chip1
+        {
+            get => Chips.Count > 0 && _chip == Chips[0];
+            set => SetChip(Chips[0], value);
+        }
+
+        public bool Chip2
+        {
+            get => Chips.Count > 1 && _chip == Chips[1];
+            set => SetChip(Chips[1], value);
+        }
+
+        public bool Chip3
+        {
+            get => Chips.Count > 2 && _chip == Chips[2];
+            set => SetChip(Chips[2], value);
+        }
+
+        public bool Chip4
+        {
+            get => Chips.Count > 3 && _chip == Chips[3];
+            set
+            {
+                if (Chips.Count > 3)
+                {
+                    SetChip(Chips[3], value);
+                }
+            }
+        }
 
         /// <summary>Chỉ nhiều điểm đang sửa → hiện Đầu A / Đầu B.</summary>
         public bool ShowEnds => _isEdit && _isRun;
@@ -513,7 +628,7 @@ namespace TPArch.Module.Interior.ViewModels
 
                 if (SetProperty(ref _set, key))
                 {
-                    MoldingDrawState.LibrarySet = key;
+                    MoldingDrawState.For(_place).LibrarySet = key;
                     FillLibrary();
                 }
             }
@@ -545,23 +660,6 @@ namespace TPArch.Module.Interior.ViewModels
             set => SetChip(ChipFavorite, value);
         }
 
-        public bool ChipPu
-        {
-            get => _chip == MoldingLibraryRules.MaterialChips[0];
-            set => SetChip(MoldingLibraryRules.MaterialChips[0], value);
-        }
-
-        public bool ChipGypsum
-        {
-            get => _chip == MoldingLibraryRules.MaterialChips[1];
-            set => SetChip(MoldingLibraryRules.MaterialChips[1], value);
-        }
-
-        public bool ChipWood
-        {
-            get => _chip == MoldingLibraryRules.MaterialChips[2];
-            set => SetChip(MoldingLibraryRules.MaterialChips[2], value);
-        }
 
         /// <summary>Không có mẫu khớp bộ lọc → dòng nhắc.</summary>
         public bool LibraryEmpty => LibraryTiles.Count <= 1;
@@ -662,7 +760,7 @@ namespace TPArch.Module.Interior.ViewModels
             try
             {
                 _committed = molding.Clone();
-                _library = library ?? MoldingProfiles.BuiltIn;
+                _library = library ?? MoldingPlaces.BuiltIn(_place);
                 _recent = recent ?? Array.Empty<string>();
                 _favorites = favorites ?? _favorites;
                 _sets = sets ?? _sets;
@@ -674,6 +772,7 @@ namespace TPArch.Module.Interior.ViewModels
                 RoomText = molding.RoomName ?? string.Empty;
                 Square = molding.SquareEnds;
                 OutlineOnly = molding.OutlineOnly;
+                Continuous = molding.Continuous;
                 LockRatio = !molding.FreeRatio;
                 EndA = molding.Run?.EndA ?? MoldingEnds.Cut;
                 EndB = molding.Run?.EndB ?? MoldingEnds.Cut;
@@ -684,7 +783,7 @@ namespace TPArch.Module.Interior.ViewModels
                 PriceText = Money(molding.UnitPrice);
                 if (_set == MoldingLibraryRules.AllSets)
                 {
-                    _set = MoldingDrawState.LibrarySet; // bộ đang xem nhớ trên máy
+                    _set = MoldingDrawState.For(_place).LibrarySet; // bộ đang xem nhớ trên máy
                 }
 
                 FillSets();
@@ -721,9 +820,10 @@ namespace TPArch.Module.Interior.ViewModels
 
             _chip = next;
             OnPropertyChanged(nameof(ChipStar));
-            OnPropertyChanged(nameof(ChipPu));
-            OnPropertyChanged(nameof(ChipGypsum));
-            OnPropertyChanged(nameof(ChipWood));
+            OnPropertyChanged(nameof(Chip1));
+            OnPropertyChanged(nameof(Chip2));
+            OnPropertyChanged(nameof(Chip3));
+            OnPropertyChanged(nameof(Chip4));
             FillLibrary();
         }
 
@@ -874,7 +974,7 @@ namespace TPArch.Module.Interior.ViewModels
         internal void ShowSet(string set)
         {
             _set = set ?? MoldingLibraryRules.AllSets;
-            MoldingDrawState.LibrarySet = _set;
+            MoldingDrawState.For(_place).LibrarySet = _set;
             FillSets();
             FillLibrary();
         }

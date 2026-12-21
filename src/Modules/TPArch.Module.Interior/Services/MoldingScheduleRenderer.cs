@@ -16,21 +16,21 @@ using TPArch.Core.Sheets;
 namespace TPArch.Module.Interior.Services
 {
     /// <summary>
-    /// Bảng thống kê chỉ trần (CT4, spec interior/ceiling-molding.md): AutoCAD Table như bảng đồ nội thất (ADR-0011 I7d), dữ liệu "tpa.moldingschedule" + vân tay. Dài theo mặt
+    /// Bảng thống kê chỉ trần (CT4, spec interior/ceiling-molding.md) / bảng len (spec skirting.md câu 6): AutoCAD Table như bảng đồ nội thất (ADR-0011 I7d), dữ liệu "tpa.moldingschedule" + vân tay. Dài theo mặt
     /// tường, cột Phòng = phòng gắn (chế độ Phòng) hoặc phòng chứa giữa mép chỉ. Vẽ / sửa / xóa chỉ → bảng tự cập nhật.
     /// </summary>
     internal static class MoldingScheduleRenderer
     {
         public static ObjectId Create(Transaction tr, Database db, ProjectSettings settings, MoldingSchedule schedule, Point3d topLeft, out int rows)
         {
-            List<MoldingScheduleRow> data = Rows(tr, db);
+            List<MoldingScheduleRow> data = Rows(tr, db, schedule.Place);
             rows = data.Count;
             return ToolTables.Create(tr, db, MoldingScheduleRules.Table(data, schedule), topLeft, RoomScheduleRenderer.Layer(tr, db, settings),
                 MoldingScheduleStorage.Serializer.Wrap(schedule), BimKinds.Schedule);
         }
 
-        /// <summary>Dòng thống kê: mọi chỉ mặt bằng ở Model.</summary>
-        public static List<MoldingScheduleRow> Rows(Transaction tr, Database db)
+        /// <summary>Dòng thống kê: mọi chỉ mặt bằng ở Model của chỗ <paramref name="place"/> (bảng chỉ trần / bảng len — spec skirting.md câu 6).</summary>
+        public static List<MoldingScheduleRow> Rows(Transaction tr, Database db, string? place)
         {
             List<(CeilingMolding Molding, List<Vector2> Edge, bool Closed)> moldings = MoldingEntities.AllPlan(tr, db);
             if (moldings.Count == 0)
@@ -42,6 +42,11 @@ namespace TPArch.Module.Interior.Services
             var items = new List<(CeilingMolding, double, string)>();
             foreach ((CeilingMolding molding, List<Vector2> edge, bool closed) in moldings)
             {
+                if (molding.IsFloor != MoldingPlaces.IsFloor(place))
+                {
+                    continue;
+                }
+
                 string room = molding.RoomName ?? string.Empty;
                 if (room.Length == 0 && edge.Count >= 2)
                 {
@@ -55,7 +60,7 @@ namespace TPArch.Module.Interior.Services
                 items.Add((molding, MoldingScheduleRules.PieceLength(molding, edge, closed), room));
             }
 
-            return MoldingScheduleRules.Rows(items);
+            return MoldingScheduleRules.Rows(items, place);
         }
 
         /// <summary>Vẽ lại mọi bảng chỉ trần (bỏ qua bảng có ô sửa tay chưa quét + báo). Không có bảng → không đọc chỉ nào.</summary>
@@ -67,7 +72,7 @@ namespace TPArch.Module.Interior.Services
                 return 0;
             }
 
-            List<MoldingScheduleRow> data = Rows(tr, db);
+            var data = new Dictionary<string, List<MoldingScheduleRow>>(); // đọc chỉ một lần cho mỗi chỗ (trần / sàn)
             int skipped = 0;
             foreach (BlockReference reference in schedules)
             {
@@ -77,7 +82,14 @@ namespace TPArch.Module.Interior.Services
                     continue;
                 }
 
-                Redraw(tr, db, settings, reference, data);
+                string place = MoldingPlaces.Normalize(Schedule(tr, reference).Place);
+                if (!data.TryGetValue(place, out List<MoldingScheduleRow>? rows))
+                {
+                    rows = Rows(tr, db, place);
+                    data[place] = rows;
+                }
+
+                Redraw(tr, db, settings, reference, rows);
             }
 
             ToolTables.ReportSkipped(db, skipped);
@@ -86,9 +98,10 @@ namespace TPArch.Module.Interior.Services
 
         public static void Redraw(Transaction tr, Database db, ProjectSettings settings, BlockReference reference, IReadOnlyList<MoldingScheduleRow> data)
         {
-            MoldingSchedule schedule = MoldingScheduleStorage.Serializer.Unwrap(EnvelopeStore.Read(tr, reference)!);
-            ToolTables.Render(tr, db, reference, MoldingScheduleRules.Table(data, schedule), RoomScheduleRenderer.Layer(tr, db, settings), BimKinds.Schedule);
+            ToolTables.Render(tr, db, reference, MoldingScheduleRules.Table(data, Schedule(tr, reference)), RoomScheduleRenderer.Layer(tr, db, settings), BimKinds.Schedule);
         }
+
+        public static MoldingSchedule Schedule(Transaction tr, BlockReference reference) => MoldingScheduleStorage.Serializer.Unwrap(EnvelopeStore.Read(tr, reference)!);
 
         private static List<BlockReference> Schedules(Transaction tr, Database db)
         {
@@ -130,7 +143,7 @@ namespace TPArch.Module.Interior.Services
         {
             if (Handles(EnvelopeStore.Read(tr, table)))
             {
-                MoldingScheduleRenderer.Redraw(tr, db, InteriorRuntime.CurrentSettings(), table, MoldingScheduleRenderer.Rows(tr, db));
+                MoldingScheduleRenderer.Redraw(tr, db, InteriorRuntime.CurrentSettings(), table, MoldingScheduleRenderer.Rows(tr, db, MoldingScheduleRenderer.Schedule(tr, table).Place));
             }
         }
 

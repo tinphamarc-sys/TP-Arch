@@ -145,7 +145,6 @@ namespace TPArch.Module.Project.ViewModels
         private bool _hideHangers;
         private bool _hideSkirting;
         private bool _hideCornice;
-        private string _skirting = string.Empty;
         private string _cornice = string.Empty;
         private bool _onPlan;
         private DeployChoice? _wallType;
@@ -339,12 +338,6 @@ namespace TPArch.Module.Project.ViewModels
 
         public bool IsWallFinish => _kind == DeployParts.WallFinish;
 
-        public string Skirting
-        {
-            get => _skirting;
-            set => Number(ref _skirting, value, nameof(Skirting), v => v >= 0, "Cao len là số ≥ 0 (mm)", v => new DeployPartPatch { SkirtingHeight = v });
-        }
-
         public string Cornice
         {
             get => _cornice;
@@ -355,7 +348,10 @@ namespace TPArch.Module.Project.ViewModels
 
         public bool ShowCornice => !_hideCornice;
 
-        public string SkirtingTip => _onPlan ? (_hideSkirting ? "Hiện nét len để sửa" : "Ẩn nét len") : _hideSkirting ? "Hiện len" : "Ẩn len";
+        public string SkirtingTip => _hideSkirting ? "Hiện len" : "Ẩn len";
+
+        /// <summary>Mắt len chỉ trên mặt cắt: mặt bằng len nằm trùng nét tường, không có hình len của bộ (spec interior/skirting.md câu 3, 5).</summary>
+        public bool ShowSkirtingRow => !_onPlan;
 
         public string CorniceTip => _onPlan ? (_hideCornice ? "Hiện nét phào để sửa" : "Ẩn nét phào") : _hideCornice ? "Hiện phào" : "Ẩn phào";
 
@@ -449,7 +445,6 @@ namespace TPArch.Module.Project.ViewModels
                 _hideSkirting = info.HideSkirting;
                 _hideCornice = info.HideCornice;
                 _onPlan = info.OnPlan;
-                Skirting = Format(info.SkirtingHeight);
                 Cornice = Format(info.CorniceHeight);
                 Slab = Format(info.SlabThickness);
                 CeilingHeight = Format(info.CeilingHeight);
@@ -528,7 +523,7 @@ namespace TPArch.Module.Project.ViewModels
             {
                 nameof(IsSlab), nameof(IsCeiling), nameof(IsFloor), nameof(IsWall), nameof(IsGypsum), nameof(IsNoCeiling), nameof(ShowHangers), nameof(HangersTip),
                 nameof(HasZones), nameof(HasCurtain), nameof(NoCurtain), nameof(HasLed), nameof(LedState), nameof(HasCove),
-                nameof(HangersState), nameof(HasLayers), nameof(NoLayers), nameof(IsWallFinish), nameof(ShowSkirting), nameof(ShowCornice), nameof(SkirtingTip), nameof(CorniceTip),
+                nameof(HangersState), nameof(HasLayers), nameof(NoLayers), nameof(IsWallFinish), nameof(ShowSkirting), nameof(ShowSkirtingRow), nameof(ShowCornice), nameof(SkirtingTip), nameof(CorniceTip),
             })
             {
                 OnPropertyChanged(property);
