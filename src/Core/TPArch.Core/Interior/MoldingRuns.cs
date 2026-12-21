@@ -253,7 +253,7 @@ namespace TPArch.Core.Interior
         }
 
         /// <summary>
-        /// Nét chỉ nhiều điểm: hai đầu (cắt = biên dạng kín / thấy = viền ngoài biên dạng / cụt = nét đứng), nét thấy ngang mỗi bậc (dừng ở biên dạng đầu chỉ), mỗi góc gấp = viền
+        /// Nét chỉ nhiều điểm: nét đỉnh dán trần, hai đầu (cắt = biên dạng kín / thấy = viền ngoài biên dạng / cụt = nét đứng), nét thấy ngang mỗi bậc (dừng ở biên dạng đầu chỉ), mỗi góc gấp = viền
         /// ngoài biên dạng quay theo <see cref="MoldingRun.FaceAt"/>. Nét đáy chỉ tách riêng (<see cref="MoldingRunShape.BottomA"/> → B).
         /// </summary>
         public static MoldingRunShape Build(CeilingMolding molding)
@@ -290,6 +290,15 @@ namespace TPArch.Core.Interior
 
             End(xa, run.EndA, dir);
             End(xb, run.EndB, -dir);
+            // Nét đỉnh (lưng chỉ dán trần) — chỉ vẽ ở chỗ trống vẫn đủ hình; trùng nét trần là hai đối tượng khác nhau (như biên dạng cắt dán trần).
+            double top = ExtentAt(scaled, 0);
+            double ta = xa + (MoldingEnds.Normalize(run.EndA) != MoldingEnds.Open ? dir * top : 0);
+            double tb = xb - (MoldingEnds.Normalize(run.EndB) != MoldingEnds.Open ? dir * top : 0);
+            if ((tb - ta) * dir > MinStep)
+            {
+                shape.Seen.Add(new List<Vector2> { new Vector2(ta, y), new Vector2(tb, y) });
+            }
+
             List<double> drops = Drops(molding);
             for (int i = 0; i < drops.Count; i++)
             {

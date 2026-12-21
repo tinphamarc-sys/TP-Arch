@@ -121,6 +121,21 @@ namespace TPArch.Core.Tests.Interior
         }
 
         [Fact]
+        public void Plan_Lines_Back_Line_Closes_Free_Molding_To_Cap_And_Miter_Ends()
+        {
+            // Chỉ vẽ ở chỗ trống (không nét tường): nét lưng chỉ ở mặt tường nối đúng đầu nét vát đầu chỉ / nét vát góc (ảnh 21/12 "thiếu nét").
+            var wall = new[] { new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, -800) };
+            List<Vector2> edge = MoldingRules.EdgeFromWall(wall, false, true, 60, false);
+            List<MoldingLine> lines = MoldingRules.PlanLines(edge, false, true, 60, new List<double> { 30, 60 }, false, back: true);
+            MoldingLine back = lines.Single(l => !l.Rib && l.Points.Count == 3);
+            Assert.True(back.Points[0].IsEqualTo(new Vector2(0, 0), 1e-6));
+            Assert.True(back.Points[1].IsEqualTo(new Vector2(1000, 0), 1e-6));
+            Assert.True(back.Points[2].IsEqualTo(new Vector2(1000, -800), 1e-6));
+            Assert.Contains(lines, l => !l.Rib && l.Points.Count == 2 && l.Points[1].IsEqualTo(new Vector2(1000, 0), 1e-6)); // nét vát góc chạm lưng chỉ
+            Assert.Equal(lines.Count - 1, MoldingRules.PlanLines(edge, false, true, 60, new List<double> { 30, 60 }, false).Count); // triển khai: không nét lưng
+        }
+
+        [Fact]
         public void Plan_Lines_Closed_Room_Has_Miter_At_Each_Corner_No_Caps()
         {
             // Phòng 4000 × 3000 ngược chiều kim đồng hồ: trong phòng ở TRÁI → tường ở PHẢI.

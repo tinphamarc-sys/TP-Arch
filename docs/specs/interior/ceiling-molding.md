@@ -1,6 +1,6 @@
 # Chỉ trần — spec (demo 5 lượt, người dùng chốt 20/12)
 
-Trạng thái: **Đã code lượt 1–3 (lượt 3 code 21/12: chỉ nhiều điểm trên mặt cắt, che nét thấy, cung mịn, thư viện trong panel — chưa thử trong AutoCAD)** · Chặng: CT1–CT4 (`docs/plan.md`) · Nút: **Chỉ trần** (tab Vẽ, nhóm Trần, cạnh Khe LED)
+Trạng thái: **Đã code lượt 1–4 (lượt 4: nét lưng / nét đỉnh, nhớ cách vẽ; lượt 3 code 21/12: chỉ nhiều điểm trên mặt cắt, che nét thấy, cung mịn, thư viện trong panel — chưa thử trong AutoCAD)** · Chặng: CT1–CT4 (`docs/plan.md`) · Nút: **Chỉ trần** (tab Vẽ, nhóm Trần, cạnh Khe LED)
 · Lệnh: `TPA_CEILING_MOLDING` (vẽ), `TPA_CEILING_MOLDING_EDIT` (mini panel), `_PICK` (⌖ lấy biên dạng), `_BIND` (⌖ Nét trần), `_INSERT` (chèn biên dạng ra bản vẽ),
 `_SYNC_AUTO` (đồng bộ sau lệnh AutoCAD) · Demo đã duyệt: `docs/reference/chi-tran/demo-chi-tran.html`, lượt 3: `demo-chi-tran-mat-cat.html` (chỉ nhiều điểm, che nét thấy, cung), `demo-thu-vien-chi.html` (panel + thư viện)
 
@@ -54,7 +54,8 @@ Cao [80] Rộng [60] 🔒 Cos [+2.700]
 ## Hình vẽ ra (polyline thường — cùng hướng Hốc tường, ADR-0032)
 
 - **Mặt bằng**: MỘT polyline mép chỉ (hở / kín) mang dữ liệu `tpa.molding` + vân tay `molding` + dấu XData `TPA_CT` (handle, mã, vân hình, handle nét gân). Gân / đầu chỉ / nét vát góc
-  = polyline riêng dấu `TPA_CT_NET`, gân nét mảnh 0,09. Layer dòng **"Phào"** (A_Phao) của ⚙ Tiêu chuẩn. Không vẽ nét ở mặt tường (đã có nét tường — không nét trùng).
+  = polyline riêng dấu `TPA_CT_NET`, gân nét mảnh 0,09. Layer dòng **"Phào"** (A_Phao) của ⚙ Tiêu chuẩn. Có nét LƯNG chỉ ở mặt tường (21/12 — ảnh "thiếu nét": chỉ vẽ ở chỗ trống vẫn kín hình; nét tường và chỉ là hai đối tượng khác nhau, như biên dạng cắt dán tường).
+  Hình triển khai phòng (đã có nét tường) không vẽ nét lưng.
   Đầu hở: Vát = mép chỉ ngắn lại một bề Rộng, gân dài dần, nét vát 45° từ đầu mép tới đầu đường tường; Vuông = cắt thẳng.
 - **Mặt cắt**: MỘT polyline kín biên dạng, đỉnh đầu = góc trần – tường.
 - Hàng chỉ dài / ít: dữ liệu ghi cỡ (Rộng × Cao), cos, biên dạng (đủ đỉnh), phòng, Mã NCC, đơn giá.
@@ -140,6 +141,14 @@ Cao [80] Rộng [60] 🔒 Cos [+2.700]
   ô Tên. (Không tự đưa con trỏ vào ô Tên: panel không lấy phím của AutoCAD lúc đang vẽ — quy tắc 27.)
 - Đổi Tên / V.liệu chỉ đổi THƯ VIỆN; chỉ đã vẽ giữ bản chép biên dạng của nó (bản vẽ không phụ thuộc thư viện).
 - ▸ NÂNG CAO giữ [Gân | Viền] + Mã NCC + Giá. Bỏ menu chuột phải trên ô hình.
+
+## Lượt 4 (21/12, ảnh thử "fix thiếu nét" + "phải ghi nhớ các thiết lập trước đó")
+
+- Mặt bằng: thêm nét lưng chỉ ở mặt tường (`MoldingRules.PlanLines(…, back: true)`), nét vát góc / đầu chỉ chạm đúng nét lưng.
+- Mặt cắt nhiều điểm: thêm nét đỉnh dán trần giữa hai đầu chỉ (dừng ở biên dạng đầu cắt / thấy, chạy tới nét đứng ở đầu cụt).
+- Lệnh vẽ NHỚ cách vẽ lần trước (`interior.molding.mode`: mặt bằng / N Từ nét / P Phòng / C Mặt cắt) — gọi lại lệnh vào thẳng cách đó; lời nhắc đầu mỗi cách có
+  từ khóa đổi `[M Mặt bằng/N Từ nét/P Phòng/C Mặt cắt]` (trừ cách đang dùng), Enter / Esc ở lời nhắc đầu = xong lệnh. Từ nét / Phòng giờ lặp (chọn nét / bấm phòng tiếp).
+  Đầu chỉ chọn bằng phím C (cắt / thấy / cụt) cũng nhớ (`interior.molding.runEnd`). Quy luật đưa vào AGENTS mục 22.
 
 ## Còn để sau
 

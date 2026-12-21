@@ -150,6 +150,33 @@ namespace TPArch.Module.Interior.Services
             set => ToolState.SetString(Prefix + "favorites", string.Join(";", value ?? new System.Collections.Generic.List<string>()));
         }
 
+        public const string ModePlan = "plan";
+        public const string ModeLines = "lines";
+        public const string ModeRoom = "room";
+        public const string ModeSection = "section";
+
+        /// <summary>
+        /// Cách vẽ lần trước (bấm điểm mặt bằng / N Từ nét / P Phòng / C Mặt cắt) — gọi lại lệnh vào thẳng cách đó (người dùng 21/12: "đang vẽ chỉ mặt cắt thì khi bấm lệnh lại vẫn
+        /// nhớ là đang vẽ ở chế độ mặt cắt"; AGENTS mục 22).
+        /// </summary>
+        public static string Mode
+        {
+            get
+            {
+                string value = ToolState.GetString(Prefix + "mode", ModePlan);
+                return value == ModeLines || value == ModeRoom || value == ModeSection ? value : ModePlan;
+            }
+
+            set => ToolState.SetString(Prefix + "mode", value);
+        }
+
+        /// <summary>Đầu cuối của chỉ nhiều điểm trên mặt cắt (phím C: cắt / thấy / cụt) lần trước.</summary>
+        public static int RunEnd
+        {
+            get => MoldingEnds.Normalize((int)ToolState.GetNumber(Prefix + "runEnd", MoldingEnds.Cut));
+            set => ToolState.SetNumber(Prefix + "runEnd", MoldingEnds.Normalize(value));
+        }
+
         public static bool SectionFlip
         {
             get => ToolState.GetFlag(Prefix + "sectionFlip", false);

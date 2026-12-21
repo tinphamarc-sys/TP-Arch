@@ -533,9 +533,10 @@ namespace TPArch.Core.Interior
 
         /// <summary>
         /// Nét tool vẽ theo mép chỉ <paramref name="edge"/> trên mặt bằng: mỗi gân (trừ mép) = mép dời về phía tường; đường hở có hai nét đầu chỉ (vát 45° / vuông) tới mặt tường;
-        /// góc gãy có nét vát góc tới mặt tường. Mặt tường (x = 0) không vẽ (trùng nét tường — AGENTS mục 30).
+        /// góc gãy có nét vát góc tới mặt tường. <paramref name="back"/> = vẽ cả nét lưng chỉ ở mặt tường (x = 0) — chỉ tự do vẽ ở chỗ trống vẫn kín hình (người dùng 21/12:
+        /// "thiếu nét"); hình triển khai đã có nét tường thì không vẽ (không nét trùng — AGENTS mục 30).
         /// </summary>
-        public static List<MoldingLine> PlanLines(IReadOnlyList<Vector2> edge, bool closed, bool wallLeft, double width, IReadOnlyList<double> ribs, bool squareEnds)
+        public static List<MoldingLine> PlanLines(IReadOnlyList<Vector2> edge, bool closed, bool wallLeft, double width, IReadOnlyList<double> ribs, bool squareEnds, bool back = false)
         {
             var result = new List<MoldingLine>();
             List<Vector2> path = Polyline2.RemoveDuplicates(edge ?? Array.Empty<Vector2>(), closed);
@@ -573,6 +574,11 @@ namespace TPArch.Core.Interior
 
                 result.Add(new MoldingLine(new[] { path[0], wall[0] }, false, false));
                 result.Add(new MoldingLine(new[] { path[path.Count - 1], wall[wall.Count - 1] }, false, false));
+            }
+
+            if (back)
+            {
+                result.Add(new MoldingLine(wall, closed, false));
             }
 
             bool[] corners = Corners(path, closed); // điểm giữa cung (dây cung) không phải góc — không có nét bán kính

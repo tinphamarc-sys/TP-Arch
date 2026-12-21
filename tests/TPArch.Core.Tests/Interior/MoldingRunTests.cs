@@ -82,10 +82,11 @@ namespace TPArch.Core.Tests.Interior
             // Đáy chỉ = polyline mang dữ liệu, lùi vào đúng bề rộng biên dạng ở đáy (6) — không chồng cạnh đáy biên dạng cắt.
             Assert.True(shape.BottomA.IsEqualTo(new Vector2(6, 2620), 1e-6));
             Assert.True(shape.BottomB.IsEqualTo(new Vector2(2394, 2620), 1e-6));
-            // Nét thấy ngang: bậc 6 và 74 (đáy tách riêng), mỗi nét dừng ở biên dạng đầu chỉ.
+            // Nét thấy ngang: nét đỉnh dán trần (chỉ vẽ ở chỗ trống vẫn kín hình — 21/12) + bậc 6 và 74 (đáy tách riêng), mỗi nét dừng ở biên dạng đầu chỉ.
             List<List<Vector2>> steps = shape.Seen.Where(s => s.Count == 2 && Math.Abs(s[0].Y - s[1].Y) < 1e-9).ToList();
             List<double> drops = MoldingRunRules.Drops(m);
-            Assert.Equal(drops.Take(drops.Count - 1).Select(d => 2700 - d), steps.Select(s => s[0].Y));
+            Assert.Equal(new[] { 2700.0 }.Concat(drops.Take(drops.Count - 1).Select(d => 2700 - d)), steps.Select(s => s[0].Y));
+            Assert.True(steps[0][0].IsEqualTo(new Vector2(60, 2700), 1e-6) && steps[0][1].IsEqualTo(new Vector2(2340, 2700), 1e-6));
             Assert.Contains(steps, s => Math.Abs(s[0].Y - 2694) < 1e-6);
             Assert.Contains(steps, s => Math.Abs(s[0].Y - 2626) < 1e-6);
             Assert.Equal(60, steps[0][0].X, 6);
@@ -108,6 +109,8 @@ namespace TPArch.Core.Tests.Interior
             Assert.Empty(shape.Cut);
             Assert.Contains(shape.Seen, s => s.Count == 2 && s[0].IsEqualTo(new Vector2(1000, 2700), 1e-6) && s[1].IsEqualTo(new Vector2(1000, 2620), 1e-6));
             Assert.True(shape.BottomB.IsEqualTo(new Vector2(1000, 2620), 1e-6)); // đầu cụt: đáy chạy tới nét đứng
+            // Nét đỉnh: đầu thấy dừng ở viền biên dạng, đầu cụt chạy tới nét đứng.
+            Assert.Contains(shape.Seen, s => s.Count == 2 && s[0].IsEqualTo(new Vector2(60, 2700), 1e-6) && s[1].IsEqualTo(new Vector2(1000, 2700), 1e-6));
             Assert.True(shape.BottomA.IsEqualTo(new Vector2(6, 2620), 1e-6));
             Assert.Equal(MoldingEnds.Seen, MoldingEnds.Next(MoldingEnds.Cut));
             Assert.Equal(MoldingEnds.Cut, MoldingEnds.Next(MoldingEnds.Open));

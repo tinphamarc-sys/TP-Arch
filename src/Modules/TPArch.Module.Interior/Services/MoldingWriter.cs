@@ -281,7 +281,7 @@ namespace TPArch.Module.Interior.Services
         {
             List<Vector2> edge = MoldingEntities.Points(carrier);
             List<double> ribs = MoldingRules.Ribs(MoldingRules.Scaled(molding), molding.Width, molding.OutlineOnly);
-            List<MoldingLine> lines = MoldingRules.PlanLines(edge, carrier.Closed, molding.WallLeft, molding.Width, ribs, molding.SquareEnds);
+            List<MoldingLine> lines = MoldingRules.PlanLines(edge, carrier.Closed, molding.WallLeft, molding.Width, ribs, molding.SquareEnds, back: true);
             if (lines.Count == 0)
             {
                 return;

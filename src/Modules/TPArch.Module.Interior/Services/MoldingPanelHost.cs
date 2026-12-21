@@ -487,7 +487,11 @@ namespace TPArch.Module.Interior.Services
             }
             else if (hint.Contains("mặt cắt"))
             {
-                window.SetHints(new[] { (flip, "Lật"), ("Enter", "Xong") });
+                window.SetHints(new[] { (flip, "Lật"), ("M", "Mặt bằng"), ("Enter", "Xong") });
+            }
+            else if (hint.Contains("chọn nét") || hint.Contains("trong phòng"))
+            {
+                window.SetHints(new[] { ("M", "Mặt bằng"), ("C", "Mặt cắt"), ("Enter", "Xong") });
             }
             else
             {
