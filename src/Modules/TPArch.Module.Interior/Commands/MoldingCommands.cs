@@ -31,9 +31,6 @@ namespace TPArch.Module.Interior.Commands
     /// </summary>
     public sealed class MoldingCommands
     {
-        private const string KeyLines = "Lines";
-        private const string KeyRoom = "Room";
-        private const string KeySection = "Section";
         private const string KeyFlip = "Flip";
 
         [CommandMethod(InteriorCommandNames.Molding)]
@@ -82,7 +79,12 @@ namespace TPArch.Module.Interior.Commands
                     keys = null;
                 }
 
-                IDisposable? panel = host?.ShowDraw(template, "bấm theo mặt tường", patch =>
+                // Gọi lại lệnh vào thẳng cách vẽ lần trước (M Mặt bằng / N Từ nét / P Phòng / C Mặt cắt — người dùng 21/12); Enter / Esc ở lời nhắc đầu của cách nào cũng là xong lệnh.
+                string mode = MoldingDrawState.Mode;
+                string Hint(string m) => m == MoldingDrawState.ModeSection ? "mặt cắt · bấm góc trần" : m == MoldingDrawState.ModeLines ? "chọn nét mặt tường"
+                    : m == MoldingDrawState.ModeRoom ? "bấm trong phòng" : "bấm theo mặt tường";
+
+                IDisposable? panel = host?.ShowDraw(template, Hint(mode), patch =>
                 {
                     if (patch.Flip)
                     {
@@ -92,55 +94,34 @@ namespace TPArch.Module.Interior.Commands
                     {
                         patch.ApplyTo(template);
                         MoldingDrawState.Save(template);
-                        host.RefreshDraw(template, runJig != null ? "mặt cắt · bấm góc gấp, điểm cuối" : sectionJig != null ? "mặt cắt · bấm góc trần" : "bấm theo mặt tường");
+                        host.RefreshDraw(template, runJig != null ? "mặt cắt · bấm góc gấp, điểm cuối" : Hint(mode));
                     }
 
                     CursorNudge.Nudge(); // hình tạm vẽ lại ngay (AGENTS mục 16)
                 });
 
-                KeysOn();
-                try
+                string? PlanMode()
                 {
                     while (true)
                     {
                         var options = new PromptPointOptions("\nĐiểm đầu (theo mặt tường)") { AllowNone = true, AppendKeywordsToMessage = true };
-                        options.Keywords.AddKey(KeyLines, "N", "Từ nét");
-                        options.Keywords.AddKey(KeyRoom, "P", "Phòng");
-                        options.Keywords.AddKey(KeySection, "C", "Mặt cắt");
+                        MoldingModeKeys.Add(options.Keywords, MoldingDrawState.ModePlan);
                         options.Keywords.AddKey(KeyFlip, "F", "Lật");
                         PromptPointResult first = ed.GetPoint(options);
                         if (first.Status == PromptStatus.Keyword)
                         {
-                            switch (first.StringResult)
+                            if (first.StringResult == KeyFlip)
                             {
-                                case KeyFlip:
-                                    Flip();
-                                    break;
-                                case KeyLines:
-                                    KeysOff();
-                                    drawn += FromLines(ed, db, settings, template) ? 1 : 0;
-                                    KeysOn();
-                                    break;
-                                case KeyRoom:
-                                    KeysOff();
-                                    drawn += AroundRoom(ed, db, settings, template);
-                                    KeysOn();
-                                    break;
-                                case KeySection:
-                                    host?.RefreshDraw(template, "mặt cắt · bấm góc trần");
-                                    sectionJig = new MoldingSectionJig(template, dash) { Flip = MoldingDrawState.SectionFlip };
-                                    drawn += Section(ed, db, settings, sectionJig, template, j => runJig = j, host);
-                                    sectionJig = null;
-                                    host?.RefreshDraw(template, "bấm theo mặt tường");
-                                    break;
+                                Flip();
+                                continue;
                             }
 
-                            continue;
+                            return MoldingModeKeys.ModeOf(first.StringResult);
                         }
 
                         if (first.Status != PromptStatus.OK)
                         {
-                            break;
+                            return null;
                         }
 
                         pathJig = new MoldingPathJig(first.Value.TransformBy(ed.CurrentUserCoordinateSystem), template, dash);
@@ -159,6 +140,99 @@ namespace TPArch.Module.Interior.Commands
                         }
 
                         pathJig = null;
+                    }
+                }
+
+                string? LinesMode()
+                {
+                    KeysOff(); // lượt hỏi phía có câu riêng [F Lật]
+                    try
+                    {
+                        while (true)
+                        {
+                            var options = new PromptEntityOptions("\nChọn nét mặt tường") { AllowNone = true, AppendKeywordsToMessage = true };
+                            options.SetRejectMessage("\nChọn Line / Polyline / Arc.");
+                            options.AddAllowedClass(typeof(Curve), false);
+                            MoldingModeKeys.Add(options.Keywords, MoldingDrawState.ModeLines);
+                            PromptEntityResult picked = ed.GetEntity(options);
+                            if (picked.Status == PromptStatus.Keyword)
+                            {
+                                return MoldingModeKeys.ModeOf(picked.StringResult);
+                            }
+
+                            if (picked.Status != PromptStatus.OK)
+                            {
+                                return null;
+                            }
+
+                            drawn += FromLine(ed, db, settings, template, picked.ObjectId) ? 1 : 0;
+                        }
+                    }
+                    finally
+                    {
+                        KeysOn();
+                    }
+                }
+
+                string? RoomMode()
+                {
+                    KeysOff();
+                    try
+                    {
+                        while (true)
+                        {
+                            var options = new PromptPointOptions("\nBấm trong phòng") { AllowNone = true, AppendKeywordsToMessage = true };
+                            MoldingModeKeys.Add(options.Keywords, MoldingDrawState.ModeRoom);
+                            PromptPointResult picked = ed.GetPoint(options);
+                            if (picked.Status == PromptStatus.Keyword)
+                            {
+                                return MoldingModeKeys.ModeOf(picked.StringResult);
+                            }
+
+                            if (picked.Status != PromptStatus.OK)
+                            {
+                                return null;
+                            }
+
+                            drawn += AroundRoom(ed, db, settings, template, picked.Value) ? 1 : 0;
+                        }
+                    }
+                    finally
+                    {
+                        KeysOn();
+                    }
+                }
+
+                string? SectionMode()
+                {
+                    sectionJig = new MoldingSectionJig(template, dash) { Flip = MoldingDrawState.SectionFlip };
+                    try
+                    {
+                        (int placed, string? next) = Section(ed, db, settings, sectionJig, template, j => runJig = j, host);
+                        drawn += placed;
+                        return next;
+                    }
+                    finally
+                    {
+                        sectionJig = null;
+                    }
+                }
+
+                KeysOn();
+                try
+                {
+                    while (true)
+                    {
+                        host?.RefreshDraw(template, Hint(mode));
+                        string? next = mode == MoldingDrawState.ModeSection ? SectionMode() : mode == MoldingDrawState.ModeLines ? LinesMode()
+                            : mode == MoldingDrawState.ModeRoom ? RoomMode() : PlanMode();
+                        if (next is null)
+                        {
+                            break;
+                        }
+
+                        mode = next;
+                        MoldingDrawState.Mode = mode;
                     }
                 }
                 finally
@@ -670,8 +744,8 @@ namespace TPArch.Module.Interior.Commands
         /// C: chỉ trên mặt cắt (người dùng 21/12): bấm góc trần → bấm các góc gấp của tường → điểm cuối, Enter xong (MỘT điểm + Enter = biên dạng cắt đơn như cũ). Trong lúc bấm:
         /// F lật biên dạng ở góc vừa bấm, C đổi đầu (cắt → thấy → cụt), U lùi. Enter khi chưa bấm góc trần / Esc → về lời nhắc chính.
         /// </summary>
-        private static int Section(Editor ed, Database db, ProjectSettings settings, MoldingSectionJig jig, CeilingMolding template, Action<MoldingRunJig?> track,
-            MoldingPanelHost? host)
+        private static (int Placed, string? Next) Section(Editor ed, Database db, ProjectSettings settings, MoldingSectionJig jig, CeilingMolding template,
+            Action<MoldingRunJig?> track, MoldingPanelHost? host)
         {
             int placed = 0;
             while (true)
@@ -684,16 +758,20 @@ namespace TPArch.Module.Interior.Commands
                         jig.Flip = !jig.Flip;
                         MoldingDrawState.SectionFlip = jig.Flip;
                     }
+                    else
+                    {
+                        return (placed, MoldingModeKeys.ModeOf(result.StringResult));
+                    }
 
                     continue;
                 }
 
                 if (result.Status != PromptStatus.OK || double.IsNaN(jig.Cursor.X))
                 {
-                    return placed;
+                    return (placed, null);
                 }
 
-                var run = new MoldingRunJig(jig.Cursor, template, jig.Flip, MoldingPreview.DashSize(ed));
+                var run = new MoldingRunJig(jig.Cursor, template, jig.Flip, MoldingPreview.DashSize(ed)) { EndB = MoldingDrawState.RunEnd };
                 track(run);
                 host?.RefreshDraw(template, "mặt cắt · bấm góc gấp, điểm cuối");
                 bool? done = null;
@@ -711,6 +789,7 @@ namespace TPArch.Module.Interior.Commands
                                     break;
                                 case MoldingRunJig.KeyEnd:
                                     run.NextEnd();
+                                    MoldingDrawState.RunEnd = run.EndB; // nhớ cho lần vẽ sau (AGENTS mục 22)
                                     break;
                                 case MoldingRunJig.KeyUndo:
                                     if (!run.Undo())
@@ -747,7 +826,7 @@ namespace TPArch.Module.Interior.Commands
                 {
                     if (done is null)
                     {
-                        return placed;
+                        return (placed, null);
                     }
 
                     continue;
@@ -774,18 +853,9 @@ namespace TPArch.Module.Interior.Commands
         }
 
         /// <summary>N: chọn nét có sẵn (Line / Polyline / Arc) làm mặt tường. Nét kín → chỉ nằm TRONG; nét hở → phía nhớ lần trước, F lật trước khi xong.</summary>
-        private static bool FromLines(Editor ed, Database db, ProjectSettings settings, CeilingMolding template)
+        private static bool FromLine(Editor ed, Database db, ProjectSettings settings, CeilingMolding template, ObjectId picked)
         {
-            var options = new PromptEntityOptions("\nChọn nét mặt tường");
-            options.SetRejectMessage("\nChọn Line / Polyline / Arc.");
-            options.AddAllowedClass(typeof(Curve), false);
-            PromptEntityResult picked = ed.GetEntity(options);
-            if (picked.Status != PromptStatus.OK)
-            {
-                return false;
-            }
-
-            (List<Vector2> Points, bool Closed)? read = db.Run(tr => CurvePoints.Read((Entity)tr.GetObject(picked.ObjectId, OpenMode.ForRead)));
+            (List<Vector2> Points, bool Closed)? read = db.Run(tr => CurvePoints.Read((Entity)tr.GetObject(picked, OpenMode.ForRead)));
             if (read is null || read.Value.Points.Count < 2)
             {
                 Toasts.Warning("Nét này chưa đọc được — vẽ bằng cách bấm điểm", "molding");
@@ -840,48 +910,38 @@ namespace TPArch.Module.Interior.Commands
         }
 
         /// <summary>P: bấm trong phòng → chỉ quanh mặt trong tường (phòng TP-Arch, không có thì vùng kín nét CAD như BOUNDARY). Không cắt ở cửa (chỉ trần — người dùng chốt 20/12).</summary>
-        private static int AroundRoom(Editor ed, Database db, ProjectSettings settings, CeilingMolding template)
+        private static bool AroundRoom(Editor ed, Database db, ProjectSettings settings, CeilingMolding template, Point3d picked)
         {
-            int placed = 0;
-            while (true)
+            Vector2 point = picked.TransformBy(ed.CurrentUserCoordinateSystem).ToVector2();
+            Room? room = db.Run(tr => RoomAt(tr, db, point));
+            List<Vector2>? boundary = room != null ? room.Points.ToList() : RoomCommands.TraceCadBoundary(ed, picked);
+            if (boundary is null || boundary.Count < 3)
             {
-                PromptPointResult picked = ed.GetPoint(new PromptPointOptions("\nBấm trong phòng") { AllowNone = true });
-                if (picked.Status != PromptStatus.OK)
-                {
-                    return placed;
-                }
-
-                Vector2 point = picked.Value.TransformBy(ed.CurrentUserCoordinateSystem).ToVector2();
-                Room? room = db.Run(tr => RoomAt(tr, db, point));
-                List<Vector2>? boundary = room != null ? room.Points.ToList() : RoomCommands.TraceCadBoundary(ed, picked.Value);
-                if (boundary is null || boundary.Count < 3)
-                {
-                    Toasts.Warning("Không thấy vùng kín ở điểm này", "molding");
-                    continue;
-                }
-
-                boundary = Polyline2.RemoveDuplicates(boundary, true);
-                if (Polyline2.SignedArea(boundary) < 0)
-                {
-                    boundary.Reverse(); // CCW: trong phòng bên trái → tường bên phải
-                }
-
-                CeilingMolding molding = Fresh(template);
-                molding.WallLeft = false;
-                List<Vector2> edge = MoldingRules.EdgeFromWall(boundary, true, false, molding.Width, molding.SquareEnds);
-                if (edge.Count < 3)
-                {
-                    continue;
-                }
-
-                if (room != null && MoldingPanelHost.DrawInRoom)
-                {
-                    Attach(molding, room, point);
-                }
-
-                db.Run(tr => MoldingWriter.CreatePlan(tr, db, settings, db.CurrentSpaceId, edge, true, molding));
-                placed++;
+                Toasts.Warning("Không thấy vùng kín ở điểm này", "molding");
+                return false;
             }
+
+            boundary = Polyline2.RemoveDuplicates(boundary, true);
+            if (Polyline2.SignedArea(boundary) < 0)
+            {
+                boundary.Reverse(); // CCW: trong phòng bên trái → tường bên phải
+            }
+
+            CeilingMolding molding = Fresh(template);
+            molding.WallLeft = false;
+            List<Vector2> edge = MoldingRules.EdgeFromWall(boundary, true, false, molding.Width, molding.SquareEnds);
+            if (edge.Count < 3)
+            {
+                return false;
+            }
+
+            if (room != null && MoldingPanelHost.DrawInRoom)
+            {
+                Attach(molding, room, point);
+            }
+
+            db.Run(tr => MoldingWriter.CreatePlan(tr, db, settings, db.CurrentSpaceId, edge, true, molding));
+            return true;
         }
 
         /// <summary>Chỉ mới từ mẫu (mã riêng, giữ cỡ / cos / tùy chọn).</summary>

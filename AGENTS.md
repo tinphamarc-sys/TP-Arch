@@ -132,7 +132,9 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
 
 22. **Mọi thiết lập người dùng NHỚ trên máy** (người dùng chốt 02/11): mọi lựa chọn khi dùng tool — bước nhỏ lúc vẽ (đường vẽ, lệch, bước nhảy, cửa lần
    trước…), kiểu đang chọn, ô trên tab / mini panel / bảng giữa màn hình, nhóm thu gọn, chỗ đặt mini panel… — ghi NGAY khi đổi vào **thư mục TP Arch** và đọc lại
-   khi mở AutoCAD. KHÔNG có thiết lập "chỉ nhớ trong phiên". Dùng `TPArch.UI.State.ToolState` (Core `UserState`, file `state.json`, khóa
+   khi mở AutoCAD. **Cách vẽ / nhánh lệnh đang dùng cũng nhớ** (người dùng chốt 21/12: "đang vẽ chỉ mặt cắt thì khi bấm lệnh lại vẫn nhớ là đang vẽ ở chế độ mặt cắt"):
+   lệnh có nhiều cách vẽ (từ khóa N / P / C…) → gọi lại lệnh vào THẲNG cách lần trước, lời nhắc đầu của mỗi cách có từ khóa đổi sang cách khác (đổi = nhớ luôn), Enter / Esc ở
+   lời nhắc đầu là xong lệnh; tùy chọn trong lúc vẽ (lật, kiểu đầu, phía…) cũng nhớ — mẫu: Chỉ trần `MoldingDrawState.Mode` + `MoldingModeKeys`. KHÔNG có thiết lập "chỉ nhớ trong phiên". Dùng `TPArch.UI.State.ToolState` (Core `UserState`, file `state.json`, khóa
    `<module>.<việc>.<thông số>`), hoặc kho riêng đã có (`ShellPreferences` ui.json, `ToolCommandMemory` commands.json, `ToolShortcuts`, thư viện cá nhân). Cập
    nhật phiên bản KHÔNG được xóa / ghi đè thư mục này; đổi ý nghĩa một khóa → khóa mới (khóa cũ bỏ qua), không làm hỏng thiết lập cũ. Kiểu đối tượng (tường, cửa…)
    vẫn lưu trong bản vẽ — `ToolState` chỉ nhớ lựa chọn của người dùng.

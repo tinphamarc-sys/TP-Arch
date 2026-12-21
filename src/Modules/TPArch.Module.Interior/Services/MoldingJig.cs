@@ -37,7 +37,7 @@ namespace TPArch.Module.Interior.Services
 
             dashes.AddRange(Dashes.Split(edge, closed, dash, dash * 0.6));
             List<double> ribs = MoldingRules.Ribs(MoldingRules.Scaled(molding), molding.Width, molding.OutlineOnly);
-            foreach (MoldingLine line in MoldingRules.PlanLines(edge, closed, molding.WallLeft, molding.Width, ribs, molding.SquareEnds))
+            foreach (MoldingLine line in MoldingRules.PlanLines(edge, closed, molding.WallLeft, molding.Width, ribs, molding.SquareEnds, back: true))
             {
                 dashes.AddRange(Dashes.Split(line.Points, line.Closed, dash, dash * 0.6));
             }
@@ -254,6 +254,7 @@ namespace TPArch.Module.Interior.Services
                 AppendKeywordsToMessage = true,
             };
             options.Keywords.AddKey(KeyFlip, "F", "Lật");
+            MoldingModeKeys.Add(options.Keywords, MoldingDrawState.ModeSection); // M / N / P đổi cách vẽ (nhớ cho lần sau)
             PromptPointResult result = prompts.AcquirePoint(options);
             if (result.Status == PromptStatus.Cancel || result.Status == PromptStatus.Error)
             {
@@ -480,5 +481,51 @@ namespace TPArch.Module.Interior.Services
                     return null;
             }
         }
+    }
+}
+
+namespace TPArch.Module.Interior.Services
+{
+    /// <summary>
+    /// Từ khóa đổi cách vẽ chỉ trần ở lời nhắc đầu của mỗi cách: M Mặt bằng (bấm điểm) / N Từ nét / P Phòng / C Mặt cắt — trừ cách đang dùng. Cách chọn được nhớ
+    /// (<see cref="MoldingDrawState.Mode"/>), gọi lại lệnh vào thẳng cách đó.
+    /// </summary>
+    internal static class MoldingModeKeys
+    {
+        public const string KeyPlan = "Plan";
+        public const string KeyLines = "Lines";
+        public const string KeyRoom = "Room";
+        public const string KeySection = "Section";
+
+        public static void Add(Autodesk.AutoCAD.EditorInput.KeywordCollection keywords, string current)
+        {
+            if (current != MoldingDrawState.ModePlan)
+            {
+                keywords.AddKey(KeyPlan, "M", "Mặt bằng");
+            }
+
+            if (current != MoldingDrawState.ModeLines)
+            {
+                keywords.AddKey(KeyLines, "N", "Từ nét");
+            }
+
+            if (current != MoldingDrawState.ModeRoom)
+            {
+                keywords.AddKey(KeyRoom, "P", "Phòng");
+            }
+
+            if (current != MoldingDrawState.ModeSection)
+            {
+                keywords.AddKey(KeySection, "C", "Mặt cắt");
+            }
+        }
+
+        /// <summary>Cách vẽ của từ khóa; null = không phải từ khóa đổi cách (xong lệnh).</summary>
+        public static string? ModeOf(string? keyword) =>
+            keyword == KeyPlan ? MoldingDrawState.ModePlan
+            : keyword == KeyLines ? MoldingDrawState.ModeLines
+            : keyword == KeyRoom ? MoldingDrawState.ModeRoom
+            : keyword == KeySection ? MoldingDrawState.ModeSection
+            : null;
     }
 }

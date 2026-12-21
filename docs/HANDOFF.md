@@ -2,7 +2,14 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (21/12, lượt 3): CHỈ TRẦN — VẼ NHIỀU ĐIỂM TRÊN MẶT CẮT, CHE NÉT THẤY, CUNG TRƠN, THƯ VIỆN TRONG PANEL** (nhánh `claude/chi-tran-3`, nền main 00c4def sau PR #148;
+**Mới nhất (21/12, lượt 4): CHỈ TRẦN — ĐỦ NÉT + NHỚ CÁCH VẼ** (nhánh `claude/chi-tran-4`, nền main 99bc353 sau PR #149). Ảnh thử người dùng "fix thiếu nét": vẽ ở chỗ trống thì
+mặt bằng thiếu nét lưng chỉ (nét vát thò ra) và mặt cắt nhiều điểm thiếu nét đỉnh dán trần — gốc: tool cố ý bỏ hai nét đó vì "đã có nét tường / trần". Sửa: `MoldingRules.PlanLines(…, back: true)`
+(chỉ tự do; triển khai phòng giữ không nét lưng), `MoldingRunRules.Build` thêm nét đỉnh. Người dùng: "các thao tác vẽ phải ghi nhớ các thiết lập trước đó … lưu quy luật này vào quy chuẩn
+code" → AGENTS mục 22 thêm "cách vẽ / nhánh lệnh cũng nhớ"; lệnh Chỉ trần nhớ cách vẽ (`MoldingDrawState.Mode`, từ khóa `MoldingModeKeys` M / N / P / C ở lời nhắc đầu mỗi cách,
+Enter / Esc = xong lệnh; N / P giờ lặp) + đầu chỉ (`RunEnd`). Test 2764, build 2021 + 2025. CHƯA thử trong AutoCAD: F 2016–2019 (+ F 1979–2015). Việc sau: soát các lệnh vẽ khác
+có nhiều cách (từ khóa ở lời nhắc đầu) xem đã nhớ cách lần trước chưa.
+
+**(21/12, lượt 3 — PR #149 đã gộp): CHỈ TRẦN — VẼ NHIỀU ĐIỂM TRÊN MẶT CẮT, CHE NÉT THẤY, CUNG TRƠN, THƯ VIỆN TRONG PANEL** (nhánh `claude/chi-tran-3`, nền main 00c4def sau PR #148;
 demo đã duyệt `docs/reference/chi-tran/demo-chi-tran-mat-cat.html` + `demo-thu-vien-chi.html`, spec `interior/ceiling-molding.md` mục "Lượt 3"). (1) C Mặt cắt: góc trần → các góc gấp →
 điểm cuối, cùng cos điểm đầu; đầu Cắt / Thấy / Cụt (C), góc gấp hiện hình phào trụ lồi xen kẽ, F lật góc cuối, U lùi — Core `MoldingRuns.cs` (`MoldingRun`, `MoldingRunRules`), kiểu
 `MoldingKinds.Run`, jig `MoldingRunJig`, `MoldingWriter.CreateRun`. (2) Chỉ che nét thấy cạnh tường sau nó: triển khai phòng `DeployMoldingRules.HideBehind`; nét CAD thường bị cắt +
