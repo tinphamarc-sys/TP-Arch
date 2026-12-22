@@ -141,15 +141,33 @@ namespace TPArch.UI.QuickPanel
 
             // Nút đầu bảng khai trong thân panel (PanelHeader.Actions) → lên cạnh ×, cùng DataContext với thân panel.
             // Khai ở thân UserControl hoặc ở phần tử gốc bên trong nó (Grid / StackPanel).
-            FrameworkElement? actions = content is FrameworkElement root
-                ? PanelHeader.GetActions(root) ?? ((root as System.Windows.Controls.ContentControl)?.Content is DependencyObject inner ? PanelHeader.GetActions(inner) : null)
-                : null;
-            if (content is FrameworkElement body && actions != null)
+            // Thân ghép nhiều khối (StackPanel chứa vài UserControl — vd. panel cửa lúc đặt, 22/12) → lấy nút của khối con đầu tiên có khai.
+            FrameworkElement? owner = content as FrameworkElement;
+            FrameworkElement? actions = ActionsOf(owner);
+            if (actions is null && content is System.Windows.Controls.Panel panel)
             {
-                actions.SetBinding(DataContextProperty, new System.Windows.Data.Binding(nameof(DataContext)) { Source = body });
+                foreach (object child in panel.Children)
+                {
+                    if (child is FrameworkElement part && ActionsOf(part) is FrameworkElement found)
+                    {
+                        owner = part;
+                        actions = found;
+                        break;
+                    }
+                }
+            }
+
+            if (owner != null && actions != null)
+            {
+                actions.SetBinding(DataContextProperty, new System.Windows.Data.Binding(nameof(DataContext)) { Source = owner });
                 HeaderActions.Content = actions;
             }
         }
+
+        private static FrameworkElement? ActionsOf(FrameworkElement? root) =>
+            root is null
+                ? null
+                : PanelHeader.GetActions(root) ?? ((root as System.Windows.Controls.ContentControl)?.Content is DependencyObject inner ? PanelHeader.GetActions(inner) : null);
 
         /// <summary>Nút riêng của bảng trên dòng tên, cạnh nút đóng (vd. ⚙ mở phần chỉnh chuyên sâu); null = không có.</summary>
         public void SetHeaderActions(object? content) => HeaderActions.Content = content;

@@ -26,10 +26,32 @@ namespace TPArch.Module.Walls.Services
         private Mode _mode;
         private Action<DoorType>? _typePicked;
 
+        // Phần riêng lúc ĐẶT (spec door-free-place): hàng ô mã gần đây trên ô Kiểu + ô thiết lập dưới.
+        private readonly DoorPlaceViewModel _place = new DoorPlaceViewModel();
+        private System.Windows.FrameworkElement? _placeTiles;
+        private System.Windows.FrameworkElement? _placeOptions;
+        private List<DoorType> _tiles = new List<DoorType>();
+        private Action? _optionsChanged;
+
         public DoorQuickPanelHost(ICommandSender commands)
         {
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _viewModel.Changed += OnChanged;
+            _place.TilePicked += (sender, id) =>
+            {
+                if (_mode == Mode.Place)
+                {
+                    OnChanged(this, new DoorQuickPatch { TypeId = id }); // cùng đường với ô Kiểu
+                    QuickPanelWindow.FocusDrawing();
+                }
+            };
+            _place.OptionsChanged += (sender, args) =>
+            {
+                if (_mode == Mode.Place)
+                {
+                    _optionsChanged?.Invoke();
+                }
+            };
             _viewModel.Library = new DoorLibraryService(WallsRuntime.Library); // nút Bộ cửa + Lưu: thư viện TP_Doors (spec walls/door-folder-library.md câu 9)
             QuickPanelWindow.AnyShown += OnAnyShown; // bảng nhỏ khác (vd. cột) hiện → ẩn bảng này
             _viewModel.TypesRequested += (sender, args) =>
@@ -119,21 +141,32 @@ namespace TPArch.Module.Walls.Services
 
         private static IReadOnlyList<DoorType> Types => WallsRuntime.DoorTypes?.Types ?? (IReadOnlyList<DoorType>)Array.Empty<DoorType>();
 
-        /// <summary>Bảng khi đặt cửa; <paramref name="typePicked"/> chạy khi người dùng chọn kiểu khác. Dispose = ẩn.</summary>
-        public IDisposable ShowPlace(OpeningTemplate current, Action<DoorType> typePicked)
+        /// <summary>Kiểu cửa của hàng ô "gần đây" đang hiện (theo thứ tự ô — phím 1–5).</summary>
+        public IReadOnlyList<DoorType> Tiles => _tiles;
+
+        /// <summary>
+        /// Bảng khi đặt cửa; <paramref name="typePicked"/> chạy khi người dùng chọn kiểu khác (ô Kiểu / ô mã gần đây); <paramref name="optionsChanged"/> khi đổi Bước / Hút giữa /
+        /// Bản lề sát nách / Cách nách. Dispose = ẩn.
+        /// </summary>
+        public IDisposable ShowPlace(OpeningTemplate current, Action<DoorType> typePicked, Action? optionsChanged = null)
         {
             WallsRuntime.Panel?.Hide();
             _mode = Mode.Place;
             _typePicked = typePicked;
+            _optionsChanged = optionsChanged;
             QuickPanelWindow window = Window();
             window.PositionKey = "door.place";
             window.SubtitleEditable = false;
             window.SetHeader("Đặt cửa", string.Empty, DoorIcon);
             window.SetHints(new[]
             {
-                (Key(ToolActions.Flip), "lật"), (Key(ToolActions.Swing), "vào / ra"), (Key(ToolActions.Distance), "khoảng cách"),
-                (Key(ToolActions.Center), "hút giữa"), (Key(ToolActions.Params), "thông số"), ("Space", "xong"),
+                (Key(ToolActions.Flip), "lật"), (Key(ToolActions.Swing), "vào / ra"), (Key(ToolActions.Distance), "số trên dim"),
+                (Key(ToolActions.Edges), "hai mép"), (Key(ToolActions.Code1) + "–" + Key(ToolActions.Code5), "đổi mã"), ("Space", "xong"),
             });
+            SetPlaceParts(true);
+            _place.Refresh();
+            _tiles = WallsRuntime.RecentDoorTypes(); // thứ tự ô đứng yên trong cả lệnh (phím 1–5 không đổi nghĩa giữa chừng)
+            LoadTiles(current.TypeId);
             RefreshPlace(current);
             Show(window);
             return new Closer(this, Mode.Place);
@@ -148,6 +181,53 @@ namespace TPArch.Module.Walls.Services
             }
 
             _viewModel.Load(false, Types, current.TypeId);
+
+            // Kiểu chưa có trong hàng ô (chọn ở ô Kiểu) → đưa lên ô đầu; đã có → chỉ tô sáng (không xáo thứ tự ô).
+            if (current.TypeId.Length > 0 && !_tiles.Exists(t => t.Id == current.TypeId))
+            {
+                var keys = new List<string> { current.TypeId };
+                keys.AddRange(_tiles.ConvertAll(t => t.Id));
+                _tiles = TPArch.Core.Settings.RecentList.Pick(Types, keys, t => t.Id, 5);
+                LoadTiles(current.TypeId);
+            }
+            else
+            {
+                _place.Select(current.TypeId);
+            }
+        }
+
+        /// <summary>Đọc lại ô thiết lập lúc đặt (vd. sau khi bấm G trong lệnh).</summary>
+        public void RefreshOptions()
+        {
+            if (_mode == Mode.Place)
+            {
+                _place.Refresh();
+            }
+        }
+
+        private void LoadTiles(string selectedId)
+        {
+            var keys = new List<string>();
+            foreach (string action in ToolActions.Codes)
+            {
+                keys.Add(Key(action));
+            }
+
+            _place.LoadTiles(_tiles, keys, selectedId, WallsRuntime.Settings.GetCurrent());
+        }
+
+        private void SetPlaceParts(bool visible)
+        {
+            System.Windows.Visibility v = visible ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+            if (_placeTiles != null)
+            {
+                _placeTiles.Visibility = v;
+            }
+
+            if (_placeOptions != null)
+            {
+                _placeOptions.Visibility = v;
+            }
         }
 
         /// <param name="wall">Tường chứa cửa — có trát thì hiện ô "Vữa má cửa"; null = không biết (ẩn ô).</param>
@@ -163,6 +243,7 @@ namespace TPArch.Module.Walls.Services
             bool wasEditing = _mode == Mode.Edit && _window != null && _window.IsVisible;
             _mode = Mode.Edit;
             QuickPanelWindow window = Window();
+            SetPlaceParts(false);
             window.PositionKey = "door.edit";
             DoorType? kind = DoorTypeRules.Find(Types, opening.TypeId);
             string code = kind?.Code ?? opening.Name; // mã đúng của cửa đang chọn, chữ cam (30/11)
@@ -239,6 +320,7 @@ namespace TPArch.Module.Walls.Services
             TempDimDisplay.ClearOwn(); // bộ dim của module khác (nét trần) giữ
             _mode = Mode.None;
             _typePicked = null;
+            _optionsChanged = null;
             _window?.Hide();
         }
 
@@ -291,7 +373,13 @@ namespace TPArch.Module.Walls.Services
 
             var window = new QuickPanelWindow { PanelWidth = 292 }; // đủ chỗ 3 ô mẫu cửa + nút xoay / lật (30/11)
             _body = new DoorPanel(_viewModel); // panel cửa dùng chung với cửa xref ở file tổng (11/12)
-            window.SetBody(_body);
+            _placeTiles = new Views.DoorPlaceTiles(_place);
+            _placeOptions = new Views.DoorPlaceOptions(_place);
+            var stack = new System.Windows.Controls.StackPanel();
+            stack.Children.Add(_placeTiles);
+            stack.Children.Add(_body);
+            stack.Children.Add(_placeOptions);
+            window.SetBody(stack);
             window.SubtitleEdited += (sender, text) =>
             {
                 if (_mode == Mode.Edit)

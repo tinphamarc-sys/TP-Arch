@@ -209,5 +209,20 @@ namespace TPArch.Core.Tests.Shortcuts
             Assert.Equal("V", ShortcutRules.KeyOf(old, ToolActions.Swing));
             Assert.Equal(ToolActions.All.Count, old.Keys.Count);
         }
+
+        [Fact]
+        public void Door_Free_Place_Keys_Default_To_W_And_Digits_Without_Conflict()
+        {
+            ShortcutSet defaults = ShortcutRules.Defaults();
+
+            Assert.Equal("W", ShortcutRules.KeyOf(defaults, ToolActions.Edges));
+            Assert.Equal(new[] { "1", "2", "3", "4", "5" }, ToolActions.Codes.Select(c => ShortcutRules.KeyOf(defaults, c)));
+            Assert.Empty(ShortcutRules.Problems(defaults));
+
+            // Bộ phím cũ (trước 22/12) chưa có các thao tác mới → tự thêm mặc định.
+            ShortcutSet old = ShortcutRules.Deserialize("{\"version\":" + ShortcutSet.CurrentVersion + ",\"aliases\":[],\"keys\":[{\"action\":\"flip\",\"key\":\"F\"}]}");
+            Assert.Equal("W", ShortcutRules.KeyOf(old, ToolActions.Edges));
+            Assert.Equal("3", ShortcutRules.KeyOf(old, ToolActions.Code3));
+        }
     }
 }

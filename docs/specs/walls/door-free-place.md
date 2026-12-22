@@ -1,6 +1,6 @@
 # Đặt cửa tự do — spec (demo + 7 câu, người dùng chốt 22/12)
 
-Trạng thái: **Spec đã chốt, chưa code** · Lệnh: giữ `TPA_OPENING_ADD` (nút "Đặt cửa", tab Vẽ › Cửa) — nâng cấp, không thêm nút · Demo:
+Trạng thái: **Phần 1 đã code 22/12** (hút, bản lề, Tab 3 ô, W, 5 ô mã + 1–5, bỏ mũi tên — chưa thử AutoCAD, F 2040–2050) · phần 2 (nét CAD / xref) + phần 3 (cửa đứng riêng) chưa · Lệnh: giữ `TPA_OPENING_ADD` (nút "Đặt cửa", tab Vẽ › Cửa) — nâng cấp, không thêm nút · Demo:
 `docs/reference/dat-cua-tu-do/demo-dat-cua-tu-do.html` · Nền: spec `opening.md` (đặt cửa kiểu Revit), `door-codes.md`, `door-views.md`, AGENTS mục 16, 21, 29, 32, 34.
 
 ## Lời người dùng (22/12)
@@ -47,6 +47,17 @@ Có trong demo, người dùng không phản đối (AI đề xuất, làm luôn
 - Cửa trên tường xiên / cong của nét CAD: lượt đầu chỉ đoạn thẳng.
 - Thống kê / tag cửa đứng riêng và cửa trên nét CAD: dùng chung mã cửa; tầng gán theo AGENTS mục 34 (gán khi cần).
 
-## Thử (F, sau khi code)
+## Phần 1 — đã code (22/12)
 
-Sẽ thêm vào `docs/user-guide/test-autocad-2021.md` khi code.
+- Core `OpeningPlacementSolver.Solve(…, OpeningSnapOptions)`: thứ tự hút **EQ → thẳng tâm cửa (≤ 80) → mép cách nách (bán kính 50) → bước**; `AlignStations` (cửa trên đoạn song song,
+  lệch ≤ ~3°), `NearHinge` (bản lề sát nách, F đảo); `OpeningSpot.Aligned / NachSnapped / NearStart`. Test `OpeningPlacementTests`.
+- Core `RecentList` (dùng chung với chỉ trần / len — `MoldingLibraryRules.Recent / Touch` gọi lại), `ToolActions.Edges` (W) + `Code1…Code5` (1–5) trong nhóm phím cửa.
+- Nhớ trên máy (`WallsRuntime`): `walls.door.hingeNear` (mặc định bật), `walls.door.center`, `walls.door.nachOffset` (100), `walls.door.recent`; Bước kéo dùng chung `walls.snapStep`.
+- Mini panel lúc đặt: `Views/DoorPlaceTiles` (trên ô Kiểu) + `Views/DoorPlaceOptions` (dưới) quanh `DoorPanel` chung; thứ tự ô đứng yên trong một lệnh (phím 1–5 không đổi nghĩa giữa
+  chừng), kiểu chọn ở ô Kiểu chưa có trong hàng → lên ô đầu. Mã vừa đặt lên đầu danh sách cho lệnh sau.
+- Dời cửa (TPA_OPENING_EDIT): giữ như cũ, không W / 1–5, bản lề theo cửa; Tab 3 ô dùng chung.
+- Cửa sổ / ô thủng (ký hiệu không cung): dim tạm phía con trỏ như cũ.
+
+## Thử (F)
+
+`docs/user-guide/test-autocad-2021.md` F 2040–2050 (phần 1).

@@ -643,7 +643,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 554 | Vẽ tường: bấm điểm đầu → rê | Tường tạm nét đứt cam (hai mép + hai đầu) chạy theo con trỏ ngay đoạn đầu; tường thật vẽ xong mới thành nét liền |
 | 555 | Đang rê, bấm Tab (không động chuột) | Nét đứt đổi ngay theo đường vẽ mới (mép trái / tim / mép phải); bấm F → lật phía ngay |
 | 556 | Vẽ vài đoạn → bấm Space | Kết thúc, tạo tường (như Enter) |
-| 557 | Đặt cửa: rê trên tường | Cửa tạm màu cam; F lật bản lề, V mở vào / ra, G bật / tắt hút giữa — không cần Enter; mũi tên vẫn dùng được |
+| 557 | Đặt cửa: rê trên tường | Cửa tạm màu cam; F lật bản lề, V mở vào / ra, G bật / tắt hút giữa — không cần Enter (22/12: bỏ mũi tên — dòng 2047) |
 | 558 | Bước kéo 100 → rê cửa gần nách phải | Số dim phía nách GẦN luôn tròn 100 (100, 200, …), không ra 170 |
 | 559 | Đang rê cửa → bấm Tab | Ô gõ số hiện ĐÈ lên số dim phía nách gần; gõ 150 → Enter → cửa đặt cách nách 150; Tab trong ô → sang nách bên kia; Esc → thôi |
 | 560 | Đặt cửa → Space | Kết thúc lệnh |
@@ -1258,6 +1258,17 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2030 | Bộ triển khai CŨ có len vẽ theo "Cao len" của phòng: ⟳ | Len cũ không còn vẽ (thay hẳn — spec skirting câu 5); vẽ len bằng nút Len tường thì hiện lại |
 | 2031 | Bảng len → đặt bảng; rồi sửa / xóa một khúc len, MOVE len, Ctrl+Z | Bảng "THỐNG KÊ LEN CHÂN TƯỜNG", cột CAO×DÀY, dài = dài theo tường trừ khe cửa; tự cập nhật sau mỗi sửa; Bảng chỉ trần không có dòng len |
 | 2032 | Mở panel Len tường: nhìn 5 ô gần đây + ô trong ▸ Thư viện; so với panel Chỉ trần | Ô len ĐỨNG trên sàn: chân dày ở dưới, phần vát / bo ở TRÊN, mặt sát tường bên trái (ảnh thử 22/12); ô chỉ trần vẫn chúc xuống như cũ |
+| 2040 | (Đặt cửa tự do 22/12) Bấm Đặt cửa, rê dọc một tường có khoảng trống dài | Mini panel: hàng 5 ô mã (có số 1–5 góc ô) TRÊN ô Kiểu; dưới: Bước kéo, Hút [Giữa] [Bản lề sát nách], ▸ Cách nách = 100. Dim tạm 3 đoạn: nách · rộng cửa · nách, nằm phía KHÔNG có cánh (không đè cung) |
+| 2041 | Rê cửa đi lại gần nách đầu rồi sang gần nách cuối | Bản lề luôn phía nách gần (cánh mở áp tường), qua nửa kia tự đổi; F lật sang phía xa; tắt "Bản lề sát nách" → bản lề theo F như cũ, mở lại lệnh vẫn nhớ |
+| 2042 | Rê cửa sát nách (khe ~80–150) | Mép cửa hút đúng 100 (dim ghi 100); ▸ Cách nách gõ 200 → hút 200; gõ 0 → tắt, chỉ làm tròn theo Bước kéo |
+| 2043 | Hai tường song song, tường trên đã có cửa; rê cửa trên tường dưới ngang qua chỗ đó | Khi lệch tâm ≤ 80: cửa nhảy thẳng tâm cửa trên + nét đứt xanh nối hai tâm; gần giữa khoảng trống thì EQ vẫn ưu tiên |
+| 2044 | Đang rê: Tab, Tab, Tab, rồi gõ số + Enter ở từng ô | Tab 1 = ô nách gần (cam), Tab 2 = ô rộng cửa, Tab 3 = nách kia. Enter ở ô nách → đặt cửa đúng khoảng; Enter ở ô rộng (vd. 850) → cửa đang rê rộng 850, chưa đặt, rê tiếp; ô Kiểu trống (cửa Riêng); dòng lệnh "rộng cửa 850 (riêng)" |
+| 2045 | Đang rê: bấm W → bấm mép thứ nhất trên mặt tường (OSNAP) → mép thứ hai | Cửa đặt luôn đúng giữa hai mép, rộng = khoảng giữa làm tròn 10; mở về phía con trỏ lúc rê; rê tiếp với mã cũ. Hai mép khác đoạn / vượt nách / trùng cửa → báo, không đặt. Gõ số khi hỏi mép thứ hai (vd. 900) được |
+| 2046 | Đang rê: bấm 1, 2, 3 | Cửa đang rê đổi sang mã của ô 1 / 2 / 3, ô đó viền cam, ô Kiểu đổi theo; bấm ô trên panel cũng vậy. Đặt vài cửa mã khác → mở lại lệnh: mã vừa dùng lên ô đầu |
+| 2047 | Đang rê: ← → ↑ ↓ | Mũi tên KHÔNG lật cửa nữa (trả lại AutoCAD); F / V vẫn lật / vào–ra; ⌨ Phím tắt có dòng "Hai mép ô cửa — W", "Mã gần đây 1…5 — 1…5" (đổi được) |
+| 2048 | Đang rê: G; rồi bỏ tick "Giữa" trên panel; Esc, mở lại lệnh | G bật / tắt hút giữa và ô "Giữa" đổi theo; trạng thái giữ khi mở lại lệnh |
+| 2049 | Dời một cửa đã đặt (panel → Dời) rồi Tab | Như cũ (không có W, không có 1–5); Tab vòng 3 ô, Enter ô rộng = đổi rộng cửa đang dời; Enter = giữ chỗ |
+| 2050 | Đặt cửa sổ / ô thủng (không cánh) | Dim tạm phía con trỏ như cũ; Ctrl+Z một lần bỏ một cửa vừa đặt |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Settings;
@@ -90,6 +91,45 @@ namespace TPArch.Module.Walls
         }
 
         public static event System.EventHandler? SnapStepChanged;
+
+        /// <summary>Đặt cửa: bản lề sát nách gần (spec door-free-place câu 3) — gạt trên mini panel, nhớ trên máy.</summary>
+        public static bool DoorHingeNear
+        {
+            get => TPArch.UI.State.ToolState.GetFlag("walls.door.hingeNear", true);
+            set => TPArch.UI.State.ToolState.SetFlag("walls.door.hingeNear", value);
+        }
+
+        /// <summary>Đặt cửa: hút vào giữa khoảng trống (EQ — phím G / ô trên mini panel), nhớ trên máy.</summary>
+        public static bool DoorCenterSnap
+        {
+            get => TPArch.UI.State.ToolState.GetFlag("walls.door.center", true);
+            set => TPArch.UI.State.ToolState.SetFlag("walls.door.center", value);
+        }
+
+        /// <summary>Đặt cửa: hút mép cửa cách nách gần (mm, 0 = tắt — spec door-free-place câu 5), ▸ Nâng cao, nhớ trên máy.</summary>
+        public static double DoorNachOffset
+        {
+            get => System.Math.Max(0, TPArch.UI.State.ToolState.GetNumber("walls.door.nachOffset", 100));
+            set => TPArch.UI.State.ToolState.SetNumber("walls.door.nachOffset", System.Math.Max(0, value));
+        }
+
+        /// <summary>Id kiểu cửa dùng gần đây (mới nhất trước) — hàng 5 ô mã + phím 1–5 (spec door-free-place câu 4).</summary>
+        public static List<string> DoorRecent() =>
+            TPArch.Core.Settings.RecentList.Parse(TPArch.UI.State.ToolState.GetString("walls.door.recent", string.Empty));
+
+        /// <summary>Đưa kiểu cửa vừa đặt lên đầu danh sách gần đây.</summary>
+        public static void TouchDoorType(string? typeId)
+        {
+            if (!string.IsNullOrEmpty(typeId))
+            {
+                TPArch.UI.State.ToolState.SetString(
+                    "walls.door.recent", TPArch.Core.Settings.RecentList.Format(TPArch.Core.Settings.RecentList.Touch(DoorRecent(), typeId!, 12)));
+            }
+        }
+
+        /// <summary>5 kiểu cửa của hàng ô gần đây (mới dùng trước, thiếu thì thêm theo bảng Mã cửa).</summary>
+        public static List<DoorType> RecentDoorTypes() =>
+            TPArch.Core.Settings.RecentList.Pick(DoorTypes?.Types ?? (IReadOnlyList<DoorType>)System.Array.Empty<DoorType>(), DoorRecent(), t => t.Id, 5);
 
         /// <summary>Bộ kiểu cửa của bản vẽ đang mở (R2c).</summary>
         public static DoorTypeStore? DoorTypes { get; set; }

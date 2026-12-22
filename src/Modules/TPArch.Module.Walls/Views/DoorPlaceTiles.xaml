@@ -1,0 +1,67 @@
+<UserControl x:Class="TPArch.Module.Walls.Views.DoorPlaceTiles"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI">
+  <!-- Mini panel cửa lúc ĐẶT (spec door-free-place câu 4): hàng 5 ô mã dùng gần đây, nằm TRÊN ô Kiểu. Bấm ô / phím số = đổi mã cửa đang rê.
+       Ô như ô biên dạng của Chỉ trần (MoldingQuickPanel): khung xám, đang dùng = viền cam; số phím nhỏ góc trên trái. DataContext = DoorPlaceViewModel. -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+      <Style x:Key="Tile" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border Background="Transparent">
+                <ContentPresenter />
+              </Border>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <ItemsControl ItemsSource="{Binding Tiles}" Margin="0,0,0,4" Visibility="{Binding HasTiles, Converter={StaticResource BoolToVisibility}}">
+    <ItemsControl.ItemsPanel>
+      <ItemsPanelTemplate>
+        <UniformGrid Columns="5" />
+      </ItemsPanelTemplate>
+    </ItemsControl.ItemsPanel>
+    <ItemsControl.ItemTemplate>
+      <DataTemplate>
+        <Button Style="{StaticResource Tile}" ToolTip="{Binding Tip}"
+                Command="{Binding DataContext.UseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+          <StackPanel Width="52">
+            <Grid Width="46" Height="34" HorizontalAlignment="Center">
+              <Rectangle x:Name="Frame" RadiusX="5" RadiusY="5" Stroke="{DynamicResource Tpa.Border}" StrokeThickness="1" Fill="{DynamicResource Tpa.Background}" />
+              <c:DoorTypeSwatch Width="34" Height="20" Template="{Binding Template}" Symbol="{Binding Symbol}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Margin="0,4,0,0" />
+              <TextBlock Text="{Binding Key}" FontSize="9.5" Foreground="{DynamicResource Tpa.TextMuted}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,1,0,0"
+                         Visibility="{Binding HasKey, Converter={StaticResource BoolToVisibility}}" />
+            </Grid>
+            <TextBlock x:Name="Code" Text="{Binding Code}" FontSize="11" Foreground="{DynamicResource Tpa.TextMuted}" HorizontalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" MaxWidth="52" Margin="0,1,0,0" />
+          </StackPanel>
+        </Button>
+        <DataTemplate.Triggers>
+          <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+            <Setter TargetName="Frame" Property="Stroke" Value="{DynamicResource Tpa.Text}" />
+          </DataTrigger>
+          <DataTrigger Binding="{Binding IsSelected}" Value="True">
+            <Setter TargetName="Frame" Property="Stroke" Value="{DynamicResource Tpa.Accent}" />
+            <Setter TargetName="Frame" Property="StrokeThickness" Value="1.6" />
+            <Setter TargetName="Code" Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+            <Setter TargetName="Code" Property="FontWeight" Value="SemiBold" />
+          </DataTrigger>
+        </DataTemplate.Triggers>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

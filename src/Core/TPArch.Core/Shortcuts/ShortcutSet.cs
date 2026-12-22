@@ -91,6 +91,15 @@ namespace TPArch.Core.Shortcuts
         public const string Center = "center";     // Cửa: bật / tắt hút vào giữa
         public const string Params = "params";     // Cửa: thông số riêng
         public const string SheetToggle = "sheet"; // Ký hiệu trích đoạn đang chọn: đến khung bản vẽ ↔ về ký hiệu (10/11)
+        public const string Edges = "edges";       // Cửa: bấm hai mép ô cửa (22/12, spec door-free-place)
+        public const string Code1 = "code1";       // Cửa: đổi sang mã gần đây thứ 1…5 (ô hình trên mini panel)
+        public const string Code2 = "code2";
+        public const string Code3 = "code3";
+        public const string Code4 = "code4";
+        public const string Code5 = "code5";
+
+        /// <summary>Thao tác "đổi mã gần đây" theo thứ tự ô 1…5.</summary>
+        public static readonly IReadOnlyList<string> Codes = new[] { Code1, Code2, Code3, Code4, Code5 };
 
         /// <summary>(mã, tên hiện, phím mặc định, lệnh dùng) — thứ tự hiện trên bảng Phím tắt.</summary>
         public static readonly IReadOnlyList<(string Id, string Name, string Default, string Tool)> All = new[]
@@ -101,6 +110,12 @@ namespace TPArch.Core.Shortcuts
             (Distance, "Gõ số trên dim tạm", "Tab", "Tường, Cửa, Hốc"),
             (Center, "Hút giữa", "G", "Cửa"),
             (Params, "Thông số riêng", "T", "Cửa"),
+            (Edges, "Hai mép ô cửa", "W", "Cửa"),
+            (Code1, "Mã gần đây 1", "1", "Cửa"),
+            (Code2, "Mã gần đây 2", "2", "Cửa"),
+            (Code3, "Mã gần đây 3", "3", "Cửa"),
+            (Code4, "Mã gần đây 4", "4", "Cửa"),
+            (Code5, "Mã gần đây 5", "5", "Cửa"),
             (SheetToggle, "Đến / về bản vẽ", "Tab", "Trích đoạn, hướng nhìn"),
         };
 
@@ -108,7 +123,7 @@ namespace TPArch.Core.Shortcuts
         public static readonly IReadOnlyList<string[]> Groups = new[]
         {
             new[] { Cycle, Distance },
-            new[] { Flip, Swing, Distance, Center, Params },
+            new[] { Flip, Swing, Distance, Center, Params, Edges, Code1, Code2, Code3, Code4, Code5 },
             new[] { SheetToggle },
         };
 

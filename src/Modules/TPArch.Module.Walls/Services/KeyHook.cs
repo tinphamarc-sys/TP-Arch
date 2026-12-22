@@ -10,11 +10,6 @@ namespace TPArch.Module.Walls.Services
     /// </summary>
     internal sealed class KeyHook : IDisposable
     {
-        private const int VkLeft = 0x25;
-        private const int VkUp = 0x26;
-        private const int VkRight = 0x27;
-        private const int VkDown = 0x28;
-
         private readonly OneTouchKeys _keys = new OneTouchKeys();
 
         private KeyHook()
@@ -33,24 +28,41 @@ namespace TPArch.Module.Walls.Services
         }
 
         /// <summary>
-        /// Đặt / sửa cửa: lật bản lề (F, ← →), vào / ra (V, ↑ ↓), hút giữa (G), gõ khoảng cách trên dim (Tab), thông số riêng (T).
-        /// Khoảng cách / thông số cần thoát lượt rê → gửi từ khóa vào dòng lệnh (jig nhận như người dùng gõ).
+        /// Đặt / sửa cửa: lật bản lề (F), vào / ra (V), hút giữa (G), gõ số trên dim (Tab), thông số riêng (T), hai mép ô cửa (W), mã gần đây (1–5).
+        /// Bỏ mũi tên (22/12, spec door-free-place câu 7 — hai phím một việc; mũi tên trả lại AutoCAD).
+        /// Khoảng cách / thông số / hai mép cần thoát lượt rê → gửi từ khóa vào dòng lệnh (jig nhận như người dùng gõ).
         /// </summary>
-        public static KeyHook ForDoor(OpeningPlacementJig jig)
+        /// <param name="pickRecent">Phím 1–5: chọn mã thứ i (0…4) của hàng ô "gần đây"; null = không gán (vd. khi sửa cửa).</param>
+        public static KeyHook ForDoor(OpeningPlacementJig jig, Action<int>? pickRecent = null)
         {
             var hook = new KeyHook();
-            hook._keys.BindKey(VkLeft, jig.FlipHinge).BindKey(VkRight, jig.FlipHinge);
-            hook._keys.BindKey(VkUp, jig.FlipSwing).BindKey(VkDown, jig.FlipSwing);
             hook._keys.Bind(ToolActions.Flip, jig.FlipHinge);
             hook._keys.Bind(ToolActions.Swing, jig.FlipSwing);
-            hook._keys.Bind(ToolActions.Center, () =>
-            {
-                jig.CenterSnap = !jig.CenterSnap;
-                jig.Invalidate();
-            });
+            hook._keys.Bind(ToolActions.Center, jig.ToggleCenter);
             hook._keys.Bind(ToolActions.Distance, () => SendKeyword(OpeningPlacementJig.KeyDistance));
             hook._keys.Bind(ToolActions.Params, () => SendKeyword(OpeningPlacementJig.KeyParams));
+            if (!jig.EditMode)
+            {
+                hook._keys.Bind(ToolActions.Edges, () => SendKeyword(OpeningPlacementJig.KeyEdges));
+            }
+
+            if (pickRecent != null)
+            {
+                for (int i = 0; i < ToolActions.Codes.Count; i++)
+                {
+                    int index = i;
+                    hook._keys.Bind(ToolActions.Codes[i], () => pickRecent(index));
+                }
+            }
+
             return hook;
+        }
+
+        /// <summary>Tạm thả mọi phím (đang hỏi điểm phụ — người dùng gõ số / toạ độ được).</summary>
+        public bool Paused
+        {
+            get => _keys.Paused;
+            set => _keys.Paused = value;
         }
 
         /// <summary>Đặt hốc tường: lật mặt khoét (F), gõ khoảng hở trên dim tạm (Tab) — như đặt cửa.</summary>

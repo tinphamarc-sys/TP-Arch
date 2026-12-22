@@ -36,6 +36,37 @@ namespace TPArch.Core.Walls
 
         /// <summary>Đã hút vào giữa khoảng trống (hai bên bằng nhau — "EQ").</summary>
         public bool Centered { get; set; }
+
+        /// <summary>Đã hút mép cửa cách nách gần một khoảng cố định (spec door-free-place "Mép cách nách").</summary>
+        public bool NachSnapped { get; set; }
+
+        /// <summary>Chỉ số station thẳng hàng (trong <see cref="OpeningSnapOptions.AlignStations"/>) đã hút vào; -1 = không.</summary>
+        public int Aligned { get; set; } = -1;
+
+        /// <summary>Nách phía điểm đầu gần mép cửa hơn (bản lề "sát nách" đặt phía này).</summary>
+        public bool NearStart => StartClearance <= EndClearance;
+    }
+
+    /// <summary>Các kiểu hút khi rê cửa (spec door-free-place.md). Thứ tự ưu tiên: giữa (EQ) → thẳng tâm cửa khác → cách nách → bước.</summary>
+    public sealed class OpeningSnapOptions
+    {
+        /// <summary>Bước làm tròn khoảng cách tới nách gần (mm); 0 = không làm tròn.</summary>
+        public double Step { get; set; }
+
+        /// <summary>Bán kính hút vào giữa khoảng trống (mm); 0 = tắt.</summary>
+        public double CenterMagnet { get; set; }
+
+        /// <summary>Mép cửa cách nách gần (mm); 0 = tắt.</summary>
+        public double NachOffset { get; set; }
+
+        /// <summary>Bán kính hút "cách nách" (mm).</summary>
+        public double NachMagnet { get; set; } = 50;
+
+        /// <summary>Station (trên đường vẽ tường này) của tâm cửa trên tường song song — hút thẳng hàng.</summary>
+        public IReadOnlyList<double> AlignStations { get; set; } = Array.Empty<double>();
+
+        /// <summary>Bán kính hút thẳng hàng (mm).</summary>
+        public double AlignMagnet { get; set; } = 80;
     }
 
     /// <summary>
@@ -57,13 +88,27 @@ namespace TPArch.Core.Walls
             Vector2 cursor,
             double width,
             double snapStep,
-            double centerMagnet)
+            double centerMagnet) =>
+            Solve(frame, limits, others, crossings, cursor, width, new OpeningSnapOptions { Step = snapStep, CenterMagnet = centerMagnet });
+
+        /// <summary>Như trên, với đủ kiểu hút (cách nách, thẳng tâm cửa tường song song — spec door-free-place.md).</summary>
+        public static OpeningSpot Solve(
+            WallPathFrame frame,
+            IReadOnlyList<(double Lo, double Hi)> limits,
+            IEnumerable<WallOpening> others,
+            IEnumerable<double> crossings,
+            Vector2 cursor,
+            double width,
+            OpeningSnapOptions options)
         {
             if (frame is null)
             {
                 throw new ArgumentNullException(nameof(frame));
             }
 
+            options ??= new OpeningSnapOptions();
+            double snapStep = options.Step;
+            double centerMagnet = options.CenterMagnet;
             var spot = new OpeningSpot();
             double station = frame.Project(cursor, out double side);
             spot.CursorOnLeft = side >= 0;
@@ -99,10 +144,27 @@ namespace TPArch.Core.Walls
             }
 
             double middle = (lower + upper) / 2;
+            double toNearLower = center - (width / 2) - lower;
+            double toNearUpper = upper - (center + (width / 2));
+            int aligned = AlignIndex(options, center, lower + (width / 2), upper - (width / 2));
             if (centerMagnet > 0 && Math.Abs(center - middle) <= centerMagnet)
             {
                 center = middle;
                 spot.Centered = true;
+            }
+            else if (aligned >= 0)
+            {
+                center = options.AlignStations[aligned];
+                spot.Aligned = aligned;
+            }
+            else if (options.NachOffset > 0
+                && Math.Abs(Math.Min(toNearLower, toNearUpper) - options.NachOffset) <= options.NachMagnet
+                && upper - lower >= width + options.NachOffset - Tolerance.Length)
+            {
+                center = toNearLower <= toNearUpper
+                    ? lower + options.NachOffset + (width / 2)
+                    : upper - options.NachOffset - (width / 2);
+                spot.NachSnapped = true;
             }
             else if (snapStep > 0)
             {
@@ -259,6 +321,74 @@ namespace TPArch.Core.Walls
             };
             SetSpan(spot, start + (width / 2), width);
             return spot;
+        }
+
+        /// <summary>
+        /// Station (trên đoạn <paramref name="segment"/> của <paramref name="frame"/>) của các điểm tâm cửa trên tường khác
+        /// có hướng song song đoạn đó (lệch ≤ ~3°). Điểm nằm ngoài đoạn vẫn trả về — bộ giải tự bỏ khi không vừa khoảng trống.
+        /// </summary>
+        /// <param name="sources">Nếu có: nhận thứ tự (trong <paramref name="doors"/>) của từng station trả về — để vẽ nét dóng tới đúng cửa.</param>
+        public static List<double> AlignStations(
+            WallPathFrame frame, int segment, IEnumerable<(Vector2 Center, Vector2 Direction)> doors, List<int>? sources = null)
+        {
+            if (frame is null)
+            {
+                throw new ArgumentNullException(nameof(frame));
+            }
+
+            var result = new List<double>();
+            if (segment < 0 || segment >= frame.Segments.Count)
+            {
+                return result;
+            }
+
+            Vector2 dir = frame.Direction(segment);
+            Vector2 origin = frame.PointAt(segment, 0, 0);
+            int index = -1;
+            foreach ((Vector2 center, Vector2 direction) in doors ?? Enumerable.Empty<(Vector2, Vector2)>())
+            {
+                index++;
+                double length = direction.Length;
+                if (length < Tolerance.Length || Math.Abs(dir.Cross(direction) / length) > 0.05)
+                {
+                    continue;
+                }
+
+                result.Add(frame.SegmentStart(segment) + (center - origin).Dot(dir));
+                sources?.Add(index);
+            }
+
+            return result;
+        }
+
+        /// <summary>Bản lề "sát nách": phía nách gần (đảo khi người dùng bấm F) → "start" / "end" của mô hình.</summary>
+        public static string NearHinge(OpeningSpot spot, bool flipped)
+        {
+            if (spot is null)
+            {
+                throw new ArgumentNullException(nameof(spot));
+            }
+
+            return spot.NearStart ^ flipped ? "start" : "end";
+        }
+
+        private static int AlignIndex(OpeningSnapOptions options, double center, double min, double max)
+        {
+            int best = -1;
+            double bestGap = double.MaxValue;
+            IReadOnlyList<double> stations = options.AlignStations ?? Array.Empty<double>();
+            for (int i = 0; i < stations.Count; i++)
+            {
+                double s = stations[i];
+                double gap = Math.Abs(s - center);
+                if (gap <= options.AlignMagnet && gap < bestGap && s >= min - Tolerance.Length && s <= max + Tolerance.Length)
+                {
+                    best = i;
+                    bestGap = gap;
+                }
+            }
+
+            return best;
         }
 
         private static void SetSpan(OpeningSpot spot, double center, double width)

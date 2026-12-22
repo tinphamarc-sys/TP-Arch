@@ -41,15 +41,17 @@ Bản lề: **Cánh trái / Cánh phải** · Hướng mở: **Mở vào / Mở 
 2. Hiện trước: ô cửa, cánh + cung / nét cửa sổ (xanh = đặt được, đỏ = không), **2 kích thước tạm** từ mép cửa tới **nách** hai bên,
    vẽ ở phía con trỏ (`OpeningPlacementSolver`). Nách = đầu đoạn (giới hạn trên), mép cửa khác, mặt tường khác cắt qua.
 3. Bắt điểm: gần giữa khoảng trống (≤ max(15% B, 100)) → **hút vào giữa**, kích thước ghi "EQ"; ngoài ra khoảng cách tới nách
-   làm tròn **10 mm**. Không đủ chỗ → đỏ + lý do.
-4. Phím: **Space / ← →** lật bản lề · **↑ ↓** đổi mở vào / ra · phía con trỏ quyết định cửa mở về phía nào ·
-   **K** gõ khoảng cách chính xác từ nách gần con trỏ tới mép cửa · **T** mở lại bảng thông số · **G** bật / tắt hút giữa.
+   làm tròn theo **Bước kéo** (mini panel, mặc định 10 mm). Không đủ chỗ → đỏ + lý do. Từ 22/12 thêm hút **thẳng tâm cửa trên tường song song** và
+   **mép cách nách** (mặc định 100) — spec `door-free-place.md`.
+4. Phím (22/12 — spec `door-free-place.md`, bỏ mũi tên): **F** lật bản lề · **V** đổi mở vào / ra · phía con trỏ quyết định cửa mở về phía nào ·
+   **Tab** gõ số trên dim tạm (vòng 3 ô: nách gần → rộng cửa → nách kia) · **W** bấm hai mép ô cửa · **1–5** đổi sang mã gần đây ·
+   **T** mở lại bảng thông số · **G** bật / tắt hút giữa. Bản lề mặc định sát nách gần (gạt trên mini panel).
 5. Bấm = đặt (tường vẽ lại ngay, dòng lệnh báo khoảng cách tới nách); tiếp tục đặt cửa khác; Enter / ESC / chuột phải = kết thúc.
 
 ## Sửa / lật / xóa
 
 - **Sửa cửa** (`TPA_OPENING_EDIT`) — thao tác nhanh như lúc đặt: bấm lên cửa → cửa được "nhấc" lên (vị trí cũ vẽ xám),
-  rê dọc tường hoặc sang tường khác với đủ dim tạm / hút giữa / Space ← → lật bản lề / ↑ ↓ mở vào-ra / K khoảng cách /
+  rê dọc tường hoặc sang tường khác với đủ dim tạm / hút giữa / F lật bản lề / V mở vào-ra / Tab khoảng cách /
   T bảng thông số / G hút giữa. Bấm = dời tới chỗ mới; **Enter (hoặc N) = giữ vị trí**, chỉ áp lật + thông số; ESC = bỏ qua cửa này.
   Lặp sang cửa khác tới khi Enter ở bước chọn cửa.
   - Lúc mới chọn, "mở vào" được đặt sao cho đúng hướng hiện có khi con trỏ ở phía điểm bấm → Enter ngay = không đổi gì.

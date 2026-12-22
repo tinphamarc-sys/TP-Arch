@@ -34,6 +34,9 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
             AcApp.PreTranslateMessage += OnPreTranslateMessage;
         }
 
+        /// <summary>Tạm không chặn phím nào (vd. đang hỏi điểm phụ trong lệnh, người dùng có thể gõ số / toạ độ).</summary>
+        public bool Paused { get; set; }
+
         /// <summary>Gán việc cho phím của <paramref name="action"/> (<c>ToolActions.*</c>) theo bảng Phím tắt đang dùng; phím chưa gán → bỏ qua.</summary>
         public OneTouchKeys Bind(string action, Action handler)
         {
@@ -92,7 +95,7 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
                 return;
             }
 
-            if (message != WmKeyDown)
+            if (message != WmKeyDown || Paused)
             {
                 return;
             }
