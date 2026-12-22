@@ -242,5 +242,24 @@ namespace TPArch.Core.Tests.Interior
             plan = RoomDeployRules.Build(input, deploy).Views.First(v => v.Kind == RoomViewDrawing.PlanKind);
             Assert.DoesNotContain(plan.Polylines, p => p.Source.Kind == DeployMoldingRules.SourceKind);
         }
+
+        [Fact]
+        public void Picked_Outline_Above_Floor_Corner_Keeps_Upright_Profile()
+        {
+            // ⌖ lấy biên dạng len: polyline vẽ ĐỨNG trên sàn, góc sàn – tường dưới trái → Y biên dạng hướng lên, không lộn ngược (ảnh thử 22/12).
+            var corner = new Vector2(1000, 0);
+            List<Vector2> world = L("L4").Points.Select(p => corner + new Vector2(p.X, p.Y)).ToList();
+            List<Vector2>? local = MoldingRules.Normalize(world, corner);
+            Assert.NotNull(local);
+            foreach (MoldingPoint p in L("L4").Points)
+            {
+                Assert.Contains(local!, q => Near(q.X, p.X, 0.01) && Near(q.Y, p.Y, 0.01));
+            }
+
+            // vẽ trên sàn rồi đặt lại trên mặt cắt: biên dạng mọc LÊN từ góc sàn
+            List<Vector2> placed = MoldingRules.SectionOutline(MoldingRules.Scaled(L("L4"), 15, 80), corner, false, MoldingPlaces.Away(MoldingPlaces.Floor));
+            Assert.True(placed.Min(p => p.Y) >= corner.Y - 1e-6);
+            Assert.True(Near(placed.Max(p => p.Y), corner.Y + 80));
+        }
     }
 }
