@@ -74,7 +74,10 @@ namespace TPArch.Module.Interior.ViewModels
         public override string ToString() => Label;
     }
 
-    /// <summary>Một ô hình biên dạng (hình thu nhỏ vẽ từ đỉnh biên dạng, góc trần – tường ở trên trái) + mã dưới hình.</summary>
+    /// <summary>
+    /// Một ô hình biên dạng (hình thu nhỏ vẽ từ đỉnh biên dạng) + mã dưới hình. Chỉ trần: góc trần – tường ở TRÊN trái (hình chúc xuống); len: góc sàn – tường ở DƯỚI trái
+    /// (hình đứng trên sàn — ảnh thử 22/12 "len tường bị ngược so với thực tế").
+    /// </summary>
     public sealed class MoldingTile : ObservableObject
     {
         private const double Box = 32;
@@ -82,11 +85,11 @@ namespace TPArch.Module.Interior.ViewModels
 
         private bool _isSelected;
 
-        public MoldingTile(MoldingProfile profile, bool favorite)
+        public MoldingTile(MoldingProfile profile, bool favorite, bool up = false)
         {
             Profile = profile;
             Favorite = favorite;
-            Data = Thumbnail(profile);
+            Data = Thumbnail(profile, up);
         }
 
         private MoldingTile()
@@ -144,7 +147,8 @@ namespace TPArch.Module.Interior.ViewModels
 
         public static MoldingTile AddTile() => new MoldingTile();
 
-        private static Geometry Thumbnail(MoldingProfile profile)
+        /// <param name="up">Biên dạng hướng LÊN khỏi sàn (len): Y biên dạng ngược chiều Y màn hình.</param>
+        private static Geometry Thumbnail(MoldingProfile profile, bool up)
         {
             double w = Math.Max(profile.Width, 1), h = Math.Max(profile.Height, 1);
             double s = Box / Math.Max(w, h);
@@ -154,7 +158,7 @@ namespace TPArch.Module.Interior.ViewModels
                 MoldingPoint p = profile.Points[i];
                 sb.Append(i == 0 ? "M" : " L")
                     .Append((Pad + (p.X * s)).ToString("0.##", CultureInfo.InvariantCulture)).Append(',')
-                    .Append((Pad + (p.Y * s)).ToString("0.##", CultureInfo.InvariantCulture));
+                    .Append((Pad + ((up ? h - p.Y : p.Y) * s)).ToString("0.##", CultureInfo.InvariantCulture));
             }
 
             sb.Append(" Z");
@@ -321,6 +325,8 @@ namespace TPArch.Module.Interior.ViewModels
                 string place = MoldingPlaces.Normalize(value);
                 if (SetProperty(ref _place, place))
                 {
+                    _library = MoldingPlaces.BuiltIn(place); // tới lần Load đầu (host đặt chỗ ngay khi tạo panel)
+                    FillTiles(); // ô hình theo hướng của chỗ (len đứng trên sàn)
                     OnPropertyChanged(string.Empty); // mọi nhãn / ô ẩn hiện theo chỗ
                 }
             }
@@ -879,7 +885,7 @@ namespace TPArch.Module.Interior.ViewModels
         }
 
         private MoldingTile Tile(MoldingProfile p, string current) =>
-            new MoldingTile(p, _favorites.Any(c => string.Equals(c, p.Code, StringComparison.OrdinalIgnoreCase)))
+            new MoldingTile(p, _favorites.Any(c => string.Equals(c, p.Code, StringComparison.OrdinalIgnoreCase)), MoldingPlaces.Away(_place) > 0)
             {
                 IsSelected = string.Equals(p.Code, current, StringComparison.OrdinalIgnoreCase),
             };
