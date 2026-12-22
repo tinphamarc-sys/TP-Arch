@@ -62,6 +62,8 @@ mức **35 %**:
 
 - **Ô layer hai tầng, 4 cột, cao 26**: tên layer ở trên (chữ D / H cam bên phải như cũ), nét mẫu DÀI hết bề ngang ô ở dưới (màu layer, nét đứt nếu kiểu nét đứt).
 - **Ô layer hiện hành** = nền màu nhấn mờ 35 % (lớp `Fill` trong `LayerCard`) + viền cam, tên đậm; nét mẫu nằm trên dải nền tối nhỏ để nét cam / vàng vẫn thấy trên nền cam.
+- **Bấm ô layer = màu ByLayer** (người dùng chốt 22/12: "các nút layer trong tab tiêu chuẩn … mặc định là màu by layer"): có đối tượng đang chọn → đưa vào layer VÀ đặt Màu = ByLayer;
+  chưa chọn gì → layer thành hiện hành VÀ màu vẽ mới (CECOLOR) về ByLayer. Kiểu nét / nét in giữ nguyên.
   Rê chuột ô khác = chỉ viền cam (không lẫn với ô đang chọn).
 - **Bỏ khoảng trống dưới tên tab** (mọi tab — khung palette `TpaShell`): bỏ ô mô tả / ngữ cảnh cao 22 px dưới tên; chip ngữ cảnh "Đang chọn …" nằm NGAY SAU tên tab trên
   cùng hàng cao cố định 26 (chọn / bỏ chọn không làm nội dung nhảy); mô tả tab (Xuất bản, Đối tác) thành chú thích rê chuột trên tên tab. Ô lọc tab Tiêu chuẩn sát lên (lề 2).

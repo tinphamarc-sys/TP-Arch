@@ -73,6 +73,11 @@ namespace TPArch.Module.Settings.Commands
                                 }
 
                                 entity.LayerId = layerId;
+                                if (entity.ColorIndex != 256)
+                                {
+                                    entity.ColorIndex = 256; // bấm ô layer = màu theo layer (người dùng 22/12: "các nút layer … mặc định là màu by layer")
+                                }
+
                                 done++;
                             }
                         }
@@ -93,6 +98,18 @@ namespace TPArch.Module.Settings.Commands
                 SettingsRuntime.Logger?.Error("Lỗi khi gán layer.", ex);
                 ed.WriteMessage($"\nTP-Arch: lỗi khi gán layer — {ex.Message}");
                 Toasts.Error("Không gán được layer — " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Bấm ô layer làm hiện hành → màu vẽ mới (CECOLOR) về ByLayer (người dùng 22/12: "các nút layer trong tab tiêu chuẩn … mặc định là màu by layer"). Đã ByLayer thì không đụng.
+        /// Như bấm layer + chọn ByLayer trên thanh Properties — người dùng chủ động bấm, không trả lại.
+        /// </summary>
+        private static void ColorByLayer()
+        {
+            if (!string.Equals(AcApp.GetSystemVariable("CECOLOR") as string, "BYLAYER", StringComparison.OrdinalIgnoreCase))
+            {
+                AcApp.SetSystemVariable("CECOLOR", "BYLAYER");
             }
         }
 
@@ -124,6 +141,7 @@ namespace TPArch.Module.Settings.Commands
                 if (string.Equals(AcApp.GetSystemVariable("CLAYER") as string, layer.Layer, StringComparison.OrdinalIgnoreCase))
                 {
                     LinetypeFollower.Sync(doc); // đã hiện hành: chỉ đồng bộ độ giãn nét vẽ mới theo ô (vd. vừa đổi số trên ô) — không mở giao dịch
+                    ColorByLayer();
                     Toasts.Info("Layer hiện hành: " + layer.Layer + FactorNote(layer));
                     return; // đã là hiện hành → không mở giao dịch (không thêm bước UNDO rỗng)
                 }
@@ -150,6 +168,7 @@ namespace TPArch.Module.Settings.Commands
 
                 StandardsPick.SetCurrentLayer(layer.Layer);
                 LinetypeFollower.Sync(doc); // sự kiện CLAYER đã đặt — gọi lại cho chắc (đặt rồi thì không đổi gì)
+                ColorByLayer();
                 string text = "Layer hiện hành: " + layer.Layer + FactorNote(layer) + (state == "off" ? " (đang tắt)" : string.Empty);
                 ed.WriteMessage("\nTP-Arch: " + text + ".");
                 Toasts.Success(text);
