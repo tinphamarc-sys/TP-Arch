@@ -84,6 +84,7 @@
 | Cửa, cửa sổ, lỗ mở (trên tường) | `WallOpening` | lệnh `TPA_OPENING_PLACE`, spec `walls/opening.md` |
 | Kiểu cửa (D1, D2, S1…) | `DoorType` | lệnh `TPA_DOORTYPES`, spec `walls/door-types.md` |
 | Mã cửa, bảng Mã cửa (quản lý mã, số cửa đang dùng) | `DoorCodeRules`, `DoorCodeCensus`, `DoorTypesDialog` | lệnh `TPA_DOORTYPES` (nút "Mã cửa" tab Vẽ + ⚙ panel cửa), spec `walls/door-codes.md` |
+| Đặt cửa tự do; cửa đứng riêng (cửa đặt ở chỗ chưa có tường, tự gắn vào tường vẽ sau); cửa trên nét CAD (cắt nét thật) | lệnh `TPA_OPENING_ADD` (nâng cấp) | spec `walls/door-free-place.md` (22/12, chưa code) |
 | Loại cửa (đi / sổ / vách…) | lệnh `TPA_DOOR_CATEGORIES` | tab Cửa › Loại cửa |
 | Thư viện cửa, mẫu cửa | `DoorModel` | lệnh `TPA_DOORLIB`, spec `walls/door-library.md` |
 | Cửa block động | `DoorBlockMap` | Core `Walls/DynamicDoors.cs` |
@@ -95,7 +96,7 @@
 | Gân chỉ (nét song song mép chỉ trên mặt bằng, mỗi bậc của biên dạng) | `MoldingRules.Ribs` / `PlanLines`; [Gân | Viền] = `CeilingMolding.OutlineOnly` | spec `interior/ceiling-molding.md` |
 | Đà lanh tô trên / dưới (đà dưới bậu cửa sổ) | `WallOpening.LintelTop` / `LintelBottom`, `LintelRules.HasBottom` | spec `project/deploy-components.md` câu 4 |
 | Minitab cấu kiện (trần, sàn, lớp sàn, tường nền) | `DeployParts`, `DeployPartPanelHost` | spec `project/deploy-components.md` |
-| Len tường (nút Len chân tường, nhóm Sàn — 21/12) | `TPA_SKIRTING` (dự kiến) | spec `interior/skirting.md` — thay hẳn len kiểu cũ ngay dưới |
+| Len tường (nút Len chân tường, nhóm Sàn — 21/12) | `TPA_SKIRTING`, `MoldingPlaces.Floor` | spec `interior/skirting.md` — thay hẳn len kiểu cũ ngay dưới |
 | Len chân tường / phào tùy chỉnh (cắt ngắn chỗ tủ áp tường) | `Room.SkirtingRuns` / `CorniceRuns`, `RoomRun`, `FinishRuns` | spec `project/deploy-components.md` "Len / phào tùy chỉnh" |
 | Vẽ trần (nút Giật cấp / Khe rèm / Khe LED / ✓ Cập nhật) | `TPA_CEILING_*`, `CeilingDrawSession`, `Room.CurtainSlots` | spec `project/deploy-components.md` "Vẽ nét trần bằng PLINE" |
 | Mẫu cửa block động / đọc lại BEDIT | `DoorSample.Dynamic`, `DoorDynamicSamples`, `DoorBlockRecords`, lệnh `TPA_DOOR_BLOCK_SYNC` | spec `walls/door-views.md` "Ghi chú DV4" |

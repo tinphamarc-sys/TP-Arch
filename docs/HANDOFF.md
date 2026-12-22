@@ -2,6 +2,11 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
+**Mới nhất (22/12): ĐẶT CỬA TỰ DO — SPEC + DEMO, CHƯA CODE** (nhánh `claude/dat-cua-tu-do`, nền main 6f32c53 sau PR #152). Người dùng: "lên demo nghiên cứu nâng cấp nút đặt cửa tự do hơn,
+dễ dùng hơn". Demo `docs/reference/dat-cua-tu-do/demo-dat-cua-tu-do.html` + 7 câu chốt (spec `walls/door-free-place.md`): nét CAD → cắt nét thật (ghi bản gốc), xref → block đè; chỗ trống → cửa
+đứng riêng tự gắn vào tường vẽ sau; bản lề sát nách gần; 5 ô mã + phím 1–5 (GIỮ ô Kiểu); hút cách nách đổi được trong ▸; dời / đổi rộng GIỮ như cũ (không grip); bỏ phím mũi tên.
+Kèm (demo, không phản đối): Tab 3 ô (nách · rộng · nách), W hai mép, hút thẳng hàng + bước 10/50/100. Việc tiếp: chờ người dùng bảo "code".
+
 **Mới nhất (21/12, lượt 5 — PR #151): LEN CHÂN TƯỜNG — ĐÃ CODE** (nhánh `claude/len-chan-tuong`, nền main f9a08ff sau PR #150). Người dùng: "tận dụng lại
 công cụ vẽ chỉ trần để làm nút vẽ len chân tường, nằm trong mục Sàn trong tab công cụ vẽ" → demo + 7 câu (spec `interior/skirting.md`) → "bat dau code". Làm: len = `CeilingMolding`
 `Place = "floor"` (Core `MoldingPlaces`, `SkirtingProfiles` L1–L5, `MoldingCover` theo hướng `Away`, `SkirtingRules` cắt / nối ở cửa đi, `MoldingScheduleRules` lọc theo chỗ);

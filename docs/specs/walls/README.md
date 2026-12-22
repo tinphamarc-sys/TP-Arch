@@ -39,3 +39,4 @@ Thứ tự theo quy trình làm việc; mỗi thông số nhập MỘT chỗ (nh
 | model-3d.md — 3D, mặt cắt, ghép tầng | P5 | Chưa viết |
 
 - R6a: [door-schedule.md](door-schedule.md) — thống kê cửa, bảng tự cập nhật sau lệnh cửa, XÂY trừ lanh tô, tường phòng trừ cửa.
+- 22/12: [door-free-place.md](door-free-place.md) — Đặt cửa tự do: nét CAD / xref / chỗ trống, 5 ô mã + phím 1–5, hút thẳng hàng / cách nách, Tab 3 ô, W hai mép, bỏ phím mũi tên (spec chốt, chưa code).
