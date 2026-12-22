@@ -274,12 +274,13 @@ namespace TPArch.Module.Interior.Services
 
             polyline.SetDatabaseDefaults(db);
             polyline.LayerId = SymbolTables.EnsureLayer(tr, db, settings.GetLayer(MoldingTool.Of(molding).LayerId)); // chỉ trần → Phào, len → Len chân tường
+            tr.AppendTo(space, polyline);
+            polyline.SetByLayer(); // màu / kiểu nét / nét in theo layer — không lấy màu hiện hành CECOLOR (người dùng 22/12)
             if (molding.IsRun)
             {
                 polyline.LineWeight = LineWeight.LineWeight009; // nét thấy đáy chỉ — mảnh như nét thấy khác
             }
 
-            tr.AppendTo(space, polyline);
             Write(tr, db, polyline, molding);
             return polyline.ObjectId;
         }
@@ -328,12 +329,13 @@ namespace TPArch.Module.Interior.Services
             part.SetDatabaseDefaults(db);
             part.LayerId = carrier.LayerId;
             part.Elevation = carrier.Elevation;
+            tr.AppendTo(space, part);
+            part.SetByLayer(); // theo layer như nét mang dữ liệu
             if (thin)
             {
                 part.LineWeight = LineWeight.LineWeight009; // gân / nét thấy mảnh hơn mép chỉ / biên dạng cắt (như ảnh người dùng gửi 20/12)
             }
 
-            tr.AppendTo(space, part);
             MoldingEntities.MarkPart(tr, part, carrier.Handle.Value, molding.Id);
             mark.Parts.Add(part.Handle.Value);
         }
