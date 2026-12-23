@@ -643,7 +643,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 554 | Vẽ tường: bấm điểm đầu → rê | Tường tạm nét đứt cam (hai mép + hai đầu) chạy theo con trỏ ngay đoạn đầu; tường thật vẽ xong mới thành nét liền |
 | 555 | Đang rê, bấm Tab (không động chuột) | Nét đứt đổi ngay theo đường vẽ mới (mép trái / tim / mép phải); bấm F → lật phía ngay |
 | 556 | Vẽ vài đoạn → bấm Space | Kết thúc, tạo tường (như Enter) |
-| 557 | Đặt cửa: rê trên tường | Cửa tạm màu cam; F lật bản lề, V mở vào / ra, G bật / tắt hút giữa — không cần Enter; mũi tên vẫn dùng được |
+| 557 | Đặt cửa: rê trên tường | Cửa tạm màu cam; F lật bản lề, V mở vào / ra, G bật / tắt hút giữa — không cần Enter (22/12: bỏ mũi tên — dòng 2047) |
 | 558 | Bước kéo 100 → rê cửa gần nách phải | Số dim phía nách GẦN luôn tròn 100 (100, 200, …), không ra 170 |
 | 559 | Đang rê cửa → bấm Tab | Ô gõ số hiện ĐÈ lên số dim phía nách gần; gõ 150 → Enter → cửa đặt cách nách 150; Tab trong ô → sang nách bên kia; Esc → thôi |
 | 560 | Đặt cửa → Space | Kết thúc lệnh |
@@ -1260,6 +1260,37 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2032 | Mở panel Len tường: nhìn 5 ô gần đây + ô trong ▸ Thư viện; so với panel Chỉ trần | Ô len ĐỨNG trên sàn: chân dày ở dưới, phần vát / bo ở TRÊN, mặt sát tường bên trái (ảnh thử 22/12); ô chỉ trần vẫn chúc xuống như cũ |
 | 2033 | Đổi màu hiện hành AutoCAD (thanh Properties → màu Đỏ, kiểu nét / nét in khác ByLayer); vẽ một len mặt bằng, một len mặt cắt, một chỉ trần | Mọi nét len / chỉ (cả nét biên dạng, nét thấy, gân) có Màu = ByLayer, Linetype = ByLayer; nét in ByLayer trừ nét thấy / gân mảnh 0,09; màu theo layer Len / Phào trong ⚙ Tiêu chuẩn |
 | 2034 | Vẽ vài nét / block với màu Đỏ (Properties); chọn chúng → bấm một ô layer ở tab ⚙ Tiêu chuẩn. Bỏ chọn, đặt màu hiện hành Xanh, bấm một ô layer khác | Lần 1: đối tượng vào layer đó, Màu = ByLayer (Ctrl+Z một lần trả lại cả layer + màu). Lần 2: layer thành hiện hành, ô màu trên thanh Properties về ByLayer; vẽ nét mới ra màu của layer |
+| 2040 | (Đặt cửa tự do 22/12) Bấm Đặt cửa, rê dọc một tường có khoảng trống dài | Mini panel: hàng 5 ô mã (có số 1–5 góc ô) TRÊN ô Kiểu; dưới: Bước kéo, Hút [Giữa] [Bản lề sát nách], ▸ Cách nách = 100. Dim tạm 3 đoạn: nách · rộng cửa · nách, nằm phía KHÔNG có cánh (không đè cung) |
+| 2041 | Rê cửa đi lại gần nách đầu rồi sang gần nách cuối | Bản lề luôn phía nách gần (cánh mở áp tường), qua nửa kia tự đổi; F lật sang phía xa; tắt "Bản lề sát nách" → bản lề theo F như cũ, mở lại lệnh vẫn nhớ |
+| 2042 | Rê cửa sát nách (khe ~80–150) | Mép cửa hút đúng 100 (dim ghi 100); ▸ Cách nách gõ 200 → hút 200; gõ 0 → tắt, chỉ làm tròn theo Bước kéo |
+| 2043 | Hai tường song song, tường trên đã có cửa; rê cửa trên tường dưới ngang qua chỗ đó | Khi lệch tâm ≤ 80: cửa nhảy thẳng tâm cửa trên + nét đứt xanh nối hai tâm; gần giữa khoảng trống thì EQ vẫn ưu tiên |
+| 2044 | Đang rê: Tab, Tab, Tab, rồi gõ số + Enter ở từng ô | Tab 1 = ô nách gần (cam), Tab 2 = ô rộng cửa, Tab 3 = nách kia. Enter ở ô nách → đặt cửa đúng khoảng; Enter ở ô rộng (vd. 850) → cửa đang rê rộng 850, chưa đặt, rê tiếp; ô Kiểu trống (cửa Riêng); dòng lệnh "rộng cửa 850 (riêng)" |
+| 2045 | Đang rê: bấm W → bấm mép thứ nhất trên mặt tường (OSNAP) → mép thứ hai | Cửa đặt luôn đúng giữa hai mép, rộng = khoảng giữa làm tròn 10; mở về phía con trỏ lúc rê; rê tiếp với mã cũ. Hai mép khác đoạn / vượt nách / trùng cửa → báo, không đặt. Gõ số khi hỏi mép thứ hai (vd. 900) được |
+| 2046 | Đang rê: bấm 1, 2, 3 | Cửa đang rê đổi sang mã của ô 1 / 2 / 3, ô đó viền cam, ô Kiểu đổi theo; bấm ô trên panel cũng vậy. Đặt vài cửa mã khác → mở lại lệnh: mã vừa dùng lên ô đầu |
+| 2047 | Đang rê: ← → ↑ ↓ | Mũi tên KHÔNG lật cửa nữa (trả lại AutoCAD); F / V vẫn lật / vào–ra; ⌨ Phím tắt có dòng "Hai mép ô cửa — W", "Mã gần đây 1…5 — 1…5" (đổi được) |
+| 2048 | Đang rê: G; rồi bỏ tick "Giữa" trên panel; Esc, mở lại lệnh | G bật / tắt hút giữa và ô "Giữa" đổi theo; trạng thái giữ khi mở lại lệnh |
+| 2049 | Dời một cửa đã đặt (panel → Dời) rồi Tab | Như cũ (không có W, không có 1–5); Tab vòng 3 ô, Enter ô rộng = đổi rộng cửa đang dời; Enter = giữ chỗ |
+| 2050 | Đặt cửa sổ / ô thủng (không cánh) | Dim tạm phía con trỏ như cũ; Ctrl+Z một lần bỏ một cửa vừa đặt |
+| 2051 | (Đặt cửa phần 2, 23/12) Bản vẽ TRỐNG: LINE hai nét song song dài 5000 cách 200 (không vẽ tường tool). Bấm Đặt cửa, rê giữa hai nét | Không còn báo "chưa có tường TP-Arch"; cửa dính vào hai nét như tường thật: dim nách tới hai đầu đoạn chung, hút EQ / cách nách 100 / Tab 3 ô / F / V / 1–5 như 2040–2046 |
+| 2052 | Bấm đặt cửa ở 2051 | Block cửa (đúng mã, dày khung 200) + hai nét bị cắt hở đúng ô cửa + 2 nét má cửa cùng layer / màu nét tường; dòng lệnh "… — đã cắt nét tường"; rê tiếp: nách mới ở mép cửa vừa đặt, không đặt chồng được |
+| 2053 | Tường vẽ bằng POLYLINE: (a) một polyline kín hình chữ nhật 4000 × 220; (b) polyline hở chữ U | Đặt cửa được trên cả hai mặt dài; (a) polyline thành một nét hở chạy vòng qua chỗ hở; (b) tách hai phần. Xóa cửa → hình cũ trở lại (kín vẫn kín) |
+| 2054 | Tường có lớp trát: 4 nét song song (−15, 0, 200, 215) | Cửa nhận dày 230 (gồm trát); cắt cả 4 nét, má cửa chạy từ mặt trát này sang mặt trát kia |
+| 2055 | Chọn cửa vừa đặt → Delete (hoặc thùng rác trên mini panel) | Hai nét tường liền lại như chưa có cửa, má cửa mất; Ctrl+Z một lần → cửa + chỗ hở trở lại |
+| 2056 | MOVE cửa dọc tường 500; rồi ROTATE 180° tại chỗ; rồi COPY sang chỗ khác trên cùng tường | MOVE: chỗ hở cũ liền lại, hở chỗ mới. ROTATE 180°: nét giữ nguyên (chỗ hở không đổi). COPY: bản chép tự cắt chỗ của nó. Mỗi thao tác Ctrl+Z một lần lùi cả việc cắt / nối |
+| 2057 | Hai cửa trên cùng một cặp nét; xóa cửa thứ NHẤT trước, rồi cửa thứ hai | Mỗi lần xóa nét liền lại đúng chỗ; cuối cùng còn nguyên 2 nét như ban đầu (không đứt, không nét thừa) |
+| 2058 | Trước khi xóa cửa: kéo grip đầu một nét tường ở mép ô cửa lệch đi; rồi xóa cửa | Nét bạn đã sửa GIỮ nguyên; dòng lệnh "giữ 1 nét tường bạn đã sửa (không nối lại)"; nét kia vẫn liền lại |
+| 2059 | Chọn cửa trên nét → mini panel đổi mã sang mã rộng hơn (vd. 800 → 900) | Cửa vẽ lại rộng 900 VÀ chỗ hở trên nét rộng theo (trả nét cũ, cắt lại) |
+| 2060 | Mặt bằng xref (XATTACH file đối tác có tường nét LINE); đặt cửa lên tường của xref; khóa layer một tường thường rồi đặt cửa lên đó | Cửa dính vào tường xref như 2051 nhưng KHÔNG cắt nét (chỉ block cửa đè, dòng lệnh "… chỉ đặt block cửa"); layer khóa cũng vậy. Tường tool TP-Arch vẫn ưu tiên khi ở gần |
+| 2061 | (Đặt cửa phần 3, 23/12) Model TRỐNG: bấm Đặt cửa, rê ở chỗ không có gì; bấm R vài lần; F, V, 1–5 | Không báo "chưa có tường"; cửa đi theo con trỏ (tâm cửa = con trỏ), dim chỉ có rộng cửa; R xoay 90° mỗi lần (vẽ lại ngay), F đổi bản lề, V đổi phía mở, 1–5 đổi mã. Thoát, vào lại lệnh: nhớ hướng xoay |
+| 2062 | Bấm đặt ở 2061; chọn cửa vừa đặt | Dòng lệnh "đã đặt … đứng riêng — vẽ tường đi qua là tự gắn"; mini panel cửa hiện, đổi mã / lật / xóa được; bảng thống kê cửa đếm thêm 1; Ctrl+Z bỏ được |
+| 2063 | Vẽ tường TP-Arch đi qua cửa đứng riêng (cùng hướng, lệch tim vài chục mm); thử cả vẽ từ trái sang và từ phải sang | Vẽ xong tường: cửa nằm gọn trong tường (ô cửa hở đúng), bản lề và phía mở Y NHƯ trước; dòng lệnh "đã gắn D… vào tường …"; không còn block cửa thừa. Ctrl+Z một lần → bỏ tường VÀ cửa đứng riêng trở lại |
+| 2064 | Vẽ tường đi ngang (vuông góc) qua cửa đứng riêng; vẽ tường song song cách cửa 500 | Cửa vẫn đứng riêng, không bị đụng |
+| 2065 | Vẽ tường có đầu tường nằm giữa ô cửa đứng riêng | Báo "… nằm trên tường nhưng không đủ chỗ — vẫn đứng riêng" MỘT lần; cửa giữ nguyên; kéo dài tường qua hết cửa → tự gắn |
+| 2066 | MOVE cửa đứng riêng lên một tường có sẵn; COPY cửa đứng riêng lên tường đó chỗ khác | Mỗi cửa tự gắn vào tường (bản chép là cửa riêng); Ctrl+Z một lần lùi cả thao tác |
+| 2067 | Đang rê ở chỗ trống: Tab → gõ 850 Enter; W → bấm hai điểm xiên cách ~900 | Tab chỉ có một ô (rộng cửa) → cửa đang rê rộng 850 (Riêng); W: cửa đặt giữa hai điểm, hướng theo hai điểm, rộng làm tròn 10, bản lề phía điểm bấm trước |
+| 2068 | Cửa đặt trên nét CAD (2052): vẽ tường TP-Arch đè lên đúng hai nét đó | Cửa gắn vào tường tool, hai nét CAD liền lại như ban đầu, má cửa mất |
+| 2069 | Kéo một cửa từ ô mẫu trên mini panel ra Model (cửa minh họa), rồi vẽ tường đi qua nó | Cửa kéo từ ô mẫu KHÔNG tự gắn (giữ như trước) |
+| 2070 | Rê cửa từ chỗ trống sang tường tool rồi sang hai nét CAD, quay lại chỗ trống; đổi UCS xoay 30° rồi thử lại ở chỗ trống | Cửa dính tường / nét khi ở gần, rời ra thì đi theo con trỏ, không giật; UCS xoay → cửa đứng riêng xoay theo trục X của UCS |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

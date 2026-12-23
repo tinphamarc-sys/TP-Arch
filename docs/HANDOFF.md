@@ -2,6 +2,27 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
+**Mới nhất (23/12, lượt 2 — PR #154): ĐẶT CỬA TỰ DO — PHẦN 3 ĐÃ CODE, ĐỦ 3 PHẦN** (cùng nhánh). Người dùng: "tiếp". Chỗ trống → cửa đứng riêng theo con trỏ (jig `StandingThickness`, phím R
+`ToolActions.Rotate`, W hai điểm), đặt = `FreeDoor` + `RawDoorMark` rỗng; tường tool vẽ / sửa đi qua hoặc MOVE / COPY cửa lên tường → `AttachStandingDoors` (gọi trong `AutoJoin` + `RunSync`; Core
+`StandingDoors.Attach`, giữ mã ô cửa / bản lề / phía mở). Bỏ câu chặn "chưa có tường". Test 2822, build 2021 + 2025. CHƯA thử AutoCAD: F 2040–2070. Việc tiếp: chờ người dùng thử cả 3 phần rồi sửa theo ảnh.
+
+**(23/12, lượt 1 — PR #154): ĐẶT CỬA TỰ DO — PHẦN 2 ĐÃ CODE** (cùng nhánh). Người dùng: "tiep". Cặp nét CAD song song 40–600 (cả xref) = tường tạm cho jig (Core `RawWallIndex`,
+`RawWalls.ToWall`; module `RawLines`, `WallCandidate.FromRaw`, jig `RawLookup`); đặt = block cửa tự do + cắt nét thật / má cửa (`RawDoorCutter`, dấu XData `TPA_CUA_CAT` = Core
+`RawDoorMark`); xóa / MOVE / COPY / đổi rộng → trả nét theo hình rồi cắt lại (hook `TPA_OPENING_SYNC`, mini panel). Xref / layer khóa → chỉ block. Bỏ chặn "chưa có tường TP-Arch".
+Test 2810, build 2021 + 2025. CHƯA thử AutoCAD: F 2051–2060 (+ F 2040–2050). Việc tiếp: phần 3 (cửa đứng riêng ở chỗ trống, tự gắn vào tường tool vẽ qua sau).
+
+**(22/12, lượt 2 — PR #154): ĐẶT CỬA TỰ DO — PHẦN 1 ĐÃ CODE** (cùng nhánh). Người dùng: "code". Chia 3 phần; làm phần 1: Core `OpeningPlacementSolver` thêm `OpeningSnapOptions`
+(EQ → thẳng tâm cửa tường song song ≤ 80 → mép cách nách 100 → bước), `AlignStations`, `NearHinge`; `RecentList` chung (chỉ trần dùng lại); `ToolActions.Edges` (W) + `Code1…5`.
+Jig: bản lề sát nách (`HingeNear`, F đảo), dim tạm 3 ô (`DimCell`) phía không cánh, nét dóng xanh; lệnh: Tab vòng 3 ô (ô rộng = đổi rộng, Riêng), W hai mép (`PlaceByEdges`, thả phím
+một chạm khi hỏi điểm — `OneTouchKeys.Paused`), 1–5 đổi mã, bỏ mũi tên. Panel lúc đặt: `DoorPlaceTiles` + `DoorPlaceOptions` quanh `DoorPanel` (QuickPanelWindow tìm nút đầu bảng trong
+khối con). Test 2793, build 2021 + 2025. CHƯA thử AutoCAD: F 2040–2050. Việc tiếp: phần 2 (đặt trên cặp nét CAD — cắt nét thật kiểu `MoldingTrims`; xref → block đè; bỏ chặn "chưa có tường"),
+phần 3 (cửa đứng riêng ở chỗ trống, tự gắn vào tường vẽ sau — xem `WallCommands.FreeDoors.cs` / `FreeDoors` đã có).
+
+**(22/12, lượt 1): ĐẶT CỬA TỰ DO — SPEC + DEMO** (nhánh `claude/dat-cua-tu-do`, nền main 6f32c53 sau PR #152). Người dùng: "lên demo nghiên cứu nâng cấp nút đặt cửa tự do hơn,
+dễ dùng hơn". Demo `docs/reference/dat-cua-tu-do/demo-dat-cua-tu-do.html` + 7 câu chốt (spec `walls/door-free-place.md`): nét CAD → cắt nét thật (ghi bản gốc), xref → block đè; chỗ trống → cửa
+đứng riêng tự gắn vào tường vẽ sau; bản lề sát nách gần; 5 ô mã + phím 1–5 (GIỮ ô Kiểu); hút cách nách đổi được trong ▸; dời / đổi rộng GIỮ như cũ (không grip); bỏ phím mũi tên.
+Kèm (demo, không phản đối): Tab 3 ô (nách · rộng · nách), W hai mép, hút thẳng hàng + bước 10/50/100.
+
 **Mới nhất (21/12, lượt 5 — PR #151): LEN CHÂN TƯỜNG — ĐÃ CODE** (nhánh `claude/len-chan-tuong`, nền main f9a08ff sau PR #150). Người dùng: "tận dụng lại
 công cụ vẽ chỉ trần để làm nút vẽ len chân tường, nằm trong mục Sàn trong tab công cụ vẽ" → demo + 7 câu (spec `interior/skirting.md`) → "bat dau code". Làm: len = `CeilingMolding`
 `Place = "floor"` (Core `MoldingPlaces`, `SkirtingProfiles` L1–L5, `MoldingCover` theo hướng `Away`, `SkirtingRules` cắt / nối ở cửa đi, `MoldingScheduleRules` lọc theo chỗ);

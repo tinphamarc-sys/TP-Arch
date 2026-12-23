@@ -52,11 +52,12 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 int redrawn = 0;
+                int placedDoors = 0;
                 bool newTypes = false;
                 WallRenderer renderer = Render(db, settings, r =>
                 {
                     Transaction tr = db.TransactionManager.TopTransaction;
-                    redrawn = Sync(tr, db, r, scope, types, messages, out newTypes);
+                    redrawn = Sync(tr, db, r, scope, types, messages, out newTypes, out placedDoors);
                 });
                 if (newTypes)
                 {
@@ -73,13 +74,25 @@ namespace TPArch.Module.Walls.Commands
                 {
                     AutoJoin(ed, db, settings);
                 }
+                else if (placedDoors > 0 && AttachStandingDoors(ed, db, settings) > 0)
+                {
+                    UpdateSchedules(db, settings); // MOVE / COPY cửa đứng riêng lên tường
+                }
             });
         }
 
         /// <summary>Thân lệnh đồng bộ (trong MỘT transaction); trả số tường đã vẽ lại.</summary>
-        private static int Sync(Transaction tr, Database db, WallRenderer renderer, ICollection<long>? scope, List<DoorType> types, List<string> messages, out bool newTypes)
+        private static int Sync(Transaction tr, Database db, WallRenderer renderer, ICollection<long>? scope, List<DoorType> types, List<string> messages, out bool newTypes, out int placedDoors)
         {
             newTypes = false;
+
+            // Cửa trên nét CAD (spec door-free-place phần 2): xóa → nét liền lại; dời / xoay / đổi rộng → trả nét, cắt lại chỗ mới; COPY → bản chép tự cắt.
+            placedDoors = RawDoorCutter.Sync(tr, db, renderer, scope, out int keptLines);
+            if (keptLines > 0)
+            {
+                messages.Add($"giữ {keptLines} nét tường bạn đã sửa (không nối lại)");
+            }
+
             // Nét tim ẩn (người dùng chốt 01/12): bấm vào tường (vùng gộp) rồi Delete → AutoCAD xóa VÙNG; tool xóa đúng tường đã bấm (nét tim + cửa của nó), vùng dựng lại.
             bool wallErased = false;
             if (WallSelectionWatcher.TakePendingErase(db) is (HashSet<long> pickedRegions, long pickedWall)

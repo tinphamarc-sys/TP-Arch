@@ -183,6 +183,113 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal(hingeLeft, OpeningOrientation.HingeOnViewerLeft(opening));
         }
 
+        private static OpeningSpot Snap(double x, OpeningSnapOptions options)
+        {
+            Wall wall = LWall();
+            return OpeningPlacementSolver.Solve(FrameOf(wall), WallGeometry.SegmentLimits(wall), wall.Openings, Array.Empty<double>(), P(x, 0), 900, options);
+        }
+
+        [Fact]
+        public void Nach_Offset_Snaps_Edge_To_100_Before_Step()
+        {
+            // Mép cách nách đầu 130 (trong bán kính 50 của 100) → 100, dù bước 50 sẽ cho 150.
+            OpeningSpot spot = Snap(580, new OpeningSnapOptions { Step = 50, NachOffset = 100 });
+
+            Assert.True(spot.NachSnapped);
+            Assert.Equal(100, spot.StartClearance, 6);
+            Assert.True(spot.NearStart);
+        }
+
+        [Fact]
+        public void Nach_Offset_Works_On_Far_Jamb()
+        {
+            OpeningSpot spot = Snap(3330, new OpeningSnapOptions { NachOffset = 100 });
+
+            Assert.True(spot.NachSnapped);
+            Assert.Equal(100, spot.EndClearance, 6);
+            Assert.False(spot.NearStart);
+        }
+
+        [Fact]
+        public void Nach_Offset_Outside_Magnet_Falls_Back_To_Step()
+        {
+            OpeningSpot spot = Snap(700, new OpeningSnapOptions { Step = 50, NachOffset = 100 });
+
+            Assert.False(spot.NachSnapped);
+            Assert.Equal(250, spot.StartClearance, 6);
+        }
+
+        [Fact]
+        public void Nach_Offset_Zero_Is_Off()
+        {
+            OpeningSpot spot = Snap(580, new OpeningSnapOptions { Step = 10, NachOffset = 0 });
+
+            Assert.False(spot.NachSnapped);
+            Assert.Equal(130, spot.StartClearance, 6);
+        }
+
+        [Fact]
+        public void Align_Station_Wins_Over_Nach_And_Step()
+        {
+            OpeningSpot spot = Snap(590, new OpeningSnapOptions { Step = 50, NachOffset = 100, AlignStations = new[] { 3000.0, 560.0 } });
+
+            Assert.Equal(1, spot.Aligned);
+            Assert.Equal(560, spot.Center, 6);
+            Assert.False(spot.NachSnapped);
+        }
+
+        [Fact]
+        public void Center_Wins_Over_Align()
+        {
+            OpeningSpot spot = Snap(1960, new OpeningSnapOptions { CenterMagnet = 100, AlignStations = new[] { 1900.0 } });
+
+            Assert.True(spot.Centered);
+            Assert.Equal(-1, spot.Aligned);
+            Assert.Equal(1950, spot.Center, 6);
+        }
+
+        [Fact]
+        public void Align_Station_That_Does_Not_Fit_Is_Ignored()
+        {
+            // Tâm 3800 với cửa 900 vượt nách 3900 → bỏ, kẹp như thường.
+            OpeningSpot spot = Snap(3760, new OpeningSnapOptions { AlignStations = new[] { 3800.0 } });
+
+            Assert.Equal(-1, spot.Aligned);
+            Assert.Equal(3900, spot.End, 6);
+        }
+
+        [Fact]
+        public void Align_Stations_Project_Parallel_Doors_Only()
+        {
+            WallPathFrame frame = FrameOf(LWall());
+            var doors = new[]
+            {
+                (P(2000, 3000), P(1, 0)),   // song song đoạn 0
+                (P(500, 100), P(0, 1)),     // vuông góc → bỏ
+                (P(1200, -900), P(-1, 0)),  // song song ngược chiều
+            };
+
+            var sources = new List<int>();
+            List<double> first = OpeningPlacementSolver.AlignStations(frame, 0, doors, sources);
+            List<double> second = OpeningPlacementSolver.AlignStations(frame, 1, new[] { (P(3000, 1200), P(0, -1)) });
+
+            Assert.Equal(new[] { 2000.0, 1200.0 }, first);
+            Assert.Equal(new[] { 0, 2 }, sources);
+            Assert.Single(second);
+            Assert.Equal(frame.SegmentStart(1) + 1200, second[0], 6);
+        }
+
+        [Fact]
+        public void Near_Hinge_Follows_Closer_Jamb_And_Flips()
+        {
+            OpeningSpot nearStart = Snap(600, new OpeningSnapOptions());
+            OpeningSpot nearEnd = Snap(3300, new OpeningSnapOptions());
+
+            Assert.Equal("start", OpeningPlacementSolver.NearHinge(nearStart, false));
+            Assert.Equal("end", OpeningPlacementSolver.NearHinge(nearStart, true));
+            Assert.Equal("end", OpeningPlacementSolver.NearHinge(nearEnd, false));
+        }
+
         [Fact]
         public void Door4_Draws_Four_Leaves()
         {

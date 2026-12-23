@@ -1,0 +1,57 @@
+<UserControl x:Class="TPArch.Module.Walls.Views.DoorPlaceOptions"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
+             xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
+  <!-- Mini panel cửa lúc ĐẶT, dưới ô Kiểu (spec door-free-place): Bước kéo · Hút giữa · Bản lề sát nách (lớp ngoài), ▸ Cách nách. Nhớ trên máy.
+       Bước kéo cùng ô với panel tường (StepOption, dùng chung tường + cửa). DataContext = DoorPlaceViewModel. -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <StackPanel>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="84" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <TextBlock Grid.Row="0" Text="Bước kéo" Style="{StaticResource Lbl}" />
+      <ComboBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Margin="0,0,0,6" ItemsSource="{Binding Steps}" Focusable="False"
+                DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Step}" DropDownClosed="OnDropDownClosed"
+                ToolTip="Khoảng cách tới nách làm tròn theo bước này (mm)" />
+      <TextBlock Grid.Row="1" Text="Hút" Style="{StaticResource Lbl}" />
+      <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Height="26" Margin="0,0,0,6">
+        <CheckBox Content="Giữa" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding CenterSnap}" Click="OnPicked" Focusable="False" Margin="0,0,10,0"
+                  VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="Hút vào giữa khoảng trống (EQ) · G" />
+        <CheckBox Content="Bản lề sát nách" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding HingeNear}" Click="OnPicked" Focusable="False" Margin="0"
+                  VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="Bản lề phía nách gần, cánh mở áp tường · F lật" />
+      </StackPanel>
+    </Grid>
+
+    <qp:PanelMore Key="door.place" Margin="0,2,0,0">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="84" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="Cách nách" Style="{StaticResource Lbl}" />
+        <TextBox Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" TextAlignment="Right" Margin="0,0,0,6" c:FieldUnit.Text="mm"
+                 Text="{Binding NachText, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnNachLost"
+                 ToolTip="Hút mép cửa cách nách gần số này · 0 = tắt">
+          <TextBox.InputBindings>
+            <KeyBinding Key="Enter" Command="{Binding CommitNachCommand}" />
+          </TextBox.InputBindings>
+        </TextBox>
+      </Grid>
+    </qp:PanelMore>
+  </StackPanel>
+</UserControl>

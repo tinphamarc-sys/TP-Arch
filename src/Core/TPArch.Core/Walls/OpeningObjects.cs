@@ -504,7 +504,7 @@ namespace TPArch.Core.Walls
                 : opening.Station;
         }
 
-        private static bool Fits(Wall wall, WallOpening opening, WallPathFrame frame)
+        internal static bool Fits(Wall wall, WallOpening opening, WallPathFrame frame)
         {
             if (!OpeningPlacementSolver.TryGap(frame, WallGeometry.SegmentLimits(wall), wall.Openings.Where(o => o.Id != opening.Id),
                     Array.Empty<double>(), opening.Station, out _, out double lower, out double upper, out WallOpening? blocking)

@@ -1017,46 +1017,11 @@ namespace TPArch.Core.Interior
         }
 
         /// <summary>Hàng ô trên mini panel: mẫu dùng gần nhất trước (tối đa <paramref name="count"/>), đủ chỗ thì thêm theo thứ tự thư viện.</summary>
-        public static List<MoldingProfile> Recent(IReadOnlyList<MoldingProfile> all, IEnumerable<string>? recentCodes, int count)
-        {
-            var result = new List<MoldingProfile>();
-            foreach (string code in recentCodes ?? Enumerable.Empty<string>())
-            {
-                MoldingProfile? p = all.FirstOrDefault(a => string.Equals(a.Code, code, StringComparison.OrdinalIgnoreCase));
-                if (p != null && !result.Contains(p))
-                {
-                    result.Add(p);
-                }
-
-                if (result.Count >= count)
-                {
-                    return result;
-                }
-            }
-
-            foreach (MoldingProfile p in all)
-            {
-                if (result.Count >= count)
-                {
-                    break;
-                }
-
-                if (!result.Contains(p))
-                {
-                    result.Add(p);
-                }
-            }
-
-            return result;
-        }
+        public static List<MoldingProfile> Recent(IReadOnlyList<MoldingProfile> all, IEnumerable<string>? recentCodes, int count) =>
+            TPArch.Core.Settings.RecentList.Pick(all, recentCodes, p => p.Code, count);
 
         /// <summary>Đưa mã lên đầu danh sách dùng gần nhất (tối đa 12).</summary>
-        public static List<string> Touch(IEnumerable<string>? recentCodes, string code)
-        {
-            var list = (recentCodes ?? Enumerable.Empty<string>()).Where(c => !string.Equals(c, code, StringComparison.OrdinalIgnoreCase)).ToList();
-            list.Insert(0, code);
-            return list.Take(12).ToList();
-        }
+        public static List<string> Touch(IEnumerable<string>? recentCodes, string code) => TPArch.Core.Settings.RecentList.Touch(recentCodes, code, 12);
 
         /// <summary>Lật biên dạng qua đường chéo góc (đổi cao ↔ rộng: chỉ tì tường thành tì trần).</summary>
         public static MoldingProfile Transpose(MoldingProfile profile)

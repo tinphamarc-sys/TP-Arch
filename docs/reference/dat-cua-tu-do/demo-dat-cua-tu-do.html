@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Demo — Đặt cửa tự do, dễ dùng hơn</title>
+<style>
+  :root { --bg:#16171A; --panel:#1E2024; --alt:#25282D; --ov:#2C3036; --line:#34383F; --text:#E6E6E6; --muted:#9AA0A6; --dim:#6F757C; --accent:#F2603D; --good:#4CC38A; --warn:#E3B341; --danger:#E5534B; --info:#58A6FF; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:12px; background:var(--bg); color:var(--text); font:13px "Segoe UI", system-ui, sans-serif; }
+  h1 { font-size:16px; margin:0 0 2px; } .sub { color:var(--muted); font-size:12px; margin-bottom:10px; }
+  .wrap { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:10px 12px; align-items:start; }
+  .scenes { display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap; align-items:center; }
+  .scene { background:var(--alt); border:1px solid var(--line); color:var(--muted); border-radius:6px; padding:4px 10px; cursor:pointer; font:inherit; }
+  .scene.on { color:#fff; border-color:var(--accent); background:#3a1d16; }
+  .scenes .hint { color:var(--dim); font-size:12px; margin-left:auto; }
+  .stage { position:relative; }
+  canvas.dwg { display:block; width:100%; background:#000; border:1px solid var(--line); border-radius:6px; cursor:none; }
+  .dimbox { position:absolute; width:62px; height:22px; background:#fff; color:#111; border:2px solid var(--accent); border-radius:3px; font:12px Consolas, monospace; text-align:center; display:none; outline:none; }
+  .cmd { margin-top:6px; background:#C8C8C8; color:#111; font:12px Consolas, monospace; border-radius:4px; overflow:hidden; }
+  .cmd .hist { padding:3px 8px; white-space:pre; height:44px; overflow:hidden; color:#333; }
+  .cmd .now { background:#fff; padding:4px 8px; border-top:1px solid #999; }
+  .kw { background:#E8E8E8; color:#1a4fd1; padding:0 3px; border-radius:2px; cursor:pointer; }
+  .kw:hover { background:#d4defa; }
+  .right { display:flex; flex-direction:column; gap:6px; }
+  .qp { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 11px; }
+  .hd { display:flex; gap:10px; align-items:center; }
+  .hd .ic { width:34px; height:34px; border-radius:6px; background:#3a1d16; display:grid; place-items:center; flex:none; }
+  .hd .tt { min-width:0; }
+  .hd .t { font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hd .s { color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hd .acts { margin-left:auto; display:flex; gap:2px; flex:none; }
+  .ib { width:26px; height:26px; display:grid; place-items:center; background:none; border:0; color:var(--muted); border-radius:5px; cursor:pointer; font:14px "Segoe UI Symbol", sans-serif; flex:none; }
+  .ib:hover { background:var(--ov); color:var(--text); }
+  .ib.danger:hover { color:var(--danger); }
+  .row { display:flex; align-items:center; gap:5px; margin-top:10px; }
+  .seg { display:inline-flex; background:#111; border-radius:6px; padding:2px; }
+  .seg button { background:none; border:0; color:var(--text); padding:3px 8px; border-radius:4px; font:inherit; cursor:pointer; }
+  .seg button.on { background:var(--accent); color:#fff; }
+  .num { width:54px; background:#111; border:1px solid var(--line); color:var(--text); border-radius:5px; padding:4px 2px; text-align:center; font:inherit; }
+  .num:focus { outline:none; border-color:var(--accent); }
+  .lab { color:var(--muted); font-size:12px; flex:none; }
+  .tiles { display:flex; gap:5px; margin-top:10px; justify-content:space-between; }
+  .tile { display:flex; flex-direction:column; align-items:center; gap:1px; background:none; border:0; color:var(--muted); cursor:pointer; padding:0; font:11px "Segoe UI", sans-serif; }
+  .tile canvas { width:46px; height:46px; background:#121315; border:1px solid var(--line); border-radius:6px; }
+  .tile.on canvas { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  .tile.on { color:var(--text); font-weight:600; }
+  .tile:hover canvas { border-color:#777; }
+  .tile .key { color:var(--dim); font:10px Consolas, monospace; }
+  .sec { margin-top:10px; display:flex; align-items:center; gap:8px; color:var(--muted); font-size:11px; letter-spacing:.5px; cursor:pointer; user-select:none; }
+  .sec::after { content:""; flex:1; border-top:1px solid var(--line); order:1; }
+  .sec .chev { order:2; transition:transform .12s; }
+  .sec.open .chev { transform:rotate(90deg); }
+  .body { display:none; } .body.open { display:block; }
+  .tog { background:#111; border:1px solid var(--line); color:var(--muted); border-radius:5px; padding:3px 7px; font:inherit; cursor:pointer; }
+  .tog.on { color:#fff; border-color:var(--accent); }
+  .keys { color:var(--muted); font-size:12px; margin-top:10px; border-top:1px solid var(--line); padding-top:8px; line-height:1.9; }
+  .k { display:inline-block; background:var(--ov); color:var(--text); border-radius:3px; padding:0 5px; font:11px Consolas, monospace; margin-right:3px; }
+  .toast { background:var(--ov); border:1px solid var(--line); border-left:3px solid var(--good); border-radius:6px; padding:5px 10px; font-size:12px; opacity:0; transition:opacity .2s; min-height:28px; }
+  .toast.show { opacity:1; } .toast.warn { border-left-color:var(--warn); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; color:var(--muted); font-size:12px; line-height:1.6; margin-top:10px; }
+  .card b { color:var(--text); } .card h2 { color:var(--text); font-size:13px; margin:0 0 6px; }
+  .card ol, .card ul { margin:4px 0 0; padding-left:18px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; vertical-align:top; }
+  th { color:var(--text); font-weight:600; background:var(--alt); }
+  td:first-child { color:var(--text); white-space:nowrap; }
+  .tag { display:inline-block; font-size:10.5px; border-radius:3px; padding:0 5px; margin-left:4px; }
+  .tag.new { background:#3a1d16; color:var(--accent); } .tag.chg { background:#1d2a3a; color:var(--info); }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:980px) { .wrap { grid-template-columns:1fr; } .cols { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<h1>Demo — nâng cấp nút Đặt cửa: tự do hơn, ít thao tác hơn</h1>
+<div class="sub">Rê chuột lên mặt bằng như trong AutoCAD. Bấm = đặt cửa · Esc / Enter = xong, chuyển sang chọn cửa để thử kéo grip. Mọi số là mm. Đây là bản nháp để chốt cách làm — chưa phải code thật.</div>
+
+<div class="wrap">
+  <div>
+    <div class="scenes">
+      <button class="scene on" data-s="tool">① Tường của tool</button>
+      <button class="scene" data-s="cad">② Nét CAD / xref (chưa chuẩn)</button>
+      <button class="scene" data-s="blank">③ Chỗ trống (chưa có tường)</button>
+      <button class="scene" id="reset" title="Xóa các cửa vừa đặt">⟲ Làm lại</button>
+      <span class="hint" id="modeHint">Đang đặt cửa</span>
+    </div>
+    <div class="stage">
+      <canvas class="dwg" id="dwg" width="860" height="600"></canvas>
+      <input class="dimbox" id="dimbox" autocomplete="off">
+    </div>
+    <div class="cmd"><div class="hist" id="hist"></div><div class="now" id="now"></div></div>
+  </div>
+
+  <div class="right">
+    <div class="qp" id="panel"></div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<div class="cols">
+  <div class="card">
+    <h2>Thử theo thứ tự</h2>
+    <ol>
+      <li>Cảnh ①: rê dọc tường dưới — gần giữa khoảng trống thì hút <b>EQ</b>; mép cửa cách nách đúng <b>100</b> thì hút (nét số cam); rê thẳng hàng cửa D1 tường trên thì có <b>nét dóng</b>.</li>
+      <li>Bấm phím <span class="k">1</span>…<span class="k">5</span> đổi mã cửa (D1, D2, cửa trượt, cửa sổ, ô thủng) — không cần mở danh sách.</li>
+      <li><span class="k">Tab</span>: ô số đè lên dim — gõ khoảng cách tới nách, <span class="k">Tab</span> nữa sang ô <b>rộng cửa</b>, rồi nách bên kia. Enter = áp (dim nách thì đặt luôn).</li>
+      <li><span class="k">W</span>: bấm hai mép ô cửa — rộng cửa = khoảng giữa hai điểm (hợp khi vẽ theo ô có sẵn trên nền đối tác).</li>
+      <li>Cảnh ②: tường chỉ là nét LINE — cửa vẫn dính vào cặp nét, bấm là nét CAD được cắt + có má cửa.</li>
+      <li>Cảnh ③: chưa có tường — cửa đi theo chuột (<span class="k">R</span> xoay 90°), vẽ ra cửa đứng riêng; sau này vẽ tường đi qua thì cửa tự gắn vào tường.</li>
+      <li><span class="k">Esc</span> → bấm một cửa đã đặt: kéo <b>grip tâm</b> = dời, kéo <b>grip mép</b> = đổi rộng, bấm <b>⇄ / ⇅</b> = lật bản lề / vào-ra. <span class="k">Del</span> = xóa.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2>Sẽ hỏi bạn từng câu sau khi xem demo</h2>
+    <ol>
+      <li>Nét CAD / xref: cửa <b>cắt nét thật</b> (ghi bản gốc, xóa cửa nét liền lại) hay chỉ đặt block cửa đè lên, không đụng nét?</li>
+      <li>Chỗ trống: cho đặt <b>cửa đứng riêng</b> và tự gắn vào tường vẽ sau — hay luôn cần nét tường?</li>
+      <li>Bản lề mặc định: <b>sát nách gần</b> (cửa mở áp tường) hay nhớ như lần trước?</li>
+      <li>Chọn mã lúc đặt: <b>5 ô hình gần đây + phím 1–5</b> thay ô danh sách thả?</li>
+      <li>Hút: EQ · thẳng hàng cửa đối diện · cách nách 100 · bước 10/50/100 — số 100 có cần đổi được không?</li>
+      <li>Sau khi đặt: <b>grip trên cửa</b> (kéo tâm / mép, bấm mũi tên) thay nút Dời trên panel?</li>
+      <li>Phím mũi tên ←→↑↓ (đang lật cửa) — bỏ, chỉ giữ F / V tay trái?</li>
+    </ol>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Hiện tại ↔ Đề xuất</h2>
+  <table>
+    <tr><th>Việc</th><th>Đang có (TPA_OPENING_ADD)</th><th>Đề xuất</th></tr>
+    <tr><td>Bản vẽ chưa có tường tool</td><td>Báo "chưa có tường TP-Arch nào", dừng lệnh</td><td>Dính vào <b>cặp nét CAD song song</b>, tường trong xref / block, hoặc đặt ở <b>chỗ trống</b> <span class="tag new">Mới</span> (AGENTS mục 34 "vẽ trước, định nghĩa sau")</td></tr>
+    <tr><td>Đổi mã cửa lúc đặt</td><td>Ô Kiểu (danh sách thả) trên mini panel</td><td><b>5 ô hình gần đây</b> trên panel + phím <span class="k">1</span>–<span class="k">5</span> <span class="tag chg">Đổi</span></td></tr>
+    <tr><td>Gõ số trên dim</td><td>Tab: khoảng cách nách → mép (hai bên)</td><td>Tab vòng 3 ô: <b>nách trái · rộng cửa · nách phải</b> <span class="tag chg">Đổi</span></td></tr>
+    <tr><td>Hút / bước</td><td>Hút giữa (G) + làm tròn 10 cố định</td><td>EQ (G) · <b>thẳng hàng cửa đối diện</b> · <b>mép cách nách 100</b> · bước 10 / 50 / 100 nhớ lại <span class="tag new">Mới</span></td></tr>
+    <tr><td>Cửa theo ô có sẵn</td><td>Đo rồi gõ rộng</td><td><span class="k">W</span> bấm hai mép <span class="tag new">Mới</span></td></tr>
+    <tr><td>Bản lề lúc đầu</td><td>Như lần trước</td><td>Sát nách gần (cửa mở áp tường), <span class="k">F</span> lật <span class="tag chg">Đổi</span></td></tr>
+    <tr><td>Dời / đổi rộng cửa đã đặt</td><td>Nút Dời trên panel → lệnh rê lại; rộng gõ ở panel</td><td><b>Grip ngay trên cửa</b>: kéo tâm (cùng hút / dim), kéo mép, bấm ⇄ ⇅ <span class="tag new">Mới</span></td></tr>
+    <tr><td>Giữ nguyên</td><td colspan="2">Cửa thuộc tường (station), mã cửa / Đồng bộ | Riêng, lanh tô, mẫu 3 mặt, bảng Mã cửa, F lật · V vào-ra · T thông số, Space / Enter = xong, một lần đặt = một bước UNDO.</td></tr>
+  </table>
+</div>
+
+<script>
+(() => {
+  // ---------- dữ liệu ----------
+  const TYPES = [
+    { code:'D1', name:'Cửa đi 1 cánh', style:'d1', w:900,  h:2200, sill:0 },
+    { code:'D2', name:'Cửa đi 2 cánh', style:'d2', w:1400, h:2200, sill:0 },
+    { code:'DT', name:'Cửa trượt',     style:'sl', w:1800, h:2200, sill:0 },
+    { code:'S1', name:'Cửa sổ',        style:'win', w:1200, h:1400, sill:900 },
+    { code:'LT', name:'Ô thủng',       style:'hole', w:800, h:2100, sill:0 },
+  ];
+  const ROOM_W = 6000, ROOM_H = 4200;
+  function mkSeg(ax, ay, bx, by, t, lo, hi, obst) {
+    const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+    const d = { x:dx / len, y:dy / len };
+    return { a:{ x:ax, y:ay }, b:{ x:bx, y:by }, t, len, d, n:{ x:-d.y, y:d.x }, lo, hi, obst:obst || [] };
+  }
+  const SEGS = [
+    mkSeg(0, 0, ROOM_W, 0, 200, 100, 5900, [[3550, 3650]]),      // tường dưới (vách 100 chạm ở 3600)
+    mkSeg(ROOM_W, 0, ROOM_W, ROOM_H, 200, 100, 4100),           // tường phải
+    mkSeg(ROOM_W, ROOM_H, 0, ROOM_H, 200, 100, 5900),           // tường trên (chạy ngược)
+    mkSeg(0, ROOM_H, 0, 0, 200, 100, 4100),                     // tường trái
+    mkSeg(3600, 0, 3600, 2400, 100, 100, 2400),                 // vách ngăn, đầu tự do
+  ];
+  const AXES_X = [{ v:0, l:'1' }, { v:3600, l:'2' }, { v:ROOM_W, l:'3' }], AXES_Y = [{ v:0, l:'A' }, { v:ROOM_H, l:'B' }];
+
+  const st = {
+    scene:'tool', mode:'place', type:0, own:null, step:10, center:true, hingeNear:true, hingeFlip:false, swingFlip:false, ang:0,
+    doors:{ tool:[], cad:[], blank:[] }, cursor:null, hover:null, wPick:null, sel:null, drag:null, typing:null, more:false, nextId:1,
+  };
+  function seedDoors() {
+    st.doors = { tool:[], cad:[], blank:[] };
+    for (const sc of ['tool', 'cad']) {
+      st.doors[sc].push({ id:st.nextId++, seg:2, c:1500, type:0, w:900, h:2200, sill:0, hingeStart:false, side:1, own:false }); // D1 tường trên (x = 4500)
+    }
+  }
+  seedDoors();
+
+  // ---------- màn hình ----------
+  const cv = document.getElementById('dwg'), g = cv.getContext('2d');
+  const K = 0.1, OX = 140, OY = 520;
+  const X = x => OX + x * K, Y = y => OY - y * K;
+  const toWorld = (px, py) => ({ x:(px - OX) / K, y:(OY - py) / K });
+  const hatch = (() => {
+    const p = document.createElement('canvas'); p.width = p.height = 8;
+    const c = p.getContext('2d'); c.strokeStyle = '#555'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(0, 8); c.lineTo(8, 0); c.stroke();
+    return g.createPattern(p, 'repeat');
+  })();
+  const swings = t => t.style === 'd1' || t.style === 'd2';
+  const cur = () => st.own || TYPES[st.type];
+
+  // ---------- hình học ----------
+  const dot = (a, b) => a.x * b.x + a.y * b.y;
+  const sub = (a, b) => ({ x:a.x - b.x, y:a.y - b.y });
+  const at = (s, u, v) => ({ x:s.a.x + s.d.x * u + s.n.x * v, y:s.a.y + s.d.y * u + s.n.y * v });
+  function nearestSeg(p) {
+    if (st.scene === 'blank') return null;
+    let best = null;
+    SEGS.forEach((s, i) => {
+      const r = sub(p, s.a), u = dot(r, s.d), v = dot(r, s.n);
+      if (u < -50 || u > s.len + 50) return;
+      const lim = s.t / 2 + 450;
+      if (Math.abs(v) <= lim && (!best || Math.abs(v) < Math.abs(best.v))) best = { i, s, u, v };
+    });
+    return best;
+  }
+  function gaps(si, skipId) {
+    const s = SEGS[si];
+    const blocks = s.obst.map(o => o.slice()).concat(st.doors[st.scene].filter(d => d.seg === si && d.id !== skipId).map(d => [d.c - d.w / 2, d.c + d.w / 2]));
+    blocks.sort((a, b) => a[0] - b[0]);
+    const out = []; let lo = s.lo;
+    for (const b of blocks) { if (b[0] > lo) out.push([lo, Math.min(b[0], s.hi)]); lo = Math.max(lo, b[1]); }
+    if (lo < s.hi) out.push([lo, s.hi]);
+    return out;
+  }
+  // Vị trí cửa trên đoạn: hút EQ / thẳng hàng / cách nách 100 / bước — giống nhau lúc đặt và lúc kéo grip.
+  function solve(si, u, w, skipId, typed) {
+    const s = SEGS[si], gs = gaps(si, skipId);
+    let gp = gs.find(q => u >= q[0] && u <= q[1]);
+    if (!gp) return { valid:false, c:u, reason:'trùng cửa khác / quá nách', gap:null };
+    const near = (u - gp[0]) <= (gp[1] - u) ? 'lo' : 'hi';
+    const mid = (gp[0] + gp[1]) / 2;
+    let c, snap = '', align = null;
+    if (typed) {
+      c = typed.side === 'lo' ? gp[0] + typed.d + w / 2 : gp[1] - typed.d - w / 2;
+      snap = 'typed';
+    } else if (st.center && Math.abs(u - mid) < Math.max(0.15 * w, 100)) {
+      c = mid; snap = 'eq';
+    } else {
+      for (const d of st.doors[st.scene]) {
+        if (d.id === skipId || d.seg === si) continue;
+        const s2 = SEGS[d.seg];
+        if (Math.abs(Math.abs(dot(s.d, s2.d)) - 1) > 1e-6) continue;
+        const P2 = at(s2, d.c, 0), u2 = dot(sub(P2, s.a), s.d);
+        if (Math.abs(u - u2) < 80 && u2 - w / 2 >= gp[0] && u2 + w / 2 <= gp[1]) { c = u2; snap = 'align'; align = P2; break; }
+      }
+      if (!snap) {
+        let raw = near === 'lo' ? (u - w / 2) - gp[0] : gp[1] - (u + w / 2);
+        if (Math.abs(raw - 100) < 50) { raw = 100; snap = 'n100'; } else raw = Math.round(raw / st.step) * st.step;
+        c = near === 'lo' ? gp[0] + raw + w / 2 : gp[1] - raw - w / 2;
+      }
+    }
+    const room = gp[1] - gp[0];
+    let valid = c - w / 2 >= gp[0] - 0.5 && c + w / 2 <= gp[1] + 0.5;
+    let reason = valid ? '' : (w > room ? `không đủ chỗ (cần ${w}, còn ${Math.round(room)})` : 'chạm nách / cửa khác');
+    return { valid, c, gap:gp, near, snap, align, reason };
+  }
+
+  // ---------- lệnh: trạng thái rê ----------
+  function hoverAt(p) {
+    if (st.scene === 'blank') {
+      const q = { x:Math.round(p.x / 50) * 50, y:Math.round(p.y / 50) * 50 };
+      return { free:true, x:q.x, y:q.y, valid:true };
+    }
+    const ns = nearestSeg(p);
+    if (!ns) return null;
+    const t = cur(), w = t.w;
+    const r = solve(ns.i, ns.u, w, null, null);
+    const cursorSide = ns.v >= 0 ? 1 : -1;
+    const side = st.swingFlip ? -cursorSide : cursorSide;
+    let hingeStart = r.near === 'lo';
+    if (!st.hingeNear) hingeStart = true;
+    if (st.hingeFlip) hingeStart = !hingeStart;
+    return Object.assign(r, { seg:ns.i, side, cursorSide, hingeStart, w, u:ns.u });
+  }
+
+  // ---------- vẽ ----------
+  function line(a, b, color, wd, dash) {
+    g.strokeStyle = color; g.lineWidth = wd || 1; g.setLineDash(dash || []);
+    g.beginPath(); g.moveTo(X(a.x), Y(a.y)); g.lineTo(X(b.x), Y(b.y)); g.stroke(); g.setLineDash([]);
+  }
+  function poly(pts, close) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(X(p.x), Y(p.y)) : g.moveTo(X(p.x), Y(p.y))); if (close) g.closePath(); }
+  function segRect(s) {
+    const e = s.t / 2, ext0 = s === SEGS[4] ? 0 : e, ext1 = s === SEGS[4] ? 0 : e;
+    return [at(s, -ext0, -e), at(s, s.len + ext1, -e), at(s, s.len + ext1, e), at(s, -ext0, e)];
+  }
+  function drawAxes() {
+    g.font = '11px Consolas'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const a of AXES_X) {
+      line({ x:a.v, y:-300 }, { x:a.v, y:ROOM_H + 350 }, '#7a2b2b', 1, [10, 3, 2, 3]);
+      g.strokeStyle = '#b44'; g.beginPath(); g.arc(X(a.v), Y(ROOM_H + 520), 11, 0, 7); g.stroke(); g.fillStyle = '#ddd'; g.fillText(a.l, X(a.v), Y(ROOM_H + 520));
+    }
+    for (const a of AXES_Y) {
+      line({ x:-350, y:a.v }, { x:ROOM_W + 300, y:a.v }, '#7a2b2b', 1, [10, 3, 2, 3]);
+      g.strokeStyle = '#b44'; g.beginPath(); g.arc(X(-520), Y(a.v), 11, 0, 7); g.stroke(); g.fillStyle = '#ddd'; g.fillText(a.l, X(-520), Y(a.v));
+    }
+  }
+  function drawWalls() {
+    if (st.scene === 'blank') {
+      g.fillStyle = '#2a2a2a';
+      for (let x = -600; x <= 6600; x += 600) for (let y = -300; y <= 4500; y += 600) g.fillRect(X(x) - 1, Y(y) - 1, 2, 2);
+      return;
+    }
+    // tường của tool: vùng đặc + hatch; nét CAD: chỉ 2 nét mảnh mỗi mặt
+    if (st.scene === 'tool') {
+      g.fillStyle = hatch;
+      g.beginPath();
+      for (const s of SEGS) { poly(segRect(s), true); }
+      g.fill('nonzero');
+      g.strokeStyle = '#d8d8d8'; g.lineWidth = 1.4;
+      const o = 100, i = 100;
+      g.strokeRect(X(-o), Y(ROOM_H + o), (ROOM_W + 2 * o) * K, (ROOM_H + 2 * o) * K);
+      g.beginPath();
+      g.moveTo(X(i), Y(ROOM_H - i)); g.lineTo(X(ROOM_W - i), Y(ROOM_H - i)); g.lineTo(X(ROOM_W - i), Y(i));
+      g.lineTo(X(3650), Y(i)); g.lineTo(X(3650), Y(2400)); g.lineTo(X(3550), Y(2400)); g.lineTo(X(3550), Y(i));
+      g.lineTo(X(i), Y(i)); g.closePath(); g.stroke();
+    } else {
+      g.strokeStyle = '#cfcfcf'; g.lineWidth = 1;
+      g.strokeRect(X(-100), Y(ROOM_H + 100), (ROOM_W + 200) * K, (ROOM_H + 200) * K);
+      g.beginPath();
+      g.moveTo(X(100), Y(ROOM_H - 100)); g.lineTo(X(ROOM_W - 100), Y(ROOM_H - 100)); g.lineTo(X(ROOM_W - 100), Y(100));
+      g.lineTo(X(3650), Y(100)); g.lineTo(X(3650), Y(2400)); g.lineTo(X(3550), Y(2400)); g.lineTo(X(3550), Y(100));
+      g.lineTo(X(100), Y(100)); g.closePath(); g.stroke();
+      g.fillStyle = '#777'; g.font = '11px Consolas'; g.textAlign = 'left';
+      g.fillText('LINE thường (layer 0) — chưa phải tường tool', X(150), Y(ROOM_H + 260));
+    }
+  }
+  // Ô cửa trên đoạn: xóa mảng tường, má cửa, ký hiệu.
+  function drawDoorOnSeg(s, c, w, t, hingeStart, side, color, tentative) {
+    const u0 = c - w / 2, u1 = c + w / 2, e = s.t / 2;
+    const q = [at(s, u0, -e - 4), at(s, u1, -e - 4), at(s, u1, e + 4), at(s, u0, e + 4)];
+    g.fillStyle = '#000'; poly(q, true); g.fill();
+    const jc = tentative ? color : '#d8d8d8';
+    line(at(s, u0, -e), at(s, u0, e), jc, 1.4, tentative ? [5, 3] : null);
+    line(at(s, u1, -e), at(s, u1, e), jc, 1.4, tentative ? [5, 3] : null);
+    drawSymbol(p => at(s, p.u, p.v), w, e, t.style, hingeStart, side, u0, u1, color, tentative);
+  }
+  function drawSymbol(M, w, e, style, hingeStart, side, u0, u1, color, tentative) {
+    const dash = tentative ? [6, 4] : null;
+    const L = (a, b, wd) => line(M(a), M(b), color, wd || 1, dash);
+    const arc = (hu, r, from, to) => { // cung quanh bản lề (hu, side*e), từ hướng vuông góc tường về phía mở
+      const n = 18, pts = [];
+      for (let k = 0; k <= n; k++) {
+        const a = from + (to - from) * k / n;
+        pts.push(M({ u:hu + Math.cos(a) * r, v:side * e + side * Math.sin(a) * r }));
+      }
+      g.strokeStyle = color; g.lineWidth = 1; g.setLineDash(dash || []); g.beginPath();
+      pts.forEach((p, i) => i ? g.lineTo(X(p.x), Y(p.y)) : g.moveTo(X(p.x), Y(p.y))); g.stroke(); g.setLineDash([]);
+    };
+    if (style === 'd1') {
+      const hu = hingeStart ? u0 : u1, dir = hingeStart ? 1 : -1;
+      L({ u:hu, v:side * e }, { u:hu, v:side * (e + w) }, 1.6);
+      arc(hu, w, dir > 0 ? Math.PI / 2 : Math.PI / 2, dir > 0 ? 0 : Math.PI);
+    } else if (style === 'd2') {
+      const h = w / 2;
+      L({ u:u0, v:side * e }, { u:u0, v:side * (e + h) }, 1.6); arc(u0, h, Math.PI / 2, 0);
+      L({ u:u1, v:side * e }, { u:u1, v:side * (e + h) }, 1.6); arc(u1, h, Math.PI / 2, Math.PI);
+    } else if (style === 'sl') {
+      const m = (u0 + u1) / 2;
+      L({ u:u0, v:side * 25 }, { u:m + 60, v:side * 25 }, 1.6); L({ u:m - 60, v:-side * 25 }, { u:u1, v:-side * 25 }, 1.6);
+      L({ u:m - 250, v:side * (e + 120) }, { u:m + 250, v:side * (e + 120) }, 1); L({ u:m + 150, v:side * (e + 170) }, { u:m + 250, v:side * (e + 120) }, 1);
+    } else if (style === 'win') {
+      L({ u:u0, v:-e }, { u:u1, v:-e }); L({ u:u0, v:0 }, { u:u1, v:0 }); L({ u:u0, v:e }, { u:u1, v:e });
+    } else {
+      L({ u:u0, v:-e }, { u:u1, v:e }); L({ u:u0, v:e }, { u:u1, v:-e });
+    }
+  }
+  function freeFrame(x, y, ang) { // khung cục bộ cho cửa đứng riêng
+    const d = { x:Math.cos(ang), y:Math.sin(ang) }, n = { x:-d.y, y:d.x };
+    return p => ({ x:x + d.x * p.u + n.x * p.v, y:y + d.y * p.u + n.y * p.v });
+  }
+  function drawFreeDoor(fd, color, tentative) {
+    const M = freeFrame(fd.x, fd.y, fd.ang), w = fd.w, e = 100, t = TYPES[fd.type];
+    const ghost = [M({ u:-w / 2 - 600, v:-e }), M({ u:w / 2 + 600, v:-e }), M({ u:w / 2 + 600, v:e }), M({ u:-w / 2 - 600, v:e })];
+    g.strokeStyle = tentative ? 'rgba(242,96,61,.45)' : 'rgba(150,150,150,.35)'; g.setLineDash([4, 4]); poly(ghost, true); g.stroke(); g.setLineDash([]);
+    line(M({ u:-w / 2, v:-e }), M({ u:-w / 2, v:e }), tentative ? color : '#d8d8d8', 1.4, tentative ? [5, 3] : null);
+    line(M({ u:w / 2, v:-e }), M({ u:w / 2, v:e }), tentative ? color : '#d8d8d8', 1.4, tentative ? [5, 3] : null);
+    drawSymbol(M, w, e, t.style, fd.hingeStart, fd.side, -w / 2, w / 2, color, tentative);
+  }
+  // Chuỗi dim tạm: nách → mép · rộng · mép → nách (phía con trỏ)
+  let dimSpots = [];
+  function drawDims(s, r, w, cursorSide) {
+    dimSpots = [];
+    if (!r.gap) return;
+    const off = cursorSide * (s.t / 2 + 420), u0 = r.c - w / 2, u1 = r.c + w / 2;
+    const parts = [
+      { key:'lo', a:r.gap[0], b:u0 }, { key:'w', a:u0, b:u1 }, { key:'hi', a:u1, b:r.gap[1] },
+    ];
+    g.font = '12px Consolas'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const p of parts) {
+      const A = at(s, p.a, off), B = at(s, p.b, off);
+      line(A, B, '#F2603D', 1, [3, 3]);
+      for (const P of [A, B]) {
+        line(at(s, dot(sub(P, s.a), s.d), cursorSide * s.t / 2), P, 'rgba(242,96,61,.5)', 1, [2, 3]);
+        g.strokeStyle = '#F2603D'; g.beginPath(); g.moveTo(X(P.x) - 4, Y(P.y) + 4); g.lineTo(X(P.x) + 4, Y(P.y) - 4); g.stroke();
+      }
+      const len = Math.round(p.b - p.a);
+      let txt = String(len);
+      if (r.snap === 'eq' && p.key !== 'w') txt = 'EQ';
+      const M = at(s, (p.a + p.b) / 2, off + cursorSide * 130);
+      const hot = r.snap === 'n100' && len === 100 && p.key === r.near;
+      g.fillStyle = '#000'; const tw = g.measureText(txt).width + 6; g.fillRect(X(M.x) - tw / 2, Y(M.y) - 8, tw, 16);
+      g.fillStyle = hot ? '#F2603D' : (p.key === 'w' ? '#9AD' : '#fff'); g.fillText(txt, X(M.x), Y(M.y));
+      dimSpots.push({ key:p.key, x:X(M.x), y:Y(M.y), value:len });
+    }
+  }
+  function drawCursor(p) {
+    if (!p) return;
+    const x = X(p.x), y = Y(p.y);
+    g.strokeStyle = '#ddd'; g.lineWidth = 1; g.beginPath();
+    g.moveTo(x - 40, y); g.lineTo(x + 40, y); g.moveTo(x, y - 40); g.lineTo(x, y + 40); g.stroke();
+    g.strokeRect(x - 4, y - 4, 8, 8);
+  }
+  function doorWorld(d) { // điểm grip (thế giới) của cửa trên tường
+    const s = SEGS[d.seg];
+    return { s, cen:at(s, d.c, 0), e0:at(s, d.c - d.w / 2, 0), e1:at(s, d.c + d.w / 2, 0), fl:at(s, d.c, d.side * (s.t / 2 + 260)), sw:at(s, d.c + d.w / 2 + 230, d.side * 120) };
+  }
+  function drawGrips(d) {
+    if (d.free) {
+      const M = freeFrame(d.x, d.y, d.ang);
+      [M({ u:0, v:0 }), M({ u:-d.w / 2, v:0 }), M({ u:d.w / 2, v:0 })].forEach(P => { g.fillStyle = '#2f6fd6'; g.fillRect(X(P.x) - 5, Y(P.y) - 5, 10, 10); });
+      return;
+    }
+    const w = doorWorld(d);
+    [w.cen, w.e0, w.e1].forEach((P, i) => { g.fillStyle = i ? '#2f6fd6' : '#4c8dff'; g.fillRect(X(P.x) - 5, Y(P.y) - 5, 10, 10); g.strokeStyle = '#fff'; g.strokeRect(X(P.x) - 5, Y(P.y) - 5, 10, 10); });
+    g.font = '15px "Segoe UI Symbol"'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#4c8dff'; g.fillText('⇄', X(w.fl.x), Y(w.fl.y)); g.fillText('⇅', X(w.sw.x), Y(w.sw.y));
+    const r = solve(d.seg, d.c, d.w, d.id, { side:'lo', d:d.c - d.w / 2 - (gaps(d.seg, d.id).find(q => d.c >= q[0] && d.c <= q[1]) || [0])[0] });
+    drawDims(w.s, r, d.w, swings(TYPES[d.type]) ? -d.side : d.side);
+  }
+  function render() {
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
+    if (st.scene !== 'blank') drawAxes();
+    drawWalls();
+    for (const d of st.doors[st.scene]) {
+      if (d.free) drawFreeDoor(d, '#E8C547', false);
+      else drawDoorOnSeg(SEGS[d.seg], d.c, d.w, TYPES[d.type], d.hingeStart, d.side, '#E8C547', false);
+    }
+    dimSpots = [];
+    const h = st.hover;
+    if (st.mode === 'place' && h) {
+      if (h.free) {
+        drawFreeDoor({ x:h.x, y:h.y, ang:st.ang, w:cur().w, type:st.type, hingeStart:!st.hingeFlip, side:st.swingFlip ? -1 : 1 }, '#F2603D', true);
+      } else {
+        const s = SEGS[h.seg], color = h.valid ? '#F2603D' : '#E5534B';
+        if (st.wPick && st.wPick.seg === h.seg) {
+          const a = st.wPick.u, b = Math.round(h.u / 10) * 10, lo = Math.min(a, b), hi = Math.max(a, b);
+          g.fillStyle = 'rgba(242,96,61,.25)'; poly([at(s, lo, -s.t / 2), at(s, hi, -s.t / 2), at(s, hi, s.t / 2), at(s, lo, s.t / 2)], true); g.fill();
+          g.fillStyle = '#F2603D'; g.font = '12px Consolas'; g.textAlign = 'center';
+          const M = at(s, (lo + hi) / 2, h.cursorSide * (s.t / 2 + 300)); g.fillText('rộng ' + Math.round(hi - lo), X(M.x), Y(M.y));
+        } else {
+          drawDoorOnSeg(s, h.c, h.w, cur(), h.hingeStart, h.side, color, true);
+          if (h.align) { const P = at(s, h.c, 0); line(P, h.align, '#58A6FF', 1, [8, 4]); }
+          drawDims(s, h, h.w, swings(cur()) ? -h.side : h.cursorSide); // dim phía KHÔNG có cánh — không đè cung cửa
+          if (!h.valid) { g.fillStyle = '#E5534B'; g.font = '12px "Segoe UI"'; g.textAlign = 'left'; g.fillText(h.reason, X(st.cursor.x) + 14, Y(st.cursor.y) + 22); }
+        }
+      }
+    }
+    if (st.mode === 'select' && st.sel) drawGrips(st.sel);
+    drawCursor(st.cursor);
+    positionDimbox();
+  }
+
+  // ---------- dòng lệnh, thông báo ----------
+  const hist = document.getElementById('hist'), now = document.getElementById('now');
+  function say(t) { hist.textContent = (hist.textContent + '\n' + t).split('\n').slice(-3).join('\n'); }
+  function prompt() {
+    if (st.mode === 'select') {
+      now.innerHTML = 'Lệnh: <span style="color:#666">(chọn cửa để kéo grip · Del xóa · bấm nút Đặt cửa để đặt tiếp)</span> <span class="kw" data-k="P">Đặt tiếp</span>';
+    } else if (st.wPick) {
+      now.innerHTML = 'Bấm mép thứ hai của ô cửa <span class="kw" data-k="Escape">Esc Thôi</span>:';
+    } else if (st.scene === 'blank') {
+      now.innerHTML = 'Bấm để đặt cửa [<span class="kw" data-k="r">R Xoay</span>/<span class="kw" data-k="f">F Lật</span>/<span class="kw" data-k="v">V Vào-ra</span>/<span class="kw" data-k="1">1–5 Mã</span>] :';
+    } else {
+      now.innerHTML = 'Bấm để đặt cửa [<span class="kw" data-k="f">F Lật</span>/<span class="kw" data-k="v">V Vào-ra</span>/<span class="kw" data-k="g">G Giữa</span>/<span class="kw" data-k="w">W Hai mép</span>/<span class="kw" data-k="Tab">Tab Gõ số</span>/<span class="kw" data-k="1">1–5 Mã</span>] :';
+    }
+    document.getElementById('modeHint').textContent = st.mode === 'select' ? 'Đang chọn — kéo grip trên cửa' : 'Đang đặt cửa';
+  }
+  now.addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.k; if (k) key(k); });
+  const toastEl = document.getElementById('toast'); let tt = 0;
+  function toast(t, warn) { toastEl.textContent = t; toastEl.className = 'toast show' + (warn ? ' warn' : ''); clearTimeout(tt); tt = setTimeout(() => toastEl.className = 'toast', 2600); }
+
+  // ---------- mini panel ----------
+  const panel = document.getElementById('panel');
+  function tileCanvas(t, on) {
+    const c = document.createElement('canvas'); c.width = c.height = 92;
+    const x = c.getContext('2d'); x.scale(2, 2);
+    x.fillStyle = '#121315'; x.fillRect(0, 0, 46, 46);
+    const s = 34 / 1800, cx = 23, wy = 30, e = 3;
+    x.strokeStyle = '#9a9a9a'; x.lineWidth = 1;
+    x.strokeRect(1, wy - e, 44, 2 * e);
+    const w = Math.min(t.w, 1700) * s, u0 = cx - w / 2, u1 = cx + w / 2;
+    x.fillStyle = '#121315'; x.fillRect(u0, wy - e - 1, w, 2 * e + 2);
+    x.strokeStyle = on ? '#F2603D' : '#cfcfcf'; x.beginPath();
+    if (t.style === 'd1') { x.moveTo(u0, wy - e); x.lineTo(u0, wy - e - w); x.moveTo(u0 + w, wy - e); x.arc(u0, wy - e, w, 0, -Math.PI / 2, true); }
+    else if (t.style === 'd2') { const h = w / 2; x.moveTo(u0, wy - e); x.lineTo(u0, wy - e - h); x.moveTo(u0 + h, wy - e); x.arc(u0, wy - e, h, 0, -Math.PI / 2, true); x.moveTo(u1, wy - e); x.lineTo(u1, wy - e - h); x.moveTo(u1 - h, wy - e); x.arc(u1, wy - e, h, Math.PI, -Math.PI / 2, false); }
+    else if (t.style === 'sl') { x.moveTo(u0, wy - 1); x.lineTo(cx + 2, wy - 1); x.moveTo(cx - 2, wy + 1); x.lineTo(u1, wy + 1); x.moveTo(cx - 6, wy - 9); x.lineTo(cx + 6, wy - 9); x.lineTo(cx + 3, wy - 11); }
+    else if (t.style === 'win') { x.moveTo(u0, wy - e); x.lineTo(u1, wy - e); x.moveTo(u0, wy); x.lineTo(u1, wy); x.moveTo(u0, wy + e); x.lineTo(u1, wy + e); }
+    else { x.moveTo(u0, wy - e); x.lineTo(u1, wy + e); x.moveTo(u0, wy + e); x.lineTo(u1, wy - e); }
+    x.stroke();
+    return c;
+  }
+  function renderPanel() {
+    const sel = st.mode === 'select' ? st.sel : null;
+    const t = sel ? TYPES[sel.type] : cur(), base = sel ? TYPES[sel.type] : TYPES[st.type];
+    const w = sel ? sel.w : t.w, h = sel ? sel.h : t.h, sill = sel ? sel.sill : t.sill, own = sel ? sel.own : !!st.own;
+    const doorIcon = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#F2603D" stroke-width="1.4"><path d="M3 17h14M5 17V4h7v13M12 4a9 9 0 0 1 5 7"/></svg>';
+    panel.innerHTML = `
+      <div class="hd"><div class="ic">${doorIcon}</div>
+        <div class="tt"><div class="t">${sel ? 'Cửa ' + base.code : 'Đặt cửa · ' + base.code}</div><div class="s">${base.name} · ${w}×${h}${own ? ' · Riêng' : ' · Đồng bộ'}</div></div>
+        <div class="acts">${sel ? '<button class="ib" id="pFlip" title="Lật bản lề · F">⇄</button><button class="ib" id="pSwing" title="Mở vào / ra · V">⇅</button><button class="ib danger" id="pDel" title="Xóa cửa · Del">🗑</button>' : ''}
+          <button class="ib" title="Bảng mã cửa">⚙</button><button class="ib" title="Đóng · Esc">✕</button></div></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="row"><span class="lab">Rộng</span><input class="num" id="fW" value="${w}"><span class="lab">×</span><input class="num" id="fH" value="${h}">
+        <span class="lab" style="margin-left:4px">Bậu</span><input class="num" id="fS" value="${sill}" style="width:46px"></div>
+      <div class="row"><div class="seg"><button id="sh" class="${own ? '' : 'on'}" title="Theo mã cửa — đổi mã là mọi cửa cùng mã đổi">Đồng bộ</button><button id="ow" class="${own ? 'on' : ''}" title="Cửa này số riêng">Riêng</button></div>
+        ${sel ? '' : `<button class="tog ${st.center ? 'on' : ''}" id="tC" title="Hút vào giữa khoảng trống · G" style="margin-left:auto">EQ</button>`}</div>
+      ${sel ? '' : `<div class="row"><span class="lab">Bước</span><div class="seg" id="steps">${[10, 50, 100].map(v => `<button data-v="${v}" class="${st.step === v ? 'on' : ''}">${v}</button>`).join('')}</div>
+        <button class="tog ${st.hingeNear ? 'on' : ''}" id="tN" title="Bản lề sát nách gần — cửa mở áp tường" style="margin-left:auto">Bản lề sát nách</button></div>`}
+      <div class="sec ${st.more ? 'open' : ''}" id="more"><span>▸ NÂNG CAO</span><span class="chev">›</span></div>
+      <div class="body ${st.more ? 'open' : ''}">
+        <div class="row"><span class="lab" style="width:70px">Lanh tô</span><button class="tog on">Đà trên</button><button class="tog">Đà dưới</button></div>
+        <div class="row"><span class="lab" style="width:70px">Vữa má</span><button class="tog on">Bọc hai má</button></div>
+        <div class="row"><span class="lab" style="width:70px">Trong tường</span><div class="seg"><button>Phía mở</button><button class="on">Giữa</button><button>Phía kia</button></div></div>
+        <div class="row"><span class="lab" style="width:70px">Mẫu 3 mặt</span><span class="lab" style="color:var(--dim)">như hiện có (MB · MĐ · MC)</span></div>
+      </div>
+      <div class="keys">${sel
+        ? '<span class="k">kéo ■ tâm</span>dời · <span class="k">kéo ■ mép</span>đổi rộng<br><span class="k">⇄</span>lật bản lề · <span class="k">⇅</span>vào / ra · <span class="k">Del</span>xóa'
+        : '<span class="k">1–5</span>mã · <span class="k">F</span>lật · <span class="k">V</span>vào/ra · <span class="k">G</span>EQ<br><span class="k">Tab</span>gõ số trên dim · <span class="k">W</span>hai mép' + (st.scene === 'blank' ? ' · <span class="k">R</span>xoay' : '') + '<br><span class="k">Space</span>/<span class="k">Enter</span>/<span class="k">Esc</span> xong'}</div>`;
+    const tiles = panel.querySelector('#tiles');
+    TYPES.forEach((tp, i) => {
+      const on = sel ? sel.type === i : st.type === i;
+      const b = document.createElement('button'); b.className = 'tile' + (on ? ' on' : ''); b.title = `${tp.code} · ${tp.name} · ${tp.w}×${tp.h}`;
+      b.appendChild(tileCanvas(tp, on));
+      const sp = document.createElement('span'); sp.innerHTML = `<span class="key">${i + 1}</span> ${tp.code}`; b.appendChild(sp);
+      b.onclick = () => pickType(i); tiles.appendChild(b);
+    });
+    const num = (id, fn) => { const el = panel.querySelector(id); el.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { fn(+el.value); el.blur(); } }; el.onchange = () => fn(+el.value); };
+    num('#fW', v => setSize('w', v)); num('#fH', v => setSize('h', v)); num('#fS', v => setSize('sill', v));
+    panel.querySelector('#sh').onclick = () => { if (sel) sel.own = false; else st.own = null; renderPanel(); render(); };
+    panel.querySelector('#ow').onclick = () => { if (sel) sel.own = true; else st.own = Object.assign({}, TYPES[st.type]); renderPanel(); };
+    panel.querySelector('#more').onclick = () => { st.more = !st.more; renderPanel(); };
+    if (!sel) {
+      panel.querySelector('#tC').onclick = () => key('g');
+      panel.querySelector('#tN').onclick = () => { st.hingeNear = !st.hingeNear; renderPanel(); refresh(); };
+      panel.querySelectorAll('#steps button').forEach(b => b.onclick = () => { st.step = +b.dataset.v; renderPanel(); refresh(); toast('Bước kéo ' + st.step + ' — nhớ cho lần sau'); });
+    } else {
+      panel.querySelector('#pFlip').onclick = () => { sel.hingeStart = !sel.hingeStart; render(); };
+      panel.querySelector('#pSwing').onclick = () => { sel.side = -sel.side; render(); };
+      panel.querySelector('#pDel').onclick = () => key('Delete');
+    }
+  }
+  function setSize(k, v) {
+    if (!(v > 0) && k !== 'sill') return;
+    if (st.mode === 'select' && st.sel) {
+      const d = st.sel;
+      if (k === 'w' && !d.free) {
+        const gp = gaps(d.seg, d.id).find(q => d.c >= q[0] && d.c <= q[1]);
+        const leftNear = (d.c - d.w / 2 - gp[0]) <= (gp[1] - d.c - d.w / 2);
+        const keep = leftNear ? d.c - d.w / 2 : d.c + d.w / 2; // giữ mép phía nách gần (như cửa đã đặt hiện nay)
+        d.c = leftNear ? keep + v / 2 : keep - v / 2; d.w = v;
+      } else d[k] = v;
+      d.own = true;
+    } else {
+      if (!st.own) st.own = Object.assign({}, TYPES[st.type]);
+      st.own[k] = v;
+    }
+    renderPanel(); refresh();
+  }
+  function pickType(i) {
+    if (st.mode === 'select' && st.sel) {
+      const d = st.sel; d.type = i; d.w = TYPES[i].w; d.h = TYPES[i].h; d.sill = TYPES[i].sill; d.own = false;
+      toast('Đổi cửa sang ' + TYPES[i].code);
+    } else { st.type = i; st.own = null; toast(TYPES[i].code + ' · ' + TYPES[i].name); }
+    renderPanel(); refresh();
+  }
+
+  // ---------- gõ số trên dim (Tab) ----------
+  const box = document.getElementById('dimbox');
+  function positionDimbox() {
+    if (!st.typing) { box.style.display = 'none'; return; }
+    const sp = dimSpots.find(d => d.key === st.typing);
+    if (!sp) { box.style.display = 'none'; return; }
+    const r = cv.getBoundingClientRect(), sx = r.width / cv.width;
+    box.style.display = 'block'; box.style.left = (sp.x * sx - 31) + 'px'; box.style.top = (sp.y * sx - 11) + 'px';
+  }
+  function openTyping(k) {
+    if (st.mode !== 'place' || !st.hover || st.hover.free || !st.hover.gap) { toast('Rê con trỏ lên tường trước', true); return; }
+    st.typing = k || (st.hover.near === 'lo' ? 'lo' : 'hi');
+    const sp = dimSpots.find(d => d.key === st.typing);
+    box.value = sp ? sp.value : ''; render(); box.focus(); box.select();
+  }
+  box.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Escape') { st.typing = null; box.blur(); render(); return; }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const order = ['lo', 'w', 'hi'], i = order.indexOf(st.typing);
+      st.typing = order[(i + (e.shiftKey ? 2 : 1)) % 3];
+      const sp = dimSpots.find(d => d.key === st.typing); box.value = sp ? sp.value : ''; render(); box.select(); return;
+    }
+    if (e.key === 'Enter') {
+      const v = +box.value; if (!(v >= 0)) return;
+      const h = st.hover;
+      if (st.typing === 'w') { setSize('w', v); st.typing = 'lo'; const sp = dimSpots.find(d => d.key === 'lo'); box.value = sp ? sp.value : ''; box.select(); toast('Rộng ' + v + ' — Tab sang nách, hoặc bấm để đặt'); return; }
+      const r = solve(h.seg, h.u, h.w, null, { side:st.typing, d:v });
+      st.typing = null; box.blur();
+      if (!r.valid) { toast('Không vừa: ' + r.reason, true); render(); return; }
+      place(Object.assign({}, h, r));
+    }
+  });
+
+  // ---------- đặt / chọn ----------
+  function place(h) {
+    const t = cur();
+    if (h.free) {
+      st.doors.blank.push({ id:st.nextId++, free:true, x:h.x, y:h.y, ang:st.ang, type:st.type, w:t.w, h:t.h, sill:t.sill, hingeStart:!st.hingeFlip, side:st.swingFlip ? -1 : 1, own:!!st.own });
+      say('Đã đặt cửa ' + TYPES[st.type].code + ' đứng riêng — vẽ tường đi qua thì cửa tự gắn vào tường.');
+      toast('Cửa đứng riêng: chưa có tường, vẫn có mã / thống kê / mini panel');
+    } else {
+      const gp = h.gap, near = h.near === 'lo' ? Math.round(h.c - h.w / 2 - gp[0]) : Math.round(gp[1] - h.c - h.w / 2);
+      st.doors[st.scene].push({ id:st.nextId++, seg:h.seg, c:h.c, type:st.type, w:h.w, h:t.h, sill:t.sill, hingeStart:h.hingeStart, side:h.side, own:!!st.own });
+      say(`Đã đặt ${TYPES[st.type].code} — cách nách ${near}${h.snap === 'eq' ? ' (EQ)' : ''}.`);
+      toast(st.scene === 'cad' ? 'Đã cắt 2 nét CAD + vẽ má cửa (giữ bản gốc — xóa cửa thì nét liền lại)' : 'Đã đặt ' + TYPES[st.type].code + ' · Ctrl+Z một lần là lùi');
+    }
+    refresh();
+  }
+  function hitDoor(p) {
+    for (const d of st.doors[st.scene].slice().reverse()) {
+      if (d.free) { const M = freeFrame(d.x, d.y, d.ang), c = M({ u:0, v:0 }); if (Math.hypot(p.x - c.x, p.y - c.y) < d.w / 2 + 200) return d; continue; }
+      const s = SEGS[d.seg], r = sub(p, s.a), u = dot(r, s.d), v = dot(r, s.n);
+      if (u > d.c - d.w / 2 - 80 && u < d.c + d.w / 2 + 80 && Math.abs(v) < s.t / 2 + d.w) return d;
+    }
+    return null;
+  }
+  function gripAt(px, py) {
+    const d = st.sel; if (!d) return null;
+    const near = P => Math.hypot(X(P.x) - px, Y(P.y) - py) < 9;
+    if (d.free) { const M = freeFrame(d.x, d.y, d.ang); if (near(M({ u:0, v:0 }))) return 'cen'; return null; }
+    const w = doorWorld(d);
+    if (near(w.cen)) return 'cen'; if (near(w.e0)) return 'e0'; if (near(w.e1)) return 'e1';
+    if (near(w.fl)) return 'fl'; if (near(w.sw)) return 'sw';
+    return null;
+  }
+  function refresh() { if (st.cursor && st.mode === 'place') st.hover = hoverAt(st.cursor); render(); prompt(); }
+
+  cv.addEventListener('mousemove', e => {
+    const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height;
+    st.cursor = toWorld(px, py);
+    if (st.typing) { render(); return; }
+    if (st.mode === 'select' && st.drag) {
+      const d = st.sel;
+      if (d.free) { d.x = Math.round(st.cursor.x / 50) * 50; d.y = Math.round(st.cursor.y / 50) * 50; }
+      else {
+        const s = SEGS[d.seg], u = dot(sub(st.cursor, s.a), s.d);
+        if (st.drag === 'cen') { const rr = solve(d.seg, u, d.w, d.id, null); if (rr.valid) d.c = rr.c; }
+        else {
+          const other = st.drag === 'e0' ? d.c + d.w / 2 : d.c - d.w / 2;
+          const gp = gaps(d.seg, d.id).find(q => other >= q[0] - 1 && other <= q[1] + 1);
+          let edge = Math.round(u / 10) * 10; if (gp) edge = Math.max(gp[0], Math.min(gp[1], edge));
+          const nw = Math.abs(other - edge);
+          if (nw >= 300) { d.w = nw; d.c = (other + edge) / 2; d.own = true; renderPanel(); }
+        }
+      }
+      render(); return;
+    }
+    if (st.mode === 'place') st.hover = hoverAt(st.cursor);
+    render();
+  });
+  cv.addEventListener('mouseleave', () => { st.cursor = null; st.hover = null; render(); });
+  cv.addEventListener('mousedown', e => {
+    const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height;
+    const p = toWorld(px, py);
+    if (st.typing) { st.typing = null; box.blur(); }
+    if (st.mode === 'select') {
+      const gr = gripAt(px, py);
+      if (gr === 'fl') { st.sel.hingeStart = !st.sel.hingeStart; render(); return; }
+      if (gr === 'sw') { st.sel.side = -st.sel.side; render(); return; }
+      if (gr) { st.drag = gr; return; }
+      st.sel = hitDoor(p); renderPanel(); render(); prompt(); return;
+    }
+    const h = st.hover; if (!h) { say('Rê con trỏ lên tường (hoặc chọn cảnh ③ để đặt ở chỗ trống).'); return; }
+    if (h.free) { place(h); return; }
+    if (st.wPick) {
+      if (st.wPick.seg !== h.seg) { toast('Mép thứ hai phải cùng tường', true); return; }
+      const a = st.wPick.u, b = Math.round(h.u / 10) * 10, lo = Math.min(a, b), hi = Math.max(a, b), w = hi - lo;
+      st.wPick = null;
+      if (w < 300) { toast('Ô quá hẹp', true); refresh(); return; }
+      if (!st.own) st.own = Object.assign({}, TYPES[st.type]);
+      st.own.w = w;
+      const rr = solve(h.seg, (lo + hi) / 2, w, null, null);
+      const gp = gaps(h.seg, null).find(q => lo >= q[0] - 1 && hi <= q[1] + 1);
+      if (!gp) { toast('Ô chạm cửa khác / nách', true); refresh(); return; }
+      place(Object.assign({}, h, rr, { c:(lo + hi) / 2, w, gap:gp, snap:'', near:(lo - gp[0]) <= (gp[1] - hi) ? 'lo' : 'hi' }));
+      renderPanel(); return;
+    }
+    if (!h.valid) { say('Không đặt được — ' + h.reason); return; }
+    place(h);
+  });
+  window.addEventListener('mouseup', () => { if (st.drag) { st.drag = null; toast('Đã cập nhật cửa · một bước UNDO'); } });
+
+  function key(k) {
+    const kl = k.length === 1 ? k.toLowerCase() : k;
+    if (kl === 'Escape' || kl === 'Enter' || kl === ' ') {
+      if (st.wPick) { st.wPick = null; refresh(); return; }
+      if (st.mode === 'place') { st.mode = 'select'; st.hover = null; say('Xong đặt cửa. Bấm một cửa để kéo grip.'); }
+      else if (st.sel) { st.sel = null; }
+      renderPanel(); render(); prompt(); return;
+    }
+    if (kl === 'p') { st.mode = 'place'; st.sel = null; renderPanel(); refresh(); return; }
+    if (st.mode === 'select') {
+      if ((kl === 'Delete' || kl === 'Backspace') && st.sel) { st.doors[st.scene] = st.doors[st.scene].filter(d => d !== st.sel); st.sel = null; toast('Đã xóa cửa — tường liền lại'); renderPanel(); render(); }
+      if (kl === 'f' && st.sel) { st.sel.hingeStart = !st.sel.hingeStart; render(); }
+      if (kl === 'v' && st.sel) { st.sel.side = -st.sel.side; render(); }
+      return;
+    }
+    if (/^[1-5]$/.test(kl)) { pickType(+kl - 1); return; }
+    if (kl === 'f') { st.hingeFlip = !st.hingeFlip; refresh(); }
+    else if (kl === 'v') { st.swingFlip = !st.swingFlip; refresh(); }
+    else if (kl === 'g') { st.center = !st.center; toast('Hút EQ: ' + (st.center ? 'bật' : 'tắt')); renderPanel(); refresh(); }
+    else if (kl === 'r') { st.ang = (st.ang + Math.PI / 2) % (2 * Math.PI); refresh(); }
+    else if (kl === 'Tab') openTyping();
+    else if (kl === 'w') {
+      if (st.scene === 'blank') { toast('W cần tường / nét để bấm hai mép', true); return; }
+      if (!st.hover || st.hover.free) { toast('Rê lên tường rồi bấm W', true); return; }
+      st.wPick = { seg:st.hover.seg, u:Math.round(st.hover.u / 10) * 10 }; say('Mép thứ nhất: ' + st.wPick.u); refresh();
+    }
+  }
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'Tab' || e.key === ' ') e.preventDefault();
+    key(e.key);
+  });
+  document.querySelectorAll('.scene[data-s]').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.scene[data-s]').forEach(x => x.classList.toggle('on', x === b));
+    st.scene = b.dataset.s; st.sel = null; st.mode = 'place'; st.wPick = null; st.typing = null;
+    say(st.scene === 'cad' ? 'Bản vẽ chỉ có LINE — trước đây: "chưa có tường TP-Arch nào", dừng lệnh.' : st.scene === 'blank' ? 'Chưa có tường — cửa đi theo chuột, R xoay.' : 'Tường của tool.');
+    renderPanel(); refresh();
+  });
+  document.getElementById('reset').onclick = () => { seedDoors(); st.sel = null; st.mode = 'place'; renderPanel(); refresh(); };
+
+  say('Lệnh: TPA_OPENING_ADD'); renderPanel(); prompt(); render();
+})();
+</script>
+</body>
+</html>

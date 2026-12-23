@@ -46,9 +46,33 @@ namespace TPArch.Module.Walls.Commands
                 }
                 List<WallCandidate> walls = db.Run(tr => WallCandidate.Collect(tr, db, warnings));
                 PrintWarnings(ed, warnings);
-                if (walls.Count == 0)
+
+                // Cửa tự do (trên nét CAD / đứng riêng) chỉ ở Model — nơi tool đếm và đồng bộ theo mã; layout: chỉ tường TP-Arch.
+                bool model = db.CurrentSpaceId == SymbolUtilityServices.GetBlockModelSpaceId(db);
+
+                // Tường chỉ là nét CAD / xref (spec door-free-place phần 2): cặp nét song song quanh con trỏ = tường tạm. Đặt cửa lên đó → cắt nét → đọc lại nét.
+                RawLines raw = model ? db.Run(tr => RawLines.Collect(tr, db)) : RawLines.Empty();
+                int rawVersion = rawPlacements;
+                var rawCache = new Dictionary<string, WallCandidate>(StringComparer.Ordinal);
+                double reach = PickTolerance();
+                WallCandidate? RawAt(Vector2 point)
                 {
-                    ed.WriteMessage("\nTP-Arch: chưa có tường TP-Arch nào trong không gian hiện tại.");
+                    if (!(raw.Index.Find(point, reach) is RawWall found))
+                    {
+                        return null;
+                    }
+
+                    if (!rawCache.TryGetValue(found.Key, out WallCandidate? candidate))
+                    {
+                        rawCache[found.Key] = candidate = WallCandidate.FromRaw(found, raw);
+                    }
+
+                    return candidate;
+                }
+
+                if (walls.Count == 0 && !model)
+                {
+                    ed.WriteMessage("\nTP-Arch: layout này không có tường — vào Model để đặt cửa.");
                     return;
                 }
 
@@ -58,20 +82,55 @@ namespace TPArch.Module.Walls.Commands
                 {
                     BlockLookup = BlockLookupFor(db),
                     Prompt = "\nBấm để đặt cửa (" + DoorKeyHint() + ")",
+                    HingeNear = WallsRuntime.DoorHingeNear,
+                    NachOffset = WallsRuntime.DoorNachOffset,
+                    RawLookup = RawAt,
+                    StandingThickness = model ? WallsRuntime.CurrentTemplate(settings).Thickness : 0, // chỗ trống → cửa đứng riêng (phần 3), dày theo kiểu tường đang chọn
+                    StandingBase = Math.Atan2(ed.CurrentUserCoordinateSystem.CoordinateSystem3d.Xaxis.Y, ed.CurrentUserCoordinateSystem.CoordinateSystem3d.Xaxis.X),
                 })
-                using (KeyHook.ForDoor(jig))
-                using (WallsRuntime.DoorPanel?.ShowPlace(template, type =>
                 {
-                    OpeningTemplate next = DoorTypeRules.ToTemplate(type);
-                    next.HingeOnViewerLeft = jig.HingeOnViewerLeft;
-                    next.OpenTowardCursor = jig.OpenTowardCursor;
-                    jig.SetTemplate(next, WallsRuntime.SymbolOf(settings, next));
-                    WallsRuntime.Session.PublishOpeningTemplate(next);
-                    WallsRuntime.DoorPanel?.RefreshPlace(next);
-                }))
-                {
+                    // Đổi kiểu giữa lúc rê (ô Kiểu / ô hình gần đây trên mini panel, phím 1–5): cửa đang rê đổi theo ngay, giữ lật / vào–ra.
+                    void ApplyType(DoorType type)
+                    {
+                        OpeningTemplate next = DoorTypeRules.ToTemplate(type);
+                        next.HingeOnViewerLeft = jig.HingeOnViewerLeft;
+                        next.OpenTowardCursor = jig.OpenTowardCursor;
+                        jig.SetTemplate(next, WallsRuntime.SymbolOf(settings, next));
+                        WallsRuntime.Session.PublishOpeningTemplate(next);
+                        WallsRuntime.DoorPanel?.RefreshPlace(next);
+                    }
+
+                    void PickRecent(int index)
+                    {
+                        IReadOnlyList<DoorType> tiles = WallsRuntime.DoorPanel?.Tiles ?? WallsRuntime.RecentDoorTypes();
+                        if (index < tiles.Count && WallsRuntime.DoorTypes != null)
+                        {
+                            WallsRuntime.DoorTypes.CurrentId = tiles[index].Id;
+                            ApplyType(tiles[index]);
+                        }
+                    }
+
+                    // Gạt / ô trên mini panel lúc đặt (bản lề sát nách, cách nách) → jig theo ngay.
+                    void PlaceOptionsChanged()
+                    {
+                        jig.CenterSnap = WallsRuntime.DoorCenterSnap;
+                        jig.HingeNear = WallsRuntime.DoorHingeNear;
+                        jig.NachOffset = WallsRuntime.DoorNachOffset;
+                        jig.Invalidate();
+                    }
+
+                    using (KeyHook keys = KeyHook.ForDoor(jig, PickRecent))
+                    using (WallsRuntime.DoorPanel?.ShowPlace(template, ApplyType, PlaceOptionsChanged))
+                    {
                     while (true)
                     {
+                        if (rawVersion != rawPlacements)
+                        {
+                            raw = db.Run(tr => RawLines.Collect(tr, db)); // vừa cắt nét → đọc lại (nách mới ở chỗ hở)
+                            rawCache.Clear();
+                            rawVersion = rawPlacements;
+                        }
+
                         jig.Invalidate();
                         PromptResult result = ed.Drag(jig);
                         if (result.Status == PromptStatus.Keyword)
@@ -94,12 +153,24 @@ namespace TPArch.Module.Walls.Commands
                                     break;
 
                                 case OpeningPlacementJig.KeyMiddle:
-                                    jig.CenterSnap = !jig.CenterSnap;
+                                    jig.ToggleCenter();
                                     ed.WriteMessage(jig.CenterSnap ? "\nHút vào giữa: BẬT." : "\nHút vào giữa: TẮT.");
                                     break;
 
+                                case OpeningPlacementJig.KeyRotate:
+                                    jig.RotateStanding();
+                                    break;
+
                                 case OpeningPlacementJig.KeyDistance:
-                                    if (PlaceAtTypedDistance(ed, db, settings, jig))
+                                    if (PlaceAtTypedDistance(ed, db, settings, jig, keys))
+                                    {
+                                        placed++;
+                                    }
+
+                                    break;
+
+                                case OpeningPlacementJig.KeyEdges:
+                                    if (PlaceByEdges(ed, db, settings, jig, keys))
                                     {
                                         placed++;
                                     }
@@ -131,6 +202,7 @@ namespace TPArch.Module.Walls.Commands
                         {
                             placed++;
                         }
+                    }
                     }
                 }
 
@@ -624,6 +696,16 @@ namespace TPArch.Module.Walls.Commands
         /// <summary>Đặt cửa tại vị trí jig đang hiện. Trả về true nếu đặt được.</summary>
         private static bool Place(Editor ed, Database db, ProjectSettings settings, OpeningPlacementJig jig, WallCandidate wall, OpeningSpot spot)
         {
+            if (wall.Raw != null)
+            {
+                return PlaceRaw(ed, db, settings, jig, wall, wall.Raw, spot);
+            }
+
+            if (wall.IsStanding)
+            {
+                return PlaceStanding(ed, db, settings, jig, wall, spot);
+            }
+
             (string swing, string hinge) = jig.Orientation(spot);
             WallOpening opening = jig.Template.CreateOpening(spot.Center, hinge, swing);
             wall.Wall.Openings.Add(opening);
@@ -636,17 +718,240 @@ namespace TPArch.Module.Walls.Commands
             }
 
             PrintWarnings(ed, Redraw(db, settings, wall.Id, wall.Wall));
+            WallsRuntime.TouchDoorType(opening.TypeId); // hàng ô "gần đây" của mini panel (lệnh sau)
             ed.WriteMessage(
                 $"\nTP-Arch: đã đặt {(opening.Name.Length > 0 ? opening.Name : "cửa")} {N(opening.Width)}×{N(opening.Height)}"
                 + $" — cách nách {N(spot.StartClearance)} / {N(spot.EndClearance)}.");
             return true;
         }
 
-        /// <summary>Gõ K trong lúc rê: nhập khoảng cách chính xác từ nách GẦN CON TRỎ tới mép cửa rồi đặt.</summary>
-        private static bool PlaceAtTypedDistance(Editor ed, Database db, ProjectSettings settings, OpeningPlacementJig jig)
+        /// <summary>Số lần đặt cửa lên nét CAD (đã cắt nét) — lệnh đặt cửa so để đọc lại nét.</summary>
+        private static int rawPlacements;
+
+        /// <summary>
+        /// Đặt cửa trên tường chỉ là nét CAD / xref (spec door-free-place phần 2): block cửa tự do (Core <see cref="FreeDoor"/>, dày = khoảng hai mặt, tâm giữa bề dày, góc theo
+        /// tường tạm — hình y như cửa trên tường tool) + cắt hở nét, vẽ má cửa (<see cref="RawDoorCutter"/>); nét trong xref / layer khóa → chỉ block cửa đè. Một bước UNDO.
+        /// </summary>
+        private static bool PlaceRaw(Editor ed, Database db, ProjectSettings settings, OpeningPlacementJig jig, WallCandidate wall, RawWall raw, OpeningSpot spot)
         {
-            OpeningSpot? exact = TypedSpot(ed, jig);
+            (string swing, string hinge) = jig.Orientation(spot);
+            WallOpening opening = jig.Template.CreateOpening(spot.Center, hinge, swing);
+            FreeDoor door = FreeDoor.CreateNew(opening, raw.Thickness);
+            ObjectId placedId = ObjectId.Null;
+            int cuts = 0;
+            WallRenderer renderer = Render(db, settings, r =>
+            {
+                Transaction tr = db.TransactionManager.TopTransaction;
+                placedId = r.RenderFreeDoor(db.CurrentSpaceId, door, null, raw.PointAt(spot.Center, 0), raw.Direction.Angle);
+                if (!placedId.IsNull)
+                {
+                    var reference = (BlockReference)tr.GetObject(placedId, OpenMode.ForWrite);
+                    cuts = RawDoorCutter.Cut(tr, db, reference, raw, wall.RawSources, spot.Start, spot.End, opening.Width).Cuts.Count;
+                }
+            });
+            PrintWarnings(ed, renderer.Warnings);
+            if (placedId.IsNull)
+            {
+                ed.WriteMessage("\nTP-Arch: không đặt được — thông số cửa không hợp lệ.");
+                return false;
+            }
+
+            rawPlacements++;
+            UpdateSchedules(db, settings);
+            WallsRuntime.TouchDoorType(opening.TypeId);
+            string lines = cuts > 0 ? " — đã cắt nét tường" : raw.Cuttable ? string.Empty : " — nét tường trong xref / layer khóa: chỉ đặt block cửa";
+            ed.WriteMessage(
+                $"\nTP-Arch: đã đặt {(opening.Name.Length > 0 ? opening.Name : "cửa")} {N(opening.Width)}×{N(opening.Height)}"
+                + $" — cách nách {N(spot.StartClearance)} / {N(spot.EndClearance)}{lines}.");
+            return true;
+        }
+
+        /// <summary>
+        /// Đặt cửa ĐỨNG RIÊNG ở chỗ trống (spec door-free-place phần 3): block cửa tự do, tâm = điểm bấm, hướng theo phím R; mang dấu của Đặt cửa (<see cref="RawDoorMark"/> rỗng) →
+        /// tường TP-Arch vẽ đi qua sau thì tự gắn (<see cref="AttachStandingDoors"/>).
+        /// </summary>
+        private static bool PlaceStanding(Editor ed, Database db, ProjectSettings settings, OpeningPlacementJig jig, WallCandidate wall, OpeningSpot spot)
+        {
+            (string swing, string hinge) = jig.Orientation(spot);
+            WallOpening opening = jig.Template.CreateOpening(spot.Center, hinge, swing);
+            FreeDoor door = FreeDoor.CreateNew(opening, wall.Wall.Thickness);
+            Vector2 at = wall.Frame.PointAt(0, spot.Center, 0);
+            ObjectId placedId = ObjectId.Null;
+            WallRenderer renderer = Render(db, settings, r =>
+            {
+                placedId = r.RenderFreeDoor(db.CurrentSpaceId, door, null, at, wall.Frame.Direction(0).Angle);
+                if (!placedId.IsNull)
+                {
+                    Transaction tr = db.TransactionManager.TopTransaction;
+                    RawDoorCutter.Write(tr, (BlockReference)tr.GetObject(placedId, OpenMode.ForWrite), new RawDoorMark(), opening.Width);
+                }
+            });
+            PrintWarnings(ed, renderer.Warnings);
+            if (placedId.IsNull)
+            {
+                ed.WriteMessage("\nTP-Arch: không đặt được — thông số cửa không hợp lệ.");
+                return false;
+            }
+
+            UpdateSchedules(db, settings);
+            WallsRuntime.TouchDoorType(opening.TypeId);
+            ed.WriteMessage(
+                $"\nTP-Arch: đã đặt {(opening.Name.Length > 0 ? opening.Name : "cửa")} {N(opening.Width)}×{N(opening.Height)} đứng riêng — vẽ tường đi qua là tự gắn.");
+            return true;
+        }
+
+        /// <summary>
+        /// Tab trong lúc rê: gõ số trên dim tạm. Ô nách → đặt cửa cách nách đúng số đó; ô rộng → đổi rộng cửa đang rê (thành Riêng nếu khác kiểu), rê tiếp.
+        /// </summary>
+        private static bool PlaceAtTypedDistance(Editor ed, Database db, ProjectSettings settings, OpeningPlacementJig jig, KeyHook keys)
+        {
+            OpeningSpot? exact = TypedSpot(ed, jig, out double? width, keys);
+            if (width.HasValue)
+            {
+                ResizeTemplate(ed, settings, jig, width.Value);
+                return false;
+            }
+
             return exact != null && jig.Wall != null && Place(ed, db, settings, jig, jig.Wall, exact);
+        }
+
+        /// <summary>Đổi rộng cửa đang rê (ô rộng trên dim tạm / hai mép): khác kiểu → cửa Riêng (không theo kiểu); giữ lật / vào–ra.</summary>
+        private static OpeningTemplate ResizeTemplate(Editor ed, ProjectSettings settings, OpeningPlacementJig jig, double width)
+        {
+            OpeningTemplate before = jig.Template;
+            OpeningTemplate next = before.Clone();
+            next.HingeOnViewerLeft = jig.HingeOnViewerLeft;
+            next.OpenTowardCursor = jig.OpenTowardCursor;
+            next.Width = width;
+            KeepTypeIfSame(next, before);
+            jig.SetTemplate(next, WallsRuntime.SymbolOf(settings, next));
+            if (!jig.EditMode)
+            {
+                WallsRuntime.Session.PublishOpeningTemplate(next);
+                WallsRuntime.DoorPanel?.RefreshPlace(next);
+            }
+
+            ed.WriteMessage($"\nTP-Arch: rộng cửa {N(width)}{(next.TypeId.Length == 0 ? " (riêng)" : string.Empty)}.");
+            return before;
+        }
+
+        /// <summary>
+        /// W trong lúc rê (spec door-free-place): bấm hai mép ô cửa trên cùng một đoạn tường → rộng = khoảng giữa (làm tròn 10), đặt luôn (Riêng nếu khác kiểu).
+        /// Phía mở theo phía con trỏ lúc rê. Phím một chạm tạm thả để gõ số / toạ độ được. Xong (hoặc hủy) → rê tiếp với kiểu cũ.
+        /// </summary>
+        private static bool PlaceByEdges(Editor ed, Database db, ProjectSettings settings, OpeningPlacementJig jig, KeyHook keys)
+        {
+            keys.Paused = true;
+            try
+            {
+                Matrix3d ucs = ed.CurrentUserCoordinateSystem;
+                PromptPointResult first = ed.GetPoint(new PromptPointOptions("\nMép thứ nhất của ô cửa") { AllowNone = true });
+                if (first.Status != PromptStatus.OK)
+                {
+                    return false;
+                }
+
+                Vector2 p1 = first.Value.TransformBy(ucs).ToVector2();
+                WallCandidate? wall = jig.NearestWall(p1);
+                bool standing = wall is null && jig.StandingThickness > 0; // chỗ trống: hai điểm = hai mép cửa đứng riêng (hướng theo hai điểm)
+                if (wall is null && !standing)
+                {
+                    ed.WriteMessage("\nTP-Arch: mép ô cửa phải nằm trên tường (tường TP-Arch hoặc hai nét song song).");
+                    return false;
+                }
+
+                PromptPointResult second = ed.GetPoint(new PromptPointOptions("\nMép thứ hai") { UseBasePoint = true, BasePoint = first.Value, AllowNone = true });
+                if (second.Status != PromptStatus.OK)
+                {
+                    return false;
+                }
+
+                Vector2 p2 = second.Value.TransformBy(ucs).ToVector2();
+                if (wall is null)
+                {
+                    double between = Math.Round(p1.DistanceTo(p2) / 10) * 10;
+                    if (between < 100)
+                    {
+                        ed.WriteMessage($"\nTP-Arch: ô cửa quá hẹp ({N(between)} mm).");
+                        return false;
+                    }
+
+                    return PlaceWithWidth(
+                        ed, db, settings, jig, WallCandidate.FromStanding((p1 + p2) / 2, (p2 - p1).Angle, between, jig.StandingThickness), StandingDoors.Spot(between), between);
+                }
+
+                WallPathFrame frame = wall.Frame;
+                double s1 = frame.Project(p1, out _);
+                double s2 = frame.Project(p2, out double side);
+                if (!frame.Locate(s1, out int k1, out _) || !frame.Locate(s2, out int k2, out _) || k1 != k2)
+                {
+                    ed.WriteMessage("\nTP-Arch: hai mép phải trên cùng một đoạn tường thẳng.");
+                    return false;
+                }
+
+                double width = Math.Round(Math.Abs(s2 - s1) / 10) * 10;
+                if (width < 100)
+                {
+                    ed.WriteMessage($"\nTP-Arch: ô cửa quá hẹp ({N(width)} mm).");
+                    return false;
+                }
+
+                double center = (s1 + s2) / 2;
+                if (!OpeningPlacementSolver.TryGap(frame, wall.Limits, wall.Wall.Openings, wall.Crossings, center, out int segment, out double lower, out double upper, out WallOpening? blocking)
+                    || blocking != null)
+                {
+                    ed.WriteMessage("\nTP-Arch: không đặt được — đã có cửa ở đây.");
+                    return false;
+                }
+
+                if (center - (width / 2) < lower - 1 || center + (width / 2) > upper + 1)
+                {
+                    ed.WriteMessage($"\nTP-Arch: không đặt được — ô cửa vượt nách (khoảng trống {N(upper - lower)} mm).");
+                    return false;
+                }
+
+                // Phía mở = phía con trỏ lúc đang rê (chưa rê → phía mép thứ hai).
+                bool onLeft = side >= 0;
+                Vector2 cursor = jig.Cursor;
+                if (!double.IsNaN(cursor.X) && !double.IsNaN(cursor.Y))
+                {
+                    frame.Project(cursor, out double cursorSide);
+                    onLeft = cursorSide >= 0;
+                }
+
+                var spot = new OpeningSpot
+                {
+                    Valid = true,
+                    Segment = segment,
+                    Lower = lower,
+                    Upper = upper,
+                    CursorOnLeft = onLeft,
+                    Center = center,
+                    Start = center - (width / 2),
+                    End = center + (width / 2),
+                };
+
+                return PlaceWithWidth(ed, db, settings, jig, wall, spot, width);
+            }
+            finally
+            {
+                keys.Paused = false;
+            }
+        }
+
+        /// <summary>Đặt một cửa với bề rộng đo được (W hai mép), xong rê tiếp với mã / rộng cũ.</summary>
+        private static bool PlaceWithWidth(Editor ed, Database db, ProjectSettings settings, OpeningPlacementJig jig, WallCandidate wall, OpeningSpot spot, double width)
+        {
+            bool hingeLeft = jig.HingeOnViewerLeft, toward = jig.OpenTowardCursor;
+            OpeningTemplate before = ResizeTemplate(ed, settings, jig, width);
+            bool ok = Place(ed, db, settings, jig, wall, spot);
+            OpeningTemplate back = before.Clone();
+            back.HingeOnViewerLeft = hingeLeft;
+            back.OpenTowardCursor = toward;
+            jig.SetTemplate(back, WallsRuntime.SymbolOf(settings, back));
+            WallsRuntime.Session.PublishOpeningTemplate(back);
+            WallsRuntime.DoorPanel?.RefreshPlace(back);
+            return ok;
         }
 
         /// <summary>Phím đang dùng khi rê cửa (theo bảng Phím tắt) — cho dòng nhắc.</summary>
@@ -657,8 +962,10 @@ namespace TPArch.Module.Walls.Commands
         /// Khoảng cách từ nách tới mép cửa → vị trí chính xác (null nếu hủy / không vừa). Ô gõ số hiện ĐÈ lên số của dim tạm phía nách gần con trỏ
         /// (như Revit — góp ý 27/10); trong ô: Enter = áp, Tab = sang nách bên kia, Esc = thôi. Không lấy được vị trí màn hình → hỏi ở dòng lệnh.
         /// </summary>
-        private static OpeningSpot? TypedSpot(Editor ed, OpeningPlacementJig jig)
+        /// <param name="keys">Phím một chạm của lệnh — thả tạm khi hỏi số ở dòng lệnh (phím 1–5 đổi mã không được nuốt chữ số).</param>
+        private static OpeningSpot? TypedSpot(Editor ed, OpeningPlacementJig jig, out double? width, KeyHook? keys = null)
         {
+            width = null;
             if (jig.Wall is null || jig.Spot is null)
             {
                 ed.WriteMessage("\nTP-Arch: rê con trỏ lên tường trước.");
@@ -667,19 +974,45 @@ namespace TPArch.Module.Walls.Commands
 
             OpeningSpot reference = jig.Spot;
             double cursorStation = jig.Wall.Frame.Project(jig.Cursor, out _);
-            bool fromStart = cursorStation - reference.Lower <= reference.Upper - cursorStation;
-            double? typed = null;
-            for (int turn = 0; turn < 8; turn++)
+            DimCell near = cursorStation - reference.Lower <= reference.Upper - cursorStation ? DimCell.Start : DimCell.End;
+            DimCell far = near == DimCell.Start ? DimCell.End : DimCell.Start;
+            if (jig.Wall.IsStanding)
             {
-                double current = fromStart ? reference.StartClearance : reference.EndClearance;
+                near = far = DimCell.Width; // chỗ trống: không có nách, chỉ có ô rộng cửa
+            }
+
+            DimCell cell = near;
+            double? typed = null;
+            for (int turn = 0; turn < 12; turn++)
+            {
+                double current = cell == DimCell.Start ? reference.StartClearance : cell == DimCell.End ? reference.EndClearance : jig.Template.Width;
 
                 // Jig đã dừng (từ khóa) → hình tạm của nó biến mất; giữ hình cửa + dim đứng yên, dim đang gõ tô cam (lỗi 28/10).
-                using (TransientPreview frozen = jig.Freeze(fromStart))
+                using (TransientPreview frozen = jig.Freeze(cell))
                 {
                     ed.UpdateScreen();
-                    if (!(jig.DimLabel(fromStart) is Point3d label) || !(ScreenOf(ed, label, jig.Cursor) is System.Windows.Point screen))
+                    if (!(jig.DimLabel(cell) is Point3d label) || !(ScreenOf(ed, label, jig.Cursor) is System.Windows.Point screen))
                     {
-                        typed = AskDistance(ed, fromStart, current);
+                        cell = near;
+                        if (keys != null)
+                        {
+                            keys.Paused = true;
+                        }
+
+                        try
+                        {
+                            typed = near == DimCell.Width
+                                ? AskDistance(ed, "Rộng cửa", current)
+                                : AskDistance(ed, near == DimCell.Start, current);
+                        }
+                        finally
+                        {
+                            if (keys != null)
+                            {
+                                keys.Paused = false;
+                            }
+                        }
+
                         break;
                     }
 
@@ -691,7 +1024,8 @@ namespace TPArch.Module.Walls.Commands
                     }
                 }
 
-                fromStart = !fromStart;
+                // Tab vòng 3 ô: nách gần → rộng cửa → nách bên kia (spec door-free-place).
+                cell = cell == near ? DimCell.Width : cell == DimCell.Width ? far : near;
             }
 
             if (!typed.HasValue)
@@ -699,9 +1033,22 @@ namespace TPArch.Module.Walls.Commands
                 return null;
             }
 
-            double width = jig.Template.Width;
-            double fromLower = fromStart ? typed.Value : reference.Upper - reference.Lower - width - typed.Value;
-            OpeningSpot? exact = OpeningPlacementSolver.AtClearance(reference, fromLower, width);
+            if (cell == DimCell.Width)
+            {
+                if (typed.Value < 1)
+                {
+                    ed.WriteMessage("\nTP-Arch: rộng cửa phải lớn hơn 0.");
+                    return null;
+                }
+
+                width = typed.Value;
+                return null;
+            }
+
+            bool fromStart = cell == DimCell.Start;
+            double doorWidth = jig.Template.Width;
+            double fromLower = fromStart ? typed.Value : reference.Upper - reference.Lower - doorWidth - typed.Value;
+            OpeningSpot? exact = OpeningPlacementSolver.AtClearance(reference, fromLower, doorWidth);
             if (exact is null)
             {
                 ed.WriteMessage($"\nTP-Arch: không vừa — khoảng trống chỉ còn {N(reference.Upper - reference.Lower)} mm.");
@@ -710,10 +1057,12 @@ namespace TPArch.Module.Walls.Commands
             return exact;
         }
 
-        private static double? AskDistance(Editor ed, bool fromStart, double current)
+        private static double? AskDistance(Editor ed, bool fromStart, double current) =>
+            AskDistance(ed, $"Khoảng cách từ nách {(fromStart ? "phía đầu" : "phía cuối")} tường tới mép cửa", current);
+
+        private static double? AskDistance(Editor ed, string what, double current)
         {
-            var options = new PromptDistanceOptions(
-                $"\nKhoảng cách từ nách {(fromStart ? "phía đầu" : "phía cuối")} tường tới mép cửa <{N(current)}>: ")
+            var options = new PromptDistanceOptions($"\n{what} <{N(current)}>: ")
             {
                 AllowNegative = false,
                 AllowNone = true,
@@ -784,6 +1133,7 @@ namespace TPArch.Module.Walls.Commands
                 Prompt = "\nRê để dời cửa, bấm để đặt; Space = giữ chỗ (" + DoorKeyHint() + ")",
                 Ghost = OpeningOutline(home, opening),
                 BlockLookup = BlockLookupFor(db),
+                NachOffset = WallsRuntime.DoorNachOffset,
             })
             using (KeyHook.ForDoor(jig))
             {
@@ -808,12 +1158,18 @@ namespace TPArch.Module.Walls.Commands
                                 continue;
 
                             case OpeningPlacementJig.KeyMiddle:
-                                jig.CenterSnap = !jig.CenterSnap;
+                                jig.ToggleCenter();
                                 ed.WriteMessage(jig.CenterSnap ? "\nHút vào giữa: BẬT." : "\nHút vào giữa: TẮT.");
                                 continue;
 
                             case OpeningPlacementJig.KeyDistance:
-                                OpeningSpot? exact = TypedSpot(ed, jig);
+                                OpeningSpot? exact = TypedSpot(ed, jig, out double? typedWidth);
+                                if (typedWidth.HasValue)
+                                {
+                                    ResizeTemplate(ed, settings, jig, typedWidth.Value);
+                                    continue;
+                                }
+
                                 if (exact != null && jig.Wall != null)
                                 {
                                     return MoveOpening(ed, db, settings, jig, home, opening, index, jig.Wall, exact);
