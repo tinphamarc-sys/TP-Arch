@@ -17,49 +17,25 @@ namespace TPArch.Core.Interior
         public const string Drawing = "drawing";
     }
 
-    /// <summary>Một món trong danh mục đồ dựng sẵn: mã loại (<see cref="Kind"/>), tên, nhóm, kích thước mặc định (mm).</summary>
-    public sealed class FurnitureDefinition
-    {
-        public FurnitureDefinition(string kind, string name, string category, double width, double depth)
-        {
-            Kind = kind;
-            Name = name;
-            Category = category;
-            Width = width;
-            Depth = depth;
-        }
-
-        public string Kind { get; }
-
-        public string Name { get; }
-
-        public string Category { get; }
-
-        /// <summary>Bề ngang (song song tường).</summary>
-        public double Width { get; }
-
-        /// <summary>Chiều sâu (vuông góc tường, từ tường ra).</summary>
-        public double Depth { get; }
-    }
-
-    /// <summary>Hình mặt bằng của đồ dựng sẵn, toạ độ CỤC BỘ: x ∈ [−B/2, B/2], y ∈ [0, S] — cạnh y = 0 áp tường, +y quay vào phòng.</summary>
+    /// <summary>
+    /// Hình một mặt của đồ dựng sẵn. Mặt bằng: toạ độ CỤC BỘ x ∈ [−B/2, B/2], y ∈ [0, S] — cạnh y = 0 áp tường, +y quay vào phòng. Mặt đứng / mặt bên: xem <see cref="FurnitureView"/>.
+    /// Khung kín = polyline kín (AGENTS mục 30), bầu dục = <see cref="FurnitureCurve"/>.
+    /// </summary>
     public sealed class FurnitureShape
     {
+        /// <summary>Nét thẳng lẻ.</summary>
         public List<Segment2> Lines { get; } = new List<Segment2>();
+
+        public List<(IReadOnlyList<Vector2> Points, bool Closed)> Paths { get; } = new List<(IReadOnlyList<Vector2> Points, bool Closed)>();
 
         public List<(Vector2 Center, double Radius)> Circles { get; } = new List<(Vector2 Center, double Radius)>();
 
-        public void Rect(double x0, double y0, double x1, double y1)
-        {
-            var a = new Vector2(x0, y0);
-            var b = new Vector2(x1, y0);
-            var c = new Vector2(x1, y1);
-            var d = new Vector2(x0, y1);
-            Lines.Add(new Segment2(a, b));
-            Lines.Add(new Segment2(b, c));
-            Lines.Add(new Segment2(c, d));
-            Lines.Add(new Segment2(d, a));
-        }
+        /// <summary>Bầu dục / cung bầu dục.</summary>
+        public List<FurnitureCurve> Curves { get; } = new List<FurnitureCurve>();
+
+        public void Rect(double x0, double y0, double x1, double y1) => Path(true, (x0, y0), (x1, y0), (x1, y1), (x0, y1));
+
+        public void Path(bool closed, params (double X, double Y)[] points) => Paths.Add((points.Select(p => new Vector2(p.X, p.Y)).ToList(), closed));
 
         public void Line(double x0, double y0, double x1, double y1) => Lines.Add(new Segment2(new Vector2(x0, y0), new Vector2(x1, y1)));
 
@@ -69,6 +45,80 @@ namespace TPArch.Core.Interior
             {
                 Circles.Add((new Vector2(x, y), r));
             }
+        }
+
+        public void Ellipse(double x, double y, double rx, double ry) => Arc(x, y, rx, ry, 0, 360);
+
+        /// <summary>Cung bầu dục ngược chiều kim đồng hồ, góc theo ĐỘ (tham số bầu dục).</summary>
+        public void Arc(double x, double y, double rx, double ry, double fromDegrees, double toDegrees)
+        {
+            if (rx > 0 && ry > 0)
+            {
+                Curves.Add(new FurnitureCurve(new Vector2(x, y), rx, ry, fromDegrees * Math.PI / 180, toDegrees * Math.PI / 180));
+            }
+        }
+
+        /// <summary>Mọi nét thành chuỗi điểm (hình tạm, ô xem trước, khung bao).</summary>
+        public IEnumerable<(IReadOnlyList<Vector2> Points, bool Closed)> Strokes()
+        {
+            foreach ((IReadOnlyList<Vector2> Points, bool Closed) path in Paths)
+            {
+                yield return path;
+            }
+
+            foreach (Segment2 line in Lines)
+            {
+                yield return (new[] { line.Start, line.End }, false);
+            }
+
+            foreach ((Vector2 center, double radius) in Circles)
+            {
+                yield return (new FurnitureCurve(center, radius, radius, 0, 2 * Math.PI).Points(), true);
+            }
+
+            foreach (FurnitureCurve curve in Curves)
+            {
+                yield return (curve.Points(), curve.IsFull);
+            }
+        }
+    }
+
+    /// <summary>Bầu dục trục song song x / y (tâm, hai bán kính, góc đầu → cuối theo radian).</summary>
+    public readonly struct FurnitureCurve
+    {
+        public FurnitureCurve(Vector2 center, double radiusX, double radiusY, double start, double end)
+        {
+            Center = center;
+            RadiusX = radiusX;
+            RadiusY = radiusY;
+            Start = start;
+            End = end;
+        }
+
+        public Vector2 Center { get; }
+
+        public double RadiusX { get; }
+
+        public double RadiusY { get; }
+
+        public double Start { get; }
+
+        public double End { get; }
+
+        public bool IsFull => End - Start >= (2 * Math.PI) - 1e-9;
+
+        /// <summary>Điểm trên nét, mỗi 15° một điểm (kín: không lặp điểm đầu).</summary>
+        public List<Vector2> Points()
+        {
+            int n = Math.Max(2, (int)Math.Ceiling(((End - Start) / (Math.PI / 12)) - 1e-9));
+            var result = new List<Vector2>();
+            for (int i = 0; i < (IsFull ? n : n + 1); i++)
+            {
+                double t = Start + ((End - Start) * i / n);
+                result.Add(Center + new Vector2(RadiusX * Math.Cos(t), RadiusY * Math.Sin(t)));
+            }
+
+            return result;
         }
     }
 
@@ -106,6 +156,34 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "depth", Order = 7)]
         public double Depth { get; set; }
 
+        /// <summary>Mã đồ (G1, BC1…) — v2. Rỗng = chưa có mã (block thư viện / bản vẽ đặt trước v2).</summary>
+        [DataMember(Name = "code", Order = 8)]
+        public string Code { get; set; } = null!;
+
+        /// <summary>Cao của món (mm); 0 = chưa biết.</summary>
+        [DataMember(Name = "height", Order = 9)]
+        public double Height { get; set; }
+
+        /// <summary>Đáy món cách sàn (mm).</summary>
+        [DataMember(Name = "elevation", Order = 10)]
+        public double Elevation { get; set; }
+
+        /// <summary>Vùng trống nên chừa phía trước (mm).</summary>
+        [DataMember(Name = "clear", Order = 11)]
+        public double Clear { get; set; }
+
+        /// <summary>Tim món cách tường bên (mm, 0 = không dùng).</summary>
+        [DataMember(Name = "middle", Order = 12)]
+        public double Middle { get; set; }
+
+        /// <summary>Bản sao độc lập, mã đối tượng mới.</summary>
+        public Furniture Copy()
+        {
+            var copy = (Furniture)MemberwiseClone();
+            copy.Id = Guid.NewGuid().ToString("D");
+            return copy;
+        }
+
         public string SizeText => FurnitureRules.Mm(Width) + "×" + FurnitureRules.Mm(Depth);
 
         [OnDeserializing]
@@ -119,6 +197,7 @@ namespace TPArch.Core.Interior
             Key ??= string.Empty;
             Name ??= string.Empty;
             Category ??= string.Empty;
+            Code ??= string.Empty;
         }
 
         private void SetDefaults()
@@ -128,36 +207,12 @@ namespace TPArch.Core.Interior
             Key = string.Empty;
             Name = string.Empty;
             Category = string.Empty;
+            Code = string.Empty;
         }
     }
 
-    public static class FurnitureRules
+    public static partial class FurnitureRules
     {
-        /// <summary>Danh mục đồ dựng sẵn.</summary>
-        public static readonly IReadOnlyList<FurnitureDefinition> Catalog = new[]
-        {
-            new FurnitureDefinition("bed2", "Giường đôi", "Phòng ngủ", 1600, 2000),
-            new FurnitureDefinition("bed1", "Giường đơn", "Phòng ngủ", 1200, 2000),
-            new FurnitureDefinition("wardrobe", "Tủ áo", "Phòng ngủ", 1800, 600),
-            new FurnitureDefinition("nightstand", "Tab đầu giường", "Phòng ngủ", 450, 400),
-            new FurnitureDefinition("sofa3", "Sofa 3 chỗ", "Phòng khách", 2100, 900),
-            new FurnitureDefinition("coffee", "Bàn trà", "Phòng khách", 1000, 600),
-            new FurnitureDefinition("tv", "Kệ TV", "Phòng khách", 1800, 400),
-            new FurnitureDefinition("dining6", "Bàn ăn 6 ghế", "Bếp + ăn", 1600, 900),
-            new FurnitureDefinition("kitchen", "Tủ bếp (chậu + bếp)", "Bếp + ăn", 2400, 600),
-            new FurnitureDefinition("fridge", "Tủ lạnh", "Bếp + ăn", 700, 700),
-            new FurnitureDefinition("desk", "Bàn làm việc + ghế", "Làm việc", 1200, 600),
-            new FurnitureDefinition("toilet", "Bồn cầu", "Vệ sinh", 400, 700),
-            new FurnitureDefinition("basin", "Lavabo", "Vệ sinh", 500, 450),
-            new FurnitureDefinition("tub", "Bồn tắm", "Vệ sinh", 1700, 750),
-            new FurnitureDefinition("shower", "Khu tắm đứng", "Vệ sinh", 900, 900),
-            new FurnitureDefinition("washer", "Máy giặt", "Vệ sinh", 600, 600),
-            new FurnitureDefinition("plant", "Cây xanh", "Trang trí", 600, 600),
-        };
-
-        public static FurnitureDefinition? Find(string? kind) =>
-            Catalog.FirstOrDefault(d => string.Equals(d.Kind, kind, StringComparison.Ordinal));
-
         /// <summary>Tên block định nghĩa cho đồ dựng sẵn theo loại + kích thước (dùng chung giữa các bản đặt cùng cỡ).</summary>
         public static string BlockName(string kind, double width, double depth) =>
             "TPA_NT_" + (kind ?? string.Empty).ToUpperInvariant() + "_" + Mm(width) + "x" + Mm(depth);
@@ -165,8 +220,8 @@ namespace TPArch.Core.Interior
         /// <summary>Hình mặt bằng của đồ dựng sẵn (toạ độ cục bộ, cạnh y = 0 áp tường).</summary>
         public static FurnitureShape Shape(string kind, double width, double depth)
         {
-            double w = Math.Max(width, 100);
-            double d = Math.Max(depth, 100);
+            double w = Math.Max(width, 1);
+            double d = Math.Max(depth, 1);
             double h = w / 2;
             var s = new FurnitureShape();
             switch (kind)
@@ -247,14 +302,14 @@ namespace TPArch.Core.Interior
                 case "kitchen":
                 {
                     s.Rect(-h, 0, h, d);
-                    double sinkX = -h + (w * 0.3);
-                    s.Rect(sinkX - 400, 100, sinkX - 20, d - 120);
-                    s.Rect(sinkX + 20, 100, sinkX + 400, d - 120);
-                    double hobX = h - (w * 0.25);
-                    s.Circle(hobX - 150, d * 0.35, 90);
-                    s.Circle(hobX + 150, d * 0.35, 90);
-                    s.Circle(hobX - 150, d * 0.7, 70);
-                    s.Circle(hobX + 150, d * 0.7, 70);
+                    double sinkX = -h + (w * 0.3), bowl = Math.Min(400, w / 6), gap = bowl * 0.05, y0 = Math.Min(100, d / 6), y1 = d - Math.Min(120, d / 5);
+                    s.Rect(sinkX - bowl, y0, sinkX - gap, y1);
+                    s.Rect(sinkX + gap, y0, sinkX + bowl, y1);
+                    double hobX = h - (w * 0.25), ring = Math.Min(150, w / 16);
+                    s.Circle(hobX - ring, d * 0.35, ring * 0.6);
+                    s.Circle(hobX + ring, d * 0.35, ring * 0.6);
+                    s.Circle(hobX - ring, d * 0.7, ring * 0.45);
+                    s.Circle(hobX + ring, d * 0.7, ring * 0.45);
                     break;
                 }
 
@@ -270,13 +325,8 @@ namespace TPArch.Core.Interior
                     break;
 
                 case "toilet":
-                {
-                    double tank = Math.Min(200, d * 0.3);
-                    s.Rect(-h, 0, h, tank);
-                    double r = Math.Min(w / 2, (d - tank) / 2) - 10;
-                    s.Circle(0, tank + ((d - tank) / 2), r);
+                    FurnitureFigures.Toilet(s, h, d, Math.Min(200, d * 0.3));
                     break;
-                }
 
                 case "basin":
                     s.Rect(-h, 0, h, d);
@@ -312,52 +362,11 @@ namespace TPArch.Core.Interior
                 }
 
                 default:
-                    s.Rect(-h, 0, h, d);
-                    s.Line(-h, 0, h, d);
+                    FurnitureFigures.Plan(s, kind, w, d);
                     break;
             }
 
             return s;
-        }
-
-        /// <summary>
-        /// Áp tường: đoạn mặt tường gần con trỏ nhất trong <paramref name="snapDistance"/> → điểm chèn = hình chiếu con trỏ lên mặt, góc sao cho
-        /// +Y cục bộ quay về phía con trỏ (vào phòng). Không có mặt tường gần → null.
-        /// </summary>
-        public static (Vector2 Point, double Rotation)? SnapToWall(IReadOnlyList<Segment2> faces, Vector2 cursor, double snapDistance)
-        {
-            Segment2? best = null;
-            double bestDistance = double.MaxValue;
-            foreach (Segment2 face in faces ?? Array.Empty<Segment2>())
-            {
-                if (face.Length < 1)
-                {
-                    continue;
-                }
-
-                double distance = face.DistanceTo(cursor);
-                if (distance <= snapDistance && distance < bestDistance)
-                {
-                    best = face;
-                    bestDistance = distance;
-                }
-            }
-
-            if (best is null)
-            {
-                return null;
-            }
-
-            Segment2 f = best.Value;
-            double t = Math.Max(0, Math.Min(1, f.ProjectParameter(cursor)));
-            Vector2 point = f.PointAt(t);
-            Vector2 normal = f.LeftNormal;
-            if ((cursor - point).Dot(normal) < 0)
-            {
-                normal = -normal;
-            }
-
-            return (point, Math.Atan2(normal.Y, normal.X) - (Math.PI / 2));
         }
 
         /// <summary>Bảng thống kê đồ: gộp theo tên + kích thước; cột Phòng = các phòng chứa đồ (theo số phòng).</summary>
@@ -447,7 +456,15 @@ namespace TPArch.Core.Interior
     {
         public const string DataType = "tpa.furniture";
 
-        public static readonly EnvelopeSerializer<Furniture> Serializer = new EnvelopeSerializer<Furniture>(DataType, 1);
+        public static readonly EnvelopeSerializer<Furniture> Serializer = new EnvelopeSerializer<Furniture>(DataType, 2).AddMigration(1, FromV1);
+
+        /// <summary>v1 → v2 (23/12): mã đồ, cao, cách sàn, vùng trống, tim tường. Đồ dựng sẵn lấy theo danh mục; block giữ trống. Tên, cỡ, hình không đổi.</summary>
+        private static string FromV1(string json)
+        {
+            Furniture item = JsonCodec.Deserialize<Furniture>(json);
+            FurnitureRules.FillFromCatalog(item);
+            return JsonCodec.Serialize(item);
+        }
 
         public static bool IsFurniture(DataEnvelope? envelope) =>
             envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);

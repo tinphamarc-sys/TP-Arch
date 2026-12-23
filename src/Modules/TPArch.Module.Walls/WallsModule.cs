@@ -59,6 +59,8 @@ namespace TPArch.Module.Walls
 
             // Mini panel tường (R2b): bảng nhỏ cạnh con trỏ khi vẽ / bấm chọn tường. Chọn xong một ô → phím trở lại bản vẽ.
             TPArch.UI.QuickPanel.QuickPanelWindow.ReturnFocus = Autodesk.AutoCAD.Internal.Utils.SetFocusToDwgView;
+            TPArch.UI.QuickPanel.DimInputBox.ShowModal = window => Autodesk.AutoCAD.ApplicationServices.Application.ShowModalWindow(
+                Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle, window, false); // ô gõ số trên dim tạm: AutoCAD không nhớ chỗ của hộp
             _panel = new WallQuickPanelHost(host.Commands);
             WallsRuntime.Panel = _panel;
             _doorPanel = new DoorQuickPanelHost(host.Commands);

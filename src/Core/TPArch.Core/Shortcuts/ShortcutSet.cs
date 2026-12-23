@@ -84,7 +84,7 @@ namespace TPArch.Core.Shortcuts
     /// <summary>Thao tác trong lệnh có phím một chạm. Space luôn = xong (như AutoCAD), Esc = hủy — không gán được.</summary>
     public static class ToolActions
     {
-        public const string Flip = "flip";         // Cửa: lật bản lề trái ↔ phải; hốc: lật mặt khoét; chỉ trần: lật phía tường (21/12)
+        public const string Flip = "flip";         // Cửa: lật bản lề trái ↔ phải; hốc: lật mặt khoét; chỉ trần: lật phía tường (21/12); đồ nội thất: lật gương (23/12)
         public const string Swing = "swing";       // Cửa mở vào ↔ ra
         public const string Cycle = "cycle";       // Tường: đổi đường vẽ (mép trái → tim → mép phải)
         public const string Distance = "distance"; // Gõ số ngay trên dim tạm: tường đang vẽ → tường bên cạnh / dài; cửa → nách
@@ -92,12 +92,14 @@ namespace TPArch.Core.Shortcuts
         public const string Params = "params";     // Cửa: thông số riêng
         public const string SheetToggle = "sheet"; // Ký hiệu trích đoạn đang chọn: đến khung bản vẽ ↔ về ký hiệu (10/11)
         public const string Edges = "edges";       // Cửa: bấm hai mép ô cửa (22/12, spec door-free-place)
-        public const string Rotate = "rotate";     // Cửa đứng riêng (chỗ trống): xoay 90° (23/12)
-        public const string Code1 = "code1";       // Cửa: đổi sang mã gần đây thứ 1…5 (ô hình trên mini panel)
+        public const string Rotate = "rotate";     // Cửa đứng riêng (chỗ trống) / đồ nội thất: xoay 90° (23/12)
+        public const string Code1 = "code1";       // Cửa / đồ nội thất: đổi sang mã, món gần đây thứ 1…5 (ô hình trên mini panel)
         public const string Code2 = "code2";
         public const string Code3 = "code3";
         public const string Code4 = "code4";
         public const string Code5 = "code5";
+        public const string Library = "library";   // Đồ nội thất: mở / gập Thư viện trên mini panel (23/12)
+        public const string Skip = "skip";         // Đồ nội thất: đặt lần lượt — bỏ qua món này (23/12)
 
         /// <summary>Thao tác "đổi mã gần đây" theo thứ tự ô 1…5.</summary>
         public static readonly IReadOnlyList<string> Codes = new[] { Code1, Code2, Code3, Code4, Code5 };
@@ -106,18 +108,20 @@ namespace TPArch.Core.Shortcuts
         public static readonly IReadOnlyList<(string Id, string Name, string Default, string Tool)> All = new[]
         {
             (Cycle, "Đổi đường vẽ", "F", "Tường"),
-            (Flip, "Lật bản lề / mặt hốc / chỉ", "F", "Cửa, Hốc, Chỉ trần"),
+            (Flip, "Lật bản lề / mặt hốc / chỉ / đồ", "F", "Cửa, Hốc, Chỉ trần, Đồ nội thất"),
             (Swing, "Mở vào / ra", "V", "Cửa"),
-            (Distance, "Gõ số trên dim tạm", "Tab", "Tường, Cửa, Hốc"),
+            (Distance, "Gõ số trên dim tạm", "Tab", "Tường, Cửa, Hốc, Đồ nội thất"),
             (Center, "Hút giữa", "G", "Cửa"),
             (Params, "Thông số riêng", "T", "Cửa"),
             (Edges, "Hai mép ô cửa", "W", "Cửa"),
-            (Rotate, "Xoay 90° (chỗ trống)", "R", "Cửa"),
-            (Code1, "Mã gần đây 1", "1", "Cửa"),
-            (Code2, "Mã gần đây 2", "2", "Cửa"),
-            (Code3, "Mã gần đây 3", "3", "Cửa"),
-            (Code4, "Mã gần đây 4", "4", "Cửa"),
-            (Code5, "Mã gần đây 5", "5", "Cửa"),
+            (Rotate, "Xoay 90°", "R", "Cửa, Đồ nội thất"),
+            (Code1, "Mã / món gần đây 1", "1", "Cửa, Đồ nội thất"),
+            (Code2, "Mã / món gần đây 2", "2", "Cửa, Đồ nội thất"),
+            (Code3, "Mã / món gần đây 3", "3", "Cửa, Đồ nội thất"),
+            (Code4, "Mã / món gần đây 4", "4", "Cửa, Đồ nội thất"),
+            (Code5, "Mã / món gần đây 5", "5", "Cửa, Đồ nội thất"),
+            (Library, "Thư viện", "T", "Đồ nội thất"),
+            (Skip, "Bỏ qua món", "N", "Đồ nội thất"),
             (SheetToggle, "Đến / về bản vẽ", "Tab", "Trích đoạn, hướng nhìn"),
         };
 
@@ -126,6 +130,7 @@ namespace TPArch.Core.Shortcuts
         {
             new[] { Cycle, Distance },
             new[] { Flip, Swing, Distance, Center, Params, Edges, Rotate, Code1, Code2, Code3, Code4, Code5 },
+            new[] { Flip, Distance, Rotate, Code1, Code2, Code3, Code4, Code5, Library, Skip },
             new[] { SheetToggle },
         };
 

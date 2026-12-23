@@ -34,8 +34,9 @@ namespace TPArch.Core.Interior
                 string stem = name.Substring(FilePrefix.Length);
                 item.Source = FurnitureSource.File;
                 item.Key = string.IsNullOrEmpty(libraryFile) ? stem + ".dwg" : libraryFile!;
-                item.Name = stem;
-                item.Category = "Thư viện cá nhân";
+                FurnitureChoice file = FurnitureLibraryRules.FromFile(item.Key);
+                item.Name = string.IsNullOrEmpty(libraryFile) ? stem : file.Name;
+                item.Category = file.Category;
                 item.Width = width;
                 item.Depth = depth;
                 return item;
@@ -50,6 +51,14 @@ namespace TPArch.Core.Interior
                 item.Category = definition?.Category ?? string.Empty;
                 item.Width = Positive(attributes, FurnitureAttributeTags.Width) ?? builtinWidth;
                 item.Depth = Positive(attributes, FurnitureAttributeTags.Depth) ?? builtinDepth;
+                FurnitureRules.FillFromCatalog(item);
+                item.Code = Text(attributes, FurnitureAttributeTags.Code) ?? item.Code;
+                item.Height = Positive(attributes, FurnitureAttributeTags.Height) ?? item.Height;
+                if (AttributeValues.TryParseNumber(Text(attributes, FurnitureAttributeTags.Elevation), out double elevation) && elevation >= 0)
+                {
+                    item.Elevation = elevation;
+                }
+
                 return item;
             }
 

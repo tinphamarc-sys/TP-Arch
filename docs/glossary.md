@@ -122,7 +122,13 @@
 | Dầm, kiểu dầm | `Beam`, `BeamType` | spec `components/beams.md` |
 | Sàn, kiểu sàn | `Slab`, `SlabType` | spec `components/slabs.md` |
 | Phòng | `Room` | Core `Interior/`, spec `interior/rooms.md` |
-| Đồ nội thất | `Furniture` | spec `interior/furniture.md` |
+| Đồ nội thất | `Furniture` | spec `interior/furniture.md`; đặt tự do `interior/furniture-free-place.md` |
+| Mẫu (đồ), Lưu vào mẫu, Về gốc | `FurnitureChoice`, `FurnitureTemplate` (`thu-vien.json`) | `interior/furniture-free-place.md` |
+| Chủ đề (loại đồ), hay dùng ★ | `FurnitureChoice.Topic`, `FurnitureLibraryState.Favorites` | như trên |
+| Đặt lần lượt | `FurnitureQueue` | như trên |
+| Vùng trống trước, Tim – tường, Cách sàn | `Furniture.Clear`, `Middle`, `Elevation` | như trên |
+| Áp cho N món … khác (nút phạm vi) | `FurnitureQuickPanelHost.OfferSpread` | như trên |
+| Bộ đồ (một món đủ mặt bằng, mặt đứng, mặt bên) — khác Cụm đồ (nhiều món lưu chung, đặt xong là rời) | chưa code | spec `interior/furniture-free-place.md` |
 
 ## Bản vẽ, chú thích
 

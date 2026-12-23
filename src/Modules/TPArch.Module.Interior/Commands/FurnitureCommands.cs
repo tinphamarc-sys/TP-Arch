@@ -7,17 +7,22 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Placement;
+using TPArch.Cad.AutoCAD.Shortcuts;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Settings;
+using TPArch.Core.Shortcuts;
 using TPArch.Module.Interior.Services;
+using TPArch.Module.Interior.ViewModels;
+using TPArch.UI.QuickPanel;
 
 [assembly: CommandClass(typeof(TPArch.Module.Interior.Commands.FurnitureCommands))]
 
 namespace TPArch.Module.Interior.Commands
 {
     /// <summary>
-    /// Đồ nội thất (R4b, spec docs/specs/interior/furniture.md): đặt đồ áp tường, sửa nhanh, bảng thống kê đồ. Mỗi lệnh một bước UNDO; bảng
+    /// Đồ nội thất (R4b, spec docs/specs/interior/furniture-free-place.md): đặt đồ tự do / áp tường, sửa nhanh, bảng thống kê đồ. Mỗi lệnh một bước UNDO; bảng
     /// thống kê phòng / đồ vẽ lại cuối lệnh.
     /// </summary>
     public sealed class FurnitureCommands
@@ -29,112 +34,317 @@ namespace TPArch.Module.Interior.Commands
             {
                 InteriorRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
                 Database db = doc.Database;
-                (string Id, string Name, double Bottom, double Top) level = InteriorRuntime.CurrentLevel();
-                List<Segment2> faces = db.Run(tr => RoomRenderer.FaceLines(tr, db, level.Id).Lines);
+                string levelId = InteriorRuntime.CurrentLevel().Id;
+                FurnitureDisk.Refresh(); // file vừa chép vào thư mục thư viện có ngay
                 List<FurnitureChoice> choices = FurnitureLibrary.Choices(db);
-                FurnitureChoice? remembered = InteriorRuntime.CurrentFurniture;
-                FurnitureChoice current = choices.FirstOrDefault(c => c.Id == remembered?.Id) ?? choices[0];
-                if (remembered != null && current.Id == remembered.Id && current.IsBuiltin)
-                {
-                    current.Width = remembered.Width;
-                    current.Depth = remembered.Depth;
-                }
-
+                FurnitureChoice current = Remembered(choices);
                 var warnings = new List<string>();
-                Furniture? template = Resolve(db, current, warnings, out ObjectId blockId);
-                if (template is null)
+                List<string> libraryRooms = FurnitureLibraryRules.Rooms(choices);
+                (FurnitureScene scene, double textHeight, List<(Room Room, string Library)> rooms) = db.Run(tr =>
+                    (FurnitureSurroundings.Read(tr, db, levelId).Scene(), FurnitureDimsHost.TextHeight(tr, db, levelId), LibraryRooms(tr, db, libraryRooms)));
+                Vector3d x = ed.CurrentUserCoordinateSystem.CoordinateSystem3d.Xaxis;
+                using (var jig = new FurniturePlaceJig(scene, textHeight, Math.Atan2(x.Y, x.X)))
                 {
-                    PrintWarnings(ed, warnings);
-                    return;
-                }
-
-                var jig = new FurnitureJig(blockId, template.Depth, faces);
-                FurnitureQuickPanelHost? panel = InteriorRuntime.FurniturePanel;
-                int placed = 0;
-                IDisposable? closer = panel?.ShowPlace(choices, current, jig.SnapToWall, patch =>
-                {
-                    if (patch.ChoiceId != null && choices.FirstOrDefault(c => c.Id == patch.ChoiceId) is FurnitureChoice chosen)
+                    bool Load(FurnitureChoice choice, bool sameItem)
                     {
-                        current = chosen;
-                    }
-
-                    if (patch.Width.HasValue && patch.Depth.HasValue && current.IsBuiltin)
-                    {
-                        current.Width = patch.Width.Value;
-                        current.Depth = patch.Depth.Value;
-                    }
-
-                    if (patch.ChoiceId != null || patch.Width.HasValue)
-                    {
-                        if (Resolve(db, current, warnings, out ObjectId newBlock) is Furniture resolved)
+                        if (!(Resolve(db, choice, warnings, out ObjectId block) is Furniture item)
+                            || !(db.Run(tr => FurnitureSurroundings.Box(tr, item, block)) is FurnitureBox box))
                         {
-                            template = resolved;
-                            jig.SetBlock(newBlock, resolved.Depth);
+                            return false;
+                        }
+
+                        current = choice;
+                        if (!choice.IsBuiltin)
+                        {
+                            (choice.Width, choice.Depth) = (item.Width, item.Depth); // cỡ thật của block hiện trên panel (không sửa được)
+                        }
+
+                        jig.SetItem(item, block, box, sameItem);
+                        InteriorRuntime.CurrentFurniture = current; // nhớ ngay (AGENTS mục 22)
+                        return true;
+                    }
+
+                    if (!Load(current, false) && !Load(choices[0].Clone(), false)) // file thư viện đã xóa → món dựng sẵn đầu tiên
+                    {
+                        PrintWarnings(ed, warnings);
+                        return;
+                    }
+
+                    FurnitureQuickPanelHost? panel = InteriorRuntime.FurniturePanel;
+                    FurnitureQueue? queue = null; // đang đặt lần lượt
+
+                    // Số của mẫu, bản riêng: đổi số lúc đặt không đụng thư viện.
+                    bool LoadId(string? id)
+                    {
+                        if (choices.FirstOrDefault(c => c.Id == id) is FurnitureChoice chosen && Load(chosen.Clone(), false))
+                        {
+                            return true;
+                        }
+
+                        PrintWarnings(ed, warnings);
+                        warnings.Clear();
+                        return false;
+                    }
+
+                    // Món tới lượt lên con trỏ; món không nạp được thì bỏ qua; hết danh sách → rê tiếp món cuối.
+                    void LoadQueued()
+                    {
+                        while (queue?.Current != null && !LoadId(queue.Current))
+                        {
+                            queue.Next();
+                        }
+
+                        if (queue != null && queue.Current is null)
+                        {
+                            queue = null;
+                            TPArch.UI.Feedback.Toasts.Success("Đã đặt hết danh sách", "furniture-queue");
+                        }
+
+                        panel?.ShowQueue(queue);
+                        panel?.RefreshPlace(choices, current);
+                    }
+
+                    void Skip()
+                    {
+                        if (queue != null)
+                        {
+                            queue.Next();
+                            LoadQueued();
                         }
                     }
 
-                    if (patch.Rotate90)
+                    void Apply(FurnitureQuickPatch patch)
                     {
-                        jig.FreeRotation += Math.PI / 2;
-                    }
-
-                    if (patch.Flip)
-                    {
-                        jig.Flipped = !jig.Flipped;
-                    }
-
-                    if (patch.SnapToWall.HasValue)
-                    {
-                        jig.SnapToWall = patch.SnapToWall.Value;
-                    }
-
-                    panel?.RefreshPlace(choices, current, jig.SnapToWall);
-                });
-                try
-                {
-                    while (true)
-                    {
-                        PromptResult result = ed.Drag(jig);
-                        if (result.Status == PromptStatus.Keyword)
+                        if (patch.Queue != null)
                         {
-                            if (string.Equals(result.StringResult, FurnitureJig.KeywordRotate, StringComparison.OrdinalIgnoreCase))
-                            {
-                                jig.FreeRotation += Math.PI / 2;
-                            }
-                            else
-                            {
-                                jig.Flipped = !jig.Flipped;
-                            }
-
-                            continue;
+                            queue = new FurnitureQueue(patch.Queue);
+                            LoadQueued();
+                            return;
                         }
 
-                        if (result.Status != PromptStatus.OK)
+                        if (patch.QueueStep.HasValue && queue != null)
                         {
-                            break;
+                            queue.JumpTo(patch.QueueStep.Value);
+                            LoadQueued();
+                            return;
                         }
 
-                        Furniture item = Copy(template!);
-                        Point3d position = jig.Reference.Position;
-                        double rotation = jig.Reference.Rotation;
-                        ObjectId block = jig.Reference.BlockTableRecord;
-                        db.Run(tr => FurnitureStore.Create(tr, db, settings, item, block, position, rotation));
+                        if (patch.QueueStop)
+                        {
+                            queue = null;
+                            panel?.ShowQueue(null);
+                            return;
+                        }
+
+                        if (patch.ChoiceId != null)
+                        {
+                            LoadId(patch.ChoiceId);
+                        }
+
+                        if (patch.HasValues)
+                        {
+                            Load(FurnitureQuickViewModel.Applied(current, patch), true);
+                        }
+
+                        if (patch.Rotate90)
+                        {
+                            jig.Rotate();
+                        }
+
+                        if (patch.Flip)
+                        {
+                            jig.Flip();
+                        }
+
+                        if (patch.Options)
+                        {
+                            jig.ReloadOptions();
+                        }
+
+                        panel?.RefreshPlace(choices, current);
+                    }
+
+                    int placed = 0;
+                    void PlaceAt(FurnitureSpot spot)
+                    {
+                        Furniture item = jig.Item.Copy();
+                        db.Run(tr => FurnitureStore.Create(
+                            tr, db, settings, item, jig.BlockId, spot.Pose.Position.ToPoint3d(), spot.Pose.Rotation, ObjectId.Null, spot.Pose.Mirrored));
+                        jig.AddPlaced(spot.Pose);
+                        InteriorRuntime.TouchFurniture(current.Id);
                         placed++;
+                        if (queue != null)
+                        {
+                            queue.Next();
+                            LoadQueued();
+                        }
                     }
-                }
-                finally
-                {
-                    closer?.Dispose();
-                    jig.Reference.Dispose();
-                    InteriorRuntime.CurrentFurniture = current;
-                }
 
-                PrintWarnings(ed, warnings);
-                if (placed > 0)
-                {
-                    ed.WriteMessage($"\nTP-Arch: đã đặt {placed} đồ. Bấm chọn đồ → bảng nhỏ để đổi đồ / kích thước / xoay / xóa.");
+                    void Flip()
+                    {
+                        jig.Flip();
+                        panel?.ShowMirrored(InteriorRuntime.FurnitureMirrored);
+                    }
+
+                    jig.CursorMoved = point => panel?.CursorRoom(rooms.FirstOrDefault(r => RoomRules.Covers(r.Room, point)).Library);
+
+                    using (var keys = new OneTouchKeys())
+                    using (panel?.ShowPlace(choices, current, Apply))
+                    {
+                        keys.Bind(ToolActions.Rotate, jig.Rotate)
+                            .Bind(ToolActions.Flip, Flip)
+                            .Bind(ToolActions.Library, () => panel?.ToggleLibrary())
+                            .Bind(ToolActions.Skip, Skip)
+                            .Bind(ToolActions.Distance, () => OneTouchKeys.SendKeyword(FurniturePlaceJig.KeyDistance));
+                        for (int i = 0; i < ToolActions.Codes.Count; i++)
+                        {
+                            int index = i;
+                            keys.Bind(ToolActions.Codes[i], () =>
+                            {
+                                if (panel?.QuickId(index) is string id)
+                                {
+                                    Apply(new FurnitureQuickPatch { ChoiceId = id });
+                                }
+                            });
+                        }
+
+                        while (true)
+                        {
+                            jig.Invalidate();
+                            PromptResult result = ed.Drag(jig);
+                            if (result.Status == PromptStatus.Keyword)
+                            {
+                                switch (result.StringResult)
+                                {
+                                    case FurniturePlaceJig.KeyRotate:
+                                        jig.Rotate();
+                                        break;
+                                    case FurniturePlaceJig.KeyFlip:
+                                        Flip();
+                                        break;
+                                    case FurniturePlaceJig.KeyDistance:
+                                        FurnitureSpot? typed = TypeOnDim(ed, jig, keys, width =>
+                                        {
+                                            bool sideways = jig.Spot?.Sideways == true; // món xoay ngang: bề dọc tường là chiều sâu của món
+                                            Apply(sideways ? new FurnitureQuickPatch { Depth = width } : new FurnitureQuickPatch { Width = width });
+                                        });
+                                        if (typed != null)
+                                        {
+                                            PlaceAt(typed);
+                                        }
+
+                                        break;
+                                }
+
+                                continue;
+                            }
+
+                            if (result.Status != PromptStatus.OK)
+                            {
+                                break;
+                            }
+
+                            if (jig.Spot != null)
+                            {
+                                PlaceAt(jig.Spot);
+                            }
+                        }
+                    }
+
+                    PrintWarnings(ed, warnings);
+                    if (placed > 0)
+                    {
+                        ed.WriteMessage($"\nTP-Arch: đã đặt {placed} đồ.");
+                    }
                 }
             });
+        }
+
+        /// <summary>
+        /// Tab / K: ô gõ số đè lên dim tạm, vòng trái → rộng → phải (như Đặt cửa). Gõ khoảng cách → trả về đúng chỗ để đặt ngay; gõ rộng → <paramref name="resize"/> rồi rê tiếp (null).
+        /// </summary>
+        private static FurnitureSpot? TypeOnDim(Editor ed, FurniturePlaceJig jig, OneTouchKeys keys, Action<double> resize)
+        {
+            List<FurnitureCell> cells = jig.Cells();
+            if (jig.Spot is null || cells.Count == 0)
+            {
+                ed.WriteMessage(jig.Spot is null ? "\nTP-Arch: rê con trỏ vào bản vẽ trước." : "\nTP-Arch: chỗ này không có số để gõ (block giữ cỡ gốc).");
+                return null;
+            }
+
+            FurnitureSpot reference = jig.Spot;
+            double? typed = null;
+            int at = 0;
+            for (int turn = 0; turn < 12; turn++)
+            {
+                double value = jig.Value(cells[at]);
+                using (TransientPreview frozen = jig.Freeze(cells[at])) // jig đã dừng: giữ hình + dim đứng yên trong lúc gõ
+                {
+                    ed.UpdateScreen();
+                    if (!(jig.DimLabel(cells[at]) is Point3d label) || !(ScreenPoints.Of(ed, label, jig.Cursor) is System.Windows.Point screen))
+                    {
+                        typed = AskDistance(ed, keys, cells[at] == FurnitureCell.Width ? "Rộng" : "Khoảng cách", value);
+                        break;
+                    }
+
+                    (double? number, bool next) = DimInputBox.Ask(screen.X, screen.Y, value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
+                    if (!next)
+                    {
+                        typed = number;
+                        break;
+                    }
+                }
+
+                at = (at + 1) % cells.Count;
+            }
+
+            if (!typed.HasValue)
+            {
+                return null;
+            }
+
+            if (cells[at] == FurnitureCell.Width)
+            {
+                if (typed.Value < FurnitureQuickPatch.MinSize)
+                {
+                    ed.WriteMessage($"\nTP-Arch: rộng tối thiểu {FurnitureQuickPatch.MinSize:0} mm.");
+                    return null;
+                }
+
+                resize(typed.Value);
+                return null;
+            }
+
+            double room = reference.Span.Upper - reference.Span.Lower, width = reference.Span.End - reference.Span.Start;
+            FurnitureSpot? spot = FurniturePlacement.AtClearance(
+                reference, jig.Box, jig.Options, cells[at] == FurnitureCell.Lower ? typed.Value : room - width - typed.Value);
+            if (spot is null)
+            {
+                ed.WriteMessage($"\nTP-Arch: không vừa — khoảng trống chỉ còn {room:0} mm.");
+            }
+
+            return spot;
+        }
+
+        /// <summary>Không tính được chỗ trên màn hình → hỏi ở dòng lệnh; thả phím một chạm để gõ được chữ số.</summary>
+        private static double? AskDistance(Editor ed, OneTouchKeys keys, string what, double current)
+        {
+            keys.Paused = true;
+            try
+            {
+                PromptDoubleResult result = ed.GetDistance(new PromptDistanceOptions($"\n{what} <{current:0.#}>: ")
+                {
+                    AllowNegative = false,
+                    AllowNone = true,
+                    DefaultValue = current,
+                    UseDefaultValue = true,
+                });
+                return result.Status == PromptStatus.OK ? result.Value : (double?)null;
+            }
+            finally
+            {
+                keys.Paused = false;
+            }
         }
 
         [CommandMethod(InteriorCommandNames.FurnitureQuickEdit, CommandFlags.UsePickSet | CommandFlags.Redraw)]
@@ -166,9 +376,11 @@ namespace TPArch.Module.Interior.Commands
                 }
 
                 int count = 0;
+                (long Handle, string Key, string Label)? edited = null; // món vừa sửa, khóa TRƯỚC khi đổi
+                FurnitureSurroundings? around = null; // đọc một lần, chỉ khi cần
                 db.Run(tr =>
                 {
-                    foreach (long handle in panel.EditingHandles)
+                    foreach (long handle in patch.Targets ?? panel.EditingHandles)
                     {
                         if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased)
                         {
@@ -182,40 +394,86 @@ namespace TPArch.Module.Interior.Commands
                         }
 
                         count++;
+                        edited = (handle, SameKey(item), item.Code.Length > 0 ? item.Code : item.Name);
                         if (patch.Delete)
                         {
                             reference.Erase();
                             continue;
                         }
 
-                        if (patch.Rotate90)
+                        if (patch.Moves)
                         {
-                            reference.Rotation += Math.PI / 2;
+                            reference.TransformBy(Matrix3d.Displacement(new Vector3d(patch.MoveX, patch.MoveY, 0)));
                         }
 
-                        if (patch.Flip)
+                        FurnitureBox? before = FurnitureSurroundings.Box(tr, item, reference.BlockTableRecord);
+                        if ((patch.Rotate90 || patch.Flip) && before is FurnitureBox box)
                         {
-                            double r = reference.Rotation;
-                            reference.Position += new Vector3d(-Math.Sin(r), Math.Cos(r), 0) * item.Depth;
-                            reference.Rotation = r + Math.PI;
+                            // Quanh tâm món: xoay 90°, hoặc lật gương trái ↔ phải như MIRROR (chỗ chiếm giữ nguyên).
+                            PlacedFurniture shape = FurnitureSurroundings.Placed(reference, box);
+                            Point3d center = shape.Center.ToPoint3d();
+                            reference.TransformBy(patch.Rotate90
+                                ? Matrix3d.Rotation(Math.PI / 2, Vector3d.ZAxis, center)
+                                : Matrix3d.Mirroring(new Plane(center, new Vector3d(shape.Axis.X, shape.Axis.Y, 0))));
                         }
 
-                        if (replacement != null && !replacementBlock.IsNull)
+                        bool replaced = replacement != null && !replacementBlock.IsNull;
+                        bool resizes = patch.HasSize && (replaced ? replacement! : item).Source == FurnitureSource.Builtin;
+                        if (replaced || resizes)
                         {
-                            item = Copy(replacement);
-                            reference.BlockTableRecord = replacementBlock;
-                        }
-                        else if (patch.Width.HasValue && patch.Depth.HasValue && item.Source == FurnitureSource.Builtin)
-                        {
-                            item.Width = patch.Width.Value;
-                            item.Depth = patch.Depth.Value;
-                            reference.BlockTableRecord = FurnitureLibrary.EnsureBlock(tr, db, item, null);
+                            // Cạnh đang chạm tường / đồ thì giữ chạm, món nở ra phía kia (spec "Đổi cỡ").
+                            around ??= FurnitureSurroundings.Read(tr, db, InteriorRuntime.CurrentLevel().Id);
+                            List<bool> touching = before is FurnitureBox old
+                                ? Touching(around.Scene(handle), FurnitureSurroundings.Placed(reference, old).Corners)
+                                : new List<bool>();
+                            if (replaced)
+                            {
+                                string itemId = item.Id;
+                                item = replacement!.Copy();
+                                item.Id = itemId;
+                                reference.BlockTableRecord = replacementBlock;
+                            }
+
+                            if (resizes)
+                            {
+                                item.Width = patch.Width ?? item.Width;
+                                item.Depth = patch.Depth ?? item.Depth;
+                                reference.BlockTableRecord = FurnitureLibrary.EnsureBlock(tr, db, item, null);
+                            }
+
+                            if (before is FurnitureBox was && FurnitureSurroundings.Box(tr, item, reference.BlockTableRecord) is FurnitureBox now)
+                            {
+                                Vector2 shift = FurnitureDims.ResizeShift(was, now, touching[3], touching[1], touching[0], touching[2]);
+                                Matrix3d m = reference.BlockTransform;
+                                reference.TransformBy(Matrix3d.Displacement(new Point3d(shift.X, shift.Y, 0).TransformBy(m) - Point3d.Origin.TransformBy(m)));
+                            }
                         }
 
+                        item.Height = patch.Height ?? item.Height;
+                        item.Elevation = patch.Elevation ?? item.Elevation;
+                        item.Clear = patch.Clear ?? item.Clear;
+                        item.Middle = patch.Middle ?? item.Middle;
                         FurnitureStore.Save(tr, reference, item);
                         reference.RecordGraphicsModified(true);
                     }
                 });
+
+                if (patch.Targets != null)
+                {
+                    TPArch.UI.Feedback.Toasts.Success($"Đã đổi {count} món", "furniture-spread");
+                }
+                else if (count == 1 && edited is (long one, string key, string label) && !patch.Delete && (patch.HasValues || replacement != null))
+                {
+                    // Chỉ đổi món đang chọn; món cùng mã khác → mời bấm nút (không tự lan).
+                    var own = new FurnitureQuickPatch { ChoiceId = replacement != null ? patch.ChoiceId : null }.Then(patch);
+                    panel.OfferSpread(one, key, label, own, same =>
+                        db.Run(tr => FurnitureStore.All(tr, db).Where(f => SameKey(f.Furniture) == same).Select(f => f.Handle).ToList()));
+                }
+
+                if (patch.ChoiceId != null && count > 0 && !patch.Delete)
+                {
+                    InteriorRuntime.TouchFurniture(patch.ChoiceId);
+                }
 
                 PrintWarnings(ed, warnings);
                 if (patch.Delete)
@@ -251,16 +509,7 @@ namespace TPArch.Module.Interior.Commands
         /// </summary>
         private static Furniture? Resolve(Database db, FurnitureChoice choice, List<string> warnings, out ObjectId blockId)
         {
-            var item = new Furniture
-            {
-                Id = Guid.NewGuid().ToString("D"),
-                Source = choice.Source,
-                Key = choice.Key,
-                Name = choice.Name,
-                Category = choice.Category,
-                Width = choice.Width,
-                Depth = choice.Depth,
-            };
+            Furniture item = choice.ToItem();
             string? blockName = choice.Source == FurnitureSource.File ? FurnitureLibrary.ImportFile(db, choice.Key, warnings)
                 : choice.Source == FurnitureSource.Drawing ? choice.Key : null;
             if (choice.Source == FurnitureSource.File && blockName is null)
@@ -290,16 +539,48 @@ namespace TPArch.Module.Interior.Commands
             return item;
         }
 
-        private static Furniture Copy(Furniture source) => new Furniture
+        /// <summary>Bốn cạnh (lưng · phải · trước · trái theo toạ độ khối) đang chạm tường / đồ khác.</summary>
+        private static List<bool> Touching(FurnitureScene scene, IReadOnlyList<Vector2> corners) =>
+            Enumerable.Range(0, 4).Select(side => FurnitureDims.Clearance(scene, corners, side) is double gap && gap <= FurnitureDims.Touching).ToList();
+
+        /// <summary>Món "cùng loạt": cùng mã; chưa có mã → cùng nguồn + khóa.</summary>
+        private static string SameKey(Furniture item) => item.Code.Length > 0 ? item.Code : item.Source + ":" + item.Key;
+
+        /// <summary>Món đặt lần trước với số đo lần trước (nhớ trên máy); số chưa từng nhớ → theo mẫu.</summary>
+        private static FurnitureChoice Remembered(List<FurnitureChoice> choices)
         {
-            Id = Guid.NewGuid().ToString("D"),
-            Source = source.Source,
-            Key = source.Key,
-            Name = source.Name,
-            Category = source.Category,
-            Width = source.Width,
-            Depth = source.Depth,
-        };
+            FurnitureChoice? last = InteriorRuntime.CurrentFurniture;
+            FurnitureChoice current = (choices.FirstOrDefault(c => c.Id == last?.Id) ?? choices[0]).Clone();
+            if (last != null && current.Id == last.Id)
+            {
+                if (current.IsBuiltin && last.Width > 0 && last.Depth > 0)
+                {
+                    (current.Width, current.Depth) = (last.Width, last.Depth);
+                }
+
+                current.Height = last.Height >= 0 ? last.Height : current.Height;
+                current.Elevation = last.Elevation >= 0 ? last.Elevation : current.Elevation;
+                current.Clear = last.Clear >= 0 ? last.Clear : current.Clear;
+                current.Middle = last.Middle >= 0 ? last.Middle : current.Middle;
+            }
+
+            return current;
+        }
+
+        /// <summary>Phòng trong bản vẽ nhận ra được là phòng nào của thư viện (WC1 → Vệ sinh…). Đọc một lần cho cả lệnh.</summary>
+        private static List<(Room Room, string Library)> LibraryRooms(Transaction tr, Database db, List<string> rooms)
+        {
+            var result = new List<(Room Room, string Library)>();
+            foreach (RoomItem item in RoomReader.All(tr, db))
+            {
+                if (FurnitureLibraryRules.RoomOf(item.Room.Name, rooms) is string library)
+                {
+                    result.Add((item.Room, library));
+                }
+            }
+
+            return result;
+        }
 
         private static void PrintWarnings(Editor ed, IEnumerable<string> warnings)
         {

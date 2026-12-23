@@ -7,6 +7,9 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Walls;
+using TPArch.UI.QuickPanel;
+using TPArch.Cad.AutoCAD.Placement;
 using TPArch.Core.Geometry;
 using TPArch.Core.Settings;
 using TPArch.Core.Shortcuts;
@@ -991,7 +994,7 @@ namespace TPArch.Module.Walls.Commands
                 using (TransientPreview frozen = jig.Freeze(cell))
                 {
                     ed.UpdateScreen();
-                    if (!(jig.DimLabel(cell) is Point3d label) || !(ScreenOf(ed, label, jig.Cursor) is System.Windows.Point screen))
+                    if (!(jig.DimLabel(cell) is Point3d label) || !(ScreenPoints.Of(ed, label, jig.Cursor) is System.Windows.Point screen))
                     {
                         cell = near;
                         if (keys != null)
@@ -1071,31 +1074,6 @@ namespace TPArch.Module.Walls.Commands
             };
             PromptDoubleResult distance = ed.GetDistance(options);
             return distance.Status == PromptStatus.OK ? distance.Value : (double?)null;
-        }
-
-        /// <summary>
-        /// Điểm màn hình (pixel) của một điểm WCS — cùng cách với ô số khi sửa tường / cửa (khung nhìn chuột vừa rê + ClientToScreen). Không được thì
-        /// lấy con trỏ làm mốc (lệch nếu OSNAP vừa hút điểm). Null nếu không tính được.
-        /// </summary>
-        private static System.Windows.Point? ScreenOf(Editor ed, Point3d wcs, Vector2 cursorWcs)
-        {
-            if (TempDimInput.ScreenOf(ed.Document, wcs) is System.Windows.Point exact)
-            {
-                return exact;
-            }
-
-            try
-            {
-                (int x, int y) = TPArch.UI.QuickPanel.QuickPanelWindow.CursorPosition();
-                int viewport = Convert.ToInt32(AcApp.GetSystemVariable("CVPORT"), System.Globalization.CultureInfo.InvariantCulture);
-                System.Windows.Point target = ed.PointToScreen(wcs, viewport);
-                System.Windows.Point mouse = ed.PointToScreen(cursorWcs.ToPoint3d(), viewport);
-                return new System.Windows.Point(x + (target.X - mouse.X), y + (target.Y - mouse.Y));
-            }
-            catch (System.Exception)
-            {
-                return null;
-            }
         }
 
         /// <summary>Sửa một cửa bằng jig. True nếu đã ghi thay đổi vào bản vẽ.</summary>

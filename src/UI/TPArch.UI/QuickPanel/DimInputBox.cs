@@ -5,16 +5,16 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using TPArch.UI.QuickPanel;
 using TPArch.UI.Themes;
 
-namespace TPArch.Module.Walls.Services
+namespace TPArch.UI.QuickPanel
 {
     /// <summary>
     /// Ô gõ số đặt ĐÈ lên số của dim tạm trên bản vẽ (R2f, như Revit): Enter = áp, Tab = sang dim kế, Esc / bấm ra ngoài = thôi.
     /// Cửa sổ WPF không viền, chủ = cửa sổ AutoCAD; chỉ một ô mở cùng lúc.
+    /// Dùng chung mọi module (tường, cửa, hốc, đồ nội thất — chuyển từ module Tường 23/12); mở hộp chờ qua <see cref="ShowModal"/> (lớp AutoCAD gán lúc nạp module).
     /// </summary>
-    internal static class DimInputBox
+    public static class DimInputBox
     {
         private static Window? _window;
         private static TextBox? _box;
@@ -22,6 +22,9 @@ namespace TPArch.Module.Walls.Services
         private static Action? _next;
         private static Action? _closed;
         private static bool _closing;
+
+        /// <summary>Mở cửa sổ và chờ tới khi đóng (AutoCAD: <c>Application.ShowModalWindow</c>, không để AutoCAD nhớ chỗ của hộp). Null → <c>ShowDialog</c>.</summary>
+        public static Action<Window>? ShowModal { get; set; }
 
         public static bool IsOpen => _window != null;
 
@@ -219,8 +222,15 @@ namespace TPArch.Module.Walls.Services
 
             // persistSizeAndPosition = false: KHÔNG để AutoCAD nhớ / khôi phục chỗ của hộp này (mọi "Window" chung một khóa nhớ → lần sau ô bị
             // đặt về chỗ cũ / góc màn hình, đè lên vị trí dim vừa tính).
-            Autodesk.AutoCAD.ApplicationServices.Application.ShowModalWindow(
-                Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle, window, false);
+            if (ShowModal is null)
+            {
+                window.ShowDialog();
+            }
+            else
+            {
+                ShowModal(window);
+            }
+
             QuickPanelWindow.FocusDrawing();
             return (result, next);
         }

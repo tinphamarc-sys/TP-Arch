@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Interior;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Module.Interior.Services;
@@ -32,6 +34,9 @@ namespace TPArch.Module.Interior
         /// <summary>Mini panel len chân tường (spec interior/skirting.md) — cùng lớp với panel chỉ trần, chỗ = sàn.</summary>
         public static MoldingPanelHost? SkirtingPanel { get; set; }
 
+        /// <summary>Số đo ảo của món đồ đang chọn (Tab gõ số).</summary>
+        public static FurnitureDimsHost? FurnitureDims { get; set; }
+
         /// <summary>Thay đổi chờ lệnh TPA_FURNITURE_QUICKEDIT.</summary>
         public static FurnitureQuickPatch? PendingFurniturePatch { get; set; }
 
@@ -49,8 +54,69 @@ namespace TPArch.Module.Interior
                     ToolState.SetString("interior.furniture.id", value.Id);
                     ToolState.SetNumber("interior.furniture.width", value.Width);
                     ToolState.SetNumber("interior.furniture.depth", value.Depth);
+                    ToolState.SetNumber("interior.furniture.height", value.Height);
+                    ToolState.SetNumber("interior.furniture.elevation", value.Elevation);
+                    ToolState.SetNumber("interior.furniture.clear", value.Clear);
+                    ToolState.SetNumber("interior.furniture.middle", value.Middle);
                 }
             }
+        }
+
+        /// <summary>Đồ dùng gần đây (khóa lựa chọn, mới nhất trước) — 5 ô hình trên mini panel, phím 1–5.</summary>
+        public static List<string> RecentFurniture => RecentList.Parse(ToolState.GetString("interior.furniture.recent"));
+
+        public static void TouchFurniture(string id) => ToolState.SetString("interior.furniture.recent", RecentList.Format(RecentList.Touch(RecentFurniture, id)));
+
+        /// <summary>Phòng đang mở trong thư viện đồ.</summary>
+        public static string FurnitureRoom
+        {
+            get => ToolState.GetString("interior.furniture.room", FurnitureRooms.Bedroom);
+            set => ToolState.SetString("interior.furniture.room", value);
+        }
+
+        /// <summary>Chủ đề đang chọn của từng phòng (rỗng = tất cả).</summary>
+        public static string FurnitureTopic(string room) => ToolState.GetString("interior.furniture.topic." + room);
+
+        public static void SetFurnitureTopic(string room, string topic) => ToolState.SetString("interior.furniture.topic." + room, topic);
+
+        /// <summary>Các món đã tích để Đặt lần lượt, nhớ theo phòng (thứ tự tích).</summary>
+        public static List<string> FurnitureTicks(string room) => RecentList.Parse(ToolState.GetString("interior.furniture.tick." + room));
+
+        public static void SetFurnitureTicks(string room, IEnumerable<string> ids) => ToolState.SetString("interior.furniture.tick." + room, RecentList.Format(ids));
+
+        /// <summary>Ghim: giữ khối Thư viện mở sau khi bấm món.</summary>
+        public static bool FurnitureLibraryPinned
+        {
+            get => ToolState.GetFlag("interior.furniture.pin", false);
+            set => ToolState.SetFlag("interior.furniture.pin", value);
+        }
+
+        /// <summary>Đặt đồ: áp tường (tắt = Tự do).</summary>
+        public static bool FurnitureSnap
+        {
+            get => ToolState.GetFlag("interior.furniture.snap", true);
+            set => ToolState.SetFlag("interior.furniture.snap", value);
+        }
+
+        /// <summary>Đặt đồ: bước làm tròn khoảng cách (mm, 0 = tắt). Chưa chọn riêng → theo bước của tường / cửa.</summary>
+        public static double FurnitureStep
+        {
+            get => ToolState.GetNumber("interior.furniture.step", ToolState.GetNumber("walls.snapStep", 10));
+            set => ToolState.SetNumber("interior.furniture.step", value < 0 ? 0 : value);
+        }
+
+        /// <summary>Đặt đồ ở chỗ trống: số lần xoay 90° (phím R).</summary>
+        public static int FurnitureTurn
+        {
+            get => (int)ToolState.GetNumber("interior.furniture.turn", 0);
+            set => ToolState.SetNumber("interior.furniture.turn", ((value % 4) + 4) % 4);
+        }
+
+        /// <summary>Đặt đồ: đang lật gương trái ↔ phải (phím F).</summary>
+        public static bool FurnitureMirrored
+        {
+            get => ToolState.GetFlag("interior.furniture.mirror", false);
+            set => ToolState.SetFlag("interior.furniture.mirror", value);
         }
 
         private static FurnitureChoice? LoadFurniture()
@@ -63,7 +129,13 @@ namespace TPArch.Module.Interior
             }
 
             return new FurnitureChoice(id.Substring(0, colon), id.Substring(colon + 1), string.Empty, string.Empty,
-                ToolState.GetNumber("interior.furniture.width", 0), ToolState.GetNumber("interior.furniture.depth", 0));
+                ToolState.GetNumber("interior.furniture.width", 0), ToolState.GetNumber("interior.furniture.depth", 0))
+            {
+                Height = ToolState.GetNumber("interior.furniture.height", -1), // -1 = nhớ từ bản cũ, chưa có → theo mẫu
+                Elevation = ToolState.GetNumber("interior.furniture.elevation", -1),
+                Clear = ToolState.GetNumber("interior.furniture.clear", -1),
+                Middle = ToolState.GetNumber("interior.furniture.middle", -1),
+            };
         }
 
         /// <summary>Tên / hoàn thiện dùng cho phòng mới (bảng nhỏ khi đặt phòng).</summary>

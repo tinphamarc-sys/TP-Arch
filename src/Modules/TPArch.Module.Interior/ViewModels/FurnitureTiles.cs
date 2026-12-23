@@ -1,0 +1,104 @@
+using System;
+using System.Globalization;
+using TPArch.Core.Interior;
+
+namespace TPArch.Module.Interior.ViewModels
+{
+    /// <summary>Một ô đồ trên mini panel (5 ô mẫu / lưới Thư viện): hình thu nhỏ, mã, phím 1–5, ★ hay dùng, số thứ tự đặt lần lượt.</summary>
+    public sealed class FurnitureTile
+    {
+        public FurnitureTile(FurnitureChoice choice, string key, bool selected, bool favorite, bool canTick, int order)
+        {
+            Choice = choice ?? throw new ArgumentNullException(nameof(choice));
+            Key = key ?? string.Empty;
+            IsSelected = selected;
+            IsFavorite = favorite;
+            CanTick = canTick;
+            Order = order > 0 ? order.ToString(CultureInfo.InvariantCulture) : string.Empty;
+        }
+
+        public FurnitureChoice Choice { get; }
+
+        public string Label => Choice.Label;
+
+        /// <summary>Mã hình dựng sẵn; block → rỗng (ô vẽ khung chung).</summary>
+        public string Kind => Choice.IsBuiltin ? Choice.Key : string.Empty;
+
+        public double ItemWidth => Choice.Width;
+
+        public double ItemDepth => Choice.Depth;
+
+        /// <summary>Phím chọn nhanh khi đang đặt; rỗng = không có.</summary>
+        public string Key { get; }
+
+        public bool IsSelected { get; }
+
+        public bool IsFavorite { get; }
+
+        /// <summary>Có ô tích "đặt lần lượt" (lưới Thư viện lúc đặt).</summary>
+        public bool CanTick { get; }
+
+        public bool IsTicked => Order.Length > 0;
+
+        /// <summary>Thứ tự trong danh sách đặt lần lượt.</summary>
+        public string Order { get; }
+
+        public string Tip => (Choice.Code.Length > 0 ? Choice.Code + " · " : string.Empty) + Choice.Name + (Choice.Width > 0 ? " · " + Choice.SizeText : string.Empty)
+            + (Key.Length > 0 ? " · phím " + Key : string.Empty);
+
+        public string StarTip => IsFavorite ? "Bỏ hay dùng" : "Hay dùng";
+    }
+
+    /// <summary>Một chip chủ đề (loại đồ) của phòng.</summary>
+    public sealed class FurnitureTopicChip
+    {
+        public FurnitureTopicChip(string topic, bool selected)
+        {
+            Topic = topic ?? string.Empty;
+            IsSelected = selected;
+        }
+
+        /// <summary>Rỗng = tất cả.</summary>
+        public string Topic { get; }
+
+        public string Label => Topic.Length == 0 ? "Tất cả" : Topic;
+
+        public bool IsSelected { get; }
+    }
+
+    /// <summary>Một phòng trong ô chọn phòng, kèm số món.</summary>
+    public sealed class FurnitureRoomOption
+    {
+        public FurnitureRoomOption(string name, int count)
+        {
+            Name = name ?? string.Empty;
+            Count = count.ToString(CultureInfo.InvariantCulture);
+        }
+
+        public string Name { get; }
+
+        public string Count { get; }
+
+        public override string ToString() => Name;
+    }
+
+    /// <summary>Một món trong dải "đặt lần lượt".</summary>
+    public sealed class FurnitureStepChip
+    {
+        public FurnitureStepChip(int index, string label, bool current, bool done)
+        {
+            Index = index;
+            Label = label ?? string.Empty;
+            IsCurrent = current;
+            IsDone = done;
+        }
+
+        public int Index { get; }
+
+        public string Label { get; }
+
+        public bool IsCurrent { get; }
+
+        public bool IsDone { get; }
+    }
+}

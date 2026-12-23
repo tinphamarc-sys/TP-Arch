@@ -18,15 +18,32 @@ Spec `docs/specs/interior/rooms.md` (R4a), `furniture.md` (R4b). Order = 14.
 - `RoomHighlight`: biên phòng đang chọn = transient (xanh, nét 0,5).
 - `RoomQuickPanelHost` (đặt: tên + hoàn thiện mặc định `InteriorRuntime.Defaults`; sửa: TPA_ROOM_QUICKEDIT), `RoomQuickPatch`.
 - `RoomWatchers`: chọn tag (chỉ phòng, không lẫn đối tượng TP-Arch khác) → panel; sau TPA_WALL_* có phòng → gửi TPA_ROOM_UPDATE (không echo).
-- Core `Interior/Furniture.cs` (test `FurnitureTests.cs`): danh mục + `Shape` (hình tham số, cạnh y = 0 áp tường), `SnapToWall`, `Rows` / `Table`.
-  `Services/FurnitureLibrary` (Choices, ImportFile ngoài transaction, EnsureBlock `TPA_NT_*`, Size), `FurnitureStore`, `FurnitureJig`
-  (EntityJig), `FurnitureQuickPanelHost` + Patch, `FurnitureScheduleRenderer`. Watcher chọn (RoomWatchers) xử lý cả phòng và đồ.
+- Core `Interior/Furniture.cs` (test `FurnitureTests.cs`): danh mục + `Shape` (hình tham số, cạnh y = 0 áp tường), `Rows` / `Table`.
+  `Services/FurnitureLibrary` (Choices, ImportFile ngoài transaction, EnsureBlock `TPA_NT_*`, Size), `FurnitureStore`,
+  `FurnitureQuickPanelHost` + Patch, `FurnitureScheduleRenderer`. Watcher chọn (RoomWatchers) xử lý cả phòng và đồ.
 - `RoomScheduleRenderer`; `Commands/RoomCommands` (+ `RunShared` cho `FurnitureCommands`) — `Run(..., updateSchedules)` vẽ lại bảng phòng cuối lệnh.
 - Chỉ trần (spec `interior/ceiling-molding.md`, 21/12): Core `Interior/CeilingMoldings.cs` (`CeilingMolding`, `MoldingRules` — gân, mép từ đường tường + ngược lại, đầu vát,
   khung mặt cắt từ 3 đỉnh, `RoomCeilingElevation`; `MoldingLibraryRules`) + `MoldingLibraryStore` (JSON trong TP Arch › Thư viện › Chỉ trần). Cad `Interior/MoldingEntities` (dấu
   `TPA_CT` trên polyline mép, `TPA_CT_NET` trên nét gân). Module: `MoldingWriter` (ghi / Reshape / Resync), `MoldingJig` (hình tạm nét đứt cam + `CurvePoints`), `MoldingPanelHost`
   (vẽ / sửa / lưu biên dạng; thư viện đọc ghi ngay, việc cần bấm bản vẽ thì gửi lệnh), `Commands/MoldingCommands` (vẽ, `_EDIT`, `_BIND`, `_PICK`, `_INSERT`, `_SYNC_AUTO` qua EditSync;
   nét gân chép theo bản COPY bị xóa — `StrayPart`). `RoomWatchers` chọn polyline mép HOẶC nét gân → panel chỉ.
+
+## Đặt đồ tự do — phần 1 (23/12, spec `interior/furniture-free-place.md`)
+
+- Core `FurniturePlacement.cs` (`FurnitureFace(s)` mặt hoàn thiện, `FurnitureBox` khung theo toạ độ khối, `FurniturePose` lật = tỷ lệ X −1, `FurnitureScene`, `Solve` / `AtClearance` — hút trong khoảng trống dùng
+  CHUNG `OpeningPlacementSolver.SnapInGap` với cửa) và `FurnitureDims.cs` (`Around` số đo 4 phía, `Clearance`, `ResizeShift`). Góc theo thứ tự 0 lưng-trái · 1 lưng-phải · 2 trước-phải · 3 trước-trái; cạnh i = góc i → i+1.
+- `FurnitureSurroundings` (file `FurnitureSceneReader.cs`): đọc tường / cột / xref / đồ / nét CAD một lượt; `Scene(except)`. `FurniturePlaceJig` (DrawJig, vẽ qua `IJigSketch` + `JigDims` của lớp Cad `Placement`),
+  `FurnitureCommands.TypeOnDim` (Tab), phím qua `OneTouchKeys`. Lựa chọn nhớ: `InteriorRuntime.Furniture*` (ToolState `interior.furniture.*`).
+- `FurnitureDimsHost`: số đo ảo của món đang chọn — chỉ ghi nhớ trong sự kiện, tính ở Idle, cảnh giữ tới lệnh kế (`CommandDone`); hiện qua `ITempDimEditor` (module Tường), gõ số → `FurnitureQuickPatch.MoveX / MoveY`.
+- Sửa món (`QuickEdit`): dời / xoay / lật bằng `TransformBy` (thuộc tính đi theo); đổi cỡ / đổi món giữ cạnh đang chạm. Lật bằng `Matrix3d.Mirroring` trong mặt bằng: Normal vẫn +Z, tỷ lệ X đổi dấu (kiểm bằng accoreconsole 2021).
+
+## Đặt đồ — phần 2a đợt 1 (23/12)
+
+- Core: `FurnitureCatalog.cs` (món dựng sẵn — thêm món = một dòng + hình ở `FurnitureFigures`), `FurnitureFigures.Of(kind, view, w, d, h)` ba mặt, `FurnitureLibraryRules.cs` (lựa chọn, ★, mẫu, tìm, danh sách lần lượt).
+- `FurnitureDisk` = phần trên đĩa (nhớ 30 giây, `Refresh()` khi vào lệnh); `FurnitureLibrary` = phần gọi AutoCAD. Danh sách `choices` là MẪU: muốn đổi số lúc đặt phải `Clone()` (đừng sửa thẳng phần tử).
+- Panel: `FurnitureQuickViewModel` (không gọi AutoCAD) → `FurnitureQuickPatch` (mọi số để trống = không đổi) → lệnh. Ô số có `Tag` W / D / H / E / C / M, xử lý chung ở code-behind; đang gõ dở thì `Load` không đè ô đó.
+- Sửa chỉ đổi món đang chọn; sau lệnh gọi `panel.OfferSpread` → nút phạm vi → patch có `Targets`. Không thêm đồng bộ ngầm.
+- Độ cao: `FurnitureSurroundings.Placed(reference, box, item)` kèm đáy / đỉnh; cao = 0 nghĩa là chưa biết → coi như chiếm mọi độ cao.
 
 ## Quy tắc
 

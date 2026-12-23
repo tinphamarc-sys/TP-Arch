@@ -1,5 +1,7 @@
 # Đồ nội thất (R4b)
 
+> Kế hoạch nâng cấp (đặt tự do, mã đồ, thư viện 3 mặt — chốt 23/12, chưa code): `furniture-free-place.md`.
+
 Module `TPArch.Module.Interior`, tab **Nội thất** (mục Đồ nội thất). Core `TPArch.Core.Interior/Furniture.cs`.
 
 ## Nguồn đồ

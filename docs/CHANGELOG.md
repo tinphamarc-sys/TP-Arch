@@ -5,6 +5,11 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Thư viện đồ theo phòng**: 40 món có mã, trong đó trọn bộ vệ sinh (bồn cầu, lavabo, tắm, gương, phụ kiện). Chọn phòng → chủ đề → bấm hình; ★ đánh dấu hay dùng; tìm mọi phòng; tích nhiều món rồi **Đặt lần lượt** (N bỏ qua, T mở thư viện).
+- **▸ Nâng cao** của đồ: thấy cùng lúc mặt đứng, mặt bên, mặt bằng kèm số đo, gõ số là hình đổi ngay. Thêm Cao, Cách sàn, Trống trước, Tim đến tường: gương đặt được trên lavabo, bồn cầu tự hút tim cách tường 400.
+- Sửa một món đồ chỉ đổi món đó; muốn đổi cả loạt thì bấm nút "Áp cho N món … khác". **Lưu ý:** cập nhật mọi máy cùng lúc, bản cũ không đọc được đồ đặt bằng bản này.
+- **Đặt đồ** (nội thất) tự do như Đặt cửa: gần tường tự áp mặt hoàn thiện, sát góc / sát đồ bên cạnh, giữa tường, thẳng tâm đồ đối diện; áp được cả tường chỉ là nét CAD / xref; chỗ trống đặt tự do. **R** xoay, **F** lật gương, **Tab** gõ số trên dim, **1–5** món gần đây (thay phím X, L).
+- Bấm chọn một món đồ: hiện số đo tới tường / đồ xung quanh, **Tab** hoặc bấm số để dời đúng khoảng; đổi cỡ thì cạnh đang sát tường giữ nguyên chỗ; Lật = lật gương, không xoay 180° nữa.
 - **Đặt cửa ở chỗ trống**: chưa có tường vẫn đặt được — cửa đi theo con trỏ, **R** xoay 90°; vẽ tường đi qua sau (hoặc dời cửa lên tường) là cửa tự gắn vào tường, giữ nguyên bản lề và phía mở.
 - **Đặt cửa lên tường chỉ là nét CAD**: rê giữa hai nét song song (LINE / PLINE, cả xref) là cửa dính vào như tường thật; bấm đặt → tool cắt hở hai nét + vẽ má cửa. Xóa / dời cửa → nét tự liền lại. Nét trong xref chỉ đặt block cửa đè.
 - **Đặt cửa** dễ hơn: bản lề tự sát nách gần (F lật), mép cửa tự hút cách nách 100 (đổi trong ▸) và thẳng tâm cửa trên tường song song (nét dóng xanh); Tab vòng 3 ô nách · rộng · nách (gõ rộng = đổi rộng cửa đang rê); **W** bấm hai mép ô cửa là đặt luôn.

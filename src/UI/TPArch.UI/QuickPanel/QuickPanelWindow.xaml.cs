@@ -94,6 +94,9 @@ namespace TPArch.UI.QuickPanel
         /// <summary>Người dùng bấm × hoặc Esc trong bảng.</summary>
         public event EventHandler? CloseRequested;
 
+        /// <summary>Hỏi nội dung bảng trước khi Esc đóng bảng: true = nội dung đã tự xử lý (đang gõ dở một ô số → trả số cũ).</summary>
+        public Func<bool>? EscapePressed { get; set; }
+
         /// <summary>
         /// Một bảng nhỏ vừa hiện (sender = bảng đó). Mọi lúc chỉ MỘT bảng nhỏ: bảng của module khác (tường, cửa, cột…) nghe sự kiện
         /// này và tự ẩn.
@@ -366,6 +369,12 @@ namespace TPArch.UI.QuickPanel
                 {
                     EndSubtitleEdit(commit: false); // Esc khi đang gõ tên = thôi gõ, bảng vẫn mở
                     FocusDrawing();
+                    return;
+                }
+
+                if (EscapePressed?.Invoke() == true)
+                {
+                    FocusDrawing(); // Esc khi đang gõ số = thôi gõ, bảng vẫn mở
                     return;
                 }
 

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Core.Geometry;
+using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Walls;
 
 namespace TPArch.Module.Walls.Services

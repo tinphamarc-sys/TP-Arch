@@ -107,8 +107,6 @@ namespace TPArch.Core.Walls
             }
 
             options ??= new OpeningSnapOptions();
-            double snapStep = options.Step;
-            double centerMagnet = options.CenterMagnet;
             var spot = new OpeningSpot();
             double station = frame.Project(cursor, out double side);
             spot.CursorOnLeft = side >= 0;
@@ -143,6 +141,27 @@ namespace TPArch.Core.Walls
                 return spot;
             }
 
+            center = SnapInGap(spot, center, width, options);
+            SetSpan(spot, center, width);
+            spot.Valid = true;
+            return spot;
+        }
+
+        /// <summary>
+        /// Hút tâm vật rộng <paramref name="width"/> trong khoảng trống [<see cref="OpeningSpot.Lower"/>, <see cref="OpeningSpot.Upper"/>] của <paramref name="spot"/>: giữa (EQ) → thẳng
+        /// tâm vật khác → cách nách → bước; ghi cờ vào <paramref name="spot"/>. Dùng chung cho cửa và đồ nội thất (spec furniture-free-place). Khoảng trống phải đủ chỗ.
+        /// </summary>
+        public static double SnapInGap(OpeningSpot spot, double center, double width, OpeningSnapOptions options)
+        {
+            if (spot is null)
+            {
+                throw new ArgumentNullException(nameof(spot));
+            }
+
+            options ??= new OpeningSnapOptions();
+            double lower = spot.Lower, upper = spot.Upper;
+            double snapStep = options.Step;
+            double centerMagnet = options.CenterMagnet;
             double middle = (lower + upper) / 2;
             double toNearLower = center - (width / 2) - lower;
             double toNearUpper = upper - (center + (width / 2));
@@ -181,10 +200,7 @@ namespace TPArch.Core.Walls
                 }
             }
 
-            center = Math.Min(Math.Max(center, lower + (width / 2)), upper - (width / 2));
-            SetSpan(spot, center, width);
-            spot.Valid = true;
-            return spot;
+            return Math.Min(Math.Max(center, lower + (width / 2)), upper - (width / 2));
         }
 
         /// <summary>

@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.GraphicsInterface;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Placement;
 using TPArch.Core.Geometry;
 using TPArch.Core.Walls;
 
@@ -49,7 +49,7 @@ namespace TPArch.Module.Walls.Services
         private readonly double _pickTolerance;
         private Point3d _cursor = new Point3d(double.NaN, double.NaN, 0);
         private bool _dirty = true;
-        private BlockReference? _blockPreview;
+        private readonly JigBlock _blockPreview = new JigBlock();
 
         // Tâm + hướng mọi cửa đang có (để hút thẳng hàng — spec door-free-place). Tính một lần khi mở lệnh.
         private readonly List<(WallCandidate Wall, int Segment, Vector2 Center, Vector2 Direction)> _doors =
@@ -275,7 +275,7 @@ namespace TPArch.Module.Walls.Services
 
         protected override bool WorldDraw(WorldDraw draw)
         {
-            Sketch(new WorldSketch(draw, this), active: null);
+            Sketch(new WorldJigSketch(draw, _blockPreview), active: null);
             return true;
         }
 
@@ -288,7 +288,7 @@ namespace TPArch.Module.Walls.Services
             var preview = new TransientPreview();
             try
             {
-                Sketch(new FrozenSketch(preview), active);
+                Sketch(new FrozenJigSketch(preview, ValidColor), active);
             }
             catch (System.Exception)
             {
@@ -301,12 +301,11 @@ namespace TPArch.Module.Walls.Services
 
         public void Dispose()
         {
-            _blockPreview?.Dispose();
-            _blockPreview = null;
+            _blockPreview.Dispose();
         }
 
         /// <summary>Vẽ ô cửa, ký hiệu, dim tạm (dùng chung cho khung jig và hình đứng yên).</summary>
-        private void Sketch(ISketch sketch, DimCell? active)
+        private void Sketch(IJigSketch sketch, DimCell? active)
         {
             if (Ghost != null && Ghost.Count > 1)
             {
@@ -380,7 +379,7 @@ namespace TPArch.Module.Walls.Services
         }
 
         /// <summary>Vẽ block tự vẽ của model (nếu có trong bản vẽ). False → vẽ hình tham số.</summary>
-        private bool DrawBlock(ISketch sketch, OpeningSymbol symbol)
+        private bool DrawBlock(IJigSketch sketch, OpeningSymbol symbol)
         {
             if (symbol.Block is null || BlockLookup is null)
             {
@@ -393,11 +392,11 @@ namespace TPArch.Module.Walls.Services
                 return false;
             }
 
-            sketch.Block(id, symbol.Block);
+            sketch.Block(DoorBlocks.CreateReference(id, symbol.Block));
             return true;
         }
 
-        private static void DrawSymbol(ISketch sketch, OpeningSymbol symbol)
+        private static void DrawSymbol(IJigSketch sketch, OpeningSymbol symbol)
         {
             foreach (Segment2 line in symbol.Lines)
             {
@@ -486,120 +485,7 @@ namespace TPArch.Module.Walls.Services
         }
 
         /// <summary>Đường kích thước từ ta tới tb (trong đoạn k) ở khoảng dời <paramref name="offset"/>, có gạch chéo hai đầu và số.</summary>
-        private void DrawDimension(ISketch g, WallPathFrame frame, int k, double ta, double tb, double offset, double outward, bool equal)
-        {
-            double length = tb - ta;
-            if (length < 1)
-            {
-                return;
-            }
-
-            Vector2 a = frame.PointAt(k, ta, offset);
-            Vector2 b = frame.PointAt(k, tb, offset);
-            g.Line(a.ToPoint3d(), b.ToPoint3d());
-
-            // Đường gióng về mặt tường + gạch chéo 45°.
-            Vector2 u = frame.Direction(k);
-            Vector2 n = frame.Normal(k) * outward;
-            double tick = _textHeight * 0.35;
-            foreach (Vector2 p in new[] { a, b })
-            {
-                g.Line((p - (n * _textHeight * 1.2)).ToPoint3d(), (p + (n * tick)).ToPoint3d());
-                g.Line((p - ((u + n) * tick)).ToPoint3d(), (p + ((u + n) * tick)).ToPoint3d());
-            }
-
-            // Chữ: đọc được từ dưới lên / từ phải sang (không lộn ngược).
-            string text = (equal ? "EQ " : string.Empty) + length.ToString("0", CultureInfo.InvariantCulture);
-            Vector2 direction = u.X < -1e-9 || (Math.Abs(u.X) <= 1e-9 && u.Y < 0) ? u * -1 : u;
-            Vector2 up = new Vector2(-direction.Y, direction.X);
-            double textWidth = text.Length * _textHeight * 0.8;
-            Vector2 middle = (a + b) * 0.5;
-            Vector2 position = middle - (direction * (textWidth / 2)) + (up * (_textHeight * 0.3)) * (up.Dot(n) >= 0 ? 1 : -3.3);
-            g.Text(position.ToPoint3d(), new Vector3d(direction.X, direction.Y, 0), _textHeight, text);
-        }
-
-        /// <summary>Nơi vẽ hình cửa tạm: khung jig (<see cref="WorldSketch"/>) hoặc hình đứng yên khi ô gõ số đang mở (<see cref="FrozenSketch"/>).</summary>
-        private interface ISketch
-        {
-            void Color(short color);
-
-            void Line(Point3d a, Point3d b);
-
-            void Polyline(Point3dCollection points);
-
-            void Arc(Point3d center, double radius, double startAngle, double sweep);
-
-            void Text(Point3d position, Vector3d direction, double height, string text);
-
-            void Block(ObjectId blockId, BlockPlacement placement);
-        }
-
-        private sealed class WorldSketch : ISketch
-        {
-            private readonly WorldDraw _draw;
-            private readonly OpeningPlacementJig _owner;
-
-            public WorldSketch(WorldDraw draw, OpeningPlacementJig owner)
-            {
-                _draw = draw;
-                _owner = owner;
-            }
-
-            public void Color(short color) => _draw.SubEntityTraits.Color = color;
-
-            public void Line(Point3d a, Point3d b) => _draw.Geometry.WorldLine(a, b);
-
-            public void Polyline(Point3dCollection points) => _draw.Geometry.Polyline(points, Vector3d.ZAxis, IntPtr.Zero);
-
-            public void Arc(Point3d center, double radius, double startAngle, double sweep) =>
-                _draw.Geometry.CircularArc(
-                    center, radius, Vector3d.ZAxis, new Vector3d(Math.Cos(startAngle), Math.Sin(startAngle), 0), sweep, ArcType.ArcSimple);
-
-            public void Text(Point3d position, Vector3d direction, double height, string text) =>
-                _draw.Geometry.Text(position, Vector3d.ZAxis, direction, height, 1.0, 0.0, text);
-
-            public void Block(ObjectId blockId, BlockPlacement placement)
-            {
-                // Jig vẽ lại liên tục: giữ MỘT block ref tạm, thay ở lần vẽ sau.
-                _owner._blockPreview?.Dispose();
-                _owner._blockPreview = DoorBlocks.CreateReference(blockId, placement);
-                _draw.Geometry.Draw(_owner._blockPreview);
-            }
-        }
-
-        /// <summary>Hình đứng yên bằng entity tạm (không vào bản vẽ, không vào UNDO) — <see cref="TransientPreview"/> giữ và tự xóa.</summary>
-        private sealed class FrozenSketch : ISketch
-        {
-            private readonly TransientPreview _preview;
-            private short _color = ValidColor;
-
-            public FrozenSketch(TransientPreview preview) => _preview = preview;
-
-            public void Color(short color) => _color = color;
-
-            public void Line(Point3d a, Point3d b) => _preview.Add(new Line(a, b), _color);
-
-            public void Polyline(Point3dCollection points)
-            {
-                var polyline = new Autodesk.AutoCAD.DatabaseServices.Polyline();
-                for (int i = 0; i < points.Count; i++)
-                {
-                    polyline.AddVertexAt(i, new Point2d(points[i].X, points[i].Y), 0, 0, 0);
-                }
-
-                _preview.Add(polyline, _color);
-            }
-
-            public void Arc(Point3d center, double radius, double startAngle, double sweep) =>
-                _preview.Add(new Arc(center, Vector3d.ZAxis, radius, startAngle, startAngle + sweep), _color);
-
-            public void Text(Point3d position, Vector3d direction, double height, string text) =>
-                _preview.Add(
-                    new DBText { Position = position, Height = height, Rotation = Math.Atan2(direction.Y, direction.X), TextString = text },
-                    _color);
-
-            public void Block(ObjectId blockId, BlockPlacement placement) =>
-                _preview.Add(DoorBlocks.CreateReference(blockId, placement), _color);
-        }
+        private void DrawDimension(IJigSketch g, WallPathFrame frame, int k, double ta, double tb, double offset, double outward, bool equal) =>
+            JigDims.Draw(g, frame.PointAt(k, ta, offset), frame.PointAt(k, tb, offset), tb - ta, frame.Direction(k), frame.Normal(k) * outward, _textHeight, equal);
     }
 }

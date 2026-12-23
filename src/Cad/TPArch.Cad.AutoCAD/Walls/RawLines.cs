@@ -3,15 +3,13 @@ using System.Collections.Generic;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
-using TPArch.Cad.AutoCAD;
-using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Geometry;
 using TPArch.Core.Walls;
 
-namespace TPArch.Module.Walls.Services
+namespace TPArch.Cad.AutoCAD.Walls
 {
     /// <summary>Nguồn của một nét tường CAD: đối tượng trong không gian đang vẽ (Line / đoạn polyline) — Null = nét trong xref (không cắt).</summary>
-    internal sealed class RawLineSource
+    public sealed class RawLineSource
     {
         public RawLineSource(ObjectId id, int segment)
         {
@@ -28,8 +26,9 @@ namespace TPArch.Module.Walls.Services
     /// <summary>
     /// Nét CAD có thể là mặt tường trong không gian đang vẽ (spec walls/door-free-place.md phần 2): Line + đoạn THẲNG của polyline (không phải nét tool, layer đang hiện) và nét
     /// trong xref (chỉ để nhận tường — không cắt). Block thường bỏ qua (đồ nội thất dễ ra cặp nét giả). Đọc MỘT lần khi vào lệnh / sau mỗi lần cắt; chỉ đọc.
+    /// Dùng chung Đặt cửa (cắt nét) và Đặt đồ nội thất (chỉ áp vào — chuyển từ module Tường 23/12).
     /// </summary>
-    internal sealed class RawLines
+    public sealed class RawLines
     {
         private const int MaxDepth = 3;
 
