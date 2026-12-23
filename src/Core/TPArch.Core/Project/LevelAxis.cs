@@ -102,6 +102,16 @@ namespace TPArch.Core.Project
         [DataMember(Name = "autoName", Order = 19, EmitDefaultValue = false)]
         public bool AutoName { get; set; }
 
+        /// <summary>
+        /// Mẫu ký hiệu của RIÊNG trục này (23/12 — bỏ nút gạt: đổi mẫu chỉ đổi trục đang chọn); rỗng = theo mẫu chung (<see cref="LevelAxisLook.Template"/>). Trường thêm, mặc định
+        /// rỗng — không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "template", Order = 20, EmitDefaultValue = false)]
+        public string? Template { get; set; }
+
+        /// <summary>Mẫu đang dùng: của trục, không đặt → chung.</summary>
+        public string TemplateOr(LevelAxisLook? look) => LevelMarkTemplates.Normalize(string.IsNullOrEmpty(Template) ? look?.Template : Template);
+
         /// <summary>Tỷ lệ ký hiệu: riêng của trục, không đặt → <paramref name="drawingScale"/> (không có → 1/100).</summary>
         public double ScaleOr(double drawingScale) => Scale > 0 ? Scale : drawingScale > 0 ? drawingScale : 100;
 

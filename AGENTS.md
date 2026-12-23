@@ -210,20 +210,22 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    chọn kiểu / thiết lập riêng"): cùng một loại ký hiệu / tên / tag (hướng nhìn, tag phòng, bóng trục, cos, tên hình…) hiện ở bản vẽ nào cũng là CÙNG block (hoặc cùng bố cục +
    thuộc tính + chữ) với bản gốc trên mặt bằng, chỉ cỡ theo tỷ lệ bản vẽ (block mm giấy × tỷ lệ). Không vẽ ký hiệu riêng cho từng loại bản vẽ. Mẫu: hướng nhìn mặt bằng phòng
    = `DeployMarkupRules.ElevationSymbol` / ký hiệu tự vẽ của bộ; tag phòng = bố cục `InteriorObjects.TagLayout` + `RoomRules.TagLines`.
-   **Cùng CHỨC NĂNG, đồng bộ hai chiều** (người dùng chốt 24/11: "các kí hiệu, hay bất cứ thứ gì phải có chức năng đồng bộ nhau"; hỏi 1 câu → "Đồng bộ + thiết lập riêng"):
-   ký hiệu ở bản vẽ nào cũng có CÙNG mini panel / phím (Tab…) / đọc ngược sửa tay như bản gốc (cùng thẻ nguồn — phân biệt bằng thẻ hình); sửa ở bất kỳ bản vẽ nào (đổi kiểu,
-   đổi chữ, đổi tên…) → mọi bản vẽ cùng đổi; mini panel có nút gạt **[Đồng bộ | Riêng]** để một hình dùng kiểu riêng. Dời chỗ vẫn tự do từng bản vẽ (mục 29). Mẫu:
-   ký hiệu hướng nhìn của mặt bằng phòng (`DeployMarkup.DrawingElevOwn` / `DrawingSlots`, `RoomDeployMarkupRenderer.DrawingElevSymbols`). Loại ký hiệu mới phải làm đủ
-   cả hai chiều ngay từ đầu. Ký hiệu cao độ (25/11, spec room-deploy câu 22): mẫu tool tam giác (mặt cắt) / tròn chia 4 (mặt bằng), thuộc tính COS + TEN, mini panel
-   mẫu · số cos · tên · phía · Đồng bộ | Riêng — C1 mặt cắt phòng xong; 07/12 trục cos + mặt cắt / mặt đứng công trình dùng chung block và MỘT mẫu cho cả bản vẽ, đổi ở panel nào cũng đổi mọi nơi (`LevelMarkSharing`); còn C2 phần Ghi cos mặt bằng.
+   **Cùng CHỨC NĂNG, đồng bộ hai chiều** (người dùng chốt 24/11: "các kí hiệu, hay bất cứ thứ gì phải có chức năng đồng bộ nhau"; thay phần nút gạt bằng quy tắc 23/12 dưới đây):
+   ký hiệu ở bản vẽ nào cũng có CÙNG mini panel / phím (Tab…) / đọc ngược sửa tay như bản gốc (cùng thẻ nguồn — phân biệt bằng thẻ hình). Dời chỗ vẫn tự do từng bản vẽ (mục 29).
+   **SỬA CHỈ ĐỔI MÓN ĐANG CHỌN, LAN BẰNG NÚT** (người dùng chốt 23/12: "rất dễ khiến người dùng mất kiểm soát, tool dễ thay đổi đối tượng khác khi vô tình bị dính đồng bộ" → "có bỏ
+   nút gạt"; ADR-0033): KHÔNG có nút gạt Đồng bộ | Riêng. Đổi kiểu / chữ / số / tỷ lệ trên mini panel → chỉ đối tượng đang chọn; sau đó panel hiện nút **"Áp cho N … khác"** (rê chuột → các
+   món sẽ đổi hiện khung vàng mảnh; bấm = một bước UNDO; đổi đúng thông số vừa sửa, giữ thông số khác của từng món; không còn món nào khác thì ẩn). Đối tượng chưa ai sửa vẫn tự theo MÔ HÌNH
+   (tên phòng, cos tầng, tường, cửa…); món đã sửa có ↺ để theo lại. Dùng chung: UI `QuickPanel.SpreadOffer` + `SpreadButton`, module Dự án `Services/SpreadControl<T>` — loại đối tượng mới
+   làm đủ ngay từ đầu, không tự vẽ nút riêng. CHƯA đổi (chờ người dùng chốt): nút gạt của panel **Cửa** (kiểu cửa), **Lưới trục**, và Cùng phía | Riêng của bóng / ký hiệu hai đầu trục. Ký hiệu cao độ (25/11, spec room-deploy câu 22): mẫu tool tam giác (mặt cắt) / tròn chia 4 (mặt bằng), thuộc tính COS + TEN, mini panel
+   mẫu · số cos · tên · phía — C1 mặt cắt phòng xong; 07/12 trục cos + mặt cắt / mặt đứng công trình dùng chung block và một mẫu CHUNG, nút lan ở panel nào cũng đổi mọi nơi (`LevelMarkSharing`); còn C2 phần Ghi cos mặt bằng.
 
 **Chỉnh trực quan bằng mini panel** (người dùng chốt 25/11: "tôi muốn tool phát triển theo hướng vẽ và chỉnh sửa nhanh tiện nhất cho người dùng, tiết kiệm thao tác bằng
 cách có thể điều chỉnh, thiết lập thông số… trực quan tất cả các đối tượng tool vẽ ra bằng minitab" — AI trước hay để "sau" phần này):
 
 32. **MỌI đối tượng tool vẽ ra đều có mini panel**: bấm chọn đối tượng (không có lệnh đang chạy) → `QuickPanelWindow` đúng loại hiện ngay với thông số hay sửa — ẩn / hiện
-   từng phần (tên, diện tích, cos…), mẫu / kiểu, tỷ lệ riêng, chữ, Đồng bộ | Riêng (mục 31). Đổi ô = áp ngay lên bản vẽ, không bắt mở palette, bảng giữa màn hình hay gõ lệnh.
+   từng phần (tên, diện tích, cos…), mẫu / kiểu, tỷ lệ riêng, chữ, nút "Áp cho N … khác" (mục 31). Đổi ô = áp ngay lên bản vẽ, không bắt mở palette, bảng giữa màn hình hay gõ lệnh.
    - Tính năng mới vẽ loại đối tượng nào thì làm mini panel cho loại đó TRONG CÙNG lượt (không để "chặng sau"); phần nào chưa kịp → ghi rõ vào `docs/plan.md` + HANDOFF.
-   - **Hai lớp** (V3, người dùng chốt 06/12): lớp ngoài = ô hay đổi (kiểu ⚙, số đo chính, Đồng bộ | Riêng, Lật / Xóa); ô ít đổi vào `TPArch.UI.QuickPanel.PanelMore`
+   - **Hai lớp** (V3, người dùng chốt 06/12): lớp ngoài = ô hay đổi (kiểu ⚙, số đo chính, nút "Áp cho N … khác", Lật / Xóa); ô ít đổi vào `TPArch.UI.QuickPanel.PanelMore`
      ("▸ Nâng cao", nhớ đóng / mở). Panel lúc VẼ và lúc CHỌN cùng bố cục — bảng lớn mở lúc vẽ qua `TPArch.Cad.AutoCAD.CommandResume` (đóng bảng là vẽ tiếp). Lệnh sửa theo
      nhịp AutoCAD (mục 21) chỉ ở hàng Sửa của tab Vẽ, KHÔNG lặp lại trong panel; kiểu / bảng của một loại đối tượng chỉ ở panel của nó (không nút trên tab — ngoại lệ người dùng chốt 14/12: nút **Mã cửa** cạnh Đặt cửa, spec door-codes).
    - Hình chép của mô hình (mặt bằng / mặt cắt triển khai, trích đoạn) cũng vậy: bấm cấu kiện trên hình (tường, sàn, dầm, cửa, lanh tô…) → mini panel của cấu kiện, sửa
@@ -257,7 +259,7 @@ nếu không định nghĩa thì vẫn vẽ tiếp được"; ADR-0025, spec `do
 34. **Vẽ trước, định nghĩa sau — mỗi chức năng một chỗ:**
    - mọi nút vẽ / triển khai chạy được trên bản vẽ TRỐNG (không tầng, lưới, kiểu, khung bản vẽ) và trên đối tượng CHƯA chuẩn tool (nét CAD, block, xref): thiếu thông tin
      → mặc định / số lần trước + gõ tay trong lệnh; KHÔNG BAO GIỜ "phải tạo … trước", từ chối hay tự hoàn tác. Vẽ ra được (dù thiếu thông số) là được; chuẩn hóa là tùy chọn;
-   - tầng, cos, lưới, thông tin dự án chỉ là GỢI Ý: đối tượng chỉ theo khi người dùng bật Đồng bộ trên mini panel của nó (mục 31); đối tượng mới không tự gắn tầng (gán khi
+   - tầng, cos, lưới, thông tin dự án chỉ là GỢI Ý: đối tượng chỉ theo khi người dùng cho nó theo trên mini panel của nó (vd. "Theo bảng" của trục cos — mục 31); đối tượng mới không tự gắn tầng (gán khi
      cần — lúc quét mặt bằng để triển khai, hoặc trên mini panel);
    - **tab = nút TẠO** (icon nhỏ, không đoạn mô tả, không lăn chuột); **mini panel = mọi chỉnh SỬA** (lớp ngoài: ô dùng liên tục; ▸: chuyên sâu; nhớ lần trước); **dòng lệnh =
      tùy chọn khi vẽ**, dạng `[Lưới/Nét/Cao]` — 1–2 chữ, chữ cái đầu là phím. Một chức năng KHÔNG có ở hai nơi (bảng lệnh → chỗ bấm có test chặn); thứ không giúp vẽ nhanh

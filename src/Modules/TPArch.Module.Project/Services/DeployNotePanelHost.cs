@@ -23,6 +23,7 @@ namespace TPArch.Module.Project.Services
         private readonly ICommandSender _commands;
         private readonly DeployNoteQuickViewModel _viewModel = new DeployNoteQuickViewModel();
         private readonly List<DeployNotePatch> _pending = new List<DeployNotePatch>();
+        private readonly SpreadControl<DeployNotePatch> _spread;
         private QuickPanelWindow? _window;
         private bool _sent;
 
@@ -30,6 +31,14 @@ namespace TPArch.Module.Project.Services
         {
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _viewModel.Changed += OnChanged;
+            _spread = new SpreadControl<DeployNotePatch>(_viewModel.Spread, patches =>
+            {
+                foreach (DeployNotePatch patch in patches)
+                {
+                    patch.Spread = true;
+                    OnChanged(this, patch);
+                }
+            });
             _viewModel.SavePresetRequested += OnSavePreset;
             _viewModel.RemovePresetRequested += OnRemovePreset;
             QuickPanelWindow.AnyShown += OnAnyShown;
@@ -48,6 +57,12 @@ namespace TPArch.Module.Project.Services
         public string View { get; private set; } = string.Empty;
 
         public string Kind { get; private set; } = string.Empty;
+
+        /// <summary>Nút "Áp cho N … khác" (lệnh sửa ghi thay đổi + đặt chữ).</summary>
+        public SpreadControl<DeployNotePatch> Spread => _spread;
+
+        /// <summary>Khóa ký hiệu đang sửa (không theo handle — vẽ lại đổi handle).</summary>
+        public string MarkKey => Anchor + "/" + View + "/" + Kind;
 
         /// <summary>Lấy hết thay đổi đang chờ (lệnh gọi).</summary>
         public List<DeployNotePatch> TakePending()
@@ -73,6 +88,7 @@ namespace TPArch.Module.Project.Services
             Anchor = anchor;
             View = info.View;
             Kind = info.Kind;
+            _spread.Follow(doc, MarkKey);
             QuickPanelWindow window = Window();
             window.PositionKey = "deploy.note";
             window.SetHeader("Ghi chú " + KindTitle(info.Kind), info.Title, NoteIcon);
@@ -108,12 +124,14 @@ namespace TPArch.Module.Project.Services
             Anchor = 0;
             _sent = false;
             _pending.Clear();
+            _spread.Clear();
             _window?.Hide();
         }
 
         public void Dispose()
         {
             QuickPanelWindow.AnyShown -= OnAnyShown;
+            _spread.Dispose();
             IsEditing = false;
             try
             {

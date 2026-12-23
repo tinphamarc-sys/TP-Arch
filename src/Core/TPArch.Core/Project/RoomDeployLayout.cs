@@ -3636,16 +3636,20 @@ namespace TPArch.Core.Project
 
             // Trục cao độ (24/11 — "thiếu trục cao độ"): nét trục (như trục lưới) ở cos sàn tầng này + sàn tầng trên, chạy từ mép trái viền qua hình tới mũi ký hiệu cos.
             // Ký hiệu cos theo mẫu (25/11 — spec câu 22): tam giác mặc định, phía phải (ngoài hàng dim phải) hoặc trái (ngoài hàng dim trái, lật gương).
-            bool marksLeft = LevelMarkRules.LeftSide(deploy.LevelMarks, view.Key);
-            double markX = marksLeft ? edgeMin.X - (spacing * (leftRows + 1)) : edgeMax.X + (spacing * (rightRows + 1)); // viền → hàng dim → cos
-            var levelLines = new List<double> { Y(room.LevelElevation) };
-            if (upper.HasValue)
+            // Phía theo TỪNG ký hiệu (23/12 — sửa chỉ đổi ký hiệu đang chọn): nét trục của cao độ nào kéo tới ký hiệu của cao độ đó.
+            bool MarkLeft(string kind) => LevelMarkRules.LeftSide(deploy.LevelMarks, view.Key, kind);
+            double MarkX(string kind) => MarkLeft(kind) ? edgeMin.X - (spacing * (leftRows + 1)) : edgeMax.X + (spacing * (rightRows + 1)); // viền → hàng dim → cos
+            bool sunken = Math.Abs(room.LevelElevation - floor) > 0.5;
+            var levelLines = new List<(double Y, string Kind)> { (Y(room.LevelElevation), sunken ? LevelMarkRules.Level : LevelMarkRules.Floor) };
+            if (upper.HasValue && Y(upper.Value) != levelLines[0].Y)
             {
-                levelLines.Add(Y(upper.Value));
+                levelLines.Add((Y(upper.Value), LevelMarkRules.Upper));
             }
 
-            foreach (double y in levelLines.Distinct())
+            foreach ((double y, string lineKind) in levelLines)
             {
+                bool marksLeft = MarkLeft(lineKind);
+                double markX = MarkX(lineKind);
                 bool marks = deploy.ShowLevels && !deploy.PartHidden(view.Key, LevelPart); // cos ẩn riêng hình → vạch không kéo ra chỗ ký hiệu
                 double from = marks && marksLeft ? markX : edgeMin.X;
                 double to = marks && !marksLeft ? markX : edgeMax.X;
@@ -3657,12 +3661,11 @@ namespace TPArch.Core.Project
                 void AddMark(string kind, double y, double elevation, string autoName)
                 {
                     LevelMarkLook look = LevelMarkRules.Resolve(deploy.LevelMarks, view.Key, kind, elevation, ProjectRules.FormatCos(elevation), autoName);
-                    DeploySymbol mark = LevelMarkTemplates.Build(look.Template, new Vector2(markX, y), look.Cos, look.Name, look.ShowName, marksLeft, scale);
+                    DeploySymbol mark = LevelMarkTemplates.Build(look.Template, new Vector2(MarkX(kind), y), look.Cos, look.Name, look.ShowName, MarkLeft(kind), scale);
                     mark.Source = new DeploySource(DeploySymbolKinds.Level, kind); // bấm → mini panel cos
                     view.Symbols.Add(mark);
                 }
 
-                bool sunken = Math.Abs(room.LevelElevation - floor) > 0.5;
                 if (sunken)
                 {
                     AddMark(LevelMarkRules.Level, Y(room.LevelElevation), room.LevelElevation, input.LevelName); // hạ cos: cos tầng riêng

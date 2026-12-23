@@ -7,6 +7,7 @@ using System.Windows.Input;
 using TPArch.Core.Project;
 using TPArch.UI.Feedback;
 using TPArch.UI.Mvvm;
+using TPArch.UI.QuickPanel;
 using TPArch.UI.State;
 
 namespace TPArch.Module.Project.ViewModels
@@ -31,11 +32,8 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Ẩn / hiện nét đứt của phòng đang chọn (icon con mắt ở panel trích đoạn — V4b, luôn chỉ áp phòng đang chọn).</summary>
         public bool? BoxHidden { get; set; }
 
-        /// <summary>Nút gạt phạm vi: true = "Phòng này" (đặt riêng); false = "Mọi phòng" (về kiểu chung).</summary>
-        public bool? OnlyThis { get; set; }
-
-        /// <summary>Đang ở phạm vi "Phòng này" (thay đổi cách / bo / nét chỉ áp phòng đang chọn).</summary>
-        public bool Local { get; set; }
+        /// <summary>Nút "Áp cho N … khác": áp mẫu / nét này cho mọi bộ + bộ tạo sau (23/12); false = chỉ ký hiệu đang chọn.</summary>
+        public bool Spread { get; set; }
 
         /// <summary>Nét (⚙): độ dày mm giấy; null = không đổi.</summary>
         public double? WidthPaper { get; set; }
@@ -52,7 +50,7 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Màu ACI (256 = theo layer); null = không đổi.</summary>
         public short? Color { get; set; }
 
-        /// <summary>Có đổi nét đứt (cách, bo góc, nét) — áp theo phạm vi.</summary>
+        /// <summary>Có đổi nét đứt (cách, bo góc, nét).</summary>
         public bool ChangesBox => OffsetPaper.HasValue || RadiusPaper.HasValue || WidthPaper.HasValue || Linetype != null || LinetypeScale.HasValue || Layer != null || Color.HasValue;
 
         /// <summary>Số chi tiết (rỗng = tự động); null = không đổi.</summary>
@@ -73,9 +71,6 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Panel đang mở từ ký hiệu trên mặt bằng TRÍCH ĐOẠN (không phải mặt bằng gốc).</summary>
         public bool InDrawing { get; set; }
 
-        /// <summary>Ô "Chỉ bản vẽ này": true = mẫu riêng cho trích đoạn; false = về đồng bộ; null = không đổi.</summary>
-        public bool? DrawingOnly { get; set; }
-
         /// <summary>Đánh số lại mọi trích đoạn.</summary>
         public bool Renumber { get; set; }
 
@@ -84,6 +79,27 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Handle neo các bộ đang chọn lúc đổi ô (bảng nhỏ ghi vào).</summary>
         public List<long> Anchors { get; set; } = new List<long>();
+
+        /// <summary>Gộp các thay đổi mẫu / nét liên tiếp (sau đè trước) thành một — lan một lần, vẽ lại một lần.</summary>
+        public static DeployMarkupPatch Merge(IEnumerable<DeployMarkupPatch> patches)
+        {
+            var merged = new DeployMarkupPatch();
+            foreach (DeployMarkupPatch patch in patches)
+            {
+                merged.Kind = patch.Kind;
+                merged.InDrawing = patch.InDrawing;
+                merged.Symbol = patch.Symbol ?? merged.Symbol;
+                merged.OffsetPaper = patch.OffsetPaper ?? merged.OffsetPaper;
+                merged.RadiusPaper = patch.RadiusPaper ?? merged.RadiusPaper;
+                merged.WidthPaper = patch.WidthPaper ?? merged.WidthPaper;
+                merged.Linetype = patch.Linetype ?? merged.Linetype;
+                merged.LinetypeScale = patch.LinetypeScale ?? merged.LinetypeScale;
+                merged.Layer = patch.Layer ?? merged.Layer;
+                merged.Color = patch.Color ?? merged.Color;
+            }
+
+            return merged;
+        }
     }
 
     /// <summary>Dữ liệu nạp mini panel (đọc từ bản vẽ — bộ theo dõi chọn).</summary>
@@ -101,8 +117,6 @@ namespace TPArch.Module.Project.ViewModels
         public double RadiusPaper { get; set; }
 
         public bool BoxHidden { get; set; }
-
-        public bool OnlyThis { get; set; }
 
         /// <summary>Nét của nét đứt (⚙).</summary>
         public DeployLineStyle Line { get; set; } = new DeployLineStyle();
@@ -133,11 +147,8 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Mẫu đang dùng (tên block; rỗng = mẫu của tool) + các mẫu cùng loại trong thư viện.</summary>
         public string Symbol { get; set; } = string.Empty;
 
-        /// <summary>Mở từ ký hiệu hướng nhìn trên trích đoạn → hiện ô "Chỉ bản vẽ này".</summary>
+        /// <summary>Mở từ ký hiệu hướng nhìn trên trích đoạn.</summary>
         public bool InDrawing { get; set; }
-
-        /// <summary>Trích đoạn đang đặt mẫu riêng.</summary>
-        public bool DrawingOwn { get; set; }
 
         public List<string> Library { get; } = new List<string>();
     }
@@ -239,9 +250,10 @@ namespace TPArch.Module.Project.ViewModels
     /// Mini panel ký hiệu mặt bằng gốc (workflow v2 V4, người dùng chốt 08/11) — một panel, nội dung theo ký hiệu đang chọn:
     /// <list type="bullet">
     /// <item>Hướng nhìn: 4 ô bật / tắt (tắt = bỏ cả mặt cắt, ô để trống) + mẫu ký hiệu (mẫu của tool / block tự vẽ trong thư viện / chọn block…).</item>
-    /// <item>Nét đứt (V4b): nút gạt phạm vi [Mọi phòng | Phòng này], cách tường + bo góc (mm giấy × tỷ lệ), ⚙ phần "Nét" (độ dày, kiểu nét, tỉ lệ nét, layer, màu).</item>
+    /// <item>Nét đứt (V4b): cách tường + bo góc (mm giấy × tỷ lệ), ⚙ phần "Nét" (độ dày, kiểu nét, tỉ lệ nét, layer, màu).</item>
     /// <item>Trích đoạn: số chi tiết / số bản vẽ (↺ về tự động), mẫu ký hiệu, đánh số lại tất cả, icon con mắt hiện / ẩn nét đứt của phòng.</item>
     /// </list>
+    /// Sửa chỉ đổi ký hiệu / nét đang chọn; nút "Áp cho N … khác" (<see cref="Spread"/>) mới lan sang bộ khác (23/12 — bỏ nút gạt).
     /// Mỗi thay đổi → <see cref="Changed"/> (bảng nhỏ không lấy focus: ô số áp khi Enter / rời ô).
     /// </summary>
     public sealed class DeployMarkupQuickViewModel : ObservableObject
@@ -253,7 +265,6 @@ namespace TPArch.Module.Project.ViewModels
         private string _radius = string.Empty;
         private string _radiusCommitted = string.Empty;
         private bool _boxHidden;
-        private bool _onlyThis;
         private string _detail = string.Empty;
         private string _detailCommitted = string.Empty;
         private string _sheet = string.Empty;
@@ -312,6 +323,9 @@ namespace TPArch.Module.Project.ViewModels
         }
 
         public event EventHandler<DeployMarkupPatch>? Changed;
+
+        /// <summary>Nút "Áp cho N … khác".</summary>
+        public SpreadOffer Spread { get; } = new SpreadOffer();
 
         /// <summary>Nút "Đến bản vẽ" (trích đoạn): chỉ đổi khung nhìn — không phải thay đổi bản vẽ, host gửi lệnh riêng.</summary>
         public event EventHandler? GotoSheetRequested;
@@ -376,32 +390,6 @@ namespace TPArch.Module.Project.ViewModels
         public bool BoxVisible => !_boxHidden;
 
         public string BoxVisibleTip => _boxHidden ? "Hiện nét đứt" : "Ẩn nét đứt";
-
-        /// <summary>Phạm vi "Mọi phòng" (kiểu chung) — nút gạt trên đầu panel nét đứt.</summary>
-        public bool IsAllRooms
-        {
-            get => !_onlyThis;
-            set
-            {
-                if (value)
-                {
-                    SetScope(false);
-                }
-            }
-        }
-
-        /// <summary>Phạm vi "Phòng này" (đặt riêng phòng đang chọn).</summary>
-        public bool IsThisRoom
-        {
-            get => _onlyThis;
-            set
-            {
-                if (value)
-                {
-                    SetScope(true);
-                }
-            }
-        }
 
         // ---------- Nét (⚙) ----------
 
@@ -501,50 +489,9 @@ namespace TPArch.Module.Project.ViewModels
         public ObservableCollection<DeploySymbolChoice> Symbols { get; } = new ObservableCollection<DeploySymbolChoice>();
 
         private bool _inDrawing;
-        private bool _drawingOnly;
 
-        /// <summary>Panel mở từ ký hiệu hướng nhìn trên mặt bằng trích đoạn → hiện ô "Chỉ bản vẽ này".</summary>
-        public bool IsInDrawing => _inDrawing && IsElevation;
-
-        /// <summary>Nút gạt "Riêng" (người dùng chốt 24/11): mặc định đồng bộ mọi bản vẽ; Riêng = mẫu riêng cho hình (mặt bằng phòng) này.</summary>
-        public bool DrawingOnly
-        {
-            get => _drawingOnly;
-            set
-            {
-                if (_drawingOnly == value)
-                {
-                    return;
-                }
-
-                _drawingOnly = value;
-                OnPropertyChanged(nameof(DrawingOnly));
-                OnPropertyChanged(nameof(IsShared));
-                OnPropertyChanged(nameof(SymbolTip));
-                if (!_loading)
-                {
-                    Raise(new DeployMarkupPatch { DrawingOnly = value });
-                }
-            }
-        }
-
-        /// <summary>Nút gạt "Đồng bộ" (cùng mẫu với mặt bằng gốc).</summary>
-        public bool IsShared
-        {
-            get => !_drawingOnly;
-            set
-            {
-                if (value)
-                {
-                    DrawingOnly = false;
-                }
-            }
-        }
-
-        /// <summary>Chú thích ô Mẫu: mẫu chung (cả mặt bằng gốc) hoặc mẫu riêng của hình này.</summary>
-        public string SymbolTip => _inDrawing && _drawingOnly
-            ? "Mẫu riêng cho hình này"
-            : "Mẫu chung cho mọi bộ, kể cả mặt bằng gốc — chọn block trong bản vẽ để thêm mẫu tự vẽ";
+        /// <summary>Chú thích ô Mẫu.</summary>
+        public string SymbolTip => "Mẫu của ký hiệu này — chọn block trong bản vẽ để thêm mẫu tự vẽ";
 
         public DeploySymbolChoice? Symbol
         {
@@ -624,11 +571,8 @@ namespace TPArch.Module.Project.ViewModels
                 Offset = _offsetCommitted = Format(info.OffsetPaper);
                 Radius = _radiusCommitted = Format(info.RadiusPaper);
                 _boxHidden = info.BoxHidden;
-                _onlyThis = info.OnlyThis;
                 OnPropertyChanged(nameof(BoxVisible));
                 OnPropertyChanged(nameof(BoxVisibleTip));
-                OnPropertyChanged(nameof(IsAllRooms));
-                OnPropertyChanged(nameof(IsThisRoom));
                 _scale = info.Scale > 0 ? info.Scale : 50;
                 Width = _widthCommitted = Format(info.Line.WidthPaper);
                 LinetypeScale = _ltScaleCommitted = info.Line.LinetypeScale > 0 ? Format(info.Line.LinetypeScale) : AutoText;
@@ -673,11 +617,6 @@ namespace TPArch.Module.Project.ViewModels
 
                 Symbols.Add(new DeploySymbolChoice(DeploySymbolChoice.PickKey, "Chọn block trong bản vẽ…"));
                 _inDrawing = info.InDrawing;
-                _drawingOnly = info.DrawingOwn;
-                OnPropertyChanged(nameof(IsInDrawing));
-                OnPropertyChanged(nameof(DrawingOnly));
-                OnPropertyChanged(nameof(IsShared));
-                OnPropertyChanged(nameof(SymbolTip));
                 Symbol = Symbols.FirstOrDefault(s => string.Equals(s.Block, info.Symbol, StringComparison.OrdinalIgnoreCase)) ?? Symbols[0];
                 RelayCommand.RaiseCanExecuteChanged();
             }
@@ -706,23 +645,6 @@ namespace TPArch.Module.Project.ViewModels
         }
 
         private static bool IsEnter(object? parameter) => parameter is string s && s == "enter";
-
-        /// <summary>Nút gạt phạm vi: "Phòng này" = đặt riêng; "Mọi phòng" = phòng đang chọn về kiểu chung.</summary>
-        private void SetScope(bool onlyThis)
-        {
-            if (_onlyThis == onlyThis)
-            {
-                return;
-            }
-
-            _onlyThis = onlyThis;
-            OnPropertyChanged(nameof(IsAllRooms));
-            OnPropertyChanged(nameof(IsThisRoom));
-            if (!_loading)
-            {
-                Raise(new DeployMarkupPatch { OnlyThis = onlyThis });
-            }
-        }
 
         private void CommitWidth(bool enter)
         {
@@ -828,7 +750,6 @@ namespace TPArch.Module.Project.ViewModels
         private void Raise(DeployMarkupPatch patch)
         {
             patch.Kind = _kind;
-            patch.Local = _onlyThis;
             patch.InDrawing = _inDrawing;
             Changed?.Invoke(this, patch);
         }

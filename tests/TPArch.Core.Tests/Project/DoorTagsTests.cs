@@ -180,5 +180,21 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(2000, places["d1"].X, 3);
             Assert.True(System.Math.Abs(places["d1"].Y) >= 100 + 480); // mép vòng tròn (bán kính 480 ở 1/100) hở mặt tường
         }
+
+        /// <summary>23/12: sửa một ký hiệu cửa → nó giữ cách hiện của chính nó, cỡ đang thấy; ký hiệu khác và cách hiện chung không đổi.</summary>
+        [Fact]
+        public void Editing_One_Tag_Starts_From_What_It_Shows()
+        {
+            var shared = new DoorTagLook { Scale = 100, ShowLevel = false };
+            var link = new DoorTagLink();
+            DoorTagLook look = DoorTagRules.MakeOwn(link, shared, 75);
+            Assert.True(link.Own);
+            Assert.Equal(75, look.Scale);
+            Assert.False(look.ShowLevel);
+            look.ShowSize = false;
+            Assert.True(shared.ShowSize);
+            Assert.Same(look, DoorTagRules.MakeOwn(link, shared, 50)); // đã sửa rồi: không chép lại
+            Assert.Equal(75, look.Scale);
+        }
     }
 }

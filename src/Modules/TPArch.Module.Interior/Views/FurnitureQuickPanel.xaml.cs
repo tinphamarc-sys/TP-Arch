@@ -34,9 +34,6 @@ namespace TPArch.Module.Interior.Views
             AddHandler(Keyboard.PreviewKeyDownEvent, new KeyEventHandler(OnFieldKey));
         }
 
-        /// <summary>Rê vào / ra nút phạm vi (true = vào) — các món sắp đổi sáng lên trên bản vẽ.</summary>
-        public event EventHandler<bool>? SpreadHover;
-
         /// <summary>Phím T: mở / gập khối Thư viện.</summary>
         public void ToggleLibrary() => LibraryMore.SetOpen(!LibraryMore.IsOpen);
 
@@ -111,9 +108,5 @@ namespace TPArch.Module.Interior.Views
         private void OnPicked(object sender, RoutedEventArgs e) => QuickPanelWindow.FocusDrawing();
 
         private void OnDropDownClosed(object sender, EventArgs e) => QuickPanelWindow.FocusDrawing();
-
-        private void OnSpreadEnter(object sender, MouseEventArgs e) => SpreadHover?.Invoke(this, true);
-
-        private void OnSpreadLeave(object sender, MouseEventArgs e) => SpreadHover?.Invoke(this, false);
     }
 }

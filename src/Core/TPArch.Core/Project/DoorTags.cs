@@ -57,7 +57,7 @@ namespace TPArch.Core.Project
     }
 
     /// <summary>
-    /// Dữ liệu trên MỘT ký hiệu cửa (XRecord của bản chèn): cửa nó ghi, Đồng bộ | Riêng, chữ tool ghi lần trước (chữ người dùng sửa tay khác chữ này → tool không ghi đè —
+    /// Dữ liệu trên MỘT ký hiệu cửa (XRecord của bản chèn): cửa nó ghi, cách hiện riêng (nếu đã sửa), chữ tool ghi lần trước (chữ người dùng sửa tay khác chữ này → tool không ghi đè —
     /// AGENTS mục 29).
     /// </summary>
     [DataContract]
@@ -76,7 +76,7 @@ namespace TPArch.Core.Project
         [DataMember(Name = "wall", Order = 2, EmitDefaultValue = false)]
         public long WallHandle { get; set; }
 
-        /// <summary>Riêng: dùng <see cref="Look"/> của chính nó; false = theo cách hiện chung của bản vẽ.</summary>
+        /// <summary>Đã sửa: dùng <see cref="Look"/> của chính nó; false = theo cách hiện chung của bản vẽ.</summary>
         [DataMember(Name = "own", Order = 3, EmitDefaultValue = false)]
         public bool Own { get; set; }
 
@@ -243,9 +243,25 @@ namespace TPArch.Core.Project
             return id == StandardSymbol ? "Tròn 3 dòng (mẫu công ty)" : TagSymbolRules.Preset(id).Name;
         }
 
-        /// <summary>Cách hiện của một ký hiệu: Riêng → của nó, Đồng bộ → chung.</summary>
+        /// <summary>Cách hiện của một ký hiệu: đã sửa → của nó, chưa sửa → chung.</summary>
         public static DoorTagLook Effective(DoorTagLink? link, DoorTagLook? shared) =>
             (link?.Own == true && link.Look != null ? link.Look : shared ?? new DoorTagLook()).Clone();
+
+        /// <summary>
+        /// Người dùng vừa sửa ký hiệu này → từ đây nó giữ cách hiện của chính nó (23/12 — bỏ nút gạt Đồng bộ | Riêng: sửa chỉ đổi ký hiệu đang chọn). Lần đầu chép cách đang thấy, cỡ =
+        /// cỡ thật trên bản vẽ (<paramref name="scale"/>, kể cả đã SCALE tay). Trả cách hiện để sửa tiếp.
+        /// </summary>
+        public static DoorTagLook MakeOwn(DoorTagLink link, DoorTagLook? shared, double scale)
+        {
+            if (!link.Own || link.Look is null)
+            {
+                link.Look = Effective(link, shared);
+                link.Look.Scale = scale > 1e-9 ? scale : ScaleOf(link.Look);
+                link.Own = true;
+            }
+
+            return link.Look;
+        }
 
         /// <summary>Mẫu số tỷ lệ thật: tỷ lệ riêng / chung; chưa đặt / không hợp lệ → <see cref="DefaultScale"/> (1/100).</summary>
         public static double ScaleOf(DoorTagLook? look)

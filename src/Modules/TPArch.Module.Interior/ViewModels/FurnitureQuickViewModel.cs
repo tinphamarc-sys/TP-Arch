@@ -39,7 +39,6 @@ namespace TPArch.Module.Interior.ViewModels
         private string _clear = string.Empty;
         private string _middle = string.Empty;
         private string _activeField = string.Empty;
-        private string _spreadLabel = string.Empty;
         private bool _libraryOpen;
         private bool _mirrored;
         private string _typing = string.Empty;
@@ -82,16 +81,12 @@ namespace TPArch.Module.Interior.ViewModels
                 }
             });
             StopQueueCommand = new RelayCommand(() => Raise(new FurnitureQuickPatch { QueueStop = true }));
-            SpreadCommand = new RelayCommand(() => SpreadRequested?.Invoke(this, EventArgs.Empty));
             SaveTemplateCommand = new RelayCommand(SaveTemplate);
             UseTemplateCommand = new RelayCommand(UseTemplate);
             ResetTemplateCommand = new RelayCommand(ResetTemplate);
         }
 
         public event EventHandler<FurnitureQuickPatch>? Changed;
-
-        /// <summary>Bấm nút phạm vi "Áp cho N món … khác".</summary>
-        public event EventHandler? SpreadRequested;
 
         /// <summary>Vừa bấm dùng một món / bắt đầu đặt lần lượt — khối Thư viện tự gập (trừ khi ghim).</summary>
         public event EventHandler? Used;
@@ -120,8 +115,6 @@ namespace TPArch.Module.Interior.ViewModels
         public ICommand StepCommand { get; }
 
         public ICommand StopQueueCommand { get; }
-
-        public ICommand SpreadCommand { get; }
 
         public ICommand SaveTemplateCommand { get; }
 
@@ -308,19 +301,8 @@ namespace TPArch.Module.Interior.ViewModels
 
         // ---- phạm vi
 
-        public string SpreadLabel
-        {
-            get => _spreadLabel;
-            private set
-            {
-                if (SetProperty(ref _spreadLabel, value))
-                {
-                    OnPropertyChanged(nameof(HasSpread));
-                }
-            }
-        }
-
-        public bool HasSpread => _spreadLabel.Length > 0;
+        /// <summary>Nút "Áp cho N món … khác" (dùng chung mọi mini panel).</summary>
+        public SpreadOffer Spread { get; } = new SpreadOffer();
 
         // ---- thư viện
 
@@ -442,7 +424,7 @@ namespace TPArch.Module.Interior.ViewModels
             OnPropertyChanged(nameof(HasQueue));
         }
 
-        internal void LoadSpread(string label) => SpreadLabel = label ?? string.Empty;
+        internal void LoadSpread(string label) => Spread.Show(label);
 
         /// <summary>Lựa chọn với các số vừa đổi (bản riêng, không đụng danh sách).</summary>
         internal static FurnitureChoice Applied(FurnitureChoice choice, FurnitureQuickPatch patch)

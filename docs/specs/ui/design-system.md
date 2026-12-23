@@ -219,7 +219,7 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
 - **Giai đoạn 2 (15/12, ADR-0028 mục "Giai đoạn 2")** — làm theo demo `docs/reference/kieu-c/`:
   - thao tác của mini panel (Xoay, Lật, Cập nhật, Xóa) đặt trên đầu panel: `qp:PanelHeader.Actions`; Xóa = `Tpa.IconButton.Danger`; con mắt ẩn / hiện = `ToggleButton Style="Tpa.EyeToggle"`;
   - ô số có đơn vị: `c:FieldUnit.Text="mm"` trên `Tpa.TextBox`; chip gạt bật / tắt: `Tpa.ToggleChip`; chọn một trong vài giá trị ngắn: `ListBox Style="Tpa.SegmentList"` (một hàng) hoặc
-    `Tpa.ChipList` (xuống dòng); hàng Đồng bộ | Riêng có nhãn "Thông số" bên trái;
+    `Tpa.ChipList` (xuống dòng); KHÔNG dùng hàng Đồng bộ | Riêng cho panel mới (ADR-0033) — nút lan `<qp:SpreadButton DataContext="{Binding Spread}" />` (ViewModel giữ `SpreadOffer`, tự ẩn khi không có gì để áp), đặt cuối lớp ngoài;
   - danh sách thẻ trên palette: `ItemContainerStyle="Tpa.RowCard"`; thẻ ghim được: `Tpa.PinCard` (`Tag` = đang ghim → viền nhấn); nút công cụ cạnh tên khối: `c:SectionTools.Content`;
   - thao tác chính đầu tab dạng chữ: `Tpa.HeaderButton` / `Tpa.HeaderButton.Primary`; biểu mẫu nhãn trái: `Tpa.Form.Label` (rộng 84–88);
   - bảng giữa màn hình: `Template="{StaticResource Tpa.Dialog.Template}"` + `c:DialogChrome.Icon` (ô icon + tên + ×); chân bảng có dòng nhắc kết quả của nút chính;

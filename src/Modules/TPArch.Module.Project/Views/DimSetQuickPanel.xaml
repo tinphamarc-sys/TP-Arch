@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
   <!--
-    Mini panel Bộ dim (V8a 08/12, spec docs/specs/project/annotate-free.md mục 1): bấm một dim của bộ dim quét chọn → 4 phía · Đồng bộ | Riêng · Cập nhật · Xóa;
+    Mini panel Bộ dim (V8a 08/12, spec docs/specs/project/annotate-free.md mục 1): bấm một dim của bộ dim quét chọn → 4 phía · Cập nhật · Xóa (dim luôn tự theo tường, cửa — 23/12);
     "▸ Nâng cao": Gốc (bỏ mọi sửa tay — ít dùng, để xa nút Cập nhật). DataContext = DimSetQuickViewModel. Khung: QuickPanelWindow (không lấy focus).
   -->
   <UserControl.Resources>
@@ -36,16 +36,6 @@
         <CheckBox Content="Phải" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding Right}" Focusable="False" Margin="0" />
       </UniformGrid>
     </Grid>
-
-    <!-- Đồng bộ = dim tự theo khi tường / cửa đổi; Riêng = chỉ cập nhật khi bấm nút -->
-    <Border Style="{StaticResource Tpa.SegmentBar}" Margin="84,0,0,0">
-      <UniformGrid Columns="2">
-        <RadioButton GroupName="dimSetScope" Content="Đồng bộ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsShared}"
-                     ToolTip="Tự theo tường, cửa" />
-        <RadioButton GroupName="dimSetScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsOwn}"
-                     ToolTip="Bấm Cập nhật mới vẽ lại" />
-      </UniformGrid>
-    </Border>
 
     <DockPanel Margin="0,8,0,0">
       <Button DockPanel.Dock="Left" Style="{StaticResource Tpa.IconButton}" Command="{Binding UpdateCommand}" Focusable="False" ToolTip="Cập nhật, giữ sửa tay">

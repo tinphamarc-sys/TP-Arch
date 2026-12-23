@@ -202,5 +202,5 @@ So với bản nháp gửi trong chat: mã đồ chuyển từ phần 4 lên ph�
 
 ## Còn mở
 
-- Gạt Đồng bộ | Riêng đang có THẬT trong tool ở ký hiệu / cos / dim / tag cửa / trục (AGENTS mục 31, 32): người dùng có muốn đổi sang "chỉ món đang chọn + nút áp" luôn không — chờ trả lời, chưa đổi quy tắc chung.
+- (Đã chốt 23/12: bỏ nút gạt ở ký hiệu / cos / ghi chú / dim / tag cửa — ADR-0033, AGENTS mục 31. Còn hỏi: panel Cửa, Lưới trục.)
 - Phím đổi mặt trong lệnh (đề xuất **E**) chốt khi người dùng thử phần 2.

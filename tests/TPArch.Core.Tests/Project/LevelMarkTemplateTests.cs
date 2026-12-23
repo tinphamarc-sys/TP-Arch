@@ -84,12 +84,12 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(LevelMarkTemplates.Circle, LevelMarkRules.Resolve(settings, "plan", LevelMarkRules.Plan, 0, "±0.000", string.Empty).Template);
             Assert.Equal(LevelMarkTemplates.Triangle, LevelMarkRules.Resolve(settings, "A", LevelMarkRules.Floor, 0, "±0.000", string.Empty).Template);
             // Đồng bộ đổi mẫu cos mặt bằng → chỉ mục "*mb", mặt cắt giữ tam giác.
-            LevelMarkRules.Apply(settings, new[] { settings }, new LevelMarkEdit { View = "plan", Kind = LevelMarkRules.Plan, Template = LevelMarkTemplates.Triangle });
+            LevelMarkRules.Spread(settings, _ => 0, new LevelMarkEdit { View = "plan", Kind = LevelMarkRules.Plan, Template = LevelMarkTemplates.Triangle });
             Assert.Equal(LevelMarkTemplates.Triangle, LevelMarkRules.Resolve(settings, "plan", LevelMarkRules.Plan, 0, "±0.000", string.Empty).Template);
             Assert.Equal(LevelMarkTemplates.Triangle, LevelMarkRules.Resolve(settings, "A", LevelMarkRules.Floor, 0, "±0.000", string.Empty).Template);
-            LevelMarkRules.Apply(settings, new[] { settings }, new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Floor, Template = LevelMarkTemplates.Circle });
+            LevelMarkRules.Spread(settings, _ => 0, new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Floor, Template = LevelMarkTemplates.Circle });
             Assert.Equal(LevelMarkTemplates.Triangle, LevelMarkRules.Resolve(settings, "plan", LevelMarkRules.Plan, 0, "±0.000", string.Empty).Template);
-            LevelMarkRules.Apply(settings, new[] { settings }, new LevelMarkEdit { View = "plan", Kind = LevelMarkRules.Plan, Left = true });
+            LevelMarkRules.Spread(settings, _ => 0, new LevelMarkEdit { View = "plan", Kind = LevelMarkRules.Plan, Left = true });
             Assert.True(LevelMarkRules.LeftSide(settings, "plan", LevelMarkRules.Plan));
             Assert.False(LevelMarkRules.LeftSide(settings, "A", LevelMarkRules.Floor));
         }
@@ -128,53 +128,82 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal("lv:-50", LevelMarkRules.ElevationKey(-49.6));
         }
 
+        /// <summary>23/12: bỏ nút gạt Đồng bộ | Riêng — sửa một ký hiệu cos chỉ đổi ký hiệu đó.</summary>
         [Fact]
-        public void Apply_Shared_Writes_Every_Deploy_And_Own_Only_Target()
+        public void Editing_One_Mark_Changes_Only_That_Mark_And_Keeps_What_It_Showed()
         {
-            var a = new List<DeployLevelMarkSetting>();
-            var b = new List<DeployLevelMarkSetting>();
-            var all = new[] { a, b };
-
-            Assert.True(LevelMarkRules.Apply(a, all, new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Upper, Elevation = 3600, Template = LevelMarkTemplates.Circle, Left = true }));
-            Assert.True(LevelMarkRules.Apply(a, all, new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Upper, Elevation = 3600, Name = "MÁI" }));
-            Assert.All(all, list =>
+            var a = new List<DeployLevelMarkSetting>
             {
-                Assert.Equal(LevelMarkTemplates.Circle, LevelMarkRules.Find(list, LevelMarkRules.Shared)!.Template);
-                Assert.Equal("MÁI", LevelMarkRules.Find(list, LevelMarkRules.ElevationKey(3600))!.Name);
-            });
+                new DeployLevelMarkSetting { Key = LevelMarkRules.Shared, Template = LevelMarkTemplates.Circle, Left = true },
+                new DeployLevelMarkSetting { Key = LevelMarkRules.ElevationKey(3600), Name = "MÁI" },
+                new DeployLevelMarkSetting { Key = "A/upper", Template = LevelMarkTemplates.Triangle, Name = "CŨ" }, // từng Riêng rồi về Đồng bộ: mục cũ không được sống lại
+            };
 
-            // Tên trống = về tự.
-            LevelMarkRules.Apply(a, all, new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Upper, Elevation = 3600, Name = "  " });
-            Assert.Null(LevelMarkRules.Find(b, LevelMarkRules.ElevationKey(3600))!.Name);
+            LevelMarkRules.ApplyToMark(a, new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Upper, Elevation = 3600, Cos = "+3.550" });
+            LevelMarkLook edited = LevelMarkRules.Resolve(a, "A", LevelMarkRules.Upper, 3600, "+3.600", "TẦNG 2");
+            Assert.Equal("+3.550", edited.Cos);
+            Assert.Equal("MÁI", edited.Name);
+            Assert.Equal(LevelMarkTemplates.Circle, edited.Template);
+            Assert.True(LevelMarkRules.LeftSide(a, "A", LevelMarkRules.Upper));
 
-            // Riêng: chỉ bộ đang sửa.
-            Assert.False(LevelMarkRules.Apply(a, all, new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Upper, Elevation = 3600, Cos = "+3.550", OwnMode = true }));
-            Assert.Equal("+3.550", LevelMarkRules.Find(a, "A/upper")!.Cos);
-            Assert.Null(LevelMarkRules.Find(b, "A/upper"));
+            LevelMarkRules.ApplyToMark(a, new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Upper, Elevation = 3600, Left = false });
+            LevelMarkRules.ApplyToMark(a, new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Upper, Elevation = 3600, Template = LevelMarkTemplates.Triangle });
+            Assert.False(LevelMarkRules.LeftSide(a, "A", LevelMarkRules.Upper));
+            Assert.True(LevelMarkRules.LeftSide(a, "A", LevelMarkRules.Floor)); // ký hiệu khác cùng hình đứng yên
+            Assert.Equal(LevelMarkTemplates.Circle, LevelMarkRules.Resolve(a, "A", LevelMarkRules.Floor, 0, "±0.000", "TẦNG 1").Template);
+            LevelMarkLook other = LevelMarkRules.Resolve(a, "B", LevelMarkRules.Upper, 3600, "+3.600", "TẦNG 2");
+            Assert.Equal("+3.600", other.Cos);
+            Assert.False(other.Own);
+
+            // Về số tự theo mô hình: sàn đổi cao độ thì chữ đổi theo.
+            LevelMarkRules.ApplyToMark(a, new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Upper, Elevation = 3600, AutoCos = true });
+            Assert.Equal("+3.900", LevelMarkRules.Resolve(a, "A", LevelMarkRules.Upper, 3900, "+3.900", "TẦNG 2").Cos);
         }
 
         [Fact]
-        public void Own_Seeds_Once_Keeps_Old_Own_And_Side_Stays_While_Another_Mark_Is_Own()
+        public void Spread_Changes_Only_The_Edited_Parameter_Everywhere()
         {
-            var a = new List<DeployLevelMarkSetting> { new DeployLevelMarkSetting { Key = LevelMarkRules.Shared, Template = LevelMarkTemplates.Circle, Left = true } };
-            var all = new[] { a };
-            LevelMarkEdit Own(string kind, bool on) => new LevelMarkEdit { View = "A", Kind = kind, Elevation = kind == LevelMarkRules.Upper ? 3600 : 0, Own = on };
+            var a = new List<DeployLevelMarkSetting>();
+            LevelMarkRules.ApplyToMark(a, new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Upper, Elevation = 3600, Name = "MÁI" });
+            LevelMarkRules.ApplyToMark(a, new LevelMarkEdit { View = "B", Kind = LevelMarkRules.Floor, Elevation = 0, Cos = "+0.050" });
+            LevelMarkRules.ApplyToMark(a, new LevelMarkEdit { View = "plan", Kind = LevelMarkRules.Plan, Elevation = 0, NameHidden = true });
+            double? At(string kind) => kind == LevelMarkRules.Upper ? 3600 : 0;
 
-            LevelMarkRules.Apply(a, all, Own(LevelMarkRules.Upper, true)); // chép cách đang thấy
-            DeployLevelMarkSetting upper = LevelMarkRules.Find(a, "A/upper")!;
-            Assert.True(upper.Own);
-            Assert.Equal(LevelMarkTemplates.Circle, upper.Template);
-            Assert.True(LevelMarkRules.Find(a, "A/*")!.Left);
-            LevelMarkRules.Apply(a, all, new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Upper, Elevation = 3600, Template = LevelMarkTemplates.Triangle, OwnMode = true });
+            // Mẫu / phía: mọi ký hiệu mặt cắt, kể cả đã sửa riêng; chữ riêng của chúng và cos mặt bằng giữ nguyên.
+            var look = new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Upper, Elevation = 3600, Template = LevelMarkTemplates.Circle, Left = true };
+            Assert.True(LevelMarkRules.Spread(a, At, look));
+            Assert.False(LevelMarkRules.Spread(a, At, look)); // lan lần nữa: không còn gì đổi → không vẽ lại
+            foreach ((string view, string kind, double at) in new[] { ("A", LevelMarkRules.Upper, 3600.0), ("B", LevelMarkRules.Floor, 0), ("C", LevelMarkRules.Upper, 3600) })
+            {
+                Assert.Equal(LevelMarkTemplates.Circle, LevelMarkRules.Resolve(a, view, kind, at, "x", "y").Template);
+                Assert.True(LevelMarkRules.LeftSide(a, view, kind));
+            }
 
-            LevelMarkRules.Apply(a, all, Own(LevelMarkRules.Floor, true));
-            LevelMarkRules.Apply(a, all, Own(LevelMarkRules.Upper, false)); // tắt Riêng một ký hiệu: hình còn ký hiệu Riêng khác → phía riêng giữ
-            Assert.True(LevelMarkRules.Find(a, "A/*")!.Own);
-            LevelMarkRules.Apply(a, all, Own(LevelMarkRules.Upper, true)); // bật lại: giữ mục riêng cũ (tam giác), không chép lại
-            Assert.Equal(LevelMarkTemplates.Triangle, LevelMarkRules.Find(a, "A/upper")!.Template);
-            LevelMarkRules.Apply(a, all, Own(LevelMarkRules.Upper, false));
-            LevelMarkRules.Apply(a, all, Own(LevelMarkRules.Floor, false));
-            Assert.False(LevelMarkRules.Find(a, "A/*")!.Own); // không còn ký hiệu Riêng → phía về chung
+            Assert.Equal("+0.050", LevelMarkRules.Resolve(a, "B", LevelMarkRules.Floor, 0, "±0.000", "y").Cos);
+            Assert.False(LevelMarkRules.LeftSide(a, "plan", LevelMarkRules.Plan));
+
+            // Bộ chưa đặt gì, mẫu đang mặc định tam giác: lan "tam giác" không tính là đổi (khỏi vẽ lại).
+            Assert.False(LevelMarkRules.Spread(new List<DeployLevelMarkSetting>(), At, new LevelMarkEdit { Kind = LevelMarkRules.Floor, Template = LevelMarkTemplates.Triangle }));
+
+            // Tên: chỉ ký hiệu cùng cao độ.
+            Assert.True(LevelMarkRules.Spread(a, At, new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Upper, Elevation = 3600, Name = "SÂN THƯỢNG" }));
+            Assert.Equal("SÂN THƯỢNG", LevelMarkRules.Resolve(a, "A", LevelMarkRules.Upper, 3600, "x", "y").Name);
+            Assert.Equal("SÂN THƯỢNG", LevelMarkRules.Resolve(a, "C", LevelMarkRules.Upper, 3600, "x", "y").Name);
+            Assert.Equal("y", LevelMarkRules.Resolve(a, "B", LevelMarkRules.Floor, 0, "x", "y").Name);
+        }
+
+        [Fact]
+        public void Old_Drawing_View_Side_Is_Still_Read_And_Follows_A_Spread()
+        {
+            var a = new List<DeployLevelMarkSetting>
+            {
+                new DeployLevelMarkSetting { Key = "A/floor", Own = true, Template = LevelMarkTemplates.Triangle },
+                new DeployLevelMarkSetting { Key = "A/*", Own = true, Left = true },
+            };
+
+            Assert.True(LevelMarkRules.LeftSide(a, "A", LevelMarkRules.Floor));
+            Assert.True(LevelMarkRules.Spread(a, _ => 0, new LevelMarkEdit { View = "B", Kind = LevelMarkRules.Upper, Left = false }));
+            Assert.False(LevelMarkRules.LeftSide(a, "A", LevelMarkRules.Floor));
         }
 
         [Fact]
@@ -227,18 +256,28 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Only_A_Shared_Section_Template_Edit_Is_Passed_On_To_Level_Axes()
+        public void Only_A_Spread_Section_Template_Is_Passed_On_To_Level_Axes()
         {
-            LevelMarkEdit Edit(string kind, bool ownMode = false, bool? own = null, string? template = LevelMarkTemplates.Circle) =>
-                new LevelMarkEdit { View = "A", Kind = kind, Template = template, OwnMode = ownMode, Own = own };
+            LevelMarkEdit Edit(string kind, string? template = LevelMarkTemplates.Circle) => new LevelMarkEdit { View = "A", Kind = kind, Template = template };
 
-            Assert.Equal(LevelMarkTemplates.Circle, LevelMarkRules.SharedSectionTemplateOf(Edit(LevelMarkRules.Floor)));
-            Assert.Equal(LevelMarkTemplates.Triangle, LevelMarkRules.SharedSectionTemplateOf(Edit(LevelMarkRules.Upper, template: "lạ")));
-            Assert.Null(LevelMarkRules.SharedSectionTemplateOf(Edit(LevelMarkRules.Plan))); // cos mặt bằng
-            Assert.Null(LevelMarkRules.SharedSectionTemplateOf(Edit(LevelMarkRules.Floor, ownMode: true))); // đang Riêng
-            Assert.Null(LevelMarkRules.SharedSectionTemplateOf(Edit(LevelMarkRules.Floor, own: true))); // bật / tắt Riêng
-            Assert.Null(LevelMarkRules.SharedSectionTemplateOf(Edit(LevelMarkRules.Floor, template: null))); // đổi tên / số cos
-            Assert.Null(LevelMarkRules.SharedSectionTemplateOf(null));
+            Assert.Equal(LevelMarkTemplates.Circle, LevelMarkRules.SpreadSectionTemplate(Edit(LevelMarkRules.Floor)));
+            Assert.Equal(LevelMarkTemplates.Triangle, LevelMarkRules.SpreadSectionTemplate(Edit(LevelMarkRules.Upper, "lạ")));
+            Assert.Null(LevelMarkRules.SpreadSectionTemplate(Edit(LevelMarkRules.Plan))); // cos mặt bằng
+            Assert.Null(LevelMarkRules.SpreadSectionTemplate(Edit(LevelMarkRules.Floor, null))); // đổi tên / số cos
+            Assert.Null(LevelMarkRules.SpreadSectionTemplate(null));
+        }
+
+        [Fact]
+        public void Level_Axis_Template_Is_Its_Own_Or_The_Shared_One()
+        {
+            var look = new LevelAxisLook { Template = LevelMarkTemplates.Circle };
+            var axis = new LevelAxis();
+            Assert.Equal(LevelMarkTemplates.Circle, axis.TemplateOr(look));
+            axis.Template = LevelMarkTemplates.Triangle;
+            Assert.Equal(LevelMarkTemplates.Triangle, axis.TemplateOr(look));
+            LevelAxis back = TPArch.Core.Persistence.JsonCodec.Deserialize<LevelAxis>(TPArch.Core.Persistence.JsonCodec.Serialize(axis));
+            Assert.Equal(LevelMarkTemplates.Triangle, back.TemplateOr(look));
+            Assert.Equal(LevelMarkTemplates.Triangle, TPArch.Core.Persistence.JsonCodec.Deserialize<LevelAxis>("{}").TemplateOr(null));
         }
     }
 }

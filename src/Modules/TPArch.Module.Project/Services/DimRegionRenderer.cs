@@ -193,7 +193,7 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Câu báo khi cả cụm bị lật / phóng kèm dim mà tool không nhận lại được bộ dim.</summary>
-        public const string UnmatchedMessage = "Bộ dim không còn khớp hình — giữ nguyên, đã chuyển Riêng (bấm Gốc để vẽ lại).";
+        public const string UnmatchedMessage = "Bộ dim không còn khớp hình — giữ nguyên, thôi tự theo (bấm Gốc để vẽ lại).";
 
         /// <summary>
         /// ⟳ (<c>ViewUpdater.UpdateAll</c>): soát mọi bộ dim đang Đồng bộ — bắt cả sửa mà bộ theo dõi không thấy (LISP, sửa trong block, file đối tác). Bộ không đổi chỉ bị

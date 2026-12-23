@@ -26,7 +26,7 @@ namespace TPArch.Module.Project.Commands
     /// <list type="bullet">
     /// <item><c>TPA_TAG_DOOR</c> — quét chọn cửa tool vẽ / cửa trong xref đã chuẩn hóa → ký hiệu ở phía không mở cánh (luật tag cửa đã duyệt); trúng đúng MỘT cửa → rê ký hiệu
     /// chọn chỗ. Cửa đã có ký hiệu thì bỏ qua. Một lệnh = một bước UNDO, chạy trên bản vẽ không lưới / không tầng.</item>
-    /// <item><c>TPA_DOOR_TAG_EDIT</c> — mini panel Ký hiệu cửa gửi (tỷ lệ, mẫu, ẩn / hiện dòng, Đồng bộ | Riêng, xóa).</item>
+    /// <item><c>TPA_DOOR_TAG_EDIT</c> — mini panel Ký hiệu cửa gửi (tỷ lệ, mẫu, ẩn / hiện dòng, xóa).</item>
     /// </list>
     /// Chữ tự theo cửa (câu 3): sửa cửa xref trên panel Cửa → cập nhật trong cùng lệnh (<see cref="SyncDoorTags"/>); sửa cửa tool vẽ → bộ theo dõi gửi lệnh theo sau
     /// (<c>TPA_DIM_SYNC_AUTO</c>, chung với dim tự theo).
@@ -146,7 +146,10 @@ namespace TPArch.Module.Project.Commands
             });
         }
 
-        /// <summary>Mini panel Ký hiệu cửa gửi: tỷ lệ / mẫu / dòng (Đồng bộ → đổi cách hiện chung + mọi ký hiệu Đồng bộ), Đồng bộ | Riêng, xóa. Một bước UNDO.</summary>
+        /// <summary>
+        /// Mini panel Ký hiệu cửa gửi: tỷ lệ / mẫu / dòng — CHỈ ký hiệu đang chọn (23/12), rồi mời "Áp cho N ký hiệu cửa khác"; bấm nút đó → mọi ký hiệu cửa + cách hiện chung (ký hiệu
+        /// mới, bảng thống kê cửa) đổi đúng thông số ấy; xóa. Một bước UNDO.
+        /// </summary>
         [CommandMethod(ProjectCommandNames.DoorTagEdit, CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void DoorTagEditCommand()
         {
@@ -167,7 +170,8 @@ namespace TPArch.Module.Project.Commands
                 db.Run(tr =>
                 {
                     DoorTagLook shared = DoorTagService.ReadLook(tr, db);
-                    DoorTagLook sharedBefore = shared.Clone();
+                    List<DoorTagPatch> mine = patches.Where(p => !p.Spread).ToList();
+                    List<DoorTagPatch> wide = patches.Where(p => p.Spread).ToList();
                     var selected = new List<(BlockReference Reference, DoorTagLink Link)>();
                     foreach (long handle in patches[patches.Count - 1].Handles)
                     {
@@ -185,78 +189,59 @@ namespace TPArch.Module.Project.Commands
                         return;
                     }
 
-                    foreach (DoorTagPatch patch in patches)
-                    {
-                        foreach ((BlockReference _, DoorTagLink link) in selected)
-                        {
-                            if (patch.Own is bool own && link.Own != own)
-                            {
-                                link.Own = own;
-                                link.Look = own ? (link.Look ?? shared).Clone() : null; // sang Riêng: giữ cách hiện đang thấy
-                                if (own)
-                                {
-                                    BlockReference current = selected.First(s => ReferenceEquals(s.Link, link)).Reference;
-                                    double now = Math.Abs(current.ScaleFactors.X);
-                                    link.Look!.Scale = now > 1e-9 ? now : DoorTagRules.ScaleOf(link.Look); // cỡ đang thấy (kể cả đã SCALE tay)
-                                }
-                            }
-                        }
-
-                        bool anyShared = selected.Any(s => !s.Link.Own);
-                        if (anyShared)
-                        {
-                            ApplyLook(shared, patch);
-                        }
-
-                        foreach ((BlockReference _, DoorTagLink link) in selected.Where(s => s.Link.Own))
-                        {
-                            ApplyLook(link.Look!, patch);
-                        }
-                    }
-
-                    // Chỉ phóng khi tỷ lệ vừa đổi (hoặc về Đồng bộ) — đổi mẫu / ẩn dòng giữ cỡ người dùng đã SCALE tay (AGENTS mục 29).
-                    bool sharedRescale = Math.Abs(shared.Scale - sharedBefore.Scale) > 1e-9;
-                    bool selectedRescale = patches.Any(p => p.Scale != null || p.Own == false);
                     var reader = new DoorTagService.DoorReader(tr, db, DoorTagService.DoorTypes(tr, db, settings));
                     ObjectId textLayer = SymbolTables.EnsureLayer(tr, db, settings.GetLayer(LayerIds.Text));
-                    var done = new HashSet<long>();
-                    if (!shared.SameAs(sharedBefore))
+
+                    // Chỉ phóng khi tỷ lệ vừa đổi — đổi mẫu / ẩn dòng giữ cỡ người dùng đã SCALE tay (AGENTS mục 29).
+                    void Apply(BlockReference reference, DoorTagLink link, DoorTagLook look, bool rescale)
                     {
-                        DoorTagService.WriteLook(tr, db, shared);
-                        foreach ((BlockReference reference, DoorTagLink link) in DoorTagService.Tags(tr, db).Where(t => !t.Link.Own))
-                        {
-                            // Đồng bộ: mọi ký hiệu cửa theo cách hiện chung cùng đổi (AGENTS mục 31). Bản chèn đang chọn dùng đúng bản đã mở.
-                            (BlockReference Reference, DoorTagLink Link) item = selected.FirstOrDefault(s => s.Reference.ObjectId == reference.ObjectId);
-                            BlockReference target = item.Reference ?? reference;
-                            DoorTagLink targetLink = item.Link ?? link;
-                            if (DoorTagService.Restyle(tr, db, target, targetLink, shared, reader.Values(targetLink), textLayer,
-                                sharedRescale || (item.Reference != null && selectedRescale)))
-                            {
-                                changed++;
-                            }
-
-                            done.Add(target.Handle.Value);
-                        }
-
-                        SyncDoorBoards(tr, db, settings, service.GetCurrent()); // ký hiệu cửa trong bảng thống kê cửa theo mẫu chung mới (mục 31), cùng bước UNDO
-                    }
-
-                    foreach ((BlockReference reference, DoorTagLink link) in selected)
-                    {
-                        if (done.Contains(reference.Handle.Value))
-                        {
-                            continue;
-                        }
-
-                        DoorTagLook effective = DoorTagRules.Effective(link, shared);
-                        if (DoorTagService.Restyle(tr, db, reference, link, effective, reader.Values(link), textLayer, selectedRescale))
+                        if (DoorTagService.Restyle(tr, db, reference, link, look, reader.Values(link), textLayer, rescale))
                         {
                             changed++;
                         }
                         else
                         {
-                            EnvelopeStore.Write(tr, reference, DoorTagRules.Links.Wrap(link)); // Đồng bộ | Riêng đổi mà hình không đổi
+                            EnvelopeStore.Write(tr, reference, DoorTagRules.Links.Wrap(link)); // cách hiện đổi mà hình không đổi
                         }
+                    }
+
+                    if (mine.Count > 0)
+                    {
+                        foreach ((BlockReference reference, DoorTagLink link) in selected)
+                        {
+                            DoorTagLook look = DoorTagRules.MakeOwn(link, shared, Math.Abs(reference.ScaleFactors.X));
+                            mine.ForEach(p => ApplyLook(look, p));
+                            Apply(reference, link, look, mine.Any(p => p.Scale != null));
+                        }
+
+                        OfferTagSpread(tr, db, doc, panel, shared, mine);
+                    }
+
+                    if (wide.Count > 0)
+                    {
+                        DoorTagLook before = shared.Clone();
+                        wide.ForEach(p => ApplyLook(shared, p));
+                        DoorTagService.WriteLook(tr, db, shared);
+                        bool rescale = wide.Any(p => p.Scale != null);
+                        foreach ((BlockReference reference, DoorTagLink link) in DoorTagService.Tags(tr, db))
+                        {
+                            DoorTagLook now = TagLook(reference, link, before);
+                            DoorTagLook next = now.Clone();
+                            wide.ForEach(p => ApplyLook(next, p));
+                            if (now.SameAs(next))
+                            {
+                                continue; // đã đúng → không mở ghi (AGENTS mục 33)
+                            }
+
+                            if (link.Own && link.Look != null)
+                            {
+                                wide.ForEach(p => ApplyLook(link.Look, p)); // ký hiệu đã sửa: chỉ đổi đúng thông số đang lan
+                            }
+
+                            Apply(reference, link, DoorTagRules.Effective(link, shared), rescale);
+                        }
+
+                        SyncDoorBoards(tr, db, settings, service.GetCurrent()); // ký hiệu cửa trong bảng thống kê cửa theo mẫu chung mới, cùng bước UNDO
                     }
                 });
                 timer.Step("ghi + commit");
@@ -362,6 +347,62 @@ namespace TPArch.Module.Project.Commands
             }
 
             return false;
+        }
+
+        /// <summary>Cách hiện đang THẤY của một ký hiệu (cỡ = cỡ thật trên bản vẽ).</summary>
+        private static DoorTagLook TagLook(BlockReference reference, DoorTagLink link, DoorTagLook shared)
+        {
+            DoorTagLook look = DoorTagRules.Effective(link, shared);
+            double now = Math.Abs(reference.ScaleFactors.X);
+            look.Scale = now > 1e-9 ? now : DoorTagRules.ScaleOf(look);
+            return look;
+        }
+
+        /// <summary>
+        /// Vừa sửa ký hiệu đang chọn: còn ký hiệu cửa khác sẽ đổi theo thông số đó → mời "Áp cho N ký hiệu cửa khác". Không còn cái nào (đã chọn hết) → thông số thành cách hiện chung
+        /// luôn, ký hiệu đặt sau ra giống vậy.
+        /// </summary>
+        private static void OfferTagSpread(Transaction tr, Database db, Document doc, DoorTagPanelHost panel, DoorTagLook shared, List<DoorTagPatch> mine)
+        {
+            IReadOnlyList<DoorTagPatch> edits = panel.Spread.Remember(doc, panel.Key, "tag", mine);
+            var chosen = new HashSet<long>(panel.Handles);
+            var others = new List<long>();
+            foreach ((BlockReference reference, DoorTagLink link) in DoorTagService.Tags(tr, db).Where(t => !chosen.Contains(t.Reference.Handle.Value)))
+            {
+                DoorTagLook now = TagLook(reference, link, shared);
+                DoorTagLook next = now.Clone();
+                foreach (DoorTagPatch patch in edits)
+                {
+                    ApplyLook(next, patch);
+                }
+
+                if (!now.SameAs(next))
+                {
+                    others.Add(reference.Handle.Value);
+                }
+            }
+
+            DoorTagLook wanted = shared.Clone();
+            foreach (DoorTagPatch patch in edits)
+            {
+                ApplyLook(wanted, patch);
+            }
+
+            bool boards = DoorBoardService.Handles(tr, db).Count > 0
+                && (wanted.Symbol != shared.Symbol || wanted.ShowSize != shared.ShowSize || wanted.ShowLevel != shared.ShowLevel);
+            if (others.Count == 0 && !boards)
+            {
+                if (!wanted.SameAs(shared))
+                {
+                    DoorTagService.WriteLook(tr, db, wanted);
+                }
+
+                panel.Spread.Offer(null, others);
+                return;
+            }
+
+            panel.Spread.Offer(others.Count > 0 ? $"Áp cho {others.Count} ký hiệu cửa khác" : "Áp cho bảng thống kê cửa", others,
+                boards && others.Count > 0 ? "Cả bảng thống kê cửa" : null);
         }
 
         private static void ApplyLook(DoorTagLook look, DoorTagPatch patch)

@@ -25,6 +25,7 @@ namespace TPArch.Module.Project.Services
 
         private readonly ICommandSender _commands;
         private readonly DeployMarkupQuickViewModel _viewModel = new DeployMarkupQuickViewModel();
+        private readonly SpreadControl<DeployMarkupPatch> _spread;
         private QuickPanelWindow? _window;
 
         /// <summary>Phím "Đến / về bản vẽ" (mặc định Tab) — chỉ gắn khi panel trích đoạn đang mở.</summary>
@@ -41,6 +42,12 @@ namespace TPArch.Module.Project.Services
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _tabHook = new CalloutTabHook(ToggleSheet, CanHandleKey);
             _viewModel.Changed += OnChanged;
+            _spread = new SpreadControl<DeployMarkupPatch>(_viewModel.Spread, patches =>
+            {
+                DeployMarkupPatch patch = DeployMarkupPatch.Merge(patches);
+                patch.Spread = true;
+                OnChanged(this, patch);
+            });
             _viewModel.GotoSheetRequested += OnGotoSheet;
             _viewModel.SettingsRequested += (sender, args) =>
             {
@@ -83,6 +90,12 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>Loại ký hiệu đang sửa (<see cref="DeployMarkupRules.BoxId"/>…).</summary>
         public string Kind { get; private set; } = string.Empty;
+
+        /// <summary>Nút "Áp cho N … khác" (lệnh sửa ghi thay đổi + đặt chữ).</summary>
+        public SpreadControl<DeployMarkupPatch> Spread => _spread;
+
+        /// <summary>Khóa ký hiệu đang sửa (không theo handle của nét — vẽ lại đổi handle).</summary>
+        public string MarkKey => Kind + "/" + (InDrawing ? "plan" : "base") + "/" + string.Join(",", Anchors);
 
         /// <summary>Thay đổi chờ lệnh TPA_ROOM_DEPLOY_MARKUP lấy ra — HÀNG ĐỢI: gõ số rồi bấm ô khác ngay không mất số vừa gõ.</summary>
         private readonly List<DeployMarkupPatch> _pending = new List<DeployMarkupPatch>();
@@ -149,6 +162,7 @@ namespace TPArch.Module.Project.Services
             Anchors = anchors;
             InDrawing = info.InDrawing;
             Kind = info.Kind;
+            _spread.Follow(doc, MarkKey);
             QuickPanelWindow window = Window();
             window.PositionKey = "deploy.markup";
             window.SetHeader(KindTitle(info.Kind), info.Title, MarkupIcon);
@@ -197,6 +211,7 @@ namespace TPArch.Module.Project.Services
             _gotoPending = false;
             _tabHook.Detach();
             WatchCursor(null);
+            _spread.Clear();
             _window?.Hide();
         }
 
@@ -204,6 +219,7 @@ namespace TPArch.Module.Project.Services
         {
             QuickPanelWindow.AnyShown -= OnAnyShown;
             _tabHook.Dispose();
+            _spread.Dispose();
             WatchCursor(null);
             IsEditing = false;
             try

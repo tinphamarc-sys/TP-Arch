@@ -19,9 +19,10 @@ namespace TPArch.Module.Project.Commands
     /// <summary>
     /// TPA_ROOM_DEPLOY_MARKUP — áp thay đổi từ mini panel ký hiệu mặt bằng gốc (workflow v2 V4, người dùng chốt 08/11; spec room-deploy mục "V4"):
     /// <list type="bullet">
-    /// <item>Hướng nhìn: bật / tắt một ô = bật / tắt CẢ mặt cắt đó (vẽ lại cả bộ); mẫu ký hiệu = kiểu chung, áp mọi bộ.</item>
-    /// <item>Nét đứt: cách / bo góc (mm giấy) / ẩn — mặc định áp MỌI bộ (kiểu chung, nhớ trên máy); "Chỉ nét này" → chỉ bộ đang chọn (đặt riêng, kiểu chung không đè).</item>
-    /// <item>Trích đoạn: số chi tiết / số bản vẽ (rỗng = tự), đánh số lại tất cả, mẫu ký hiệu (kiểu chung).</item>
+    /// <item>Hướng nhìn: bật / tắt một ô = bật / tắt CẢ mặt cắt đó (vẽ lại cả bộ); mẫu ký hiệu.</item>
+    /// <item>Nét đứt: cách / bo góc (mm giấy) / ẩn.</item>
+    /// <item>Trích đoạn: số chi tiết / số bản vẽ (rỗng = tự), đánh số lại tất cả, mẫu ký hiệu.</item>
+    /// <item>Mẫu và nét chỉ đổi ký hiệu ĐANG CHỌN (23/12 — bỏ nút gạt); nút "Áp cho N … khác" → mọi bộ + kiểu cho bộ tạo sau (nhớ trên máy).</item>
     /// <item>"Chọn block trong bản vẽ…": nhận block của người dùng (thuộc tính theo vị trí) → thư viện trên máy + dùng làm mẫu.</item>
     /// </list>
     /// Một lệnh = một bước UNDO; vẽ xong chọn lại ký hiệu để mini panel giữ nguyên.
@@ -55,6 +56,7 @@ namespace TPArch.Module.Project.Commands
                     changed += ApplyMarkupPatch(ed, db, project, settings, patch, warnings);
                 }
 
+                OfferMarkupSpread(doc, settings, project, panel, patches, anchors);
                 Reselect(ed, db, settings, project, anchors, kind, inDrawing);
                 if (changed > 0)
                 {
@@ -78,6 +80,7 @@ namespace TPArch.Module.Project.Commands
                 if (patch.PickSymbol)
                 {
                     patch.Symbol = PickMarkupSymbol(ed, db, settings, symbolKind);
+                    patch.PickSymbol = false; // đã chọn xong: lan sang ký hiệu khác không hỏi lại
                     if (patch.Symbol is null)
                     {
                         return 0;
@@ -90,8 +93,7 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 ViewUpdater.Prepare(db, project, warnings);
-                DeployMarkupStyle style = MarkupStyle();
-                bool styleChanged = false;
+                var redrawn = new HashSet<string>();
                 int changed = db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
@@ -112,51 +114,16 @@ namespace TPArch.Module.Project.Commands
                             }
                         }
                     }
-                    else if (patch.DrawingOnly is bool own)
-                    {
-                        // Ô "Chỉ bản vẽ này" (24/11): bật = mẫu riêng cho trích đoạn (bắt đầu từ mẫu đang dùng); tắt = về đồng bộ với mặt bằng gốc.
-                        foreach ((ObjectId id, RoomDeploy deploy) in targets)
-                        {
-                            deploy.Markup.DrawingElevOwn = own;
-                            if (own)
-                            {
-                                deploy.Markup.DrawingElevSymbol = deploy.Markup.ElevSymbol;
-                                deploy.Markup.DrawingElevItem = deploy.Markup.ElevItem?.Clone();
-                            }
-
-                            rebuild.Add((id, deploy));
-                        }
-                    }
-                    else if (patch.Symbol != null && patch.InDrawing && patch.Kind == DeployMarkupRules.ElevId && targets.All(d => d.Deploy.Markup.DrawingElevOwn))
-                    {
-                        foreach ((ObjectId id, RoomDeploy deploy) in targets)
-                        {
-                            deploy.Markup.DrawingElevSymbol = patch.Symbol;
-                            deploy.Markup.DrawingElevItem = null; // nạp lại bản sao theo mẫu mới
-                            rebuild.Add((id, deploy));
-                        }
-                    }
                     else if (patch.Symbol != null)
                     {
-                        if (patch.Kind == DeployMarkupRules.ElevId)
+                        bool elevation = patch.Kind == DeployMarkupRules.ElevId;
+                        foreach ((ObjectId id, RoomDeploy deploy) in patch.Spread ? all : targets)
                         {
-                            style.ElevSymbol = patch.Symbol;
-                        }
-                        else
-                        {
-                            style.CalloutSymbol = patch.Symbol;
-                        }
-
-                        styleChanged = true;
-                        all.ForEach(d => DeployMarkupRules.ApplyStyle(d.Deploy.Markup, style));
-                        if (patch.Kind == DeployMarkupRules.ElevId)
-                        {
-                            rebuild.AddRange(all.Where(d => !d.Deploy.Markup.DrawingElevOwn)); // mẫu đổi → ký hiệu trên trích đoạn đổi theo (đồng bộ)
-                            redraw.AddRange(all.Where(d => d.Deploy.Markup.DrawingElevOwn)); // trích đoạn đặt "Riêng": chỉ ký hiệu mặt bằng gốc
-                        }
-                        else
-                        {
-                            redraw.AddRange(all);
+                            bool hasDrawing = elevation && !renderer.DrawingElevEntity(deploy).IsNull;
+                            if (DeployMarkupRules.SetSymbol(deploy.Markup, patch.Kind, patch.Symbol, patch.InDrawing, hasDrawing, patch.Spread))
+                            {
+                                (elevation && (patch.InDrawing || patch.Spread) ? rebuild : redraw).Add((id, deploy)); // ký hiệu trên trích đoạn đổi → vẽ lại bộ; chỉ mặt bằng gốc → vẽ lại ký hiệu
+                            }
                         }
                     }
                     else if (patch.Renumber)
@@ -174,20 +141,6 @@ namespace TPArch.Module.Project.Commands
                             redraw.Add((id, deploy));
                         }
                     }
-                    else if (patch.OnlyThis is bool only)
-                    {
-                        discardBox = true;
-                        foreach ((ObjectId id, RoomDeploy deploy) in targets)
-                        {
-                            deploy.Markup.Custom = only;
-                            if (!only)
-                            {
-                                DeployMarkupRules.ApplyStyle(deploy.Markup, style); // bỏ tick = về kiểu chung
-                            }
-
-                            redraw.Add((id, deploy));
-                        }
-                    }
                     else if (patch.BoxHidden is bool hidden)
                     {
                         // Icon con mắt (panel trích đoạn — V4b): chỉ phòng đang chọn, không đổi kiểu chung / phạm vi.
@@ -201,31 +154,10 @@ namespace TPArch.Module.Project.Commands
                     else if (patch.ChangesBox)
                     {
                         discardBox = true;
-                        if (patch.Local)
+                        foreach ((ObjectId id, RoomDeploy deploy) in (patch.Spread ? all : targets).Where(d => BoxDiffers(d.Deploy.Markup, patch)))
                         {
-                            foreach ((ObjectId id, RoomDeploy deploy) in targets)
-                            {
-                                SetBox(deploy.Markup, patch);
-                                deploy.Markup.Custom = true;
-                                redraw.Add((id, deploy));
-                            }
-                        }
-                        else
-                        {
-                            // Mặc định: áp MỌI bộ (mm giấy — mỗi bản vẽ tự nhân tỷ lệ), trừ bộ đặt riêng.
-                            style.OffsetPaper = patch.OffsetPaper ?? style.OffsetPaper;
-                            style.RadiusPaper = patch.RadiusPaper ?? style.RadiusPaper;
-                            ApplyLine(style.Line, patch);
-                            styleChanged = true;
-                            foreach ((ObjectId id, RoomDeploy deploy) in all)
-                            {
-                                if (!deploy.Markup.Custom || anchors.Contains(id.Handle.Value))
-                                {
-                                    deploy.Markup.Custom = false;
-                                    DeployMarkupRules.ApplyStyle(deploy.Markup, style);
-                                    redraw.Add((id, deploy));
-                                }
-                            }
+                            SetBox(deploy.Markup, patch); // mm giấy — mỗi bản vẽ tự nhân tỷ lệ
+                            redraw.Add((id, deploy));
                         }
                     }
 
@@ -246,20 +178,125 @@ namespace TPArch.Module.Project.Commands
 
                     warnings.AddRange(renderer.Warnings.Distinct());
                     SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
+                    redrawn.UnionWith(rebuild.Concat(redraw).Select(d => d.Deploy.Id));
                     return rebuild.Count + redraw.Count;
                 });
                 if (changed > 0)
                 {
-                    DeploySheetSync.Sync(db); // lề / cỡ chú thích đổi → hình đổi cỡ → khung tên đi theo (B6)
+                    DeploySheetSync.Sync(db, redrawn); // lề / cỡ chú thích đổi → hình đổi cỡ → khung tên đi theo (B6)
                 }
 
-                if (styleChanged)
+                if (patch.Spread)
                 {
-                    ToolState.SetObject(MarkupStyleKey, style);
+                    RememberMarkupStyle(patch);
                 }
 
                 return changed;
         }
+
+        /// <summary>Mẫu / nét này thành kiểu cho bộ tạo SAU (nhớ trên máy): lúc lan, hoặc khi không còn bộ nào khác để lan.</summary>
+        private static void RememberMarkupStyle(DeployMarkupPatch patch)
+        {
+            DeployMarkupStyle style = MarkupStyle();
+            if (patch.Symbol != null && patch.Kind == DeployMarkupRules.ElevId)
+            {
+                style.ElevSymbol = patch.Symbol;
+            }
+            else if (patch.Symbol != null)
+            {
+                style.CalloutSymbol = patch.Symbol;
+            }
+
+            style.OffsetPaper = patch.OffsetPaper ?? style.OffsetPaper;
+            style.RadiusPaper = patch.RadiusPaper ?? style.RadiusPaper;
+            ApplyLine(style.Line, patch);
+            ToolState.SetObject(MarkupStyleKey, style);
+        }
+
+        /// <summary>Vừa đổi mẫu / nét của ký hiệu đang chọn: đếm ký hiệu khác sẽ đổi theo → mời lan; không còn cái nào khác → thành kiểu cho bộ tạo sau. Chỉ đọc.</summary>
+        private static void OfferMarkupSpread(Autodesk.AutoCAD.ApplicationServices.Document doc, ProjectSettings settings, ProjectModel project, DeployMarkupPanelHost panel,
+            List<DeployMarkupPatch> patches, HashSet<long> anchors)
+        {
+            List<DeployMarkupPatch> edits = patches.Where(p => !p.Spread && (p.Symbol != null || p.ChangesBox)).ToList();
+            if (edits.Count == 0)
+            {
+                panel.Spread.Clear();
+                return;
+            }
+
+            DeployMarkupPatch patch = DeployMarkupPatch.Merge(panel.Spread.Remember(doc, panel.MarkKey, edits[edits.Count - 1].ChangesBox ? "box" : "symbol", edits));
+            (int count, List<long> targets) = doc.Database.Run(tr =>
+            {
+                var renderer = new ViewRenderer(tr, doc.Database, settings, project);
+                var found = new List<long>();
+                int rooms = 0;
+                foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.RoomDeploys(tr, doc.Database))
+                {
+                    bool mine = anchors.Contains(id.Handle.Value);
+                    DeployMarkup markup = deploy.Markup;
+                    if (patch.Symbol is null)
+                    {
+                        if (!mine && BoxDiffers(markup, patch))
+                        {
+                            rooms++;
+                            Add(renderer.MarkupEntity(deploy, DeployMarkupRules.BoxId)); // nét đang ẩn vẫn tính (hiện lại là theo nét mới)
+                        }
+
+                        continue;
+                    }
+
+                    if (patch.Kind != DeployMarkupRules.ElevId)
+                    {
+                        if (!mine && !SameSymbol(markup.CalloutSymbol, patch.Symbol))
+                        {
+                            Add(renderer.MarkupEntity(deploy, DeployMarkupRules.CalloutId));
+                        }
+
+                        continue;
+                    }
+
+                    if (!(mine && !patch.InDrawing) && !SameSymbol(markup.ElevSymbol, patch.Symbol))
+                    {
+                        Add(renderer.MarkupEntity(deploy, DeployMarkupRules.ElevId));
+                    }
+
+                    if (!(mine && patch.InDrawing) && !SameSymbol(markup.DrawingElevOwn ? markup.DrawingElevSymbol : markup.ElevSymbol, patch.Symbol))
+                    {
+                        Add(renderer.DrawingElevEntity(deploy));
+                    }
+                }
+
+                return (patch.Symbol is null ? rooms : found.Count, found);
+
+                void Add(ObjectId entity)
+                {
+                    if (!entity.IsNull)
+                    {
+                        found.Add(entity.Handle.Value);
+                    }
+                }
+            });
+            if (count == 0)
+            {
+                RememberMarkupStyle(patch);
+                panel.Spread.Clear();
+                return;
+            }
+
+            panel.Spread.Offer(patch.Symbol is null ? $"Áp cho {count} phòng khác" : $"Áp cho {count} ký hiệu khác", targets, "Cả bộ triển khai tạo sau");
+        }
+
+        private static bool SameSymbol(string? a, string? b) => string.Equals(a ?? string.Empty, b ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Nét đứt của bộ khác với phần vừa đổi (chỉ so ô có đổi).</summary>
+        private static bool BoxDiffers(DeployMarkup markup, DeployMarkupPatch patch) =>
+            (patch.OffsetPaper is double offset && Math.Abs(offset - markup.OffsetPaper) > 1e-6)
+            || (patch.RadiusPaper is double radius && Math.Abs(radius - markup.RadiusPaper) > 1e-6)
+            || (patch.WidthPaper is double width && Math.Abs(width - markup.Line.WidthPaper) > 1e-6)
+            || (patch.LinetypeScale is double scale && Math.Abs(scale - markup.Line.LinetypeScale) > 1e-6)
+            || (patch.Linetype != null && !SameSymbol(patch.Linetype, markup.Line.Linetype))
+            || (patch.Layer != null && !SameSymbol(patch.Layer, markup.Line.Layer))
+            || (patch.Color is short color && color != markup.Line.Color);
 
         private static void SetBox(DeployMarkup markup, DeployMarkupPatch patch)
         {

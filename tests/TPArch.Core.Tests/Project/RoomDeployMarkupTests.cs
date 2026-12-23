@@ -735,5 +735,34 @@ namespace TPArch.Core.Tests.Project
             Assert.Null(slots[3]); // mặt cắt đã đổi tên / xóa
             Assert.Equal(new[] { "", "B", "", "" }, DeployMarkupRules.SlotTexts(slots));
         }
+
+        /// <summary>23/12: đổi mẫu ký hiệu chỉ đổi ký hiệu đang chọn; nút "Áp cho N ký hiệu khác" mới lan.</summary>
+        [Fact]
+        public void Symbol_Change_Touches_Only_The_Picked_Place_Until_Spread()
+        {
+            var markup = new DeployMarkup { ElevSymbol = "CU" };
+            Assert.True(DeployMarkupRules.SetSymbol(markup, DeployMarkupRules.ElevId, "MOI", inDrawing: false, hasDrawing: true, spread: false));
+            Assert.Equal("MOI", markup.ElevSymbol);
+            Assert.True(markup.DrawingElevOwn); // ký hiệu trên trích đoạn giữ mẫu đang thấy
+            Assert.Equal("CU", markup.DrawingElevSymbol);
+
+            Assert.True(DeployMarkupRules.SetSymbol(markup, DeployMarkupRules.ElevId, "RIENG", inDrawing: true, hasDrawing: true, spread: false));
+            Assert.Equal("MOI", markup.ElevSymbol);
+            Assert.Equal("RIENG", markup.DrawingElevSymbol);
+            Assert.False(DeployMarkupRules.SetSymbol(markup, DeployMarkupRules.ElevId, "rieng", inDrawing: true, hasDrawing: true, spread: false));
+
+            Assert.True(DeployMarkupRules.SetSymbol(markup, DeployMarkupRules.ElevId, "MOI", inDrawing: true, hasDrawing: true, spread: true));
+            Assert.False(markup.DrawingElevOwn);
+            Assert.Equal("MOI", markup.ElevSymbol);
+            Assert.False(DeployMarkupRules.SetSymbol(markup, DeployMarkupRules.ElevId, "MOI", inDrawing: false, hasDrawing: true, spread: true));
+
+            var noDrawing = new DeployMarkup { ElevSymbol = "CU" };
+            DeployMarkupRules.SetSymbol(noDrawing, DeployMarkupRules.ElevId, "MOI", inDrawing: false, hasDrawing: false, spread: false);
+            Assert.False(noDrawing.DrawingElevOwn); // chưa có trích đoạn: hình vẽ sau lấy mẫu mới
+
+            Assert.True(DeployMarkupRules.SetSymbol(markup, DeployMarkupRules.CalloutId, "TD", inDrawing: false, hasDrawing: true, spread: false));
+            Assert.Equal("TD", markup.CalloutSymbol);
+            Assert.Equal("MOI", markup.ElevSymbol);
+        }
     }
 }

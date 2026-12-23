@@ -13,7 +13,7 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Các phía có dim: chữ trong "BTLR".</summary>
         public string Sides { get; set; } = DimSides.All;
 
-        /// <summary>true = Riêng (không tự theo khi tường / cửa đổi).</summary>
+        /// <summary>true = bộ đang đứng yên (đặt Riêng ở bản trước 23/12, hoặc hình bị biến đổi không khớp) — Cập nhật thì theo lại.</summary>
         public bool Own { get; set; }
 
         /// <summary>Số dim của bộ còn trên bản vẽ.</summary>
@@ -38,22 +38,18 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Bật / tắt một phía (B / T / L / R); null = không đổi.</summary>
         public char? Side { get; set; }
 
-        /// <summary>true = Riêng; false = Đồng bộ; null = không đổi.</summary>
-        public bool? Own { get; set; }
-
         /// <summary><see cref="Update"/> (cập nhật, giữ sửa tay) / <see cref="Reset"/> (về gốc, bỏ sửa tay) / <see cref="Delete"/> (xóa bộ dim); null = không.</summary>
         public string? Action { get; set; }
     }
 
     /// <summary>
-    /// Mini panel Bộ dim (V8a, spec docs/specs/project/annotate-free.md mục 1): 4 phía · Đồng bộ | Riêng · Cập nhật · Gốc · Xóa. Không gọi AutoCAD — đổi ô = sự kiện
+    /// Mini panel Bộ dim (V8a, spec docs/specs/project/annotate-free.md mục 1): 4 phía · Cập nhật · Gốc · Xóa; dim luôn tự theo tường, cửa (23/12 — bỏ nút gạt). Không gọi AutoCAD — đổi ô = sự kiện
     /// <see cref="Changed"/> (host gửi lệnh).
     /// </summary>
     public sealed class DimSetQuickViewModel : ObservableObject
     {
         private bool _loading;
         private string _sides = DimSides.All;
-        private bool _own;
         private string _summary = string.Empty;
 
         public DimSetQuickViewModel()
@@ -95,32 +91,6 @@ namespace TPArch.Module.Project.ViewModels
             set => Toggle('R', value);
         }
 
-        /// <summary>Đồng bộ: dim tự theo khi tường / cửa đổi.</summary>
-        public bool IsShared
-        {
-            get => !_own;
-            set
-            {
-                if (value)
-                {
-                    SetOwn(false);
-                }
-            }
-        }
-
-        /// <summary>Riêng: chỉ cập nhật khi bấm nút Cập nhật.</summary>
-        public bool IsOwn
-        {
-            get => _own;
-            set
-            {
-                if (value)
-                {
-                    SetOwn(true);
-                }
-            }
-        }
-
         /// <summary>Tóm tắt mờ: "24 dim · 3 sửa tay".</summary>
         public string Summary
         {
@@ -139,14 +109,11 @@ namespace TPArch.Module.Project.ViewModels
             try
             {
                 _sides = DimRegionRules.NormalizeSides(info.Sides);
-                _own = info.Own;
                 Summary = DimRegionRules.Describe(info.Count, info.Hand);
                 OnPropertyChanged(nameof(Bottom));
                 OnPropertyChanged(nameof(Top));
                 OnPropertyChanged(nameof(Left));
                 OnPropertyChanged(nameof(Right));
-                OnPropertyChanged(nameof(IsShared));
-                OnPropertyChanged(nameof(IsOwn));
             }
             finally
             {
@@ -173,19 +140,6 @@ namespace TPArch.Module.Project.ViewModels
             _sides = next;
             OnPropertyChanged(SideName(side));
             Raise(new DimSetPatch { Side = side });
-        }
-
-        private void SetOwn(bool own)
-        {
-            if (_loading || _own == own)
-            {
-                return;
-            }
-
-            _own = own;
-            OnPropertyChanged(nameof(IsShared));
-            OnPropertyChanged(nameof(IsOwn));
-            Raise(new DimSetPatch { Own = own });
         }
 
         private void Raise(DimSetPatch patch)

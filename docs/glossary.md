@@ -127,7 +127,7 @@
 | Chủ đề (loại đồ), hay dùng ★ | `FurnitureChoice.Topic`, `FurnitureLibraryState.Favorites` | như trên |
 | Đặt lần lượt | `FurnitureQueue` | như trên |
 | Vùng trống trước, Tim – tường, Cách sàn | `Furniture.Clear`, `Middle`, `Elevation` | như trên |
-| Áp cho N món … khác (nút phạm vi) | `FurnitureQuickPanelHost.OfferSpread` | như trên |
+| Áp cho N món / ký hiệu … khác (nút lan, thay nút gạt Đồng bộ ǀ Riêng) | `SpreadOffer`, `SpreadButton` (UI), `SpreadControl<T>` (module Dự án), `FurnitureQuickPanelHost.OfferSpread` | ADR-0033 |
 | Bộ đồ (một món đủ mặt bằng, mặt đứng, mặt bên) — khác Cụm đồ (nhiều món lưu chung, đặt xong là rời) | chưa code | spec `interior/furniture-free-place.md` |
 
 ## Bản vẽ, chú thích
@@ -145,14 +145,14 @@
 | Tên chi tiết (chữ "CHI TIẾT PHÒNG …" trên vai leader — đoạn ngang của leader sát ký hiệu trích đoạn), chấm leader | thuộc tính `TEN_CT`, `DeployMarkup.TitleText`, `DeployMarkupRules.ShoulderPaper`, `DeployLeader` | spec `project/room-deploy.md` mục "V4c" |
 | Tường nét rời, vùng gộp (polyline kín + hatch của các tường cùng vật liệu), nét tim mang dữ liệu | `WallRegions`, envelope `tpa.wallregion`, nét tim `tpa.wall` | spec `walls/wall-loose.md`, ADR-0021 |
 | Đến / về bản vẽ (chọn ký hiệu trích đoạn, Tab → zoom tới khung bản vẽ BV-13; ký hiệu hướng nhìn: rê chuột vào ô A/B/C/D, Tab → hình mặt cắt đó; Tab lần nữa → về ký hiệu + nét đứt) | lệnh `TPA_DEPLOY_SHEET_GOTO`, `ToolActions.SheetToggle`, `CalloutTabHook`, `DeployMarkupRules.SheetTarget` | spec `project/room-deploy.md` mục "Đến bản vẽ từ ký hiệu trích đoạn" |
-| Ký hiệu đồng bộ — nút gạt [Đồng bộ \| Riêng] trên mini panel khi bấm ký hiệu ở hình khác mặt bằng gốc (Đồng bộ = cùng mẫu / sửa đổi mọi bản vẽ; Riêng = mẫu riêng hình này) | `DeployMarkup.DrawingElevOwn`, `DrawingElevSymbol`, `DrawingSlots`; AGENTS.md mục 31 | spec `project/room-deploy.md` câu 12 mục B6c |
+| Ký hiệu hướng nhìn trên mặt bằng phòng có mẫu riêng (trước 23/12: nút gạt Đồng bộ ǀ Riêng; nay sửa ở đâu chỉ đổi ký hiệu đó, ADR-0033) | `DeployMarkup.DrawingElevOwn`, `DrawingElevSymbol`, `DrawingSlots`; AGENTS.md mục 31 | spec `project/room-deploy.md` câu 12 mục B6c |
 | Trục cao độ (nét trục ngang ở cos sàn trong mặt cắt) | `DeployStroke.Axis` ngang trong `RoomDeployRules.Section` | spec `project/room-deploy.md` câu 14 mục B6c |
 | Ký hiệu cao độ / cos — mẫu tam giác, tròn chia 4; tên dưới vạch; Đồng bộ / Riêng | `LevelMarkTemplates`, `LevelMarkRules`, `DeployLevelMarkSetting` (`RoomDeploy.LevelMarks`), `DeployLevelPanelHost`, lệnh `TPA_ROOM_DEPLOY_LEVEL` | spec `project/room-deploy.md` câu 22 mục B6c |
 | Mini panel ghi chú, "kịch bản nội dung ghi chú tạo sẵn", đầu / dáng leader, Đồng bộ / Riêng | `DeployNotePanelHost`, `NotePresetLibrary` (notes.json), `DeployNoteSetting`, lệnh `TPA_ROOM_DEPLOY_NOTE` | spec `project/room-deploy.md` câu 19 mục B6c |
 | Ghi chú vật liệu (leader ra ngoài viền), "giữ điểm bắt của leader" | `DeployNote`, `RoomDeployRules.MaterialNotes` / `StackNoteYs`, `DeployNoteRules.Follow`, Leader + chữ (`NoteLeader` / `NoteText`, khóa `/N/{loại}/L` + `/T`) | spec `project/room-deploy.md` câu 17, 20 mục B6c |
 | Ty treo trần, khung xương trần (thạch cao) | `RoomDeployRules.HangerPattern` / `HangerPaperSpacing` / `CeilingFrameDepth` | spec `project/room-deploy.md` câu 14 mục B6c |
 | Dầm tự thêm (tầng chưa có dầm → dầm theo trục lưới qua phòng) | `IBeamBuilder`, `BeamRules.SpansInArea`, `RoomDeploy.AutoBeams`, `DeployBeams` | spec `project/room-deploy.md` câu 14 mục B6c |
-| Mini panel ký hiệu (hướng nhìn / nét đứt / trích đoạn), kiểu chung, phạm vi "Mọi phòng / Phòng này" (trước: "Chỉ nét này") | `DeployMarkupPanelHost`, `DeployMarkupStyle`, `DeployMarkup.Custom`, lệnh `TPA_ROOM_DEPLOY_MARKUP` | spec `project/room-deploy.md` mục "V4", "V4b" |
+| Mini panel ký hiệu (hướng nhìn / nét đứt / trích đoạn), kiểu chung (cho bộ tạo sau); phạm vi "Mọi phòng / Phòng này" đã bỏ 23/12 | `DeployMarkupPanelHost`, `DeployMarkupStyle`, `DeployMarkup.Custom`, lệnh `TPA_ROOM_DEPLOY_MARKUP` | spec `project/room-deploy.md` mục "V4", "V4b" |
 | Nét của nét đứt bao phòng (độ dày, kiểu nét, tỉ lệ nét, layer, màu — nút ⚙) | `DeployLineStyle` | spec `project/room-deploy.md` mục "V4b" |
 | Mẫu ký hiệu tự vẽ (block của người dùng) | `DeploySymbolItem`, thư viện `DeploySymbolLibrary` (`%AppData%\TPArch\Symbols\deploy-symbols.json`) | spec `project/room-deploy.md` mục "V4" |
 | Thông thủy phòng (mép trong tường hoàn thiện) | biên `Room.Boundary`, dò bằng `IRoomBuilder.FindBoundary` / `RoomRules.FindBoundary` | spec `project/room-deploy.md` |

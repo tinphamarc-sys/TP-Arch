@@ -190,11 +190,11 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   ghi chú đã sửa tay → `FollowNoteText` / `FollowNoteLeader` (Core `DeployNoteRules.Follow`, thẻ `DeployTag.Note`); chữ bị dời → `NotesDisconnected` (cờ "chỉ ghi chú" ở
   `RoomDeployWatcher`) → đồng bộ nối lại leader. Vân tay DBText canh trái + chân dòng đọc `Position`. Ghi chú không dự phần `ViewMoves`. Dấu `|matcat2511e`.
 - Mini panel ghi chú (25/11, spec room-deploy câu 19): `Services/DeployNotePanelHost` (mở từ `RoomDeployWatcher.ShowNotePanel`; `SelectSource` bỏ qua khóa "/N/"), lệnh `TPA_ROOM_DEPLOY_NOTE`
-  (`Commands/ProjectCommands.DeployNote.cs`: Đồng bộ → `IRoomBuilder.SaveRoom` ngoài giao dịch; Riêng / đầu / dáng → `RoomDeploy.Notes` + `ApplyNoteEdit`), mẫu `Services/NotePresetStore`.
+  (`Commands/ProjectCommands.DeployNote.cs`: sửa → `RoomDeploy.Notes` + `ApplyNoteEdit` chỉ ghi chú đang chọn; nút lan chữ → `IRoomBuilder.SaveRoom` ngoài giao dịch), mẫu `Services/NotePresetStore`.
   Vân tay MLeader = mọi đỉnh + chỗ chữ + chữ + đầu mũi tên; `LegacyNoteFingerprint` nhận ghi chú vẽ trước đó.
-- Ký hiệu cos C1 (25/11, spec room-deploy câu 22): mẫu Core `LevelMarkTemplates` (thẻ nguồn "level"/<loại>), thiết lập `RoomDeploy.LevelMarks` (luật `LevelMarkRules.Resolve / Apply`),
+- Ký hiệu cos C1 (25/11, spec room-deploy câu 22): mẫu Core `LevelMarkTemplates` (thẻ nguồn "level"/<loại>), thiết lập `RoomDeploy.LevelMarks` (luật `LevelMarkRules.Resolve / ApplyToMark / Spread`),
   panel `Services/DeployLevelPanelHost` (mở từ `RoomDeployWatcher.ShowLevelPanel` — đọc nhẹ phòng + tầng), lệnh `TPA_ROOM_DEPLOY_LEVEL` (`Commands/ProjectCommands.DeployLevel.cs`: đọc ngược
-  EATTEDIT, `ReleaseLevelMark`, Đồng bộ vẽ lại mọi bộ). Dấu `|matcat2511f`.
+  EATTEDIT, `ReleaseLevelMark`; nút lan vẽ lại bộ có đổi). Dấu `|matcat2511f`.
 - R3 / R3b / R4 / R5 (25/11, spec room-deploy câu 23): ẩn tag / cos riêng hình `RoomDeploy.HiddenParts` + nút mắt bảng khung (`ISheetContent.Toggle`); tỷ lệ hình `RoomDeploy.DetailScales`
   → Core `DeployMagnify` (hình phóng: `RoomViewDrawing.Magnify` → dim `Dimlfac`, `GroupInsert` × k — chỗ MỚI tính toạ độ / cỡ của mặt bằng phải nhớ hệ số này); đường cắt qua ký hiệu hướng
   nhìn đã ghim `RoomDeployRules.CutDepth` + `CutKey` trong dấu nguồn; bấm cấu kiện trong block nhóm / mặt cắt → `RoomDeployWatcher.PickedSource / NestedPick` (PointMonitor theo bản vẽ) →
@@ -248,10 +248,13 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   `ProjectCommands.PendingTemplateRequest` rồi gửi lệnh), `Views/TemplateGroupsDialog` + `TemplateGroupsViewModel` (bảng tick, nhớ `project.template.off`),
   `Commands/ProjectCommands.Package.cs` (`LoadGroups` = đường DUY NHẤT ghi template / Gốc / khôi phục: sao lưu → ghi bản ghi đổi trong một giao dịch → thư viện chỉ thêm, KHÔNG vẽ
   lại). Thêm bản ghi thiết lập dùng lại được → thêm vào `ProjectTemplates.RecordKeys` + một nhóm ở `Apply` / `Describe` (kèm test); bản ghi riêng từng file thì KHÔNG thêm.
-- Trục cos đồng bộ mọi nơi (07/12, spec free-drawing "Trục cos đồng bộ mọi nơi"): MỘT mẫu ký hiệu cos mặt cắt cho cả bản vẽ — `Services/LevelMarkSharing` (`ToDrawings` từ `TPA_LEVEL_AXIS_EDIT`,
+- Trục cos đồng bộ mọi nơi (07/12, spec free-drawing "Trục cos đồng bộ mọi nơi"): một mẫu CHUNG ký hiệu cos mặt cắt cho cả bản vẽ, trục / ký hiệu đã sửa có mẫu riêng (`LevelAxis.Template`, `DeployLevelMarkSetting.Own` — 23/12) — nút lan đi qua `Services/LevelMarkSharing` (`ToDrawings` từ `TPA_LEVEL_AXIS_EDIT`,
   `ToAxes` từ `TPA_ROOM_DEPLOY_LEVEL`, `Seed` ở `NewDeploy`, `LookForNewAxes` ở `TPA_LEVEL_AXIS`); chỗ MỚI đổi mẫu cos phải đi qua đây. Nét trục cos mọi nơi = `LevelAxes.LineLayer` (Core
   `LevelAxisRules.LineRole`); ký hiệu cos mặt cắt công trình = block mẫu chung lồng trong khung (`ViewRenderer.AddMarkSymbol(…, template)`). Duyệt `AttributeCollection` chỉ qua
   `ToolBlocks.LiveAttributes` / kiểm `IsErased` (thuộc tính đã xóa còn trong danh sách — `eWasErased`, test `AttributeLoopRepoTests`).
+- **Sửa chỉ đổi món đang chọn + nút "Áp cho N … khác"** (23/12, ADR-0033 — bỏ nút gạt): panel host giữ `Services/SpreadControl<T>` (`Follow` khi panel nạp món, `Clear` khi ẩn, `Dispose`); lệnh sửa
+  xong gọi `Remember(doc, khóa, nhóm, patch)` → đếm món khác sẽ đổi → `Offer(nhãn, handle)`; bấm nút → patch `Spread = true` vào đúng lệnh đó. Khóa KHÔNG dùng handle của nét (vẽ lại đổi handle).
+  Trục cos: sửa tên / cos → `Detach` khỏi tầng; lan → ghi tầng (kiểm `ProjectRules.Validate` TRƯỚC khi gắn lại).
 - Chuẩn hóa mở rộng V7a (07/12, spec `docs/specs/project/normalize.md`): phiên tab xref = thuộc tính `ProjectCommands.XrefSession` (đổi → `Services/NormalizeUiState.Raise`), tên phiên
   `NormalizeSessionName()` cho thanh đầu palette `Views/NormalizeBar` (✓ Xong · Dọn ngoài vùng · ✕ Hủy — ba lệnh này KHÔNG có nút trên tab). `TPA_XREF_SCOPE` chỉ chạy khi bản vẽ
   hiện hành là tab xref của phiên. Bước chuẩn hóa mới phải hỏi `NormalizeScope.Ask` sau khi hút layer và chỉ xét `scope.Contains(id)` (mẫu `XrefGridCommand`).

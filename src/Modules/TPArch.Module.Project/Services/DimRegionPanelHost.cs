@@ -64,7 +64,7 @@ namespace TPArch.Module.Project.Services
             RegionId = info.RegionId;
             QuickPanelWindow window = Window();
             window.PositionKey = "dim.set";
-            window.SetHeader("Bộ dim", info.Own ? "riêng — bấm Cập nhật để vẽ lại" : "tự theo tường, cửa", DimIcon);
+            window.SetHeader("Bộ dim", info.Own ? "đang đứng yên — bấm Cập nhật để theo lại" : "tự theo tường, cửa", DimIcon);
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });
             _viewModel.Load(info);
             if (!wasEditing)

@@ -1327,6 +1327,24 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2104 | Bấm chọn lần lượt giường, bồn cầu, tủ bếp đã đặt | Bảng tự sang đúng phòng + chủ đề của món; tiêu đề là mã + tên |
 | 2105 | Chép file .dwg vào TP Arch › Thư viện › Nội thất › Phòng ngủ › Giường rồi bấm Đặt đồ | File có ngay trong Phòng ngủ, chủ đề Giường (ô hình còn là khung chung — hình thật làm ở đợt sau) |
 | 2106 | Mở file cũ có đồ đặt từ trước: chọn, đổi cỡ, ⟳, bảng thống kê đồ | Hình không đổi, tự có mã; sửa bình thường; bảng thống kê vẫn đúng |
+| 2107 | (Bỏ nút gạt, 23/12) Bấm một ký hiệu cửa, đổi tỷ lệ 1/100 → 1/50 | CHỈ ký hiệu đó đổi; panel hiện nút "Áp cho N ký hiệu cửa khác" |
+| 2108 | Rê chuột lên nút đó, rồi bấm; Ctrl+Z một lần | Rê: các ký hiệu sẽ đổi có khung vàng mảnh. Bấm: tất cả đổi, nút ẩn. Ctrl+Z: các ký hiệu kia trở lại, ký hiệu đầu vẫn 1/50 |
+| 2109 | Mặt cắt phòng: bấm một ký hiệu cos, đổi Mẫu; rồi bấm "Áp cho N ký hiệu cos khác" | Lần đầu chỉ ký hiệu đó đổi mẫu (ký hiệu khác trên cùng mặt cắt đứng yên). Sau nút: mọi ký hiệu cos mặt cắt + trục cos + mặt cắt công trình cùng mẫu |
+| 2110 | Bấm ký hiệu cos, đổi Phía hoặc gõ Tên / Số cos | Chỉ ký hiệu đó đổi; gõ tên / số thì nút là "Áp cho N ký hiệu cùng cao độ"; ↺ trả về tự động |
+| 2111 | Bấm một trục cos đang theo tầng (hàng "Theo tầng" ghi tên tầng), đổi Cos | Chỉ nét đó dời; tầng, mặt cắt, trục khác đứng yên; hàng đổi thành nút "Theo bảng"; có nút "Áp cho cả tầng …" |
+| 2112 | Tiếp 2111: bấm "Áp cho cả tầng …" | Bảng cao độ + mọi trục / mặt cắt của tầng đổi theo; nét theo lại tầng. Ctrl+Z trả lại |
+| 2113 | Đổi Cos một trục cos rồi bấm "Theo bảng" | Nét về đúng cos của tầng, hàng ghi lại tên tầng |
+| 2114 | Đổi cos trùng cos tầng khác rồi bấm "Áp cho cả tầng …" | Báo lỗi ngắn, Bảng cao độ không đổi, nét giữ chỗ vừa sửa |
+| 2115 | Đổi Mẫu một trục cos | Chỉ trục đó đổi mẫu; nút "Áp cho N ký hiệu cos khác" đổi hết |
+| 2116 | Mặt cắt phòng: bấm ghi chú vật liệu, gõ chữ khác | Chỉ ghi chú đó đổi chữ; mặt cắt khác giữ; ↺ sáng, bấm là về chữ của phòng |
+| 2117 | Gõ chữ ghi chú rồi bấm "Áp cho N ghi chú khác của phòng" | Ô hoàn thiện của phòng nhận chữ mới, mọi ghi chú cùng loại của phòng đổi theo |
+| 2118 | Đổi Đầu leader / Dáng của một ghi chú | Chỉ ghi chú đó; nút "Áp cho N ghi chú khác" đổi mọi ghi chú |
+| 2119 | Có 2 phòng triển khai: bấm nét đứt của một phòng, đổi Cách tường / Bo góc / ⚙ Nét | Chỉ phòng đó; không còn [Mọi phòng / Phòng này]; nút "Áp cho N phòng khác" đổi hết |
+| 2120 | Bấm ký hiệu hướng nhìn trên MẶT BẰNG GỐC, đổi Mẫu (cả "Chọn block trong bản vẽ…") | Chỉ ký hiệu đó; ký hiệu trên mặt bằng phòng giữ mẫu cũ. Bấm "Áp cho N ký hiệu khác" → đổi hết, KHÔNG hỏi chọn block lại |
+| 2121 | Bấm một dim của bộ dim | Không còn Đồng bộ / Riêng; sửa tường thì dim tự theo. Bộ cũ đang để Riêng: tiêu đề "đang đứng yên", bấm Cập nhật → lại tự theo |
+| 2122 | Sau khi sửa một ký hiệu (nút "Áp cho…" đang hiện), chọn ký hiệu khác hoặc Esc | Nút ẩn; chọn lại không còn mời |
+| 2123 | Mở file cũ có ký hiệu / trục cos để Riêng và Đồng bộ | Hình không đổi; bấm từng cái sửa bình thường |
+| 2124 | Đặt một món đồ, đổi rộng → nút "Áp cho N món … khác" | Như trước (nút dùng chung mới), rê chuột hiện khung, bấm đổi hết |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

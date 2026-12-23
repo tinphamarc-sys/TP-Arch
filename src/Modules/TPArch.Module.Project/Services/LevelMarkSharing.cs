@@ -12,16 +12,16 @@ namespace TPArch.Module.Project.Services
     /// <summary>
     /// MỘT mẫu ký hiệu cos mặt cắt cho cả bản vẽ (người dùng 07/12: "đồng bộ về mọi mặt trục cote này với trục cote triển khai phòng nhanh và toàn bộ tool liên quan tới trục cote" —
     /// AGENTS mục 31): mẫu của trục cos tab Trục &amp; Cos (<see cref="LevelAxisLook.Template"/>) = mẫu chung "*" của mọi bộ triển khai (<see cref="LevelMarkRules.Shared"/>) = mẫu
-    /// ký hiệu cos của mặt cắt / mặt đứng công trình. Đổi ở mini panel nào → cả ba nơi cùng đổi, trong CÙNG giao dịch của lệnh đó (một bước UNDO). Ký hiệu đang "Riêng" (bộ triển
-    /// khai) và cos mặt bằng ("*mb") không theo. Luật thuần ở Core (<see cref="LevelMarkRules.SetSharedSectionTemplate"/>).
+    /// ký hiệu cos của mặt cắt / mặt đứng công trình. Từ 23/12 (bỏ nút gạt) đổi mẫu chỉ đổi ký hiệu / trục đang chọn; bấm "Áp cho N … khác" ở mini panel nào → cả ba nơi cùng đổi
+    /// (kể cả ký hiệu đã sửa riêng), trong CÙNG giao dịch của lệnh đó (một bước UNDO). Cos mặt bằng ("*mb") không theo. Luật thuần ở Core (<see cref="LevelMarkRules.Spread"/>).
     /// </summary>
     internal static class LevelMarkSharing
     {
         /// <summary>
-        /// Mini panel trục cos vừa đổi mẫu (đã ghi <see cref="LevelAxisLook"/>) → mọi bộ triển khai đang dùng mẫu chung khác vẽ lại theo mẫu mới + mặt cắt / mặt đứng công trình vẽ
-        /// lại. Trả mã các bộ đã vẽ lại — bên gọi <see cref="DeploySheets.DeploySheetSync.Sync"/> SAU giao dịch.
+        /// Nút lan ở mini panel trục cos (đã ghi <see cref="LevelAxisLook"/>) → mọi bộ triển khai đang có ký hiệu mẫu khác vẽ lại theo mẫu mới + mặt cắt / mặt đứng công trình vẽ
+        /// lại (<paramref name="sections"/> = mẫu chung vừa đổi thật). Trả mã các bộ đã vẽ lại — bên gọi <see cref="DeploySheets.DeploySheetSync.Sync"/> SAU giao dịch.
         /// </summary>
-        public static List<string> ToDrawings(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, string template)
+        public static List<string> ToDrawings(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, string template, bool sections)
         {
             var redrawn = new List<string>();
             ViewSet set = ViewReader.All(tr, db);
@@ -33,7 +33,7 @@ namespace TPArch.Module.Project.Services
             var renderer = new ViewRenderer(tr, db, settings, project);
             foreach ((ObjectId id, RoomDeploy deploy) in set.RoomDeploys)
             {
-                if (!LevelMarkRules.SetSharedSectionTemplate(deploy.LevelMarks, template))
+                if (!LevelMarkRules.Spread(deploy.LevelMarks, _ => null, new LevelMarkEdit { Kind = LevelMarkRules.Floor, Template = template }))
                 {
                     continue; // đã đúng mẫu → không mở ghi, không vẽ lại (AGENTS mục 33)
                 }
@@ -49,26 +49,58 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
-            RedrawSections(tr, db, renderer, set);
+            if (sections)
+            {
+                RedrawSections(tr, db, renderer, set);
+            }
+
             return redrawn;
         }
 
         /// <summary>
-        /// Mini panel cos của bộ triển khai vừa đổi mẫu CHUNG mặt cắt → trục cos tab Trục &amp; Cos + mặt cắt / mặt đứng công trình theo mẫu đó. Bản vẽ đang đúng mẫu → không làm gì.
+        /// Nút lan ở mini panel cos của bộ triển khai → trục cos tab Trục &amp; Cos (kể cả trục có mẫu riêng) + mặt cắt / mặt đứng công trình theo mẫu đó. Đúng mẫu rồi → không mở ghi.
         /// </summary>
         public static void ToAxes(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, ViewRenderer renderer, ViewSet set, string template)
         {
+            string target = LevelMarkTemplates.Normalize(template);
             LevelAxisLook look = LevelAxes.ReadLook(tr, db);
-            if (look.Template == LevelMarkTemplates.Normalize(template))
+            string before = LevelMarkTemplates.Normalize(look.Template);
+            if (before != target)
             {
-                return;
+                look.Template = target;
+                LevelAxes.WriteLook(tr, db, look);
             }
 
-            look.Template = LevelMarkTemplates.Normalize(template);
-            LevelAxes.WriteLook(tr, db, look);
             var context = new LevelAxisContext(settings, project, look);
-            foreach ((ObjectId id, LevelAxis axis) in LevelAxes.All(tr, db))
+            SpreadAxes(tr, db, context, before, ObjectId.Null, null);
+            if (context.LookChanged)
             {
+                LevelAxes.WriteLook(tr, db, context.Look);
+            }
+
+            if (before != target)
+            {
+                RedrawSections(tr, db, renderer, set);
+            }
+        }
+
+        /// <summary>
+        /// Mọi trục cos theo mẫu chung mới (<paramref name="context"/>.Look), kể cả trục có mẫu riêng; <paramref name="before"/> = mẫu chung cũ. <paramref name="currentId"/> /
+        /// <paramref name="current"/> = trục lệnh đang giữ (dùng chính bản đó, không đọc bản thứ hai). Trục đã đúng mẫu → không mở ghi.
+        /// </summary>
+        public static void SpreadAxes(Transaction tr, Database db, LevelAxisContext context, string before, ObjectId currentId, LevelAxis? current)
+        {
+            string target = LevelMarkTemplates.Normalize(context.Look.Template);
+            foreach ((ObjectId id, LevelAxis read) in LevelAxes.All(tr, db))
+            {
+                LevelAxis axis = id == currentId && current != null ? current : read;
+                bool own = !string.IsNullOrEmpty(axis.Template);
+                if ((own ? LevelMarkTemplates.Normalize(axis.Template) : before) == target)
+                {
+                    continue; // trục đã đúng mẫu
+                }
+
+                axis.Template = null;
                 if (axis.Legacy)
                 {
                     LevelAxes.Convert(tr, db, context, id, axis);
@@ -78,13 +110,6 @@ namespace TPArch.Module.Project.Services
                     LevelAxes.RefreshMarks(tr, db, context, (Polyline)tr.GetObject(id, OpenMode.ForWrite, false, true), axis, keepUserErased: true);
                 }
             }
-
-            if (context.LookChanged)
-            {
-                LevelAxes.WriteLook(tr, db, context.Look);
-            }
-
-            RedrawSections(tr, db, renderer, set);
         }
 
         /// <summary>

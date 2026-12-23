@@ -291,7 +291,7 @@ Người dùng thử V4: phòng P3 mới triển khai không có nét đứt (ki
 chữ lủng củng, sắp xếp không khoa học; thêm nút icon chỉnh chuyên sâu: độ dày global width (mặc định hợp tỷ lệ), layer, linetype…". Chốt (hỏi từng câu):
 1. **Hiện / ẩn nét đứt = icon con mắt ở panel TRÍCH ĐOẠN** (ký hiệu luôn thấy, leader trỏ vào nét đứt). Ẩn chỉ áp phòng đang chọn; panel nét đứt bỏ ô "Ẩn"; phòng
    mới luôn có nét đứt. Bộ đang bị ẩn do kiểu chung cũ (không đặt riêng) → hiện lại ở lần vẽ lại (`DeployMarkup.HideLocal`).
-2. **Phạm vi = nút gạt 2 ô trên đầu panel nét đứt: [Mọi phòng | Phòng này]** (thay ô "Chỉ nét này"). Phòng đã đặt riêng hiện sẵn "Phòng này"; bấm "Mọi phòng" = về kiểu chung.
+2. **Phạm vi = nút gạt 2 ô trên đầu panel nét đứt: [Mọi phòng | Phòng này]** (thay ô "Chỉ nét này"). Phòng đã đặt riêng hiện sẵn "Phòng này"; bấm "Mọi phòng" = về kiểu chung. **23/12 bỏ nút gạt** (ADR-0033): sửa chỉ đổi phòng đang chọn, nút "Áp cho N phòng khác" mới lan.
 3. **⚙ cạnh tên panel mở rộng phần "Nét" ngay trong panel** (nhớ mở / đóng trên máy): Độ dày (polyline global width, mm giấy × tỷ lệ, mặc định 0,25), Kiểu nét (theo
    layer / kiểu nét của bản vẽ + chuẩn), Tỉ lệ nét (Tự = theo tỷ lệ bản vẽ, hoặc số), Layer (mặc định layer viền của tool), Màu (theo layer / màu AutoCAD). Theo phạm vi như
    Cách tường / Bo góc. Dữ liệu `DeployLineStyle` (trong `DeployMarkup.Line` + kiểu chung `DeployMarkupStyle.Line`).
@@ -613,8 +613,8 @@ Chặng con:
    mặc định sửa ở đâu mọi bản vẽ cùng đổi; mini panel có lựa chọn riêng cho một hình). Luật chung: `AGENTS.md` mục 31. Chặng:
    | Chặng | Nội dung |
    | --- | --- |
-   | S1 (24/11 — xong) | Hướng nhìn trên mặt bằng phòng: cùng thẻ nguồn (markup / elev, hình "plan") → cùng mini panel, Tab tới mặt cắt (ô theo `DrawingSlots`), sửa chữ = đổi tên mặt cắt cả hai nơi; đổi mẫu chung → ký hiệu trích đoạn đổi theo; nút gạt [Đồng bộ \| Riêng] (`DrawingElevOwn` / `DrawingElevSymbol`); ký hiệu trích đoạn bị dời tay giữ chỗ, chữ ghi lại theo tên mới |
-   | S2 | Tag phòng trên mặt bằng phòng: bấm → cùng mini panel phòng tại chỗ (không nhảy sang tag gốc), sửa chữ / tên đồng bộ, [Đồng bộ \| Riêng] cho kiểu tag |
+   | S1 (24/11 — xong) | Hướng nhìn trên mặt bằng phòng: cùng thẻ nguồn (markup / elev, hình "plan") → cùng mini panel, Tab tới mặt cắt (ô theo `DrawingSlots`), sửa chữ = đổi tên mặt cắt cả hai nơi; đổi mẫu chung → ký hiệu trích đoạn đổi theo; nút gạt [Đồng bộ \| Riêng] (`DrawingElevOwn` / `DrawingElevSymbol`) — 23/12 bỏ: đổi mẫu ở đâu chỉ đổi ký hiệu đó + nút "Áp cho N ký hiệu khác" (`DeployMarkupRules.SetSymbol`, ADR-0033); ký hiệu trích đoạn bị dời tay giữ chỗ, chữ ghi lại theo tên mới |
+   | S2 | Tag phòng trên mặt bằng phòng: bấm → cùng mini panel phòng tại chỗ (không nhảy sang tag gốc), sửa chữ / tên đồng bộ, kiểu tag theo ADR-0033 (chỉ tag đang chọn + nút lan) |
    | S3 | Bóng trục, tên hình / tỷ lệ, cos, ký hiệu khác trên mọi hình (mặt cắt, kịch bản, trích đoạn) — cùng chức năng + đồng bộ |
    S1 đã thử AutoCAD 2021 (bản sao Test_B6c3b): sửa A → A1 trên trích đoạn → mặt bằng gốc + tên hình A1; dời ký hiệu trích đoạn, sửa A1 → A2 trên mặt bằng gốc → trích đoạn A2,
    đồng bộ + ⟳ thêm không quay về. Chưa thử (cần chuột): bấm ký hiệu trích đoạn mở mini panel, nút gạt Riêng, Tab tới mặt cắt từ trích đoạn. Biết trước: đổi màu / layer ký
@@ -701,7 +701,7 @@ Chặng con:
    (`Services/DeployNotePanelHost`, `ViewModels/DeployNoteQuickViewModel`, `Views/DeployNoteQuickPanel`); bấm ghi chú KHÔNG chuyển vùng chọn sang tag phòng (grip chấm / điểm gãy /
    vai / chữ của AutoCAD dùng được ngay). Ô: **Nội dung** (gõ + Enter / rời ô = áp) · **Mẫu** (thư viện trên máy theo loại `NotePresetLibrary`, `%AppData%\TPArch\RoomDeploy\notes.json`,
    bộ mẫu ban đầu; chọn = áp; icon Lưu thành mẫu / Bỏ mẫu) · **Đầu leader** (Chấm tròn / Mũi tên / Gạch chéo / Không đầu) · **Dáng** (Thẳng / Vuông góc) · nút gạt
-   **[Đồng bộ | Riêng]**. Lệnh `TPA_ROOM_DEPLOY_NOTE` (`Commands/ProjectCommands.DeployNote.cs`, một bước UNDO): chữ Đồng bộ → ô hoàn thiện trần / tường / sàn của phòng
+   **[Đồng bộ | Riêng]** (23/12 bỏ, ADR-0033: chữ gõ chỉ đổi ghi chú này, ↺ theo hoàn thiện của phòng, nút "Áp cho N ghi chú khác" mới ghi vào phòng). Lệnh `TPA_ROOM_DEPLOY_NOTE` (`Commands/ProjectCommands.DeployNote.cs`, một bước UNDO): chữ Đồng bộ → ô hoàn thiện trần / tường / sàn của phòng
    (`IRoomBuilder.SaveRoom`, ngoài giao dịch) → mọi mặt cắt / tag cùng đổi; chữ Riêng, đầu, dáng → `RoomDeploy.Notes` (`DeployNoteSetting`, khóa "hình/ghi chú") + áp thẳng lên
    Multileader đang chọn (`RoomDeployRenderer.ApplyNoteEdit`: giữ chỗ đã kéo); ghi chú chưa kéo thì đóng lại vân tay → ⟳ vẫn vẽ lại từ dữ liệu. Vân tay Multileader tính mọi đỉnh +
    đầu mũi tên (kéo điểm gãy / đổi đầu bằng Properties = sửa tay → giữ); ghi chú vẽ bằng công thức cũ vẫn nhận là chưa sửa. Chưa thử AutoCAD: F 990–996.
@@ -724,7 +724,7 @@ Chặng con:
    | --- | --- |
    | Phạm vi | **Cả 3 nơi, đồng bộ** (mục 31): Ghi cos / khung mặt bằng tầng, mặt cắt / mặt đứng công trình, mặt cắt phòng của bộ triển khai — cùng block, cùng mini panel. Làm theo chặng: C1 mặt cắt phòng + mẫu; C2 mặt bằng / mặt cắt công trình |
    | Mẫu mặc định | **Mặt bằng = tròn chia 4, mặt cắt / mặt đứng = tam giác ▽**; block có thuộc tính COS (trên vạch) + TEN (dưới vạch), mm giấy × tỷ lệ; đổi được sang mẫu khác hoặc ký hiệu tự vẽ (thư viện `TPA_LEVELMARK_NEW`) |
-   | Mini panel | **Mẫu · Tên dưới vạch (tự = tên tầng, gõ được, ẩn / hiện) · Số cos (tự theo mô hình, GÕ TAY được — vd. "+3.550 (TCN)") · Phía (trái / phải) · [Đồng bộ \| Riêng]** |
+   | Mini panel | **Mẫu · Tên dưới vạch (tự = tên tầng, gõ được, ẩn / hiện) · Số cos (tự theo mô hình, GÕ TAY được — vd. "+3.550 (TCN)") · Phía (trái / phải)** · nút "Áp cho N ký hiệu cos khác" (23/12, thay [Đồng bộ \| Riêng] — ADR-0033) |
    **C1 đã làm (mặt cắt phòng):** Core `LevelMarkTemplates` (tam giác ▽ tô nửa / tròn chia 4 tô 2 ô — mm giấy, thuộc tính COS trên vạch + TEN dưới vạch, phía trái = lật
    gương, chữ canh phải), `LevelMarkRules` (`Resolve`, `LeftSide`, `Apply`), thiết lập `RoomDeploy.LevelMarks` (`DeployLevelMarkSetting`: "*" mẫu + phía chung, "lv:<mm>" tên / số
    cos chung theo cao độ, "<hình>/<loại>" riêng, "<hình>/*" phía riêng). Mặt cắt: loại `floor` / `level` (hạ cos) / `upper`, tên tự = tên tầng / tầng trên (`RoomDeployInput.UpperLevelName`);

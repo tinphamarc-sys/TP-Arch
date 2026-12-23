@@ -5,6 +5,7 @@ using System.Windows.Input;
 using TPArch.Core.Geometry;
 using TPArch.Core.Project;
 using TPArch.UI.Mvvm;
+using TPArch.UI.QuickPanel;
 
 namespace TPArch.Module.Project.ViewModels
 {
@@ -22,7 +23,7 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Tên tầng đang theo (Đồng bộ) — dòng ngữ cảnh.</summary>
         public string LevelName { get; set; } = string.Empty;
 
-        /// <summary>Mẫu ký hiệu chung của mọi trục cos (<see cref="LevelMarkTemplates"/>).</summary>
+        /// <summary>Mẫu ký hiệu của trục này (<see cref="LevelMarkTemplates"/>).</summary>
         public string Template { get; set; } = LevelMarkTemplates.Triangle;
 
         public bool NameHidden { get; set; }
@@ -59,13 +60,19 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Chữ cos gõ (vd. +3.600, 3600); null = không đổi.</summary>
         public string? Cos { get; set; }
 
-        /// <summary>Cos mới (mm) từ dim ảo (14/12); null = không đổi. Áp như ô Cos: Đồng bộ → đổi tầng trong Bảng cao độ, Riêng → chỉ nét này.</summary>
+        /// <summary>Cos mới (mm) từ dim ảo (14/12); null = không đổi. Áp như ô Cos: chỉ nét này.</summary>
         public double? CosValue { get; set; }
 
-        /// <summary>true = Riêng; false = Đồng bộ; null = không đổi.</summary>
-        public bool? Own { get; set; }
+        /// <summary>↺ theo lại Bảng cao độ (tầng cùng tên / gần cos nhất).</summary>
+        public bool FollowTable { get; set; }
 
-        /// <summary>Mẫu ký hiệu (chung mọi trục cos); null = không đổi.</summary>
+        /// <summary>Nút "Áp cho …" (23/12): tên / cos → ghi vào tầng <see cref="LevelId"/> của Bảng cao độ; mẫu → mọi ký hiệu cos.</summary>
+        public bool Spread { get; set; }
+
+        /// <summary>Lệnh sửa ghi: mã tầng mà nét này đang theo trước khi sửa (để nút lan ghi đúng tầng).</summary>
+        public string LevelId { get; set; } = string.Empty;
+
+        /// <summary>Mẫu ký hiệu; null = không đổi.</summary>
         public string? Template { get; set; }
 
         /// <summary>Ẩn (true) / hiện tên dưới vạch; null = không đổi.</summary>
@@ -95,12 +102,35 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Bên host điền: handle nét trục cos.</summary>
         public long Anchor { get; set; }
+
+        /// <summary>Có đổi tên / cos (thông số của tầng).</summary>
+        public bool ChangesLevel => Name != null || Cos != null || CosValue != null;
+
+        /// <summary>Gộp các thay đổi liên tiếp (sau đè trước) thành một — lan một lần.</summary>
+        public static LevelAxisPatch Merge(IEnumerable<LevelAxisPatch> patches)
+        {
+            var merged = new LevelAxisPatch();
+            foreach (LevelAxisPatch patch in patches)
+            {
+                merged.Name = patch.Name ?? merged.Name;
+                merged.Template = patch.Template ?? merged.Template;
+                if (patch.Cos != null || patch.CosValue != null)
+                {
+                    merged.Cos = patch.Cos;
+                    merged.CosValue = patch.CosValue;
+                }
+
+                merged.LevelId = patch.LevelId.Length > 0 ? patch.LevelId : merged.LevelId;
+            }
+
+            return merged;
+        }
     }
 
     /// <summary>
     /// Mini panel trục cos (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-4 + V4-4b — ký hiệu như cos triển khai): Mẫu · Cos · Tên (ẩn / hiện) · Ký hiệu hai đầu (theo phía) ·
-    /// Đồng bộ | Riêng · Bảng cao độ; ▸ Nâng cao: ký hiệu Cùng phía | Riêng, khóa gióng hai đầu. Đồng bộ: sửa tên / cos = sửa TẦNG trong Bảng cao độ (AGENTS mục 31); Riêng: chỉ nét
-    /// này. Không gọi AutoCAD — đổi ô = sự kiện <see cref="Changed"/>.
+    /// tầng đang theo / ↺ · Bảng cao độ; ▸ Nâng cao: ký hiệu Cùng phía | Riêng, khóa gióng hai đầu. Từ 23/12 (bỏ nút gạt): sửa tên / cos / mẫu chỉ đổi nét này, nút "Áp cho …" mới ghi
+    /// vào Bảng cao độ / mọi ký hiệu cos. Không gọi AutoCAD — đổi ô = sự kiện <see cref="Changed"/>.
     /// </summary>
     public sealed class LevelAxisQuickViewModel : ObservableObject
     {
@@ -150,6 +180,7 @@ namespace TPArch.Module.Project.ViewModels
                 Commit(ref _committedCos, Cos.Trim(), !Equals(p, "enter"), t => new LevelAxisPatch { Cos = t });
             });
             LevelsCommand = new RelayCommand(() => LevelsRequested?.Invoke(this, EventArgs.Empty));
+            FollowTableCommand = new RelayCommand(() => Raise(new LevelAxisPatch { FollowTable = true }));
             SaveCommand = new RelayCommand(() => SaveRequested?.Invoke(this, EventArgs.Empty));
             CommitScaleCommand = new RelayCommand(CommitScale);
             ToggleNameCommand = new RelayCommand(() =>
@@ -175,6 +206,15 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand SaveCommand { get; }
 
+        /// <summary>↺ theo lại Bảng cao độ.</summary>
+        public ICommand FollowTableCommand { get; }
+
+        /// <summary>Nút "Áp cho …".</summary>
+        public SpreadOffer Spread { get; } = new SpreadOffer();
+
+        /// <summary>Tầng đang theo (trống = cos riêng).</summary>
+        public string LevelName => _own ? string.Empty : _levelName;
+
         public ICommand CommitScaleCommand { get; }
 
         /// <summary>Tỷ lệ phổ thông (như ô Tỷ lệ của lưới).</summary>
@@ -197,7 +237,7 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand ToggleNameCommand { get; }
 
-        /// <summary>Mẫu ký hiệu — chung mọi trục cos của bản vẽ (mục 31).</summary>
+        /// <summary>Mẫu ký hiệu của trục này.</summary>
         public DeployLevelQuickViewModel.Choice? Template
         {
             get => _template;
@@ -227,7 +267,7 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>
         /// Ô "Tự đánh" cạnh ô Tên (14/12): tên các trục Riêng của bộ tự nhảy lại theo cos (Tầng 1, 2… · Mái trên cùng · Hầm dưới ±0.000) sau COPY / xóa / đổi cos. Chỉ hiện khi
-        /// Riêng (Đồng bộ: tên theo Bảng cao độ).
+        /// cos riêng (đang theo tầng: tên theo Bảng cao độ).
         /// </summary>
         public bool AutoName
         {
@@ -243,9 +283,9 @@ namespace TPArch.Module.Project.ViewModels
 
         public string ShowNameTip => _showName ? "Ẩn tên dưới vạch" : "Hiện tên dưới vạch";
 
-        public string NameTip => _own ? "Tên riêng của nét này — Enter" : $"Đổi tên tầng \"{_levelName}\" ở mọi nơi — Enter";
+        public string NameTip => "Tên của nét này — Enter";
 
-        public string CosTip => _own ? "Cos riêng, vd. +3.550 — Enter" : $"Đổi cos tầng \"{_levelName}\" ở mọi nơi — Enter";
+        public string CosTip => "Cos của nét này, vd. +3.550 — Enter";
 
         /// <summary>Tên phía của ô ký hiệu / khóa gióng thứ nhất (Trái…) — theo màn hình.</summary>
         public string FirstSide
@@ -336,29 +376,11 @@ namespace TPArch.Module.Project.ViewModels
             }
         }
 
-        public bool IsShared
-        {
-            get => !_own;
-            set
-            {
-                if (value)
-                {
-                    SetOwn(false);
-                }
-            }
-        }
+        /// <summary>Đang theo một tầng của Bảng cao độ.</summary>
+        public bool IsShared => !_own;
 
-        public bool IsOwn
-        {
-            get => _own;
-            set
-            {
-                if (value)
-                {
-                    SetOwn(true);
-                }
-            }
-        }
+        /// <summary>Cos riêng — không theo Bảng cao độ (hiện ↺ + Tự đánh).</summary>
+        public bool IsOwn => _own;
 
         public void Load(LevelAxisInfo info)
         {
@@ -386,7 +408,7 @@ namespace TPArch.Module.Project.ViewModels
                 MarkOwn = marks.Own;
                 AlignFirst = !(_firstIsEnd ? info.EndFree : info.StartFree);
                 AlignSecond = !(_firstIsEnd ? info.StartFree : info.EndFree);
-                foreach (string name in new[] { nameof(IsShared), nameof(IsOwn), nameof(NameTip), nameof(CosTip), nameof(ShowName), nameof(ShowNameTip), nameof(MarkTip), nameof(AutoName) })
+                foreach (string name in new[] { nameof(IsShared), nameof(IsOwn), nameof(LevelName), nameof(ShowName), nameof(ShowNameTip), nameof(MarkTip), nameof(AutoName) })
                 {
                     OnPropertyChanged(name);
                 }
@@ -447,25 +469,6 @@ namespace TPArch.Module.Project.ViewModels
             if (Cos.Trim().Length > 0 && !string.Equals(Cos.Trim(), _committedCos, StringComparison.Ordinal))
             {
                 Commit(ref _committedCos, Cos.Trim(), true, t => new LevelAxisPatch { Cos = t });
-            }
-        }
-
-        private void SetOwn(bool own)
-        {
-            if (_own == own)
-            {
-                return;
-            }
-
-            FlushTyped();
-            _own = own;
-            OnPropertyChanged(nameof(IsShared));
-            OnPropertyChanged(nameof(IsOwn));
-            OnPropertyChanged(nameof(NameTip));
-            OnPropertyChanged(nameof(CosTip));
-            if (!_loading)
-            {
-                Changed?.Invoke(this, new LevelAxisPatch { Own = own });
             }
         }
 

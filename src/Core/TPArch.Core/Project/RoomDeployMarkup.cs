@@ -13,7 +13,7 @@ namespace TPArch.Core.Project
     /// Ký hiệu của bộ triển khai trên MẶT BẰNG GỐC (workflow v2 V3 + V4, người dùng chốt 08/11 — spec room-deploy mục "V3", "V4"): nét đứt bao phòng ÔM THEO HÌNH PHÒNG
     /// (cách mặt ngoài tường <see cref="OffsetPaper"/>, bo góc <see cref="RadiusPaper"/> — mm GIẤY × tỷ lệ bản vẽ; độc lập thông thủy), ký hiệu hướng nhìn (hình thoi 4 ô
     /// trên / phải / dưới / trái, ô của mặt cắt tắt để trống — hoặc block người dùng tự vẽ), ký hiệu trích đoạn (số thứ tự / số hiệu khung) + leader. Tag phòng = tag Nội thất.
-    /// Người dùng dời ký hiệu / sửa chữ thuộc tính → ⟳ giữ. Kiểu chung (<see cref="DeployMarkupStyle"/>) áp mọi bộ, trừ bộ đặt riêng (<see cref="Custom"/>).
+    /// Người dùng dời ký hiệu / sửa chữ thuộc tính → ⟳ giữ. Kiểu chung (<see cref="DeployMarkupStyle"/>) là kiểu bắt đầu của bộ tạo SAU (23/12 — sửa ở mini panel chỉ đổi bộ đang chọn).
     /// </summary>
     [DataContract]
     public sealed class DeployMarkup
@@ -89,7 +89,7 @@ namespace TPArch.Core.Project
         [DataMember(Name = "boxHidden", Order = 16)]
         public bool BoxHidden { get; set; }
 
-        /// <summary>Nét đứt đặt riêng (phạm vi "Phòng này" trên mini panel) — đổi kiểu chung không đè cách / bo / nét của bộ này.</summary>
+        /// <summary>Bản cũ (trước 23/12): nét đứt đặt riêng ("Phòng này"). Nay mỗi bộ luôn giữ nét của nó — chỉ còn đọc.</summary>
         [DataMember(Name = "custom", Order = 17)]
         public bool Custom { get; set; }
 
@@ -132,8 +132,8 @@ namespace TPArch.Core.Project
         public string LastTitle { get; set; } = null!;
 
         /// <summary>
-        /// Ký hiệu hướng nhìn trên mặt bằng TRÍCH ĐOẠN (mặt bằng phòng) đặt kiểu riêng — ô "Chỉ bản vẽ này" của mini panel (người dùng chốt 24/11: mặc định đồng bộ mọi bản vẽ, ô
-        /// "Chỉ bản vẽ này" để đặt riêng). false = cùng mẫu với mặt bằng gốc (<see cref="ElevSymbol"/>).
+        /// Ký hiệu hướng nhìn trên mặt bằng TRÍCH ĐOẠN (mặt bằng phòng) có mẫu riêng (23/12: sửa ký hiệu ở đâu chỉ đổi ký hiệu đó — <see
+        /// cref="DeployMarkupRules.SetSymbol"/>). false = cùng mẫu với mặt bằng gốc (<see cref="ElevSymbol"/>).
         /// </summary>
         [DataMember(Name = "drawingElevOwn", Order = 27, EmitDefaultValue = false)]
         public bool DrawingElevOwn { get; set; }
@@ -655,7 +655,7 @@ namespace TPArch.Core.Project
             return changed;
         }
 
-        /// <summary>Kiểu chung → một bộ. Bộ đặt riêng (<see cref="DeployMarkup.Custom"/>) giữ cách / bo / ẩn của nó; mẫu ký hiệu luôn theo kiểu chung.</summary>
+        /// <summary>Kiểu chung (lần trước, nhớ trên máy) → một bộ MỚI. Bộ đặt riêng (<see cref="DeployMarkup.Custom"/>) giữ cách / bo / ẩn của nó.</summary>
         public static void ApplyStyle(DeployMarkup markup, DeployMarkupStyle style)
         {
             if (markup is null || style is null)
@@ -682,6 +682,60 @@ namespace TPArch.Core.Project
                 markup.CalloutItem = null;
             }
         }
+
+        /// <summary>
+        /// Đổi mẫu ký hiệu của MỘT bộ (23/12 — bỏ nút gạt: sửa chỉ đổi ký hiệu đang chọn). <paramref name="inDrawing"/> = ký hiệu hướng nhìn trên mặt bằng trích đoạn; đổi ở mặt bằng gốc
+        /// thì ký hiệu trên trích đoạn (nếu có — <paramref name="hasDrawing"/>) giữ mẫu đang thấy. <paramref name="spread"/> (nút "Áp cho N ký hiệu khác"): cả hai chỗ cùng mẫu mới.
+        /// Trả true nếu có gì đổi.
+        /// </summary>
+        public static bool SetSymbol(DeployMarkup markup, string kind, string? block, bool inDrawing, bool hasDrawing, bool spread)
+        {
+            string next = block ?? string.Empty;
+            if (kind != ElevId)
+            {
+                if (SameBlock(markup.CalloutSymbol, next))
+                {
+                    return false;
+                }
+
+                markup.CalloutSymbol = next;
+                markup.CalloutItem = null; // bộ vẽ lấy lại bản sao từ thư viện
+                return true;
+            }
+
+            string plan = markup.ElevSymbol;
+            string drawing = markup.DrawingElevOwn ? markup.DrawingElevSymbol : plan;
+            bool changePlan = (spread || !inDrawing) && !SameBlock(plan, next);
+            bool changeDrawing = (spread || inDrawing) && !SameBlock(drawing, next);
+            if (spread)
+            {
+                markup.DrawingElevOwn = false;
+                markup.DrawingElevSymbol = string.Empty;
+                markup.DrawingElevItem = null;
+            }
+            else if (inDrawing && changeDrawing)
+            {
+                markup.DrawingElevOwn = true;
+                markup.DrawingElevSymbol = next;
+                markup.DrawingElevItem = null;
+            }
+            else if (changePlan && hasDrawing && !markup.DrawingElevOwn)
+            {
+                markup.DrawingElevOwn = true;
+                markup.DrawingElevSymbol = plan;
+                markup.DrawingElevItem = markup.ElevItem?.Clone();
+            }
+
+            if (changePlan)
+            {
+                markup.ElevSymbol = next;
+                markup.ElevItem = null;
+            }
+
+            return changePlan || changeDrawing;
+        }
+
+        private static bool SameBlock(string? a, string? b) => string.Equals(a ?? string.Empty, b ?? string.Empty, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// Mẫu tự vẽ dùng để vẽ: bản sao trong bản vẽ (<see cref="DeployMarkup.ElevItem"/>) nếu đúng block; không → lấy từ thư viện trên máy rồi GHI bản sao vào bộ (lần sau máy khác

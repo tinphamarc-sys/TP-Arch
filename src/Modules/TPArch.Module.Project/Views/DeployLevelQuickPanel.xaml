@@ -1,9 +1,10 @@
 <UserControl x:Class="TPArch.Module.Project.Views.DeployLevelQuickPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
   <!--
     Mini panel ký hiệu cao độ (25/11, spec docs/specs/project/room-deploy.md câu 22): mẫu (tam giác / tròn chia 4), tên dưới vạch (tự = tên tầng, gõ, ẩn / hiện), số cos (tự theo
-    mô hình / gõ tay), phía (trái / phải), Đồng bộ | Riêng. DataContext = DeployLevelQuickViewModel. Khung: QuickPanelWindow (không lấy focus).
+    mô hình / gõ tay), phía (trái / phải), nút "Áp cho N ký hiệu cos khác" (23/12). DataContext = DeployLevelQuickViewModel. Khung: QuickPanelWindow (không lấy focus).
   -->
   <UserControl.Resources>
     <ResourceDictionary>
@@ -70,17 +71,7 @@
       </Border>
     </Grid>
 
-    <!-- Đồng bộ = mẫu / phía chung mọi mặt cắt, tên / số cos chung theo cao độ; Riêng = chỉ ký hiệu này (người dùng chốt 25/11) -->
-    <DockPanel Margin="0,6,0,0">
-      <TextBlock Text="Thông số" Width="84" Style="{StaticResource Lbl}" />
-      <Border Style="{StaticResource Tpa.SegmentBar}">
-      <UniformGrid Columns="2">
-        <RadioButton GroupName="deployLevelScope" Content="Đồng bộ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsShared}"
-                     ToolTip="Như mọi mặt cắt" />
-        <RadioButton GroupName="deployLevelScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsOwn}"
-                     ToolTip="Chỉ ký hiệu này" />
-      </UniformGrid>
-      </Border>
-    </DockPanel>
+    <!-- Sửa chỉ đổi ký hiệu đang chọn; muốn lan thì bấm nút này (23/12) -->
+    <qp:SpreadButton DataContext="{Binding Spread}" />
   </StackPanel>
 </UserControl>
