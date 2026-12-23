@@ -31,6 +31,7 @@ Nhánh `claude/dat-do-noi-that` (nền `claude/dat-cua-tu-do`, PR #154). Chỉ t
 ## Lượt 4 — quy trình gọn, một mini panel
 
 - Người dùng: "Thiết kế lại quy trình ... nhanh gọn nhất, hợp lí nhất, có chính có phụ, phần nào ít điều chỉnh thì có nút mở ra, yêu cầu là các bảng thao tác không chiếm nhiều màn hình làm việc".
-- Bỏ bảng thư viện lớn và chế độ Sửa thư viện; mọi việc trong mini panel 304 px, ba khối gập, mỗi lúc mở một khối. Spec mục "Quy trình gọn", demo `demo-quy-trinh-gon.html`.
+- Bỏ bảng thư viện lớn và chế độ Sửa thư viện; mọi việc trong mini panel 304 px, ba khối gập, mỗi lúc mở một khối. Spec mục "Quy trình gọn", demo `demo-day-du.html`.
 - Demo thử bằng sự kiện giả lập: đặt, phím 1–5, bấm ô thư viện, đặt lần lượt + bỏ qua, quét 3 hình tự nhận mặt, chọn món đổi rộng, kéo sang phòng / loại, Hoàn tác. Không hỏi thêm câu nào; AI tự chọn
   thư viện tự gập sau khi chọn (có ghim).
+- Người dùng: "cho tôi xem lại demo đầy đủ trước". Gộp mọi phần đã chốt vào MỘT demo `demo-day-du.html` (thêm mặt đứng tự vẽ, đặt thẳng mặt đứng / mặt bên, Tab gõ số, kéo dời món). Chưa code, chờ duyệt.

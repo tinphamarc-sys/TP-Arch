@@ -1,7 +1,7 @@
 # Đặt đồ nội thất tự do, thư viện 3 mặt theo phòng, tự chỉnh — spec (12 câu, người dùng chốt 23/12)
 
 Trạng thái: **spec + demo, CHƯA code** — chờ người dùng xem demo và bảo "code" · Lệnh: nâng cấp `TPA_FURNITURE_PLACE` (nút "Đặt đồ", tab Vẽ), không thêm nút · Demo:
-`docs/reference/dat-do-noi-that/demo-quy-trinh-gon.html` (**BẢN MỚI NHẤT của giao diện, lượt 4**), `demo-dat-do-noi-that.html` (cách hút, 3 mặt), `demo-thu-vien-phong.html` (danh sách món; bảng lớn trong đó đã BỎ) · Nền: `furniture.md` (R4b), mẫu theo cửa: `walls/door-free-place.md`, `door-folder-library.md`, `door-views.md`, `door-codes.md`.
+`docs/reference/dat-do-noi-that/demo-day-du.html` (**BẢN MỚI NHẤT của giao diện, lượt 4**), `demo-dat-do-noi-that.html` (cách hút, 3 mặt), `demo-thu-vien-phong.html` (danh sách món; bảng lớn trong đó đã BỎ) · Nền: `furniture.md` (R4b), mẫu theo cửa: `walls/door-free-place.md`, `door-folder-library.md`, `door-views.md`, `door-codes.md`.
 
 ## Lời người dùng (23/12)
 
@@ -36,7 +36,8 @@ chỉnh thì có nút mở ra, yêu cầu là các bảng thao tác không chi�
 - **Lấy mẫu tự nhận mặt**: hai hình cùng bề rộng = mặt bằng + mặt đứng, hình thứ ba khớp sâu × cao = mặt bên. Không khớp → theo thứ tự trái sang phải, sửa ở MẪU ĐANG DÙNG. Mặt thiếu → khung bao. Mã tự đặt, vào phòng đang mở, loại = chip đang chọn hoặc "Mới lấy" (tool không đoán loại).
 - Mọi việc sửa thư viện hiện thông báo nhỏ có **Hoàn tác**, không hỏi lại.
 - Đo trên demo: gập cao 237 px; mở Thư viện cao 392 px; mở Mẫu 447 px; Nâng cao 335 px.
-- Đặt thẳng mặt đứng / mặt bên (câu 6): phím E đổi mặt trong lệnh như đã chốt; demo lượt 4 không diễn lại phần này.
+- Đặt thẳng mặt đứng / mặt bên (câu 6): phím E hoặc bấm hình ở đầu panel để đổi mặt; trên mặt đứng thì đứng sàn (hoặc đúng cách sàn), hút mép tường; chỗ trống thì đặt tự do.
+- Bấm món trên mặt đứng = chọn đúng món đó, cùng panel. Ô số Tab đi theo thứ tự nhìn thấy: trái → rộng → phải (tường dọc: trên → dưới).
 
 ## Chỗ gò bó tìm được (code hiện tại)
 
