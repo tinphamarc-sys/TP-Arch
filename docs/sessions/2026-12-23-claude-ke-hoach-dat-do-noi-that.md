@@ -22,3 +22,8 @@ Nhánh `claude/dat-do-noi-that` (nền `claude/dat-cua-tu-do`, PR #154). Chỉ t
 - Người dùng: "bổ sung thêm thư viện nhà vệ sinh, phần thư viện nên thiết kế khoa học dễ dàng chọn và xếp nôi thất cho các phòng". Hỏi thêm 3 câu (7–9), sửa spec, thêm
   demo `demo-thu-vien-phong.html` (thử bằng sự kiện giả lập: đặt lần lượt 4 món WC, hút tim 400, gương thẳng tim lavabo, vùng trống, tìm không dấu).
 - Thư viện nội thất KHÁC thư viện cửa: chia theo phòng → loại, một file đủ 3 mặt.
+
+## Lượt 3 — tự chỉnh thư viện
+
+- Người dùng: "Thiết kế thêm phần tự do custum bộ thư viện". Hỏi 3 câu (10–12): một thư viện; tạo món = quét nét + ghép; món tool sửa thẳng, có Gốc.
+- Demo `demo-thu-vien-phong.html` thêm chế độ Sửa thư viện, thử bằng sự kiện giả lập: sửa / Gốc / Hoàn tác, kéo xếp ô, kéo vào phòng, thêm / xóa phòng, quét nét, ghép mặt, nhân bản, xóa.

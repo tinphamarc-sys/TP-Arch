@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 **Mới nhất (23/12, lượt 3 — nhánh `claude/dat-do-noi-that`, nền PR #154): KẾ HOẠCH ĐẶT ĐỒ NỘI THẤT TỰ DO, 3 MẶT — spec + demo, CHƯA code.** Người dùng: "lên kế hoach nâng cấp nút đặt đồ nội thất
-toàn diện, tự do, tham khảo nút cửa". 9 câu đã chốt trong `docs/specs/interior/furniture-free-place.md` (lượt 2: thư viện theo phòng + thiết bị vệ sinh, 2 demo); 6 phần. Việc tiếp: người dùng xem demo → "code" → phần 1. Chưa mở PR (chờ PR #154 gộp trước,
+toàn diện, tự do, tham khảo nút cửa". 12 câu đã chốt trong `docs/specs/interior/furniture-free-place.md` (lượt 2: thư viện theo phòng + thiết bị vệ sinh; lượt 3: tự chỉnh thư viện; 2 demo); 6 phần. Việc tiếp: người dùng xem demo → "code" → phần 1. Chưa mở PR (chờ PR #154 gộp trước,
 nhánh này chứa cả commit của nó).
 
 **(23/12, lượt 2 — PR #154): ĐẶT CỬA TỰ DO — PHẦN 3 ĐÃ CODE, ĐỦ 3 PHẦN** (cùng nhánh). Người dùng: "tiếp". Chỗ trống → cửa đứng riêng theo con trỏ (jig `StandingThickness`, phím R

@@ -1,4 +1,4 @@
-# Đặt đồ nội thất tự do, thư viện 3 mặt theo phòng — spec (9 câu, người dùng chốt 23/12)
+# Đặt đồ nội thất tự do, thư viện 3 mặt theo phòng, tự chỉnh — spec (12 câu, người dùng chốt 23/12)
 
 Trạng thái: **spec + demo, CHƯA code** — chờ người dùng xem demo và bảo "code" · Lệnh: nâng cấp `TPA_FURNITURE_PLACE` (nút "Đặt đồ", tab Vẽ), không thêm nút · Demo:
 `docs/reference/dat-do-noi-that/demo-dat-do-noi-that.html` (đặt đồ) + `demo-thu-vien-phong.html` (thư viện, phòng vệ sinh) · Nền: `furniture.md` (R4b), mẫu theo cửa: `walls/door-free-place.md`, `door-folder-library.md`, `door-views.md`, `door-codes.md`.
@@ -8,6 +8,8 @@ Trạng thái: **spec + demo, CHƯA code** — chờ người dùng xem demo và
 "Dựa vào việc nâng cấp các tool trước, hãy lên kế hoach nâng cấp nút đặt đồ nội thất toàn diện, tự do, tham khảo nút cửa, vì đồ nội thất cũng có 3 thư viện mặt bằng, mặt đứng, mặt bên"
 
 Lượt 2 (sau demo 1): "bổ sung thêm thư viện nhà vệ sinh, phần thư viện nên thiết kế khoa học dễ dàng chọn và xếp nôi thất cho các phòng"
+
+Lượt 3: "Thiết kế thêm phần tự do custum bộ thư viện"
 
 ## Chỗ gò bó tìm được (code hiện tại)
 
@@ -30,6 +32,9 @@ Lượt 2 (sau demo 1): "bổ sung thêm thư viện nhà vệ sinh, phần thư
 | 7 | Thư viện xếp theo gì | **Theo phòng**: Phòng → loại đồ → mẫu; mỗi món MỘT ô đủ 3 mặt; con trỏ trong phòng nào thì mở sẵn mục phòng đó; một món hiện được ở nhiều phòng |
 | 8 | Xếp cả một phòng | **Cả hai, làm cách 1 trước**: tích món → **Đặt lần lượt** (xong món này tự sang món kế, nhớ danh sách tích theo loại phòng). Tool gợi ý cách xếp = phần cuối, chỉ WC trước |
 | 9 | Vùng trống để sử dụng | **Hiện lúc đặt, không chặn**: vùng nét đứt trước thiết bị, đặt xong thì mất; thiếu chỗ → số màu vàng, vẫn đặt được; hút thêm tim bồn cầu cách tường 400; số sửa theo từng mẫu |
+| 10 | Nhiều bộ thư viện? | **Chỉ một thư viện** (không chia bộ có tên) — tự thêm, sửa, xếp phòng / loại / món |
+| 11 | Tạo món mới | **Quét nét trên bản vẽ** + **ghép từ món có sẵn**. KHÔNG làm nạp cả thư mục .dwg, KHÔNG làm tách bản vẽ thư viện (người dùng không chọn) |
+| 12 | Sửa / xóa món có sẵn của tool | **Sửa thẳng, có nút Gốc**; cập nhật tool không ghi đè phần đã sửa; đồ đã đặt trong bản vẽ giữ nguyên |
 
 ## Thư viện theo phòng (câu 7, 8)
 
@@ -41,6 +46,21 @@ Lượt 2 (sau demo 1): "bổ sung thêm thư viện nhà vệ sinh, phần thư
 - Phòng đang đứng: đọc tag phòng (`Room.Name`) chứa con trỏ; không có tag → mục dùng lần trước.
 - Khi đặt lần lượt: dải tên món trên mini panel, bấm tên = nhảy tới món đó, **N** bỏ qua, Esc xong (món đã đặt giữ).
 - Bản vẽ trống / phòng chưa có tag vẫn dùng được hết (mục 34).
+
+## Tự chỉnh thư viện (câu 10–12)
+
+Nút **Sửa thư viện** ngay trên bảng thư viện (không cửa sổ riêng): bảng thêm khung sửa bên phải, bấm ô = chọn để sửa thay vì tích. Bấm **Xong** về lại chọn đồ.
+
+- **Xếp**: kéo ô đổi thứ tự / sang loại khác; kéo ô thả vào tên phòng = hiện THÊM ở phòng đó (phòng cũ giữ); kéo tên phòng đổi thứ tự.
+- **Phòng**: + Phòng, đổi tên, xóa. Xóa phòng KHÔNG xóa món: món chỉ có ở phòng đó vào mục "Chưa xếp" (mục này tự hiện khi có, tự mất khi hết).
+- **Loại đồ**: đổi tên trong khung phòng; gõ tên mới ở món = loại mới; loại hết món thì tự mất.
+- **Món**: mã, tên, 3 hình, rộng / sâu / cao / cách sàn, trống trước, tim cách tường, Giãn như cửa | Cố định, loại, hiện ở phòng nào.
+- **Từng mặt**: Quét nét (bấm block hoặc quét khung, như lấy mẫu cửa) · lấy từ món khác · Lật · Khung bao. Món MỚI lấy cỡ theo nét quét; món đã có cỡ → giữ cỡ, hình giãn theo. Mặt chưa có → khung bao.
+- **Nhân bản** (mã kế tiếp), **Xóa** (món tự tạo, hỏi một dòng ngay trong khung), món của tool thì **Ẩn** / Hiện lại và **Gốc**.
+- **Lưu ngay** từng thay đổi + **Hoàn tác** từng bước trong lần mở bảng. Không dính Ctrl+Z của bản vẽ (file thư viện nằm ngoài bản vẽ).
+- Trên đĩa: thứ tự phòng / loại / món + món ẩn ở `Thư viện\Nội thất\thu-vien.json`; món tool đã sửa = file .dwg ghi đè theo khóa gốc (`Gốc` = bỏ file đó) → cập nhật tool chỉ thêm món mới. Hai
+  máy cùng sửa qua Google Drive: mỗi món một file nên không giẫm nhau; file thứ tự thì bản lưu sau thắng, món lạ xếp cuối loại, không mất món.
+- Sửa thư viện KHÔNG đụng bản vẽ. Muốn đồ đã đặt theo mẫu mới → chọn lại mẫu trên mini panel (mã Đồng bộ thì cả loạt đổi).
 
 ## Thiết bị vệ sinh có sẵn (tool vẽ đủ 3 mặt, đổi được cỡ)
 
@@ -73,7 +93,7 @@ Lượt 2 (sau demo 1): "bổ sung thêm thư viện nhà vệ sinh, phần thư
 | --- | --- | --- |
 | 1 | Đặt tự do: hút, dim tạm + Tab, R / F / 1–5, mặt hoàn thiện, nét CAD / xref, ô hình gần đây, nhớ lựa chọn | xUnit + F |
 | 2a | Mã đồ + dữ liệu v2 (cao, cách sàn, vùng trống); thư viện theo phòng + ô Tìm; đồ dựng sẵn đủ 3 mặt gồm bộ thiết bị vệ sinh; tích → Đặt lần lượt; vùng trống khi rê | xUnit + F |
-| 2b | Quét / bấm lấy mẫu 3 mặt của người dùng, lưu vào thư viện; đặt thẳng mặt đứng / mặt bên | xUnit + F |
+| 2b | Tự chỉnh thư viện (sửa / xếp / phòng / loại / Gốc / Hoàn tác), quét nét + ghép từ món có sẵn; đặt thẳng mặt đứng / mặt bên | xUnit + F |
 | 3 | Đồ trên mặt đứng / mặt cắt của Triển khai phòng: chọn mặt, che khuất, bấm đồ → cùng mini panel | xUnit + F, đo thời gian vẽ lại |
 | 4 | Bảng Mã đồ, kéo từ ô mẫu, đọc lại BEDIT, nhận block đối tác cả loạt, cụm đồ, bảng thống kê theo mã có hình | xUnit + F |
 | 5 | Gợi ý 2–3 cách xếp cho phòng vệ sinh theo tường + cửa (hỏi thêm trước khi code) | xUnit + F |
