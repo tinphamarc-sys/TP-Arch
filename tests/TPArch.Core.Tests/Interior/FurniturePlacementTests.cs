@@ -301,5 +301,52 @@ namespace TPArch.Core.Tests.Interior
             Assert.Equal(200, dining.Y0, 6);
             Assert.Equal(1900, dining.Y1, 6);
         }
+
+        [Fact]
+        public void Mirror_Above_Basin_Lines_Up_And_Is_Not_Pushed_Aside()
+        {
+            FurnitureScene room = Room(new PlacedFurniture(Basin.Corners(new FurniturePose(P(1500, 115), 0, false)), Vector2.UnitX, 670, 850));
+            FurnitureSnapOptions options = Options(10);
+            (options.Bottom, options.Top) = (1050, 1950);
+
+            FurnitureSpot spot = FurniturePlacement.Solve(room, Box(700, 40), P(1540, 200), options);
+
+            Assert.Equal(1500, spot.Pose.Position.X, 6); // thẳng tim lavabo
+            Assert.Equal(1500, spot.AlignFrom!.Value.X, 6);
+            Assert.False(spot.Flush);
+
+            (options.Bottom, options.Top) = (0, 850); // cùng độ cao → đứng cạnh, không chồng
+            FurnitureSpot beside = FurniturePlacement.Solve(room, Box(700, 40), P(1540, 200), options);
+            Assert.True(beside.Pose.Position.X >= 1750 + 350 - 1e-6);
+        }
+
+        [Fact]
+        public void Toilet_Axis_Snaps_To_Distance_From_Side_Wall_Only()
+        {
+            FurnitureSnapOptions options = Options(10);
+            options.Middle = 400;
+            FurnitureSpot spot = FurniturePlacement.Solve(Room(), Box(400, 700), P(560, 300), options);
+            Assert.True(spot.MiddleSnapped);
+            Assert.Equal(515, spot.Pose.Position.X, 6); // 115 + 400
+
+            Assert.True(FurniturePlacement.Solve(Room(), Box(400, 700), P(340, 300), options).Flush); // sát hẳn góc vẫn được
+
+            // Biên là món khác, không phải tường → không ép 400.
+            FurnitureScene room = Room(new PlacedFurniture(Basin.Corners(new FurniturePose(P(1500, 115), 0, false)), Vector2.UnitX));
+            Assert.False(FurniturePlacement.Solve(room, Box(400, 700), P(2180, 300), options).MiddleSnapped);
+        }
+
+        [Fact]
+        public void Front_Room_Stops_At_Opposite_Item_Of_Same_Height()
+        {
+            FurnitureBox box = Box(400, 700);
+            var pose = new FurniturePose(P(1500, 115), 0, false);
+            Assert.Equal(600, FurniturePlacement.FrontRoom(Room(), box, pose, 600), 6);
+
+            PlacedFurniture Tub(double bottom, double top) => new PlacedFurniture(new[] { P(1000, 1215), P(2000, 1215), P(2000, 1900), P(1000, 1900) }, Vector2.UnitX, bottom, top);
+            Assert.Equal(400, FurniturePlacement.FrontRoom(Room(Tub(0, 500)), box, pose, 600, 0, 750), 6);
+            Assert.Equal(600, FurniturePlacement.FrontRoom(Room(Tub(1500, 2000)), box, pose, 600, 0, 750), 6); // tủ treo trên cao
+            Assert.Equal(400, FurniturePlacement.FrontRoom(Room(Tub(0, 500)), box, new FurniturePose(P(1500, 115), 0, true), 600, 0, 750), 6); // lật gương
+        }
     }
 }

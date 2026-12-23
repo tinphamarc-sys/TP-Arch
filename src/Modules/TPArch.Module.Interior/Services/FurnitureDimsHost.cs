@@ -138,7 +138,7 @@ namespace TPArch.Module.Interior.Services
                     _cache = (doc, db.CurrentSpaceId, data);
                 }
 
-                dims = FurnitureDims.Around(data.Scene(handle), FurnitureSurroundings.Placed(reference, box).Corners);
+                dims = FurnitureDims.Around(data.Scene(handle), FurnitureSurroundings.Placed(reference, box).Corners, item.Elevation, FurnitureSurroundings.Top(item));
                 height = TextHeight(tr, db, levelId);
                 tr.Commit();
             }

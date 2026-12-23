@@ -70,17 +70,31 @@ namespace TPArch.UI.Controls
                 ToolTip = open ? "Thu gọn" : "Mở",
             };
             apply(open);
-            host.MouseLeftButtonUp += (sender, args) =>
+            void Set(bool value)
             {
-                open = !open;
+                if (open == value)
+                {
+                    return;
+                }
+
+                open = value;
                 rotate.Angle = open ? 90 : 0;
                 host.ToolTip = open ? "Thu gọn" : "Mở";
                 apply(open);
                 ToolState.SetFlag(stateKey, open);
+            }
+
+            host.Tag = (Action<bool>)Set; // mở / gập từ code (SetOpen)
+            host.MouseLeftButtonUp += (sender, args) =>
+            {
+                Set(!open);
                 args.Handled = true;
             };
             return host;
         }
+
+        /// <summary>Mở / gập một nhóm tạo bằng <see cref="Header"/> từ code (vd. phím T của Thư viện đồ) — như người dùng bấm tên nhóm.</summary>
+        public static void SetOpen(FrameworkElement header, bool open) => (header?.Tag as Action<bool>)?.Invoke(open);
 
         /// <summary>Chữ tên nhóm kiểu C: hoa, đậm, 11 px, màu chữ <c>Tpa.Text</c> (người dùng 15/12 lượt 6: "chuyển màu chữ ở cấp độ này thành trắng" — trước là cam).</summary>
         public static TextBlock GroupCaption(string title)

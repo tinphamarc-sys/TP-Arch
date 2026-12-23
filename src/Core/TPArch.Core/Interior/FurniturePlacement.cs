@@ -143,16 +143,12 @@ namespace TPArch.Core.Interior
                 y1 = Math.Max(y1, y);
             }
 
-            foreach (Segment2 line in shape.Lines)
+            foreach ((IReadOnlyList<Vector2> points, bool _) in shape.Strokes())
             {
-                Add(line.Start.X, line.Start.Y);
-                Add(line.End.X, line.End.Y);
-            }
-
-            foreach ((Vector2 center, double radius) in shape.Circles)
-            {
-                Add(center.X - radius, center.Y - radius);
-                Add(center.X + radius, center.Y + radius);
+                foreach (Vector2 p in points)
+                {
+                    Add(p.X, p.Y);
+                }
             }
 
             return x1 < x0 ? new FurnitureBox(-50, 0, 50, 100, 0) : new FurnitureBox(x0, y0, x1, y1, 0);
@@ -192,8 +188,12 @@ namespace TPArch.Core.Interior
     /// <summary>Một món đã có trên bản vẽ: bốn góc khung bao, tâm, hướng ngang của món.</summary>
     public sealed class PlacedFurniture
     {
-        public PlacedFurniture(IReadOnlyList<Vector2> corners, Vector2 axis)
+        /// <param name="bottom">Đáy món cách sàn (mm).</param>
+        /// <param name="top">Đỉnh món (mm); ≤ đáy = chưa biết cao → coi như chiếm mọi độ cao.</param>
+        public PlacedFurniture(IReadOnlyList<Vector2> corners, Vector2 axis, double bottom = 0, double top = 0)
         {
+            Bottom = bottom;
+            Top = top;
             Corners = corners ?? throw new ArgumentNullException(nameof(corners));
             Axis = axis;
             Center = corners.Count == 0 ? Vector2.Zero : corners.Aggregate(Vector2.Zero, (a, b) => a + b) / corners.Count;
@@ -204,6 +204,13 @@ namespace TPArch.Core.Interior
         public Vector2 Axis { get; }
 
         public Vector2 Center { get; }
+
+        public double Bottom { get; }
+
+        public double Top { get; }
+
+        /// <summary>Cùng độ cao với khoảng [bottom, top] → cản nhau. Gương trên lavabo, tủ bếp trên / dưới: không cản. Chưa biết cao → cản.</summary>
+        public bool Blocks(double bottom, double top) => top <= bottom || Top <= Bottom || (Bottom < top - 1 && Top > bottom + 1);
     }
 
     /// <summary>Lựa chọn khi rê đồ (nhớ trên máy — AGENTS mục 22).</summary>
@@ -234,6 +241,17 @@ namespace TPArch.Core.Interior
         public int WallTurn { get; set; }
 
         public bool Mirrored { get; set; }
+
+        /// <summary>Đáy / đỉnh món đang rê (mm trên sàn); đỉnh ≤ đáy = chưa biết cao.</summary>
+        public double Bottom { get; set; }
+
+        public double Top { get; set; }
+
+        /// <summary>Tim món cách tường bên (mm) — bồn cầu 400; 0 = không dùng.</summary>
+        public double Middle { get; set; }
+
+        /// <summary>Hút thẳng tim với đồ KHÁC độ cao trên cùng mặt tường (gương ↔ lavabo) và hút tim cách tường, mm.</summary>
+        public double AxisMagnet { get; set; } = 80;
     }
 
     /// <summary>Kết quả rê đồ: chỗ đặt + khoảng hai bên trên mặt tường (nếu đang áp tường).</summary>
@@ -270,6 +288,9 @@ namespace TPArch.Core.Interior
         /// <summary>Tâm đồ đối diện đang thẳng hàng.</summary>
         public Vector2? AlignFrom { get; internal set; }
 
+        /// <summary>Tim món đang đúng khoảng "tim cách tường".</summary>
+        public bool MiddleSnapped { get; internal set; }
+
         /// <summary>Món xoay ngang (số lần xoay lẻ): bề dọc tường là CHIỀU SÂU của món.</summary>
         public bool Sideways { get; internal set; }
 
@@ -304,7 +325,8 @@ namespace TPArch.Core.Interior
         /// <summary>
         /// Tường ngang (chỉ là nét CAD) chắn dải trước mặt tường: hai nét cùng vuông góc với mặt, cách nhau như bề dày tường — nét lẻ (trục, dim, nét đồ) không tính.
         /// </summary>
-        internal IReadOnlyList<(double Lo, double Hi)> RawObstacles(string key, Vector2 origin, Vector2 along, Vector2 normal, double depth)
+        /// <param name="key">Khóa nhớ kết quả của một mặt tường; null = không nhớ (hỏi một lần theo con trỏ).</param>
+        internal IReadOnlyList<(double Lo, double Hi)> RawObstacles(string? key, Vector2 origin, Vector2 along, Vector2 normal, double depth)
         {
             if (Raw is null)
             {
@@ -312,7 +334,7 @@ namespace TPArch.Core.Interior
             }
 
             string id = key + "|" + Math.Round(normal.X, 3) + "|" + Math.Round(normal.Y, 3) + "|" + Math.Round(depth);
-            if (_rawObstacles.TryGetValue(id, out List<(double Lo, double Hi)>? cached))
+            if (key != null && _rawObstacles.TryGetValue(id, out List<(double Lo, double Hi)>? cached))
             {
                 return cached;
             }
@@ -341,7 +363,11 @@ namespace TPArch.Core.Interior
                 }
             }
 
-            _rawObstacles[id] = result;
+            if (key != null)
+            {
+                _rawObstacles[id] = result;
+            }
+
             return result;
         }
     }
@@ -484,11 +510,26 @@ namespace TPArch.Core.Interior
 
             walls.AddRange(scene.RawObstacles(surface.Key, surface.Origin, surface.Along, surface.Normal, front - 1));
             var items = new List<(double Lo, double Hi)>();
+            PlacedFurniture? axisItem = null; // đồ khác độ cao trên cùng đoạn tường, tim gần con trỏ nhất
+            double axisGap = options.AxisMagnet;
             foreach (PlacedFurniture item in scene.Items)
             {
-                if (StripRange(item.Corners, true, surface.Origin, surface.Along, surface.Normal, 1, front - 1) is (double lo, double hi) && hi - lo > 1)
+                if (!(StripRange(item.Corners, true, surface.Origin, surface.Along, surface.Normal, 1, front - 1) is (double lo, double hi)) || hi - lo <= 1)
+                {
+                    continue;
+                }
+
+                if (item.Blocks(options.Bottom, options.Top))
                 {
                     items.Add((lo, hi));
+                    continue;
+                }
+
+                double gap = Math.Abs(((lo + hi) / 2) - station);
+                if (gap <= axisGap)
+                {
+                    axisGap = gap;
+                    axisItem = item;
                 }
             }
 
@@ -525,7 +566,20 @@ namespace TPArch.Core.Interior
             {
                 center = Math.Min(Math.Max(center, lower + (width / 2)), upper - (width / 2));
                 double toLower = center - (width / 2) - lower, toUpper = upper - (center + (width / 2)), toMiddle = Math.Abs(center - ((lower + upper) / 2));
-                if (Math.Min(toLower, toUpper) <= Math.Min(options.FlushMagnet, toMiddle))
+                double axis = axisItem is null ? double.NaN : (axisItem.Center - surface.Origin).Dot(surface.Along);
+                double middle = MiddleStation(walls, lower, upper, center, width, options);
+                bool Room(double at) => at - (width / 2) >= lower - Tolerance.Length && at + (width / 2) <= upper + Tolerance.Length;
+                if (axisItem != null && Room(axis))
+                {
+                    center = axis;
+                    spot.AlignFrom = axisItem.Center;
+                }
+                else if (!double.IsNaN(middle))
+                {
+                    center = middle;
+                    spot.MiddleSnapped = true;
+                }
+                else if (Math.Min(toLower, toUpper) <= Math.Min(options.FlushMagnet, toMiddle))
                 {
                     center = toLower <= toUpper ? lower + (width / 2) : upper - (width / 2);
                     spot.Flush = true;
@@ -554,6 +608,39 @@ namespace TPArch.Core.Interior
             span.End = center + (width / 2);
             spot.Pose = PoseAt(spot, turned, turn, center, options.Mirrored);
             return spot;
+        }
+
+        /// <summary>
+        /// Tim món cách TƯỜNG bên đúng <see cref="FurnitureSnapOptions.Middle"/> (bồn cầu 400), khi con trỏ gần chỗ đó. Biên là đồ khác / đầu tường hở → không tính. Không hút → NaN.
+        /// </summary>
+        private static double MiddleStation(List<(double Lo, double Hi)> walls, double lower, double upper, double center, double width, FurnitureSnapOptions options)
+        {
+            if (options.Middle <= 0)
+            {
+                return double.NaN;
+            }
+
+            double best = double.NaN, bestGap = options.AxisMagnet;
+            void Try(bool isWall, double at)
+            {
+                double gap = Math.Abs(at - center);
+                if (isWall && gap <= bestGap && at - (width / 2) >= lower - Tolerance.Length && at + (width / 2) <= upper + Tolerance.Length)
+                {
+                    best = at;
+                    bestGap = gap;
+                }
+            }
+
+            Try(walls.Any(w => Math.Abs(w.Hi - lower) <= 1.5), lower + options.Middle);
+            Try(walls.Any(w => Math.Abs(w.Lo - upper) <= 1.5), upper - options.Middle);
+            return best;
+        }
+
+        /// <summary>Khoảng trống thật trước mặt món (mm) tới tường / đồ cùng độ cao gần nhất, tối đa <paramref name="wanted"/>. Món chừa đủ → trả đúng <paramref name="wanted"/>.</summary>
+        public static double FrontRoom(FurnitureScene scene, FurnitureBox box, FurniturePose pose, double wanted, double bottom = 0, double top = 0)
+        {
+            double? distance = FurnitureDims.Clearance(scene, box.Corners(pose), 2, bottom, top, false);
+            return Math.Max(0, Math.Min(wanted, distance ?? wanted));
         }
 
         /// <summary>Điểm chèn + góc của món có tâm bề ngang tại station <paramref name="center"/>, lưng áp mặt tường.</summary>

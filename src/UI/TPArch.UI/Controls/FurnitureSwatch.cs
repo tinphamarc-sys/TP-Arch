@@ -63,14 +63,19 @@ namespace TPArch.UI.Controls
             double scale = Math.Min((w - 2) / Math.Max(box.Width, 1), (h - 2) / Math.Max(box.Depth, 1));
             double ox = (w - (box.Width * scale)) / 2, oy = (h - (box.Depth * scale)) / 2;
             Point Map(Vector2 p) => new Point(w - ox - ((p.X - box.X0) * scale), oy + ((p.Y - box.Y0) * scale)); // xoay 180°: tường nằm trên
-            foreach (Segment2 line in shape.Lines)
+            foreach ((System.Collections.Generic.IReadOnlyList<Vector2> points, bool closed) in shape.Strokes())
             {
-                dc.DrawLine(pen, Map(line.Start), Map(line.End));
-            }
+                var geometry = new StreamGeometry();
+                using (StreamGeometryContext g = geometry.Open())
+                {
+                    g.BeginFigure(Map(points[0]), false, closed);
+                    for (int i = 1; i < points.Count; i++)
+                    {
+                        g.LineTo(Map(points[i]), true, true);
+                    }
+                }
 
-            foreach ((Vector2 center, double radius) in shape.Circles)
-            {
-                dc.DrawEllipse(null, pen, Map(center), radius * scale, radius * scale);
+                dc.DrawGeometry(null, pen, geometry);
             }
         }
 

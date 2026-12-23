@@ -98,6 +98,8 @@ namespace TPArch.Core.Shortcuts
         public const string Code3 = "code3";
         public const string Code4 = "code4";
         public const string Code5 = "code5";
+        public const string Library = "library";   // Đồ nội thất: mở / gập Thư viện trên mini panel (23/12)
+        public const string Skip = "skip";         // Đồ nội thất: đặt lần lượt — bỏ qua món này (23/12)
 
         /// <summary>Thao tác "đổi mã gần đây" theo thứ tự ô 1…5.</summary>
         public static readonly IReadOnlyList<string> Codes = new[] { Code1, Code2, Code3, Code4, Code5 };
@@ -118,6 +120,8 @@ namespace TPArch.Core.Shortcuts
             (Code3, "Mã / món gần đây 3", "3", "Cửa, Đồ nội thất"),
             (Code4, "Mã / món gần đây 4", "4", "Cửa, Đồ nội thất"),
             (Code5, "Mã / món gần đây 5", "5", "Cửa, Đồ nội thất"),
+            (Library, "Thư viện", "T", "Đồ nội thất"),
+            (Skip, "Bỏ qua món", "N", "Đồ nội thất"),
             (SheetToggle, "Đến / về bản vẽ", "Tab", "Trích đoạn, hướng nhìn"),
         };
 
@@ -126,6 +130,7 @@ namespace TPArch.Core.Shortcuts
         {
             new[] { Cycle, Distance },
             new[] { Flip, Swing, Distance, Center, Params, Edges, Rotate, Code1, Code2, Code3, Code4, Code5 },
+            new[] { Flip, Distance, Rotate, Code1, Code2, Code3, Code4, Code5, Library, Skip },
             new[] { SheetToggle },
         };
 

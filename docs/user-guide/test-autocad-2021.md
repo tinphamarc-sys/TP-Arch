@@ -1307,6 +1307,26 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2084 | Món đang sát góc trái: đổi Rộng 1600 → 1800 trên panel; đổi sang món khác bằng ô hình | Cạnh trái vẫn sát, nở sang phải; món mới vẫn sát tường |
 | 2085 | Icon Xoay, icon Lật khi đang chọn món; MOVE / COPY / MIRROR / ROTATE / kéo grip món; ⟳ | Xoay 90° quanh tâm; lật gương tại chỗ. Lệnh AutoCAD chạy như thường, món ở đúng chỗ bạn để, không bị kéo về |
 | 2086 | Triển khai phòng có đồ đã lật (F hoặc MIRROR) → ⟳; mở file lớn, bấm chọn vài món liên tiếp | Đồ trên hình phòng lật đúng như mặt bằng; bấm chọn không khựng (nếu khựng gửi log, dòng "Đọc cảnh đặt đồ") |
+| 2087 | (Đặt đồ phần 2a, 23/12) Bấm Đặt đồ → bảng nhỏ: chọn phòng Vệ sinh, bấm lần lượt Tất cả / Bồn cầu / Lavabo / Tắm | Danh sách xổ xuống nền tối, có số món; bấm chủ đề nào thì 5 ô đổi theo và món đầu của chủ đề lên con trỏ ngay |
+| 2088 | Rê lên một ô → bấm ngôi sao nhỏ cạnh mã; bấm lại lần nữa | Sao cam, món nhảy lên đầu; bấm lại thì bỏ. Tắt mở AutoCAD vẫn còn |
+| 2089 | Mở ▸ Thư viện (hoặc phím T): gõ "bon cau", "gu1", "tu ao" | Tìm ra ở mọi phòng, gõ không dấu được; mở Thư viện thì Nâng cao tự gập. Gõ chữ không bị nhảy lệnh |
+| 2090 | Trong Thư viện bấm một món; làm lại với icon ghim bật | Không ghim: bấm xong thư viện gập, món lên con trỏ. Có ghim: thư viện vẫn mở |
+| 2091 | Tích góc ô 4 món (bồn cầu, lavabo, gương, sen cây) → Đặt lần lượt 4 món → đặt từng món | Dải tên ở đầu bảng; đặt xong món này tự sang món kế; hết danh sách có thông báo, món cuối vẫn trên con trỏ |
+| 2092 | Đang đặt lần lượt: phím N; bấm một tên trong dải; bấm ✕ cuối dải | N bỏ qua; bấm tên nhảy tới món đó; ✕ thôi lần lượt, vẫn đặt tiếp món đang rê |
+| 2093 | Đặt lavabo sát tường, rồi rê Gương (GU1) vào đúng chỗ đó; rê Tủ lavabo LV3 vào đúng chỗ lavabo | Gương nằm ngay trên lavabo, thẳng tim; tủ lavabo thì bị lavabo cản, đứng cạnh |
+| 2094 | Rê bồn cầu gần góc phòng | Có nấc hút khi tim bồn cầu cách tường bên 400; phía trước có khung nét đứt xanh (chỗ nên chừa) |
+| 2095 | Rê bồn cầu vào chỗ hẹp, đồ đối diện cách dưới 600 | Hiện số vàng = khoảng trống thật trước món; vẫn bấm đặt được |
+| 2096 | Bản vẽ có tag phòng "WC1" và "Phòng ngủ": đang đặt, để yên con trỏ trong từng phòng; lướt nhanh qua | Đứng yên khoảng nửa giây thì ô phòng tự đổi; lướt qua thì không. Món trên con trỏ không bị đổi |
+| 2097 | Mở ▸ Nâng cao: gõ Cao, Cách sàn, Trống trước, Tim – tường; bấm thẳng vào một số trên hình | Ba mặt đổi ngay khi gõ, số đang sửa màu cam; bấm số trên hình thì nhảy vào ô đó |
+| 2098 | Trong ô số: Enter; gõ dở rồi Esc; gõ rồi Tab sang ô kế | Enter = áp, bấm phím vẽ tiếp được ngay. Esc = trả số cũ, bảng vẫn mở. Tab = áp ô này và gõ tiếp ô sau |
+| 2099 | Đặt 4 bồn cầu BC1. Bấm chọn MỘT cái, đổi Rộng 400 → 450 | CHỈ cái đó đổi. Hiện nút "Áp cho 3 món BC1 khác" |
+| 2100 | Rê chuột lên nút đó, rồi bấm; Ctrl+Z một lần | Rê: 3 món kia có khung vàng, rời nút là mất. Bấm: cả 3 đổi đúng Rộng, số khác giữ. Ctrl+Z một lần là về |
+| 2101 | Chọn một BC1, bấm ô BC3 | Chỉ món đó đổi; nút thành "Đổi luôn 3 món BC1 khác". Chọn món khác thì nút mất |
+| 2102 | Đổi số một món → Lưu vào mẫu → Đặt đồ món đó; rồi ▸ Nâng cao → Mẫu về gốc | Món mới ra theo số vừa lưu, đồ đã đặt không đổi. Về gốc thì ra số ban đầu |
+| 2103 | Đổi số một món → icon ↺ cạnh Lưu vào mẫu | Món đó về đúng số của mẫu, cạnh đang sát tường giữ chỗ |
+| 2104 | Bấm chọn lần lượt giường, bồn cầu, tủ bếp đã đặt | Bảng tự sang đúng phòng + chủ đề của món; tiêu đề là mã + tên |
+| 2105 | Chép file .dwg vào TP Arch › Thư viện › Nội thất › Phòng ngủ › Giường rồi bấm Đặt đồ | File có ngay trong Phòng ngủ, chủ đề Giường (ô hình còn là khung chung — hình thật làm ở đợt sau) |
+| 2106 | Mở file cũ có đồ đặt từ trước: chọn, đổi cỡ, ⟳, bảng thống kê đồ | Hình không đổi, tự có mã; sửa bình thường; bảng thống kê vẫn đúng |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

@@ -35,6 +35,7 @@ namespace TPArch.Module.Interior.Services
         private const short ActiveDimColor = 30; // cam — dim đang gõ số
         private const short TightColor = 1;      // đỏ — chỗ trống hẹp hơn món (vẫn đặt được)
         private const short AlignColor = 5;      // xanh — nét dóng thẳng tâm
+        private const short ClearColor = 4;      // xanh nhạt — vùng trống nên chừa phía trước
 
         private readonly FurnitureScene _scene;
         private readonly double _textHeight;
@@ -43,6 +44,7 @@ namespace TPArch.Module.Interior.Services
         private readonly List<Segment2> _dashes = new List<Segment2>(); // hình tạm theo toạ độ khối (tính một lần mỗi món)
         private Point3d _cursor = new Point3d(double.NaN, double.NaN, 0);
         private bool _dirty = true;
+        private double _frontRoom; // khoảng trống thật trước món (mm), tính khi con trỏ đổi
 
         /// <param name="baseAngle">Hướng trục X của UCS (radian).</param>
         public FurniturePlaceJig(FurnitureScene scene, double textHeight, double baseAngle)
@@ -63,6 +65,9 @@ namespace TPArch.Module.Interior.Services
         public FurnitureBox Box { get; private set; }
 
         public FurnitureSpot? Spot { get; private set; }
+
+        /// <summary>Con trỏ vừa dời (điểm WCS) — mini panel tự chuyển thư viện theo phòng đang đứng.</summary>
+        public Action<Vector2>? CursorMoved { get; set; }
 
         public Vector2 Cursor => _cursor.ToVector2();
 
@@ -90,20 +95,16 @@ namespace TPArch.Module.Interior.Services
                 Options.WallTurn = 0;
             }
 
+            Options.Bottom = item.Elevation;
+            Options.Top = FurnitureSurroundings.Top(item);
+            Options.Middle = item.Middle;
             double dash = _textHeight * 0.4, gap = _textHeight * 0.2;
             _dashes.Clear();
             if (item.Source == FurnitureSource.Builtin)
             {
-                FurnitureShape shape = FurnitureRules.Shape(item.Key, item.Width, item.Depth);
-                foreach (Segment2 line in shape.Lines)
+                foreach ((IReadOnlyList<Vector2> points, bool closed) in FurnitureRules.Shape(item.Key, item.Width, item.Depth).Strokes())
                 {
-                    _dashes.AddRange(Dashes.Split(new[] { line.Start, line.End }, false, dash, gap));
-                }
-
-                foreach ((Vector2 center, double radius) in shape.Circles)
-                {
-                    _dashes.AddRange(Dashes.Split(
-                        Enumerable.Range(0, 24).Select(i => center + (new Vector2(Math.Cos(i * Math.PI / 12), Math.Sin(i * Math.PI / 12)) * radius)).ToList(), true, dash, gap));
+                    _dashes.AddRange(Dashes.Split(points, closed, dash, gap));
                 }
             }
             else
@@ -141,7 +142,7 @@ namespace TPArch.Module.Interior.Services
 
         /// <summary>Vừa đặt một món: thành vật bên cạnh của món kế.</summary>
         public void AddPlaced(FurniturePose pose) =>
-            _scene.Add(new PlacedFurniture(Box.Corners(pose), new Vector2(Math.Cos(pose.Rotation), Math.Sin(pose.Rotation))));
+            _scene.Add(new PlacedFurniture(Box.Corners(pose), new Vector2(Math.Cos(pose.Rotation), Math.Sin(pose.Rotation)), Options.Bottom, Options.Top));
 
         /// <summary>Các ô gõ số đang có, theo thứ tự Tab.</summary>
         public List<FurnitureCell> Cells()
@@ -237,6 +238,8 @@ namespace TPArch.Module.Interior.Services
             _cursor = result.Value;
             _dirty = false;
             Spot = FurniturePlacement.Solve(_scene, Box, Cursor, Options);
+            _frontRoom = Item.Clear > 0 ? FurniturePlacement.FrontRoom(_scene, Box, Spot.Pose, Item.Clear, Options.Bottom, Options.Top) : 0;
+            CursorMoved?.Invoke(Cursor);
             return SamplerStatus.OK;
         }
 
@@ -274,6 +277,7 @@ namespace TPArch.Module.Interior.Services
                 sketch.Line(pose.Map(dash.Start).ToPoint3d(), pose.Map(dash.End).ToPoint3d());
             }
 
+            DrawClear(sketch, pose);
             void Dim(double a, double b, short color, bool equal)
             {
                 sketch.Color(color);
@@ -307,6 +311,31 @@ namespace TPArch.Module.Interior.Services
                 {
                     sketch.Line(dash.Start.ToPoint3d(), dash.End.ToPoint3d());
                 }
+            }
+        }
+
+        /// <summary>Vùng trống nên chừa trước món: khung nét đứt (chỉ lúc rê). Thiếu chỗ → số đo thật màu vàng; không bao giờ chặn đặt.</summary>
+        private void DrawClear(IJigSketch sketch, FurniturePose pose)
+        {
+            if (Item.Clear <= 0)
+            {
+                return;
+            }
+
+            Vector2 At(double x, double y) => pose.Map(new Vector2(x, y));
+            sketch.Color(ClearColor);
+            foreach (Segment2 dash in Dashes.Split(
+                new[] { At(Box.X0, Box.Y1), At(Box.X0, Box.Y1 + Item.Clear), At(Box.X1, Box.Y1 + Item.Clear), At(Box.X1, Box.Y1) }, false, _textHeight * 0.3, _textHeight * 0.4))
+            {
+                sketch.Line(dash.Start.ToPoint3d(), dash.End.ToPoint3d());
+            }
+
+            if (_frontRoom < Item.Clear - 1)
+            {
+                double x = Box.Center.X;
+                Vector2 a = At(x, Box.Y1), b = At(x, Box.Y1 + _frontRoom), out1 = At(x, Box.Y1 + 1) - a;
+                sketch.Color(DimColor);
+                JigDims.Draw(sketch, a, b, _frontRoom, out1, new Vector2(-out1.Y, out1.X), _textHeight, false);
             }
         }
     }

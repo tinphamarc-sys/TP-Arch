@@ -76,12 +76,18 @@ namespace TPArch.Core.Interior
         public const string Name = "TEN";
         public const string Width = "RONG";
         public const string Depth = "SAU";
+        public const string Code = "MA";
+        public const string Height = "CAO";
+        public const string Elevation = "CACH_SAN";
 
         public static readonly IReadOnlyList<(string Tag, string Prompt)> All = new[]
         {
             (Name, "Tên đồ"),
             (Width, "Rộng (mm)"),
             (Depth, "Sâu (mm)"),
+            (Code, "Mã đồ"),
+            (Height, "Cao (mm)"),
+            (Elevation, "Cách sàn (mm)"),
         };
     }
 
@@ -178,6 +184,9 @@ namespace TPArch.Core.Interior
                 [FurnitureAttributeTags.Name] = item?.Name ?? string.Empty,
                 [FurnitureAttributeTags.Width] = Number(item?.Width ?? 0),
                 [FurnitureAttributeTags.Depth] = Number(item?.Depth ?? 0),
+                [FurnitureAttributeTags.Code] = item?.Code ?? string.Empty,
+                [FurnitureAttributeTags.Height] = Number(item?.Height ?? 0),
+                [FurnitureAttributeTags.Elevation] = Number(item?.Elevation ?? 0),
             };
 
         internal static string Number(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
@@ -335,6 +344,8 @@ namespace TPArch.Core.Interior
             List<FieldChange> list = (fields ?? Array.Empty<FieldChange>()).ToList();
             double? width = Positive(list, FurnitureAttributeTags.Width, "Rộng", result);
             double? depth = Positive(list, FurnitureAttributeTags.Depth, "Sâu", result);
+            double? height = Positive(list, FurnitureAttributeTags.Height, "Cao", result, true);
+            double? elevation = Positive(list, FurnitureAttributeTags.Elevation, "Cách sàn", result, true);
             if ((width.HasValue || depth.HasValue) && item.Source != FurnitureSource.Builtin)
             {
                 result.Errors.Add("Đồ từ thư viện / bản vẽ không đổi kích thước được — đổi bằng tool (chọn mẫu khác).");
@@ -351,6 +362,13 @@ namespace TPArch.Core.Interior
                 item.Name = name.After.Trim();
             }
 
+            if (Find(list, FurnitureAttributeTags.Code) is FieldChange code)
+            {
+                item.Code = code.After.Trim();
+            }
+
+            item.Height = height ?? item.Height;
+            item.Elevation = elevation ?? item.Elevation;
             if (width.HasValue || depth.HasValue)
             {
                 result.Resized = Math.Abs((width ?? item.Width) - item.Width) > Tolerance.Length || Math.Abs((depth ?? item.Depth) - item.Depth) > Tolerance.Length;
@@ -362,14 +380,14 @@ namespace TPArch.Core.Interior
             return result;
         }
 
-        private static double? Positive(List<FieldChange> list, string tag, string label, InteriorSyncResult result)
+        private static double? Positive(List<FieldChange> list, string tag, string label, InteriorSyncResult result, bool zero = false)
         {
             if (!(Find(list, tag) is FieldChange field))
             {
                 return null;
             }
 
-            if (AttributeValues.TryParseNumber(field.After, out double value) && value > 0)
+            if (AttributeValues.TryParseNumber(field.After, out double value) && (value > 0 || (zero && value == 0)))
             {
                 return value;
             }

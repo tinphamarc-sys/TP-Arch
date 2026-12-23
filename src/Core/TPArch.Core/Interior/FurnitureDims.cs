@@ -21,7 +21,7 @@ namespace TPArch.Core.Interior
         /// <summary>
         /// Số đo theo thứ tự Tab: trái → phải → trên → dưới, kèm hướng của từng số (để dời: khoảng mới v → dời <c>hướng × (cũ − v)</c>). <paramref name="scene"/> KHÔNG chứa chính món này.
         /// </summary>
-        public static List<(TempDim Dim, Vector2 Direction)> Around(FurnitureScene scene, IReadOnlyList<Vector2> corners)
+        public static List<(TempDim Dim, Vector2 Direction)> Around(FurnitureScene scene, IReadOnlyList<Vector2> corners, double bottom = 0, double top = 0)
         {
             var result = new List<(TempDim Dim, Vector2 Direction)>();
             if (scene is null || corners is null || corners.Count != 4)
@@ -31,7 +31,7 @@ namespace TPArch.Core.Interior
 
             foreach (int side in Enumerable.Range(0, 4).OrderBy(i => Rank(Outward(corners, i))))
             {
-                double? distance = Clearance(scene, corners, side);
+                double? distance = Clearance(scene, corners, side, bottom, top);
                 if (distance is double d && d > Touching && d <= MaxDistance)
                 {
                     Vector2 from = (corners[side] + corners[(side + 1) % 4]) / 2, direction = Outward(corners, side);
@@ -43,7 +43,9 @@ namespace TPArch.Core.Interior
         }
 
         /// <summary>Khoảng từ cạnh thứ <paramref name="side"/> (0 lưng · 1 · 2 trước · 3) ra tới vật gần nhất; không có / món đang đè lên vật đó → null.</summary>
-        public static double? Clearance(FurnitureScene scene, IReadOnlyList<Vector2> corners, int side)
+        /// <param name="bottom">Đáy món; <paramref name="top"/> ≤ đáy = chưa biết cao → tính mọi đồ. Đồ khác độ cao bỏ qua (gương trên lavabo).</param>
+        /// <param name="remember">Nhớ các vạch tường nét CAD đã tìm (false khi hỏi theo con trỏ — khỏi phình bộ nhớ).</param>
+        public static double? Clearance(FurnitureScene scene, IReadOnlyList<Vector2> corners, int side, double bottom = 0, double top = 0, bool remember = true)
         {
             if (scene is null)
             {
@@ -72,12 +74,12 @@ namespace TPArch.Core.Interior
                 Take(FurniturePlacement.StripRange(new[] { face.Line.Start, face.Line.End }, false, a, direction, across, 1, length - 1));
             }
 
-            foreach (PlacedFurniture item in scene.Items)
+            foreach (PlacedFurniture item in scene.Items.Where(i => i.Blocks(bottom, top)))
             {
                 Take(FurniturePlacement.StripRange(item.Corners, true, a, direction, across, 1, length - 1));
             }
 
-            string key = "dim" + Math.Round(a.X) + ":" + Math.Round(a.Y);
+            string? key = remember ? "dim" + Math.Round(a.X) + ":" + Math.Round(a.Y) : null;
             foreach ((double Lo, double Hi) wall in scene.RawObstacles(key, a, direction, across, length - 1))
             {
                 Take(wall);

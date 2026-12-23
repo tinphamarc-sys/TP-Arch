@@ -37,6 +37,14 @@ Spec `docs/specs/interior/rooms.md` (R4a), `furniture.md` (R4b). Order = 14.
 - `FurnitureDimsHost`: số đo ảo của món đang chọn — chỉ ghi nhớ trong sự kiện, tính ở Idle, cảnh giữ tới lệnh kế (`CommandDone`); hiện qua `ITempDimEditor` (module Tường), gõ số → `FurnitureQuickPatch.MoveX / MoveY`.
 - Sửa món (`QuickEdit`): dời / xoay / lật bằng `TransformBy` (thuộc tính đi theo); đổi cỡ / đổi món giữ cạnh đang chạm. Lật bằng `Matrix3d.Mirroring` trong mặt bằng: Normal vẫn +Z, tỷ lệ X đổi dấu (kiểm bằng accoreconsole 2021).
 
+## Đặt đồ — phần 2a đợt 1 (23/12)
+
+- Core: `FurnitureCatalog.cs` (món dựng sẵn — thêm món = một dòng + hình ở `FurnitureFigures`), `FurnitureFigures.Of(kind, view, w, d, h)` ba mặt, `FurnitureLibraryRules.cs` (lựa chọn, ★, mẫu, tìm, danh sách lần lượt).
+- `FurnitureDisk` = phần trên đĩa (nhớ 30 giây, `Refresh()` khi vào lệnh); `FurnitureLibrary` = phần gọi AutoCAD. Danh sách `choices` là MẪU: muốn đổi số lúc đặt phải `Clone()` (đừng sửa thẳng phần tử).
+- Panel: `FurnitureQuickViewModel` (không gọi AutoCAD) → `FurnitureQuickPatch` (mọi số để trống = không đổi) → lệnh. Ô số có `Tag` W / D / H / E / C / M, xử lý chung ở code-behind; đang gõ dở thì `Load` không đè ô đó.
+- Sửa chỉ đổi món đang chọn; sau lệnh gọi `panel.OfferSpread` → nút phạm vi → patch có `Targets`. Không thêm đồng bộ ngầm.
+- Độ cao: `FurnitureSurroundings.Placed(reference, box, item)` kèm đáy / đỉnh; cao = 0 nghĩa là chưa biết → coi như chiếm mọi độ cao.
+
 ## Quy tắc
 
 - Biên phòng KHÔNG lưu cố định: tính lại từ điểm tag mỗi lần TPA_ROOM_UPDATE. Mất vùng kín → giữ biên cũ + báo.

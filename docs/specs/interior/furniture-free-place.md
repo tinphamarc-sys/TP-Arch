@@ -1,6 +1,6 @@
 # Đặt đồ nội thất tự do, thư viện 3 mặt theo phòng, tự chỉnh — spec (12 câu, người dùng chốt 23/12)
 
-Trạng thái: **Phần 1 đã code 23/12 (chưa thử AutoCAD, F 2071–2086)**; phần 2a → 5 chưa code · Lệnh: nâng cấp `TPA_FURNITURE_PLACE` (nút "Đặt đồ", tab Vẽ), không thêm nút · Demo:
+Trạng thái: **Phần 1 (F 2071–2086) và phần 2a đợt 1 (F 2087–2106) đã code 23/12, chưa thử AutoCAD**; 2a đợt 2, 2b, 3, 4, 5 chưa code · Lệnh: nâng cấp `TPA_FURNITURE_PLACE` (nút "Đặt đồ", tab Vẽ), không thêm nút · Demo:
 `docs/reference/dat-do-noi-that/demo-day-du.html` (**BẢN MỚI NHẤT của giao diện, lượt 4**), `demo-dat-do-noi-that.html` (cách hút, 3 mặt), `demo-thu-vien-phong.html` (danh sách món; bảng lớn trong đó đã BỎ) · Nền: `furniture.md` (R4b), mẫu theo cửa: `walls/door-free-place.md`, `door-folder-library.md`, `door-views.md`, `door-codes.md`.
 
 ## Lời người dùng (23/12)
@@ -178,6 +178,19 @@ So với bản nháp gửi trong chat: mã đồ chuyển từ phần 4 lên ph�
 - **Dời sau (chưa làm)**: tay nắm giữa có hút (kéo món / MOVE / grip của AutoCAD vẫn dùng được, số đo ảo hiện lại sau khi thả) → làm cùng 2a; ô hình của block (thư viện / bản vẽ) mới là khung chung → hình thật ở 2a
   (thư viện 3 mặt); hàng chủ đề, ★, mã, Cao / cách sàn, vùng trống → 2a.
 - Số đo ảo chỉ hiện khi chọn MỘT món; đọc cảnh lúc AutoCAD rảnh, giữ tới lệnh kế (log "Đọc cảnh đặt đồ" ghi thời gian).
+
+## Ghi chú phần 2a đợt 1 (đã code 23/12)
+
+- **Có**: 40 món dựng sẵn có mã, đủ ba mặt (26 món Vệ sinh); dữ liệu đồ v2 (mã, cao, cách sàn, vùng trống, tim đến tường); ô phòng + hàng chủ đề; ★ hay dùng; 5 ô = ★ → gần đây → thứ tự thư viện; khối THƯ VIỆN (tìm mọi
+  phòng không dấu, tích góc ô → Đặt lần lượt, ghim, phím **T**); **N** bỏ qua món; tự đổi mục theo phòng con trỏ đứng (0,35 giây); NÂNG CAO ba mặt + Cách sàn / Trống trước / Tim – tường; hút theo ĐỘ CAO (gương nằm trên
+  lavabo được, món chạm độ cao mới cản nhau); tim bồn cầu cách tường bên 400 tự hút; vùng trống trước hiện khi rê, thiếu thì ghi số vàng, không chặn; nút `Áp cho N món <mã> khác` / `Đổi luôn N món…`; `Lưu vào mẫu`, ↺, `Mẫu về gốc`.
+- **thu-vien.json** (`TP Arch › Thư viện › Nội thất`): ★ + số đo đã lưu vào mẫu. Ghi = đọc bản mới nhất → sửa → thay file; file hỏng được giữ lại đuôi `.hong`.
+- **Thư mục** `Nội thất\<Phòng>\<Loại>\Tên.dwg` = phòng + chủ đề; file cũ ở gốc → "Chưa xếp". Block nạp từ thư mục con mang cả đường dẫn trong tên block để hai phòng trùng tên file không đè nhau.
+- **Dữ liệu v2**: máy còn bản TP-Arch cũ KHÔNG đọc được đồ đặt / sửa bằng bản mới (thấy như block thường) → cập nhật mọi máy cùng lúc. Đồ cũ mở bằng bản mới tự nhận mã, cao… theo loại; hình không đổi.
+- **AI tự chọn** (nói với người dùng nếu cần): đang đặt lần lượt mà bấm món khác → món đó thế lượt này, đặt xong vẫn sang món kế; hết danh sách → giữ món cuối trên con trỏ; "Vách ngăn" thành chủ đề riêng; các loại phụ kiện
+  WC gom vào "Gương, phụ kiện" cho hàng chủ đề khỏi dài; Esc trong ô số = trả số cũ, bảng vẫn mở.
+- **Để đợt 2**: phím **S** lấy mẫu từ bản vẽ thành .dwg đủ ba mặt; kéo xếp ô; hình thật cho block (nay là khung chung); tay nắm giữa có hút; Giãn | Cố định; nút Hoàn tác trong thông báo thư viện (nay bấm lại ★ / Mẫu về gốc);
+  phím 1–5 khi đang chọn món; chọn từng mặt để thay (2b); phím E đặt thẳng mặt đứng (2b); cột MÃ trong bảng thống kê (phần 4).
 
 ## Cách làm (dùng lại đường đã có)
 

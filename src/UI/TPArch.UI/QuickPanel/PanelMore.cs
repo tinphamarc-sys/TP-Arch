@@ -19,12 +19,30 @@ namespace TPArch.UI.QuickPanel
     {
         private readonly StackPanel _body = new StackPanel();
         private bool _built;
+        private FrameworkElement? _header;
 
         /// <summary>Mã loại panel (wall, door, room…) — khóa nhớ đóng / mở.</summary>
         public string Key { get; set; } = string.Empty;
 
         /// <summary>Tên khối (mặc định "Nâng cao").</summary>
         public string Title { get; set; } = "Nâng cao";
+
+        /// <summary>Các khối cùng nhóm trong một panel: mỗi lúc chỉ mở MỘT (bảng không dài quá màn hình). Rỗng = độc lập.</summary>
+        public string Group { get; set; } = string.Empty;
+
+        public bool IsOpen { get; private set; }
+
+        /// <summary>Vừa mở / gập.</summary>
+        public event EventHandler? OpenChanged;
+
+        /// <summary>Mở / gập từ code, nhớ như người dùng bấm.</summary>
+        public void SetOpen(bool open)
+        {
+            if (_header != null)
+            {
+                Collapse.SetOpen(_header, open);
+            }
+        }
 
         /// <summary>Khóa ToolState của một loại panel.</summary>
         public static string StateKey(string key) => "panel." + (key ?? string.Empty) + ".more";
@@ -54,11 +72,25 @@ namespace TPArch.UI.QuickPanel
                 open =>
                 {
                     _body.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+                    IsOpen = open;
+                    if (open && Group.Length > 0 && Parent is Panel siblings)
+                    {
+                        foreach (UIElement child in siblings.Children)
+                        {
+                            if (child is PanelMore other && !ReferenceEquals(other, this) && other.Group == Group)
+                            {
+                                other.SetOpen(false);
+                            }
+                        }
+                    }
+
+                    OpenChanged?.Invoke(this, EventArgs.Empty);
                     if (open && IsLoaded)
                     {
                         KeepOnScreen();
                     }
                 });
+            _header = header;
             header.Margin = new Thickness(0, 4, 0, 2);
             Children.Add(header);
             Children.Add(_body);

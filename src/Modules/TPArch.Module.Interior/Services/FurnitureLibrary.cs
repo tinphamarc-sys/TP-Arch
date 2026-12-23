@@ -14,72 +14,16 @@ using TPArch.Core.Settings;
 
 namespace TPArch.Module.Interior.Services
 {
-    /// <summary>Một lựa chọn trên bảng nhỏ đặt đồ: nguồn + khóa + tên + nhóm + kích thước (đồ dựng sẵn đổi được kích thước).</summary>
-    public sealed class FurnitureChoice
-    {
-        public FurnitureChoice(string source, string key, string name, string category, double width, double depth)
-        {
-            Source = source;
-            Key = key;
-            Name = name;
-            Category = category;
-            Width = width;
-            Depth = depth;
-        }
-
-        public string Source { get; }
-
-        public string Key { get; }
-
-        public string Name { get; }
-
-        public string Category { get; }
-
-        public double Width { get; set; }
-
-        public double Depth { get; set; }
-
-        public bool IsBuiltin => Source == FurnitureSource.Builtin;
-
-        public string Id => Source + ":" + Key;
-
-        /// <summary>"Phòng ngủ · Giường đôi".</summary>
-        public string Label => Category + " · " + Name;
-
-        public string SizeText => IsBuiltin ? Width.ToString("0") + "×" + Depth.ToString("0") : "block";
-
-        public override string ToString() => Label;
-    }
-
     /// <summary>
     /// Thư viện đồ nội thất (R4b): đồ dựng sẵn (<see cref="FurnitureRules.Catalog"/>), file .dwg trong
     /// <c>TP Arch › Thư viện › Nội thất</c> (mỗi file = một món; điểm gốc = GIỮA CẠNH SÁT TƯỜNG, mặt trước hướng +Y), block có sẵn trong bản vẽ.
     /// </summary>
     internal static class FurnitureLibrary
     {
-        public static string Folder =>
-            TPArch.Core.Persistence.TpaFolder.FurnitureFolder;
-
+        /// <summary>Mọi món chọn được: đồ dựng sẵn + file thư viện (<see cref="FurnitureDisk"/>) + block trong bản vẽ.</summary>
         public static List<FurnitureChoice> Choices(Database? db)
         {
-            var result = FurnitureRules.Catalog
-                .Select(d => new FurnitureChoice(FurnitureSource.Builtin, d.Kind, d.Name, d.Category, d.Width, d.Depth)).ToList();
-            try
-            {
-                if (Directory.Exists(Folder))
-                {
-                    foreach (string file in Directory.GetFiles(Folder, "*.dwg").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
-                    {
-                        result.Add(new FurnitureChoice(FurnitureSource.File, Path.GetFileName(file), Path.GetFileNameWithoutExtension(file),
-                            "Thư viện cá nhân", 0, 0));
-                    }
-                }
-            }
-            catch (Exception)
-            {
-                // Không đọc được thư mục: bỏ qua.
-            }
-
+            List<FurnitureChoice> result = FurnitureDisk.Choices();
             if (db != null)
             {
                 try
@@ -97,7 +41,7 @@ namespace TPArch.Module.Interior.Services
                                 continue;
                             }
 
-                            result.Add(new FurnitureChoice(FurnitureSource.Drawing, block.Name, block.Name, "Block trong bản vẽ", 0, 0));
+                            result.Add(new FurnitureChoice(FurnitureSource.Drawing, block.Name, block.Name, "Block trong bản vẽ", 0, 0) { Rooms = new[] { FurnitureRooms.Drawing } });
                         }
                     });
                 }
@@ -115,7 +59,7 @@ namespace TPArch.Module.Interior.Services
         /// </summary>
         public static string? ImportFile(Database db, string fileName, List<string> warnings)
         {
-            string canonical = "TPA_NTF_" + Clean(Path.GetFileNameWithoutExtension(fileName));
+            string canonical = BlockOf(fileName);
             (string blockName, string? existing) = db.Run(tr =>
             {
                 ObjectId found = ToolBlocks.Find(tr, db, canonical);
@@ -126,7 +70,7 @@ namespace TPArch.Module.Interior.Services
                 return existing;
             }
 
-            string path = Path.Combine(Folder, fileName);
+            string path = Path.Combine(FurnitureDisk.Folder, fileName);
             if (!File.Exists(path))
             {
                 warnings.Add($"Không thấy file {path}.");
@@ -172,30 +116,73 @@ namespace TPArch.Module.Interior.Services
             ObjectId blockId = table.Add(block);
             tr.AddNewlyCreatedDBObject(block, true);
             FurnitureShape shape = FurnitureRules.Shape(item.Key, item.Width, item.Depth);
-            foreach (Segment2 line in shape.Lines)
+            foreach (Entity entity in Entities(shape))
             {
-                AddByBlock(tr, db, block, EntityFactory.CreateLine(line));
-            }
-
-            foreach ((Vector2 center, double radius) in shape.Circles)
-            {
-                AddByBlock(tr, db, block, new Circle(center.ToPoint3d(), Vector3d.ZAxis, radius));
+                AddByBlock(tr, db, block, entity);
             }
 
             ToolBlocks.AddAttributeDefinitions(tr, db, blockId, FurnitureAttributeTags.All, Point3d.Origin);
             return blockId;
         }
 
-        /// <summary>Block đồ dựng sẵn chưa có thuộc tính TEN / RONG / SAU → thêm (ẩn). Block thư viện / của bạn giữ nguyên.</summary>
+        /// <summary>Nét của hình dựng sẵn thành đối tượng AutoCAD chuẩn: khung = polyline kín, bầu dục = Ellipse.</summary>
+        private static IEnumerable<Entity> Entities(FurnitureShape shape)
+        {
+            foreach ((IReadOnlyList<Vector2> points, bool closed) in shape.Paths)
+            {
+                yield return EntityFactory.CreatePolyline(points, closed);
+            }
+
+            foreach (Segment2 line in shape.Lines)
+            {
+                yield return EntityFactory.CreateLine(line);
+            }
+
+            foreach ((Vector2 center, double radius) in shape.Circles)
+            {
+                yield return new Circle(center.ToPoint3d(), Vector3d.ZAxis, radius);
+            }
+
+            foreach (FurnitureCurve c in shape.Curves)
+            {
+                Point3d center = c.Center.ToPoint3d();
+                if (Math.Abs(c.RadiusX - c.RadiusY) < 0.01)
+                {
+                    yield return c.IsFull ? new Circle(center, Vector3d.ZAxis, c.RadiusX) : (Entity)new Arc(center, c.RadiusX, c.Start, c.End);
+                    continue;
+                }
+
+                // Trục lớn của Ellipse phải là bán kính dài hơn: cao hơn rộng → trục lớn theo Y, góc lùi 90°.
+                bool tall = c.RadiusY > c.RadiusX;
+                Vector3d major = tall ? new Vector3d(0, c.RadiusY, 0) : new Vector3d(c.RadiusX, 0, 0);
+                double ratio = tall ? c.RadiusX / c.RadiusY : c.RadiusY / c.RadiusX, shift = tall ? Math.PI / 2 : 0;
+                yield return c.IsFull
+                    ? new Ellipse(center, Vector3d.ZAxis, major, ratio, 0, 2 * Math.PI)
+                    : new Ellipse(center, Vector3d.ZAxis, major, ratio, c.Start - shift, c.End - shift);
+            }
+        }
+
+        /// <summary>Block đồ dựng sẵn vẽ bằng bản cũ thiếu thuộc tính ẩn (mã, cao, cách sàn…) → thêm phần thiếu. Block thư viện / của bạn giữ nguyên.</summary>
         private static void EnsureAttributes(Transaction tr, Database db, ObjectId blockId)
         {
             var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
+            var have = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (block.HasAttributeDefinitions)
             {
-                return;
+                foreach (ObjectId id in block)
+                {
+                    if (tr.GetObject(id, OpenMode.ForRead) is AttributeDefinition definition)
+                    {
+                        have.Add(definition.Tag);
+                    }
+                }
             }
 
-            ToolBlocks.AddAttributeDefinitions(tr, db, blockId, FurnitureAttributeTags.All, Point3d.Origin);
+            List<(string Tag, string Prompt)> missing = FurnitureAttributeTags.All.Where(a => !have.Contains(a.Tag)).ToList();
+            if (missing.Count > 0)
+            {
+                ToolBlocks.AddAttributeDefinitions(tr, db, blockId, missing, Point3d.Origin);
+            }
         }
 
         /// <summary>Kích thước khung bao của block (mm): bề ngang theo X, sâu theo Y. Block rỗng → (0, 0).</summary>
@@ -245,25 +232,16 @@ namespace TPArch.Module.Interior.Services
             entity.LineWeight = LineWeight.ByBlock;
         }
 
-        /// <summary>File thư viện (tên + đuôi) ứng với block <c>TPA_NTF_…</c> (<see cref="ImportFile"/>); không thấy → null.</summary>
+        /// <summary>File thư viện (đường dẫn tương đối) ứng với block <c>TPA_NTF_…</c> (<see cref="ImportFile"/>); không thấy → null.</summary>
         public static string? FileForBlock(string blockName)
         {
-            try
-            {
-                if (!Directory.Exists(Folder))
-                {
-                    return null;
-                }
-
-                return Directory.GetFiles(Folder, "*.dwg")
-                    .Select(Path.GetFileName)
-                    .FirstOrDefault(f => string.Equals("TPA_NTF_" + Clean(Path.GetFileNameWithoutExtension(f)), TPArch.Core.Interop.ToolBlockNames.Canonical(blockName), StringComparison.OrdinalIgnoreCase));
-            }
-            catch (Exception)
-            {
-                return null;
-            }
+            string canonical = TPArch.Core.Interop.ToolBlockNames.Canonical(blockName);
+            return FurnitureDisk.Files.FirstOrDefault(f => string.Equals(BlockOf(f), canonical, StringComparison.OrdinalIgnoreCase));
         }
+
+        /// <summary>Tên gốc của block nạp từ file: file ở gốc = tên file (như trước 23/12); trong thư mục phòng / loại = cả đường dẫn, để hai phòng trùng tên file không đè nhau.</summary>
+        private static string BlockOf(string file) =>
+            FurnitureAdoption.FilePrefix + Clean(file.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase) ? file.Substring(0, file.Length - 4) : file);
 
         private static string Clean(string name)
         {

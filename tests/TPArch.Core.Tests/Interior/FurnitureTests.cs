@@ -13,17 +13,15 @@ namespace TPArch.Core.Tests.Interior
         public void Catalog_Has_Unique_Kinds_And_Shapes_Inside_Box()
         {
             Assert.Equal(FurnitureRules.Catalog.Count, FurnitureRules.Catalog.Select(c => c.Kind).Distinct().Count());
+            Assert.Equal(FurnitureRules.Catalog.Count, FurnitureRules.Catalog.Select(c => c.Code).Distinct().Count());
             foreach (FurnitureDefinition item in FurnitureRules.Catalog.Where(c => c.Kind != "dining6" && c.Kind != "desk"))
             {
                 FurnitureShape shape = FurnitureRules.Shape(item.Kind, item.Width, item.Depth);
-                Assert.True(shape.Lines.Count + shape.Circles.Count > 0, item.Kind);
-                foreach (Segment2 line in shape.Lines)
+                Assert.NotEmpty(shape.Strokes());
+                foreach (Vector2 p in shape.Strokes().SelectMany(x => x.Points))
                 {
-                    foreach (Vector2 p in new[] { line.Start, line.End })
-                    {
-                        Assert.InRange(p.X, -item.Width / 2 - 1e-6, item.Width / 2 + 1e-6);
-                        Assert.InRange(p.Y, -1e-6, item.Depth + 1e-6);
-                    }
+                    Assert.InRange(p.X, -item.Width / 2 - 1e-6, item.Width / 2 + 1e-6);
+                    Assert.InRange(p.Y, -1e-6, item.Depth + 1e-6);
                 }
             }
         }

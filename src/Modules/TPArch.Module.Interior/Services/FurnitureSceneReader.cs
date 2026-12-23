@@ -90,7 +90,7 @@ namespace TPArch.Module.Interior.Services
                         Furniture item = FurnitureStorage.Serializer.Unwrap(envelope);
                         if (Box(tr, item, reference.BlockTableRecord, boxes) is FurnitureBox box)
                         {
-                            items.Add((id.Handle.Value, Placed(reference, box)));
+                            items.Add((id.Handle.Value, Placed(reference, box, item)));
                         }
                     }
                     else if (ColumnStorage.IsColumn(envelope))
@@ -144,7 +144,8 @@ namespace TPArch.Module.Interior.Services
         }
 
         /// <summary>Bốn góc trên bản vẽ của món (kể cả xoay, lật, phóng bằng lệnh AutoCAD).</summary>
-        public static PlacedFurniture Placed(BlockReference reference, FurnitureBox box)
+        /// <param name="item">Có → kèm đáy / đỉnh món (đồ khác độ cao không cản nhau).</param>
+        public static PlacedFurniture Placed(BlockReference reference, FurnitureBox box, Furniture? item = null)
         {
             Matrix3d m = reference.BlockTransform;
             Vector2 At(double x, double y)
@@ -156,8 +157,11 @@ namespace TPArch.Module.Interior.Services
             Vector2 origin = At(0, 0), side = At(1, 0) - origin;
             return new PlacedFurniture(
                 new[] { At(box.X0, box.Y0), At(box.X1, box.Y0), At(box.X1, box.Y1), At(box.X0, box.Y1) },
-                side.Length > 1e-6 ? side / side.Length : Vector2.UnitX);
+                side.Length > 1e-6 ? side / side.Length : Vector2.UnitX, item?.Elevation ?? 0, Top(item));
         }
+
+        /// <summary>Đỉnh món (mm trên sàn); chưa biết cao → 0 (coi như chiếm mọi độ cao).</summary>
+        public static double Top(Furniture? item) => item != null && item.Height > 0 ? item.Elevation + item.Height : 0;
 
         private static void AddColumn(List<FurnitureFace> faces, IReadOnlyList<Vector2> outline)
         {
