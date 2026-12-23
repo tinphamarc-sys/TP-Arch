@@ -309,6 +309,7 @@ namespace TPArch.Core.Palette
             ["TPA_SLAB_QUICKEDIT"] = Panel + " sàn",
             ["TPA_ROOM_QUICKEDIT"] = Panel + " phòng",
             ["TPA_FURNITURE_QUICKEDIT"] = Panel + " đồ",
+            ["TPA_FURNITURE_MOVE"] = "Tay nắm giữa món đồ đang chọn",
             ["TPA_CEILING_MOLDING_EDIT"] = Panel + " chỉ trần",
             ["TPA_CEILING_MOLDING_PICK"] = Panel + " chỉ trần (⌖ lấy biên dạng)",
             ["TPA_CEILING_MOLDING_BIND"] = Panel + " chỉ trần (⌖ Nét trần)",

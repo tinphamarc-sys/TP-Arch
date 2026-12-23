@@ -87,6 +87,12 @@ ask.Keywords.AddKey("Multiple", "M", "Nhiều góc");
 - Module: `host.AddRibbonButton(new RibbonButtonRegistration("Tường", "Vẽ tường", WallCommandNames.Draw, "tooltip"))`.
 - Host dựng ở `Application.Idle` đầu tiên và dựng lại khi đổi workspace (WSCURRENT).
 
+## Grip kiểu bấm, chọn một lần (23/12 — build 2021 + 2025; hành vi trên màn hình chưa kiểm: F 2125–2144)
+
+- Thêm nút grip vào đối tượng có sẵn: `GripOverrule` trên `BlockReference`, `GetGripPoints(entity, GripDataCollection, …)` gọi `base` rồi `grips.Add(new MyGrip { GripPoint = … })`. Lớp con `GripData` đặt `TriggerGrip = true`,
+  `OnHotGrip` gửi lệnh rồi trả `GripHotToWarm`. `MoveGripPointsAt` phải lọc grip của mình ra trước khi gọi `base`.
+- `PromptSelectionOptions.SingleOnly` = một lần bấm / một khung là xong. Bấm trượt và Enter đều trả `PromptStatus.Error`: phân biệt bằng biến `ERRNO` (7 = trượt, 52 = Enter).
+
 ## Gọi lệnh khác từ code
 
 `CommandInvoker.Send("TPA_...")` = `SendStringToExecute` (bất đồng bộ: lệnh chạy SAU khi hàm hiện tại kết thúc).

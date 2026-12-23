@@ -37,6 +37,7 @@ namespace TPArch.Module.Interior.Services
         private string? _cursorRoom;
         private bool _queueing;
         private Spread? _spread;
+        private FurnitureChoice? _editing;
 
         public FurnitureQuickPanelHost(ICommandSender commands)
         {
@@ -73,7 +74,7 @@ namespace TPArch.Module.Interior.Services
             window.SetHints(new[]
             {
                 (Key(ToolActions.Rotate), "xoay"), (Key(ToolActions.Flip), "lật"), (Key(ToolActions.Distance), "số trên dim"),
-                (Key(ToolActions.Code1) + "–" + Key(ToolActions.Code5), "đổi món"), (Key(ToolActions.Library), "thư viện"), ("Space", "xong"),
+                (Key(ToolActions.Code1) + "–" + Key(ToolActions.Code5), "đổi món"), (Key(ToolActions.Library), "thư viện"), (Key(ToolActions.Sample), "lấy mẫu"), ("Space", "xong"),
             });
             _viewModel.LoadQueue(null);
             RefreshPlace(choices, current);
@@ -150,7 +151,12 @@ namespace TPArch.Module.Interior.Services
             window.SetHeader(items.Count > 1 ? $"{items.Count} đồ" : first.Code.Length > 0 ? first.Code : first.Name, first.Code.Length > 0 ? first.Name : first.SizeText, Icon);
             window.SetHints(items.Count == 1 ? new[] { ("Tab", "Số đo tới tường"), ("Esc", "Bỏ chọn") } : new[] { ("Esc", "Bỏ chọn") });
             _viewModel.LoadQueue(null);
-            _viewModel.Load(true, choices, Choice(first), Mirrored(doc, items[0].Handle));
+            FurnitureChoice current = Choice(first);
+            (bool mirrored, FurnitureModel? model) = Look(doc, items[0].Handle);
+            FurnitureModel? library = choices.FirstOrDefault(c => c.Id == current.Id)?.Model;
+            current.Model = model ?? (current.Source == FurnitureSource.Drawing ? FurnitureLibrary.BlockPicture(current.Key) : library?.Loose == true ? library : null);
+            _editing = current;
+            _viewModel.Load(true, choices, current, mirrored);
             if (!wasEditing)
             {
                 Show(window);
@@ -182,6 +188,8 @@ namespace TPArch.Module.Interior.Services
         {
             _mode = Mode.None;
             _placeChanged = null;
+            _editing = null;
+            FurnitureDisk.ForgetUndo();
             _roomTimer.Stop();
             EditingHandles = Array.Empty<long>();
             Owner = null;
@@ -219,16 +227,18 @@ namespace TPArch.Module.Interior.Services
             Middle = item.Middle,
         };
 
-        private static bool Mirrored(Document doc, long handle)
+        /// <summary>Món đang lật gương? Mẫu ba mặt đi kèm block của nó (block thường → null).</summary>
+        private static (bool Mirrored, FurnitureModel? Model) Look(Document doc, long handle)
         {
             try
             {
-                return doc.ReadOnly(tr => doc.Database.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased
-                    && tr.GetObject(id, OpenMode.ForRead) is BlockReference r && r.ScaleFactors.X * r.ScaleFactors.Y < 0);
+                return doc.ReadOnly(tr => doc.Database.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockReference r
+                    ? (r.ScaleFactors.X * r.ScaleFactors.Y < 0, FurnitureLibrary.ModelOf(tr, r.BlockTableRecord))
+                    : (false, null));
             }
             catch (System.Exception)
             {
-                return false;
+                return (false, null);
             }
         }
 
@@ -302,6 +312,13 @@ namespace TPArch.Module.Interior.Services
             if (_mode == Mode.Place)
             {
                 _placeChanged?.Invoke(patch);
+            }
+            else if (_mode == Mode.Edit && patch.Refresh)
+            {
+                if (Owner is Document doc && _editing != null) // chỉ đổi thư viện, không chạy lệnh nào trên bản vẽ
+                {
+                    _viewModel.Load(true, FurnitureLibrary.Choices(doc.Database), _editing, _viewModel.Mirrored);
+                }
             }
             else if (_mode == Mode.Edit)
             {

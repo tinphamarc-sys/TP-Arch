@@ -1,12 +1,17 @@
 using System;
 using System.Globalization;
 using TPArch.Core.Interior;
+using TPArch.UI.Mvvm;
 
 namespace TPArch.Module.Interior.ViewModels
 {
     /// <summary>Một ô đồ trên mini panel (5 ô mẫu / lưới Thư viện): hình thu nhỏ, mã, phím 1–5, ★ hay dùng, số thứ tự đặt lần lượt.</summary>
-    public sealed class FurnitureTile
+    public sealed class FurnitureTile : ObservableObject
     {
+        private bool _isDragged;
+        private bool _dropBefore;
+        private bool _dropAfter;
+
         public FurnitureTile(FurnitureChoice choice, string key, bool selected, bool favorite, bool canTick, int order)
         {
             Choice = choice ?? throw new ArgumentNullException(nameof(choice));
@@ -21,8 +26,19 @@ namespace TPArch.Module.Interior.ViewModels
 
         public string Label => Choice.Label;
 
-        /// <summary>Mã hình dựng sẵn; block → rỗng (ô vẽ khung chung).</summary>
+        /// <summary>Mã hình dựng sẵn; rỗng → vẽ theo <see cref="Model"/>.</summary>
         public string Kind => Choice.IsBuiltin ? Choice.Key : string.Empty;
+
+        /// <summary>Hình của file thư viện / block; null = chưa đọc được (ô vẽ khung chung).</summary>
+        public FurnitureModel? Model => Choice.Model;
+
+        /// <summary>Đang được kéo để xếp lại.</summary>
+        public bool IsDragged { get => _isDragged; internal set => SetProperty(ref _isDragged, value); }
+
+        /// <summary>Thả bây giờ thì món nằm ngay trước / ngay sau ô này.</summary>
+        public bool DropBefore { get => _dropBefore; internal set => SetProperty(ref _dropBefore, value); }
+
+        public bool DropAfter { get => _dropAfter; internal set => SetProperty(ref _dropAfter, value); }
 
         public double ItemWidth => Choice.Width;
 
@@ -50,8 +66,10 @@ namespace TPArch.Module.Interior.ViewModels
     }
 
     /// <summary>Một chip chủ đề (loại đồ) của phòng.</summary>
-    public sealed class FurnitureTopicChip
+    public sealed class FurnitureTopicChip : ObservableObject
     {
+        private bool _isDropTarget;
+
         public FurnitureTopicChip(string topic, bool selected)
         {
             Topic = topic ?? string.Empty;
@@ -64,6 +82,9 @@ namespace TPArch.Module.Interior.ViewModels
         public string Label => Topic.Length == 0 ? "Tất cả" : Topic;
 
         public bool IsSelected { get; }
+
+        /// <summary>Đang kéo một ô ngang qua: thả = chuyển loại.</summary>
+        public bool IsDropTarget { get => _isDropTarget; internal set => SetProperty(ref _isDropTarget, value); }
     }
 
     /// <summary>Một phòng trong ô chọn phòng, kèm số món.</summary>
@@ -80,6 +101,21 @@ namespace TPArch.Module.Interior.ViewModels
         public string Count { get; }
 
         public override string ToString() => Name;
+    }
+
+    /// <summary>Một phòng để thả ô vào (hàng này chỉ hiện trong lúc kéo).</summary>
+    public sealed class FurnitureRoomDrop : ObservableObject
+    {
+        private bool _isDropTarget;
+
+        public FurnitureRoomDrop(string name)
+        {
+            Name = name ?? string.Empty;
+        }
+
+        public string Name { get; }
+
+        public bool IsDropTarget { get => _isDropTarget; internal set => SetProperty(ref _isDropTarget, value); }
     }
 
     /// <summary>Một món trong dải "đặt lần lượt".</summary>

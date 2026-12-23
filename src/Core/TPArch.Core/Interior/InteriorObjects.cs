@@ -333,7 +333,8 @@ namespace TPArch.Core.Interior
         }
 
         /// <summary>Sửa TEN / RONG / SAU của đồ dựng sẵn (đồ từ thư viện / bản vẽ: chỉ đổi tên được).</summary>
-        public static InteriorSyncResult ApplyFurniture(Furniture item, IReadOnlyList<FieldChange> fields)
+        /// <param name="canResize">Mẫu thư viện "Giãn" (block mang dữ liệu mẫu) cũng đổi được rộng × sâu.</param>
+        public static InteriorSyncResult ApplyFurniture(Furniture item, IReadOnlyList<FieldChange> fields, bool canResize = false)
         {
             if (item is null)
             {
@@ -346,7 +347,7 @@ namespace TPArch.Core.Interior
             double? depth = Positive(list, FurnitureAttributeTags.Depth, "Sâu", result);
             double? height = Positive(list, FurnitureAttributeTags.Height, "Cao", result, true);
             double? elevation = Positive(list, FurnitureAttributeTags.Elevation, "Cách sàn", result, true);
-            if ((width.HasValue || depth.HasValue) && item.Source != FurnitureSource.Builtin)
+            if ((width.HasValue || depth.HasValue) && item.Source != FurnitureSource.Builtin && !canResize)
             {
                 result.Errors.Add("Đồ từ thư viện / bản vẽ không đổi kích thước được — đổi bằng tool (chọn mẫu khác).");
             }

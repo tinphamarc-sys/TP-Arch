@@ -14,6 +14,7 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
     public sealed class OneTouchKeys : IDisposable
     {
         private const int WmKeyDown = 0x0100;
+        private const int WmMouseMove = 0x0200;
         private const int WmLButtonDown = 0x0201;
         private const int VkBack = 0x08;
         private const int VkReturn = 0x0D;
@@ -33,6 +34,9 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
         {
             AcApp.PreTranslateMessage += OnPreTranslateMessage;
         }
+
+        /// <summary>Điểm vừa nhận là số / toạ độ người dùng GÕ rồi Enter (không phải bấm chuột) → jig giữ đúng số đó, không hút.</summary>
+        public bool Typed { get; private set; }
 
         /// <summary>Tạm không chặn phím nào (vd. đang hỏi điểm phụ trong lệnh, người dùng có thể gõ số / toạ độ).</summary>
         public bool Paused { get; set; }
@@ -89,8 +93,15 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
         private void OnPreTranslateMessage(object sender, PreTranslateMessageEventArgs e)
         {
             int message = e.Message.message;
+            if (message == WmMouseMove)
+            {
+                Typed = false;
+                return;
+            }
+
             if (message == WmLButtonDown)
             {
+                Typed = false;
                 _typed = 0; // bấm điểm = lượt nhập mới
                 return;
             }
@@ -110,6 +121,7 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
             int key = e.Message.wParam.ToInt32();
             if (key == VkReturn || key == VkSpace || key == VkEscape)
             {
+                Typed = key != VkEscape && _typed > 0;
                 _typed = 0;
                 return;
             }

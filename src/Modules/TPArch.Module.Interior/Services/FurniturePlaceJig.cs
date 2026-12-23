@@ -29,6 +29,10 @@ namespace TPArch.Module.Interior.Services
         public const string KeyDistance = "Distance";
         public const string KeyRotate = "Rotate";
         public const string KeyFlip = "Flip";
+        public const string KeySample = "Sample";
+
+        /// <summary>Hình có nhiều nét hơn số này → rê bằng chính block (nhẹ hơn hàng nghìn gạch đứt).</summary>
+        private const int MaxDashes = 1200;
 
         private const short ShapeColor = TransientPreview.TentativeColor; // cam — khác nét thật
         private const short DimColor = 2;        // vàng
@@ -44,6 +48,7 @@ namespace TPArch.Module.Interior.Services
         private readonly List<Segment2> _dashes = new List<Segment2>(); // hình tạm theo toạ độ khối (tính một lần mỗi món)
         private Point3d _cursor = new Point3d(double.NaN, double.NaN, 0);
         private bool _dirty = true;
+        private bool _showBlock;   // rê bằng chính block + khung bao (block thường, hình nhiều nét)
         private double _frontRoom; // khoảng trống thật trước món (mm), tính khi con trỏ đổi
 
         /// <param name="baseAngle">Hướng trục X của UCS (radian).</param>
@@ -71,8 +76,8 @@ namespace TPArch.Module.Interior.Services
 
         public Vector2 Cursor => _cursor.ToVector2();
 
-        /// <summary>Đồ dựng sẵn đổi được cỡ; block giữ cỡ thật.</summary>
-        public bool CanResize => Item.Source == FurnitureSource.Builtin;
+        /// <summary>Đồ dựng sẵn, mẫu Giãn đổi được cỡ; block, mẫu Cố định giữ cỡ.</summary>
+        public bool CanResize { get; private set; }
 
         /// <summary>Đọc lại lựa chọn nhớ trên máy (áp tường, bước kéo, xoay chỗ trống, lật).</summary>
         public void ReloadOptions()
@@ -84,12 +89,14 @@ namespace TPArch.Module.Interior.Services
             Invalidate();
         }
 
+        /// <param name="model">Mẫu ba mặt của món; null = đồ dựng sẵn / block thường.</param>
         /// <param name="sameItem">Chỉ đổi cỡ (giữ mặt quay vào tường); món khác → lại quay lưng vào tường.</param>
-        public void SetItem(Furniture item, ObjectId blockId, FurnitureBox box, bool sameItem)
+        public void SetItem(Furniture item, ObjectId blockId, FurnitureBox box, bool sameItem, FurnitureModel? model)
         {
             Item = item ?? throw new ArgumentNullException(nameof(item));
             BlockId = blockId;
             Box = box;
+            CanResize = item.Source == FurnitureSource.Builtin || (model != null && !model.Fixed);
             if (!sameItem)
             {
                 Options.WallTurn = 0;
@@ -100,12 +107,11 @@ namespace TPArch.Module.Interior.Services
             Options.Middle = item.Middle;
             double dash = _textHeight * 0.4, gap = _textHeight * 0.2;
             _dashes.Clear();
-            if (item.Source == FurnitureSource.Builtin)
+            List<Segment2>? outline = Outline(item, model, dash, gap);
+            _showBlock = outline is null;
+            if (outline != null)
             {
-                foreach ((IReadOnlyList<Vector2> points, bool closed) in FurnitureRules.Shape(item.Key, item.Width, item.Depth).Strokes())
-                {
-                    _dashes.AddRange(Dashes.Split(points, closed, dash, gap));
-                }
+                _dashes.AddRange(outline);
             }
             else
             {
@@ -114,6 +120,30 @@ namespace TPArch.Module.Interior.Services
             }
 
             Invalidate();
+        }
+
+        /// <summary>Hình mặt bằng của món thành nét đứt (toạ độ khối); block thường / hình quá nhiều nét → null.</summary>
+        public static List<Segment2>? Outline(Furniture item, FurnitureModel? model, double dash, double gap)
+        {
+            IEnumerable<(IReadOnlyList<Vector2> Points, bool Closed)>? strokes = item.Source == FurnitureSource.Builtin
+                ? FurnitureRules.Shape(item.Key, item.Width, item.Depth).Strokes()
+                : model is null ? null : FurnitureModelRules.Strokes(model, FurnitureView.Plan, item.Width, item.Depth, item.Height);
+            if (strokes is null)
+            {
+                return null;
+            }
+
+            var lines = new List<Segment2>();
+            foreach ((IReadOnlyList<Vector2> points, bool closed) in strokes)
+            {
+                lines.AddRange(Dashes.Split(points, closed, dash, gap));
+                if (lines.Count > MaxDashes)
+                {
+                    return null;
+                }
+            }
+
+            return lines;
         }
 
         /// <summary>R: chỗ trống → xoay 90° (nhớ trên máy); đang áp tường → quay mặt kế tiếp vào tường.</summary>
@@ -219,6 +249,7 @@ namespace TPArch.Module.Interior.Services
             options.Keywords.AddKey(KeyDistance, "K", "Khoảng cách");
             options.Keywords.AddKey(KeyRotate, "R", "Xoay");
             options.Keywords.AddKey(KeyFlip, "F", "Lật");
+            options.Keywords.AddKey(KeySample, "S", "Lấy mẫu");
             PromptPointResult result = prompts.AcquirePoint(options);
             if (result.Status == PromptStatus.Keyword || result.Status == PromptStatus.None)
             {
@@ -266,7 +297,7 @@ namespace TPArch.Module.Interior.Services
 
             FurniturePose pose = Spot.Pose;
             sketch.Color(ShapeColor);
-            if (!CanResize && !BlockId.IsNull)
+            if (_showBlock && !BlockId.IsNull)
             {
                 sketch.Block(FurnitureStore.Reference(BlockId, pose.Position.ToPoint3d(), pose.Rotation, pose.Mirrored));
                 sketch.Color(ShapeColor);

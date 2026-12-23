@@ -88,7 +88,8 @@ namespace TPArch.Module.Interior.Services
                         ? Guid.NewGuid().ToString("D")
                         : item.Id;
                     item.Id = id;
-                    InteriorSyncResult result = InteriorSync.ApplyFurniture(item, edits);
+                    FurnitureModel? model = edits.Count > 0 && item.Source == FurnitureSource.File ? FurnitureLibrary.ModelOf(tr, writable.BlockTableRecord) : null;
+                    InteriorSyncResult result = InteriorSync.ApplyFurniture(item, edits, model?.Fixed == false);
                     Report(messages, result, "đồ " + item.Name, edits.Count > 0);
                     if (!result.Ok && !copy && fields.Count == edits.Count && dynamic.Count == 0)
                     {
@@ -97,7 +98,7 @@ namespace TPArch.Module.Interior.Services
 
                     if (result.Ok && result.Resized)
                     {
-                        writable.BlockTableRecord = FurnitureLibrary.EnsureBlock(tr, db, item, null);
+                        writable.BlockTableRecord = FurnitureLibrary.EnsureBlock(tr, db, item, null, model);
                     }
                     else if (!result.Ok)
                     {

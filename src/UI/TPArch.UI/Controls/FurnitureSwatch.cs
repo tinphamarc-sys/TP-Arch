@@ -7,8 +7,8 @@ using TPArch.Core.Interior;
 namespace TPArch.UI.Controls
 {
     /// <summary>
-    /// Đồ nội thất THU NHỎ cho ô chọn (spec furniture-free-place): vẽ bằng chính <see cref="FurnitureRules.Shape"/> nên giống hình trên bản vẽ, cạnh áp tường nằm trên. Không có mã hình
-    /// (block thư viện / bản vẽ) → khung chung. Thu vừa ô, giữ tỷ lệ.
+    /// Đồ nội thất THU NHỎ cho ô chọn (spec furniture-free-place): vẽ bằng chính <see cref="FurnitureRules.Shape"/> nên giống hình trên bản vẽ, cạnh áp tường nằm trên. Món lấy từ file
+    /// / block → vẽ nét thật của nó (<see cref="Model"/>); chưa đọc được hình → khung chung. Thu vừa ô, giữ tỷ lệ.
     /// </summary>
     public sealed class FurnitureSwatch : FrameworkElement
     {
@@ -17,6 +17,15 @@ namespace TPArch.UI.Controls
         public static readonly DependencyProperty ItemWidthProperty = Register(nameof(ItemWidth), typeof(double), 0.0);
 
         public static readonly DependencyProperty ItemDepthProperty = Register(nameof(ItemDepth), typeof(double), 0.0);
+
+        public static readonly DependencyProperty ModelProperty = Register(nameof(Model), typeof(FurnitureModel), null);
+
+        /// <summary>Hình của món không dựng sẵn (mẫu ba mặt / block).</summary>
+        public FurnitureModel? Model
+        {
+            get => (FurnitureModel?)GetValue(ModelProperty);
+            set => SetValue(ModelProperty, value);
+        }
 
         public string Kind
         {
@@ -47,7 +56,8 @@ namespace TPArch.UI.Controls
             }
 
             // KHÔNG Freeze bút: brush Tpa.* dùng chung (AGENTS.md mục 8).
-            if (string.IsNullOrEmpty(Kind) || ItemWidth <= 0 || ItemDepth <= 0)
+            double width = ItemWidth > 0 ? ItemWidth : Model?.Width ?? 0, depth = ItemDepth > 0 ? ItemDepth : Model?.Depth ?? 0;
+            if ((string.IsNullOrEmpty(Kind) && Model is null) || width <= 0 || depth <= 0)
             {
                 var muted = new Pen(TryFindResource("Tpa.TextMuted") as Brush ?? Brushes.Gray, 1);
                 var frame = new Rect((w - 20) / 2, (h - 16) / 2, 20, 16);
@@ -58,15 +68,17 @@ namespace TPArch.UI.Controls
             }
 
             var pen = new Pen(TryFindResource("Tpa.Text") as Brush ?? Brushes.White, 1);
-            FurnitureShape shape = FurnitureRules.Shape(Kind, ItemWidth, ItemDepth);
-            FurnitureBox box = FurnitureBox.Of(shape);
+            FurnitureShape? shape = string.IsNullOrEmpty(Kind) ? null : FurnitureRules.Shape(Kind, width, depth);
+            FurnitureBox box = shape is null ? new FurnitureBox(-width / 2, 0, width / 2, depth, 0) : FurnitureBox.Of(shape);
+            System.Collections.Generic.IEnumerable<(System.Collections.Generic.IReadOnlyList<Vector2> Points, bool Closed)> strokes = shape?.Strokes()
+                ?? FurnitureModelRules.Strokes(Model!, FurnitureView.Plan, width, depth, 1);
             double scale = Math.Min((w - 2) / Math.Max(box.Width, 1), (h - 2) / Math.Max(box.Depth, 1));
             double ox = (w - (box.Width * scale)) / 2, oy = (h - (box.Depth * scale)) / 2;
             Point Map(Vector2 p) => new Point(w - ox - ((p.X - box.X0) * scale), oy + ((p.Y - box.Y0) * scale)); // xoay 180°: tường nằm trên
-            foreach ((System.Collections.Generic.IReadOnlyList<Vector2> points, bool closed) in shape.Strokes())
+            var geometry = new StreamGeometry();
+            using (StreamGeometryContext g = geometry.Open())
             {
-                var geometry = new StreamGeometry();
-                using (StreamGeometryContext g = geometry.Open())
+                foreach ((System.Collections.Generic.IReadOnlyList<Vector2> points, bool closed) in strokes)
                 {
                     g.BeginFigure(Map(points[0]), false, closed);
                     for (int i = 1; i < points.Count; i++)
@@ -74,12 +86,12 @@ namespace TPArch.UI.Controls
                         g.LineTo(Map(points[i]), true, true);
                     }
                 }
-
-                dc.DrawGeometry(null, pen, geometry);
             }
+
+            dc.DrawGeometry(null, pen, geometry);
         }
 
-        private static DependencyProperty Register(string name, Type type, object value) => DependencyProperty.Register(
+        private static DependencyProperty Register(string name, Type type, object? value) => DependencyProperty.Register(
             name, type, typeof(FurnitureSwatch), new FrameworkPropertyMetadata(value, FrameworkPropertyMetadataOptions.AffectsRender));
     }
 }

@@ -45,4 +45,5 @@ public sealed class Wall
 
 - XData (giới hạn 16 KB / entity) chỉ dùng cho cờ nhỏ; dữ liệu chính dùng XRecord.
 - Dictionary dữ liệu chung của bản vẽ (cài đặt dự án): Named Objects Dictionary, khóa bắt đầu bằng `TPA_`.
+- Dữ liệu của một ĐỊNH NGHĨA block (mẫu đồ, 23/12): `EnvelopeStore.WriteKey` lên `BlockTableRecord` — đi theo block khi copy sang file khác; kiểm bằng accoreconsole 2021.
 - Dictionary mồ côi (không gắn vào NOD hoặc đối tượng) bị xóa khi lưu file.

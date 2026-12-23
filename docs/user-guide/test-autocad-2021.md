@@ -1345,6 +1345,28 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2122 | Sau khi sửa một ký hiệu (nút "Áp cho…" đang hiện), chọn ký hiệu khác hoặc Esc | Nút ẩn; chọn lại không còn mời |
 | 2123 | Mở file cũ có ký hiệu / trục cos để Riêng và Đồng bộ | Hình không đổi; bấm từng cái sửa bình thường |
 | 2124 | Đặt một món đồ, đổi rộng → nút "Áp cho N món … khác" | Như trước (nút dùng chung mới), rê chuột hiện khung, bấm đổi hết |
+| 2125 | (Đặt đồ phần 2a đợt 2, 23/12) Đặt đồ → phòng Phòng khách, chủ đề Sofa → bấm **S** (hoặc icon ống hút ở Thư viện) → bấm một block ghế của bạn | Món mới có mã kế tiếp nằm ngay trên con trỏ, đúng hình; đáy bảng ghi "Đã thêm … vào thư viện · Hoàn tác". Block gốc trên bản vẽ không đổi |
+| 2126 | Vẽ rời ba hình mặt bằng, mặt đứng (cùng bề rộng), mặt bên → Đặt đồ → S → kéo khung trùm cả ba | Mở ▸ Nâng cao: đúng ba mặt, số Rộng / Sâu / Cao đúng |
+| 2127 | S rồi bấm vào chỗ trống; sau đó bấm Esc hoặc Space | Bấm trượt: hỏi lại, không thoát. Esc / Space: thôi lấy mẫu, món cũ vẫn trên con trỏ |
+| 2128 | Mở thư mục thư viện (icon thư mục), mở file .dwg vừa tạo bằng AutoCAD | Ba hình có chữ MẶT BẰNG / MẶT ĐỨNG / MẶT BÊN + tên; đóng lại bình thường |
+| 2129 | Bấm **Hoàn tác** ngay sau khi lấy mẫu | Món biến khỏi thư viện (file cũng mất); đồ đã đặt trên bản vẽ còn nguyên |
+| 2130 | Món vừa lấy: ▸ Nâng cao, chọn **Giãn** (tủ, bàn, kệ… tự chọn sẵn; sofa mặc định Cố định), đổi Rộng | Hình trên con trỏ và ba mặt giãn theo, bề dày khung / ván giữ; đặt ra đúng cỡ |
+| 2131 | Đổi sang **Cố định** | Về cỡ của mẫu, ô Rộng / Sâu mờ; rê chuột hiện "Mẫu cố định…" |
+| 2132 | ▸ Nâng cao: bấm vào từng hình | Hình đang chọn sáng, hai hình kia xám, vạch cam mảnh dưới hình; tên mặt đổi theo |
+| 2133 | Chọn Mặt đứng → icon Quét lại → bấm / kéo khung một hình mặt đứng khác | Chỉ mặt đứng đổi; hiện nút "Lưu vào mẫu". Icon Lật: lật riêng mặt đó |
+| 2134 | Mẫu lấy ngược (lưng món quay xuống): chọn Mặt bằng → icon Xoay tới khi lưng ở trên → "Lưu vào mẫu" | Rê gần tường thì lưng áp tường; lần sau lấy món này vẫn đúng |
+| 2135 | Thư viện: kéo một ô thả giữa hai ô khác | Ô mờ đi, vạch cam chỉ chỗ thả; thả ra đúng thứ tự; đóng / mở lại AutoCAD vẫn giữ |
+| 2136 | Kéo ô thả lên một chủ đề (vd. Bàn, ghế) | Món chuyển sang chủ đề đó |
+| 2137 | Kéo ô thả lên một phòng ở hàng "Hiện thêm ở" (hiện lúc đang kéo) | Món có ở cả hai phòng |
+| 2138 | Bấm nhanh một ô (không rê); bấm ô tích và ngôi sao | Vẫn chọn món / tích / ★ như trước, không bị hiểu là kéo |
+| 2139 | Bấm Hoàn tác nhiều lần sau các việc trên | Lùi từng bước đúng thứ tự; ★ không đổi; bản vẽ không đổi |
+| 2140 | Mục "Trong bản vẽ" và món từ file .dwg cũ | Ô hiện hình thật của block (trước là khung chung); block rất nhiều nét thì vẫn khung chung |
+| 2141 | Bấm chọn một món đã đặt → bấm **ô vuông ở giữa món** → rê | Món dính con trỏ, giữ hướng, số đo tới tường / đồ chạy theo; gần mép tường / thẳng tim món khác thì hít nhẹ, hiện nét dóng xanh; bấm = đặt |
+| 2142 | Như trên: giữ Shift; giữ Ctrl; gõ 500 rồi Enter; phím R, F | Shift đi ngang / dọc; Ctrl không hút; gõ 500 = dời đúng 500 theo hướng con trỏ; R xoay, F lật gương |
+| 2143 | Dời xong bấm Ctrl+Z một lần; dời lại rồi bấm Esc giữa chừng | Ctrl+Z trả về chỗ cũ; Esc để nguyên chỗ cũ; món vẫn được chọn |
+| 2144 | Dùng grip ở điểm chèn, lệnh MOVE, COPY, ROTATE như thường | Y như AutoCAD, không bị đổi; bấm nhiều món cùng lúc vẫn mượt |
+| 2145 | Chọn món đã đặt (lấy từ mẫu Giãn), đổi Rộng trên bảng; đổi tên thư mục thư viện tạm rồi thử lại | Hình giãn đúng cả hai lần (dữ liệu nằm trong bản vẽ). Nhớ đổi lại tên thư mục |
+| 2146 | Đặt cửa: Thư viện TP Arch, lưu một mẫu cửa mới, mở lại file mẫu cũ | Như trước (phần ghi / đọc file dùng chung với đồ, đã tách lại) |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

@@ -56,7 +56,16 @@ namespace TPArch.Core.Interior
         /// <summary>Số đo đã được người dùng "Lưu vào mẫu" (khác bản gốc).</summary>
         public bool IsCustom { get; set; }
 
+        /// <summary>Mẫu ba mặt của file thư viện; file thường / block bản vẽ: chỉ có hình để xem (<see cref="FurnitureModel.Loose"/>) hoặc null.</summary>
+        public FurnitureModel? Model { get; set; }
+
         public bool IsBuiltin => Source == FurnitureSource.Builtin;
+
+        /// <summary>Mẫu đủ ba mặt của tool — đặt ra bản vẽ theo mẫu này (không phải chép nguyên file).</summary>
+        public bool HasModel => Model != null && !Model.Loose;
+
+        /// <summary>Đổi được rộng × sâu: đồ dựng sẵn, mẫu "Giãn". Block, mẫu "Cố định" giữ cỡ.</summary>
+        public bool CanResize => IsBuiltin || (HasModel && !Model!.Fixed);
 
         public string Id => Source + ":" + Key;
 
@@ -133,7 +142,23 @@ namespace TPArch.Core.Interior
         public double Middle { get; set; }
     }
 
-    /// <summary>Phần người dùng của thư viện đồ: ★ hay dùng + số đo đã lưu vào mẫu. File <c>Thư viện\Nội thất\thu-vien.json</c>.</summary>
+    /// <summary>Chỗ của một món người dùng đã xếp lại: loại khác, hiện thêm ở phòng khác. File .dwg không dời chỗ nên đồ đã đặt vẫn nhận ra mẫu.</summary>
+    [DataContract]
+    public sealed class FurniturePlace
+    {
+        [DataMember(Name = "id", Order = 1)]
+        public string Id { get; set; } = string.Empty;
+
+        /// <summary>Loại mới; rỗng = như gốc.</summary>
+        [DataMember(Name = "topic", Order = 2, EmitDefaultValue = false)]
+        public string? Topic { get; set; }
+
+        /// <summary>Các phòng hiện thêm.</summary>
+        [DataMember(Name = "rooms", Order = 3, EmitDefaultValue = false)]
+        public List<string>? Rooms { get; set; }
+    }
+
+    /// <summary>Phần người dùng của thư viện đồ: ★ hay dùng, số đo đã lưu vào mẫu, thứ tự + chỗ đã xếp. File <c>Thư viện\Nội thất\thu-vien.json</c>.</summary>
     [DataContract]
     public sealed class FurnitureLibraryState
     {
@@ -145,6 +170,91 @@ namespace TPArch.Core.Interior
 
         [DataMember(Name = "templates", Order = 3)]
         public List<FurnitureTemplate> Templates { get; set; } = new List<FurnitureTemplate>();
+
+        /// <summary>Thứ tự món người dùng đã kéo xếp; món không có trong danh sách đứng cuối loại của nó.</summary>
+        [DataMember(Name = "order", Order = 4)]
+        public List<string> Order { get; set; } = new List<string>();
+
+        [DataMember(Name = "places", Order = 5)]
+        public List<FurniturePlace> Places { get; set; } = new List<FurniturePlace>();
+
+        /// <summary>Lấy lại nguyên trạng thái cũ (nút Hoàn tác).</summary>
+        public void Restore(FurnitureLibraryState before)
+        {
+            FurnitureLibraryState copy = (before ?? throw new ArgumentNullException(nameof(before))).Copy();
+            (Favorites, Templates, Order, Places) = (copy.Favorites, copy.Templates, copy.Order, copy.Places);
+        }
+
+        public FurnitureLibraryState Copy() => JsonCodec.Deserialize<FurnitureLibraryState>(JsonCodec.Serialize(this));
+
+        /// <summary>Loại + phòng người dùng đã đổi, rồi xếp theo thứ tự đã kéo. Block trong bản vẽ không xếp, luôn ở cuối.</summary>
+        public List<FurnitureChoice> Arrange(IEnumerable<FurnitureChoice> choices)
+        {
+            List<FurnitureChoice> list = (choices ?? Enumerable.Empty<FurnitureChoice>()).ToList();
+            foreach (FurnitureChoice choice in list)
+            {
+                if (Places.LastOrDefault(p => string.Equals(p.Id, choice.Id, StringComparison.OrdinalIgnoreCase)) is FurniturePlace place)
+                {
+                    choice.Topic = string.IsNullOrWhiteSpace(place.Topic) ? choice.Topic : place.Topic!;
+                    choice.Rooms = choice.Rooms.Concat(place.Rooms ?? new List<string>()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                }
+            }
+
+            if (Order.Count == 0)
+            {
+                return list;
+            }
+
+            var rank = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < Order.Count; i++)
+            {
+                rank[Order[i]] = i;
+            }
+
+            List<FurnitureChoice> result = list.Where(c => c.Source != FurnitureSource.Drawing && rank.ContainsKey(c.Id)).OrderBy(c => rank[c.Id]).ToList();
+            foreach (FurnitureChoice added in list.Where(c => c.Source != FurnitureSource.Drawing && !rank.ContainsKey(c.Id)))
+            {
+                int last = result.FindLastIndex(c => string.Equals(c.Topic, added.Topic, StringComparison.OrdinalIgnoreCase) && c.Rooms.Intersect(added.Rooms, StringComparer.OrdinalIgnoreCase).Any());
+                result.Insert(last < 0 ? result.Count : last + 1, added);
+            }
+
+            result.AddRange(list.Where(c => c.Source == FurnitureSource.Drawing));
+            return result;
+        }
+
+        /// <summary>Kéo món <paramref name="id"/> tới trước / sau món <paramref name="target"/>. <paramref name="current"/> = danh sách đang hiện (đã xếp).</summary>
+        public void Move(IEnumerable<FurnitureChoice> current, string id, string target, bool after)
+        {
+            List<string> ids = (current ?? Enumerable.Empty<FurnitureChoice>()).Where(c => c.Source != FurnitureSource.Drawing).Select(c => c.Id).ToList();
+            if (id == target || !ids.Contains(target) || !ids.Remove(id))
+            {
+                return;
+            }
+
+            ids.Insert(ids.IndexOf(target) + (after ? 1 : 0), id);
+            ids.AddRange(Order.Where(o => !ids.Contains(o, StringComparer.OrdinalIgnoreCase))); // món của máy khác, chưa thấy ở đây: giữ chỗ cuối
+            Order = ids;
+        }
+
+        public void SetTopic(string id, string topic) => Place(id).Topic = topic;
+
+        /// <summary>Hiện thêm món ở một phòng (phòng cũ giữ).</summary>
+        public void AddRoom(string id, string room)
+        {
+            FurniturePlace place = Place(id);
+            place.Rooms = (place.Rooms ?? new List<string>()).Concat(new[] { room }).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        private FurniturePlace Place(string id)
+        {
+            FurniturePlace? place = Places.LastOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
+            if (place is null)
+            {
+                Places.Add(place = new FurniturePlace { Id = id });
+            }
+
+            return place;
+        }
 
         public bool IsFavorite(string id) => Favorites.Contains(id, StringComparer.OrdinalIgnoreCase);
 
@@ -195,7 +305,7 @@ namespace TPArch.Core.Interior
                     continue;
                 }
 
-                if (choice.IsBuiltin && saved.Width > 0 && saved.Depth > 0)
+                if (choice.CanResize && saved.Width > 0 && saved.Depth > 0)
                 {
                     choice.Width = saved.Width;
                     choice.Depth = saved.Depth;
@@ -214,6 +324,8 @@ namespace TPArch.Core.Interior
         {
             Favorites = (Favorites ?? new List<string>()).Where(f => !string.IsNullOrWhiteSpace(f)).ToList();
             Templates = (Templates ?? new List<FurnitureTemplate>()).Where(t => t != null && !string.IsNullOrWhiteSpace(t.Id)).ToList();
+            Order = (Order ?? new List<string>()).Where(o => !string.IsNullOrWhiteSpace(o)).ToList();
+            Places = (Places ?? new List<FurniturePlace>()).Where(p => p != null && !string.IsNullOrWhiteSpace(p.Id)).ToList();
         }
     }
 
@@ -366,16 +478,34 @@ namespace TPArch.Core.Interior
         /// <summary>
         /// File thư viện → phòng + loại theo thư mục: <c>Phòng\Loại\Tên.dwg</c>, <c>Phòng\Tên.dwg</c>, hoặc ngay gốc (chưa xếp — file cũ giữ chỗ). <paramref name="key"/> = đường dẫn tương đối.
         /// </summary>
-        public static FurnitureChoice FromFile(string key)
+        /// <param name="model">Dữ liệu trong file (mẫu ba mặt, hoặc hình để xem của file thường); null = chưa đọc.</param>
+        public static FurnitureChoice FromFile(string key, FurnitureModel? model = null)
         {
             string[] parts = (key ?? string.Empty).Normalize(NormalizationForm.FormC).Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
             string room = parts.Length > 1 ? parts[0] : FurnitureRooms.Unsorted;
+            FurnitureModel? own = model?.Loose == false ? model : null; // file thường: cỡ + số đo không có trong file
             return new FurnitureChoice(FurnitureSource.File, key ?? string.Empty, Path.GetFileNameWithoutExtension(parts.LastOrDefault() ?? string.Empty),
-                parts.Length > 1 ? room : "Thư viện cá nhân", 0, 0)
+                parts.Length > 1 ? room : "Thư viện cá nhân", own?.Width ?? 0, own?.Depth ?? 0)
             {
                 Rooms = new[] { room },
-                Topic = parts.Length > 2 ? parts[1] : string.Empty,
+                Topic = parts.Length > 2 ? parts[1] : own?.Topic ?? string.Empty,
+                Code = own?.Code ?? string.Empty,
+                Height = own?.Height ?? 0,
+                Elevation = own?.Elevation ?? 0,
+                Clear = own?.Clear ?? 0,
+                Middle = own?.Middle ?? 0,
+                Model = model,
             };
+        }
+
+        /// <summary>Đường dẫn tương đối cho món mới: <c>Phòng\Loại\Tên.dwg</c>; phòng "Chưa xếp" / "Trong bản vẽ" → ngay gốc. Tên trùng → "Tên (2)".</summary>
+        public static string NewFile(string room, string topic, string name, IEnumerable<string> existing)
+        {
+            string folder = room == FurnitureRooms.Unsorted || room == FurnitureRooms.Drawing || string.IsNullOrWhiteSpace(room) ? string.Empty
+                : Walls.DoorFolderLibrary.SafeName(room) + "\\" + Walls.DoorFolderLibrary.SafeName(topic, FurnitureModelRules.NewTopic) + "\\";
+            IEnumerable<string> taken = (existing ?? Enumerable.Empty<string>()).Where(f => f.StartsWith(folder, StringComparison.OrdinalIgnoreCase) && f.IndexOf('\\', folder.Length) < 0)
+                .Select(f => Path.GetFileNameWithoutExtension(f.Substring(folder.Length)));
+            return folder + Walls.DoorFolderLibrary.UniqueName(name, taken) + ".dwg";
         }
 
         private static bool Has(IEnumerable<string> list, string value) => list.Any(v => string.Equals(v, value, StringComparison.OrdinalIgnoreCase));

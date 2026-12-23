@@ -33,14 +33,29 @@ namespace TPArch.UI.Controls
 
         public static readonly DependencyProperty ActiveFieldProperty = Register(nameof(ActiveField), typeof(string), string.Empty);
 
+        public static readonly DependencyProperty ModelProperty = Register(nameof(Model), typeof(FurnitureModel), null);
+
+        public static readonly DependencyProperty ActiveFaceProperty = Register(nameof(ActiveFace), typeof(string), string.Empty);
+
         private const double FontSize = 10;
 
         private readonly List<(Rect Area, string Field)> _numbers = new List<(Rect Area, string Field)>();
+        private readonly List<(Rect Area, FurnitureView View)> _faces = new List<(Rect Area, FurnitureView View)>();
+        private FurnitureView? _hover;
 
         /// <summary>Bấm vào một số trên hình (mã ô: W, D, H, E, C, M).</summary>
         public event EventHandler<string>? FieldPicked;
 
-        /// <summary>Mã hình dựng sẵn; rỗng (block) → khối hộp.</summary>
+        /// <summary>Bấm vào một mặt (tên của <see cref="FurnitureView"/>) — chỉ khi đang cho chọn mặt.</summary>
+        public event EventHandler<string>? FacePicked;
+
+        /// <summary>Hình của món không dựng sẵn; mặt chưa có → khối hộp.</summary>
+        public FurnitureModel? Model { get => (FurnitureModel?)GetValue(ModelProperty); set => SetValue(ModelProperty, value); }
+
+        /// <summary>Mặt đang chọn để sửa hình: nét sáng, hai mặt kia lùi xuống xám, vạch cam mảnh trên đường sàn / tường. Rỗng = không chọn mặt.</summary>
+        public string ActiveFace { get => (string)GetValue(ActiveFaceProperty); set => SetValue(ActiveFaceProperty, value); }
+
+        /// <summary>Mã hình dựng sẵn; rỗng (block) → theo <see cref="Model"/>, không có thì khối hộp.</summary>
         public string Kind { get => (string)GetValue(KindProperty); set => SetValue(KindProperty, value); }
 
         public double ItemWidth { get => (double)GetValue(ItemWidthProperty); set => SetValue(ItemWidthProperty, value); }
@@ -65,7 +80,23 @@ namespace TPArch.UI.Controls
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            Cursor = Hit(e.GetPosition(this)) != null ? Cursors.Hand : null;
+            FurnitureView? hover = Hit(e.GetPosition(this)) is null ? Face(e.GetPosition(this)) : null;
+            Cursor = hover != null || Hit(e.GetPosition(this)) != null ? Cursors.Hand : null;
+            if (hover != _hover)
+            {
+                _hover = hover;
+                InvalidateVisual();
+            }
+        }
+
+        protected override void OnMouseLeave(MouseEventArgs e)
+        {
+            base.OnMouseLeave(e);
+            if (_hover != null)
+            {
+                _hover = null;
+                InvalidateVisual();
+            }
         }
 
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
@@ -76,11 +107,17 @@ namespace TPArch.UI.Controls
                 e.Handled = true;
                 FieldPicked?.Invoke(this, field);
             }
+            else if (Face(e.GetPosition(this)) is FurnitureView view)
+            {
+                e.Handled = true;
+                FacePicked?.Invoke(this, view.ToString());
+            }
         }
 
         protected override void OnRender(DrawingContext dc)
         {
             _numbers.Clear();
+            _faces.Clear();
             Brush ground = Brush("Tpa.Preview.Background");
             dc.DrawRoundedRectangle(ground, null, new Rect(0, 0, ActualWidth, ActualHeight), 5, 5);
             double w = ItemWidth, d = ItemDepth, h = Math.Max(ItemHeight, 0), e = Math.Max(Elevation, 0), clear = Math.Max(Clear, 0), middle = Math.Max(Middle, 0);
@@ -127,10 +164,23 @@ namespace TPArch.UI.Controls
                 dc.DrawLine(new Pen(Brush("Tpa.Preview.Basement"), 1) { DashStyle = DashStyles.Dash }, new Point(x0, front + (clear * k)), new Point(x1, front + (clear * k)));
             }
 
-            var pen = new Pen(ink, 1);
-            Draw(dc, pen, FurnitureView.Front, p => new Point(cx + (p.X * sx), foot - (p.Y * k)));
-            Draw(dc, pen, FurnitureView.Side, p => new Point(side + (p.X * k), foot - (p.Y * k)));
-            Draw(dc, pen, FurnitureView.Plan, p => new Point(cx + (p.X * sx), wall + (p.Y * k)));
+            Pen Ink(FurnitureView view) => string.IsNullOrEmpty(ActiveFace) || ActiveFace == view.ToString() ? new Pen(ink, 1)
+                : _hover == view ? new Pen(dim, 1) : Faint(1);
+            if (!string.IsNullOrEmpty(ActiveFace))
+            {
+                double tall = Math.Max(h * k, 6);
+                _faces.Add((new Rect(x0, foot - tall, x1 - x0, tall), FurnitureView.Front));
+                _faces.Add((new Rect(side, foot - tall, d * k, tall), FurnitureView.Side));
+                _faces.Add((new Rect(x0, wall, x1 - x0, d * k), FurnitureView.Plan));
+                var mark = new Pen(hot, 2);
+                double y = ActiveFace == nameof(FurnitureView.Plan) ? wall : floor;
+                (double from, double to) = ActiveFace == nameof(FurnitureView.Side) ? (side, side + (d * k)) : (x0, x1);
+                dc.DrawLine(mark, new Point(from, y), new Point(to, y));
+            }
+
+            Draw(dc, Ink(FurnitureView.Front), FurnitureView.Front, p => new Point(cx + (p.X * sx), foot - (p.Y * k)));
+            Draw(dc, Ink(FurnitureView.Side), FurnitureView.Side, p => new Point(side + (p.X * k), foot - (p.Y * k)));
+            Draw(dc, Ink(FurnitureView.Plan), FurnitureView.Plan, p => new Point(cx + (p.X * sx), wall + (p.Y * k)));
 
             void Number(string field, double value, Point a, Point b, bool beside)
             {
@@ -185,21 +235,13 @@ namespace TPArch.UI.Controls
         private void Draw(DrawingContext dc, Pen pen, FurnitureView view, Func<Vector2, Point> map)
         {
             double w = ItemWidth, d = ItemDepth, h = Math.Max(ItemHeight, 1);
-            FurnitureShape shape;
-            if (string.IsNullOrEmpty(Kind))
+            IEnumerable<(IReadOnlyList<Vector2> Points, bool Closed)> strokes = string.IsNullOrEmpty(Kind)
+                ? FurnitureModelRules.Strokes(Model ?? new FurnitureModel(), view, w, d, h) // mặt chưa có hình → khung bao
+                : FurnitureFigures.Of(Kind, view, w, d, h).Strokes();
+            var geometry = new StreamGeometry();
+            using (StreamGeometryContext g = geometry.Open())
             {
-                shape = new FurnitureShape();
-                shape.Rect(view == FurnitureView.Side ? 0 : -w / 2, 0, view == FurnitureView.Side ? d : w / 2, view == FurnitureView.Plan ? d : h);
-            }
-            else
-            {
-                shape = FurnitureFigures.Of(Kind, view, w, d, h);
-            }
-
-            foreach ((IReadOnlyList<Vector2> points, bool closed) in shape.Strokes())
-            {
-                var geometry = new StreamGeometry();
-                using (StreamGeometryContext g = geometry.Open())
+                foreach ((IReadOnlyList<Vector2> points, bool closed) in strokes)
                 {
                     g.BeginFigure(map(points[0]), false, closed);
                     for (int i = 1; i < points.Count; i++)
@@ -207,9 +249,22 @@ namespace TPArch.UI.Controls
                         g.LineTo(map(points[i]), true, true);
                     }
                 }
-
-                dc.DrawGeometry(null, pen, geometry);
             }
+
+            dc.DrawGeometry(null, pen, geometry);
+        }
+
+        private FurnitureView? Face(Point p)
+        {
+            foreach ((Rect area, FurnitureView view) in _faces)
+            {
+                if (area.Contains(p))
+                {
+                    return view;
+                }
+            }
+
+            return null;
         }
 
         private string? Hit(Point p)
@@ -227,7 +282,7 @@ namespace TPArch.UI.Controls
 
         private Brush Brush(string key) => TryFindResource(key) as Brush ?? Brushes.Gray;
 
-        private static DependencyProperty Register(string name, Type type, object value) => DependencyProperty.Register(
+        private static DependencyProperty Register(string name, Type type, object? value) => DependencyProperty.Register(
             name, type, typeof(FurnitureViewsPreview), new FrameworkPropertyMetadata(value, FrameworkPropertyMetadataOptions.AffectsRender));
     }
 }

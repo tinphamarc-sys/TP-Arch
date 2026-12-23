@@ -214,7 +214,8 @@ namespace TPArch.Module.Interior.Services
                 reference.ScaleFactors = new Scale3d(1, scaleY, 1);
             }
 
-            InteriorSyncResult edited = InteriorSync.ApplyFurniture(item, Edits(change));
+            FurnitureModel? model = item.Source == FurnitureSource.File ? FurnitureLibrary.ModelOf(tr, reference.BlockTableRecord) : null;
+            InteriorSyncResult edited = InteriorSync.ApplyFurniture(item, Edits(change), model?.Fixed == false);
             if (!edited.Ok)
             {
                 return PartnerApplyResult.Failed(string.Join(" ", edited.Errors));
@@ -246,7 +247,7 @@ namespace TPArch.Module.Interior.Services
 
             if (edited.Resized)
             {
-                reference.BlockTableRecord = FurnitureLibrary.EnsureBlock(tr, db, item, null);
+                reference.BlockTableRecord = FurnitureLibrary.EnsureBlock(tr, db, item, null, model);
             }
 
             FurnitureStore.Save(tr, reference, item);

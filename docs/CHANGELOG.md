@@ -5,6 +5,9 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Lấy mẫu đồ từ bản vẽ**: đang Đặt đồ bấm **S** (hoặc icon ống hút) → bấm một block / kéo khung 1–3 hình → thành món trong thư viện, đủ mặt bằng · đứng · bên, có ngay trên con trỏ. Chọn **Giãn** (đổi cỡ hình theo) hoặc **Cố định**.
+- Thư viện đồ: kéo ô để xếp lại, đổi chủ đề, cho hiện thêm ở phòng khác; lỡ tay thì bấm **Hoàn tác** ở đáy bảng. Ô của file .dwg / block hiện hình thật.
+- Bấm **ô vuông giữa món đồ** đang chọn để dời: tự hít mép tường, thẳng hàng món khác, số đo chạy theo. Shift đi thẳng, Ctrl không hút, R xoay, F lật.
 - **Bỏ nút gạt Đồng bộ / Riêng** ở ký hiệu cửa, ký hiệu cos, trục cos, ghi chú vật liệu, ký hiệu hướng nhìn / trích đoạn, nét đứt bao phòng và bộ dim: sửa chỉ đổi thứ đang chọn. Muốn đổi cả loạt thì bấm nút "Áp cho N … khác" — rê chuột lên nút để thấy trước những gì sẽ đổi.
 - Trục cos: sửa tên / cos chỉ đổi nét đó; nút "Áp cho cả tầng" mới ghi vào Bảng cao độ, nút "Theo bảng" để theo lại.
 - **Thư viện đồ theo phòng**: 40 món có mã, trong đó trọn bộ vệ sinh (bồn cầu, lavabo, tắm, gương, phụ kiện). Chọn phòng → chủ đề → bấm hình; ★ đánh dấu hay dùng; tìm mọi phòng; tích nhiều món rồi **Đặt lần lượt** (N bỏ qua, T mở thư viện).

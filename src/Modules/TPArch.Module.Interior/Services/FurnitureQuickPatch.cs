@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TPArch.Core.Interior;
 
 namespace TPArch.Module.Interior.Services
 {
@@ -57,6 +58,18 @@ namespace TPArch.Module.Interior.Services
 
         /// <summary>Áp cho các món này (handle) thay vì món đang chọn — nút "Áp cho N món … khác".</summary>
         public IReadOnlyList<long>? Targets { get; set; }
+
+        /// <summary>Hình món trên con trỏ đã đổi (Giãn | Cố định, xoay / lật một mặt) — chỉ khi đặt; thư viện chỉ đổi khi bấm Lưu vào mẫu.</summary>
+        public FurnitureModel? Model { get; set; }
+
+        /// <summary>Lấy mẫu mới từ bản vẽ (như phím S).</summary>
+        public bool Sample { get; set; }
+
+        /// <summary>Quét lại hình một mặt của món trên con trỏ.</summary>
+        public FurnitureView? ScanFace { get; set; }
+
+        /// <summary>Thư viện vừa đổi (xếp lại, hoàn tác…): nạp lại danh sách, không đụng bản vẽ.</summary>
+        public bool Refresh { get; set; }
 
         /// <summary>Gộp số đo vừa đổi vào lần đổi trước (đổi Rộng rồi Cao → nút phạm vi áp cả hai).</summary>
         public FurnitureQuickPatch Then(FurnitureQuickPatch next) => new FurnitureQuickPatch

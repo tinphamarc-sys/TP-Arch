@@ -21,7 +21,7 @@ namespace TPArch.Core.Interior
         /// <summary>
         /// Số đo theo thứ tự Tab: trái → phải → trên → dưới, kèm hướng của từng số (để dời: khoảng mới v → dời <c>hướng × (cũ − v)</c>). <paramref name="scene"/> KHÔNG chứa chính món này.
         /// </summary>
-        public static List<(TempDim Dim, Vector2 Direction)> Around(FurnitureScene scene, IReadOnlyList<Vector2> corners, double bottom = 0, double top = 0)
+        public static List<(TempDim Dim, Vector2 Direction)> Around(FurnitureScene scene, IReadOnlyList<Vector2> corners, double bottom = 0, double top = 0, bool remember = true)
         {
             var result = new List<(TempDim Dim, Vector2 Direction)>();
             if (scene is null || corners is null || corners.Count != 4)
@@ -31,7 +31,7 @@ namespace TPArch.Core.Interior
 
             foreach (int side in Enumerable.Range(0, 4).OrderBy(i => Rank(Outward(corners, i))))
             {
-                double? distance = Clearance(scene, corners, side, bottom, top);
+                double? distance = Clearance(scene, corners, side, bottom, top, remember);
                 if (distance is double d && d > Touching && d <= MaxDistance)
                 {
                     Vector2 from = (corners[side] + corners[(side + 1) % 4]) / 2, direction = Outward(corners, side);
