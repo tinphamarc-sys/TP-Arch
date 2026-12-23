@@ -35,8 +35,10 @@ chỉnh thì có nút mở ra, yêu cầu là các bảng thao tác không chi�
   còn ô chọn phòng và chip loại riêng.
   - Đang đặt: bấm chủ đề khác → món đứng đầu chủ đề lên con trỏ ngay. Chủ đề nhớ riêng từng phòng.
   - Bấm một món đã đặt → panel tự sang chủ đề của món (và phòng có món đó); bấm ô = đổi mẫu món đang chọn. Bỏ chọn → về chủ đề đang đặt dở.
-  - **Hay dùng**: ☆ ở góc mỗi ô (5 ô nhanh hiện mờ sẵn, lưới thư viện hiện khi rê). Thứ tự: ★ trước → gần đây → thứ tự thư viện. Món đang dùng luôn có trong 5 ô. Dấu ★ lưu trong `thu-vien.json`, áp cả bảng Thư viện TP Arch.
+  - **Hay dùng**: ngôi sao nhỏ 10 px ở DÒNG MÃ bên phải (không đè lên hình): đã đánh dấu → sao đặc vàng dịu; chưa → sao nét mảnh xám, chỉ hiện khi rê ô. Dòng mã 5 ô nhanh: số phím mờ bên trái · mã ở giữa · sao bên phải. Thứ tự: ★ trước → gần đây → thứ tự thư viện. Món đang dùng luôn có trong 5 ô. Dấu ★ lưu trong `thu-vien.json`, áp cả bảng Thư viện TP Arch.
   - Bảng Thư viện TP Arch mở sẵn nhóm cùng chủ đề với món đang sửa.
+- **Danh sách xổ xuống** (phòng, nhóm): dùng `Tpa.ComboBox`, KHÔNG control mặc định Windows (người dùng 23/12 chụp lỗi nền trắng chữ mờ); mỗi dòng tên + số món, mục đang chọn chữ cam, "+ Phòng mới" cách bằng vạch.
+- **NÂNG CAO** xếp hai cột: nhãn trái, ô số phải, thẳng cột.
 - **THƯ VIỆN**: ô Tìm (mọi phòng, không dấu) · icon ⋯ (đổi tên / xóa phòng, đổi tên loại) · lưới 5 cột cao tối đa 2 hàng, cuộn. Hàng tên phòng chỉ hiện TRONG LÚC kéo ô.
 - **MẪU ĐANG DÙNG**: mã, tên, 3 hình (bấm một mặt → hiện nút **Thư viện TP Arch** · Quét lại · Lật), loại, icon Nhân bản · Về gốc · Ẩn / Xóa. Gõ xong là lưu, không nút Lưu.
 - **Bảng Thư viện TP Arch** (người dùng 23/12: "Bỏ mục lấy từ món khác đi, thay bằng … khi chọn vào các mặt của mẫu thì sẽ có nút bấm vào để mở 1 bảng thư viện tổng hợp của TP Arch, người dùng pick chọn vào các
