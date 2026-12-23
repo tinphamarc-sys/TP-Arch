@@ -23,13 +23,26 @@ chỉnh thì có nút mở ra, yêu cầu là các bảng thao tác không chi�
 | Đặt lại món vừa dùng | Bấm Đặt đồ (món đã trên con trỏ) → bấm chỗ đặt |
 | Đặt món theo chủ đề | Bấm chủ đề (Bồn cầu, Lavabo…) = món đứng đầu lên con trỏ → bấm chỗ đặt; muốn mẫu khác: phím 1–5 hoặc bấm ô |
 | Đổi mẫu món đã đặt | Bấm món trên bản vẽ (panel tự sang đúng chủ đề) → phím 1–5 hoặc bấm ô |
+| Dời món bằng số | Bấm món → Tab (hoặc bấm thẳng vào số đo) → gõ → Enter |
+| Đổi nhiều món cùng mã | Bấm món → sửa → bấm "Áp cho N món … khác" |
 | Đặt món khác | Mở Thư viện (T) → bấm ô = dùng ngay, thư viện tự gập → bấm chỗ đặt |
 | Đặt cả phòng | Mở Thư viện → tích góc ô (nhớ theo phòng) → Đặt lần lượt |
 | Lấy mẫu | S hoặc ô "+ Từ bản vẽ" → bấm một hình / kéo khung 1–3 hình → tự lưu, món mới trên con trỏ |
 | Sắp xếp | Kéo ô ngay trong lưới; thả lên tên loại = chuyển loại, thả lên tên phòng = hiện thêm ở phòng đó |
 
-- **Lớp chính (luôn thấy)**: hình + mã · tên + chủ đề + cỡ, icon Xoay / Lật / Xong (đang chọn thì thêm Xóa); **hàng chủ đề**; 5 ô mẫu của chủ đề; Rộng, Sâu, Đồng bộ | Riêng.
-- **Lớp phụ, gập, MỖI LÚC CHỈ MỞ MỘT khối** (mở khối này thì khối kia gập): THƯ VIỆN · MẪU ĐANG DÙNG · NÂNG CAO. Mở Thư viện thì 5 ô gần đây và hàng kích thước tạm ẩn cho bảng khỏi dài. Icon ghim = giữ thư viện mở khi đặt (nhớ).
+- **Lớp chính (luôn thấy)**: hình + mã · tên + chủ đề + cỡ, icon Xoay / Lật / Xong (đang chọn thì thêm Xóa); **hàng chủ đề**; 5 ô mẫu của chủ đề; Rộng, Sâu, Cao; hàng nút phạm vi (chỉ hiện khi có gì để áp).
+- **Phạm vi sửa: KHÔNG CÒN gạt Đồng bộ | Riêng** (thay câu 1; người dùng 23/12: "rất dễ khiến người dùng mất kiểm soát, tool dễ thay đổi đối tượng khác khi vô tình bị dính đồng bộ"). Quy tắc: **sửa gì cũng chỉ đổi
+  món đang chọn**; món khác chỉ đổi khi người dùng BẤM NÚT nói rõ số món.
+  - `Áp cho N món <mã> khác`: chỉ áp đúng thông số vừa đổi (rộng, sâu, hình…), không chép đè thông số riêng khác của các món kia. Đổi sang mẫu khác thì nút thành `Đổi luôn N món <mã cũ> khác`.
+  - Rê lên nút → các món sắp đổi sáng vàng trên bản vẽ TRƯỚC khi bấm (hình tạm nhẹ, chỉ lúc rê nút). Bấm xong báo số món đã đổi + Hoàn tác; một nút = một bước Ctrl+Z.
+  - `Lưu vào mẫu`: ghi thông số món này vào thư viện (lần sau đặt ra như vậy); đồ đã đặt giữ nguyên. Icon ↺ = món này về đúng mẫu.
+  - Lúc đang đặt: đổi Rộng / Sâu / Cao chỉ áp cho món trên con trỏ (nhớ tới khi đổi món), không đổi thư viện, không đổi món đã đặt.
+  - Mã vẫn giữ để gọi tên và thống kê; cùng mã khác cỡ → bảng thống kê tách dòng theo cỡ.
+  - Đổi cỡ: cạnh đang chạm tường / đồ thì giữ chạm.
+- **Số đo ảo của món đang chọn** (người dùng 23/12: "điều chỉnh nhanh vị trí của đối tượng bằng tab nhập số với dim ảo"): bấm món → hiện số đo từ 4 cạnh tới tường / đồ gần nhất mỗi phía (nét cam mảnh, hình tạm;
+  bỏ qua đồ khác độ cao; phía đang chạm thì không hiện). **Tab** mở ô số: trái → phải → trên → dưới (Shift+Tab ngược lại); Enter = dời và đóng, Tab = dời rồi sang số kế, Esc = thôi. Bấm thẳng vào số cũng mở. Chỉ
+  dời món đang chọn, không kéo món khác. Khe hẹp → số nằm ra ngoài, không đè hình. Hình mặt đứng đặt thẳng cũng có (hai mép tường, sàn, trần). Tab chỉ bắt khi đang chọn MỘT món đồ của tool và không có lệnh chạy.
+- **Lớp phụ, gập, MỖI LÚC CHỈ MỞ MỘT khối** (mở khối này thì khối kia gập): THƯ VIỆN · MẪU TRONG THƯ VIỆN (đang đặt) hoặc HÌNH MÓN NÀY (đang chọn một món) · NÂNG CAO. Tên khối nói rõ đang sửa thư viện hay chỉ một món. Mở Thư viện thì 5 ô gần đây và hàng kích thước tạm ẩn cho bảng khỏi dài. Icon ghim = giữ thư viện mở khi đặt (nhớ).
 - **Hàng chủ đề** (người dùng 23/12: "1 chỗ ở đầu tab lựa chọn nhanh các thiết bị cùng chủ đề, hoặc nút tất cả trên cùng … khi chọn vào bồn cầu đó trên cad thì trên minitab sẽ tự động ưu tiên chuyển qua đúng
   các thư viện cùng chủ đề … nút đánh giấu hay dùng đưa lên trước"): ô phòng · **Tất cả** · từng chủ đề của phòng (chủ đề = LOẠI đồ đã có, không thêm khái niệm mới). Lọc cả 5 ô lẫn khối THƯ VIỆN; khối đó không
   còn ô chọn phòng và chip loại riêng.
@@ -40,17 +53,17 @@ chỉnh thì có nút mở ra, yêu cầu là các bảng thao tác không chi�
 - **Danh sách xổ xuống** (phòng, nhóm): dùng `Tpa.ComboBox`, KHÔNG control mặc định Windows (người dùng 23/12 chụp lỗi nền trắng chữ mờ); mỗi dòng tên + số món, mục đang chọn chữ cam, "+ Phòng mới" cách bằng vạch.
 - **NÂNG CAO** xếp hai cột: nhãn trái, ô số phải, thẳng cột.
 - **THƯ VIỆN**: ô Tìm (mọi phòng, không dấu) · icon ⋯ (đổi tên / xóa phòng, đổi tên loại) · lưới 5 cột cao tối đa 2 hàng, cuộn. Hàng tên phòng chỉ hiện TRONG LÚC kéo ô.
-- **MẪU ĐANG DÙNG**: mã, tên, 3 hình (bấm một mặt → hiện nút **Thư viện TP Arch** · Quét lại · Lật), loại, icon Nhân bản · Về gốc · Ẩn / Xóa. Gõ xong là lưu, không nút Lưu.
+- **HÌNH MÓN NÀY**: chỉ 3 hình + nút thay hình, đổi riêng món đang chọn. **MẪU TRONG THƯ VIỆN**: mã, tên, 3 hình (bấm một mặt → hiện nút **Thư viện TP Arch** · Quét lại · Lật), loại, icon Nhân bản · Về gốc · Ẩn / Xóa. Gõ xong là lưu, không nút Lưu.
 - **Bảng Thư viện TP Arch** (người dùng 23/12: "Bỏ mục lấy từ món khác đi, thay bằng … khi chọn vào các mặt của mẫu thì sẽ có nút bấm vào để mở 1 bảng thư viện tổng hợp của TP Arch, người dùng pick chọn vào các
   thư viện đó sẽ thay thế nhanh"): gom Nội thất · Cửa · Chỉ trần · Len chân tường · Ký hiệu (đọc thẳng các nhánh `TpaFolderLayout`, không chép file; bỏ Hatch, Dim vì không phải hình vẽ). Đè đúng chỗ
   mini panel, cùng bề rộng, không lấn thêm bản vẽ; ‹ / Esc quay lại, bấm vào bản vẽ thì tự đóng.
   - Trên: 3 mặt của mẫu (bấm để chuyển mặt đang thay) · ô Tìm mọi thư viện · chip thư viện · ô chọn nhóm (phòng / Cửa đi, Cửa sổ). Dưới: lưới hình ĐÚNG MẶT đang thay; bấm = thay ngay, bảng vẫn mở để thử hình
     khác hoặc thay tiếp mặt khác. Gạt **Mặt này | Cả 3 mặt**; Cả 3 mặt chỉ hiện món có đủ 3 mặt. Món chỉ có một hình (chỉ, len, ký hiệu) dùng được cho mặt nào cũng được.
   - Giữ cỡ của mẫu, hình giãn theo. Chép hình vào mẫu, KHÔNG nối với món nguồn: sau này sửa / xóa món nguồn thì mẫu không đổi.
-  - Phạm vi: đang đặt → chỉ đổi mẫu trong thư viện, đồ đã đặt giữ nguyên (câu 12). Đang chọn một món: Đồng bộ → cả loạt cùng mã + mẫu trong thư viện đổi (câu 1); Riêng → chỉ món đó. Có Hoàn tác.
+  - Phạm vi: đang đặt → chỉ đổi mẫu trong thư viện, đồ đã đặt giữ nguyên (câu 12). Đang chọn một món → chỉ món đó; muốn lan thì bấm nút phạm vi. Có Hoàn tác.
 - **NÂNG CAO**: cao, cách sàn, trống trước, tim cách tường, Giãn | Cố định, Áp tường | Tự do.
 - **Đổi phòng tự động**: con trỏ đứng yên trong phòng khoảng 0,35 giây mới đổi 5 ô; lướt qua không đổi (khỏi bấm nhầm số). Đang đặt lần lượt thì không đổi.
-- **Lấy mẫu tự nhận mặt**: hai hình cùng bề rộng = mặt bằng + mặt đứng, hình thứ ba khớp sâu × cao = mặt bên. Không khớp → theo thứ tự trái sang phải, sửa ở MẪU ĐANG DÙNG. Mặt thiếu → khung bao. Mã tự đặt, vào phòng đang mở, loại = chip đang chọn hoặc "Mới lấy" (tool không đoán loại).
+- **Lấy mẫu tự nhận mặt**: hai hình cùng bề rộng = mặt bằng + mặt đứng, hình thứ ba khớp sâu × cao = mặt bên. Không khớp → theo thứ tự trái sang phải, sửa ở MẪU TRONG THƯ VIỆN. Mặt thiếu → khung bao. Mã tự đặt, vào phòng đang mở, loại = chip đang chọn hoặc "Mới lấy" (tool không đoán loại).
 - Mọi việc sửa thư viện hiện thông báo nhỏ có **Hoàn tác**, không hỏi lại.
 - Đo trên demo (có hàng chủ đề hai dòng): gập cao 286 px; mở Thư viện cao 394 px; mở Mẫu 489 px; bảng Thư viện TP Arch cao nhất 469 px; Nâng cao 384 px.
 - Đặt thẳng mặt đứng / mặt bên (câu 6): phím E hoặc bấm hình ở đầu panel để đổi mặt; trên mặt đứng thì đứng sàn (hoặc đúng cách sàn), hút mép tường; chỗ trống thì đặt tự do.
@@ -68,7 +81,7 @@ chỉnh thì có nút mở ra, yêu cầu là các bảng thao tác không chi�
 
 | # | Câu | Chốt |
 | --- | --- | --- |
-| 1 | Sửa một món → món cùng loại | **Có mã như cửa** (G1, SF1, TA1…): mọi món cùng mã đổi theo; gạt Đồng bộ \| Riêng; thống kê gom theo mã |
+| 1 | Sửa một món → món cùng loại | **Có mã như cửa** (G1, SF1, TA1…): thống kê gom theo mã. ~~Mọi món cùng mã đổi theo; gạt Đồng bộ \| Riêng~~ → **đã bỏ 23/12 (lượt sau)**: chỉ đổi món đang chọn, lan bằng nút "Áp cho N món" |
 | 2 | Mặt đứng / mặt cắt lấy hình nào | **Tự chọn theo hướng nhìn**: nhìn thẳng → Mặt đứng; bên hông → Mặt bên (bên kia lật gương); sau lưng → khung bao; đồ xiên → mặt gần nhất. Panel đổi tay được cho từng hình |
 | 3 | Đổi kích thước → hình giãn | **Tùy từng mẫu**: "Giãn như cửa" (giữ dày ván / khung) hoặc "Cố định" (không đổi cỡ); tool đoán theo nhóm, người dùng đổi được |
 | 4 | Block đồ của đối tác | **Bấm một block là nhận cả loạt** cùng tên: gán mã + bộ đồ; hình mặt bằng đối tác giữ nguyên tới khi bấm Thay hình. Đồ trong xref: chỉ ghi thông tin ở file tổng |
@@ -93,7 +106,7 @@ chỉnh thì có nút mở ra, yêu cầu là các bảng thao tác không chi�
 
 ## Tự chỉnh thư viện (câu 10–12)
 
-Không có chế độ sửa riêng (lượt 4 bỏ nút "Sửa thư viện" + khung bên phải): kéo xếp ngay trong lưới, sửa món ở khối MẪU ĐANG DÙNG, sửa phòng / loại ở icon ⋯.
+Không có chế độ sửa riêng (lượt 4 bỏ nút "Sửa thư viện" + khung bên phải): kéo xếp ngay trong lưới, sửa món ở khối MẪU TRONG THƯ VIỆN, sửa phòng / loại ở icon ⋯.
 
 - **Xếp**: kéo ô đổi thứ tự / sang loại khác; kéo ô thả vào tên phòng = hiện THÊM ở phòng đó (phòng cũ giữ).
 - **Phòng**: + Phòng mới (cuối ô chọn phòng), đổi tên, xóa (icon ⋯). Xóa phòng KHÔNG xóa món: món chỉ có ở phòng đó vào mục "Chưa xếp" (mục này tự hiện khi có, tự mất khi hết).
@@ -104,7 +117,7 @@ Không có chế độ sửa riêng (lượt 4 bỏ nút "Sửa thư viện" + k
 - **Lưu ngay** từng thay đổi + **Hoàn tác** từng bước trong lần chạy lệnh. Không dính Ctrl+Z của bản vẽ (file thư viện nằm ngoài bản vẽ).
 - Trên đĩa: thứ tự phòng / loại / món + món ẩn + dấu hay dùng ở `Thư viện\Nội thất\thu-vien.json`; món tool đã sửa = file .dwg ghi đè theo khóa gốc (`Gốc` = bỏ file đó) → cập nhật tool chỉ thêm món mới. Hai
   máy cùng sửa qua Google Drive: mỗi món một file nên không giẫm nhau; file thứ tự thì bản lưu sau thắng, món lạ xếp cuối loại, không mất món.
-- Sửa thư viện lúc đang đặt KHÔNG đụng bản vẽ (đang chọn một món đã đặt thì theo Đồng bộ | Riêng, mục Bảng Thư viện TP Arch). Muốn đồ đã đặt theo mẫu mới → chọn lại mẫu trên mini panel (mã Đồng bộ thì cả loạt đổi).
+- Sửa thư viện lúc đang đặt KHÔNG đụng bản vẽ . Muốn đồ đã đặt theo mẫu mới → bấm món, icon ↺ "Về đúng mẫu", rồi nút phạm vi nếu muốn cả loạt.
 
 ## Thiết bị vệ sinh có sẵn (tool vẽ đủ 3 mặt, đổi được cỡ)
 
@@ -154,4 +167,5 @@ So với bản nháp gửi trong chat: mã đồ chuyển từ phần 4 lên ph�
 
 ## Còn mở
 
+- Gạt Đồng bộ | Riêng đang có THẬT trong tool ở ký hiệu / cos / dim / tag cửa / trục (AGENTS mục 31, 32): người dùng có muốn đổi sang "chỉ món đang chọn + nút áp" luôn không — chờ trả lời, chưa đổi quy tắc chung.
 - Phím đổi mặt trong lệnh (đề xuất **E**) chốt khi người dùng thử phần 2.
