@@ -1,7 +1,7 @@
 # Đặt đồ nội thất tự do, thư viện 3 mặt theo phòng, tự chỉnh — spec (12 câu, người dùng chốt 23/12)
 
 Trạng thái: **spec + demo, CHƯA code** — chờ người dùng xem demo và bảo "code" · Lệnh: nâng cấp `TPA_FURNITURE_PLACE` (nút "Đặt đồ", tab Vẽ), không thêm nút · Demo:
-`docs/reference/dat-do-noi-that/demo-dat-do-noi-that.html` (đặt đồ) + `demo-thu-vien-phong.html` (thư viện, phòng vệ sinh) · Nền: `furniture.md` (R4b), mẫu theo cửa: `walls/door-free-place.md`, `door-folder-library.md`, `door-views.md`, `door-codes.md`.
+`docs/reference/dat-do-noi-that/demo-quy-trinh-gon.html` (**BẢN MỚI NHẤT của giao diện, lượt 4**), `demo-dat-do-noi-that.html` (cách hút, 3 mặt), `demo-thu-vien-phong.html` (danh sách món; bảng lớn trong đó đã BỎ) · Nền: `furniture.md` (R4b), mẫu theo cửa: `walls/door-free-place.md`, `door-folder-library.md`, `door-views.md`, `door-codes.md`.
 
 ## Lời người dùng (23/12)
 
@@ -10,6 +10,33 @@ Trạng thái: **spec + demo, CHƯA code** — chờ người dùng xem demo và
 Lượt 2 (sau demo 1): "bổ sung thêm thư viện nhà vệ sinh, phần thư viện nên thiết kế khoa học dễ dàng chọn và xếp nôi thất cho các phòng"
 
 Lượt 3: "Thiết kế thêm phần tự do custum bộ thư viện"
+
+Lượt 4: "Thiết kế lại quy trình từ pick nút đặt thư viện, chọn đồ nội thất, đặt lên bảng vẽ,lấy mẫu đưa vào thư viện, sắp xếp thư viện... nhanh gọn nhất, hợp lí nhất, có chính có phụ, phần nào ít điều
+chỉnh thì có nút mở ra, yêu cầu là các bảng thao tác không chiếm nhiều màn hình làm việc"
+
+## Quy trình gọn (lượt 4 — thay mọi mô tả bảng lớn trước đó; demo chờ người dùng duyệt)
+
+**MỘT mini panel rộng 304 px làm hết**: không bảng giữa màn hình, không cột bên, không menu chuột phải. Cùng bố cục lúc đặt và lúc bấm chọn món đã đặt; theo kiểu mini panel Chỉ trần đã duyệt.
+
+| Việc | Thao tác |
+| --- | --- |
+| Đặt lại món vừa dùng | Bấm Đặt đồ (món đã trên con trỏ) → bấm chỗ đặt |
+| Đặt món hay dùng của phòng | Phím 1–5 hoặc bấm ô → bấm chỗ đặt |
+| Đặt món khác | Mở Thư viện (T) → bấm ô = dùng ngay, thư viện tự gập → bấm chỗ đặt |
+| Đặt cả phòng | Mở Thư viện → tích góc ô (nhớ theo phòng) → Đặt lần lượt |
+| Lấy mẫu | S hoặc ô "+ Từ bản vẽ" → bấm một hình / kéo khung 1–3 hình → tự lưu, món mới trên con trỏ |
+| Sắp xếp | Kéo ô ngay trong lưới; thả lên tên loại = chuyển loại, thả lên tên phòng = hiện thêm ở phòng đó |
+
+- **Lớp chính (luôn thấy)**: hình + mã · tên + phòng + cỡ, icon Xoay / Lật / Xong (đang chọn thì thêm Xóa); 5 ô món gần đây của phòng; Rộng, Sâu, Đồng bộ | Riêng.
+- **Lớp phụ, gập, MỖI LÚC CHỈ MỞ MỘT khối** (mở khối này thì khối kia gập): THƯ VIỆN · MẪU ĐANG DÙNG · NÂNG CAO. Mở Thư viện thì 5 ô gần đây và hàng kích thước tạm ẩn cho bảng khỏi dài. Icon ghim = giữ thư viện mở khi đặt (nhớ).
+- **THƯ VIỆN**: ô Tìm (mọi phòng, không dấu) · chọn phòng · icon ⋯ (đổi tên / xóa phòng, đổi tên loại) · chip loại · lưới 5 cột cao tối đa 2 hàng, cuộn. Hàng tên phòng chỉ hiện TRONG LÚC kéo ô.
+- **MẪU ĐANG DÙNG**: mã, tên, 3 hình (Quét lại · Lấy từ món khác · Lật), loại, icon Nhân bản · Về gốc · Ẩn / Xóa. Gõ xong là lưu, không nút Lưu.
+- **NÂNG CAO**: cao, cách sàn, trống trước, tim cách tường, Giãn | Cố định, Áp tường | Tự do.
+- **Đổi phòng tự động**: con trỏ đứng yên trong phòng khoảng 0,35 giây mới đổi 5 ô; lướt qua không đổi (khỏi bấm nhầm số). Đang đặt lần lượt thì không đổi.
+- **Lấy mẫu tự nhận mặt**: hai hình cùng bề rộng = mặt bằng + mặt đứng, hình thứ ba khớp sâu × cao = mặt bên. Không khớp → theo thứ tự trái sang phải, sửa ở MẪU ĐANG DÙNG. Mặt thiếu → khung bao. Mã tự đặt, vào phòng đang mở, loại = chip đang chọn hoặc "Mới lấy" (tool không đoán loại).
+- Mọi việc sửa thư viện hiện thông báo nhỏ có **Hoàn tác**, không hỏi lại.
+- Đo trên demo: gập cao 237 px; mở Thư viện cao 392 px; mở Mẫu 447 px; Nâng cao 335 px.
+- Đặt thẳng mặt đứng / mặt bên (câu 6): phím E đổi mặt trong lệnh như đã chốt; demo lượt 4 không diễn lại phần này.
 
 ## Chỗ gò bó tìm được (code hiện tại)
 
@@ -41,23 +68,22 @@ Lượt 3: "Thiết kế thêm phần tự do custum bộ thư viện"
 - Phòng có sẵn: Khách · Ngủ · Bếp + ăn · Vệ sinh · Làm việc · Trang trí; thêm / đổi tên / xóa được, loại đồ trong phòng cũng vậy.
 - Trên đĩa: `Thư viện\Nội thất\<Phòng>\<Loại>\<Tên>.dwg` — MỘT file một món, chứa cả 3 mặt (khác thư viện cửa: cửa chia 4 thư mục theo mặt). Món thuộc nhiều phòng: file nằm ở phòng đầu,
   danh sách phòng nằm trong dữ liệu của file.
-- Bảng thư viện: trái = phòng (số món), phải = ô 3 hình + mã + tên + rộng × sâu × cao, trên = ô Tìm (mã / tên / loại, gõ không dấu được, tìm trong mọi phòng), dưới = số món đã tích + một nút
-  chính **Đặt lần lượt**. Bấm ô = tích, số trên ô = thứ tự đặt.
+- Giao diện: khối THƯ VIỆN trong mini panel (mục "Quy trình gọn"). Bấm ô = dùng ngay; tích ở GÓC ô = thêm vào danh sách Đặt lần lượt, số trên ô = thứ tự.
 - Phòng đang đứng: đọc tag phòng (`Room.Name`) chứa con trỏ; không có tag → mục dùng lần trước.
 - Khi đặt lần lượt: dải tên món trên mini panel, bấm tên = nhảy tới món đó, **N** bỏ qua, Esc xong (món đã đặt giữ).
 - Bản vẽ trống / phòng chưa có tag vẫn dùng được hết (mục 34).
 
 ## Tự chỉnh thư viện (câu 10–12)
 
-Nút **Sửa thư viện** ngay trên bảng thư viện (không cửa sổ riêng): bảng thêm khung sửa bên phải, bấm ô = chọn để sửa thay vì tích. Bấm **Xong** về lại chọn đồ.
+Không có chế độ sửa riêng (lượt 4 bỏ nút "Sửa thư viện" + khung bên phải): kéo xếp ngay trong lưới, sửa món ở khối MẪU ĐANG DÙNG, sửa phòng / loại ở icon ⋯.
 
-- **Xếp**: kéo ô đổi thứ tự / sang loại khác; kéo ô thả vào tên phòng = hiện THÊM ở phòng đó (phòng cũ giữ); kéo tên phòng đổi thứ tự.
-- **Phòng**: + Phòng, đổi tên, xóa. Xóa phòng KHÔNG xóa món: món chỉ có ở phòng đó vào mục "Chưa xếp" (mục này tự hiện khi có, tự mất khi hết).
-- **Loại đồ**: đổi tên trong khung phòng; gõ tên mới ở món = loại mới; loại hết món thì tự mất.
+- **Xếp**: kéo ô đổi thứ tự / sang loại khác; kéo ô thả vào tên phòng = hiện THÊM ở phòng đó (phòng cũ giữ).
+- **Phòng**: + Phòng mới (cuối ô chọn phòng), đổi tên, xóa (icon ⋯). Xóa phòng KHÔNG xóa món: món chỉ có ở phòng đó vào mục "Chưa xếp" (mục này tự hiện khi có, tự mất khi hết).
+- **Loại đồ**: đổi tên ở icon ⋯; gõ tên mới ở món = loại mới; loại hết món thì tự mất.
 - **Món**: mã, tên, 3 hình, rộng / sâu / cao / cách sàn, trống trước, tim cách tường, Giãn như cửa | Cố định, loại, hiện ở phòng nào.
 - **Từng mặt**: Quét nét (bấm block hoặc quét khung, như lấy mẫu cửa) · lấy từ món khác · Lật · Khung bao. Món MỚI lấy cỡ theo nét quét; món đã có cỡ → giữ cỡ, hình giãn theo. Mặt chưa có → khung bao.
-- **Nhân bản** (mã kế tiếp), **Xóa** (món tự tạo, hỏi một dòng ngay trong khung), món của tool thì **Ẩn** / Hiện lại và **Gốc**.
-- **Lưu ngay** từng thay đổi + **Hoàn tác** từng bước trong lần mở bảng. Không dính Ctrl+Z của bản vẽ (file thư viện nằm ngoài bản vẽ).
+- **Nhân bản** (mã kế tiếp), **Xóa** (món tự tạo, xóa ngay + Hoàn tác), món của tool thì **Ẩn** / Hiện lại và **Gốc**.
+- **Lưu ngay** từng thay đổi + **Hoàn tác** từng bước trong lần chạy lệnh. Không dính Ctrl+Z của bản vẽ (file thư viện nằm ngoài bản vẽ).
 - Trên đĩa: thứ tự phòng / loại / món + món ẩn ở `Thư viện\Nội thất\thu-vien.json`; món tool đã sửa = file .dwg ghi đè theo khóa gốc (`Gốc` = bỏ file đó) → cập nhật tool chỉ thêm món mới. Hai
   máy cùng sửa qua Google Drive: mỗi món một file nên không giẫm nhau; file thứ tự thì bản lưu sau thắng, món lạ xếp cuối loại, không mất món.
 - Sửa thư viện KHÔNG đụng bản vẽ. Muốn đồ đã đặt theo mẫu mới → chọn lại mẫu trên mini panel (mã Đồng bộ thì cả loạt đổi).
@@ -93,7 +119,7 @@ Nút **Sửa thư viện** ngay trên bảng thư viện (không cửa sổ riê
 | --- | --- | --- |
 | 1 | Đặt tự do: hút, dim tạm + Tab, R / F / 1–5, mặt hoàn thiện, nét CAD / xref, ô hình gần đây, nhớ lựa chọn | xUnit + F |
 | 2a | Mã đồ + dữ liệu v2 (cao, cách sàn, vùng trống); thư viện theo phòng + ô Tìm; đồ dựng sẵn đủ 3 mặt gồm bộ thiết bị vệ sinh; tích → Đặt lần lượt; vùng trống khi rê | xUnit + F |
-| 2b | Tự chỉnh thư viện (sửa / xếp / phòng / loại / Gốc / Hoàn tác), quét nét + ghép từ món có sẵn; đặt thẳng mặt đứng / mặt bên | xUnit + F |
+| 2b | Tự chỉnh thư viện (sửa / xếp / phòng / loại / Gốc / Hoàn tác), ghép từ món có sẵn; đặt thẳng mặt đứng / mặt bên. Lấy mẫu bằng S và kéo xếp ô làm luôn ở 2a (thuộc quy trình chính) | xUnit + F |
 | 3 | Đồ trên mặt đứng / mặt cắt của Triển khai phòng: chọn mặt, che khuất, bấm đồ → cùng mini panel | xUnit + F, đo thời gian vẽ lại |
 | 4 | Bảng Mã đồ, kéo từ ô mẫu, đọc lại BEDIT, nhận block đối tác cả loạt, cụm đồ, bảng thống kê theo mã có hình | xUnit + F |
 | 5 | Gợi ý 2–3 cách xếp cho phòng vệ sinh theo tường + cửa (hỏi thêm trước khi code) | xUnit + F |

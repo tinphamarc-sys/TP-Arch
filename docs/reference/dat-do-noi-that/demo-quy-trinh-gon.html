@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Demo: Quy trình đặt đồ gọn, một bảng nhỏ</title>
+<style>
+  :root { --fg:var(--foreground,#1d1f23); --mut:var(--muted-foreground,#666c74); --sec:var(--secondary,#e7e9ec); --hot:#F2603D; --p:#1E2024; --p2:#2A2D33; --pl:#3A3E46; --pt:#E6E6E6; --pm:#9AA0A6; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--fg); font:13px/1.45 var(--font-sans,"Segoe UI",system-ui,sans-serif); }
+  .scr { position:relative; min-height:560px; background:#000; border-radius:6px; overflow:hidden; }
+  #dwg { display:block; width:100%; cursor:crosshair; touch-action:none; }
+  .cmd { background:#d2d2d2; color:#111; border-radius:6px; padding:5px 9px; font:12px var(--font-mono,Consolas,monospace); margin-top:6px; min-height:29px; } .cmd button { background:#eee; border:0; border-radius:3px; padding:0 5px; margin-left:4px; font:inherit; color:#1a4fd1; cursor:pointer; }
+  .qp { position:absolute; right:10px; top:10px; width:304px; background:var(--p); color:var(--pt); border:1px solid var(--pl); border-radius:10px; padding:9px 11px; font-size:12px; }
+  .qp button, .qp input, .qp select { font:inherit; color:inherit; } .qp button { background:none; border:0; padding:0; cursor:pointer; }
+  .qp :focus-visible, .cmd :focus-visible { outline:2px solid var(--hot); outline-offset:1px; }
+  .hd { display:flex; align-items:center; gap:8px; cursor:move; } .hd .t { min-width:0; flex:1; } .hd .t b { display:block; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hd .t span { color:var(--pm); font-size:11px; white-space:nowrap; }
+  .ib { width:24px; height:24px; border-radius:5px; color:var(--pm); display:grid; place-items:center; } .ib:hover { background:var(--p2); color:var(--pt); } .ib svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; } .ib.on { color:var(--hot); } .ib:disabled { opacity:.35; cursor:default; background:none; }
+  .g5 { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin-top:8px; }
+  .tl { position:relative; color:var(--pm) !important; font-size:11px !important; text-align:center; min-width:0; } .tl canvas { display:block; width:100%; background:#121315; border-radius:6px; box-shadow:0 0 0 1px var(--pl); } .tl span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tl.on { color:var(--pt) !important; font-weight:600; } .tl.on canvas { box-shadow:0 0 0 2px var(--hot); } .tl.off { opacity:.4; } .tl.drop canvas, .cp.drop { box-shadow:0 0 0 2px #4CC38A !important; }
+  .tl i { position:absolute; right:3px; top:3px; width:15px; height:15px; border-radius:3px; font:10px/13px sans-serif; border:1px solid #888; background:#121315; opacity:0; color:#fff; } .tl:hover i, .tl i.y { opacity:1; } .tl i.y { background:var(--hot); border-color:var(--hot); }
+  .qp .add { border:1px dashed var(--hot); align-self:start; border-radius:6px; color:var(--hot) !important; font-size:11px !important; line-height:1.25; aspect-ratio:1; }
+  .rw { display:flex; align-items:center; gap:5px; margin-top:8px; } .rw label { color:var(--pm); } .rw input, .rw select { background:#121315; border:1px solid var(--pl); border-radius:5px; padding:3px 6px; min-width:0; } .nm { width:46px; text-align:center; } .gr { flex:1; }
+  .sg { display:flex; background:#121315; border-radius:6px; padding:2px; } .sg button { white-space:nowrap; padding:2px 7px !important; border-radius:4px; } .sg .on { background:var(--hot); color:#fff; }
+  .fd { display:flex; align-items:center; gap:6px; margin-top:8px; color:var(--pm); font-size:11px; } .fd button.h { flex:1; display:flex; align-items:center; gap:6px; text-align:left; color:inherit; } .fd button.h::after { content:""; flex:1; border-top:1px solid var(--pl); } .fd .c { transition:transform .12s; } .fd.o .c { transform:rotate(90deg); } .fd.o { color:var(--pt); }
+  .cps { display:flex; flex-wrap:wrap; gap:4px; margin-top:7px; } .cp { background:var(--p2) !important; border-radius:11px; padding:1px 8px !important; font-size:11px !important; color:var(--pm) !important; } .cp.on { background:var(--hot) !important; color:#fff !important; }
+  .rooms { display:none; } .dragging .rooms { display:flex; } .rooms span { color:#8fe0bb; font-size:11px; }
+  .sc { max-height:146px; overflow:auto; padding:0 2px 2px; margin:0 -2px; } .sc .g5 { margin-top:6px; }
+  .bt { background:var(--p2) !important; border-radius:5px; padding:3px 9px !important; white-space:nowrap; } .bt.pri { background:var(--hot) !important; color:#fff !important; font-weight:600; } .bt:disabled { opacity:.45; cursor:default; }
+  .f3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:8px; }
+  .toast { position:absolute; left:10px; bottom:10px; background:var(--p2); color:var(--pt); border-left:3px solid #4CC38A; border-radius:5px; padding:5px 10px; font-size:12px; display:none; } .toast button { background:none; border:0; color:#ff9b80; font:inherit; margin-left:8px; cursor:pointer; }
+  .try { margin:10px 0 0; padding-left:20px; } .try li { margin:3px 0; } .k { background:var(--sec); border-radius:3px; padding:0 5px; font:11px var(--font-mono,Consolas,monospace); }
+  @media (max-width:620px) { .scr { min-height:0; background:none; overflow:visible; } #dwg { background:#000; border-radius:6px; } .qp { position:static; width:100%; margin-top:8px; } .toast { bottom:auto; top:10px; } }
+</style>
+</head>
+<body>
+<div class="scr" id="scr"><canvas id="dwg" width="1424" height="1120"></canvas><div class="qp" id="qp"></div><div class="toast" id="toast"></div></div>
+<div class="cmd" id="cmd"></div>
+<ol class="try">
+  <li><b>Đặt:</b> món dùng lần trước đã nằm sẵn trên con trỏ. Rê vào phòng rồi bấm. Đứng yên trong phòng nào, 5 ô trên bảng đổi theo phòng đó; phím <span class="k">1</span>…<span class="k">5</span> chọn món.</li>
+  <li><b>Tìm món khác:</b> bấm dòng <b>Thư viện</b> (phím <span class="k">T</span>). Bấm ô là dùng ngay và thư viện tự gập. Ghim nếu muốn giữ mở.</li>
+  <li><b>Đặt cả phòng:</b> trong thư viện, tích góc các ô cần, bấm <b>Đặt lần lượt</b>.</li>
+  <li><b>Lấy mẫu:</b> phím <span class="k">S</span> hoặc ô <b>+ Từ bản vẽ</b>, kéo khung quanh cả 3 hình ở góc dưới bên trái. Tool tự nhận mặt, tự lưu, món mới nằm ngay trên con trỏ.</li>
+  <li><b>Sắp xếp:</b> kéo ô trong thư viện để đổi chỗ, thả lên tên loại hoặc tên phòng (tên phòng chỉ hiện khi đang kéo).</li>
+  <li><b>Sửa:</b> <span class="k">Esc</span> rồi bấm món đã đặt. Vẫn bảng này. Kéo đầu bảng để dời chỗ.</li>
+</ol>
+<script>
+(() => {
+  const ROOMS = [['khach', 'Khách'], ['ngu', 'Ngủ'], ['bep', 'Bếp + ăn'], ['wc', 'Vệ sinh'], ['lam', 'Làm việc'], ['tri', 'Trang trí']];
+  // mã, tên, loại, phòng, rộng, sâu, cao, cách sàn, trống trước, tim cách tường, hình
+  const T = [
+    ['BC1', 'Bồn cầu 1 khối', 'Bồn cầu', 'wc', 380, 700, 750, 0, 600, 400, 'wc'],
+    ['BC2', 'Bồn cầu treo', 'Bồn cầu', 'wc', 360, 540, 360, 60, 600, 400, 'wch'],
+    ['TN1', 'Bồn tiểu nam', 'Bồn cầu', 'wc', 340, 320, 700, 450, 600, 400, 'uri'],
+    ['LV1', 'Lavabo treo', 'Lavabo', 'wc', 500, 420, 180, 670, 600, 0, 'bas'],
+    ['LV2', 'Tủ lavabo', 'Lavabo', 'wc', 800, 500, 850, 0, 600, 0, 'van'],
+    ['LV3', 'Tủ lavabo đôi', 'Lavabo', 'wc', 1400, 500, 850, 0, 600, 0, 'van2'],
+    ['KT1', 'Cabin tắm kính', 'Tắm', 'wc', 900, 900, 2000, 0, 600, 0, 'cab'],
+    ['SC1', 'Sen cây', 'Tắm', 'wc', 300, 420, 1500, 700, 800, 0, 'sen'],
+    ['BT1', 'Bồn tắm nằm', 'Tắm', 'wc', 1500, 700, 560, 0, 600, 0, 'tub'],
+    ['GU1', 'Gương', 'Gương, phụ kiện', 'wc', 700, 40, 900, 1050, 0, 0, 'mir'],
+    ['MG1', 'Móc giấy', 'Gương, phụ kiện', 'wc', 160, 90, 130, 700, 0, 0, 'box'],
+    ['KK1', 'Giá khăn', 'Gương, phụ kiện', 'wc', 600, 110, 60, 1250, 0, 0, 'box'],
+    ['NN1', 'Máy nước nóng', 'Gương, phụ kiện', 'wc', 450, 300, 450, 1950, 0, 0, 'box'],
+    ['GI1', 'Máy giặt', 'Máy giặt', 'wc bep', 600, 600, 850, 0, 700, 0, 'was'],
+    ['SF1', 'Sofa 3 chỗ', 'Sofa, bàn', 'khach', 2100, 900, 850, 0, 450, 0, 'sofa'],
+    ['BA1', 'Bàn trà', 'Sofa, bàn', 'khach', 1000, 600, 420, 0, 0, 0, 'tab'],
+    ['TV1', 'Kệ TV', 'Kệ, tủ', 'khach ngu', 1800, 400, 450, 0, 0, 0, 'cab3'],
+    ['G1', 'Giường đôi', 'Giường', 'ngu', 1600, 2000, 1100, 0, 600, 0, 'bed'],
+    ['TD1', 'Tab đầu giường', 'Giường', 'ngu', 450, 400, 500, 0, 0, 0, 'draw'],
+    ['TA1', 'Tủ áo', 'Kệ, tủ', 'ngu', 1800, 600, 2400, 0, 800, 0, 'ward'],
+    ['TB1', 'Tủ bếp dưới', 'Tủ bếp', 'bep', 2400, 600, 860, 0, 900, 0, 'cab3'],
+    ['TB2', 'Tủ bếp trên', 'Tủ bếp', 'bep', 2400, 350, 700, 1500, 0, 0, 'cab3'],
+    ['TL1', 'Tủ lạnh', 'Tủ bếp', 'bep', 700, 700, 1800, 0, 900, 0, 'fri'],
+    ['BN1', 'Bàn ăn', 'Bàn ăn', 'bep', 1600, 900, 750, 0, 0, 0, 'tab'],
+    ['BL1', 'Bàn làm việc', 'Bàn, ghế', 'lam', 1200, 600, 750, 0, 900, 0, 'tab'],
+    ['KS1', 'Kệ sách', 'Kệ, tủ', 'lam khach', 900, 300, 2100, 0, 600, 0, 'shel'],
+    ['CX1', 'Cây xanh', 'Cây', 'tri khach', 500, 500, 1300, 0, 0, 0, 'tree'],
+  ].map(([code, name, kind, rooms, w, d, h, e, clr, mid, k]) => ({ id:code, code, name, kind, rooms:rooms.split(' '), w, d, h, e, clr, mid, k }));
+  const ORIG = JSON.parse(JSON.stringify(T)), by = id => T.find(t => t.id === id), $ = id => document.getElementById(id);
+  const RM = [{ id:'ngu', x:0, y:0, w:4200, d:3300 }, { id:'wc', x:4320, y:1500, w:2600, d:1800 }]; // hai phòng trên bản vẽ thử
+  const st = { on:true, id:'LV2', own:null, rot:0, flip:false, wall:true, room:'wc', kind:'', find:'', open:'', pin:false, mng:false, tick:{ wc:['BC1', 'LV2', 'GU1', 'KT1'] }, rec:{}, q:[], at:-1, items:[], sel:null, cur:null, last:null, scan:'', face:'plan', box:null, hist:[], n:1 };
+  const cur = () => st.sel ? st.sel.t : by(st.id), rn = id => (ROOMS.find(r => r[0] === id) || ['', 'Chưa xếp'])[1];
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])), plain = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+  const span = (L, i) => { const v = L.flat().map(p => p[i]); return [Math.min(...v), Math.max(...v)]; };
+  const shape = (t, f) => t.cus && t.cus[f] ? t.cus[f].map(l => l.map(([x, y]) => f === 'plan' ? [(x - .5) * t.w, y * t.d] : f === 'front' ? [(x - .5) * t.w, y * t.h] : [x * t.d, y * t.h])) : base(t, f);
+  const unit = L => { const [a, b] = span(L, 0), [c, d] = span(L, 1); return L.map(l => l.map(p => [(p[0] - a) / (b - a), (p[1] - c) / (d - c)])); };
+  function base(t, f) {
+    const h = t.w / 2, d = t.d, z = t.h, w = t.w, k = t.k, L = [];
+    const R = (a, b, c, e) => L.push([[a, b], [c, b], [c, e], [a, e], [a, b]]), l = (...p) => L.push(p);
+    const E = (x, y, rx, ry, a0 = 0, a1 = 360) => { const p = []; for (let a = a0; a <= a1; a += 15) p.push([x + rx * Math.cos(a * Math.PI / 180), y + ry * Math.sin(a * Math.PI / 180)]); L.push(p); };
+    if (f === 'back') { R(-h, 0, h, z); return L; }
+    if (f === 'plan') {
+      if (k === 'wc') { R(-h, 0, h, 190); E(0, 420, h - 10, 280); E(0, 440, h - 70, 200); }
+      else if (k === 'wch') { E(0, d - 270, h, 270); E(0, d - 260, h - 55, 200); l([-h, d - 270], [-h, 0], [h, 0], [h, d - 270]); }
+      else if (k === 'uri') { l([-h, 120], [-h, 0], [h, 0], [h, 120]); E(0, 120, h, d - 120, 0, 180); }
+      else if (k === 'bas') { R(-h, 0, h, d); E(0, d * .56, h - 60, d * .33); E(0, 50, 18, 18); }
+      else if (k === 'van') { R(-h, 0, h, d); E(0, d * .55, 240, 165); E(0, 60, 18, 18); }
+      else if (k === 'van2') { R(-h, 0, h, d); for (const x of [-h / 2, h / 2]) { E(x, d * .55, 230, 165); E(x, 60, 18, 18); } }
+      else if (k === 'cab') { R(-h, 0, h, d); l([-h, d - 25], [h, d - 25]); l([h - 25, 0], [h - 25, d]); E(0, d / 2, 45, 45); l([-h, 0], [h, d]); }
+      else if (k === 'sen') { R(-60, 0, 60, 50); l([0, 50], [0, 180]); E(0, 300, 120, 120); }
+      else if (k === 'tub') { R(-h, 0, h, d); R(-h + 70, 70, h - 70, d - 70); E(-h + 200, d / 2, 28, 28); }
+      else if (k === 'bed') { R(-h, 0, h, d); R(-h, 0, h, 80); R(-h + 75, 130, -50, 530); R(50, 130, h - 75, 530); l([-h, 750], [h, 750]); }
+      else if (k === 'sofa') { R(-h, 0, h, d); l([-h + 200, d], [-h + 200, 220], [h - 200, 220], [h - 200, d]); }
+      else if (k === 'tree') { E(0, d / 2, h, h); E(0, d / 2, h * .55, h * .55); }
+      else if (k === 'was') { R(-h, 0, h, d); E(0, d / 2, 200, 200); }
+      else if (k === 'ward') { R(-h, 0, h, d); l([-h, d / 2], [h, d / 2]); l([-h, d - 40], [h, d - 40]); }
+      else R(-h, 0, h, d);
+      return L;
+    }
+    if (f === 'front') {
+      if (k === 'wc') { R(-h, 380, h, z); R(-h + 60, 0, h - 60, 380); l([-h, 420], [h, 420]); }
+      else if (k === 'wch') { l([-h, z], [h, z], [h - 50, 120], [h - 120, 0], [-h + 120, 0], [-h + 50, 120], [-h, z]); l([-h + 12, z - 40], [h - 12, z - 40]); }
+      else if (k === 'uri') { R(-h, 0, h, z); E(0, z * .42, h - 60, z * .3); }
+      else if (k === 'bas') { l([-h, z], [h, z], [h - 80, 0], [-h + 80, 0], [-h, z]); l([0, z], [0, z + 140], [60, z + 140]); }
+      else if (k === 'van' || k === 'van2') {
+        const n = k === 'van' ? 2 : 4; R(-h, 100, h, z); l([-h, z - 60], [h, z - 60]);
+        for (let i = 1; i < n; i++) l([-h + i * w / n, 100], [-h + i * w / n, z - 60]);
+        for (const x of k === 'van' ? [0] : [-h / 2, h / 2]) l([x, z], [x, z + 160], [x + 70, z + 160]);
+      }
+      else if (k === 'cab') { R(-h, 0, h, z); R(-h + 25, 30, h - 25, z - 30); l([120, 950], [120, 1200]); }
+      else if (k === 'sen') { l([0, 0], [0, z]); l([-90, 300], [90, 300]); l([-120, z - 40], [120, z - 40]); }
+      else if (k === 'tub') { R(-h, 0, h, z); l([-h, z - 50], [h, z - 50]); }
+      else if (k === 'mir') { R(-h, 0, h, z); l([-h + 90, z * .55], [-h + 90 + z * .3, z * .85]); l([-h + 170, z * .5], [-h + 170 + z * .3, z * .8]); }
+      else if (k === 'was') { R(-h, 0, h, z); E(0, z * .45, 200, 200); l([-h, z - 120], [h, z - 120]); }
+      else if (k === 'bed') { R(-h, 0, h, z); R(-h, 150, h, 550); R(-h + 75, 550, -50, 760); R(50, 550, h - 75, 760); }
+      else if (k === 'sofa') { R(-h, 80, -h + 200, 600); R(h - 200, 80, h, 600); R(-h + 200, 80, h - 200, 420); R(-h + 200, 420, h - 200, z); }
+      else if (k === 'ward' || k === 'cab3') { const n = Math.round(w / 600) || 1; R(-h, 0, h, z); for (let i = 1; i < n; i++) l([-h + i * w / n, 0], [-h + i * w / n, z]); }
+      else if (k === 'draw') { R(-h, 0, h, z); l([-h, z / 2], [h, z / 2]); }
+      else if (k === 'fri') { R(-h, 0, h, z); l([-h, z * .4], [h, z * .4]); }
+      else if (k === 'tab') { R(-h, z - 40, h, z); R(-h + 40, 0, -h + 90, z - 40); R(h - 90, 0, h - 40, z - 40); }
+      else if (k === 'shel') { R(-h, 0, h, z); for (let i = 1; i < 6; i++) l([-h, z * i / 6], [h, z * i / 6]); }
+      else if (k === 'tree') { l([-130, 0], [130, 0], [160, 300], [-160, 300], [-130, 0]); E(0, 800, h, 500); }
+      else R(-h, 0, h, z);
+      return L;
+    }
+    // mặt bên: 0 = lưng, d = mặt trước
+    if (k === 'wc') { R(0, 380, 190, z); l([80, 380], [80, 0], [d - 260, 0], [d - 220, 160], [d - 30, 330], [d, 400], [120, 400], [80, 380]); }
+    else if (k === 'wch') l([0, 0], [0, z], [d, z], [d - 60, z - 120], [120, 0], [0, 0]);
+    else if (k === 'uri') l([0, 0], [0, z], [150, z], [d, 260], [d - 60, 90], [0, 0]);
+    else if (k === 'bas') { l([0, 0], [0, z], [d, z], [d - 90, 20], [0, 0]); l([50, z], [50, z + 140], [170, z + 140]); }
+    else if (k === 'van' || k === 'van2') { R(0, 100, d, z); l([0, z - 60], [d, z - 60]); l([60, z], [60, z + 160], [190, z + 160]); }
+    else if (k === 'sen') { l([20, 0], [20, z], [300, z]); l([180, z - 40], [420, z - 40]); }
+    else if (k === 'bed') { R(0, 0, 80, z); R(80, 150, d, 550); R(130, 550, 530, 700); }
+    else if (k === 'sofa') l([0, 80], [0, z], [180, z], [240, 600], [d, 600], [d, 80], [0, 80]);
+    else if (k === 'tab') { R(0, z - 40, d, z); R(40, 0, 90, z - 40); R(d - 90, 0, d - 40, z - 40); }
+    else if (k === 'tree') { l([d / 2 - 130, 0], [d / 2 + 130, 0], [d / 2 + 160, 300], [d / 2 - 160, 300], [d / 2 - 130, 0]); E(d / 2, 800, h, 500); }
+    else R(0, 0, d, z);
+    return L;
+  }
+  // ---------- bản vẽ ----------
+  const C = $('dwg'), g = C.getContext('2d'), K = .0545, px = (x, y) => [16 + x * K, 216 - y * K]; g.scale(2, 2);
+  const path = p => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); }, line = (p, c, w, d) => { g.strokeStyle = c; g.lineWidth = w || 1; g.setLineDash(d || []); path(p); g.stroke(); g.setLineDash([]); };
+  const rc = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d], [a, b]], ring = (x, y, r, s) => { const p = []; for (let a = 0; a <= 360; a += 12) p.push([x + r * Math.cos(a * Math.PI / 180), y + s * Math.sin(a * Math.PI / 180)]); return p; };
+  const mv = (L, x, y) => L.map(l => l.map(p => [p[0] + x, p[1] + y]));
+  // nét CAD thường nằm sẵn trên bản vẽ (chưa phải đồ của tool)
+  const CAD = [
+    mv([rc(0, 0, 900, 480), ring(450, 230, 230, 160), ring(450, 430, 20, 20)], 300, -2500),
+    mv([rc(0, 450, 900, 850), rc(30, 0, 60, 450), rc(840, 0, 870, 450), [[450, 450], [450, 850]], [[30, 150], [870, 150]]], 1500, -2700),
+    mv([rc(0, 450, 480, 850), rc(30, 0, 60, 450), rc(420, 0, 450, 450), [[30, 150], [450, 150]]], 2700, -2700),
+    mv([ring(250, 250, 250, 250), ring(250, 250, 200, 200)], 4400, -2500),
+  ];
+  const cb = L => { const [a, b] = span(L, 0), [c, d] = span(L, 1); return [a, c, b, d]; };
+  const loc = (it, x, y) => { const c = Math.cos(it.a), s = Math.sin(it.a); return [it.x + x * c - y * s, it.y + x * s + y * c]; };
+  const foot = (it, y0 = 0, y1 = it.t.d) => { const h = it.t.w / 2; return [[-h, y0], [h, y0], [h, y1], [-h, y1]].map(p => loc(it, ...p)); };
+  const inRoom = p => RM.find(r => p[0] >= r.x && p[0] <= r.x + r.w && p[1] >= r.y && p[1] <= r.y + r.d);
+  const walls = r => [{ o:[r.x, r.y], u:[1, 0], len:r.w, a:0 }, { o:[r.x + r.w, r.y], u:[0, 1], len:r.d, a:Math.PI / 2 }, { o:[r.x + r.w, r.y + r.d], u:[-1, 0], len:r.w, a:Math.PI }, { o:[r.x, r.y + r.d], u:[0, -1], len:r.d, a:-Math.PI / 2 }];
+  const uv = (w, p) => { const r = [p[0] - w.o[0], p[1] - w.o[1]]; return [r[0] * w.u[0] + r[1] * w.u[1], -r[0] * w.u[1] + r[1] * w.u[0]]; }, layered = (a, b) => a.e >= b.e + b.h || b.e >= a.e + a.h;
+  const held = () => st.own || by(st.at >= 0 ? st.q[st.at] : st.id);
+  function solve(p) {
+    const t = held(), r = inRoom(p); let b = null;
+    const mk = (x, y, a, snap) => { const it = { t, x, y, a, snap }; if (st.flip) { [it.x, it.y] = loc(it, 0, t.d); it.a += Math.PI; } return it; };
+    if (r && st.wall) walls(r).forEach(w => { const [u, v] = uv(w, p); if (v < Math.min(700, r.d / 3) && (!b || v < b.v)) b = { w, u, v }; });
+    if (!b) return mk(Math.round(p[0] / 10) * 10, Math.round(p[1] / 10) * 10, st.rot * Math.PI / 2, '');
+    const w = b.w, h = t.w / 2, near = v => Math.abs(b.u - v); let lo = 0, hi = w.len, u = Math.round(b.u / 10) * 10, snap = '';
+    const mine = st.items.filter(it => inRoom(loc(it, 0, 20)) === r);
+    mine.forEach(it => { const c = foot(it).map(q => uv(w, q)); if (Math.min(...c.map(q => q[1])) >= t.d || layered(it.t, t)) return; const x = Math.min(...c.map(q => q[0])), y = Math.max(...c.map(q => q[0])); if ((x + y) / 2 <= b.u) lo = Math.max(lo, y); else hi = Math.min(hi, x); });
+    const over = mine.find(it => layered(it.t, t) && Math.cos(it.a - w.a) > .99 && Math.abs(uv(w, [it.x, it.y])[1]) < 60 && near(uv(w, [it.x, it.y])[0]) < 160);
+    if (over) { u = uv(w, [over.x, over.y])[0]; snap = 'thẳng tim ' + over.t.name.toLowerCase(); }
+    else if (t.mid && !lo && near(t.mid) < 150) { u = t.mid; snap = 'tim cách tường ' + t.mid; } else if (t.mid && hi === w.len && near(hi - t.mid) < 150) { u = hi - t.mid; snap = 'tim cách tường ' + t.mid; }
+    else if (b.u < lo + h + 130) { u = lo + h; snap = lo ? 'sát đồ bên cạnh' : 'sát góc'; } else if (b.u > hi - h - 130) { u = hi - h; snap = hi < w.len ? 'sát đồ bên cạnh' : 'sát góc'; }
+    else if (near((lo + hi) / 2) < 110) { u = (lo + hi) / 2; snap = 'giữa (EQ)'; }
+    return mk(w.o[0] + w.u[0] * u, w.o[1] + w.u[1] * u, w.a, snap);
+  }
+  function draw() {
+    g.fillStyle = '#000'; g.fillRect(0, 0, 712, 560);
+    RM.forEach(r => { for (const e of [0, 110]) line(rc(r.x - e, r.y - e, r.x + r.w + e, r.y + r.d + e).map(p => px(...p)), '#e2e2e2', 1.4); const p = px(r.x + r.w / 2, r.y + r.d / 2); g.fillStyle = '#7d828a'; g.font = '11px "Segoe UI",sans-serif'; g.textAlign = 'center'; g.fillText(rn(r.id), ...p); });
+    CAD.forEach((L, i) => { const b = cb(L), s = st.box, hit = st.scan && s && s.d && b[0] < Math.max(s.a[0], s.b[0]) && b[2] > Math.min(s.a[0], s.b[0]) && b[1] < Math.max(s.a[1], s.b[1]) && b[3] > Math.min(s.a[1], s.b[1]); L.forEach(l => line(l.map(p => px(...p)), hit || st.scan && st.hot === i ? '#F2603D' : st.scan ? '#e0e0e0' : '#8a8a8a', 1)); });
+    g.fillStyle = '#7d828a'; g.textAlign = 'left'; g.fillText('Nét CAD có sẵn trên bản vẽ', ...px(300, -3050));
+    const item = (it, c, d) => shape(it.t, 'plan').forEach(l => line(l.map(q => px(...loc(it, ...q))), c, d ? 1.4 : 1, d || (it.t.e >= 1000 ? [4, 3] : null)));
+    st.items.forEach(it => item(it, it === st.sel ? '#39c5ff' : '#b4b4b4'));
+    if (st.cur && st.on && !st.scan) { const it = st.cur, t = it.t; if (t.clr) line([...foot(it, t.d, t.d + t.clr), loc(it, -t.w / 2, t.d)].map(p => px(...p)), '#4CC38A', 1, [3, 3]); item(it, '#F2603D', [5, 3]); if (it.snap) { const p = px(it.x, it.y); g.fillStyle = '#8fe0bb'; g.textAlign = 'center'; g.fillText(it.snap, p[0], p[1] + (Math.cos(it.a) < -.5 ? -10 : 18)); } }
+    if (st.box && st.box.d) line(rc(...st.box.a, ...st.box.b).map(p => px(...p)), '#58A6FF', 1);
+  }
+  // ---------- bảng nhỏ ----------
+  const I = { rot:'M4 9a6 6 0 1 1 1.5 4M4 4v5h5', flip:'M10 3v14M7 6 3 10l4 4M13 6l4 4-4 4', x:'M5 5l10 10M15 5 5 15', pin:'M7 3h6l-1 6 3 3H5l3-3zM10 12v5', dots:'M4 9v2M10 9v2M16 9v2', copy:'M7 7h9v9H7zM4 13V4h9', eye:'M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5zM10 8a2 2 0 1 0 .1 0', bin:'M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10', org:'M5 8a5.5 5.5 0 1 1 0 5M5 4v4h4' };
+  const ib = (a, i, tip, on, dis) => `<button class="ib ${on ? 'on' : ''}" data-a="${a}" title="${tip}" aria-label="${tip}" ${dis ? 'disabled' : ''}><svg viewBox="0 0 20 20"><path d="${I[i]}"/></svg></button>`;
+  const thumb = (c, t, f) => { c.width = c.height = 88; const x = c.getContext('2d'), L = shape(t, f), [a, b] = span(L, 0), [p, q] = span(L, 1), k = 68 / Math.max(b - a, q - p); x.strokeStyle = '#cfcfcf'; x.lineWidth = 2; L.forEach(l => { x.beginPath(); l.forEach((v, i) => x[i ? 'lineTo' : 'moveTo'](44 + (v[0] - (a + b) / 2) * k, 44 - (v[1] - (p + q) / 2) * k)); x.stroke(); }); };
+  const shown = (room = st.room) => T.filter(t => !t.hidden && (room === '-' ? !t.rooms.length : t.rooms.includes(room)));
+  const rec = () => [...new Set([...(st.rec[st.room] || []), ...shown().map(t => t.id)])].filter(id => by(id) && !by(id).hidden && by(id).rooms.includes(st.room)).slice(0, 5);
+  const orig = t => ORIG.find(o => o.id === t.id), FN = { plan:'Mặt bằng', front:'Mặt đứng', side:'Mặt bên' };
+  const tile = (id, key, more = '') => { const t = by(id); return `<button class="tl ${cur().id === id ? 'on' : ''}" data-id="${id}" title="${esc(t.name)} · ${t.w}×${t.d}×${t.h}"><canvas data-t="${id}" data-f="plan"></canvas>${more}<span>${key ? key + ' ' : ''}${esc(t.code)}</span></button>`; };
+  const num = (k, l) => `<label>${l}</label><input class="nm" data-n="${k}" value="${(st.own || cur())[k]}" inputmode="numeric" aria-label="${l}">`;
+  const fold = (k, l, extra = '') => `<div class="fd ${st.open === k ? 'o' : ''}"><button class="h" data-a="open" data-k="${k}" aria-expanded="${st.open === k}"><span class="c">›</span>${l}</button>${extra}</div>`;
+  function panel() {
+    const t = cur(), own = st.sel ? st.sel.own : !!st.own, f = plain(st.find.trim()), kinds = [...new Set(shown().map(x => x.kind))], tk = st.tick[st.room] || [], top = document.querySelector('.sc') ? document.querySelector('.sc').scrollTop : 0; if (!kinds.includes(st.kind)) st.kind = '';
+    let h = `<div class="hd"><canvas data-t="${t.id}" data-f="plan" style="width:30px;height:30px;background:#121315;border-radius:6px"></canvas><div class="t"><b>${esc(t.code)} · ${esc(t.name)}</b><span>${rn(st.room)} · ${(st.own || t).w} × ${(st.own || t).d}${own ? ' · Riêng' : ''}</span></div>${ib('rot', 'rot', 'Xoay 90° · R') + ib('flip', 'flip', 'Lật · F') + (st.sel ? ib('kill', 'bin', 'Xóa đồ') : '') + ib('done', 'x', 'Xong · Esc')}</div>`;
+    if (st.open !== 'lib' || st.q.length) h += st.q.length ? `<div class="cps">${st.q.map((c, i) => `<button class="cp ${i === st.at ? 'on' : ''}" data-q="${i}">${i + 1} ${esc(by(c).name)}</button>`).join('')}</div>` : `<div class="g5">${rec().map((id, i) => tile(id, i + 1)).join('')}</div>`;
+    if (st.open !== 'lib') h += `<div class="rw">${num('w', 'Rộng')}${num('d', 'Sâu')}<span class="gr"></span><div class="sg"><button data-own="0" class="${own ? '' : 'on'}">Đồng bộ</button><button data-own="1" class="${own ? 'on' : ''}">Riêng</button></div></div>`;
+    h += fold('lib', `THƯ VIỆN · ${rn(st.room)} ${shown().length}`, st.open === 'lib' ? ib('pin', 'pin', 'Giữ mở khi đặt', st.pin) : '');
+    if (st.open === 'lib') {
+      const list = f ? T.filter(x => !x.hidden && plain(x.code + ' ' + x.name + ' ' + x.kind).includes(f)) : shown().filter(x => !st.kind || x.kind === st.kind);
+      h += `<div class="rw" style="margin-top:6px"><input class="gr" id="find" placeholder="Tìm mọi phòng" value="${esc(st.find)}"><select data-room aria-label="Phòng" style="width:104px">${ROOMS.map(r => `<option value="${r[0]}" ${r[0] === st.room ? 'selected' : ''}>${esc(r[1])}</option>`).join('')}${T.some(x => !x.rooms.length) ? `<option value="-" ${st.room === '-' ? 'selected' : ''}>Chưa xếp</option>` : ''}<option value="+">+ Phòng mới</option></select>${ib('mng', 'dots', 'Đổi tên, xóa phòng / loại', st.mng)}</div>`;
+      if (st.mng && st.room !== '-') h += `<div class="rw"><label>Phòng</label><input class="gr" data-rename="room" value="${esc(rn(st.room))}">${ib('delroom', 'bin', 'Xóa phòng, giữ món')}</div>${st.kind ? `<div class="rw"><label>Loại</label><input class="gr" data-rename="kind" value="${esc(st.kind)}"></div>` : ''}`;
+      h += `<div class="cps">${kinds.map(k => `<button class="cp ${k === st.kind ? 'on' : ''}" data-kind="${esc(k)}">${esc(k)}</button>`).join('')}</div><div class="cps rooms"><span>Thả vào phòng</span>${ROOMS.filter(r => r[0] !== st.room).map(r => `<button class="cp" data-to="${r[0]}">${esc(r[1])}</button>`).join('')}</div>`;
+      h += `<div class="sc"><div class="g5"><button class="add" data-a="scan" title="Lấy mẫu từ bản vẽ · S">+ Từ<br>bản vẽ</button>${list.map(x => { const i = tk.indexOf(x.id); return tile(x.id, '', `<i data-tick class="${i >= 0 ? 'y' : ''}">${i >= 0 ? i + 1 : ''}</i>`); }).join('')}</div></div>`;
+      h += `<div class="rw"><span class="gr" style="color:var(--pm)">${tk.length ? 'Đã tích ' + tk.length : 'Tích góc ô để đặt nhiều món'}</span><button class="bt pri" data-a="seq" ${tk.length ? '' : 'disabled'}>Đặt lần lượt</button></div>`;
+    }
+    h += fold('edit', 'MẪU ĐANG DÙNG');
+    if (st.open === 'edit') h += `<div class="rw" style="margin-top:6px"><input data-s="code" value="${esc(t.code)}" style="width:58px" aria-label="Mã"><input class="gr" data-s="name" value="${esc(t.name)}" aria-label="Tên"></div>
+      <div class="f3">${Object.keys(FN).map(k => `<button class="tl ${k === st.face ? 'on' : ''}" data-face="${k}"><canvas data-t="${t.id}" data-f="${k}"></canvas><span>${FN[k]}</span></button>`).join('')}</div>
+      <div class="rw"><button class="bt" data-a="scanface">Quét lại</button><select class="gr" data-from aria-label="Lấy hình từ món khác"><option value="">Lấy từ món khác</option>${T.filter(x => x.id !== t.id).sort((a, b) => (b.kind === t.kind) - (a.kind === t.kind)).map(x => `<option value="${x.id}">${esc(x.code + ' ' + x.name)}</option>`).join('')}</select>${ib('mirror', 'flip', 'Lật hình mặt này')}</div>
+      <div class="rw"><label>Loại</label><input class="gr" data-s="kind" value="${esc(t.kind)}">${ib('copy', 'copy', 'Nhân bản') + (orig(t) ? ib('orig', 'org', 'Về gốc', 0, JSON.stringify(orig(t)) === JSON.stringify(by(t.id))) + ib('hide', 'eye', 'Ẩn khỏi thư viện') : ib('del', 'bin', 'Xóa khỏi thư viện'))}</div>`;
+    h += fold('adv', 'NÂNG CAO');
+    if (st.open === 'adv') h += `<div class="rw" style="margin-top:6px">${num('h', 'Cao')}<span class="gr"></span>${num('e', 'Cách sàn')}</div><div class="rw">${num('clr', 'Trống trước')}<span class="gr"></span>${num('mid', 'Tim – tường')}</div><div class="rw"><div class="sg"><button data-fix="0" class="${t.fix ? '' : 'on'}">Giãn</button><button data-fix="1" class="${t.fix ? 'on' : ''}">Cố định</button></div><span class="gr"></span><div class="sg"><button data-wall="1" class="${st.wall ? 'on' : ''}">Áp tường</button><button data-wall="0" class="${st.wall ? '' : 'on'}">Tự do</button></div></div>`;
+    $('qp').innerHTML = h; $('qp').querySelectorAll('canvas').forEach(c => thumb(c, st.sel && c.dataset.t === st.sel.t.id && !c.closest('.g5') ? st.sel.t : by(c.dataset.t), c.dataset.f)); if (document.querySelector('.sc')) document.querySelector('.sc').scrollTop = top;
+    $('qp').querySelectorAll('.sc .tl').forEach(b => b.draggable = true);
+  }
+  function cmd() {
+    const k = (a, l) => `<button data-key="${a}">${l}</button>`;
+    $('cmd').innerHTML = st.scan ? (st.scan === 'new' ? 'Bấm hình hoặc kéo khung quanh mẫu (1 đến 3 mặt)' : 'Bấm hình cho ' + FN[st.face].toLowerCase()) + k('Escape', 'Esc Thôi') : st.on ? `Bấm chỗ đặt ${held().code}` + k('r', 'R Xoay') + k('f', 'F Lật') + k('t', 'T Thư viện') + k('s', 'S Lấy mẫu') + (st.q.length ? k('n', 'N Bỏ qua') : '') + k('Escape', 'Esc Xong') : 'Bấm một món để sửa' + k('p', 'Đặt đồ');
+  }
+  const all = () => { panel(); cmd(); draw(); };
+  let tm; const toast = (m, undo) => { $('toast').innerHTML = esc(m) + (undo ? '<button>Hoàn tác</button>' : ''); $('toast').style.display = 'block'; clearTimeout(tm); tm = setTimeout(() => $('toast').style.display = 'none', 6000); };
+  const save = () => { st.hist.push(JSON.stringify([ROOMS, T, st.tick])); if (st.hist.length > 60) st.hist.shift(); };
+  $('toast').addEventListener('click', e => { if (e.target.tagName !== 'BUTTON' || !st.hist.length) return; const [r, t, k] = JSON.parse(st.hist.pop()); ROOMS.splice(0, ROOMS.length, ...r); T.splice(0, T.length, ...t); st.tick = k; if (!by(st.id)) st.id = T[0].id; if (!ROOMS.some(x => x[0] === st.room)) st.room = ROOMS[0][0]; $('toast').style.display = 'none'; all(); });
+  function use(id) { // bấm ô = dùng ngay; đang chọn một món thì đổi món đó
+    if (st.sel) { st.sel.t = JSON.parse(JSON.stringify(by(id))); st.sel.own = false; } else { st.id = id; st.own = null; st.q = []; st.at = -1; st.on = true; } if (st.open === 'lib' && !st.pin) st.open = ''; if (st.last) st.cur = solve(st.last); all();
+  }
+  const go = i => { st.at = i; if (i >= st.q.length) { st.q = []; st.at = -1; } st.own = null; st.flip = false; if (st.last) st.cur = solve(st.last); all(); };
+  function act(a, b) {
+    const t = by(cur().id), i = T.indexOf(t);
+    if (a === 'open') { st.open = st.open === b.dataset.k ? '' : b.dataset.k; return all(); }
+    if (a === 'pin') st.pin = !st.pin; if (a === 'mng') st.mng = !st.mng;
+    if (a === 'rot') { if (st.sel) st.sel.a += Math.PI / 2; else st.rot = (st.rot + 1) % 4; } if (a === 'flip') { if (st.sel) { [st.sel.x, st.sel.y] = loc(st.sel, 0, st.sel.t.d); st.sel.a += Math.PI; } else st.flip = !st.flip; }
+    if (a === 'kill') { st.items = st.items.filter(x => x !== st.sel); st.sel = null; } if (a === 'done') return key('Escape');
+    if (a === 'scan') { st.scan = 'new'; st.sel = null; st.on = true; } if (a === 'scanface') st.scan = 'face';
+    if (a === 'seq') { st.sel = null; st.on = true; st.q = [...st.tick[st.room]].filter(by); if (!st.pin) st.open = ''; return go(0); }
+    if (['delroom', 'mirror', 'copy', 'orig', 'hide', 'del'].includes(a)) save();
+    if (a === 'delroom') { const n = rn(st.room); T.forEach(x => x.rooms = x.rooms.filter(r => r !== st.room)); ROOMS.splice(ROOMS.findIndex(r => r[0] === st.room), 1); st.room = ROOMS[0] ? ROOMS[0][0] : '-'; toast('Đã xóa phòng ' + n + ', món vẫn còn', 1); }
+    if (a === 'mirror') t.cus = { ...t.cus, [st.face]:unit(shape(t, st.face).map(l => l.map(p => [-p[0], p[1]]))) };
+    if (a === 'copy') { const c = JSON.parse(JSON.stringify(t)), stem = t.code.replace(/\d+$/, ''); let n = 2; while (T.some(x => x.code === stem + n)) n++; Object.assign(c, { id:'my' + Date.now(), code:stem + n, name:t.name + ' (chép)' }); T.splice(i + 1, 0, c); st.id = c.id; st.sel = null; toast('Đã nhân bản thành ' + c.code, 1); }
+    if (a === 'orig') { T[i] = JSON.parse(JSON.stringify(orig(t))); toast(t.code + ' đã về gốc', 1); }
+    if (a === 'hide' || a === 'del') { if (a === 'hide') t.hidden = true; else T.splice(i, 1); st.sel = null; st.id = (shown()[0] || T[0]).id; toast((a === 'hide' ? 'Đã ẩn ' : 'Đã xóa ') + t.code, 1); }
+    if (st.last && st.on) st.cur = solve(st.last); all();
+  }
+  function key(k) {
+    if (k === 'Escape') { if (st.scan) { st.scan = ''; st.box = null; } else { Object.assign(st, { on:false, q:[], at:-1, cur:null, sel:null, own:null }); } return all(); }
+    k = k.toLowerCase(); if (k === 'p') { st.on = true; st.sel = null; return all(); } if (k === 't') return act('open', { dataset:{ k:'lib' } });
+    if (k === 'delete' && st.sel) return act('kill'); if (k === 'r') return act('rot'); if (k === 'f') return act('flip'); if (k === 's') return act('scan'); if (k === 'n' && st.q.length) return go(st.at + 1);
+    if (k >= '1' && k <= '5' && rec()[k - 1]) use(rec()[k - 1]);
+  }
+  addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return; key(e.key); });
+  $('cmd').addEventListener('click', e => { const b = e.target.closest('[data-key]'); if (b) key(b.dataset.key); });
+  // ---------- lấy mẫu: tự nhận mặt theo kích thước khớp nhau ----------
+  function faces(list) {
+    const z = list.map(L => { const b = cb(L); return { L, w:b[2] - b[0], h:b[3] - b[1] }; }), eq = (a, b) => Math.abs(a - b) < 6; if (z.length < 2) return { plan:z[0] };
+    for (const p of z) for (const f of z) if (p !== f && eq(p.w, f.w)) { if (z.length === 2) return p.L === z[0].L ? { plan:p, front:f } : { plan:f, front:p }; const s = z.find(x => x !== p && x !== f); if (s && eq(s.w, p.h) && eq(s.h, f.h)) return { plan:p, front:f, side:s }; }
+    return { plan:z[0], front:z[1], side:z[2] };
+  }
+  function take(list) {
+    st.scan = st.scan === 'face' ? 'face' : 'new'; if (!list.length) return; save();
+    if (st.scan === 'face') { const t = by(cur().id); t.cus = { ...t.cus, [st.face]:unit(list[0]) }; toast(FN[st.face] + ' của ' + t.code + ' đã đổi', 1); }
+    else {
+      const F = faces(list), kind = st.kind || 'Mới lấy'; let c; do c = 'M' + st.n++; while (T.some(x => x.code === c));
+      const t = { id:'my' + Date.now(), code:c, name:'Mẫu ' + c.slice(1), kind, rooms:st.room === '-' ? [] : [st.room], w:Math.round(F.plan.w), d:Math.round(F.plan.h), h:F.front ? Math.round(F.front.h) : 850, e:0, clr:600, mid:0, k:'box', cus:{} };
+      for (const f in F) if (F[f]) t.cus[f] = unit(F[f].L); T.unshift(t); st.id = t.id; st.rec[st.room] = [t.id, ...(st.rec[st.room] || [])]; const n = Object.keys(t.cus).length; toast(`Đã lưu ${c} vào ${rn(st.room)} › ${kind}, ${n} mặt${n < 3 ? ', mặt thiếu là khung bao' : ''}`, 1);
+    }
+    st.scan = ''; st.box = null; if (!st.pin && st.open === 'lib') st.open = ''; all();
+  }
+  // ---------- chuột trên bản vẽ ----------
+  const world = e => { const r = C.getBoundingClientRect(), k = 712 / r.width; return [((e.clientX - r.left) * k - 16) / K, (216 - (e.clientY - r.top) * k) / K]; };
+  const cadAt = p => CAD.findIndex(L => { const b = cb(L); return p[0] > b[0] - 60 && p[0] < b[2] + 60 && p[1] > b[1] - 60 && p[1] < b[3] + 60; }); let dwell;
+  C.addEventListener('pointermove', e => {
+    const p = world(e); if (st.scan) { if (st.box) { st.box.b = p; st.box.d = st.box.d || Math.hypot(p[0] - st.box.a[0], p[1] - st.box.a[1]) > 120; } st.hot = cadAt(p); return draw(); }
+    const r = inRoom(p); clearTimeout(dwell); if (r && r.id !== st.room && !st.q.length && ROOMS.some(x => x[0] === r.id)) dwell = setTimeout(() => { st.room = r.id; panel(); }, 350); // đứng yên trong phòng mới đổi, lướt qua thì không
+    if (st.on) { st.last = p; st.cur = solve(p); draw(); }
+  });
+  C.addEventListener('pointerdown', e => {
+    const p = world(e); if (st.scan) { st.box = { a:p, b:p, d:false }; C.setPointerCapture && e.pointerId && e.isTrusted && C.setPointerCapture(e.pointerId); return; }
+    if (st.on) { const s = solve(st.last = p), own = !!st.own; st.items.push({ t:JSON.parse(JSON.stringify(s.t)), x:s.x, y:s.y, a:s.a, own }); const id = s.t.id, room = (inRoom(p) || { id:st.room }).id; if (id && !st.q.length && !rec().includes(id)) st.rec[room] = [id, ...(st.rec[room] || []).filter(x => x !== id)]; if (st.q.length) return go(st.at + 1); st.cur = solve(p); return all(); }
+    st.sel = [...st.items].reverse().find(it => { const b = cb([foot(it)]); return p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] - 40 && p[1] <= b[3] + 40; }) || null; all();
+  });
+  C.addEventListener('pointerup', () => { if (!st.scan || !st.box) return; const { a, b, d } = st.box, x = [Math.min(a[0], b[0]), Math.max(a[0], b[0])], y = [Math.min(a[1], b[1]), Math.max(a[1], b[1])]; st.box = null; if (!d) { const i = cadAt(a); if (i >= 0) take([CAD[i]]); return; } take(CAD.filter(L => { const q = cb(L); return q[0] < x[1] && q[2] > x[0] && q[1] < y[1] && q[3] > y[0]; }).slice(0, 3)); draw(); });
+  C.addEventListener('pointerleave', () => { clearTimeout(dwell); st.cur = null; draw(); });
+  // ---------- thao tác trên bảng ----------
+  const Q = $('qp');
+  Q.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, t = by(cur().id);
+    if (d.a) return act(d.a, b); if (d.q) return go(+d.q); if (d.face) { st.face = d.face; return panel(); } if (d.kind !== undefined) { st.kind = st.kind === d.kind ? '' : d.kind; st.find = ''; return panel(); }
+    if (d.id) { if (e.target.dataset.tick !== undefined || e.ctrlKey) { const k = st.tick[st.room] = st.tick[st.room] || [], i = k.indexOf(d.id); if (i < 0) k.push(d.id); else k.splice(i, 1); return panel(); } return use(d.id); }
+    if (d.own) { if (st.sel) st.sel.own = d.own === '1'; else st.own = d.own === '1' ? { ...by(st.id) } : null; } if (d.fix) { save(); t.fix = d.fix === '1'; } if (d.wall) st.wall = d.wall === '1'; all();
+  });
+  Q.addEventListener('input', e => { if (e.target.id !== 'find') return; st.find = e.target.value; panel(); const f = $('find'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); });
+  Q.addEventListener('change', e => {
+    const x = e.target, d = x.dataset, v = x.value.trim(), t = by(cur().id); if (x.id === 'find') return;
+    if ('room' in d) { if (v === '+') { save(); const id = 'r' + Date.now(); ROOMS.push([id, 'Phòng mới']); st.room = id; st.mng = true; } else st.room = v; st.kind = ''; st.find = ''; return all(); }
+    if (!v) return all(); if (d.n) { if (+v >= (['e', 'clr', 'mid'].includes(d.n) ? 0 : 10)) { if (st.own) st.own[d.n] = +v; else if (st.sel && st.sel.own) st.sel.t[d.n] = +v; else { save(); t[d.n] = +v; st.items.filter(i => i.t.id === t.id && !i.own).forEach(i => i.t[d.n] = +v); } } return all(); }
+    save(); if (d.rename === 'room') ROOMS.find(r => r[0] === st.room)[1] = v; if (d.rename === 'kind') { T.forEach(o => { if (o.kind === st.kind && o.rooms.includes(st.room)) o.kind = v; }); st.kind = v; }
+    if (d.s) { t[d.s] = v; if (st.sel) st.sel.t[d.s] = v; } if ('from' in d) t.cus = { ...t.cus, [st.face]:unit(shape(by(v), st.face)) }; toast('Đã lưu vào thư viện', 1); all();
+  });
+  let dg = null; const over = e => e.target.closest('.sc .tl, [data-kind], [data-to]'), clr = () => Q.querySelectorAll('.drop').forEach(x => x.classList.remove('drop'));
+  Q.addEventListener('dragstart', e => { const b = e.target.closest('.sc .tl'); if (!b) return; dg = b.dataset.id; e.dataTransfer.setData('text/plain', dg); setTimeout(() => Q.classList.add('dragging'), 0); });
+  Q.addEventListener('dragover', e => { const b = over(e); if (!dg || !b) return; e.preventDefault(); clr(); b.classList.add('drop'); });
+  Q.addEventListener('drop', e => {
+    const b = over(e), t = by(dg); Q.classList.remove('dragging'); clr(); dg = null; if (!b || !t || b.dataset.id === t.id) return; e.preventDefault(); save();
+    if (b.dataset.to) { if (!t.rooms.includes(b.dataset.to)) t.rooms.push(b.dataset.to); toast(`${t.code} hiện thêm ở phòng ${rn(b.dataset.to)}`, 1); }
+    else if (b.dataset.kind !== undefined) { t.kind = b.dataset.kind; toast(`${t.code} chuyển sang ${t.kind}`, 1); }
+    else { const to = T.indexOf(by(b.dataset.id)); T.splice(T.indexOf(t), 1); T.splice(to, 0, t); toast('Đã đổi chỗ ' + t.code, 1); } all();
+  });
+  Q.addEventListener('dragend', () => { Q.classList.remove('dragging'); clr(); dg = null; });
+  let mvq = null; Q.addEventListener('pointerdown', e => { if (!e.target.closest('.hd') || e.target.closest('button')) return; const r = Q.getBoundingClientRect(), s = $('scr').getBoundingClientRect(); mvq = [e.clientX - r.left + s.left, e.clientY - r.top + s.top]; Q.setPointerCapture(e.pointerId); });
+  Q.addEventListener('pointermove', e => { if (!mvq) return; Q.style.right = 'auto'; Q.style.left = Math.max(0, Math.min($('scr').clientWidth - 304, e.clientX - mvq[0])) + 'px'; Q.style.top = Math.max(0, e.clientY - mvq[1]) + 'px'; }); Q.addEventListener('pointerup', () => mvq = null);
+  all(); window.demo = { st, T, ROOMS, px, CAD, rec, key, by };
+})();
+</script>
+</body>
+</html>
