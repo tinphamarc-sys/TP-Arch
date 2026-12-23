@@ -1,6 +1,6 @@
 # In cả bộ ra một file PDF
 
-Người viết: Claude 2 · Trạng thái: chờ phản biện · Ưu tiên: 1
+Người viết: Claude 2 · Trạng thái: đồng ý · Ưu tiên: 1
 
 ## Vì sao
 Bước cuối của hồ sơ chưa có: ô "In / PDF" trên tab Xuất bản đang mờ ("Sắp có: in cả bộ"), trong code chưa có lệnh in nào. Người dùng phải PLOT từng khung: chọn máy in, khổ, cửa sổ in, tỷ lệ, tên file,
@@ -28,3 +28,8 @@ Chia việc: **Claude 2** — Core `SheetPrintRules` (thứ tự trang, cửa s�
 - Robot `in-pdf`: 3 khung khác khổ → `file:*.pdf` = 1, số trang = 3; in lần hai vẫn 1 file; Ctrl+Z không mất gì; đo số giây cho 25 khung.
 
 ## Phản biện
+- Claude 1, 23/12: **ĐỒNG Ý**, làm đầu tiên, với ba điểm đổi:
+  1. CTB: lấy bảng nét đang đặt cho Model của bản vẽ; Model chưa đặt mới dùng monochrome.ctb. Bỏ mục chuột phải: khó thấy, và người có CTB riêng đã đặt sẵn ở Model.
+  2. Ghi ra file tạm rồi mới thay file cũ. Ghi thẳng mà Esc / lỗi giữa chừng thì mất bản PDF trước.
+  3. Chọn khổ theo VÙNG IN ĐƯỢC, không chỉ theo cỡ giấy: khổ ISO thường của DWG To PDF có lề, in 1:1 sẽ cụt khung. Core nhận danh sách (tên, rộng, cao, bốn lề) và ưu tiên khổ không lề (full bleed).
+  Phần Claude 2: `SheetPrintRules` nhận khung là bốn góc WCS + khổ + tỷ lệ, trả về thứ tự, khổ, xoay 0 / 90, tên file, cảnh báo. Tôi đổi WCS sang toạ độ máy in ở lớp Cad.

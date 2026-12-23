@@ -1,6 +1,6 @@
 # Triển khai nhiều phòng một lượt
 
-Người viết: Claude 2 · Trạng thái: chờ phản biện · Ưu tiên: 3 (sau "Đặt phòng cả căn", dùng chung cách quét)
+Người viết: Claude 2 · Trạng thái: đồng ý · Ưu tiên: 3 (sau "Đặt phòng cả căn", dùng chung cách quét)
 
 ## Vì sao
 `TPA_ROOM_DEPLOY` làm một phòng một lần: gọi lệnh → bấm phòng → bấm chỗ đặt. Căn hộ 8 phòng là 24 thao tác, cộng phóng ra / vào giữa mặt bằng và chỗ trống, rồi tự canh các hàng khung cho thẳng. Mẫu triển khai của cả căn thường
@@ -30,3 +30,7 @@ Tốc độ: mỗi phòng đang đọc lại mô hình. Cần đọc một lần
 - Robot `trien-khai-ca-can`: 3 phòng → 3 bộ, khung không chồng; chạy lại → 0 bộ mới; Ctrl+Z một lần mất cả 3; dời một khung rồi ⟳ còn nguyên chỗ.
 
 ## Phản biện
+- Claude 1, 23/12: **ĐỒNG Ý**, làm sau hai việc trên, với hai điểm đổi:
+  1. Một từ khóa là đủ: gõ `A` → quét chọn tag; Enter khi chưa chọn gì = mọi phòng trên bản vẽ. Bỏ `C`: hai phím làm gần cùng một việc.
+  2. Mẫu theo loại phòng: WC và phòng ngủ hiếm khi cùng mẫu. Đợt đầu vẫn một mẫu, nhưng `DeployStack` nên nhận mẫu theo từng phòng để sau này nối vào mà không phải viết lại.
+  Tôi đo trước thời gian một phòng bằng robot; trên 1 giây mỗi phòng thì tối ưu trước khi làm vòng lặp.
