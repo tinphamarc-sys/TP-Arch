@@ -1,0 +1,78 @@
+# Đặt đồ: hút tường, góc, giữa, xoay, lật, gõ số trên dim, chọn - sửa (F 2071–2085)
+
+## Phòng 5000 x 4000 bằng tường TP-Arch
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1500,-1500 9500,6000
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+bam 0,0
+bam 5000,0
+bam 5000,4000
+bam 0,4000
+bam 0,0
+phim ENTER
+cho 500
+phim ESC
+xong
+anh phong
+in tatca
+
+## Rê giữa phòng, sát tường, góc
+lenh TPA_FURNITURE_PLACE
+cho 1500
+re 2500,2000
+anh giua-phong
+re 2500,3400
+anh sat-tuong-tren
+re 700,3400
+anh sat-goc
+bam 700,3400
+mong "đặt được giường ở góc" so:_NT_ = 1
+in khung
+nho G1 khung
+
+## Phím R, F, Tab
+re 3500,1800
+phim R
+anh xoay-90
+phim R
+phim R
+phim R
+phim F
+anh lat
+re 3500,3400
+phim TAB
+cho 400
+anh tab-o-so
+go 300
+phim ENTER
+cho 600
+mong "Tab gõ 300 là đặt luôn" so:_NT_ = 2
+in khung
+phim ESC
+xong
+anh hai-mon
+
+## Ctrl+Z một lần
+lenh _.REGEN
+xong
+phim CTRL+Z
+xong
+in tatca
+
+## Chọn món, đổi rộng
+bam cuoi.goc
+cho 1200
+anh chon
+mong "bảng nhỏ hiện khi chọn" nut:#WidthBox >= 1
+nho TRUOC khung
+nhap #WidthBox 1800
+cho 1000
+xong
+anh rong-1800
+mong "rộng thành 1800" thuoctinh:RONG = 1800
+in khung
+phim CTRL+Z
+xong
+mong "Ctrl+Z một lần về cỡ cũ" khung = $TRUOC

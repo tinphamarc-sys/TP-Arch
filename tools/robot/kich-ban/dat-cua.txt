@@ -1,0 +1,74 @@
+# Đặt cửa: trên hai nét CAD, xóa trả nét, ở chỗ trống, tường vẽ qua tự gắn (F 2051–2063)
+
+## Hai nét CAD
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1000,-2500 9000,5000
+xong
+lenh _.LINE 0,0 5000,0
+phim ENTER
+xong
+lenh _.LINE 0,200 5000,200
+phim ENTER
+xong
+mong "có hai nét tường" so:Line = 2
+
+## Đặt cửa lên hai nét
+lenh TPA_OPENING_ADD
+cho 1500
+re 2500,100
+anh re-tren-net
+bam 2500,100
+cho 800
+phim ESC
+xong
+anh da-dat
+mong "có một cửa" so:BlockReference = 1
+mong "hai nét bị cắt + hai má cửa" so:Line = 6
+in tatca
+
+## Xóa cửa: nét liền lại
+re block:_CUA_.goc
+bam block:_CUA_.goc+186,736
+cho 1000
+anh chon-cua
+phim DEL
+cho 800
+xong
+anh da-xoa
+in tatca
+mong "hai nét liền lại" so:Line = 2
+phim CTRL+Z
+xong
+cho 500
+mong "Ctrl+Z một lần cửa trở lại" so:BlockReference = 1
+mong "chỗ hở trở lại" so:Line = 6
+
+## Cửa ở chỗ trống
+lenh TPA_OPENING_ADD
+cho 1500
+re 2500,3000
+phim R
+anh xoay-90
+phim R
+phim R
+phim R
+bam 2500,3000
+cho 800
+phim ESC
+xong
+anh cua-dung-rieng
+mong "có hai cửa" so:BlockReference = 2
+
+## Vẽ tường đi qua: cửa tự gắn
+lenh TPA_WALL_DRAW
+cho 1500
+bam 500,3000
+bam 5000,3000
+phim ENTER
+cho 500
+phim ESC
+xong
+cho 1500
+anh tuong-qua-cua
+in dong
+in tatca

@@ -127,12 +127,12 @@ namespace TPArch.Core.Tests.Interior
             const string File = "Phòng khách\\Sofa\\Sofa góc.dwg";
             FurnitureModel a = FurnitureModelRules.Create(Read(Rect(0, 0, 1000, 600)))!, b = FurnitureModelRules.Create(Read(Rect(0, 0, 1000, 600), Line(0, 100, 1000, 100)))!;
             string name = FurnitureModelRules.BlockName(File, a, 1000, 600);
-            Assert.StartsWith("TPA_NTF_Phòng khách_Sofa_Sofa góc_1000x600_", name);
+            Assert.StartsWith("TPA_NTF_Phong khach_Sofa_Sofa goc_1000x600_", name); // tên block không dấu
             Assert.NotEqual(name, FurnitureModelRules.BlockName(File, b, 1000, 600));
             Assert.True(FurnitureAdoption.IsFromFile(name, File));
             Assert.True(FurnitureAdoption.IsFromFile("TPA_NTF_Sofa cũ", "Sofa cũ.dwg"));
             Assert.False(FurnitureAdoption.IsFromFile(name, "Phòng khách\\Sofa\\Sofa.dwg"));
-            Assert.Equal("Phòng khách_Sofa_Sofa góc.dwg", FurnitureAdoption.FromBlock(name, null, 1000, 600)!.Key);
+            Assert.Equal("Phong khach_Sofa_Sofa goc.dwg", FurnitureAdoption.FromBlock(name, null, 1000, 600)!.Key);
         }
 
         [Fact]

@@ -421,6 +421,11 @@ namespace TPArch.Cad.AutoCAD
         /// <summary>Thêm thư mục vào Tùy chọn › Files › Support File Search Path (COM AcadPreferences, gọi qua phản chiếu — không cần thư viện COM).</summary>
         private static void EnsureSupportPath(string folder)
         {
+            if (TPArch.Core.Persistence.TpaFolder.IsDevHome)
+            {
+                return; // AutoCAD thử: không ghi hồ sơ AutoCAD thật
+            }
+
             object? preferences = null;
             object? files = null;
             try

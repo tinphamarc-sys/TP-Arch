@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- Block của mẫu đồ bạn lấy từ bản vẽ có tên không dấu, đối tác mở bằng AutoCAD thường không bị lỗi chữ.
 - **Lấy mẫu đồ từ bản vẽ**: đang Đặt đồ bấm **S** (hoặc icon ống hút) → bấm một block / kéo khung 1–3 hình → thành món trong thư viện, đủ mặt bằng · đứng · bên, có ngay trên con trỏ. Chọn **Giãn** (đổi cỡ hình theo) hoặc **Cố định**.
 - Thư viện đồ: kéo ô để xếp lại, đổi chủ đề, cho hiện thêm ở phòng khác; lỡ tay thì bấm **Hoàn tác** ở đáy bảng. Ô của file .dwg / block hiện hình thật.
 - Bấm **ô vuông giữa món đồ** đang chọn để dời: tự hít mép tường, thẳng hàng món khác, số đo chạy theo. Shift đi thẳng, Ctrl không hút, R xoay, F lật.
