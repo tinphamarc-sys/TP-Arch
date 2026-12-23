@@ -2,7 +2,11 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (23/12, lượt 2 — PR #154): ĐẶT CỬA TỰ DO — PHẦN 3 ĐÃ CODE, ĐỦ 3 PHẦN** (cùng nhánh). Người dùng: "tiếp". Chỗ trống → cửa đứng riêng theo con trỏ (jig `StandingThickness`, phím R
+**Mới nhất (23/12, lượt 3 — nhánh `claude/dat-do-noi-that`, nền PR #154): KẾ HOẠCH ĐẶT ĐỒ NỘI THẤT TỰ DO, 3 MẶT — spec + demo, CHƯA code.** Người dùng: "lên kế hoach nâng cấp nút đặt đồ nội thất
+toàn diện, tự do, tham khảo nút cửa". 6 câu đã chốt trong `docs/specs/interior/furniture-free-place.md`; 4 phần. Việc tiếp: người dùng xem demo → "code" → phần 1. Chưa mở PR (chờ PR #154 gộp trước,
+nhánh này chứa cả commit của nó).
+
+**(23/12, lượt 2 — PR #154): ĐẶT CỬA TỰ DO — PHẦN 3 ĐÃ CODE, ĐỦ 3 PHẦN** (cùng nhánh). Người dùng: "tiếp". Chỗ trống → cửa đứng riêng theo con trỏ (jig `StandingThickness`, phím R
 `ToolActions.Rotate`, W hai điểm), đặt = `FreeDoor` + `RawDoorMark` rỗng; tường tool vẽ / sửa đi qua hoặc MOVE / COPY cửa lên tường → `AttachStandingDoors` (gọi trong `AutoJoin` + `RunSync`; Core
 `StandingDoors.Attach`, giữ mã ô cửa / bản lề / phía mở). Bỏ câu chặn "chưa có tường". Test 2822, build 2021 + 2025. CHƯA thử AutoCAD: F 2040–2070. Việc tiếp: chờ người dùng thử cả 3 phần rồi sửa theo ảnh.
 

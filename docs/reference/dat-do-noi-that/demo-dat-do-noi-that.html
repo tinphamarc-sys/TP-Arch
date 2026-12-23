@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Demo: Đặt đồ nội thất tự do, 3 mặt</title>
+<style>
+  :root { --fg:var(--foreground,#1d1f23); --mut:var(--muted-foreground,#666c74); --bd:var(--border,#cfd3d8); --cd:var(--card,#f4f5f6); --sec:var(--secondary,#e7e9ec); --hot:#F2603D; --r:var(--radius,8px); }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--fg); font:13px/1.5 var(--font-sans,"Segoe UI",system-ui,sans-serif); }
+  .top { display:grid; grid-template-columns:minmax(0,1fr) 236px; gap:10px; align-items:start; }
+  .elev { display:grid; grid-template-columns:4.9fr 3.7fr; gap:10px; margin-top:10px; }
+  canvas.dwg { display:block; width:100%; background:#000; border-radius:6px; cursor:crosshair; touch-action:none; }
+  .stage { position:relative; }
+  .dimbox { position:absolute; display:none; width:62px; height:24px; transform:translate(-50%,-50%); background:#fff; color:#111; border:2px solid var(--hot); border-radius:3px; font:12px var(--font-mono,Consolas,monospace); text-align:center; }
+  .cmd { margin-top:6px; background:var(--cd); border-radius:6px; padding:6px 9px; font-size:12px; min-height:32px; }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--hot); outline-offset:1px; }
+  .kw { background:var(--sec); border:0; border-radius:4px; padding:1px 6px; margin-left:3px; }
+  .kw b { color:var(--hot); }
+  .qp { background:var(--cd); border-radius:var(--r); padding:12px; }
+  .hd { display:flex; align-items:baseline; gap:7px; }
+  .hd b { color:var(--hot); font-size:15px; } .hd span { font-weight:600; } .hd button { margin-left:auto; background:none; border:0; color:var(--mut); padding:0 4px; }
+  .lab { color:var(--mut); font-size:12px; margin:9px 0 4px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; } .grid5 { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+  .tile { background:none; border:0; padding:0; font-size:11px; color:var(--mut); }
+  .tile canvas { display:block; width:100%; background:#101113; border-radius:5px; box-shadow:0 0 0 1px var(--bd); }
+  .tile.on { color:var(--fg); font-weight:600; } .tile.on canvas { box-shadow:0 0 0 2px var(--hot); }
+  .nums { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+  .nums label { font-size:11px; color:var(--mut); } .nums input { width:100%; background:var(--sec); border:1px solid var(--bd); color:var(--fg); border-radius:4px; padding:3px 2px; text-align:center; font:12px var(--font-mono,Consolas,monospace); }
+  .seg { display:flex; background:var(--sec); border-radius:6px; padding:2px; margin-top:9px; } .seg button { flex:1; background:none; border:0; border-radius:4px; padding:3px 0; } .seg button.on { background:var(--hot); color:#fff; }
+  .cap { color:var(--mut); font-size:12px; margin-top:3px; }
+  .try { margin:12px 0 0; padding-left:20px; } .try li { margin:3px 0; } .k { background:var(--sec); border-radius:3px; padding:0 5px; font:11px var(--font-mono,Consolas,monospace); }
+  @media (max-width:600px) { .top, .elev { grid-template-columns:minmax(0,1fr); } }
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <div class="stage"><canvas class="dwg" id="plan"></canvas><input class="dimbox" id="dim" inputmode="numeric" aria-label="Số trên dim tạm"></div>
+    <div class="cmd" id="cmd"></div>
+  </div>
+  <div class="qp" id="qp"></div>
+</div>
+<div class="elev">
+  <div><canvas class="dwg" id="evA"></canvas><div class="cap">Mặt đứng A: nhìn từ giữa phòng lên tường trên</div></div>
+  <div><canvas class="dwg" id="evB"></canvas><div class="cap">Mặt đứng B: nhìn từ giữa phòng sang tường phải</div></div>
+</div>
+<ol class="try">
+  <li>Rê giường dọc tường: đồ tự quay lưng vào tường, hút <b>góc</b>, <b>giữa tường</b>, <b>sát đồ bên cạnh</b>. Bấm để đặt, hai mặt đứng tự hiện đồ.</li>
+  <li>Bấm <span class="k">1</span>…<span class="k">5</span> đổi món. Rê ra giữa phòng, <span class="k">R</span> xoay 90°. <span class="k">F</span> quay ngược.</li>
+  <li><span class="k">Tab</span>: gõ khoảng trái, rộng, khoảng phải. Enter ở ô khoảng là đặt luôn.</li>
+  <li>Đặt sofa giữa phòng, quay các hướng: mặt đứng tự đổi giữa mặt trước, mặt bên và khung sau lưng.</li>
+  <li><span class="k">Esc</span>, bấm một món đã đặt, đổi số Rộng: <b>Đồng bộ</b> thì mọi món cùng mã đổi, <b>Riêng</b> thì chỉ món đó.</li>
+  <li>Bấm ô <b>Mặt đứng</b> hoặc <b>Mặt bên</b> trên bảng, rồi rê vào hai hình dưới: đặt thẳng hình lên mặt đứng.</li>
+</ol>
+<script>
+(() => {
+  const W = 4800, D = 3600, H = 2700, T = 200;
+  const TYPES = [
+    { code:'G1', name:'Giường đôi', w:1600, d:2000, h:1100, e:0 },
+    { code:'TA1', name:'Tủ áo', w:1800, d:600, h:2400, e:0 },
+    { code:'SF1', name:'Sofa 3 chỗ', w:2100, d:900, h:850, e:0 },
+    { code:'TV1', name:'Kệ TV', w:1800, d:400, h:450, e:0 },
+    { code:'TB1', name:'Tủ bếp trên', w:1800, d:350, h:700, e:1500 },
+  ];
+  const FIRST = TYPES.map(t => ({ ...t }));
+  const FACES = [['plan', 'Mặt bằng'], ['front', 'Mặt đứng'], ['side', 'Mặt bên']];
+  const st = { type:0, face:'plan', rot:0, flip:false, placing:true, items:[], loose:[], cur:null, ev:null, sel:null, dimAt:-1, own:null, msg:'' };
+  const seed = () => { st.items = [{ t:3, x:2400, y:0, a:0, own:null }, { t:1, x:W, y:900, a:Math.PI / 2, own:null }]; st.loose = []; st.sel = null; st.own = null; TYPES.forEach((t, i) => Object.assign(t, FIRST[i])); };
+  seed();
+  const size = it => it.own || TYPES[it.t];
+  const now = () => st.own || TYPES[st.type];
+
+  // ---------- hình 3 mặt (toạ độ cục bộ, mm) ----------
+  function shape(t, face, s) {
+    const h = s.w / 2, L = [], R = (a, b, c, d) => L.push([[a, b], [c, b], [c, d], [a, d], [a, b]]), l = (...p) => L.push(p), d = s.d, z = s.h;
+    if (face === 'plan') {
+      R(-h, 0, h, d);
+      if (t === 0) { R(-h, 0, h, 80); const p = (s.w - 250) / 2; R(-h + 75, 130, -h + 75 + p, 530); R(h - 75 - p, 130, h - 75, 530); l([-h, 750], [h, 750]); l([h - 450, 750], [h, 1200]); }
+      if (t === 1) { l([-h, d / 2], [h, d / 2]); l([-h, d - 40], [h, d - 40]); }
+      if (t === 2) { l([-h + 200, d], [-h + 200, 220], [h - 200, 220], [h - 200, d]); const q = (s.w - 400) / 3; l([-h + 200 + q, 220], [-h + 200 + q, d]); l([h - 200 - q, 220], [h - 200 - q, d]); }
+      if (t === 3) { R(-550, 120, 550, 180); }
+      if (t === 4) { l([-h, 0], [h, d]); l([h, 0], [-h, d]); }
+    } else if (face === 'front') {
+      if (t === 0) { R(-h, 0, h, z); R(-h, 150, h, 550); const p = (s.w - 250) / 2; R(-h + 75, 550, -h + 75 + p, 760); R(h - 75 - p, 550, h - 75, 760); }
+      if (t === 1) { R(-h, 0, h, z); l([-h, 80], [h, 80]); const n = Math.max(2, Math.round(s.w / 600)); for (let i = 1; i < n; i++) l([-h + i * s.w / n, 80], [-h + i * s.w / n, z]); for (let i = 0; i < n; i++) { const x = -h + (i + (i % 2 ? .12 : .88)) * s.w / n; l([x, 1000], [x, 1250]); } }
+      if (t === 2) { R(-h, 80, -h + 200, 600); R(h - 200, 80, h, 600); R(-h + 200, 80, h - 200, 420); R(-h + 200, 420, h - 200, z); const q = (s.w - 400) / 3; l([-h + 200 + q, 250], [-h + 200 + q, z]); l([h - 200 - q, 250], [h - 200 - q, z]); }
+      if (t === 3) { R(-h, 80, h, z); l([-h / 3, 80], [-h / 3, z]); l([h / 3, 80], [h / 3, z]); }
+      if (t === 4) { R(-h, 0, h, z); const n = Math.max(2, Math.round(s.w / 450)); for (let i = 1; i < n; i++) l([-h + i * s.w / n, 0], [-h + i * s.w / n, z]); }
+    } else if (face === 'side') { // x: 0 = lưng, d = mặt trước
+      if (t === 0) { R(0, 0, 80, z); R(80, 150, d, 550); R(130, 550, 530, 700); }
+      if (t === 1) { R(0, 0, d, z); l([d - 40, 80], [d - 40, z]); l([0, 80], [d, 80]); }
+      if (t === 2) { l([0, 80], [0, z], [180, z], [240, 600], [d, 600], [d, 80], [0, 80]); l([240, 600], [240, 80]); }
+      if (t === 3) { R(0, 80, d, z); l([d - 25, 80], [d - 25, z]); }
+      if (t === 4) { R(0, 0, d, z); l([d - 25, 0], [d - 25, z]); }
+    } else R(-h, 0, h, z); // sau lưng: khung bao
+    return L;
+  }
+  // ---------- khung vẽ ----------
+  const cv = (id, w, h) => { const c = document.getElementById(id); c.width = w * 2; c.height = h * 2; const g = c.getContext('2d'); g.scale(2, 2); return { c, g, w, h }; };
+  const P = cv('plan', 466, 384), A = cv('evA', 372, 236), B = cv('evB', 281, 236), K = 0.08, KE = 0.072;
+  const px = (x, y) => [41 + x * K, 336 - y * K];
+  const inv = (e, S) => { const r = S.c.getBoundingClientRect(); return [(e.clientX - r.left) * S.w / r.width, (e.clientY - r.top) * S.h / r.height]; };
+  const pathOn = (g, pts, color, wd, dash) => { g.strokeStyle = color; g.lineWidth = wd || 1; g.setLineDash(dash || []); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.setLineDash([]); };
+  const loc = (it, x, y) => { const c = Math.cos(it.a), s = Math.sin(it.a); return [it.x + x * c - y * s, it.y + x * s + y * c]; };
+  const foot = it => { const s = size(it), h = s.w / 2; return [[-h, 0], [h, 0], [h, s.d], [-h, s.d]].map(p => loc(it, ...p)); };
+  const box = it => { const f = foot(it), xs = f.map(p => p[0]), ys = f.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  const WALLS = [ // mặt hoàn thiện: gốc, hướng dọc, góc đồ khi lưng áp tường
+    { o:[0, 0], u:[1, 0], len:W, a:0 }, { o:[W, 0], u:[0, 1], len:D, a:Math.PI / 2 }, { o:[W, D], u:[-1, 0], len:W, a:Math.PI }, { o:[0, D], u:[0, -1], len:D, a:-Math.PI / 2 } ];
+  const n = w => [-w.u[1], w.u[0]];
+
+  function solve(p) {
+    const s = now(); let best = null;
+    WALLS.forEach(w => { const r = [p[0] - w.o[0], p[1] - w.o[1]], v = r[0] * n(w)[0] + r[1] * n(w)[1], u = r[0] * w.u[0] + r[1] * w.u[1]; if (v < Math.max(600, s.d) && (!best || v < best.v)) best = { w, u, v }; });
+    const mk = (x, y, a, extra) => { const it = { t:st.type, x, y, a, own:st.own, ...extra }; if (st.flip) { const q = loc(it, 0, s.d); it.x = q[0]; it.y = q[1]; it.a += Math.PI; } return it; };
+    if (!best) return mk(Math.round(p[0] / 10) * 10, Math.round(p[1] / 10) * 10, st.rot * Math.PI / 2, { free:true });
+    const w = best.w; let lo = 0, hi = w.len;
+    st.items.forEach(it => { // đồ đang nằm sát cùng tường
+      const c = foot(it).map(q => [(q[0] - w.o[0]) * w.u[0] + (q[1] - w.o[1]) * w.u[1], (q[0] - w.o[0]) * n(w)[0] + (q[1] - w.o[1]) * n(w)[1]]);
+      if (Math.min(...c.map(q => q[1])) > s.d) return; const z = size(it); if (z.e >= s.e + s.h || s.e >= z.e + z.h) return;
+      const a = Math.min(...c.map(q => q[0])), b = Math.max(...c.map(q => q[0])), m = (a + b) / 2; if (m <= best.u) lo = Math.max(lo, b); else hi = Math.min(hi, a);
+    });
+    let u = Math.round(best.u / 10) * 10, snap = ''; const h = s.w / 2;
+    if (Math.abs(best.u - h - lo) < 160) { u = lo + h; snap = lo ? 'sát đồ bên cạnh' : 'sát góc'; }
+    else if (Math.abs(hi - best.u - h) < 160) { u = hi - h; snap = hi < w.len ? 'sát đồ bên cạnh' : 'sát góc'; }
+    else if (Math.abs(best.u - (lo + hi) / 2) < 140) { u = (lo + hi) / 2; snap = 'giữa (EQ)'; }
+    else for (const it of st.items) { const q = loc(it, 0, 0), c = (q[0] - w.o[0]) * w.u[0] + (q[1] - w.o[1]) * w.u[1]; if (Math.abs(Math.cos(it.a - w.a) + 1) < .01 && Math.abs(c - best.u) < 90) { u = c; snap = 'thẳng tâm đồ đối diện'; } }
+    return mk(w.o[0] + w.u[0] * u, w.o[1] + w.u[1] * u, w.a, { w, u, lo, hi, snap });
+  }
+  function drawPlanItem(it, color, dash) {
+    const s = size(it), g = P.g;
+    shape(it.t, 'plan', s).forEach(l => pathOn(g, l.map(q => px(...loc(it, ...q))), color, dash ? 1.3 : 1, it.t === 4 && !dash ? [4, 3] : dash));
+    const c = px(...loc(it, 0, s.d / 2)); g.fillStyle = dash ? color : '#dcdcdc'; g.font = '10px Consolas'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const t = TYPES[it.t].code + (it.own ? '*' : ''), w = g.measureText(t).width + 6; const f = g.fillStyle; g.fillStyle = '#000'; g.fillRect(c[0] - w / 2, c[1] - 6, w, 12); g.fillStyle = f; g.fillText(t, ...c);
+  }
+  let dims = [];
+  function plan() {
+    const g = P.g; g.fillStyle = '#000'; g.fillRect(0, 0, P.w, P.h); dims = [];
+    const rect = (a, b, c, d) => [px(a, b), px(c, b), px(c, d), px(a, d), px(a, b)];
+    g.save(); g.beginPath(); rect(-T, -T, W + T, D + T).forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); rect(0, 0, W, D).forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.clip('evenodd');
+    for (let i = -400; i < 900; i += 6) pathOn(g, [[i, 400], [i + 400, 0]], '#4a4a4a', .7); g.restore();
+    pathOn(g, rect(-T, -T, W + T, D + T), '#e2e2e2', 1.6); pathOn(g, rect(0, 0, W, D), '#e2e2e2', 1.6);
+    st.items.forEach(it => drawPlanItem(it, it === st.sel ? '#39c5ff' : '#a9a9a9'));
+    const it = st.cur; if (!it || !st.placing || st.face !== 'plan') { place(); return; }
+    drawPlanItem(it, '#F2603D', [5, 3]);
+    if (it.w) {
+      const w = it.w, s = now(), off = s.d + 260, at = u => px(w.o[0] + w.u[0] * u + n(w)[0] * off, w.o[1] + w.u[1] * u + n(w)[1] * off), h = s.w / 2;
+      [[it.lo, it.u - h], [it.u - h, it.u + h], [it.u + h, it.hi]].forEach(([a, b], i) => {
+        const p = at(a), q = at(b), m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], v = Math.round(b - a); dims.push({ m, v, i }); if (v < 1) return;
+        pathOn(g, [p, q], '#F2603D', .8); [p, q].forEach(z => pathOn(g, [[z[0] - 3, z[1] + 3], [z[0] + 3, z[1] - 3]], '#F2603D', 1.2));
+        g.fillStyle = '#000'; g.fillRect(m[0] - 15, m[1] - 6, 30, 12); g.fillStyle = '#ffb39f'; g.font = '11px Consolas'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(v, ...m);
+      });
+    }
+    if (it.snap) { g.fillStyle = '#4CC38A'; g.font = '11px "Segoe UI",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('Hút: ' + it.snap, 8, 374); }
+    place();
+  }
+  // ---------- mặt đứng: tự chọn mặt theo hướng nhìn ----------
+  const VIEWS = { A:{ S:A, v:[0, 1], r:[1, 0], len:W, off:0 }, B:{ S:B, v:[1, 0], r:[0, -1], len:D, off:D } };
+  function drawFace(V, face, t, s, c, dir, color, dash) {
+    const g = V.S.g, f = (x, z) => [13 + (c + x * dir) * KE, 212 - (s.e + z) * KE], L = shape(t, face, s);
+    if (!dash) { g.fillStyle = "#000"; L.filter(l => l.length > 3 && l[0][0] === l[l.length - 1][0] && l[0][1] === l[l.length - 1][1]).forEach(l => { g.beginPath(); l.forEach((q, i) => i ? g.lineTo(...f(...q)) : g.moveTo(...f(...q))); g.fill(); }); }
+    L.forEach(l => pathOn(g, l.map(q => f(...q)), color, 1.1, dash));
+  }
+  function elev(key) {
+    const V = VIEWS[key], S = V.S, g = S.g; g.fillStyle = '#000'; g.fillRect(0, 0, S.w, S.h);
+    const L = 13, R = 13 + V.len * KE, y = 212, top = y - H * KE; g.fillStyle = '#2a2a2a'; g.fillRect(0, y, S.w, 9); g.fillRect(0, top - 9, S.w, 9); g.fillRect(0, top, L - 2, y - top); g.fillRect(R + 2, top, S.w, y - top);
+    pathOn(g, [[L, y], [R, y], [R, top], [L, top], [L, y]], '#e2e2e2', 1.6);
+    const list = st.items.concat(st.cur && st.placing && st.face === 'plan' ? [{ ...st.cur, ghost:true }] : []);
+    list.filter(it => Math.max(...foot(it).map(p => p[0] * V.v[0] + p[1] * V.v[1])) > (key === "A" ? D : W) / 2 + 1).map(it => { const s = size(it), m = loc(it, 0, s.d / 2); return { it, s, z:m[0] * V.v[0] + m[1] * V.v[1], c:m[0] * V.r[0] + m[1] * V.r[1] + V.off }; }).sort((a, b) => b.z - a.z).forEach(o => {
+      const f = [-Math.sin(o.it.a), Math.cos(o.it.a)], q = f[0] * V.v[0] + f[1] * V.v[1], r = f[0] * V.r[0] + f[1] * V.r[1];
+      const face = q < -.7 ? 'front' : q > .7 ? 'back' : 'side', dir = face === 'side' ? Math.sign(r) : 1, c = face === 'side' ? o.c - dir * o.s.d / 2 : o.c;
+      drawFace(V, face, o.it.t, o.s, c, dir, o.it.ghost ? '#F2603D' : o.it === st.sel ? '#39c5ff' : '#c4c4c4', o.it.ghost ? [5, 3] : null);
+    });
+    st.loose.filter(o => o.key === key).forEach(o => drawFace(V, o.face, o.t, size(o), o.c, 1, '#c4c4c4'));
+    if (st.placing && st.face !== 'plan' && st.ev && st.ev.key === key) drawFace(V, st.face, st.type, now(), st.ev.c, 1, '#F2603D', [5, 3]);
+  }
+  const elevAt = (key, p) => { const V = VIEWS[key], s = now(), a = st.face === 'side' ? 0 : s.w / 2, b = st.face === 'side' ? s.d : s.w / 2; let c = Math.round((p[0] - 13) / KE / 10) * 10; if (Math.abs(c - a) < 160) c = a; if (Math.abs(V.len - c - b) < 160) c = V.len - b; return { key, c }; };
+  // ---------- bảng nhỏ + dòng lệnh ----------
+  function thumb(c, t, face) {
+    c.width = c.height = 96; const g = c.getContext('2d'), s = TYPES[t], L = shape(t, face, s), a = L.flat(), xs = a.map(p => p[0]), ys = a.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, k = 78 / Math.max(w, h);
+    L.forEach(l => pathOn(g, l.map(p => [48 + (p[0] - x0 - w / 2) * k, 48 - (p[1] - y0 - h / 2) * k]), '#d0d0d0', 2));
+  }
+  const qp = document.getElementById('qp'), cmd = document.getElementById('cmd'), dim = document.getElementById('dim');
+  function panel() {
+    const it = st.sel, t = it ? it.t : st.type, s = it ? size(it) : now(), own = it ? !!it.own : !!st.own;
+    qp.innerHTML = `<div class="hd"><b>${TYPES[t].code}</b><span>${TYPES[t].name}</span>${it ? '<button data-act="del">Xóa</button>' : ''}</div>
+      <div class="lab">${it ? 'Hình 3 mặt' : 'Đang đặt mặt'}</div><div class="grid3">${FACES.map(([f, l]) => `<button class="tile ${!it && f === st.face ? 'on' : ''}" data-face="${f}"><canvas data-t="${t}" data-f="${f}"></canvas>${l}</button>`).join('')}</div>
+      <div class="lab">Gần đây</div><div class="grid5">${TYPES.map((x, i) => `<button class="tile ${i === t ? 'on' : ''}" data-type="${i}" title="${x.name}"><canvas data-t="${i}" data-f="plan"></canvas>${i + 1}</button>`).join('')}</div>
+      <div class="lab">Kích thước (mm)</div><div class="nums">${[['w', 'Rộng'], ['d', 'Sâu'], ['h', 'Cao'], ['e', 'Cách sàn']].map(([k, l]) => `<label>${l}<input data-k="${k}" value="${s[k]}" inputmode="numeric"></label>`).join('')}</div>
+      <div class="seg"><button data-own="0" class="${own ? '' : 'on'}">Đồng bộ</button><button data-own="1" class="${own ? 'on' : ''}">Riêng</button></div>
+      <div class="cap">Mã ${TYPES[t].code}: ${st.items.filter(i => i.t === t).length} món trên mặt bằng</div>`;
+    qp.querySelectorAll('canvas').forEach(c => thumb(c, +c.dataset.t, c.dataset.f));
+  }
+  function line() {
+    const k = (a, b, l) => `<button class="kw" data-key="${a}"><b>${b}</b> ${l}</button>`;
+    cmd.innerHTML = st.msg ? st.msg : st.placing ? (st.face === 'plan' ? 'Bấm chỗ đặt đồ' : 'Bấm chỗ đặt trên một trong hai mặt đứng') + k('r', 'R', 'Xoay') + k('f', 'F', 'Lật') + k('Tab', 'Tab', 'Gõ số') + k('Escape', 'Esc', 'Xong') : 'Bấm một món để sửa' + k('p', 'P', 'Đặt đồ tiếp') + k('0', '0', 'Làm lại');
+  }
+  const draw = () => { plan(); elev('A'); elev('B'); }, all = () => { panel(); line(); draw(); };
+  function place() {
+    if (st.dimAt < 0 || !dims.length) { dim.style.display = 'none'; return; }
+    const o = dims[st.dimAt]; dim.style.display = 'block'; dim.style.left = o.m[0] / P.w * 100 + '%'; dim.style.top = o.m[1] / P.h * 100 + '%';
+  }
+  const openDim = i => { if (!st.cur || !st.cur.w || !st.placing || st.face !== 'plan') return; st.dimAt = i; place(); dim.value = dims[i].v; dim.focus({ preventScroll:true }); dim.select(); };
+  const closeDim = () => { st.dimAt = -1; dim.style.display = 'none'; dim.blur(); };
+  function put() { const c = st.cur; if (!c) return; st.items.push({ t:c.t, x:c.x, y:c.y, a:c.a, own:st.own ? { ...st.own } : null }); panel(); draw(); }
+  dim.addEventListener('keydown', e => {
+    e.stopPropagation(); if (e.key === 'Tab') { e.preventDefault(); openDim((st.dimAt + 1) % 3); return; } if (e.key === 'Escape') { closeDim(); return; } if (e.key !== 'Enter') return;
+    const v = parseFloat(dim.value), i = st.dimAt, c = st.cur; closeDim(); if (!(v >= 0) || !c) return;
+    if (i === 1) { if (v >= 100) { st.own = { ...now(), w:v }; st.cur = solve(st.last); panel(); draw(); } return; }
+    const h = now().w / 2, u = i === 0 ? c.lo + v + h : c.hi - v - h, w = c.w; st.cur = { ...c, x:c.x + w.u[0] * (u - c.u), y:c.y + w.u[1] * (u - c.u), u }; put();
+  });
+  function key(k) {
+    if (k === 'Tab') return openDim(0);
+    if (k === 'Escape') { st.placing = false; st.cur = null; st.ev = null; closeDim(); return all(); }
+    k = k.toLowerCase();
+    if (k === 'p') { st.placing = true; st.sel = null; return all(); }
+    if (k === '0') { seed(); return all(); }
+    if (k === 'delete' && st.sel) { st.items = st.items.filter(i => i !== st.sel); st.sel = null; return all(); }
+    if (!st.placing) return;
+    if (k === 'r') st.rot = (st.rot + 1) % 4; else if (k === 'f') st.flip = !st.flip; else if (k >= '1' && k <= '5') { st.type = k - 1; st.own = null; panel(); } else return;
+    if (st.last && st.cur) st.cur = solve(st.last); draw();
+  }
+  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'Tab' && !(st.cur && st.placing)) return; if (e.key === 'Tab') e.preventDefault(); key(e.key); });
+  cmd.addEventListener('click', e => { const b = e.target.closest('[data-key]'); if (b) key(b.dataset.key); });
+  const toWorld = q => [(q[0] - 41) / K, (336 - q[1]) / K];
+  P.c.addEventListener('pointermove', e => { if (st.dimAt >= 0) return; const p = toWorld(inv(e, P)); if (st.placing && st.face === 'plan') { st.last = [Math.max(0, Math.min(W, p[0])), Math.max(0, Math.min(D, p[1]))]; st.cur = solve(st.last); draw(); } });
+  P.c.addEventListener('pointerdown', e => {
+    const p = toWorld(inv(e, P)); if (st.placing) { if (st.face === 'plan') { st.last = [Math.max(0, Math.min(W, p[0])), Math.max(0, Math.min(D, p[1]))]; if (st.dimAt < 0) st.cur = solve(st.last); closeDim(); put(); } return; }
+    st.sel = [...st.items].reverse().find(it => { const b = box(it); return p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]; }) || null; all();
+  });
+  P.c.addEventListener('pointerleave', () => { if (st.dimAt < 0) { st.cur = null; draw(); } });
+  for (const key of ['A', 'B']) {
+    const S = VIEWS[key].S;
+    S.c.addEventListener('pointermove', e => { if (st.placing && st.face !== 'plan') { st.ev = elevAt(key, inv(e, S)); draw(); } });
+    S.c.addEventListener('pointerdown', e => { if (st.placing && st.face !== 'plan') { const o = elevAt(key, inv(e, S)); st.loose.push({ key, face:st.face, t:st.type, c:o.c, own:st.own ? { ...st.own } : null }); draw(); } });
+    S.c.addEventListener('pointerleave', () => { st.ev = null; draw(); });
+  }
+  qp.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset, it = st.sel;
+    if (d.act === 'del') return key('Delete');
+    if (d.face) { st.face = d.face; st.placing = true; st.sel = null; st.cur = null; }
+    if (d.type) { if (it) { it.t = +d.type; it.own = null; } else { st.type = +d.type; st.own = null; } }
+    if (d.own) { const v = d.own === '1'; if (it) it.own = v ? { ...size(it) } : null; else st.own = v ? { ...now() } : null; }
+    all();
+  });
+  qp.addEventListener('change', e => { const k = e.target.dataset.k, v = parseFloat(e.target.value), it = st.sel; if (!k) return; if (v >= (k === 'e' ? 0 : 100)) { const target = it ? size(it) : now(); target[k] = v; } all(); });
+  all();
+  window.demo = { st, solve, put, all, draw, key };
+})();
+</script>
+</body>
+</html>

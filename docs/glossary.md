@@ -122,7 +122,8 @@
 | Dầm, kiểu dầm | `Beam`, `BeamType` | spec `components/beams.md` |
 | Sàn, kiểu sàn | `Slab`, `SlabType` | spec `components/slabs.md` |
 | Phòng | `Room` | Core `Interior/`, spec `interior/rooms.md` |
-| Đồ nội thất | `Furniture` | spec `interior/furniture.md` |
+| Đồ nội thất | `Furniture` | spec `interior/furniture.md`; nâng cấp (chưa code) `interior/furniture-free-place.md` |
+| Bộ đồ (một món đủ mặt bằng, mặt đứng, mặt bên) — khác Cụm đồ (nhiều món lưu chung, đặt xong là rời) | chưa code | spec `interior/furniture-free-place.md` |
 
 ## Bản vẽ, chú thích
 
