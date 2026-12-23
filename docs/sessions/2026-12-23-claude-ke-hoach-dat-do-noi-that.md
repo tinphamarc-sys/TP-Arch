@@ -16,3 +16,9 @@ Nhánh `claude/dat-do-noi-that` (nền `claude/dat-cua-tu-do`, PR #154). Chỉ t
 
 - Mã đồ nằm ở phần 2 (mẫu 3 mặt lưu theo mã). Trước phần 2 phải chuyển phần chung của thư viện cửa ra khỏi module Tường.
 - PR của nhánh này mở sau khi PR #154 gộp vào main.
+
+## Lượt 2 — thư viện theo phòng, thiết bị vệ sinh
+
+- Người dùng: "bổ sung thêm thư viện nhà vệ sinh, phần thư viện nên thiết kế khoa học dễ dàng chọn và xếp nôi thất cho các phòng". Hỏi thêm 3 câu (7–9), sửa spec, thêm
+  demo `demo-thu-vien-phong.html` (thử bằng sự kiện giả lập: đặt lần lượt 4 món WC, hút tim 400, gương thẳng tim lavabo, vùng trống, tìm không dấu).
+- Thư viện nội thất KHÁC thư viện cửa: chia theo phòng → loại, một file đủ 3 mặt.

@@ -121,8 +121,8 @@
       const a = Math.min(...c.map(q => q[0])), b = Math.max(...c.map(q => q[0])), m = (a + b) / 2; if (m <= best.u) lo = Math.max(lo, b); else hi = Math.min(hi, a);
     });
     let u = Math.round(best.u / 10) * 10, snap = ''; const h = s.w / 2;
-    if (Math.abs(best.u - h - lo) < 160) { u = lo + h; snap = lo ? 'sát đồ bên cạnh' : 'sát góc'; }
-    else if (Math.abs(hi - best.u - h) < 160) { u = hi - h; snap = hi < w.len ? 'sát đồ bên cạnh' : 'sát góc'; }
+    if (best.u - h - lo < 160) { u = lo + h; snap = lo ? 'sát đồ bên cạnh' : 'sát góc'; }
+    else if (hi - best.u - h < 160) { u = hi - h; snap = hi < w.len ? 'sát đồ bên cạnh' : 'sát góc'; }
     else if (Math.abs(best.u - (lo + hi) / 2) < 140) { u = (lo + hi) / 2; snap = 'giữa (EQ)'; }
     else for (const it of st.items) { const q = loc(it, 0, 0), c = (q[0] - w.o[0]) * w.u[0] + (q[1] - w.o[1]) * w.u[1]; if (Math.abs(Math.cos(it.a - w.a) + 1) < .01 && Math.abs(c - best.u) < 90) { u = c; snap = 'thẳng tâm đồ đối diện'; } }
     return mk(w.o[0] + w.u[0] * u, w.o[1] + w.u[1] * u, w.a, { w, u, lo, hi, snap });

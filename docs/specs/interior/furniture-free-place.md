@@ -1,11 +1,13 @@
-# Đặt đồ nội thất tự do, thư viện 3 mặt — spec (6 câu, người dùng chốt 23/12)
+# Đặt đồ nội thất tự do, thư viện 3 mặt theo phòng — spec (9 câu, người dùng chốt 23/12)
 
 Trạng thái: **spec + demo, CHƯA code** — chờ người dùng xem demo và bảo "code" · Lệnh: nâng cấp `TPA_FURNITURE_PLACE` (nút "Đặt đồ", tab Vẽ), không thêm nút · Demo:
-`docs/reference/dat-do-noi-that/demo-dat-do-noi-that.html` · Nền: `furniture.md` (R4b), mẫu theo cửa: `walls/door-free-place.md`, `door-folder-library.md`, `door-views.md`, `door-codes.md`.
+`docs/reference/dat-do-noi-that/demo-dat-do-noi-that.html` (đặt đồ) + `demo-thu-vien-phong.html` (thư viện, phòng vệ sinh) · Nền: `furniture.md` (R4b), mẫu theo cửa: `walls/door-free-place.md`, `door-folder-library.md`, `door-views.md`, `door-codes.md`.
 
 ## Lời người dùng (23/12)
 
 "Dựa vào việc nâng cấp các tool trước, hãy lên kế hoach nâng cấp nút đặt đồ nội thất toàn diện, tự do, tham khảo nút cửa, vì đồ nội thất cũng có 3 thư viện mặt bằng, mặt đứng, mặt bên"
+
+Lượt 2 (sau demo 1): "bổ sung thêm thư viện nhà vệ sinh, phần thư viện nên thiết kế khoa học dễ dàng chọn và xếp nôi thất cho các phòng"
 
 ## Chỗ gò bó tìm được (code hiện tại)
 
@@ -25,11 +27,39 @@ Trạng thái: **spec + demo, CHƯA code** — chờ người dùng xem demo và
 | 4 | Block đồ của đối tác | **Bấm một block là nhận cả loạt** cùng tên: gán mã + bộ đồ; hình mặt bằng đối tác giữ nguyên tới khi bấm Thay hình. Đồ trong xref: chỉ ghi thông tin ở file tổng |
 | 5 | Cụm đồ | **Lưu cụm, đặt một lần, đặt xong là rời** (mỗi món vẫn là đồ riêng) |
 | 6 | Đặt thẳng mặt đứng / mặt bên lên bản vẽ CAD | **Có, đổi mặt trong lệnh** (phím hoặc 3 ô hình); đứng trên nét sàn, hút mép tường; chỉ mặt bằng được đếm; nhớ mặt đang dùng |
+| 7 | Thư viện xếp theo gì | **Theo phòng**: Phòng → loại đồ → mẫu; mỗi món MỘT ô đủ 3 mặt; con trỏ trong phòng nào thì mở sẵn mục phòng đó; một món hiện được ở nhiều phòng |
+| 8 | Xếp cả một phòng | **Cả hai, làm cách 1 trước**: tích món → **Đặt lần lượt** (xong món này tự sang món kế, nhớ danh sách tích theo loại phòng). Tool gợi ý cách xếp = phần cuối, chỉ WC trước |
+| 9 | Vùng trống để sử dụng | **Hiện lúc đặt, không chặn**: vùng nét đứt trước thiết bị, đặt xong thì mất; thiếu chỗ → số màu vàng, vẫn đặt được; hút thêm tim bồn cầu cách tường 400; số sửa theo từng mẫu |
+
+## Thư viện theo phòng (câu 7, 8)
+
+- Phòng có sẵn: Khách · Ngủ · Bếp + ăn · Vệ sinh · Làm việc · Trang trí; thêm / đổi tên / xóa được, loại đồ trong phòng cũng vậy.
+- Trên đĩa: `Thư viện\Nội thất\<Phòng>\<Loại>\<Tên>.dwg` — MỘT file một món, chứa cả 3 mặt (khác thư viện cửa: cửa chia 4 thư mục theo mặt). Món thuộc nhiều phòng: file nằm ở phòng đầu,
+  danh sách phòng nằm trong dữ liệu của file.
+- Bảng thư viện: trái = phòng (số món), phải = ô 3 hình + mã + tên + rộng × sâu × cao, trên = ô Tìm (mã / tên / loại, gõ không dấu được, tìm trong mọi phòng), dưới = số món đã tích + một nút
+  chính **Đặt lần lượt**. Bấm ô = tích, số trên ô = thứ tự đặt.
+- Phòng đang đứng: đọc tag phòng (`Room.Name`) chứa con trỏ; không có tag → mục dùng lần trước.
+- Khi đặt lần lượt: dải tên món trên mini panel, bấm tên = nhảy tới món đó, **N** bỏ qua, Esc xong (món đã đặt giữ).
+- Bản vẽ trống / phòng chưa có tag vẫn dùng được hết (mục 34).
+
+## Thiết bị vệ sinh có sẵn (tool vẽ đủ 3 mặt, đổi được cỡ)
+
+| Loại | Món |
+| --- | --- |
+| Bồn cầu | Bồn cầu 1 khối · 2 khối · treo tường · xổm · bồn tiểu nam |
+| Lavabo | Lavabo treo · đặt bàn · tủ lavabo · tủ lavabo đôi |
+| Tắm | Cabin tắm kính vuông · chữ nhật · vách kính đơn · sen cây · bồn tắm nằm · bồn tắm góc |
+| Gương, phụ kiện | Gương · tủ gương · móc giấy · giá khăn · kệ · vòi xịt · phễu thu sàn · máy nước nóng |
+| Khác | Máy giặt · máy sấy (cũng hiện ở Bếp) · vách ngăn vệ sinh công cộng |
+
+- Cỡ mặc định, vùng trống trước (600), tim cách tường (400) là số AI đề xuất theo cỡ thông dụng, KHÔNG trích từ tiêu chuẩn; sửa được theo từng mẫu. Thiết bị hãng thật: quét mẫu của người dùng.
+- 4 món cũ (`toilet`, `basin`, `tub`, `shower`) giữ khóa cũ để đồ đã đặt không mất nguồn.
 
 ## Hệ quả (AI tự quyết — người dùng chưa phản đối)
 
 - Phím: **R** xoay 90° (chỗ trống), **F** lật 180° (giữ chỗ chiếm), **Tab** vòng 3 ô khoảng trái · rộng · khoảng phải, **1–5** món gần đây; giữ ô danh sách để chọn mọi món. X, L cũ bỏ.
-- Hút theo thứ tự: sát góc / sát đồ bên cạnh → giữa (EQ) → thẳng tâm đồ đối diện → bước kéo. Không chặn đồ chồng nhau, không chặn đồ che cửa (mục 29, 34).
+- Đồ rộng gần góc / gần đồ khác → tự dừng sát, không chui vào tường (muốn chồng thì tắt Áp tường). Đồ ở độ cao khác nhau hút thẳng tim nhau (gương trên lavabo).
+- Hút theo thứ tự: thẳng tim đồ khác độ cao → tim cách tường (bồn cầu) → sát góc / sát đồ bên cạnh → giữa (EQ) → thẳng tâm đồ đối diện → bước kéo. Không chặn đồ chồng nhau, không chặn đồ che cửa (mục 29, 34).
 - Áp MẶT HOÀN THIỆN của tường tool (mục 30); nét CAD / xref dùng lại cặp nét của Đặt cửa (`RawLines` / `RawWallIndex`), không cắt nét nào.
 - Đồ treo (cách sàn > 0) và đồ thấp ở cùng chỗ không coi là "bên cạnh nhau" (tủ bếp trên nằm trên tủ bếp dưới).
 - Mặt cắt đi qua đồ: vẽ NGUYÊN hình nhìn thấy, không cắt, không hatch. Đồ sau đường nhìn không hiện. Đồ gần che đồ xa và che nét tường phía sau (đi qua khối che đã có của `SectionCutter`).
@@ -42,15 +72,17 @@ Trạng thái: **spec + demo, CHƯA code** — chờ người dùng xem demo và
 | Phần | Nội dung | Kiểm |
 | --- | --- | --- |
 | 1 | Đặt tự do: hút, dim tạm + Tab, R / F / 1–5, mặt hoàn thiện, nét CAD / xref, ô hình gần đây, nhớ lựa chọn | xUnit + F |
-| 2 | Mã đồ + dữ liệu v2 (cao, cách sàn); mẫu 3 mặt; thư viện 4 phần chia nhóm + ô chọn nhanh; quét / bấm lấy mẫu; 17 món dựng sẵn thêm mặt đứng, mặt bên; đặt thẳng mặt đứng / mặt bên | xUnit + F |
+| 2a | Mã đồ + dữ liệu v2 (cao, cách sàn, vùng trống); thư viện theo phòng + ô Tìm; đồ dựng sẵn đủ 3 mặt gồm bộ thiết bị vệ sinh; tích → Đặt lần lượt; vùng trống khi rê | xUnit + F |
+| 2b | Quét / bấm lấy mẫu 3 mặt của người dùng, lưu vào thư viện; đặt thẳng mặt đứng / mặt bên | xUnit + F |
 | 3 | Đồ trên mặt đứng / mặt cắt của Triển khai phòng: chọn mặt, che khuất, bấm đồ → cùng mini panel | xUnit + F, đo thời gian vẽ lại |
 | 4 | Bảng Mã đồ, kéo từ ô mẫu, đọc lại BEDIT, nhận block đối tác cả loạt, cụm đồ, bảng thống kê theo mã có hình | xUnit + F |
+| 5 | Gợi ý 2–3 cách xếp cho phòng vệ sinh theo tường + cửa (hỏi thêm trước khi code) | xUnit + F |
 
 So với bản nháp gửi trong chat: mã đồ chuyển từ phần 4 lên phần 2, vì mẫu 3 mặt được lưu theo mã.
 
 ## Cách làm (dùng lại đường đã có)
 
-- Core dùng lại nguyên: `DoorSampleShape`, `DoorSamples` (chuẩn hóa, giãn nhiều lát, xoay / lật, khoét hatch), luật tên / nhóm / bộ nhớ đệm của `DoorFolderLibrary`, luật hút của
+- Core dùng lại nguyên: `DoorSampleShape`, `DoorSamples` (chuẩn hóa, giãn nhiều lát, xoay / lật, khoét hatch), luật tên file / bộ nhớ đệm của `DoorFolderLibrary` (cây thư mục riêng theo phòng), luật hút của
   `OpeningPlacementSolver` (tách phần chung, không chép).
 - Module Nội thất KHÔNG tham chiếu module Tường: phần thư viện cửa đang nằm trong module Tường (`DoorLibraryDwg`, `DoorLibraryStore`, cửa sổ Thư viện) và bộ đọc nét CAD (`RawLines`) phải
   chuyển phần dùng chung xuống `TPArch.Cad.AutoCAD` / `TPArch.UI` trước. Cửa chạy y như cũ (test cửa hiện có phải xanh).
