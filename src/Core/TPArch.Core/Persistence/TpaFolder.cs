@@ -16,8 +16,15 @@ namespace TPArch.Core.Persistence
         private static readonly object Gate = new object();
         private static readonly Dictionary<string, string> Resolved = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static string? _root;
-        private static string? _localOverride;
-        private static string? _documentsOverride;
+        private static string? _localOverride = DevHome("AppData");
+        private static string? _documentsOverride = DevHome("Documents");
+
+        /// <summary>AutoCAD do "người máy thử" mở (tools/robot, ADR-0034) đặt biến TPARCH_DEV_HOME: mọi thiết lập, thư viện nằm trong thư mục giả, không đụng dữ liệu thật. Bình thường không có biến → null.</summary>
+        private static string? DevHome(string part)
+        {
+            string? home = Environment.GetEnvironmentVariable("TPARCH_DEV_HOME");
+            return string.IsNullOrWhiteSpace(home) ? null : Path.Combine(home!, part);
+        }
 
         /// <summary>Thư mục TP Arch vừa đổi (người dùng chọn thư mục khác) — kho dữ liệu đọc lại, giao diện nạp lại.</summary>
         public static event Action? Changed;

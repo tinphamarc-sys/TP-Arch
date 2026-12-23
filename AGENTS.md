@@ -16,6 +16,9 @@ Các AI không đọc được cuộc trò chuyện của nhau — **repo là tr
    một lựa chọn thiết kế, kèm phương án đề xuất + lý do, tiếng Việt dễ hiểu (có thể kèm hình phác) — tới khi không còn điểm mơ hồ; ghi các lựa chọn vào spec rồi
    mới code. Sửa nhỏ / sửa lỗi theo ảnh thử thì không hỏi. Dùng từ trong `docs/glossary.md`; người dùng dùng từ mới → thêm vào đó.
 
+**Hai Claude cùng làm** (người dùng chốt 23/12): đọc thêm `docs/HAI-AI.md` — đề xuất → bên kia phản biện → code → soát chéo → gộp vào nhánh `thu-nghiem`. `main` và phát hành vẫn chỉ khi người dùng
+nói. AI chạy trên máy người dùng tự thử trong AutoCAD thật bằng `tools/robot/thu-that.ps1` (ADR-0034); chức năng mới viết kèm kịch bản thử.
+
 **Tận dụng cái đã làm trước khi làm mới** (người dùng chốt 28/11: "những gì đã làm trước đó phải tận dụng lại trước khi làm mới… các chức năng của tool phải tận dụng qua lại
 chức năng, tài nguyên, thư viện đã làm được từ trước"): chức năng mới / nhánh mới của chức năng cũ (vd. triển khai phòng trên nền đối tác) PHẢI đi qua đúng đường đã có
 (cùng bộ dựng hình Core, cùng quy chuẩn mục 29–32, cùng kiểu tường / vật liệu / layer theo bảng ⚙ Tiêu chuẩn, cùng mini panel) — chỉ thêm phần thật sự khác (vd. đọc nét

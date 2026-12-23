@@ -1,0 +1,57 @@
+# Đặt đồ nội thất: đặt, lấy mẫu, kéo xếp, hoàn tác, tay nắm giữa (F 2125–2143)
+
+## Chuẩn bị
+lenh _.ZOOM _W -1000,-1000 9000,5000
+xong
+lenh _.OSMODE 0
+lenh _.RECTANG 0,0 1600,600
+lenh _.RECTANG 0,2000 1600,4200
+lenh _.LINE 800,2000 800,4200 
+xong
+mong "vẽ được hai hình mẫu" so = 3
+anh chuan-bi
+
+## Đặt món dựng sẵn
+lenh TPA_FURNITURE_PLACE
+cho 1500
+mong "bảng nhỏ hiện" nut:#WidthBox >= 1
+re 5000,3000
+anh dang-re
+bam 5000,3000
+mong "đặt được một món" so:_NT_ = 1
+in bang
+
+## S lấy mẫu từ bản vẽ
+phim S
+cho 800
+keo -300,-300 1900,4500
+cho 1500
+anh lay-mau
+mong "hàng Hoàn tác hiện" nut:"Hoàn tác" >= 1
+mong "file mẫu nằm trong thư viện giả" file:*.dwg = 1
+bam 5000,1000
+mong "đặt được món từ mẫu" so:_NTF_ = 1
+mong "mẫu đủ rộng × sâu" block co 1600x600
+mong "đo được chiều cao từ mặt đứng" thuoctinh:CAO = 2200
+phim ESC
+xong
+anh sau-khi-dat
+
+## Tay nắm giữa
+lenh _.REGEN
+xong
+bam cuoi.goc+0,0
+cho 1200
+anh chon-mon
+bam cuoi.tam
+cho 800
+re 6500,2200
+anh dang-doi
+bam 6500,2200
+xong
+mong "món đã dời" vitri != 5000,1000
+anh da-doi
+phim CTRL+Z
+cho 800
+mong "Ctrl+Z một lần trả về chỗ cũ" vitri ~ 5000,1000
+in tatca

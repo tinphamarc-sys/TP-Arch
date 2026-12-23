@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Đầu dò cho "người máy thử" (ADR-0034). KHÔNG nằm trong TPArch.sln, KHÔNG vào gói cài: tools/robot/thu-that.ps1 chép riêng vào thư mục bản thử, Host tự nạp vì tên TPArch.Module.*.dll. -->
+  <Import Project="$(RepoRoot)build\AutoCAD.props" />
+  <PropertyGroup>
+    <RootNamespace>TPArch.Robot.Probe</RootNamespace>
+    <OutDir>$(RepoRoot)artifacts\robot\probe\acad$(AcadVersion)\</OutDir>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Core\TPArch.Core\TPArch.Core.csproj" Private="false" />
+    <ProjectReference Include="..\..\..\src\Core\TPArch.Core.Abstractions\TPArch.Core.Abstractions.csproj" Private="false" />
+    <ProjectReference Include="..\..\..\src\Cad\TPArch.Cad.AutoCAD\TPArch.Cad.AutoCAD.csproj" Private="false" />
+  </ItemGroup>
+</Project>

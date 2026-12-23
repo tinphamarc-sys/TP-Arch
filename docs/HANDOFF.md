@@ -2,7 +2,11 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (23/12, lượt 8 — nhánh `claude/dat-do-dot-2`, nền PR #156 → #155, cả hai chưa gộp): ĐẶT ĐỒ — PHẦN 2a ĐỢT 2 ĐÃ CODE.** Người dùng: "lam tiep". S lấy mẫu từ bản vẽ thành .dwg ba mặt (Core `FurnitureModel`, Cad
+**Mới nhất (23/12, lượt 9 — nhánh `claude/ai-tu-thu`, nền PR #157): HAI CLAUDE CÙNG LÀM + NGƯỜI MÁY THỬ.** Người dùng treo máy cho hai Claude tự đề xuất, phản biện, code, soát chéo và tự thử trong AutoCAD thật; luật ở
+`docs/HAI-AI.md`, gộp vào nhánh `thu-nghiem` (đã có #155 + #156 + #157), `main` chờ người dùng nói "gộp". `tools/robot` (ADR-0034) mở AutoCAD riêng, bấm chuột + phím thật, chấm theo kịch bản; `TPARCH_DEV_HOME` đưa thiết lập
+sang thư mục giả. Việc tiếp: chạy đạt kịch bản `dat-do` → viết kịch bản cho F 1979–2146 → sửa lỗi thử ra → căn hộ mẫu đo thời gian. CHỜ người dùng: bỏ nút gạt ở **Lưới trục** + "Cùng phía | Riêng" (đề xuất: bỏ), panel **Cửa** (đề xuất: giữ).
+
+**(23/12, lượt 8 — nhánh `claude/dat-do-dot-2`, nền PR #156 → #155, cả hai chưa gộp): ĐẶT ĐỒ — PHẦN 2a ĐỢT 2 ĐÃ CODE.** Người dùng: "lam tiep". S lấy mẫu từ bản vẽ thành .dwg ba mặt (Core `FurnitureModel`, Cad
 `SampleDwg` dùng chung với thư viện cửa), Giãn | Cố định, sửa từng mặt, kéo xếp ô, Hoàn tác thư viện, hình thật cho block, tay nắm giữa có hút (`FurnitureGripOverrule` → `TPA_FURNITURE_MOVE`). Test 2893, build 2021 + 2025, ghi / đọc
 file + dựng block + đổi cỡ kiểm bằng accoreconsole 2021. CHƯA thử trong AutoCAD: F 2125–2146 (và 2071–2124). CHỜ người dùng: panel **Cửa**, **Lưới trục**, "Cùng phía | Riêng" có bỏ nút gạt không. Việc tiếp: sửa theo ảnh thử →
 gộp lần lượt #155 → #156 → PR này khi được đồng ý → phần 2b.
