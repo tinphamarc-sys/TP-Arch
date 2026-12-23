@@ -36,3 +36,4 @@ Nhánh `claude/dat-do-noi-that` (nền `claude/dat-cua-tu-do`, PR #154). Chỉ t
   thư viện tự gập sau khi chọn (có ghim).
 - Người dùng: "cho tôi xem lại demo đầy đủ trước". Gộp mọi phần đã chốt vào MỘT demo `demo-day-du.html` (thêm mặt đứng tự vẽ, đặt thẳng mặt đứng / mặt bên, Tab gõ số, kéo dời món). Chưa code, chờ duyệt.
 - Người dùng: "Bỏ mục lấy từ món khác đi, thay bằng ... 1 bảng thư viện tổng hợp của TP Arch ... thay thế nhanh". Spec mục "Bảng Thư viện TP Arch", demo cập nhật và thử lại (thay mặt, Đồng bộ / Riêng, Hoàn tác, tìm, Cả 3 mặt, Esc). Khi code: phải đọc được mẫu của module Tường / Chỉ / Len từ module Nội thất, nên bộ đọc hình mẫu cần nằm ở lớp chung.
+- Người dùng: hàng chủ đề đầu panel + Tất cả, bấm món đã đặt thì panel tự sang đúng chủ đề, dấu hay dùng đưa lên trước. Spec mục "Hàng chủ đề", demo cập nhật và thử lại (thêm 4 mẫu bồn cầu / lavabo minh họa). Chủ đề = loại đồ đã có.
