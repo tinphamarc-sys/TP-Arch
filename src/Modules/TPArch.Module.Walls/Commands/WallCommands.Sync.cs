@@ -80,6 +80,14 @@ namespace TPArch.Module.Walls.Commands
         private static int Sync(Transaction tr, Database db, WallRenderer renderer, ICollection<long>? scope, List<DoorType> types, List<string> messages, out bool newTypes)
         {
             newTypes = false;
+
+            // Cửa trên nét CAD (spec door-free-place phần 2): xóa → nét liền lại; dời / xoay / đổi rộng → trả nét, cắt lại chỗ mới; COPY → bản chép tự cắt.
+            RawDoorCutter.Sync(tr, db, renderer, scope, out int keptLines);
+            if (keptLines > 0)
+            {
+                messages.Add($"giữ {keptLines} nét tường bạn đã sửa (không nối lại)");
+            }
+
             // Nét tim ẩn (người dùng chốt 01/12): bấm vào tường (vùng gộp) rồi Delete → AutoCAD xóa VÙNG; tool xóa đúng tường đã bấm (nét tim + cửa của nó), vùng dựng lại.
             bool wallErased = false;
             if (WallSelectionWatcher.TakePendingErase(db) is (HashSet<long> pickedRegions, long pickedWall)

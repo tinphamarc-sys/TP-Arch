@@ -88,6 +88,11 @@ namespace TPArch.Module.Walls.Services
         /// </summary>
         public static bool NeedsSync(Transaction tr, Database db, ICollection<long>? scope)
         {
+            if (scope != null && RawDoorCutter.NeedsSync(tr, db, scope))
+            {
+                return true; // cửa trên nét CAD bị xóa / dời / COPY → trả / cắt lại nét
+            }
+
             var warnings = new List<string>();
             Dictionary<long, WallItem> walls = WallSelection.All(tr, db, warnings).ToDictionary(w => w.Id.Handle.Value);
             Dictionary<long, DoorRefState> doors = All(tr, db).ToDictionary(d => d.Id.Handle.Value);

@@ -104,6 +104,11 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Ô cửa cũ (WCS) — vẽ xám khi đang sửa để thấy cửa được dời từ đâu.</summary>
         public Point3dCollection? Ghost { get; set; }
 
+        /// <summary>
+        /// Tường tạm từ cặp nét CAD quanh điểm (spec door-free-place phần 2) — hỏi khi không có tường TP-Arch trong tầm bắt. Null = chỉ tường tool.
+        /// </summary>
+        public Func<Vector2, WallCandidate?>? RawLookup { get; set; }
+
         /// <summary>Tìm định nghĩa block cửa trong bản vẽ theo tên (model dùng block tự vẽ); null = luôn vẽ theo tham số.</summary>
         public Func<string, ObjectId>? BlockLookup { get; set; }
 
@@ -401,7 +406,7 @@ namespace TPArch.Module.Walls.Services
                 }
             }
 
-            return best;
+            return best ?? RawLookup?.Invoke(point);
         }
 
         private void Recompute()
@@ -425,7 +430,7 @@ namespace TPArch.Module.Walls.Services
             };
             var sources = new List<int>();
             var centers = new List<Vector2>();
-            if (_doors.Count > 0 && best.Frame.Locate(best.Frame.Project(cursor, out _), out int segment, out _))
+            if (_doors.Count > 0 && best.Raw is null && best.Frame.Locate(best.Frame.Project(cursor, out _), out int segment, out _))
             {
                 var parallel = new List<(Vector2, Vector2)>();
                 foreach ((WallCandidate wall, int k, Vector2 center, Vector2 direction) in _doors)

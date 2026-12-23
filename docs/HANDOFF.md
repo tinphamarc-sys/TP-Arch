@@ -2,7 +2,12 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (22/12, lượt 2 — PR #154): ĐẶT CỬA TỰ DO — PHẦN 1 ĐÃ CODE** (cùng nhánh). Người dùng: "code". Chia 3 phần; làm phần 1: Core `OpeningPlacementSolver` thêm `OpeningSnapOptions`
+**Mới nhất (23/12 — PR #154): ĐẶT CỬA TỰ DO — PHẦN 2 ĐÃ CODE** (cùng nhánh). Người dùng: "tiep". Cặp nét CAD song song 40–600 (cả xref) = tường tạm cho jig (Core `RawWallIndex`,
+`RawWalls.ToWall`; module `RawLines`, `WallCandidate.FromRaw`, jig `RawLookup`); đặt = block cửa tự do + cắt nét thật / má cửa (`RawDoorCutter`, dấu XData `TPA_CUA_CAT` = Core
+`RawDoorMark`); xóa / MOVE / COPY / đổi rộng → trả nét theo hình rồi cắt lại (hook `TPA_OPENING_SYNC`, mini panel). Xref / layer khóa → chỉ block. Bỏ chặn "chưa có tường TP-Arch".
+Test 2810, build 2021 + 2025. CHƯA thử AutoCAD: F 2051–2060 (+ F 2040–2050). Việc tiếp: phần 3 (cửa đứng riêng ở chỗ trống, tự gắn vào tường tool vẽ qua sau).
+
+**(22/12, lượt 2 — PR #154): ĐẶT CỬA TỰ DO — PHẦN 1 ĐÃ CODE** (cùng nhánh). Người dùng: "code". Chia 3 phần; làm phần 1: Core `OpeningPlacementSolver` thêm `OpeningSnapOptions`
 (EQ → thẳng tâm cửa tường song song ≤ 80 → mép cách nách 100 → bước), `AlignStations`, `NearHinge`; `RecentList` chung (chỉ trần dùng lại); `ToolActions.Edges` (W) + `Code1…5`.
 Jig: bản lề sát nách (`HingeNear`, F đảo), dim tạm 3 ô (`DimCell`) phía không cánh, nét dóng xanh; lệnh: Tab vòng 3 ô (ô rộng = đổi rộng, Riêng), W hai mép (`PlaceByEdges`, thả phím
 một chạm khi hỏi điểm — `OneTouchKeys.Paused`), 1–5 đổi mã, bỏ mũi tên. Panel lúc đặt: `DoorPlaceTiles` + `DoorPlaceOptions` quanh `DoorPanel` (QuickPanelWindow tìm nút đầu bảng trong

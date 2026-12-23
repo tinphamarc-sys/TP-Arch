@@ -47,7 +47,17 @@ namespace TPArch.Module.Walls.Commands
 
             if (patch.Delete)
             {
-                db.Run(tr => tr.GetObject(id, OpenMode.ForWrite, false, true).Erase());
+                int keptLines = 0;
+                db.Run(tr =>
+                {
+                    keptLines = RawDoorCutter.BeforeErase(tr, db, id); // cửa trên nét CAD → nét liền lại
+                    tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
+                });
+                if (keptLines > 0)
+                {
+                    ed.WriteMessage($"\nTP-Arch: giữ {keptLines} nét tường bạn đã sửa (không nối lại).");
+                }
+
                 UpdateSchedules(db, settings);
                 session.EndOpeningEdit();
                 WallsRuntime.DoorPanel?.Hide();
@@ -112,8 +122,10 @@ namespace TPArch.Module.Walls.Commands
 
             WallRenderer renderer = Render(db, settings, r =>
             {
-                var reference = (BlockReference)db.TransactionManager.TopTransaction.GetObject(id, OpenMode.ForRead);
+                Transaction tr = db.TransactionManager.TopTransaction;
+                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                 r.RenderFreeDoor(reference.OwnerId, door, reference, Vector2.Zero, 0);
+                RawDoorCutter.Refresh(tr, db, r, id); // cửa trên nét CAD đổi rộng → cắt lại chỗ hở
             });
             PrintWarnings(ed, warnings.Concat(renderer.Warnings));
             UpdateSchedules(db, settings);
@@ -135,6 +147,7 @@ namespace TPArch.Module.Walls.Commands
 
                 var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                 renderer.RenderFreeDoor(reference.OwnerId, door, reference, Vector2.Zero, 0);
+                RawDoorCutter.Refresh(tr, db, renderer, id); // cửa trên nét CAD đổi rộng → cắt lại chỗ hở
                 count++;
             }
 

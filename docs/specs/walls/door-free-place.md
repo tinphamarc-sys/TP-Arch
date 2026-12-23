@@ -1,6 +1,7 @@
 # Đặt cửa tự do — spec (demo + 7 câu, người dùng chốt 22/12)
 
-Trạng thái: **Phần 1 đã code 22/12** (hút, bản lề, Tab 3 ô, W, 5 ô mã + 1–5, bỏ mũi tên — chưa thử AutoCAD, F 2040–2050) · phần 2 (nét CAD / xref) + phần 3 (cửa đứng riêng) chưa · Lệnh: giữ `TPA_OPENING_ADD` (nút "Đặt cửa", tab Vẽ › Cửa) — nâng cấp, không thêm nút · Demo:
+Trạng thái: **Phần 1 đã code 22/12** (hút, bản lề, Tab 3 ô, W, 5 ô mã + 1–5, bỏ mũi tên — chưa thử AutoCAD, F 2040–2050) · **phần 2 đã code 23/12** (nét CAD / xref — chưa thử
+AutoCAD, F 2051–2060) · phần 3 (cửa đứng riêng) chưa · Lệnh: giữ `TPA_OPENING_ADD` (nút "Đặt cửa", tab Vẽ › Cửa) — nâng cấp, không thêm nút · Demo:
 `docs/reference/dat-cua-tu-do/demo-dat-cua-tu-do.html` · Nền: spec `opening.md` (đặt cửa kiểu Revit), `door-codes.md`, `door-views.md`, AGENTS mục 16, 21, 29, 32, 34.
 
 ## Lời người dùng (22/12)
@@ -58,6 +59,22 @@ Có trong demo, người dùng không phản đối (AI đề xuất, làm luôn
 - Dời cửa (TPA_OPENING_EDIT): giữ như cũ, không W / 1–5, bản lề theo cửa; Tab 3 ô dùng chung.
 - Cửa sổ / ô thủng (ký hiệu không cung): dim tạm phía con trỏ như cũ.
 
+## Phần 2 — đã code (23/12)
+
+- Core `RawWallIndex` (lưới chỉ mục 1 m, ≤ 60 nét quanh con trỏ): cặp nét song song (lệch ≤ ~0,3°) cách 40–600, đoạn chung ≥ 100 → `RawWall` (tim, dày, hai mặt, hướng chuẩn X+ / Y+).
+  Con trỏ nằm giữa cặp nào thì lấy cặp đó, rồi cặp MỎNG nhất; nét song song sát ngoài mặt ≤ 30 (lớp trát) gộp vào và cắt cùng. Nách = hai đầu đoạn chung (nét đứt ở cửa cũ / chỗ giao
+  tường là nách). `RawWalls.ToWall` = tường trong bộ nhớ (căn giữa) cho jig — dùng nguyên bộ hút / Tab / W của phần 1; cửa tự do đang có trên đó thành ô cửa (không đặt chồng).
+- Nguồn nét (`RawLines`): Line + đoạn THẲNG polyline của không gian đang vẽ (bỏ nét tool, layer tắt / đóng băng); nét trong xref (lồng ≤ 3) chỉ để nhận tường. Block thường BỎ QUA (đồ nội thất
+  dễ ra cặp nét giả). Tường TP-Arch luôn ưu tiên khi ở gần.
+- Đặt = block cửa tự do (Core `FreeDoor`, dày = khoảng hai mặt — hình y như cửa trên tường tool, mini panel / bảng cửa / Tag dùng chung) + `RawDoorCutter.Cut`: cắt hở mọi nét của tường
+  tạm (Line → tách 2 nét; polyline hở → tách 2; polyline kín → mở thành một nét hở), 2 má cửa Line thường cùng layer / màu / nét mặt tường (dấu `TPA_CUA_MA` để không bị nhận nhầm là mặt
+  tường). Layer khóa / xref → chỉ block (câu 1).
+- Nhớ: XData `TPA_CUA_CAT` trên block cửa (Core `RawDoorMark`: handle, chỗ, góc, rộng lúc cắt, chỗ hở, má) — đọc được cả khi block đã xóa. Trả nét theo HÌNH (nét có đầu đúng chỗ hở; handle
+  chỉ là gợi ý) → nhiều cửa trên một nét gỡ theo thứ tự nào cũng liền; nét người dùng đã tự sửa → giữ + báo "giữ N nét tường bạn đã sửa".
+- Đồng bộ: `TPA_OPENING_SYNC(_AUTO)` — xóa → trả nét; MOVE / ROTATE / đổi rộng → trả nét rồi cắt lại chỗ mới (xoay 180° / lật không tính là dời); COPY → bản chép tự cắt; dời ra chỗ không
+  có cặp nét → đứng riêng, giữ dấu (dời tiếp lên nét lại cắt). Mini panel: thùng rác trả nét trước khi xóa; đổi mã / rộng → cắt lại; bảng kiểu cửa đổi rộng → cắt lại.
+- Giới hạn lượt này: chỉ đoạn thẳng (tường cong / xiên theo cung chưa); không hút thẳng hàng giữa cửa trên nét CAD và cửa khác; nét LINE trong block thường không nhận.
+
 ## Thử (F)
 
-`docs/user-guide/test-autocad-2021.md` F 2040–2050 (phần 1).
+`docs/user-guide/test-autocad-2021.md` F 2040–2050 (phần 1), F 2051–2060 (phần 2).
