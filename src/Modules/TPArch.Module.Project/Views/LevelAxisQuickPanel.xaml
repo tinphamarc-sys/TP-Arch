@@ -4,7 +4,7 @@
              xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
   <!--
     Mini panel trục cos (V4 06/12, spec docs/specs/ui/free-drawing.md câu V4-4 + V4-4b): cùng ô với panel cos triển khai — Mẫu · Cos · Tên (ẩn / hiện) · Ký hiệu hai đầu (theo phía,
-    như bóng trục) · Đồng bộ | Riêng · Bảng cao độ; "▸ Nâng cao" = ký hiệu Cùng phía | Riêng + khóa gióng hai đầu (như trục mặt bằng).
+    như bóng trục) · tầng đang theo / ↺ · Bảng cao độ; "▸ Nâng cao" = ký hiệu Cùng phía | Riêng + khóa gióng hai đầu (như trục mặt bằng).
     DataContext = LevelAxisQuickViewModel. Khung: QuickPanelWindow (không lấy focus).
   -->
   <UserControl.Resources>
@@ -33,11 +33,11 @@
 
       <TextBlock Grid.Row="0" Text="Mẫu" Style="{StaticResource Lbl}" />
       <ComboBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding Templates}" SelectedItem="{Binding Template}"
-                DisplayMemberPath="Label" DropDownClosed="OnDropDownClosed" ToolTip="Ký hiệu cos — mọi trục cos" />
+                DisplayMemberPath="Label" DropDownClosed="OnDropDownClosed" ToolTip="Ký hiệu cos của trục này" />
 
       <TextBlock Grid.Row="1" Text="Cos" Style="{StaticResource Lbl}" />
       <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Cell}">
-        <!-- Tự đánh (14/12): tên cả bộ nhảy lại theo cos sau COPY / xóa / đổi cos — chỉ khi Riêng (Đồng bộ: tên theo Bảng cao độ) -->
+        <!-- Tự đánh (14/12): tên cả bộ nhảy lại theo cos sau COPY / xóa / đổi cos — chỉ khi cos riêng (đang theo tầng: tên theo Bảng cao độ) -->
         <ToggleButton DockPanel.Dock="Right" Content="Tự đánh" Style="{StaticResource Tpa.ToggleChip}" IsChecked="{Binding AutoName}"
                   VerticalAlignment="Center" Visibility="{Binding IsOwn, Converter={StaticResource BoolToVisibility}}"
                   ToolTip="Tên cả bộ tự nhảy theo cos: Tầng 1, 2… · Mái trên cùng · Hầm dưới ±0.000" />
@@ -80,9 +80,9 @@
       </ComboBox>
     </Grid>
 
-    <!-- Đồng bộ = theo Bảng cao độ (sửa ở đây = sửa tầng, mọi nơi đổi); Riêng = chỉ nét này. ★ Lưu = bộ trục cos này thành thẻ trên tab (13/12, như lưới) -->
+    <!-- Tầng đang theo (đổi Bảng cao độ → nét này đổi) hoặc ↺ theo lại. ★ Lưu = bộ trục cos này thành thẻ trên tab (13/12, như lưới) -->
     <DockPanel>
-      <TextBlock DockPanel.Dock="Left" Text="Thông số" Width="84" Style="{StaticResource Lbl}" />
+      <TextBlock DockPanel.Dock="Left" Text="Theo tầng" Width="84" Style="{StaticResource Lbl}" />
       <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding LevelsCommand}" Focusable="False" ToolTip="Bảng cao độ"
               Margin="4,0,0,0">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Table}" />
@@ -91,15 +91,21 @@
               Margin="6,0,0,0">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Save}" />
       </Button>
-      <Border Style="{StaticResource Tpa.SegmentBar}">
-        <UniformGrid Columns="2">
-          <RadioButton GroupName="levelAxisScope" Content="Đồng bộ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsShared}"
-                       ToolTip="Theo Bảng cao độ" />
-          <RadioButton GroupName="levelAxisScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsOwn}"
-                       ToolTip="Chỉ nét này" />
-        </UniformGrid>
-      </Border>
+      <Grid>
+        <TextBlock Text="{Binding LevelName}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                   Visibility="{Binding IsShared, Converter={StaticResource BoolToVisibility}}" ToolTip="Đổi trong Bảng cao độ thì nét này đổi theo" />
+        <Button Style="{StaticResource Tpa.Button}" Command="{Binding FollowTableCommand}" Focusable="False" HorizontalAlignment="Left"
+                Visibility="{Binding IsOwn, Converter={StaticResource BoolToVisibility}}" ToolTip="Theo lại Bảng cao độ">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
+            <TextBlock Text="Theo bảng" Margin="5,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
     </DockPanel>
+
+    <!-- Sửa chỉ đổi nét đang chọn; nút này mới ghi vào Bảng cao độ (tên / cos) hoặc đổi mọi ký hiệu cos (mẫu) — 23/12 -->
+    <qp:SpreadButton DataContext="{Binding Spread}" />
 
     <qp:PanelMore Key="levelaxis" Margin="0,6,0,0">
       <Grid>

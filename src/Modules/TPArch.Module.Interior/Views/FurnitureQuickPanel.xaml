@@ -201,8 +201,7 @@
     </StackPanel>
 
     <!-- Nút phạm vi: chỉ hiện khi có gì để áp -->
-    <Button Style="{StaticResource Tpa.Button}" Margin="0,0,0,6" Content="{Binding SpreadLabel}" Command="{Binding SpreadCommand}" ToolTip="Áp thông số vừa đổi"
-            Visibility="{Binding HasSpread, Converter={StaticResource BoolToVisibility}}" MouseEnter="OnSpreadEnter" MouseLeave="OnSpreadLeave" />
+    <qp:SpreadButton DataContext="{Binding Spread}" Margin="0,0,0,6" />
     <DockPanel Margin="0,0,0,4" Visibility="{Binding DiffersFromTemplate, Converter={StaticResource BoolToVisibility}}">
       <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton.Boxed}" Margin="4,0,0,0" Command="{Binding UseTemplateCommand}" ToolTip="Về đúng mẫu">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />

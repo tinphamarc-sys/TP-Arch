@@ -27,6 +27,7 @@ namespace TPArch.Module.Project.Services
         private readonly ICommandSender _commands;
         private readonly DoorTagQuickViewModel _viewModel = new DoorTagQuickViewModel();
         private readonly List<DoorTagPatch> _pending = new List<DoorTagPatch>();
+        private readonly SpreadControl<DoorTagPatch> _spread;
         private QuickPanelWindow? _window;
         private bool _sent;
 
@@ -34,6 +35,14 @@ namespace TPArch.Module.Project.Services
         {
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _viewModel.Changed += OnChanged;
+            _spread = new SpreadControl<DoorTagPatch>(_viewModel.Spread, patches =>
+            {
+                foreach (DoorTagPatch patch in patches)
+                {
+                    patch.Spread = true;
+                    OnChanged(this, patch);
+                }
+            });
             QuickPanelWindow.AnyShown += OnAnyShown;
         }
 
@@ -42,6 +51,12 @@ namespace TPArch.Module.Project.Services
         public Document? Owner { get; private set; }
 
         public List<long> Handles { get; private set; } = new List<long>();
+
+        /// <summary>Nút "Áp cho N ký hiệu cửa khác" (lệnh sửa ghi thay đổi + đặt chữ).</summary>
+        public SpreadControl<DoorTagPatch> Spread => _spread;
+
+        /// <summary>Khóa các ký hiệu đang chọn.</summary>
+        public string Key => string.Join(",", Handles);
 
         public List<DoorTagPatch> TakePending()
         {
@@ -97,7 +112,6 @@ namespace TPArch.Module.Project.Services
                 return null;
             }
 
-            info.Own = first.Own;
             info.Look = DoorTagRules.Effective(first, DoorTagService.ReadLook(tr, db));
             info.Scale = Math.Abs(firstReference.ScaleFactors.X) > 1e-9 ? Math.Abs(firstReference.ScaleFactors.X) : DoorTagRules.ScaleOf(info.Look);
             info.Code = TPArch.Cad.AutoCAD.Interop.ToolBlocks.LiveAttributes(tr, firstReference).FirstOrDefault(a => a.Tag == DoorTagRules.TagCode)?.TextString ?? string.Empty;
@@ -116,6 +130,7 @@ namespace TPArch.Module.Project.Services
             IsEditing = true;
             Owner = doc;
             Handles = info.Handles.ToList();
+            _spread.Follow(doc, Key);
             QuickPanelWindow window = Window();
             window.PositionKey = "door.tag";
             string subtitle = info.Handles.Count > 1 ? $"{info.Handles.Count} ký hiệu" : info.Code;
@@ -151,12 +166,14 @@ namespace TPArch.Module.Project.Services
             Handles = new List<long>();
             _sent = false;
             _pending.Clear();
+            _spread.Clear();
             _window?.Hide();
         }
 
         public void Dispose()
         {
             QuickPanelWindow.AnyShown -= OnAnyShown;
+            _spread.Dispose();
             IsEditing = false;
             try
             {

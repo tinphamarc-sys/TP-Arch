@@ -184,13 +184,13 @@ namespace TPArch.Core.Project
     public sealed class DeployLevelMarkSetting
     {
         /// <summary>
-        /// "*" = chung mọi mặt cắt (mẫu, phía — Đồng bộ); "lv:&lt;mm&gt;" = chung theo cao độ (tên, số cos — Đồng bộ); "&lt;hình&gt;/&lt;loại&gt;" = riêng một ký hiệu;
-        /// "&lt;hình&gt;/*" = phía riêng của một hình.
+        /// "*" = chung mọi mặt cắt (mẫu, phía); "lv:&lt;mm&gt;" = chung theo cao độ (tên, số cos); "&lt;hình&gt;/&lt;loại&gt;" = một ký hiệu người dùng đã sửa;
+        /// "&lt;hình&gt;/*" = phía riêng của một hình (bản trước 23/12 — vẫn đọc).
         /// </summary>
         [DataMember(Name = "key", Order = 1)]
         public string Key { get; set; } = string.Empty;
 
-        /// <summary>Mục "&lt;hình&gt;/…" đang dùng (nút gạt Riêng).</summary>
+        /// <summary>Mục "&lt;hình&gt;/…" đang dùng (ký hiệu đã sửa riêng).</summary>
         [DataMember(Name = "own", Order = 2, EmitDefaultValue = false)]
         public bool Own { get; set; }
 
@@ -249,14 +249,13 @@ namespace TPArch.Core.Project
 
         public bool? Left { get; set; }
 
-        /// <summary>Nút gạt: true = Riêng; false = Đồng bộ; null = không đổi.</summary>
-        public bool? Own { get; set; }
+        /// <summary>Đổi mẫu / phía (lan ra mọi ký hiệu cùng loại); false = tên / số cos (lan ra ký hiệu cùng cao độ).</summary>
+        public bool ChangesLook => Template != null || Left.HasValue;
 
-        /// <summary>Đang ở chế độ Riêng lúc đổi ô.</summary>
-        public bool OwnMode { get; set; }
+        public bool ChangesText => Name != null || AutoName || Cos != null || AutoCos || NameHidden.HasValue;
     }
 
-    /// <summary>Ký hiệu cos đã giải theo thiết lập (Đồng bộ / Riêng).</summary>
+    /// <summary>Ký hiệu cos đã giải theo thiết lập (của riêng nó / chung).</summary>
     public sealed class LevelMarkLook
     {
         public string Template { get; set; } = LevelMarkTemplates.Triangle;
@@ -290,7 +289,7 @@ namespace TPArch.Core.Project
         /// <summary>Cos mặt bằng dưới tag phòng (spec room-deploy câu 23 — R2): mẫu mặc định tròn chia 4, mục chung riêng <see cref="SharedPlan"/> (đổi mẫu mặt bằng không đổi mặt cắt).</summary>
         public const string Plan = "plan";
 
-        /// <summary>Mục chung (Đồng bộ) của cos mặt bằng.</summary>
+        /// <summary>Mục chung của cos mặt bằng.</summary>
         public const string SharedPlan = "*mb";
 
         /// <summary>Mục chung theo loại ký hiệu: mặt bằng → <see cref="SharedPlan"/>, mặt cắt → <see cref="Shared"/>.</summary>
@@ -322,9 +321,9 @@ namespace TPArch.Core.Project
             return true;
         }
 
-        /// <summary>Thay đổi của mini panel cos là đổi MẪU CHUNG của mặt cắt (Đồng bộ, không phải cos mặt bằng, không phải bật / tắt Riêng) → mẫu mới; không thì null.</summary>
-        public static string? SharedSectionTemplateOf(LevelMarkEdit? edit) =>
-            edit != null && edit.Template != null && !edit.OwnMode && edit.Own is null && edit.Kind != Plan ? LevelMarkTemplates.Normalize(edit.Template) : null;
+        /// <summary>Thay đổi đang LAN (<see cref="Spread"/>) có đổi mẫu mặt cắt không (cos mặt bằng có mẫu riêng) → mẫu mới cho trục cos + mặt cắt công trình; không thì null.</summary>
+        public static string? SpreadSectionTemplate(LevelMarkEdit? edit) =>
+            edit?.Template != null && edit.Kind != Plan ? LevelMarkTemplates.Normalize(edit.Template) : null;
 
         public static string MarkKey(string view, string kind) => (view ?? string.Empty) + "/" + (kind ?? string.Empty);
 
@@ -337,7 +336,7 @@ namespace TPArch.Core.Project
             settings?.FirstOrDefault(s => string.Equals(s.Key, key, StringComparison.Ordinal));
 
         /// <summary>
-        /// Giải một ký hiệu: Riêng (mục "&lt;hình&gt;/&lt;loại&gt;" có Own) → mục riêng; không → mẫu chung "*", tên / cos chung theo cao độ. Tự: cos theo mô hình, tên = tên tầng.
+        /// Giải một ký hiệu: đã sửa riêng (mục "&lt;hình&gt;/&lt;loại&gt;" có Own) → mục đó; không → mẫu chung "*", tên / cos chung theo cao độ. Tự: cos theo mô hình, tên = tên tầng.
         /// </summary>
         public static LevelMarkLook Resolve(IReadOnlyList<DeployLevelMarkSetting>? settings, string view, string kind, double elevation, string autoCos, string autoName)
         {
@@ -359,9 +358,15 @@ namespace TPArch.Core.Project
             };
         }
 
-        /// <summary>Phía các ký hiệu cos của một hình: riêng của hình ("&lt;hình&gt;/*" có Own) → chung theo loại ("*" / "*mb") → phải.</summary>
+        /// <summary>Phía của một ký hiệu cos: của chính nó → của hình ("&lt;hình&gt;/*" có Own, bản trước 23/12) → chung theo loại ("*" / "*mb") → phải.</summary>
         public static bool LeftSide(IReadOnlyList<DeployLevelMarkSetting>? settings, string view, string? kind = null)
         {
+            DeployLevelMarkSetting? mark = kind is null ? null : Find(settings, MarkKey(view, kind));
+            if (mark != null && mark.Own && mark.Left.HasValue)
+            {
+                return mark.Left.Value;
+            }
+
             DeployLevelMarkSetting? own = Find(settings, ViewKey(view));
             if (own != null && own.Own && own.Left.HasValue)
             {
@@ -372,77 +377,103 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Áp một thay đổi của mini panel cos (spec câu 22) vào thiết lập của bộ đang sửa (<paramref name="target"/>) và mọi bộ của bản vẽ (<paramref name="all"/>, gồm cả target).
-        /// Bật Riêng lần đầu: chép cách đang thấy vào mục riêng (bật lại giữ mục riêng cũ); phía của hình chỉ về chung khi không còn ký hiệu nào của hình đó đang Riêng.
-        /// Đồng bộ: mẫu / phía → "*", tên / số cos → "lv:&lt;mm&gt;" ở MỌI bộ. Trả true = đổi mục chung (vẽ lại mọi bộ).
+        /// Áp một thay đổi của mini panel cos vào ĐÚNG ký hiệu đang chọn (người dùng chốt 23/12: bỏ nút gạt — sửa chỉ đổi món đang chọn). Lần sửa đầu chép cách đang thấy vào mục
+        /// của ký hiệu; số cos / tên chưa gõ tay vẫn tự theo mô hình.
         /// </summary>
-        public static bool Apply(List<DeployLevelMarkSetting> target, IEnumerable<List<DeployLevelMarkSetting>> all, LevelMarkEdit edit)
+        public static void ApplyToMark(List<DeployLevelMarkSetting> settings, LevelMarkEdit edit)
         {
-            string markKey = MarkKey(edit.View, edit.Kind);
-            string viewKey = ViewKey(edit.View);
-            if (edit.Own is bool turnOwn)
+            DeployLevelMarkSetting own = GetOrAdd(settings, MarkKey(edit.View, edit.Kind));
+            if (!own.Own)
             {
-                LevelMarkLook current = Resolve(target, edit.View, edit.Kind, edit.Elevation, string.Empty, string.Empty);
-                bool left = LeftSide(target, edit.View, edit.Kind);
-                DeployLevelMarkSetting own = GetOrAdd(target, markKey);
-                DeployLevelMarkSetting side = GetOrAdd(target, viewKey);
-                bool fresh = own.Template.Length == 0 && own.Name == null && own.Cos == null && !own.NameHidden;
-                if (turnOwn && fresh)
-                {
-                    own.Template = current.Template;
-                    own.Name = current.NameManual ? current.Name : null;
-                    own.Cos = current.CosManual ? current.Cos : null;
-                    own.NameHidden = !current.ShowName;
-                }
-
-                if (turnOwn && !side.Own)
-                {
-                    side.Left = left;
-                }
-
-                own.Own = turnOwn;
-                string prefix = edit.View + "/";
-                side.Own = turnOwn || target.Any(s => s.Own && s.Key.StartsWith(prefix, StringComparison.Ordinal) && s.Key != viewKey && s.Key != markKey);
-                return false;
+                LevelMarkLook current = Resolve(settings, edit.View, edit.Kind, edit.Elevation, string.Empty, string.Empty);
+                own.Left = LeftSide(settings, edit.View, edit.Kind);
+                own.Template = current.Template;
+                own.Name = current.NameManual ? current.Name : null;
+                own.Cos = current.CosManual ? current.Cos : null;
+                own.NameHidden = !current.ShowName;
+                own.Own = true;
             }
 
-            IEnumerable<List<DeployLevelMarkSetting>> scopes = edit.OwnMode ? new[] { target } : all;
-            foreach (List<DeployLevelMarkSetting> settings in scopes)
-            {
-                if (edit.Template != null)
-                {
-                    GetOrAdd(settings, edit.OwnMode ? markKey : SharedKey(edit.Kind)).Template = LevelMarkTemplates.Normalize(edit.Template);
-                }
-
-                if (edit.Left is bool toLeft)
-                {
-                    GetOrAdd(settings, edit.OwnMode ? viewKey : SharedKey(edit.Kind)).Left = toLeft;
-                }
-
-                if (edit.Name == null && !edit.AutoName && edit.Cos == null && !edit.AutoCos && !edit.NameHidden.HasValue)
-                {
-                    continue;
-                }
-
-                DeployLevelMarkSetting text = GetOrAdd(settings, edit.OwnMode ? markKey : ElevationKey(edit.Elevation));
-                if (edit.Name != null || edit.AutoName)
-                {
-                    text.Name = edit.AutoName || string.IsNullOrWhiteSpace(edit.Name) ? null : edit.Name!.Trim(); // tên trống = về tự
-                }
-
-                if (edit.Cos != null || edit.AutoCos)
-                {
-                    text.Cos = edit.AutoCos || string.IsNullOrWhiteSpace(edit.Cos) ? null : edit.Cos!.Trim();
-                }
-
-                if (edit.NameHidden is bool hidden)
-                {
-                    text.NameHidden = hidden;
-                }
-            }
-
-            return !edit.OwnMode;
+            WriteLook(own, edit);
+            WriteText(own, edit);
         }
+
+        /// <summary>
+        /// Nút "Áp cho N ký hiệu khác": lan thay đổi vào thiết lập MỘT bộ triển khai — mục chung + mọi ký hiệu đã sửa riêng, chỉ đúng thông số vừa đổi. Mẫu / phía: mọi ký hiệu cùng loại
+        /// (mặt cắt / mặt bằng); tên / số cos: ký hiệu cùng cao độ (<paramref name="elevationOf"/> cho cao độ theo loại ở phòng của bộ). Trả true nếu có gì đổi.
+        /// </summary>
+        public static bool Spread(List<DeployLevelMarkSetting> settings, Func<string, double?> elevationOf, LevelMarkEdit edit)
+        {
+            List<DeployLevelMarkSetting> before = settings.Select(s => s.Clone()).ToList();
+            bool plan = edit.Kind == Plan;
+            if (edit.ChangesLook)
+            {
+                WriteLook(GetOrAdd(settings, SharedKey(edit.Kind)), edit);
+                foreach (DeployLevelMarkSetting mark in settings.Where(s => IsMark(s) && (KindOf(s) == Plan) == plan).ToList())
+                {
+                    WriteLook(mark, edit);
+                }
+
+                foreach (DeployLevelMarkSetting side in settings.Where(s => s.Own && s.Left.HasValue && s.Key.EndsWith("/*", StringComparison.Ordinal)).ToList())
+                {
+                    string view = side.Key.Substring(0, side.Key.Length - 2);
+                    if (edit.Left.HasValue && (Find(settings, MarkKey(view, Plan)) != null) == plan)
+                    {
+                        side.Left = edit.Left;
+                    }
+                }
+            }
+
+            if (edit.ChangesText)
+            {
+                WriteText(GetOrAdd(settings, ElevationKey(edit.Elevation)), edit);
+                foreach (DeployLevelMarkSetting mark in settings.Where(IsMark).ToList())
+                {
+                    if (elevationOf(KindOf(mark)) is double at && ElevationKey(at) == ElevationKey(edit.Elevation))
+                    {
+                        WriteText(mark, edit);
+                    }
+                }
+            }
+
+            return settings.Any(s => !Same(Find(before, s.Key) ?? new DeployLevelMarkSetting { Key = s.Key }, s)); // mục mới mà vẫn như mặc định = không đổi gì
+        }
+
+        private static bool IsMark(DeployLevelMarkSetting setting) =>
+            setting.Own && setting.Key.IndexOf('/') > 0 && !setting.Key.EndsWith("/*", StringComparison.Ordinal);
+
+        private static string KindOf(DeployLevelMarkSetting mark) => mark.Key.Substring(mark.Key.LastIndexOf('/') + 1);
+
+        private static void WriteLook(DeployLevelMarkSetting setting, LevelMarkEdit edit)
+        {
+            if (edit.Template != null)
+            {
+                setting.Template = LevelMarkTemplates.Normalize(edit.Template);
+            }
+
+            setting.Left = edit.Left ?? setting.Left;
+        }
+
+        private static void WriteText(DeployLevelMarkSetting setting, LevelMarkEdit edit)
+        {
+            if (edit.Name != null || edit.AutoName)
+            {
+                setting.Name = edit.AutoName || string.IsNullOrWhiteSpace(edit.Name) ? null : edit.Name!.Trim(); // tên trống = về tự
+            }
+
+            if (edit.Cos != null || edit.AutoCos)
+            {
+                setting.Cos = edit.AutoCos || string.IsNullOrWhiteSpace(edit.Cos) ? null : edit.Cos!.Trim();
+            }
+
+            setting.NameHidden = edit.NameHidden ?? setting.NameHidden;
+        }
+
+        private static bool Same(DeployLevelMarkSetting a, DeployLevelMarkSetting b) =>
+            a.Own == b.Own && TemplateOf(a) == TemplateOf(b) && a.Name == b.Name && a.NameHidden == b.NameHidden && a.Cos == b.Cos && (a.Left ?? false) == (b.Left ?? false);
+
+        private static string TemplateOf(DeployLevelMarkSetting setting) => setting.Template.Length > 0 ? LevelMarkTemplates.Normalize(setting.Template)
+            : DefaultTemplate(setting.Key == SharedPlan || KindOf(setting) == Plan ? Plan : Floor);
 
         /// <summary>Mục thiết lập theo khóa (tạo nếu chưa có).</summary>
         public static DeployLevelMarkSetting GetOrAdd(List<DeployLevelMarkSetting> settings, string key)

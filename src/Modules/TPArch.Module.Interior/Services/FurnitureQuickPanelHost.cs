@@ -42,7 +42,8 @@ namespace TPArch.Module.Interior.Services
         {
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _viewModel.Changed += OnChanged;
-            _viewModel.SpreadRequested += OnSpread;
+            _viewModel.Spread.Requested += OnSpread;
+            _viewModel.Spread.Hover += OnSpreadHover;
             _roomTimer.Tick += OnRoomTimer;
             QuickPanelWindow.AnyShown += OnAnyShown;
         }
@@ -273,7 +274,6 @@ namespace TPArch.Module.Interior.Services
 
             var window = new QuickPanelWindow { PanelWidth = 304 };
             _view = new FurnitureQuickPanel(_viewModel);
-            _view.SpreadHover += OnSpreadHover;
             window.SetBody(_view);
             window.EscapePressed = _view.Escape;
             window.CloseRequested += (sender, args) =>

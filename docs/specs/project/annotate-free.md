@@ -43,7 +43,7 @@ AGENTS mục 34 (mọi nút chạy được trên bản vẽ trống, trên đ�
     ghép nét đôi thành khối tường tạm — bản nháp có ghi `RawPlanSolids`; nét tường đôi cho ra đúng các mép nên không cần. Muốn dim "như tường" thì chuẩn hóa thành tường.)
   - **Phương dim**: theo UCS lúc quét (mặt bằng xoay → đặt UCS theo mặt bằng rồi dim); nhớ trong bộ dim.
 - **Bộ dim** = các `RotatedDimension` RỜI trong Model (layer dim + kiểu dim mẫu `M-Dim_1.<tỷ lệ>` của ⚙ Tiêu chuẩn), mỗi dim mang dấu XData `TPA_DIMSET` (mã bộ). Dữ liệu bộ
-  ở NOD `TPA_DIM_REGIONS` (`tpa.dimregions` v1): đối tượng đã quét (handle), phía, góc, Đồng bộ | Riêng, từng dim (khóa đoạn đo, handle, chữ ký hình tool vẽ).
+  ở NOD `TPA_DIM_REGIONS` (`tpa.dimregions` v1): đối tượng đã quét (handle), phía, góc, cờ đứng yên (bản cũ), từng dim (khóa đoạn đo, handle, chữ ký hình tool vẽ).
   Đối tác không có tool: dim AutoCAD thường, sửa / xóa bình thường.
 - **Tự theo** (V8-2): sau mỗi lệnh có sửa một đối tượng đã quét (MOVE, grip, đổi kiểu tường, thêm / xóa / đổi cửa trên tường đó…) → lệnh theo sau `TPA_DIM_SYNC_AUTO`
   (`Services/DimRegionWatcher` + `EditSync.SendFollowUp` — Ctrl+Z một lần lùi cả hai) tính lại bộ dim liên quan:
@@ -56,7 +56,7 @@ AGENTS mục 34 (mọi nút chạy được trên bản vẽ trống, trên đ�
   - Đối tượng đã quét bị xóa hết → bộ dim tự bỏ khỏi sổ, dim còn lại thành dim thường.
   - Tường mới vẽ thêm trong vùng KHÔNG tự vào bộ (bộ = danh sách đối tượng đã quét): chạy lại Dim, quét cả tường cũ lẫn mới → bộ cũ có chung đối tượng được GỘP + cập nhật
     (không tạo bộ thứ hai đè lên).
-- **Mini panel "Bộ dim"** (bấm một dim của bộ; mục 32): 4 ô phía (Trên · Dưới · Trái · Phải — bật / tắt từng phía, áp ngay; không tắt hết được) · **Đồng bộ | Riêng** ·
+- **Mini panel "Bộ dim"** (bấm một dim của bộ; mục 32): 4 ô phía (Trên · Dưới · Trái · Phải — bật / tắt từng phía, áp ngay; không tắt hết được) · (nút gạt Đồng bộ | Riêng bỏ 23/12 — dim luôn tự theo, ADR-0033) ·
   ⟳ Cập nhật (vẽ lại theo mô hình, GIỮ dim sửa tay) · thùng rác (xóa cả bộ); **▸ Nâng cao**: Gốc (bỏ mọi sửa tay của bộ, vẽ lại hết — ít dùng nên không đặt cạnh Cập nhật).
   Lệnh `TPA_DIM_SET_EDIT`. Phía nhớ trên máy (`annotate.dim.sides`).
 - **Bộ dim cũ theo lưới** (block, bản vẽ trước V8): vẫn hiển thị và vẫn theo ⟳ như cũ. Quét chọn trúng tường của mặt bằng có bộ dim cũ → tool xóa bộ cũ của lưới đó (báo
@@ -107,7 +107,7 @@ Người dùng (09/12, ảnh mini panel cửa xref D301 + block mẫu "Ky hieu c
 | V8b-1 | Ký hiệu lấy từ đâu? | **Tool dựng giống hệt block mẫu** (tròn R6 mm giấy, wipeout, 2 vạch ngang, 3 dòng chữ: mã 2,5 · kích thước 1,8 · cos 1,8, hệ số rộng 0,8) làm mẫu mặc định; các mẫu tag tool đã có vẫn chọn được ở ▸ Nâng cao |
 | V8b-2 | Dòng 3 ghi gì? | **Bậu so với sàn** viết như cos, đơn vị m: cửa đi `±0.000`, cửa sổ bậu 900 → `+0.900` |
 | V8b-3 | Cửa đổi / dời / xóa thì ký hiệu thế nào? | **Chữ tự theo, chỗ giữ**: đổi mã / rộng / cao / bậu → chữ đổi theo (chữ người dùng gõ tay giữ nguyên); ký hiệu đứng ở chỗ đặt / chỗ người dùng dời; xóa cửa → ký hiệu và chữ giữ nguyên |
-| V8b-4 | Mini panel có gì? | **Tỷ lệ gõ tự do** (mặc định tỷ lệ bản vẽ) + **Đồng bộ | Riêng** (Đồng bộ: đổi tỷ lệ / mẫu → mọi ký hiệu cửa đồng bộ cùng đổi; Riêng: chỉ ký hiệu này) + bật / tắt dòng kích thước, dòng cos + Xóa; ▸ Nâng cao: chọn mẫu |
+| V8b-4 | Mini panel có gì? | **Tỷ lệ gõ tự do** (mặc định tỷ lệ bản vẽ) + **Đồng bộ | Riêng** (Đồng bộ: đổi tỷ lệ / mẫu → mọi ký hiệu cửa đồng bộ cùng đổi; Riêng: chỉ ký hiệu này — **23/12 bỏ nút gạt**: sửa chỉ đổi ký hiệu đang chọn + nút "Áp cho N ký hiệu cửa khác", ADR-0033) + bật / tắt dòng kích thước, dòng cos + Xóa; ▸ Nâng cao: chọn mẫu |
 
 Đã làm:
 - **Quét xuyên block / xref (14/12, người dùng: "tag cửa đang lỗi không thể quét xuyên qua xref/block")** — Tag cửa + Bảng cửa (chung bộ chọn `DoorsIn`): (1) cửa tool trong
@@ -123,7 +123,7 @@ Người dùng (09/12, ảnh mini panel cửa xref D301 + block mẫu "Ky hieu c
   vẽ: NOD `TPA_DOOR_TAG_LOOK`. Luật ở Core `DoorTagRules` (hình mẫu chuẩn, chữ, tỷ lệ "1/75" / "1:50" / "75", chữ gõ tay giữ — `Changes`), test `DoorTagsTests`.
 - Chữ tự theo: sau lệnh sửa cửa / tường tool (`DimRegionWatcher` → `TPA_DIM_SYNC_AUTO`, cùng bước U), sau sửa cửa xref (`TPA_PARTNER_OPENING`) và ⟳ — chỉ ghi ký hiệu có chữ
   khác (`DoorTagsStale` đọc trước, không mở ghi khi không đổi).
-- Mini panel **Ký hiệu cửa** (`TPA_DOOR_TAG_EDIT`): Tỷ lệ · Hiện: Kích thước / Cao độ · Đồng bộ | Riêng · Xóa · ▸ Mẫu. Đổi tỷ lệ = `TransformBy(Scaling)` quanh điểm chèn (thuộc tính
+- Mini panel **Ký hiệu cửa** (`TPA_DOOR_TAG_EDIT`): Tỷ lệ · Hiện: Kích thước / Cao độ · nút "Áp cho N ký hiệu cửa khác" (23/12) · Xóa · ▸ Mẫu. Đổi tỷ lệ = `TransformBy(Scaling)` quanh điểm chèn (thuộc tính
   đi theo, chỗ dời tay giữ tương đối); đổi mẫu / ẩn dòng = đổi định nghĩa block, giữ chữ gõ tay.
 - **Lượt 2 (người dùng 09/12, ảnh W301)**: "giảm đồng bộ kích thước mặc định 1/100 chữ mã phòng 200, kích thước và cote bậu 150, thêm sẵn các tỉ lệ 1/10, 20, 25, 50, 100, 200,
   mặc định tool ban đầu để 1/100" → mẫu chuẩn thu đều × 0,8 (Ø9,6 mm giấy, vạch ±1,2, chữ mã 2 / dòng dưới 1,5 — ở 1/100 = 200 / 150), khóa block `CHUAN2-` (ký hiệu dùng block

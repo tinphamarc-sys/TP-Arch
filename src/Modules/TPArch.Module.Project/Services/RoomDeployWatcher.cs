@@ -890,7 +890,6 @@ namespace TPArch.Module.Project.Services
                     OffsetPaper = markup.OffsetPaper,
                     RadiusPaper = markup.RadiusPaper,
                     BoxHidden = markup.BoxHidden || renderer.MarkupEntity(first, DeployMarkupRules.BoxId).IsNull, // chưa có nét đứt trên bản vẽ = đang ẩn (con mắt bấm là hiện)
-                    OnlyThis = deploys.All(d => d.Deploy.Markup.Custom),
                     Detail = DeployMarkupRules.DetailOf(markup),
                     DetailAuto = markup.DetailText.Length == 0,
                     Sheet = markup.LastSheet,
@@ -899,7 +898,6 @@ namespace TPArch.Module.Project.Services
                     CalloutNameAuto = markup.TitleText.Length == 0,
                     Symbol = kind == DeployMarkupRules.ElevId ? (inDrawing && markup.DrawingElevOwn ? markup.DrawingElevSymbol : markup.ElevSymbol) : markup.CalloutSymbol,
                     InDrawing = inDrawing && kind == DeployMarkupRules.ElevId,
-                    DrawingOwn = deploys.All(d => d.Deploy.Markup.DrawingElevOwn),
                     Line = markup.Line.Clone(),
                     Scale = settings.DrawingScale > 0 ? settings.DrawingScale : 100, // nét đứt vẽ theo tỷ lệ bản vẽ (MarkupScale), không theo tỷ lệ bộ
                     DefaultLayer = DeployLayers.SettingsLayerFor(nameof(DeployStroke.Frame)) is string frameId && settings.FindLayer(frameId) is LayerDefinition standard
@@ -1077,10 +1075,7 @@ namespace TPArch.Module.Project.Services
                     return (null, 0L);
                 }
 
-                BuildingLevel? level = project.Levels.FirstOrDefault(l => l.Id == room.LevelId);
-                double elevation = tag.SourceId == LevelMarkRules.Level ? room.LevelElevation
-                    : tag.SourceId == LevelMarkRules.Upper ? (level is null ? null : ProjectRules.Above(project, level)?.Elevation) ?? room.FloorElevation
-                    : room.FloorElevation;
+                double elevation = Commands.ProjectCommands.LevelMarkElevation(project, room, tag.SourceId);
                 string autoName = Commands.ProjectCommands.AutoLevelName(project, room, tag.SourceId);
                 LevelMarkLook look = LevelMarkRules.Resolve(found.Deploy.LevelMarks, tag.View, tag.SourceId, elevation, ProjectRules.FormatCos(elevation), autoName);
                 var data = new DeployLevelInfo

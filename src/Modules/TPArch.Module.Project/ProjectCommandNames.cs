@@ -8,7 +8,7 @@ namespace TPArch.Module.Project
         public const string Save = "TPA_PROJECT_SAVE";          // Lưu khung công trình đang sửa trên tab vào bản vẽ (P2c)
         public const string LevelsForm = "TPA_LEVELS_FORM";     // Bảng thiết lập tầng & cao độ giữa màn hình (P2c)
         public const string LevelAxis = "TPA_LEVEL_AXIS";       // Vẽ cao độ: bảng gọn (Cao tầng / Cos đầu / Tên đầu, mẫu Bảng cao độ / ★) → bấm 2 điểm (±0.000 → đầu phải), mỗi tầng một nét + ký hiệu cos (V4 06/12, bảng gọn 13/12)
-        public const string LevelAxisEdit = "TPA_LEVEL_AXIS_EDIT"; // Mini panel trục cos gửi: áp tên / cos / Đồng bộ | Riêng (V4)
+        public const string LevelAxisEdit = "TPA_LEVEL_AXIS_EDIT"; // Mini panel trục cos gửi: áp tên / cos / mẫu, theo lại Bảng cao độ (V4)
         public const string LevelAxisSyncAuto = "TPA_LEVEL_AXIS_SYNC_AUTO"; // Sau grip / MOVE / STRETCH / COPY / ERASE nét trục cos: đầu thẳng hàng + ký hiệu đi theo (EditSync tự gửi, 06/12)
         public const string LevelSingle = "TPA_LEVEL_SINGLE";   // Cos đơn: bấm điểm đầu → điểm cuối = một nét cos Riêng; cos tự tính theo bộ trục cos gần, xa → gõ cos (13/12)
         public const string LevelScan = "TPA_LEVEL_SCAN";       // Quét cao độ: chọn layer (xuyên block / xref) → quét nét ngang → bấm nét ±0.000 → bộ trục cos Riêng (13/12)
@@ -29,11 +29,11 @@ namespace TPArch.Module.Project
         public const string Model3dView = "TPA_3D_VIEW";        // Đổi góc nhìn: mặt bằng ↔ 3D ISO quanh mô hình (R5c)
         public const string DimAuto = "TPA_DIM_AUTO";           // Dim quét chọn (V8a): quét tường / cửa / nét → bộ dim 4 phía (chi tiết / trục / tổng), tự theo khi sửa
         public const string DimSyncAuto = "TPA_DIM_SYNC_AUTO";  // V8a: tool tự gửi — bộ dim đang Đồng bộ vẽ lại các dim đổi sau khi tường / cửa đổi
-        public const string DimSetEdit = "TPA_DIM_SET_EDIT";    // V8a: mini panel Bộ dim gửi (phía, Đồng bộ | Riêng, Cập nhật, Gốc, Xóa)
+        public const string DimSetEdit = "TPA_DIM_SET_EDIT";    // V8a: mini panel Bộ dim gửi (phía, Cập nhật, Gốc, Xóa)
         public const string TagAuto = "TPA_TAG_AUTO";           // Tag tự động tường + cửa một lần (R6b; giao diện dùng TagWall / TagDoor)
         public const string TagWall = "TPA_TAG_WALL";           // Tag tường: mã kiểu tường trong khung, mỗi mặt tường liền một tag (tags-v2 T1)
         public const string TagDoor = "TPA_TAG_DOOR";           // V8b: ký hiệu cửa quét chọn (block mẫu công ty, mini panel); trước V8b: tag cửa theo lưới (tags-v2 T1)
-        public const string DoorTagEdit = "TPA_DOOR_TAG_EDIT";  // V8b: mini panel Ký hiệu cửa gửi (tỷ lệ, mẫu, dòng, Đồng bộ | Riêng, xóa)
+        public const string DoorTagEdit = "TPA_DOOR_TAG_EDIT";  // V8b: mini panel Ký hiệu cửa gửi (tỷ lệ, mẫu, dòng, xóa)
         public const string DoorBoard = "TPA_DOOR_BOARD";       // Bảng thống kê cửa dạng hình: quét cửa → mỗi mã một cột, mặt đứng + mặt bằng + dim (spec project/door-board.md)
         public const string ScenarioView = "TPA_SCENARIO_VIEW"; // Bản vẽ theo kịch bản: chép mặt bằng tầng theo hạng mục, đặt vào khung (R5a)
         public const string RoomDeploy = "TPA_ROOM_DEPLOY";     // Triển khai phòng: mặt bằng phòng + mặt đứng nội thất (+ kịch bản) trong một khung, ⟳ vẽ lại (TK2–TK5)

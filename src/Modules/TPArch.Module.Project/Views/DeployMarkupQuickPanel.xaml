@@ -1,9 +1,10 @@
 <UserControl x:Class="TPArch.Module.Project.Views.DeployMarkupQuickPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
   <!--
     Mini panel ký hiệu mặt bằng gốc của bộ triển khai (workflow v2 V4, spec docs/specs/project/room-deploy.md mục "V4"). DataContext = DeployMarkupQuickViewModel.
-    Một panel, ba nội dung theo ký hiệu đang chọn: hướng nhìn (4 ô bật / tắt xếp như ký hiệu + mẫu), nét đứt (cách, bo góc, ẩn, chỉ nét này), trích đoạn (số, mẫu, đánh số lại).
+    Một panel, ba nội dung theo ký hiệu đang chọn: hướng nhìn (4 ô bật / tắt xếp như ký hiệu + mẫu), nét đứt (cách, bo góc, nét), trích đoạn (số, mẫu, đánh số lại).
     Khung: TPArch.UI.QuickPanel.QuickPanelWindow (không lấy focus — ô số áp khi Enter / rời ô).
   -->
   <UserControl.Resources>
@@ -45,7 +46,7 @@
                 IsChecked="{Binding IsOn}" IsEnabled="{Binding HasSection}" ToolTip="{Binding Tip}" />
     </Grid>
 
-    <!-- Nét đứt bao phòng (V4b): phạm vi trên đầu → cách / bo góc → phần "Nét" (⚙ cạnh tên panel). Ẩn / hiện ở panel trích đoạn (icon con mắt). -->
+    <!-- Nét đứt bao phòng (V4b): cách / bo góc → phần "Nét" (⚙ cạnh tên panel). Ẩn / hiện ở panel trích đoạn (icon con mắt). -->
     <Grid Visibility="{Binding IsBox, Converter={StaticResource BoolToVisibility}}">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="84" />
@@ -57,14 +58,6 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
-      <Border Grid.Row="0" Grid.ColumnSpan="2" Style="{StaticResource Tpa.SegmentBar}" Margin="0,0,0,6">
-        <UniformGrid Columns="2">
-          <RadioButton GroupName="deployBoxScope" Content="Mọi phòng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsAllRooms}"
-                       ToolTip="Mọi phòng, trừ phòng đặt riêng" />
-          <RadioButton GroupName="deployBoxScope" Content="Phòng này" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsThisRoom}"
-                       ToolTip="Chỉ phòng đang chọn" />
-        </UniformGrid>
-      </Border>
       <TextBlock Grid.Row="1" Text="Cách tường" Style="{StaticResource Lbl}" />
       <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Cell}">
         <TextBlock DockPanel.Dock="Right" Text="mm giấy" Style="{StaticResource Tpa.Field.Unit}" />
@@ -85,7 +78,7 @@
           </TextBox.InputBindings>
         </TextBox>
       </DockPanel>
-      <!-- Phần "Nét" (⚙): độ dày polyline, kiểu nét, tỉ lệ nét, layer, màu — theo phạm vi ở trên -->
+      <!-- Phần "Nét" (⚙): độ dày polyline, kiểu nét, tỉ lệ nét, layer, màu -->
       <Grid Grid.Row="3" Grid.ColumnSpan="2" Margin="0,6,0,0" Visibility="{Binding LineOpen, Converter={StaticResource BoolToVisibility}}">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="84" />
@@ -185,7 +178,7 @@
       </DockPanel>
     </Grid>
 
-    <!-- Mẫu ký hiệu (hướng nhìn / trích đoạn) — áp mọi bộ -->
+    <!-- Mẫu ký hiệu (hướng nhìn / trích đoạn) -->
     <Grid Visibility="{Binding HasSymbol, Converter={StaticResource BoolToVisibility}}">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="84" />
@@ -196,15 +189,8 @@
                 DropDownClosed="OnDropDownClosed" ToolTip="{Binding SymbolTip}" />
     </Grid>
 
-    <!-- Ký hiệu trên mặt bằng phòng: mặc định đồng bộ mặt bằng gốc; "Riêng" = mẫu riêng cho hình này (người dùng chốt 24/11) -->
-    <Border Style="{StaticResource Tpa.SegmentBar}" Margin="84,6,0,0" Visibility="{Binding IsInDrawing, Converter={StaticResource BoolToVisibility}}">
-      <UniformGrid Columns="2">
-        <RadioButton GroupName="deployElevScope" Content="Đồng bộ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsShared}"
-                     ToolTip="Cùng mẫu với mặt bằng gốc" />
-        <RadioButton GroupName="deployElevScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding DrawingOnly}"
-                     ToolTip="Mẫu riêng cho hình này" />
-      </UniformGrid>
-    </Border>
+    <!-- Sửa chỉ đổi ký hiệu / nét đang chọn; muốn lan thì bấm nút này (23/12) -->
+    <qp:SpreadButton DataContext="{Binding Spread}" />
 
     <!-- Hướng nhìn = tay cầm của bộ (V6-8): thiết lập cả bộ (mẫu, mặt bằng thêm, cấu tạo, hiển thị, khổ giấy…) + thêm ô cửa nền đối tác — thay bảng Triển khai phòng -->
     <DockPanel Margin="0,6,0,0" Visibility="{Binding IsElevation, Converter={StaticResource BoolToVisibility}}">

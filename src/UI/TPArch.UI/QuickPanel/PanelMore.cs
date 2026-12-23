@@ -8,7 +8,7 @@ namespace TPArch.UI.QuickPanel
 {
     /// <summary>
     /// Lớp thứ hai của mini panel (V3 06/12, spec docs/specs/ui/free-drawing.md mục 3 "Mini panel hai lớp"): "▸ NÂNG CAO" + các ô ít đổi.
-    /// Lớp ngoài của panel = ô hay đổi (kiểu, số đo chính, Đồng bộ | Riêng, Lật / Xóa); mọi thứ đặt TRONG <see cref="PanelMore"/> mặc định đóng,
+    /// Lớp ngoài của panel = ô hay đổi (kiểu, số đo chính, nút "Áp cho N … khác", Lật / Xóa); mọi thứ đặt TRONG <see cref="PanelMore"/> mặc định đóng,
     /// bấm tên mở, nhớ đóng / mở theo loại panel trên máy (ToolState <c>panel.&lt;Key&gt;.more</c>).
     /// <code>
     /// &lt;qp:PanelMore Key="wall"&gt; &lt;Grid&gt;…các hàng…&lt;/Grid&gt; &lt;/qp:PanelMore&gt;

@@ -79,7 +79,7 @@ namespace TPArch.Core.Project
         [DataMember(Name = "angle", Order = 4)]
         public double Angle { get; set; }
 
-        /// <summary>true = Riêng: không tự theo khi đối tượng đổi (chỉ cập nhật khi bấm ⟳ trên mini panel). Mặc định Đồng bộ.</summary>
+        /// <summary>true = đứng yên: không tự theo khi đối tượng đổi, tới khi bấm Cập nhật / Gốc trên mini panel (23/12 — bỏ nút gạt; bản cũ đặt Riêng vẫn đọc). Mặc định tự theo.</summary>
         [DataMember(Name = "own", Order = 5, EmitDefaultValue = false)]
         public bool Own { get; set; }
 

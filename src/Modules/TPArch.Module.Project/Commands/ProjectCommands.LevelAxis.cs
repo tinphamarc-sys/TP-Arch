@@ -187,8 +187,8 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>
-        /// Mini panel trục cos gửi: tên / cos / Đồng bộ | Riêng (tầng); mẫu ký hiệu (chung mọi trục cos), ẩn / hiện tên, ký hiệu hai đầu (theo phía / Riêng), khóa gióng. Đồng bộ:
-        /// sửa tầng trong Bảng cao độ (mọi nơi đổi); Riêng: chỉ nét này. Một bước UNDO.
+        /// Mini panel trục cos gửi: tên / cos / mẫu ký hiệu — chỉ nét này (đang theo tầng thì tách ra cos riêng — 23/12, bỏ nút gạt); ẩn / hiện tên, ký hiệu hai đầu (theo phía /
+        /// Riêng), khóa gióng; ↺ theo lại Bảng cao độ. Nút "Áp cho …": tên / cos → ghi vào TẦNG trong Bảng cao độ (mọi nơi đổi), mẫu → mọi ký hiệu cos. Một bước UNDO.
         /// </summary>
         [CommandMethod(ProjectCommandNames.LevelAxisEdit, CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void LevelAxisEdit()
@@ -238,7 +238,9 @@ namespace TPArch.Module.Project.Commands
                     LevelAxes.AdoptCopy(tr, db, context, id, axis); // bản COPY → trục riêng của nó TRƯỚC (không đụng ký hiệu / chữ của bản gốc)
                     LevelAxes.Convert(tr, db, context, id, axis); // trục bản cũ → ký hiệu dùng chung (giữ ký hiệu ở đầu cũ)
                     bool allMarks = false;
-                    string? sharedTemplate = null; // mẫu vừa đổi → bộ triển khai + mặt cắt công trình theo (07/12, mục 31)
+                    string? sharedTemplate = null; // lan mẫu → bộ triển khai + mặt cắt công trình theo (07/12, mục 31)
+                    bool sectionsToo = false;
+                    BuildingLevel? followed = null; // tầng nét này theo trước khi sửa tên / cos → nút "Áp cho cả tầng …"
                     bool recreate = false; // người dùng vừa bấm bật ký hiệu → vẽ lại cả ký hiệu họ đã tự xóa
                     bool renumber = false; // bộ Tự đánh tên: vừa bật / đổi tên / đổi cos trục Riêng → tên cả bộ nhảy lại (14/12)
                     string? typedName = null;
@@ -247,12 +249,32 @@ namespace TPArch.Module.Project.Commands
                         var line = (Polyline)tr.GetObject(id, OpenMode.ForWrite, false, true);
                         Segment2 segment = LevelAxes.LineOf(line);
                         BuildingLevel? level = axis.Synced ? project.Levels.Find(l => l.Id == axis.LevelId) : null;
-                        if (patch.Own == true && axis.Synced)
+                        if (patch.Spread && patch.ChangesLevel)
                         {
-                            axis.LevelId = string.Empty; // giữ cos / tên đang vẽ, thành số riêng
-                            LevelAxes.RefreshMarks(tr, db, context, line, axis, keepUserErased: true);
+                            // Lan tên / cos → tầng của Bảng cao độ; nét này theo lại tầng đó. Trùng tên / cos tầng khác → báo, giữ nguyên.
+                            BuildingLevel? target = project.Levels.Find(l => l.Id == patch.LevelId);
+                            if (target is null)
+                            {
+                                error = "Tầng này không còn trong Bảng cao độ";
+                                continue;
+                            }
+
+                            (string oldName, double oldElevation) = (target.Name, target.Elevation);
+                            target.Name = patch.Name ?? target.Name;
+                            target.Elevation = patch.Cos != null || patch.CosValue != null ? axis.Cos : target.Elevation; // cos nét đang vẽ = số vừa sửa
+                            if (ProjectRules.Validate(project).FirstOrDefault() is string problem)
+                            {
+                                (target.Name, target.Elevation) = (oldName, oldElevation);
+                                error = problem;
+                                continue;
+                            }
+
+                            axis.LevelId = target.Id;
+                            LevelAxes.Shift(tr, db, context, id, axis, target.Elevation - axis.Cos, target.Name);
+                            levelsChanged = true;
+                            done = $"Đã đổi tầng \"{target.Name}\" ở mọi nơi";
                         }
-                        else if (patch.Own == false && !axis.Synced)
+                        else if (patch.FollowTable)
                         {
                             if (!(LevelAxisRules.MatchLevel(axis, project.Levels) is BuildingLevel match))
                             {
@@ -265,17 +287,10 @@ namespace TPArch.Module.Project.Commands
                         }
                         else if (patch.Name != null)
                         {
-                            if (level != null)
-                            {
-                                level.Name = patch.Name; // Đồng bộ: đổi tên tầng → mọi trục / ký hiệu / mặt cắt (AGENTS mục 31)
-                                levelsChanged = true;
-                            }
-                            else
-                            {
-                                LevelAxes.Shift(tr, db, context, id, axis, 0, patch.Name);
-                                renumber |= axis.AutoName;
-                                typedName = patch.Name;
-                            }
+                            Detach(level, patch);
+                            LevelAxes.Shift(tr, db, context, id, axis, 0, patch.Name);
+                            renumber |= axis.AutoName;
+                            typedName = patch.Name;
                         }
                         else if (patch.Cos != null || patch.CosValue != null)
                         {
@@ -286,16 +301,9 @@ namespace TPArch.Module.Project.Commands
                                 continue;
                             }
 
-                            if (level != null)
-                            {
-                                level.Elevation = cos;
-                                levelsChanged = true;
-                            }
-                            else
-                            {
-                                LevelAxes.Shift(tr, db, context, id, axis, cos - axis.Cos, null);
-                                renumber |= axis.AutoName;
-                            }
+                            Detach(level, patch);
+                            LevelAxes.Shift(tr, db, context, id, axis, cos - axis.Cos, null);
+                            renumber |= axis.AutoName;
                         }
                         else if (patch.AutoName is bool auto)
                         {
@@ -339,10 +347,22 @@ namespace TPArch.Module.Project.Commands
                         }
                         else if (patch.Template != null)
                         {
-                            context.Look.Template = LevelMarkTemplates.Normalize(patch.Template); // chung mọi trục cos (mục 31)
-                            context.LookChanged = true;
-                            allMarks = true;
-                            sharedTemplate = context.Look.Template;
+                            string template = LevelMarkTemplates.Normalize(patch.Template);
+                            string shared = LevelMarkTemplates.Normalize(context.Look.Template);
+                            if (patch.Spread)
+                            {
+                                context.Look.Template = template;
+                                context.LookChanged |= shared != template;
+                                sectionsToo |= shared != template;
+                                LevelMarkSharing.SpreadAxes(tr, db, context, shared, id, axis);
+                                sharedTemplate = template;
+                                done = "Đã đổi mẫu mọi ký hiệu cos";
+                            }
+                            else
+                            {
+                                axis.Template = template == shared ? null : template; // chỉ trục này
+                                LevelAxes.RefreshMarks(tr, db, context, line, axis, keepUserErased: true);
+                            }
                         }
                         else if (patch.NameHidden != null)
                         {
@@ -401,6 +421,19 @@ namespace TPArch.Module.Project.Commands
                         }
                     }
 
+                    void Detach(BuildingLevel? from, LevelAxisPatch patch)
+                    {
+                        if (from is null)
+                        {
+                            return;
+                        }
+
+                        followed = from;
+                        axis.LevelId = string.Empty; // chỉ nét này đổi: tách khỏi tầng, giữ cos / tên đang vẽ
+                        axis.Name = from.Name;
+                        axis.AutoName = false; // tên người dùng / tên tầng, không tự đánh lại
+                    }
+
                     if (renumber && !axis.Synced)
                     {
                         int renamed = LevelAutoNaming.Renumber(tr, db, context, LevelAxes.SetOf(tr, db, id, axis, settings.DrawingScale));
@@ -414,6 +447,7 @@ namespace TPArch.Module.Project.Commands
                         }
                     }
 
+                    OfferAxisSpread(tr, db, doc, panel, settings, project, context, id, axis, followed, patches);
                     if (allMarks)
                     {
                         foreach ((ObjectId otherId, LevelAxis other) in LevelAxes.All(tr, db))
@@ -440,7 +474,7 @@ namespace TPArch.Module.Project.Commands
 
                     if (sharedTemplate != null)
                     {
-                        redrawnDeploys.AddRange(LevelMarkSharing.ToDrawings(tr, db, settings, project, sharedTemplate)); // SAU khi ghi thiết lập chung: mặt cắt đọc mẫu từ đó
+                        redrawnDeploys.AddRange(LevelMarkSharing.ToDrawings(tr, db, settings, project, sharedTemplate, sectionsToo)); // SAU khi ghi thiết lập chung: mặt cắt đọc mẫu từ đó
                     }
                 });
 
@@ -483,6 +517,72 @@ namespace TPArch.Module.Project.Commands
 
                 ShowLevelAxisPanel(doc, id);
             });
+        }
+
+        /// <summary>
+        /// Vừa sửa một trục cos → mời lan: tên / cos của nét đang theo tầng → "Áp cho cả tầng …" (ghi Bảng cao độ); mẫu → mọi ký hiệu cos khác mẫu (trục cos, triển khai phòng, mặt cắt
+        /// công trình). Không còn ký hiệu nào khác → mẫu này thành mẫu chung (trục vẽ sau theo). Việc khác không đụng lời mời đang có.
+        /// </summary>
+        private static void OfferAxisSpread(Transaction tr, Database db, Document doc, LevelAxisPanelHost panel, ProjectSettings settings, ProjectModel project, LevelAxisContext context,
+            ObjectId id, LevelAxis axis, BuildingLevel? followed, List<LevelAxisPatch> patches)
+        {
+            LevelAxisPatch last = patches[patches.Count - 1];
+            if (last.Spread || last.FollowTable)
+            {
+                panel.Spread.Clear();
+                return;
+            }
+
+            if (last.ChangesLevel)
+            {
+                List<LevelAxisPatch> edits = patches.Where(p => p.ChangesLevel && !p.Spread).ToList();
+                if (followed != null)
+                {
+                    edits[0].LevelId = followed.Id;
+                }
+
+                string levelId = LevelAxisPatch.Merge(panel.Spread.Remember(doc, panel.MarkKey, "level", edits)).LevelId;
+                if (axis.Synced || !(project.Levels.Find(l => l.Id == levelId) is BuildingLevel level))
+                {
+                    panel.Spread.Clear(); // cos riêng từ đầu: không có tầng nào để ghi
+                    return;
+                }
+
+                List<long> same = LevelAxes.All(tr, db).Where(a => a.Id != id && a.Axis.LevelId == levelId).Select(a => a.Id.Handle.Value).ToList();
+                panel.Spread.Offer($"Áp cho cả tầng \"{level.Name}\"", same, "Ghi vào Bảng cao độ — mọi nơi cùng đổi");
+                return;
+            }
+
+            if (last.Template is null)
+            {
+                return;
+            }
+
+            panel.Spread.Remember(doc, panel.MarkKey, "template", patches.Where(p => p.Template != null && !p.Spread));
+            string template = LevelMarkTemplates.Normalize(last.Template);
+            List<long> others = LevelAxes.All(tr, db).Where(a => a.Id != id && a.Axis.TemplateOr(context.Look) != template).Select(a => a.Id.Handle.Value).ToList();
+            var edit = new LevelMarkEdit { Kind = LevelMarkRules.Floor, Template = template };
+            ViewSet set = ViewReader.All(tr, db);
+            foreach ((ObjectId _, RoomDeploy deploy) in set.RoomDeploys)
+            {
+                others.AddRange(MarksChangedBy(tr, db, deploy, _ => null, new[] { edit }).Select(m => m.Id.Handle.Value));
+            }
+
+            bool sections = set.Sections.Count > 0 && LevelMarkTemplates.Normalize(context.Look.Template) != template;
+            if (others.Count > 0 || sections)
+            {
+                panel.Spread.Offer(others.Count > 0 ? $"Áp cho {others.Count} ký hiệu cos khác" : "Áp cho mặt cắt công trình", others, sections ? "Cả mặt cắt, mặt đứng công trình" : null);
+                return;
+            }
+
+            panel.Spread.Clear();
+            if (axis.Template != null)
+            {
+                axis.Template = null;
+                context.Look.Template = template;
+                context.LookChanged = true;
+                LevelAxes.RefreshMarks(tr, db, context, (Polyline)tr.GetObject(id, OpenMode.ForWrite, false, true), axis, keepUserErased: true);
+            }
         }
 
         /// <summary>
@@ -576,7 +676,7 @@ namespace TPArch.Module.Project.Commands
                 CosValue = level?.Elevation ?? axis.Cos,
                 Synced = level != null,
                 LevelName = level?.Name ?? string.Empty,
-                Template = look.Template,
+                Template = axis.TemplateOr(look),
                 NameHidden = axis.NameHidden,
                 AutoName = axis.AutoName,
                 Marks = LevelAxisMarks.State(axis, look, line),

@@ -339,7 +339,7 @@ namespace TPArch.Core.Project
         public bool AutoBeams { get; set; }
 
         /// <summary>
-        /// Thiết lập riêng từng ghi chú vật liệu (mini panel, 25/11): chữ riêng (nút gạt "Riêng"), đầu / dáng leader. Không có mục = đồng bộ ô hoàn thiện của phòng, chấm tròn,
+        /// Thiết lập riêng từng ghi chú vật liệu (mini panel, 25/11): chữ đã sửa riêng, đầu / dáng leader. Không có mục = theo ô hoàn thiện của phòng, chấm tròn,
         /// dáng tự. Thêm trường có mặc định → không tăng phiên bản.
         /// </summary>
         [DataMember(Name = "notes", Order = 32, EmitDefaultValue = false)]
@@ -903,7 +903,7 @@ namespace TPArch.Core.Project
         [DataMember(Name = "key", Order = 1)]
         public string Key { get; set; } = string.Empty;
 
-        /// <summary>Chữ riêng (nút gạt "Riêng"); rỗng = đồng bộ ô hoàn thiện của phòng.</summary>
+        /// <summary>Chữ đã sửa riêng của ghi chú này; rỗng = theo ô hoàn thiện của phòng.</summary>
         [DataMember(Name = "text", Order = 2, EmitDefaultValue = false)]
         public string Text { get; set; } = string.Empty;
 

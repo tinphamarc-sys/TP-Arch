@@ -165,6 +165,13 @@ namespace TPArch.Core.Project
 
         public const string ShapeSquare = "square";
 
+        /// <summary>Đầu leader đang dùng (chưa đặt = chấm tròn).</summary>
+        public static string ArrowOf(DeployNoteSetting? setting) => setting?.Arrow ?? ArrowDot;
+
+        /// <summary>Dáng leader thật của ghi chú loại <paramref name="kind"/> (tự: tường thẳng, trần / sàn vuông góc).</summary>
+        public static string ShapeOf(DeployNoteSetting? setting, string kind) =>
+            setting?.Shape is string shape && shape.Length > 0 ? shape : kind == RoomDeployRules.NoteWall ? ShapeStraight : ShapeSquare;
+
         /// <summary>Khóa thiết lập ghi chú: "&lt;hình&gt;/&lt;ghi chú&gt;".</summary>
         public static string Key(string view, string id) => (view ?? string.Empty) + "/" + (id ?? string.Empty);
 

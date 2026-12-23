@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows.Input;
 using TPArch.Core.Project;
 using TPArch.UI.Mvvm;
+using TPArch.UI.QuickPanel;
 
 namespace TPArch.Module.Project.ViewModels
 {
@@ -16,14 +17,11 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Mã cửa hiện trên ký hiệu đầu (đầu panel).</summary>
         public string Code { get; set; } = string.Empty;
 
-        /// <summary>Cách hiện của ký hiệu đầu (Riêng → của nó; Đồng bộ → chung).</summary>
+        /// <summary>Cách hiện của ký hiệu đầu.</summary>
         public DoorTagLook Look { get; set; } = new DoorTagLook();
 
         /// <summary>Mẫu số tỷ lệ đang dùng.</summary>
         public double Scale { get; set; } = 100;
-
-        /// <summary>true = Riêng.</summary>
-        public bool Own { get; set; }
     }
 
     /// <summary>Một thay đổi trên mini panel Ký hiệu cửa → lệnh <c>TPA_DOOR_TAG_EDIT</c>.</summary>
@@ -40,8 +38,8 @@ namespace TPArch.Module.Project.ViewModels
 
         public bool? ShowLevel { get; set; }
 
-        /// <summary>true = Riêng; false = Đồng bộ; null = không đổi.</summary>
-        public bool? Own { get; set; }
+        /// <summary>Nút "Áp cho N ký hiệu cửa khác": lan thay đổi này cho mọi ký hiệu cửa.</summary>
+        public bool Spread { get; set; }
 
         public bool Delete { get; set; }
     }
@@ -105,8 +103,8 @@ namespace TPArch.Module.Project.ViewModels
     }
 
     /// <summary>
-    /// Mini panel Ký hiệu cửa (V8b, người dùng chốt 09/12 câu 4): Tỷ lệ gõ tự do · hiện dòng Kích thước / Cao độ · Đồng bộ | Riêng · xóa; "▸ Nâng cao": mẫu ký hiệu. Không gọi
-    /// AutoCAD — đổi ô = sự kiện <see cref="Changed"/> (host gửi lệnh).
+    /// Mini panel Ký hiệu cửa (V8b, người dùng chốt 09/12 câu 4): Tỷ lệ gõ tự do · hiện dòng Kích thước / Cao độ · xóa; "▸ Nâng cao": mẫu ký hiệu. Sửa chỉ đổi ký hiệu đang chọn, lan
+    /// bằng nút "Áp cho N ký hiệu cửa khác" (23/12). Không gọi AutoCAD — đổi ô = sự kiện <see cref="Changed"/> (host gửi lệnh).
     /// </summary>
     public sealed class DoorTagQuickViewModel : ObservableObject
     {
@@ -115,7 +113,6 @@ namespace TPArch.Module.Project.ViewModels
         private string _goodScale = string.Empty;
         private bool _showSize = true;
         private bool _showLevel = true;
-        private bool _own;
         private DoorTagSymbolItem? _symbol;
 
         public DoorTagQuickViewModel()
@@ -129,6 +126,9 @@ namespace TPArch.Module.Project.ViewModels
         public event EventHandler<DoorTagPatch>? Changed;
 
         public ICommand DeleteCommand { get; }
+
+        /// <summary>Nút "Áp cho N ký hiệu cửa khác".</summary>
+        public SpreadOffer Spread { get; } = new SpreadOffer();
 
         public IReadOnlyList<DoorTagSymbolItem> Symbols { get; }
 
@@ -198,30 +198,6 @@ namespace TPArch.Module.Project.ViewModels
             }
         }
 
-        public bool IsShared
-        {
-            get => !_own;
-            set
-            {
-                if (value)
-                {
-                    SetOwn(false);
-                }
-            }
-        }
-
-        public bool IsOwn
-        {
-            get => _own;
-            set
-            {
-                if (value)
-                {
-                    SetOwn(true);
-                }
-            }
-        }
-
         internal void Load(DoorTagInfo info)
         {
             _loading = true;
@@ -232,9 +208,8 @@ namespace TPArch.Module.Project.ViewModels
                 SyncPresets(info.Scale);
                 _showSize = info.Look.ShowSize;
                 _showLevel = info.Look.ShowLevel;
-                _own = info.Own;
                 _symbol = Symbols.FirstOrDefault(s => s.Id == DoorTagRules.NormalizeSymbol(info.Look.Symbol)) ?? Symbols[0];
-                foreach (string property in new[] { nameof(Scale), nameof(ShowSize), nameof(ShowLevel), nameof(Symbol), nameof(IsShared), nameof(IsOwn) })
+                foreach (string property in new[] { nameof(Scale), nameof(ShowSize), nameof(ShowLevel), nameof(Symbol) })
                 {
                     OnPropertyChanged(property);
                 }
@@ -259,22 +234,6 @@ namespace TPArch.Module.Project.ViewModels
             foreach (DoorTagScaleItem item in ScalePresets)
             {
                 item.Sync(Math.Abs(item.Value - scale) < 1e-6);
-            }
-        }
-
-        private void SetOwn(bool own)
-        {
-            if (_own == own)
-            {
-                return;
-            }
-
-            _own = own;
-            OnPropertyChanged(nameof(IsShared));
-            OnPropertyChanged(nameof(IsOwn));
-            if (!_loading)
-            {
-                Raise(new DoorTagPatch { Own = own });
             }
         }
 

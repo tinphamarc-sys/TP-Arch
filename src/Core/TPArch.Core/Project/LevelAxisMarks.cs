@@ -213,7 +213,7 @@ namespace TPArch.Core.Project
         public static DeploySymbol Symbol(LevelAxisLook? look, LevelAxis axis, Segment2 line, bool end, string cos, double scale)
         {
             bool left = IsLeft(Outward(line, end, axis.Angle), axis.Angle);
-            return LevelMarkTemplates.Build(look?.Template ?? LevelMarkTemplates.Triangle, Vector2.Zero, cos, axis.Name, !axis.NameHidden, left, scale);
+            return LevelMarkTemplates.Build(axis.TemplateOr(look), Vector2.Zero, cos, axis.Name, !axis.NameHidden, left, scale);
         }
 
         /// <summary>Thuộc tính COS / TEN của ký hiệu theo trục (chữ cos, tên — ẩn thì rỗng).</summary>

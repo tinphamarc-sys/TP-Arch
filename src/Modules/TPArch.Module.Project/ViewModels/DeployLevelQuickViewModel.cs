@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows.Input;
 using TPArch.Core.Project;
 using TPArch.UI.Mvvm;
+using TPArch.UI.QuickPanel;
 
 namespace TPArch.Module.Project.ViewModels
 {
@@ -46,11 +47,8 @@ namespace TPArch.Module.Project.ViewModels
 
         public bool? Left { get; set; }
 
-        /// <summary>Nút gạt: true = Riêng; false = Đồng bộ; null = không đổi.</summary>
-        public bool? Own { get; set; }
-
-        /// <summary>Đang ở chế độ Riêng lúc đổi ô.</summary>
-        public bool OwnMode { get; set; }
+        /// <summary>Nút "Áp cho N ký hiệu cos khác": lan thay đổi này (<see cref="LevelMarkRules.Spread"/>).</summary>
+        public bool Spread { get; set; }
 
         public bool Typed { get; set; }
 
@@ -63,7 +61,7 @@ namespace TPArch.Module.Project.ViewModels
 
         public double Elevation { get; set; }
 
-        /// <summary>Thay đổi theo luật Core (<see cref="LevelMarkRules.Apply"/>).</summary>
+        /// <summary>Thay đổi theo luật Core (<see cref="LevelMarkRules.ApplyToMark"/> / <see cref="LevelMarkRules.Spread"/>).</summary>
         public LevelMarkEdit ToEdit() => new LevelMarkEdit
         {
             View = View,
@@ -76,13 +74,12 @@ namespace TPArch.Module.Project.ViewModels
             Cos = Cos,
             AutoCos = AutoCos,
             Left = Left,
-            Own = Own,
-            OwnMode = OwnMode,
         };
     }
 
     /// <summary>
-    /// Mini panel ký hiệu cao độ (25/11 — người dùng chốt: mẫu · tên dưới vạch (tự / gõ, ẩn / hiện) · số cos (tự / gõ tay) · phía · Đồng bộ | Riêng; spec room-deploy câu 22).
+    /// Mini panel ký hiệu cao độ (25/11 — người dùng chốt: mẫu · tên dưới vạch (tự / gõ, ẩn / hiện) · số cos (tự / gõ tay) · phía; spec room-deploy câu 22). Sửa chỉ đổi ký hiệu
+    /// đang chọn, lan bằng nút "Áp cho N ký hiệu cos khác" (23/12).
     /// Không gọi AutoCAD — đổi ô = sự kiện <see cref="Changed"/>.
     /// </summary>
     public sealed class DeployLevelQuickViewModel : ObservableObject
@@ -95,7 +92,6 @@ namespace TPArch.Module.Project.ViewModels
         private string _committedCos = string.Empty;
         private bool _showName = true;
         private bool _left;
-        private bool _own;
         private bool _nameManual;
         private bool _cosManual;
 
@@ -111,7 +107,7 @@ namespace TPArch.Module.Project.ViewModels
                     _nameManual = false;
                     _committedName = string.Empty; // gõ lại cùng chữ sau khi về tự vẫn áp
                     RelayCommand.RaiseCanExecuteChanged();
-                    Changed?.Invoke(this, new DeployLevelPatch { AutoName = true, OwnMode = _own });
+                    Changed?.Invoke(this, new DeployLevelPatch { AutoName = true });
                 },
                 () => _nameManual);
             AutoCosCommand = new RelayCommand(
@@ -121,7 +117,7 @@ namespace TPArch.Module.Project.ViewModels
                     _cosManual = false;
                     _committedCos = string.Empty;
                     RelayCommand.RaiseCanExecuteChanged();
-                    Changed?.Invoke(this, new DeployLevelPatch { AutoCos = true, OwnMode = _own });
+                    Changed?.Invoke(this, new DeployLevelPatch { AutoCos = true });
                 },
                 () => _cosManual);
             ToggleNameCommand = new RelayCommand(() =>
@@ -130,7 +126,7 @@ namespace TPArch.Module.Project.ViewModels
                 _showName = !_showName; // đổi ngay (bấm liên tiếp trước khi lệnh chạy vẫn đúng)
                 OnPropertyChanged(nameof(ShowName));
                 OnPropertyChanged(nameof(ShowNameTip));
-                Changed?.Invoke(this, new DeployLevelPatch { NameHidden = !_showName, OwnMode = _own });
+                Changed?.Invoke(this, new DeployLevelPatch { NameHidden = !_showName });
             });
         }
 
@@ -151,7 +147,10 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand ToggleNameCommand { get; }
 
-        public string NameTip => _own ? "Tên riêng của ký hiệu này — Enter để áp" : "Tên dưới vạch của cao độ này ở mọi mặt cắt — Enter để áp";
+        public string NameTip => "Tên dưới vạch — Enter để áp";
+
+        /// <summary>Nút "Áp cho N ký hiệu cos khác".</summary>
+        public SpreadOffer Spread { get; } = new SpreadOffer();
 
         public string CosTip => "Gõ số cos riêng (vd. +3.550 (TCN)) rồi Enter — số tự theo mô hình bị thay";
 
@@ -165,7 +164,7 @@ namespace TPArch.Module.Project.ViewModels
                 if (SetProperty(ref _template, value) && !_loading && value != null)
                 {
                     FlushTyped();
-                    Changed?.Invoke(this, new DeployLevelPatch { Template = value.Value, OwnMode = _own });
+                    Changed?.Invoke(this, new DeployLevelPatch { Template = value.Value });
                 }
             }
         }
@@ -208,30 +207,6 @@ namespace TPArch.Module.Project.ViewModels
             }
         }
 
-        public bool IsShared
-        {
-            get => !_own;
-            set
-            {
-                if (value)
-                {
-                    SetOwn(false);
-                }
-            }
-        }
-
-        public bool IsOwn
-        {
-            get => _own;
-            set
-            {
-                if (value)
-                {
-                    SetOwn(true);
-                }
-            }
-        }
-
         public void Load(DeployLevelInfo info)
         {
             _loading = true;
@@ -246,9 +221,8 @@ namespace TPArch.Module.Project.ViewModels
                 _showName = look.ShowName;
                 _nameManual = look.NameManual;
                 _cosManual = look.CosManual;
-                _own = look.Own;
                 _left = info.Left;
-                foreach (string name in new[] { nameof(ShowName), nameof(ShowNameTip), nameof(IsRight), nameof(IsLeft), nameof(IsShared), nameof(IsOwn), nameof(NameTip) })
+                foreach (string name in new[] { nameof(ShowName), nameof(ShowNameTip), nameof(IsRight), nameof(IsLeft) })
                 {
                     OnPropertyChanged(name);
                 }
@@ -278,8 +252,8 @@ namespace TPArch.Module.Project.ViewModels
             _nameManual = name.Length > 0; // trống = về tên tự
             RelayCommand.RaiseCanExecuteChanged();
             Changed?.Invoke(this, name.Length > 0
-                ? new DeployLevelPatch { Name = name, OwnMode = _own, Typed = typed }
-                : new DeployLevelPatch { AutoName = true, OwnMode = _own, Typed = typed });
+                ? new DeployLevelPatch { Name = name, Typed = typed }
+                : new DeployLevelPatch { AutoName = true, Typed = typed });
         }
 
         private void CommitCos(bool typed)
@@ -303,7 +277,7 @@ namespace TPArch.Module.Project.ViewModels
             _committedCos = cos;
             _cosManual = true;
             RelayCommand.RaiseCanExecuteChanged();
-            Changed?.Invoke(this, new DeployLevelPatch { Cos = cos, OwnMode = _own, Typed = typed });
+            Changed?.Invoke(this, new DeployLevelPatch { Cos = cos, Typed = typed });
         }
 
         /// <summary>Chữ đang gõ dở ở ô tên / số cos → áp trước khi đổi ô khác (các nút không lấy focus nên ô gõ không tự rời).</summary>
@@ -338,25 +312,7 @@ namespace TPArch.Module.Project.ViewModels
             OnPropertyChanged(nameof(IsLeft));
             if (!_loading)
             {
-                Changed?.Invoke(this, new DeployLevelPatch { Left = left, OwnMode = _own });
-            }
-        }
-
-        private void SetOwn(bool own)
-        {
-            if (_own == own)
-            {
-                return;
-            }
-
-            FlushTyped();
-            _own = own;
-            OnPropertyChanged(nameof(IsShared));
-            OnPropertyChanged(nameof(IsOwn));
-            OnPropertyChanged(nameof(NameTip));
-            if (!_loading)
-            {
-                Changed?.Invoke(this, new DeployLevelPatch { Own = own });
+                Changed?.Invoke(this, new DeployLevelPatch { Left = left });
             }
         }
 

@@ -22,7 +22,7 @@ V2–V9 xong; tới lúc đó tab cũ vẫn chạy.
    tin → dùng mặc định / số lần trước (mục 22) + cho gõ tay trong lệnh. KHÔNG bao giờ "phải tạo … trước", không từ chối, không tự hoàn tác. Đối tượng chưa chuẩn tool
    (nét CAD, block, xref) → tool vẫn cố vẽ ra (có thể thiếu thông số), người dùng chuẩn hóa sau nếu muốn.
 2. **Thông tin dự án chỉ là nguồn gợi ý / đồng bộ tùy chọn.** Tầng, cos, lưới, thông tin dự án KHÔNG ràng buộc đối tượng. Đối tượng chỉ theo chúng khi người dùng bật
-   **Đồng bộ** trên mini panel của nó (nút gạt Đồng bộ | Riêng, mục 31); tắt → sửa tự do. Không có thông tin → dùng số người dùng nhập.
+   **Đồng bộ** trên mini panel của nó (23/12: không còn nút gạt — sửa là chỉ nét đó, nút "Áp cho …" mới ghi vào dữ liệu chung, ADR-0033; lưới trục còn gạt); tắt → sửa tự do. Không có thông tin → dùng số người dùng nhập.
 3. **Mỗi chức năng một chỗ.** Tab = nút TẠO (vẽ / tạo nhanh). Mini panel = mọi chỉnh SỬA của đối tượng được chọn. Dòng lệnh = tùy chọn trong lúc vẽ. Không nút nào có ở
    hai nơi; thứ "không mang lại giá trị cho việc vẽ nhanh" (vd. Quy trình) thì bỏ.
 4. **Đổi gì vẽ lại nấy** (mục 33): thao tác chỉ đụng đối tượng nó tác động và cái thật sự liên quan.
@@ -67,7 +67,7 @@ không có trục + dim trục.
 
 - Tab: chỉ icon nhỏ + tên nhóm; tooltip "Tên lệnh · gõ tắt" (mục 21); KHÔNG đoạn mô tả, KHÔNG chữ nhắc dài; không cần lăn chuột trên màn hình 1080p.
 - Nút vẽ = MỘT icon mỗi việc; biến thể của cùng việc nằm ở dòng lệnh / mini panel (vd. vẽ trần: một nút, giật cấp / khe rèm / khe LED là tùy chọn trong lệnh).
-- **Mini panel hai lớp** (mọi đối tượng): lớp ngoài = ô dùng liên tục (kiểu, số đo, Đồng bộ | Riêng); nút ▸ = chỉnh chuyên sâu; bảng lớn mở từ nút trong panel. Mọi ô nhớ
+- **Mini panel hai lớp** (mọi đối tượng): lớp ngoài = ô dùng liên tục (kiểu, số đo, nút "Áp cho N … khác"); nút ▸ = chỉnh chuyên sâu; bảng lớn mở từ nút trong panel. Mọi ô nhớ
   lần trước (mục 22). Mini panel lúc VẼ và lúc CHỌN đối tượng cùng bố cục.
 - **Dòng lệnh**: `[Lưới/Nét/Cao]` (câu 3) — từ khóa khai qua `PromptKeywords` (Core `KeywordLabels`), đổi một chỗ cho mọi lệnh.
 
@@ -153,7 +153,7 @@ Người dùng chốt 06/12 (hỏi từng câu):
 | V4-1 | Nhiều lưới trên một bản vẽ | **Mỗi lưới độc lập**: mỗi lần vẽ / quét là một lưới riêng; sửa lưới này không đổi lưới khác. Mini panel lưới có **Đồng bộ | Riêng** (Đồng bộ = theo lưới chung của dự án như trước). Lưới trong bản vẽ cũ giữ Đồng bộ |
 | V4-2 | Bảng vẽ lưới | **Bảng gọn + bảng đủ ở panel**: bảng gọn chỉ Trục dọc (khoảng + tên đầu), Trục ngang (khoảng + tên đầu), Mẫu ★, xem trước → Vẽ → bấm điểm gốc. Bỏ Gắn tại / Góc. Đoạn thò, bóng tên, Đồng bộ ở mini panel lưới; ▸ Nâng cao: Cấu kiện đi theo, [Bảng đầy đủ…] (bảng lưới cũ cho xiên / quạt / cung / trục phụ) |
 | V4-3 | Lưới đã lưu | **Chỉ lưu khi bấm Lưu** (không tự ghi mọi lưới vẽ / quét): lưới người dùng bấm ★ Lưu mới thành thẻ trên tab, xếp theo tên (như Mẫu lưới hiện có) |
-| V4-4 | Trục cos MC / MĐ | **Bấm 2 điểm**: điểm 1 = cos ±0.000 (đầu trái), điểm 2 = đầu phải (dài); mỗi tầng một nét cos + ký hiệu cos (cùng block cos của tool) theo tỷ lệ đang dùng; gõ T trước điểm 1 để chọn tầng (mặc định tất cả). Chọn nét → mini panel: tên, cos, Đồng bộ | Riêng với Bảng cao độ. Chưa có tầng → tầng mặc định ở ⚙ |
+| V4-4 | Trục cos MC / MĐ | **Bấm 2 điểm**: điểm 1 = cos ±0.000 (đầu trái), điểm 2 = đầu phải (dài); mỗi tầng một nét cos + ký hiệu cos (cùng block cos của tool) theo tỷ lệ đang dùng; gõ T trước điểm 1 để chọn tầng (mặc định tất cả). Chọn nét → mini panel: tên, cos, Đồng bộ | Riêng với Bảng cao độ (23/12 bỏ nút gạt, ADR-0033: sửa tên / cos → chỉ nét này, tách khỏi tầng; nút "Áp cho cả tầng …" ghi Bảng cao độ; "Theo bảng" = theo lại). Chưa có tầng → tầng mặc định ở ⚙ |
 | V4-5 | Chia chặng | **Một PR** cho cả V4 |
 | V4-4b | Ký hiệu trục cos (06/12, sau ảnh thử) | **Dùng chung** ký hiệu cos của triển khai (block COS + TEN, Tam giác / Tròn chia 4, cỡ theo tỷ lệ bản vẽ, tên nằm dưới vạch TRONG ký hiệu — bỏ chữ tên rời; trục cũ tự chuyển khi sửa / ⟳). **Hai đầu**: mặc định bật / tắt = mọi trục cos cùng phía (như bóng trục), lựa chọn phụ "Riêng" từng trục; thêm **kéo đầu + gióng / khóa gióng** như trục mặt bằng. Trục mới: ký hiệu **đầu trái** |
 

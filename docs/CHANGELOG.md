@@ -5,6 +5,8 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Bỏ nút gạt Đồng bộ / Riêng** ở ký hiệu cửa, ký hiệu cos, trục cos, ghi chú vật liệu, ký hiệu hướng nhìn / trích đoạn, nét đứt bao phòng và bộ dim: sửa chỉ đổi thứ đang chọn. Muốn đổi cả loạt thì bấm nút "Áp cho N … khác" — rê chuột lên nút để thấy trước những gì sẽ đổi.
+- Trục cos: sửa tên / cos chỉ đổi nét đó; nút "Áp cho cả tầng" mới ghi vào Bảng cao độ, nút "Theo bảng" để theo lại.
 - **Thư viện đồ theo phòng**: 40 món có mã, trong đó trọn bộ vệ sinh (bồn cầu, lavabo, tắm, gương, phụ kiện). Chọn phòng → chủ đề → bấm hình; ★ đánh dấu hay dùng; tìm mọi phòng; tích nhiều món rồi **Đặt lần lượt** (N bỏ qua, T mở thư viện).
 - **▸ Nâng cao** của đồ: thấy cùng lúc mặt đứng, mặt bên, mặt bằng kèm số đo, gõ số là hình đổi ngay. Thêm Cao, Cách sàn, Trống trước, Tim đến tường: gương đặt được trên lavabo, bồn cầu tự hút tim cách tường 400.
 - Sửa một món đồ chỉ đổi món đó; muốn đổi cả loạt thì bấm nút "Áp cho N món … khác". **Lưu ý:** cập nhật mọi máy cùng lúc, bản cũ không đọc được đồ đặt bằng bản này.

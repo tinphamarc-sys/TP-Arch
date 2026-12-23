@@ -21,6 +21,7 @@ namespace TPArch.Module.Project.Services
         private readonly ICommandSender _commands;
         private readonly DeployLevelQuickViewModel _viewModel = new DeployLevelQuickViewModel();
         private readonly List<DeployLevelPatch> _pending = new List<DeployLevelPatch>();
+        private readonly SpreadControl<DeployLevelPatch> _spread;
         private QuickPanelWindow? _window;
         private bool _sent;
         private string _key = string.Empty;
@@ -29,6 +30,14 @@ namespace TPArch.Module.Project.Services
         {
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _viewModel.Changed += OnChanged;
+            _spread = new SpreadControl<DeployLevelPatch>(_viewModel.Spread, patches =>
+            {
+                foreach (DeployLevelPatch patch in patches)
+                {
+                    patch.Spread = true;
+                    OnChanged(this, patch);
+                }
+            });
             _viewModel.FocusDrawingRequested += (sender, args) => QuickPanelWindow.FocusDrawing();
             QuickPanelWindow.AnyShown += OnAnyShown;
         }
@@ -44,6 +53,12 @@ namespace TPArch.Module.Project.Services
         public string Kind { get; private set; } = string.Empty;
 
         public double Elevation { get; private set; }
+
+        /// <summary>Nút "Áp cho N … khác" (lệnh sửa ghi thay đổi + đặt chữ).</summary>
+        public SpreadControl<DeployLevelPatch> Spread => _spread;
+
+        /// <summary>Khóa ký hiệu đang sửa (không theo handle — vẽ lại đổi handle).</summary>
+        public string MarkKey => Anchor + "/" + View + "/" + Kind;
 
         /// <summary>Lấy hết thay đổi đang chờ (lệnh gọi).</summary>
         public List<DeployLevelPatch> TakePending()
@@ -71,6 +86,7 @@ namespace TPArch.Module.Project.Services
             View = info.View;
             Kind = info.Kind;
             Elevation = info.Elevation;
+            _spread.Follow(doc, MarkKey);
             QuickPanelWindow window = Window();
             window.PositionKey = "deploy.level";
             window.SetHeader("Ký hiệu cao độ", info.Title, LevelIcon);
@@ -106,12 +122,14 @@ namespace TPArch.Module.Project.Services
             _sent = false;
             _pending.Clear();
             _key = string.Empty;
+            _spread.Clear();
             _window?.Hide();
         }
 
         public void Dispose()
         {
             QuickPanelWindow.AnyShown -= OnAnyShown;
+            _spread.Dispose();
             IsEditing = false;
             try
             {

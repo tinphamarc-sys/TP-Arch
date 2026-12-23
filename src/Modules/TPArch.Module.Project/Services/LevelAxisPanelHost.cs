@@ -25,6 +25,7 @@ namespace TPArch.Module.Project.Services
         private readonly ICommandSender _commands;
         private readonly LevelAxisQuickViewModel _viewModel = new LevelAxisQuickViewModel();
         private readonly List<LevelAxisPatch> _pending = new List<LevelAxisPatch>();
+        private readonly SpreadControl<LevelAxisPatch> _spread;
         private QuickPanelWindow? _window;
         private bool _sent;
         private long _target;
@@ -33,6 +34,12 @@ namespace TPArch.Module.Project.Services
         {
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _viewModel.Changed += OnChanged;
+            _spread = new SpreadControl<LevelAxisPatch>(_viewModel.Spread, patches =>
+            {
+                LevelAxisPatch patch = LevelAxisPatch.Merge(patches);
+                patch.Spread = true;
+                OnChanged(this, patch);
+            });
             _viewModel.FocusDrawingRequested += (sender, args) => QuickPanelWindow.FocusDrawing();
             _viewModel.LevelsRequested += (sender, args) =>
             {
@@ -57,6 +64,12 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>Handle nét trục cos đang sửa.</summary>
         public long Anchor { get; private set; }
+
+        /// <summary>Nút "Áp cho …" (lệnh sửa ghi thay đổi + đặt chữ).</summary>
+        public SpreadControl<LevelAxisPatch> Spread => _spread;
+
+        /// <summary>Khóa trục đang sửa.</summary>
+        public string MarkKey => Anchor.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         /// <summary>Nét trục cos cho lệnh vừa gửi từ panel (★ Lưu) — lệnh lấy một lần.</summary>
         public long TakeTarget()
@@ -87,6 +100,7 @@ namespace TPArch.Module.Project.Services
             IsEditing = true;
             Owner = doc;
             Anchor = anchor;
+            _spread.Follow(doc, MarkKey);
             QuickPanelWindow window = Window();
             window.PositionKey = "level.axis";
             window.SetHeader("Trục cos", info.Synced ? $"theo tầng \"{info.LevelName}\" — Bảng cao độ" : "cos riêng — chỉ nét này", LevelIcon);
@@ -123,12 +137,14 @@ namespace TPArch.Module.Project.Services
             _sent = false;
             _pending.Clear();
             ClearDims();
+            _spread.Clear();
             _window?.Hide();
         }
 
         public void Dispose()
         {
             QuickPanelWindow.AnyShown -= OnAnyShown;
+            _spread.Dispose();
             IsEditing = false;
             try
             {
@@ -179,7 +195,7 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>
         /// Dim ảo tới trục cos dưới / trên (người dùng 14/12: "thêm dim ảo nhập số giữa các cao độ" — như dim ảo của trục mặt bằng): gõ số (Tab / số) → cos mới của trục đang chọn
-        /// (<see cref="LevelAxisDims.NewCos"/>), áp như ô Cos (Đồng bộ → đổi tầng trong Bảng cao độ; Riêng → chỉ nét này). Dùng chung bộ dim ảo của tường (<see cref="ITempDimEditor"/>).
+        /// (<see cref="LevelAxisDims.NewCos"/>), áp như ô Cos (chỉ nét này; nút "Áp cho …" mới ghi vào Bảng cao độ). Dùng chung bộ dim ảo của tường (<see cref="ITempDimEditor"/>).
         /// </summary>
         private void ShowDims(Document doc, LevelAxisInfo info)
         {

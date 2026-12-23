@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows.Input;
 using TPArch.Core.Project;
 using TPArch.UI.Mvvm;
+using TPArch.UI.QuickPanel;
 
 namespace TPArch.Module.Project.ViewModels
 {
@@ -23,7 +24,7 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Chữ đang dùng (riêng nếu có, không thì ô hoàn thiện của phòng).</summary>
         public string Text { get; set; } = string.Empty;
 
-        /// <summary>Đang dùng chữ riêng ("Riêng").</summary>
+        /// <summary>Chữ đã sửa riêng (không theo ô hoàn thiện của phòng) — nút ↺ sáng.</summary>
         public bool Own { get; set; }
 
         public string Arrow { get; set; } = DeployNoteRules.ArrowDot;
@@ -36,20 +37,20 @@ namespace TPArch.Module.Project.ViewModels
     /// <summary>Một thay đổi trên mini panel ghi chú → lệnh <c>TPA_ROOM_DEPLOY_NOTE</c>.</summary>
     public sealed class DeployNotePatch
     {
-        /// <summary>Chữ mới (Đồng bộ → ô hoàn thiện của phòng; Riêng → chỉ ghi chú này); null = không đổi.</summary>
+        /// <summary>Chữ mới của ghi chú này; null = không đổi.</summary>
         public string? Text { get; set; }
 
-        /// <summary>Nút gạt: true = Riêng, false = Đồng bộ; null = không đổi.</summary>
-        public bool? Own { get; set; }
+        /// <summary>Nút ↺: chữ về theo ô hoàn thiện của phòng.</summary>
+        public bool AutoText { get; set; }
+
+        /// <summary>Nút "Áp cho N ghi chú khác": lan thay đổi này (chữ → ô hoàn thiện của phòng; đầu / dáng → mọi ghi chú).</summary>
+        public bool Spread { get; set; }
 
         /// <summary>Đầu leader; null = không đổi.</summary>
         public string? Arrow { get; set; }
 
         /// <summary>Dáng leader; null = không đổi.</summary>
         public string? Shape { get; set; }
-
-        /// <summary>Đang ở chế độ Riêng lúc đổi chữ.</summary>
-        public bool OwnMode { get; set; }
 
         /// <summary>Ô chữ đang gõ (không trả focus về bản vẽ).</summary>
         public bool Typed { get; set; }
@@ -66,7 +67,8 @@ namespace TPArch.Module.Project.ViewModels
 
     /// <summary>
     /// Mini panel ghi chú vật liệu (người dùng 25/11: "có minitab điều chỉnh nâng cao cho leader như các kịch bản nội dung ghi chú do người dùng tạo sẵn để lựa chọn nhanh, thay đổi
-    /// kiểu leader"; chốt: mẫu trên máy theo loại, sửa chữ = ghi vào phòng + nút gạt Đồng bộ | Riêng). Không gọi AutoCAD — đổi ô = sự kiện <see cref="Changed"/>.
+    /// kiểu leader"; chốt: mẫu trên máy theo loại). Từ 23/12: sửa chỉ đổi ghi chú đang chọn; nút "Áp cho N ghi chú khác" mới ghi vào ô hoàn thiện của phòng. Không gọi AutoCAD — đổi
+    /// ô = sự kiện <see cref="Changed"/>.
     /// </summary>
     public sealed class DeployNoteQuickViewModel : ObservableObject
     {
@@ -84,6 +86,14 @@ namespace TPArch.Module.Project.ViewModels
             CommitTextCommand = new RelayCommand(p => CommitText(!Equals(p, "enter"))); // Enter → trả focus về bản vẽ; rời ô (bấm chỗ khác) → không giành focus
             SavePresetCommand = new RelayCommand(() => SavePresetRequested?.Invoke(this, Text), () => Text.Trim().Length > 0);
             RemovePresetCommand = new RelayCommand(() => RemovePresetRequested?.Invoke(this, Text), () => Presets.Contains(Text.Trim()));
+            AutoTextCommand = new RelayCommand(
+                () =>
+                {
+                    _own = false;
+                    RelayCommand.RaiseCanExecuteChanged();
+                    Changed?.Invoke(this, new DeployNotePatch { AutoText = true });
+                },
+                () => _own);
             Arrows = new List<Choice>
             {
                 new Choice(DeployNoteRules.ArrowDot, "Chấm tròn"),
@@ -104,6 +114,12 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand CommitTextCommand { get; }
 
+        /// <summary>↺ chữ về theo ô hoàn thiện của phòng.</summary>
+        public ICommand AutoTextCommand { get; }
+
+        /// <summary>Nút "Áp cho N ghi chú khác".</summary>
+        public SpreadOffer Spread { get; } = new SpreadOffer();
+
         public RelayCommand SavePresetCommand { get; }
 
         public RelayCommand RemovePresetCommand { get; }
@@ -122,7 +138,7 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Có mẫu để chọn (danh sách trống → ô chọn mờ, chú thích nhắc cách lưu).</summary>
         public bool HasPresets => Presets.Count > 0;
 
-        public string TextTip => _own ? "Chữ riêng của ghi chú này — Enter để áp" : "Ghi vào ô hoàn thiện " + KindLabel.ToLowerInvariant() + " của phòng (mọi mặt cắt cùng đổi) — Enter để áp";
+        public string TextTip => "Chữ của ghi chú này — Enter để áp";
 
         /// <summary>Chữ ghi chú (gõ hoặc chọn mẫu).</summary>
         public string Text
@@ -156,30 +172,6 @@ namespace TPArch.Module.Project.ViewModels
                 Text = value!;
                 _selectedPreset = value; // Text vừa đặt có thể xóa — giữ mẫu đang chọn
                 CommitText(false);
-            }
-        }
-
-        public bool IsShared
-        {
-            get => !_own;
-            set
-            {
-                if (value)
-                {
-                    SetOwn(false);
-                }
-            }
-        }
-
-        public bool IsOwn
-        {
-            get => _own;
-            set
-            {
-                if (value)
-                {
-                    SetOwn(true);
-                }
             }
         }
 
@@ -237,7 +229,7 @@ namespace TPArch.Module.Project.ViewModels
                 Arrow = Arrows.FirstOrDefault(a => a.Value == info.Arrow) ?? Arrows[0];
                 _straight = info.Shape == DeployNoteRules.ShapeStraight || (info.Shape == DeployNoteRules.ShapeAuto && info.Kind == RoomDeployRules.NoteWall);
                 _selectedPreset = Presets.FirstOrDefault(p => string.Equals(p, info.Text.Trim(), StringComparison.Ordinal));
-                foreach (string name in new[] { nameof(SelectedPreset), nameof(HasPresets), nameof(KindLabel), nameof(PresetTip), nameof(TextTip), nameof(IsShared), nameof(IsOwn), nameof(IsStraight), nameof(IsSquare) })
+                foreach (string name in new[] { nameof(SelectedPreset), nameof(HasPresets), nameof(KindLabel), nameof(PresetTip), nameof(TextTip), nameof(IsStraight), nameof(IsSquare) })
                 {
                     OnPropertyChanged(name);
                 }
@@ -283,24 +275,9 @@ namespace TPArch.Module.Project.ViewModels
             }
 
             _committed = text;
-            Changed?.Invoke(this, new DeployNotePatch { Text = text, OwnMode = _own, Typed = typed });
-        }
-
-        private void SetOwn(bool own)
-        {
-            if (_own == own)
-            {
-                return;
-            }
-
-            _own = own;
-            OnPropertyChanged(nameof(IsShared));
-            OnPropertyChanged(nameof(IsOwn));
-            OnPropertyChanged(nameof(TextTip));
-            if (!_loading)
-            {
-                Changed?.Invoke(this, new DeployNotePatch { Own = own, Text = own ? Text.Trim() : null });
-            }
+            _own = true;
+            RelayCommand.RaiseCanExecuteChanged();
+            Changed?.Invoke(this, new DeployNotePatch { Text = text, Typed = typed });
         }
 
         private void SetShape(bool straight)

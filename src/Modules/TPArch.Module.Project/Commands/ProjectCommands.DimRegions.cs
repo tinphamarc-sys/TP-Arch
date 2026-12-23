@@ -23,7 +23,7 @@ namespace TPArch.Module.Project.Commands
     /// <item><c>TPA_DIM_AUTO</c> (nút Dim): quét chọn tường / cửa / cột / nét CAD (nhận cả lựa chọn sẵn) → bộ dim 4 phía theo quy chuẩn dim chung (AGENTS.md mục 30). Chạy
     /// trên bản vẽ trống lưới / tầng (mục 34); có trục lưới đi qua vùng thì thêm hàng trục + tổng theo trục. Một bước UNDO.</item>
     /// <item><c>TPA_DIM_SYNC_AUTO</c>: tool tự gửi sau khi tường / cửa của một bộ đang Đồng bộ đổi (<see cref="DimRegionWatcher"/>) — chỉ vẽ lại dim đổi.</item>
-    /// <item><c>TPA_DIM_SET_EDIT</c>: mini panel Bộ dim gửi — bật / tắt phía, Đồng bộ | Riêng, Cập nhật, Gốc, Xóa.</item>
+    /// <item><c>TPA_DIM_SET_EDIT</c>: mini panel Bộ dim gửi — bật / tắt phía, Cập nhật, Gốc, Xóa.</item>
     /// </list>
     /// </summary>
     public sealed partial class ProjectCommands
@@ -171,14 +171,14 @@ namespace TPArch.Module.Project.Commands
                 {
                     // Cả hình bị lật / phóng kèm dim: không nhận lại được → giữ nguyên, báo ngắn (mục 29).
                     ed.WriteMessage("\nTP-Arch: " + ViewRenderer.UnmatchedMessage);
-                    Toasts.Warning("Bộ dim không còn khớp hình — đã chuyển Riêng");
+                    Toasts.Warning("Bộ dim không còn khớp hình — giữ nguyên");
                 }
 
                 RefreshDimPanel(doc);
             });
         }
 
-        /// <summary>Mini panel Bộ dim gửi: bật / tắt phía, Đồng bộ | Riêng, Cập nhật (giữ sửa tay), Gốc (bỏ sửa tay), Xóa bộ. Một bước UNDO.</summary>
+        /// <summary>Mini panel Bộ dim gửi: bật / tắt phía, Cập nhật (giữ sửa tay), Gốc (bỏ sửa tay), Xóa bộ. Một bước UNDO.</summary>
         [CommandMethod(ProjectCommandNames.DimSetEdit, CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void DimSetEditCommand()
         {
@@ -240,18 +240,14 @@ namespace TPArch.Module.Project.Commands
                             redraw = true;
                         }
 
-                        if (patch.Own is bool own)
-                        {
-                            region.Own = own;
-                            redraw |= !own; // về Đồng bộ → theo tường ngay
-                        }
-
                         switch (patch.Action)
                         {
                             case DimSetPatch.Update:
+                                region.Own = false; // bộ đang đứng yên → từ đây lại tự theo tường, cửa
                                 redraw = true;
                                 break;
                             case DimSetPatch.Reset:
+                                region.Own = false;
                                 redraw = true;
                                 discard = true;
                                 break;

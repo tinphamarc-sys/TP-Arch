@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
   <!--
-    Mini panel Ký hiệu cửa (V8b 09/12, spec docs/specs/project/annotate-free.md mục 2b): bấm ký hiệu cửa → Tỷ lệ (gõ tự do) · hiện dòng Kích thước / Cao độ · Đồng bộ | Riêng · xóa;
+    Mini panel Ký hiệu cửa (V8b 09/12, spec docs/specs/project/annotate-free.md mục 2b): bấm ký hiệu cửa → Tỷ lệ (gõ tự do) · hiện dòng Kích thước / Cao độ · xóa · nút "Áp cho N ký hiệu cửa khác" (23/12);
     "▸ Nâng cao": mẫu ký hiệu. DataContext = DoorTagQuickViewModel. Khung: QuickPanelWindow (không lấy focus).
   -->
   <UserControl.Resources>
@@ -61,16 +61,8 @@
       </StackPanel>
     </Grid>
 
-    <!-- Đồng bộ = đổi tỷ lệ / mẫu ở đây thì mọi ký hiệu cửa Đồng bộ cùng đổi; Riêng = chỉ ký hiệu này (AGENTS mục 31) -->
-    <DockPanel>
-      <TextBlock DockPanel.Dock="Left" Text="Thông số" Width="84" Style="{StaticResource Lbl}" />
-      <Border Style="{StaticResource Tpa.SegmentBar}">
-        <UniformGrid Columns="2">
-          <RadioButton GroupName="doorTagScope" Content="Đồng bộ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsShared}" ToolTip="Mọi ký hiệu cửa cùng đổi" />
-          <RadioButton GroupName="doorTagScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsOwn}" ToolTip="Chỉ ký hiệu này" />
-        </UniformGrid>
-      </Border>
-    </DockPanel>
+    <!-- Sửa chỉ đổi ký hiệu đang chọn; muốn lan thì bấm nút này (23/12) -->
+    <qp:SpreadButton DataContext="{Binding Spread}" Margin="0" />
 
     <qp:PanelMore Key="doortag" Margin="0,6,0,0">
       <Grid>
