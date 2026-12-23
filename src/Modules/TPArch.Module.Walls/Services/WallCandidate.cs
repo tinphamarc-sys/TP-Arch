@@ -40,6 +40,12 @@ namespace TPArch.Module.Walls.Services
         public static WallCandidate FromRaw(RawWall raw, RawLines lines) =>
             new WallCandidate(ObjectId.Null, RawWalls.ToWall(raw, lines.Doors)) { Raw = raw, RawSources = lines.Sources };
 
+        /// <summary>Cửa ĐỨNG RIÊNG ở chỗ trống (spec door-free-place phần 3): "tường" đúng bằng ô cửa quanh con trỏ, chỉ để vẽ hình tạm; đặt = block cửa tự do.</summary>
+        public bool IsStanding { get; private set; }
+
+        public static WallCandidate FromStanding(Vector2 center, double angle, double width, double thickness) =>
+            new WallCandidate(ObjectId.Null, StandingDoors.Carrier(center, angle, width, thickness)) { IsStanding = true };
+
         /// <summary>Dữ liệu tường (được sửa tại chỗ khi đặt thêm cửa).</summary>
         public Wall Wall { get; }
 

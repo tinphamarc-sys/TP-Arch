@@ -84,7 +84,7 @@
 | Cửa, cửa sổ, lỗ mở (trên tường) | `WallOpening` | lệnh `TPA_OPENING_PLACE`, spec `walls/opening.md` |
 | Kiểu cửa (D1, D2, S1…) | `DoorType` | lệnh `TPA_DOORTYPES`, spec `walls/door-types.md` |
 | Mã cửa, bảng Mã cửa (quản lý mã, số cửa đang dùng) | `DoorCodeRules`, `DoorCodeCensus`, `DoorTypesDialog` | lệnh `TPA_DOORTYPES` (nút "Mã cửa" tab Vẽ + ⚙ panel cửa), spec `walls/door-codes.md` |
-| Đặt cửa tự do; cửa đứng riêng (cửa đặt ở chỗ chưa có tường, tự gắn vào tường vẽ sau); cửa trên nét CAD (cắt nét thật) | lệnh `TPA_OPENING_ADD` (nâng cấp) | spec `walls/door-free-place.md` (22/12, chưa code) |
+| Đặt cửa tự do; cửa đứng riêng (cửa đặt ở chỗ chưa có tường, tự gắn vào tường vẽ sau); cửa trên nét CAD (cắt nét thật) | lệnh `TPA_OPENING_ADD` (nâng cấp) | spec `walls/door-free-place.md` (đã code 23/12; Core `StandingDoors`, `RawWalls`, `RawDoorCuts`) |
 | Loại cửa (đi / sổ / vách…) | lệnh `TPA_DOOR_CATEGORIES` | tab Cửa › Loại cửa |
 | Thư viện cửa, mẫu cửa | `DoorModel` | lệnh `TPA_DOORLIB`, spec `walls/door-library.md` |
 | Cửa block động | `DoorBlockMap` | Core `Walls/DynamicDoors.cs` |

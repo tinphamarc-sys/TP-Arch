@@ -92,6 +92,7 @@ namespace TPArch.Core.Shortcuts
         public const string Params = "params";     // Cửa: thông số riêng
         public const string SheetToggle = "sheet"; // Ký hiệu trích đoạn đang chọn: đến khung bản vẽ ↔ về ký hiệu (10/11)
         public const string Edges = "edges";       // Cửa: bấm hai mép ô cửa (22/12, spec door-free-place)
+        public const string Rotate = "rotate";     // Cửa đứng riêng (chỗ trống): xoay 90° (23/12)
         public const string Code1 = "code1";       // Cửa: đổi sang mã gần đây thứ 1…5 (ô hình trên mini panel)
         public const string Code2 = "code2";
         public const string Code3 = "code3";
@@ -111,6 +112,7 @@ namespace TPArch.Core.Shortcuts
             (Center, "Hút giữa", "G", "Cửa"),
             (Params, "Thông số riêng", "T", "Cửa"),
             (Edges, "Hai mép ô cửa", "W", "Cửa"),
+            (Rotate, "Xoay 90° (chỗ trống)", "R", "Cửa"),
             (Code1, "Mã gần đây 1", "1", "Cửa"),
             (Code2, "Mã gần đây 2", "2", "Cửa"),
             (Code3, "Mã gần đây 3", "3", "Cửa"),
@@ -123,7 +125,7 @@ namespace TPArch.Core.Shortcuts
         public static readonly IReadOnlyList<string[]> Groups = new[]
         {
             new[] { Cycle, Distance },
-            new[] { Flip, Swing, Distance, Center, Params, Edges, Code1, Code2, Code3, Code4, Code5 },
+            new[] { Flip, Swing, Distance, Center, Params, Edges, Rotate, Code1, Code2, Code3, Code4, Code5 },
             new[] { SheetToggle },
         };
 

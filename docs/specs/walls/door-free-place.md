@@ -1,7 +1,7 @@
 # Đặt cửa tự do — spec (demo + 7 câu, người dùng chốt 22/12)
 
 Trạng thái: **Phần 1 đã code 22/12** (hút, bản lề, Tab 3 ô, W, 5 ô mã + 1–5, bỏ mũi tên — chưa thử AutoCAD, F 2040–2050) · **phần 2 đã code 23/12** (nét CAD / xref — chưa thử
-AutoCAD, F 2051–2060) · phần 3 (cửa đứng riêng) chưa · Lệnh: giữ `TPA_OPENING_ADD` (nút "Đặt cửa", tab Vẽ › Cửa) — nâng cấp, không thêm nút · Demo:
+AutoCAD, F 2051–2060) · **phần 3 đã code 23/12** (cửa đứng riêng — chưa thử AutoCAD, F 2061–2070) · Lệnh: giữ `TPA_OPENING_ADD` (nút "Đặt cửa", tab Vẽ › Cửa) — nâng cấp, không thêm nút · Demo:
 `docs/reference/dat-cua-tu-do/demo-dat-cua-tu-do.html` · Nền: spec `opening.md` (đặt cửa kiểu Revit), `door-codes.md`, `door-views.md`, AGENTS mục 16, 21, 29, 32, 34.
 
 ## Lời người dùng (22/12)
@@ -75,6 +75,18 @@ Có trong demo, người dùng không phản đối (AI đề xuất, làm luôn
   có cặp nét → đứng riêng, giữ dấu (dời tiếp lên nét lại cắt). Mini panel: thùng rác trả nét trước khi xóa; đổi mã / rộng → cắt lại; bảng kiểu cửa đổi rộng → cắt lại.
 - Giới hạn lượt này: chỉ đoạn thẳng (tường cong / xiên theo cung chưa); không hút thẳng hàng giữa cửa trên nét CAD và cửa khác; nét LINE trong block thường không nhận.
 
+## Phần 3 — đã code (23/12)
+
+- Con trỏ ở chỗ trống (không tường TP-Arch, không cặp nét) → cửa đi theo con trỏ: tâm cửa = con trỏ, hướng = trục X của UCS + số lần **R** (90°, nhớ `walls.door.standingTurn`; phím đổi được —
+  `ToolActions.Rotate`), dày = kiểu tường đang chọn. F / V / 1–5 / T như thường; Tab chỉ có ô rộng cửa; W = hai điểm bất kỳ → hướng + rộng theo hai điểm. Jig dùng "tường" đúng bằng ô cửa
+  (Core `StandingDoors.Carrier / Spot`) nên hình tạm cùng bộ dựng hình. Bỏ hẳn câu chặn "chưa có tường".
+- Đặt = block cửa tự do (`FreeDoor`) + dấu `RawDoorMark` rỗng ("cửa đặt bằng Đặt cửa"). Mini panel, bảng cửa, tag dùng chung.
+- Gắn (`WallCommands.AttachStandingDoors`, Core `StandingDoors.Attach`): sau mọi lệnh vẽ / sửa tường (trong `AutoJoin`, sau khi tính chỗ giao) và sau MOVE / COPY cửa. Điều kiện: tâm cửa trong dải
+  tường (nới nửa dày cửa), lệch hướng ≤ ~3°, đủ chỗ giữa hai nách / cửa khác. Giữ mã ô cửa, kiểu / Riêng, bản lề và phía mở đúng như đang thấy (tường vẽ ngược chiều cũng vậy). Cửa đang trên nét CAD →
+  trả nét. Không đủ chỗ → giữ đứng riêng, báo một lần.
+- KHÔNG tự gắn: cửa kéo từ ô mẫu, cửa tự do từ chuẩn hóa đối tác, cửa tường dời ra khỏi tường (không có dấu).
+- Cửa trên nét CAD + đứng riêng chỉ ở Model (nơi tool đếm / đồng bộ); layout chỉ đặt trên tường TP-Arch.
+
 ## Thử (F)
 
-`docs/user-guide/test-autocad-2021.md` F 2040–2050 (phần 1), F 2051–2060 (phần 2).
+`docs/user-guide/test-autocad-2021.md` F 2040–2050 (phần 1), F 2051–2060 (phần 2), F 2061–2070 (phần 3).

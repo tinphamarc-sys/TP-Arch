@@ -113,6 +113,13 @@ namespace TPArch.Module.Walls
             set => TPArch.UI.State.ToolState.SetNumber("walls.door.nachOffset", System.Math.Max(0, value));
         }
 
+        /// <summary>Đặt cửa ở chỗ trống: số lần xoay 90° (0–3) lần trước — phím R, nhớ trên máy (spec door-free-place phần 3).</summary>
+        public static int DoorStandingTurn
+        {
+            get => (((int)TPArch.UI.State.ToolState.GetNumber("walls.door.standingTurn", 0) % 4) + 4) % 4;
+            set => TPArch.UI.State.ToolState.SetNumber("walls.door.standingTurn", ((value % 4) + 4) % 4);
+        }
+
         /// <summary>Id kiểu cửa dùng gần đây (mới nhất trước) — hàng 5 ô mã + phím 1–5 (spec door-free-place câu 4).</summary>
         public static List<string> DoorRecent() =>
             TPArch.Core.Settings.RecentList.Parse(TPArch.UI.State.ToolState.GetString("walls.door.recent", string.Empty));

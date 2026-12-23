@@ -38,7 +38,7 @@ Bản lề: **Cánh trái / Cánh phải** · Hướng mở: **Mở vào / Mở 
 ## Đặt cửa kiểu Revit (`TPA_OPENING_ADD`, jig)
 
 1. Sau bảng thông tin: rê chuột — gần tường nào (≤ 1,5 × dày hoặc 2% chiều cao màn hình) cửa **dính vào tường đó**, trượt dọc tường. Từ 23/12 không có tường TP-Arch gần
-   → hai nét CAD song song (cách 40–600, cả nét trong xref) cũng là tường: đặt = block cửa tự do + cắt nét thật (spec `door-free-place.md` phần 2).
+   → hai nét CAD song song (cách 40–600, cả nét trong xref) cũng là tường: đặt = block cửa tự do + cắt nét thật (spec `door-free-place.md` phần 2). Chỗ trống → cửa đứng riêng theo con trỏ, **R** xoay 90°, tường vẽ qua sau tự nhận cửa (phần 3).
 2. Hiện trước: ô cửa, cánh + cung / nét cửa sổ (xanh = đặt được, đỏ = không), **2 kích thước tạm** từ mép cửa tới **nách** hai bên,
    vẽ ở phía con trỏ (`OpeningPlacementSolver`). Nách = đầu đoạn (giới hạn trên), mép cửa khác, mặt tường khác cắt qua.
 3. Bắt điểm: gần giữa khoảng trống (≤ max(15% B, 100)) → **hút vào giữa**, kích thước ghi "EQ"; ngoài ra khoảng cách tới nách

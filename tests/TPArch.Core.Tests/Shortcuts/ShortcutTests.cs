@@ -216,12 +216,14 @@ namespace TPArch.Core.Tests.Shortcuts
             ShortcutSet defaults = ShortcutRules.Defaults();
 
             Assert.Equal("W", ShortcutRules.KeyOf(defaults, ToolActions.Edges));
+            Assert.Equal("R", ShortcutRules.KeyOf(defaults, ToolActions.Rotate));
             Assert.Equal(new[] { "1", "2", "3", "4", "5" }, ToolActions.Codes.Select(c => ShortcutRules.KeyOf(defaults, c)));
             Assert.Empty(ShortcutRules.Problems(defaults));
 
             // Bộ phím cũ (trước 22/12) chưa có các thao tác mới → tự thêm mặc định.
             ShortcutSet old = ShortcutRules.Deserialize("{\"version\":" + ShortcutSet.CurrentVersion + ",\"aliases\":[],\"keys\":[{\"action\":\"flip\",\"key\":\"F\"}]}");
             Assert.Equal("W", ShortcutRules.KeyOf(old, ToolActions.Edges));
+            Assert.Equal("R", ShortcutRules.KeyOf(old, ToolActions.Rotate));
             Assert.Equal("3", ShortcutRules.KeyOf(old, ToolActions.Code3));
         }
     }

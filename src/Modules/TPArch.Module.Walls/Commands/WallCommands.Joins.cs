@@ -105,6 +105,7 @@ namespace TPArch.Module.Walls.Commands
                 Rejoin(ed, db, settings, null, report: false);
             }
 
+            AttachStandingDoors(ed, db, settings); // tường vừa vẽ / sửa đi qua cửa đứng riêng → gắn (sau khi có chỗ giao — biết nách)
             UpdateSchedules(db, settings); // R2d: bảng thống kê tường luôn khớp tường
         }
 

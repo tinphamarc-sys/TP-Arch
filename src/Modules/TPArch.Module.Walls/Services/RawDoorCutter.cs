@@ -140,6 +140,11 @@ namespace TPArch.Module.Walls.Services
             {
                 Entity? a = EndAt(tr, db, cut.A, cut.GapA, spaceId, ref scan);
                 Entity? b = EndAt(tr, db, cut.B, cut.GapB, spaceId, ref scan);
+                if (a is null && b is null && Gone(db, cut.A) && Gone(db, cut.B))
+                {
+                    continue; // nét đã bị xóa hẳn (người dùng, hoặc chuẩn hóa nét thành tường tool) — không có gì để nối
+                }
+
                 if (a is null || b is null || !Join(tr, a, b, cut))
                 {
                     kept++;
@@ -472,6 +477,8 @@ namespace TPArch.Module.Walls.Services
 
             return null;
         }
+
+        private static bool Gone(Database db, long handle) => !db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased;
 
         private static bool HasEnd(Entity entity, Vector2 point)
         {

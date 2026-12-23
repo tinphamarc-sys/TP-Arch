@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Đặt cửa ở chỗ trống**: chưa có tường vẫn đặt được — cửa đi theo con trỏ, **R** xoay 90°; vẽ tường đi qua sau (hoặc dời cửa lên tường) là cửa tự gắn vào tường, giữ nguyên bản lề và phía mở.
 - **Đặt cửa lên tường chỉ là nét CAD**: rê giữa hai nét song song (LINE / PLINE, cả xref) là cửa dính vào như tường thật; bấm đặt → tool cắt hở hai nét + vẽ má cửa. Xóa / dời cửa → nét tự liền lại. Nét trong xref chỉ đặt block cửa đè.
 - **Đặt cửa** dễ hơn: bản lề tự sát nách gần (F lật), mép cửa tự hút cách nách 100 (đổi trong ▸) và thẳng tâm cửa trên tường song song (nét dóng xanh); Tab vòng 3 ô nách · rộng · nách (gõ rộng = đổi rộng cửa đang rê); **W** bấm hai mép ô cửa là đặt luôn.
 - Bảng nhỏ Đặt cửa: 5 ô mã dùng gần đây (bấm hoặc phím 1–5), Bước kéo, Hút giữa, Bản lề sát nách — nhớ trên máy. Bỏ phím mũi tên khi đặt cửa (dùng F / V).

@@ -161,7 +161,7 @@ namespace TPArch.Module.Walls.Services
             window.SetHints(new[]
             {
                 (Key(ToolActions.Flip), "lật"), (Key(ToolActions.Swing), "vào / ra"), (Key(ToolActions.Distance), "số trên dim"),
-                (Key(ToolActions.Edges), "hai mép"), (Key(ToolActions.Code1) + "–" + Key(ToolActions.Code5), "đổi mã"), ("Space", "xong"),
+                (Key(ToolActions.Edges), "hai mép"), (Key(ToolActions.Rotate), "xoay"), (Key(ToolActions.Code1) + "–" + Key(ToolActions.Code5), "đổi mã"), ("Space", "xong"),
             });
             SetPlaceParts(true);
             _place.Refresh();

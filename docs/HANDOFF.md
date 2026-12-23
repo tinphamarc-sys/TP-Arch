@@ -2,7 +2,11 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (23/12 — PR #154): ĐẶT CỬA TỰ DO — PHẦN 2 ĐÃ CODE** (cùng nhánh). Người dùng: "tiep". Cặp nét CAD song song 40–600 (cả xref) = tường tạm cho jig (Core `RawWallIndex`,
+**Mới nhất (23/12, lượt 2 — PR #154): ĐẶT CỬA TỰ DO — PHẦN 3 ĐÃ CODE, ĐỦ 3 PHẦN** (cùng nhánh). Người dùng: "tiếp". Chỗ trống → cửa đứng riêng theo con trỏ (jig `StandingThickness`, phím R
+`ToolActions.Rotate`, W hai điểm), đặt = `FreeDoor` + `RawDoorMark` rỗng; tường tool vẽ / sửa đi qua hoặc MOVE / COPY cửa lên tường → `AttachStandingDoors` (gọi trong `AutoJoin` + `RunSync`; Core
+`StandingDoors.Attach`, giữ mã ô cửa / bản lề / phía mở). Bỏ câu chặn "chưa có tường". Test 2822, build 2021 + 2025. CHƯA thử AutoCAD: F 2040–2070. Việc tiếp: chờ người dùng thử cả 3 phần rồi sửa theo ảnh.
+
+**(23/12, lượt 1 — PR #154): ĐẶT CỬA TỰ DO — PHẦN 2 ĐÃ CODE** (cùng nhánh). Người dùng: "tiep". Cặp nét CAD song song 40–600 (cả xref) = tường tạm cho jig (Core `RawWallIndex`,
 `RawWalls.ToWall`; module `RawLines`, `WallCandidate.FromRaw`, jig `RawLookup`); đặt = block cửa tự do + cắt nét thật / má cửa (`RawDoorCutter`, dấu XData `TPA_CUA_CAT` = Core
 `RawDoorMark`); xóa / MOVE / COPY / đổi rộng → trả nét theo hình rồi cắt lại (hook `TPA_OPENING_SYNC`, mini panel). Xref / layer khóa → chỉ block. Bỏ chặn "chưa có tường TP-Arch".
 Test 2810, build 2021 + 2025. CHƯA thử AutoCAD: F 2051–2060 (+ F 2040–2050). Việc tiếp: phần 3 (cửa đứng riêng ở chỗ trống, tự gắn vào tường tool vẽ qua sau).

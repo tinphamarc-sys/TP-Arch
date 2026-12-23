@@ -35,6 +35,7 @@ namespace TPArch.Module.Walls.Services
         public const string KeyMiddle = "Middle";
         public const string KeyKeep = "Keep";
         public const string KeyEdges = "Edges";
+        public const string KeyRotate = "Rotate";
 
         private const short ValidColor = TransientPreview.TentativeColor; // cam — cửa tạm khác nét thật
         private const short InvalidColor = 1; // đỏ
@@ -108,6 +109,27 @@ namespace TPArch.Module.Walls.Services
         /// Tường tạm từ cặp nét CAD quanh điểm (spec door-free-place phần 2) — hỏi khi không có tường TP-Arch trong tầm bắt. Null = chỉ tường tool.
         /// </summary>
         public Func<Vector2, WallCandidate?>? RawLookup { get; set; }
+
+        /// <summary>
+        /// Dày khung cửa ĐỨNG RIÊNG (mm): con trỏ ở chỗ trống (không tường, không cặp nét) → cửa đi theo con trỏ, bấm là đặt (spec door-free-place phần 3). 0 = tắt (dời cửa, layout).
+        /// </summary>
+        public double StandingThickness { get; set; }
+
+        /// <summary>Hướng trục X của UCS (radian) — cửa đứng riêng xoay theo UCS.</summary>
+        public double StandingBase { get; set; }
+
+        /// <summary>Hướng ô cửa đứng riêng trên bản vẽ (radian).</summary>
+        public double StandingAngle => StandingBase + (WallsRuntime.DoorStandingTurn * Math.PI / 2);
+
+        /// <summary>R: cửa đứng riêng xoay 90° (nhớ trên máy). Đang trên tường thì hướng theo tường — không làm gì.</summary>
+        public void RotateStanding()
+        {
+            if (Wall?.IsStanding == true)
+            {
+                WallsRuntime.DoorStandingTurn++;
+                Invalidate();
+            }
+        }
 
         /// <summary>Tìm định nghĩa block cửa trong bản vẽ theo tên (model dùng block tự vẽ); null = luôn vẽ theo tham số.</summary>
         public Func<string, ObjectId>? BlockLookup { get; set; }
@@ -223,6 +245,10 @@ namespace TPArch.Module.Walls.Services
             else
             {
                 options.Keywords.AddKey(KeyEdges, "W", "Hai mép");
+                if (StandingThickness > 0)
+                {
+                    options.Keywords.AddKey(KeyRotate, "R", "Xoay");
+                }
             }
 
             PromptPointResult result = prompts.AcquirePoint(options);
@@ -415,6 +441,13 @@ namespace TPArch.Module.Walls.Services
             WallCandidate? best = NearestWall(cursor);
             Wall = best;
             _alignFrom = null;
+            if (best is null && StandingThickness > 0)
+            {
+                Wall = WallCandidate.FromStanding(cursor, StandingAngle, Template.Width, StandingThickness);
+                Spot = StandingDoors.Spot(Template.Width);
+                return;
+            }
+
             if (best is null)
             {
                 Spot = null;

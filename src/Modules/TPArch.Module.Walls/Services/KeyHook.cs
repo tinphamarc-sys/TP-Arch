@@ -28,7 +28,7 @@ namespace TPArch.Module.Walls.Services
         }
 
         /// <summary>
-        /// Đặt / sửa cửa: lật bản lề (F), vào / ra (V), hút giữa (G), gõ số trên dim (Tab), thông số riêng (T), hai mép ô cửa (W), mã gần đây (1–5).
+        /// Đặt / sửa cửa: lật bản lề (F), vào / ra (V), hút giữa (G), gõ số trên dim (Tab), thông số riêng (T), hai mép ô cửa (W), xoay cửa đứng riêng (R), mã gần đây (1–5).
         /// Bỏ mũi tên (22/12, spec door-free-place câu 7 — hai phím một việc; mũi tên trả lại AutoCAD).
         /// Khoảng cách / thông số / hai mép cần thoát lượt rê → gửi từ khóa vào dòng lệnh (jig nhận như người dùng gõ).
         /// </summary>
@@ -44,6 +44,7 @@ namespace TPArch.Module.Walls.Services
             if (!jig.EditMode)
             {
                 hook._keys.Bind(ToolActions.Edges, () => SendKeyword(OpeningPlacementJig.KeyEdges));
+                hook._keys.Bind(ToolActions.Rotate, jig.RotateStanding);
             }
 
             if (pickRecent != null)
