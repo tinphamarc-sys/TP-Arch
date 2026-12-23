@@ -8,7 +8,6 @@ using TPArch.Cad.AutoCAD.Shortcuts;
 using TPArch.Core.Interior;
 using TPArch.Core.Shortcuts;
 using TPArch.Module.Interior.Services;
-using TPArch.UI.Feedback;
 using TPArch.UI.Mvvm;
 using TPArch.UI.QuickPanel;
 
@@ -21,8 +20,6 @@ namespace TPArch.Module.Interior.ViewModels
     /// </summary>
     public sealed class FurnitureQuickViewModel : ObservableObject
     {
-        private const string ToastGroup = "furniture-library";
-
         private List<FurnitureChoice> _choices = new List<FurnitureChoice>();
         private FurnitureChoice? _current;
         private List<FurnitureChoice> _quick = new List<FurnitureChoice>();
@@ -42,6 +39,9 @@ namespace TPArch.Module.Interior.ViewModels
         private bool _libraryOpen;
         private bool _mirrored;
         private string _typing = string.Empty;
+        private string _face = nameof(FurnitureView.Front);
+        private bool _dragging;
+        private (FurnitureModel? Own, FurnitureModel? Library, bool Same)? _looks;
 
         public FurnitureQuickViewModel()
         {
@@ -84,6 +84,27 @@ namespace TPArch.Module.Interior.ViewModels
             SaveTemplateCommand = new RelayCommand(SaveTemplate);
             UseTemplateCommand = new RelayCommand(UseTemplate);
             ResetTemplateCommand = new RelayCommand(ResetTemplate);
+            UndoCommand = new RelayCommand(() =>
+            {
+                FurnitureDisk.Undo();
+                LibraryChanged();
+            });
+            SampleCommand = new RelayCommand(() => Raise(new FurnitureQuickPatch { Sample = true }));
+            TurnFaceCommand = new RelayCommand(TurnFace);
+            FlipFaceCommand = new RelayCommand(() =>
+            {
+                if (EditableModel is FurnitureModel model)
+                {
+                    Raise(new FurnitureQuickPatch { Model = FurnitureModelRules.FlipFace(model, FaceView) });
+                }
+            });
+            ScanFaceCommand = new RelayCommand(() =>
+            {
+                if (EditableModel != null)
+                {
+                    Raise(new FurnitureQuickPatch { ScanFace = FaceView });
+                }
+            });
         }
 
         public event EventHandler<FurnitureQuickPatch>? Changed;
@@ -124,6 +145,16 @@ namespace TPArch.Module.Interior.ViewModels
 
         public ICommand OpenFolderCommand { get; }
 
+        public ICommand UndoCommand { get; }
+
+        public ICommand SampleCommand { get; }
+
+        public ICommand TurnFaceCommand { get; }
+
+        public ICommand FlipFaceCommand { get; }
+
+        public ICommand ScanFaceCommand { get; }
+
         public ICommand RotateCommand { get; }
 
         public ICommand FlipCommand { get; }
@@ -142,6 +173,7 @@ namespace TPArch.Module.Interior.ViewModels
                     OnPropertyChanged(nameof(IsPlace));
                     OnPropertyChanged(nameof(RotateTip));
                     OnPropertyChanged(nameof(FlipTip));
+                    OnPropertyChanged(nameof(ActiveFace));
                     RelayCommand.RaiseCanExecuteChanged();
                 }
             }
@@ -193,8 +225,8 @@ namespace TPArch.Module.Interior.ViewModels
 
         // ---- số đo
 
-        /// <summary>Đổi được rộng × sâu (đồ dựng sẵn).</summary>
-        public bool CanResize => _current?.IsBuiltin == true;
+        /// <summary>Đổi được rộng × sâu (đồ dựng sẵn, mẫu Giãn).</summary>
+        public bool CanResize => _current?.CanResize == true;
 
         public string WidthText { get => _width; set => SetNumber(ref _width, value, nameof(WidthText)); }
 
@@ -208,10 +240,59 @@ namespace TPArch.Module.Interior.ViewModels
 
         public string MiddleText { get => _middle; set => SetNumber(ref _middle, value, nameof(MiddleText)); }
 
-        public string SizeTip => CanResize ? "Enter để áp" : "Block giữ cỡ gốc";
+        public string SizeTip => CanResize ? "Enter để áp" : _current?.HasModel == true ? "Mẫu cố định" + (_isEdit ? string.Empty : " — đổi ở Nâng cao") : "Block giữ cỡ gốc";
 
-        /// <summary>Hình ở Nâng cao; rỗng = block (vẽ khối hộp).</summary>
+        /// <summary>Hình ở Nâng cao; rỗng = theo <see cref="Model"/>.</summary>
         public string Kind => _current?.IsBuiltin == true ? _current.Key : string.Empty;
+
+        public FurnitureModel? Model => _current?.IsBuiltin == true ? null : _current?.Model;
+
+        // ---- hình từng mặt (chỉ món trên con trỏ; vào thư viện khi bấm Lưu vào mẫu)
+
+        public bool CanEditFaces => EditableModel != null;
+
+        private FurnitureModel? EditableModel => !_isEdit && _current?.HasModel == true ? _current.Model : null;
+
+        private FurnitureView FaceView => Enum.TryParse(_face, out FurnitureView view) ? view : FurnitureView.Front;
+
+        /// <summary>Mặt đang chọn trên ba hình; rỗng = món này không sửa hình được ở đây.</summary>
+        public string ActiveFace
+        {
+            get => CanEditFaces ? _face : string.Empty;
+            set
+            {
+                _face = value;
+                Notify(nameof(ActiveFace), nameof(FaceLabel), nameof(CanTurnFace));
+            }
+        }
+
+        public string FaceLabel => FaceView == FurnitureView.Plan ? "Mặt bằng" : FaceView == FurnitureView.Front ? "Mặt đứng" : "Mặt bên";
+
+        /// <summary>Xoay chỉ có nghĩa với mặt bằng (lấy vào chưa đúng lưng tường).</summary>
+        public bool CanTurnFace => FaceView == FurnitureView.Plan;
+
+        /// <summary>Giãn (giữ dày ván / khung) | Cố định cỡ.</summary>
+        public bool Stretches
+        {
+            get => _current?.Model?.Fixed == false;
+            set
+            {
+                if (!_loading && EditableModel is FurnitureModel model && model.Fixed == value)
+                {
+                    FurnitureModel copy = model.Copy();
+                    copy.Fixed = !value;
+                    Raise(value ? new FurnitureQuickPatch { Model = copy } : new FurnitureQuickPatch { Model = copy, Width = model.Width, Depth = model.Depth }); // cố định = về cỡ của mẫu
+                }
+            }
+        }
+
+        private void TurnFace()
+        {
+            if (EditableModel is FurnitureModel model && _current is FurnitureChoice c)
+            {
+                Raise(new FurnitureQuickPatch { Model = FurnitureModelRules.TurnFace(model, FurnitureView.Plan), Width = c.Depth, Depth = c.Width });
+            }
+        }
 
         // Ba mặt ở Nâng cao chạy theo số ĐANG GÕ, chưa cần Enter.
         public double ViewWidth => Typed(_width, _current?.Width);
@@ -257,10 +338,92 @@ namespace TPArch.Module.Interior.ViewModels
         public bool HasTemplate => Template() != null;
 
         /// <summary>Số đo món này khác mẫu trong thư viện.</summary>
-        public bool DiffersFromTemplate => _current != null && Template() is FurnitureChoice t && !SameValues(t, _current);
+        public bool DiffersFromTemplate => _current != null && Template() is FurnitureChoice t && (!SameValues(t, _current) || !SameLook(t));
+
+        /// <summary>Có gì để ghi vào mẫu: số đo, hoặc hình đang sửa trên con trỏ (hình cũ của món đã đặt không ghi đè hình mới của thư viện).</summary>
+        public bool CanSaveTemplate => _current != null && Template() is FurnitureChoice t && (!SameValues(t, _current) || (!_isEdit && !SameLook(t)));
 
         /// <summary>Mẫu này đang dùng số người dùng đã lưu → có nút về bản gốc.</summary>
         public bool CanResetTemplate => Template()?.IsCustom == true;
+
+        // ---- hoàn tác việc sửa thư viện
+
+        public string UndoText => FurnitureDisk.UndoLabel;
+
+        public bool HasUndo => UndoText.Length > 0;
+
+        // ---- kéo ô để xếp thư viện
+
+        /// <summary>Đang kéo một ô → hàng tên phòng hiện dưới lưới.</summary>
+        public bool IsDragging { get => _dragging; private set => SetProperty(ref _dragging, value); }
+
+        public ObservableCollection<FurnitureRoomDrop> RoomDrops { get; } = new ObservableCollection<FurnitureRoomDrop>();
+
+        /// <summary>Ô này kéo được: đang xem theo phòng (không tìm), không phải block trong bản vẽ.</summary>
+        internal bool CanDrag(FurnitureTile tile) => _libraryOpen && QueryEmpty && tile.Choice.Source != FurnitureSource.Drawing && LibraryTiles.Contains(tile);
+
+        /// <summary>★ luôn đứng trước nên chỉ xếp lại trong cùng nhóm ★ / không ★.</summary>
+        internal static bool CanDropOn(FurnitureTile dragged, FurnitureTile target) =>
+            !ReferenceEquals(dragged, target) && target.Choice.Source != FurnitureSource.Drawing && dragged.IsFavorite == target.IsFavorite;
+
+        internal static bool CanDropOn(FurnitureTile dragged, FurnitureTopicChip chip) => chip.Topic.Length > 0 && !SameText(chip.Topic, dragged.Choice.Topic);
+
+        internal void BeginDrag(FurnitureTile tile)
+        {
+            tile.IsDragged = true;
+            RoomDrops.Clear();
+            foreach (string room in Rooms.Select(r => r.Name).Where(r => r != FurnitureRooms.Unsorted && r != FurnitureRooms.Drawing && !tile.Choice.Rooms.Any(own => SameText(own, r))))
+            {
+                RoomDrops.Add(new FurnitureRoomDrop(room));
+            }
+
+            IsDragging = true;
+        }
+
+        /// <summary>Kéo tới đâu: sáng đúng một chỗ thả (null = không có chỗ nào).</summary>
+        internal void ShowDrop(object? target, bool after)
+        {
+            foreach (FurnitureTile tile in LibraryTiles)
+            {
+                tile.DropBefore = ReferenceEquals(tile, target) && !after;
+                tile.DropAfter = ReferenceEquals(tile, target) && after;
+            }
+
+            foreach (FurnitureTopicChip chip in Topics)
+            {
+                chip.IsDropTarget = ReferenceEquals(chip, target);
+            }
+
+            foreach (FurnitureRoomDrop room in RoomDrops)
+            {
+                room.IsDropTarget = ReferenceEquals(room, target);
+            }
+        }
+
+        internal void EndDrag(FurnitureTile tile)
+        {
+            ShowDrop(null, false);
+            tile.IsDragged = false;
+            IsDragging = false;
+        }
+
+        internal void Drop(FurnitureTile tile, object? target, bool after)
+        {
+            string id = tile.Choice.Id, label = tile.Label;
+            bool done = target is FurnitureTile other ? FurnitureDisk.Change("Đã xếp lại " + label, s => s.Move(_choices, id, other.Choice.Id, after))
+                : target is FurnitureTopicChip chip ? FurnitureDisk.Change($"Đã chuyển {label} sang {chip.Topic}", s => s.SetTopic(id, chip.Topic))
+                : target is FurnitureRoomDrop room && FurnitureDisk.Change($"{label} hiện thêm ở {room.Name}", s => s.AddRoom(id, room.Name));
+            if (done)
+            {
+                LibraryChanged();
+            }
+        }
+
+        private void LibraryChanged()
+        {
+            Notify(nameof(UndoText), nameof(HasUndo));
+            Raise(new FurnitureQuickPatch { Refresh = true });
+        }
 
         // ---- lúc đặt
 
@@ -296,6 +459,8 @@ namespace TPArch.Module.Interior.ViewModels
         }
 
         public string RotateTip => "Xoay 90°" + (_isEdit ? string.Empty : " · " + ToolShortcuts.KeyName(ToolActions.Rotate));
+
+        public string SampleTip => "Lấy mẫu từ bản vẽ · " + ToolShortcuts.KeyName(ToolActions.Sample);
 
         public string FlipTip => "Lật gương" + (_isEdit ? string.Empty : " · " + ToolShortcuts.KeyName(ToolActions.Flip));
 
@@ -430,7 +595,12 @@ namespace TPArch.Module.Interior.ViewModels
         internal static FurnitureChoice Applied(FurnitureChoice choice, FurnitureQuickPatch patch)
         {
             FurnitureChoice result = choice.Clone();
-            if (choice.IsBuiltin)
+            if (patch.Model != null)
+            {
+                result.Model = patch.Model;
+            }
+
+            if (choice.CanResize || patch.Model != null)
             {
                 result.Width = patch.Width ?? result.Width;
                 result.Depth = patch.Depth ?? result.Depth;
@@ -522,7 +692,7 @@ namespace TPArch.Module.Interior.ViewModels
             Tiles.Clear();
             for (int i = 0; i < _quick.Count; i++)
             {
-                FurnitureChoice choice = _choices.FirstOrDefault(c => c.Id == _quick[i].Id) ?? _quick[i];
+                FurnitureChoice choice = WithPicture(_choices.FirstOrDefault(c => c.Id == _quick[i].Id) ?? _quick[i]);
                 string key = _isEdit ? string.Empty : ToolShortcuts.KeyName(ToolActions.Codes[i]);
                 Tiles.Add(new FurnitureTile(choice, key, choice.Id == _current?.Id, state.IsFavorite(choice.Id), false, 0));
             }
@@ -536,13 +706,24 @@ namespace TPArch.Module.Interior.ViewModels
                     : FurnitureLibraryRules.Search(_choices, _query);
                 foreach (FurnitureChoice choice in shown.Take(200))
                 {
-                    LibraryTiles.Add(new FurnitureTile(choice, string.Empty, choice.Id == _current?.Id, state.IsFavorite(choice.Id), !_isEdit, ticks.IndexOf(choice.Id) + 1));
+                    LibraryTiles.Add(new FurnitureTile(WithPicture(choice), string.Empty, choice.Id == _current?.Id, state.IsFavorite(choice.Id), !_isEdit, ticks.IndexOf(choice.Id) + 1));
                 }
             }
 
             OnPropertyChanged(nameof(LibraryEmpty));
             OnPropertyChanged(nameof(CanStartQueue));
             OnPropertyChanged(nameof(QueueLabel));
+        }
+
+        /// <summary>Block trong bản vẽ: hình đọc khi ô cần hiện, có giới hạn thời gian (chưa kịp thì khung chung, lần sau có).</summary>
+        private static FurnitureChoice WithPicture(FurnitureChoice choice)
+        {
+            if (choice.Source == FurnitureSource.Drawing && choice.Model is null)
+            {
+                choice.Model = InteriorRuntime.BlockPicture?.Invoke(choice.Key);
+            }
+
+            return choice;
         }
 
         private void ShowValues()
@@ -563,7 +744,8 @@ namespace TPArch.Module.Interior.ViewModels
             Show(ref _clear, nameof(ClearText), N(c.Clear));
             Show(ref _middle, nameof(MiddleText), N(c.Middle));
             Notify(nameof(WidthText), nameof(DepthText), nameof(HeightText), nameof(ElevationText), nameof(ClearText), nameof(MiddleText));
-            Notify(nameof(CanResize), nameof(SizeTip), nameof(Kind));
+            Notify(nameof(CanResize), nameof(SizeTip), nameof(Kind), nameof(Model), nameof(CanEditFaces), nameof(ActiveFace), nameof(FaceLabel), nameof(CanTurnFace), nameof(Stretches));
+            Notify(nameof(UndoText), nameof(HasUndo));
             NotifyViews();
             NotifyTemplate();
         }
@@ -571,7 +753,7 @@ namespace TPArch.Module.Interior.ViewModels
         private void NotifyViews() =>
             Notify(nameof(ViewWidth), nameof(ViewDepth), nameof(ViewHeight), nameof(ViewElevation), nameof(ViewClear), nameof(ViewMiddle));
 
-        private void NotifyTemplate() => Notify(nameof(HasTemplate), nameof(DiffersFromTemplate), nameof(CanResetTemplate));
+        private void NotifyTemplate() => Notify(nameof(HasTemplate), nameof(DiffersFromTemplate), nameof(CanSaveTemplate), nameof(CanResetTemplate));
 
         private void Notify(params string[] names)
         {
@@ -631,10 +813,13 @@ namespace TPArch.Module.Interior.ViewModels
         private void SaveTemplate()
         {
             Commit();
-            if (_current is FurnitureChoice c && HasTemplate && FurnitureDisk.Update(s => s.SaveTemplate(c)))
+            if (_current is FurnitureChoice c && Template() is FurnitureChoice t)
             {
-                TemplateChanged(c.Id);
-                Toasts.Success("Đã lưu vào mẫu " + c.Label, group: ToastGroup);
+                bool look = !_isEdit && c.HasModel && !SameLook(t);
+                if (FurnitureDisk.Change("Đã lưu vào mẫu " + c.Label, s => s.SaveTemplate(c), look ? c.Key : null, look ? c.Model : null))
+                {
+                    TemplateChanged(c.Id);
+                }
             }
         }
 
@@ -642,10 +827,16 @@ namespace TPArch.Module.Interior.ViewModels
         {
             if (_current is FurnitureChoice c && Template() is FurnitureChoice t)
             {
+                if (!SameLook(t))
+                {
+                    Raise(new FurnitureQuickPatch { ChoiceId = t.Id }); // hình khác mẫu → lấy lại nguyên mẫu
+                    return;
+                }
+
                 Raise(new FurnitureQuickPatch
                 {
-                    Width = c.IsBuiltin ? t.Width : (double?)null,
-                    Depth = c.IsBuiltin ? t.Depth : (double?)null,
+                    Width = c.CanResize ? t.Width : (double?)null,
+                    Depth = c.CanResize ? t.Depth : (double?)null,
                     Height = t.Height,
                     Elevation = t.Elevation,
                     Clear = t.Clear,
@@ -656,10 +847,9 @@ namespace TPArch.Module.Interior.ViewModels
 
         private void ResetTemplate()
         {
-            if (_current is FurnitureChoice c && FurnitureDisk.Update(s => s.ResetTemplate(c.Id)))
+            if (_current is FurnitureChoice c && FurnitureDisk.Change("Mẫu " + c.Label + " về bản gốc", s => s.ResetTemplate(c.Id)))
             {
                 TemplateChanged(c.Id);
-                Toasts.Success("Mẫu " + c.Label + " về bản gốc", group: ToastGroup);
             }
         }
 
@@ -668,6 +858,25 @@ namespace TPArch.Module.Interior.ViewModels
             FurnitureDisk.Reload(_choices, id);
             Rebuild();
             NotifyTemplate();
+            Notify(nameof(UndoText), nameof(HasUndo));
+        }
+
+        /// <summary>Hình món này giống hình mẫu trong thư viện (nhớ kết quả: so nội dung chỉ khi một trong hai đổi).</summary>
+        private bool SameLook(FurnitureChoice template)
+        {
+            FurnitureModel? own = _current?.HasModel == true ? _current.Model : null, library = template.HasModel ? template.Model : null;
+            if (own is null || library is null)
+            {
+                return true; // đồ dựng sẵn, block thường: không so hình
+            }
+
+            if (!(_looks is (FurnitureModel a, FurnitureModel b, bool same)) || !ReferenceEquals(a, own) || !ReferenceEquals(b, library))
+            {
+                same = FurnitureModelRules.SameLook(own, library);
+                _looks = (own, library, same);
+            }
+
+            return same;
         }
 
         private void Raise(FurnitureQuickPatch patch)
@@ -681,7 +890,7 @@ namespace TPArch.Module.Interior.ViewModels
         private static bool SameValues(FurnitureChoice a, FurnitureChoice b)
         {
             bool Same(double x, double y) => Math.Abs(x - y) < 0.05;
-            return (!b.IsBuiltin || (Same(a.Width, b.Width) && Same(a.Depth, b.Depth)))
+            return (!b.CanResize || (Same(a.Width, b.Width) && Same(a.Depth, b.Depth)))
                 && Same(a.Height, b.Height) && Same(a.Elevation, b.Elevation) && Same(a.Clear, b.Clear) && Same(a.Middle, b.Middle);
         }
 

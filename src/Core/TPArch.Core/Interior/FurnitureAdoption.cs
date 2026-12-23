@@ -16,6 +16,32 @@ namespace TPArch.Core.Interior
         public const string FilePrefix = "TPA_NTF_";
 
         /// <summary>
+        /// Tên gốc của block nạp từ file: file ở gốc thư viện = tên file (như trước 23/12); trong thư mục phòng / loại = cả đường dẫn, để hai phòng trùng tên file không đè nhau.
+        /// Mẫu đủ ba mặt thêm cỡ + dấu nội dung ở cuối (<see cref="FurnitureModelRules.BlockName"/>).
+        /// </summary>
+        public static string FileBlock(string? file)
+        {
+            string name = file ?? string.Empty;
+            name = name.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase) ? name.Substring(0, name.Length - 4) : name;
+            char[] bad = { '<', '>', '/', '\\', '"', ':', ';', '?', '*', '|', ',', '=', '`' };
+            return FilePrefix + new string(name.Select(c => bad.Contains(c) ? '_' : c).ToArray());
+        }
+
+        /// <summary>Block này nạp / dựng từ file thư viện <paramref name="file"/>.</summary>
+        public static bool IsFromFile(string? blockName, string? file)
+        {
+            string name = ToolBlockNames.Canonical(blockName ?? string.Empty), stem = FileBlock(file);
+            return string.Equals(name, stem, StringComparison.OrdinalIgnoreCase)
+                || (name.StartsWith(stem + "_", StringComparison.OrdinalIgnoreCase) && string.Equals(WithoutSize(name), stem, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>Bỏ đuôi <c>_&lt;R&gt;x&lt;S&gt;_&lt;dấu&gt;</c> của block dựng từ mẫu ba mặt.</summary>
+        private static string WithoutSize(string name) => SizeTail.Replace(name, string.Empty);
+
+        private static readonly System.Text.RegularExpressions.Regex SizeTail = new System.Text.RegularExpressions.Regex(
+            @"_([0-9]+(?:[.][0-9]+)?)x([0-9]+(?:[.][0-9]+)?)_[0-9a-f]{8}$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        /// <summary>
         /// Dữ liệu đồ từ tên block + thuộc tính. <paramref name="libraryFile"/> = tên file thư viện ứng với block <c>TPA_NTF_…</c> (module tìm);
         /// <paramref name="width"/> / <paramref name="depth"/> = kích thước đo từ hình block (đồ thư viện / bản vẽ). Tên rỗng → null.
         /// </summary>
@@ -31,7 +57,7 @@ namespace TPArch.Core.Interior
             var item = new Furniture { Id = Guid.NewGuid().ToString("D") };
             if (name.StartsWith(FilePrefix, StringComparison.OrdinalIgnoreCase))
             {
-                string stem = name.Substring(FilePrefix.Length);
+                string stem = WithoutSize(name).Substring(FilePrefix.Length);
                 item.Source = FurnitureSource.File;
                 item.Key = string.IsNullOrEmpty(libraryFile) ? stem + ".dwg" : libraryFile!;
                 FurnitureChoice file = FurnitureLibraryRules.FromFile(item.Key);
@@ -39,6 +65,16 @@ namespace TPArch.Core.Interior
                 item.Category = file.Category;
                 item.Width = width;
                 item.Depth = depth;
+                if ((width <= 0 || depth <= 0) && SizeTail.Match(name) is { Success: true } size) // chưa có hình để đo: cỡ ghi trong tên block mẫu ba mặt
+                {
+                    item.Width = double.Parse(size.Groups[1].Value, CultureInfo.InvariantCulture);
+                    item.Depth = double.Parse(size.Groups[2].Value, CultureInfo.InvariantCulture);
+                }
+
+                item.Name = Text(attributes, FurnitureAttributeTags.Name) ?? item.Name;
+                item.Code = Text(attributes, FurnitureAttributeTags.Code) ?? item.Code;
+                item.Height = Positive(attributes, FurnitureAttributeTags.Height) ?? item.Height;
+                item.Elevation = Positive(attributes, FurnitureAttributeTags.Elevation) ?? item.Elevation;
                 return item;
             }
 

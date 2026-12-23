@@ -63,6 +63,7 @@ namespace TPArch.Module.Interior.Services
             if (!ViewCommands.Contains((command ?? string.Empty).TrimStart('\'', '_', '.')))
             {
                 _cache = null;
+                FurnitureGripOverrule.Forget();
             }
         }
 
@@ -70,6 +71,8 @@ namespace TPArch.Module.Interior.Services
         public void Reset()
         {
             _cache = null;
+            FurnitureGripOverrule.Forget();
+            FurnitureLibrary.ForgetPictures();
             Clear();
         }
 

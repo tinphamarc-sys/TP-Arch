@@ -45,6 +45,16 @@ Spec `docs/specs/interior/rooms.md` (R4a), `furniture.md` (R4b). Order = 14.
 - Sửa chỉ đổi món đang chọn; sau lệnh gọi `panel.OfferSpread` → nút phạm vi → patch có `Targets`. Không thêm đồng bộ ngầm.
 - Độ cao: `FurnitureSurroundings.Placed(reference, box, item)` kèm đáy / đỉnh; cao = 0 nghĩa là chưa biết → coi như chiếm mọi độ cao.
 
+## Đặt đồ — phần 2a đợt 2 (23/12)
+
+- `FurnitureModel` (Core) = ba mặt + số đo + `Fixed` của món không dựng sẵn. Nằm ở HAI chỗ: NOD `TPA_FURNLIB` của file thư viện (`FurnitureModelDwg`) và extension dictionary của ĐỊNH NGHĨA block trên bản vẽ
+  (`FurnitureLibrary.ModelOf / HasModel`) → đổi cỡ không cần file. `Loose` = file .dwg / block thường, chỉ để xem hình.
+- Đổi cỡ được hay không: hỏi `choice.CanResize` / model, KHÔNG hỏi `Source == Builtin`. Tạo block: luôn đưa `model` vào `FurnitureLibrary.EnsureBlock`.
+- `FurnitureDisk.Change(nhãn, sửa state, file, model)` = một bước Hoàn tác; ★ đi đường `Update` (không hoàn tác). `FurnitureDisk` không gọi AutoCAD: đọc / ghi .dwg qua `Reader` / `Writer` gán ở `InteriorModule`.
+- Lấy mẫu / quét mặt chạy trong lệnh Đặt đồ: panel gửi từ khóa `FurniturePlaceJig.KeySample` để rời lượt rê, `OneTouchKeys.Paused` trong lúc chọn hình.
+- Tay nắm giữa: `FurnitureGripOverrule` chỉ THÊM grip kiểu bấm (`TriggerGrip`), hàm lấy grip chạy mỗi lần chọn → block không có extension dictionary thì thoát ngay, khung block nhớ tới lệnh kế (`Forget`).
+- Kéo ô trong panel tự viết bằng `Mouse.Capture` (code-behind), không dùng `DragDrop` của Windows.
+
 ## Quy tắc
 
 - Biên phòng KHÔNG lưu cố định: tính lại từ điểm tag mỗi lần TPA_ROOM_UPDATE. Mất vùng kín → giữ biên cũ + báo.

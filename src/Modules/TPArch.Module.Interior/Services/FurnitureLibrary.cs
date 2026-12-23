@@ -28,7 +28,7 @@ namespace TPArch.Module.Interior.Services
             {
                 try
                 {
-                    db.Run(tr =>
+                    using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction()) // chỉ đọc, chạy cả khi bấm chọn đồ (AGENTS mục 20)
                     {
                         var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
                         foreach (ObjectId id in table)
@@ -43,7 +43,9 @@ namespace TPArch.Module.Interior.Services
 
                             result.Add(new FurnitureChoice(FurnitureSource.Drawing, block.Name, block.Name, "Block trong bản vẽ", 0, 0) { Rooms = new[] { FurnitureRooms.Drawing } });
                         }
-                    });
+
+                        tr.Commit();
+                    }
                 }
                 catch (Exception)
                 {
@@ -59,7 +61,7 @@ namespace TPArch.Module.Interior.Services
         /// </summary>
         public static string? ImportFile(Database db, string fileName, List<string> warnings)
         {
-            string canonical = BlockOf(fileName);
+            string canonical = FurnitureAdoption.FileBlock(fileName);
             (string blockName, string? existing) = db.Run(tr =>
             {
                 ObjectId found = ToolBlocks.Find(tr, db, canonical);
@@ -94,10 +96,16 @@ namespace TPArch.Module.Interior.Services
             }
         }
 
-        /// <summary>Block định nghĩa của đồ (đồ dựng sẵn: tạo nếu chưa có). Gọi trong transaction. Không có → ObjectId.Null.</summary>
-        public static ObjectId EnsureBlock(Transaction tr, Database db, Furniture item, string? blockName)
+        /// <summary>Block định nghĩa của đồ (đồ dựng sẵn, mẫu ba mặt: tạo theo cỡ nếu chưa có). Gọi trong transaction. Không có → ObjectId.Null.</summary>
+        /// <param name="model">Mẫu ba mặt của món (thư viện, hoặc <see cref="ModelOf"/> của block đang dùng).</param>
+        public static ObjectId EnsureBlock(Transaction tr, Database db, Furniture item, string? blockName, FurnitureModel? model = null)
         {
             var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            if (item.Source == FurnitureSource.File && model != null && !model.Loose)
+            {
+                return EnsureModelBlock(tr, db, item, model);
+            }
+
             if (item.Source != FurnitureSource.Builtin)
             {
                 return blockName != null ? ToolBlocks.Find(tr, db, blockName) : ObjectId.Null; // tên gốc / tên theo mã dự án (27/11)
@@ -124,6 +132,96 @@ namespace TPArch.Module.Interior.Services
             ToolBlocks.AddAttributeDefinitions(tr, db, blockId, FurnitureAttributeTags.All, Point3d.Origin);
             return blockId;
         }
+
+        /// <summary>
+        /// Mặt bằng của mẫu ở đúng cỡ món, thành một block (nét theo màu / layer của bản chèn, thuộc tính ẩn như đồ dựng sẵn). Dữ liệu ba mặt đi kèm định nghĩa block → đổi cỡ được cả khi máy không có
+        /// file thư viện. Mẫu trong thư viện đổi hình → tên block khác, đồ đã đặt giữ hình cũ.
+        /// </summary>
+        private static ObjectId EnsureModelBlock(Transaction tr, Database db, Furniture item, FurnitureModel model)
+        {
+            string name = FurnitureModelRules.BlockName(item.Key, model, item.Width, item.Depth);
+            ObjectId existing = ToolBlocks.Find(tr, db, name);
+            if (!existing.IsNull)
+            {
+                return existing;
+            }
+
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForWrite);
+            var block = new BlockTableRecord { Name = ToolBlocks.Real(tr, db, name), Origin = Point3d.Origin };
+            ObjectId blockId = table.Add(block);
+            tr.AddNewlyCreatedDBObject(block, true);
+            SampleDwg.AddShapes(tr, db, block, FurnitureModelRules.Figure(model, FurnitureView.Plan, item.Width, item.Depth, item.Height), byBlock: true);
+            ToolBlocks.AddAttributeDefinitions(tr, db, blockId, FurnitureAttributeTags.All, Point3d.Origin);
+            EnvelopeStore.WriteKey(tr, block, FurnitureModelStorage.Key, FurnitureModelStorage.Serializer.Wrap(model));
+            return blockId;
+        }
+
+        /// <summary>Mẫu ba mặt ghi trong định nghĩa block; block thường / đồ dựng sẵn → null.</summary>
+        public static FurnitureModel? ModelOf(Transaction tr, ObjectId blockId)
+        {
+            try
+            {
+                return !blockId.IsNull && EnvelopeStore.ReadKey(tr, tr.GetObject(blockId, OpenMode.ForRead), FurnitureModelStorage.Key) is DataEnvelope envelope
+                    ? FurnitureModelStorage.Serializer.Unwrap(envelope)
+                    : null;
+            }
+            catch (Exception)
+            {
+                return null; // dữ liệu hỏng / của bản mới hơn: coi như block thường
+            }
+        }
+
+        /// <summary>Block này dựng từ mẫu ba mặt (không đọc dữ liệu, chỉ xem có hay không).</summary>
+        public static bool HasModel(Transaction tr, ObjectId blockId) => !blockId.IsNull && tr.GetObject(blockId, OpenMode.ForRead) is BlockTableRecord block
+            && !block.ExtensionDictionary.IsNull && ((DBDictionary)tr.GetObject(block.ExtensionDictionary, OpenMode.ForRead)).Contains(FurnitureModelStorage.Key);
+
+        private const int PictureBudget = 150; // ms mỗi giây cho hình thu nhỏ của block trong bản vẽ
+
+        private static readonly Dictionary<string, FurnitureModel?> Pictures = new Dictionary<string, FurnitureModel?>(StringComparer.OrdinalIgnoreCase);
+        private static readonly System.Diagnostics.Stopwatch PictureClock = new System.Diagnostics.Stopwatch();
+        private static int _pictureTick;
+
+        /// <summary>Hình thu nhỏ của block trong bản vẽ đang mở, đọc khi ô cần hiện và nhớ lại. Hết giờ của lượt này → null, lần hiện sau đọc tiếp.</summary>
+        public static FurnitureModel? BlockPicture(string name)
+        {
+            if (Pictures.TryGetValue(name, out FurnitureModel? known))
+            {
+                return known;
+            }
+
+            if (unchecked(Environment.TickCount - _pictureTick) > 1000)
+            {
+                _pictureTick = Environment.TickCount;
+                PictureClock.Reset();
+            }
+
+            Autodesk.AutoCAD.ApplicationServices.Document? doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
+            if (doc is null || PictureClock.ElapsedMilliseconds > PictureBudget)
+            {
+                return null;
+            }
+
+            PictureClock.Start();
+            try
+            {
+                return Pictures[name] = doc.ReadOnly(tr =>
+                {
+                    var table = (BlockTable)tr.GetObject(doc.Database.BlockTableId, OpenMode.ForRead);
+                    return table.Has(name) ? FurnitureModelDwg.Picture(tr, table[name]) : null;
+                });
+            }
+            catch (Exception)
+            {
+                return Pictures[name] = null; // block đọc không được: khung chung
+            }
+            finally
+            {
+                PictureClock.Stop();
+            }
+        }
+
+        /// <summary>Vào lệnh Đặt đồ / đổi bản vẽ: block có thể đã sửa.</summary>
+        public static void ForgetPictures() => Pictures.Clear();
 
         /// <summary>Nét của hình dựng sẵn thành đối tượng AutoCAD chuẩn: khung = polyline kín, bầu dục = Ellipse.</summary>
         private static IEnumerable<Entity> Entities(FurnitureShape shape)
@@ -196,7 +294,7 @@ namespace TPArch.Module.Interior.Services
             Extents3d? box = null;
             foreach (ObjectId id in block)
             {
-                if (tr.GetObject(id, OpenMode.ForRead) is Entity entity)
+                if (tr.GetObject(id, OpenMode.ForRead) is Entity entity && !(entity is AttributeDefinition { Invisible: true }))
                 {
                     try
                     {
@@ -235,19 +333,9 @@ namespace TPArch.Module.Interior.Services
         /// <summary>File thư viện (đường dẫn tương đối) ứng với block <c>TPA_NTF_…</c> (<see cref="ImportFile"/>); không thấy → null.</summary>
         public static string? FileForBlock(string blockName)
         {
-            string canonical = TPArch.Core.Interop.ToolBlockNames.Canonical(blockName);
-            return FurnitureDisk.Files.FirstOrDefault(f => string.Equals(BlockOf(f), canonical, StringComparison.OrdinalIgnoreCase));
+            return FurnitureDisk.Files.FirstOrDefault(f => FurnitureAdoption.IsFromFile(blockName, f));
         }
 
-        /// <summary>Tên gốc của block nạp từ file: file ở gốc = tên file (như trước 23/12); trong thư mục phòng / loại = cả đường dẫn, để hai phòng trùng tên file không đè nhau.</summary>
-        private static string BlockOf(string file) =>
-            FurnitureAdoption.FilePrefix + Clean(file.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase) ? file.Substring(0, file.Length - 4) : file);
-
-        private static string Clean(string name)
-        {
-            char[] bad = { '<', '>', '/', '\\', '"', ':', ';', '?', '*', '|', ',', '=', '`' };
-            return new string((name ?? string.Empty).Select(c => bad.Contains(c) ? '_' : c).ToArray());
-        }
     }
 
     internal sealed class FurnitureItem
@@ -307,9 +395,9 @@ namespace TPArch.Module.Interior.Services
         /// <summary>Ghi dữ liệu + thuộc tính (nếu block có ATTDEF) + vân tay lên block đồ (gọi sau mọi lần sửa đồ bằng tool).</summary>
         public static void Save(Transaction tr, BlockReference reference, Furniture item)
         {
-            if (item.Source == FurnitureSource.Builtin)
+            if (item.Source == FurnitureSource.Builtin || (item.Source == FurnitureSource.File && FurnitureLibrary.HasModel(tr, reference.BlockTableRecord)))
             {
-                ToolBlocks.SetAttributes(tr, reference, InteriorObjects.FurnitureValues(item)); // block thư viện / của bạn: giữ nguyên thuộc tính
+                ToolBlocks.SetAttributes(tr, reference, InteriorObjects.FurnitureValues(item)); // file .dwg thường / block của bạn: giữ nguyên thuộc tính
             }
 
             EnvelopeStore.Write(tr, reference, FurnitureStorage.Serializer.Wrap(item));

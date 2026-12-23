@@ -47,7 +47,8 @@ namespace TPArch.Module.Interior.Services
             var list = new List<string>();
             foreach (string name in changes.Where(c => !c.InOpenFile && c.Theirs != null).Select(c => c.Theirs!.Block).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                if (TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(name, FurnitureAdoption.FilePrefix) && FurnitureLibrary.FileForBlock(name) is string file)
+                if (TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(name, FurnitureAdoption.FilePrefix) && FurnitureLibrary.FileForBlock(name) is string file
+                    && FurnitureDisk.ModelOf(file)?.Loose != false) // mẫu ba mặt: dựng theo cỡ lúc nhận nuôi, không chép nguyên file
                 {
                     FurnitureLibrary.ImportFile(db, file, list);
                 }
@@ -78,8 +79,14 @@ namespace TPArch.Module.Interior.Services
                 : TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(tr, db, actual.Block); // tên theo mã dự án (27/11)
 
             (double width, double depth) = blockId.IsNull ? (0, 0) : FurnitureLibrary.Size(tr, blockId);
-            Furniture? item = FurnitureAdoption.FromBlock(actual.Block, actual.Attributes, width * Math.Abs(actual.ScaleX), depth * Math.Abs(actual.ScaleY),
-                FurnitureLibrary.FileForBlock(actual.Block));
+            string? file = FurnitureLibrary.FileForBlock(actual.Block);
+            Furniture? item = FurnitureAdoption.FromBlock(actual.Block, actual.Attributes, width * Math.Abs(actual.ScaleX), depth * Math.Abs(actual.ScaleY), file);
+            if (item != null && blockId.IsNull && file != null && FurnitureDisk.ModelOf(file) is FurnitureModel model && !model.Loose)
+            {
+                (item.Width, item.Depth) = (item.Width > 0 ? item.Width : model.Width, item.Depth > 0 ? item.Depth : model.Depth);
+                blockId = FurnitureLibrary.EnsureBlock(tr, db, item, null, model);
+            }
+
             if (item is null)
             {
                 return PartnerApplyResult.Failed("Block đồ không có tên.");

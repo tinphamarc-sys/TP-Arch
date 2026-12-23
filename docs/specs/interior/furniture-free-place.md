@@ -1,6 +1,6 @@
 # Đặt đồ nội thất tự do, thư viện 3 mặt theo phòng, tự chỉnh — spec (12 câu, người dùng chốt 23/12)
 
-Trạng thái: **Phần 1 (F 2071–2086) và phần 2a đợt 1 (F 2087–2106) đã code 23/12, chưa thử AutoCAD**; 2a đợt 2, 2b, 3, 4, 5 chưa code · Lệnh: nâng cấp `TPA_FURNITURE_PLACE` (nút "Đặt đồ", tab Vẽ), không thêm nút · Demo:
+Trạng thái: **Phần 1 (F 2071–2086), phần 2a đợt 1 (F 2087–2106) và đợt 2 (F 2125–2146) đã code 23/12, chưa thử AutoCAD**; 2b, 3, 4, 5 chưa code · Lệnh: nâng cấp `TPA_FURNITURE_PLACE` (nút "Đặt đồ", tab Vẽ), không thêm nút · Demo:
 `docs/reference/dat-do-noi-that/demo-day-du.html` (**BẢN MỚI NHẤT của giao diện, lượt 4**), `demo-dat-do-noi-that.html` (cách hút, 3 mặt), `demo-thu-vien-phong.html` (danh sách món; bảng lớn trong đó đã BỎ) · Nền: `furniture.md` (R4b), mẫu theo cửa: `walls/door-free-place.md`, `door-folder-library.md`, `door-views.md`, `door-codes.md`.
 
 ## Lời người dùng (23/12)
@@ -189,8 +189,25 @@ So với bản nháp gửi trong chat: mã đồ chuyển từ phần 4 lên ph�
 - **Dữ liệu v2**: máy còn bản TP-Arch cũ KHÔNG đọc được đồ đặt / sửa bằng bản mới (thấy như block thường) → cập nhật mọi máy cùng lúc. Đồ cũ mở bằng bản mới tự nhận mã, cao… theo loại; hình không đổi.
 - **AI tự chọn** (nói với người dùng nếu cần): đang đặt lần lượt mà bấm món khác → món đó thế lượt này, đặt xong vẫn sang món kế; hết danh sách → giữ món cuối trên con trỏ; "Vách ngăn" thành chủ đề riêng; các loại phụ kiện
   WC gom vào "Gương, phụ kiện" cho hàng chủ đề khỏi dài; Esc trong ô số = trả số cũ, bảng vẫn mở.
-- **Để đợt 2**: phím **S** lấy mẫu từ bản vẽ thành .dwg đủ ba mặt; kéo xếp ô; hình thật cho block (nay là khung chung); tay nắm giữa có hút; Giãn | Cố định; nút Hoàn tác trong thông báo thư viện (nay bấm lại ★ / Mẫu về gốc);
+- **Để đợt 2 (đã làm, trừ mục cuối — xem ghi chú đợt 2)**: phím **S** lấy mẫu từ bản vẽ thành .dwg đủ ba mặt; kéo xếp ô; hình thật cho block (nay là khung chung); tay nắm giữa có hút; Giãn | Cố định; nút Hoàn tác trong thông báo thư viện (nay bấm lại ★ / Mẫu về gốc);
   phím 1–5 khi đang chọn món; chọn từng mặt để thay (2b); phím E đặt thẳng mặt đứng (2b); cột MÃ trong bảng thống kê (phần 4).
+
+## Ghi chú phần 2a đợt 2 (đã code 23/12)
+
+- **Lấy mẫu từ bản vẽ** (phím **S**, icon ống hút cạnh ô Tìm, chữ `S` ở dòng lệnh; đang Đặt đồ): bấm MỘT hình là xong, hoặc kéo khung quanh 1–3 hình. Tool gom nét thành cụm và tự nhận mặt: một hình = mặt bằng; hai hình
+  cùng bề rộng = mặt bằng + mặt đứng; hình còn lại = mặt bên. Lưu ngay vào phòng + chủ đề đang mở (`Nội thất\<Phòng>\<Chủ đề>\<Tên>.dwg`), mã kế tiếp, món lên con trỏ luôn. Nét giữ trên bản vẽ, không đổi gì. Số chưa đo được
+  (cao, cách sàn, trống trước) mượn món cùng chủ đề. Trượt → hỏi lại; Enter / Space / Esc = thôi, rê tiếp món cũ.
+- **File mẫu** mở bằng AutoCAD thường được: ba hình là ba block có tên + dữ liệu trong NOD `TPA_FURNLIB` (nguồn chuẩn). Dùng chung `SampleDwg` với thư viện cửa. File .dwg thường (không có dữ liệu) vẫn đặt được như cũ, giờ có
+  hình thật trên ô.
+- **Giãn | Cố định** (▸ Nâng cao, chỉ món lấy từ bản vẽ): Giãn = đổi Rộng / Sâu thì hình theo, giữ dày ván / khung như mẫu cửa; Cố định = giữ cỡ mẫu. Món mới tự đoán theo tên / chủ đề: tủ, kệ, bàn, bếp, giường, gương, vách, rèm, thảm… = Giãn; còn lại (sofa, thiết bị…) = Cố định.
+- **Sửa từng mặt** (▸ Nâng cao, lúc đặt): bấm vào một trong ba hình để chọn mặt → Quét lại · Lật · Xoay (chỉ mặt bằng, khi lưng món chưa quay lên). Chỉ đổi món trên con trỏ; "Lưu vào mẫu" mới ghi file.
+- **Kéo xếp ô** trong Thư viện: thả lên ô khác = xếp lại (vạch cam chỉ chỗ), lên chủ đề = chuyển loại, lên hàng "Hiện thêm ở" (chỉ hiện lúc kéo) = hiện cả ở phòng đó. Món ★ chỉ xếp trong nhóm ★. Đang tìm thì không kéo.
+- **Hoàn tác** ở đáy panel: từng bước (thêm mẫu, xếp, chuyển loại, hiện thêm, lưu mẫu, về gốc), tới khi đóng panel. Không đụng bản vẽ, không đụng ★. Ctrl+Z của AutoCAD vẫn chỉ lo bản vẽ.
+- **Tay nắm giữa** món đang chọn: bấm → món dính con trỏ, số đo ảo chạy theo, hút nhẹ (6 điểm ảnh) mép tường / đồ, thẳng mép, thẳng tim; KHÔNG tự xoay, không chặn chồng đồ. Shift = đi ngang / dọc, Ctrl = không hút, gõ số =
+  đúng số đó, R xoay, F lật; Esc = trả chỗ cũ; một bước Ctrl+Z. Grip điểm chèn của AutoCAD giữ nguyên.
+- **Block đặt ra** tên `…_NTF_<đường dẫn>_<R>x<S>_<dấu nội dung>`, dữ liệu ba mặt đi kèm định nghĩa block: máy không có file thư viện vẫn đổi cỡ được. Sửa mẫu rồi lưu → đồ đã đặt giữ hình cũ, món đặt sau theo hình mới.
+- **KHÔNG làm**: phím 1–5 khi đang chọn món mà chưa vào lệnh — sẽ nuốt chữ đầu của lệnh AutoCAD người dùng gõ (AGENTS mục 20). Đổi món bằng cách bấm ô trên panel.
+- **AI tự chọn** (nói với người dùng nếu cần): file .dwg mới đọc tối đa 0,4 giây mỗi lượt rồi nhớ trên máy, thư viện lớn thì hình hiện dần ở các lần mở sau; chưa chọn chủ đề → loại "Mới lấy".
 
 ## Cách làm (dùng lại đường đã có)
 

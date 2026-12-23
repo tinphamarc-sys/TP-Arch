@@ -15,6 +15,7 @@ namespace TPArch.Module.Interior
     {
         private RoomQuickPanelHost? _panel;
         private FurnitureQuickPanelHost? _furniturePanel;
+        private FurnitureGripOverrule? _furnitureGrips;
         private MoldingPanelHost? _moldingPanel;
         private MoldingPanelHost? _skirtingPanel;
         private RoomWatchers? _watchers;
@@ -48,6 +49,10 @@ namespace TPArch.Module.Interior
             _skirtingPanel = new MoldingPanelHost(host.Commands, MoldingTool.Floor); // len chân tường (21/12): cùng panel, chỗ = sàn
             InteriorRuntime.SkirtingPanel = _skirtingPanel;
             InteriorRuntime.FurnitureDims = new FurnitureDimsHost(host.Commands);
+            InteriorRuntime.BlockPicture = FurnitureLibrary.BlockPicture;
+            FurnitureDisk.Reader = FurnitureModelDwg.Read;
+            FurnitureDisk.Writer = FurnitureModelDwg.Write;
+            _furnitureGrips = FurnitureGripOverrule.Create();
             _watchers = new RoomWatchers();
 
             // ADR-0011 I6: tag phòng / đồ nội thất là block có tên + thuộc tính → sửa bằng lệnh AutoCAD thì đồng bộ; bộ áp file đối tác.
@@ -78,7 +83,7 @@ namespace TPArch.Module.Interior
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Nội thất", "Cập nhật phòng", InteriorCommandNames.RoomUpdate, "Tính lại biên / diện tích mọi phòng theo tường hiện tại"));
             host.AddRibbonButton(new RibbonButtonRegistration(
-                "Nội thất", "Đặt đồ", InteriorCommandNames.FurniturePlace, "Đồ dính con trỏ: gần tường tự áp sát, chỗ trống đặt tự do; R xoay, F lật, Tab gõ số, 1–5 đổi món"));
+                "Nội thất", "Đặt đồ", InteriorCommandNames.FurniturePlace, "Đồ dính con trỏ: gần tường tự áp sát, chỗ trống đặt tự do; R xoay, F lật, Tab gõ số, 1–5 đổi món, S lấy mẫu"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Nội thất", "Thống kê đồ", InteriorCommandNames.FurnitureSchedule, "Bảng CAD đồ nội thất: tên, kích thước, SL, phòng — tự cập nhật"));
         }
@@ -89,6 +94,8 @@ namespace TPArch.Module.Interior
             EditSync.Unregister(InteriorCommandNames.MoldingSyncAuto);
             _watchers?.Dispose();
             _watchers = null;
+            _furnitureGrips?.Remove();
+            _furnitureGrips = null;
             InteriorRuntime.FurnitureDims?.Dispose();
             InteriorRuntime.FurnitureDims = null;
             _panel?.Dispose();

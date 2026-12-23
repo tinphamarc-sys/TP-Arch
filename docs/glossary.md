@@ -126,6 +126,8 @@
 | Mẫu (đồ), Lưu vào mẫu, Về gốc | `FurnitureChoice`, `FurnitureTemplate` (`thu-vien.json`) | `interior/furniture-free-place.md` |
 | Chủ đề (loại đồ), hay dùng ★ | `FurnitureChoice.Topic`, `FurnitureLibraryState.Favorites` | như trên |
 | Đặt lần lượt | `FurnitureQueue` | như trên |
+| Lấy mẫu từ bản vẽ (đồ), Giãn ǀ Cố định | `FurnitureModel`, `FurnitureModelRules`, `FurnitureSampler`; `Fixed` | như trên, "phần 2a đợt 2" |
+| Tay nắm giữa (dời món có hút) | `FurnitureGripOverrule`, `FurnitureMoveJig`, Core `FurnitureMove`, lệnh `TPA_FURNITURE_MOVE` | như trên |
 | Vùng trống trước, Tim – tường, Cách sàn | `Furniture.Clear`, `Middle`, `Elevation` | như trên |
 | Áp cho N món / ký hiệu … khác (nút lan, thay nút gạt Đồng bộ ǀ Riêng) | `SpreadOffer`, `SpreadButton` (UI), `SpreadControl<T>` (module Dự án), `FurnitureQuickPanelHost.OfferSpread` | ADR-0033 |
 | Bộ đồ (một món đủ mặt bằng, mặt đứng, mặt bên) — khác Cụm đồ (nhiều món lưu chung, đặt xong là rời) | chưa code | spec `interior/furniture-free-place.md` |

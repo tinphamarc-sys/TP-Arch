@@ -40,6 +40,12 @@ namespace TPArch.Module.Interior
         /// <summary>Thay đổi chờ lệnh TPA_FURNITURE_QUICKEDIT.</summary>
         public static FurnitureQuickPatch? PendingFurniturePatch { get; set; }
 
+        /// <summary>Món (handle) vừa bấm tay nắm giữa — chờ lệnh TPA_FURNITURE_MOVE.</summary>
+        public static long PendingFurnitureMove { get; set; }
+
+        /// <summary>Hình thu nhỏ của một block trong bản vẽ (tên block) — <see cref="FurnitureLibrary.BlockPicture"/>.</summary>
+        public static Func<string, FurnitureModel?>? BlockPicture { get; set; }
+
         private static FurnitureChoice? _currentFurniture = LoadFurniture();
 
         /// <summary>Đồ đang chọn để đặt: khóa lựa chọn + kích thước — nhớ trên máy (nguyên tắc 22; chỉ Id / rộng / sâu có nghĩa với bản nạp lại).</summary>

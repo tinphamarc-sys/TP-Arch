@@ -26,6 +26,10 @@ namespace TPArch.Core.Tests.Interior
         [Fact]
         public void Library_File_And_Drawing_Blocks()
         {
+            Furniture model = FurnitureAdoption.FromBlock("TPA_NTF_Phòng khách_Sofa_SF5_2200x850_0a1b2c3d", new Dictionary<string, string> { ["TEN"] = "Sofa băng" }, 0, 0,
+                "Phòng khách\\Sofa\\SF5.dwg")!;
+            Assert.Equal((2200.0, 850.0, "Sofa băng", "Phòng khách"), (model.Width, model.Depth, model.Name, model.Category));
+
             Furniture file = FurnitureAdoption.FromBlock("TPA_NTF_Sofa goc", null, 2400, 900, "Sofa goc.dwg")!;
             Assert.Equal(FurnitureSource.File, file.Source);
             Assert.Equal("Sofa goc.dwg", file.Key);

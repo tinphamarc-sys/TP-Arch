@@ -34,6 +34,12 @@
         <Setter Property="Padding" Value="8,0" />
         <Setter Property="Margin" Value="0,0,4,4" />
         <Setter Property="FontSize" Value="11.5" />
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
+            <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+            <Setter Property="Background" Value="{DynamicResource Tpa.AccentSoft}" />
+          </DataTrigger>
+        </Style.Triggers>
       </Style>
       <!-- Nút trong suốt: ô hình, sao, ô tích — phần nhìn thấy nằm ở nội dung. -->
       <Style x:Key="Bare" TargetType="Button">
@@ -50,14 +56,17 @@
         </Setter>
       </Style>
 
-      <!-- Ô hình: đang dùng = viền cam; góc trên phải = tích đặt lần lượt (số = thứ tự); dòng mã: phím · mã · sao hay dùng. -->
+      <!-- Ô hình: đang dùng = viền cam; góc trên phải = tích đặt lần lượt (số = thứ tự); dòng mã: phím · mã · sao hay dùng.
+           Kéo ô trong Thư viện: vạch cam = chỗ sẽ thả (FurnitureQuickPanel.xaml.cs). -->
       <DataTemplate x:Key="TileTemplate">
         <Button x:Name="Root" Style="{StaticResource Bare}" ToolTip="{Binding Tip}" HorizontalAlignment="Center" Margin="0,0,0,4"
                 Command="{Binding DataContext.UseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
           <StackPanel Width="54">
             <Grid Width="50" Height="40" HorizontalAlignment="Center">
               <Rectangle x:Name="Frame" RadiusX="5" RadiusY="5" Stroke="{DynamicResource Tpa.Border}" StrokeThickness="1" Fill="{DynamicResource Tpa.Background}" />
-              <c:FurnitureSwatch Width="38" Height="30" Kind="{Binding Kind}" ItemWidth="{Binding ItemWidth}" ItemDepth="{Binding ItemDepth}"
+              <Rectangle x:Name="Before" Width="2" HorizontalAlignment="Left" Margin="-3,2,0,2" Fill="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
+              <Rectangle x:Name="After" Width="2" HorizontalAlignment="Right" Margin="0,2,-3,2" Fill="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
+              <c:FurnitureSwatch Width="38" Height="30" Kind="{Binding Kind}" Model="{Binding Model}" ItemWidth="{Binding ItemWidth}" ItemDepth="{Binding ItemDepth}"
                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
               <Button Style="{StaticResource Bare}" HorizontalAlignment="Right" VerticalAlignment="Top" ToolTip="Đặt lần lượt"
                       Visibility="{Binding CanTick, Converter={StaticResource BoolToVisibility}}"
@@ -99,6 +108,15 @@
           <DataTrigger Binding="{Binding IsTicked}" Value="True">
             <Setter TargetName="Tick" Property="Background" Value="{DynamicResource Tpa.Accent}" />
             <Setter TargetName="Tick" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+          </DataTrigger>
+          <DataTrigger Binding="{Binding IsDragged}" Value="True">
+            <Setter TargetName="Root" Property="Opacity" Value="0.4" />
+          </DataTrigger>
+          <DataTrigger Binding="{Binding DropBefore}" Value="True">
+            <Setter TargetName="Before" Property="Visibility" Value="Visible" />
+          </DataTrigger>
+          <DataTrigger Binding="{Binding DropAfter}" Value="True">
+            <Setter TargetName="After" Property="Visibility" Value="Visible" />
           </DataTrigger>
         </DataTemplate.Triggers>
       </DataTemplate>
@@ -206,14 +224,37 @@
       <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton.Boxed}" Margin="4,0,0,0" Command="{Binding UseTemplateCommand}" ToolTip="Về đúng mẫu">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
       </Button>
-      <Button Style="{StaticResource Tpa.Button}" Margin="0" Content="Lưu vào mẫu" Command="{Binding SaveTemplateCommand}" ToolTip="Lần sau đặt theo số này" />
+      <Button Style="{StaticResource Tpa.Button}" Margin="0" Content="Lưu vào mẫu" Command="{Binding SaveTemplateCommand}" ToolTip="Lần sau đặt theo món này"
+              Visibility="{Binding CanSaveTemplate, Converter={StaticResource BoolToVisibility}}" />
     </DockPanel>
 
     <!-- ▸ Nâng cao: ba mặt cùng lúc + số đo ít đổi -->
     <qp:PanelMore Key="furniture.adv" Group="furniture">
-      <c:FurnitureViewsPreview x:Name="Faces" Height="204" Margin="0,4,0,8" Kind="{Binding Kind}" ItemWidth="{Binding ViewWidth}" ItemDepth="{Binding ViewDepth}"
+      <c:FurnitureViewsPreview x:Name="Faces" Height="204" Margin="0,4,0,8" Kind="{Binding Kind}" Model="{Binding Model}" ActiveFace="{Binding ActiveFace}" ItemWidth="{Binding ViewWidth}" ItemDepth="{Binding ViewDepth}"
                                ItemHeight="{Binding ViewHeight}" Elevation="{Binding ViewElevation}" Clear="{Binding ViewClear}" Middle="{Binding ViewMiddle}"
                                Mirrored="{Binding Mirrored}" ActiveField="{Binding ActiveField}" />
+      <!-- Sửa hình của mặt đang chọn (bấm vào hình để chọn mặt) — chỉ mẫu lấy từ bản vẽ, lúc đặt -->
+      <DockPanel Margin="0,0,0,8" Visibility="{Binding CanEditFaces, Converter={StaticResource BoolToVisibility}}">
+        <Border DockPanel.Dock="Right" Width="124" Style="{StaticResource Tpa.SegmentBar}" ToolTip="Đổi Rộng / Sâu: hình giãn theo hay giữ cỡ mẫu">
+          <UniformGrid Rows="1">
+            <RadioButton GroupName="furnStretch" Content="Giãn" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding Stretches}" Click="OnPicked" />
+            <RadioButton GroupName="furnStretch" Content="Cố định" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding Stretches, Converter={StaticResource Tpa.InverseBool}}" Click="OnPicked" />
+          </UniformGrid>
+        </Border>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="{Binding FaceLabel}" Style="{StaticResource Lbl}" MinWidth="54" />
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ScanFaceCommand}" ToolTip="Quét lại mặt này">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.ScanGrid}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipFaceCommand}" ToolTip="Lật mặt này">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TurnFaceCommand}" ToolTip="Xoay cho lưng lên trên"
+                  Visibility="{Binding CanTurnFace, Converter={StaticResource BoolToVisibility}}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Rotate}" />
+          </Button>
+        </StackPanel>
+      </DockPanel>
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -251,11 +292,15 @@
               Visibility="{Binding CanResetTemplate, Converter={StaticResource BoolToVisibility}}" />
     </qp:PanelMore>
 
-    <!-- ▸ Thư viện: bấm ô = dùng ngay; tích góc ô = đặt lần lượt -->
+    <!-- ▸ Thư viện: bấm ô = dùng ngay; tích góc ô = đặt lần lượt; kéo ô = xếp lại / chuyển loại / hiện thêm ở phòng khác -->
     <qp:PanelMore x:Name="LibraryMore" Key="furniture.lib" Title="Thư viện" Group="furniture">
       <DockPanel Margin="0,4,0,6">
         <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton.Boxed}" Command="{Binding OpenFolderCommand}" ToolTip="Thư mục thư viện" Margin="4,0,0,0">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Folder}" />
+        </Button>
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton.Boxed}" Command="{Binding SampleCommand}" ToolTip="{Binding SampleTip}" Margin="4,0,0,0"
+                Visibility="{Binding IsPlace, Converter={StaticResource BoolToVisibility}}">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Eyedropper}" />
         </Button>
         <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Tpa.SegmentToggle}" Width="26" Margin="4,0,0,0" IsChecked="{Binding Pinned}" ToolTip="Giữ thư viện mở" Click="OnPicked">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Pin}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
@@ -265,13 +310,30 @@
           <TextBlock Text="Tìm mã, tên…" Style="{StaticResource Hint}" Visibility="{Binding QueryEmpty, Converter={StaticResource BoolToVisibility}}" />
         </Grid>
       </DockPanel>
-      <ScrollViewer MaxHeight="184" Focusable="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <ItemsControl ItemsSource="{Binding LibraryTiles}" ItemTemplate="{StaticResource TileTemplate}" ItemsPanel="{StaticResource FiveColumns}" />
+      <ScrollViewer x:Name="LibraryScroll" MaxHeight="184" Focusable="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl x:Name="LibraryGrid" ItemsSource="{Binding LibraryTiles}" ItemTemplate="{StaticResource TileTemplate}" ItemsPanel="{StaticResource FiveColumns}" />
       </ScrollViewer>
       <TextBlock Text="Không có món khớp — đổi phòng hoặc bỏ tìm." Style="{StaticResource Tpa.Text.Muted}" FontSize="11.5" Margin="0,0,0,4"
                  Visibility="{Binding LibraryEmpty, Converter={StaticResource BoolToVisibility}}" />
+      <!-- Chỉ hiện lúc đang kéo, nằm DƯỚI lưới để lưới không nhảy -->
+      <StackPanel Margin="0,2,0,2" Visibility="{Binding IsDragging, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Text="Hiện thêm ở" Style="{StaticResource Tpa.Text.Muted}" FontSize="11.5" Margin="0,0,0,4" />
+        <ItemsControl ItemsSource="{Binding RoomDrops}" ItemsPanel="{StaticResource Wrap}" Margin="0,0,-4,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <ToggleButton Style="{StaticResource Chip}" Content="{Binding Name}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
       <Button Style="{StaticResource Tpa.Button.Primary}" Content="{Binding QueueLabel}" Command="{Binding StartQueueCommand}" Margin="0,4,0,4"
               Visibility="{Binding CanStartQueue, Converter={StaticResource BoolToVisibility}}" ToolTip="Xong món này tự sang món kế" />
     </qp:PanelMore>
+
+    <!-- Việc vừa làm với thư viện (thêm mẫu, xếp lại, lưu mẫu…): hoàn tác được tới khi đóng bảng -->
+    <DockPanel Margin="0,4,0,0" Visibility="{Binding HasUndo, Converter={StaticResource BoolToVisibility}}">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.LinkButton}" Content="Hoàn tác" Command="{Binding UndoCommand}" ToolTip="Trả thư viện như trước" />
+      <TextBlock Text="{Binding UndoText}" Style="{StaticResource Tpa.Text.Muted}" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding UndoText}" />
+    </DockPanel>
   </StackPanel>
 </UserControl>
