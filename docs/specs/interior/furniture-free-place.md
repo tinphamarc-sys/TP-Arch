@@ -23,6 +23,7 @@ chỉnh thì có nút mở ra, yêu cầu là các bảng thao tác không chi�
 | Đặt lại món vừa dùng | Bấm Đặt đồ (món đã trên con trỏ) → bấm chỗ đặt |
 | Đặt món theo chủ đề | Bấm chủ đề (Bồn cầu, Lavabo…) = món đứng đầu lên con trỏ → bấm chỗ đặt; muốn mẫu khác: phím 1–5 hoặc bấm ô |
 | Đổi mẫu món đã đặt | Bấm món trên bản vẽ (panel tự sang đúng chủ đề) → phím 1–5 hoặc bấm ô |
+| Dời món tự do | Bấm vào món rồi kéo, thả đâu nằm đó; hoặc bấm tay nắm giữa món → bấm chỗ mới |
 | Dời món bằng số | Bấm món → Tab (hoặc bấm thẳng vào số đo) → gõ → Enter |
 | Đổi nhiều món cùng mã | Bấm món → sửa → bấm "Áp cho N món … khác" |
 | Đặt món khác | Mở Thư viện (T) → bấm ô = dùng ngay, thư viện tự gập → bấm chỗ đặt |
@@ -39,6 +40,11 @@ chỉnh thì có nút mở ra, yêu cầu là các bảng thao tác không chi�
   - Lúc đang đặt: đổi Rộng / Sâu / Cao chỉ áp cho món trên con trỏ (nhớ tới khi đổi món), không đổi thư viện, không đổi món đã đặt.
   - Mã vẫn giữ để gọi tên và thống kê; cùng mã khác cỡ → bảng thống kê tách dòng theo cỡ.
   - Đổi cỡ: cạnh đang chạm tường / đồ thì giữ chạm.
+- **Dời tự do món đang chọn** (người dùng 23/12: "chọn vào đối tượng trên màn làm việc có thể move di dời tự do được"): kéo thẳng món, hoặc bấm tay nắm vuông xanh giữa món (như grip AutoCAD: món dính con trỏ, bấm chỗ mới).
+  - Giữ điểm nắm và hướng xoay; KHÔNG tự quay lưng vào tường, KHÔNG chặn chồng đồ khác hay ra ngoài phòng. Chỉ hút nhẹ (khoảng 6 px màn hình) khi mép gần tường / đồ bên cạnh, hoặc thẳng mép / thẳng tim với đồ khác (có đường gióng xanh).
+  - Trong lúc dời: số đo ảo chạy theo; **R** xoay, **F** lật; giữ **Shift** = chỉ đi ngang / dọc (như Shift của AutoCAD), giữ **Ctrl** = không hút; **Esc** = trả về chỗ cũ. Một lần dời = một bước Ctrl+Z.
+  - Kéo trên **mặt đứng** cũng được: ngang = dọc tường, lên xuống = Cách sàn (hiện số từ sàn; gần sàn hoặc gần cao độ cũ thì hút). Mặt bằng đổi theo vì cùng một món; món khác không đổi.
+  - Khi code: kéo thẳng món là cách sẵn có của AutoCAD (chọn rồi kéo), MOVE / COPY / ROTATE / grip vẫn dùng như thường, tool chỉ đọc lại chỗ mới (mục 29). Tool thêm tay nắm giữa có hút + số đo ảo; không chặn chuột khi có lệnh khác đang chạy. Hình mặt đứng là hình chép: đọc độ dời của nó rồi sửa món gốc (mục 32).
 - **Số đo ảo của món đang chọn** (người dùng 23/12: "điều chỉnh nhanh vị trí của đối tượng bằng tab nhập số với dim ảo"): bấm món → hiện số đo từ 4 cạnh tới tường / đồ gần nhất mỗi phía (nét cam mảnh, hình tạm;
   bỏ qua đồ khác độ cao; phía đang chạm thì không hiện). **Tab** mở ô số: trái → phải → trên → dưới (Shift+Tab ngược lại); Enter = dời và đóng, Tab = dời rồi sang số kế, Esc = thôi. Bấm thẳng vào số cũng mở. Chỉ
   dời món đang chọn, không kéo món khác. Khe hẹp → số nằm ra ngoài, không đè hình. Hình mặt đứng đặt thẳng cũng có (hai mép tường, sàn, trần). Tab chỉ bắt khi đang chọn MỘT món đồ của tool và không có lệnh chạy.
@@ -53,9 +59,9 @@ chỉnh thì có nút mở ra, yêu cầu là các bảng thao tác không chi�
   - Bảng Thư viện TP Arch mở sẵn nhóm cùng chủ đề với món đang sửa.
 - **Danh sách xổ xuống** (phòng, nhóm): dùng `Tpa.ComboBox`, KHÔNG control mặc định Windows (người dùng 23/12 chụp lỗi nền trắng chữ mờ); mỗi dòng tên + số món, mục đang chọn chữ cam, "+ Phòng mới" cách bằng vạch.
 - **NÂNG CAO** = hình của món + thông số, sửa tới đâu hình đổi tới đó:
-  - Gạt Mặt bằng | Mặt đứng | Mặt bên → một ô hình lớn (cao 138 px) vẽ đúng tỷ lệ kèm số đo: rộng, sâu, cao, **cách sàn** (sàn gạch chéo ở mặt đứng / mặt bên), **vùng trống trước** và **tim đến tường** (tường gạch chéo ở mặt bằng).
-  - Bấm vào ô nào thì số đo của ô đó sáng cam trên hình và ô hình tự sang mặt thấy rõ thông số ấy (Cách sàn → Mặt đứng; Trống trước, Tim đến tường → Mặt bằng). Đang gõ là hình đổi ngay; Enter / Tab mới ghi vào món, Esc trả số cũ. Bấm thẳng vào số trên hình = nhảy vào ô đó.
-  - Dưới hình: **Thư viện TP Arch** · Quét lại · Lật riêng hình mặt này. Rồi hai cột ô số thẳng hàng: Cách sàn, Trống trước, Tim đến tường, Giãn | Cố định; đang đặt thì thêm Áp tường | Tự do.
+  - **Ba mặt hiện cùng lúc** (người dùng 23/12: "xem cùng lúc 3 diện mặt trong tab nâng cao"), bỏ gạt chuyển mặt: xếp như hình chiếu, CÙNG tỷ lệ trong một ô cao 204 px. Mặt đứng trên trái, mặt bên cạnh phải (chung đường sàn), mặt bằng ngay dưới mặt đứng (chung bề rộng, lưng tường ở trên). Mỗi số đo ghi một lần: rộng, sâu, cao, **cách sàn**, **vùng trống trước**, **tim đến tường**.
+  - Bấm vào ô nào thì số đo của ô đó sáng cam trên hình. Đang gõ là các mặt đổi ngay; Enter / Tab mới ghi vào món, Esc trả số cũ. Bấm thẳng vào số trên hình = nhảy vào ô đó.
+  - Bấm vào một mặt = chọn mặt đó (viền cam). Góc trống dưới phải là nút của mặt đang chọn: tên mặt · Lật riêng · **Thư viện TP Arch** · Quét lại. Dưới hình là hai cột ô số thẳng hàng: Cách sàn, Trống trước, Tim đến tường, Giãn | Cố định; đang đặt thì thêm Áp tường | Tự do.
   - Lúc đang đặt, mọi sửa ở đây chỉ áp cho món trên con trỏ; muốn đổi thư viện thì bấm `Lưu vào mẫu`.
 - **THƯ VIỆN** (cuối bảng): ô Tìm (mọi phòng, không dấu) · lưới 5 cột cao tối đa 2 hàng, cuộn. Hàng tên phòng chỉ hiện TRONG LÚC kéo ô. Icon ⋯ mở phần quản lý: đổi tên / xóa phòng, đổi tên loại, và của mẫu đang dùng: mã, tên, loại, Nhân bản · Về gốc · Ẩn / Xóa (gõ xong là lưu). Đang chọn một món trên bản vẽ thì phần quản lý mẫu ẩn, khỏi nhầm sửa thư viện với sửa món.
 - **Bảng Thư viện TP Arch** (người dùng 23/12: "Bỏ mục lấy từ món khác đi, thay bằng … khi chọn vào các mặt của mẫu thì sẽ có nút bấm vào để mở 1 bảng thư viện tổng hợp của TP Arch, người dùng pick chọn vào các
@@ -68,7 +74,7 @@ chỉnh thì có nút mở ra, yêu cầu là các bảng thao tác không chi�
 - **Đổi phòng tự động**: con trỏ đứng yên trong phòng khoảng 0,35 giây mới đổi 5 ô; lướt qua không đổi (khỏi bấm nhầm số). Đang đặt lần lượt thì không đổi.
 - **Lấy mẫu tự nhận mặt**: hai hình cùng bề rộng = mặt bằng + mặt đứng, hình thứ ba khớp sâu × cao = mặt bên. Không khớp → theo thứ tự trái sang phải, sửa ở NÂNG CAO. Mặt thiếu → khung bao. Mã tự đặt, vào phòng đang mở, loại = chip đang chọn hoặc "Mới lấy" (tool không đoán loại).
 - Mọi việc sửa thư viện hiện thông báo nhỏ có **Hoàn tác**, không hỏi lại.
-- Đo trên demo (có hàng chủ đề hai dòng): gập khoảng 260 px; mở Thư viện 368 px (thêm phần quản lý ⋯: 502 px); mở Nâng cao 537 px khi đang chọn món, 570 px khi đang đặt.
+- Đo trên demo (có hàng chủ đề hai dòng): gập khoảng 260 px; mở Thư viện 368 px (thêm phần quản lý ⋯: 502 px); mở Nâng cao 538 px khi đang chọn món, 570 px khi đang đặt.
 - Đặt thẳng mặt đứng / mặt bên (câu 6): phím E hoặc bấm hình ở đầu panel để đổi mặt; trên mặt đứng thì đứng sàn (hoặc đúng cách sàn), hút mép tường; chỗ trống thì đặt tự do.
 - Bấm món trên mặt đứng = chọn đúng món đó, cùng panel. Ô số Tab đi theo thứ tự nhìn thấy: trái → rộng → phải (tường dọc: trên → dưới).
 
