@@ -8,6 +8,8 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.UI.QuickPanel;
+using TPArch.Cad.AutoCAD.Placement;
 using TPArch.Cad.AutoCAD.Shortcuts;
 using TPArch.Core.Geometry;
 using TPArch.Core.Settings;
@@ -354,7 +356,7 @@ namespace TPArch.Module.Walls.Commands
                     TempDimDisplay.Draw(frozen, dims, textHeight, index);
                     ed.UpdateScreen();
                     Point3d label = TempDimDisplay.LabelPoint(dims[index], textHeight).ToPoint3d();
-                    if (!(TempDimInput.ScreenOf(ed.Document, label) is System.Windows.Point screen))
+                    if (!(ScreenPoints.Of(ed.Document, label) is System.Windows.Point screen))
                     {
                         typed = AskDim(ed, dims[index]);
                         break;

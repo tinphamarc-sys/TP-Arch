@@ -53,7 +53,7 @@ namespace TPArch.Module.Interior.Services
 
     /// <summary>
     /// Thư viện đồ nội thất (R4b): đồ dựng sẵn (<see cref="FurnitureRules.Catalog"/>), file .dwg trong
-    /// <c>%AppData%\TPArch\Furniture</c> (mỗi file = một món; điểm gốc = GIỮA CẠNH SÁT TƯỜNG, mặt trước hướng +Y), block có sẵn trong bản vẽ.
+    /// <c>TP Arch › Thư viện › Nội thất</c> (mỗi file = một món; điểm gốc = GIỮA CẠNH SÁT TƯỜNG, mặt trước hướng +Y), block có sẵn trong bản vẽ.
     /// </summary>
     internal static class FurnitureLibrary
     {
@@ -199,7 +199,11 @@ namespace TPArch.Module.Interior.Services
         }
 
         /// <summary>Kích thước khung bao của block (mm): bề ngang theo X, sâu theo Y. Block rỗng → (0, 0).</summary>
-        public static (double Width, double Depth) Size(Transaction tr, ObjectId blockId)
+        public static (double Width, double Depth) Size(Transaction tr, ObjectId blockId) =>
+            Extents(tr, blockId) is Extents3d box ? (box.MaxPoint.X - box.MinPoint.X, box.MaxPoint.Y - box.MinPoint.Y) : (0, 0);
+
+        /// <summary>Khung bao hình của block theo toạ độ khối; block rỗng → null.</summary>
+        public static Extents3d? Extents(Transaction tr, ObjectId blockId)
         {
             var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
             Extents3d? box = null;
@@ -228,7 +232,7 @@ namespace TPArch.Module.Interior.Services
                 }
             }
 
-            return box is null ? (0, 0) : (box.Value.MaxPoint.X - box.Value.MinPoint.X, box.Value.MaxPoint.Y - box.Value.MinPoint.Y);
+            return box;
         }
 
         private static void AddByBlock(Transaction tr, Database db, BlockTableRecord block, Entity entity)
@@ -297,11 +301,10 @@ namespace TPArch.Module.Interior.Services
 
         /// <summary>Đặt đồ trong <paramref name="spaceId"/> (Null = không gian hiện tại) + thuộc tính (đồ dựng sẵn) + vân tay (ADR-0011 I6).</summary>
         public static ObjectId Create(Transaction tr, Database db, ProjectSettings settings, Furniture item, ObjectId blockId, Point3d position,
-            double rotation, ObjectId spaceId)
+            double rotation, ObjectId spaceId, bool mirrored = false)
         {
-            var reference = new BlockReference(position, blockId);
+            BlockReference reference = Reference(blockId, position, rotation, mirrored);
             reference.SetDatabaseDefaults(db);
-            reference.Rotation = rotation;
             reference.LayerId = Layer(tr, db, settings);
             ObjectId id = spaceId.IsNull
                 ? tr.AppendToCurrentSpace(db, reference)
@@ -309,6 +312,18 @@ namespace TPArch.Module.Interior.Services
             reference.SetByLayer();
             Save(tr, reference, item);
             return id;
+        }
+
+        /// <summary>Bản chèn chưa vào bản vẽ (đặt thật + hình tạm khi rê): lật gương = tỷ lệ X −1, như MIRROR.</summary>
+        public static BlockReference Reference(ObjectId blockId, Point3d position, double rotation, bool mirrored)
+        {
+            var reference = new BlockReference(position, blockId) { Rotation = rotation };
+            if (mirrored)
+            {
+                reference.ScaleFactors = new Scale3d(-1, 1, 1);
+            }
+
+            return reference;
         }
 
         /// <summary>Ghi dữ liệu + thuộc tính (nếu block có ATTDEF) + vân tay lên block đồ (gọi sau mọi lần sửa đồ bằng tool).</summary>

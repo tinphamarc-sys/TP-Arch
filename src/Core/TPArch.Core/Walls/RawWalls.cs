@@ -134,6 +134,9 @@ namespace TPArch.Core.Walls
 
         public int Count => _segments.Count;
 
+        /// <summary>Mọi nét đã nhận (dài ≥ <see cref="MinOverlap"/>) — đồ nội thất dò tường ngang chắn chỗ đặt.</summary>
+        public IReadOnlyList<RawSegment> Segments => _segments;
+
         /// <summary>
         /// Tường tạm chứa (hoặc cách mặt ≤ <paramref name="reach"/>) điểm <paramref name="point"/>: trong các cặp nét song song cách 40–600 mà con trỏ nằm trong đoạn chung, lấy cặp
         /// con trỏ nằm giữa (gần nhất), rồi cặp MỎNG nhất; nét song song sát ngoài mặt ≤ 30 (lớp trát) gộp vào. Không có → null.

@@ -37,29 +37,6 @@ namespace TPArch.Core.Tests.Interior
         }
 
         [Fact]
-        public void SnapToWall_Faces_Into_Room()
-        {
-            // Mặt tường trong nằm ngang y = 0 (phòng phía trên), tường đứng x = 0 (phòng bên phải).
-            var faces = new List<Segment2>
-            {
-                new Segment2(new Vector2(0, 0), new Vector2(4000, 0)),
-                new Segment2(new Vector2(0, 0), new Vector2(0, 3000)),
-            };
-
-            var bottom = FurnitureRules.SnapToWall(faces, new Vector2(2000, 300), 600);
-            Assert.True(bottom.HasValue);
-            Assert.Equal(2000, bottom!.Value.Point.X, 6);
-            Assert.Equal(0, bottom.Value.Point.Y, 6);
-            Assert.Equal(0, bottom.Value.Rotation, 9); // +Y cục bộ hướng lên = vào phòng
-
-            var left = FurnitureRules.SnapToWall(faces, new Vector2(250, 1500), 600);
-            Assert.Equal(0, left!.Value.Point.X, 6);
-            Assert.Equal(-Math.PI / 2, left.Value.Rotation, 9); // +Y cục bộ hướng sang phải
-
-            Assert.False(FurnitureRules.SnapToWall(faces, new Vector2(2000, 1500), 600).HasValue);
-        }
-
-        [Fact]
         public void Schedule_Groups_By_Name_Size_And_Lists_Rooms()
         {
             var bed = new Furniture { Name = "Giường đôi", Category = "Phòng ngủ", Width = 1600, Depth = 2000 };

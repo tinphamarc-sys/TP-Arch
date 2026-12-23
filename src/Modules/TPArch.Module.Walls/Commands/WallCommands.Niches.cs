@@ -7,6 +7,8 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.UI.QuickPanel;
+using TPArch.Cad.AutoCAD.Placement;
 using TPArch.Cad.AutoCAD.Shortcuts;
 using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Geometry;
@@ -177,7 +179,7 @@ namespace TPArch.Module.Walls.Commands
                 using (TransientPreview frozen = jig.Freeze(fromStart))
                 {
                     ed.UpdateScreen();
-                    if (!(jig.DimLabel(fromStart) is Point3d label) || !(ScreenOf(ed, label, jig.Cursor) is System.Windows.Point screen))
+                    if (!(jig.DimLabel(fromStart) is Point3d label) || !(ScreenPoints.Of(ed, label, jig.Cursor) is System.Windows.Point screen))
                     {
                         typed = AskDistance(ed, fromStart, current);
                     }

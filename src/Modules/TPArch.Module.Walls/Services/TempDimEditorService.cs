@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TPArch.Core.Abstractions;
+using TPArch.UI.QuickPanel;
 using TPArch.Core.Walls;
 
 namespace TPArch.Module.Walls.Services

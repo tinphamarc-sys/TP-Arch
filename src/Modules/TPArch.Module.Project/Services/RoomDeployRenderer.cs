@@ -2474,6 +2474,10 @@ namespace TPArch.Module.Project.Services
             foreach (DeployFurniture item in input.Furniture)
             {
                 sb.Append(item.Id).Append(Math.Round(item.Position.X)).Append(Math.Round(item.Position.Y)).Append(Math.Round(item.Rotation, 4));
+                if (item.ScaleX * item.ScaleY < 0)
+                {
+                    sb.Append('m'); // lật gương (23/12): chỉ món đang lật mới thêm dấu — bộ cũ không phải vẽ lại
+                }
             }
 
             sb.Append(input.UpperLevelElevation?.ToString(CultureInfo.InvariantCulture) ?? "-");

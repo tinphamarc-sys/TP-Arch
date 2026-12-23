@@ -36,6 +36,9 @@ namespace TPArch.Module.Interior
                 TPArch.UI.QuickPanel.QuickPanelWindow.ReturnFocus = Autodesk.AutoCAD.Internal.Utils.SetFocusToDwgView;
             }
 
+            TPArch.UI.QuickPanel.DimInputBox.ShowModal = window => Autodesk.AutoCAD.ApplicationServices.Application.ShowModalWindow(
+                Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle, window, false); // ô gõ số trên dim tạm: AutoCAD không nhớ chỗ của hộp
+
             _panel = new RoomQuickPanelHost(host.Commands);
             InteriorRuntime.Panel = _panel;
             _furniturePanel = new FurnitureQuickPanelHost(host.Commands);
@@ -44,6 +47,7 @@ namespace TPArch.Module.Interior
             InteriorRuntime.MoldingPanel = _moldingPanel;
             _skirtingPanel = new MoldingPanelHost(host.Commands, MoldingTool.Floor); // len chân tường (21/12): cùng panel, chỗ = sàn
             InteriorRuntime.SkirtingPanel = _skirtingPanel;
+            InteriorRuntime.FurnitureDims = new FurnitureDimsHost(host.Commands);
             _watchers = new RoomWatchers();
 
             // ADR-0011 I6: tag phòng / đồ nội thất là block có tên + thuộc tính → sửa bằng lệnh AutoCAD thì đồng bộ; bộ áp file đối tác.
@@ -74,7 +78,7 @@ namespace TPArch.Module.Interior
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Nội thất", "Cập nhật phòng", InteriorCommandNames.RoomUpdate, "Tính lại biên / diện tích mọi phòng theo tường hiện tại"));
             host.AddRibbonButton(new RibbonButtonRegistration(
-                "Nội thất", "Đặt đồ", InteriorCommandNames.FurniturePlace, "Chọn đồ trên bảng nhỏ → rê gần tường (tự áp sát, quay vào phòng) → bấm đặt; X xoay, L lật"));
+                "Nội thất", "Đặt đồ", InteriorCommandNames.FurniturePlace, "Đồ dính con trỏ: gần tường tự áp sát, chỗ trống đặt tự do; R xoay, F lật, Tab gõ số, 1–5 đổi món"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Nội thất", "Thống kê đồ", InteriorCommandNames.FurnitureSchedule, "Bảng CAD đồ nội thất: tên, kích thước, SL, phòng — tự cập nhật"));
         }
@@ -85,6 +89,8 @@ namespace TPArch.Module.Interior
             EditSync.Unregister(InteriorCommandNames.MoldingSyncAuto);
             _watchers?.Dispose();
             _watchers = null;
+            InteriorRuntime.FurnitureDims?.Dispose();
+            InteriorRuntime.FurnitureDims = null;
             _panel?.Dispose();
             _panel = null;
             InteriorRuntime.Panel = null;

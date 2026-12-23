@@ -1291,6 +1291,22 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2068 | Cửa đặt trên nét CAD (2052): vẽ tường TP-Arch đè lên đúng hai nét đó | Cửa gắn vào tường tool, hai nét CAD liền lại như ban đầu, má cửa mất |
 | 2069 | Kéo một cửa từ ô mẫu trên mini panel ra Model (cửa minh họa), rồi vẽ tường đi qua nó | Cửa kéo từ ô mẫu KHÔNG tự gắn (giữ như trước) |
 | 2070 | Rê cửa từ chỗ trống sang tường tool rồi sang hai nét CAD, quay lại chỗ trống; đổi UCS xoay 30° rồi thử lại ở chỗ trống | Cửa dính tường / nét khi ở gần, rời ra thì đi theo con trỏ, không giật; UCS xoay → cửa đứng riêng xoay theo trục X của UCS |
+| 2071 | (Đặt đồ phần 1, 23/12) Bấm Đặt đồ (tab Vẽ), rê giữa phòng rồi rê gần một tường có trát | Đồ nét đứt cam dính con trỏ; giữa phòng đi tự do (dim chỉ có bề rộng); gần tường thì áp vào MẶT LỚP VỮA, quay lưng vào tường, có dim hai bên |
+| 2072 | Rê dọc tường: sát góc phòng, sát một món đã đặt, vào giữa khoảng trống | Gần góc / gần món kia tự dừng SÁT (không chui vào); gần giữa thì đúng giữa, hai dim ghi EQ; chỗ khác số dim tròn 10 |
+| 2073 | Rê con trỏ lên trên một món đã đặt sát tường | Món đang rê đứng ngay cạnh món đó, phía gần con trỏ |
+| 2074 | Đang rê ở chỗ trống: bấm R bốn lần; F vài lần (chọn Giường đôi: nét gấp chăn đổi bên) | Mỗi lần R xoay 90° ngay không cần rê; F lật trái ↔ phải, món không xoay 180°, không dời chỗ |
+| 2075 | Đang áp tường: bấm R | Mặt kế tiếp của món quay vào tường, vẫn áp sát; đổi sang món khác thì lại quay lưng vào tường |
+| 2076 | Đang áp tường: Tab → gõ 300 Enter. Làm lại: Tab, Tab → gõ 1800 Enter. Làm lại: Tab ba lần | Ô số hiện đè lên dim bên TRÁI trước (tường đứng: dim trên), hình đứng yên, dim đang gõ màu cam. 300 = đặt luôn, cách trái đúng 300. 1800 = đổi rộng món đang rê rồi rê tiếp. Tab vòng trái → rộng → phải; Esc = thôi |
+| 2077 | Bấm phím 1–5; bấm ô hình; chọn ở danh sách; đổi Rộng × sâu rồi Enter | Món trên con trỏ đổi ngay; ô đang dùng viền cam; ô không nhảy lung tung giữa chừng |
+| 2078 | Gạt Tự do rồi rê gần tường; mở ▸ Nâng cao đổi Bước kéo 50 | Tự do: món đứng đúng con trỏ, không áp. Bước 50: số dim tròn 50 |
+| 2079 | Mặt bằng chỉ là nét LINE / PLINE (chưa có tường TP-Arch) và mặt bằng xref: Đặt đồ gần tường | Áp vào nét tường như tường thật, dừng ở góc; nét KHÔNG bị cắt |
+| 2080 | Khoảng hẹp hơn món (vd. giường 1600 vào hốc 1200): rê vào, bấm đặt | Một dim đỏ = chỗ trống thật; vẫn đặt được |
+| 2081 | Đặt 3 món rồi Enter / Space; Ctrl+Z một lần; bấm Đặt đồ lại; tắt mở AutoCAD rồi bấm lại | Ctrl+Z bỏ cả lần đặt; lần sau món, cỡ, gạt, bước, xoay, lật giữ như lần trước |
+| 2082 | Bấm chọn MỘT món đã đặt | Mini panel + số đo cam tới tường / đồ xung quanh (phía đang chạm không có số). Chọn hai món: không có số đo |
+| 2083 | Đang chọn món: Tab → gõ số → Enter; bấm thẳng vào một số khác; Ctrl+Z | Chỉ món đó dời, đúng khoảng vừa gõ; số đo hiện lại ở chỗ mới; Ctrl+Z một lần là về |
+| 2084 | Món đang sát góc trái: đổi Rộng 1600 → 1800 trên panel; đổi sang món khác bằng ô hình | Cạnh trái vẫn sát, nở sang phải; món mới vẫn sát tường |
+| 2085 | Icon Xoay, icon Lật khi đang chọn món; MOVE / COPY / MIRROR / ROTATE / kéo grip món; ⟳ | Xoay 90° quanh tâm; lật gương tại chỗ. Lệnh AutoCAD chạy như thường, món ở đúng chỗ bạn để, không bị kéo về |
+| 2086 | Triển khai phòng có đồ đã lật (F hoặc MIRROR) → ⟳; mở file lớn, bấm chọn vài món liên tiếp | Đồ trên hình phòng lật đúng như mặt bằng; bấm chọn không khựng (nếu khựng gửi log, dòng "Đọc cảnh đặt đồ") |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

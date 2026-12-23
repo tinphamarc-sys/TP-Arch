@@ -1,11 +1,11 @@
 using System;
-using System.Globalization;
-using System.Runtime.InteropServices;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Placement;
 using TPArch.Core.Geometry;
 using TPArch.Core.Walls;
+using TPArch.UI.QuickPanel;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace TPArch.Module.Walls.Services
@@ -53,26 +53,6 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
-        /// <summary>Cửa sổ khung nhìn bản vẽ nơi chuột vừa rê / bấm — đổi toạ độ khung nhìn → màn hình (dùng chung với ô số khi đặt cửa).</summary>
-        internal static IntPtr ViewWindow { get; private set; }
-
-        /// <summary>Điểm màn hình (pixel) của một điểm WCS trên khung nhìn đang dùng; null nếu không tính được.</summary>
-        internal static System.Windows.Point? ScreenOf(Document doc, Point3d wcs)
-        {
-            try
-            {
-                int viewport = Convert.ToInt32(AcApp.GetSystemVariable("CVPORT"), CultureInfo.InvariantCulture);
-                System.Windows.Point client = doc.Editor.PointToScreen(wcs, viewport);
-                var p = new NativePoint { X = (int)Math.Round(client.X), Y = (int)Math.Round(client.Y) };
-                IntPtr view = ViewWindow != IntPtr.Zero && InDrawing(doc, ViewWindow) ? ViewWindow : doc.Window.Handle;
-                return ClientToScreen(view, ref p) ? new System.Windows.Point(p.X, p.Y) : (System.Windows.Point?)null;
-            }
-            catch (System.Exception)
-            {
-                return null;
-            }
-        }
-
         private static bool Editing() => TempDimDisplay.External != null || WallsRuntime.Panel?.IsEditing == true || WallsRuntime.DoorPanel?.IsEditing == true;
 
         private void OnPreTranslateMessage(object sender, PreTranslateMessageEventArgs e)
@@ -81,9 +61,9 @@ namespace TPArch.Module.Walls.Services
             if (message == WmMouseMove)
             {
                 Document? active = AcApp.DocumentManager.MdiActiveDocument;
-                if (active != null && InDrawing(active, e.Message.hwnd))
+                if (active != null && ScreenPoints.InDrawing(active, e.Message.hwnd))
                 {
-                    ViewWindow = e.Message.hwnd;
+                    ScreenPoints.ViewWindow = e.Message.hwnd;
                 }
 
                 return;
@@ -119,12 +99,12 @@ namespace TPArch.Module.Walls.Services
             }
 
             // Chuột: chỉ khi bấm trong cửa sổ bản vẽ, trúng số dim.
-            if (!InDrawing(doc, e.Message.hwnd) || !(WallSelectionWatcher.LastPoint is Point3d point))
+            if (!ScreenPoints.InDrawing(doc, e.Message.hwnd) || !(WallSelectionWatcher.LastPoint is Point3d point))
             {
                 return;
             }
 
-            ViewWindow = e.Message.hwnd;
+            ScreenPoints.ViewWindow = e.Message.hwnd;
             int hit = TempDimDisplay.HitTest(point);
             if (hit >= 0)
             {
@@ -145,17 +125,14 @@ namespace TPArch.Module.Walls.Services
             _nextFor = TempDimDisplay.Dims;
             TempDim dim = TempDimDisplay.Dims[index];
             Vector2 label = TempDimDisplay.LabelPoint(dim, TempDimDisplay.TextHeight);
-            System.Windows.Point screen;
-            IntPtr owner = IntPtr.Zero;
+            if (!(ScreenPoints.Of(doc, label.ToPoint3d()) is System.Windows.Point screen))
+            {
+                return;
+            }
+
+            IntPtr owner;
             try
             {
-                // PointToScreen trả toạ độ trong khung nhìn (client) → đổi ra toạ độ màn hình để ô số nằm ĐÚNG chỗ số dim.
-                int viewport = Convert.ToInt32(AcApp.GetSystemVariable("CVPORT"), CultureInfo.InvariantCulture);
-                System.Windows.Point client = doc.Editor.PointToScreen(label.ToPoint3d(), viewport);
-                var p = new NativePoint { X = (int)Math.Round(client.X), Y = (int)Math.Round(client.Y) };
-                IntPtr view = ViewWindow != IntPtr.Zero && InDrawing(doc, ViewWindow) ? ViewWindow : doc.Window.Handle;
-                ClientToScreen(view, ref p);
-                screen = new System.Windows.Point(p.X, p.Y);
                 owner = AcApp.MainWindow.Handle;
             }
             catch (System.Exception)
@@ -188,34 +165,6 @@ namespace TPArch.Module.Walls.Services
                 },
                 () => Open(doc, (index + 1) % Math.Max(TempDimDisplay.Dims.Count, 1)),
                 () => TempDimDisplay.SetActive(-1));
-        }
-
-        private static bool InDrawing(Document doc, IntPtr hwnd)
-        {
-            try
-            {
-                IntPtr view = doc.Window.Handle;
-                return hwnd == view || IsChild(view, hwnd);
-            }
-            catch (System.Exception)
-            {
-                return false;
-            }
-        }
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool IsChild(IntPtr parent, IntPtr child);
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool ClientToScreen(IntPtr hwnd, ref NativePoint point);
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct NativePoint
-        {
-            public int X;
-            public int Y;
         }
     }
 }

@@ -3,8 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
+using TPArch.Cad.AutoCAD.Shortcuts;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Interior;
+using TPArch.Core.Settings;
+using TPArch.Core.Shortcuts;
 using TPArch.Module.Interior.ViewModels;
 using TPArch.Module.Interior.Views;
 using TPArch.UI.QuickPanel;
@@ -13,7 +16,7 @@ using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 namespace TPArch.Module.Interior.Services
 {
     /// <summary>
-    /// Mini panel đồ nội thất (R4b) — Đặt (<see cref="ShowPlace"/>, trong TPA_FURNITURE_PLACE: chọn đồ, B × S, áp tường, xoay / lật → đồ đang rê
+    /// Mini panel đồ nội thất (R4b) — Đặt (<see cref="ShowPlace"/>, trong TPA_FURNITURE_PLACE: 5 ô gần đây, danh sách, rộng × sâu, áp tường, xoay / lật → đồ đang rê
     /// đổi theo) và Sửa (<see cref="ShowEdit"/>, bấm chọn đồ: TPA_FURNITURE_QUICKEDIT). Mọi lúc chỉ một bảng nhỏ.
     /// </summary>
     internal sealed class FurnitureQuickPanelHost : IDisposable
@@ -46,28 +49,50 @@ namespace TPArch.Module.Interior.Services
 
         public Document? Owner { get; private set; }
 
-        public IDisposable ShowPlace(IReadOnlyList<FurnitureChoice> choices, FurnitureChoice current, bool snap, Action<FurnitureQuickPatch> changed)
+        /// <summary>Các ô hình đang hiện (thứ tự = phím 1–5; đứng yên trong cả lệnh).</summary>
+        public IReadOnlyList<FurnitureChoice> Tiles { get; private set; } = Array.Empty<FurnitureChoice>();
+
+        public IDisposable ShowPlace(IReadOnlyList<FurnitureChoice> choices, FurnitureChoice current, Action<FurnitureQuickPatch> changed)
         {
             _mode = Mode.Place;
             _placeChanged = changed;
             QuickPanelWindow window = Window();
             window.PositionKey = "furniture.place";
-            window.SetHeader("Đặt đồ nội thất", current.Name, Icon);
-            window.SetHints(new[] { ("X", "xoay 90°"), ("L", "lật 180°"), ("Enter", "xong") });
-            _viewModel.Load(false, choices, current.Id, current.Width, current.Depth, snap, PlaceInfo(current));
+            window.SetHints(new[]
+            {
+                (Key(ToolActions.Rotate), "xoay"), (Key(ToolActions.Flip), "lật"), (Key(ToolActions.Distance), "số trên dim"),
+                (Key(ToolActions.Code1) + "–" + Key(ToolActions.Code5), "đổi món"), ("Space", "xong"),
+            });
+            Tiles = PickTiles(choices, current.Id);
+            RefreshPlace(choices, current);
             Show(window);
             return new Closer(this);
         }
 
-        /// <summary>Cập nhật dòng thông tin / kích thước khi đồ đang rê đổi.</summary>
-        public void RefreshPlace(IReadOnlyList<FurnitureChoice> choices, FurnitureChoice current, bool snap)
+        /// <summary>Đồ đang rê đổi (ô hình, danh sách, cỡ, gõ số) → panel theo.</summary>
+        public void RefreshPlace(IReadOnlyList<FurnitureChoice> choices, FurnitureChoice current)
         {
             if (_mode == Mode.Place)
             {
-                _viewModel.Load(false, choices, current.Id, current.Width, current.Depth, snap, PlaceInfo(current));
-                _window?.SetHeader("Đặt đồ nội thất", current.Name, Icon);
+                if (Tiles.All(t => t.Id != current.Id))
+                {
+                    Tiles = PickTiles(choices, current.Id); // món ngoài 5 ô → lên ô đầu
+                }
+
+                _viewModel.Load(false, choices, current.Id, current.Width, current.Depth);
+                _viewModel.LoadTiles(Tiles, ToolActions.Codes.Select(Key).ToList(), current.Id);
+                _window?.SetHeader("Đặt đồ", current.Name, Icon);
             }
         }
+
+        private static List<FurnitureChoice> PickTiles(IReadOnlyList<FurnitureChoice> choices, string currentId)
+        {
+            List<string> recent = InteriorRuntime.RecentFurniture;
+            List<FurnitureChoice> tiles = RecentList.Pick(choices, recent, c => c.Id, 5);
+            return tiles.Any(t => t.Id == currentId) ? tiles : RecentList.Pick(choices, RecentList.Touch(recent, currentId), c => c.Id, 5);
+        }
+
+        private static string Key(string action) => ToolShortcuts.KeyName(action);
 
         public void ShowEdit(Document doc, IReadOnlyList<(long Handle, Furniture Item)> items, IReadOnlyList<FurnitureChoice> choices)
         {
@@ -85,10 +110,15 @@ namespace TPArch.Module.Interior.Services
             QuickPanelWindow window = Window();
             window.PositionKey = "furniture.edit";
             window.SetHeader(items.Count > 1 ? $"{items.Count} đồ" : first.Name, first.SizeText, Icon);
-            window.SetHints(new[] { ("Esc", "Bỏ chọn") });
+            window.SetHints(items.Count == 1 ? new[] { ("Tab", "Số đo tới tường"), ("Esc", "Bỏ chọn") } : new[] { ("Esc", "Bỏ chọn") });
             string id = first.Source + ":" + first.Key;
-            string info = first.Category + (first.Source == FurnitureSource.Builtin ? string.Empty : " · block (không đổi kích thước)");
-            _viewModel.Load(true, choices, id, first.Width, first.Depth, true, info);
+            if (!wasEditing || Tiles.All(t => t.Id != id))
+            {
+                Tiles = PickTiles(choices, id);
+            }
+
+            _viewModel.Load(true, choices, id, first.Width, first.Depth);
+            _viewModel.LoadTiles(Tiles, Array.Empty<string>(), id);
             if (!wasEditing)
             {
                 Show(window);
@@ -119,9 +149,6 @@ namespace TPArch.Module.Interior.Services
 
             _window = null;
         }
-
-        private static string PlaceInfo(FurnitureChoice c) =>
-            c.IsBuiltin ? c.Category + " · " + c.SizeText + " — rê gần tường để áp tường" : c.Category + " — điểm gốc block áp tường, mặt trước hướng +Y";
 
         private static void Show(QuickPanelWindow window)
         {
@@ -154,7 +181,7 @@ namespace TPArch.Module.Interior.Services
                 return _window;
             }
 
-            var window = new QuickPanelWindow { PanelWidth = 290 };
+            var window = new QuickPanelWindow { PanelWidth = 304 };
             window.SetBody(new FurnitureQuickPanel(_viewModel));
             window.CloseRequested += (sender, args) =>
             {

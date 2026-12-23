@@ -90,12 +90,14 @@ namespace TPArch.Module.Interior.Services
         {
             if (e.Document != null && _attached.Remove(e.Document))
             {
+                InteriorRuntime.FurnitureDims?.Reset(); // thả cảnh đã đọc của bản vẽ sắp đóng
                 Detach(e.Document);
             }
         }
 
         private void OnDocumentActivated(object sender, DocumentCollectionEventArgs e)
         {
+            InteriorRuntime.FurnitureDims?.Reset();
             RoomQuickPanelHost? panel = InteriorRuntime.Panel;
             if (panel?.IsEditing == true && !ReferenceEquals(panel.Owner, e.Document))
             {
@@ -126,12 +128,17 @@ namespace TPArch.Module.Interior.Services
         }
 
         /// <summary>Lệnh bắt đầu → biên sáng tạm không còn đúng (vẽ lại khi lệnh xong nếu còn chọn).</summary>
-        private void OnCommandWillStart(object sender, CommandEventArgs e) => RoomHighlight.Clear();
+        private void OnCommandWillStart(object sender, CommandEventArgs e)
+        {
+            RoomHighlight.Clear();
+            InteriorRuntime.FurnitureDims?.Clear();
+        }
 
         private void OnCommandCancelled(object sender, CommandEventArgs e)
         {
             if (sender is Document doc)
             {
+                InteriorRuntime.FurnitureDims?.CommandDone(e.GlobalCommandName);
                 Evaluate(doc);
             }
         }
@@ -143,6 +150,7 @@ namespace TPArch.Module.Interior.Services
                 return;
             }
 
+            InteriorRuntime.FurnitureDims?.CommandDone(e.GlobalCommandName);
             Evaluate(doc);
             string name = e.GlobalCommandName ?? string.Empty;
             if (name.StartsWith("TPA_WALL", StringComparison.OrdinalIgnoreCase) && !name.EndsWith("SCHEDULE", StringComparison.OrdinalIgnoreCase))
@@ -202,6 +210,15 @@ namespace TPArch.Module.Interior.Services
                 if (!furnitureOnly && furniturePanel?.IsEditing == true)
                 {
                     furniturePanel.Hide();
+                }
+
+                if (furnitureOnly && furniture.Count == 1)
+                {
+                    InteriorRuntime.FurnitureDims?.Request(doc, furniture[0].Handle);
+                }
+                else
+                {
+                    InteriorRuntime.FurnitureDims?.Clear();
                 }
 
                 if (roomsOnly)

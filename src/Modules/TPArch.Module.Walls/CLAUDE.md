@@ -321,3 +321,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 - Tường TP-Arch có trát: hốc rê theo Core `NicheRules.FinishedFaces` (`NicheJig.Collect`), gắn theo `FaceOffset` (mặt vữa), xuyên theo `FinishedThickness`. Hốc cũ miệng ở mặt lõi →
   `WallNicheHost.Realigned` → `WallRenderer.RealignNiches` → `NicheWriter.Realign` (ghi lại polyline + dữ liệu + dấu, một lần; thay trong danh sách đã đọc).
 
+## Phần dùng chung đã chuyển ra ngoài module (23/12, để Đặt đồ nội thất dùng lại)
+
+- `DimInputBox` → `TPArch.UI.QuickPanel` (module gán `ShowModal` lúc nạp); `RawLines` / `RawLineSource` → `TPArch.Cad.AutoCAD.Walls`; đổi điểm bản vẽ → màn hình → `TPArch.Cad.AutoCAD.Placement.ScreenPoints`; nơi vẽ hình
+  tạm + dim tạm của jig → `Placement/JigSketch.cs` (`IJigSketch`, `WorldJigSketch`, `FrozenJigSketch`, `JigBlock`, `JigDims`). Jig mới dùng lại, đừng chép.

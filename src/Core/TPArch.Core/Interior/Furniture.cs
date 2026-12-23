@@ -320,46 +320,6 @@ namespace TPArch.Core.Interior
             return s;
         }
 
-        /// <summary>
-        /// Áp tường: đoạn mặt tường gần con trỏ nhất trong <paramref name="snapDistance"/> → điểm chèn = hình chiếu con trỏ lên mặt, góc sao cho
-        /// +Y cục bộ quay về phía con trỏ (vào phòng). Không có mặt tường gần → null.
-        /// </summary>
-        public static (Vector2 Point, double Rotation)? SnapToWall(IReadOnlyList<Segment2> faces, Vector2 cursor, double snapDistance)
-        {
-            Segment2? best = null;
-            double bestDistance = double.MaxValue;
-            foreach (Segment2 face in faces ?? Array.Empty<Segment2>())
-            {
-                if (face.Length < 1)
-                {
-                    continue;
-                }
-
-                double distance = face.DistanceTo(cursor);
-                if (distance <= snapDistance && distance < bestDistance)
-                {
-                    best = face;
-                    bestDistance = distance;
-                }
-            }
-
-            if (best is null)
-            {
-                return null;
-            }
-
-            Segment2 f = best.Value;
-            double t = Math.Max(0, Math.Min(1, f.ProjectParameter(cursor)));
-            Vector2 point = f.PointAt(t);
-            Vector2 normal = f.LeftNormal;
-            if ((cursor - point).Dot(normal) < 0)
-            {
-                normal = -normal;
-            }
-
-            return (point, Math.Atan2(normal.Y, normal.X) - (Math.PI / 2));
-        }
-
         /// <summary>Bảng thống kê đồ: gộp theo tên + kích thước; cột Phòng = các phòng chứa đồ (theo số phòng).</summary>
         public static List<FurnitureScheduleRow> Rows(IEnumerable<(Furniture Item, string Room)> items)
         {

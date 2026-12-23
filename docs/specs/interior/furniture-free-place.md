@@ -1,6 +1,6 @@
 # Đặt đồ nội thất tự do, thư viện 3 mặt theo phòng, tự chỉnh — spec (12 câu, người dùng chốt 23/12)
 
-Trạng thái: **spec + demo, CHƯA code** — chờ người dùng xem demo và bảo "code" · Lệnh: nâng cấp `TPA_FURNITURE_PLACE` (nút "Đặt đồ", tab Vẽ), không thêm nút · Demo:
+Trạng thái: **Phần 1 đã code 23/12 (chưa thử AutoCAD, F 2071–2086)**; phần 2a → 5 chưa code · Lệnh: nâng cấp `TPA_FURNITURE_PLACE` (nút "Đặt đồ", tab Vẽ), không thêm nút · Demo:
 `docs/reference/dat-do-noi-that/demo-day-du.html` (**BẢN MỚI NHẤT của giao diện, lượt 4**), `demo-dat-do-noi-that.html` (cách hút, 3 mặt), `demo-thu-vien-phong.html` (danh sách món; bảng lớn trong đó đã BỎ) · Nền: `furniture.md` (R4b), mẫu theo cửa: `walls/door-free-place.md`, `door-folder-library.md`, `door-views.md`, `door-codes.md`.
 
 ## Lời người dùng (23/12)
@@ -167,6 +167,17 @@ Không có chế độ sửa riêng (lượt 4 bỏ nút "Sửa thư viện" + k
 | 5 | Gợi ý 2–3 cách xếp cho phòng vệ sinh theo tường + cửa (hỏi thêm trước khi code) | xUnit + F |
 
 So với bản nháp gửi trong chat: mã đồ chuyển từ phần 4 lên phần 2, vì mẫu 3 mặt được lưu theo mã.
+
+## Ghi chú phần 1 (đã code 23/12)
+
+- **Có**: áp mặt hoàn thiện (tường tool, cột, xref đã chuẩn hóa, cặp nét CAD / xref), sát góc / đồ bên cạnh ≤ 60, giữa ≤ 80 (EQ), thẳng tâm đồ đối diện ≤ 60, bước kéo; chỗ trống theo con trỏ; R, F, Tab 3 ô,
+  1–5; panel 304 px (5 ô gần đây, danh sách, Rộng × sâu, Áp tường | Tự do, ▸ Bước kéo); mọi lựa chọn nhớ trên máy; số đo ảo + Tab của món đang chọn; lật gương; đổi cỡ / đổi món giữ cạnh đang chạm.
+- **R khi đang áp tường** (AI thêm, spec chỉ nói chỗ trống): quay mặt kế tiếp của món vào tường; chỉ trong lần chạy lệnh, đổi món thì lại quay lưng vào tường.
+- **Khoảng trống hẹp hơn món**: vẫn đặt được, dim đổi thành MỘT số đỏ = chỗ trống thật. Con trỏ đứng trên món khác: đứng cạnh nó phía gần con trỏ, không đủ chỗ thì sang phía kia, vẫn không thì chồng lên.
+- **Tab ở số đo ảo món đang chọn**: theo ô chung với tường (Enter = dời; Tab = sang số kế, CHƯA dời) — khác câu "Tab = dời rồi sang số kế", Shift+Tab cũng chưa có; đổi thì đổi chung cho tường.
+- **Dời sau (chưa làm)**: tay nắm giữa có hút (kéo món / MOVE / grip của AutoCAD vẫn dùng được, số đo ảo hiện lại sau khi thả) → làm cùng 2a; ô hình của block (thư viện / bản vẽ) mới là khung chung → hình thật ở 2a
+  (thư viện 3 mặt); hàng chủ đề, ★, mã, Cao / cách sàn, vùng trống → 2a.
+- Số đo ảo chỉ hiện khi chọn MỘT món; đọc cảnh lúc AutoCAD rảnh, giữ tới lệnh kế (log "Đọc cảnh đặt đồ" ghi thời gian).
 
 ## Cách làm (dùng lại đường đã có)
 
