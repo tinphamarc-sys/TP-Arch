@@ -107,11 +107,7 @@ namespace TPArch.Core.Walls
             // Không đè lên chỗ giao tường (khoảng hở của mép kết cấu, vùng bỏ hatch ở giao X) — spec wall-joins.md.
             if (!wall.NoJoin && wall.Joins != null)
             {
-                var blocked = wall.Joins.Gaps
-                    .Where(g => !LineKind.IsFinish(g.Line))
-                    .Select(g => (A: g.From, B: g.To))
-                    .Concat(wall.Joins.HatchGaps.Select(g => (A: Math.Min(g.LeftFrom, g.RightFrom), B: Math.Max(g.LeftTo, g.RightTo))))
-                    .ToList();
+                List<(double A, double B)> blocked = JoinBlocks(wall);
                 foreach (WallOpening o in wall.Openings)
                 {
                     if (blocked.Any(g => o.Start < g.B - Tolerance.Length && o.End > g.A + Tolerance.Length))
@@ -131,6 +127,19 @@ namespace TPArch.Core.Walls
                     break;
                 }
             }
+        }
+
+        /// <summary>Các đoạn (station) chỗ giao tường chiếm: khoảng hở của mép kết cấu, vùng bỏ hatch ở giao X — cửa không đè lên được.</summary>
+        internal static List<(double A, double B)> JoinBlocks(Wall wall)
+        {
+            var result = new List<(double A, double B)>();
+            if (!wall.NoJoin && wall.Joins != null)
+            {
+                result.AddRange(wall.Joins.Gaps.Where(g => !LineKind.IsFinish(g.Line)).Select(g => (g.From, g.To)));
+                result.AddRange(wall.Joins.HatchGaps.Select(g => (Math.Min(g.LeftFrom, g.RightFrom), Math.Max(g.LeftTo, g.RightTo))));
+            }
+
+            return result;
         }
 
         private static void CheckFinish(string face, WallFinish finish, List<string> errors)

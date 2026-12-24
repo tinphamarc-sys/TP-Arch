@@ -65,9 +65,9 @@ namespace TPArch.Module.Interior.Commands
 
                         List<Vector2>? boundary = lines.Count > 0 ? RoomRules.FindBoundary(lines, extend, point) : null;
                         bool fromCad = false;
-                        if (boundary is null && TraceCadBoundary(ed, picked.Value) is List<Vector2> traced)
+                        if (boundary is null && TraceCadBoundary(ed, settings, picked.Value) is TracedBoundary traced)
                         {
-                            boundary = traced; // tường tool chưa khép / chưa có → vùng kín của nét CAD bất kỳ (biên cố định)
+                            boundary = traced.Points; // tường tool chưa khép / chưa có → vùng kín của nét CAD bất kỳ (biên cố định), đã khép ô cửa
                             fromCad = true;
                         }
 
@@ -86,15 +86,16 @@ namespace TPArch.Module.Interior.Commands
                         room.LevelId = level.Id;
                         room.LevelElevation = level.Bottom;
                         room.CeilingHeight = RoomRules.DefaultCeiling(level.Top - level.Bottom);
-                        db.Run(tr =>
+                        int adopted = db.Run(tr =>
                         {
-                            new RoomRenderer(tr, db, settings).Create(room);
-                            RoomScheduleRenderer.UpdateAll(tr, db, settings);
-                            FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
+                            var renderer = new RoomRenderer(tr, db, settings);
+                            renderer.Create(room);
+                            RoomTables.UpdateAll(tr, db, settings);
+                            return renderer.AdoptedMoldings;
                         });
                         existing.Add(room);
                         created++;
-                        ed.WriteMessage($"\nTP-Arch: {room.Number} {room.Name} — {RoomRules.Area(room):0.00} m².");
+                        ed.WriteMessage($"\nTP-Arch: {room.Number} {room.Name} — {RoomRules.Area(room):0.00} m²{AdoptedText(adopted)}.");
                     }
                 }
                 finally
@@ -109,12 +110,22 @@ namespace TPArch.Module.Interior.Commands
             });
         }
 
+        /// <summary>" · gắn 3 chỉ / len" sau diện tích phòng vừa đặt (chỉ trần / len vẽ trước tag — <see cref="MoldingRoomBinder"/>); không có → rỗng.</summary>
+        internal static string AdoptedText(int count) => count > 0 ? $" · gắn {count} chỉ / len đã vẽ" : string.Empty;
+
         /// <summary>
         /// Vùng kín của nét CAD bất kỳ quanh điểm bấm (<see cref="Editor.TraceBoundary"/> — như lệnh BOUNDARY; điểm theo UCS như GetPoint trả về). Polyline đầu tiên hợp lệ
-        /// → đỉnh (cung chia nhỏ); không có → null. Đối tượng trả về không nằm trong bản vẽ → luôn Dispose.
+        /// → đỉnh (cung chia nhỏ) + ô cửa đi trên biên; không có → null. Biên AutoCAD đi men theo cánh + cung mở cửa → Core <see cref="DoorSwings"/> khép lại theo mặt tường (24/12: phòng
+        /// 12 m² đọc ra 11,36 m²; cánh vẽ dày 40 thì cả phòng bị từ chối). Chỉ trần, len, đồ, lưới trục… không phải biên phòng → tạm tắt layer của chúng lúc dò
+        /// (<see cref="LayerIds.SkippedForRooms"/>); không ra vùng nào thì dò lại với mọi nét đang hiện.
         /// </summary>
-        internal static List<Vector2>? TraceCadBoundary(Editor ed, Point3d pickedUcs)
+        internal static TracedBoundary? TraceCadBoundary(Editor ed, ProjectSettings settings, Point3d pickedUcs) =>
+            LayerMute.Run(ed.Document.Database, LayerIds.SkippedForRooms(settings), () => TraceVisible(ed, pickedUcs)) ?? TraceVisible(ed, pickedUcs);
+
+        /// <summary>Dò quanh điểm bấm theo mọi nét đang hiện. Đối tượng trả về không nằm trong bản vẽ → luôn Dispose.</summary>
+        private static TracedBoundary? TraceVisible(Editor ed, Point3d pickedUcs)
         {
+            Vector2 seed = pickedUcs.TransformBy(ed.CurrentUserCoordinateSystem).ToVector2();
             DBObjectCollection found;
             try
             {
@@ -143,9 +154,9 @@ namespace TPArch.Module.Interior.Commands
                         bulges.Add(polyline.Normal.Z < 0 ? -polyline.GetBulgeAt(i) : polyline.GetBulgeAt(i));
                     }
 
-                    if (RoomGeometry.Validate(vertices, true, bulges).Count == 0)
+                    if (DoorSwings.Read(vertices, bulges, seed) is TracedBoundary traced)
                     {
-                        return RoomGeometry.Densify(vertices, bulges);
+                        return traced;
                     }
                 }
 
@@ -201,8 +212,7 @@ namespace TPArch.Module.Interior.Commands
                         count++;
                     }
 
-                    RoomScheduleRenderer.UpdateAll(tr, db, settings);
-                    FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
+                    RoomTables.UpdateAll(tr, db, settings);
                 });
 
                 if (patch.Delete)
@@ -229,8 +239,7 @@ namespace TPArch.Module.Interior.Commands
                     RoomRenderer.EraseOrphanMarks(tr, db.CurrentSpaceId, new HashSet<string>(rooms.Select(r => r.Room.Id), StringComparer.Ordinal)); // cos của tag đã ERASE
                     if (rooms.Count == 0)
                     {
-                        RoomScheduleRenderer.UpdateAll(tr, db, settings);
-                        FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
+                        RoomTables.UpdateAll(tr, db, settings);
                         return;
                     }
 
@@ -273,8 +282,7 @@ namespace TPArch.Module.Interior.Commands
                         count++;
                     }
 
-                    RoomScheduleRenderer.UpdateAll(tr, db, settings);
-                    FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
+                    RoomTables.UpdateAll(tr, db, settings);
                 });
 
                 if (pending > 0)
@@ -383,8 +391,7 @@ namespace TPArch.Module.Interior.Commands
                     Database db = doc.Database;
                     db.Run(tr =>
                     {
-                        RoomScheduleRenderer.UpdateAll(tr, db, settings);
-                        FurnitureScheduleRenderer.UpdateAll(tr, db, settings); // cột Phòng đổi khi phòng đổi số / biên
+                        RoomTables.UpdateAll(tr, db, settings); // cột Phòng đổi khi phòng đổi số / biên
                     });
                 }
             }

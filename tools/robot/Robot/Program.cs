@@ -22,7 +22,9 @@ namespace TPArch.Robot
         private static string _home = string.Empty;
         private static int _failed;
         private static int _passed;
+        private static int _skipped;
         private static int _shots;
+        private static readonly Dictionary<string, string> Kept = new Dictionary<string, string>();
 
         [STAThread]
         private static int Main(string[] args)
@@ -46,10 +48,17 @@ namespace TPArch.Robot
             try
             {
                 WaitReady(acad);
-                Hands.Place(acad.MainWindowHandle, true);
-                Thread.Sleep(1200);
-                hands = new Hands(pid);
+                hands = args.Length > 5 && args[5] == "ao" ? new VirtualHands(pid, q => Ask(q)) : new Hands(pid);
+                hands.BeforeStep();
+                hands.Show(acad.MainWindowHandle);
+                Quiet();
                 hands.Focus(acad.MainWindowHandle);
+                string[] middle = Ask("var VIEWCTR").Trim('(', ')').Split(',');
+                for (int turn = 0; turn < 3; turn++) // con trỏ vào bản vẽ trước lệnh đầu, như người dùng: AutoCAD bỏ qua chuột trong jig khi con trỏ chưa từng vào khung nhìn
+                {
+                    MoveTo(hands, FormattableString.Invariant($"{Number(middle[0]) + turn},{Number(middle[1]) + turn}"));
+                }
+
                 string[] lines = File.ReadAllLines(script, Encoding.UTF8);
                 for (int i = 0; i < lines.Length; i++)
                 {
@@ -71,7 +80,17 @@ namespace TPArch.Robot
 
                     try
                     {
+                        if (hands.BeforeStep() is { Length: > 0 } note)
+                        {
+                            Say($"- ({note}, trước dòng {i + 1})");
+                        }
+
                         Step(hands, line);
+                    }
+                    catch (NotSupportedException ex)
+                    {
+                        _skipped++;
+                        Say($"- BỎ QUA dòng {i + 1} `{line}`: {ex.Message}");
                     }
                     catch (Exception ex) when (ex is not HandsOffException)
                     {
@@ -94,22 +113,26 @@ namespace TPArch.Robot
             }
             finally
             {
-                Hands.Release();
+                hands?.Release();
                 Hands.KeepAwake(false);
                 if (!acad.HasExited)
                 {
-                    Hands.Place(acad.MainWindowHandle, false);
+                    Hands.Minimize(acad.MainWindowHandle);
                 }
             }
 
-            Say($"\nĐạt {_passed} · Không đạt {_failed}");
+            Say($"\nĐạt {_passed} · Không đạt {_failed}" + (_skipped > 0 ? $" · Bỏ qua {_skipped}" : string.Empty));
             File.WriteAllText(Path.Combine(_out, "ketqua.md"), Report.ToString(), new UTF8Encoding(false));
             return code;
         }
 
+        private static readonly Stopwatch Clock = Stopwatch.StartNew();
+        private static TimeSpan _took;
+
         private static void Step(Hands hands, string line)
         {
-            List<string> w = Regex.Matches(line, "\"([^\"]*)\"|(\\S+)").Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value).ToList();
+            line = Regex.Replace(line, @"\$(\w+)", m => Kept.TryGetValue(m.Groups[1].Value, out string? kept) ? kept : m.Value);
+            List<string> w = Regex.Matches(line, "(?:[^\\s\"]|\"[^\"]*\")+").Select(m => m.Value.Replace("\"", string.Empty)).ToList();
             switch (w[0])
             {
                 case "lenh": // qua hàng đợi lệnh của AutoCAD
@@ -148,30 +171,28 @@ namespace TPArch.Robot
                     Click(hands);
                     break;
                 case "nut":
-                    (int nx, int ny) = Find(w[1]);
-                    hands.Move(nx, ny);
-                    Click(hands);
+                    hands.ClickControl(Hit(w[1]));
+                    Thread.Sleep(350);
                     break;
                 case "re_nut":
-                    (int rx, int ry) = Find(w[1]);
-                    hands.Move(rx, ry);
+                    hands.HoverControl(Hit(w[1]));
                     Thread.Sleep(700);
                     break;
                 case "nhap": // nhap "chú thích ô" "chữ"
-                    (int ox, int oy) = Find(w[1]);
-                    hands.Move(ox, oy);
-                    Click(hands);
-                    hands.Press("CTRL+A");
-                    hands.Type(w[2]);
-                    hands.Press("ENTER");
+                    hands.FillControl(Hit(w[1]), w[2]);
                     Thread.Sleep(300);
                     break;
                 case "keo_nut": // keo_nut "ô nguồn" "ô đích" [trước|sau]
-                    (int ax, int ay) = Find(w[1]);
+                    if (hands is VirtualHands)
+                    {
+                        throw new NotSupportedException("kéo thả trong bảng cần chuột thật (-ThatChuot)");
+                    }
+
+                    (int ax, int ay) = Hands.Middle(Hit(w[1]));
                     hands.Move(ax, ay);
                     hands.Button(true);
                     hands.Move(ax + 12, ay + 4);
-                    (int bx, int by) = Find(w[2], w.Count > 3 ? w[3] == "sau" ? 0.8 : 0.2 : 0.5);
+                    (int bx, int by) = Hands.Middle(Hit(w[2]), w.Count > 3 ? w[3] == "sau" ? 0.8 : 0.2 : 0.5);
                     hands.Move(bx, by);
                     hands.Move(bx + 1, by);
                     if (w.Count > 4)
@@ -187,10 +208,17 @@ namespace TPArch.Robot
                     break;
                 case "xong": // chờ hết lệnh
                     Until(() => Ask("var CMDACTIVE") == "0", 30, "lệnh chưa xong");
+                    _took = Clock.Elapsed;
                     Thread.Sleep(400);
+                    break;
+                case "bamgio": // bấm giờ tới lần "xong" kế tiếp → câu hỏi giay
+                    Clock.Restart();
                     break;
                 case "anh":
                     Shot(hands, w[1]);
+                    break;
+                case "nho": // nho TEN <câu hỏi> → dùng lại bằng $TEN
+                    Kept[w[1]] = Query(w[2]);
                     break;
                 case "in":
                     Say("```\n" + Query(w[1], w.Count > 2 ? w[2] : string.Empty) + "\n```");
@@ -245,15 +273,10 @@ namespace TPArch.Robot
         private static string[]? Entity(string which) => which == "cuoi" ? Entities().LastOrDefault()
             : Entities().LastOrDefault(e => e[3].Contains(which.Substring(6), StringComparison.OrdinalIgnoreCase));
 
-        private static (int X, int Y) Find(string label, double along = 0.5)
+        private static string[] Hit(string label)
         {
-            string[]? hit = Controls(label).FirstOrDefault(c => c[0] != "TextBlock" && c[7] == "1") ?? Controls(label).FirstOrDefault();
-            if (hit is null)
-            {
-                throw new InvalidOperationException("không thấy nút / ô \"" + label + "\"");
-            }
-
-            return ((int)Math.Round(Number(hit[3]) + (Number(hit[5]) - Number(hit[3])) * along), (int)Math.Round((Number(hit[4]) + Number(hit[6])) / 2));
+            List<string[]> all = Controls(label);
+            return all.FirstOrDefault(c => c[0] != "TextBlock" && c[7] == "1") ?? all.FirstOrDefault() ?? throw new InvalidOperationException("không thấy nút / ô \"" + label + "\"");
         }
 
         /// <summary>Nút / ô có chú thích hoặc chữ bằng, rồi bắt đầu bằng, rồi chứa <paramref name="label"/>; "#Ten" = tên trong XAML.</summary>
@@ -280,18 +303,31 @@ namespace TPArch.Robot
         /// <summary>so:LOC (số đối tượng có tên block / loại chứa LOC) · vitri · goc · tyle · khung · block · thuoctinh:TAG (đối tượng mới nhất) · bien:TEN · nut:NHAN (số nút thấy) · chu:NHAN · dong · chon · file:MAU.</summary>
         private static string Query(string what, string extra = "")
         {
+            string which = "cuoi";
+            int of = what.LastIndexOf('@'); // thuoctinh:RONG@_CUA_ = của block tên chứa _CUA_ mới nhất
+            if (of > 0)
+            {
+                (which, what) = ("block:" + what.Substring(of + 1), what.Substring(0, of));
+            }
+
             string[] p = what.Split(new[] { ':' }, 2);
             string arg = p.Length > 1 ? p[1] : extra;
-            string[] last = p[0] is "vitri" or "goc" or "tyle" or "khung" or "block" or "thuoctinh" ? Entity("cuoi") ?? throw new InvalidOperationException("bản vẽ trống") : Array.Empty<string>();
+            string[] last = p[0] is "vitri" or "goc" or "tyle" or "khung" or "block" or "thuoctinh" ? Entity(which) ?? throw new InvalidOperationException("chưa có đối tượng") : Array.Empty<string>();
             switch (p[0])
             {
                 case "so": return Entities().Count(e => arg.Length == 0 || e[3].Contains(arg, StringComparison.OrdinalIgnoreCase) || e[1].Equals(arg, StringComparison.OrdinalIgnoreCase)).ToString(CultureInfo.InvariantCulture);
+                case "lop": return Entities().Count(e => e[2].Contains(arg, StringComparison.OrdinalIgnoreCase)).ToString(CultureInfo.InvariantCulture);
+                case "dailop": return Entities().Where(e => e[2].Contains(arg, StringComparison.OrdinalIgnoreCase)).Sum(e => Number(Tag(e, "DAI") ?? "0")).ToString("0.###", CultureInfo.InvariantCulture);
+                case "giay": return _took.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture);
+                case "khunglop":
+                    double[][] boxes = Entities().Where(e => e[2].Contains(arg, StringComparison.OrdinalIgnoreCase) && e[8].Length > 0).Select(e => e[8].Split(',').Select(Number).ToArray()).ToArray();
+                    return boxes.Length == 0 ? string.Empty : string.Join(",", new[] { boxes.Min(b => b[0]), boxes.Min(b => b[1]), boxes.Max(b => b[2]), boxes.Max(b => b[3]) }.Select(v => v.ToString("0.###", CultureInfo.InvariantCulture)));
                 case "vitri": return last[4] + "," + last[5];
                 case "goc": return last[6];
                 case "tyle": return last[7];
                 case "khung": return last[8];
                 case "block": return last[3];
-                case "thuoctinh": return last[9].Split(';').Select(a => a.Split(new[] { '=' }, 2)).FirstOrDefault(a => a[0] == arg)?[1] ?? string.Empty;
+                case "thuoctinh": return Tag(last, arg) ?? string.Empty;
                 case "bien": return Ask("var " + arg);
                 case "nut": return Controls(arg).Count.ToString(CultureInfo.InvariantCulture);
                 case "chu": return Controls(arg).FirstOrDefault()?[2] ?? string.Empty;
@@ -299,10 +335,13 @@ namespace TPArch.Robot
                 case "chon": return Ask("picked");
                 case "tatca": return Ask("ents");
                 case "bang": return Ask("ui");
+                case "robot": return Ask("vstate");
                 case "file": return Directory.Exists(_home) ? Directory.GetFiles(_home, arg, SearchOption.AllDirectories).Length.ToString(CultureInfo.InvariantCulture) : "0";
                 default: throw new ArgumentException("không hiểu câu hỏi " + what);
             }
         }
+
+        private static string? Tag(string[] entity, string tag) => entity[9].Split(';').Select(a => a.Split(new[] { '=' }, 2)).FirstOrDefault(a => a[0] == tag)?[1];
 
         private static void Expect(string claim, string what, string op, string value)
         {
@@ -315,14 +354,23 @@ namespace TPArch.Robot
                     Thread.Sleep(250);
                 }
 
-                got = Query(what);
+                try
+                {
+                    got = Query(what);
+                }
+                catch (InvalidOperationException ex) // chưa có đối tượng / nút: hỏi lại
+                {
+                    got = "(" + ex.Message + ")";
+                    continue;
+                }
+
                 ok = op switch
                 {
                     "=" => Same(got, value, 0.01),
                     "~" => Same(got, value, 5),
                     "!=" => !Same(got, value, 0.01),
-                    ">=" => Number(got) >= Number(value),
-                    "<=" => Number(got) <= Number(value),
+                    ">=" => double.TryParse(got, NumberStyles.Float, CultureInfo.InvariantCulture, out double more) && more >= Number(value),
+                    "<=" => double.TryParse(got, NumberStyles.Float, CultureInfo.InvariantCulture, out double less) && less <= Number(value),
                     "co" => got.Contains(value, StringComparison.OrdinalIgnoreCase),
                     "khong" => !got.Contains(value, StringComparison.OrdinalIgnoreCase),
                     _ => throw new ArgumentException("so sánh lạ " + op),
@@ -380,6 +428,24 @@ namespace TPArch.Robot
                 }
             }, 180, "AutoCAD thử chưa sẵn sàng sau 3 phút");
             Thread.Sleep(2500);
+        }
+
+        /// <summary>Mới mở, AutoCAD + phần mềm bổ sung còn tự gửi lệnh / ESC: chờ dòng lệnh đứng yên 4 giây liền.</summary>
+        private static void Quiet()
+        {
+            string last = string.Empty;
+            var still = Stopwatch.StartNew();
+            Until(() =>
+            {
+                string now = Ask("var CMDACTIVE") + Ask("lines 6");
+                if (now != last || now[0] != '0')
+                {
+                    last = now;
+                    still.Restart();
+                }
+
+                return still.Elapsed.TotalSeconds >= 4;
+            }, 60, "AutoCAD thử mãi chưa yên");
         }
 
         private static void Until(Func<bool> done, int seconds, string otherwise)

@@ -23,6 +23,15 @@ mặc định cao tầng − 400, tối thiểu 2200), FloorFinish / WallFinish 
 - `RegionFinder` (dùng chung với sàn R3c): kéo dài nét = bề dày tường lớn nhất, tách tại giao điểm, bỏ nhánh cụt, vùng kín nhỏ nhất chứa
   điểm tag.
 
+### Phòng trên nét CAD (tường không phải của tool — V1, sửa 24/12 sau khi người máy đo trong AutoCAD)
+
+- Không có / chưa khép tường tool → vùng kín của nét CAD quanh điểm bấm (`Editor.TraceBoundary`, biên cố định).
+- **Cửa vẽ bằng nét CAD**: AutoCAD đi men theo cánh + cung mở cửa → phòng 12,00 m² ghi 11,36 m², cánh vẽ dày 40 thì cả phòng bị từ chối. Core `DoorSwings` tìm cung cửa
+  (R 300–1600, quay 15–135°, có bản lề ở đầu tường / má cửa; cửa hai cánh; cửa ở góc phòng; mở vào hoặc mở ra) rồi khép ô cửa theo mặt tường. Cung khác (tường cong, quầy bo góc) giữ nguyên.
+- **Không phải biên phòng → bỏ qua lúc dò**: chỉ trần, len, trần giật cấp, đồ, lưới trục, hatch, chữ, dim, ký hiệu, thiết bị, khung tên (`LayerIds.SkippedForRooms` theo ⚙ Tiêu chuẩn). Layer dùng chung
+  với tường / cửa và layer 0 không bao giờ bị bỏ. Tắt layer trong một giao dịch rồi hủy (`LayerMute`): bản vẽ, màn hình, Ctrl+Z không đổi.
+- **Chỉ trần / len vẽ trước tag tự gắn phòng** khi đặt tag (chỉ cái đang ở chế độ Phòng; Tự do không bao giờ bị gắn) — spec `ceiling-molding.md`. COPY cả phòng: chỉ, len chép theo thuộc phòng mới.
+
 ## Lệnh
 
 - `TPA_ROOM_PLACE`: bảng nhỏ "Đặt phòng" (Tên, Sàn, Tường, Trần — nhớ trong phiên). Bấm trong phòng → phòng mới, số tự đánh; chỗ đã có phòng

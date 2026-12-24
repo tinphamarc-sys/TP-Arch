@@ -28,6 +28,18 @@ Spec `docs/specs/interior/rooms.md` (R4a), `furniture.md` (R4b). Order = 14.
   (vẽ / sửa / lưu biên dạng; thư viện đọc ghi ngay, việc cần bấm bản vẽ thì gửi lệnh), `Commands/MoldingCommands` (vẽ, `_EDIT`, `_BIND`, `_PICK`, `_INSERT`, `_SYNC_AUTO` qua EditSync;
   nét gân chép theo bản COPY bị xóa — `StrayPart`). `RoomWatchers` chọn polyline mép HOẶC nét gân → panel chỉ.
 
+## Phòng nét CAD + chỉ / len chờ tag (24/12, spec rooms.md, ceiling-molding.md)
+
+- Dò biên nét CAD: chỉ qua `RoomCommands.TraceCadBoundary(ed, settings, điểm UCS)` (tắt tạm layer không phải biên, khép ô cửa bằng Core `DoorSwings.Read`) — không gọi `ed.TraceBoundary` trực tiếp.
+- Gắn chỉ / len vào phòng: chỉ qua Core `MoldingRooms` (`Attach`, `Follows`, `Waits`, `OwnerOf`) và `MoldingRoomBinder` (`Adopt` khi tạo / COPY tag, `Rebind` khi COPY chỉ). `AwaitRoom` = đang chờ tag.
+- Trong lệnh vẽ chỉ / len, tường + cửa đọc một lần qua `DrawWalls`. Phòng đổi → `RoomTables.UpdateAll` (bảng phòng, đồ, chỉ, len), không gọi lẻ từng bảng.
+
+## Len theo cửa (24/12, spec skirting.md "Len theo cửa")
+
+- `SkirtingDoorWatcher` nhớ chỗ cửa đi theo tường (`SkirtingSpot`) trong bộ nhớ, chỉ ở bản vẽ có chỉ / len; sự kiện chỉ ghi mã. EditSync bỏ qua thay đổi do lệnh `TPA_*` tạo ra → cần bộ theo dõi riêng này.
+- Tính toán ở Core `SkirtingDoors.Follow` (nối chỗ cũ, cắt chỗ mới); lệnh `TPA_SKIRTING_DOORS_AUTO` chỉ ghi kết quả. Tách khúc len: `MoldingWriter.Split` (giữ layer, màu, cos). Đổi len xong gọi `MoldingCommands.RefreshPanels`.
+- Lệnh tự chạy mới phải thêm vào `ProjectShareWatcher.FollowUps` và `CommandPlacements` (`Auto`), không thì đồng bộ dữ liệu chung coi là thao tác của người dùng.
+
 ## Đặt đồ tự do — phần 1 (23/12, spec `interior/furniture-free-place.md`)
 
 - Core `FurniturePlacement.cs` (`FurnitureFace(s)` mặt hoàn thiện, `FurnitureBox` khung theo toạ độ khối, `FurniturePose` lật = tỷ lệ X −1, `FurnitureScene`, `Solve` / `AtClearance` — hút trong khoảng trống dùng

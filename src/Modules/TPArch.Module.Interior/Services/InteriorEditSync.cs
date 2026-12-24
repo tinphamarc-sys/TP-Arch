@@ -118,8 +118,7 @@ namespace TPArch.Module.Interior.Services
             timer.Step("doc");
             if (!labelOnly)
             {
-                RoomScheduleRenderer.UpdateAll(tr, db, settings);
-                FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
+                RoomTables.UpdateAll(tr, db, settings);
                 ToolBlocks.PurgeOrphans(tr, db, InteriorObjects.RoomPrefix);
                 timer.Step("bang");
             }
@@ -147,7 +146,11 @@ namespace TPArch.Module.Interior.Services
             List<Vector2>? boundary = RoomRules.FindBoundary(lines, extend, room.Label);
             if (boundary is null)
             {
-                messages.Add($"phòng {room.Name}: tag không nằm trong vùng tường kín — giữ biên cũ (dời tag vào trong phòng)");
+                if (!room.FixedBoundary) // phòng theo nét CAD / polyline: biên đi theo tag, không có tường tool là bình thường
+                {
+                    messages.Add($"phòng {room.Name}: tag không nằm trong vùng tường kín — giữ biên cũ (dời tag vào trong phòng)");
+                }
+
                 return;
             }
 

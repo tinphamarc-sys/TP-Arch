@@ -6,7 +6,8 @@ xong
 lenh _.OSMODE 0
 lenh _.RECTANG 0,0 1600,600
 lenh _.RECTANG 0,2000 1600,4200
-lenh _.LINE 800,2000 800,4200 
+lenh _.LINE 800,2000 800,4200
+phim ENTER
 xong
 mong "vẽ được hai hình mẫu" so = 3
 anh chuan-bi
@@ -19,7 +20,6 @@ re 5000,3000
 anh dang-re
 bam 5000,3000
 mong "đặt được một món" so:_NT_ = 1
-in bang
 
 ## S lấy mẫu từ bản vẽ
 phim S
@@ -31,6 +31,7 @@ mong "hàng Hoàn tác hiện" nut:"Hoàn tác" >= 1
 mong "file mẫu nằm trong thư viện giả" file:*.dwg = 1
 bam 5000,1000
 mong "đặt được món từ mẫu" so:_NTF_ = 1
+mong "tên block không dấu" block co "Phong ngu_Moi lay"
 mong "mẫu đủ rộng × sâu" block co 1600x600
 mong "đo được chiều cao từ mặt đứng" thuoctinh:CAO = 2200
 phim ESC
@@ -40,6 +41,7 @@ anh sau-khi-dat
 ## Tay nắm giữa
 lenh _.REGEN
 xong
+nho CHO vitri
 bam cuoi.goc+0,0
 cho 1200
 anh chon-mon
@@ -49,9 +51,8 @@ re 6500,2200
 anh dang-doi
 bam 6500,2200
 xong
-mong "món đã dời" vitri != 5000,1000
+mong "món đã dời" vitri != $CHO
 anh da-doi
 phim CTRL+Z
 cho 800
-mong "Ctrl+Z một lần trả về chỗ cũ" vitri ~ 5000,1000
-in tatca
+mong "Ctrl+Z một lần trả về chỗ cũ" vitri = $CHO

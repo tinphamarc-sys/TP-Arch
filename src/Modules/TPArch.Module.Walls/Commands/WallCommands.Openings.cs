@@ -607,6 +607,13 @@ namespace TPArch.Module.Walls.Commands
             if (owner != null)
             {
                 ReselectDoor(ed, db, owner, openingId);
+                return;
+            }
+
+            ObjectId standing = db.Run(tr => FreeDoorEntities.All(tr, db).FirstOrDefault(d => d.Door.Opening.Id == openingId).Id); // cửa vừa rời tường, đứng riêng
+            if (!standing.IsNull)
+            {
+                SelectDoor(ed, db, standing);
             }
         }
 
@@ -1354,7 +1361,7 @@ namespace TPArch.Module.Walls.Commands
             };
         }
 
-        private static double PickTolerance()
+        internal static double PickTolerance()
         {
             double viewSize = Convert.ToDouble(
                 AcadEnvironment.SafeGetSystemVariable("VIEWSIZE") ?? 0.0, System.Globalization.CultureInfo.InvariantCulture);

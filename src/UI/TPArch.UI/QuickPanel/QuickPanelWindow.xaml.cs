@@ -321,7 +321,7 @@ namespace TPArch.UI.QuickPanel
         }
 
         /// <summary>Vị trí con trỏ chuột (pixel màn hình).</summary>
-        public static (int X, int Y) CursorPosition() => GetCursorPos(out NativePoint p) ? (p.X, p.Y) : (200, 200);
+        public static (int X, int Y) CursorPosition() => TPArch.Core.Diagnostics.VirtualMouse.At ?? (GetCursorPos(out NativePoint p) ? (p.X, p.Y) : (200, 200));
 
         public static void FocusDrawing()
         {

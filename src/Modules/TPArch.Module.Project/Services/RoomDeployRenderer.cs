@@ -2140,8 +2140,8 @@ namespace TPArch.Module.Project.Services
                 }).ToList(),
                 MarkupScale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100, // = RoomDeployMarkupRenderer.MarkupScale (nét đứt mặt bằng gốc)
                 ElevItem = DrawingElevItemOrShared(deploy.Markup), // ký hiệu hướng nhìn giống mặt bằng gốc, hoặc mẫu riêng "Chỉ bản vẽ này" (24/11)
-                Moldings = ReadMoldings().Where(m => string.Equals(m.Molding.RoomId, world.Id, StringComparison.Ordinal))
-                    .Select(m => new DeployMolding(m.Molding, m.Edge, m.Closed).Map(source.ToModel)).ToList(), // chỉ trần Phòng thay phào (CT3, 21/12)
+                Moldings = ReadMoldings().Where(m => MoldingRooms.IsOf(m.Molding, m.Edge, m.Closed, world))
+                    .Select(m => new DeployMolding(MoldingRooms.InRoom(m.Molding, world), m.Edge, m.Closed).Map(source.ToModel)).ToList(), // chỉ trần Phòng thay phào (CT3, 21/12)
             };
 
             Stats?.Add("n.khoi", ref mark);

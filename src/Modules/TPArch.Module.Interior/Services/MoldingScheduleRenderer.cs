@@ -17,7 +17,7 @@ namespace TPArch.Module.Interior.Services
 {
     /// <summary>
     /// Bảng thống kê chỉ trần (CT4, spec interior/ceiling-molding.md) / bảng len (spec skirting.md câu 6): AutoCAD Table như bảng đồ nội thất (ADR-0011 I7d), dữ liệu "tpa.moldingschedule" + vân tay. Dài theo mặt
-    /// tường, cột Phòng = phòng gắn (chế độ Phòng) hoặc phòng chứa giữa mép chỉ. Vẽ / sửa / xóa chỉ → bảng tự cập nhật.
+    /// tường, cột Phòng = số phòng gắn (chế độ Phòng, theo tag hiện tại) hoặc phòng mà chỉ nằm theo. Vẽ / sửa / xóa chỉ → bảng tự cập nhật.
     /// </summary>
     internal static class MoldingScheduleRenderer
     {
@@ -47,17 +47,9 @@ namespace TPArch.Module.Interior.Services
                     continue;
                 }
 
-                string room = molding.RoomName ?? string.Empty;
-                if (room.Length == 0 && edge.Count >= 2)
-                {
-                    rooms ??= RoomReader.All(tr, db).Select(r => r.Room).ToList(); // chỉ tự do: phòng chứa giữa đoạn mép dài nhất (đọc phòng một lần)
-                    Segment2 longest = Polyline2.Segments(edge, closed).OrderByDescending(s => s.Length).First();
-                    Vector2 mid = longest.PointAt(0.5);
-                    Room? owner = rooms.FirstOrDefault(r => RoomRules.Covers(r, mid));
-                    room = owner is null ? string.Empty : (owner.Number.Length > 0 ? owner.Number : owner.Name);
-                }
-
-                items.Add((molding, MoldingScheduleRules.PieceLength(molding, edge, closed), room));
+                rooms ??= RoomReader.All(tr, db).Select(r => r.Room).ToList(); // đọc phòng một lần
+                Room? owner = MoldingRooms.OwnerOf(molding, edge, closed, rooms);
+                items.Add((molding, MoldingScheduleRules.PieceLength(molding, edge, closed), owner is null ? molding.RoomName ?? string.Empty : RoomRules.ShortName(owner)));
             }
 
             return MoldingScheduleRules.Rows(items, place);

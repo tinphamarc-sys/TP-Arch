@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Geometry;
+using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
@@ -16,7 +17,8 @@ namespace TPArch.Module.Walls.Services
     /// <summary>
     /// Grip kiểu Revit cho tường (R2e, spec docs/specs/walls/wall-grips.md): mỗi đỉnh đường vẽ (đầu / góc tường) và tâm mỗi cửa có một
     /// grip. Kéo grip → hình xem trước hai mép tường; thả → lệnh TPA_WALL_GRIPAPPLY sửa dữ liệu tường + vẽ lại + tự trim (một bước UNDO).
-    /// Overrule KHÔNG tự sửa BlockReference (block ẩn danh dùng chung với bản sao lúc rê) — chỉ ghi lại thay đổi chờ lệnh.
+    /// Overrule KHÔNG tự sửa BlockReference (block ẩn danh dùng chung với bản sao lúc rê) — chỉ ghi lại thay đổi chờ lệnh. Cửa kéo xa khỏi tường → rời tường: sang tường khác /
+    /// đứng riêng (Core <see cref="DoorGripDrag"/>).
     /// Không phải tường → để AutoCAD xử lý như thường.
     /// </summary>
     internal sealed class WallGripOverrule : GripOverrule
@@ -25,6 +27,12 @@ namespace TPArch.Module.Walls.Services
 
         private static readonly Dictionary<string, PendingGrip> Pending = new Dictionary<string, PendingGrip>(StringComparer.Ordinal);
         private static readonly TransientPreview Preview = new TransientPreview();
+
+        /// <summary>Các tường khác của tường chứa cửa đang kéo (theo handle tường) — đọc khi cửa rời tường, bỏ khi xong lần kéo.</summary>
+        private static readonly Dictionary<long, List<Wall>> Neighbours = new Dictionary<long, List<Wall>>();
+
+        /// <summary>Thiết lập cho hình tạm của cửa đang kéo — đọc một lần cho cả lần kéo.</summary>
+        private static ProjectSettings? _dragSettings;
 
         private readonly HashSet<Document> _attached = new HashSet<Document>();
         private bool _registered;
@@ -100,7 +108,7 @@ namespace TPArch.Module.Walls.Services
                     return;
                 }
 
-                grips.Add(new WallGrip(door.Value.Handle, door.Value.Wall, -1, opening.Id, doorCenter.Value.ToPoint3d()) { OriginStation = opening.Station });
+                grips.Add(new WallGrip(door.Value.Handle, door.Value.Wall, -1, opening.Id, doorCenter.Value.ToPoint3d()) { OriginStation = opening.Station, Database = entity.Database });
                 return;
             }
 
@@ -123,7 +131,7 @@ namespace TPArch.Module.Walls.Services
                 Vector2? center = WallGripRules.PointAtStation(frame, opening.Station, wall.CenterOffset);
                 if (center.HasValue)
                 {
-                    grips.Add(new WallGrip(handle, wall, -1, opening.Id, center.Value.ToPoint3d()) { OriginStation = opening.Station });
+                    grips.Add(new WallGrip(handle, wall, -1, opening.Id, center.Value.ToPoint3d()) { OriginStation = opening.Station, Database = entity.Database });
                 }
             }
 
@@ -132,7 +140,7 @@ namespace TPArch.Module.Walls.Services
             {
                 grips.Add(new WallGrip(handle, wall, MoveGrip, null, mid.ToPoint3d())
                 {
-                    Others = ReadOthers(entity, handle),
+                    Others = ReadOthers(entity.Database, handle),
                     TextHeight = TempDimDisplay.DefaultTextHeight(wall.LevelId), // tỷ lệ tầng của tường (B6c2)
                 });
             }
@@ -148,15 +156,15 @@ namespace TPArch.Module.Walls.Services
 
         public static bool IsArcGrip(int vertexIndex) => vertexIndex <= ArcGripBase;
 
-        /// <summary>Các tường khác trong không gian hiện tại (để vẽ dim tạm khi kéo).</summary>
-        private static List<Wall> ReadOthers(Entity entity, long handle)
+        /// <summary>Các tường khác trong không gian hiện tại (để vẽ dim tạm khi kéo; cửa kéo sang tường khác).</summary>
+        private static List<Wall> ReadOthers(Database db, long handle)
         {
             try
             {
-                using (Transaction tr = entity.Database.TransactionManager.StartOpenCloseTransaction())
+                using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
                 {
                     var warnings = new List<string>();
-                    List<Wall> result = WallCandidate.Collect(tr, entity.Database, warnings)
+                    List<Wall> result = WallCandidate.Collect(tr, db, warnings)
                         .Where(c => c.Id.Handle.Value != handle).Select(c => c.Wall).ToList();
                     tr.Commit();
                     return result;
@@ -183,6 +191,12 @@ namespace TPArch.Module.Walls.Services
                 Point3d to = grip.Origin + offset;
                 var target = new Vector2(to.X, to.Y);
                 Vector2 delta = Vector2.Zero;
+                if (DragAway(grip, target) is DoorDrop drop)
+                {
+                    Pending[grip.Key] = new PendingGrip(grip.Handle, grip.VertexIndex, grip.OpeningId, target) { Drop = drop };
+                    continue;
+                }
+
                 if (grip.VertexIndex == MoveGrip && TempDimRules.TryAxis(grip.Wall, out Segment2 axis))
                 {
                     // Dời vuông góc tường, làm tròn theo bước nhảy.
@@ -206,20 +220,53 @@ namespace TPArch.Module.Walls.Services
             DrawPreview(ours);
         }
 
+        /// <summary>Tay nắm cửa kéo xa khỏi tường (Core <see cref="DoorGripDrag.SlideReach"/>) → chỗ cửa sẽ nằm khi thả; còn gần (hay không phải tay nắm cửa) → null = trượt dọc tường.</summary>
+        private static DoorDrop? DragAway(WallGrip grip, Vector2 cursor)
+        {
+            WallOpening? opening = grip.OpeningId is null ? null : grip.Wall.Openings.FirstOrDefault(o => o.Id == grip.OpeningId);
+            if (opening is null || grip.Database is null)
+            {
+                return null;
+            }
+
+            double pick = Commands.WallCommands.PickTolerance();
+            if (DoorGripDrag.Distance(grip.Wall, cursor) <= DoorGripDrag.SlideReach(grip.Wall.Thickness, opening.Width, pick))
+            {
+                return null;
+            }
+
+            if (!Neighbours.TryGetValue(grip.Handle, out List<Wall>? others))
+            {
+                Neighbours[grip.Handle] = others = ReadOthers(grip.Database, grip.Handle); // một lần cho cả lần kéo, chỉ khi thật sự kéo ra xa
+            }
+
+            string level = grip.Wall.LevelId ?? string.Empty;
+            return DoorGripDrag.Drop(grip.Wall, opening.Id, others.Where(w => (w.LevelId ?? string.Empty) == level), cursor, pick,
+                OpeningSnapOptions.ForDoor(opening.Width, WallsRuntime.SnapStep, WallsRuntime.DoorCenterSnap, WallsRuntime.DoorNachOffset));
+        }
+
         private static void DrawPreview(List<WallGrip> grips)
         {
             Preview.Clear();
             foreach (IGrouping<long, WallGrip> group in grips.GroupBy(g => g.Handle))
             {
                 Wall wall = WallStorage.Clone(group.First().Wall);
-                foreach (PendingGrip move in Pending.Values.Where(p => p.Handle == group.Key))
+                List<PendingGrip> moves = Pending.Values.Where(p => p.Handle == group.Key).ToList();
+                foreach (PendingGrip move in moves)
                 {
                     move.ApplyTo(wall);
                 }
 
                 try
                 {
-                    WallShape shape = WallGeometry.Compute(wall);
+                    List<PendingGrip> doors = moves.Where(m => m.OpeningId != null).ToList();
+                    WallShape shape = WallGeometry.Compute(wall, doors.Count > 0 ? SymbolOf : (Func<string, string>?)null);
+                    foreach (PendingGrip move in doors)
+                    {
+                        WallShape host = move.Drop is null ? shape : WallGeometry.Compute(move.Drop.Host, SymbolOf);
+                        DrawSymbol(host.Symbols.FirstOrDefault(s => s.OpeningId == (move.Drop?.Opening.Id ?? move.OpeningId)));
+                    }
+
                     Preview.Add(EntityFactory.CreatePolyline(shape.LeftEdge, shape.Closed), PreviewColor);
                     Preview.Add(EntityFactory.CreatePolyline(shape.RightEdge, shape.Closed), PreviewColor);
                     WallGrip? mover = group.FirstOrDefault(g => g.VertexIndex == MoveGrip && g.Others != null);
@@ -242,6 +289,27 @@ namespace TPArch.Module.Walls.Services
                 {
                     // Hình học chưa hợp lệ (vd. hai đỉnh trùng): chỉ không có hình xem trước.
                 }
+            }
+        }
+
+        private static string SymbolOf(string doorTypeId) => WallsRuntime.SymbolOf(_dragSettings ??= WallsRuntime.Settings.GetCurrent(), doorTypeId);
+
+        /// <summary>Cửa đang kéo hiện đủ cánh + cung ở chỗ sẽ nằm.</summary>
+        private static void DrawSymbol(OpeningSymbol? symbol)
+        {
+            if (symbol is null)
+            {
+                return;
+            }
+
+            foreach (Segment2 line in symbol.Lines)
+            {
+                Preview.Add(new Line(line.Start.ToPoint3d(), line.End.ToPoint3d()), PreviewColor);
+            }
+
+            foreach (ArcData arc in symbol.Arcs)
+            {
+                Preview.Add(new Arc(arc.Center.ToPoint3d(), arc.Radius, arc.StartAngle, arc.EndAngle), PreviewColor);
             }
         }
 
@@ -337,7 +405,7 @@ namespace TPArch.Module.Walls.Services
                 return;
             }
 
-            Preview.Clear();
+            EndDrag();
             if (Pending.Count > 0 && sender is Document doc)
             {
                 // Lệnh grip của AutoCAD xong → áp thay đổi bằng lệnh của TP-Arch (một bước UNDO, vẽ lại + trim).
@@ -345,11 +413,18 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
+        private static void EndDrag()
+        {
+            Preview.Clear();
+            Neighbours.Clear();
+            _dragSettings = null;
+        }
+
         private void OnCommandCancelled(object sender, CommandEventArgs e)
         {
             if (IsGripCommand(e))
             {
-                Preview.Clear();
+                EndDrag();
                 Pending.Clear();
             }
         }
@@ -383,6 +458,9 @@ namespace TPArch.Module.Walls.Services
             /// <summary>Grip dời: các tường khác (vẽ dim tạm lúc kéo).</summary>
             public List<Wall>? Others { get; set; }
 
+            /// <summary>Grip cửa: bản vẽ chứa tường (bản rê tạm của AutoCAD không cho biết).</summary>
+            public Database? Database { get; set; }
+
             public double TextHeight { get; set; } = 250;
 
             public string Key => Handle + (OpeningId is null ? "|v" + VertexIndex : "|o" + OpeningId);
@@ -413,6 +491,9 @@ namespace TPArch.Module.Walls.Services
 
         public bool IsMove => VertexIndex == WallGripOverrule.MoveGrip;
 
+        /// <summary>Cửa đã kéo ra khỏi tường: chỗ sẽ nằm khi thả. Null = trượt dọc tường.</summary>
+        public DoorDrop? Drop { get; set; }
+
         /// <summary>Áp lên một tường (hình xem trước / tường không có tường nối). Dời cả tường trong lệnh dùng TempDimRules.MoveWall.</summary>
         public bool ApplyTo(Wall wall)
         {
@@ -420,6 +501,11 @@ namespace TPArch.Module.Walls.Services
             {
                 TempDimRules.Translate(wall, Delta);
                 return true;
+            }
+
+            if (Drop != null)
+            {
+                return wall.Openings.RemoveAll(o => o.Id == OpeningId) > 0;
             }
 
             if (WallGripOverrule.IsArcGrip(VertexIndex))

@@ -46,9 +46,13 @@ Cao [80] Rộng [60] 🔒 Cos [+2.700]
 
 - **Bấm điểm** như PLINE dọc mặt tường (đường tường = đường bấm; chỉ nằm phía nhớ lần trước): `Điểm tiếp [F Lật/U Lùi]`, Enter / Space xong, Esc dừng (giữ đoạn đã bấm như PLINE).
 - **N Từ nét**: chọn Line / Polyline / Arc làm mặt tường. Nét kín → chỉ nằm TRONG; nét hở → hiện chỉ tạm, `Phía chỉ [F Lật]` rồi Enter.
-- **P Phòng**: bấm trong phòng → chỉ quanh mặt trong tường (phòng TP-Arch; không có thì vùng kín nét CAD như BOUNDARY), KHÔNG cắt cửa. Bấm tiếp phòng khác, Enter xong.
+- **P Phòng**: bấm trong phòng → chỉ quanh mặt trong tường, KHÔNG cắt cửa: phòng TP-Arch → tường tool quanh điểm bấm (chưa cần tag) → vùng kín nét CAD, đã khép ô cửa (spec rooms.md
+  "Phòng trên nét CAD"). Bấm tiếp phòng khác, Enter xong.
 - **C Mặt cắt**: con trỏ = góc trần – tường; F lật trái / phải; mỗi lần bấm đặt một biên dạng; Enter về lời nhắc chính.
 - Gạt **Phòng** lúc vẽ (nhớ trên máy): chỉ vẽ trong phòng TP-Arch tự gắn phòng đó, cos = cos trần phòng (vùng giật cấp cộng phần nâng).
+- **Chưa có tag phòng** (24/12, AGENTS mục 34): chỉ vẽ ở chế độ Phòng thì CHỜ (`awaitRoom`, bảng nhỏ ghi "chờ tag phòng"); đặt phòng quanh nó → tự gắn, lấy cos theo phòng, lên triển khai. Triển khai
+  thẳng phòng chưa có tag cũng thấy chỉ đang chờ. Nằm theo biên phòng từ 75% chiều dài mới gắn. Xóa tag → chỉ của nó chờ lại; COPY chỉ sang phòng khác → về phòng đó. Gạt Tự do → thôi chờ.
+- Tên phòng trên bảng nhỏ và cột Phòng của bảng thống kê đọc theo tag hiện tại (đổi tên / số phòng là đổi theo).
 - Đổi ô trên panel trong lúc vẽ → hình tạm đổi NGAY (AGENTS mục 16), số nhớ cho lần sau (mục 22).
 
 ## Hình vẽ ra (polyline thường — cùng hướng Hốc tường, ADR-0032)

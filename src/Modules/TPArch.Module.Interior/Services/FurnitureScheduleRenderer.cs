@@ -37,7 +37,7 @@ namespace TPArch.Module.Interior.Services
             {
                 var point = new Vector2(f.Position.X, f.Position.Y);
                 Room? room = rooms.FirstOrDefault(r => RoomRules.Covers(r, point));
-                return (f.Furniture, room is null ? string.Empty : (room.Number.Length > 0 ? room.Number : room.Name));
+                return (f.Furniture, room is null ? string.Empty : RoomRules.ShortName(room));
             }).ToList();
             return FurnitureRules.Rows(items);
         }

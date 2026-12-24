@@ -37,6 +37,9 @@ namespace TPArch.Module.Interior.Services
             _scales = new LevelAnnotationScale(tr, db);
         }
 
+        /// <summary>Số chỉ trần / len vẽ trước tag đã gắn vào các phòng bộ vẽ này vừa tạo (<see cref="MoldingRoomBinder"/>).</summary>
+        public int AdoptedMoldings { get; private set; }
+
         public ObjectId Create(Room room) => Create(room, ObjectId.Null);
 
         /// <summary>Tạo phòng trong <paramref name="spaceId"/> (Null = không gian hiện tại): block tag dùng chung đặt tại điểm tag.</summary>
@@ -55,6 +58,7 @@ namespace TPArch.Module.Interior.Services
             SyncLevelMark(reference, room, null);
             EnvelopeStore.Write(_tr, reference, RoomStorage.Serializer.Wrap(room));
             Fingerprints.Stamp(_tr, reference, room.Id, BimKinds.Room);
+            AdoptedMoldings += MoldingRoomBinder.Adopt(_tr, _db, _settings, room, null); // chỉ trần / len vẽ trước khi có tag (24/12)
             return id;
         }
 
@@ -103,6 +107,10 @@ namespace TPArch.Module.Interior.Services
             EnvelopeStore.Write(_tr, reference, RoomStorage.Serializer.Wrap(room));
             Fingerprints.Stamp(_tr, reference, room.Id, BimKinds.Room);
             reference.RecordGraphicsModified(true);
+            if (copiedFrom != null)
+            {
+                AdoptedMoldings += MoldingRoomBinder.Adopt(_tr, _db, _settings, room, copiedFrom); // chép cả phòng: chỉ / len chép theo thuộc phòng MỚI, không còn của phòng gốc
+            }
         }
 
         /// <summary>
@@ -334,12 +342,15 @@ namespace TPArch.Module.Interior.Services
         /// Nét mặt tường cùng tầng (tường chưa có tầng cũng tính) + độ kéo dài = bề dày lớn nhất. Đọc envelope tpa.wall trực tiếp
         /// (module Tường không cần được tham chiếu), gộp MOVE / ROTATE chưa vẽ lại của BlockReference.
         /// </summary>
-        public static (List<Segment2> Lines, double Extend) FaceLines(Transaction tr, Database db, string levelId)
+        public static (List<Segment2> Lines, double Extend) FaceLines(Transaction tr, Database db, string levelId) => FaceLines(tr, db, levelId, SpaceWalls(tr, db));
+
+        /// <summary>Như trên, tường đã đọc sẵn (<see cref="AllWalls"/>) — lệnh cần cả mặt tường lẫn cửa thì đọc bản vẽ một lần.</summary>
+        public static (List<Segment2> Lines, double Extend) FaceLines(Transaction tr, Database db, string levelId, IEnumerable<Wall> walls)
         {
             var lines = new List<Segment2>();
             double extend = 0;
             // Tường nét rời (nét tim, ADR-0021) + block tường cũ — phép dời / xoay đã gộp vào đường vẽ khi đọc.
-            foreach (Wall wall in SpaceWalls(tr, db))
+            foreach (Wall wall in walls)
             {
                 if (wall.LevelId.Length > 0 && levelId.Length > 0 && wall.LevelId != levelId)
                 {

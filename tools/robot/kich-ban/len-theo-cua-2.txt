@@ -1,0 +1,221 @@
+# Len đi theo cửa ở chỗ khó: tường chỉ là nét CAD, chép cả phòng, len gạt Liền, phòng đã triển khai (F 2155–2157)
+
+## Lệnh phụ: đếm cửa có hai đầu len đúng hai má; xem mặt cắt có hai khúc len dài bằng hai khúc cạnh cửa trên mặt bằng
+lenh (progn (vl-load-com) (princ))
+lenh (defun dau (/ s i e r) (setq s (ssget "_X" '((-3 ("TPA_CT")))) i 0) (while (and s (< i (sslength s))) (setq e (ssname s i) i (1+ i)) (if (not (vlax-curve-isClosed e)) (setq r (cons (vlax-curve-getStartPoint e) (cons (vlax-curve-getEndPoint e) r))))) r)
+lenh (defun rong (b / w a) (setq w 0.0) (foreach a (vlax-invoke b 'GetAttributes) (if (= (vla-get-TagString a) "RONG") (setq w (atof (vla-get-TextString a))))) w)
+lenh (defun giua (a q c / m) (setq m (mapcar '(lambda (x y) (* 0.5 (+ x y))) a q)) (and (< (distance m c) 300.0) (or (equal (car m) (car c) 0.6) (equal (cadr m) (cadr c) 0.6))))
+lenh (defun kiem (ten / p s i k b c w d a q) (setq p (dau) s (ssget "_X" '((0 . "INSERT") (2 . "*_CUA_*") (410 . "Model"))) i 0 k 0) (while (and s (< i (sslength s))) (setq b (vlax-ename->vla-object (ssname s i)) i (1+ i) c (vlax-get b 'InsertionPoint) w (rong b) d nil) (foreach a p (foreach q p (if (and (equal (distance a q) w 0.6) (giua a q c)) (setq d T)))) (if d (setq k (1+ k)))) (princ (strcat ten " CUA=" (itoa i) " DUNG=" (itoa k) " DAU=" (itoa (length p)))) (princ))
+lenh (defun canh (e / n) (setq n (fix (vlax-curve-getEndParam e))) (list (distance (vlax-curve-getPointAtParam e 0) (vlax-curve-getPointAtParam e 1)) (distance (vlax-curve-getPointAtParam e n) (vlax-curve-getPointAtParam e (1- n)))))
+lenh (defun khop (ten / m s i e d r) (setq m (canh (ssname (ssget "_X" '((-3 ("TPA_CT")))) 0)) s (ssget "_X" '((8 . "A_Len"))) i 0) (while (and s (< i (sslength s))) (setq e (ssname s i) i (1+ i)) (if (and (not (assoc -3 (entget e '("TPA_CT")))) (not (vlax-curve-isClosed e))) (setq r (cons (vlax-curve-getDistAtParam e (vlax-curve-getEndParam e)) r)))) (princ (strcat ten " HAI_BEN=" (if (and (vl-some '(lambda (x) (equal x (car m) 15.0)) r) (vl-some '(lambda (x) (equal x (cadr m) 15.0)) r)) "DU" "THIEU"))) (princ (mapcar 'fix (append m r))) (princ))
+
+## Tường là hai nét CAD, một cửa, len vẽ qua cửa
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1000,-1500 6000,3000
+xong
+lenh _.LINE 0,0 5000,0
+phim ENTER
+xong
+lenh _.LINE 0,-200 5000,-200
+phim ENTER
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 1500,-100
+cho 800
+phim ESC
+xong
+lenh _.OSMODE 1
+lenh TPA_SKIRTING
+cho 1500
+bam 0,0
+bam 5000,0
+phim ENTER
+cho 800
+phim ESC
+xong
+lenh _.OSMODE 0
+anh net-cad
+mong "hai khúc len hai bên cửa" lop:A_Len = 2
+lenh (kiem "A")
+mong "len hở đúng cửa" dong co "A CUA=1 DUNG=1 DAU=4"
+nho CHO vitri@_CUA_
+lenh _.MOVE _C 1300,300 1700,1100  0,0 1800,0
+xong
+cho 1500
+xong
+anh net-cad-doi
+mong "cửa đã dời" vitri@_CUA_ != $CHO
+lenh (kiem "B")
+mong "dời cửa: len liền chỗ cũ, hở chỗ mới" dong co "B CUA=1 DUNG=1 DAU=4"
+lenh _.MOVE _C 3100,300 3500,1100  0,0 -700,0
+xong
+cho 1500
+xong
+phim CTRL+Z
+xong
+cho 1000
+lenh (kiem "C")
+mong "Ctrl+Z một lần: len về cùng cửa" dong co "C CUA=1 DUNG=1 DAU=4"
+lenh _.ERASE _C 3100,300 3500,1100
+phim ENTER
+xong
+cho 1500
+xong
+anh net-cad-xoa
+mong "xóa cửa: còn một khúc len" lop:A_Len = 1
+mong "len liền suốt 5000" dailop:A_Len ~ 5000
+mong "nét tường liền lại" so:Line = 2
+lenh (command "_.ERASE" "_ALL" "")
+xong
+
+## Phòng tường TP-Arch: chép cả phòng rồi dời cửa của bản chép
+lenh _.ZOOM _W -1000,-1500 14000,5500
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+bam 0,0
+bam 4000,0
+bam 4000,3600
+bam 0,3600
+bam 0,0
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 1200,0
+cho 800
+phim ESC
+xong
+lenh TPA_SKIRTING
+cho 1500
+go P
+phim ENTER
+cho 400
+bam 2800,1800
+cho 1000
+phim ESC
+xong
+lenh (kiem "D")
+mong "phòng gốc đúng" dong co "D CUA=1 DUNG=1 DAU=2"
+nho DAI1 dailop:A_Len
+lenh _.COPY _W -500,-500 4500,4500  0,0 7000,0
+phim ENTER
+xong
+cho 1500
+xong
+mong "hai cửa" so:_CUA_ = 2
+mong "hai len" lop:A_Len = 2
+lenh (kiem "E")
+mong "bản chép đúng" dong co "E CUA=2 DUNG=2 DAU=4"
+lenh _.MOVE _C 8000,300 8400,1100  0,0 1400,0
+xong
+cho 1500
+xong
+anh chep-phong
+lenh (kiem "F")
+mong "dời cửa bản chép: cả hai phòng đều đúng cửa của mình" dong co "F CUA=2 DUNG=2 DAU=4"
+mong "vẫn hai len" lop:A_Len = 2
+
+## Len gạt Liền: đứng yên khi cửa dời
+bam 4000,2000
+cho 1200
+nut "Liền"
+cho 1200
+xong
+phim ESC
+phim ESC
+nho LIEN dailop:A_Len
+lenh _.MOVE _C 1000,300 1400,1100  0,0 1300,0
+xong
+cho 1500
+xong
+anh len-lien
+mong "len Liền không bị cắt" dailop:A_Len = $LIEN
+lenh (kiem "H")
+mong "chỉ phòng chép có len hở cửa" dong co "H CUA=2 DUNG=1 DAU=2"
+lenh (command "_.ERASE" "_ALL" "")
+xong
+
+## Phòng đã triển khai: dời cửa thì len trên các hình đi theo, vẽ lại một lần
+lenh _.ZOOM _W -1000,-1500 6000,6500
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+bam 0,0
+bam 4000,0
+bam 4000,3600
+bam 0,3600
+bam 0,0
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 900,0
+cho 800
+phim ESC
+xong
+lenh TPA_ROOM_PLACE
+cho 1500
+bam 2500,1500
+cho 1000
+phim ESC
+phim ESC
+xong
+lenh TPA_SKIRTING
+cho 1500
+nut "Cắt cửa"
+cho 300
+bam 3000,3000
+cho 1000
+phim ESC
+xong
+lenh (kiem "K")
+mong "len hở đúng cửa" dong co "K CUA=1 DUNG=1 DAU=2"
+lenh _.ZOOM _W -2000,-12000 60000,40000
+xong
+lenh TPA_ROOM_DEPLOY
+cho 1500
+bam 3000,3000
+cho 3000
+bam 12000,0
+xong
+cho 2000
+phim ESC
+phim ESC
+mong "có một bộ triển khai" so:_TK_PHONG_ = 1
+lenh (khop "T1")
+mong "len trên mặt cắt đúng hai bên cửa" dong co "T1 HAI_BEN=DU"
+nho CUA vitri@_CUA_
+bamgio
+lenh _.MOVE _C 700,300 1100,1100  0,0 1500,0
+xong
+in giay
+cho 3000
+xong
+mong "cửa đã dời" vitri@_CUA_ != $CUA
+lenh (khop "T2")
+mong "dời cửa: len trên mặt cắt đi theo" dong co "T2 HAI_BEN=DU"
+lenh _.ZOOM _W 46500,1500 54500,8500
+xong
+anh trien-khai
+lenh _.ZOOM _W -2000,-12000 60000,40000
+xong
+bamgio
+lenh _.MOVE _C 2200,300 2600,1100  0,0 -800,0
+xong
+in giay
+cho 3000
+xong
+nho CUA2 vitri@_CUA_
+phim CTRL+Z
+xong
+cho 2000
+mong "Ctrl+Z một lần: cửa lùi" vitri@_CUA_ != $CUA2
+lenh (khop "T3")
+mong "Ctrl+Z một lần: len trên mặt cắt cũng lùi" dong co "T3 HAI_BEN=DU"
+in dong

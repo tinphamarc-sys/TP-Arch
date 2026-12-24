@@ -1,0 +1,160 @@
+# Len đi theo cửa: tường chung hai phòng, cửa sát góc phòng, hai cửa sát nhau (F 2158)
+
+## Lệnh phụ: CAP = số cặp đầu len đúng hai má một cửa, DI = cửa đã đi bao xa từ chỗ nhớ bằng nhoc; doi = dời cửa trái nhất (nil) / phải nhất (T) tới chỗ có x (hoặc y) cho trước (LISP — chỗ thử Ctrl+Z phải gõ lệnh MOVE thật)
+lenh (progn (vl-load-com) (princ))
+lenh (defun dau (/ s i e r) (setq s (ssget "_X" '((-3 ("TPA_CT")))) i 0) (while (and s (< i (sslength s))) (setq e (ssname s i) i (1+ i)) (if (not (vlax-curve-isClosed e)) (setq r (cons (vlax-curve-getStartPoint e) (cons (vlax-curve-getEndPoint e) r))))) r)
+lenh (defun rong (b / w a) (setq w 0.0) (foreach a (vlax-invoke b 'GetAttributes) (if (= (vla-get-TagString a) "RONG") (setq w (atof (vla-get-TextString a))))) w)
+lenh (defun giua (a q c / m) (setq m (mapcar '(lambda (x y) (* 0.5 (+ x y))) a q)) (and (< (distance m c) 300.0) (or (equal (car m) (car c) 0.6) (equal (cadr m) (cadr c) 0.6))))
+lenh (defun kiem (ten / p s i k b c w a q) (setq p (dau) s (ssget "_X" '((0 . "INSERT") (2 . "*_CUA_*") (410 . "Model"))) i 0 k 0) (while (and s (< i (sslength s))) (setq b (vlax-ename->vla-object (ssname s i)) i (1+ i) c (vlax-get b 'InsertionPoint) w (rong b)) (foreach a p (foreach q p (if (and (equal (distance a q) w 0.6) (giua a q c)) (setq k (1+ k)))))) (princ (strcat ten " CUA=" (itoa i) " CAP=" (itoa (/ k 2)) " DAU=" (itoa (length p)) (if (and c GOC) (strcat " DI=" (rtos (- (car c) (car GOC)) 2 0) "," (rtos (- (cadr c) (cadr GOC)) 2 0)) ""))) (princ))
+lenh (defun nhoc () (setq GOC (vlax-get (vlax-ename->vla-object (ssname (ssget "_X" '((0 . "INSERT") (2 . "*_CUA_*") (410 . "Model"))) 0)) 'InsertionPoint)) (princ))
+lenh (defun doi (phai x y / s i e c f d) (setq s (ssget "_X" '((0 . "INSERT") (2 . "*_CUA_*") (410 . "Model"))) i 0) (while (< i (sslength s)) (setq f (ssname s i) d (vlax-get (vlax-ename->vla-object f) 'InsertionPoint) i (1+ i)) (if (or (null e) (if phai (> (car d) (car c)) (< (car d) (car c)))) (setq e f c d))) (command "_.MOVE" e "" (list 0.0 0.0) (list (if x (- x (car c)) 0.0) (if y (- y (cadr c)) 0.0))) (princ))
+
+## Hai phòng chung một tường, cửa trên tường chung
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1000,-1500 9000,5500
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+bam 0,0
+bam 8000,0
+bam 8000,3600
+bam 0,3600
+bam 0,0
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh _.OSMODE 512
+lenh TPA_WALL_DRAW
+cho 1500
+bam 4000,0
+bam 4000,3600
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh _.OSMODE 0
+lenh TPA_OPENING_ADD
+cho 1500
+bam 4000,1500
+cho 800
+phim ESC
+xong
+lenh TPA_SKIRTING
+cho 1500
+go P
+phim ENTER
+cho 400
+bam 2000,2800
+cho 800
+bam 6000,2800
+cho 1000
+phim ESC
+xong
+anh hai-phong
+mong "hai len" lop:A_Len = 2
+lenh (nhoc)
+lenh (kiem "A")
+mong "hai len cùng hở ở cửa tường chung" dong co "A CUA=1 CAP=2 DAU=4 DI=0,0"
+lenh _.MOVE _C 3200,1400 3500,1800  0,0 0,700
+xong
+cho 1500
+xong
+anh hai-phong-doi
+lenh (kiem "B")
+mong "dời cửa: cả hai phòng cùng theo" dong co "B CUA=1 CAP=2 DAU=4 DI=0,700"
+phim CTRL+Z
+xong
+cho 1000
+lenh (kiem "C")
+mong "Ctrl+Z một lần: cả hai cùng về" dong co "C CUA=1 CAP=2 DAU=4 DI=0,0"
+lenh (command "_.ERASE" (ssget "_X" '((0 . "INSERT") (2 . "*_CUA_*") (410 . "Model"))) "")
+xong
+cho 1500
+xong
+lenh (kiem "D")
+mong "xóa cửa: hai len khép kín" dong co "D CUA=0 CAP=0 DAU=0"
+mong "vẫn hai len" lop:A_Len = 2
+nho KIN dailop:A_Len
+
+## Cửa sát góc phòng
+lenh TPA_OPENING_ADD
+cho 1500
+bam 2000,0
+cho 800
+phim ESC
+xong
+cho 1000
+xong
+lenh (kiem "E")
+mong "cửa giữa tường" dong co "E CUA=1 CAP=1 DAU=2"
+nho HO dailop:A_Len
+lenh (doi nil 453.0 nil)
+xong
+cho 1500
+xong
+anh sat-goc
+lenh (kiem "F")
+mong "má cửa cách góc 3 mm: không sót khúc len ngắn" dong co "DAU=2"
+mong "vẫn hai len" lop:A_Len = 2
+in dailop:A_Len
+lenh (doi nil 2000.0 nil)
+xong
+cho 1500
+xong
+lenh (kiem "G")
+mong "dời ra lại: len liền tới góc, hở đúng cửa" dong co "G CUA=1 CAP=1 DAU=2"
+mong "dài như trước" dailop:A_Len = $HO
+
+## Enter sau khi dời cửa vẫn lặp lại lệnh vừa dùng (lệnh tự chạy của tool không chen vào)
+lenh (nhoc)
+lenh _.MOVE _C 1800,300 2200,1100  0,0 300,0
+xong
+cho 1500
+xong
+phim ENTER
+cho 500
+mong "Enter lặp lại MOVE" bien:CMDNAMES = MOVE
+phim ESC
+phim ESC
+xong
+lenh (kiem "M")
+mong "cửa đã dời, len theo" dong co "M CUA=1 CAP=1 DAU=2 DI=300,0"
+lenh _.MOVE _C 2100,300 2500,1100  0,0 -300,0
+xong
+cho 1500
+xong
+lenh (kiem "N")
+mong "dời về chỗ cũ" dong co "N CUA=1 CAP=1 DAU=2 DI=0,0"
+mong "dài như trước" dailop:A_Len = $HO
+
+## Hai cửa sát nhau
+lenh TPA_OPENING_ADD
+cho 1500
+bam 3300,0
+cho 800
+phim ESC
+xong
+cho 1000
+xong
+lenh (kiem "H")
+mong "hai cửa rời" dong co "H CUA=2 CAP=2 DAU=4"
+mong "ba khúc len" lop:A_Len = 3
+lenh (doi T 2900.0 nil)
+xong
+cho 1500
+xong
+anh sat-nhau
+in tatca
+lenh (kiem "K")
+mong "hai cửa sát nhau: một chỗ hở chung" dong co "DAU=2"
+mong "khúc giữa hai cửa đã bỏ" lop:A_Len = 2
+lenh (doi T 3400.0 nil)
+xong
+cho 1500
+xong
+anh tach-ra
+lenh (kiem "L")
+mong "tách ra: có lại khúc len ở giữa" dong co "L CUA=2 CAP=2 DAU=4"
+mong "ba khúc len" lop:A_Len = 3
+in dong

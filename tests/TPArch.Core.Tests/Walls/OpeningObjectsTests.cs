@@ -122,6 +122,27 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Rejected_Edit_Tells_What_The_User_Wanted_With_The_Doors_Own_Orientation()
+        {
+            Wall wall = MakeWall();
+            WallOpening door = Door(wall, 2000);
+            Door(wall, 4000);
+            var scaled = new FieldChange { Field = ChangeFields.Scale, Label = "Tỷ lệ" };
+            BimFingerprint after = Placed(3500, 0, Math.PI);
+            after.ScaleX = 1.2;
+
+            OpeningSyncResult result = OpeningSync.Apply(wall, door, new[] { Moved, Turned, scaled }, Placed(2000, 0), after, Array.Empty<DoorType>());
+
+            Assert.False(result.Ok);
+            Assert.False(result.Detached); // còn trong tường, chỉ là chạm cửa khác → đứng riêng, có chỗ thì tự gắn
+            Assert.Equal(1080, result.Wanted!.Width, 6);
+            Assert.Equal(door.Hinge, result.Wanted.Hinge); // hướng nằm ở chỗ đặt block, không lật hai lần
+            Assert.Equal(door.Swing, result.Wanted.Swing);
+            Assert.Equal(door.Id, result.Wanted.Id);
+            Assert.Equal(900, door.Width);
+        }
+
+        [Fact]
         public void Rotate_180_Flips_Hinge_And_Swing_Mirror_Flips_One()
         {
             Wall wall = MakeWall();
