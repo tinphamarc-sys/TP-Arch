@@ -80,7 +80,7 @@ namespace TPArch.Module.Walls.Commands
                             List<WallVertex> tentative = WithNext(path, cursor, through, straight: !arcMode);
                             if (tentative.Count >= 2)
                             {
-                                Wall preview = template.CreateWall(tentative, false, settings);
+                                Wall preview = template.CreateWall(WallPath.CloseLoop(tentative, LoopReach(template), out bool loop), loop, settings);
                                 WallsRuntime.Draw.ApplyEnds(preview); // hình tạm đúng vữa đầu đã chọn
                                 DrawTentative(e.Context.DrawContext, preview);
                             }
@@ -276,6 +276,11 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
+                if (!closed)
+                {
+                    path = WallPath.CloseLoop(path, LoopReach(template), out closed); // bấm lại điểm đầu rồi Space = tường kín, góc cuối liền như gõ "Đóng"
+                }
+
                 Wall wall = template.CreateWall(path, closed, settings);
                 WallsRuntime.Draw.ApplyEnds(wall); // vữa đầu / cuối như lần trước (nhớ trên máy, 01/12)
                 var renderer = Render(doc.Database, settings, r => r.Create(wall));
@@ -296,6 +301,9 @@ namespace TPArch.Module.Walls.Commands
                 AssignToPlan();
             }
         }
+
+        /// <summary>Hai đầu của một tường đang vẽ hở tới đâu thì tự nối góc: bằng bề dày khi bật tự trim giao (như hai tường riêng), tắt → chỉ khi bấm đúng điểm đầu.</summary>
+        private static double LoopReach(WallTemplate template) => WallsRuntime.AutoJoin ? template.Thickness : 0;
 
         /// <summary>
         /// Dim tạm của đoạn đang vẽ (đỉnh cuối → con trỏ): tới tường song song gần nhất mỗi bên (kể cả các đoạn đã bấm của chính tường này). Core

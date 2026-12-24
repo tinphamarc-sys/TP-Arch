@@ -5,6 +5,7 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Vẽ tường quanh phòng**: bấm lại điểm đầu rồi Space là tường kín, góc cuối liền (trước đây thiếu một ô vuông ở góc). Hụt vài phân thì hai đầu tự gặp nhau; kéo đầu tường về điểm đầu cũng vậy.
 - **Thiết lập bộ** triển khai phòng: đổi nhiều ô liên tiếp không còn mất kích thước, không kéo cửa hay cao trần về số cũ. Đổi tên mặt cắt (A → 1, đổi chỗ B ↔ C) thì hình, khung và nét bạn sửa tay ở yên chỗ.
 - "Vẽ lại cả nét sửa tay" là nút bấm một lần, không còn là ô tích dễ quên. Triển khai phòng xong là bảng nhỏ hiện ngay.
 - Đặt phòng, len, chỉ trần quanh phòng vẽ bằng **nét CAD có cửa**: lấy đúng mặt tường, không còn chạy theo cánh cửa và cung mở (diện tích phòng trước đây bị thiếu), không vướng lưới trục, đồ hay chỉ trần đã vẽ.
