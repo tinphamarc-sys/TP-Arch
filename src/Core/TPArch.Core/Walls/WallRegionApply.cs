@@ -122,6 +122,7 @@ namespace TPArch.Core.Walls
             }
 
             var faces = new Dictionary<string, (double Left, double Right)>(StringComparer.Ordinal);
+            var ends = new HashSet<string>(StringComparer.Ordinal);
             foreach (WallRegionShift shift in edits.SelectMany(e => e.Shifts))
             {
                 Wall? wall = Copy(shift.WallId);
@@ -164,6 +165,7 @@ namespace TPArch.Core.Walls
                             return result;
                         }
 
+                        ends.Add(shift.WallId);
                         break;
                     default:
                         result.Reason = "Cạnh vùng không rõ thuộc mặt / đầu tường nào.";
@@ -191,6 +193,11 @@ namespace TPArch.Core.Walls
                 {
                     TakeType(wall, types, create, result);
                 }
+            }
+
+            foreach (string id in ends)
+            {
+                WallGripRules.CloseLoop(copies[id], copies[id].Thickness); // kéo đầu tường chạm đầu kia → góc liền
             }
 
             return Finish(result, copies);

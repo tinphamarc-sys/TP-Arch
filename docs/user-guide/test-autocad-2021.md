@@ -1398,6 +1398,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2175 | Gõ B thành C, rồi C thành B; tắt mặt cắt D rồi đổi 1 thành D | Lần đầu báo trùng tên; gõ xong ô thứ hai thì hai tên đổi chỗ, hình ở yên. Mặt cắt đang tắt nhận tên 1 |
 | 2176 | Kéo tay tên hình, bấm **Vẽ lại cả nét sửa tay**; kéo tay lần nữa rồi sửa ô khác | Bấm nút: về chỗ cũ. Lần sau: nét kéo tay còn nguyên |
 | 2177 | Ctrl+Z sau khi đổi một ô | Một lần là về như trước, bảng Thiết lập bộ đóng |
+| 2178 | (Tường khép góc, 24/12 — người máy đã thử 2178–2180 bằng `tuong-khep-goc`) Vẽ tường 4 điểm, bấm lại điểm đầu, Space | Tường kín, bốn góc liền, hatch chạy hết góc |
+| 2179 | Vẽ như trên nhưng điểm cuối hụt 60 mm; vẽ lần nữa chừa 1000 mm | Hụt 60: hai đầu tự gặp nhau ở góc. Chừa 1000: tường vẫn hở |
+| 2180 | Bấm tường hở, kéo đầu tường về điểm đầu; Ctrl+Z | Thành tường kín, góc liền; một lần Ctrl+Z là hở lại |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

@@ -170,6 +170,68 @@ namespace TPArch.Core.Walls
             return result;
         }
 
+        /// <summary>Đầu và cuối đường vẽ cách nhau tới mức này (mm) = người dùng bấm lại đúng điểm đầu.</summary>
+        public const double LoopGap = 1;
+
+        /// <summary>
+        /// Đường vẽ quay về điểm đầu là tường KÍN — người dùng bấm lại điểm đầu rồi Space, không cần gõ "Đóng" (24/12: để hở thì góc cuối thiếu một ô vuông). Hai đầu
+        /// còn hở tới <paramref name="reach"/> mm (= bề dày tường, như hai tường riêng tự trim góc L; 0 = chỉ nhận điểm trùng) và hai đoạn đầu / cuối đều thẳng → kéo hai đoạn
+        /// gặp nhau ở góc. Không phải vòng kín → trả về đường cũ. Bản sao, không sửa đầu vào.
+        /// </summary>
+        public static List<WallVertex> CloseLoop(IEnumerable<WallVertex> vertices, double reach, out bool closed)
+        {
+            List<WallVertex> path = Clean(vertices, false);
+            closed = false;
+            int last = path.Count - 1;
+            bool arcs = path.Any(v => Math.Abs(v.Bulge) > StraightBulge);
+            if (last < (arcs ? 2 : 3))
+            {
+                return path;
+            }
+
+            Vector2 At(int i) => new Vector2(path[i].X, path[i].Y);
+            List<Vector2> loop = Enumerable.Range(0, last + 1).Select(At).ToList();
+            if (!arcs && Math.Abs(Polyline2.SignedArea(loop)) <= Polyline2.Length(loop, false) * LoopGap)
+            {
+                return path; // vẽ đi rồi vẽ ngược lại trên chính nó: không ôm vùng nào
+            }
+
+            double gap = At(0).DistanceTo(At(last));
+            if (gap <= LoopGap)
+            {
+                path.RemoveAt(last);
+                closed = true;
+                return path;
+            }
+
+            if (gap > reach + Tolerance.Length || Math.Abs(path[0].Bulge) > StraightBulge || Math.Abs(path[last - 1].Bulge) > StraightBulge)
+            {
+                return path;
+            }
+
+            var first = new Segment2(At(0), At(1));
+            var final = new Segment2(At(last - 1), At(last));
+            double sine = Math.Abs(first.Direction.Cross(final.Direction));
+            if (sine >= WallJoiner.ParallelSine)
+            {
+                // Góc L của chính nó: điểm gặp nhau phải nằm sát cả hai đầu, không nuốt hết đoạn nào.
+                if (first.TryIntersectLines(final, out Vector2 corner, out double onFirst, out double onFinal) && onFirst < 1 && onFinal > 0
+                    && corner.DistanceTo(At(0)) <= reach + Tolerance.Length && corner.DistanceTo(At(last)) <= reach + Tolerance.Length)
+                {
+                    path[0] = new WallVertex(corner.X, corner.Y);
+                    path.RemoveAt(last);
+                    closed = true;
+                }
+            }
+            else if (Math.Abs((At(last) - At(0)).Dot(first.LeftNormal)) <= LoopGap && first.Direction.Dot(final.Direction) > 0)
+            {
+                path.RemoveAt(last); // bắt đầu giữa một mảng tường thẳng: đoạn cuối chạy tiếp vào đoạn đầu
+                closed = true;
+            }
+
+            return path;
+        }
+
         /// <summary>
         /// Đỉnh tường theo một nét tim <see cref="Curve2"/> (G5): đoạn thẳng / cung = 2 đỉnh (cung: bulge = tan(quét / 4), ngược chiều kim); đường tròn
         /// trọn vòng = tường KÍN 2 đỉnh, mỗi nửa vòng bulge 1.

@@ -74,4 +74,5 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `keo-cua` | kéo cửa bằng tay nắm: trượt dọc tường, sát cửa bên cạnh, sang tường khác, ra chỗ trống rồi vào lại, Esc giữa chừng | 2167–2171 |
 | `trien-khai-phong` | hai lần bấm ra mặt bằng + 4 mặt cắt (đo giây), dời một mặt cắt, dời cửa rồi tự cập nhật | 1995, 2029 |
 | `thiet-lap-bo` | bảng Thiết lập bộ: tắt / bật ô, đổi tên, đổi chỗ tên, đổi rộng cửa, Ctrl+Z một lần | 2172–2175, 2177 |
+| `tuong-khep-goc` | vẽ tường về điểm đầu, hụt 60, chừa lối 1000, kéo đầu tường về điểm đầu | 2178–2180 |
 | `thiet-lap-bo-2` | như trên ở tầng có lưới trục (tường mặt cắt trong block): lấy tên của mặt cắt đang tắt, cao trần, Vẽ lại một lần, sửa chữ trên ký hiệu | 2173–2177 |
