@@ -276,3 +276,11 @@
 - 2026-12-24 — **WPF `DrawingContext.PushOpacity`** tạo một lớp vẽ tạm: trên giao diện sáng nền quanh hình lệch màu một chút và vẽ chậm hơn. Muốn mờ thì pha alpha vào brush.
 - 2026-12-24 — **Người máy rê chuột lên bảng WPF**: gửi sự kiện `MouseEnter` không bật `IsMouseOver` (nút ẩn trong thẻ không hiện). Gọi `MouseDevice.ChangeMouseOver(phần tử, thời điểm)` bằng reflection thì
   đúng như chuột thật (đầu dò robot, `VirtualHands.Hover`). Gõ chữ vào dòng lệnh: chữ hoa gửi dạng `WM_CHAR`, chữ thường dạng phím thì sai thứ tự — có chữ hoa / dấu thì gửi cả chuỗi dạng chữ.
+- 2026-12-24 — **ERASE một polyline là biên của hatch liên kết**: AutoCAD báo `ObjectModified` cho polyline VỪA XÓA một lần nữa SAU `CommandEnded` (gỡ liên kết hatch). Bộ gộp UNDO (`EditSync`, Core `UndoGroups`)
+  coi đó là thay đổi ngoài lệnh nên quên nhóm → Ctrl+Z một lần chỉ trả hatch, thiếu nét viền. Từ `CommandEnded` tới lần rảnh kế: mọi thay đổi trên `Curve`, `Hatch`, `MLeader` là đuôi của chính lệnh đó.
+- 2026-12-24 — **EXPLODE chép XData của polyline sang từng LINE / ARC**: bộ theo dõi nhận nhầm mảnh vỡ là đối tượng của tool và gửi đồng bộ sau mỗi lần sửa. Gặp LINE / ARC mang dấu của tool → gỡ dấu một
+  lần (`SectionSync.IsDebris`).
+- 2026-12-24 — **Đối tượng phụ thêm sau OOPS / COPY nằm trên cùng** (hatch, lớp trát che nét viền) → sắp lại bằng `DrawOrderTable` trong cùng lần đồng bộ (`SectionWriter.Order`).
+- 2026-12-24 — **AutoCAD bỏ qua tin nhắn chuột gửi tới khung vẽ khi cửa sổ chính chưa từng được kích hoạt** (mở lúc người dùng đang ở ứng dụng khác, Windows không cho lên trước): lệnh vẫn chạy nhưng rê / bấm không
+  ăn. Từ ngoài không đánh thức được mà không giành cửa sổ; trong tiến trình thì gửi `WM_ACTIVATEAPP`, `WM_NCACTIVATE`, `WM_ACTIVATE` cho chính cửa sổ chính rồi `SetFocus` khung vẽ (đầu dò robot,
+  `VirtualHands.Wake`). Biết chuột có ăn hay không: đếm sự kiện `Editor.PointMonitor`.

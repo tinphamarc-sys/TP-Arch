@@ -24,6 +24,9 @@
 | Hàng Sửa chung (tab Kiến trúc) | nhóm `draw.edit` của `CommandPlacements` (chỉ icon) | spec `ui/free-drawing.md` câu 2 |
 | Tab bằng hình, nút hình (kiểu E) | Core `ToolPictures`, UI `PictureButton`, `ToolPictureView`, `CommandTiles` | spec `ui/picture-tabs.md`, ADR-0035 |
 | Hàng "vẽ ngay" (ô kiểu T110, D1, G1 dưới nút — bấm là vẽ) | UI `QuickStrip`; `TypeStrips` (tường, cửa), `FurnitureStrip` (đồ); Core `RecentList.PickInOrder` | spec `ui/picture-tabs.md` mục 3 |
+| Hình đang vẽ, công tắc Bằng · Cắt · Đứng | Core `DrawViews`, UI `DrawViewState`, `DrawViewSwitch` | spec `ui/draw-any-view.md` |
+| Cấu kiện vẽ rời trên mặt cắt / mặt đứng (sàn, dầm, tường, cột) | Core `SectionPart`, `SectionPlacer`; Cad `SectionWriter`, `SectionSync`; XData `TPA_MC` | spec `ui/draw-any-view.md` |
+| Bảng nhỏ bằng hình, số gõ trên dim | UI `DimFigure`, Core `Figure` | spec `ui/picture-tabs.md` mục 6 |
 | Thẻ mẫu (mẫu phòng, mẫu dự án, nội dung mặt bằng) | `DeployPresetsSection`, `ProjectInfoView`, `ScenarioSection` | spec `ui/picture-tabs.md` mục 4 |
 | Bảng lệnh → chỗ bấm | Core `TPArch.Core.Palette.CommandPlacements` (`Buttons` + `Elsewhere`), test `CommandPlacementsTests` / `CommandPlacementsRepoTests` | spec `ui/free-drawing.md` mục 7 |
 | Tab ghép (Kiến trúc, Nội thất, Bản vẽ, Ghi chú, Thống kê) | Host `PaletteHost.ComposedTabs` + UI `TPArch.UI.Shell.CommandBar` | spec `ui/free-drawing.md` "Kết quả V2" |

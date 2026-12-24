@@ -326,3 +326,8 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 
 - `DimInputBox` → `TPArch.UI.QuickPanel` (module gán `ShowModal` lúc nạp); `RawLines` / `RawLineSource` → `TPArch.Cad.AutoCAD.Walls`; đổi điểm bản vẽ → màn hình → `TPArch.Cad.AutoCAD.Placement.ScreenPoints`; nơi vẽ hình
   tạm + dim tạm của jig → `Placement/JigSketch.cs` (`IJigSketch`, `WorldJigSketch`, `FrozenJigSketch`, `JigBlock`, `JigDims`). Jig mới dùng lại, đừng chép.
+
+## Vẽ theo hình đang chọn (24/12, spec `docs/specs/ui/draw-any-view.md`)
+
+- `TPA_WALL_DRAW` là vòng lặp theo `DrawViewState`: mặt cắt / mặt đứng → `ISectionDrawer.Draw(SolidKinds.Wall)` (module Cấu kiện vẽ), mặt bằng → như cũ; từ khóa M / C / D đổi hình ngay trong lệnh.
+- `Services/WallTypeCatalog` cho module Cấu kiện mượn bộ kiểu tường (kiểu đang chọn, đổi kiểu, mở bảng kiểu). Ô kiểu trên tab (`TypeStrips`) báo cho cả bảng tường lẫn lượt vẽ mặt cắt.

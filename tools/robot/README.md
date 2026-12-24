@@ -29,6 +29,7 @@ Mỗi dòng một bước; `#` ghi chú, `##` tên đoạn. Có dấu cách → 
 | `anh tên` · `in <câu hỏi>` | chụp ảnh · in giá trị vào kết quả |
 | `nho TEN <câu hỏi>` | nhớ giá trị, dùng lại bằng `$TEN` |
 | `mong "điều đúng" <câu hỏi> <so sánh> <giá trị>` | chấm; tự hỏi lại tới 3 giây |
+| `kem <tên>` | chạy kịch bản khác cùng thư mục tại chỗ này (hàm LISP, hình dùng chung; tên bắt đầu bằng `_` là mảnh dùng chung, không chạy riêng) |
 
 Điểm: `x,y`, `cuoi.tam`, `cuoi.goc+500,0` (đối tượng mới nhất), `block:TEN.tam`.
 
@@ -48,6 +49,10 @@ Lưu ý:
 - Lệnh để lại đối tượng đang chọn (Triển khai phòng…): `phim ESC` trước khi gửi `_.MOVE _C …`, không thì AutoCAD dời luôn đối tượng đó.
 - Đo hình phức tạp hơn các câu hỏi có sẵn: viết hàm LISP trong kịch bản, in một dòng rồi chấm bằng `dong co` (mẫu: `kiem` trong `len-theo-cua.txt`).
 - Ctrl+Z lùi cả REGEN, ZOOM, lệnh vừa bấm ESC: đừng để ngay trước bước thử Ctrl+Z. Sửa bản vẽ bằng LISP `(command …)` thì Ctrl+Z lùi từng bước: chỗ thử Ctrl+Z phải gõ lệnh thật.
+- Hỏi `dong` xem mấy dòng lệnh gần nhất: chữ ở bước trước vẫn còn đó. Hàm đo in kèm một nhãn riêng (`(mon "dam2" …)`) rồi chấm theo nhãn.
+- Lớp trát dày 15 mm: phóng tới dưới 2 mm một điểm ảnh mới bấm tách được khỏi nét tường. Bắt đầu kéo khung `keo` cách nét ít nhất 5 điểm ảnh.
+- Không dùng CUTCLIP / PASTECLIP: bảng tạm của Windows là của người dùng.
+- AutoCAD bỏ qua chuột ảo tới khi cửa sổ của nó được kích hoạt một lần (mở máy lúc người dùng đang ở ứng dụng khác thì Windows không cho lên trước). Robot tự đánh thức bằng tin nhắn gửi trong chính AutoCAD thử, không đụng cửa sổ của người dùng.
 - Cách thật: tắt bộ gõ tiếng Việt, không thì chữ gõ vào bị đổi.
 - Chép kết quả vào PR: chỉ dòng ĐẠT / KHÔNG ĐẠT, không chép bảng `in` (có thể có tên dự án, đường dẫn).
 
@@ -78,4 +83,11 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `mat-bang-noi-dung` | mặt bằng lát sàn, trần, nội thất từ thẻ hình; đổi nội dung trong lệnh | 2187 |
 | `the-mau` | lưu mẫu phòng, nhân bản, xóa, hoàn tác, triển khai theo mẫu; mẫu dự án | 2188, 2189 |
 | `tuong-khep-goc` | vẽ tường về điểm đầu, hụt 60, chừa lối 1000, kéo đầu tường về điểm đầu | 2178–2180 |
+| `ve-mat-cat` | vẽ sàn, dầm, tường, cột trên mặt cắt; tự chạm, tự treo; Tab gõ số; Esc, U | 2191–2195 |
+| `ve-mat-cat-2` | tường trước sàn sau, sàn trên nét CAD, N Từ nét, dầm nhìn dọc, mặt đứng | 2196, 2201, 2202 |
+| `mat-bang-cau-kien` | mặt bằng sau khi có công tắc hình: tường, sàn, dầm, cột, tường từ nét như cũ; M / C / D đổi hình giữa lệnh; dời dầm thì giữ | 2191, 2202 |
+| `ve-mat-cat-3` | đổi hình giữa lệnh, sàn giật cấp, điểm bắt giữ đúng, bản vẽ 20 000 nét, giao diện sáng | 2192, 2193, 2202 |
+| `sua-mat-cat` | gõ số trên hình bảng nhỏ; MOVE, grip, ROTATE, MIRROR, SCALE, STRETCH, đổi màu / layer | 2197, 2198 |
+| `sua-mat-cat-2` | ERASE, OOPS, Ctrl+Z một lần, EXPLODE, BREAK, chép riêng nét viền, dời riêng hatch / lớp trát | 2199, 2200 |
+| `sua-mat-cat-3` | ô kiểu, cao, Tự chạm, nét thấy, vật liệu, tỷ lệ, chọn lẫn nhiều loại, xóa, Bảng kiểu rồi vẽ tiếp | 2197 |
 | `thiet-lap-bo-2` | như trên ở tầng có lưới trục (tường mặt cắt trong block): lấy tên của mặt cắt đang tắt, cao trần, Vẽ lại một lần, sửa chữ trên ký hiệu | 2173–2177 |

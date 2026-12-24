@@ -1411,6 +1411,18 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2188 | Triển khai một phòng → Thiết lập bộ → gõ tên mẫu → **Lưu mẫu** | Thẻ mẫu hiện ngay trên tab Bản vẽ; bấm thẻ là triển khai phòng khác theo mẫu đó |
 | 2189 | Rê lên thẻ mẫu phòng: **Nhân bản**, **Xóa mẫu**, rồi **Hoàn tác** ở thông báo | Có thẻ "(2)"; xóa thì mất; Hoàn tác thì về đúng chỗ |
 | 2190 | Đổi giao diện Tối / GitHub / Sáng (nút góc trên) | Hình, chữ đọc rõ ở cả ba, nền quanh nút không lệch màu |
+| 2191 | (Vẽ ở mọi hình, 24/12 — người máy đã thử 2191–2202 bằng `ve-mat-cat`, `ve-mat-cat-2`, `ve-mat-cat-3`, `sua-mat-cat`, `sua-mat-cat-2`, `sua-mat-cat-3`) Bản vẽ trống, tab Kiến trúc, bấm **Cắt** ở đầu tab | Hình trên nút Tường, Cột, Dầm, Sàn đổi sang mặt cắt; nút khác mờ hình nhưng vẫn bấm được |
+| 2192 | Bấm **Sàn**, bấm hai điểm gần ngang, Enter | Hình rê tự ngang, số đo tròn; ra sàn S100 một nét kín có hatch bê tông |
+| 2193 | Bấm **Sàn**, bấm 4 điểm lên một bậc, Enter | Sàn giật cấp một nét kín, dày đều |
+| 2194 | Vẽ hai sàn trên dưới. Bấm **Dầm**, rê dưới sàn trên rồi bấm; bấm dầm thứ hai: **Tab** gõ 3000 | Dầm treo sát đáy sàn, thấy trước khi bấm; Tab gõ số thì dầm cách dầm kia đúng 3000 |
+| 2195 | Bấm **Tường**, rê giữa hai sàn dưới dầm, bấm một lần; **Cột** cũng vậy | Tường đầy từ mặt sàn tới đáy dầm, có trát hai bên, hatch vật liệu; cột đầy tới đáy sàn |
+| 2196 | Vẽ tường ở chỗ trống, rồi vẽ sàn ngang qua đầu tường; gõ **U** | Tường tự ngắn lại dưới sàn; U lùi cả sàn lẫn chỗ ngắn |
+| 2197 | Esc, bấm dầm vừa vẽ: gõ số lên dim của hình trong bảng nhỏ; bấm ô kiểu khác; Ctrl+Z | Dầm đổi ngay, vẫn treo dưới sàn; Ctrl+Z một lần là về |
+| 2198 | MOVE, kéo grip, ROTATE, MIRROR, STRETCH một tường có trát; đổi màu bằng Properties | Hatch, lớp trát theo hình mới, số trong bảng nhỏ đúng; không bị trả về; màu giữ nguyên |
+| 2199 | COPY tường; ERASE rồi OOPS; ERASE rồi Ctrl+Z một lần | Bản chép đủ hatch, trát; xóa thì mất cả, OOPS / Ctrl+Z trả đủ |
+| 2200 | Bấm riêng hatch hoặc một nét trát của tường rồi MOVE ra chỗ khác; sau đó dời tường | Nét đã dời ở yên chỗ mới, không bị kéo về, không đi theo tường |
+| 2201 | Vẽ một PLINE kín (chữ nhật) và một LINE; bấm **Sàn**, gõ **N**, chọn cả hai, Enter | PLINE thành sàn tại chỗ; LINE thành mặt sàn, dày xuống dưới |
+| 2202 | Đang vẽ tường mặt cắt gõ **D**, bấm hai mép tường; gõ **M** | D: mảng tường mặt đứng, nét mảnh, không hatch. M: về vẽ tường mặt bằng như cũ |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

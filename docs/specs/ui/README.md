@@ -7,7 +7,7 @@ chữ #1A1A1A / #5E5E5E, nhấn **#BF4426**. Logo: dầm + cột (chữ T) nét 
 **R1 đã viết code (chờ build)**: `TPArch.UI/Shell` (TpaShell, ShellViewModel, ShellIcons, ShellPreferences), `Themes/TpaPalette`,
 PaletteHost dùng khung; module đăng ký tab theo `PaletteTabIds`; ô chưa có module → trang "sắp có".
 
-> **24/12:** thanh tab và nút hiện hành ở **`docs/specs/ui/picture-tabs.md`** (ADR-0035). Bố trí mục 2 dưới đây (19/10) và thanh icon 7 ô của `free-drawing.md` (06/12) chỉ còn là lịch sử.
+> **24/12:** thanh tab và nút hiện hành ở **`docs/specs/ui/picture-tabs.md`** (ADR-0035); vẽ trên mặt cắt / mặt đứng ở **`draw-any-view.md`**. Bố trí mục 2 dưới đây (19/10) và thanh icon 7 ô của `free-drawing.md` (06/12) chỉ còn là lịch sử.
 
 ## 1. Khung chung (palette TP-Arch)
 

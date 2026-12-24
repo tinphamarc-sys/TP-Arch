@@ -282,7 +282,8 @@ nếu không định nghĩa thì vẫn vẽ tiếp được"; ADR-0025, spec `do
 
 36. **Vẽ được ở MỌI hình của bản vẽ** (người dùng chốt 24/12: "mọi công cụ đều có thể giúp người dùng tạo nhanh các cấu kiện nhanh một cách tự do ở mọi diện của bảng vẽ, mặt bằng, cắt, đứng … ví dụ
    có thể vẽ dầm, sàn … tự do ở mặt cắt chẳng hạn"): công cụ vẽ cấu kiện / đồ / hoàn thiện có đủ ba cách vẽ mặt bằng · mặt cắt · mặt đứng, chạy được trên bản vẽ trống, nhớ cách vẽ lần trước (mục
-   22). Công cụ mới làm đủ ba mặt ngay từ đầu (mẫu: Chỉ trần, Len tường, Đặt đồ); công cụ cũ thiếu mặt nào thì bổ sung.
+   22). Công cụ mới làm đủ ba mặt ngay từ đầu (mẫu: Chỉ trần, Len tường, Đặt đồ); công cụ cũ thiếu mặt nào thì bổ sung. Hình đang vẽ = công tắc Bằng · Cắt · Đứng ở đầu tab (Core `DrawViews`); sàn,
+   dầm, tường, cột trên mặt cắt: spec `ui/draw-any-view.md` — món mới dùng lại `SectionScene` / `SectionSteering` / `SectionSync`.
 37. **Thử "tự do" là điều kiện giao hàng** (người dùng chốt 24/12: "phải cho người dùng thao tác sau đó với các đối tượng 1 cách tự do ở mọi phương thức … tool không được ngăn cản, hoặc undo, hay
    chặn"): mỗi loại đối tượng tool vẽ, cũ lẫn mới, phải qua kịch bản robot MOVE · COPY · ROTATE · MIRROR · SCALE · STRETCH · grip · ERASE / OOPS / U · đổi màu, layer · EXPLODE · cắt dán — kết quả
    ngay sau lệnh và sau khi tool chạy xong phải như nhau (mục 29). Lệch là lỗi phải sửa trước khi giao.
