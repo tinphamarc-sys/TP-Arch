@@ -29,11 +29,7 @@ namespace TPArch.Robot
                 return string.Empty;
             }
 
-            if (_users == IntPtr.Zero)
-            {
-                return string.Empty;
-            }
-
+            // Kể cả khi người dùng không ở máy (nhường cho màn hình nền): AutoCAD đang ở trước thì bỏ qua cú bấm ảo.
             _ask("giveback " + _users.ToInt64().ToString(CultureInfo.InvariantCulture));
             return "AutoCAD thử vừa nhảy lên trước, đã trả lại cửa sổ người dùng";
         }

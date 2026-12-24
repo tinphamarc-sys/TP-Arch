@@ -27,6 +27,17 @@ namespace TPArch.Robot.Probe
         private static readonly List<UIElement> Hovered = new List<UIElement>();
         private static readonly List<(int Message, IntPtr W, IntPtr L)> Ours = new List<(int, IntPtr, IntPtr)>();
         private static bool _down;
+        private static int _dropped;
+
+        /// <summary>Trạng thái để dò lỗi robot: cửa sổ khung nhìn, tin nhắn chưa tới nơi, tin nhắn thật đã bỏ.</summary>
+        public static string State()
+        {
+            var name = new StringBuilder(80);
+            IntPtr view = View();
+            GetClassName(view, name, name.Capacity);
+            GetClientRect(view, out NativeRect r);
+            return $"khung nhìn {view} {name} {r.Right}x{r.Bottom} · chờ {Ours.Count} · bỏ {_dropped} · ở trước {GetForegroundWindow() == Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle} · con trỏ {VirtualMouse.At}";
+        }
 
         public static void Start()
         {
@@ -53,6 +64,7 @@ namespace TPArch.Robot.Probe
                 }
                 else if (message != 0x0102) // WM_CHAR sinh ra từ phím của mình
                 {
+                    _dropped++;
                     e.Handled = true;
                 }
             };
@@ -189,6 +201,7 @@ namespace TPArch.Robot.Probe
             Raise(box, System.Windows.Input.Key.Enter);
             BindingOperations.GetBindingExpression(box, TextBox.TextProperty)?.UpdateSource();
             Keyboard.ClearFocus();
+            SetFocus(View()); // bảng nhỏ còn giữ bàn phím thì khi nó đóng, khung nhìn bỏ qua cú bấm (người thật bấm vào bản vẽ là tự trả)
         }
 
         private static void Raise(UIElement e, Key key)
@@ -232,7 +245,7 @@ namespace TPArch.Robot.Probe
         }
 
         /// <summary>Trả cửa sổ đang dùng về cho người dùng (gọi từ chính AutoCAD thử — tiến trình đang ở trước mới được phép).</summary>
-        public static void GiveBack(long window) => SetForegroundWindow((IntPtr)window);
+        public static void GiveBack(long window) => SetForegroundWindow(window == 0 ? GetShellWindow() : (IntPtr)window);
 
         /// <summary>Cửa sổ khung nhìn (con trong cùng) giữa bản vẽ đang mở.</summary>
         public static IntPtr View()
@@ -259,6 +272,14 @@ namespace TPArch.Robot.Probe
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, int message, IntPtr w, IntPtr l);
 
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
+
+        [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
+
+        [DllImport("user32.dll")] private static extern IntPtr SetFocus(IntPtr h);
+
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr h, StringBuilder text, int size);
 
         [DllImport("user32.dll")] private static extern bool ScreenToClient(IntPtr h, ref NativePoint p);
 

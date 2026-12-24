@@ -7,7 +7,16 @@
 - Gộp `thu-nghiem` vào `main` (PR #158).
 
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (23/12, lượt 10 — nhánh `claude1/robot-nua-trai` → `thu-nghiem`): ROBOT CHẠY THẬT TRONG AUTOCAD 2021, Ở NỬA PHẢI MÀN HÌNH, KHÔNG CHIẾM CHUỘT.** #155 + #156 + #157 đã vào `main`. Ba kịch bản đạt hết: `dat-do` 11/11,
+**Mới nhất (24/12 — nhánh `claude1/kich-ban-2` → `thu-nghiem`, nền PR #161): THÊM 6 KỊCH BẢN, 9 KỊCH BẢN ĐẠT HẾT 98/98 MỤC TRONG AUTOCAD 2021.** Bảng kịch bản ↔ mục F: `tools/robot/README.md`.
+Đo: triển khai một phòng (mặt bằng + 4 mặt cắt) = 2 lần bấm, 1,5 giây; dời cửa → cả bộ vẽ lại 0,19 giây. Hai lỗi của robot đã sửa: bấm bị bỏ qua khi AutoCAD thử nằm trước, và sau khi gõ vào ô của bảng nhỏ.
+Robot tìm ra 4 lỗi của tool, đang sửa ở nhánh `claude1/phong-len-theo-cua`:
+1. P Phòng (len, chỉ trần) ở phòng chưa có tag → nét chạy vòng theo cánh cửa + cung cửa.
+2. Đặt tag phòng trên nét CAD có cửa → diện tích trừ mất cung cửa (12,00 m² ghi 11,36 m²).
+3. Len / chỉ trần vẽ bằng P trước khi phòng có tag → triển khai phòng không thấy.
+4. Dời cửa → len vẫn hở ở chỗ cũ, chạy xuyên cửa mới.
+Ghi để xét sau: đổi màu tường bằng Properties rồi sửa cửa → tường về ByLayer (AGENTS mục 29).
+
+**(23/12, lượt 10 — nhánh `claude1/robot-nua-trai` → `thu-nghiem`): ROBOT CHẠY THẬT TRONG AUTOCAD 2021, Ở NỬA PHẢI MÀN HÌNH, KHÔNG CHIẾM CHUỘT.** #155 + #156 + #157 đã vào `main`. Ba kịch bản đạt hết: `dat-do` 11/11,
 `dat-do-hut` 5/5, `dat-cua` 7/7 → đã kiểm đường chính (chưa đủ từng ý) của F 2051, 2052, 2055, 2061–2063, 2071, 2074–2076, 2125, 2141, 2143. Sửa một lỗi thật: tên block mẫu đồ có dấu → không dấu. Đã sửa theo nhận xét
 của Claude 2 (acad.pgp, Support Path, ui-state). Việc tiếp: kịch bản cho các mục F còn lại (1979–2146, trừ các mục vừa kể), rồi phần Cad của "in cả bộ PDF" khi Claude 2 xong Core.
 

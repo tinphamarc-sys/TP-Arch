@@ -126,6 +126,9 @@ namespace TPArch.Robot
             return code;
         }
 
+        private static readonly Stopwatch Clock = Stopwatch.StartNew();
+        private static TimeSpan _took;
+
         private static void Step(Hands hands, string line)
         {
             line = Regex.Replace(line, @"\$(\w+)", m => Kept.TryGetValue(m.Groups[1].Value, out string? kept) ? kept : m.Value);
@@ -205,7 +208,11 @@ namespace TPArch.Robot
                     break;
                 case "xong": // chờ hết lệnh
                     Until(() => Ask("var CMDACTIVE") == "0", 30, "lệnh chưa xong");
+                    _took = Clock.Elapsed;
                     Thread.Sleep(400);
+                    break;
+                case "bamgio": // bấm giờ tới lần "xong" kế tiếp → câu hỏi giay
+                    Clock.Restart();
                     break;
                 case "anh":
                     Shot(hands, w[1]);
@@ -296,18 +303,31 @@ namespace TPArch.Robot
         /// <summary>so:LOC (số đối tượng có tên block / loại chứa LOC) · vitri · goc · tyle · khung · block · thuoctinh:TAG (đối tượng mới nhất) · bien:TEN · nut:NHAN (số nút thấy) · chu:NHAN · dong · chon · file:MAU.</summary>
         private static string Query(string what, string extra = "")
         {
+            string which = "cuoi";
+            int of = what.LastIndexOf('@'); // thuoctinh:RONG@_CUA_ = của block tên chứa _CUA_ mới nhất
+            if (of > 0)
+            {
+                (which, what) = ("block:" + what.Substring(of + 1), what.Substring(0, of));
+            }
+
             string[] p = what.Split(new[] { ':' }, 2);
             string arg = p.Length > 1 ? p[1] : extra;
-            string[] last = p[0] is "vitri" or "goc" or "tyle" or "khung" or "block" or "thuoctinh" ? Entity("cuoi") ?? throw new InvalidOperationException("bản vẽ trống") : Array.Empty<string>();
+            string[] last = p[0] is "vitri" or "goc" or "tyle" or "khung" or "block" or "thuoctinh" ? Entity(which) ?? throw new InvalidOperationException("chưa có đối tượng") : Array.Empty<string>();
             switch (p[0])
             {
                 case "so": return Entities().Count(e => arg.Length == 0 || e[3].Contains(arg, StringComparison.OrdinalIgnoreCase) || e[1].Equals(arg, StringComparison.OrdinalIgnoreCase)).ToString(CultureInfo.InvariantCulture);
+                case "lop": return Entities().Count(e => e[2].Contains(arg, StringComparison.OrdinalIgnoreCase)).ToString(CultureInfo.InvariantCulture);
+                case "dailop": return Entities().Where(e => e[2].Contains(arg, StringComparison.OrdinalIgnoreCase)).Sum(e => Number(Tag(e, "DAI") ?? "0")).ToString("0.###", CultureInfo.InvariantCulture);
+                case "giay": return _took.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture);
+                case "khunglop":
+                    double[][] boxes = Entities().Where(e => e[2].Contains(arg, StringComparison.OrdinalIgnoreCase) && e[8].Length > 0).Select(e => e[8].Split(',').Select(Number).ToArray()).ToArray();
+                    return boxes.Length == 0 ? string.Empty : string.Join(",", new[] { boxes.Min(b => b[0]), boxes.Min(b => b[1]), boxes.Max(b => b[2]), boxes.Max(b => b[3]) }.Select(v => v.ToString("0.###", CultureInfo.InvariantCulture)));
                 case "vitri": return last[4] + "," + last[5];
                 case "goc": return last[6];
                 case "tyle": return last[7];
                 case "khung": return last[8];
                 case "block": return last[3];
-                case "thuoctinh": return last[9].Split(';').Select(a => a.Split(new[] { '=' }, 2)).FirstOrDefault(a => a[0] == arg)?[1] ?? string.Empty;
+                case "thuoctinh": return Tag(last, arg) ?? string.Empty;
                 case "bien": return Ask("var " + arg);
                 case "nut": return Controls(arg).Count.ToString(CultureInfo.InvariantCulture);
                 case "chu": return Controls(arg).FirstOrDefault()?[2] ?? string.Empty;
@@ -315,10 +335,13 @@ namespace TPArch.Robot
                 case "chon": return Ask("picked");
                 case "tatca": return Ask("ents");
                 case "bang": return Ask("ui");
+                case "robot": return Ask("vstate");
                 case "file": return Directory.Exists(_home) ? Directory.GetFiles(_home, arg, SearchOption.AllDirectories).Length.ToString(CultureInfo.InvariantCulture) : "0";
                 default: throw new ArgumentException("không hiểu câu hỏi " + what);
             }
         }
+
+        private static string? Tag(string[] entity, string tag) => entity[9].Split(';').Select(a => a.Split(new[] { '=' }, 2)).FirstOrDefault(a => a[0] == tag)?[1];
 
         private static void Expect(string claim, string what, string op, string value)
         {

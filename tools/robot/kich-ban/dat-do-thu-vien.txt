@@ -1,0 +1,79 @@
+# Đặt đồ: phòng, chủ đề, ★, tìm, đặt lần lượt, nút "Áp cho N món" (F 2087–2102)
+
+## Mở bảng
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1500,-3500 9000,6000
+xong
+lenh TPA_FURNITURE_PLACE
+cho 1500
+re 3000,-1000
+nut "Phòng ngủ"
+cho 600
+anh xo-phong
+nut "Vệ sinh"
+cho 800
+anh ve-sinh
+mong "có chủ đề Bồn cầu" nut:"Bồn cầu" >= 1
+nut "Bồn cầu"
+cho 600
+anh bon-cau
+
+## Đặt bốn bồn cầu
+re 0,-1000
+bam 0,-1000
+cho 400
+bam 1500,-1000
+cho 400
+bam 3000,-1000
+cho 400
+bam 4500,-1000
+cho 400
+mong "đặt bốn món" so:_NT_ = 4
+
+## Thư viện, tìm không dấu
+phim T
+cho 800
+anh thu-vien
+nhap "Tìm ở mọi phòng" "bon cau"
+cho 600
+anh tim-khong-dau
+mong "tìm không dấu ra bồn cầu" nut:"BC1 ·" >= 1
+nhap "Tìm ở mọi phòng" ""
+cho 300
+phim T
+cho 500
+phim ESC
+cho 400
+phim ESC
+xong
+
+## Sửa một món, áp cho món khác
+bam cuoi.tam+0,-350
+cho 1200
+anh chon
+nhap #WidthBox 450
+cho 1200
+xong
+anh rong-450
+mong "món đang chọn rộng 450" thuoctinh:RONG = 450
+mong "ba món kia chưa đổi" so:400x700 = 3
+mong "có nút áp cho món khác" nut:"Áp cho 3 món" >= 1
+re_nut "Áp cho 3 món"
+anh khung-vang
+nut "Áp cho 3 món"
+cho 1200
+xong
+anh ap-ca-loat
+mong "cả bốn rộng 450" so:450x700 = 4
+phim CTRL+Z
+xong
+cho 500
+mong "Ctrl+Z một lần: ba món kia về 400" so:400x700 = 3
+phim ESC
+phim ESC
+
+## Chọn món khác: bảng nhỏ thôi mời
+bam block:400x700.tam+0,-350
+cho 1000
+mong "không còn nút áp" nut:"Áp cho 3 món" = 0
+in dong

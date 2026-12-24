@@ -24,22 +24,42 @@ Mỗi dòng một bước; `#` ghi chú, `##` tên đoạn. Có dấu cách → 
 | `nut "nhãn"` · `re_nut "nhãn"` | bấm / rê lên nút theo chú thích, chữ, hoặc `#TenTrongXaml` |
 | `nhap "nhãn" "chữ"` | gõ vào ô rồi Enter |
 | `keo_nut "ô" "ô đích" [trước\|sau] [tên ảnh]` | kéo ô trong bảng |
-| `cho 500` · `xong` | chờ mili giây · chờ hết lệnh |
+| `cho 500` · `xong` · `bamgio` | chờ mili giây · chờ hết lệnh · bấm giờ tới lần `xong` kế tiếp (xem `giay`) |
 | `anh tên` · `in <câu hỏi>` | chụp ảnh · in giá trị vào kết quả |
 | `nho TEN <câu hỏi>` | nhớ giá trị, dùng lại bằng `$TEN` |
 | `mong "điều đúng" <câu hỏi> <so sánh> <giá trị>` | chấm; tự hỏi lại tới 3 giây |
 
 Điểm: `x,y`, `cuoi.tam`, `cuoi.goc+500,0` (đối tượng mới nhất), `block:TEN.tam`.
 
-Câu hỏi: `so:TEN` (đếm theo tên block / loại), `vitri`, `goc`, `tyle`, `khung`, `block`, `thuoctinh:TAG` (đối tượng mới nhất), `bien:TEN`, `nut:NHÃN` (số nút đang thấy), `chu:NHÃN`, `dong` (dòng lệnh),
-`chon`, `file:*.dwg` (trong thư mục giả), `tatca`, `bang`.
+Câu hỏi:
+- đối tượng mới nhất: `vitri`, `goc`, `tyle`, `khung`, `block`, `thuoctinh:TAG`; nét có `thuoctinh:DAI` (chiều dài), `thuoctinh:KIN` (1 = khép kín). Thêm `@TEN` để hỏi block tên chứa TEN: `vitri@_CUA_`;
+- đếm: `so:TEN` (tên block / loại, vd. `so:Line`), `lop:LAYER` (số đối tượng trên layer), `dailop:LAYER` (tổng chiều dài nét), `khunglop:LAYER` (khung bao cả layer);
+- giao diện: `nut:NHÃN` (số nút đang thấy), `chu:NHÃN`, `dong` (dòng lệnh, không gồm lời nhắc đang chờ), `chon` (số đối tượng đang chọn), `bang`;
+- khác: `bien:TEN`, `giay` (số giây từ `bamgio` tới `xong`), `file:*.dwg` (trong thư mục giả), `tatca`, `robot` (trạng thái chuột ảo, để dò lỗi robot).
 
 So sánh: `=` (sai số 0,01) · `~` (5 mm) · `!=` · `>=` · `<=` · `co` · `khong`.
 
 Lưu ý:
 - Phóng hình trước khi bấm: bấm trúng nét cần đúng khoảng 3 điểm ảnh. `cuoi` là đối tượng tạo SAU CÙNG, có thể là nét phụ; muốn chắc thì dùng `block:TEN`.
+- Bấm vào khoảng trống giữa hình (tâm bồn cầu, trong cung cửa) thì AutoCAD không chọn được gì: bấm lên nét. Khung `_C` cũng phải cắt qua nét.
+- Điểm bấm lệch tới 2 điểm ảnh so với toạ độ ghi: so chiều dài / vị trí thì chừa sai số, hoặc phóng gần hơn.
+- Ctrl+Z bỏ chọn nên bảng nhỏ đóng (như AutoCAD): muốn sửa tiếp thì bấm chọn lại.
 - Ctrl+Z lùi cả REGEN, ZOOM: đừng để hai lệnh đó ngay trước bước thử Ctrl+Z.
 - Cách thật: tắt bộ gõ tiếng Việt, không thì chữ gõ vào bị đổi.
 - Chép kết quả vào PR: chỉ dòng ĐẠT / KHÔNG ĐẠT, không chép bảng `in` (có thể có tên dự án, đường dẫn).
 
 Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc giữa chừng, Ctrl+Z một lần, MOVE rồi đồng bộ.
+
+## Kịch bản đang có
+
+| Tên | Thử gì | Mục F |
+| --- | --- | --- |
+| `dat-do` | lấy mẫu từ bản vẽ, dời bằng tay nắm giữa | 2125, 2141, 2143 |
+| `dat-do-hut` | hút tường, góc, xoay, lật, gõ số | 2071, 2074–2076 |
+| `dat-do-thu-vien` | phòng, chủ đề, tìm không dấu, áp cho món khác | 2087, 2089, 2099, 2100 |
+| `dat-cua` | cửa trên hai nét CAD, ở chỗ trống, tường vẽ qua | 2051, 2052, 2055, 2061–2063 |
+| `dat-cua-tuong` | hút nách, lật, Tab ba ô, W hai mép | 2040–2046, 2050 |
+| `cua-net-cad` | polyline kín, tường có trát, MOVE, COPY, xóa ngược thứ tự | 2053, 2054, 2056, 2057 |
+| `chi-tran` | vẽ, lật, sửa bằng bảng, MOVE, COPY, xóa | 1979–1981, 1986, 1987, 1989, 1990 |
+| `len-tuong` | quanh phòng hở cửa, Liền / Cắt cửa, nhớ cách vẽ | 2021, 2022, 2024, 2025, 2028 |
+| `trien-khai-phong` | hai lần bấm ra mặt bằng + 4 mặt cắt (đo giây), dời một mặt cắt, dời cửa rồi tự cập nhật | 1995, 2029 |

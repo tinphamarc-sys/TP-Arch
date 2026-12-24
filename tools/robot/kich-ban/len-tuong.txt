@@ -1,0 +1,103 @@
+# Len chân tường quanh phòng có cửa đi: P Phòng cắt ở cửa, Liền / Cắt cửa, vẽ qua cửa, xóa, Ctrl+Z (F 2021–2025, 2028)
+
+## Phòng 5 × 4 m có một cửa đi
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1000,-1500 6000,6500
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+bam 0,0
+bam 5000,0
+bam 5000,4000
+bam 0,4000
+bam 0,0
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 2500,0
+cho 800
+phim ESC
+xong
+lenh TPA_ROOM_PLACE
+cho 1500
+bam 2500,2500
+cho 1000
+phim ESC
+phim ESC
+xong
+anh phong
+mong "có một cửa" so:_CUA_ = 1
+
+## P Phòng
+lenh TPA_SKIRTING
+cho 1500
+mong "bảng nhỏ Len tường hiện" nut:"Len tường L1" >= 1
+go P
+phim ENTER
+cho 500
+bam 1500,1500
+cho 1000
+anh len-phong
+phim ESC
+xong
+anh da-ve
+mong "một polyline len" lop:A_Len = 1
+mong "chạy quanh phòng, hở 900 ở cửa" dailop:A_Len ~ 17114.4
+mong "len không khép kín" thuoctinh:KIN = 0
+
+## Liền / Cắt cửa trên len đã vẽ
+bam 5000,1000
+cho 1200
+anh chon-len
+mong "bảng nhỏ ghi Dày" nut:"Dày len" >= 1
+nut "Liền"
+cho 1000
+xong
+anh lien
+mong "Liền: chạy qua cửa" dailop:A_Len ~ 18014.4
+nut "Cắt cửa"
+cho 1000
+xong
+mong "Cắt cửa: hở lại 900" dailop:A_Len ~ 17114.4
+nhap "Cao len" 120
+cho 800
+xong
+mong "Cao len 120" chu:"Cao len" = 120
+phim ESC
+phim ESC
+xong
+phim CTRL+Z
+phim CTRL+Z
+phim CTRL+Z
+xong
+cho 600
+mong "ba lần Ctrl+Z về len vừa vẽ" dailop:A_Len ~ 17114.4
+mong "vẫn một polyline" lop:A_Len = 1
+
+## Nhớ cách vẽ P, đổi sang mặt bằng, vẽ qua cửa
+bam 5000,1000
+cho 1000
+phim DEL
+xong
+cho 800
+mong "xóa len bằng phím Delete" lop:A_Len = 0
+lenh TPA_SKIRTING
+cho 1500
+go M
+phim ENTER
+cho 500
+mong "gọi lại vào thẳng cách P đã dùng" dong co "Bấm trong phòng [M Mặt bằng/N Từ nét/C Mặt cắt]: M"
+bam 1000,0
+bam 4000,0
+phim ENTER
+cho 800
+phim ESC
+xong
+anh qua-cua
+mong "tự cắt ở má cửa thành hai khúc" lop:A_Len = 2
+mong "tổng dài đã trừ cửa 900 (điểm bấm lệch vài mm)" dailop:A_Len <= 2130
+in dong
