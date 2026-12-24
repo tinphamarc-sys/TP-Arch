@@ -70,6 +70,16 @@ namespace TPArch.Robot.Probe
             };
             ShellPreferences.Current.PanelLeft = SystemParameters.PrimaryScreenWidth / 2 + 430; // bảng nhỏ nằm trong nửa phải màn hình, không lấn sang chỗ người dùng làm việc
             ShellPreferences.Current.PanelTop = 150;
+
+            // Bảng lớn của tool mở giữa AutoCAD, rộng hơn nửa màn hình thì tràn sang chỗ người dùng → đẩy mép trái về nửa phải.
+            EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler((s, e) =>
+                ((Window)s).Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+                {
+                    if (s is Window { WindowState: WindowState.Normal, IsVisible: true } window && window.Left < SystemParameters.PrimaryScreenWidth / 2)
+                    {
+                        window.Left = SystemParameters.PrimaryScreenWidth / 2;
+                    }
+                }))));
         }
 
         public static void Move(int x, int y)

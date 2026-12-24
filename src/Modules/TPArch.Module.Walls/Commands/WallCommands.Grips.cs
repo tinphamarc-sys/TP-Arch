@@ -86,6 +86,7 @@ namespace TPArch.Module.Walls.Commands
                             move.ApplyTo(item.Wall);
                         }
 
+                        WallGripRules.CloseLoop(item.Wall, WallsRuntime.AutoJoin ? item.Wall.Thickness : 0);
                         IReadOnlyList<string> errors = WallValidator.Validate(item.Wall);
                         if (errors.Count > 0)
                         {

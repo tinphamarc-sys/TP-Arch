@@ -8,6 +8,8 @@ Trạng thái: **đã viết code, chờ build**.
   (dời cả tường vẫn dùng MOVE).
 - Kéo grip đỉnh: hình xem trước hai mép tường (màu cyan) theo con trỏ; snap / ortho / gõ khoảng cách của AutoCAD vẫn dùng được.
   Thả → đầu / góc tường dời tới đó; **cửa giữ nguyên chỗ trên bản vẽ** (station tính lại), không trượt theo đầu tường.
+  Kéo một đầu tường về đầu kia của chính nó (tay nắm đỉnh, nét tim, hoặc mép đầu tường của hình) → tường kín, góc liền (24/12, `WallGripRules.CloseLoop`); tường tắt trim giao
+  thì chỉ khi hai đầu trùng nhau.
 - Kéo grip cửa: cửa trượt dọc tường tới điểm chiếu của con trỏ, dừng sát nách / sát cửa bên cạnh; con trỏ qua hẳn nửa bên kia cửa đó thì nhảy sang bên kia (24/12 — trước đó chồng cửa thì báo rồi trả về chỗ cũ).
 - **Kéo grip cửa ra xa tường (24/12)**: con trỏ cách tim tường hơn số lớn nhất trong ba số (1,5 lần bề dày tường, nửa bề rộng cửa, 2 lần sai số bấm) → cửa rời tường. Gần tường khác thì hút vào tường đó như lúc Đặt cửa
   (cùng Bước, Giữa, Cách nách); không thì theo con trỏ, thả ra là cửa đứng riêng. Đưa con trỏ về gần tường cũ → trượt dọc tường như thường. Kết quả y như lệnh MOVE (`door-free-place.md` phần 4), Ctrl+Z một lần.

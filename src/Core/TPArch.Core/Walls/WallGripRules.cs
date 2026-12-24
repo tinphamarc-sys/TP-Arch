@@ -69,6 +69,36 @@ namespace TPArch.Core.Walls
             return true;
         }
 
+        /// <summary>
+        /// Kéo một đầu tường về đầu kia → tường kín, góc liền (24/12, <see cref="WallPath.CloseLoop"/>); <paramref name="reach"/> = khoảng hở còn tự nối (tường tắt trim giao: chỉ
+        /// khi hai đầu trùng nhau). Cửa giữ chỗ trên bản vẽ.
+        /// </summary>
+        public static bool CloseLoop(Wall wall, double reach = 0)
+        {
+            if (wall is null || wall.Closed || wall.IsFree)
+            {
+                return false;
+            }
+
+            List<WallVertex> path = WallPath.CloseLoop(wall.Path, wall.NoJoin ? 0 : reach, out bool closed);
+            if (!closed)
+            {
+                return false;
+            }
+
+            WallPathFrame before = FrameOf(wall);
+            List<(WallOpening Opening, Vector2? Point)> centers = wall.Openings.Select(o => (o, PointAtStation(before, o.Station))).ToList();
+            wall.Path = path;
+            wall.Closed = true;
+            WallPathFrame after = FrameOf(wall);
+            foreach (var entry in centers.Where(c => c.Point.HasValue))
+            {
+                entry.Opening.Station = after.Project(entry.Point!.Value, out _);
+            }
+
+            return true;
+        }
+
         /// <summary>Grip giữa mỗi đoạn cong (G5b): (chỉ số đoạn gốc, điểm giữa cung).</summary>
         public static List<(int Segment, Vector2 Point)> ArcMids(Wall wall)
         {
