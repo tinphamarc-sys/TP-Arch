@@ -26,6 +26,9 @@ namespace TPArch.Core.Persistence
             return string.IsNullOrWhiteSpace(home) ? null : Path.Combine(home!, part);
         }
 
+        /// <summary>Đang chạy trong AutoCAD thử của người máy → không ghi vào hồ sơ AutoCAD thật (acad.pgp, Support Path).</summary>
+        public static bool IsDevHome { get; } = DevHome(string.Empty) != null;
+
         /// <summary>Thư mục TP Arch vừa đổi (người dùng chọn thư mục khác) — kho dữ liệu đọc lại, giao diện nạp lại.</summary>
         public static event Action? Changed;
 

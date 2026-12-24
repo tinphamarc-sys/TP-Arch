@@ -42,6 +42,11 @@ namespace TPArch.Robot.Probe
                 return;
             }
 
+            if (Environment.GetEnvironmentVariable("TPARCH_ROBOT_AO") == "1")
+            {
+                VirtualHands.Start();
+            }
+
             Dispatcher ui = Dispatcher.CurrentDispatcher;
             new Thread(() => Listen(pipe!, ui)) { IsBackground = true, Name = "TPArch.Robot" }.Start();
         }
@@ -96,6 +101,7 @@ namespace TPArch.Robot.Probe
                 case "var":
                     return Convert.ToString(AcApp.GetSystemVariable(rest), CultureInfo.InvariantCulture) ?? string.Empty;
                 case "screen":
+                    VirtualHands.View(); // biết đúng khung nhìn trước khi đổi toạ độ
                     double[] xy = rest.Split(',').Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
                     return ScreenPoints.Of(doc!, new Point3d(xy[0], xy[1], 0)) is Point at ? F(at.X) + "," + F(at.Y) : "!không tính được điểm màn hình";
                 case "send":
@@ -108,6 +114,33 @@ namespace TPArch.Robot.Probe
                     return (implied.Value?.Count ?? 0).ToString(CultureInfo.InvariantCulture);
                 case "ui":
                     return Ui();
+                case "vmove":
+                    int[] to = rest.Split(',').Select(s => int.Parse(s, CultureInfo.InvariantCulture)).ToArray();
+                    VirtualHands.Move(to[0], to[1]);
+                    return "ok";
+                case "vbutton":
+                    VirtualHands.Button(rest == "down");
+                    return "ok";
+                case "vkey": // vkey <mã> down|up
+                    string[] key = rest.Split(' ');
+                    VirtualHands.Key(int.Parse(key[0], CultureInfo.InvariantCulture), key[1] == "down");
+                    return "ok";
+                case "giveback":
+                    VirtualHands.GiveBack(long.Parse(rest, CultureInfo.InvariantCulture));
+                    return "ok";
+                case "vtype":
+                    VirtualHands.Type(rest);
+                    return "ok";
+                case "uiclick":
+                    VirtualHands.Click(Shown[int.Parse(rest, CultureInfo.InvariantCulture)]);
+                    return "ok";
+                case "uihover":
+                    VirtualHands.Hover(Shown[int.Parse(rest, CultureInfo.InvariantCulture)]);
+                    return "ok";
+                case "uifill": // uifill <số> <chữ>
+                    int space = rest.IndexOf(' ');
+                    VirtualHands.Fill(Shown[int.Parse(rest.Substring(0, space), CultureInfo.InvariantCulture)], rest.Substring(space + 1));
+                    return "ok";
                 case "lines":
                     return CommandLines(int.Parse(rest, CultureInfo.InvariantCulture));
                 default:
@@ -159,9 +192,13 @@ namespace TPArch.Robot.Probe
             return text.ToString();
         }
 
-        /// <summary>Mỗi nút / ô đang thấy một dòng: loại ¦ nhãn ¦ chữ ¦ trái ¦ trên ¦ phải ¦ dưới ¦ bật ¦ tích ¦ cửa sổ.</summary>
+        /// <summary>Nút / ô của lần hỏi "ui" gần nhất, theo số ở cột cuối.</summary>
+        private static readonly List<FrameworkElement> Shown = new List<FrameworkElement>();
+
+        /// <summary>Mỗi nút / ô đang thấy một dòng: loại ¦ nhãn ¦ chữ ¦ trái ¦ trên ¦ phải ¦ dưới ¦ bật ¦ tích ¦ cửa sổ ¦ tên ¦ số.</summary>
         private static string Ui()
         {
+            Shown.Clear();
             var text = new StringBuilder();
             foreach (PresentationSource source in PresentationSource.CurrentSources.OfType<PresentationSource>().ToList())
             {
@@ -188,7 +225,8 @@ namespace TPArch.Robot.Probe
                 string shown = e is TextBox box ? box.Text : e is ComboBox combo ? combo.Text : e is TextBlock own ? own.Text : Texts(e);
                 string label = (e.ToolTip as string) ?? (e.ToolTip as ToolTip)?.Content as string ?? string.Empty;
                 text.AppendLine(string.Join("¦", e.GetType().Name, One(label), One(shown), F(a.X), F(a.Y), F(b.X), F(b.Y), e.IsEnabled ? "1" : "0",
-                    (e as ToggleButton)?.IsChecked == true ? "1" : "0", One(window), e.Name));
+                    (e as ToggleButton)?.IsChecked == true ? "1" : "0", One(window), e.Name, Shown.Count.ToString(CultureInfo.InvariantCulture)));
+                Shown.Add(e);
             }
 
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(at); i++)
@@ -233,7 +271,7 @@ namespace TPArch.Robot.Probe
         /// <summary>Mấy dòng lệnh gần nhất (hàm nội bộ của AutoCAD — chỉ dùng ở đầu dò thử, không dùng trong sản phẩm).</summary>
         private static string CommandLines(int count)
         {
-            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name is "accoremgd" or "acmgd"))
+            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name.ToLowerInvariant() is "accoremgd" or "acmgd" or "acdbmgd"))
             {
                 MethodInfo? method = assembly.GetType("Autodesk.AutoCAD.Internal.Utils")?.GetMethods(BindingFlags.Static | BindingFlags.Public).FirstOrDefault(m => m.Name == "GetLastCommandLines");
                 if (method != null)
@@ -243,7 +281,7 @@ namespace TPArch.Robot.Probe
                 }
             }
 
-            return "!không đọc được dòng lệnh";
+            return Convert.ToString(AcApp.GetSystemVariable("LASTPROMPT"), CultureInfo.InvariantCulture) ?? string.Empty;
         }
 
         private static string One(string text) => text.Replace('\r', ' ').Replace('\n', ' ').Replace('¦', '|');

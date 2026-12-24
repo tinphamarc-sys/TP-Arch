@@ -10,5 +10,6 @@
     <ProjectReference Include="..\..\..\src\Core\TPArch.Core\TPArch.Core.csproj" Private="false" />
     <ProjectReference Include="..\..\..\src\Core\TPArch.Core.Abstractions\TPArch.Core.Abstractions.csproj" Private="false" />
     <ProjectReference Include="..\..\..\src\Cad\TPArch.Cad.AutoCAD\TPArch.Cad.AutoCAD.csproj" Private="false" />
+    <ProjectReference Include="..\..\..\src\UI\TPArch.UI\TPArch.UI.csproj" Private="false" />
   </ItemGroup>
 </Project>

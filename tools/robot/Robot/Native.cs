@@ -20,9 +20,11 @@ namespace TPArch.Robot
     /// <summary>
     /// Chuột + phím thật, có chốt an toàn: trước MỖI thao tác phải chắc (1) người dùng không chạm máy từ thao tác trước, (2) cửa sổ đang nhận phím / nằm dưới con trỏ là của AutoCAD THỬ.
     /// </summary>
-    internal sealed class Hands
+    internal class Hands
     {
         private readonly uint _pid;
+        private readonly HashSet<ushort> _held = new HashSet<ushort>();
+        private bool _pressed;
         private uint _own;
 
         public Hands(int pid)
@@ -50,17 +52,37 @@ namespace TPArch.Robot
 
         public static void KeepAwake(bool on) => SetThreadExecutionState(on ? 0x80000003 : 0x80000000);
 
-        public static void Place(IntPtr window, bool show)
+        /// <summary>Gọi trước mỗi bước kịch bản; trả về lời ghi vào kết quả (rỗng = không có gì).</summary>
+        public virtual string BeforeStep() => string.Empty;
+
+        /// <summary>Con trỏ đang ở đâu (vòng tròn hồng trong ảnh).</summary>
+        protected virtual (int X, int Y) Cursor
         {
-            ShowWindow(window, show ? 3 : 7); // phóng to / thu nhỏ không giành focus
-            if (show)
+            get
             {
-                SetForegroundWindow(window);
+                GetCursorPos(out POINT at);
+                return (at.X, at.Y);
             }
         }
 
-        /// <summary>Đưa AutoCAD thử lên trước (Windows chặn giành focus → bấm Alt rỗng một lần rồi gọi lại).</summary>
-        public void Focus(IntPtr window)
+        public virtual void Show(IntPtr window)
+        {
+            ShowWindow(window, 3);
+            SetForegroundWindow(window);
+        }
+
+        public static void Minimize(IntPtr window) => ShowWindow(window, 7); // không giành cửa sổ đang dùng
+
+        /// <summary>Đặt cửa sổ vào nửa phải màn hình chính, không giành cửa sổ người dùng đang dùng.</summary>
+        protected static void RightHalf(IntPtr window)
+        {
+            Rectangle work = System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea;
+            ShowWindow(window, 4); // hiện, không kích hoạt
+            SetWindowPos(window, IntPtr.Zero, work.Left + work.Width / 2, work.Top, work.Width / 2, work.Height, 0x0010 | 0x0004);
+        }
+
+        /// <summary>Đưa AutoCAD thử lên trước.</summary>
+        public virtual void Focus(IntPtr window)
         {
             Untouched();
             if (Owner(GetForegroundWindow()) == _pid)
@@ -69,16 +91,14 @@ namespace TPArch.Robot
             }
 
             SetForegroundWindow(window);
-            Thread.Sleep(150);
+            Thread.Sleep(300);
             if (Owner(GetForegroundWindow()) != _pid)
             {
-                Send(Key(0x12, false), Key(0x12, true));
-                SetForegroundWindow(window);
-                Thread.Sleep(300);
+                throw new InvalidOperationException("Windows không cho đưa AutoCAD thử lên trước");
             }
         }
 
-        public void Move(int x, int y)
+        public virtual void Move(int x, int y)
         {
             Untouched();
             GetCursorPos(out POINT from);
@@ -88,12 +108,17 @@ namespace TPArch.Robot
                 int px = from.X + (x - from.X) * i / steps, py = from.Y + (y - from.Y) * i / steps;
                 Send(Mouse(px, py, 0x8001 | 0x4000));
                 Thread.Sleep(12);
+                GetCursorPos(out POINT now);
+                if (Math.Abs(now.X - px) > 3 || Math.Abs(now.Y - py) > 3)
+                {
+                    throw new HandsOffException("có người rê chuột");
+                }
             }
 
             Thread.Sleep(60);
         }
 
-        public void Button(bool down)
+        public virtual void Button(bool down)
         {
             Untouched();
             GetCursorPos(out POINT at);
@@ -103,18 +128,20 @@ namespace TPArch.Robot
                 throw new HandsOffException("dưới con trỏ không phải AutoCAD thử");
             }
 
+            _pressed = down;
             Send(Mouse(at.X, at.Y, down ? 0x0002u : 0x0004u));
             Thread.Sleep(60);
         }
 
         /// <summary>Một phím, có thể kèm CTRL+ / SHIFT+ / ALT+.</summary>
-        public void Press(string name)
+        public virtual void Press(string name)
         {
             Front();
             string[] parts = name.ToUpperInvariant().Split('+');
             ushort[] codes = parts.Select(Code).ToArray();
             foreach (ushort code in codes)
             {
+                _held.Add(code);
                 Send(Key(code, false));
                 Thread.Sleep(20);
             }
@@ -122,21 +149,24 @@ namespace TPArch.Robot
             foreach (ushort code in Enumerable.Reverse(codes))
             {
                 Send(Key(code, true));
+                _held.Remove(code);
                 Thread.Sleep(20);
             }
 
             Thread.Sleep(80);
         }
 
-        public void Hold(string name, bool down)
+        public virtual void Hold(string name, bool down)
         {
             Front();
-            Send(Key(Code(name.ToUpperInvariant()), !down));
+            ushort code = Code(name.ToUpperInvariant());
+            _ = down ? _held.Add(code) : _held.Remove(code);
+            Send(Key(code, !down));
             Thread.Sleep(40);
         }
 
         /// <summary>Gõ chữ bằng phím thật (VK) — bộ bắt phím một chạm của tool nhận được.</summary>
-        public void Type(string text)
+        public virtual void Type(string text)
         {
             foreach (char c in text)
             {
@@ -164,10 +194,45 @@ namespace TPArch.Robot
             }
         }
 
-        /// <summary>Nhả mọi phím / nút có thể còn giữ.</summary>
-        public static void Release()
+        /// <summary>Nhả đúng những phím / nút robot còn giữ — không đụng phím người dùng đang giữ.</summary>
+        public virtual void Release()
         {
-            SendInput(4, new[] { Key(0x10, true), Key(0x11, true), Key(0x12, true), new INPUT { type = 0, mi = new MOUSEINPUT { dwFlags = 0x0004 } } }, Marshal.SizeOf<INPUT>());
+            INPUT[] ups = _held.Select(k => Key(k, true)).Concat(_pressed ? new[] { new INPUT { type = 0, mi = new MOUSEINPUT { dwFlags = 0x0004 } } } : Array.Empty<INPUT>()).ToArray();
+            if (ups.Length > 0)
+            {
+                SendInput((uint)ups.Length, ups, Marshal.SizeOf<INPUT>());
+            }
+
+            _held.Clear();
+            _pressed = false;
+        }
+
+        /// <summary>Giữa nút / ô (một dòng của câu hỏi "ui"); <paramref name="along"/> = tỷ lệ theo chiều ngang.</summary>
+        public static (int X, int Y) Middle(string[] row, double along = 0.5)
+        {
+            double[] r = row.Skip(3).Take(4).Select(t => double.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            return ((int)Math.Round(r[0] + (r[2] - r[0]) * along), (int)Math.Round((r[1] + r[3]) / 2));
+        }
+
+        public virtual void ClickControl(string[] row)
+        {
+            HoverControl(row);
+            Button(true);
+            Button(false);
+        }
+
+        public virtual void HoverControl(string[] row)
+        {
+            (int x, int y) = Middle(row);
+            Move(x, y);
+        }
+
+        public virtual void FillControl(string[] row, string text)
+        {
+            ClickControl(row);
+            Press("CTRL+A");
+            Type(text);
+            Press("ENTER");
         }
 
         /// <summary>Ảnh ghép CHỈ các cửa sổ của AutoCAD thử (PrintWindow) — không chụp thứ khác trên màn hình.</summary>
@@ -183,7 +248,20 @@ namespace TPArch.Robot
 
                 return true;
             }, IntPtr.Zero);
-            Rectangle screen = System.Windows.Forms.Screen.PrimaryScreen!.Bounds;
+            Rectangle screen = Rectangle.Empty;
+            foreach (IntPtr h in windows)
+            {
+                GetWindowRect(h, out RECT r);
+                Rectangle one = Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom);
+                screen = screen.IsEmpty ? one : one.Width > 1 && one.Height > 1 ? Rectangle.Union(screen, one) : screen;
+            }
+
+            screen.Intersect(System.Windows.Forms.SystemInformation.VirtualScreen);
+            if (screen.Width < 1 || screen.Height < 1)
+            {
+                throw new InvalidOperationException("AutoCAD thử không có cửa sổ nào đang hiện");
+            }
+
             using var canvas = new Bitmap(screen.Width, screen.Height, PixelFormat.Format32bppArgb);
             using (Graphics g = Graphics.FromImage(canvas))
             {
@@ -205,11 +283,11 @@ namespace TPArch.Robot
                         own.ReleaseHdc(dc);
                     }
 
-                    g.DrawImageUnscaled(one, r.Left, r.Top);
+                    g.DrawImageUnscaled(one, r.Left - screen.Left, r.Top - screen.Top);
                 }
 
-                GetCursorPos(out POINT at);
-                g.DrawEllipse(new Pen(Color.Magenta, 2), at.X - 9, at.Y - 9, 18, 18); // chỗ con trỏ
+                (int cx, int cy) = Cursor;
+                g.DrawEllipse(new Pen(Color.Magenta, 2), cx - screen.Left - 9, cy - screen.Top - 9, 18, 18); // chỗ con trỏ
             }
 
             canvas.Save(path, ImageFormat.Png);
@@ -243,7 +321,7 @@ namespace TPArch.Robot
             _own = Math.Max(LastInput(), (uint)Environment.TickCount);
         }
 
-        private static ushort Code(string name) => name switch
+        protected static ushort Code(string name) => name switch
         {
             "ENTER" => 0x0D, "ESC" => 0x1B, "SPACE" => 0x20, "TAB" => 0x09, "CTRL" => 0x11, "SHIFT" => 0x10, "ALT" => 0x12, "DEL" => 0x2E, "BACK" => 0x08, "HOME" => 0x24, "END" => 0x23,
             _ when name.Length == 1 => (ushort)(VkKeyScan(char.ToLowerInvariant(name[0])) & 0xFF),
@@ -275,6 +353,12 @@ namespace TPArch.Robot
             var info = new LASTINPUTINFO { cbSize = 8 };
             GetLastInputInfo(ref info);
             return info.dwTime;
+        }
+
+        protected bool InFront(out IntPtr window)
+        {
+            window = GetForegroundWindow();
+            return Owner(window) == _pid;
         }
 
         private static uint Owner(IntPtr window)
@@ -310,6 +394,8 @@ namespace TPArch.Robot
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
 
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
+
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int t, uint flags);
 
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
 
