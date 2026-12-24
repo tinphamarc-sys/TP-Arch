@@ -1,0 +1,178 @@
+# Sửa cấu kiện vẽ trên mặt cắt: bảng nhỏ khi bấm chọn, và lệnh AutoCAD bất kỳ (dời, chép, xoay, lật, phóng, co giãn, tay nắm, xóa, OOPS, U, phá)
+
+lenh TPA_PALETTE
+cho 1000
+kem _mat-cat
+nut "Kiến trúc"
+cho 400
+nut "Vẽ trên mặt cắt"
+cho 400
+lenh TPA_SLAB_PICK
+cho 1200
+go 0,0
+phim ENTER
+go 8000,0
+phim ENTER
+phim ENTER
+go 0,3600
+phim ENTER
+go 8000,3600
+phim ENTER
+phim ENTER
+phim ENTER
+xong
+lenh TPA_BEAM_DRAW
+cho 1000
+go 1000,3000
+phim ENTER
+phim ENTER
+xong
+lenh TPA_WALL_DRAW
+cho 1200
+nut "T110"
+cho 300
+nhap "Vữa bên trái" 15
+cho 300
+nhap "Vữa bên phải" 15
+cho 300
+go 4000,1500
+phim ENTER
+phim ENTER
+xong
+lenh (mon "goc" "wall" 0)
+xong
+in dong
+
+## Bấm chọn: nét bao, hatch hay vữa đều mở bảng
+lenh _.ZOOM _W 2500,300 5500,2200
+xong
+re 4300,1200
+bam 3950,1200
+cho 900
+anh chon-net
+mong "bấm nét bao: bảng nhỏ hiện" nut:"Dày lõi tường" >= 1
+phim ESC
+phim ESC
+cho 500
+bam 3935,1000
+cho 900
+mong "bấm nét vữa: bảng nhỏ hiện" nut:"Dày lõi tường" >= 1
+nhap "Dày lõi tường" 200
+cho 900
+xong
+anh day-200
+lenh (mon "t200" "wall" 0)
+xong
+in dong
+mong "lõi 200 quanh tim cũ" dong co "t200=3900,0,4100,3500"
+mong "vữa trái theo" dong co "left 3885,0,3900,3500"
+mong "vữa phải theo" dong co "right 4100,0,4115,3500"
+mong "hatch theo" dong co "hatch 3900,0,4100,3500"
+phim ESC
+phim ESC
+xong
+
+## Dời CHỈ nét bao: hatch, vữa đi theo; Ctrl+Z một lần về
+lenh _.MOVE
+bam 3900,1200
+phim ENTER
+go 0,0
+phim ENTER
+go 1000,0
+phim ENTER
+xong
+cho 1200
+lenh (mon "doi" "wall" 0)
+xong
+in dong
+mong "nét bao ở chỗ người dùng dời tới" dong co "doi=4900,0,5100,3500"
+mong "vữa đi theo" dong co "left 4885,0,4900,3500"
+mong "hatch đi theo" dong co "hatch 4900,0,5100,3500"
+phim CTRL+Z
+xong
+cho 800
+lenh (mon "lui" "wall" 0)
+xong
+in dong
+mong "Ctrl+Z một lần: về chỗ cũ" dong co "lui=3900,0,4100,3500"
+mong "vữa về theo" dong co "left 3885,0,3900,3500"
+
+## COPY cả cụm
+lenh _.ZOOM _W -500,-500 9500,4500
+xong
+lenh _.COPY _W 3800,-10 4200,3510
+phim ENTER
+go 0,0
+phim ENTER
+go 2000,0
+phim ENTER
+phim ENTER
+xong
+cho 1200
+lenh (mon "chep" "wall" 0)
+xong
+in dong
+mong "bản chép là tường riêng" dong co "chep=5900,0,6100,3500"
+mong "có hatch của nó" dong co "hatch 5900,0,6100,3500"
+mong "có vữa của nó" dong co "right 6100,0,6115,3500"
+mong "đúng hai tường, không thừa nét" so:Hatch = 5
+bam 5900,2000
+cho 900
+nhap "Dày lõi tường" 100
+cho 900
+xong
+lenh (mon "a" "wall" 0)
+xong
+mong "sửa bản chép" dong co "a=5950,0,6050,3500"
+lenh (mon "b" "wall" 1)
+xong
+mong "tường gốc không đổi" dong co "b=3900,0,4100,3500"
+phim ESC
+phim ESC
+xong
+anh chep-xong
+
+## STRETCH, SCALE, ROTATE, MIRROR
+lenh _.STRETCH _C 3700,3300 4300,3550
+phim ENTER
+go 0,0
+phim ENTER
+go 0,-500
+phim ENTER
+xong
+cho 1200
+lenh (mon "keo" "wall" 1)
+xong
+in dong
+lenh _.ROTATE _W 5800,-10 6200,3510
+phim ENTER
+go 6000,0
+phim ENTER
+go 90
+phim ENTER
+xong
+cho 1200
+lenh (mon "xoay" "wall" 0)
+xong
+in dong
+lenh _.MIRROR _W 2400,-50 6200,250
+phim ENTER
+go 0,-500
+phim ENTER
+go 100,-500
+phim ENTER
+go N
+phim ENTER
+xong
+cho 1200
+lenh (mon "lat" "wall" 0)
+xong
+in dong
+lenh _.ZOOM _E
+xong
+anh keo-xoay-lat
+
+## Xóa nét bao, OOPS, U, EXPLODE
+lenh (command "_.ERASE" (handent "0") "")
+xong
+in tatca

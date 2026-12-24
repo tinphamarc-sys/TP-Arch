@@ -170,8 +170,7 @@ namespace TPArch.Core.Sections
         public static Vector2 RunEnd(Vector2 from, Vector2 point, bool typed)
         {
             double along = point.X - from.X, distance = from.DistanceTo(point);
-            bool Round(double value) => Math.Abs(value - Math.Round(value, 1)) < 1e-6;
-            double length = typed && !Round(along) && Round(distance) ? distance * (along < 0 ? -1 : 1) : along;
+            double length = typed && !SectionSteering.IsRound(along, 1) && SectionSteering.IsRound(distance, 1) ? distance * (along < 0 ? -1 : 1) : along;
             return new Vector2(from.X + length, from.Y);
         }
 
@@ -465,12 +464,12 @@ namespace TPArch.Core.Sections
             var dims = new List<SectionDim>();
             if (scene.Left(left, y, 1, GapReach, Face) is SectionHit l)
             {
-                dims.Add(new SectionDim(SectionDim.Left, new Vector2(l.At, y), new Vector2(left, y), new Vector2(0, 1)));
+                dims.Add(new SectionDim(SectionDim.Left, new Vector2(l.At, y), new Vector2(left, y), new Vector2(0, -1))); // dưới sợi ngang của con trỏ
             }
 
             if (scene.Right(right, y, 1, GapReach, Face) is SectionHit r)
             {
-                dims.Add(new SectionDim(SectionDim.Right, new Vector2(right, y), new Vector2(r.At, y), new Vector2(0, 1)));
+                dims.Add(new SectionDim(SectionDim.Right, new Vector2(right, y), new Vector2(r.At, y), new Vector2(0, -1)));
             }
 
             draft.Dims.InsertRange(0, dims);

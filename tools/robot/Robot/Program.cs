@@ -59,8 +59,8 @@ namespace TPArch.Robot
                     MoveTo(hands, FormattableString.Invariant($"{Number(middle[0]) + turn},{Number(middle[1]) + turn}"));
                 }
 
-                string[] lines = File.ReadAllLines(script, Encoding.UTF8);
-                for (int i = 0; i < lines.Length; i++)
+                List<string> lines = Load(script, 0);
+                for (int i = 0; i < lines.Count; i++)
                 {
                     string line = lines[i].Trim();
                     if (line.Length == 0 || line[0] == '#')
@@ -124,6 +124,26 @@ namespace TPArch.Robot
             Say($"\nĐạt {_passed} · Không đạt {_failed}" + (_skipped > 0 ? $" · Bỏ qua {_skipped}" : string.Empty));
             File.WriteAllText(Path.Combine(_out, "ketqua.md"), Report.ToString(), new UTF8Encoding(false));
             return code;
+        }
+
+        /// <summary>Các bước của kịch bản; "kem ten" chép thẳng các bước của kịch bản ten.txt cùng thư mục vào chỗ đó (đoạn chuẩn bị, hàm đo dùng chung).</summary>
+        private static List<string> Load(string script, int depth)
+        {
+            var lines = new List<string>();
+            foreach (string line in File.ReadAllLines(script, Encoding.UTF8))
+            {
+                Match other = Regex.Match(line, @"^\s*kem\s+(\S+)\s*$");
+                if (other.Success && depth < 5)
+                {
+                    lines.AddRange(Load(Path.Combine(Path.GetDirectoryName(script)!, other.Groups[1].Value + ".txt"), depth + 1));
+                }
+                else
+                {
+                    lines.Add(line);
+                }
+            }
+
+            return lines;
         }
 
         private static readonly Stopwatch Clock = Stopwatch.StartNew();

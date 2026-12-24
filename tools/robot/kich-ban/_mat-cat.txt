@@ -1,0 +1,13 @@
+# Dùng chung cho các kịch bản vẽ trên mặt cắt: tắt bắt điểm, phóng khung nhìn, hàm đo.
+# (mon "nhãn" "slab|beam|wall|column" n) in: nhãn=khung bao, layer, khung hatch, khung từng lớp vữa, số món cùng loại (n = 0 là món mới nhất)
+
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1500,-1500 10500,5500
+xong
+lenh (vl-load-com)
+lenh (defun so (v) (itoa (fix (+ v (if (< v 0) -0.5 0.5)))))
+lenh (defun hop (e / a b) (vla-getboundingbox (vlax-ename->vla-object e) 'a 'b) (setq a (vlax-safearray->list a) b (vlax-safearray->list b)) (strcat (so (car a)) "," (so (cadr a)) "," (so (car b)) "," (so (cadr b))))
+lenh (defun loai (e / d r) (foreach d (cdadr (assoc -3 (entget e '("TPA_MC")))) (if (and (= (car d) 1000) (= (substr (cdr d) 1 2) "k:")) (setq r (substr (cdr d) 3)))) r)
+lenh (defun theo (e / d r p h) (setq r "") (foreach d (cdadr (assoc -3 (entget e '("TPA_MC")))) (if (= (car d) 1000) (progn (setq p (cdr d)) (cond ((= (substr p 1 2) "f:") (setq h (handent (substr p 3)) r (strcat r " hatch " (if (and h (entget h)) (hop h) "mat")))) ((= (substr p 1 2) "l:") (setq h (handent (substr p (+ 2 (vl-string-search "=" p)))) r (strcat r " " (substr p 3 (- (vl-string-search "=" p) 2)) " " (if (and h (entget h)) (hop h) "mat")))))))) r)
+lenh (defun mon (nhan k n / s i e c x) (setq s (ssget "_X" '((0 . "LWPOLYLINE") (-3 ("TPA_MC")))) i 0 c 0) (if s (while (< i (sslength s)) (setq e (ssname s i)) (if (= (loai e) k) (progn (if (= c n) (setq x e)) (setq c (1+ c)))) (setq i (1+ i)))) (princ (strcat nhan "=" (if x (strcat (hop x) " " (cdr (assoc 8 (entget x))) (theo x)) "khong") " con " (itoa c))) (princ))
+xong

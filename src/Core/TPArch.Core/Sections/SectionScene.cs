@@ -11,12 +11,14 @@ namespace TPArch.Core.Sections
     {
         /// <param name="kind">Loại cấu kiện của nét (<see cref="SolidKinds"/>); rỗng = nét thường.</param>
         /// <param name="facing">Nét ngang của hình kín: +1 đặc ở dưới (mặt sàn), −1 đặc ở trên (đáy sàn, đáy dầm); 0 = không rõ.</param>
-        public SectionEdge(Segment2 line, int source, string kind = "", int facing = 0)
+        /// <param name="open">Nét rời (LINE, polyline hở) — có thể là trục, tim.</param>
+        public SectionEdge(Segment2 line, int source, string kind = "", int facing = 0, bool open = false)
         {
             Line = line;
             Source = source;
             Kind = kind ?? string.Empty;
             Facing = facing;
+            IsOpen = open;
         }
 
         public Segment2 Line { get; }
@@ -27,6 +29,8 @@ namespace TPArch.Core.Sections
         public string Kind { get; }
 
         public int Facing { get; }
+
+        public bool IsOpen { get; }
 
         /// <summary>Sàn, dầm: chỗ tường và cột dừng.</summary>
         public bool IsStructure => Kind == SolidKinds.Slab || Kind == SolidKinds.Beam;
@@ -61,6 +65,26 @@ namespace TPArch.Core.Sections
         public SectionEdge Edge { get; }
     }
 
+    /// <summary>Tim đứng của một cấu kiện chữ nhật.</summary>
+    public readonly struct SectionMiddle
+    {
+        public SectionMiddle(double x, double y0, double y1, int source)
+        {
+            X = x;
+            Y0 = y0;
+            Y1 = y1;
+            Source = source;
+        }
+
+        public double X { get; }
+
+        public double Y0 { get; }
+
+        public double Y1 { get; }
+
+        public int Source { get; }
+    }
+
     /// <summary>
     /// Nét quanh chỗ vẽ, để tường tự chạm sàn – đáy dầm, dầm tự treo dưới sàn, dim tạm tới cấu kiện bên cạnh (spec docs/specs/ui/draw-any-view.md). Đọc bản vẽ MỘT lần khi vào
     /// lệnh; vẽ thêm món nào thì thêm nét món đó. Chia ô 500 mm nên mỗi lần rê chỉ xét nét ở đúng cột / hàng con trỏ.
@@ -73,6 +97,8 @@ namespace TPArch.Core.Sections
         private readonly HashSet<int> _removed = new HashSet<int>();
         private readonly Dictionary<long, List<int>> _columns = new Dictionary<long, List<int>>();
         private readonly Dictionary<long, List<int>> _rows = new Dictionary<long, List<int>>();
+        private readonly Dictionary<long, List<int>> _uprights = new Dictionary<long, List<int>>();
+        private readonly Dictionary<long, List<SectionMiddle>> _middles = new Dictionary<long, List<SectionMiddle>>();
         private int _nextSource;
 
         public int Count => _edges.Count;
@@ -105,6 +131,11 @@ namespace TPArch.Core.Sections
             {
                 Put(_rows, a.Y, b.Y, index);
             }
+
+            if (Math.Abs(edge.Line.Vector.X) <= 0.5 && Math.Abs(edge.Line.Vector.Y) >= 50)
+            {
+                Put(_uprights, a.X, b.X, index);
+            }
         }
 
         /// <summary>Thêm một hình (kín: biết mặt trên / mặt dưới). Trả về số thứ tự của hình.</summary>
@@ -115,7 +146,18 @@ namespace TPArch.Core.Sections
             foreach (Segment2 s in Polyline2.Segments(points, closed))
             {
                 double inside = s.Vector.X * sign; // ngược chiều kim: đi sang phải thì phần đặc ở trên
-                Add(new SectionEdge(s, id, kind, inside > 1e-9 ? -1 : inside < -1e-9 ? 1 : 0));
+                Add(new SectionEdge(s, id, kind, inside > 1e-9 ? -1 : inside < -1e-9 ? 1 : 0, !closed));
+            }
+
+            if (closed && !string.IsNullOrEmpty(kind) && SectionShapes.IsRect(points) && points.Select(p => Math.Round(p.X, 1)).Distinct().Count() == 2)
+            {
+                double x = (points.Min(p => p.X) + points.Max(p => p.X)) / 2;
+                if (!_middles.TryGetValue(Key(x), out List<SectionMiddle>? list))
+                {
+                    _middles[Key(x)] = list = new List<SectionMiddle>();
+                }
+
+                list.Add(new SectionMiddle(x, points.Min(p => p.Y), points.Max(p => p.Y), id));
             }
 
             return id;
@@ -123,6 +165,43 @@ namespace TPArch.Core.Sections
 
         /// <summary>Bỏ nét của một đối tượng (lùi món vừa đặt).</summary>
         public void Remove(int source) => _removed.Add(source);
+
+        /// <summary>Nét đứng có x trong khoảng (để thẳng hàng mép).</summary>
+        public IEnumerable<SectionEdge> Uprights(double x0, double x1)
+        {
+            for (long key = Key(x0); key <= Key(x1); key++)
+            {
+                if (_uprights.TryGetValue(key, out List<int>? list))
+                {
+                    foreach (int index in list)
+                    {
+                        SectionEdge edge = _edges[index];
+                        if (!_removed.Contains(edge.Source) && edge.Line.Start.X >= x0 && edge.Line.Start.X <= x1)
+                        {
+                            yield return edge;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Tim cấu kiện chữ nhật có x trong khoảng (để trùng tim).</summary>
+        public IEnumerable<SectionMiddle> Middles(double x0, double x1)
+        {
+            for (long key = Key(x0); key <= Key(x1); key++)
+            {
+                if (_middles.TryGetValue(key, out List<SectionMiddle>? list))
+                {
+                    foreach (SectionMiddle middle in list)
+                    {
+                        if (!_removed.Contains(middle.Source) && middle.X >= x0 && middle.X <= x1)
+                        {
+                            yield return middle;
+                        }
+                    }
+                }
+            }
+        }
 
         /// <summary>Nét ngang gần nhất phía trên điểm, cách từ <paramref name="gap"/> tới <paramref name="reach"/>.</summary>
         public SectionHit? Up(double x, double y, double gap, double reach, Func<SectionEdge, bool>? accept = null) => Vertical(x, y, 1, gap, reach, accept);

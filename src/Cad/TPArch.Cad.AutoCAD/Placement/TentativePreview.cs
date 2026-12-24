@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Autodesk.AutoCAD.Colors;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.GraphicsInterface;
 using TPArch.Core.Geometry;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace TPArch.Cad.AutoCAD.Placement
 {
@@ -65,6 +67,21 @@ namespace TPArch.Cad.AutoCAD.Placement
             foreach (Segment2 s in dashes)
             {
                 preview.Add(EntityFactory.CreateLine(s), TransientPreview.TentativeColor);
+            }
+        }
+
+        /// <summary>Một điểm ảnh màn hình = bao nhiêu mm ở khung nhìn hiện tại (VIEWSIZE / chiều cao khung nhìn tính bằng điểm ảnh).</summary>
+        public static double PixelSize()
+        {
+            try
+            {
+                double view = Convert.ToDouble(AcApp.GetSystemVariable("VIEWSIZE"), CultureInfo.InvariantCulture);
+                var screen = (Point2d)AcApp.GetSystemVariable("SCREENSIZE");
+                return screen.Y > 1 && view > 0 ? view / screen.Y : 1;
+            }
+            catch (System.Exception)
+            {
+                return 1;
             }
         }
 

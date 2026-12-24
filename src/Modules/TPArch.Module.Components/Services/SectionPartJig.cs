@@ -30,20 +30,28 @@ namespace TPArch.Module.Components.Services
         private const short DimColor = 2;        // vàng
         private const short ActiveDimColor = 30; // cam — dim đang gõ số
         private const int ViewCheck = 250;       // ms giữa hai lần xem lại cỡ vùng nhìn
+        private const short GuideColor = 3;      // xanh — nét dóng thẳng hàng, như đường dóng của AutoCAD
 
         private readonly Editor _ed;
         private readonly SectionScene _scene;
         private readonly JigBlock _block = new JigBlock();
         private readonly List<Vector2> _clicks = new List<Vector2>();
+        private readonly SnapWatch _snaps;
+        private readonly Func<bool> _typed;
         private Point3d _cursor = new Point3d(double.NaN, double.NaN, 0);
         private bool _dirty = true;
+        private Segment2? _guide;
+        private double _pixel = TentativePreview.PixelSize();
         private double _dash;
         private int _dashAt;
 
-        public SectionPartJig(Editor ed, SectionScene scene)
+        /// <param name="typed">Điểm vừa nhận là số người dùng gõ (<see cref="Shortcuts.OneTouchKeys.Typed"/>).</param>
+        public SectionPartJig(Editor ed, SectionScene scene, Func<bool> typed)
         {
             _ed = ed ?? throw new ArgumentNullException(nameof(ed));
             _scene = scene ?? throw new ArgumentNullException(nameof(scene));
+            _typed = typed ?? throw new ArgumentNullException(nameof(typed));
+            _snaps = new SnapWatch(ed);
             _dash = TentativePreview.DashSize(ed);
             _dashAt = Environment.TickCount;
         }
@@ -139,7 +147,7 @@ namespace TPArch.Module.Components.Services
             Vector2 u = (dim.B - dim.A).Normalized();
             Vector2 way = u.X < -1e-9 || (Math.Abs(u.X) <= 1e-9 && u.Y < 0) ? u * -1 : u;
             Vector2 up = way.PerpendicularLeft();
-            return (((dim.A + dim.B) * 0.5) + Shift(dim) + (up * (TextHeight * (up.Dot(dim.Outward) >= 0 ? 0.8 : -0.5)))).ToPoint3d();
+            return (Middle(dim) + Shift(dim) + (up * (TextHeight * (up.Dot(dim.Outward) >= 0 ? 0.8 : -0.5)))).ToPoint3d();
         }
 
         /// <summary>Hình + dim đứng yên trong lúc ô gõ số đang mở; dim đang gõ tô cam. Dispose để xóa.</summary>
@@ -159,7 +167,11 @@ namespace TPArch.Module.Components.Services
             return preview;
         }
 
-        public void Dispose() => _block.Dispose();
+        public void Dispose()
+        {
+            _snaps.Dispose();
+            _block.Dispose();
+        }
 
         protected override SamplerStatus Sampler(JigPrompts prompts)
         {
@@ -186,18 +198,21 @@ namespace TPArch.Module.Components.Services
                 return SamplerStatus.Cancel;
             }
 
-            if (!_dirty && result.Value.IsEqualTo(_cursor))
+            if (unchecked(Environment.TickCount - _dashAt) > ViewCheck)
+            {
+                _dash = TentativePreview.DashSize(_ed); // vừa phóng to / thu nhỏ: nét đứt, chữ giữ cỡ trên màn hình
+                _pixel = TentativePreview.PixelSize();
+                _dashAt = Environment.TickCount;
+            }
+
+            Point3d point = Steady(result.Value);
+            if (!_dirty && point.IsEqualTo(_cursor))
             {
                 return SamplerStatus.NoChange;
             }
 
-            _cursor = result.Value;
+            _cursor = point;
             _dirty = false;
-            if (unchecked(Environment.TickCount - _dashAt) > ViewCheck)
-            {
-                _dash = TentativePreview.DashSize(_ed); // vừa phóng to / thu nhỏ: nét đứt, chữ giữ cỡ trên màn hình
-                _dashAt = Environment.TickCount;
-            }
 
             Draft = BuildAt(Cursor);
             return SamplerStatus.OK;
@@ -218,6 +233,24 @@ namespace TPArch.Module.Components.Services
 
             Sketch(new WorldJigSketch(draw, _block), null);
             return true;
+        }
+
+        /// <summary>Nắn điểm rê tự do (ngang, thẳng hàng, số tròn — <see cref="SectionSteering"/>); điểm bắt vào nét hoặc gõ thì giữ đúng.</summary>
+        private Point3d Steady(Point3d point)
+        {
+            _guide = null;
+            Vector2 at = point.ToVector2();
+            if (_typed())
+            {
+                at = Gesture == SectionGesture.Path && _clicks.Count > 0 && HasCursor ? SectionSteering.TypedLength(_clicks[_clicks.Count - 1], at, Cursor) : at;
+            }
+            else if (!_snaps.IsHeld(point))
+            {
+                SectionSteer steer = SectionSteering.Steer(Part, Options, _clicks, at, _scene, _pixel);
+                (at, _guide) = (steer.At, steer.Guide);
+            }
+
+            return new Point3d(at.X, at.Y, point.Z);
         }
 
         private string Message()
@@ -272,8 +305,28 @@ namespace TPArch.Module.Components.Services
             keywords.Add(KeyDistance, KeyDistance, KeyDistance, false, true);
         }
 
-        private Vector2 Shift(SectionDim dim) =>
-            dim.Key == SectionDim.Left || dim.Key == SectionDim.Right ? new Vector2(0, 0) : dim.Outward * (TextHeight * 1.6);
+        private static bool IsGap(SectionDim dim) => dim.Key == SectionDim.Left || dim.Key == SectionDim.Right;
+
+        private Vector2 Shift(SectionDim dim) => dim.Outward * (TextHeight * (IsGap(dim) ? 2.2 : 1.6));
+
+        /// <summary>Tâm số trên dim: giữa đoạn; số cao (dim đứng) né số khoảng trống nằm ngang cạnh nó.</summary>
+        private Vector2 Middle(SectionDim dim)
+        {
+            Vector2 middle = (dim.A + dim.B) * 0.5;
+            if (dim.Key != SectionDim.Height || !(Draft?.Dims.FirstOrDefault(IsGap) is SectionDim gap))
+            {
+                return middle;
+            }
+
+            double line = gap.A.Y + Shift(gap).Y - TextHeight, room = TextHeight * 4, low = Math.Min(dim.A.Y, dim.B.Y) + (TextHeight * 2), high = Math.Max(dim.A.Y, dim.B.Y) - (TextHeight * 2);
+            if (Math.Abs(middle.Y - line) >= room)
+            {
+                return middle;
+            }
+
+            double y = line + room <= high ? line + room : line - room >= low ? line - room : middle.Y;
+            return new Vector2(middle.X, y);
+        }
 
         private void Sketch(IJigSketch sketch, string? active)
         {
@@ -292,20 +345,25 @@ namespace TPArch.Module.Components.Services
                 }
             }
 
+            if (_guide is Segment2 guide)
+            {
+                sketch.Color(GuideColor);
+                Dashed(sketch, new[] { guide.Start, guide.End }, _dash * 0.4, false);
+            }
+
             double? left = draft.Dims.FirstOrDefault(d => d.Key == SectionDim.Left)?.Value, right = draft.Dims.FirstOrDefault(d => d.Key == SectionDim.Right)?.Value;
             bool equal = left.HasValue && right.HasValue && Math.Abs(left.Value - right.Value) < 1;
             foreach (SectionDim dim in draft.Dims.Where(d => d.Value >= 1))
             {
-                bool gap = dim.Key == SectionDim.Left || dim.Key == SectionDim.Right;
                 Vector2 shift = Shift(dim);
                 sketch.Color(dim.Key == active ? ActiveDimColor : DimColor);
-                JigDims.Draw(sketch, dim.A + shift, dim.B + shift, dim.Value, (dim.B - dim.A).Normalized(), dim.Outward, TextHeight, gap && equal);
+                JigDims.Draw(sketch, dim.A + shift, dim.B + shift, dim.Value, (dim.B - dim.A).Normalized(), dim.Outward, TextHeight, IsGap(dim) && equal, Middle(dim) + shift);
             }
         }
 
-        private static void Dashed(IJigSketch sketch, IReadOnlyList<Vector2> outline, double dash)
+        private static void Dashed(IJigSketch sketch, IReadOnlyList<Vector2> outline, double dash, bool closed = true)
         {
-            foreach (Segment2 s in Dashes.Split(outline, true, dash, dash * 0.6))
+            foreach (Segment2 s in Dashes.Split(outline, closed, dash, dash * 0.6))
             {
                 sketch.Line(s.Start.ToPoint3d(), s.End.ToPoint3d());
             }

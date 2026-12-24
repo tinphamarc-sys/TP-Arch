@@ -874,19 +874,7 @@ namespace TPArch.Module.Walls.Commands
         }
 
         /// <summary>Một điểm ảnh màn hình = bao nhiêu mm ở khung nhìn hiện tại (VIEWSIZE / chiều cao khung nhìn tính bằng điểm ảnh).</summary>
-        internal static double PixelSize()
-        {
-            try
-            {
-                double viewSize = Convert.ToDouble(AcApp.GetSystemVariable("VIEWSIZE"), CultureInfo.InvariantCulture);
-                var screen = (Point2d)AcApp.GetSystemVariable("SCREENSIZE");
-                return screen.Y > 1 && viewSize > 0 ? viewSize / screen.Y : 1;
-            }
-            catch (System.Exception)
-            {
-                return 1;
-            }
-        }
+        internal static double PixelSize() => TentativePreview.PixelSize();
 
         /// <summary>
         /// Đỉnh (WCS) + bulge của line / polyline / cung / đường tròn (G5: cung giữ nguyên là cung). Mặt phẳng lật (pháp tuyến −Z) → bulge đổi dấu.

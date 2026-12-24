@@ -67,8 +67,8 @@ namespace TPArch.Module.Components.Services
             var watch = Stopwatch.StartNew();
             _reader = _doc.ReadOnly(tr => SectionSceneReader.Read(tr, _db, _settings));
             ComponentsRuntime.Logger?.Info($"Vẽ {_name} {DrawViewState.Current}: đọc {_reader.Scene.Count} nét quanh chỗ vẽ trong {watch.ElapsedMilliseconds} ms.");
-            using (_jig = new SectionPartJig(_ed, _reader.Scene))
             using (var keys = new OneTouchKeys())
+            using (_jig = new SectionPartJig(_ed, _reader.Scene, () => keys.Typed))
             {
                 _jig.Options.DefaultHeight = SettingsRules.WallHeight(_settings);
                 LoadView(DrawViewState.Current);
@@ -520,7 +520,7 @@ namespace TPArch.Module.Components.Services
                         break;
                     }
 
-                    (double? number, bool next) = DimInputBox.Ask(screen.X, screen.Y, dim.Value.ToString("0.#", CultureInfo.InvariantCulture));
+                    (double? number, bool next) = DimInputBox.Ask(screen.X, screen.Y, dim.Value.ToString("0", CultureInfo.InvariantCulture));
                     if (!next)
                     {
                         typed = number;
