@@ -1,0 +1,96 @@
+# Chỉ trần mặt bằng: vẽ, F lật, sửa bằng bảng nhỏ, MOVE, COPY, xóa, Ctrl+Z (F 1979–1994, 2016, 2033)
+
+## Vẽ ba điểm ở chỗ trống
+lenh _.OSMODE 0
+lenh _.ZOOM _W -500,-1000 5000,5500
+xong
+lenh TPA_CEILING_MOLDING
+cho 1500
+mong "bảng nhỏ Chỉ trần CT1 hiện" nut:"Chỉ trần CT1" >= 1
+bam 0,4000
+bam 0,0
+re 3000,0
+anh hinh-tam
+phim F
+cho 300
+anh lat
+phim F
+bam 4000,0
+phim ENTER
+cho 800
+phim ESC
+xong
+anh da-ve
+nho SONET lop:Phao
+mong "có nét chỉ" lop:Phao >= 5
+mong "không vẽ ra layer khác" so = $SONET
+nho KHUNG khunglop:Phao
+
+## Chọn, sửa bằng bảng nhỏ
+bam 2000,0
+cho 1200
+anh chon
+mong "bảng nhỏ sửa chỉ hiện" nut:"Rộng chỉ" >= 1
+nhap "Rộng chỉ" 120
+cho 1000
+xong
+mong "Cao đổi theo khóa tỷ lệ" chu:"Cao chỉ" = 160
+mong "không thừa nét sau khi đổi cỡ" lop:Phao = $SONET
+mong "chỉ rộng ra" khunglop:Phao != $KHUNG
+anh rong-120
+phim CTRL+Z
+xong
+cho 500
+mong "Ctrl+Z một lần về cỡ cũ" khunglop:Phao = $KHUNG
+mong "Ctrl+Z không sót nét" lop:Phao = $SONET
+bam 2000,0
+cho 1000
+nut "CT2"
+cho 1000
+xong
+anh ct2
+mong "đổi sang CT2" nut:"Chỉ trần CT2" >= 1
+phim CTRL+Z
+xong
+cho 500
+bam 2000,0
+cho 1000
+nut "Lật · F"
+cho 1000
+xong
+anh da-lat
+mong "lật sang phía kia" khunglop:Phao != $KHUNG
+phim CTRL+Z
+xong
+cho 500
+mong "Ctrl+Z trả phía cũ" khunglop:Phao = $KHUNG
+phim ESC
+phim ESC
+xong
+
+## MOVE, COPY, xóa bằng lệnh AutoCAD
+lenh _.MOVE _C 1990,-100 2010,100  0,0 500,0
+xong
+cho 800
+anh da-move
+mong "MOVE: nét vẽ lại đủ, không thừa" lop:Phao = $SONET
+in khunglop:Phao
+mong "MOVE: chỉ không bị trả về" khunglop:Phao != $KHUNG
+phim CTRL+Z
+xong
+cho 600
+mong "Ctrl+Z một lần lùi cả MOVE" khunglop:Phao = $KHUNG
+mong "Ctrl+Z không sót nét" lop:Phao = $SONET
+lenh _.COPY _W -400,-400 4900,5000  0,0 0,-500
+phim ENTER
+xong
+cho 1000
+anh da-copy
+in lop:Phao
+lenh _.ERASE _C 1990,-600 2010,-400 
+phim ENTER
+xong
+cho 800
+anh da-xoa
+mong "xóa bản chép: nét gân mất theo" lop:Phao = $SONET
+in dong

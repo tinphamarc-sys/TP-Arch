@@ -30,5 +30,5 @@ test trên autocad thật trên máy tôi luôn, tôi sẽ mở máy tính treo 
 
 - Máy phải bật, không ngủ; ổ đĩa còn ≥ 5 GB. Cách thật còn cần màn hình không khóa.
 - Cách ảo không kiểm được: kéo thả trong bảng, hình con trỏ, bảng có giành bàn phím hay không. Những mục đó dùng cách thật hoặc người dùng thử.
-- Hình tạm của jig theo tin nhắn ảo; con trỏ phải vào khung nhìn một lần trước lệnh đầu (robot tự làm), không thì AutoCAD bỏ qua chuột trong jig.
+- AutoCAD thử phải nằm SAU cửa sổ khác: khi nó ở trước, AutoCAD bỏ qua cú bấm ảo (đo 24/12: hỏng 5/5 khi ở trước, đạt 3/3 khi nhường). Robot luôn nhường, kể cả khi người dùng vắng mặt.
 - Robot thấy đúng / sai theo điều đã viết; đẹp, thuận tay vẫn cần người dùng.

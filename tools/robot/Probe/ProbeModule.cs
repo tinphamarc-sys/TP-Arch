@@ -128,6 +128,8 @@ namespace TPArch.Robot.Probe
                 case "giveback":
                     VirtualHands.GiveBack(long.Parse(rest, CultureInfo.InvariantCulture));
                     return "ok";
+                case "vstate":
+                    return VirtualHands.State();
                 case "vtype":
                     VirtualHands.Type(rest);
                     return "ok";
@@ -170,6 +172,10 @@ namespace TPArch.Robot.Probe
                         (at, angle, scale) = (r.Position, r.Rotation * 180 / Math.PI, r.ScaleFactors.X);
                         attributes = string.Join(";", r.AttributeCollection.Cast<ObjectId>().Where(a => !a.IsErased).Select(a => tr.GetObject(a, OpenMode.ForRead)).OfType<AttributeReference>()
                             .Select(a => a.Tag + "=" + a.TextString));
+                    }
+                    else if (entity is Curve curve && !(entity is Ray || entity is Xline))
+                    {
+                        attributes = "DAI=" + F(curve.GetDistanceAtParameter(curve.EndParam)) + ";KIN=" + (curve.Closed ? "1" : "0");
                     }
 
                     string box = string.Empty;
