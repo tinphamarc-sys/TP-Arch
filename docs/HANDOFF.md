@@ -40,7 +40,8 @@ Ghi để xét sau: đổi màu tường bằng Properties rồi sửa cửa →
 của Claude 2 (acad.pgp, Support Path, ui-state). Việc tiếp: kịch bản cho các mục F còn lại (1979–2146, trừ các mục vừa kể), rồi phần Cad của "in cả bộ PDF" khi Claude 2 xong Core.
 
 ## Claude 2 (web)
-Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Việc tiếp: Core `SheetPrintRules`.
+Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
+**Việc tiếp: soát bù #161–#167** — người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158.
 
 ## Trước đó
 **(23/12, lượt 8 — nhánh `claude/dat-do-dot-2`, nền PR #156 → #155, cả hai chưa gộp): ĐẶT ĐỒ — PHẦN 2a ĐỢT 2 ĐÃ CODE.** Người dùng: "lam tiep". S lấy mẫu từ bản vẽ thành .dwg ba mặt (Core `FurnitureModel`, Cad
