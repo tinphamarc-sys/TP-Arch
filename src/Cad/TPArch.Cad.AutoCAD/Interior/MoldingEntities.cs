@@ -134,6 +134,9 @@ namespace TPArch.Cad.AutoCAD.Interior
         public static CeilingMolding? Read(Transaction tr, ObjectId id) =>
             id.IsNull || id.IsErased || !id.ObjectClass.IsDerivedFrom(PolylineClass) ? null : Read(tr, tr.GetObject(id, OpenMode.ForRead));
 
+        /// <summary>Bản vẽ từng có chỉ / len nào chưa (tên dấu XData đã đăng ký) — hỏi trước khi quét Model: phần lớn bản vẽ không có, khỏi quét.</summary>
+        public static bool Any(Transaction tr, Database db) => ((RegAppTable)tr.GetObject(db.RegAppTableId, OpenMode.ForRead)).Has(CarrierApp);
+
         /// <summary>Mọi polyline chỉ trần (mặt bằng + mặt cắt) đang hiện ở Model + dữ liệu. Chỉ đọc.</summary>
         public static List<(ObjectId Id, CeilingMolding Molding)> Carriers(Transaction tr, Database db)
         {
@@ -224,6 +227,9 @@ namespace TPArch.Cad.AutoCAD.Interior
             MoldingMark? mark = ReadMark(polyline);
             return mark is null || mark.Self != polyline.Handle.Value || !string.Equals(mark.Shape, Shape(polyline), StringComparison.Ordinal);
         }
+
+        /// <summary>Bản COPY chưa nhận lại (dấu còn mang handle polyline gốc).</summary>
+        public static bool IsCopy(Polyline polyline) => ReadMark(polyline) is MoldingMark mark && mark.Self != 0 && mark.Self != polyline.Handle.Value;
 
         public static MoldingMark? ReadMark(DBObject? obj)
         {

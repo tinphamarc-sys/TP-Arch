@@ -283,6 +283,10 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "continuous", Order = 17, EmitDefaultValue = false)]
         public bool Continuous { get; set; }
 
+        /// <summary>Vẽ chế độ Phòng nhưng chỗ đó chưa có tag phòng → đặt phòng sau thì tự gắn (<see cref="MoldingRooms"/>). Trường có mặc định — không tăng phiên bản dữ liệu.</summary>
+        [DataMember(Name = "awaitRoom", Order = 18, EmitDefaultValue = false)]
+        public bool AwaitRoom { get; set; }
+
         /// <summary>Len chân tường (không phải chỉ trần).</summary>
         public bool IsFloor => MoldingPlaces.IsFloor(Place);
 

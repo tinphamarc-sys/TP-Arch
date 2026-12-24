@@ -47,7 +47,7 @@ namespace TPArch.Module.Interior.Services
 
                 // Biên cố định do bên gọi đặt: polyline (TK1) = cố định; bấm điểm (workflow v2) = theo tường như Đặt phòng.
                 new RoomRenderer(tr, db, settings).Create(room);
-                RoomScheduleRenderer.UpdateAll(tr, db, settings);
+                RoomTables.UpdateAll(tr, db, settings);
                 return true;
             });
 
@@ -106,7 +106,7 @@ namespace TPArch.Module.Interior.Services
                 target.WallFinish = room.WallFinish ?? target.WallFinish;
                 target.CeilingFinish = room.CeilingFinish ?? target.CeilingFinish;
                 new RoomRenderer(tr, db, settings).Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite), target);
-                RoomScheduleRenderer.UpdateAll(tr, db, settings);
+                RoomTables.UpdateAll(tr, db, settings);
                 return true;
             });
 

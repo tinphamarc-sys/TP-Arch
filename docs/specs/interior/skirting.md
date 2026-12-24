@@ -20,7 +20,7 @@ nét len C1d, mắt "Nét len") đã bỏ; dữ liệu cũ (`Room.SkirtingHeight
 | 2 | Qua cửa đi | MỌI cách vẽ (bấm điểm, N Từ nét, P Phòng) đi qua cửa đi / lỗ tường thì **tự dừng ở má cửa**; gạt **[Cắt cửa \| Liền]** trên panel (mặc định Cắt cửa, nhớ lựa chọn). Cửa sổ không cắt. |
 | 3 | Nét mặt bằng | **MỘT polyline nằm TRÙNG nét mặt tường** (layer "Len chân tường" A_Len của ⚙ Tiêu chuẩn) — không gân, không nét đầu, không lệch vào phòng. Bỏ gạt Vát / Vuông và [Gân \| Viền] của chỉ trần. |
 | 4 | Thư viện | Thư mục riêng **TP Arch › Thư viện › Len chân tường**, mã L1, L2…; cùng khối Thư viện trong panel như chỉ trần (bộ = thư mục con, ★, chip **Gỗ / Gạch / Nhựa / Nhôm**). |
-| 5 | Triển khai phòng | Len vẽ bằng nút này **THAY HẲN** cách cũ: bỏ ô "Len (mm)" của phòng + nét len tùy chỉnh (C1d — `Room.SkirtingHeight` / `SkirtingRuns`, mắt "Nét len"). Muốn có len trên triển khai → vẽ len (P Phòng một lần bấm). |
+| 5 | Triển khai phòng | Len vẽ bằng nút này **THAY HẲN** cách cũ: bỏ ô "Len (mm)" của phòng + nét len tùy chỉnh (C1d — `Room.SkirtingHeight` / `SkirtingRuns`, mắt "Nét len"). Muốn có len trên triển khai → vẽ len (P Phòng một lần bấm). Chưa có tag phòng: len vẽ bằng P luôn chờ và tự gắn khi đặt phòng (24/12, spec ceiling-molding.md). |
 | 6 | Thống kê | Nút riêng **Bảng len** ở tab Thống kê, cùng mẫu Bảng chỉ trần (Mã · Tên · Vật liệu · Cỡ · Mã NCC · Dài · Đơn giá · Thành tiền + TỔNG); dài theo mặt tường, đã trừ khúc cửa. |
 | 7 | Cos | Như chỉ trần, theo SÀN: ô Cos mặc định **±0.000** (mặt sàn hoàn thiện), gõ đổi tự do; gạt **Phòng** + bấm trong phòng → cos = mặt sàn hoàn thiện của phòng (đổi lớp sàn → len theo); **⌖ Nét sàn** trên mặt cắt gắn phòng như ⌖ Nét trần. |
 
@@ -36,6 +36,7 @@ nét len C1d, mắt "Nét len") đã bỏ; dữ liệu cũ (`Room.SkirtingHeight
 ## Ghi chú kỹ thuật (để code)
 
 - Dùng chung dữ liệu / bộ ghi / jig / panel / thư viện / bảng của chỉ trần, thêm "chỗ" (trần | sàn): biên dạng lật đứng, cos theo sàn, thư mục thư viện + mã + layer + chip theo chỗ.
+- Phòng bằng nét CAD (24/12): cửa cũng là nét CAD → ô cửa tìm được lúc dò biên (Core `DoorSwings` → `SkirtingRules.FaceGaps`) thành chỗ len dừng; gạt Liền rồi Cắt cửa thì dò lại quanh tag.
 - Mặt bằng len: polyline mang dữ liệu = đường mặt tường (không phần phụ); cắt ở cửa đi dùng lại luật đã có (`FinishRuns.Covered` — đoạn phủ trừ cửa đi).
 - Triển khai phòng: đọc len như đọc chỉ trần (`ReadMoldings` → `RoomDeployInput`), bỏ đường len cũ (`SkirtingHeight` / `SkirtingRuns` / `FinishRunReader` phần len). Bản vẽ cũ có
   len kiểu cũ: triển khai không còn vẽ len cũ — báo một lần, vẽ lại bằng P Phòng.

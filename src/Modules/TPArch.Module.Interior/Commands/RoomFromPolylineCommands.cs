@@ -88,10 +88,12 @@ namespace TPArch.Module.Interior.Commands
                         room.LevelId = level.Id;
                         room.LevelElevation = level.Bottom;
                         room.CeilingHeight = RoomRules.DefaultCeiling(level.Top - level.Bottom);
+                        int before = renderer.AdoptedMoldings;
                         renderer.Create(room);
                         existing.Add(room);
                         created++;
-                        ed.WriteMessage($"\nTP-Arch: {room.Number} {room.Name} — {RoomRules.Area(room):0.00} m² (biên cố định theo polyline).");
+                        ed.WriteMessage($"\nTP-Arch: {room.Number} {room.Name} — {RoomRules.Area(room):0.00} m² (biên cố định theo polyline)"
+                            + RoomCommands.AdoptedText(renderer.AdoptedMoldings - before) + ".");
                     }
                 });
 

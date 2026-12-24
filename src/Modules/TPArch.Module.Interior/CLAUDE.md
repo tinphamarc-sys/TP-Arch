@@ -28,6 +28,12 @@ Spec `docs/specs/interior/rooms.md` (R4a), `furniture.md` (R4b). Order = 14.
   (vẽ / sửa / lưu biên dạng; thư viện đọc ghi ngay, việc cần bấm bản vẽ thì gửi lệnh), `Commands/MoldingCommands` (vẽ, `_EDIT`, `_BIND`, `_PICK`, `_INSERT`, `_SYNC_AUTO` qua EditSync;
   nét gân chép theo bản COPY bị xóa — `StrayPart`). `RoomWatchers` chọn polyline mép HOẶC nét gân → panel chỉ.
 
+## Phòng nét CAD + chỉ / len chờ tag (24/12, spec rooms.md, ceiling-molding.md)
+
+- Dò biên nét CAD: chỉ qua `RoomCommands.TraceCadBoundary(ed, settings, điểm UCS)` (tắt tạm layer không phải biên, khép ô cửa bằng Core `DoorSwings.Read`) — không gọi `ed.TraceBoundary` trực tiếp.
+- Gắn chỉ / len vào phòng: chỉ qua Core `MoldingRooms` (`Attach`, `Follows`, `Waits`, `OwnerOf`) và `MoldingRoomBinder` (`Adopt` khi tạo / COPY tag, `Rebind` khi COPY chỉ). `AwaitRoom` = đang chờ tag.
+- Trong lệnh vẽ chỉ / len, tường + cửa đọc một lần qua `DrawWalls`. Phòng đổi → `RoomTables.UpdateAll` (bảng phòng, đồ, chỉ, len), không gọi lẻ từng bảng.
+
 ## Đặt đồ tự do — phần 1 (23/12, spec `interior/furniture-free-place.md`)
 
 - Core `FurniturePlacement.cs` (`FurnitureFace(s)` mặt hoàn thiện, `FurnitureBox` khung theo toạ độ khối, `FurniturePose` lật = tỷ lệ X −1, `FurnitureScene`, `Solve` / `AtClearance` — hút trong khoảng trống dùng

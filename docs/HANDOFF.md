@@ -7,9 +7,14 @@
 - Gộp `thu-nghiem` vào `main` (PR #158).
 
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (24/12 — nhánh `claude1/kich-ban-2` → `thu-nghiem`, nền PR #161): THÊM 6 KỊCH BẢN, 9 KỊCH BẢN ĐẠT HẾT 98/98 MỤC TRONG AUTOCAD 2021.** Bảng kịch bản ↔ mục F: `tools/robot/README.md`.
+**Mới nhất (24/12, lượt 2 — nhánh `claude1/phong-len-theo-cua` → `thu-nghiem`, nền PR #162): PHÒNG TRÊN NÉT CAD + LEN / CHỈ TRẦN VẼ TRƯỚC TAG.** Đã sửa lỗi 1–3 dưới đây, thử thật bằng kịch bản mới
+`phong-net-cad` (23/23) và chạy lại 9 kịch bản cũ. Làm: Core `DoorSwings` (khép ô cửa vẽ bằng nét), `MoldingRooms` (gắn / chờ tag), `LayerIds.SkippedForRooms`; Cad `LayerMute`; module `MoldingRoomBinder`, `RoomTables`, `DrawWalls`.
+Spec rooms.md, ceiling-molding.md, skirting.md. F 2147–2152 (2152 chưa kiểm). **Việc tiếp: lỗi 4** (len theo cửa khi dời / xóa / đổi rộng cửa) — nhánh `claude1/len-theo-cua-doi`.
+Biết trước, chưa làm: dời cả bức tường thì len không theo; triển khai phòng nét CAD chưa vẽ tường / cửa trên mặt cắt; COPY tag phòng giữ nguyên số (P1) như trước.
+
+**(24/12, lượt 1 — nhánh `claude1/kich-ban-2` → `thu-nghiem`, nền PR #161): THÊM 6 KỊCH BẢN, 9 KỊCH BẢN ĐẠT HẾT 98/98 MỤC TRONG AUTOCAD 2021.** Bảng kịch bản ↔ mục F: `tools/robot/README.md`.
 Đo: triển khai một phòng (mặt bằng + 4 mặt cắt) = 2 lần bấm, 1,5 giây; dời cửa → cả bộ vẽ lại 0,19 giây. Hai lỗi của robot đã sửa: bấm bị bỏ qua khi AutoCAD thử nằm trước, và sau khi gõ vào ô của bảng nhỏ.
-Robot tìm ra 4 lỗi của tool, đang sửa ở nhánh `claude1/phong-len-theo-cua`:
+Robot tìm ra 4 lỗi của tool (1–3 đã sửa ở lượt 2):
 1. P Phòng (len, chỉ trần) ở phòng chưa có tag → nét chạy vòng theo cánh cửa + cung cửa.
 2. Đặt tag phòng trên nét CAD có cửa → diện tích trừ mất cung cửa (12,00 m² ghi 11,36 m²).
 3. Len / chỉ trần vẽ bằng P trước khi phòng có tag → triển khai phòng không thấy.

@@ -116,6 +116,7 @@ namespace TPArch.Module.Interior.Services
             {
                 molding.RoomId = string.Empty;
                 molding.RoomName = string.Empty;
+                molding.AwaitRoom = false;
             }
         }
     }

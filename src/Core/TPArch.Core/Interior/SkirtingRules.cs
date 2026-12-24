@@ -93,6 +93,10 @@ namespace TPArch.Core.Interior
             return result;
         }
 
+        /// <summary>Ô cửa nằm ngay trên mặt tường (cửa vẽ bằng nét CAD, <see cref="DoorSwings"/> tìm thấy trên biên phòng) → khúc len dừng.</summary>
+        public static List<SkirtingGap> FaceGaps(IEnumerable<Segment2>? openings) =>
+            (openings ?? Enumerable.Empty<Segment2>()).Where(o => !o.IsDegenerate).Select(o => new SkirtingGap(o.Start, o.End, ReachSlack)).ToList();
+
         /// <summary>
         /// Cắt đường len ở các khúc cửa: mỗi đoạn song song khúc cửa, nằm trong tầm mặt tường của nó → bỏ phần chiếu của khúc cửa lên đoạn. Không chạm cửa nào → trả nguyên đường (kín vẫn kín);
         /// đường kín bị cắt → các khúc hở bắt đầu sau một khúc cửa. Khúc ngắn hơn <see cref="MinPiece"/> bỏ.
