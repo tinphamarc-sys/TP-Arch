@@ -254,7 +254,7 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
 
             double shown = part.Height - part.Cover;
-            if (part.Cover > 0 && part.Width > 0 && shown > 0)
+            if (part.Cover > 0 && part.Width > 0 && shown > 0 && !part.IsRun)
             {
                 // SCALE đều: phần nằm trong sàn cũng theo tỉ lệ.
                 double x = measure.Width / part.Width, y = measure.Height / shown;
@@ -264,7 +264,11 @@ namespace TPArch.Cad.AutoCAD.Sections
                 }
             }
 
-            part.Width = Round(measure.Width);
+            if (!part.IsRun)
+            {
+                part.Width = Round(measure.Width);
+            }
+
             part.Height = Round(measure.Height + part.Cover);
             return true;
         }

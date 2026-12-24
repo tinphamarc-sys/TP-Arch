@@ -112,10 +112,67 @@ namespace TPArch.Core.Sections
                 throw new ArgumentNullException(nameof(part));
             }
 
-            return part.IsSlab ? SectionGesture.Path
-                : part.IsBeam ? (part.Along ? SectionGesture.Run : SectionGesture.Place)
-                : part.IsWall && !part.IsCut ? SectionGesture.Run
-                : SectionGesture.Place;
+            return part.IsSlab ? SectionGesture.Path : part.IsRun ? SectionGesture.Run : SectionGesture.Place;
+        }
+
+        /// <summary>Cấu kiện ghi xuống bản vẽ từ hình vừa tính: cao thật của tường / cột, phần dầm nằm trong sàn.</summary>
+        public static SectionPart Finish(SectionPart part, SectionDraft draft)
+        {
+            if (part is null)
+            {
+                throw new ArgumentNullException(nameof(part));
+            }
+
+            if (draft is null)
+            {
+                throw new ArgumentNullException(nameof(draft));
+            }
+
+            SectionPart result = part.Clone();
+            result.Id = string.Empty;
+            result.Cover = draft.Cover;
+            if (result.IsWall || result.IsColumn)
+            {
+                result.Height = draft.Outline.Max(p => p.Y) - draft.Outline.Min(p => p.Y);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Tường / cột ĐANG CÓ chạm lại sàn dưới – dầm / sàn trên (sàn vừa đổi chỗ, dầm vừa đổi cao). Đã xoay, hình tự do, không có gì để chạm → null.
+        /// </summary>
+        public static SectionDraft? Retouch(SectionPart part, IReadOnlyList<Vector2> outline, SectionScene scene)
+        {
+            if (part is null)
+            {
+                throw new ArgumentNullException(nameof(part));
+            }
+
+            if (scene is null)
+            {
+                throw new ArgumentNullException(nameof(scene));
+            }
+
+            if ((!part.IsWall && !part.IsColumn) || !SectionShapes.IsRect(outline) || Math.Abs(outline[1].Y - outline[0].Y) > SectionShapes.Tol)
+            {
+                return null;
+            }
+
+            double x0 = outline.Min(p => p.X), x1 = outline.Max(p => p.X), y0 = outline.Min(p => p.Y), height = outline.Max(p => p.Y) - y0;
+            SectionDraft? draft = Upright(part, new SectionDrawOptions { DefaultHeight = height }, x0, x1, y0 + Math.Min(300, height / 4), scene);
+            return draft != null && (draft.OnFloor || draft.UnderCeiling) ? draft : null;
+        }
+
+        /// <summary>
+        /// Đầu kia của dầm nhìn dọc / mảng tường: chỉ lấy phương ngang. Người dùng GÕ một chiều dài khi con trỏ đang chếch thì AutoCAD trả điểm chếch cách đúng số đó → vẫn vẽ đúng chiều dài đã gõ.
+        /// </summary>
+        public static Vector2 RunEnd(Vector2 from, Vector2 point, bool typed)
+        {
+            double along = point.X - from.X, distance = from.DistanceTo(point);
+            bool Round(double value) => Math.Abs(value - Math.Round(value, 1)) < 1e-6;
+            double length = typed && !Round(along) && Round(distance) ? distance * (along < 0 ? -1 : 1) : along;
+            return new Vector2(from.X + length, from.Y);
         }
 
         /// <param name="clicks">Các điểm đã bấm của hình đang vẽ (đặt một lần bấm: rỗng).</param>

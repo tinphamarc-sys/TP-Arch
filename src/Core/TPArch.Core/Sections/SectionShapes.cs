@@ -213,15 +213,28 @@ namespace TPArch.Core.Sections
             return new List<Vector2> { origin, origin + (across * newW), origin + (across * newW) + (up * newH), origin + (up * newH) };
         }
 
-        /// <summary>Dải đổi bề dày, mặt trên giữ nguyên.</summary>
-        public static List<Vector2>? ResizeBand(IReadOnlyList<Vector2> outline, double thickness)
+        /// <summary>Dải đổi bề dày, mặt trên giữ nguyên (<paramref name="keepBottom"/>: mặt dưới giữ nguyên).</summary>
+        public static List<Vector2>? ResizeBand(IReadOnlyList<Vector2> outline, double thickness, bool keepBottom = false)
         {
             if (!(thickness > 0) || !(FindBand(Polyline2.RemoveDuplicates(outline, true)) is SectionMeasure band))
             {
                 return null;
             }
 
-            return Strip(outline.Take(band.TopCount).ToList(), thickness * band.Turn);
+            List<Vector2> top = keepBottom ? OffsetPath(Underside(outline, band), -thickness * band.Turn) : outline.Take(band.TopCount).ToList();
+            return Strip(top, thickness * band.Turn);
+        }
+
+        /// <summary>Dải lật sang phía kia của đường bấm: đường bấm từ mặt dưới thành mặt trên (<paramref name="fromBottom"/>) hoặc ngược lại.</summary>
+        public static List<Vector2>? SwapBand(IReadOnlyList<Vector2> outline, bool fromBottom)
+        {
+            if (!(FindBand(Polyline2.RemoveDuplicates(outline, true)) is SectionMeasure band))
+            {
+                return null;
+            }
+
+            double down = band.Thickness * band.Turn;
+            return Strip(fromBottom ? Underside(outline, band) : OffsetPath(outline.Take(band.TopCount).ToList(), -down), down);
         }
 
         /// <summary>
@@ -246,9 +259,7 @@ namespace TPArch.Core.Sections
                     return Strip(outline.Take(band.TopCount).ToList(), -thickness * band.Turn);
                 }
 
-                List<Vector2> under = outline.Skip(band.TopCount).ToList();
-                under.Reverse();
-                return Strip(under, thickness * band.Turn);
+                return Strip(Underside(outline, band), thickness * band.Turn);
             }
 
             if (outline.Count != 4)
@@ -298,6 +309,14 @@ namespace TPArch.Core.Sections
             }
 
             return points;
+        }
+
+        /// <summary>Mặt dưới của dải, cùng chiều đi với mặt trên.</summary>
+        private static List<Vector2> Underside(IReadOnlyList<Vector2> outline, SectionMeasure band)
+        {
+            List<Vector2> under = outline.Skip(band.TopCount).ToList();
+            under.Reverse();
+            return under;
         }
 
         private static SectionMeasure? FindBand(IReadOnlyList<Vector2> outline)

@@ -121,6 +121,9 @@ namespace TPArch.Core.Sections
         /// <summary>Bê tông (sàn, dầm, cột) — vẽ nằm trên tường.</summary>
         public bool IsStructure => !IsWall;
 
+        /// <summary>Bề ngang của hình là CHIỀU DÀI cấu kiện (dầm nhìn dọc, mảng tường mặt đứng) — bề rộng / dày không nhìn thấy, chỉ nằm trong dữ liệu.</summary>
+        public bool IsRun => (IsBeam && Along) || (IsWall && !IsCut);
+
         /// <summary>Bề dày lớp ở một mặt (0 = không có).</summary>
         public double LayerAt(string side) => Layers.FirstOrDefault(l => l.Side == side)?.Thickness ?? 0;
 
