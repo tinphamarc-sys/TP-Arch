@@ -137,6 +137,11 @@ namespace TPArch.Robot.Probe
                     string[] key = rest.Split(' ');
                     VirtualHands.Key(int.Parse(key[0], CultureInfo.InvariantCulture), key[1] == "down");
                     return "ok";
+                case "vwake":
+                    VirtualHands.Wake();
+                    return "ok";
+                case "vseen":
+                    return VirtualHands.Seen.ToString(CultureInfo.InvariantCulture);
                 case "giveback":
                     VirtualHands.GiveBack(long.Parse(rest, CultureInfo.InvariantCulture));
                     return "ok";

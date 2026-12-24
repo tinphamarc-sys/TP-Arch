@@ -53,10 +53,16 @@ namespace TPArch.Robot
                 hands.Show(acad.MainWindowHandle);
                 Quiet();
                 hands.Focus(acad.MainWindowHandle);
-                string[] middle = Ask("var VIEWCTR").Trim('(', ')').Split(',');
-                for (int turn = 0; turn < 3; turn++) // con trỏ vào bản vẽ trước lệnh đầu, như người dùng: AutoCAD bỏ qua chuột trong jig khi con trỏ chưa từng vào khung nhìn
+                Enter(hands);
+                for (int wake = 0; hands is VirtualHands away && !away.Reaches; wake++)
                 {
-                    MoveTo(hands, FormattableString.Invariant($"{Number(middle[0]) + turn},{Number(middle[1]) + turn}"));
+                    if (wake == 3)
+                    {
+                        throw new InvalidOperationException("AutoCAD thử không nhận chuột ảo — chạy lại sau.");
+                    }
+
+                    away.Wake();
+                    Enter(hands);
                 }
 
                 List<string> lines = Load(script, 0);
@@ -124,6 +130,16 @@ namespace TPArch.Robot
             Say($"\nĐạt {_passed} · Không đạt {_failed}" + (_skipped > 0 ? $" · Bỏ qua {_skipped}" : string.Empty));
             File.WriteAllText(Path.Combine(_out, "ketqua.md"), Report.ToString(), new UTF8Encoding(false));
             return code;
+        }
+
+        /// <summary>Con trỏ vào bản vẽ trước lệnh đầu, như người dùng: AutoCAD bỏ qua chuột trong jig khi con trỏ chưa từng vào khung nhìn.</summary>
+        private static void Enter(Hands hands)
+        {
+            string[] middle = Ask("var VIEWCTR").Trim('(', ')').Split(',');
+            for (int turn = 0; turn < 3; turn++)
+            {
+                MoveTo(hands, FormattableString.Invariant($"{Number(middle[0]) + turn},{Number(middle[1]) + turn}"));
+            }
         }
 
         /// <summary>Các bước của kịch bản; "kem ten" chép thẳng các bước của kịch bản ten.txt cùng thư mục vào chỗ đó (đoạn chuẩn bị, hàm đo dùng chung).</summary>

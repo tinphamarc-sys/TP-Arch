@@ -33,7 +33,14 @@ namespace TPArch.Cad.AutoCAD.Sections
                     continue;
                 }
 
-                if (SectionEntities.ReadMark(obj) is SectionMark mark)
+                if (IsDebris(obj))
+                {
+                    if (!obj.IsErased && InSpace(tr, db, obj))
+                    {
+                        return true;
+                    }
+                }
+                else if (SectionEntities.ReadMark(obj) is SectionMark mark)
                 {
                     if (obj.IsErased)
                     {
@@ -65,14 +72,21 @@ namespace TPArch.Cad.AutoCAD.Sections
             int count = 0;
             foreach (long handle in scope.OrderBy(h => h).ToList())
             {
-                if (!(Open(tr, db, handle) is Polyline carrier) || !(SectionEntities.ReadMark(carrier) is SectionMark mark))
+                DBObject? obj = Open(tr, db, handle);
+                if (IsDebris(obj) && !obj!.IsErased && InSpace(tr, db, obj))
+                {
+                    SectionEntities.Release(tr, (Entity)obj); // mảnh của nét bao / lớp vữa vừa phá: nét thường
+                    continue;
+                }
+
+                if (!(obj is Polyline carrier) || !(SectionEntities.ReadMark(carrier) is SectionMark mark))
                 {
                     continue;
                 }
 
                 if (carrier.IsErased)
                 {
-                    count += mark.Self == handle && Removed(tr, db, mark, Erasers.Contains(lastCommand ?? string.Empty)) ? 1 : 0;
+                    count += mark.Self == handle && Removed(tr, db, carrier, mark, Erasers.Contains(lastCommand ?? string.Empty)) ? 1 : 0;
                     continue;
                 }
 
@@ -121,18 +135,19 @@ namespace TPArch.Cad.AutoCAD.Sections
         }
 
         /// <summary>Nét bao bị xóa: xóa hatch + lớp phụ, hoặc trả chúng thành nét thường.</summary>
-        private static bool Removed(Transaction tr, Database db, SectionMark mark, bool erase)
+        private static bool Removed(Transaction tr, Database db, Polyline carrier, SectionMark mark, bool erase)
         {
             bool any = false;
             foreach (long handle in SectionEntities.Handles(mark))
             {
-                if (!SectionEntities.TryOpen(tr, db, handle, out DBObject? obj) || !(SectionEntities.ReadFollower(obj) is SectionFollower follower) || follower.Owner != mark.Self)
+                if (!SectionEntities.TryOpen(tr, db, handle, out DBObject? obj) || SectionEntities.ReadFollower(obj)?.Owner != mark.Self)
                 {
                     continue;
                 }
 
+                bool ours = SectionEntities.Belongs(carrier, mark, obj) != null;
                 var entity = (Entity)tr.GetObject(obj!.ObjectId, OpenMode.ForWrite, false, true);
-                if (erase)
+                if (erase && ours)
                 {
                     entity.Erase();
                 }
@@ -221,6 +236,7 @@ namespace TPArch.Cad.AutoCAD.Sections
             var next = new SectionMark { Id = part.Id, Kind = part.Kind };
             var space = (BlockTableRecord)tr.GetObject(carrier.OwnerId, OpenMode.ForWrite);
             long self = carrier.Handle.Value;
+            bool added = false;
             if (LinkedHatch(tr, carrier) is Hatch hatch)
             {
                 SectionEntities.WriteFollower(tr, (Entity)tr.GetObject(hatch.ObjectId, OpenMode.ForWrite, false, true), self, SectionEntities.HatchSide);
@@ -229,6 +245,7 @@ namespace TPArch.Cad.AutoCAD.Sections
             else if (mark.Hatch != 0 && (sourceAlive is null || sourceAlive.ContainsKey(SectionEntities.HatchSide)))
             {
                 next.Hatch = writer.AddHatch(space, carrier, part); // chỉ chép nét bao: bản chép vẫn đủ hatch
+                added = true;
             }
 
             bool straight = !PolylineShapes.HasArc(carrier);
@@ -249,6 +266,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                 else if (straight && (sourceAlive is null || sourceAlive.ContainsKey(side)) && SectionShapes.Layer(part.Kind, outline, side, part.LayerAt(side)) is List<Vector2> points)
                 {
                     next.Layers.Add((side, writer.AddLayer(space, carrier, side, points)));
+                    added = true;
                 }
             }
 
@@ -259,6 +277,10 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
 
             writer.Save(carrier, part, next);
+            if (added)
+            {
+                writer.Order(space, carrier, part, next);
+            }
         }
 
         /// <summary>OOPS đưa nét bao về, hatch / vữa tool xóa theo thì vẽ lại.</summary>
@@ -282,6 +304,7 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
 
             writer.Save(carrier, part, next);
+            writer.Order(space, carrier, part, next);
         }
 
         /// <summary>Lớp / hatch không còn trên bản vẽ → bỏ khỏi dữ liệu (người dùng đã xóa hoặc đã sửa tay).</summary>
@@ -332,6 +355,10 @@ namespace TPArch.Cad.AutoCAD.Sections
 
             return result;
         }
+
+        /// <summary>LINE / ARC còn dính dấu của polyline vừa EXPLODE (AutoCAD chép XData sang từng mảnh).</summary>
+        private static bool IsDebris(DBObject? obj) =>
+            obj is Curve && !(obj is Polyline) && (SectionEntities.ReadMark(obj) != null || SectionEntities.ReadFollower(obj) != null);
 
         private static bool IsOrphan(Transaction tr, Database db, DBObject obj)
         {

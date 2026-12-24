@@ -29,6 +29,10 @@ namespace TPArch.Robot.Probe
         private static bool _down;
         private static bool _overPanel;
         private static int _dropped;
+        private static bool _watching;
+
+        /// <summary>Số lần AutoCAD thấy chuột ảo đi trong khung nhìn (0 = nó đang bỏ qua chuột ảo).</summary>
+        public static int Seen { get; private set; }
 
         /// <summary>Trạng thái để dò lỗi robot: cửa sổ khung nhìn, tin nhắn chưa tới nơi, tin nhắn thật đã bỏ.</summary>
         public static string State()
@@ -85,6 +89,12 @@ namespace TPArch.Robot.Probe
 
         public static void Move(int x, int y)
         {
+            if (!_watching && Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument is Document doc)
+            {
+                _watching = true;
+                doc.Editor.PointMonitor += (s, e) => Seen++;
+            }
+
             if (_overPanel)
             {
                 _overPanel = false;
@@ -274,6 +284,19 @@ namespace TPArch.Robot.Probe
         /// <summary>Trả cửa sổ đang dùng về cho người dùng (gọi từ chính AutoCAD thử — tiến trình đang ở trước mới được phép).</summary>
         public static void GiveBack(long window) => SetForegroundWindow(window == 0 ? GetShellWindow() : (IntPtr)window);
 
+        /// <summary>
+        /// AutoCAD bỏ qua mọi chuột ảo khi nó chưa từng được đứng trước (Windows chỉ cho đứng trước khi người dùng đang ở cửa sổ đã mở ra nó). Báo cho nó một nhịp "được dùng" ngay trong tiến trình
+        /// của nó: cửa sổ, bàn phím của người dùng không bị đụng.
+        /// </summary>
+        public static void Wake()
+        {
+            IntPtr main = Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle;
+            SendMessage(main, 0x001C, (IntPtr)1, IntPtr.Zero); // WM_ACTIVATEAPP
+            SendMessage(main, 0x0086, (IntPtr)1, IntPtr.Zero); // WM_NCACTIVATE
+            SendMessage(main, 0x0006, (IntPtr)1, IntPtr.Zero); // WM_ACTIVATE
+            SetFocus(View());
+        }
+
         /// <summary>Cửa sổ khung nhìn (con trong cùng) giữa bản vẽ đang mở.</summary>
         public static IntPtr View()
         {
@@ -305,6 +328,8 @@ namespace TPArch.Robot.Probe
         [DllImport("user32.dll")] private static extern IntPtr SetFocus(IntPtr h);
 
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr h, int message, IntPtr w, IntPtr l);
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr h, StringBuilder text, int size);
 

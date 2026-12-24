@@ -110,7 +110,7 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
 
             if (!(ReadFollower(obj) is SectionFollower follower) || !TryOpen(tr, obj.Database, follower.Owner, out DBObject? owner) || !(owner is Polyline carrier)
-                || !(ReadMark(carrier) is SectionMark mark) || mark.Self != carrier.Handle.Value)
+                || !(ReadMark(carrier) is SectionMark mark) || mark.Self != carrier.Handle.Value || Belongs(carrier, mark, obj) is null)
             {
                 return ObjectId.Null;
             }
@@ -119,7 +119,25 @@ namespace TPArch.Cad.AutoCAD.Sections
             return mark.Hatch == handle || mark.Layers.Exists(l => l.Handle == handle) ? carrier.ObjectId : ObjectId.Null;
         }
 
-        /// <summary>Hatch và lớp phụ CÒN SỐNG của cấu kiện, kèm dấu của chúng (đã kiểm: dấu trỏ đúng về polyline này).</summary>
+        /// <summary>
+        /// Món phụ còn thuộc về nét bao này → dấu của nó: tool vẽ và chưa ai đụng, hoặc đã sửa mà vẫn áp đúng mặt. Người dùng đã kéo riêng nó đi chỗ khác → null: từ đó là nét của người dùng, tool
+        /// không dời về, không xóa theo (AGENTS.md mục 37).
+        /// </summary>
+        public static SectionFollower? Belongs(Polyline carrier, SectionMark mark, DBObject? obj)
+        {
+            if (!(ReadFollower(obj) is SectionFollower follower) || follower.Owner != mark.Self)
+            {
+                return null;
+            }
+
+            bool ours = obj is Hatch hatch
+                ? hatch.Associative || Covers(carrier, hatch)
+                : obj is Polyline layer && (follower.Shape == PolylineShapes.Of(layer)
+                    || (!PolylineShapes.HasArc(carrier) && SectionShapes.AttachedLayer(mark.Kind, PolylineShapes.Vertices(carrier), follower.Side, PolylineShapes.Vertices(layer)) != null));
+            return ours ? follower : null;
+        }
+
+        /// <summary>Hatch và lớp phụ CÒN SỐNG của cấu kiện, kèm dấu của chúng (đã kiểm: dấu trỏ đúng về polyline này, chưa bị người dùng kéo đi riêng).</summary>
         public static List<(ObjectId Id, SectionFollower Mark)> Followers(Transaction tr, Polyline carrier, SectionMark? mark = null)
         {
             var result = new List<(ObjectId, SectionFollower)>();
@@ -131,7 +149,7 @@ namespace TPArch.Cad.AutoCAD.Sections
 
             foreach (long handle in Handles(mark))
             {
-                if (TryOpen(tr, carrier.Database, handle, out DBObject? obj) && ReadFollower(obj) is SectionFollower follower && follower.Owner == mark.Self)
+                if (TryOpen(tr, carrier.Database, handle, out DBObject? obj) && Belongs(carrier, mark, obj) is SectionFollower follower)
                 {
                     result.Add((obj!.ObjectId, follower));
                 }
@@ -334,6 +352,20 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
 
             EnvelopeStore.StripData(tr, entity);
+        }
+
+        /// <summary>Hatch hết liên kết mà vẫn nằm đúng trong nét bao (lưu qua phần mềm khác…).</summary>
+        private static bool Covers(Polyline carrier, Hatch hatch)
+        {
+            try
+            {
+                Extents3d a = carrier.GeometricExtents, b = hatch.GeometricExtents;
+                return a.MinPoint.DistanceTo(b.MinPoint) <= 1 && a.MaxPoint.DistanceTo(b.MaxPoint) <= 1;
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return true; // hatch chưa dựng được khung bao: coi như chưa ai đụng
+            }
         }
 
         private static void Write(Entity entity, string app, List<string> texts)

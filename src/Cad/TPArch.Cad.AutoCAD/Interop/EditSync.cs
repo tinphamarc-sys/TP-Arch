@@ -301,9 +301,9 @@ namespace TPArch.Cad.AutoCAD.Interop
                     return;
                 }
 
-                if (state.CommandTail && (obj is Hatch || obj is Leader || obj is MLeader || obj is DrawOrderTable || obj is DimStyleTableRecord))
+                if (state.CommandTail && (obj is Hatch || obj is Curve || obj is MLeader || obj is DrawOrderTable || obj is DimStyleTableRecord))
                 {
-                    return; // AutoCAD tự cập nhật sau CommandEnded (đo 10/11) — thuộc bước của lệnh vừa xong
+                    return; // AutoCAD tự cập nhật sau CommandEnded (đo 10/11; 24/12: gỡ liên kết hatch khỏi nét bao vừa xóa) — thuộc bước của lệnh vừa xong
                 }
 
                 if (state.InLisp)

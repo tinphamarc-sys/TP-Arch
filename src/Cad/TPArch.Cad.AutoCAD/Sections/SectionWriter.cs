@@ -328,7 +328,7 @@ namespace TPArch.Cad.AutoCAD.Sections
         }
 
         /// <summary>Hatch dưới nét của nó; tường xuống dưới cùng (bê tông nằm trên gạch, gạch trên vữa — như tường mặt bằng và hình triển khai).</summary>
-        private void Order(BlockTableRecord space, Polyline carrier, SectionPart part, SectionMark mark)
+        internal void Order(BlockTableRecord space, Polyline carrier, SectionPart part, SectionMark mark)
         {
             try
             {
