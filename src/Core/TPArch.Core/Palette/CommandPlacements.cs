@@ -6,7 +6,7 @@ namespace TPArch.Core.Palette
 {
     /// <summary>
     /// Một nhóm nút trên tab (vd. "Tường" của tab Vẽ). <see cref="Collapsible"/> = có nút ▾ thu gọn, <see cref="StartOpen"/> = mở lần đầu.
-    /// Giao diện kiểu D (người dùng duyệt 18/12, spec docs/specs/ui/design-system.md mục 9): tên nhóm cột trái, nút icon trên / chữ dưới, icon trung tính, cam chỉ khi rê chuột / lệnh đang chạy.
+    /// Giao diện kiểu E (24/12, ADR-0035, spec docs/specs/ui/picture-tabs.md): tên nhóm một dòng trên, mỗi nút một hình minh hoạ + tên ngắn, cam chỉ khi rê chuột / lệnh đang chạy.
     /// <see cref="Compact"/> = chỉ icon, không chữ (hàng Sửa; tên lệnh + gõ tắt ở chú thích rê chuột). Mọi nhóm có tên đều thu / mở được (▾, nhớ trên máy).
     /// </summary>
     public sealed class CommandGroup
@@ -24,7 +24,7 @@ namespace TPArch.Core.Palette
             Compact = compact;
         }
 
-        /// <summary>Mã màu nhóm (<see cref="PaletteTones"/>) — kiểu D không tô màu theo nhóm, giữ làm dữ liệu.</summary>
+        /// <summary>Mã màu nhóm (<see cref="PaletteTones"/>) — nút không tô màu theo nhóm, giữ làm dữ liệu.</summary>
         public string Tone { get; }
 
         /// <summary>Chỉ icon, không chữ dưới (hàng Sửa của tab Vẽ).</summary>
@@ -99,6 +99,7 @@ namespace TPArch.Core.Palette
         public const string SchedulesTab = "schedules";
 
         /// <summary>Tab module có nhóm nút nhúng từ bảng này.</summary>
+        public const string ProjectTabId = "project";
         public const string LevelsTabId = "levels";
         public const string PublishTabId = "publish";
         public const string PartnerTabId = "partner";
@@ -126,9 +127,9 @@ namespace TPArch.Core.Palette
             new CommandGroup("interior.floor", InteriorTab, "Sàn", 20, tone: PaletteTones.Floor), // hoàn thiện sàn sau này vào đây (spec interior/skirting.md câu 1)
             new CommandGroup("interior.ceiling", InteriorTab, "Trần", 30, tone: PaletteTones.Ceiling),
 
-            // Bản vẽ: công trình → phòng, 3D → khối module (Mẫu phòng 30, kịch bản 40).
-            new CommandGroup("deploy.views", DeployTab, "Công trình", 0),
-            new CommandGroup("deploy.rooms", DeployTab, "Phòng, 3D", 10, tone: PaletteTones.Model3d),
+            // Bản vẽ: khối module Mặt bằng (0 — mỗi nội dung một thẻ hình) → mặt cắt, mặt đứng → phòng, 3D → khối module Mẫu phòng (30).
+            new CommandGroup("deploy.views", DeployTab, "Mặt cắt, mặt đứng", 10),
+            new CommandGroup("deploy.rooms", DeployTab, "Phòng, 3D", 20, tone: PaletteTones.Model3d),
 
             // Ghi chú: khối module Ký hiệu cos (10) nằm ngay dưới nhóm cos.
             new CommandGroup("notes.dims", NotesTab, "Kích thước, cos", 0, tone: PaletteTones.Notes),
@@ -136,6 +137,7 @@ namespace TPArch.Core.Palette
 
             new CommandGroup("schedules.tables", SchedulesTab, "Bảng", 0),
 
+            new CommandGroup("project.templates", ProjectTabId, "Mẫu dự án", 0),
             new CommandGroup("levels.grid", LevelsTabId, "Lưới trục", 0),
             new CommandGroup("levels.levels", LevelsTabId, "Cao độ", 20),
             new CommandGroup("publish.set", PublishTabId, "Bộ bản vẽ", 0),
@@ -190,7 +192,6 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_CEILING_MOLDING", "interior.ceiling", "Chỉ trần", "Molding"),
             new CommandButton("TPA_CEILING_APPLY", "interior.ceiling", "Áp trần", "ApplyCeiling"),
 
-            new CommandButton("TPA_SCENARIO_VIEW", "deploy.views", "Mặt bằng", "Plan"), // V6-6: mặt bằng đã quét × kịch bản
             new CommandButton("TPA_SECTION_VIEW", "deploy.views", "Mặt cắt", "Section"),
             new CommandButton("TPA_ELEVATION_VIEW", "deploy.views", "Mặt đứng", "Elevation"),
             new CommandButton("TPA_CALLOUT", "deploy.views", "Trích đoạn", "Callout"),
@@ -213,6 +214,11 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_FURNITURE_SCHEDULE", "schedules.tables", "Bảng đồ nội thất", "Furniture", "Nội thất", "TableFurniture"),
             new CommandButton("TPA_CEILING_MOLDING_SCHEDULE", "schedules.tables", "Bảng chỉ trần", "Molding", "Chỉ trần", "TableMolding"), // dài theo mặt tường × đơn giá (CT4, 21/12)
             new CommandButton("TPA_SKIRTING_SCHEDULE", "schedules.tables", "Bảng len", "Skirting", "Len", "TableSkirting"), // spec skirting.md câu 6: dài theo mặt tường, trừ khúc cửa
+
+            // Mẫu dự án: layer, vật liệu, chữ, ký hiệu, kiểu, mẫu triển khai, khung tên — dùng lại cho dự án khác (V5).
+            new CommandButton("TPA_TEMPLATE_SAVE", "project.templates", "Lưu thiết lập bản vẽ này thành mẫu", "Save", "Lưu mẫu", "TemplateSave"),
+            new CommandButton("TPA_PROJECT_IMPORT", "project.templates", "Nhập file mẫu", "Import", "Nhập mẫu", "TemplateImport"),
+            new CommandButton("TPA_PROJECT_RESET", "project.templates", "Về thiết lập gốc của tool", "Reset", "Mẫu gốc", "TemplateReset"),
 
             new CommandButton("TPA_GRID_QUICK", "levels.grid", "Lưới theo khoảng trục", "Grid", "Vẽ lưới"),
             new CommandButton("TPA_GRID_SINGLE", "levels.grid", "Một trục tự do", "Axis", "Trục đơn", "GridOne"),
@@ -247,15 +253,12 @@ namespace TPArch.Core.Palette
         public static readonly IReadOnlyDictionary<string, string> Elsewhere = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["TPA_PROJECT_SAVE"] = ProjectTab + " (Lưu) / khối Ký hiệu cos (Lưu)",
-            ["TPA_TEMPLATE_SAVE"] = ProjectTab + " (Lưu template)",
             ["TPA_XREF_DONE"] = "Thanh Đang chuẩn hóa ở đầu palette (✓ Xong)",
             ["TPA_XREF_CANCEL"] = "Thanh Đang chuẩn hóa ở đầu palette (✕ Hủy)",
             ["TPA_BLOCK_OPEN"] = "Mở xref / block tự gọi khi bấm trúng block; gợi ý Mở khi chọn block đã chuẩn hóa",
             ["TPA_BLOCK_DONE"] = "Thanh Đang chuẩn hóa ở đầu palette (✓ Xong khi đang mở block)",
             ["TPA_XREF_SCOPE"] = "Thanh Đang chuẩn hóa ở đầu palette (Dọn ngoài vùng)",
-            ["TPA_PROJECT_EXPORT"] = ProjectTab,
-            ["TPA_PROJECT_IMPORT"] = ProjectTab,
-            ["TPA_PROJECT_RESET"] = ProjectTab,
+            ["TPA_PROJECT_EXPORT"] = ProjectTab + " (Xuất trên thẻ mẫu)",
 
             ["TPA_LEVELS_FORM"] = Panel + " trục cos (Bảng cao độ) / bảng Vẽ cao độ",
             ["TPA_GRID_PLACE"] = LevelsTab + " (thẻ lưới đã lưu ★)",
@@ -270,7 +273,8 @@ namespace TPArch.Core.Palette
             ["TPA_DOOR_TAG_EDIT"] = Panel + " ký hiệu cửa",
             ["TPA_PLAN_VIEW"] = Typed + " (khung mặt bằng tầng — bản vẽ cũ; V4 bỏ khỏi tab)",
 
-            ["TPA_VIEW_TEMPLATES"] = "Tab Bản vẽ › khối Mặt bằng theo nội dung",
+            ["TPA_SCENARIO_VIEW"] = "Tab Bản vẽ › Mặt bằng (thẻ nội dung: kiến trúc, nội thất, lát sàn, trần…)", // V6-6: mặt bằng đã quét × nội dung
+            ["TPA_VIEW_TEMPLATES"] = "Tab Bản vẽ › Mặt bằng (Sửa mẫu)",
             ["TPA_LEVELMARK_NEW"] = "Tab Ghi chú › khối Ký hiệu cos (+)",
             ["TPA_SECTION_SYMBOL"] = Typed + " (Mẫu ký hiệu cắt — kiểu C bỏ khỏi tab Triển khai)",
 

@@ -141,11 +141,11 @@ namespace TPArch.Module.Project
 
             // Tab ghép Bản vẽ, Ghi chú: nút từ bảng Core CommandPlacements; khối có danh sách góp ở đây (Order xen giữa các nhóm nút).
             DeployTabViewModel? deploy = null;
-            DeployTabViewModel Deploy() => deploy ??= new DeployTabViewModel(FileRoomDeployPresetStore.Default, new RoomDeployFiles());
+            DeployTabViewModel Deploy() => deploy ??= new DeployTabViewModel(FileRoomDeployPresetStore.Default, host.Commands, new RoomDeployFiles());
             host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.presets", "Mẫu phòng", 30,
                 () => new DeployPresetsSection(Deploy())));
-            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.scenarios", "Mặt bằng theo nội dung", 40,
-                () => new ScenarioSection(Shared()), startOpen: false));
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.plans", "Mặt bằng", 0,
+                () => new ScenarioSection(Shared())));
             host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Notes, "deploy.symbols", "Ký hiệu cos", 10,
                 () => new SymbolsSection(Shared()), startOpen: false));
 

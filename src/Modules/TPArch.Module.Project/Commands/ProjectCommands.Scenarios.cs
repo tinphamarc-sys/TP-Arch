@@ -35,51 +35,36 @@ namespace TPArch.Module.Project.Commands
                 ProjectModel project = service.GetCurrent();
                 Database db = doc.Database;
                 List<ViewTemplate> templates = db.Run(tr => ViewTemplateStore.Read(tr, db, out _));
-                ScenarioRequest? request = service.PendingScenario;
-                service.PendingScenario = null;
 
-                List<ViewTemplate> chosen;
-                List<string> levelIds;
-                bool withSheet;
-                if (request != null)
+                // V6-6: thẻ nội dung ở tab Bản vẽ (tick sẵn nội dung đó) — chọn mặt bằng đã quét → tick thêm trên mini panel → điểm đặt. Chưa quét mà Enter → cách cũ (tầng + khung).
+                ProjectSettings scanSettings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                PlanChoice planChoice = AskPlans(ed, db, project, scanSettings, "mặt bằng");
+                if (planChoice.Cancelled)
                 {
-                    chosen = request.TemplateIds.Select(id => ScenarioRules.Find(templates, id)).Where(t => t != null).Select(t => t!).ToList();
-                    levelIds = request.LevelIds.ToList();
-                    withSheet = request.WithSheet;
+                    return;
                 }
-                else
+
+                if (planChoice.Plans.Count > 0)
                 {
-                    // V6-6: nút Mặt bằng — chọn mặt bằng đã quét → tick kịch bản trên mini panel → điểm đặt. Chưa quét mà Enter → cách cũ (tầng + khung).
-                    ProjectSettings scanSettings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                    PlanChoice planChoice = AskPlans(ed, db, project, scanSettings, "mặt bằng");
-                    if (planChoice.Cancelled)
-                    {
-                        return;
-                    }
-
-                    if (planChoice.Plans.Count > 0)
-                    {
-                        CreateScanScenarios(ed, db, service, project, scanSettings, planChoice.Plans, templates);
-                        return;
-                    }
-
-                    List<ViewTemplate>? picked = AskTemplates(ed, templates);
-                    if (picked is null)
-                    {
-                        return;
-                    }
-
-                    chosen = picked;
-                    BuildingLevel? level = ChooseLevel(ed, project, "\nTầng (0 = mọi tầng đã có mặt bằng)", allowAuto: true);
-                    levelIds = level is null ? new List<string>() : new List<string> { level.Id };
-                    bool? sheet = AskYesNo(ed, "\nĐặt sẵn vào khung bản vẽ?");
-                    if (sheet is null)
-                    {
-                        return;
-                    }
-
-                    withSheet = sheet.Value;
+                    CreateScanScenarios(ed, db, service, project, scanSettings, planChoice.Plans, templates);
+                    return;
                 }
+
+                List<ViewTemplate>? chosen = AskTemplates(ed, templates);
+                if (chosen is null)
+                {
+                    return;
+                }
+
+                BuildingLevel? onlyLevel = ChooseLevel(ed, project, "\nTầng (0 = mọi tầng đã có mặt bằng)", allowAuto: true);
+                List<string> levelIds = onlyLevel is null ? new List<string>() : new List<string> { onlyLevel.Id };
+                bool? intoSheet = AskYesNo(ed, "\nĐặt sẵn vào khung bản vẽ?");
+                if (intoSheet is null)
+                {
+                    return;
+                }
+
+                bool withSheet = intoSheet.Value;
 
                 if (chosen.Count == 0)
                 {
@@ -266,7 +251,7 @@ namespace TPArch.Module.Project.Commands
                     chosen = ids.Select(id => ScenarioRules.Find(templates, id)).Where(t => t != null).Select(t => t!).ToList();
                     if (chosen.Count == 0)
                     {
-                        ed.WriteMessage("\nTP-Arch: tick ít nhất một kịch bản trên bảng nhỏ.");
+                        ed.WriteMessage("\nTP-Arch: bấm ít nhất một nội dung trên bảng nhỏ.");
                         continue;
                     }
 

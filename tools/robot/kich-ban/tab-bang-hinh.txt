@@ -8,6 +8,17 @@ xong
 nut "Dự án"
 cho 600
 anh du-an
+mong "nút Lưu mẫu" nut:"Lưu mẫu" = 1
+nhap "Đơn vị thiết kế" "CTY MẪU"
+nhap "Tên công trình" "NHÀ Ở GIA ĐÌNH"
+nhap "Địa điểm" "Quận 7"
+nhap "Chủ trì" "KTS A"
+cho 300
+anh du-an-dien
+nut "Lưu"
+cho 1200
+xong
+mong "đã lưu khung tên" chu:"Tên công trình" co GIA
 nut "Trục & Cos"
 cho 600
 anh truc-cos
@@ -26,6 +37,14 @@ nut "Bản vẽ"
 cho 600
 anh ban-ve
 mong "nút Trích đoạn" nut:"Trích đoạn" = 1
+mong "thẻ mặt bằng Lát sàn" nut:"Lát sàn" = 1
+nut "Lát sàn"
+cho 1200
+mong "thẻ mặt bằng chạy lệnh" bien:CMDNAMES co TPA_SCENARIO_VIEW
+anh ban-ve-lat-san
+phim ESC
+phim ESC
+xong
 nut "Ghi chú"
 cho 600
 anh ghi-chu
@@ -46,6 +65,20 @@ anh doi-tac
 nut "Thiết lập"
 cho 600
 anh thiet-lap
+
+## Giao diện GitHub và Sáng
+nut "Kiến trúc"
+nut "Giao diện: Tối · bấm → GitHub"
+cho 700
+anh github-kien-truc
+nut "Giao diện: GitHub · bấm → Sáng"
+cho 700
+anh sang-kien-truc
+nut "Dự án"
+cho 500
+anh sang-du-an
+nut "Giao diện: Sáng · bấm → Tối"
+cho 500
 
 ## Bấm nút hình = chạy lệnh, Esc = thoát
 nut "Kiến trúc"

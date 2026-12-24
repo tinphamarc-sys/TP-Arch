@@ -76,6 +76,7 @@ namespace TPArch.Core.Tests.Palette
             Assert.Equal(new[] { "deploy.views", "deploy.rooms" }, Ids(CommandPlacements.DeployTab));
             Assert.Equal(new[] { "notes.dims", "notes.symbols" }, Ids(CommandPlacements.NotesTab));
             Assert.Equal(new[] { "schedules.tables" }, Ids(CommandPlacements.SchedulesTab));
+            Assert.Equal(new[] { "project.templates" }, Ids(CommandPlacements.ProjectTabId));
             Assert.Equal(new[] { "levels.grid", "levels.levels" }, Ids(CommandPlacements.LevelsTabId));
             Assert.Equal(new[] { "publish.set" }, Ids(CommandPlacements.PublishTabId));
             Assert.Equal(new[] { "partner.files", "partner.cad" }, Ids(CommandPlacements.PartnerTabId));

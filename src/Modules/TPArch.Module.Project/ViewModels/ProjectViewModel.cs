@@ -62,7 +62,7 @@ namespace TPArch.Module.Project.ViewModels
 
             _service.Changed += (sender, args) => OnServiceChanged();
             Reload(_service.GetCurrent());
-            InitScenarios();
+            LoadScenarioOptions();
         }
 
         // ---------- Tầng đang vẽ ----------
@@ -272,7 +272,7 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand EditLevelsCommand { get; }
 
-        /// <summary>Template dự án trên máy (V5): danh sách + Lưu / Nhập / Gốc / Trước lần nạp.</summary>
+        /// <summary>Mẫu dự án trên máy (V5): danh sách + Trước lần nạp.</summary>
         public TemplateLibraryViewModel Templates { get; }
 
         /// <summary>Bản nháp: khung đã nạp (kèm ký hiệu cos đang chọn) + thông tin chung đang hiện trên tab.</summary>

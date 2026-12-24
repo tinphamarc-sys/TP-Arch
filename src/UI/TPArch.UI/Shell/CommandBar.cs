@@ -82,7 +82,7 @@ namespace TPArch.UI.Shell
                 element.Margin = new Thickness(0, 2, 0, 4);
             }
 
-            return section.Title.Length > 0 ? CommandTiles.Section(section.Id, section.Title, section.StartOpen, body, "Tpa.Section") : body;
+            return section.Title.Length > 0 ? CommandTiles.Section(section.Id, section.Title, section.StartOpen, body, "Tpa.Section.Tiles") : body;
         }
     }
 }

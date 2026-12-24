@@ -63,7 +63,6 @@
 
   <!-- Bộ chuyển true → hiện / false → ẩn dùng chung (view không cần khai lại). -->
   <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-  <themes:UpperCaseConverter x:Key="Tpa.UpperCase" />
   <themes:InverseBoolConverter x:Key="Tpa.InverseBool" />
 
   <!-- Viền chọn bằng bàn phím (D2): chỉ hiện khi dùng Tab, không hiện khi bấm chuột. Icon trên palette giữ Focusable=False (không giành phím AutoCAD). -->
@@ -372,11 +371,8 @@
   </Style>
 
   <!--
-    Nút LỆNH trên tab — giao diện kiểu D (người dùng duyệt 18/12, spec docs/specs/ui/design-system.md mục "Nút lệnh trên tab"): ô 54 px KHÔNG nền, KHÔNG viền; icon 20 px TRÊN,
-    chữ ngắn 10,5 px DƯỚI (căn giữa, dài thì "…", tên đủ ở chú thích rê chuột). Icon màu trung tính (Foreground = Tpa.Text, icon nét đọc theo); KHÔNG nút nào nổi bật sẵn,
-    không màu nhóm — CAM chỉ khi rê chuột (nền xám nhạt + icon cam) hoặc lệnh của nút đang chạy (c:TileLight.Command → nền cam nhạt + icon cam). Tag = true → đang ở chế độ /
-    có việc chờ (như đang chạy). Xếp trong WrapPanel ở cột phải của nhóm Tpa.Section.Row (TPArch.UI.Shell.CommandBar dựng). Không lấy focus (quy tắc 27).
-    Tpa.CommandTile.Icon = nút CHỈ icon 32 × 30 (nhóm Compact — hàng Sửa), tên + gõ tắt ở chú thích rê chuột.
+    Nút lệnh CHỈ icon (Tpa.CommandTile.Icon 32 × 30 — nhóm Compact, hàng Sửa của tab Kiến trúc), tên + gõ tắt ở chú thích rê chuột. Icon màu trung tính; CAM chỉ khi rê chuột
+    hoặc lệnh của nút đang chạy (c:TileLight). Nút có hình: Tpa.PictureTile bên dưới. Không lấy focus (quy tắc 27).
   -->
   <Style x:Key="Tpa.CommandTile" TargetType="Button">
     <Setter Property="Background" Value="Transparent" />
@@ -479,37 +475,6 @@
     </Setter>
   </Style>
 
-  <!--
-    Cùng nút lệnh kiểu D viết trong XAML (tab Dự án, Trục & Cos, Xuất bản, Đối tác): trong Expander Style="Tpa.Section.Row" > WrapPanel >
-    Button Style="Tpa.TabTile" > DockPanel > Border Style="Tpa.TileChip" (icon, Dock Top) > Path Style="Tpa.TileIcon"; TextBlock Style="Tpa.TileText" (chữ dưới, "…" khi dài).
-  -->
-  <Style x:Key="Tpa.TabTile" TargetType="Button" BasedOn="{StaticResource Tpa.CommandTile}" />
-  <!-- Từ 15/12 (lượt 2) nút đầu nhóm KHÔNG còn nổi bật sẵn — chỉ sáng khi đang dùng (c:TileLight). Giữ khóa cho view cũ. -->
-  <Style x:Key="Tpa.TabTile.Lead" TargetType="Button" BasedOn="{StaticResource Tpa.TabTile}" />
-  <Style x:Key="Tpa.TileChip" TargetType="Border">
-    <Setter Property="DockPanel.Dock" Value="Top" />
-    <Setter Property="Height" Value="20" />
-    <Setter Property="HorizontalAlignment" Value="Center" />
-    <Setter Property="Background" Value="Transparent" />
-  </Style>
-  <Style x:Key="Tpa.TileText" TargetType="TextBlock">
-    <Setter Property="FontSize" Value="10.5" />
-    <Setter Property="Margin" Value="0,3,0,0" />
-    <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
-    <Setter Property="HorizontalAlignment" Value="Center" />
-    <Setter Property="TextAlignment" Value="Center" />
-    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    <Style.Triggers>
-      <!-- Rê chuột / đang chạy → chữ sáng như chữ thường (icon chuyển cam theo Foreground của nút) -->
-      <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
-        <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
-      </DataTrigger>
-      <DataTrigger Binding="{Binding (c:TileLight.IsLit), RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
-        <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
-      </DataTrigger>
-    </Style.Triggers>
-  </Style>
-
   <Style x:Key="Tpa.IconButton.Accent" TargetType="Button" BasedOn="{StaticResource Tpa.IconButton}">
     <Setter Property="Foreground" Value="{DynamicResource Tpa.Accent}" />
   </Style>
@@ -549,17 +514,6 @@
     <Setter Property="StrokeEndLineCap" Value="Round" />
     <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
     <Setter Property="SnapsToDevicePixels" Value="True" />
-  </Style>
-
-  <!-- Icon của nút lệnh (kiểu D 18/12: 20 px, giữa ô, trên chữ) -->
-  <Style x:Key="Tpa.TileIcon" TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
-    <Setter Property="HorizontalAlignment" Value="Center" />
-    <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="LayoutTransform">
-      <Setter.Value>
-        <ScaleTransform ScaleX="1" ScaleY="1" />
-      </Setter.Value>
-    </Setter>
   </Style>
 
   <!-- Bộ icon nét (khung 20 × 20) -->
@@ -1975,8 +1929,7 @@
   -->
   <Style x:Key="Tpa.RailAction" TargetType="Button">
     <Setter Property="Focusable" Value="False" />
-    <Setter Property="Width" Value="36" />
-    <Setter Property="Height" Value="36" />
+    <Setter Property="Width" Value="52" />
     <Setter Property="Margin" Value="0,1" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
@@ -1985,7 +1938,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="Button">
           <Border x:Name="Bg" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6">
-            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <ContentPresenter Margin="0,4,0,3" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
@@ -2008,5 +1961,12 @@
         </ControlTemplate>
       </Setter.Value>
     </Setter>
+  </Style>
+  <!-- Tên dưới icon của nút trên thanh tab (cùng cỡ tên tab) -->
+  <Style x:Key="Tpa.RailLabel" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="9.5" />
+    <Setter Property="Margin" Value="0,2,0,0" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
   </Style>
 </ResourceDictionary>

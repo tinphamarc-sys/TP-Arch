@@ -77,34 +77,41 @@ namespace TPArch.UI.Controls
             double y = Math.Round((RenderSize.Height - (ToolPictures.Height * scale)) / 2);
             drawingContext.PushTransform(new MatrixTransform(scale, 0, 0, scale, x, y));
 
-            Layer(drawingContext, 0.68, null, Stroke(muted, 1.2), shapes.Back);
-            Layer(drawingContext, 0.55, null, Stroke(muted, 1, dashed: true), shapes.Dash);
-            Layer(drawingContext, 0.13, ink, null, shapes.Fill);
-            Layer(drawingContext, 0.9, null, Stroke(muted, 0.8), shapes.Hatch);
-            Layer(drawingContext, 1, null, Stroke(ink, 1.5), shapes.Main);
-            Layer(drawingContext, 0.85, muted, null, shapes.MutedText);
-            Layer(drawingContext, 1, ink, null, shapes.InkText);
+            Draw(drawingContext, null, Stroke(Fade(muted, 0.68), 1.2), shapes.Back);
+            Draw(drawingContext, null, Stroke(Fade(muted, 0.55), 1, dashed: true), shapes.Dash);
+            Draw(drawingContext, Fade(ink, 0.13), null, shapes.Fill);
+            Draw(drawingContext, null, Stroke(Fade(muted, 0.9), 0.8), shapes.Hatch);
+            Draw(drawingContext, null, Stroke(ink, 1.5), shapes.Main);
+            Draw(drawingContext, Fade(muted, 0.85), null, shapes.MutedText);
+            Draw(drawingContext, ink, null, shapes.InkText);
 
             drawingContext.Pop();
         }
 
-        private static void Layer(DrawingContext context, double opacity, Brush? fill, Pen? pen, Geometry? geometry)
+        private static void Draw(DrawingContext context, Brush? fill, Pen? pen, Geometry? geometry)
         {
-            if (geometry is null)
+            if (geometry != null)
             {
-                return;
+                context.DrawGeometry(fill, pen, geometry);
+            }
+        }
+
+        /// <summary>
+        /// Cùng màu, nhạt hơn — bằng độ trong của chính màu, KHÔNG PushOpacity: mỗi PushOpacity là một lớp ảnh tạm phủ cả vùng vẽ lại, vừa chậm vừa làm nền sáng lệch màu quanh nút.
+        /// Đổi giao diện sáng / tối: màu brush của DP đổi → OnRender chạy lại → màu nhạt tính lại.
+        /// </summary>
+        private static Brush Fade(Brush brush, double opacity)
+        {
+            if (!(brush is SolidColorBrush solid))
+            {
+                return brush;
             }
 
-            if (opacity < 1)
-            {
-                context.PushOpacity(opacity);
-            }
-
-            context.DrawGeometry(fill, pen, geometry);
-            if (opacity < 1)
-            {
-                context.Pop();
-            }
+            Color color = solid.Color;
+            color.A = (byte)Math.Round(color.A * opacity * solid.Opacity);
+            var faded = new SolidColorBrush(color);
+            faded.Freeze();
+            return faded;
         }
 
         private static Pen Stroke(Brush brush, double thickness, bool dashed = false)
