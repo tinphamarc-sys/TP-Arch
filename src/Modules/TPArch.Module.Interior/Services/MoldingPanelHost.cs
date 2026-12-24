@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
+using TPArch.Cad.AutoCAD;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
@@ -167,8 +168,8 @@ namespace TPArch.Module.Interior.Services
             else
             {
                 (string title, string sub) = Header(molding);
-                string room = molding.InRoom && !string.IsNullOrWhiteSpace(molding.RoomName) ? " · " + molding.RoomName : string.Empty;
-                window.SetHeader(title, sub + room, Icon);
+                string room = molding.InRoom ? doc.ReadOnly(tr => MoldingRoomBinder.RoomLabel(tr, doc.Database, molding)) : MoldingRooms.Caption(molding);
+                window.SetHeader(title, room.Length > 0 ? room + " · " + sub : sub, Icon); // phòng trước: dòng phụ hẹp, cuối dòng bị cắt
             }
 
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });

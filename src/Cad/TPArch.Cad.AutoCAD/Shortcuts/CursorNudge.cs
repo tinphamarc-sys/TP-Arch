@@ -23,6 +23,12 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
             }
 
             _last = now;
+            if (TPArch.Core.Diagnostics.VirtualMouse.Nudge is Action robot)
+            {
+                robot();
+                return;
+            }
+
             if (GetCursorPos(out Point p))
             {
                 SetCursorPos(p.X + _step, p.Y);

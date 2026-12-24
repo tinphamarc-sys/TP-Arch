@@ -1367,6 +1367,31 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2144 | Dùng grip ở điểm chèn, lệnh MOVE, COPY, ROTATE như thường | Y như AutoCAD, không bị đổi; bấm nhiều món cùng lúc vẫn mượt |
 | 2145 | Chọn món đã đặt (lấy từ mẫu Giãn), đổi Rộng trên bảng; đổi tên thư mục thư viện tạm rồi thử lại | Hình giãn đúng cả hai lần (dữ liệu nằm trong bản vẽ). Nhớ đổi lại tên thư mục |
 | 2146 | Đặt cửa: Thư viện TP Arch, lưu một mẫu cửa mới, mở lại file mẫu cũ | Như trước (phần ghi / đọc file dùng chung với đồ, đã tách lại) |
+| 2147 | (Phòng nét CAD, 24/12 — người máy đã thử bằng `phong-net-cad`) Phòng vẽ bằng LINE có cửa (cánh + cung), Đặt phòng, bấm trong phòng | Diện tích đúng theo mặt tường (4000 × 3000 = 12.00 m²), không trừ cung cửa |
+| 2148 | Cùng phòng đó, có trục đi ngang, tủ sát tường, chỉ trần đã vẽ: Len tường → P → bấm trong phòng | Len theo mặt tường, hở đúng ô cửa, không bám vào chỉ trần / tủ / trục |
+| 2149 | Vẽ chỉ trần (gạt Phòng) và len khi CHƯA có tag, bấm chọn len; rồi Đặt phòng | Bảng nhỏ ghi "chờ tag phòng"; đặt phòng: dòng lệnh "gắn 2 chỉ / len đã vẽ", bảng nhỏ ghi tên phòng; Ctrl+Z một lần về như trước |
+| 2150 | Len quanh phòng tường TP-Arch chưa có tag, rồi Triển khai phòng luôn | Len không đi vòng theo cánh cửa; có len trên mặt bằng và các mặt cắt |
+| 2151 | COPY cả phòng (tag, len, chỉ), đổi số phòng của bản chép | Len bản chép thuộc phòng mới; Bảng len ghi cả hai số phòng |
+| 2152 | Cửa hai cánh, cửa mở ra ngoài, cửa ở góc phòng, phòng có tường cong (nét CAD) | Đặt phòng vẫn đúng mặt tường; tường cong / quầy bo góc không bị cắt thẳng |
+| 2153 | (Len theo cửa, 24/12 — người máy đã thử 2153–2158 bằng `len-theo-cua`, `-2`, `-3`) Phòng có cửa và len quanh phòng: MOVE cửa | Len liền ở chỗ cũ, hở đúng chỗ mới, vẫn một nét; Ctrl+Z một lần lùi cả cửa lẫn len |
+| 2154 | Đổi Rộng ô cửa trên bảng nhỏ; xóa cửa; đặt thêm cửa thứ hai | Chỗ hở rộng theo; xóa thì len khép kín; thêm thì len tách ra. Bảng cửa vẫn mở sau khi gõ số |
+| 2155 | Như trên với tường chỉ là nét CAD; COPY cả phòng rồi dời cửa của bản chép | Len đi theo cửa; phòng gốc không đổi |
+| 2156 | Kéo tay một đầu len ra khỏi má cửa rồi xóa cửa; len gạt Liền rồi dời cửa | Đầu len đã kéo giữ nguyên chỗ; len Liền không bị cắt |
+| 2157 | Phòng đã triển khai, dời cửa | Len trên mặt cắt đi theo cửa; các hình vẽ lại một lần (khoảng 0,2 giây) |
+| 2158 | Hai phòng chung một tường, cả hai đều có len: dời cửa trên tường chung; cửa sát góc phòng; hai cửa sát nhau | Len cả hai phòng cùng theo; không sót khúc len ngắn ở góc / giữa hai cửa |
+| 2159 | (Cửa rời tường, 24/12 — người máy đã thử 2159–2166 bằng `cua-roi-tuong`, `cua-roi-tuong-2`; chưa thử cửa block động và Ctrl+X / Ctrl+V thật) MOVE một cửa sang tường song song khác | Thành cửa của tường kia, giữ mã, bản lề, phía mở; tường cũ liền. Ctrl+Z một lần về như cũ |
+| 2160 | MOVE cửa đè lên cửa khác, hoặc quá đầu tường; bấm vào nó; rồi MOVE ra chỗ trống trên tường | Cửa đứng riêng ngay chỗ đó, bấm vẫn hiện bảng Cửa, chỗ cũ trên tường liền lại; ra chỗ trống thì tự gắn vào tường |
+| 2161 | MOVE cửa sang tường vuông góc, rồi MOVE về tường cũ | Cửa quay theo tường, tường hở đúng chỗ; về tường cũ thì bản lề, phía mở như lúc đầu |
+| 2162 | Kéo cửa hẳn ra khỏi tường, để cạnh tường; vẽ một tường khác; kéo cửa lại vào trong tường | Đứng yên cạnh tường, không bị hút lại; vào trong tường thì tự gắn |
+| 2163 | ROTATE cửa 30° ngay trong tường, rồi xoay thẳng lại | Cửa đứng yên ở góc đó (vẫn là cửa), tường liền; xoay thẳng thì tự gắn |
+| 2164 | COPY cửa ra chỗ trống rồi vẽ tường qua; COPY cửa đè lên chính nó rồi kéo ra | Bản chép là cửa mới đứng riêng, có tường đi qua / có chỗ trống thì tự gắn, bản lề như đang thấy |
+| 2165 | Làm như 2160 với cửa có mẫu mặt bằng (kể cả block động), cửa sổ, cửa vừa SCALE; Ctrl+C rồi Ctrl+V cửa ra chỗ trống | Như 2160 / 2164: hình cửa không đổi, đứng riêng, tự gắn khi có chỗ |
+| 2166 | Xóa một cửa rồi gõ OOPS; Ctrl+X một cửa rồi Ctrl+V lên tường, Ctrl+V ra chỗ trống | OOPS: cửa về đúng chỗ, tường hở lại. Dán: cửa mới, kiểu, bản lề, phía mở như cũ; ra chỗ trống thì đứng riêng. Ctrl+Z một lần lùi từng việc |
+| 2167 | (Kéo cửa bằng tay nắm, 24/12 — người máy đã thử 2167–2171 bằng `keo-cua`) Bấm cửa, kéo tay nắm giữa dọc tường | Cửa trượt theo, hình tạm có cánh + cung; bảng Cửa vẫn mở |
+| 2168 | Kéo tay nắm cửa đè lên cửa bên cạnh | Dừng sát mép cửa kia, không bị trả về chỗ cũ |
+| 2169 | Kéo tay nắm cửa sang tường khác (song song, vuông góc) | Hút vào tường đó như lúc Đặt cửa, giữ mã, bản lề, phía mở; tường vuông góc thì cửa quay theo. Ctrl+Z một lần về như cũ |
+| 2170 | Kéo tay nắm cửa ra chỗ trống; bấm lại vào nó, kéo về tường | Cửa đứng riêng theo con trỏ, bảng Cửa vẫn mở; kéo về trong tường thì tự gắn |
+| 2171 | Đang kéo thì Esc; kéo ra xa rồi đưa con trỏ về gần tường cũ | Esc: không đổi gì. Về gần tường cũ: trượt dọc tường như thường |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |
@@ -1767,7 +1792,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1297 | Bấm nét tường rồi Delete; gõ E rồi bấm nét tường; quét khung rồi Delete | Bấm: mất đúng tường đó. Quét khung: mất mọi tường của các nét nằm trong vùng chọn |
 | 1298 | EXPLODE nét tường | Tường không mất (vùng vẽ lại) |
 | 1299 | Đầu tường có vữa hai loại (trong / ngoài) | Vữa là MỘT nét liền, không còn nét chia đôi ở giữa; không vẽ lại nét lõi |
-| 1300 | Kéo cửa ra hẳn ngoài tường; kéo cửa sang tường khác; SCALE cửa | Ngoài tường: ô cửa khép, cửa thành block thường đúng chỗ đặt. Tường khác: thành cửa của tường đó. SCALE: đổi bề rộng |
+| 1300 | Kéo cửa ra hẳn ngoài tường; kéo cửa sang tường khác; SCALE cửa | Ngoài tường: ô cửa khép, cửa đứng riêng đúng chỗ đặt (vẫn bấm ra bảng Cửa). Tường khác: thành cửa của tường đó. SCALE: đổi bề rộng |
 | 1301 | Cột tool: BEDIT thêm tham số Stretch (block động) → kéo tay nắm → ⟳ Cập nhật tất cả | Vẫn là block động, kích thước giữ, kiểu cột mới đúng cỡ; tường quanh cột theo |
 | 1302 | SCALE cột, SCALE dầm, SCALE sàn | Kích thước nhận theo, không bị trả về |
 | 1303 | COPY tên bản vẽ / khung mặt cắt; ROTATE khung trích đoạn | Bản chép còn nguyên (block thường); khung xoay giữ nguyên |

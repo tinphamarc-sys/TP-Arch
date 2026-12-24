@@ -19,6 +19,7 @@ namespace TPArch.Module.Interior
         private MoldingPanelHost? _moldingPanel;
         private MoldingPanelHost? _skirtingPanel;
         private RoomWatchers? _watchers;
+        private SkirtingDoorWatcher? _skirtingDoors;
 
         public string Id => "interior";
 
@@ -54,6 +55,7 @@ namespace TPArch.Module.Interior
             FurnitureDisk.Writer = FurnitureModelDwg.Write;
             _furnitureGrips = FurnitureGripOverrule.Create();
             _watchers = new RoomWatchers();
+            _skirtingDoors = new SkirtingDoorWatcher(); // len đi theo cửa đi (24/12)
 
             // ADR-0011 I6: tag phòng / đồ nội thất là block có tên + thuộc tính → sửa bằng lệnh AutoCAD thì đồng bộ; bộ áp file đối tác.
             EditSync.Register(InteriorCommandNames.SyncAuto, (tr, db, scope) => InteriorEditSync.NeedsSync(tr, db, scope),
@@ -94,6 +96,8 @@ namespace TPArch.Module.Interior
             EditSync.Unregister(InteriorCommandNames.MoldingSyncAuto);
             _watchers?.Dispose();
             _watchers = null;
+            _skirtingDoors?.Dispose();
+            _skirtingDoors = null;
             _furnitureGrips?.Remove();
             _furnitureGrips = null;
             InteriorRuntime.FurnitureDims?.Dispose();

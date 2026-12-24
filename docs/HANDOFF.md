@@ -2,7 +2,49 @@
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
-**Mới nhất (23/12, lượt 8 — nhánh `claude/dat-do-dot-2`, nền PR #156 → #155, cả hai chưa gộp): ĐẶT ĐỒ — PHẦN 2a ĐỢT 2 ĐÃ CODE.** Người dùng: "lam tiep". S lấy mẫu từ bản vẽ thành .dwg ba mặt (Core `FurnitureModel`, Cad
+## CHỜ người dùng
+- Nút gạt ở **Lưới trục** + "Cùng phía | Riêng": đề xuất bỏ. Panel **Cửa**: đề xuất giữ.
+- Gộp `thu-nghiem` vào `main` (PR #158).
+
+## Claude 1 (trên máy người dùng)
+**Mới nhất (24/12, lượt 5 — nhánh `claude1/keo-cua` → `thu-nghiem`, nền PR #165): KÉO CỬA BẰNG TAY NẮM.** Trượt dọc tường thì dừng sát cửa bên cạnh / nách (trước: chồng là trả về); kéo xa tường hơn nửa bề rộng cửa
+thì cửa rời tường: gần tường khác hút vào như Đặt cửa, không thì đứng riêng theo con trỏ. Kết quả như MOVE, Ctrl+Z một lần, bảng Cửa giữ nguyên. Core `DoorGripDrag`, `WallGripRules.NearestFit`; module
+`WallCommands.DropDoors`. Spec wall-grips. Thử thật: `keo-cua` 17/17, 5 kịch bản cửa cũ chạy lại đều đạt (F 2167–2171).
+**Việc tiếp:** (1) căn hộ mẫu: đo phút + số lần bấm từ tường tới bản vẽ triển khai; (2) in cả bộ PDF; (3) kịch bản cho các mục F chưa thử.
+
+**(24/12, lượt 4 — nhánh `claude1/cua-roi-tuong` → `thu-nghiem`, nền PR #164): CỬA RỜI TƯỜNG VẪN LÀ CỬA.** Dời cửa sang tường khác giữ mã ô cửa, bản lề, phía mở (tường vuông góc thì cửa quay theo); đè cửa khác /
+quá đầu tường / xoay lệch / SCALE quá chỗ / chép ra chỗ trống → cửa đứng riêng, có chỗ trên tường là tự gắn; kéo hẳn ra ngoài thì để yên. Cửa vừa xóa vẫn nhớ trong phiên: OOPS, cắt dán ra đúng cửa cũ. Core `StandingDoors.Loosen` / `Attach(turn, inside)`, `RawDoorMark.Pulled`; module
+`MakeStanding`. Spec door-free-place phần 4. Thử thật: `cua-roi-tuong` 23/23, `cua-roi-tuong-2` 28/28, chạy lại 9 kịch bản liên quan đều đạt (F 2159–2166; chưa thử cửa có mẫu block động, Ctrl+X / Ctrl+V bằng clipboard thật).
+
+**(24/12, lượt 3 — nhánh `claude1/len-theo-cua-doi` → `thu-nghiem`, nền PR #163): LEN THEO CỬA.** Sửa lỗi 4 dưới đây: cửa đi dời / đổi rộng / xóa / thêm → len liền chỗ cũ, hở chỗ mới, Ctrl+Z một lần, triển khai
+phòng vẽ lại một lần (0,17 giây). Core `SkirtingDoors`, module `SkirtingDoorWatcher` + `TPA_SKIRTING_DOORS_AUTO`; không thêm dữ liệu vào bản vẽ. Spec skirting.md "Len theo cửa". Thử thật: `len-theo-cua` 18/18,
+`len-theo-cua-2` 23/23, `len-theo-cua-3` 21/21 (F 2153–2158).
+Biết trước, chưa làm: dời cả bức tường thì len không theo.
+
+**(24/12, lượt 2 — nhánh `claude1/phong-len-theo-cua`, PR #163, nền PR #162): PHÒNG TRÊN NÉT CAD + LEN / CHỈ TRẦN VẼ TRƯỚC TAG.** Đã sửa lỗi 1–3 dưới đây, thử thật bằng kịch bản mới
+`phong-net-cad` (23/23) và chạy lại 9 kịch bản cũ. Làm: Core `DoorSwings` (khép ô cửa vẽ bằng nét), `MoldingRooms` (gắn / chờ tag), `LayerIds.SkippedForRooms`; Cad `LayerMute`; module `MoldingRoomBinder`, `RoomTables`, `DrawWalls`.
+Spec rooms.md, ceiling-molding.md, skirting.md. F 2147–2152 (2152 chưa kiểm).
+Biết trước, chưa làm: triển khai phòng nét CAD chưa vẽ tường / cửa trên mặt cắt; COPY tag phòng giữ nguyên số (P1) như trước.
+
+**(24/12, lượt 1 — nhánh `claude1/kich-ban-2` → `thu-nghiem`, nền PR #161): THÊM 6 KỊCH BẢN, 9 KỊCH BẢN ĐẠT HẾT 98/98 MỤC TRONG AUTOCAD 2021.** Bảng kịch bản ↔ mục F: `tools/robot/README.md`.
+Đo: triển khai một phòng (mặt bằng + 4 mặt cắt) = 2 lần bấm, 1,5 giây; dời cửa → cả bộ vẽ lại 0,19 giây. Hai lỗi của robot đã sửa: bấm bị bỏ qua khi AutoCAD thử nằm trước, và sau khi gõ vào ô của bảng nhỏ.
+Robot tìm ra 4 lỗi của tool (1–3 đã sửa ở lượt 2, 4 ở lượt 3):
+1. P Phòng (len, chỉ trần) ở phòng chưa có tag → nét chạy vòng theo cánh cửa + cung cửa.
+2. Đặt tag phòng trên nét CAD có cửa → diện tích trừ mất cung cửa (12,00 m² ghi 11,36 m²).
+3. Len / chỉ trần vẽ bằng P trước khi phòng có tag → triển khai phòng không thấy.
+4. Dời cửa → len vẫn hở ở chỗ cũ, chạy xuyên cửa mới.
+Ghi để xét sau: đổi màu tường bằng Properties rồi sửa cửa → tường về ByLayer (AGENTS mục 29).
+
+**(23/12, lượt 10 — nhánh `claude1/robot-nua-trai` → `thu-nghiem`): ROBOT CHẠY THẬT TRONG AUTOCAD 2021, Ở NỬA PHẢI MÀN HÌNH, KHÔNG CHIẾM CHUỘT.** #155 + #156 + #157 đã vào `main`. Ba kịch bản đạt hết: `dat-do` 11/11,
+`dat-do-hut` 5/5, `dat-cua` 7/7 → đã kiểm đường chính (chưa đủ từng ý) của F 2051, 2052, 2055, 2061–2063, 2071, 2074–2076, 2125, 2141, 2143. Sửa một lỗi thật: tên block mẫu đồ có dấu → không dấu. Đã sửa theo nhận xét
+của Claude 2 (acad.pgp, Support Path, ui-state). Việc tiếp: kịch bản cho các mục F còn lại (1979–2146, trừ các mục vừa kể), rồi phần Cad của "in cả bộ PDF" khi Claude 2 xong Core.
+
+## Claude 2 (web)
+Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
+**Việc tiếp: soát bù #161–#167** — người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158.
+
+## Trước đó
+**(23/12, lượt 8 — nhánh `claude/dat-do-dot-2`, nền PR #156 → #155, cả hai chưa gộp): ĐẶT ĐỒ — PHẦN 2a ĐỢT 2 ĐÃ CODE.** Người dùng: "lam tiep". S lấy mẫu từ bản vẽ thành .dwg ba mặt (Core `FurnitureModel`, Cad
 `SampleDwg` dùng chung với thư viện cửa), Giãn | Cố định, sửa từng mặt, kéo xếp ô, Hoàn tác thư viện, hình thật cho block, tay nắm giữa có hút (`FurnitureGripOverrule` → `TPA_FURNITURE_MOVE`). Test 2893, build 2021 + 2025, ghi / đọc
 file + dựng block + đổi cỡ kiểm bằng accoreconsole 2021. CHƯA thử trong AutoCAD: F 2125–2146 (và 2071–2124). CHỜ người dùng: panel **Cửa**, **Lưới trục**, "Cùng phía | Riêng" có bỏ nút gạt không. Việc tiếp: sửa theo ảnh thử →
 gộp lần lượt #155 → #156 → PR này khi được đồng ý → phần 2b.

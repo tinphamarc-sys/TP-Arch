@@ -306,7 +306,8 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   `WallTrace`: vùng tự do theo hatch phải có nét bao (`LinedBoundary`), ô nét ≥ 90 % hatch, trừ dải tường khỏi vùng theo nét, vùng có lỗ cắt qua lỗ (`SplitHoles`). Phạm vi xóa rác trước:
   lệnh `TPA_XREF_SCOPE` ở module Công trình.
 - SỬA TỰ DO (02/12, spec wall-loose "Sửa tự do"): `WallCommands.Sync.cs` — vùng không đọc theo cạnh → Core `WallRegionFree.Convert`; `SyncTouched` = chép / xóa vùng (điểm bấm của lệnh xóa:
-  `WallSelectionWatcher.TakeErase`, chỉ ERASE / CUTCLIP / CUTBASE mới được xóa tường); `Rehost` / `Orphan` = cửa rời tường. Renderer: `HandEdited` (không vẽ đè nét người dùng sửa; `OverwriteEdits` để bỏ),
+  `WallSelectionWatcher.TakeErase`, chỉ ERASE / CUTCLIP / CUTBASE mới được xóa tường); `Rehost` / `Orphan` / `Stand` = cửa rời tường (24/12: giữ dữ liệu cửa qua Core `StandingDoors.Loosen`,
+  không gắn được tường nào → cửa đứng riêng có dấu, KHÔNG thành block thường — spec door-free-place phần 4). Renderer: `HandEdited` (không vẽ đè nét người dùng sửa; `OverwriteEdits` để bỏ),
   `TakeOpenings` + `KeepDoor` (không vẽ lại cửa không đổi, giữ block động). Nét trát một nét liền (`WallRegions.FinishLines`, `WallRegionLoop.Open`).
 - Lời nhắc hút layer của các bước chuẩn hóa: từ khóa đặt lại = `X Xóa layer` (07/12 — chữ L ở lời nhắc chọn đối tượng là "Last" của AutoCAD, từ khóa tool không tới). Các bước
   này chạy được trong block đối tác đang mở tại chỗ (V7c — module Công trình `TPA_BLOCK_OPEN`): tường / cửa / nét thấy vừa vẽ về block khi ✓ Xong.

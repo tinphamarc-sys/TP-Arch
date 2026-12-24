@@ -1,0 +1,74 @@
+# Người máy thử
+
+Chạy TP-Arch trong một AutoCAD riêng bằng chuột + phím ảo ở nửa phải màn hình (người dùng vẫn làm việc được), chụp ảnh, chấm đạt / không đạt. Vì sao và luật an toàn: `docs/adr/0034-ai-self-test-robot.md`.
+
+```powershell
+./tools/robot/thu-that.ps1 dat-do                       # build rồi chạy kich-ban/dat-do.txt
+./tools/robot/thu-that.ps1 dat-do -SkipBuild             # dùng bản vừa build
+./tools/robot/thu-that.ps1 dat-do -ThatChuot -WaitMinutes 120   # chuột thật (kéo thả trong bảng): chờ người dùng rời máy tối đa 2 giờ
+./tools/robot/thu-that.ps1 dat-do -Dwg D:\Thu\A.dwg      # trên bản chép của A.dwg
+```
+
+Mã thoát: 0 đạt hết · 1 có mục không đạt · 2 kịch bản / AutoCAD hỏng · 3 người dùng đang dùng máy.
+Kết quả: `%LOCALAPPDATA%\TP-Arch\robot\<giờ>-<tên>\ketqua.md` + ảnh đánh số.
+
+## Kịch bản
+
+Mỗi dòng một bước; `#` ghi chú, `##` tên đoạn. Có dấu cách → để trong ngoặc kép.
+
+| Bước | Việc |
+| --- | --- |
+| `lenh TPA_…` | gửi lệnh qua hàng đợi AutoCAD |
+| `go chữ` · `phim ESC` · `giu SHIFT` / `nha SHIFT` | gõ chữ · bấm phím (`CTRL+Z`) · giữ / nhả |
+| `re x,y` · `bam x,y` · `keo x,y x,y` | rê · bấm · kéo khung chọn (toạ độ bản vẽ) |
+| `nut "nhãn"` · `re_nut "nhãn"` | bấm / rê lên nút theo chú thích, chữ, hoặc `#TenTrongXaml` |
+| `nhap "nhãn" "chữ"` | gõ vào ô rồi Enter |
+| `keo_nut "ô" "ô đích" [trước\|sau] [tên ảnh]` | kéo ô trong bảng |
+| `cho 500` · `xong` · `bamgio` | chờ mili giây · chờ hết lệnh · bấm giờ tới lần `xong` kế tiếp (xem `giay`) |
+| `anh tên` · `in <câu hỏi>` | chụp ảnh · in giá trị vào kết quả |
+| `nho TEN <câu hỏi>` | nhớ giá trị, dùng lại bằng `$TEN` |
+| `mong "điều đúng" <câu hỏi> <so sánh> <giá trị>` | chấm; tự hỏi lại tới 3 giây |
+
+Điểm: `x,y`, `cuoi.tam`, `cuoi.goc+500,0` (đối tượng mới nhất), `block:TEN.tam`.
+
+Câu hỏi:
+- đối tượng mới nhất: `vitri`, `goc`, `tyle`, `khung`, `block`, `thuoctinh:TAG`; nét có `thuoctinh:DAI` (chiều dài), `thuoctinh:KIN` (1 = khép kín). Thêm `@TEN` để hỏi block tên chứa TEN: `vitri@_CUA_`;
+- đếm: `so:TEN` (tên block / loại, vd. `so:Line`), `lop:LAYER` (số đối tượng trên layer), `dailop:LAYER` (tổng chiều dài nét), `khunglop:LAYER` (khung bao cả layer);
+- giao diện: `nut:NHÃN` (số nút đang thấy), `chu:NHÃN`, `dong` (dòng lệnh, không gồm lời nhắc đang chờ), `chon` (số đối tượng đang chọn), `bang`;
+- khác: `bien:TEN`, `giay` (số giây từ `bamgio` tới `xong`), `file:*.dwg` (trong thư mục giả), `tatca`, `robot` (trạng thái chuột ảo, để dò lỗi robot).
+
+So sánh: `=` (sai số 0,01) · `~` (5 mm) · `!=` · `>=` · `<=` · `co` · `khong`.
+
+Lưu ý:
+- Phóng hình trước khi bấm: bấm trúng nét cần đúng khoảng 3 điểm ảnh. `cuoi` là đối tượng tạo SAU CÙNG, có thể là nét phụ; muốn chắc thì dùng `block:TEN`.
+- Bấm vào khoảng trống giữa hình (tâm bồn cầu, trong cung cửa) thì AutoCAD không chọn được gì: bấm lên nét. Khung `_C` cũng phải cắt qua nét.
+- Điểm bấm lệch tới 2 điểm ảnh so với toạ độ ghi: so chiều dài / vị trí thì chừa sai số, hoặc phóng gần hơn.
+- Ctrl+Z bỏ chọn nên bảng nhỏ đóng (như AutoCAD): muốn sửa tiếp thì bấm chọn lại.
+- Lệnh để lại đối tượng đang chọn (Triển khai phòng…): `phim ESC` trước khi gửi `_.MOVE _C …`, không thì AutoCAD dời luôn đối tượng đó.
+- Đo hình phức tạp hơn các câu hỏi có sẵn: viết hàm LISP trong kịch bản, in một dòng rồi chấm bằng `dong co` (mẫu: `kiem` trong `len-theo-cua.txt`).
+- Ctrl+Z lùi cả REGEN, ZOOM, lệnh vừa bấm ESC: đừng để ngay trước bước thử Ctrl+Z. Sửa bản vẽ bằng LISP `(command …)` thì Ctrl+Z lùi từng bước: chỗ thử Ctrl+Z phải gõ lệnh thật.
+- Cách thật: tắt bộ gõ tiếng Việt, không thì chữ gõ vào bị đổi.
+- Chép kết quả vào PR: chỉ dòng ĐẠT / KHÔNG ĐẠT, không chép bảng `in` (có thể có tên dự án, đường dẫn).
+
+Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc giữa chừng, Ctrl+Z một lần, MOVE rồi đồng bộ.
+
+## Kịch bản đang có
+
+| Tên | Thử gì | Mục F |
+| --- | --- | --- |
+| `dat-do` | lấy mẫu từ bản vẽ, dời bằng tay nắm giữa | 2125, 2141, 2143 |
+| `dat-do-hut` | hút tường, góc, xoay, lật, gõ số | 2071, 2074–2076 |
+| `dat-do-thu-vien` | phòng, chủ đề, tìm không dấu, áp cho món khác | 2087, 2089, 2099, 2100 |
+| `dat-cua` | cửa trên hai nét CAD, ở chỗ trống, tường vẽ qua | 2051, 2052, 2055, 2061–2063 |
+| `dat-cua-tuong` | hút nách, lật, Tab ba ô, W hai mép | 2040–2046, 2050 |
+| `cua-net-cad` | polyline kín, tường có trát, MOVE, COPY, xóa ngược thứ tự | 2053, 2054, 2056, 2057 |
+| `chi-tran` | vẽ, lật, sửa bằng bảng, MOVE, COPY, xóa | 1979–1981, 1986, 1987, 1989, 1990 |
+| `len-tuong` | quanh phòng hở cửa, Liền / Cắt cửa, nhớ cách vẽ | 2021, 2022, 2024, 2025, 2028 |
+| `phong-net-cad` | phòng nét CAD có cửa: chỉ trần, len, tag; chỉ / len vẽ trước tag; COPY cả phòng; triển khai | 2147–2151 |
+| `len-theo-cua` | dời, đổi rộng, xóa, thêm cửa: len theo; Ctrl+Z một lần; đầu len kéo tay giữ nguyên | 2153, 2154, 2156 |
+| `len-theo-cua-2` | cửa trên nét CAD, chép cả phòng, len Liền, phòng đã triển khai | 2155–2157 |
+| `len-theo-cua-3` | tường chung hai phòng, cửa sát góc phòng, hai cửa sát nhau, Enter lặp lại MOVE | 2158 |
+| `cua-roi-tuong` | dời sang tường khác, đè cửa khác, quá đầu tường, kéo ra ngoài, xoay, COPY: vẫn là cửa, tự gắn lại | 2159–2164 |
+| `cua-roi-tuong-2` | cửa sổ, SCALE quá chỗ, dời mảnh tường cạnh cửa, OOPS, cắt ra file rồi chèn lại, cửa trên nét CAD | 2165, 2166 |
+| `keo-cua` | kéo cửa bằng tay nắm: trượt dọc tường, sát cửa bên cạnh, sang tường khác, ra chỗ trống rồi vào lại, Esc giữa chừng | 2167–2171 |
+| `trien-khai-phong` | hai lần bấm ra mặt bằng + 4 mặt cắt (đo giây), dời một mặt cắt, dời cửa rồi tự cập nhật | 1995, 2029 |

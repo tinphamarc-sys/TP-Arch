@@ -450,14 +450,16 @@ namespace TPArch.Module.Interior.ViewModels
                     return;
                 }
 
-                if (!value && _committed.InRoom)
+                bool bound = _committed.InRoom || _committed.AwaitRoom; // chờ tag phòng cũng là đang ở chế độ Phòng (24/12)
+                if (!value && bound)
                 {
                     _committed.RoomId = string.Empty;
                     _committed.RoomName = string.Empty;
+                    _committed.AwaitRoom = false;
                     RoomText = string.Empty;
                     Raise(new MoldingPatch { Unbind = true });
                 }
-                else if (value && _isEdit && !_committed.InRoom)
+                else if (value && _isEdit && !bound)
                 {
                     Ask(MoldingLibraryAction.Bind, string.Empty); // gạt sang Phòng → bấm nét trần / trong phòng để bám ngay
                 }
@@ -774,7 +776,7 @@ namespace TPArch.Module.Interior.ViewModels
                 _isRun = molding.IsRun;
                 IsSection = !molding.IsPlan;
                 OnPropertyChanged(nameof(ShowEnds));
-                IsRoom = molding.InRoom || (_isRoom && !isEdit); // lúc vẽ nhớ lựa chọn gạt; lúc sửa theo chỉ
+                IsRoom = molding.InRoom || molding.AwaitRoom || (_isRoom && !isEdit); // lúc vẽ nhớ lựa chọn gạt; lúc sửa theo chỉ
                 RoomText = molding.RoomName ?? string.Empty;
                 Square = molding.SquareEnds;
                 OutlineOnly = molding.OutlineOnly;

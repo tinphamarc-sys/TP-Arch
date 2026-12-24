@@ -494,9 +494,9 @@ namespace TPArch.Module.Project.Services
                 var result = new List<string>();
                 foreach (ObjectId record in records)
                 {
-                    if (OwnerEntity(tr, record) is long handle)
+                    if (EnvelopeStore.OwnerOf(tr, record) is ObjectId owner && !owner.IsNull)
                     {
-                        touched.Add(handle);
+                        touched.Add(owner.Handle.Value);
                     }
                 }
 
@@ -574,29 +574,6 @@ namespace TPArch.Module.Project.Services
             }
 
             return false;
-        }
-
-        /// <summary>Đối tượng mang bản ghi dữ liệu (đi ngược từ dictionary chứa bản ghi); bản ghi cấp bản vẽ (NOD) → null.</summary>
-        private static long? OwnerEntity(Transaction tr, ObjectId dictionaryId)
-        {
-            ObjectId id = dictionaryId;
-            for (int depth = 0; depth < 4 && !id.IsNull && !id.IsErased; depth++)
-            {
-                DBObject obj = tr.GetObject(id, OpenMode.ForRead);
-                if (obj is Curve || obj is BlockReference)
-                {
-                    return obj.Handle.Value;
-                }
-
-                if (!(obj is DBDictionary))
-                {
-                    return null;
-                }
-
-                id = obj.OwnerId;
-            }
-
-            return null;
         }
 
         /// <summary>Lựa chọn chỉ gồm dim của MỘT bộ dim quét chọn → mini panel; khác → ẩn. CHỈ ĐỌC.</summary>

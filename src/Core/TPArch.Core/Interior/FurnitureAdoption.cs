@@ -24,13 +24,17 @@ namespace TPArch.Core.Interior
             string name = file ?? string.Empty;
             name = name.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase) ? name.Substring(0, name.Length - 4) : name;
             char[] bad = { '<', '>', '/', '\\', '"', ':', ';', '?', '*', '|', ',', '=', '`' };
-            return FilePrefix + new string(name.Select(c => bad.Contains(c) ? '_' : c).ToArray());
+            return FilePrefix + Plain(new string(name.Select(c => bad.Contains(c) ? '_' : c).ToArray()));
         }
+
+        /// <summary>Tên block không dấu (quy chuẩn tương thích đối tác); bản vẽ trước 23/12 còn tên có dấu → so cũng bỏ dấu.</summary>
+        private static string Plain(string text) => new string(text.Replace('đ', 'd').Replace('Đ', 'D').Normalize(System.Text.NormalizationForm.FormD)
+            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
 
         /// <summary>Block này nạp / dựng từ file thư viện <paramref name="file"/>.</summary>
         public static bool IsFromFile(string? blockName, string? file)
         {
-            string name = ToolBlockNames.Canonical(blockName ?? string.Empty), stem = FileBlock(file);
+            string name = Plain(ToolBlockNames.Canonical(blockName ?? string.Empty)), stem = FileBlock(file);
             return string.Equals(name, stem, StringComparison.OrdinalIgnoreCase)
                 || (name.StartsWith(stem + "_", StringComparison.OrdinalIgnoreCase) && string.Equals(WithoutSize(name), stem, StringComparison.OrdinalIgnoreCase));
         }

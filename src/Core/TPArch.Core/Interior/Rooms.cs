@@ -629,6 +629,9 @@ namespace TPArch.Core.Interior
         /// <summary>Thể tích (m³).</summary>
         public static double Volume(Room room) => Area(room) * room.CeilingHeight / 1000;
 
+        /// <summary>Phòng trong cột Phòng của bảng thống kê: số phòng; chưa có số → tên.</summary>
+        public static string ShortName(Room room) => string.IsNullOrWhiteSpace(room?.Number) ? room?.Name ?? string.Empty : room!.Number;
+
         /// <summary>Số phòng kế tiếp: "P" + số lớn nhất + 1.</summary>
         public static string NextNumber(IEnumerable<string> numbers)
         {
