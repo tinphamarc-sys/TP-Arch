@@ -158,6 +158,24 @@ namespace TPArch.Module.Walls.Services
             Gone[wall.Id] = WallStorage.Clone(wall);
         }
 
+        /// <summary>Tường lúc còn mang cửa vừa bị xóa (mã ô cửa → tường). Nhớ trong phiên AutoCAD, có giới hạn.</summary>
+        private static readonly Dictionary<string, Wall> GoneDoors = new Dictionary<string, Wall>(StringComparer.Ordinal);
+
+        /// <summary>Người dùng xóa / cắt block cửa: gọi TRƯỚC khi bỏ <paramref name="opening"/> khỏi <paramref name="wall"/>.</summary>
+        public static void RememberDoor(Wall wall, WallOpening opening)
+        {
+            if (GoneDoors.Count > 500)
+            {
+                GoneDoors.Clear();
+            }
+
+            GoneDoors[opening.Id] = WallStorage.Clone(wall);
+        }
+
+        /// <summary>Tường còn mang cửa đã xóa (xóa riêng cửa, hoặc cả tường) — Ctrl+X rồi Ctrl+V, OOPS: biết lại kiểu, bản lề, phía mở. Null = không nhớ.</summary>
+        public static Wall? WithGoneDoor(string wallId, string openingId) =>
+            GoneDoors.TryGetValue(openingId, out Wall? wall) || (Gone.TryGetValue(wallId, out wall) && wall.Openings.Any(o => o.Id == openingId)) ? wall : null;
+
         /// <summary>Xóa tường (nét tim / block cũ mở ForWrite) + block cửa của nó; vùng gộp dựng lại ở <see cref="FlushRegions"/>.</summary>
         public void Erase(Entity carrier)
         {

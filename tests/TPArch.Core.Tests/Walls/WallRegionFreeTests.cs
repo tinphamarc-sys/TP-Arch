@@ -227,6 +227,19 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Door_On_The_Smaller_Piece_Keeps_Its_Id()
+        {
+            Wall a = Line("a", 0, 0, 6000, 0);
+            a.Openings.Add(new WallOpening { Id = "d1", Station = 5000, Width = 900, Height = 2100 });
+
+            WallRegionApplyResult result = Convert(Draw(p => p.Select(q => P(q.X, q.Y + 2000)).ToList(), a), new List<WallType>(), a);
+
+            Assert.False(result.Unknown, result.Reason);
+            Assert.Empty(result.Updated["a"].Openings); // mảnh lớn vừa dời giữ mã tường
+            Assert.Equal("d1", Assert.Single(Assert.Single(result.Added).Openings).Id);
+        }
+
+        [Fact]
         public void Mirrored_Region_Mirrors_Its_Walls()
         {
             Wall a = Line("a", 0, 0, 3000, 0);

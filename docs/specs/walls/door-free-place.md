@@ -1,7 +1,7 @@
 # Đặt cửa tự do — spec (demo + 7 câu, người dùng chốt 22/12)
 
 Trạng thái: **Phần 1 đã code 22/12** (hút, bản lề, Tab 3 ô, W, 5 ô mã + 1–5, bỏ mũi tên — chưa thử AutoCAD, F 2040–2050) · **phần 2 đã code 23/12** (nét CAD / xref — chưa thử
-AutoCAD, F 2051–2060) · **phần 3 đã code 23/12** (cửa đứng riêng — chưa thử AutoCAD, F 2061–2070) · Lệnh: giữ `TPA_OPENING_ADD` (nút "Đặt cửa", tab Vẽ › Cửa) — nâng cấp, không thêm nút · Demo:
+AutoCAD, F 2051–2060) · **phần 3 đã code 23/12** (cửa đứng riêng — chưa thử AutoCAD, F 2061–2070) · **phần 4 đã code + thử thật 24/12** (cửa rời tường vẫn là cửa, F 2159–2166) · Lệnh: giữ `TPA_OPENING_ADD` (nút "Đặt cửa", tab Vẽ › Cửa) — nâng cấp, không thêm nút · Demo:
 `docs/reference/dat-cua-tu-do/demo-dat-cua-tu-do.html` · Nền: spec `opening.md` (đặt cửa kiểu Revit), `door-codes.md`, `door-views.md`, AGENTS mục 16, 21, 29, 32, 34.
 
 ## Lời người dùng (22/12)
@@ -84,9 +84,30 @@ Có trong demo, người dùng không phản đối (AI đề xuất, làm luôn
 - Gắn (`WallCommands.AttachStandingDoors`, Core `StandingDoors.Attach`): sau mọi lệnh vẽ / sửa tường (trong `AutoJoin`, sau khi tính chỗ giao) và sau MOVE / COPY cửa. Điều kiện: tâm cửa trong dải
   tường (nới nửa dày cửa), lệch hướng ≤ ~3°, đủ chỗ giữa hai nách / cửa khác. Giữ mã ô cửa, kiểu / Riêng, bản lề và phía mở đúng như đang thấy (tường vẽ ngược chiều cũng vậy). Cửa đang trên nét CAD →
   trả nét. Không đủ chỗ → giữ đứng riêng, báo một lần.
-- KHÔNG tự gắn: cửa kéo từ ô mẫu, cửa tự do từ chuẩn hóa đối tác, cửa tường dời ra khỏi tường (không có dấu).
+- KHÔNG tự gắn: cửa kéo từ ô mẫu, cửa tự do từ chuẩn hóa đối tác (không có dấu). Cửa tường dời ra khỏi tường: từ 24/12 có dấu, xem phần 4.
 - Cửa trên nét CAD + đứng riêng chỉ ở Model (nơi tool đếm / đồng bộ); layout chỉ đặt trên tường TP-Arch.
+
+## Phần 4 — cửa rời tường vẫn là cửa (24/12, Claude 1)
+
+Robot dò thấy hai lỗi: dời cửa sang tường song song thì bản lề nhảy sang đầu kia và mất mã ô cửa; dời đè lên cửa khác / quá đầu tường / xoay lệch / chép ra chỗ trống thì cửa thành block thường, dời ra lại cũng
+không gắn. Luật mới (AGENTS mục 29: không trả về, không làm mất cửa):
+
+| Người dùng làm | Tool |
+| --- | --- |
+| Dời sang tường khác cùng hướng | Cửa của tường đó, giữ mã ô cửa, bản lề, phía mở y như đang thấy (tường vẽ ngược chiều cũng vậy) |
+| Dời sang tường vuông góc / xiên | Như trên, cửa quay theo tường: xiên thì quay góc nhỏ hơn; vuông góc thì tường ngang → đứng quay ngược chiều kim đồng hồ, đứng → ngang quay thuận, nên kéo sang rồi kéo về ra y như cũ |
+| Đè lên cửa khác, quá đầu tường, xoay lệch, chép đè / chép ra chỗ trống | Cửa đứng riêng ngay chỗ đó (bấm vẫn ra bảng Cửa, vẫn đếm); tường khép ô cũ; đưa tới chỗ trống trên tường hoặc vẽ tường qua là tự gắn |
+| Kéo hẳn ra khỏi tường (10/12) | Như trên, nhưng đứng sát tường là cố ý: chỉ gắn lại khi THÂN cửa vào trong bề dày tường |
+
+- Core `StandingDoors.Loosen`: neo cũ của cửa + phép biến đổi của block (vân tay lúc tool vẽ → hiện trạng) = `LooseDoor` (chỗ, góc, lật, tường mang ảo). Thông số người dùng vừa đổi mà tường không
+  chứa được (SCALE, MA_KIEU, RONG…) ở `OpeningSyncResult.Wanted`.
+- `StandingDoors.Attach(…, turn, inside)`: `turn` = nhận tường lệch hướng (chỉ cho cửa vừa DỜI / chép, không xoay — vẽ tường ngang qua cửa đứng yên thì không quay cửa); `inside` = cửa đã bị kéo ra.
+  Tường dày khác → bỏ `Depth` cũ.
+- `WallCommands.Sync`: `Rehost` → `Stand` (`MakeStanding`: dùng lại chính block, còn được chọn sau khi dời) → block thường chỉ khi không dựng được. Dấu `RawDoorMark.Pulled` ("k:1" trong XData).
+- Cửa bị xóa / cắt vẫn nhớ trong phiên AutoCAD (`WallRenderer.RememberDoor` / `WithGoneDoor`). Ctrl+X rồi Ctrl+V: cửa mới cùng kiểu, bản lề, phía mở, vào tường hoặc đứng riêng. OOPS: đúng cửa cũ về lại tường,
+  tường hở lại; cửa trên nét CAD thì nét được cắt lại (`EditSync.WasRestored`: sau OOPS chỉ block được đồng bộ tiếp).
+- Chưa làm: kéo bằng **tay nắm** của cửa vẫn chỉ trượt dọc tường, đè lên cửa khác thì về chỗ cũ (PR sau). OOPS cả bức tường: tường chỉ còn là nét như trước, cửa thành cửa đứng riêng.
 
 ## Thử (F)
 
-`docs/user-guide/test-autocad-2021.md` F 2040–2050 (phần 1), F 2051–2060 (phần 2), F 2061–2070 (phần 3).
+`docs/user-guide/test-autocad-2021.md` F 2040–2050 (phần 1), F 2051–2060 (phần 2), F 2061–2070 (phần 3), F 2159–2166 (phần 4).

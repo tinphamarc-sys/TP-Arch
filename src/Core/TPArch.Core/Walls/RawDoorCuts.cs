@@ -44,6 +44,9 @@ namespace TPArch.Core.Walls
 
         public double Width { get; set; }
 
+        /// <summary>Cửa người dùng kéo HẲN ra khỏi tường tool: đứng sát tường là cố ý → chỉ gắn lại khi thân cửa vào hẳn trong bề dày tường (<see cref="StandingDoors.Attach"/>).</summary>
+        public bool Pulled { get; set; }
+
         public List<RawDoorCut> Cuts { get; } = new List<RawDoorCut>();
 
         public List<RawDoorJamb> Jambs { get; } = new List<RawDoorJamb>();
@@ -53,11 +56,17 @@ namespace TPArch.Core.Walls
         /// </summary>
         public bool Moved(Vector2 at, double angle, double width)
         {
-            double turn = Angles.Normalize(angle - Angle) % Math.PI;
-            return !At.IsEqualTo(at, 0.01) || Math.Min(turn, Math.PI - turn) > 1e-6 || Math.Abs(width - Width) > 0.01;
+            return !At.IsEqualTo(at, 0.01) || !SameAngle(angle) || Math.Abs(width - Width) > 0.01;
         }
 
-        /// <summary>Dãy chuỗi XData (mỗi chuỗi ≤ 255 ký tự): "s:" handle, "p:" chỗ, "c:" chỗ hở, "j:" má cửa.</summary>
+        /// <summary>Hướng ô cửa như lúc ghi dấu (xoay 180° vẫn là hướng đó).</summary>
+        public bool SameAngle(double angle)
+        {
+            double turn = Angles.Normalize(angle - Angle) % Math.PI;
+            return Math.Min(turn, Math.PI - turn) <= 1e-6;
+        }
+
+        /// <summary>Dãy chuỗi XData (mỗi chuỗi ≤ 255 ký tự): "s:" handle, "p:" chỗ, "k:" kéo ra khỏi tường, "c:" chỗ hở, "j:" má cửa.</summary>
         public List<string> Encode()
         {
             var result = new List<string>
@@ -65,6 +74,11 @@ namespace TPArch.Core.Walls
                 "s:" + Hex(Self),
                 "p:" + string.Join(",", N(At.X), N(At.Y), N(Angle), Mirrored ? "1" : "0", N(Width)),
             };
+            if (Pulled)
+            {
+                result.Add("k:1");
+            }
+
             result.AddRange(Cuts.Select(c => "c:" + string.Join(",", Hex(c.A), Hex(c.B), N(c.GapA.X), N(c.GapA.Y), N(c.GapB.X), N(c.GapB.Y))));
             result.AddRange(Jambs.Select(j => "j:" + string.Join(",", Hex(j.Handle), N(j.P.X), N(j.P.Y), N(j.Q.X), N(j.Q.Y))));
             return result;
@@ -93,6 +107,9 @@ namespace TPArch.Core.Walls
                         mark.Angle = p[2];
                         mark.Mirrored = parts[3] == "1";
                         mark.Width = w[0];
+                        break;
+                    case 'k':
+                        mark.Pulled = parts[0] == "1";
                         break;
                     case 'c' when parts.Length == 6 && TryHex(parts[0], out long a) && TryHex(parts[1], out long b) && TryNumbers(parts, 2, 4, out double[] c):
                         mark.Cuts.Add(new RawDoorCut { A = a, B = b, GapA = new Vector2(c[0], c[1]), GapB = new Vector2(c[2], c[3]) });

@@ -1379,6 +1379,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2156 | Kéo tay một đầu len ra khỏi má cửa rồi xóa cửa; len gạt Liền rồi dời cửa | Đầu len đã kéo giữ nguyên chỗ; len Liền không bị cắt |
 | 2157 | Phòng đã triển khai, dời cửa | Len trên mặt cắt đi theo cửa; các hình vẽ lại một lần (khoảng 0,2 giây) |
 | 2158 | Hai phòng chung một tường, cả hai đều có len: dời cửa trên tường chung; cửa sát góc phòng; hai cửa sát nhau | Len cả hai phòng cùng theo; không sót khúc len ngắn ở góc / giữa hai cửa |
+| 2159 | (Cửa rời tường, 24/12 — người máy đã thử 2159–2166 bằng `cua-roi-tuong`, `cua-roi-tuong-2`; chưa thử cửa block động và Ctrl+X / Ctrl+V thật) MOVE một cửa sang tường song song khác | Thành cửa của tường kia, giữ mã, bản lề, phía mở; tường cũ liền. Ctrl+Z một lần về như cũ |
+| 2160 | MOVE cửa đè lên cửa khác, hoặc quá đầu tường; bấm vào nó; rồi MOVE ra chỗ trống trên tường | Cửa đứng riêng ngay chỗ đó, bấm vẫn hiện bảng Cửa, chỗ cũ trên tường liền lại; ra chỗ trống thì tự gắn vào tường |
+| 2161 | MOVE cửa sang tường vuông góc, rồi MOVE về tường cũ | Cửa quay theo tường, tường hở đúng chỗ; về tường cũ thì bản lề, phía mở như lúc đầu |
+| 2162 | Kéo cửa hẳn ra khỏi tường, để cạnh tường; vẽ một tường khác; kéo cửa lại vào trong tường | Đứng yên cạnh tường, không bị hút lại; vào trong tường thì tự gắn |
+| 2163 | ROTATE cửa 30° ngay trong tường, rồi xoay thẳng lại | Cửa đứng yên ở góc đó (vẫn là cửa), tường liền; xoay thẳng thì tự gắn |
+| 2164 | COPY cửa ra chỗ trống rồi vẽ tường qua; COPY cửa đè lên chính nó rồi kéo ra | Bản chép là cửa mới đứng riêng, có tường đi qua / có chỗ trống thì tự gắn, bản lề như đang thấy |
+| 2165 | Làm như 2160 với cửa có mẫu mặt bằng (kể cả block động), cửa sổ, cửa vừa SCALE; Ctrl+C rồi Ctrl+V cửa ra chỗ trống | Như 2160 / 2164: hình cửa không đổi, đứng riêng, tự gắn khi có chỗ |
+| 2166 | Xóa một cửa rồi gõ OOPS; Ctrl+X một cửa rồi Ctrl+V lên tường, Ctrl+V ra chỗ trống | OOPS: cửa về đúng chỗ, tường hở lại. Dán: cửa mới, kiểu, bản lề, phía mở như cũ; ra chỗ trống thì đứng riêng. Ctrl+Z một lần lùi từng việc |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |
@@ -1779,7 +1787,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1297 | Bấm nét tường rồi Delete; gõ E rồi bấm nét tường; quét khung rồi Delete | Bấm: mất đúng tường đó. Quét khung: mất mọi tường của các nét nằm trong vùng chọn |
 | 1298 | EXPLODE nét tường | Tường không mất (vùng vẽ lại) |
 | 1299 | Đầu tường có vữa hai loại (trong / ngoài) | Vữa là MỘT nét liền, không còn nét chia đôi ở giữa; không vẽ lại nét lõi |
-| 1300 | Kéo cửa ra hẳn ngoài tường; kéo cửa sang tường khác; SCALE cửa | Ngoài tường: ô cửa khép, cửa thành block thường đúng chỗ đặt. Tường khác: thành cửa của tường đó. SCALE: đổi bề rộng |
+| 1300 | Kéo cửa ra hẳn ngoài tường; kéo cửa sang tường khác; SCALE cửa | Ngoài tường: ô cửa khép, cửa đứng riêng đúng chỗ đặt (vẫn bấm ra bảng Cửa). Tường khác: thành cửa của tường đó. SCALE: đổi bề rộng |
 | 1301 | Cột tool: BEDIT thêm tham số Stretch (block động) → kéo tay nắm → ⟳ Cập nhật tất cả | Vẫn là block động, kích thước giữ, kiểu cột mới đúng cỡ; tường quanh cột theo |
 | 1302 | SCALE cột, SCALE dầm, SCALE sàn | Kích thước nhận theo, không bị trả về |
 | 1303 | COPY tên bản vẽ / khung mặt cắt; ROTATE khung trích đoạn | Bản chép còn nguyên (block thường); khung xoay giữ nguyên |

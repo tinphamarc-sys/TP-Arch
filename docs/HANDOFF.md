@@ -7,10 +7,16 @@
 - Gộp `thu-nghiem` vào `main` (PR #158).
 
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (24/12, lượt 3 — nhánh `claude1/len-theo-cua-doi` → `thu-nghiem`, nền PR #163): LEN THEO CỬA.** Sửa lỗi 4 dưới đây: cửa đi dời / đổi rộng / xóa / thêm → len liền chỗ cũ, hở chỗ mới, Ctrl+Z một lần, triển khai
+**Mới nhất (24/12, lượt 4 — nhánh `claude1/cua-roi-tuong` → `thu-nghiem`, nền PR #164): CỬA RỜI TƯỜNG VẪN LÀ CỬA.** Dời cửa sang tường khác giữ mã ô cửa, bản lề, phía mở (tường vuông góc thì cửa quay theo); đè cửa khác /
+quá đầu tường / xoay lệch / SCALE quá chỗ / chép ra chỗ trống → cửa đứng riêng, có chỗ trên tường là tự gắn; kéo hẳn ra ngoài thì để yên. Cửa vừa xóa vẫn nhớ trong phiên: OOPS, cắt dán ra đúng cửa cũ. Core `StandingDoors.Loosen` / `Attach(turn, inside)`, `RawDoorMark.Pulled`; module
+`MakeStanding`. Spec door-free-place phần 4. Thử thật: `cua-roi-tuong` 23/23, `cua-roi-tuong-2` 28/28, chạy lại 9 kịch bản liên quan đều đạt (F 2159–2166; chưa thử cửa có mẫu block động, Ctrl+X / Ctrl+V bằng clipboard thật).
+**Việc tiếp:** (1) kéo cửa bằng TAY NẮM đè lên cửa khác thì hiện vẫn về chỗ cũ, kéo ngang ra ngoài thì không đi (chỉ trượt dọc tường) — sửa cho giống MOVE, không thêm tay nắm mới (câu 6 chốt 22/12); (2) căn hộ mẫu:
+đo phút + số lần bấm từ tường tới bản vẽ triển khai; (3) in cả bộ PDF; (4) kịch bản cho các mục F chưa thử.
+
+**(24/12, lượt 3 — nhánh `claude1/len-theo-cua-doi` → `thu-nghiem`, nền PR #163): LEN THEO CỬA.** Sửa lỗi 4 dưới đây: cửa đi dời / đổi rộng / xóa / thêm → len liền chỗ cũ, hở chỗ mới, Ctrl+Z một lần, triển khai
 phòng vẽ lại một lần (0,17 giây). Core `SkirtingDoors`, module `SkirtingDoorWatcher` + `TPA_SKIRTING_DOORS_AUTO`; không thêm dữ liệu vào bản vẽ. Spec skirting.md "Len theo cửa". Thử thật: `len-theo-cua` 18/18,
-`len-theo-cua-2` 23/23, `len-theo-cua-3` 21/21 (F 2153–2158). **Việc tiếp:** căn hộ mẫu (đo phút + số lần bấm từ tường tới bản vẽ triển khai), rồi kịch bản cho các mục F chưa thử.
-Biết trước, chưa làm: dời cả bức tường thì len không theo. Robot thấy thêm: dời cửa đè lên cửa khác thì cửa rời tường thành block thường, dời ra lại không tự gắn vào tường — nên thành cửa đứng riêng để tự gắn lại.
+`len-theo-cua-2` 23/23, `len-theo-cua-3` 21/21 (F 2153–2158).
+Biết trước, chưa làm: dời cả bức tường thì len không theo.
 
 **(24/12, lượt 2 — nhánh `claude1/phong-len-theo-cua`, PR #163, nền PR #162): PHÒNG TRÊN NÉT CAD + LEN / CHỈ TRẦN VẼ TRƯỚC TAG.** Đã sửa lỗi 1–3 dưới đây, thử thật bằng kịch bản mới
 `phong-net-cad` (23/23) và chạy lại 9 kịch bản cũ. Làm: Core `DoorSwings` (khép ô cửa vẽ bằng nét), `MoldingRooms` (gắn / chờ tag), `LayerIds.SkippedForRooms`; Cad `LayerMute`; module `MoldingRoomBinder`, `RoomTables`, `DrawWalls`.
