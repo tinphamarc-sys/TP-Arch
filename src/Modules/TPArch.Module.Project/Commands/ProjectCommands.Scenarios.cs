@@ -208,7 +208,7 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 ed.WriteMessage($"\nTP-Arch: đã tạo {created.Count} bản vẽ theo kịch bản"
-                    + (sheets > 0 ? $", đặt vào {sheets} khung {fit!.Paper} 1:{scale:0} (xem tab Xuất bản)." : ".")
+                    + (sheets > 0 ? $", đặt vào {sheets} khung {fit!.Paper} 1:{scale:0} (xem tab Hồ sơ)." : ".")
                     + " Sửa mô hình trên mặt bằng tầng rồi bấm ⟳ là các bản vẽ chép lại.");
                 PrintWarnings(ed, warnings);
             });

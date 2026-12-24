@@ -276,7 +276,7 @@ namespace TPArch.Core.Palette
             ["TPA_SCENARIO_VIEW"] = "Tab Bản vẽ › Mặt bằng (thẻ nội dung: kiến trúc, nội thất, lát sàn, trần…)", // V6-6: mặt bằng đã quét × nội dung
             ["TPA_VIEW_TEMPLATES"] = "Tab Bản vẽ › Mặt bằng (Sửa mẫu)",
             ["TPA_LEVELMARK_NEW"] = "Tab Ghi chú › khối Ký hiệu cos (+)",
-            ["TPA_SECTION_SYMBOL"] = Typed + " (Mẫu ký hiệu cắt — kiểu C bỏ khỏi tab Triển khai)",
+            ["TPA_SECTION_SYMBOL"] = Typed + " (Mẫu ký hiệu cắt)",
 
             ["TPA_SHEET_GOTO"] = PublishTab,
             ["TPA_SHEET_MOVE"] = PublishTab,

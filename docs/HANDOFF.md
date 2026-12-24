@@ -10,13 +10,18 @@
 - **Vào vai người dùng tool**, đi từ tab đầu tới tab cuối để ra một bộ hồ sơ; thiết kế lại tab + bảng nhỏ: trực quan, tinh tế, gọn, **nhiều hình, icon, ít chữ**, nhìn vào là vẽ được ngay.
 - **Được tùy chỉnh tool tùy ý**, miễn là triển khai bản vẽ nhanh nhất và dễ dùng nhất. Hồ sơ mẫu chỉ để tham khảo (AGENTS mục 35).
 - **In PDF và file đối tác: làm SAU**, khi các phần khác đã hoàn thiện. In cả bộ PDF đang dở ở nhánh `claude1/in-pdf` (chưa thử trong AutoCAD).
+- **Mọi công cụ vẽ được tự do ở mọi hình**: mặt bằng, mặt cắt, mặt đứng (vd. dầm, sàn trên mặt cắt) — AGENTS mục 36.
+- **Mọi đối tượng tool vẽ ra sửa tự do bằng mọi cách**, tool không chặn, không hoàn lại; rà cả công cụ cũ — AGENTS mục 37.
 
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (24/12, lượt 6 — nhánh `claude1/bang-thiet-lap-bo` → `thu-nghiem`): BẢNG THIẾT LẬP BỘ.** Đổi nhiều ô liên tiếp không mất hình (chỉ ghi ô vừa đổi: Core `DeployPanelEdits`); đổi tên mặt cắt giữ chỗ, khung,
+**Mới nhất (24/12, lượt 7 — nhánh `claude1/tuong-khep-goc` rồi `claude1/tab-bang-hinh` → `thu-nghiem`, nền PR #168): TAB BẰNG HÌNH + TƯỜNG KHÉP GÓC.** Mười tab theo thứ tự làm hồ sơ, mỗi nút một hình, hàng
+"vẽ ngay" (bấm T200 là vẽ), thẻ mẫu, khung tên dự án gõ thẳng; vẽ tường về điểm đầu là tường kín. ADR-0035, spec `ui/picture-tabs.md`; nhật ký `2026-12-24-claude-tab-bang-hinh.md`. F 2178–2190.
+**Việc tiếp:** (1) vẽ ở mọi hình: dầm, sàn, tường, cột trên mặt cắt / mặt đứng; (2) bảng nhỏ bằng hình (số gõ ngay trên hình); (3) robot rà "tự do" mọi loại đối tượng; (4) khung tên cho bộ triển khai
+(ô "Đặt vào khung bản vẽ" đang luôn mờ, bộ mới không có khung); (5) công cụ còn thiếu theo `docs/de-xuat`. In PDF, file đối tác: sau cùng.
+
+**(24/12, lượt 6 — nhánh `claude1/bang-thiet-lap-bo` → `thu-nghiem`): BẢNG THIẾT LẬP BỘ.** Đổi nhiều ô liên tiếp không mất hình (chỉ ghi ô vừa đổi: Core `DeployPanelEdits`); đổi tên mặt cắt giữ chỗ, khung,
 nét sửa tay, block (Core `DeployRenames`, module `DeployRenameAdopter`); "Vẽ lại cả nét sửa tay" thành nút chạy một lần. Spec room-deploy "Panel Thiết lập bộ". Test Core 3061; thử thật `thiet-lap-bo` 16/16,
 `thiet-lap-bo-2` 21/21, chạy lại 3 kịch bản cũ đều đạt (F 2172–2177).
-**Việc tiếp:** (1) thiết kế lại các tab theo hướng trên; (2) khung tên cho bộ triển khai (ô "Đặt vào khung bản vẽ" đang luôn mờ, bộ mới không có khung); (3) công cụ còn thiếu theo
-`docs/de-xuat` (khung tên công ty, ghi chú + ký hiệu tự do, cầu thang, chia ô gạch…); (4) kịch bản cho các mục F chưa thử.
 
 **(24/12, lượt 5 — nhánh `claude1/keo-cua` → `thu-nghiem`, nền PR #165): KÉO CỬA BẰNG TAY NẮM.** Trượt dọc tường thì dừng sát cửa bên cạnh / nách (trước: chồng là trả về); kéo xa tường hơn nửa bề rộng cửa
 thì cửa rời tường: gần tường khác hút vào như Đặt cửa, không thì đứng riêng theo con trỏ. Kết quả như MOVE, Ctrl+Z một lần, bảng Cửa giữ nguyên. Core `DoorGripDrag`, `WallGripRules.NearestFit`; module
@@ -51,7 +56,7 @@ của Claude 2 (acad.pgp, Support Path, ui-state). Việc tiếp: kịch bản c
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát bù #161–#167** — người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158.
+**Việc tiếp: soát bù #161–#167, rồi soát #168 và hai PR sau nó (tường khép góc, tab bằng hình)** — người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158.
 
 ## Trước đó
 **(23/12, lượt 8 — nhánh `claude/dat-do-dot-2`, nền PR #156 → #155, cả hai chưa gộp): ĐẶT ĐỒ — PHẦN 2a ĐỢT 2 ĐÃ CODE.** Người dùng: "lam tiep". S lấy mẫu từ bản vẽ thành .dwg ba mặt (Core `FurnitureModel`, Cad

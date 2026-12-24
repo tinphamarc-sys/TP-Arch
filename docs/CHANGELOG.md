@@ -5,6 +5,11 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Tab bằng hình**: tab đi theo thứ tự làm hồ sơ (Dự án · Trục & Cos · Kiến trúc · Nội thất · Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn · Hồ sơ), có tên ngay dưới icon; mỗi nút là hình của thứ sẽ vẽ ra. "Từ nét", "Từ block" nằm cạnh nút vẽ cùng loại.
+- **Vẽ ngay**: dưới nút Tường, Cửa, Đặt đồ có hàng ô T110, D1, G1… — bấm ô là vẽ luôn bằng kiểu đó; đang vẽ thì bấm để đổi kiểu.
+- Mặt bằng kiến trúc, kích thước, nội thất, lát sàn, trần, kết cấu: mỗi loại một thẻ hình, bấm là quét rồi đặt ngay. Mẫu phòng, mẫu dự án cũng là thẻ; lỡ xóa mẫu phòng thì bấm **Hoàn tác**.
+- Tab Dự án là một **khung tên thu nhỏ**, gõ thẳng vào ô, Enter sang ô kế.
+- Mặt bằng lát sàn và mặt bằng trần nay có ô gạch / nét trần (trước đây bị trống).
 - **Vẽ tường quanh phòng**: bấm lại điểm đầu rồi Space là tường kín, góc cuối liền (trước đây thiếu một ô vuông ở góc). Hụt vài phân thì hai đầu tự gặp nhau; kéo đầu tường về điểm đầu cũng vậy.
 - **Thiết lập bộ** triển khai phòng: đổi nhiều ô liên tiếp không còn mất kích thước, không kéo cửa hay cao trần về số cũ. Đổi tên mặt cắt (A → 1, đổi chỗ B ↔ C) thì hình, khung và nét bạn sửa tay ở yên chỗ.
 - "Vẽ lại cả nét sửa tay" là nút bấm một lần, không còn là ô tích dễ quên. Triển khai phòng xong là bảng nhỏ hiện ngay.

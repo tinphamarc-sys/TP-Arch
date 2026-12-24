@@ -1401,6 +1401,16 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2178 | (Tường khép góc, 24/12 — người máy đã thử 2178–2180 bằng `tuong-khep-goc`) Vẽ tường 4 điểm, bấm lại điểm đầu, Space | Tường kín, bốn góc liền, hatch chạy hết góc |
 | 2179 | Vẽ như trên nhưng điểm cuối hụt 60 mm; vẽ lần nữa chừa 1000 mm | Hụt 60: hai đầu tự gặp nhau ở góc. Chừa 1000: tường vẫn hở |
 | 2180 | Bấm tường hở, kéo đầu tường về điểm đầu; Ctrl+Z | Thành tường kín, góc liền; một lần Ctrl+Z là hở lại |
+| 2181 | (Tab bằng hình, 24/12 — người máy đã thử 2181–2190 bằng `tab-bang-hinh`, `mat-bang-noi-dung`, `the-mau`; còn đóng mở lại AutoCAD ở 2183, triển khai phòng khác bằng thẻ mẫu ở 2188 thì chưa) Mở palette, bấm lần lượt các tab bên trái | Tên tab nằm dưới icon; mỗi nút một hình + 1–3 chữ, không phải lăn chuột |
+| 2182 | Rê chuột lên nút; bấm nút; Esc | Rê: hình thành cam, hiện tên + gõ tắt. Lệnh chạy: nút sáng cam; Esc: hết sáng |
+| 2183 | Bấm tên nhóm (vd. Kết cấu) hai lần; đóng mở lại AutoCAD | Thu gọn rồi mở lại; nhớ như lần trước |
+| 2184 | Tab Kiến trúc: bấm ô **T200** dưới nút Vẽ tường, bấm hai điểm, bấm ô **T110**, bấm tiếp | Vào lệnh Vẽ tường bằng T200; bấm T110 thì tường đang vẽ đổi kiểu, không phải vẽ lại |
+| 2185 | Bấm ô **D2**; Esc; tab Nội thất bấm ô **G1** | Vào Đặt cửa bằng D2; vào Đặt đồ với giường G1 trên con trỏ |
+| 2186 | Tab Dự án: gõ vào các ô khung tên, Enter sang ô kế, bấm **Lưu** | Nút Lưu sáng khi có thay đổi; khung tên trong bản vẽ ghi theo |
+| 2187 | Tab Bản vẽ: bấm thẻ **Lát sàn**, quét mặt bằng, đặt; bấm nội dung khác trong bảng nhỏ | Mặt bằng lát sàn có ô gạch; đổi nội dung thì hình trên con trỏ đổi theo |
+| 2188 | Triển khai một phòng → Thiết lập bộ → gõ tên mẫu → **Lưu mẫu** | Thẻ mẫu hiện ngay trên tab Bản vẽ; bấm thẻ là triển khai phòng khác theo mẫu đó |
+| 2189 | Rê lên thẻ mẫu phòng: **Nhân bản**, **Xóa mẫu**, rồi **Hoàn tác** ở thông báo | Có thẻ "(2)"; xóa thì mất; Hoàn tác thì về đúng chỗ |
+| 2190 | Đổi giao diện Tối / GitHub / Sáng (nút góc trên) | Hình, chữ đọc rõ ở cả ba, nền quanh nút không lệch màu |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

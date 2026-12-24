@@ -303,7 +303,7 @@
           <CheckBox Style="{StaticResource Check}" Content="Mỗi hình một khung" IsChecked="{Binding SheetPerView}" Margin="0,6,0,0"
                     ToolTip="Mặt bằng và mỗi mặt cắt một khung riêng" />
           <CheckBox Style="{StaticResource Check}" Content="Đặt vào khung bản vẽ" IsChecked="{Binding WithSheet}" IsEnabled="{Binding IsNew}" Margin="0,2,0,0"
-                    ToolTip="Tạo khung bản vẽ + khung tên (tab Xuất bản), bộ nằm giữa vùng vẽ" />
+                    ToolTip="Tạo khung bản vẽ + khung tên (tab Hồ sơ), bộ nằm giữa vùng vẽ" />
           <TextBlock Text="{Binding SheetText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
         </StackPanel>
       </Expander>
