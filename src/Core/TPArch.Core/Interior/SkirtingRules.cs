@@ -54,7 +54,7 @@ namespace TPArch.Core.Interior
         public const double MinPiece = 5;
 
         /// <summary>Đoạn đường len song song khúc cửa ít nhất chừng này (|cos góc|) mới bị cắt.</summary>
-        private const double ParallelMin = 0.9;
+        internal const double ParallelMin = 0.9;
 
         /// <summary>Hai đầu khúc len cách nhau không quá chừng này (mm) theo phương ngang khi nối Liền.</summary>
         private const double BridgeLateral = 5;
@@ -93,6 +93,23 @@ namespace TPArch.Core.Interior
             return result;
         }
 
+        /// <summary>Từng đoạn tường (đường tim + tầm mặt tường) — chỗ nào còn là mặt tường (<see cref="SkirtingDoors"/>).</summary>
+        public static List<SkirtingGap> WallSpans(Wall wall)
+        {
+            var result = new List<SkirtingGap>();
+            List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
+            if (path.Count >= 2)
+            {
+                var frame = new WallPathFrame(path, wall.Closed);
+                for (int i = 0; i < frame.Segments.Count; i++)
+                {
+                    result.Add(new SkirtingGap(frame.PointAt(i, 0, wall.CenterOffset), frame.PointAt(i, frame.Segments[i].Length, wall.CenterOffset), (wall.Thickness / 2) + ReachSlack));
+                }
+            }
+
+            return result;
+        }
+
         /// <summary>Ô cửa nằm ngay trên mặt tường (cửa vẽ bằng nét CAD, <see cref="DoorSwings"/> tìm thấy trên biên phòng) → khúc len dừng.</summary>
         public static List<SkirtingGap> FaceGaps(IEnumerable<Segment2>? openings) =>
             (openings ?? Enumerable.Empty<Segment2>()).Where(o => !o.IsDegenerate).Select(o => new SkirtingGap(o.Start, o.End, ReachSlack)).ToList();
@@ -101,7 +118,10 @@ namespace TPArch.Core.Interior
         /// Cắt đường len ở các khúc cửa: mỗi đoạn song song khúc cửa, nằm trong tầm mặt tường của nó → bỏ phần chiếu của khúc cửa lên đoạn. Không chạm cửa nào → trả nguyên đường (kín vẫn kín);
         /// đường kín bị cắt → các khúc hở bắt đầu sau một khúc cửa. Khúc ngắn hơn <see cref="MinPiece"/> bỏ.
         /// </summary>
-        public static List<SkirtingPiece> Cut(IReadOnlyList<Vector2> path, bool closed, IReadOnlyList<SkirtingGap>? gaps)
+        public static List<SkirtingPiece> Cut(IReadOnlyList<Vector2> path, bool closed, IReadOnlyList<SkirtingGap>? gaps) => Cut(path, closed, seg => Holes(seg, gaps));
+
+        /// <summary>Như trên, chỗ cắt trên từng đoạn (khoảng tham số [0, 1] đã gộp, tăng dần) do bên gọi cho.</summary>
+        internal static List<SkirtingPiece> Cut(IReadOnlyList<Vector2> path, bool closed, Func<Segment2, List<(double T0, double T1)>> holesOf)
         {
             var result = new List<SkirtingPiece>();
             List<Vector2> pts = Polyline2.RemoveDuplicates(path ?? Array.Empty<Vector2>(), closed);
@@ -116,7 +136,7 @@ namespace TPArch.Core.Interior
             bool any = false;
             for (int i = 0; i < count; i++)
             {
-                holes[i] = Holes(new Segment2(pts[i], pts[(i + 1) % pts.Count]), gaps);
+                holes[i] = holesOf(new Segment2(pts[i], pts[(i + 1) % pts.Count]));
                 any |= holes[i].Count > 0;
             }
 
@@ -280,15 +300,15 @@ namespace TPArch.Core.Interior
             return across.Dot(dirA) > 0 && Math.Abs(dirA.Cross(across)) <= BridgeLateral && dirA.Dot(dirB) > ParallelMin;
         }
 
-        /// <summary>Bỏ đỉnh nằm giữa đoạn thẳng (chỗ khúc cửa vừa nối) — đường len gọn như vẽ một lần.</summary>
-        private static List<Vector2> Straighten(List<Vector2> pts, bool closed)
+        /// <summary>Bỏ đỉnh nằm giữa đoạn thẳng (chỗ khúc cửa vừa nối) — đường len gọn như vẽ một lần. <paramref name="only"/> = chỉ xét các đỉnh này.</summary>
+        internal static List<Vector2> Straighten(List<Vector2> pts, bool closed, Func<Vector2, bool>? only = null)
         {
             var result = new List<Vector2>();
             int n = pts.Count;
             for (int i = 0; i < n; i++)
             {
                 bool ends = !closed && (i == 0 || i == n - 1);
-                if (!ends)
+                if (!ends && only?.Invoke(pts[i]) != false)
                 {
                     Vector2 prev = pts[(i - 1 + n) % n], next = pts[(i + 1) % n];
                     Vector2 d1 = pts[i] - prev, d2 = next - pts[i];
@@ -305,7 +325,7 @@ namespace TPArch.Core.Interior
         }
 
         /// <summary>Khoảng tham số [0, 1] trên đoạn bị khúc cửa che (đã gộp, tăng dần).</summary>
-        private static List<(double T0, double T1)> Holes(Segment2 seg, IReadOnlyList<SkirtingGap>? gaps)
+        internal static List<(double T0, double T1)> Holes(Segment2 seg, IReadOnlyList<SkirtingGap>? gaps)
         {
             var spans = new List<(double, double)>();
             if (seg.IsDegenerate || gaps is null)
@@ -336,8 +356,14 @@ namespace TPArch.Core.Interior
                 }
             }
 
+            return Merge(spans);
+        }
+
+        /// <summary>Gộp các khoảng chồng / chạm nhau, tăng dần.</summary>
+        internal static List<(double T0, double T1)> Merge(IEnumerable<(double T0, double T1)> spans)
+        {
             var merged = new List<(double T0, double T1)>();
-            foreach ((double t0, double t1) in spans.OrderBy(s => s.Item1))
+            foreach ((double t0, double t1) in spans.OrderBy(s => s.T0))
             {
                 int last = merged.Count - 1;
                 if (last >= 0 && t0 <= merged[last].T1)

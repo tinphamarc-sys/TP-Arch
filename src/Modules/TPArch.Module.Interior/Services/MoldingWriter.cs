@@ -48,6 +48,18 @@ namespace TPArch.Module.Interior.Services
             return Create(tr, db, settings, spaceId, new[] { shape.BottomA, shape.BottomB }, false, molding);
         }
 
+        /// <summary>Khúc len tách ra từ <paramref name="source"/> (thêm cửa giữa khúc): chỉ riêng cùng thông số, giữ layer / màu / nét in người dùng đã đổi trên khúc gốc.</summary>
+        public static (ObjectId Id, CeilingMolding Molding) Split(Transaction tr, Database db, ProjectSettings settings, Polyline source, CeilingMolding molding, SkirtingPiece piece)
+        {
+            CeilingMolding copy = molding.Clone();
+            copy.Id = Guid.NewGuid().ToString("N");
+            ObjectId id = CreatePlan(tr, db, settings, source.OwnerId, piece.Points, piece.Closed, copy);
+            var added = (Polyline)tr.GetObject(id, OpenMode.ForWrite);
+            added.SetPropertiesFrom(source);
+            added.Elevation = source.Elevation;
+            return (id, copy);
+        }
+
         /// <summary>Polyline thường (không dữ liệu) — "Chèn ra bản vẽ" để sửa rồi "Lấy lại hình". Cung của biên dạng giữ là cung.</summary>
         public static ObjectId CreatePlain(Transaction tr, Database db, IReadOnlyList<Vector2> outline)
         {

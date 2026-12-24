@@ -1,7 +1,7 @@
 # Len chân tường — spec (demo + 7 câu, người dùng chốt 21/12)
 
-Trạng thái: **Đã code 21/12 (nhánh `claude/len-chan-tuong`) — chưa thử trong AutoCAD (F 2020–2031)** · Lệnh: `TPA_SKIRTING` (vẽ), `TPA_SKIRTING_EDIT` (mini panel),
-`TPA_SKIRTING_SCHEDULE` (bảng), `_PICK` / `_BIND` / `_INSERT` như chỉ trần; đồng bộ sau lệnh dùng chung `TPA_CEILING_MOLDING_SYNC_AUTO` · Demo: `docs/reference/len-chan-tuong/demo-len-chan-tuong.html`.
+Trạng thái: **Đã code 21/12, len theo cửa 24/12; người máy đã thử đường chính trong AutoCAD 2021 (F 2021–2025, 2028, 2147–2151, 2153–2158)** · Lệnh: `TPA_SKIRTING` (vẽ), `TPA_SKIRTING_EDIT` (mini panel),
+`TPA_SKIRTING_SCHEDULE` (bảng), `_PICK` / `_BIND` / `_INSERT` như chỉ trần; đồng bộ sau lệnh dùng chung `TPA_CEILING_MOLDING_SYNC_AUTO`; tự chạy khi cửa đổi: `TPA_SKIRTING_DOORS_AUTO` · Demo: `docs/reference/len-chan-tuong/demo-len-chan-tuong.html`.
 
 Cách làm (dùng lại đường Chỉ trần): len = `CeilingMolding` có `Place = "floor"` (cùng dữ liệu, cùng polyline mang dữ liệu, cùng bộ đồng bộ); hướng biên dạng theo
 `MoldingPlaces.Away` (+1 = lên khỏi sàn); mặt bằng = nét mang dữ liệu nằm đúng trên đường vẽ (không gân); cắt cửa đi bằng Core `SkirtingRules` (`DoorGaps` / `Cut` / `Bridge`);
@@ -32,6 +32,22 @@ nét len C1d, mắt "Nét len") đã bỏ; dữ liệu cũ (`Room.SkirtingHeight
 - Mini panel: tiêu đề "Len tường L1 · Gỗ phẳng" + dòng phụ; [Tự do | Phòng] … [Cắt cửa | Liền]; 5 mẫu gần đây; Cao · Dày · 🔒 · Cos; ▸ Thư viện; ▸ Nâng cao: Mã NCC + Giá.
 - Polyline thường mang dữ liệu + vân tay, sửa tự do bằng lệnh AutoCAD, đồng bộ sau lệnh; chọn nhiều len sửa một lần.
 - Mẫu tool: L1 Gỗ phẳng 12×100, L2 Cổ điển 18×120, L3 Gạch cắt 10×100, L4 Nhựa vát 15×80, L5 Nhôm âm 10×60.
+
+## Len theo cửa (24/12, robot tìm ra: dời cửa mà len vẫn hở chỗ cũ, chạy xuyên cửa mới)
+
+Len gạt **Cắt cửa** luôn hở đúng ở cửa đi đang có. Cửa đi vừa dời / đổi rộng / xóa / thêm (bằng lệnh AutoCAD, bảng nhỏ hay lệnh của tool) → ngay sau lệnh đó, chỗ cửa cũ len liền lại, chỗ cửa mới cắt ra; Ctrl+Z một
+lần lùi cả cửa lẫn len. Áp cho cửa trên tường TP-Arch và cửa đặt trên nét CAD, cả hai mặt tường. Bảng len và bản triển khai phòng theo cùng.
+
+Chỉ đụng đúng chỗ cửa vừa đổi. Giữ nguyên:
+- len gạt **Liền**, len mặt cắt, cửa sổ và lỗ tường không phải cửa đi như trước;
+- đầu len người dùng đã kéo khỏi má cửa (quá 7 mm), khúc hở tự tạo, len bẻ vào má cửa;
+- chỗ cửa cũ không còn tường (xóa cả tường) hoặc đã có len khác vẽ lấp;
+- hai bên cửa là hai loại len: không gộp, khúc dọc tường kéo dài tới khúc kia.
+
+Cách làm: `SkirtingDoorWatcher` nhớ chỗ cửa trong bộ nhớ (không thêm dữ liệu vào bản vẽ), sự kiện chỉ ghi mã đối tượng, lệnh xong đọc lại đúng tường / cửa vừa đổi rồi so trước – sau; có len bị ảnh hưởng mới gửi
+`TPA_SKIRTING_DOORS_AUTO`. Tính ở Core `SkirtingDoors.Follow`. Khúc tách ra giữ layer, màu, cos của khúc gốc.
+
+Chưa theo: cửa nằm trong xref; dời cả bức tường; cửa đổi khi bản vẽ mở mà chưa có TP-Arch (mở bằng máy đối tác) — gạt Liền rồi Cắt cửa để cắt lại theo cửa hiện có.
 
 ## Ghi chú kỹ thuật (để code)
 

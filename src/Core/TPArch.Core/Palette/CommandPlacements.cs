@@ -343,6 +343,7 @@ namespace TPArch.Core.Palette
             ["TPA_OPENING_SYNC_AUTO"] = Auto,
             ["TPA_NICHE_SYNC_AUTO"] = Auto,
             ["TPA_CEILING_MOLDING_SYNC_AUTO"] = Auto,
+            ["TPA_SKIRTING_DOORS_AUTO"] = Auto, // len đi theo cửa đi vừa dời / xóa / đổi rộng (24/12)
             ["TPA_COMPONENT_SYNC"] = Auto,
             ["TPA_COMPONENT_SYNC_AUTO"] = Auto,
             ["TPA_INTERIOR_SYNC"] = Auto,

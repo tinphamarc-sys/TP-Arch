@@ -44,7 +44,9 @@ Lưu ý:
 - Bấm vào khoảng trống giữa hình (tâm bồn cầu, trong cung cửa) thì AutoCAD không chọn được gì: bấm lên nét. Khung `_C` cũng phải cắt qua nét.
 - Điểm bấm lệch tới 2 điểm ảnh so với toạ độ ghi: so chiều dài / vị trí thì chừa sai số, hoặc phóng gần hơn.
 - Ctrl+Z bỏ chọn nên bảng nhỏ đóng (như AutoCAD): muốn sửa tiếp thì bấm chọn lại.
-- Ctrl+Z lùi cả REGEN, ZOOM: đừng để hai lệnh đó ngay trước bước thử Ctrl+Z.
+- Lệnh để lại đối tượng đang chọn (Triển khai phòng…): `phim ESC` trước khi gửi `_.MOVE _C …`, không thì AutoCAD dời luôn đối tượng đó.
+- Đo hình phức tạp hơn các câu hỏi có sẵn: viết hàm LISP trong kịch bản, in một dòng rồi chấm bằng `dong co` (mẫu: `kiem` trong `len-theo-cua.txt`).
+- Ctrl+Z lùi cả REGEN, ZOOM, lệnh vừa bấm ESC: đừng để ngay trước bước thử Ctrl+Z. Sửa bản vẽ bằng LISP `(command …)` thì Ctrl+Z lùi từng bước: chỗ thử Ctrl+Z phải gõ lệnh thật.
 - Cách thật: tắt bộ gõ tiếng Việt, không thì chữ gõ vào bị đổi.
 - Chép kết quả vào PR: chỉ dòng ĐẠT / KHÔNG ĐẠT, không chép bảng `in` (có thể có tên dự án, đường dẫn).
 
@@ -63,4 +65,7 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `chi-tran` | vẽ, lật, sửa bằng bảng, MOVE, COPY, xóa | 1979–1981, 1986, 1987, 1989, 1990 |
 | `len-tuong` | quanh phòng hở cửa, Liền / Cắt cửa, nhớ cách vẽ | 2021, 2022, 2024, 2025, 2028 |
 | `phong-net-cad` | phòng nét CAD có cửa: chỉ trần, len, tag; chỉ / len vẽ trước tag; COPY cả phòng; triển khai | 2147–2151 |
+| `len-theo-cua` | dời, đổi rộng, xóa, thêm cửa: len theo; Ctrl+Z một lần; đầu len kéo tay giữ nguyên | 2153, 2154, 2156 |
+| `len-theo-cua-2` | cửa trên nét CAD, chép cả phòng, len Liền, phòng đã triển khai | 2155–2157 |
+| `len-theo-cua-3` | tường chung hai phòng, cửa sát góc phòng, hai cửa sát nhau, Enter lặp lại MOVE | 2158 |
 | `trien-khai-phong` | hai lần bấm ra mặt bằng + 4 mặt cắt (đo giây), dời một mặt cắt, dời cửa rồi tự cập nhật | 1995, 2029 |

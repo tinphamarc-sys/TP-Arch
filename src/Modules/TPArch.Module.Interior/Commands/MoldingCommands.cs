@@ -684,27 +684,34 @@ namespace TPArch.Module.Interior.Commands
                 }
 
                 ReportKept();
-
-                foreach (MoldingPanelHost? panel in new[] { InteriorRuntime.MoldingPanel, InteriorRuntime.SkirtingPanel }) // chỉ trần + len chung lệnh đồng bộ
+                if (changed > 0 || erased > 0)
                 {
-                    if (panel?.IsEditing != true || !ReferenceEquals(panel.Owner, doc) || (changed == 0 && erased == 0))
-                    {
-                        continue;
-                    }
-
-                    // Bảng đang sửa một / nhiều chỉ: số mới sau MOVE / grip; chỉ bị xóa rời khỏi nhóm; hết chỉ → đóng.
-                    List<ObjectId> live = Live(db, panel);
-                    var items = doc.ReadOnly(tr => live.Select(id => (id.Handle.Value, MoldingEntities.Read(tr, id))).Where(r => r.Item2 != null).Select(r => (r.Item1, r.Item2!)).ToList());
-                    if (items.Count == 0)
-                    {
-                        panel.Hide();
-                    }
-                    else
-                    {
-                        panel.ShowEdit(doc, items);
-                    }
+                    RefreshPanels(doc);
                 }
             }, updateSchedules: false);
+        }
+
+        /// <summary>Mini panel đang sửa một / nhiều chỉ / len: số mới sau MOVE / grip / len theo cửa; chỉ bị xóa rời khỏi nhóm; hết chỉ → đóng.</summary>
+        internal static void RefreshPanels(Document doc)
+        {
+            foreach (MoldingPanelHost? panel in new[] { InteriorRuntime.MoldingPanel, InteriorRuntime.SkirtingPanel }) // chỉ trần + len chung lệnh đồng bộ
+            {
+                if (panel?.IsEditing != true || !ReferenceEquals(panel.Owner, doc))
+                {
+                    continue;
+                }
+
+                List<ObjectId> live = Live(doc.Database, panel);
+                var items = doc.ReadOnly(tr => live.Select(id => (id.Handle.Value, MoldingEntities.Read(tr, id))).Where(r => r.Item2 != null).Select(r => (r.Item1, r.Item2!)).ToList());
+                if (items.Count == 0)
+                {
+                    panel.Hide();
+                }
+                else
+                {
+                    panel.ShowEdit(doc, items);
+                }
+            }
         }
 
         /// <summary>Phạm vi có polyline chỉ vừa đổi hình / bị xóa / là bản chép, hoặc nét gân chép theo → cần lệnh đồng bộ (chỉ đọc).</summary>
@@ -1038,8 +1045,7 @@ namespace TPArch.Module.Interior.Commands
                     result.Add((carrier.Handle.Value, molding));
                     foreach (SkirtingPiece piece in pieces.Skip(1))
                     {
-                        CeilingMolding copy = Fresh(molding);
-                        ObjectId added = MoldingWriter.CreatePlan(tr, db, settings, carrier.OwnerId, piece.Points, piece.Closed, copy);
+                        (ObjectId added, CeilingMolding copy) = MoldingWriter.Split(tr, db, settings, carrier, molding, piece);
                         result.Add((added.Handle.Value, copy));
                     }
                 }

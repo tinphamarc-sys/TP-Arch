@@ -31,5 +31,6 @@ namespace TPArch.Module.Interior
         public const string SkirtingBind = "TPA_SKIRTING_BIND";           // ⌖ Nét sàn: gắn len vào phòng, cos theo sàn hoàn thiện
         public const string SkirtingInsert = "TPA_SKIRTING_INSERT";       // Chuột phải biên dạng len → Chèn ra bản vẽ
         public const string SkirtingSchedule = "TPA_SKIRTING_SCHEDULE";   // Đặt bảng thống kê len (dài theo mặt tường, đã trừ khúc cửa)
+        public const string SkirtingDoorsAuto = "TPA_SKIRTING_DOORS_AUTO"; // Cửa đi vừa dời / xóa / đổi rộng / thêm: len nối chỗ cũ, cắt chỗ mới (SkirtingDoorWatcher tự gửi)
     }
 }
