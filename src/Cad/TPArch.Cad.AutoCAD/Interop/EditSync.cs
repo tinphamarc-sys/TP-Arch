@@ -53,6 +53,9 @@ namespace TPArch.Cad.AutoCAD.Interop
         private static readonly HashSet<Database> BlockEditClosed = new HashSet<Database>();
         /// <summary>Dấu XData của nét mang dữ liệu module tự khai (<see cref="TrackCurves"/>) — sửa nét có dấu này cũng vào phạm vi đồng bộ.</summary>
         private static readonly HashSet<string> CurveApps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Dấu XData của nét mà module tự nhận lại sau OOPS (<see cref="TrackCurves"/> với restorable).</summary>
+        private static readonly HashSet<string> RestorableCurveApps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private static HashSet<string>? _toolCommands;
         private static HashSet<string>? _noUndoCommands;
         private static bool _running;
@@ -102,11 +105,16 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// Theo dõi thêm nét (Curve) mang dấu XData <paramref name="xdataApp"/> — vd. trục cos (06/12): grip / MOVE / STRETCH / COPY / ERASE nét → handle vào phạm vi. Sự kiện chỉ đọc XData
         /// (rẻ, AGENTS.md mục 33).
         /// </summary>
-        public static void TrackCurves(string xdataApp)
+        /// <param name="restorable">Nét OOPS đưa lại cũng vào phạm vi (<see cref="WasRestored"/>) — module tự vẽ bù phần đi theo; mặc định nét đưa lại để yên như sau U.</param>
+        public static void TrackCurves(string xdataApp, bool restorable = false)
         {
             if (!string.IsNullOrEmpty(xdataApp))
             {
                 CurveApps.Add(xdataApp);
+                if (restorable)
+                {
+                    RestorableCurveApps.Add(xdataApp);
+                }
             }
         }
 
@@ -379,9 +387,11 @@ namespace TPArch.Cad.AutoCAD.Interop
             scope.Add(id.Handle.Value);
         }
 
-        private static bool HasCurveApp(DBObject obj)
+        private static bool HasCurveApp(DBObject obj) => HasApp(obj, CurveApps);
+
+        private static bool HasApp(DBObject obj, HashSet<string> apps)
         {
-            foreach (string app in CurveApps)
+            foreach (string app in apps)
             {
                 using (ResultBuffer? data = obj.GetXDataForApplication(app))
                 {
@@ -492,6 +502,11 @@ namespace TPArch.Cad.AutoCAD.Interop
                 }
 
                 string name = (e.GlobalCommandName ?? string.Empty).ToUpperInvariant();
+                if (!name.StartsWith("TPA_", StringComparison.Ordinal) && Attached.TryGetValue(doc.Database, out DocState? running) && running.Depth <= 1)
+                {
+                    running.LastCommand = name; // lệnh đồng bộ của tool chạy xen giữa không tính
+                }
+
                 if (UndoCommands.Contains(name))
                 {
                     Pending.Remove(doc.Database);
@@ -537,7 +552,13 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
         }
 
-        /// <summary>OOPS: chỉ block đi tiếp vào đồng bộ; nét đưa lại (vùng tường, trục…) để yên như sau U.</summary>
+        /// <summary>
+        /// Lệnh AutoCAD vừa xong (cấp ngoài cùng, chữ HOA, không gạch dưới); biểu thức LISP tự sửa bản vẽ → rỗng. Module đọc trong lệnh đồng bộ để biết nét biến mất vì XÓA hay vì EXPLODE / JOIN /
+        /// BLOCK… (giữ phần đi theo).
+        /// </summary>
+        public static string LastCommand(Database db) => Attached.TryGetValue(db, out DocState? state) ? state.LastCommand : string.Empty;
+
+        /// <summary>OOPS: chỉ block và nét module tự nhận lại đi tiếp vào đồng bộ; nét khác đưa lại (vùng tường, trục…) để yên như sau U.</summary>
         private static void KeepRestored(Database db)
         {
             if (!Pending.TryGetValue(db, out HashSet<long>? back))
@@ -545,7 +566,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 return;
             }
 
-            back.RemoveWhere(h => !IsBlock(db, h));
+            back.RemoveWhere(h => !IsBlock(db, h) && !IsRestorableCurve(db, h));
             if (Attached.TryGetValue(db, out DocState? state))
             {
                 state.Restored.UnionWith(back);
@@ -554,6 +575,21 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         private static bool IsBlock(Database db, long handle) =>
             db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && id.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference)));
+
+        private static bool IsRestorableCurve(Database db, long handle)
+        {
+            if (RestorableCurveApps.Count == 0 || !db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased)
+            {
+                return false;
+            }
+
+            using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
+            {
+                bool result = tr.GetObject(id, OpenMode.ForRead) is Curve curve && HasApp(curve, RestorableCurveApps);
+                tr.Commit();
+                return result;
+            }
+        }
 
         /// <summary>Ghi sổ <see cref="UndoGroups"/>; U / MREDO lùi / làm lại dở thao tác → gửi nốt.</summary>
         private static void TrackUndo(DocState state, string name)
@@ -758,6 +794,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 {
                     state.InLisp = true;
                     state.LispChanged = false;
+                    state.LastCommand = string.Empty; // (entdel …) xóa thẳng, không qua lệnh; (command "_.ERASE" …) ghi lại tên khi lệnh đó xong
                 }
             }
             catch (System.Exception)
@@ -913,6 +950,9 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             /// <summary>Lệnh đang chạy lồng nhau (0 = không lệnh nào).</summary>
             public int Depth { get; set; }
+
+            /// <summary>Lệnh AutoCAD người dùng vừa chạy xong (không tính lệnh TPA_*); rỗng = LISP.</summary>
+            public string LastCommand { get; set; } = string.Empty;
 
             /// <summary>Đang chạy biểu thức / lệnh LISP ở dòng lệnh.</summary>
             public bool InLisp { get; set; }

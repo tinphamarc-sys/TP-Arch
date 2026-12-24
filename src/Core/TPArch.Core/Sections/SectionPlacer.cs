@@ -100,7 +100,7 @@ namespace TPArch.Core.Sections
         public const double PlainReach = 6000;
 
         private const double MinSlab = 50;
-        private const double MaxSlab = 450;
+        private const double MaxSlab = SectionShapes.MaxSlab;
         private const double SlabReach = 3000;
         private const double SlabNearTop = 150;
         private const double GapReach = 20000;

@@ -67,6 +67,7 @@ namespace TPArch.Core.Selection
             new[] { "tpa.room", "Phòng" },
             new[] { "tpa.furniture", "Nội thất" },
             new[] { "tpa.gridaxis", "Trục" },
+            new[] { "tpa.sectionpart", "Cấu kiện cắt" },
         };
 
         /// <summary>Loại có mini panel không.</summary>

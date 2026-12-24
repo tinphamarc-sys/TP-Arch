@@ -339,6 +339,7 @@ namespace TPArch.Core.Palette
             ["TPA_COLUMN_QUICKEDIT"] = Panel + " cột",
             ["TPA_BEAM_QUICKEDIT"] = Panel + " dầm",
             ["TPA_SLAB_QUICKEDIT"] = Panel + " sàn",
+            ["TPA_PART_EDIT"] = Panel + " cấu kiện vẽ rời (mặt cắt, mặt đứng)",
             ["TPA_ROOM_QUICKEDIT"] = Panel + " phòng",
             ["TPA_FURNITURE_QUICKEDIT"] = Panel + " đồ",
             ["TPA_FURNITURE_MOVE"] = "Tay nắm giữa món đồ đang chọn",
@@ -380,6 +381,7 @@ namespace TPArch.Core.Palette
             ["TPA_SKIRTING_DOORS_AUTO"] = Auto, // len đi theo cửa đi vừa dời / xóa / đổi rộng (24/12)
             ["TPA_COMPONENT_SYNC"] = Auto,
             ["TPA_COMPONENT_SYNC_AUTO"] = Auto,
+            ["TPA_PART_SYNC_AUTO"] = Auto,
             ["TPA_INTERIOR_SYNC"] = Auto,
             ["TPA_INTERIOR_SYNC_AUTO"] = Auto,
             ["TPA_SYMBOL_SYNC"] = Auto,

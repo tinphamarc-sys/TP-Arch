@@ -44,6 +44,9 @@ namespace TPArch.Core.Sections
         /// <summary>Sai số nhận lại hình (mm).</summary>
         public const double Tol = 0.5;
 
+        /// <summary>Dày hơn số này (mm) không còn coi là sàn.</summary>
+        public const double MaxSlab = 450;
+
         private const double MaxMiter = 4;
 
         public static List<Vector2> Rect(double x0, double x1, double y0, double y1)
@@ -141,6 +144,22 @@ namespace TPArch.Core.Sections
             return Points(Join(lines, startCap, endCap, Math.Abs(distance) * MaxMiter));
         }
 
+        /// <summary>
+        /// Đoán loại của hình kín CAD trên layer kết cấu (nhiều công ty dùng một layer cho cả sàn, dầm, cột): dẹt và mỏng → sàn; cao → cột; còn lại → dầm.
+        /// </summary>
+        public static string GuessKind(IReadOnlyList<Vector2> points)
+        {
+            if (points is null || points.Count < 3)
+            {
+                return string.Empty;
+            }
+
+            double width = points.Max(p => p.X) - points.Min(p => p.X), height = points.Max(p => p.Y) - points.Min(p => p.Y);
+            return height <= MaxSlab && width >= 2 * height ? SolidKinds.Slab
+                : height >= 1500 && height >= 2 * width ? SolidKinds.Column
+                : SolidKinds.Beam;
+        }
+
         /// <summary>Đọc lại số đo. Sàn: ưu tiên dải; loại khác: chữ nhật.</summary>
         public static SectionMeasure Measure(string kind, IReadOnlyList<Vector2> outline)
         {
@@ -205,7 +224,9 @@ namespace TPArch.Core.Sections
             return Strip(outline.Take(band.TopCount).ToList(), thickness * band.Turn);
         }
 
-        /// <summary>Lớp phụ áp ngoài một mặt; hình tự do (người dùng đã sửa) → null.</summary>
+        /// <summary>
+        /// Lớp phụ áp ngoài một mặt. Tường / cột người dùng đã kéo xiên (vẫn bốn đỉnh — vd. đầu tường theo bản thang) vẫn áp được theo cạnh đó; hình tự do nhiều đỉnh hơn → null.
+        /// </summary>
         public static List<Vector2>? Layer(string kind, IReadOnlyList<Vector2> outline, string side, double thickness)
         {
             if (outline is null || !(thickness > 0))
@@ -230,13 +251,18 @@ namespace TPArch.Core.Sections
                 return Strip(under, thickness * band.Turn);
             }
 
-            if (!IsRect(outline))
+            if (outline.Count != 4)
             {
                 return null;
             }
 
             int i = side == SectionSides.Bottom ? 0 : side == SectionSides.Right ? 1 : side == SectionSides.Top ? 2 : 3;
             Vector2 a = outline[i], b = outline[(i + 1) % 4];
+            if (a.DistanceTo(b) <= Tol)
+            {
+                return null;
+            }
+
             Vector2 outward = (b - a).Normalized().PerpendicularLeft() * (Polyline2.SignedArea(outline) > 0 ? -1 : 1);
             return new List<Vector2> { a, b, b + (outward * thickness), a + (outward * thickness) };
         }

@@ -29,6 +29,26 @@ namespace TPArch.Core.Tests.Sections
         }
 
         [Theory]
+        [InlineData(5000, 120, SolidKinds.Slab)]
+        [InlineData(220, 500, SolidKinds.Beam)]
+        [InlineData(1200, 400, SolidKinds.Slab)]
+        [InlineData(800, 600, SolidKinds.Beam)]
+        [InlineData(300, 3300, SolidKinds.Column)]
+        public void GuessKind_ReadsPlainCadShapes(double width, double height, string expected) =>
+            Assert.Equal(expected, SectionShapes.GuessKind(SectionShapes.Rect(0, width, 0, height)));
+
+        /// <summary>Đầu tường kéo xiên theo bản thang: vữa vẫn áp đúng hai mặt.</summary>
+        [Fact]
+        public void Layer_FollowsAWallWithASlopedTop()
+        {
+            var wall = new List<Vector2> { P(0, 0), P(200, 0), P(200, 3000), P(0, 2600) };
+            Assert.Equal(new[] { P(200, 0), P(200, 3000), P(215, 3000), P(215, 0) }, SectionShapes.Layer(SolidKinds.Wall, wall, SectionSides.Right, 15));
+            Assert.Equal(new[] { P(0, 2600), P(0, 0), P(-15, 0), P(-15, 2600) }, SectionShapes.Layer(SolidKinds.Wall, wall, SectionSides.Left, 15));
+            wall.Add(P(-100, 1200));
+            Assert.Null(SectionShapes.Layer(SolidKinds.Wall, wall, SectionSides.Left, 15));
+        }
+
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public void Band_LiesUnderTheClickedLine_FromEitherSide(bool rightToLeft)

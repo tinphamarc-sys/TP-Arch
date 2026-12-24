@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using TPArch.Core.Figures;
+using TPArch.Core.Geometry;
+
+namespace TPArch.Core.Sections
+{
+    /// <summary>
+    /// Hình trên bảng nhỏ của cấu kiện vẽ rời (spec docs/specs/ui/draw-any-view.md): đúng cấu kiện đang vẽ, số nằm trên dim. Không theo tỷ lệ thật — cỡ ép trong khoảng dễ nhìn, vẫn thấy to / nhỏ
+    /// hơn. Lớp bằng 0 vẽ nét đứt mờ: gõ số vào là có. Test <c>SectionFiguresTests</c>.
+    /// </summary>
+    public static class SectionFigures
+    {
+        public const string Width = "width";
+        public const string Height = "height";
+        public const string LayerPrefix = "layer.";
+
+        private const double Slab = 14;
+        private const double Coat = 8;
+        private static readonly Vector2 Down = new Vector2(0, -1);
+        private static readonly Vector2 Right = new Vector2(1, 0);
+        private static readonly Vector2 Left = new Vector2(-1, 0);
+
+        /// <summary>Mã số của lớp phụ một mặt.</summary>
+        public static string LayerKey(string side) => LayerPrefix + side;
+
+        /// <summary>Mặt của mã số lớp phụ; mã khác → null.</summary>
+        public static string? SideOf(string key) => key != null && key.StartsWith(LayerPrefix, StringComparison.Ordinal) ? key.Substring(LayerPrefix.Length) : null;
+
+        /// <param name="hatch">Mẫu hatch của vật liệu (rỗng = không).</param>
+        /// <param name="height">Cao đang đặt của tường / cột: 0 = tự chạm sàn trên.</param>
+        /// <param name="free">Người dùng đã sửa thành hình khác: chỉ hình, không số.</param>
+        public static Figure Of(SectionPart part, string hatch, double height, bool free = false)
+        {
+            if (part is null)
+            {
+                throw new ArgumentNullException(nameof(part));
+            }
+
+            var shapes = new List<FigureShape>();
+            var numbers = new List<FigureNumber>();
+            hatch ??= string.Empty;
+            if (part.IsSlab)
+            {
+                AddSlab(part, hatch, shapes, numbers);
+            }
+            else if (part.IsBeam)
+            {
+                AddBeam(part, hatch, shapes, numbers);
+            }
+            else if (part.IsWall && !part.IsCut)
+            {
+                AddFace(hatch, height, shapes, numbers);
+            }
+            else
+            {
+                AddUpright(part, hatch, height, shapes, numbers);
+            }
+
+            return new Figure(shapes, free ? new List<FigureNumber>() : numbers);
+        }
+
+        private static void AddBeam(SectionPart part, string hatch, List<FigureShape> shapes, List<FigureNumber> numbers)
+        {
+            double depth = Clamp(part.Height * 0.11, 36, 72);
+            if (part.Along || !part.IsCut)
+            {
+                const double Half = 84;
+                shapes.Add(Shape(FigureTone.Around, -Half - 10, Half + 10, -Slab, 0));
+                shapes.Add(Shape(FigureTone.Main, -Half, Half, -depth, -Slab, hatch));
+                numbers.Add(HeightOf(part.Height, Half, -depth, 0, 32, "Cao dầm, tính từ mặt sàn"));
+                return;
+            }
+
+            double half = Clamp(part.Width * 0.07, 11, 34), reach = half + 36;
+            shapes.Add(Shape(FigureTone.Around, -reach, reach, -Slab, 0));
+            shapes.Add(Shape(FigureTone.Main, -half, half, -depth, -Slab, hatch));
+            numbers.Add(new FigureNumber(Width, new Vector2(-half, -depth), new Vector2(half, -depth), Down, 13, part.Width, "Rộng dầm"));
+            numbers.Add(HeightOf(part.Height, half, -depth, 0, 58, "Cao dầm, tính từ mặt sàn"));
+        }
+
+        private static void AddSlab(SectionPart part, string hatch, List<FigureShape> shapes, List<FigureNumber> numbers)
+        {
+            const double Half = 74;
+            double thick = Clamp(part.Width * 0.2, 18, 40);
+            shapes.Add(Shape(Tone(part, SectionSides.Top), -Half, Half, 0, Coat));
+            shapes.Add(Shape(Tone(part, SectionSides.Bottom), -Half, Half, -thick - Coat, -thick));
+            shapes.Add(Shape(FigureTone.Main, -Half, Half, -thick, 0, hatch));
+            numbers.Add(new FigureNumber(Width, new Vector2(Half, -thick), new Vector2(Half, 0), Right, 28, part.Width, "Dày sàn"));
+            numbers.Add(new FigureNumber(LayerKey(SectionSides.Top), new Vector2(-Half, 0), new Vector2(-Half, Coat), Left, 28, part.LayerAt(SectionSides.Top), "Dày lớp hoàn thiện trên sàn"));
+            numbers.Add(new FigureNumber(LayerKey(SectionSides.Bottom), new Vector2(-Half, -thick - Coat), new Vector2(-Half, -thick), Left, 28, part.LayerAt(SectionSides.Bottom), "Dày vữa dưới sàn"));
+        }
+
+        /// <summary>Tường cắt, cột: đứng giữa sàn dưới và dầm / sàn trên.</summary>
+        private static void AddUpright(SectionPart part, string hatch, double height, List<FigureShape> shapes, List<FigureNumber> numbers)
+        {
+            const double Tall = 74;
+            double half = Clamp(part.Width * 0.07, 7, 30), coat = part.IsWall ? Coat : 0, side = half + coat, reach = side + 26;
+            shapes.Add(Shape(FigureTone.Around, -reach, reach, -Slab, 0));
+            shapes.Add(Shape(FigureTone.Around, -reach, reach, Tall, Tall + Slab));
+            if (part.IsWall)
+            {
+                shapes.Add(Shape(Tone(part, SectionSides.Left), -side, -half, 0, Tall));
+                shapes.Add(Shape(Tone(part, SectionSides.Right), half, side, 0, Tall));
+            }
+
+            shapes.Add(Shape(FigureTone.Main, -half, half, 0, Tall, hatch));
+            numbers.Add(new FigureNumber(Width, new Vector2(-half, 0), new Vector2(half, 0), Down, Slab + 13, part.Width, part.IsWall ? "Dày lõi tường" : "Rộng cột"));
+            if (part.IsWall)
+            {
+                numbers.Add(new FigureNumber(LayerKey(SectionSides.Left), new Vector2(-side, Tall / 2), new Vector2(-half, Tall / 2), Left, 40, part.LayerAt(SectionSides.Left), "Vữa bên trái"));
+                numbers.Add(new FigureNumber(LayerKey(SectionSides.Right), new Vector2(half, Tall / 2), new Vector2(side, Tall / 2), Right, 40, part.LayerAt(SectionSides.Right), "Vữa bên phải"));
+            }
+
+            numbers.Add(HeightOf(height, side, 0, Tall, part.IsWall ? 92 : 58, AutoHeightTip));
+        }
+
+        /// <summary>Tường trên mặt đứng: mảng từ sàn tới trần.</summary>
+        private static void AddFace(string hatch, double height, List<FigureShape> shapes, List<FigureNumber> numbers)
+        {
+            const double Half = 70, Tall = 70;
+            shapes.Add(new FigureShape(FigureTone.Around, false, new[] { new Vector2(-Half - 16, 0), new Vector2(Half + 16, 0) }));
+            shapes.Add(new FigureShape(FigureTone.Around, false, new[] { new Vector2(-Half - 16, Tall), new Vector2(Half + 16, Tall) }));
+            shapes.Add(Shape(FigureTone.Main, -Half, Half, 0, Tall, hatch));
+            numbers.Add(HeightOf(height, Half, 0, Tall, 36, AutoHeightTip));
+        }
+
+        private const string AutoHeightTip = "Cao — xóa trống: tự chạm sàn, dầm phía trên";
+
+        private static FigureNumber HeightOf(double value, double x, double y0, double y1, double offset, string tip) =>
+            new FigureNumber(Height, new Vector2(x, y0), new Vector2(x, y1), Right, offset, value > 0 ? value : (double?)null, tip, "tự chạm");
+
+        private static FigureTone Tone(SectionPart part, string side) => part.LayerAt(side) > 0 ? FigureTone.Layer : FigureTone.Ghost;
+
+        private static FigureShape Shape(FigureTone tone, double x0, double x1, double y0, double y1, string hatch = "") =>
+            new FigureShape(tone, true, SectionShapes.Rect(x0, x1, y0, y1), hatch);
+
+        private static double Clamp(double value, double min, double max) => Math.Max(min, Math.Min(max, value));
+    }
+}
