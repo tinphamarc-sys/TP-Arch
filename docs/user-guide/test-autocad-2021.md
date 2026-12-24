@@ -1373,6 +1373,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2150 | Len quanh phòng tường TP-Arch chưa có tag, rồi Triển khai phòng luôn | Len không đi vòng theo cánh cửa; có len trên mặt bằng và các mặt cắt |
 | 2151 | COPY cả phòng (tag, len, chỉ), đổi số phòng của bản chép | Len bản chép thuộc phòng mới; Bảng len ghi cả hai số phòng |
 | 2152 | Cửa hai cánh, cửa mở ra ngoài, cửa ở góc phòng, phòng có tường cong (nét CAD) | Đặt phòng vẫn đúng mặt tường; tường cong / quầy bo góc không bị cắt thẳng |
+| 2153 | (Len theo cửa, 24/12 — người máy đã thử 2153–2158 bằng `len-theo-cua`, `-2`, `-3`) Phòng có cửa và len quanh phòng: MOVE cửa | Len liền ở chỗ cũ, hở đúng chỗ mới, vẫn một nét; Ctrl+Z một lần lùi cả cửa lẫn len |
+| 2154 | Đổi Rộng ô cửa trên bảng nhỏ; xóa cửa; đặt thêm cửa thứ hai | Chỗ hở rộng theo; xóa thì len khép kín; thêm thì len tách ra. Bảng cửa vẫn mở sau khi gõ số |
+| 2155 | Như trên với tường chỉ là nét CAD; COPY cả phòng rồi dời cửa của bản chép | Len đi theo cửa; phòng gốc không đổi |
+| 2156 | Kéo tay một đầu len ra khỏi má cửa rồi xóa cửa; len gạt Liền rồi dời cửa | Đầu len đã kéo giữ nguyên chỗ; len Liền không bị cắt |
+| 2157 | Phòng đã triển khai, dời cửa | Len trên mặt cắt đi theo cửa; các hình vẽ lại một lần (khoảng 0,2 giây) |
+| 2158 | Hai phòng chung một tường, cả hai đều có len: dời cửa trên tường chung; cửa sát góc phòng; hai cửa sát nhau | Len cả hai phòng cùng theo; không sót khúc len ngắn ở góc / giữa hai cửa |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

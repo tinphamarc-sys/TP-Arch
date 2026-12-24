@@ -57,6 +57,31 @@ namespace TPArch.Cad.AutoCAD
         }
 
         /// <summary>
+        /// Nét / block mang bản ghi dữ liệu nằm trong <paramref name="dictionaryId"/> (chủ của XRecord vừa ghi — bộ theo dõi sau lệnh); bản ghi cấp bản vẽ (NOD) / đối tượng khác → Null.
+        /// </summary>
+        public static ObjectId OwnerOf(Transaction tr, ObjectId dictionaryId)
+        {
+            ObjectId id = dictionaryId;
+            for (int depth = 0; depth < 4 && !id.IsNull && !id.IsErased; depth++)
+            {
+                DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+                if (obj is Curve || obj is BlockReference)
+                {
+                    return id;
+                }
+
+                if (!(obj is DBDictionary))
+                {
+                    break;
+                }
+
+                id = obj.OwnerId;
+            }
+
+            return ObjectId.Null;
+        }
+
+        /// <summary>
         /// Bỏ dữ liệu tool (mục <c>TPA*</c> trong extension dictionary) của một đối tượng → thành đối tượng AutoCAD thường; giữ mục của AutoCAD (block động, XCLIP). Dictionary hết mục →
         /// gỡ (gỡ khi còn mục → eContainerNotEmpty). Lỗi → giữ nguyên.
         /// </summary>
