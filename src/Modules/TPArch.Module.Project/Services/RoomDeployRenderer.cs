@@ -343,6 +343,7 @@ namespace TPArch.Module.Project.Services
                 AdoptDrawingElevMove(deploy, source); // dời ký hiệu hướng nhìn trên MẶT BẰNG TRIỂN KHAI → mặt cắt cắt lại, ký hiệu mặt bằng gốc cùng về chỗ đó (R4)
             }
 
+            AdoptRenames(reference, deploy); // mặt cắt đổi tên → đổi khóa hình trước khi dựng (24/12): hình, khung, nét sửa tay ở yên chỗ cũ
             timer.Step("docNet");
             RoomDeployDrawing drawing = BuildDeploy(source, deploy);
             timer.Step("dung");
@@ -436,7 +437,7 @@ namespace TPArch.Module.Project.Services
             int keptLines = kept.Keys.Count(k => !k.Contains("/N/")); // ghi chú vật liệu dời tay = bình thường (vẫn đi theo mô hình), không báo
             if (keptLines > 0)
             {
-                Warnings.Add($"{title}: giữ {keptLines} nét đã sửa tay (Triển khai phòng › Cập nhật › \"Vẽ lại cả nét sửa tay\" để bỏ).");
+                Warnings.Add($"{title}: giữ {keptLines} nét đã sửa tay (Thiết lập bộ › \"Vẽ lại cả nét sửa tay\" để bỏ).");
             }
 
             handles.AddRange(kept.Values);

@@ -271,3 +271,8 @@
 - 2026-12-21 — **Xem thử XAML mini panel ngoài AutoCAD**: DLL module có `[assembly: CommandClass]` → `InitializeComponent` (ResourceManager đọc thuộc tính assembly) đòi nạp
   accoremgd → lỗi. Cách được: chương trình WPF net8.0-windows nạp TPArch.Core / TPArch.UI / module bằng `Assembly.LoadFrom`, tạo ViewModel thật, đọc file .xaml, bỏ `x:Class`,
   `x:Shared`, thuộc tính sự kiện (Click, LostKeyboardFocus…) rồi `XamlReader.Parse` + `RenderTargetBitmap` ra PNG.
+- 2026-12-24 — **Hatch mới: đặt `PatternAngle` / `PatternSpace` / `PatternDouble` trước `SetHatchPattern` → `eInvalidInput`** (cả với `UserDefined "_USER"`; đo trong AutoCAD 2021). Thứ tự chạy được:
+  `SetHatchPattern` → khoảng cách, nét đôi, góc → `SetHatchPattern` lần nữa cho hình dựng lại. Vì lỗi này mặt bằng lát sàn / trần từng không có ô gạch mà chỉ ghi log.
+- 2026-12-24 — **WPF `DrawingContext.PushOpacity`** tạo một lớp vẽ tạm: trên giao diện sáng nền quanh hình lệch màu một chút và vẽ chậm hơn. Muốn mờ thì pha alpha vào brush.
+- 2026-12-24 — **Người máy rê chuột lên bảng WPF**: gửi sự kiện `MouseEnter` không bật `IsMouseOver` (nút ẩn trong thẻ không hiện). Gọi `MouseDevice.ChangeMouseOver(phần tử, thời điểm)` bằng reflection thì
+  đúng như chuột thật (đầu dò robot, `VirtualHands.Hover`). Gõ chữ vào dòng lệnh: chữ hoa gửi dạng `WM_CHAR`, chữ thường dạng phím thì sai thứ tự — có chữ hoa / dấu thì gửi cả chuỗi dạng chữ.

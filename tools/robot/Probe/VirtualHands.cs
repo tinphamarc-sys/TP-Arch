@@ -27,6 +27,7 @@ namespace TPArch.Robot.Probe
         private static readonly List<UIElement> Hovered = new List<UIElement>();
         private static readonly List<(int Message, IntPtr W, IntPtr L)> Ours = new List<(int, IntPtr, IntPtr)>();
         private static bool _down;
+        private static bool _overPanel;
         private static int _dropped;
 
         /// <summary>Trạng thái để dò lỗi robot: cửa sổ khung nhìn, tin nhắn chưa tới nơi, tin nhắn thật đã bỏ.</summary>
@@ -70,10 +71,26 @@ namespace TPArch.Robot.Probe
             };
             ShellPreferences.Current.PanelLeft = SystemParameters.PrimaryScreenWidth / 2 + 430; // bảng nhỏ nằm trong nửa phải màn hình, không lấn sang chỗ người dùng làm việc
             ShellPreferences.Current.PanelTop = 150;
+
+            // Bảng lớn của tool mở giữa AutoCAD, rộng hơn nửa màn hình thì tràn sang chỗ người dùng → đẩy mép trái về nửa phải.
+            EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler((s, e) =>
+                ((Window)s).Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+                {
+                    if (s is Window { WindowState: WindowState.Normal, IsVisible: true } window && window.Left < SystemParameters.PrimaryScreenWidth / 2)
+                    {
+                        window.Left = SystemParameters.PrimaryScreenWidth / 2;
+                    }
+                }))));
         }
 
         public static void Move(int x, int y)
         {
+            if (_overPanel)
+            {
+                _overPanel = false;
+                Hover(null); // rê ra bản vẽ = rời bảng
+            }
+
             VirtualMouse.At = (x, y);
             Mouse(0x0200, _down ? 1 : 0);
         }
@@ -119,10 +136,11 @@ namespace TPArch.Robot.Probe
                 return;
             }
 
+            bool chars = text.Any(c => VkKeyScan(c) is short s && (s == -1 || (s & 0xFF00) != 0)); // có chữ hoa / dấu: gửi cả chuỗi dạng chữ, trộn với phím thì sai thứ tự
             foreach (char c in text)
             {
                 short scan = VkKeyScan(c);
-                if (scan == -1 || (scan & 0xFF00) != 0)
+                if (chars)
                 {
                     Post(View(), 0x0102, (IntPtr)c, (IntPtr)1);
                 }
@@ -166,15 +184,24 @@ namespace TPArch.Robot.Probe
             }));
         }
 
-        public static void Hover(FrameworkElement e)
+        /// <summary>Rê chuột lên một nút / thẻ: báo thẳng cho WPF chuột đang ở trên nó (IsMouseOver bật → nút ẩn trong thẻ hiện ra, như chuột thật).</summary>
+        public static void Hover(FrameworkElement? e)
         {
+            MethodInfo? over = typeof(MouseDevice).GetMethod("ChangeMouseOver", BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(IInputElement), typeof(int) }, null);
+            if (over != null)
+            {
+                _overPanel = e != null;
+                over.Invoke(System.Windows.Input.Mouse.PrimaryDevice, new object?[] { e, Environment.TickCount });
+                return;
+            }
+
             foreach (UIElement old in Hovered)
             {
                 old.RaiseEvent(new MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = System.Windows.Input.Mouse.MouseLeaveEvent });
             }
 
             Hovered.Clear();
-            for (DependencyObject? at = e; at != null; at = VisualTreeHelper.GetParent(at))
+            for (DependencyObject? at = e; at != null; at = VisualTreeHelper.GetParent(at)) // bản .NET không có hàm trên: chỉ báo sự kiện
             {
                 if (at is UIElement element)
                 {
