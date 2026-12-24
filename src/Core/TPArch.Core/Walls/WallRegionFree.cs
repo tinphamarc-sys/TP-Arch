@@ -584,7 +584,12 @@ namespace TPArch.Core.Walls
                 Wall copy = WallStorage.Clone(wall);
                 if (i > 0)
                 {
+                    List<string> doors = copy.Openings.Select(o => o.Id).ToList();
                     WallObjects.MakeCopy(copy);
+                    for (int o = 0; o < doors.Count; o++)
+                    {
+                        copy.Openings[o].Id = doors[o]; // cửa CHUYỂN sang mảnh này (mảnh chính bỏ nó) — vẫn là cửa cũ, giữ mã ô cửa như lệnh tách tường
+                    }
                 }
 
                 for (int o = copy.Openings.Count - 1; o >= 0; o--)

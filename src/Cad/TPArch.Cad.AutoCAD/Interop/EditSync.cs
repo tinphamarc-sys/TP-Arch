@@ -19,7 +19,7 @@ namespace TPArch.Cad.AutoCAD.Interop
     /// tính vừa sửa) bị đổi NGOÀI lệnh TPA_*; lúc AutoCAD rảnh, với mỗi đăng ký (<see cref="Register"/>) hỏi "trong số đó có cái cần đồng bộ
     /// không" → gửi lệnh của đăng ký đó; lệnh lấy phạm vi bằng <see cref="TakeScope"/> (không còn phạm vi = lệnh gửi trùng → bỏ qua).
     /// <list type="bullet">
-    /// <item>Sau U / UNDO / REDO: bỏ danh sách (U lùi được cả bước đồng bộ, không bị đồng bộ lại).</item>
+    /// <item>Sau U / UNDO / REDO: bỏ danh sách (U lùi được cả bước đồng bộ, không bị đồng bộ lại). OOPS: chỉ block vừa đưa lại được đồng bộ (<see cref="WasRestored"/>).</item>
     /// <item>Ctrl+Z / Ctrl+Y một lần = cả thao tác: lệnh tool tự chạy sau lệnh người dùng (lệnh đồng bộ, <see cref="SendFollowUp"/>) gộp vào thao tác đó
     /// (Core <see cref="UndoGroups"/>) — U lùi bước tự chạy thì gửi thêm U lùi lệnh người dùng; MREDO tương tự.</item>
     /// <item>Chỉ sửa TRONG PHIÊN: mở file đối tác sửa sẵn không tự áp — tab Đối tác › "Quét file đang mở".</item>
@@ -28,7 +28,7 @@ namespace TPArch.Cad.AutoCAD.Interop
     /// </summary>
     public static class EditSync
     {
-        private static readonly string[] UndoCommands = { "U", "UNDO", "REDO", "MREDO", "OOPS" };
+        private static readonly string[] UndoCommands = { "U", "UNDO", "REDO", "MREDO" };
 
         /// <summary>Lệnh tool tự gửi mà quá lâu chưa chạy → không còn coi là lệnh theo sau.</summary>
         private static readonly TimeSpan FollowUpTimeout = TimeSpan.FromSeconds(10);
@@ -496,6 +496,10 @@ namespace TPArch.Cad.AutoCAD.Interop
                 {
                     Pending.Remove(doc.Database);
                 }
+                else if (name == "OOPS")
+                {
+                    KeepRestored(doc.Database);
+                }
 
                 if ((name == "BCLOSE" || name == "REFCLOSE") && AfterBlockEditCommands.Count > 0)
                 {
@@ -521,6 +525,35 @@ namespace TPArch.Cad.AutoCAD.Interop
                 // AutoCAD đang đóng bản vẽ.
             }
         }
+
+        /// <summary>Block vừa được OOPS đưa lại: bước đồng bộ lúc xóa đã chạy (tường đã bỏ cửa này…) nên module phải nhận lại, không coi là đồ thừa. Hết hiệu lực ở <see cref="ForgetRestored"/>.</summary>
+        public static bool WasRestored(Database db, long handle) => Attached.TryGetValue(db, out DocState? state) && state.Restored.Contains(handle);
+
+        public static void ForgetRestored(Database db)
+        {
+            if (Attached.TryGetValue(db, out DocState? state))
+            {
+                state.Restored.Clear();
+            }
+        }
+
+        /// <summary>OOPS: chỉ block đi tiếp vào đồng bộ; nét đưa lại (vùng tường, trục…) để yên như sau U.</summary>
+        private static void KeepRestored(Database db)
+        {
+            if (!Pending.TryGetValue(db, out HashSet<long>? back))
+            {
+                return;
+            }
+
+            back.RemoveWhere(h => !IsBlock(db, h));
+            if (Attached.TryGetValue(db, out DocState? state))
+            {
+                state.Restored.UnionWith(back);
+            }
+        }
+
+        private static bool IsBlock(Database db, long handle) =>
+            db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && id.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference)));
 
         /// <summary>Ghi sổ <see cref="UndoGroups"/>; U / MREDO lùi / làm lại dở thao tác → gửi nốt.</summary>
         private static void TrackUndo(DocState state, string name)
@@ -898,6 +931,9 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             /// <summary>Số bước MREDO đang chạy (0 = không biết / All / Last).</summary>
             public int RedoSteps { get; set; }
+
+            /// <summary>Block OOPS vừa đưa lại (<see cref="WasRestored"/>).</summary>
+            public HashSet<long> Restored { get; } = new HashSet<long>();
 
             /// <summary>Lệnh tự chạy đã gửi, chưa chạy xong.</summary>
             public List<(string Command, DateTime SentAt)> Expected { get; } = new List<(string Command, DateTime SentAt)>();

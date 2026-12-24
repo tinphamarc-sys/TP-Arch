@@ -97,15 +97,15 @@ namespace TPArch.Module.Walls.Commands
             });
         }
 
-        /// <summary>Sau Vẽ / Line→Tường / Cập nhật / Xóa / Vẽ lại: tự tính lại chỗ giao nếu đang BẬT.</summary>
-        private static void AutoJoin(Editor ed, Database db, ProjectSettings settings)
+        /// <summary>Sau Vẽ / Line→Tường / Cập nhật / Xóa / Vẽ lại: tự tính lại chỗ giao nếu đang BẬT. <paramref name="moved"/> = cửa đứng riêng vừa dời (<see cref="AttachStandingDoors"/>).</summary>
+        private static void AutoJoin(Editor ed, Database db, ProjectSettings settings, ICollection<ObjectId>? moved = null)
         {
             if (WallsRuntime.AutoJoin)
             {
                 Rejoin(ed, db, settings, null, report: false);
             }
 
-            AttachStandingDoors(ed, db, settings); // tường vừa vẽ / sửa đi qua cửa đứng riêng → gắn (sau khi có chỗ giao — biết nách)
+            AttachStandingDoors(ed, db, settings, moved); // tường vừa vẽ / sửa đi qua cửa đứng riêng → gắn (sau khi có chỗ giao — biết nách)
             UpdateSchedules(db, settings); // R2d: bảng thống kê tường luôn khớp tường
         }
 

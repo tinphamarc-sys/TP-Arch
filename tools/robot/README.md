@@ -68,4 +68,6 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `len-theo-cua` | dời, đổi rộng, xóa, thêm cửa: len theo; Ctrl+Z một lần; đầu len kéo tay giữ nguyên | 2153, 2154, 2156 |
 | `len-theo-cua-2` | cửa trên nét CAD, chép cả phòng, len Liền, phòng đã triển khai | 2155–2157 |
 | `len-theo-cua-3` | tường chung hai phòng, cửa sát góc phòng, hai cửa sát nhau, Enter lặp lại MOVE | 2158 |
+| `cua-roi-tuong` | dời sang tường khác, đè cửa khác, quá đầu tường, kéo ra ngoài, xoay, COPY: vẫn là cửa, tự gắn lại | 2159–2164 |
+| `cua-roi-tuong-2` | cửa sổ, SCALE quá chỗ, dời mảnh tường cạnh cửa, OOPS, cắt ra file rồi chèn lại, cửa trên nét CAD | 2165, 2166 |
 | `trien-khai-phong` | hai lần bấm ra mặt bằng + 4 mặt cắt (đo giây), dời một mặt cắt, dời cửa rồi tự cập nhật | 1995, 2029 |

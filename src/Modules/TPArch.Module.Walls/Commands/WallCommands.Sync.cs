@@ -5,6 +5,7 @@ using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interop;
@@ -53,12 +54,14 @@ namespace TPArch.Module.Walls.Commands
 
                 int redrawn = 0;
                 int placedDoors = 0;
+                var movedDoors = new HashSet<ObjectId>(); // cửa đứng riêng vừa dời / chép
                 bool newTypes = false;
                 WallRenderer renderer = Render(db, settings, r =>
                 {
                     Transaction tr = db.TransactionManager.TopTransaction;
-                    redrawn = Sync(tr, db, r, scope, types, messages, out newTypes, out placedDoors);
+                    redrawn = Sync(tr, db, r, scope, types, messages, movedDoors, out newTypes, out placedDoors);
                 });
+                EditSync.ForgetRestored(db);
                 if (newTypes)
                 {
                     WallsRuntime.Types?.Refresh(); // kiểu tường tự tạo theo bề dày kéo tay
@@ -72,22 +75,24 @@ namespace TPArch.Module.Walls.Commands
                 PrintWarnings(ed, renderer.Warnings);
                 if (redrawn > 0)
                 {
-                    AutoJoin(ed, db, settings);
+                    AutoJoin(ed, db, settings, movedDoors);
                 }
-                else if (placedDoors > 0 && AttachStandingDoors(ed, db, settings) > 0)
+                else if (placedDoors > 0)
                 {
-                    UpdateSchedules(db, settings); // MOVE / COPY cửa đứng riêng lên tường
+                    AttachStandingDoors(ed, db, settings, movedDoors); // MOVE / COPY cửa đứng riêng lên tường
+                    UpdateSchedules(db, settings);
                 }
             });
         }
 
         /// <summary>Thân lệnh đồng bộ (trong MỘT transaction); trả số tường đã vẽ lại.</summary>
-        private static int Sync(Transaction tr, Database db, WallRenderer renderer, ICollection<long>? scope, List<DoorType> types, List<string> messages, out bool newTypes, out int placedDoors)
+        private static int Sync(Transaction tr, Database db, WallRenderer renderer, ICollection<long>? scope, List<DoorType> types, List<string> messages, ICollection<ObjectId> movedDoors,
+            out bool newTypes, out int placedDoors)
         {
             newTypes = false;
 
             // Cửa trên nét CAD (spec door-free-place phần 2): xóa → nét liền lại; dời / xoay / đổi rộng → trả nét, cắt lại chỗ mới; COPY → bản chép tự cắt.
-            placedDoors = RawDoorCutter.Sync(tr, db, renderer, scope, out int keptLines);
+            placedDoors = RawDoorCutter.Sync(tr, db, renderer, scope, movedDoors, out int keptLines);
             if (keptLines > 0)
             {
                 messages.Add($"giữ {keptLines} nét tường bạn đã sửa (không nối lại)");
@@ -131,6 +136,7 @@ namespace TPArch.Module.Walls.Commands
             foreach (long handle in removedWalls)
             {
                 dirty.Remove(handle);
+                WallRenderer.Remember(byHandle[handle].Wall); // Ctrl+X rồi Ctrl+V
                 byHandle.Remove(handle);
                 walls.RemoveAll(w => w.Id.Handle.Value == handle);
                 renderer.Erase((Entity)tr.GetObject(db.TryGetObjectId(new Handle(handle), out ObjectId gone) ? gone : ObjectId.Null, OpenMode.ForWrite, false, true));
@@ -211,6 +217,7 @@ namespace TPArch.Module.Walls.Commands
                     WallOpening? gone = item.Wall.Openings.FirstOrDefault(o => o.Id == openingId);
                     if (gone != null)
                     {
+                        WallRenderer.RememberDoor(item.Wall, gone); // Ctrl+X rồi Ctrl+V, OOPS
                         item.Wall.Openings.Remove(gone);
                         removed[Key(item.Id.Handle.Value, openingId)] = gone;
                     }
@@ -248,12 +255,61 @@ namespace TPArch.Module.Walls.Commands
                 }
             }
 
-            // Cửa dán / chép không còn tường gốc: vào tường trúng chỗ, không có → block thường (không xóa thứ người dùng vừa dán).
-            void Orphan(DoorRefState door, WallOpening? opening, WallItem? owner)
+            // Cửa rời tường mà không xóa thứ người dùng vừa đặt (AGENTS mục 29): block cửa thành cửa tự do ngay tại chỗ; block cũ chỉ bỏ khi phải thay bằng block mới.
+            int stood = 0;
+            bool Stand(DoorRefState door, LooseDoor loose, bool pulled)
             {
-                if (!door.IsCopy || pasted.Contains(door.Link.WallId) || Rehost(tr, door, opening, owner, walls, types, dirty))
+                ObjectId placed = MakeStanding(tr, db, renderer, door, loose, pulled);
+                if (placed.IsNull)
+                {
+                    return false;
+                }
+
+                stood++;
+                if (placed == door.Id)
+                {
+                    erase.Remove(door.Id);
+                }
+                else
                 {
                     erase.Add(door.Id);
+                }
+
+                return true;
+            }
+
+            // Cửa dán / chép ngoài tường gốc, OOPS đưa lại: vào tường trúng chỗ, không có → cửa đứng riêng (không còn biết thông số cửa → block thường).
+            void Orphan(DoorRefState door, WallOpening? opening, WallItem? owner)
+            {
+                if ((!door.IsCopy && !EditSync.WasRestored(db, door.Id.Handle.Value)) || pasted.Contains(door.Link.WallId))
+                {
+                    erase.Add(door.Id);
+                    return;
+                }
+
+                Wall? from = owner?.Wall;
+                bool home = opening is null; // tường gốc không còn cửa này → cũng nhận được
+                if (opening is null && WallRenderer.WithGoneDoor(door.Link.WallId, door.Link.OpeningId) is Wall before)
+                {
+                    from = before; // cắt rồi dán, OOPS: tường đã bỏ cửa nhưng tool còn nhớ
+                    opening = before.Openings.First(o => o.Id == door.Link.OpeningId);
+                }
+
+                LooseDoor? loose = opening is null || from is null || door.Stored is null ? null : StandingDoors.Loosen(from, opening, null, door.Stored, door.Actual);
+                if (loose != null && door.IsCopy)
+                {
+                    loose.Door.Opening.Id = Guid.NewGuid().ToString("D"); // bản chép là cửa mới
+                }
+
+                if (Rehost(tr, door, loose, owner, walls, types, dirty, home))
+                {
+                    erase.Add(door.Id);
+                    return;
+                }
+
+                if (loose != null && Stand(door, loose, false))
+                {
+                    messages.Add($"{DoorLabel(opening!)} đứng riêng — có chỗ trên tường là tự gắn");
                     return;
                 }
 
@@ -282,7 +338,7 @@ namespace TPArch.Module.Walls.Commands
 
                 if (owner.Wall.Id != door.Link.WallId)
                 {
-                    erase.Add(door.Id);
+                    Orphan(door, null, null); // trùng số hiệu với tường của bản vẽ khác (cửa dán từ file khác)
                     continue;
                 }
 
@@ -354,7 +410,7 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 OpeningSyncResult result = OpeningSync.Apply(owner.Wall, opening, fields, door.Stored, door.Actual, types);
-                string label = opening.Name.Length > 0 ? opening.Name : "cửa";
+                string label = DoorLabel(opening);
                 if (result.Ok)
                 {
                     dirty.Add(wallHandle);
@@ -372,25 +428,23 @@ namespace TPArch.Module.Walls.Commands
                     continue;
                 }
 
-                if (pose.Any(f => f.Field != ChangeFields.Scale))
+                if (pose.Count > 0)
                 {
-                    // Người dùng dời / xoay cửa tới chỗ tường cũ không chứa được (02/12 — không trả về chỗ cũ): tường khác chứa được → cửa của tường đó; không → cửa rời tường,
-                    // ô cửa khép lại, block để nguyên chỗ người dùng đặt. Dời ra hẳn ngoài bề dày tường (10/12) → CỬA TỰ DO đúng chỗ đó (giữ kiểu, mã, mẫu, mini panel).
-                    (Vector2 Point, double Angle)? anchor = OpeningObjects.Anchor(owner.Wall, opening);
+                    // Người dùng dời / xoay / SCALE cửa tới chỗ tường cũ không chứa được (02/12 — không trả về chỗ cũ): tường khác chứa được → cửa của tường đó; không → cửa rời tường, ô cửa khép
+                    // lại, block đứng nguyên chỗ người dùng đặt và VẪN LÀ CỬA (giữ mã, kiểu, mẫu, mini panel): kéo ra hẳn ngoài tường (10/12), chạm cửa khác, quá đầu tường, xoay lệch →
+                    // đứng riêng; đưa vào chỗ trống trên tường là tự gắn lại (24/12).
+                    LooseDoor? loose = StandingDoors.Loosen(owner.Wall, opening, result.Wanted, door.Stored, door.Actual);
                     owner.Wall.Openings.Remove(opening);
                     owner.Wall.OpeningRefs.Remove(opening.Id);
                     dirty.Add(wallHandle);
-                    if (Rehost(tr, door, opening, owner, walls, types, dirty))
+                    if (Rehost(tr, door, loose, owner, walls, types, dirty))
                     {
                         erase.Add(door.Id); // tường mới tự vẽ cửa của nó
                         messages.Add($"{label} chuyển sang tường khác");
                     }
-                    else if (result.Detached && anchor.HasValue && pose.All(f => f.Field == ChangeFields.Position)
-                        && !renderer.RenderFreeDoor(tr.GetObject(door.Id, OpenMode.ForRead, false, true).OwnerId, FreeDoor.CreateNew(opening, owner.Wall.Thickness), null,
-                            anchor.Value.Point + result.Moved, anchor.Value.Angle).IsNull)
+                    else if (loose != null && Stand(door, loose, result.Detached))
                     {
-                        erase.Add(door.Id); // block cửa tự do mới thay chỗ block cửa tường, cùng hình, cùng chỗ
-                        messages.Add($"{label} rời tường {owner.Wall.Name} — thành cửa tự do");
+                        messages.Add($"{label} rời tường {owner.Wall.Name}, đứng riêng — " + (result.Detached ? "kéo lại vào tường là tự gắn" : "có chỗ trên tường là tự gắn"));
                     }
                     else
                     {
@@ -426,22 +480,39 @@ namespace TPArch.Module.Walls.Commands
                 renderer.Create(wall, space);
             }
 
+            placedDoors += stood;
             return dirty.Count + created.Count + removedWalls.Count;
         }
 
-        /// <summary>Đưa cửa <paramref name="door"/> vào tường khác ở chỗ người dùng vừa đặt (như nhận nuôi block cửa — <see cref="DoorAdoption"/>). false = không nằm trên tường nào / không đủ chỗ.</summary>
-        private static bool Rehost(Transaction tr, DoorRefState door, WallOpening? opening, WallItem? owner, List<WallItem> walls, List<DoorType> types, HashSet<long> dirty)
+        private static string DoorLabel(WallOpening opening) => opening.Name.Length > 0 ? opening.Name : "cửa";
+
+        /// <summary>
+        /// Đưa cửa <paramref name="door"/> vào tường khác ở chỗ người dùng vừa đặt: còn dữ liệu cửa (<paramref name="loose"/>) → giữ mã ô cửa, bản lề, phía mở đúng như đang thấy (Core
+        /// <see cref="StandingDoors.Attach"/>); block dán không còn dữ liệu cửa gốc → như nhận nuôi (<see cref="DoorAdoption"/>). <paramref name="home"/> = tường gốc cũng nhận (nó không
+        /// còn cửa này). false = không nằm trên tường nào / không đủ chỗ.
+        /// </summary>
+        private static bool Rehost(Transaction tr, DoorRefState door, LooseDoor? loose, WallItem? owner, List<WallItem> walls, List<DoorType> types, HashSet<long> dirty, bool home = false)
         {
-            AdoptedDoor? adopted = DoorAdoption.Read(door.Actual, types, WallsRuntime.Library.Load().Models,
-                opening != null ? OpeningTemplate.FromOpening(opening) : WallsRuntime.CurrentOpening(WallsRuntime.Settings.GetCurrent()));
+            ObjectId space = tr.GetObject(door.Id, OpenMode.ForRead, false, true).OwnerId;
+            List<WallItem> others = walls.Where(w => (home || !ReferenceEquals(w, owner)) && !w.Wall.IsFree && tr.GetObject(w.Id, OpenMode.ForRead).OwnerId == space
+                && (owner is null || (w.Wall.LevelId ?? string.Empty) == (owner.Wall.LevelId ?? string.Empty))).ToList();
+            if (loose != null)
+            {
+                if (StandingDoors.Attach(others.Select(w => w.Wall).ToList(), loose.Door, loose.Placed, out int host, turn: true) != StandingAttach.Attached)
+                {
+                    return false;
+                }
+
+                dirty.Add(others[host].Id.Handle.Value);
+                return true;
+            }
+
+            AdoptedDoor? adopted = DoorAdoption.Read(door.Actual, types, WallsRuntime.Library.Load().Models, WallsRuntime.CurrentOpening(WallsRuntime.Settings.GetCurrent()));
             if (adopted is null)
             {
                 return false;
             }
 
-            ObjectId space = tr.GetObject(door.Id, OpenMode.ForRead, false, true).OwnerId;
-            List<WallItem> others = walls.Where(w => !ReferenceEquals(w, owner) && !w.Wall.IsFree && tr.GetObject(w.Id, OpenMode.ForRead).OwnerId == space
-                && (owner is null || (w.Wall.LevelId ?? string.Empty) == (owner.Wall.LevelId ?? string.Empty))).ToList();
             int? index = DoorAdoption.FindWall(others.Select(w => w.Wall).ToList(), adopted.Center);
             if (!index.HasValue || !DoorAdoption.Add(others[index.Value].Wall, adopted).Ok)
             {

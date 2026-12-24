@@ -261,11 +261,14 @@ namespace TPArch.Core.Walls
 
         public bool Ok => Errors.Count == 0;
 
-        /// <summary>Người dùng dời cửa ra HẲN ngoài bề dày tường (10/12): dữ liệu tường không đổi; người gọi gỡ cửa khỏi tường, dựng cửa tự do dời <see cref="Moved"/> từ chỗ cũ.</summary>
+        /// <summary>Người dùng dời cửa ra HẲN ngoài bề dày tường (10/12): dữ liệu tường không đổi; người gọi gỡ cửa khỏi tường, để cửa tự do đúng chỗ đó.</summary>
         public bool Detached { get; set; }
 
-        /// <summary>Véc-tơ người dùng dời block cửa (toạ độ bản vẽ) — khi <see cref="Detached"/>.</summary>
-        public Vector2 Moved { get; set; }
+        /// <summary>
+        /// Không áp được: thông số cửa như người dùng vừa đổi (rộng sau SCALE, kiểu, cao…), bản lề / phía mở như cửa gốc — chỗ đặt nằm ở chính block
+        /// (<see cref="StandingDoors.Loosen"/>). Áp được → null.
+        /// </summary>
+        public WallOpening? Wanted { get; set; }
     }
 
     /// <summary>
@@ -392,7 +395,6 @@ namespace TPArch.Core.Walls
                 else
                 {
                     result.Detached = true;
-                    result.Moved = new Vector2(after.X - before.X, after.Y - before.Y);
                     result.Errors.Add("Cửa được dời ra khỏi tường.");
                 }
             }
@@ -454,6 +456,11 @@ namespace TPArch.Core.Walls
 
             if (!result.Ok)
             {
+                work.Station = opening.Station;
+                work.Hinge = opening.Hinge;
+                work.Swing = opening.Swing;
+                work.Depth = opening.Depth;
+                result.Wanted = work;
                 result.Changed = false;
                 return result;
             }
