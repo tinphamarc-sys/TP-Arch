@@ -39,8 +39,8 @@ namespace TPArch.UI.Shell
             }
         }
 
-        /// <summary>Nhóm nút đủ: tên nhóm (bấm = thu / mở, nhớ trên máy) + nút.</summary>
-        public static UIElement Group(CommandGroup group)
+        /// <summary>Nhóm nút đủ: tên nhóm (bấm = thu / mở, nhớ trên máy) + nút; <paramref name="below"/> = phần module gắn ngay dưới nút (hàng "vẽ ngay"), thu gọn cùng nhóm.</summary>
+        public static UIElement Group(CommandGroup group, IEnumerable<UIElement>? below = null)
         {
             Panel panel = group.Compact
                 ? new WrapPanel()
@@ -50,7 +50,17 @@ namespace TPArch.UI.Shell
                 panel.Children.Add(group.Compact ? (UIElement)IconTile(button) : PictureTile(button));
             }
 
-            return Section(group.Id, group.Title, group.StartOpen, panel, "Tpa.Section.Tiles");
+            UIElement body = panel;
+            List<UIElement> extra = (below ?? Enumerable.Empty<UIElement>()).ToList();
+            if (extra.Count > 0)
+            {
+                var stack = new StackPanel();
+                stack.Children.Add(panel);
+                extra.ForEach(e => stack.Children.Add(e));
+                body = stack;
+            }
+
+            return Section(group.Id, group.Title, group.StartOpen, body, "Tpa.Section.Tiles");
         }
 
         /// <summary>Nhóm / khối thu gọn được (bấm tên), NHỚ đóng / mở trên máy (ToolState <c>palette.group.&lt;mã&gt;.open</c>, AGENTS.md mục 22).</summary>

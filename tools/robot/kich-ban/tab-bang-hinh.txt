@@ -105,3 +105,38 @@ mong "nhóm Kết cấu đã thu" nut:"Đặt cột" = 0
 nut "Kết cấu"
 cho 400
 mong "nhóm Kết cấu mở lại" nut:"Đặt cột" = 1
+
+## Hàng "vẽ ngay": bấm ô kiểu là vẽ bằng kiểu đó; đang vẽ thì chỉ đổi kiểu
+nut "Kiến trúc"
+cho 600
+nut "T200"
+cho 1300
+mong "bấm T200 là vào lệnh Vẽ tường" bien:CMDNAMES co TPA_WALL_DRAW
+mong "bảng nhỏ ghi kiểu T200" nut:"T200" >= 1
+anh ve-ngay-t200
+bam 0,0
+bam 3000,0
+nut "T110"
+cho 500
+mong "vẫn trong lệnh Vẽ tường" bien:CMDNAMES co TPA_WALL_DRAW
+bam 3000,2500
+phim ENTER
+xong
+mong "tường vẽ bằng kiểu T110" dong co "đã vẽ tường"
+in dong
+nut "D2"
+cho 1500
+mong "bấm D2 là vào lệnh Đặt cửa" bien:CMDNAMES co TPA_OPENING_ADD
+anh ve-ngay-d2
+phim ESC
+phim ESC
+xong
+nut "Nội thất"
+cho 700
+nut "G1"
+cho 1500
+mong "bấm G1 là vào lệnh Đặt đồ" bien:CMDNAMES co TPA_FURNITURE_PLACE
+anh ve-ngay-giuong
+phim ESC
+phim ESC
+xong

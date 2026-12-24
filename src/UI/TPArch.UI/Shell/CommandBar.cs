@@ -13,7 +13,7 @@ namespace TPArch.UI.Shell
     /// <summary>
     /// Trang của tab GHÉP (Kiến trúc / Nội thất / Bản vẽ / Ghi chú / Thống kê — V2 06/12, tab mới 24/12, spec docs/specs/ui/picture-tabs.md): mỗi nhóm của bảng Core
     /// <see cref="CommandPlacements"/> xen với khối module góp (<see cref="PaletteSectionRegistration"/>) theo Order. Nút do <see cref="CommandTiles"/> dựng; khối module = tên khối
-    /// một dòng + nội dung. Nhóm / khối nhớ đóng / mở trên máy.
+    /// một dòng + nội dung. Khối KHÔNG TÊN có mã "&lt;mã nhóm&gt;.…" nằm ngay dưới nút của nhóm đó (hàng "vẽ ngay" — <see cref="QuickStrip"/>). Nhóm / khối nhớ đóng / mở trên máy.
     /// </summary>
     public sealed class CommandBar : UserControl
     {
@@ -25,28 +25,33 @@ namespace TPArch.UI.Shell
             Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml") });
             SetResourceReference(BackgroundProperty, "Tpa.Background");
 
+            UIElement? Build(PaletteSectionRegistration section)
+            {
+                try
+                {
+                    return SectionBlock(section);
+                }
+                catch (Exception ex)
+                {
+                    onError?.Invoke("Không tạo được khối '" + (section.Title.Length > 0 ? section.Title : section.Id) + "' của tab " + tab + ".", ex);
+                    return null;
+                }
+            }
+
             var items = new List<(int Order, Func<UIElement?> Build)>();
+            List<PaletteSectionRegistration> own = (sections ?? Enumerable.Empty<PaletteSectionRegistration>()).Where(s => s.TabId == tab).ToList();
             foreach (CommandGroup group in CommandPlacements.GroupsOf(tab))
             {
                 CommandGroup captured = group;
-                items.Add((group.Order, () => CommandTiles.Group(captured)));
+                List<PaletteSectionRegistration> below = own.Where(s => s.Title.Length == 0 && s.Id.StartsWith(captured.Id + ".", StringComparison.Ordinal)).OrderBy(s => s.Order).ToList();
+                own.RemoveAll(below.Contains);
+                items.Add((group.Order, () => CommandTiles.Group(captured, below.Select(Build).OfType<UIElement>().ToList())));
             }
 
-            foreach (PaletteSectionRegistration section in (sections ?? Enumerable.Empty<PaletteSectionRegistration>()).Where(s => s.TabId == tab))
+            foreach (PaletteSectionRegistration section in own)
             {
                 PaletteSectionRegistration captured = section;
-                items.Add((section.Order, () =>
-                {
-                    try
-                    {
-                        return SectionBlock(captured);
-                    }
-                    catch (Exception ex)
-                    {
-                        onError?.Invoke("Không tạo được khối '" + captured.Title + "' của tab " + tab + ".", ex);
-                        return null;
-                    }
-                }));
+                items.Add((section.Order, () => Build(captured)));
             }
 
             var stack = new StackPanel { Margin = new Thickness(12, 0, 12, 12) };

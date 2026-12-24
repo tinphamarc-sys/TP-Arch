@@ -475,6 +475,41 @@
     </Setter>
   </Style>
 
+  <!-- Ô của hàng "vẽ ngay" (c:QuickStrip — hình nhỏ 40 × 22 của kiểu hay dùng + mã): chữ mờ, kiểu đang dùng (Tag = true) = nền thẻ + chữ đậm màu chữ. Không lấy focus (quy tắc 27). -->
+  <Style x:Key="Tpa.StripTile" TargetType="Button">
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
+    <Setter Property="Padding" Value="2,5,2,3" />
+    <Setter Property="Margin" Value="1,0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Root" Background="Transparent" CornerRadius="{StaticResource Tpa.Radius.Md}" Padding="{TemplateBinding Padding}">
+            <ContentPresenter />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Tag">
+              <Trigger.Value>
+                <sys:Boolean>True</sys:Boolean>
+              </Trigger.Value>
+              <Setter TargetName="Root" Property="Background" Value="{DynamicResource Tpa.Surface}" />
+              <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+              <Setter Property="FontWeight" Value="SemiBold" />
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Root" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+              <Setter Property="Foreground" Value="{DynamicResource Tpa.Accent}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="Root" Property="Background" Value="{DynamicResource Tpa.Overlay}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="Tpa.IconButton.Accent" TargetType="Button" BasedOn="{StaticResource Tpa.IconButton}">
     <Setter Property="Foreground" Value="{DynamicResource Tpa.Accent}" />
   </Style>

@@ -59,6 +59,7 @@ namespace TPArch.Module.Walls.Services
                 {
                     _currentId = id;
                     TPArch.UI.State.ToolState.SetString("walls.type", id);
+                    WallsRuntime.TouchWallType(id);
                     CurrentChanged?.Invoke(this, EventArgs.Empty);
                 }
             }

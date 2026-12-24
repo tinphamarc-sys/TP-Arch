@@ -92,6 +92,18 @@ namespace TPArch.Module.Interior.Services
             }
         }
 
+        /// <summary>Đang đặt đồ: đổi món ngay (hàng "vẽ ngay" trên tab). False = không trong lệnh đặt.</summary>
+        public bool UseChoice(string id)
+        {
+            if (_mode != Mode.Place)
+            {
+                return false;
+            }
+
+            _placeChanged?.Invoke(new FurnitureQuickPatch { ChoiceId = id });
+            return true;
+        }
+
         /// <summary>Lật bằng phím F: ba mặt ở Nâng cao lật theo.</summary>
         public void ShowMirrored(bool mirrored) => _viewModel.Mirrored = mirrored;
 

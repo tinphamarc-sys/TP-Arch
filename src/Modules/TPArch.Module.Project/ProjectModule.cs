@@ -134,7 +134,7 @@ namespace TPArch.Module.Project
             {
                 TagTiles = new TagTilesViewModel(ProjectRuntime.Settings, host.Commands),
             };
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", "Thông tin dự án, khung tên, template",
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", "Thông tin dự án, khung tên, mẫu dự án",
                 PaletteStage.Setup, 10, () => new ProjectInfoView(Shared())));
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Levels, "Trục & Cos", "Lưới trục, cao độ",
                 PaletteStage.Setup, 20, () => new LevelsGridView(Shared())));
