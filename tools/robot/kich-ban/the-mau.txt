@@ -1,0 +1,114 @@
+# Thẻ mẫu: lưu một bộ triển khai thành mẫu phòng, bấm thẻ là triển khai theo mẫu; mẫu dự án lưu rồi bấm thẻ là mở bảng chọn nhóm
+
+## Phòng có cửa, triển khai một bộ
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1000,-1500 6000,6500
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+bam 0,0
+bam 4000,0
+bam 4000,3600
+bam 0,3600
+bam 0,0
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 700,0
+cho 800
+phim ESC
+xong
+lenh TPA_ROOM_PLACE
+cho 1500
+bam 2500,1500
+cho 1000
+phim ESC
+phim ESC
+xong
+lenh _.ZOOM _W -2000,-12000 60000,40000
+xong
+lenh TPA_ROOM_DEPLOY
+cho 1500
+bam 3000,3000
+cho 3000
+bam 12000,0
+xong
+cho 1500
+
+## Lưu bộ này thành mẫu phòng → thẻ hiện ngay trên tab Bản vẽ
+nut "Bản vẽ"
+cho 700
+mong "chưa có mẫu: tab nhắc lưu từ đâu" nut:"Lần trước" = 0
+nut "Thiết lập bộ"
+cho 900
+nhap "Tên mẫu khi lưu" "Ngủ Master"
+nut "Lưu mẫu"
+cho 900
+mong "có thẻ mẫu vừa lưu" nut:"Ngủ Master" >= 1
+mong "có thẻ Lần trước" nut:"Lần trước" = 1
+anh the-mau-phong
+phim ESC
+phim ESC
+cho 500
+
+## Rê lên thẻ: nhân bản, xóa
+re_nut "Ngủ Master"
+cho 500
+mong "rê lên thẻ mới hiện icon" nut:"Nhân bản" = 1
+anh re-the
+nut "Nhân bản"
+cho 900
+anh nhan-ban
+mong "có thẻ bản sao" nut:"Triển khai theo mẫu Ngủ Master (2)" = 1
+re_nut "Ngủ Master (2)"
+cho 500
+nut "Xóa mẫu"
+cho 900
+mong "bản sao đã xóa" nut:"Triển khai theo mẫu Ngủ Master (2)" = 0
+mong "mẫu gốc còn" nut:"Ngủ Master" = 1
+anh xoa-mau
+nut "Hoàn tác"
+cho 600
+mong "Hoàn tác: mẫu vừa xóa về lại" nut:"Triển khai theo mẫu Ngủ Master (2)" = 1
+re_nut "Ngủ Master (2)"
+cho 300
+nut "Xóa mẫu"
+cho 600
+mong "xóa lại được" nut:"Triển khai theo mẫu Ngủ Master (2)" = 0
+
+## Bấm thẻ = triển khai theo mẫu
+nut "Ngủ Master"
+cho 1500
+mong "bấm thẻ là vào lệnh Triển khai phòng" bien:CMDNAMES co TPA_ROOM_DEPLOY
+anh trien-khai-theo-mau
+phim ESC
+phim ESC
+xong
+
+## Mẫu dự án: Lưu mẫu hỏi tên, thẻ hiện ngay; bấm thẻ mở bảng chọn nhóm
+nut "Dự án"
+cho 700
+nut "Lưu mẫu"
+cho 1200
+go Chung cu A
+phim ENTER
+xong
+cho 900
+mong "có thẻ mẫu dự án" nut:"Chung cu A" = 1
+re_nut "Chung cu A"
+cho 500
+mong "rê lên thẻ hiện icon Xuất" nut:"Xuất ra file" = 1
+anh mau-du-an
+nut "Chung cu A"
+cho 1500
+anh bang-chon-nhom
+mong "mở bảng chọn nhóm" bang co mẫu
+in bang
+nut "Hủy"
+cho 600
+xong
+mong "Hủy: bảng đã đóng" nut:"Hủy" = 0
+# không xóa mẫu dự án ở đây: xóa = đưa file vào Thùng rác thật của máy

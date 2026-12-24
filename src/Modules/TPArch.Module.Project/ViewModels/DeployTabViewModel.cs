@@ -146,9 +146,18 @@ namespace TPArch.Module.Project.ViewModels
 
         private void Delete(DeployPresetItem? item)
         {
-            if (item != null && item.IsPreset && Change(set => RoomDeployPresetRules.Delete(set, item.Name)))
+            RoomDeployPreset? removed = null;
+            int index = 0;
+            bool wasDefault = false;
+            if (item != null && item.IsPreset && Change(set =>
+                {
+                    removed = RoomDeployPresetRules.Find(set, item.Name);
+                    index = removed is null ? 0 : set.Presets.IndexOf(removed);
+                    wasDefault = string.Equals(set.DefaultName, item.Name, StringComparison.OrdinalIgnoreCase);
+                    RoomDeployPresetRules.Delete(set, item.Name);
+                }) && removed != null)
             {
-                Toasts.Success($"Đã xóa mẫu \"{item.Name}\"");
+                Toasts.Undoable($"Đã xóa mẫu \"{item.Name}\"", () => Change(set => RoomDeployPresetRules.Restore(set, removed, index, wasDefault)));
             }
         }
 
