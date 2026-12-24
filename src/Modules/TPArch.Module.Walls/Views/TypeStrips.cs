@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.ViewModels;
@@ -23,7 +24,8 @@ namespace TPArch.Module.Walls.Views
         {
             var strip = new QuickStrip(WallCommandNames.Draw, LoadWalls, id =>
             {
-                if (!(WallsRuntime.Panel?.UseType(id) ?? false) && WallsRuntime.Types != null)
+                bool drawing = (WallsRuntime.Panel?.UseType(id) ?? false) || (WallsRuntime.Host?.GetService<ISectionDrawer>()?.UseType(SolidKinds.Wall, id) ?? false);
+                if (!drawing && WallsRuntime.Types != null)
                 {
                     WallsRuntime.Types.CurrentId = id;
                     commands.Send(WallCommandNames.Draw);
@@ -57,7 +59,7 @@ namespace TPArch.Module.Walls.Views
             return strip;
         }
 
-        private static (IReadOnlyList<QuickStripItem>, string) LoadWalls()
+        internal static (IReadOnlyList<QuickStripItem> Items, string CurrentId) LoadWalls()
         {
             IReadOnlyList<WallType> types = WallsRuntime.Types?.Types ?? Array.Empty<WallType>();
             List<MaterialDefinition> materials = WallsRuntime.Settings.GetCurrent().Materials;

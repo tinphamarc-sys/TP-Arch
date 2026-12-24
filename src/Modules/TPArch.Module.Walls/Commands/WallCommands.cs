@@ -38,8 +38,33 @@ namespace TPArch.Module.Walls.Commands
 
         private const string KeyAlongGrid = "AlongGrid";
 
+        /// <summary>
+        /// Vẽ tường theo hình đang chọn ở nút gạt Bằng · Cắt · Đứng (spec docs/specs/ui/draw-any-view.md): mặt cắt / mặt đứng do module Cấu kiện vẽ (<c>ISectionDrawer</c>), mặt bằng vẽ ở đây; từ khóa
+        /// M / C / D ở lời nhắc đầu đổi hình ngay trong lệnh.
+        /// </summary>
         [CommandMethod(WallCommandNames.Draw)]
         public void Draw()
+        {
+            TPArch.Core.Abstractions.ISectionDrawer? sections = WallsRuntime.Host?.GetService<TPArch.Core.Abstractions.ISectionDrawer>();
+            string? next;
+            do
+            {
+                if (sections?.Draw(TPArch.Core.Project.SolidKinds.Wall) == true)
+                {
+                    return;
+                }
+
+                next = DrawViewKeys.ViewOf(DrawOnPlan(sections != null));
+                if (next != null)
+                {
+                    TPArch.UI.State.DrawViewState.Current = next;
+                }
+            }
+            while (next != null);
+        }
+
+        /// <returns>Từ khóa đã bấm ở lời nhắc đầu (null = vẽ xong / thôi).</returns>
+        private string? DrawOnPlan(bool views)
         {
             string? switchTo = null;
             Run("vẽ tường", (doc, ed, settings) =>
@@ -118,6 +143,11 @@ namespace TPArch.Module.Walls.Commands
                     var firstOptions = new PromptPointOptions($"\nĐiểm đầu tường ({keys})") { AppendKeywordsToMessage = true };
                     firstOptions.Keywords.AddKey(KeyFromCurve, "N", "Từ nét");
                     firstOptions.Keywords.AddKey(KeyAlongGrid, "L", "Theo lưới");
+                    if (views)
+                    {
+                        DrawViewKeys.Add(firstOptions.Keywords, TPArch.Core.Palette.DrawViews.Plan);
+                    }
+
                     PromptPointResult first = ed.GetPoint(firstOptions);
                     if (first.Status == PromptStatus.Keyword)
                     {
@@ -300,6 +330,8 @@ namespace TPArch.Module.Walls.Commands
             {
                 AssignToPlan();
             }
+
+            return switchTo;
         }
 
         /// <summary>Hai đầu của một tường đang vẽ hở tới đâu thì tự nối góc: bằng bề dày khi bật tự trim giao (như hai tường riêng), tắt → chỉ khi bấm đúng điểm đầu.</summary>

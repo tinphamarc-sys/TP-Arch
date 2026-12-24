@@ -53,6 +53,9 @@ namespace TPArch.UI.Controls
         /// <summary>Người dùng vừa gõ số mới: mã số, giá trị (null = xóa trống → tự tính).</summary>
         public event Action<string, double?>? NumberChanged;
 
+        /// <summary>Vừa bấm Enter trong một ô số (số đã báo) — bảng nhỏ trả phím về bản vẽ.</summary>
+        public event EventHandler? Entered;
+
         public Figure? Figure
         {
             get => (Figure?)GetValue(FigureProperty);
@@ -272,6 +275,7 @@ namespace TPArch.UI.Controls
                     args.Handled = true;
                     Commit(key, box);
                     box.SelectAll();
+                    Entered?.Invoke(this, EventArgs.Empty);
                 }
             };
             return box;

@@ -17,7 +17,7 @@ namespace TPArch.Module.Walls
         public const string NicheAdd = "TPA_NICHE_ADD";         // Đặt hốc tường như đặt cửa + V khung 2 điểm / N từ nét (spec walls/niche.md, 18/12)
         public const string NicheSyncAuto = "TPA_NICHE_SYNC_AUTO"; // Sau MOVE / COPY / ERASE / grip polyline hốc: nét / hatch tường theo (EditSync tự gửi, 18/12)
         public const string NicheEdit = "TPA_NICHE_EDIT";       // Mini panel hốc: áp một thay đổi cho hốc đang chọn (spec walls/niche.md)
-        public const string Draw = "TPA_WALL_DRAW";             // Vẽ tường (P1)
+        public const string Draw = TPArch.Core.Abstractions.TpaCommandNames.WallDraw; // Vẽ tường (P1)
         public const string Edit = "TPA_WALL_EDIT";             // Chọn tường sửa (P1)
         public const string Update = "TPA_WALL_UPDATE";         // Cập nhật tường (lưu) (P1)
         public const string Delete = "TPA_WALL_DELETE";         // Xóa tường (P1)

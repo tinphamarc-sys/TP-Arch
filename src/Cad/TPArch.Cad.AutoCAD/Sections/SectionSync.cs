@@ -102,6 +102,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                 else if (EditSync.WasRestored(db, handle))
                 {
                     Restored(writer, tr, carrier, mark, part);
+                    EditSync.ForgetRestored(db, handle);
                     count++;
                 }
                 else if (!string.Equals(mark.Shape, PolylineShapes.Of(carrier), StringComparison.Ordinal))

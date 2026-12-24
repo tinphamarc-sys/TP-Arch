@@ -552,6 +552,15 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
         }
 
+        /// <summary>Module đã nhận lại ĐÚNG đối tượng này (đối tượng OOPS khác của module khác vẫn còn chờ) — lần sửa sau của nó là sửa thường.</summary>
+        public static void ForgetRestored(Database db, long handle)
+        {
+            if (Attached.TryGetValue(db, out DocState? state))
+            {
+                state.Restored.Remove(handle);
+            }
+        }
+
         /// <summary>
         /// Lệnh AutoCAD vừa xong (cấp ngoài cùng, chữ HOA, không gạch dưới); biểu thức LISP tự sửa bản vẽ → rỗng. Module đọc trong lệnh đồng bộ để biết nét biến mất vì XÓA hay vì EXPLODE / JOIN /
         /// BLOCK… (giữ phần đi theo).
