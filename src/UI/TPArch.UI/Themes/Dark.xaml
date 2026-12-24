@@ -45,6 +45,9 @@
   <SolidColorBrush x:Key="Tpa.Preview.Working" Color="#81C784" />
   <SolidColorBrush x:Key="Tpa.Preview.Earth" Color="#A1887F" />
   <SolidColorBrush x:Key="Tpa.Preview.Basement" Color="#64B5F6" />
+  <!-- Ô số gõ thẳng trên hình (c:DimFigure) -->
+  <SolidColorBrush x:Key="Tpa.Preview.Field" Color="#2B2B2B" />
+  <SolidColorBrush x:Key="Tpa.Preview.FieldLine" Color="#4A4A4A" />
 
   <!-- Thang cỡ chữ / khoảng cách / bo góc (Quy chuẩn UI v2). Margin / Padding mới chọn trong thang 4 · 8 · 12 · 16 · 24. -->
   <sys:Double x:Key="Tpa.Size.Title">16</sys:Double>
@@ -448,6 +451,11 @@
                        HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
           </StackPanel>
           <ControlTemplate.Triggers>
+            <!-- Không dùng cho hình đang vẽ (nút gạt Bằng · Cắt · Đứng): mờ, không dùng Opacity (vừa chậm vừa lệch màu nền) -->
+            <Trigger Property="IsAside" Value="True">
+              <Setter TargetName="Pic" Property="Ink" Value="{DynamicResource Tpa.TextMuted}" />
+              <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
+            </Trigger>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Card" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
               <Setter TargetName="Pic" Property="Ink" Value="{DynamicResource Tpa.Accent}" />
@@ -638,6 +646,10 @@
   <Geometry x:Key="Tpa.Icon.Led">M2.5,2.5 H17.5 V5 H2.5 Z M2.5,14 H9 V9 H17.5 M6.5,12.3 H7.3 M11,11.3 H14.5 M10.8,13.5 L13.5,15.8</Geometry>
   <Geometry x:Key="Tpa.Icon.Section">M3,16.5 H17 M3,10 H17 M5,10 V16.5 M15,10 V16.5 M3,4 L6,4 M14,4 H17 M4.5,4 V7 M15.5,4 V7</Geometry>
   <Geometry x:Key="Tpa.Icon.Elevation">M3,16.5 H17 M4.5,16.5 V7 L10,3.5 L15.5,7 V16.5 M8,16.5 V12 H12 V16.5</Geometry>
+  <!-- Nút gạt hình đang vẽ (24/12, spec draw-any-view): mặt bằng · mặt cắt · mặt đứng -->
+  <Geometry x:Key="Tpa.Icon.ViewPlan">M11.5,16.5 H16.5 V3.5 H3.5 V16.5 H6.5 M6.5,16.5 V11.5 A5,5 0 0 1 11.5,16.5 M10,3.5 V8</Geometry>
+  <Geometry x:Key="Tpa.Icon.ViewSection">M2.5,16.5 H17.5 M2.5,3.5 H17.5 M2.5,6.5 H17.5 M7.5,6.5 V16.5 M12.5,6.5 V16.5 M7.5,11.5 L12.5,6.5 M7.5,16.5 L12.5,11.5</Geometry>
+  <Geometry x:Key="Tpa.Icon.ViewElevation">M2.5,16.5 H17.5 M4,16.5 V8 L10,3.5 L16,8 V16.5 M6.5,9.5 H9 V12 H6.5 Z M11.5,16.5 V9.5 H14 V16.5</Geometry>
   <Geometry x:Key="Tpa.Icon.Callout">M13,8.5 A4.5,4.5 0 1 1 4,8.5 A4.5,4.5 0 1 1 13,8.5 Z M11.7,11.7 L16.5,16.5 M12.5,16.5 H16.5 V12.5</Geometry>
   <Geometry x:Key="Tpa.Icon.Cube">M10,3 L16.5,6.5 V13.5 L10,17 L3.5,13.5 V6.5 Z M3.5,6.5 L10,10 L16.5,6.5 M10,10 V17</Geometry>
   <Geometry x:Key="Tpa.Icon.Orbit">M10,3 L16.5,6.5 V13.5 L10,17 L3.5,13.5 V6.5 Z M3.5,6.5 L10,10 L16.5,6.5 M10,10 V17 M1.5,10 A8.5,3 0 0 0 18.5,10</Geometry>
@@ -1305,6 +1317,59 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
+  <!-- Số trên dim của hình (c:DimFigure, 24/12): ô nhỏ trên nền vẽ tối ở cả hai giao diện; Tag = chữ mờ khi ô trống ("tự chạm"). Rê / gõ = viền cam. -->
+  <Style x:Key="Tpa.FigureNumber" TargetType="TextBox">
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.Preview.Ink}" />
+    <Setter Property="Background" Value="{DynamicResource Tpa.Preview.Field}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Preview.FieldLine}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource Tpa.Preview.Ink}" />
+    <Setter Property="FontSize" Value="{StaticResource Tpa.Size.Body}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="b:TextBoxBehaviors.SelectAllOnFocus" Value="True" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="TextBox">
+          <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                  CornerRadius="{StaticResource Tpa.Radius.Sm}" SnapsToDevicePixels="True">
+            <Grid>
+              <ScrollViewer x:Name="PART_ContentHost" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" VerticalAlignment="Center" />
+              <TextBlock x:Name="Blank" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource Tpa.Preview.Dim}" FontSize="{StaticResource Tpa.Size.Label}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed" />
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="Text" Value="" />
+                <Condition Property="IsKeyboardFocused" Value="False" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Blank" Property="Visibility" Value="Visible" />
+            </MultiTrigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsReadOnly" Value="True">
+        <Setter Property="Background" Value="{DynamicResource Tpa.Preview.Background}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Preview.Background}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tpa.Preview.Dim}" />
+      </Trigger>
+      <MultiTrigger>
+        <MultiTrigger.Conditions>
+          <Condition Property="IsReadOnly" Value="False" />
+          <Condition Property="IsMouseOver" Value="True" />
+        </MultiTrigger.Conditions>
+        <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Preview.Accent}" />
+      </MultiTrigger>
+      <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Preview.Accent}" />
+        <Setter Property="Background" Value="{DynamicResource Tpa.Preview.Background}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
   <!-- Chân bảng giữa màn hình (quy tắc 19): vạch trên + [dòng nhắc / lỗi thay chỗ] … [Hủy] [một nút chính]. -->
   <Style x:Key="Tpa.Dialog.Footer" TargetType="Border">
     <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Border}" />
@@ -1473,6 +1538,44 @@
               <Setter Property="Foreground" Value="{DynamicResource Tpa.OnAccent}" />
               <Setter Property="FontWeight" Value="SemiBold" />
             </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Nút gạt hình đang vẽ (shell:DrawViewSwitch, 24/12): chọn = nền nổi, chữ đậm màu chữ — KHÔNG cam ở chế độ thường (mặt bằng); Tag = true (mặt cắt, mặt đứng) = cam nhạt. -->
+  <Style x:Key="Tpa.ViewSegment" TargetType="RadioButton">
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Border x:Name="Root" Background="Transparent" CornerRadius="{StaticResource Tpa.Radius.Sm}" Padding="5,0" Height="20">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Root" Property="Background" Value="{DynamicResource Tpa.Surface}" />
+              <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Root" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+              <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="True" />
+                <Condition Property="Tag">
+                  <Condition.Value>
+                    <sys:Boolean>True</sys:Boolean>
+                  </Condition.Value>
+                </Condition>
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Root" Property="Background" Value="{DynamicResource Tpa.Tone.Accent.Soft}" />
+              <Setter Property="Foreground" Value="{DynamicResource Tpa.Accent}" />
+            </MultiTrigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>

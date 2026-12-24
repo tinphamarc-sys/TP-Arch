@@ -15,6 +15,16 @@ namespace TPArch.UI.Controls
         public static readonly DependencyProperty LabelProperty = DependencyProperty.Register(
             nameof(Label), typeof(string), typeof(PictureButton), new PropertyMetadata(string.Empty));
 
+        public static readonly DependencyProperty IsAsideProperty = DependencyProperty.Register(
+            nameof(IsAside), typeof(bool), typeof(PictureButton), new PropertyMetadata(false));
+
+        /// <summary>Công cụ không dùng cho hình đang vẽ (vd. Hốc tường khi đang vẽ mặt cắt): hình + chữ mờ, vẫn bấm được.</summary>
+        public bool IsAside
+        {
+            get => (bool)GetValue(IsAsideProperty);
+            set => SetValue(IsAsideProperty, value);
+        }
+
         /// <summary>Mã hình (Core <c>ToolPictures</c>).</summary>
         public string? Picture
         {

@@ -86,7 +86,35 @@ namespace TPArch.UI.Shell
         {
             var button = new PictureButton { Picture = spec.Picture, Label = spec.Label };
             button.SetResourceReference(FrameworkElement.StyleProperty, "Tpa.PictureTile");
+            if (FollowsView(spec))
+            {
+                void Follow()
+                {
+                    string view = DrawViewState.Current;
+                    button.Picture = DrawViews.Picture(spec, view);
+                    button.IsAside = !DrawViews.Supports(spec.Command, view); // chưa vẽ được ở hình này: mờ đi, vẫn bấm được, vẽ trên mặt bằng
+                }
+
+                Follow();
+                DrawViewState.Changed += (sender, args) => Follow();
+            }
+
             return Wire(button, spec);
+        }
+
+        /// <summary>Nút của tab có nút gạt Bằng · Cắt · Đứng.</summary>
+        private static bool FollowsView(CommandButton spec) =>
+            CommandPlacements.Groups.FirstOrDefault(g => g.Id == spec.Group) is CommandGroup group && DrawViews.Tabs.Contains(group.Tab);
+
+        /// <summary>Đổi hình lúc một công cụ của tab đang vẽ → gửi lại công cụ đó (vẽ tiếp ở hình mới); không có gì đang chạy thì thôi.</summary>
+        internal static void Restart(string tab)
+        {
+            CommandButton? running = CommandPlacements.Groups.Where(g => g.Tab == tab && !g.Compact).SelectMany(g => CommandPlacements.ButtonsOf(g.Id))
+                .FirstOrDefault(b => TileLight.IsRunning(b.Command));
+            if (running != null)
+            {
+                _send(running.Command);
+            }
         }
 
         private static Button IconTile(CommandButton spec)
@@ -155,6 +183,11 @@ namespace TPArch.UI.Shell
             catch (Exception)
             {
                 tip = spec.Name;
+            }
+
+            if (FollowsView(spec) && !DrawViews.Supports(spec.Command, DrawViewState.Current))
+            {
+                tip += " — vẽ trên mặt bằng";
             }
 
             if (States.TryGetValue(spec.Command, out PaletteCommandState? state) && state.Note != null)

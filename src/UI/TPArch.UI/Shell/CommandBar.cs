@@ -76,6 +76,19 @@ namespace TPArch.UI.Shell
                 Focusable = false,
                 Content = stack,
             };
+
+            if (DrawViews.Tabs.Contains(tab))
+            {
+                AddViewSwitch(tab);
+            }
+        }
+
+        /// <summary>Nút gạt Bằng · Cắt · Đứng cạnh tên tab (24/12, spec docs/specs/ui/draw-any-view.md). Đang vẽ mà đổi hình → vẽ tiếp bằng đúng công cụ đó ở hình mới.</summary>
+        private void AddViewSwitch(string tab)
+        {
+            var views = new DrawViewSwitch(view => CommandTiles.Restart(tab));
+            TabHeader.SetActions(this, views);
+            SizeChanged += (sender, args) => views.IconsOnly = args.NewSize.Width < 300;
         }
 
         private static UIElement SectionBlock(PaletteSectionRegistration section)

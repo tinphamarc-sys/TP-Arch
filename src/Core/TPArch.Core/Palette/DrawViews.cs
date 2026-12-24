@@ -34,6 +34,10 @@ namespace TPArch.Core.Palette
             ["TPA_COLUMN_PLACE"] = Both,
             ["TPA_BEAM_DRAW"] = Both,
             ["TPA_SLAB_PICK"] = Both,
+
+            // Bảng, thư viện: không phụ thuộc hình đang vẽ → không mờ đi.
+            ["TPA_DOORTYPES"] = Both,
+            ["TPA_DOORLIB"] = Both,
         };
 
         public static string Normalize(string? view) => All.FirstOrDefault(v => string.Equals(v, view, StringComparison.OrdinalIgnoreCase)) ?? Plan;

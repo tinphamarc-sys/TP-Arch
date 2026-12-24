@@ -1,9 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
-using TPArch.Core.Geometry;
-using TPArch.Core.Hatching;
 using TPArch.UI.Hatching;
 
 namespace TPArch.Module.Walls.Views
@@ -22,11 +19,6 @@ namespace TPArch.Module.Walls.Views
 
         /// <summary>Lớp vữa hiện tối thiểu (px).</summary>
         public const double MinCoat = 2;
-
-        /// <summary>Khoảng cách nét hatch điển hình trên hình (px) — mẫu nào cũng đọc ra được "hoa văn" ở cỡ ô nhỏ.</summary>
-        private const double PatternSpacing = 4.5;
-
-        private static readonly Dictionary<string, Geometry?> PatternCache = new Dictionary<string, Geometry?>(StringComparer.OrdinalIgnoreCase);
 
         public static readonly DependencyProperty CoreThicknessProperty = Register(nameof(CoreThickness), 110.0);
         public static readonly DependencyProperty LeftCoatProperty = Register(nameof(LeftCoat), 0.0);
@@ -125,7 +117,7 @@ namespace TPArch.Module.Walls.Views
             var coreRect = new Rect(x0, yCore, x1 - x0, Math.Max(yCoreEnd - yCore, 1));
             if (Hatch && coreRect.Height >= 2)
             {
-                DrawHatch(dc, coreRect, muted);
+                HatchPatternGeometry.Draw(dc, new RectangleGeometry(coreRect), coreRect, Pattern, muted); // vật liệu không hatch (tấm tường, panel…) → để trống
             }
 
             // Mặt ngoài lớp vữa: nét mảnh (vữa ngoài nhà đậm hơn); mép lõi + hai đầu: nét đậm như mép tường trên bản vẽ.
@@ -151,78 +143,5 @@ namespace TPArch.Module.Walls.Views
 
         private static DependencyProperty RegisterBool(string name, bool value) => DependencyProperty.Register(
             name, typeof(bool), typeof(WallTypeSwatch), new FrameworkPropertyMetadata(value, FrameworkPropertyMetadataOptions.AffectsRender));
-
-        /// <summary>Nét hatch theo mẫu của vật liệu, cắt trong lõi (file .pat của AutoCAD, chưa đọc được thì mẫu dự phòng cùng tên); mẫu lạ → gạch chéo đơn.</summary>
-        private void DrawHatch(DrawingContext dc, Rect coreRect, Brush ink)
-        {
-            string name = (Pattern ?? string.Empty).Trim();
-            if (name.Length == 0)
-            {
-                return; // vật liệu không hatch (tấm tường, panel…)
-            }
-
-            if (string.Equals(name, "SOLID", StringComparison.OrdinalIgnoreCase))
-            {
-                dc.DrawRectangle(ink, null, coreRect);
-                return;
-            }
-
-            int size = (int)Math.Ceiling(Math.Max(coreRect.Width, coreRect.Height)) + 1;
-            Geometry? geometry = PatternGeometry(name, size);
-            dc.PushClip(new RectangleGeometry(coreRect));
-            var pen = new Pen(ink, 0.75);
-            if (geometry is null)
-            {
-                for (double x = coreRect.Left - coreRect.Height; x < coreRect.Right; x += 4)
-                {
-                    dc.DrawLine(pen, new Point(x, coreRect.Bottom), new Point(x + coreRect.Height, coreRect.Top));
-                }
-            }
-            else
-            {
-                dc.PushTransform(new TranslateTransform(coreRect.Left, coreRect.Top));
-                dc.DrawGeometry(null, pen, geometry);
-                dc.Pop();
-            }
-
-            dc.Pop();
-        }
-
-        /// <summary>Nét của mẫu trong ô vuông <paramref name="size"/> px (nhớ theo tên + cỡ); null nếu không có định nghĩa mẫu.</summary>
-        private static Geometry? PatternGeometry(string name, int size)
-        {
-            bool loaded = HatchPreviewCache.IsLoaded;
-            string key = name + "|" + size + "|" + loaded;
-            if (PatternCache.TryGetValue(key, out Geometry? cached))
-            {
-                return cached;
-            }
-
-            Geometry? result = null;
-            HatchPattern? pattern = HatchPreviewCache.Find(name);
-            if (pattern != null && pattern.Families.Count > 0)
-            {
-                // Khoảng cách nét điển hình của mẫu → PatternSpacing px (giống bảng chọn hatch: thấy hoa văn, không theo tỷ lệ bản vẽ).
-                double unit = HatchPreviewGeometry.SuggestWindow(pattern) / 8;
-                double k = PatternSpacing / Math.Max(unit, Tolerance.Unit);
-                List<Segment2> segments = HatchPreviewGeometry.Generate(pattern, size / k);
-                var stream = new StreamGeometry();
-                using (StreamGeometryContext context = stream.Open())
-                {
-                    foreach (Segment2 s in segments)
-                    {
-                        // Trục Y của WPF hướng xuống → lật Y để giống AutoCAD.
-                        context.BeginFigure(new Point(s.Start.X * k, size - (s.Start.Y * k)), false, false);
-                        context.LineTo(new Point(s.End.X * k, size - (s.End.Y * k)), true, false);
-                    }
-                }
-
-                stream.Freeze();
-                result = segments.Count > 0 ? stream : null;
-            }
-
-            PatternCache[key] = result;
-            return result;
-        }
     }
 }
