@@ -118,6 +118,51 @@ namespace TPArch.Core.Tests.Sections
             }
         }
 
+        /// <summary>Nét kín người dùng tự vẽ (N Từ nét): bắt đầu từ góc nào, đi chiều nào, thừa đỉnh giữa cạnh cũng nhận đúng trái / phải, trên / dưới.</summary>
+        [Fact]
+        public void Arrange_ReadsAnyRectangle_AsBottomLeftFirst()
+        {
+            List<Vector2> expected = SectionShapes.Rect(0, 200, 0, 3000);
+            for (int start = 0; start < 4; start++)
+            {
+                List<Vector2> turned = Enumerable.Range(0, 4).Select(i => expected[(start + i) % 4]).ToList();
+                Assert.Equal(expected, SectionShapes.Arrange(SolidKinds.Wall, turned));
+                turned.Reverse();
+                Assert.Equal(expected, SectionShapes.Arrange(SolidKinds.Wall, turned));
+            }
+
+            Assert.Equal(expected, SectionShapes.Arrange(SolidKinds.Column, new[] { P(200, 3000), P(200, 1200), P(200, 0), P(0, 0), P(0, 3000), P(100, 3000) }));
+            List<Vector2> sloped = new List<Vector2> { P(0, 0), P(200, 0), P(200, 3000), P(0, 2600) };
+            Assert.Equal(sloped, SectionShapes.Arrange(SolidKinds.Wall, new[] { sloped[2], sloped[1], sloped[0], sloped[3] }));
+        }
+
+        [Fact]
+        public void Arrange_ReadsASlab_WithItsTopFirst()
+        {
+            List<Vector2> flat = SectionShapes.Band(new[] { P(0, 0), P(5000, 0) }, 120)!;
+            List<Vector2> stepped = SectionShapes.Band(new[] { P(0, 0), P(3000, 0), P(3000, -50), P(5000, -50) }, 120)!;
+            foreach (List<Vector2> slab in new[] { flat, stepped })
+            {
+                int n = slab.Count;
+                for (int start = 0; start < n; start++)
+                {
+                    List<Vector2> turned = Enumerable.Range(0, n).Select(i => slab[(start + i) % n]).ToList();
+                    Assert.Equal(slab, SectionShapes.Arrange(SolidKinds.Slab, turned));
+                    turned.Reverse();
+                    Assert.Equal(slab, SectionShapes.Arrange(SolidKinds.Slab, turned));
+                }
+            }
+        }
+
+        [Fact]
+        public void Arrange_KeepsFreeShapes()
+        {
+            var free = new List<Vector2> { P(0, 0), P(1000, 0), P(1000, 400), P(600, 700), P(0, 400) };
+            Assert.Equal(free, SectionShapes.Arrange(SolidKinds.Slab, free));
+            Assert.Equal(free, SectionShapes.Arrange(SolidKinds.Beam, free));
+            Assert.Empty(SectionShapes.Arrange(SolidKinds.Beam, Array.Empty<Vector2>()));
+        }
+
         [Fact]
         public void Measure_AStretchedShapeIsFree()
         {

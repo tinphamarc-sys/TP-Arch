@@ -17,11 +17,9 @@ namespace TPArch.Core.Tests.Palette
         public void Unknown_View_Is_The_Plan(string? stored, string expected) => Assert.Equal(expected, DrawViews.Normalize(stored));
 
         [Fact]
-        public void Next_Goes_Round_All_Three()
+        public void Every_View_Has_Its_Own_Letter_Name_And_Icon()
         {
-            Assert.Equal(DrawViews.Section, DrawViews.Next(DrawViews.Plan));
-            Assert.Equal(DrawViews.Elevation, DrawViews.Next(DrawViews.Section));
-            Assert.Equal(DrawViews.Plan, DrawViews.Next(DrawViews.Elevation));
+            Assert.Equal(new[] { "M", "C", "D" }, DrawViews.All.Select(DrawViews.Letter));
             Assert.Equal(3, DrawViews.All.Select(DrawViews.ShortName).Distinct().Count());
             Assert.Equal(3, DrawViews.All.Select(DrawViews.Icon).Distinct().Count());
         }

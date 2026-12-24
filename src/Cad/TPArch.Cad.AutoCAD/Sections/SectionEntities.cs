@@ -140,6 +140,23 @@ namespace TPArch.Cad.AutoCAD.Sections
             return result;
         }
 
+        /// <summary>Bỏ khỏi dữ liệu thứ người dùng đã tự xóa trên bản vẽ (hatch, lớp vữa) — bảng nhỏ hiện đúng cái đang có, bật lại là vẽ lại.</summary>
+        public static void TrimMissing(Transaction tr, Polyline carrier, SectionPart part)
+        {
+            var alive = new HashSet<string>(StringComparer.Ordinal);
+            foreach ((ObjectId _, SectionFollower follower) in Followers(tr, carrier))
+            {
+                alive.Add(follower.Side);
+            }
+
+            if (!alive.Contains(HatchSide))
+            {
+                part.MaterialId = string.Empty;
+            }
+
+            part.Layers.RemoveAll(l => !alive.Contains(l.Side));
+        }
+
         public static IEnumerable<long> Handles(SectionMark mark)
         {
             if (mark.Hatch != 0)

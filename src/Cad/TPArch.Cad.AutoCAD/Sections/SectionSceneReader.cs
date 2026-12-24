@@ -25,9 +25,8 @@ namespace TPArch.Cad.AutoCAD.Sections
         private static readonly RXClass PolylineClass = RXObject.GetClass(typeof(Polyline));
         private static readonly RXClass ReferenceClass = RXObject.GetClass(typeof(BlockReference));
 
-        private readonly Dictionary<int, ObjectId> _objects = new Dictionary<int, ObjectId>();
         private readonly Dictionary<ObjectId, int> _sources = new Dictionary<ObjectId, int>();
-        private readonly HashSet<ObjectId> _parts = new HashSet<ObjectId>();
+        private readonly Dictionary<ObjectId, (string Kind, List<Vector2> Outline)> _parts = new Dictionary<ObjectId, (string, List<Vector2>)>();
         private readonly Dictionary<ObjectId, int> _layers = new Dictionary<ObjectId, int>();
         private readonly HashSet<string> _skipped;
         private readonly HashSet<string> _structural;
@@ -40,8 +39,11 @@ namespace TPArch.Cad.AutoCAD.Sections
 
         public SectionScene Scene { get; } = new SectionScene();
 
-        /// <summary>Cấu kiện vẽ rời đang có (sàn vẽ sau thì dầm, cột, tường nhường phần nằm trong nó).</summary>
-        public IReadOnlyCollection<ObjectId> Parts => _parts;
+        /// <summary>Cấu kiện vẽ rời đang có: loại + nét bao (sàn vẽ sau thì dầm, cột, tường nhường phần nằm trong nó).</summary>
+        public IReadOnlyDictionary<ObjectId, (string Kind, List<Vector2> Outline)> Parts => _parts;
+
+        /// <summary>Đúng chỗ này đã có cấu kiện cùng loại, cùng hình (bấm hai lần một chỗ không được sinh nét trùng).</summary>
+        public bool Has(string kind, IReadOnlyList<Vector2> outline) => _parts.Values.Any(p => p.Kind == kind && SectionShapes.Same(p.Outline, outline));
 
         public static SectionSceneReader Read(Transaction tr, Database db, ProjectSettings settings)
         {
@@ -77,9 +79,8 @@ namespace TPArch.Cad.AutoCAD.Sections
         {
             Remove(id);
             int source = Scene.AddShape(outline, true, kind);
-            _objects[source] = id;
             _sources[id] = source;
-            _parts.Add(id);
+            _parts[id] = (kind, outline.ToList());
         }
 
         public void Remove(ObjectId id)
@@ -89,7 +90,6 @@ namespace TPArch.Cad.AutoCAD.Sections
             {
                 Scene.Remove(source);
                 _sources.Remove(id);
-                _objects.Remove(source);
             }
         }
 
@@ -130,9 +130,8 @@ namespace TPArch.Cad.AutoCAD.Sections
             int source = AddPolyline(polyline, Matrix3d.Identity, kind);
             if (part && source > 0)
             {
-                _objects[source] = polyline.ObjectId;
                 _sources[polyline.ObjectId] = source;
-                _parts.Add(polyline.ObjectId);
+                _parts[polyline.ObjectId] = (kind, PolylineShapes.Vertices(polyline));
             }
         }
 

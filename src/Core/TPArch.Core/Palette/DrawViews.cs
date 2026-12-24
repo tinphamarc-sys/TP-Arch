@@ -44,11 +44,13 @@ namespace TPArch.Core.Palette
 
         public static bool IsPlan(string? view) => Normalize(view) == Plan;
 
-        /// <summary>Hình kế tiếp khi bấm phím đổi hình: bằng → cắt → đứng → bằng.</summary>
-        public static string Next(string? view)
+        /// <summary>
+        /// Chữ của từ khóa đổi hình trong lệnh vẽ — cùng chữ với Chỉ trần (M Mặt bằng, C Mặt cắt). Không dùng phím một chạm: chữ E, C… sẽ nuốt chữ đầu của bắt điểm gõ tay (END, CEN).
+        /// </summary>
+        public static string Letter(string? view)
         {
             string current = Normalize(view);
-            return current == Plan ? Section : current == Section ? Elevation : Plan;
+            return current == Section ? "C" : current == Elevation ? "D" : "M";
         }
 
         public static string Name(string? view)

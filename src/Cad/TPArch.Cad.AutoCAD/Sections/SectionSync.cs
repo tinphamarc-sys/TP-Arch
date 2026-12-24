@@ -230,11 +230,6 @@ namespace TPArch.Cad.AutoCAD.Sections
                 next.Hatch = writer.AddHatch(space, carrier, part); // chỉ chép nét bao: bản chép vẫn đủ hatch
             }
 
-            if (next.Hatch == 0)
-            {
-                part.MaterialId = part.IsWall ? part.MaterialId : string.Empty;
-            }
-
             bool straight = !PolylineShapes.HasArc(carrier);
             List<Vector2> outline = PolylineShapes.Vertices(carrier);
             foreach ((string side, long _) in mark.Layers)

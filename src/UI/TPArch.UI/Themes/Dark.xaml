@@ -650,6 +650,15 @@
   <Geometry x:Key="Tpa.Icon.ViewPlan">M11.5,16.5 H16.5 V3.5 H3.5 V16.5 H6.5 M6.5,16.5 V11.5 A5,5 0 0 1 11.5,16.5 M10,3.5 V8</Geometry>
   <Geometry x:Key="Tpa.Icon.ViewSection">M2.5,16.5 H17.5 M2.5,3.5 H17.5 M2.5,6.5 H17.5 M7.5,6.5 V16.5 M12.5,6.5 V16.5 M7.5,11.5 L12.5,6.5 M7.5,16.5 L12.5,11.5</Geometry>
   <Geometry x:Key="Tpa.Icon.ViewElevation">M2.5,16.5 H17.5 M4,16.5 V8 L10,3.5 L16,8 V16.5 M6.5,9.5 H9 V12 H6.5 Z M11.5,16.5 V9.5 H14 V16.5</Geometry>
+  <!-- Bảng nhỏ cấu kiện vẽ trên mặt cắt (24/12, spec draw-any-view mục 4): canh theo điểm bấm, chạm sàn – dầm, lớp trát, hatch -->
+  <Geometry x:Key="Tpa.Icon.AlignLeft">M6,5 H15 V15 H6 Z M6,2 V18</Geometry>
+  <Geometry x:Key="Tpa.Icon.AlignCenter">M5,5 H15 V15 H5 Z M10,2 V18</Geometry>
+  <Geometry x:Key="Tpa.Icon.AlignRight">M5,5 H14 V15 H5 Z M14,2 V18</Geometry>
+  <Geometry x:Key="Tpa.Icon.SlabTop">M3,10 H17 V15 H3 Z M10,2 V7 M8,5 L10,7 L12,5</Geometry>
+  <Geometry x:Key="Tpa.Icon.SlabBottom">M3,5 H17 V10 H3 Z M10,18 V13 M8,15 L10,13 L12,15</Geometry>
+  <Geometry x:Key="Tpa.Icon.Touch">M3,3 H17 M3,17 H17 M10,5.5 V14.5 M8,7.5 L10,5.5 L12,7.5 M8,12.5 L10,14.5 L12,12.5</Geometry>
+  <Geometry x:Key="Tpa.Icon.Coat">M7,3 H13 V17 H7 Z M4,3 V17 M16,3 V17</Geometry>
+  <Geometry x:Key="Tpa.Icon.Hatch">M4,4 H16 V16 H4 Z M4,10 L10,4 M4,16 L16,4 M10,16 L16,10</Geometry>
   <Geometry x:Key="Tpa.Icon.Callout">M13,8.5 A4.5,4.5 0 1 1 4,8.5 A4.5,4.5 0 1 1 13,8.5 Z M11.7,11.7 L16.5,16.5 M12.5,16.5 H16.5 V12.5</Geometry>
   <Geometry x:Key="Tpa.Icon.Cube">M10,3 L16.5,6.5 V13.5 L10,17 L3.5,13.5 V6.5 Z M3.5,6.5 L10,10 L16.5,6.5 M10,10 V17</Geometry>
   <Geometry x:Key="Tpa.Icon.Orbit">M10,3 L16.5,6.5 V13.5 L10,17 L3.5,13.5 V6.5 Z M3.5,6.5 L10,10 L16.5,6.5 M10,10 V17 M1.5,10 A8.5,3 0 0 0 18.5,10</Geometry>
@@ -1580,6 +1589,51 @@
         </ControlTemplate>
       </Setter.Value>
     </Setter>
+  </Style>
+
+  <!--
+    Nút ICON có trạng thái của bảng nhỏ (24/12, spec draw-any-view mục 4): RadioButton = chọn một trong nhóm (canh trái · tim · phải), ToggleButton / CheckBox = bật tắt (hatch, trát). Không khung, không
+    cam (người dùng 24/12: "hàng nút đầu tại sao lại màu cam"): đang bật = nền thẻ + icon sáng, tắt = icon mờ. Icon bên trong dùng Tpa.ToggleIcon.
+  -->
+  <Style x:Key="Tpa.IconToggle" TargetType="ToggleButton">
+    <Setter Property="Width" Value="30" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Margin" Value="0,0,2,0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Border x:Name="Root" Background="Transparent" CornerRadius="{StaticResource Tpa.Radius.Md}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Root" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+              <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Root" Property="Background" Value="{DynamicResource Tpa.Overlay}" />
+              <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Root" Property="Opacity" Value="0.35" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="Tpa.ToggleIcon" TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+    <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+  </Style>
+  <!-- Vạch ngăn nhóm nút trong một hàng icon -->
+  <Style x:Key="Tpa.IconRow.Gap" TargetType="Border">
+    <Setter Property="Width" Value="1" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="Margin" Value="5,0,7,0" />
+    <Setter Property="Background" Value="{DynamicResource Tpa.Border}" />
   </Style>
 
   <Style x:Key="Tpa.SegmentBar" TargetType="Border">

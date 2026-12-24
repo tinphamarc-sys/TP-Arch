@@ -62,19 +62,38 @@ namespace TPArch.Cad.AutoCAD.Sections
         }
 
         /// <summary>
-        /// Polyline kín của người dùng thành cấu kiện NGAY TẠI CHỖ (từ khóa N Từ nét): cùng đối tượng, thêm hatch + lớp phụ, lên layer của cấu kiện. Trả về false khi hình không kín / có cung.
+        /// Polyline kín của người dùng thành cấu kiện NGAY TẠI CHỖ (từ khóa N Từ nét): cùng đối tượng, thêm hatch + lớp phụ, lên layer của cấu kiện; hình giữ nguyên kể cả có cung, số đo đọc theo hình.
+        /// Polyline chưa đóng nhưng điểm cuối trùng điểm đầu cũng nhận. Trả về false khi hình hở.
         /// </summary>
-        public bool Adopt(Polyline polyline, SectionPart part)
+        /// <param name="retype">Số đo đọc xong → chọn kiểu khớp cỡ (module giữ danh sách kiểu).</param>
+        public bool Adopt(Polyline polyline, SectionPart part, Action<SectionPart>? retype = null)
         {
-            if (!polyline.Closed || polyline.NumberOfVertices < 3)
+            int last = polyline.NumberOfVertices - 1;
+            bool returns = last >= 3 && polyline.GetPoint2dAt(0).GetDistanceTo(polyline.GetPoint2dAt(last)) <= SectionShapes.Tol;
+            if ((!polyline.Closed && !returns) || last < (returns ? 3 : 2))
             {
                 return false;
             }
 
             Write(polyline);
+            if (returns)
+            {
+                polyline.RemoveVertexAt(last);
+            }
+
+            polyline.Closed = true;
+            if (!PolylineShapes.HasArc(polyline))
+            {
+                PolylineShapes.SetVertices(polyline, SectionShapes.Arrange(part.Kind, PolylineShapes.Vertices(polyline)));
+            }
+
             polyline.LayerId = OutlineLayer(part);
             polyline.SetByLayer();
-            Read(polyline, part);
+            if (Read(polyline, part))
+            {
+                retype?.Invoke(part);
+            }
+
             Dress((BlockTableRecord)_tr.GetObject(polyline.OwnerId, OpenMode.ForWrite), polyline, part);
             return true;
         }
@@ -95,9 +114,10 @@ namespace TPArch.Cad.AutoCAD.Sections
                 carrier.Closed = true;
             }
 
-            if (before.MaterialId != after.MaterialId && carrier.LayerId == OutlineLayer(before))
+            bool restyled = before.View != after.View || (before.MaterialId != after.MaterialId && after.MaterialId.Length > 0);
+            if (restyled && carrier.LayerId == OutlineLayer(before))
             {
-                carrier.LayerId = OutlineLayer(after); // tường gạch ↔ bê tông khác layer; người dùng tự đổi layer thì giữ
+                carrier.LayerId = OutlineLayer(after); // tường gạch ↔ bê tông, nét cắt ↔ nét thấy khác layer; tắt hatch hoặc người dùng tự đổi layer thì giữ
             }
 
             var space = (BlockTableRecord)_tr.GetObject(carrier.OwnerId, OpenMode.ForWrite);
@@ -146,6 +166,19 @@ namespace TPArch.Cad.AutoCAD.Sections
 
             Write(carrier);
             carrier.Erase();
+        }
+
+        /// <summary>Lùi "Từ nét": xóa hatch + lớp phụ tool vẽ thêm, trả polyline của người dùng về đúng như trước.</summary>
+        public void GiveBack(Polyline carrier, PolylineSnapshot before)
+        {
+            foreach ((ObjectId id, SectionFollower _) in SectionEntities.Followers(_tr, carrier))
+            {
+                _tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
+            }
+
+            Write(carrier);
+            SectionEntities.Release(_tr, carrier);
+            before.Restore(carrier);
         }
 
         /// <summary>Vẽ hatch + lớp phụ từ đầu cho polyline vừa tạo / vừa nhận, ghi dữ liệu.</summary>

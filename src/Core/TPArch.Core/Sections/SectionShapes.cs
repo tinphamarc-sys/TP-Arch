@@ -145,6 +145,38 @@ namespace TPArch.Core.Sections
         }
 
         /// <summary>
+        /// Hình kín người dùng tự vẽ → xếp lại thứ tự đỉnh theo quy ước ở trên (bỏ đỉnh thừa giữa cạnh thẳng) để tool đọc được số đo và biết mặt nào là trên, dưới, trái, phải. Hình không đổi, chỉ đổi đỉnh
+        /// bắt đầu và chiều đi.
+        /// </summary>
+        public static List<Vector2> Arrange(string kind, IReadOnlyList<Vector2> outline)
+        {
+            List<Vector2> points = CleanRing(outline);
+            if (points.Count < 4)
+            {
+                return points;
+            }
+
+            if (kind == SolidKinds.Slab)
+            {
+                return ArrangeBand(points) ?? points;
+            }
+
+            if (points.Count != 4)
+            {
+                return points;
+            }
+
+            if (Polyline2.SignedArea(points) < 0)
+            {
+                points.Reverse();
+            }
+
+            // Cạnh đáy = cạnh thấp nhất, đi từ trái sang phải (ngược chiều kim đồng hồ).
+            int start = Enumerable.Range(0, 4).OrderBy(i => Math.Round(points[i].Y + points[(i + 1) % 4].Y, 3)).ThenBy(i => points[i].X).First();
+            return Enumerable.Range(0, 4).Select(i => points[(start + i) % 4]).ToList();
+        }
+
+        /// <summary>
         /// Đoán loại của hình kín CAD trên layer kết cấu (nhiều công ty dùng một layer cho cả sàn, dầm, cột): dẹt và mỏng → sàn; cao → cột; còn lại → dầm.
         /// </summary>
         public static string GuessKind(IReadOnlyList<Vector2> points)
@@ -309,6 +341,52 @@ namespace TPArch.Core.Sections
             }
 
             return points;
+        }
+
+        /// <summary>Vòng kín bỏ đỉnh trùng và đỉnh nằm giữa cạnh thẳng.</summary>
+        private static List<Vector2> CleanRing(IReadOnlyList<Vector2>? outline)
+        {
+            List<Vector2> points = Polyline2.RemoveDuplicates(outline ?? Array.Empty<Vector2>(), true);
+            for (int i = points.Count - 1; i >= 0 && points.Count > 3; i--)
+            {
+                int n = points.Count;
+                Vector2 before = points[i] - points[(i + n - 1) % n], after = points[(i + 1) % n] - points[i];
+                if (Math.Abs(before.Cross(after)) <= 1e-6 * before.Length * after.Length && before.Dot(after) > 0)
+                {
+                    points.RemoveAt(i);
+                }
+            }
+
+            return points;
+        }
+
+        /// <summary>Cách đọc vòng kín thành dải: mỏng nhất, mặt trên ở trên, đi từ trái sang phải. Không phải dải → null.</summary>
+        private static List<Vector2>? ArrangeBand(List<Vector2> ring)
+        {
+            List<Vector2>? best = null;
+            (double Thickness, double Low, double Back) rank = (double.MaxValue, 0, 0);
+            int n = ring.Count;
+            foreach (int way in new[] { 1, -1 })
+            {
+                for (int start = 0; start < n; start++)
+                {
+                    List<Vector2> turned = Enumerable.Range(0, n).Select(i => ring[(((start + (way * i)) % n) + n) % n]).ToList();
+                    if (!(FindBand(turned) is SectionMeasure band))
+                    {
+                        continue;
+                    }
+
+                    double top = turned.Take(band.TopCount).Average(p => p.Y), under = turned.Skip(band.TopCount).Average(p => p.Y);
+                    (double, double, double) next = (Math.Round(band.Thickness, 3), Math.Round(under - top, 3), Math.Round(turned[0].X - turned[band.TopCount - 1].X, 3));
+                    if (next.CompareTo(rank) < 0)
+                    {
+                        rank = next;
+                        best = turned;
+                    }
+                }
+            }
+
+            return best;
         }
 
         /// <summary>Mặt dưới của dải, cùng chiều đi với mặt trên.</summary>
