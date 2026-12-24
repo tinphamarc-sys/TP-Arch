@@ -192,12 +192,12 @@
       </Expander>
   -->
   <!--
-    Nhóm thu gọn được — giao diện kiểu D (người dùng duyệt 18/12, spec docs/specs/ui/design-system.md mục "Nút lệnh trên tab"): KHÔNG khung thẻ, vạch mảnh ngăn các nhóm.
-    Tpa.Section = khối DANH SÁCH / Ô NHẬP: đầu khối "▾ TÊN KHỐI ········ [công cụ]" (chữ hoa mờ 10 px, mũi tên bên trái, icon thao tác c:SectionTools.Content bên phải),
-    nội dung bên dưới. Tpa.Section.Row = nhóm NÚT LỆNH: tên nhóm cột trái 70 px, nút xếp ngang bên phải (WrapPanel). Bấm tên = thu / mở; nhớ qua b:ExpanderMemory.Key.
+    Nhóm thu gọn được — giao diện kiểu E (24/12, ADR-0035, spec docs/specs/ui/picture-tabs.md): KHÔNG khung thẻ, tên nhóm 11 px viết như câu, mờ; mũi tên ▾ chỉ hiện khi rê chuột
+    hoặc khi nhóm đang thu. Tpa.Section = khối DANH SÁCH / Ô NHẬP: "Tên khối ········ [công cụ]" (icon thao tác c:SectionTools.Content bên phải), vạch mảnh dưới khối.
+    Tpa.Section.Tiles = nhóm NÚT HÌNH (TPArch.UI.Shell.CommandTiles dựng): tên nhóm + lưới nút, không vạch. Bấm tên = thu / mở; nhớ qua b:ExpanderMemory.Key.
   -->
   <Style x:Key="Tpa.GroupCaption" TargetType="TextBlock">
-    <Setter Property="FontSize" Value="10" />
+    <Setter Property="FontSize" Value="11" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -210,22 +210,24 @@
     <Setter Property="Stroke" Value="{DynamicResource Tpa.TextMuted}" />
     <Setter Property="StrokeThickness" Value="1.4" />
     <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-    <Setter Property="Margin" Value="0,3,6,3" />
+    <Setter Property="Margin" Value="6,2,0,0" />
+    <Setter Property="Opacity" Value="0" />
   </Style>
   <ControlTemplate x:Key="Tpa.GroupToggle" TargetType="ToggleButton">
     <Border x:Name="Hit" Background="Transparent" Padding="{TemplateBinding Padding}">
-      <DockPanel>
-        <Path x:Name="Arrow" DockPanel.Dock="Left" Style="{StaticResource Tpa.GroupArrow}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+      <DockPanel LastChildFill="False">
+        <TextBlock x:Name="Caption" DockPanel.Dock="Left" Style="{StaticResource Tpa.GroupCaption}" VerticalAlignment="Center"
+                   Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
+        <Path x:Name="Arrow" DockPanel.Dock="Left" Style="{StaticResource Tpa.GroupArrow}" VerticalAlignment="Center">
           <Path.RenderTransform>
             <RotateTransform Angle="0" />
           </Path.RenderTransform>
         </Path>
-        <TextBlock x:Name="Caption" Style="{StaticResource Tpa.GroupCaption}" TextWrapping="{TemplateBinding Tag}" VerticalAlignment="Center"
-                   Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Tpa.UpperCase}}" />
       </DockPanel>
     </Border>
     <ControlTemplate.Triggers>
       <Trigger Property="IsChecked" Value="False">
+        <Setter TargetName="Arrow" Property="Opacity" Value="1" />
         <Setter TargetName="Arrow" Property="RenderTransform">
           <Setter.Value>
             <RotateTransform Angle="-90" />
@@ -233,6 +235,7 @@
         </Setter>
       </Trigger>
       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="Arrow" Property="Opacity" Value="1" />
         <Setter TargetName="Caption" Property="Foreground" Value="{DynamicResource Tpa.Text}" />
         <Setter TargetName="Arrow" Property="Stroke" Value="{DynamicResource Tpa.Text}" />
       </Trigger>
@@ -253,8 +256,8 @@
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <ToggleButton Template="{StaticResource Tpa.GroupToggle}" Cursor="Hand" Focusable="False" Padding="0,8,0,6" VerticalContentAlignment="Center"
-                              Tag="{x:Static TextWrapping.NoWrap}" Content="{TemplateBinding Header}" ToolTip="Thu gọn / mở"
+                <ToggleButton Template="{StaticResource Tpa.GroupToggle}" Cursor="Hand" Focusable="False" Padding="0,8,0,6"
+                              Content="{TemplateBinding Header}" ToolTip="Thu gọn / mở"
                               IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
                 <ContentPresenter Grid.Column="1" VerticalAlignment="Center" Margin="0,2,0,2"
                                   Content="{Binding (c:SectionTools.Content), RelativeSource={RelativeSource TemplatedParent}}" />
@@ -271,23 +274,16 @@
       </Setter.Value>
     </Setter>
   </Style>
-  <!-- Nhóm NÚT LỆNH kiểu D: [▾ TÊN] cột trái 70 px (tên dài xuống dòng) | nút Tpa.CommandTile / Tpa.TabTile trong WrapPanel. Thu gọn = chỉ còn tên. -->
-  <Style x:Key="Tpa.Section.Row" TargetType="Expander" BasedOn="{StaticResource Tpa.Section}">
+  <!-- Nhóm NÚT HÌNH (kiểu E): tên nhóm trên, lưới Tpa.PictureTile (hoặc hàng icon Tpa.CommandTile.Icon) dưới; không vạch ngăn. Thu gọn = chỉ còn tên. -->
+  <Style x:Key="Tpa.Section.Tiles" TargetType="Expander" BasedOn="{StaticResource Tpa.Section}">
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Expander">
-          <Border BorderBrush="{DynamicResource Tpa.SurfaceAlt}" BorderThickness="0,0,0,1" Padding="0,5,0,5">
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="70" />
-                <ColumnDefinition Width="*" />
-              </Grid.ColumnDefinitions>
-              <ToggleButton Template="{StaticResource Tpa.GroupToggle}" Cursor="Hand" Focusable="False" Padding="0,8,6,4" VerticalAlignment="Top" VerticalContentAlignment="Top"
-                            Tag="{x:Static TextWrapping.Wrap}" Content="{TemplateBinding Header}" ToolTip="Thu gọn / mở"
-                            IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
-              <ContentPresenter x:Name="Body" Grid.Column="1" Visibility="Collapsed" />
-            </Grid>
-          </Border>
+          <StackPanel>
+            <ToggleButton Template="{StaticResource Tpa.GroupToggle}" Cursor="Hand" Focusable="False" Padding="0,6,0,5" Content="{TemplateBinding Header}" ToolTip="Thu gọn / mở"
+                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
+            <ContentPresenter x:Name="Body" Visibility="Collapsed" />
+          </StackPanel>
           <ControlTemplate.Triggers>
             <Trigger Property="IsExpanded" Value="True">
               <Setter TargetName="Body" Property="Visibility" Value="Visible" />
@@ -432,6 +428,55 @@
     <Setter Property="Height" Value="30" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <!--
+    Nút HÌNH của kiểu E (24/12, ADR-0035, spec docs/specs/ui/picture-tabs.md) — c:PictureButton: thẻ cao 50 px chứa hình minh hoạ 64 × 40 (Core ToolPictures) + chữ ngắn 11 px
+    dưới thẻ. Phần công cụ vẽ ra màu chữ, phần đã có mờ; KHÔNG nút nào nổi bật sẵn — hình chuyển CAM khi rê chuột, lệnh đang chạy (c:TileLight.IsLit) hoặc Tag = true
+    (đang ở chế độ / có việc chờ). Xếp trong c:TileGrid cột ≥ 70 px. Không lấy focus (quy tắc 27).
+  -->
+  <Style x:Key="Tpa.PictureTile" TargetType="c:PictureButton">
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+    <Setter Property="Margin" Value="3,0,3,8" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="UseLayoutRounding" Value="True" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="c:PictureButton">
+          <StackPanel x:Name="Root" Background="Transparent">
+            <Border x:Name="Card" Height="50" CornerRadius="{StaticResource Tpa.Radius.Lg}" Background="{DynamicResource Tpa.Surface}">
+              <c:ToolPictureView x:Name="Pic" PictureKey="{TemplateBinding Picture}" Ink="{DynamicResource Tpa.Text}" Muted="{DynamicResource Tpa.TextMuted}" />
+            </Border>
+            <TextBlock Text="{TemplateBinding Label}" FontSize="{StaticResource Tpa.Size.Label}" Foreground="{TemplateBinding Foreground}" Margin="0,4,0,0"
+                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Card" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+              <Setter TargetName="Pic" Property="Ink" Value="{DynamicResource Tpa.Accent}" />
+            </Trigger>
+            <Trigger Property="Tag">
+              <Trigger.Value>
+                <sys:Boolean>True</sys:Boolean>
+              </Trigger.Value>
+              <Setter TargetName="Card" Property="Background" Value="{DynamicResource Tpa.Tone.Accent.Soft}" />
+              <Setter TargetName="Pic" Property="Ink" Value="{DynamicResource Tpa.Accent}" />
+            </Trigger>
+            <Trigger Property="c:TileLight.IsLit" Value="True">
+              <Setter TargetName="Card" Property="Background" Value="{DynamicResource Tpa.Tone.Accent.Soft}" />
+              <Setter TargetName="Pic" Property="Ink" Value="{DynamicResource Tpa.Accent}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="Card" Property="Background" Value="{DynamicResource Tpa.Overlay}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Root" Property="Opacity" Value="0.35" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 
   <!--

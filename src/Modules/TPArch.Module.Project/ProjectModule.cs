@@ -128,25 +128,25 @@ namespace TPArch.Module.Project
             _levelGrips = new LevelGripOverrule(); // điểm kéo đầu trục cos ở mép ngoài ký hiệu (14/12)
             _levelGrips.Register();
 
-            // Một ViewModel dùng chung (ADR-0007): tab Dự án, Trục & Cos + khối Kịch bản / Ký hiệu của tab ghép Triển khai (V2 06/12 — Quy trình đã bỏ).
+            // Một ViewModel dùng chung (ADR-0007): tab Dự án, Trục & Cos + khối kịch bản của tab ghép Bản vẽ, khối ký hiệu cos của tab ghép Ghi chú.
             ProjectViewModel? shared = null;
             ProjectViewModel Shared() => shared ??= new ProjectViewModel(service, host.Commands, ProjectRuntime.MarkLibrary)
             {
                 TagTiles = new TagTilesViewModel(ProjectRuntime.Settings, host.Commands),
             };
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", string.Empty,
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", "Thông tin dự án, khung tên, template",
                 PaletteStage.Setup, 10, () => new ProjectInfoView(Shared())));
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Levels, "Trục & Cos", string.Empty,
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Levels, "Trục & Cos", "Lưới trục, cao độ",
                 PaletteStage.Setup, 20, () => new LevelsGridView(Shared())));
 
-            // Tab ghép Triển khai (V2 06/12): nút Bản vẽ / 3D / Chú thích từ bảng Core CommandPlacements; khối có danh sách góp ở đây (Order xen giữa các hàng nút).
+            // Tab ghép Bản vẽ, Ghi chú: nút từ bảng Core CommandPlacements; khối có danh sách góp ở đây (Order xen giữa các nhóm nút).
             DeployTabViewModel? deploy = null;
             DeployTabViewModel Deploy() => deploy ??= new DeployTabViewModel(FileRoomDeployPresetStore.Default, new RoomDeployFiles());
             host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.presets", "Mẫu phòng", 30,
                 () => new DeployPresetsSection(Deploy())));
-            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.scenarios", "Mặt bằng theo kịch bản", 40,
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.scenarios", "Mặt bằng theo nội dung", 40,
                 () => new ScenarioSection(Shared()), startOpen: false));
-            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.symbols", "Ký hiệu cos", 50,
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Notes, "deploy.symbols", "Ký hiệu cos", 10,
                 () => new SymbolsSection(Shared()), startOpen: false));
 
             // Nút chỉ sáng khi có việc chờ (như nút cũ trên tab Triển khai).

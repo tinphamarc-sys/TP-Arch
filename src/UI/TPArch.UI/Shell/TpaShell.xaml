@@ -6,8 +6,8 @@
              Background="{DynamicResource Tpa.Background}"
              FontFamily="Segoe UI">
   <!--
-    Khung palette TP-Arch (ADR-0007, spec docs/specs/ui/README.md): đầu khung + thanh icon theo chặng + trang tab.
-    Thanh tên mở rộng ĐÈ lên nội dung (palette hẹp), bấm ra ngoài / chọn tab là thu lại. DataContext = ShellViewModel.
+    Khung palette TP-Arch (ADR-0007, ADR-0035, spec docs/specs/ui/picture-tabs.md): đầu khung + thanh tab dọc theo thứ tự làm hồ sơ + trang tab.
+    Tên tab luôn hiện dưới icon (24/12 — bỏ thanh tên mở rộng đè lên nội dung); rê chuột = tab có gì. DataContext = ShellViewModel.
   -->
   <UserControl.Resources>
     <ResourceDictionary>
@@ -16,11 +16,10 @@
       </ResourceDictionary.MergedDictionaries>
       <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-      <!-- Ô icon (thanh thu gọn) -->
+      <!-- Ô tab: icon + tên ngắn dưới icon -->
       <Style x:Key="Shell.RailButton" TargetType="Button">
         <Setter Property="Focusable" Value="False" />
-        <Setter Property="Width" Value="36" />
-        <Setter Property="Height" Value="36" />
+        <Setter Property="Width" Value="52" />
         <Setter Property="Margin" Value="0,1" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
@@ -28,10 +27,10 @@
           <Setter.Value>
             <ControlTemplate TargetType="Button">
               <Grid>
-                <Border x:Name="Bg" Background="Transparent" CornerRadius="6" />
-                <Rectangle x:Name="Bar" Width="3" Height="20" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left"
-                           Margin="-4,0,0,0" Fill="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border x:Name="Bg" Background="Transparent" CornerRadius="{StaticResource Tpa.Radius.Md}" />
+                <Rectangle x:Name="Bar" Width="3" Height="20" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left" VerticalAlignment="Top"
+                           Margin="-2,6,0,0" Fill="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
+                <ContentPresenter Margin="0,5,0,4" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
               </Grid>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
@@ -52,89 +51,33 @@
         </Setter>
       </Style>
 
-      <!-- Dòng icon + tên (thanh mở rộng) -->
-      <Style x:Key="Shell.RailRow" TargetType="Button">
-        <Setter Property="Focusable" Value="False" />
-        <Setter Property="Height" Value="34" />
-        <Setter Property="Margin" Value="0,1" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
-        <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="Button">
-              <Grid>
-                <Border x:Name="Bg" Background="Transparent" CornerRadius="6" />
-                <Rectangle x:Name="Bar" Width="3" Height="20" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left"
-                           Margin="-6,0,0,0" Fill="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
-                <ContentPresenter Margin="8,0" VerticalAlignment="Center" />
-              </Grid>
-              <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
-                  <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
-                </Trigger>
-                <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
-                  <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
-                  <Setter Property="Foreground" Value="{DynamicResource Tpa.Accent}" />
-                </DataTrigger>
-              </ControlTemplate.Triggers>
-            </ControlTemplate>
-          </Setter.Value>
-        </Setter>
-      </Style>
-
-      <!-- Thu gọn: tab = ô icon, chặng = vạch ngăn -->
-      <DataTemplate x:Key="Shell.CompactTab" DataType="{x:Type shell:ShellTab}">
+      <DataTemplate x:Key="Shell.Tab" DataType="{x:Type shell:ShellTab}">
         <Button Style="{StaticResource Shell.RailButton}" ToolTip="{Binding Tooltip}"
                 Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                 CommandParameter="{Binding}">
-          <Path Style="{StaticResource Tpa.Icon}" Data="{Binding Icon}" />
-        </Button>
-      </DataTemplate>
-
-      <!-- Mở rộng: tab = icon + tên -->
-      <DataTemplate x:Key="Shell.WideTab" DataType="{x:Type shell:ShellTab}">
-        <Button Style="{StaticResource Shell.RailRow}"
-                Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                CommandParameter="{Binding}">
-          <DockPanel LastChildFill="False">
-            <Path Style="{StaticResource Tpa.Icon}" Data="{Binding Icon}" DockPanel.Dock="Left" />
-            <TextBlock x:Name="TabName" Text="{Binding Title}" Margin="10,0,0,0" FontSize="12.5" VerticalAlignment="Center"
-                       Foreground="{DynamicResource Tpa.Text}" DockPanel.Dock="Left" />
-            <Border DockPanel.Dock="Right" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="8"
-                    Padding="5,0" VerticalAlignment="Center"
-                    Visibility="{Binding IsPlaceholder, Converter={StaticResource BoolToVisibility}}">
-              <TextBlock Text="sắp có" FontSize="9.5" Foreground="{DynamicResource Tpa.TextMuted}" />
-            </Border>
-          </DockPanel>
+          <StackPanel>
+            <Path Style="{StaticResource Tpa.Icon}" Data="{Binding Icon}" HorizontalAlignment="Center" />
+            <TextBlock x:Name="TabName" Text="{Binding Title}" Margin="0,2,0,0" FontSize="9.5" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+          </StackPanel>
         </Button>
         <DataTemplate.Triggers>
           <DataTrigger Binding="{Binding IsSelected}" Value="True">
-            <Setter TargetName="TabName" Property="FontWeight" Value="SemiBold" />
+            <Setter TargetName="TabName" Property="Foreground" Value="{DynamicResource Tpa.Text}" />
           </DataTrigger>
         </DataTemplate.Triggers>
       </DataTemplate>
 
-      <shell:RailEntrySelector x:Key="Shell.CompactSelector" TabTemplate="{StaticResource Shell.CompactTab}">
+      <!-- Chặng mới = vạch ngăn -->
+      <shell:RailEntrySelector x:Key="Shell.TabSelector" TabTemplate="{StaticResource Shell.Tab}">
         <shell:RailEntrySelector.HeaderTemplate>
           <DataTemplate>
-            <Rectangle x:Name="Sep" Width="22" Height="1" Margin="0,5" Fill="{DynamicResource Tpa.Border}" />
+            <Rectangle x:Name="Sep" Width="24" Height="1" Margin="0,4" Fill="{DynamicResource Tpa.Border}" />
             <DataTemplate.Triggers>
               <DataTrigger Binding="{Binding IsFirst}" Value="True">
                 <Setter TargetName="Sep" Property="Visibility" Value="Collapsed" />
               </DataTrigger>
             </DataTemplate.Triggers>
-          </DataTemplate>
-        </shell:RailEntrySelector.HeaderTemplate>
-      </shell:RailEntrySelector>
-
-      <shell:RailEntrySelector x:Key="Shell.WideSelector" TabTemplate="{StaticResource Shell.WideTab}">
-        <shell:RailEntrySelector.HeaderTemplate>
-          <DataTemplate>
-            <TextBlock Text="{Binding Caption}" FontSize="10" FontWeight="SemiBold" Margin="8,9,0,3"
-                       Foreground="{DynamicResource Tpa.TextMuted}" />
           </DataTemplate>
         </shell:RailEntrySelector.HeaderTemplate>
       </shell:RailEntrySelector>
@@ -147,7 +90,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <!-- Đầu khung: logo, ⟳, sáng / tối, nút gạt thanh icon -->
+    <!-- Đầu khung: logo, phím tắt, ⟳, sáng / tối -->
     <Border Grid.Row="0" BorderBrush="{DynamicResource Tpa.SurfaceAlt}" BorderThickness="0,0,0,1">
       <Grid Margin="10,0,8,0">
         <Grid.ColumnDefinitions>
@@ -166,9 +109,6 @@
           </Button>
           <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleThemeCommand}" ToolTip="{Binding ThemeTip}">
             <Path Style="{StaticResource Tpa.Icon}" Data="{Binding ThemeIcon}" />
-          </Button>
-          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleRailCommand}" ToolTip="{Binding RailTip}">
-            <Path Style="{StaticResource Tpa.Icon}" Data="{Binding RailIcon}" />
           </Button>
         </StackPanel>
         <!-- Logo kiểu C (người dùng duyệt 15/12): compa ghép chữ T + A — gạch T cam, chân kim cam, chân bút trắng có ngòi, cung nét đứt, khớp tròn -->
@@ -203,21 +143,22 @@
 
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="44" />
+        <ColumnDefinition Width="56" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
-      <!-- Thanh icon thu gọn -->
+      <!-- Thanh tab -->
       <Border Grid.Column="0" Background="{DynamicResource Tpa.Rail}" BorderBrush="{DynamicResource Tpa.SurfaceAlt}" BorderThickness="0,0,1,0">
-        <DockPanel Margin="0,8">
-          <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding FooterTabs}" ItemTemplate="{StaticResource Shell.CompactTab}"
+        <DockPanel Margin="0,6">
+          <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding FooterTabs}" ItemTemplate="{StaticResource Shell.Tab}"
                         HorizontalAlignment="Center" Focusable="False" />
           <!-- Nút module góp ở ĐÁY, ngay trên ô đáy: Bộ dữ liệu dự án, Ghi xref (người dùng 15/12 lượt 5: "dời 2 nút này xuống dưới") -->
           <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding RailItems}" HorizontalAlignment="Center" Focusable="False" />
-          <StackPanel HorizontalAlignment="Center">
-            <ItemsControl ItemsSource="{Binding MainEntries}" ItemTemplateSelector="{StaticResource Shell.CompactSelector}"
+          <!-- Palette thấp: lăn chuột trên thanh, không hiện thanh cuộn -->
+          <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <ItemsControl ItemsSource="{Binding MainEntries}" ItemTemplateSelector="{StaticResource Shell.TabSelector}"
                           HorizontalAlignment="Center" Focusable="False" />
-          </StackPanel>
+          </ScrollViewer>
         </DockPanel>
       </Border>
 
@@ -263,7 +204,7 @@
         <ContentControl x:Name="Page" Content="{Binding Selected.View}" Focusable="False" />
       </DockPanel>
 
-      <!-- Thông báo nhỏ (Quy chuẩn UI v2 B2): đáy cột nội dung, mới nhất ở dưới; rê chuột = dừng đếm giờ. Thanh mở rộng vẫn đè lên. -->
+      <!-- Thông báo nhỏ (Quy chuẩn UI v2 B2): đáy cột nội dung, mới nhất ở dưới; rê chuột = dừng đếm giờ. -->
       <ItemsControl Grid.Column="1" VerticalAlignment="Bottom" Margin="8,0,8,8" Focusable="False"
                     ItemsSource="{Binding Toasts}" MouseEnter="OnToastsMouseEnter" MouseLeave="OnToastsMouseLeave">
         <ItemsControl.ItemTemplate>
@@ -320,24 +261,6 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-
-      <!-- Bấm ra ngoài thanh mở rộng → thu lại -->
-      <Border x:Name="Scrim" Grid.Column="0" Grid.ColumnSpan="2" Background="#33000000"
-              Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisibility}}"
-              MouseLeftButtonDown="OnScrimMouseDown" />
-
-      <!-- Thanh mở rộng: đè lên nội dung -->
-      <Border x:Name="Wide" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Left" Width="158" Visibility="Collapsed"
-              Background="{DynamicResource Tpa.Rail}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="0,0,1,0" ClipToBounds="True">
-        <Border.Effect>
-          <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="0" Opacity="0.35" />
-        </Border.Effect>
-        <DockPanel Margin="6,2,6,8" Width="146" HorizontalAlignment="Left">
-          <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding FooterTabs}" ItemTemplate="{StaticResource Shell.WideTab}" Focusable="False" />
-          <Rectangle DockPanel.Dock="Bottom" Height="1" Margin="4,6" Fill="{DynamicResource Tpa.SurfaceAlt}" />
-          <ItemsControl ItemsSource="{Binding MainEntries}" ItemTemplateSelector="{StaticResource Shell.WideSelector}" Focusable="False" />
-        </DockPanel>
-      </Border>
     </Grid>
   </Grid>
 </UserControl>

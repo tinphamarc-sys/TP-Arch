@@ -46,8 +46,14 @@ namespace TPArch.Module.Sheets
             ToolTables.Register(new SheetIndexTableSource()); // I7d: danh mục bản vẽ là AutoCAD Table (sửa ô tên → đổi tên khung)
 
             SheetsViewModel? shared = null;
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Publish, "Xuất bản", "Bộ bản vẽ trên Model, bấm để zoom khung.",
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Publish, "Hồ sơ", "Khung tên, danh sách tờ, danh mục",
                 PaletteStage.Publish, 100, () => new SheetsView(shared ??= new SheetsViewModel(service, host.Commands))));
+            // Danh mục, Đánh số chỉ bấm được khi bản vẽ đã có khung tên (không tô nổi — không phải việc đang chờ).
+            foreach (string command in new[] { SheetsCommandNames.Index, SheetsCommandNames.Renumber })
+            {
+                host.AddCommandState(new PaletteCommandState(command, () => service.Items.Count > 0, handler => service.Changed += handler,
+                    () => service.Items.Count > 0 ? string.Empty : "chưa có khung tên", () => false));
+            }
 
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Bộ bản vẽ", "Khung bản vẽ", SheetsCommandNames.New, "Khung giấy + khung tên trên Model, số hiệu tự đánh theo nhóm"));

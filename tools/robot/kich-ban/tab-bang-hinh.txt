@@ -1,0 +1,74 @@
+# Tab bằng hình: tab theo thứ tự làm hồ sơ, nút hình bấm là chạy lệnh, nhóm thu gọn được
+
+lenh TPA_PALETTE
+cho 1500
+xong
+
+## Đi hết các tab
+nut "Dự án"
+cho 600
+anh du-an
+nut "Trục & Cos"
+cho 600
+anh truc-cos
+mong "nút Vẽ lưới" nut:"Vẽ lưới" = 1
+mong "nút Kèm tên" nut:"Kèm tên" = 1
+nut "Kiến trúc"
+cho 600
+anh kien-truc
+mong "nút Vẽ tường" nut:"Vẽ tường" = 1
+mong "nút Từ block" nut:"Từ block" = 1
+nut "Nội thất"
+cho 600
+anh noi-that
+mong "nút Chỉ trần" nut:"Chỉ trần" = 1
+nut "Bản vẽ"
+cho 600
+anh ban-ve
+mong "nút Trích đoạn" nut:"Trích đoạn" = 1
+nut "Ghi chú"
+cho 600
+anh ghi-chu
+mong "nút Tag cửa" nut:"Tag cửa" = 1
+nut "Thống kê"
+cho 600
+anh thong-ke
+nut "Tiêu chuẩn"
+cho 900
+anh tieu-chuan
+nut "Hồ sơ"
+cho 600
+anh ho-so
+mong "nút Danh mục" nut:"Danh mục" = 1
+nut "Đối tác"
+cho 600
+anh doi-tac
+nut "Thiết lập"
+cho 600
+anh thiet-lap
+
+## Bấm nút hình = chạy lệnh, Esc = thoát
+nut "Kiến trúc"
+cho 400
+nut "Vẽ tường"
+cho 1200
+anh dang-ve-tuong
+mong "đang vẽ tường" bien:CMDNAMES co TPA_WALL_DRAW
+phim ESC
+phim ESC
+xong
+nut "Đặt cột"
+cho 1200
+mong "đang đặt cột" bien:CMDNAMES co TPA_COLUMN_PLACE
+phim ESC
+phim ESC
+xong
+
+## Tên nhóm: bấm = thu gọn, bấm lại = mở
+nut "Kết cấu"
+cho 400
+anh thu-nhom
+mong "nhóm Kết cấu đã thu" nut:"Đặt cột" = 0
+nut "Kết cấu"
+cho 400
+mong "nhóm Kết cấu mở lại" nut:"Đặt cột" = 1

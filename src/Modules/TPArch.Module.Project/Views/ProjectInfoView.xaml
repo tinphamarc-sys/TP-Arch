@@ -113,7 +113,7 @@
         </Grid>
       </Expander>
 
-      <Expander Style="{StaticResource Tpa.Section.Row}" Header="Template dự án" b:ExpanderMemory.Key="project.templates" IsExpanded="True"
+      <Expander Style="{StaticResource Tpa.Section.Tiles}" Header="Template dự án" b:ExpanderMemory.Key="project.templates" IsExpanded="True"
                 ToolTip="Layer, vật liệu, chữ, ký hiệu, kiểu, mẫu triển khai, khung tên — dùng lại cho dự án khác">
         <WrapPanel DataContext="{Binding Templates}">
           <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding SaveCommand}" c:TileLight.Command="TPA_TEMPLATE_SAVE" Focusable="False" ToolTip="Lưu thành template">
