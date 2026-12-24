@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.GraphicsInterface;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
+using TPArch.Core.Palette;
 using Column = TPArch.Core.Components.Column;
 
 namespace TPArch.Module.Components.Services
@@ -72,6 +73,7 @@ namespace TPArch.Module.Components.Services
             };
             options.Keywords.AddKey(KeywordRotate, "X", "Xoay 90°");
             options.Keywords.AddKey(KeywordGrid, "T", "Trục (mọi giao trục trong khung)");
+            DrawViewKeys.Add(options.Keywords, DrawViews.Plan);
             options.AppendKeywordsToMessage = true;
 
             PromptPointResult result = prompts.AcquirePoint(options);

@@ -97,7 +97,7 @@ namespace TPArch.UI.Controls
                     if (_boxes.TryGetValue(number.Key, out TextBox? box))
                     {
                         Point at = view.At(number.Center);
-                        double width = Width(number);
+                        double width = BoxWidth(number);
                         box.Arrange(new Rect(Math.Round(at.X - (width / 2)), Math.Round(at.Y - (BoxHeight / 2)), width, BoxHeight));
                     }
                 }
@@ -208,7 +208,7 @@ namespace TPArch.UI.Controls
                 double left = min.X * scale, right = max.X * scale, top = -max.Y * scale, bottom = -min.Y * scale;
                 foreach (FigureNumber number in figure.Numbers)
                 {
-                    double half = Width(number) / 2, x = number.Center.X * scale, y = -number.Center.Y * scale;
+                    double half = BoxWidth(number) / 2, x = number.Center.X * scale, y = -number.Center.Y * scale;
                     left = Math.Min(left, x - half);
                     right = Math.Max(right, x + half);
                     top = Math.Min(top, y - (BoxHeight / 2));
@@ -315,7 +315,7 @@ namespace TPArch.UI.Controls
 
         private static string Text(FigureNumber number) => number.Value?.ToString("0.#", CultureInfo.InvariantCulture) ?? string.Empty;
 
-        private static double Width(FigureNumber number)
+        private static double BoxWidth(FigureNumber number)
         {
             int length = Math.Max(Text(number).Length, number.Value is null ? number.Placeholder.Length : 0);
             return Math.Max(38, (length * 6.8) + 14);
