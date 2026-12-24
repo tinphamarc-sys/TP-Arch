@@ -270,6 +270,14 @@ nếu không định nghĩa thì vẫn vẽ tiếp được"; ADR-0025, spec `do
    - thanh icon 7 ô: Dự án · Trục & Cos · Vẽ · Triển khai · Thống kê · Xuất bản · Đối tác (+ ⚙ Tiêu chuẩn, Trợ giúp) — đặt nút mới đúng ô theo spec free-drawing mục 3;
    - dời / gọn giao diện KHÔNG đổi logic lệnh, lệnh `TPA_*` giữ tên; dùng lại thuật toán đã có (triển khai phòng, mặt cắt, chuẩn hóa xref…), không viết lại.
 
+35. **Tool cho nhiều người, nhiều công ty — hồ sơ mẫu chỉ để tham khảo** (người dùng chốt 24/12, sau khi gửi hồ sơ thật: "các hồ sơ trên chỉ là tham khảo … có đủ mọi công cụ để tạo ra các
+   bản vẽ trên nhanh nhất, tiện nhất, linh hoạt nhất … chứ không phải coppy y chang vậy, công cụ giúp nhiều người, nhiều công ty, khác nhau sử dụng để vẽ nhanh mọi thứ"):
+   - mỗi NỘI DUNG trên bản vẽ (tường, thang, gạch, ghi chú, ký hiệu, bảng, khung…) có một công cụ nhanh, dùng riêng được ở bản vẽ bất kỳ, kể cả chỉ có nét CAD. Công cụ ra cả bộ (bộ tờ, cả
+     căn…) chỉ là lối tắt ghép các công cụ đó, không phải đường duy nhất;
+   - không viết cứng cách trình bày của một công ty (khung tên, kiểu số hiệu, tên + thành phần loại tờ, ký hiệu, bảng): tool kèm mẫu gốc trung tính, người dùng lấy mẫu từ bản vẽ của mình rồi lưu;
+   - hồ sơ người dùng gửi dùng để KIỂM ĐỘ PHỦ (thứ gì trên đó cũng vẽ nhanh được bằng tool, trình bày theo ý người dùng), không dựng lại y như hồ sơ. Bảng nội dung × công cụ:
+     `docs/de-xuat/2026-12-24-ho-so-mau.md`.
+
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 
 Đối tác KHÔNG cài TP-Arch dùng AutoCAD thường vẫn quản lý, chỉnh được dễ dàng MỌI thứ tool tạo ra. Người có TP-Arch nhận lại file thì
