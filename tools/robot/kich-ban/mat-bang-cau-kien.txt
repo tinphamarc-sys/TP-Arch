@@ -1,0 +1,170 @@
+# Cấu kiện trên MẶT BẰNG sau khi có công tắc hình: dầm, cột, sàn, tường từ nét / theo lưới vẫn như cũ; đổi hình bằng từ khóa M / C / D giữa lệnh
+
+lenh TPA_PALETTE
+cho 1200
+kem _mat-cat
+lenh (defun bk (nhan / s i e n r) (setq s (ssget "_X" '((0 . "INSERT"))) i 0 r "") (if s (while (< i (sslength s)) (setq e (ssname s i) n (cdr (assoc 2 (entget e)))) (if (wcmatch n "*_DAM_*,*_COT_*,*_SAN_*,*_TUONG_*") (setq r (strcat r " " n " " (hop e) ";"))) (setq i (1+ i)))) (princ (strcat nhan "=" r)) (princ))
+xong
+nut "Kiến trúc"
+cho 500
+nut "Vẽ trên mặt bằng"
+cho 500
+
+## Tường kín 6 × 4 m rồi sàn trong lòng
+lenh TPA_WALL_DRAW
+cho 1200
+go 0,0
+phim ENTER
+go 6000,0
+phim ENTER
+go 6000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
+phim ENTER
+xong
+mong "có tường" lop:A_Wall_Center = 1
+lenh TPA_SLAB_PICK
+cho 1200
+mong "vẫn trong lệnh sàn" bien:CMDNAMES co TPA_SLAB_PICK
+bam 3000,2000
+cho 600
+phim ENTER
+xong
+mong "một sàn trong vùng tường" so:_SAN_ = 1
+anh san-mat-bang
+
+## Dầm hai điểm
+lenh TPA_BEAM_DRAW
+cho 1200
+bam 8000,0
+bam 8000,4000
+cho 300
+phim ENTER
+xong
+mong "một dầm mặt bằng" so:_DAM_ = 1
+
+## Cột, xoay, Esc
+lenh TPA_COLUMN_PLACE
+cho 1200
+re 9500,1000
+cho 400
+anh re-cot
+bam 9500,1000
+cho 400
+phim ENTER
+xong
+mong "một cột mặt bằng" so:_COT_ = 1
+lenh TPA_COLUMN_PLACE
+cho 1000
+phim ESC
+xong
+mong "Esc: không thêm cột" so:_COT_ = 1
+
+## Từ khóa C trong lệnh dầm mặt bằng: vẽ tiếp trên mặt cắt; M về lại mặt bằng
+lenh TPA_BEAM_DRAW
+cho 1200
+go C
+phim ENTER
+cho 1200
+mong "vẫn trong lệnh dầm" bien:CMDNAMES co TPA_BEAM_DRAW
+mong "bảng nhỏ mặt cắt" nut:"Hatch vật liệu" >= 1
+bam 2000,-1200
+cho 700
+lenh (mon "d1" "beam" 0)
+cho 600
+go M
+phim ENTER
+cho 1200
+mong "vẫn trong lệnh dầm mặt bằng" bien:CMDNAMES co TPA_BEAM_DRAW
+bam 9000,0
+bam 9000,4000
+cho 300
+phim ENTER
+xong
+lenh (mon "d2" "beam" 0)
+xong
+mong "một dầm trên mặt cắt" dong co "con 1"
+mong "hai dầm trên mặt bằng" so:_DAM_ = 2
+
+## Từ khóa trong lệnh cột, sàn
+lenh TPA_COLUMN_PLACE
+cho 1200
+go C
+phim ENTER
+cho 1000
+mong "cột: sang mặt cắt" nut:"Hatch vật liệu" >= 1
+go M
+phim ENTER
+cho 1000
+bam 7000,2000
+cho 400
+phim ENTER
+xong
+mong "cột: về mặt bằng, đặt được" so:_COT_ = 2
+lenh TPA_SLAB_PICK
+cho 1200
+go D
+phim ENTER
+cho 1000
+mong "sàn: sang mặt đứng" bien:CMDNAMES co TPA_SLAB_PICK
+go M
+phim ENTER
+cho 1000
+phim ENTER
+xong
+mong "không thêm sàn" so:_SAN_ = 1
+
+## Tường: N Từ nét, L Theo lưới (chưa có lưới)
+lenh _.LINE 0,-3000 5000,-3000
+phim ENTER
+xong
+lenh TPA_WALL_DRAW
+cho 1200
+go N
+phim ENTER
+cho 800
+lenh _L
+cho 500
+phim ENTER
+cho 900
+xong
+mong "tường từ nét" lop:A_Wall_Center = 2
+anh tuong-tu-net
+lenh TPA_WALL_DRAW
+cho 1200
+go L
+phim ENTER
+cho 1200
+in dong
+phim ESC
+phim ESC
+xong
+mong "L: không hỏng, không thêm tường" lop:A_Wall_Center = 2
+
+## Bấm chọn dầm mặt bằng: bảng nhỏ của mặt bằng; MOVE rồi tool không trả về
+lenh _.ZOOM _W 6500,-500 11500,4500
+xong
+bam 8000,1200
+cho 900
+anh chon-dam
+mong "bảng nhỏ dầm mặt bằng" nut:"Hatch vật liệu" = 0
+phim ESC
+phim ESC
+xong
+lenh (bk "truoc")
+xong
+in dong
+lenh _.MOVE _C 7850,1100 7950,1300
+phim ENTER
+go 0,0
+phim ENTER
+go 0,-300
+phim ENTER
+cho 900
+xong
+lenh (bk "sau")
+xong
+mong "dầm ở đúng chỗ vừa dời" dong co "7903,-268,8103,3733"

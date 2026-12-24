@@ -10,7 +10,9 @@ using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
+using TPArch.Core.Palette;
 using TPArch.Core.Persistence;
+using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Module.Components.Services;
 using TPArch.Module.Components.ViewModels;
@@ -28,9 +30,14 @@ namespace TPArch.Module.Components.Commands
     {
         private const string KeywordPolyline = "Pline";
 
+        /// <summary>Vẽ sàn theo hình đang chọn Bằng · Cắt · Đứng (<see cref="ByView"/>).</summary>
         [CommandMethod(ComponentCommandNames.SlabPick)]
-        public void PickSlabs()
+        public void PickSlabs() => ByView(SolidKinds.Slab, PickSlabsOnPlan);
+
+        /// <summary>Mặt bằng: bấm trong vùng tường kín → sàn; P chọn polyline kín. Trả về hình vừa đổi bằng từ khóa C / D.</summary>
+        private static string? PickSlabsOnPlan()
         {
+            string? view = null;
             Run("tạo sàn", (doc, ed, settings) =>
             {
                 ComponentsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
@@ -49,7 +56,14 @@ namespace TPArch.Module.Components.Commands
                     {
                         var options = new PromptPointOptions("\nBấm vào trong vùng tường kín (Enter xong)") { AllowNone = true, AppendKeywordsToMessage = true };
                         options.Keywords.AddKey(KeywordPolyline, "P", "Polyline kín");
+                        DrawViewKeys.Add(options.Keywords, DrawViews.Plan);
                         PromptPointResult picked = ed.GetPoint(options);
+                        view = picked.Status == PromptStatus.Keyword ? DrawViewKeys.ViewOf(picked.StringResult) : null;
+                        if (view != null)
+                        {
+                            break;
+                        }
+
                         if (picked.Status == PromptStatus.Keyword)
                         {
                             created += SlabsFromPolylines(ed, db, settings, current, level, existing);
@@ -95,6 +109,7 @@ namespace TPArch.Module.Components.Commands
                     ed.WriteMessage($"\nTP-Arch: đã tạo {created} sàn. Bấm chọn sàn → bảng nhỏ để đổi kiểu / cos / xóa.");
                 }
             });
+            return view;
         }
 
         [CommandMethod(ComponentCommandNames.SlabQuickEdit, CommandFlags.UsePickSet | CommandFlags.Redraw)]

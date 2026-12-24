@@ -27,7 +27,12 @@ namespace TPArch.Robot.Probe
         private static readonly List<UIElement> Hovered = new List<UIElement>();
         private static readonly List<(int Message, IntPtr W, IntPtr L)> Ours = new List<(int, IntPtr, IntPtr)>();
         private static bool _down;
+        private static bool _overPanel;
         private static int _dropped;
+        private static bool _watching;
+
+        /// <summary>Số lần AutoCAD thấy chuột ảo đi trong khung nhìn (0 = nó đang bỏ qua chuột ảo).</summary>
+        public static int Seen { get; private set; }
 
         /// <summary>Trạng thái để dò lỗi robot: cửa sổ khung nhìn, tin nhắn chưa tới nơi, tin nhắn thật đã bỏ.</summary>
         public static string State()
@@ -70,10 +75,32 @@ namespace TPArch.Robot.Probe
             };
             ShellPreferences.Current.PanelLeft = SystemParameters.PrimaryScreenWidth / 2 + 430; // bảng nhỏ nằm trong nửa phải màn hình, không lấn sang chỗ người dùng làm việc
             ShellPreferences.Current.PanelTop = 150;
+
+            // Bảng lớn của tool mở giữa AutoCAD, rộng hơn nửa màn hình thì tràn sang chỗ người dùng → đẩy mép trái về nửa phải.
+            EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler((s, e) =>
+                ((Window)s).Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+                {
+                    if (s is Window { WindowState: WindowState.Normal, IsVisible: true } window && window.Left < SystemParameters.PrimaryScreenWidth / 2)
+                    {
+                        window.Left = SystemParameters.PrimaryScreenWidth / 2;
+                    }
+                }))));
         }
 
         public static void Move(int x, int y)
         {
+            if (!_watching && Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument is Document doc)
+            {
+                _watching = true;
+                doc.Editor.PointMonitor += (s, e) => Seen++;
+            }
+
+            if (_overPanel)
+            {
+                _overPanel = false;
+                Hover(null); // rê ra bản vẽ = rời bảng
+            }
+
             VirtualMouse.At = (x, y);
             Mouse(0x0200, _down ? 1 : 0);
         }
@@ -119,10 +146,11 @@ namespace TPArch.Robot.Probe
                 return;
             }
 
+            bool chars = text.Any(c => VkKeyScan(c) is short s && (s == -1 || (s & 0xFF00) != 0)); // có chữ hoa / dấu: gửi cả chuỗi dạng chữ, trộn với phím thì sai thứ tự
             foreach (char c in text)
             {
                 short scan = VkKeyScan(c);
-                if (scan == -1 || (scan & 0xFF00) != 0)
+                if (chars)
                 {
                     Post(View(), 0x0102, (IntPtr)c, (IntPtr)1);
                 }
@@ -166,15 +194,24 @@ namespace TPArch.Robot.Probe
             }));
         }
 
-        public static void Hover(FrameworkElement e)
+        /// <summary>Rê chuột lên một nút / thẻ: báo thẳng cho WPF chuột đang ở trên nó (IsMouseOver bật → nút ẩn trong thẻ hiện ra, như chuột thật).</summary>
+        public static void Hover(FrameworkElement? e)
         {
+            MethodInfo? over = typeof(MouseDevice).GetMethod("ChangeMouseOver", BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(IInputElement), typeof(int) }, null);
+            if (over != null)
+            {
+                _overPanel = e != null;
+                over.Invoke(System.Windows.Input.Mouse.PrimaryDevice, new object?[] { e, Environment.TickCount });
+                return;
+            }
+
             foreach (UIElement old in Hovered)
             {
                 old.RaiseEvent(new MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = System.Windows.Input.Mouse.MouseLeaveEvent });
             }
 
             Hovered.Clear();
-            for (DependencyObject? at = e; at != null; at = VisualTreeHelper.GetParent(at))
+            for (DependencyObject? at = e; at != null; at = VisualTreeHelper.GetParent(at)) // bản .NET không có hàm trên: chỉ báo sự kiện
             {
                 if (at is UIElement element)
                 {
@@ -247,6 +284,19 @@ namespace TPArch.Robot.Probe
         /// <summary>Trả cửa sổ đang dùng về cho người dùng (gọi từ chính AutoCAD thử — tiến trình đang ở trước mới được phép).</summary>
         public static void GiveBack(long window) => SetForegroundWindow(window == 0 ? GetShellWindow() : (IntPtr)window);
 
+        /// <summary>
+        /// AutoCAD bỏ qua mọi chuột ảo khi nó chưa từng được đứng trước (Windows chỉ cho đứng trước khi người dùng đang ở cửa sổ đã mở ra nó). Báo cho nó một nhịp "được dùng" ngay trong tiến trình
+        /// của nó: cửa sổ, bàn phím của người dùng không bị đụng.
+        /// </summary>
+        public static void Wake()
+        {
+            IntPtr main = Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle;
+            SendMessage(main, 0x001C, (IntPtr)1, IntPtr.Zero); // WM_ACTIVATEAPP
+            SendMessage(main, 0x0086, (IntPtr)1, IntPtr.Zero); // WM_NCACTIVATE
+            SendMessage(main, 0x0006, (IntPtr)1, IntPtr.Zero); // WM_ACTIVATE
+            SetFocus(View());
+        }
+
         /// <summary>Cửa sổ khung nhìn (con trong cùng) giữa bản vẽ đang mở.</summary>
         public static IntPtr View()
         {
@@ -278,6 +328,8 @@ namespace TPArch.Robot.Probe
         [DllImport("user32.dll")] private static extern IntPtr SetFocus(IntPtr h);
 
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr h, int message, IntPtr w, IntPtr l);
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr h, StringBuilder text, int size);
 

@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Autodesk.AutoCAD.Colors;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.GraphicsInterface;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Placement;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using Tolerance = TPArch.Core.Geometry.Tolerance;
@@ -86,65 +86,13 @@ namespace TPArch.Module.Interior.Services
             return (dashes, shape.Cut.Count > 0 ? shape.Cut[0] : null);
         }
 
-        public static void Draw(WorldDraw draw, (List<Segment2> Dashes, List<Vector2>? Fill) sketch)
-        {
-            draw.SubEntityTraits.Color = TransientPreview.TentativeColor;
-            if (sketch.Fill != null && sketch.Fill.Count >= 3)
-            {
-                try
-                {
-                    draw.SubEntityTraits.FillType = FillType.FillAlways;
-                    draw.SubEntityTraits.Transparency = new Transparency((byte)38);
-                    var points = new Point3dCollection();
-                    foreach (Vector2 p in sketch.Fill)
-                    {
-                        points.Add(p.ToPoint3d());
-                    }
-
-                    draw.Geometry.Polygon(points);
-                }
-                catch (System.Exception)
-                {
-                    // Card đồ họa không tô được: chỉ còn nét đứt.
-                }
-                finally
-                {
-                    draw.SubEntityTraits.FillType = FillType.FillNever;
-                    draw.SubEntityTraits.Transparency = new Transparency((byte)255);
-                }
-            }
-
-            foreach (Segment2 s in sketch.Dashes)
-            {
-                draw.Geometry.WorldLine(s.Start.ToPoint3d(), s.End.ToPoint3d());
-            }
-        }
+        public static void Draw(WorldDraw draw, (List<Segment2> Dashes, List<Vector2>? Fill) sketch) => TentativePreview.Draw(draw, sketch.Dashes, sketch.Fill);
 
         /// <summary>Hình đứng yên (TransientPreview) — lúc hỏi phía chỉ sau khi chọn nét / phòng.</summary>
-        public static void Freeze(TransientPreview preview, (List<Segment2> Dashes, List<Vector2>? Fill) sketch)
-        {
-            preview.Clear();
-            foreach (Segment2 s in sketch.Dashes)
-            {
-                preview.Add(EntityFactory.CreateLine(s), TransientPreview.TentativeColor);
-            }
-        }
+        public static void Freeze(TransientPreview preview, (List<Segment2> Dashes, List<Vector2>? Fill) sketch) => TentativePreview.Freeze(preview, sketch.Dashes);
 
         /// <summary>Cỡ nét đứt theo vùng đang xem (khoảng 1/150 chiều cao màn hình).</summary>
-        public static double DashSize(Editor ed)
-        {
-            try
-            {
-                using (ViewTableRecord view = ed.GetCurrentView())
-                {
-                    return Math.Max(view.Height / 150.0, 1);
-                }
-            }
-            catch (System.Exception)
-            {
-                return 40;
-            }
-        }
+        public static double DashSize(Editor ed) => TentativePreview.DashSize(ed);
     }
 
     /// <summary>Vẽ chỉ mặt bằng như PLINE: bấm từng điểm dọc mặt tường; F lật phía, U lùi một điểm, Enter / Space xong.</summary>

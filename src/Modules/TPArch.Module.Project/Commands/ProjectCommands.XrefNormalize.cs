@@ -273,7 +273,7 @@ namespace TPArch.Module.Project.Commands
             }
 
             string level = project.Levels.FirstOrDefault(l => l.Id == levelId)?.Name ?? "chưa gán tầng";
-            xref.Editor.WriteMessage($"\nTP-Arch: đang chuẩn hóa {block} ({level}). Tab Triển khai › Mặt bằng xref: Tường (pick nét / hatch tường mẫu) → Cửa (pick block cửa mẫu); xong bấm Xong (lưu, tải lại xref) hoặc Hủy.");
+            xref.Editor.WriteMessage($"\nTP-Arch: đang chuẩn hóa {block} ({level}). Tab Kiến trúc: Tường từ nét → Cửa từ block; xong bấm ✓ Xong ở đầu palette (lưu, tải lại xref) hoặc Hủy.");
             TPArch.UI.Feedback.Toasts.Info($"Chuẩn hóa {block} ({level}) — Tường, Cửa rồi Xong", "xref.normalize");
             return xref;
         }

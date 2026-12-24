@@ -1,0 +1,66 @@
+# Mặt bằng theo nội dung: bấm thẻ hình trên tab Bản vẽ, quét mặt bằng, bật thêm nội dung trên mini panel, đặt
+
+## Phòng 4 × 3,6 m có cửa, tag, đồ
+lenh TPA_PALETTE
+cho 1200
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1000,-1500 12000,12000
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+bam 0,0
+bam 4000,0
+bam 4000,3600
+bam 0,3600
+bam 0,0
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 700,0
+cho 800
+phim ESC
+xong
+lenh TPA_ROOM_PLACE
+cho 1500
+bam 2500,1500
+cho 1000
+phim ESC
+phim ESC
+xong
+
+## Thẻ Nội thất: chưa quét thì hỏi vùng quét
+nut "Bản vẽ"
+cho 500
+nut "Nội thất[2]"
+cho 1200
+mong "đang chạy lệnh mặt bằng" bien:CMDNAMES co TPA_SCENARIO_VIEW
+bam -500,-800
+bam 4600,4200
+phim ENTER
+cho 400
+bam 0,0
+cho 600
+phim ENTER
+cho 1500
+anh bang-noi-dung
+mong "thẻ Lát sàn trên mini panel" nut:"Lát sàn" >= 1
+mong "tóm tắt một bản vẽ" chu:"1 × 1 mặt bằng = 1 bản vẽ" co 1
+
+## Bật thêm Lát sàn rồi đặt: hai bản vẽ
+nut "Lát sàn[2]"
+cho 500
+anh bat-them-lat-san
+bam 6000,6000
+cho 2500
+xong
+anh da-dat
+lenh (defun kiem (/ e d h) (setq h 0 e (tblnext "BLOCK" T)) (while e (setq d (cdr (assoc -2 e))) (while d (if (and (= (cdr (assoc 0 (entget d))) "HATCH") (= (cdr (assoc 77 (entget d))) 1)) (setq h (1+ h))) (setq d (entnext d))) (setq e (tblnext "BLOCK"))) (princ (strcat "o gach=" (itoa h))) (princ))
+lenh (kiem)
+xong
+mong "lát sàn có ô gạch" dong co "o gach=1"
+lenh _.ZOOM _W 5500,-3800 11500,1000
+xong
+anh lat-san

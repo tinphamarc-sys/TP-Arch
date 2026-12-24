@@ -38,6 +38,12 @@ namespace TPArch.Robot
         {
         }
 
+        /// <summary>AutoCAD thử đã thấy chuột ảo chưa.</summary>
+        public bool Reaches => _ask("vseen") != "0";
+
+        /// <summary>Chưa thấy → đánh thức trong chính tiến trình của nó.</summary>
+        public void Wake() => _ask("vwake");
+
         public override void Move(int x, int y)
         {
             for (int i = 1; i <= 4; i++) // đi từng quãng như tay người: jig thấy hướng rê

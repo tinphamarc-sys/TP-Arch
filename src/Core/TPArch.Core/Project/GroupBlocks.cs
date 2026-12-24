@@ -131,6 +131,15 @@ namespace TPArch.Core.Project
             return "MC" + key + (room.Length > 0 ? "-" + room : string.Empty);
         }
 
+        /// <summary>
+        /// Vị trí của mặt cắt sau khi đổi tên (A → 1): MCA-P1 → MC1-P1, phần mã phòng giữ nguyên. Vị trí không phải của mặt cắt <paramref name="oldKey"/> / tên bỏ dấu như nhau → null.
+        /// </summary>
+        public static string? RenameSection(string? location, string? oldKey, string? newKey)
+        {
+            string text = Clean(location), from = SectionLocation(oldKey, null), to = SectionLocation(newKey, null);
+            return from != to && text.StartsWith(from, StringComparison.Ordinal) && (text.Length == from.Length || text[from.Length] == '-') ? to + text.Substring(from.Length) : null;
+        }
+
         /// <summary>Mẫu tên thiếu phần phân biệt → câu báo ngắn (3 block / các tầng sẽ trùng tên, tool phải thêm hậu tố); mẫu trống (= mặc định) hoặc đủ → null.</summary>
         public static string? PatternProblem(string? pattern)
         {

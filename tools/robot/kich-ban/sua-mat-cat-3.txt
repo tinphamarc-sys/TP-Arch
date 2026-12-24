@@ -1,0 +1,196 @@
+# Bảng nhỏ khi chọn cấu kiện trên mặt cắt: ô kiểu, cao, tự chạm, nét thấy, hatch, vật liệu, tỷ lệ, chọn lẫn, xóa; mở bảng kiểu giữa lúc vẽ; Esc giữa chừng
+
+lenh TPA_PALETTE
+cho 1000
+kem _mat-cat
+nut "Kiến trúc"
+cho 400
+nut "Vẽ trên mặt cắt"
+cho 400
+lenh TPA_SLAB_PICK
+cho 1200
+go 0,0
+phim ENTER
+go 8000,0
+phim ENTER
+phim ENTER
+go 0,3600
+phim ENTER
+go 8000,3600
+phim ENTER
+phim ENTER
+phim ENTER
+xong
+lenh TPA_BEAM_DRAW
+cho 1000
+go 1000,3000
+phim ENTER
+phim ENTER
+xong
+lenh TPA_WALL_DRAW
+cho 1200
+go 1000,1500
+phim ENTER
+go 4000,1500
+phim ENTER
+phim ENTER
+xong
+lenh (mon "a" "wall" 0)
+xong
+mong "tường T100 cao 3500" dong co "a=3950,0,4050,3500"
+
+## Ô kiểu, cao gõ tay, tự chạm lại
+lenh _.ZOOM _W 2500,300 5500,2200
+xong
+re 4600,1500
+bam 3950,1500
+cho 900
+nut "T200[2]"
+cho 900
+xong
+anh kieu-t200
+lenh (mon "k" "wall" 0)
+xong
+in dong
+mong "bấm ô kiểu: dày 200 quanh tim" dong co "k=3900,0,4100,3500"
+nhap "Cao — xóa" 1000
+cho 900
+xong
+lenh (mon "c" "wall" 0)
+xong
+mong "gõ cao 1000: đỉnh hạ xuống, chân giữ" dong co "c=3900,0,4100,1000"
+nut "Tự chạm sàn"
+cho 900
+xong
+lenh (mon "t" "wall" 0)
+xong
+mong "tự chạm lại đáy sàn" dong co "t=3900,0,4100,3500"
+phim CTRL+Z
+xong
+cho 700
+lenh (mon "u" "wall" 0)
+xong
+mong "Ctrl+Z một lần: lùi đúng một thay đổi" dong co "u=3900,0,4100,1000"
+phim CTRL+Z
+xong
+cho 700
+
+## Nét thấy, hatch, vật liệu, tỷ lệ
+re 4600,1500
+bam 3900,1500
+cho 900
+nut "Nét thấy, không cắt"
+cho 900
+xong
+lenh (mon "n" "wall" 0)
+xong
+in dong
+mong "nét thấy: layer nét thấy, bỏ hatch" dong co "n=3900,0,4100,3500 A_Seen con"
+anh net-thay
+nut "Nét thấy, không cắt"
+cho 900
+xong
+lenh (mon "l" "wall" 0)
+xong
+in dong
+mong "cắt lại: layer tường, có hatch" dong co "l=3900,0,4100,3500 A_Wall hatch"
+nut "Hatch vật liệu"
+cho 900
+xong
+lenh (mon "h" "wall" 0)
+xong
+mong "tắt hatch: layer giữ nguyên" dong co "h=3900,0,4100,3500 A_Wall con"
+nut "Hatch vật liệu"
+cho 900
+xong
+nut "NÂNG CAO"
+cho 500
+anh nang-cao
+nut "Vật liệu hatch"
+cho 600
+anh vat-lieu
+nut "Bê tông cốt thép"
+cho 900
+xong
+lenh (defun mau (nhan / s e) (setq s (ssget "_X" '((0 . "HATCH") (-3 ("TPA_MC_NET")))) e (entget (ssname s 0))) (princ (strcat nhan "=" (cdr (assoc 2 e)) " " (rtos (cdr (assoc 41 e)) 2 3))) (princ))
+lenh (mau "bt")
+xong
+in dong
+nho M dong
+lenh (mon "v" "wall" 0)
+xong
+in dong
+anh be-tong
+nut "Tỷ lệ hình"
+cho 600
+anh ty-le
+nut "1/100"
+cho 900
+xong
+lenh (mau "tl")
+xong
+in dong
+nut "NÂNG CAO"
+cho 400
+phim ESC
+phim ESC
+xong
+
+## Chọn lẫn dầm và tường: chỉ còn việc chung
+lenh _.ZOOM _W 0,2400 3000,3900
+xong
+keo 1300,3400 700,2800
+cho 900
+anh chon-lan
+mong "bảng ghi số cấu kiện" chu:"2 cấu kiện" co "2 cấu kiện"
+mong "không còn số đo riêng" nut:"Dày lõi tường" = 0
+nho H so:Hatch
+nut "Xóa"
+cho 900
+xong
+lenh (mon "d" "beam" 0)
+xong
+mong "dầm đã xóa" dong co "d=khong"
+lenh (mon "w" "wall" 0)
+xong
+mong "còn một tường" dong co "con 1"
+phim CTRL+Z
+xong
+cho 700
+mong "Ctrl+Z một lần: hatch về đủ" so:Hatch = $H
+lenh (mon "w2" "wall" 0)
+xong
+mong "đủ hai tường" dong co "con 2"
+
+## Bảng kiểu mở giữa lúc vẽ, đóng là vẽ tiếp
+lenh TPA_COLUMN_PLACE
+cho 1200
+nut "Bảng kiểu"
+cho 1800
+anh bang-kieu-cot
+nut "Hủy"
+cho 1500
+mong "đóng bảng: vẽ cột tiếp" bien:CMDNAMES co TPA_COLUMN_PLACE
+go 6000,1500
+phim ENTER
+cho 300
+phim ESC
+xong
+lenh (mon "cot" "column" 0)
+xong
+mong "cột đã bấm vẫn còn sau Esc" dong co "cot=5900,0,6100,3500"
+
+## Esc giữa chừng: không để lại gì
+nho P so:Polyline
+lenh TPA_SLAB_PICK
+cho 1000
+go 0,5000
+phim ENTER
+re 3000,5000
+cho 200
+phim ESC
+cho 300
+phim ESC
+xong
+mong "Esc: không thừa nét" so:Polyline = $P
+anh cuoi

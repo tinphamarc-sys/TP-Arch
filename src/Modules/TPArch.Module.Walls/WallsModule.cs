@@ -80,7 +80,9 @@ namespace TPArch.Module.Walls
             _doorTypes.StartListening();
             WallsRuntime.DoorTypes = _doorTypes;
 
-            // Nút của Tường / Cửa / Thống kê: tab ghép Vẽ / Thống kê (V2 06/12) dựng từ bảng Core CommandPlacements — module không tự đăng ký tab.
+            // Nút của Tường / Cửa / Thống kê: tab ghép Kiến trúc / Thống kê (V2 06/12) dựng từ bảng Core CommandPlacements — module không tự đăng ký tab, chỉ góp hàng "vẽ ngay" dưới nút.
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Draw, "draw.walls.types", string.Empty, 11, () => TypeStrips.Walls(host.Commands)));
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Draw, "draw.doors.types", string.Empty, 21, () => TypeStrips.Doors(host.Commands)));
 
             host.AddRibbonButton(new RibbonButtonRegistration("Tường", "Vẽ tường", WallCommandNames.Draw, "Vẽ tường theo điểm"));
             host.AddRibbonButton(new RibbonButtonRegistration(
@@ -140,6 +142,7 @@ namespace TPArch.Module.Walls
             ToolTables.Register(new WallTableSource()); // I7d: bảng thống kê tường / cửa là AutoCAD Table
             Adopters.Register(new DoorAdopter()); // I8b: nhận nuôi block cửa thư viện / nét tim tường
             Adopters.Register(new WallLineAdopter());
+            host.RegisterService<TPArch.UI.Shell.IWallTypeCatalog>(new WallTypeCatalog()); // 24/12: tường trên mặt cắt / mặt đứng (module Cấu kiện) dùng cùng kiểu với mặt bằng
             host.RegisterService<IWallBuilder>(new Commands.WallBuilderService()); // TK3: bảng Triển khai phòng dựng tường bao / sửa cửa
             host.RegisterService<IDoorLibraryService>(new DoorLibraryService(WallsRuntime.Library)); // mẫu cửa 3 mặt: Lưu / chọn thư viện trên mini panel cửa (30/11)
             TPArch.Cad.AutoCAD.Walls.WallModelEditors.Register(WallModelEditor.Apply); // 02/12: ghi sửa cửa từ file tổng vào file xref

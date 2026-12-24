@@ -89,6 +89,9 @@ namespace TPArch.Robot.Probe
             }
         }
 
+        private static readonly HashSet<Document> Watched = new HashSet<Document>();
+        private static int _started;
+
         private static string Answer(string question)
         {
             int cut = question.IndexOf(' ');
@@ -104,9 +107,18 @@ namespace TPArch.Robot.Probe
                     VirtualHands.View(); // biết đúng khung nhìn trước khi đổi toạ độ
                     double[] xy = rest.Split(',').Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
                     return ScreenPoints.Of(doc!, new Point3d(xy[0], xy[1], 0)) is Point at ? F(at.X) + "," + F(at.Y) : "!không tính được điểm màn hình";
-                case "send":
+                case "send": // trả số lệnh đã chạy TRƯỚC khi gửi → người máy hỏi "started" tới khi số này đổi
+                    if (Watched.Add(doc!))
+                    {
+                        doc!.CommandWillStart += (s, e) => _started++;
+                        doc.LispWillStart += (s, e) => _started++;
+                    }
+
+                    string before = _started.ToString(CultureInfo.InvariantCulture);
                     doc!.SendStringToExecute(rest + "\n", true, false, true);
-                    return "ok";
+                    return before;
+                case "started":
+                    return _started.ToString(CultureInfo.InvariantCulture);
                 case "ents":
                     return Entities(doc!);
                 case "picked":
@@ -125,6 +137,11 @@ namespace TPArch.Robot.Probe
                     string[] key = rest.Split(' ');
                     VirtualHands.Key(int.Parse(key[0], CultureInfo.InvariantCulture), key[1] == "down");
                     return "ok";
+                case "vwake":
+                    VirtualHands.Wake();
+                    return "ok";
+                case "vseen":
+                    return VirtualHands.Seen.ToString(CultureInfo.InvariantCulture);
                 case "giveback":
                     VirtualHands.GiveBack(long.Parse(rest, CultureInfo.InvariantCulture));
                     return "ok";

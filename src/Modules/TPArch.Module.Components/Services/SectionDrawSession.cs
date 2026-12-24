@@ -1,0 +1,595 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Geometry;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Placement;
+using TPArch.Cad.AutoCAD.Sections;
+using TPArch.Cad.AutoCAD.Shortcuts;
+using TPArch.Core.Geometry;
+using TPArch.Core.Palette;
+using TPArch.Core.Project;
+using TPArch.Core.Sections;
+using TPArch.Core.Settings;
+using TPArch.Core.Shortcuts;
+using TPArch.UI.Feedback;
+using TPArch.UI.QuickPanel;
+using TPArch.UI.State;
+using SectionType = TPArch.Core.Sections.SectionType;
+using Vector2 = TPArch.Core.Geometry.Vector2;
+
+namespace TPArch.Module.Components.Services
+{
+    /// <summary>
+    /// Một lượt vẽ dầm / sàn / cột / tường trên mặt cắt hoặc mặt đứng (spec docs/specs/ui/draw-any-view.md mục 3): rê → bấm là có hình đúng quy ước hình triển khai, tự chạm sàn, tự treo dưới sàn; phím một
+    /// chạm + bảng nhỏ đổi tại chỗ; U lùi từng món. Nét quanh chỗ vẽ đọc MỘT lần lúc vào lệnh (AGENTS.md mục 33). Mọi lựa chọn nhớ trên máy theo loại + hình.
+    /// </summary>
+    internal sealed class SectionDrawSession
+    {
+        private const string StatePrefix = "components.section.";
+        private const string ScaleKey = StatePrefix + "scale"; // chung mọi loại: một hình có một tỷ lệ
+
+        private readonly Document _doc;
+        private readonly Editor _ed;
+        private readonly Database _db;
+        private readonly ProjectSettings _settings;
+        private readonly string _kind;
+        private readonly string _name;
+        private readonly Stack<(int Count, Action<Transaction, SectionWriter> Undo)> _done = new Stack<(int, Action<Transaction, SectionWriter>)>();
+        private readonly HashSet<string> _warnings = new HashSet<string>(StringComparer.Ordinal);
+        private SectionSceneReader _reader = null!;
+        private SectionPartJig _jig = null!;
+        private SectionSetup _setup = null!;
+        private IReadOnlyList<SectionType> _types = Array.Empty<SectionType>();
+        private string _view = DrawViews.Section;
+        private int _drawn;
+
+        public SectionDrawSession(Document doc, ProjectSettings settings, string kind)
+        {
+            _doc = doc ?? throw new ArgumentNullException(nameof(doc));
+            _ed = doc.Editor;
+            _db = doc.Database;
+            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _kind = kind;
+            _name = SectionPartNames.Of(kind).ToLowerInvariant();
+        }
+
+        private static SectionPartPanelHost? Panel => ComponentsRuntime.PartPanel;
+
+        /// <summary>Vẽ tới khi Enter / Esc. false = người dùng vừa đổi về mặt bằng (bên gọi vẽ tiếp ở mặt bằng).</summary>
+        public bool Run()
+        {
+            var watch = Stopwatch.StartNew();
+            _reader = _doc.ReadOnly(tr => SectionSceneReader.Read(tr, _db, _settings));
+            ComponentsRuntime.Logger?.Info($"Vẽ {_name} {DrawViewState.Current}: đọc {_reader.Scene.Count} nét quanh chỗ vẽ trong {watch.ElapsedMilliseconds} ms.");
+            using (var keys = new OneTouchKeys())
+            using (_jig = new SectionPartJig(_ed, _reader.Scene, () => keys.Typed))
+            {
+                _jig.Options.DefaultHeight = SettingsRules.WallHeight(_settings);
+                LoadView(DrawViewState.Current);
+                keys.Bind(ToolActions.Cycle, NextAlign);
+                keys.Bind(ToolActions.Distance, () => OneTouchKeys.SendKeyword(SectionPartJig.KeyDistance)); // lượt rê dừng → gõ số trên dim tạm
+                if (_kind == SolidKinds.Beam || _kind == SolidKinds.Column)
+                {
+                    keys.Bind(ToolActions.Rotate, Turn);
+                }
+
+                using (Panel?.ShowDraw(_setup.Part, _setup.FixedHeight, Apply))
+                {
+                    try
+                    {
+                        return Loop(keys);
+                    }
+                    finally
+                    {
+                        Report();
+                    }
+                }
+            }
+        }
+
+        private bool Loop(OneTouchKeys keys)
+        {
+            while (true)
+            {
+                PromptResult result = _ed.Drag(_jig);
+                switch (result.Status)
+                {
+                    case PromptStatus.Keyword:
+                        if (DrawViewKeys.ViewOf(result.StringResult) is string view)
+                        {
+                            DrawViewState.Current = view;
+                            if (DrawViews.IsPlan(view))
+                            {
+                                return false;
+                            }
+
+                            LoadView(view);
+                        }
+                        else
+                        {
+                            Keyword(result.StringResult, keys);
+                        }
+
+                        break;
+                    case PromptStatus.OK:
+                        if (_jig.HasCursor)
+                        {
+                            Click(_jig.Cursor, keys.Typed);
+                        }
+
+                        break;
+                    case PromptStatus.None when _jig.Gesture == SectionGesture.Path && _jig.Clicks.Count >= 2:
+                        FinishPath(); // Enter khép sàn đang bấm; Enter lần nữa là xong lệnh
+                        break;
+                    default:
+                        if (_jig.Gesture == SectionGesture.Path && CommandResume.IsPending(SectionTypeSource.Command(_kind)))
+                        {
+                            FinishPath(); // lệnh dừng để mở bảng kiểu: giữ phần đã bấm
+                        }
+
+                        return true;
+                }
+            }
+        }
+
+        private void LoadView(string view)
+        {
+            _view = view;
+            _types = SectionTypeSource.Of(_kind);
+            double scale = ToolState.GetNumber(ScaleKey, 0);
+            scale = scale > 0 ? scale : _settings.DrawingScale;
+            _setup = SectionSetup.Start(ToolState.GetObject<SectionSetup>(StateKey), _kind, view, _types, SectionTypeSource.CurrentId(_kind), scale);
+            _setup.Part.Scale = scale;
+            Show();
+        }
+
+        private string StateKey => StatePrefix + _kind + "." + _view;
+
+        /// <summary>Hình rê + bảng nhỏ theo lựa chọn đang có.</summary>
+        private void Show()
+        {
+            _jig.CanTurn = SectionTypeSource.CanTurn(_setup.Part, true);
+            _jig.Set(_setup.Part, _setup.FixedHeight);
+            Panel?.RefreshDraw(_setup.Part, _setup.FixedHeight);
+        }
+
+        /// <summary>Một thay đổi trên bảng nhỏ / phím: áp, nhớ, hình rê vẽ lại ngay.</summary>
+        private void Apply(SectionPartPatch patch)
+        {
+            _setup.Apply(patch, _types);
+            if (_setup.Part.TypeId.Length > 0)
+            {
+                SectionTypeSource.Use(_kind, _setup.Part.TypeId); // gõ cỡ trùng một kiểu có sẵn = chọn kiểu đó
+                _setup.TypeId = _setup.Part.TypeId;
+            }
+
+            if (patch.Scale is double scale && scale > 0)
+            {
+                ToolState.SetNumber(ScaleKey, scale);
+            }
+
+            ToolState.SetObject(StateKey, _setup);
+            Show();
+            CursorNudge.Nudge();
+        }
+
+        private void NextAlign()
+        {
+            SectionPart part = _setup.Part;
+            if (part.IsSlab)
+            {
+                Apply(new SectionPartPatch { Align = part.Align > 0 ? 0 : 1 });
+            }
+            else if (!part.IsRun)
+            {
+                Apply(new SectionPartPatch { Align = part.Align >= 1 ? -1 : part.Align + 1 });
+            }
+        }
+
+        private void Turn()
+        {
+            if (_jig.CanTurn)
+            {
+                Apply(new SectionPartPatch { Turn = true });
+            }
+        }
+
+        private void Keyword(string keyword, OneTouchKeys keys)
+        {
+            switch (keyword)
+            {
+                case SectionPartJig.KeyAlign:
+                    NextAlign();
+                    break;
+                case SectionPartJig.KeyTurn:
+                    Turn();
+                    break;
+                case SectionPartJig.KeyDistance:
+                    TypeOnDim(keys);
+                    break;
+                case SectionPartJig.KeyUndo:
+                    Undo();
+                    break;
+                case SectionPartJig.KeyLines:
+                    keys.Paused = true; // đang chọn đối tượng: F, R, Tab là của AutoCAD
+                    try
+                    {
+                        TakeLines();
+                    }
+                    finally
+                    {
+                        keys.Paused = false;
+                    }
+
+                    break;
+            }
+        }
+
+        private void Click(Vector2 at, bool typed)
+        {
+            switch (_jig.Gesture)
+            {
+                case SectionGesture.Path:
+                case SectionGesture.Run when _jig.Clicks.Count == 0:
+                    _jig.Click(at);
+                    break;
+                case SectionGesture.Run:
+                    if (_jig.BuildAt(SectionPlacer.RunEnd(_jig.Clicks[0], at, typed)) is SectionDraft run && Write(run))
+                    {
+                        _jig.Restart();
+                    }
+
+                    break;
+                default:
+                    if (_jig.BuildAt(at) is SectionDraft draft)
+                    {
+                        Write(draft);
+                    }
+
+                    break;
+            }
+        }
+
+        private void FinishPath()
+        {
+            if (_jig.Finished() is SectionDraft draft)
+            {
+                Write(draft);
+            }
+
+            _jig.Restart();
+        }
+
+        /// <summary>Ghi hình vừa bấm; sàn / dầm vẽ sau thì món đang đứng dưới nhường phần nằm trong nó. false = chỗ này đã có đúng hình đó.</summary>
+        private bool Write(SectionDraft draft)
+        {
+            SectionPart part = SectionPlacer.Finish(_setup.Part, draft);
+            if (_reader.Has(part.Kind, draft.Outline))
+            {
+                _ed.WriteMessage($"\nTP-Arch: chỗ này đã có {_name} y hệt.");
+                return false;
+            }
+
+            ObjectId id = ObjectId.Null;
+            var trimmed = new List<(ObjectId Id, SectionPart Before, SectionPart After, List<Vector2> Old, List<Vector2> New)>();
+            _db.Run(tr =>
+            {
+                var writer = new SectionWriter(tr, _db, _settings);
+                id = writer.Create(ObjectId.Null, part, draft.Outline);
+                foreach (ObjectId other in Under(part, draft.Outline))
+                {
+                    if (Trim(tr, writer, other, part, draft.Outline) is (SectionPart before, SectionPart after, List<Vector2> old, List<Vector2> next))
+                    {
+                        trimmed.Add((other, before, after, old, next));
+                    }
+                }
+
+                _warnings.UnionWith(writer.Warnings);
+            });
+
+            _reader.Put(id, draft.Outline, part.Kind);
+            foreach ((ObjectId other, SectionPart _, SectionPart after, List<Vector2> _, List<Vector2> outline) in trimmed)
+            {
+                _reader.Put(other, outline, after.Kind);
+            }
+
+            Done(1, (tr, writer) =>
+            {
+                if (Open(tr, id) is Polyline carrier)
+                {
+                    writer.Erase(carrier);
+                }
+
+                _reader.Remove(id);
+                foreach ((ObjectId other, SectionPart before, SectionPart after, List<Vector2> old, List<Vector2> _) in trimmed)
+                {
+                    if (Open(tr, other) is Polyline line)
+                    {
+                        writer.Apply(line, after, before, old);
+                        _reader.Put(other, old, before.Kind);
+                    }
+                }
+            });
+            return true;
+        }
+
+        /// <summary>Món đang có mà đỉnh nằm trong sàn (dầm) vừa vẽ: dầm, cột, tường dưới sàn; cột, tường dưới dầm.</summary>
+        private List<ObjectId> Under(SectionPart part, IReadOnlyList<Vector2> outline)
+        {
+            if (!part.IsSlab && !part.IsBeam)
+            {
+                return new List<ObjectId>();
+            }
+
+            double x0 = outline.Min(p => p.X), x1 = outline.Max(p => p.X);
+            return _reader.Parts
+                .Where(p => p.Value.Kind == SolidKinds.Wall || p.Value.Kind == SolidKinds.Column || (part.IsSlab && p.Value.Kind == SolidKinds.Beam))
+                .Where(p => p.Value.Outline.Any(v => v.X >= x0 && v.X <= x1) && SectionPlacer.TrimUnder(p.Value.Outline, outline) != null)
+                .Select(p => p.Key).ToList();
+        }
+
+        private static (SectionPart Before, SectionPart After, List<Vector2> Old, List<Vector2> New)? Trim(
+            Transaction tr, SectionWriter writer, ObjectId id, SectionPart solid, IReadOnlyList<Vector2> outline)
+        {
+            if (!(Open(tr, id) is Polyline carrier) || PolylineShapes.HasArc(carrier) || !(SectionEntities.Read(tr, carrier) is SectionPart before) || before.IsCut != solid.IsCut)
+            {
+                return null;
+            }
+
+            List<Vector2> old = PolylineShapes.Vertices(carrier);
+            if (!(SectionPlacer.TrimUnder(old, outline) is (List<Vector2> trimmed, double cover)))
+            {
+                return null;
+            }
+
+            SectionPart after = before.Clone();
+            if (after.IsBeam)
+            {
+                after.Cover += cover; // cao dầm vẫn tính từ mặt sàn
+            }
+            else
+            {
+                after.Height = Math.Max(0, after.Height - cover);
+            }
+
+            writer.Apply(carrier, before, after, trimmed);
+            return (before, after, old, trimmed);
+        }
+
+        /// <summary>
+        /// N Từ nét: polyline kín có sẵn (của người dùng, của đối tác) thành cấu kiện ngay tại chỗ, giữ nguyên hình; sàn còn nhận LINE / polyline hở làm đường mặt sàn. Vẽ trước, định nghĩa sau
+        /// (AGENTS.md mục 34).
+        /// </summary>
+        private void TakeLines()
+        {
+            bool slab = _kind == SolidKinds.Slab;
+            PromptSelectionResult picked = _ed.GetSelection(
+                new PromptSelectionOptions { MessageForAdding = slab ? "\nChọn polyline kín hoặc nét mặt sàn" : "\nChọn polyline kín", RejectObjectsOnLockedLayers = true },
+                new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, slab ? "LWPOLYLINE,LINE" : "LWPOLYLINE") }));
+            if (picked.Status != PromptStatus.OK || picked.Value is null)
+            {
+                return;
+            }
+
+            var adopted = new List<(ObjectId Id, PolylineSnapshot Before)>();
+            var bands = new List<(ObjectId Id, ObjectId Source)>();
+            var outlines = new List<(ObjectId Id, List<Vector2> Outline)>();
+            int skipped = 0;
+            _db.Run(tr =>
+            {
+                var writer = new SectionWriter(tr, _db, _settings);
+                foreach (ObjectId id in picked.Value.GetObjectIds())
+                {
+                    var entity = (Entity)tr.GetObject(id, OpenMode.ForRead);
+                    if (LayerLinetypeScales.HasToolData(entity))
+                    {
+                        skipped++; // đã là đối tượng của tool
+                        continue;
+                    }
+
+                    SectionPart part = _setup.Part.Clone();
+                    part.Cover = 0;
+                    if (entity is Polyline polyline)
+                    {
+                        var before = new PolylineSnapshot(polyline);
+                        if (writer.Adopt(polyline, part, p => SectionPartEdits.Retype(p, _types)))
+                        {
+                            adopted.Add((id, before));
+                            outlines.Add((id, PolylineShapes.Vertices(polyline)));
+                            continue;
+                        }
+                    }
+
+                    if (slab && Path(entity) is List<Vector2> path && SectionShapes.Band(path, part.Width, part.Align <= 0) is List<Vector2> band)
+                    {
+                        ObjectId created = writer.Create(entity.OwnerId, part, band);
+                        entity.UpgradeOpen();
+                        entity.Erase();
+                        bands.Add((created, id));
+                        outlines.Add((created, band));
+                        continue;
+                    }
+
+                    skipped++;
+                }
+
+                _warnings.UnionWith(writer.Warnings);
+            });
+
+            foreach ((ObjectId id, List<Vector2> outline) in outlines)
+            {
+                _reader.Put(id, outline, _kind);
+            }
+
+            if (skipped > 0)
+            {
+                _ed.WriteMessage($"\nTP-Arch: bỏ qua {skipped} nét hở hoặc đã là đối tượng của tool.");
+            }
+
+            if (outlines.Count == 0)
+            {
+                return;
+            }
+
+            Done(outlines.Count, (tr, writer) =>
+            {
+                foreach ((ObjectId id, PolylineSnapshot before) in adopted)
+                {
+                    if (Open(tr, id) is Polyline line)
+                    {
+                        writer.GiveBack(line, before);
+                    }
+
+                    _reader.Remove(id);
+                }
+
+                foreach ((ObjectId id, ObjectId source) in bands)
+                {
+                    if (Open(tr, id) is Polyline line)
+                    {
+                        writer.Erase(line);
+                    }
+
+                    _reader.Remove(id);
+                    tr.GetObject(source, OpenMode.ForWrite, true, true).Erase(false);
+                }
+            });
+        }
+
+        /// <summary>Đường mặt sàn của LINE / polyline hở không có cung; khác → null.</summary>
+        private static List<Vector2>? Path(Entity entity)
+        {
+            if (entity is Line line)
+            {
+                return new List<Vector2> { line.StartPoint.ToVector2(), line.EndPoint.ToVector2() };
+            }
+
+            return entity is Polyline polyline && !polyline.Closed && !PolylineShapes.HasArc(polyline) ? PolylineShapes.Vertices(polyline) : null;
+        }
+
+        /// <summary>U: bỏ điểm vừa bấm, không có thì bỏ món vừa vẽ.</summary>
+        private void Undo()
+        {
+            if (_jig.Back() || _done.Count == 0)
+            {
+                return;
+            }
+
+            (int count, Action<Transaction, SectionWriter> undo) = _done.Pop();
+            _db.Run(tr => undo(tr, new SectionWriter(tr, _db, _settings)));
+            _drawn -= count;
+            _jig.CanUndo = _done.Count > 0;
+            _jig.Invalidate();
+        }
+
+        private void Done(int count, Action<Transaction, SectionWriter> undo)
+        {
+            _done.Push((count, undo));
+            _drawn += count;
+            _jig.CanUndo = true;
+            _jig.Invalidate(); // món vừa vẽ thành "bên cạnh" của món kế
+        }
+
+        /// <summary>Tab: gõ số ngay trên dim tạm (khoảng trống hai bên → đặt luôn; dài → điểm cuối; cao → giữ cho các món sau). Tab trong ô = dim kế.</summary>
+        private void TypeOnDim(OneTouchKeys keys)
+        {
+            List<SectionDim> dims = _jig.Draft?.Dims.Where(d => d.Value >= 1).ToList() ?? new List<SectionDim>();
+            if (dims.Count == 0)
+            {
+                _ed.WriteMessage("\nTP-Arch: rê vào bản vẽ trước — chưa có số để gõ.");
+                return;
+            }
+
+            double? typed = null;
+            int at = 0;
+            for (int turn = 0; turn < 12; turn++)
+            {
+                SectionDim dim = dims[at];
+                using (TransientPreview frozen = _jig.Freeze(dim.Key)) // lượt rê đã dừng: giữ hình + dim đứng yên trong lúc gõ
+                {
+                    _ed.UpdateScreen();
+                    if (!(_jig.Label(dim.Key) is Point3d label) || !(ScreenPoints.Of(_ed, label, _jig.Cursor) is System.Windows.Point screen))
+                    {
+                        typed = Ask(keys, dim.Key == SectionDim.Height ? "Cao" : dim.Key == SectionDim.Length ? "Dài" : "Khoảng cách", dim.Value);
+                        break;
+                    }
+
+                    (double? number, bool next) = DimInputBox.Ask(screen.X, screen.Y, dim.Value.ToString("0", CultureInfo.InvariantCulture));
+                    if (!next)
+                    {
+                        typed = number;
+                        break;
+                    }
+                }
+
+                at = (at + 1) % dims.Count;
+            }
+
+            if (typed is double value)
+            {
+                Take(dims[at].Key, value);
+            }
+        }
+
+        private void Take(string key, double value)
+        {
+            if (key == SectionDim.Height)
+            {
+                Apply(value > 0 ? new SectionPartPatch { Height = value } : new SectionPartPatch { Touch = true });
+                return;
+            }
+
+            if (!(SectionPlacer.CursorFor(_jig.Part, _jig.Draft, key, value, _jig.Cursor, _jig.Clicks) is Vector2 at))
+            {
+                return;
+            }
+
+            Click(at, false);
+        }
+
+        /// <summary>Không tính được chỗ trên màn hình → hỏi ở dòng lệnh; thả phím một chạm để gõ được chữ số.</summary>
+        private double? Ask(OneTouchKeys keys, string what, double current)
+        {
+            keys.Paused = true;
+            try
+            {
+                PromptDoubleResult result = _ed.GetDistance(new PromptDistanceOptions($"\n{what} <{current.ToString("0.#", CultureInfo.InvariantCulture)}>: ")
+                {
+                    AllowNegative = false,
+                    AllowNone = true,
+                    DefaultValue = current,
+                    UseDefaultValue = true,
+                });
+                return result.Status == PromptStatus.OK ? result.Value : (double?)null;
+            }
+            finally
+            {
+                keys.Paused = false;
+            }
+        }
+
+        private void Report()
+        {
+            foreach (string warning in _warnings)
+            {
+                _ed.WriteMessage("\n  ! " + warning);
+            }
+
+            if (_drawn > 0)
+            {
+                string text = $"vẽ {_drawn} {_name} trên {DrawViews.Name(_view).ToLowerInvariant()}";
+                _ed.WriteMessage("\nTP-Arch: đã " + text + ". Bấm chọn để sửa trên bảng nhỏ.");
+                Toasts.Success("Đã " + text, "section.draw");
+            }
+        }
+
+        /// <summary>Mở ghi món còn sống (layer khóa vẫn sửa được — món do chính lệnh này vẽ).</summary>
+        private static Polyline? Open(Transaction tr, ObjectId id) => id.IsNull || id.IsErased ? null : tr.GetObject(id, OpenMode.ForWrite, false, true) as Polyline;
+    }
+}

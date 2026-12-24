@@ -43,10 +43,11 @@ Người dùng yêu cầu chuẩn hóa như chuyên gia và lưu thành quy tắ
 
     | Thao tác | Phím mặc định | Dùng ở |
     | --- | --- | --- |
-    | Đổi đường vẽ (mép trái → tim → mép phải) | F | tường |
+    | Đổi mép canh (mép trái → tim → mép phải; sàn: mặt trên ↔ đáy) | F | tường, cấu kiện trên mặt cắt |
     | Lật bản lề | F | cửa |
     | Mở vào / ra | V | cửa |
-    | Gõ số trên dim tạm | Tab | tường, cửa |
+    | Gõ số trên dim tạm | Tab | tường, cửa, đồ, cấu kiện trên mặt cắt |
+    | Xoay 90° / đổi cạnh / dầm cắt ngang ↔ nhìn dọc | R | cửa đứng riêng, đồ, cột, dầm trên mặt cắt |
     | Hút giữa | G | cửa |
     | Thông số riêng | T | cửa |
 
