@@ -62,4 +62,5 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `cua-net-cad` | polyline kín, tường có trát, MOVE, COPY, xóa ngược thứ tự | 2053, 2054, 2056, 2057 |
 | `chi-tran` | vẽ, lật, sửa bằng bảng, MOVE, COPY, xóa | 1979–1981, 1986, 1987, 1989, 1990 |
 | `len-tuong` | quanh phòng hở cửa, Liền / Cắt cửa, nhớ cách vẽ | 2021, 2022, 2024, 2025, 2028 |
+| `phong-net-cad` | phòng nét CAD có cửa: chỉ trần, len, tag; chỉ / len vẽ trước tag; COPY cả phòng; triển khai | 2147–2151 |
 | `trien-khai-phong` | hai lần bấm ra mặt bằng + 4 mặt cắt (đo giây), dời một mặt cắt, dời cửa rồi tự cập nhật | 1995, 2029 |

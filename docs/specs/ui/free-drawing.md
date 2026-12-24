@@ -398,7 +398,7 @@ AI tự chốt (theo định lý + "tận dụng cái đã làm"; người dùng
 | Ghi cos (`LevelMarkCommand`) | Chưa có tầng → cos tự do: `LevelMark.LevelId` rỗng, `Offset` = cos tuyệt đối, phím C gõ số; sửa chữ cos của ký hiệu tầng đã xóa / tự do → giữ số người sửa |
 | Cột / dầm theo lưới | Không lưới → đặt cột / vẽ dầm tự do |
 | Vẽ trục | Không lưới → mở bảng vẽ lưới |
-| Đặt phòng | Không có / chưa khép tường tool → biên theo nét CAD quanh điểm bấm (`Editor.TraceBoundary`, biên cố định) |
+| Đặt phòng | Không có / chưa khép tường tool → biên theo nét CAD quanh điểm bấm (`Editor.TraceBoundary`, biên cố định), khép ô cửa vẽ bằng nét, bỏ qua trục / đồ / chỉ (24/12, spec rooms.md) |
 | Chuẩn hóa xref | File tổng chưa có tầng → không hỏi tầng, xref "chưa gán tầng" |
 | Để chặng sau (không vá tạm): kịch bản bản vẽ + khung mặt bằng tầng (`Scenarios`, `PlanView`) → V6 Mặt bằng quét / V2 bỏ khung tầng; vẽ trần cần bộ triển khai, dim tự động cần lưới / khung tầng → V6 / V8; danh mục bản vẽ rỗng → V9; lệnh sửa tường khi bản vẽ chưa có tường tool chỉ báo "chưa có tường" (không có gì để sửa — không phải ràng buộc) | |
 

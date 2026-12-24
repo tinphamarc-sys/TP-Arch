@@ -1367,6 +1367,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2144 | Dùng grip ở điểm chèn, lệnh MOVE, COPY, ROTATE như thường | Y như AutoCAD, không bị đổi; bấm nhiều món cùng lúc vẫn mượt |
 | 2145 | Chọn món đã đặt (lấy từ mẫu Giãn), đổi Rộng trên bảng; đổi tên thư mục thư viện tạm rồi thử lại | Hình giãn đúng cả hai lần (dữ liệu nằm trong bản vẽ). Nhớ đổi lại tên thư mục |
 | 2146 | Đặt cửa: Thư viện TP Arch, lưu một mẫu cửa mới, mở lại file mẫu cũ | Như trước (phần ghi / đọc file dùng chung với đồ, đã tách lại) |
+| 2147 | (Phòng nét CAD, 24/12 — người máy đã thử bằng `phong-net-cad`) Phòng vẽ bằng LINE có cửa (cánh + cung), Đặt phòng, bấm trong phòng | Diện tích đúng theo mặt tường (4000 × 3000 = 12.00 m²), không trừ cung cửa |
+| 2148 | Cùng phòng đó, có trục đi ngang, tủ sát tường, chỉ trần đã vẽ: Len tường → P → bấm trong phòng | Len theo mặt tường, hở đúng ô cửa, không bám vào chỉ trần / tủ / trục |
+| 2149 | Vẽ chỉ trần (gạt Phòng) và len khi CHƯA có tag, bấm chọn len; rồi Đặt phòng | Bảng nhỏ ghi "chờ tag phòng"; đặt phòng: dòng lệnh "gắn 2 chỉ / len đã vẽ", bảng nhỏ ghi tên phòng; Ctrl+Z một lần về như trước |
+| 2150 | Len quanh phòng tường TP-Arch chưa có tag, rồi Triển khai phòng luôn | Len không đi vòng theo cánh cửa; có len trên mặt bằng và các mặt cắt |
+| 2151 | COPY cả phòng (tag, len, chỉ), đổi số phòng của bản chép | Len bản chép thuộc phòng mới; Bảng len ghi cả hai số phòng |
+| 2152 | Cửa hai cánh, cửa mở ra ngoài, cửa ở góc phòng, phòng có tường cong (nét CAD) | Đặt phòng vẫn đúng mặt tường; tường cong / quầy bo góc không bị cắt thẳng |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

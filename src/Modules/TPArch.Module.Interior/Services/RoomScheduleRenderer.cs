@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interior;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Interior;
 using TPArch.Core.Interop;
@@ -202,6 +203,10 @@ namespace TPArch.Module.Interior.Services
                 ProjectSettings settings = InteriorRuntime.CurrentSettings();
                 RoomScheduleRenderer.UpdateAll(tr, db, settings, table.ObjectId);
                 FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
+                if (MoldingEntities.Any(tr, db))
+                {
+                    MoldingScheduleRenderer.UpdateAll(tr, db, settings);
+                }
             }
 
             return applied;

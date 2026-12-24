@@ -263,6 +263,11 @@
   `InvalidOperationException` lúc mở menu. Menu dùng style này không đặt Separator (hoặc đặt ItemContainerStyleSelector riêng).
 - 2026-12-21 — **Icon `Tpa.Icon` trong ToggleButton không hiện**: style lấy `Stroke` từ `Foreground` của Button cha (`AncestorType=Button`) — ToggleButton / CheckBox không phải Button →
   nét trống. Đặt `Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"` trên Path.
+- 2026-12-24 — **`Editor.TraceBoundary`** (đo bằng người máy, AutoCAD 2021): điểm theo UCS; chỉ xét nét đang THẤY trên màn hình; trả polyline ngoài bản vẽ (tự `Dispose`); đi men theo cánh + cung
+  cửa vẽ bằng nét. Tôn trọng layer vừa tắt và `Entity.Visible = false` trong giao dịch CHƯA commit (chỉ cần `QueueForGraphicsFlush`) → tắt layer không phải biên, dò, rồi `Abort`: bản vẽ, màn
+  hình, UNDO không đổi (`LayerMute`). Tắt layer của block chỉ ẩn nét layer 0 bên trong → block phải ẩn bằng `Visible`. `FlushGraphics` không có ở `Database.TransactionManager`.
+  `accoreconsole` không có lệnh `-BOUNDARY` → phần dò biên chỉ thử được trong AutoCAD đầy đủ.
+- 2026-12-24 — Chọn bằng LISP `(sssetfirst nil …)` hiện grip nhưng KHÔNG gọi `ImpliedSelectionChanged` → mini panel không hiện. Kịch bản thử phải bấm chuột thật.
 - 2026-12-21 — **Xem thử XAML mini panel ngoài AutoCAD**: DLL module có `[assembly: CommandClass]` → `InitializeComponent` (ResourceManager đọc thuộc tính assembly) đòi nạp
   accoremgd → lỗi. Cách được: chương trình WPF net8.0-windows nạp TPArch.Core / TPArch.UI / module bằng `Assembly.LoadFrom`, tạo ViewModel thật, đọc file .xaml, bỏ `x:Class`,
   `x:Shared`, thuộc tính sự kiện (Click, LostKeyboardFocus…) rồi `XamlReader.Parse` + `RenderTargetBitmap` ra PNG.
