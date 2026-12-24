@@ -454,12 +454,7 @@ namespace TPArch.Module.Walls.Services
             }
 
             // Station thẳng hàng: tâm cửa trên đoạn tường song song (trừ chính đoạn đang rê).
-            var options = new OpeningSnapOptions
-            {
-                Step = SnapStep,
-                CenterMagnet = CenterSnap ? Math.Max(Template.Width * 0.15, 100) : 0,
-                NachOffset = NachOffset,
-            };
+            OpeningSnapOptions options = OpeningSnapOptions.ForDoor(Template.Width, SnapStep, CenterSnap, NachOffset);
             var sources = new List<int>();
             var centers = new List<Vector2>();
             if (_doors.Count > 0 && best.Raw is null && best.Frame.Locate(best.Frame.Project(cursor, out _), out int segment, out _))

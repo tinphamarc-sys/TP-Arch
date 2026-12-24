@@ -1387,6 +1387,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2164 | COPY cửa ra chỗ trống rồi vẽ tường qua; COPY cửa đè lên chính nó rồi kéo ra | Bản chép là cửa mới đứng riêng, có tường đi qua / có chỗ trống thì tự gắn, bản lề như đang thấy |
 | 2165 | Làm như 2160 với cửa có mẫu mặt bằng (kể cả block động), cửa sổ, cửa vừa SCALE; Ctrl+C rồi Ctrl+V cửa ra chỗ trống | Như 2160 / 2164: hình cửa không đổi, đứng riêng, tự gắn khi có chỗ |
 | 2166 | Xóa một cửa rồi gõ OOPS; Ctrl+X một cửa rồi Ctrl+V lên tường, Ctrl+V ra chỗ trống | OOPS: cửa về đúng chỗ, tường hở lại. Dán: cửa mới, kiểu, bản lề, phía mở như cũ; ra chỗ trống thì đứng riêng. Ctrl+Z một lần lùi từng việc |
+| 2167 | (Kéo cửa bằng tay nắm, 24/12 — người máy đã thử 2167–2171 bằng `keo-cua`) Bấm cửa, kéo tay nắm giữa dọc tường | Cửa trượt theo, hình tạm có cánh + cung; bảng Cửa vẫn mở |
+| 2168 | Kéo tay nắm cửa đè lên cửa bên cạnh | Dừng sát mép cửa kia, không bị trả về chỗ cũ |
+| 2169 | Kéo tay nắm cửa sang tường khác (song song, vuông góc) | Hút vào tường đó như lúc Đặt cửa, giữ mã, bản lề, phía mở; tường vuông góc thì cửa quay theo. Ctrl+Z một lần về như cũ |
+| 2170 | Kéo tay nắm cửa ra chỗ trống; bấm lại vào nó, kéo về tường | Cửa đứng riêng theo con trỏ, bảng Cửa vẫn mở; kéo về trong tường thì tự gắn |
+| 2171 | Đang kéo thì Esc; kéo ra xa rồi đưa con trỏ về gần tường cũ | Esc: không đổi gì. Về gần tường cũ: trượt dọc tường như thường |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

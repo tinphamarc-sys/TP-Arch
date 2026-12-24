@@ -9,6 +9,7 @@
 - Vẽ len / chỉ trần **trước khi đặt tag phòng** cũng được: đặt tag sau là tự gắn, lên triển khai phòng. COPY cả phòng thì len, chỉ chép theo thuộc phòng mới.
 - **Len theo cửa**: dời, đổi rộng, xóa hoặc đặt thêm cửa đi thì len chân tường tự liền chỗ cũ và hở đúng chỗ mới, cả trên bản triển khai phòng và Bảng len. Ctrl+Z một lần lùi cả hai; đầu len bạn đã kéo tay và len gạt Liền thì giữ nguyên.
 - **Dời cửa thoải mái**: kéo cửa sang tường khác giữ nguyên mã, bản lề, phía mở (tường vuông góc thì cửa quay theo). Đè lên cửa khác, quá đầu tường, xoay lệch hay chép ra chỗ trống thì cửa vẫn là cửa, đứng riêng; đưa vào chỗ trống trên tường là tự gắn lại. Cắt rồi dán cửa, xóa rồi OOPS cũng giữ nguyên kiểu và bản lề.
+- **Kéo cửa bằng tay nắm**: trượt dọc tường thì dừng sát cửa bên cạnh, không bị trả về chỗ cũ nữa. Kéo ra xa tường thì cửa đi theo con trỏ, tới gần tường khác là hút vào như lúc Đặt cửa; hình tạm có đủ cánh và cung mở.
 - Đổi tên, số phòng: bảng thống kê chỉ trần / len ghi theo ngay.
 - Block của mẫu đồ bạn lấy từ bản vẽ có tên không dấu, đối tác mở bằng AutoCAD thường không bị lỗi chữ.
 - **Lấy mẫu đồ từ bản vẽ**: đang Đặt đồ bấm **S** (hoặc icon ống hút) → bấm một block / kéo khung 1–3 hình → thành món trong thư viện, đủ mặt bằng · đứng · bên, có ngay trên con trỏ. Chọn **Giãn** (đổi cỡ hình theo) hoặc **Cố định**.

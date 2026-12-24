@@ -106,7 +106,8 @@ không gắn. Luật mới (AGENTS mục 29: không trả về, không làm mấ
 - `WallCommands.Sync`: `Rehost` → `Stand` (`MakeStanding`: dùng lại chính block, còn được chọn sau khi dời) → block thường chỉ khi không dựng được. Dấu `RawDoorMark.Pulled` ("k:1" trong XData).
 - Cửa bị xóa / cắt vẫn nhớ trong phiên AutoCAD (`WallRenderer.RememberDoor` / `WithGoneDoor`). Ctrl+X rồi Ctrl+V: cửa mới cùng kiểu, bản lề, phía mở, vào tường hoặc đứng riêng. OOPS: đúng cửa cũ về lại tường,
   tường hở lại; cửa trên nét CAD thì nét được cắt lại (`EditSync.WasRestored`: sau OOPS chỉ block được đồng bộ tiếp).
-- Chưa làm: kéo bằng **tay nắm** của cửa vẫn chỉ trượt dọc tường, đè lên cửa khác thì về chỗ cũ (PR sau). OOPS cả bức tường: tường chỉ còn là nét như trước, cửa thành cửa đứng riêng.
+- Kéo bằng **tay nắm** của cửa: cũng rời tường, sang tường khác, đứng riêng như MOVE (`wall-grips.md`, F 2167–2171).
+- Chưa làm: OOPS cả bức tường: tường chỉ còn là nét như trước, cửa thành cửa đứng riêng.
 
 ## Thử (F)
 

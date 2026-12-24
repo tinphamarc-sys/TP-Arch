@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Settings;
@@ -11,21 +12,29 @@ namespace TPArch.Module.Walls.Commands
 {
     /// <summary>
     /// Grip tường / cửa (R2e, spec docs/specs/walls/wall-grips.md): áp các grip vừa kéo (<see cref="WallGripOverrule.TakePending"/>) —
-    /// dời đầu / góc tường (cửa giữ chỗ), trượt cửa dọc tường. Một transaction; tường không còn hợp lệ → bỏ qua, báo dòng lệnh. Sau đó tự trim.
+    /// dời đầu / góc tường (cửa giữ chỗ), trượt cửa dọc tường. Một transaction; tường không còn hợp lệ → bỏ qua, báo dòng lệnh. Sau đó tự trim. Cửa kéo ra khỏi tường →
+    /// <see cref="DropDoors"/>.
     /// </summary>
     public sealed partial class WallCommands
     {
         [CommandMethod(WallCommandNames.GripApply, CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void GripApply()
         {
+            List<PendingGrip> pending = WallGripOverrule.TakePending();
+            List<PendingGrip> away = pending.Where(m => m.Drop != null).ToList();
+            if (away.Count > 0)
+            {
+                DropDoors(away);
+            }
+
+            List<PendingGrip> moves = pending.Except(away).ToList();
+            if (moves.Count == 0)
+            {
+                return;
+            }
+
             Run("kéo grip tường", (doc, ed, settings) =>
             {
-                List<PendingGrip> moves = WallGripOverrule.TakePending();
-                if (moves.Count == 0)
-                {
-                    return;
-                }
-
                 Database db = doc.Database;
                 var warnings = new List<string>();
                 int changed = 0;
@@ -105,6 +114,50 @@ namespace TPArch.Module.Walls.Commands
                 else if (changed > 0 && session.IsEditing && ReferenceEquals(session.Owner, doc))
                 {
                     KeepCarrierSelection(ed, db, session.EditingHandles);
+                }
+            });
+        }
+
+        /// <summary>
+        /// Cửa kéo ra khỏi tường bằng tay nắm: dời block cửa y như lệnh MOVE rồi đồng bộ ngay trong lệnh này (sang tường khác / đứng riêng — spec door-free-place phần 4). Cửa vẫn được
+        /// chọn, mini panel giữ.
+        /// </summary>
+        private static void DropDoors(List<PendingGrip> away)
+        {
+            var moved = new HashSet<long>();
+            Run("kéo cửa", (doc, ed, settings) =>
+            {
+                Database db = doc.Database;
+                db.Run(tr =>
+                {
+                    foreach (PendingGrip move in away)
+                    {
+                        if (db.TryGetObjectId(new Handle(move.Handle), out ObjectId wallId) && WallSelection.TryRead(tr, wallId, new List<string>()) is WallItem item
+                            && item.Wall.OpeningRefs.TryGetValue(move.OpeningId!, out long handle) && db.TryGetObjectId(new Handle(handle), out ObjectId doorId) && !doorId.IsErased)
+                        {
+                            var shift = new Vector3d(move.Drop!.Shift.X, move.Drop.Shift.Y, 0);
+                            ((Entity)tr.GetObject(doorId, OpenMode.ForWrite, false, true)).TransformBy(Matrix3d.Displacement(shift));
+                            moved.Add(handle);
+                        }
+                    }
+                });
+            });
+            if (moved.Count == 0)
+            {
+                return;
+            }
+
+            RunSync(moved);
+            Run("chọn lại cửa", (doc, ed, settings) =>
+            {
+                WallEditSession session = WallsRuntime.Session;
+                if (session.IsEditingOpening && ReferenceEquals(session.OpeningOwner, doc))
+                {
+                    ReselectDoorAnywhere(ed, doc.Database, away[0].OpeningId!);
+                }
+                else if (session.IsEditing && ReferenceEquals(session.Owner, doc))
+                {
+                    KeepCarrierSelection(ed, doc.Database, session.EditingHandles);
                 }
             });
         }
