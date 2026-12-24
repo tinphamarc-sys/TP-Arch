@@ -67,6 +67,10 @@ namespace TPArch.Core.Walls
 
         /// <summary>Bán kính hút thẳng hàng (mm).</summary>
         public double AlignMagnet { get; set; } = 80;
+
+        /// <summary>Bộ hút của Đặt cửa / kéo tay nắm cửa rộng <paramref name="width"/> (ô Bước, Giữa, Cách nách trên mini panel).</summary>
+        public static OpeningSnapOptions ForDoor(double width, double step, bool center, double nachOffset) =>
+            new OpeningSnapOptions { Step = step, CenterMagnet = center ? Math.Max(width * 0.15, 100) : 0, NachOffset = nachOffset };
     }
 
     /// <summary>
