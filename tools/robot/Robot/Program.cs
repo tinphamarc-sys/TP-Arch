@@ -136,7 +136,13 @@ namespace TPArch.Robot
             switch (w[0])
             {
                 case "lenh": // qua hàng đợi lệnh của AutoCAD
-                    Ask("send " + line.Substring(5));
+                    bool idle = Ask("var CMDACTIVE") == "0";
+                    string before = Ask("send " + line.Substring(5));
+                    for (int i = 0; idle && i < 50 && Ask("started") == before; i++)
+                    {
+                        Thread.Sleep(100); // máy đang bận: chưa vào lệnh mà đã bấm thì cú bấm thành quét chọn
+                    }
+
                     Thread.Sleep(500);
                     break;
                 case "go": // gõ phím thật
@@ -275,8 +281,16 @@ namespace TPArch.Robot
 
         private static string[] Hit(string label)
         {
+            int nth = 1;
+            Match many = Regex.Match(label, @"^(.+)\[(\d+)\]$"); // "Tên mặt cắt[2]" = ô thứ hai trong các ô cùng nhãn (từ trên xuống)
+            if (many.Success)
+            {
+                (label, nth) = (many.Groups[1].Value, int.Parse(many.Groups[2].Value, CultureInfo.InvariantCulture));
+            }
+
             List<string[]> all = Controls(label);
-            return all.FirstOrDefault(c => c[0] != "TextBlock" && c[7] == "1") ?? all.FirstOrDefault() ?? throw new InvalidOperationException("không thấy nút / ô \"" + label + "\"");
+            return all.Where(c => c[0] != "TextBlock" && c[7] == "1").Skip(nth - 1).FirstOrDefault() ?? all.Skip(nth - 1).FirstOrDefault()
+                ?? throw new InvalidOperationException("không thấy nút / ô \"" + label + "\"" + (nth > 1 ? " thứ " + nth : string.Empty));
         }
 
         /// <summary>Nút / ô có chú thích hoặc chữ bằng, rồi bắt đầu bằng, rồi chứa <paramref name="label"/>; "#Ten" = tên trong XAML.</summary>

@@ -23,6 +23,7 @@ Mỗi dòng một bước; `#` ghi chú, `##` tên đoạn. Có dấu cách → 
 | `re x,y` · `bam x,y` · `keo x,y x,y` | rê · bấm · kéo khung chọn (toạ độ bản vẽ) |
 | `nut "nhãn"` · `re_nut "nhãn"` | bấm / rê lên nút theo chú thích, chữ, hoặc `#TenTrongXaml` |
 | `nhap "nhãn" "chữ"` | gõ vào ô rồi Enter |
+| `"nhãn[2]"` | ô / nút thứ hai trong các ô cùng nhãn (từ trên xuống), dùng ở mọi bước có nhãn |
 | `keo_nut "ô" "ô đích" [trước\|sau] [tên ảnh]` | kéo ô trong bảng |
 | `cho 500` · `xong` · `bamgio` | chờ mili giây · chờ hết lệnh · bấm giờ tới lần `xong` kế tiếp (xem `giay`) |
 | `anh tên` · `in <câu hỏi>` | chụp ảnh · in giá trị vào kết quả |
@@ -72,3 +73,5 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `cua-roi-tuong-2` | cửa sổ, SCALE quá chỗ, dời mảnh tường cạnh cửa, OOPS, cắt ra file rồi chèn lại, cửa trên nét CAD | 2165, 2166 |
 | `keo-cua` | kéo cửa bằng tay nắm: trượt dọc tường, sát cửa bên cạnh, sang tường khác, ra chỗ trống rồi vào lại, Esc giữa chừng | 2167–2171 |
 | `trien-khai-phong` | hai lần bấm ra mặt bằng + 4 mặt cắt (đo giây), dời một mặt cắt, dời cửa rồi tự cập nhật | 1995, 2029 |
+| `thiet-lap-bo` | bảng Thiết lập bộ: tắt / bật ô, đổi tên, đổi chỗ tên, đổi rộng cửa, Ctrl+Z một lần | 2172–2175, 2177 |
+| `thiet-lap-bo-2` | như trên ở tầng có lưới trục (tường mặt cắt trong block): lấy tên của mặt cắt đang tắt, cao trần, Vẽ lại một lần, sửa chữ trên ký hiệu | 2173–2177 |

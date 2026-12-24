@@ -6,11 +6,21 @@
 - Nút gạt ở **Lưới trục** + "Cùng phía | Riêng": đề xuất bỏ. Panel **Cửa**: đề xuất giữ.
 - Gộp `thu-nghiem` vào `main` (PR #158).
 
+## Người dùng chốt 24/12 (chiều) — hướng làm từ nay
+- **Vào vai người dùng tool**, đi từ tab đầu tới tab cuối để ra một bộ hồ sơ; thiết kế lại tab + bảng nhỏ: trực quan, tinh tế, gọn, **nhiều hình, icon, ít chữ**, nhìn vào là vẽ được ngay.
+- **Được tùy chỉnh tool tùy ý**, miễn là triển khai bản vẽ nhanh nhất và dễ dùng nhất. Hồ sơ mẫu chỉ để tham khảo (AGENTS mục 35).
+- **In PDF và file đối tác: làm SAU**, khi các phần khác đã hoàn thiện. In cả bộ PDF đang dở ở nhánh `claude1/in-pdf` (chưa thử trong AutoCAD).
+
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (24/12, lượt 5 — nhánh `claude1/keo-cua` → `thu-nghiem`, nền PR #165): KÉO CỬA BẰNG TAY NẮM.** Trượt dọc tường thì dừng sát cửa bên cạnh / nách (trước: chồng là trả về); kéo xa tường hơn nửa bề rộng cửa
+**Mới nhất (24/12, lượt 6 — nhánh `claude1/bang-thiet-lap-bo` → `thu-nghiem`): BẢNG THIẾT LẬP BỘ.** Đổi nhiều ô liên tiếp không mất hình (chỉ ghi ô vừa đổi: Core `DeployPanelEdits`); đổi tên mặt cắt giữ chỗ, khung,
+nét sửa tay, block (Core `DeployRenames`, module `DeployRenameAdopter`); "Vẽ lại cả nét sửa tay" thành nút chạy một lần. Spec room-deploy "Panel Thiết lập bộ". Test Core 3061; thử thật `thiet-lap-bo` 16/16,
+`thiet-lap-bo-2` 21/21, chạy lại 3 kịch bản cũ đều đạt (F 2172–2177).
+**Việc tiếp:** (1) thiết kế lại các tab theo hướng trên; (2) khung tên cho bộ triển khai (ô "Đặt vào khung bản vẽ" đang luôn mờ, bộ mới không có khung); (3) công cụ còn thiếu theo
+`docs/de-xuat` (khung tên công ty, ghi chú + ký hiệu tự do, cầu thang, chia ô gạch…); (4) kịch bản cho các mục F chưa thử.
+
+**(24/12, lượt 5 — nhánh `claude1/keo-cua` → `thu-nghiem`, nền PR #165): KÉO CỬA BẰNG TAY NẮM.** Trượt dọc tường thì dừng sát cửa bên cạnh / nách (trước: chồng là trả về); kéo xa tường hơn nửa bề rộng cửa
 thì cửa rời tường: gần tường khác hút vào như Đặt cửa, không thì đứng riêng theo con trỏ. Kết quả như MOVE, Ctrl+Z một lần, bảng Cửa giữ nguyên. Core `DoorGripDrag`, `WallGripRules.NearestFit`; module
 `WallCommands.DropDoors`. Spec wall-grips. Thử thật: `keo-cua` 17/17, 5 kịch bản cửa cũ chạy lại đều đạt (F 2167–2171).
-**Việc tiếp:** (1) căn hộ mẫu: đo phút + số lần bấm từ tường tới bản vẽ triển khai; (2) in cả bộ PDF; (3) kịch bản cho các mục F chưa thử.
 
 **(24/12, lượt 4 — nhánh `claude1/cua-roi-tuong` → `thu-nghiem`, nền PR #164): CỬA RỜI TƯỜNG VẪN LÀ CỬA.** Dời cửa sang tường khác giữ mã ô cửa, bản lề, phía mở (tường vuông góc thì cửa quay theo); đè cửa khác /
 quá đầu tường / xoay lệch / SCALE quá chỗ / chép ra chỗ trống → cửa đứng riêng, có chỗ trên tường là tự gắn; kéo hẳn ra ngoài thì để yên. Cửa vừa xóa vẫn nhớ trong phiên: OOPS, cắt dán ra đúng cửa cũ. Core `StandingDoors.Loosen` / `Attach(turn, inside)`, `RawDoorMark.Pulled`; module
