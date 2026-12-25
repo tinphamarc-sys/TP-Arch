@@ -1423,6 +1423,16 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2200 | Bấm riêng hatch hoặc một nét trát của tường rồi MOVE ra chỗ khác; sau đó dời tường | Nét đã dời ở yên chỗ mới, không bị kéo về, không đi theo tường |
 | 2201 | Vẽ một PLINE kín (chữ nhật) và một LINE; bấm **Sàn**, gõ **N**, chọn cả hai, Enter | PLINE thành sàn tại chỗ; LINE thành mặt sàn, dày xuống dưới |
 | 2202 | Đang vẽ tường mặt cắt gõ **D**, bấm hai mép tường; gõ **M** | D: mảng tường mặt đứng, nét mảnh, không hatch. M: về vẽ tường mặt bằng như cũ |
+| 2203 | (Cửa, hốc trên mặt cắt / mặt đứng, 25/12 — người máy đã thử 2203–2212 bằng `cua-mat-cat`, `cua-mat-cat-2`, `cua-mat-cat-3`, `sua-cua-mat-cat`, `sua-cua-mat-cat-2` … `-5`) Đầu tab bấm **Cắt**, vẽ hai sàn trên dưới và một tường giữa hai sàn. Bấm **Đặt cửa**, ô **D1**, bấm một lần vào tường | Cửa đứng trên sàn; tường tự hở, có lanh tô, vữa bọc, khuôn và cánh |
+| 2204 | Đang Đặt cửa, bấm ô **S1**, bấm vào tường khác; bấm icon **Đà dưới bậu** trong bảng nhỏ rồi bấm tường nữa; gõ **U** | Cửa sổ đáy cao 900, có khung kính, lanh tô trên, đà dưới; tắt icon thì ô sau không có đà; U lùi từng ô, tường liền lại |
+| 2205 | Bấm **Hốc tường**, rê hai bên tường, gõ **F**, bấm một lần | Hốc khoét vào từ phía con trỏ; F đổi sang mặt kia; tường khoét đúng bề sâu |
+| 2206 | Đang Đặt cửa: **Tab** gõ 1000, Enter, bấm tường. Đặt một cửa sổ ở chỗ trống rồi vẽ tường ngang qua nó | Đáy cửa cao đúng 1000. Tường vẽ sau tự hở, cửa rộng ra bằng bề dày tường |
+| 2207 | Esc, bấm một cửa sổ: gõ số lên hình trong bảng nhỏ (cao, cao đáy, lanh tô), bấm icon **Khung, cánh, kính**, bấm ô **D1**, bấm thùng rác; Ctrl+Z | Cửa và tường đổi theo ngay từng số; mỗi lần Ctrl+Z lùi đúng một việc |
+| 2208 | MOVE hoặc kéo tay nắm cửa lên xuống dọc tường; MOVE sang tường khác; MOVE ra ngoài tường rồi đưa vào lại | Chỗ cũ tường liền, chỗ mới hở; ra ngoài vẫn là cửa; đưa vào lại thì hở lại |
+| 2209 | COPY cửa sang tường khác; ERASE; OOPS; Ctrl+Z | Bản chép là cửa riêng, tường ở đó tự hở; xóa thì tường liền; OOPS / Ctrl+Z về như cũ |
+| 2210 | Quét cả tường lẫn cửa rồi MOVE, MIRROR, ROTATE, SCALE; đổi màu nét cửa; xóa riêng nét kính | Cả cụm giữ nguyên hình; màu giữ; nét kính đã xóa không tự vẽ lại |
+| 2211 | Đầu tab bấm **Đứng**, vẽ một mảng tường, đặt cửa đi, cửa sổ, hốc lên đó; bấm một cửa, đổi rộng | Ô cửa đúng cỡ, cửa đi đứng trên sàn, cửa sổ cao 900; đổi rộng thì nở đều hai bên |
+| 2212 | Đang Đặt cửa gõ **C**, **D**, **M** | Đổi hình ngay trong lệnh; M về đặt cửa trên mặt bằng như cũ |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |
