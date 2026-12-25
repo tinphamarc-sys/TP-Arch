@@ -68,7 +68,7 @@ Lệnh thao tác trên đối tượng chọn sẵn: thêm `CommandFlags.UsePick
 
 ## 4. Nút giao diện (nếu spec yêu cầu)
 
-- **Tab Vẽ / Triển khai / Thống kê (V2, AGENTS mục 9)**: thêm MỘT dòng `CommandButton(lệnh, nhóm, tên, icon)` vào `src/Core/TPArch.Core/Palette/CommandPlacements.cs`
+- **Nút trên tab (AGENTS mục 9, spec `ui/picture-tabs.md`)**: thêm MỘT hình vào Core `ToolPictures` và MỘT dòng `CommandButton(lệnh, nhóm, tên, icon, chữ ngắn, hình)` vào `src/Core/TPArch.Core/Palette/CommandPlacements.cs`
   (icon = khóa `Tpa.Icon.*` có trong Dark.xaml) — không viết XAML nút. Lệnh chỉ dùng trong mini panel / tự chạy → thêm vào `Elsewhere`. Chạy `dotnet test` (test
   `CommandPlacementsRepoTests` bắt lệnh thiếu chỗ).
 - Palette (tab riêng của module): ViewModel nhận `ICommandSender` (truyền `host.Commands` khi tạo view trong `Initialize`), nút gọi

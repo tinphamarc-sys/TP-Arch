@@ -11,7 +11,9 @@ using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
+using TPArch.Core.Palette;
 using TPArch.Core.Persistence;
+using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Module.Components.Services;
 using TPArch.Module.Components.ViewModels;
@@ -27,10 +29,14 @@ namespace TPArch.Module.Components.Commands
     /// </summary>
     public sealed partial class ComponentCommands
     {
-        /// <summary>Điểm đầu → điểm cuối → điểm kế (mỗi đoạn một dầm) tới Enter. L lệch tim, T mọi nhịp trong khung.</summary>
+        /// <summary>Vẽ dầm theo hình đang chọn Bằng · Cắt · Đứng (<see cref="ByView"/>).</summary>
         [CommandMethod(ComponentCommandNames.BeamDraw)]
-        public void DrawBeams()
+        public void DrawBeams() => ByView(SolidKinds.Beam, DrawBeamsOnPlan);
+
+        /// <summary>Mặt bằng: điểm đầu → điểm cuối → điểm kế (mỗi đoạn một dầm) tới Enter. L lệch tim, T mọi nhịp trong khung. Trả về hình vừa đổi bằng từ khóa C / D.</summary>
+        private static string? DrawBeamsOnPlan()
         {
+            string? view = null;
             Run("vẽ dầm", (doc, ed, settings) =>
             {
                 ComponentsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
@@ -79,7 +85,14 @@ namespace TPArch.Module.Components.Commands
                     {
                         var first = new PromptPointOptions("\nĐiểm đầu dầm (hút giao trục / tâm cột)") { AllowNone = true, AppendKeywordsToMessage = true };
                         first.Keywords.AddKey(BeamJig.KeywordGrid, "T", "Trục (mọi nhịp trong khung)");
+                        DrawViewKeys.Add(first.Keywords, DrawViews.Plan);
                         PromptPointResult picked = ed.GetPoint(first);
+                        view = picked.Status == PromptStatus.Keyword ? DrawViewKeys.ViewOf(picked.StringResult) : null;
+                        if (view != null)
+                        {
+                            break;
+                        }
+
                         if (picked.Status == PromptStatus.Keyword)
                         {
                             (int added, int busy) = PlaceSpans(ed, db, settings, axes, current, offset, level);
@@ -209,6 +222,7 @@ namespace TPArch.Module.Components.Commands
 
                 ReportBeams(ed, created, skipped);
             });
+            return view;
         }
 
         /// <summary>Quét khung → dầm (kiểu đang chọn) trên MỌI nhịp trục trong khung; nhịp đã có dầm thì bỏ qua.</summary>
@@ -224,7 +238,7 @@ namespace TPArch.Module.Components.Commands
                 {
                     // Không lưới → vẽ dầm tự do (bấm điểm), không bắt tạo lưới trước (ADR-0025).
                     ed.WriteMessage("\nTP-Arch: chưa có lưới trục — vẽ dầm tự do.");
-                    DrawBeams();
+                    ByView(SolidKinds.Beam, DrawBeamsOnPlan, fromPlan: true);
                     return;
                 }
 
@@ -385,7 +399,7 @@ namespace TPArch.Module.Components.Commands
             List<GridSpan> spans = db.Run(tr => GridReader.All(tr, db).SelectMany(g => BeamRules.GridSpans(g.Grid)).ToList());
             if (spans.Count == 0)
             {
-                ed.WriteMessage("\nTP-Arch: bản vẽ chưa có lưới trục có cả trục dọc và trục ngang — tạo lưới bằng TPA_GRID_FORM trước.");
+                ed.WriteMessage("\nTP-Arch: chưa có lưới trục — bấm hai đầu để vẽ dầm.");
                 return (0, 0);
             }
 

@@ -1,0 +1,81 @@
+# Đặt cửa đi, cửa sổ lên tường mặt cắt: một lần bấm, tường tự hở đúng quy ước hình triển khai; đổi kiểu, lanh tô ngay lúc đặt; U lùi từng cái
+
+kem _cua-mat-cat
+
+## Cửa đi: con trỏ gần tường là ô nằm gọn trong tường, đứng trên sàn
+nut "Đặt cửa"
+cho 1200
+mong "vào lệnh đặt cửa" bien:CMDNAMES co TPA_OPENING_ADD
+nut "D1[2]"
+cho 400
+re 1150,1500
+cho 300
+anh re-cua-di
+bam 1150,1500
+cho 400
+
+## Cửa sổ: đáy cao 900, có đà dưới bậu; bấm đè lên cửa đang có thì không vẽ
+nut "S1[2]"
+cho 400
+re 4000,1500
+cho 300
+anh re-cua-so
+bam 4000,1500
+cho 400
+re 4010,1700
+bam 4010,1700
+cho 300
+mong "chỗ đã có cửa: không vẽ đè" dong co "đã có cửa hoặc hốc"
+phim ENTER
+xong
+lenh (mon "cuadi" "opening" 1)
+xong
+in dong
+mong "ô cửa đi = bề dày tường hoàn thiện × cao cửa" dong co "cuadi=885,0,1120,2200"
+mong "lanh tô nằm trên lớp vữa bọc, có hatch" dong co "wrap.top 900,2200,1100,2220 lintel.top 900,2220,1100,2320 lintel.top.hatch 900,2220,1100,2320"
+mong "khuôn và cánh" dong co "head 950,2150,1050,2200 leaf 980,10,1020,2150"
+lenh (mon "cuaso" "opening" 0)
+xong
+in dong
+mong "ô cửa sổ" dong co "cuaso=3885,900,4120,2300"
+mong "đà dưới bậu, lanh tô trên" dong co "lintel.bottom 3900,780,4100,880 lintel.bottom.hatch 3900,780,4100,880 lintel.top 3900,2320,4100,2420"
+mong "khung và kính" dong co "frame 3970,900,4030,2300 glass 4000,900,4000,2300"
+lenh (tuong)
+xong
+in dong
+mong "tường trên cửa đi: vữa mặt chạy xuống tới mép ô" dong co "tuong[900,2320,1100,3500 hatch 900,2320,1100,3500 left 885,2200,900,3500 right 1100,2200,1120,3500]"
+mong "tường dưới bậu" dong co "tuong[3900,0,4100,780 hatch 3900,0,4100,780 left 3885,0,3900,900 right 4100,0,4120,900]"
+mong "tường trên cửa sổ" dong co "tuong[3900,2420,4100,3500 hatch 3900,2420,4100,3500 left 3885,2300,3900,3500 right 4100,2300,4120,3500]"
+mong "bốn mảnh tường" dong co "tuong con 4."
+lenh _.ZOOM _W 3200,-200 4900,3700
+xong
+anh cua-so-gan
+lenh _.ZOOM _W -1500,-1500 10500,5500
+xong
+
+## Đổi ngay lúc đặt: tắt lanh tô, gõ cao; U lùi từng cái, tường liền lại
+lenh TPA_OPENING_ADD
+cho 1200
+nut "D1[2]"
+cho 300
+nut "Lanh tô trên"
+cho 300
+nhap "Cao cửa" 2400
+cho 300
+bam 7000,1500
+cho 400
+lenh (tuong)
+cho 400
+mong "không lanh tô: tường chừa đúng vữa bọc" dong co "tuong[6900,2420,7100,3500 hatch 6900,2420,7100,3500 left 6885,2400,6900,3500 right 7100,2400,7120,3500]"
+go U
+phim ENTER
+cho 500
+phim ENTER
+xong
+lenh (tuong)
+xong
+in dong
+mong "U: tường liền lại như cũ" dong co "tuong[6900,0,7100,3500 hatch 6900,0,7100,3500 left 6885,0,6900,3500 right 7100,0,7120,3500]"
+lenh (mon "con" "opening" 0)
+xong
+mong "còn hai cửa" dong co "con 2"

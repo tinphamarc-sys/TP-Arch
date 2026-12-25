@@ -378,8 +378,8 @@ namespace TPArch.Core.Tests.Project
         [Theory]
         [InlineData("Nhà phố 4 tầng", "Nhà phố 4 tầng.tpaproj")]
         [InlineData("  A/B:C*  ", "A_B_C_.tpaproj")]
-        [InlineData("", "Template.tpaproj")]
-        [InlineData("...", "Template.tpaproj")]
+        [InlineData("", "Mẫu.tpaproj")]
+        [InlineData("...", "Mẫu.tpaproj")]
         public void Template_File_Name_Is_Safe(string name, string file) => Assert.Equal(file, ProjectTemplates.FileName(name));
 
         [Fact]

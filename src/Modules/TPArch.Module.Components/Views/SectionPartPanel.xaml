@@ -1,0 +1,129 @@
+<UserControl x:Class="TPArch.Module.Components.Views.SectionPartPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
+             xmlns:qp="clr-namespace:TPArch.UI.QuickPanel;assembly=TPArch.UI">
+  <!-- Bảng nhỏ của cấu kiện vẽ rời trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md mục 4). DataContext = SectionPartViewModel. -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <StackPanel>
+    <qp:PanelHeader.Actions>
+      <StackPanel Orientation="Horizontal">
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipCommand}" ToolTip="{Binding FlipTip}"
+                Visibility="{Binding CanFlip, Converter={StaticResource BoolToVisibility}}">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+        </Button>
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TypesCommand}" ToolTip="Bảng kiểu"
+                Visibility="{Binding ShowTypes, Converter={StaticResource BoolToVisibility}}">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Settings}" />
+        </Button>
+        <Button Style="{StaticResource Tpa.IconButton.Danger}" Command="{Binding DeleteCommand}" ToolTip="Xóa"
+                Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+        </Button>
+      </StackPanel>
+    </qp:PanelHeader.Actions>
+
+    <!-- Hình cấu kiện, số gõ thẳng trên dim -->
+    <c:DimFigure x:Name="FigureBox" Height="132" Margin="0,0,0,8" Figure="{Binding Figure}"
+                 Visibility="{Binding ShowFigure, Converter={StaticResource BoolToVisibility}}" />
+
+    <!-- Ô hình các kiểu hay dùng (QuickStrip dựng trong code-behind) -->
+    <Border x:Name="StripHost" MinHeight="50" Margin="0,0,0,6" Visibility="{Binding ShowTypes, Converter={StaticResource BoolToVisibility}}" />
+
+    <!-- Hàng icon: canh theo điểm bấm · xoay · tự chạm | lanh tô · đà dưới · khung cửa | trát · hatch · nét thấy -->
+    <StackPanel Orientation="Horizontal">
+      <StackPanel Orientation="Horizontal" Visibility="{Binding CanAlign, Converter={StaticResource BoolToVisibility}}">
+        <RadioButton Style="{StaticResource Tpa.IconToggle}" GroupName="SectionAlign" IsChecked="{Binding AlignLeft, Mode=TwoWay}" ToolTip="Canh mép trái">
+          <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.AlignLeft}" />
+        </RadioButton>
+        <RadioButton Style="{StaticResource Tpa.IconToggle}" GroupName="SectionAlign" IsChecked="{Binding AlignCenter, Mode=TwoWay}" ToolTip="Canh tim">
+          <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.AlignCenter}" />
+        </RadioButton>
+        <RadioButton Style="{StaticResource Tpa.IconToggle}" GroupName="SectionAlign" IsChecked="{Binding AlignRight, Mode=TwoWay}" ToolTip="Canh mép phải">
+          <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.AlignRight}" />
+        </RadioButton>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Visibility="{Binding CanSide, Converter={StaticResource BoolToVisibility}}">
+        <RadioButton Style="{StaticResource Tpa.IconToggle}" GroupName="SectionSide" IsChecked="{Binding AlignCenter, Mode=TwoWay}" ToolTip="Bấm theo mặt sàn">
+          <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.SlabTop}" />
+        </RadioButton>
+        <RadioButton Style="{StaticResource Tpa.IconToggle}" GroupName="SectionSide" IsChecked="{Binding AlignRight, Mode=TwoWay}" ToolTip="Bấm theo đáy sàn">
+          <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.SlabBottom}" />
+        </RadioButton>
+      </StackPanel>
+      <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TurnCommand}" ToolTip="{Binding TurnTip}"
+              Visibility="{Binding CanTurn, Converter={StaticResource BoolToVisibility}}">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Rotate}" />
+      </Button>
+      <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TouchCommand}" ToolTip="Tự chạm sàn – dầm"
+              Visibility="{Binding CanTouch, Converter={StaticResource BoolToVisibility}}">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Touch}" />
+      </Button>
+      <Border Style="{StaticResource Tpa.IconRow.Gap}" Visibility="{Binding HasPlacing, Converter={StaticResource BoolToVisibility}}" />
+      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding LintelTop, Mode=TwoWay}" ToolTip="Lanh tô trên"
+                    Visibility="{Binding CanLintelTop, Converter={StaticResource BoolToVisibility}}">
+        <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.Lintel}" />
+      </ToggleButton>
+      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding LintelBottom, Mode=TwoWay}" ToolTip="Đà dưới bậu"
+                    Visibility="{Binding CanLintelBottom, Converter={StaticResource BoolToVisibility}}">
+        <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.LintelUnder}" />
+      </ToggleButton>
+      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding Frame, Mode=TwoWay}" ToolTip="Khung, cánh, kính"
+                    Visibility="{Binding CanFrame, Converter={StaticResource BoolToVisibility}}">
+        <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.DoorFrame}" />
+      </ToggleButton>
+      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding Coats, Mode=TwoWay}" ToolTip="{Binding CoatTip}"
+                    Visibility="{Binding CanCoat, Converter={StaticResource BoolToVisibility}}">
+        <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.Coat}" />
+      </ToggleButton>
+      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding Hatch, Mode=TwoWay}" ToolTip="Hatch vật liệu"
+                    Visibility="{Binding CanHatch, Converter={StaticResource BoolToVisibility}}">
+        <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.Hatch}" />
+      </ToggleButton>
+      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding IsSeen, Mode=TwoWay}" ToolTip="Nét thấy, không cắt"
+                    Visibility="{Binding CanSee, Converter={StaticResource BoolToVisibility}}">
+        <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.Seen}" />
+      </ToggleButton>
+    </StackPanel>
+
+    <qp:PanelMore Key="section.part" Visibility="{Binding ShowMore, Converter={StaticResource BoolToVisibility}}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="64" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Text="Vật liệu" Style="{StaticResource Tpa.Panel.Label}" Visibility="{Binding CanHatch, Converter={StaticResource BoolToVisibility}}" />
+        <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.Panel.Cell}" Visibility="{Binding CanHatch, Converter={StaticResource BoolToVisibility}}">
+          <ComboBox Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding Materials}" SelectedItem="{Binding SelectedMaterial, Mode=TwoWay}"
+                    DropDownClosed="OnDropDownClosed" ToolTip="Vật liệu hatch">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal">
+                  <c:HatchSwatch Width="34" Height="16" Pattern="{Binding Pattern}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                </StackPanel>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </DockPanel>
+        <TextBlock Grid.Row="1" Text="Tỷ lệ" Style="{StaticResource Tpa.Panel.Label}" />
+        <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.Panel.Cell}">
+          <ComboBox Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding Scales}" SelectedItem="{Binding SelectedScale, Mode=TwoWay}" DisplayMemberPath="Text"
+                    DropDownClosed="OnDropDownClosed" ToolTip="Tỷ lệ hình: hatch thưa hay dày" />
+        </DockPanel>
+      </Grid>
+    </qp:PanelMore>
+  </StackPanel>
+</UserControl>
