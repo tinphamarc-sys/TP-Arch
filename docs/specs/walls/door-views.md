@@ -255,6 +255,11 @@ Hệ quả (AI tự quyết):
 Giới hạn: cửa trên tường lật bản lề dùng block hình đối xứng (khác băm — như trước; BEDIT vẫn đồng bộ cả mã). Kéo từ cửa xref không tính lật của bản chèn xref (MIRROR xref).
 Cửa trong block không dời được bằng panel (mở block / REFEDIT để dời). Hình mặt đứng / mặt cắt kéo ra mà kiểu đã xóa mẫu mặt đó → giữ hình cũ (báo).
 
+## Cửa vẽ rời trên mặt cắt / mặt đứng (25/12)
+
+Cửa đặt thẳng trên mặt cắt, mặt đứng (spec `docs/specs/ui/draw-any-view.md` mục 9) dùng đúng mẫu MC / MĐ và vị trí **Trong tường** của mã cửa, cùng block `…_CUA_<mã>_MC / _MD` với hình triển khai. Đổi mẫu ở cửa mặt bằng hoặc
+BEDIT block thì các cửa này đổi theo (`SectionDoors`), kể cả khi trên mặt bằng không còn cửa nào của mã đó. Không đếm vào bảng cửa. Bật / tắt chỗ canh riêng từng cửa bằng ba nút trên bảng nhỏ của nó.
+
 ## Chưa chốt / để sau
 
 - Nút "Mẫu phía kia" (câu 6).

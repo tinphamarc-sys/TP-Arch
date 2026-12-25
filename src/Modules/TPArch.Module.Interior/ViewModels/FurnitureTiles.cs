@@ -12,9 +12,11 @@ namespace TPArch.Module.Interior.ViewModels
         private bool _dropBefore;
         private bool _dropAfter;
 
-        public FurnitureTile(FurnitureChoice choice, string key, bool selected, bool favorite, bool canTick, int order)
+        /// <param name="view">Nhìn món từ đâu: đang vẽ mặt bằng = từ trên, trên mặt cắt / mặt đứng = từ trước.</param>
+        public FurnitureTile(FurnitureChoice choice, string key, bool selected, bool favorite, bool canTick, int order, FurnitureView view = FurnitureView.Plan)
         {
             Choice = choice ?? throw new ArgumentNullException(nameof(choice));
+            View = view;
             Key = key ?? string.Empty;
             IsSelected = selected;
             IsFavorite = favorite;
@@ -23,6 +25,8 @@ namespace TPArch.Module.Interior.ViewModels
         }
 
         public FurnitureChoice Choice { get; }
+
+        public FurnitureView View { get; }
 
         public string Label => Choice.Label;
 
@@ -44,6 +48,8 @@ namespace TPArch.Module.Interior.ViewModels
 
         public double ItemDepth => Choice.Depth;
 
+        public double ItemHeight => Choice.Height;
+
         /// <summary>Phím chọn nhanh khi đang đặt; rỗng = không có.</summary>
         public string Key { get; }
 
@@ -63,6 +69,38 @@ namespace TPArch.Module.Interior.ViewModels
             + (Key.Length > 0 ? " · phím " + Key : string.Empty);
 
         public string StarTip => IsFavorite ? "Bỏ hay dùng" : "Hay dùng";
+    }
+
+    /// <summary>Một ô hình ở đầu bảng: món đang dùng nhìn từ trên / từ trước / từ bên. Ô sáng = mặt đang vẽ, bấm ô khác = vẽ mặt đó.</summary>
+    public sealed class FurnitureFaceTile
+    {
+        public FurnitureFaceTile(FurnitureChoice choice, FurnitureView view, bool selected, string key)
+        {
+            Choice = choice ?? throw new ArgumentNullException(nameof(choice));
+            View = view;
+            IsSelected = selected;
+            Tip = "Vẽ mặt " + Label.ToLowerInvariant() + (string.IsNullOrEmpty(key) ? string.Empty : " · " + key);
+        }
+
+        public FurnitureChoice Choice { get; }
+
+        public FurnitureView View { get; }
+
+        public bool IsSelected { get; }
+
+        public string Label => View == FurnitureView.Plan ? "Bằng" : View == FurnitureView.Front ? "Đứng" : "Bên";
+
+        public string Tip { get; }
+
+        public string Kind => Choice.IsBuiltin ? Choice.Key : string.Empty;
+
+        public FurnitureModel? Model => Choice.Model;
+
+        public double ItemWidth => Choice.Width;
+
+        public double ItemDepth => Choice.Depth;
+
+        public double ItemHeight => Choice.Height;
     }
 
     /// <summary>Một chip chủ đề (loại đồ) của phòng.</summary>

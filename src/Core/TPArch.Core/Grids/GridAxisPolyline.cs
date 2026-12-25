@@ -52,6 +52,10 @@ namespace TPArch.Core.Grids
         /// <summary>Hình tool vẽ cho một trục (<see cref="CurveBulges.Of"/>).</summary>
         public static List<BulgePoint> Of(Curve2 curve, out bool closed) => CurveBulges.Of(curve, out closed);
 
+        /// <summary>Đường trục từ hình tool vẽ (ngược lại của <see cref="Of"/>; vòng tròn: đỉnh cuối cũng có bulge); không phải một đoạn / một cung / một vòng → null.</summary>
+        public static Curve2? CurveOf(IReadOnlyList<BulgePoint> tool) =>
+            tool is { Count: > 1 } ? GridAxisLine.Single(tool, Math.Abs(tool[tool.Count - 1].Bulge) > AngleTolerance) : null;
+
         /// <summary>[x, y, bulge] mỗi đỉnh.</summary>
         public static List<double> Pack(IEnumerable<BulgePoint> points)
         {

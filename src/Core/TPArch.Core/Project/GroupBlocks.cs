@@ -77,6 +77,7 @@ namespace TPArch.Core.Project
                 case BimKinds.Grid:
                 case BimKinds.GridAxis:
                 case BimKinds.GridBubble:
+                case BimKinds.GridAxisPiece:
                     return Grid;
                 case BimKinds.Furniture:
                     return Furniture;
@@ -129,6 +130,15 @@ namespace TPArch.Core.Project
             string key = Clean(viewKey);
             string room = Clean(roomCode);
             return "MC" + key + (room.Length > 0 ? "-" + room : string.Empty);
+        }
+
+        /// <summary>
+        /// Vị trí của mặt cắt sau khi đổi tên (A → 1): MCA-P1 → MC1-P1, phần mã phòng giữ nguyên. Vị trí không phải của mặt cắt <paramref name="oldKey"/> / tên bỏ dấu như nhau → null.
+        /// </summary>
+        public static string? RenameSection(string? location, string? oldKey, string? newKey)
+        {
+            string text = Clean(location), from = SectionLocation(oldKey, null), to = SectionLocation(newKey, null);
+            return from != to && text.StartsWith(from, StringComparison.Ordinal) && (text.Length == from.Length || text[from.Length] == '-') ? to + text.Substring(from.Length) : null;
         }
 
         /// <summary>Mẫu tên thiếu phần phân biệt → câu báo ngắn (3 block / các tầng sẽ trùng tên, tool phải thêm hậu tố); mẫu trống (= mặc định) hoặc đủ → null.</summary>
@@ -394,7 +404,7 @@ namespace TPArch.Core.Project
         [DataMember(Name = "modelHash", Order = 15, EmitDefaultValue = false)]
         public string ModelHash { get; set; } = null!;
 
-        /// <summary>Mặt cắt phòng bị sửa tay: băm nội dung đã báo "không khớp" (không báo lặp sau mỗi lệnh).</summary>
+        /// <summary>Mặt cắt phòng bị sửa tay: băm nội dung đã báo "không khớp"; khối Hệ trục: đã báo khối bị kéo méo (không báo lặp sau mỗi lệnh).</summary>
         [DataMember(Name = "seenHash", Order = 16, EmitDefaultValue = false)]
         public string SeenHash { get; set; } = null!;
 

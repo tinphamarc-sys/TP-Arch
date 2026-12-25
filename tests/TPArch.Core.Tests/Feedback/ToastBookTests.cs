@@ -19,6 +19,17 @@ namespace TPArch.Core.Tests.Feedback
         }
 
         [Fact]
+        public void With_A_Button_Stays_Long_Enough_To_Reach_It()
+        {
+            var book = new ToastBook();
+            book.Post(NoticeKind.Success, "Đã xóa mẫu", T0, null, "Hoàn tác", "TPA_X");
+
+            Assert.False(book.Expire(T0.AddSeconds(7.9)));
+            Assert.True(book.Expire(T0.AddSeconds(8)));
+            Assert.Null(ToastBook.Lifetime(NoticeKind.Error, withAction: true));
+        }
+
+        [Fact]
         public void Success_Expires_After_Four_Seconds_Error_Stays()
         {
             var book = new ToastBook();

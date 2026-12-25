@@ -42,6 +42,7 @@ namespace TPArch.Robot.Probe
                 return;
             }
 
+            Redraws.Host = host;
             if (Environment.GetEnvironmentVariable("TPARCH_ROBOT_AO") == "1")
             {
                 VirtualHands.Start();
@@ -70,7 +71,7 @@ namespace TPArch.Robot.Probe
                         string answer;
                         try
                         {
-                            answer = (string)ui.Invoke(DispatcherPriority.Input, TimeSpan.FromSeconds(20), new Func<string>(() => Answer(question))) ?? "!bận";
+                            answer = (string)ui.Invoke(DispatcherPriority.Input, TimeSpan.FromSeconds(20), new Func<string>(() => Safely(question))) ?? "!bận";
                         }
                         catch (System.Exception ex)
                         {
@@ -89,6 +90,22 @@ namespace TPArch.Robot.Probe
             }
         }
 
+        /// <summary>Lỗi của câu hỏi trả về cho người máy, không ném ra vòng lặp giao diện (đang có hộp thoại thì hỏng luôn lệnh của tool, người máy chờ mãi).</summary>
+        private static string Safely(string question)
+        {
+            try
+            {
+                return Answer(question);
+            }
+            catch (System.Exception ex)
+            {
+                return "!" + ex.GetBaseException().Message;
+            }
+        }
+
+        private static readonly HashSet<Document> Watched = new HashSet<Document>();
+        private static int _started;
+
         private static string Answer(string question)
         {
             int cut = question.IndexOf(' ');
@@ -104,9 +121,18 @@ namespace TPArch.Robot.Probe
                     VirtualHands.View(); // biết đúng khung nhìn trước khi đổi toạ độ
                     double[] xy = rest.Split(',').Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
                     return ScreenPoints.Of(doc!, new Point3d(xy[0], xy[1], 0)) is Point at ? F(at.X) + "," + F(at.Y) : "!không tính được điểm màn hình";
-                case "send":
+                case "send": // trả số lệnh đã chạy TRƯỚC khi gửi → người máy hỏi "started" tới khi số này đổi
+                    if (Watched.Add(doc!))
+                    {
+                        doc!.CommandWillStart += (s, e) => _started++;
+                        doc.LispWillStart += (s, e) => _started++;
+                    }
+
+                    string before = _started.ToString(CultureInfo.InvariantCulture);
                     doc!.SendStringToExecute(rest + "\n", true, false, true);
-                    return "ok";
+                    return before;
+                case "started":
+                    return _started.ToString(CultureInfo.InvariantCulture);
                 case "ents":
                     return Entities(doc!);
                 case "picked":
@@ -114,6 +140,9 @@ namespace TPArch.Robot.Probe
                     return (implied.Value?.Count ?? 0).ToString(CultureInfo.InvariantCulture);
                 case "ui":
                     return Ui();
+                case "vsettle":
+                    VirtualHands.Settle();
+                    return "ok";
                 case "vmove":
                     int[] to = rest.Split(',').Select(s => int.Parse(s, CultureInfo.InvariantCulture)).ToArray();
                     VirtualHands.Move(to[0], to[1]);
@@ -125,6 +154,11 @@ namespace TPArch.Robot.Probe
                     string[] key = rest.Split(' ');
                     VirtualHands.Key(int.Parse(key[0], CultureInfo.InvariantCulture), key[1] == "down");
                     return "ok";
+                case "vwake":
+                    VirtualHands.Wake();
+                    return "ok";
+                case "vseen":
+                    return VirtualHands.Seen.ToString(CultureInfo.InvariantCulture);
                 case "giveback":
                     VirtualHands.GiveBack(long.Parse(rest, CultureInfo.InvariantCulture));
                     return "ok";
@@ -146,7 +180,7 @@ namespace TPArch.Robot.Probe
                 case "lines":
                     return CommandLines(int.Parse(rest, CultureInfo.InvariantCulture));
                 default:
-                    return "!không hiểu: " + verb;
+                    return Freedom.Answer(doc!, verb, rest);
             }
         }
 

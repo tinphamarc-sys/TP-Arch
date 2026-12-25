@@ -1,0 +1,25 @@
+# Rà "tự do" (AGENTS mục 37) — lưới nhiều nhịp (Vẽ lưới 3 trục dọc, 3 trục ngang): từng nét, từng bóng, rồi cả lưới; sau mỗi lệnh bắt tool vẽ lại một lần
+
+lenh _.OSMODE 0
+lenh _.ZOOM _W -9000,-7000 22000,19000
+xong
+
+## Vẽ lưới 2x4200 × 2x5000
+lenh TPA_GRID_QUICK
+cho 1200
+nhap "Từ trái sang phải" "2x4200"
+nhap "Từ dưới lên trên" "2x5000"
+nut "Vẽ"
+cho 800
+go 0,0
+phim ENTER
+xong
+anh luoi
+
+## Từng món
+tudo "lưới nhịp" tung "" TPA_THU_VE_LUOI
+anh sau-tung-mon
+
+## Cả lưới
+tudo "cả lưới nhịp" het "" TPA_THU_VE_LUOI
+anh sau-ca-luoi

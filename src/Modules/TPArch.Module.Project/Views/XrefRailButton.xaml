@@ -11,6 +11,9 @@
     </ResourceDictionary>
   </UserControl.Resources>
   <Button Style="{StaticResource Tpa.RailAction}" Command="{Binding UpdateCommand}" ToolTip="{Binding Tip}" Tag="{Binding Lit}">
-    <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Xref}" />
+    <StackPanel>
+      <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Xref}" HorizontalAlignment="Center" />
+      <TextBlock Text="Ghi xref" Style="{StaticResource Tpa.RailLabel}" />
+    </StackPanel>
   </Button>
 </UserControl>

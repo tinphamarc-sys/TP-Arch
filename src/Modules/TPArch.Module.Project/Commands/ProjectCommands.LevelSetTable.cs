@@ -117,7 +117,7 @@ namespace TPArch.Module.Project.Commands
                     axis.NameText = 0;
                     axis.StartMark = 0;
                     axis.EndMark = 0;
-                    Vector2 move = up * (row.Elevation - cos);
+                    Vector2 move = up * ((row.Elevation - cos) * template.PerCos);
                     var draft = new LevelAxisDraft { Axis = axis, Line = new Segment2(line.Start + move, line.End + move) };
                     created.Add(LevelAxes.Create(tr, db, context, draft)); // nét mới cùng dài, cùng ký hiệu với trục gần nhất của bộ
                 }

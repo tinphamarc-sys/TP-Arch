@@ -291,18 +291,8 @@ namespace TPArch.Module.Interior.Services
             return count;
         }
 
-        /// <summary>Layer chuẩn của bảng ⚙ Tiêu chuẩn cho vai trò (ký hiệu / chữ).</summary>
-        /// Chưa có trong bảng → CÙNG layer TPA_TK_* mà bộ triển khai dùng (tag / cos ở hai nơi không lệch layer — mục 31).
-        private ObjectId StandardLayer(string role)
-        {
-            if (DeployLayers.SettingsLayerFor(role) is string id && _settings.FindLayer(id) is LayerDefinition definition)
-            {
-                return SymbolTables.EnsureLayer(_tr, _db, definition);
-            }
-
-            DeployLayerStyle style = DeployLayers.For(role);
-            return SymbolTables.EnsureLayer(_tr, _db, style.Name, style.Color);
-        }
+        /// <summary>Layer chuẩn của vai trò (ký hiệu / chữ) — cùng layer với bộ triển khai (<see cref="RoleLayers"/>).</summary>
+        private ObjectId StandardLayer(string role) => RoleLayers.Ensure(_tr, _db, _settings, role);
 
         /// <summary>Ẩn / hiện thật trên bản chèn → cờ của phòng (chỉ block tag có tên TPA_PHONG_…; tag *U rất cũ bỏ qua).</summary>
         public static void AdoptVisibility(Transaction tr, BlockReference reference, Room room)

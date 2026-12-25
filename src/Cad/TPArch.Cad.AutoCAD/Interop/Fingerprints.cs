@@ -175,12 +175,16 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// Hiện trạng nét trục Polyline (người dùng 27/11, spec grid-v2 "Trục = Polyline"): handle + layer + chuỗi hình hiện tại; vị trí giữ như lúc ghi (dời / kéo đầu đọc từ
         /// hình — đồng bộ <c>GridAxisEditSync</c>), nên tab Thay đổi chỉ hiện "Hình" khi nét bị sửa.
         /// </summary>
-        public static BimFingerprint CaptureAxisCarrier(Polyline carrier, BimFingerprint stored)
+        public static BimFingerprint CaptureAxisCarrier(Transaction tr, Polyline carrier, BimFingerprint stored)
         {
             BimFingerprint actual = stored.Clone();
             actual.Handle = carrier.Handle.Value;
             actual.Layer = carrier.Layer;
-            actual.Geometry = TPArch.Core.Grids.GridAxisPolyline.Describe(Grids.GridAxisCarrier.Read(carrier, out bool closed), closed);
+            if (!Grids.GridAxisReader.DrawsWhole(tr, carrier)) // khoét giữa để chừa chỗ cho chữ: vẫn là trục đó
+            {
+                actual.Geometry = TPArch.Core.Grids.GridAxisPolyline.Describe(Grids.GridAxisCarrier.Read(carrier, out bool closed), closed);
+            }
+
             return actual;
         }
 
@@ -227,7 +231,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                     }
                     else if (carrier is Polyline axisLine && Read(tr, carrier) is BimFingerprint axisStamp && axisStamp.Kind == BimKinds.GridAxis)
                     {
-                        result.Add(new ScannedObject(CaptureAxisCarrier(axisLine, axisStamp), axisStamp)); // nét trục Polyline (27/11)
+                        result.Add(new ScannedObject(CaptureAxisCarrier(tr, axisLine, axisStamp), axisStamp)); // nét trục Polyline (27/11)
                     }
 
                     continue;

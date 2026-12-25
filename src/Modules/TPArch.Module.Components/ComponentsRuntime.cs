@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Project;
+using TPArch.Core.Sections;
 using TPArch.Core.Settings;
 using TPArch.Module.Components.Services;
 
@@ -39,6 +40,12 @@ namespace TPArch.Module.Components
 
         /// <summary>Thay đổi chờ lệnh TPA_COLUMN_QUICKEDIT áp (mini panel đặt rồi gửi lệnh).</summary>
         public static ColumnQuickPatch? PendingColumnPatch { get; set; }
+
+        /// <summary>Bảng nhỏ của cấu kiện vẽ rời trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md).</summary>
+        public static SectionPartPanelHost? PartPanel { get; set; }
+
+        /// <summary>Thay đổi chờ lệnh TPA_PART_EDIT — hàng đợi: gõ hai số liền nhau thì lệnh áp cả hai.</summary>
+        public static List<SectionPartPatch> PendingPartPatches { get; } = new List<SectionPartPatch>();
 
         public static ProjectSettings CurrentSettings()
         {

@@ -123,6 +123,9 @@ namespace TPArch.Core.Interop
 
         /// <summary>Chỉ trần (spec interior/ceiling-molding.md): polyline thường mang dữ liệu <c>tpa.molding</c> — chưa có bộ áp file đối tác (như nét thấy).</summary>
         public const string Molding = "molding";
+
+        /// <summary>Dầm, sàn, tường, cột vẽ rời trên mặt cắt / mặt đứng (spec ui/draw-any-view.md): polyline kín mang dữ liệu <c>tpa.sectionpart</c> — chưa có bộ áp file đối tác.</summary>
+        public const string SectionPart = "sectionpart";
         public const string Column = "column";
         public const string Beam = "beam";
         public const string Slab = "slab";
@@ -146,6 +149,9 @@ namespace TPArch.Core.Interop
 
         /// <summary>Một bóng tên trục — block riêng 1:1 Scale = tỷ lệ (ADR-0020); sửa chữ = đổi tên trục.</summary>
         public const string GridBubble = "gridbubble";
+
+        /// <summary>Khúc thứ hai trở đi của nét trục bị cắt (BREAK / TRIM) — đi cùng nét trục, không thành dòng riêng khi quét file đối tác.</summary>
+        public const string GridAxisPiece = "gridaxispiece";
         public const string Schedule = "schedule";
         public const string SheetIndex = "sheetindex";
 
@@ -183,6 +189,8 @@ namespace TPArch.Core.Interop
                     return "Hốc tường";
                 case Molding:
                     return "Chỉ trần";
+                case SectionPart:
+                    return "Cấu kiện mặt cắt";
                 case Column:
                     return "Cột";
                 case Beam:
@@ -212,6 +220,7 @@ namespace TPArch.Core.Interop
                 case Grid:
                     return "Lưới trục";
                 case GridAxis:
+                case GridAxisPiece:
                     return "Trục lưới";
                 case GridBubble:
                     return "Bóng trục";

@@ -29,11 +29,13 @@ namespace TPArch.Module.Walls.Commands
     /// </summary>
     public sealed partial class WallCommands
     {
-        private const string NicheStatePrefix = "walls.niche.";
-
         [CommandMethod(WallCommandNames.NicheAdd)]
-        public void NicheAdd()
+        public void NicheAdd() => ByView(TPArch.Core.Sections.SectionHoleKinds.Niche, NicheAddOnPlan);
+
+        /// <returns>Từ khóa đổi hình vừa bấm (null = đặt xong / thôi).</returns>
+        private string? NicheAddOnPlan(bool views)
         {
+            string? switchTo = null;
             Run("đặt hốc", (doc, ed, settings) =>
             {
                 Database db = doc.Database;
@@ -41,15 +43,16 @@ namespace TPArch.Module.Walls.Commands
                 List<NicheFace> faces = db.Run(tr => NicheFace.Collect(tr, db, warnings));
                 PrintWarnings(ed, warnings);
                 warnings.Clear();
-                var jig = new NicheJig(faces, NicheTemplate(), PickTolerance(), TempDimDisplay.DefaultTextHeight())
+                var jig = new NicheJig(faces, NicheTemplate.Load(), PickTolerance(), TempDimDisplay.DefaultTextHeight())
                 {
-                    Flip = ToolState.GetFlag(NicheStatePrefix + "flip", false),
+                    Views = views,
+                    Flip = ToolState.GetFlag(NicheTemplate.StatePrefix + "flip", false),
                 };
 
                 void FlipFace()
                 {
                     jig.Flip = !jig.Flip;
-                    ToolState.SetFlag(NicheStatePrefix + "flip", jig.Flip);
+                    ToolState.SetFlag(NicheTemplate.StatePrefix + "flip", jig.Flip);
                     jig.Solve();
                 }
 
@@ -70,7 +73,7 @@ namespace TPArch.Module.Walls.Commands
                         else
                         {
                             patch.ApplyTo(jig.Niche);
-                            SaveNicheTemplate(jig.Niche);
+                            NicheTemplate.Save(jig.Niche);
                             jig.Solve();
                         }
 
@@ -78,10 +81,10 @@ namespace TPArch.Module.Walls.Commands
                     });
                 }
 
-                if (!ToolState.GetFlag(NicheStatePrefix + "sized", false))
+                if (!ToolState.GetFlag(NicheTemplate.StatePrefix + "sized", false))
                 {
                     ShowPanel(); // lần đầu: hiện bảng nhập kích thước; sau đó nhớ, K mở lại
-                    ToolState.SetFlag(NicheStatePrefix + "sized", true);
+                    ToolState.SetFlag(NicheTemplate.StatePrefix + "sized", true);
                 }
 
                 int placed = 0;
@@ -101,6 +104,12 @@ namespace TPArch.Module.Walls.Commands
                         while (true)
                         {
                             PromptResult result = ed.Drag(jig);
+                            if (result.Status == PromptStatus.Keyword && DrawViewKeys.ViewOf(result.StringResult) != null)
+                            {
+                                switchTo = result.StringResult;
+                                break;
+                            }
+
                             if (result.Status == PromptStatus.Keyword)
                             {
                                 switch (result.StringResult)
@@ -158,6 +167,7 @@ namespace TPArch.Module.Walls.Commands
                     TPArch.UI.Feedback.Toasts.Success($"Đã đặt {placed} hốc tường", "niche");
                 }
             });
+            return switchTo;
         }
 
         /// <summary>
@@ -525,29 +535,6 @@ namespace TPArch.Module.Walls.Commands
             }
 
             return points;
-        }
-
-        /// <summary>Kích thước hốc lần trước (nhớ trên máy — AGENTS mục 22).</summary>
-        private static WallNiche NicheTemplate()
-        {
-            WallNiche niche = WallNiche.CreateNew();
-            niche.Width = ToolState.GetNumber(NicheStatePrefix + "width", NicheRules.DefaultWidth);
-            niche.Depth = ToolState.GetNumber(NicheStatePrefix + "depth", NicheRules.DefaultDepth);
-            niche.Sill = ToolState.GetNumber(NicheStatePrefix + "sill", NicheRules.DefaultSill);
-            niche.Height = ToolState.GetNumber(NicheStatePrefix + "height", NicheRules.DefaultHeight);
-            niche.LintelTop = ToolState.GetFlag(NicheStatePrefix + "lintelTop", true);
-            niche.LintelBottom = ToolState.GetFlag(NicheStatePrefix + "lintelBottom", false);
-            return NicheRules.Normalize(niche);
-        }
-
-        private static void SaveNicheTemplate(WallNiche niche)
-        {
-            ToolState.SetNumber(NicheStatePrefix + "width", niche.Width);
-            ToolState.SetNumber(NicheStatePrefix + "depth", niche.Depth);
-            ToolState.SetNumber(NicheStatePrefix + "sill", niche.Sill);
-            ToolState.SetNumber(NicheStatePrefix + "height", niche.Height);
-            ToolState.SetFlag(NicheStatePrefix + "lintelTop", niche.LintelTop);
-            ToolState.SetFlag(NicheStatePrefix + "lintelBottom", niche.LintelBottom);
         }
     }
 }

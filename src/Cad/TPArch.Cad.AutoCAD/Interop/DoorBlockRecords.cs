@@ -215,6 +215,18 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         public double Height { get; set; }
 
+        /// <summary>Mặt cắt: bề sâu theo tường; null = đúng bề sâu mẫu.</summary>
+        public double? SectionDepth { get; set; }
+
+        /// <summary>Nét cắt (cửa trên mặt cắt) thay vì nét thấy.</summary>
+        public bool Cut { get; set; }
+
+        /// <summary>Bản chèn sẽ bị lật.</summary>
+        public bool Mirror { get; set; }
+
+        /// <summary>Kết quả: mẫu có chữ nên block đã lật sẵn nét → chèn thẳng, không lật nữa.</summary>
+        public bool MirroredContent { get; set; }
+
         /// <summary>Mã ô cửa nguồn — ghi vào định nghĩa để đọc ngược sửa BEDIT (DV4).</summary>
         public string OpeningId { get; set; } = string.Empty;
 

@@ -30,11 +30,7 @@ namespace TPArch.Cad.AutoCAD
         /// <summary>Ghi vào Extension Dictionary của đối tượng dưới khóa <paramref name="key"/> (vd. vân tay "TPA_FP", ADR-0011).</summary>
         public static void WriteKey(Transaction tr, DBObject owner, string key, DataEnvelope envelope)
         {
-            if (!owner.IsWriteEnabled)
-            {
-                owner.UpgradeOpen();
-            }
-
+            owner = tr.ForWriting(owner);
             if (owner.ExtensionDictionary.IsNull)
             {
                 owner.CreateExtensionDictionary();
@@ -117,17 +113,36 @@ namespace TPArch.Cad.AutoCAD
 
                 if (dictionary.Count == 0)
                 {
-                    if (!owner.IsWriteEnabled)
-                    {
-                        owner.UpgradeOpen();
-                    }
-
-                    owner.ReleaseExtensionDictionary();
+                    tr.ForWriting(owner).ReleaseExtensionDictionary();
                 }
             }
             catch (Autodesk.AutoCAD.Runtime.Exception)
             {
                 // Không gỡ được: giữ nguyên.
+            }
+        }
+
+        /// <summary>Bỏ mọi dấu XData của tool (RegApp <c>TPA…</c>) trên một đối tượng đang mở để ghi; dấu của AutoCAD / phần mềm khác giữ nguyên.</summary>
+        public static void StripMarks(DBObject owner)
+        {
+            var apps = new List<string>();
+            using (ResultBuffer? data = owner.XData)
+            {
+                foreach (TypedValue value in data?.AsArray() ?? new TypedValue[0])
+                {
+                    if (value.TypeCode == (short)DxfCode.ExtendedDataRegAppName && value.Value is string app && app.StartsWith(SymbolTables.RegAppName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        apps.Add(app);
+                    }
+                }
+            }
+
+            foreach (string app in apps)
+            {
+                using (var empty = new ResultBuffer(new TypedValue((int)DxfCode.ExtendedDataRegAppName, app)))
+                {
+                    owner.XData = empty;
+                }
             }
         }
 

@@ -27,6 +27,7 @@ nét len C1d, mắt "Nét len") đã bỏ; dữ liệu cũ (`Room.SkirtingHeight
 ## Giống chỉ trần (dùng lại — AGENTS "Tận dụng cái đã làm")
 
 - Lệnh vẽ theo nhịp chỉ trần: bấm điểm như PLINE theo mặt tường / `N Từ nét` / `P Phòng` / `C Mặt cắt`, **nhớ cách vẽ lần trước** (AGENTS mục 22), F lật, U lùi, Enter / Esc xong.
+- Mặt cắt, mặt đứng (25/12, spec `ui/draw-any-view.md` mục 10): bấm một lần giữa phòng là xong cả dải; trên mặt đứng len dừng ở má cửa, gạt Liền thì chạy suốt.
 - Mặt cắt nhiều điểm: góc sàn – tường → các góc gấp → điểm cuối, cùng cos điểm đầu; đầu Cắt / Thấy / Cụt (C), góc gấp hiện hình len; nét đỉnh + nét bậc; len che nét thấy cạnh tường
   phía sau (cắt / trả nét như chỉ trần). Biên dạng gốc (0, 0) = góc SÀN – tường, x ra khỏi tường, y LÊN.
 - Mini panel: tiêu đề "Len tường L1 · Gỗ phẳng" + dòng phụ; [Tự do | Phòng] … [Cắt cửa | Liền]; 5 mẫu gần đây; Cao · Dày · 🔒 · Cos; ▸ Thư viện; ▸ Nâng cao: Mã NCC + Giá.
