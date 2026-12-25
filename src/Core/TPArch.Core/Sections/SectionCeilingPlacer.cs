@@ -59,7 +59,7 @@ namespace TPArch.Core.Sections
             double thickness = part.Width > 0 ? part.Width : SectionCeilings.DefaultThickness;
             if (clicks.Count == 0 && Target(scene, cursor) is int source)
             {
-                return Add(scene.Ceilings[source].Part, scene.Ceilings[source].Outline, source, template, shape, cursor);
+                return Add(scene, source, template, shape, cursor);
             }
 
             double x0, x1;
@@ -86,7 +86,8 @@ namespace TPArch.Core.Sections
             double level = fixedLevel ?? hand;
             for (int pass = 0; pass < 2; pass++)
             {
-                ceiling = SectionCeilings.Fill(template, shape, thickness, x1 - x0, (byHand ? (x0 + x1) / 2 : cursor.X) - x0, out main);
+                double at = !byHand ? cursor.X : shape == SectionCeilingKinds.Curtain ? clicks[0].X : (x0 + x1) / 2; // bấm hai đầu: khe rèm ở đầu bấm trước
+                ceiling = SectionCeilings.Fill(template, shape, thickness, x1 - x0, at - x0, out main);
                 if (ceiling is null)
                 {
                     return null;
@@ -101,6 +102,7 @@ namespace TPArch.Core.Sections
                 (x0, x1) = (wall0, wall1); // mặt tường ở ngay cao độ trần khác dưới chân tường (cửa, bậc tường)
             }
 
+            SectionCeilings.KeepBelow(ceiling!, null, thickness, Headroom(scene, x0, x1, level, thickness, 1, false)); // cao trần gõ tay, phòng thấp: phần lõm không chọc vào sàn
             SectionPart fitted = part.Clone();
             fitted.Ceiling = ceiling;
             fitted.Width = thickness;
@@ -237,9 +239,22 @@ namespace TPArch.Core.Sections
             return (result, moved);
         }
 
-        /// <summary>Thêm hình của mẫu vào trần đang có; hình tự do, hết chỗ, đã có khe ở đó → null.</summary>
-        private static SectionDraft? Add(SectionPart on, List<Vector2> outline, int source, SectionCeiling template, string shape, Vector2 cursor)
+        /// <summary>Giật cấp, khe vừa thêm vào trần đang có chui vừa dưới sàn, dầm phía trên; chỗ đã có sẵn để yên. Trần đã xoay → không đổi gì.</summary>
+        /// <param name="was">Trần lúc chưa thêm.</param>
+        /// <param name="outline">Nét bao lúc chưa thêm.</param>
+        /// <param name="scene">Nét quanh trần.</param>
+        public static void KeepUnder(SectionPart part, SectionCeiling? was, IReadOnlyList<Vector2> outline, SectionScene scene)
         {
+            if (part?.Ceiling is SectionCeiling ceiling && scene != null && SectionFrame.Of(outline) is SectionFrame frame && frame.Y.Y > 0.9999)
+            {
+                SectionCeilings.KeepBelow(ceiling, was, part.Width, Headroom(scene, outline.Min(p => p.X), outline.Max(p => p.X), outline.Min(p => p.Y), part.Width, ceiling.Zoom, !frame.FacesRight));
+            }
+        }
+
+        /// <summary>Thêm hình của mẫu vào trần đang có; hình tự do, hết chỗ, đã có khe ở đó → null.</summary>
+        private static SectionDraft? Add(SectionScene scene, int source, SectionCeiling template, string shape, Vector2 cursor)
+        {
+            (SectionPart on, List<Vector2> outline) = scene.Ceilings[source];
             if (!(on.Ceiling is SectionCeiling now) || !(SectionCeilings.Read(outline, now.Zoom) is (List<SectionCeilingSpan> spans, double thickness)) || !(SectionFrame.Of(outline) is SectionFrame frame))
             {
                 return null;
@@ -253,7 +268,9 @@ namespace TPArch.Core.Sections
                 return null;
             }
 
+            SectionCeiling was = changed.Ceiling;
             changed.Ceiling = ceiling;
+            KeepUnder(changed, was, outline, scene);
             changed.TypeId = SectionCeilings.ShapeOf(ceiling);
             var draft = new SectionDraft { Fitted = changed, Target = source, Outline = frame.ToWorld(SectionCeilings.Outline(ceiling, thickness)) };
             Describe(draft, ceiling, shape, main, frame.Origin, frame.X);
@@ -381,6 +398,19 @@ namespace TPArch.Core.Sections
             }
 
             return result;
+        }
+
+        /// <summary>Mặt dưới tấm trần lên được tới đâu trong từng khúc (tính từ đầu trần, từ cao độ trần): dưới đáy sàn, đáy dầm, chừa tấm và khung xương.</summary>
+        /// <param name="mirrored">Đầu trần nằm bên phải.</param>
+        private static Func<double, double, double> Headroom(SectionScene scene, double x0, double x1, double level, double thickness, double zoom, bool mirrored)
+        {
+            List<(double From, double To, double Level, bool Beam)> above = Undersides(scene, x0, x1, level + thickness, level + HangerReach);
+            double need = thickness + (RoomDeployRules.CeilingFrameDepth * zoom);
+            return (from, to) =>
+            {
+                (double a, double b) = mirrored ? (x1 - to, x1 - from) : (x0 + from, x0 + to);
+                return above.Where(u => u.From < b - 1 && u.To > a + 1).Select(u => u.Level - level - need).DefaultIfEmpty(double.MaxValue).Min();
+            };
         }
 
         /// <summary>Ty treo bám vào đáy sàn, bỏ chỗ có dầm; toạ độ tính từ <paramref name="origin"/> và cao độ trần. Không thấy sàn → null.</summary>

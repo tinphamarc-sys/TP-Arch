@@ -16,10 +16,18 @@ namespace TPArch.Core.Tests.Sections
     {
         private static SectionPart Part(SectionCeiling ceiling) => new SectionPart { Kind = SectionCeilingKinds.Ceiling, Width = 10, Height = 3200, Ceiling = ceiling };
 
+        private static SectionCeiling LowMiddle()
+        {
+            SectionCeiling ceiling = SectionCeilings.Template(SectionCeilingKinds.Step);
+            Assert.True(SectionCeilings.Turn(ceiling));
+            return ceiling;
+        }
+
         public static TheoryData<string, SectionCeiling, string> Every() => new TheoryData<string, SectionCeiling, string>
         {
             { "phẳng", Of(new[] { 2765d }), "height" },
             { "mẫu giật cấp", SectionCeilings.Template(SectionCeilingKinds.Step), "height span.0 step.1" },
+            { "mẫu giữa thấp", LowMiddle(), "height span.0 step.0" },
             { "mẫu khe rèm", SectionCeilings.Template(SectionCeilingKinds.Curtain), "height span.0 step.0" },
             { "mẫu khe LED", SectionCeilings.Template(SectionCeilingKinds.Led), "height span.1 step.1" },
             { "giật cấp", Of(new[] { 600d, 0, 150, 60 }, new[] { 1565d, 100, 150, 60 }, new[] { 600d }), "height span.0 span.1 span.2 step.1" },

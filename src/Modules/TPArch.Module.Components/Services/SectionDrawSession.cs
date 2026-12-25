@@ -567,7 +567,7 @@ namespace TPArch.Module.Components.Services
                     skipped++;
                 }
 
-                foreach (ObjectId id in adopted.Select(a => a.Id).Concat(bands.Select(b => b.Id)))
+                foreach (ObjectId id in adopted.Select(a => a.Id).Concat(bands.SelectMany(b => new[] { b.Id, b.Source })))
                 {
                     _reader.Put(tr, id);
                 }
@@ -615,7 +615,7 @@ namespace TPArch.Module.Components.Services
                         writer.GiveBack(line, before);
                     }
 
-                    _reader.Remove(id);
+                    _reader.Put(tr, id);
                 }
 
                 foreach ((ObjectId id, ObjectId source) in bands)
@@ -627,6 +627,7 @@ namespace TPArch.Module.Components.Services
 
                     _reader.Remove(id);
                     tr.GetObject(source, OpenMode.ForWrite, true, true).Erase(false);
+                    _reader.Put(tr, source);
                 }
             });
         }

@@ -114,6 +114,7 @@ namespace TPArch.Cad.AutoCAD
         /// <paramref name="arcTolerance"/>: sai số gộp dây cung thành cung (mm của toạ độ vòng) — hình nhỏ (ký hiệu vẽ theo mm GIẤY, R vài mm) phải truyền số nhỏ, nếu
         /// không cả tâm cũng "nằm trên cung" và vòng bị gộp thành cung sai (25/11: ô tô của ký hiệu cos tròn thành đốm tràn ra ngoài vòng).
         /// </summary>
+        /// <param name="origin">Điểm mà nét của mẫu đi qua; null = gốc toạ độ. Mảng hẹp hơn khoảng nét mà không có nét nào đi qua thì AutoCAD tô thành mảng đặc (25/12, ty treo trần).</param>
         public static Hatch AppendHatch(
             this Transaction tr,
             BlockTableRecord owner,
@@ -122,7 +123,8 @@ namespace TPArch.Cad.AutoCAD
             double scale,
             ObjectId layerId,
             double angle = 0,
-            double arcTolerance = ArcFit.DefaultTolerance)
+            double arcTolerance = ArcFit.DefaultTolerance,
+            Vector2? origin = null)
         {
             var hatch = new Hatch();
             hatch.SetDatabaseDefaults(owner.Database);
@@ -133,7 +135,7 @@ namespace TPArch.Cad.AutoCAD
 
             try
             {
-                FillHatch(hatch, loops, pattern, scale, angle, arcTolerance);
+                FillHatch(hatch, loops, pattern, scale, angle, arcTolerance, origin);
             }
             catch (Autodesk.AutoCAD.Runtime.Exception)
             {
@@ -189,6 +191,20 @@ namespace TPArch.Cad.AutoCAD
             }
         }
 
+        /// <summary>Cho nét của mẫu đi qua điểm này; gọi <c>EvaluateHatch</c> sau đó. Mẫu riêng của người dùng không còn file → nét giữ như đang có.</summary>
+        public static void SetOrigin(Hatch hatch, Vector2 at)
+        {
+            hatch.Origin = at.ToPoint2d();
+            try
+            {
+                hatch.SetHatchPattern(hatch.PatternType, hatch.PatternName); // AutoCAD chỉ dựng nét theo gốc mới khi mẫu được gán lại
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                // Không dựng lại được mẫu: giữ nét cũ.
+            }
+        }
+
         /// <summary>Đổi đường biên của một hatch KHÔNG liên kết đang có (một vòng, đoạn thẳng) — mẫu, màu, layer giữ nguyên; gọi <c>EvaluateHatch</c> sau đó.</summary>
         public static void SetLoop(Hatch hatch, IReadOnlyList<Vector2> loop)
         {
@@ -219,10 +235,14 @@ namespace TPArch.Cad.AutoCAD
             entity.LineWeight = LineWeight.ByLayer;
         }
 
-        private static void FillHatch(Hatch hatch, IReadOnlyList<IReadOnlyList<Vector2>> loops, string pattern, double scale, double angle = 0,
-            double arcTolerance = ArcFit.DefaultTolerance)
+        private static void FillHatch(Hatch hatch, IReadOnlyList<IReadOnlyList<Vector2>> loops, string pattern, double scale, double angle, double arcTolerance, Vector2? origin)
         {
             SetPattern(hatch, pattern, scale, angle);
+            if (origin is Vector2 at)
+            {
+                SetOrigin(hatch, at);
+            }
+
             hatch.Associative = false;
 
             for (int i = 0; i < loops.Count; i++)

@@ -1,0 +1,140 @@
+# Trần trên mặt cắt, cả cụm: MOVE sang phòng bên, COPY, chép riêng nét bao, MIRROR, ROTATE, SCALE, EXPLODE; sửa tiếp trên bảng nhỏ sau khi lật
+
+kem _tran
+nut "Nội thất"
+cho 600
+lenh _.ZOOM _W 900,2900 4100,6629
+xong
+lenh TPA_CEILING_CURTAIN
+cho 1000
+bam 1500,3050
+cho 600
+phim ENTER
+xong
+lenh TPA_CEILING_LED
+cho 1000
+bam 2800,3050
+cho 600
+phim ENTER
+xong
+lenh (tran "goc" 0)
+xong
+in dong
+lenh (vay "goc")
+xong
+in dong
+
+## Dời cả cụm sang phòng bên bằng khung chọn
+lenh _.ZOOM _W 900,1000 7100,6774
+xong
+lenh _.MOVE _W 1100,3180 3900,3510
+phim ENTER
+go 0,0
+phim ENTER
+go 3000,0
+phim ENTER
+xong
+cho 1300
+lenh (tran "a" 0)
+xong
+in dong
+mong "sang phòng phải nguyên vẹn, một trần" dong co "a= 4120,3350 4320,3350 4320,3200"
+mong "một trần" dong co "con 1."
+lenh (vay "a")
+xong
+in dong
+
+## Chép cả cụm về phòng trái
+lenh _.COPY _W 4100,3180 6900,3510
+phim ENTER
+go 0,0
+phim ENTER
+go -3000,0
+phim ENTER
+phim ENTER
+xong
+cho 1300
+lenh (tran "b" 0)
+xong
+in dong
+mong "bản chép là trần riêng, đủ nét của nó" dong co "b= 1120,3350 1320,3350 1320,3200"
+mong "hai trần" dong co "con 2."
+lenh (vay "b")
+xong
+in dong
+anh chep-ca-cum
+
+## Chép riêng nét bao: khung, đèn, ty treo vẽ bù
+lenh _.COPY
+bam 2000,3200
+phim ENTER
+go 0,0
+phim ENTER
+go 0,-900
+phim ENTER
+phim ENTER
+xong
+cho 1300
+lenh (tran "c" 0)
+xong
+in dong
+mong "bản chép thấp hơn 900, ty treo dài tới sàn" dong co "c= 1120,2450 1320,2450 1320,2300"
+mong "ba trần" dong co "con 3."
+anh chep-net-bao
+phim CTRL+Z
+xong
+cho 800
+
+## MIRROR cả cụm rồi sửa tiếp trên bảng nhỏ
+lenh _.MIRROR _W 1100,3180 3900,3510
+phim ENTER
+go 0,2000
+phim ENTER
+go 100,2000
+phim ENTER
+go N
+phim ENTER
+xong
+cho 1300
+lenh (tran "d" 0)
+xong
+in dong
+phim CTRL+Z
+xong
+cho 800
+lenh _.MIRROR _W 1100,3180 3900,3510
+phim ENTER
+go 2502.5,0
+phim ENTER
+go 2502.5,100
+phim ENTER
+go Y
+phim ENTER
+xong
+cho 1300
+lenh (tran "e" 0)
+xong
+in dong
+lenh (tran "e1" 1)
+xong
+in dong
+lenh (vay "e")
+xong
+in dong
+lenh _.ZOOM _W 900,2900 4100,6629
+xong
+bam 2000,3200
+cho 1200
+anh sau-khi-lat
+nhap "Rộng khe rèm" 300
+cho 900
+xong
+lenh (tran "f" 0)
+xong
+in dong
+lenh (tran "f1" 1)
+xong
+in dong
+phim ESC
+phim ESC
+xong

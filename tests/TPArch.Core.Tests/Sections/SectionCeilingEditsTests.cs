@@ -82,6 +82,7 @@ namespace TPArch.Core.Tests.Sections
         [InlineData("cove", 0, "600^0 1565^100 600^0")]
         [InlineData("lip", 40, "600^0~150/40 1565^100~150/40 600^0")]
         [InlineData("lip", 0, "600^0~150/0 1565^100~150/0 600^0")]
+        [InlineData("lip", 85, "600^0~150/85 1565^100~150/85 600^0")] // khe sáng còn 5: số gõ tay vẫn giữ
         [InlineData("lip", 500, "600^0~150/60 1565^100~150/60 600^0")]
         public void TypingANumber_ChangesThatNumber(string key, double value, string expected)
         {
@@ -113,6 +114,10 @@ namespace TPArch.Core.Tests.Sections
             Assert.False(SectionCeilings.Set(step, T, "span.0", 0));
             Assert.Equal("450^0~150/60 0^120~150/60 450^0", Text(step.Spans));
             Assert.Equal("450^0~150/60 1865^120~150/60 450^0", Text(SectionCeilings.Fill(step, SectionCeilingKinds.Step, T, 2765, 0)!.Spans));
+
+            Assert.True(SectionCeilings.Turn(step)); // giữa thấp: hai rìa cao cùng một số
+            Assert.True(SectionCeilings.Set(step, T, "step.0", 150));
+            Assert.Equal("450^150~150/60 0^0~150/60 450^150", Text(step.Spans));
         }
 
         [Fact]

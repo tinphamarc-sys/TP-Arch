@@ -419,10 +419,14 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
         }
 
-        /// <summary>Mảng hatch đứng riêng, không có nét bao (ty treo trần): mảng đang có chỉ đổi đường biên — màu, layer, mẫu người dùng đã đổi giữ nguyên; đổi tỷ lệ thì đổi mật độ.</summary>
+        /// <summary>
+        /// Mảng hatch đứng riêng, không có nét bao (ty treo trần): mảng đang có chỉ đổi đường biên — màu, layer, mẫu người dùng đã đổi giữ nguyên; đổi tỷ lệ thì đổi mật độ. Nét của mẫu luôn đi qua giữa mảng: mảng
+        /// hẹp cũng có một ty treo.
+        /// </summary>
         private long DrawFill(BlockTableRecord space, SectionBit bit, SectionFill fill, double scale, ObjectId had, bool restyle, long owner)
         {
             double density = HatchPatternCatalog.ScaleFor(_db, fill.Pattern, fill.PaperSpacing, scale > 0 ? scale : _settings.DrawingScale, 1);
+            Vector2 middle = (bit.Points[0] + bit.Points[2]) * 0.5;
             try
             {
                 Hatch hatch;
@@ -434,7 +438,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                         return 0;
                     }
 
-                    hatch = _tr.AppendHatch(space, new[] { bit.Points }, fill.Pattern, density, Role(DeployLayers.Hatch), fill.Angle);
+                    hatch = _tr.AppendHatch(space, new[] { bit.Points }, fill.Pattern, density, Role(DeployLayers.Hatch), fill.Angle, origin: middle);
                 }
                 else
                 {
@@ -443,6 +447,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                     if (moved)
                     {
                         EntityFactory.SetLoop(hatch, bit.Points);
+                        EntityFactory.SetOrigin(hatch, middle);
                     }
 
                     if (restyle && HasPattern(fill.Pattern))

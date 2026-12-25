@@ -177,6 +177,11 @@ namespace TPArch.Module.Components.Services
                 if (!patch.Touch)
                 {
                     SectionPartEdits.Apply(next, patch, _types[part.Kind], mouthLeft);
+                    if (patch.TypeId != null && part.IsCeiling && outline != null)
+                    {
+                        SectionCeilingPlacer.KeepUnder(next, part.Ceiling, outline, _around!.Scene);
+                    }
+
                     outline = outline is null ? null : SectionPartEdits.Outline(part, next, outline) ?? outline;
                 }
                 else if (outline != null && Touch(part, outline) is (SectionPart fitted, List<Vector2> touched))

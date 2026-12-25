@@ -1778,7 +1778,8 @@ namespace TPArch.Module.Project.Services
                 // Tỉ lệ tự tính theo mật độ trên giấy + tỷ lệ RIÊNG của khung nhìn (1:20 / 1:50…) — ADR-0018.
                 double hatchScale = hatch.FixedScale && hatch.Scale > 0 ? hatch.Scale // mẫu cửa: mật độ như mẫu vẽ
                     : HatchPatternCatalog.ScaleFor(_db, hatch.Pattern, hatch.PaperSpacing, viewScale, hatch.Scale > 0 ? hatch.Scale : 1);
-                Hatch h = _tr.AppendHatch(space, loops, hatch.Pattern, hatchScale, DeployLayer(DeployLayers.Hatch), hatch.Angle); // góc: hatch ty treo trần xoay 45° (24/11)
+                Vector2? middle = hatch.MaterialId == RoomDeployRules.HangerHatchId ? (loops[0].Aggregate((a, b) => a + b) * (1.0 / loops[0].Count)) : (Vector2?)null; // mảng ty treo hẹp vẫn có một nét ở giữa
+                Hatch h = _tr.AppendHatch(space, loops, hatch.Pattern, hatchScale, DeployLayer(DeployLayers.Hatch), hatch.Angle, origin: middle); // góc: hatch ty treo trần xoay 45° (24/11)
                 _capture?.Add(h);
                 return h;
             }

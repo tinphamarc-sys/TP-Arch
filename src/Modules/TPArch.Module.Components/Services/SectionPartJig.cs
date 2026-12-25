@@ -381,7 +381,8 @@ namespace TPArch.Module.Components.Services
 
         private static bool IsGap(SectionDim dim) => dim.Key == SectionDim.Left || dim.Key == SectionDim.Right;
 
-        private Vector2 Shift(SectionDim dim) => dim.Outward * (TextHeight * (IsGap(dim) ? 2.2 : 1.6));
+        /// <summary>Trần: khe hẹp hơn chữ số của chính nó → khoảng cách hai bên khe, chiều dài cả trần xuống hẳn hàng dưới, khỏi đè lên số rộng khe.</summary>
+        private Vector2 Shift(SectionDim dim) => dim.Outward * (TextHeight * (Part.IsCeiling && (IsGap(dim) || dim.Key == SectionDim.Length) ? 3.4 : IsGap(dim) ? 2.2 : 1.6));
 
         /// <summary>Tâm số trên dim: giữa đoạn; số cao (dim đứng) né số khoảng trống nằm ngang cạnh nó.</summary>
         private Vector2 Middle(SectionDim dim)
@@ -436,7 +437,9 @@ namespace TPArch.Module.Components.Services
             {
                 Vector2 shift = Shift(dim);
                 sketch.Color(dim.Key == active ? ActiveDimColor : DimColor);
-                JigDims.Draw(sketch, dim.A + shift, dim.B + shift, dim.Value, (dim.B - dim.A).Normalized(), dim.Outward, TextHeight, IsGap(dim) && equal, Middle(dim) + shift);
+                bool eq = IsGap(dim) && equal;
+                double value = eq ? (left!.Value + right!.Value) / 2 : dim.Value; // hai bên bằng nhau thì ghi một số, khỏi ra 708 | 707
+                JigDims.Draw(sketch, dim.A + shift, dim.B + shift, value, (dim.B - dim.A).Normalized(), dim.Outward, TextHeight, eq, Middle(dim) + shift);
             }
         }
 

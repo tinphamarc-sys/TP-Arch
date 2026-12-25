@@ -70,6 +70,7 @@ namespace TPArch.Core.Sections
 
             int[] rank = spans.Select(s => levels.FindLastIndex(r => r <= s.Raise + SectionShapes.Tol)).ToArray();
             int[] steps = Enumerable.Range(0, n - 1).Where(j => !HasTwin(j)).ToArray();
+            steps = template ? steps.Take(1).ToArray() : steps; // mẫu chỉ có một cao bậc: giữa thấp thì hai rìa cùng một số
             int[] inside = Enumerable.Range(0, n).Select(i => steps.Count(j => (rank[j + 1] > rank[j] ? j + 1 : j) == i)).ToArray();
             double[] Widths(double low, double recess) => inside.Select(count => count > 1 ? TwoSteps : count == 1 ? recess : low).ToArray();
             double ScaleOf(double sum) => Math.Min(1, Math.Floor((Across / (sum + Wall) * 20) + 1e-6) / 20); // DimFigure thu hình từng nấc 0,05

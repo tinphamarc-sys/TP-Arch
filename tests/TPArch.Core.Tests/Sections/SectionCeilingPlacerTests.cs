@@ -146,6 +146,55 @@ namespace TPArch.Core.Tests.Sections
         }
 
         [Fact]
+        public void SlotInALowPlace_StaysUnderTheSlab()
+        {
+            SectionScene scene = Room();
+            Place(scene, Build(SectionCeilingKinds.Step, scene, P(5000, 1500))!);
+
+            // Phần giữa ở 3300, đáy sàn 3500: khe sâu 200 sẽ chọc vào sàn → nông lại, còn đủ tấm và khung xương.
+            SectionDraft led = Build(SectionCeilingKinds.Led, scene, P(5500, 1500))!;
+            Assert.Equal((4120, 6885, 3200, 3470), Box(led.Outline));
+            Assert.Contains(" 150^260~150/60 ", Spans(led));
+
+            // Ngoài rìa còn chỗ: đúng số đã chọn; phần giữa đang có để yên.
+            Assert.Contains(" 150^200~150/60 ", Spans(Build(SectionCeilingKinds.Led, scene, P(6600, 1500))!));
+        }
+
+        [Fact]
+        public void TileOnThePanel_AddsASlotThatFitsToo()
+        {
+            SectionScene scene = Room();
+            SectionDraft step = Build(SectionCeilingKinds.Step, scene, P(5000, 1500))!;
+            SectionPart part = step.Fitted!, next = part.Clone();
+            SectionPartEdits.Apply(next, new SectionPartPatch { TypeId = SectionCeilingKinds.Led }, Types);
+            SectionCeilingPlacer.KeepUnder(next, part.Ceiling, step.Outline, scene);
+            List<Vector2> outline = SectionPartEdits.Outline(part, next, step.Outline)!;
+            Assert.Contains(" 150^260~150/60 ", Text(SectionCeilings.Read(outline)!.Value.Spans));
+
+            // Số gõ tay thì không ép: người dùng muốn sâu bao nhiêu cũng được.
+            SectionPart typed = next.Clone();
+            SectionPartEdits.Apply(typed, new SectionPartPatch { CeilingKey = "step.1", CeilingValue = 200 }, Types);
+            Assert.Contains(" 150^300~", Text(typed.Ceiling!.Spans));
+        }
+
+        [Fact]
+        public void SlotUnderABeam_StaysUnderTheBeam()
+        {
+            SectionScene scene = Room();
+            scene.AddShape(SectionShapes.Rect(5000, 5220, 3300, 3500), true, SolidKinds.Beam);
+            Place(scene, Build(SectionCeilingKinds.Flat, scene, P(5500, 1500), height: 3100)!);
+            Assert.Contains(" 150^160~", Spans(Build(SectionCeilingKinds.Led, scene, P(5110, 1500))!));
+            Assert.Contains(" 150^200~", Spans(Build(SectionCeilingKinds.Led, scene, P(6300, 1500))!));
+        }
+
+        [Fact]
+        public void TypedHeight_CloseToTheSlab_MakesTheStepShallower()
+        {
+            Assert.Equal("600^0~150/20 1565^60~150/20 600^0", Spans(Build(SectionCeilingKinds.Step, Room(), P(5000, 1500), height: 3400)!));
+            Assert.Equal((4120, 6885, 3470, 3580), Box(Build(SectionCeilingKinds.Step, Room(), P(5000, 1500), height: 3470)!.Outline)); // sát quá: giữ số người dùng chọn
+        }
+
+        [Fact]
         public void AddingToAMirroredCeiling_LandsUnderTheCursor()
         {
             SectionScene scene = Room();
@@ -182,6 +231,10 @@ namespace TPArch.Core.Tests.Sections
             Assert.Equal(3000, Round(draft.Dims.Single(d => d.Key == SectionDim.Length).Value));
             Assert.Equal((2000, 5000, 2600, 2710), Box(Build(SectionCeilingKinds.Step, scene, P(5000, 2500), height: 2600, clicks: P(2000, 2800))!.Outline));
             Assert.Equal((2000, 5000), (Box(Build(SectionCeilingKinds.Flat, scene, P(2000, 2500), clicks: P(5000, 2800))!.Outline).X0, 5000)); // bấm ngược cũng được
+
+            // Khe rèm nằm ở đầu bấm trước, bấm từ trái hay từ phải.
+            Assert.Equal("200^150 2800^0", Spans(Build(SectionCeilingKinds.Curtain, scene, P(5000, 2500), clicks: P(2000, 2800))!));
+            Assert.Equal("2800^0 200^150", Spans(Build(SectionCeilingKinds.Curtain, scene, P(2000, 2500), clicks: P(5000, 2800))!));
 
             // Gõ chiều dài khi rê: theo phương ngang, đúng số.
             Assert.Equal(P(4500, 2800), SectionPlacer.CursorFor(Part(SectionCeilingKinds.Step), draft, SectionDim.Length, 2500, P(5000, 2500), new[] { P(2000, 2800) }));

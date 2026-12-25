@@ -1,0 +1,88 @@
+# Trần trên mặt đứng: phòng vẽ bằng nét CAD thường cũng một lần bấm; chung số với mặt cắt; C / D / M đổi hình trong lệnh; chỉ trần chạy ngay dưới trần vừa vẽ; mặt bằng vẫn là cách vẽ cũ
+
+kem _tran
+lenh (defun chi (nhan / s i e r a b) (setq s (ssget "_X" '((0 . "LWPOLYLINE") (-3 ("TPA_CT")))) i 0) (if s (while (< i (sslength s)) (setq e (ssname s i)) (vla-getboundingbox (vlax-ename->vla-object e) 'a 'b) (setq a (vlax-safearray->list a) r (cons (strcat (so4 (so (+ 50000 (car a)))) (so4 (so (+ 50000 (cadr a)))) "[" (hop e) "]") r) i (1+ i)))) (princ (strcat nhan "=" (if r (apply 'strcat (mapcar '(lambda (x) (substr x 13)) (acad_strlsort r))) "") " dai " (itoa (length r)) ".")) (princ))
+xong
+nut "Nội thất"
+cho 600
+
+## Mặt đứng một bức tường 5000 × 3000 vẽ bằng nét CAD
+lenh _.RECTANG 10000,0 15000,3000
+xong
+nut "Vẽ trên mặt đứng"
+cho 500
+anh tab-noi-that-dung
+lenh _.ZOOM _W 9500,1300 15500,6888
+xong
+lenh TPA_CEILING_LED
+cho 1500
+re 12500,1500
+cho 500
+anh re-mat-dung
+bam 12500,1500
+cho 700
+phim ENTER
+xong
+lenh (tran "a" 0)
+xong
+in dong
+mong "từ mép tường này sang mép kia, một khe LED giữa tường" dong co "a= 10000,"
+mong "một trần" dong co "con 1."
+anh khe-led-mat-dung
+
+## Đổi hình ngay trong lệnh: C sang mặt cắt vẽ phòng trái, D về mặt đứng
+lenh _.ZOOM _W 0,-3000 15500,11433
+xong
+lenh TPA_CEILING_CURTAIN
+cho 1500
+go c
+phim ENTER
+cho 500
+bam 1700,1500
+cho 700
+go d
+phim ENTER
+cho 500
+bam 14500,1500
+cho 700
+phim ENTER
+xong
+lenh (tran "b" 0)
+xong
+in dong
+lenh (tran "c" 1)
+xong
+in dong
+mong "mặt cắt: trần mới ở phòng trái, khe rèm bên trái" dong co " 1120,3350 1320,3350 1320,3200 3885,3200 3885,3210 1330,3210 1330,3360 1120,3360 |"
+mong "mặt đứng: khe rèm thêm vào trần đang có, bên phải" dong co "con 2."
+
+## Chỉ trần chạy sát dưới trần của tool, không chạy sát sàn
+nut "Vẽ trên mặt cắt"
+cho 400
+lenh _.ZOOM _W 900,1500 4100,5228
+xong
+lenh TPA_CEILING_MOLDING
+cho 1200
+bam 2500,1700
+cho 700
+phim ENTER
+xong
+lenh (chi "d")
+xong
+in dong
+mong "chỉ trần ngay dưới trần 3200" dong co ",3200] dai 1."
+anh chi-duoi-tran
+
+## Mặt bằng: nút vẫn là cách vẽ cũ, không ra trần mặt cắt
+nut "Vẽ trên mặt bằng"
+cho 500
+lenh TPA_CEILING_STEP
+cho 1200
+anh mat-bang
+phim ESC
+phim ESC
+xong
+lenh (tran "e" 0)
+xong
+in dong
+mong "không thêm trần mặt cắt nào" dong co "con 2."

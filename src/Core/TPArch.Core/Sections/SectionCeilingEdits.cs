@@ -176,7 +176,7 @@ namespace TPArch.Core.Sections
             {
                 List<SectionCeilingSpan> all = Coves(spans);
                 all.ForEach(s => s.Lip = value);
-                Soften(spans, thickness);
+                Soften(spans, thickness, typed: true);
                 return all.Count > 0;
             }
 
@@ -346,13 +346,49 @@ namespace TPArch.Core.Sections
 
         private static List<SectionCeilingSpan> Coves(List<SectionCeilingSpan> spans) => spans.Take(spans.Count - 1).Where(s => s.Cove > 0).ToList();
 
-        /// <summary>Gờ do tool đặt luôn chừa khe cho ánh sáng.</summary>
-        private static void Soften(List<SectionCeilingSpan> spans, double thickness)
+        /// <summary>
+        /// Chỗ lõm lên vừa thêm chui vừa dưới sàn, dầm phía trên: nông lại cho đủ chỗ tấm và khung xương. Sát quá, không còn là chỗ lõm → giữ đúng số người dùng đã chọn.
+        /// </summary>
+        /// <param name="was">Trần lúc chưa thêm: chỗ đã cao sẵn thì để yên; null = trần mới.</param>
+        /// <param name="most">Mặt dưới tấm lên được tới đâu trong khúc [từ, tới] tính từ đầu trần.</param>
+        internal static void KeepBelow(SectionCeiling ceiling, SectionCeiling? was, double thickness, Func<double, double, double> most)
         {
-            for (int j = 0; j + 1 < spans.Count; j++)
+            List<SectionCeilingSpan> spans = ceiling.Spans;
+            double edge = 0;
+            for (int i = 0; i < spans.Count; i++)
             {
-                double most = Math.Abs(spans[j + 1].Raise - spans[j].Raise) - thickness - LightGap;
-                spans[j].Lip = spans[j].Lip <= most ? spans[j].Lip : most >= 5 ? most : 0;
+                double from = edge, to = edge += spans[i].Width, level = spans[i].Raise;
+                List<double> lower = new[] { i - 1, i + 1 }.Where(k => k >= 0 && k < spans.Count).Select(k => spans[k].Raise).Where(r => r < level - Tol).ToList();
+                if (lower.Count == 0 || (was != null && RaiseAt(was, (from + to) / 2) >= level - Tol))
+                {
+                    continue;
+                }
+
+                double low = lower.Max(), fits = low + (Math.Floor((most(from, to) - low) / 10) * 10);
+                if (fits < level && fits >= low + (2 * thickness))
+                {
+                    spans[i].Raise = fits;
+                    Soften(spans, thickness, i - 1, i);
+                }
+            }
+        }
+
+        private static double RaiseAt(SectionCeiling ceiling, double x)
+        {
+            double edge = 0;
+            return (ceiling.Spans.FirstOrDefault(s => (edge += s.Width) >= x) ?? ceiling.Spans[ceiling.Spans.Count - 1]).Raise;
+        }
+
+        /// <summary>Gờ do tool đặt luôn chừa khe cho ánh sáng.</summary>
+        /// <param name="first">Chỗ đổi cao đầu tiên cần xét.</param>
+        /// <param name="last">Chỗ đổi cao cuối cùng cần xét.</param>
+        /// <param name="typed">Cao gờ người dùng vừa gõ: vẽ được thì giữ đúng số, dù khe sáng hẹp.</param>
+        private static void Soften(List<SectionCeilingSpan> spans, double thickness, int first = 0, int last = int.MaxValue, bool typed = false)
+        {
+            for (int j = Math.Max(0, first); j + 1 < spans.Count && j <= last; j++)
+            {
+                double room = Math.Abs(spans[j + 1].Raise - spans[j].Raise) - thickness, most = room - LightGap;
+                spans[j].Lip = spans[j].Lip <= (typed ? room - Clear : most) ? spans[j].Lip : most >= 5 ? most : 0;
             }
         }
 
@@ -377,7 +413,7 @@ namespace TPArch.Core.Sections
 
             double cove = rim.Cove * ceiling.Zoom, lip = rim.Lip * ceiling.Zoom;
             Replace(ceiling, k, new SectionCeilingSpan(side, at.Raise, cove, lip), new SectionCeilingSpan(at.Width - (2 * side), at.Raise + rise, cove, lip), new SectionCeilingSpan(side, at.Raise, at.Cove, at.Lip));
-            Soften(ceiling.Spans, thickness);
+            Soften(ceiling.Spans, thickness, k, k + 1);
             return k;
         }
 
@@ -444,7 +480,7 @@ namespace TPArch.Core.Sections
             }
 
             Replace(ceiling, k, parts.ToArray());
-            Soften(ceiling.Spans, thickness);
+            Soften(ceiling.Spans, thickness, k, k + parts.Count - 2);
             return from > Tol ? k + 1 : k;
         }
 
@@ -530,13 +566,17 @@ namespace TPArch.Core.Sections
                 return false;
             }
 
-            for (int i = up ? j + 1 : j; i >= 0 && i < spans.Count && spans[i].Raise > low + Tol; i += up ? 1 : -1)
+            if (IsTemplate(ceiling))
             {
-                spans[i].Raise += by; // cả vùng cao đi theo, kể cả cấp lồng bên trong
+                spans.Where(s => s.Raise > low + Tol).ToList().ForEach(s => s.Raise += by); // giữa thấp: hai rìa cao cùng một số
             }
-
-            if (!IsTemplate(ceiling))
+            else
             {
+                for (int i = up ? j + 1 : j; i >= 0 && i < spans.Count && spans[i].Raise > low + Tol; i += up ? 1 : -1)
+                {
+                    spans[i].Raise += by; // cả vùng cao đi theo, kể cả cấp lồng bên trong
+                }
+
                 Merge(spans); // mẫu còn khoảng rộng 0 = phần còn lại của phòng: không gộp
             }
 

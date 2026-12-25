@@ -29,6 +29,7 @@ namespace TPArch.Cad.AutoCAD.Sections
         private readonly Dictionary<ObjectId, int> _sources = new Dictionary<ObjectId, int>();
         private readonly Dictionary<int, ObjectId> _ids = new Dictionary<int, ObjectId>();
         private readonly Dictionary<ObjectId, (string Kind, List<Vector2> Outline)> _parts = new Dictionary<ObjectId, (string, List<Vector2>)>();
+        private readonly Dictionary<ObjectId, int> _plain = new Dictionary<ObjectId, int>(); // nét CAD thường: "Từ nét" lấy đi thì không còn là nét để chạm
         private readonly Dictionary<ObjectId, int> _layers = new Dictionary<ObjectId, int>();
         private readonly HashSet<string> _skipped;
         private readonly HashSet<string> _structural;
@@ -88,13 +89,22 @@ namespace TPArch.Cad.AutoCAD.Sections
             return reader;
         }
 
-        /// <summary>Nạp (lại) món vừa vẽ / vừa sửa, đúng như đang có trên bản vẽ; món đã xóa thì bỏ.</summary>
+        /// <summary>Nạp (lại) món vừa vẽ / vừa sửa, nét CAD vừa trả về, đúng như đang có trên bản vẽ; đã xóa thì bỏ.</summary>
         public void Put(Transaction tr, ObjectId id)
         {
             Remove(id);
-            if (!id.IsNull && tr.GetObject(id, OpenMode.ForRead, true) is Polyline polyline && !polyline.IsErased && SectionEntities.ReadMark(polyline) is SectionMark mark)
+            if (id.IsNull || !(tr.GetObject(id, OpenMode.ForRead, true) is Entity entity) || entity.IsErased)
+            {
+                return;
+            }
+
+            if (entity is Polyline polyline && SectionEntities.ReadMark(polyline) is SectionMark mark)
             {
                 Keep(tr, polyline, mark.Kind, AddPolyline(polyline, Matrix3d.Identity, mark.Kind));
+            }
+            else if (entity is Line || entity is Polyline)
+            {
+                AddEntity(tr, entity);
             }
         }
 
@@ -107,6 +117,12 @@ namespace TPArch.Cad.AutoCAD.Sections
                 Scene.Walls.Remove(source);
                 _sources.Remove(id);
                 _ids.Remove(source);
+            }
+
+            if (_plain.TryGetValue(id, out int plain))
+            {
+                Scene.Remove(plain);
+                _plain.Remove(id);
             }
         }
 
@@ -163,7 +179,7 @@ namespace TPArch.Cad.AutoCAD.Sections
 
             if (entity is Line line)
             {
-                Scene.AddShape(new[] { line.StartPoint.ToVector2(), line.EndPoint.ToVector2() }, false);
+                _plain[line.ObjectId] = Scene.AddShape(new[] { line.StartPoint.ToVector2(), line.EndPoint.ToVector2() }, false);
                 return;
             }
 
@@ -200,6 +216,10 @@ namespace TPArch.Cad.AutoCAD.Sections
             if (part)
             {
                 Keep(tr, polyline, kind, source);
+            }
+            else
+            {
+                _plain[polyline.ObjectId] = source;
             }
         }
 
