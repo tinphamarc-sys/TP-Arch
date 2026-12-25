@@ -186,14 +186,15 @@ namespace TPArch.Module.Components.Services
         }
 
         /// <summary>Hàng ô hình các kiểu trên bảng nhỏ; kiểu của cấu kiện đang chọn luôn có mặt. Trần: bốn hình, trần đang có thì bấm ô là thêm / bỏ hình đó.</summary>
-        public static IReadOnlyList<QuickStripItem> Strip(SectionPart part)
+        /// <param name="free">Trần người dùng đã sửa thành hình khác: bấm ô là dựng lại hình đó.</param>
+        public static IReadOnlyList<QuickStripItem> Strip(SectionPart part, bool free = false)
         {
             string kind = part.Kind, selectedId = part.TypeId;
             string[] first = { selectedId, CurrentId(kind) };
             switch (kind)
             {
                 case SectionCeilingKinds.Ceiling:
-                    return SectionCeilingKinds.Shapes.Select(s => CeilingItem(s, part.Ceiling)).ToList();
+                    return SectionCeilingKinds.Shapes.Select(s => CeilingItem(s, part.Ceiling, free)).ToList();
                 case SolidKinds.Beam:
                     return RecentList.PickInOrder(Beams, first, t => t.Id, StripCount)
                         .Select(t => Item(t.Id, t.SizeText, t.Code + " · " + t.SizeText, ColumnShape.Rectangle, t.Width, t.Depth)).ToList();
@@ -287,11 +288,11 @@ namespace TPArch.Module.Components.Services
             }
         }
 
-        private static QuickStripItem CeilingItem(string shape, SectionCeiling? ceiling)
+        private static QuickStripItem CeilingItem(string shape, SectionCeiling? ceiling, bool free)
         {
             string name = SectionCeilingKinds.Name(shape);
-            bool drawn = !SectionCeilings.IsTemplate(ceiling), has = drawn && SectionCeilings.Has(ceiling, shape);
-            string tip = !drawn ? SectionCeilingKinds.Title(shape) : shape == SectionCeilingKinds.Flat ? "Bỏ hết, còn trần phẳng" : (has ? "Bỏ " : "Thêm ") + SectionPartNames.InText(name);
+            bool drawn = !SectionCeilings.IsTemplate(ceiling), has = drawn && !free && SectionCeilings.Has(ceiling, shape);
+            string tip = free ? "Dựng lại thành " + SectionPartNames.InText(SectionCeilingKinds.Title(shape)) : !drawn ? SectionCeilingKinds.Title(shape) : shape == SectionCeilingKinds.Flat ? "Bỏ hết, còn trần phẳng" : (has ? "Bỏ " : "Thêm ") + SectionPartNames.InText(name);
             return new QuickStripItem(shape, name, tip, shape, () => new SectionSwatch { Kind = shape }) { IsOn = has };
         }
 

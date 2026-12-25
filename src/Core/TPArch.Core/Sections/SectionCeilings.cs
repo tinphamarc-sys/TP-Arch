@@ -13,7 +13,7 @@ namespace TPArch.Core.Sections
     /// </summary>
     /// <remarks>
     /// Thứ tự đỉnh cố định: mặt dưới trái → phải, rồi mặt trên phải → trái. Nhờ vậy hình đã dời, xoay, lật, co giãn vẫn đọc lại được mọi số đo (<see cref="Read"/>), kéo một cạnh thì phần còn lại đi theo
-    /// (<see cref="Follow"/>).
+    /// (<see cref="Follow"/>). Người dùng sửa thành hình khác hẳn (thêm đỉnh, trần dốc) thì không còn số, nhưng khung xương và ty treo vẫn theo mặt trên của hình đó.
     /// </remarks>
     public static partial class SectionCeilings
     {
@@ -39,6 +39,12 @@ namespace TPArch.Core.Sections
         private const double MinHanger = 100;
 
         private const double Tol = SectionShapes.Tol;
+
+        /// <summary>
+        /// Đầu trần vuông góc mặt dưới tới chừng này (đỉnh lưu làm tròn 0,01 mm). Tấm chỉ dày 10 nên dốc nhẹ cũng chỉ làm đầu tấm lệch vài phần mười mm: nới bằng <see cref="Tol"/> là trần dốc bị đọc thành trần
+        /// phẳng xoay nghiêng.
+        /// </summary>
+        private const double Square = 0.03;
 
         // Số đo mà mỗi đỉnh đi theo. Ngang: hai đầu trần, mép thấy và tấm đứng của từng chỗ đổi cao; đứng: mặt từng khoảng, đầu gờ.
         private const int LeftEnd = -1;
@@ -80,7 +86,7 @@ namespace TPArch.Core.Sections
             List<Vector2> at = frame.ToLocal(outline);
             int n = at.Count;
             double t = at[n - 1].Y - at[0].Y;
-            if (!(t > Tol) || Math.Abs(at[n - 1].X - at[0].X) > Tol || Math.Abs(at[0].X) > Tol)
+            if (!(t > Tol) || Math.Abs(at[n - 1].X - at[0].X) > Square || Math.Abs(at[0].X) > Tol)
             {
                 return null;
             }
@@ -123,9 +129,33 @@ namespace TPArch.Core.Sections
             return (spans.Select(s => new SectionCeilingSpan(Tidy(s.Width), Tidy(s.Raise), Tidy(s.Cove), Tidy(s.Lip))).ToList(), Tidy(t));
         }
 
+        /// <summary>Hình người dùng đã sửa khác đi: không còn đọc ra số đo.</summary>
+        public static bool IsFree(SectionPart? part, IReadOnlyList<Vector2>? outline) => part?.Ceiling is SectionCeiling ceiling && Read(outline, ceiling.Zoom) is null;
+
+        /// <summary>
+        /// Hệ trục riêng của trần: 0 = đầu trái, cao 0 = chỗ thấp nhất. Hình tự do thì cạnh đầu có thể đã xiên → lấy phương mà nhiều cạnh cùng theo nhất (trục bản vẽ trước, rồi tới đầu trần), nhờ vậy ty treo của
+        /// trần dốc vẫn thẳng đứng, trần đã xoay vẫn đúng theo trần.
+        /// </summary>
+        public static SectionFrame? FrameOf(IReadOnlyList<Vector2>? outline, double zoom = 1)
+        {
+            if (outline is null || outline.Count < 3 || Read(outline, zoom) != null)
+            {
+                return SectionFrame.Of(outline);
+            }
+
+            int n = outline.Count;
+            List<Vector2> edges = outline.Select((p, i) => outline[(i + 1) % n] - p).Where(e => e.Length > Tol).ToList();
+            int Fits(Vector2 way) => edges.Count(e => Math.Min(Math.Abs(e.Dot(way)), Math.Abs(e.Cross(way))) <= Math.Max(Square, e.Length * 1e-3));
+            double Reach(Vector2 way) => outline.Max(p => p.Dot(way)) - outline.Min(p => p.Dot(way));
+            Vector2 along = new[] { new Vector2(1, 0), outline[n - 1] - outline[0] }.Concat(edges).Where(e => e.Length > Tol).Select(e => e.Normalized()).OrderByDescending(Fits).First();
+            along = Reach(along) >= Reach(along.PerpendicularLeft()) ? along : along.PerpendicularLeft(); // trần luôn dài hơn cao
+            double back = outline.Min(p => (p - outline[0]).Dot(along)), ahead = outline.Max(p => (p - outline[0]).Dot(along));
+            return SectionFrame.Along(outline, -back > ahead ? -along : along); // đỉnh đầu nằm ở đầu trái
+        }
+
         /// <summary>
         /// Người dùng vừa kéo một đỉnh, một cạnh hay một khúc (grip, STRETCH) làm tấm trần méo: phần còn lại đi theo để tấm vẫn đều bề dày — kéo mép là dời mép, kéo tấm đứng là đổi rộng máng, kéo đầu gờ là đổi cao gờ.
-        /// Chỗ người dùng thả giữ đúng từng mm; không làm được vậy → null (giữ nguyên hình của họ).
+        /// Chỗ người dùng thả giữ đúng từng mm; không làm được vậy, hoặc kéo hẳn một đầu trần lên xuống (trần dốc) → null (giữ nguyên hình của họ).
         /// </summary>
         public static List<Vector2>? Follow(IReadOnlyList<Vector2> was, IReadOnlyList<Vector2> now, double zoom = 1)
         {
@@ -151,6 +181,11 @@ namespace TPArch.Core.Sections
 
             List<Corner> corners = Corners(spans, t, zoom);
             List<Vector2> target = frame.ToLocal(now);
+            if (Tilts(corners, target))
+            {
+                return null;
+            }
+
             Dictionary<int, double> across = new Dictionary<int, double>(), levels = new Dictionary<int, double>();
             for (int i = 0; i < corners.Count; i++)
             {
@@ -215,7 +250,28 @@ namespace TPArch.Core.Sections
             }
         }
 
-        /// <summary>Khung xương, dây LED, ty treo của trần ở đúng chỗ của nó — kể cả thứ người dùng đã tắt (<see cref="SectionCeiling.Off"/>), bên gọi tự bỏ. Hình tự do → rỗng.</summary>
+        /// <summary>Kéo hẳn một đầu trần — cả mặt dưới lẫn mặt trên — lên hoặc xuống là muốn trần dốc, không phải nâng cả khoảng.</summary>
+        private static bool Tilts(List<Corner> corners, List<Vector2> target)
+        {
+            Vector2 By(int i) => target[i] - corners[i].At;
+            foreach (int end in new[] { LeftEnd, RightEnd })
+            {
+                List<int> at = Enumerable.Range(0, corners.Count).Where(i => corners[i].Across == end).ToList();
+                Vector2 move = By(at[0]);
+                if (Math.Abs(move.Y) > Math.Max(Tol, Math.Abs(move.X)) && at.All(i => By(i).IsEqualTo(move, Tol))
+                    && !Enumerable.Range(0, corners.Count).Any(i => !at.Contains(i) && corners[i].Level == corners[at[0]].Level && Math.Abs(By(i).Y) > Tol))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Khung xương, dây LED, ty treo của trần ở đúng chỗ của nó — kể cả thứ người dùng đã tắt (<see cref="SectionCeiling.Off"/>), bên gọi tự bỏ. Hình tự do: khung xương, ty treo theo mặt trên của hình; dây LED
+        /// thì không biết máng ở đâu nữa nên bên vẽ giữ nguyên sợi đang có.
+        /// </summary>
         public static List<SectionBit> Bits(SectionPart part, IReadOnlyList<Vector2> outline)
         {
             if (part is null)
@@ -224,40 +280,16 @@ namespace TPArch.Core.Sections
             }
 
             var bits = new List<SectionBit>();
-            if (!(part.Ceiling is SectionCeiling ceiling) || !(Read(outline, ceiling.Zoom) is (List<SectionCeilingSpan> spans, double t)) || !(SectionFrame.Of(outline) is SectionFrame frame))
+            if (!(part.Ceiling is SectionCeiling ceiling) || !(FrameOf(outline, ceiling.Zoom) is SectionFrame frame))
             {
                 return bits;
             }
 
-            double zoom = ceiling.Zoom, lift = RoomDeployRules.CeilingFrameDepth * zoom, w = LipOfBoard(t, zoom), edge = 0, back = 0;
-            var boards = new List<(double X0, double X1, double Y)>();
-            int led = 0;
-            for (int j = 0; j < spans.Count; j++)
-            {
-                edge += spans[j].Width;
-                if (j == spans.Count - 1)
-                {
-                    boards.Add((back, edge, spans[j].Raise));
-                    break;
-                }
-
-                bool up = spans[j + 1].Raise > spans[j].Raise;
-                double side = up ? -1 : 1, low = Math.Min(spans[j].Raise, spans[j + 1].Raise), cove = spans[j].Cove, plate = edge + (side * (cove > 0 ? cove : t));
-                boards.Add((back, plate, spans[j].Raise));
-                back = plate;
-                double gap = RoomDeployRules.CoveLedGap * zoom, wide = RoomDeployRules.CoveLedWidth * zoom;
-                if (cove > 0 && spans[j].Lip > 0 && cove >= w + gap + wide + t - Tol)
-                {
-                    double x = edge + (side * (w + gap));
-                    bits.Add(new SectionBit(Led + "." + ++led, frame.Rect(Math.Min(x, x + (side * wide)), Math.Max(x, x + (side * wide)), low + t, low + t + (RoomDeployRules.CoveLedHeight * zoom)), DeployLayers.Elec));
-                }
-            }
-
-            List<(double X0, double X1, double Y)> frames = RoomDeployRules.CeilingFrameSegments(boards, t + lift, lift);
-            if (ceiling.Over is null || frames.Any(f => ceiling.Over.Any(o => o.Level - f.Y > 1)))
+            List<(Vector2 From, Vector2 To)> frames = FramesOver(Crest(frame.ToLocal(outline)), RoomDeployRules.CeilingFrameDepth * ceiling.Zoom);
+            if (ceiling.Over is null || frames.Any(f => ceiling.Over.Any(o => o.Level - Math.Min(f.From.Y, f.To.Y) > 1)))
             {
                 var line = new List<Vector2>();
-                foreach (Vector2 p in frames.SelectMany(f => new[] { new Vector2(f.X0, f.Y), new Vector2(f.X1, f.Y) }))
+                foreach (Vector2 p in frames.SelectMany(f => new[] { f.From, f.To }))
                 {
                     if (line.Count == 0 || line[line.Count - 1].DistanceTo(p) > Tol)
                     {
@@ -265,18 +297,22 @@ namespace TPArch.Core.Sections
                     }
                 }
 
-                bits.Insert(0, new SectionBit(Frame, frame.ToWorld(line), nameof(DeployStroke.Thin), closed: false));
+                bits.Add(new SectionBit(Frame, frame.ToWorld(line), nameof(DeployStroke.Thin), closed: false));
+            }
+
+            if (Read(outline, ceiling.Zoom) is (List<SectionCeilingSpan> spans, double t))
+            {
+                bits.AddRange(Leds(spans, t, ceiling.Zoom, frame));
             }
 
             int hanger = 0;
-            foreach ((double x0, double x1, double y) in frames)
+            foreach ((Vector2 from, Vector2 to) in frames)
             {
                 foreach (SectionCeilingOver over in ceiling.Over ?? new List<SectionCeilingOver>())
                 {
-                    double a = Math.Max(x0, over.From), b = Math.Min(x1, over.To);
-                    if (b - a >= MinHanger * zoom && over.Level - y > 1)
+                    if (AreaOver(from, to, over, MinHanger * ceiling.Zoom) is List<Vector2> area)
                     {
-                        bits.Add(new SectionBit(Hanger + "." + ++hanger, frame.Rect(a, b, y, over.Level), nameof(DeployStroke.Thin))
+                        bits.Add(new SectionBit(Hanger + "." + ++hanger, frame.ToWorld(area), nameof(DeployStroke.Thin))
                         {
                             Fill = new SectionFill(RoomDeployRules.HangerPattern, Math.PI / 4, RoomDeployRules.HangerPaperSpacing),
                         });
@@ -287,8 +323,123 @@ namespace TPArch.Core.Sections
             return bits;
         }
 
+        /// <summary>Dây LED nằm trên máng, sát trong gờ.</summary>
+        private static IEnumerable<SectionBit> Leds(List<SectionCeilingSpan> spans, double t, double zoom, SectionFrame frame)
+        {
+            double w = LipOfBoard(t, zoom), gap = RoomDeployRules.CoveLedGap * zoom, wide = RoomDeployRules.CoveLedWidth * zoom, edge = 0;
+            int led = 0;
+            for (int j = 0; j + 1 < spans.Count; j++)
+            {
+                edge += spans[j].Width;
+                if (spans[j].Cove > 0 && spans[j].Lip > 0 && spans[j].Cove >= w + gap + wide + t - Tol)
+                {
+                    double side = spans[j + 1].Raise > spans[j].Raise ? -1 : 1, floor = Math.Min(spans[j].Raise, spans[j + 1].Raise) + t, x = edge + (side * (w + gap)), far = x + (side * wide);
+                    yield return new SectionBit(Led + "." + ++led, frame.Rect(Math.Min(x, far), Math.Max(x, far), floor, floor + (RoomDeployRules.CoveLedHeight * zoom)), DeployLayers.Elec);
+                }
+            }
+        }
+
+        /// <summary>Mặt trên của tấm trong hệ trục riêng, trái → phải, mỗi đoạn một khúc thẳng; hai đoạn liền nhau lệch cao = có tấm đứng ở giữa. Nhìn từ trên xuống nên hình người dùng sửa ra sao cũng đọc được.</summary>
+        private static List<(Vector2 From, Vector2 To)> Crest(IReadOnlyList<Vector2> at)
+        {
+            var result = new List<(Vector2 From, Vector2 To)>();
+            double[] stops = at.Select(p => p.X).OrderBy(x => x).ToArray();
+            double a = stops[0];
+            foreach (double b in stops)
+            {
+                if (b - a <= Tol)
+                {
+                    continue;
+                }
+
+                double middle = (a + b) / 2;
+                (Vector2 P, Vector2 Q)? top = null;
+                double high = double.MinValue;
+                for (int i = 0; i < at.Count; i++)
+                {
+                    Vector2 p = at[i], q = at[(i + 1) % at.Count];
+                    if (Math.Min(p.X, q.X) < middle && Math.Max(p.X, q.X) > middle && Lerp(p, q, middle).Y > high)
+                    {
+                        (top, high) = ((p, q), Lerp(p, q, middle).Y);
+                    }
+                }
+
+                if (top is (Vector2 s, Vector2 e))
+                {
+                    (Vector2 from, Vector2 to) = (Lerp(s, e, a), Lerp(s, e, b));
+                    if (result.Count > 0 && result[result.Count - 1] is (Vector2 first, Vector2 last) && last.DistanceTo(from) <= Tol && last.DistanceTo(Lerp(first, to, last.X)) <= 0.05)
+                    {
+                        result[result.Count - 1] = (first, to); // vẫn trên một đường thẳng
+                    }
+                    else
+                    {
+                        result.Add((from, to));
+                    }
+                }
+
+                a = b;
+            }
+
+            return result;
+        }
+
+        /// <summary>Khung xương cách mặt trên tấm <paramref name="lift"/>; chỗ đổi cao thì vòng ra sau tấm đứng, về phía thấp — đúng quy ước <see cref="RoomDeployRules.CeilingFrameSegments"/>, thêm được khúc dốc.</summary>
+        private static List<(Vector2 From, Vector2 To)> FramesOver(List<(Vector2 From, Vector2 To)> crest, double lift)
+        {
+            var result = new List<(Vector2 From, Vector2 To)>();
+            if (crest.Count == 0)
+            {
+                return result;
+            }
+
+            double start = crest[0].From.X, end = crest[crest.Count - 1].To.X;
+            var up = new Vector2(0, lift);
+            for (int i = 0; i < crest.Count; i++)
+            {
+                (Vector2 from, Vector2 to) = crest[i];
+                double until = end;
+                if (i + 1 < crest.Count)
+                {
+                    double jump = crest[i + 1].From.Y - to.Y;
+                    until = Math.Min(end, Math.Max(start, Math.Abs(jump) <= Tol ? to.X : jump > 0 ? to.X - lift : to.X + lift));
+                }
+
+                if (until - start > Tol)
+                {
+                    result.Add((Lerp(from, to, start) + up, Lerp(from, to, until) + up));
+                }
+
+                start = until;
+            }
+
+            return result;
+        }
+
+        /// <summary>Mảng ty treo giữa một khúc khung xương và một khúc đáy sàn; khung dốc chạm sàn thì dừng ở đó. Hẹp quá, không còn chỗ → null.</summary>
+        private static List<Vector2>? AreaOver(Vector2 from, Vector2 to, SectionCeilingOver over, double least)
+        {
+            double a = Math.Max(from.X, over.From), b = Math.Min(to.X, over.To), top = over.Level - 1, rise = (to.Y - from.Y) / (to.X - from.X);
+            if (Math.Abs(rise) > 1e-9)
+            {
+                double meet = from.X + ((top - from.Y) / rise); // chỗ khung chạm đáy sàn
+                (a, b) = rise > 0 ? (a, Math.Min(b, meet)) : (Math.Max(a, meet), b);
+            }
+
+            if (b - a < least || Math.Min(Lerp(from, to, a).Y, Lerp(from, to, b).Y) >= top)
+            {
+                return null;
+            }
+
+            return new List<Vector2> { Lerp(from, to, a), Lerp(from, to, b), new Vector2(b, over.Level), new Vector2(a, over.Level) };
+        }
+
+        /// <summary>Điểm có hoành độ <paramref name="x"/> trên đường thẳng qua hai điểm.</summary>
+        private static Vector2 Lerp(Vector2 a, Vector2 b, double x) => new Vector2(x, a.Y + ((b.Y - a.Y) * ((x - a.X) / (b.X - a.X))));
+
         /// <summary>Tên này là thứ đi theo trần (khung xương, dây LED, ty treo).</summary>
-        public static bool IsBit(string? key) => key != null && (key == Frame || key.StartsWith(Led + ".", StringComparison.Ordinal) || key.StartsWith(Hanger + ".", StringComparison.Ordinal));
+        public static bool IsBit(string? key) => key != null && (key == Frame || IsLed(key) || key.StartsWith(Hanger + ".", StringComparison.Ordinal));
+
+        public static bool IsLed(string? key) => key != null && key.StartsWith(Led + ".", StringComparison.Ordinal);
 
         /// <summary>SCALE đều cả trần: mọi số đo nhân theo, khung xương và đèn cũng to theo.</summary>
         public static void Rescale(SectionPart part, double factor)

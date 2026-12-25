@@ -70,7 +70,7 @@ xong
 lenh (chi "d")
 xong
 in dong
-mong "chỉ trần ngay dưới trần 3200" dong co ",3200] dai 1."
+mong "chỉ trần cao 80 nằm ngay dưới trần 3200, giữa hai mặt vữa" dong co "d=[1126,3120,3879,3120] dai 1."
 anh chi-duoi-tran
 
 ## Mặt bằng: nút vẫn là cách vẽ cũ, không ra trần mặt cắt

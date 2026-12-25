@@ -53,6 +53,9 @@ namespace TPArch.Core.Tests.Sections
                 (List<SectionCeilingSpan> spans, double thickness) = SectionCeilings.Read(moved)!.Value;
                 Assert.Equal(text, Text(spans));
                 Assert.Equal(T, thickness, 3);
+
+                // Vân hình lưu trên bản vẽ làm tròn 0,01 mm: hình đã xoay vẫn phải đọc lại được.
+                Assert.NotNull(SectionCeilings.Read(moved.Select(p => P(Math.Round(p.X, 2), Math.Round(p.Y, 2))).ToList()));
             }
         }
 
@@ -160,6 +163,133 @@ namespace TPArch.Core.Tests.Sections
             Assert.Null(SectionCeilings.Follow(was, was.Select(p => p.X < 1 && p.Y < 1 ? p + P(-50, -200) : p.X < 1 ? p + P(30, 0) : p).ToList())); // hai đỉnh của đầu trái đi hai nơi
             Assert.Null(SectionCeilings.Follow(was, was.Skip(1).ToList()));                                                                       // xóa một đỉnh
             Assert.Null(SectionCeilings.Follow(was, was.Select(p => Math.Abs(p.X - 600) < 0.1 ? p + P(3000, 0) : p).ToList()));                   // mép kéo ra ngoài phòng
+        }
+
+        /// <summary>Kéo cả đầu trần lên hay xuống = trần dốc: giữ đúng hình đó; khung xương song song mặt trên, ty treo thẳng đứng tới đáy sàn.</summary>
+        [Fact]
+        public void RaisingOneEnd_MakesASlope_WithItsOwnFrameAndHangers()
+        {
+            var part = new SectionPart { Kind = SectionCeilingKinds.Ceiling, Width = T, Ceiling = Of(new[] { 2000d }) };
+            part.Ceiling!.Over = new List<SectionCeilingOver> { new SectionCeilingOver(0, 2000, 500) };
+            List<Vector2> flat = SectionCeilings.Outline(part.Ceiling, T);
+            List<Vector2> sloped = flat.Select(p => p.X > 1000 ? p + P(0, 200) : p).ToList();
+            Assert.Null(SectionCeilings.Follow(flat, sloped));
+            Assert.True(SectionCeilings.IsFree(part, sloped));
+            foreach (Func<Vector2, Vector2> place in Moves(scaled: false))
+            {
+                List<SectionBit> bits = SectionCeilings.Bits(part, sloped.Select(place).ToList());
+                Assert.Equal(new[] { "frame", "hanger.1" }, bits.Select(b => b.Key));
+                Assert.True(SectionShapes.Same(new[] { P(0, 40), P(2000, 240) }.Select(place).ToList(), bits[0].Points, 0.01));
+                Assert.True(SectionShapes.Same(new[] { P(0, 40), P(2000, 240), P(2000, 500), P(0, 500) }.Select(place).ToList(), bits[1].Points, 0.01));
+            }
+
+            // Kéo ngang mà tay lệch lên xuống một chút thì vẫn là đổi rộng: cả tấm phẳng theo chỗ thả.
+            Assert.Equal("2300^0", Text(SectionCeilings.Read(SectionCeilings.Follow(flat, flat.Select(p => p.X > 1000 ? p + P(300, 4) : p).ToList())!)!.Value.Spans));
+            // Kéo một góc: cả tấm lên theo, vẫn dày đều.
+            Assert.Equal("2000^0", Text(SectionCeilings.Read(SectionCeilings.Follow(flat, flat.Select((p, i) => i == 1 ? p + P(0, 50) : p).ToList())!)!.Value.Spans));
+        }
+
+        /// <summary>Dốc nhẹ trên tấm dày 10 chỉ làm đầu tấm lệch vài phần mười mm: vẫn phải là trần dốc, không phải trần phẳng bị xoay (người máy thử 25/12).</summary>
+        [Theory]
+        [InlineData(200)]
+        [InlineData(100)]
+        [InlineData(-60)]
+        [InlineData(15)]
+        public void GentleSlope_IsNotAFlatCeilingTurned(double rise)
+        {
+            var part = new SectionPart { Kind = SectionCeilingKinds.Ceiling, Width = T, Ceiling = Of(new[] { 2765d }) };
+            List<Vector2> flat = SectionCeilings.Outline(part.Ceiling!, T);
+            foreach (bool right in new[] { true, false })
+            {
+                List<Vector2> sloped = flat.Select(p => p.X > 1000 == right ? p + P(0, rise) : p).ToList();
+                double low = Math.Min(0, rise), left = right ? 0 : rise, far = right ? rise : 0;
+                part.Ceiling!.Over = new List<SectionCeilingOver> { new SectionCeilingOver(0, 2765, 300 - low) };
+                foreach (Func<Vector2, Vector2> place in Moves(scaled: false))
+                {
+                    List<Vector2> was = flat.Select(place).ToList(), now = sloped.Select(place).ToList();
+                    Assert.Null(SectionCeilings.Follow(was, now));
+                    Assert.True(SectionCeilings.IsFree(part, now));
+                    Assert.Null(SectionShapes.Motion(was, now));
+                    List<SectionBit> bits = SectionCeilings.Bits(part, now);
+                    Assert.True(SectionShapes.Same(new[] { P(0, 40 + left), P(2765, 40 + far) }.Select(place).ToList(), bits[0].Points, 0.01));
+                    Assert.True(SectionShapes.Same(new[] { P(0, 40 + left), P(2765, 40 + far), P(2765, 300), P(0, 300) }.Select(place).ToList(), bits[1].Points, 0.01)); // ty treo thẳng đứng tới đáy sàn
+                }
+            }
+        }
+
+        /// <summary>Xoay cả tấm một chút thì vẫn là trần phẳng, đủ số đo.</summary>
+        [Fact]
+        public void FlatCeilingTurnedALittle_StillReads()
+        {
+            double c = Math.Cos(0.036), s = Math.Sin(0.036);
+            List<Vector2> flat = SectionCeilings.Outline(Of(new[] { 2765d }), T), turned = flat.Select(p => P((p.X * c) - (p.Y * s), (p.X * s) + (p.Y * c))).ToList();
+            Assert.Equal("2765^0", Text(SectionCeilings.Read(turned)!.Value.Spans));
+            Assert.NotNull(SectionShapes.Motion(flat, turned));
+        }
+
+        [Fact]
+        public void SlopeRunningIntoTheSlab_StopsTheHangersThere()
+        {
+            var part = new SectionPart { Kind = SectionCeilingKinds.Ceiling, Width = T, Ceiling = Of(new[] { 2000d }) };
+            part.Ceiling!.Over = new List<SectionCeilingOver> { new SectionCeilingOver(0, 1800, 141) };
+            List<Vector2> sloped = SectionCeilings.Outline(part.Ceiling, T).Select(p => p.X > 1000 ? p + P(0, 200) : p).ToList();
+            SectionBit hanger = SectionCeilings.Bits(part, sloped).Single(b => b.Fill != null);
+            Assert.Equal((0, 1000), (hanger.Points.Min(p => p.X), Math.Round(hanger.Points.Max(p => p.X), 6)));
+            Assert.Equal(new[] { P(0, 40), P(1000, 140), P(1000, 141), P(0, 141) }, hanger.Points.Select(p => P(Math.Round(p.X, 6), Math.Round(p.Y, 6))));
+        }
+
+        /// <summary>Thêm đỉnh, kéo méo: hình của người dùng giữ nguyên, khung xương và ty treo theo mặt trên của hình đó — dời, xoay, lật cả trần cũng vậy.</summary>
+        [Fact]
+        public void FreeShapes_KeepTheirFrameAndHangers()
+        {
+            var part = new SectionPart { Kind = SectionCeilingKinds.Ceiling, Width = T, Ceiling = Step() };
+            part.Ceiling.Over = new List<SectionCeilingOver> { new SectionCeilingOver(0, 2765, 300) };
+            List<Vector2> outline = SectionCeilings.Outline(part.Ceiling, T);
+            List<SectionBit> before = SectionCeilings.Bits(part, outline);
+
+            // Đỉnh thêm ở mặt dưới: mặt trên không đổi thì khung, ty treo không đổi.
+            List<Vector2> under = outline.ToList();
+            under.Insert(1, P(300, -40));
+            part.Ceiling.Over[0].Level = 340; // cao 0 = chỗ thấp nhất, giờ thấp hơn 40
+            Assert.Equal(before.Where(b => !b.Key.StartsWith("led")).Select(b => b.Key + Line(b.Points)), SectionCeilings.Bits(part, under).Select(b => b.Key + Line(b.Points)));
+
+            // Mặt trên phần giữa có thêm một hộp cao 60: khung vòng lên, ty treo ngắn lại ở đó.
+            part.Ceiling.Over[0].Level = 300;
+            List<Vector2> box = outline.ToList();
+            int at = box.FindIndex(p => p.DistanceTo(P(2315, 110)) < 0.01) + 1;
+            box.InsertRange(at, new[] { P(1500, 110), P(1500, 170), P(1200, 170), P(1200, 110) });
+            Assert.True(SectionCeilings.IsFree(part, box));
+            foreach (Func<Vector2, Vector2> place in Moves(scaled: false))
+            {
+                List<SectionBit> bits = SectionCeilings.Bits(part, box.Select(place).ToList());
+                Assert.Equal(new[] { "frame", "hanger.1", "hanger.2", "hanger.3", "hanger.4", "hanger.5" }, bits.Select(b => b.Key));
+                Assert.True(SectionShapes.Same(
+                    new[] { P(0, 40), P(420, 40), P(420, 140), P(1170, 140), P(1170, 200), P(1530, 200), P(1530, 140), P(2345, 140), P(2345, 40), P(2765, 40) }.Select(place).ToList(), bits[0].Points, 0.01));
+                Assert.True(SectionShapes.SameCorners(SectionShapes.Rect(1170, 1530, 200, 300).Select(place).ToList(), bits[3].Points, 0.01));
+            }
+
+            static string Line(IEnumerable<Vector2> points) => string.Concat(points.Select(p => FormattableString.Invariant($" {p.X:0.##},{p.Y:0.##}")));
+        }
+
+        /// <summary>Khung xương của mọi hình trần đúng quy ước đang dùng ở hình triển khai phòng.</summary>
+        [Theory]
+        [MemberData(nameof(Every))]
+        public void Frame_IsTheSameRuleAsTheRoomSheets(string text, SectionCeiling ceiling)
+        {
+            var boards = new List<(double X0, double X1, double Y)>();
+            double edge = 0, back = 0;
+            for (int j = 0; j < ceiling.Spans.Count; j++)
+            {
+                SectionCeilingSpan span = ceiling.Spans[j];
+                edge += span.Width;
+                double plate = j == ceiling.Spans.Count - 1 ? edge : edge + ((ceiling.Spans[j + 1].Raise > span.Raise ? -1 : 1) * (span.Cove > 0 ? span.Cove : T));
+                boards.Add((back, plate, span.Raise));
+                back = plate;
+            }
+
+            IEnumerable<Vector2> expected = RoomDeployRules.CeilingFrameSegments(boards, T + 30, 30).SelectMany(f => new[] { P(f.X0, f.Y), P(f.X1, f.Y) });
+            var part = new SectionPart { Kind = SectionCeilingKinds.Ceiling, Width = T, Ceiling = ceiling };
+            Assert.True(SectionShapes.Same(expected.ToList(), SectionCeilings.Bits(part, SectionCeilings.Outline(ceiling, T))[0].Points, 0.001), text);
         }
 
         [Fact]

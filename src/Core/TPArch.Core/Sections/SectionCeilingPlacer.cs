@@ -163,7 +163,7 @@ namespace TPArch.Core.Sections
         }
 
         /// <summary>
-        /// Dữ liệu theo đúng hình và sàn quanh nó: các khoảng, bề dày đọc từ nét bao; cao trần tính từ sàn; ty treo tới đáy sàn trên. Không thấy sàn trên → ty treo giữ như cũ. Hình tự do → để yên.
+        /// Dữ liệu theo đúng hình và sàn quanh nó: các khoảng, bề dày đọc từ nét bao (hình tự do: giữ số cũ); cao trần tính từ sàn; ty treo tới đáy sàn trên. Không thấy sàn trên → ty treo giữ như cũ.
         /// </summary>
         /// <param name="scene">Nét quanh trần, KHÔNG gồm chính nó; null = chỉ đọc hình.</param>
         public static void Measure(SectionPart part, IReadOnlyList<Vector2> outline, SectionScene? scene)
@@ -173,15 +173,19 @@ namespace TPArch.Core.Sections
                 throw new ArgumentNullException(nameof(part));
             }
 
-            if (!(part.Ceiling is SectionCeiling ceiling) || !(SectionCeilings.Read(outline, ceiling.Zoom) is (List<SectionCeilingSpan> spans, double thickness)) || !(SectionFrame.Of(outline) is SectionFrame frame))
+            if (!(part.Ceiling is SectionCeiling ceiling) || !(SectionCeilings.FrameOf(outline, ceiling.Zoom) is SectionFrame frame))
             {
                 return;
             }
 
-            double was = SectionCeilings.WidthOf(ceiling), width = spans.Sum(s => s.Width);
-            ceiling.Spans = spans;
-            part.Width = thickness;
-            SectionPartEdits.Retype(part, null);
+            double was = SectionCeilings.WidthOf(ceiling), width = frame.Width, thickness = part.Width;
+            if (SectionCeilings.Read(outline, ceiling.Zoom) is (List<SectionCeilingSpan> spans, double board))
+            {
+                ceiling.Spans = spans;
+                part.Width = thickness = board;
+                SectionPartEdits.Retype(part, null);
+            }
+
             List<SectionCeilingOver>? over = null;
             if (scene != null && frame.Y.Y > 0.9999)
             {
@@ -239,13 +243,49 @@ namespace TPArch.Core.Sections
             return (result, moved);
         }
 
+        /// <summary>Trần người dùng đã sửa thành hình tự do, bấm một ô hình trên bảng nhỏ: dựng lại hình đó đúng chỗ đang đứng — hai đầu giữ nguyên, mặt dưới theo khúc ngang thấp nhất đang có. Hẹp quá → null.</summary>
+        /// <param name="template">Hình với bộ số đang dùng.</param>
+        /// <param name="scene">Nét quanh trần, KHÔNG gồm chính nó.</param>
+        public static (SectionPart Part, List<Vector2> Outline)? Remake(SectionPart part, SectionCeiling? template, string shape, IReadOnlyList<Vector2> outline, SectionScene scene)
+        {
+            if (part is null)
+            {
+                throw new ArgumentNullException(nameof(part));
+            }
+
+            if (!(part.Ceiling is SectionCeiling now) || !(SectionCeilings.FrameOf(outline, now.Zoom) is SectionFrame frame))
+            {
+                return null;
+            }
+
+            double zoom = now.Zoom, board = part.Width > 0 ? part.Width / zoom : SectionCeilings.DefaultThickness, width = frame.Width / zoom;
+            if (!(SectionCeilings.Fill(template ?? SectionCeilings.Template(shape), shape, board, width, shape == SectionCeilingKinds.Curtain ? 0 : width / 2) is SectionCeiling ceiling))
+            {
+                return null;
+            }
+
+            // Một đỉnh kéo lệch xuống không kéo cả trần xuống theo; trần dốc không có khúc ngang nào thì lấy đầu thấp.
+            List<Vector2> at = frame.ToLocal(outline);
+            double level = at.Select((p, i) => (P: p, Q: at[(i + 1) % at.Count])).Where(e => Math.Abs(e.P.Y - e.Q.Y) <= Tol && Math.Abs(e.P.X - e.Q.X) >= 100 * zoom).Select(e => e.P.Y).DefaultIfEmpty(0).Min();
+            SectionPart result = part.Clone();
+            result.Ceiling = ceiling;
+            result.Width = board;
+            SectionCeilings.Rescale(result, zoom);
+            result.Height = part.Height > 0 ? Math.Round(part.Height + level, 3) : 0;
+            (ceiling.Off, ceiling.Over) = (now.Off, now.Over?.Select(o => new SectionCeilingOver(o.From, o.To, o.Level - level)).ToList());
+            List<Vector2> Ring() => SectionCeilings.Outline(ceiling, result.Width).Select(p => frame.ToWorld(p + new Vector2(0, level))).ToList();
+            KeepUnder(result, null, Ring(), scene);
+            SectionPartEdits.Retype(result, null);
+            return (result, Ring());
+        }
+
         /// <summary>Giật cấp, khe vừa thêm vào trần đang có chui vừa dưới sàn, dầm phía trên; chỗ đã có sẵn để yên. Trần đã xoay → không đổi gì.</summary>
         /// <param name="was">Trần lúc chưa thêm.</param>
         /// <param name="outline">Nét bao lúc chưa thêm.</param>
         /// <param name="scene">Nét quanh trần.</param>
         public static void KeepUnder(SectionPart part, SectionCeiling? was, IReadOnlyList<Vector2> outline, SectionScene scene)
         {
-            if (part?.Ceiling is SectionCeiling ceiling && scene != null && SectionFrame.Of(outline) is SectionFrame frame && frame.Y.Y > 0.9999)
+            if (part?.Ceiling is SectionCeiling ceiling && scene != null && SectionCeilings.FrameOf(outline, ceiling.Zoom) is SectionFrame frame && frame.Y.Y > 0.9999)
             {
                 SectionCeilings.KeepBelow(ceiling, was, part.Width, Headroom(scene, outline.Min(p => p.X), outline.Max(p => p.X), outline.Min(p => p.Y), part.Width, ceiling.Zoom, !frame.FacesRight));
             }

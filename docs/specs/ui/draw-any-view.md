@@ -1,6 +1,6 @@
 # Vẽ ở mọi hình: mặt bằng · mặt cắt · mặt đứng (chặng VH)
 
-Trạng thái: **VH1 đã code + thử thật 24/12** (sàn, dầm, tường, cột). **VH2 đã code + thử thật 25/12** (cửa, cửa sổ, lỗ thủng, hốc — mục 9). **VH3 đã code + thử thật 25/12**: chỉ trần, len (mục 10), đồ nội thất (mục 11); còn trần giật cấp, khe rèm, khe LED.
+Trạng thái: **VH1 đã code + thử thật 24/12** (sàn, dầm, tường, cột). **VH2 đã code + thử thật 25/12** (cửa, cửa sổ, lỗ thủng, hốc — mục 9). **VH3 đã code + thử thật 25/12**: chỉ trần, len (mục 10), đồ nội thất (mục 11), trần giật cấp, khe rèm, khe LED (mục 12).
 
 Người dùng 24/12: "mọi công cụ đều có thể giúp người dùng tạo nhanh các cấu kiện nhanh một cách tự do ở mọi diện của bảng vẽ, mặt bằng, cắt, đứng,... ví dụ có thể vẽ dầm, sàn,... tự do ở mặt cắt chẳng hạn"
 (AGENTS mục 36) và "tool không được ngăn cản, hoặc undo, hay chặn người dùng thao tác tự do" (mục 37). Các mục dưới là AI tự chốt theo hai câu đó và câu "tùy chỉnh lại tool tùy ý bạn".
@@ -87,8 +87,8 @@ Món mới ở VH2, VH3 dùng lại: `SectionScene` để chạm, `SectionSteeri
 - Core `tests/…/Sections` (286 test), `Interior/MoldingSpotsTests` (19 test).
 - Robot AutoCAD 2021, VH1: `ve-mat-cat`, `-2`, `-3`, `sua-mat-cat`, `-2`, `-3`, `mat-bang-cau-kien`. VH2: `cua-mat-cat`, `-2`, `-3` (đặt), `sua-cua-mat-cat`, `-2` … `-5` (bảng nhỏ, dời / chép / xóa, cả cụm, vẽ thứ tự nào cũng được, mặt đứng).
   Thân cửa một khối: `than-cua`, `-2`, mẫu mặt đứng / mặt cắt của mã cửa: `mau-cua-mat-cat`.
-  VH3: `chi-len-mat-cat`, `chi-len-mat-dung`.
-- Người dùng thử: F 2191–2202 (VH1), F 2203–2212 (VH2), F 2213–2217 (thân cửa một khối, mẫu), F 2218–2221 (chỉ trần, len).
+  VH3: `chi-len-mat-cat`, `chi-len-mat-dung`; `do-mat-cat`, `do-mat-dung`, `sua-do-mat-cat`, `-2`; `tran-mat-cat`, `-2`, `tran-mat-dung`, `sua-tran-mat-cat`, `-2` … `-4`.
+- Người dùng thử: F 2191–2202 (VH1), F 2203–2212 (VH2), F 2213–2217 (thân cửa một khối, mẫu), F 2218–2221 (chỉ trần, len), F 2222–2227 (đồ nội thất), F 2228–2234 (trần).
 
 ## 9. Cửa, cửa sổ, hốc (VH2)
 
@@ -240,3 +240,68 @@ Hình trên mặt cắt, mặt đứng không vào Bảng đồ nội thất, kh
 
 Core `FurnitureStanding` (phòng quanh con trỏ, chỗ đứng, đo lại phòng của món đã đặt, giữ sàn khi dời), `FurnitureFaceRules` (hình một mặt đúng như nhìn thấy, tên block). Dữ liệu `tpa.furnitureface`, cùng nội dung với `tpa.furniture` nhưng loại khác nên mọi chỗ
 đếm đồ không thấy. Module Nội thất `FurnitureFaceScene` (đọc cảnh một lượt), `FurnitureFaceEdit` (đổi mặt, cách sàn). `FurniturePlaceJig`, `FurnitureMoveJig`, `FurnitureDimsHost` dùng chung cho mọi hình.
+
+## 12. Trần giật cấp, khe rèm, khe LED (VH3)
+
+Cùng ba nút **Giật cấp**, **Khe rèm**, **Khe LED** ở nhóm Trần của tab Nội thất. Đang chọn Cắt hoặc Đứng thì vẽ thẳng lên hình đó, không cần phòng, tầng hay bộ triển khai; đang chọn Bằng thì vẫn là cách vẽ trên trần của bộ Triển khai phòng.
+Nét theo quy ước người dùng đã chốt 24/11: tấm thạch cao dày 10, nét khung xương cao 30 trên tấm, hatch thể hiện ty treo. Phần còn lại là AI tự chốt, người dùng đổi lại được.
+
+### Hình
+
+- Cả trần là **một polyline kín** chạy qua mọi bậc, khe, máng. Tấm đứng nằm phía cao; dây LED nằm trên máng, sau gờ. Ty treo là hatch đứng tới đáy sàn trên, chừa chỗ có dầm; mảng hẹp dưới 100 thì bỏ, mảng nào còn vẽ cũng có ít nhất một nét ty ở giữa.
+- Bề rộng đo giữa các **mép nhìn thấy từ dưới**, đúng số người dùng đo lại bằng DIM.
+- Số ban đầu giống hình triển khai: rìa 600, giật 100, máng 150, gờ 60; khe rèm rộng 200, sâu 150; khe LED rộng 150, sâu 200. Gõ số nào thì lần sau nhớ số đó, mặt cắt và mặt đứng dùng chung.
+
+### Đặt
+
+| Con trỏ ở | Bấm một lần thì |
+| --- | --- |
+| trong phòng (mặt cắt), trước mảng tường (mặt đứng) | **xong cả trần**, từ mặt tường này sang mặt tường kia. Cao như cao trần mặc định của phòng, tự thấp hơn đáy dầm. Khe rèm vào phía tường gần con trỏ, khe LED ở ngay con trỏ |
+| dưới một trần đã vẽ | hình đang chọn **thêm thẳng vào trần đó**: giật cấp, khe rèm, khe LED chung một tấm |
+| chỗ không đủ hai mặt tường | bấm hai đầu trần, cao theo điểm bấm đầu; khe rèm ở đầu bấm trước |
+
+- Nhận phòng như mục 10: phòng chỉ có nét CAD thường cũng được.
+- Đổi hình ngay trong lệnh: bốn ô **Phẳng · Giật cấp · Khe rèm · Khe LED** trên bảng nhỏ, hoặc các ô "vẽ ngay" trên tab.
+- **Tab** gõ số trên dim (rộng rìa / khe, khoảng cách hai bên khe LED, cao trần). Gõ cao trần = giữ cho các lần sau; xóa trống = tự theo sàn trên.
+- **F** gờ hắt giấu đèn, **R** giữa cao ↔ giữa thấp, **U** lùi từng lần bấm, **M / C / D** đổi mặt bằng / cắt / đứng.
+- **N Từ nét**: đường gấp khúc có sẵn = mặt dưới trần; vòng kín có sẵn = cả tấm trần, giữ nguyên hình.
+- Bậc, khe do tool thêm mà chạm sàn, dầm thì tự nông lại cho đủ chỗ tấm và khung xương. **Số người dùng gõ thì giữ đúng**, dù chạm.
+- Chỗ đó đã có khe, hết chỗ: không vẽ, báo một dòng.
+
+### Bảng nhỏ
+
+Hình là một phòng nhìn cắt với đúng các bậc và khe đang có. Số gõ trên dim: rộng từng khoảng, cao từng bậc, cao trần; **gõ 0 = bỏ khoảng / bậc đó**. Đổi rộng một khoảng thì khoảng rộng nhất nhường chỗ, hai đầu trần đứng yên.
+
+- Trần đã vẽ: bấm một ô hình = thêm hình đó, bấm lại = bỏ; **Phẳng** = bỏ hết.
+- Hàng icon: khít hai tường + cao theo sàn trên · khung xương, ty treo · gờ hắt · giữa cao ↔ giữa thấp · lật trái – phải · nét thấy.
+- **NÂNG CAO**: máng hắt phóng to, gõ rộng máng, cao gờ, dày tấm.
+
+### Sửa bằng lệnh AutoCAD
+
+| Thao tác | Kết quả |
+| --- | --- |
+| Kéo một đỉnh, một cạnh (tay nắm), STRETCH một khúc | phần còn lại đi theo để tấm vẫn đều bề dày: kéo mép = đổi rộng, kéo tấm đứng = đổi rộng máng, kéo đầu gờ = đổi cao gờ. Khung xương, đèn, ty treo theo |
+| Kéo cả một đầu trần lên hoặc xuống | **trần dốc**: khung xương song song mặt tấm, ty treo vẫn đứng thẳng tới đáy sàn |
+| Thêm đỉnh, sửa thành hình bất kỳ | giữ đúng hình đó, khung xương và ty treo theo mặt trên của nó. Bảng nhỏ ghi "hình tự do", không có số; bấm một ô hình = dựng lại hình đó ngay tại chỗ |
+| Cạnh cong | khung xương, đèn, ty treo giữ nguyên chỗ; dời, xoay nét bao thì cả cụm theo |
+| MOVE, COPY, MIRROR, ROTATE, SCALE: riêng nét bao hay cả cụm | đủ khung xương, đèn, ty treo ở chỗ mới; ty dài ngắn theo sàn ở đó. Đã xoay, lật, phóng vẫn gõ số được |
+| ERASE nét bao | xóa cả trần; OOPS về đủ, còn nguyên màu đã đổi. Ctrl+Z một lần |
+| Xóa riêng một mảng ty treo, một dây LED, khung xương | coi như tắt, không vẽ lại; icon **Khung xương, ty treo** bật lại |
+| Đổi màu, layer từng nét | giữ nguyên |
+| EXPLODE nét bao | nét thường |
+
+### Biết trước
+
+- Hình tự do không biết máng nằm đâu nữa: dây LED giữ nguyên chỗ; chép riêng nét bao của hình đó thì bản chép không có đèn.
+- Xóa riêng một mảng ty treo rồi đổi hình trần: thứ tự mảng đổi thì mảng bị tắt có thể là mảng khác.
+- Sàn vẽ sau, phía trên trần có sẵn: ty treo chưa có ngay. Sửa trần một lần, hoặc bấm icon khít hai tường, là có.
+- Tắt rồi bật gờ hắt: máng, gờ về 150 / 60.
+- Trần phẳng không có nút riêng trên tab: vào một trong ba nút rồi bấm ô **Phẳng**.
+- Chép riêng một mảng ty treo: thành hatch thường.
+- Trần vẽ ở đây là nét của hình đó, không sang bộ Triển khai phòng và mặt bằng trần.
+
+### Code
+
+Core `SectionCeiling` (dữ liệu), `SectionCeilings` (hình ↔ số, khung xương, đèn, ty treo, kéo một phần thì phần kia theo, hình tự do), `SectionCeilingEdits` (số ban đầu, thêm / bỏ hình, gõ số), `SectionCeilingLines` (Từ nét),
+`SectionCeilingPlacer` (chỗ đặt, cao độ, đo lại, khít tường, dựng lại), `SectionCeilingFigure` (hình trên bảng nhỏ), `SectionBits` (nét đi theo, chung cho cửa và trần), `SectionShapes.Motion` / `WentAlong` (nhận ra cả cụm vừa dời, xoay, kéo cùng nhau).
+Cad `SectionWriter.DrawBits` / `DrawFill`, `SectionSync.Hang`. Module Dự án `ProjectCommands.CeilingDraw` hỏi `ISectionDrawer` trước; đang ở mặt bằng thì chạy cách cũ.

@@ -478,6 +478,55 @@ namespace TPArch.Core.Sections
         public static bool SameCorners(IReadOnlyList<Vector2>? a, IReadOnlyList<Vector2>? b, double tolerance = Tol) =>
             a != null && b != null && a.Count == b.Count && a.All(p => b.Any(q => p.IsEqualTo(q, tolerance))) && b.All(p => a.Any(q => p.IsEqualTo(q, tolerance)));
 
+        /// <summary>Hình <paramref name="now"/> là chính hình <paramref name="was"/> đã dời, xoay, lật, phóng đều → phép đưa một điểm gắn theo hình sang chỗ mới; hình đã đổi dáng → null.</summary>
+        public static Func<Vector2, Vector2>? Motion(IReadOnlyList<Vector2>? was, IReadOnlyList<Vector2>? now)
+        {
+            if (was is null || now is null || was.Count < 2 || was.Count != now.Count)
+            {
+                return null;
+            }
+
+            int far = Enumerable.Range(0, was.Count).OrderByDescending(i => was[i].DistanceTo(was[0])).First();
+            Vector2 a = was[far] - was[0], b = now[far] - now[0], from = was[0], to = now[0];
+            if (!(a.Length > Tol) || !(b.Length > Tol))
+            {
+                return null;
+            }
+
+            double size = b.Length / a.Length;
+            Vector2 x = a.Normalized(), y = x.PerpendicularLeft(), u = b.Normalized();
+            foreach (Vector2 v in new[] { u.PerpendicularLeft(), -u.PerpendicularLeft() })
+            {
+                Vector2 Move(Vector2 p) => to + (u * ((p - from).Dot(x) * size)) + (v * ((p - from).Dot(y) * size));
+                if (Same(was.Select(Move).ToList(), now, 0.05 * Math.Max(1, size))) // vân hình làm tròn 0,01; nới hơn thì tấm mỏng bị kéo dốc cũng thành "xoay"
+                {
+                    return Move;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Nét phụ vừa đi CÙNG nét bao trong một lệnh, không phải bị người dùng kéo riêng: cả cụm dời, xoay, lật, phóng; hoặc STRETCH mà khung chọn ôm cả hai — đỉnh nào của nét phụ cũng đứng yên hay dời đúng
+        /// bằng đoạn các đỉnh nét bao vừa dời.
+        /// </summary>
+        public static bool WentAlong(IReadOnlyList<Vector2>? outlineWas, IReadOnlyList<Vector2>? outlineNow, IReadOnlyList<Vector2>? was, IReadOnlyList<Vector2>? now)
+        {
+            if (outlineWas is null || outlineNow is null || was is null || now is null || was.Count == 0 || was.Count != now.Count)
+            {
+                return false;
+            }
+
+            if (Motion(outlineWas, outlineNow) is Func<Vector2, Vector2> move && SameCorners(was.Select(move).ToList(), now))
+            {
+                return true;
+            }
+
+            List<Vector2> moves = outlineWas.Count == outlineNow.Count ? outlineNow.Select((p, i) => p - outlineWas[i]).Where(m => m.Length > Tol).ToList() : new List<Vector2>();
+            return moves.Count > 0 && now.Select((p, i) => p - was[i]).All(m => m.Length <= Tol || moves.Exists(o => o.IsEqualTo(m, Tol)));
+        }
+
         /// <summary>Bỏ điểm trùng, gộp các đoạn thẳng hàng đi cùng chiều.</summary>
         public static List<Vector2> Clean(IReadOnlyList<Vector2>? path)
         {

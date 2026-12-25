@@ -1,4 +1,4 @@
-# Trần trên mặt cắt sửa bằng lệnh AutoCAD: dời riêng nét bao hay cả cụm, chép, xóa, OOPS, kéo giãn, tay nắm, lật, xoay, phóng; đổi màu và xóa riêng một mảng ty treo thì tool giữ y như vậy
+# Trần trên mặt cắt sửa bằng lệnh AutoCAD: dời riêng nét bao, tay nắm, STRETCH (chỉ nét bao, ôm cả ty treo); đổi màu và xóa riêng một mảng ty treo thì tool giữ y như vậy; ERASE, OOPS
 
 kem _tran
 nut "Nội thất"
@@ -35,21 +35,27 @@ lenh (tran "b" 0)
 xong
 mong "Ctrl+Z một lần: về hết" dong co "b= 1120,3200 1720,3200 1720,3270 1710,3270 1710,3210 1580,3210 1580,3300 3425,3300 3425,3210 3295,3210 3295,3270 3285,3270 3285,3200 3885,3200 3885,3210 3435,3210 3435,3310 1570,3310 1570,3210 1120,3210 | A_Wall frame 1120,3240,3885,3340 led.1 1685,3210,1705,3220 led.2 3300,3210,3320,3220 hanger.1 1120,3240,1540,3500 hanger.2 1540,3340,3465,3500 hanger.3 3465,3240,3885,3500 con 1."
 
-## Tay nắm: kéo một đỉnh của mép rìa, cả tấm theo mà vẫn đều bề dày
-bam 2500,3285
+## Tay nắm: kéo một đỉnh của mép rìa bằng chuột, cả tấm theo mà vẫn đều bề dày
+lenh _.ZOOM _W 1550,3060 1900,3386
+xong
+bam 1620,3200
 cho 900
 bam 1720,3200
-cho 300
-go 1820,3200
-phim ENTER
+cho 400
+bam 1820,3200
 xong
 cho 1300
+anh keo-dinh
 lenh (tran "c" 0)
 xong
 in dong
-mong "rìa trái thành 700, gờ và đèn dời theo" dong co "c= 1120,3200 1820,3200 1820,3270 1810,3270 1810,3210"
+mong "rìa trái thành 700, gờ và đèn dời theo" dong co "c= 1120,3200 1820,3200 1820,3270 1810,3270 1810,3210 1580,3210 1580,3300 "
+mong "đèn theo gờ, ty treo đứng yên" dong co "led.1 1785,3210,1805,3220 led.2 3300,3210,3320,3220 hanger.1 1120,3240,1540,3500"
+mong "bảng nhỏ ghi số mới" chu:"Rộng phần trần thấp" co 700
 phim ESC
 phim ESC
+xong
+lenh _.ZOOM _W 1000,2800 4000,5593
 xong
 
 ## STRETCH: kéo đầu phải của trần vào 300 (chỉ nét bao nằm trong khung chọn)
@@ -82,8 +88,8 @@ in dong
 lenh (vay "e")
 xong
 in dong
-mong "đầu phải về lại mặt tường" dong co " 3885,3200 3885,3210 "
-mong "mọi thứ theo, không sót mảng cũ" dong co "3885,3500 con 1."
+mong "không sót mảng cũ" dong co "e=17 net, 8 hatch."
+mong "đầu phải về lại mặt tường, mọi thứ theo" dong co " 3885,3200 3885,3210 3435,3210 3435,3310 1570,3310 1570,3210 1120,3210 | A_Wall frame 1120,3240,3885,3340 led.1 1785,3210,1805,3220 led.2 3300,3210,3320,3220 hanger.1 1120,3240,1540,3500 hanger.2 1540,3340,3465,3500 hanger.3 3465,3240,3885,3500 con 1."
 anh keo-ca-cum
 
 ## Đổi màu một mảng ty treo, xóa mảng giữa: sửa tiếp thì tool giữ y như vậy
@@ -104,7 +110,7 @@ cho 1300
 lenh (tran "f" 0)
 xong
 in dong
-mong "mảng đã xóa không vẽ lại" dong khong "hanger.2"
+mong "mảng đã xóa không vẽ lại, hai mảng kia theo" dong co "led.2 3300,3110,3320,3120 hanger.1 1120,3140,1540,3500 hanger.3 3465,3140,3885,3500 con 1."
 lenh (progn (princ (strcat "\nmau=" (itoa (cdr (assoc 62 (entget (phu "hanger.1" 0))))) ".")) (princ))
 xong
 mong "màu người dùng đổi còn nguyên" dong co "mau=1."
@@ -125,4 +131,8 @@ cho 1200
 lenh (tran "h" 0)
 xong
 in dong
-mong "OOPS: trần về, khung và đèn vẽ lại" dong co "led.2"
+mong "OOPS: trần về đủ khung, đèn, hai mảng ty treo" dong co "| A_Wall frame 1120,3140,3885,3240 led.1 1785,3110,1805,3120 led.2 3300,3110,3320,3120 hanger.1 1120,3140,1540,3500 hanger.3 3465,3140,3885,3500 con 1."
+lenh (progn (princ (strcat "\nmau2=" (itoa (cdr (assoc 62 (entget (phu "hanger.1" 0))))) ".")) (princ))
+xong
+mong "màu người dùng đổi vẫn còn" dong co "mau2=1."
+anh oops

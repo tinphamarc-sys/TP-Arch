@@ -233,7 +233,8 @@ namespace TPArch.Cad.AutoCAD.Sections
 
             if (obj is Hatch fill && SectionCeilings.IsBit(follower.Side))
             {
-                return follower.Shape == ShapeOf(fill) || SectionShapes.SameCorners(ExpectedBit(carrier, mark, follower.Side), RingOf(fill)) ? follower : null;
+                List<Vector2> ring = RingOf(fill);
+                return follower.Shape == ShapeOf(fill) || WentAlong(carrier, mark, follower, ring) || SectionShapes.SameCorners(ExpectedBit(carrier, mark, follower.Side), ring) ? follower : null;
             }
 
             if (obj is Hatch hatch)
@@ -251,17 +252,26 @@ namespace TPArch.Cad.AutoCAD.Sections
                 return follower;
             }
 
+            List<Vector2> points = PolylineShapes.Vertices(line);
+            if (mark.Data != null && WentAlong(carrier, mark, follower, points))
+            {
+                return follower;
+            }
+
             if (PolylineShapes.HasArc(carrier))
             {
                 return null;
             }
 
-            List<Vector2> points = PolylineShapes.Vertices(line);
             bool ours = mark.Data != null
                 ? SectionShapes.Same(ExpectedBit(carrier, mark, follower.Side), points)
                 : SectionShapes.AttachedLayer(mark.Kind, PolylineShapes.Vertices(carrier), SectionSides.Of(follower.Side), points) != null;
             return ours ? follower : null;
         }
+
+        /// <summary>Nét phụ vừa bị đụng CÙNG nét bao (dời cả cụm, STRETCH ôm cả hai): vẫn là của cấu kiện.</summary>
+        private static bool WentAlong(Polyline carrier, SectionMark mark, SectionFollower follower, IReadOnlyList<Vector2> now) =>
+            SectionShapes.WentAlong(PolylineShapes.Parse(mark.Shape), PolylineShapes.Vertices(carrier), PolylineShapes.Parse(follower.Shape), now);
 
         /// <summary>Nét đi theo cửa, hốc, trần ở chỗ đang đứng (sau khi người dùng dời, xoay, lật, phóng, kéo giãn cả cụm) theo dữ liệu trong dấu.</summary>
         public static List<SectionBit> Expected(SectionMark mark, IReadOnlyList<Vector2> outline) =>

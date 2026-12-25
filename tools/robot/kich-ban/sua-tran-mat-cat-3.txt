@@ -65,6 +65,8 @@ in dong
 anh chep-ca-cum
 
 ## Chép riêng nét bao: khung, đèn, ty treo vẽ bù
+lenh _.ZOOM _W 1700,3100 2400,3400
+xong
 lenh _.COPY
 bam 2000,3200
 phim ENTER
@@ -80,10 +82,21 @@ xong
 in dong
 mong "bản chép thấp hơn 900, ty treo dài tới sàn" dong co "c= 1120,2450 1320,2450 1320,2300"
 mong "ba trần" dong co "con 3."
+lenh _.ZOOM _W 900,1000 7100,6774
+xong
 anh chep-net-bao
 phim CTRL+Z
 xong
+cho 600
+phim CTRL+Z
+xong
 cho 800
+lenh _.ZOOM _W 900,1000 7100,6774
+xong
+lenh (vay "c2")
+xong
+in dong
+mong "Ctrl+Z (cú đầu lùi ZOOM): hết bản chép" dong co "c2=25 net, 13 hatch."
 
 ## MIRROR cả cụm rồi sửa tiếp trên bảng nhỏ
 lenh _.MIRROR _W 1100,3180 3900,3510
@@ -99,6 +112,7 @@ cho 1300
 lenh (tran "d" 0)
 xong
 in dong
+mong "lật ngược: trần vẫn một cụm, ty treo xuống dưới như người dùng lật" dong co "d= 1120,650 1320,650 1320,800 "
 phim CTRL+Z
 xong
 cho 800
@@ -115,12 +129,12 @@ cho 1300
 lenh (tran "e" 0)
 xong
 in dong
-lenh (tran "e1" 1)
-xong
-in dong
+mong "lật trái phải: khe rèm sang phải, đủ khung, đèn, ty treo" dong co "e= 3885,3350 3685,3350 3685,3200 2280,3200 "
+mong "ty treo theo" dong co "hanger.1 3645,3390,3885,3500 hanger.2 2460,3240,3645,3500 hanger.3 1950,3440,2460,3500 hanger.4 1120,3240,1950,3500 con 2."
 lenh (vay "e")
 xong
 in dong
+mong "không sót nét cũ" dong co "e=25 net, 13 hatch."
 lenh _.ZOOM _W 900,2900 4100,6629
 xong
 bam 2000,3200
@@ -132,9 +146,78 @@ xong
 lenh (tran "f" 0)
 xong
 in dong
+mong "khe rộng 300 tính từ tường phải" dong co "f= 3885,3350 3585,3350 3585,3200 "
 lenh (tran "f1" 1)
 xong
-in dong
+mong "trần phòng bên để yên" dong co "f1= 4120,3350 4320,3350 4320,3200 "
 phim ESC
 phim ESC
 xong
+
+## ROTATE cả cụm 90 độ ra chỗ trống: số vẫn đọc được, gõ tiếp được
+lenh _.ZOOM _W 900,1000 7100,6774
+xong
+lenh _.ROTATE _W 1100,3180 3900,3510
+phim ENTER
+go 0,0
+phim ENTER
+go 90
+phim ENTER
+xong
+cho 1300
+lenh _.ZOOM _W -4000,900 -200,4500
+xong
+lenh (tran "g" 0)
+xong
+in dong
+mong "đứng dọc, đủ khung, đèn, ty treo" dong co "g= -3350,3885 -3350,3585 -3200,3585 "
+mong "ty treo nằm ngang theo" dong co "hanger.1 -3500,3545,-3390,3885 hanger.2 -3500,2460,-3240,3545 hanger.3 -3500,1950,-3440,2460 hanger.4 -3500,1120,-3240,1950 con 2."
+bam -3200,1400
+cho 1200
+mong "bảng nhỏ đọc đúng số" chu:"Rộng khe rèm" co 300
+nhap "Rộng khe rèm" 250
+cho 900
+xong
+lenh (tran "h" 0)
+xong
+in dong
+mong "gõ số trên trần đã xoay" dong co "h= -3350,3885 -3350,3635 -3200,3635 "
+anh xoay-roi-go-so
+phim ESC
+phim ESC
+xong
+
+## SCALE cả cụm gấp đôi: mọi số nhân đôi
+lenh _.SCALE _W -3520,1100 -3180,3900
+phim ENTER
+go 0,0
+phim ENTER
+go 2
+phim ENTER
+xong
+cho 1300
+lenh _.ZOOM _W -8000,1800 -400,9000
+xong
+lenh (tran "i" 0)
+xong
+in dong
+mong "to gấp đôi, ty treo theo" dong co "i= -6700,7770 -6700,7270 -6400,7270 "
+bam -6400,2800
+cho 1200
+mong "khe 500" chu:"Rộng khe rèm" co 500
+phim ESC
+phim ESC
+xong
+
+## EXPLODE: thành nét thường, trần kia không đụng
+lenh (command "_.EXPLODE" (mot 0))
+xong
+cho 1000
+lenh (tran "k" 0)
+xong
+in dong
+mong "còn một trần, đứng yên" dong co "k= 4120,3350 4320,3350 4320,3200 "
+mong "chỉ còn trần phòng phải" dong co "con 1."
+lenh (vay "k")
+xong
+in dong

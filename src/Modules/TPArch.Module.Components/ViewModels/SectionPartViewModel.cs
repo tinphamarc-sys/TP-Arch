@@ -91,8 +91,8 @@ namespace TPArch.Module.Components.ViewModels
         /// <summary>Chọn lẫn nhiều loại thì không có hình chung.</summary>
         public bool ShowFigure => !_mixed;
 
-        /// <summary>Mảng tường trên mặt đứng không thấy bề dày, hốc không có bảng kiểu → không có gì để chọn kiểu. Trần: bốn hình để thêm / bỏ, hình người dùng đã sửa khác đi thì thôi.</summary>
-        public bool ShowTypes => !_mixed && !(_part.IsWall && !_part.IsCut) && !_part.IsNiche && !(_part.IsCeiling && _free);
+        /// <summary>Mảng tường trên mặt đứng không thấy bề dày, hốc không có bảng kiểu → không có gì để chọn kiểu. Trần: bốn hình để thêm / bỏ; hình người dùng đã sửa khác đi thì bấm là dựng lại.</summary>
+        public bool ShowTypes => !_mixed && !(_part.IsWall && !_part.IsCut) && !_part.IsNiche;
 
         /// <summary>Loại có bảng kiểu để mở.</summary>
         public bool HasTable => ShowTypes && !_part.IsCeiling;

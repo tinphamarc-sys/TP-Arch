@@ -341,7 +341,9 @@ namespace TPArch.Module.Components.Services
                     }
                     else if (IsCeiling)
                     {
-                        _ed.WriteMessage(SectionCeilingPlacer.Target(_reader.Scene, at) is null ? "\nTP-Arch: chỗ này hẹp quá, không đủ chỗ cho " + SectionPartNames.InText(SectionPartNames.Of(_setup.Part)) + "."
+                        int? target = SectionCeilingPlacer.Target(_reader.Scene, at);
+                        _ed.WriteMessage(target is null ? "\nTP-Arch: chỗ này hẹp quá, không đủ chỗ cho " + SectionPartNames.InText(SectionPartNames.Of(_setup.Part)) + "."
+                            : SectionCeilings.IsFree(_reader.Scene.Ceilings[target.Value].Part, _reader.Scene.Ceilings[target.Value].Outline) ? "\nTP-Arch: trần này đã sửa thành hình khác. Bấm chọn trần rồi bấm một ô hình để dựng lại."
                             : _setup.Part.TypeId == SectionCeilingKinds.Flat ? "\nTP-Arch: phòng này đã có trần. Bấm chọn trần để sửa."
                             : "\nTP-Arch: trần này không còn chỗ cho " + SectionPartNames.InText(SectionCeilingKinds.Name(_setup.Part.TypeId)) + " ở đây.");
                     }

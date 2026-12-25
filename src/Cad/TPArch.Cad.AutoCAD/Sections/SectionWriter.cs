@@ -337,20 +337,17 @@ namespace TPArch.Cad.AutoCAD.Sections
         /// </summary>
         /// <param name="alive">Nét còn sống theo tên.</param>
         /// <param name="restyle">Tỷ lệ hình vừa đổi: mẫu hatch đổi mật độ.</param>
-        internal void DrawBits(BlockTableRecord space, Polyline carrier, SectionPart part, Dictionary<string, ObjectId> alive, SectionMark next, bool restyle = false)
+        /// <param name="from">Nét bao lúc các nét đang có được vẽ; null = vẫn hình đó.</param>
+        internal void DrawBits(BlockTableRecord space, Polyline carrier, SectionPart part, Dictionary<string, ObjectId> alive, SectionMark next, bool restyle = false, IReadOnlyList<Vector2>? from = null)
         {
             List<Vector2> outline = PolylineShapes.Vertices(carrier);
-            if (part.IsCeiling && (PolylineShapes.HasArc(carrier) || SectionCeilings.Read(outline, part.Ceiling!.Zoom) is null))
+            bool curved = part.IsCeiling && PolylineShapes.HasArc(carrier);
+            if (curved || SectionCeilings.IsFree(part, outline))
             {
-                // Trần người dùng đã sửa thành hình khác: khung xương, đèn, ty treo đang có để yên tại chỗ.
-                foreach (KeyValuePair<string, ObjectId> item in alive.Where(a => !SectionBits.IsOff(part, a.Key)).ToList())
-                {
-                    next.Layers.Add((item.Key, item.Value.Handle.Value));
-                    alive.Remove(item.Key);
-                }
+                Keep(carrier, part, outline, alive, next, from, curved);
             }
 
-            foreach (SectionBit bit in SectionBits.Of(part, outline).Where(b => !SectionBits.IsOff(part, b.Key)))
+            foreach (SectionBit bit in curved ? new List<SectionBit>() : SectionBits.Of(part, outline).Where(b => !SectionBits.IsOff(part, b.Key)))
             {
                 if (bit.Fill is SectionFill fill)
                 {
@@ -420,13 +417,52 @@ namespace TPArch.Cad.AutoCAD.Sections
         }
 
         /// <summary>
+        /// Trần người dùng đã sửa thành hình khác: không biết máng nằm đâu nữa nên dây LED đang có giữ nguyên; trần có cạnh cong thì khung xương, ty treo cũng vậy. Nét bao vừa dời, xoay, lật nguyên khối mà bỏ
+        /// chúng lại thì đưa theo.
+        /// </summary>
+        /// <param name="all">Giữ mọi nét, không chỉ dây LED.</param>
+        private void Keep(Polyline carrier, SectionPart part, IReadOnlyList<Vector2> outline, Dictionary<string, ObjectId> alive, SectionMark next, IReadOnlyList<Vector2>? from, bool all)
+        {
+            Func<Vector2, Vector2>? move = SectionShapes.Motion(from, outline);
+            foreach (KeyValuePair<string, ObjectId> item in alive.Where(a => (all || SectionCeilings.IsLed(a.Key)) && !SectionBits.IsOff(part, a.Key)).ToList())
+            {
+                var entity = (Entity)_tr.GetObject(item.Value, OpenMode.ForWrite, false, true);
+                if (move != null && SectionEntities.ReadFollower(entity)?.Shape is string left && left == SectionEntities.ShapeOf(entity))
+                {
+                    List<Vector2> points = PolylineShapes.Parse(left).Select(move).ToList();
+                    if (entity is Polyline line)
+                    {
+                        PolylineShapes.SetVertices(line, points);
+                    }
+                    else if (entity is Hatch hatch)
+                    {
+                        MoveArea(hatch, points);
+                        hatch.EvaluateHatch(true);
+                    }
+                }
+
+                SectionEntities.WriteFollower(_tr, entity, carrier.Handle.Value, item.Key);
+                next.Layers.Add((item.Key, item.Value.Handle.Value));
+                alive.Remove(item.Key);
+            }
+        }
+
+        /// <summary>Mảng ty treo sang chỗ mới, luôn có một nét ty ở giữa.</summary>
+        private static void MoveArea(Hatch hatch, IReadOnlyList<Vector2> ring)
+        {
+            EntityFactory.SetLoop(hatch, ring);
+            EntityFactory.SetOrigin(hatch, MiddleOf(ring));
+        }
+
+        private static Vector2 MiddleOf(IReadOnlyList<Vector2> ring) => (ring[0] + ring[2]) * 0.5;
+
+        /// <summary>
         /// Mảng hatch đứng riêng, không có nét bao (ty treo trần): mảng đang có chỉ đổi đường biên — màu, layer, mẫu người dùng đã đổi giữ nguyên; đổi tỷ lệ thì đổi mật độ. Nét của mẫu luôn đi qua giữa mảng: mảng
         /// hẹp cũng có một ty treo.
         /// </summary>
         private long DrawFill(BlockTableRecord space, SectionBit bit, SectionFill fill, double scale, ObjectId had, bool restyle, long owner)
         {
             double density = HatchPatternCatalog.ScaleFor(_db, fill.Pattern, fill.PaperSpacing, scale > 0 ? scale : _settings.DrawingScale, 1);
-            Vector2 middle = (bit.Points[0] + bit.Points[2]) * 0.5;
             try
             {
                 Hatch hatch;
@@ -438,7 +474,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                         return 0;
                     }
 
-                    hatch = _tr.AppendHatch(space, new[] { bit.Points }, fill.Pattern, density, Role(DeployLayers.Hatch), fill.Angle, origin: middle);
+                    hatch = _tr.AppendHatch(space, new[] { bit.Points }, fill.Pattern, density, Role(DeployLayers.Hatch), fill.Angle, origin: MiddleOf(bit.Points));
                 }
                 else
                 {
@@ -446,8 +482,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                     bool moved = !SectionShapes.SameCorners(bit.Points, SectionEntities.RingOf(hatch), 1e-6);
                     if (moved)
                     {
-                        EntityFactory.SetLoop(hatch, bit.Points);
-                        EntityFactory.SetOrigin(hatch, middle);
+                        MoveArea(hatch, bit.Points);
                     }
 
                     if (restyle && HasPattern(fill.Pattern))
@@ -685,7 +720,8 @@ namespace TPArch.Cad.AutoCAD.Sections
 
         /// <summary>Cửa, hốc, trần về đúng hình + nét đi theo sau khi đã xét chỗ đứng trên tường / quanh sàn.</summary>
         /// <param name="alive">Nét còn dùng được theo tên.</param>
-        public void Settle(Polyline carrier, SectionPart part, IReadOnlyList<Vector2> outline, Dictionary<string, ObjectId> alive)
+        /// <param name="from">Nét bao trước khi người dùng sửa.</param>
+        public void Settle(Polyline carrier, SectionPart part, IReadOnlyList<Vector2> outline, Dictionary<string, ObjectId> alive, IReadOnlyList<Vector2>? from = null)
         {
             Write(carrier);
             if (!SectionShapes.Same(outline, PolylineShapes.Vertices(carrier), 1e-6))
@@ -695,7 +731,7 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
 
             var next = new SectionMark { Id = part.Id, Kind = part.Kind };
-            DrawBits((BlockTableRecord)_tr.GetObject(carrier.OwnerId, OpenMode.ForWrite), carrier, part, alive, next);
+            DrawBits((BlockTableRecord)_tr.GetObject(carrier.OwnerId, OpenMode.ForWrite), carrier, part, alive, next, from: from);
             Save(carrier, part, next);
         }
 

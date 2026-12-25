@@ -245,5 +245,49 @@ namespace TPArch.Core.Tests.Sections
         private static bool SameBox(IReadOnlyList<Vector2> points, double x0, double y0, double x1, double y1) =>
             points.Count == 4 && Math.Abs(points.Min(p => p.X) - x0) < 1e-6 && Math.Abs(points.Min(p => p.Y) - y0) < 1e-6
             && Math.Abs(points.Max(p => p.X) - x1) < 1e-6 && Math.Abs(points.Max(p => p.Y) - y1) < 1e-6;
+
+        [Fact]
+        public void Motion_IsFound_WhateverTheUserDidToTheWholeShape()
+        {
+            var was = new[] { new Vector2(0, 0), new Vector2(3000, 0), new Vector2(3000, 10), new Vector2(500, 10), new Vector2(500, 40), new Vector2(0, 40) };
+            var dot = new Vector2(700, 90);
+            double c = Math.Cos(0.3), s = Math.Sin(0.3);
+            foreach (Func<Vector2, Vector2> move in new Func<Vector2, Vector2>[]
+            {
+                p => p + new Vector2(100, -250),
+                p => new Vector2((p.X * c) - (p.Y * s) + 9000, (p.X * s) + (p.Y * c)),
+                p => new Vector2(5000 - p.X, p.Y),
+                p => p * 2.5,
+                p => new Vector2(-p.Y, -p.X) * 0.5,
+            })
+            {
+                Func<Vector2, Vector2>? found = SectionShapes.Motion(was, was.Select(move).ToList());
+                Assert.NotNull(found);
+                Assert.True(found!(dot).DistanceTo(move(dot)) < 1e-6);
+            }
+
+            Assert.Null(SectionShapes.Motion(was, was.Select(p => p.X > 1000 ? p + new Vector2(300, 0) : p).ToList())); // kéo giãn: đổi dáng
+            Assert.Null(SectionShapes.Motion(was, was.Skip(1).ToList()));
+            Assert.Null(SectionShapes.Motion(null, was));
+        }
+
+        /// <summary>STRETCH quét cả nét bao lẫn nét phụ thì nét phụ vẫn là của tool; người dùng kéo riêng nó thì thôi.</summary>
+        [Fact]
+        public void WentAlong_TellsAStretchOfBoth_FromAPieceDraggedAway()
+        {
+            List<Vector2> was = SectionShapes.Rect(0, 3000, 0, 10), piece = SectionShapes.Rect(2400, 3000, 40, 300);
+            List<Vector2> By(List<Vector2> ring, Func<Vector2, bool> inside, Vector2 by) => ring.Select(p => inside(p) ? p + by : p).ToList();
+            List<Vector2> now = By(was, p => p.X > 2500, new Vector2(-300, 0));
+            Assert.True(SectionShapes.WentAlong(was, now, piece, By(piece, p => p.X > 2500, new Vector2(-300, 0))));  // đỉnh trong khung chọn dời theo
+            Assert.True(SectionShapes.WentAlong(was, now, piece, By(piece, _ => true, new Vector2(-300, 0))));        // AutoCAD dời nguyên mảng hatch
+            Assert.True(SectionShapes.WentAlong(was, now, piece, piece));
+            Assert.False(SectionShapes.WentAlong(was, now, piece, By(piece, _ => true, new Vector2(-300, 50))));
+            Assert.False(SectionShapes.WentAlong(was, was, piece, By(piece, _ => true, new Vector2(-300, 0))));       // nét bao đứng yên: người dùng kéo riêng
+            Assert.False(SectionShapes.WentAlong(was, now, piece, piece.Take(3).ToList()));
+
+            // Xoay cả cụm.
+            Vector2 Turn(Vector2 p) => new Vector2(-p.Y, p.X);
+            Assert.True(SectionShapes.WentAlong(was, was.Select(Turn).ToList(), piece, piece.Select(Turn).ToList()));
+        }
     }
 }

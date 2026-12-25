@@ -117,3 +117,8 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
 - Cửa, cửa sổ, hốc (25/12, spec mục 9) là `SectionPart` có `Hole` (`SectionHoleKinds`): nét bao = ô hoàn thiện; khung, kính, lanh tô, vữa bọc là nét đi theo, tính lại từ `SectionHoles.Bits`. Khoét / liền tường CHỈ qua Core
   `SectionWallSet` (bên Cad: `SectionWriter` lúc vẽ và sửa bảng nhỏ, `SectionSync.Reseat` sau lệnh AutoCAD) — sửa nhiều ô thì gom một lượt `Move`, làm từng ô một là hai cửa cùng tường xé tường của nhau.
 - Bảng nhỏ sửa nhiều món: `SectionPartEditor` (cửa và tường đang có cửa đi chung một lượt).
+- Trần (25/12, spec mục 12) là `SectionPart` có `Ceiling`: cả tấm là MỘT polyline kín, thứ tự đỉnh cố định (mặt dưới trái → phải, mặt trên phải → trái) nên `SectionCeilings.Read` đọc lại được mọi số đo sau khi dời, xoay, lật. Người dùng
+  sửa thành hình khác → `IsFree`: không số, khung xương và ty treo theo mặt trên của hình, bấm ô hình thì `SectionCeilingPlacer.Remake`. Dung sai góc đầu tấm phải chặt (`Square`): tấm dày 10, nới 0,5 mm là trần dốc nhẹ bị đọc thành trần xoay.
+- Ty treo là hatch đứng riêng (không liên kết nét nào): đổi chỗ thì `EntityFactory.SetLoop` + `SetOrigin` (điểm gốc ở giữa mảng, không thì mảng hẹp không có nét nào chạy qua và AutoCAD tô xám đặc). AutoCAD không báo hatch vừa chép →
+  `SectionSync.AdoptAreas` tự tìm.
+- Nút ở module Dự án: `ProjectCommands.CeilingDraw` gọi `ISectionDrawer.Draw(kind, shape)` trước, đang ở mặt bằng thì chạy cách cũ.

@@ -58,6 +58,7 @@ Lưu ý:
 - Ctrl+Z lùi cả REGEN, ZOOM, lệnh vừa bấm ESC: đừng để ngay trước bước thử Ctrl+Z. Sửa bản vẽ bằng LISP `(command …)` thì Ctrl+Z lùi từng bước: chỗ thử Ctrl+Z phải gõ lệnh thật.
 - Hỏi `dong` xem mấy dòng lệnh gần nhất: chữ ở bước trước vẫn còn đó. Hàm đo in kèm một nhãn riêng (`(mon "dam2" …)`) rồi chấm theo nhãn.
 - Lớp trát dày 15 mm: phóng tới dưới 2 mm một điểm ảnh mới bấm tách được khỏi nét tường. Bắt đầu kéo khung `keo` cách nét xa hơn ô vuông chọn (tới 9 điểm ảnh), không thì AutoCAD hiểu là bấm vào nét đó.
+- Đang kéo tay nắm GIỮA CẠNH thì gõ khoảng dời: `go @100,0` (gõ toạ độ tuyệt đối là sai). Kéo tay nắm Ở ĐỈNH thì dấu @ bị ô số của AutoCAD nuốt mất: phóng thật gần rồi `bam` chỗ thả.
 - Không dùng CUTCLIP / PASTECLIP: bảng tạm của Windows là của người dùng.
 - AutoCAD bỏ qua chuột ảo tới khi cửa sổ của nó được kích hoạt một lần (mở máy lúc người dùng đang ở ứng dụng khác thì Windows không cho lên trước). Robot tự đánh thức bằng tin nhắn gửi trong chính AutoCAD thử, không đụng cửa sổ của người dùng.
 - Người dùng đang gõ, giữ Ctrl / Shift hay bật Caps Lock ở ứng dụng khác thì lượt thử vẫn đúng: mỗi phím ảo mang theo trạng thái phím của kịch bản, đặt lại đúng lúc AutoCAD nhận phím.
@@ -117,4 +118,11 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `do-mat-dung` | đồ trên mặt đứng: dừng sát má cửa, lấy mẫu từ hình có sẵn, block thường (ô Cao = cao của hình), nhớ mặt riêng từng hình | 2225 |
 | `sua-do-mat-cat` | sửa món trên mặt cắt: đổi rộng giữ cạnh sát tường, đổi mặt, đổi cao, MOVE giữ đúng chỗ thả, áp cho món cùng loại | 2226 |
 | `sua-do-mat-cat-2` | ô Cách sàn ghi số đo thật, tay nắm giữa sang phòng khác (món đứng sàn, món treo), đổi món, áp từ mặt bằng sang hình trên mặt cắt, bảng đồ chỉ đếm mặt bằng | 2226, 2227 |
+| `tran-mat-cat` | trần trên mặt cắt: giật cấp một lần bấm, khe rèm và khe LED thêm vào trần đang có, khe tự nông lại dưới sàn, U, Ctrl+Z một lần | 2228, 2229 |
+| `tran-mat-cat-2` | F gờ hắt, R giữa thấp, Tab gõ số, gõ cao trần, tắt khung xương, nhớ lựa chọn, bấm hai đầu ở chỗ trống, N Từ nét | 2230 |
+| `tran-mat-dung` | trần trên mặt đứng, phòng chỉ có nét CAD, C / D đổi hình trong lệnh, chỉ trần chạy ngay dưới trần, mặt bằng vẫn là cách vẽ cũ | 2234 |
+| `sua-tran-mat-cat` | bảng nhỏ: gõ số trên hình, gờ hắt, khung xương, thêm / bỏ từng khe, lật, giữa thấp, khít hai tường, NÂNG CAO, xóa; Ctrl+Z từng bước | 2231 |
+| `sua-tran-mat-cat-2` | dời riêng nét bao, tay nắm, STRETCH, đổi màu và xóa riêng một mảng ty treo, ERASE, OOPS | 2232 |
+| `sua-tran-mat-cat-3` | cả cụm: MOVE sang phòng bên, COPY, chép riêng nét bao, MIRROR, ROTATE, SCALE, EXPLODE; gõ số sau khi lật, xoay | 2232 |
+| `sua-tran-mat-cat-4` | hình tự do: trần dốc, thêm đỉnh, cạnh cong; dời, chép, OOPS; bấm ô hình là dựng lại | 2233 |
 | `thiet-lap-bo-2` | như trên ở tầng có lưới trục (tường mặt cắt trong block): lấy tên của mặt cắt đang tắt, cao trần, Vẽ lại một lần, sửa chữ trên ký hiệu | 2173–2177 |

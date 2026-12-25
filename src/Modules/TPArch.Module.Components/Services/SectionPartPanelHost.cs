@@ -139,10 +139,10 @@ namespace TPArch.Module.Components.Services
             _mouthLeft = parts[0].MouthLeft;
             QuickPanelWindow window = Window();
             window.PositionKey = "section.edit";
-            string name = SectionPartNames.Of(_shown.Kind);
+            string name = SectionPartNames.Of(_shown.Kind), size = Size(_shown);
             window.SetHeader(
                 parts.Count == 1 ? SectionPartNames.Of(_shown) : _mixed ? parts.Count + " cấu kiện" : parts.Count + " " + SectionPartNames.InText(name),
-                _mixed ? string.Empty : Size(_shown), Icon(_mixed ? string.Empty : _shown.Kind));
+                _mixed ? string.Empty : !_free ? size : size.Length > 0 ? "hình tự do · " + size : "hình tự do", Icon(_mixed ? string.Empty : _shown.Kind));
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });
             Load(_shown, _shown.Height);
             if (!wasEditing)
@@ -297,7 +297,7 @@ namespace TPArch.Module.Components.Services
             }
 
             var window = new QuickPanelWindow { PanelWidth = 304 };
-            _view = new SectionPartPanel(_viewModel, () => (SectionTypeSource.Strip(_shown), _shown.TypeId));
+            _view = new SectionPartPanel(_viewModel, () => (SectionTypeSource.Strip(_shown, _free), _free && _shown.IsCeiling ? string.Empty : _shown.TypeId)); // trần hình tự do: không ô nào đang bật
             window.SetBody(_view);
             window.EscapePressed = () => _view.CancelTyping();
             window.CloseRequested += (sender, args) =>

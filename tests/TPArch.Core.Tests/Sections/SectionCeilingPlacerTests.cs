@@ -281,9 +281,62 @@ namespace TPArch.Core.Tests.Sections
             SectionCeilingPlacer.Measure(mirrored, draft.Outline.Select(p => P(4120 + 6885 - p.X, p.Y)).ToList(), scene);
             Assert.Equal("0–1665^300 1885–2765^300", Over(mirrored)); // toạ độ theo chiều dữ liệu
 
-            SectionPart free = draft.Fitted.Clone();
-            SectionCeilingPlacer.Measure(free, new[] { P(0, 0), P(500, 0), P(300, 200) }, scene);
-            Assert.Equal((3200, "0–2765^300"), (free.Height, Over(free)));
+        }
+
+        /// <summary>Người dùng thêm một đỉnh, kéo rìa trái xuống thấp hơn: hết đọc ra số, nhưng cao trần và ty treo vẫn theo đúng hình đó.</summary>
+        [Fact]
+        public void Measure_AFreeShape_StillFollowsFloorAndSlab()
+        {
+            SectionScene scene = Room();
+            SectionDraft draft = Build(SectionCeilingKinds.Step, scene, P(5000, 1500))!;
+            SectionPart free = draft.Fitted!.Clone();
+            List<Vector2> outline = draft.Outline.ToList();
+            outline.Insert(1, P(4400, 3100));
+            SectionCeilingPlacer.Measure(free, outline, scene);
+            Assert.Equal((3100, "0–2765^400", 10), (free.Height, Over(free), free.Width));
+            Assert.Equal(Spans(draft), Text(free.Ceiling!.Spans));
+            Assert.Equal(new[] { 3500.0 }, SectionCeilings.Bits(free, outline).Where(b => b.Fill != null).Select(b => b.Points.Max(p => p.Y)).Distinct());
+        }
+
+        [Theory]
+        [InlineData(SectionCeilingKinds.Flat, "2765^0")]
+        [InlineData(SectionCeilingKinds.Step, "600^0~150/60 1565^100~150/60 600^0")]
+        [InlineData(SectionCeilingKinds.Curtain, "200^150 2565^0")]
+        [InlineData(SectionCeilingKinds.Led, "1307.5^0~150/60 150^200~150/60 1307.5^0")]
+        public void Remake_PutsAFreeShapeBack_WhereItStands(string shape, string expected)
+        {
+            SectionScene scene = Room();
+            SectionDraft draft = Build(SectionCeilingKinds.Step, scene, P(5000, 1500))!;
+            SectionPart part = draft.Fitted!.Clone();
+            part.Ceiling!.SetOff(SectionCeilings.Hanger, true);
+            foreach (bool mirrored in new[] { false, true })
+            {
+                List<Vector2> outline = draft.Outline.Select(p => mirrored ? P(4120 + 6885 - p.X, p.Y) : p).ToList();
+                outline.Insert(4, outline[3] + P(5, 25));
+                outline.Insert(1, (outline[0] + outline[1]) * 0.5 + P(0, -40)); // một đỉnh trễ xuống: trần dựng lại vẫn cao 3200
+                Assert.True(SectionCeilings.IsFree(part, outline));
+                SectionCeilingPlacer.Measure(part, outline, scene);
+                Assert.Equal((3160, "0–2765^340"), (part.Height, Over(part)));
+                (SectionPart made, List<Vector2> ring) = SectionCeilingPlacer.Remake(part, SectionCeilings.Template(shape), shape, outline, scene)!.Value;
+                Assert.Equal((4120, 6885, 3200), (Box(ring).X0, Box(ring).X1, Box(ring).Low));
+                Assert.Equal(expected, Text(SectionCeilings.Read(ring)!.Value.Spans));
+                Assert.Equal(expected, Text(made.Ceiling!.Spans));
+                Assert.Equal((shape, 3200), (made.TypeId, made.Height));
+                Assert.Equal("0–2765^300", Over(made));
+                Assert.True(made.Ceiling.IsOff(SectionCeilings.Hanger)); // thứ đã tắt vẫn tắt
+            }
+        }
+
+        [Fact]
+        public void Remake_AScaledDetail_KeepsItsScale()
+        {
+            SectionPart part = Build(SectionCeilingKinds.Step, Room(), P(5000, 1500))!.Fitted!;
+            SectionCeilings.Rescale(part, 4);
+            List<Vector2> outline = SectionCeilings.Outline(part.Ceiling!, part.Width);
+            outline.Insert(1, P(700, -90));
+            (SectionPart made, List<Vector2> ring) = SectionCeilingPlacer.Remake(part, null, SectionCeilingKinds.Curtain, outline, new SectionScene())!.Value;
+            Assert.Equal("800^600 10260^0", Text(SectionCeilings.Read(ring, 4)!.Value.Spans));
+            Assert.Equal((40, 4), (made.Width, made.Ceiling!.Zoom));
         }
 
         [Fact]

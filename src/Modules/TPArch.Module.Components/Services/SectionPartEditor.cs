@@ -125,13 +125,15 @@ namespace TPArch.Module.Components.Services
                 }
 
                 _around?.Remove(carrier.ObjectId); // không tự chạm chính nó
-                List<Vector2>? now = PolylineShapes.HasArc(carrier) ? null : PolylineShapes.Vertices(carrier);
+                List<Vector2>? now = PolylineShapes.Vertices(carrier);
+                bool curved = PolylineShapes.HasArc(carrier), remake = part.IsCeiling && _patches.Any(p => p.TypeId != null) && (curved || SectionCeilings.IsFree(part, now));
+                now = curved && !remake ? null : now;
                 if (part.IsCeiling && now != null)
                 {
                     SectionCeilingPlacer.Measure(part, now, _around!.Scene); // người dùng có thể vừa dời sàn: tính từ cao thật
                 }
 
-                (SectionPart after, List<Vector2>? outline) = Change(part, now);
+                (SectionPart after, List<Vector2>? outline) = Change(part, now, remake: remake);
                 if (after.IsCeiling && outline != null)
                 {
                     SectionCeilingPlacer.Measure(after, outline, _around!.Scene);
@@ -169,12 +171,21 @@ namespace TPArch.Module.Components.Services
         }
 
         /// <summary>Mọi thay đổi trên một món; <paramref name="outline"/> null = hình có cung, chỉ đổi dữ liệu.</summary>
-        private (SectionPart Part, List<Vector2>? Outline) Change(SectionPart part, List<Vector2>? outline, bool mouthLeft = true)
+        /// <param name="remake">Trần người dùng đã sửa thành hình tự do: bấm ô hình là dựng lại hình đó tại chỗ.</param>
+        private (SectionPart Part, List<Vector2>? Outline) Change(SectionPart part, List<Vector2>? outline, bool mouthLeft = true, bool remake = false)
         {
             foreach (SectionPartPatch patch in _patches)
             {
                 SectionPart next = part.Clone();
-                if (!patch.Touch)
+                if (remake && patch.TypeId != null)
+                {
+                    remake = false;
+                    if (SectionCeilingPlacer.Remake(part, SectionType.Find(_types[part.Kind], patch.TypeId)?.Template, patch.TypeId, outline!, _around!.Scene) is (SectionPart made, List<Vector2> ring))
+                    {
+                        (next, outline) = (made, ring);
+                    }
+                }
+                else if (!patch.Touch)
                 {
                     SectionPartEdits.Apply(next, patch, _types[part.Kind], mouthLeft);
                     if (patch.TypeId != null && part.IsCeiling && outline != null)

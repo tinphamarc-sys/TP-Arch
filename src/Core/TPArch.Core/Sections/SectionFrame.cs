@@ -40,13 +40,24 @@ namespace TPArch.Core.Sections
                 return null;
             }
 
+            return Along(outline, outline[1] - outline[0]);
+        }
+
+        /// <summary>Hệ trục có X theo <paramref name="way"/> thay vì theo cạnh đầu. Hình suy biến → null.</summary>
+        public static SectionFrame? Along(IReadOnlyList<Vector2>? outline, Vector2 way)
+        {
+            if (outline is null || outline.Count < 3 || way.Length <= SectionShapes.Tol)
+            {
+                return null;
+            }
+
             double area = Polyline2.SignedArea(outline);
             if (Math.Abs(area) < 1)
             {
                 return null;
             }
 
-            Vector2 x = (outline[1] - outline[0]).Normalized(), left = x.PerpendicularLeft(), y = area > 0 ? left : -left;
+            Vector2 x = way.Normalized(), left = x.PerpendicularLeft(), y = area > 0 ? left : -left;
             Vector2 at = outline[0];
             double x0 = outline.Min(p => (p - at).Dot(x)), x1 = outline.Max(p => (p - at).Dot(x)), y0 = outline.Min(p => (p - at).Dot(y)), y1 = outline.Max(p => (p - at).Dot(y));
             return new SectionFrame(at + (x * x0) + (y * y0), x, y, x1 - x0, y1 - y0);

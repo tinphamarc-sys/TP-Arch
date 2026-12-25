@@ -99,6 +99,7 @@ xong
 lenh (tran "l" 0)
 xong
 in dong
+mong "khe LED giữa phần cao, nông lại vừa dưới sàn" dong co " 2378,3350 2378,3420 2368,3420 2368,3360 2238,3360 2238,3460 2668,3460 "
 anh them-khe-led
 nut "Bỏ khe rèm"
 cho 900
@@ -109,12 +110,14 @@ xong
 lenh (tran "m" 0)
 xong
 in dong
+mong "bỏ từng khe: còn giật cấp" dong co "m= 1120,3200 1720,3200 1720,3270 1710,3270 1710,3210 1580,3210 1580,3350 3325,3350 3325,3210 3195,3210 3195,3270 3185,3270 3185,3200 3885,3200 "
 nut "Giữa cao ↔ giữa thấp"
 cho 900
 xong
 lenh (tran "o" 0)
 xong
 in dong
+mong "giữa thấp 150, mép nhìn thấy đổi bên" dong co "o= 1120,3350 1860,3350 1860,3210 1730,3210 1730,3270 1720,3270 1720,3200 3185,3200 "
 anh giua-thap
 nut "Bỏ hết, còn trần phẳng"
 cho 900
@@ -122,4 +125,58 @@ xong
 lenh (tran "p" 0)
 xong
 in dong
+mong "một tấm phẳng, một mảng ty treo" dong co "p= 1120,3200 3885,3200 3885,3210 1120,3210 | A_Wall frame 1120,3240,3885,3240 hanger.1 1120,3240,3885,3500 con 1."
 anh con-phang
+
+## Ctrl+Z lùi từng lần bấm
+phim CTRL+Z
+xong
+cho 700
+lenh (tran "q" 0)
+xong
+mong "lùi một: về giữa thấp" dong co "q= 1120,3350 1860,3350 1860,3210 1730,3210"
+phim CTRL+Z
+xong
+cho 700
+lenh (tran "r" 0)
+xong
+mong "lùi hai: về giữa cao" dong co "r= 1120,3200 1720,3200 1720,3270 1710,3270 1710,3210 1580,3210 1580,3350"
+
+## Phần gập: hình phóng to máng hắt, rộng máng, cao gờ, dày tấm
+bam 2500,3335
+cho 1000
+nut "NÂNG CAO"
+cho 600
+anh nang-cao
+nhap "Rộng máng hắt" 200
+cho 800
+xong
+nhap "Cao gờ che đèn" 50
+cho 800
+xong
+nhap "Dày tấm trần" 12
+cho 800
+xong
+lenh (tran "s" 0)
+xong
+in dong
+mong "máng 200, gờ 50, tấm 12 ở cả hai bên; mép nhìn thấy đứng yên" dong co "s= 1120,3200 1720,3200 1720,3262 1708,3262 1708,3212 1532,3212 1532,3350 3373,3350 3373,3212 3197,3212 3197,3262 3185,3262 3185,3200 3885,3200 3885,3212 "
+anh nang-cao-xong
+nut "NÂNG CAO"
+cho 400
+
+## Xóa trên bảng nhỏ: đi hết; Ctrl+Z một lần về đủ
+nut "Xóa"
+cho 900
+xong
+lenh (vay "t")
+xong
+in dong
+mong "xóa: không sót nét nào" dong co "t=11 net, 5 hatch."
+phim CTRL+Z
+xong
+cho 700
+lenh (vay "u")
+xong
+in dong
+mong "về đủ: khung, hai đèn, ba mảng ty treo" dong co "u=17 net, 8 hatch."

@@ -21,7 +21,7 @@ namespace TPArch.Cad.AutoCAD.Sections
     /// <item>Hở / cắt đứt (TRIM, BREAK, PEDIT mở): thành nét thường, giữ nguyên hình.</item>
     /// <item>Xóa: hatch + lớp vữa xóa theo; EXPLODE, JOIN, BLOCK…: giữ lại thành nét thường. OOPS: vẽ lại hatch + lớp vữa.</item>
     /// <item>Cửa, hốc: tường chỗ cũ liền lại, chỗ mới hở; dời / chép cả cụm tường + cửa thì không đụng gì. Tường người dùng đã sửa khác lúc khoét thì để yên.</item>
-    /// <item>Trần: kéo một mép, một tấm đứng thì phần còn lại của tấm đi theo, chỗ người dùng thả giữ nguyên; khung xương, đèn, ty treo theo hình mới. Sửa thành hình khác hẳn thì để yên cả cụm.</item>
+    /// <item>Trần: kéo một mép, một tấm đứng thì phần còn lại của tấm đi theo, chỗ người dùng thả giữ nguyên; khung xương, đèn, ty treo theo hình mới. Sửa thành hình khác hẳn (thêm đỉnh, trần dốc) thì hình đó giữ nguyên, khung xương và ty treo vẫn theo mặt trên của nó.</item>
     /// <item>Thân cửa (block — bấm vào cửa là trúng nó): dời, xoay, lật, chép, xóa riêng thân = làm với CẢ CỬA. EXPLODE thân → nét thường, ô cửa và chỗ hở giữ nguyên.</item>
     /// </list>
     /// </summary>
@@ -156,7 +156,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                 else if (SectionBits.Has(part))
                 {
                     BitWork? work = mark.Self != handle ? CopiedBits(writer, tr, db, carrier, mark, part, loose)
-                        : EditSync.WasRestored(db, handle) ? RestoredBits(writer, db, carrier, mark, part)
+                        : EditSync.WasRestored(db, handle) ? RestoredBits(writer, tr, db, carrier, mark, part)
                         : !string.Equals(mark.Shape, PolylineShapes.Of(carrier), StringComparison.Ordinal) ? FollowedBits(writer, tr, carrier, mark, part) : null;
                     if (work != null)
                     {
@@ -304,7 +304,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                     continue;
                 }
 
-                BitWork? work = state == BodyState.Restored ? RestoredBits(writer, db, carrier, own, part) : MovedBody(writer, tr, carrier, own, part, mark, SectionEntities.PoseOf(body));
+                BitWork? work = state == BodyState.Restored ? RestoredBits(writer, tr, db, carrier, own, part) : MovedBody(writer, tr, carrier, own, part, mark, SectionEntities.PoseOf(body));
                 if (work != null)
                 {
                     take(work);
@@ -319,6 +319,11 @@ namespace TPArch.Cad.AutoCAD.Sections
         private static void Unerase(Transaction tr, Database db, Polyline carrier, SectionMark mark)
         {
             carrier.Erase(false);
+            UneraseBits(tr, db, mark);
+        }
+
+        private static void UneraseBits(Transaction tr, Database db, SectionMark mark)
+        {
             foreach (long handle in SectionEntities.Handles(mark))
             {
                 if (Open(tr, db, handle) is Entity entity && entity.IsErased && SectionEntities.ReadFollower(entity)?.Owner == mark.Self)
@@ -456,7 +461,13 @@ namespace TPArch.Cad.AutoCAD.Sections
             SectionBits.MarkMissing(part, from, had);
             List<SectionBit> bits = SectionEntities.Expected(mark, outline);
             Dictionary<string, ObjectId> alive = Adopt(tr, loose, mark.Self, bits);
-            AdoptAreas(tr, carrier, mark, source is null ? new List<long>() : SectionEntities.Handles(mark).ToList(), bits, alive);
+            if (part.IsCeiling)
+            {
+                Func<Vector2, Vector2>? move = SectionShapes.Motion(from, outline);
+                AdoptMoved(loose, mark.Self, move, alive);
+                AdoptAreas(tr, carrier, mark, source is null ? new List<long>() : SectionEntities.Handles(mark).ToList(), bits, move, alive);
+            }
+
             int body = BodyAt(loose, mark, outline);
             if (body >= 0)
             {
@@ -503,36 +514,58 @@ namespace TPArch.Cad.AutoCAD.Sections
             return alive;
         }
 
+        /// <summary>Trần hình tự do: nét chép nguyên khối cùng nét bao (dây LED, khung xương của trần cong) cũng là của bản chép.</summary>
+        /// <param name="move">Từ chỗ trần gốc sang chỗ bản chép; null = bản chép đã đổi dáng.</param>
+        private static void AdoptMoved(List<(Entity Item, SectionFollower Mark)> loose, long owner, Func<Vector2, Vector2>? move, Dictionary<string, ObjectId> alive)
+        {
+            for (int i = loose.Count - 1; i >= 0 && move != null; i--)
+            {
+                (Entity item, SectionFollower mark) = loose[i];
+                if (mark.Owner == owner && !alive.ContainsKey(mark.Side) && item is Polyline line && SectionShapes.Same(PolylineShapes.Parse(mark.Shape).Select(move).ToList(), PolylineShapes.Vertices(line)))
+                {
+                    alive[mark.Side] = item.ObjectId;
+                    loose.RemoveAt(i);
+                }
+            }
+        }
+
         /// <summary>Mảng hatch đứng riêng (ty treo) chép theo trần: AutoCAD không báo hatch vừa chép → tìm trong cùng bản vẽ mảng còn dấu của trần gốc mà đang đứng đúng chỗ của bản chép.</summary>
         /// <param name="taken">Mảng của chính trần gốc.</param>
-        private static void AdoptAreas(Transaction tr, Polyline carrier, SectionMark mark, List<long> taken, List<SectionBit> bits, Dictionary<string, ObjectId> alive)
+        private static void AdoptAreas(Transaction tr, Polyline carrier, SectionMark mark, List<long> taken, List<SectionBit> bits, Func<Vector2, Vector2>? move, Dictionary<string, ObjectId> alive)
         {
-            List<SectionBit> areas = bits.Where(b => b.Fill != null).ToList();
-            if (areas.Count == 0)
+            if (!mark.Layers.Exists(l => l.Side.StartsWith(SectionCeilings.Hanger + ".", StringComparison.Ordinal)))
             {
                 return;
             }
 
+            bool Stands(SectionFollower follower, List<Vector2> ring) => SectionShapes.SameCorners(bits.Find(b => b.Key == follower.Side)?.Points, ring)
+                || (move != null && SectionShapes.SameCorners(PolylineShapes.Parse(follower.Shape).Select(move).ToList(), ring));
             foreach (ObjectId id in (BlockTableRecord)tr.GetObject(carrier.OwnerId, OpenMode.ForRead))
             {
                 if (!id.IsErased && id.ObjectClass.IsDerivedFrom(HatchClass) && tr.GetObject(id, OpenMode.ForRead) is Hatch hatch && !taken.Contains(hatch.Handle.Value)
                     && SectionEntities.ReadFollower(hatch) is SectionFollower follower && follower.Owner == mark.Self && !alive.ContainsKey(follower.Side)
-                    && areas.Exists(a => a.Key == follower.Side && SectionShapes.SameCorners(a.Points, SectionEntities.RingOf(hatch))))
+                    && Stands(follower, SectionEntities.RingOf(hatch)))
                 {
                     alive[follower.Side] = id;
                 }
             }
         }
 
-        private static BitWork RestoredBits(SectionWriter writer, Database db, Polyline carrier, SectionMark mark, SectionPart part)
+        private static BitWork RestoredBits(SectionWriter writer, Transaction tr, Database db, Polyline carrier, SectionMark mark, SectionPart part)
         {
             EditSync.ForgetRestored(db, carrier.Handle.Value);
+            if (part.IsCeiling)
+            {
+                UneraseBits(tr, db, mark); // khung xương, đèn, ty treo cũ còn nguyên màu, layer người dùng đã đổi
+            }
+
             SectionBits.MarkMissing(part, PolylineShapes.Parse(mark.Shape), mark.Layers.Select(l => l.Side).ToList());
             return new BitWork(carrier, part, writer.Alive(carrier, mark)) { Adapt = false };
         }
 
         /// <summary>
-        /// Trần vừa sửa: kéo một mép, một tấm đứng thì phần còn lại của tấm đi theo; đọc lại số đo, ty treo tới đáy sàn ở chỗ mới. Sửa thành hình khác hẳn → giữ nguyên hình của người dùng.
+        /// Trần vừa sửa: kéo một mép, một tấm đứng thì phần còn lại của tấm đi theo; đọc lại số đo, ty treo tới đáy sàn ở chỗ mới. Sửa thành hình khác hẳn → giữ nguyên hình của người dùng, khung xương và ty
+        /// treo theo hình đó.
         /// </summary>
         private static void Hang(SectionWriter writer, List<BitWork> ceilings)
         {
@@ -551,7 +584,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                     SectionCeilingPlacer.Measure(item.Part, outline, reader.Scene);
                 }
 
-                writer.Settle(item.Carrier, item.Part, outline, item.Alive);
+                writer.Settle(item.Carrier, item.Part, outline, item.Alive, item.From);
             }
         }
 
