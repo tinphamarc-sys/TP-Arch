@@ -5,6 +5,7 @@ using TPArch.Core.Geometry;
 using TPArch.Core.Palette;
 using TPArch.Core.Project;
 using TPArch.Core.Sections;
+using TPArch.Core.Settings;
 using Xunit;
 
 namespace TPArch.Core.Tests.Sections
@@ -44,6 +45,41 @@ namespace TPArch.Core.Tests.Sections
                 double x0 = main.Points.Min(p => p.X), x1 = main.Points.Max(p => p.X), y0 = main.Points.Min(p => p.Y), y1 = main.Points.Max(p => p.Y);
                 Assert.All(figure.Numbers, n => Assert.False(n.Center.X > x0 && n.Center.X < x1 && n.Center.Y > y0 && n.Center.Y < y1, n.Key));
             }
+        }
+
+        /// <summary>Cửa, hốc: mặt cắt nói cao, cao đáy, lanh tô (hốc thêm sâu); mặt đứng nói rộng, cao, cao đáy. Không số nào đè lên ô.</summary>
+        [Theory]
+        [InlineData(SectionHoleKinds.Opening, DrawViews.Section, DoorSymbol.Window, 900, "height sill lintel.top lintel.bottom")]
+        [InlineData(SectionHoleKinds.Opening, DrawViews.Section, DoorSymbol.Door1, 0, "height sill lintel.top")]
+        [InlineData(SectionHoleKinds.Opening, DrawViews.Elevation, DoorSymbol.Door1, 0, "width height sill")]
+        [InlineData(SectionHoleKinds.Niche, DrawViews.Section, "", 900, "height sill depth lintel.top lintel.bottom")]
+        [InlineData(SectionHoleKinds.Niche, DrawViews.Elevation, "", 900, "width height sill")]
+        public void Holes_Offer_The_Numbers_Seen_In_That_View(string kind, string view, string symbol, double sill, string keys)
+        {
+            foreach (double width in new[] { 300d, 1200d, 4000d })
+            {
+                SectionPart part = Part(kind, width, 1400, view);
+                part.Hole = new SectionHole { Symbol = symbol, Sill = sill, Depth = 100, LintelTop = 100 };
+                Figure figure = SectionFigures.Of(part, string.Empty, 0);
+                FigureShape main = Assert.Single(figure.Shapes, s => s.Tone == FigureTone.Main);
+                Assert.Equal(keys.Split(' ').OrderBy(k => k), figure.Numbers.Select(n => n.Key).OrderBy(k => k));
+                Assert.Equal(sill, figure.Numbers.Single(n => n.Key == SectionFigures.Sill).Value);
+                double x0 = main.Points.Min(p => p.X), x1 = main.Points.Max(p => p.X), y0 = main.Points.Min(p => p.Y), y1 = main.Points.Max(p => p.Y);
+                Assert.All(figure.Numbers, n => Assert.False(n.Center.X > x0 && n.Center.X < x1 && n.Center.Y > y0 && n.Center.Y < y1, n.Key));
+            }
+        }
+
+        /// <summary>Đổi phía hốc: hình quay theo, số vẫn đủ và không đè nhau.</summary>
+        [Fact]
+        public void Niche_Opens_On_The_Face_It_Has_On_The_Drawing()
+        {
+            SectionPart part = Part(SectionHoleKinds.Niche, 600, 600);
+            part.Hole = new SectionHole { Sill = 900, Depth = 100, LintelTop = 100 };
+            Figure right = SectionFigures.Of(part, string.Empty, 0), left = SectionFigures.Of(part, string.Empty, 0, mouthLeft: true);
+            List<Vector2> Main(Figure figure) => figure.Shapes.Single(s => s.Tone == FigureTone.Main).Points.OrderBy(p => p.X).ThenBy(p => p.Y).ToList();
+            Assert.True(Main(right).Max(p => p.X) > 0 && Main(left).Min(p => p.X) < 0);
+            Assert.Equal(Main(right).Max(p => p.X), -Main(left).Min(p => p.X), 6);
+            Assert.Equal(right.Numbers.Select(n => n.Key), left.Numbers.Select(n => n.Key));
         }
 
         [Fact]

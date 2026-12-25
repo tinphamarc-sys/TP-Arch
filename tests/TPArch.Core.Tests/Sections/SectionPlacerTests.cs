@@ -5,6 +5,7 @@ using TPArch.Core.Geometry;
 using TPArch.Core.Palette;
 using TPArch.Core.Project;
 using TPArch.Core.Sections;
+using TPArch.Core.Settings;
 using Xunit;
 
 namespace TPArch.Core.Tests.Sections
@@ -280,6 +281,155 @@ namespace TPArch.Core.Tests.Sections
         {
             var turned = new List<Vector2> { P(3000, 3000), P(3100, 3050), P(2900, 3550), P(2800, 3500) };
             Assert.Null(SectionPlacer.TrimUnder(turned, SectionShapes.Rect(0, 10000, 3480, 3600)));
+        }
+
+        private static SectionPart Hole(string kind, double width, double height, double sill, string view = DrawViews.Section, double depth = 100) => new SectionPart
+        {
+            Kind = kind, Width = width, Height = height, View = view, Hole = new SectionHole { Symbol = DoorSymbol.Window, Sill = sill, Depth = depth, LintelTop = 100, LintelBottom = 100 },
+        };
+
+        /// <summary>Tường 220 (vữa 15 + 15) ở x = 1000 giữa hai sàn.</summary>
+        private static SectionScene WithWall()
+        {
+            SectionScene scene = TwoFloors();
+            SectionPart wall = Part(SolidKinds.Wall, 190, 3480);
+            wall.SetLayer(SectionSides.Left, 15);
+            wall.SetLayer(SectionSides.Right, 15);
+            List<Vector2> outline = SectionShapes.Rect(1000, 1190, 0, 3480);
+            scene.Walls.Put(scene.AddShape(outline, true, SolidKinds.Wall), wall, outline);
+            return scene;
+        }
+
+        /// <summary>Bấm chỗ nào trên tường cũng ra cửa nằm gọn trong tường, đáy đúng cao đáy của kiểu.</summary>
+        [Theory]
+        [InlineData(1095, 200)]
+        [InlineData(990, 1500)]
+        [InlineData(1250, 3300)]
+        public void Window_SitsInTheWallUnderTheCursor(double x, double y)
+        {
+            var options = new SectionDrawOptions { Grab = 60 };
+            SectionPart window = Hole(SectionHoleKinds.Opening, 1200, 1400, 900);
+            SectionDraft draft = SectionPlacer.Build(window, options, None, P(x, y), WithWall())!;
+            Box(draft, 985, 900, 1205, 2300);
+            Assert.True(draft.InWall);
+            Assert.False(draft.Loose);
+            Assert.Equal(0, draft.Floor);
+            Assert.Contains(draft.Bits, b => b.Key == SectionHoles.LintelTop);
+            Assert.Contains(draft.Bits, b => b.Key == SectionHoles.Glass);
+            Assert.Equal(new[] { SectionDim.Sill, SectionDim.Height }, draft.Dims.Select(d => d.Key));
+            Assert.Equal(new[] { 900d, 1400d }, draft.Dims.Select(d => d.Value));
+
+            SectionPart done = SectionPlacer.Finish(window, draft);
+            Assert.NotNull(done.Hole!.Bed);
+            Assert.Equal((900, 220, string.Empty), (done.Hole.Sill, done.Hole.Depth, done.Id));
+            Assert.Null(window.Hole!.Bed); // mẫu để vẽ tiếp không dính tường của lần này
+        }
+
+        /// <summary>Chỗ quen đã có cửa: ô mới đi theo con trỏ (ô gió trên cửa đi); đè lên cửa cũ thì không vẽ.</summary>
+        [Fact]
+        public void SecondOpeningOnTheSameWall_FollowsTheCursor()
+        {
+            SectionScene scene = WithWall();
+            var options = new SectionDrawOptions { Grab = 60 };
+            SectionPart door = Hole(SectionHoleKinds.Opening, 900, 2200, 0), vent = Hole(SectionHoleKinds.Opening, 900, 400, 0);
+            SectionDraft first = SectionPlacer.Build(door, options, None, P(1095, 1000), scene)!;
+            scene.Walls.Cut(77, first.Fitted!, first.Outline, adapt: true);
+            Assert.Null(SectionPlacer.Build(vent, options, None, P(1095, 1500), scene));
+            SectionDraft second = SectionPlacer.Build(vent, options, None, P(1095, 2607), scene)!;
+            Box(second, 985, 2607, 1205, 3007);
+            Assert.True(second.Loose);
+            SectionSteer steer = SectionSteering.Steer(vent, options, None, P(1095, 2607), scene, 12);
+            Assert.Equal(P(1095, 2600), steer.At); // rê tự do: cao đáy ra số tròn
+        }
+
+        [Fact]
+        public void Niche_OpensTowardTheCursorSide_AndFlips()
+        {
+            SectionPart niche = Hole(SectionHoleKinds.Niche, 600, 600, 900);
+            var options = new SectionDrawOptions { Grab = 60 };
+            SectionDraft left = SectionPlacer.Build(niche, options, None, P(1010, 1000), WithWall())!, right = SectionPlacer.Build(niche, options, None, P(1180, 1000), WithWall())!;
+            Box(left, 985, 900, 1085, 1500);
+            Box(right, 1105, 900, 1205, 1500);
+            Assert.Equal(P(985, 900), left.Outline[0]); // đỉnh đầu ở miệng hốc
+            Assert.Equal(P(1205, 900), right.Outline[0]);
+            options.Flip = true;
+            Box(SectionPlacer.Build(niche, options, None, P(1010, 1000), WithWall()), 1105, 900, 1205, 1500);
+        }
+
+        /// <summary>Chưa có tường: ô vẫn vẽ được — đứng trên sàn nếu có, bản vẽ trống thì đáy ở điểm bấm.</summary>
+        [Fact]
+        public void Opening_WithoutAWall_StandsAlone()
+        {
+            SectionPart window = Hole(SectionHoleKinds.Opening, 1200, 1400, 900);
+            var options = new SectionDrawOptions { WallDepth = 130 };
+            SectionDraft onFloor = SectionPlacer.Build(window, options, None, P(5000, 2000), TwoFloors())!, empty = SectionPlacer.Build(window, options, None, P(5000, 2000), new SectionScene())!;
+            Box(onFloor, 4935, 900, 5065, 2300);
+            Box(empty, 4935, 2000, 5065, 3400);
+            Assert.Null(onFloor.Fitted!.Hole!.Bed);
+            Assert.False(onFloor.InWall);
+            Assert.DoesNotContain(empty.Dims, d => d.Key == SectionDim.Sill);
+            Assert.Equal(900, SectionPlacer.Finish(window, empty).Hole!.Sill);
+        }
+
+        /// <summary>Mặt đứng: đứng trên sàn / chân mảng tường, dim tới mép tường và cửa bên cạnh, canh trái phải như tường.</summary>
+        [Fact]
+        public void Opening_InElevation_IsPlacedAlongTheWall()
+        {
+            var scene = new SectionScene();
+            scene.AddShape(SectionShapes.Rect(0, 5000, 150, 3450), true, SolidKinds.Wall);
+            SectionPart door = Hole(SectionHoleKinds.Opening, 900, 2200, 0, DrawViews.Elevation), window = Hole(SectionHoleKinds.Opening, 1200, 1400, 900, DrawViews.Elevation);
+            SectionDraft draft = SectionPlacer.Build(door, Options, None, P(1000, 1200), scene)!;
+            Box(draft, 550, 150, 1450, 2350);
+            Assert.Empty(draft.Bits);
+            Assert.Equal(new[] { SectionDim.Left, SectionDim.Right, SectionDim.Height }, draft.Dims.Select(d => d.Key));
+            Assert.Equal(550, draft.Dims[0].Value);
+
+            List<Vector2> outline = draft.Outline;
+            scene.Walls.Put(scene.AddShape(outline, true, SectionHoleKinds.Opening), door, outline);
+            SectionDraft next = SectionPlacer.Build(window, Options, None, P(3000, 1200), scene)!;
+            Box(next, 2400, 1050, 3600, 2450);
+            Assert.Equal(950, next.Dims.Single(d => d.Key == SectionDim.Left).Value); // tới mép cửa bên cạnh
+            Assert.Equal(P(3050, 1200), SectionPlacer.CursorFor(window, next, SectionDim.Left, 1000, P(3000, 1200), None));
+            Assert.Null(SectionPlacer.Build(window, Options, None, P(1200, 1200), scene)); // đè lên cửa đang có
+            window.Align = -1;
+            Box(SectionPlacer.Build(window, Options, None, P(3000, 1200), scene), 3000, 1050, 4200, 2450);
+        }
+
+        /// <summary>Tường ngoài chạy suốt hai tầng: cao đáy tính từ sàn của tầng đang chỉ.</summary>
+        [Fact]
+        public void TallWall_CountsTheSillFromTheFloorBesideTheCursor()
+        {
+            var scene = new SectionScene();
+            scene.AddShape(SectionShapes.Rect(1220, 8000, -120, 0), true, SolidKinds.Slab);
+            scene.AddShape(SectionShapes.Rect(1220, 8000, 3480, 3600), true, SolidKinds.Slab);
+            List<Vector2> outline = SectionShapes.Rect(1000, 1220, -300, 7000);
+            scene.Walls.Put(scene.AddShape(outline, true, SolidKinds.Wall), Part(SolidKinds.Wall, 220, 7300), outline);
+            SectionPart window = Hole(SectionHoleKinds.Opening, 1200, 1400, 900);
+            Box(SectionPlacer.Build(window, Options, None, P(1100, 1500), scene), 1000, 900, 1220, 2300);
+            Box(SectionPlacer.Build(window, Options, None, P(1100, 5000), scene), 1000, 4500, 1220, 5900);
+        }
+
+        /// <summary>Đọc lại cao đáy của ô đang có đúng như lúc đặt — kể cả sau khi người dùng kéo nó.</summary>
+        [Fact]
+        public void SillOf_ReadsTheRealHeightAboveTheFloor()
+        {
+            SectionScene scene = WithWall();
+            SectionPart window = Hole(SectionHoleKinds.Opening, 1200, 1400, 0);
+            (SectionPart part, List<Vector2> outline) = scene.Walls.Cut(5, window, SectionShapes.Rect(1000, 1190, 700, 2100), adapt: true);
+            Assert.Equal(700, SectionPlacer.SillOf(part, outline, scene));
+            Assert.Equal(1234.5, SectionPlacer.SillOf(window, SectionShapes.Rect(4000, 4200, 1234.5, 2000), TwoFloors()));
+            Assert.Null(SectionPlacer.SillOf(window, SectionShapes.Rect(4000, 4200, 1234.5, 2000), new SectionScene()));
+            Assert.Null(SectionPlacer.SillOf(window, outline.Select(p => P(p.Y, p.X)).ToList(), scene)); // nằm ngang
+        }
+
+        [Fact]
+        public void LaterSlab_ShortensAWallThatHasANiche()
+        {
+            var ring = new List<Vector2> { P(0, 0), P(200, 0), P(200, 900), P(120, 900), P(120, 1500), P(200, 1500), P(200, 3500), P(0, 3500) };
+            (List<Vector2> outline, double cover) = SectionPlacer.TrimUnder(ring, SectionShapes.Rect(-1000, 1000, 3400, 3520))!.Value;
+            Assert.Equal(100, cover, 6);
+            Assert.Equal(new[] { 0d, 0, 900, 900, 1500, 1500, 3400, 3400 }, outline.Select(p => p.Y));
+            Assert.Null(SectionPlacer.TrimUnder(ring, SectionShapes.Rect(-1000, 1000, 1400, 3520))); // sàn nuốt cả hốc: để yên
         }
     }
 }

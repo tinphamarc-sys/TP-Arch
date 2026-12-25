@@ -9,6 +9,10 @@ namespace TPArch.Core.Abstractions
         /// <summary>Vẽ tường (module Tường) — bảng nhỏ của tường trên mặt cắt mở bảng kiểu rồi vẽ tiếp (module Cấu kiện, 24/12).</summary>
         public const string WallDraw = "TPA_WALL_DRAW";
 
+        /// <summary>Đặt cửa, đặt hốc (module Tường) — bảng nhỏ của cửa, hốc trên mặt cắt mở bảng kiểu rồi vẽ tiếp (module Cấu kiện, 25/12).</summary>
+        public const string OpeningAdd = "TPA_OPENING_ADD";
+        public const string NicheAdd = "TPA_NICHE_ADD";
+
         /// <summary>Vẽ lại mọi tường theo cài đặt hiện tại (module Walls; nút "Áp dụng lại cho tường" ở tab Cài đặt).</summary>
         public const string WallRegen = "TPA_WALL_REGEN";
         public const string Shortcuts = "TPA_SHORTCUTS"; // Bảng phím tắt (gõ tắt lệnh + phím trong lúc vẽ) — lệnh của Host

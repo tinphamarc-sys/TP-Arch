@@ -37,6 +37,10 @@ namespace TPArch.Core.Sections
         [DataMember(Name = "coats", Order = 5)]
         public bool Coats { get; set; }
 
+        /// <summary>Số của kiểu lúc lưu (<see cref="SectionType.Stamp"/>); khác bây giờ = kiểu vừa được sửa trong bảng kiểu → theo kiểu mới.</summary>
+        [DataMember(Name = "stamp", Order = 6)]
+        public string Stamp { get; set; } = null!;
+
         /// <summary>Lựa chọn để bắt đầu lệnh vẽ: theo lần trước, kiểu theo bản vẽ đang mở.</summary>
         /// <param name="scale">Tỷ lệ bản vẽ — dùng cho lần vẽ đầu tiên.</param>
         public static SectionSetup Start(SectionSetup? saved, string kind, string view, IReadOnlyList<SectionType> types, string currentId, double scale)
@@ -51,19 +55,25 @@ namespace TPArch.Core.Sections
             if (saved?.Part is null || saved.Part.Kind != kind || saved.Part.View != shown)
             {
                 bool cut = shown == DrawViews.Section;
-                return new SectionSetup { Part = SectionPartEdits.New(kind, shown, type, scale), TypeId = type.Id, Hatch = cut, Coats = cut };
+                return new SectionSetup { Part = SectionPartEdits.New(kind, shown, type, scale), TypeId = type.Id, Stamp = type.Stamp, Hatch = cut, Coats = cut };
             }
 
             SectionSetup setup = JsonCodec.Deserialize<SectionSetup>(JsonCodec.Serialize(saved));
             setup.Part.Id = string.Empty;
             setup.Part.Cover = 0;
-            bool free = setup.Part.TypeId.Length == 0, moved = setup.TypeId != type.Id;
+            if (setup.Part.Hole != null)
+            {
+                setup.Part.Hole.Bed = null;
+            }
+
+            bool free = setup.Part.TypeId.Length == 0, moved = setup.TypeId != type.Id || (setup.Stamp.Length > 0 && setup.Stamp != type.Stamp);
             if (moved || (!free && !ReferenceEquals(SectionType.Match(setup.Part, types), type)))
             {
                 setup.Use(type); // kiểu khác, hoặc kiểu vừa được sửa cỡ trong bảng kiểu
             }
 
             setup.TypeId = type.Id;
+            setup.Stamp = type.Stamp;
             return setup;
         }
 
@@ -100,6 +110,11 @@ namespace TPArch.Core.Sections
             {
                 Part.Height = kept;
             }
+
+            if (Part.TypeId != TypeId && SectionType.Find(types, Part.TypeId) is SectionType now)
+            {
+                (TypeId, Stamp) = (now.Id, now.Stamp); // gõ cỡ trùng một kiểu có sẵn = chọn kiểu đó; trát, cao đáy vừa gõ vẫn giữ cho lần vẽ sau
+            }
         }
 
         private void Use(SectionType type)
@@ -107,6 +122,7 @@ namespace TPArch.Core.Sections
             SectionPartEdits.Use(Part, type, null);
             SectionPartEdits.Dress(Part, type, Hatch, Coats);
             TypeId = type.Id;
+            Stamp = type.Stamp;
         }
 
         [OnDeserializing]
@@ -117,6 +133,7 @@ namespace TPArch.Core.Sections
         {
             Part ??= new SectionPart();
             TypeId ??= string.Empty;
+            Stamp ??= string.Empty;
             FixedHeight = FixedHeight > 0 ? FixedHeight : 0;
         }
 
@@ -124,6 +141,7 @@ namespace TPArch.Core.Sections
         {
             Part = new SectionPart();
             TypeId = string.Empty;
+            Stamp = string.Empty;
             Hatch = true;
             Coats = true;
         }

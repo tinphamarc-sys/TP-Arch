@@ -13,7 +13,7 @@ namespace TPArch.Core.Sections
         /// <summary>Bấm nhiều điểm như PLINE (sàn).</summary>
         Path,
 
-        /// <summary>Một lần bấm đặt một món (dầm cắt, cột, tường cắt).</summary>
+        /// <summary>Một lần bấm đặt một món (dầm cắt, cột, tường cắt, cửa, hốc).</summary>
         Place,
 
         /// <summary>Bấm hai đầu (dầm nhìn dọc, tường mặt đứng).</summary>
@@ -27,6 +27,9 @@ namespace TPArch.Core.Sections
         public const string Right = "right";
         public const string Height = "height";
         public const string Length = "length";
+
+        /// <summary>Đáy ô cửa / hốc cao hơn sàn.</summary>
+        public const string Sill = "sill";
 
         public SectionDim(string key, Vector2 a, Vector2 b, Vector2 outward)
         {
@@ -68,6 +71,21 @@ namespace TPArch.Core.Sections
 
         /// <summary>Đối tượng kết cấu hình đang chạm (tường xếp dưới chúng).</summary>
         public List<int> Touches { get; } = new List<int>();
+
+        /// <summary>Cửa, hốc: dữ liệu đã theo tường ở chỗ con trỏ (bề dày, chỗ khoét, cao đáy thật); loại khác null.</summary>
+        public SectionPart? Fitted { get; set; }
+
+        /// <summary>Cửa, hốc: khung, kính, lanh tô, vữa bọc sẽ vẽ.</summary>
+        public List<SectionBit> Bits { get; } = new List<SectionBit>();
+
+        /// <summary>Cửa, hốc: mặt sàn / chân tường đang tính cao đáy; null = không có gì ở dưới.</summary>
+        public double? Floor { get; set; }
+
+        /// <summary>Cửa, hốc: nằm trên một tường cắt (bề ngang theo tường, không theo con trỏ).</summary>
+        public bool InWall { get; set; }
+
+        /// <summary>Cửa, hốc: chỗ quen (theo cao đáy) đã có ô khác, hoặc không có sàn → đáy đi theo con trỏ.</summary>
+        public bool Loose { get; set; }
     }
 
     /// <summary>Lựa chọn lúc vẽ (nhớ trên máy).</summary>
@@ -78,6 +96,15 @@ namespace TPArch.Core.Sections
 
         /// <summary>Cao gõ tay: đứng trên sàn, cao đúng số này; 0 = tự chạm sàn trên.</summary>
         public double FixedHeight { get; set; }
+
+        /// <summary>Cửa, hốc trên mặt cắt: con trỏ cách tường chừng này (mm) vẫn là đang chỉ vào tường.</summary>
+        public double Grab { get; set; }
+
+        /// <summary>Cửa trên mặt cắt khi chưa có tường ở đó: bề dày tường hoàn thiện (kiểu tường đang dùng).</summary>
+        public double WallDepth { get; set; } = 230;
+
+        /// <summary>Hốc: miệng ở phía kia của con trỏ.</summary>
+        public bool Flip { get; set; }
     }
 
     /// <summary>
@@ -86,6 +113,7 @@ namespace TPArch.Core.Sections
     /// <item>Tường, cột: MỘT lần bấm là đầy từ mặt sàn tới đáy dầm / đáy sàn trên; không có gì để chạm thì cao theo số gần nhất.</item>
     /// <item>Dầm: MỘT lần bấm, treo dưới sàn, mặt trên bằng mặt sàn; không có sàn thì mặt trên ở điểm bấm.</item>
     /// <item>Sàn: bấm theo mặt trên như PLINE, bề dày xuống dưới.</item>
+    /// <item>Cửa, hốc: MỘT lần bấm vào tường, bề ngang theo tường, đáy theo cao đáy của kiểu; chỗ đó đã có cửa thì đáy theo con trỏ.</item>
     /// </list>
     /// </summary>
     public static class SectionPlacer
@@ -128,7 +156,7 @@ namespace TPArch.Core.Sections
                 throw new ArgumentNullException(nameof(draft));
             }
 
-            SectionPart result = part.Clone();
+            SectionPart result = (draft.Fitted ?? part).Clone();
             result.Id = string.Empty;
             result.Cover = draft.Cover;
             if (result.IsWall || result.IsColumn)
@@ -194,6 +222,9 @@ namespace TPArch.Core.Sections
                 case SectionGesture.Run:
                     draft = clicks.Count == 0 ? null : part.IsBeam ? Beam(part, clicks[0], cursor.X, scene) : Upright(part, options, clicks[0].X, cursor.X, clicks[0].Y, scene);
                     break;
+                case SectionGesture.Place when part.IsHole:
+                    draft = Hole(part, options, cursor, scene);
+                    break;
                 default:
                     (double x0, double x1) = Span(cursor.X, part.Width, part.Align);
                     draft = part.IsBeam ? Beam(part, new Vector2(x0, cursor.Y), x1, scene) : Upright(part, options, x0, x1, cursor.Y, scene);
@@ -213,7 +244,7 @@ namespace TPArch.Core.Sections
                 }
             }
 
-            if (GestureOf(part) == SectionGesture.Place)
+            if (GestureOf(part) == SectionGesture.Place && !draft.InWall)
             {
                 Gaps(part, draft, cursor, scene);
             }
@@ -257,7 +288,7 @@ namespace TPArch.Core.Sections
         /// </summary>
         public static (List<Vector2> Outline, double Cover)? TrimUnder(IReadOnlyList<Vector2> rect, IReadOnlyList<Vector2> solid)
         {
-            if (!SectionShapes.IsRect(rect) || solid is null || solid.Count < 4 || Math.Abs(rect[1].Y - rect[0].Y) > SectionShapes.Tol)
+            if ((!SectionShapes.IsRect(rect) && !SectionShapes.IsNotched(rect)) || solid is null || solid.Count < 4 || Math.Abs(rect[1].Y - rect[0].Y) > SectionShapes.Tol)
             {
                 return null;
             }
@@ -278,7 +309,8 @@ namespace TPArch.Core.Sections
                 down = Math.Min(down, y1 - under.Value.At); // đáy dốc: tới chỗ cao nhất, phần thừa nằm dưới bê tông
             }
 
-            return (rect.Select(p => p.Y > (y0 + y1) / 2 ? new Vector2(p.X, p.Y - down) : p).ToList(), down);
+            double next = rect.Where(p => p.Y < y1 - SectionShapes.Tol).Max(p => p.Y);
+            return y1 - down > next + 1 ? (rect.Select(p => p.Y > next + SectionShapes.Tol ? new Vector2(p.X, p.Y - down) : p).ToList(), down) : ((List<Vector2>, double)?)null;
         }
 
         private static SectionDraft? Slab(SectionPart part, IReadOnlyList<Vector2> clicks, Vector2 cursor)
@@ -384,6 +416,127 @@ namespace TPArch.Core.Sections
             }
 
             return draft;
+        }
+
+        /// <summary>
+        /// Cửa, hốc. Mặt cắt: con trỏ chỉ vào tường nào thì ô nằm gọn trong tường đó, chỉ còn chọn cao. Không có tường → ô đứng riêng, vẽ tường qua sau thì tường tự hở. Đè lên ô đang có → null.
+        /// </summary>
+        private static SectionDraft? Hole(SectionPart part, SectionDrawOptions options, Vector2 cursor, SectionScene scene)
+        {
+            SectionHole hole = part.Hole ?? new SectionHole();
+            if (!(part.Height > 0) || (!part.IsCut && !(part.Width > 0)) || (part.IsNiche && part.IsCut && !(hole.Depth > 0)))
+            {
+                return null;
+            }
+
+            var draft = new SectionDraft();
+            SectionColumn? column = part.IsCut ? scene.Walls.ColumnAt(cursor, Math.Max(0, options.Grab)) : null;
+            double x0, x1; // x0 = miệng hốc
+            IEnumerable<(double Y0, double Y1)> taken;
+            if (column != null)
+            {
+                bool right = cursor.X > (column.X0 + column.X1) / 2 != options.Flip;
+                x0 = part.IsNiche && right ? column.Face1 : column.Face0;
+                x1 = !part.IsNiche ? column.Face1 : right ? x0 - hole.Depth : x0 + hole.Depth;
+                taken = column.Taken;
+                draft.InWall = true;
+                draft.Floor = FloorOf(part, column, column.X0, column.X1, cursor.Y, scene);
+            }
+            else
+            {
+                if (!part.IsCut)
+                {
+                    (x0, x1) = Span(cursor.X, part.Width, part.Align);
+                }
+                else if (part.IsNiche)
+                {
+                    (x0, x1) = (cursor.X, cursor.X + (options.Flip ? -hole.Depth : hole.Depth));
+                }
+                else
+                {
+                    (x0, x1) = Span(cursor.X, options.WallDepth, part.Align);
+                }
+
+                double low = Math.Min(x0, x1), high = Math.Max(x0, x1);
+                taken = scene.Walls.Holes.Values.Where(h => h.Part.IsCut == part.IsCut && h.Outline.Min(p => p.X) < high - 1 && h.Outline.Max(p => p.X) > low + 1)
+                    .Select(h => (h.Outline.Min(p => p.Y), h.Outline.Max(p => p.Y)));
+                draft.Floor = FloorOf(part, null, x0, x1, cursor.Y, scene);
+            }
+
+            bool Free(double bottom) => !taken.Any(t => t.Y0 < bottom + part.Height - 1 && t.Y1 > bottom + 1);
+            double y = draft.Floor is double floor ? floor + hole.Sill : cursor.Y;
+            draft.Loose = draft.Floor is null || !Free(y);
+            y = draft.Loose ? cursor.Y : y;
+            if (!Free(y))
+            {
+                return null;
+            }
+
+            List<Vector2> outline = new List<Vector2> { new Vector2(x0, y), new Vector2(x1, y), new Vector2(x1, y + part.Height), new Vector2(x0, y + part.Height) };
+            (draft.Fitted, draft.Outline) = scene.Walls.Fit(part, outline, adapt: true);
+            draft.Fitted.Hole!.Sill = draft.Floor is double from ? y - from : hole.Sill;
+            draft.Bits.AddRange(SectionHoles.Bits(draft.Fitted, draft.Outline).Where(b => !draft.Fitted.Hole.IsOff(b.Key)));
+            double side = Math.Max(x0, x1);
+            if (draft.Floor is double below && Math.Abs(y - below) >= 1)
+            {
+                draft.Dims.Add(new SectionDim(SectionDim.Sill, new Vector2(side, below), new Vector2(side, y), new Vector2(1, 0)));
+            }
+
+            draft.Dims.Add(new SectionDim(SectionDim.Height, new Vector2(side, y), new Vector2(side, y + part.Height), new Vector2(1, 0)));
+            return draft;
+        }
+
+        /// <summary>
+        /// Cao đáy THẬT của ô đang có trên bản vẽ (người dùng vừa kéo, chép; sàn đã đổi): đo từ chân tường / mặt sàn dưới nó, cùng cách tính với lúc đặt. Ô xoay nghiêng, lộn ngược, không có gì ở dưới → null.
+        /// </summary>
+        public static double? SillOf(SectionPart part, IReadOnlyList<Vector2> outline, SectionScene scene)
+        {
+            if (part is null)
+            {
+                throw new ArgumentNullException(nameof(part));
+            }
+
+            if (scene is null)
+            {
+                throw new ArgumentNullException(nameof(scene));
+            }
+
+            if (!part.IsHole || !(SectionFrame.Of(outline) is SectionFrame frame) || frame.Y.Y < 0.9999)
+            {
+                return null;
+            }
+
+            double x0 = outline.Min(p => p.X), x1 = outline.Max(p => p.X), y0 = outline.Min(p => p.Y), y1 = outline.Max(p => p.Y);
+            var middle = new Vector2((x0 + x1) / 2, (y0 + y1) / 2);
+            double? floor = FloorOf(part, part.Hole?.Bed is null ? null : scene.Walls.ColumnAt(middle, 0), x0, x1, middle.Y, scene);
+            return floor is double at && at <= y0 + 1 ? Math.Round(Math.Max(0, y0 - at), 1) : (double?)null;
+        }
+
+        /// <summary>Chỗ tính cao đáy của ô: trên tường cắt → chân tường hoặc sàn nối vào cạnh tường (chỗ cao hơn); trên mảng tường mặt đứng → chân mảng; còn lại → sàn / nét ngang bên dưới.</summary>
+        private static double? FloorOf(SectionPart part, SectionColumn? column, double x0, double x1, double y, SectionScene scene)
+        {
+            if (column != null)
+            {
+                return Math.Max(column.Bottom, SlabBeside(scene, column, y) ?? double.MinValue);
+            }
+
+            SectionHit? face = part.IsCut ? null : scene.Down((x0 + x1) / 2, y, -1, Reach, e => e.Kind == SolidKinds.Wall);
+            return face != null && face.Value.Edge.Facing < 0 ? face.Value.At : Room(scene, x0, x1, y).Floor?.At;
+        }
+
+        /// <summary>Mặt sàn nối vào hai bên tường, dưới con trỏ — tường ngoài chạy suốt nhiều tầng vẫn tính cao đáy từ sàn của tầng đang chỉ.</summary>
+        private static double? SlabBeside(SectionScene scene, SectionColumn column, double y)
+        {
+            double? best = null;
+            foreach (double x in new[] { column.Face0 - 20, column.Face1 + 20 })
+            {
+                if (scene.Down(x, y, -1, Reach, e => e.Kind == SolidKinds.Slab && e.Facing > 0) is SectionHit slab && slab.At < column.Top - 1)
+                {
+                    best = Math.Max(best ?? slab.At, slab.At);
+                }
+            }
+
+            return best;
         }
 
         /// <summary>

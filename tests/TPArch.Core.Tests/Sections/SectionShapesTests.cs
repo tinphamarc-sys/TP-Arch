@@ -224,8 +224,8 @@ namespace TPArch.Core.Tests.Sections
         public void AttachedLayer_KnowsMovedOrEditedLayers()
         {
             List<Vector2> wall = SectionShapes.Rect(0, 200, 0, 3000), layer = SectionShapes.Layer(SolidKinds.Wall, wall, SectionSides.Left, 15)!;
-            Assert.Equal(15, SectionShapes.AttachedLayer(SolidKinds.Wall, wall, SectionSides.Left, layer)!.Value, 6);
-            Assert.Equal(15, SectionShapes.AttachedLayer(SolidKinds.Wall, Turned(wall, 12), SectionSides.Left, Turned(layer, 12))!.Value, 3);
+            Assert.Equal(15, SectionShapes.AttachedLayer(SolidKinds.Wall, wall, SectionSides.Left, layer)!.Thickness, 6);
+            Assert.Equal(15, SectionShapes.AttachedLayer(SolidKinds.Wall, Turned(wall, 12), SectionSides.Left, Turned(layer, 12))!.Thickness, 3);
             Assert.Null(SectionShapes.AttachedLayer(SolidKinds.Wall, wall, SectionSides.Left, layer.Select(p => P(p.X - 20, p.Y)).ToList()));
             Assert.Null(SectionShapes.AttachedLayer(SolidKinds.Wall, wall, SectionSides.Left, new List<Vector2>(layer) { [2] = P(-15, 2500) }));
         }

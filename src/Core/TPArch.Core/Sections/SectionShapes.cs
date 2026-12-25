@@ -30,8 +30,11 @@ namespace TPArch.Core.Sections
         /// <summary>Dài mặt trên.</summary>
         public double Length { get; set; }
 
+        /// <summary>Tường bị hốc / cửa khoét lõm: cạnh vẫn vuông theo hai mặt tường, <see cref="Width"/> × <see cref="Height"/> là khung bao.</summary>
+        public bool IsNotched { get; set; }
+
         /// <summary>Người dùng đã sửa thành hình khác: không còn số đo để đổi, mọi thứ khác vẫn dùng được.</summary>
-        public bool IsFree => !IsRect && !IsBand;
+        public bool IsFree => !IsRect && !IsBand && !IsNotched;
     }
 
     /// <summary>
@@ -203,7 +206,9 @@ namespace TPArch.Core.Sections
 
             if (!IsRect(points))
             {
-                return new SectionMeasure();
+                return kind == SolidKinds.Wall && IsNotched(points) && SectionFrame.Of(points) is SectionFrame frame
+                    ? new SectionMeasure { IsNotched = true, Width = frame.Width, Height = frame.Height }
+                    : new SectionMeasure();
             }
 
             return new SectionMeasure
@@ -223,6 +228,41 @@ namespace TPArch.Core.Sections
 
             Vector2 a = points[1] - points[0], b = points[2] - points[1], c = points[3] - points[2];
             return a.Length > Tol && b.Length > Tol && (a + c).Length <= Tol && Math.Abs(a.Dot(b)) <= Tol * Math.Max(a.Length, b.Length);
+        }
+
+        /// <summary>Hình nhiều hơn bốn đỉnh mà mọi cạnh vẫn song song / vuông góc cạnh đáy (tường có hốc, bậc).</summary>
+        public static bool IsNotched(IReadOnlyList<Vector2> points)
+        {
+            if (points is null || points.Count < 6 || !(SectionFrame.Of(points) is SectionFrame frame))
+            {
+                return false;
+            }
+
+            List<Vector2> local = frame.ToLocal(points);
+            return Enumerable.Range(0, local.Count).All(i =>
+            {
+                Vector2 side = local[(i + 1) % local.Count] - local[i];
+                return Math.Min(Math.Abs(side.X), Math.Abs(side.Y)) <= Tol;
+            });
+        }
+
+        /// <summary>
+        /// Tường có hốc / bậc đổi cỡ: hai mặt tường dời theo cách canh, chỗ lõm đi theo mặt gần nó (sâu hốc không đổi); cao đổi ở đỉnh tường. Không phải hình đó → null.
+        /// </summary>
+        public static List<Vector2>? ResizeNotched(IReadOnlyList<Vector2> outline, double? width, double? height, int align)
+        {
+            if (!IsNotched(outline) || !(SectionFrame.Of(outline) is SectionFrame frame))
+            {
+                return null;
+            }
+
+            double wider = width is double w && w > 0 ? w - frame.Width : 0, taller = height is double h && h > 0 ? h - frame.Height : 0;
+            double left = -wider * (align < 0 ? 0 : align > 0 ? 1 : 0.5), right = left + wider;
+            return outline.Select(p =>
+            {
+                Vector2 at = frame.ToLocal(p);
+                return p + (frame.X * (at.X > frame.Width / 2 ? right : left)) + (frame.Y * (at.Y >= frame.Height - Tol ? taller : 0));
+            }).ToList();
         }
 
         /// <summary>Chữ nhật đổi cỡ: canh trái / tim / phải giữ nguyên theo <paramref name="align"/>; cao đổi ở cạnh dưới (dầm: <paramref name="keepTop"/>) hoặc cạnh trên.</summary>
@@ -269,6 +309,38 @@ namespace TPArch.Core.Sections
             return Strip(fromBottom ? Underside(outline, band) : OffsetPath(outline.Take(band.TopCount).ToList(), -down), down);
         }
 
+        /// <summary>Một dải lớp phụ (đủ cạnh, phần kéo dài hai đầu). Cạnh không còn → null.</summary>
+        public static List<Vector2>? Layer(string kind, IReadOnlyList<Vector2> outline, SectionLayer layer)
+        {
+            if (outline is null || layer is null)
+            {
+                return null;
+            }
+
+            bool plain = layer.Edge <= 0;
+            if (plain && layer.Start == 0 && layer.End == 0)
+            {
+                return Layer(kind, outline, layer.Side, layer.Thickness);
+            }
+
+            int i = plain && outline.Count == 4 ? EdgeOf(layer.Side) : layer.Edge - 1;
+            if (i < 0 || i >= outline.Count || !(layer.Thickness > 0) || kind == SolidKinds.Slab)
+            {
+                return null;
+            }
+
+            Vector2 a = outline[i], b = outline[(i + 1) % outline.Count];
+            if (a.DistanceTo(b) <= Tol)
+            {
+                return null;
+            }
+
+            Vector2 along = (b - a).Normalized(), outward = along.PerpendicularLeft() * (Polyline2.SignedArea(outline) > 0 ? -1 : 1);
+            a -= along * layer.Start;
+            b += along * layer.End;
+            return (b - a).Dot(along) <= Tol ? null : new List<Vector2> { a, b, b + (outward * layer.Thickness), a + (outward * layer.Thickness) };
+        }
+
         /// <summary>
         /// Lớp phụ áp ngoài một mặt. Tường / cột người dùng đã kéo xiên (vẫn bốn đỉnh — vd. đầu tường theo bản thang) vẫn áp được theo cạnh đó; hình tự do nhiều đỉnh hơn → null.
         /// </summary>
@@ -299,7 +371,7 @@ namespace TPArch.Core.Sections
                 return null;
             }
 
-            int i = side == SectionSides.Bottom ? 0 : side == SectionSides.Right ? 1 : side == SectionSides.Top ? 2 : 3;
+            int i = EdgeOf(side);
             Vector2 a = outline[i], b = outline[(i + 1) % 4];
             if (a.DistanceTo(b) <= Tol)
             {
@@ -310,18 +382,88 @@ namespace TPArch.Core.Sections
             return new List<Vector2> { a, b, b + (outward * thickness), a + (outward * thickness) };
         }
 
-        /// <summary>Lớp phụ <paramref name="layer"/> còn áp đúng mặt đó của hình → bề dày thật của nó; đã rời / đã bị sửa → null.</summary>
-        public static double? AttachedLayer(string kind, IReadOnlyList<Vector2> outline, string side, IReadOnlyList<Vector2> layer)
+        /// <summary>
+        /// Lớp phụ <paramref name="layer"/> còn áp vào mặt <paramref name="side"/> của hình → số đo thật của nó (bề dày, cạnh, phần dài hơn / hụt hai đầu); đã rời mặt / đã sửa thành hình khác → null.
+        /// </summary>
+        public static SectionLayer? AttachedLayer(string kind, IReadOnlyList<Vector2> outline, string side, IReadOnlyList<Vector2> layer)
         {
-            if (layer is null || layer.Count < 4)
+            if (outline is null || layer is null || layer.Count < 4)
             {
                 return null;
             }
 
             double thickness = layer[0].DistanceTo(layer[layer.Count - 1]);
-            List<Vector2>? expected = Layer(kind, outline, side, thickness);
-            return expected != null && Same(expected, layer) ? thickness : (double?)null;
+            if (Same(Layer(kind, outline, side, thickness), layer))
+            {
+                return new SectionLayer(side, thickness);
+            }
+
+            return kind != SolidKinds.Slab && IsRect(layer) && LayerOn(outline, layer[0], layer[1], layer[3] - layer[0]) is SectionLayer found && found.Side == side ? found : null;
         }
+
+        /// <summary>
+        /// Dải áp trên đoạn <paramref name="a"/> – <paramref name="b"/> của mặt hình, dày theo <paramref name="toward"/>: tìm cạnh nằm cùng đường, cùng phía, chạm nhiều nhất. Không áp cạnh nào → null.
+        /// </summary>
+        public static SectionLayer? LayerOn(IReadOnlyList<Vector2> outline, Vector2 a, Vector2 b, Vector2 toward)
+        {
+            if (outline is null || outline.Count < 3 || a.DistanceTo(b) <= Tol || toward.Length <= Tolerance.Length)
+            {
+                return null;
+            }
+
+            SectionLayer? best = null;
+            double most = 0;
+            int n = outline.Count, turn = Polyline2.SignedArea(outline) > 0 ? -1 : 1;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 from = outline[i], edge = outline[(i + 1) % n] - from;
+                if (edge.Length <= Tol)
+                {
+                    continue;
+                }
+
+                Vector2 along = edge.Normalized(), outward = along.PerpendicularLeft() * turn;
+                if (outward.Dot(toward) < toward.Length * 0.999 || Math.Abs((a - from).Dot(outward)) > Tol || Math.Abs((b - from).Dot(outward)) > Tol)
+                {
+                    continue;
+                }
+
+                double s0 = Math.Min((a - from).Dot(along), (b - from).Dot(along)), s1 = Math.Max((a - from).Dot(along), (b - from).Dot(along));
+                double shared = Math.Min(s1, edge.Length) - Math.Max(s0, 0);
+                if (shared > most)
+                {
+                    most = shared;
+                    best = new SectionLayer(SideOf(outline, i), toward.Length) { Edge = n == 4 ? 0 : i + 1, Start = Whole(-s0), End = Whole(s1 - edge.Length) };
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>Mặt của một cạnh: hình bốn đỉnh theo thứ tự đỉnh, hình khác theo hướng cạnh quay ra so với cạnh đáy.</summary>
+        public static string SideOf(IReadOnlyList<Vector2> outline, int edge)
+        {
+            if (outline is null)
+            {
+                throw new ArgumentNullException(nameof(outline));
+            }
+
+            int n = outline.Count;
+            if (n == 4 || !(SectionFrame.Of(outline) is SectionFrame frame))
+            {
+                return edge == 0 ? SectionSides.Bottom : edge == 1 ? SectionSides.Right : edge == 2 ? SectionSides.Top : SectionSides.Left;
+            }
+
+            Vector2 way = outline[(edge + 1) % n] - outline[edge], outward = way.PerpendicularLeft() * (Polyline2.SignedArea(outline) > 0 ? -1 : 1);
+            double x = outward.Dot(frame.X), y = outward.Dot(frame.Y);
+            return Math.Abs(x) >= Math.Abs(y) ? (x > 0 ? SectionSides.Right : SectionSides.Left) : y > 0 ? SectionSides.Top : SectionSides.Bottom;
+        }
+
+        /// <summary>Cạnh của một mặt trên hình bốn đỉnh.</summary>
+        private static int EdgeOf(string side) => side == SectionSides.Bottom ? 0 : side == SectionSides.Right ? 1 : side == SectionSides.Top ? 2 : 3;
+
+        /// <summary>Số lẻ do tính toán → 0, để dữ liệu gọn và so được.</summary>
+        private static double Whole(double value) => Math.Abs(value) < 0.01 ? 0 : Math.Round(value, 3);
 
         /// <summary>Cùng số đỉnh, từng đỉnh trùng nhau.</summary>
         public static bool Same(IReadOnlyList<Vector2>? a, IReadOnlyList<Vector2>? b, double tolerance = Tol) =>

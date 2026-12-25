@@ -28,7 +28,7 @@ namespace TPArch.Core.Tests.Palette
         [Fact]
         public void Supported_Buttons_Have_A_Picture_For_Every_View()
         {
-            foreach (string command in new[] { "TPA_WALL_DRAW", "TPA_COLUMN_PLACE", "TPA_BEAM_DRAW", "TPA_SLAB_PICK" })
+            foreach (string command in new[] { "TPA_WALL_DRAW", "TPA_COLUMN_PLACE", "TPA_BEAM_DRAW", "TPA_SLAB_PICK", "TPA_OPENING_ADD", "TPA_NICHE_ADD" })
             {
                 CommandButton button = Button(command);
                 string[] keys = DrawViews.All.Select(v => DrawViews.Picture(button, v)).ToArray();
@@ -42,10 +42,10 @@ namespace TPArch.Core.Tests.Palette
         [Fact]
         public void Other_Buttons_Keep_Their_Plan_Picture()
         {
-            CommandButton niche = Button("TPA_NICHE_ADD");
-            Assert.False(DrawViews.Supports(niche.Command, DrawViews.Section));
-            Assert.True(DrawViews.Supports(niche.Command, DrawViews.Plan));
-            Assert.Equal(niche.Picture, DrawViews.Picture(niche, DrawViews.Section));
+            CommandButton other = Button("TPA_XREF_DOORS");
+            Assert.False(DrawViews.Supports(other.Command, DrawViews.Section));
+            Assert.True(DrawViews.Supports(other.Command, DrawViews.Plan));
+            Assert.Equal(other.Picture, DrawViews.Picture(other, DrawViews.Section));
             Assert.False(DrawViews.Supports(null, DrawViews.Section));
         }
     }

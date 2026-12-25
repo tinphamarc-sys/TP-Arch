@@ -123,6 +123,16 @@ namespace TPArch.Core.Sections
                 return new SectionSteer(cursor);
             }
 
+            if (draft.Loose && draft.Floor is double floor)
+            {
+                cursor = new Vector2(cursor.X, floor + Round(cursor.Y - floor, step)); // đáy ô đang theo con trỏ: cao đáy ra số tròn
+            }
+
+            if (draft.InWall)
+            {
+                return new SectionSteer(cursor); // bề ngang theo tường, không có gì để dóng
+            }
+
             double x0 = draft.Outline.Min(p => p.X), x1 = draft.Outline.Max(p => p.X), y0 = draft.Outline.Min(p => p.Y), y1 = draft.Outline.Max(p => p.Y), middle = (x0 + x1) / 2;
             double best = double.MaxValue;
             Segment2? guide = null;

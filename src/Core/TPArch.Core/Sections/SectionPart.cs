@@ -18,6 +18,13 @@ namespace TPArch.Core.Sections
         public const string Top = "top";
 
         public const string Bottom = "bottom";
+
+        /// <summary>Mặt của một dải theo tên riêng (<see cref="SectionLayer.Key"/>): "right.3" → "right".</summary>
+        public static string Of(string key)
+        {
+            int cut = key?.IndexOf('.') ?? -1;
+            return cut > 0 ? key!.Substring(0, cut) : key ?? string.Empty;
+        }
     }
 
     /// <summary>Một lớp phụ áp vào một mặt của cấu kiện (vữa hai bên tường, lớp hoàn thiện trên sàn).</summary>
@@ -41,6 +48,21 @@ namespace TPArch.Core.Sections
         /// <summary>Bề dày lớp (mm).</summary>
         [DataMember(Name = "t", Order = 2)]
         public double Thickness { get; set; }
+
+        /// <summary>Cạnh của nét bao mà lớp áp vào (1 = cạnh đầu); 0 = cạnh của mặt <see cref="Side"/> trên hình bốn đỉnh. Tường có hốc: một mặt có hai dải, mỗi dải một cạnh.</summary>
+        [DataMember(Name = "edge", Order = 3, EmitDefaultValue = false)]
+        public int Edge { get; set; }
+
+        /// <summary>Kéo dài quá đầu cạnh (mm, âm = hụt vào): vữa chạy qua lanh tô tới đúng mép ô cửa.</summary>
+        [DataMember(Name = "from", Order = 4, EmitDefaultValue = false)]
+        public double Start { get; set; }
+
+        /// <summary>Kéo dài quá cuối cạnh (mm, âm = hụt vào).</summary>
+        [DataMember(Name = "to", Order = 5, EmitDefaultValue = false)]
+        public double End { get; set; }
+
+        /// <summary>Tên riêng của dải trong một cấu kiện.</summary>
+        public string Key => Edge > 0 ? Side + "." + Edge : Side;
 
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context) => Side ??= SectionSides.Left;
@@ -108,6 +130,10 @@ namespace TPArch.Core.Sections
         [DataMember(Name = "scale", Order = 13)]
         public double Scale { get; set; }
 
+        /// <summary>Riêng của cửa, cửa sổ, lỗ thủng, hốc (<see cref="IsHole"/>); loại khác null.</summary>
+        [DataMember(Name = "hole", Order = 14, EmitDefaultValue = false)]
+        public SectionHole? Hole { get; set; }
+
         public bool IsCut => View != DrawViews.Elevation;
 
         public bool IsSlab => Kind == SolidKinds.Slab;
@@ -119,7 +145,14 @@ namespace TPArch.Core.Sections
         public bool IsWall => Kind == SolidKinds.Wall;
 
         /// <summary>Bê tông (sàn, dầm, cột) — vẽ nằm trên tường.</summary>
-        public bool IsStructure => !IsWall;
+        public bool IsStructure => IsSlab || IsBeam || IsColumn;
+
+        public bool IsOpening => Kind == SectionHoleKinds.Opening;
+
+        public bool IsNiche => Kind == SectionHoleKinds.Niche;
+
+        /// <summary>Chỗ trống trên tường: cửa đi, cửa sổ, lỗ thủng, hốc.</summary>
+        public bool IsHole => IsOpening || IsNiche;
 
         /// <summary>Bề ngang của hình là CHIỀU DÀI cấu kiện (dầm nhìn dọc, mảng tường mặt đứng) — bề rộng / dày không nhìn thấy, chỉ nằm trong dữ liệu.</summary>
         public bool IsRun => (IsBeam && Along) || (IsWall && !IsCut);
@@ -130,8 +163,20 @@ namespace TPArch.Core.Sections
         /// <summary>Đặt / bỏ (≤ 0) lớp ở một mặt.</summary>
         public void SetLayer(string side, double thickness)
         {
-            Layers.RemoveAll(l => l.Side == side);
-            if (thickness > 0)
+            if (!(thickness > 0))
+            {
+                Layers.RemoveAll(l => l.Side == side);
+                return;
+            }
+
+            bool any = false;
+            foreach (SectionLayer layer in Layers.Where(l => l.Side == side))
+            {
+                layer.Thickness = thickness; // dải bị cửa / hốc cắt ngắn vẫn giữ chỗ của nó
+                any = true;
+            }
+
+            if (!any)
             {
                 Layers.Add(new SectionLayer(side, thickness));
             }
@@ -154,6 +199,7 @@ namespace TPArch.Core.Sections
             Align = Math.Sign(Align);
             Layers ??= new List<SectionLayer>();
             Layers.RemoveAll(l => l is null || !(l.Thickness > 0));
+            Hole = IsHole ? Hole ?? new SectionHole() : null;
         }
 
         private void SetDefaults()
@@ -174,12 +220,17 @@ namespace TPArch.Core.Sections
     /// <summary>Tên hiển thị của cấu kiện vẽ rời.</summary>
     public static class SectionPartNames
     {
-        /// <summary>"Dầm", "Sàn"…</summary>
+        /// <summary>"Dầm", "Sàn", "Hốc tường"…</summary>
         public static string Of(string? kind) =>
-            kind == SolidKinds.Slab ? "Sàn" : kind == SolidKinds.Beam ? "Dầm" : kind == SolidKinds.Column ? "Cột" : "Tường";
+            kind == SolidKinds.Slab ? "Sàn" : kind == SolidKinds.Beam ? "Dầm" : kind == SolidKinds.Column ? "Cột"
+            : kind == SectionHoleKinds.Opening ? "Cửa" : kind == SectionHoleKinds.Niche ? "Hốc tường" : "Tường";
+
+        /// <summary>Tên theo đúng món: cửa đi, cửa sổ, lỗ thủng tách riêng.</summary>
+        public static string Of(SectionPart? part) =>
+            part?.IsOpening != true ? Of(part?.Kind) : part.Hole?.IsWindow == true ? "Cửa sổ" : part.Hole?.IsEmpty == true ? "Lỗ thủng" : "Cửa đi";
 
         /// <summary>"Dầm cắt", "Tường đứng"… — tiêu đề bảng nhỏ.</summary>
-        public static string Title(SectionPart part) => Of(part?.Kind) + (part != null && !part.IsCut ? " · mặt đứng" : " · mặt cắt");
+        public static string Title(SectionPart part) => Of(part) + (part != null && !part.IsCut ? " · mặt đứng" : " · mặt cắt");
     }
 
     public static class SectionPartStorage

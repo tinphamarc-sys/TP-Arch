@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using TPArch.Core.Components;
 using TPArch.Core.Project;
@@ -43,6 +44,23 @@ namespace TPArch.Core.Sections
 
         public double RightCoat { get; }
 
+        /// <summary>Cửa, hốc: đáy ô cao hơn sàn.</summary>
+        public double Sill { get; private set; }
+
+        /// <summary>Cửa: kiểu ký hiệu (<see cref="DoorSymbol"/>); loại khác rỗng.</summary>
+        public string Symbol { get; private set; } = string.Empty;
+
+        /// <summary>Hốc: sâu từ mặt tường hoàn thiện; loại khác = 0.</summary>
+        public double Depth { get; private set; }
+
+        /// <summary>Cửa, hốc: cao lanh tô trên / đà dưới bậu; 0 = không làm.</summary>
+        public double LintelTop { get; private set; }
+
+        public double LintelBottom { get; private set; }
+
+        /// <summary>Dấu của mọi số trong kiểu: khác lần trước = kiểu vừa được sửa trong bảng kiểu.</summary>
+        public string Stamp => string.Join("|", new[] { Width, Height, Other, LeftCoat, RightCoat, Sill, Depth, LintelTop, LintelBottom }.Select(v => v.ToString("0.###", CultureInfo.InvariantCulture)).Concat(new[] { MaterialId, Symbol }));
+
         public static SectionType Of(BeamType type)
         {
             if (type is null)
@@ -85,12 +103,32 @@ namespace TPArch.Core.Sections
                 leftCoat: Coat(type.Finishes?.Left), rightCoat: Coat(type.Finishes?.Right));
         }
 
+        /// <param name="lintels">Cài đặt lanh tô của bản vẽ; null = mặc định.</param>
+        public static SectionType Of(DoorType type, LintelSettings? lintels)
+        {
+            if (type is null)
+            {
+                throw new ArgumentNullException(nameof(type));
+            }
+
+            string symbol = DoorSymbol.Normalize(type.Symbol, type.DoorTypeId);
+            (double top, double bottom) = SectionHoles.DefaultLintels(lintels, symbol == DoorSymbol.Window || symbol == DoorSymbol.Glass, type.Width);
+            return new SectionType(type.Id, type.Code, type.Width, type.Height) { Symbol = symbol, Sill = type.SillHeight, LintelTop = top, LintelBottom = bottom };
+        }
+
+        /// <summary>Hốc không có bảng kiểu: "kiểu" là bộ số dùng lần gần nhất (chung với mặt bằng), mã kiểu chính là bộ số đó.</summary>
+        public static SectionType Niche(double width, double height, double depth, double sill, double lintelTop, double lintelBottom)
+        {
+            string id = "niche:" + string.Join(":", new[] { width, height, depth, sill }.Select(v => v.ToString("0.###", CultureInfo.InvariantCulture)));
+            return new SectionType(id, string.Empty, width, height) { Sill = sill, Depth = depth, LintelTop = lintelTop, LintelBottom = lintelBottom };
+        }
+
         public static SectionType? Find(IEnumerable<SectionType>? types, string? id) =>
             string.IsNullOrEmpty(id) ? null : types?.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal));
 
         /// <summary>
-        /// Kiểu khớp cỡ của cấu kiện: kiểu đang gắn được ưu tiên, rồi tới kiểu đầu tiên trong bảng; cột khớp cạnh nào cũng được. Nhìn dọc / mặt đứng tường không thấy bề rộng nên bề rộng lấy theo dữ
-        /// liệu đang có. Không khớp → null (cỡ tự do).
+        /// Kiểu khớp cỡ của cấu kiện: kiểu đang gắn được ưu tiên, rồi tới kiểu đầu tiên trong bảng; cột khớp cạnh nào cũng được; cửa khớp rộng × cao và loại (cao đáy là của từng cửa). Nhìn dọc / mặt
+        /// đứng tường, mặt cắt cửa không thấy bề rộng nên bề rộng lấy theo dữ liệu đang có. Không khớp → null (cỡ tự do).
         /// </summary>
         public static SectionType? Match(SectionPart part, IReadOnlyList<SectionType>? types)
         {
@@ -100,7 +138,8 @@ namespace TPArch.Core.Sections
             }
 
             bool Fits(SectionType type) =>
-                (Same(type.Width, part.Width) || (part.IsColumn && Same(type.Other, part.Width))) && (!part.IsBeam || Same(type.Height, part.Height));
+                (Same(type.Width, part.Width) || (part.IsColumn && Same(type.Other, part.Width))) && ((!part.IsBeam && !part.IsHole) || Same(type.Height, part.Height))
+                && (!part.IsOpening || type.Symbol == part.Hole?.Symbol) && (!part.IsNiche || Same(type.Depth, part.Hole?.Depth ?? 0));
             SectionType? current = Find(types, part.TypeId);
             return current != null && Fits(current) ? current : types?.FirstOrDefault(Fits);
         }

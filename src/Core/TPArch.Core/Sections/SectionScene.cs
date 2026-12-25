@@ -103,6 +103,9 @@ namespace TPArch.Core.Sections
 
         public int Count => _edges.Count;
 
+        /// <summary>Tường cắt và cửa, hốc đang có (để khoét, liền tường) — bên đọc giữ cùng nhịp với các nét.</summary>
+        public SectionWallSet Walls { get; } = new SectionWallSet();
+
         /// <summary>Số thứ tự cho một đối tượng mới.</summary>
         public int NewSource() => ++_nextSource;
 
