@@ -104,5 +104,8 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `sua-cua-mat-cat-2` | MOVE dọc tường, sang tường khác, ra ngoài rồi vào lại, COPY, ERASE, OOPS | 2208, 2209 |
 | `sua-cua-mat-cat-3` | cả cụm tường + cửa: MOVE, MIRROR, ROTATE, SCALE; sửa bản lật thì bản gốc để yên | 2210 |
 | `sua-cua-mat-cat-4` | cửa trước tường sau, sàn vẽ sau, N Từ nét, đổi bề dày tường đang có cửa | 2206, 2207 |
-| `sua-cua-mat-cat-5` | tay nắm, STRETCH, hai cửa sổ dời cùng lúc, đổi màu, xóa riêng kính, EXPLODE | 2208, 2210 |
+| `sua-cua-mat-cat-5` | tay nắm, STRETCH, hai cửa sổ dời cùng lúc, đổi màu, xóa riêng lanh tô, EXPLODE | 2208, 2210 |
+| `than-cua` | bấm vào kính là cả cửa: MOVE, COPY, DEL, OOPS; dời ngang trong tường, ba nút chỗ trong tường; Ctrl+Z một lần | 2213, 2214 |
+| `than-cua-2` | ra ngoài tường, ROTATE, MIRROR, SCALE, tay nắm, vào lại, đổi màu, EXPLODE riêng thân | 2213, 2217 |
+| `mau-cua-mat-cat` | quét mẫu ở cửa mặt bằng: cửa đang có đổi theo; V, ba nút, mẫu mặt đứng | 2215, 2217 |
 | `thiet-lap-bo-2` | như trên ở tầng có lưới trục (tường mặt cắt trong block): lấy tên của mặt cắt đang tắt, cao trần, Vẽ lại một lần, sửa chữ trên ký hiệu | 2173–2177 |

@@ -16,7 +16,7 @@ xong
 lenh (khoi "a")
 xong
 in dong
-mong "chưa có mẫu: khối khung kính mặc định" dong co "a= TPA_CUA_CUASO_MC_60x1400 3970,900,4030,2300;"
+mong "chưa có mẫu: khối khung kính mặc định" dong co "a= DA_CUA_CUASO_MC_60x1400 3970,900,4030,2300;"
 
 ## Nét mẫu vẽ tay: mặt cắt 100 × 1400 có thanh dày ở phía mở, mặt đứng 1200 × 1400 có đố lệch trái; tường và cửa S1 trên mặt bằng
 lenh _.RECTANG 12000,0 12100,1400
@@ -42,8 +42,7 @@ phim ENTER
 xong
 nut "S1"
 cho 1200
-go 13500,-2500
-phim ENTER
+bam 13500,-2500
 cho 600
 phim ENTER
 xong
@@ -58,10 +57,12 @@ bam 13500,-2500
 cho 1000
 anh bang-cua-mat-bang
 mong "bảng nhỏ cửa mặt bằng" nut:"Quét nét mẫu mặt cắt" = 1
-lenh _.ZOOM _W 11000,-4000 16000,2000
-xong
 nut "Quét nét mẫu mặt cắt"
 cho 1200
+# phóng trong lệnh (dấu '): phóng ngoài lệnh là bỏ chọn cửa; nét mẫu nằm bên phải bảng nhỏ, dưới thanh Navigation
+lenh '_.ZOOM _W 7000,-1480 14600,6520
+cho 800
+anh quet-mau-mat-cat
 keo 11850,-150 12250,1550
 phim ENTER
 xong
@@ -69,9 +70,10 @@ cho 1000
 lenh (khoi "b")
 xong
 in dong
-mong "cửa đang có trên mặt cắt đổi theo mẫu ngay, sát mặt phía mở" dong co "b= TPA_CUA_S1_MC 3885,900,3985,2300;"
+mong "cửa đang có trên mặt cắt đổi theo mẫu ngay, sát mặt phía mở" dong co "b= DA_CUA_S1_MC 3885,900,3985,2300;"
 nut "Quét nét mẫu mặt đứng"
 cho 1200
+anh quet-mau-mat-dung
 keo 12850,-150 14350,1550
 phim ENTER
 xong
@@ -166,7 +168,7 @@ xong
 lenh (khoi "h")
 xong
 in dong
-mong "mẫu mặt đứng đúng cỡ ô" dong co "TPA_CUA_S1_MD"
+mong "mẫu mặt đứng đúng cỡ ô" dong co "DA_CUA_S1_MD"
 lenh (mon "dung" "opening" 0)
 xong
 in dong
