@@ -10,7 +10,7 @@ using TPArch.UI.Mvvm;
 namespace TPArch.Module.Sheets.ViewModels
 {
     /// <summary>
-    /// Tab "Xuất bản" (R1b): bộ bản vẽ trên Model theo nhóm. Bấm dòng = zoom vừa khung; nhấp đúp = sửa; ↑ / ↓ đổi thứ tự.
+    /// Tab "Hồ sơ" (R1b; nút Khung tên / Danh mục / Đánh số lấy từ bảng Core CommandPlacements): bộ bản vẽ trên Model theo nhóm. Bấm dòng = zoom vừa khung; nhấp đúp = sửa; ↑ / ↓ đổi thứ tự.
     /// Mọi thay đổi đi qua lệnh TPA_SHEET_* (UNDO được) — ViewModel chỉ đặt Pending* rồi gửi lệnh.
     /// </summary>
     public sealed class SheetsViewModel : ObservableObject
@@ -25,8 +25,6 @@ namespace TPArch.Module.Sheets.ViewModels
             _board = board ?? throw new ArgumentNullException(nameof(board));
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             NewCommand = new RelayCommand(() => _commands.Send(SheetsCommandNames.New));
-            RenumberCommand = new RelayCommand(() => _commands.Send(SheetsCommandNames.Renumber), () => Rows.Count > 0);
-            IndexCommand = new RelayCommand(() => _commands.Send(SheetsCommandNames.Index), () => Rows.Count > 0);
             UpdateCommand = new RelayCommand(() => _commands.Send(SheetsCommandNames.Update), () => Rows.Count > 0);
             GotoCommand = new RelayCommand(p => Goto(p as SheetRowViewModel), p => p is SheetRowViewModel);
             EditCommand = new RelayCommand(p => Edit(p as SheetRowViewModel), p => p is SheetRowViewModel);
@@ -56,10 +54,6 @@ namespace TPArch.Module.Sheets.ViewModels
         }
 
         public ICommand NewCommand { get; }
-
-        public ICommand RenumberCommand { get; }
-
-        public ICommand IndexCommand { get; }
 
         public ICommand UpdateCommand { get; }
 

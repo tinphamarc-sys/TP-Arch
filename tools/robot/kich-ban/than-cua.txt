@@ -1,0 +1,158 @@
+# Thân cửa trên mặt cắt là MỘT khối: bấm vào kính là cả cửa; dời, chép, xóa riêng thân thì ô, lanh tô, tường theo; ba nút Chỗ trong tường
+
+kem _cua-mat-cat
+lenh TPA_OPENING_ADD
+cho 1000
+nut "S1[2]"
+cho 300
+bam 3950,1500
+cho 300
+phim ENTER
+xong
+lenh _.ZOOM _W 3200,-200 4900,3700
+xong
+
+## Bấm vào kính: bảng nhỏ của cả cửa sổ
+bam 4000,1500
+cho 900
+mong "bấm một cái trúng một khối" chon = 1
+mong "bảng nhỏ cửa sổ" chu:"Cửa sổ" co "Cửa sổ"
+mong "có ba nút chỗ trong tường" nut:"Giữa tường" = 1
+anh chon-than
+phim ESC
+phim ESC
+xong
+
+## MOVE mà chỉ bấm vào kính: cả cửa đi lên 200
+lenh _.MOVE
+bam 4000,1500
+phim ENTER
+go 0,0
+phim ENTER
+go 0,200
+phim ENTER
+xong
+cho 1000
+lenh (mon "a" "opening" 0)
+xong
+in dong
+mong "ô theo thân" dong co "a=3885,1100,4120,2500"
+mong "thân ở đúng chỗ người dùng dời" dong co "body 3970,1100,4030,2500"
+mong "lanh tô theo" dong co "lintel.top 3900,2520,4100,2620"
+lenh (tuong)
+xong
+in dong
+mong "tường dưới liền tới chỗ mới" dong co "tuong[3900,0,4100,980 hatch 3900,0,4100,980 left 3885,0,3900,1100 right 4100,0,4120,1100]"
+mong "tường trên lùi lên" dong co "tuong[3900,2620,4100,3500"
+anh doi-bang-kinh
+phim CTRL+Z
+xong
+cho 800
+lenh (mon "b" "opening" 0)
+xong
+mong "Ctrl+Z một lần: ô và thân cùng về" dong co "b=3885,900,4120,2300"
+mong "thân về" dong co "body 3970,900,4030,2300"
+
+## Dời ngang trong bề dày tường, rồi ba nút Chỗ trong tường
+lenh _.MOVE
+bam 4000,1500
+phim ENTER
+go 0,0
+phim ENTER
+go 50,0
+phim ENTER
+xong
+cho 1000
+lenh (mon "c" "opening" 0)
+xong
+in dong
+mong "ô để yên" dong co "c=3885,900,4120,2300"
+mong "thân lệch đúng 50" dong co "body 4020,900,4080,2300"
+bam 4050,1500
+cho 900
+nut "Sát mặt trái tường"
+cho 900
+xong
+lenh (mon "t" "opening" 0)
+xong
+in dong
+mong "sát mặt trái" dong co "body 3885,900,3945,2300"
+anh sat-trai
+nut "Sát mặt phải tường"
+cho 900
+xong
+lenh (mon "p" "opening" 0)
+xong
+mong "sát mặt phải" dong co "body 4060,900,4120,2300"
+nut "Giữa tường"
+cho 900
+xong
+lenh (mon "g" "opening" 0)
+xong
+mong "về giữa lõi tường" dong co "body 3970,900,4030,2300"
+phim ESC
+phim ESC
+xong
+
+## COPY mà chỉ bấm vào kính: cửa mới ở tường khác, đủ nét, tường tự hở
+lenh _.COPY
+bam 4000,1500
+phim ENTER
+go 0,0
+phim ENTER
+go 3000,0
+phim ENTER
+phim ENTER
+xong
+cho 1000
+lenh (mon "e" "opening" 0)
+xong
+in dong
+mong "cửa thứ hai" dong co "e=6885,900,7120,2300"
+mong "thân, lanh tô của cửa thứ hai" dong co "body 6970,900,7030,2300"
+mong "lanh tô" dong co "lintel.top 6900,2320,7100,2420"
+mong "hai cửa" dong co "con 2"
+lenh (tuong)
+xong
+in dong
+mong "tường thứ hai hở" dong co "tuong[6900,2420,7100,3500"
+mong "tường gốc vẫn hở" dong co "tuong[3900,2420,4100,3500"
+
+## Phím DEL khi đang chọn thân: xóa cả cửa, tường liền; OOPS, Ctrl+Z
+bam 4000,1500
+cho 700
+phim DEL
+xong
+cho 1000
+lenh (mon "x" "opening" 0)
+xong
+in dong
+mong "còn một cửa" dong co "con 1"
+lenh (tuong)
+xong
+in dong
+mong "tường liền" dong co "tuong[3900,0,4100,3500 hatch 3900,0,4100,3500 left 3885,0,3900,3500 right 4100,0,4120,3500]"
+lenh _.OOPS
+xong
+cho 1000
+lenh (mon "o" "opening" 0)
+xong
+in dong
+mong "OOPS: đủ hai cửa" dong co "con 2"
+lenh (tuong)
+xong
+in dong
+mong "OOPS: tường hở lại" dong co "tuong[3900,2420,4100,3500"
+phim CTRL+Z
+xong
+cho 700
+phim CTRL+Z
+xong
+cho 700
+lenh (tuong)
+xong
+mong "Ctrl+Z hai lần: lùi OOPS, lùi xóa" dong co "tuong[3900,2420,4100,3500"
+lenh (mon "y" "opening" 1)
+xong
+in dong
+mong "cửa gốc đủ thân" dong co "body 3970,900,4030,2300"

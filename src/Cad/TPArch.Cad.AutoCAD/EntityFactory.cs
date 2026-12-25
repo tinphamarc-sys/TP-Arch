@@ -145,6 +145,50 @@ namespace TPArch.Cad.AutoCAD
         }
 
         /// <summary>
+        /// Hatch LIÊN KẾT với một polyline kín đã nằm trong bản vẽ: người dùng kéo grip / STRETCH / SCALE polyline thì AutoCAD tự vẽ lại hatch. Mẫu / biên lỗi → xóa hatch dở, ném lỗi.
+        /// </summary>
+        public static Hatch AppendLinkedHatch(this Transaction tr, BlockTableRecord owner, ObjectId boundary, string pattern, double scale, ObjectId layerId, double angle = 0)
+        {
+            var hatch = new Hatch();
+            hatch.SetDatabaseDefaults(owner.Database);
+            hatch.LayerId = layerId;
+            owner.AppendEntity(hatch);
+            tr.AddNewlyCreatedDBObject(hatch, true);
+            hatch.SetByLayer();
+            try
+            {
+                SetPattern(hatch, pattern, scale, angle);
+                hatch.Associative = true;
+                hatch.AppendLoop(HatchLoopTypes.External, new ObjectIdCollection { boundary });
+                hatch.EvaluateHatch(true);
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                hatch.Erase();
+                throw;
+            }
+
+            return hatch;
+        }
+
+        /// <summary>
+        /// Đặt mẫu / mật độ / góc của hatch (thứ tự AutoCAD đòi: tỉ lệ → mẫu → góc → gán lại mẫu). Biên và liên kết giữ nguyên; gọi <c>EvaluateHatch</c> sau đó.
+        /// <paramref name="existing"/> = hatch đang có trên bản vẽ (có thể đang mang góc khác 0 → đặt lại góc kể cả khi góc mới bằng 0).
+        /// </summary>
+        public static void SetPattern(Hatch hatch, string pattern, double scale, double angle, bool existing = false)
+        {
+            hatch.PatternScale = scale > 0 ? scale : 1;
+            HatchPatternType patternType = HatchPatternCatalog.TypeOf(pattern);
+            hatch.SetHatchPattern(patternType, pattern); // mẫu người dùng (file riêng) = CustomDefined
+            if (existing || Math.Abs(angle) > TPArch.Core.Geometry.Tolerance.Unit)
+            {
+                // Góc (radian) CHỈ đặt SAU khi hatch đã có mẫu — đặt trước → eInvalidInput (25/11: mọi hatch mặt cắt mất), rồi gán lại mẫu để AutoCAD dựng nét theo góc.
+                hatch.PatternAngle = angle;
+                hatch.SetHatchPattern(patternType, pattern);
+            }
+        }
+
+        /// <summary>
         /// Đặt màu / linetype / lineweight theo layer (ByLayer) — mọi nét TP-Arch vẽ đều theo layer.
         /// Gọi SAU khi entity đã nằm trong bản vẽ (đặt linetype theo tên cần database).
         /// </summary>
@@ -158,16 +202,7 @@ namespace TPArch.Cad.AutoCAD
         private static void FillHatch(Hatch hatch, IReadOnlyList<IReadOnlyList<Vector2>> loops, string pattern, double scale, double angle = 0,
             double arcTolerance = ArcFit.DefaultTolerance)
         {
-            hatch.PatternScale = scale > 0 ? scale : 1;
-            HatchPatternType patternType = HatchPatternCatalog.TypeOf(pattern);
-            hatch.SetHatchPattern(patternType, pattern); // mẫu người dùng (file riêng) = CustomDefined
-            if (Math.Abs(angle) > TPArch.Core.Geometry.Tolerance.Unit)
-            {
-                // Góc (radian) CHỈ đặt SAU khi hatch đã có mẫu — đặt trước → eInvalidInput (25/11: mọi hatch mặt cắt mất), rồi gán lại mẫu để AutoCAD dựng nét theo góc.
-                hatch.PatternAngle = angle;
-                hatch.SetHatchPattern(patternType, pattern);
-            }
-
+            SetPattern(hatch, pattern, scale, angle);
             hatch.Associative = false;
 
             for (int i = 0; i < loops.Count; i++)

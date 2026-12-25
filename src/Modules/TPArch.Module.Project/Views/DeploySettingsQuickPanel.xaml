@@ -303,7 +303,7 @@
           <CheckBox Style="{StaticResource Check}" Content="Mỗi hình một khung" IsChecked="{Binding SheetPerView}" Margin="0,6,0,0"
                     ToolTip="Mặt bằng và mỗi mặt cắt một khung riêng" />
           <CheckBox Style="{StaticResource Check}" Content="Đặt vào khung bản vẽ" IsChecked="{Binding WithSheet}" IsEnabled="{Binding IsNew}" Margin="0,2,0,0"
-                    ToolTip="Tạo khung bản vẽ + khung tên (tab Xuất bản), bộ nằm giữa vùng vẽ" />
+                    ToolTip="Tạo khung bản vẽ + khung tên (tab Hồ sơ), bộ nằm giữa vùng vẽ" />
           <TextBlock Text="{Binding SheetText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
         </StackPanel>
       </Expander>
@@ -343,13 +343,17 @@
         </DockPanel>
       </Expander>
 
-      <!-- Cập nhật bộ có sẵn -->
-      <CheckBox Style="{StaticResource Check}" Content="Vẽ lại cả nét đã sửa tay" IsChecked="{Binding DiscardEdits}" Margin="0,8,0,0"
-                ToolTip="Bỏ các nét bạn đã sửa bằng lệnh CAD trong bộ, vẽ lại như tool">
-        <CheckBox.Visibility>
+      <!-- Cập nhật bộ có sẵn: nút bấm một lần (không phải ô tick — tick xong là cứ xóa nét sửa tay ở mọi lần đổi sau) -->
+      <Button Style="{StaticResource Tpa.Button}" Command="{Binding RedrawAllCommand}" Focusable="False" HorizontalAlignment="Left" Margin="0,8,0,0"
+              ToolTip="Bỏ các nét bạn đã sửa bằng lệnh CAD trong bộ, vẽ lại như tool">
+        <Button.Visibility>
           <Binding Path="IsUpdate" Converter="{StaticResource BoolToVisibility}" />
-        </CheckBox.Visibility>
-      </CheckBox>
+        </Button.Visibility>
+        <StackPanel Orientation="Horizontal">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" Margin="0,0,6,0" />
+          <TextBlock Text="Vẽ lại cả nét sửa tay" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
 
       <TextBlock Text="{Binding Error}" Style="{StaticResource ErrorLine}" />
     </StackPanel>

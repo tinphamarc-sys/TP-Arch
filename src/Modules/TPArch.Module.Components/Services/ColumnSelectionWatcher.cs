@@ -7,9 +7,11 @@ using ColumnType = TPArch.Core.Components.ColumnType;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Sections;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
 using TPArch.Core.Persistence;
+using TPArch.Core.Sections;
 using TPArch.Core.Walls;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 using Column = TPArch.Core.Components.Column;
@@ -18,7 +20,8 @@ namespace TPArch.Module.Components.Services
 {
     /// <summary>
     /// Bấm chọn cấu kiện khi không có lệnh (R3a cột, R3b dầm): chỉ cột → mini panel cột (TPA_COLUMN_QUICKEDIT); chỉ dầm → mini panel dầm
-    /// (TPA_BEAM_QUICKEDIT); chỉ sàn → mini panel sàn (TPA_SLAB_QUICKEDIT). Lựa chọn có tường TP-Arch → nhường bảng tường; lẫn cột + dầm → không hiện bảng nào. ESC / bỏ chọn → ẩn bảng. Sau mỗi lệnh xem lại
+    /// (TPA_BEAM_QUICKEDIT); chỉ sàn → mini panel sàn (TPA_SLAB_QUICKEDIT); cấu kiện vẽ rời trên mặt cắt / mặt đứng (24/12 — bấm nét bao, hatch hay lớp vữa đều được) → bảng chung (TPA_PART_EDIT).
+    /// Lựa chọn có tường TP-Arch → nhường bảng tường; lẫn cột + dầm → không hiện bảng nào. ESC / bỏ chọn → ẩn bảng. Sau mỗi lệnh xem lại
     /// lựa chọn. Chỉ đọc bản vẽ (transaction mở-đóng), không ghi gì.
     /// </summary>
     internal sealed class ComponentSelectionWatcher : IDisposable
@@ -115,6 +118,12 @@ namespace TPArch.Module.Components.Services
             {
                 slabs.Hide();
             }
+
+            SectionPartPanelHost? parts = ComponentsRuntime.PartPanel;
+            if (parts?.IsEditing == true && !ReferenceEquals(parts.Owner, e.Document))
+            {
+                parts.Hide();
+            }
         }
 
         private void OnImpliedSelectionChanged(object sender, EventArgs e)
@@ -139,6 +148,7 @@ namespace TPArch.Module.Components.Services
             ColumnQuickPanelHost? columnPanel = ComponentsRuntime.ColumnPanel;
             BeamQuickPanelHost? beamPanel = ComponentsRuntime.BeamPanel;
             SlabQuickPanelHost? slabPanel = ComponentsRuntime.SlabPanel;
+            SectionPartPanelHost? partPanel = ComponentsRuntime.PartPanel;
             if (!ReferenceEquals(doc, AcApp.DocumentManager.MdiActiveDocument))
             {
                 return;
@@ -151,6 +161,12 @@ namespace TPArch.Module.Components.Services
                 bool columnsOnly = single && selected.Columns.Count > 0;
                 bool beamsOnly = single && selected.Beams.Count > 0;
                 bool slabsOnly = single && selected.Slabs.Count > 0;
+                bool partsOnly = single && selected.Parts.Count > 0 && !selected.HasOthers;
+                if (!partsOnly && partPanel?.IsEditing == true)
+                {
+                    partPanel.Hide();
+                }
+
                 if (!slabsOnly && slabPanel?.IsEditing == true)
                 {
                     slabPanel.Hide();
@@ -178,6 +194,10 @@ namespace TPArch.Module.Components.Services
                 {
                     slabPanel?.ShowEdit(doc, selected.Slabs, LevelText(ComponentsRuntime.CurrentLevel()));
                 }
+                else if (partsOnly)
+                {
+                    partPanel?.ShowEdit(doc, selected.Parts);
+                }
             }
             catch (System.Exception ex)
             {
@@ -203,21 +223,37 @@ namespace TPArch.Module.Components.Services
             using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
             {
                 var beams = new List<(long Handle, Beam Beam)>();
+                var carriers = new HashSet<ObjectId>();
+                bool sections = SectionEntities.Any(tr, doc.Database);
                 foreach (ObjectId id in selection.Value.GetObjectIds())
                 {
-                    if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                    DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+                    ObjectId carrier = sections ? SectionEntities.CarrierOf(tr, obj) : ObjectId.Null; // nét bao, hatch, vữa, thân cửa của cấu kiện vẽ rời
+                    if (!carrier.IsNull)
                     {
-                        // Tường nét rời (ADR-0021): nét tim / vùng gộp / hatch → nhường bảng tường.
-                        DBObject loose = tr.GetObject(id, OpenMode.ForRead);
-                        if (TPArch.Cad.AutoCAD.Walls.WallEntities.IsWall(tr, loose) || TPArch.Cad.AutoCAD.Walls.WallEntities.RegionTag(loose) != null)
+                        if (carriers.Add(carrier) && ReadPart(tr, carrier) is (long Handle, SectionPart Part, bool Free, bool MouthLeft) part)
                         {
-                            result.HasWalls = true;
+                            result.Parts.Add(part);
                         }
 
                         continue;
                     }
 
-                    DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+                    if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                    {
+                        // Tường nét rời (ADR-0021): nét tim / vùng gộp / hatch → nhường bảng tường.
+                        if (TPArch.Cad.AutoCAD.Walls.WallEntities.IsWall(tr, obj) || TPArch.Cad.AutoCAD.Walls.WallEntities.RegionTag(obj) != null)
+                        {
+                            result.HasWalls = true;
+                        }
+                        else if (sections && LayerLinetypeScales.HasToolData(obj))
+                        {
+                            result.HasOthers = true;
+                        }
+
+                        continue;
+                    }
+
                     if (ColumnReader.TryRead(tr, obj) is Column column)
                     {
                         result.Columns.Add((id.Handle.Value, column));
@@ -240,6 +276,10 @@ namespace TPArch.Module.Components.Services
                     if (envelope != null && string.Equals(envelope.Type, WallStorage.DataType, StringComparison.Ordinal))
                     {
                         result.HasWalls = true;
+                    }
+                    else if (envelope != null)
+                    {
+                        result.HasOthers = true;
                     }
                 }
 
@@ -264,6 +304,21 @@ namespace TPArch.Module.Components.Services
             return result;
         }
 
+        /// <summary>Cấu kiện vẽ rời: thông số đúng thứ còn trên bản vẽ; hình người dùng đã sửa khác đi (cung, nhiều góc) → Free.</summary>
+        private static (long Handle, SectionPart Part, bool Free, bool MouthLeft)? ReadPart(Transaction tr, ObjectId id)
+        {
+            var carrier = (Autodesk.AutoCAD.DatabaseServices.Polyline)tr.GetObject(id, OpenMode.ForRead);
+            if (!(SectionEntities.Read(tr, carrier) is SectionPart part))
+            {
+                return null;
+            }
+
+            SectionEntities.TrimMissing(tr, carrier, part);
+            List<Vector2> outline = PolylineShapes.Vertices(carrier);
+            bool free = PolylineShapes.HasArc(carrier) || SectionShapes.Measure(part.Kind, outline).IsFree;
+            return (carrier.Handle.Value, part, free, SectionFrame.Of(outline)?.FacesRight != false);
+        }
+
         private sealed class Selection
         {
             public List<(long Handle, Column Column)> Columns { get; } = new List<(long Handle, Column Column)>();
@@ -272,10 +327,16 @@ namespace TPArch.Module.Components.Services
 
             public List<(long Handle, Slab Slab)> Slabs { get; } = new List<(long Handle, Slab Slab)>();
 
+            /// <summary>Cấu kiện vẽ rời trên mặt cắt / mặt đứng.</summary>
+            public List<(long Handle, SectionPart Part, bool Free, bool MouthLeft)> Parts { get; } = new List<(long Handle, SectionPart Part, bool Free, bool MouthLeft)>();
+
             public bool HasWalls { get; set; }
 
-            /// <summary>Số LOẠI cấu kiện có trong lựa chọn (cột / dầm / sàn).</summary>
-            public int Kinds => (Columns.Count > 0 ? 1 : 0) + (Beams.Count > 0 ? 1 : 0) + (Slabs.Count > 0 ? 1 : 0);
+            /// <summary>Có đối tượng khác của tool (cửa, đồ, hình triển khai…) — loại đó có bảng riêng.</summary>
+            public bool HasOthers { get; set; }
+
+            /// <summary>Số LOẠI cấu kiện có trong lựa chọn (cột / dầm / sàn / vẽ rời).</summary>
+            public int Kinds => (Columns.Count > 0 ? 1 : 0) + (Beams.Count > 0 ? 1 : 0) + (Slabs.Count > 0 ? 1 : 0) + (Parts.Count > 0 ? 1 : 0);
         }
     }
 }

@@ -1392,6 +1392,62 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2169 | Kéo tay nắm cửa sang tường khác (song song, vuông góc) | Hút vào tường đó như lúc Đặt cửa, giữ mã, bản lề, phía mở; tường vuông góc thì cửa quay theo. Ctrl+Z một lần về như cũ |
 | 2170 | Kéo tay nắm cửa ra chỗ trống; bấm lại vào nó, kéo về tường | Cửa đứng riêng theo con trỏ, bảng Cửa vẫn mở; kéo về trong tường thì tự gắn |
 | 2171 | Đang kéo thì Esc; kéo ra xa rồi đưa con trỏ về gần tường cũ | Esc: không đổi gì. Về gần tường cũ: trượt dọc tường như thường |
+| 2172 | (Thiết lập bộ, 24/12 — người máy đã thử 2172–2177 bằng `thiet-lap-bo`, `thiet-lap-bo-2`) Triển khai một phòng | Đặt xong là bảng nhỏ ký hiệu hướng nhìn hiện ngay, bấm Thiết lập bộ |
+| 2173 | Trong Thiết lập bộ: tắt rồi bật Kích thước, Tên hình, Cos; đổi cao trần, đổi rộng cửa rồi sửa ô khác | Hình về đủ như cũ; cao trần, rộng cửa giữ số mới |
+| 2174 | Dời mặt cắt A, kéo riêng chữ tên hình, rồi đổi tên A thành 1 (ô tên, hoặc sửa chữ trên ký hiệu) | Mặt cắt ở yên chỗ đã dời, chữ thành "MẶT CẮT 1" tại chỗ, ký hiệu trên mặt bằng thành 1 |
+| 2175 | Gõ B thành C, rồi C thành B; tắt mặt cắt D rồi đổi 1 thành D | Lần đầu báo trùng tên; gõ xong ô thứ hai thì hai tên đổi chỗ, hình ở yên. Mặt cắt đang tắt nhận tên 1 |
+| 2176 | Kéo tay tên hình, bấm **Vẽ lại cả nét sửa tay**; kéo tay lần nữa rồi sửa ô khác | Bấm nút: về chỗ cũ. Lần sau: nét kéo tay còn nguyên |
+| 2177 | Ctrl+Z sau khi đổi một ô | Một lần là về như trước, bảng Thiết lập bộ đóng |
+| 2178 | (Tường khép góc, 24/12 — người máy đã thử 2178–2180 bằng `tuong-khep-goc`) Vẽ tường 4 điểm, bấm lại điểm đầu, Space | Tường kín, bốn góc liền, hatch chạy hết góc |
+| 2179 | Vẽ như trên nhưng điểm cuối hụt 60 mm; vẽ lần nữa chừa 1000 mm | Hụt 60: hai đầu tự gặp nhau ở góc. Chừa 1000: tường vẫn hở |
+| 2180 | Bấm tường hở, kéo đầu tường về điểm đầu; Ctrl+Z | Thành tường kín, góc liền; một lần Ctrl+Z là hở lại |
+| 2181 | (Tab bằng hình, 24/12 — người máy đã thử 2181–2190 bằng `tab-bang-hinh`, `mat-bang-noi-dung`, `the-mau`; còn đóng mở lại AutoCAD ở 2183, triển khai phòng khác bằng thẻ mẫu ở 2188 thì chưa) Mở palette, bấm lần lượt các tab bên trái | Tên tab nằm dưới icon; mỗi nút một hình + 1–3 chữ, không phải lăn chuột |
+| 2182 | Rê chuột lên nút; bấm nút; Esc | Rê: hình thành cam, hiện tên + gõ tắt. Lệnh chạy: nút sáng cam; Esc: hết sáng |
+| 2183 | Bấm tên nhóm (vd. Kết cấu) hai lần; đóng mở lại AutoCAD | Thu gọn rồi mở lại; nhớ như lần trước |
+| 2184 | Tab Kiến trúc: bấm ô **T200** dưới nút Vẽ tường, bấm hai điểm, bấm ô **T110**, bấm tiếp | Vào lệnh Vẽ tường bằng T200; bấm T110 thì tường đang vẽ đổi kiểu, không phải vẽ lại |
+| 2185 | Bấm ô **D2**; Esc; tab Nội thất bấm ô **G1** | Vào Đặt cửa bằng D2; vào Đặt đồ với giường G1 trên con trỏ |
+| 2186 | Tab Dự án: gõ vào các ô khung tên, Enter sang ô kế, bấm **Lưu** | Nút Lưu sáng khi có thay đổi; khung tên trong bản vẽ ghi theo |
+| 2187 | Tab Bản vẽ: bấm thẻ **Lát sàn**, quét mặt bằng, đặt; bấm nội dung khác trong bảng nhỏ | Mặt bằng lát sàn có ô gạch; đổi nội dung thì hình trên con trỏ đổi theo |
+| 2188 | Triển khai một phòng → Thiết lập bộ → gõ tên mẫu → **Lưu mẫu** | Thẻ mẫu hiện ngay trên tab Bản vẽ; bấm thẻ là triển khai phòng khác theo mẫu đó |
+| 2189 | Rê lên thẻ mẫu phòng: **Nhân bản**, **Xóa mẫu**, rồi **Hoàn tác** ở thông báo | Có thẻ "(2)"; xóa thì mất; Hoàn tác thì về đúng chỗ |
+| 2190 | Đổi giao diện Tối / GitHub / Sáng (nút góc trên) | Hình, chữ đọc rõ ở cả ba, nền quanh nút không lệch màu |
+| 2191 | (Vẽ ở mọi hình, 24/12 — người máy đã thử 2191–2202 bằng `ve-mat-cat`, `ve-mat-cat-2`, `ve-mat-cat-3`, `sua-mat-cat`, `sua-mat-cat-2`, `sua-mat-cat-3`) Bản vẽ trống, tab Kiến trúc, bấm **Cắt** ở đầu tab | Hình trên nút Tường, Cột, Dầm, Sàn đổi sang mặt cắt; nút khác mờ hình nhưng vẫn bấm được |
+| 2192 | Bấm **Sàn**, bấm hai điểm gần ngang, Enter | Hình rê tự ngang, số đo tròn; ra sàn S100 một nét kín có hatch bê tông |
+| 2193 | Bấm **Sàn**, bấm 4 điểm lên một bậc, Enter | Sàn giật cấp một nét kín, dày đều |
+| 2194 | Vẽ hai sàn trên dưới. Bấm **Dầm**, rê dưới sàn trên rồi bấm; bấm dầm thứ hai: **Tab** gõ 3000 | Dầm treo sát đáy sàn, thấy trước khi bấm; Tab gõ số thì dầm cách dầm kia đúng 3000 |
+| 2195 | Bấm **Tường**, rê giữa hai sàn dưới dầm, bấm một lần; **Cột** cũng vậy | Tường đầy từ mặt sàn tới đáy dầm, có trát hai bên, hatch vật liệu; cột đầy tới đáy sàn |
+| 2196 | Vẽ tường ở chỗ trống, rồi vẽ sàn ngang qua đầu tường; gõ **U** | Tường tự ngắn lại dưới sàn; U lùi cả sàn lẫn chỗ ngắn |
+| 2197 | Esc, bấm dầm vừa vẽ: gõ số lên dim của hình trong bảng nhỏ; bấm ô kiểu khác; Ctrl+Z | Dầm đổi ngay, vẫn treo dưới sàn; Ctrl+Z một lần là về |
+| 2198 | MOVE, kéo grip, ROTATE, MIRROR, STRETCH một tường có trát; đổi màu bằng Properties | Hatch, lớp trát theo hình mới, số trong bảng nhỏ đúng; không bị trả về; màu giữ nguyên |
+| 2199 | COPY tường; ERASE rồi OOPS; ERASE rồi Ctrl+Z một lần | Bản chép đủ hatch, trát; xóa thì mất cả, OOPS / Ctrl+Z trả đủ |
+| 2200 | Bấm riêng hatch hoặc một nét trát của tường rồi MOVE ra chỗ khác; sau đó dời tường | Nét đã dời ở yên chỗ mới, không bị kéo về, không đi theo tường |
+| 2201 | Vẽ một PLINE kín (chữ nhật) và một LINE; bấm **Sàn**, gõ **N**, chọn cả hai, Enter | PLINE thành sàn tại chỗ; LINE thành mặt sàn, dày xuống dưới |
+| 2202 | Đang vẽ tường mặt cắt gõ **D**, bấm hai mép tường; gõ **M** | D: mảng tường mặt đứng, nét mảnh, không hatch. M: về vẽ tường mặt bằng như cũ |
+| 2203 | (Cửa, hốc trên mặt cắt / mặt đứng, 25/12 — người máy đã thử 2203–2212 bằng `cua-mat-cat`, `cua-mat-cat-2`, `cua-mat-cat-3`, `sua-cua-mat-cat`, `sua-cua-mat-cat-2` … `-5`) Đầu tab bấm **Cắt**, vẽ hai sàn trên dưới và một tường giữa hai sàn. Bấm **Đặt cửa**, ô **D1**, bấm một lần vào tường | Cửa đứng trên sàn; tường tự hở, có lanh tô, vữa bọc, khuôn và cánh |
+| 2204 | Đang Đặt cửa, bấm ô **S1**, bấm vào tường khác; bấm icon **Đà dưới bậu** trong bảng nhỏ rồi bấm tường nữa; gõ **U** | Cửa sổ đáy cao 900, có khung kính, lanh tô trên, đà dưới; tắt icon thì ô sau không có đà; U lùi từng ô, tường liền lại |
+| 2205 | Bấm **Hốc tường**, rê hai bên tường, gõ **F**, bấm một lần | Hốc khoét vào từ phía con trỏ; F đổi sang mặt kia; tường khoét đúng bề sâu |
+| 2206 | Đang Đặt cửa: **Tab** gõ 1000, Enter, bấm tường. Đặt một cửa sổ ở chỗ trống rồi vẽ tường ngang qua nó | Đáy cửa cao đúng 1000. Tường vẽ sau tự hở, cửa rộng ra bằng bề dày tường |
+| 2207 | Esc, bấm một cửa sổ: gõ số lên hình trong bảng nhỏ (cao, cao đáy, lanh tô), bấm icon **Khung, cánh cửa**, bấm ô **D1**, bấm thùng rác; Ctrl+Z | Cửa và tường đổi theo ngay từng số; mỗi lần Ctrl+Z lùi đúng một việc |
+| 2208 | MOVE hoặc kéo tay nắm cửa lên xuống dọc tường; MOVE sang tường khác; MOVE ra ngoài tường rồi đưa vào lại | Chỗ cũ tường liền, chỗ mới hở; ra ngoài vẫn là cửa; đưa vào lại thì hở lại |
+| 2209 | COPY cửa sang tường khác; ERASE; OOPS; Ctrl+Z | Bản chép là cửa riêng, tường ở đó tự hở; xóa thì tường liền; OOPS / Ctrl+Z về như cũ |
+| 2210 | Quét cả tường lẫn cửa rồi MOVE, MIRROR, ROTATE, SCALE; đổi màu nét cửa; xóa riêng lanh tô | Cả cụm giữ nguyên hình; màu giữ; lanh tô đã xóa không tự vẽ lại |
+| 2211 | Đầu tab bấm **Đứng**, vẽ một mảng tường, đặt cửa đi, cửa sổ, hốc lên đó; bấm một cửa, đổi rộng | Ô cửa đúng cỡ, cửa đi đứng trên sàn, cửa sổ cao 900; đổi rộng thì nở đều hai bên |
+| 2212 | Đang Đặt cửa gõ **C**, **D**, **M** | Đổi hình ngay trong lệnh; M về đặt cửa trên mặt bằng như cũ |
+| 2213 | (Thân cửa một khối, 25/12 — người máy đã thử bằng `than-cua`, `than-cua-2`, `mau-cua-mat-cat`, `mau-cua-mat-cat-2`) Trên mặt cắt, MOVE / COPY / DEL / kéo tay nắm mà chỉ bấm vào **kính** hoặc cánh cửa | Cả cửa đi, chép, xóa; tường chỗ cũ liền, chỗ mới hở; Ctrl+Z một lần |
+| 2214 | Dời riêng thân cửa ngang 50 trong bề dày tường; rồi bấm ba nút **Sát mặt trái · Giữa · Sát mặt phải** trên bảng nhỏ | Ô đứng yên, thân lệch đúng 50; bấm nút thì thân về đúng chỗ đó |
+| 2215 | Bấm cửa S1 trên **mặt bằng**, bấm ô mẫu **Mặt cắt**, quét nét mẫu của bạn. Sang **Cắt**, Đặt cửa S1: rê hai bên tường, bấm **V**, bấm **F** | Cửa S1 đang có trên mặt cắt đổi theo mẫu ngay. Mẫu quay theo phía con trỏ; V đổi phía mở, F đổi chỗ trong tường |
+| 2216 | Bấm đúp cửa có mẫu trên mặt cắt để mở block, thêm một nét, đóng và lưu | Mọi cửa cùng mã trên các hình có nét mới, kể cả cửa khác cỡ |
+| 2217 | Quét mẫu **Mặt đứng** cho S1, sang **Đứng** đặt cửa S1; bấm nút lật; EXPLODE thân cửa | Ô cửa có đúng mẫu; lật trái – phải; EXPLODE thì mẫu thành nét thường, ô còn |
+| 2218 | Tab **Nội thất** chọn **Cắt**, bấm **Chỉ trần**, rê vào giữa một phòng trên mặt cắt rồi bấm một lần; bấm tiếp phòng bên cạnh, Enter | Hình tạm là cả dải từ mặt vữa này sang mặt vữa kia, bấm là xong; mỗi phòng một dải; bấm lại phòng đã có thì không vẽ trùng; Ctrl+Z một lần lùi cả lệnh |
+| 2219 | Chỉ trần trên mặt cắt: rê sát tường (hoặc vào giữa bề dày tường), bấm; bấm một góc gấp; bấm vào tường đối diện, Enter | Biên dạng tự quay vào phòng; điểm cuối tự nằm ở mặt vữa, không lấn vào tường; U lùi từng dải |
+| 2220 | Chọn **Đứng**, bấm **Len tường**, bấm vào một mảng tường có cửa đi; gạt **Liền** rồi bấm lại ở mảng khác; bấm Chỉ trần trên mảng đó | Len là hai khúc dừng đúng hai má cửa; Liền thì chạy suốt; chỉ trần chạy suốt trên cửa |
+| 2221 | Trong lệnh Len hoặc khi chọn một dải đã vẽ: bấm nửa trái, nửa phải của hình dải trên bảng nhỏ | Đầu đó đổi cắt → thấy → cụt, hình trên bảng và nét trên bản vẽ đổi ngay; lần vẽ sau vẫn nhớ |
+| 2222 | (Đồ trên mặt cắt / mặt đứng, 25/12 — người máy đã thử bằng `do-mat-cat`, `do-mat-dung`, `sua-do-mat-cat`, `sua-do-mat-cat-2`) Tab **Nội thất** chọn **Cắt**, bấm ô **G1** dưới nút Đặt đồ, rê vào một phòng trên mặt cắt rồi bấm; bấm **TD1**, đặt hai bên giường | Giường đứng đúng mặt sàn, hút giữa phòng; tab áp sát hai bên giường; bấm lại đúng chỗ thì không vẽ trùng; Ctrl+Z một lần lùi cả lệnh |
+| 2223 | Trong lệnh Đặt đồ trên mặt cắt: bấm **R**, rê sang nửa trái rồi nửa phải của phòng; bấm **F**; bấm ba ô hình ở đầu bảng nhỏ | R đổi sang mặt bên, lưng tự quay vào tường gần hơn và áp sát tường; F quay ngược; ô **Bằng** thì sang mặt bằng ngay trong lệnh, ô **Đứng** thì quay lại mặt cắt |
+| 2224 | Đặt tủ bếp trên (**TB2**) thẳng trên tủ bếp dưới; rê giường rồi bấm **Tab** đi hết bốn ô, gõ số | Tủ trên treo đúng cách sàn 1500, thẳng tim tủ dưới; Tab đi trái → rộng → phải → cách sàn, món đứng đúng số vừa gõ |
+| 2225 | Chọn **Đứng**, đặt tủ áo cạnh cửa đi; bấm **S**, kéo khung quanh một hình tủ có sẵn trên mặt đứng | Tủ dừng sát má cửa; hình vừa quét thành món mới, đúng hình đó là mặt đứng của món |
+| 2226 | Bấm một món trên mặt cắt: đổi rộng, cao, cách sàn, bấm ô **Bên**; MOVE bằng lệnh AutoCAD; kéo tay nắm giữa sang phòng khác; bấm **Áp cho N món** | Cạnh đang chạm tường, sàn đứng yên; MOVE thì đứng đúng chỗ thả, bảng ghi cách sàn thật; kéo tay nắm giữa hơi lệch lên xuống thì món vẫn đứng đúng sàn; các hình cùng món đổi theo, hình nào giữ mặt nấy |
+| 2227 | Đặt vài món trên mặt bằng rồi đặt cùng món đó trên mặt cắt, mở Bảng đồ nội thất | Bảng chỉ đếm món ở mặt bằng |
 | 1892 | Chuột phải ô layer A_Hidden Line: ô **Độ giãn nét** (dưới Kiểu nét) gõ 0,5 Enter; mở lại menu; gõ 0 Enter | Gõ được ngay trong menu; mở lại thấy "0.5 ×"; gõ 0 → "Số không hợp lệ — giữ số cũ"; rê chuột ô thấy "giãn ×0.5" |
 | 1893 | Bản vẽ có mặt cắt / mặt bằng phòng triển khai (nét khuất A_Hidden Line) + lưới trục: sau 1892 bấm Lưu bộ chuẩn rồi **Áp chuẩn** | Nét khuất tool vẽ gạch dày gấp đôi (độ giãn mỗi nét ×0,5 — Properties › Linetype scale); nét LINE bạn tự vẽ trên A_Hidden Line giữ nguyên; Ctrl+Z một lần trả lại hết |
 | 1894 | Tiếp 1893: vẽ thêm (⟳ cập nhật bộ triển khai, đặt cửa mới, vẽ trục cos mới); rồi đặt lại độ giãn 1 + Áp chuẩn | Nét tool vẽ mới cũng theo hệ số 0,5 (không bị nhân hai lần sau ⟳); về 1 → mọi nét tool về độ giãn cũ |

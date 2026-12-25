@@ -296,7 +296,7 @@ namespace TPArch.Module.Interior.Services
                         continue;
                     }
 
-                    if (FurnitureStore.TryRead(tr, obj) is Furniture item)
+                    if (FurnitureStore.TryReadAny(tr, obj) is Furniture item)
                     {
                         furniture.Add((id.Handle.Value, item));
                         continue;

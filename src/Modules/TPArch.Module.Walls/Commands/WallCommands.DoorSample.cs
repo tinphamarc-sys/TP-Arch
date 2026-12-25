@@ -5,18 +5,21 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Cad.AutoCAD.Sections;
 using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Geometry;
+using TPArch.Core.Sections;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.Services;
 using TPArch.UI.State;
+using SectionType = TPArch.Core.Sections.SectionType;
 
 namespace TPArch.Module.Walls.Commands
 {
     /// <summary>
     /// <c>TPA_OPENING_SAMPLE</c> — mẫu 3 mặt của cửa TOOL VẼ (spec <c>docs/specs/walls/door-views.md</c>) từ ô mẫu trên mini panel cửa: quét nét mẫu một mặt / bỏ mẫu một mặt /
     /// đổi vị trí trong tường. Cửa theo KIỂU → ghi vào kiểu + mọi cửa cùng kiểu trong bản vẽ (câu 1: Đồng bộ); cửa thông số riêng → chỉ cửa này. Một lệnh = một bước UNDO.
-    /// Mặt bằng: ký hiệu cửa vẽ theo mẫu (<c>OpeningSymbolGeometry</c>); mặt đứng / mặt cắt: bộ triển khai tự vẽ lại theo mô hình.
+    /// Mặt bằng: ký hiệu cửa vẽ theo mẫu (<c>OpeningSymbolGeometry</c>); mặt đứng / mặt cắt: bộ triển khai tự vẽ lại theo mô hình, cửa vẽ rời cùng mã đổi thân theo (25/12).
     /// </summary>
     public sealed partial class WallCommands
     {
@@ -119,8 +122,10 @@ namespace TPArch.Module.Walls.Commands
 
                     if (type != null)
                     {
+                        int place = SectionType.Of(type, null).Place;
                         Apply(type.Style);
                         DoorTypeStore.Write(tr, db, types);
+                        updated += SectionDoors.UseSample(tr, db, settings, type, place, warnings);
                         scope = $" (mọi cửa {type.Code})";
                     }
                     else
