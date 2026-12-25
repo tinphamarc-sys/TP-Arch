@@ -39,8 +39,10 @@ anh san-mat-bang
 ## Dầm hai điểm
 lenh TPA_BEAM_DRAW
 cho 1200
-bam 8000,0
-bam 8000,4000
+go 8000,0
+phim ENTER
+go 8000,4000
+phim ENTER
 cho 300
 phim ENTER
 xong
@@ -79,8 +81,10 @@ go M
 phim ENTER
 cho 1200
 mong "vẫn trong lệnh dầm mặt bằng" bien:CMDNAMES co TPA_BEAM_DRAW
-bam 9000,0
-bam 9000,4000
+go 9000,0
+phim ENTER
+go 9000,4000
+phim ENTER
 cho 300
 phim ENTER
 xong
@@ -99,7 +103,8 @@ mong "cột: sang mặt cắt" nut:"Hatch vật liệu" >= 1
 go M
 phim ENTER
 cho 1000
-bam 7000,2000
+go 7000,2000
+phim ENTER
 cho 400
 phim ENTER
 xong
@@ -167,4 +172,4 @@ cho 900
 xong
 lenh (bk "sau")
 xong
-mong "dầm ở đúng chỗ vừa dời" dong co "7903,-268,8103,3733"
+mong "dầm ở đúng chỗ vừa dời" dong co "7900,-300,8100,3700"

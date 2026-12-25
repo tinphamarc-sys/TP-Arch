@@ -126,6 +126,9 @@ namespace TPArch.Robot.Probe
                     return (implied.Value?.Count ?? 0).ToString(CultureInfo.InvariantCulture);
                 case "ui":
                     return Ui();
+                case "vsettle":
+                    VirtualHands.Settle();
+                    return "ok";
                 case "vmove":
                     int[] to = rest.Split(',').Select(s => int.Parse(s, CultureInfo.InvariantCulture)).ToArray();
                     VirtualHands.Move(to[0], to[1]);

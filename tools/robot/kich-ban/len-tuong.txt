@@ -6,11 +6,16 @@ lenh _.ZOOM _W -1000,-1500 6000,6500
 xong
 lenh TPA_WALL_DRAW
 cho 1500
-bam 0,0
-bam 5000,0
-bam 5000,4000
-bam 0,4000
-bam 0,0
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+go 5000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
 cho 400
 phim ENTER
 cho 400
@@ -46,7 +51,7 @@ phim ESC
 xong
 anh da-ve
 mong "một polyline len" lop:A_Len = 1
-mong "chạy quanh phòng, hở 900 ở cửa" dailop:A_Len ~ 17114.4
+mong "chạy quanh phòng, hở 900 ở cửa" dailop:A_Len ~ 17100
 mong "len không khép kín" thuoctinh:KIN = 0
 
 ## Liền / Cắt cửa trên len đã vẽ
@@ -58,11 +63,11 @@ nut "Liền"
 cho 1000
 xong
 anh lien
-mong "Liền: chạy qua cửa" dailop:A_Len ~ 18014.4
+mong "Liền: chạy qua cửa" dailop:A_Len ~ 18000
 nut "Cắt cửa"
 cho 1000
 xong
-mong "Cắt cửa: hở lại 900" dailop:A_Len ~ 17114.4
+mong "Cắt cửa: hở lại 900" dailop:A_Len ~ 17100
 nhap "Cao len" 120
 cho 800
 xong
@@ -75,7 +80,7 @@ phim CTRL+Z
 phim CTRL+Z
 xong
 cho 600
-mong "ba lần Ctrl+Z về len vừa vẽ" dailop:A_Len ~ 17114.4
+mong "ba lần Ctrl+Z về len vừa vẽ" dailop:A_Len ~ 17100
 mong "vẫn một polyline" lop:A_Len = 1
 
 ## Nhớ cách vẽ P, đổi sang mặt bằng, vẽ qua cửa

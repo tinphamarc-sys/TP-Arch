@@ -137,7 +137,7 @@ phim ESC
 xong
 
 ## Chọn lẫn dầm và tường: chỉ còn việc chung
-lenh _.ZOOM _W 0,2400 3000,3900
+lenh _.ZOOM _W 300,2400 1700,3900
 xong
 keo 1300,3400 700,2800
 cho 900

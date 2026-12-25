@@ -171,7 +171,8 @@ xong
 lenh _.LINE 10000,3400 13000,3400
 phim ENTER
 xong
-lenh _.ZOOM _E
+# Phóng vào chỗ sắp bấm: khung nhìn hẹp thì điểm bấm rơi vào thanh điều hướng của AutoCAD ở mép phải
+lenh _.ZOOM _W 9000,-500 14000,4500
 xong
 lenh TPA_COLUMN_PLACE
 cho 1200
@@ -202,5 +203,7 @@ phim ENTER
 cho 600
 mong "U: trả lại nét" so:Line = 1
 phim ESC
+xong
+lenh _.ZOOM _E
 xong
 anh cuoi

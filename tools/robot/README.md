@@ -1,13 +1,17 @@
 # Người máy thử
 
-Chạy TP-Arch trong một AutoCAD riêng bằng chuột + phím ảo ở nửa phải màn hình (người dùng vẫn làm việc được), chụp ảnh, chấm đạt / không đạt. Vì sao và luật an toàn: `docs/adr/0034-ai-self-test-robot.md`.
+Chạy TP-Arch trong một AutoCAD riêng bằng chuột + phím ảo ở nửa phải màn hình chính, hoặc chỗ người dùng nhường (`-Cho`), người dùng vẫn làm việc được; chụp ảnh, chấm đạt / không đạt. Vì sao và luật an toàn: `docs/adr/0034-ai-self-test-robot.md`.
 
 ```powershell
 ./tools/robot/thu-that.ps1 dat-do                       # build rồi chạy kich-ban/dat-do.txt
 ./tools/robot/thu-that.ps1 dat-do -SkipBuild             # dùng bản vừa build
 ./tools/robot/thu-that.ps1 dat-do -ThatChuot -WaitMinutes 120   # chuột thật (kéo thả trong bảng): chờ người dùng rời máy tối đa 2 giờ
 ./tools/robot/thu-that.ps1 dat-do -Dwg D:\Thu\A.dwg      # trên bản chép của A.dwg
+./tools/robot/thu-that.ps1 dat-do -Cho duoi              # AutoCAD thử ở nửa dưới màn hình chính (màn hình dọc); nhớ trên máy cho các lần sau
 ```
+
+`-Cho`: `phai` · `trai` · `tren` · `duoi` (nửa màn hình chính) hoặc `x,y,rộng,cao` (điểm ảnh, màn hình nào cũng được). Bảng của tool cũng nằm trong chỗ đó. Lần đầu trên máy mới: chỉ có một AutoCAD thì thêm
+`-AcadVersion 2021`.
 
 Mã thoát: 0 đạt hết · 1 có mục không đạt · 2 kịch bản / AutoCAD hỏng · 3 người dùng đang dùng máy.
 Kết quả: `%LOCALAPPDATA%\TP-Arch\robot\<giờ>-<tên>\ketqua.md` + ảnh đánh số.
@@ -47,6 +51,9 @@ Lưu ý:
 - Điểm bấm lệch tới 2 điểm ảnh so với toạ độ ghi: so chiều dài / vị trí thì chừa sai số, hoặc phóng gần hơn.
 - Ctrl+Z bỏ chọn nên bảng nhỏ đóng (như AutoCAD): muốn sửa tiếp thì bấm chọn lại.
 - Lệnh để lại đối tượng đang chọn (Triển khai phòng…): `phim ESC` trước khi gửi `_.MOVE _C …`, không thì AutoCAD dời luôn đối tượng đó.
+- Ô vuông chọn của AutoCAD theo cài đặt của người dùng (có máy to 9 điểm ảnh mỗi bên): hai nét gần nhau hơn thế thì AutoCAD lấy nét vẽ SAU. `_.ZOOM _W` lại gần rồi mới `bam`.
+- Khung nhìn hẹp (bảng khác của người dùng chiếm chỗ) thì một điểm ảnh ứng với nhiều mm: số tính từ con trỏ sẽ tròn khác đi. Cần đúng toạ độ thì `go x,y`. Đừng `bam` sát mép phải khung nhìn: ở đó có thanh điều hướng của AutoCAD.
+- AutoCAD thử có lúc tự nhảy lên trước rồi bị trả về sau; từ đó nó có thể bỏ ngoài tai chuột ảo. Người máy tự đánh thức nó và rê lại tới khi lệnh thấy con trỏ, không phải thêm `cho` vào kịch bản.
 - Đo hình phức tạp hơn các câu hỏi có sẵn: viết hàm LISP trong kịch bản, in một dòng rồi chấm bằng `dong co` (mẫu: `kiem` trong `len-theo-cua.txt`).
 - Ctrl+Z lùi cả REGEN, ZOOM, lệnh vừa bấm ESC: đừng để ngay trước bước thử Ctrl+Z. Sửa bản vẽ bằng LISP `(command …)` thì Ctrl+Z lùi từng bước: chỗ thử Ctrl+Z phải gõ lệnh thật.
 - Hỏi `dong` xem mấy dòng lệnh gần nhất: chữ ở bước trước vẫn còn đó. Hàm đo in kèm một nhãn riêng (`(mon "dam2" …)`) rồi chấm theo nhãn.
@@ -90,4 +97,12 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `sua-mat-cat` | gõ số trên hình bảng nhỏ; MOVE, grip, ROTATE, MIRROR, SCALE, STRETCH, đổi màu / layer | 2197, 2198 |
 | `sua-mat-cat-2` | ERASE, OOPS, Ctrl+Z một lần, EXPLODE, BREAK, chép riêng nét viền, dời riêng hatch / lớp trát | 2199, 2200 |
 | `sua-mat-cat-3` | ô kiểu, cao, Tự chạm, nét thấy, vật liệu, tỷ lệ, chọn lẫn nhiều loại, xóa, Bảng kiểu rồi vẽ tiếp | 2197 |
+| `cua-mat-cat` | cửa đi, cửa sổ trên tường mặt cắt: một lần bấm, cao đáy từ sàn, tường tự hở, lanh tô, vữa bọc; bật / tắt lanh tô, gõ cao, U | 2203, 2204, 2206 |
+| `cua-mat-cat-2` | hốc trên mặt cắt: miệng theo con trỏ, Đổi phía, sâu, hai hốc đối lưng, Tab gõ cao đáy, Esc | 2205, 2206 |
+| `cua-mat-cat-3` | cửa, cửa sổ, hốc trên mặt đứng; ô kiểu trên tab đổi giữa lệnh; đổi rộng; M / C / D | 2211, 2212 |
+| `sua-cua-mat-cat` | bảng nhỏ: cao, cao đáy, lanh tô, khung, đổi mã, xóa, sâu hốc, đổi phía; Ctrl+Z một lần | 2207 |
+| `sua-cua-mat-cat-2` | MOVE dọc tường, sang tường khác, ra ngoài rồi vào lại, COPY, ERASE, OOPS | 2208, 2209 |
+| `sua-cua-mat-cat-3` | cả cụm tường + cửa: MOVE, MIRROR, ROTATE, SCALE; sửa bản lật thì bản gốc để yên | 2210 |
+| `sua-cua-mat-cat-4` | cửa trước tường sau, sàn vẽ sau, N Từ nét, đổi bề dày tường đang có cửa | 2206, 2207 |
+| `sua-cua-mat-cat-5` | tay nắm, STRETCH, hai cửa sổ dời cùng lúc, đổi màu, xóa riêng kính, EXPLODE | 2208, 2210 |
 | `thiet-lap-bo-2` | như trên ở tầng có lưới trục (tường mặt cắt trong block): lấy tên của mặt cắt đang tắt, cao trần, Vẽ lại một lần, sửa chữ trên ký hiệu | 2173–2177 |

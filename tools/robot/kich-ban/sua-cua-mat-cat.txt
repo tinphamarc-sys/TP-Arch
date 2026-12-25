@@ -1,0 +1,133 @@
+# Bảng nhỏ khi bấm chọn cửa / hốc trên mặt cắt: cao, cao đáy, lanh tô, khung, đổi kiểu, đổi phía hốc, xóa — tường tự hở / liền theo, Ctrl+Z một lần
+
+kem _cua-mat-cat
+lenh TPA_OPENING_ADD
+cho 1000
+nut "S1[2]"
+cho 300
+bam 4000,1500
+cho 300
+phim ENTER
+xong
+lenh TPA_NICHE_ADD
+cho 1000
+bam 7100,1500
+cho 300
+phim ENTER
+xong
+
+## Cửa sổ: số trên hình
+lenh _.ZOOM _W 3200,-200 4900,3700
+xong
+bam 3885,1500
+cho 900
+mong "bấm nét ô: bảng nhỏ cửa sổ" chu:"Cửa sổ" co "Cửa sổ"
+mong "không có nút của cấu kiện đặc" nut:"Hatch vật liệu" = 0
+anh chon-cua-so
+nhap "Cao cửa" 1500
+cho 800
+xong
+lenh (tuong)
+xong
+in dong
+mong "cao 1500: tường trên lùi lên 100" dong co "tuong[3900,2520,4100,3500 hatch 3900,2520,4100,3500 left 3885,2400,3900,3500 right 4100,2400,4120,3500]"
+nhap "Đáy ô cao hơn sàn" 800
+cho 800
+xong
+lenh (mon "c" "opening" 0)
+xong
+mong "đáy 800: cả ô dời" dong co "c=3885,800,4120,2300"
+lenh (tuong)
+xong
+mong "tường dưới theo" dong co "tuong[3900,0,4100,680 hatch 3900,0,4100,680 left 3885,0,3900,800 right 4100,0,4120,800]"
+nhap "Cao lanh tô trên" 200
+cho 800
+xong
+lenh (mon "c" "opening" 0)
+xong
+in dong
+mong "lanh tô cao 200" dong co "lintel.top 3900,2320,4100,2520 lintel.top.hatch 3900,2320,4100,2520"
+nut "Đà dưới bậu"
+cho 800
+xong
+lenh (mon "d" "opening" 0)
+xong
+in dong
+mong "tắt đà dưới" dong khong "d=3885,800,4120,2300 A_Seen wrap.bottom 3900,780,4100,800 wrap.top 3900,2300,4100,2320 lintel.bottom"
+lenh (tuong)
+xong
+mong "tường dưới lên sát vữa bọc" dong co "tuong[3900,0,4100,780 hatch"
+nut "Khung, cánh, kính"
+cho 800
+xong
+lenh (mon "k" "opening" 0)
+xong
+in dong
+mong "tắt khung: chỉ còn ô, vữa bọc, lanh tô" dong co "k=3885,800,4120,2300 A_Seen wrap.bottom 3900,780,4100,800 wrap.top 3900,2300,4100,2320 lintel.top 3900,2320,4100,2520 lintel.top.hatch 3900,2320,4100,2520 con 1"
+anh tat-khung
+phim CTRL+Z
+xong
+cho 700
+lenh (mon "z" "opening" 0)
+xong
+mong "Ctrl+Z một lần: khung về" dong co "glass 4000,800,4000,2300"
+
+## Đổi kiểu cửa sổ → cửa đi, rồi xóa
+bam 3885,1500
+cho 900
+nut "D1[2]"
+cho 900
+xong
+lenh (mon "e" "opening" 0)
+xong
+in dong
+mong "thành cửa đi đứng trên sàn" dong co "e=3885,0,4120,2200"
+anh doi-kieu
+lenh (tuong)
+xong
+mong "không còn mảnh tường dưới" dong co "tuong con 3."
+nut "Xóa"
+cho 900
+xong
+lenh (tuong)
+xong
+in dong
+mong "xóa cửa: tường liền" dong co "tuong[3900,0,4100,3500 hatch 3900,0,4100,3500 left 3885,0,3900,3500 right 4100,0,4120,3500]"
+phim CTRL+Z
+xong
+cho 700
+lenh (mon "f" "opening" 0)
+xong
+mong "Ctrl+Z một lần: cửa về" dong co "f=3885,0,4120,2200"
+lenh (tuong)
+xong
+mong "tường hở lại" dong co "tuong[3900,2320,4100,3500"
+
+## Hốc: sâu, đổi phía
+lenh _.ZOOM _W 6200,-200 7900,3700
+xong
+bam 7020,1300
+cho 900
+mong "bảng nhỏ hốc" nut:"Sâu hốc" >= 1
+nhap "Sâu hốc" 150
+cho 800
+xong
+lenh (mon "g" "niche" 0)
+xong
+mong "sâu 150 tính từ mặt vữa" dong co "g=6970,900,7120,1500"
+anh hoc-sau
+nut "Miệng hốc sang mặt kia"
+cho 800
+xong
+lenh (mon "h" "niche" 0)
+xong
+in dong
+mong "miệng sang mặt trái" dong co "h=6885,900,7035,1500"
+lenh (tuong)
+xong
+in dong
+mong "vữa phải liền lại" dong co "7100,0,7120,3500"
+anh hoc-doi-phia
+phim ESC
+phim ESC
+xong
