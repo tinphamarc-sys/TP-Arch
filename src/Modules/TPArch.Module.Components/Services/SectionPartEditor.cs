@@ -135,7 +135,7 @@ namespace TPArch.Module.Components.Services
                 }
                 else
                 {
-                    _writer.Apply(carrier, part, Change(part, null).Part, null); // hình có cung: chỉ đổi dữ liệu
+                    _writer.Apply(carrier, part, Change(part, null, SectionFrame.Of(PolylineShapes.Vertices(carrier))?.FacesRight != false).Part, null); // hình có cung: chỉ đổi dữ liệu
                 }
             }
 
@@ -153,14 +153,14 @@ namespace TPArch.Module.Components.Services
         }
 
         /// <summary>Mọi thay đổi trên một món; <paramref name="outline"/> null = hình có cung, chỉ đổi dữ liệu.</summary>
-        private (SectionPart Part, List<Vector2>? Outline) Change(SectionPart part, List<Vector2>? outline)
+        private (SectionPart Part, List<Vector2>? Outline) Change(SectionPart part, List<Vector2>? outline, bool mouthLeft = true)
         {
             foreach (SectionPartPatch patch in _patches)
             {
                 SectionPart next = part.Clone();
                 if (!patch.Touch)
                 {
-                    SectionPartEdits.Apply(next, patch, _types[part.Kind]);
+                    SectionPartEdits.Apply(next, patch, _types[part.Kind], mouthLeft);
                     outline = outline is null ? null : SectionPartEdits.Outline(part, next, outline) ?? outline;
                 }
                 else if (outline != null && SectionPlacer.Retouch(part, outline, _around!.Scene) is SectionDraft touched)
@@ -184,17 +184,18 @@ namespace TPArch.Module.Components.Services
             before.Hole!.Sill = SectionPlacer.SillOf(before, from, _around!.Scene) ?? before.Hole.Sill; // người dùng có thể vừa dời sàn: tính từ cao đáy thật
             SectionPart part = before;
             List<Vector2> outline = from;
-            bool flip = false;
+            bool flip = false, mouthLeft = SectionFrame.Of(from)?.FacesRight != false;
             foreach (SectionPartPatch patch in _patches.Where(p => !p.Touch))
             {
                 SectionPart next = part.Clone();
-                SectionPartEdits.Apply(next, patch, _types[part.Kind]);
+                SectionPartEdits.Apply(next, patch, _types[part.Kind], mouthLeft);
                 outline = SectionPartEdits.Outline(part, next, outline, patch.Flip) ?? outline;
                 flip |= patch.Flip;
+                mouthLeft ^= patch.Flip;
                 part = next;
             }
 
-            return new SectionHoleMove(key, part, outline, before, from) { Adapt = flip ? true : (bool?)null }; // hốc đổi phía: miệng áp mặt tường bên kia
+            return new SectionHoleMove(key, part, outline, before, from) { Adapt = flip && part.IsNiche ? true : (bool?)null }; // hốc đổi phía: miệng áp mặt tường bên kia
         }
     }
 }

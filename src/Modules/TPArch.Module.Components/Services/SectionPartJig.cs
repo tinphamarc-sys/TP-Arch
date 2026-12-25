@@ -20,6 +20,7 @@ namespace TPArch.Module.Components.Services
     {
         public const string KeyAlign = "Align";
         public const string KeyTurn = "Turn";
+        public const string KeyFlip = "Flip";
         public const string KeyLines = "Lines";
         public const string KeyUndo = "Undo";
 
@@ -71,6 +72,12 @@ namespace TPArch.Module.Components.Services
 
         /// <summary>Hình tại con trỏ; null khi chưa đủ điểm.</summary>
         public SectionDraft? Draft { get; private set; }
+
+        /// <summary>Cửa, hốc đang rê: miệng / phía mở ở mặt trái tường, cửa mặt đứng không bị lật. Con trỏ sang bên kia tường là đổi.</summary>
+        public bool MouthLeft { get; private set; } = true;
+
+        /// <summary><see cref="MouthLeft"/> vừa đổi — hình trên bảng nhỏ quay theo.</summary>
+        public Action? Turned { get; set; }
 
         public SectionGesture Gesture => SectionPlacer.GestureOf(Part);
 
@@ -128,7 +135,7 @@ namespace TPArch.Module.Components.Services
             _dirty = true;
             if (HasCursor)
             {
-                Draft = BuildAt(Cursor);
+                Rebuild();
             }
         }
 
@@ -216,8 +223,7 @@ namespace TPArch.Module.Components.Services
 
             _cursor = point;
             _dirty = false;
-
-            Draft = BuildAt(Cursor);
+            Rebuild();
             return SamplerStatus.OK;
         }
 
@@ -236,6 +242,16 @@ namespace TPArch.Module.Components.Services
 
             Sketch(new WorldJigSketch(draw, _block), null);
             return true;
+        }
+
+        private void Rebuild()
+        {
+            Draft = BuildAt(Cursor);
+            if (Part.IsHole && SectionFrame.Of(Draft?.Outline) is SectionFrame frame && frame.FacesRight != MouthLeft)
+            {
+                MouthLeft = frame.FacesRight;
+                Turned?.Invoke();
+            }
         }
 
         /// <summary>Nắn điểm rê tự do (ngang, thẳng hàng, số tròn — <see cref="SectionSteering"/>); điểm bắt vào nét hoặc gõ thì giữ đúng.</summary>
@@ -286,10 +302,19 @@ namespace TPArch.Module.Components.Services
                 {
                     keywords.AddKey(KeyAlign, "F", "Đổi phía");
                 }
+                else if (SectionHoles.CanPlace(Part))
+                {
+                    keywords.AddKey(KeyAlign, "F", "Chỗ trong tường");
+                }
             }
             else if (Gesture == SectionGesture.Place)
             {
                 keywords.AddKey(KeyAlign, "F", "Canh mép");
+            }
+
+            if (Part.IsOpening && SectionHoles.CanFlip(Part))
+            {
+                keywords.AddKey(KeyFlip, "V", Part.IsCut ? "Đổi phía mở" : "Lật");
             }
 
             if (_clicks.Count == 0)

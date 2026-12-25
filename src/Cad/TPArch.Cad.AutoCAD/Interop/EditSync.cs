@@ -102,8 +102,8 @@ namespace TPArch.Cad.AutoCAD.Interop
         }
 
         /// <summary>
-        /// Theo dõi thêm nét (Curve) mang dấu XData <paramref name="xdataApp"/> — vd. trục cos (06/12): grip / MOVE / STRETCH / COPY / ERASE nét → handle vào phạm vi. Sự kiện chỉ đọc XData
-        /// (rẻ, AGENTS.md mục 33).
+        /// Theo dõi thêm nét (Curve) và block mang dấu XData <paramref name="xdataApp"/> — vd. trục cos (06/12), thân cửa trên mặt cắt (25/12): grip / MOVE / STRETCH / COPY / ERASE → handle vào
+        /// phạm vi. Sự kiện chỉ đọc XData (rẻ, AGENTS.md mục 33).
         /// </summary>
         /// <param name="restorable">Nét OOPS đưa lại cũng vào phạm vi (<see cref="WasRestored"/>) — module tự vẽ bù phần đi theo; mặc định nét đưa lại để yên như sau U.</param>
         public static void TrackCurves(string xdataApp, bool restorable = false)
@@ -353,7 +353,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             ObjectId id;
             if (obj is BlockReference)
             {
-                if (obj.ExtensionDictionary.IsNull)
+                if (obj.ExtensionDictionary.IsNull && !HasCurveApp(obj))
                 {
                     return; // block thường
                 }

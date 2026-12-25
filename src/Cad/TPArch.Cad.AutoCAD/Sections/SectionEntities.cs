@@ -4,8 +4,11 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Sections;
 
@@ -27,27 +30,41 @@ namespace TPArch.Cad.AutoCAD.Sections
         /// <summary>Handle hatch (0 = không có).</summary>
         public long Hatch { get; set; }
 
-        /// <summary>Handle nét phụ theo tên: lớp vữa (<c>SectionLayer.Key</c>), khung cửa, lanh tô, vữa bọc, hatch của chúng (<c>SectionBit.Key</c>).</summary>
+        /// <summary>Handle thứ đi theo, theo tên: lớp vữa (<c>SectionLayer.Key</c>), thân cửa (<c>SectionHoles.Body</c>), lanh tô, vữa bọc, hatch của chúng (<c>SectionBit.Key</c>).</summary>
         public List<(string Side, long Handle)> Layers { get; } = new List<(string, long)>();
 
-        /// <summary>Cửa, hốc: bản sao dữ liệu ngay trong dấu — nét đã bị xóa chỉ còn đọc được dấu, vẫn phải biết đã khoét tường thế nào để liền lại.</summary>
+        /// <summary>Cửa, hốc: bản sao dữ liệu ngay trong dấu (mẫu cửa chỉ còn cỡ) — nét đã bị xóa chỉ còn đọc được dấu, vẫn phải biết đã khoét tường thế nào để liền lại.</summary>
         public SectionPart? Hole { get; set; }
     }
 
-    /// <summary>Dấu XData của hatch / lớp phụ / nét của cửa: polyline chủ, tên nét (hoặc <see cref="SectionEntities.HatchSide"/>), vân hình lúc tool ghi.</summary>
+    /// <summary>Dấu XData của hatch / lớp phụ / nét của cửa / thân cửa: polyline chủ, tên (hoặc <see cref="SectionEntities.HatchSide"/>), vân hình lúc tool ghi.</summary>
     public sealed class SectionFollower
     {
         public long Owner { get; set; }
 
         public string Side { get; set; } = string.Empty;
 
+        /// <summary>Nét: các đỉnh. Thân cửa: thế đứng của block.</summary>
         public string Shape { get; set; } = string.Empty;
+
+        /// <summary>Thân cửa: tên gốc của block tool đã chèn — tên bây giờ khác = người dùng đã thay block khác vào.</summary>
+        public string Block { get; set; } = string.Empty;
+
+        /// <summary>Thân cửa: vân hình nét bao lúc đặt thân. Cùng <see cref="Hole"/> là đủ để dựng lại cả ô khi người dùng chỉ chép thân cửa.</summary>
+        public string Outline { get; set; } = string.Empty;
+
+        /// <summary>Thân cửa: bản sao dữ liệu của cửa (mẫu chỉ còn cỡ).</summary>
+        public SectionPart? Hole => SectionEntities.Unpack(Data);
+
+        internal string Data { get; set; } = string.Empty;
+
+        public bool IsBody => Side == SectionHoles.Body;
     }
 
     /// <summary>
     /// CẤU KIỆN VẼ RỜI trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md): polyline kín THƯỜNG mang dữ liệu <see cref="SectionPartStorage"/> + dấu <see cref="CarrierApp"/>; hatch liên
-    /// kết và polyline lớp phụ (vữa, hoàn thiện) mang dấu <see cref="FollowerApp"/>. Không gộp GROUP, không khóa: người dùng sửa từng nét như nét AutoCAD thường. Chỉ đọc / ghi dấu — vẽ ở
-    /// <see cref="SectionWriter"/>, nhận lại sửa tay ở <see cref="SectionSync"/>.
+    /// kết, polyline lớp phụ (vữa, hoàn thiện) và block thân cửa mang dấu <see cref="FollowerApp"/>. Không gộp GROUP, không khóa: người dùng sửa từng món như nét AutoCAD thường. Chỉ đọc / ghi
+    /// dấu — vẽ ở <see cref="SectionWriter"/>, nhận lại sửa tay ở <see cref="SectionSync"/>.
     /// </summary>
     public static class SectionEntities
     {
@@ -74,6 +91,37 @@ namespace TPArch.Cad.AutoCAD.Sections
                 return data != null;
             }
         }
+
+        /// <summary>Thân của cửa vẽ trên mặt cắt / mặt đứng — cùng kiểu tên block với cửa mặt bằng nhưng không phải cửa riêng (quét đối tác, nhận nuôi bỏ qua).</summary>
+        public static bool IsBody(DBObject? obj)
+        {
+            if (!(obj is BlockReference))
+            {
+                return false;
+            }
+
+            using (ResultBuffer? data = obj.GetXDataForApplication(FollowerApp))
+            {
+                return data != null;
+            }
+        }
+
+        /// <summary>Thế đứng bây giờ của một bản chèn.</summary>
+        public static SectionPose PoseOf(BlockReference reference)
+        {
+            Matrix3d map = reference.BlockTransform;
+            Point3d origin = Point3d.Origin.TransformBy(map);
+            Vector3d x = Vector3d.XAxis.TransformBy(map), y = Vector3d.YAxis.TransformBy(map);
+            return new SectionPose(new Vector2(origin.X, origin.Y), new Vector2(x.X, x.Y), new Vector2(y.X, y.Y));
+        }
+
+        /// <summary>Vân hình của món đi theo: nét = các đỉnh, thân cửa = thế đứng của block.</summary>
+        public static string ShapeOf(DBObject obj) => obj is Polyline line ? PolylineShapes.Of(line)
+            : obj is BlockReference body ? PolylineShapes.Of(PoseOf(body).Points().Select(p => new BulgePoint(p, 0)), closed: false) : string.Empty;
+
+        /// <summary>Tên gốc block của một bản chèn (không theo mã dự án).</summary>
+        public static string NameOf(Transaction tr, BlockReference reference) =>
+            ToolBlockNames.Canonical(((BlockTableRecord)tr.GetObject(ToolBlocks.DefinitionOf(reference), OpenMode.ForRead)).Name);
 
         /// <summary>Bản vẽ từng có cấu kiện vẽ rời chưa (tên dấu đã đăng ký) — hỏi trước khi quét.</summary>
         public static bool Any(Transaction tr, Database db) => ((RegAppTable)tr.GetObject(db.RegAppTableId, OpenMode.ForRead)).Has(CarrierApp);
@@ -136,6 +184,11 @@ namespace TPArch.Cad.AutoCAD.Sections
                 return null;
             }
 
+            if (obj is BlockReference)
+            {
+                return follower; // thân cửa luôn là của ô: dời riêng thân thì cả ô đi theo (SectionSync), không có thân "lạc"
+            }
+
             if (obj is Hatch hatch)
             {
                 return hatch.Associative || (BoundaryOf(tr, carrier, mark, follower.Side) is Polyline boundary && Covers(boundary, hatch)) ? follower : null;
@@ -164,16 +217,23 @@ namespace TPArch.Cad.AutoCAD.Sections
         }
 
         /// <summary>Nét của ô ở chỗ đang đứng (sau khi người dùng dời, xoay, lật, phóng, kéo giãn cả cụm) theo dữ liệu trong dấu.</summary>
-        public static List<SectionBit> Expected(SectionMark mark, IReadOnlyList<Vector2> outline)
+        public static List<SectionBit> Expected(SectionMark mark, IReadOnlyList<Vector2> outline) =>
+            Now(mark, outline) is SectionPart part ? SectionHoles.Bits(part, outline) : new List<SectionBit>();
+
+        /// <summary>Thân cửa của ô ở chỗ đang đứng.</summary>
+        public static SectionBody? ExpectedBody(SectionMark mark, IReadOnlyList<Vector2> outline) =>
+            Now(mark, outline) is SectionPart part ? SectionBody.Of(part, outline) : null;
+
+        private static SectionPart? Now(SectionMark mark, IReadOnlyList<Vector2> outline)
         {
             if (!(mark.Hole is SectionPart hole))
             {
-                return new List<SectionBit>();
+                return null;
             }
 
             SectionPart part = hole.Clone();
             Rescale(part, PolylineShapes.Parse(mark.Shape), outline);
-            return SectionHoles.Bits(part, outline);
+            return part;
         }
 
         /// <summary>Ô vừa SCALE đều → số đo trong dữ liệu nhân theo.</summary>
@@ -239,7 +299,7 @@ namespace TPArch.Cad.AutoCAD.Sections
 
             if (part.IsHole)
             {
-                MarkMissing(part, PolylineShapes.Vertices(carrier), alive);
+                SectionHoles.MarkMissing(part, PolylineShapes.Vertices(carrier), alive);
                 return;
             }
 
@@ -249,22 +309,6 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
 
             part.Layers.RemoveAll(l => !alive.Contains(l.Key));
-        }
-
-        /// <summary>Cửa, hốc: nét đáng lẽ có mà không còn trên bản vẽ = người dùng đã xóa → ghi nhớ, không vẽ lại.</summary>
-        public static void MarkMissing(SectionPart part, IReadOnlyList<Vector2> outline, ICollection<string> alive)
-        {
-            foreach (SectionBit bit in SectionHoles.Bits(part, outline))
-            {
-                if (!alive.Contains(bit.Key))
-                {
-                    part.Hole!.SetOff(bit.Key, true);
-                }
-                else if (bit.MaterialId.Length > 0 && !alive.Contains(bit.Key + SectionHoles.HatchSuffix))
-                {
-                    part.Hole!.SetOff(bit.Key + SectionHoles.HatchSuffix, true);
-                }
-            }
         }
 
         /// <summary>
@@ -408,7 +452,7 @@ namespace TPArch.Cad.AutoCAD.Sections
 
             if (mark.Hole != null)
             {
-                AddChunks(texts, "d:", Pack(mark.Hole));
+                AddChunks(texts, "d:", Pack(mark.Hole.Slim()));
             }
 
             Write(carrier, CarrierApp, texts);
@@ -429,19 +473,29 @@ namespace TPArch.Cad.AutoCAD.Sections
                 }
 
                 var follower = new SectionFollower();
-                foreach (string text in Strings(data))
+                foreach (string text in Strings(data).Where(t => t.Length > 1 && t[1] == ':'))
                 {
-                    if (text.StartsWith("o:", StringComparison.Ordinal))
+                    string value = text.Substring(2);
+                    switch (text[0])
                     {
-                        follower.Owner = Parse(text.Substring(2));
-                    }
-                    else if (text.StartsWith("e:", StringComparison.Ordinal))
-                    {
-                        follower.Side = text.Substring(2);
-                    }
-                    else if (text.StartsWith("s:", StringComparison.Ordinal))
-                    {
-                        follower.Shape += text.Substring(2);
+                        case 'o':
+                            follower.Owner = Parse(value);
+                            break;
+                        case 'e':
+                            follower.Side = value;
+                            break;
+                        case 's':
+                            follower.Shape += value;
+                            break;
+                        case 'b':
+                            follower.Block = value;
+                            break;
+                        case 'c':
+                            follower.Outline += value;
+                            break;
+                        case 'd':
+                            follower.Data += value;
+                            break;
                     }
                 }
 
@@ -460,6 +514,18 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
 
             Write(entity, FollowerApp, texts);
+        }
+
+        /// <summary>Ghi dấu lên thân cửa (đã mở ghi, đã đặt đúng chỗ) — đủ để dựng lại cả ô khi người dùng chỉ dời, chỉ chép thân.</summary>
+        /// <param name="block">Tên gốc block tool đã chèn.</param>
+        public static void WriteBody(Transaction tr, BlockReference body, Polyline carrier, SectionPart part, string block)
+        {
+            SymbolTables.EnsureRegApp(tr, body.Database, FollowerApp);
+            var texts = new List<string> { "o:" + Hex(carrier.Handle.Value), "e:" + SectionHoles.Body, "b:" + block };
+            AddShape(texts, ShapeOf(body));
+            AddChunks(texts, "c:", PolylineShapes.Of(carrier));
+            AddChunks(texts, "d:", Pack(part.Slim()));
+            Write(body, FollowerApp, texts);
         }
 
         /// <summary>Bỏ dấu + dữ liệu của tool: từ đây là nét AutoCAD thường, giữ nguyên hình, màu, layer.</summary>
@@ -540,7 +606,7 @@ namespace TPArch.Cad.AutoCAD.Sections
             return text.ToString();
         }
 
-        private static SectionPart? Unpack(string text)
+        internal static SectionPart? Unpack(string text)
         {
             if (text.Length == 0)
             {

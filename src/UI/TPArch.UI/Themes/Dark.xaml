@@ -654,6 +654,9 @@
   <Geometry x:Key="Tpa.Icon.AlignLeft">M6,5 H15 V15 H6 Z M6,2 V18</Geometry>
   <Geometry x:Key="Tpa.Icon.AlignCenter">M5,5 H15 V15 H5 Z M10,2 V18</Geometry>
   <Geometry x:Key="Tpa.Icon.AlignRight">M5,5 H14 V15 H5 Z M14,2 V18</Geometry>
+  <Geometry x:Key="Tpa.Icon.InWallLeft">M4,2.5 V17.5 M16,2.5 V17.5 M4,5.5 H8.5 V14.5 H4 Z</Geometry>
+  <Geometry x:Key="Tpa.Icon.InWallMiddle">M4,2.5 V17.5 M16,2.5 V17.5 M7.75,5.5 H12.25 V14.5 H7.75 Z</Geometry>
+  <Geometry x:Key="Tpa.Icon.InWallRight">M4,2.5 V17.5 M16,2.5 V17.5 M11.5,5.5 H16 V14.5 H11.5 Z</Geometry>
   <Geometry x:Key="Tpa.Icon.SlabTop">M3,10 H17 V15 H3 Z M10,2 V7 M8,5 L10,7 L12,5</Geometry>
   <Geometry x:Key="Tpa.Icon.SlabBottom">M3,5 H17 V10 H3 Z M10,18 V13 M8,15 L10,13 L12,15</Geometry>
   <Geometry x:Key="Tpa.Icon.Touch">M3,3 H17 M3,17 H17 M10,5.5 V14.5 M8,7.5 L10,5.5 L12,7.5 M8,12.5 L10,14.5 L12,12.5</Geometry>

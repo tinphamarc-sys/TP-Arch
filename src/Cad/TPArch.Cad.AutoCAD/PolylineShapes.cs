@@ -45,10 +45,13 @@ namespace TPArch.Cad.AutoCAD
         public static bool HasArc(Polyline polyline) => polyline.HasBulges;
 
         /// <summary>Vân hình: đỉnh làm tròn 0,01 mm (+ bulge nếu là cung) + kín / hở.</summary>
-        public static string Of(Polyline polyline)
+        public static string Of(Polyline polyline) => Of(Bulges(polyline), polyline.Closed);
+
+        /// <summary>Vân hình của một dãy điểm (thế đứng của block ghi bằng ba điểm — <see cref="TPArch.Core.Sections.SectionPose"/>).</summary>
+        public static string Of(IEnumerable<BulgePoint> points, bool closed)
         {
-            var sb = new StringBuilder(polyline.Closed ? "c" : "o");
-            foreach (BulgePoint p in Bulges(polyline))
+            var sb = new StringBuilder(closed ? "c" : "o");
+            foreach (BulgePoint p in points)
             {
                 sb.Append(';').Append(Math.Round(p.Point.X, 2).ToString("0.##", CultureInfo.InvariantCulture))
                     .Append(',').Append(Math.Round(p.Point.Y, 2).ToString("0.##", CultureInfo.InvariantCulture));
@@ -61,17 +64,26 @@ namespace TPArch.Cad.AutoCAD
             return sb.ToString();
         }
 
-        /// <summary>Đọc lại đỉnh từ vân hình (<see cref="Of"/>) — hình cũ của nét người dùng vừa kéo đi hoặc vừa xóa.</summary>
-        public static List<Vector2> Parse(string? shape)
+        /// <summary>Đọc lại đỉnh từ vân hình — hình cũ của nét người dùng vừa kéo đi hoặc vừa xóa.</summary>
+        public static List<Vector2> Parse(string? shape) => ParseBulges(shape).Select(p => p.Point).ToList();
+
+        /// <summary>Đọc lại đỉnh kèm cung từ vân hình.</summary>
+        public static List<BulgePoint> ParseBulges(string? shape)
         {
-            var points = new List<Vector2>();
+            var points = new List<BulgePoint>();
             foreach (string vertex in (shape ?? string.Empty).Split(';').Skip(1))
             {
                 string[] parts = vertex.Split(',');
                 if (parts.Length >= 2 && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double x)
                     && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double y))
                 {
-                    points.Add(new Vector2(x, y));
+                    double bulge = 0;
+                    if (parts.Length > 2)
+                    {
+                        double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out bulge);
+                    }
+
+                    points.Add(new BulgePoint(new Vector2(x, y), bulge));
                 }
             }
 

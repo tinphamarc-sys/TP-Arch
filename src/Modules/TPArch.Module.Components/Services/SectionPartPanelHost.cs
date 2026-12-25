@@ -74,22 +74,23 @@ namespace TPArch.Module.Components.Services
 
         /// <summary>Bảng khi vẽ; <paramref name="changed"/> nhận từng thay đổi. Dispose = ẩn.</summary>
         /// <param name="fixedHeight">Cao gõ tay của tường / cột (0 = tự chạm).</param>
-        public IDisposable ShowDraw(SectionPart part, double fixedHeight, Action<SectionPartPatch> changed)
+        /// <param name="mouthLeft">Cửa, hốc đang rê có miệng / phía mở ở mặt trái tường (mặt đứng: cửa không bị lật).</param>
+        public IDisposable ShowDraw(SectionPart part, double fixedHeight, bool mouthLeft, Action<SectionPartPatch> changed)
         {
             _mode = Mode.Draw;
             _drawChanged = changed ?? throw new ArgumentNullException(nameof(changed));
             _mixed = false;
-            _free = _mouthLeft = false;
+            _free = false;
             Handles = Array.Empty<long>();
             Owner = null;
             QuickPanelWindow window = Window();
             window.PositionKey = "section.draw";
-            RefreshDraw(part, fixedHeight);
+            RefreshDraw(part, fixedHeight, mouthLeft);
             Show(window);
             return new Closer(this);
         }
 
-        public void RefreshDraw(SectionPart part, double fixedHeight)
+        public void RefreshDraw(SectionPart part, double fixedHeight, bool mouthLeft)
         {
             if (_mode != Mode.Draw || _window is null)
             {
@@ -97,6 +98,7 @@ namespace TPArch.Module.Components.Services
             }
 
             _shown = part.Clone();
+            _mouthLeft = mouthLeft;
             string size = Size(part);
             _window.SetHeader((part.IsHole ? "Đặt " : "Vẽ ") + SectionPartNames.Of(part).ToLowerInvariant(), DrawViews.Name(part.View) + (size.Length > 0 ? " · " + size : string.Empty), Icon(part.Kind));
             _window.SetHints(Hints(part));
@@ -211,6 +213,10 @@ namespace TPArch.Module.Components.Services
                 {
                     yield return (ToolShortcuts.KeyName(ToolActions.Cycle), "Đổi phía");
                 }
+                else if (SectionHoles.CanPlace(part))
+                {
+                    yield return (ToolShortcuts.KeyName(ToolActions.Cycle), "Chỗ trong tường");
+                }
             }
             else if (part.IsSlab)
             {
@@ -224,6 +230,11 @@ namespace TPArch.Module.Components.Services
             if (SectionTypeSource.CanTurn(part, true))
             {
                 yield return (ToolShortcuts.KeyName(ToolActions.Rotate), part.IsBeam ? part.Along ? "Cắt ngang" : "Nhìn dọc" : "Đổi cạnh");
+            }
+
+            if (part.IsOpening && SectionHoles.CanFlip(part))
+            {
+                yield return (ToolShortcuts.KeyName(ToolActions.Swing), part.IsCut ? "Đổi phía mở" : "Lật");
             }
 
             yield return (ToolShortcuts.KeyName(ToolActions.Distance), "Gõ số");
@@ -310,7 +321,8 @@ namespace TPArch.Module.Components.Services
                 if (!_mixed && !_free && !patch.Delete && !patch.Touch)
                 {
                     // Bảng đổi ngay, khỏi chờ lệnh vẽ xong; lệnh xong thì nạp lại số thật.
-                    SectionPartEdits.Apply(_shown, patch, SectionTypeSource.Of(_shown.Kind));
+                    SectionPartEdits.Apply(_shown, patch, SectionTypeSource.Of(_shown.Kind), _mouthLeft);
+                    _mouthLeft ^= patch.Flip && _shown.IsHole;
                     Load(_shown, _shown.Height);
                 }
 

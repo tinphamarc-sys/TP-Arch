@@ -227,23 +227,26 @@ namespace TPArch.Module.Components.Services
                 bool sections = SectionEntities.Any(tr, doc.Database);
                 foreach (ObjectId id in selection.Value.GetObjectIds())
                 {
+                    DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+                    ObjectId carrier = sections ? SectionEntities.CarrierOf(tr, obj) : ObjectId.Null; // nét bao, hatch, vữa, thân cửa của cấu kiện vẽ rời
+                    if (!carrier.IsNull)
+                    {
+                        if (carriers.Add(carrier) && ReadPart(tr, carrier) is (long Handle, SectionPart Part, bool Free, bool MouthLeft) part)
+                        {
+                            result.Parts.Add(part);
+                        }
+
+                        continue;
+                    }
+
                     if (!id.ObjectClass.IsDerivedFrom(referenceClass))
                     {
                         // Tường nét rời (ADR-0021): nét tim / vùng gộp / hatch → nhường bảng tường.
-                        DBObject loose = tr.GetObject(id, OpenMode.ForRead);
-                        ObjectId carrier = sections ? SectionEntities.CarrierOf(tr, loose) : ObjectId.Null;
-                        if (!carrier.IsNull)
-                        {
-                            if (carriers.Add(carrier) && ReadPart(tr, carrier) is (long Handle, SectionPart Part, bool Free, bool MouthLeft) part)
-                            {
-                                result.Parts.Add(part);
-                            }
-                        }
-                        else if (TPArch.Cad.AutoCAD.Walls.WallEntities.IsWall(tr, loose) || TPArch.Cad.AutoCAD.Walls.WallEntities.RegionTag(loose) != null)
+                        if (TPArch.Cad.AutoCAD.Walls.WallEntities.IsWall(tr, obj) || TPArch.Cad.AutoCAD.Walls.WallEntities.RegionTag(obj) != null)
                         {
                             result.HasWalls = true;
                         }
-                        else if (sections && LayerLinetypeScales.HasToolData(loose))
+                        else if (sections && LayerLinetypeScales.HasToolData(obj))
                         {
                             result.HasOthers = true;
                         }
@@ -251,7 +254,6 @@ namespace TPArch.Module.Components.Services
                         continue;
                     }
 
-                    DBObject obj = tr.GetObject(id, OpenMode.ForRead);
                     if (ColumnReader.TryRead(tr, obj) is Column column)
                     {
                         result.Columns.Add((id.Handle.Value, column));
@@ -314,7 +316,7 @@ namespace TPArch.Module.Components.Services
             SectionEntities.TrimMissing(tr, carrier, part);
             List<Vector2> outline = PolylineShapes.Vertices(carrier);
             bool free = PolylineShapes.HasArc(carrier) || SectionShapes.Measure(part.Kind, outline).IsFree;
-            return (carrier.Handle.Value, part, free, part.IsNiche && SectionFrame.Of(outline)?.X.X > 0); // trục X của hốc đi từ miệng vào
+            return (carrier.Handle.Value, part, free, SectionFrame.Of(outline)?.FacesRight != false);
         }
 
         private sealed class Selection

@@ -9,6 +9,7 @@ using TPArch.Core.Interop;
 using TPArch.Core.Project;
 using TPArch.Core.Sections;
 using TPArch.Core.Settings;
+using TPArch.Core.Walls;
 using Vector2 = TPArch.Core.Geometry.Vector2;
 
 namespace TPArch.Cad.AutoCAD.Sections
@@ -40,6 +41,9 @@ namespace TPArch.Cad.AutoCAD.Sections
         private readonly Transaction _tr;
         private readonly Database _db;
         private readonly ProjectSettings _settings;
+
+        /// <summary>Block thân cửa vừa gắn trong giao dịch này — AutoCAD chưa đếm được bản chèn vừa đổi block, dọn block thừa phải tránh ra.</summary>
+        private readonly HashSet<ObjectId> _bodies = new HashSet<ObjectId>();
         private HashSet<string>? _patterns;
 
         public SectionWriter(Transaction tr, Database db, ProjectSettings settings)
@@ -328,7 +332,8 @@ namespace TPArch.Cad.AutoCAD.Sections
         }
 
         /// <summary>
-        /// Nét đi theo cửa, hốc (<see cref="SectionHoles.Bits"/>): nét đang có sửa tại chỗ, nét mới vẽ thêm, nét không còn (đổi loại cửa, bỏ lanh tô) thì xóa; nét người dùng đã xóa không vẽ lại.
+        /// Nét đi theo cửa, hốc (<see cref="SectionHoles.Bits"/>) và thân cửa: nét đang có sửa tại chỗ, nét mới vẽ thêm, nét không còn (đổi loại cửa, bỏ lanh tô) thì xóa; nét người dùng đã xóa không
+        /// vẽ lại.
         /// </summary>
         /// <param name="alive">Nét còn sống theo tên.</param>
         /// <param name="restyle">Tỷ lệ hình vừa đổi: mẫu hatch đổi mật độ.</param>
@@ -380,10 +385,174 @@ namespace TPArch.Cad.AutoCAD.Sections
                 }
             }
 
+            DrawBody(space, carrier, part, alive, next);
             foreach (ObjectId id in alive.Values)
             {
                 _tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
             }
+        }
+
+        /// <summary>
+        /// Thân cửa (<see cref="SectionBody"/>) là MỘT block: bấm chỗ nào cũng trúng cả cửa. Bản chèn đang có chỉ đặt lại chỗ và đổi block theo cỡ — màu, layer người dùng đã đổi giữ nguyên; người dùng đã
+        /// thay block khác vào thì giữ block của họ.
+        /// </summary>
+        private void DrawBody(BlockTableRecord space, Polyline carrier, SectionPart part, Dictionary<string, ObjectId> alive, SectionMark next)
+        {
+            if (part.Hole!.IsOff(SectionHoles.Body) || !(SectionBody.Of(part, PolylineShapes.Vertices(carrier)) is SectionBody body))
+            {
+                return;
+            }
+
+            BlockReference? reference = null;
+            string name = string.Empty;
+            if (alive.TryGetValue(SectionHoles.Body, out ObjectId id))
+            {
+                alive.Remove(SectionHoles.Body);
+                reference = (BlockReference)_tr.GetObject(id, OpenMode.ForWrite, false, true);
+                name = SectionEntities.ReadFollower(reference)?.Block ?? string.Empty;
+            }
+
+            bool turned = false;
+            if (reference is null || name.Length == 0 || string.Equals(name, SectionEntities.NameOf(_tr, reference), StringComparison.OrdinalIgnoreCase))
+            {
+                ObjectId block = body.Sample is null ? PlainBody(body) : SampleBody(part, body, out turned);
+                if (reference is null)
+                {
+                    if (block.IsNull)
+                    {
+                        return; // chưa dựng được block mẫu (đã báo)
+                    }
+
+                    reference = new BlockReference(Point3d.Origin, block);
+                    reference.SetDatabaseDefaults(_db);
+                    reference.LayerId = Role(DeployLayers.Door);
+                    _tr.AppendTo(space, reference);
+                    reference.SetByLayer();
+                }
+                else if (block.IsNull)
+                {
+                    turned = DoorBlockRecords.Read(_tr, (BlockTableRecord)_tr.GetObject(ToolBlocks.DefinitionOf(reference), OpenMode.ForRead))?.Mirror == true;
+                }
+                else if (ToolBlocks.DefinitionOf(reference) != block)
+                {
+                    reference.BlockTableRecord = block;
+                }
+
+                name = SectionEntities.NameOf(_tr, reference);
+                _bodies.Add(ToolBlocks.DefinitionOf(reference));
+            }
+
+            Place(reference, turned ? new SectionPose(body.Pose.Origin, -body.Pose.X, body.Pose.Y) : body.Pose);
+            SectionEntities.WriteBody(_tr, reference, carrier, part, name);
+            next.Layers.Add((SectionHoles.Body, reference.Handle.Value));
+        }
+
+        /// <summary>Block của hình mặc định (khung + kính, khuôn + cánh): mọi cửa cùng cỡ dùng chung một block; người dùng sửa bằng BEDIT thì cửa vẽ sau cũng theo hình đó.</summary>
+        private ObjectId PlainBody(SectionBody body)
+        {
+            ObjectId id = ToolBlocks.Find(_tr, _db, body.DefaultName);
+            if (!id.IsNull)
+            {
+                return id;
+            }
+
+            DropPlainBodies();
+            id = ToolBlocks.Create(_tr, _db, body.DefaultName, "TP-Arch: khung, cánh cửa trên mặt cắt — mọi cửa cùng cỡ dùng chung block này.");
+            var record = (BlockTableRecord)_tr.GetObject(id, OpenMode.ForWrite);
+            foreach ((List<Vector2> points, bool closed) in body.Lines())
+            {
+                Polyline line = EntityFactory.CreatePolyline(points, closed);
+                line.SetDatabaseDefaults(_db);
+                line.LayerId = Role(DeployLayers.Door);
+                _tr.AppendTo(record, line);
+                line.SetByLayer();
+            }
+
+            return id;
+        }
+
+        /// <summary>Kéo cửa qua mười cỡ không để lại mười block: cỡ không còn cửa nào dùng thì bỏ.</summary>
+        private void DropPlainBodies()
+        {
+            string[] prefixes = { SectionBody.PlainPrefix(window: true), SectionBody.PlainPrefix(window: false) };
+            foreach (ObjectId id in (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead))
+            {
+                if (!id.IsErased && !_bodies.Contains(id) && _tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord record && prefixes.Any(p => ToolBlocks.Is(record.Name, p))
+                    && ToolBlocks.CountLiveReferences(record) == 0)
+                {
+                    record.UpgradeOpen();
+                    record.Erase();
+                }
+            }
+        }
+
+        /// <summary>Block mẫu của kiểu cửa — cùng block với hình triển khai. Mẫu chỉ còn cỡ (đọc từ dấu), chưa dựng được → Null: giữ block đang có.</summary>
+        private ObjectId SampleBody(SectionPart part, SectionBody body, out bool turned)
+        {
+            turned = false;
+            DoorSample sample = body.Sample!;
+            if (sample.Shapes.Count == 0 && sample.Dynamic is null)
+            {
+                return ObjectId.Null;
+            }
+
+            bool cut = body.View == DoorViewKind.Section;
+            var request = new DoorViewBlockRequest
+            {
+                Code = part.Hole!.SampleCode ?? part.Code,
+                View = body.View,
+                Sample = sample,
+                Width = cut ? sample.Width : DoorSamples.RoundWidth(body.Width),
+                Height = body.Height,
+                SectionDepth = cut ? body.Width : (double?)null,
+                Cut = cut,
+                Mirror = body.Pose.ScaleX < 0,
+            };
+            ObjectId id = DoorViewBlocks.Ensure(_tr, _db, request);
+            Warnings.UnionWith(request.Warnings);
+            turned = request.MirroredContent;
+            return id;
+        }
+
+        /// <summary>Đặt bản chèn đúng thế; đã đúng thì không đụng. Dời bằng TransformBy: thuộc tính (block người dùng thay vào) đi theo.</summary>
+        private static void Place(BlockReference reference, SectionPose pose)
+        {
+            if (SectionShapes.Same(SectionEntities.PoseOf(reference).Points(), pose.Points(), 1e-6))
+            {
+                return;
+            }
+
+            if (!reference.Normal.IsEqualTo(Vector3d.ZAxis))
+            {
+                reference.Normal = Vector3d.ZAxis; // bị lật (MIRROR3D…)
+            }
+
+            reference.Rotation = pose.Rotation;
+            reference.ScaleFactors = new Scale3d(pose.ScaleX, pose.ScaleY, pose.ScaleY);
+            Vector2 off = pose.Origin - SectionEntities.PoseOf(reference).Origin;
+            reference.TransformBy(Matrix3d.Displacement(new Vector3d(off.X, off.Y, 0)));
+        }
+
+        /// <summary>
+        /// Nét bao cho một thân cửa người dùng chép riêng ra: cùng màu, layer với ô gốc. Chưa vẽ lanh tô, vữa bọc — <see cref="Settle"/> làm sau khi đã xét chỗ đứng trên tường.
+        /// </summary>
+        /// <param name="like">Nét bao của ô gốc; đã mất (dán từ bản vẽ khác) → null.</param>
+        internal Polyline CreateOutline(ObjectId spaceId, Polyline? like, SectionPart part, IReadOnlyList<BulgePoint> outline)
+        {
+            var space = (BlockTableRecord)_tr.GetObject(spaceId, OpenMode.ForWrite);
+            Polyline carrier = EntityFactory.CreatePolyline(outline.Select(p => p.Point).ToList(), true);
+            carrier.SetDatabaseDefaults(_db);
+            carrier.LayerId = OutlineLayer(part);
+            _tr.AppendTo(space, carrier);
+            carrier.SetByLayer();
+            PolylineShapes.SetBulges(carrier, outline);
+            if (like != null)
+            {
+                carrier.SetPropertiesFrom(like);
+            }
+
+            Save(carrier, part, new SectionMark());
+            return carrier;
         }
 
         /// <summary>Hatch của một nét vừa dời / vừa đổi tỷ lệ: lấy lại biên, giữ màu và mẫu người dùng đã đổi.</summary>

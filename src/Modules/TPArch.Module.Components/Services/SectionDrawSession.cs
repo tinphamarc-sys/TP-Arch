@@ -33,7 +33,6 @@ namespace TPArch.Module.Components.Services
     {
         private const string StatePrefix = "components.section.";
         private const string ScaleKey = StatePrefix + "scale"; // chung mọi loại: một hình có một tỷ lệ
-        private const string FlipKey = StatePrefix + "niche.flip";
 
         private readonly Document _doc;
         private readonly Editor _ed;
@@ -77,10 +76,10 @@ namespace TPArch.Module.Components.Services
                 if (IsHole)
                 {
                     _jig.Options.WallDepth = SectionTypeSource.WallDepth();
-                    _jig.Options.Flip = _kind == SectionHoleKinds.Niche && ToolState.GetFlag(FlipKey, false);
                 }
 
                 LoadView(DrawViewState.Current);
+                _jig.Turned = () => Panel?.RefreshDraw(_setup.Part, _setup.FixedHeight, _jig.MouthLeft);
                 keys.Bind(ToolActions.Cycle, NextAlign);
                 keys.Bind(ToolActions.Distance, () => OneTouchKeys.SendKeyword(SectionPartJig.KeyDistance)); // lượt rê dừng → gõ số trên dim tạm
                 if (_kind == SolidKinds.Beam || _kind == SolidKinds.Column)
@@ -88,7 +87,12 @@ namespace TPArch.Module.Components.Services
                     keys.Bind(ToolActions.Rotate, Turn);
                 }
 
-                using (Panel?.ShowDraw(_setup.Part, _setup.FixedHeight, Apply))
+                if (_kind == SectionHoleKinds.Opening)
+                {
+                    keys.Bind(ToolActions.Swing, Flip);
+                }
+
+                using (Panel?.ShowDraw(_setup.Part, _setup.FixedHeight, _jig.MouthLeft, Apply))
                 {
                     try
                     {
@@ -155,32 +159,36 @@ namespace TPArch.Module.Components.Services
             scale = scale > 0 ? scale : _settings.DrawingScale;
             _setup = SectionSetup.Start(ToolState.GetObject<SectionSetup>(StateKey), _kind, view, _types, SectionTypeSource.CurrentId(_kind), scale);
             _setup.Part.Scale = scale;
+            _jig.Options.Flip = IsHole && ToolState.GetFlag(FlipKey, false);
             Show();
         }
 
         private string StateKey => StatePrefix + _kind + "." + _view;
+
+        /// <summary>Miệng hốc, phía cửa mở (mặt cắt) theo phía con trỏ hay phía kia; cửa mặt đứng lật hay không: của lệnh, không phải của từng cửa.</summary>
+        private string FlipKey => StateKey + ".flip";
 
         /// <summary>Hình rê + bảng nhỏ theo lựa chọn đang có.</summary>
         private void Show()
         {
             _jig.CanTurn = SectionTypeSource.CanTurn(_setup.Part, true);
             _jig.Set(_setup.Part, _setup.FixedHeight);
-            Panel?.RefreshDraw(_setup.Part, _setup.FixedHeight);
+            Panel?.RefreshDraw(_setup.Part, _setup.FixedHeight, _jig.MouthLeft);
         }
 
         /// <summary>Một thay đổi trên bảng nhỏ / phím: áp, nhớ, hình rê vẽ lại ngay.</summary>
         private void Apply(SectionPartPatch patch)
         {
-            if (patch.Flip && _kind == SectionHoleKinds.Niche)
+            if (patch.Flip && IsHole)
             {
-                _jig.Options.Flip = !_jig.Options.Flip; // miệng hốc theo phía con trỏ hay phía kia: của lệnh, không phải của hốc
+                _jig.Options.Flip = !_jig.Options.Flip;
                 ToolState.SetFlag(FlipKey, _jig.Options.Flip);
                 _jig.Invalidate();
                 CursorNudge.Nudge();
                 return;
             }
 
-            _setup.Apply(patch, _types);
+            _setup.Apply(patch, _types, _jig.MouthLeft);
             if (_kind == SectionHoleKinds.Niche)
             {
                 SectionTypeSource.KeepNiche(_setup.Part);
@@ -198,7 +206,7 @@ namespace TPArch.Module.Components.Services
                 ToolState.SetNumber(ScaleKey, scale);
             }
 
-            ToolState.SetObject(StateKey, _setup);
+            ToolState.SetObject(StateKey, _setup.Slim());
             Show();
             CursorNudge.Nudge();
         }
@@ -211,6 +219,11 @@ namespace TPArch.Module.Components.Services
                 if (part.IsNiche)
                 {
                     Apply(new SectionPartPatch { Flip = true });
+                }
+                else if (SectionHoles.CanPlace(part))
+                {
+                    int side = _jig.MouthLeft ? part.Align : -part.Align;
+                    Apply(new SectionPartPatch { WallSide = side >= 1 ? -1 : side + 1 }); // trái → giữa → phải, đúng như đang thấy
                 }
             }
             else if (part.IsSlab)
@@ -231,6 +244,15 @@ namespace TPArch.Module.Components.Services
             }
         }
 
+        /// <summary>V: cửa mở sang phía kia (mặt cắt), lật trái – phải (mặt đứng).</summary>
+        private void Flip()
+        {
+            if (SectionHoles.CanFlip(_setup.Part))
+            {
+                Apply(new SectionPartPatch { Flip = true });
+            }
+        }
+
         private void Keyword(string keyword, OneTouchKeys keys)
         {
             switch (keyword)
@@ -240,6 +262,9 @@ namespace TPArch.Module.Components.Services
                     break;
                 case SectionPartJig.KeyTurn:
                     Turn();
+                    break;
+                case SectionPartJig.KeyFlip:
+                    Flip();
                     break;
                 case SectionPartJig.KeyDistance:
                     TypeOnDim(keys);

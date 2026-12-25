@@ -38,7 +38,7 @@
     <!-- Ô hình các kiểu hay dùng (QuickStrip dựng trong code-behind) -->
     <Border x:Name="StripHost" MinHeight="50" Margin="0,0,0,6" Visibility="{Binding ShowTypes, Converter={StaticResource BoolToVisibility}}" />
 
-    <!-- Hàng icon: canh theo điểm bấm · xoay · tự chạm | lanh tô · đà dưới · khung cửa | trát · hatch · nét thấy -->
+    <!-- Hàng icon: canh theo điểm bấm / chỗ của cửa trong tường · xoay · tự chạm | lanh tô · đà dưới · thân cửa | trát · hatch · nét thấy -->
     <StackPanel Orientation="Horizontal">
       <StackPanel Orientation="Horizontal" Visibility="{Binding CanAlign, Converter={StaticResource BoolToVisibility}}">
         <RadioButton Style="{StaticResource Tpa.IconToggle}" GroupName="SectionAlign" IsChecked="{Binding AlignLeft, Mode=TwoWay}" ToolTip="Canh mép trái">
@@ -49,6 +49,17 @@
         </RadioButton>
         <RadioButton Style="{StaticResource Tpa.IconToggle}" GroupName="SectionAlign" IsChecked="{Binding AlignRight, Mode=TwoWay}" ToolTip="Canh mép phải">
           <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.AlignRight}" />
+        </RadioButton>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Visibility="{Binding CanPlace, Converter={StaticResource BoolToVisibility}}">
+        <RadioButton Style="{StaticResource Tpa.IconToggle}" GroupName="SectionPlace" IsChecked="{Binding PlaceLeft, Mode=TwoWay}" ToolTip="Sát mặt trái tường">
+          <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.InWallLeft}" />
+        </RadioButton>
+        <RadioButton Style="{StaticResource Tpa.IconToggle}" GroupName="SectionPlace" IsChecked="{Binding PlaceMiddle, Mode=TwoWay}" ToolTip="Giữa tường">
+          <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.InWallMiddle}" />
+        </RadioButton>
+        <RadioButton Style="{StaticResource Tpa.IconToggle}" GroupName="SectionPlace" IsChecked="{Binding PlaceRight, Mode=TwoWay}" ToolTip="Sát mặt phải tường">
+          <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.InWallRight}" />
         </RadioButton>
       </StackPanel>
       <StackPanel Orientation="Horizontal" Visibility="{Binding CanSide, Converter={StaticResource BoolToVisibility}}">
@@ -76,7 +87,7 @@
                     Visibility="{Binding CanLintelBottom, Converter={StaticResource BoolToVisibility}}">
         <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.LintelUnder}" />
       </ToggleButton>
-      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding Frame, Mode=TwoWay}" ToolTip="Khung, cánh, kính"
+      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding Frame, Mode=TwoWay}" ToolTip="Khung, cánh cửa"
                     Visibility="{Binding CanFrame, Converter={StaticResource BoolToVisibility}}">
         <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.DoorFrame}" />
       </ToggleButton>
