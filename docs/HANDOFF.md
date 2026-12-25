@@ -15,7 +15,7 @@
 - **Mọi đối tượng tool vẽ ra sửa tự do bằng mọi cách**, tool không chặn, không hoàn lại; rà cả công cụ cũ — AGENTS mục 37.
 
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (25/12 — nhánh `claude1/do-mat-cat` → `thu-nghiem`, xếp trên PR #174): ĐỒ NỘI THẤT ĐẶT THẲNG TRÊN MẶT CẮT / MẶT ĐỨNG.** Món tự đứng trên sàn (tủ bếp trên treo đúng cao), áp sát tường, má cửa, món bên cạnh;
+**Mới nhất (25/12 — nhánh `claude1/do-mat-cat` → `thu-nghiem`, PR #175, xếp trên #174): ĐỒ NỘI THẤT ĐẶT THẲNG TRÊN MẶT CẮT / MẶT ĐỨNG.** Món tự đứng trên sàn (tủ bếp trên treo đúng cao), áp sát tường, má cửa, món bên cạnh;
 đầu bảng nhỏ có ba ô hình Bằng · Đứng · Bên, bấm ô nào vẽ mặt đó ngay trong lệnh. Bảng đồ chỉ đếm món ở mặt bằng. Spec `ui/draw-any-view.md` mục 11; nhật ký `2026-12-25-claude-do-mat-cat.md`. F 2222–2227.
 
 **Việc tiếp:**
@@ -29,6 +29,7 @@
 
 | Lượt | Việc | PR | F |
 | --- | --- | --- | --- |
+| 12 | đồ nội thất đặt thẳng trên mặt cắt / mặt đứng | #175 | 2222–2227 |
 | 11 | chỉ trần, len vẽ thẳng trên mặt cắt / mặt đứng | #174 | 2218–2221 |
 | 10 | cửa trên mặt cắt / mặt đứng là một khối, vẽ theo mẫu của mã cửa | #173 | 2213–2217 |
 | 9 | cửa, cửa sổ, hốc trên mặt cắt / mặt đứng (VH2) | #172 | 2203–2212 |
@@ -49,7 +50,7 @@
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → PR đồ nội thất trên mặt cắt** (xếp chồng, soát theo thứ tự).
+**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175** (xếp chồng, soát theo thứ tự).
 
 ## Cách người dùng làm việc
 - Treo máy cho hai AI tự làm (`docs/HAI-AI.md`), ít thời gian ngồi duyệt. Báo bằng tiếng Việt ngắn, dễ hiểu.
