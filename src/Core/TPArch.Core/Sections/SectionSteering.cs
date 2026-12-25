@@ -128,12 +128,24 @@ namespace TPArch.Core.Sections
                 cursor = new Vector2(cursor.X, floor + Round(cursor.Y - floor, step)); // đáy ô đang theo con trỏ: cao đáy ra số tròn
             }
 
-            if (draft.InWall)
+            if (part.IsCeiling && clicks.Count > 0)
+            {
+                return new SectionSteer(new Vector2(clicks[0].X + Round(cursor.X - clicks[0].X, step), cursor.Y)); // trần bấm hai đầu: chiều dài ra số tròn
+            }
+
+            if (draft.InWall || (part.IsCeiling && draft.Piece is null))
             {
                 return new SectionSteer(cursor); // bề ngang theo tường, không có gì để dóng
             }
 
-            double x0 = draft.Outline.Min(p => p.X), x1 = draft.Outline.Max(p => p.X), y0 = draft.Outline.Min(p => p.Y), y1 = draft.Outline.Max(p => p.Y), middle = (x0 + x1) / 2;
+            double x0 = draft.Outline.Min(p => p.X), x1 = draft.Outline.Max(p => p.X), y0 = draft.Outline.Min(p => p.Y), y1 = draft.Outline.Max(p => p.Y);
+            if (draft.Piece is (Vector2 from, Vector2 to))
+            {
+                (x0, x1, y0, y1) = (Math.Min(from.X, to.X), Math.Max(from.X, to.X), from.Y, from.Y);
+                cursor = new Vector2((x0 + x1) / 2, cursor.Y); // khe sát tường bị chặn lại: nắn từ chỗ khe đang nằm
+            }
+
+            double middle = (x0 + x1) / 2;
             double best = double.MaxValue;
             Segment2? guide = null;
 

@@ -106,6 +106,9 @@ namespace TPArch.Core.Sections
         /// <summary>Tường cắt và cửa, hốc đang có (để khoét, liền tường) — bên đọc giữ cùng nhịp với các nét.</summary>
         public SectionWallSet Walls { get; } = new SectionWallSet();
 
+        /// <summary>Trần của tool đang có (để thêm giật cấp, khe vào đúng trần đó) — khóa là số thứ tự của đối tượng.</summary>
+        public Dictionary<int, (SectionPart Part, List<Vector2> Outline)> Ceilings { get; } = new Dictionary<int, (SectionPart Part, List<Vector2> Outline)>();
+
         /// <summary>Số thứ tự cho một đối tượng mới.</summary>
         public int NewSource() => ++_nextSource;
 
@@ -167,7 +170,11 @@ namespace TPArch.Core.Sections
         }
 
         /// <summary>Bỏ nét của một đối tượng (lùi món vừa đặt).</summary>
-        public void Remove(int source) => _removed.Add(source);
+        public void Remove(int source)
+        {
+            _removed.Add(source);
+            Ceilings.Remove(source);
+        }
 
         /// <summary>Nét đứng có x trong khoảng (để thẳng hàng mép).</summary>
         public IEnumerable<SectionEdge> Uprights(double x0, double x1)

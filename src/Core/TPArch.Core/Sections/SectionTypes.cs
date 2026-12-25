@@ -70,6 +70,9 @@ namespace TPArch.Core.Sections
 
         public double LintelBottom { get; private set; }
 
+        /// <summary>Trần: hình bấm sẵn với số dùng lần gần nhất; loại khác null.</summary>
+        public SectionCeiling? Template { get; private set; }
+
         /// <summary>Dấu của mọi số trong kiểu: khác lần trước = kiểu vừa được sửa trong bảng kiểu.</summary>
         public string Stamp => string.Join("|", new[] { Width, Height, Other, LeftCoat, RightCoat, Sill, Depth, LintelTop, LintelBottom }.Select(v => v.ToString("0.###", CultureInfo.InvariantCulture)).Concat(new[] { MaterialId, Symbol }));
 
@@ -137,6 +140,12 @@ namespace TPArch.Core.Sections
             return new SectionType(id, string.Empty, width, height) { Sill = sill, Depth = depth, LintelTop = lintelTop, LintelBottom = lintelBottom };
         }
 
+        /// <summary>Trần không có bảng kiểu: bốn "kiểu" là bốn hình (<see cref="SectionCeilingKinds.Shapes"/>), mỗi hình nhớ bộ số dùng lần gần nhất.</summary>
+        public static SectionType Ceiling(string shape, double thickness, SectionCeiling template) => new SectionType(shape, string.Empty, thickness)
+        {
+            Template = template ?? throw new ArgumentNullException(nameof(template)),
+        };
+
         public static SectionType? Find(IEnumerable<SectionType>? types, string? id) =>
             string.IsNullOrEmpty(id) ? null : types?.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal));
 
@@ -149,6 +158,11 @@ namespace TPArch.Core.Sections
             if (part is null)
             {
                 throw new ArgumentNullException(nameof(part));
+            }
+
+            if (part.IsCeiling)
+            {
+                return Find(types, SectionCeilings.IsTemplate(part.Ceiling) ? part.TypeId : SectionCeilings.ShapeOf(part.Ceiling)); // trần: "kiểu" là hình đang có, không phải cỡ
             }
 
             bool Fits(SectionType type) =>

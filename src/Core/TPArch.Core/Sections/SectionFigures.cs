@@ -38,10 +38,14 @@ namespace TPArch.Core.Sections
         /// <summary>Mặt của mã số lớp phụ; mã khác → null.</summary>
         public static string? SideOf(string key) => key != null && key.StartsWith(LayerPrefix, StringComparison.Ordinal) ? key.Substring(LayerPrefix.Length) : null;
 
+        /// <summary>Hình phóng to của chi tiết nhỏ, nằm ở phần gập của bảng: máng hắt, dày tấm của trần. Loại khác, hình người dùng đã sửa khác đi → null.</summary>
+        public static Figure? Detail(SectionPart part, bool free = false) =>
+            (part ?? throw new ArgumentNullException(nameof(part))).IsCeiling && !free ? SectionCeilingFigure.Detail(part) : null;
+
         /// <param name="hatch">Mẫu hatch của vật liệu (rỗng = không).</param>
-        /// <param name="height">Cao đang đặt của tường / cột: 0 = tự chạm sàn trên.</param>
+        /// <param name="height">Cao đang đặt của tường / cột / trần: 0 = tự theo sàn trên.</param>
         /// <param name="free">Người dùng đã sửa thành hình khác: chỉ hình, không số.</param>
-        /// <param name="mouthLeft">Mặt cắt: miệng hốc / phía cửa mở ở mặt trái tường (mặc định mặt phải). Mặt đứng: cửa không bị lật.</param>
+        /// <param name="mouthLeft">Mặt cắt: miệng hốc / phía cửa mở ở mặt trái tường (mặc định mặt phải). Mặt đứng: cửa không bị lật. Trần: khoảng đầu nằm bên trái (chưa bị lật).</param>
         public static Figure Of(SectionPart part, string hatch, double height, bool free = false, bool mouthLeft = false)
         {
             if (part is null)
@@ -55,6 +59,10 @@ namespace TPArch.Core.Sections
             if (part.IsHole)
             {
                 AddHole(part, part.Hole ?? new SectionHole(), mouthLeft, shapes, numbers);
+            }
+            else if (part.IsCeiling)
+            {
+                SectionCeilingFigure.Add(part, height, !mouthLeft, shapes, numbers);
             }
             else if (part.IsSlab)
             {

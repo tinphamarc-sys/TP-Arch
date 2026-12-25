@@ -138,6 +138,10 @@ namespace TPArch.Core.Sections
         [DataMember(Name = "hole", Order = 14, EmitDefaultValue = false)]
         public SectionHole? Hole { get; set; }
 
+        /// <summary>Riêng của trần thạch cao (<see cref="IsCeiling"/>); loại khác null. Trần: <see cref="Width"/> = dày tấm, <see cref="Height"/> = cao trần tính từ sàn tới chỗ thấp nhất (0 = không thấy sàn).</summary>
+        [DataMember(Name = "ceiling", Order = 15, EmitDefaultValue = false)]
+        public SectionCeiling? Ceiling { get; set; }
+
         public bool IsCut => View != DrawViews.Elevation;
 
         public bool IsSlab => Kind == SolidKinds.Slab;
@@ -157,6 +161,9 @@ namespace TPArch.Core.Sections
 
         /// <summary>Chỗ trống trên tường: cửa đi, cửa sổ, lỗ thủng, hốc.</summary>
         public bool IsHole => IsOpening || IsNiche;
+
+        /// <summary>Trần thạch cao: phẳng, giật cấp, khe rèm, khe LED.</summary>
+        public bool IsCeiling => Kind == SectionCeilingKinds.Ceiling;
 
         /// <summary>Bề ngang của hình là CHIỀU DÀI cấu kiện (dầm nhìn dọc, mảng tường mặt đứng) — bề rộng / dày không nhìn thấy, chỉ nằm trong dữ liệu.</summary>
         public bool IsRun => (IsBeam && Along) || (IsWall && !IsCut);
@@ -237,6 +244,7 @@ namespace TPArch.Core.Sections
             Layers ??= new List<SectionLayer>();
             Layers.RemoveAll(l => l is null || !(l.Thickness > 0));
             Hole = IsHole ? Hole ?? new SectionHole() : null;
+            Ceiling = IsCeiling ? Ceiling ?? new SectionCeiling() : null;
         }
 
         private void SetDefaults()
@@ -260,7 +268,7 @@ namespace TPArch.Core.Sections
         /// <summary>"Dầm", "Sàn", "Hốc tường"…</summary>
         public static string Of(string? kind) =>
             kind == SolidKinds.Slab ? "Sàn" : kind == SolidKinds.Beam ? "Dầm" : kind == SolidKinds.Column ? "Cột"
-            : kind == SectionHoleKinds.Opening ? "Cửa" : kind == SectionHoleKinds.Niche ? "Hốc tường" : "Tường";
+            : kind == SectionHoleKinds.Opening ? "Cửa" : kind == SectionHoleKinds.Niche ? "Hốc tường" : kind == SectionCeilingKinds.Ceiling ? "Trần" : "Tường";
 
         /// <summary>Tên theo đúng món: cửa đi, cửa sổ, lỗ thủng tách riêng.</summary>
         public static string Of(SectionPart? part) =>

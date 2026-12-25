@@ -26,7 +26,7 @@ namespace TPArch.Core.Sections
         [DataMember(Name = "of", Order = 2)]
         public string TypeId { get; set; } = null!;
 
-        /// <summary>Tường, cột: cao gõ tay; 0 = tự chạm sàn, dầm phía trên.</summary>
+        /// <summary>Tường, cột: cao gõ tay; 0 = tự chạm sàn, dầm phía trên. Trần: cao trần gõ tay; 0 = theo sàn trên.</summary>
         [DataMember(Name = "height", Order = 3)]
         public double FixedHeight { get; set; }
 
@@ -62,7 +62,8 @@ namespace TPArch.Core.Sections
 
             string shown = DrawViews.Normalize(view) == DrawViews.Elevation ? DrawViews.Elevation : DrawViews.Section;
             SectionType type = SectionType.Find(types, currentId) ?? types.FirstOrDefault() ?? new SectionType(string.Empty, string.Empty, 200, 400, 200);
-            if (saved?.Part is null || saved.Part.Kind != kind || saved.Part.View != shown)
+            bool ceiling = kind == SectionCeilingKinds.Ceiling; // trần: hai hình vẽ như nhau, chung một bộ số
+            if (saved?.Part is null || saved.Part.Kind != kind || (saved.Part.View != shown && !ceiling))
             {
                 bool cut = shown == DrawViews.Section;
                 return new SectionSetup { Part = SectionPartEdits.New(kind, shown, type, scale), TypeId = type.Id, Stamp = type.Stamp, Hatch = cut, Coats = cut };
@@ -83,7 +84,7 @@ namespace TPArch.Core.Sections
                 }
             }
 
-            bool free = setup.Part.TypeId.Length == 0, moved = setup.TypeId != type.Id || (setup.Stamp.Length > 0 && setup.Stamp != type.Stamp);
+            bool free = setup.Part.TypeId.Length == 0, moved = ceiling || setup.TypeId != type.Id || (setup.Stamp.Length > 0 && setup.Stamp != type.Stamp);
             if (moved || (!free && !ReferenceEquals(SectionType.Match(setup.Part, types), type)))
             {
                 setup.Use(type); // kiểu khác, hoặc kiểu vừa được sửa cỡ trong bảng kiểu
@@ -108,7 +109,7 @@ namespace TPArch.Core.Sections
                 FixedHeight = 0;
             }
 
-            bool upright = Part.IsWall || Part.IsColumn;
+            bool upright = Part.IsWall || Part.IsColumn || Part.IsCeiling;
             if (upright && patch.Height is double height)
             {
                 FixedHeight = Math.Max(0, height); // cao tường / cột là của lệnh, không phải của kiểu

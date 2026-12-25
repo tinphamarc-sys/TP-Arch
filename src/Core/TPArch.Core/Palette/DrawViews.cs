@@ -39,6 +39,9 @@ namespace TPArch.Core.Palette
             ["TPA_CEILING_MOLDING"] = Both,
             ["TPA_SKIRTING"] = Both,
             ["TPA_FURNITURE_PLACE"] = Both,
+            ["TPA_CEILING_STEP"] = Both,
+            ["TPA_CEILING_CURTAIN"] = Both,
+            ["TPA_CEILING_LED"] = Both,
 
             // Bảng, thư viện: không phụ thuộc hình đang vẽ → không mờ đi.
             ["TPA_DOORTYPES"] = Both,

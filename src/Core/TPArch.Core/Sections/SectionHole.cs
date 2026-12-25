@@ -174,7 +174,7 @@ namespace TPArch.Core.Sections
         public double Thickness { get; set; }
     }
 
-    /// <summary>Một nét đi theo ô: lanh tô, vữa bọc; khi rê còn có nét của thân cửa.</summary>
+    /// <summary>Một nét đi theo cấu kiện: lanh tô, vữa bọc của ô cửa (khi rê còn có nét của thân cửa); khung xương, đèn, ty treo của trần.</summary>
     public sealed class SectionBit
     {
         public SectionBit(string key, List<Geometry.Vector2> points, string role, bool closed = true, string materialId = "")
@@ -186,7 +186,7 @@ namespace TPArch.Core.Sections
             MaterialId = materialId;
         }
 
-        /// <summary>Tên nét trong ô, không đổi qua các lần sửa.</summary>
+        /// <summary>Tên nét trong cấu kiện, không đổi qua các lần sửa.</summary>
         public string Key { get; }
 
         public List<Geometry.Vector2> Points { get; }
@@ -198,5 +198,27 @@ namespace TPArch.Core.Sections
 
         /// <summary>Vật liệu hatch; rỗng = không hatch.</summary>
         public string MaterialId { get; }
+
+        /// <summary>Chỉ là một mảng hatch, không có nét bao (ty treo trần); null = nét thường.</summary>
+        public SectionFill? Fill { get; set; }
+    }
+
+    /// <summary>Mẫu của một mảng hatch không theo vật liệu.</summary>
+    public sealed class SectionFill
+    {
+        public SectionFill(string pattern, double angle, double paperSpacing)
+        {
+            Pattern = pattern;
+            Angle = angle;
+            PaperSpacing = paperSpacing;
+        }
+
+        public string Pattern { get; }
+
+        /// <summary>Xoay thêm (radian).</summary>
+        public double Angle { get; }
+
+        /// <summary>Khoảng cách nét khi in (mm giấy).</summary>
+        public double PaperSpacing { get; }
     }
 }

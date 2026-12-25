@@ -92,6 +92,10 @@ namespace TPArch.Core.Sections
             return way < 0 ? Floor(scene, cursor, probe, slack, elevation) : Ceiling(scene, cursor, probe, slack, elevation);
         }
 
+        /// <summary>Hai mặt tường quanh <paramref name="x"/> ngay ở cao độ này — chỗ đặt trần. Tấm đứng của trần không phải mặt tường; thiếu một bên → null.</summary>
+        public static SectionBay? Faces(SectionScene scene, double x, double level, bool elevation) =>
+            Between(scene ?? throw new ArgumentNullException(nameof(scene)), x, level, 0, elevation, h => h.Edge.Kind != SectionCeilingKinds.Ceiling);
+
         private static SectionBay? Ceiling(SectionScene scene, Vector2 cursor, double probe, double slack, bool elevation)
         {
             List<SectionHit> flats = Flats(scene, cursor, 1, slack, elevation);
@@ -161,9 +165,9 @@ namespace TPArch.Core.Sections
             double x0 = left.Max(h => h.At), x1 = right.Min(h => h.At);
             left.RemoveAll(h => h.At < x0 - Same);
             right.RemoveAll(h => h.At > x1 + Same);
-            if (!elevation && left.Any(l => l.Edge.Kind.Length > 0 && right.Any(r => r.Edge.Source == l.Edge.Source)))
+            if (!elevation && left.Any(l => l.Edge.Kind.Length > 0 && l.Edge.Kind != SectionCeilingKinds.Ceiling && right.Any(r => r.Edge.Source == l.Edge.Source)))
             {
-                return null; // trong lòng tường, cột, hay ngay trên ô cửa
+                return null; // trong lòng tường, cột, hay ngay trên ô cửa (phần giữa của trần giật cấp thì vẫn là chỗ trống)
             }
 
             return new SectionBay(level, x0, x1, left.All(h => SectionHoleKinds.Is(h.Edge.Kind)), right.All(h => SectionHoleKinds.Is(h.Edge.Kind)),

@@ -72,13 +72,19 @@ namespace TPArch.Core.Sections
         /// <summary>Đối tượng kết cấu hình đang chạm (tường xếp dưới chúng).</summary>
         public List<int> Touches { get; } = new List<int>();
 
-        /// <summary>Cửa, hốc: dữ liệu đã theo tường ở chỗ con trỏ (bề dày, chỗ khoét, cao đáy thật); loại khác null.</summary>
+        /// <summary>Dữ liệu đã theo chỗ con trỏ — cửa, hốc: bề dày tường, chỗ khoét, cao đáy thật; trần: các khoảng, cao trần, sàn trên. Loại khác null.</summary>
         public SectionPart? Fitted { get; set; }
 
-        /// <summary>Cửa, hốc: khung, kính, lanh tô, vữa bọc sẽ vẽ.</summary>
+        /// <summary>Nét đi theo sẽ vẽ — cửa, hốc: khung, kính, lanh tô, vữa bọc; trần: khung xương, đèn.</summary>
         public List<SectionBit> Bits { get; } = new List<SectionBit>();
 
-        /// <summary>Cửa, hốc: mặt sàn / chân tường đang tính cao đáy; null = không có gì ở dưới.</summary>
+        /// <summary>Trần: đang thêm vào trần này (<see cref="SectionScene.Ceilings"/>) thay vì vẽ trần mới; null = món mới.</summary>
+        public int? Target { get; set; }
+
+        /// <summary>Trần: riêng cái khe đang rê (hai mép nhìn thấy) — thứ được dóng thẳng hàng, canh giữa; null = cả hình.</summary>
+        public (Vector2 From, Vector2 To)? Piece { get; set; }
+
+        /// <summary>Cửa, hốc, trần: mặt sàn / chân tường đang tính cao; null = không có gì ở dưới.</summary>
         public double? Floor { get; set; }
 
         /// <summary>Cửa, hốc: nằm trên một tường cắt (bề ngang theo tường, không theo con trỏ).</summary>
@@ -105,6 +111,9 @@ namespace TPArch.Core.Sections
 
         /// <summary>Hốc: miệng ở phía kia của con trỏ. Cửa: phía mở ở phía kia của con trỏ (mặt cắt), lật trái phải (mặt đứng).</summary>
         public bool Flip { get; set; }
+
+        /// <summary>Đang vẽ trên mặt đứng: con trỏ nằm TRÊN mảng tường (trần không tự biết vì hai hình vẽ như nhau).</summary>
+        public bool Elevation { get; set; }
     }
 
     /// <summary>
@@ -114,6 +123,7 @@ namespace TPArch.Core.Sections
     /// <item>Dầm: MỘT lần bấm, treo dưới sàn, mặt trên bằng mặt sàn; không có sàn thì mặt trên ở điểm bấm.</item>
     /// <item>Sàn: bấm theo mặt trên như PLINE, bề dày xuống dưới.</item>
     /// <item>Cửa, hốc: MỘT lần bấm vào tường, bề ngang theo tường, đáy theo cao đáy của kiểu; chỗ đó đã có cửa thì đáy theo con trỏ.</item>
+    /// <item>Trần: MỘT lần bấm trong phòng (<see cref="SectionCeilingPlacer"/>).</item>
     /// </list>
     /// </summary>
     public static class SectionPlacer
@@ -225,6 +235,8 @@ namespace TPArch.Core.Sections
                 case SectionGesture.Place when part.IsHole:
                     draft = Hole(part, options, cursor, scene);
                     break;
+                case SectionGesture.Place when part.IsCeiling:
+                    return SectionCeilingPlacer.Build(part, options, clicks, cursor, scene);
                 default:
                     (double x0, double x1) = Span(cursor.X, part.Width, part.Align);
                     draft = part.IsBeam ? Beam(part, new Vector2(x0, cursor.Y), x1, scene) : Upright(part, options, x0, x1, cursor.Y, scene);
@@ -263,6 +275,7 @@ namespace TPArch.Core.Sections
                 return null;
             }
 
+            cursor = draft!.Piece is (Vector2 a, Vector2 b) ? new Vector2((a.X + b.X) / 2, cursor.Y) : cursor; // khe trần bị chặn ở mép tường: tính từ chỗ khe đang nằm, không phải từ con trỏ
             switch (key)
             {
                 case SectionDim.Left:
@@ -271,7 +284,7 @@ namespace TPArch.Core.Sections
                     return new Vector2(cursor.X - value + dim.Value, cursor.Y);
                 case SectionDim.Length when clicks != null && clicks.Count > 0 && value > 0:
                     Vector2 from = clicks[clicks.Count - 1];
-                    Vector2 way = GestureOf(part) == SectionGesture.Run ? new Vector2(cursor.X - from.X, 0) : cursor - from;
+                    Vector2 way = GestureOf(part) == SectionGesture.Run || part.IsCeiling ? new Vector2(cursor.X - from.X, 0) : cursor - from;
                     return way.Length < Tolerance.Length ? (Vector2?)null : from + (way.Normalized() * value);
                 default:
                     return null;

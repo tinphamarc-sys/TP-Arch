@@ -40,10 +40,10 @@ namespace TPArch.Core.Sections
         /// <summary>Cửa trên mặt cắt: thân sát mặt tường bên trái (−1), giữa tường (0), sát mặt bên phải (+1) — trái phải đúng như đang thấy trên bản vẽ, cửa mở phía nào cũng vậy.</summary>
         public int? WallSide { get; set; }
 
-        /// <summary>Dầm: cắt ngang ↔ nhìn dọc (chỉ lúc vẽ); cột: cạnh b ↔ cạnh h.</summary>
+        /// <summary>Dầm: cắt ngang ↔ nhìn dọc (chỉ lúc vẽ); cột: cạnh b ↔ cạnh h; trần giật cấp: giữa cao ↔ giữa thấp.</summary>
         public bool Turn { get; set; }
 
-        /// <summary>Tường: đổi lớp trát hai mặt cho nhau. Hốc: miệng sang mặt tường kia. Cửa: phía mở sang mặt kia (mặt cắt), lật trái phải (mặt đứng).</summary>
+        /// <summary>Tường: đổi lớp trát hai mặt cho nhau. Hốc: miệng sang mặt tường kia. Cửa: phía mở sang mặt kia (mặt cắt), lật trái phải (mặt đứng). Trần: lật trái phải.</summary>
         public bool Flip { get; set; }
 
         /// <summary>Cửa, hốc: đáy ô cao hơn sàn.</summary>
@@ -58,8 +58,17 @@ namespace TPArch.Core.Sections
         /// <summary>Cửa, hốc: cao đà dưới bậu; 0 = bỏ.</summary>
         public double? LintelBottom { get; set; }
 
-        /// <summary>Cửa: vẽ thân (khung, cánh, kính hoặc mẫu).</summary>
+        /// <summary>Cửa: vẽ thân (khung, cánh, kính hoặc mẫu). Trần: khung xương và ty treo.</summary>
         public bool? Frame { get; set; }
+
+        /// <summary>Trần: số vừa gõ trên hình (<see cref="SectionCeilings.SpanPrefix"/>, <see cref="SectionCeilings.StepPrefix"/>, <see cref="SectionCeilings.CoveKey"/>, <see cref="SectionCeilings.LipKey"/>),
+        /// kèm <see cref="CeilingValue"/>.</summary>
+        public string? CeilingKey { get; set; }
+
+        public double CeilingValue { get; set; }
+
+        /// <summary>Trần: bật / tắt máng hắt.</summary>
+        public bool? Cove { get; set; }
 
         /// <summary>Nét cắt ↔ nét thấy (<see cref="DrawViews"/>).</summary>
         public string? View { get; set; }
@@ -88,8 +97,10 @@ namespace TPArch.Core.Sections
                 View = DrawViews.Normalize(view) == DrawViews.Elevation ? DrawViews.Elevation : DrawViews.Section,
                 Scale = scale > 0 ? scale : 50,
             };
+            part.View = part.IsCeiling ? DrawViews.Section : part.View; // trần ở mặt đứng cũng là chỗ đường cắt đi qua
             part.Along = part.IsBeam && !part.IsCut;
             part.Hole = part.IsHole ? new SectionHole() : null;
+            part.Ceiling = part.IsCeiling ? new SectionCeiling() : null;
             Size(part, type);
             Dress(part, type, part.IsCut, part.IsCut);
             return part;
@@ -115,6 +126,12 @@ namespace TPArch.Core.Sections
                 return;
             }
 
+            if (part.IsCeiling)
+            {
+                Size(part, type);
+                return;
+            }
+
             bool hatch = part.MaterialId.Length > 0 || (part.IsCut && before != null && before.MaterialId.Length == 0);
             bool coats = part.IsCut && (part.Layers.Count > 0 || before is null || before.LeftCoat + before.RightCoat <= 0);
             Size(part, type);
@@ -134,7 +151,7 @@ namespace TPArch.Core.Sections
                 throw new ArgumentNullException(nameof(type));
             }
 
-            part.MaterialId = hatch && !part.IsHole ? type.MaterialId : string.Empty;
+            part.MaterialId = hatch && !part.IsHole && !part.IsCeiling ? type.MaterialId : string.Empty;
             if (part.IsWall)
             {
                 part.SetLayer(SectionSides.Left, coats ? type.LeftCoat : 0);
@@ -163,7 +180,14 @@ namespace TPArch.Core.Sections
 
             if (SectionType.Find(types, patch.TypeId) is SectionType chosen)
             {
-                Use(part, chosen, SectionType.Find(types, part.TypeId));
+                if (part.Ceiling is SectionCeiling now && !SectionCeilings.IsTemplate(now))
+                {
+                    Toggle(part, now, chosen);
+                }
+                else
+                {
+                    Use(part, chosen, SectionType.Find(types, part.TypeId));
+                }
             }
 
             if (patch.Turn)
@@ -186,6 +210,12 @@ namespace TPArch.Core.Sections
             if (part.IsHole)
             {
                 ApplyHole(part, patch, types, mouthLeft);
+                return;
+            }
+
+            if (part.IsCeiling)
+            {
+                ApplyCeiling(part, patch, types);
                 return;
             }
 
@@ -222,6 +252,12 @@ namespace TPArch.Core.Sections
         /// <summary>Gắn lại kiểu khớp cỡ (người dùng vừa gõ số hoặc kéo trên bản vẽ); không khớp kiểu nào → cỡ tự do. Vật liệu, trát giữ nguyên.</summary>
         public static void Retype(SectionPart part, IReadOnlyList<SectionType>? types)
         {
+            if (part.IsCeiling)
+            {
+                part.TypeId = SectionCeilings.IsTemplate(part.Ceiling) ? part.TypeId : SectionCeilings.ShapeOf(part.Ceiling);
+                return;
+            }
+
             SectionType? type = SectionType.Match(part, types);
             part.TypeId = type?.Id ?? string.Empty;
             part.Code = type?.Code ?? string.Empty;
@@ -247,6 +283,11 @@ namespace TPArch.Core.Sections
             if (before.IsHole && after.IsHole)
             {
                 return HoleOutline(before, after, outline, flip);
+            }
+
+            if (before.IsCeiling && after.IsCeiling)
+            {
+                return CeilingOutline(before, after, outline);
             }
 
             SectionMeasure measure = SectionShapes.Measure(before.Kind, outline);
@@ -276,6 +317,73 @@ namespace TPArch.Core.Sections
 
             Vector2 shift = (rect[1] - rect[0]) * ((before.Align - after.Align) / 2.0);
             return rect.Select(p => p + shift).ToList();
+        }
+
+        /// <summary>Trần: đầu trái, các mặt không đổi đứng yên; gõ cao trần → cả tấm dời theo. Hình tự do → null.</summary>
+        private static List<Vector2>? CeilingOutline(SectionPart before, SectionPart after, IReadOnlyList<Vector2> outline)
+        {
+            if (after.Ceiling is null || SectionCeilings.IsTemplate(after.Ceiling) || SectionCeilings.Read(outline, before.Ceiling?.Zoom ?? 1) is null || !(SectionFrame.Of(outline) is SectionFrame frame))
+            {
+                return null;
+            }
+
+            double lift = before.Height > 0 && after.Height > 0 ? after.Height - before.Height : 0;
+            return SectionCeilings.Outline(after.Ceiling, after.Width).Select(p => frame.ToWorld(p + new Vector2(0, lift))).ToList();
+        }
+
+        /// <summary>Trần đang có: bấm hình chưa có là thêm vào khoảng rộng nhất (khe rèm: đầu trái trước), bấm hình đang có là bỏ, "Phẳng" là bỏ hết.</summary>
+        private static void Toggle(SectionPart part, SectionCeiling now, SectionType chosen)
+        {
+            string shape = chosen.Id;
+            if (shape == SectionCeilingKinds.Flat || SectionCeilings.Has(now, shape))
+            {
+                part.Ceiling = SectionCeilings.Without(now, shape);
+            }
+            else if (chosen.Template is SectionCeiling template)
+            {
+                int widest = Enumerable.Range(0, now.Spans.Count).OrderByDescending(i => now.Spans[i].Width).First();
+                double middle = now.Spans.Take(widest).Sum(s => s.Width) + (now.Spans[widest].Width / 2), end = SectionCeilings.WidthOf(now);
+                foreach (double x in shape == SectionCeilingKinds.Curtain ? new[] { 0, end } : new[] { middle })
+                {
+                    if (SectionCeilings.With(now, template, shape, part.Width, x) is SectionCeiling next)
+                    {
+                        part.Ceiling = next;
+                        break;
+                    }
+                }
+            }
+
+            part.TypeId = SectionCeilings.ShapeOf(part.Ceiling);
+        }
+
+        private static void ApplyCeiling(SectionPart part, SectionPartPatch patch, IReadOnlyList<SectionType>? types)
+        {
+            SectionCeiling ceiling = part.Ceiling ??= new SectionCeiling();
+            if (patch.CeilingKey != null)
+            {
+                SectionCeilings.Set(ceiling, part.Width, patch.CeilingKey, patch.CeilingValue);
+            }
+
+            if (patch.Cove is bool cove)
+            {
+                SectionCeiling? usual = SectionType.Find(types, part.TypeId)?.Template;
+                SectionCeilingSpan? step = usual?.Spans.FirstOrDefault(s => s.Cove > 0);
+                SectionCeilings.SetCoves(ceiling, part.Width, cove ? (step?.Cove ?? CeilingRules.DefaultCoveWidth) * ceiling.Zoom : 0, (step?.Lip ?? CeilingRules.DefaultCoveLip) * ceiling.Zoom);
+            }
+
+            if (patch.Frame is bool frame)
+            {
+                ceiling.SetOff(SectionCeilings.Frame, !frame);
+                ceiling.SetOff(SectionCeilings.Hanger, !frame);
+            }
+
+            if (patch.Flip)
+            {
+                SectionCeilings.Mirror(ceiling);
+            }
+
+            part.Scale = patch.Scale is double scale && scale > 0 ? scale : part.Scale;
+            Retype(part, types);
         }
 
         private static List<Vector2>? HoleOutline(SectionPart before, SectionPart after, IReadOnlyList<Vector2> outline, bool flip)
@@ -418,7 +526,13 @@ namespace TPArch.Core.Sections
             part.TypeId = type.Id;
             part.Code = type.Code;
             part.Width = type.Width;
-            if (part.IsBeam)
+            if (part.IsCeiling)
+            {
+                List<string>? off = part.Ceiling?.Off;
+                part.Ceiling = SectionCeilings.Copy(type.Template ?? SectionCeilings.Template(type.Id));
+                part.Ceiling.Off = off;
+            }
+            else if (part.IsBeam)
             {
                 part.Height = type.Height;
                 part.Cover = part.Cover < part.Height - 1 ? part.Cover : 0;
@@ -458,6 +572,10 @@ namespace TPArch.Core.Sections
             {
                 part.Along = !part.Along;
             }
+            else if (part.Ceiling is SectionCeiling ceiling)
+            {
+                SectionCeilings.Turn(ceiling);
+            }
             else if (part.IsColumn && SectionType.Find(types, part.TypeId) is SectionType type && type.Other > 0)
             {
                 part.Width = Math.Abs(part.Width - type.Other) <= SectionShapes.Tol ? type.Width : type.Other;
@@ -473,6 +591,11 @@ namespace TPArch.Core.Sections
             }
 
             part.View = next;
+            if (part.IsCeiling)
+            {
+                return; // chỉ đổi nét đậm ↔ nét thấy
+            }
+
             SectionType? type = SectionType.Find(types, part.TypeId);
             part.MaterialId = part.IsCut ? MaterialOf(part, type) : string.Empty;
             part.Layers.Clear();
