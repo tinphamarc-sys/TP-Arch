@@ -10,6 +10,7 @@ using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Interop;
 using TPArch.Core.Settings;
+using TPArch.UI.Feedback;
 using Vector2 = TPArch.Core.Geometry.Vector2;
 
 namespace TPArch.Module.Interior.Services
@@ -24,6 +25,17 @@ namespace TPArch.Module.Interior.Services
     {
         /// <summary>Số nét người dùng đã tự sửa nên không trả lại / không cắt (lệnh đọc rồi báo một dòng, đặt lại 0).</summary>
         public static int KeptLines { get; set; }
+
+        /// <summary>Nét CAD người dùng đã tự sửa nên chỉ không trả lại / không cắt → một dòng báo (spec ceiling-molding "Chỉ che nét thấy").</summary>
+        public static void ReportKept()
+        {
+            int kept = KeptLines;
+            KeptLines = 0;
+            if (kept > 0)
+            {
+                Toasts.Warning($"Giữ {kept} nét bạn đã tự sửa sau chỉ / len", "molding");
+            }
+        }
 
         public static ObjectId CreatePlan(Transaction tr, Database db, ProjectSettings settings, ObjectId spaceId, IReadOnlyList<Vector2> edge, bool closed, CeilingMolding molding)
         {

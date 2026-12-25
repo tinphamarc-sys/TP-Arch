@@ -216,6 +216,54 @@ namespace TPArch.Core.Sections
 
         public SectionHit? Left(double x, double y, double gap, double reach, Func<SectionEdge, bool>? accept = null) => Horizontal(x, y, -1, gap, reach, accept);
 
+        /// <summary>Mọi nét ngang cắt cột <paramref name="x"/>.</summary>
+        public IEnumerable<SectionHit> FlatsAt(double x)
+        {
+            foreach (int index in At(_columns, x))
+            {
+                SectionEdge edge = _edges[index];
+                if (!_removed.Contains(edge.Source) && x >= Math.Min(edge.Line.Start.X, edge.Line.End.X) - 1e-6 && x <= Math.Max(edge.Line.Start.X, edge.Line.End.X) + 1e-6)
+                {
+                    yield return new SectionHit(edge.YAt(x), edge);
+                }
+            }
+        }
+
+        /// <summary>Mọi nét đứng cắt hàng <paramref name="y"/>.</summary>
+        public IEnumerable<SectionHit> UprightsAt(double y)
+        {
+            foreach (int index in At(_rows, y))
+            {
+                SectionEdge edge = _edges[index];
+                if (!_removed.Contains(edge.Source) && y >= Math.Min(edge.Line.Start.Y, edge.Line.End.Y) - 1e-6 && y <= Math.Max(edge.Line.Start.Y, edge.Line.End.Y) + 1e-6)
+                {
+                    yield return new SectionHit(edge.XAt(y), edge);
+                }
+            }
+        }
+
+        /// <summary>Nét ngang có phần nằm trong khoảng [x0, x1], mỗi nét một lần.</summary>
+        public IEnumerable<SectionEdge> FlatsIn(double x0, double x1)
+        {
+            var seen = new HashSet<int>();
+            for (long key = Key(x0); key <= Key(x1); key++)
+            {
+                if (!_columns.TryGetValue(key, out List<int>? list))
+                {
+                    continue;
+                }
+
+                foreach (int index in list)
+                {
+                    SectionEdge edge = _edges[index];
+                    if (!_removed.Contains(edge.Source) && Math.Max(edge.Line.Start.X, edge.Line.End.X) > x0 && Math.Min(edge.Line.Start.X, edge.Line.End.X) < x1 && seen.Add(index))
+                    {
+                        yield return edge;
+                    }
+                }
+            }
+        }
+
         private SectionHit? Vertical(double x, double y, int direction, double gap, double reach, Func<SectionEdge, bool>? accept)
         {
             SectionHit? best = null;

@@ -36,6 +36,8 @@ namespace TPArch.Core.Palette
             ["TPA_SLAB_PICK"] = Both,
             ["TPA_OPENING_ADD"] = Both,
             ["TPA_NICHE_ADD"] = Both,
+            ["TPA_CEILING_MOLDING"] = Both,
+            ["TPA_SKIRTING"] = Both,
 
             // Bảng, thư viện: không phụ thuộc hình đang vẽ → không mờ đi.
             ["TPA_DOORTYPES"] = Both,

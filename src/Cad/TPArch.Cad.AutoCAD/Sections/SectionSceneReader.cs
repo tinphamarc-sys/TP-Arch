@@ -4,6 +4,7 @@ using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD.Interior;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Project;
@@ -162,6 +163,11 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
 
             var polyline = (Polyline)entity;
+            if (MoldingEntities.IsCarrier(polyline) || MoldingEntities.PartOwner(polyline) != 0)
+            {
+                return; // chỉ, len nằm trong góc phòng: không phải trần, sàn hay mặt tường
+            }
+
             string kind = string.Empty;
             bool part = false;
             if (LayerLinetypeScales.HasToolData(polyline))

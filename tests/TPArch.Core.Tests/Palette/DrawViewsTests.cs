@@ -28,7 +28,7 @@ namespace TPArch.Core.Tests.Palette
         [Fact]
         public void Supported_Buttons_Have_A_Picture_For_Every_View()
         {
-            foreach (string command in new[] { "TPA_WALL_DRAW", "TPA_COLUMN_PLACE", "TPA_BEAM_DRAW", "TPA_SLAB_PICK", "TPA_OPENING_ADD", "TPA_NICHE_ADD" })
+            foreach (string command in new[] { "TPA_WALL_DRAW", "TPA_COLUMN_PLACE", "TPA_BEAM_DRAW", "TPA_SLAB_PICK", "TPA_OPENING_ADD", "TPA_NICHE_ADD", "TPA_CEILING_MOLDING", "TPA_SKIRTING" })
             {
                 CommandButton button = Button(command);
                 string[] keys = DrawViews.All.Select(v => DrawViews.Picture(button, v)).ToArray();
