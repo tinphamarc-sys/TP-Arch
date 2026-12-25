@@ -1,6 +1,8 @@
 # Thẻ mẫu: lưu một bộ triển khai thành mẫu phòng, bấm thẻ là triển khai theo mẫu; mẫu dự án lưu rồi bấm thẻ là mở bảng chọn nhóm
 
 ## Phòng có cửa, triển khai một bộ
+lenh TPA_PALETTE
+cho 1200
 lenh _.OSMODE 0
 lenh _.ZOOM _W -1000,-1500 6000,6500
 xong

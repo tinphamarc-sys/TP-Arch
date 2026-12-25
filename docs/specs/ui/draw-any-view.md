@@ -1,6 +1,6 @@
 # Vẽ ở mọi hình: mặt bằng · mặt cắt · mặt đứng (chặng VH)
 
-Trạng thái: **VH1 đã code + thử thật 24/12** (sàn, dầm, tường, cột). VH2: cửa, cửa sổ, hốc. VH3: len, chỉ trần, đồ, trần giật cấp, rèm.
+Trạng thái: **VH1 đã code + thử thật 24/12** (sàn, dầm, tường, cột). **VH2 đã code + thử thật 25/12** (cửa, cửa sổ, lỗ thủng, hốc — mục 9). VH3: len, chỉ trần, đồ, trần giật cấp, rèm.
 
 Người dùng 24/12: "mọi công cụ đều có thể giúp người dùng tạo nhanh các cấu kiện nhanh một cách tự do ở mọi diện của bảng vẽ, mặt bằng, cắt, đứng,... ví dụ có thể vẽ dầm, sàn,... tự do ở mặt cắt chẳng hạn"
 (AGENTS mục 36) và "tool không được ngăn cản, hoặc undo, hay chặn người dùng thao tác tự do" (mục 37). Các mục dưới là AI tự chốt theo hai câu đó và câu "tùy chỉnh lại tool tùy ý bạn".
@@ -84,5 +84,57 @@ Món mới ở VH2, VH3 dùng lại: `SectionScene` để chạm, `SectionSteeri
 
 ## 8. Kiểm
 
-- Core `tests/…/Sections` (152 test). Robot AutoCAD 2021: `ve-mat-cat`, `ve-mat-cat-2`, `ve-mat-cat-3`, `sua-mat-cat`, `sua-mat-cat-2`, `sua-mat-cat-3`, `mat-bang-cau-kien`.
-- Người dùng thử: F 2191–2202.
+- Core `tests/…/Sections` (229 test).
+- Robot AutoCAD 2021, VH1: `ve-mat-cat`, `-2`, `-3`, `sua-mat-cat`, `-2`, `-3`, `mat-bang-cau-kien`. VH2: `cua-mat-cat`, `-2`, `-3` (đặt), `sua-cua-mat-cat`, `-2` … `-5` (bảng nhỏ, dời / chép / xóa, cả cụm, vẽ thứ tự nào cũng được, mặt đứng).
+- Người dùng thử: F 2191–2202 (VH1), F 2203–2212 (VH2).
+
+## 9. Cửa, cửa sổ, hốc (VH2)
+
+Cùng nút **Đặt cửa**, **Hốc tường**, cùng mã cửa (D1, S1…) và cùng bộ số hốc với mặt bằng. Mọi điều dưới đây là AI tự chốt (người dùng đổi lại được), hình theo quy ước hình triển khai đã duyệt (AGENTS mục 30).
+
+### Đặt
+
+| Hình | Bấm | Tự làm |
+| --- | --- | --- |
+| Mặt cắt | **một lần bấm vào tường** (con trỏ cách tường tới 24 điểm ảnh vẫn nhận) | ô nằm gọn trong bề dày tường hoàn thiện, đáy theo cao đáy của mã cửa tính từ sàn; tường tự hở, có lanh tô, đà dưới bậu (cửa sổ), vữa bọc, khung + kính hoặc khuôn + cánh |
+| Mặt cắt, hốc | như trên, miệng ở phía con trỏ, **F** Đổi phía | tường khoét vào đúng bề sâu, vữa hở ở miệng hốc |
+| Mặt đứng | một lần bấm, **F** Canh mép | biên dạng ô đúng cỡ (một polyline kín trên layer cửa), dim tới mép tường và ô bên cạnh |
+
+- Sàn để tính cao đáy: chân tường, hoặc mặt sàn nối vào cạnh tường ngay dưới con trỏ (tường ngoài chạy suốt nhiều tầng: đúng sàn của tầng đang chỉ).
+- Chỗ quen đã có ô khác, hoặc không có sàn → đáy theo con trỏ (số tròn). Đè lên ô đang có thì không vẽ, báo một dòng.
+- **Vẽ trước, tường sau** cũng được: ô ở chỗ trống đứng riêng (chỉ có khung, kính); tường vẽ qua sau tự hở, ô nở theo bề dày tường.
+- **Tab** gõ cao đáy, cao ngay trên dim: giữ cho các ô sau. **N Từ nét**: polyline kín có sẵn trên tường thành ô, giữ nguyên hình. **U** lùi từng ô, tường liền lại. **M / C / D** đổi hình ngay trong lệnh.
+- Nhớ trên máy: mã cửa, cao đáy, lanh tô, khung theo loại + hình; phía hốc (`components.section.niche.flip`) nhớ riêng với mặt bằng.
+
+### Bảng nhỏ
+
+Hình cột tường có ô, số gõ trên dim: cao, cao đáy, lanh tô trên, đà dưới, sâu hốc (mặt cắt); rộng, cao, cao đáy (mặt đứng). Hàng icon: lanh tô trên · đà dưới bậu · khung cửa. Đổi mã cửa: cao đáy, lanh tô người dùng đã
+gõ khác mã cũ thì giữ, trừ khi đổi cửa đi ↔ cửa sổ. Chọn **tường** đang có cửa rồi đổi bề dày, trát, cao: cả cột tường đổi, các ô trên đó theo.
+
+### Sửa bằng lệnh AutoCAD
+
+| Thao tác trên ô | Kết quả |
+| --- | --- |
+| MOVE, grip, STRETCH dọc tường | chỗ cũ liền, chỗ mới hở; khung, kính, lanh tô theo |
+| Dời / chép sang tường khác | tường cũ liền (dời), tường mới hở; ô ở đúng chỗ người dùng đặt, bề ngang theo tường mới |
+| Dời ra ngoài tường | vẫn là ô, đứng riêng; đưa vào tường lại thì hở lại |
+| Dời, chép, lật, xoay, phóng **cả cụm** tường + ô | không đổi gì ngoài chỗ đứng |
+| ERASE | tường liền; OOPS thì hở lại; Ctrl+Z một lần |
+| Xóa riêng kính, khung, lanh tô, hatch | coi như tắt, không vẽ lại |
+| Kéo riêng một nét của khung | thành nét của người dùng |
+| EXPLODE, BREAK, TRIM nét ô | nét thường; tường giữ nguyên chỗ hở |
+
+- Tường chỉ liền lại khi hai mảnh quanh ô còn đúng chỗ lúc khoét. Người dùng đã sửa mảnh tường khác đi thì tool để yên.
+- Một ô trên một chỗ tường. Hai hốc đối lưng hai mặt tường thì được.
+
+### Biết trước
+
+- Tường chỉ là nét CAD, tường của mặt cắt triển khai: ô đứng riêng, không khoét. Tường hai lớp: chỉ khoét lớp có ô.
+- Mảng tường mặt đứng có hatch: hatch không tự hở ở ô.
+- Chỉ dời sàn thì cao đáy ghi trên bảng nhỏ là số cũ tới lần sửa ô kế tiếp.
+- Sửa một mã cửa trong Bảng kiểu không đổi ô đã vẽ trên mặt cắt (như mục 6).
+
+### Code
+
+Core `SectionHole` (dữ liệu ô), `SectionHoles` (nét của ô, bật / tắt), `SectionWallSet` (khoét, liền, dời nhiều ô một lượt, đổi cả cột tường), `SectionFrame` (hệ trục của ô đã xoay / lật). Cad `SectionSync.Reseat`: nhận lại
+tường và món khác trước, rồi liền chỗ cũ + hở chỗ mới trong một lượt. Module Cấu kiện `SectionPartEditor`: bảng nhỏ sửa nhiều món. Module Tường cho mượn mã cửa và bộ số hốc qua `IOpeningCatalog`.
