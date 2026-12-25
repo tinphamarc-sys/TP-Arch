@@ -134,7 +134,8 @@ anh sang-tuong-vuong-goc
 bam 11020,2004
 xong
 lenh (cua "H")
-mong "tường vuông góc: cửa quay theo" dong co "H CUA=2 | TUONG+@2000,0 BL=-450,50 MO=186,686 | TUONG+@11000,2000 BL=-50,450 MO=-686,-186"
+mong "sang tường vuông góc, đúng chỗ thả" dong co "H CUA=2 | TUONG+@2000,0 BL=-450,50 MO=186,686 | TUONG+@11000,2"
+mong "cửa quay theo tường" dong co "BL=-50,450 MO=-686,-186"
 phim CTRL+Z
 xong
 cho 800

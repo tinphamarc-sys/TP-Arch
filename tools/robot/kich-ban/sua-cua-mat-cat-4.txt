@@ -1,0 +1,115 @@
+# Vẽ thứ tự nào cũng được: cửa trước tường sau, sàn vẽ sau, từ nét có sẵn; đổi bề dày tường đang có cửa
+
+kem _cua-mat-cat
+
+## Cửa đặt chỗ trống, vẽ tường qua sau: tường tự hở, cửa theo bề dày tường
+lenh TPA_OPENING_ADD
+cho 1000
+nut "S1[2]"
+cho 300
+go 5500,1500
+phim ENTER
+cho 400
+phim ENTER
+xong
+lenh (mon "a" "opening" 0)
+xong
+in dong
+mong "đứng riêng: có khung kính, chưa có lanh tô" dong co "a=5400,900,5600,2300"
+lenh TPA_WALL_DRAW
+cho 1000
+go 5500,1500
+phim ENTER
+cho 400
+phim ENTER
+xong
+lenh (mon "b" "opening" 0)
+xong
+in dong
+mong "cửa rộng ra theo tường hoàn thiện, có lanh tô" dong co "b=5385,900,5620,2300"
+mong "lanh tô" dong co "lintel.top 5400,2320,5600,2420"
+lenh (tuong)
+xong
+in dong
+mong "tường vẽ sau tự hở" dong co "tuong[5400,2420,5600,3500"
+mong "mảnh dưới" dong co "tuong[5400,0,5600,780"
+
+## Tường không trần, có cửa; sàn vẽ sau: mảnh trên nhường sàn
+lenh TPA_WALL_DRAW
+cho 1000
+go 11000,0
+phim ENTER
+cho 300
+phim ENTER
+xong
+lenh TPA_OPENING_ADD
+cho 1000
+nut "D1[2]"
+cho 300
+go 11000,1500
+phim ENTER
+cho 300
+phim ENTER
+xong
+lenh TPA_SLAB_PICK
+cho 1000
+go 10000,3250
+phim ENTER
+go 12000,3250
+phim ENTER
+phim ENTER
+phim ENTER
+xong
+lenh (tuong)
+xong
+in dong
+mong "đỉnh tường hạ xuống đáy sàn, vẫn hở ở cửa" dong co "tuong[10900,2320,11100,3150 hatch 10900,2320,11100,3150"
+
+## N Từ nét: hình chữ nhật người dùng vẽ trên tường thành cửa sổ
+lenh _.RECTANG 6885,1000 7120,1900
+xong
+lenh TPA_OPENING_ADD
+cho 1000
+nut "S1[2]"
+cho 300
+go N
+phim ENTER
+cho 400
+lenh _.ZOOM _W 6200,-200 7900,3700
+bam 6885,1500
+phim ENTER
+cho 700
+phim ENTER
+xong
+lenh (mon "n" "opening" 0)
+xong
+in dong
+mong "giữ đúng hình người dùng vẽ" dong co "n=6885,1000,7120,1900"
+lenh (tuong)
+xong
+in dong
+mong "tường hở theo hình đó" dong co "tuong[6900,0,7100,880"
+anh tu-net
+
+## Đổi bề dày tường đang có cửa: cả cột tường đổi, cửa theo
+lenh _.ZOOM _W 4700,-200 6400,3700
+xong
+bam 5400,3000
+cho 900
+mong "bảng nhỏ tường" nut:"Dày lõi tường" >= 1
+nhap "Dày lõi tường" 300
+cho 900
+xong
+lenh (tuong)
+xong
+in dong
+mong "mảnh trên dày 300 quanh tim" dong co "tuong[5350,2420,5650,3500 hatch 5350,2420,5650,3500 left 5335,2300,5350,3500 right 5650,2300,5670,3500]"
+mong "mảnh dưới dày theo" dong co "tuong[5350,0,5650,780"
+lenh (mon "d" "opening" 2)
+xong
+in dong
+mong "cửa rộng theo tường" dong co "d=5335,900,5670,2300"
+anh tuong-300
+phim ESC
+phim ESC
+xong

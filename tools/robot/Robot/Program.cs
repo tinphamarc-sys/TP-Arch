@@ -48,7 +48,7 @@ namespace TPArch.Robot
             try
             {
                 WaitReady(acad);
-                hands = args.Length > 5 && args[5] == "ao" ? new VirtualHands(pid, q => Ask(q)) : new Hands(pid);
+                hands = args.Length > 5 && args[5] == "ao" ? new VirtualHands(pid, q => Ask(q), args.Length > 6 ? args[6] : string.Empty) : new Hands(pid);
                 hands.BeforeStep();
                 hands.Show(acad.MainWindowHandle);
                 Quiet();

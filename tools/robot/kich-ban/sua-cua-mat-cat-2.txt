@@ -1,0 +1,147 @@
+# Lệnh AutoCAD bất kỳ trên cửa ở mặt cắt: dời dọc tường, sang tường khác, ra ngoài, chép, xóa, OOPS, Ctrl+Z — chỗ cũ liền, chỗ mới hở
+
+kem _cua-mat-cat
+lenh TPA_OPENING_ADD
+cho 1000
+nut "S1[2]"
+cho 300
+bam 4000,1500
+cho 300
+phim ENTER
+xong
+lenh _.ZOOM _W 3200,-200 4900,3700
+xong
+
+## MOVE dọc tường: chỉ bấm nét ô
+lenh _.MOVE
+bam 3885,1500
+phim ENTER
+go 0,0
+phim ENTER
+go 0,200
+phim ENTER
+xong
+cho 1000
+lenh (mon "a" "opening" 0)
+xong
+in dong
+mong "ô ở đúng chỗ người dùng dời" dong co "a=3885,1100,4120,2500"
+mong "lanh tô, khung đi theo" dong co "lintel.top 3900,2520,4100,2620"
+mong "kính đi theo" dong co "glass 4000,1100,4000,2500"
+lenh (tuong)
+xong
+in dong
+mong "chỗ cũ liền, chỗ mới hở (dưới)" dong co "tuong[3900,0,4100,980 hatch 3900,0,4100,980 left 3885,0,3900,1100 right 4100,0,4120,1100]"
+mong "chỗ cũ liền, chỗ mới hở (trên)" dong co "tuong[3900,2620,4100,3500"
+phim CTRL+Z
+xong
+cho 800
+lenh (mon "b" "opening" 0)
+xong
+mong "Ctrl+Z một lần: ô về" dong co "b=3885,900,4120,2300"
+lenh (tuong)
+xong
+mong "Ctrl+Z một lần: tường về" dong co "tuong[3900,0,4100,780"
+
+## Sang tường khác, rồi ra ngoài tường
+lenh _.MOVE
+bam 3885,1500
+phim ENTER
+go 0,0
+phim ENTER
+go 3000,0
+phim ENTER
+xong
+cho 1000
+lenh (tuong)
+xong
+in dong
+mong "tường cũ liền" dong co "tuong[3900,0,4100,3500 hatch 3900,0,4100,3500 left 3885,0,3900,3500 right 4100,0,4120,3500]"
+mong "tường mới hở dưới" dong co "tuong[6900,0,7100,780"
+mong "tường mới hở trên" dong co "tuong[6900,2420,7100,3500"
+lenh _.ZOOM _W 6200,-200 7900,3700
+xong
+lenh _.MOVE
+bam 6885,1500
+phim ENTER
+go 0,0
+phim ENTER
+go -1200,0
+phim ENTER
+xong
+cho 1000
+lenh (mon "c" "opening" 0)
+xong
+in dong
+mong "ra ngoài: vẫn là cửa, còn khung, hết lanh tô" dong co "c=5685,900,5920,2300"
+lenh (tuong)
+xong
+in dong
+mong "tường liền lại" dong co "tuong[6900,0,7100,3500 hatch 6900,0,7100,3500 left 6885,0,6900,3500 right 7100,0,7120,3500]"
+lenh _.ZOOM _W 5000,-200 6700,3700
+xong
+anh ra-ngoai
+lenh _.MOVE
+bam 5685,1500
+phim ENTER
+go 0,0
+phim ENTER
+go 1200,0
+phim ENTER
+xong
+cho 1000
+lenh (mon "d" "opening" 0)
+xong
+in dong
+mong "kéo vào lại: hở và có lanh tô" dong co "lintel.top 6900,2320,7100,2420"
+
+## COPY sang tường khác; ERASE, OOPS, Ctrl+Z
+lenh _.ZOOM _W 6200,-200 7900,3700
+xong
+lenh _.COPY
+bam 6885,1500
+phim ENTER
+go 0,0
+phim ENTER
+go -3000,0
+phim ENTER
+phim ENTER
+xong
+cho 1000
+lenh (mon "e" "opening" 0)
+xong
+in dong
+mong "bản chép là cửa riêng, đủ nét" dong co "e=3885,900,4120,2300"
+lenh (tuong)
+xong
+in dong
+mong "tường ở chỗ chép tự hở" dong co "tuong[3900,2420,4100,3500"
+mong "tường gốc vẫn hở" dong co "tuong[6900,2420,7100,3500"
+lenh _.ERASE
+bam 6885,1500
+phim ENTER
+xong
+cho 1000
+lenh (tuong)
+xong
+in dong
+mong "ERASE: tường liền" dong co "tuong[6900,0,7100,3500 hatch 6900,0,7100,3500 left 6885,0,6900,3500 right 7100,0,7120,3500]"
+lenh _.OOPS
+xong
+cho 1000
+lenh (tuong)
+xong
+in dong
+mong "OOPS: cửa về, tường hở" dong co "tuong[6900,2420,7100,3500"
+phim CTRL+Z
+xong
+cho 700
+lenh (tuong)
+xong
+mong "Ctrl+Z: lùi OOPS" dong co "tuong[6900,0,7100,3500"
+phim CTRL+Z
+xong
+cho 700
+lenh (tuong)
+xong
+mong "Ctrl+Z: lùi ERASE" dong co "tuong[6900,2420,7100,3500"
