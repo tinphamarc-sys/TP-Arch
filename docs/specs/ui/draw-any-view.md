@@ -1,6 +1,6 @@
 # Vẽ ở mọi hình: mặt bằng · mặt cắt · mặt đứng (chặng VH)
 
-Trạng thái: **VH1 đã code + thử thật 24/12** (sàn, dầm, tường, cột). **VH2 đã code + thử thật 25/12** (cửa, cửa sổ, lỗ thủng, hốc — mục 9). VH3: len, chỉ trần, đồ, trần giật cấp, rèm.
+Trạng thái: **VH1 đã code + thử thật 24/12** (sàn, dầm, tường, cột). **VH2 đã code + thử thật 25/12** (cửa, cửa sổ, lỗ thủng, hốc — mục 9). **VH3: chỉ trần, len đã code + thử thật 25/12** (mục 10); còn đồ, trần giật cấp, khe rèm, khe LED.
 
 Người dùng 24/12: "mọi công cụ đều có thể giúp người dùng tạo nhanh các cấu kiện nhanh một cách tự do ở mọi diện của bảng vẽ, mặt bằng, cắt, đứng,... ví dụ có thể vẽ dầm, sàn,... tự do ở mặt cắt chẳng hạn"
 (AGENTS mục 36) và "tool không được ngăn cản, hoặc undo, hay chặn người dùng thao tác tự do" (mục 37). Các mục dưới là AI tự chốt theo hai câu đó và câu "tùy chỉnh lại tool tùy ý bạn".
@@ -84,10 +84,11 @@ Món mới ở VH2, VH3 dùng lại: `SectionScene` để chạm, `SectionSteeri
 
 ## 8. Kiểm
 
-- Core `tests/…/Sections` (275 test).
+- Core `tests/…/Sections` (286 test), `Interior/MoldingSpotsTests` (19 test).
 - Robot AutoCAD 2021, VH1: `ve-mat-cat`, `-2`, `-3`, `sua-mat-cat`, `-2`, `-3`, `mat-bang-cau-kien`. VH2: `cua-mat-cat`, `-2`, `-3` (đặt), `sua-cua-mat-cat`, `-2` … `-5` (bảng nhỏ, dời / chép / xóa, cả cụm, vẽ thứ tự nào cũng được, mặt đứng).
   Thân cửa một khối: `than-cua`, `-2`, mẫu mặt đứng / mặt cắt của mã cửa: `mau-cua-mat-cat`.
-- Người dùng thử: F 2191–2202 (VH1), F 2203–2212 (VH2), F 2213–2217 (thân cửa một khối, mẫu).
+  VH3: `chi-len-mat-cat`, `chi-len-mat-dung`.
+- Người dùng thử: F 2191–2202 (VH1), F 2203–2212 (VH2), F 2213–2217 (thân cửa một khối, mẫu), F 2218–2221 (chỉ trần, len).
 
 ## 9. Cửa, cửa sổ, hốc (VH2)
 
@@ -151,3 +152,40 @@ gõ khác mã cũ thì giữ, trừ khi đổi cửa đi ↔ cửa sổ. Chọn 
 
 Core `SectionHole` (dữ liệu ô), `SectionHoles` (nét của ô, bật / tắt), `SectionWallSet` (khoét, liền, dời nhiều ô một lượt, đổi cả cột tường), `SectionFrame` (hệ trục của ô đã xoay / lật), `SectionBody` (thân cửa: cỡ, chỗ trong tường, thế đứng, ô đi theo thân). Cad `SectionDoors`: cửa trên hình theo mẫu của mã. Cad `SectionSync.Reseat`: nhận lại
 tường và món khác trước, rồi liền chỗ cũ + hở chỗ mới trong một lượt. Module Cấu kiện `SectionPartEditor`: bảng nhỏ sửa nhiều món. Module Tường cho mượn mã cửa và bộ số hốc qua `IOpeningCatalog`.
+
+## 10. Chỉ trần, len (VH3)
+
+Cùng nút **Chỉ trần**, **Len tường**, cùng mẫu (CT1, L1…) và cùng bảng nhỏ với mặt bằng. Người dùng đã chốt cách bấm nhiều điểm trên mặt cắt ngày 21/12 (spec `interior/ceiling-molding.md` lượt 3); phần còn lại
+dưới đây là AI tự chốt, người dùng đổi lại được.
+
+### Đặt
+
+| Con trỏ ở | Bấm một lần thì |
+| --- | --- |
+| giữa phòng (mặt cắt), giữa mảng tường (mặt đứng) | **xong cả dải**, từ mặt tường hoàn thiện này sang mặt tường kia; chỉ sát đáy trần, len trên mặt sàn |
+| sát tường (24 điểm ảnh, không quá 1/4 phòng) hoặc trong bề dày tường | bắt đầu từ góc phòng ở mặt gần nhất, biên dạng tự quay vào phòng; bấm tiếp các góc gấp, điểm cuối, Enter. Enter ngay = một biên dạng |
+| chỗ trống | bắt đầu tại con trỏ, quay về phía dùng lần trước, **F** đổi phía |
+
+- **Mặt đứng**: len dừng ở má cửa, hông tủ (đầu cụt), mỗi khúc một dải; gạt **Liền** thì chạy suốt. Chỉ trần chạy suốt trên cửa.
+- **Mặt cắt đi qua cửa**: phía đó không có mặt tường bị cắt, nên đầu dải là đầu thấy.
+- Điểm gõ số, điểm bắt đúng một chỗ (đầu nét, giao nét, tâm) giữ nguyên. Bắt giữa chừng một nét (gần nhất, vuông góc, giữa) hoặc trúng nét trong lòng tường thì chỉ, len vẫn nằm vào mặt vữa.
+- Bấm lại chỗ đã có đúng dải đó: không vẽ trùng, báo một dòng. **U** lùi từng dải; Ctrl+Z một lần lùi cả lệnh.
+- **Hai đầu**: bảng nhỏ có hình của dải theo đúng biên dạng đang chọn; bấm nửa trái hoặc nửa phải để đổi đầu đó: cắt → thấy → cụt. Hình này thay hai ô chữ "Đầu" của demo 21/12. Đầu trái, đầu phải nhớ riêng, mặt cắt và
+  mặt đứng cũng nhớ riêng.
+- Công tắc Bằng · Cắt · Đứng dùng chung với mọi công cụ; trong lệnh gõ **M / C / D**. Cách vẽ trên mặt bằng (bấm điểm, từ nét, phòng) vẫn nhớ riêng.
+- [Tự do | Phòng] ẩn khi đang vẽ trên mặt cắt, mặt đứng; muốn gắn phòng thì chọn dải đã vẽ rồi gạt như cũ.
+
+### Nhận ra phòng từ nét đang có
+
+Sàn, trần là nét ngang chạy gần hết khoảng giữa hai mặt tường; mặt tường là nét đứng lên tới trần. Mặt bàn, tủ, cửa thấy ở tường phía sau không bị nhầm là phòng. Đúng cả trên bản vẽ của đối tác chỉ có LINE: hai nét đứng cách
+nhau dưới 400 là bề dày tường. Trần có nhiều cao độ: lấy trần ngay trên con trỏ, mỗi cao độ một dải.
+
+### Biết trước
+
+- Dời cửa trên mặt đứng thì len đã vẽ không tự hở theo (mặt bằng thì có, spec `interior/skirting.md`): kéo đầu len, hoặc xóa rồi bấm lại.
+- Bề cao tủ chạm trần thì khoảng giữa hai tủ được coi là một phòng riêng.
+
+### Code
+
+Core `SectionBays` (khoảng trống quanh con trỏ: mặt sàn / đáy trần, hai mặt tường, ô cửa — đồ vẽ sau này dùng lại), `MoldingSpots` (cả dải hay một góc, mặt hoàn thiện của tường, điểm bắt có phải một chỗ nhất định).
+Module Nội thất `MoldingSectionSession` (vẽ), `MoldingSectionJig` / `MoldingRunJig` (rê), `MoldingRunView` (hình dải trên bảng nhỏ).
