@@ -15,11 +15,12 @@
 - **Mọi đối tượng tool vẽ ra sửa tự do bằng mọi cách**, tool không chặn, không hoàn lại; rà cả công cụ cũ — AGENTS mục 37.
 
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (25/12 — nhánh `claude1/tran-mat-cat` → `thu-nghiem`, PR #176, xếp trên #175): TRẦN GIẬT CẤP, KHE RÈM, KHE LED VẼ THẲNG TRÊN MẶT CẮT / MẶT ĐỨNG — hết chặng VH3.** Bấm một lần trong phòng là có cả tấm trần, khung xương, đèn,
-ty treo tới đáy sàn; bấm tiếp thì khe thêm vào chính trần đó. Kéo tay nắm thì tấm vẫn dày đều; kéo một đầu lên thành trần dốc, uốn thành vòm, thêm đỉnh cũng được; N nhận cả LINE xiên, ARC vẽ sẵn. Spec `ui/draw-any-view.md` mục 12; nhật ký `2026-12-25-claude-tran-mat-cat.md`. F 2228–2235.
+**Mới nhất (25/12 — nhánh `claude1/ra-tu-do` → `thu-nghiem`, PR #177, xếp trên #176): RÀ "TỰ DO" PHẦN 1 — LƯỚI TRỤC, TRỤC COS, KHỐI "HỆ TRỤC".** Dời, xoay, lật, phóng, cắt, chép, xóa rồi OOPS bằng
+lệnh AutoCAD: để thế nào đứng yên thế đó, tool chỉ đọc lại số liệu. Trục bị cắt khúc vẫn là một trục. Robot có bước `tudo`: thử mọi lệnh sửa trên một món, dùng tiếp cho mọi loại đối tượng (`tools/robot/README.md`).
+Spec `project/grid-v2.md` mục cuối, `ui/free-drawing.md` bảng trục cos; nhật ký `2026-12-25-claude-ra-tu-do.md`. F 2236–2245.
 
 **Việc tiếp:**
-1. TD: robot rà "tự do" mọi loại đối tượng; chỗ code đang trả về / khóa đã liệt kê ở nhật ký lượt 8.
+1. TD phần 2, đo bằng `tudo` rồi sửa: tường (EXPLODE thì vẽ chồng, OOPS thiếu cửa + hatch), cửa (COPY ra chỗ trống bị hút vào tường), tag phòng (xoay, phóng bị trả lại), khối Tường / Vật dụng đang đóng; rồi tờ, bảng, dim, khung mặt cắt / trích đoạn, cột, dầm, sàn, đồ, len, chỉ trần, bộ triển khai. Chỗ code đang trả về / khóa: nhật ký lượt 8.
 2. BH2 (xem trước trên tab Trục & Cos, thẻ tờ ở tab Hồ sơ), BH3 (mọi bảng nhỏ bằng hình — dùng `DimFigure`).
 3. Khung tên cho bộ triển khai (ô "Đặt vào khung bản vẽ" đang luôn mờ, bộ mới không có khung).
 4. Công cụ còn thiếu theo `docs/de-xuat/2026-12-24-ho-so-mau.md`: HM3, HM8, HM2, HM4, HM9, HM6, HM5, HM7. Sau cùng: in PDF, file đối tác.
@@ -28,6 +29,7 @@ ty treo tới đáy sàn; bấm tiếp thì khe thêm vào chính trần đó. K
 
 | Lượt | Việc | PR | F |
 | --- | --- | --- | --- |
+| 14 | rà "tự do" phần 1: lưới trục, trục cos, khối "Hệ trục" | #177 | 2236–2245 |
 | 13 | trần giật cấp, khe rèm, khe LED vẽ thẳng trên mặt cắt / mặt đứng | #176 | 2228–2235 |
 | 12 | đồ nội thất đặt thẳng trên mặt cắt / mặt đứng | #175 | 2222–2227 |
 | 11 | chỉ trần, len vẽ thẳng trên mặt cắt / mặt đứng | #174 | 2218–2221 |
@@ -50,7 +52,7 @@ ty treo tới đáy sàn; bấm tiếp thì khe thêm vào chính trần đó. K
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176** (xếp chồng, soát theo thứ tự).
+**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177** (xếp chồng, soát theo thứ tự).
 
 ## Cách người dùng làm việc
 - Treo máy cho hai AI tự làm (`docs/HAI-AI.md`), ít thời gian ngồi duyệt. Báo bằng tiếng Việt ngắn, dễ hiểu.

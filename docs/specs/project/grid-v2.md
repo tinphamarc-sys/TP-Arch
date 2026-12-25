@@ -579,7 +579,7 @@ lại kế tiếp**. Tool chỉ đọc số liệu lưới từ hình đó. Ph�
 | **Cắt khúc** (BREAK, TRIM khoét giữa) | Vẫn là MỘT trục: các khúc cùng tên, dời cùng nhau, bảng nhỏ và nút xóa tính cả trục; bóng đứng yên. Chọn trục thấy thêm tay nắm ở chỗ cắt. Xóa khúc ngoài cùng → trục ngắn lại, bóng về đầu còn lại; OOPS trả về. JOIN liền lại → một nét |
 | Sửa **đường gãy** nối đầu trục với bóng (lưới khít) | Giữ hình vừa sửa; trục đổi chỗ, xoay, đổi tỷ lệ thì đường gãy đi theo đầu trục cả hình đó. Xóa → không hiện lại, OOPS → về. Phóng cả lưới to ra: bóng, đường gãy vừa phóng ở nguyên dù trục đã xa nhau |
 | **Khối "Hệ trục" đang đóng** (ADR-0022): dời, xoay, lật, phóng, cắt dán, EXPLODE, xóa | Như với lưới rời. Phép vừa làm được chuyển vào nội dung khối, bản chèn về tư thế thẳng, màn hình không đổi; bản chép khác của khối đứng yên. EXPLODE → món ở Model là lưới thật, khối cũ thành block thường |
-| Phóng khối hai chiều khác nhau | Giữ hình, số liệu lưới giữ như cũ, báo một dòng |
+| Phóng khối hai chiều khác nhau | Giữ hình, số liệu lưới giữ như cũ, báo một dòng (chỉ lần đầu) |
 | Layer lưới / ký hiệu đang khóa | Tool vẫn đưa bóng, đường gãy theo trục, không mở khóa layer |
 
 Tên trục: chép ra trùng tên → tự đặt tên kế; người dùng gõ tên trùng vào bóng → báo, giữ chữ đang gõ (02/12).

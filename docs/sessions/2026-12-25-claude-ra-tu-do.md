@@ -34,7 +34,9 @@ Nhánh: `claude1/ra-tu-do` (nền PR #176) → `thu-nghiem`. Spec: `docs/specs/p
 - Đo trước, chưa sửa (lượt sau): tường EXPLODE thì vẽ chồng, OOPS thiếu cửa và hatch; COPY cửa ra chỗ trống bị hút vào tường; tag phòng xoay, phóng bị trả lại.
 
 ## Kiểm tra
-KIEMTRA
+- Core: 3.858/3.858. Build 2021 và 2025: 0 lỗi.
+- AutoCAD 2021 thật (robot, bản cuối): 13 bài mới `tu-do-luoi` … `-10`, `tu-do-cos` … `-3` đạt 413/413 mục; 10 bài cũ có dùng lưới (mặt bằng cấu kiện, nội dung mặt bằng, tab bằng hình, thiết lập bộ ×2, triển khai phòng, phòng từ nét CAD, thẻ mẫu, len theo cửa, vẽ mặt cắt) đạt 167/167.
+- Chưa thử: AutoCAD 2025 thật, chuột thật, bản vẽ thật. Phần quét file đối tác mới đọc code, chưa chạy.
 
 ## Việc tiếp
 TD phần 2: tường, cửa, tag phòng, khối Tường / Vật dụng; rồi các loại còn lại (tờ, bảng, dim, khung mặt cắt / trích đoạn, cột, dầm, sàn, đồ, len, chỉ trần, bộ triển khai).
