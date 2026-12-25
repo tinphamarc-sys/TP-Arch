@@ -234,7 +234,7 @@ namespace TPArch.Module.Components.Services
                         ObjectId carrier = sections ? SectionEntities.CarrierOf(tr, loose) : ObjectId.Null;
                         if (!carrier.IsNull)
                         {
-                            if (carriers.Add(carrier) && ReadPart(tr, carrier) is (long Handle, SectionPart Part, bool Free) part)
+                            if (carriers.Add(carrier) && ReadPart(tr, carrier) is (long Handle, SectionPart Part, bool Free, bool MouthLeft) part)
                             {
                                 result.Parts.Add(part);
                             }
@@ -303,7 +303,7 @@ namespace TPArch.Module.Components.Services
         }
 
         /// <summary>Cấu kiện vẽ rời: thông số đúng thứ còn trên bản vẽ; hình người dùng đã sửa khác đi (cung, nhiều góc) → Free.</summary>
-        private static (long Handle, SectionPart Part, bool Free)? ReadPart(Transaction tr, ObjectId id)
+        private static (long Handle, SectionPart Part, bool Free, bool MouthLeft)? ReadPart(Transaction tr, ObjectId id)
         {
             var carrier = (Autodesk.AutoCAD.DatabaseServices.Polyline)tr.GetObject(id, OpenMode.ForRead);
             if (!(SectionEntities.Read(tr, carrier) is SectionPart part))
@@ -312,8 +312,9 @@ namespace TPArch.Module.Components.Services
             }
 
             SectionEntities.TrimMissing(tr, carrier, part);
-            bool free = PolylineShapes.HasArc(carrier) || SectionShapes.Measure(part.Kind, PolylineShapes.Vertices(carrier)).IsFree;
-            return (carrier.Handle.Value, part, free);
+            List<Vector2> outline = PolylineShapes.Vertices(carrier);
+            bool free = PolylineShapes.HasArc(carrier) || SectionShapes.Measure(part.Kind, outline).IsFree;
+            return (carrier.Handle.Value, part, free, part.IsNiche && SectionFrame.Of(outline)?.X.X > 0); // trục X của hốc đi từ miệng vào
         }
 
         private sealed class Selection
@@ -325,7 +326,7 @@ namespace TPArch.Module.Components.Services
             public List<(long Handle, Slab Slab)> Slabs { get; } = new List<(long Handle, Slab Slab)>();
 
             /// <summary>Cấu kiện vẽ rời trên mặt cắt / mặt đứng.</summary>
-            public List<(long Handle, SectionPart Part, bool Free)> Parts { get; } = new List<(long Handle, SectionPart Part, bool Free)>();
+            public List<(long Handle, SectionPart Part, bool Free, bool MouthLeft)> Parts { get; } = new List<(long Handle, SectionPart Part, bool Free, bool MouthLeft)>();
 
             public bool HasWalls { get; set; }
 

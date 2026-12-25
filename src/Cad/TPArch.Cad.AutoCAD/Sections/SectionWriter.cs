@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interop;
@@ -12,6 +13,23 @@ using Vector2 = TPArch.Core.Geometry.Vector2;
 
 namespace TPArch.Cad.AutoCAD.Sections
 {
+    /// <summary>Một món đã đổi trên bản vẽ — đủ để lùi trong lệnh vẽ (<see cref="SectionWriter.Revert"/>).</summary>
+    public sealed class SectionEdit
+    {
+        public ObjectId Id { get; set; }
+
+        /// <summary>Trước khi sửa; null = món mới vẽ.</summary>
+        public SectionPart? Before { get; set; }
+
+        public List<Vector2>? Old { get; set; }
+
+        /// <summary>Sau khi sửa; null = món đã xóa.</summary>
+        public SectionPart? After { get; set; }
+
+        /// <summary>Nét đã xóa (nét bao, hatch, vữa) của món không còn.</summary>
+        public List<ObjectId> Erased { get; } = new List<ObjectId>();
+    }
+
     /// <summary>
     /// Vẽ / sửa cấu kiện vẽ rời trên mặt cắt, mặt đứng (spec docs/specs/ui/draw-any-view.md) đúng quy ước hình triển khai đã duyệt: mỗi khối MỘT polyline kín trên layer của cấu kiện, hatch vật
     /// liệu liên kết, lớp vữa / hoàn thiện nét mảnh không hatch, tường nằm dưới bê tông. Sửa NGAY TRÊN đối tượng đang có — màu, layer, nét in người dùng đã đổi giữ nguyên. Một phiên bản dùng
@@ -42,7 +60,8 @@ namespace TPArch.Cad.AutoCAD.Sections
                 return SymbolTables.EnsureLayer(_tr, _db, edge);
             }
 
-            return Role(!part.IsCut ? nameof(DeployStroke.Visible)
+            return Role(part.IsOpening && !part.IsCut ? DeployLayers.Door
+                : !part.IsCut || part.IsHole ? nameof(DeployStroke.Visible) // cắt qua cửa: hai mặt tường nhìn thấy sau chỗ hở
                 : part.IsSlab ? DeployLayers.Slab
                 : part.IsBeam ? DeployLayers.Beam
                 : part.IsColumn ? DeployLayers.Column
@@ -59,6 +78,125 @@ namespace TPArch.Cad.AutoCAD.Sections
             carrier.SetByLayer();
             Dress(space, carrier, part);
             return carrier.ObjectId;
+        }
+
+        /// <summary>Mảnh tường tách ra khi khoét: màu, layer, nét in, mẫu hatch chép của tường gốc (người dùng có thể đã đổi).</summary>
+        private ObjectId CreateLike(ObjectId sourceId, SectionPart part, IReadOnlyList<Vector2> outline)
+        {
+            var source = (Polyline)_tr.GetObject(sourceId, OpenMode.ForRead);
+            ObjectId id = Create(source.OwnerId, part, outline);
+            var carrier = (Polyline)_tr.GetObject(id, OpenMode.ForWrite);
+            carrier.SetPropertiesFrom(source);
+            List<(ObjectId Id, SectionFollower Mark)> styles = SectionEntities.Followers(_tr, source);
+            foreach ((ObjectId own, SectionFollower follower) in SectionEntities.Followers(_tr, carrier))
+            {
+                ObjectId like = styles.Where(s => SectionSides.Of(s.Mark.Side) == SectionSides.Of(follower.Side)).Select(s => s.Id).FirstOrDefault();
+                if (!like.IsNull)
+                {
+                    CopyStyle(like, own);
+                }
+            }
+
+            return id;
+        }
+
+        private void CopyStyle(ObjectId from, ObjectId to)
+        {
+            var source = (Entity)_tr.GetObject(from, OpenMode.ForRead);
+            var target = (Entity)_tr.GetObject(to, OpenMode.ForWrite, false, true);
+            target.SetPropertiesFrom(source);
+            if (source is Hatch old && target is Hatch hatch && (old.PatternName != hatch.PatternName || Math.Abs(old.PatternScale - hatch.PatternScale) > 1e-9 || Math.Abs(old.PatternAngle - hatch.PatternAngle) > 1e-9))
+            {
+                try
+                {
+                    EntityFactory.SetPattern(hatch, old.PatternName, old.PatternScale, old.PatternAngle, existing: true);
+                    hatch.EvaluateHatch(true);
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    // Mẫu riêng của người dùng không dựng lại được: giữ mẫu của vật liệu.
+                }
+            }
+        }
+
+        /// <summary>Ghi tường sau khi khoét / liền (<see cref="SectionWallSet.Changes"/>): sửa ngay trên tường đang có, mảnh mới theo kiểu nét của tường gốc.</summary>
+        /// <param name="idOf">Số thứ tự trong bộ tường → đối tượng.</param>
+        /// <param name="spaceId">Nơi vẽ tường dựng lại từ đầu (cửa từng chiếm hết tường).</param>
+        /// <param name="holes">Cửa, hốc ĐANG CÓ phải ghi lại vì tường của nó vừa đổi, hoặc vì chính nó vừa đổi.</param>
+        public List<SectionEdit> Rebuild(SectionWallSet walls, Func<int, ObjectId> idOf, ObjectId spaceId, IEnumerable<SectionHoleChange>? holes = null)
+        {
+            var result = new List<SectionEdit>();
+            List<SectionWallChange> changes = walls.Changes(out List<int> erased);
+            foreach (SectionWallChange change in changes.Where(c => c.Key < 0)) // tách mảnh mới trước, lúc tường gốc còn đủ nét để chép kiểu
+            {
+                ObjectId from = change.From >= 0 ? idOf(change.From) : ObjectId.Null;
+                ObjectId id = from.IsNull ? Create(spaceId, change.Part, change.Outline) : CreateLike(from, change.Part, change.Outline);
+                result.Add(new SectionEdit { Id = id, After = change.Part });
+            }
+
+            foreach (SectionWallChange change in changes.Where(c => c.Key >= 0))
+            {
+                if (_tr.GetObject(idOf(change.Key), OpenMode.ForWrite, false, true) is Polyline carrier && SectionEntities.ReadActual(_tr, carrier) is SectionPart before)
+                {
+                    result.Add(Change(carrier, before, change.Part, change.Outline));
+                }
+            }
+
+            foreach (int key in erased)
+            {
+                if (_tr.GetObject(idOf(key), OpenMode.ForWrite, false, true) is Polyline carrier)
+                {
+                    var edit = new SectionEdit { Id = carrier.ObjectId, Before = SectionEntities.ReadActual(_tr, carrier), Old = PolylineShapes.Vertices(carrier) };
+                    edit.Erased.AddRange(SectionEntities.Followers(_tr, carrier).Select(f => f.Id));
+                    edit.Erased.Add(carrier.ObjectId);
+                    Erase(carrier);
+                    result.Add(edit);
+                }
+            }
+
+            foreach (SectionHoleChange hole in holes ?? Array.Empty<SectionHoleChange>())
+            {
+                if (_tr.GetObject(idOf(hole.Key), OpenMode.ForWrite, false, true) is Polyline carrier && SectionEntities.ReadActual(_tr, carrier) is SectionPart before)
+                {
+                    result.Add(Change(carrier, before, hole.Part, hole.Outline));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary><see cref="Apply"/> + ghi nhớ để lùi.</summary>
+        public SectionEdit Change(Polyline carrier, SectionPart before, SectionPart after, IReadOnlyList<Vector2>? outline)
+        {
+            var edit = new SectionEdit { Id = carrier.ObjectId, Before = before, Old = PolylineShapes.Vertices(carrier), After = after };
+            Apply(carrier, before, after, outline);
+            return edit;
+        }
+
+        /// <summary>Lùi các thay đổi, cái sau trước: tường, cửa về đúng như trước; món vừa vẽ bị xóa.</summary>
+        public void Revert(IEnumerable<SectionEdit> edits)
+        {
+            foreach (SectionEdit edit in edits.Reverse())
+            {
+                if (edit.After is null)
+                {
+                    foreach (ObjectId id in edit.Erased)
+                    {
+                        _tr.GetObject(id, OpenMode.ForWrite, true, true).Erase(false);
+                    }
+                }
+                else if (!edit.Id.IsErased && _tr.GetObject(edit.Id, OpenMode.ForWrite, false, true) is Polyline carrier)
+                {
+                    if (edit.Before is null)
+                    {
+                        Erase(carrier);
+                    }
+                    else
+                    {
+                        Apply(carrier, edit.After, edit.Before, edit.Old);
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -122,27 +260,15 @@ namespace TPArch.Cad.AutoCAD.Sections
 
             var space = (BlockTableRecord)_tr.GetObject(carrier.OwnerId, OpenMode.ForWrite);
             var next = new SectionMark { Id = after.Id, Kind = after.Kind };
-            next.Hatch = ApplyHatch(space, carrier, before, after, followers, reshaped);
-            List<Vector2> shape = PolylineShapes.Vertices(carrier);
-            foreach (string side in new[] { SectionSides.Left, SectionSides.Right, SectionSides.Top, SectionSides.Bottom })
+            if (after.IsHole)
             {
-                followers.TryGetValue(side, out ObjectId old);
-                List<Vector2>? points = after.LayerAt(side) > 0 ? SectionShapes.Layer(after.Kind, shape, side, after.LayerAt(side)) : null;
-                if (points is null)
-                {
-                    if (!old.IsNull && after.LayerAt(side) <= 0)
-                    {
-                        _tr.GetObject(old, OpenMode.ForWrite, false, true).Erase();
-                    }
-                    else if (!old.IsNull)
-                    {
-                        next.Layers.Add((side, old.Handle.Value)); // hình tự do: lớp đang có để yên
-                    }
-
-                    continue;
-                }
-
-                next.Layers.Add((side, old.IsNull ? AddLayer(space, carrier, side, points) : MoveLayer(old, carrier, side, points)));
+                DrawBits(space, carrier, after, followers, next, Math.Abs(before.Scale - after.Scale) > 1e-6);
+            }
+            else
+            {
+                next.Hatch = ApplyHatch(space, carrier, before, after, followers, reshaped);
+                followers.Remove(SectionEntities.HatchSide);
+                ApplyLayers(space, carrier, after, followers, next);
             }
 
             bool added = next.Hatch != mark.Hatch || next.Layers.Any(l => !mark.Layers.Contains(l));
@@ -153,8 +279,173 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
         }
 
-        /// <summary>Đổi nét bao tại chỗ (tường, dầm nhường phần nằm trong sàn vừa vẽ).</summary>
-        public void Reshape(Polyline carrier, SectionPart part, IReadOnlyList<Vector2> outline) => Apply(carrier, part, part, outline);
+        /// <summary>Lớp vữa theo dữ liệu mới: dải cùng tên sửa tại chỗ; tên đổi (tường vừa có hốc, một mặt thành hai dải) thì dải cùng mặt được dùng lại; dải không còn trong dữ liệu thì xóa.</summary>
+        private void ApplyLayers(BlockTableRecord space, Polyline carrier, SectionPart after, Dictionary<string, ObjectId> old, SectionMark next)
+        {
+            List<Vector2> shape = PolylineShapes.Vertices(carrier);
+            var owners = new Dictionary<SectionLayer, ObjectId>();
+            var styles = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, ObjectId> item in old)
+            {
+                styles[SectionSides.Of(item.Key)] = item.Value;
+            }
+
+            foreach (bool exact in new[] { true, false })
+            {
+                foreach (SectionLayer layer in after.Layers.Where(l => !owners.ContainsKey(l)))
+                {
+                    string? key = exact ? (old.ContainsKey(layer.Key) ? layer.Key : null) : old.Keys.FirstOrDefault(k => SectionSides.Of(k) == layer.Side);
+                    if (key != null)
+                    {
+                        owners[layer] = old[key];
+                        old.Remove(key);
+                    }
+                }
+            }
+
+            foreach (SectionLayer layer in after.Layers)
+            {
+                bool had = owners.TryGetValue(layer, out ObjectId id);
+                if (SectionShapes.Layer(after.Kind, shape, layer) is List<Vector2> points)
+                {
+                    long handle = had ? MoveLayer(id, carrier, layer.Key, points) : AddLayer(space, carrier, layer.Key, points);
+                    next.Layers.Add((layer.Key, handle));
+                    if (!had && styles.TryGetValue(layer.Side, out ObjectId like))
+                    {
+                        CopyStyle(like, Id(handle));
+                    }
+                }
+                else if (had)
+                {
+                    next.Layers.Add((layer.Key, id.Handle.Value)); // hình tự do: lớp đang có để yên
+                }
+            }
+
+            foreach (ObjectId id in old.Values)
+            {
+                _tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
+            }
+        }
+
+        /// <summary>
+        /// Nét đi theo cửa, hốc (<see cref="SectionHoles.Bits"/>): nét đang có sửa tại chỗ, nét mới vẽ thêm, nét không còn (đổi loại cửa, bỏ lanh tô) thì xóa; nét người dùng đã xóa không vẽ lại.
+        /// </summary>
+        /// <param name="alive">Nét còn sống theo tên.</param>
+        /// <param name="restyle">Tỷ lệ hình vừa đổi: mẫu hatch đổi mật độ.</param>
+        internal void DrawBits(BlockTableRecord space, Polyline carrier, SectionPart part, Dictionary<string, ObjectId> alive, SectionMark next, bool restyle = false)
+        {
+            foreach (SectionBit bit in SectionHoles.Bits(part, PolylineShapes.Vertices(carrier)).Where(b => !part.Hole!.IsOff(b.Key)))
+            {
+                Polyline line;
+                bool moved = false;
+                if (alive.TryGetValue(bit.Key, out ObjectId id))
+                {
+                    alive.Remove(bit.Key);
+                    line = (Polyline)_tr.GetObject(id, OpenMode.ForWrite, false, true);
+                    moved = !SectionShapes.Same(bit.Points, PolylineShapes.Vertices(line), 1e-6);
+                    if (moved)
+                    {
+                        PolylineShapes.SetVertices(line, bit.Points);
+                        line.Closed = bit.Closed;
+                    }
+                }
+                else
+                {
+                    line = EntityFactory.CreatePolyline(bit.Points, bit.Closed);
+                    line.SetDatabaseDefaults(_db);
+                    line.LayerId = Role(bit.Role);
+                    _tr.AppendTo(space, line);
+                    line.SetByLayer();
+                }
+
+                SectionEntities.WriteFollower(_tr, line, carrier.Handle.Value, bit.Key);
+                next.Layers.Add((bit.Key, line.Handle.Value));
+                string key = bit.Key + SectionHoles.HatchSuffix;
+                bool has = alive.TryGetValue(key, out ObjectId hatchId);
+                alive.Remove(key);
+                if (bit.MaterialId.Length == 0 || part.Hole!.IsOff(key))
+                {
+                    continue;
+                }
+
+                long hatch = !has ? AddHatch(space, line.ObjectId, bit.MaterialId, part.Scale, carrier.Handle.Value, key)
+                    : moved || restyle ? Refill(hatchId, line.ObjectId, restyle ? ConstructionMaterials.Find(_settings.Materials, bit.MaterialId) : null, part.Scale) : hatchId.Handle.Value;
+                if (hatch != 0)
+                {
+                    next.Layers.Add((key, hatch));
+                    if (!has)
+                    {
+                        Below(space, Id(hatch), line.ObjectId);
+                    }
+                }
+            }
+
+            foreach (ObjectId id in alive.Values)
+            {
+                _tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
+            }
+        }
+
+        /// <summary>Hatch của một nét vừa dời / vừa đổi tỷ lệ: lấy lại biên, giữ màu và mẫu người dùng đã đổi.</summary>
+        private long Refill(ObjectId id, ObjectId boundary, MaterialDefinition? restyle, double scale)
+        {
+            var hatch = (Hatch)_tr.GetObject(id, OpenMode.ForWrite, false, true);
+            try
+            {
+                if (restyle != null && restyle.HasHatch && HasPattern(restyle.Hatch))
+                {
+                    EntityFactory.SetPattern(hatch, restyle.Hatch, HatchScale(restyle, scale), restyle.HatchAngleRadians, existing: true);
+                }
+
+                Relink(hatch, boundary);
+                hatch.EvaluateHatch(true);
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                // AutoCAD tự dựng lại hatch liên kết khi lệnh xong.
+            }
+
+            return hatch.Handle.Value;
+        }
+
+        private void Below(BlockTableRecord space, ObjectId id, ObjectId over)
+        {
+            try
+            {
+                var order = (DrawOrderTable)_tr.GetObject(space.DrawOrderTableId, OpenMode.ForWrite);
+                order.MoveBelow(new ObjectIdCollection { id }, over);
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                // Không xếp được thứ tự: hình vẫn đúng.
+            }
+        }
+
+        /// <summary>Tường, cửa, sàn quanh các điểm này — đủ để khoét, liền và đo cao đáy, khỏi đọc cả bản vẽ.</summary>
+        public SectionSceneReader ReadAround(IEnumerable<Vector2> points)
+        {
+            List<Vector2> all = points.ToList();
+            double reach = SectionPlacer.Reach;
+            Extents3d? region = all.Count == 0 ? (Extents3d?)null : new Extents3d(
+                new Point3d(all.Min(p => p.X) - reach, all.Min(p => p.Y) - reach, double.MinValue / 4), new Point3d(all.Max(p => p.X) + reach, all.Max(p => p.Y) + reach, double.MaxValue / 4));
+            return SectionSceneReader.Read(_tr, _db, _settings, region, walls: true);
+        }
+
+        /// <summary>Cửa, hốc về đúng hình + nét đi theo sau khi đã xét chỗ đứng trên tường.</summary>
+        /// <param name="alive">Nét còn dùng được theo tên.</param>
+        public void Settle(Polyline carrier, SectionPart part, IReadOnlyList<Vector2> outline, Dictionary<string, ObjectId> alive)
+        {
+            Write(carrier);
+            if (!SectionShapes.Same(outline, PolylineShapes.Vertices(carrier), 1e-6))
+            {
+                PolylineShapes.SetVertices(carrier, outline);
+                carrier.Closed = true;
+            }
+
+            var next = new SectionMark { Id = part.Id, Kind = part.Kind };
+            DrawBits((BlockTableRecord)_tr.GetObject(carrier.OwnerId, OpenMode.ForWrite), carrier, part, alive, next);
+            Save(carrier, part, next);
+        }
 
         /// <summary>Xóa cấu kiện + hatch + lớp phụ của nó.</summary>
         public void Erase(Polyline carrier)
@@ -189,23 +480,27 @@ namespace TPArch.Cad.AutoCAD.Sections
                 part.Id = Guid.NewGuid().ToString("N");
             }
 
-            var mark = new SectionMark { Id = part.Id, Kind = part.Kind, Hatch = AddHatch(space, carrier, part) };
-            List<Vector2> outline = PolylineShapes.Vertices(carrier);
-            foreach (SectionLayer layer in part.Layers.ToList())
+            var mark = new SectionMark { Id = part.Id, Kind = part.Kind };
+            if (part.IsHole)
             {
-                if (SectionShapes.Layer(part.Kind, outline, layer.Side, layer.Thickness) is List<Vector2> points)
-                {
-                    mark.Layers.Add((layer.Side, AddLayer(space, carrier, layer.Side, points)));
-                }
+                DrawBits(space, carrier, part, new Dictionary<string, ObjectId>(StringComparer.Ordinal), mark);
+                Save(carrier, part, mark);
+                return;
             }
+
+            mark.Hatch = AddHatch(space, carrier, part);
+            ApplyLayers(space, carrier, part, new Dictionary<string, ObjectId>(StringComparer.Ordinal), mark);
 
             Save(carrier, part, mark);
             Order(space, carrier, part, mark);
         }
 
-        internal long AddHatch(BlockTableRecord space, Polyline carrier, SectionPart part)
+        internal long AddHatch(BlockTableRecord space, Polyline carrier, SectionPart part) =>
+            AddHatch(space, carrier.ObjectId, part.MaterialId, part.Scale, carrier.Handle.Value, SectionEntities.HatchSide);
+
+        private long AddHatch(BlockTableRecord space, ObjectId boundary, string materialId, double scale, long owner, string side)
         {
-            MaterialDefinition? material = ConstructionMaterials.Find(_settings.Materials, part.MaterialId);
+            MaterialDefinition? material = ConstructionMaterials.Find(_settings.Materials, materialId);
             if (material is null || !material.HasHatch)
             {
                 return 0;
@@ -219,8 +514,8 @@ namespace TPArch.Cad.AutoCAD.Sections
 
             try
             {
-                Hatch hatch = _tr.AppendLinkedHatch(space, carrier.ObjectId, material.Hatch, HatchScale(material, part), Role(DeployLayers.Hatch), material.HatchAngleRadians);
-                SectionEntities.WriteFollower(_tr, hatch, carrier.Handle.Value, SectionEntities.HatchSide);
+                Hatch hatch = _tr.AppendLinkedHatch(space, boundary, material.Hatch, HatchScale(material, scale), Role(DeployLayers.Hatch), material.HatchAngleRadians);
+                SectionEntities.WriteFollower(_tr, hatch, owner, side);
                 return hatch.Handle.Value;
             }
             catch (Autodesk.AutoCAD.Runtime.Exception ex)
@@ -263,6 +558,7 @@ namespace TPArch.Cad.AutoCAD.Sections
             Fingerprints.Stamp(_tr, carrier, part.Id, BimKinds.SectionPart);
             mark.Id = part.Id;
             mark.Kind = part.Kind;
+            mark.Hole = part.IsHole ? part : null;
             SectionEntities.WriteMark(_tr, carrier, mark);
         }
 
@@ -281,9 +577,22 @@ namespace TPArch.Cad.AutoCAD.Sections
                 return true;
             }
 
+            if (measure.IsNotched)
+            {
+                (part.Width, part.Height) = (Round(measure.Width), Round(measure.Height));
+                return true;
+            }
+
             if (!measure.IsRect || part.IsSlab)
             {
                 return false;
+            }
+
+            if (part.Hole is SectionHole hole)
+            {
+                part.Height = Round(measure.Height);
+                (part.Width, hole.Depth) = part.IsCut ? (part.Width, Round(measure.Width)) : (Round(measure.Width), hole.Depth); // mặt cắt: bề ngang là bề dày tường / sâu hốc
+                return true;
             }
 
             double shown = part.Height - part.Cover;
@@ -401,7 +710,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                         return 0;
                     }
 
-                    EntityFactory.SetPattern(hatch, material.Hatch, HatchScale(material, after), material.HatchAngleRadians, existing: true);
+                    EntityFactory.SetPattern(hatch, material.Hatch, HatchScale(material, after.Scale), material.HatchAngleRadians, existing: true);
                 }
 
                 if (reshaped)
@@ -431,8 +740,8 @@ namespace TPArch.Cad.AutoCAD.Sections
             hatch.AppendLoop(HatchLoopTypes.External, new ObjectIdCollection { boundary });
         }
 
-        private double HatchScale(MaterialDefinition material, SectionPart part) =>
-            HatchPatternCatalog.ScaleFor(_db, material.Hatch, material.HatchSpacing, part.Scale > 0 ? part.Scale : _settings.DrawingScale, material.HatchScale);
+        private double HatchScale(MaterialDefinition material, double scale) =>
+            HatchPatternCatalog.ScaleFor(_db, material.Hatch, material.HatchSpacing, scale > 0 ? scale : _settings.DrawingScale, material.HatchScale);
 
         private bool HasPattern(string name) =>
             (_patterns ??= new HashSet<string>(HatchPatternCatalog.GetNames(_db), StringComparer.OrdinalIgnoreCase)).Contains(name);

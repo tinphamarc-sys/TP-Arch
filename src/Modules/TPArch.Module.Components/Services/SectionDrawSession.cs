@@ -26,13 +26,14 @@ using Vector2 = TPArch.Core.Geometry.Vector2;
 namespace TPArch.Module.Components.Services
 {
     /// <summary>
-    /// Một lượt vẽ dầm / sàn / cột / tường trên mặt cắt hoặc mặt đứng (spec docs/specs/ui/draw-any-view.md mục 3): rê → bấm là có hình đúng quy ước hình triển khai, tự chạm sàn, tự treo dưới sàn; phím một
-    /// chạm + bảng nhỏ đổi tại chỗ; U lùi từng món. Nét quanh chỗ vẽ đọc MỘT lần lúc vào lệnh (AGENTS.md mục 33). Mọi lựa chọn nhớ trên máy theo loại + hình.
+    /// Một lượt vẽ dầm / sàn / cột / tường / cửa / hốc trên mặt cắt hoặc mặt đứng (spec docs/specs/ui/draw-any-view.md mục 3, 9): rê → bấm là có hình đúng quy ước hình triển khai, tự chạm sàn, tự treo
+    /// dưới sàn, tường tự hở quanh cửa; phím một chạm + bảng nhỏ đổi tại chỗ; U lùi từng món. Nét quanh chỗ vẽ đọc MỘT lần lúc vào lệnh (AGENTS.md mục 33). Mọi lựa chọn nhớ trên máy theo loại + hình.
     /// </summary>
     internal sealed class SectionDrawSession
     {
         private const string StatePrefix = "components.section.";
         private const string ScaleKey = StatePrefix + "scale"; // chung mọi loại: một hình có một tỷ lệ
+        private const string FlipKey = StatePrefix + "niche.flip";
 
         private readonly Document _doc;
         private readonly Editor _ed;
@@ -61,16 +62,24 @@ namespace TPArch.Module.Components.Services
 
         private static SectionPartPanelHost? Panel => ComponentsRuntime.PartPanel;
 
+        private bool IsHole => SectionHoleKinds.Is(_kind);
+
         /// <summary>Vẽ tới khi Enter / Esc. false = người dùng vừa đổi về mặt bằng (bên gọi vẽ tiếp ở mặt bằng).</summary>
         public bool Run()
         {
             var watch = Stopwatch.StartNew();
-            _reader = _doc.ReadOnly(tr => SectionSceneReader.Read(tr, _db, _settings));
+            _reader = _doc.ReadOnly(tr => SectionSceneReader.Read(tr, _db, _settings, walls: IsHole || _kind == SolidKinds.Wall));
             ComponentsRuntime.Logger?.Info($"Vẽ {_name} {DrawViewState.Current}: đọc {_reader.Scene.Count} nét quanh chỗ vẽ trong {watch.ElapsedMilliseconds} ms.");
             using (var keys = new OneTouchKeys())
             using (_jig = new SectionPartJig(_ed, _reader.Scene, () => keys.Typed))
             {
                 _jig.Options.DefaultHeight = SettingsRules.WallHeight(_settings);
+                if (IsHole)
+                {
+                    _jig.Options.WallDepth = SectionTypeSource.WallDepth();
+                    _jig.Options.Flip = _kind == SectionHoleKinds.Niche && ToolState.GetFlag(FlipKey, false);
+                }
+
                 LoadView(DrawViewState.Current);
                 keys.Bind(ToolActions.Cycle, NextAlign);
                 keys.Bind(ToolActions.Distance, () => OneTouchKeys.SendKeyword(SectionPartJig.KeyDistance)); // lượt rê dừng → gõ số trên dim tạm
@@ -162,11 +171,26 @@ namespace TPArch.Module.Components.Services
         /// <summary>Một thay đổi trên bảng nhỏ / phím: áp, nhớ, hình rê vẽ lại ngay.</summary>
         private void Apply(SectionPartPatch patch)
         {
+            if (patch.Flip && _kind == SectionHoleKinds.Niche)
+            {
+                _jig.Options.Flip = !_jig.Options.Flip; // miệng hốc theo phía con trỏ hay phía kia: của lệnh, không phải của hốc
+                ToolState.SetFlag(FlipKey, _jig.Options.Flip);
+                _jig.Invalidate();
+                CursorNudge.Nudge();
+                return;
+            }
+
             _setup.Apply(patch, _types);
-            if (_setup.Part.TypeId.Length > 0)
+            if (_kind == SectionHoleKinds.Niche)
+            {
+                SectionTypeSource.KeepNiche(_setup.Part);
+                _types = SectionTypeSource.Of(_kind);
+                SectionPartEdits.Retype(_setup.Part, _types);
+                (_setup.TypeId, _setup.Stamp) = (_types[0].Id, _types[0].Stamp);
+            }
+            else if (_setup.Part.TypeId.Length > 0)
             {
                 SectionTypeSource.Use(_kind, _setup.Part.TypeId); // gõ cỡ trùng một kiểu có sẵn = chọn kiểu đó
-                _setup.TypeId = _setup.Part.TypeId;
             }
 
             if (patch.Scale is double scale && scale > 0)
@@ -182,7 +206,14 @@ namespace TPArch.Module.Components.Services
         private void NextAlign()
         {
             SectionPart part = _setup.Part;
-            if (part.IsSlab)
+            if (part.IsHole && part.IsCut)
+            {
+                if (part.IsNiche)
+                {
+                    Apply(new SectionPartPatch { Flip = true });
+                }
+            }
+            else if (part.IsSlab)
             {
                 Apply(new SectionPartPatch { Align = part.Align > 0 ? 0 : 1 });
             }
@@ -251,6 +282,10 @@ namespace TPArch.Module.Components.Services
                     {
                         Write(draft);
                     }
+                    else if (IsHole)
+                    {
+                        _ed.WriteMessage("\nTP-Arch: chỗ này đã có cửa hoặc hốc.");
+                    }
 
                     break;
             }
@@ -266,57 +301,77 @@ namespace TPArch.Module.Components.Services
             _jig.Restart();
         }
 
-        /// <summary>Ghi hình vừa bấm; sàn / dầm vẽ sau thì món đang đứng dưới nhường phần nằm trong nó. false = chỗ này đã có đúng hình đó.</summary>
+        /// <summary>
+        /// Ghi hình vừa bấm; sàn / dầm vẽ sau thì món đang đứng dưới nhường phần nằm trong nó; cửa, hốc thì tường hở ra; tường vẽ qua cửa đang đứng riêng thì hở sẵn. false = chỗ này đã có đúng hình đó.
+        /// </summary>
         private bool Write(SectionDraft draft)
         {
             SectionPart part = SectionPlacer.Finish(_setup.Part, draft);
-            if (_reader.Has(part.Kind, draft.Outline))
+            bool wall = part.IsWall && part.IsCut;
+            if (_reader.Has(part.Kind, draft.Outline) || (wall && _reader.Scene.Walls.HasWall(draft.Outline)))
             {
                 _ed.WriteMessage($"\nTP-Arch: chỗ này đã có {_name} y hệt.");
                 return false;
             }
 
-            ObjectId id = ObjectId.Null;
-            var trimmed = new List<(ObjectId Id, SectionPart Before, SectionPart After, List<Vector2> Old, List<Vector2> New)>();
+            var edits = new List<SectionEdit>();
             _db.Run(tr =>
             {
                 var writer = new SectionWriter(tr, _db, _settings);
-                id = writer.Create(ObjectId.Null, part, draft.Outline);
-                foreach (ObjectId other in Under(part, draft.Outline))
+                SectionWallSet walls = _reader.Scene.Walls.Copy();
+                List<Vector2> outline = draft.Outline;
+                if (part.IsHole)
                 {
-                    if (Trim(tr, writer, other, part, draft.Outline) is (SectionPart before, SectionPart after, List<Vector2> old, List<Vector2> next))
+                    (part, outline) = walls.Cut(int.MaxValue, part, outline, adapt: false); // hình rê đã theo bề dày tường
+                }
+
+                var made = new SectionEdit { Id = writer.Create(ObjectId.Null, part, outline), After = part };
+                edits.Add(made);
+                if (part.IsHole)
+                {
+                    edits.AddRange(writer.Rebuild(walls, _reader.IdOf, _db.CurrentSpaceId));
+                }
+                else if (wall)
+                {
+                    edits.AddRange(TakeHoles(tr, writer, made.Id));
+                }
+
+                foreach (ObjectId other in Under(part, outline))
+                {
+                    if (Trim(tr, writer, other, part, outline) is SectionEdit trimmed)
                     {
-                        trimmed.Add((other, before, after, old, next));
+                        edits.Add(trimmed);
                     }
                 }
 
+                Reload(tr, edits);
                 _warnings.UnionWith(writer.Warnings);
             });
 
-            _reader.Put(id, draft.Outline, part.Kind);
-            foreach ((ObjectId other, SectionPart _, SectionPart after, List<Vector2> _, List<Vector2> outline) in trimmed)
-            {
-                _reader.Put(other, outline, after.Kind);
-            }
-
+            SectionTypeSource.Used(_kind, part.TypeId);
             Done(1, (tr, writer) =>
             {
-                if (Open(tr, id) is Polyline carrier)
-                {
-                    writer.Erase(carrier);
-                }
-
-                _reader.Remove(id);
-                foreach ((ObjectId other, SectionPart before, SectionPart after, List<Vector2> old, List<Vector2> _) in trimmed)
-                {
-                    if (Open(tr, other) is Polyline line)
-                    {
-                        writer.Apply(line, after, before, old);
-                        _reader.Put(other, old, before.Kind);
-                    }
-                }
+                writer.Revert(edits);
+                Reload(tr, edits);
             });
             return true;
+        }
+
+        /// <summary>Tường vừa có thêm: các cửa, hốc đang đứng riêng trên chỗ đó khoét nó ngay.</summary>
+        private List<SectionEdit> TakeHoles(Transaction tr, SectionWriter writer, ObjectId wall)
+        {
+            _reader.Put(tr, wall);
+            SectionWallSet walls = _reader.Scene.Walls.Copy();
+            return writer.Rebuild(walls, _reader.IdOf, _db.CurrentSpaceId, walls.Take(_reader.KeyOf(wall)));
+        }
+
+        /// <summary>Các món vừa đổi: bộ nét quanh chỗ vẽ theo đúng bản vẽ.</summary>
+        private void Reload(Transaction tr, IEnumerable<SectionEdit> edits)
+        {
+            foreach (ObjectId id in edits.Select(e => e.Id).Distinct())
+            {
+                _reader.Put(tr, id);
+            }
         }
 
         /// <summary>Món đang có mà đỉnh nằm trong sàn (dầm) vừa vẽ: dầm, cột, tường dưới sàn; cột, tường dưới dầm.</summary>
@@ -334,16 +389,10 @@ namespace TPArch.Module.Components.Services
                 .Select(p => p.Key).ToList();
         }
 
-        private static (SectionPart Before, SectionPart After, List<Vector2> Old, List<Vector2> New)? Trim(
-            Transaction tr, SectionWriter writer, ObjectId id, SectionPart solid, IReadOnlyList<Vector2> outline)
+        private static SectionEdit? Trim(Transaction tr, SectionWriter writer, ObjectId id, SectionPart solid, IReadOnlyList<Vector2> outline)
         {
-            if (!(Open(tr, id) is Polyline carrier) || PolylineShapes.HasArc(carrier) || !(SectionEntities.Read(tr, carrier) is SectionPart before) || before.IsCut != solid.IsCut)
-            {
-                return null;
-            }
-
-            List<Vector2> old = PolylineShapes.Vertices(carrier);
-            if (!(SectionPlacer.TrimUnder(old, outline) is (List<Vector2> trimmed, double cover)))
+            if (!(Open(tr, id) is Polyline carrier) || PolylineShapes.HasArc(carrier) || !(SectionEntities.Read(tr, carrier) is SectionPart before) || before.IsCut != solid.IsCut
+                || !(SectionPlacer.TrimUnder(PolylineShapes.Vertices(carrier), outline) is (List<Vector2> trimmed, double cover)))
             {
                 return null;
             }
@@ -358,13 +407,12 @@ namespace TPArch.Module.Components.Services
                 after.Height = Math.Max(0, after.Height - cover);
             }
 
-            writer.Apply(carrier, before, after, trimmed);
-            return (before, after, old, trimmed);
+            return writer.Change(carrier, before, after, trimmed);
         }
 
         /// <summary>
         /// N Từ nét: polyline kín có sẵn (của người dùng, của đối tác) thành cấu kiện ngay tại chỗ, giữ nguyên hình; sàn còn nhận LINE / polyline hở làm đường mặt sàn. Vẽ trước, định nghĩa sau
-        /// (AGENTS.md mục 34).
+        /// (AGENTS.md mục 34). Cửa, hốc: nằm trên tường thì tường hở đúng hình đó, không ép theo bề dày tường.
         /// </summary>
         private void TakeLines()
         {
@@ -379,7 +427,7 @@ namespace TPArch.Module.Components.Services
 
             var adopted = new List<(ObjectId Id, PolylineSnapshot Before)>();
             var bands = new List<(ObjectId Id, ObjectId Source)>();
-            var outlines = new List<(ObjectId Id, List<Vector2> Outline)>();
+            var edits = new List<SectionEdit>();
             int skipped = 0;
             _db.Run(tr =>
             {
@@ -401,7 +449,6 @@ namespace TPArch.Module.Components.Services
                         if (writer.Adopt(polyline, part, p => SectionPartEdits.Retype(p, _types)))
                         {
                             adopted.Add((id, before));
-                            outlines.Add((id, PolylineShapes.Vertices(polyline)));
                             continue;
                         }
                     }
@@ -412,33 +459,49 @@ namespace TPArch.Module.Components.Services
                         entity.UpgradeOpen();
                         entity.Erase();
                         bands.Add((created, id));
-                        outlines.Add((created, band));
                         continue;
                     }
 
                     skipped++;
                 }
 
+                foreach (ObjectId id in adopted.Select(a => a.Id).Concat(bands.Select(b => b.Id)))
+                {
+                    _reader.Put(tr, id);
+                }
+
+                if (IsHole)
+                {
+                    edits.AddRange(Seat(writer, adopted.Select(a => a.Id)));
+                }
+                else if (_kind == SolidKinds.Wall && _setup.Part.IsCut)
+                {
+                    foreach (ObjectId id in adopted.Select(a => a.Id))
+                    {
+                        List<SectionEdit> taken = TakeHoles(tr, writer, id);
+                        Reload(tr, taken);
+                        edits.AddRange(taken);
+                    }
+                }
+
+                Reload(tr, edits);
                 _warnings.UnionWith(writer.Warnings);
             });
-
-            foreach ((ObjectId id, List<Vector2> outline) in outlines)
-            {
-                _reader.Put(id, outline, _kind);
-            }
 
             if (skipped > 0)
             {
                 _ed.WriteMessage($"\nTP-Arch: bỏ qua {skipped} nét hở hoặc đã là đối tượng của tool.");
             }
 
-            if (outlines.Count == 0)
+            if (adopted.Count + bands.Count == 0)
             {
                 return;
             }
 
-            Done(outlines.Count, (tr, writer) =>
+            Done(adopted.Count + bands.Count, (tr, writer) =>
             {
+                writer.Revert(edits);
+                Reload(tr, edits);
                 foreach ((ObjectId id, PolylineSnapshot before) in adopted)
                 {
                     if (Open(tr, id) is Polyline line)
@@ -460,6 +523,28 @@ namespace TPArch.Module.Components.Services
                     tr.GetObject(source, OpenMode.ForWrite, true, true).Erase(false);
                 }
             });
+        }
+
+        /// <summary>Cửa, hốc vừa nhận từ nét: tường quanh đó hở ra, lanh tô và khung vẽ theo.</summary>
+        private List<SectionEdit> Seat(SectionWriter writer, IEnumerable<ObjectId> ids)
+        {
+            SectionWallSet walls = _reader.Scene.Walls.Copy();
+            var moves = new List<SectionHoleMove>();
+            foreach (int key in ids.Select(_reader.KeyOf))
+            {
+                if (walls.Holes.TryGetValue(key, out (SectionPart Part, List<Vector2> Outline) hole))
+                {
+                    moves.Add(new SectionHoleMove(key, hole.Part, walls.Faced(hole.Part, hole.Outline)) { Adapt = false });
+                }
+            }
+
+            List<SectionHoleChange> changes = walls.Move(moves);
+            foreach (SectionHoleChange change in changes)
+            {
+                change.Part.Hole!.Sill = SectionPlacer.SillOf(change.Part, change.Outline, _reader.Scene) ?? change.Part.Hole.Sill;
+            }
+
+            return writer.Rebuild(walls, _reader.IdOf, _db.CurrentSpaceId, changes);
         }
 
         /// <summary>Đường mặt sàn của LINE / polyline hở không có cung; khác → null.</summary>
@@ -496,7 +581,7 @@ namespace TPArch.Module.Components.Services
             _jig.Invalidate(); // món vừa vẽ thành "bên cạnh" của món kế
         }
 
-        /// <summary>Tab: gõ số ngay trên dim tạm (khoảng trống hai bên → đặt luôn; dài → điểm cuối; cao → giữ cho các món sau). Tab trong ô = dim kế.</summary>
+        /// <summary>Tab: gõ số ngay trên dim tạm (khoảng trống hai bên → đặt luôn; dài → điểm cuối; cao, cao đáy → giữ cho các món sau). Tab trong ô = dim kế.</summary>
         private void TypeOnDim(OneTouchKeys keys)
         {
             List<SectionDim> dims = _jig.Draft?.Dims.Where(d => d.Value >= 1).ToList() ?? new List<SectionDim>();
@@ -516,7 +601,7 @@ namespace TPArch.Module.Components.Services
                     _ed.UpdateScreen();
                     if (!(_jig.Label(dim.Key) is Point3d label) || !(ScreenPoints.Of(_ed, label, _jig.Cursor) is System.Windows.Point screen))
                     {
-                        typed = Ask(keys, dim.Key == SectionDim.Height ? "Cao" : dim.Key == SectionDim.Length ? "Dài" : "Khoảng cách", dim.Value);
+                        typed = Ask(keys, dim.Key == SectionDim.Height ? "Cao" : dim.Key == SectionDim.Sill ? "Cao đáy" : dim.Key == SectionDim.Length ? "Dài" : "Khoảng cách", dim.Value);
                         break;
                     }
 
@@ -542,6 +627,12 @@ namespace TPArch.Module.Components.Services
             if (key == SectionDim.Height)
             {
                 Apply(value > 0 ? new SectionPartPatch { Height = value } : new SectionPartPatch { Touch = true });
+                return;
+            }
+
+            if (key == SectionDim.Sill)
+            {
+                Apply(new SectionPartPatch { Sill = value }); // giữ cho các món sau, như cao
                 return;
             }
 

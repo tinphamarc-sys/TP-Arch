@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Components;
@@ -10,18 +11,22 @@ using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using TPArch.Module.Components.Views;
 using TPArch.UI.Shell;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+using SectionType = TPArch.Core.Sections.SectionType;
 
 namespace TPArch.Module.Components.Services
 {
     /// <summary>
     /// Kiểu dầm, sàn, cột, tường cho hình vẽ trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md): CÙNG danh sách và cùng kiểu đang dùng với mặt bằng — chọn D200x400 ở đâu thì vẽ hình nào cũng là
-    /// D200x400. Tường lấy qua <see cref="IWallTypeCatalog"/> của module Tường.
+    /// D200x400. Tường, cửa, bộ số hốc lấy qua <see cref="IWallTypeCatalog"/>, <see cref="IOpeningCatalog"/> của module Tường.
     /// </summary>
     internal static class SectionTypeSource
     {
         private const int StripCount = 8;
 
         private static IWallTypeCatalog? Walls => ComponentsRuntime.Host?.GetService<IWallTypeCatalog>();
+
+        private static IOpeningCatalog? Openings => ComponentsRuntime.Host?.GetService<IOpeningCatalog>();
 
         private static IReadOnlyList<BeamType> Beams => ComponentsRuntime.BeamTypes?.Types ?? BeamRules.Defaults();
 
@@ -40,6 +45,10 @@ namespace TPArch.Module.Components.Services
                     return ComponentCommandNames.SlabPick;
                 case SolidKinds.Column:
                     return ComponentCommandNames.ColumnPlace;
+                case SectionHoleKinds.Opening:
+                    return TpaCommandNames.OpeningAdd;
+                case SectionHoleKinds.Niche:
+                    return TpaCommandNames.NicheAdd;
                 default:
                     return TpaCommandNames.WallDraw;
             }
@@ -55,6 +64,12 @@ namespace TPArch.Module.Components.Services
                     return Slabs.Select(t => SectionType.Of(t)).ToList();
                 case SolidKinds.Column:
                     return Columns.Select(t => SectionType.Of(t)).ToList();
+                case SectionHoleKinds.Opening:
+                    LintelSettings lintels = Lintels();
+                    IReadOnlyList<DoorType>? doors = Openings?.Types;
+                    return (doors is null || doors.Count == 0 ? DoorTypeRules.Defaults(ComponentsRuntime.CurrentSettings()) : doors).Select(t => SectionType.Of(t, lintels)).ToList();
+                case SectionHoleKinds.Niche:
+                    return new[] { Niche(Openings?.Niche ?? WallNiche.CreateNew()) };
                 default:
                     IReadOnlyList<WallType>? walls = Walls?.Types;
                     return (walls is null || walls.Count == 0 ? WallTypeRules.Defaults(ComponentsRuntime.CurrentSettings()) : walls).Select(t => SectionType.Of(t)).ToList();
@@ -71,6 +86,10 @@ namespace TPArch.Module.Components.Services
                     return ComponentsRuntime.SlabTypes?.Current?.Id ?? string.Empty;
                 case SolidKinds.Column:
                     return ComponentsRuntime.ColumnTypes?.Current?.Id ?? string.Empty;
+                case SectionHoleKinds.Opening:
+                    return Openings?.CurrentId ?? string.Empty;
+                case SectionHoleKinds.Niche:
+                    return Of(kind)[0].Id;
                 default:
                     return Walls?.CurrentId ?? string.Empty;
             }
@@ -98,7 +117,39 @@ namespace TPArch.Module.Components.Services
                 case SolidKinds.Wall when Walls is IWallTypeCatalog walls:
                     walls.CurrentId = id;
                     break;
+                case SectionHoleKinds.Opening when Openings is IOpeningCatalog openings:
+                    openings.CurrentId = id;
+                    break;
             }
+        }
+
+        /// <summary>Vừa đặt một cửa kiểu này → lên đầu danh sách hay dùng.</summary>
+        public static void Used(string kind, string id)
+        {
+            if (kind == SectionHoleKinds.Opening && id.Length > 0)
+            {
+                Openings?.Used(id);
+            }
+        }
+
+        /// <summary>Số đo hốc vừa đổi lúc vẽ → bộ số dùng chung với mặt bằng.</summary>
+        public static void KeepNiche(SectionPart part)
+        {
+            if (Openings is IOpeningCatalog openings && part.Hole is SectionHole hole)
+            {
+                WallNiche niche = openings.Niche;
+                (niche.Width, niche.Height, niche.Depth, niche.Sill) = (part.Width, part.Height, hole.Depth, hole.Sill);
+                (niche.LintelTop, niche.LintelBottom) = (hole.LintelTop > 0, hole.LintelBottom > 0);
+                openings.Niche = niche;
+            }
+        }
+
+        /// <summary>Bề dày hoàn thiện của kiểu tường đang dùng — cửa đặt trước khi có tường.</summary>
+        public static double WallDepth()
+        {
+            IReadOnlyList<SectionType> types = Of(SolidKinds.Wall);
+            SectionType? type = SectionType.Find(types, CurrentId(SolidKinds.Wall)) ?? types.FirstOrDefault();
+            return type is null ? new SectionDrawOptions().WallDepth : type.Width + type.LeftCoat + type.RightCoat;
         }
 
         /// <summary>Hàng ô hình các kiểu trên bảng nhỏ; kiểu của cấu kiện đang chọn luôn có mặt.</summary>
@@ -114,6 +165,10 @@ namespace TPArch.Module.Components.Services
                     return RecentList.PickInOrder(Slabs, first, t => t.Id, StripCount).Select(t => Item(t.Id, t.Code, t.Code + " · dày " + t.Thickness.ToString("0.#"), SectionSwatch.SlabKind, 0, t.Thickness)).ToList();
                 case SolidKinds.Column:
                     return RecentList.PickInOrder(Columns, first, t => t.Id, StripCount).Select(t => Item(t.Id, t.Code, t.Code + " · " + t.SizeText, t.Shape, t.Width, t.Depth)).ToList();
+                case SectionHoleKinds.Opening:
+                    return Openings?.Strip(selectedId ?? string.Empty) ?? Array.Empty<QuickStripItem>();
+                case SectionHoleKinds.Niche:
+                    return Array.Empty<QuickStripItem>();
                 default:
                     return Walls?.Strip() ?? Array.Empty<QuickStripItem>();
             }
@@ -148,6 +203,11 @@ namespace TPArch.Module.Components.Services
 
                     CommandResume.Send(ComponentCommandNames.ColumnTypes, resume);
                     break;
+                case SectionHoleKinds.Opening:
+                    Openings?.OpenTable(selectId, resume);
+                    break;
+                case SectionHoleKinds.Niche:
+                    break; // hốc không có bảng kiểu: gõ số ngay trên hình
                 default:
                     Walls?.OpenTable(selectId, resume);
                     break;
@@ -163,6 +223,26 @@ namespace TPArch.Module.Components.Services
             }
 
             return part.IsColumn && SectionType.Find(Of(SolidKinds.Column), part.TypeId) is SectionType type && type.Other > 0 && Math.Abs(type.Other - type.Width) > SectionShapes.Tol;
+        }
+
+        private static SectionType Niche(WallNiche niche)
+        {
+            (double height, double _) = SectionHoles.DefaultLintels(Lintels(), false, niche.Width);
+            return SectionType.Niche(niche.Width, niche.Height, niche.Depth, niche.Sill, niche.LintelTop ? height : 0, niche.LintelBottom ? height : 0);
+        }
+
+        /// <summary>Cài đặt lanh tô của bản vẽ đang mở (bảng Lanh tô).</summary>
+        private static LintelSettings Lintels()
+        {
+            try
+            {
+                return AcApp.DocumentManager.MdiActiveDocument is Document doc ? doc.ReadOnly(tr => ComponentScheduleRenderer.ReadLintelSettings(tr, doc.Database)) : new LintelSettings();
+            }
+            catch (System.Exception ex)
+            {
+                ComponentsRuntime.Logger?.Error("Không đọc được cài đặt lanh tô — dùng mặc định.", ex);
+                return new LintelSettings();
+            }
         }
 
         private static QuickStripItem Item(string id, string label, string tip, string shape, double a, double b) =>

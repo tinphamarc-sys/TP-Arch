@@ -331,3 +331,5 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 
 - `TPA_WALL_DRAW` là vòng lặp theo `DrawViewState`: mặt cắt / mặt đứng → `ISectionDrawer.Draw(SolidKinds.Wall)` (module Cấu kiện vẽ), mặt bằng → như cũ; từ khóa M / C / D đổi hình ngay trong lệnh.
 - `Services/WallTypeCatalog` cho module Cấu kiện mượn bộ kiểu tường (kiểu đang chọn, đổi kiểu, mở bảng kiểu). Ô kiểu trên tab (`TypeStrips`) báo cho cả bảng tường lẫn lượt vẽ mặt cắt.
+- Đặt cửa, Hốc tường cũng vậy (25/12): `WallCommands.ByView(loại, vẽ mặt bằng)` bọc cả ba lệnh. `Services/OpeningCatalog` (`IOpeningCatalog`, `TPArch.UI.Shell`) cho module Cấu kiện mượn mã cửa, ô hình, bộ số
+  hốc (`NicheTemplate`) — mặt bằng và mặt cắt dùng chung kiểu đang chọn, chung danh sách hay dùng.

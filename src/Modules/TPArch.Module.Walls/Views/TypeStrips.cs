@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Project;
+using TPArch.Core.Sections;
 using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.ViewModels;
@@ -42,9 +43,10 @@ namespace TPArch.Module.Walls.Views
 
         public static QuickStrip Doors(ICommandSender commands)
         {
-            var strip = new QuickStrip(WallCommandNames.OpeningAdd, LoadDoors, id =>
+            var strip = new QuickStrip(WallCommandNames.OpeningAdd, () => LoadDoors(string.Empty), id =>
             {
-                if (!(WallsRuntime.DoorPanel?.UseType(id) ?? false) && WallsRuntime.DoorTypes != null)
+                bool placing = (WallsRuntime.DoorPanel?.UseType(id) ?? false) || (WallsRuntime.Host?.GetService<ISectionDrawer>()?.UseType(SectionHoleKinds.Opening, id) ?? false);
+                if (!placing && WallsRuntime.DoorTypes != null)
                 {
                     WallsRuntime.DoorTypes.CurrentId = id;
                     commands.Send(WallCommandNames.OpeningAdd);
@@ -80,11 +82,12 @@ namespace TPArch.Module.Walls.Views
             return (items, WallsRuntime.Types?.Current?.Id ?? string.Empty);
         }
 
-        private static (IReadOnlyList<QuickStripItem>, string) LoadDoors()
+        /// <param name="first">Kiểu phải có mặt (cửa đang chọn trên bản vẽ); rỗng = chỉ theo hay dùng.</param>
+        internal static (IReadOnlyList<QuickStripItem> Items, string CurrentId) LoadDoors(string first)
         {
             IReadOnlyList<DoorType> types = WallsRuntime.DoorTypes?.Types ?? Array.Empty<DoorType>();
             ProjectSettings settings = WallsRuntime.Settings.GetCurrent();
-            List<QuickStripItem> items = RecentList.PickInOrder(types, WallsRuntime.DoorRecent(), t => t.Id, Count).Select(t =>
+            List<QuickStripItem> items = RecentList.PickInOrder(types, first.Length > 0 ? new[] { first }.Concat(WallsRuntime.DoorRecent()).ToList() : WallsRuntime.DoorRecent(), t => t.Id, Count).Select(t =>
             {
                 var item = new DoorTypeItem(t, settings);
                 return new QuickStripItem(item.Id, item.Code, item.Code + " · " + item.Detail, item.Symbol, () => new DoorTypeSwatch { Template = item.Template, Symbol = item.Symbol });

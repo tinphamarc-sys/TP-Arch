@@ -19,7 +19,7 @@ using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 namespace TPArch.Module.Components.Services
 {
     /// <summary>
-    /// Bảng nhỏ của dầm, sàn, cột, tường vẽ trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md mục 4): lúc vẽ (<see cref="ShowDraw"/> — đổi gì hình rê đổi ngay) và lúc chọn (<see cref="ShowEdit"/> —
+    /// Bảng nhỏ của dầm, sàn, cột, tường, cửa, hốc vẽ trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md mục 4): lúc vẽ (<see cref="ShowDraw"/> — đổi gì hình rê đổi ngay) và lúc chọn (<see cref="ShowEdit"/> —
     /// đổi gì áp cho mọi món đang chọn bằng TPA_PART_EDIT, một bước UNDO).
     /// </summary>
     internal sealed class SectionPartPanelHost : IDisposable
@@ -29,6 +29,9 @@ namespace TPArch.Module.Components.Services
         private const string BeamIcon = "M2.5,4.5 H17.5 V9.5 H2.5 Z M6.5,4.5 L4,9.5 M11,4.5 L8.5,9.5 M15.5,4.5 L13,9.5 M4,9.5 V17 H7.5 V9.5 M12.5,9.5 V17 H16 V9.5";
         private const string SlabIcon = "M2.5,8.5 L10,4.5 L17.5,8.5 L10,12.5 Z M2.5,8.5 V11.5 L10,15.5 L17.5,11.5 V8.5 M10,12.5 V15.5 M6.25,10.5 L13.75,6.5";
 
+        private const string DoorIcon = "M2.5,17.5 H17.5 M5,17.5 V2.5 H15 V17.5 M5,2.5 L10.5,4.5 V15.5 L5,17.5 M9,9.5 V11";
+        private const string NicheIcon = "M2,6 H7 V10.5 H13 V6 H18 M2,14 H18 M7,6 H13";
+
         private readonly ICommandSender _commands;
         private readonly SectionPartViewModel _viewModel = new SectionPartViewModel();
         private QuickPanelWindow? _window;
@@ -37,6 +40,7 @@ namespace TPArch.Module.Components.Services
         private SectionPart _shown = new SectionPart();
         private bool _mixed;
         private bool _free;
+        private bool _mouthLeft;
         private Action<SectionPartPatch>? _drawChanged;
 
         public SectionPartPanelHost(ICommandSender commands)
@@ -75,7 +79,7 @@ namespace TPArch.Module.Components.Services
             _mode = Mode.Draw;
             _drawChanged = changed ?? throw new ArgumentNullException(nameof(changed));
             _mixed = false;
-            _free = false;
+            _free = _mouthLeft = false;
             Handles = Array.Empty<long>();
             Owner = null;
             QuickPanelWindow window = Window();
@@ -94,7 +98,7 @@ namespace TPArch.Module.Components.Services
 
             _shown = part.Clone();
             string size = Size(part);
-            _window.SetHeader("Vẽ " + SectionPartNames.Of(part.Kind).ToLowerInvariant(), DrawViews.Name(part.View) + (size.Length > 0 ? " · " + size : string.Empty), Icon(part.Kind));
+            _window.SetHeader((part.IsHole ? "Đặt " : "Vẽ ") + SectionPartNames.Of(part).ToLowerInvariant(), DrawViews.Name(part.View) + (size.Length > 0 ? " · " + size : string.Empty), Icon(part.Kind));
             _window.SetHints(Hints(part));
             Load(_shown, part.IsBeam ? part.Height : fixedHeight);
         }
@@ -111,7 +115,7 @@ namespace TPArch.Module.Components.Services
             return true;
         }
 
-        public void ShowEdit(Document doc, IReadOnlyList<(long Handle, SectionPart Part, bool Free)> parts)
+        public void ShowEdit(Document doc, IReadOnlyList<(long Handle, SectionPart Part, bool Free, bool MouthLeft)> parts)
         {
             if (parts is null || parts.Count == 0)
             {
@@ -127,11 +131,12 @@ namespace TPArch.Module.Components.Services
             _shown = parts[0].Part.Clone();
             _mixed = parts.Any(p => p.Part.Kind != _shown.Kind);
             _free = parts.Count == 1 && parts[0].Free;
+            _mouthLeft = parts[0].MouthLeft;
             QuickPanelWindow window = Window();
             window.PositionKey = "section.edit";
             string name = SectionPartNames.Of(_shown.Kind);
             window.SetHeader(
-                parts.Count == 1 ? name : _mixed ? parts.Count + " cấu kiện" : parts.Count + " " + name.ToLowerInvariant(),
+                parts.Count == 1 ? SectionPartNames.Of(_shown) : _mixed ? parts.Count + " cấu kiện" : parts.Count + " " + name.ToLowerInvariant(),
                 _mixed ? string.Empty : Size(_shown), Icon(_mixed ? string.Empty : _shown.Kind));
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });
             Load(_shown, _shown.Height);
@@ -166,11 +171,12 @@ namespace TPArch.Module.Components.Services
             _window = null;
         }
 
-        /// <summary>"DM200x400"; cỡ không khớp kiểu nào thì ghi cỡ; mảng tường mặt đứng không thấy bề dày → ghi cao.</summary>
+        /// <summary>"DM200x400"; cỡ không khớp kiểu nào thì ghi cỡ; mảng tường mặt đứng không thấy bề dày → ghi cao; cửa luôn kèm rộng × cao.</summary>
         private static string Size(SectionPart part)
         {
             string width = part.Width.ToString("0.#", CultureInfo.InvariantCulture), height = part.Height.ToString("0.#", CultureInfo.InvariantCulture);
-            return part.IsWall && !part.IsCut ? (part.Height > 0 ? "cao " + height : string.Empty)
+            return part.IsHole ? (part.Code.Length > 0 ? part.Code + " · " : string.Empty) + width + "×" + height
+                : part.IsWall && !part.IsCut ? (part.Height > 0 ? "cao " + height : string.Empty)
                 : part.Code.Length > 0 ? part.Code
                 : part.IsBeam ? width + "×" + height
                 : (part.IsColumn ? "rộng " : "dày ") + width;
@@ -188,6 +194,10 @@ namespace TPArch.Module.Components.Services
                     return SlabIcon;
                 case SolidKinds.Wall:
                     return WallIcon;
+                case SectionHoleKinds.Opening:
+                    return DoorIcon;
+                case SectionHoleKinds.Niche:
+                    return NicheIcon;
                 default:
                     return string.Empty;
             }
@@ -195,7 +205,14 @@ namespace TPArch.Module.Components.Services
 
         private static IEnumerable<(string Key, string Text)> Hints(SectionPart part)
         {
-            if (part.IsSlab)
+            if (part.IsHole && part.IsCut)
+            {
+                if (part.IsNiche)
+                {
+                    yield return (ToolShortcuts.KeyName(ToolActions.Cycle), "Đổi phía");
+                }
+            }
+            else if (part.IsSlab)
             {
                 yield return (ToolShortcuts.KeyName(ToolActions.Cycle), "Mặt / đáy");
             }
@@ -239,7 +256,7 @@ namespace TPArch.Module.Components.Services
         }
 
         private void Load(SectionPart part, double height) =>
-            _viewModel.Load(part, height, _mode == Mode.Edit, _mixed, _free, SectionTypeSource.CanTurn(part, _mode == Mode.Draw), ComponentsRuntime.CurrentSettings().Materials);
+            _viewModel.Load(part, height, _mode == Mode.Edit, _mixed, _free, _mouthLeft, SectionTypeSource.CanTurn(part, _mode == Mode.Draw), ComponentsRuntime.CurrentSettings().Materials);
 
         private void OnAnyShown(object? sender, EventArgs e)
         {

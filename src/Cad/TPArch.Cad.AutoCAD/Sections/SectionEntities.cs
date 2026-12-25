@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using System.Text;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
+using TPArch.Core.Geometry;
 using TPArch.Core.Persistence;
 using TPArch.Core.Sections;
 
@@ -24,11 +27,14 @@ namespace TPArch.Cad.AutoCAD.Sections
         /// <summary>Handle hatch (0 = không có).</summary>
         public long Hatch { get; set; }
 
-        /// <summary>Handle polyline lớp phụ theo mặt.</summary>
+        /// <summary>Handle nét phụ theo tên: lớp vữa (<c>SectionLayer.Key</c>), khung cửa, lanh tô, vữa bọc, hatch của chúng (<c>SectionBit.Key</c>).</summary>
         public List<(string Side, long Handle)> Layers { get; } = new List<(string, long)>();
+
+        /// <summary>Cửa, hốc: bản sao dữ liệu ngay trong dấu — nét đã bị xóa chỉ còn đọc được dấu, vẫn phải biết đã khoét tường thế nào để liền lại.</summary>
+        public SectionPart? Hole { get; set; }
     }
 
-    /// <summary>Dấu XData của hatch / lớp phụ: polyline chủ, mặt (hoặc <see cref="SectionEntities.HatchSide"/>), vân hình lúc tool ghi.</summary>
+    /// <summary>Dấu XData của hatch / lớp phụ / nét của cửa: polyline chủ, tên nét (hoặc <see cref="SectionEntities.HatchSide"/>), vân hình lúc tool ghi.</summary>
     public sealed class SectionFollower
     {
         public long Owner { get; set; }
@@ -110,7 +116,7 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
 
             if (!(ReadFollower(obj) is SectionFollower follower) || !TryOpen(tr, obj.Database, follower.Owner, out DBObject? owner) || !(owner is Polyline carrier)
-                || !(ReadMark(carrier) is SectionMark mark) || mark.Self != carrier.Handle.Value || Belongs(carrier, mark, obj) is null)
+                || !(ReadMark(carrier) is SectionMark mark) || mark.Self != carrier.Handle.Value || Belongs(tr, carrier, mark, obj) is null)
             {
                 return ObjectId.Null;
             }
@@ -123,18 +129,82 @@ namespace TPArch.Cad.AutoCAD.Sections
         /// Món phụ còn thuộc về nét bao này → dấu của nó: tool vẽ và chưa ai đụng, hoặc đã sửa mà vẫn áp đúng mặt. Người dùng đã kéo riêng nó đi chỗ khác → null: từ đó là nét của người dùng, tool
         /// không dời về, không xóa theo (AGENTS.md mục 37).
         /// </summary>
-        public static SectionFollower? Belongs(Polyline carrier, SectionMark mark, DBObject? obj)
+        public static SectionFollower? Belongs(Transaction tr, Polyline carrier, SectionMark mark, DBObject? obj)
         {
             if (!(ReadFollower(obj) is SectionFollower follower) || follower.Owner != mark.Self)
             {
                 return null;
             }
 
-            bool ours = obj is Hatch hatch
-                ? hatch.Associative || Covers(carrier, hatch)
-                : obj is Polyline layer && (follower.Shape == PolylineShapes.Of(layer)
-                    || (!PolylineShapes.HasArc(carrier) && SectionShapes.AttachedLayer(mark.Kind, PolylineShapes.Vertices(carrier), follower.Side, PolylineShapes.Vertices(layer)) != null));
+            if (obj is Hatch hatch)
+            {
+                return hatch.Associative || (BoundaryOf(tr, carrier, mark, follower.Side) is Polyline boundary && Covers(boundary, hatch)) ? follower : null;
+            }
+
+            if (!(obj is Polyline line))
+            {
+                return null;
+            }
+
+            if (follower.Shape == PolylineShapes.Of(line))
+            {
+                return follower;
+            }
+
+            if (PolylineShapes.HasArc(carrier))
+            {
+                return null;
+            }
+
+            List<Vector2> outline = PolylineShapes.Vertices(carrier), points = PolylineShapes.Vertices(line);
+            bool ours = mark.Hole != null
+                ? SectionShapes.Same(Expected(mark, outline).FirstOrDefault(b => b.Key == follower.Side)?.Points, points)
+                : SectionShapes.AttachedLayer(mark.Kind, outline, SectionSides.Of(follower.Side), points) != null;
             return ours ? follower : null;
+        }
+
+        /// <summary>Nét của ô ở chỗ đang đứng (sau khi người dùng dời, xoay, lật, phóng, kéo giãn cả cụm) theo dữ liệu trong dấu.</summary>
+        public static List<SectionBit> Expected(SectionMark mark, IReadOnlyList<Vector2> outline)
+        {
+            if (!(mark.Hole is SectionPart hole))
+            {
+                return new List<SectionBit>();
+            }
+
+            SectionPart part = hole.Clone();
+            Rescale(part, PolylineShapes.Parse(mark.Shape), outline);
+            return SectionHoles.Bits(part, outline);
+        }
+
+        /// <summary>Ô vừa SCALE đều → số đo trong dữ liệu nhân theo.</summary>
+        public static bool Rescale(SectionPart part, IReadOnlyList<Vector2> before, IReadOnlyList<Vector2> now)
+        {
+            if (!part.IsHole || !(SectionFrame.Of(before) is SectionFrame a) || !(SectionFrame.Of(now) is SectionFrame b))
+            {
+                return false;
+            }
+
+            double x = b.Width / a.Width, y = b.Height / a.Height;
+            if (Math.Abs(x - y) > 2e-3 || Math.Abs(x - 1) < 2e-3)
+            {
+                return false;
+            }
+
+            SectionHoles.Rescale(part, x);
+            return true;
+        }
+
+        /// <summary>Nét bao của một hatch: chính cấu kiện, hoặc nét của cửa mà nó tô (lanh tô).</summary>
+        private static Polyline? BoundaryOf(Transaction tr, Polyline carrier, SectionMark mark, string side)
+        {
+            if (!side.EndsWith(SectionHoles.HatchSuffix, StringComparison.Ordinal))
+            {
+                return carrier;
+            }
+
+            string key = side.Substring(0, side.Length - SectionHoles.HatchSuffix.Length);
+            long handle = mark.Layers.Where(l => l.Side == key).Select(l => l.Handle).FirstOrDefault();
+            return TryOpen(tr, carrier.Database, handle, out DBObject? obj) ? obj as Polyline : null;
         }
 
         /// <summary>Hatch và lớp phụ CÒN SỐNG của cấu kiện, kèm dấu của chúng (đã kiểm: dấu trỏ đúng về polyline này, chưa bị người dùng kéo đi riêng).</summary>
@@ -149,7 +219,7 @@ namespace TPArch.Cad.AutoCAD.Sections
 
             foreach (long handle in Handles(mark))
             {
-                if (TryOpen(tr, carrier.Database, handle, out DBObject? obj) && Belongs(carrier, mark, obj) is SectionFollower follower)
+                if (TryOpen(tr, carrier.Database, handle, out DBObject? obj) && Belongs(tr, carrier, mark, obj) is SectionFollower follower)
                 {
                     result.Add((obj!.ObjectId, follower));
                 }
@@ -167,12 +237,68 @@ namespace TPArch.Cad.AutoCAD.Sections
                 alive.Add(follower.Side);
             }
 
+            if (part.IsHole)
+            {
+                MarkMissing(part, PolylineShapes.Vertices(carrier), alive);
+                return;
+            }
+
             if (!alive.Contains(HatchSide))
             {
                 part.MaterialId = string.Empty;
             }
 
-            part.Layers.RemoveAll(l => !alive.Contains(l.Side));
+            part.Layers.RemoveAll(l => !alive.Contains(l.Key));
+        }
+
+        /// <summary>Cửa, hốc: nét đáng lẽ có mà không còn trên bản vẽ = người dùng đã xóa → ghi nhớ, không vẽ lại.</summary>
+        public static void MarkMissing(SectionPart part, IReadOnlyList<Vector2> outline, ICollection<string> alive)
+        {
+            foreach (SectionBit bit in SectionHoles.Bits(part, outline))
+            {
+                if (!alive.Contains(bit.Key))
+                {
+                    part.Hole!.SetOff(bit.Key, true);
+                }
+                else if (bit.MaterialId.Length > 0 && !alive.Contains(bit.Key + SectionHoles.HatchSuffix))
+                {
+                    part.Hole!.SetOff(bit.Key + SectionHoles.HatchSuffix, true);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Dữ liệu ĐÚNG VỚI NÉT ĐANG CÓ: bỏ thứ người dùng đã xóa, bề dày và chiều dài lớp vữa đọc lại từ polyline vữa (người dùng có thể vừa kéo riêng nó). Dùng khi khoét / liền tường.
+        /// </summary>
+        public static SectionPart? ReadActual(Transaction tr, Polyline carrier)
+        {
+            if (!(Read(tr, carrier) is SectionPart part))
+            {
+                return null;
+            }
+
+            TrimMissing(tr, carrier, part);
+            if (part.Layers.Count == 0 || PolylineShapes.HasArc(carrier))
+            {
+                return part;
+            }
+
+            List<Vector2> outline = PolylineShapes.Vertices(carrier);
+            var layers = new List<SectionLayer>();
+            foreach ((ObjectId id, SectionFollower follower) in Followers(tr, carrier))
+            {
+                if (tr.GetObject(id, OpenMode.ForRead) is Polyline line)
+                {
+                    SectionLayer? now = SectionShapes.AttachedLayer(part.Kind, outline, SectionSides.Of(follower.Side), PolylineShapes.Vertices(line)) ?? part.Layers.Find(l => l.Key == follower.Side);
+                    if (now != null && !layers.Exists(l => l.Key == now.Key))
+                    {
+                        layers.Add(now);
+                    }
+                }
+            }
+
+            part.Layers = layers;
+            return part;
         }
 
         public static IEnumerable<long> Handles(SectionMark mark)
@@ -216,6 +342,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                 }
 
                 var mark = new SectionMark();
+                var hole = new StringBuilder();
                 foreach (string text in Strings(data))
                 {
                     int cut = text.IndexOf(':');
@@ -239,6 +366,9 @@ namespace TPArch.Cad.AutoCAD.Sections
                         case "s":
                             mark.Shape += value;
                             break;
+                        case "d":
+                            hole.Append(value);
+                            break;
                         case "f":
                             mark.Hatch = Parse(value);
                             break;
@@ -253,6 +383,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                     }
                 }
 
+                mark.Hole = Unpack(hole.ToString());
                 return mark;
             }
         }
@@ -273,6 +404,11 @@ namespace TPArch.Cad.AutoCAD.Sections
             foreach ((string side, long handle) in mark.Layers)
             {
                 texts.Add("l:" + side + "=" + Hex(handle));
+            }
+
+            if (mark.Hole != null)
+            {
+                AddChunks(texts, "d:", Pack(mark.Hole));
             }
 
             Write(carrier, CarrierApp, texts);
@@ -382,11 +518,42 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
         }
 
-        private static void AddShape(List<string> texts, string shape)
+        private static void AddShape(List<string> texts, string shape) => AddChunks(texts, "s:", shape);
+
+        private static void AddChunks(List<string> texts, string prefix, string value)
         {
-            for (int i = 0; i < shape.Length; i += Chunk)
+            for (int i = 0; i < value.Length; i += Chunk)
             {
-                texts.Add("s:" + shape.Substring(i, Math.Min(Chunk, shape.Length - i)));
+                texts.Add(prefix + value.Substring(i, Math.Min(Chunk, value.Length - i)));
+            }
+        }
+
+        /// <summary>JSON chỉ chữ ASCII: một chuỗi XData tối đa 255 byte, chữ có dấu tính nhiều byte.</summary>
+        private static string Pack(SectionPart part)
+        {
+            var text = new StringBuilder();
+            foreach (char c in JsonCodec.Serialize(part))
+            {
+                text.Append(c < 128 ? c.ToString() : "\\u" + ((int)c).ToString("x4", CultureInfo.InvariantCulture));
+            }
+
+            return text.ToString();
+        }
+
+        private static SectionPart? Unpack(string text)
+        {
+            if (text.Length == 0)
+            {
+                return null;
+            }
+
+            try
+            {
+                return JsonCodec.Deserialize<SectionPart>(text);
+            }
+            catch (System.Exception)
+            {
+                return null; // dấu bị phần mềm khác cắt cụt
             }
         }
 

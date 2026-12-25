@@ -6,7 +6,6 @@ using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD.Sections;
-using TPArch.Core.Geometry;
 using TPArch.Core.Palette;
 using TPArch.Core.Sections;
 using TPArch.Core.Settings;
@@ -19,7 +18,7 @@ using SectionType = TPArch.Core.Sections.SectionType;
 namespace TPArch.Module.Components.Commands
 {
     /// <summary>
-    /// Dầm, sàn, cột, tường VẼ RỜI trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md; người dùng 24/12: "có thể vẽ dầm, sàn… tự do ở mặt cắt"): cùng lệnh, cùng kiểu với mặt bằng, vẽ theo hình
+    /// Dầm, sàn, cột, tường, cửa, hốc VẼ RỜI trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md; người dùng 24/12: "có thể vẽ dầm, sàn… tự do ở mặt cắt"): cùng lệnh, cùng kiểu với mặt bằng, vẽ theo hình
     /// đang chọn ở nút gạt Bằng · Cắt · Đứng. Sửa trên bảng nhỏ = TPA_PART_EDIT; sửa bằng lệnh AutoCAD → TPA_PART_SYNC_AUTO nhận lại.
     /// </summary>
     public sealed partial class ComponentCommands
@@ -78,33 +77,9 @@ namespace TPArch.Module.Components.Commands
                 db.Run(tr =>
                 {
                     var writer = new SectionWriter(tr, db, settings);
-                    SectionSceneReader? around = !delete && patches.Any(p => p.Touch) ? SectionSceneReader.Read(tr, db, settings) : null;
-                    var types = new Dictionary<string, IReadOnlyList<SectionType>>(StringComparer.Ordinal);
-                    foreach (ObjectId id in ids)
-                    {
-                        if (!(tr.GetObject(id, OpenMode.ForWrite, false, true) is Polyline carrier) || !(SectionEntities.Read(tr, carrier) is SectionPart part))
-                        {
-                            continue;
-                        }
-
-                        if (delete)
-                        {
-                            writer.Erase(carrier);
-                            continue;
-                        }
-
-                        SectionEntities.TrimMissing(tr, carrier, part);
-                        if (!types.TryGetValue(part.Kind, out IReadOnlyList<SectionType>? own))
-                        {
-                            types[part.Kind] = own = SectionTypeSource.Of(part.Kind);
-                        }
-
-                        foreach (SectionPartPatch patch in patches)
-                        {
-                            part = Edit(writer, carrier, part, patch, own, around, ref loose);
-                        }
-                    }
-
+                    var editor = new SectionPartEditor(tr, writer, patches);
+                    editor.Run(ids, db.CurrentSpaceId);
+                    loose = editor.Loose;
                     warnings.AddRange(writer.Warnings);
                 });
 
@@ -115,7 +90,7 @@ namespace TPArch.Module.Components.Commands
                 }
                 else
                 {
-                    ed.SetImpliedSelection(ids.ToArray()); // vẫn chọn, bảng nhỏ nạp lại số mới
+                    ed.SetImpliedSelection(ids.Where(i => !i.IsErased).ToArray()); // vẫn chọn, bảng nhỏ nạp lại số mới
                 }
 
                 if (loose > 0)
@@ -145,43 +120,20 @@ namespace TPArch.Module.Components.Commands
                 doc.Database.Run(tr =>
                 {
                     var writer = new SectionWriter(tr, doc.Database, settings);
-                    SectionSync.Run(writer, tr, doc.Database, scope, last, part => SectionPartEdits.Retype(part, SectionTypeSource.Of(part.Kind)));
+                    var types = new Dictionary<string, IReadOnlyList<SectionType>>(StringComparer.Ordinal);
+                    SectionSync.Run(writer, tr, doc.Database, scope, last, part =>
+                    {
+                        if (!types.TryGetValue(part.Kind, out IReadOnlyList<SectionType>? own))
+                        {
+                            types[part.Kind] = own = SectionTypeSource.Of(part.Kind);
+                        }
+
+                        SectionPartEdits.Retype(part, own);
+                    });
                     warnings.AddRange(writer.Warnings);
                 });
                 PrintWarnings(ed, warnings);
             }, updateSchedules: false);
-        }
-
-        /// <summary>Một thay đổi trên một món; trả về dữ liệu mới để thay đổi kế áp tiếp.</summary>
-        private static SectionPart Edit(
-            SectionWriter writer, Polyline carrier, SectionPart before, SectionPartPatch patch, IReadOnlyList<SectionType> types, SectionSceneReader? around, ref int loose)
-        {
-            SectionPart after = before.Clone();
-            List<Vector2>? outline = null;
-            if (patch.Touch)
-            {
-                around!.Remove(carrier.ObjectId); // không tự chạm chính nó
-                List<Vector2> shape = PolylineShapes.Vertices(carrier);
-                if (!PolylineShapes.HasArc(carrier) && SectionPlacer.Retouch(before, shape, around.Scene) is SectionDraft touched)
-                {
-                    outline = touched.Outline;
-                    after.Height = outline.Max(p => p.Y) - outline.Min(p => p.Y);
-                }
-                else
-                {
-                    loose++;
-                }
-
-                around.Put(carrier.ObjectId, outline ?? shape, before.Kind);
-            }
-            else
-            {
-                SectionPartEdits.Apply(after, patch, types);
-                outline = PolylineShapes.HasArc(carrier) ? null : SectionPartEdits.Outline(before, after, PolylineShapes.Vertices(carrier));
-            }
-
-            writer.Apply(carrier, before, after, outline);
-            return after;
         }
     }
 }

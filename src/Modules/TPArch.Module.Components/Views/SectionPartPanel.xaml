@@ -16,7 +16,7 @@
   <StackPanel>
     <qp:PanelHeader.Actions>
       <StackPanel Orientation="Horizontal">
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipCommand}" ToolTip="Đổi bên lớp trát"
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipCommand}" ToolTip="{Binding FlipTip}"
                 Visibility="{Binding CanFlip, Converter={StaticResource BoolToVisibility}}">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
         </Button>
@@ -38,7 +38,7 @@
     <!-- Ô hình các kiểu hay dùng (QuickStrip dựng trong code-behind) -->
     <Border x:Name="StripHost" MinHeight="50" Margin="0,0,0,6" Visibility="{Binding ShowTypes, Converter={StaticResource BoolToVisibility}}" />
 
-    <!-- Hàng icon: canh theo điểm bấm · xoay · tự chạm | trát · hatch · nét thấy -->
+    <!-- Hàng icon: canh theo điểm bấm · xoay · tự chạm | lanh tô · đà dưới · khung cửa | trát · hatch · nét thấy -->
     <StackPanel Orientation="Horizontal">
       <StackPanel Orientation="Horizontal" Visibility="{Binding CanAlign, Converter={StaticResource BoolToVisibility}}">
         <RadioButton Style="{StaticResource Tpa.IconToggle}" GroupName="SectionAlign" IsChecked="{Binding AlignLeft, Mode=TwoWay}" ToolTip="Canh mép trái">
@@ -68,20 +68,33 @@
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Touch}" />
       </Button>
       <Border Style="{StaticResource Tpa.IconRow.Gap}" Visibility="{Binding HasPlacing, Converter={StaticResource BoolToVisibility}}" />
+      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding LintelTop, Mode=TwoWay}" ToolTip="Lanh tô trên"
+                    Visibility="{Binding CanLintelTop, Converter={StaticResource BoolToVisibility}}">
+        <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.Lintel}" />
+      </ToggleButton>
+      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding LintelBottom, Mode=TwoWay}" ToolTip="Đà dưới bậu"
+                    Visibility="{Binding CanLintelBottom, Converter={StaticResource BoolToVisibility}}">
+        <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.LintelUnder}" />
+      </ToggleButton>
+      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding Frame, Mode=TwoWay}" ToolTip="Khung, cánh, kính"
+                    Visibility="{Binding CanFrame, Converter={StaticResource BoolToVisibility}}">
+        <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.DoorFrame}" />
+      </ToggleButton>
       <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding Coats, Mode=TwoWay}" ToolTip="{Binding CoatTip}"
                     Visibility="{Binding CanCoat, Converter={StaticResource BoolToVisibility}}">
         <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.Coat}" />
       </ToggleButton>
-      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding Hatch, Mode=TwoWay}" ToolTip="Hatch vật liệu">
+      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding Hatch, Mode=TwoWay}" ToolTip="Hatch vật liệu"
+                    Visibility="{Binding CanHatch, Converter={StaticResource BoolToVisibility}}">
         <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.Hatch}" />
       </ToggleButton>
       <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding IsSeen, Mode=TwoWay}" ToolTip="Nét thấy, không cắt"
-                    Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+                    Visibility="{Binding CanSee, Converter={StaticResource BoolToVisibility}}">
         <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.Seen}" />
       </ToggleButton>
     </StackPanel>
 
-    <qp:PanelMore Key="section.part">
+    <qp:PanelMore Key="section.part" Visibility="{Binding ShowMore, Converter={StaticResource BoolToVisibility}}">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="64" />
@@ -91,8 +104,8 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <TextBlock Grid.Row="0" Text="Vật liệu" Style="{StaticResource Tpa.Panel.Label}" />
-        <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.Panel.Cell}">
+        <TextBlock Grid.Row="0" Text="Vật liệu" Style="{StaticResource Tpa.Panel.Label}" Visibility="{Binding CanHatch, Converter={StaticResource BoolToVisibility}}" />
+        <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.Panel.Cell}" Visibility="{Binding CanHatch, Converter={StaticResource BoolToVisibility}}">
           <ComboBox Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding Materials}" SelectedItem="{Binding SelectedMaterial, Mode=TwoWay}"
                     DropDownClosed="OnDropDownClosed" ToolTip="Vật liệu hatch">
             <ComboBox.ItemTemplate>

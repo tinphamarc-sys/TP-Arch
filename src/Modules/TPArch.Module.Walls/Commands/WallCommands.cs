@@ -43,18 +43,21 @@ namespace TPArch.Module.Walls.Commands
         /// M / C / D ở lời nhắc đầu đổi hình ngay trong lệnh.
         /// </summary>
         [CommandMethod(WallCommandNames.Draw)]
-        public void Draw()
+        public void Draw() => ByView(TPArch.Core.Project.SolidKinds.Wall, DrawOnPlan);
+
+        /// <summary>Một lệnh, ba hình: đang chọn mặt cắt / mặt đứng → module Cấu kiện vẽ, mặt bằng → <paramref name="plan"/> (nhận "có đổi hình được không", trả từ khóa đổi hình vừa bấm).</summary>
+        private static void ByView(string kind, Func<bool, string?> plan)
         {
             TPArch.Core.Abstractions.ISectionDrawer? sections = WallsRuntime.Host?.GetService<TPArch.Core.Abstractions.ISectionDrawer>();
             string? next;
             do
             {
-                if (sections?.Draw(TPArch.Core.Project.SolidKinds.Wall) == true)
+                if (sections?.Draw(kind) == true)
                 {
                     return;
                 }
 
-                next = DrawViewKeys.ViewOf(DrawOnPlan(sections != null));
+                next = DrawViewKeys.ViewOf(plan(sections != null));
                 if (next != null)
                 {
                     TPArch.UI.State.DrawViewState.Current = next;

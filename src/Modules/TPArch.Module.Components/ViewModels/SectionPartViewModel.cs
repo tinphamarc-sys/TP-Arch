@@ -85,10 +85,11 @@ namespace TPArch.Module.Components.ViewModels
         /// <summary>Chọn lẫn nhiều loại thì không có hình chung.</summary>
         public bool ShowFigure => !_mixed;
 
-        /// <summary>Mảng tường trên mặt đứng không thấy bề dày → không có gì để chọn kiểu.</summary>
-        public bool ShowTypes => !_mixed && !(_part.IsWall && !_part.IsCut);
+        /// <summary>Mảng tường trên mặt đứng không thấy bề dày, hốc không có bảng kiểu → không có gì để chọn kiểu.</summary>
+        public bool ShowTypes => !_mixed && !(_part.IsWall && !_part.IsCut) && !_part.IsNiche;
 
-        public bool CanAlign => !_mixed && !_free && !_part.IsSlab && !_part.IsRun;
+        /// <summary>Cửa, hốc trên mặt cắt nằm gọn trong tường: không có gì để canh.</summary>
+        public bool CanAlign => !_mixed && !_free && !_part.IsSlab && !_part.IsRun && !IsCutHole;
 
         public bool CanSide => !_mixed && !_free && _part.IsSlab;
 
@@ -99,10 +100,30 @@ namespace TPArch.Module.Components.ViewModels
 
         public bool CanCoat => !_mixed && _part.IsCut && (_part.IsWall || _part.IsSlab);
 
-        public bool CanFlip => !_mixed && _part.IsWall && _part.IsCut && Math.Abs(_part.LayerAt(SectionSides.Left) - _part.LayerAt(SectionSides.Right)) > 0.01;
+        public bool CanFlip => !_mixed && _part.IsCut
+            && ((_part.IsNiche && !_free) || (_part.IsWall && Math.Abs(_part.LayerAt(SectionSides.Left) - _part.LayerAt(SectionSides.Right)) > 0.01));
 
-        /// <summary>Có nhóm nút trước vạch ngăn.</summary>
-        public bool HasPlacing => CanAlign || CanSide || CanTurn || CanTouch;
+        public string FlipTip => _part.IsNiche ? "Miệng hốc sang mặt kia" : "Đổi bên lớp trát";
+
+        /// <summary>Hatch, vật liệu, nét thấy: thứ của cấu kiện đặc. Cửa, hốc là chỗ trống.</summary>
+        public bool CanHatch => _mixed || !_part.IsHole;
+
+        public bool CanSee => _edit && CanHatch;
+
+        public bool CanLintelTop => IsCutHole;
+
+        /// <summary>Cửa đứng ngay trên sàn thì không có bậu để đỡ.</summary>
+        public bool CanLintelBottom => IsCutHole && (_part.Hole?.Sill > 0 || LintelBottom);
+
+        public bool CanFrame => IsCutHole && _part.IsOpening && _part.Hole?.IsEmpty == false;
+
+        /// <summary>Có nhóm nút trước vạch ngăn, và sau vạch còn nút khác.</summary>
+        public bool HasPlacing => (CanAlign || CanSide || CanTurn || CanTouch) && (CanHatch || IsCutHole);
+
+        /// <summary>Mặt đứng của cửa, hốc không có hatch → tỷ lệ không đổi gì.</summary>
+        public bool ShowMore => CanHatch || IsCutHole;
+
+        private bool IsCutHole => !_mixed && _part.IsHole && _part.IsCut;
 
         public string TurnTip => !_part.IsBeam ? "Đổi cạnh nhìn thấy" : _part.Along ? "Cắt ngang" : "Nhìn dọc";
 
@@ -146,6 +167,43 @@ namespace TPArch.Module.Components.ViewModels
                 if (value != Hatch)
                 {
                     Raise(new SectionPartPatch { Hatch = value });
+                }
+            }
+        }
+
+        public bool LintelTop
+        {
+            get => Lintel(SectionHoles.LintelTop, _part.Hole?.LintelTop) > 0;
+            set
+            {
+                if (value != LintelTop)
+                {
+                    Raise(new SectionPartPatch { LintelTop = Toggled(value, _part.Hole?.LintelTop) });
+                }
+            }
+        }
+
+        public bool LintelBottom
+        {
+            get => Lintel(SectionHoles.LintelBottom, _part.Hole?.LintelBottom) > 0;
+            set
+            {
+                if (value != LintelBottom)
+                {
+                    Raise(new SectionPartPatch { LintelBottom = Toggled(value, _part.Hole?.LintelBottom) });
+                }
+            }
+        }
+
+        /// <summary>Khung, cánh, kính trong ô cửa.</summary>
+        public bool Frame
+        {
+            get => _part.Hole is SectionHole hole && SectionHoles.HasFrame(hole);
+            set
+            {
+                if (value != Frame)
+                {
+                    Raise(new SectionPartPatch { Frame = value });
                 }
             }
         }
@@ -217,7 +275,23 @@ namespace TPArch.Module.Components.ViewModels
             }
             else if (key == SectionFigures.Height)
             {
-                patch = value > 0 ? new SectionPartPatch { Height = value } : _part.IsBeam ? null : new SectionPartPatch { Touch = true };
+                patch = value > 0 ? new SectionPartPatch { Height = value } : _part.IsBeam || _part.IsHole ? null : new SectionPartPatch { Touch = true };
+            }
+            else if (key == SectionFigures.Sill)
+            {
+                patch = new SectionPartPatch { Sill = value ?? 0 };
+            }
+            else if (key == SectionFigures.Depth)
+            {
+                patch = value > 0 ? new SectionPartPatch { Depth = value } : null;
+            }
+            else if (key == SectionFigures.LintelTop)
+            {
+                patch = new SectionPartPatch { LintelTop = value ?? 0 };
+            }
+            else if (key == SectionFigures.LintelBottom)
+            {
+                patch = new SectionPartPatch { LintelBottom = value ?? 0 };
             }
             else if (SectionFigures.SideOf(key) is string side)
             {
@@ -243,7 +317,8 @@ namespace TPArch.Module.Components.ViewModels
         /// <param name="height">Cao hiện trên hình: lúc vẽ tường / cột = số gõ tay (0 = tự chạm), lúc sửa = cao thật.</param>
         /// <param name="mixed">Chọn lẫn nhiều loại: chỉ còn hatch, nét thấy, xóa.</param>
         /// <param name="free">Hình người dùng đã sửa khác đi: hiện hình, không có số.</param>
-        internal void Load(SectionPart part, double height, bool edit, bool mixed, bool free, bool canTurn, IEnumerable<MaterialDefinition> materials)
+        /// <param name="mouthLeft">Hốc đang chọn có miệng ở mặt trái tường: hình trên bảng quay đúng phía.</param>
+        internal void Load(SectionPart part, double height, bool edit, bool mixed, bool free, bool mouthLeft, bool canTurn, IEnumerable<MaterialDefinition> materials)
         {
             _loading = true;
             try
@@ -256,7 +331,7 @@ namespace TPArch.Module.Components.ViewModels
                 _fixed = height > 0;
                 LoadMaterials(materials);
                 LoadScales();
-                Figure = SectionFigures.Of(_part, SelectedMaterial?.Pattern ?? string.Empty, height, free);
+                Figure = SectionFigures.Of(_part, SelectedMaterial?.Pattern ?? string.Empty, height, free, mouthLeft);
                 OnPropertyChanged(string.Empty);
             }
             finally
@@ -286,6 +361,11 @@ namespace TPArch.Module.Components.ViewModels
                 Scales = values.Select(v => new SectionScaleItem(v)).ToList();
             }
         }
+
+        /// <summary>Cao lanh tô đang vẽ; người dùng đã tự xóa nét → 0.</summary>
+        private double Lintel(string key, double? height) => _part.Hole is SectionHole hole && !hole.IsOff(key) ? height ?? 0 : 0;
+
+        private static double Toggled(bool on, double? height) => !on ? 0 : height > 0 ? height.Value : SectionPartEdits.DefaultLintel;
 
         private void SetAlign(bool on, int align)
         {

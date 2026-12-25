@@ -26,13 +26,18 @@ namespace TPArch.Cad.AutoCAD.Sections
         private static readonly RXClass ReferenceClass = RXObject.GetClass(typeof(BlockReference));
 
         private readonly Dictionary<ObjectId, int> _sources = new Dictionary<ObjectId, int>();
+        private readonly Dictionary<int, ObjectId> _ids = new Dictionary<int, ObjectId>();
         private readonly Dictionary<ObjectId, (string Kind, List<Vector2> Outline)> _parts = new Dictionary<ObjectId, (string, List<Vector2>)>();
         private readonly Dictionary<ObjectId, int> _layers = new Dictionary<ObjectId, int>();
         private readonly HashSet<string> _skipped;
         private readonly HashSet<string> _structural;
+        private readonly Extents3d? _region;
+        private readonly bool _walls;
 
-        private SectionSceneReader(ProjectSettings settings)
+        private SectionSceneReader(ProjectSettings settings, Extents3d? region, bool walls)
         {
+            _region = region;
+            _walls = walls;
             _skipped = Names(settings, nameof(DeployStroke.Frame), DeployLayers.Dim, DeployLayers.Text, DeployLayers.Hatch);
             _structural = Names(settings, DeployLayers.Slab, DeployLayers.Beam, DeployLayers.Column);
         }
@@ -45,9 +50,17 @@ namespace TPArch.Cad.AutoCAD.Sections
         /// <summary>Đúng chỗ này đã có cấu kiện cùng loại, cùng hình (bấm hai lần một chỗ không được sinh nét trùng).</summary>
         public bool Has(string kind, IReadOnlyList<Vector2> outline) => _parts.Values.Any(p => p.Kind == kind && SectionShapes.Same(p.Outline, outline));
 
-        public static SectionSceneReader Read(Transaction tr, Database db, ProjectSettings settings)
+        /// <summary>Số thứ tự của một món trong <see cref="SectionScene.Walls"/>; không phải cấu kiện vẽ rời → 0.</summary>
+        public int KeyOf(ObjectId id) => _sources.TryGetValue(id, out int source) ? source : 0;
+
+        /// <summary>Món mang số thứ tự này trong <see cref="SectionScene.Walls"/>.</summary>
+        public ObjectId IdOf(int key) => _ids.TryGetValue(key, out ObjectId id) ? id : ObjectId.Null;
+
+        /// <param name="region">Chỉ đọc quanh chỗ này (người dùng vừa sửa một cửa: khỏi đọc cả bản vẽ); null = tất cả.</param>
+        /// <param name="walls">Đọc cả dữ liệu tường, cửa, hốc vào <see cref="SectionScene.Walls"/> (chỉ khi cần khoét / liền tường).</param>
+        public static SectionSceneReader Read(Transaction tr, Database db, ProjectSettings settings, Extents3d? region = null, bool walls = false)
         {
-            var reader = new SectionSceneReader(settings);
+            var reader = new SectionSceneReader(settings, region, walls);
             var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
             foreach (ObjectId id in space)
             {
@@ -74,13 +87,14 @@ namespace TPArch.Cad.AutoCAD.Sections
             return reader;
         }
 
-        /// <summary>Thêm món vừa vẽ (hoặc thay hình món vừa sửa).</summary>
-        public void Put(ObjectId id, IReadOnlyList<Vector2> outline, string kind)
+        /// <summary>Nạp (lại) món vừa vẽ / vừa sửa, đúng như đang có trên bản vẽ; món đã xóa thì bỏ.</summary>
+        public void Put(Transaction tr, ObjectId id)
         {
             Remove(id);
-            int source = Scene.AddShape(outline, true, kind);
-            _sources[id] = source;
-            _parts[id] = (kind, outline.ToList());
+            if (!id.IsNull && tr.GetObject(id, OpenMode.ForRead, true) is Polyline polyline && !polyline.IsErased && SectionEntities.ReadMark(polyline) is SectionMark mark)
+            {
+                Keep(tr, polyline, mark.Kind, AddPolyline(polyline, Matrix3d.Identity, mark.Kind));
+            }
         }
 
         public void Remove(ObjectId id)
@@ -89,14 +103,54 @@ namespace TPArch.Cad.AutoCAD.Sections
             if (_sources.TryGetValue(id, out int source))
             {
                 Scene.Remove(source);
+                Scene.Walls.Remove(source);
                 _sources.Remove(id);
+                _ids.Remove(source);
+            }
+        }
+
+        private void Keep(Transaction tr, Polyline polyline, string kind, int source)
+        {
+            if (source <= 0)
+            {
+                return;
+            }
+
+            _sources[polyline.ObjectId] = source;
+            _ids[source] = polyline.ObjectId;
+            List<Vector2> outline = PolylineShapes.Vertices(polyline);
+            _parts[polyline.ObjectId] = (kind, outline);
+            if (_walls && (kind == SolidKinds.Wall || SectionHoleKinds.Is(kind)) && polyline.Closed && !PolylineShapes.HasArc(polyline) && SectionEntities.ReadActual(tr, polyline) is SectionPart part)
+            {
+                Scene.Walls.Put(source, part, outline);
+            }
+        }
+
+        private bool Outside(Entity entity) => Outside(entity, Matrix3d.Identity);
+
+        private bool Outside(Entity entity, Matrix3d transform)
+        {
+            if (!(_region is Extents3d region))
+            {
+                return false;
+            }
+
+            try
+            {
+                Extents3d box = entity.GeometricExtents;
+                box.TransformBy(transform);
+                return box.MaxPoint.X < region.MinPoint.X || box.MinPoint.X > region.MaxPoint.X || box.MaxPoint.Y < region.MinPoint.Y || box.MinPoint.Y > region.MaxPoint.Y;
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return true; // không có khung bao: không có nét
             }
         }
 
         private void AddEntity(Transaction tr, Entity entity)
         {
             int state = State(tr, entity.LayerId);
-            if (!entity.Visible || state < 0)
+            if (!entity.Visible || state < 0 || Outside(entity))
             {
                 return;
             }
@@ -117,6 +171,10 @@ namespace TPArch.Cad.AutoCAD.Sections
                     kind = mark.Kind;
                     part = true;
                 }
+                else if (SectionEntities.ReadFollower(polyline) is SectionFollower follower && SectionHoles.IsBit(follower.Side))
+                {
+                    return; // khung cửa, lanh tô, vữa bọc: nét trong lòng tường, không phải thứ để chạm hay dóng
+                }
                 else if (polyline.Closed && DeployTags.Read(polyline) is DeployTag tag)
                 {
                     kind = KindOfRole(tag.Role);
@@ -128,10 +186,9 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
 
             int source = AddPolyline(polyline, Matrix3d.Identity, kind);
-            if (part && source > 0)
+            if (part)
             {
-                _sources[polyline.ObjectId] = source;
-                _parts[polyline.ObjectId] = (kind, PolylineShapes.Vertices(polyline));
+                Keep(tr, polyline, kind, source);
             }
         }
 
@@ -188,7 +245,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                 }
 
                 var entity = (Entity)tr.GetObject(id, OpenMode.ForRead);
-                if (!entity.Visible || State(tr, entity.LayerId) < 0)
+                if (!entity.Visible || State(tr, entity.LayerId) < 0 || Outside(entity, transform))
                 {
                     continue;
                 }

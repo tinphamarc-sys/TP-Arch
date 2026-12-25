@@ -13,7 +13,7 @@ using TPArch.Core.Sections;
 namespace TPArch.Module.Components.Services
 {
     /// <summary>
-    /// Rê dầm, sàn, cột, tường trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md): hình tạm nét đứt cam đúng chỗ sẽ vẽ (đã chạm sàn, treo dưới sàn), dim tạm tới cấu kiện hai bên. Phép tính ở Core
+    /// Rê dầm, sàn, cột, tường, cửa, hốc trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md): hình tạm nét đứt cam đúng chỗ sẽ vẽ (đã chạm sàn, treo dưới sàn, nằm gọn trong tường), dim tạm tới cấu kiện hai bên. Phép tính ở Core
     /// (<see cref="SectionPlacer"/>) — lớp này chỉ hỏi điểm và vẽ.
     /// </summary>
     internal sealed class SectionPartJig : DrawJig, IDisposable
@@ -30,6 +30,7 @@ namespace TPArch.Module.Components.Services
         private const short DimColor = 2;        // vàng
         private const short ActiveDimColor = 30; // cam — dim đang gõ số
         private const int ViewCheck = 250;       // ms giữa hai lần xem lại cỡ vùng nhìn
+        private const double GrabPixels = 24;    // con trỏ cách mặt tường chừng này vẫn là đang chỉ vào tường (đặt cửa, hốc)
         private const short GuideColor = 3;      // xanh — nét dóng thẳng hàng, như đường dóng của AutoCAD
 
         private readonly Editor _ed;
@@ -54,6 +55,7 @@ namespace TPArch.Module.Components.Services
             _snaps = new SnapWatch(ed);
             _dash = TentativePreview.DashSize(ed);
             _dashAt = Environment.TickCount;
+            Options.Grab = _pixel * GrabPixels;
         }
 
         public SectionPart Part { get; private set; } = new SectionPart();
@@ -202,6 +204,7 @@ namespace TPArch.Module.Components.Services
             {
                 _dash = TentativePreview.DashSize(_ed); // vừa phóng to / thu nhỏ: nét đứt, chữ giữ cỡ trên màn hình
                 _pixel = TentativePreview.PixelSize();
+                Options.Grab = _pixel * GrabPixels;
                 _dashAt = Environment.TickCount;
             }
 
@@ -267,7 +270,7 @@ namespace TPArch.Module.Components.Services
                 case SectionGesture.Run:
                     return "Đầu kia hoặc gõ chiều dài";
                 default:
-                    return "Bấm chỗ đặt " + SectionPartNames.Of(Part.Kind).ToLowerInvariant() + " (" + view + ")";
+                    return (Part.IsHole && Part.IsCut ? "Bấm vào tường để đặt " : "Bấm chỗ đặt ") + SectionPartNames.Of(Part).ToLowerInvariant() + " (" + view + ")";
             }
         }
 
@@ -276,6 +279,13 @@ namespace TPArch.Module.Components.Services
             if (Part.IsSlab)
             {
                 keywords.AddKey(KeyAlign, "F", Part.Align > 0 ? "Bấm theo mặt sàn" : "Bấm theo đáy sàn");
+            }
+            else if (Part.IsHole && Part.IsCut)
+            {
+                if (Part.IsNiche)
+                {
+                    keywords.AddKey(KeyAlign, "F", "Đổi phía");
+                }
             }
             else if (Gesture == SectionGesture.Place)
             {
@@ -345,6 +355,11 @@ namespace TPArch.Module.Components.Services
                 }
             }
 
+            foreach (SectionBit bit in draft.Bits.Where(b => Extent(b.Points) > _dash))
+            {
+                Dashed(sketch, bit.Points, _dash * 0.6, bit.Closed);
+            }
+
             if (_guide is Segment2 guide)
             {
                 sketch.Color(GuideColor);
@@ -360,6 +375,8 @@ namespace TPArch.Module.Components.Services
                 JigDims.Draw(sketch, dim.A + shift, dim.B + shift, dim.Value, (dim.B - dim.A).Normalized(), dim.Outward, TextHeight, IsGap(dim) && equal, Middle(dim) + shift);
             }
         }
+
+        private static double Extent(IReadOnlyList<Vector2> points) => Math.Max(points.Max(p => p.X) - points.Min(p => p.X), points.Max(p => p.Y) - points.Min(p => p.Y));
 
         private static void Dashed(IJigSketch sketch, IReadOnlyList<Vector2> outline, double dash, bool closed = true)
         {

@@ -114,3 +114,6 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
   (`SectionShapes.Measure`). Tạo / sửa / xóa chỉ qua Cad `SectionWriter`; nhận lại sửa tay qua `SectionSync` (lệnh `TPA_PART_SYNC_AUTO`).
 - Bảng nhỏ `SectionPartPanelHost` (vẽ + chọn), mỗi thay đổi là một `SectionPartPatch` vào hàng đợi `ComponentsRuntime.PendingPartPatches` rồi `TPA_PART_EDIT` — nhiều thay đổi liên tiếp không mất cái nào.
 - Hình rê: phép tính ở Core `SectionPlacer`, nắn con trỏ ở `SectionSteering`. Điểm OSNAP (`SnapWatch.IsHeld`) và số gõ (`OneTouchKeys.Typed`) KHÔNG được nắn.
+- Cửa, cửa sổ, hốc (25/12, spec mục 9) là `SectionPart` có `Hole` (`SectionHoleKinds`): nét bao = ô hoàn thiện; khung, kính, lanh tô, vữa bọc là nét đi theo, tính lại từ `SectionHoles.Bits`. Khoét / liền tường CHỈ qua Core
+  `SectionWallSet` (bên Cad: `SectionWriter` lúc vẽ và sửa bảng nhỏ, `SectionSync.Reseat` sau lệnh AutoCAD) — sửa nhiều ô thì gom một lượt `Move`, làm từng ô một là hai cửa cùng tường xé tường của nhau.
+- Bảng nhỏ sửa nhiều món: `SectionPartEditor` (cửa và tường đang có cửa đi chung một lượt).

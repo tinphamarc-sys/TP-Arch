@@ -61,6 +61,23 @@ namespace TPArch.Cad.AutoCAD
             return sb.ToString();
         }
 
+        /// <summary>Đọc lại đỉnh từ vân hình (<see cref="Of"/>) — hình cũ của nét người dùng vừa kéo đi hoặc vừa xóa.</summary>
+        public static List<Vector2> Parse(string? shape)
+        {
+            var points = new List<Vector2>();
+            foreach (string vertex in (shape ?? string.Empty).Split(';').Skip(1))
+            {
+                string[] parts = vertex.Split(',');
+                if (parts.Length >= 2 && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double x)
+                    && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double y))
+                {
+                    points.Add(new Vector2(x, y));
+                }
+            }
+
+            return points;
+        }
+
         /// <summary>Đặt lại MỌI đỉnh (toạ độ bản vẽ, đoạn thẳng) trên polyline đang có.</summary>
         public static void SetVertices(Polyline polyline, IReadOnlyList<Vector2> points)
         {
