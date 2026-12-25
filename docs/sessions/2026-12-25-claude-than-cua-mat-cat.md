@@ -22,11 +22,11 @@ Nhánh: `claude1/than-cua-mat-cat` (nền PR #172) → `thu-nghiem`. Spec: `docs
 
 ## Kiểm tra
 - Core: 3433 test đạt. Build AutoCAD 2021 và 2025: 0 lỗi.
-- Robot, AutoCAD 2021: 27 kịch bản đụng tới cửa, tường, mặt cắt, hình triển khai; đạt hết 462 mục.
+- Robot, AutoCAD 2021: 28 kịch bản đụng tới cửa, tường, mặt cắt, hình triển khai; đạt hết 468 mục.
 
 | Nhóm | Kịch bản (số mục đạt) |
 | --- | --- |
-| Mới: thân cửa một khối, mẫu cửa | `than-cua` 27, `-2` 19 · `mau-cua-mat-cat` 10 |
+| Mới: thân cửa một khối, mẫu cửa | `than-cua` 27, `-2` 19 · `mau-cua-mat-cat` 10, `-2` 6 |
 | Cửa, hốc trên mặt cắt / đứng | `cua-mat-cat` 15, `-2` 8, `-3` 13 · `sua-cua-mat-cat` 19, `-2` 20, `-3` 15, `-4` 12, `-5` 16 |
 | Vẽ trên mặt cắt (VH1) | `ve-mat-cat` 17, `-2` 18, `-3` 10 · `sua-mat-cat` 28, `-2` 32, `-3` 17 · `mat-bang-cau-kien` 19 |
 | Cửa trên mặt bằng, triển khai, thiết lập bộ | `dat-cua` 7, `dat-cua-tuong` 8, `cua-net-cad` 18, `cua-roi-tuong` 23, `-2` 28, `keo-cua` 18 · `trien-khai-phong` 8 · `thiet-lap-bo` 16, `-2` 21 |
@@ -35,7 +35,7 @@ Nhánh: `claude1/than-cua-mat-cat` (nền PR #172) → `thu-nghiem`. Spec: `docs
   - `sua-mat-cat-2` (30/2): OOPS sau khi xóa mảng tường không đưa tường về. Chạy lại 32/0, rồi lặp riêng thao tác đó 10 lần đều đúng, **chưa tìm ra vì sao lần đầu hỏng**.
   - `cua-roi-tuong-2`, `keo-cua`, `thiet-lap-bo-2`: robot mất cú bấm / phím, cửa không sai. Ba nguyên nhân, đều đã sửa trong robot hoặc kịch bản: AutoCAD thử nhảy lên trước đúng lúc bấm; dòng lệnh AutoCAD giữ con trỏ gõ nên phím vào đó; điểm bấm
     nằm sát mép ngoài khung nhìn. Thêm một nguyên nhân nữa sửa từ trước: phím Ctrl / Shift người dùng đang bấm ở ứng dụng khác lọt vào AutoCAD thử.
-- **Chưa kiểm**: AutoCAD 2025 (máy này chỉ có 2021); chuột thật; bản vẽ thật của người dùng; sửa thân cửa bằng BEDIT mới có test Core, chưa có kịch bản robot (F 2216).
+- **Chưa kiểm**: AutoCAD 2025 (máy này chỉ có 2021); chuột thật; bản vẽ thật của người dùng.
 
 ## Việc tiếp
 VH3: len, chỉ trần, đồ vào thẳng cách vẽ của hình đang chọn; trần giật cấp, khe rèm, khe LED (`docs/plan.md` dòng VH).

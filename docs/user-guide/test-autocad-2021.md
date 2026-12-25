@@ -1433,7 +1433,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 2210 | Quét cả tường lẫn cửa rồi MOVE, MIRROR, ROTATE, SCALE; đổi màu nét cửa; xóa riêng lanh tô | Cả cụm giữ nguyên hình; màu giữ; lanh tô đã xóa không tự vẽ lại |
 | 2211 | Đầu tab bấm **Đứng**, vẽ một mảng tường, đặt cửa đi, cửa sổ, hốc lên đó; bấm một cửa, đổi rộng | Ô cửa đúng cỡ, cửa đi đứng trên sàn, cửa sổ cao 900; đổi rộng thì nở đều hai bên |
 | 2212 | Đang Đặt cửa gõ **C**, **D**, **M** | Đổi hình ngay trong lệnh; M về đặt cửa trên mặt bằng như cũ |
-| 2213 | (Thân cửa một khối, 25/12 — người máy đã thử bằng `than-cua`, `than-cua-2`, `mau-cua-mat-cat`) Trên mặt cắt, MOVE / COPY / DEL / kéo tay nắm mà chỉ bấm vào **kính** hoặc cánh cửa | Cả cửa đi, chép, xóa; tường chỗ cũ liền, chỗ mới hở; Ctrl+Z một lần |
+| 2213 | (Thân cửa một khối, 25/12 — người máy đã thử bằng `than-cua`, `than-cua-2`, `mau-cua-mat-cat`, `mau-cua-mat-cat-2`) Trên mặt cắt, MOVE / COPY / DEL / kéo tay nắm mà chỉ bấm vào **kính** hoặc cánh cửa | Cả cửa đi, chép, xóa; tường chỗ cũ liền, chỗ mới hở; Ctrl+Z một lần |
 | 2214 | Dời riêng thân cửa ngang 50 trong bề dày tường; rồi bấm ba nút **Sát mặt trái · Giữa · Sát mặt phải** trên bảng nhỏ | Ô đứng yên, thân lệch đúng 50; bấm nút thì thân về đúng chỗ đó |
 | 2215 | Bấm cửa S1 trên **mặt bằng**, bấm ô mẫu **Mặt cắt**, quét nét mẫu của bạn. Sang **Cắt**, Đặt cửa S1: rê hai bên tường, bấm **V**, bấm **F** | Cửa S1 đang có trên mặt cắt đổi theo mẫu ngay. Mẫu quay theo phía con trỏ; V đổi phía mở, F đổi chỗ trong tường |
 | 2216 | Bấm đúp cửa có mẫu trên mặt cắt để mở block, thêm một nét, đóng và lưu | Mọi cửa cùng mã trên các hình có nét mới, kể cả cửa khác cỡ |
