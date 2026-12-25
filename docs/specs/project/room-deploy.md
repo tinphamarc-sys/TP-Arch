@@ -96,6 +96,18 @@ quả sẽ tạo) → chỉnh → **Triển khai** → mặt bằng phòng + 4 m
 - Thiết lập bảng nhớ trên máy (quy tắc 22, `ToolState`): `deploy.layout / scale / gap / showDims / showLevels / showTitles / showCodes / templates / withSheet /
   wallType`, thư mục nhập / xuất mẫu `deploy.presets.folder`; nhóm thu gọn `deploy.dialog.*`.
 
+## Panel Thiết lập bộ: sửa nhiều ô liên tiếp, đổi tên mặt cắt (24/12)
+
+- **Mỗi lần đổi ô chỉ ghi ô VỪA đổi** lên bộ + phòng đang có trong bản vẽ (Core `DeployPanelEdits.MergeDeploy / MergeRoom` so với lần áp trước). Trước đây lần nào cũng ghi lại bản sao lúc mở panel nên
+  từ ô thứ hai trở đi mất dim, mất khung, kéo cửa / cao trần về số cũ. Gõ lại đúng số đang có → không vẽ lại. Bộ đã xóa mà panel còn mở → đóng panel, báo ngắn.
+- **Đổi tên mặt cắt = chỉ đổi tên**: hình, khung bản vẽ, tỷ lệ riêng, ghi chú, nét sửa tay ở yên chỗ. Tên là khóa hình nên trước khi dựng lại phải đổi khóa ở mọi nơi: dữ liệu bộ (Core
+  `DeployRenames.Apply`), thẻ nét rời, block mặt cắt (`DA-MCA-P1-TUONG` → `DA-MC1-P1-TUONG`) — `Services/DeployRenameAdopter.cs`. Tên hình "MẶT CẮT A" đã kéo tay mà chữ vẫn của tool → chữ theo tên mới, giữ chỗ.
+- Đổi chỗ hai tên (B ↔ C) làm được trong một lần sửa chữ trên ký hiệu, hoặc gõ lần lượt hai ô (giữa chừng báo "Hai mặt cắt trùng tên", chưa áp). Lấy tên của mặt cắt đang TẮT → mặt cắt tắt nhận tên cũ.
+- **"Vẽ lại cả nét sửa tay" là nút, chạy MỘT lần.** Trước là ô tích: quên bỏ tích thì mọi lần đổi ô sau đó xóa hết nét sửa tay.
+- Đặt bộ xong, bảng nhỏ ký hiệu hướng nhìn hiện ngay. Ctrl+Z / REDO → panel Thiết lập bộ đóng (ô trên panel không còn khớp bản vẽ).
+- Biết trước, chưa làm: sửa chữ trên ký hiệu khi panel đang mở thì ô tên trên panel chưa đổi theo (không ghi đè, mở lại là đúng). "Bố trí", "Khoảng cách", "Mỗi hình một khung", "Đặt vào khung bản vẽ" chưa có
+  tác dụng với bộ đã có — việc kế tiếp.
+
 ## TK4 — mặt bằng theo kịch bản + khung bản vẽ (đã code 02/11)
 
 - Nhóm "Mặt bằng thêm": mỗi kịch bản bản vẽ của file (`ViewTemplateStore` — kiến trúc, nội thất, lát sàn, trần…) được chọn → một mặt bằng phòng nữa trong khung:

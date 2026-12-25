@@ -1,4 +1,4 @@
-# Module Bộ bản vẽ (TPArch.Module.Sheets) — tab Xuất bản (ADR-0007, R1b)
+# Module Bộ bản vẽ (TPArch.Module.Sheets) — tab Hồ sơ (trước 24/12: Xuất bản; ADR-0007, R1b)
 
 Bản vẽ đặt và in trên MODEL. Bảng như Sheet Set Manager: bấm tên bản vẽ → màn hình zoom vừa khung. Spec `docs/specs/ui/README.md` mục 4.
 

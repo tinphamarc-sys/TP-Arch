@@ -1,0 +1,128 @@
+# Sửa thân cửa trên mặt cắt bằng Block Editor (BEDIT): thêm nét, lưu, đóng thì mọi cửa cùng mã đổi theo, kể cả cửa khác cỡ; block mặc định người dùng đã sửa thì cửa vẽ sau dùng đúng hình đó
+
+kem _cua-mat-cat
+# (khoi "x") = từng thân cửa: tên block, khung bao, số nét trong block
+lenh (defun nets (ten / e n) (setq e (cdr (assoc -2 (tblsearch "BLOCK" ten))) n 0) (while e (setq n (1+ n) e (entnext e))) n)
+xong
+lenh (defun khoi (nhan / s i e r) (setq s (ssget "_X" '((0 . "INSERT") (-3 ("TPA_MC_NET")))) i 0 r "") (if s (while (< i (sslength s)) (setq e (ssname s i) r (strcat r " " (cdr (assoc 2 (entget e))) " " (hop e) " " (itoa (nets (cdr (assoc 2 (entget e))))) " net;") i (1+ i)))) (princ (strcat nhan "=" r)) (princ))
+xong
+
+## Mã chưa có mẫu: sửa block khung kính mặc định, cửa vẽ sau cùng cỡ dùng đúng hình đã sửa
+lenh TPA_OPENING_ADD
+cho 1000
+nut "S1[2]"
+cho 300
+bam 950,1500
+cho 300
+phim ENTER
+xong
+lenh (khoi "a")
+xong
+in dong
+mong "khối mặc định có hai nét" dong co "a= DA_CUA_CUASO_MC_60x1400 970,900,1030,2300 2 net;"
+lenh _.-BEDIT DA_CUA_CUASO_MC_60x1400
+cho 2500
+anh trong-block-editor
+lenh _.LINE 0,0 60,1400
+phim ENTER
+cho 500
+lenh _.BSAVE
+cho 1000
+lenh _.BCLOSE
+cho 3000
+xong
+lenh (khoi "b")
+xong
+in dong
+mong "nét thêm trong Block Editor còn nguyên, cửa ở yên" dong co "b= DA_CUA_CUASO_MC_60x1400 970,900,1030,2300 3 net;"
+lenh TPA_OPENING_ADD
+cho 1000
+nut "S1[2]"
+cho 300
+bam 6950,1500
+cho 300
+phim ENTER
+xong
+lenh (khoi "c")
+xong
+in dong
+mong "cửa vẽ sau dùng đúng khối đã sửa" dong co "c= DA_CUA_CUASO_MC_60x1400 6970,900,7030,2300 3 net; DA_CUA_CUASO_MC_60x1400 970,900,1030,2300 3 net;"
+anh mac-dinh-da-sua
+
+## Quét mẫu mặt cắt cho S1 từ cửa trên mặt bằng
+lenh _.RECTANG 12000,0 12100,1400
+xong
+lenh _.RECTANG 12000,0 12030,1400
+xong
+lenh _.ZOOM _W 11000,-4000 16000,2000
+xong
+nut "Vẽ trên mặt bằng"
+cho 500
+lenh TPA_WALL_DRAW
+cho 1200
+go 11500,-2500
+phim ENTER
+go 15500,-2500
+phim ENTER
+phim ENTER
+xong
+nut "S1"
+cho 1200
+bam 13500,-2500
+cho 600
+phim ENTER
+xong
+lenh _.ZOOM _W 12800,-3000 14200,-2000
+xong
+bam 13500,-2500
+cho 1000
+nut "Quét nét mẫu mặt cắt"
+cho 1200
+lenh '_.ZOOM _W 7000,-1480 14600,6520
+cho 800
+keo 11850,-150 12250,1550
+phim ENTER
+xong
+cho 1000
+phim ESC
+phim ESC
+xong
+lenh (khoi "d")
+xong
+in dong
+mong "hai cửa đang có đổi sang mẫu" dong co "d= DA_CUA_S1_MC 7020,900,7120,2300 2 net; DA_CUA_S1_MC 885,900,985,2300 2 net;"
+
+## Một cửa cao 1000, cửa kia cỡ thường; mở block mẫu thêm một nét
+nut "Vẽ trên mặt cắt"
+cho 500
+lenh _.ZOOM _W 6200,-200 7900,3700
+xong
+bam 6985,1500
+cho 1000
+nhap "Cao cửa" 1000
+cho 1000
+xong
+phim ESC
+phim ESC
+xong
+lenh (khoi "e")
+xong
+in dong
+mong "cửa phải cao 1000, khối riêng theo cỡ" dong co "e= DA_CUA_S1_MC_100x1000 7020,900,7120,1900 2 net; DA_CUA_S1_MC 885,900,985,2300 2 net;"
+lenh _.-BEDIT DA_CUA_S1_MC
+cho 2500
+lenh _.LINE 0,0 100,1400
+phim ENTER
+cho 500
+lenh _.BSAVE
+cho 1000
+lenh _.BCLOSE
+cho 4000
+xong
+lenh (khoi "f")
+xong
+in dong
+mong "cả hai cửa có nét mới, kể cả cửa khác cỡ" dong co "f= DA_CUA_S1_MC_100x1000 7020,900,7120,1900 3 net; DA_CUA_S1_MC 885,900,985,2300 3 net;"
+lenh _.ZOOM _W -1500,-1500 10500,5500
+xong
+anh sua-mau-xong

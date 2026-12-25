@@ -120,7 +120,8 @@ namespace TPArch.Cad.AutoCAD.Placement
         /// <param name="u">Hướng đường kích thước (đơn vị).</param>
         /// <param name="n">Hướng ra xa hình (đơn vị).</param>
         /// <param name="equal">Hai bên bằng nhau → thêm "EQ".</param>
-        public static void Draw(IJigSketch g, Vector2 a, Vector2 b, double length, Vector2 u, Vector2 n, double textHeight, bool equal)
+        /// <param name="at">Tâm số trên đường kích thước (null = giữa) — né số của dim khác.</param>
+        public static void Draw(IJigSketch g, Vector2 a, Vector2 b, double length, Vector2 u, Vector2 n, double textHeight, bool equal, Vector2? at = null)
         {
             if (g is null)
             {
@@ -145,7 +146,7 @@ namespace TPArch.Cad.AutoCAD.Placement
             Vector2 direction = u.X < -1e-9 || (Math.Abs(u.X) <= 1e-9 && u.Y < 0) ? u * -1 : u;
             var up = new Vector2(-direction.Y, direction.X);
             double textWidth = text.Length * textHeight * 0.8;
-            Vector2 middle = (a + b) * 0.5;
+            Vector2 middle = at ?? ((a + b) * 0.5);
             Vector2 position = middle - (direction * (textWidth / 2)) + (up * (textHeight * 0.3)) * (up.Dot(n) >= 0 ? 1 : -3.3);
             g.Text(position.ToPoint3d(), new Vector3d(direction.X, direction.Y, 0), textHeight, text);
         }
