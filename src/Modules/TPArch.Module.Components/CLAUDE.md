@@ -105,3 +105,15 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
   người dùng. Dầm / sàn block động: dữ liệu ghi theo toạ độ block (bộ đọc nhân lại biến đổi — đừng ghi số đã nhân).
 - Chuẩn hóa mở rộng V7a (07/12, spec `docs/specs/project/normalize.md`): `ColumnCommands.Xref` (`TPA_XREF_COLUMNS`) = hút layer (Core `NormalizeLayers`) → `NormalizeScope.Ask` → chỉ nét trong vùng quét
   đúng layer; chạy được trên nét CAD của bản vẽ thường, không cần phiên xref. Từ khóa đặt lại layer = `X Xóa layer` (không dùng L — "Last" của AutoCAD, 07/12).
+
+## Vẽ trên mặt cắt / mặt đứng (24/12, spec `docs/specs/ui/draw-any-view.md`)
+
+- Lệnh cũ `TPA_BEAM_DRAW` / `TPA_SLAB_PICK` / `TPA_COLUMN_PLACE` bọc trong `ComponentCommands.ByView`: hình đang chọn (`DrawViewState`) khác mặt bằng → `DrawSection` (`SectionDrawSession` + `SectionPartJig`).
+  Tường: module Tường gọi `ISectionDrawer` (đăng ký ở `ComponentsModule`), lấy kiểu tường qua `IWallTypeCatalog` — hai module không tham chiếu nhau.
+- Món vẽ ra KHÔNG phải cột / dầm / sàn của mặt bằng (`tpa.column`…): là polyline mang XData `TPA_MC` (Core `SectionPart`), hatch + lớp trát mang `TPA_MC_NET`. Hình là nguồn chuẩn, số đo đọc lại từ hình
+  (`SectionShapes.Measure`). Tạo / sửa / xóa chỉ qua Cad `SectionWriter`; nhận lại sửa tay qua `SectionSync` (lệnh `TPA_PART_SYNC_AUTO`).
+- Bảng nhỏ `SectionPartPanelHost` (vẽ + chọn), mỗi thay đổi là một `SectionPartPatch` vào hàng đợi `ComponentsRuntime.PendingPartPatches` rồi `TPA_PART_EDIT` — nhiều thay đổi liên tiếp không mất cái nào.
+- Hình rê: phép tính ở Core `SectionPlacer`, nắn con trỏ ở `SectionSteering`. Điểm OSNAP (`SnapWatch.IsHeld`) và số gõ (`OneTouchKeys.Typed`) KHÔNG được nắn.
+- Cửa, cửa sổ, hốc (25/12, spec mục 9) là `SectionPart` có `Hole` (`SectionHoleKinds`): nét bao = ô hoàn thiện; khung, kính, lanh tô, vữa bọc là nét đi theo, tính lại từ `SectionHoles.Bits`. Khoét / liền tường CHỈ qua Core
+  `SectionWallSet` (bên Cad: `SectionWriter` lúc vẽ và sửa bảng nhỏ, `SectionSync.Reseat` sau lệnh AutoCAD) — sửa nhiều ô thì gom một lượt `Move`, làm từng ô một là hai cửa cùng tường xé tường của nhau.
+- Bảng nhỏ sửa nhiều món: `SectionPartEditor` (cửa và tường đang có cửa đi chung một lượt).

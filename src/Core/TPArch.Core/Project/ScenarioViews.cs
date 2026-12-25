@@ -337,6 +337,47 @@ namespace TPArch.Core.Project
                 ViewCategories.Dims),
         };
 
+        /// <summary>
+        /// Tên ngắn dưới hình của thẻ nội dung (tab Bản vẽ): bỏ chữ ai cũng biết ở đầu — "Mặt bằng bố trí nội thất" → "Nội thất", "Mặt bằng lát sàn" → "Lát sàn"; tên người dùng
+        /// tự đặt không bắt đầu bằng các chữ đó thì giữ nguyên.
+        /// </summary>
+        public static string ShortName(string? name)
+        {
+            string full = (name ?? string.Empty).Trim();
+            string text = full;
+            foreach (string lead in new[] { "mặt bằng", "bố trí", "định vị" })
+            {
+                if (text.Length > lead.Length && text.StartsWith(lead + " ", StringComparison.OrdinalIgnoreCase))
+                {
+                    text = text.Substring(lead.Length).TrimStart();
+                }
+            }
+
+            return text.Length == 0 ? full : char.ToUpperInvariant(text[0]) + text.Substring(1);
+        }
+
+        /// <summary>Mã hình minh hoạ (Core <c>ToolPictures</c>) theo thứ nổi bật nhất kịch bản chép: lát sàn / trần → đồ đạc → kết cấu → phòng → chỉ kích thước.</summary>
+        public static string Picture(ViewTemplate template)
+        {
+            if (template is null)
+            {
+                throw new ArgumentNullException(nameof(template));
+            }
+
+            switch (template.Overlay)
+            {
+                case ViewOverlays.Floor:
+                    return "PlanFloor";
+                case ViewOverlays.Ceiling:
+                    return "PlanCeiling";
+            }
+
+            return template.Includes(ViewCategories.Furniture) ? "PlanFurniture"
+                : template.Includes(ViewCategories.Beams) || template.Includes(ViewCategories.Slabs) ? "PlanStructure"
+                : template.Includes(ViewCategories.Rooms) ? "PlanArch"
+                : template.Includes(ViewCategories.Dims) ? "PlanDims" : "Plan";
+        }
+
         public static ViewTemplate? Find(IEnumerable<ViewTemplate> templates, string? id) =>
             string.IsNullOrEmpty(id) ? null : templates?.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal));
 

@@ -1,0 +1,89 @@
+# Hốc tường trên mặt cắt: miệng theo phía con trỏ, F đổi phía, sâu và cao gõ trên hình; gõ cao đáy bằng Tab; Esc giữa chừng
+
+kem _cua-mat-cat
+
+## Hốc bên phải rồi bên trái cùng một tường
+nut "Hốc tường"
+cho 1200
+mong "vào lệnh hốc" bien:CMDNAMES co TPA_NICHE_ADD
+re 7100,1500
+cho 300
+anh re-hoc-phai
+bam 7100,1500
+cho 400
+re 6880,2600
+cho 300
+bam 6880,2600
+cho 400
+phim ENTER
+xong
+lenh (mon "phai" "niche" 1)
+xong
+in dong
+mong "miệng hốc ở mặt vữa bên phải, sâu 100, lanh tô trên" dong co "phai=7020,900,7120,1500"
+mong "lanh tô hốc" dong co "lintel.top 7020,1500,7100,1600"
+lenh (mon "trai" "niche" 0)
+xong
+in dong
+lenh (tuong)
+xong
+in dong
+mong "tường vẫn một mảnh, khoét hai chỗ" dong co "tuong con 3."
+mong "vữa phải hở ở miệng hốc" dong co "7100,0,7120,900"
+lenh _.ZOOM _W 6200,-200 7800,3700
+xong
+anh hai-hoc
+lenh _.ZOOM _W -1500,-1500 10500,5500
+xong
+
+## F đổi phía, đổi sâu
+lenh TPA_NICHE_ADD
+cho 1200
+nhap "Sâu hốc" 120
+cho 300
+phim F
+cho 300
+bam 4100,1500
+cho 400
+phim F
+cho 300
+phim ENTER
+xong
+lenh (mon "nguoc" "niche" 0)
+xong
+in dong
+mong "F: con trỏ bên phải mà miệng ở bên trái, sâu 120" dong co "nguoc=3885,900,4005,1500"
+
+## Tab gõ cao đáy: giữ cho cửa sau
+lenh TPA_OPENING_ADD
+cho 1200
+nut "S1[2]"
+cho 300
+re 1000,1500
+cho 300
+phim TAB
+cho 500
+anh tab-cao-day
+go 1000
+phim ENTER
+cho 500
+bam 1000,1500
+cho 400
+phim ENTER
+xong
+lenh (mon "s" "opening" 0)
+xong
+in dong
+mong "Tab gõ 1000: đáy cách sàn 1000" dong co "s=885,1000,1120,2400"
+
+## Esc giữa chừng: không để lại gì
+nho P so:Polyline
+lenh TPA_OPENING_ADD
+cho 1000
+re 7000,2000
+cho 200
+phim ESC
+cho 300
+phim ESC
+xong
+mong "Esc: không thừa nét" so:Polyline = $P

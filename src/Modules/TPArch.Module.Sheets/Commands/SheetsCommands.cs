@@ -75,7 +75,7 @@ namespace TPArch.Module.Sheets.Commands
                 service.CurrentHandle = handle;
                 SheetFrame? created = SheetService.Scan(db).FirstOrDefault(i => i.Handle == handle)?.Frame;
                 ed.WriteMessage($"\nTP-Arch: đã đặt khung \"{created?.Number} {sheet.Name}\" ({sheet.Paper}, 1:{sheet.Scale:0}). "
-                    + "Bấm tên trên tab Xuất bản để zoom tới khung.");
+                    + "Bấm tên trên tab Hồ sơ để zoom tới khung.");
             });
         }
 

@@ -620,7 +620,7 @@ namespace TPArch.Module.Walls.ViewModels
                 }
                 else
                 {
-                    Error = "Thêm mẫu rời: mở Thư viện cửa từ tab Vẽ (cần bấm / quét nét trên bản vẽ).";
+                    Error = "Thêm mẫu rời: mở Thư viện cửa từ tab Kiến trúc (cần bấm / quét nét trên bản vẽ).";
                 }
 
                 return;

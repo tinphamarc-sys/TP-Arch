@@ -323,5 +323,21 @@ namespace TPArch.Core.Tests.Walls
             Assert.True(WallRegionApply.SameResult(results[0].Updated["a"], results[1].Updated["a"]));
             Assert.Equal(500, results[0].Updated["a"].Path[0].X, 3);
         }
+
+        [Fact]
+        public void Dragging_An_End_Onto_The_Start_Of_The_Same_Wall_Closes_It()
+        {
+            var template = new WallTemplate { Thickness = 200, Justification = WallJustification.Center, ManualHeight = true, ManualHeightValue = 3000, Finishes = new WallFinishes() };
+            Wall a = template.CreateWall(new[] { P(0, 0), P(5000, 0), P(5000, 4000), P(0, 4000), P(0, 1500) }, false, NewSettings());
+            a.Id = "a";
+            a.LevelId = "L1";
+
+            // Kéo mép đầu tường (y = 1500) xuống chạm tường dưới: y = 0
+            WallRegionApplyResult result = Apply(Draw(p => Math.Abs(p.Y - 1500) < 1 ? P(p.X, 0) : p, a), a);
+
+            Assert.False(result.Unknown, result.Reason);
+            Assert.True(result.Updated["a"].Closed);
+            Assert.Equal(4, result.Updated["a"].Path.Count);
+        }
     }
 }

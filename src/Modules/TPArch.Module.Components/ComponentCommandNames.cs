@@ -23,5 +23,7 @@ namespace TPArch.Module.Components
         public const string Regen = TpaCommandNames.ComponentRegen;   // Vẽ lại mọi cấu kiện theo kiểu + tầng
         public const string Sync = "TPA_COMPONENT_SYNC";              // Đồng bộ cột / dầm / sàn sửa bằng lệnh AutoCAD — cả không gian (ADR-0011 I5)
         public const string SyncAuto = "TPA_COMPONENT_SYNC_AUTO";     // Như trên, chỉ đối tượng vừa sửa trong phiên (EditSync tự gửi)
+        public const string PartEdit = "TPA_PART_EDIT";               // Bảng nhỏ của cấu kiện vẽ rời trên mặt cắt / mặt đứng (một bước UNDO)
+        public const string PartSyncAuto = "TPA_PART_SYNC_AUTO";      // Nhận lại cấu kiện vẽ rời vừa sửa bằng lệnh AutoCAD (EditSync tự gửi)
     }
 }

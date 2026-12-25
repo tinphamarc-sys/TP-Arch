@@ -275,3 +275,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - **Tốc độ bộ triển khai phòng (16/12, ADR-0029)**: cần danh sách bộ → `ViewReader.RoomDeploys(tr, db)` (qua block neo), KHÔNG `ViewReader.All(tr, db).RoomDeploys` (quét cả
   Model). Vòng xét / vẽ lại NHIỀU bộ → `renderer.CacheModel()` (phòng / tường / lưới / đồ / khối / xref đọc một lần — `Services/ModelCache.cs`); ghi phòng giữa chừng →
   `ForgetModel()`. Hàm đọc mô hình mới trong renderer: thêm trường vào `ModelSnapshot` (chỉ dữ liệu, không giữ Entity). Đo: `TPA_PERF` + `Stats?.Add(...)` (`PerfStats`).
+- **Panel Thiết lập bộ + đổi tên mặt cắt (24/12, spec room-deploy "Panel Thiết lập bộ")**: `TPA_ROOM_DEPLOY_APPLY` đọc lại bộ + phòng từ bản vẽ (`ReadTarget`) rồi chỉ ghi ô vừa đổi
+  so với `SettingsSession.Applied` (Core `DeployPanelEdits`) — KHÔNG ghi bản sao lúc mở panel; ô mới trên panel → thêm vào `MergeDeploy` / `MergeRoom` + test. Tên mặt cắt là
+  KHÓA HÌNH: trường mới trong `RoomDeploy` có khóa theo hình → thêm vào Core `DeployRenames.Apply`; thẻ nét + block: `Services/DeployRenameAdopter.cs` (gọi MỘT lần mỗi lần vẽ).
