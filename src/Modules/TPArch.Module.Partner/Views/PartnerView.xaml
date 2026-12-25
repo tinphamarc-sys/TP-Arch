@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
              xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
+             xmlns:shell="clr-namespace:TPArch.UI.Shell;assembly=TPArch.UI"
              Background="{DynamicResource Tpa.Background}">
   <!-- Tab Đối tác (spec docs/specs/interop/README.md, I2). Bảng thay đổi lớn mở giữa màn hình (nguyên tắc giao diện 6). -->
   <UserControl.Resources>
@@ -16,37 +17,9 @@
 
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12,4,12,12">
-      <Expander Style="{StaticResource Tpa.Section.Row}" Header="Nhận file" b:ExpanderMemory.Key="partner.scan" IsExpanded="True">
-        <StackPanel>
-          <WrapPanel>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding ScanCommand}" c:TileLight.Command="TPA_PARTNER_SCAN" ToolTip="Quét file đối tác gửi lại">
-              <DockPanel>
-                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Import}" /></Border>
-                <TextBlock Text="Quét file" Style="{StaticResource Tpa.TileText}" />
-              </DockPanel>
-            </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding ScanSelfCommand}" c:TileLight.Command="TPA_PARTNER_SCAN_SELF" ToolTip="Quét file đang mở">
-              <DockPanel>
-                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Scope}" /></Border>
-                <TextBlock Text="File này" Style="{StaticResource Tpa.TileText}" />
-              </DockPanel>
-            </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding OpenChangesCommand}" c:TileLight.Command="TPA_PARTNER_CHANGES" ToolTipService.ShowOnDisabled="True" ToolTip="Bảng thay đổi">
-              <DockPanel>
-                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Table}" /></Border>
-                <TextBlock Text="Thay đổi" Style="{StaticResource Tpa.TileText}" />
-              </DockPanel>
-            </Button>
-            <Button Style="{StaticResource Tpa.TabTile}" Command="{Binding AdoptCommand}" c:TileLight.Command="TPA_ADOPT" ToolTip="Nhận block / nét thành của tool">
-              <DockPanel>
-                <Border Style="{StaticResource Tpa.TileChip}"><Path Style="{StaticResource Tpa.TileIcon}" Data="{StaticResource Tpa.Icon.Add}" /></Border>
-                <TextBlock Text="Nhận nuôi" Style="{StaticResource Tpa.TileText}" />
-              </DockPanel>
-            </Button>
-          </WrapPanel>
-          <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,8,2,0" />
-        </StackPanel>
-      </Expander>
+      <shell:CommandGroupHost Group="partner.files" />
+      <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,0,2,4" />
+      <shell:CommandGroupHost Group="partner.cad" />
 
       <!-- Nhật ký (kiểu D 18/12): khối Tpa.Section, Nạp lại = icon cạnh tên khối; trống → khung nét đứt + nút Quét file đối tác -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Nhật ký áp thay đổi" b:ExpanderMemory.Key="partner.log" IsExpanded="True">

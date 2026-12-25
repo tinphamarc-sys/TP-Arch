@@ -295,7 +295,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   Hình triển khai / panel cửa xref gọi qua Cad `DoorDrags` (`ShowPanel` → `NestedDoors.ShowById`; `RequestXref` / `TakeXref` → `XrefDragSource`, kéo kiểu xref vào file tổng
   bằng Core `XrefDoorLinks.Resolve`). File tổng → xref: `DoorTypeStore.Write` → `Services/XrefTypeLinks.Record` ghi chờ "cả kiểu" + thông báo nút "Cập nhật xref"
   (`linkXref: false` khi chính kiểu được lấy từ xref).
-- Bảng Mã cửa (14/12, spec `docs/specs/walls/door-codes.md`): `TPA_DOORTYPES` = nút "Mã cửa" tab Vẽ (ngoại lệ mục 32 — người dùng yêu cầu) + ⚙ panel cửa. Đếm: `Services/DoorCodeCensus`
+- Bảng Mã cửa (14/12, spec `docs/specs/walls/door-codes.md`): `TPA_DOORTYPES` = nút "Mã cửa" tab Kiến trúc (ngoại lệ mục 32 — người dùng yêu cầu) + ⚙ panel cửa. Đếm: `Services/DoorCodeCensus`
   (tường `WallSelection.All` + `NestedDoors.BlockWalls`, cửa tự do mặt bằng, xref `XrefModels.ReadShared`; Model / layout / block nhóm tầng = File, block thường × số bản chèn kể cả
   `*U` của block động) → Core `DoorCodeRules.Tally` (khớp TypeId rồi mã). VM `DoorTypesDialogViewModel` (Removals mã → mã đích / "" xóa, Dọn, lỗi ô Mã / cỡ theo FieldError);
   Lưu = `WallCommands.SaveDoorCodes` (internal — DLL thử gọi thẳng): `DoorCodeRules.Resolve` chuỗi chuyển → `ApplyRemovals` (đổi mã giữ khoảng nách / xóa ô cửa; cửa tự do + hình md / mc)
@@ -326,3 +326,10 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 
 - `DimInputBox` → `TPArch.UI.QuickPanel` (module gán `ShowModal` lúc nạp); `RawLines` / `RawLineSource` → `TPArch.Cad.AutoCAD.Walls`; đổi điểm bản vẽ → màn hình → `TPArch.Cad.AutoCAD.Placement.ScreenPoints`; nơi vẽ hình
   tạm + dim tạm của jig → `Placement/JigSketch.cs` (`IJigSketch`, `WorldJigSketch`, `FrozenJigSketch`, `JigBlock`, `JigDims`). Jig mới dùng lại, đừng chép.
+
+## Vẽ theo hình đang chọn (24/12, spec `docs/specs/ui/draw-any-view.md`)
+
+- `TPA_WALL_DRAW` là vòng lặp theo `DrawViewState`: mặt cắt / mặt đứng → `ISectionDrawer.Draw(SolidKinds.Wall)` (module Cấu kiện vẽ), mặt bằng → như cũ; từ khóa M / C / D đổi hình ngay trong lệnh.
+- `Services/WallTypeCatalog` cho module Cấu kiện mượn bộ kiểu tường (kiểu đang chọn, đổi kiểu, mở bảng kiểu). Ô kiểu trên tab (`TypeStrips`) báo cho cả bảng tường lẫn lượt vẽ mặt cắt.
+- Đặt cửa, Hốc tường cũng vậy (25/12): `WallCommands.ByView(loại, vẽ mặt bằng)` bọc cả ba lệnh. `Services/OpeningCatalog` (`IOpeningCatalog`, `TPArch.UI.Shell`) cho module Cấu kiện mượn mã cửa, ô hình, bộ số
+  hốc (`NicheTemplate`) — mặt bằng và mặt cắt dùng chung kiểu đang chọn, chung danh sách hay dùng.

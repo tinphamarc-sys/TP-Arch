@@ -48,19 +48,25 @@ namespace TPArch.Robot
             try
             {
                 WaitReady(acad);
-                hands = args.Length > 5 && args[5] == "ao" ? new VirtualHands(pid, q => Ask(q)) : new Hands(pid);
+                hands = args.Length > 5 && args[5] == "ao" ? new VirtualHands(pid, q => Ask(q), args.Length > 6 ? args[6] : string.Empty) : new Hands(pid);
                 hands.BeforeStep();
                 hands.Show(acad.MainWindowHandle);
                 Quiet();
                 hands.Focus(acad.MainWindowHandle);
-                string[] middle = Ask("var VIEWCTR").Trim('(', ')').Split(',');
-                for (int turn = 0; turn < 3; turn++) // con trỏ vào bản vẽ trước lệnh đầu, như người dùng: AutoCAD bỏ qua chuột trong jig khi con trỏ chưa từng vào khung nhìn
+                Enter(hands);
+                for (int wake = 0; hands is VirtualHands away && !away.Reaches; wake++)
                 {
-                    MoveTo(hands, FormattableString.Invariant($"{Number(middle[0]) + turn},{Number(middle[1]) + turn}"));
+                    if (wake == 3)
+                    {
+                        throw new InvalidOperationException("AutoCAD thử không nhận chuột ảo — chạy lại sau.");
+                    }
+
+                    away.Wake();
+                    Enter(hands);
                 }
 
-                string[] lines = File.ReadAllLines(script, Encoding.UTF8);
-                for (int i = 0; i < lines.Length; i++)
+                List<string> lines = Load(script, 0);
+                for (int i = 0; i < lines.Count; i++)
                 {
                     string line = lines[i].Trim();
                     if (line.Length == 0 || line[0] == '#')
@@ -126,6 +132,36 @@ namespace TPArch.Robot
             return code;
         }
 
+        /// <summary>Con trỏ vào bản vẽ trước lệnh đầu, như người dùng: AutoCAD bỏ qua chuột trong jig khi con trỏ chưa từng vào khung nhìn.</summary>
+        private static void Enter(Hands hands)
+        {
+            string[] middle = Ask("var VIEWCTR").Trim('(', ')').Split(',');
+            for (int turn = 0; turn < 3; turn++)
+            {
+                MoveTo(hands, FormattableString.Invariant($"{Number(middle[0]) + turn},{Number(middle[1]) + turn}"));
+            }
+        }
+
+        /// <summary>Các bước của kịch bản; "kem ten" chép thẳng các bước của kịch bản ten.txt cùng thư mục vào chỗ đó (đoạn chuẩn bị, hàm đo dùng chung).</summary>
+        private static List<string> Load(string script, int depth)
+        {
+            var lines = new List<string>();
+            foreach (string line in File.ReadAllLines(script, Encoding.UTF8))
+            {
+                Match other = Regex.Match(line, @"^\s*kem\s+(\S+)\s*$");
+                if (other.Success && depth < 5)
+                {
+                    lines.AddRange(Load(Path.Combine(Path.GetDirectoryName(script)!, other.Groups[1].Value + ".txt"), depth + 1));
+                }
+                else
+                {
+                    lines.Add(line);
+                }
+            }
+
+            return lines;
+        }
+
         private static readonly Stopwatch Clock = Stopwatch.StartNew();
         private static TimeSpan _took;
 
@@ -136,7 +172,13 @@ namespace TPArch.Robot
             switch (w[0])
             {
                 case "lenh": // qua hàng đợi lệnh của AutoCAD
-                    Ask("send " + line.Substring(5));
+                    bool idle = Ask("var CMDACTIVE") == "0";
+                    string before = Ask("send " + line.Substring(5));
+                    for (int i = 0; idle && i < 50 && Ask("started") == before; i++)
+                    {
+                        Thread.Sleep(100); // máy đang bận: chưa vào lệnh mà đã bấm thì cú bấm thành quét chọn
+                    }
+
                     Thread.Sleep(500);
                     break;
                 case "go": // gõ phím thật
@@ -275,8 +317,16 @@ namespace TPArch.Robot
 
         private static string[] Hit(string label)
         {
+            int nth = 1;
+            Match many = Regex.Match(label, @"^(.+)\[(\d+)\]$"); // "Tên mặt cắt[2]" = ô thứ hai trong các ô cùng nhãn (từ trên xuống)
+            if (many.Success)
+            {
+                (label, nth) = (many.Groups[1].Value, int.Parse(many.Groups[2].Value, CultureInfo.InvariantCulture));
+            }
+
             List<string[]> all = Controls(label);
-            return all.FirstOrDefault(c => c[0] != "TextBlock" && c[7] == "1") ?? all.FirstOrDefault() ?? throw new InvalidOperationException("không thấy nút / ô \"" + label + "\"");
+            return all.Where(c => c[0] != "TextBlock" && c[7] == "1").Skip(nth - 1).FirstOrDefault() ?? all.Skip(nth - 1).FirstOrDefault()
+                ?? throw new InvalidOperationException("không thấy nút / ô \"" + label + "\"" + (nth > 1 ? " thứ " + nth : string.Empty));
         }
 
         /// <summary>Nút / ô có chú thích hoặc chữ bằng, rồi bắt đầu bằng, rồi chứa <paramref name="label"/>; "#Ten" = tên trong XAML.</summary>

@@ -630,17 +630,8 @@ namespace TPArch.Module.Project.Services
             return result;
         }
 
-        /// <summary>Layer chuẩn bảng ⚙ Tiêu chuẩn cho vai trò ký hiệu / chữ — chưa có thì CÙNG layer TPA_TK_* bộ triển khai dùng (ký hiệu cos hai nơi không lệch layer — mục 31).</summary>
-        private static ObjectId StandardLayer(Transaction tr, Database db, ProjectSettings settings, string role)
-        {
-            if (DeployLayers.SettingsLayerFor(role) is string id && settings.FindLayer(id) is LayerDefinition definition)
-            {
-                return SymbolTables.EnsureLayer(tr, db, definition);
-            }
-
-            DeployLayerStyle style = DeployLayers.For(role);
-            return SymbolTables.EnsureLayer(tr, db, style.Name, style.Color);
-        }
+        /// <summary>Layer chuẩn cho vai trò ký hiệu / chữ — cùng layer với bộ triển khai (<see cref="RoleLayers"/>).</summary>
+        private static ObjectId StandardLayer(Transaction tr, Database db, ProjectSettings settings, string role) => RoleLayers.Ensure(tr, db, settings, role);
     }
 
     /// <summary>Đầu vào chung khi vẽ ký hiệu trục cos trong một giao dịch (đọc một lần cho cả lệnh — AGENTS mục 33).</summary>

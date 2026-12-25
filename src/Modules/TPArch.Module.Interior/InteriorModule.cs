@@ -41,6 +41,7 @@ namespace TPArch.Module.Interior
             TPArch.UI.QuickPanel.DimInputBox.ShowModal = window => Autodesk.AutoCAD.ApplicationServices.Application.ShowModalWindow(
                 Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle, window, false); // ô gõ số trên dim tạm: AutoCAD không nhớ chỗ của hộp
 
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Interior, "interior.rooms.furniture", string.Empty, 11, () => FurnitureStrip.Create(host.Commands)));
             _panel = new RoomQuickPanelHost(host.Commands);
             InteriorRuntime.Panel = _panel;
             _furniturePanel = new FurnitureQuickPanelHost(host.Commands);

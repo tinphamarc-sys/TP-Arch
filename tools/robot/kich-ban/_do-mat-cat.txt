@@ -1,0 +1,8 @@
+# Dùng chung cho kịch bản đồ nội thất trên mặt cắt, mặt đứng: phòng trái 1120–3885, phòng phải 4120–6885, sàn 0, trần 3500 (kèm _cua-mat-cat)
+# (do "nhãn") in mỗi món một ngoặc, từ trái sang phải, từ dưới lên: nhãn=[khung bao, tên block bỏ mã dự án, thêm L nếu đang lật]… do <số món>.
+
+kem _cua-mat-cat
+lenh (defun do (nhan / s i e d n r a b) (setq s (ssget "_X" '((0 . "INSERT") (2 . "*_DO_*") (410 . "Model"))) i 0) (if s (while (< i (sslength s)) (setq e (ssname s i) d (entget e) n (cdr (assoc 2 d)) n (substr n (+ 5 (vl-string-search "_DO_" n)))) (vla-getboundingbox (vlax-ename->vla-object e) 'a 'b) (setq a (vlax-safearray->list a) r (cons (strcat (so4 (so (+ 50000 (car a)))) (so4 (so (+ 50000 (cadr a)))) "[" (hop e) " " n (if (< (* (cdr (assoc 41 d)) (cdr (assoc 42 d))) 0) " L" "") "]") r) i (1+ i)))) (princ (strcat nhan "=" (if r (apply 'strcat (mapcar '(lambda (x) (substr x 13)) (acad_strlsort r))) "") " do " (itoa (length r)) ".")) (princ))
+xong
+nut "Nội thất"
+cho 600

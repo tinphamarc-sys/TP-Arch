@@ -48,7 +48,8 @@ Cao [80] Rộng [60] 🔒 Cos [+2.700]
 - **N Từ nét**: chọn Line / Polyline / Arc làm mặt tường. Nét kín → chỉ nằm TRONG; nét hở → hiện chỉ tạm, `Phía chỉ [F Lật]` rồi Enter.
 - **P Phòng**: bấm trong phòng → chỉ quanh mặt trong tường, KHÔNG cắt cửa: phòng TP-Arch → tường tool quanh điểm bấm (chưa cần tag) → vùng kín nét CAD, đã khép ô cửa (spec rooms.md
   "Phòng trên nét CAD"). Bấm tiếp phòng khác, Enter xong.
-- **C Mặt cắt**: con trỏ = góc trần – tường; F lật trái / phải; mỗi lần bấm đặt một biên dạng; Enter về lời nhắc chính.
+- **C Mặt cắt · D Mặt đứng** (25/12, spec `ui/draw-any-view.md` mục 10): bấm một lần giữa phòng là xong cả dải giữa hai mặt tường; bấm sát tường thì bắt đầu từ góc đó rồi bấm tiếp (lượt 3). Tab đang chọn Cắt / Đứng thì
+  lệnh vào thẳng hình đó.
 - Gạt **Phòng** lúc vẽ (nhớ trên máy): chỉ vẽ trong phòng TP-Arch tự gắn phòng đó, cos = cos trần phòng (vùng giật cấp cộng phần nâng).
 - **Chưa có tag phòng** (24/12, AGENTS mục 34): chỉ vẽ ở chế độ Phòng thì CHỜ (`awaitRoom`, bảng nhỏ ghi "chờ tag phòng"); đặt phòng quanh nó → tự gắn, lấy cos theo phòng, lên triển khai. Triển khai
   thẳng phòng chưa có tag cũng thấy chỉ đang chờ. Nằm theo biên phòng từ 75% chiều dài mới gắn. Xóa tag → chỉ của nó chờ lại; COPY chỉ sang phòng khác → về phòng đó. Gạt Tự do → thôi chờ.
@@ -112,7 +113,7 @@ Cao [80] Rộng [60] 🔒 Cos [+2.700]
   - mỗi **góc gấp** = **biên dạng THẤY đúng hình phào** (không phải nét thẳng — người dùng 21/12), mặc định "trụ lồi": góc lẻ quay về đoạn trước, góc chẵn về đoạn sau; F lật.
 - **Polyline mang dữ liệu = nét thấy đáy chỉ** (kiểu `run`, dữ liệu `CeilingMolding.Run` — `MoldingRun`: gốc X / Y, các trạm theo X, mặt từng góc gấp, kiểu hai đầu; trường mới không
   bắt buộc, dữ liệu cũ đọc như trước, `schemaVersion` giữ 1). MOVE nét đáy → dời cả chỉ; kéo grip một đầu → đầu đó dài / ngắn ra, góc gấp giữa đứng yên; COPY → chỉ riêng.
-- Mini panel khi chọn chỉ nhiều điểm: ô **Đầu [Cắt|Thấy|Cụt] × 2** thay chỗ [Vát | Vuông]; ⇄ Lật = đổi mọi góc gấp (trụ lồi ↔ hốc lõm). Không vào bảng chỉ trần (như biên dạng
+- Mini panel khi chọn chỉ nhiều điểm: **hình của dải**, bấm nửa trái / nửa phải để đổi đầu đó Cắt → Thấy → Cụt (25/12, AI tự chốt; trước là hai ô chữ "Đầu"), nằm ở chỗ [Vát | Vuông]; ⇄ Lật = đổi mọi góc gấp (trụ lồi ↔ hốc lõm). Không vào bảng chỉ trần (như biên dạng
   mặt cắt).
 
 ### Chỉ che nét thấy cạnh tường ("phào phải che được nét thấy của cạnh tường")

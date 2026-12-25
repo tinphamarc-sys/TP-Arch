@@ -385,5 +385,70 @@ namespace TPArch.Core.Tests.Walls
             WallGripRules.MoveArcMid(wall, 0, new Vector2(R / 2, R / 2));
             Assert.Equal(0, wall.Path[0].Bulge);
         }
+
+        private static List<WallVertex> Path(params (double X, double Y)[] points) => points.Select(p => new WallVertex(p.X, p.Y)).ToList();
+
+        [Fact]
+        public void Clicking_The_First_Point_Again_Closes_The_Wall_With_A_Full_Corner()
+        {
+            List<WallVertex> path = WallPath.CloseLoop(Path((0, 0), (5000, 0), (5000, 4000), (0, 4000), (0, 0)), 200, out bool closed);
+
+            Assert.True(closed);
+            Assert.Equal(new[] { P(0, 0), P(5000, 0), P(5000, 4000), P(0, 4000) }, path.Select(v => new Vector2(v.X, v.Y)));
+            WallShape shape = WallGeometry.Compute(Template().CreateWall(path, closed, NewSettings()));
+            Assert.True(shape.Closed);
+            Assert.Contains(shape.LeftEdge.Concat(shape.RightEdge), p => p.IsEqualTo(P(-100, -100))); // góc ngoài đủ ô vuông
+            Assert.Contains(shape.LeftEdge.Concat(shape.RightEdge), p => p.IsEqualTo(P(100, 100)));
+        }
+
+        [Theory]
+        [InlineData(0, 0, 0, 80)] // đoạn cuối dừng sớm
+        [InlineData(0, 0, 0, -90)] // đoạn cuối quá tay
+        [InlineData(120, 0, 0, 60)] // cả hai đầu đều hụt
+        public void Ends_Within_The_Thickness_Meet_At_A_Corner(double startX, double startY, double endX, double endY)
+        {
+            List<WallVertex> path = WallPath.CloseLoop(Path((startX, startY), (5000, 0), (5000, 4000), (0, 4000), (endX, endY)), 200, out bool closed);
+
+            Assert.True(closed);
+            Assert.Equal(4, path.Count);
+            Assert.True(new Vector2(path[0].X, path[0].Y).IsEqualTo(P(0, 0)));
+        }
+
+        [Fact]
+        public void Loop_Started_In_The_Middle_Of_A_Side_Runs_On_Into_The_First_Segment()
+        {
+            List<WallVertex> path = WallPath.CloseLoop(
+                Path((2000, 0), (5000, 0), (5000, 4000), (0, 4000), (0, 0), (1900, 0)), 200, out bool closed);
+
+            Assert.True(closed);
+            Assert.Equal(5, path.Count);
+            Assert.Equal(0, path[4].X, 6);
+        }
+
+        [Fact]
+        public void Real_Openings_And_Straight_Walls_Stay_Open()
+        {
+            WallPath.CloseLoop(Path((0, 0), (5000, 0), (5000, 4000), (0, 4000), (0, 900)), 200, out bool gap);
+            WallPath.CloseLoop(Path((0, 0), (5000, 0), (5000, 4000), (0, 4000), (0, 80)), 0, out bool noJoin); // tắt tự trim giao: chỉ nhận điểm trùng
+            WallPath.CloseLoop(Path((0, 0), (5000, 0), (0, 0)), 200, out bool back);
+            WallPath.CloseLoop(Path((0, 0), (3000, 0), (5000, 0), (3000, 0), (0, 0)), 200, out bool retraced);
+            WallPath.CloseLoop(Path((0, 0), (5000, 0), (5000, 4000), (2000, 60), (0, 60)), 200, out bool beside); // chạy sát song song đoạn đầu, ngược chiều
+
+            Assert.False(gap);
+            Assert.False(noJoin);
+            Assert.False(back);
+            Assert.False(retraced);
+            Assert.False(beside);
+        }
+
+        [Fact]
+        public void Loop_With_An_Arc_Closes_From_Three_Points()
+        {
+            List<WallVertex> path = WallPath.CloseLoop(new[] { new WallVertex(0, 0), new WallVertex(4000, 0, 1), new WallVertex(0, 0) }, 200, out bool closed);
+
+            Assert.True(closed);
+            Assert.Equal(2, path.Count);
+            Assert.Equal(1, path[1].Bulge, 9);
+        }
     }
 }

@@ -1,0 +1,209 @@
+# Đổi ngay trong lúc vẽ trên mặt cắt: ô kiểu, số trên hình, phím F / R / Tab, lùi U, đổi hình, từ nét có sẵn
+
+lenh TPA_PALETTE
+cho 1200
+kem _mat-cat
+nut "Kiến trúc"
+cho 500
+nut "Vẽ trên mặt cắt"
+cho 400
+
+## Sàn: chọn S150, thêm lớp lát 50, F vẽ theo đáy, U lùi
+lenh TPA_SLAB_PICK
+cho 1500
+nut "S150"
+cho 500
+go 0,0
+phim ENTER
+go 8000,0
+phim ENTER
+phim ENTER
+cho 400
+nhap "Dày lớp hoàn thiện" 50
+cho 500
+anh san-co-lat
+go 0,3600
+phim ENTER
+go 8000,3600
+phim ENTER
+phim ENTER
+cho 400
+phim F
+cho 400
+anh san-theo-day
+go 10000,0
+phim ENTER
+go 12000,0
+phim ENTER
+phim ENTER
+cho 400
+lenh (mon "x" "slab" 0)
+mong "ba sàn trước khi lùi" so:Hatch = 3
+go U
+phim ENTER
+cho 500
+mong "U lùi một sàn, còn hai" so:Hatch = 2
+phim F
+cho 300
+phim ENTER
+xong
+lenh (mon "s0" "slab" 0)
+xong
+in dong
+mong "sàn trên dày 150, có lớp lát 50 nằm trên" dong co "s0=0,3450,8000,3600"
+mong "lớp lát" dong co "top 0,3600,8000,3650"
+lenh (mon "s1" "slab" 1)
+xong
+mong "sàn đầu dày 150, không lát" dong co "s1=0,-150,8000,0"
+
+## Dầm: ô kiểu, gõ cao trên hình, Tab gõ khoảng cách
+lenh TPA_BEAM_DRAW
+cho 1500
+nut "250×400"
+cho 400
+go 1000,3000
+phim ENTER
+cho 300
+nhap "Cao dầm" 500
+cho 500
+anh dam-cao-500
+re 3000,3200
+cho 400
+phim TAB
+cho 500
+anh tab-khoang-cach
+go 1500
+phim ENTER
+cho 700
+phim ENTER
+xong
+lenh (mon "d1" "beam" 1)
+xong
+mong "dầm 250x400" dong co "d1=875,3200,1125,3450"
+lenh (mon "d0" "beam" 0)
+xong
+in dong
+mong "gõ 1500 = cách dầm trước 1500, cao 500" dong co "d0=2625,3100,2875,3450"
+
+## R: dầm nhìn dọc, hai lần bấm; gõ chiều dài
+lenh TPA_BEAM_DRAW
+cho 1500
+phim R
+cho 400
+anh dam-doc
+go 4000,3000
+phim ENTER
+re 6000,3100
+cho 300
+go 3000
+phim ENTER
+cho 400
+phim ENTER
+xong
+lenh (mon "d2" "beam" 0)
+xong
+in dong
+mong "dầm nhìn dọc dài 3000" dong co "d2=4000,3100,7000,3450"
+lenh TPA_BEAM_DRAW
+cho 1200
+mong "nhớ: lần sau vẫn nhìn dọc" dong co "Đầu dầm"
+phim R
+cho 300
+phim ESC
+xong
+
+## Tường: cao gõ tay, tự chạm lại, hai kiểu trong một lệnh
+lenh TPA_WALL_DRAW
+cho 1500
+nhap "Cao — xóa" 1100
+cho 500
+anh tuong-cao-1100
+go 3500,500
+phim ENTER
+cho 300
+nut "Tự chạm sàn"
+cho 400
+nhap "Vữa bên trái" 15
+cho 400
+nhap "Vữa bên phải" 20
+cho 400
+anh tuong-trat
+go 1000,1500
+phim ENTER
+cho 300
+phim ENTER
+xong
+lenh (mon "t1" "wall" 1)
+xong
+mong "tường cao gõ tay 1100 đứng trên sàn" dong co "t1=3450,0,3550,1100"
+lenh (mon "t0" "wall" 0)
+xong
+in dong
+mong "tường đầy tới đáy dầm" dong co "t0=950,0,1050,3200"
+mong "vữa trái 15" dong co "left 935,0,950,3200"
+mong "vữa phải 20" dong co "right 1050,0,1070,3200"
+
+## M / C / D: đổi hình ngay trong lệnh
+lenh TPA_BEAM_DRAW
+cho 1200
+go M
+phim ENTER
+cho 700
+mong "M: sang vẽ dầm mặt bằng" bien:CMDNAMES co TPA_BEAM_DRAW
+anh doi-mat-bang
+go C
+phim ENTER
+cho 700
+mong "C: về mặt cắt" nut:"Hatch vật liệu" >= 1
+go D
+phim ENTER
+cho 500
+anh doi-mat-dung
+go C
+phim ENTER
+cho 500
+phim ESC
+xong
+
+## N Từ nét: hình chữ nhật có sẵn thành cột, nét mở thành sàn, U trả lại
+lenh _.RECTANG 10000,0 10300,3000
+xong
+lenh _.LINE 10000,3400 13000,3400
+phim ENTER
+xong
+# Phóng vào chỗ sắp bấm: khung nhìn hẹp thì điểm bấm rơi vào thanh điều hướng của AutoCAD ở mép phải
+lenh _.ZOOM _W 9000,-500 14000,4500
+xong
+lenh TPA_COLUMN_PLACE
+cho 1200
+go N
+phim ENTER
+cho 500
+bam 10000,1500
+phim ENTER
+cho 700
+anh tu-net-cot
+phim ENTER
+xong
+lenh (mon "c0" "column" 0)
+xong
+in dong
+mong "hình chữ nhật thành cột tại chỗ" dong co "c0=10000,0,10300,3000"
+lenh TPA_SLAB_PICK
+cho 1200
+go N
+phim ENTER
+cho 500
+bam 11500,3400
+phim ENTER
+cho 700
+mong "nét thành mặt sàn" so:Line = 0
+go U
+phim ENTER
+cho 600
+mong "U: trả lại nét" so:Line = 1
+phim ESC
+xong
+lenh _.ZOOM _E
+xong
+anh cuoi

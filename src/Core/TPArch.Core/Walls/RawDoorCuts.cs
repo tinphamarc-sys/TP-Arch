@@ -208,14 +208,14 @@ namespace TPArch.Core.Walls
             return result;
         }
 
-        /// <summary>Đảo chiều polyline hở (giữ cung: bulge đổi dấu, dời sang đỉnh đầu đoạn mới).</summary>
-        public static List<BulgePoint> Reverse(IReadOnlyList<BulgePoint> points)
+        /// <summary>Đảo chiều polyline (giữ cung: bulge đổi dấu, dời sang đỉnh đầu đoạn mới). Hở thì bulge đỉnh cuối bằng 0.</summary>
+        public static List<BulgePoint> Reverse(IReadOnlyList<BulgePoint> points, bool closed = false)
         {
             int n = points?.Count ?? 0;
             var result = new List<BulgePoint>(n);
             for (int i = n - 1; i >= 0; i--)
             {
-                double bulge = i > 0 ? -points![i - 1].Bulge : 0;
+                double bulge = i > 0 ? -points![i - 1].Bulge : closed ? -points![n - 1].Bulge : 0;
                 result.Add(new BulgePoint(points![i].Point, bulge));
             }
 

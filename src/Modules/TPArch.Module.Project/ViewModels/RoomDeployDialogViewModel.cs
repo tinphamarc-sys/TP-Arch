@@ -250,6 +250,7 @@ namespace TPArch.Module.Project.ViewModels
         private double _width;
         private double _height;
         private double _sill;
+        private (double Width, double Height, double Sill) _applied;
 
         public DeployOpeningRow(RoomOpening source, Action changed)
         {
@@ -257,6 +258,7 @@ namespace TPArch.Module.Project.ViewModels
             _width = source.Width;
             _height = source.Height;
             _sill = source.Sill;
+            _applied = (_width, _height, _sill);
             _changed = changed;
         }
 
@@ -300,7 +302,20 @@ namespace TPArch.Module.Project.ViewModels
             }
         }
 
-        public bool IsChanged => Math.Abs(_width - Source.Width) > 0.5 || Math.Abs(_height - Source.Height) > 0.5 || Math.Abs(_sill - Source.Sill) > 0.5;
+        /// <summary>Số vừa gõ chưa ghi vào mô hình (so với lần áp trước — cửa đã sửa một lần không bị ghi lại mỗi khi đổi ô khác).</summary>
+        public bool IsChanged => Math.Abs(_width - _applied.Width) > 0.5 || Math.Abs(_height - _applied.Height) > 0.5 || Math.Abs(_sill - _applied.Sill) > 0.5;
+
+        /// <summary>Mô hình đã nhận số đang hiện.</summary>
+        public void MarkApplied() => _applied = (_width, _height, _sill);
+
+        /// <summary>Mô hình không nhận được → ô về số lần áp trước (không báo đổi: không gửi lệnh áp lần nữa).</summary>
+        public void Revert()
+        {
+            (_width, _height, _sill) = _applied;
+            OnPropertyChanged(nameof(Width));
+            OnPropertyChanged(nameof(Height));
+            OnPropertyChanged(nameof(Sill));
+        }
 
         /// <summary>Cửa theo số đang gõ (xem trước): giữ tâm, đáy = cos chân tường + bậu.</summary>
         public RoomOpening Preview()
@@ -370,6 +385,12 @@ namespace TPArch.Module.Project.ViewModels
         private readonly IRoomDeployFiles? _files;
         private readonly List<(string Id, string Name)> _templates;
         private readonly RoomDeployPresetSet _presets;
+
+        /// <summary>Ô viền theo DÒNG mặt cắt (không theo tên): đổi tên mặt cắt không mất dấu chọn.</summary>
+        private readonly Dictionary<DeployElevationRow, DeployFrameTargetRow> _frameRows = new Dictionary<DeployElevationRow, DeployFrameTargetRow>();
+
+        /// <summary>Tên các mặt cắt lần áp trước (cùng thứ tự) — mặt cắt tắt nhận lại tên cũ khi bị lấy tên.</summary>
+        private List<string> _appliedNames = new List<string>();
         private bool _loading;
         private RoomDeployDrawing? _drawing;
         private string _error = string.Empty;
@@ -456,6 +477,8 @@ namespace TPArch.Module.Project.ViewModels
             AddFloorLayerCommand = new RelayCommand(() => AddLayer(FloorLayers));
             AddCeilingLayerCommand = new RelayCommand(() => AddLayer(CeilingLayers));
             RemoveLayerCommand = new RelayCommand(p => RemoveLayer(p as DeployLayerRow));
+            RedrawAllCommand = new RelayCommand(RedrawAll);
+            _appliedNames = Elevations.Select(e => e.Name).ToList();
 
             // Bộ mới + có mẫu đang dùng → áp mẫu đó luôn (presetToRoom = false: chỉ thiết lập bộ, giữ thông số phòng có sẵn — triển khai không bảng, workflow v2).
             if (isNew && RoomDeployPresetRules.Find(_presets, _presets.DefaultName) is RoomDeployPreset preset)
@@ -474,7 +497,7 @@ namespace TPArch.Module.Project.ViewModels
 
         public bool IsNew { get; }
 
-        /// <summary>Đang cập nhật bộ có sẵn (hiện ô "Vẽ lại cả nét đã sửa tay").</summary>
+        /// <summary>Đang cập nhật bộ có sẵn (hiện nút "Vẽ lại cả nét sửa tay").</summary>
         public bool IsUpdate => !IsNew;
 
         /// <summary>Phòng chưa có tường quanh (polyline mới) → hiện nhóm Tường bao.</summary>
@@ -773,12 +796,10 @@ namespace TPArch.Module.Project.ViewModels
             set => SetProperty(ref _wallType, value);
         }
 
-        /// <summary>Cập nhật bộ có sẵn: vẽ lại cả nét người dùng đã sửa tay.</summary>
-        public bool DiscardEdits
-        {
-            get => _discardEdits;
-            set => SetProperty(ref _discardEdits, value);
-        }
+        /// <summary>
+        /// Nút "Vẽ lại cả nét sửa tay": áp ngay MỘT lần rồi thôi. Trước 24/12 là ô tick — tick không làm gì, tới lần đổi ô sau mới chạy và cứ thế xóa nét sửa tay ở mọi lần đổi tiếp theo.
+        /// </summary>
+        public ICommand RedrawAllCommand { get; }
 
         // ---------- Mẫu (TK5) ----------
 
@@ -897,6 +918,9 @@ namespace TPArch.Module.Project.ViewModels
 
         public RoomDeployDialogResult? TryBuild()
         {
+            bool discardEdits = _discardEdits;
+            _discardEdits = false; // một lần, kể cả khi lần này còn lỗi
+            SwapTakenNames();
             Refresh();
             if (Error.Length > 0)
             {
@@ -924,11 +948,43 @@ namespace TPArch.Module.Project.ViewModels
                 BuildWalls = NeedsWalls && _buildWalls,
                 WallTypeId = _wallType?.Id ?? string.Empty,
                 WithSheet = _withSheet,
-                DiscardEdits = !IsNew && _discardEdits,
+                DiscardEdits = !IsNew && discardEdits,
                 Drawing = Drawing,
             };
             result.ChangedOpenings.AddRange(Openings.Where(o => o.IsChanged));
             return result;
+        }
+
+        /// <summary>Bộ đã nhận tên mặt cắt đang hiện (cửa: từng dòng tự ghi nhận — <see cref="DeployOpeningRow.MarkApplied"/>).</summary>
+        public void MarkApplied() => _appliedNames = Elevations.Select(e => e.Name).ToList();
+
+        private void RedrawAll()
+        {
+            _discardEdits = true;
+            Refresh(); // dựng được → báo Edited → lệnh áp
+            if (Error.Length > 0)
+            {
+                _discardEdits = false;
+            }
+        }
+
+        /// <summary>Mặt cắt đang bật lấy tên của mặt cắt đang tắt → mặt cắt tắt nhận tên cũ (hai mặt cắt cùng tên thì bật lại là lẫn chỗ, lẫn khung).</summary>
+        private void SwapTakenNames()
+        {
+            List<string> names = DeployPanelEdits.SwapTakenNames(_appliedNames, Elevations.Select(e => (e.Name, e.Enabled)).ToList());
+            bool loading = _loading;
+            _loading = true;
+            try
+            {
+                for (int i = 0; i < names.Count; i++)
+                {
+                    Elevations[i].Name = names[i];
+                }
+            }
+            finally
+            {
+                _loading = loading;
+            }
         }
 
         /// <summary>Thiết lập hiện tại của bộ (mặt cắt, kịch bản, viền theo các ô).</summary>
@@ -1063,20 +1119,20 @@ namespace TPArch.Module.Project.ViewModels
         private void SyncFrameTargets()
         {
             // Mặt bằng (và mặt bằng kịch bản) không còn viền bao toàn hình: viền = nét đứt tại đường bao cắt, như mặt bằng gốc (24/11).
-            var wanted = new List<(string Key, string Name)>();
-            wanted.AddRange(Elevations.Where(e => e.Enabled && e.Name.Length > 0).Select(e => (e.Name, "Mặt cắt " + e.Name)));
-            if (wanted.Select(w => w.Key).SequenceEqual(FrameTargets.Select(t => t.Key)))
+            List<DeployElevationRow> wanted = Elevations.Where(e => e.Enabled && e.Name.Length > 0).ToList();
+            if (wanted.Select(w => w.Name).SequenceEqual(FrameTargets.Select(t => t.Key)))
             {
                 return;
             }
 
             List<string> targets = _deploy.Frame.Targets;
-            Dictionary<string, bool> old = FrameTargets.ToDictionary(t => t.Key, t => t.IsChecked, StringComparer.OrdinalIgnoreCase);
             FrameTargets.Clear();
-            foreach ((string key, string name) in wanted)
+            foreach (DeployElevationRow row in wanted)
             {
-                bool on = old.TryGetValue(key, out bool was) ? was : targets.Count == 0 || targets.Contains(key, StringComparer.OrdinalIgnoreCase);
-                FrameTargets.Add(new DeployFrameTargetRow(key, name, on, Refresh));
+                bool on = _frameRows.TryGetValue(row, out DeployFrameTargetRow? old) ? old.IsChecked : targets.Count == 0 || targets.Contains(row.Name, StringComparer.OrdinalIgnoreCase);
+                var target = new DeployFrameTargetRow(row.Name, "Mặt cắt " + row.Name, on, Refresh);
+                _frameRows[row] = target;
+                FrameTargets.Add(target);
             }
 
             // Ghi lại ngay danh sách đang hiện (hình mới mặc định bật).
@@ -1152,6 +1208,7 @@ namespace TPArch.Module.Project.ViewModels
                 _room.CeilingThickness = room.CeilingThickness;
                 LoadLayers();
                 FrameTargets.Clear();
+                _frameRows.Clear();
                 Layout = Layouts.First(l => l.Id == RoomDeployLayouts.Normalize(_deploy.Layout));
                 foreach (DeployTemplateRow row in PlanTemplates)
                 {

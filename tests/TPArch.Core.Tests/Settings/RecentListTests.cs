@@ -33,6 +33,17 @@ namespace TPArch.Core.Tests.Settings
             Assert.Equal(new[] { "S2", "D2", "D1", "S1", "DD1" }, picked.ConvertAll(i => i.Code));
         }
 
+        /// <summary>Hàng "vẽ ngay" trên tab: dùng món nào thì món đó có mặt, nhưng các ô không đảo chỗ — tay bấm quen chỗ cũ.</summary>
+        [Fact]
+        public void PickInOrder_Keeps_Library_Order_And_Swaps_In_The_Recent_One()
+        {
+            var all = new[] { new Item("T100"), new Item("T110"), new Item("T200"), new Item("T220"), new Item("T330") };
+
+            Assert.Equal(new[] { "T100", "T110", "T200" }, RecentList.PickInOrder(all, null, i => i.Code, 3).ConvertAll(i => i.Code));
+            Assert.Equal(new[] { "T100", "T110", "T200" }, RecentList.PickInOrder(all, new[] { "T200", "T100" }, i => i.Code, 3).ConvertAll(i => i.Code));
+            Assert.Equal(new[] { "T100", "T110", "T330" }, RecentList.PickInOrder(all, new[] { "T330" }, i => i.Code, 3).ConvertAll(i => i.Code));
+        }
+
         [Fact]
         public void Parse_And_Format_Round_Trip()
         {

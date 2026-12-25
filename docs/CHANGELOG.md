@@ -5,6 +5,25 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Vẽ trên mặt cắt, mặt đứng**: đầu tab Kiến trúc có ba nút Bằng · Cắt · Đứng. Chọn Cắt rồi vẽ sàn, dầm, tường, cột bằng đúng các nút quen: tường bấm một lần là đầy từ sàn tới đáy dầm, dầm tự treo dưới sàn, có sẵn hatch và lớp trát. Không cần tầng, trục hay mặt bằng.
+- Món vẽ trên mặt cắt là nét AutoCAD thường: dời, xoay, kéo, co giãn, chép thoải mái, hatch và số đo theo hình mới. Bảng nhỏ có **hình của món, gõ số ngay trên đường dim**; nét có sẵn thì bấm N Từ nét.
+- **Đặt cửa, cửa sổ, hốc ngay trên mặt cắt, mặt đứng**: chọn Cắt, bấm một lần vào tường là tường tự hở, có sẵn lanh tô, vữa bọc, khung kính, đáy cửa đúng cao từ sàn. Chọn Đứng thì ra ô cửa đúng cỡ. Cùng mã D1, S1… với mặt bằng.
+- Dời, chép, kéo, xóa cửa trên mặt cắt bằng lệnh AutoCAD thoải mái: chỗ cũ tường tự liền, chỗ mới tự hở. Bấm cửa thì gõ cao, cao đáy, lanh tô ngay trên hình của bảng nhỏ.
+- Cửa trên mặt cắt, mặt đứng là **một khối**: bấm vào kính, khung hay cánh đều là cả cửa. Mã cửa đã có mẫu thì vẽ đúng mẫu đó; đổi mẫu ở mặt bằng hoặc sửa block thì các hình đổi theo. Ba nút chọn chỗ đứng trong tường, V đổi phía mở.
+- **Chỉ trần, len trên mặt cắt, mặt đứng**: chọn Cắt hoặc Đứng ở tab Nội thất, bấm một lần giữa phòng là xong cả dải, từ mặt tường này sang mặt tường kia. Len trên mặt đứng tự dừng ở cửa. Bảng nhỏ có hình của dải, bấm vào đầu nào thì đổi kiểu đầu đó.
+- **Đặt đồ nội thất trên mặt cắt, mặt đứng**: chọn Cắt hoặc Đứng rồi đặt như ở mặt bằng, món tự đứng trên sàn, áp sát tường, cửa và món bên cạnh; tủ bếp trên treo đúng cao. Đầu bảng nhỏ có ba hình Bằng · Đứng · Bên, bấm hình nào vẽ mặt đó. Bảng đồ nội thất chỉ đếm món ở mặt bằng.
+- **Vẽ trần giật cấp, khe rèm, khe LED trên mặt cắt, mặt đứng**: chọn Cắt hoặc Đứng ở tab Nội thất, bấm một lần trong phòng là có cả tấm trần, khung xương, đèn, ty treo tới đáy sàn. Bấm tiếp thì khe thêm vào chính trần đó. Bấm chọn trần thì gõ số ngay trên hình của bảng nhỏ.
+- Kéo mép trần thì cả tấm đi theo mà vẫn dày đều; kéo một đầu lên thành trần dốc, uốn cong thành trần vòm cũng được, khung xương và ty treo tự theo. Trần áp mái, trần vòm: vẽ sẵn một LINE xiên hay một ARC, gõ N rồi bấm vào nét đó.
+- Ty treo trên mặt cắt triển khai: mảng hẹp không còn thành khối xám đặc.
+- Hình nhỏ của tường, cửa, đồ trên tab và bảng nhỏ không còn bị cắt mất mép.
+- **Tab bằng hình**: tab đi theo thứ tự làm hồ sơ (Dự án · Trục & Cos · Kiến trúc · Nội thất · Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn · Hồ sơ), có tên ngay dưới icon; mỗi nút là hình của thứ sẽ vẽ ra. "Từ nét", "Từ block" nằm cạnh nút vẽ cùng loại.
+- **Vẽ ngay**: dưới nút Tường, Cửa, Đặt đồ có hàng ô T110, D1, G1… — bấm ô là vẽ luôn bằng kiểu đó; đang vẽ thì bấm để đổi kiểu.
+- Mặt bằng kiến trúc, kích thước, nội thất, lát sàn, trần, kết cấu: mỗi loại một thẻ hình, bấm là quét rồi đặt ngay. Mẫu phòng, mẫu dự án cũng là thẻ; lỡ xóa mẫu phòng thì bấm **Hoàn tác**.
+- Tab Dự án là một **khung tên thu nhỏ**, gõ thẳng vào ô, Enter sang ô kế.
+- Mặt bằng lát sàn và mặt bằng trần nay có ô gạch / nét trần (trước đây bị trống).
+- **Vẽ tường quanh phòng**: bấm lại điểm đầu rồi Space là tường kín, góc cuối liền (trước đây thiếu một ô vuông ở góc). Hụt vài phân thì hai đầu tự gặp nhau; kéo đầu tường về điểm đầu cũng vậy.
+- **Thiết lập bộ** triển khai phòng: đổi nhiều ô liên tiếp không còn mất kích thước, không kéo cửa hay cao trần về số cũ. Đổi tên mặt cắt (A → 1, đổi chỗ B ↔ C) thì hình, khung và nét bạn sửa tay ở yên chỗ.
+- "Vẽ lại cả nét sửa tay" là nút bấm một lần, không còn là ô tích dễ quên. Triển khai phòng xong là bảng nhỏ hiện ngay.
 - Đặt phòng, len, chỉ trần quanh phòng vẽ bằng **nét CAD có cửa**: lấy đúng mặt tường, không còn chạy theo cánh cửa và cung mở (diện tích phòng trước đây bị thiếu), không vướng lưới trục, đồ hay chỉ trần đã vẽ.
 - Vẽ len / chỉ trần **trước khi đặt tag phòng** cũng được: đặt tag sau là tự gắn, lên triển khai phòng. COPY cả phòng thì len, chỉ chép theo thuộc phòng mới.
 - **Len theo cửa**: dời, đổi rộng, xóa hoặc đặt thêm cửa đi thì len chân tường tự liền chỗ cũ và hở đúng chỗ mới, cả trên bản triển khai phòng và Bảng len. Ctrl+Z một lần lùi cả hai; đầu len bạn đã kéo tay và len gạt Liền thì giữ nguyên.

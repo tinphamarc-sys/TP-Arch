@@ -168,9 +168,9 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             if (entity is BlockReference reference)
             {
-                if (reference is Table)
+                if (reference is Table || Sections.SectionEntities.IsBody(reference))
                 {
-                    return null;
+                    return null; // thân của cửa vẽ trên mặt cắt / mặt đứng: đã là của tool
                 }
 
                 string? kind = catalog.KindOfBlock(Fingerprints.EffectiveName(tr, reference));

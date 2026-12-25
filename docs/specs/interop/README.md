@@ -276,7 +276,8 @@ Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của 
   VAT_LIEU_SAN, VAT_LIEU_TUONG, VAT_LIEU_TRAN, CAO_TRAN**. Đối tác bấm đúp sửa tên / số / vật liệu / cao trần. `RoomReader`: tag mới tính
   biến đổi từ tư thế lúc vẽ (dời tới điểm tag); tag cũ như trước. Vân tay kind `room`.
 - Đồ nội thất: block vốn có tên (`TPA_NT_…` dựng sẵn, `TPA_NTF_…` từ file, block của bạn) → thêm vân tay kind `furniture`; đồ DỰNG SẴN có thuộc
-  tính ẩn **TEN, RONG, SAU** (block cũ được thêm ở lần dùng sau); block thư viện / của bạn giữ nguyên (không thêm thuộc tính).
+  tính ẩn **TEN, RONG, SAU** (block cũ được thêm ở lần dùng sau); block thư viện / của bạn giữ nguyên (không thêm thuộc tính). Mặt đứng / mặt bên vẽ trên mặt cắt, mặt đứng (25/12, spec `ui/draw-any-view.md` mục 11): block `TPA_DO_<LOẠI>_<R>x<S>x<C>_TRUOC | _BEN`,
+  dữ liệu `tpa.furnitureface`, KHÔNG có vân tay BIM (hình vẽ, không phải món được đếm).
 - Core `Interior/InteriorObjects.cs` (`RoomAttributeTags`, `FurnitureAttributeTags`, `InteriorObjects` — tên block, bố cục 3 dòng, giá trị;
   `InteriorSync.ApplyRoom / MoveRoom / ApplyFurniture`), `BimPose.Apply` (tư thế block sau phép biến đổi, lật → tỷ lệ Y âm). Test
   `InteriorObjectsTests`.
