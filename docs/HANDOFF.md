@@ -15,20 +15,21 @@
 - **Mọi đối tượng tool vẽ ra sửa tự do bằng mọi cách**, tool không chặn, không hoàn lại; rà cả công cụ cũ — AGENTS mục 37.
 
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (25/12 — nhánh `claude1/cua-mat-cat` → `thu-nghiem`, nền PR #171): CỬA, CỬA SỔ, HỐC TRÊN MẶT CẮT / MẶT ĐỨNG (VH2).** Gạt sang Cắt, bấm Đặt cửa, bấm một lần vào tường: tường tự hở, có lanh tô, vữa bọc, khung + kính; Đứng thì
-ra ô đúng cỡ. Dời, chép, kéo, xóa bằng lệnh AutoCAD: chỗ cũ tường liền, chỗ mới hở. Bảng nhỏ gõ cao, cao đáy, lanh tô trên hình. Spec `ui/draw-any-view.md` mục 9; nhật ký `2026-12-25-claude-cua-mat-cat.md`. F 2203–2212.
+**Mới nhất (25/12 — nhánh `claude1/than-cua-mat-cat` → `thu-nghiem`, nền PR #172): CỬA TRÊN MẶT CẮT / MẶT ĐỨNG LÀ MỘT KHỐI, VẼ THEO MẪU.** Bấm vào kính, khung hay cánh đều là cả cửa: dời, chép, xóa, kéo, xoay bằng lệnh AutoCAD thì
+tường tự liền, tự hở. Mã cửa có mẫu thì vẽ mẫu, đổi mẫu thì cửa đã vẽ đổi theo; F chỗ trong tường, V phía mở. Spec `ui/draw-any-view.md` mục 9; nhật ký `2026-12-25-claude-than-cua-mat-cat.md`. F 2213–2217.
 
 **Việc tiếp:**
-1. Cửa trên mặt cắt / mặt đứng thành MỘT block (bấm chỗ nào cũng là cả cửa), vẽ theo mẫu MĐ / MC của mã cửa — nhánh riêng, xếp trên VH2. Rồi VH3: len, chỉ trần, đồ theo hình đang chọn; trần giật cấp, khe rèm, khe LED.
+1. VH3: len, chỉ trần, đồ vẽ theo hình đang chọn; trần giật cấp, khe rèm, khe LED. Dùng lại `SectionScene`, `SectionSteering`, `DimFigure`, `SectionSync` của VH2.
 2. TD: robot rà "tự do" mọi loại đối tượng; chỗ code đang trả về / khóa đã liệt kê ở nhật ký lượt 8.
 3. BH2 (xem trước trên tab Trục & Cos, thẻ tờ ở tab Hồ sơ), BH3 (mọi bảng nhỏ bằng hình — dùng `DimFigure`).
 4. Khung tên cho bộ triển khai (ô "Đặt vào khung bản vẽ" đang luôn mờ, bộ mới không có khung).
 5. Công cụ còn thiếu theo `docs/de-xuat/2026-12-24-ho-so-mau.md`: HM3, HM8, HM2, HM4, HM9, HM6, HM5, HM7. Sau cùng: in PDF, file đối tác.
 
-**Các lượt trước, 24/12** (chi tiết ở nhật ký cùng tên):
+**Các lượt trước, 24–25/12** (chi tiết ở nhật ký cùng tên):
 
 | Lượt | Việc | PR | F |
 | --- | --- | --- | --- |
+| 9 | cửa, cửa sổ, hốc trên mặt cắt / mặt đứng (VH2) | #172 | 2203–2212 |
 | 8 | vẽ sàn, dầm, tường, cột trên mặt cắt / mặt đứng (VH1) | #171 | 2191–2202 |
 | 7 | tường khép góc, tab bằng hình (ADR-0035) | #169, #170 | 2178–2190 |
 | 6 | bảng Thiết lập bộ | #168 | 2172–2177 |
@@ -46,7 +47,7 @@ ra ô đúng cỡ. Dời, chép, kéo, xóa bằng lệnh AutoCAD: chỗ cũ tư
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → PR cửa mặt cắt** (xếp chồng, soát theo thứ tự).
+**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → PR thân cửa** (xếp chồng, soát theo thứ tự).
 
 ## Cách người dùng làm việc
 - Treo máy cho hai AI tự làm (`docs/HAI-AI.md`), ít thời gian ngồi duyệt. Báo bằng tiếng Việt ngắn, dễ hiểu.

@@ -9,6 +9,7 @@
 - Món vẽ trên mặt cắt là nét AutoCAD thường: dời, xoay, kéo, co giãn, chép thoải mái, hatch và số đo theo hình mới. Bảng nhỏ có **hình của món, gõ số ngay trên đường dim**; nét có sẵn thì bấm N Từ nét.
 - **Đặt cửa, cửa sổ, hốc ngay trên mặt cắt, mặt đứng**: chọn Cắt, bấm một lần vào tường là tường tự hở, có sẵn lanh tô, vữa bọc, khung kính, đáy cửa đúng cao từ sàn. Chọn Đứng thì ra ô cửa đúng cỡ. Cùng mã D1, S1… với mặt bằng.
 - Dời, chép, kéo, xóa cửa trên mặt cắt bằng lệnh AutoCAD thoải mái: chỗ cũ tường tự liền, chỗ mới tự hở. Bấm cửa thì gõ cao, cao đáy, lanh tô ngay trên hình của bảng nhỏ.
+- Cửa trên mặt cắt, mặt đứng là **một khối**: bấm vào kính, khung hay cánh đều là cả cửa. Mã cửa đã có mẫu thì vẽ đúng mẫu đó; đổi mẫu ở mặt bằng hoặc sửa block thì các hình đổi theo. Ba nút chọn chỗ đứng trong tường, V đổi phía mở.
 - **Tab bằng hình**: tab đi theo thứ tự làm hồ sơ (Dự án · Trục & Cos · Kiến trúc · Nội thất · Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn · Hồ sơ), có tên ngay dưới icon; mỗi nút là hình của thứ sẽ vẽ ra. "Từ nét", "Từ block" nằm cạnh nút vẽ cùng loại.
 - **Vẽ ngay**: dưới nút Tường, Cửa, Đặt đồ có hàng ô T110, D1, G1… — bấm ô là vẽ luôn bằng kiểu đó; đang vẽ thì bấm để đổi kiểu.
 - Mặt bằng kiến trúc, kích thước, nội thất, lát sàn, trần, kết cấu: mỗi loại một thẻ hình, bấm là quét rồi đặt ngay. Mẫu phòng, mẫu dự án cũng là thẻ; lỡ xóa mẫu phòng thì bấm **Hoàn tác**.
