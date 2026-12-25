@@ -110,4 +110,5 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `than-cua` | bấm vào kính là cả cửa: MOVE, COPY, DEL, OOPS; dời ngang trong tường, ba nút chỗ trong tường; Ctrl+Z một lần | 2213, 2214 |
 | `than-cua-2` | ra ngoài tường, ROTATE, MIRROR, SCALE, tay nắm, vào lại, đổi màu, EXPLODE riêng thân | 2213, 2217 |
 | `mau-cua-mat-cat` | quét mẫu ở cửa mặt bằng: cửa đang có đổi theo; V, ba nút, mẫu mặt đứng | 2215, 2217 |
+| `mau-cua-mat-cat-2` | thêm nét trong Block Editor: khối mặc định giữ nét đó cho cửa vẽ sau; khối mẫu thì cửa cùng mã đổi theo, kể cả khác cỡ | 2216 |
 | `thiet-lap-bo-2` | như trên ở tầng có lưới trục (tường mặt cắt trong block): lấy tên của mặt cắt đang tắt, cao trần, Vẽ lại một lần, sửa chữ trên ký hiệu | 2173–2177 |
