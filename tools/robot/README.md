@@ -60,6 +60,7 @@ Lưu ý:
 - Lớp trát dày 15 mm: phóng tới dưới 2 mm một điểm ảnh mới bấm tách được khỏi nét tường. Bắt đầu kéo khung `keo` cách nét ít nhất 5 điểm ảnh.
 - Không dùng CUTCLIP / PASTECLIP: bảng tạm của Windows là của người dùng.
 - AutoCAD bỏ qua chuột ảo tới khi cửa sổ của nó được kích hoạt một lần (mở máy lúc người dùng đang ở ứng dụng khác thì Windows không cho lên trước). Robot tự đánh thức bằng tin nhắn gửi trong chính AutoCAD thử, không đụng cửa sổ của người dùng.
+- Người dùng đang gõ, giữ Ctrl / Shift hay bật Caps Lock ở ứng dụng khác thì lượt thử vẫn đúng: mỗi phím ảo mang theo trạng thái phím của kịch bản, đặt lại đúng lúc AutoCAD nhận phím.
 - Cách thật: tắt bộ gõ tiếng Việt, không thì chữ gõ vào bị đổi.
 - Chép kết quả vào PR: chỉ dòng ĐẠT / KHÔNG ĐẠT, không chép bảng `in` (có thể có tên dự án, đường dẫn).
 
