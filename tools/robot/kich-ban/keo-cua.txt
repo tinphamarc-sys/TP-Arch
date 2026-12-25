@@ -15,7 +15,7 @@ lenh (defun cua (ten / s i e b l) (setq s (bo) i 0) (while (and s (< i (sslength
 ## Chuẩn bị: hai tường ngang, một tường đứng, cửa trái bản lề trái, cửa phải lật bản lề sang phải
 lenh _.OSMODE 0
 # khung nhìn đặt hình ở dải dưới, bảng Cửa không che hình tạm
-lenh _.ZOOM _W -1000,-450 13000,17750
+lenh _.ZOOM _W -1000,-700 13000,17500
 xong
 lenh TPA_WALL_DRAW
 cho 1500

@@ -43,8 +43,29 @@ namespace TPArch.Robot.Probe
             IntPtr view = View();
             GetClassName(view, name, name.Capacity);
             GetClientRect(view, out NativeRect r);
-            return $"khung nhìn {view} {name} {r.Right}x{r.Bottom} · chờ {Ours.Count} · bỏ {_dropped} · ở trước {GetForegroundWindow() == Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle} · con trỏ {VirtualMouse.At}";
+            string keys = string.Join(" < ", Parents(Keyboard.FocusedElement as DependencyObject).Take(12).Select(p => p.GetType().Assembly.GetName().Name + ":" + p.GetType().Name));
+            return $"khung nhìn {view} {name} {r.Right}x{r.Bottom} · chờ {Ours.Count} · bỏ {_dropped} · ở trước {GetForegroundWindow() == Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle} · con trỏ {VirtualMouse.At} · bàn phím ở {(keys.Length > 0 ? keys : "bản vẽ")} · Win32 {FocusName()}";
         }
+
+        private static string FocusName()
+        {
+            IntPtr focus = GetFocus();
+            var name = new StringBuilder(80);
+            GetClassName(focus, name, name.Capacity);
+            return $"{focus} {name}";
+        }
+
+        private static IEnumerable<DependencyObject> Parents(DependencyObject? at)
+        {
+            for (; at != null; at = (at is Visual ? VisualTreeHelper.GetParent(at) : null) ?? LogicalTreeHelper.GetParent(at))
+            {
+                yield return at;
+            }
+        }
+
+        /// <summary>Ô gõ chữ của bảng TP-Arch đang giữ bàn phím. Dòng lệnh của AutoCAD cũng có thể là ô WPF: gõ ở đó phải đi như gõ trên bản vẽ (Ctrl+Z là lùi bản vẽ).</summary>
+        private static UIElement? ToolBox() => Keyboard.FocusedElement is UIElement box && (box is TextBoxBase || box is ComboBox)
+            && !Parents(box).Any(p => p.GetType().Assembly.GetName().Name is string of && (of.StartsWith("Ac", StringComparison.Ordinal) || of.StartsWith("Ad", StringComparison.Ordinal) || of.StartsWith("Autodesk", StringComparison.Ordinal))) ? box : null;
 
         public static void Start()
         {
@@ -159,11 +180,11 @@ namespace TPArch.Robot.Probe
                 return;
             }
 
-            if (Keyboard.FocusedElement is TextBoxBase or ComboBox)
+            if (ToolBox() is UIElement focused)
             {
                 if (down)
                 {
-                    Raise((UIElement)Keyboard.FocusedElement, KeyInterop.KeyFromVirtualKey(code));
+                    Raise(focused, KeyInterop.KeyFromVirtualKey(code));
                 }
 
                 return;
@@ -191,7 +212,7 @@ namespace TPArch.Robot.Probe
 
         public static void Type(string text)
         {
-            if (Keyboard.FocusedElement is TextBox box)
+            if (ToolBox() is TextBox box)
             {
                 box.SelectedText = text;
                 box.CaretIndex = box.SelectionStart + box.SelectionLength;
@@ -378,6 +399,8 @@ namespace TPArch.Robot.Probe
         [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
 
         [DllImport("user32.dll")] private static extern IntPtr SetFocus(IntPtr h);
+
+        [DllImport("user32.dll")] private static extern IntPtr GetFocus();
 
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
 
