@@ -35,11 +35,14 @@ lenh (khoi "b")
 xong
 in dong
 mong "nét thêm trong Block Editor còn nguyên, cửa ở yên" dong co "b= DA_CUA_CUASO_MC_60x1400 970,900,1030,2300 3 net;"
+# Đóng Block Editor xong khung nhìn xa gần không cố định → phóng lại rồi mới bấm; bấm bên phải tim tường để cửa ở phía mặt phải
+lenh _.ZOOM _W 5200,-200 8800,3700
+xong
 lenh TPA_OPENING_ADD
 cho 1000
 nut "S1[2]"
 cho 300
-bam 6950,1500
+bam 7050,1500
 cho 300
 phim ENTER
 xong

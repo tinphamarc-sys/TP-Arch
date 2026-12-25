@@ -31,7 +31,13 @@ Nhánh: `claude1/tran-mat-cat` (nền PR #175) → `thu-nghiem`. Spec: `docs/spe
 - Từ nét: khúc ngắn hơn bề dày tấm (10) mà quặt gắt thì không nhận, báo một dòng.
 
 ## Kiểm tra
-KIEMTRA
+- Core: 3688 test đạt. Build 2021 và 2025: 0 lỗi.
+- Người máy trong AutoCAD 2021 thật, kịch bản mới: `tran-mat-cat` 10/10, `-2` 9/9, `tran-mat-dung` 6/6, `sua-tran-mat-cat` 23/23, `-2` 15/15, `-3` 21/21, `-4` 22/22, `-5` 16/16.
+- Chạy lại 25 kịch bản cũ dùng chung phần này (cửa, thân cửa, mẫu cửa, tường, sàn, chỉ len, đồ, tab, mặt bằng, Triển khai phòng): 401/401.
+- Lỗi thấy khi thử, đã sửa: mảng ty treo hẹp ra khối xám; khe tool thêm chọc vào sàn; ô Phẳng trên trần vòm bấm không đổi gì; vòng kín vẽ xuôi chiều kim đồng hồ thì khung xương
+  nằm dưới trần; vòng kín có cạnh cong chưa có ty treo ngay.
+- `mau-cua-mat-cat-2` lượt đầu 3/6: kịch bản bấm lệch về bên trái tim tường nên cửa sang bên trái, đúng cách tool làm. Đã sửa chỗ bấm trong kịch bản, chạy lại 6/6.
+- Chưa thử: AutoCAD 2025 thật (máy này không có), chuột thật, bản vẽ thật của người dùng.
 
 ## Việc tiếp
 Hết chặng VH3. Việc kế trong `docs/HANDOFF.md`: TD (robot rà "tự do" mọi loại đối tượng), rồi BH2, BH3.
