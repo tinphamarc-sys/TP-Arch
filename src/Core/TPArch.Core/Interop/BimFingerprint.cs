@@ -70,7 +70,21 @@ namespace TPArch.Core.Interop
         [DataMember(Name = "writtenAt", Order = 14, EmitDefaultValue = false)]
         public string WrittenAt { get; set; } = null!;
 
+        /// <summary>
+        /// Layer tool đã đặt cho đối tượng, chỉ ghi khi người dùng đã chuyển nó sang layer khác (<see cref="Layer"/> là layer của người dùng). Trống = lúc ghi đang ở đúng layer tool đặt.
+        /// </summary>
+        [DataMember(Name = "toolLayer", Order = 15, EmitDefaultValue = false)]
+        public string? ToolLayer { get; set; }
+
         public bool Mirrored => (ScaleX * ScaleY) < 0;
+
+        /// <summary>Người dùng đã chuyển đối tượng sang layer khác layer tool đặt → tool vẽ lại cũng để yên layer đó (AGENTS mục 29, 37).</summary>
+        /// <param name="layer">Layer đối tượng đang nằm.</param>
+        public bool MovedLayer(string layer)
+        {
+            string set = string.IsNullOrEmpty(ToolLayer) ? Layer : ToolLayer!;
+            return set.Length > 0 && !string.Equals(set, layer, StringComparison.OrdinalIgnoreCase);
+        }
 
         public BimFingerprint Clone()
         {

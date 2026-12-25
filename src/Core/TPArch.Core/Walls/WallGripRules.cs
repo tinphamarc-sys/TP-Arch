@@ -90,6 +90,7 @@ namespace TPArch.Core.Walls
             List<(WallOpening Opening, Vector2? Point)> centers = wall.Openings.Select(o => (o, PointAtStation(before, o.Station))).ToList();
             wall.Path = path;
             wall.Closed = true;
+            wall.Shared = null;
             WallPathFrame after = FrameOf(wall);
             foreach (var entry in centers.Where(c => c.Point.HasValue))
             {

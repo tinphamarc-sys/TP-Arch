@@ -269,8 +269,8 @@ namespace TPArch.Robot
                 case "in":
                     Say("```\n" + Query(w[1], w.Count > 2 ? w[2] : string.Empty) + "\n```");
                     break;
-                case "tudo": // tudo "nhãn" tung|het|!bien [trừ lệnh nào] [lệnh bắt tool vẽ lại]
-                    Free(w[1], w[2], w.Count > 3 ? w[3] : string.Empty, w.Count > 4 ? w[4] : string.Empty);
+                case "tudo": // tudo "nhãn" tung|het|!bien [trừ lệnh nào] [lệnh bắt tool vẽ lại] [dời bao xa x,y]
+                    Free(w[1], w[2], w.Count > 3 ? w[3] : string.Empty, w.Count > 4 ? w[4] : string.Empty, w.Count > 5 ? w[5] : string.Empty);
                     break;
                 case "mong": // mong "điều phải đúng" <câu hỏi> <so sánh> <giá trị>
                     Expect(w[1], w[2], w[3], w.Count > 4 ? w[4] : string.Empty);

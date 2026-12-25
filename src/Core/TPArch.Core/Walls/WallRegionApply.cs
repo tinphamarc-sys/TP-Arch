@@ -28,6 +28,9 @@ namespace TPArch.Core.Walls
         /// <summary>Mã tường không còn thân (hình đã gộp vào tường khác).</summary>
         public List<string> Removed { get; } = new List<string>();
 
+        /// <summary>Mã ô cửa rời tường: nét người dùng vẽ lấn vào chỗ cửa, hoặc hai bên cửa không còn tường nào ôm nó → block cửa đứng nguyên chỗ, thành cửa đứng riêng.</summary>
+        public List<string> Loosened { get; } = new List<string>();
+
         /// <summary>Đã thêm kiểu tường mới vào bộ kiểu — người gọi phải lưu bộ kiểu.</summary>
         public bool TypesChanged { get; set; }
 
@@ -114,7 +117,11 @@ namespace TPArch.Core.Walls
                 {
                     if (Copy(id) is Wall wall)
                     {
-                        WallTransform.Apply(wall, outer.Map, outer.Mirrored);
+                        WallTransform.Apply(wall, outer.Map, outer.Mirrored, outer.Scale);
+                        if (outer.Scale != 1 && !wall.IsFree)
+                        {
+                            TakeType(wall, types, create, result); // SCALE: tường dày lên theo hình
+                        }
                     }
                 }
 
@@ -202,6 +209,13 @@ namespace TPArch.Core.Walls
 
             return Finish(result, copies);
         }
+
+        /// <summary>
+        /// Cả nét (nét trát) bị dời / xoay / lật / phóng nguyên hình: nó đã rời mặt tường, thành nét của người dùng (AGENTS mục 37). Kéo vài đỉnh thì không phải.
+        /// </summary>
+        /// <param name="current">Polyline hiện tại từng vòng, cùng thứ tự <see cref="WallRegionData.Loops"/>; null = không đọc được (coi như không đổi).</param>
+        public static bool IsStray(WallRegionData data, IReadOnlyList<IReadOnlyList<BulgePoint>?> current) => data != null && data.Loops.Count > 0
+            && data.Loops.Select((loop, i) => current != null && i < current.Count && current[i] is { } now && WallRegionEdits.InterpretDrawn(loop.ToLoop(), now).Moved).All(moved => moved);
 
         /// <summary>
         /// Vùng TRÁT bị sửa (W5b — người dùng chốt 11/11: kéo grip mặt trát = đổi bề dày trát): cạnh mặt trát (vai trò trái / phải) dời d → lớp trát mặt đó dày thêm d

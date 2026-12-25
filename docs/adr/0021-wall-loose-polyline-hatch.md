@@ -58,3 +58,12 @@ là đối tượng KHÔNG HIỂN THỊ (`Entity.Visible = false`, ghi mỗi l�
 
 Câu "không hiểu → giữ hình tới lần vẽ lại" và "ERASE / COPY vùng → vẽ lại / bỏ" (quyết định 10/11) được THAY: mọi sửa tay được nhận lại (tường tự do / tường chuẩn + kiểu tự tạo / tường mới / xóa tường), phần
 không nhận được thì giữ nguyên hình, không vẽ đè. Lớp trát là một nét liền thay vùng kín W5b. Chi tiết: spec walls/wall-loose.md "Sửa tự do".
+
+## Bổ sung 26/12 — dùng lại nét đang có; tách ra thì tool thôi quản (AGENTS mục 29, 37)
+
+- Câu "chỉ vùng đổi bị xóa + vẽ mới" (01/12, lượt 2) được THAY: vùng đổi được sửa NGAY TRÊN polyline, hatch đang có (cùng handle). Màu, layer, kiểu nét, bề rộng, mẫu hatch người dùng đặt, dim bám góc, GROUP còn nguyên.
+- EXPLODE, đóng block, REGION… nét tường: đoạn đó thôi là tường, nét ở lại là của người dùng (trước đây tool vẽ tường mới đè lên). Cửa của nó thành cửa đứng riêng đúng chỗ.
+- Cắt hở nét (BREAK, TRIM, PEDIT) hoặc xóa riêng nét trong: giữ hình đang thấy, tường vẫn còn dữ liệu.
+- Giữ như cũ: ERASE = xóa tường, COPY = tường mới, kéo thành hình bất kỳ = tường tự do. OOPS đưa lại đúng tường, cửa, hatch cũ.
+
+Chi tiết: spec walls/wall-loose.md bảng "Sửa tự do" và mục "Dùng lại nét đang có".

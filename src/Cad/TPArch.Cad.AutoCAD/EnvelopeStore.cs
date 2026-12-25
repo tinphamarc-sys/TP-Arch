@@ -53,6 +53,27 @@ namespace TPArch.Cad.AutoCAD
         }
 
         /// <summary>
+        /// Như <see cref="Read"/> cho đối tượng VỪA BỊ XÓA (mở openErased): từ điển và bản ghi bị xóa theo nhưng còn trong bản vẽ tới khi đóng. Không đọc được → null.
+        /// </summary>
+        public static DataEnvelope? ReadErased(Transaction tr, DBObject owner)
+        {
+            try
+            {
+                if (owner.ExtensionDictionary.IsNull)
+                {
+                    return null;
+                }
+
+                DBDictionary entries = ((DBDictionary)tr.GetObject(owner.ExtensionDictionary, OpenMode.ForRead, true)).IncludingErased;
+                return entries.Contains(Key) && tr.GetObject(entries.GetAt(Key), OpenMode.ForRead, true) is Xrecord record ? Decode(record) : null;
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
         /// Nét / block mang bản ghi dữ liệu nằm trong <paramref name="dictionaryId"/> (chủ của XRecord vừa ghi — bộ theo dõi sau lệnh); bản ghi cấp bản vẽ (NOD) / đối tượng khác → Null.
         /// </summary>
         public static ObjectId OwnerOf(Transaction tr, ObjectId dictionaryId)
@@ -243,11 +264,11 @@ namespace TPArch.Cad.AutoCAD
             }
 
             ObjectId recordId = dictionary.GetAt(key);
-            if (recordId.IsErased || !(tr.GetObject(recordId, OpenMode.ForRead) is Xrecord record))
-            {
-                return null;
-            }
+            return recordId.IsErased || !(tr.GetObject(recordId, OpenMode.ForRead) is Xrecord record) ? null : Decode(record);
+        }
 
+        private static DataEnvelope? Decode(Xrecord record)
+        {
             string? type = null;
             int version = 0;
             var chunks = new List<string>();

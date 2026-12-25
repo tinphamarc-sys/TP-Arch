@@ -45,7 +45,7 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>
-        /// Ký hiệu hai đầu theo dữ liệu: đầu bật → có ký hiệu (tạo mới tại đầu nét; đang có → <see cref="Dress"/>); đầu tắt → xóa. Ghi dữ liệu + vân tay nét. Nét phải mở ghi.
+        /// Ký hiệu hai đầu theo dữ liệu: đầu bật → có ký hiệu (tạo mới tại đầu nét; đang có → <see cref="LevelSymbols.Dress"/>); đầu tắt → xóa. Ghi dữ liệu + vân tay nét. Nét phải mở ghi.
         /// <paramref name="keepUserErased"/>: ký hiệu người dùng đã tự xóa (ERASE) → đầu đó thành tắt riêng trục này (mục 29 — đồng bộ / ⟳ không vẽ lại cái người dùng xóa); false khi người dùng
         /// vừa bấm bật trên mini panel. <paramref name="exactScale"/>: người dùng vừa chọn tỷ lệ ở panel → ký hiệu đúng cỡ tỷ lệ đó, kể cả ký hiệu họ đã tự phóng / thu.
         /// </summary>
@@ -92,7 +92,7 @@ namespace TPArch.Module.Project.Services
                 }
                 else
                 {
-                    Dress(tr, mark, left => Definition(LevelAxisMarks.Symbol(context.Look, axis, left, cos, scale)), values,
+                    LevelSymbols.Dress(tr, mark, left => Definition(LevelAxisMarks.Symbol(context.Look, axis, left, cos, scale)), values,
                         LevelAxisMarks.Resize(Math.Abs(mark.ScaleFactors.X), drawn, scale, exactScale));
                 }
 
@@ -109,54 +109,6 @@ namespace TPArch.Module.Project.Services
             Fingerprints.Stamp(tr, line, axis.Id, BimKinds.LevelAxis);
 
             ObjectId Definition(DeploySymbol symbol) => TPArch.Cad.AutoCAD.Interop.SymbolBlocks.Ensure(tr, db, symbol, StandardLayer(tr, db, context.Settings, DeployLayers.Text));
-        }
-
-        /// <summary>
-        /// Ký hiệu đang có theo dữ liệu mới: đổi chữ, đổi cỡ (× <paramref name="factor"/>), đổi mẫu. Chỗ, góc, phía, cỡ, màu chữ người dùng đã đặt thì giữ (AGENTS mục 29, 37); block người dùng thay
-        /// (block động / block công ty) thì chỉ đổi chữ + cỡ.
-        /// </summary>
-        /// <param name="definition">Định nghĩa của mẫu đang dùng, bản có vạch chạy sang trái / phải.</param>
-        private static void Dress(Transaction tr, BlockReference mark, Func<bool, ObjectId> definition, Dictionary<string, string> values, double factor)
-        {
-            if (factor != 1)
-            {
-                mark.TransformBy(Matrix3d.Scaling(factor, mark.Position)); // thuộc tính đi theo
-            }
-
-            ObjectId current = ToolBlocks.DefinitionOf(mark);
-            if (ToolBlocks.Is(((BlockTableRecord)tr.GetObject(current, OpenMode.ForRead)).Name, DeploySymbolKinds.Prefix(DeploySymbolKinds.Level)) && RunsLeft(tr, current) is bool left
-                && definition(left) != current)
-            {
-                Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(tr, mark); // đọc TRƯỚC khi đổi block (mục 29)
-                if (ToolBlocks.Mirrored(mark))
-                {
-                    // Người dùng đã MIRROR: bản lật gương của phía này = bản thường của phía kia → chữ dựng lại không bị ngược.
-                    Scale3d scale = mark.ScaleFactors;
-                    mark.Rotation += scale.Y < 0 ? Math.PI : 0;
-                    mark.ScaleFactors = new Scale3d(Math.Abs(scale.X), Math.Abs(scale.Y), Math.Abs(scale.Z));
-                    left = !left;
-                }
-
-                mark.BlockTableRecord = definition(left);
-                ToolBlocks.SetAttributes(tr, mark, values, moved);
-                return;
-            }
-
-            ToolBlocks.SetTexts(tr, mark, values);
-        }
-
-        /// <summary>Bản ký hiệu có vạch cos chạy sang trái: chữ cos canh phải (<see cref="LevelMarkTemplates.Build"/>); người dùng đã sửa mất chữ cos trong block → null.</summary>
-        private static bool? RunsLeft(Transaction tr, ObjectId definition)
-        {
-            foreach (ObjectId id in (BlockTableRecord)tr.GetObject(definition, OpenMode.ForRead))
-            {
-                if (tr.GetObject(id, OpenMode.ForRead) is AttributeDefinition text && string.Equals(text.Tag, LevelMarkTemplates.CosTag, StringComparison.OrdinalIgnoreCase))
-                {
-                    return text.HorizontalMode == TextHorizontalMode.TextRight;
-                }
-            }
-
-            return null;
         }
 
         /// <summary>
@@ -587,7 +539,7 @@ namespace TPArch.Module.Project.Services
         {
             foreach ((Entity part, string bimId) in PartsOf(tr, db, erased))
             {
-                EditSync.NoteRemoved(db, bimId, part.ObjectId);
+                EditSync.NoteRemoved(db, bimId, part);
                 part.Erase();
             }
         }

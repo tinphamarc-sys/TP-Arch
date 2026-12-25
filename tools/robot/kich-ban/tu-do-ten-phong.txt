@@ -1,0 +1,112 @@
+# Rà "tự do" (AGENTS mục 37) — tên phòng: dời, xoay, phóng, xóa, cắt dán thì chữ ở đúng chỗ đã để, ký hiệu cos đi theo; kéo tường thì diện tích trên tên đổi theo
+kem _phong
+kem _ten-phong
+lenh (dat)
+lenh (ke "DAU")
+xong
+mong "Phòng 20 m², tên đứng thẳng, cos ngay dưới tên" dong co "DAU 1ten 1cos tai 0,0 g0 c1 dt20 cos 0,0 g0 c1"
+
+## Chỉ dời, xoay, phóng TÊN: cos đi theo, diện tích giữ nguyên, bấm ⟳ vẫn vậy
+lam _.UNDO _M
+lam _.MOVE !ten  0,0 500,300
+lenh (setq p1 (dich p0 500 300))
+lenh (ke "DOI")
+xong
+in dong
+mong "Dời tên trong phòng: cos theo, diện tích giữ" dong co "DOI 1ten 1cos tai 500,300 g0 c1 dt20 cos 0,0 g0 c1"
+lam _.ROTATE !ten  !p1 30
+lenh (ke "XOAY")
+xong
+in dong
+mong "Xoay tên 30 độ: chữ nằm nghiêng như đã xoay, cos nghiêng theo" dong co "XOAY 1ten 1cos tai 500,300 g30 c1 dt20 cos 0,0 g0 c1"
+lam _.SCALE !ten  !p1 1.5
+lenh (ke "PHONG")
+xong
+in dong
+mong "Phóng tên 1,5 lần: cos lớn theo" dong co "PHONG 1ten 1cos tai 500,300 g30 c1.5 dt20 cos 0,0 g0 c1"
+anh xoay-phong-ten
+lam TPA_ROOM_UPDATE
+lenh (ke "VELAI")
+xong
+in dong
+mong "Bấm ⟳: không trả tên về như cũ" dong co "VELAI 1ten 1cos tai 500,300 g30 c1.5 dt20 cos 0,0 g0 c1"
+lam _.UNDO _B
+
+## Chọn cả tên lẫn cos: chỉ dời, xoay, phóng đúng một lần
+lam _.UNDO _M
+lam _.MOVE !ten !cos0  0,0 -1500,-1200
+lenh (setq p2 (dich p0 -1500 -1200))
+lam _.ROTATE !ten !cos0  !p2 -45
+lam _.SCALE !ten !cos0  !p2 0.8
+lenh (ke "CAHAI")
+xong
+in dong
+mong "Chọn cả hai: cos không bị làm hai lần" dong co "CAHAI 1ten 1cos tai -1500,-1200 g315 c0.8 dt20 cos 0,0 g0 c1"
+anh ca-hai
+lam _.UNDO _B
+
+## Kéo riêng cos sang phải tên: từ đó cos giữ chỗ này khi dời tên
+lam _.UNDO _M
+lam _.MOVE !cos0  0,0 900,350
+lenh (ke "COSRIENG")
+xong
+in dong
+mong "Dời riêng cos: nằm yên chỗ mới" dong co "COSRIENG 1ten 1cos tai 0,0 g0 c1 dt20 cos 900,350 g0 c1"
+lam _.MOVE !ten  0,0 -1000,500
+lam TPA_ROOM_UPDATE
+lenh (ke "THEO")
+xong
+in dong
+mong "Dời tên: cos giữ đúng khoảng đã để" dong co "THEO 1ten 1cos tai -1000,500 g0 c1 dt20 cos 900,350 g0 c1"
+lam _.UNDO _B
+
+## Xóa tên rồi OOPS: cos mất theo rồi trở lại, đúng cái cũ — kể cả khi bấm ⟳ ở giữa
+lam _.UNDO _M
+lam _.MOVE !cos0  0,0 900,350
+lam _.ERASE !ten 
+lenh (ke "XOA")
+xong
+in dong
+mong "Xóa tên: cos mất theo" dong co "XOA 0ten 0cos"
+lam TPA_ROOM_UPDATE
+lam _.OOPS
+lenh (ke "OOPS")
+lenh (princ (if (entget cos0) "\nCOSCU" "\nCOSMOI"))
+xong
+in dong
+mong "OOPS: tên và cos trở lại đúng chỗ" dong co "OOPS 1ten 1cos tai 0,0 g0 c1 dt20 cos 900,350 g0 c1"
+mong "OOPS: vẫn là ký hiệu cos cũ" dong co "COSCU"
+anh oops
+lam _.UNDO _B
+
+## Xóa tên rồi một lần Ctrl+Z
+lam _.ERASE !ten 
+phim CTRL+Z
+xong
+cho 500
+lenh (ke "LUI")
+xong
+in dong
+mong "Một Ctrl+Z: tên và cos trở lại" dong co "LUI 1ten 1cos tai 0,0 g0 c1 dt20 cos 0,0 g0 c1"
+
+## Cắt rồi dán tên sang chỗ khác trong phòng (chép rồi xóa gốc trong một lượt)
+lam _.UNDO _M
+lam (progn (command "_.COPY" ten "" "0,0" "-2000,1000") (command "_.ERASE" ten "") (princ))
+lenh (ke "DAN")
+xong
+in dong
+mong "Cắt dán tên: vẫn một phòng, một cos" dong co "DAN 1ten 1cos tai -2000,1000 g0 c1 dt20 cos 0,0 g0 c1"
+lam _.UNDO _B
+
+## EXPLODE tên: chữ và cos ở lại, bấm ⟳ không mất
+lam _.UNDO _M
+lam _.EXPLODE !ten 
+lam TPA_ROOM_UPDATE
+lenh (ke "TACH")
+lenh (princ (strcat "\nCHU" (itoa (if (ssget "_X" (list (cons 0 "ATTDEF,TEXT,MTEXT"))) 1 0))))
+xong
+in dong
+mong "EXPLODE tên: hết phòng, ký hiệu cos còn nguyên" dong co "TACH 0ten 1cos"
+mong "EXPLODE tên: chữ còn trên bản vẽ" dong co "CHU1"
+anh explode-ten
+lam _.UNDO _B

@@ -1,0 +1,319 @@
+# Rà "tự do" (AGENTS mục 37) — hai phòng chung vách, sửa phòng ĐANG GIỮ vách (phòng vẽ trước): phòng bên vẫn đủ bốn mặt, cửa ở vách còn nguyên
+kem _dem-tuong
+lenh _.OSMODE 0
+lenh _.ZOOM _W -6000,-3500 12000,10000
+xong
+
+## Phòng 5 × 4 m, chép sang phải 5,1 m, cửa ở vách chung
+lenh TPA_WALL_DRAW
+cho 1500
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+go 5000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh (setq tat (ssget "_X" (list (cons 8 "A_Wall,A_Hatch"))))
+lam _.COPY !tat  0,0 5100,0 
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 5050,2000
+cho 800
+phim ESC
+xong
+lenh (defun cho (nhan / s i p) (setq s (ssget "_X" (list (cons 0 "INSERT") (cons 2 "*_CUA_*"))) i 0) (princ (strcat "\n" nhan)) (while (and s (< i (sslength s))) (setq p (cdr (assoc 10 (entget (ssname s i)))) i (1+ i)) (princ (strcat " " (itoa (fix (+ 0.5 (car p)))) "," (itoa (fix (+ 0.5 (cadr p))))))) (princ))
+lenh (lay)
+lenh (ke "DAU")
+xong
+in dong
+mong "hai phòng chung vách, cửa ở vách" dong co "DAU tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+
+## Bấm tường ngoài phòng trái rồi Delete: phòng phải còn đủ bốn mặt và cửa
+lam _.UNDO _M
+bam -50,1000
+cho 800
+phim DEL
+xong
+lenh (ke "XOATRAI")
+xong
+in dong
+mong "xóa phòng trái: phòng phải đủ bốn mặt, còn cửa ở vách" dong co "XOATRAI tim1 bien1 to1 net1 hatch1 cua/TUONG mat dai35200 dt175"
+in tatca
+anh xoa-phong-trai
+lam TPA_WALL_REGEN
+lenh (ke "XOATRAI2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "XOATRAI2 tim1 bien1 to1 net1 hatch1 cua/TUONG mat dai35200 dt175"
+
+## OOPS: hai phòng, một cửa như cũ
+lam _.OOPS
+lenh (ke "OOPS")
+xong
+in dong
+mong "OOPS: hai phòng, một cửa, không nét trùng" dong co "OOPS tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+in tatca
+anh oops
+lam TPA_WALL_REGEN
+lenh (ke "OOPS2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "OOPS2 tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+lam _.UNDO _B
+lenh (ke "LUI")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "LUI tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+
+## Xóa bằng nút xóa tường của tool
+lam _.UNDO _M
+lenh TPA_WALL_DELETE
+cho 800
+bam -50,1000
+cho 300
+phim ENTER
+xong
+lenh (ke "NUTXOA")
+xong
+in dong
+mong "xóa bằng nút của tool: phòng phải đủ bốn mặt, còn cửa" dong co "NUTXOA tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _B
+lenh (ke "LUI2")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "LUI2 tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+
+## Quét khung cả nhà rồi Delete: mất hết, không sót
+lam _.UNDO _M
+lenh (setq tat (ssget "_X" (list (cons -4 "<OR") (cons 8 "A_Wall,A_Hatch") (cons 2 "*_CUA_*") (cons -4 "OR>"))))
+lam _.ERASE !tat 
+lenh (ke "HET")
+xong
+in dong
+mong "xóa cả nhà: không sót gì" dong co "HET tim0 bien0 to0 net0 hatch0 cua/0 mat dai0 dt0"
+lam _.UNDO _B
+lenh (ke "LUI3")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "LUI3 tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+
+## Chép riêng phòng phải bằng lệnh Chép tường của tool: bản chép đủ bốn mặt
+lam _.UNDO _M
+lenh TPA_WALL_COPY
+cho 800
+bam 10150,1000
+cho 300
+phim ENTER
+cho 500
+go 5100,0
+phim ENTER
+cho 400
+go 5100,5500
+phim ENTER
+cho 800
+phim ESC
+xong
+lenh (ke "CHEPRIENG")
+xong
+in dong
+mong "chép riêng phòng phải: bản chép đủ bốn mặt, có cửa" dong co "CHEPRIENG tim3 bien3 to2 net3 hatch2 cua/TUONG/TUONG kin dai98600 dt492"
+in tatca
+anh chep-rieng
+lam TPA_WALL_REGEN
+lenh (ke "CHEPRIENG2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "CHEPRIENG2 tim3 bien3 to2 net3 hatch2 cua/TUONG/TUONG kin dai98600 dt492"
+lam _.UNDO _B
+lenh (ke "LUI4")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "LUI4 tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+
+## Gõ dim: lòng phòng trái 4000 → 4500 (cạnh dưới xuống 0,5 m), phòng phải đứng yên
+lam _.UNDO _M
+bam -50,1000
+cho 1000
+phim TAB
+cho 500
+go 4500
+cho 200
+phim ENTER
+cho 1200
+xong
+phim ESC
+cho 200
+phim ESC
+xong
+lenh (ke "DIMTRAI")
+lenh (cho "DIMTRAI-CUA")
+xong
+in dong
+mong "gõ dim phòng trái: phòng phải đứng yên, vách dài theo" dong co "DIMTRAI tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai65400 dt327"
+mong "cửa ở vách đứng nguyên chỗ" dong co "DIMTRAI-CUA 5050,2000"
+in tatca
+anh dim-trai
+lam TPA_WALL_REGEN
+lenh (ke "DIMTRAI2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "DIMTRAI2 tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai65400 dt327"
+lam _.UNDO _B
+lenh (ke "DIMTRAI-LUI")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "DIMTRAI-LUI tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+
+## Gõ dim ở vách chung 5000 → 4000: vách sang trái 1 m, cửa theo, phòng phải rộng thêm
+lam _.UNDO _M
+bam -50,1000
+cho 1000
+phim TAB
+cho 500
+phim TAB
+cho 500
+go 4000
+cho 200
+phim ENTER
+cho 1200
+xong
+phim ESC
+cho 200
+phim ESC
+xong
+lenh (ke "DIMVACH")
+lenh (cho "DIMVACH-CUA")
+xong
+in dong
+mong "gõ dim ở vách: cả hai phòng theo, nhà vẫn liền" dong co "DIMVACH tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+mong "cửa đi thẳng theo vách, không trượt dọc vách" dong co "DIMVACH-CUA 4050,2000"
+in tatca
+anh dim-vach
+lam TPA_WALL_REGEN
+lenh (ke "DIMVACH2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "DIMVACH2 tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+lam _.UNDO _B
+lenh (ke "DIMVACH-LUI")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "DIMVACH-LUI tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+
+## Gõ dim phía bên kia vách 5000 → 4000: vách sang phải 1 m
+lam _.UNDO _M
+bam -50,1000
+cho 1000
+phim TAB
+cho 500
+phim TAB
+cho 500
+phim TAB
+cho 500
+go 4000
+cho 200
+phim ENTER
+cho 1200
+xong
+phim ESC
+cho 200
+phim ESC
+xong
+lenh (ke "DIMVACHPHAI")
+lenh (cho "DIMVACHPHAI-CUA")
+xong
+in dong
+mong "gõ dim phía phòng phải: vách sang phải, cả hai phòng theo" dong co "DIMVACHPHAI tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+mong "cửa đi thẳng theo vách" dong co "DIMVACHPHAI-CUA 6050,2000"
+in tatca
+anh dim-vach-phai
+lam TPA_WALL_REGEN
+lenh (ke "DIMVACHPHAI2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "DIMVACHPHAI2 tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+lam _.UNDO _B
+lenh (ke "DIMVACHPHAI-LUI")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "DIMVACHPHAI-LUI tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+
+## Chọn phòng phải, gõ dim 4000 → 4500: cạnh dưới phòng phải xuống 0,5 m, mặt trái của nó dài theo
+lam _.UNDO _M
+bam 10150,1000
+cho 1000
+phim TAB
+cho 500
+go 4500
+cho 200
+phim ENTER
+cho 1200
+xong
+phim ESC
+cho 200
+phim ESC
+xong
+lenh (ke "DIMPHAI")
+lenh (cho "DIMPHAI-CUA")
+xong
+in dong
+mong "gõ dim phòng phải: mặt trái của nó dài theo, phòng trái đứng yên" dong co "DIMPHAI tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai65400 dt327"
+mong "cửa ở vách đứng nguyên chỗ" dong co "DIMPHAI-CUA 5050,2000"
+in tatca
+anh dim-phai
+lam TPA_WALL_REGEN
+lenh (ke "DIMPHAI2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "DIMPHAI2 tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai65400 dt327"
+lam _.UNDO _B
+lenh (ke "DIMPHAI-LUI")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "DIMPHAI-LUI tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+
+## Chọn phòng phải, gõ dim ngang 5000 → 6000: cạnh phải ra 1 m, vách đứng yên
+lam _.UNDO _M
+bam 10150,1000
+cho 1000
+phim TAB
+cho 500
+phim TAB
+cho 500
+go 6000
+cho 200
+phim ENTER
+cho 1200
+xong
+phim ESC
+cho 200
+phim ESC
+xong
+lenh (ke "DIMRONG")
+lenh (cho "DIMRONG-CUA")
+xong
+in dong
+mong "gõ dim ngang phòng phải: chỉ cạnh phải ra" dong co "DIMRONG tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai67400 dt337"
+mong "cửa ở vách đứng nguyên chỗ" dong co "DIMRONG-CUA 5050,2000"
+in tatca
+anh dim-rong
+lam TPA_WALL_REGEN
+lenh (ke "DIMRONG2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "DIMRONG2 tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai67400 dt337"
+lam _.UNDO _B
+lenh (ke "DIMRONG-LUI")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "DIMRONG-LUI tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"

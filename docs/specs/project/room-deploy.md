@@ -789,10 +789,10 @@ Chặng con:
    - Bộ triển khai: mặt bằng phòng thêm ký hiệu loại `LevelMarkRules.Plan` (bấm → mini panel cos như mặt cắt; mục chung riêng `*mb` — đổi mẫu cos mặt bằng không đổi mặt cắt;
      tên dưới vạch mặc định trống). Tìm chỗ trống cho cả cụm tag + cos.
    - Mặt bằng gốc: mỗi phòng một block cos riêng (cùng định nghĩa block — `TPArch.Cad.AutoCAD.Interop.SymbolBlocks` dùng chung với bộ triển khai), dữ liệu `tpa.roomcos`
-     (mã phòng, điểm tag + chỗ cos lúc ghi, đặt riêng, chữ cos đã ghi), handle lưu ở `Room.LevelMarkHandle`. Core `RoomLevelMarkRules.Place`: MOVE tag → cos đi theo (MOVE cả
-     hai không dời hai lần); dời riêng cos → giữ chỗ người dùng; chưa dời riêng → tự căn lại khi đổi tỷ lệ / chữ. `CosText`: chữ sửa bằng EATTEDIT giữ. Xóa cos tay → phòng
+     (mã phòng, điểm tag + chỗ cos lúc ghi, đặt riêng, chữ cos đã ghi), handle lưu ở `Room.LevelMarkHandle`. Core `RoomLevelMarkRules.Follow`: dời, xoay, lật, phóng tag → cos đi theo (chọn cả
+     hai không làm hai lần); dời riêng cos → giữ chỗ người dùng; chưa dời riêng → tự căn lại khi đổi tỷ lệ / chữ. `CosText`: chữ sửa bằng EATTEDIT giữ. Xóa cos tay → phòng
      ẩn cos (`TagHideLevel`), tool không tự vẽ lại; nút mắt "Cos" trên mini panel phòng bật / tắt (mọi hình); cắt / dán, MIRROR, COPY nhận đúng cos chép theo; xóa tag bằng
-     ERASE → TPA_ROOM_UPDATE dọn cos mồ côi; bấm cos → mini panel của phòng. Mini panel cos đầy đủ (mẫu, gõ số) cho cos mặt bằng GỐC → C2. Dấu `SourceHash` bỏ handle cos.
+     ERASE → cos mất theo ngay, OOPS lấy lại đúng cos cũ (26/12); EXPLODE tag → cos ở lại làm block thường; bấm cos → mini panel của phòng. Mini panel cos đầy đủ (mẫu, gõ số) cho cos mặt bằng GỐC → C2. Dấu `SourceHash` bỏ handle cos.
      F 1019–1025.
    **Sau ảnh thử R1 (25/11):** "đồng bộ, layer, factor theo quy chuẩn, diện tích đang hơi sát tên phòng … cho size chữ tên phòng ở kí hiệu cao độ bằng với size chữ cote" →
    tag gốc + tag triển khai: block trên layer phòng, CHỮ trên layer chữ chuẩn (⚙ Tiêu chuẩn "text"; chưa có → TPA_TK_* như bộ triển khai), hệ số rộng 0,8, khe tên ↔ diện tích

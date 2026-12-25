@@ -237,7 +237,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             return id;
         }
 
-        /// <summary>Tên chưa có block nào dùng: block cùng tên không còn tham chiếu → xóa; còn tham chiếu → thêm "_2", "_3"…</summary>
+        /// <summary>Tên chưa có block nào dùng: block cùng tên không còn tham chiếu (OOPS cũng không đưa lại được) → xóa; còn thì thêm "_2", "_3"…</summary>
         public static string FreeName(Transaction tr, Database db, string name, ObjectId self)
         {
             var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
@@ -252,7 +252,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 }
 
                 var other = (BlockTableRecord)tr.GetObject(existing, OpenMode.ForRead);
-                if (CountLiveReferences(other) == 0)
+                if (Unused(other))
                 {
                     other.UpgradeOpen();
                     other.Erase();
@@ -297,6 +297,9 @@ namespace TPArch.Cad.AutoCAD.Interop
             return block.ObjectId;
         }
 
+        /// <summary>Không còn bản chèn nào, và không bản chèn nào vừa xóa còn trở lại được (<see cref="EditSync.MayComeBack"/>).</summary>
+        private static bool Unused(BlockTableRecord block) => CountLiveReferences(block) == 0 && !EditSync.MayComeBack(block.ObjectId);
+
         /// <summary>Block (ẩn danh cũ hoặc có tiền tố của tool) không còn ai dùng → xóa.</summary>
         public static void PurgeUnused(Transaction tr, ObjectId blockId, string prefix)
         {
@@ -306,7 +309,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
-            if (!CreatedIn(tr, blockId) && !IsDynamicInstance(block) && (block.IsAnonymous || Is(block.Name, prefix)) && CountLiveReferences(block) == 0)
+            if (!CreatedIn(tr, blockId) && !IsDynamicInstance(block) && (block.IsAnonymous || Is(block.Name, prefix)) && Unused(block))
             {
                 block.UpgradeOpen();
                 block.Erase();
@@ -339,7 +342,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 }
 
                 var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
-                if (!CreatedIn(tr, id) && prefixes.Any(p => Is(block.Name, p)) && CountLiveReferences(block) == 0)
+                if (!CreatedIn(tr, id) && prefixes.Any(p => Is(block.Name, p)) && Unused(block))
                 {
                     block.UpgradeOpen();
                     block.Erase();
@@ -545,7 +548,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             if (missing.Count > 0 && ((BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead)).Cast<ObjectId>()
                 .Any(id => tr.GetObject(id, OpenMode.ForRead) is AttributeDefinition definition && !definition.Constant && missing.Contains(definition.Tag)))
             {
-                SetAttributes(tr, tr.ForWriting(reference), values);
+                SetAttributes(tr, tr.ForWriting(reference), values, MovedAttributes(tr, reference));
             }
         }
 

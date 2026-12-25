@@ -1,0 +1,153 @@
+# Rà "tự do" (AGENTS mục 37) — cắt, nối, mở nét tường bằng TRIM, PEDIT, JOIN; sửa riêng hatch; tường thẳng bị cửa chia hai khúc
+kem _phong
+kem _dem-tuong
+lenh (lay)
+lenh (ke "DAU")
+xong
+
+## BREAK rồi JOIN khít lại: hatch bám lại, kéo phòng vẫn theo
+lam _.UNDO _M
+lam _.BREAK !ngoai _F 5100,1000 5100,2000
+lenh (progn (command "_.LINE" "5100,1000" "5100,2000" "") (setq doan (entlast)) (princ))
+xong
+lam _.JOIN !ngoai !doan 
+lenh (ke "NOI")
+xong
+in dong
+mong "JOIN liền lại: như lúc đầu" dong co "NOI tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.STRETCH _C 4000,-150 5200,4200  0,0 500,0
+lenh (ke "NOIKEO")
+xong
+in dong
+mong "sau đó kéo phòng: nét, hatch, cửa đi theo" dong co "NOIKEO tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai37200 dt185"
+anh noi-keo
+lam _.UNDO _B
+
+## TRIM một khúc nét ngoài giữa hai đường cắt
+lam _.UNDO _M
+lenh (progn (command "_.LINE" "4800,1000" "5600,1000" "") (setq cat1 (entlast)) (command "_.LINE" "4800,2000" "5600,2000" "") (setq cat2 (entlast)) (princ))
+xong
+lenh (progn (command "_.TRIM" cat1 cat2 "" (list ngoai (list 5100.0 1500.0)) "") (princ))
+xong
+lenh (ke "TRIM")
+xong
+in dong
+mong "TRIM khoét nét ngoài: giữ chỗ hở, hatch còn đủ" dong co "TRIM tim1 bien1 to1 net1 hatch1 cua/TUONG ho dai34200 dt175"
+lam TPA_WALL_REGEN
+lenh (ke "TRIM2")
+xong
+in dong
+mong "vẽ lại: chỗ hở còn nguyên" dong co "TRIM2 tim1 bien1 to1 net1 hatch1 cua/TUONG ho dai34200 dt175"
+anh trim
+lam _.UNDO _B
+
+## PEDIT Open rồi Close
+lam _.UNDO _M
+lam _.PEDIT !ngoai _O 
+lenh (ke "MO")
+xong
+in dong
+mong "PEDIT Open: giữ nét hở, hatch còn đủ" dong co "MO tim1 bien1 to1 net1 hatch1 cua/TUONG ho dai35100 dt175"
+lam TPA_WALL_REGEN
+lenh (ke "MO2")
+xong
+in dong
+mong "vẽ lại: nét vẫn hở" dong co "MO2 tim1 bien1 to1 net1 hatch1 cua/TUONG ho dai35100 dt175"
+anh pedit-mo
+lam _.PEDIT !ngoai _C 
+lenh (ke "DONG")
+xong
+in dong
+mong "PEDIT Close: như lúc đầu" dong co "DONG tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _B
+
+## GROUP nét tường, hatch, cửa rồi kéo phòng: nhóm còn đủ ba món
+lam _.UNDO _M
+lenh (progn (command "_.-GROUP" "_C" "NHOM_THU" "" ngoai to0 cua0 "") (princ))
+xong
+lenh (defun nhom (/ d g) (setq d (dictsearch (namedobjdict) "ACAD_GROUP") g (if d (dictsearch (cdr (assoc -1 d)) "NHOM_THU"))) (if g (length (vl-remove-if-not (function (lambda (x) (and (= 340 (car x)) (entget (cdr x))))) g)) 0))
+lam _.STRETCH _C 4000,-150 5200,4200  0,0 500,0
+lam TPA_WALL_REGEN
+lenh (progn (princ (strcat "\nNHOM " (itoa (nhom)))) (princ))
+lenh (ke "NHOMKEO")
+xong
+in dong
+mong "nhóm còn đủ ba món" dong co "NHOM 3"
+mong "kéo phòng khi đang GROUP: vẫn một tường" dong co "NHOMKEO tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai37200 dt185"
+lam _.UNDO _B
+
+## Hatch riêng: xóa thì không có lại khi ⟳, OOPS thì có; dời, chép ra thành hatch của mình
+lam _.UNDO _M
+lam _.ERASE !to0 
+lam TPA_WALL_REGEN
+lenh (ke "KHONGHATCH")
+xong
+in dong
+mong "xóa hatch rồi vẽ lại: hatch vẫn trống" dong co "KHONGHATCH tim1 bien1 to0 net1 hatch0 cua/TUONG kin dai35200 dt0"
+lam _.OOPS
+lenh (ke "COHATCH")
+xong
+in dong
+mong "OOPS: hatch về" dong co "COHATCH tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.COPY !to0  0,0 7000,0 
+xong
+lam TPA_WALL_REGEN
+lenh (ke "CHEPHATCH")
+xong
+in dong
+mong "chép hatch ra: bản chép là của người dùng, hatch tường còn" dong co "CHEPHATCH tim1 bien1 to1 net1 hatch2 cua/TUONG kin dai35200 dt350"
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.MOVE !to0  0,0 7000,0
+lam TPA_WALL_REGEN
+lenh (ke "DOIHATCH")
+xong
+in dong
+mong "dời hatch ra: thành của người dùng, tường không tô lại" dong co "DOIHATCH tim1 bien1 to0 net1 hatch1 cua/TUONG kin dai35200 dt175"
+anh doi-hatch
+lam _.UNDO _B
+lenh (command "_.ERASE" "_ALL" "")
+xong
+
+## Tường thẳng 6 m, cửa ở giữa chia hai khúc: tách một khúc thì khúc kia và cửa còn là tường
+lenh TPA_WALL_DRAW
+cho 1500
+go 0,0
+phim ENTER
+go 6000,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 3000,0
+cho 800
+phim ESC
+xong
+lenh (lay)
+lenh (ke "THANG")
+xong
+in dong
+mong "tường thẳng, cửa chia hai khúc" dong co "THANG tim1 bien2 to2 net2 hatch2 cua/TUONG kin dai10600 dt51"
+in tatca
+anh tuong-thang
+lam _.UNDO _M
+lenh (setq khuc (ssname (ssget "_C" (list 500.0 -200.0) (list 700.0 200.0) (list (cons 0 "LWPOLYLINE") (list -3 (list "TPA_VUNG_TUONG")))) 0))
+lam _.EXPLODE !khuc 
+lenh (ke "TACHKHUC")
+xong
+in dong
+mong "tách một khúc: khúc kia và cửa vẫn là tường" dong co "TACHKHUC tim1 bien1 to1 net5 hatch2 cua/TUONG mat dai10600 dt51"
+in tatca
+anh tach-mot-khuc
+lam TPA_WALL_REGEN
+lenh (ke "TACHKHUC2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "TACHKHUC2 tim1 bien1 to1 net5 hatch2 cua/TUONG mat dai10600 dt51"
+lam _.UNDO _B

@@ -1,6 +1,8 @@
 using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
 
 namespace TPArch.Cad.AutoCAD
 {
@@ -20,6 +22,14 @@ namespace TPArch.Cad.AutoCAD
         {
             Vector2 zero = map.Apply(Vector2.Zero), x = Angles.Direction(map.Turn) * map.Factor, y = Angles.Direction(map.Turn + (System.Math.PI / 2)) * (map.Mirrored ? -map.Factor : map.Factor);
             return new Matrix3d(new[] { x.X, y.X, 0, zero.X, x.Y, y.Y, 0, zero.Y, 0, 0, map.Factor, 0, 0, 0, 0, 1 });
+        }
+
+        /// <summary>Tư thế bản chèn nhìn trên mặt phẳng XY (chỗ, xoay, lật, tỷ lệ hai chiều).</summary>
+        public static BlockPose ToPose(this BlockReference reference)
+        {
+            Matrix3d matrix = reference.BlockTransform;
+            Vector3d x = Vector3d.XAxis.TransformBy(matrix), y = Vector3d.YAxis.TransformBy(matrix);
+            return new BlockPose(reference.Position.ToVector2(), new Vector2(x.X, x.Y), new Vector2(y.X, y.Y));
         }
 
         /// <summary>Phép của một bản chèn (<c>BlockTransform</c>) nhìn trên mặt phẳng XY, đo quanh <paramref name="near"/>; hai chiều phóng khác nhau / nghiêng khỏi mặt phẳng → null.</summary>

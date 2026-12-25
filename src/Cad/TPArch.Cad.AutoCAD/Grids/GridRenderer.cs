@@ -101,7 +101,7 @@ namespace TPArch.Cad.AutoCAD.Grids
             SweepLeaders(space, bimId, new HashSet<long>()); // đường gãy của nét người dùng đã xóa
 
             ObjectId blockId = reference.BlockTableRecord;
-            EditSync.NoteRemoved(_db, bimId, reference.ObjectId);
+            EditSync.NoteRemoved(_db, bimId, reference);
             _tr.ForWriting(reference).Erase();
             if (EditSync.Removed(_db, bimId).IsNull)
             {
@@ -273,7 +273,7 @@ namespace TPArch.Cad.AutoCAD.Grids
                         && GridAxisReader.TryReadBubble(_tr, reference) is GridBubbleRef data && data.Grid == gridBimId
                         && Fingerprints.Read(_tr, reference) is BimFingerprint stamped && stamped.Handle == id.Handle.Value)
                     {
-                        EditSync.NoteRemoved(_db, stamped.BimId, id);
+                        EditSync.NoteRemoved(_db, stamped.BimId, reference);
                         gone.Add(id);
                     }
                 }
@@ -312,7 +312,7 @@ namespace TPArch.Cad.AutoCAD.Grids
         {
             if (GridAxisCarrier.ReadLeader(leader) is GridLeaderMark mark && mark.Original)
             {
-                EditSync.NoteRemoved(_db, GridAxisReader.LeaderBimId(GridAxisObjects.BimId(mark.Grid, mark.Axis), leader.Handle.Value), leader.ObjectId);
+                EditSync.NoteRemoved(_db, GridAxisReader.LeaderBimId(GridAxisObjects.BimId(mark.Grid, mark.Axis), leader.Handle.Value), leader);
             }
 
             _tr.GetObject(leader.ObjectId, OpenMode.ForWrite, false, true).Erase();
@@ -441,12 +441,12 @@ namespace TPArch.Cad.AutoCAD.Grids
                 {
                     if (GridAxisReader.LivePiece(_tr, _db, handle, data) is Polyline piece)
                     {
-                        EditSync.NoteRemoved(_db, GridAxisReader.PieceBimId(bimId, handle), piece.ObjectId);
+                        EditSync.NoteRemoved(_db, GridAxisReader.PieceBimId(bimId, handle), piece);
                         _tr.GetObject(piece.ObjectId, OpenMode.ForWrite, false, true).Erase();
                     }
                 }
 
-                EditSync.NoteRemoved(_db, bimId, target.ObjectId);
+                EditSync.NoteRemoved(_db, bimId, target);
             }
 
             target.Erase();

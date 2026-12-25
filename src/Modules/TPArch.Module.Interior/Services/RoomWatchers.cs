@@ -18,7 +18,7 @@ namespace TPArch.Module.Interior.Services
     /// <summary>
     /// Hai việc theo dõi bản vẽ của module Nội thất:
     ///  - Bấm chọn tag phòng / đồ nội thất (chỉ một loại trong lựa chọn TP-Arch) khi không có lệnh → mini panel phòng (+ biên sáng) / đồ.
-    ///  - Sau lệnh tường (TPA_WALL_*) mà bản vẽ có phòng → gửi TPA_ROOM_UPDATE (không hiện lệnh) để biên / diện tích / bảng khớp tường.
+    ///  - Sau ⟳ Vẽ lại tường mà bản vẽ có phòng → gửi TPA_ROOM_UPDATE (không hiện lệnh). Lệnh khác làm tường đổi: chỉ phòng cạnh đó, qua <see cref="RoomWallFollower"/>.
     /// </summary>
     internal sealed class RoomWatchers : IDisposable
     {
@@ -152,8 +152,7 @@ namespace TPArch.Module.Interior.Services
 
             InteriorRuntime.FurnitureDims?.CommandDone(e.GlobalCommandName);
             Evaluate(doc);
-            string name = e.GlobalCommandName ?? string.Empty;
-            if (name.StartsWith("TPA_WALL", StringComparison.OrdinalIgnoreCase) && !name.EndsWith("SCHEDULE", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(e.GlobalCommandName, TPArch.Core.Abstractions.TpaCommandNames.WallRegen, StringComparison.OrdinalIgnoreCase))
             {
                 try
                 {

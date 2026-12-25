@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.Colors;
 using Autodesk.AutoCAD.DatabaseServices;
@@ -22,6 +23,8 @@ namespace TPArch.Robot.Probe
 
         /// <summary>Sai số so hai nét: khung bao, chiều dài (mm).</summary>
         private const double Close = 0.6;
+
+        private static readonly Regex Computed = new Regex(@"^\d[\d.,]* m²$");
 
         private sealed class Mark
         {
@@ -175,7 +178,16 @@ namespace TPArch.Robot.Probe
                 return; // ô chữ trống: không ai thấy
             }
 
-            marks.Add(new Mark(entity.GetType().Name + "|" + look + "|" + words, Measure(entity, place)));
+            double[] size = Measure(entity, place);
+            if (entity is AttributeReference && Computed.IsMatch(words) && size.Length >= 4)
+            {
+                // Số do tool tính (diện tích phòng): kéo tường thì phải đổi theo — chỉ so chỗ đặt chữ. Số đúng hay sai: kịch bản riêng (tu-do-dien-tich).
+                words = "… m²";
+                double x = (size[0] + size[2]) / 2, y = (size[1] + size[3]) / 2;
+                size = new[] { x, y, x, y };
+            }
+
+            marks.Add(new Mark(entity.GetType().Name + "|" + look + "|" + words, size));
         }
 
         private static double[] Measure(Entity entity, Matrix3d place)

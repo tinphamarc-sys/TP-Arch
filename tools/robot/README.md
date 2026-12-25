@@ -34,7 +34,7 @@ Mỗi dòng một bước; `#` ghi chú, `##` tên đoạn. Có dấu cách → 
 | `anh tên` · `in <câu hỏi>` | chụp ảnh · in giá trị vào kết quả |
 | `nho TEN <câu hỏi>` | nhớ giá trị, dùng lại bằng `$TEN` |
 | `mong "điều đúng" <câu hỏi> <so sánh> <giá trị>` | chấm; tự hỏi lại tới 3 giây |
-| `tudo "nhãn" tung\|het\|!bien [trừ lệnh nào] [lệnh vẽ lại]` | rà "tự do" (AGENTS mục 37): lần lượt MOVE, COPY, ROTATE, MIRROR, SCALE, STRETCH, đổi màu, đổi layer, ERASE + OOPS, ERASE + một Ctrl+Z, EXPLODE trên mỗi loại món một cái (`tung`), cả bản vẽ (`het`) hoặc bộ chọn trong biến LISP (`!bien`). Hình ngay sau lệnh phải giống hình khi tool chạy xong; Ctrl+Z một lần phải về như trước. Có lệnh vẽ lại (vd. `TPA_THU_VE_LUOI`) → bắt tool vẽ lại thêm lần nữa, hình vẫn phải y nguyên |
+| `tudo "nhãn" tung\|het\|!bien [trừ lệnh nào] [lệnh vẽ lại] [dời bao xa]` | rà "tự do" (AGENTS mục 37): lần lượt MOVE, COPY, ROTATE, MIRROR, SCALE, STRETCH, đổi màu, đổi layer, ERASE + OOPS, ERASE + một Ctrl+Z, EXPLODE trên mỗi loại món một cái (`tung`), cả bản vẽ (`het`) hoặc bộ chọn trong biến LISP (`!bien`). Hình ngay sau lệnh phải giống hình khi tool chạy xong; Ctrl+Z một lần phải về như trước. Có lệnh vẽ lại (vd. `TPA_THU_VE_LUOI`) → bắt tool vẽ lại thêm lần nữa, hình vẫn phải y nguyên. `dời bao xa` = `x,y` của MOVE / COPY (mặc định `1370,730`): món to như cả bức tường thì đặt xa hẳn, không thì bản chép đè lên bản gốc. Bỏ trống ô giữa thì ghi `""` |
 | `kem <tên>` | chạy kịch bản khác cùng thư mục tại chỗ này (hàm LISP, hình dùng chung; tên bắt đầu bằng `_` là mảnh dùng chung, không chạy riêng) |
 
 Điểm: `x,y`, `cuoi.tam`, `cuoi.goc+500,0` (đối tượng mới nhất), `block:TEN.tam`.
@@ -141,3 +141,18 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `tu-do-luoi-10` | kéo tay nắm thân, đầu trục, bóng bằng chuột; thu nhỏ cả lưới | 2236, 2237 |
 | `tu-do-cos` · `-2` | trục cos: từng nét, từng ký hiệu; TRIM, BREAK, EXPLODE, xóa ký hiệu, OOPS | 2244 |
 | `tu-do-cos-3` | trục cos: lật, xoay, phóng riêng nét hoặc cả bộ, cắt dán; rồi đổi mẫu, tỷ lệ, chép thêm tầng | 2245 |
+| `tu-do-tuong` · `-2` · `-5` | một phòng có cửa, tên phòng: từng món rồi cả phòng qua mọi lệnh sửa của AutoCAD; `-5` là tường có lớp trát | 2246–2248 |
+| `tu-do-tuong-3` | STRETCH, kéo góc, kéo cửa, kéo khúc tường giữa hai cửa | 2246, 2247 |
+| `tu-do-tuong-4` | EXPLODE, đóng block tường / cửa, cắt hở, xóa nét trong, OOPS; màu, mẫu hatch, dim của người dùng | 2248–2250 |
+| `tu-do-tuong-6` · `-9` | hai phòng chung vách: bấm vách rồi Delete, OOPS, chép, xoay chép; chép đè lên phòng cũ | 2249, 2251 |
+| `tu-do-tuong-7` | BREAK rồi JOIN, TRIM, PEDIT, GROUP, sửa riêng hatch, tách một khúc của tường thẳng | 2248, 2250 |
+| `tu-do-tuong-8` | layer hatch, cửa, tường đang khóa hoặc đóng băng; cửa trên nét CAD bị tách | 2252 |
+| `tu-do-tuong-10` | phòng trát có hai cửa: dời, xóa, tách riêng một nét trát; OOPS; kéo xiên góc má cửa | 2256 |
+| `tu-do-tuong-11` | nét tường, nét trát người dùng cắt hở, kéo một góc, xóa nét trong; rồi sửa tường khác của nhà: chỗ sửa tay còn nguyên | 2261 |
+| `tu-do-tuong-12` | phòng trát có hai cửa: kéo xiên một má, hai má, kéo lấn vào cửa | 2262 |
+| `tu-do-tuong-13` · `-14` | hai phòng chung vách: chép sát, lật, kéo tới, vẽ theo mép; cửa ở vách; xóa, OOPS, chép riêng, gõ dim từng phòng | 2257–2259 |
+| `tu-do-tuong-15` | tắt "Trim giao: Tự động": chép sát, chép đè, vẽ đè; bật lại | 2260 |
+| `tu-do-tuong-16` | cửa có layer, màu, nhóm riêng: kéo tường, phóng, chép, cắt dán, rời tường, xóa phòng, tách tường, nổ hết tường, đổi rộng | 2263 |
+| `tu-do-tuong-17` | người dùng đổi khối cửa thành block động, tô đỏ: vẽ lại, dời dọc tường, kéo ra khỏi tường, đưa về | 2263 |
+| `tu-do-ten-phong` · `-2` | tên phòng, cos: dời, xoay, phóng, chép, xóa, OOPS, EXPLODE, cắt dán; phòng trên nét CAD | 2253, 2254 |
+| `tu-do-dien-tich` | kéo, xóa, thêm vách: diện tích phòng cạnh đó đổi theo, một lần Ctrl+Z về như cũ | 2255 |

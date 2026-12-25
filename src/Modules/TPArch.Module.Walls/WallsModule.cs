@@ -130,6 +130,7 @@ namespace TPArch.Module.Walls
 
             // ADR-0011 I3: cửa là block riêng → sửa bằng lệnh AutoCAD thì đồng bộ vào tường; bộ áp file đối tác cho cửa.
             _syncWatcher = new OpeningSyncWatcher();
+            EditSync.RestoreCurves(TPArch.Cad.AutoCAD.Walls.WallEntities.RegionApp); // OOPS nét tường → lấy lại cả tường (WallEraseLog)
             PartnerAppliers.Register(new DoorPartnerApplier());
             // Hốc tường (18/12 — polyline thường): MOVE / COPY / ERASE / grip polyline hốc → nét / hatch tường CAD chỗ cũ trả lại, chỗ mới cắt lại; tường TP-Arch khoét / lấp.
             EditSync.TrackCurves(TPArch.Cad.AutoCAD.Walls.NicheEntities.CarrierApp);

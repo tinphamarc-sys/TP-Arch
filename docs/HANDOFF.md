@@ -15,12 +15,12 @@
 - **Mọi đối tượng tool vẽ ra sửa tự do bằng mọi cách**, tool không chặn, không hoàn lại; rà cả công cụ cũ — AGENTS mục 37.
 
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (25/12 — nhánh `claude1/ra-tu-do` → `thu-nghiem`, PR #177, xếp trên #176): RÀ "TỰ DO" PHẦN 1 — LƯỚI TRỤC, TRỤC COS, KHỐI "HỆ TRỤC".** Dời, xoay, lật, phóng, cắt, chép, xóa rồi OOPS bằng
-lệnh AutoCAD: để thế nào đứng yên thế đó, tool chỉ đọc lại số liệu. Trục bị cắt khúc vẫn là một trục. Robot có bước `tudo`: thử mọi lệnh sửa trên một món, dùng tiếp cho mọi loại đối tượng (`tools/robot/README.md`).
-Spec `project/grid-v2.md` mục cuối, `ui/free-drawing.md` bảng trục cos; nhật ký `2026-12-25-claude-ra-tu-do.md`. F 2236–2245.
+**Mới nhất (26/12 — nhánh `claude1/tu-do-tuong` → `thu-nghiem`, xếp trên #177): RÀ "TỰ DO" PHẦN 2 — TƯỜNG, CỬA, LỚP TRÁT, TÊN PHÒNG, DIỆN TÍCH.** Dời, xoay, lật, phóng, kéo góc, cắt, nổ, chép, xóa rồi OOPS:
+nét tường, hatch, nét trát, cửa, tên phòng nằm đúng chỗ người dùng để, giữ màu, layer, mẫu hatch; sửa một tường thì chỗ sửa tay khác của nhà còn nguyên. Hai phòng đặt sát nhau chỉ còn một vách, xóa phòng này
+phòng kia vẫn đủ bốn mặt. Diện tích phòng tự đổi theo tường. Spec `walls/wall-loose.md` (ba mục cuối), `interior/rooms.md`; nhật ký `2026-12-26-claude-tu-do-tuong.md`. F 2246–2263.
 
 **Việc tiếp:**
-1. TD phần 2, đo bằng `tudo` rồi sửa: tường (EXPLODE thì vẽ chồng, OOPS thiếu cửa + hatch), cửa (COPY ra chỗ trống bị hút vào tường), tag phòng (xoay, phóng bị trả lại), khối Tường / Vật dụng đang đóng; rồi tờ, bảng, dim, khung mặt cắt / trích đoạn, cột, dầm, sàn, đồ, len, chỉ trần, bộ triển khai. Chỗ code đang trả về / khóa: nhật ký lượt 8.
+1. TD phần 3, đo bằng `tudo` rồi sửa: khối Tường / Vật dụng đang đóng (làm như khối "Hệ trục": `GroupBlockInserts`, `GroupGridMoveSync`); sàn (đã đo: chữ trong block sàn tự xoay lại, phóng thì chữ về cỡ cũ), cột, dầm; đồ, chỉ trần, len; tờ, bảng, dim, khung mặt cắt / trích đoạn, bộ triển khai; nét tường đã cắt hở rồi STRETCH tiếp. Chỗ code đang trả về / khóa: nhật ký lượt 8.
 2. BH2 (xem trước trên tab Trục & Cos, thẻ tờ ở tab Hồ sơ), BH3 (mọi bảng nhỏ bằng hình — dùng `DimFigure`).
 3. Khung tên cho bộ triển khai (ô "Đặt vào khung bản vẽ" đang luôn mờ, bộ mới không có khung).
 4. Công cụ còn thiếu theo `docs/de-xuat/2026-12-24-ho-so-mau.md`: HM3, HM8, HM2, HM4, HM9, HM6, HM5, HM7. Sau cùng: in PDF, file đối tác.
@@ -29,6 +29,7 @@ Spec `project/grid-v2.md` mục cuối, `ui/free-drawing.md` bảng trục cos; 
 
 | Lượt | Việc | PR | F |
 | --- | --- | --- | --- |
+| 15 | rà "tự do" phần 2: tường, cửa, trát, tên phòng, diện tích, vách chung | PR_MOI | 2246–2263 |
 | 14 | rà "tự do" phần 1: lưới trục, trục cos, khối "Hệ trục" | #177 | 2236–2245 |
 | 13 | trần giật cấp, khe rèm, khe LED vẽ thẳng trên mặt cắt / mặt đứng | #176 | 2228–2235 |
 | 12 | đồ nội thất đặt thẳng trên mặt cắt / mặt đứng | #175 | 2222–2227 |
@@ -46,13 +47,13 @@ Spec `project/grid-v2.md` mục cuối, `ui/free-drawing.md` bảng trục cos; 
 
 **Biết trước, chưa làm:**
 - Đặt phòng ở chỗ chưa khép kín: AutoCAD bật hộp thoại tiếng Anh "A closed boundary cannot be determined".
-- Dời cả bức tường thì len không theo. Kéo đầu tường qua cửa thì bị từ chối. Đổi màu tường bằng Properties rồi sửa cửa thì tường về ByLayer.
+- Dời cả bức tường thì len không theo. Kéo đầu tường qua cửa thì bị từ chối. Bản vẽ cũ đã có hai tường chồng đôi thì không tự dọn.
 - Đầu tường chạm giữa đoạn đầu của chính nó: chưa tự nối chữ T.
 - Triển khai phòng nét CAD chưa vẽ tường / cửa trên mặt cắt. COPY tag phòng giữ nguyên số.
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177** (xếp chồng, soát theo thứ tự).
+**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → PR_MOI** (xếp chồng, soát theo thứ tự).
 
 ## Cách người dùng làm việc
 - Treo máy cho hai AI tự làm (`docs/HAI-AI.md`), ít thời gian ngồi duyệt. Báo bằng tiếng Việt ngắn, dễ hiểu.

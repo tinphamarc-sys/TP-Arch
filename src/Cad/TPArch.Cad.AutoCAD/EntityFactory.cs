@@ -29,9 +29,11 @@ namespace TPArch.Cad.AutoCAD
         /// Polyline từ đường đã chia dây cung (G5b): các dây cung cùng một đường tròn gộp lại thành MỘT đoạn cung (bulge — <see cref="ArcFit.Compress"/>),
         /// nét đứt chạy liền qua đỉnh (Plinegen) khi có cung. Đường chỉ có đoạn thẳng → y như <see cref="CreatePolyline"/>.
         /// </summary>
-        public static Polyline CreateArcPolyline(IReadOnlyList<Vector2> points, bool closed)
+        public static Polyline CreateArcPolyline(IReadOnlyList<Vector2> points, bool closed) => CreatePolyline(ArcFit.Compress(points, closed), closed);
+
+        /// <summary>Polyline đúng các đỉnh + cung này; có cung → nét đứt chạy liền qua đỉnh (Plinegen).</summary>
+        public static Polyline CreatePolyline(IReadOnlyList<BulgePoint> vertices, bool closed)
         {
-            List<BulgePoint> vertices = ArcFit.Compress(points, closed);
             var polyline = new Polyline(vertices.Count);
             for (int i = 0; i < vertices.Count; i++)
             {
@@ -39,7 +41,7 @@ namespace TPArch.Cad.AutoCAD
             }
 
             polyline.Closed = closed;
-            polyline.Plinegen = vertices.Exists(v => v.Bulge != 0); // có cung: nét đứt liền qua đỉnh; chỉ đoạn thẳng: như cũ
+            polyline.Plinegen = vertices.Any(v => v.Bulge != 0); // có cung: nét đứt liền qua đỉnh; chỉ đoạn thẳng: như cũ
             return polyline;
         }
 
@@ -224,6 +226,32 @@ namespace TPArch.Cad.AutoCAD
             hatch.AppendLoop(HatchLoopTypes.External | HatchLoopTypes.Polyline, vertices, bulges);
         }
 
+        /// <summary>Đổi cả bộ đường biên của một hatch đang có sang các vòng này (có cung), KHÔNG liên kết với nét nào — mẫu, màu, layer giữ nguyên; gọi <c>EvaluateHatch</c> sau đó.</summary>
+        public static void SetLoops(Hatch hatch, IEnumerable<IReadOnlyList<BulgePoint>> loops)
+        {
+            hatch.RemoveAssociatedObjectIds();
+            while (hatch.NumberOfLoops > 0)
+            {
+                hatch.RemoveLoopAt(hatch.NumberOfLoops - 1);
+            }
+
+            hatch.Associative = false;
+            bool outer = true;
+            foreach (IReadOnlyList<BulgePoint> loop in loops)
+            {
+                var vertices = new Point2dCollection();
+                var bulges = new DoubleCollection();
+                foreach (BulgePoint p in loop.Concat(new[] { loop[0] })) // khép vòng: điểm cuối = điểm đầu
+                {
+                    vertices.Add(p.Point.ToPoint2d());
+                    bulges.Add(p.Bulge);
+                }
+
+                hatch.AppendLoop((outer ? HatchLoopTypes.External : HatchLoopTypes.Default) | HatchLoopTypes.Polyline, vertices, bulges);
+                outer = false;
+            }
+        }
+
         /// <summary>
         /// Đặt màu / linetype / lineweight theo layer (ByLayer) — mọi nét TP-Arch vẽ đều theo layer.
         /// Gọi SAU khi entity đã nằm trong bản vẽ (đặt linetype theo tên cần database).
@@ -233,6 +261,14 @@ namespace TPArch.Cad.AutoCAD
             entity.ColorIndex = 256;
             entity.Linetype = "ByLayer";
             entity.LineWeight = LineWeight.ByLayer;
+        }
+
+        /// <summary>Nét trong định nghĩa block (đặt trên layer 0): theo màu / linetype / lineweight của bản chèn → người dùng đổi trên bản chèn là thấy ngay (AGENTS mục 37).</summary>
+        public static void SetByBlock(this Entity entity)
+        {
+            entity.ColorIndex = 0;
+            entity.Linetype = "ByBlock";
+            entity.LineWeight = LineWeight.ByBlock;
         }
 
         private static void FillHatch(Hatch hatch, IReadOnlyList<IReadOnlyList<Vector2>> loops, string pattern, double scale, double angle, double arcTolerance, Vector2? origin)

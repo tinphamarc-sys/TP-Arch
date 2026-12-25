@@ -33,6 +33,18 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// <summary>Lệnh XÓA thật (TRIM / EXTEND: xén mất cả nét); lệnh khác làm mất một đối tượng (EXPLODE, JOIN, BLOCK…) là BIẾN nó thành thứ khác. Rỗng = LISP xóa.</summary>
         private static readonly HashSet<string> EraseCommands = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { string.Empty, "ERASE", "CUTCLIP", "CUTBASE", "TRIM", "EXTEND" };
 
+        /// <summary>Lệnh BIẾN đối tượng thành thứ khác của người dùng: mảnh rời, block, miền, khúc của nét khác, phần tử của dãy.</summary>
+        private static readonly HashSet<string> BreakUpCommands = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "EXPLODE", "XPLODE", "BLOCK", "-BLOCK", "WBLOCK", "-WBLOCK", "REGION", "JOIN", "PEDIT", "ARRAY", "-ARRAY", "ARRAYRECT", "ARRAYPOLAR", "ARRAYPATH",
+        };
+
+        /// <summary>Lệnh đóng block: để lại bản chèn tại chỗ (hộp BLOCK / WBLOCK, "Convert to block") = biến thành block của người dùng; không để lại gì (-BLOCK, -WBLOCK) = xóa khỏi bản vẽ.</summary>
+        private static readonly HashSet<string> BlockCommands = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "BLOCK", "-BLOCK", "WBLOCK", "-WBLOCK" };
+
+        /// <summary>Lệnh mà OOPS lấy lại được thứ nó làm mất.</summary>
+        private static readonly HashSet<string> OopsCommands = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ERASE", "BLOCK", "-BLOCK", "WBLOCK", "-WBLOCK" };
+
         /// <summary>Lệnh tool tự gửi mà quá lâu chưa chạy → không còn coi là lệnh theo sau.</summary>
         private static readonly TimeSpan FollowUpTimeout = TimeSpan.FromSeconds(10);
 
@@ -40,6 +52,9 @@ namespace TPArch.Cad.AutoCAD.Interop
         private static readonly TimeSpan QueueTimeout = TimeSpan.FromSeconds(10);
 
         private static readonly List<Registration> Registrations = new List<Registration>();
+
+        /// <summary>Lệnh chạy sau cùng (<see cref="RegisterLast"/>).</summary>
+        private static readonly List<LastStep> LastSteps = new List<LastStep>();
         private static readonly Dictionary<Database, HashSet<long>> Pending = new Dictionary<Database, HashSet<long>>();
         private static readonly Dictionary<Database, DocState> Attached = new Dictionary<Database, DocState>();
 
@@ -78,6 +93,21 @@ namespace TPArch.Cad.AutoCAD.Interop
             Registrations.Add(new Registration(commandName, needsSync ?? throw new ArgumentNullException(nameof(needsSync)), onError));
             Start();
         }
+
+        /// <summary>
+        /// Lệnh tool tự chạy SAU CÙNG: khi bản vẽ rảnh và mọi lệnh đồng bộ của lượt đó đã xong mà <paramref name="waiting"/> còn việc (vd. phòng tính lại theo tường vừa kéo). Lệnh đồng bộ nào làm
+        /// luôn việc đó thì thôi, không thêm bước nào.
+        /// </summary>
+        /// <param name="waiting">Còn việc ghi sổ (<see cref="Session{T}"/>) — hỏi mỗi lần rảnh nên phải rất rẻ.</param>
+        /// <param name="needed">Có gì phải sửa thật không (chỉ đọc). false → module tự xóa sổ, không gửi lệnh.</param>
+        public static void RegisterLast(string commandName, Func<Database, bool> waiting, Func<Transaction, Database, bool> needed, Action<string, Exception>? onError = null)
+        {
+            LastSteps.RemoveAll(s => string.Equals(s.Command, commandName, StringComparison.OrdinalIgnoreCase));
+            LastSteps.Add(new LastStep(commandName, waiting ?? throw new ArgumentNullException(nameof(waiting)), needed ?? throw new ArgumentNullException(nameof(needed)), onError));
+            Start();
+        }
+
+        public static void UnregisterLast(string commandName) => LastSteps.RemoveAll(s => string.Equals(s.Command, commandName, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>
         /// Khai báo lệnh tool tự chạy phải HOÃN khi đang REFEDIT / BEDIT (vẽ lại chú thích: đối tượng mới sẽ bị AutoCAD đưa vào block đang sửa). Lệnh khác (áp grip, đồng
@@ -121,6 +151,23 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
         }
 
+        /// <summary>Nét mang dấu <paramref name="xdataApp"/> được OOPS đưa lại cũng vào phạm vi (<see cref="WasRestored"/>) — cho nét bộ theo dõi đã tự nhận ra (vùng gộp tường).</summary>
+        public static void RestoreCurves(string xdataApp)
+        {
+            if (!string.IsNullOrEmpty(xdataApp))
+            {
+                RestorableCurveApps.Add(xdataApp);
+            }
+        }
+
+        /// <summary>Thay đổi của lệnh trước còn chờ, chưa tới lúc rảnh để đồng bộ (LISP / menu chạy nhiều lệnh liền nhau).</summary>
+        public static bool HasPending(Database db) => Pending.TryGetValue(db, out HashSet<long>? scope) && scope.Count > 0;
+
+        /// <summary>
+        /// Mọi nét và block (cả đồ của người dùng, không chỉ đồ của tool) vừa đổi cùng lượt với phạm vi đang đồng bộ — để biết người dùng chỉ sửa một món hay kéo cả cụm.
+        /// </summary>
+        public static IReadOnlyCollection<long> Touched(Database db) => Attached.TryGetValue(db, out DocState? state) ? state.Touched : (IReadOnlyCollection<long>)Array.Empty<long>();
+
         public static void Unregister(string commandName)
         {
             Registrations.RemoveAll(r => string.Equals(r.Command, commandName, StringComparison.OrdinalIgnoreCase));
@@ -140,7 +187,48 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             registration.Queued.Remove(db);
+            KeepStep(db);
             return entry.Scope;
+        }
+
+        /// <summary>
+        /// Lệnh tool tự chạy phải luôn để lại thay đổi trong bản vẽ: có lượt nó chỉ báo "giữ hình bạn sửa" hoặc lỗi giữa chừng, bước UNDO của nó rỗng thì sổ không phân biệt được với một lần
+        /// cuộn chuột (Core <see cref="UndoGroups.Undo"/>) và người dùng phải bấm Ctrl+Z hai lần. Ghi một số đếm, không mang dữ liệu.
+        /// </summary>
+        private static void KeepStep(Database db)
+        {
+            try
+            {
+                db.Run(tr =>
+                {
+                    var named = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForRead);
+                    if (named.Contains(UndoGroups.StepKey) && tr.GetObject(named.GetAt(UndoGroups.StepKey), OpenMode.ForWrite) is Xrecord step)
+                    {
+                        using (ResultBuffer? last = step.Data)
+                        {
+                            int count = last?.AsArray().Where(v => v.Value is int).Select(v => (int)v.Value).FirstOrDefault() ?? 0;
+                            using (var next = new ResultBuffer(new TypedValue((int)DxfCode.Int32, count == int.MaxValue ? 0 : count + 1)))
+                            {
+                                step.Data = next;
+                            }
+                        }
+
+                        return;
+                    }
+
+                    named.UpgradeOpen();
+                    using (var first = new ResultBuffer(new TypedValue((int)DxfCode.Int32, 1)))
+                    {
+                        var made = new Xrecord { Data = first };
+                        named.SetAt(UndoGroups.StepKey, made);
+                        tr.AddNewlyCreatedDBObject(made, true);
+                    }
+                });
+            }
+            catch (System.Exception)
+            {
+                // Không ghi được thì chỉ mất việc gộp bước Ctrl+Z.
+            }
         }
 
         /// <summary>
@@ -286,7 +374,46 @@ namespace TPArch.Cad.AutoCAD.Interop
         {
             NoteChange(sender as Database, e.DBObject);
             SafeMark(sender as Database, e.DBObject);
+            if (e.Erased && e.DBObject is BlockReference gone)
+            {
+                KeepForOops(sender as Database, gone);
+            }
         }
+
+        /// <summary>Bản chèn vừa mất vì ERASE / đóng block: OOPS còn đưa lại được (chỉ của lệnh xóa SAU CÙNG) nên định nghĩa của nó phải còn.</summary>
+        private static void KeepForOops(Database? db, BlockReference gone)
+        {
+            try
+            {
+                if (db is null || !Attached.TryGetValue(db, out DocState? state) || !OopsCommands.Contains(state.Doc.CommandInProgress ?? string.Empty))
+                {
+                    return;
+                }
+
+                if (state.OopsStep != state.Step)
+                {
+                    state.OopsStep = state.Step;
+                    state.OopsDefinitions.Clear();
+                }
+
+                state.OopsDefinitions.Add(gone.BlockTableRecord);
+                if (gone.IsDynamicBlock)
+                {
+                    state.OopsDefinitions.Add(gone.DynamicBlockTableRecord);
+                }
+            }
+            catch (System.Exception)
+            {
+                // Đối tượng đang lùi / đang đóng bản vẽ: bỏ qua.
+            }
+        }
+
+        /// <summary>
+        /// Block này còn có thể có bản chèn trở lại bằng OOPS (người dùng vừa xóa) hoặc do tool đưa về (<see cref="NoteRemoved"/>) → chưa được dọn: bản chèn về mà mất định nghĩa thì vô hình, mọi lệnh
+        /// đọc nó đều lỗi (robot 26/12: xóa tên phòng rồi OOPS).
+        /// </summary>
+        public static bool MayComeBack(ObjectId blockId) =>
+            !blockId.IsNull && Attached.TryGetValue(blockId.Database, out DocState? state) && (state.OopsDefinitions.Contains(blockId) || state.RemovedDefinitions.Contains(blockId));
 
         /// <summary>Sửa bản vẽ NGOÀI lệnh (palette, Properties, LISP…) = bước UNDO sổ không biết → quên sổ (lùi như AutoCAD thường).</summary>
         private static void NoteChange(Database? db, DBObject? obj)
@@ -351,6 +478,19 @@ namespace TPArch.Cad.AutoCAD.Interop
             if (command.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase))
             {
                 return;
+            }
+
+            if (Attached.TryGetValue(db, out DocState? state))
+            {
+                if (state.CommandTail && state.ToolEnded && !state.InLisp && command.Length == 0)
+                {
+                    return; // AutoCAD tự gỡ liên kết hatch khỏi nét tool vừa xóa (sau CommandEnded): không phải người dùng sửa
+                }
+
+                if (!(obj is AttributeReference))
+                {
+                    state.Touching.Add(obj.Handle.Value);
+                }
             }
 
             ObjectId id;
@@ -435,6 +575,8 @@ namespace TPArch.Cad.AutoCAD.Interop
 
                     state.CommandChanged = false;
                     state.RedoSteps = 0;
+                    state.Step++;
+                    state.NextHandle = doc.Database.Handseed.Value;
                     if (!state.InLisp && ViewMoved(state))
                     {
                         // Cuộn chuột / pan từ lệnh trước tới giờ: AutoCAD ghi một bước (INTELLIZOOM), không qua sự kiện lệnh.
@@ -499,6 +641,13 @@ namespace TPArch.Cad.AutoCAD.Interop
             return Math.Abs(now[0] - last[0]) > tolerance || Math.Abs(now[1] - last[1]) > tolerance || Math.Abs(now[2] - last[2]) > tolerance;
         }
 
+        /// <summary>Lệnh đóng block vừa xong có để lại bản chèn mới tại chỗ (nó là đối tượng sau cùng của bản vẽ).</summary>
+        private static bool LeftBlock(DocState state)
+        {
+            ObjectId last = Autodesk.AutoCAD.Internal.Utils.EntLast();
+            return last.IsValid && last.Handle.Value >= state.NextHandle && last.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference)));
+        }
+
         /// <summary>Lệnh xong / hủy / lỗi (AutoCAD vẫn ghi bước UNDO cho lệnh hủy giữa chừng).</summary>
         private static void OnCommandEnded(object sender, CommandEventArgs e)
         {
@@ -512,7 +661,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 string name = (e.GlobalCommandName ?? string.Empty).ToUpperInvariant();
                 if (!name.StartsWith("TPA_", StringComparison.Ordinal) && Attached.TryGetValue(doc.Database, out DocState? running) && running.Depth <= 1)
                 {
-                    running.LastCommand = name; // lệnh đồng bộ của tool chạy xen giữa không tính
+                    running.LastCommand = BlockCommands.Contains(name) && !LeftBlock(running) ? "ERASE" : name; // lệnh đồng bộ của tool chạy xen giữa không tính
                 }
 
                 if (UndoCommands.Contains(name))
@@ -532,6 +681,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 if (Attached.TryGetValue(doc.Database, out DocState? state))
                 {
                     state.CommandTail = true; // AutoCAD còn cập nhật hatch liên kết / leader / thứ tự vẽ SAU CommandEnded — vẫn thuộc bước của lệnh
+                    state.ToolEnded = name.StartsWith("TPA_", StringComparison.Ordinal);
                     try
                     {
                         TrackUndo(state, name);
@@ -571,22 +721,29 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         /// <summary>
         /// Lệnh AutoCAD vừa xong (cấp ngoài cùng, chữ HOA, không gạch dưới); biểu thức LISP tự sửa bản vẽ → rỗng. Module đọc trong lệnh đồng bộ để biết nét biến mất vì XÓA hay vì EXPLODE / JOIN /
-        /// BLOCK… (giữ phần đi theo).
+        /// BLOCK… (giữ phần đi theo). Đóng block mà không để lại gì tại chỗ (-BLOCK, -WBLOCK) → "ERASE".
         /// </summary>
         public static string LastCommand(Database db) => Attached.TryGetValue(db, out DocState? state) ? state.LastCommand : string.Empty;
 
         /// <summary><paramref name="command"/> (<see cref="LastCommand"/>) là lệnh xóa thật, không phải EXPLODE / JOIN / BLOCK…</summary>
         public static bool IsErase(string? command) => EraseCommands.Contains(command ?? string.Empty);
 
+        /// <summary><paramref name="command"/> (<see cref="LastCommand"/>) tách / gộp đối tượng thành thứ khác của người dùng (EXPLODE, đóng block, JOIN…): tool thôi quản, không vẽ lại thứ cũ đè lên.</summary>
+        public static bool IsBreakUp(string? command) => BreakUpCommands.Contains(command ?? string.Empty);
+
         /// <summary>
-        /// TOOL vừa tự xóa <paramref name="id"/> vì người dùng xóa thứ nó gắn vào (bóng theo trục, neo theo lưới…). Người dùng đưa phần của họ trở lại (OOPS, cắt rồi dán) → module lấy lại đúng
+        /// TOOL vừa tự xóa <paramref name="part"/> vì người dùng xóa thứ nó gắn vào (bóng theo trục, neo theo lưới…). Người dùng đưa phần của họ trở lại (OOPS, cắt rồi dán) → module lấy lại đúng
         /// đối tượng cũ (<see cref="Removed"/>), không vẽ cái mới: chỗ dời, layer, chữ người dùng đã sửa còn nguyên.
         /// </summary>
-        public static void NoteRemoved(Database db, string bimId, ObjectId id)
+        public static void NoteRemoved(Database db, string bimId, DBObject part)
         {
             if (!string.IsNullOrEmpty(bimId) && Attached.TryGetValue(db, out DocState? state))
             {
-                state.Removed[bimId] = id;
+                state.Removed[bimId] = part.ObjectId;
+                if (part is BlockReference insert)
+                {
+                    state.RemovedDefinitions.Add(insert.BlockTableRecord);
+                }
             }
         }
 
@@ -941,14 +1098,35 @@ namespace TPArch.Cad.AutoCAD.Interop
                 merged.UnionWith(later);
             }
 
-            if (doc is null || !Pending.TryGetValue(doc.Database, out HashSet<long>? scope) || scope.Count == 0
-                || !string.IsNullOrEmpty(doc.CommandInProgress))
+            if (doc is null || !string.IsNullOrEmpty(doc.CommandInProgress))
             {
                 return;
             }
 
             Database db = doc.Database;
+            if (!Pending.TryGetValue(db, out HashSet<long>? scope) || scope.Count == 0)
+            {
+                if (Attached.TryGetValue(db, out DocState? idle))
+                {
+                    idle.Touching.Clear(); // chỉ sửa nét của người dùng: không có gì để đồng bộ
+                    CheckLastSteps(doc, idle, editing);
+                }
+
+                return;
+            }
+
             Pending.Remove(db);
+            if (Attached.TryGetValue(db, out DocState? current))
+            {
+                if (!Registrations.Any(r => r.Queued.ContainsKey(db)))
+                {
+                    current.Touched.Clear(); // lượt trước đã đồng bộ xong
+                }
+
+                current.Touched.UnionWith(current.Touching);
+                current.Touching.Clear();
+            }
+
             foreach (Registration registration in Registrations.ToList())
             {
                 if (editing && BlockEditDeferred.Contains(registration.Command))
@@ -1002,6 +1180,58 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
         }
 
+        /// <summary>Không còn gì chờ đồng bộ, không lệnh tự chạy nào đang chờ → tới lượt các lệnh sau cùng.</summary>
+        private static void CheckLastSteps(Document doc, DocState state, bool editing)
+        {
+            Database db = doc.Database;
+            foreach (LastStep step in LastSteps)
+            {
+                if (!step.Waiting(db) || (editing && BlockEditDeferred.Contains(step.Command)) || state.Expected.Any(x => DateTime.UtcNow - x.SentAt <= FollowUpTimeout)
+                    || Registrations.Any(r => r.Queued.ContainsKey(db)))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    bool needed;
+                    using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
+                    {
+                        needed = step.Needed(tr, db); // chỉ đọc, không khóa document
+                        tr.Commit();
+                    }
+
+                    if (needed)
+                    {
+                        SendFollowUp(doc, step.Command);
+                    }
+                }
+                catch (System.Exception ex)
+                {
+                    step.OnError?.Invoke("Lỗi khi kiểm tra việc còn lại sau đồng bộ (" + step.Command + ").", ex);
+                }
+            }
+        }
+
+        private sealed class LastStep
+        {
+            public LastStep(string command, Func<Database, bool> waiting, Func<Transaction, Database, bool> needed, Action<string, Exception>? onError)
+            {
+                Command = command;
+                Waiting = waiting;
+                Needed = needed;
+                OnError = onError;
+            }
+
+            public string Command { get; }
+
+            public Func<Database, bool> Waiting { get; }
+
+            public Func<Transaction, Database, bool> Needed { get; }
+
+            public Action<string, Exception>? OnError { get; }
+        }
+
         private sealed class DocState
         {
             public DocState(Document doc)
@@ -1028,6 +1258,9 @@ namespace TPArch.Cad.AutoCAD.Interop
             /// <summary>Lệnh vừa xong, chưa tới lúc rảnh: sửa bản vẽ lúc này là phần đuôi của lệnh (hatch liên kết…), không phải sửa ngoài lệnh.</summary>
             public bool CommandTail { get; set; }
 
+            /// <summary>Lệnh vừa xong là lệnh của tool.</summary>
+            public bool ToolEnded { get; set; }
+
             /// <summary>Lệnh đang chạy (cấp ngoài cùng) đã sửa đối tượng.</summary>
             public bool CommandChanged { get; set; }
 
@@ -1040,8 +1273,28 @@ namespace TPArch.Cad.AutoCAD.Interop
             /// <summary>Block OOPS vừa đưa lại (<see cref="WasRestored"/>).</summary>
             public HashSet<long> Restored { get; } = new HashSet<long>();
 
+            /// <summary>Nét / block đang đổi (handle), chưa tới lượt đồng bộ.</summary>
+            public HashSet<long> Touching { get; } = new HashSet<long>();
+
+            /// <summary>Nét / block của lượt đang đồng bộ (<see cref="EditSync.Touched"/>).</summary>
+            public HashSet<long> Touched { get; } = new HashSet<long>();
+
             /// <summary>Thứ tool tự xóa theo người dùng: mã BIM → đối tượng (<see cref="EditSync.Removed"/>).</summary>
             public Dictionary<string, ObjectId> Removed { get; } = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
+
+            /// <summary>Định nghĩa block của những thứ trong <see cref="Removed"/>.</summary>
+            public HashSet<ObjectId> RemovedDefinitions { get; } = new HashSet<ObjectId>();
+
+            /// <summary>Số thứ tự lệnh (cấp ngoài cùng) đang chạy.</summary>
+            public int Step { get; set; }
+
+            /// <summary>Handle kế tiếp của bản vẽ lúc lệnh đó bắt đầu: từ đây trở lên = đối tượng lệnh vừa tạo.</summary>
+            public long NextHandle { get; set; }
+
+            /// <summary>Lệnh ERASE / BLOCK sau cùng có làm mất block, và định nghĩa của những block đó (<see cref="MayComeBack"/>).</summary>
+            public int OopsStep { get; set; } = -1;
+
+            public HashSet<ObjectId> OopsDefinitions { get; } = new HashSet<ObjectId>();
 
             /// <summary>Sổ tay của module (<see cref="EditSync.Session{T}"/>).</summary>
             public Dictionary<Type, object> Session { get; } = new Dictionary<Type, object>();

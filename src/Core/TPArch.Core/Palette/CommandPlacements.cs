@@ -384,6 +384,7 @@ namespace TPArch.Core.Palette
             ["TPA_PART_SYNC_AUTO"] = Auto,
             ["TPA_INTERIOR_SYNC"] = Auto,
             ["TPA_INTERIOR_SYNC_AUTO"] = Auto,
+            ["TPA_ROOM_WALLS_AUTO"] = Auto, // phòng cạnh tường vừa đổi tính lại (26/12)
             ["TPA_SYMBOL_SYNC"] = Auto,
             ["TPA_SYMBOL_SYNC_AUTO"] = Auto,
             ["TPA_DIM_SYNC_AUTO"] = Auto,

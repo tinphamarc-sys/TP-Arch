@@ -316,10 +316,11 @@ namespace TPArch.Module.Walls.Commands
 
                 Wall wall = template.CreateWall(path, closed, settings);
                 WallsRuntime.Draw.ApplyEnds(wall); // vữa đầu / cuối như lần trước (nhớ trên máy, 01/12)
-                var renderer = Render(doc.Database, settings, r => r.Create(wall));
-                WallQuantities q = WallQuantities.Compute(wall);
+                var drawn = new List<Wall>();
+                bool shared = false;
+                var renderer = Render(doc.Database, settings, r => drawn = DrawNew(r, doc.Database, new[] { wall }, out shared));
                 ed.WriteMessage(
-                    $"\nTP-Arch: đã vẽ tường {wall.Name} dày {N(wall.Thickness)}, cao {N(wall.Height)}, dài {M(q.Length)} m.");
+                    $"\nTP-Arch: đã vẽ tường {wall.Name} dày {N(wall.Thickness)}, cao {N(wall.Height)}, dài {M(drawn.Sum(w => WallQuantities.Compute(w).Length))} m{(shared ? "; " + SharedNote : string.Empty)}.");
                 PrintWarnings(ed, renderer.Warnings);
                 AutoJoin(ed, doc.Database, settings);
             });
@@ -510,7 +511,8 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 WallTemplate template = WallsRuntime.CurrentTemplate(settings);
-                int created = 0;
+                var created = new List<Wall>();
+                bool shared = false;
                 int skipped = 0;
                 var invalid = new List<string>();
                 var renderer = Render(doc.Database, settings, r =>
@@ -527,24 +529,25 @@ namespace TPArch.Module.Walls.Commands
 
                         try
                         {
-                            r.Create(template.CreateWall(vertices, closed, settings));
-                            created++;
+                            created.Add(template.CreateWall(vertices, closed, settings));
                         }
                         catch (ArgumentException ex)
                         {
                             invalid.Add(ex.Message);
                         }
                     }
+
+                    DrawNew(r, doc.Database, created, out shared);
                 });
 
-                ed.WriteMessage($"\nTP-Arch: đã tạo {created} tường.");
+                ed.WriteMessage($"\nTP-Arch: đã tạo {created.Count} tường{(shared ? "; " + SharedNote : string.Empty)}.");
                 if (skipped > 0)
                 {
                     ed.WriteMessage($"\n  - Bỏ qua {skipped} đối tượng không đọc được.");
                 }
 
                 PrintWarnings(ed, invalid.Distinct().Select(m => "Bỏ qua: " + m).Concat(renderer.Warnings));
-                if (created > 0)
+                if (created.Count > 0)
                 {
                     AutoJoin(ed, doc.Database, settings);
                 }
@@ -712,8 +715,9 @@ namespace TPArch.Module.Walls.Commands
             }
 
             Vector2 delta = TempDimRules.WallMoveFor(dims[index], value);
+            List<(Wall Wall, ObjectId Space)> before = Snapshot(tr, all.Select(c => (c.Id, c.Wall)));
             List<Wall> changed = TempDimRules.MoveWall(selected.Wall, delta, others.Select(c => c.Wall), dims[index].Segment);
-            int count = 0;
+            var moved = new List<ObjectId>();
             foreach (WallCandidate candidate in new[] { selected }.Concat(others.Where(c => changed.Contains(c.Wall))))
             {
                 IReadOnlyList<string> errors = WallValidator.Validate(candidate.Wall);
@@ -723,11 +727,11 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 var reference = (Entity)tr.GetObject(candidate.Id, OpenMode.ForWrite, false, true);
-                r.Update(reference, candidate.Wall);
-                count++;
+                moved.Add(r.Update(reference, candidate.Wall));
             }
 
-            return count;
+            Settle(r, db, new List<(Wall Wall, ObjectId Space)>(), moved, before);
+            return moved.Count;
         }
 
         /// <summary>Lệnh cũ (trước R2b): sửa tường giờ áp ngay trên mini panel.</summary>
@@ -748,11 +752,17 @@ namespace TPArch.Module.Walls.Commands
                 Render(doc.Database, settings, r =>
                 {
                     Transaction tr = doc.Database.TransactionManager.TopTransaction;
+                    List<(Wall Wall, ObjectId Space)> before = Snapshot(tr, doc.Database);
                     foreach (WallItem item in WallSelection.Prompt(ed, tr, "\nChọn tường cần xóa: ", warnings))
                     {
-                        var reference = (Entity)tr.GetObject(item.Id, OpenMode.ForWrite);
+                        var reference = (Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
                         r.Erase(reference);
                         deleted++;
+                    }
+
+                    if (deleted > 0)
+                    {
+                        Settle(r, doc.Database, new List<(Wall Wall, ObjectId Space)>(), Array.Empty<ObjectId>(), before);
                     }
                 });
 

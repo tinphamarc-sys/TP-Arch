@@ -74,7 +74,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 ## Đọc lại thay đổi (bộ quét)
 
 - **Dấu vân tay** của mỗi đối tượng, tool ghi mỗi lần vẽ: handle, tên block, điểm chèn, góc, tỷ lệ (âm = lật), layer, giá trị thuộc tính,
-  giá trị tham số động, băm hình.
+  giá trị tham số động, băm hình. `toolLayer` (26/12): layer tool đã đặt, chỉ ghi khi người dùng đã chuyển đối tượng sang layer khác → vẽ lại vẫn để ở layer của người dùng.
 - **Mục lục** (NOD `TPA_INDEX`): id → handle + vân tay. Dùng để biết thứ đã bị xóa / nổ.
 - **Quét khi người dùng chọn file (hoặc nhiều file trong thư mục) đối tác gửi lại** (Q4). Tool đọc file đó ngầm (không cần mở lên màn
   hình) và **so 3 chiều**:
@@ -193,7 +193,7 @@ Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của 
 ## Ghi chú I3 (đã code 25/10, nhánh `claude/interop-i3-doors`)
 
 - Mỗi cửa / cửa sổ = MỘT block reference riêng cạnh tường (cùng không gian), tên `TPA_CUA_<mã kiểu>_<8 hex băm hình>`; block tường chỉ còn
-  tường đã khoét. Trong block: nét trên layer 0 (theo layer cửa của block ref) + 4 thuộc tính ẩn **MA_KIEU, RONG, CAO, CAO_DO** (lời nhắc tiếng
+  tường đã khoét. Trong block: nét trên layer 0, màu / kiểu nét ByBlock (theo block ref) + 4 thuộc tính ẩn **MA_KIEU, RONG, CAO, CAO_DO** (lời nhắc tiếng
   Việt). Chèn tại điểm neo (giữa lỗ mở trên tim tường), xoay theo tường, layer cửa.
 - Dữ liệu trên block cửa: envelope `tpa.opening` {wallId, wallHandle, openingId} + vân tay (kind `door`, BimId = mã lỗ mở). Dữ liệu tường
   (`tpa.wall`) vẫn là nguồn chuẩn; `Wall.OpeningRefs` (mã lỗ mở → handle block cửa) để biết block cửa nào bị xóa.
@@ -283,7 +283,7 @@ Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của 
   `InteriorObjectsTests`.
 - Lớp Cad `Interop/ToolBlocks`: phần chung block có tên + thuộc tính (tạo / đặt tên / dọn, ATTDEF, AttributeReference căn giữa, bản COPY,
   `HasPendingEdits`) — module Cấu kiện dùng lại.
-- Trong phiên (`TPA_INTERIOR_SYNC_AUTO` qua `EditSync`): MOVE tag phòng → biên tính lại theo tường tại điểm mới; COPY → phòng / đồ mới;
+- Trong phiên (`TPA_INTERIOR_SYNC_AUTO` qua `EditSync`): sửa tag phòng → đọc ra dời chữ / dời cả phòng / sang phòng khác (26/12, spec interior/rooms.md "Tên phòng sửa tự do"); COPY → phòng / đồ mới;
   sửa thuộc tính → dữ liệu; dời / xoay đồ → vân tay mới. `TPA_ROOM_UPDATE` (tự chạy sau lệnh tường) BỎ QUA phòng có sửa chưa quét + báo.
 - Bộ áp `InteriorPartnerApplier` (phòng + đồ): sửa / dời / xóa / bản sao; đổi block khác / chèn thêm → chưa hỗ trợ (I8).
 - Thử tay: F 331–337.
@@ -525,3 +525,11 @@ Người dùng: "các block đổi tên TPA thành mã kí hiệu dự án". Câ
 - Bộ quét đối tác: file đối tác mang tên cũ (`TPA_…` / mã cũ) vẫn khớp; đổi mã không thành dòng "Block" trong bảng thay đổi.
 - Block nhóm `{DA}-{VITRI}-{NHOM}` đổi tên theo mã mới khi lưu Mã dự án (đang mở sửa thì giữ). Thử: F 1071–1074, 1080.
 - Nét trục = Polyline mang dữ liệu (ADR-0024): vân tay có "Hình"; tab Thay đổi hiện nét trục sửa hình, Áp = vẽ thẳng lại.
+
+## Đồng bộ trong phiên: hai điều phải giữ (26/12, `Interop/EditSync`)
+
+- **Lệnh tool tự chạy luôn để lại một thay đổi trong bản vẽ.** Sổ gộp Ctrl+Z (Core `UndoGroups`) chỉ dám lùi tiếp khi bước vừa lùi có đổi bản vẽ. Có lượt lệnh tự chạy không sửa gì (chỉ báo "giữ hình bạn
+  sửa"), người dùng phải bấm Ctrl+Z hai lần. `EditSync.TakeScope` tăng số đếm `TPA_SYNC_STEP` trong Named Objects Dictionary (`KeepStep`); số này không mang dữ liệu, không theo hồ sơ dự án sang file khác
+  (`ProjectPackage.FileOnlyKeys`). Lệnh gửi bằng `SendFollowUp` mà không qua `TakeScope` phải tự bảo đảm có ghi, hoặc không gửi.
+- **Đuôi của lệnh tool không phải người dùng sửa.** Tool xóa một nét có hatch liên kết thì SAU CommandEnded AutoCAD mới gỡ liên kết và đụng vào nét đã xóa. `EditSync.Mark` bỏ qua các thay đổi đó khi lệnh vừa
+  xong là lệnh `TPA_…` (`DocState.ToolEnded`); đuôi của lệnh AutoCAD vẫn tính là của lệnh đó.

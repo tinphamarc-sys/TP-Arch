@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
 using System.Text;
+using TPArch.Core.Interop;
 
 namespace TPArch.Core.Persistence
 {
@@ -118,8 +119,8 @@ namespace TPArch.Core.Persistence
         /// <summary>File lớn hơn (byte) không đưa vào hồ sơ.</summary>
         public const long MaxFileBytes = 50L * 1024 * 1024;
 
-        /// <summary>Bản ghi riêng của TỪNG file bản vẽ (mục lục vân tay, nhật ký đối tác) — không mang sang dự án / máy khác.</summary>
-        public static readonly IReadOnlyCollection<string> FileOnlyKeys = new[] { "TPA_INDEX", "TPA_CHANGELOG" };
+        /// <summary>Bản ghi riêng của TỪNG file bản vẽ (mục lục vân tay, nhật ký đối tác, số đếm bước Ctrl+Z) — không mang sang dự án / máy khác.</summary>
+        public static readonly IReadOnlyCollection<string> FileOnlyKeys = new[] { "TPA_INDEX", "TPA_CHANGELOG", UndoGroups.StepKey };
 
         /// <summary>"Về mặc định của tool": ⚙ Tiêu chuẩn + kịch bản bản vẽ. Giữ thông tin dự án, tầng, lưới, kiểu tường / cửa / cấu kiện và mọi đối tượng.</summary>
         public static readonly IReadOnlyCollection<string> ResetKeys = new[] { "TPA_SETTINGS", "TPA_VIEWTEMPLATES" };

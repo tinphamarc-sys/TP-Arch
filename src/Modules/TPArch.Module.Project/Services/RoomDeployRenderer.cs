@@ -2456,6 +2456,8 @@ namespace TPArch.Module.Project.Services
             hashed.LevelMarkHandle = string.Empty; // handle cos mặt bằng gốc đổi không làm bộ triển khai cũ
             hashed.LabelX = 0; // dời tag phòng (13/12: "tên phòng phải được di chuyển tự do, không giật lag") — hình triển khai không dùng điểm tag gốc
             hashed.LabelY = 0;
+            hashed.TagLayer = null; // layer của tag, ai giữ cạnh nào: không phải hình của phòng
+            hashed.CadSides = false;
             sb.Append(JsonCodec.Serialize(hashed));
             foreach (Wall wall in input.Walls)
             {

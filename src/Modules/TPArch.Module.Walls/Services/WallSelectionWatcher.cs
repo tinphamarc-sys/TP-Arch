@@ -6,6 +6,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Walls;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
@@ -68,6 +69,9 @@ namespace TPArch.Module.Walls.Services
 
             return null;
         }
+
+        /// <summary>Có lần ERASE / CUTCLIP vừa chạy chưa ai lấy (<see cref="TakeErase"/>).</summary>
+        public static bool HasErase(Database db) => _eraseSelection is { } last && last.Db.UnmanagedObject == db.UnmanagedObject;
 
         private static bool IsErase(string command) =>
             new[] { "ERASE", "CUTCLIP", "CUTBASE" }.Any(c => string.Equals(command, c, StringComparison.OrdinalIgnoreCase));
@@ -211,9 +215,9 @@ namespace TPArch.Module.Walls.Services
             TempDimDisplay.Clear();
             WallAxisGlow.Clear();
             bool tool = e.GlobalCommandName.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase);
-            if (!tool)
+            if (!tool && sender is Document drawing && !EditSync.HasPending(drawing.Database))
             {
-                _eraseSelection = null;
+                _eraseSelection = null; // LISP / menu xóa rồi chạy ngay lệnh khác: lần xóa đó còn chờ đồng bộ
             }
 
             if (!IsErase(e.GlobalCommandName) && !tool)

@@ -15,9 +15,9 @@ namespace TPArch.Robot
         /// <summary>Tên trong kết quả, lệnh gửi AutoCAD (vat = món đang thử; b = khung bao của nó).</summary>
         private static readonly (string Name, Func<double[], string> Command)[] Ways =
         {
-            ("MOVE", b => "_.MOVE !vat  0,0 1370,730"),
+            ("MOVE", b => "_.MOVE !vat  0,0 " + _far),
             ("MOVE-NHO", b => "_.MOVE !vat  0,0 37,23"),
-            ("COPY", b => "_.COPY !vat  0,0 1370,730 "),
+            ("COPY", b => "_.COPY !vat  0,0 " + _far + " "),
             ("ROTATE", b => $"_.ROTATE !vat  {P((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)} 30"),
             ("MIRROR", b => $"_.MIRROR !vat  {P(b[2] + 500, b[1])} {P(b[2] + 500, b[1] + 1000)} _Y"),
             ("SCALE", b => $"_.SCALE !vat  {P(b[0], b[1])} 1.5"),
@@ -28,15 +28,21 @@ namespace TPArch.Robot
             ("EXPLODE", b => "_.EXPLODE !vat "),
         };
 
+        private const string Near = "1370,730";
+
+        /// <summary>MOVE / COPY đi bao xa (<c>x,y</c>): thứ to như cả bức tường thì dời xa hẳn, không thì bản chép đè lên bản gốc.</summary>
+        private static string _far = Near;
+
         /// <summary>Lệnh giữ nguyên mọi nét đang thấy (đổi màu, layer, tách khối): sau đó tool làm mất nét nào cũng là sai, kể cả nét lệnh không đụng tới.</summary>
         private static readonly string[] OnlyLooks = { "MAU", "LAYER", "EXPLODE" };
 
         /// <summary>
-        /// tudo "nhãn" tung | het | !bien [trừ lệnh nào, cách nhau dấu phẩy] [lệnh vẽ lại]: tung = mỗi loại đối tượng trên bản vẽ một món, het = cả bản vẽ, !bien = biến LISP giữ bộ chọn.
-        /// Có lệnh vẽ lại (<c>TPA_THU_VE_LUOI</c>…) → sau mỗi lệnh sửa còn bắt tool vẽ lại một lần: hình phải y nguyên.
+        /// tudo "nhãn" tung | het | !bien [trừ lệnh nào, cách nhau dấu phẩy] [lệnh vẽ lại] [dời bao xa x,y]: tung = mỗi loại đối tượng trên bản vẽ một món, het = cả bản vẽ, !bien = biến LISP
+        /// giữ bộ chọn. Có lệnh vẽ lại (<c>TPA_THU_VE_LUOI</c>…) → sau mỗi lệnh sửa còn bắt tool vẽ lại một lần: hình phải y nguyên.
         /// </summary>
-        private static void Free(string label, string which, string except, string redraw)
+        private static void Free(string label, string which, string except, string redraw, string far)
         {
+            _far = far.Length > 0 ? far : Near;
             var skip = new HashSet<string>(except.Split(',', StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
             Send("(if (not (tblsearch \"LAYER\" \"THU_TU_DO\")) (progn (command \"_.-LAYER\" \"_N\" \"THU_TU_DO\" \"\") (princ)))");
             List<string[]> kinds = Ask("fkinds").Split('\n').Select(l => l.TrimEnd('\r').Split('¦')).Where(p => p.Length == 3).ToList();
@@ -57,7 +63,7 @@ namespace TPArch.Robot
             {
                 double[][] boxes = kinds.Select(k => Box(k[2])).ToArray();
                 double[] all = Ask("fbox").Split(',').Select(Number).ToArray();
-                FreeOne(label, which == "het" ? "(setq vat (ssget \"_X\" (list (cons 410 (getvar \"CTAB\")))))" : $"(setq vat {which.TrimStart('!')})", all.Length == 4 ? all : boxes[0], skip, redraw);
+                FreeOne(label, which == "het" ? "(setq vat (ssget \"_X\" (list (cons 410 (getvar \"CTAB\")) (cons -4 \"<NOT\") (cons 60 1) (cons -4 \"NOT>\"))))" : $"(setq vat {which.TrimStart('!')})", all.Length == 4 ? all : boxes[0], skip, redraw);
             }
         }
 

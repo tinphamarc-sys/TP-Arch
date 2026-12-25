@@ -95,6 +95,11 @@ namespace TPArch.Module.Walls.Services
 
             var warnings = new List<string>();
             Dictionary<long, WallItem> walls = WallSelection.All(tr, db, warnings).ToDictionary(w => w.Id.Handle.Value);
+            if (scope != null && (WallEraseLog.Of(db).Wants(db, scope) || WallRegionScanner.Strays(tr, db, scope, walls.Values).Count > 0))
+            {
+                return true; // OOPS đưa lại nét tường
+            }
+
             Dictionary<long, DoorRefState> doors = All(tr, db).ToDictionary(d => d.Id.Handle.Value);
             foreach (DoorRefState door in doors.Values)
             {
@@ -164,7 +169,7 @@ namespace TPArch.Module.Walls.Services
                 return true; // ERASE nét tim (tường không cửa) → dựng lại vùng gộp
             }
 
-            return scope != null && WallRegionScanner.Find(tr, db, scope).Any(r => r.Changed); // vùng gộp bị sửa / xóa / chép (W4)
+            return scope != null && WallRegionScanner.Find(tr, db, scope).Any(r => r.Changed || r.Loose); // vùng gộp bị sửa / xóa / chép (W4), nét hở vừa khép lại
         }
 
         /// <summary>
@@ -292,6 +297,11 @@ namespace TPArch.Module.Walls.Services
                     && (!db.TryGetObjectId(new Handle(p.Value), out ObjectId id) || id.IsErased))
                 .Select(p => p.Key)
                 .ToList();
+
+        /// <summary>Block cửa (handle <paramref name="door"/>) còn trên bản vẽ nhưng nay là cửa của tường khác <paramref name="wall"/>, hoặc đang đứng riêng.</summary>
+        public static bool IsElsewhere(Transaction tr, Database db, long door, long wall) =>
+            db.TryGetObjectId(new Handle(door), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference
+            && ReadLink(tr, reference)?.WallHandle != wall;
 
         private static OpeningRef? ReadLink(Transaction tr, BlockReference reference)
         {

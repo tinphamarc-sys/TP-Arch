@@ -308,7 +308,17 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 - SỬA TỰ DO (02/12, spec wall-loose "Sửa tự do"): `WallCommands.Sync.cs` — vùng không đọc theo cạnh → Core `WallRegionFree.Convert`; `SyncTouched` = chép / xóa vùng (điểm bấm của lệnh xóa:
   `WallSelectionWatcher.TakeErase`, chỉ ERASE / CUTCLIP / CUTBASE mới được xóa tường); `Rehost` / `Orphan` / `Stand` = cửa rời tường (24/12: giữ dữ liệu cửa qua Core `StandingDoors.Loosen`,
   không gắn được tường nào → cửa đứng riêng có dấu, KHÔNG thành block thường — spec door-free-place phần 4). Renderer: `HandEdited` (không vẽ đè nét người dùng sửa; `OverwriteEdits` để bỏ),
-  `TakeOpenings` + `KeepDoor` (không vẽ lại cửa không đổi, giữ block động). Nét trát một nét liền (`WallRegions.FinishLines`, `WallRegionLoop.Open`).
+  `TakeOpenings` + `KeepDoor` (không vẽ lại cửa không đổi, giữ block động); `WallRenderer.Doors.cs` = một cửa một block: không tự `Erase` block cửa trong lệnh vẽ tường, gọi `Spare` để tường khác nhận lại. Nét trát một nét liền (`WallRegions.FinishLines`, `WallRegionLoop.Open`).
+- Tách, cắt hở, xóa rồi OOPS (26/12, spec wall-loose "Dùng lại nét đang có"): `RebuildRegions` sửa NGAY TRÊN polyline / hatch đang có (Core `WallRegionReuse`: `Fit`, `Align` giữ số thứ tự đỉnh để dim bám góc không
+  nhảy) — không xóa rồi vẽ mới, thuộc tính người dùng đặt còn nguyên. EXPLODE / BLOCK / REGION… → `WallCommands.Release.cs` (`Release`, `Disown`: gỡ dấu, tool thôi quản). Cửa bị tách → Core `WallSplit.Open` (ô trống
+  ở lại). `WallEraseLog` (sổ trong phiên) → OOPS lấy lại đúng nét tim, cửa, hatch cũ. Nét vùng hở / thiếu lỗ → `RegionState.Loose` + `FillOpened`.
+- Kéo bằng STRETCH: vùng đọc qua Core `WallRegionStretch` (đỉnh nào dời, dời bao nhiêu → tường nào dài ra / dày lên / cửa nào đi theo) TRƯỚC khi coi là tường tự do.
+- Mọi chỗ ghi / bỏ tường phải qua `WallRenderer` (`Update`, `Remove`): ở đó ghi `Faces` cho phòng cạnh tường tính lại diện tích.
+- **Lệnh mới có vẽ thêm / xóa / đổi hình tường** (26/12, spec wall-loose "Vách chung"): gọi `WallCommands.Shared.cs` `DrawNew` (vẽ thêm) hoặc chụp `Snapshot` TRƯỚC khi sửa rồi `Settle(…, before)`; đừng gọi thẳng
+  `renderer.Create`. Ở đó bỏ đoạn trùng (Core `WallDuplicates`), trả vách cho phòng bên (Core `WallShares`, dữ liệu `Wall.Shared`), tính chỗ nối trước (`JoinFirst`) rồi mới vẽ MỘT lần. Vẽ hai lần thì lượt sau không
+  còn biết nét nào người dùng vừa kéo. Chép tường có sẵn: `Detached`. Tắt trim giao (`WallsRuntime.AutoJoin`) → `WallShape.KeepApart`: mỗi tường một vùng riêng.
+- Nét sửa tay giữ khi vẽ lại: `WallRenderer.Regions.cs` `Read` / `HandWork` (Core `WallHandEdits`); nét trát kéo tay cùng lõi: `Dragged`. Nét trát tách riêng: `WallCommands.Release.cs` `Unplaster`.
+  Cửa rời tường vì hình bị kéo: `WallRegionApplyResult.Loosened` → `Stand(…, stay: true)`.
 - Lời nhắc hút layer của các bước chuẩn hóa: từ khóa đặt lại = `X Xóa layer` (07/12 — chữ L ở lời nhắc chọn đối tượng là "Last" của AutoCAD, từ khóa tool không tới). Các bước
   này chạy được trong block đối tác đang mở tại chỗ (V7c — module Công trình `TPA_BLOCK_OPEN`): tường / cửa / nét thấy vừa vẽ về block khi ✓ Xong.
 - Chuẩn hóa mở rộng V7 (07/12, spec `docs/specs/project/normalize.md`): `TPA_XREF_WALLS / _SEEN / _DOORS` = hút layer (Core `NormalizeLayers`, khóa `xref.*.layers`) → `NormalizeScope.Ask` → chỉ
