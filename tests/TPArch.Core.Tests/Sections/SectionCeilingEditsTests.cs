@@ -220,6 +220,36 @@ namespace TPArch.Core.Tests.Sections
             Assert.True(Change((seen, flat.Outline), new SectionPartPatch { View = DrawViews.Section }).Part.IsCut);
         }
 
+        /// <summary>Nút Lật, nút Xoay chỉ hiện khi bấm vào có tác dụng.</summary>
+        [Fact]
+        public void FlipAndTurn_AreOffered_OnlyWhenTheyChangeSomething()
+        {
+            SectionCeiling Room(string shape) => SectionCeilings.Fill(SectionCeilings.Template(shape), shape, T, 2765, 900)!;
+            Assert.False(SectionCeilings.CanMirror(null) || SectionCeilings.CanMirror(Room(SectionCeilingKinds.Flat)) || SectionCeilings.CanMirror(Room(SectionCeilingKinds.Step)));
+            Assert.True(SectionCeilings.CanMirror(Room(SectionCeilingKinds.Curtain)) && SectionCeilings.CanMirror(Room(SectionCeilingKinds.Led)));
+            Assert.False(SectionCeilings.CanMirror(SectionCeilings.Template(SectionCeilingKinds.Curtain))); // mẫu: khe theo con trỏ
+
+            Assert.False(SectionCeilings.CanTurn(null) || SectionCeilings.CanTurn(Room(SectionCeilingKinds.Flat)) || SectionCeilings.CanTurn(Room(SectionCeilingKinds.Curtain)) || SectionCeilings.CanTurn(Room(SectionCeilingKinds.Led)));
+            foreach (SectionCeiling step in new[] { Room(SectionCeilingKinds.Step), SectionCeilings.Template(SectionCeilingKinds.Step) })
+            {
+                string was = Text(step.Spans);
+                Assert.True(SectionCeilings.CanTurn(step));
+                Assert.Equal(was, Text(step.Spans)); // hỏi thôi, chưa đổi
+                Assert.False(SectionCeilings.IsMiddleLow(step));
+                SectionCeilings.Turn(step);
+                Assert.True(SectionCeilings.IsMiddleLow(step));
+            }
+        }
+
+        [Fact]
+        public void Names_FollowWhatIsBeingDrawn()
+        {
+            string Drawing(string shape) => SectionPartNames.Of(new SectionPart { Kind = SectionCeilingKinds.Ceiling, TypeId = shape, Ceiling = SectionCeilings.Template(shape) });
+            Assert.Equal(new[] { "Trần phẳng", "Trần giật cấp", "Khe rèm", "Khe LED" }, SectionCeilingKinds.Shapes.Select(Drawing));
+            Assert.Equal("Trần", SectionPartNames.Of(new SectionPart { Kind = SectionCeilingKinds.Ceiling, TypeId = SectionCeilingKinds.Step, Ceiling = Of(new[] { 2765d }) }));
+            Assert.Equal("khe LED", SectionPartNames.InText("Khe LED"));
+        }
+
         [Fact]
         public void Setup_RemembersTheNumbersOfEachShape_InBothViews()
         {

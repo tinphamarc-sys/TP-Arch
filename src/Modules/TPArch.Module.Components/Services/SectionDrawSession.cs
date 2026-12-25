@@ -26,8 +26,8 @@ using Vector2 = TPArch.Core.Geometry.Vector2;
 namespace TPArch.Module.Components.Services
 {
     /// <summary>
-    /// Một lượt vẽ dầm / sàn / cột / tường / cửa / hốc trên mặt cắt hoặc mặt đứng (spec docs/specs/ui/draw-any-view.md mục 3, 9): rê → bấm là có hình đúng quy ước hình triển khai, tự chạm sàn, tự treo
-    /// dưới sàn, tường tự hở quanh cửa; phím một chạm + bảng nhỏ đổi tại chỗ; U lùi từng món. Nét quanh chỗ vẽ đọc MỘT lần lúc vào lệnh (AGENTS.md mục 33). Mọi lựa chọn nhớ trên máy theo loại + hình.
+    /// Một lượt vẽ dầm / sàn / cột / tường / cửa / hốc / trần trên mặt cắt hoặc mặt đứng (spec docs/specs/ui/draw-any-view.md mục 3, 9, 12): rê → bấm là có hình đúng quy ước hình triển khai, tự chạm sàn, tự
+    /// treo dưới sàn, tường tự hở quanh cửa, trần chạy từ tường này sang tường kia; phím một chạm + bảng nhỏ đổi tại chỗ; U lùi từng món. Nét quanh chỗ vẽ đọc MỘT lần lúc vào lệnh (AGENTS.md mục 33). Mọi lựa chọn nhớ trên máy theo loại + hình.
     /// </summary>
     internal sealed class SectionDrawSession
     {
@@ -56,12 +56,14 @@ namespace TPArch.Module.Components.Services
             _db = doc.Database;
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _kind = kind;
-            _name = SectionPartNames.Of(kind).ToLowerInvariant();
+            _name = SectionPartNames.InText(SectionPartNames.Of(kind));
         }
 
         private static SectionPartPanelHost? Panel => ComponentsRuntime.PartPanel;
 
         private bool IsHole => SectionHoleKinds.Is(_kind);
+
+        private bool IsCeiling => _kind == SectionCeilingKinds.Ceiling;
 
         /// <summary>Vẽ tới khi Enter / Esc. false = người dùng vừa đổi về mặt bằng (bên gọi vẽ tiếp ở mặt bằng).</summary>
         public bool Run()
@@ -82,7 +84,7 @@ namespace TPArch.Module.Components.Services
                 _jig.Turned = () => Panel?.RefreshDraw(_setup.Part, _setup.FixedHeight, _jig.MouthLeft);
                 keys.Bind(ToolActions.Cycle, NextAlign);
                 keys.Bind(ToolActions.Distance, () => OneTouchKeys.SendKeyword(SectionPartJig.KeyDistance)); // lượt rê dừng → gõ số trên dim tạm
-                if (_kind == SolidKinds.Beam || _kind == SolidKinds.Column)
+                if (_kind == SolidKinds.Beam || _kind == SolidKinds.Column || IsCeiling)
                 {
                     keys.Bind(ToolActions.Rotate, Turn);
                 }
@@ -154,6 +156,7 @@ namespace TPArch.Module.Components.Services
         private void LoadView(string view)
         {
             _view = view;
+            _jig.SetView(view);
             _types = SectionTypeSource.Of(_kind);
             double scale = ToolState.GetNumber(ScaleKey, 0);
             scale = scale > 0 ? scale : _settings.DrawingScale;
@@ -163,7 +166,8 @@ namespace TPArch.Module.Components.Services
             Show();
         }
 
-        private string StateKey => StatePrefix + _kind + "." + _view;
+        /// <summary>Trần vẽ như nhau ở mặt cắt và mặt đứng → chung một bộ lựa chọn.</summary>
+        private string StateKey => StatePrefix + _kind + (IsCeiling ? string.Empty : "." + _view);
 
         /// <summary>Miệng hốc, phía cửa mở (mặt cắt) theo phía con trỏ hay phía kia; cửa mặt đứng lật hay không: của lệnh, không phải của từng cửa.</summary>
         private string FlipKey => StateKey + ".flip";
@@ -201,6 +205,12 @@ namespace TPArch.Module.Components.Services
                 SectionTypeSource.Use(_kind, _setup.Part.TypeId); // gõ cỡ trùng một kiểu có sẵn = chọn kiểu đó
             }
 
+            if (IsCeiling)
+            {
+                SectionTypeSource.KeepCeiling(_setup.Part);
+                _types = SectionTypeSource.Of(_kind);
+            }
+
             if (patch.Scale is double scale && scale > 0)
             {
                 ToolState.SetNumber(ScaleKey, scale);
@@ -229,6 +239,13 @@ namespace TPArch.Module.Components.Services
             else if (part.IsSlab)
             {
                 Apply(new SectionPartPatch { Align = part.Align > 0 ? 0 : 1 });
+            }
+            else if (part.IsCeiling)
+            {
+                if (SectionCeilings.CanCove(part.Ceiling))
+                {
+                    Apply(new SectionPartPatch { Cove = !SectionCeilings.HasCove(part.Ceiling) });
+                }
             }
             else if (!part.IsRun)
             {
@@ -302,6 +319,13 @@ namespace TPArch.Module.Components.Services
                     }
 
                     break;
+                case SectionGesture.Place when _jig.Clicks.Count > 0: // trần ngoài phòng: đang bấm đầu kia
+                    if (_jig.BuildAt(SectionPlacer.RunEnd(_jig.Clicks[0], at, typed)) is SectionDraft span && Write(span))
+                    {
+                        _jig.Restart();
+                    }
+
+                    break;
                 default:
                     if (_jig.BuildAt(at) is SectionDraft draft)
                     {
@@ -310,6 +334,16 @@ namespace TPArch.Module.Components.Services
                     else if (IsHole)
                     {
                         _ed.WriteMessage("\nTP-Arch: chỗ này đã có cửa hoặc hốc.");
+                    }
+                    else if (IsCeiling && SectionCeilingPlacer.IsOpen(_reader.Scene, at, _jig.Options.Elevation))
+                    {
+                        _jig.Click(at); // không có hai mặt tường → bấm hai đầu trần
+                    }
+                    else if (IsCeiling)
+                    {
+                        _ed.WriteMessage(SectionCeilingPlacer.Target(_reader.Scene, at) is null ? "\nTP-Arch: chỗ này hẹp quá, không đủ chỗ cho " + SectionPartNames.InText(SectionPartNames.Of(_setup.Part)) + "."
+                            : _setup.Part.TypeId == SectionCeilingKinds.Flat ? "\nTP-Arch: phòng này đã có trần. Bấm chọn trần để sửa."
+                            : "\nTP-Arch: trần này không còn chỗ cho " + SectionPartNames.InText(SectionCeilingKinds.Name(_setup.Part.TypeId)) + " ở đây.");
                     }
 
                     break;
@@ -331,6 +365,11 @@ namespace TPArch.Module.Components.Services
         /// </summary>
         private bool Write(SectionDraft draft)
         {
+            if (draft.Target is int target)
+            {
+                return Extend(target, draft);
+            }
+
             SectionPart part = SectionPlacer.Finish(_setup.Part, draft);
             bool wall = part.IsWall && part.IsCut;
             if (_reader.Has(part.Kind, draft.Outline) || (wall && _reader.Scene.Walls.HasWall(draft.Outline)))
@@ -374,6 +413,34 @@ namespace TPArch.Module.Components.Services
             });
 
             SectionTypeSource.Used(_kind, part.TypeId);
+            Done(1, (tr, writer) =>
+            {
+                writer.Revert(edits);
+                Reload(tr, edits);
+            });
+            return true;
+        }
+
+        /// <summary>Phòng đã có trần: giật cấp, khe rèm, khe LED thêm thẳng vào trần đó (vẫn một nét bao, khung xương và ty treo theo hình mới).</summary>
+        private bool Extend(int target, SectionDraft draft)
+        {
+            var edits = new List<SectionEdit>();
+            _db.Run(tr =>
+            {
+                if (Open(tr, _reader.IdOf(target)) is Polyline carrier && SectionEntities.ReadActual(tr, carrier) is SectionPart before && draft.Fitted is SectionPart after)
+                {
+                    var writer = new SectionWriter(tr, _db, _settings);
+                    edits.Add(writer.Change(carrier, before, after, draft.Outline));
+                    Reload(tr, edits);
+                    _warnings.UnionWith(writer.Warnings);
+                }
+            });
+
+            if (edits.Count == 0)
+            {
+                return false;
+            }
+
             Done(1, (tr, writer) =>
             {
                 writer.Revert(edits);
@@ -436,15 +503,19 @@ namespace TPArch.Module.Components.Services
         }
 
         /// <summary>
-        /// N Từ nét: polyline kín có sẵn (của người dùng, của đối tác) thành cấu kiện ngay tại chỗ, giữ nguyên hình; sàn còn nhận LINE / polyline hở làm đường mặt sàn. Vẽ trước, định nghĩa sau
-        /// (AGENTS.md mục 34). Cửa, hốc: nằm trên tường thì tường hở đúng hình đó, không ép theo bề dày tường.
+        /// N Từ nét: polyline kín có sẵn (của người dùng, của đối tác) thành cấu kiện ngay tại chỗ, giữ nguyên hình; sàn, trần còn nhận LINE / polyline hở làm đường mặt sàn, mặt dưới trần. Vẽ trước, định
+        /// nghĩa sau (AGENTS.md mục 34). Cửa, hốc: nằm trên tường thì tường hở đúng hình đó, không ép theo bề dày tường.
         /// </summary>
         private void TakeLines()
         {
-            bool slab = _kind == SolidKinds.Slab;
+            bool open = _kind == SolidKinds.Slab || IsCeiling;
             PromptSelectionResult picked = _ed.GetSelection(
-                new PromptSelectionOptions { MessageForAdding = slab ? "\nChọn polyline kín hoặc nét mặt sàn" : "\nChọn polyline kín", RejectObjectsOnLockedLayers = true },
-                new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, slab ? "LWPOLYLINE,LINE" : "LWPOLYLINE") }));
+                new PromptSelectionOptions
+                {
+                    MessageForAdding = !open ? "\nChọn polyline kín" : IsCeiling ? "\nChọn nét mặt dưới trần hoặc polyline kín" : "\nChọn polyline kín hoặc nét mặt sàn",
+                    RejectObjectsOnLockedLayers = true,
+                },
+                new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, open ? "LWPOLYLINE,LINE" : "LWPOLYLINE") }));
             if (picked.Status != PromptStatus.OK || picked.Value is null)
             {
                 return;
@@ -470,6 +541,12 @@ namespace TPArch.Module.Components.Services
                     part.Cover = 0;
                     if (entity is Polyline polyline)
                     {
+                        if (IsCeiling)
+                        {
+                            Extents3d box = polyline.GeometricExtents;
+                            part.Ceiling!.Spans = new List<SectionCeilingSpan> { new SectionCeilingSpan(Math.Max(1, box.MaxPoint.X - box.MinPoint.X)) }; // nét của người dùng nói hình, không phải mẫu đang chọn
+                        }
+
                         var before = new PolylineSnapshot(polyline);
                         if (writer.Adopt(polyline, part, p => SectionPartEdits.Retype(p, _types)))
                         {
@@ -478,7 +555,7 @@ namespace TPArch.Module.Components.Services
                         }
                     }
 
-                    if (slab && Path(entity) is List<Vector2> path && SectionShapes.Band(path, part.Width, part.Align <= 0) is List<Vector2> band)
+                    if (open && Path(entity) is List<Vector2> path && Band(part, path) is List<Vector2> band)
                     {
                         ObjectId created = writer.Create(entity.OwnerId, part, band);
                         entity.UpgradeOpen();
@@ -498,6 +575,10 @@ namespace TPArch.Module.Components.Services
                 if (IsHole)
                 {
                     edits.AddRange(Seat(writer, adopted.Select(a => a.Id)));
+                }
+                else if (IsCeiling)
+                {
+                    Hang(tr, writer, adopted.Select(a => a.Id).Concat(bands.Select(b => b.Id)));
                 }
                 else if (_kind == SolidKinds.Wall && _setup.Part.IsCut)
                 {
@@ -572,7 +653,42 @@ namespace TPArch.Module.Components.Services
             return writer.Rebuild(walls, _reader.IdOf, _db.CurrentSpaceId, changes);
         }
 
-        /// <summary>Đường mặt sàn của LINE / polyline hở không có cung; khác → null.</summary>
+        /// <summary>Trần vừa nhận từ nét: cao tính từ sàn, ty treo tới đáy sàn trên.</summary>
+        private void Hang(Transaction tr, SectionWriter writer, IEnumerable<ObjectId> ids)
+        {
+            foreach (ObjectId id in ids)
+            {
+                _reader.Remove(id); // không tự treo vào chính nó
+                if (Open(tr, id) is Polyline carrier && !PolylineShapes.HasArc(carrier) && SectionEntities.ReadActual(tr, carrier) is SectionPart before)
+                {
+                    SectionPart after = before.Clone();
+                    List<Vector2> outline = PolylineShapes.Vertices(carrier);
+                    SectionCeilingPlacer.Measure(after, outline, _reader.Scene);
+                    writer.Apply(carrier, before, after, outline);
+                }
+
+                _reader.Put(tr, id);
+            }
+        }
+
+        /// <summary>Nét hở thành hình kín: đường mặt sàn → bản sàn, nét mặt dưới trần → tấm trần (số đo ghi vào <paramref name="part"/>).</summary>
+        private List<Vector2>? Band(SectionPart part, List<Vector2> path)
+        {
+            if (!IsCeiling)
+            {
+                return SectionShapes.Band(path, part.Width, part.Align <= 0);
+            }
+
+            List<Vector2>? board = SectionCeilings.FromPath(path, part.Width);
+            if (board != null)
+            {
+                SectionCeilingPlacer.Measure(part, board, null);
+            }
+
+            return board;
+        }
+
+        /// <summary>Đường mặt sàn, mặt dưới trần của LINE / polyline hở không có cung; khác → null.</summary>
         private static List<Vector2>? Path(Entity entity)
         {
             if (entity is Line line)
@@ -626,7 +742,7 @@ namespace TPArch.Module.Components.Services
                     _ed.UpdateScreen();
                     if (!(_jig.Label(dim.Key) is Point3d label) || !(ScreenPoints.Of(_ed, label, _jig.Cursor) is System.Windows.Point screen))
                     {
-                        typed = Ask(keys, dim.Key == SectionDim.Height ? "Cao" : dim.Key == SectionDim.Sill ? "Cao đáy" : dim.Key == SectionDim.Length ? "Dài" : "Khoảng cách", dim.Value);
+                        typed = Ask(keys, dim.Key == SectionDim.Height ? "Cao" : dim.Key == SectionDim.Sill ? "Cao đáy" : dim.Key == SectionDim.Length ? "Dài" : IsSpan(dim.Key) ? "Rộng" : "Khoảng cách", dim.Value);
                         break;
                     }
 
@@ -647,8 +763,17 @@ namespace TPArch.Module.Components.Services
             }
         }
 
+        /// <summary>Số "rộng rìa / khe" trên dim tạm của trần.</summary>
+        private static bool IsSpan(string key) => key.StartsWith(SectionCeilings.SpanPrefix, StringComparison.Ordinal);
+
         private void Take(string key, double value)
         {
+            if (IsSpan(key))
+            {
+                Apply(new SectionPartPatch { CeilingKey = key, CeilingValue = value }); // giữ cho các lần vẽ sau
+                return;
+            }
+
             if (key == SectionDim.Height)
             {
                 Apply(value > 0 ? new SectionPartPatch { Height = value } : new SectionPartPatch { Touch = true });
@@ -699,7 +824,7 @@ namespace TPArch.Module.Components.Services
 
             if (_drawn > 0)
             {
-                string text = $"vẽ {_drawn} {_name} trên {DrawViews.Name(_view).ToLowerInvariant()}";
+                string text = "vẽ " + (IsCeiling ? string.Empty : _drawn + " ") + $"{_name} trên {DrawViews.Name(_view).ToLowerInvariant()}"; // trần: mỗi lần bấm có khi chỉ là thêm một khe
                 _ed.WriteMessage("\nTP-Arch: đã " + text + ". Bấm chọn để sửa trên bảng nhỏ.");
                 Toasts.Success("Đã " + text, "section.draw");
             }

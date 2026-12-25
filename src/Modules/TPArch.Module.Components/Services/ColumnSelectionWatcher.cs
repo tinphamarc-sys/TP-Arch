@@ -315,7 +315,12 @@ namespace TPArch.Module.Components.Services
 
             SectionEntities.TrimMissing(tr, carrier, part);
             List<Vector2> outline = PolylineShapes.Vertices(carrier);
-            bool free = PolylineShapes.HasArc(carrier) || SectionShapes.Measure(part.Kind, outline).IsFree;
+            bool free = PolylineShapes.HasArc(carrier) || (part.Ceiling is SectionCeiling ceiling ? SectionCeilings.Read(outline, ceiling.Zoom) is null : SectionShapes.Measure(part.Kind, outline).IsFree);
+            if (!free && part.IsCeiling)
+            {
+                SectionCeilingPlacer.Measure(part, outline, null); // số trên bảng luôn là số của hình đang thấy
+            }
+
             return (carrier.Handle.Value, part, free, SectionFrame.Of(outline)?.FacesRight != false);
         }
 

@@ -11,6 +11,7 @@ using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using TPArch.Module.Components.Views;
 using TPArch.UI.Shell;
+using TPArch.UI.State;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 using SectionType = TPArch.Core.Sections.SectionType;
 
@@ -18,11 +19,16 @@ namespace TPArch.Module.Components.Services
 {
     /// <summary>
     /// Kiểu dầm, sàn, cột, tường cho hình vẽ trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md): CÙNG danh sách và cùng kiểu đang dùng với mặt bằng — chọn D200x400 ở đâu thì vẽ hình nào cũng là
-    /// D200x400. Tường, cửa, bộ số hốc lấy qua <see cref="IWallTypeCatalog"/>, <see cref="IOpeningCatalog"/> của module Tường.
+    /// D200x400. Tường, cửa, bộ số hốc lấy qua <see cref="IWallTypeCatalog"/>, <see cref="IOpeningCatalog"/> của module Tường; "kiểu" trần là bốn hình bấm sẵn.
     /// </summary>
     internal static class SectionTypeSource
     {
         private const int StripCount = 8;
+
+        /// <summary>Trần không có bảng kiểu: hình đang dùng, dày tấm và bộ số của từng hình nhớ trên máy (AGENTS.md mục 22).</summary>
+        private const string CeilingKey = "components.section.ceiling.";
+        private const string CeilingShapeKey = CeilingKey + "shape";
+        private const string CeilingBoardKey = CeilingKey + "board";
 
         private static IWallTypeCatalog? Walls => ComponentsRuntime.Host?.GetService<IWallTypeCatalog>();
 
@@ -49,6 +55,8 @@ namespace TPArch.Module.Components.Services
                     return TpaCommandNames.OpeningAdd;
                 case SectionHoleKinds.Niche:
                     return TpaCommandNames.NicheAdd;
+                case SectionCeilingKinds.Ceiling:
+                    return string.Empty; // không mở bảng kiểu giữa chừng nên không có gì để chạy lại
                 default:
                     return TpaCommandNames.WallDraw;
             }
@@ -70,6 +78,9 @@ namespace TPArch.Module.Components.Services
                     return (doors is null || doors.Count == 0 ? DoorTypeRules.Defaults(ComponentsRuntime.CurrentSettings()) : doors).Select(t => SectionType.Of(t, lintels)).ToList();
                 case SectionHoleKinds.Niche:
                     return new[] { Niche(Openings?.Niche ?? WallNiche.CreateNew()) };
+                case SectionCeilingKinds.Ceiling:
+                    double board = ToolState.GetNumber(CeilingBoardKey, SectionCeilings.DefaultThickness);
+                    return SectionCeilingKinds.Shapes.Select(s => SectionType.Ceiling(s, board > 0 ? board : SectionCeilings.DefaultThickness, CeilingOf(s))).ToList();
                 default:
                     IReadOnlyList<WallType>? walls = Walls?.Types;
                     return (walls is null || walls.Count == 0 ? WallTypeRules.Defaults(ComponentsRuntime.CurrentSettings()) : walls).Select(t => SectionType.Of(t)).ToList();
@@ -90,6 +101,8 @@ namespace TPArch.Module.Components.Services
                     return Openings?.CurrentId ?? string.Empty;
                 case SectionHoleKinds.Niche:
                     return Of(kind)[0].Id;
+                case SectionCeilingKinds.Ceiling:
+                    return ToolState.GetString(CeilingShapeKey, SectionCeilingKinds.Step);
                 default:
                     return Walls?.CurrentId ?? string.Empty;
             }
@@ -120,6 +133,9 @@ namespace TPArch.Module.Components.Services
                 case SectionHoleKinds.Opening when Openings is IOpeningCatalog openings:
                     openings.CurrentId = id;
                     break;
+                case SectionCeilingKinds.Ceiling:
+                    ToolState.SetString(CeilingShapeKey, id);
+                    break;
             }
         }
 
@@ -144,6 +160,23 @@ namespace TPArch.Module.Components.Services
             }
         }
 
+        /// <summary>Số đo của hình trần đang vẽ vừa đổi → lần sau vẽ hình này ra đúng số đó, ở mặt cắt lẫn mặt đứng.</summary>
+        public static void KeepCeiling(SectionPart part)
+        {
+            if (SectionCeilings.IsTemplate(part.Ceiling) && part.Clone().Ceiling is SectionCeiling ceiling && SectionCeilingKinds.Shapes.Contains(part.TypeId))
+            {
+                (ceiling.Off, ceiling.Over) = (null, null); // tắt khung xương, ty treo là của lệnh, không của hình
+                ToolState.SetObject(CeilingKey + part.TypeId, ceiling);
+                ToolState.SetNumber(CeilingBoardKey, part.Width);
+            }
+        }
+
+        private static SectionCeiling CeilingOf(string shape)
+        {
+            SectionCeiling usual = SectionCeilings.Template(shape);
+            return ToolState.GetObject<SectionCeiling>(CeilingKey + shape) is SectionCeiling kept && SectionCeilings.IsTemplate(kept) && kept.Spans.Count == usual.Spans.Count ? kept : usual;
+        }
+
         /// <summary>Bề dày hoàn thiện của kiểu tường đang dùng — cửa đặt trước khi có tường.</summary>
         public static double WallDepth()
         {
@@ -152,12 +185,15 @@ namespace TPArch.Module.Components.Services
             return type is null ? new SectionDrawOptions().WallDepth : type.Width + type.LeftCoat + type.RightCoat;
         }
 
-        /// <summary>Hàng ô hình các kiểu trên bảng nhỏ; kiểu của cấu kiện đang chọn luôn có mặt.</summary>
-        public static IReadOnlyList<QuickStripItem> Strip(string kind, string selectedId)
+        /// <summary>Hàng ô hình các kiểu trên bảng nhỏ; kiểu của cấu kiện đang chọn luôn có mặt. Trần: bốn hình, trần đang có thì bấm ô là thêm / bỏ hình đó.</summary>
+        public static IReadOnlyList<QuickStripItem> Strip(SectionPart part)
         {
-            string[] first = { selectedId ?? string.Empty, CurrentId(kind) };
+            string kind = part.Kind, selectedId = part.TypeId;
+            string[] first = { selectedId, CurrentId(kind) };
             switch (kind)
             {
+                case SectionCeilingKinds.Ceiling:
+                    return SectionCeilingKinds.Shapes.Select(s => CeilingItem(s, part.Ceiling)).ToList();
                 case SolidKinds.Beam:
                     return RecentList.PickInOrder(Beams, first, t => t.Id, StripCount)
                         .Select(t => Item(t.Id, t.SizeText, t.Code + " · " + t.SizeText, ColumnShape.Rectangle, t.Width, t.Depth)).ToList();
@@ -166,7 +202,7 @@ namespace TPArch.Module.Components.Services
                 case SolidKinds.Column:
                     return RecentList.PickInOrder(Columns, first, t => t.Id, StripCount).Select(t => Item(t.Id, t.Code, t.Code + " · " + t.SizeText, t.Shape, t.Width, t.Depth)).ToList();
                 case SectionHoleKinds.Opening:
-                    return Openings?.Strip(selectedId ?? string.Empty) ?? Array.Empty<QuickStripItem>();
+                    return Openings?.Strip(selectedId) ?? Array.Empty<QuickStripItem>();
                 case SectionHoleKinds.Niche:
                     return Array.Empty<QuickStripItem>();
                 default:
@@ -207,19 +243,25 @@ namespace TPArch.Module.Components.Services
                     Openings?.OpenTable(selectId, resume);
                     break;
                 case SectionHoleKinds.Niche:
-                    break; // hốc không có bảng kiểu: gõ số ngay trên hình
+                case SectionCeilingKinds.Ceiling:
+                    break; // không có bảng kiểu: gõ số ngay trên hình
                 default:
                     Walls?.OpenTable(selectId, resume);
                     break;
             }
         }
 
-        /// <summary>Nút Xoay có tác dụng: dầm cắt ngang ↔ nhìn dọc (lúc vẽ), cột chữ nhật đổi cạnh nhìn thấy.</summary>
+        /// <summary>Nút Xoay có tác dụng: dầm cắt ngang ↔ nhìn dọc (lúc vẽ), cột chữ nhật đổi cạnh nhìn thấy, trần giật cấp giữa cao ↔ giữa thấp.</summary>
         public static bool CanTurn(SectionPart part, bool drawing)
         {
             if (part.IsBeam)
             {
                 return drawing;
+            }
+
+            if (part.IsCeiling)
+            {
+                return SectionCeilings.CanTurn(part.Ceiling);
             }
 
             return part.IsColumn && SectionType.Find(Of(SolidKinds.Column), part.TypeId) is SectionType type && type.Other > 0 && Math.Abs(type.Other - type.Width) > SectionShapes.Tol;
@@ -243,6 +285,14 @@ namespace TPArch.Module.Components.Services
                 ComponentsRuntime.Logger?.Error("Không đọc được cài đặt lanh tô — dùng mặc định.", ex);
                 return new LintelSettings();
             }
+        }
+
+        private static QuickStripItem CeilingItem(string shape, SectionCeiling? ceiling)
+        {
+            string name = SectionCeilingKinds.Name(shape);
+            bool drawn = !SectionCeilings.IsTemplate(ceiling), has = drawn && SectionCeilings.Has(ceiling, shape);
+            string tip = !drawn ? SectionCeilingKinds.Title(shape) : shape == SectionCeilingKinds.Flat ? "Bỏ hết, còn trần phẳng" : (has ? "Bỏ " : "Thêm ") + SectionPartNames.InText(name);
+            return new QuickStripItem(shape, name, tip, shape, () => new SectionSwatch { Kind = shape }) { IsOn = has };
         }
 
         private static QuickStripItem Item(string id, string label, string tip, string shape, double a, double b) =>

@@ -6,13 +6,14 @@ using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Sections;
 using TPArch.Core.Geometry;
 using TPArch.Core.Sections;
+using TPArch.Core.Settings;
 using SectionType = TPArch.Core.Sections.SectionType;
 
 namespace TPArch.Module.Components.Services
 {
     /// <summary>
-    /// Áp thay đổi trên bảng nhỏ cho các cấu kiện đang chọn (spec docs/specs/ui/draw-any-view.md mục 4, 9). Tường đang có cửa: đổi cả cột tường rồi hở lại đúng các cửa; cửa, hốc: tường liền ở hình cũ, hở
-    /// theo hình mới. Một phiên bản dùng cho một transaction ghi.
+    /// Áp thay đổi trên bảng nhỏ cho các cấu kiện đang chọn (spec docs/specs/ui/draw-any-view.md mục 4, 9, 12). Tường đang có cửa: đổi cả cột tường rồi hở lại đúng các cửa; cửa, hốc: tường liền ở hình cũ, hở
+    /// theo hình mới; trần: ty treo theo sàn đang có phía trên. Một phiên bản dùng cho một transaction ghi.
     /// </summary>
     internal sealed class SectionPartEditor
     {
@@ -32,6 +33,9 @@ namespace TPArch.Module.Components.Services
         /// <summary>Số món chưa có sàn, dầm để chạm.</summary>
         public int Loose { get; private set; }
 
+        /// <summary>Đang sửa toàn trần.</summary>
+        public bool IsCeilings { get; private set; }
+
         /// <param name="spaceId">Nơi vẽ tường phải dựng lại từ đầu.</param>
         public void Run(IEnumerable<ObjectId> ids, ObjectId spaceId)
         {
@@ -50,7 +54,8 @@ namespace TPArch.Module.Components.Services
             }
 
             bool delete = _patches.Any(p => p.Delete);
-            if (items.Any(i => i.Part.IsHole || IsCutWall(i.Part)) || (!delete && _patches.Any(p => p.Touch)))
+            IsCeilings = items.Count > 0 && items.All(i => i.Part.IsCeiling);
+            if (items.Any(i => i.Part.IsHole || IsCutWall(i.Part) || (i.Part.IsCeiling && !delete)) || (!delete && _patches.Any(p => p.Touch)))
             {
                 _around = _writer.ReadAround(items.SelectMany(i => PolylineShapes.Vertices(i.Carrier)));
             }
@@ -120,7 +125,18 @@ namespace TPArch.Module.Components.Services
                 }
 
                 _around?.Remove(carrier.ObjectId); // không tự chạm chính nó
-                (SectionPart after, List<Vector2>? outline) = Change(part, PolylineShapes.HasArc(carrier) ? null : PolylineShapes.Vertices(carrier));
+                List<Vector2>? now = PolylineShapes.HasArc(carrier) ? null : PolylineShapes.Vertices(carrier);
+                if (part.IsCeiling && now != null)
+                {
+                    SectionCeilingPlacer.Measure(part, now, _around!.Scene); // người dùng có thể vừa dời sàn: tính từ cao thật
+                }
+
+                (SectionPart after, List<Vector2>? outline) = Change(part, now);
+                if (after.IsCeiling && outline != null)
+                {
+                    SectionCeilingPlacer.Measure(after, outline, _around!.Scene);
+                }
+
                 _writer.Apply(carrier, part, after, outline);
                 _around?.Put(_tr, carrier.ObjectId);
             }
@@ -163,10 +179,9 @@ namespace TPArch.Module.Components.Services
                     SectionPartEdits.Apply(next, patch, _types[part.Kind], mouthLeft);
                     outline = outline is null ? null : SectionPartEdits.Outline(part, next, outline) ?? outline;
                 }
-                else if (outline != null && SectionPlacer.Retouch(part, outline, _around!.Scene) is SectionDraft touched)
+                else if (outline != null && Touch(part, outline) is (SectionPart fitted, List<Vector2> touched))
                 {
-                    outline = touched.Outline;
-                    next.Height = outline.Max(p => p.Y) - outline.Min(p => p.Y);
+                    (next, outline) = (fitted, touched);
                 }
                 else
                 {
@@ -177,6 +192,26 @@ namespace TPArch.Module.Components.Services
             }
 
             return (part, outline);
+        }
+
+        /// <summary>Tự chạm lại: tường, cột theo sàn dưới – dầm / sàn trên; trần khít hai mặt tường, cao theo sàn trên. Không có gì để chạm → null.</summary>
+        private (SectionPart Part, List<Vector2> Outline)? Touch(SectionPart part, List<Vector2> outline)
+        {
+            SectionScene scene = _around!.Scene;
+            if (part.IsCeiling)
+            {
+                double height = SettingsRules.WallHeight(ComponentsRuntime.CurrentSettings());
+                return SectionCeilingPlacer.Refit(part, outline, scene, height, elevation: false) ?? SectionCeilingPlacer.Refit(part, outline, scene, height, elevation: true);
+            }
+
+            if (!(SectionPlacer.Retouch(part, outline, scene) is SectionDraft draft))
+            {
+                return null;
+            }
+
+            SectionPart next = part.Clone();
+            next.Height = draft.Outline.Max(p => p.Y) - draft.Outline.Min(p => p.Y);
+            return (next, draft.Outline);
         }
 
         private SectionHoleMove Move(int key, SectionPart before, List<Vector2> from)

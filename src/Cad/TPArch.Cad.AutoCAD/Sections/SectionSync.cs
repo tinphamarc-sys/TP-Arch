@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
+using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Sections;
@@ -20,11 +21,14 @@ namespace TPArch.Cad.AutoCAD.Sections
     /// <item>Hở / cắt đứt (TRIM, BREAK, PEDIT mở): thành nét thường, giữ nguyên hình.</item>
     /// <item>Xóa: hatch + lớp vữa xóa theo; EXPLODE, JOIN, BLOCK…: giữ lại thành nét thường. OOPS: vẽ lại hatch + lớp vữa.</item>
     /// <item>Cửa, hốc: tường chỗ cũ liền lại, chỗ mới hở; dời / chép cả cụm tường + cửa thì không đụng gì. Tường người dùng đã sửa khác lúc khoét thì để yên.</item>
+    /// <item>Trần: kéo một mép, một tấm đứng thì phần còn lại của tấm đi theo, chỗ người dùng thả giữ nguyên; khung xương, đèn, ty treo theo hình mới. Sửa thành hình khác hẳn thì để yên cả cụm.</item>
     /// <item>Thân cửa (block — bấm vào cửa là trúng nó): dời, xoay, lật, chép, xóa riêng thân = làm với CẢ CỬA. EXPLODE thân → nét thường, ô cửa và chỗ hở giữ nguyên.</item>
     /// </list>
     /// </summary>
     public static class SectionSync
     {
+        private static readonly RXClass HatchClass = RXObject.GetClass(typeof(Hatch));
+
         /// <summary>Lệnh XÓA thật (nét bao mất thì hatch + vữa cũng đi); lệnh khác làm mất nét bao là BIẾN nó thành thứ khác → giữ phần còn lại. Rỗng = LISP xóa.</summary>
         private static readonly HashSet<string> Erasers = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { string.Empty, "ERASE", "CUTCLIP", "CUTBASE" };
 
@@ -56,7 +60,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                 {
                     if (obj.IsErased)
                     {
-                        if (mark.Self == handle && (mark.Hole?.Hole?.Bed != null || SectionEntities.Handles(mark).Any(h => Follows(tr, db, h, handle))))
+                        if (mark.Self == handle && (mark.Data?.Hole?.Bed != null || SectionEntities.Handles(mark).Any(h => Follows(tr, db, h, handle))))
                         {
                             return true;
                         }
@@ -81,10 +85,16 @@ namespace TPArch.Cad.AutoCAD.Sections
         public static int Run(SectionWriter writer, Transaction tr, Database db, ICollection<long> scope, string lastCommand, Action<SectionPart>? retype)
         {
             bool erasing = Erasing(lastCommand), others = false;
-            var holes = new List<HoleWork>(); // xét chỗ đứng SAU khi mọi tường trong lượt đã nhận lại
+            List<BitWork> holes = new List<BitWork>(), ceilings = new List<BitWork>(); // xét chỗ đứng SAU khi mọi tường trong lượt đã nhận lại
             var gone = new List<(SectionPart Part, List<Vector2> Outline)>();
-            void Take(HoleWork work)
+            void Take(BitWork work)
             {
+                if (work.Part.IsCeiling)
+                {
+                    ceilings.Add(work);
+                    return;
+                }
+
                 if (SectionWriter.Read(work.Carrier, work.Part))
                 {
                     retype?.Invoke(work.Part);
@@ -115,10 +125,10 @@ namespace TPArch.Cad.AutoCAD.Sections
                     if (mark.Self == handle)
                     {
                         count += Removed(tr, db, carrier, mark, erasing) ? 1 : 0;
-                        others |= mark.Hole is null;
-                        if (erasing && mark.Hole?.Hole?.Bed != null)
+                        others |= mark.Data?.Hole is null;
+                        if (erasing && mark.Data?.Hole?.Bed != null)
                         {
-                            gone.Add((mark.Hole, PolylineShapes.Parse(mark.Shape)));
+                            gone.Add((mark.Data, PolylineShapes.Parse(mark.Shape)));
                         }
                     }
 
@@ -143,11 +153,11 @@ namespace TPArch.Cad.AutoCAD.Sections
 
                     count++;
                 }
-                else if (part.IsHole)
+                else if (SectionBits.Has(part))
                 {
-                    HoleWork? work = mark.Self != handle ? CopiedHole(writer, tr, db, carrier, mark, part, loose)
-                        : EditSync.WasRestored(db, handle) ? RestoredHole(writer, db, carrier, mark, part)
-                        : !string.Equals(mark.Shape, PolylineShapes.Of(carrier), StringComparison.Ordinal) ? FollowedHole(writer, tr, carrier, mark, part) : null;
+                    BitWork? work = mark.Self != handle ? CopiedBits(writer, tr, db, carrier, mark, part, loose)
+                        : EditSync.WasRestored(db, handle) ? RestoredBits(writer, db, carrier, mark, part)
+                        : !string.Equals(mark.Shape, PolylineShapes.Of(carrier), StringComparison.Ordinal) ? FollowedBits(writer, tr, carrier, mark, part) : null;
                     if (work != null)
                     {
                         Take(work);
@@ -174,11 +184,16 @@ namespace TPArch.Cad.AutoCAD.Sections
 
             foreach ((Entity item, SectionFollower mark) in loose.Where(l => l.Mark.IsBody).ToList())
             {
-                if (CopiedBody(writer, tr, db, (BlockReference)item, mark, loose) is HoleWork work)
+                if (CopiedBody(writer, tr, db, (BlockReference)item, mark, loose) is BitWork work)
                 {
                     Take(work);
                     count++;
                 }
+            }
+
+            if (ceilings.Count > 0)
+            {
+                Hang(writer, ceilings);
             }
 
             if (holes.Count + gone.Count > 0)
@@ -248,7 +263,7 @@ namespace TPArch.Cad.AutoCAD.Sections
         /// Thân cửa bị đụng tới mà nét bao thì không: bấm vào cửa là trúng thân (một block), nên dời / xoay / lật / xóa thân là dời / xoay / lật / xóa CẢ CỬA.
         /// </summary>
         /// <returns>Nét bao đã xét xong.</returns>
-        private static HashSet<long> ByBody(SectionWriter writer, Transaction tr, Database db, ICollection<long> scope, bool erasing, Action<HoleWork> take, List<(SectionPart Part, List<Vector2> Outline)> gone)
+        private static HashSet<long> ByBody(SectionWriter writer, Transaction tr, Database db, ICollection<long> scope, bool erasing, Action<BitWork> take, List<(SectionPart Part, List<Vector2> Outline)> gone)
         {
             var done = new HashSet<long>();
             foreach (long handle in scope.OrderBy(h => h).ToList())
@@ -268,9 +283,9 @@ namespace TPArch.Cad.AutoCAD.Sections
                 SectionMark own = SectionEntities.ReadMark(carrier)!;
                 if (state == BodyState.Erased)
                 {
-                    if (own.Hole?.Hole?.Bed != null)
+                    if (own.Data?.Hole?.Bed != null)
                     {
-                        gone.Add((own.Hole, PolylineShapes.Parse(own.Shape)));
+                        gone.Add((own.Data, PolylineShapes.Parse(own.Shape)));
                     }
 
                     writer.Erase(carrier);
@@ -289,7 +304,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                     continue;
                 }
 
-                HoleWork? work = state == BodyState.Restored ? RestoredHole(writer, db, carrier, own, part) : MovedBody(writer, tr, carrier, own, part, mark, SectionEntities.PoseOf(body));
+                BitWork? work = state == BodyState.Restored ? RestoredBits(writer, db, carrier, own, part) : MovedBody(writer, tr, carrier, own, part, mark, SectionEntities.PoseOf(body));
                 if (work != null)
                 {
                     take(work);
@@ -314,7 +329,7 @@ namespace TPArch.Cad.AutoCAD.Sections
         }
 
         /// <summary>Nét bao theo thân cửa vừa bị dời riêng, rồi như người dùng vừa dời cả cửa.</summary>
-        private static HoleWork? MovedBody(SectionWriter writer, Transaction tr, Polyline carrier, SectionMark mark, SectionPart part, SectionFollower follower, SectionPose now)
+        private static BitWork? MovedBody(SectionWriter writer, Transaction tr, Polyline carrier, SectionMark mark, SectionPart part, SectionFollower follower, SectionPose now)
         {
             if (!(SectionPose.Of(PolylineShapes.Parse(follower.Shape)) is SectionPose was) || !(SectionBody.Follow(part, PolylineShapes.Vertices(carrier), was, now) is (SectionPart after, List<Vector2> outline)))
             {
@@ -322,7 +337,7 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
 
             PolylineShapes.SetBulges(carrier, PolylineShapes.HasArc(carrier) ? Carried(PolylineShapes.Bulges(carrier), was, now) : Straight(outline));
-            HoleWork work = FollowedHole(writer, tr, carrier, mark, part);
+            BitWork work = FollowedBits(writer, tr, carrier, mark, part);
             work.Part.Hole!.Offset = after.Hole!.Offset;
             return work;
         }
@@ -340,7 +355,7 @@ namespace TPArch.Cad.AutoCAD.Sections
         /// Người dùng chỉ chép thân cửa (bấm vào cửa rồi COPY, dán sang bản vẽ khác): dựng lại nét bao ở chỗ mới, tường hở ra, lanh tô và vữa bọc vẽ bù. Không đủ dữ liệu → null, thân thành block
         /// thường.
         /// </summary>
-        private static HoleWork? CopiedBody(SectionWriter writer, Transaction tr, Database db, BlockReference body, SectionFollower follower, List<(Entity Item, SectionFollower Mark)> loose)
+        private static BitWork? CopiedBody(SectionWriter writer, Transaction tr, Database db, BlockReference body, SectionFollower follower, List<(Entity Item, SectionFollower Mark)> loose)
         {
             List<BulgePoint> from = PolylineShapes.ParseBulges(follower.Outline);
             if (!(follower.Hole is SectionPart part) || !(SectionPose.Of(PolylineShapes.Parse(follower.Shape)) is SectionPose was))
@@ -366,7 +381,7 @@ namespace TPArch.Cad.AutoCAD.Sections
             loose.RemoveAll(l => l.Item.ObjectId == body.ObjectId);
             Dictionary<string, ObjectId> alive = Adopt(tr, loose, follower.Owner, SectionHoles.Bits(after, outline));
             alive[SectionHoles.Body] = body.ObjectId;
-            return new HoleWork(carrier, after, alive);
+            return new BitWork(carrier, after, alive);
         }
 
         /// <summary>Nét của mẫu cửa: theo ô gốc; ô gốc đã mất (dán từ bản vẽ khác) thì đọc lại từ chính block thân.</summary>
@@ -387,10 +402,10 @@ namespace TPArch.Cad.AutoCAD.Sections
                 ? read : hole.Sample;
         }
 
-        /// <summary>Một cửa / hốc vừa được dời, chép, đưa lại: dữ liệu bây giờ, chỗ cũ, nét còn dùng được.</summary>
-        private sealed class HoleWork
+        /// <summary>Một cửa / hốc / trần vừa được dời, chép, đưa lại: dữ liệu bây giờ, chỗ cũ, nét còn dùng được.</summary>
+        private sealed class BitWork
         {
-            public HoleWork(Polyline carrier, SectionPart part, Dictionary<string, ObjectId> alive)
+            public BitWork(Polyline carrier, SectionPart part, Dictionary<string, ObjectId> alive)
             {
                 Carrier = carrier;
                 Part = part;
@@ -414,7 +429,7 @@ namespace TPArch.Cad.AutoCAD.Sections
             public bool? Adapt { get; set; }
         }
 
-        private static HoleWork FollowedHole(SectionWriter writer, Transaction tr, Polyline carrier, SectionMark mark, SectionPart part)
+        private static BitWork FollowedBits(SectionWriter writer, Transaction tr, Polyline carrier, SectionMark mark, SectionPart part)
         {
             List<Vector2> from = PolylineShapes.Parse(mark.Shape);
             Dictionary<string, ObjectId> alive = writer.Alive(carrier, mark);
@@ -426,20 +441,22 @@ namespace TPArch.Cad.AutoCAD.Sections
                 }
             }
 
-            SectionHoles.MarkMissing(part, from, alive.Keys);
-            var work = new HoleWork(carrier, part.Clone(), alive) { Before = part, From = from };
+            SectionBits.MarkMissing(part, from, alive.Keys);
+            var work = new BitWork(carrier, part.Clone(), alive) { Before = part, From = from };
             SectionEntities.Rescale(work.Part, from, work.Outline);
             return work;
         }
 
-        /// <summary>Bản chép nhận thân cửa, lanh tô chép theo; chép thiếu (chỉ chép nét bao) thì vẽ bù đúng những thứ bản gốc đang có.</summary>
-        private static HoleWork CopiedHole(SectionWriter writer, Transaction tr, Database db, Polyline carrier, SectionMark mark, SectionPart part, List<(Entity Item, SectionFollower Mark)> loose)
+        /// <summary>Bản chép nhận thân cửa, lanh tô, khung xương, ty treo chép theo; chép thiếu (chỉ chép nét bao) thì vẽ bù đúng những thứ bản gốc đang có.</summary>
+        private static BitWork CopiedBits(SectionWriter writer, Transaction tr, Database db, Polyline carrier, SectionMark mark, SectionPart part, List<(Entity Item, SectionFollower Mark)> loose)
         {
             Polyline? source = SourceOf(tr, db, mark.Self, mark.Id);
             ICollection<string> had = source is null ? mark.Layers.Select(l => l.Side).ToList() : (ICollection<string>)writer.Alive(source, mark).Keys;
             List<Vector2> from = PolylineShapes.Parse(mark.Shape), outline = PolylineShapes.Vertices(carrier);
-            SectionHoles.MarkMissing(part, from, had);
-            Dictionary<string, ObjectId> alive = Adopt(tr, loose, mark.Self, SectionEntities.Expected(mark, outline));
+            SectionBits.MarkMissing(part, from, had);
+            List<SectionBit> bits = SectionEntities.Expected(mark, outline);
+            Dictionary<string, ObjectId> alive = Adopt(tr, loose, mark.Self, bits);
+            AdoptAreas(tr, carrier, mark, source is null ? new List<long>() : SectionEntities.Handles(mark).ToList(), bits, alive);
             int body = BodyAt(loose, mark, outline);
             if (body >= 0)
             {
@@ -449,7 +466,7 @@ namespace TPArch.Cad.AutoCAD.Sections
 
             part.Id = Guid.NewGuid().ToString("N");
             SectionEntities.Rescale(part, from, outline);
-            return new HoleWork(carrier, part, alive);
+            return new BitWork(carrier, part, alive);
         }
 
         /// <summary>Thân cửa chép cùng nét bao này: đúng thế phải đứng; người dùng vừa chép vừa sửa tiếp thì lấy thân nằm trong ô.</summary>
@@ -486,18 +503,63 @@ namespace TPArch.Cad.AutoCAD.Sections
             return alive;
         }
 
-        private static HoleWork RestoredHole(SectionWriter writer, Database db, Polyline carrier, SectionMark mark, SectionPart part)
+        /// <summary>Mảng hatch đứng riêng (ty treo) chép theo trần: AutoCAD không báo hatch vừa chép → tìm trong cùng bản vẽ mảng còn dấu của trần gốc mà đang đứng đúng chỗ của bản chép.</summary>
+        /// <param name="taken">Mảng của chính trần gốc.</param>
+        private static void AdoptAreas(Transaction tr, Polyline carrier, SectionMark mark, List<long> taken, List<SectionBit> bits, Dictionary<string, ObjectId> alive)
+        {
+            List<SectionBit> areas = bits.Where(b => b.Fill != null).ToList();
+            if (areas.Count == 0)
+            {
+                return;
+            }
+
+            foreach (ObjectId id in (BlockTableRecord)tr.GetObject(carrier.OwnerId, OpenMode.ForRead))
+            {
+                if (!id.IsErased && id.ObjectClass.IsDerivedFrom(HatchClass) && tr.GetObject(id, OpenMode.ForRead) is Hatch hatch && !taken.Contains(hatch.Handle.Value)
+                    && SectionEntities.ReadFollower(hatch) is SectionFollower follower && follower.Owner == mark.Self && !alive.ContainsKey(follower.Side)
+                    && areas.Exists(a => a.Key == follower.Side && SectionShapes.SameCorners(a.Points, SectionEntities.RingOf(hatch))))
+                {
+                    alive[follower.Side] = id;
+                }
+            }
+        }
+
+        private static BitWork RestoredBits(SectionWriter writer, Database db, Polyline carrier, SectionMark mark, SectionPart part)
         {
             EditSync.ForgetRestored(db, carrier.Handle.Value);
-            SectionHoles.MarkMissing(part, PolylineShapes.Parse(mark.Shape), mark.Layers.Select(l => l.Side).ToList());
-            return new HoleWork(carrier, part, writer.Alive(carrier, mark)) { Adapt = false };
+            SectionBits.MarkMissing(part, PolylineShapes.Parse(mark.Shape), mark.Layers.Select(l => l.Side).ToList());
+            return new BitWork(carrier, part, writer.Alive(carrier, mark)) { Adapt = false };
+        }
+
+        /// <summary>
+        /// Trần vừa sửa: kéo một mép, một tấm đứng thì phần còn lại của tấm đi theo; đọc lại số đo, ty treo tới đáy sàn ở chỗ mới. Sửa thành hình khác hẳn → giữ nguyên hình của người dùng.
+        /// </summary>
+        private static void Hang(SectionWriter writer, List<BitWork> ceilings)
+        {
+            SectionSceneReader reader = writer.ReadAround(ceilings.SelectMany(c => c.Outline));
+            foreach (BitWork item in ceilings)
+            {
+                reader.Remove(item.Carrier.ObjectId); // chính nó không phải sàn, tường quanh nó
+            }
+
+            foreach (BitWork item in ceilings)
+            {
+                List<Vector2> outline = item.Outline;
+                if (!PolylineShapes.HasArc(item.Carrier))
+                {
+                    outline = item.From is null ? outline : SectionCeilings.Follow(item.From, outline, item.Part.Ceiling!.Zoom) ?? outline;
+                    SectionCeilingPlacer.Measure(item.Part, outline, reader.Scene);
+                }
+
+                writer.Settle(item.Carrier, item.Part, outline, item.Alive);
+            }
         }
 
         /// <summary>
         /// Tường theo cửa: liền ở chỗ ô vừa rời đi / vừa xóa, hở ở chỗ ô vừa tới. Ô đi cùng tường của nó (dời, chép, lật cả cụm) thì tường đã đúng sẵn, chỉ ghi lại số.
         /// </summary>
         /// <param name="others">Cấu kiện khác cũng bị xóa trong lượt này: người dùng đang dọn cả mảng, không dựng lại bức tường đã bị cửa chiếm hết.</param>
-        private static void Reseat(SectionWriter writer, Transaction tr, Database db, List<HoleWork> holes, List<(SectionPart Part, List<Vector2> Outline)> gone, bool others)
+        private static void Reseat(SectionWriter writer, Transaction tr, Database db, List<BitWork> holes, List<(SectionPart Part, List<Vector2> Outline)> gone, bool others)
         {
             SectionSceneReader reader = writer.ReadAround(holes.SelectMany(h => h.Outline.Concat(h.From ?? new List<Vector2>())).Concat(gone.SelectMany(g => g.Outline)));
             SectionWallSet walls = reader.Scene.Walls;
@@ -511,8 +573,8 @@ namespace TPArch.Cad.AutoCAD.Sections
                 walls.Heal(-1, part, outline);
             }
 
-            var keys = new Dictionary<int, HoleWork>();
-            foreach (HoleWork hole in holes)
+            var keys = new Dictionary<int, BitWork>();
+            foreach (BitWork hole in holes)
             {
                 int key = reader.KeyOf(hole.Carrier.ObjectId);
                 keys[key > 0 ? key : -2 - keys.Count] = hole;
@@ -522,7 +584,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                 .Select(k => new SectionHoleMove(k.Key, k.Value.Part, k.Value.Outline, k.Value.Before, k.Value.From) { Adapt = k.Value.Adapt }).ToList();
             Dictionary<int, SectionHoleChange> moved = walls.Move(moves).ToDictionary(m => m.Key);
             writer.Rebuild(walls, reader.IdOf, db.CurrentSpaceId);
-            foreach (KeyValuePair<int, HoleWork> item in keys)
+            foreach (KeyValuePair<int, BitWork> item in keys)
             {
                 bool changed = moved.TryGetValue(item.Key, out SectionHoleChange? change);
                 SectionPart part = changed ? change!.Part : item.Value.Part;

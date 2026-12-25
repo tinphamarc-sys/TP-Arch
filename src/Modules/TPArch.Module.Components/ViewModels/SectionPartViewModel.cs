@@ -78,6 +78,11 @@ namespace TPArch.Module.Components.ViewModels
 
         public Figure? Figure { get; private set; }
 
+        /// <summary>Hình phóng to của chi tiết nhỏ (máng hắt, dày tấm trần) trong phần gập; loại khác null.</summary>
+        public Figure? Detail { get; private set; }
+
+        public bool ShowDetail => !_mixed && Detail != null;
+
         /// <summary>Đang sửa cấu kiện đã vẽ (khác: đang vẽ).</summary>
         public bool IsEdit => _edit;
 
@@ -86,11 +91,14 @@ namespace TPArch.Module.Components.ViewModels
         /// <summary>Chọn lẫn nhiều loại thì không có hình chung.</summary>
         public bool ShowFigure => !_mixed;
 
-        /// <summary>Mảng tường trên mặt đứng không thấy bề dày, hốc không có bảng kiểu → không có gì để chọn kiểu.</summary>
-        public bool ShowTypes => !_mixed && !(_part.IsWall && !_part.IsCut) && !_part.IsNiche;
+        /// <summary>Mảng tường trên mặt đứng không thấy bề dày, hốc không có bảng kiểu → không có gì để chọn kiểu. Trần: bốn hình để thêm / bỏ, hình người dùng đã sửa khác đi thì thôi.</summary>
+        public bool ShowTypes => !_mixed && !(_part.IsWall && !_part.IsCut) && !_part.IsNiche && !(_part.IsCeiling && _free);
 
-        /// <summary>Cửa, hốc trên mặt cắt nằm gọn trong tường: không có gì để canh theo điểm bấm.</summary>
-        public bool CanAlign => !_mixed && !_free && !_part.IsSlab && !_part.IsRun && !IsCutHole;
+        /// <summary>Loại có bảng kiểu để mở.</summary>
+        public bool HasTable => ShowTypes && !_part.IsCeiling;
+
+        /// <summary>Cửa, hốc trên mặt cắt nằm gọn trong tường, trần chạy từ tường tới tường: không có gì để canh theo điểm bấm.</summary>
+        public bool CanAlign => !_mixed && !_free && !_part.IsSlab && !_part.IsRun && !_part.IsCeiling && !IsCutHole;
 
         /// <summary>Cửa trên mặt cắt: thân sát mặt trái, giữa, sát mặt phải tường.</summary>
         public bool CanPlace => !_mixed && SectionHoles.CanPlace(_part);
@@ -99,20 +107,30 @@ namespace TPArch.Module.Components.ViewModels
 
         public bool CanTurn => !_mixed && !_free && _canTurn;
 
-        /// <summary>Tường, cột: tự chạm sàn dưới – dầm / sàn trên. Lúc vẽ chỉ cần khi đã gõ cao.</summary>
-        public bool CanTouch => !_mixed && !_free && (_part.IsWall || _part.IsColumn) && (_edit || _fixed);
+        /// <summary>Tường, cột: tự chạm sàn dưới – dầm / sàn trên; trần: khít hai tường, cao theo sàn trên. Lúc vẽ chỉ cần khi đã gõ cao.</summary>
+        public bool CanTouch => !_mixed && !_free && (_part.IsWall || _part.IsColumn || _part.IsCeiling) && (_edit || _fixed);
+
+        public string TouchTip => !_part.IsCeiling ? "Tự chạm sàn – dầm" : _edit ? "Khít hai tường, cao theo sàn trên" : "Cao tự theo sàn trên";
+
+        /// <summary>Trần: máng hắt ở các chỗ đổi cao.</summary>
+        public bool CanCove => !_mixed && !_free && SectionCeilings.CanCove(_part.Ceiling);
+
+        /// <summary>Trần: khung xương và ty treo.</summary>
+        public bool CanHang => !_mixed && _part.IsCeiling;
 
         public bool CanCoat => !_mixed && _part.IsCut && (_part.IsWall || _part.IsSlab);
 
         public bool CanFlip => !_mixed
-            && (SectionHoles.CanFlip(_part) || (_part.IsWall && _part.IsCut && Math.Abs(_part.LayerAt(SectionSides.Left) - _part.LayerAt(SectionSides.Right)) > 0.01));
+            && (SectionHoles.CanFlip(_part) || (_part.IsWall && _part.IsCut && Math.Abs(_part.LayerAt(SectionSides.Left) - _part.LayerAt(SectionSides.Right)) > 0.01)
+                || (!_free && SectionCeilings.CanMirror(_part.Ceiling)));
 
-        public string FlipTip => _part.IsNiche ? "Miệng hốc sang mặt kia" : !_part.IsOpening ? "Đổi bên lớp trát" : _part.IsCut ? "Cửa mở sang phía kia" : "Lật trái – phải";
+        public string FlipTip => _part.IsNiche ? "Miệng hốc sang mặt kia" : _part.IsWall ? "Đổi bên lớp trát" : _part.IsOpening && _part.IsCut ? "Cửa mở sang phía kia" : "Lật trái – phải";
 
-        /// <summary>Hatch, vật liệu, nét thấy: thứ của cấu kiện đặc. Cửa, hốc là chỗ trống.</summary>
-        public bool CanHatch => _mixed || !_part.IsHole;
+        /// <summary>Hatch, vật liệu: thứ của cấu kiện đặc. Cửa, hốc là chỗ trống; tấm trần mỏng chỉ là nét.</summary>
+        public bool CanHatch => _mixed || (!_part.IsHole && !_part.IsCeiling);
 
-        public bool CanSee => _edit && CanHatch;
+        /// <summary>Nét cắt ↔ nét thấy.</summary>
+        public bool CanSee => _edit && (_mixed || !_part.IsHole);
 
         public bool CanLintelTop => IsCutHole;
 
@@ -123,14 +141,14 @@ namespace TPArch.Module.Components.ViewModels
         public bool CanFrame => !_mixed && _part.IsOpening && _part.Hole is SectionHole hole && !hole.IsEmpty && (_part.IsCut || hole.Sample != null);
 
         /// <summary>Có nhóm nút trước vạch ngăn, và sau vạch còn nút khác.</summary>
-        public bool HasPlacing => (CanAlign || CanPlace || CanSide || CanTurn || CanTouch) && (CanHatch || IsCutHole || CanFrame);
+        public bool HasPlacing => (CanAlign || CanPlace || CanSide || CanTurn || CanTouch) && (CanHatch || CanHang || IsCutHole || CanFrame);
 
         /// <summary>Mặt đứng của cửa, hốc không có hatch → tỷ lệ không đổi gì.</summary>
-        public bool ShowMore => CanHatch || IsCutHole;
+        public bool ShowMore => CanHatch || CanHang || IsCutHole;
 
         private bool IsCutHole => !_mixed && _part.IsHole && _part.IsCut;
 
-        public string TurnTip => !_part.IsBeam ? "Đổi cạnh nhìn thấy" : _part.Along ? "Cắt ngang" : "Nhìn dọc";
+        public string TurnTip => _part.IsCeiling ? "Giữa cao ↔ giữa thấp" : !_part.IsBeam ? "Đổi cạnh nhìn thấy" : _part.Along ? "Cắt ngang" : "Nhìn dọc";
 
         public string CoatTip => _part.IsSlab ? "Lớp hoàn thiện" : "Vữa trát";
 
@@ -231,6 +249,32 @@ namespace TPArch.Module.Components.ViewModels
             }
         }
 
+        /// <summary>Máng hắt giấu đèn.</summary>
+        public bool Cove
+        {
+            get => SectionCeilings.HasCove(_part.Ceiling);
+            set
+            {
+                if (value != Cove)
+                {
+                    Raise(new SectionPartPatch { Cove = value });
+                }
+            }
+        }
+
+        /// <summary>Khung xương và ty treo; bật lại là hiện lại cả nét người dùng đã tự xóa.</summary>
+        public bool Hang
+        {
+            get => _part.Ceiling is SectionCeiling ceiling && !(ceiling.IsOff(SectionCeilings.Frame) && ceiling.IsOff(SectionCeilings.Hanger));
+            set
+            {
+                if (value != Hang)
+                {
+                    Raise(new SectionPartPatch { Frame = value });
+                }
+            }
+        }
+
         /// <summary>Chỉ thấy, không cắt qua.</summary>
         public bool IsSeen
         {
@@ -316,6 +360,10 @@ namespace TPArch.Module.Components.ViewModels
             {
                 patch = new SectionPartPatch { LintelBottom = value ?? 0 };
             }
+            else if (key == SectionCeilings.CoveKey || key == SectionCeilings.LipKey || key.StartsWith(SectionCeilings.SpanPrefix, StringComparison.Ordinal) || key.StartsWith(SectionCeilings.StepPrefix, StringComparison.Ordinal))
+            {
+                patch = new SectionPartPatch { CeilingKey = key, CeilingValue = value ?? 0 };
+            }
             else if (SectionFigures.SideOf(key) is string side)
             {
                 patch = new SectionPartPatch { LayerSide = side, LayerThickness = value ?? 0 };
@@ -356,6 +404,7 @@ namespace TPArch.Module.Components.ViewModels
                 LoadMaterials(materials);
                 LoadScales();
                 Figure = SectionFigures.Of(_part, SelectedMaterial?.Pattern ?? string.Empty, height, free, mouthLeft);
+                Detail = SectionFigures.Detail(_part, free);
                 OnPropertyChanged(string.Empty);
             }
             finally

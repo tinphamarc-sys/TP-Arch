@@ -125,6 +125,11 @@ namespace TPArch.Cad.AutoCAD.Sections
             {
                 Scene.Walls.Put(source, part, outline);
             }
+
+            if (kind == SectionCeilingKinds.Ceiling && polyline.Closed && !PolylineShapes.HasArc(polyline) && SectionEntities.ReadActual(tr, polyline) is SectionPart ceiling)
+            {
+                Scene.Ceilings[source] = (ceiling, outline); // công cụ trần thêm giật cấp, khe vào đúng trần này
+            }
         }
 
         private bool Outside(Entity entity) => Outside(entity, Matrix3d.Identity);
@@ -177,9 +182,9 @@ namespace TPArch.Cad.AutoCAD.Sections
                     kind = mark.Kind;
                     part = true;
                 }
-                else if (SectionEntities.ReadFollower(polyline) is SectionFollower follower && SectionHoles.IsBit(follower.Side))
+                else if (SectionEntities.ReadFollower(polyline) is SectionFollower follower && SectionBits.IsBit(follower.Side))
                 {
-                    return; // khung cửa, lanh tô, vữa bọc: nét trong lòng tường, không phải thứ để chạm hay dóng
+                    return; // khung cửa, lanh tô, vữa bọc, khung xương trần, dây LED: nét đi theo, không phải thứ để chạm hay dóng
                 }
                 else if (polyline.Closed && DeployTags.Read(polyline) is DeployTag tag)
                 {

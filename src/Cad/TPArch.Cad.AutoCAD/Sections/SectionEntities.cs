@@ -30,11 +30,14 @@ namespace TPArch.Cad.AutoCAD.Sections
         /// <summary>Handle hatch (0 = không có).</summary>
         public long Hatch { get; set; }
 
-        /// <summary>Handle thứ đi theo, theo tên: lớp vữa (<c>SectionLayer.Key</c>), thân cửa (<c>SectionHoles.Body</c>), lanh tô, vữa bọc, hatch của chúng (<c>SectionBit.Key</c>).</summary>
+        /// <summary>Handle thứ đi theo, theo tên: lớp vữa (<c>SectionLayer.Key</c>), thân cửa (<c>SectionHoles.Body</c>), lanh tô, vữa bọc, hatch của chúng, khung xương, đèn, ty treo trần (<c>SectionBit.Key</c>).</summary>
         public List<(string Side, long Handle)> Layers { get; } = new List<(string, long)>();
 
-        /// <summary>Cửa, hốc: bản sao dữ liệu ngay trong dấu (mẫu cửa chỉ còn cỡ) — nét đã bị xóa chỉ còn đọc được dấu, vẫn phải biết đã khoét tường thế nào để liền lại.</summary>
-        public SectionPart? Hole { get; set; }
+        /// <summary>
+        /// Cửa, hốc, trần (<see cref="SectionBits.Has"/>): bản sao dữ liệu ngay trong dấu (mẫu cửa chỉ còn cỡ) — để biết nét đi theo đáng lẽ đứng ở đâu; cửa đã bị xóa chỉ còn đọc được dấu, vẫn phải biết đã
+        /// khoét tường thế nào để liền lại.
+        /// </summary>
+        public SectionPart? Data { get; set; }
     }
 
     /// <summary>Dấu XData của hatch / lớp phụ / nét của cửa / thân cửa: polyline chủ, tên (hoặc <see cref="SectionEntities.HatchSide"/>), vân hình lúc tool ghi.</summary>
@@ -115,9 +118,48 @@ namespace TPArch.Cad.AutoCAD.Sections
             return new SectionPose(new Vector2(origin.X, origin.Y), new Vector2(x.X, x.Y), new Vector2(y.X, y.Y));
         }
 
-        /// <summary>Vân hình của món đi theo: nét = các đỉnh, thân cửa = thế đứng của block.</summary>
+        /// <summary>Vân hình của món đi theo: nét = các đỉnh, mảng hatch đứng riêng (ty treo) = đường biên, thân cửa = thế đứng của block.</summary>
         public static string ShapeOf(DBObject obj) => obj is Polyline line ? PolylineShapes.Of(line)
+            : obj is Hatch hatch ? PolylineShapes.Of(RingOf(hatch).Select(p => new BulgePoint(p, 0)), closed: true)
             : obj is BlockReference body ? PolylineShapes.Of(PoseOf(body).Points().Select(p => new BulgePoint(p, 0)), closed: false) : string.Empty;
+
+        /// <summary>Đường biên của một mảng hatch chữ nhật đứng riêng; hatch nhiều vòng, có cung → rỗng (không phải mảng tool vẽ).</summary>
+        public static List<Vector2> RingOf(Hatch hatch)
+        {
+            var ring = new List<Vector2>();
+            if (hatch.NumberOfLoops != 1)
+            {
+                return ring;
+            }
+
+            HatchLoop loop = hatch.GetLoopAt(0);
+            if (loop.IsPolyline)
+            {
+                foreach (BulgeVertex vertex in loop.Polyline)
+                {
+                    ring.Add(new Vector2(vertex.Vertex.X, vertex.Vertex.Y));
+                }
+            }
+            else
+            {
+                foreach (Curve2d curve in loop.Curves)
+                {
+                    if (!(curve is LineSegment2d line))
+                    {
+                        return new List<Vector2>();
+                    }
+
+                    ring.Add(new Vector2(line.StartPoint.X, line.StartPoint.Y));
+                }
+            }
+
+            if (ring.Count > 1 && ring[0].DistanceTo(ring[ring.Count - 1]) < SectionShapes.Tol)
+            {
+                ring.RemoveAt(ring.Count - 1); // vòng ghi cả điểm khép
+            }
+
+            return ring;
+        }
 
         /// <summary>Tên gốc block của một bản chèn (không theo mã dự án).</summary>
         public static string NameOf(Transaction tr, BlockReference reference) =>
@@ -189,6 +231,11 @@ namespace TPArch.Cad.AutoCAD.Sections
                 return follower; // thân cửa luôn là của ô: dời riêng thân thì cả ô đi theo (SectionSync), không có thân "lạc"
             }
 
+            if (obj is Hatch fill && SectionCeilings.IsBit(follower.Side))
+            {
+                return follower.Shape == ShapeOf(fill) || SectionShapes.SameCorners(ExpectedBit(carrier, mark, follower.Side), RingOf(fill)) ? follower : null;
+            }
+
             if (obj is Hatch hatch)
             {
                 return hatch.Associative || (BoundaryOf(tr, carrier, mark, follower.Side) is Polyline boundary && Covers(boundary, hatch)) ? follower : null;
@@ -209,37 +256,40 @@ namespace TPArch.Cad.AutoCAD.Sections
                 return null;
             }
 
-            List<Vector2> outline = PolylineShapes.Vertices(carrier), points = PolylineShapes.Vertices(line);
-            bool ours = mark.Hole != null
-                ? SectionShapes.Same(Expected(mark, outline).FirstOrDefault(b => b.Key == follower.Side)?.Points, points)
-                : SectionShapes.AttachedLayer(mark.Kind, outline, SectionSides.Of(follower.Side), points) != null;
+            List<Vector2> points = PolylineShapes.Vertices(line);
+            bool ours = mark.Data != null
+                ? SectionShapes.Same(ExpectedBit(carrier, mark, follower.Side), points)
+                : SectionShapes.AttachedLayer(mark.Kind, PolylineShapes.Vertices(carrier), SectionSides.Of(follower.Side), points) != null;
             return ours ? follower : null;
         }
 
-        /// <summary>Nét của ô ở chỗ đang đứng (sau khi người dùng dời, xoay, lật, phóng, kéo giãn cả cụm) theo dữ liệu trong dấu.</summary>
+        /// <summary>Nét đi theo cửa, hốc, trần ở chỗ đang đứng (sau khi người dùng dời, xoay, lật, phóng, kéo giãn cả cụm) theo dữ liệu trong dấu.</summary>
         public static List<SectionBit> Expected(SectionMark mark, IReadOnlyList<Vector2> outline) =>
-            Now(mark, outline) is SectionPart part ? SectionHoles.Bits(part, outline) : new List<SectionBit>();
+            Now(mark, outline) is SectionPart part ? SectionBits.Of(part, outline) : new List<SectionBit>();
+
+        private static List<Vector2>? ExpectedBit(Polyline carrier, SectionMark mark, string key) =>
+            PolylineShapes.HasArc(carrier) ? null : Expected(mark, PolylineShapes.Vertices(carrier)).FirstOrDefault(b => b.Key == key)?.Points;
 
         /// <summary>Thân cửa của ô ở chỗ đang đứng.</summary>
         public static SectionBody? ExpectedBody(SectionMark mark, IReadOnlyList<Vector2> outline) =>
-            Now(mark, outline) is SectionPart part ? SectionBody.Of(part, outline) : null;
+            Now(mark, outline) is SectionPart part && part.IsHole ? SectionBody.Of(part, outline) : null;
 
         private static SectionPart? Now(SectionMark mark, IReadOnlyList<Vector2> outline)
         {
-            if (!(mark.Hole is SectionPart hole))
+            if (!(mark.Data is SectionPart data))
             {
                 return null;
             }
 
-            SectionPart part = hole.Clone();
+            SectionPart part = data.Clone();
             Rescale(part, PolylineShapes.Parse(mark.Shape), outline);
             return part;
         }
 
-        /// <summary>Ô vừa SCALE đều → số đo trong dữ liệu nhân theo.</summary>
+        /// <summary>Cửa, hốc, trần vừa SCALE đều → số đo trong dữ liệu nhân theo.</summary>
         public static bool Rescale(SectionPart part, IReadOnlyList<Vector2> before, IReadOnlyList<Vector2> now)
         {
-            if (!part.IsHole || !(SectionFrame.Of(before) is SectionFrame a) || !(SectionFrame.Of(now) is SectionFrame b))
+            if (!SectionBits.Has(part) || !(SectionFrame.Of(before) is SectionFrame a) || !(SectionFrame.Of(now) is SectionFrame b))
             {
                 return false;
             }
@@ -250,7 +300,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                 return false;
             }
 
-            SectionHoles.Rescale(part, x);
+            SectionBits.Rescale(part, x);
             return true;
         }
 
@@ -297,9 +347,9 @@ namespace TPArch.Cad.AutoCAD.Sections
                 alive.Add(follower.Side);
             }
 
-            if (part.IsHole)
+            if (SectionBits.Has(part))
             {
-                SectionHoles.MarkMissing(part, PolylineShapes.Vertices(carrier), alive);
+                SectionBits.MarkMissing(part, PolylineShapes.Vertices(carrier), alive);
                 return;
             }
 
@@ -378,16 +428,16 @@ namespace TPArch.Cad.AutoCAD.Sections
                 return null;
             }
 
-            using (ResultBuffer? data = obj.GetXDataForApplication(CarrierApp))
+            using (ResultBuffer? xdata = obj.GetXDataForApplication(CarrierApp))
             {
-                if (data is null)
+                if (xdata is null)
                 {
                     return null;
                 }
 
                 var mark = new SectionMark();
-                var hole = new StringBuilder();
-                foreach (string text in Strings(data))
+                var data = new StringBuilder();
+                foreach (string text in Strings(xdata))
                 {
                     int cut = text.IndexOf(':');
                     if (cut <= 0)
@@ -411,7 +461,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                             mark.Shape += value;
                             break;
                         case "d":
-                            hole.Append(value);
+                            data.Append(value);
                             break;
                         case "f":
                             mark.Hatch = Parse(value);
@@ -427,7 +477,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                     }
                 }
 
-                mark.Hole = Unpack(hole.ToString());
+                mark.Data = Unpack(data.ToString());
                 return mark;
             }
         }
@@ -450,9 +500,9 @@ namespace TPArch.Cad.AutoCAD.Sections
                 texts.Add("l:" + side + "=" + Hex(handle));
             }
 
-            if (mark.Hole != null)
+            if (mark.Data != null)
             {
-                AddChunks(texts, "d:", Pack(mark.Hole.Slim()));
+                AddChunks(texts, "d:", Pack(mark.Data.Slim()));
             }
 
             Write(carrier, CarrierApp, texts);
@@ -508,9 +558,9 @@ namespace TPArch.Cad.AutoCAD.Sections
         {
             SymbolTables.EnsureRegApp(tr, entity.Database, FollowerApp);
             var texts = new List<string> { "o:" + Hex(owner), "e:" + side };
-            if (entity is Polyline polyline)
+            if (entity is Polyline || SectionCeilings.IsBit(side))
             {
-                AddShape(texts, PolylineShapes.Of(polyline));
+                AddShape(texts, ShapeOf(entity));
             }
 
             Write(entity, FollowerApp, texts);

@@ -13,7 +13,7 @@ using TPArch.Core.Sections;
 namespace TPArch.Module.Components.Services
 {
     /// <summary>
-    /// Rê dầm, sàn, cột, tường, cửa, hốc trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md): hình tạm nét đứt cam đúng chỗ sẽ vẽ (đã chạm sàn, treo dưới sàn, nằm gọn trong tường), dim tạm tới cấu kiện hai bên. Phép tính ở Core
+    /// Rê dầm, sàn, cột, tường, cửa, hốc, trần trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md): hình tạm nét đứt cam đúng chỗ sẽ vẽ (đã chạm sàn, treo dưới sàn, nằm gọn trong tường), dim tạm tới cấu kiện hai bên. Phép tính ở Core
     /// (<see cref="SectionPlacer"/>) — lớp này chỉ hỏi điểm và vẽ.
     /// </summary>
     internal sealed class SectionPartJig : DrawJig, IDisposable
@@ -63,6 +63,9 @@ namespace TPArch.Module.Components.Services
 
         public SectionDrawOptions Options { get; } = new SectionDrawOptions();
 
+        /// <summary>Hình đang vẽ (<see cref="DrawViews"/>) — trần ở mặt đứng cũng là nét cắt nên không đọc được từ <see cref="Part"/>.</summary>
+        public string View { get; private set; } = DrawViews.Section;
+
         /// <summary>Điểm đã bấm của hình đang vẽ (sàn, dầm nhìn dọc, mảng tường).</summary>
         public IReadOnlyList<Vector2> Clicks => _clicks;
 
@@ -73,7 +76,7 @@ namespace TPArch.Module.Components.Services
         /// <summary>Hình tại con trỏ; null khi chưa đủ điểm.</summary>
         public SectionDraft? Draft { get; private set; }
 
-        /// <summary>Cửa, hốc đang rê: miệng / phía mở ở mặt trái tường, cửa mặt đứng không bị lật. Con trỏ sang bên kia tường là đổi.</summary>
+        /// <summary>Cửa, hốc đang rê: miệng / phía mở ở mặt trái tường, cửa mặt đứng không bị lật; khe rèm: ở đầu trái trần. Con trỏ sang bên kia là đổi.</summary>
         public bool MouthLeft { get; private set; } = true;
 
         /// <summary><see cref="MouthLeft"/> vừa đổi — hình trên bảng nhỏ quay theo.</summary>
@@ -100,6 +103,14 @@ namespace TPArch.Module.Components.Services
                 _clicks.Clear();
             }
 
+            Invalidate();
+        }
+
+        /// <summary>Sang mặt cắt / mặt đứng.</summary>
+        public void SetView(string view)
+        {
+            View = DrawViews.Normalize(view);
+            Options.Elevation = View == DrawViews.Elevation;
             Invalidate();
         }
 
@@ -247,11 +258,24 @@ namespace TPArch.Module.Components.Services
         private void Rebuild()
         {
             Draft = BuildAt(Cursor);
-            if (Part.IsHole && SectionFrame.Of(Draft?.Outline) is SectionFrame frame && frame.FacesRight != MouthLeft)
+            bool? left = Part.IsHole ? SectionFrame.Of(Draft?.Outline)?.FacesRight : Part.IsCeiling ? SlotLeft() : null;
+            if (left is bool now && now != MouthLeft)
             {
-                MouthLeft = frame.FacesRight;
+                MouthLeft = now;
                 Turned?.Invoke();
             }
+        }
+
+        /// <summary>Khe rèm đang rê nằm ở nửa trái trần; hình khác đối xứng → như chưa lật.</summary>
+        private bool? SlotLeft()
+        {
+            if (Part.TypeId != SectionCeilingKinds.Curtain)
+            {
+                return true;
+            }
+
+            return Draft?.Dims.FirstOrDefault(d => d.Key.StartsWith(SectionCeilings.SpanPrefix, StringComparison.Ordinal)) is SectionDim slot
+                ? slot.A.X + slot.B.X < Draft.Outline.Min(p => p.X) + Draft.Outline.Max(p => p.X) : (bool?)null;
         }
 
         /// <summary>Nắn điểm rê tự do (ngang, thẳng hàng, số tròn — <see cref="SectionSteering"/>); điểm bắt vào nét hoặc gõ thì giữ đúng.</summary>
@@ -274,9 +298,13 @@ namespace TPArch.Module.Components.Services
 
         private string Message()
         {
-            string view = DrawViews.Name(Part.View).ToLowerInvariant();
+            string view = DrawViews.Name(View).ToLowerInvariant();
             switch (Gesture)
             {
+                case SectionGesture.Place when Part.IsCeiling:
+                    return _clicks.Count > 0 ? "Đầu kia của trần hoặc gõ chiều dài"
+                        : HasCursor && Draft is null ? "Đầu trần (" + view + ")"
+                        : "Bấm trong phòng để vẽ " + SectionPartNames.InText(SectionPartNames.Of(Part)) + " (" + view + ")";
                 case SectionGesture.Path when _clicks.Count == 0:
                     return (Part.Align > 0 ? "Điểm đầu đáy sàn (" : "Điểm đầu mặt sàn (") + view + ")";
                 case SectionGesture.Path:
@@ -307,6 +335,13 @@ namespace TPArch.Module.Components.Services
                     keywords.AddKey(KeyAlign, "F", "Chỗ trong tường");
                 }
             }
+            else if (Part.IsCeiling)
+            {
+                if (SectionCeilings.CanCove(Part.Ceiling))
+                {
+                    keywords.AddKey(KeyAlign, "F", "Gờ hắt");
+                }
+            }
             else if (Gesture == SectionGesture.Place)
             {
                 keywords.AddKey(KeyAlign, "F", "Canh mép");
@@ -321,7 +356,7 @@ namespace TPArch.Module.Components.Services
             {
                 if (CanTurn)
                 {
-                    keywords.AddKey(KeyTurn, "R", !Part.IsBeam ? "Đổi cạnh" : Part.Along ? "Cắt ngang" : "Nhìn dọc");
+                    keywords.AddKey(KeyTurn, "R", TurnText(Part));
                 }
 
                 keywords.AddKey(KeyLines, "N", "Từ nét");
@@ -334,11 +369,15 @@ namespace TPArch.Module.Components.Services
 
             if (_clicks.Count == 0)
             {
-                DrawViewKeys.Add(keywords, Part.View);
+                DrawViewKeys.Add(keywords, View);
             }
 
             keywords.Add(KeyDistance, KeyDistance, KeyDistance, false, true);
         }
+
+        /// <summary>Chữ của từ khóa / phím Xoay: sẽ đổi sang gì.</summary>
+        public static string TurnText(SectionPart part) =>
+            part.IsCeiling ? (SectionCeilings.IsMiddleLow(part.Ceiling) ? "Giữa cao" : "Giữa thấp") : !part.IsBeam ? "Đổi cạnh" : part.Along ? "Cắt ngang" : "Nhìn dọc";
 
         private static bool IsGap(SectionDim dim) => dim.Key == SectionDim.Left || dim.Key == SectionDim.Right;
 

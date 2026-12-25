@@ -25,6 +25,9 @@ namespace TPArch.Core.Sections
         public static readonly IReadOnlyList<string> Shapes = new[] { Flat, Step, Curtain, Led };
 
         public static string Name(string? shape) => shape == Step ? "Giật cấp" : shape == Curtain ? "Khe rèm" : shape == Led ? "Khe LED" : "Phẳng";
+
+        /// <summary>Tên đủ nghĩa khi đứng một mình: "Trần giật cấp", "Khe rèm"…</summary>
+        public static string Title(string? shape) => shape == Curtain || shape == Led ? Name(shape) : "Trần " + SectionPartNames.InText(Name(shape));
     }
 
     /// <summary>

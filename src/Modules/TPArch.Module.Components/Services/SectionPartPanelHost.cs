@@ -14,12 +14,13 @@ using TPArch.Core.Shortcuts;
 using TPArch.Module.Components.ViewModels;
 using TPArch.Module.Components.Views;
 using TPArch.UI.QuickPanel;
+using TPArch.UI.State;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace TPArch.Module.Components.Services
 {
     /// <summary>
-    /// Bảng nhỏ của dầm, sàn, cột, tường, cửa, hốc vẽ trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md mục 4): lúc vẽ (<see cref="ShowDraw"/> — đổi gì hình rê đổi ngay) và lúc chọn (<see cref="ShowEdit"/> —
+    /// Bảng nhỏ của dầm, sàn, cột, tường, cửa, hốc, trần vẽ trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md mục 4): lúc vẽ (<see cref="ShowDraw"/> — đổi gì hình rê đổi ngay) và lúc chọn (<see cref="ShowEdit"/> —
     /// đổi gì áp cho mọi món đang chọn bằng TPA_PART_EDIT, một bước UNDO).
     /// </summary>
     internal sealed class SectionPartPanelHost : IDisposable
@@ -31,6 +32,7 @@ namespace TPArch.Module.Components.Services
 
         private const string DoorIcon = "M2.5,17.5 H17.5 M5,17.5 V2.5 H15 V17.5 M5,2.5 L10.5,4.5 V15.5 L5,17.5 M9,9.5 V11";
         private const string NicheIcon = "M2,6 H7 V10.5 H13 V6 H18 M2,14 H18 M7,6 H13";
+        private const string CeilingIcon = "M2.5,2.5 H17.5 V5 H2.5 Z M2.5,14 H6.5 V9 H13.5 V14 H17.5";
 
         private readonly ICommandSender _commands;
         private readonly SectionPartViewModel _viewModel = new SectionPartViewModel();
@@ -100,7 +102,8 @@ namespace TPArch.Module.Components.Services
             _shown = part.Clone();
             _mouthLeft = mouthLeft;
             string size = Size(part);
-            _window.SetHeader((part.IsHole ? "Đặt " : "Vẽ ") + SectionPartNames.Of(part).ToLowerInvariant(), DrawViews.Name(part.View) + (size.Length > 0 ? " · " + size : string.Empty), Icon(part.Kind));
+            _window.SetHeader(
+                (part.IsHole ? "Đặt " : "Vẽ ") + SectionPartNames.InText(SectionPartNames.Of(part)), DrawViews.Name(DrawViewState.Current) + (size.Length > 0 ? " · " + size : string.Empty), Icon(part.Kind));
             _window.SetHints(Hints(part));
             Load(_shown, part.IsBeam ? part.Height : fixedHeight);
         }
@@ -138,7 +141,7 @@ namespace TPArch.Module.Components.Services
             window.PositionKey = "section.edit";
             string name = SectionPartNames.Of(_shown.Kind);
             window.SetHeader(
-                parts.Count == 1 ? SectionPartNames.Of(_shown) : _mixed ? parts.Count + " cấu kiện" : parts.Count + " " + name.ToLowerInvariant(),
+                parts.Count == 1 ? SectionPartNames.Of(_shown) : _mixed ? parts.Count + " cấu kiện" : parts.Count + " " + SectionPartNames.InText(name),
                 _mixed ? string.Empty : Size(_shown), Icon(_mixed ? string.Empty : _shown.Kind));
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });
             Load(_shown, _shown.Height);
@@ -173,12 +176,12 @@ namespace TPArch.Module.Components.Services
             _window = null;
         }
 
-        /// <summary>"DM200x400"; cỡ không khớp kiểu nào thì ghi cỡ; mảng tường mặt đứng không thấy bề dày → ghi cao; cửa luôn kèm rộng × cao.</summary>
+        /// <summary>"DM200x400"; cỡ không khớp kiểu nào thì ghi cỡ; mảng tường mặt đứng không thấy bề dày, trần → ghi cao; cửa luôn kèm rộng × cao.</summary>
         private static string Size(SectionPart part)
         {
             string width = part.Width.ToString("0.#", CultureInfo.InvariantCulture), height = part.Height.ToString("0.#", CultureInfo.InvariantCulture);
             return part.IsHole ? (part.Code.Length > 0 ? part.Code + " · " : string.Empty) + width + "×" + height
-                : part.IsWall && !part.IsCut ? (part.Height > 0 ? "cao " + height : string.Empty)
+                : part.IsCeiling || (part.IsWall && !part.IsCut) ? (part.Height > 0 ? "cao " + height : string.Empty)
                 : part.Code.Length > 0 ? part.Code
                 : part.IsBeam ? width + "×" + height
                 : (part.IsColumn ? "rộng " : "dày ") + width;
@@ -200,6 +203,8 @@ namespace TPArch.Module.Components.Services
                     return DoorIcon;
                 case SectionHoleKinds.Niche:
                     return NicheIcon;
+                case SectionCeilingKinds.Ceiling:
+                    return CeilingIcon;
                 default:
                     return string.Empty;
             }
@@ -222,6 +227,13 @@ namespace TPArch.Module.Components.Services
             {
                 yield return (ToolShortcuts.KeyName(ToolActions.Cycle), "Mặt / đáy");
             }
+            else if (part.IsCeiling)
+            {
+                if (SectionCeilings.CanCove(part.Ceiling))
+                {
+                    yield return (ToolShortcuts.KeyName(ToolActions.Cycle), "Gờ hắt");
+                }
+            }
             else if (!part.IsRun)
             {
                 yield return (ToolShortcuts.KeyName(ToolActions.Cycle), "Canh mép");
@@ -229,7 +241,7 @@ namespace TPArch.Module.Components.Services
 
             if (SectionTypeSource.CanTurn(part, true))
             {
-                yield return (ToolShortcuts.KeyName(ToolActions.Rotate), part.IsBeam ? part.Along ? "Cắt ngang" : "Nhìn dọc" : "Đổi cạnh");
+                yield return (ToolShortcuts.KeyName(ToolActions.Rotate), SectionPartJig.TurnText(part));
             }
 
             if (part.IsOpening && SectionHoles.CanFlip(part))
@@ -285,7 +297,7 @@ namespace TPArch.Module.Components.Services
             }
 
             var window = new QuickPanelWindow { PanelWidth = 304 };
-            _view = new SectionPartPanel(_viewModel, () => (SectionTypeSource.Strip(_shown.Kind, _shown.TypeId), _shown.TypeId));
+            _view = new SectionPartPanel(_viewModel, () => (SectionTypeSource.Strip(_shown), _shown.TypeId));
             window.SetBody(_view);
             window.EscapePressed = () => _view.CancelTyping();
             window.CloseRequested += (sender, args) =>

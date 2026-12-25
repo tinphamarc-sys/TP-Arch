@@ -164,6 +164,11 @@ namespace TPArch.Core.Sections
                 return ArrangeBand(points) ?? points;
             }
 
+            if (kind == SectionCeilingKinds.Ceiling)
+            {
+                return SectionCeilings.Arrange(points) ?? points;
+            }
+
             if (points.Count != 4)
             {
                 return points;
@@ -468,6 +473,10 @@ namespace TPArch.Core.Sections
         /// <summary>Cùng số đỉnh, từng đỉnh trùng nhau.</summary>
         public static bool Same(IReadOnlyList<Vector2>? a, IReadOnlyList<Vector2>? b, double tolerance = Tol) =>
             a != null && b != null && a.Count == b.Count && !a.Where((p, i) => !p.IsEqualTo(b[i], tolerance)).Any();
+
+        /// <summary>Cùng các đỉnh, bất kể bắt đầu từ đỉnh nào, đi chiều nào (biên hatch sau khi MIRROR).</summary>
+        public static bool SameCorners(IReadOnlyList<Vector2>? a, IReadOnlyList<Vector2>? b, double tolerance = Tol) =>
+            a != null && b != null && a.Count == b.Count && a.All(p => b.Any(q => p.IsEqualTo(q, tolerance))) && b.All(p => a.Any(q => p.IsEqualTo(q, tolerance)));
 
         /// <summary>Bỏ điểm trùng, gộp các đoạn thẳng hàng đi cùng chiều.</summary>
         public static List<Vector2> Clean(IReadOnlyList<Vector2>? path)

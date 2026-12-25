@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Core.Geometry;
@@ -186,6 +187,25 @@ namespace TPArch.Cad.AutoCAD
                 hatch.PatternAngle = angle;
                 hatch.SetHatchPattern(patternType, pattern);
             }
+        }
+
+        /// <summary>Đổi đường biên của một hatch KHÔNG liên kết đang có (một vòng, đoạn thẳng) — mẫu, màu, layer giữ nguyên; gọi <c>EvaluateHatch</c> sau đó.</summary>
+        public static void SetLoop(Hatch hatch, IReadOnlyList<Vector2> loop)
+        {
+            while (hatch.NumberOfLoops > 0)
+            {
+                hatch.RemoveLoopAt(hatch.NumberOfLoops - 1);
+            }
+
+            var vertices = new Point2dCollection();
+            var bulges = new DoubleCollection();
+            foreach (Vector2 p in loop.Concat(new[] { loop[0] })) // khép vòng: điểm cuối = điểm đầu
+            {
+                vertices.Add(p.ToPoint2d());
+                bulges.Add(0);
+            }
+
+            hatch.AppendLoop(HatchLoopTypes.External | HatchLoopTypes.Polyline, vertices, bulges);
         }
 
         /// <summary>

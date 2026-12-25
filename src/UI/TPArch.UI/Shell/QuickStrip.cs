@@ -33,6 +33,9 @@ namespace TPArch.UI.Shell
 
         public Func<FrameworkElement> Picture { get; }
 
+        /// <summary>Ô này đang bật, bất kể kiểu đang dùng là gì — trần có cả giật cấp lẫn khe rèm thì hai ô cùng sáng.</summary>
+        public bool IsOn { get; set; }
+
         internal string Signature => string.Join("|", Id, Label, Tip, Look);
     }
 
@@ -131,9 +134,9 @@ namespace TPArch.UI.Shell
                 }
             }
 
-            foreach (KeyValuePair<string, Button> tile in _tiles)
+            foreach (QuickStripItem item in items)
             {
-                tile.Value.Tag = string.Equals(tile.Key, current, StringComparison.Ordinal);
+                _tiles[item.Id].Tag = item.IsOn || string.Equals(item.Id, current, StringComparison.Ordinal);
             }
         }
 

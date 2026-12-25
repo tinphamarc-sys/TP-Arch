@@ -18,7 +18,7 @@ using SectionType = TPArch.Core.Sections.SectionType;
 namespace TPArch.Module.Components.Commands
 {
     /// <summary>
-    /// Dầm, sàn, cột, tường, cửa, hốc VẼ RỜI trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md; người dùng 24/12: "có thể vẽ dầm, sàn… tự do ở mặt cắt"): cùng lệnh, cùng kiểu với mặt bằng, vẽ theo hình
+    /// Dầm, sàn, cột, tường, cửa, hốc, trần VẼ RỜI trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md; người dùng 24/12: "có thể vẽ dầm, sàn… tự do ở mặt cắt"): cùng lệnh, cùng kiểu với mặt bằng, vẽ theo hình
     /// đang chọn ở nút gạt Bằng · Cắt · Đứng. Sửa trên bảng nhỏ = TPA_PART_EDIT; sửa bằng lệnh AutoCAD → TPA_PART_SYNC_AUTO nhận lại.
     /// </summary>
     public sealed partial class ComponentCommands
@@ -27,7 +27,7 @@ namespace TPArch.Module.Components.Commands
         internal static bool DrawSection(string kind)
         {
             bool done = true;
-            string action = "vẽ " + SectionPartNames.Of(kind).ToLowerInvariant() + " trên " + DrawViews.Name(DrawViewState.Current).ToLowerInvariant();
+            string action = "vẽ " + SectionPartNames.InText(SectionPartNames.Of(kind)) + " trên " + DrawViews.Name(DrawViewState.Current).ToLowerInvariant();
             Run(action, (doc, ed, settings) => done = new SectionDrawSession(doc, settings, kind).Run(), updateSchedules: false);
             return done;
         }
@@ -73,6 +73,7 @@ namespace TPArch.Module.Components.Commands
                 List<ObjectId> ids = panel.Handles.Select(h => db.TryGetObjectId(new Handle(h), out ObjectId id) ? id : ObjectId.Null).Where(i => !i.IsNull && !i.IsErased).ToList();
                 bool delete = patches.Any(p => p.Delete);
                 int loose = 0;
+                bool ceilings = false;
                 var warnings = new List<string>();
                 db.Run(tr =>
                 {
@@ -80,6 +81,7 @@ namespace TPArch.Module.Components.Commands
                     var editor = new SectionPartEditor(tr, writer, patches);
                     editor.Run(ids, db.CurrentSpaceId);
                     loose = editor.Loose;
+                    ceilings = editor.IsCeilings;
                     warnings.AddRange(writer.Warnings);
                 });
 
@@ -95,7 +97,7 @@ namespace TPArch.Module.Components.Commands
 
                 if (loose > 0)
                 {
-                    Toasts.Info(loose == 1 ? "Chưa có sàn, dầm để chạm" : loose + " món chưa có sàn, dầm để chạm", "section.touch");
+                    Toasts.Info(ceilings ? "Chưa thấy đủ hai mặt tường quanh trần" : loose == 1 ? "Chưa có sàn, dầm để chạm" : loose + " món chưa có sàn, dầm để chạm", "section.touch");
                 }
 
                 PrintWarnings(ed, warnings);

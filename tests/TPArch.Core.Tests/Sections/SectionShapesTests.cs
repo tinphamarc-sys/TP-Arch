@@ -230,6 +230,18 @@ namespace TPArch.Core.Tests.Sections
             Assert.Null(SectionShapes.AttachedLayer(SolidKinds.Wall, wall, SectionSides.Left, new List<Vector2>(layer) { [2] = P(-15, 2500) }));
         }
 
+        /// <summary>Biên hatch sau MIRROR, hoặc do AutoCAD ghi lại: vẫn bốn góc đó, khác đỉnh đầu và chiều đi.</summary>
+        [Fact]
+        public void SameCorners_IgnoresStartAndDirection()
+        {
+            List<Vector2> ring = SectionShapes.Rect(0, 2765, 3240, 3500);
+            Assert.True(SectionShapes.SameCorners(ring, ring.Skip(2).Concat(ring.Take(2)).Reverse().ToList()));
+            Assert.True(SectionShapes.SameCorners(ring, ring.Select(p => P(p.X + 0.2, p.Y)).ToList(), 0.5));
+            Assert.False(SectionShapes.SameCorners(ring, ring.Select(p => P(p.X + 5, p.Y)).ToList()));
+            Assert.False(SectionShapes.SameCorners(ring, ring.Take(3).ToList()));
+            Assert.False(SectionShapes.SameCorners(ring, null));
+        }
+
         private static bool SameBox(IReadOnlyList<Vector2> points, double x0, double y0, double x1, double y1) =>
             points.Count == 4 && Math.Abs(points.Min(p => p.X) - x0) < 1e-6 && Math.Abs(points.Min(p => p.Y) - y0) < 1e-6
             && Math.Abs(points.Max(p => p.X) - x1) < 1e-6 && Math.Abs(points.Max(p => p.Y) - y1) < 1e-6;

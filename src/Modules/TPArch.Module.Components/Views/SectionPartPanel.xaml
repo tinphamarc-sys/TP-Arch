@@ -21,7 +21,7 @@
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
         </Button>
         <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TypesCommand}" ToolTip="Bảng kiểu"
-                Visibility="{Binding ShowTypes, Converter={StaticResource BoolToVisibility}}">
+                Visibility="{Binding HasTable, Converter={StaticResource BoolToVisibility}}">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Settings}" />
         </Button>
         <Button Style="{StaticResource Tpa.IconButton.Danger}" Command="{Binding DeleteCommand}" ToolTip="Xóa"
@@ -38,7 +38,7 @@
     <!-- Ô hình các kiểu hay dùng (QuickStrip dựng trong code-behind) -->
     <Border x:Name="StripHost" MinHeight="50" Margin="0,0,0,6" Visibility="{Binding ShowTypes, Converter={StaticResource BoolToVisibility}}" />
 
-    <!-- Hàng icon: canh theo điểm bấm / chỗ của cửa trong tường · xoay · tự chạm | lanh tô · đà dưới · thân cửa | trát · hatch · nét thấy -->
+    <!-- Hàng icon: canh theo điểm bấm / chỗ của cửa trong tường · xoay · tự chạm | lanh tô · đà dưới · thân cửa | gờ hắt · khung trần | trát · hatch · nét thấy -->
     <StackPanel Orientation="Horizontal">
       <StackPanel Orientation="Horizontal" Visibility="{Binding CanAlign, Converter={StaticResource BoolToVisibility}}">
         <RadioButton Style="{StaticResource Tpa.IconToggle}" GroupName="SectionAlign" IsChecked="{Binding AlignLeft, Mode=TwoWay}" ToolTip="Canh mép trái">
@@ -74,7 +74,7 @@
               Visibility="{Binding CanTurn, Converter={StaticResource BoolToVisibility}}">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Rotate}" />
       </Button>
-      <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TouchCommand}" ToolTip="Tự chạm sàn – dầm"
+      <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TouchCommand}" ToolTip="{Binding TouchTip}"
               Visibility="{Binding CanTouch, Converter={StaticResource BoolToVisibility}}">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Touch}" />
       </Button>
@@ -90,6 +90,14 @@
       <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding Frame, Mode=TwoWay}" ToolTip="Khung, cánh cửa"
                     Visibility="{Binding CanFrame, Converter={StaticResource BoolToVisibility}}">
         <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.DoorFrame}" />
+      </ToggleButton>
+      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding Cove, Mode=TwoWay}" ToolTip="Gờ hắt giấu đèn"
+                    Visibility="{Binding CanCove, Converter={StaticResource BoolToVisibility}}">
+        <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.Cove}" />
+      </ToggleButton>
+      <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding Hang, Mode=TwoWay}" ToolTip="Khung xương, ty treo"
+                    Visibility="{Binding CanHang, Converter={StaticResource BoolToVisibility}}">
+        <Path Style="{StaticResource Tpa.ToggleIcon}" Data="{StaticResource Tpa.Icon.Hanger}" />
       </ToggleButton>
       <ToggleButton Style="{StaticResource Tpa.IconToggle}" IsChecked="{Binding Coats, Mode=TwoWay}" ToolTip="{Binding CoatTip}"
                     Visibility="{Binding CanCoat, Converter={StaticResource BoolToVisibility}}">
@@ -114,7 +122,11 @@
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
+        <!-- Trần: máng hắt phóng to, số gõ thẳng trên dim -->
+        <c:DimFigure x:Name="DetailBox" Grid.Row="2" Grid.ColumnSpan="2" Height="104" Margin="0,8,0,0" Figure="{Binding Detail}"
+                     Visibility="{Binding ShowDetail, Converter={StaticResource BoolToVisibility}}" />
         <TextBlock Grid.Row="0" Text="Vật liệu" Style="{StaticResource Tpa.Panel.Label}" Visibility="{Binding CanHatch, Converter={StaticResource BoolToVisibility}}" />
         <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.Panel.Cell}" Visibility="{Binding CanHatch, Converter={StaticResource BoolToVisibility}}">
           <ComboBox Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding Materials}" SelectedItem="{Binding SelectedMaterial, Mode=TwoWay}"

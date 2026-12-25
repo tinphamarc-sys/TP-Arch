@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
 using TPArch.Module.Components.ViewModels;
+using TPArch.UI.Controls;
 using TPArch.UI.QuickPanel;
 using TPArch.UI.Shell;
 
@@ -23,12 +24,15 @@ namespace TPArch.Module.Components.Views
             var strip = new QuickStrip(string.Empty, types, viewModel.UseType);
             StripHost.Child = strip;
             viewModel.Loaded += (sender, args) => strip.Reload();
-            FigureBox.NumberChanged += viewModel.SetNumber;
-            FigureBox.Entered += (sender, args) => QuickPanelWindow.FocusDrawing();
+            foreach (DimFigure figure in new[] { FigureBox, DetailBox })
+            {
+                figure.NumberChanged += viewModel.SetNumber;
+                figure.Entered += (sender, args) => QuickPanelWindow.FocusDrawing();
+            }
         }
 
         /// <summary>Đang gõ dở một số → trả số cũ, true.</summary>
-        public bool CancelTyping() => FigureBox.CancelTyping();
+        public bool CancelTyping() => FigureBox.CancelTyping() || DetailBox.CancelTyping();
 
         private void OnDropDownClosed(object sender, EventArgs e) => QuickPanelWindow.FocusDrawing();
     }

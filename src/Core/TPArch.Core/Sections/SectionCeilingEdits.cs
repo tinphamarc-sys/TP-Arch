@@ -221,6 +221,20 @@ namespace TPArch.Core.Sections
             return any;
         }
 
+        /// <summary>Lật trái phải ra hình khác (khe rèm một đầu, rìa hai bên không bằng nhau).</summary>
+        public static bool CanMirror(SectionCeiling? ceiling)
+        {
+            if (ceiling is null || IsTemplate(ceiling))
+            {
+                return false;
+            }
+
+            SectionCeiling turned = Copy(ceiling);
+            Mirror(turned);
+            bool Near(double a, double b) => Math.Abs(a - b) <= 2 * Tol;
+            return ceiling.Spans.Where((s, i) => !Near(s.Width, turned.Spans[i].Width) || !Near(s.Raise, turned.Spans[i].Raise) || !Near(s.Cove, turned.Spans[i].Cove) || !Near(s.Lip, turned.Spans[i].Lip)).Any();
+        }
+
         /// <summary>Lật trái phải.</summary>
         public static void Mirror(SectionCeiling ceiling)
         {
@@ -234,6 +248,21 @@ namespace TPArch.Core.Sections
             double width = old.Sum(s => s.Width);
             ceiling.Spans = Enumerable.Range(0, n).Select(i => new SectionCeilingSpan(old[n - 1 - i].Width, old[n - 1 - i].Raise, i + 1 < n ? old[n - 2 - i].Cove : 0, i + 1 < n ? old[n - 2 - i].Lip : 0)).ToList();
             ceiling.Over = ceiling.Over?.Select(o => new SectionCeilingOver(width - o.To, width - o.From, o.Level)).Reverse().ToList();
+        }
+
+        /// <summary>Có giật cấp để đổi giữa cao ↔ giữa thấp.</summary>
+        public static bool CanTurn(SectionCeiling? ceiling) => ceiling != null && Turn(Copy(ceiling));
+
+        /// <summary>Trần giật cấp đang có phần giữa thấp hơn rìa.</summary>
+        public static bool IsMiddleLow(SectionCeiling? ceiling)
+        {
+            if (!CanTurn(ceiling))
+            {
+                return false;
+            }
+
+            double[] plain = ceiling!.Spans.Where((_, i) => !IsSlot(ceiling.Spans, i, ceiling.Zoom)).Select(s => s.Raise).ToArray();
+            return plain[0] > plain.Min() + Tol;
         }
 
         /// <summary>Giữa cao ↔ giữa thấp: chỗ cao thành chỗ thấp; khe rèm, khe LED vẫn lõm lên như cũ.</summary>

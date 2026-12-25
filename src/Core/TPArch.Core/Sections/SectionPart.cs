@@ -270,9 +270,13 @@ namespace TPArch.Core.Sections
             kind == SolidKinds.Slab ? "Sàn" : kind == SolidKinds.Beam ? "Dầm" : kind == SolidKinds.Column ? "Cột"
             : kind == SectionHoleKinds.Opening ? "Cửa" : kind == SectionHoleKinds.Niche ? "Hốc tường" : kind == SectionCeilingKinds.Ceiling ? "Trần" : "Tường";
 
-        /// <summary>Tên theo đúng món: cửa đi, cửa sổ, lỗ thủng tách riêng.</summary>
+        /// <summary>Tên theo đúng món: cửa đi, cửa sổ, lỗ thủng tách riêng; trần đang vẽ gọi theo hình sẽ thêm (trần giật cấp, khe rèm…), trần đã có chỉ là "Trần".</summary>
         public static string Of(SectionPart? part) =>
-            part?.IsOpening != true ? Of(part?.Kind) : part.Hole?.IsWindow == true ? "Cửa sổ" : part.Hole?.IsEmpty == true ? "Lỗ thủng" : "Cửa đi";
+            part?.IsCeiling == true && SectionCeilings.IsTemplate(part.Ceiling) ? SectionCeilingKinds.Title(part.TypeId)
+            : part?.IsOpening != true ? Of(part?.Kind) : part.Hole?.IsWindow == true ? "Cửa sổ" : part.Hole?.IsEmpty == true ? "Lỗ thủng" : "Cửa đi";
+
+        /// <summary>Tên đứng giữa câu: "Khe LED" → "khe LED".</summary>
+        public static string InText(string name) => string.IsNullOrEmpty(name) ? string.Empty : char.ToLowerInvariant(name[0]) + name.Substring(1);
 
         /// <summary>"Dầm cắt", "Tường đứng"… — tiêu đề bảng nhỏ.</summary>
         public static string Title(SectionPart part) => Of(part) + (part != null && !part.IsCut ? " · mặt đứng" : " · mặt cắt");
