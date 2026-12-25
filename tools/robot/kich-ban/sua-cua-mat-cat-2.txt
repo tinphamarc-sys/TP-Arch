@@ -27,7 +27,7 @@ xong
 in dong
 mong "ô ở đúng chỗ người dùng dời" dong co "a=3885,1100,4120,2500"
 mong "lanh tô, khung đi theo" dong co "lintel.top 3900,2520,4100,2620"
-mong "kính đi theo" dong co "glass 4000,1100,4000,2500"
+mong "thân cửa đi theo" dong co "body 3970,1100,4030,2500"
 lenh (tuong)
 xong
 in dong

@@ -57,7 +57,7 @@ mong "tắt đà dưới" dong khong "d=3885,800,4120,2300 A_Seen wrap.bottom 39
 lenh (tuong)
 xong
 mong "tường dưới lên sát vữa bọc" dong co "tuong[3900,0,4100,780 hatch"
-nut "Khung, cánh, kính"
+nut "Khung, cánh cửa"
 cho 800
 xong
 lenh (mon "k" "opening" 0)
@@ -70,7 +70,7 @@ xong
 cho 700
 lenh (mon "z" "opening" 0)
 xong
-mong "Ctrl+Z một lần: khung về" dong co "glass 4000,800,4000,2300"
+mong "Ctrl+Z một lần: khung về" dong co "body 3970,800,4030,2300"
 
 ## Đổi kiểu cửa sổ → cửa đi, rồi xóa
 bam 3885,1500

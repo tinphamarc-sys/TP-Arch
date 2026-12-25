@@ -33,13 +33,13 @@ xong
 in dong
 mong "ô cửa đi = bề dày tường hoàn thiện × cao cửa" dong co "cuadi=885,0,1120,2200"
 mong "lanh tô nằm trên lớp vữa bọc, có hatch" dong co "wrap.top 900,2200,1100,2220 lintel.top 900,2220,1100,2320 lintel.top.hatch 900,2220,1100,2320"
-mong "khuôn và cánh" dong co "head 950,2150,1050,2200 leaf 980,10,1020,2150"
+mong "khuôn và cánh là một khối" dong co "body 950,10,1050,2200"
 lenh (mon "cuaso" "opening" 0)
 xong
 in dong
 mong "ô cửa sổ" dong co "cuaso=3885,900,4120,2300"
 mong "đà dưới bậu, lanh tô trên" dong co "lintel.bottom 3900,780,4100,880 lintel.bottom.hatch 3900,780,4100,880 lintel.top 3900,2320,4100,2420"
-mong "khung và kính" dong co "frame 3970,900,4030,2300 glass 4000,900,4000,2300"
+mong "khung và kính là một khối" dong co "body 3970,900,4030,2300"
 lenh (tuong)
 xong
 in dong

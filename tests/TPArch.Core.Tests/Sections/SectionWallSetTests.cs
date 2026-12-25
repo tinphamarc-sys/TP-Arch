@@ -473,5 +473,24 @@ namespace TPArch.Core.Tests.Sections
             Assert.Equal(0, next.Hole!.Sill);
             Same(SectionShapes.Rect(0, 200, 2720, 3600), Assert.Single(set.Changes(out _)).Outline);
         }
+
+        /// <summary>Cửa đã dời tay trong bề dày tường: sang tường khác vẫn cách mặt chừng đó, trừ khi thân thò ra ngoài tường mỏng.</summary>
+        [Theory]
+        [InlineData(200, 150, 150.0)]
+        [InlineData(200, -20, -20.0)] // cùng bề dày: cố ý thò ra ngoài thì vẫn thò
+        [InlineData(300, 150, 150.0)]
+        [InlineData(100, 60, 60.0)]
+        [InlineData(100, 150, null)]
+        [InlineData(100, -20, null)]
+        public void HandPlacedBody_StaysThatFarFromTheFace_UnlessItWouldStickOut(double core, double offset, double? kept)
+        {
+            SectionWallSet set = Set(p => p, Wall(core));
+            SectionPart door = Hole(DoorSymbol.Window, 1400, 900);
+            door.Hole!.Offset = offset;
+            (SectionPart part, List<Vector2> shape) = set.Fit(door, SectionShapes.Rect(-20, 215, 900, 2300), adapt: true);
+            Assert.NotNull(part.Hole!.Bed);
+            Same(SectionShapes.Rect(-15, core + 20, 900, 2300), shape);
+            Assert.Equal(kept, part.Hole.Offset);
+        }
     }
 }

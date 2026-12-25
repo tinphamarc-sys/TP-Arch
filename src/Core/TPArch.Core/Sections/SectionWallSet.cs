@@ -236,7 +236,7 @@ namespace TPArch.Core.Sections
                 return (part, shape);
             }
 
-            double x0 = host.X0, x1 = host.X1;
+            double x0 = host.X0, x1 = host.X1, drawn = frame.Width;
             if (adapt && SectionShapes.IsRect(shape))
             {
                 double face = x0 - host.Coat0, depth = part.IsNiche ? frame.Width : x1 + host.Coat1 - face;
@@ -264,6 +264,12 @@ namespace TPArch.Core.Sections
                 Above = Fine(above),
                 Through = part.IsNiche && through,
             };
+            if (part.Hole.Offset is double hand && Math.Abs(frame.Width - drawn) > Tol && SectionBody.Of(part, shape) is SectionBody body
+                && (hand < -Tol || hand + (body.Width * body.Pose.X.Length) > frame.Width + Tol))
+            {
+                part.Hole.Offset = null; // sang tường dày khác, chỗ dời tay làm thân thò ra ngoài: về chỗ canh sẵn
+            }
+
             return (part, shape);
         }
 

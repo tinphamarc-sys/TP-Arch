@@ -75,14 +75,14 @@ mong "tường thứ nhất hở đúng chỗ mới" dong co "tuong[3900,0,4100,
 mong "tường thứ hai hở đúng chỗ mới" dong co "tuong[6900,0,7100,880"
 mong "tường thứ hai, mảnh trên" dong co "tuong[6900,2520,7100,3500"
 
-## Đổi màu nét ô, xóa riêng kính: sửa tiếp thì vẫn giữ
+## Đổi màu nét ô, xóa riêng lanh tô trên: sửa tiếp thì vẫn giữ
 lenh (progn (foreach x (list 0 1) (command "_.CHPROP" (hai) "" "_C" "1" "")) (princ))
 xong
 cho 800
 lenh _.ZOOM _W 6200,-200 7900,3700
 xong
 lenh _.ERASE
-bam 7000,1700
+bam 7000,2520
 phim ENTER
 xong
 cho 800
@@ -99,11 +99,12 @@ lenh (mon "c" "opening" 0)
 xong
 in dong
 mong "ô về cao đáy 900" dong co "c=6885,900,7120,2300"
-mong "kính đã xóa: không vẽ lại" dong khong "glass 7000,900"
+mong "lanh tô đã xóa: không vẽ lại" dong khong "lintel.top 6900,2320"
+mong "thân cửa còn" dong co "body 6970,900,7030,2300"
 lenh (progn (setq q (hai) i 0 r "") (while (< i (sslength q)) (setq r (strcat r " " (itoa (cdr (assoc 62 (entget (ssname q i)))))) i (1+ i))) (princ (strcat "mau=" r ".")) (princ))
 xong
 mong "màu người dùng đổi vẫn giữ" dong co "mau= 1 1."
-anh xoa-kinh
+anh xoa-lanh-to
 
 ## EXPLODE nét ô: thành nét thường, tường để nguyên
 nho L so:Line

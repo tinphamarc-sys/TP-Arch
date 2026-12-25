@@ -206,17 +206,30 @@ namespace TPArch.Core.Tests.Sections
             Assert.Null(back.Hole!.Offset);
         }
 
+        /// <summary>Ra khỏi tường, bị xoay: thân đứng đúng chỗ vừa thả (vữa hai mặt 15 | 20 không còn nên nét bao xê 2,5 cho cân), chứ không phải ngược lại.</summary>
         [Fact]
-        public void Follow_OutOfTheWall_TurnedOrResized_TakesTheOpeningAsItIs()
+        public void Follow_OutOfTheWall_TurnedOrResized_LeavesTheBodyWhereItWasDropped()
         {
             SectionPart part = Opening();
             SectionPose was = SectionBody.Of(part, InWall)!.Pose;
-            SameShape(SectionShapes.Rect(2985, 3220, 900, 2300), SectionBody.Follow(part, InWall, was, Moved(was, p => p + P(3000, 0)))!.Value.Outline);
-
             Vector2 Turn(Vector2 p) => P(-p.Y, p.X);
-            SameShape(InWall.Select(Turn).ToList(), SectionBody.Follow(part, InWall, was, Moved(was, Turn))!.Value.Outline);
+            foreach (Func<Vector2, Vector2> move in new Func<Vector2, Vector2>[] { p => p + P(3000, 0), Turn })
+            {
+                (SectionPart after, List<Vector2> outline) = SectionBody.Follow(part, InWall, was, Moved(was, move))!.Value;
+                SameShape(SectionShapes.Rect(-17.5, 217.5, 900, 2300).Select(move).ToList(), outline);
+                after.Hole!.Bed = null; // chỗ mới không có tường
+                Assert.True(SectionBody.Of(after, outline)!.Pose.IsSame(Moved(was, move)));
+            }
+
+            // Phóng to thân đang đứng ngoài tường: cao ô theo, bề dày thân giữ nên tim phải đứng yên.
+            part.Hole!.Bed = null;
+            was = SectionBody.Of(part, InWall)!.Pose;
+            (SectionPart big, List<Vector2> tall) = SectionBody.Follow(part, InWall, was, Moved(was, p => P(102.5, 900) + ((p - P(102.5, 900)) * 1.2)))!.Value;
+            Assert.Equal((72.5, 132.5, 900, 2580), World(SectionBody.Of(big, tall)!));
 
             // SCALE 1,5 quanh gốc thân: cao ô theo, bề dày là của tường.
+            part = Opening();
+            was = SectionBody.Of(part, InWall)!.Pose;
             SameShape(SectionShapes.Rect(-15, 220, 900, 3000), SectionBody.Follow(part, InWall, was, Moved(was, p => was.Origin + ((p - was.Origin) * 1.5)))!.Value.Outline);
         }
 
@@ -406,6 +419,21 @@ namespace TPArch.Core.Tests.Sections
             Assert.Null(part.Hole.Sample);
             Assert.Null(part.Hole.SampleCode);
             Assert.False(SectionPartEdits.UseSample(new SectionPart(), next, 0));
+        }
+
+        /// <summary>Sửa mẫu của cửa vẽ rời (không theo kiểu nào): chỉ cửa cùng mặt chiếu, chỉ khi mẫu thật sự khác.</summary>
+        [Fact]
+        public void UseSample_OfALooseDoor_OnlyOnItsOwnView()
+        {
+            DoorSample cut = Sample(DoorViewKind.Section, 100, 1400), front = Sample(DoorViewKind.Elevation, 1200, 1400);
+            SectionPart part = Opening(sample: Sample(DoorViewKind.Section, 60, 1400));
+            Assert.False(SectionPartEdits.UseSample(part, DoorViewKind.Elevation, front));
+            Assert.False(SectionPartEdits.UseSample(part, DoorViewKind.Elevation, cut));
+            Assert.True(SectionPartEdits.UseSample(part, DoorViewKind.Section, cut));
+            Assert.Same(cut, part.Hole!.Sample);
+            Assert.False(SectionPartEdits.UseSample(part, DoorViewKind.Section, Sample(DoorViewKind.Section, 100, 1400))); // y nguyên nét
+            Assert.True(SectionPartEdits.UseSample(Opening(view: DrawViews.Elevation, sample: Sample(DoorViewKind.Elevation, 900, 1400)), DoorViewKind.Elevation, front));
+            Assert.False(SectionPartEdits.UseSample(new SectionPart(), DoorViewKind.Section, cut));
         }
 
         /// <summary>Máy chỉ nhớ lựa chọn; nét mẫu lúc nào cũng lấy từ kiểu của bản vẽ đang mở.</summary>

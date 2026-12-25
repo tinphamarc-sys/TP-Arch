@@ -214,16 +214,21 @@ namespace TPArch.Core.Sections
                 return (after, Box(at, right * (frame.Width * x.Length / body.Pose.X.Length), up * height));
             }
 
-            double middle = frame.ToLocal(at + (x * (body.Width / 2))).X, way = right.Dot(frame.X);
+            Vector2 centre = at + (x * (body.Width / 2));
+            double middle = frame.ToLocal(centre).X, way = right.Dot(frame.X), half = body.Width * body.Pose.X.Length / 2;
             if (part.Hole!.Bed is null || Math.Abs(way) < 0.9999 || middle < -SectionShapes.Tol || middle > frame.Width + SectionShapes.Tol)
             {
-                return (after, Box(at - (right * body.Offset), right * frame.Width, up * height));
+                // Ngoài tường không còn lớp vữa hai bên dày mỏng khác nhau: thân đứng đúng chỗ vừa thả, nét bao chia lại quanh nó.
+                SectionPart alone = part.Clone();
+                alone.Hole!.Bed = null;
+                double before = Of(alone, SectionShapes.Rect(0, frame.Width, 0, frame.Height))?.Offset ?? body.Offset;
+                return (after, Box(centre - (right * (before + half)), right * frame.Width, up * height)); // phóng to: bề dày thân không đổi, tim giữ
             }
 
             bool same = way > 0;
             double low = frame.ToLocal(at).Y, high = low + (Math.Sign(up.Dot(frame.Y)) * height), near = same ? 0 : frame.Width, far = same ? frame.Width : 0;
             List<Vector2> next = frame.ToWorld(new[] { new Vector2(near, low), new Vector2(far, low), new Vector2(far, high), new Vector2(near, high) });
-            double offset = (same ? middle : frame.Width - middle) - (body.Width * body.Pose.X.Length / 2);
+            double offset = (same ? middle : frame.Width - middle) - half;
             after.Hole!.Offset = null;
             double placed = Of(after, next)?.Offset ?? offset;
             after.Hole.Offset = Math.Abs(offset - placed) <= Snap ? (double?)null : Math.Round(offset, 1);

@@ -468,17 +468,21 @@ namespace TPArch.Cad.AutoCAD.Sections
                 line.SetByLayer();
             }
 
+            record.Comments += PlainPrint(record);
             return id;
         }
 
-        /// <summary>Kéo cửa qua mười cỡ không để lại mười block: cỡ không còn cửa nào dùng thì bỏ.</summary>
+        /// <summary>Vân tay nét tool vừa vẽ, ghi ở cuối mô tả block: khác đi là người dùng đã sửa bằng BEDIT.</summary>
+        private string PlainPrint(BlockTableRecord record) => " #" + DoorBlockRecords.Print(_tr, record);
+
+        /// <summary>Kéo cửa qua mười cỡ không để lại mười block: cỡ không còn cửa nào dùng thì bỏ. Block người dùng đã sửa thì giữ, cửa cỡ đó vẽ sau còn dùng.</summary>
         private void DropPlainBodies()
         {
             string[] prefixes = { SectionBody.PlainPrefix(window: true), SectionBody.PlainPrefix(window: false) };
             foreach (ObjectId id in (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead))
             {
                 if (!id.IsErased && !_bodies.Contains(id) && _tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord record && prefixes.Any(p => ToolBlocks.Is(record.Name, p))
-                    && ToolBlocks.CountLiveReferences(record) == 0)
+                    && ToolBlocks.CountLiveReferences(record) == 0 && (record.Comments ?? string.Empty).EndsWith(PlainPrint(record), StringComparison.Ordinal))
                 {
                     record.UpgradeOpen();
                     record.Erase();
