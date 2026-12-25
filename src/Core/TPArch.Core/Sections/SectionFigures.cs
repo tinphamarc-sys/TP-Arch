@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TPArch.Core.Figures;
 using TPArch.Core.Geometry;
 
@@ -23,6 +24,9 @@ namespace TPArch.Core.Sections
 
         private const double Slab = 14;
         private const double Coat = 8;
+
+        /// <summary>Cửa chưa nằm trong tường nào: hình trên bảng coi như tường dày chừng này.</summary>
+        private const double AnyWall = 230;
         private static readonly Vector2 Up = new Vector2(0, 1);
         private static readonly Vector2 Down = new Vector2(0, -1);
         private static readonly Vector2 Right = new Vector2(1, 0);
@@ -37,7 +41,7 @@ namespace TPArch.Core.Sections
         /// <param name="hatch">Mẫu hatch của vật liệu (rỗng = không).</param>
         /// <param name="height">Cao đang đặt của tường / cột: 0 = tự chạm sàn trên.</param>
         /// <param name="free">Người dùng đã sửa thành hình khác: chỉ hình, không số.</param>
-        /// <param name="mouthLeft">Hốc: miệng ở mặt trái tường (mặc định mặt phải).</param>
+        /// <param name="mouthLeft">Mặt cắt: miệng hốc / phía cửa mở ở mặt trái tường (mặc định mặt phải). Mặt đứng: cửa không bị lật.</param>
         public static Figure Of(SectionPart part, string hatch, double height, bool free = false, bool mouthLeft = false)
         {
             if (part is null)
@@ -168,7 +172,7 @@ namespace TPArch.Core.Sections
 
                 numbers.Add(new FigureNumber(LintelTop, new Vector2(-half, Head), new Vector2(-half, Head + Lintel), Left, 28, hole.LintelTop, "Cao lanh tô trên — 0 = bỏ"));
                 shapes.Add(Shape(FigureTone.Main, x0, x1, foot, Head));
-                AddFrame(hole, foot, Head, shapes);
+                AddBody(part, hole, mouthLeft ? -half : half, mouthLeft ? half : -half, foot, Head, shapes);
                 if (part.IsNiche)
                 {
                     numbers.Add(new FigureNumber(Depth, new Vector2(x0, 0), new Vector2(x1, 0), Down, Slab + 13, hole.Depth, "Sâu hốc, tính từ mặt tường hoàn thiện"));
@@ -179,7 +183,7 @@ namespace TPArch.Core.Sections
                 shapes.Add(Shape(FigureTone.Around, -reach + 10, reach - 10, 0, Tall));
                 shapes.Add(Shape(none, -half, half, 0, foot));
                 shapes.Add(Shape(FigureTone.Main, -half, half, foot, Head));
-                if (hole.IsWindow)
+                if (!AddBody(part, hole, mouthLeft ? -half : half, mouthLeft ? half : -half, foot, Head, shapes) && hole.IsWindow)
                 {
                     shapes.Add(new FigureShape(FigureTone.Layer, false, new[] { new Vector2(0, foot), new Vector2(0, Head) }));
                 }
@@ -192,24 +196,36 @@ namespace TPArch.Core.Sections
             numbers.Add(new FigureNumber(Sill, new Vector2(half, 0), new Vector2(half, foot), Right, side - half + 44, hole.Sill, "Đáy ô cao hơn sàn"));
         }
 
-        /// <summary>Khung, kính, cánh trong ô (mặt cắt); đang tắt → nét đứt.</summary>
-        private static void AddFrame(SectionHole hole, double foot, double head, List<FigureShape> shapes)
+        /// <summary>Thân cửa trong ô, đúng nét đang vẽ trên bản vẽ (mẫu của kiểu, chưa có mẫu thì khung + kính, khuôn + cánh); đang tắt → nét đứt. Không có thân → false.</summary>
+        /// <param name="x0">Chỗ của mặt tường phía cửa mở (mặt đứng: mép bản lề) trên hình.</param>
+        /// <param name="x1">Chỗ của mặt kia.</param>
+        private static bool AddBody(SectionPart part, SectionHole hole, double x0, double x1, double foot, double head, List<FigureShape> shapes)
         {
-            if (hole.IsEmpty || hole.Symbol.Length == 0)
+            if (hole.Symbol.Length == 0)
             {
-                return;
+                return false;
             }
 
-            FigureTone tone = SectionHoles.HasFrame(hole) ? FigureTone.Layer : FigureTone.Ghost;
-            if (hole.IsWindow)
+            double zoom = hole.Zoom > 0 ? hole.Zoom : 1, across = part.IsCut ? (hole.Depth > SectionShapes.Tol ? hole.Depth / zoom : AnyWall) : part.Width / zoom, high = part.Height / zoom;
+            var plain = new SectionPart
             {
-                shapes.Add(Shape(tone, -4, 4, foot, head));
-                shapes.Add(new FigureShape(tone, false, new[] { new Vector2(0, foot + 4), new Vector2(0, head - 4) }));
-                return;
+                Kind = part.Kind,
+                View = part.View,
+                Align = part.Align,
+                Hole = new SectionHole { Symbol = hole.Symbol, Sample = hole.Sample, Offset = hole.Offset / zoom },
+            };
+            if (!(SectionBody.Of(plain, SectionShapes.Rect(0, across, 0, high)) is SectionBody body))
+            {
+                return false;
             }
 
-            shapes.Add(Shape(tone, -7, 7, head - 6, head));
-            shapes.Add(Shape(tone, -2.5, 2.5, foot + 1, head - 6));
+            FigureTone tone = SectionHoles.HasBody(hole) ? FigureTone.Layer : FigureTone.Ghost;
+            foreach ((List<Vector2> points, bool closed) in body.Lines())
+            {
+                shapes.Add(new FigureShape(tone, closed, points.Select(p => new Vector2(x0 + ((x1 - x0) * (body.Offset + p.X) / across), foot + ((head - foot) * p.Y / high))).ToList()));
+            }
+
+            return true;
         }
 
         private const string AutoHeightTip = "Cao — xóa trống: tự chạm sàn, dầm phía trên";

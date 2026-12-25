@@ -418,10 +418,10 @@ namespace TPArch.Core.Tests.Sections
         {
             SectionPart part = SectionPartEdits.New(SectionHoleKinds.Opening, DrawViews.Section, Doors[1], 25);
             part.Hole!.SetOff(SectionHoles.LintelTop, true);
-            part.Hole.SetOff(SectionHoles.Glass, true);
+            part.Hole.SetOff(SectionHoles.Body, true);
             SectionPartEdits.Apply(part, new SectionPartPatch { LintelTop = 150 }, Doors);
             Assert.False(part.Hole.IsOff(SectionHoles.LintelTop));
-            Assert.True(part.Hole.IsOff(SectionHoles.Glass));
+            Assert.True(part.Hole.IsOff(SectionHoles.Body));
             SectionPartEdits.Apply(part, new SectionPartPatch { Frame = true }, Doors);
             Assert.Null(part.Hole.Off);
         }

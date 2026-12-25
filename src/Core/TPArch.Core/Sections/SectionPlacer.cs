@@ -103,7 +103,7 @@ namespace TPArch.Core.Sections
         /// <summary>Cửa trên mặt cắt khi chưa có tường ở đó: bề dày tường hoàn thiện (kiểu tường đang dùng).</summary>
         public double WallDepth { get; set; } = 230;
 
-        /// <summary>Hốc: miệng ở phía kia của con trỏ.</summary>
+        /// <summary>Hốc: miệng ở phía kia của con trỏ. Cửa: phía mở ở phía kia của con trỏ (mặt cắt), lật trái phải (mặt đứng).</summary>
         public bool Flip { get; set; }
     }
 
@@ -431,13 +431,13 @@ namespace TPArch.Core.Sections
 
             var draft = new SectionDraft();
             SectionColumn? column = part.IsCut ? scene.Walls.ColumnAt(cursor, Math.Max(0, options.Grab)) : null;
-            double x0, x1; // x0 = miệng hốc
+            double x0, x1; // x0 = miệng hốc, phía cửa mở
             IEnumerable<(double Y0, double Y1)> taken;
             if (column != null)
             {
                 bool right = cursor.X > (column.X0 + column.X1) / 2 != options.Flip;
-                x0 = part.IsNiche && right ? column.Face1 : column.Face0;
-                x1 = !part.IsNiche ? column.Face1 : right ? x0 - hole.Depth : x0 + hole.Depth;
+                (x0, x1) = right ? (column.Face1, column.Face0) : (column.Face0, column.Face1);
+                x1 = !part.IsNiche ? x1 : right ? x0 - hole.Depth : x0 + hole.Depth;
                 taken = column.Taken;
                 draft.InWall = true;
                 draft.Floor = FloorOf(part, column, column.X0, column.X1, cursor.Y, scene);
@@ -447,6 +447,7 @@ namespace TPArch.Core.Sections
                 if (!part.IsCut)
                 {
                     (x0, x1) = Span(cursor.X, part.Width, part.Align);
+                    (x0, x1) = part.IsOpening && options.Flip ? (x1, x0) : (x0, x1);
                 }
                 else if (part.IsNiche)
                 {
@@ -454,7 +455,8 @@ namespace TPArch.Core.Sections
                 }
                 else
                 {
-                    (x0, x1) = Span(cursor.X, options.WallDepth, part.Align);
+                    (x0, x1) = Span(cursor.X, options.WallDepth, 0);
+                    (x0, x1) = options.Flip ? (x1, x0) : (x0, x1);
                 }
 
                 double low = Math.Min(x0, x1), high = Math.Max(x0, x1);
@@ -475,7 +477,7 @@ namespace TPArch.Core.Sections
             List<Vector2> outline = new List<Vector2> { new Vector2(x0, y), new Vector2(x1, y), new Vector2(x1, y + part.Height), new Vector2(x0, y + part.Height) };
             (draft.Fitted, draft.Outline) = scene.Walls.Fit(part, outline, adapt: true);
             draft.Fitted.Hole!.Sill = draft.Floor is double from ? y - from : hole.Sill;
-            draft.Bits.AddRange(SectionHoles.Bits(draft.Fitted, draft.Outline).Where(b => !draft.Fitted.Hole.IsOff(b.Key)));
+            draft.Bits.AddRange(SectionHoles.Sketch(draft.Fitted, draft.Outline));
             double side = Math.Max(x0, x1);
             if (draft.Floor is double below && Math.Abs(y - below) >= 1)
             {

@@ -5,6 +5,7 @@ using System.Runtime.Serialization;
 using TPArch.Core.Palette;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
+using TPArch.Core.Walls;
 
 namespace TPArch.Core.Sections
 {
@@ -115,7 +116,10 @@ namespace TPArch.Core.Sections
         [DataMember(Name = "cover", Order = 9)]
         public double Cover { get; set; }
 
-        /// <summary>Canh theo điểm bấm: −1 mép trái, 0 tim, +1 mép phải (sàn: 0 mặt trên, +1 mặt dưới). Đổi bề rộng giữ nguyên mép / tim này.</summary>
+        /// <summary>
+        /// Canh theo điểm bấm: −1 mép trái, 0 tim, +1 mép phải (sàn: 0 mặt trên, +1 mặt dưới). Đổi bề rộng giữ nguyên mép / tim này. Cửa trên mặt cắt: thân cửa đứng đâu trong bề dày tường — −1 sát mặt
+        /// phía cửa mở, 0 giữa, +1 sát mặt kia.
+        /// </summary>
         [DataMember(Name = "align", Order = 10)]
         public int Align { get; set; }
 
@@ -182,7 +186,40 @@ namespace TPArch.Core.Sections
             }
         }
 
-        public SectionPart Clone() => JsonCodec.Deserialize<SectionPart>(JsonCodec.Serialize(this));
+        /// <summary>Bản riêng. Mẫu cửa (<see cref="SectionHole.Sample"/>) dùng chung: có thể cả trăm nét, không ai sửa tại chỗ, mà bản riêng cần ở mỗi lần rê chuột.</summary>
+        public SectionPart Clone()
+        {
+            DoorSample? sample = Hole?.Sample;
+            if (sample is null)
+            {
+                return JsonCodec.Deserialize<SectionPart>(JsonCodec.Serialize(this));
+            }
+
+            string? code = Hole!.SampleCode;
+            Hole.Sample = null;
+            try
+            {
+                SectionPart copy = JsonCodec.Deserialize<SectionPart>(JsonCodec.Serialize(this));
+                (copy.Hole!.Sample, copy.Hole.SampleCode) = (sample, code);
+                return copy;
+            }
+            finally
+            {
+                Hole.Sample = sample;
+            }
+        }
+
+        /// <summary>Bản riêng không kèm nét của mẫu cửa (chỉ còn cỡ mẫu) — bản sao dữ liệu trong dấu XData.</summary>
+        public SectionPart Slim()
+        {
+            SectionPart copy = Clone();
+            if (copy.Hole != null)
+            {
+                copy.Hole.Sample = SectionBody.Stub(copy.Hole.Sample);
+            }
+
+            return copy;
+        }
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();

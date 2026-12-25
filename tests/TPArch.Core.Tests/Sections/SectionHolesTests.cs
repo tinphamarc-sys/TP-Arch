@@ -35,12 +35,12 @@ namespace TPArch.Core.Tests.Sections
         public void Storage_KeepsTheHole_AndOtherKindsCarryNothing()
         {
             SectionPart part = Window();
-            part.Hole!.SetOff(SectionHoles.Glass, true);
+            part.Hole!.SetOff(SectionHoles.Body, true);
             part.Hole.Bed!.Coats = new List<SectionStrip> { new SectionStrip { X = 15, From = 1400, To = 1500, Thickness = -15 } };
             part.Hole.Bed.Wall = new SectionPart { Code = "T220" };
             SectionPart copy = SectionPartStorage.Serializer.Unwrap(SectionPartStorage.Serializer.Wrap(part));
             Assert.Equal(JsonCodec.Serialize(part), JsonCodec.Serialize(copy));
-            Assert.True(copy.Hole!.IsOff(SectionHoles.Glass));
+            Assert.True(copy.Hole!.IsOff(SectionHoles.Body));
             Assert.Equal("T220", copy.Hole.Bed!.Wall!.Code);
 
             Assert.DoesNotContain("hole", JsonCodec.Serialize(new SectionPart()));
@@ -49,7 +49,7 @@ namespace TPArch.Core.Tests.Sections
         }
 
         [Fact]
-        public void Window_HasFrameGlass_WrapsAndBothLintels_OutsideTheFinishedSize()
+        public void Window_HasWrapsAndBothLintels_OutsideTheFinishedSize()
         {
             List<SectionBit> bits = SectionHoles.Bits(Window(), SectionShapes.Rect(-15, 220, 900, 2300));
             Assert.Equal((0, 200, 2300, 2320), Box(Bit(bits, SectionHoles.WrapTop).Points));
@@ -58,21 +58,17 @@ namespace TPArch.Core.Tests.Sections
             Assert.Equal((0, 200, 780, 880), Box(Bit(bits, SectionHoles.LintelBottom).Points));
             Assert.Equal(ConstructionMaterials.Concrete, Bit(bits, SectionHoles.LintelTop).MaterialId);
             Assert.Equal(DeployLayers.Beam, Bit(bits, SectionHoles.LintelTop).Role);
-            Assert.Equal((70, 130, 900, 2300), Box(Bit(bits, SectionHoles.Frame).Points)); // khung 60 giữa LÕI tường, không phải giữa mặt trát
-            Assert.False(Bit(bits, SectionHoles.Glass).Closed);
-            Assert.DoesNotContain(bits, b => b.Key == SectionHoles.Leaf);
+            Assert.DoesNotContain(bits, b => b.Key == SectionHoles.Body); // khung, kính là một khối riêng
         }
 
         [Fact]
-        public void Door_HasHeadAndLeaf_HoleHasNothing_ElevationOnlyTheOutline()
+        public void Door_HasNoSillWrap_ElevationOnlyTheOutline()
         {
             SectionPart door = Window(2200);
             door.Hole!.Symbol = DoorSymbol.Door1;
             door.Hole.Bed!.Below = 0;
             List<Vector2> outline = SectionShapes.Rect(-15, 220, 0, 2200);
             List<SectionBit> bits = SectionHoles.Bits(door, outline);
-            Assert.Equal((50, 150, 2150, 2200), Box(Bit(bits, SectionHoles.Head).Points));
-            Assert.Equal((80, 120, 10, 2150), Box(Bit(bits, SectionHoles.Leaf).Points));
             Assert.DoesNotContain(bits, b => b.Key == SectionHoles.WrapBottom || b.Key == SectionHoles.LintelBottom); // không có bậu
 
             door.Hole.Symbol = DoorSymbol.Hole;
@@ -149,16 +145,47 @@ namespace TPArch.Core.Tests.Sections
         }
 
         [Fact]
-        public void Frame_CanBeSwitchedOffAndOn()
+        public void Body_CanBeSwitchedOffAndOn()
         {
             var hole = new SectionHole { Symbol = DoorSymbol.Window };
-            Assert.True(SectionHoles.HasFrame(hole));
-            SectionHoles.SetFrame(hole, false);
-            Assert.False(SectionHoles.HasFrame(hole));
-            SectionHoles.SetFrame(hole, true);
-            Assert.True(SectionHoles.HasFrame(hole));
+            Assert.True(SectionHoles.HasBody(hole));
+            hole.SetOff(SectionHoles.Body, true);
+            Assert.False(SectionHoles.HasBody(hole));
+            hole.SetOff(SectionHoles.Body, false);
+            Assert.True(SectionHoles.HasBody(hole));
             Assert.Null(hole.Off);
-            Assert.False(SectionHoles.HasFrame(new SectionHole { Symbol = DoorSymbol.Hole }));
+            Assert.False(SectionHoles.HasBody(new SectionHole { Symbol = DoorSymbol.Hole }));
+        }
+
+        /// <summary>Hình rê có đủ mọi nét sẽ vẽ, trừ thứ người dùng đã tắt.</summary>
+        [Fact]
+        public void Sketch_ShowsTheBodyToo_ButNothingTheUserSwitchedOff()
+        {
+            SectionPart part = Window();
+            List<Vector2> outline = SectionShapes.Rect(-15, 220, 900, 2300);
+            List<SectionBit> all = SectionHoles.Sketch(part, outline);
+            Assert.Equal((70, 130, 900, 2300), Box(all.Where(b => b.Key == SectionHoles.Body).SelectMany(b => b.Points).ToList())); // khung 60 giữa LÕI tường, không phải giữa mặt trát
+            Assert.Contains(all, b => b.Key == SectionHoles.Body && !b.Closed); // kính
+            part.Hole!.SetOff(SectionHoles.Body, true);
+            part.Hole.SetOff(SectionHoles.LintelTop, true);
+            Assert.Equal(new[] { SectionHoles.WrapBottom, SectionHoles.WrapTop, SectionHoles.LintelBottom }, SectionHoles.Sketch(part, outline).Select(b => b.Key));
+        }
+
+        /// <summary>Nét mất khỏi bản vẽ = người dùng đã xóa: nhớ là tắt. Cửa vẽ trước 25/12 còn khung rời thì vẫn có thân.</summary>
+        [Fact]
+        public void MarkMissing_RemembersWhatTheUserErased()
+        {
+            List<Vector2> outline = SectionShapes.Rect(-15, 220, 900, 2300);
+            string[] all = { SectionHoles.WrapBottom, SectionHoles.WrapTop, SectionHoles.LintelBottom, SectionHoles.LintelTop, SectionHoles.LintelBottom + SectionHoles.HatchSuffix, SectionHoles.LintelTop + SectionHoles.HatchSuffix };
+            SectionPart whole = Window(), erased = Window(), old = Window(), fewer = Window();
+            SectionHoles.MarkMissing(whole, outline, all.Concat(new[] { SectionHoles.Body }).ToList());
+            Assert.Null(whole.Hole!.Off);
+            SectionHoles.MarkMissing(erased, outline, all);
+            Assert.Equal(new[] { SectionHoles.Body }, erased.Hole!.Off);
+            SectionHoles.MarkMissing(old, outline, all.Concat(new[] { "frame", "glass" }).ToList());
+            Assert.Null(old.Hole!.Off);
+            SectionHoles.MarkMissing(fewer, outline, new[] { SectionHoles.Body, SectionHoles.WrapTop, SectionHoles.LintelTop, SectionHoles.WrapBottom });
+            Assert.Equal(new[] { SectionHoles.LintelBottom, SectionHoles.LintelTop + SectionHoles.HatchSuffix }, fewer.Hole!.Off);
         }
 
         [Fact]

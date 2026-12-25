@@ -41,6 +41,16 @@ namespace TPArch.Core.Sections
         [DataMember(Name = "stamp", Order = 6)]
         public string Stamp { get; set; } = null!;
 
+        /// <summary>Cửa: vân mẫu của kiểu lúc lưu; khác bây giờ = người dùng vừa đổi mẫu → chỗ đứng trong tường theo kiểu.</summary>
+        [DataMember(Name = "look", Order = 7, EmitDefaultValue = false)]
+        public string? Look { get; set; }
+
+        /// <summary>Bản để nhớ trên máy: không kèm nét của mẫu cửa — mẫu luôn lấy theo kiểu của bản vẽ đang mở.</summary>
+        public SectionSetup Slim() => new SectionSetup
+        {
+            Part = Part.Slim(), TypeId = TypeId, FixedHeight = FixedHeight, Hatch = Hatch, Coats = Coats, Stamp = Stamp, Look = SectionBody.Print(Part.Hole?.Sample),
+        };
+
         /// <summary>Lựa chọn để bắt đầu lệnh vẽ: theo lần trước, kiểu theo bản vẽ đang mở.</summary>
         /// <param name="scale">Tỷ lệ bản vẽ — dùng cho lần vẽ đầu tiên.</param>
         public static SectionSetup Start(SectionSetup? saved, string kind, string view, IReadOnlyList<SectionType> types, string currentId, double scale)
@@ -61,9 +71,16 @@ namespace TPArch.Core.Sections
             SectionSetup setup = JsonCodec.Deserialize<SectionSetup>(JsonCodec.Serialize(saved));
             setup.Part.Id = string.Empty;
             setup.Part.Cover = 0;
-            if (setup.Part.Hole != null)
+            if (setup.Part.Hole is SectionHole hole)
             {
-                setup.Part.Hole.Bed = null;
+                hole.Bed = null;
+                hole.Offset = null;
+                hole.Sample = setup.Part.IsOpening ? type.SampleOf(shown) : null;
+                hole.SampleCode = hole.Sample is null ? null : type.Code;
+                if (setup.Part.IsOpening && setup.Part.IsCut && SectionBody.Print(hole.Sample) != (setup.Look ?? string.Empty))
+                {
+                    setup.Part.Align = type.Place;
+                }
             }
 
             bool free = setup.Part.TypeId.Length == 0, moved = setup.TypeId != type.Id || (setup.Stamp.Length > 0 && setup.Stamp != type.Stamp);
@@ -78,7 +95,8 @@ namespace TPArch.Core.Sections
         }
 
         /// <summary>Đổi trên bảng nhỏ / phím trong lúc vẽ.</summary>
-        public void Apply(SectionPartPatch patch, IReadOnlyList<SectionType> types)
+        /// <param name="mouthLeft">Hình đang rê: phía cửa mở ở mặt trái tường.</param>
+        public void Apply(SectionPartPatch patch, IReadOnlyList<SectionType> types, bool mouthLeft = true)
         {
             if (patch is null)
             {
@@ -105,7 +123,7 @@ namespace TPArch.Core.Sections
             }
 
             double kept = Part.Height;
-            SectionPartEdits.Apply(Part, patch, types);
+            SectionPartEdits.Apply(Part, patch, types, mouthLeft);
             if (upright)
             {
                 Part.Height = kept;

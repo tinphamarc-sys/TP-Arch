@@ -37,10 +37,13 @@ namespace TPArch.Core.Sections
 
         public int? Align { get; set; }
 
+        /// <summary>Cửa trên mặt cắt: thân sát mặt tường bên trái (−1), giữa tường (0), sát mặt bên phải (+1) — trái phải đúng như đang thấy trên bản vẽ, cửa mở phía nào cũng vậy.</summary>
+        public int? WallSide { get; set; }
+
         /// <summary>Dầm: cắt ngang ↔ nhìn dọc (chỉ lúc vẽ); cột: cạnh b ↔ cạnh h.</summary>
         public bool Turn { get; set; }
 
-        /// <summary>Tường: đổi lớp trát hai mặt cho nhau. Hốc: miệng sang mặt tường kia.</summary>
+        /// <summary>Tường: đổi lớp trát hai mặt cho nhau. Hốc: miệng sang mặt tường kia. Cửa: phía mở sang mặt kia (mặt cắt), lật trái phải (mặt đứng).</summary>
         public bool Flip { get; set; }
 
         /// <summary>Cửa, hốc: đáy ô cao hơn sàn.</summary>
@@ -55,7 +58,7 @@ namespace TPArch.Core.Sections
         /// <summary>Cửa, hốc: cao đà dưới bậu; 0 = bỏ.</summary>
         public double? LintelBottom { get; set; }
 
-        /// <summary>Cửa trên mặt cắt: vẽ khung, cánh, kính.</summary>
+        /// <summary>Cửa: vẽ thân (khung, cánh, kính hoặc mẫu).</summary>
         public bool? Frame { get; set; }
 
         /// <summary>Nét cắt ↔ nét thấy (<see cref="DrawViews"/>).</summary>
@@ -140,7 +143,8 @@ namespace TPArch.Core.Sections
         }
 
         /// <summary>Đổi dữ liệu (không đụng hình). Số không hợp lệ bị bỏ qua, không báo lỗi.</summary>
-        public static void Apply(SectionPart part, SectionPartPatch patch, IReadOnlyList<SectionType>? types)
+        /// <param name="mouthLeft">Cửa trên mặt cắt đang mở về mặt trái tường (<see cref="SectionFrame.FacesRight"/>) — cần khi đổi <see cref="SectionPartPatch.WallSide"/>.</param>
+        public static void Apply(SectionPart part, SectionPartPatch patch, IReadOnlyList<SectionType>? types, bool mouthLeft = true)
         {
             if (part is null)
             {
@@ -181,7 +185,7 @@ namespace TPArch.Core.Sections
 
             if (part.IsHole)
             {
-                ApplyHole(part, patch, types);
+                ApplyHole(part, patch, types, mouthLeft);
                 return;
             }
 
@@ -227,7 +231,7 @@ namespace TPArch.Core.Sections
         /// Hình sau khi đổi trên bảng nhỏ: bề rộng đổi quanh mép / tim đang canh, dầm giữ mặt trên, tường và cột giữ chân; đổi cách canh → hình dời để mép / tim mới nằm đúng chỗ mép / tim cũ. Hình tự do
         /// → null (giữ nguyên hình). Cửa, hốc: cao đổi ở đỉnh, đổi cao đáy thì cả ô dời, hốc giữ miệng.
         /// </summary>
-        /// <param name="flip">Hốc: đổi miệng sang phía kia.</param>
+        /// <param name="flip">Hốc: đổi miệng sang phía kia. Cửa: lật.</param>
         public static List<Vector2>? Outline(SectionPart before, SectionPart after, IReadOnlyList<Vector2> outline, bool flip = false)
         {
             if (before is null)
@@ -277,31 +281,39 @@ namespace TPArch.Core.Sections
         private static List<Vector2>? HoleOutline(SectionPart before, SectionPart after, IReadOnlyList<Vector2> outline, bool flip)
         {
             double? width = !before.IsCut ? after.Width : before.IsNiche ? after.Hole!.Depth : (double?)null; // mặt cắt cửa: bề ngang là bề dày tường
-            int align = before.IsCut ? -1 : before.Align;
+            int way = outline.Count > 1 && outline[1].X < outline[0].X - SectionShapes.Tol ? -1 : 1; // cửa mặt đứng đã lật: cạnh đáy đi từ phải sang, "mép trái" vẫn là mép trái trên hình
+            int align = before.IsCut ? -1 : before.Align * way;
+            flip &= before.IsCut || before.IsOpening;
             if (!(SectionShapes.ResizeRect(outline, width, after.Height, align, keepTop: false) is List<Vector2> rect))
             {
-                return null;
+                return flip ? SectionHoles.Flip(outline) : null;
             }
 
             Vector2 shift = (rect[3] - rect[0]).Normalized() * (after.Hole!.Sill - before.Hole!.Sill);
             if (!before.IsCut)
             {
-                shift += (rect[1] - rect[0]) * ((before.Align - after.Align) / 2.0);
+                shift += (rect[1] - rect[0]) * (way * (before.Align - after.Align) / 2.0);
             }
 
             rect = rect.Select(p => p + shift).ToList();
-            return flip && before.IsNiche && before.IsCut ? SectionHoles.Flip(rect) : rect;
+            return flip ? SectionHoles.Flip(rect) : rect;
         }
 
-        /// <summary>Cửa đổi kiểu: cỡ, loại, lanh tô theo kiểu mới; cao đáy và lanh tô người dùng đã đặt khác kiểu cũ thì giữ (trừ khi đổi cửa đi ↔ cửa sổ).</summary>
+        /// <summary>Cửa đổi kiểu: cỡ, loại, mẫu, lanh tô theo kiểu mới; cao đáy, lanh tô, chỗ đứng trong tường người dùng đã đặt khác kiểu cũ thì giữ (trừ khi đổi cửa đi ↔ cửa sổ).</summary>
         private static void UseHole(SectionPart part, SectionType type, SectionType? before)
         {
             SectionHole hole = part.Hole ??= new SectionHole();
-            (bool window, double sill, double top, double bottom) = (hole.IsWindow, hole.Sill, hole.LintelTop, hole.LintelBottom);
+            (bool window, double sill, double top, double bottom, int align) = (hole.IsWindow, hole.Sill, hole.LintelTop, hole.LintelBottom, part.Align);
             Size(part, type);
             if (before is null || window != hole.IsWindow)
             {
+                hole.Offset = null;
                 return;
+            }
+
+            if (part.IsOpening && part.IsCut && align != before.Place)
+            {
+                part.Align = align;
             }
 
             double Keep(double now, double was, double next) => Math.Abs(now - was) > SectionShapes.Tol ? now : next;
@@ -310,7 +322,7 @@ namespace TPArch.Core.Sections
             hole.LintelBottom = Keep(bottom, before.LintelBottom, type.LintelBottom);
         }
 
-        private static void ApplyHole(SectionPart part, SectionPartPatch patch, IReadOnlyList<SectionType>? types)
+        private static void ApplyHole(SectionPart part, SectionPartPatch patch, IReadOnlyList<SectionType>? types, bool mouthLeft)
         {
             SectionHole hole = part.Hole ??= new SectionHole();
             hole.Sill = patch.Sill is double sill && sill >= 0 ? sill : hole.Sill;
@@ -334,11 +346,67 @@ namespace TPArch.Core.Sections
 
             if (patch.Frame is bool frame)
             {
-                SectionHoles.SetFrame(hole, frame);
+                hole.SetOff(SectionHoles.Body, !frame);
             }
 
             part.Scale = patch.Scale is double scale && scale > 0 ? scale : part.Scale;
-            part.Align = patch.Align is int align ? Math.Sign(align) : part.Align;
+            if (!part.IsCut)
+            {
+                part.Align = patch.Align is int align ? Math.Sign(align) : part.Align;
+            }
+            else if (patch.WallSide is int side && part.IsOpening)
+            {
+                part.Align = Math.Sign(mouthLeft ? side : -side);
+                hole.Offset = null; // chọn lại chỗ canh sẵn thay cho chỗ đã dời tay
+            }
+        }
+
+        /// <summary>Mẫu của kiểu cửa vừa đổi (người dùng quét mẫu mới, bỏ mẫu): cửa đang gắn kiểu đó nhận mẫu mới, số đo giữ nguyên. Không đổi gì → false.</summary>
+        /// <param name="before">Chỗ đứng trong tường theo kiểu lúc trước — cửa chưa ai canh lại thì theo kiểu mới.</param>
+        public static bool UseSample(SectionPart part, SectionType type, int before)
+        {
+            if (part is null)
+            {
+                throw new ArgumentNullException(nameof(part));
+            }
+
+            if (type is null)
+            {
+                throw new ArgumentNullException(nameof(type));
+            }
+
+            if (!part.IsOpening || !(part.Hole is SectionHole hole))
+            {
+                return false;
+            }
+
+            int align = part.IsCut && part.Align == before ? type.Place : part.Align;
+            if (align == part.Align && SectionBody.Print(type.SampleOf(part.View)) == SectionBody.Print(hole.Sample))
+            {
+                return false;
+            }
+
+            (hole.Sample, part.Align) = (type.SampleOf(part.View), align);
+            hole.SampleCode = hole.Sample is null ? null : type.Code;
+            return true;
+        }
+
+        /// <summary>Cửa không theo kiểu nào (cỡ gõ tay, kiểu đã xóa) nhận mẫu mới của chính mã đó ở đúng mặt <paramref name="view"/> (<see cref="Walls.DoorViewKind"/>). Không đổi gì → false.</summary>
+        public static bool UseSample(SectionPart part, string view, Walls.DoorSample sample)
+        {
+            if (part is null)
+            {
+                throw new ArgumentNullException(nameof(part));
+            }
+
+            if (!part.IsOpening || !(part.Hole is SectionHole hole) || !SectionBody.Usable(sample, part.IsCut ? Walls.DoorViewKind.Section : Walls.DoorViewKind.Elevation) || sample.View != view
+                || SectionBody.Print(sample) == SectionBody.Print(hole.Sample))
+            {
+                return false;
+            }
+
+            hole.Sample = sample;
+            return true;
         }
 
         /// <summary>Vật liệu hatch của kiểu; kiểu không nói → gạch cho tường, bê tông cho sàn / dầm / cột.</summary>
@@ -363,6 +431,9 @@ namespace TPArch.Core.Sections
                 hole.Sill = type.Sill;
                 hole.LintelTop = type.LintelTop;
                 hole.LintelBottom = type.LintelBottom;
+                hole.Sample = part.IsOpening ? type.SampleOf(part.View) : null;
+                hole.SampleCode = hole.Sample is null ? null : type.Code;
+                part.Align = part.IsOpening && part.IsCut ? type.Place : part.Align;
             }
         }
 

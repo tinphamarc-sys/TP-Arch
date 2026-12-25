@@ -52,6 +52,9 @@ namespace TPArch.Core.Sections
             return new SectionFrame(at + (x * x0) + (y * y0), x, y, x1 - x0, y1 - y0);
         }
 
+        /// <summary>Cạnh đầu đi từ trái sang phải trên bản vẽ: miệng hốc / phía cửa mở ở mặt trái tường (mặt cắt), cửa không bị lật (mặt đứng).</summary>
+        public bool FacesRight => X.X >= 0;
+
         public Vector2 ToLocal(Vector2 point)
         {
             Vector2 d = point - Origin;

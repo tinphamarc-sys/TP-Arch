@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.Serialization;
 using TPArch.Core.Settings;
+using TPArch.Core.Walls;
 
 namespace TPArch.Core.Sections
 {
@@ -62,6 +63,18 @@ namespace TPArch.Core.Sections
         [DataMember(Name = "bed", Order = 8, EmitDefaultValue = false)]
         public SectionBed? Bed { get; set; }
 
+        /// <summary>Mẫu của thân cửa ở đúng hình này (<see cref="SectionBody"/>); null = hình mặc định. Các cửa cùng kiểu dùng chung một mẫu trong bộ nhớ → không bao giờ sửa tại chỗ.</summary>
+        [DataMember(Name = "sample", Order = 9, EmitDefaultValue = false)]
+        public DoorSample? Sample { get; set; }
+
+        /// <summary>Mã cửa của mẫu — cửa đã đổi cỡ (không còn khớp kiểu nào) vẫn đặt tên block theo mã đó.</summary>
+        [DataMember(Name = "model", Order = 10, EmitDefaultValue = false)]
+        public string? SampleCode { get; set; }
+
+        /// <summary>Mặt cắt: người dùng đã tự dời thân cửa — cách mặt tường hoàn thiện phía cửa mở chừng này (mm); null = theo <see cref="SectionPart.Align"/>.</summary>
+        [DataMember(Name = "offset", Order = 11, EmitDefaultValue = false)]
+        public double? Offset { get; set; }
+
         public bool IsWindow => Symbol == DoorSymbol.Window || Symbol == DoorSymbol.Glass;
 
         /// <summary>Lỗ thủng: không khung, không cánh.</summary>
@@ -94,6 +107,7 @@ namespace TPArch.Core.Sections
             LintelBottom = Math.Max(0, LintelBottom);
             Off?.RemoveAll(string.IsNullOrEmpty);
             Off = Off != null && Off.Count > 0 ? Off : null;
+            SampleCode = Sample is null || string.IsNullOrEmpty(SampleCode) ? null : SampleCode;
         }
 
         private void SetDefaults()
@@ -160,7 +174,7 @@ namespace TPArch.Core.Sections
         public double Thickness { get; set; }
     }
 
-    /// <summary>Một nét đi theo ô: khung, kính, cánh, lanh tô, vữa bọc.</summary>
+    /// <summary>Một nét đi theo ô: lanh tô, vữa bọc; khi rê còn có nét của thân cửa.</summary>
     public sealed class SectionBit
     {
         public SectionBit(string key, List<Geometry.Vector2> points, string role, bool closed = true, string materialId = "")

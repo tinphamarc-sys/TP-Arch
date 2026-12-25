@@ -315,7 +315,7 @@ namespace TPArch.Core.Tests.Sections
             Assert.False(draft.Loose);
             Assert.Equal(0, draft.Floor);
             Assert.Contains(draft.Bits, b => b.Key == SectionHoles.LintelTop);
-            Assert.Contains(draft.Bits, b => b.Key == SectionHoles.Glass);
+            Assert.Contains(draft.Bits, b => b.Key == SectionHoles.Body);
             Assert.Equal(new[] { SectionDim.Sill, SectionDim.Height }, draft.Dims.Select(d => d.Key));
             Assert.Equal(new[] { 900d, 1400d }, draft.Dims.Select(d => d.Value));
 
@@ -354,6 +354,33 @@ namespace TPArch.Core.Tests.Sections
             Assert.Equal(P(1205, 900), right.Outline[0]);
             options.Flip = true;
             Box(SectionPlacer.Build(niche, options, None, P(1010, 1000), WithWall()), 1105, 900, 1205, 1500);
+        }
+
+        /// <summary>Phía cửa mở là phía con trỏ đang đứng, F đổi sang phía kia; ô vẫn trùm hết bề dày tường. Mặt đứng: lật trái phải.</summary>
+        [Fact]
+        public void Door_OpensTowardTheCursorSide_AndFlips()
+        {
+            SectionPart window = Hole(SectionHoleKinds.Opening, 1200, 1400, 900);
+            window.Align = -1;
+            var options = new SectionDrawOptions { Grab = 60 };
+            Vector2 Corner(double x) => SectionPlacer.Build(window, options, None, P(x, 1000), WithWall())!.Outline[0];
+            (double Low, double High) Body(double x)
+            {
+                List<double> xs = SectionPlacer.Build(window, options, None, P(x, 1000), WithWall())!.Bits.Where(b => b.Key == SectionHoles.Body).SelectMany(b => b.Points).Select(p => p.X).ToList();
+                return (xs.Min(), xs.Max());
+            }
+
+            Assert.Equal((P(985, 900), P(1205, 900)), (Corner(1010), Corner(1180)));
+            Assert.Equal((985, 1045), Body(1010)); // canh "sát phía mở"
+            Assert.Equal((1145, 1205), Body(1180));
+            options.Flip = true;
+            Assert.Equal((P(1205, 900), P(985, 900)), (Corner(1010), Corner(1180)));
+
+            Box(SectionPlacer.Build(window, options, None, P(5000, 2000), new SectionScene { }), 4885, 2000, 5115, 3400); // đứng riêng: canh trong tường không làm lệch ô
+            SectionPart face = Hole(SectionHoleKinds.Opening, 900, 2200, 0, DrawViews.Elevation);
+            Assert.Equal(P(1450, 0), SectionPlacer.Build(face, options, None, P(1000, 0), new SectionScene())!.Outline[0]);
+            options.Flip = false;
+            Assert.Equal(P(550, 0), SectionPlacer.Build(face, options, None, P(1000, 0), new SectionScene())!.Outline[0]);
         }
 
         /// <summary>Chưa có tường: ô vẫn vẽ được — đứng trên sàn nếu có, bản vẽ trống thì đáy ở điểm bấm.</summary>

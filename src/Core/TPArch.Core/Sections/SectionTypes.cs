@@ -53,6 +53,18 @@ namespace TPArch.Core.Sections
         /// <summary>Hốc: sâu từ mặt tường hoàn thiện; loại khác = 0.</summary>
         public double Depth { get; private set; }
 
+        /// <summary>Cửa: mẫu đứng đâu trong bề dày tường (<see cref="SectionPart.Align"/>); chưa có mẫu → giữa.</summary>
+        public int Place { get; private set; }
+
+        private OpeningStyle? Style { get; set; }
+
+        /// <summary>Cửa: mẫu của kiểu cho hình <paramref name="view"/> (<see cref="Palette.DrawViews"/>); chưa chọn → null.</summary>
+        public DoorSample? SampleOf(string view)
+        {
+            string side = view == Palette.DrawViews.Elevation ? DoorViewKind.Elevation : DoorViewKind.Section;
+            return Style?.Sample(side) is DoorSample sample && SectionBody.Usable(sample, side) ? sample : null;
+        }
+
         /// <summary>Cửa, hốc: cao lanh tô trên / đà dưới bậu; 0 = không làm.</summary>
         public double LintelTop { get; private set; }
 
@@ -113,7 +125,9 @@ namespace TPArch.Core.Sections
 
             string symbol = DoorSymbol.Normalize(type.Symbol, type.DoorTypeId);
             (double top, double bottom) = SectionHoles.DefaultLintels(lintels, symbol == DoorSymbol.Window || symbol == DoorSymbol.Glass, type.Width);
-            return new SectionType(type.Id, type.Code, type.Width, type.Height) { Symbol = symbol, Sill = type.SillHeight, LintelTop = top, LintelBottom = bottom };
+            var result = new SectionType(type.Id, type.Code, type.Width, type.Height) { Symbol = symbol, Sill = type.SillHeight, LintelTop = top, LintelBottom = bottom, Style = type.Style };
+            result.Place = result.SampleOf(Palette.DrawViews.Section) is null ? 0 : SectionBody.AlignOf(type.Style?.DepthPlacement);
+            return result;
         }
 
         /// <summary>Hốc không có bảng kiểu: "kiểu" là bộ số dùng lần gần nhất (chung với mặt bằng), mã kiểu chính là bộ số đó.</summary>
@@ -127,8 +141,8 @@ namespace TPArch.Core.Sections
             string.IsNullOrEmpty(id) ? null : types?.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal));
 
         /// <summary>
-        /// Kiểu khớp cỡ của cấu kiện: kiểu đang gắn được ưu tiên, rồi tới kiểu đầu tiên trong bảng; cột khớp cạnh nào cũng được; cửa khớp rộng × cao và loại (cao đáy là của từng cửa). Nhìn dọc / mặt
-        /// đứng tường, mặt cắt cửa không thấy bề rộng nên bề rộng lấy theo dữ liệu đang có. Không khớp → null (cỡ tự do).
+        /// Kiểu khớp cỡ của cấu kiện: kiểu đang gắn được ưu tiên, rồi tới kiểu đầu tiên trong bảng; cột khớp cạnh nào cũng được; cửa khớp rộng × cao, loại và mẫu (cao đáy là của từng cửa; kéo cửa D1 bằng cỡ
+        /// D2 không tự đổi sang hình D2). Nhìn dọc / mặt đứng tường, mặt cắt cửa không thấy bề rộng nên bề rộng lấy theo dữ liệu đang có. Không khớp → null (cỡ tự do).
         /// </summary>
         public static SectionType? Match(SectionPart part, IReadOnlyList<SectionType>? types)
         {
@@ -140,8 +154,9 @@ namespace TPArch.Core.Sections
             bool Fits(SectionType type) =>
                 (Same(type.Width, part.Width) || (part.IsColumn && Same(type.Other, part.Width))) && ((!part.IsBeam && !part.IsHole) || Same(type.Height, part.Height))
                 && (!part.IsOpening || type.Symbol == part.Hole?.Symbol) && (!part.IsNiche || Same(type.Depth, part.Hole?.Depth ?? 0));
+            bool Alike(SectionType type) => !part.IsOpening || SectionBody.Print(type.SampleOf(part.View)) == SectionBody.Print(part.Hole?.Sample);
             SectionType? current = Find(types, part.TypeId);
-            return current != null && Fits(current) ? current : types?.FirstOrDefault(Fits);
+            return current != null && Fits(current) ? current : types?.FirstOrDefault(t => Fits(t) && Alike(t));
         }
 
         private static bool Same(double a, double b) => Math.Abs(a - b) <= SectionShapes.Tol;

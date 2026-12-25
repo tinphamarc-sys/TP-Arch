@@ -39,15 +39,13 @@ namespace TPArch.Core.Sections
     }
 
     /// <summary>
-    /// Hình của cửa, cửa sổ, lỗ thủng, hốc trên mặt cắt đúng quy ước hình triển khai (AGENTS.md mục 30): ô là kích thước HOÀN THIỆN, vữa bọc và lanh tô nằm ngoài ô; cửa sổ = khung + kính, cửa đi =
-    /// khuôn + cánh, lỗ thủng để trống. Thuần — test <c>SectionHolesTests</c>.
+    /// Nét quanh cửa, cửa sổ, lỗ thủng, hốc trên mặt cắt đúng quy ước hình triển khai (AGENTS.md mục 30): ô là kích thước HOÀN THIỆN, vữa bọc và lanh tô nằm ngoài ô. Khung, kính, cánh là một khối riêng
+    /// (<see cref="SectionBody"/>). Thuần — test <c>SectionHolesTests</c>.
     /// </summary>
     public static class SectionHoles
     {
-        public const string Frame = "frame";
-        public const string Glass = "glass";
-        public const string Head = "head";
-        public const string Leaf = "leaf";
+        /// <summary>Thân cửa — một block (<see cref="SectionBody"/>).</summary>
+        public const string Body = "body";
         public const string WrapTop = "wrap.top";
         public const string WrapBottom = "wrap.bottom";
         public const string LintelTop = "lintel.top";
@@ -60,7 +58,8 @@ namespace TPArch.Core.Sections
         /// <summary>Tường còn lại mỏng hơn số này (mm) thì coi như ô chạm hết tường.</summary>
         public const double MinRest = 1;
 
-        private static readonly string[] FrameKeys = { Frame, Glass, Head, Leaf };
+        /// <summary>Khung, cánh vẽ thành từng nét rời trong các bản vẽ thử trước 25/12: gặp thì thay bằng thân cửa.</summary>
+        private static readonly string[] LooseFrame = { "frame", "glass", "head", "leaf" };
 
         /// <summary>Lanh tô, đà dưới, vữa bọc thật sự vẽ được với phần tường còn lại — không đủ chỗ thì bỏ (dầm / sàn làm lanh tô), như hình triển khai.</summary>
         public static SectionHoleCut CutOf(SectionPart part, double height)
@@ -117,40 +116,54 @@ namespace TPArch.Core.Sections
             Add(WrapTop, cut.Height, cut.Height + cut.WrapAbove, nameof(DeployStroke.Thin));
             Add(LintelBottom, cut.Low, -cut.WrapBelow, DeployLayers.Beam, ConstructionMaterials.Concrete);
             Add(LintelTop, cut.Height + cut.WrapAbove, cut.High, DeployLayers.Beam, ConstructionMaterials.Concrete);
-            if (part.IsOpening && !hole.IsEmpty)
+            return bits;
+        }
+
+        /// <summary>Hình rê: mọi nét sẽ vẽ quanh ô, kể cả thân cửa; bỏ thứ người dùng đã tắt.</summary>
+        public static List<SectionBit> Sketch(SectionPart part, IReadOnlyList<Vector2> outline)
+        {
+            List<SectionBit> bits = Bits(part, outline).Where(b => !part.Hole!.IsOff(b.Key)).ToList();
+            if (SectionBody.Of(part, outline) is SectionBody body && !part.Hole!.IsOff(Body))
             {
-                double zoom = hole.Zoom > 0 ? hole.Zoom : 1;
-                string[] keys = hole.IsWindow ? new[] { Frame, Glass } : new[] { Head, Leaf };
-                List<(List<Vector2> Rect, DeployStroke Kind)> shapes = RoomDeployRules.CutOpeningShapes(x0 / zoom, x1 / zoom, 0, frame.Height / zoom, hole.IsWindow);
-                for (int i = 0; i < shapes.Count && i < keys.Length; i++)
-                {
-                    bits.Add(new SectionBit(keys[i], frame.ToWorld(shapes[i].Rect.Select(p => p * zoom)), DeployLayers.Door, shapes[i].Rect.Count > 2));
-                }
+                bits.AddRange(body.Lines().Select(l => new SectionBit(Body, body.Pose.Map(l.Points), DeployLayers.Door, l.Closed)));
             }
 
             return bits;
         }
 
-        /// <summary>Tên này là nét của ô (khung, kính, lanh tô, vữa bọc, hatch của chúng) — không phải lớp vữa của tường, sàn.</summary>
-        public static bool IsBit(string? key) => key != null
-            && (FrameKeys.Contains(key) || key.StartsWith("wrap.", StringComparison.Ordinal) || key.StartsWith("lintel.", StringComparison.Ordinal) || key.StartsWith(CoatPrefix, StringComparison.Ordinal));
-
-        /// <summary>Đang vẽ khung cửa (khuôn, cánh, kính).</summary>
-        public static bool HasFrame(SectionHole hole) => hole != null && !hole.IsEmpty && !FrameKeys.All(hole.IsOff);
-
-        /// <summary>Bật / tắt khung cửa.</summary>
-        public static void SetFrame(SectionHole hole, bool on)
+        /// <summary>Thứ đáng lẽ có mà không còn trên bản vẽ = người dùng đã xóa hoặc đã lấy làm nét riêng → ghi nhớ, không vẽ lại.</summary>
+        /// <param name="alive">Tên các nét còn sống.</param>
+        public static void MarkMissing(SectionPart part, IReadOnlyList<Vector2> outline, ICollection<string> alive)
         {
-            if (hole is null)
+            if (alive is null)
             {
-                throw new ArgumentNullException(nameof(hole));
+                throw new ArgumentNullException(nameof(alive));
             }
 
-            foreach (string key in FrameKeys)
+            foreach (SectionBit bit in Bits(part, outline))
             {
-                hole.SetOff(key, !on);
+                if (!alive.Contains(bit.Key))
+                {
+                    part.Hole!.SetOff(bit.Key, true);
+                }
+                else if (bit.MaterialId.Length > 0 && !alive.Contains(bit.Key + HatchSuffix))
+                {
+                    part.Hole!.SetOff(bit.Key + HatchSuffix, true);
+                }
+            }
+
+            if (SectionBody.Of(part, outline) != null && !alive.Contains(Body) && !LooseFrame.Any(alive.Contains))
+            {
+                part.Hole!.SetOff(Body, true);
             }
         }
+
+        /// <summary>Tên này là thứ đi theo ô (thân cửa, lanh tô, vữa bọc, hatch của chúng) — không phải lớp vữa của tường, sàn.</summary>
+        public static bool IsBit(string? key) => key != null && (key == Body || LooseFrame.Contains(key)
+            || key.StartsWith("wrap.", StringComparison.Ordinal) || key.StartsWith("lintel.", StringComparison.Ordinal) || key.StartsWith(CoatPrefix, StringComparison.Ordinal));
+
+        /// <summary>Đang vẽ thân cửa (khung, cánh, kính hoặc mẫu).</summary>
+        public static bool HasBody(SectionHole hole) => hole != null && !hole.IsEmpty && !hole.IsOff(Body);
 
         /// <summary>Nét của một nhóm được vẽ lại (người dùng vừa bật lại lanh tô, đổi loại cửa…).</summary>
         public static void Show(SectionHole hole, string key)
@@ -178,6 +191,7 @@ namespace TPArch.Core.Sections
             hole.Depth *= factor;
             hole.LintelTop *= factor;
             hole.LintelBottom *= factor;
+            hole.Offset *= factor;
             hole.Zoom *= factor;
             if (hole.Bed is SectionBed bed)
             {
@@ -195,6 +209,13 @@ namespace TPArch.Core.Sections
                 }
             }
         }
+
+        /// <summary>Thân cửa chọn được chỗ đứng trong bề dày tường: cửa trên mặt cắt, đang vẽ thân.</summary>
+        public static bool CanPlace(SectionPart part) => part != null && part.IsOpening && part.IsCut && part.Hole is SectionHole hole && HasBody(hole);
+
+        /// <summary>Lật thì hình khác đi: miệng hốc trên mặt cắt; cửa có mẫu — hình mặc định hai bên như nhau.</summary>
+        public static bool CanFlip(SectionPart part) =>
+            part != null && (part.IsNiche ? part.IsCut : part.IsOpening && part.Hole is SectionHole hole && HasBody(hole) && hole.Sample != null);
 
         /// <summary>Đổi phía: miệng hốc / phía mở cửa sang mặt kia, ô đứng yên.</summary>
         public static List<Vector2> Flip(IReadOnlyList<Vector2> outline)

@@ -85,7 +85,7 @@ namespace TPArch.Core.Shortcuts
     public static class ToolActions
     {
         public const string Flip = "flip";         // Cửa: lật bản lề trái ↔ phải; hốc: lật mặt khoét; chỉ trần: lật phía tường (21/12); đồ nội thất: lật gương (23/12)
-        public const string Swing = "swing";       // Cửa mở vào ↔ ra
+        public const string Swing = "swing";       // Cửa mở vào ↔ ra; trên mặt cắt / mặt đứng: lật cửa có mẫu (25/12)
         public const string Cycle = "cycle";       // Tường: đổi đường vẽ (mép trái → tim → mép phải); cấu kiện trên mặt cắt: canh mép / tim (24/12)
         public const string Distance = "distance"; // Gõ số ngay trên dim tạm: tường đang vẽ → tường bên cạnh / dài; cửa → nách; cấu kiện trên mặt cắt (24/12)
         public const string Center = "center";     // Cửa: bật / tắt hút vào giữa
@@ -130,7 +130,7 @@ namespace TPArch.Core.Shortcuts
         /// <summary>Thao tác chạy trong cùng một lệnh (phím không được trùng nhau).</summary>
         public static readonly IReadOnlyList<string[]> Groups = new[]
         {
-            new[] { Cycle, Distance, Rotate },
+            new[] { Cycle, Distance, Rotate, Swing },
             new[] { Flip, Swing, Distance, Center, Params, Edges, Rotate, Code1, Code2, Code3, Code4, Code5 },
             new[] { Flip, Distance, Rotate, Code1, Code2, Code3, Code4, Code5, Library, Skip, Sample },
             new[] { SheetToggle },
