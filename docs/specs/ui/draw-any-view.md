@@ -84,7 +84,7 @@ Món mới ở VH2, VH3 dùng lại: `SectionScene` để chạm, `SectionSteeri
 
 ## 8. Kiểm
 
-- Core `tests/…/Sections` (286 test), `Interior/MoldingSpotsTests` (19 test).
+- Core `tests/…/Sections` (457 test), `Interior/MoldingSpotsTests` (19 test).
 - Robot AutoCAD 2021, VH1: `ve-mat-cat`, `-2`, `-3`, `sua-mat-cat`, `-2`, `-3`, `mat-bang-cau-kien`. VH2: `cua-mat-cat`, `-2`, `-3` (đặt), `sua-cua-mat-cat`, `-2` … `-5` (bảng nhỏ, dời / chép / xóa, cả cụm, vẽ thứ tự nào cũng được, mặt đứng).
   Thân cửa một khối: `than-cua`, `-2`, mẫu mặt đứng / mặt cắt của mã cửa: `mau-cua-mat-cat`.
   VH3: `chi-len-mat-cat`, `chi-len-mat-dung`; `do-mat-cat`, `do-mat-dung`, `sua-do-mat-cat`, `-2`; `tran-mat-cat`, `-2`, `tran-mat-dung`, `sua-tran-mat-cat`, `-2` … `-5`.
@@ -264,7 +264,7 @@ Nét theo quy ước người dùng đã chốt 24/11: tấm thạch cao dày 10
 - Đổi hình ngay trong lệnh: bốn ô **Phẳng · Giật cấp · Khe rèm · Khe LED** trên bảng nhỏ, hoặc các ô "vẽ ngay" trên tab.
 - **Tab** gõ số trên dim (rộng rìa / khe, khoảng cách hai bên khe LED, cao trần). Gõ cao trần = giữ cho các lần sau; xóa trống = tự theo sàn trên.
 - **F** gờ hắt giấu đèn, **R** giữa cao ↔ giữa thấp, **U** lùi từng lần bấm, **M / C / D** đổi mặt bằng / cắt / đứng.
-- **N Từ nét**: đường gấp khúc có sẵn = mặt dưới trần; vòng kín có sẵn = cả tấm trần, giữ nguyên hình.
+- **N Từ nét**: nét có sẵn (LINE, ARC, polyline) = mặt dưới trần, dốc hay cong đều được → trần áp mái, trần vòm chỉ cần vẽ một nét; vòng kín có sẵn = cả tấm trần, giữ nguyên hình. Vẽ từ bên nào, chiều nào cũng được. Nét chạy lùi thì bỏ qua, báo một dòng.
 - Bậc, khe do tool thêm mà chạm sàn, dầm thì tự nông lại cho đủ chỗ tấm và khung xương. **Số người dùng gõ thì giữ đúng**, dù chạm.
 - Chỗ đó đã có khe, hết chỗ: không vẽ, báo một dòng. Trần người dùng đã sửa thành hình khác (dốc, vòm, thêm đỉnh): không vẽ chồng, nhắc bấm một ô hình để dựng lại.
 

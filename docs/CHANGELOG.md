@@ -13,7 +13,7 @@
 - **Chỉ trần, len trên mặt cắt, mặt đứng**: chọn Cắt hoặc Đứng ở tab Nội thất, bấm một lần giữa phòng là xong cả dải, từ mặt tường này sang mặt tường kia. Len trên mặt đứng tự dừng ở cửa. Bảng nhỏ có hình của dải, bấm vào đầu nào thì đổi kiểu đầu đó.
 - **Đặt đồ nội thất trên mặt cắt, mặt đứng**: chọn Cắt hoặc Đứng rồi đặt như ở mặt bằng, món tự đứng trên sàn, áp sát tường, cửa và món bên cạnh; tủ bếp trên treo đúng cao. Đầu bảng nhỏ có ba hình Bằng · Đứng · Bên, bấm hình nào vẽ mặt đó. Bảng đồ nội thất chỉ đếm món ở mặt bằng.
 - **Vẽ trần giật cấp, khe rèm, khe LED trên mặt cắt, mặt đứng**: chọn Cắt hoặc Đứng ở tab Nội thất, bấm một lần trong phòng là có cả tấm trần, khung xương, đèn, ty treo tới đáy sàn. Bấm tiếp thì khe thêm vào chính trần đó. Bấm chọn trần thì gõ số ngay trên hình của bảng nhỏ.
-- Kéo mép trần thì cả tấm đi theo mà vẫn dày đều; kéo một đầu lên thành trần dốc, uốn cong thành trần vòm cũng được, khung xương và ty treo tự theo.
+- Kéo mép trần thì cả tấm đi theo mà vẫn dày đều; kéo một đầu lên thành trần dốc, uốn cong thành trần vòm cũng được, khung xương và ty treo tự theo. Trần áp mái, trần vòm: vẽ sẵn một LINE xiên hay một ARC, gõ N rồi bấm vào nét đó.
 - Ty treo trên mặt cắt triển khai: mảng hẹp không còn thành khối xám đặc.
 - Hình nhỏ của tường, cửa, đồ trên tab và bảng nhỏ không còn bị cắt mất mép.
 - **Tab bằng hình**: tab đi theo thứ tự làm hồ sơ (Dự án · Trục & Cos · Kiến trúc · Nội thất · Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn · Hồ sơ), có tên ngay dưới icon; mỗi nút là hình của thứ sẽ vẽ ra. "Từ nét", "Từ block" nằm cạnh nút vẽ cùng loại.

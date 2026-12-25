@@ -134,3 +134,78 @@ xong
 in dong
 mong "trần phẳng cao 3100, hai đầu giữ nguyên" dong co "= 1120,3100 3885,3100 3885,3110 1120,3110 | A_Wall frame 1120,3140,3885,3140 hanger.1 1120,3140,3885,3500 con 2."
 anh xong
+
+## N Từ nét: đường kín có cạnh cong, vẽ xuôi chiều kim đồng hồ từ góc trên trái, thành trần vòm ngay tại chỗ; U trả lại nét
+lenh _.ZOOM _W 4000,2800 7000,5593
+xong
+lenh _.ERASE _W 4050,3080 6950,3520
+phim ENTER
+xong
+cho 800
+lenh _.PLINE 4120,3110 _A _S 5502.5,3248 6885,3110 _L 6885,3100 _A _S 5502.5,3238 4120,3100 _L _C
+xong
+lenh TPA_CEILING_STEP
+cho 1000
+go n
+phim ENTER
+cho 500
+bam 5502.5,3238
+phim ENTER
+cho 800
+go u
+phim ENTER
+cho 800
+phim ENTER
+xong
+lenh (progn (setq o (vlax-ename->vla-object (entlast))) (princ (strcat "\nnet " (vla-get-layer o) " " (itoa (fix (* 1000 (vla-getbulge o 0)))) ".")) (princ))
+xong
+in dong
+mong "U: nét của người dùng về như cũ, vẫn cong" dong co "net 0 -99."
+lenh TPA_CEILING_STEP
+cho 1000
+go n
+phim ENTER
+cho 500
+bam 5502.5,3238
+phim ENTER
+cho 800
+phim ENTER
+xong
+lenh (tran "k" 0)
+lenh (cong "frame" 0)
+xong
+in dong
+mong "đường kín có cạnh cong thành trần vòm, đủ khung, ty treo" dong co "k= 4120,3100 6885,3100 6885,3110 4120,3110 | A_Wall frame 4120,3140,6885,3278 hanger.1 4120,3140,6885,3500 con 2."
+anh tu-net-cong
+
+## N Từ nét hở: một LINE xiên thành trần dốc (trần áp mái), một ARC thành trần vòm
+lenh _.ZOOM _W 900,2600 7100,9000
+xong
+lenh _.ERASE _W 1050,3080 3950,3520 _W 4050,3080 6950,3520
+phim ENTER
+xong
+cho 800
+lenh _.LINE 3885,3300 1120,3000
+phim ENTER
+xong
+lenh _.ARC 4120,3100 5502.5,3238 6885,3100
+xong
+lenh TPA_CEILING_STEP
+cho 1000
+go n
+phim ENTER
+cho 500
+bam 2502.5,3150
+bam 5502.5,3238
+phim ENTER
+cho 800
+phim ENTER
+xong
+lenh (tran "m" 1)
+lenh (tran "n" 0)
+lenh (cong "frame" 0)
+xong
+in dong
+mong "LINE vẽ từ phải sang: tấm dày đều, hai đầu đứng, khung dốc theo, ty treo tới sàn" dong co "m= 1120,3000 3885,3300 3885,3310 1120,3010 | A_Wall frame 1120,3040,3885,3340 hanger.1 1120,3040,3885,3500 con 2."
+mong "ARC: tấm vòm, khung cong theo, ty treo tới sàn" dong co "n= 4120,3100 6885,3100 6885,3110 4120,3110 | A_Wall frame 4120,3140,6885,3278 hanger.1 4120,3140,6885,3500 con 2."
+anh tu-net-ho

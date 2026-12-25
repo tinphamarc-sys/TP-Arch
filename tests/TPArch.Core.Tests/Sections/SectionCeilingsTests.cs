@@ -24,7 +24,7 @@ namespace TPArch.Core.Tests.Sections
             FormattableString.Invariant($"{s.Width:0.##}^{s.Raise:0.##}") + (s.Cove > 0 ? FormattableString.Invariant($"~{s.Cove:0.##}/{s.Lip:0.##}") : string.Empty)));
 
         /// <summary>Giật cấp giữa phòng rộng 2765, rìa 600, máng 150, gờ 60.</summary>
-        private static SectionCeiling Step() => Of(new[] { 600d, 0, 150, 60 }, new[] { 1565d, 100, 150, 60 }, new[] { 600d });
+        internal static SectionCeiling Step() => Of(new[] { 600d, 0, 150, 60 }, new[] { 1565d, 100, 150, 60 }, new[] { 600d });
 
         public static TheoryData<string, SectionCeiling> Every() => new TheoryData<string, SectionCeiling>
         {

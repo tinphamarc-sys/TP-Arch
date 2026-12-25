@@ -98,14 +98,17 @@ namespace TPArch.Cad.AutoCAD
         }
 
         /// <summary>Đặt lại MỌI đỉnh (toạ độ bản vẽ, đoạn thẳng) trên polyline đang có.</summary>
-        public static void SetVertices(Polyline polyline, IReadOnlyList<Vector2> points)
+        public static void SetVertices(Polyline polyline, IReadOnlyList<Vector2> points) => SetLoop(polyline, points.Select(p => new BulgePoint(p, 0)).ToList());
+
+        /// <summary>Như trên, kèm cung — hình đọc bằng <see cref="Loop"/>.</summary>
+        public static void SetLoop(Polyline polyline, IReadOnlyList<BulgePoint> loop)
         {
             if (!polyline.Normal.IsEqualTo(Vector3d.ZAxis))
             {
                 polyline.Normal = Vector3d.ZAxis; // bị lật (MIRROR3D…): SetPointAt nhận toạ độ theo pháp tuyến
             }
 
-            SetBulges(polyline, points.Select(p => new BulgePoint(p, 0)).ToList());
+            SetBulges(polyline, loop);
         }
 
         public static void SetBulges(Polyline polyline, IReadOnlyList<BulgePoint> points)

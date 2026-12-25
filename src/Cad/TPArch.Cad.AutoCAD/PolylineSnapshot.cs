@@ -13,6 +13,7 @@ namespace TPArch.Cad.AutoCAD
     public sealed class PolylineSnapshot
     {
         private readonly List<(Point2d Point, double Bulge, double Start, double End)> _vertices = new List<(Point2d, double, double, double)>();
+        private readonly Vector3d _normal;
         private readonly bool _closed;
         private readonly ObjectId _layer;
         private readonly Color _color;
@@ -33,6 +34,7 @@ namespace TPArch.Cad.AutoCAD
                 _vertices.Add((polyline.GetPoint2dAt(i), polyline.GetBulgeAt(i), polyline.GetStartWidthAt(i), polyline.GetEndWidthAt(i)));
             }
 
+            _normal = polyline.Normal;
             _closed = polyline.Closed;
             _layer = polyline.LayerId;
             _color = polyline.Color;
@@ -42,9 +44,10 @@ namespace TPArch.Cad.AutoCAD
             _transparency = polyline.Transparency;
         }
 
-        /// <summary>Trả lại (polyline đã mở ghi, pháp tuyến chưa đổi).</summary>
+        /// <summary>Trả lại (polyline đã mở ghi).</summary>
         public void Restore(Polyline polyline)
         {
+            polyline.Normal = _normal; // trước khi đặt đỉnh: toạ độ ghi theo pháp tuyến này
             for (int i = 0; i < _vertices.Count; i++)
             {
                 (Point2d point, double bulge, double start, double end) = _vertices[i];

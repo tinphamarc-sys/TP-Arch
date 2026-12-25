@@ -505,7 +505,7 @@ namespace TPArch.Module.Components.Services
         }
 
         /// <summary>
-        /// N Từ nét: polyline kín có sẵn (của người dùng, của đối tác) thành cấu kiện ngay tại chỗ, giữ nguyên hình; sàn, trần còn nhận LINE / polyline hở làm đường mặt sàn, mặt dưới trần. Vẽ trước, định
+        /// N Từ nét: polyline kín có sẵn (của người dùng, của đối tác) thành cấu kiện ngay tại chỗ, giữ nguyên hình; sàn, trần còn nhận LINE / polyline hở làm đường mặt sàn, mặt dưới trần (trần: cả nét dốc, ARC). Vẽ trước, định
         /// nghĩa sau (AGENTS.md mục 34). Cửa, hốc: nằm trên tường thì tường hở đúng hình đó, không ép theo bề dày tường.
         /// </summary>
         private void TakeLines()
@@ -517,7 +517,7 @@ namespace TPArch.Module.Components.Services
                     MessageForAdding = !open ? "\nChọn polyline kín" : IsCeiling ? "\nChọn nét mặt dưới trần hoặc polyline kín" : "\nChọn polyline kín hoặc nét mặt sàn",
                     RejectObjectsOnLockedLayers = true,
                 },
-                new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, open ? "LWPOLYLINE,LINE" : "LWPOLYLINE") }));
+                new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, !open ? "LWPOLYLINE" : IsCeiling ? "LWPOLYLINE,LINE,ARC" : "LWPOLYLINE,LINE") }));
             if (picked.Status != PromptStatus.OK || picked.Value is null)
             {
                 return;
@@ -541,14 +541,14 @@ namespace TPArch.Module.Components.Services
 
                     SectionPart part = _setup.Part.Clone();
                     part.Cover = 0;
+                    if (IsCeiling)
+                    {
+                        Extents3d box = entity.GeometricExtents;
+                        part.Ceiling!.Spans = new List<SectionCeilingSpan> { new SectionCeilingSpan(Math.Max(1, box.MaxPoint.X - box.MinPoint.X)) }; // nét của người dùng nói hình, không phải mẫu đang chọn
+                    }
+
                     if (entity is Polyline polyline)
                     {
-                        if (IsCeiling)
-                        {
-                            Extents3d box = polyline.GeometricExtents;
-                            part.Ceiling!.Spans = new List<SectionCeilingSpan> { new SectionCeilingSpan(Math.Max(1, box.MaxPoint.X - box.MinPoint.X)) }; // nét của người dùng nói hình, không phải mẫu đang chọn
-                        }
-
                         var before = new PolylineSnapshot(polyline);
                         if (writer.Adopt(polyline, part, p => SectionPartEdits.Retype(p, _types)))
                         {
@@ -557,7 +557,7 @@ namespace TPArch.Module.Components.Services
                         }
                     }
 
-                    if (open && Path(entity) is List<Vector2> path && Band(part, path) is List<Vector2> band)
+                    if (open && Path(entity) is List<BulgePoint> path && Band(part, path) is List<BulgePoint> band)
                     {
                         ObjectId created = writer.Create(entity.OwnerId, part, band);
                         entity.UpgradeOpen();
@@ -598,7 +598,7 @@ namespace TPArch.Module.Components.Services
 
             if (skipped > 0)
             {
-                _ed.WriteMessage($"\nTP-Arch: bỏ qua {skipped} nét hở hoặc đã là đối tượng của tool.");
+                _ed.WriteMessage($"\nTP-Arch: bỏ qua {skipped} nét {(!open ? "hở" : IsCeiling ? "chạy lùi" : "cong")} hoặc đã là đối tượng của tool.");
             }
 
             if (adopted.Count + bands.Count == 0)
@@ -662,12 +662,11 @@ namespace TPArch.Module.Components.Services
             foreach (ObjectId id in ids)
             {
                 _reader.Remove(id); // không tự treo vào chính nó
-                if (Open(tr, id) is Polyline carrier && !PolylineShapes.HasArc(carrier) && SectionEntities.ReadActual(tr, carrier) is SectionPart before)
+                if (Open(tr, id) is Polyline carrier && SectionEntities.ReadActual(tr, carrier) is SectionPart before)
                 {
                     SectionPart after = before.Clone();
-                    List<Vector2> outline = PolylineShapes.Vertices(carrier);
-                    SectionCeilingPlacer.Measure(after, outline, _reader.Scene);
-                    writer.Apply(carrier, before, after, outline);
+                    SectionCeilingPlacer.Measure(after, PolylineShapes.Loop(carrier), _reader.Scene);
+                    writer.Apply(carrier, before, after, null); // hình của người dùng giữ nguyên, kể cả cạnh cong
                 }
 
                 _reader.Put(tr, id);
@@ -675,14 +674,15 @@ namespace TPArch.Module.Components.Services
         }
 
         /// <summary>Nét hở thành hình kín: đường mặt sàn → bản sàn, nét mặt dưới trần → tấm trần (số đo ghi vào <paramref name="part"/>).</summary>
-        private List<Vector2>? Band(SectionPart part, List<Vector2> path)
+        private List<BulgePoint>? Band(SectionPart part, List<BulgePoint> path)
         {
             if (!IsCeiling)
             {
-                return SectionShapes.Band(path, part.Width, part.Align <= 0);
+                bool curved = path.Take(path.Count - 1).Any(p => Math.Abs(p.Bulge) > 1e-6); // nét hở: bulge đỉnh cuối không có nghĩa
+                return curved ? null : SectionShapes.Band(path.Select(p => p.Point).ToList(), part.Width, part.Align <= 0)?.Select(p => new BulgePoint(p, 0)).ToList();
             }
 
-            List<Vector2>? board = SectionCeilings.FromPath(path, part.Width);
+            List<BulgePoint>? board = SectionCeilings.FromPath(path, part.Width);
             if (board != null)
             {
                 SectionCeilingPlacer.Measure(part, board, null);
@@ -691,15 +691,20 @@ namespace TPArch.Module.Components.Services
             return board;
         }
 
-        /// <summary>Đường mặt sàn, mặt dưới trần của LINE / polyline hở không có cung; khác → null.</summary>
-        private static List<Vector2>? Path(Entity entity)
+        /// <summary>Đường mặt sàn, mặt dưới trần của LINE, ARC, polyline hở; khác → null.</summary>
+        private static List<BulgePoint>? Path(Entity entity)
         {
-            if (entity is Line line)
+            switch (entity)
             {
-                return new List<Vector2> { line.StartPoint.ToVector2(), line.EndPoint.ToVector2() };
+                case Line line:
+                    return new List<BulgePoint> { new BulgePoint(line.StartPoint.ToVector2(), 0), new BulgePoint(line.EndPoint.ToVector2(), 0) };
+                case Arc arc:
+                    return new List<BulgePoint> { new BulgePoint(arc.StartPoint.ToVector2(), Math.Tan(arc.TotalAngle / 4) * (arc.Normal.Z < 0 ? -1 : 1)), new BulgePoint(arc.EndPoint.ToVector2(), 0) };
+                case Polyline polyline when !polyline.Closed:
+                    return PolylineShapes.Loop(polyline);
+                default:
+                    return null;
             }
-
-            return entity is Polyline polyline && !polyline.Closed && !PolylineShapes.HasArc(polyline) ? PolylineShapes.Vertices(polyline) : null;
         }
 
         /// <summary>U: bỏ điểm vừa bấm, không có thì bỏ món vừa vẽ.</summary>

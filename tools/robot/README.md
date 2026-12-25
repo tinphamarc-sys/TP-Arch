@@ -125,5 +125,5 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `sua-tran-mat-cat-2` | dời riêng nét bao, tay nắm, STRETCH, đổi màu và xóa riêng một mảng ty treo, ERASE, OOPS | 2232 |
 | `sua-tran-mat-cat-3` | cả cụm: MOVE sang phòng bên, COPY, chép riêng nét bao, MIRROR, ROTATE, SCALE, EXPLODE; gõ số sau khi lật, xoay | 2232 |
 | `sua-tran-mat-cat-4` | hình tự do: trần dốc, thêm đỉnh, cong một cạnh; dời, chép, OOPS; bấm ô hình là dựng lại | 2233 |
-| `sua-tran-mat-cat-5` | trần vòm: khung xương, ty treo cong theo; dời, chép, lật, vòm chạm sàn; công cụ trần nhắc dựng lại | 2233 |
+| `sua-tran-mat-cat-5` | trần vòm: khung xương, ty treo cong theo; dời, chép, lật, vòm chạm sàn; công cụ trần nhắc dựng lại; N Từ nét với đường kín cong, LINE xiên, ARC | 2233, 2235 |
 | `thiet-lap-bo-2` | như trên ở tầng có lưới trục (tường mặt cắt trong block): lấy tên của mặt cắt đang tắt, cao trần, Vẽ lại một lần, sửa chữ trên ký hiệu | 2173–2177 |

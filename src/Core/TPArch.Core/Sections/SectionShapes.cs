@@ -154,6 +154,11 @@ namespace TPArch.Core.Sections
         public static List<Vector2> Arrange(string kind, IReadOnlyList<Vector2> outline)
         {
             List<Vector2> points = CleanRing(outline);
+            if (kind == SectionCeilingKinds.Ceiling)
+            {
+                return SectionCeilings.Arrange(points.Select(p => new BulgePoint(p, 0)).ToList()).Select(p => p.Point).ToList();
+            }
+
             if (points.Count < 4)
             {
                 return points;
@@ -162,11 +167,6 @@ namespace TPArch.Core.Sections
             if (kind == SolidKinds.Slab)
             {
                 return ArrangeBand(points) ?? points;
-            }
-
-            if (kind == SectionCeilingKinds.Ceiling)
-            {
-                return SectionCeilings.Arrange(points) ?? points;
             }
 
             if (points.Count != 4)

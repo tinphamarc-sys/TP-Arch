@@ -72,10 +72,13 @@ namespace TPArch.Cad.AutoCAD.Sections
                 : nameof(DeployStroke.Cut));
         }
 
-        public ObjectId Create(ObjectId spaceId, SectionPart part, IReadOnlyList<Vector2> outline)
+        public ObjectId Create(ObjectId spaceId, SectionPart part, IReadOnlyList<Vector2> outline) => Create(spaceId, part, outline.Select(p => new BulgePoint(p, 0)).ToList());
+
+        public ObjectId Create(ObjectId spaceId, SectionPart part, IReadOnlyList<BulgePoint> outline)
         {
             var space = (BlockTableRecord)_tr.GetObject(spaceId.IsNull ? _db.CurrentSpaceId : spaceId, OpenMode.ForWrite);
-            Polyline carrier = EntityFactory.CreatePolyline(outline, true);
+            Polyline carrier = EntityFactory.CreatePolyline(outline.Select(p => p.Point).ToList(), true);
+            PolylineShapes.SetBulges(carrier, outline);
             carrier.SetDatabaseDefaults(_db);
             carrier.LayerId = OutlineLayer(part);
             _tr.AppendTo(space, carrier);
@@ -227,6 +230,10 @@ namespace TPArch.Cad.AutoCAD.Sections
             if (!PolylineShapes.HasArc(polyline))
             {
                 PolylineShapes.SetVertices(polyline, SectionShapes.Arrange(part.Kind, PolylineShapes.Vertices(polyline)));
+            }
+            else if (part.IsCeiling)
+            {
+                PolylineShapes.SetLoop(polyline, SectionCeilings.Arrange(PolylineShapes.Loop(polyline))); // trần vòm vẽ chiều nào cũng biết đâu là mặt trên
             }
 
             polyline.LayerId = OutlineLayer(part);
