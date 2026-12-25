@@ -476,7 +476,14 @@ namespace TPArch.Core.Grids
         /// <summary>
         /// Grip ĐẦU trục (<paramref name="end"/> = false: đầu đầu): đầu đó thành đặt tay tại hình chiếu của <paramref name="to"/> lên đường chứa trục.
         /// </summary>
-        public static GridTableResult MoveEnd(GridSystem source, string axisId, bool end, Vector2 to, GridLayoutOptions? options = null)
+        public static GridTableResult MoveEnd(GridSystem source, string axisId, bool end, Vector2 to, GridLayoutOptions? options = null) =>
+            end ? SetEnds(source, axisId, null, to, options) : SetEnds(source, axisId, to, null, options);
+
+        /// <summary>
+        /// Đặt tay một hoặc cả hai đầu cùng lúc (null = giữ đầu đó) tại hình chiếu lên đường chứa trục. Trục dời dọc theo chính nó xa hơn chiều dài của nó thì phải đặt hai đầu một
+        /// lần: đặt từng đầu sẽ có lúc hai đầu trùng nhau.
+        /// </summary>
+        public static GridTableResult SetEnds(GridSystem source, string axisId, Vector2? start, Vector2? end, GridLayoutOptions? options = null)
         {
             var result = new GridTableResult(source);
             GridSystem system = source.Clone();
@@ -488,36 +495,86 @@ namespace TPArch.Core.Grids
                 return result;
             }
 
-            double param;
-            if (laid.Curve.IsArc)
-            {
-                double mid = laid.Curve.StartAngle + (laid.Curve.Sweep / 2);
-                param = Angles.Near((to - laid.Curve.Center).Angle, mid);
-            }
-            else
-            {
-                param = (to - laid.CarrierPoint).Dot(laid.CarrierDirection);
-            }
+            PutEnds(axis, laid, start, end);
+            return GridTable.Commit(source, system, result, options);
+        }
 
-            // Đầu còn lại giữ đúng chỗ đang vẽ (trục tuyệt đối mặc định tay; trục khác giữ tự động).
-            if (end)
-            {
-                axis.EndMode = GridAxisDef.ManualMode;
-                axis.End = param;
-            }
-            else
+        /// <summary>Ghi đầu đặt tay lên <paramref name="axis"/>; <paramref name="laid"/> = hình đang vẽ của chính trục đó.</summary>
+        internal static void PutEnds(GridAxisDef axis, LaidOutAxis laid, Vector2? start, Vector2? end)
+        {
+            double Param(Vector2 to) => laid.Curve.IsArc
+                ? Angles.Near((to - laid.Curve.Center).Angle, laid.Curve.StartAngle + (laid.Curve.Sweep / 2))
+                : (to - laid.CarrierPoint).Dot(laid.CarrierDirection);
+            if (start is Vector2 s)
             {
                 axis.StartMode = GridAxisDef.ManualMode;
-                axis.Start = param;
+                axis.Start = Param(s);
             }
 
-            if (axis.Line != null || axis.Arc != null)
+            if (end is Vector2 e)
             {
-                // Trục cố định: hai đầu lưu trong toạ độ nét — giữ đầu kia.
-                FixOtherEnd(axis, laid, end);
+                axis.EndMode = GridAxisDef.ManualMode;
+                axis.End = Param(e);
             }
 
+            if ((axis.Line != null || axis.Arc != null) && start.HasValue != end.HasValue)
+            {
+                // Trục cố định: hai đầu lưu trong toạ độ nét — giữ đầu kia đúng chỗ đang vẽ (trục khác: đầu kia vẫn tự động).
+                FixOtherEnd(axis, laid, end.HasValue);
+            }
+        }
+
+        /// <summary>Trục cố định: mang đúng nét của nó (nét CAD, trục đơn), không theo nhóm / trục khác / nút.</summary>
+        public static bool IsFixed(GridAxisDef? axis) =>
+            axis != null && axis.Group is null && axis.Ref is null && axis.Pivot is null && (axis.Line != null || axis.Arc != null);
+
+        /// <summary>Trục cố định nhận thẳng nét mới (toạ độ lưới): dời, xoay, lật, kéo lệch một đầu, uốn thành cung đều được.</summary>
+        public static GridTableResult SetCurve(GridSystem source, string axisId, Curve2 curve, GridLayoutOptions? options = null)
+        {
+            var result = new GridTableResult(source);
+            GridSystem system = source.Clone();
+            GridAxisDef? axis = system.FindAxis(axisId);
+            if (axis is null || !IsFixed(axis))
+            {
+                result.Errors.Add(axis is null ? "Không còn trục này." : "Trục này đi theo nhóm hoặc trục khác.");
+                return result;
+            }
+
+            PutCurve(axis, curve);
             return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>
+        /// Thêm trục cố định đúng nét <paramref name="curve"/> (toạ độ lưới) — bản chép, trục lấy lại sau khi xóa. Tên trống → đánh tiếp dãy (<see cref="GridSingleAxis.Name"/>); bóng
+        /// tên hai đầu như <paramref name="like"/>.
+        /// </summary>
+        public static GridTableResult AddCurve(GridSystem source, Curve2 curve, string? name = null, GridAxisDef? like = null, GridLayoutOptions? options = null)
+        {
+            if (curve is null)
+            {
+                throw new ArgumentNullException(nameof(curve));
+            }
+
+            GridSystem system = source.Clone();
+            var axis = new GridAxisDef
+            {
+                Name = Name(system, name, () => curve.IsArc ? GridNameSequence.NextLetter(system) : GridSingleAxis.Name(system, curve.Start, curve.End, options?.Tolerances)),
+                Bubble = like?.Bubble,
+                StartFree = like?.StartFree ?? false,
+                EndFree = like?.EndFree ?? false,
+            };
+            PutCurve(axis, curve);
+            system.Axes.Add(axis);
+            var result = new GridTableResult(source) { NewRowId = axis.Id };
+            return GridTable.Commit(source, system, result, options);
+        }
+
+        internal static void PutCurve(GridAxisDef axis, Curve2 curve)
+        {
+            axis.Line = curve.IsArc ? null : new List<double> { curve.Start.X, curve.Start.Y, curve.End.X, curve.End.Y };
+            axis.Arc = curve.IsArc ? new List<double> { curve.Center.X, curve.Center.Y, curve.Radius, curve.StartAngle, curve.EndAngle } : null;
+            axis.StartMode = axis.EndMode = null; // trục cố định: hai đầu đúng như nét
+            axis.Start = axis.End = 0;
         }
 
         /// <summary>
@@ -573,7 +630,7 @@ namespace TPArch.Core.Grids
                             }
 
                             Vector2 moved = new Vector2(group.Anchor.Point[0], group.Anchor.Point[1]) + (n * shift);
-                            group.Anchor = GridAnchor.AtPoint(moved.X, moved.Y);
+                            GridEditor.SetAnchorKeepingBlock(system, group, GridAnchor.AtPoint(moved.X, moved.Y)); // nhóm cắt nó (cùng điểm gắn cũ) vẫn kéo dài tới nhau
                             break;
                         }
 

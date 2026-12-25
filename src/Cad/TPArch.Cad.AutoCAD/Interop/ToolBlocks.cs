@@ -516,7 +516,40 @@ namespace TPArch.Cad.AutoCAD.Interop
             return found.Count == values.Count;
         }
 
-        private static bool Mirrored(BlockReference reference) => reference.ScaleFactors.X * reference.ScaleFactors.Y * reference.ScaleFactors.Z < 0;
+        /// <summary>
+        /// Đổi chữ ngay trên thuộc tính đang có: màu, cỡ, chỗ, góc người dùng đã sửa còn nguyên (AGENTS mục 29). Chữ đã đúng → không mở ghi. Bản chèn thiếu thuộc tính mà định nghĩa của nó có →
+        /// dựng lại (<see cref="SetAttributes"/>).
+        /// </summary>
+        public static void SetTexts(Transaction tr, BlockReference reference, IReadOnlyDictionary<string, string> values)
+        {
+            var missing = new HashSet<string>(values.Keys, StringComparer.OrdinalIgnoreCase);
+            foreach (AttributeReference attribute in LiveAttributes(tr, reference))
+            {
+                if (!values.TryGetValue(attribute.Tag, out string? text))
+                {
+                    continue;
+                }
+
+                missing.Remove(attribute.Tag);
+                if (!string.Equals(attribute.TextString, text, StringComparison.Ordinal))
+                {
+                    AttributeReference written = tr.ForWriting(attribute);
+                    written.TextString = text;
+                    if (written.Justify != AttachmentPoint.BaseLeft)
+                    {
+                        written.AdjustAlignment(reference.Database);
+                    }
+                }
+            }
+
+            if (missing.Count > 0 && ((BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead)).Cast<ObjectId>()
+                .Any(id => tr.GetObject(id, OpenMode.ForRead) is AttributeDefinition definition && !definition.Constant && missing.Contains(definition.Tag)))
+            {
+                SetAttributes(tr, tr.ForWriting(reference), values);
+            }
+        }
+
+        public static bool Mirrored(BlockReference reference) => reference.ScaleFactors.X * reference.ScaleFactors.Y * reference.ScaleFactors.Z < 0;
 
         /// <summary>
         /// AttributeReference trên block reference: xóa cái cũ, thêm theo ATTDEF của block, giá trị từ <paramref name="values"/>. <paramref name="moved"/> (từ

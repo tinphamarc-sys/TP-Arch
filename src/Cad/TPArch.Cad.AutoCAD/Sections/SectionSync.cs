@@ -29,9 +29,6 @@ namespace TPArch.Cad.AutoCAD.Sections
     {
         private static readonly RXClass HatchClass = RXObject.GetClass(typeof(Hatch));
 
-        /// <summary>Lệnh XÓA thật (nét bao mất thì hatch + vữa cũng đi); lệnh khác làm mất nét bao là BIẾN nó thành thứ khác → giữ phần còn lại. Rỗng = LISP xóa.</summary>
-        private static readonly HashSet<string> Erasers = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { string.Empty, "ERASE", "CUTCLIP", "CUTBASE" };
-
         /// <summary>Có gì phải nhận lại không (chỉ đọc, chạy lúc AutoCAD rảnh).</summary>
         public static bool Needed(Transaction tr, Database db, ICollection<long> scope)
         {
@@ -209,7 +206,8 @@ namespace TPArch.Cad.AutoCAD.Sections
             return count;
         }
 
-        private static bool Erasing(string? command) => Erasers.Contains(command ?? string.Empty);
+        /// <summary>Lệnh XÓA thật (nét bao mất thì hatch + vữa cũng đi); lệnh khác làm mất nét bao là BIẾN nó thành thứ khác → giữ phần còn lại.</summary>
+        private static bool Erasing(string? command) => EditSync.IsErase(command);
 
         private enum BodyState
         {

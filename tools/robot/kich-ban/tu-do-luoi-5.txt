@@ -1,0 +1,142 @@
+# Lưới trục: sửa nối tiếp nhau (AGENTS mục 29, 37). Dời, xóa, tô màu bóng / nét rồi sửa tiếp bằng lệnh, bằng bảng nhỏ, bắt tool vẽ lại: thứ đã sửa tay phải còn nguyên; cắt dán, chép giữ bản gốc, BREAK, JOIN, EXPLODE
+
+lenh _.OSMODE 0
+kem _luoi
+lenh _.ZOOM _W -9000,-7000 22000,19000
+xong
+lenh TPA_GRID_QUICK
+cho 1200
+nhap "Từ trái sang phải" "2x4200"
+nhap "Từ dưới lên trên" "2x5000"
+nut "Vẽ"
+cho 800
+go 0,0
+phim ENTER
+xong
+lam (cho-bong "goc 2 tren" "2" 4100 4300 10000 99999)
+lam (cho-bong "goc 3 duoi" "3" 8300 8500 -99999 0)
+lam (dau "goc net 1" -100 100 -99999 99999)
+in dong
+
+## 1. Dời bóng trên của trục 2 rồi dời nét trục 2: bóng đi theo, giữ khoảng đã kéo
+lam _.MOVE (bong "2" 4100 4300 10000 99999)  0,0 300,400
+lam (ghi "S1" -9999 20000 0 0)
+lam TPA_THU_VE_LUOI
+lam (ghi "S2" -9999 20000 0 0)
+lam (sanh "ve lai 1" "S1" "S2")
+mong "vẽ lại: bóng ở chỗ đã kéo" dong co "ve lai 1 GIONG=1"
+lam _.MOVE (net 4100 4300 -99999 99999)  0,0 500,0
+lam (cho-bong "bong 2" "2" 4400 5400 -99999 99999)
+lam (dau "net 2" 4400 5400 -99999 99999)
+in dong
+mong "nét trục 2 ở 4700" dong co "net 2=4700,"
+mong "bóng trên theo nét, còn lệch 300" dong co "5000,"
+anh bong-di-theo
+
+## 2. Xóa bóng dưới của trục 3: vẽ lại, dời nét vẫn không có; bật lại trên bảng thì có
+lam _.ERASE (bong "3" 8300 8500 -99999 0)
+lam TPA_THU_VE_LUOI
+lam _.MOVE (net 8300 8500 -99999 99999)  0,0 600,0
+lam (cho-bong "bong 3" "3" 8900 9100 -99999 99999)
+lam (cho-bong "bong 3 duoi" "3" 8900 9100 -99999 0)
+in dong
+mong "bóng dưới không hiện lại" dong khong "bong 3 duoi=9"
+mong "bóng trên theo nét" dong co "bong 3=9000,"
+lam _.ZOOM _W 7000,5500 12000,9500
+bam 9000,7500
+cho 1200
+anh bang-truc-3
+nut "Dưới"
+cho 1500
+xong
+phim ESC
+phim ESC
+xong
+lam (cho-bong "bat lai 3" "3" 8900 9100 -99999 0)
+in dong
+mong "bảng bật lại bóng dưới của trục 3" dong co "bat lai 3=9000,"
+
+## 3. Nét đỏ, nét đổi layer, bóng đã kéo: đổi đoạn thò trên bảng thì hình dài ra, thứ sửa tay còn nguyên
+lam _.ZOOM _W -9000,-7000 22000,19000
+lam (if (not (tblsearch "LAYER" "THU_TU_DO")) (command "_.-LAYER" "_N" "THU_TU_DO" ""))
+lam _.CHPROP (net -100 100 -99999 99999)  _C 1
+lam _.CHPROP (net 3000 6000 4900 5100)  _LA THU_TU_DO
+lam _.ZOOM _W -2500,5500 2500,9500
+bam 0,7500
+cho 1200
+nhap "Trục thò quá giao điểm ngoài cùng — cả lưới" 2500
+cho 1500
+xong
+anh doan-tho
+phim ESC
+phim ESC
+xong
+lam _.ZOOM _W -9000,-7000 22000,19000
+lam (dau "net 1" -100 100 -99999 99999)
+lam (dau "net B" 3000 6000 4900 5100)
+lam (cho-bong "bong 2 sau" "2" 4400 5400 10000 99999)
+in dong
+mong "nét 1 dài ra tới -2500" dong co "net 1=0,-2500"
+mong "nét 1 còn đỏ" dong co " mau1"
+mong "nét B còn ở layer đã đổi" dong co " lopTHU_TU_DO"
+mong "bóng 2 còn lệch 300" dong co "bong 2 sau=5000,"
+anh sau-doan-tho
+
+## 4. Cắt rồi dán cả lưới (chép bằng COPY rồi xóa bản gốc trong một lệnh LISP): hình y như cũ, sửa tiếp vẫn là lưới
+lam (ghi "D1" -9999 20000 0 0)
+lam (progn (setq catdan (ca -9999 20000)) (command "_.COPY" catdan "" "0,0" "40000,0") (command "_.ERASE" catdan "") (princ))
+lam (ghi "D2" 30000 60000 40000 0)
+lam (sanh "cat dan" "D1" "D2")
+mong "dán: hình y như cũ" dong co "cat dan GIONG=1"
+lam TPA_THU_VE_LUOI
+lam (ghi "D3" 30000 60000 40000 0)
+lam (sanh "cat dan ve lai" "D1" "D3")
+lam (ghi "D4" -9999 20000 0 0)
+in dong
+mong "vẽ lại sau khi dán: vẫn y như cũ" dong co "cat dan ve lai GIONG=1"
+mong "chỗ cũ không còn gì" dong co "D4 CO=0"
+lam _.MOVE (net 39900 40100 -99999 99999)  0,0 -700,0
+lam (cho-bong "bong 1 dan" "1" 39000 39500 -99999 99999)
+in dong
+mong "dời nét sau khi dán: bóng đi theo" dong co "bong 1 dan=39300,"
+lam _.ZOOM _W 31000,-7000 62000,19000
+anh sau-cat-dan
+
+## 5. MIRROR giữ bản gốc: bản gốc đứng yên, bản lật đúng hình
+lam (ghi "E1" 30000 60000 0 0)
+lenh _.MIRROR (ca 30000 60000)  70000,0 70000,1000 _N (ghi "E2" 80000 110000 0 0)
+xong
+lam (ghi "E3" 30000 60000 0 0)
+lam (ghi "E4" 80000 110000 0 0)
+lam (sanh "lat goc" "E1" "E3")
+lam (sanh "lat ban" "E2" "E4")
+in dong
+mong "bản gốc đứng yên" dong co "lat goc GIONG=1"
+mong "bản lật giữ đúng hình" dong co "lat ban GIONG=1"
+
+## 6. ROTATE có Copy một nét trục: nét gốc đứng yên, nét mới nằm đúng góc xoay
+lam (ghi "F1" 30000 60000 0 0)
+lam _.ROTATE (net 48900 49100 -99999 99999)  49000,5000 _C 20
+lam (ghi "F2" 30000 60000 0 0)
+lam (sanh "xoay chep" "F1" "F2")
+in dong
+mong "nét, bóng cũ còn đủ" dong co "thieu  thua"
+lam TPA_THU_VE_LUOI
+lam (ghi "F3" 30000 60000 0 0)
+lam (sanh "xoay chep ve lai" "F2" "F3")
+mong "vẽ lại: không đổi" dong co "xoay chep ve lai GIONG=1"
+lam _.ZOOM _W 31000,-7000 62000,19000
+anh xoay-chep
+lam _.U
+
+## 7. EXPLODE một nét trục đứng: còn nét thường, bóng ở lại, tool không vẽ đè lại
+lam _.ZOOM _W 31000,-7000 62000,19000
+lam (cho-bong "bong truoc no" "3" 48900 49100 -99999 99999)
+lam _.EXPLODE (net 48900 49100 -99999 99999)
+lam TPA_THU_VE_LUOI
+lam (dau "no xong" 48900 49100 -99999 99999)
+lam (cho-bong "bong sau no" "3" 48900 49100 -99999 99999)
+in dong
+mong "bóng 3 còn sau khi nổ nét" dong co "bong sau no=49000,"
+mong "không vẽ đè nét mới" dong khong "no xong=4"
+anh sau-explode

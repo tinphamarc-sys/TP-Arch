@@ -149,6 +149,9 @@ namespace TPArch.Core.Interop
 
         /// <summary>Một bóng tên trục — block riêng 1:1 Scale = tỷ lệ (ADR-0020); sửa chữ = đổi tên trục.</summary>
         public const string GridBubble = "gridbubble";
+
+        /// <summary>Khúc thứ hai trở đi của nét trục bị cắt (BREAK / TRIM) — đi cùng nét trục, không thành dòng riêng khi quét file đối tác.</summary>
+        public const string GridAxisPiece = "gridaxispiece";
         public const string Schedule = "schedule";
         public const string SheetIndex = "sheetindex";
 
@@ -217,6 +220,7 @@ namespace TPArch.Core.Interop
                 case Grid:
                     return "Lưới trục";
                 case GridAxis:
+                case GridAxisPiece:
                     return "Trục lưới";
                 case GridBubble:
                     return "Bóng trục";

@@ -42,6 +42,7 @@ namespace TPArch.Robot.Probe
                 return;
             }
 
+            Redraws.Host = host;
             if (Environment.GetEnvironmentVariable("TPARCH_ROBOT_AO") == "1")
             {
                 VirtualHands.Start();
@@ -70,7 +71,7 @@ namespace TPArch.Robot.Probe
                         string answer;
                         try
                         {
-                            answer = (string)ui.Invoke(DispatcherPriority.Input, TimeSpan.FromSeconds(20), new Func<string>(() => Answer(question))) ?? "!bận";
+                            answer = (string)ui.Invoke(DispatcherPriority.Input, TimeSpan.FromSeconds(20), new Func<string>(() => Safely(question))) ?? "!bận";
                         }
                         catch (System.Exception ex)
                         {
@@ -86,6 +87,19 @@ namespace TPArch.Robot.Probe
                 {
                     // người máy ngắt giữa chừng — chờ câu sau
                 }
+            }
+        }
+
+        /// <summary>Lỗi của câu hỏi trả về cho người máy, không ném ra vòng lặp giao diện (đang có hộp thoại thì hỏng luôn lệnh của tool, người máy chờ mãi).</summary>
+        private static string Safely(string question)
+        {
+            try
+            {
+                return Answer(question);
+            }
+            catch (System.Exception ex)
+            {
+                return "!" + ex.GetBaseException().Message;
             }
         }
 
@@ -166,7 +180,7 @@ namespace TPArch.Robot.Probe
                 case "lines":
                     return CommandLines(int.Parse(rest, CultureInfo.InvariantCulture));
                 default:
-                    return "!không hiểu: " + verb;
+                    return Freedom.Answer(doc!, verb, rest);
             }
         }
 

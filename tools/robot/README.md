@@ -23,6 +23,7 @@ Mỗi dòng một bước; `#` ghi chú, `##` tên đoạn. Có dấu cách → 
 | Bước | Việc |
 | --- | --- |
 | `lenh TPA_…` | gửi lệnh qua hàng đợi AutoCAD |
+| `lam _.MOVE …` | như `lenh` rồi chờ xong hẳn: lệnh còn hỏi thêm thì Enter, chờ cả việc tool tự làm theo sau |
 | `go chữ` · `phim ESC` · `giu SHIFT` / `nha SHIFT` | gõ chữ (phím chữ của lệnh viết thường: `go e`, robot gửi như người gõ; chữ hoa gửi dạng chữ, Enter ngay sau thì có thể mất) · bấm phím (`CTRL+Z`) · giữ / nhả |
 | `re x,y` · `bam x,y` · `keo x,y x,y` | rê · bấm · kéo khung chọn (toạ độ bản vẽ) |
 | `nut "nhãn"` · `re_nut "nhãn"` | bấm / rê lên nút theo chú thích, chữ, hoặc `#TenTrongXaml` |
@@ -33,6 +34,7 @@ Mỗi dòng một bước; `#` ghi chú, `##` tên đoạn. Có dấu cách → 
 | `anh tên` · `in <câu hỏi>` | chụp ảnh · in giá trị vào kết quả |
 | `nho TEN <câu hỏi>` | nhớ giá trị, dùng lại bằng `$TEN` |
 | `mong "điều đúng" <câu hỏi> <so sánh> <giá trị>` | chấm; tự hỏi lại tới 3 giây |
+| `tudo "nhãn" tung\|het\|!bien [trừ lệnh nào] [lệnh vẽ lại]` | rà "tự do" (AGENTS mục 37): lần lượt MOVE, COPY, ROTATE, MIRROR, SCALE, STRETCH, đổi màu, đổi layer, ERASE + OOPS, ERASE + một Ctrl+Z, EXPLODE trên mỗi loại món một cái (`tung`), cả bản vẽ (`het`) hoặc bộ chọn trong biến LISP (`!bien`). Hình ngay sau lệnh phải giống hình khi tool chạy xong; Ctrl+Z một lần phải về như trước. Có lệnh vẽ lại (vd. `TPA_THU_VE_LUOI`) → bắt tool vẽ lại thêm lần nữa, hình vẫn phải y nguyên |
 | `kem <tên>` | chạy kịch bản khác cùng thư mục tại chỗ này (hàm LISP, hình dùng chung; tên bắt đầu bằng `_` là mảnh dùng chung, không chạy riêng) |
 
 Điểm: `x,y`, `cuoi.tam`, `cuoi.goc+500,0` (đối tượng mới nhất), `block:TEN.tam`.
@@ -57,6 +59,9 @@ Lưu ý:
 - Đo hình phức tạp hơn các câu hỏi có sẵn: viết hàm LISP trong kịch bản, in một dòng rồi chấm bằng `dong co` (mẫu: `kiem` trong `len-theo-cua.txt`).
 - Ctrl+Z lùi cả REGEN, ZOOM, lệnh vừa bấm ESC: đừng để ngay trước bước thử Ctrl+Z. Sửa bản vẽ bằng LISP `(command …)` thì Ctrl+Z lùi từng bước: chỗ thử Ctrl+Z phải gõ lệnh thật.
 - Hỏi `dong` xem mấy dòng lệnh gần nhất: chữ ở bước trước vẫn còn đó. Hàm đo in kèm một nhãn riêng (`(mon "dam2" …)`) rồi chấm theo nhãn.
+- `dong` chỉ thấy 12 dòng lệnh gần nhất: đặt `mong … dong` ngay sau lệnh cần chấm.
+- Thử nhiều bước rồi quay lại: `lam _.UNDO _M` trước, `lam _.UNDO _B` sau, đừng đếm số lần U.
+- Kéo bằng chuột thì chỗ thả lệch vài mm: `kem _luoi` rồi `lam (setq tron 50)` để số in ra làm tròn tới 50.
 - Lớp trát dày 15 mm: phóng tới dưới 2 mm một điểm ảnh mới bấm tách được khỏi nét tường. Bắt đầu kéo khung `keo` cách nét xa hơn ô vuông chọn (tới 9 điểm ảnh), không thì AutoCAD hiểu là bấm vào nét đó.
 - Đang kéo tay nắm GIỮA CẠNH thì gõ khoảng dời: `go @100,0` (gõ toạ độ tuyệt đối là sai). Kéo tay nắm Ở ĐỈNH thì dấu @ bị ô số của AutoCAD nuốt mất: phóng thật gần rồi `bam` chỗ thả.
 - Không dùng CUTCLIP / PASTECLIP: bảng tạm của Windows là của người dùng.
@@ -127,3 +132,12 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `sua-tran-mat-cat-4` | hình tự do: trần dốc, thêm đỉnh, cong một cạnh; dời, chép, OOPS; bấm ô hình là dựng lại | 2233 |
 | `sua-tran-mat-cat-5` | trần vòm: khung xương, ty treo cong theo; dời, chép, lật, vòm chạm sàn; công cụ trần nhắc dựng lại; N Từ nét với đường kín cong, LINE xiên, ARC | 2233, 2235 |
 | `thiet-lap-bo-2` | như trên ở tầng có lưới trục (tường mặt cắt trong block): lấy tên của mặt cắt đang tắt, cao trần, Vẽ lại một lần, sửa chữ trên ký hiệu | 2173–2177 |
+| `tu-do-luoi` · `-2` · `-3` | lưới trục: từng nét, từng bóng, rồi cả lưới qua mọi lệnh sửa của AutoCAD; tool vẽ lại vẫn y nguyên | 2236–2238, 2240 |
+| `tu-do-luoi-4` | lưới Đồng bộ ở hai chỗ: sửa một chỗ chỗ kia theo, bóng chỉ đổi đúng món, lật một chỗ thì tách ra | 2236, 2241 |
+| `tu-do-luoi-5` | sửa nối tiếp: dời, xóa, tô màu, bảng nhỏ, cắt dán, chép, BREAK, JOIN, EXPLODE | 2237–2241 |
+| `tu-do-luoi-6` · `-7` | nét trục bị cắt thành nhiều khúc; tay nắm ở chỗ cắt, bảng nhỏ, JOIN | 2239 |
+| `tu-do-luoi-8` | khối "Hệ trục" đang đóng: mọi lệnh sửa, EXPLODE, mở ra đóng lại | 2242 |
+| `tu-do-luoi-9` | lưới khít có đường gãy; layer trục, ký hiệu đang khóa | 2243 |
+| `tu-do-luoi-10` | kéo tay nắm thân, đầu trục, bóng bằng chuột; thu nhỏ cả lưới | 2236, 2237 |
+| `tu-do-cos` · `-2` | trục cos: từng nét, từng ký hiệu; TRIM, BREAK, EXPLODE, xóa ký hiệu, OOPS | 2244 |
+| `tu-do-cos-3` | trục cos: lật, xoay, phóng riêng nét hoặc cả bộ, cắt dán; rồi đổi mẫu, tỷ lệ, chép thêm tầng | 2245 |

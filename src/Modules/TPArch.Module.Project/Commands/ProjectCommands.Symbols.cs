@@ -61,7 +61,11 @@ namespace TPArch.Module.Project.Commands
 
                 if (axes?.Shared is GridSystem shared)
                 {
-                    FollowAxisEdits(doc, ed, axes.Before, shared); // ADR-0012: dời block trục = đổi nhịp → cấu kiện đi theo (G6)
+                    if (axes.Follow)
+                    {
+                        FollowAxisEdits(doc, ed, axes.Before, shared); // dời từng trục = đổi nhịp → cấu kiện đi theo (G6); lật / phóng cả lưới: cấu kiện đứng yên (26/11)
+                    }
+
                     if (service.Pending != null)
                     {
                         service.Pending.Grid = shared.Clone();

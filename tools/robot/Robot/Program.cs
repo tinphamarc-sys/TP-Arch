@@ -14,7 +14,7 @@ namespace TPArch.Robot
     /// <summary>
     /// Chạy một kịch bản thử (.txt, xem tools/robot/README.md) trên AutoCAD thử đã mở sẵn. Mã thoát: 0 = đạt hết · 1 = có mục không đạt · 2 = kịch bản / AutoCAD lỗi · 3 = người dùng về máy (dừng, thử lại sau).
     /// </summary>
-    internal static class Program
+    internal static partial class Program
     {
         private static readonly StringBuilder Report = new StringBuilder();
         private static string _pipe = string.Empty;
@@ -181,6 +181,10 @@ namespace TPArch.Robot
 
                     Thread.Sleep(500);
                     break;
+                case "lam": // lenh + chờ: lệnh còn hỏi thêm thì Enter, rồi chờ tool chạy hết việc theo sau
+                    Send(line.Substring(4));
+                    Settle();
+                    break;
                 case "go": // gõ phím thật
                     hands.Type(string.Join(" ", w.Skip(1)));
                     Thread.Sleep(100);
@@ -264,6 +268,9 @@ namespace TPArch.Robot
                     break;
                 case "in":
                     Say("```\n" + Query(w[1], w.Count > 2 ? w[2] : string.Empty) + "\n```");
+                    break;
+                case "tudo": // tudo "nhãn" tung|het|!bien [trừ lệnh nào] [lệnh bắt tool vẽ lại]
+                    Free(w[1], w[2], w.Count > 3 ? w[3] : string.Empty, w.Count > 4 ? w[4] : string.Empty);
                     break;
                 case "mong": // mong "điều phải đúng" <câu hỏi> <so sánh> <giá trị>
                     Expect(w[1], w[2], w[3], w.Count > 4 ? w[4] : string.Empty);
@@ -498,7 +505,7 @@ namespace TPArch.Robot
             }, 60, "AutoCAD thử mãi chưa yên");
         }
 
-        private static void Until(Func<bool> done, int seconds, string otherwise)
+        private static void Until(Func<bool> done, int seconds, string otherwise, int pause = 300)
         {
             var clock = Stopwatch.StartNew();
             while (!done())
@@ -508,7 +515,7 @@ namespace TPArch.Robot
                     throw new TimeoutException(otherwise);
                 }
 
-                Thread.Sleep(300);
+                Thread.Sleep(pause);
             }
         }
 

@@ -2238,7 +2238,7 @@ namespace TPArch.Module.Project.Services
             }
 
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            foreach ((ObjectId id, GroupBlockData data) in GroupBlockSpaces.Definitions(_tr, _db))
+            foreach ((ObjectId id, GroupBlockData data) in GroupBlockSpaces.Standing(_tr, _db))
             {
                 if (data.GridHandle != gridHandle || !string.Equals(data.LevelId, world.LevelId, StringComparison.Ordinal) || string.IsNullOrEmpty(data.Group))
                 {

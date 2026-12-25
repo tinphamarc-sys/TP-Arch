@@ -21,6 +21,21 @@ namespace TPArch.Core.Grids
         [DataMember(Name = "end", Order = 3)]
         public string End { get; set; } = GridAxisObjects.NameTag;
 
+        /// <summary>
+        /// Chỗ LƯỚI đặt bóng ở lần vẽ gần nhất (<see cref="GridBubblePose.Pack"/>) — khác chỗ bóng đang nằm = người dùng đã dời, vẽ lại giữ độ lệch đó. null = bản vẽ cũ (bóng nằm đúng chỗ tool
+        /// đặt). Thêm trường có mặc định → không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "tool", Order = 4, EmitDefaultValue = false)]
+        public List<double>? Tool { get; set; }
+
+        /// <summary>Layer TOOL gán cho bóng; bóng đang ở layer khác = người dùng đã đổi → giữ.</summary>
+        [DataMember(Name = "layer", Order = 5, EmitDefaultValue = false)]
+        public string? Layer { get; set; }
+
+        /// <summary>Tên trục tool ghi ở bóng lần gần nhất: tên trục không đổi thì chữ người dùng gõ ở bóng được giữ (vd. gõ trùng tên trục khác).</summary>
+        [DataMember(Name = "named", Order = 6, EmitDefaultValue = false)]
+        public string? Named { get; set; }
+
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
         {

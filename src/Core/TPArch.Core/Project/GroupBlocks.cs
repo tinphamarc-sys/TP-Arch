@@ -77,6 +77,7 @@ namespace TPArch.Core.Project
                 case BimKinds.Grid:
                 case BimKinds.GridAxis:
                 case BimKinds.GridBubble:
+                case BimKinds.GridAxisPiece:
                     return Grid;
                 case BimKinds.Furniture:
                     return Furniture;
@@ -403,7 +404,7 @@ namespace TPArch.Core.Project
         [DataMember(Name = "modelHash", Order = 15, EmitDefaultValue = false)]
         public string ModelHash { get; set; } = null!;
 
-        /// <summary>Mặt cắt phòng bị sửa tay: băm nội dung đã báo "không khớp" (không báo lặp sau mỗi lệnh).</summary>
+        /// <summary>Mặt cắt phòng bị sửa tay: băm nội dung đã báo "không khớp"; khối Hệ trục: đã báo khối bị kéo méo (không báo lặp sau mỗi lệnh).</summary>
         [DataMember(Name = "seenHash", Order = 16, EmitDefaultValue = false)]
         public string SeenHash { get; set; } = null!;
 

@@ -30,6 +30,9 @@ namespace TPArch.Cad.AutoCAD.Interop
     {
         private static readonly string[] UndoCommands = { "U", "UNDO", "REDO", "MREDO" };
 
+        /// <summary>Lệnh XÓA thật (TRIM / EXTEND: xén mất cả nét); lệnh khác làm mất một đối tượng (EXPLODE, JOIN, BLOCK…) là BIẾN nó thành thứ khác. Rỗng = LISP xóa.</summary>
+        private static readonly HashSet<string> EraseCommands = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { string.Empty, "ERASE", "CUTCLIP", "CUTBASE", "TRIM", "EXTEND" };
+
         /// <summary>Lệnh tool tự gửi mà quá lâu chưa chạy → không còn coi là lệnh theo sau.</summary>
         private static readonly TimeSpan FollowUpTimeout = TimeSpan.FromSeconds(10);
 
@@ -364,7 +367,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             {
                 id = obj.OwnerId;
             }
-            else if (obj is Curve && (IsWallCarrier(obj) || Walls.WallEntities.RegionLoopTag(obj) != null || Grids.GridAxisCarrier.Is(obj) || HasCurveApp(obj)))
+            else if (obj is Curve && (IsWallCarrier(obj) || Walls.WallEntities.RegionLoopTag(obj) != null || Grids.GridAxisCarrier.Is(obj) || Grids.GridAxisCarrier.IsLeader(obj) || HasCurveApp(obj)))
             {
                 // Nét tim tường nét rời mang dữ liệu (ADR-0021) / nét trục Polyline (27/11): MOVE / COPY / ERASE / STRETCH; biên / lỗ vùng gộp tường: grip / STRETCH / MOVE / ERASE / COPY (W4).
                 id = obj.ObjectId;
@@ -425,6 +428,11 @@ namespace TPArch.Cad.AutoCAD.Interop
 
                 if (state.Depth == 0)
                 {
+                    if (!UndoCommands.Contains((e.GlobalCommandName ?? string.Empty).ToUpperInvariant()))
+                    {
+                        ForgetReturned(state); // U / REDO chỉ đi tới đi lui giữa các bước cũ
+                    }
+
                     state.CommandChanged = false;
                     state.RedoSteps = 0;
                     if (!state.InLisp && ViewMoved(state))
@@ -567,7 +575,54 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// </summary>
         public static string LastCommand(Database db) => Attached.TryGetValue(db, out DocState? state) ? state.LastCommand : string.Empty;
 
-        /// <summary>OOPS: chỉ block và nét module tự nhận lại đi tiếp vào đồng bộ; nét khác đưa lại (vùng tường, trục…) để yên như sau U.</summary>
+        /// <summary><paramref name="command"/> (<see cref="LastCommand"/>) là lệnh xóa thật, không phải EXPLODE / JOIN / BLOCK…</summary>
+        public static bool IsErase(string? command) => EraseCommands.Contains(command ?? string.Empty);
+
+        /// <summary>
+        /// TOOL vừa tự xóa <paramref name="id"/> vì người dùng xóa thứ nó gắn vào (bóng theo trục, neo theo lưới…). Người dùng đưa phần của họ trở lại (OOPS, cắt rồi dán) → module lấy lại đúng
+        /// đối tượng cũ (<see cref="Removed"/>), không vẽ cái mới: chỗ dời, layer, chữ người dùng đã sửa còn nguyên.
+        /// </summary>
+        public static void NoteRemoved(Database db, string bimId, ObjectId id)
+        {
+            if (!string.IsNullOrEmpty(bimId) && Attached.TryGetValue(db, out DocState? state))
+            {
+                state.Removed[bimId] = id;
+            }
+        }
+
+        /// <summary>Bản vẽ đang mở trong AutoCAD (có theo dõi sửa, OOPS được) — không phải file đọc ngầm.</summary>
+        public static bool IsWatched(Database db) => Attached.ContainsKey(db);
+
+        /// <summary>Đối tượng mã <paramref name="bimId"/> mà TOOL đã tự xóa và vẫn đang xóa; không có (người dùng xóa, bản vẽ đọc ngầm) → Null.</summary>
+        public static ObjectId Removed(Database db, string bimId) =>
+            Attached.TryGetValue(db, out DocState? state) && state.Removed.TryGetValue(bimId ?? string.Empty, out ObjectId id) && id.IsErased ? id : ObjectId.Null;
+
+        /// <summary>Lệnh mới bắt đầu mà thứ tool từng xóa đang có trên bản vẽ (OOPS, U đã đưa lại): từ lệnh này nó mất đi là do người dùng xóa.</summary>
+        private static void ForgetReturned(DocState state)
+        {
+            foreach (string key in state.Removed.Where(r => !r.Value.IsErased).Select(r => r.Key).ToList())
+            {
+                state.Removed.Remove(key);
+            }
+        }
+
+        /// <summary>Sổ tay riêng của module cho bản vẽ đang mở, bỏ khi đóng bản vẽ; bản vẽ không mở trong AutoCAD (file đối tác đọc ngầm) → sổ rỗng dùng một lần.</summary>
+        public static T Session<T>(Database db) where T : class, new()
+        {
+            if (!Attached.TryGetValue(db, out DocState? state))
+            {
+                return new T();
+            }
+
+            if (!state.Session.TryGetValue(typeof(T), out object? notes))
+            {
+                state.Session[typeof(T)] = notes = new T();
+            }
+
+            return (T)notes;
+        }
+
+        /// <summary>OOPS: chỉ block và nét module tự nhận lại đi tiếp vào đồng bộ; nét khác đưa lại (vùng tường…) để yên như sau U.</summary>
         private static void KeepRestored(Database db)
         {
             if (!Pending.TryGetValue(db, out HashSet<long>? back))
@@ -802,6 +857,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 if (sender is Document doc && Attached.TryGetValue(doc.Database, out DocState? state) && state.Depth == 0)
                 {
                     state.InLisp = true;
+                    ForgetReturned(state);
                     state.LispChanged = false;
                     state.LastCommand = string.Empty; // (entdel …) xóa thẳng, không qua lệnh; (command "_.ERASE" …) ghi lại tên khi lệnh đó xong
                 }
@@ -983,6 +1039,12 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             /// <summary>Block OOPS vừa đưa lại (<see cref="WasRestored"/>).</summary>
             public HashSet<long> Restored { get; } = new HashSet<long>();
+
+            /// <summary>Thứ tool tự xóa theo người dùng: mã BIM → đối tượng (<see cref="EditSync.Removed"/>).</summary>
+            public Dictionary<string, ObjectId> Removed { get; } = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
+
+            /// <summary>Sổ tay của module (<see cref="EditSync.Session{T}"/>).</summary>
+            public Dictionary<Type, object> Session { get; } = new Dictionary<Type, object>();
 
             /// <summary>Lệnh tự chạy đã gửi, chưa chạy xong.</summary>
             public List<(string Command, DateTime SentAt)> Expected { get; } = new List<(string Command, DateTime SentAt)>();

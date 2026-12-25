@@ -15,14 +15,14 @@ using TPArch.Core.Settings;
 namespace TPArch.Module.Project.Services
 {
     /// <summary>
-    /// Bộ áp thay đổi của đối tác cho BLOCK TRỤC (ADR-0012): sửa tên ở bóng → đổi tên trục; dời một trục → đổi nhịp; dời mọi trục cùng một phép → dời chỗ
-    /// đặt lưới; xóa trục → bỏ trục; bản sao trục → thêm trục; xoay / lật / dời cung → không nhận. Các mục cùng MỘT chỗ đặt lưới áp chung một lần (lần
+    /// Bộ áp thay đổi của đối tác cho NÉT TRỤC (ADR-0012): sửa tên ở bóng → đổi tên trục; dời một trục → đổi nhịp; mọi trục cùng một phép dời / xoay / lật / phóng → cả chỗ
+    /// đặt lưới; xóa trục → bỏ trục; bản sao trục → thêm trục (đọc chung với sửa trong phiên — <see cref="GridAxisSync"/>). Các mục cùng MỘT chỗ đặt lưới áp chung một lần (lần
     /// "Áp hết": <see cref="Prepare"/> gom theo lưới) — mục đầu áp cả nhóm, mục sau báo đã áp. Áp từng mục → chỉ mục đó (dời cả lưới phải "Áp hết").
     /// Lưới đổi + bật "cấu kiện đi theo" → cấu kiện gắn lưới dời theo trong cùng giao dịch con (G6).
     /// </summary>
     /// <remarks>
     /// Một instance cho mỗi loại: <see cref="BimKinds.GridAxis"/> (block trục) và <see cref="BimKinds.GridBubble"/> (block bóng — ADR-0020: chỉ nhận SỬA CHỮ = đổi tên
-    /// trục; xóa / dời / chép bóng không có nghĩa BIM, vẽ lại trả về như cũ).
+    /// trục; xóa / dời / chép bóng không đổi số liệu lưới).
     /// </remarks>
     internal sealed class GridAxisPartnerApplier : IPartnerApplier, IPartnerApplierPreparation
     {
@@ -79,7 +79,7 @@ namespace TPArch.Module.Project.Services
 
             if (Bubbles && (change.ChangeType != ChangeTypes.Modified || Text(change, GridAxisObjects.NameTag) is null))
             {
-                return PartnerApplyResult.NotSupported("Bóng trục chỉ nhận sửa tên — xóa / dời / chép bóng không đổi lưới (vẽ lại trả về như cũ).");
+                return PartnerApplyResult.NotSupported("Bóng trục chỉ nhận sửa tên — dời / xóa / chép bóng không đổi số liệu lưới.");
             }
 
             if (_applied.Contains(gridId) && _batch.TryGetValue(gridId, out List<PartnerChange>? done) && done.Contains(change))
@@ -104,12 +104,12 @@ namespace TPArch.Module.Project.Services
             List<AxisObservationSet> sets;
             if (group.Any(c => c.InOpenFile))
             {
-                // Quét file đang mở: block trục đối tác sửa nằm ngay trong file → đọc như đồng bộ trong phiên.
+                // Quét file đang mở: nét + bóng đối tác sửa nằm ngay trong file → đọc như đồng bộ trong phiên.
                 sets = GridAxisEditSync.Observe(tr, db, null).Where(s => s.Anchor == anchorId).ToList();
             }
             else
             {
-                var set = new AxisObservationSet(anchorId, placed);
+                var set = new AxisObservationSet(anchorId, placed, gridId);
                 foreach (PartnerChange item in group)
                 {
                     if (Observe(set, item) is string problem)
@@ -147,7 +147,11 @@ namespace TPArch.Module.Project.Services
             result.Warnings.AddRange(messages.Distinct());
             if (outcome.Shared is GridSystem shared)
             {
-                Follow(db, outcome, shared, result.Warnings);
+                if (outcome.Follow)
+                {
+                    Follow(db, outcome, shared, result.Warnings);
+                }
+
                 if (ProjectRuntime.Service?.Pending is ProjectModel draft)
                 {
                     draft.Grid = shared.Clone(); // mục áp thành công → bản nháp tab nhận lưới mới
@@ -195,32 +199,16 @@ namespace TPArch.Module.Project.Services
 
             string? name = Text(change, GridAxisObjects.NameTag);
             string? end = Text(change, GridAxisObjects.EndNameTag);
-            if (Shapes(change) is (List<TPArch.Core.Geometry.BulgePoint> before, bool beforeClosed, List<TPArch.Core.Geometry.BulgePoint> after, bool afterClosed))
+            if (Shapes(change) is GridAxisLine line)
             {
                 // Nét trục Polyline (27/11): đọc hình từ vân tay ("Hình") — vị trí trong vân tay không đổi theo nét.
                 if (change.ChangeType == ChangeTypes.Copied)
                 {
-                    Func<TPArch.Core.Geometry.Vector2, TPArch.Core.Geometry.Vector2>? copy = GridAxisPolyline.Rigid(before, after)
-                        ?? GridAxisPolyline.RigidMap(before[0].Point, before[before.Count - 1].Point, after[0].Point, after[after.Count - 1].Point);
-                    if (copy is null)
-                    {
-                        return "Bản sao trục đã bị sửa hình — không đọc được chỗ chép.";
-                    }
-
-                    o.Copies.Add((copy, name ?? end));
+                    o.Copies.Add(new AxisCopy(line, name ?? end));
                     return null;
                 }
 
-                AxisShapeReading reading = GridAxisPolyline.Read(before, beforeClosed, after, afterClosed);
-                if (reading.Change == AxisShapeChange.Moved)
-                {
-                    o.Moved = reading.Moved;
-                }
-                else if (reading.Change == AxisShapeChange.Ends)
-                {
-                    o.Ends = (reading.Start, reading.End);
-                }
-
+                o.Line = line;
                 o.Name = name ?? o.Name;
                 o.EndName = end ?? o.EndName;
                 return null;
@@ -233,7 +221,7 @@ namespace TPArch.Module.Project.Services
                     return "Thiếu vân tay gốc / hiện trạng của bản sao trục.";
                 }
 
-                o.Copies.Add((BimPose.Map(change.Base, change.Theirs), name ?? end));
+                o.Copies.Add(new AxisCopy(BimPose.Map(change.Base, change.Theirs), name ?? end));
                 return null;
             }
 
@@ -248,14 +236,13 @@ namespace TPArch.Module.Project.Services
                 o.Moved = BimPose.Map(change.Base, change.Theirs);
             }
 
-            o.Mirrored = change.Base != null && change.Theirs != null && GridSync.Tilted(change.Base, change.Theirs);
             o.Name = name ?? o.Name;
             o.EndName = end ?? o.EndName;
             return null;
         }
 
-        /// <summary>Hình nét trục Polyline gốc / của đối tác (vân tay "Hình"); block trục cũ / thiếu → null.</summary>
-        private static (List<TPArch.Core.Geometry.BulgePoint>, bool, List<TPArch.Core.Geometry.BulgePoint>, bool)? Shapes(PartnerChange change)
+        /// <summary>Nét của đối tác so với nét gốc (vân tay "Hình"); block trục cũ / thiếu → null.</summary>
+        private static GridAxisLine? Shapes(PartnerChange change)
         {
             if (change.Base is null || change.Theirs is null || string.IsNullOrEmpty(change.Base.Geometry) || string.IsNullOrEmpty(change.Theirs.Geometry))
             {
@@ -264,7 +251,7 @@ namespace TPArch.Module.Project.Services
 
             List<TPArch.Core.Geometry.BulgePoint> before = GridAxisPolyline.Parse(change.Base.Geometry, out bool beforeClosed);
             List<TPArch.Core.Geometry.BulgePoint> after = GridAxisPolyline.Parse(change.Theirs.Geometry, out bool afterClosed);
-            return before.Count >= 2 && after.Count >= 2 ? (before, beforeClosed, after, afterClosed) : ((List<TPArch.Core.Geometry.BulgePoint>, bool, List<TPArch.Core.Geometry.BulgePoint>, bool)?)null;
+            return GridAxisLine.Read(before, beforeClosed, after, afterClosed);
         }
 
         /// <summary>

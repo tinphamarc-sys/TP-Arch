@@ -62,3 +62,12 @@ một chỗ không lan sang hình khác, và nhiều bản chép làm file nặn
 - **Bổ sung 07/12 (V7c)**: thêm loại block nhóm **"đối tác"** (`GroupBlockGroups.Partner`) — block mặt bằng của đối tác mở tại chỗ để chuẩn hóa: dùng chung `GroupBlockSpaces`
   (Open / bản chụp `$TAM` / đọc xuyên block) nhưng KHÔNG tầng, KHÔNG lưới, giữ tên block của đối tác, đứng ngoài mọi việc theo tầng (`GroupBlockPacker.Levels`). Đóng lại
   bằng `GroupBlockSpaces.Return` (đối tượng cũ + đối tượng sinh trong phiên nằm trong vùng — Core `PartnerBlockRules.Joins`). Spec `project/normalize.md` mục 4.
+
+## Ghi chú 25/12 — sửa khối đang đóng bằng lệnh AutoCAD (AGENTS mục 29, 37)
+
+- Khối Hệ trục dời / xoay / lật / phóng: phép của bản chèn gốc được chuyển vào nội dung (`GridBlockContent.Transform`), bản chèn về tư thế thẳng tại nút 1-A mới — màn hình không đổi, định nghĩa
+  vẫn giữ toạ độ thật như câu chốt 11/11. Bản chèn khác của cùng khối (trích đoạn, triển khai) được bù ngược nên đứng yên.
+- "Còn là mô hình" = bản chèn gốc còn trên bản vẽ (`GroupBlockSpaces.Standing`). Người dùng xóa khối → nội dung thôi được đọc; bản người dùng chép ra chỉ là hình, tới khi bản gốc không còn mà bản
+  chép bị sửa thì nó thành bản gốc (`GroupBlockInserts.Heir`).
+- EXPLODE khối → các món ở Model là lưới thật (giữ mã BIM); định nghĩa cũ thành block thường; mặt bằng đó coi như người dùng tự tách khối (Triển khai phòng không tự đóng lại).
+- Khối TUONG / VATDUNG: chưa làm, vẫn như trước.

@@ -94,7 +94,7 @@
       <Grid>
         <TextBlock Text="{Binding LevelName}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                    Visibility="{Binding IsShared, Converter={StaticResource BoolToVisibility}}" ToolTip="Đổi trong Bảng cao độ thì nét này đổi theo" />
-        <Button Style="{StaticResource Tpa.Button}" Command="{Binding FollowTableCommand}" Focusable="False" HorizontalAlignment="Left"
+        <Button Style="{StaticResource Tpa.Button}" Command="{Binding FollowTableCommand}" Focusable="False" HorizontalAlignment="Left" Margin="0,2" Padding="4"
                 Visibility="{Binding IsOwn, Converter={StaticResource BoolToVisibility}}" ToolTip="Theo lại Bảng cao độ">
           <StackPanel Orientation="Horizontal">
             <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />

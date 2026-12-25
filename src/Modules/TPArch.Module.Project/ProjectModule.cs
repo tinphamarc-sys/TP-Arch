@@ -1,4 +1,5 @@
 using System.Linq;
+using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Interop;
 using TPArch.Core.Abstractions;
@@ -70,8 +71,12 @@ namespace TPArch.Module.Project
             EditSync.Register(ProjectCommandNames.SymbolSyncAuto, (tr, db, scope) => SymbolEditSync.NeedsSync(tr, db, scope),
                 (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
 
-            // Trục cos (06/12, spec free-drawing V4-4b): grip / MOVE / STRETCH / COPY / ERASE nét → đầu thẳng hàng + ký hiệu đi theo.
-            EditSync.TrackCurves(LevelAxes.CarrierApp);
+            // Nét trục (27/11), đường gãy OOPS đưa lại → trục về lại lưới, bóng của nó về theo; đường gãy lại là của trục.
+            EditSync.TrackCurves(GridAxisCarrier.App, restorable: true);
+            EditSync.TrackCurves(GridAxisCarrier.LeaderApp, restorable: true);
+
+            // Trục cos (06/12, spec free-drawing V4-4b): grip / MOVE / STRETCH / COPY / ERASE / OOPS nét → đầu thẳng hàng + ký hiệu đi theo.
+            EditSync.TrackCurves(LevelAxes.CarrierApp, restorable: true);
             EditSync.Register(ProjectCommandNames.LevelAxisSyncAuto, (tr, db, scope) => LevelAxisSync.NeedsSync(tr, db, scope),
                 (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
 
