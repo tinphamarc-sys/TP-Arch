@@ -95,7 +95,7 @@ cho 1500
 go M
 phim ENTER
 cho 500
-mong "gọi lại vào thẳng cách P đã dùng" dong co "Bấm trong phòng [M Mặt bằng/N Từ nét/C Mặt cắt]: M"
+mong "gọi lại vào thẳng cách P đã dùng" dong co "Bấm trong phòng [M Mặt bằng/N Từ nét/C Mặt cắt/D Mặt đứng]: M"
 bam 1000,0
 bam 4000,0
 phim ENTER

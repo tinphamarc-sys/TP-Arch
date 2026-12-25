@@ -108,4 +108,6 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `than-cua` | bấm vào kính là cả cửa: MOVE, COPY, DEL, OOPS; dời ngang trong tường, ba nút chỗ trong tường; Ctrl+Z một lần | 2213, 2214 |
 | `than-cua-2` | ra ngoài tường, ROTATE, MIRROR, SCALE, tay nắm, vào lại, đổi màu, EXPLODE riêng thân | 2213, 2217 |
 | `mau-cua-mat-cat` | quét mẫu ở cửa mặt bằng: cửa đang có đổi theo; V, ba nút, mẫu mặt đứng | 2215, 2217 |
+| `chi-len-mat-cat` | chỉ trần, len trên mặt cắt: một lần bấm cả phòng, góc sát tường, giữa bề dày tường, bấm lại không trùng, đổi đầu và cao trên bảng nhỏ, phòng chỉ có nét CAD | 2218, 2219, 2221 |
+| `chi-len-mat-dung` | len dừng ở má cửa, Liền, đầu cụt nhớ lần sau; chỉ chạy suốt trên cửa; đổi hình trong lệnh | 2220, 2221 |
 | `thiet-lap-bo-2` | như trên ở tầng có lưới trục (tường mặt cắt trong block): lấy tên của mặt cắt đang tắt, cao trần, Vẽ lại một lần, sửa chữ trên ký hiệu | 2173–2177 |
