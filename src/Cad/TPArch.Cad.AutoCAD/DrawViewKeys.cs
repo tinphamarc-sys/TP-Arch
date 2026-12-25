@@ -16,9 +16,12 @@ namespace TPArch.Cad.AutoCAD
         {
             foreach (string view in DrawViews.All.Where(v => v != DrawViews.Normalize(current)))
             {
-                keywords.AddKey(Prefix + view, DrawViews.Letter(view), DrawViews.Name(view));
+                keywords.AddKey(Keyword(view), DrawViews.Letter(view), DrawViews.Name(view));
             }
         }
+
+        /// <summary>Từ khóa gửi vào lệnh đang rê để sang hình này (<c>OneTouchKeys.SendKeyword</c>).</summary>
+        public static string Keyword(string? view) => Prefix + DrawViews.Normalize(view);
 
         /// <summary>Hình của từ khóa; null = từ khóa khác.</summary>
         public static string? ViewOf(string? keyword) => DrawViews.All.FirstOrDefault(v => string.Equals(Prefix + v, keyword, StringComparison.OrdinalIgnoreCase));

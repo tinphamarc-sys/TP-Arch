@@ -163,14 +163,16 @@ namespace TPArch.Core.Interior
         }
 
         /// <summary>
-        /// Hình nào là mặt nào: một hình = mặt bằng; hai hình cùng bề rộng = mặt bằng + mặt đứng (mặt đứng ở trên); hình thứ ba khớp sâu × cao = mặt bên. Không khớp → theo thứ tự trái sang phải.
+        /// Hình nào là mặt nào: một hình = <paramref name="single"/>; hai hình cùng bề rộng = mặt bằng + mặt đứng (mặt đứng ở trên); hình thứ ba khớp sâu × cao = mặt bên. Không khớp → theo thứ tự
+        /// trái sang phải.
         /// </summary>
-        public static Dictionary<FurnitureView, List<DoorSampleShape>> Recognize(IReadOnlyList<List<DoorSampleShape>> clusters)
+        /// <param name="single">Mặt của hình lẻ: đang đặt trên mặt cắt / mặt đứng thì đó là mặt đang vẽ.</param>
+        public static Dictionary<FurnitureView, List<DoorSampleShape>> Recognize(IReadOnlyList<List<DoorSampleShape>> clusters, FurnitureView single = FurnitureView.Plan)
         {
             List<Group> groups = (clusters ?? Array.Empty<List<DoorSampleShape>>()).Take(3).Select(c => new Group(c)).ToList();
             FurnitureView[] order = groups.Count == 3 ? Match(groups) ?? Views
                 : groups.Count == 2 ? Pair(groups[0], groups[1])
-                : new[] { FurnitureView.Plan };
+                : new[] { single };
             var result = new Dictionary<FurnitureView, List<DoorSampleShape>>();
             for (int i = 0; i < groups.Count; i++)
             {
@@ -181,7 +183,8 @@ namespace TPArch.Core.Interior
         }
 
         /// <summary>Mẫu mới từ các mặt vừa lấy, cỡ theo nét quét. Không có nét → null.</summary>
-        public static FurnitureModel? Create(IReadOnlyDictionary<FurnitureView, List<DoorSampleShape>> faces)
+        /// <param name="width">Rộng khi hình đã lấy không cho biết (chỉ có mặt bên); <paramref name="depth"/>: sâu khi chỉ có mặt đứng. 0 = không biết.</param>
+        public static FurnitureModel? Create(IReadOnlyDictionary<FurnitureView, List<DoorSampleShape>> faces, double width = 0, double depth = 0)
         {
             if (faces is null)
             {
@@ -195,8 +198,8 @@ namespace TPArch.Core.Interior
             }
 
             double Pick(params double?[] sizes) => Math.Round(sizes.FirstOrDefault(s => s > 0) ?? 0, 1);
-            model.Width = Pick(model.Plan?.Width, model.Front?.Width);
-            model.Depth = Pick(model.Plan?.Height, model.Side?.Width);
+            model.Width = Pick(model.Plan?.Width, model.Front?.Width, width);
+            model.Depth = Pick(model.Plan?.Height, model.Side?.Width, depth);
             model.Height = Pick(model.Front?.Height, model.Side?.Height);
             return model.Width >= 1 && model.Depth >= 1 ? model : null;
         }
@@ -356,13 +359,19 @@ namespace TPArch.Core.Interior
         /// </summary>
         public static string BlockName(string file, FurnitureModel model, double width, double depth)
         {
+            return FurnitureAdoption.FileBlock(file) + "_" + FurnitureRules.Mm(width) + "x" + FurnitureRules.Mm(depth) + "_" + Mark(model?.Plan, model?.Fixed == true);
+        }
+
+        /// <summary>Dấu nội dung của hình một mặt (8 chữ số): hình đổi thì dấu đổi.</summary>
+        internal static string Mark(DoorSample? face, bool isFixed)
+        {
             uint hash = 2166136261;
-            foreach (char c in JsonCodec.Serialize(model?.Plan ?? new DoorSample()) + (model?.Fixed == true ? "c" : "g"))
+            foreach (char c in JsonCodec.Serialize(face ?? new DoorSample()) + (isFixed ? "c" : "g"))
             {
                 hash = unchecked((hash ^ c) * 16777619);
             }
 
-            return FurnitureAdoption.FileBlock(file) + "_" + FurnitureRules.Mm(width) + "x" + FurnitureRules.Mm(depth) + "_" + hash.ToString("x8");
+            return hash.ToString("x8");
         }
 
         private static (string Prefix, int Number) Split(string? code)

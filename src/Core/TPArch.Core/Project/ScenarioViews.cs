@@ -82,6 +82,7 @@ namespace TPArch.Core.Project
                 case "tpa.room":
                     return Rooms;
                 case "tpa.furniture":
+                case "tpa.furnitureface": // hình của món trên mặt cắt / mặt đứng
                     return Furniture;
                 case AnnotationStorage.DimSetType:
                     return Dims;

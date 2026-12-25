@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows.Input;
 using TPArch.Cad.AutoCAD.Shortcuts;
 using TPArch.Core.Interior;
+using TPArch.Core.Palette;
 using TPArch.Core.Shortcuts;
 using TPArch.Module.Interior.Services;
 using TPArch.UI.Mvvm;
@@ -39,7 +40,8 @@ namespace TPArch.Module.Interior.ViewModels
         private bool _libraryOpen;
         private bool _mirrored;
         private string _typing = string.Empty;
-        private string _face = nameof(FurnitureView.Front);
+        private string _face = nameof(FurnitureView.Front); // mặt đang sửa hình ở Nâng cao
+        private FurnitureView _drawn;                       // mặt đang vẽ trên bản vẽ
         private bool _dragging;
         private (FurnitureModel? Own, FurnitureModel? Library, bool Same)? _looks;
 
@@ -47,6 +49,13 @@ namespace TPArch.Module.Interior.ViewModels
         {
             _room = InteriorRuntime.FurnitureRoom;
             RotateCommand = new RelayCommand(() => Raise(new FurnitureQuickPatch { Rotate90 = true }));
+            DrawFaceCommand = new RelayCommand(p =>
+            {
+                if (p is FurnitureFaceTile tile && !tile.IsSelected)
+                {
+                    Raise(new FurnitureQuickPatch { Face = tile.View });
+                }
+            });
             FlipCommand = new RelayCommand(() => Raise(new FurnitureQuickPatch { Flip = true }));
             DeleteCommand = new RelayCommand(() => Raise(new FurnitureQuickPatch { Delete = true }), () => _isEdit);
             CommitCommand = new RelayCommand(Commit);
@@ -157,6 +166,8 @@ namespace TPArch.Module.Interior.ViewModels
 
         public ICommand RotateCommand { get; }
 
+        public ICommand DrawFaceCommand { get; }
+
         public ICommand FlipCommand { get; }
 
         public ICommand DeleteCommand { get; }
@@ -180,6 +191,18 @@ namespace TPArch.Module.Interior.ViewModels
         }
 
         public bool IsPlace => !_isEdit;
+
+        // ---- mặt đang vẽ (spec ui/draw-any-view.md mục 11)
+
+        /// <summary>Ba ô hình ở đầu bảng. Lúc đặt: Bằng · Đứng · Bên; sửa món trên mặt cắt / mặt đứng: Đứng · Bên; món trên mặt bằng: không hiện.</summary>
+        public ObservableCollection<FurnitureFaceTile> DrawFaces { get; } = new ObservableCollection<FurnitureFaceTile>();
+
+        public bool HasDrawFaces => DrawFaces.Count > 0;
+
+        internal FurnitureView Drawn => _drawn;
+
+        /// <summary>Đang vẽ / sửa trên mặt bằng — số chỉ có nghĩa ở mặt bằng (trống trước) ẩn khi ở mặt cắt, mặt đứng.</summary>
+        public bool IsOnPlan => _drawn == FurnitureView.Plan;
 
         // ---- phòng + chủ đề
 
@@ -458,11 +481,11 @@ namespace TPArch.Module.Interior.ViewModels
             }
         }
 
-        public string RotateTip => "Xoay 90°" + (_isEdit ? string.Empty : " · " + ToolShortcuts.KeyName(ToolActions.Rotate));
+        public string RotateTip => (IsOnPlan ? "Xoay 90°" : "Mặt đứng ↔ mặt bên") + (_isEdit ? string.Empty : " · " + ToolShortcuts.KeyName(ToolActions.Rotate));
 
         public string SampleTip => "Lấy mẫu từ bản vẽ · " + ToolShortcuts.KeyName(ToolActions.Sample);
 
-        public string FlipTip => "Lật gương" + (_isEdit ? string.Empty : " · " + ToolShortcuts.KeyName(ToolActions.Flip));
+        public string FlipTip => (_drawn == FurnitureView.Side ? "Quay lưng sang phía kia" : "Lật gương") + (_isEdit ? string.Empty : " · " + ToolShortcuts.KeyName(ToolActions.Flip));
 
         // ---- phạm vi
 
@@ -526,7 +549,8 @@ namespace TPArch.Module.Interior.ViewModels
         internal string? QuickId(int index) => index >= 0 && index < _quick.Count ? _quick[index].Id : null;
 
         /// <param name="current">Món đang rê / đang chọn với số đo THẬT của nó.</param>
-        internal void Load(bool isEdit, List<FurnitureChoice> choices, FurnitureChoice current, bool mirrored)
+        /// <param name="drawn">Mặt đang vẽ (món đang rê) / mặt của hình đang chọn.</param>
+        internal void Load(bool isEdit, List<FurnitureChoice> choices, FurnitureChoice current, bool mirrored, FurnitureView drawn)
         {
             _loading = true;
             try
@@ -535,6 +559,7 @@ namespace TPArch.Module.Interior.ViewModels
                 IsEdit = isEdit;
                 _choices = choices;
                 _current = current;
+                _drawn = drawn;
                 Mirrored = mirrored;
                 if (switched || listed)
                 {
@@ -566,6 +591,7 @@ namespace TPArch.Module.Interior.ViewModels
                 }
 
                 ShowValues();
+                ShowFaces();
                 OnPropertyChanged(nameof(SelectedRoom));
                 OnPropertyChanged(nameof(SnapToWall));
                 OnPropertyChanged(nameof(Step));
@@ -575,6 +601,34 @@ namespace TPArch.Module.Interior.ViewModels
             {
                 _loading = false;
             }
+        }
+
+        /// <summary>Cách sàn đo thật trên mặt cắt / mặt đứng (người dùng vừa dời bằng lệnh AutoCAD thì số ghi trong món đã cũ).</summary>
+        internal void ShowElevation(double value)
+        {
+            if (_current is FurnitureChoice c && Math.Abs(c.Elevation - value) >= 0.05)
+            {
+                _current = c.Clone();
+                _current.Elevation = value;
+                ShowValues();
+            }
+        }
+
+        private void ShowFaces()
+        {
+            FurnitureChoice c = _current!;
+            bool own = c.IsBuiltin || c.HasModel; // block thường chỉ có một hình
+            FurnitureView[] faces = _isEdit ? (own && !IsOnPlan ? new[] { FurnitureView.Front, FurnitureView.Side } : Array.Empty<FurnitureView>())
+                : own ? new[] { FurnitureView.Plan, FurnitureView.Front, FurnitureView.Side } : new[] { FurnitureView.Plan, FurnitureView.Front };
+            string Key(FurnitureView face) => _isEdit || face == _drawn ? string.Empty
+                : face == FurnitureView.Plan ? DrawViews.Letter(DrawViews.Plan) : face == FurnitureFaceRules.Turned(_drawn) ? "E" : string.Empty;
+            DrawFaces.Clear();
+            foreach (FurnitureView face in faces)
+            {
+                DrawFaces.Add(new FurnitureFaceTile(c, face, face == _drawn, Key(face)));
+            }
+
+            Notify(nameof(HasDrawFaces), nameof(IsOnPlan), nameof(RotateTip), nameof(FlipTip));
         }
 
         internal void LoadQueue(FurnitureQueue? queue)
@@ -689,12 +743,13 @@ namespace TPArch.Module.Interior.ViewModels
             }
 
             FurnitureLibraryState state = FurnitureDisk.State;
+            FurnitureView view = IsOnPlan ? FurnitureView.Plan : FurnitureView.Front; // chọn món thì nhìn từ trước dễ nhận ra nhất, kể cả khi đang vẽ mặt bên
             Tiles.Clear();
             for (int i = 0; i < _quick.Count; i++)
             {
                 FurnitureChoice choice = WithPicture(_choices.FirstOrDefault(c => c.Id == _quick[i].Id) ?? _quick[i]);
                 string key = _isEdit ? string.Empty : ToolShortcuts.KeyName(ToolActions.Codes[i]);
-                Tiles.Add(new FurnitureTile(choice, key, choice.Id == _current?.Id, state.IsFavorite(choice.Id), false, 0));
+                Tiles.Add(new FurnitureTile(choice, key, choice.Id == _current?.Id, state.IsFavorite(choice.Id), false, 0, view));
             }
 
             LibraryTiles.Clear();
@@ -706,7 +761,7 @@ namespace TPArch.Module.Interior.ViewModels
                     : FurnitureLibraryRules.Search(_choices, _query);
                 foreach (FurnitureChoice choice in shown.Take(200))
                 {
-                    LibraryTiles.Add(new FurnitureTile(WithPicture(choice), string.Empty, choice.Id == _current?.Id, state.IsFavorite(choice.Id), !_isEdit, ticks.IndexOf(choice.Id) + 1));
+                    LibraryTiles.Add(new FurnitureTile(WithPicture(choice), string.Empty, choice.Id == _current?.Id, state.IsFavorite(choice.Id), !_isEdit, ticks.IndexOf(choice.Id) + 1, view));
                 }
             }
 

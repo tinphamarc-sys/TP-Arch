@@ -66,6 +66,7 @@ namespace TPArch.Core.Selection
             new[] { "tpa.slab", "Sàn" },
             new[] { "tpa.room", "Phòng" },
             new[] { "tpa.furniture", "Nội thất" },
+            new[] { "tpa.furnitureface", "Đồ trên mặt cắt" },
             new[] { "tpa.gridaxis", "Trục" },
             new[] { "tpa.sectionpart", "Cấu kiện cắt" },
         };

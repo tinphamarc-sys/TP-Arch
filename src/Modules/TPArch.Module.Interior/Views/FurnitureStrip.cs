@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Interior;
+using TPArch.Core.Palette;
 using TPArch.Core.Settings;
 using TPArch.Module.Interior.Services;
 using TPArch.UI.Controls;
 using TPArch.UI.Shell;
+using TPArch.UI.State;
 
 namespace TPArch.Module.Interior.Views
 {
@@ -21,24 +23,32 @@ namespace TPArch.Module.Interior.Views
         private static readonly string[] Starters = new[] { "bed2", "wardrobe", "sofa3", "dining6", "kitchen", "desk", "toilet", "basin" }
             .Select(kind => FurnitureSource.Builtin + ":" + kind).ToArray();
 
-        public static QuickStrip Create(ICommandSender commands) => new QuickStrip(InteriorCommandNames.FurniturePlace, Load, id =>
+        public static QuickStrip Create(ICommandSender commands)
         {
-            if (!(InteriorRuntime.FurniturePanel?.UseChoice(id) ?? false) && Choices(id).FirstOrDefault(c => c.Id == id) is FurnitureChoice choice)
+            var strip = new QuickStrip(InteriorCommandNames.FurniturePlace, Load, id =>
             {
-                InteriorRuntime.CurrentFurniture = choice.Clone();
-                commands.Send(InteriorCommandNames.FurniturePlace);
-            }
-        });
+                if (!(InteriorRuntime.FurniturePanel?.UseChoice(id) ?? false) && Choices(id).FirstOrDefault(c => c.Id == id) is FurnitureChoice choice)
+                {
+                    InteriorRuntime.CurrentFurniture = choice.Clone();
+                    commands.Send(InteriorCommandNames.FurniturePlace);
+                }
+            });
+            DrawViewState.Changed += (sender, args) => strip.Reload(); // mặt cắt / mặt đứng: ô hình nhìn từ trước
+            return strip;
+        }
 
         private static (IReadOnlyList<QuickStripItem>, string) Load()
         {
+            FurnitureView view = DrawViews.IsPlan(DrawViewState.Current) ? FurnitureView.Plan : FurnitureView.Front;
             List<string> recent = InteriorRuntime.RecentFurniture.Concat(Starters).Distinct(StringComparer.OrdinalIgnoreCase).Take(Count).ToList();
             List<QuickStripItem> items = RecentList.PickInOrder(Choices(recent.ToArray()), recent, c => c.Id, Count).Select(c => new QuickStripItem(
-                c.Id, c.Label, c.Name + (c.Width > 0 ? " · " + c.SizeText : string.Empty), c.Width + "x" + c.Depth + (c.Model is null ? string.Empty : "m"), () => new FurnitureSwatch
+                c.Id, c.Label, c.Name + (c.Width > 0 ? " · " + c.SizeText : string.Empty), c.Width + "x" + c.Depth + "x" + c.Height + view + (c.Model is null ? string.Empty : "m"), () => new FurnitureSwatch
                 {
+                    View = view,
                     Kind = c.IsBuiltin ? c.Key : string.Empty,
                     ItemWidth = c.Width,
                     ItemDepth = c.Depth,
+                    ItemHeight = c.Height,
                     Model = c.Model,
                 })).ToList();
             return (items, InteriorRuntime.CurrentFurniture?.Id ?? string.Empty);

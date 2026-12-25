@@ -15,6 +15,7 @@ namespace TPArch.Module.Interior.Services
 {
     /// <summary>
     /// Số đo ảo của MỘT món đồ đang chọn (spec furniture-free-place): 4 phía tới tường / đồ gần nhất, Tab hoặc bấm số → gõ → chỉ món đó dời (<see cref="InteriorCommandNames.FurnitureQuickEdit"/>).
+    /// Món trên mặt cắt / mặt đứng: thêm số tới sàn, tới trần.
     /// Sự kiện chọn chỉ GHI NHỚ, tính lúc AutoCAD rảnh; cảnh quanh đồ đọc một lần, giữ tới khi có lệnh làm đổi bản vẽ (AGENTS mục 33). Hình + ô gõ dùng chung với tường (<see cref="ITempDimEditor"/>).
     /// </summary>
     internal sealed class FurnitureDimsHost : IDisposable
@@ -28,6 +29,7 @@ namespace TPArch.Module.Interior.Services
         private readonly ICommandSender _commands;
         private (Document Doc, long Handle)? _pending;
         private (Document Doc, ObjectId Space, FurnitureSurroundings Data)? _cache;
+        private (Document Doc, ObjectId Space, FurnitureFaceScene Data)? _faces; // quanh món trên mặt cắt / mặt đứng
         private bool _waiting;
         private bool _shown;
 
@@ -63,6 +65,7 @@ namespace TPArch.Module.Interior.Services
             if (!ViewCommands.Contains((command ?? string.Empty).TrimStart('\'', '_', '.')))
             {
                 _cache = null;
+                _faces = null;
                 FurnitureGripOverrule.Forget();
             }
         }
@@ -71,6 +74,7 @@ namespace TPArch.Module.Interior.Services
         public void Reset()
         {
             _cache = null;
+            _faces = null;
             FurnitureGripOverrule.Forget();
             FurnitureLibrary.ForgetPictures();
             Clear();
@@ -80,6 +84,7 @@ namespace TPArch.Module.Interior.Services
         {
             _pending = null;
             _cache = null;
+            _faces = null;
             Stop();
         }
 
@@ -126,24 +131,48 @@ namespace TPArch.Module.Interior.Services
             string levelId = InteriorRuntime.CurrentLevel().Id;
             List<(TempDim Dim, Vector2 Direction)> dims;
             double height;
+            double? elevation = null;
             using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction()) // chỉ đọc, không khóa bản vẽ (AGENTS mục 20)
             {
                 if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference)
-                    || !(FurnitureStore.TryRead(tr, reference) is Furniture item) || !(FurnitureSurroundings.Box(tr, item, reference.BlockTableRecord) is FurnitureBox box))
+                    || !(FurnitureStore.TryReadAny(tr, reference) is Furniture item) || !(FurnitureSurroundings.Box(tr, item, reference.BlockTableRecord) is FurnitureBox box))
                 {
                     Clear();
                     return;
                 }
 
-                if (!(_cache is (Document cached, ObjectId space, FurnitureSurroundings data)) || !ReferenceEquals(cached, doc) || space != db.CurrentSpaceId)
+                IReadOnlyList<Vector2> corners = FurnitureSurroundings.Placed(reference, box).Corners;
+                if (item.View != FurnitureView.Plan)
                 {
-                    data = FurnitureSurroundings.Read(tr, db, levelId);
-                    _cache = (doc, db.CurrentSpaceId, data);
+                    if (!(_faces is (Document read, ObjectId at, FurnitureFaceScene faces)) || !ReferenceEquals(read, doc) || at != db.CurrentSpaceId || !faces.Covers(corners))
+                    {
+                        faces = FurnitureFaceScene.Read(tr, db, InteriorRuntime.CurrentSettings(), corners);
+                        _faces = (doc, db.CurrentSpaceId, faces);
+                    }
+
+                    StandingRoom? room = faces.RoomOf(corners, handle);
+                    elevation = FurnitureFaceEdit.Elevation(corners, room);
+                    dims = FurnitureDims.Around(faces.SceneOf(room, handle), corners);
+                    height = FurniturePlaceJig.FaceText(doc.Editor);
+                }
+                else
+                {
+                    if (!(_cache is (Document cached, ObjectId space, FurnitureSurroundings data)) || !ReferenceEquals(cached, doc) || space != db.CurrentSpaceId)
+                    {
+                        data = FurnitureSurroundings.Read(tr, db, levelId);
+                        _cache = (doc, db.CurrentSpaceId, data);
+                    }
+
+                    dims = FurnitureDims.Around(data.Scene(handle), corners, item.Elevation, FurnitureSurroundings.Top(item));
+                    height = TextHeight(tr, db, levelId);
                 }
 
-                dims = FurnitureDims.Around(data.Scene(handle), FurnitureSurroundings.Placed(reference, box).Corners, item.Elevation, FurnitureSurroundings.Top(item));
-                height = TextHeight(tr, db, levelId);
                 tr.Commit();
+            }
+
+            if (elevation is double real)
+            {
+                InteriorRuntime.FurniturePanel?.ShowElevation(handle, real);
             }
 
             if (dims.Count == 0)

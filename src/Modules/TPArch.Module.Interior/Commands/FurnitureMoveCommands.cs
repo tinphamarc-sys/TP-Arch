@@ -35,24 +35,35 @@ namespace TPArch.Module.Interior.Commands
                 string levelId = InteriorRuntime.CurrentLevel().Id;
                 PlacedFurniture? placed = null;
                 var shape = new List<Segment2>();
-                FurnitureScene? scene = null;
+                Func<IReadOnlyList<Vector2>, FurnitureScene>? around = null; // thứ quanh món ở chỗ đang rê tới
+                FurnitureFaceScene? faces = null;                           // món trên mặt cắt / mặt đứng
                 double textHeight = 0;
                 if (!id.IsNull)
                 {
                     db.Run(tr =>
                     {
-                        if (tr.GetObject(id, OpenMode.ForRead) is BlockReference reference && FurnitureStore.TryRead(tr, reference) is Furniture item
+                        if (tr.GetObject(id, OpenMode.ForRead) is BlockReference reference && FurnitureStore.TryReadAny(tr, reference) is Furniture item
                             && FurnitureSurroundings.Box(tr, item, reference.BlockTableRecord) is FurnitureBox box)
                         {
-                            textHeight = FurnitureDimsHost.TextHeight(tr, db, levelId);
+                            bool standing = item.View != FurnitureView.Plan;
+                            textHeight = standing ? FurniturePlaceJig.FaceText(ed) : FurnitureDimsHost.TextHeight(tr, db, levelId);
                             shape = Shape(tr, item, box, reference, textHeight);
-                            scene = FurnitureSurroundings.Read(tr, db, levelId).Scene(id.Handle.Value);
-                            placed = FurnitureSurroundings.Placed(reference, box, item);
+                            placed = FurnitureSurroundings.Placed(reference, box, standing ? null : item);
+                            if (standing)
+                            {
+                                FurnitureFaceScene read = faces = FurnitureFaceScene.Read(tr, db, settings); // cả bản vẽ: món có thể sang phòng khác
+                                around = corners => read.SceneOf(read.RoomOf(corners, id.Handle.Value), id.Handle.Value);
+                            }
+                            else
+                            {
+                                FurnitureScene scene = FurnitureSurroundings.Read(tr, db, levelId).Scene(id.Handle.Value);
+                                around = corners => scene;
+                            }
                         }
                     });
                 }
 
-                if (placed is null || scene is null)
+                if (placed is null || around is null)
                 {
                     TPArch.UI.Feedback.Toasts.Info("Chọn một món đồ trước", "furniture-move");
                     return;
@@ -62,8 +73,13 @@ namespace TPArch.Module.Interior.Commands
                 Vector3d x = ed.CurrentUserCoordinateSystem.CoordinateSystem3d.Xaxis;
                 using (var keys = new OneTouchKeys())
                 {
-                    var jig = new FurnitureMoveJig(scene, placed, shape, textHeight, Math.Atan2(x.Y, x.X), () => keys.Typed);
-                    keys.Bind(ToolActions.Rotate, jig.Rotate).Bind(ToolActions.Flip, jig.Flip);
+                    var jig = new FurnitureMoveJig(around, placed, shape, textHeight, Math.Atan2(x.Y, x.X), () => keys.Typed) { CanRotate = faces is null };
+                    keys.Bind(ToolActions.Flip, jig.Flip);
+                    if (jig.CanRotate)
+                    {
+                        keys.Bind(ToolActions.Rotate, jig.Rotate);
+                    }
+
                     PromptResult result;
                     do
                     {
@@ -86,9 +102,14 @@ namespace TPArch.Module.Interior.Commands
                         db.Run(tr =>
                         {
                             var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
-                            if (FurnitureStore.TryRead(tr, reference) is Furniture item)
+                            if (FurnitureStore.TryReadAny(tr, reference) is Furniture item)
                             {
                                 reference.TransformBy(move);
+                                if (faces != null && FurnitureFaceEdit.Corners(tr, reference, item) is IReadOnlyList<Vector2> corners)
+                                {
+                                    FurnitureFaceEdit.Settle(tr, reference, item, null, faces.RoomOf(corners, id.Handle.Value)); // cách sàn mới
+                                }
+
                                 FurnitureStore.Save(tr, reference, item);
                                 reference.RecordGraphicsModified(true);
                             }

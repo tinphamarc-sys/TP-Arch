@@ -38,6 +38,7 @@ namespace TPArch.Module.Interior.Services
         private bool _queueing;
         private Spread? _spread;
         private FurnitureChoice? _editing;
+        private bool? _hintsOnPlan;
 
         public FurnitureQuickPanelHost(ICommandSender commands)
         {
@@ -62,7 +63,8 @@ namespace TPArch.Module.Interior.Services
 
         public Document? Owner { get; private set; }
 
-        public IDisposable ShowPlace(List<FurnitureChoice> choices, FurnitureChoice current, Action<FurnitureQuickPatch> changed)
+        /// <param name="face">Mặt đang vẽ: mặt bằng, hoặc mặt đứng / mặt bên khi đặt trên mặt cắt, mặt đứng.</param>
+        public IDisposable ShowPlace(List<FurnitureChoice> choices, FurnitureChoice current, FurnitureView face, Action<FurnitureQuickPatch> changed)
         {
             ClearSpread();
             _mode = Mode.Place;
@@ -71,24 +73,30 @@ namespace TPArch.Module.Interior.Services
             _queueing = false;
             QuickPanelWindow window = Window();
             window.PositionKey = "furniture.place";
-            window.SetHints(new[]
-            {
-                (Key(ToolActions.Rotate), "xoay"), (Key(ToolActions.Flip), "lật"), (Key(ToolActions.Distance), "số trên dim"),
-                (Key(ToolActions.Code1) + "–" + Key(ToolActions.Code5), "đổi món"), (Key(ToolActions.Library), "thư viện"), (Key(ToolActions.Sample), "lấy mẫu"), ("Space", "xong"),
-            });
+            _hintsOnPlan = null;
             _viewModel.LoadQueue(null);
-            RefreshPlace(choices, current);
+            RefreshPlace(choices, current, face);
             Show(window);
             return new Closer(this);
         }
 
-        /// <summary>Đồ đang rê đổi (ô hình, thư viện, cỡ, gõ số) → panel theo.</summary>
-        public void RefreshPlace(List<FurnitureChoice> choices, FurnitureChoice current)
+        /// <summary>Đồ đang rê đổi (ô hình, thư viện, cỡ, gõ số, mặt đang vẽ) → panel theo.</summary>
+        public void RefreshPlace(List<FurnitureChoice> choices, FurnitureChoice current, FurnitureView face)
         {
             if (_mode == Mode.Place)
             {
-                _viewModel.Load(false, choices, current, InteriorRuntime.FurnitureMirrored);
+                _viewModel.Load(false, choices, current, InteriorRuntime.FurnitureMirrored, face);
                 _window?.SetHeader("Đặt đồ", current.Name, Icon);
+                bool plan = face == FurnitureView.Plan;
+                if (_hintsOnPlan != plan)
+                {
+                    _hintsOnPlan = plan;
+                    _window?.SetHints(new[]
+                    {
+                        (Key(ToolActions.Rotate), plan ? "xoay" : "đổi mặt"), (Key(ToolActions.Flip), "lật"), (Key(ToolActions.Distance), "số trên dim"),
+                        (Key(ToolActions.Code1) + "–" + Key(ToolActions.Code5), "đổi món"), (Key(ToolActions.Library), "thư viện"), (Key(ToolActions.Sample), "lấy mẫu"), ("Space", "xong"),
+                    });
+                }
             }
         }
 
@@ -168,10 +176,20 @@ namespace TPArch.Module.Interior.Services
             FurnitureModel? library = choices.FirstOrDefault(c => c.Id == current.Id)?.Model;
             current.Model = model ?? (current.Source == FurnitureSource.Drawing ? FurnitureLibrary.BlockPicture(current.Key) : library?.Loose == true ? library : null);
             _editing = current;
-            _viewModel.Load(true, choices, current, mirrored);
+            _viewModel.Load(true, choices, current, mirrored && first.View != FurnitureView.Side, first.View);
             if (!wasEditing)
             {
                 Show(window);
+            }
+        }
+
+        /// <summary>Cách sàn đo thật trên mặt cắt / mặt đứng của món đang chọn.</summary>
+        public void ShowElevation(long handle, double value)
+        {
+            if (_mode == Mode.Edit && _editing != null && EditingHandles.Count == 1 && EditingHandles[0] == handle)
+            {
+                _editing.Elevation = value;
+                _viewModel.ShowElevation(value);
             }
         }
 
@@ -329,7 +347,7 @@ namespace TPArch.Module.Interior.Services
             {
                 if (Owner is Document doc && _editing != null) // chỉ đổi thư viện, không chạy lệnh nào trên bản vẽ
                 {
-                    _viewModel.Load(true, FurnitureLibrary.Choices(doc.Database), _editing, _viewModel.Mirrored);
+                    _viewModel.Load(true, FurnitureLibrary.Choices(doc.Database), _editing, _viewModel.Mirrored, _viewModel.Drawn);
                 }
             }
             else if (_mode == Mode.Edit)
@@ -383,7 +401,7 @@ namespace TPArch.Module.Interior.Services
                     foreach (long handle in targets.Take(200))
                     {
                         if (doc.Database.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference
-                            && FurnitureStore.TryRead(tr, reference) is Furniture item && FurnitureSurroundings.Box(tr, item, reference.BlockTableRecord) is FurnitureBox box)
+                            && FurnitureStore.TryReadAny(tr, reference) is Furniture item && FurnitureSurroundings.Box(tr, item, reference.BlockTableRecord) is FurnitureBox box)
                         {
                             found.Add(FurnitureSurroundings.Placed(reference, box));
                         }

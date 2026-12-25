@@ -75,7 +75,8 @@ namespace TPArch.Module.Walls.Views
             set => SetValue(PatternProperty, value);
         }
 
-        protected override Size MeasureOverride(Size availableSize) => new Size(48, 22);
+        // Không đòi rộng hơn chỗ được cho: đòi hơn thì WPF vẽ theo cỡ đòi rồi cắt mất mép phải / đáy.
+        protected override Size MeasureOverride(Size availableSize) => new Size(Math.Min(48, availableSize.Width), Math.Min(22, availableSize.Height));
 
         protected override void OnRender(DrawingContext dc)
         {
