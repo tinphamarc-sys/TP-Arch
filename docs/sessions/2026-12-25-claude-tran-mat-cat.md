@@ -11,7 +11,7 @@ Nhánh: `claude1/tran-mat-cat` (nền PR #175) → `thu-nghiem`. Spec: `docs/spe
 - F gờ hắt, R giữa cao ↔ giữa thấp, Tab gõ số trên dim, N lấy từ nét có sẵn, U lùi từng lần, M / C / D đổi hình.
 - Bảng nhỏ có hình một căn phòng với đúng các bậc, khe đang có; gõ số ngay trên hình, gõ 0 là bỏ. Bốn ô Phẳng · Giật cấp · Khe rèm · Khe LED để thêm / bỏ. NÂNG CAO: máng hắt phóng to.
 - Sửa bằng lệnh AutoCAD: kéo một mép thì tấm vẫn dày đều, đèn và ty treo theo; dời, chép, lật, xoay, phóng cả cụm hay chỉ nét bao đều đủ nét; xóa rồi OOPS về đủ, giữ màu đã đổi.
-- **Hình tự do**: kéo một đầu lên thành trần dốc, thêm đỉnh, uốn cong. Tool giữ đúng hình đó, khung xương và ty treo theo mặt trên; bấm một ô hình là dựng lại tại chỗ.
+- **Hình tự do**: kéo một đầu lên thành trần dốc, thêm đỉnh, uốn thành vòm. Tool giữ đúng hình đó, khung xương và ty treo dốc theo, cong theo; bấm một ô hình là dựng lại tại chỗ.
 - Sửa lỗi có sẵn ở **Triển khai phòng**: mảng ty treo hẹp in ra thành khối xám đặc, nay luôn có một nét ty ở giữa.
 - Cửa, hốc trên mặt cắt cũng được lợi: STRETCH ôm cả ô cửa lẫn nét phụ thì nét phụ vẫn là của tool.
 
@@ -23,7 +23,7 @@ Nhánh: `claude1/tran-mat-cat` (nền PR #175) → `thu-nghiem`. Spec: `docs/spe
 - Kéo cả một đầu trần lên xuống nhiều hơn kéo ngang = muốn trần dốc. Chỉ kéo một đỉnh, một cạnh thì tấm tự đều lại.
 
 ## Biết trước
-- Hình tự do: dây LED giữ nguyên chỗ; chép riêng nét bao của hình đó thì bản chép không có đèn. Cạnh cong: khung xương, ty treo đứng yên, chỉ đi theo khi dời, xoay cả nét bao.
+- Hình tự do: dây LED giữ nguyên chỗ; chép riêng nét bao của hình đó thì bản chép không có đèn.
 - Xóa riêng một mảng ty treo rồi đổi hình trần thì mảng bị tắt có thể thành mảng khác.
 - Sàn vẽ sau, phía trên trần có sẵn: ty treo có sau lần sửa trần kế tiếp, hoặc bấm icon khít hai tường.
 - Trần phẳng không có nút riêng trên tab, chỉ có ô Phẳng trên bảng nhỏ.

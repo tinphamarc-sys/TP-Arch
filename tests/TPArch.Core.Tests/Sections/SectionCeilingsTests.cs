@@ -271,6 +271,88 @@ namespace TPArch.Core.Tests.Sections
             static string Line(IEnumerable<Vector2> points) => string.Concat(points.Select(p => FormattableString.Invariant($" {p.X:0.##},{p.Y:0.##}")));
         }
 
+        /// <summary>Uốn cong cả tấm (vòm lên, võng xuống, gần nửa vòng tròn): khung xương chạy theo đường cong, một mảng ty treo từ khung tới đáy sàn; xoay, lật cũng vậy.</summary>
+        [Theory]
+        [InlineData(200)]
+        [InlineData(-150)]
+        [InlineData(900)]
+        public void CurvedCeiling_BendsItsFrameAndHangers(double rise)
+        {
+            var part = new SectionPart { Kind = SectionCeilingKinds.Ceiling, Width = T, Ceiling = Of(new[] { 2000d }) };
+            List<BulgePoint> loop = Vault(rise);
+            double low = SectionCeilings.Flat(loop).Min(p => p.Y), radius = ((1000 * 1000) + (rise * rise)) / (2 * Math.Abs(rise));
+            part.Ceiling!.Over = new List<SectionCeilingOver> { new SectionCeilingOver(0, 2000, 1200 - low) };
+            foreach (Func<Vector2, Vector2> place in Moves(scaled: false))
+            {
+                List<BulgePoint> now = Put(loop, place);
+                Assert.True(SectionCeilings.IsFree(part, now));
+                List<SectionBit> bits = SectionCeilings.Bits(part, now);
+                Assert.Equal(new[] { "frame", "hanger.1" }, bits.Select(b => b.Key));
+
+                List<Vector2> frame = bits[0].Points, ring = bits[1].Points;
+                Vector2 center = place(P(1000, 40 + rise - (Math.Sign(rise) * radius)));
+                Assert.InRange(frame.Count, 10, 100);
+                Assert.All(frame, p => Assert.InRange(p.DistanceTo(center), radius - 0.3, radius + 0.1));
+                Assert.True(SectionShapes.Same(new[] { P(0, 40), P(2000, 40) }.Select(place).ToList(), new[] { frame[0], frame[frame.Count - 1] }, 0.01));
+                Assert.True(SectionShapes.Same(frame.Concat(new[] { P(2000, 1200), P(0, 1200) }.Select(place)).ToList(), ring, 0.01));
+            }
+        }
+
+        /// <summary>Đỉnh vòm chui vào sàn: ty treo dừng ở chỗ chạm, còn hai mảng hai bên.</summary>
+        [Fact]
+        public void VaultReachingTheSlab_KeepsHangersOnBothSides()
+        {
+            var part = new SectionPart { Kind = SectionCeilingKinds.Ceiling, Width = T, Ceiling = Of(new[] { 2000d }) };
+            part.Ceiling!.Over = new List<SectionCeilingOver> { new SectionCeilingOver(0, 2000, 151) };
+            List<List<Vector2>> areas = SectionCeilings.Bits(part, Vault(200)).Where(b => b.Fill != null).Select(b => b.Points).ToList();
+            Assert.Equal(2, areas.Count);
+            double left = areas[0].Max(p => p.X), right = areas[1].Min(p => p.X);
+            Assert.InRange(left, 300, 400);
+            Assert.Equal(2000 - left, right, 0);
+            Assert.All(areas, a => Assert.Equal(150, a.Take(a.Count - 2).Max(p => p.Y), 6));
+        }
+
+        /// <summary>Giật cấp có phần giữa uốn vòm: khung vẫn vòng ra sau tấm đứng đúng chỗ cũ, ba mảng ty treo giữ tên; dây LED bên vẽ giữ.</summary>
+        [Fact]
+        public void StepWithACurvedMiddle_KeepsTheSameTurns()
+        {
+            var part = new SectionPart { Kind = SectionCeilingKinds.Ceiling, Width = T, Ceiling = Step() };
+            part.Ceiling.Over = new List<SectionCeilingOver> { new SectionCeilingOver(0, 2765, 600) };
+            List<Vector2> outline = SectionCeilings.Outline(part.Ceiling, T);
+            List<BulgePoint> loop = outline.Select(p => new BulgePoint(p, p.DistanceTo(P(2315, 110)) < 0.01 ? 0.15 : 0)).ToList();
+            List<SectionBit> bits = SectionCeilings.Bits(part, loop);
+            Assert.Equal(new[] { "frame", "hanger.1", "hanger.2", "hanger.3" }, bits.Select(b => b.Key));
+            Assert.Equal(new[] { 420.0, 420, 2345, 2345 }, bits[0].Points.Select(p => Math.Round(p.X, 3)).Where(x => x == 420 || x == 2345));
+            Assert.Equal((420, 2345), (bits[2].Points.Min(p => p.X), bits[2].Points.Max(p => p.X)));
+            Assert.Equal(140 + (0.15 * (2315 - 450) / 2), bits[0].Points.Max(p => p.Y), 0);
+            Assert.True(bits[0].Points.Zip(bits[0].Points.Skip(1), (a, b) => b.X - a.X).All(d => d >= -1e-6)); // không đi ngược
+        }
+
+        /// <summary>Thêm đỉnh làm trần gãy ở giữa: vẫn một mảng ty treo cho cả dải, nên mảng người dùng đã xóa ở chỗ khác không bị nhầm số.</summary>
+        [Fact]
+        public void BrokenCeiling_StillHasOneHangerAreaPerStrip()
+        {
+            var part = new SectionPart { Kind = SectionCeilingKinds.Ceiling, Width = T, Ceiling = Of(new[] { 2000d }) };
+            part.Ceiling!.Over = new List<SectionCeilingOver> { new SectionCeilingOver(0, 2000, 500) };
+            List<SectionBit> bits = SectionCeilings.Bits(part, new[] { P(0, 0), P(1000, 150), P(2000, 0), P(2000, 10), P(1000, 160), P(0, 10) });
+            Assert.Equal(new[] { "frame", "hanger.1" }, bits.Select(b => b.Key));
+            Assert.True(SectionShapes.Same(new[] { P(0, 40), P(1000, 190), P(2000, 40) }, bits[0].Points, 0.01));
+            Assert.True(SectionShapes.Same(new[] { P(0, 40), P(1000, 190), P(2000, 40), P(2000, 500), P(0, 500) }, bits[1].Points, 0.01));
+        }
+
+        /// <summary>Trần phẳng rộng 2000, hai mặt cùng cong: giữa cao hơn hai đầu <paramref name="rise"/>.</summary>
+        internal static List<BulgePoint> Vault(double rise) => new List<BulgePoint>
+        {
+            new BulgePoint(P(0, 0), -rise / 1000), new BulgePoint(P(2000, 0), 0), new BulgePoint(P(2000, T), rise / 1000), new BulgePoint(P(0, T), 0),
+        };
+
+        /// <summary>Nét bao có cung ở một thế khác: lật thì cung đổi chiều.</summary>
+        internal static List<BulgePoint> Put(IEnumerable<BulgePoint> loop, Func<Vector2, Vector2> place)
+        {
+            int turn = Math.Sign((place(P(1, 0)) - place(P(0, 0))).Cross(place(P(0, 1)) - place(P(0, 0))));
+            return loop.Select(p => new BulgePoint(place(p.Point), p.Bulge * turn)).ToList();
+        }
+
         /// <summary>Khung xương của mọi hình trần đúng quy ước đang dùng ở hình triển khai phòng.</summary>
         [Theory]
         [MemberData(nameof(Every))]
@@ -344,7 +426,7 @@ namespace TPArch.Core.Tests.Sections
             var part = new SectionPart { Kind = SectionCeilingKinds.Ceiling, Width = T, Ceiling = Step() };
             part.Ceiling.Over = new List<SectionCeilingOver> { new SectionCeilingOver(0, 2765, 300) };
             List<Vector2> outline = SectionCeilings.Outline(part.Ceiling, T);
-            SectionBits.MarkMissing(part, outline, new[] { "frame", "led.1", "led.2", "hanger.1", "hanger.3" });
+            SectionBits.MarkMissing(part, outline.Select(p => new BulgePoint(p, 0)).ToList(), new[] { "frame", "led.1", "led.2", "hanger.1", "hanger.3" });
             Assert.True(SectionBits.IsOff(part, "hanger.2"));
             Assert.False(SectionBits.IsOff(part, "hanger.1"));
 

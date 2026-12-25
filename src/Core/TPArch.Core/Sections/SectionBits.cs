@@ -14,14 +14,15 @@ namespace TPArch.Core.Sections
         /// <summary>Loại cấu kiện có nét đi theo.</summary>
         public static bool Has(SectionPart? part) => part != null && (part.IsHole || part.IsCeiling);
 
-        public static List<SectionBit> Of(SectionPart part, IReadOnlyList<Vector2> outline)
+        /// <param name="loop">Nét bao đang có, kèm cung nếu người dùng đã uốn cong: khung xương, ty treo của trần cong theo; lanh tô, vữa bọc của ô cửa tính theo các đỉnh.</param>
+        public static List<SectionBit> Of(SectionPart part, IReadOnlyList<BulgePoint> loop)
         {
             if (part is null)
             {
                 throw new ArgumentNullException(nameof(part));
             }
 
-            return part.IsCeiling ? SectionCeilings.Bits(part, outline) : SectionHoles.Bits(part, outline);
+            return part.IsCeiling ? SectionCeilings.Bits(part, loop) : SectionHoles.Bits(part, Vertices(loop));
         }
 
         /// <summary>Hình rê: nét sẽ vẽ, bỏ thứ đang tắt và các mảng hatch.</summary>
@@ -44,9 +45,9 @@ namespace TPArch.Core.Sections
         }
 
         /// <summary>Nét đáng lẽ có mà không còn trên bản vẽ = người dùng đã xóa hoặc đã lấy làm nét riêng → ghi nhớ, không vẽ lại.</summary>
-        /// <param name="outline">Nét bao LÚC các nét đó được vẽ.</param>
+        /// <param name="loop">Nét bao LÚC các nét đó được vẽ, kèm cung.</param>
         /// <param name="alive">Tên các nét còn sống.</param>
-        public static void MarkMissing(SectionPart part, IReadOnlyList<Vector2> outline, ICollection<string> alive)
+        public static void MarkMissing(SectionPart part, IReadOnlyList<BulgePoint> loop, ICollection<string> alive)
         {
             if (part is null)
             {
@@ -60,11 +61,11 @@ namespace TPArch.Core.Sections
 
             if (!part.IsCeiling)
             {
-                SectionHoles.MarkMissing(part, outline, alive);
+                SectionHoles.MarkMissing(part, Vertices(loop), alive);
                 return;
             }
 
-            foreach (SectionBit bit in SectionCeilings.Bits(part, outline).Where(b => !alive.Contains(b.Key)))
+            foreach (SectionBit bit in SectionCeilings.Bits(part, loop).Where(b => !alive.Contains(b.Key)))
             {
                 part.Ceiling!.SetOff(bit.Key, true);
             }
@@ -72,6 +73,8 @@ namespace TPArch.Core.Sections
 
         /// <summary>Tên này là nét đi theo cấu kiện — không phải lớp vữa của tường, sàn.</summary>
         public static bool IsBit(string? key) => SectionHoles.IsBit(key) || SectionCeilings.IsBit(key);
+
+        private static List<Vector2> Vertices(IReadOnlyList<BulgePoint> loop) => loop.Select(p => p.Point).ToList();
 
         /// <summary>SCALE đều cả cấu kiện: mọi số đo nhân theo.</summary>
         public static void Rescale(SectionPart part, double factor)

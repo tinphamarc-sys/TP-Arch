@@ -166,20 +166,24 @@ namespace TPArch.Core.Sections
         /// Dữ liệu theo đúng hình và sàn quanh nó: các khoảng, bề dày đọc từ nét bao (hình tự do: giữ số cũ); cao trần tính từ sàn; ty treo tới đáy sàn trên. Không thấy sàn trên → ty treo giữ như cũ.
         /// </summary>
         /// <param name="scene">Nét quanh trần, KHÔNG gồm chính nó; null = chỉ đọc hình.</param>
-        public static void Measure(SectionPart part, IReadOnlyList<Vector2> outline, SectionScene? scene)
+        public static void Measure(SectionPart part, IReadOnlyList<Vector2> outline, SectionScene? scene) =>
+            Measure(part, (outline ?? throw new ArgumentNullException(nameof(outline))).Select(p => new BulgePoint(p, 0)).ToList(), scene);
+
+        /// <summary>Như trên, nét bao có thể có cạnh cong: cao trần tính từ chỗ thấp nhất của đường cong.</summary>
+        public static void Measure(SectionPart part, IReadOnlyList<BulgePoint> loop, SectionScene? scene)
         {
             if (part is null)
             {
                 throw new ArgumentNullException(nameof(part));
             }
 
-            if (!(part.Ceiling is SectionCeiling ceiling) || !(SectionCeilings.FrameOf(outline, ceiling.Zoom) is SectionFrame frame))
+            if (!(part.Ceiling is SectionCeiling ceiling) || !(SectionCeilings.Look(loop, ceiling.Zoom) is (SectionFrame frame, List<Vector2> outline, var numbers)))
             {
                 return;
             }
 
             double was = SectionCeilings.WidthOf(ceiling), width = frame.Width, thickness = part.Width;
-            if (SectionCeilings.Read(outline, ceiling.Zoom) is (List<SectionCeilingSpan> spans, double board))
+            if (numbers is (List<SectionCeilingSpan> spans, double board))
             {
                 ceiling.Spans = spans;
                 part.Width = thickness = board;

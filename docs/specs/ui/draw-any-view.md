@@ -87,7 +87,7 @@ Món mới ở VH2, VH3 dùng lại: `SectionScene` để chạm, `SectionSteeri
 - Core `tests/…/Sections` (286 test), `Interior/MoldingSpotsTests` (19 test).
 - Robot AutoCAD 2021, VH1: `ve-mat-cat`, `-2`, `-3`, `sua-mat-cat`, `-2`, `-3`, `mat-bang-cau-kien`. VH2: `cua-mat-cat`, `-2`, `-3` (đặt), `sua-cua-mat-cat`, `-2` … `-5` (bảng nhỏ, dời / chép / xóa, cả cụm, vẽ thứ tự nào cũng được, mặt đứng).
   Thân cửa một khối: `than-cua`, `-2`, mẫu mặt đứng / mặt cắt của mã cửa: `mau-cua-mat-cat`.
-  VH3: `chi-len-mat-cat`, `chi-len-mat-dung`; `do-mat-cat`, `do-mat-dung`, `sua-do-mat-cat`, `-2`; `tran-mat-cat`, `-2`, `tran-mat-dung`, `sua-tran-mat-cat`, `-2` … `-4`.
+  VH3: `chi-len-mat-cat`, `chi-len-mat-dung`; `do-mat-cat`, `do-mat-dung`, `sua-do-mat-cat`, `-2`; `tran-mat-cat`, `-2`, `tran-mat-dung`, `sua-tran-mat-cat`, `-2` … `-5`.
 - Người dùng thử: F 2191–2202 (VH1), F 2203–2212 (VH2), F 2213–2217 (thân cửa một khối, mẫu), F 2218–2221 (chỉ trần, len), F 2222–2227 (đồ nội thất), F 2228–2234 (trần).
 
 ## 9. Cửa, cửa sổ, hốc (VH2)
@@ -266,7 +266,7 @@ Nét theo quy ước người dùng đã chốt 24/11: tấm thạch cao dày 10
 - **F** gờ hắt giấu đèn, **R** giữa cao ↔ giữa thấp, **U** lùi từng lần bấm, **M / C / D** đổi mặt bằng / cắt / đứng.
 - **N Từ nét**: đường gấp khúc có sẵn = mặt dưới trần; vòng kín có sẵn = cả tấm trần, giữ nguyên hình.
 - Bậc, khe do tool thêm mà chạm sàn, dầm thì tự nông lại cho đủ chỗ tấm và khung xương. **Số người dùng gõ thì giữ đúng**, dù chạm.
-- Chỗ đó đã có khe, hết chỗ: không vẽ, báo một dòng.
+- Chỗ đó đã có khe, hết chỗ: không vẽ, báo một dòng. Trần người dùng đã sửa thành hình khác (dốc, vòm, thêm đỉnh): không vẽ chồng, nhắc bấm một ô hình để dựng lại.
 
 ### Bảng nhỏ
 
@@ -283,7 +283,7 @@ Hình là một phòng nhìn cắt với đúng các bậc và khe đang có. S�
 | Kéo một đỉnh, một cạnh (tay nắm), STRETCH một khúc | phần còn lại đi theo để tấm vẫn đều bề dày: kéo mép = đổi rộng, kéo tấm đứng = đổi rộng máng, kéo đầu gờ = đổi cao gờ. Khung xương, đèn, ty treo theo |
 | Kéo cả một đầu trần lên hoặc xuống | **trần dốc**: khung xương song song mặt tấm, ty treo vẫn đứng thẳng tới đáy sàn |
 | Thêm đỉnh, sửa thành hình bất kỳ | giữ đúng hình đó, khung xương và ty treo theo mặt trên của nó. Bảng nhỏ ghi "hình tự do", không có số; bấm một ô hình = dựng lại hình đó ngay tại chỗ |
-| Cạnh cong | khung xương, đèn, ty treo giữ nguyên chỗ; dời, xoay nét bao thì cả cụm theo |
+| Uốn cong một cạnh | **trần vòm**: khung xương, ty treo chạy theo đường cong; vòm chạm sàn thì ty treo dừng ở đó. Bảng nhỏ như trên |
 | MOVE, COPY, MIRROR, ROTATE, SCALE: riêng nét bao hay cả cụm | đủ khung xương, đèn, ty treo ở chỗ mới; ty dài ngắn theo sàn ở đó. Đã xoay, lật, phóng vẫn gõ số được |
 | ERASE nét bao | xóa cả trần; OOPS về đủ, còn nguyên màu đã đổi. Ctrl+Z một lần |
 | Xóa riêng một mảng ty treo, một dây LED, khung xương | coi như tắt, không vẽ lại; icon **Khung xương, ty treo** bật lại |

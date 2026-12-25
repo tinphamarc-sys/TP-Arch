@@ -298,6 +298,23 @@ namespace TPArch.Core.Tests.Sections
             Assert.Equal(new[] { 3500.0 }, SectionCeilings.Bits(free, outline).Where(b => b.Fill != null).Select(b => b.Points.Max(p => p.Y)).Distinct());
         }
 
+        /// <summary>Uốn cong rồi dời: cao trần tính từ chỗ thấp nhất của đường cong, ty treo dừng đúng đáy sàn.</summary>
+        [Fact]
+        public void Measure_ACurvedCeiling_FollowsFloorAndSlab()
+        {
+            SectionScene scene = Room();
+            SectionPart part = Build(SectionCeilingKinds.Flat, scene, P(5000, 1500))!.Fitted!.Clone();
+            foreach (bool mirrored in new[] { false, true })
+            {
+                List<BulgePoint> loop = SectionCeilingsTests.Put(SectionCeilingsTests.Vault(-150), p => P(mirrored ? 6500 - p.X : 4500 + p.X, 3150 + p.Y));
+                SectionCeilingPlacer.Measure(part, loop, scene);
+                Assert.InRange(part.Height, 3000, 3000.3);
+                Assert.InRange(part.Ceiling!.Over!.Single().Level, 499.7, 500);
+                Assert.Equal((0, 2000), (part.Ceiling.Over[0].From, Round(part.Ceiling.Over[0].To)));
+                Assert.Equal(3500, SectionCeilings.Bits(part, loop).Single(b => b.Fill != null).Points.Max(p => p.Y), 2);
+            }
+        }
+
         [Theory]
         [InlineData(SectionCeilingKinds.Flat, "2765^0")]
         [InlineData(SectionCeilingKinds.Step, "600^0~150/60 1565^100~150/60 600^0")]

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TPArch.Core.Geometry;
 using TPArch.Core.Project;
+using TPArch.Core.Walls;
 
 namespace TPArch.Core.Sections
 {
@@ -37,6 +38,9 @@ namespace TPArch.Core.Sections
 
         /// <summary>Mảng ty treo hẹp hơn số này in ra thành vệt đặc (thử 30/11).</summary>
         private const double MinHanger = 100;
+
+        /// <summary>Cạnh cong chia thành dây cung võng không quá chừng này: khung xương, ty treo chạy theo mà nhìn vẫn là đường cong.</summary>
+        private const double Sagitta = 0.25;
 
         private const double Tol = SectionShapes.Tol;
 
@@ -132,26 +136,50 @@ namespace TPArch.Core.Sections
         /// <summary>Hình người dùng đã sửa khác đi: không còn đọc ra số đo.</summary>
         public static bool IsFree(SectionPart? part, IReadOnlyList<Vector2>? outline) => part?.Ceiling is SectionCeiling ceiling && Read(outline, ceiling.Zoom) is null;
 
+        /// <summary>Như trên, nét bao có thể có cạnh cong: cong là hình tự do.</summary>
+        public static bool IsFree(SectionPart? part, IReadOnlyList<BulgePoint> loop) => part?.Ceiling != null && (IsCurved(loop) || IsFree(part, Vertices(loop)));
+
+        /// <summary>Hệ trục riêng của trần: 0 = đầu trái, cao 0 = chỗ thấp nhất — kể cả hình tự do.</summary>
+        public static SectionFrame? FrameOf(IReadOnlyList<Vector2>? outline, double zoom = 1) => outline is null ? null : Look(Loop(outline), zoom)?.Frame;
+
         /// <summary>
-        /// Hệ trục riêng của trần: 0 = đầu trái, cao 0 = chỗ thấp nhất. Hình tự do thì cạnh đầu có thể đã xiên → lấy phương mà nhiều cạnh cùng theo nhất (trục bản vẽ trước, rồi tới đầu trần), nhờ vậy ty treo của
-        /// trần dốc vẫn thẳng đứng, trần đã xoay vẫn đúng theo trần.
+        /// Nét bao đang có trên bản vẽ, đọc một lần: hệ trục riêng, các điểm (cạnh cong đã chia dây cung) và số đo — hình tự do, có cạnh cong thì không còn số. Hình tự do có thể xiên ngay cạnh đầu → lấy phương mà
+        /// nhiều cạnh cùng theo nhất, nhờ vậy ty treo của trần dốc, trần vòm vẫn thẳng đứng, trần đã xoay vẫn đúng theo trần.
         /// </summary>
-        public static SectionFrame? FrameOf(IReadOnlyList<Vector2>? outline, double zoom = 1)
+        internal static (SectionFrame Frame, List<Vector2> Points, (List<SectionCeilingSpan> Spans, double Thickness)? Numbers)? Look(IReadOnlyList<BulgePoint> loop, double zoom)
         {
-            if (outline is null || outline.Count < 3 || Read(outline, zoom) != null)
+            List<Vector2> corners = Vertices(loop);
+            if (corners.Count < 2)
             {
-                return SectionFrame.Of(outline);
+                return null;
             }
 
-            int n = outline.Count;
-            List<Vector2> edges = outline.Select((p, i) => outline[(i + 1) % n] - p).Where(e => e.Length > Tol).ToList();
-            int Fits(Vector2 way) => edges.Count(e => Math.Min(Math.Abs(e.Dot(way)), Math.Abs(e.Cross(way))) <= Math.Max(Square, e.Length * 1e-3));
-            double Reach(Vector2 way) => outline.Max(p => p.Dot(way)) - outline.Min(p => p.Dot(way));
-            Vector2 along = new[] { new Vector2(1, 0), outline[n - 1] - outline[0] }.Concat(edges).Where(e => e.Length > Tol).Select(e => e.Normalized()).OrderByDescending(Fits).First();
-            along = Reach(along) >= Reach(along.PerpendicularLeft()) ? along : along.PerpendicularLeft(); // trần luôn dài hơn cao
-            double back = outline.Min(p => (p - outline[0]).Dot(along)), ahead = outline.Max(p => (p - outline[0]).Dot(along));
-            return SectionFrame.Along(outline, -back > ahead ? -along : along); // đỉnh đầu nằm ở đầu trái
+            (List<SectionCeilingSpan> Spans, double Thickness)? numbers = IsCurved(loop) ? null : Read(corners, zoom);
+            List<Vector2> points = Flat(loop, zoom);
+            return (numbers != null ? SectionFrame.Of(corners) : SectionFrame.Along(points, WayOf(corners))) is SectionFrame frame ? (frame, points, numbers) : null;
         }
+
+        /// <summary>Phương chạy ngang của hình tự do, xét trên đỉnh thật (dây cung của cạnh cong đi đủ hướng): thử trục bản vẽ trước, rồi tới đầu trần.</summary>
+        private static Vector2 WayOf(List<Vector2> corners)
+        {
+            int n = corners.Count;
+            List<Vector2> edges = corners.Select((p, i) => corners[(i + 1) % n] - p).Where(e => e.Length > Tol).ToList();
+            int Fits(Vector2 way) => edges.Count(e => Math.Min(Math.Abs(e.Dot(way)), Math.Abs(e.Cross(way))) <= Math.Max(Square, e.Length * 1e-3));
+            double Reach(Vector2 way) => corners.Max(p => p.Dot(way)) - corners.Min(p => p.Dot(way));
+            Vector2 along = new[] { new Vector2(1, 0), corners[n - 1] - corners[0] }.Concat(edges).Where(e => e.Length > Tol).Select(e => e.Normalized()).OrderByDescending(Fits).First();
+            along = Reach(along) >= Reach(along.PerpendicularLeft()) ? along : along.PerpendicularLeft(); // trần luôn dài hơn cao
+            double back = corners.Min(p => (p - corners[0]).Dot(along)), ahead = corners.Max(p => (p - corners[0]).Dot(along));
+            return -back > ahead ? -along : along; // đỉnh đầu nằm ở đầu trái
+        }
+
+        /// <summary>Các điểm của nét bao, cạnh cong đã chia thành dây cung.</summary>
+        public static List<Vector2> Flat(IReadOnlyList<BulgePoint> loop, double zoom = 1) => IsCurved(loop) ? DoorSamples.Flatten(loop, closed: true, Sagitta * zoom) : Vertices(loop);
+
+        private static bool IsCurved(IReadOnlyList<BulgePoint> loop) => loop.Any(p => Math.Abs(p.Bulge) > 1e-6);
+
+        private static List<Vector2> Vertices(IReadOnlyList<BulgePoint> loop) => loop.Select(p => p.Point).ToList();
+
+        private static List<BulgePoint> Loop(IEnumerable<Vector2> outline) => outline.Select(p => new BulgePoint(p, 0)).ToList();
 
         /// <summary>
         /// Người dùng vừa kéo một đỉnh, một cạnh hay một khúc (grip, STRETCH) làm tấm trần méo: phần còn lại đi theo để tấm vẫn đều bề dày — kéo mép là dời mép, kéo tấm đứng là đổi rộng máng, kéo đầu gờ là đổi cao gờ.
@@ -269,10 +297,10 @@ namespace TPArch.Core.Sections
         }
 
         /// <summary>
-        /// Khung xương, dây LED, ty treo của trần ở đúng chỗ của nó — kể cả thứ người dùng đã tắt (<see cref="SectionCeiling.Off"/>), bên gọi tự bỏ. Hình tự do: khung xương, ty treo theo mặt trên của hình; dây LED
-        /// thì không biết máng ở đâu nữa nên bên vẽ giữ nguyên sợi đang có.
+        /// Khung xương, dây LED, ty treo của trần ở đúng chỗ của nó — kể cả thứ người dùng đã tắt (<see cref="SectionCeiling.Off"/>), bên gọi tự bỏ. Hình tự do: khung xương, ty treo theo mặt trên của hình, cạnh
+        /// cong thì cong theo; dây LED thì không biết máng ở đâu nữa nên bên vẽ giữ nguyên sợi đang có.
         /// </summary>
-        public static List<SectionBit> Bits(SectionPart part, IReadOnlyList<Vector2> outline)
+        public static List<SectionBit> Bits(SectionPart part, IReadOnlyList<BulgePoint> loop)
         {
             if (part is null)
             {
@@ -280,16 +308,17 @@ namespace TPArch.Core.Sections
             }
 
             var bits = new List<SectionBit>();
-            if (!(part.Ceiling is SectionCeiling ceiling) || !(FrameOf(outline, ceiling.Zoom) is SectionFrame frame))
+            if (!(part.Ceiling is SectionCeiling ceiling) || !(Look(loop, ceiling.Zoom) is (SectionFrame frame, List<Vector2> points, var numbers)))
             {
                 return bits;
             }
 
-            List<(Vector2 From, Vector2 To)> frames = FramesOver(Crest(frame.ToLocal(outline)), RoomDeployRules.CeilingFrameDepth * ceiling.Zoom);
-            if (ceiling.Over is null || frames.Any(f => ceiling.Over.Any(o => o.Level - Math.Min(f.From.Y, f.To.Y) > 1)))
+            List<List<Vector2>> frames = FramesOver(Crest(frame.ToLocal(points)), RoomDeployRules.CeilingFrameDepth * ceiling.Zoom);
+            List<SectionCeilingOver> overs = ceiling.Over ?? new List<SectionCeilingOver>();
+            if (ceiling.Over is null || frames.Any(f => overs.Exists(o => o.Level - f.Min(p => p.Y) > 1)))
             {
                 var line = new List<Vector2>();
-                foreach (Vector2 p in frames.SelectMany(f => new[] { f.From, f.To }))
+                foreach (Vector2 p in frames.SelectMany(f => f))
                 {
                     if (line.Count == 0 || line[line.Count - 1].DistanceTo(p) > Tol)
                     {
@@ -300,28 +329,24 @@ namespace TPArch.Core.Sections
                 bits.Add(new SectionBit(Frame, frame.ToWorld(line), nameof(DeployStroke.Thin), closed: false));
             }
 
-            if (Read(outline, ceiling.Zoom) is (List<SectionCeilingSpan> spans, double t))
+            if (numbers is (List<SectionCeilingSpan> spans, double t))
             {
                 bits.AddRange(Leds(spans, t, ceiling.Zoom, frame));
             }
 
             int hanger = 0;
-            foreach ((Vector2 from, Vector2 to) in frames)
+            foreach (List<Vector2> area in frames.SelectMany(f => overs.SelectMany(o => AreasOver(f, o, MinHanger * ceiling.Zoom))))
             {
-                foreach (SectionCeilingOver over in ceiling.Over ?? new List<SectionCeilingOver>())
+                bits.Add(new SectionBit(Hanger + "." + ++hanger, frame.ToWorld(area), nameof(DeployStroke.Thin))
                 {
-                    if (AreaOver(from, to, over, MinHanger * ceiling.Zoom) is List<Vector2> area)
-                    {
-                        bits.Add(new SectionBit(Hanger + "." + ++hanger, frame.ToWorld(area), nameof(DeployStroke.Thin))
-                        {
-                            Fill = new SectionFill(RoomDeployRules.HangerPattern, Math.PI / 4, RoomDeployRules.HangerPaperSpacing),
-                        });
-                    }
-                }
+                    Fill = new SectionFill(RoomDeployRules.HangerPattern, Math.PI / 4, RoomDeployRules.HangerPaperSpacing),
+                });
             }
 
             return bits;
         }
+
+        public static List<SectionBit> Bits(SectionPart part, IReadOnlyList<Vector2> outline) => Bits(part, Loop(outline));
 
         /// <summary>Dây LED nằm trên máng, sát trong gờ.</summary>
         private static IEnumerable<SectionBit> Leds(List<SectionCeilingSpan> spans, double t, double zoom, SectionFrame frame)
@@ -339,12 +364,15 @@ namespace TPArch.Core.Sections
             }
         }
 
-        /// <summary>Mặt trên của tấm trong hệ trục riêng, trái → phải, mỗi đoạn một khúc thẳng; hai đoạn liền nhau lệch cao = có tấm đứng ở giữa. Nhìn từ trên xuống nên hình người dùng sửa ra sao cũng đọc được.</summary>
-        private static List<(Vector2 From, Vector2 To)> Crest(IReadOnlyList<Vector2> at)
+        /// <summary>
+        /// Mặt trên của tấm trong hệ trục riêng, trái → phải, tách ở chỗ có tấm đứng: mỗi dải là một đường liền — phẳng, dốc, gãy hay cong. Nhìn từ trên xuống nên hình người dùng sửa ra sao cũng đọc được.
+        /// </summary>
+        private static List<List<Vector2>> Crest(IReadOnlyList<Vector2> at)
         {
-            var result = new List<(Vector2 From, Vector2 To)>();
+            var strips = new List<List<Vector2>>();
             double[] stops = at.Select(p => p.X).OrderBy(x => x).ToArray();
             double a = stops[0];
+            int n = at.Count, was = -1;
             foreach (double b in stops)
             {
                 if (b - a <= Tol)
@@ -352,61 +380,73 @@ namespace TPArch.Core.Sections
                     continue;
                 }
 
-                double middle = (a + b) / 2;
-                (Vector2 P, Vector2 Q)? top = null;
-                double high = double.MinValue;
-                for (int i = 0; i < at.Count; i++)
+                double middle = (a + b) / 2, high = double.MinValue;
+                int top = -1;
+                for (int i = 0; i < n; i++)
                 {
-                    Vector2 p = at[i], q = at[(i + 1) % at.Count];
+                    Vector2 p = at[i], q = at[(i + 1) % n];
                     if (Math.Min(p.X, q.X) < middle && Math.Max(p.X, q.X) > middle && Lerp(p, q, middle).Y > high)
                     {
-                        (top, high) = ((p, q), Lerp(p, q, middle).Y);
+                        (top, high) = (i, Lerp(p, q, middle).Y);
                     }
                 }
 
-                if (top is (Vector2 s, Vector2 e))
+                if (top >= 0)
                 {
-                    (Vector2 from, Vector2 to) = (Lerp(s, e, a), Lerp(s, e, b));
-                    if (result.Count > 0 && result[result.Count - 1] is (Vector2 first, Vector2 last) && last.DistanceTo(from) <= Tol && last.DistanceTo(Lerp(first, to, last.X)) <= 0.05)
+                    Vector2 s = at[top], e = at[(top + 1) % n], from = Lerp(s, e, a), to = Lerp(s, e, b);
+                    int corner = (was + 1) % n == top ? top : (top + 1) % n == was ? was : -1;
+                    corner = corner >= 0 && Math.Abs(at[corner].X - a) <= Tol ? corner : -1; // hai cạnh gặp nhau ở đỉnh này: liền nhau, dốc tới đâu cũng vậy
+                    if (was < 0 || (corner < 0 && was != top && strips.Last().Last().DistanceTo(from) > Tol))
                     {
-                        result[result.Count - 1] = (first, to); // vẫn trên một đường thẳng
+                        strips.Add(new List<Vector2> { from, to }); // đầu trần, hoặc vừa qua một tấm đứng
                     }
                     else
                     {
-                        result.Add((from, to));
+                        List<Vector2> strip = strips.Last();
+                        int last = strip.Count - 1;
+                        strip[last] = corner < 0 ? strip[last] : at[corner];
+                        if (strip[last].DistanceTo(Lerp(strip[last - 1], to, strip[last].X)) <= 0.05)
+                        {
+                            strip.RemoveAt(last); // vẫn trên một đường thẳng
+                        }
+
+                        strip.Add(to);
                     }
+
+                    was = top;
                 }
 
                 a = b;
             }
 
-            return result;
+            return strips;
         }
 
-        /// <summary>Khung xương cách mặt trên tấm <paramref name="lift"/>; chỗ đổi cao thì vòng ra sau tấm đứng, về phía thấp — đúng quy ước <see cref="RoomDeployRules.CeilingFrameSegments"/>, thêm được khúc dốc.</summary>
-        private static List<(Vector2 From, Vector2 To)> FramesOver(List<(Vector2 From, Vector2 To)> crest, double lift)
+        /// <summary>
+        /// Khung xương cách mặt trên tấm <paramref name="lift"/>; chỗ đổi cao thì vòng ra sau tấm đứng, về phía thấp — đúng quy ước <see cref="RoomDeployRules.CeilingFrameSegments"/>, chạy được cả trên khúc dốc,
+        /// khúc cong.
+        /// </summary>
+        private static List<List<Vector2>> FramesOver(List<List<Vector2>> crest, double lift)
         {
-            var result = new List<(Vector2 From, Vector2 To)>();
+            var result = new List<List<Vector2>>();
             if (crest.Count == 0)
             {
                 return result;
             }
 
-            double start = crest[0].From.X, end = crest[crest.Count - 1].To.X;
-            var up = new Vector2(0, lift);
+            double start = crest[0][0].X, end = crest.Last().Last().X;
             for (int i = 0; i < crest.Count; i++)
             {
-                (Vector2 from, Vector2 to) = crest[i];
                 double until = end;
                 if (i + 1 < crest.Count)
                 {
-                    double jump = crest[i + 1].From.Y - to.Y;
-                    until = Math.Min(end, Math.Max(start, Math.Abs(jump) <= Tol ? to.X : jump > 0 ? to.X - lift : to.X + lift));
+                    Vector2 edge = crest[i].Last();
+                    until = Math.Min(end, Math.Max(start, crest[i + 1][0].Y > edge.Y ? edge.X - lift : edge.X + lift));
                 }
 
                 if (until - start > Tol)
                 {
-                    result.Add((Lerp(from, to, start) + up, Lerp(from, to, until) + up));
+                    result.Add(Cut(crest[i], start, until).Select(p => p + new Vector2(0, lift)).ToList());
                 }
 
                 start = until;
@@ -415,22 +455,60 @@ namespace TPArch.Core.Sections
             return result;
         }
 
-        /// <summary>Mảng ty treo giữa một khúc khung xương và một khúc đáy sàn; khung dốc chạm sàn thì dừng ở đó. Hẹp quá, không còn chỗ → null.</summary>
-        private static List<Vector2>? AreaOver(Vector2 from, Vector2 to, SectionCeilingOver over, double least)
+        /// <summary>
+        /// Mảng ty treo giữa một dải khung xương và một khúc đáy sàn: một mảng cho cả dải, dù dải gãy hay cong; chỗ khung chạm sàn thì mảng dừng. Hẹp quá → bỏ. Đỉnh theo khung trái → phải, rồi hai góc ở đáy sàn.
+        /// </summary>
+        private static IEnumerable<List<Vector2>> AreasOver(List<Vector2> frame, SectionCeilingOver over, double least)
         {
-            double a = Math.Max(from.X, over.From), b = Math.Min(to.X, over.To), top = over.Level - 1, rise = (to.Y - from.Y) / (to.X - from.X);
-            if (Math.Abs(rise) > 1e-9)
+            double a = Math.Max(frame[0].X, over.From), b = Math.Min(frame[frame.Count - 1].X, over.To), top = over.Level - 1;
+            if (b - a < least)
             {
-                double meet = from.X + ((top - from.Y) / rise); // chỗ khung chạm đáy sàn
-                (a, b) = rise > 0 ? (a, Math.Min(b, meet)) : (Math.Max(a, meet), b);
+                yield break;
             }
 
-            if (b - a < least || Math.Min(Lerp(from, to, a).Y, Lerp(from, to, b).Y) >= top)
+            List<Vector2> path = Cut(frame, a, b), area = new List<Vector2>();
+            for (int i = 0; i < path.Count; i++)
             {
-                return null;
+                bool under = path[i].Y < top;
+                if (i > 0 && under != path[i - 1].Y < top)
+                {
+                    Vector2 p = path[i - 1], q = path[i];
+                    area.Add(new Vector2(p.X + ((q.X - p.X) * ((top - p.Y) / (q.Y - p.Y))), top)); // chỗ khung chạm đáy sàn
+                }
+
+                if (under)
+                {
+                    area.Add(path[i]);
+                }
+
+                if (!under || i == path.Count - 1)
+                {
+                    if (area.Count > 1 && area[area.Count - 1].X - area[0].X >= least)
+                    {
+                        yield return area.Concat(new[] { new Vector2(area[area.Count - 1].X, over.Level), new Vector2(area[0].X, over.Level) }).ToList();
+                    }
+
+                    area = new List<Vector2>();
+                }
+            }
+        }
+
+        /// <summary>Khúc giữa hai hoành độ của một đường chạy trái → phải; dài hơn đường đó thì hai khúc cuối kéo dài ra.</summary>
+        private static List<Vector2> Cut(List<Vector2> path, double a, double b) =>
+            new[] { PointAt(path, a) }.Concat(path.Skip(1).Take(path.Count - 2).Where(p => p.X > a + Tol && p.X < b - Tol)).Concat(new[] { PointAt(path, b) }).ToList();
+
+        /// <summary>Điểm ở hoành độ <paramref name="x"/> của một đường chạy trái → phải; quá hai đầu thì chạy tiếp theo khúc cuối, không dốc hơn 45° (chân vòm gần như dựng đứng).</summary>
+        private static Vector2 PointAt(List<Vector2> path, double x)
+        {
+            int i = 1;
+            while (i < path.Count - 1 && path[i].X < x)
+            {
+                i++;
             }
 
-            return new List<Vector2> { Lerp(from, to, a), Lerp(from, to, b), new Vector2(b, over.Level), new Vector2(a, over.Level) };
+            Vector2 at = Lerp(path[i - 1], path[i], x), end = x < path[0].X ? path[0] : path[path.Count - 1];
+            double past = Math.Max(path[0].X - x, x - path[path.Count - 1].X);
+            return past > 0 ? new Vector2(x, Math.Max(end.Y - past, Math.Min(end.Y + past, at.Y))) : at;
         }
 
         /// <summary>Điểm có hoành độ <paramref name="x"/> trên đường thẳng qua hai điểm.</summary>

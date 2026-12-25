@@ -16,7 +16,7 @@
 
 ## Claude 1 (trên máy người dùng)
 **Mới nhất (25/12 — nhánh `claude1/tran-mat-cat` → `thu-nghiem`, PR #TRAN, xếp trên #175): TRẦN GIẬT CẤP, KHE RÈM, KHE LED VẼ THẲNG TRÊN MẶT CẮT / MẶT ĐỨNG — hết chặng VH3.** Bấm một lần trong phòng là có cả tấm trần, khung xương, đèn,
-ty treo tới đáy sàn; bấm tiếp thì khe thêm vào chính trần đó. Kéo tay nắm thì tấm vẫn dày đều; kéo một đầu lên thành trần dốc, thêm đỉnh cũng được. Spec `ui/draw-any-view.md` mục 12; nhật ký `2026-12-25-claude-tran-mat-cat.md`. F 2228–2234.
+ty treo tới đáy sàn; bấm tiếp thì khe thêm vào chính trần đó. Kéo tay nắm thì tấm vẫn dày đều; kéo một đầu lên thành trần dốc, uốn thành vòm, thêm đỉnh cũng được. Spec `ui/draw-any-view.md` mục 12; nhật ký `2026-12-25-claude-tran-mat-cat.md`. F 2228–2234.
 
 **Việc tiếp:**
 1. TD: robot rà "tự do" mọi loại đối tượng; chỗ code đang trả về / khóa đã liệt kê ở nhật ký lượt 8.

@@ -446,7 +446,7 @@ namespace TPArch.Cad.AutoCAD.Sections
                 }
             }
 
-            SectionBits.MarkMissing(part, from, alive.Keys);
+            SectionBits.MarkMissing(part, PolylineShapes.ParseBulges(mark.Shape), alive.Keys);
             var work = new BitWork(carrier, part.Clone(), alive) { Before = part, From = from };
             SectionEntities.Rescale(work.Part, from, work.Outline);
             return work;
@@ -458,8 +458,8 @@ namespace TPArch.Cad.AutoCAD.Sections
             Polyline? source = SourceOf(tr, db, mark.Self, mark.Id);
             ICollection<string> had = source is null ? mark.Layers.Select(l => l.Side).ToList() : (ICollection<string>)writer.Alive(source, mark).Keys;
             List<Vector2> from = PolylineShapes.Parse(mark.Shape), outline = PolylineShapes.Vertices(carrier);
-            SectionBits.MarkMissing(part, from, had);
-            List<SectionBit> bits = SectionEntities.Expected(mark, outline);
+            SectionBits.MarkMissing(part, PolylineShapes.ParseBulges(mark.Shape), had);
+            List<SectionBit> bits = SectionEntities.Expected(mark, PolylineShapes.Loop(carrier));
             Dictionary<string, ObjectId> alive = Adopt(tr, loose, mark.Self, bits);
             if (part.IsCeiling)
             {
@@ -514,7 +514,7 @@ namespace TPArch.Cad.AutoCAD.Sections
             return alive;
         }
 
-        /// <summary>Trần hình tự do: nét chép nguyên khối cùng nét bao (dây LED, khung xương của trần cong) cũng là của bản chép.</summary>
+        /// <summary>Trần hình tự do: dây LED chép nguyên khối cùng nét bao cũng là của bản chép.</summary>
         /// <param name="move">Từ chỗ trần gốc sang chỗ bản chép; null = bản chép đã đổi dáng.</param>
         private static void AdoptMoved(List<(Entity Item, SectionFollower Mark)> loose, long owner, Func<Vector2, Vector2>? move, Dictionary<string, ObjectId> alive)
         {
@@ -559,13 +559,13 @@ namespace TPArch.Cad.AutoCAD.Sections
                 UneraseBits(tr, db, mark); // khung xương, đèn, ty treo cũ còn nguyên màu, layer người dùng đã đổi
             }
 
-            SectionBits.MarkMissing(part, PolylineShapes.Parse(mark.Shape), mark.Layers.Select(l => l.Side).ToList());
+            SectionBits.MarkMissing(part, PolylineShapes.ParseBulges(mark.Shape), mark.Layers.Select(l => l.Side).ToList());
             return new BitWork(carrier, part, writer.Alive(carrier, mark)) { Adapt = false };
         }
 
         /// <summary>
-        /// Trần vừa sửa: kéo một mép, một tấm đứng thì phần còn lại của tấm đi theo; đọc lại số đo, ty treo tới đáy sàn ở chỗ mới. Sửa thành hình khác hẳn → giữ nguyên hình của người dùng, khung xương và ty
-        /// treo theo hình đó.
+        /// Trần vừa sửa: kéo một mép, một tấm đứng thì phần còn lại của tấm đi theo; đọc lại số đo, ty treo tới đáy sàn ở chỗ mới. Sửa thành hình khác hẳn (dốc, thêm đỉnh, uốn cong) → giữ nguyên hình của người
+        /// dùng, khung xương và ty treo theo hình đó.
         /// </summary>
         private static void Hang(SectionWriter writer, List<BitWork> ceilings)
         {
@@ -578,7 +578,11 @@ namespace TPArch.Cad.AutoCAD.Sections
             foreach (BitWork item in ceilings)
             {
                 List<Vector2> outline = item.Outline;
-                if (!PolylineShapes.HasArc(item.Carrier))
+                if (PolylineShapes.HasArc(item.Carrier))
+                {
+                    SectionCeilingPlacer.Measure(item.Part, PolylineShapes.Loop(item.Carrier), reader.Scene);
+                }
+                else
                 {
                     outline = item.From is null ? outline : SectionCeilings.Follow(item.From, outline, item.Part.Ceiling!.Zoom) ?? outline;
                     SectionCeilingPlacer.Measure(item.Part, outline, reader.Scene);

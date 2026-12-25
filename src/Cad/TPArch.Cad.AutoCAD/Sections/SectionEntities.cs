@@ -123,7 +123,7 @@ namespace TPArch.Cad.AutoCAD.Sections
             : obj is Hatch hatch ? PolylineShapes.Of(RingOf(hatch).Select(p => new BulgePoint(p, 0)), closed: true)
             : obj is BlockReference body ? PolylineShapes.Of(PoseOf(body).Points().Select(p => new BulgePoint(p, 0)), closed: false) : string.Empty;
 
-        /// <summary>Đường biên của một mảng hatch chữ nhật đứng riêng; hatch nhiều vòng, có cung → rỗng (không phải mảng tool vẽ).</summary>
+        /// <summary>Đường biên của một mảng hatch đứng riêng, toàn cạnh thẳng; hatch nhiều vòng, có cung → rỗng (không phải mảng tool vẽ).</summary>
         public static List<Vector2> RingOf(Hatch hatch)
         {
             var ring = new List<Vector2>();
@@ -253,19 +253,9 @@ namespace TPArch.Cad.AutoCAD.Sections
             }
 
             List<Vector2> points = PolylineShapes.Vertices(line);
-            if (mark.Data != null && WentAlong(carrier, mark, follower, points))
-            {
-                return follower;
-            }
-
-            if (PolylineShapes.HasArc(carrier))
-            {
-                return null;
-            }
-
             bool ours = mark.Data != null
-                ? SectionShapes.Same(ExpectedBit(carrier, mark, follower.Side), points)
-                : SectionShapes.AttachedLayer(mark.Kind, PolylineShapes.Vertices(carrier), SectionSides.Of(follower.Side), points) != null;
+                ? WentAlong(carrier, mark, follower, points) || SectionShapes.Same(ExpectedBit(carrier, mark, follower.Side), points)
+                : !PolylineShapes.HasArc(carrier) && SectionShapes.AttachedLayer(mark.Kind, PolylineShapes.Vertices(carrier), SectionSides.Of(follower.Side), points) != null;
             return ours ? follower : null;
         }
 
@@ -274,11 +264,11 @@ namespace TPArch.Cad.AutoCAD.Sections
             SectionShapes.WentAlong(PolylineShapes.Parse(mark.Shape), PolylineShapes.Vertices(carrier), PolylineShapes.Parse(follower.Shape), now);
 
         /// <summary>Nét đi theo cửa, hốc, trần ở chỗ đang đứng (sau khi người dùng dời, xoay, lật, phóng, kéo giãn cả cụm) theo dữ liệu trong dấu.</summary>
-        public static List<SectionBit> Expected(SectionMark mark, IReadOnlyList<Vector2> outline) =>
-            Now(mark, outline) is SectionPart part ? SectionBits.Of(part, outline) : new List<SectionBit>();
+        public static List<SectionBit> Expected(SectionMark mark, IReadOnlyList<BulgePoint> loop) =>
+            Now(mark, loop.Select(p => p.Point).ToList()) is SectionPart part ? SectionBits.Of(part, loop) : new List<SectionBit>();
 
         private static List<Vector2>? ExpectedBit(Polyline carrier, SectionMark mark, string key) =>
-            PolylineShapes.HasArc(carrier) ? null : Expected(mark, PolylineShapes.Vertices(carrier)).FirstOrDefault(b => b.Key == key)?.Points;
+            Expected(mark, PolylineShapes.Loop(carrier)).FirstOrDefault(b => b.Key == key)?.Points;
 
         /// <summary>Thân cửa của ô ở chỗ đang đứng.</summary>
         public static SectionBody? ExpectedBody(SectionMark mark, IReadOnlyList<Vector2> outline) =>
@@ -359,7 +349,7 @@ namespace TPArch.Cad.AutoCAD.Sections
 
             if (SectionBits.Has(part))
             {
-                SectionBits.MarkMissing(part, PolylineShapes.Vertices(carrier), alive);
+                SectionBits.MarkMissing(part, PolylineShapes.Loop(carrier), alive);
                 return;
             }
 

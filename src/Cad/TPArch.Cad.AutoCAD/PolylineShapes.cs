@@ -41,6 +41,13 @@ namespace TPArch.Cad.AutoCAD
             return points;
         }
 
+        /// <summary>Đỉnh đúng như trên bản vẽ kèm bulge — như <see cref="Vertices"/>, cho hình có cạnh cong.</summary>
+        public static List<BulgePoint> Loop(Polyline polyline)
+        {
+            int turn = polyline.Normal.Z < 0 ? -1 : 1; // bị lật (MIRROR3D…): cung cong ngược lại
+            return Vertices(polyline).Select((p, i) => new BulgePoint(p, turn * polyline.GetBulgeAt(i))).ToList();
+        }
+
         /// <summary>Có đoạn cung.</summary>
         public static bool HasArc(Polyline polyline) => polyline.HasBulges;
 

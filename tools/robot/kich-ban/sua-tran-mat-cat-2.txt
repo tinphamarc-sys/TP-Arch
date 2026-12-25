@@ -35,7 +35,8 @@ lenh (tran "b" 0)
 xong
 mong "Ctrl+Z một lần: về hết" dong co "b= 1120,3200 1720,3200 1720,3270 1710,3270 1710,3210 1580,3210 1580,3300 3425,3300 3425,3210 3295,3210 3295,3270 3285,3270 3285,3200 3885,3200 3885,3210 3435,3210 3435,3310 1570,3310 1570,3210 1120,3210 | A_Wall frame 1120,3240,3885,3340 led.1 1685,3210,1705,3220 led.2 3300,3210,3320,3220 hanger.1 1120,3240,1540,3500 hanger.2 1540,3340,3465,3500 hanger.3 3465,3240,3885,3500 con 1."
 
-## Tay nắm: kéo một đỉnh của mép rìa bằng chuột, cả tấm theo mà vẫn đều bề dày
+## Tay nắm: kéo một đỉnh của mép rìa bằng chuột (khóa ngang F8), cả tấm theo mà vẫn đều bề dày
+lenh _.ORTHOMODE 1
 lenh _.ZOOM _W 1550,3060 1900,3386
 xong
 bam 1620,3200
@@ -55,6 +56,7 @@ mong "bảng nhỏ ghi số mới" chu:"Rộng phần trần thấp" co 700
 phim ESC
 phim ESC
 xong
+lenh _.ORTHOMODE 0
 lenh _.ZOOM _W 1000,2800 4000,5593
 xong
 

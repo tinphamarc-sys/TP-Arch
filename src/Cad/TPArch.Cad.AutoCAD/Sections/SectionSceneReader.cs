@@ -142,9 +142,9 @@ namespace TPArch.Cad.AutoCAD.Sections
                 Scene.Walls.Put(source, part, outline);
             }
 
-            if (kind == SectionCeilingKinds.Ceiling && polyline.Closed && !PolylineShapes.HasArc(polyline) && SectionEntities.ReadActual(tr, polyline) is SectionPart ceiling)
+            if (kind == SectionCeilingKinds.Ceiling && polyline.Closed && SectionEntities.ReadActual(tr, polyline) is SectionPart ceiling)
             {
-                Scene.Ceilings[source] = (ceiling, outline); // công cụ trần thêm giật cấp, khe vào đúng trần này
+                Scene.Ceilings[source] = (ceiling, SectionCeilings.Flat(PolylineShapes.Loop(polyline), ceiling.Ceiling?.Zoom ?? 1)); // công cụ trần thêm giật cấp, khe vào đúng trần này
             }
         }
 
