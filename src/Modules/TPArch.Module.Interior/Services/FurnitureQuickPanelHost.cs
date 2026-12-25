@@ -63,8 +63,8 @@ namespace TPArch.Module.Interior.Services
 
         public Document? Owner { get; private set; }
 
-        /// <param name="face">Mặt đang vẽ: mặt bằng, hoặc mặt đứng / mặt bên khi đặt trên mặt cắt, mặt đứng.</param>
-        public IDisposable ShowPlace(List<FurnitureChoice> choices, FurnitureChoice current, FurnitureView face, Action<FurnitureQuickPatch> changed)
+        /// <param name="drawn">Món trên con trỏ: mặt đang vẽ (mặt bằng, hoặc mặt đứng / mặt bên khi đặt trên mặt cắt, mặt đứng) và cao của hình đó.</param>
+        public IDisposable ShowPlace(List<FurnitureChoice> choices, FurnitureChoice current, Furniture drawn, Action<FurnitureQuickPatch> changed)
         {
             ClearSpread();
             _mode = Mode.Place;
@@ -75,19 +75,19 @@ namespace TPArch.Module.Interior.Services
             window.PositionKey = "furniture.place";
             _hintsOnPlan = null;
             _viewModel.LoadQueue(null);
-            RefreshPlace(choices, current, face);
+            RefreshPlace(choices, current, drawn);
             Show(window);
             return new Closer(this);
         }
 
         /// <summary>Đồ đang rê đổi (ô hình, thư viện, cỡ, gõ số, mặt đang vẽ) → panel theo.</summary>
-        public void RefreshPlace(List<FurnitureChoice> choices, FurnitureChoice current, FurnitureView face)
+        public void RefreshPlace(List<FurnitureChoice> choices, FurnitureChoice current, Furniture drawn)
         {
             if (_mode == Mode.Place)
             {
-                _viewModel.Load(false, choices, current, InteriorRuntime.FurnitureMirrored, face);
+                _viewModel.Load(false, choices, current, InteriorRuntime.FurnitureMirrored, drawn.View, drawn.Height);
                 _window?.SetHeader("Đặt đồ", current.Name, Icon);
-                bool plan = face == FurnitureView.Plan;
+                bool plan = drawn.View == FurnitureView.Plan;
                 if (_hintsOnPlan != plan)
                 {
                     _hintsOnPlan = plan;
@@ -188,8 +188,8 @@ namespace TPArch.Module.Interior.Services
         {
             if (_mode == Mode.Edit && _editing != null && EditingHandles.Count == 1 && EditingHandles[0] == handle)
             {
+                _viewModel.ShowElevation(value); // trước: bảng giữ cùng món này, đổi số của món trước thì bảng tưởng không có gì mới
                 _editing.Elevation = value;
-                _viewModel.ShowElevation(value);
             }
         }
 

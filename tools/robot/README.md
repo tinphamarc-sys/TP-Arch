@@ -23,7 +23,7 @@ Mỗi dòng một bước; `#` ghi chú, `##` tên đoạn. Có dấu cách → 
 | Bước | Việc |
 | --- | --- |
 | `lenh TPA_…` | gửi lệnh qua hàng đợi AutoCAD |
-| `go chữ` · `phim ESC` · `giu SHIFT` / `nha SHIFT` | gõ chữ · bấm phím (`CTRL+Z`) · giữ / nhả |
+| `go chữ` · `phim ESC` · `giu SHIFT` / `nha SHIFT` | gõ chữ (phím chữ của lệnh viết thường: `go e`, robot gửi như người gõ; chữ hoa gửi dạng chữ, Enter ngay sau thì có thể mất) · bấm phím (`CTRL+Z`) · giữ / nhả |
 | `re x,y` · `bam x,y` · `keo x,y x,y` | rê · bấm · kéo khung chọn (toạ độ bản vẽ) |
 | `nut "nhãn"` · `re_nut "nhãn"` | bấm / rê lên nút theo chú thích, chữ, hoặc `#TenTrongXaml` |
 | `nhap "nhãn" "chữ"` | gõ vào ô rồi Enter |
@@ -113,4 +113,8 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `mau-cua-mat-cat-2` | thêm nét trong Block Editor: khối mặc định giữ nét đó cho cửa vẽ sau; khối mẫu thì cửa cùng mã đổi theo, kể cả khác cỡ | 2216 |
 | `chi-len-mat-cat` | chỉ trần, len trên mặt cắt: một lần bấm cả phòng, góc sát tường, giữa bề dày tường, bấm lại không trùng, đổi đầu và cao trên bảng nhỏ, phòng chỉ có nét CAD | 2218, 2219, 2221 |
 | `chi-len-mat-dung` | len dừng ở má cửa, Liền, đầu cụt nhớ lần sau; chỉ chạy suốt trên cửa; đổi hình trong lệnh | 2220, 2221 |
+| `do-mat-cat` | đồ trên mặt cắt: đứng trên sàn, sát tường, sát món bên cạnh, mặt bên quay lưng vào tường, gõ số trên dim, cách sàn, đổi Bằng · Đứng · Bên trong lệnh | 2222–2224 |
+| `do-mat-dung` | đồ trên mặt đứng: dừng sát má cửa, lấy mẫu từ hình có sẵn, block thường (ô Cao = cao của hình), nhớ mặt riêng từng hình | 2225 |
+| `sua-do-mat-cat` | sửa món trên mặt cắt: đổi rộng giữ cạnh sát tường, đổi mặt, đổi cao, MOVE giữ đúng chỗ thả, áp cho món cùng loại | 2226 |
+| `sua-do-mat-cat-2` | ô Cách sàn ghi số đo thật, tay nắm giữa sang phòng khác (món đứng sàn, món treo), đổi món, áp từ mặt bằng sang hình trên mặt cắt, bảng đồ chỉ đếm mặt bằng | 2226, 2227 |
 | `thiet-lap-bo-2` | như trên ở tầng có lưới trục (tường mặt cắt trong block): lấy tên của mặt cắt đang tắt, cao trần, Vẽ lại một lần, sửa chữ trên ký hiệu | 2173–2177 |

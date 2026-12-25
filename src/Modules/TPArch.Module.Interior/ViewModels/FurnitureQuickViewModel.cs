@@ -42,6 +42,7 @@ namespace TPArch.Module.Interior.ViewModels
         private string _typing = string.Empty;
         private string _face = nameof(FurnitureView.Front); // mặt đang sửa hình ở Nâng cao
         private FurnitureView _drawn;                       // mặt đang vẽ trên bản vẽ
+        private double _figureHeight;                       // cao của hình đang rê (mm)
         private bool _dragging;
         private (FurnitureModel? Own, FurnitureModel? Library, bool Same)? _looks;
 
@@ -262,6 +263,11 @@ namespace TPArch.Module.Interior.ViewModels
         public string ClearText { get => _clear; set => SetNumber(ref _clear, value, nameof(ClearText)); }
 
         public string MiddleText { get => _middle; set => SetNumber(ref _middle, value, nameof(MiddleText)); }
+
+        /// <summary>Cao gõ được. Riêng block của bạn trên mặt cắt / mặt đứng thì cao là cỡ của chính hình: chỉ hiện để xem.</summary>
+        public bool CanSetHeight => IsOnPlan || _current?.IsBuiltin == true || _current?.HasModel == true;
+
+        public string HeightTip => CanSetHeight ? "Enter để áp" : "Block giữ cỡ gốc";
 
         public string SizeTip => CanResize ? "Enter để áp" : _current?.HasModel == true ? "Mẫu cố định" + (_isEdit ? string.Empty : " — đổi ở Nâng cao") : "Block giữ cỡ gốc";
 
@@ -550,7 +556,8 @@ namespace TPArch.Module.Interior.ViewModels
 
         /// <param name="current">Món đang rê / đang chọn với số đo THẬT của nó.</param>
         /// <param name="drawn">Mặt đang vẽ (món đang rê) / mặt của hình đang chọn.</param>
-        internal void Load(bool isEdit, List<FurnitureChoice> choices, FurnitureChoice current, bool mirrored, FurnitureView drawn)
+        /// <param name="figureHeight">Cao của hình đang rê; món đang chọn đã ghi cao của nó.</param>
+        internal void Load(bool isEdit, List<FurnitureChoice> choices, FurnitureChoice current, bool mirrored, FurnitureView drawn, double figureHeight = 0)
         {
             _loading = true;
             try
@@ -559,7 +566,7 @@ namespace TPArch.Module.Interior.ViewModels
                 IsEdit = isEdit;
                 _choices = choices;
                 _current = current;
-                _drawn = drawn;
+                (_drawn, _figureHeight) = (drawn, figureHeight);
                 Mirrored = mirrored;
                 if (switched || listed)
                 {
@@ -794,12 +801,12 @@ namespace TPArch.Module.Interior.ViewModels
 
             Show(ref _width, nameof(WidthText), c.Width > 0 ? N(c.Width) : string.Empty);
             Show(ref _depth, nameof(DepthText), c.Depth > 0 ? N(c.Depth) : string.Empty);
-            Show(ref _height, nameof(HeightText), N(c.Height));
+            Show(ref _height, nameof(HeightText), N(!CanSetHeight && _figureHeight > 0 ? _figureHeight : c.Height));
             Show(ref _elevation, nameof(ElevationText), N(c.Elevation));
             Show(ref _clear, nameof(ClearText), N(c.Clear));
             Show(ref _middle, nameof(MiddleText), N(c.Middle));
             Notify(nameof(WidthText), nameof(DepthText), nameof(HeightText), nameof(ElevationText), nameof(ClearText), nameof(MiddleText));
-            Notify(nameof(CanResize), nameof(SizeTip), nameof(Kind), nameof(Model), nameof(CanEditFaces), nameof(ActiveFace), nameof(FaceLabel), nameof(CanTurnFace), nameof(Stretches));
+            Notify(nameof(CanResize), nameof(SizeTip), nameof(CanSetHeight), nameof(HeightTip), nameof(Kind), nameof(Model), nameof(CanEditFaces), nameof(ActiveFace), nameof(FaceLabel), nameof(CanTurnFace), nameof(Stretches));
             Notify(nameof(UndoText), nameof(HasUndo));
             NotifyViews();
             NotifyTemplate();
@@ -843,7 +850,7 @@ namespace TPArch.Module.Interior.ViewModels
             {
                 Width = CanResize ? Changed1(_width, c.Width, FurnitureQuickPatch.MinSize) : null,
                 Depth = CanResize ? Changed1(_depth, c.Depth, FurnitureQuickPatch.MinSize) : null,
-                Height = Changed1(_height, c.Height, 0),
+                Height = CanSetHeight ? Changed1(_height, c.Height, 0) : null,
                 Elevation = Changed1(_elevation, c.Elevation, 0),
                 Clear = Changed1(_clear, c.Clear, 0),
                 Middle = Changed1(_middle, c.Middle, 0),
@@ -871,6 +878,12 @@ namespace TPArch.Module.Interior.ViewModels
             if (_current is FurnitureChoice c && Template() is FurnitureChoice t)
             {
                 bool look = !_isEdit && c.HasModel && !SameLook(t);
+                if (!CanSetHeight)
+                {
+                    c = c.Clone();
+                    c.Height = t.Height; // cao của một hình không phải cao của mẫu
+                }
+
                 if (FurnitureDisk.Change("Đã lưu vào mẫu " + c.Label, s => s.SaveTemplate(c), look ? c.Key : null, look ? c.Model : null))
                 {
                     TemplateChanged(c.Id);
@@ -892,7 +905,7 @@ namespace TPArch.Module.Interior.ViewModels
                 {
                     Width = c.CanResize ? t.Width : (double?)null,
                     Depth = c.CanResize ? t.Depth : (double?)null,
-                    Height = t.Height,
+                    Height = CanSetHeight ? t.Height : (double?)null,
                     Elevation = t.Elevation,
                     Clear = t.Clear,
                     Middle = t.Middle,
@@ -942,11 +955,11 @@ namespace TPArch.Module.Interior.ViewModels
             }
         }
 
-        private static bool SameValues(FurnitureChoice a, FurnitureChoice b)
+        private bool SameValues(FurnitureChoice a, FurnitureChoice b)
         {
             bool Same(double x, double y) => Math.Abs(x - y) < 0.05;
             return (!b.CanResize || (Same(a.Width, b.Width) && Same(a.Depth, b.Depth)))
-                && Same(a.Height, b.Height) && Same(a.Elevation, b.Elevation) && Same(a.Clear, b.Clear) && Same(a.Middle, b.Middle);
+                && (!CanSetHeight || Same(a.Height, b.Height)) && Same(a.Elevation, b.Elevation) && Same(a.Clear, b.Clear) && Same(a.Middle, b.Middle);
         }
 
         private static bool SameText(string? a, string? b) => string.Equals(a ?? string.Empty, b ?? string.Empty, StringComparison.OrdinalIgnoreCase);

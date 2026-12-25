@@ -73,6 +73,11 @@ namespace TPArch.Core.Interior
 
         private const double Same = 1;
 
+        /// <summary>Dời món: hút về mặt sàn / cách sàn cũ rộng gấp chừng này lần tầm hút mép, nhưng không quá <see cref="LevelReach"/>.</summary>
+        private const double LevelFactor = 4;
+
+        private const double LevelReach = 300;
+
         /// <summary>Khung của một mặt món khi đứng trên sàn: <see cref="FurnitureBox.Base"/> là đường sẽ nằm trên mặt sàn.</summary>
         public static FurnitureBox Box(FurnitureBox face, double elevation) => new FurnitureBox(face.X0, face.Y0, face.X1, face.Y1, face.Y0 - elevation);
 
@@ -88,17 +93,19 @@ namespace TPArch.Core.Interior
                 throw new ArgumentNullException(nameof(scene));
             }
 
-            foreach (bool view in new[] { elevation, !elevation })
+            if (!(BayAt(scene, cursor, slack, elevation, out bool? view) is SectionBay bay))
             {
-                if (BayAt(scene, cursor, slack, view) is SectionBay bay)
-                {
-                    var inside = new Vector2(Math.Min(Math.Max(cursor.X, bay.X0 + Same), bay.X1 - Same), Math.Max(cursor.Y, bay.Level + Probe));
-                    double? ceiling = SectionBays.Find(scene, inside, 1, Probe, slack, view)?.Level;
-                    return Room(scene, bay, ceiling > bay.Level + Thick ? ceiling : null, items);
-                }
+                return null;
             }
 
-            return Ground(scene, cursor, slack) is SectionBay floor ? Room(scene, floor, null, items) : null;
+            double? ceiling = null;
+            if (view.HasValue)
+            {
+                var inside = new Vector2(Math.Min(Math.Max(cursor.X, bay.X0 + Same), bay.X1 - Same), Math.Max(cursor.Y, bay.Level + Probe));
+                ceiling = SectionBays.Find(scene, inside, 1, Probe, slack, view.Value)?.Level;
+            }
+
+            return Room(scene, bay, ceiling > bay.Level + Thick ? ceiling : null, items);
         }
 
         /// <summary>Chỗ của món theo con trỏ.</summary>
@@ -167,6 +174,37 @@ namespace TPArch.Core.Interior
             return RoomAt(scene, others, new Vector2(corners.Average(p => p.X), y0 + Math.Min(2 * Probe, (y1 - y0) / 2)), slack, elevation);
         }
 
+        /// <summary>
+        /// Đang dời một món: độ nhích đứng để đáy nó về mặt sàn của phòng đang rê tới, hoặc về đúng cách sàn cũ (mức nào gần hơn). Tay kéo ngang thường lệch lên xuống một chút nên tầm hút này rộng hơn
+        /// hút mép; lệch nhiều hơn = muốn nâng / hạ thật → null, món theo con trỏ.
+        /// </summary>
+        /// <param name="corners">Bốn góc ở chỗ đang rê tới.</param>
+        /// <param name="lift">Cách sàn của món lúc chưa dời.</param>
+        /// <param name="reach">Tầm hút mép (mm); ≤ 0 = không hút. Đáy món sát mặt trên một món khác trong tầm này = đang đặt lên món đó → null.</param>
+        public static double? KeepLevel(SectionScene scene, IEnumerable<IReadOnlyList<Vector2>>? others, IReadOnlyList<Vector2> corners, double lift, double reach, bool elevation)
+        {
+            if (corners is null)
+            {
+                throw new ArgumentNullException(nameof(corners));
+            }
+
+            double x0 = corners.Min(p => p.X), x1 = corners.Max(p => p.X), y0 = corners.Min(p => p.Y), y1 = corners.Max(p => p.Y);
+            if (reach <= 0 || (others ?? Enumerable.Empty<IReadOnlyList<Vector2>>()).Any(o => o.Count > 2 && Math.Abs(o.Max(p => p.Y) - y0) <= reach
+                && o.Max(p => p.X) > x0 + Same && o.Min(p => p.X) < x1 - Same))
+            {
+                return null;
+            }
+
+            // Phòng chứa khúc giữa của món: đáy đang lún dưới sàn vẫn ra đúng phòng, món treo sát trần không bị kéo lên tầng trên.
+            if (!(BayAt(scene, new Vector2((x0 + x1) / 2, (y0 + y1) / 2), Math.Min(50, (y1 - y0) / 2), elevation, out _) is SectionBay bay))
+            {
+                return null;
+            }
+
+            double floor = bay.Level - y0, old = floor + Math.Max(0, lift), shift = Math.Abs(floor) <= Math.Abs(old) ? floor : old;
+            return Math.Abs(shift) <= Math.Max(reach, Math.Min(LevelFactor * reach, LevelReach)) ? shift : (double?)null;
+        }
+
         private static StandingRoom Room(SectionScene scene, SectionBay bay, double? ceiling, IEnumerable<IReadOnlyList<Vector2>>? items)
         {
             double floor = bay.Level, top = ceiling ?? floor + Reach;
@@ -199,7 +237,23 @@ namespace TPArch.Core.Interior
         private static double SideTop(SectionScene scene, double x, double floor) => scene.UprightsAt(floor + Probe).Where(h => Math.Abs(h.At - x) <= Same)
             .Select(h => Math.Max(h.Edge.Line.Start.Y, h.Edge.Line.End.Y)).DefaultIfEmpty(floor).Max();
 
-        private static SectionBay? BayAt(SectionScene scene, Vector2 cursor, double slack, bool elevation)
+        /// <summary>Lòng phòng quanh một điểm: hình đang chọn (cắt / đứng) → hình kia → nét sàn dài ngay bên dưới (<paramref name="view"/> = null: không thấy tường hai bên).</summary>
+        private static SectionBay? BayAt(SectionScene scene, Vector2 cursor, double slack, bool elevation, out bool? view)
+        {
+            foreach (bool sheet in new[] { elevation, !elevation })
+            {
+                if (Between(scene, cursor, slack, sheet) is SectionBay bay)
+                {
+                    view = sheet;
+                    return bay;
+                }
+            }
+
+            view = null;
+            return Ground(scene, cursor, slack);
+        }
+
+        private static SectionBay? Between(SectionScene scene, Vector2 cursor, double slack, bool elevation)
         {
             SectionBay? Find(double x) => SectionBays.Find(scene, new Vector2(x, cursor.Y), -1, Probe, slack, elevation);
             SectionBay? bay = Find(cursor.X);

@@ -99,7 +99,7 @@ namespace TPArch.Module.Interior.Commands
                     FurnitureView? scan = null;   // từ khóa Lấy mẫu kế tiếp quét lại một mặt thay vì lấy mẫu mới
                     FurnitureView? asked = null;  // mặt vừa bấm trên bảng, chờ lượt rê dừng rồi mới sang hình kia
 
-                    void Refresh() => panel?.RefreshPlace(choices, current, jig.Item.View);
+                    void Refresh() => panel?.RefreshPlace(choices, current, jig.Item);
 
                     // Sang hình khác (M / C / D) hoặc mặt khác của món (R, E, ba ô hình): món trên con trỏ giữ nguyên, nhớ cho lần sau.
                     void Turn(string next, FurnitureView? face)
@@ -366,7 +366,7 @@ namespace TPArch.Module.Interior.Commands
                     jig.CursorMoved = point => panel?.CursorRoom(plan?.Rooms.FirstOrDefault(r => RoomRules.Covers(r.Room, point)).Library);
 
                     using (var keys = new OneTouchKeys())
-                    using (panel?.ShowPlace(choices, current, jig.Item.View, Apply))
+                    using (panel?.ShowPlace(choices, current, jig.Item, Apply))
                     {
                         keys.Bind(ToolActions.Rotate, Rotate)
                             .Bind(ToolActions.Flip, Flip)
@@ -701,9 +701,9 @@ namespace TPArch.Module.Interior.Commands
                             }
                         }
 
-                        item.Height = patch.Height ?? item.Height;
-                        if (!standing)
+                        if (!standing) // hình đứng: cao đã đổi cùng hình ở trên; block của bạn giữ cỡ gốc
                         {
+                            item.Height = patch.Height ?? item.Height;
                             item.Elevation = patch.Elevation ?? item.Elevation;
                         }
                         else if (patch.Elevation.HasValue || patch.Moves || turns || replaced || resizes || higher)

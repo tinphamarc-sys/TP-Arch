@@ -37,6 +37,7 @@ namespace TPArch.Module.Interior.Commands
                 var shape = new List<Segment2>();
                 Func<IReadOnlyList<Vector2>, FurnitureScene>? around = null; // thứ quanh món ở chỗ đang rê tới
                 FurnitureFaceScene? faces = null;                           // món trên mặt cắt / mặt đứng
+                double lift = 0;                                            // cách sàn thật lúc chưa dời
                 double textHeight = 0;
                 if (!id.IsNull)
                 {
@@ -53,6 +54,7 @@ namespace TPArch.Module.Interior.Commands
                             {
                                 FurnitureFaceScene read = faces = FurnitureFaceScene.Read(tr, db, settings); // cả bản vẽ: món có thể sang phòng khác
                                 around = corners => read.SceneOf(read.RoomOf(corners, id.Handle.Value), id.Handle.Value);
+                                lift = FurnitureFaceEdit.Elevation(placed.Corners, read.RoomOf(placed.Corners, id.Handle.Value)) ?? item.Elevation;
                             }
                             else
                             {
@@ -74,6 +76,11 @@ namespace TPArch.Module.Interior.Commands
                 using (var keys = new OneTouchKeys())
                 {
                     var jig = new FurnitureMoveJig(around, placed, shape, textHeight, Math.Atan2(x.Y, x.X), () => keys.Typed) { CanRotate = faces is null };
+                    if (faces is FurnitureFaceScene standing)
+                    {
+                        jig.Level = (corners, reach) => standing.KeepLevel(corners, id.Handle.Value, lift, reach);
+                    }
+
                     keys.Bind(ToolActions.Flip, jig.Flip);
                     if (jig.CanRotate)
                     {

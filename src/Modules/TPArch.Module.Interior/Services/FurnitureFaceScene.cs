@@ -89,6 +89,10 @@ namespace TPArch.Module.Interior.Services
         public StandingRoom? RoomOf(IReadOnlyList<Vector2> corners, long except) =>
             FurnitureStanding.RoomOf(_lines, Others(except), corners, DrawViewState.Current == DrawViews.Elevation);
 
+        /// <summary>Đang dời một món: độ nhích đứng để nó vẫn đứng đúng sàn / đúng cách sàn cũ ở phòng đang rê tới (<see cref="FurnitureStanding.KeepLevel"/>); muốn nâng, hạ hẳn → null.</summary>
+        public double? KeepLevel(IReadOnlyList<Vector2> corners, long except, double lift, double reach) =>
+            FurnitureStanding.KeepLevel(_lines, Others(except), corners, lift, reach, DrawViewState.Current == DrawViews.Elevation);
+
         /// <summary>Thứ để đo và hút quanh một món: phòng chứa nó (<see cref="RoomOf"/>); ngoài mọi phòng → chỉ các món khác.</summary>
         public FurnitureScene SceneOf(StandingRoom? room, long except) => room?.Scene ?? new FurnitureScene(null, Others(except).Select(c => new PlacedFurniture(c, Vector2.UnitX)));
 

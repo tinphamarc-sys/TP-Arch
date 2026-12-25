@@ -67,6 +67,15 @@ Spec `docs/specs/interior/rooms.md` (R4a), `furniture.md` (R4b). Order = 14.
 - Tay nắm giữa: `FurnitureGripOverrule` chỉ THÊM grip kiểu bấm (`TriggerGrip`), hàm lấy grip chạy mỗi lần chọn → block không có extension dictionary thì thoát ngay, khung block nhớ tới lệnh kế (`Forget`).
 - Kéo ô trong panel tự viết bằng `Mouse.Capture` (code-behind), không dùng `DragDrop` của Windows.
 
+## Đồ trên mặt cắt / mặt đứng (25/12, spec `ui/draw-any-view.md` mục 11)
+
+- `Furniture.View` ≠ Plan = hình trên mặt cắt / mặt đứng, dữ liệu `tpa.furnitureface` (KHÁC `tpa.furniture`) → mọi chỗ đếm đồ không thấy. Đọc cả hai: `FurnitureStore.TryReadAny`, `All(tr, db, faces: true)`. Chỗ nào chỉ muốn
+  món thật thì giữ `TryRead`.
+- Đứng ở đâu: Core `FurnitureStanding` (dùng `SectionBays`), KHÔNG tính riêng trong jig. Cảnh đọc một lần bằng `FurnitureFaceScene`; phòng của món đang sửa: `RoomOf`, có thể null (không thấy sàn).
+- Hình một mặt: chỉ qua `FurnitureFaceRules` (mặt đứng nhìn từ trong phòng nên trái ↔ phải ngược với khối mặt bằng). Tạo block vẫn là `FurnitureLibrary.EnsureBlock` theo `item.View`.
+- Sửa xong gọi `FurnitureFaceEdit.Settle` để ghi cách sàn thật. Người dùng MOVE bằng AutoCAD thì KHÔNG kéo về sàn; bảng nhỏ đo lại lúc chọn.
+- Tay nắm giữa: hút sàn rộng hơn hút mép, chỉ qua `FurnitureStanding.KeepLevel`.
+
 ## Quy tắc
 
 - Biên phòng KHÔNG lưu cố định: tính lại từ điểm tag mỗi lần TPA_ROOM_UPDATE. Mất vùng kín → giữ biên cũ + báo.

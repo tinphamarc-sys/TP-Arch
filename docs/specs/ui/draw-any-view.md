@@ -1,6 +1,6 @@
 # Vẽ ở mọi hình: mặt bằng · mặt cắt · mặt đứng (chặng VH)
 
-Trạng thái: **VH1 đã code + thử thật 24/12** (sàn, dầm, tường, cột). **VH2 đã code + thử thật 25/12** (cửa, cửa sổ, lỗ thủng, hốc — mục 9). **VH3: chỉ trần, len đã code + thử thật 25/12** (mục 10); còn đồ, trần giật cấp, khe rèm, khe LED.
+Trạng thái: **VH1 đã code + thử thật 24/12** (sàn, dầm, tường, cột). **VH2 đã code + thử thật 25/12** (cửa, cửa sổ, lỗ thủng, hốc — mục 9). **VH3 đã code + thử thật 25/12**: chỉ trần, len (mục 10), đồ nội thất (mục 11); còn trần giật cấp, khe rèm, khe LED.
 
 Người dùng 24/12: "mọi công cụ đều có thể giúp người dùng tạo nhanh các cấu kiện nhanh một cách tự do ở mọi diện của bảng vẽ, mặt bằng, cắt, đứng,... ví dụ có thể vẽ dầm, sàn,... tự do ở mặt cắt chẳng hạn"
 (AGENTS mục 36) và "tool không được ngăn cản, hoặc undo, hay chặn người dùng thao tác tự do" (mục 37). Các mục dưới là AI tự chốt theo hai câu đó và câu "tùy chỉnh lại tool tùy ý bạn".
@@ -189,3 +189,54 @@ nhau dưới 400 là bề dày tường. Trần có nhiều cao độ: lấy tr�
 
 Core `SectionBays` (khoảng trống quanh con trỏ: mặt sàn / đáy trần, hai mặt tường, ô cửa — đồ vẽ sau này dùng lại), `MoldingSpots` (cả dải hay một góc, mặt hoàn thiện của tường, điểm bắt có phải một chỗ nhất định).
 Module Nội thất `MoldingSectionSession` (vẽ), `MoldingSectionJig` / `MoldingRunJig` (rê), `MoldingRunView` (hình dải trên bảng nhỏ).
+
+## 11. Đồ nội thất (VH3)
+
+Cùng nút **Đặt đồ**, cùng thư viện, cùng bảng nhỏ với mặt bằng. Người dùng đã chốt ngày 23/12 (spec `interior/furniture-free-place.md` câu 6): đổi mặt ngay trong lệnh bằng phím hoặc ba ô hình, đứng trên nét sàn, hút mép tường,
+chỉ mặt bằng được đếm, nhớ mặt đang dùng. Phần còn lại dưới đây là AI tự chốt, người dùng đổi lại được.
+
+### Đặt
+
+| Con trỏ ở | Món đứng ở |
+| --- | --- |
+| trong phòng (mặt cắt), trước mảng tường (mặt đứng) | trên mặt sàn, hoặc đúng **cách sàn** của món (tủ bếp trên). Gần tường, má cửa, món cùng cao độ thì áp sát; giữa khoảng trống, thẳng tim món khác thì hút |
+| trong bề dày tường | sát mặt tường của phòng gần con trỏ hơn |
+| hình chỉ có nét sàn, không có tường | trên nét sàn dài ngay dưới con trỏ |
+| chỗ không có sàn, hoặc đang gạt **Tự do** | giữa đáy món ở đúng con trỏ |
+
+- Đầu bảng nhỏ có ba ô hình của chính món đó: **Bằng · Đứng · Bên**. Bấm ô nào thì vẽ mặt đó. Đang ở mặt bằng mà bấm Đứng, Bên thì sang luôn mặt cắt hoặc mặt đứng (hình dùng lần trước), vẫn trong lệnh.
+- **R** (hoặc gõ **E**) đổi mặt đứng ↔ mặt bên. Mặt đang vẽ nhớ riêng cho mặt cắt và cho mặt đứng.
+- **Mặt bên** tự quay lưng vào tường gần hơn và áp sát tường đó. **F** quay lưng ra phía kia, chỉ với món đang cầm. Ở mặt đứng, F lật trái – phải.
+- **Tab** đi theo dim: trái → rộng → phải → cách sàn.
+- Năm ô món và hàng "vẽ ngay" trên tab hiện hình nhìn từ trước khi đang ở mặt cắt, mặt đứng.
+- Bấm lại đúng chỗ đã có đúng món đó: không vẽ trùng, báo một dòng.
+- **S** lấy mẫu: một hình quét trên mặt cắt, mặt đứng được hiểu là mặt đang vẽ của món.
+- Block thường của người dùng chỉ có một hình: không có ô Bên; đáy block đứng trên sàn; ô Cao ghi cao của hình, không gõ được.
+
+### Sửa
+
+| Thao tác | Kết quả |
+| --- | --- |
+| Bấm món | bảng nhỏ như ở mặt bằng, đầu bảng hai ô **Đứng · Bên**; số đo ảo tới tường, món bên cạnh, sàn, trần |
+| Đổi rộng, sâu, cao | cạnh đang chạm tường, sàn, món khác đứng yên, món nở ra phía kia |
+| Đổi mặt, đổi món | giữa đáy đứng yên; mặt bên quay lưng vào tường gần hơn |
+| Gõ cách sàn | món lên, xuống đúng số đó |
+| Tay nắm giữa | dời, qua được phòng khác, hút nhẹ tường, món bên cạnh. Tay lệch lên xuống một chút (24 điểm ảnh, nhiều nhất 300 mm) thì món vẫn đứng đúng sàn, món treo vẫn đúng cách sàn cũ; kéo lệch hẳn là nâng, hạ thật. Ctrl = không hút |
+| MOVE, COPY, grip, ROTATE, MIRROR, SCALE của AutoCAD | đứng đúng chỗ thả, không bị kéo về sàn; bảng nhỏ ghi cách sàn đo thật |
+| **Áp cho N món** | gồm cả hình của món đó trên mặt cắt, mặt đứng; hình nào giữ mặt nấy |
+
+### Không đếm
+
+Hình trên mặt cắt, mặt đứng không vào Bảng đồ nội thất, không thuộc phòng, không vào Triển khai phòng và đối chiếu file đối tác. Tên block khác nhau để đếm bằng lệnh AutoCAD cũng không lẫn: mặt bằng `TPA_NT_…`, mặt đứng / mặt bên `TPA_DO_…_TRUOC`, `_BEN`.
+
+### Biết trước
+
+- Hình trên mặt cắt không nối với món trên mặt bằng: dời, đổi cỡ bên này thì bên kia đứng yên.
+- Chưa che khuất: món đứng trước món khác thì nét hai món chồng lên nhau.
+- Mẫu chưa có hình mặt đứng, mặt bên thì vẽ khung bao; quét thêm mặt đó ở NÂNG CAO.
+- Món chưa biết cao thì vẽ cao 750; gõ số **Cao** là đúng.
+
+### Code
+
+Core `FurnitureStanding` (phòng quanh con trỏ, chỗ đứng, đo lại phòng của món đã đặt, giữ sàn khi dời), `FurnitureFaceRules` (hình một mặt đúng như nhìn thấy, tên block). Dữ liệu `tpa.furnitureface`, cùng nội dung với `tpa.furniture` nhưng loại khác nên mọi chỗ
+đếm đồ không thấy. Module Nội thất `FurnitureFaceScene` (đọc cảnh một lượt), `FurnitureFaceEdit` (đổi mặt, cách sàn). `FurniturePlaceJig`, `FurnitureMoveJig`, `FurnitureDimsHost` dùng chung cho mọi hình.

@@ -92,6 +92,7 @@ cho 700
 nut "DEN_CAY"
 cho 500
 mong "không có ô Bên" nut:"Vẽ mặt bên" = 0
+mong "ô Cao ghi đúng cao của hình" chu:#HeightBox = 2000
 anh block-cua-ban
 bam 10700,900
 cho 500
@@ -101,7 +102,15 @@ lenh (defun den (nhan / s) (setq s (ssget "_X" '((0 . "INSERT") (2 . "DEN_CAY"))
 lenh (den "d")
 xong
 in dong
-mong "block đứng trên sàn ở con trỏ" dong co "d=10300,0,11100,2000 so 1."
+mong "block đứng trên sàn, hút giữa khoảng trống" dong co "d=10375,0,11175,2000 so 1."
+bam 10375,1400
+cho 1300
+anh chon-block
+mong "chọn lại: ô Cao vẫn là cao của hình" chu:#HeightBox = 2000
+mong "đầu bảng ghi rộng × cao của hình" nut:"800×2000" >= 1
+phim ESC
+phim ESC
+cho 300
 phim CTRL+Z
 xong
 cho 500

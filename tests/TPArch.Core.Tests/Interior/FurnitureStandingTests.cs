@@ -216,6 +216,46 @@ namespace TPArch.Core.Tests.Interior
             Assert.Equal(new[] { 800.0, 900, 1950 }, FurnitureDims.Around(FurnitureStanding.RoomOf(Section(), null, sofa, false)!.Scene, sofa).Select(d => d.Dim.Value)); // đứng sàn: không có số dưới
         }
 
+        /// <summary>Kéo tay nắm giữa: tay lệch lên xuống một chút vẫn đứng trên sàn; lệch nhiều = nâng / hạ thật.</summary>
+        [Theory]
+        [InlineData(150, 0, -150.0)]     // lệch lên
+        [InlineData(-200, 0, 200.0)]     // lún xuống dưới mặt sàn
+        [InlineData(290, 0, -290.0)]
+        [InlineData(310, 0, null)]       // nâng hẳn lên → theo con trỏ
+        [InlineData(1400, 1500, 100.0)]  // đang treo cách sàn 1500 → giữ 1500
+        [InlineData(1500, 1500, 0.0)]
+        [InlineData(900, 1500, null)]    // hạ hẳn xuống
+        [InlineData(80, 1500, -80.0)]    // hạ xuống gần sàn → đứng sàn
+        [InlineData(260, 300, 40.0)]     // hai mức gần nhau: mức nào gần hơn thì về
+        [InlineData(100, 300, -100.0)]
+        public void DraggingKeepsTheFloor_UnlessItIsReallyLifted(double bottom, double lift, double? expected) =>
+            Assert.Equal(expected, FurnitureStanding.KeepLevel(Section(), null, Rect(1000, bottom, 1600, bottom + 700), lift, 76, false));
+
+        [Fact]
+        public void DraggingKeepsTheFloor_InTheRoomUnderTheItem()
+        {
+            SectionScene scene = Section();
+            scene.AddShape(SectionShapes.Rect(4200, 8000, 0, 100), true, SolidKinds.Slab); // sàn phòng bên phải cao hơn 100
+            double? At(double x, double y, double reach, params List<Vector2>[] others) => FurnitureStanding.KeepLevel(scene, others, Rect(x, y, x + 1600, y + 1100), 0, reach, false);
+            Assert.Equal(-60, At(1000, 60, 76));
+            Assert.Equal(40, At(5000, 60, 76));
+            Assert.Null(At(5000, 60, 0));                                                   // giữ Ctrl: không hút
+            Assert.Null(At(1000, 80, 10));                                                  // phóng to: tầm hút hẹp theo (40 mm)
+            Assert.Null(At(1000, 460, 76, Rect(1200, 0, 1700, 450)));                       // đang đặt lên tủ đầu giường
+            Assert.Equal(-60, At(1000, 60, 76, Rect(1200, 0, 1700, 450)));                  // chỉ đi ngang qua tủ
+            Assert.Equal(-60, At(1000, 60, 76, Rect(3000, 0, 3600, 60)));                   // món thấp ở chỗ khác
+            Assert.Null(FurnitureStanding.KeepLevel(new SectionScene(), null, Rect(0, 60, 1600, 1160), 0, 76, false)); // chưa vẽ sàn
+        }
+
+        [Theory]
+        [InlineData(FurnitureView.Plan, 1600, 2000, "1600×2000")]
+        [InlineData(FurnitureView.Front, 1600, 2000, "1600×1100")]
+        [InlineData(FurnitureView.Side, 1600, 2000, "2000×1100")]
+        [InlineData(FurnitureView.Front, 1600, 0, "1600×1100")] // block của người dùng: chỉ có một hình, không có sâu
+        [InlineData(FurnitureView.Side, 1600, 0, "1600×1100")]
+        public void SizeText_SaysWhatTheFigureShows(FurnitureView view, double width, double depth, string expected) =>
+            Assert.Equal(expected, new Furniture { View = view, Width = width, Depth = depth, Height = 1100 }.SizeText);
+
         [Fact]
         public void MiddleToWall_WorksForToiletsSeenFromTheFront()
         {

@@ -1,4 +1,4 @@
-# Sửa món đã đặt trên mặt cắt (tiếp): ô Cách sàn ghi số đo thật, kéo tay nắm giữa sang phòng khác, đổi món, áp từ mặt bằng sang hình trên mặt cắt, bảng đồ nội thất chỉ đếm mặt bằng
+# Sửa món đã đặt trên mặt cắt (tiếp): ô Cách sàn ghi số đo thật, kéo tay nắm giữa sang phòng khác (món đứng, món treo), đổi món, áp từ mặt bằng sang hình trên mặt cắt, bảng đồ nội thất chỉ đếm mặt bằng
 
 kem _do-mat-cat
 
@@ -30,7 +30,7 @@ xong
 in dong
 mong "gõ 0: về sàn" dong co "a=[1703,0,3303,1100 BED2_1600x2000x1100_TRUOC] do 1."
 
-## Kéo tay nắm giữa sang phòng bên: đứng trên sàn, sát tường phải; Ctrl+Z một lần
+## Kéo tay nắm giữa sang phòng bên, tay lệch lên 150: vẫn đứng trên sàn, sát tường phải; Ctrl+Z một lần
 phim ESC
 phim ESC
 cho 300
@@ -38,10 +38,10 @@ bam 1900,1100
 cho 1300
 bam 2503,550
 cho 700
-re 6300,700
+re 6110,700
 cho 500
 anh keo-sang-phong-phai
-bam 6300,700
+bam 6110,700
 cho 800
 xong
 phim ESC
@@ -58,6 +58,41 @@ lenh (do "c")
 xong
 in dong
 mong "Ctrl+Z một lần: về phòng trái" dong co "c=[1703,0,3303,1100 BED2_1600x2000x1100_TRUOC] do 1."
+
+## Món treo cách sàn 1500: kéo sang phòng bên sát tường phải, tay lệch lên 140 vẫn cách sàn 1500
+phim ESC
+phim ESC
+cho 300
+bam 1900,1100
+cho 1300
+nhap #ElevationBox 1500
+cho 1000
+xong
+bam 2503,2050
+cho 700
+re 6110,2190
+cho 500
+anh keo-mon-treo
+bam 6110,2190
+cho 800
+xong
+phim ESC
+phim ESC
+xong
+lenh (do "t")
+xong
+in dong
+mong "sang phòng phải, sát tường, vẫn cách sàn 1500" dong co "t=[5285,1500,6885,2600 BED2_1600x2000x1100_TRUOC] do 1."
+phim CTRL+Z
+xong
+cho 500
+phim CTRL+Z
+xong
+cho 500
+lenh (do "u")
+xong
+in dong
+mong "Ctrl+Z hai lần: về chỗ cũ trên sàn" dong co "u=[1703,0,3303,1100 BED2_1600x2000x1100_TRUOC] do 1."
 
 ## Đổi món trên bảng nhỏ: giữa đáy đứng yên
 phim ESC
@@ -121,4 +156,5 @@ lenh (bangdo "bang")
 xong
 cho 400
 in dong
+mong "bảng chỉ đếm món ở mặt bằng" dong co ";;TỔNG;;1;;/"
 anh bang-do

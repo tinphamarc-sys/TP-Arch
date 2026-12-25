@@ -200,7 +200,9 @@ namespace TPArch.Core.Interior
             return copy;
         }
 
-        public string SizeText => FurnitureRules.Mm(Width) + "×" + FurnitureRules.Mm(Depth);
+        /// <summary>Mặt bằng: rộng × sâu. Hình trên mặt cắt / mặt đứng: bề ngang × cao đang thấy.</summary>
+        public string SizeText => View == FurnitureView.Plan ? FurnitureRules.Mm(Width) + "×" + FurnitureRules.Mm(Depth)
+            : FurnitureRules.Mm(View == FurnitureView.Side && Depth > 0 ? Depth : Width) + "×" + FurnitureRules.Mm(Height);
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
