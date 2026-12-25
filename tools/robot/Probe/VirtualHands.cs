@@ -25,7 +25,7 @@ namespace TPArch.Robot.Probe
     internal static class VirtualHands
     {
         private static readonly List<UIElement> Hovered = new List<UIElement>();
-        private static readonly List<(int Message, IntPtr W, IntPtr L)> Ours = new List<(int, IntPtr, IntPtr)>();
+        private static readonly List<(int Message, IntPtr W, IntPtr L, int[] Held, int Sent)> Ours = new List<(int, IntPtr, IntPtr, int[], int)>();
         private static readonly HashSet<int> Held = new HashSet<int>(); // Ctrl, Shift, Alt kịch bản đang giữ
         private static Rect _home = new Rect(SystemParameters.PrimaryScreenWidth / 2, 0, SystemParameters.PrimaryScreenWidth / 2, SystemParameters.PrimaryScreenHeight); // chỗ người dùng nhường
         private static bool _down;
@@ -43,8 +43,29 @@ namespace TPArch.Robot.Probe
             IntPtr view = View();
             GetClassName(view, name, name.Capacity);
             GetClientRect(view, out NativeRect r);
-            return $"khung nhìn {view} {name} {r.Right}x{r.Bottom} · chờ {Ours.Count} · bỏ {_dropped} · ở trước {GetForegroundWindow() == Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle} · con trỏ {VirtualMouse.At}";
+            string keys = string.Join(" < ", Parents(Keyboard.FocusedElement as DependencyObject).Take(12).Select(p => p.GetType().Assembly.GetName().Name + ":" + p.GetType().Name));
+            return $"khung nhìn {view} {name} {r.Right}x{r.Bottom} · chờ {Ours.Count} · bỏ {_dropped} · ở trước {GetForegroundWindow() == Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle} · con trỏ {VirtualMouse.At} · bàn phím ở {(keys.Length > 0 ? keys : "bản vẽ")} · Win32 {FocusName()}";
         }
+
+        private static string FocusName()
+        {
+            IntPtr focus = GetFocus();
+            var name = new StringBuilder(80);
+            GetClassName(focus, name, name.Capacity);
+            return $"{focus} {name}";
+        }
+
+        private static IEnumerable<DependencyObject> Parents(DependencyObject? at)
+        {
+            for (; at != null; at = (at is Visual ? VisualTreeHelper.GetParent(at) : null) ?? LogicalTreeHelper.GetParent(at))
+            {
+                yield return at;
+            }
+        }
+
+        /// <summary>Ô gõ chữ của bảng TP-Arch đang giữ bàn phím. Dòng lệnh của AutoCAD cũng có thể là ô WPF: gõ ở đó phải đi như gõ trên bản vẽ (Ctrl+Z là lùi bản vẽ).</summary>
+        private static UIElement? ToolBox() => Keyboard.FocusedElement is UIElement box && (box is TextBoxBase || box is ComboBox)
+            && !Parents(box).Any(p => p.GetType().Assembly.GetName().Name is string of && (of.StartsWith("Ac", StringComparison.Ordinal) || of.StartsWith("Ad", StringComparison.Ordinal) || of.StartsWith("Autodesk", StringComparison.Ordinal))) ? box : null;
 
         public static void Start()
         {
@@ -67,7 +88,9 @@ namespace TPArch.Robot.Probe
                 int at = Ours.FindIndex(o => o.Message == message && o.W == e.Message.wParam && o.L == e.Message.lParam);
                 if (at >= 0)
                 {
-                    Ours.RemoveRange(0, at + 1);
+                    SettleModifiers(Ours[at].Held); // đúng lúc AutoCAD nhận phím, không phải lúc gửi: chuột thật vừa lướt qua cửa sổ thử là Windows chép Ctrl, Shift, Caps Lock người dùng đang bấm vào luồng này
+                    Ours.RemoveAt(at);
+                    Ours.RemoveRange(0, Ours.Take(at).TakeWhile(o => unchecked(Environment.TickCount - o.Sent) > 10000).Count()); // gửi lâu rồi mà không tới: vòng chờ khác đã lấy mất
                 }
                 else if (message != 0x0102) // WM_CHAR sinh ra từ phím của mình
                 {
@@ -153,42 +176,43 @@ namespace TPArch.Robot.Probe
                     Held.Remove(code);
                 }
 
-                SettleModifiers();
+                SettleModifiers(Held);
                 return;
             }
 
-            if (Keyboard.FocusedElement is TextBoxBase or ComboBox)
+            if (ToolBox() is UIElement focused)
             {
                 if (down)
                 {
-                    Raise((UIElement)Keyboard.FocusedElement, KeyInterop.KeyFromVirtualKey(code));
+                    Raise(focused, KeyInterop.KeyFromVirtualKey(code));
                 }
 
                 return;
             }
 
-            SettleModifiers();
+            SettleModifiers(Held);
             uint scan = MapVirtualKey((uint)code, 0);
             Post(View(), down ? 0x0100 : 0x0101, (IntPtr)code, (IntPtr)(int)(1 | (scan << 16) | (down ? 0u : 0xC0000000u)));
         }
 
         /// <summary>Ctrl, Shift, Alt đúng như kịch bản đang giữ. Người dùng giữ Shift ở ứng dụng khác lúc AutoCAD thử đổi trạng thái cửa sổ thì Windows để lại phím đó ở luồng này: gõ 0,300 thành )<#)).</summary>
-        private static void SettleModifiers()
+        private static void SettleModifiers(ICollection<int> held)
         {
             var state = new byte[256];
             GetKeyboardState(state);
             foreach ((int code, int left, int right) in new[] { (0x10, 0xA0, 0xA1), (0x11, 0xA2, 0xA3), (0x12, 0xA4, 0xA5) })
             {
-                state[code] = state[left] = (byte)(Held.Contains(code) ? 0x80 : 0);
+                state[code] = state[left] = (byte)(held.Contains(code) ? 0x80 : 0);
                 state[right] = 0;
             }
 
+            state[0x14] = 0; // Caps Lock: chữ gõ ảo ra đúng như kịch bản viết
             SetKeyboardState(state);
         }
 
         public static void Type(string text)
         {
-            if (Keyboard.FocusedElement is TextBox box)
+            if (ToolBox() is TextBox box)
             {
                 box.SelectedText = text;
                 box.CaretIndex = box.SelectionStart + box.SelectionLength;
@@ -315,7 +339,7 @@ namespace TPArch.Robot.Probe
             IntPtr view = View();
             var p = new NativePoint { X = x, Y = y };
             ScreenToClient(view, ref p);
-            keys |= (GetKeyState(0x10) < 0 ? 4 : 0) | (GetKeyState(0x11) < 0 ? 8 : 0);
+            keys |= (Held.Contains(0x10) ? 4 : 0) | (Held.Contains(0x11) ? 8 : 0);
             Post(view, message, (IntPtr)keys, (IntPtr)((p.Y << 16) | (p.X & 0xFFFF)));
         }
 
@@ -326,7 +350,7 @@ namespace TPArch.Robot.Probe
                 Ours.RemoveRange(0, 100);
             }
 
-            Ours.Add((message, w, l));
+            Ours.Add((message, w, l, Held.ToArray(), Environment.TickCount));
             PostMessage(window, message, w, l);
         }
 
@@ -376,6 +400,8 @@ namespace TPArch.Robot.Probe
 
         [DllImport("user32.dll")] private static extern IntPtr SetFocus(IntPtr h);
 
+        [DllImport("user32.dll")] private static extern IntPtr GetFocus();
+
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
 
         [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr h, int message, IntPtr w, IntPtr l);
@@ -395,8 +421,6 @@ namespace TPArch.Robot.Probe
         [DllImport("user32.dll")] private static extern bool GetKeyboardState(byte[] state);
 
         [DllImport("user32.dll")] private static extern bool SetKeyboardState(byte[] state);
-
-        [DllImport("user32.dll")] private static extern short GetKeyState(int key);
 
         [DllImport("user32.dll")] private static extern uint MapVirtualKey(uint code, uint type);
 

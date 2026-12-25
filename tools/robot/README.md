@@ -52,14 +52,16 @@ Lưu ý:
 - Ctrl+Z bỏ chọn nên bảng nhỏ đóng (như AutoCAD): muốn sửa tiếp thì bấm chọn lại.
 - Lệnh để lại đối tượng đang chọn (Triển khai phòng…): `phim ESC` trước khi gửi `_.MOVE _C …`, không thì AutoCAD dời luôn đối tượng đó.
 - Ô vuông chọn của AutoCAD theo cài đặt của người dùng (có máy to 9 điểm ảnh mỗi bên): hai nét gần nhau hơn thế thì AutoCAD lấy nét vẽ SAU. `_.ZOOM _W` lại gần rồi mới `bam`.
-- Khung nhìn hẹp (bảng khác của người dùng chiếm chỗ) thì một điểm ảnh ứng với nhiều mm: số tính từ con trỏ sẽ tròn khác đi. Cần đúng toạ độ thì `go x,y`. Đừng `bam` sát mép phải khung nhìn: ở đó có thanh điều hướng của AutoCAD.
-- AutoCAD thử có lúc tự nhảy lên trước rồi bị trả về sau; từ đó nó có thể bỏ ngoài tai chuột ảo. Người máy tự đánh thức nó và rê lại tới khi lệnh thấy con trỏ, không phải thêm `cho` vào kịch bản.
+- Khung nhìn hẹp (bảng khác của người dùng chiếm chỗ) thì một điểm ảnh ứng với nhiều mm: số tính từ con trỏ sẽ tròn khác đi. Cần đúng toạ độ thì `go x,y`. Đừng `bam` sát mép phải khung nhìn: ở đó có thanh điều hướng của AutoCAD. Điểm nằm sát mép hay ngoài khung nhìn thì cú bấm mất, lệnh vẫn chờ: chừa mép ít nhất 10 điểm ảnh.
+- AutoCAD thử có lúc tự nhảy lên trước rồi bị trả về sau; từ đó nó có thể bỏ ngoài tai chuột ảo. Người máy tự đánh thức nó và rê lại tới khi lệnh thấy con trỏ, không phải thêm `cho` vào kịch bản. Ngay trước mỗi cú bấm nó xem lại lần nữa: cửa sổ vừa nhảy lên thì trả chỗ rồi mới bấm.
 - Đo hình phức tạp hơn các câu hỏi có sẵn: viết hàm LISP trong kịch bản, in một dòng rồi chấm bằng `dong co` (mẫu: `kiem` trong `len-theo-cua.txt`).
 - Ctrl+Z lùi cả REGEN, ZOOM, lệnh vừa bấm ESC: đừng để ngay trước bước thử Ctrl+Z. Sửa bản vẽ bằng LISP `(command …)` thì Ctrl+Z lùi từng bước: chỗ thử Ctrl+Z phải gõ lệnh thật.
 - Hỏi `dong` xem mấy dòng lệnh gần nhất: chữ ở bước trước vẫn còn đó. Hàm đo in kèm một nhãn riêng (`(mon "dam2" …)`) rồi chấm theo nhãn.
-- Lớp trát dày 15 mm: phóng tới dưới 2 mm một điểm ảnh mới bấm tách được khỏi nét tường. Bắt đầu kéo khung `keo` cách nét ít nhất 5 điểm ảnh.
+- Lớp trát dày 15 mm: phóng tới dưới 2 mm một điểm ảnh mới bấm tách được khỏi nét tường. Bắt đầu kéo khung `keo` cách nét xa hơn ô vuông chọn (tới 9 điểm ảnh), không thì AutoCAD hiểu là bấm vào nét đó.
 - Không dùng CUTCLIP / PASTECLIP: bảng tạm của Windows là của người dùng.
 - AutoCAD bỏ qua chuột ảo tới khi cửa sổ của nó được kích hoạt một lần (mở máy lúc người dùng đang ở ứng dụng khác thì Windows không cho lên trước). Robot tự đánh thức bằng tin nhắn gửi trong chính AutoCAD thử, không đụng cửa sổ của người dùng.
+- Người dùng đang gõ, giữ Ctrl / Shift hay bật Caps Lock ở ứng dụng khác thì lượt thử vẫn đúng: mỗi phím ảo mang theo trạng thái phím của kịch bản, đặt lại đúng lúc AutoCAD nhận phím.
+- Dòng lệnh của AutoCAD có lúc giữ con trỏ gõ chữ (nhất là sau khi được đánh thức): phím ảo vẫn đi vào bản vẽ. Chỉ ô gõ của bảng TP-Arch mới nhận phím riêng.
 - Cách thật: tắt bộ gõ tiếng Việt, không thì chữ gõ vào bị đổi.
 - Chép kết quả vào PR: chỉ dòng ĐẠT / KHÔNG ĐẠT, không chép bảng `in` (có thể có tên dự án, đường dẫn).
 

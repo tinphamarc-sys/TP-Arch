@@ -14,6 +14,7 @@ namespace TPArch.Robot
         private readonly string _place;
         private (int X, int Y) _at;
         private IntPtr _users;
+        private string _late = string.Empty; // việc xảy ra giữa bước trước, ghi ở bước sau
 
         /// <param name="place">Chỗ đặt cửa sổ (<c>phai</c>, <c>duoi</c>, <c>x,y,rộng,cao</c>…); rỗng = nửa phải.</param>
         public VirtualHands(int pid, Func<string, string> ask, string place) : base(pid)
@@ -33,17 +34,25 @@ namespace TPArch.Robot
         /// <summary>AutoCAD thử lỡ nhảy lên trước → trả lại cửa sổ người dùng đang dùng.</summary>
         public override string BeforeStep()
         {
+            string late = _late;
+            _late = string.Empty;
+            return GiveBack() ? "AutoCAD thử vừa nhảy lên trước, đã trả lại cửa sổ người dùng" : late;
+        }
+
+        /// <summary>Đúng = AutoCAD thử đang ở trước, vừa trả lại.</summary>
+        private bool GiveBack()
+        {
             if (!InFront(out IntPtr front))
             {
                 _users = front;
-                return string.Empty;
+                return false;
             }
 
             // Kể cả khi người dùng không ở máy (nhường cho màn hình nền): AutoCAD đang ở trước thì bỏ qua cú bấm ảo.
             _ask("giveback " + _users.ToInt64().ToString(CultureInfo.InvariantCulture));
             Thread.Sleep(300);
             Wake(); // vừa bị đưa về sau thì nó cũng thôi nhận chuột ảo
-            return "AutoCAD thử vừa nhảy lên trước, đã trả lại cửa sổ người dùng";
+            return true;
         }
 
         public override void Focus(IntPtr window)
@@ -89,6 +98,14 @@ namespace TPArch.Robot
 
         public override void Button(bool down)
         {
+            if (down && GiveBack()) // người dùng vừa bấm vào cửa sổ thử trong lúc nó đang rê: bấm ngay là mất cú bấm
+            {
+                (int x, int y) = _at;
+                Glide(x + 3, y);
+                Glide(x, y);
+                _late = "AutoCAD thử nhảy lên trước ngay trước cú bấm, đã trả lại cửa sổ người dùng";
+            }
+
             _ask("vbutton " + (down ? "down" : "up"));
             Thread.Sleep(80);
         }
