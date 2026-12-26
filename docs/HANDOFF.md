@@ -15,9 +15,9 @@
 - **Mọi đối tượng tool vẽ ra sửa tự do bằng mọi cách**, tool không chặn, không hoàn lại; rà cả công cụ cũ — AGENTS mục 37.
 
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (26/12 — nhánh `claude1/tu-do-bang` → `thu-nghiem`, xếp trên #182): RÀ "TỰ DO" PHẦN 7 — BẢNG THỐNG KÊ, DANH MỤC.** Chữ gõ đè, hàng, cột chèn hay xóa, cỡ, màu, nét người dùng đổi đều giữ;
-chỗ khác vẫn theo mô hình. Dòng TỔNG cộng đúng những số đang thấy. Gõ tên, số phòng, đơn giá chỉ trong bảng thì phòng, chỉ đổi theo. Bấm vào bảng có **bảng nhỏ là hình thu nhỏ của chính bảng đó**: mắt ẩn / hiện cột, dòng, ô cam = bạn gõ, bấm là lấy lại. Nét trong bảng nay mảnh 0,18.
-Spec `interop/README.md` mục "Bảng: sửa tay"; nhật ký `2026-12-26-claude-tu-do-bang.md`. F 2291–2298.
+**Mới nhất (26/12 — nhánh `claude1/mat-cat-tuong` → `thu-nghiem`, xếp trên #183): SỬA LỖI MẶT CẮT, MẶT ĐỨNG, MÔ HÌNH 3D MẤT TƯỜNG.** Lỗi có từ 01/12 (nét tim tường luôn ẩn), **bản phát hành 0.6.x cũng bị**:
+mặt cắt / mặt đứng công trình và 3D không có bức tường nào. Sửa kèm: mặt đứng mất nét hai góc nhà, hai nét chồng ở chân nhà, tường rời hở góc. Bản vẽ cũ bấm ⟳ là đủ.
+Spec `project/sections.md`; nhật ký `2026-12-26-claude-mat-cat-tuong.md`. F 2299–2301.
 
 **Việc tiếp:**
 1. TD phần 8: khung mặt cắt / trích đoạn, hốc tường, trần trên mặt bằng. Rồi tờ, bộ triển khai; nét tường đã cắt hở rồi STRETCH tiếp. Đo bằng `tudo` trước khi sửa. Chỗ code đang trả về / khóa: nhật ký lượt 8.
@@ -29,6 +29,7 @@ Spec `interop/README.md` mục "Bảng: sửa tay"; nhật ký `2026-12-26-claud
 
 | Lượt | Việc | PR | F |
 | --- | --- | --- | --- |
+| 21 | sửa lỗi mặt cắt, mặt đứng, 3D mất tường | #SO_PR | 2299–2301 |
 | 20 | rà "tự do" phần 7: bảng thống kê, danh mục | #183 | 2291–2298 |
 | 19 | rà "tự do" phần 6: tag tường, ký hiệu cos, tên bản vẽ | #182 | 2284–2290 |
 | 18 | rà "tự do" phần 5: chỉ trần, len | #181 | 2278–2283 |
@@ -58,7 +59,7 @@ Spec `interop/README.md` mục "Bảng: sửa tay"; nhật ký `2026-12-26-claud
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179 → #180 → #181 → #182 → #183** (xếp chồng, soát theo thứ tự).
+**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179 → #180 → #181 → #182 → #183 → #SO_PR** (xếp chồng, soát theo thứ tự).
 
 ## Cách người dùng làm việc
 - Treo máy cho hai AI tự làm (`docs/HAI-AI.md`), ít thời gian ngồi duyệt. Báo bằng tiếng Việt ngắn, dễ hiểu.

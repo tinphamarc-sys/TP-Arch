@@ -127,6 +127,126 @@ namespace TPArch.Core.Tests.Project
             Assert.Single(Horizontal(d, 1500));
         }
 
+        private static List<Segment2> Vertical(SectionDrawing d) =>
+            d.Beyond.Where(s => Math.Abs(s.Start.X - s.End.X) < 1e-6).OrderBy(s => s.Start.X).ToList();
+
+        private static void AssertSpan(double lo, double hi, double a, double b)
+        {
+            Assert.InRange(Math.Min(a, b), lo - 0.6, lo + 0.6); // khối che nở 0,5 mm
+            Assert.InRange(Math.Max(a, b), hi - 0.6, hi + 0.6);
+        }
+
+        [Fact]
+        public void Elevation_Of_A_Closed_Ring_Keeps_Its_Two_Corner_Edges()
+        {
+            // Mặt đứng từng mất nét đứng hai góc nhà (26/12): tường trước và tường hông cùng kết thúc ở góc, hai khối che lẫn nhau.
+            Wall ring = MakeWall(1000, 2000, 7000, 2000);
+            ring.Path = new List<WallVertex> { new WallVertex(1000, 2000), new WallVertex(7000, 2000), new WallVertex(7000, 6000), new WallVertex(1000, 6000) };
+            ring.Closed = true;
+
+            SectionDrawing d = SectionCutter.Build(Start, End, lookLeft: true, SectionSolids.FromWall(ring), cut: false);
+
+            List<Segment2> edges = Vertical(d);
+            Assert.Equal(2, edges.Count); // không có vạch ở bề dày tường hông (1100 / 6900)
+            Assert.Equal(900, edges[0].Start.X, 3);
+            Assert.Equal(7100, edges[1].Start.X, 3);
+            Assert.All(edges, e => AssertSpan(0, 3000, e.Start.Y, e.End.Y));
+            foreach (double y in new[] { 0.0, 3000 })
+            {
+                Segment2 line = Assert.Single(Horizontal(d, y));
+                AssertSpan(900, 7100, line.Start.X, line.End.X);
+            }
+        }
+
+        [Theory]
+        [InlineData(WallJustification.Left)]
+        [InlineData(WallJustification.Center)]
+        [InlineData(WallJustification.Right)]
+        public void Four_Separate_Walls_Look_Like_One_Ring(string side)
+        {
+            // Tách vòng tường (X1) thành bốn tường rời: góc nhà vẫn kín, không thêm vạch ở bề dày tường hông (26/12).
+            var corners = new[] { new Vector2(1000, 2000), new Vector2(7000, 2000), new Vector2(7000, 6000), new Vector2(1000, 6000) };
+            List<Wall> walls = Enumerable.Range(0, 4).Select(i =>
+            {
+                Vector2 a = corners[i], b = corners[(i + 1) % 4];
+                Wall wall = MakeWall(a.X, a.Y, b.X, b.Y);
+                wall.Justification = side;
+                return wall;
+            }).ToList();
+            WallJoinResult joins = WallJoiner.Compute(walls);
+            walls.ForEach(w => w.Joins = joins.Joins[w.Id]);
+            Wall ring = MakeWall(0, 0, 1, 0);
+            ring.Justification = side;
+            ring.Path = corners.Select(p => new WallVertex(p.X, p.Y)).ToList();
+            ring.Closed = true;
+
+            foreach (bool cut in new[] { false, true })
+            {
+                var start = new Vector2(0, cut ? 4000 : 0);
+                SectionDrawing one = SectionCutter.Build(start, start + End, lookLeft: true, SectionSolids.FromWallWithNiches(ring), cut);
+                SectionDrawing four = SectionCutter.Build(start, start + End, lookLeft: true, walls.SelectMany(SectionSolids.FromWallWithNiches), cut);
+
+                Assert.Equal(cut ? 2 : 0, four.Cuts.Count);
+                Assert.Equal(Lines(one.Beyond), Lines(four.Beyond));
+                Assert.Equal(Lines(one.CutOutline), Lines(four.CutOutline));
+            }
+        }
+
+        private static List<string> Lines(IEnumerable<Segment2> segments) => segments
+            .Select(s => FormattableString.Invariant($"{s.Start.X:0} {s.Start.Y:0} - {s.End.X:0} {s.End.Y:0}")).OrderBy(s => s, StringComparer.Ordinal).ToList();
+
+        [Fact]
+        public void Ground_Line_Replaces_The_Wall_Foot_Lines_Under_It()
+        {
+            Wall wall = MakeWall(1000, 3000, 9000, 3000);
+            wall.Openings.Add(Opening(4000, 900, 0, 2100));
+            SectionDrawing d = SectionCutter.Build(Start, End, lookLeft: true, SectionSolids.FromWall(wall), cut: false);
+            int before = d.Beyond.Count;
+
+            Segment2 ground = SectionCutter.Ground(d, 500)!.Value;
+
+            AssertSpan(500, 9500, ground.Start.X, ground.End.X);
+            Assert.Equal(0, ground.Start.Y, 3);
+            Assert.Empty(Horizontal(d, 0)); // chân tường nằm trùng đường mặt đất: chỉ còn một nét
+            Assert.Equal(before - 1, d.Beyond.Count);
+            Assert.Null(SectionCutter.Ground(new SectionDrawing(), 500));
+        }
+
+        [Fact]
+        public void Walls_In_One_Face_Have_No_Seam_And_A_Lower_One_Keeps_Its_Own_End()
+        {
+            var solids = SectionSolids.FromWall(MakeWall(1000, 3000, 5000, 3000))
+                .Concat(SectionSolids.FromWall(MakeWall(5000, 3000, 7000, 3000)))
+                .Concat(SectionSolids.FromWall(MakeWall(7000, 3000, 9000, 3000, height: 1200))).ToList();
+
+            SectionDrawing d = SectionCutter.Build(Start, End, lookLeft: true, solids, cut: false);
+
+            List<Segment2> edges = Vertical(d);
+            Assert.Equal(new[] { 1000.0, 7000, 9000 }, edges.Select(e => Math.Round(e.Start.X, 3)).ToArray());
+            AssertSpan(0, 3000, edges[0].Start.Y, edges[0].End.Y);
+            AssertSpan(1200, 3000, edges[1].Start.Y, edges[1].End.Y); // chỉ phần nhô cao hơn tường thấp
+            AssertSpan(0, 1200, edges[2].Start.Y, edges[2].End.Y);
+            Segment2 top = Assert.Single(Horizontal(d, 3000));
+            AssertSpan(1000, 7000, top.Start.X, top.End.X);
+        }
+
+        [Theory]
+        [InlineData(3000, 2)] // cột bằng mặt giữa tường: không vạch
+        [InlineData(8850, 2)] // cột bằng mặt ở đầu tường: mép ngoài là mép cột
+        public void Column_Flush_With_The_Wall_Draws_No_Seam(double x, int edges)
+        {
+            var solids = SectionSolids.FromWall(MakeWall(1000, 3000, 9000, 3000)).ToList();
+            var box = new List<Vector2> { new Vector2(x, 2900), new Vector2(x + 300, 2900), new Vector2(x + 300, 3200), new Vector2(x, 3200) };
+            solids.Add(new SectionSolid(SolidKinds.Column, box, 0, 3000));
+
+            SectionDrawing d = SectionCutter.Build(Start, End, lookLeft: true, solids, cut: false);
+
+            List<Segment2> vertical = Vertical(d);
+            Assert.Equal(edges, vertical.Count);
+            Assert.Equal(1000, vertical[0].Start.X, 3);
+            Assert.Equal(Math.Max(9000, x + 300), vertical[1].Start.X, 3);
+        }
+
         [Fact]
         public void Slab_And_Beam_Are_Cut_With_Their_Own_Elevations()
         {

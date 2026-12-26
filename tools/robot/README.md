@@ -189,3 +189,4 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `tu-do-bang-5` | dòng TỔNG cộng số bạn gõ; chèn hàng, cột sát mép; gộp ô rồi tách; tự tay xóa cột đầu | 2297 |
 | `tu-do-bang-6` | bảng chỉ trần, len: gõ đơn giá, mã nhà cung cấp trong ô → hai bảng cùng theo | 2297 |
 | `tu-do-bang-7` | ô gộp đi theo hàng, cột của nó: đổi chỗ, thêm phòng, ẩn cột rồi hiện lại; gộp dòng TỔNG | 2298 |
+| `mat-cat-tuong` | mặt cắt, mặt đứng công trình, 3D có đủ tường; tách thành bốn tường, kéo dài phòng rồi ⟳ | 2299–2301 |

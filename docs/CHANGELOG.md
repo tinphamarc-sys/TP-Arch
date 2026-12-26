@@ -29,6 +29,7 @@
 - **Bảng thống kê, danh mục sửa thoải mái**: gõ số khác, chèn hay xóa hàng cột, đổi cỡ, đổi màu, phóng, chép… bảng giữ đúng như bạn sửa, phần còn lại vẫn tự cập nhật (trước đây bị trả về). Dòng TỔNG cộng đúng những số đang thấy, cả số bạn gõ. Gõ tên, số phòng ngay trong bảng thì phòng đổi theo; đơn giá, mã nhà cung cấp của chỉ trần, len cũng vậy.
 - Bấm vào bảng là hiện **hình thu nhỏ của chính bảng đó**: bấm con mắt để ẩn, hiện từng cột, từng dòng; ô bạn gõ màu cam, bấm vào là về chữ của tool.
 - Nét trong bảng thống kê nay mảnh, chỉ khung ngoài, đầu cột và dòng TỔNG đậm; chữ không còn dính sát nét kẻ.
+- **Mặt cắt, mặt đứng công trình, mô hình 3D có lại tường** (bị mất từ đầu tháng 12): bản vẽ cũ chỉ cần bấm ⟳. Mặt đứng đủ nét hai góc nhà; tường vẽ rời từng bức thì góc vẫn kín, chân nhà còn một nét đậm.
 - Ty treo trên mặt cắt triển khai: mảng hẹp không còn thành khối xám đặc.
 - Hình nhỏ của tường, cửa, đồ trên tab và bảng nhỏ không còn bị cắt mất mép.
 - **Tab bằng hình**: tab đi theo thứ tự làm hồ sơ (Dự án · Trục & Cos · Kiến trúc · Nội thất · Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn · Hồ sơ), có tên ngay dưới icon; mỗi nút là hình của thứ sẽ vẽ ra. "Từ nét", "Từ block" nằm cạnh nút vẽ cùng loại.

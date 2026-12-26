@@ -173,13 +173,17 @@ namespace TPArch.Core.Walls
             List<Vector2> points = Polyline2.Offset(Path, Closed, offset, MaxMiter);
             if (!Closed)
             {
-                points[0] = Frame.PointAt(0, StartStation(offset, finish), offset);
-                int last = LastSegment;
-                points[points.Count - 1] = Frame.PointAt(last, EndStation(offset, finish) - Frame.SegmentStart(last), offset);
+                points[0] = EndPoint(offset, finish, atStart: true);
+                points[points.Count - 1] = EndPoint(offset, finish, atStart: false);
             }
 
             return points;
         }
+
+        /// <summary>Đầu / cuối của đường dời ở tường hở, đã kéo / cắt theo chỗ nối.</summary>
+        public Vector2 EndPoint(double offset, bool finish, bool atStart) => atStart
+            ? Frame.PointAt(0, StartStation(offset, finish), offset)
+            : Frame.PointAt(LastSegment, EndStation(offset, finish) - Frame.SegmentStart(LastSegment), offset);
 
         /// <summary>Điểm trên đường dời tại station (cho phép ngoài [0, L] ở tường hở — đoạn kéo dài).</summary>
         public Vector2 PointAtStation(double station, double offset)
