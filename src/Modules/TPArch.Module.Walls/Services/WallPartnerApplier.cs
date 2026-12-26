@@ -39,6 +39,7 @@ namespace TPArch.Module.Walls.Services
             }
 
             var warnings = new List<string>();
+            var doors = new List<DoorRefState>(); // cửa của bản gốc đi theo bản mới: tường vẽ lại nhận đúng block đó
             ObjectId myId = Live(db, change.MyHandle);
             if (myId.IsNull && change.InOpenFile)
             {
@@ -65,8 +66,7 @@ namespace TPArch.Module.Walls.Services
                 myId = Live(db, change.TheirHandle); // quét file đang mở: bản gốc đã bị thay bằng bản mới
                 if (!myId.IsNull && WallSelection.TryRead(tr, myId, warnings) is WallItem standIn)
                 {
-                    // Cửa của bản gốc (đi theo bản mới) còn trỏ tới tường đã mất → xóa; vẽ lại sinh cửa mới.
-                    EraseDoors(tr, db, d => d.Link.WallId == standIn.Wall.Id && Live(db, d.Link.WallHandle).IsNull);
+                    doors.AddRange(OpeningRefScanner.All(tr, db).Where(d => d.Link.WallId == standIn.Wall.Id && Live(db, d.Link.WallHandle).IsNull));
                 }
             }
 
@@ -83,6 +83,7 @@ namespace TPArch.Module.Walls.Services
 
             ProjectSettings settings = WallsRuntime.Settings.GetCurrent();
             var renderer = new WallRenderer(tr, db, settings);
+            doors.ForEach(d => renderer.Spare((BlockReference)tr.GetObject(d.Id, OpenMode.ForRead), d.Link.OpeningId));
             var result = new PartnerApplyResult();
             switch (change.ChangeType)
             {
@@ -177,8 +178,11 @@ namespace TPArch.Module.Walls.Services
                 {
                     Func<TPArch.Core.Geometry.Vector2, TPArch.Core.Geometry.Vector2> map = BimPose.Map(copyStored, copyActual);
                     bool mirrored = BimPose.MirrorChanged(copyStored, copyActual);
-                    EraseDoors(tr, db, d => d.IsCopy && d.Stored != null && d.Link.WallId == copyItem.Wall.Id
-                        && BimPose.FollowsMap(map, mirrored, d.Stored, d.Actual, 1.0));
+                    foreach (DoorRefState door in OpeningRefScanner.All(tr, db).Where(d => d.IsCopy && d.Stored != null && d.Link.WallId == copyItem.Wall.Id
+                        && BimPose.FollowsMap(map, mirrored, d.Stored, d.Actual, 1.0)))
+                    {
+                        renderer.Spare((BlockReference)tr.GetObject(door.Id, OpenMode.ForRead), null);
+                    }
                 }
 
                 renderer.Update((Entity)tr.GetObject(newId, OpenMode.ForWrite, false, true), copyItem.Wall);
@@ -265,14 +269,6 @@ namespace TPArch.Module.Walls.Services
             var result = new PartnerApplyResult();
             result.Warnings.AddRange(warnings.Concat(renderer.Warnings).Distinct());
             return Verify(tr, drawn) ?? result;
-        }
-
-        private static void EraseDoors(Transaction tr, Database db, Func<DoorRefState, bool> match)
-        {
-            foreach (DoorRefState door in OpeningRefScanner.All(tr, db).Where(match))
-            {
-                tr.GetObject(door.Id, OpenMode.ForWrite, false, true).Erase();
-            }
         }
 
         /// <summary>Quét file đang mở, tường bị xóa ngay trong file: dọn block cửa còn trỏ tới tường đó.</summary>

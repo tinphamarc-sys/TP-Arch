@@ -1,0 +1,26 @@
+# Hàm LISP đọc / sửa bảng của tool (dùng chung: kem _dem-bang). chonbang e = làm việc với bảng e. bang "NHAN" in số hàng x cột + chữ từng ô (cột cách nhau |, hàng cách nhau /);
+# co "NHAN" in rộng cột, cao hàng; net "NHAN" in độ đậm nét trên.trái từng ô; chuo "NHAN" in cỡ chữ từng ô; le "NHAN" in lề trái từng ô; gop "NHAN" in các vùng ô gộp (hàng,cột đầu-hàng,cột cuối). go / chenhang / bohang… = sửa như người dùng.
+# Chuột ảo bấm MỘT cái vào bảng thì AutoCAD tưởng bấm chỗ trống (bảng AutoCAD tự vẽ cũng vậy): bấm hai cái cùng chỗ = quét khung nhỏ, trong ô thì chọn đúng ô đó
+lenh (vl-load-com)
+lenh (defun chonbang (e) (setq ten e tb (vlax-ename->vla-object e)) (princ))
+lenh (defun noi (n cach f / noi_i noi_r) (setq noi_i 0 noi_r "") (repeat n (setq noi_r (strcat noi_r (if (= noi_i 0) "" cach) (apply f (list noi_i))) noi_i (1+ noi_i))) noi_r)
+lenh (defun cot () (vla-get-Columns tb))
+lenh (defun hang () (vla-get-Rows tb))
+lenh (defun o (r c) (vla-GetText tb r c))
+lenh (defun so0 (x) (rtos x 2 0))
+lenh (defun luoi (nhan luoi_f) (princ (strcat "\n" nhan " " (noi (hang) " / " (function (lambda (h) (noi (cot) "|" (function (lambda (c) (apply luoi_f (list h c)))))))))) (princ))
+xong
+lenh (defun bang (nhan) (luoi (strcat nhan " " (itoa (hang)) "x" (itoa (cot))) (function o)))
+lenh (defun chuo (nhan) (luoi nhan (function (lambda (r c) (so0 (vla-GetCellTextHeight tb r c))))))
+lenh (defun le (nhan) (luoi nhan (function (lambda (r c) (so0 (vla-GetMargin tb r c 2))))))
+lenh (defun dam (r c canh) (itoa (vla-GetCellGridLineWeight tb r c canh)))
+lenh (defun net (nhan) (luoi nhan (function (lambda (r c) (strcat (dam r c 1) "." (dam r c 8))))))
+lenh (defun co (nhan) (princ (strcat "\n" nhan " cot " (noi (cot) "," (function (lambda (c) (so0 (vla-GetColumnWidth tb c))))) " hang " (noi (hang) "," (function (lambda (h) (so0 (vla-GetRowHeight tb h))))))) (princ))
+lenh (defun gop1 (r c) (if (and (= (vla-IsMergedCell tb r c 'g1 'g2 'g3 'g4) :vlax-true) (= r g1) (= c g3)) (strcat " " (itoa g1) "," (itoa g3) "-" (itoa g2) "," (itoa g4)) ""))
+lenh (defun gop (nhan) (princ (strcat "\n" nhan (noi (hang) "" (function (lambda (h) (noi (cot) "" (function (lambda (c) (gop1 h c))))))))) (princ))
+lenh (defun go (r c chu) (vla-SetText tb r c chu) (princ))
+lenh (defun chenhang (r) (vla-InsertRows tb r 350.0 1) (princ))
+lenh (defun bohang (r) (vla-DeleteRows tb r 1) (princ))
+lenh (defun chencot (c w) (vla-InsertColumns tb c w 1) (princ))
+lenh (defun bocot (c) (vla-DeleteColumns tb c 1) (princ))
+xong

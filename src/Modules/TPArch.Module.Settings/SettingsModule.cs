@@ -43,7 +43,7 @@ namespace TPArch.Module.Settings
             host.AddPaletteTab(new PaletteTabRegistration(
                 PaletteTabIds.Standards,
                 "Tiêu chuẩn",
-                string.Empty, // 15/12 lượt 4: bỏ dòng mô tả (người dùng)
+                "Layer, vật liệu, kiểu dim, chữ", // chỉ là chú thích rê chuột trên thanh tab (15/12 lượt 4: trang không có dòng mô tả)
                 PaletteStage.Drawings, // người dùng 15/12 (lượt 2): ⚙ Tiêu chuẩn trên thanh icon dọc ngay dưới Thống kê
                 95,
                 () => new SettingsView(new SettingsViewModel(

@@ -352,21 +352,8 @@ namespace TPArch.Module.Project.ViewModels
             }
 
             QuickError = string.Empty;
-            List<BuildingLevel> all = Levels.Select(r => r.ToLevel()).ToList();
-            List<string> keepBasements = Levels.OrderByDescending(r => r.Elevation)
-                .Where(r => ProjectRules.IsBasement(all, r.ToLevel()))
-                .Select(r => r.Name)
-                .ToList();
-            List<string> keep = Levels.OrderBy(r => r.Elevation)
-                .Where(r => !ProjectRules.IsBasement(all, r.ToLevel()))
-                .Where(r => !string.Equals(r.Name.Trim(), ProjectRules.BaseName, StringComparison.OrdinalIgnoreCase))
-                .Where(r => !string.Equals(r.Name.Trim(), ProjectRules.RoofName, StringComparison.OrdinalIgnoreCase))
-                .Select(r => r.Name)
-                .Take(heights.Count)
-                .ToList();
-            double? oldWorking = _workingLevel?.Elevation;
-            List<BuildingLevel> generated = ProjectRules.Generate(_quickFirst, heights, _quickHasBase ? _quickBase : (double?)null, keep, basementHeights,
-                keepBasements);
+            BuildingLevel? working = _workingLevel?.ToLevel();
+            List<BuildingLevel> generated = ProjectRules.Regenerate(Levels.Select(r => r.ToLevel()), _quickFirst, heights, _quickHasBase ? _quickBase : (double?)null, basementHeights);
 
             Levels.Clear();
             foreach (BuildingLevel level in Enumerable.Reverse(generated))
@@ -375,7 +362,8 @@ namespace TPArch.Module.Project.ViewModels
             }
 
             _workingLevel = SetMode ? null
-                : Levels.FirstOrDefault(r => oldWorking.HasValue && Math.Abs(r.Elevation - oldWorking.Value) < 0.5)
+                : Levels.FirstOrDefault(r => r.Id == working?.Id)
+                ?? Levels.FirstOrDefault(r => working != null && Math.Abs(r.Elevation - working.Elevation) < 0.5)
                 ?? Levels.FirstOrDefault(r => Math.Abs(r.Elevation - _quickFirst) < 0.5)
                 ?? Levels.Last();
             MarkWorking();

@@ -21,12 +21,18 @@
 | Cao độ đã lưu ★ | Bộ trục cos lưu trên máy, thẻ trên tab Trục & Cos (`TPA_LEVEL_SAVE` / `TPA_LEVEL_PLACE`, Core `PersonalLevelLibrary`) | như trên |
 | Bộ cao độ | Các trục cos cùng phương, cùng mốc 0, nằm gần nhau — đổi tỷ lệ / lưu ★ áp cả bộ (Core `LevelSets`) | như trên |
 | Chuẩn hóa (xref / block / nét CAD) | (V7) các lệnh `TPA_XREF_*` chạy ở bản vẽ bất kỳ; `NormalizeScope`, `NormalizeLayers` | spec `project/normalize.md`, `project/xref-normalize.md` |
-| Hàng Sửa chung (tab Vẽ) | nhóm `draw.edit` của `CommandPlacements` (▸ mặc định đóng, nhớ `palette.group.draw.edit.open`) | spec `ui/free-drawing.md` câu 2 |
+| Hàng Sửa chung (tab Kiến trúc) | nhóm `draw.edit` của `CommandPlacements` (chỉ icon) | spec `ui/free-drawing.md` câu 2 |
+| Tab bằng hình, nút hình (kiểu E) | Core `ToolPictures`, UI `PictureButton`, `ToolPictureView`, `CommandTiles` | spec `ui/picture-tabs.md`, ADR-0035 |
+| Hàng "vẽ ngay" (ô kiểu T110, D1, G1 dưới nút — bấm là vẽ) | UI `QuickStrip`; `TypeStrips` (tường, cửa), `FurnitureStrip` (đồ); Core `RecentList.PickInOrder` | spec `ui/picture-tabs.md` mục 3 |
+| Hình đang vẽ, công tắc Bằng · Cắt · Đứng | Core `DrawViews`, UI `DrawViewState`, `DrawViewSwitch` | spec `ui/draw-any-view.md` |
+| Cấu kiện vẽ rời trên mặt cắt / mặt đứng (sàn, dầm, tường, cột) | Core `SectionPart`, `SectionPlacer`; Cad `SectionWriter`, `SectionSync`; XData `TPA_MC` | spec `ui/draw-any-view.md` |
+| Bảng nhỏ bằng hình, số gõ trên dim | UI `DimFigure`, Core `Figure` | spec `ui/picture-tabs.md` mục 6 |
+| Thẻ mẫu (mẫu phòng, mẫu dự án, nội dung mặt bằng) | `DeployPresetsSection`, `ProjectInfoView`, `ScenarioSection` | spec `ui/picture-tabs.md` mục 4 |
 | Bảng lệnh → chỗ bấm | Core `TPArch.Core.Palette.CommandPlacements` (`Buttons` + `Elsewhere`), test `CommandPlacementsTests` / `CommandPlacementsRepoTests` | spec `ui/free-drawing.md` mục 7 |
-| Tab ghép (Vẽ, Triển khai, Thống kê) | Host `PaletteHost.ComposedTabs` + UI `TPArch.UI.Shell.CommandBar` | spec `ui/free-drawing.md` "Kết quả V2" |
+| Tab ghép (Kiến trúc, Nội thất, Bản vẽ, Ghi chú, Thống kê) | Host `PaletteHost.ComposedTabs` + UI `TPArch.UI.Shell.CommandBar` | spec `ui/free-drawing.md` "Kết quả V2" |
 | Khối (phần có danh sách trên tab ghép: Mẫu phòng, Mặt bằng theo kịch bản, Ký hiệu cos / tag) | `PaletteSectionRegistration`, `ITpaHost.AddPaletteSection` | spec `ui/free-drawing.md` "Kết quả V2" |
 | Hồ sơ dự án (lưu / nạp) | `ProjectPackage` | spec `project/project-package.md` — từ V5 (07/12) là **template dự án** |
-| Template dự án (lưu, nạp tick nhóm, Gốc, "Trước lần nạp") | Core `ProjectTemplates`, `TemplateGroups`; module `ProjectTemplateLibrary` | spec `ui/free-drawing.md` mục "V5" |
+| Mẫu dự án (trước 24/12: Template dự án — lưu, nạp tick nhóm, Gốc, "Trước lần nạp") | Core `ProjectTemplates`, `TemplateGroups`; module `ProjectTemplateLibrary` | spec `ui/free-drawing.md` mục "V5" |
 | Tầng | `BuildingLevel` | Core `Project/`, lệnh `TPA_LEVELS_FORM` |
 | Tầng đang vẽ (ô đầu palette BỎ ở V2 — tầng gán khi cần, ADR-0025) | `CurrentLevel` (module), chip đầu palette | spec `project/working-level.md`; lệnh `TPA_LEVEL_UP` / `TPA_LEVEL_DOWN` (LT / XT) BỎ ở V4 |
 | Cos, cao độ, ký hiệu cos | `LevelMark` (ký hiệu), cao độ tầng `BuildingLevel` | lệnh `TPA_LEVELMARK` |
@@ -83,7 +89,7 @@
 | Tách / gộp / bo góc tường | `WallSplit`, `WallMerge`, `WallCorner` | lệnh `TPA_WALL_SPLIT`, `TPA_WALL_MERGE`, `TPA_WALL_FILLET` |
 | Cửa, cửa sổ, lỗ mở (trên tường) | `WallOpening` | lệnh `TPA_OPENING_PLACE`, spec `walls/opening.md` |
 | Kiểu cửa (D1, D2, S1…) | `DoorType` | lệnh `TPA_DOORTYPES`, spec `walls/door-types.md` |
-| Mã cửa, bảng Mã cửa (quản lý mã, số cửa đang dùng) | `DoorCodeRules`, `DoorCodeCensus`, `DoorTypesDialog` | lệnh `TPA_DOORTYPES` (nút "Mã cửa" tab Vẽ + ⚙ panel cửa), spec `walls/door-codes.md` |
+| Mã cửa, bảng Mã cửa (quản lý mã, số cửa đang dùng) | `DoorCodeRules`, `DoorCodeCensus`, `DoorTypesDialog` | lệnh `TPA_DOORTYPES` (nút "Mã cửa" tab Kiến trúc + ⚙ panel cửa), spec `walls/door-codes.md` |
 | Đặt cửa tự do; cửa đứng riêng (cửa đặt ở chỗ chưa có tường, tự gắn vào tường vẽ sau); cửa trên nét CAD (cắt nét thật) | lệnh `TPA_OPENING_ADD` (nâng cấp) | spec `walls/door-free-place.md` (đã code 23/12; Core `StandingDoors`, `RawWalls`, `RawDoorCuts`) |
 | Loại cửa (đi / sổ / vách…) | lệnh `TPA_DOOR_CATEGORIES` | tab Cửa › Loại cửa |
 | Thư viện cửa, mẫu cửa | `DoorModel` | lệnh `TPA_DOORLIB`, spec `walls/door-library.md` |
@@ -142,7 +148,7 @@
 | Mặt đứng (công trình) | lệnh `TPA_ELEVATION_VIEW` | module `Project` |
 | Trích đoạn, chi tiết | `DetailView` | Core `Project/DetailViews.cs` |
 | Triển khai phòng (mặt bằng + mặt cắt A–D một phòng) | `RoomDeploy` | spec `project/room-deploy.md`, lệnh `TPA_ROOM_DEPLOY` |
-| Mẫu triển khai, mẫu đang dùng (chọn trên tab Triển khai) | `RoomDeployPreset`, `RoomDeployPresetSet.DefaultName` | spec `project/room-deploy.md` mục "Workflow v2" |
+| Mẫu triển khai, mẫu đang dùng (thẻ trên tab Bản vẽ) | `RoomDeployPreset`, `RoomDeployPresetSet.DefaultName` | spec `project/room-deploy.md` mục "Workflow v2" |
 | Nét đứt bao phòng, ký hiệu hướng nhìn, ký hiệu trích đoạn (trên mặt bằng gốc) | `DeployMarkup`, `DeployMarkupRules` (block `TPA_TK_HUONG_…`, `TPA_TK_TRICH_…`) | spec `project/room-deploy.md` mục "V3" |
 | Tên chi tiết (chữ "CHI TIẾT PHÒNG …" trên vai leader — đoạn ngang của leader sát ký hiệu trích đoạn), chấm leader | thuộc tính `TEN_CT`, `DeployMarkup.TitleText`, `DeployMarkupRules.ShoulderPaper`, `DeployLeader` | spec `project/room-deploy.md` mục "V4c" |
 | Tường nét rời, vùng gộp (polyline kín + hatch của các tường cùng vật liệu), nét tim mang dữ liệu | `WallRegions`, envelope `tpa.wallregion`, nét tim `tpa.wall` | spec `walls/wall-loose.md`, ADR-0021 |
@@ -222,7 +228,7 @@
 - **Bộ dữ liệu chung / icon Đồng bộ** (người dùng 03/12: "file tổng và các file xref luôn có 1 bộ dữ liệu chung") = tầng, lưới, ⚙, kiểu… giống nhau trong mọi DWG của dự án, mỗi file mang đủ một bản (`TPA_SHARE`) — spec `project/project-share.md`.
 - **Cụm chép** (người dùng 02/12: "copy nguyên mặt bằng trích đoạn ra và làm việc tự do") = cụm hình triển khai người dùng COPY → bộ riêng cùng phòng (`RoomDeploy.Views`, Core `DeployCopies`) — spec room-deploy "COPY cụm hình".
 - **Loại cửa** (nhóm: cửa đi / cửa sổ / vách) ≠ **kiểu cửa** (D1, D2…).
-- **Triển khai** = bộ bản vẽ chi tiết MỘT phòng (tab Triển khai), không phải "triển khai" phần mềm. Phát hành phần mềm = "phát hành".
+- **Triển khai** = bộ bản vẽ chi tiết MỘT phòng (tab Bản vẽ), không phải "triển khai" phần mềm. Phát hành phần mềm = "phát hành".
 - **Tiêu chuẩn** (⚙) = hồ sơ theo ISO lưu trong bản vẽ (layer, vật liệu, chữ…); thiết lập của một công cụ đặt cạnh công cụ đó, không vào Tiêu chuẩn.
 - **Cập nhật** (tool) = tải bản mới; **⟳ vẽ lại** = sinh lại hình từ dữ liệu trong bản vẽ.
 - **Mật độ hatch** (người dùng chỉnh) ≠ **tỉ lệ hatch** (số AutoCAD dùng, tool tự tính từ mật độ + tỷ lệ bản vẽ).

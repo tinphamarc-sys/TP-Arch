@@ -17,8 +17,9 @@ Mỗi tầng vẽ trên một mặt bằng riêng (lưới riêng, vị trí ri�
 bao chứa trung điểm / đầu / cuối đường cắt; mặt đứng ngoài lưới → lưới có tâm khung bao gần nhất) được quy về toạ độ lưới, và áp lên
 mọi lưới:
 
-1. Đọc mọi BlockReference cấp ngoài cùng, đang hiện, mang `tpa.wall` / `tpa.column` / `tpa.beam` / `tpa.slab` (bản chép trong trích đoạn
-   / bản vẽ kịch bản là block lồng → không bị đọc).
+1. Đọc mọi đối tượng cấp ngoài cùng mang `tpa.wall` / `tpa.column` / `tpa.beam` / `tpa.slab` (bản chép trong trích đoạn / bản vẽ kịch bản là
+   block lồng → không bị đọc). Khối đang ẩn thì bỏ; **tường thì không xét ẩn hiện**: dữ liệu tường nằm ở nét tim, nét này luôn ẩn từ 01/12
+   (có lúc điều kiện "đang hiện" làm mất hết tường trên mặt cắt, mặt đứng, 3D — sửa 26/12).
 2. Mỗi cấu kiện thuộc lưới có khung bao (lưới + bóng tên, `ViewRules.Contains`) chứa tâm của nó → đổi sang toạ độ lưới đó.
    Không thuộc lưới nào → bỏ + cảnh báo "n cấu kiện nằm ngoài mọi lưới trục". Bản vẽ không có lưới → dùng toạ độ thật.
 3. Cao độ lấy từ dữ liệu cấu kiện (tuyệt đối, đã theo tầng sau ⟳): tường chân → chân + cao; cột chân → chân + cao; dầm đỉnh − cao → đỉnh;
@@ -27,7 +28,8 @@ mọi lưới:
 ## Khối đứng (`SectionSolids`)
 
 - Tường: mỗi đoạn thẳng của đường vẽ một khối, đường bao = 4 góc mặt lõi trái / phải (offset có vát góc nối, không gồm lớp trát; cung
-  tính như dây cung). Lỗ mở: phần [station − B/2, station + B/2] nằm trong đoạn → A, B trên tim tường, đáy = chân + bậu, đỉnh =
+  tính như dây cung). Đầu tường hở kéo / cắt tới chỗ nối đúng như mặt bằng (`WallLayout.EndPoint`, 26/12) → bốn tường rời gặp nhau ở góc nhà vẫn
+  kín góc, hình và thể tích 3D y như một vòng tường. Lỗ mở: phần [station − B/2, station + B/2] nằm trong đoạn → A, B trên tim tường, đáy = chân + bậu, đỉnh =
   đáy + H (≤ đỉnh tường).
 - Cột: đường bao tiết diện (tròn = 24 cạnh). Dầm: 4 góc thân dầm (có lệch). Sàn: biên sàn.
 
@@ -43,10 +45,11 @@ mọi lưới:
 - **Phía sau** (mặt cắt: khối không bị cắt + sàn bị cắt; mặt đứng: mọi khối): hình chiếu = [s min, s max] × [đáy, đỉnh], độ sâu = độ
   sâu nhỏ nhất (≥ 0). Lỗ mở chiếu hẹp hơn 30 % bề rộng thật (tường gần vuông góc mặt cắt) → bỏ; còn lại vẽ viền ô cửa.
   Lỗ mở KHÔNG trong suốt khi che (bản vẽ gọn).
-- **Che khuất**: nét của một khối bị bỏ phần nằm trong (kể cả trên biên, dung sai 0,5) hình cắt hoặc hình chiếu của khối gần hơn hay
-  CÙNG độ sâu → hai đoạn tường thẳng hàng nối liền không còn vạch nối; nét trùng nhau chỉ vẽ một lần. Cuối cùng gộp các đoạn cùng hàng
+- **Che khuất**: nét của một khối bị bỏ phần nằm trong (kể cả trên biên, dung sai 0,5) hình cắt hoặc hình chiếu của khối gần hơn. Khối CÙNG mặt
+  (lệch ≤ 4 mm) chỉ che cạnh mà nó **nối tiếp ra phía ngoài** (`Continues`, 26/12): hai đoạn tường thẳng hàng không còn vạch nối, còn hai tường cùng
+  kết thúc ở góc nhà thì nét góc vẫn vẽ. Nét trùng nhau chỉ vẽ một lần. Cuối cùng gộp các đoạn cùng hàng
   chồng / hở ≤ 1 mm. Nét mảnh 0,18 (layer mép tường).
-- **Mặt đứng**: thêm đường mặt đất đậm 0,70 tại cos thấp nhất của nét, kéo ra 4 × chữ hai bên.
+- **Mặt đứng**: thêm đường mặt đất đậm 0,70 tại cos thấp nhất của nét, kéo ra 4 × chữ hai bên; nét chân tường nằm trùng nó thì bỏ (`SectionCutter.Ground`).
 - Thứ tự vẽ: nét phía sau → tô cắt → viền cắt → vạch cos, trục, dim, tên (như P2c-5).
 
 ## Lệnh
@@ -67,6 +70,9 @@ mọi lưới:
 | Mặt đứng | tường y = 3000 có cửa sổ station 4000 rộng 1200, bậu 900, cao 1500 | không cắt; 8 nét (4 viền tường + 4 viền ô 4400–5600 × 900–2400) |
 | Che khuất | thêm tường thấp y = 1500 (x 2000–4000, cao 1500) | 7 nét; nét chân y = 0 liền 1000–9000 |
 | Sàn + dầm | sàn 0–6000 × ±3000 đỉnh 3600 dày 120; dầm x = 3000 rộng 220 cao 400 đỉnh 3600 | hình cắt sàn 0–6000 × 3480–3600; dầm 2890–3110 × 3200–3600 |
+| Hai góc nhà | mặt đứng vòng tường kín 6 × 4 m dày 200 | đúng hai nét đứng ở hai góc ngoài, không có vạch ở bề dày tường hông |
+| Bốn tường rời | như trên, tách thành bốn tường (vẽ mép trái / giữa / mép phải), cắt và đứng | nét giống hệt vòng tường kín |
+| Mặt đất | tường có cửa đi | một nét đất, không còn nét chân tường nằm dưới |
 | Tên | mặt đứng MĐ1 trục 1, 2, 3 | "MẶT ĐỨNG TRỤC 1-3"; không trục "MẶT ĐỨNG MĐ1"; ký hiệu tiếp MĐ2 |
 | Trục kéo dài | lưới 1/2/3 × A/B, đường nhìn y = −100000 | không kéo dài: 0 trục; kéo dài: 1, 2, 3 |
 
@@ -74,4 +80,5 @@ mọi lưới:
 
 - Ký hiệu cửa trên mặt đứng (khung, chia ô, chiều mở), vật liệu mặt ngoài, mái, cầu thang, lan can.
 - Tô cắt theo vật liệu (hiện SOLID một màu); độ sâu nhìn giới hạn; lỗ mở trong suốt.
+- Đường cắt dừng giữa nhà: mép khung hình đang có một nét đứng ở chỗ dừng.
 - 3D (R5c).

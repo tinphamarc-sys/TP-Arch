@@ -1,0 +1,131 @@
+# Chỉ trần, len vẽ thẳng trên mặt đứng: chỉ chạy suốt trên trần, len tự dừng ở cửa đi; [Cắt cửa | Liền]; đổi hình ngay trong lệnh; nhớ hình đang vẽ
+
+kem _chi-len
+
+## Mặt đứng một bức tường 4000 × 3000 vẽ bằng nét CAD, cửa đi D1 đặt bằng tool
+lenh _.RECTANG 10000,0 14000,3000
+xong
+nut "Vẽ trên mặt đứng"
+cho 500
+anh tab-noi-that-dung
+lenh _.ZOOM _W 7000,1000 16600,9846
+xong
+lenh TPA_OPENING_ADD
+cho 1000
+nut "D1"
+cho 300
+go 12000,0
+phim ENTER
+cho 400
+phim ENTER
+xong
+lenh (mon "cua" "opening" 0)
+xong
+in dong
+mong "cửa đi 900 × 2200 trên mặt đứng" dong co "cua=11550,0,12450,2200"
+
+## Len: một lần bấm ra hai khúc hai bên cửa; Liền thì chạy suốt
+lenh TPA_SKIRTING
+cho 1200
+re 11000,1500
+cho 400
+anh re-len-hai-khuc
+bam 11000,1500
+cho 600
+phim ENTER
+xong
+lenh (chi "a")
+xong
+in dong
+mong "hai khúc, dừng đúng má cửa" dong co "a=[10009,100,11550,100][12450,100,13991,100] dai 2."
+anh len-hai-khuc
+phim CTRL+Z
+xong
+cho 500
+lenh (chi "a2")
+xong
+in dong
+mong "Ctrl+Z một lần: hết" dong co "a2= dai 0. net 0."
+lenh TPA_SKIRTING
+cho 1200
+nut "Liền"
+cho 400
+bam 11000,1500
+cho 600
+nut "Cắt cửa"
+cho 400
+phim ENTER
+xong
+lenh (chi "b")
+xong
+in dong
+mong "Liền: một dải chạy suốt" dong co "b=[10009,100,13991,100] dai 1."
+phim CTRL+Z
+xong
+cho 500
+
+## Hình dải trên bảng nhỏ: bấm nửa phải là đổi đầu phải (cắt → thấy → cụt), nhớ cho lần sau
+lenh TPA_SKIRTING
+cho 1200
+nut "Đầu phải"
+cho 300
+nut "Đầu phải"
+cho 300
+re 11000,1500
+cho 400
+anh dau-phai-cut
+bam 11000,1500
+cho 500
+phim ENTER
+xong
+lenh (chi "e")
+xong
+in dong
+mong "đầu phải cụt: nét chạy tới sát mép tường" dong co "[12450,100,14000,100] dai 2."
+phim CTRL+Z
+xong
+cho 500
+lenh TPA_SKIRTING
+cho 1000
+mong "lần sau vẫn là cụt" nut:"Đầu phải: cụt" = 1
+nut "Đầu phải"
+cho 300
+mong "bấm nữa thì về cắt" nut:"Đầu phải: cắt" = 1
+phim ESC
+xong
+
+## Chỉ trần trên mặt đứng: chạy suốt trên cửa
+lenh TPA_CEILING_MOLDING
+cho 1200
+bam 11000,1500
+cho 500
+phim ENTER
+xong
+lenh (chi "c")
+xong
+in dong
+mong "chỉ sát trần, không dừng ở cửa" dong co "c=[10006,2920,13994,2920] dai 1."
+lenh _.ZOOM _W 9500,-400 14500,3400
+xong
+anh chi-mat-dung
+
+## Đổi hình ngay trong lệnh; lần sau vào thẳng hình vừa vẽ
+lenh TPA_CEILING_MOLDING
+cho 1000
+go C
+phim ENTER
+cho 500
+anh doi-sang-mat-cat
+phim ENTER
+xong
+in dong
+mong "C sang mặt cắt" dong co "(mặt cắt)"
+lenh TPA_CEILING_MOLDING
+cho 1000
+go M
+phim ENTER
+cho 500
+phim ENTER
+xong
+in dong
+mong "gọi lại vào thẳng mặt cắt; M về mặt bằng" dong co "Điểm đầu (theo mặt tường)"

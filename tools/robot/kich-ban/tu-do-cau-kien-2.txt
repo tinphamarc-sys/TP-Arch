@@ -1,0 +1,210 @@
+# Rà "tự do" (AGENTS mục 37) — cột trong tường, dầm chữ T: xóa, OOPS, dời, chép, cắt ra file, EXPLODE, mở khối sửa, cắt – dán; tường và dầm quanh đó tự theo, không phải bấm ⟳
+kem _dem-tuong
+kem _dem-cau-kien
+kem _phong-cot
+
+## Xóa cột: tường liền lại; OOPS: chừa lại; mỗi thao tác lùi bằng một lần Ctrl+Z
+lenh (setq cot1 (chon "*_COT_*"))
+lam _.ERASE !cot1 
+lenh (ke "XOACOT")
+xong
+in dong
+mong "xóa cột: tường liền lại ngay" dong co "XOACOT tim1 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+anh xoa-cot
+lam _.OOPS
+lenh (ke "OOPSCOT")
+xong
+in dong
+mong "OOPS: cột về, tường chừa lại" dong co "OOPSCOT tim1 bien1 to1 net1 hatch1 cua/0 kin dai36600 dt182"
+phim CTRL+Z
+xong
+lenh (ke "LUI1")
+xong
+in dong
+mong "Ctrl+Z một lần: lùi đúng OOPS" dong co "LUI1 tim1 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+phim CTRL+Z
+xong
+lenh (ke "LUI2")
+xong
+in dong
+mong "Ctrl+Z lần nữa: lùi đúng ERASE" dong co "LUI2 tim1 bien1 to1 net1 hatch1 cua/0 kin dai36600 dt182"
+
+## Dời, chép cột, cắt cột ra file riêng
+lam _.UNDO _M
+lam _.MOVE !cot1  0,0 1000,0
+lenh (ke "DOICOT")
+lenh (cot "DOICOT2")
+xong
+in dong
+mong "dời cột 1 m: chỗ cũ liền, chỗ mới chừa" dong co "DOICOT tim1 bien1 to1 net1 hatch1 cua/0 kin dai36600 dt182"
+lam _.COPY !cot1  0,0 -2000,0 
+lenh (ke "CHEPCOT")
+lenh (cot "CHEPCOT2")
+xong
+in dong
+mong "chép cột: tường chừa cả hai cột" dong co "CHEPCOT tim1 bien2 to2 net2 hatch2 cua/0 kin dai36400 dt180"
+anh chep-cot
+lenh (progn (setq F (strcat (getvar "TEMPPREFIX") "tparch-robot-cot.dwg")) (if (findfile F) (vl-file-delete F)) (command "_.-WBLOCK" F "" "0,0" cot1 "") (princ))
+xong
+lenh (ke "RUTCOT")
+lenh (cot "RUTCOT2")
+xong
+in dong
+mong "cắt cột ra file riêng: tường liền lại ở đó" dong co "RUTCOT tim1 bien1 to1 net1 hatch1 cua/0 kin dai36600 dt182"
+mong "chỉ còn cột chép" dong co "RUTCOT2: 1400,-150-1600,50 tai 1500,-50 goc0 tyle1/1 net0 A_Structure slab C200;"
+lam _.UNDO _B
+lenh (ke "LUI3")
+xong
+in dong
+mong "Undo: về như đầu" dong co "LUI3 tim1 bien1 to1 net1 hatch1 cua/0 kin dai36600 dt182"
+
+## EXPLODE cột: tường đứng yên, kể cả khi vẽ lại; xóa mảnh rồi vẽ lại thì tường liền
+lam _.UNDO _M
+lam _.EXPLODE !cot1 
+lenh (ke "NOCOT")
+xong
+in dong
+mong "EXPLODE cột: tường đứng yên" dong co "NOCOT tim1 bien1 to1 net1 hatch2 cua/0 kin dai36600 dt186"
+lam TPA_WALL_REGEN
+lenh (ke "NOCOTVE")
+xong
+in dong
+mong "EXPLODE cột rồi ⟳ tường: vẫn chừa chỗ" dong co "NOCOTVE tim1 bien1 to1 net1 hatch2 cua/0 kin dai36600 dt186"
+anh no-cot
+lenh (progn (command "_.ERASE" (ssget "_C" (list 2300.0 -200.0) (list 2700.0 100.0) (list (cons -4 "<OR") (cons 0 "ATTDEF") (cons -4 "<AND") (cons 0 "LWPOLYLINE") (cons 8 "0") (cons -4 "AND>") (cons -4 "OR>"))) "") (princ))
+xong
+lam TPA_WALL_REGEN
+lenh (ke "XOAMANH")
+xong
+in dong
+mong "xóa nét cột rồi ⟳: tường liền" dong co "XOAMANH tim1 bien2 to1 net2 hatch2 cua/0 kin dai36800 dt188"
+lam _.UNDO _B
+lenh (ke "LUI4")
+xong
+in dong
+mong "Undo: về như đầu" dong co "LUI4 tim1 bien1 to1 net1 hatch1 cua/0 kin dai36600 dt182"
+
+## Mở khối cột (BEDIT) kéo rộng thành 300: tường chừa theo, kiểu cỡ mới tự có
+lam _.UNDO _M
+lenh (progn (command "_.-BEDIT" (cdr (assoc 2 (entget (ssname cot1 0))))) (princ))
+xong
+lenh (progn (command "_.STRETCH" "_C" "50,-300" "300,300" "" "0,0" "100,0") (princ))
+xong
+lenh (progn (command "_.BCLOSE" "_S") (princ))
+xong
+cho 1500
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+lenh (ke "MOKHOI")
+lenh (cot "MOKHOI2")
+xong
+in dong
+mong "mở khối kéo rộng cột: tường chừa theo" dong co "MOKHOI tim1 bien1 to1 net1 hatch1 cua/0 kin dai36400 dt181"
+mong "kiểu cỡ mới tự có, hình đúng như vừa sửa" dong co "MOKHOI2: 2400,-150-2700,50 tai 2500,-50 goc0 tyle1/1 net0 A_Structure slab C300x200;"
+anh mo-khoi-cot
+lam TPA_COMPONENT_REGEN
+lenh (ke "MOKHOIVE")
+lenh (cot "MOKHOIVE2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "MOKHOIVE tim1 bien1 to1 net1 hatch1 cua/0 kin dai36400 dt181"
+mong "vẽ lại: cột vẫn 300 × 200, đúng chỗ" dong co "MOKHOIVE2: 2400,-150-2700,50 tai 2500,-50 goc0 tyle1/1 net0 A_Structure slab C300x200;"
+lam _.UNDO _B
+lenh (ke "LUI5")
+lenh (cot "LUI5B")
+xong
+in dong
+mong "Undo: cột về 200 × 200" dong co "LUI5B: 2400,-150-2600,50 tai 2500,-50 goc0 tyle1/1 net0 A_Structure slab C200;"
+
+## Xóa cả cụm tường + cột rồi OOPS; cắt – dán cả cụm sang chỗ khác
+lenh (setq cum (ssget "_X"))
+lam _.ERASE !cum 
+lam _.OOPS
+lenh (ke "OOPSCUM")
+lenh (cot "OOPSCUM2")
+xong
+in dong
+mong "xóa cả cụm rồi OOPS: tường chừa đúng cột" dong co "OOPSCUM tim1 bien1 to1 net1 hatch1 cua/0 kin dai36600 dt182"
+mong "OOPS: cột về đúng chỗ" dong co "OOPSCUM2: 2400,-150-2600,50 tai 2500,-50 goc0 tyle1/1 net0 A_Structure slab C200;"
+lenh (setq cum (ssget "_X"))
+lenh (progn (command "_.COPY" cum "" "0,0" "0,5500") (command "_.ERASE" cum "") (princ))
+xong
+cho 800
+xong
+lenh (ke "DANCUM")
+lenh (cot "DANCUM2")
+xong
+in dong
+mong "cắt – dán cả cụm: tường ở chỗ mới vẫn chừa cột" dong co "DANCUM tim1 bien1 to1 net1 hatch1 cua/0 mat dai36600 dt182"
+mong "cắt – dán: cột đi theo" dong co "DANCUM2: 2400,5350-2600,5550 tai 2500,5450 goc0 tyle1/1 net0 A_Structure slab C200;"
+anh dan-cum
+lam TPA_COMPONENT_REGEN
+lam TPA_WALL_REGEN
+lenh (ke "DANVE")
+lenh (cot "DANVE2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "DANVE tim1 bien1 to1 net1 hatch1 cua/0 mat dai36600 dt182"
+mong "vẽ lại: cột đứng yên" dong co "DANVE2: 2400,5350-2600,5550 tai 2500,5450 goc0 tyle1/1 net0 A_Structure slab C200;"
+
+## Hai dầm chữ T: xóa dầm nhánh thì dầm chính liền lại, OOPS thì cắt lại; dời nhánh, kéo dầm chính, nhánh ở layer riêng
+lenh (command "_.ERASE" "_ALL" "")
+xong
+lenh TPA_BEAM_DRAW
+cho 1200
+go 0,0
+phim ENTER
+go 4000,0
+phim ENTER
+cho 300
+phim ENTER
+xong
+lenh TPA_BEAM_DRAW
+cho 1200
+go 2000,0
+phim ENTER
+go 2000,3000
+phim ENTER
+cho 300
+phim ENTER
+xong
+lenh (dam "DAMT")
+xong
+in dong
+mong "hai dầm chữ T: chỗ giao tự cắt" dong co "DAMT: 1900,101-2100,3000 tai 2000,0 goc90 tyle1/1 net5999 A_Structure slab DM200x300; 0,-100-4000,100 tai 0,0 goc0 tyle1/1 net8199 A_Structure slab DM200x300;"
+anh dam-t
+lenh (setq nhanh (ssget "_X" (list (cons 0 "INSERT") (cons 2 "*_DAM_*") (cons -4 "=,=,*") (cons 10 (list 2000.0 0.0 0.0)))))
+lam _.ERASE !nhanh 
+lenh (dam "XOANHANH")
+xong
+in dong
+mong "xóa dầm nhánh: dầm chính liền lại" dong co "XOANHANH: 0,-100-4000,100 tai 0,0 goc0 tyle1/1 net8400 A_Structure slab DM200x300;"
+lam _.OOPS
+lenh (dam "OOPSNHANH")
+xong
+in dong
+mong "OOPS: cắt lại đúng chỗ" dong co "OOPSNHANH: 1900,101-2100,3000 tai 2000,0 goc90 tyle1/1 net5999 A_Structure slab DM200x300; 0,-100-4000,100 tai 0,0 goc0 tyle1/1 net8199 A_Structure slab DM200x300;"
+lam _.MOVE !nhanh  0,0 1000,0
+lenh (dam "DOINHANH")
+xong
+in dong
+mong "dời dầm nhánh: chỗ cắt đi theo" dong co "DOINHANH: 2900,101-3100,3000 tai 3000,0 goc90 tyle1/1 net5999 A_Structure slab DM200x300; 0,-100-4000,100 tai 0,0 goc0 tyle1/1 net8199 A_Structure slab DM200x300;"
+lam _.STRETCH _C 3500,-500 4500,500  0,0 1000,0
+lenh (dam "KEODAM")
+xong
+in dong
+mong "kéo một đầu dầm chính: dài thêm 1 m, đầu kia đứng yên" dong co "0,-100-5000,100 tai 0,0 goc0 tyle1/1 net10199 A_Structure slab DM200x300;"
+anh keo-dam
+lenh (progn (command "_.-LAYER" "_N" "THU_DAM" "") (princ))
+xong
+lam _.CHPROP !nhanh  _LA THU_DAM 
+lam _.MOVE !nhanh  0,0 0,500
+lenh (dam "LAYERDAM")
+xong
+in dong
+mong "dầm nhánh ở layer riêng, dời ra: giữ layer, dầm chính liền lại" dong co "LAYERDAM: 2900,500-3100,3500 tai 3000,500 goc90 tyle1/1 net6400 THU_DAM DM200x300; 0,-100-5000,100 tai 0,0 goc0 tyle1/1 net10400 A_Structure slab DM200x300;"
+lam TPA_COMPONENT_REGEN
+lenh (dam "LAYERVE")
+xong
+in dong
+mong "vẽ lại: layer riêng còn nguyên" dong co "LAYERVE: 2900,500-3100,3500 tai 3000,500 goc90 tyle1/1 net6400 THU_DAM DM200x300; 0,-100-5000,100 tai 0,0 goc0 tyle1/1 net10400 A_Structure slab DM200x300;"

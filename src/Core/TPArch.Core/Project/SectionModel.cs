@@ -534,18 +534,28 @@ namespace TPArch.Core.Project
                 }
 
                 var cover = new List<SectionRect>(cutCover);
+                var flush = new List<SectionRect>(); // cùng mặt với khối này
                 for (int j = 0; j < items.Count; j++)
                 {
                     double depth = items[j].Profile is { } profile ? DepthIn(profile, item.S0, item.S1) : items[j].Depth;
-                    if (j != i && depth <= item.Depth + Tolerance.Draft) // mặt lệch ≤ 4 mm (bắt điểm không chuẩn) = cùng mặt → liền mạch (16/12)
+                    if (j == i || depth > item.Depth + Tolerance.Draft)
+                    {
+                        continue;
+                    }
+
+                    if (items[j].Occluder || depth < item.Depth - Tolerance.Draft)
                     {
                         cover.Add(Grow(items[j].Rect, Tol));
                     }
+                    else
+                    {
+                        flush.Add(items[j].Rect); // mặt lệch ≤ 4 mm (bắt điểm không chuẩn) = cùng mặt → liền mạch (16/12)
+                    }
                 }
 
-                foreach (Segment2 edge in item.Rect.Edges().Concat(item.Holes.SelectMany(h => h.Edges())))
+                foreach ((Segment2 edge, int outward) in Outward(item.Rect, 1).Concat(item.Holes.SelectMany(h => Outward(h, -1))))
                 {
-                    beyond.AddRange(Visible(edge, cover));
+                    beyond.AddRange(Visible(edge, cover.Concat(flush.Where(r => Continues(r, edge, outward)).Select(r => Grow(r, Tol))).ToList()));
                 }
             }
 
@@ -554,6 +564,24 @@ namespace TPArch.Core.Project
             drawing.CutOutline.Clear();
             drawing.CutOutline.AddRange(outline);
             return drawing;
+        }
+
+        /// <summary>
+        /// Đường mặt đất của mặt đứng: ngang chân công trình, chìa ra mỗi bên <paramref name="overhang"/>. Nét chân tường nằm trùng đường này thì bỏ khỏi hình (AGENTS mục 30: không
+        /// vẽ hai nét trùng nhau). Hình trống → null.
+        /// </summary>
+        public static Segment2? Ground(SectionDrawing drawing, double overhang)
+        {
+            if (drawing is null || drawing.Beyond.Count == 0)
+            {
+                return null;
+            }
+
+            double y = drawing.Beyond.Min(l => Math.Min(l.Start.Y, l.End.Y));
+            double x0 = drawing.Beyond.Min(l => Math.Min(l.Start.X, l.End.X)) - overhang;
+            double x1 = drawing.Beyond.Max(l => Math.Max(l.Start.X, l.End.X)) + overhang;
+            drawing.Beyond.RemoveAll(l => Math.Abs(l.Start.Y - y) <= Tolerance.Draft && Math.Abs(l.End.Y - y) <= Tolerance.Draft);
+            return new Segment2(new Vector2(x0, y), new Vector2(x1, y));
         }
 
         /// <summary>Khoảng trạm của các hốc trong khối mà đường cắt đi qua, kẹp trong khoảng cắt [<paramref name="a"/>, <paramref name="b"/>].</summary>
@@ -613,6 +641,27 @@ namespace TPArch.Core.Project
                     ? new Segment2(new Vector2(p0, fixedValue), new Vector2(p1, fixedValue))
                     : new Segment2(new Vector2(fixedValue, p0), new Vector2(fixedValue, p1));
             }
+        }
+
+        /// <summary>Bốn cạnh kèm phía ngoài của nó (+1 = phía X / Y lớn hơn); lỗ mở: "ngoài" là lòng lỗ (<paramref name="sign"/> = −1).</summary>
+        private static IEnumerable<(Segment2 Edge, int Outward)> Outward(SectionRect rect, int sign)
+        {
+            yield return (new Segment2(new Vector2(rect.X0, rect.Y0), new Vector2(rect.X1, rect.Y0)), -sign);
+            yield return (new Segment2(new Vector2(rect.X1, rect.Y0), new Vector2(rect.X1, rect.Y1)), sign);
+            yield return (new Segment2(new Vector2(rect.X0, rect.Y1), new Vector2(rect.X1, rect.Y1)), sign);
+            yield return (new Segment2(new Vector2(rect.X0, rect.Y0), new Vector2(rect.X0, rect.Y1)), -sign);
+        }
+
+        /// <summary>
+        /// Khối cùng mặt <paramref name="other"/> nối tiếp ra phía ngoài cạnh này (mặt tường chạy liền → không vạch ở chỗ nối). Hai khối cùng kết thúc ở cạnh đó thì đấy là mép thật: hai tường
+        /// gặp nhau ở góc nhà từng che lẫn nhau, mặt đứng mất nét hai góc (26/12).
+        /// </summary>
+        private static bool Continues(SectionRect other, Segment2 edge, int outward)
+        {
+            bool horizontal = Math.Abs(edge.Start.Y - edge.End.Y) <= Math.Abs(edge.Start.X - edge.End.X);
+            double at = horizontal ? edge.Start.Y : edge.Start.X;
+            double lo = horizontal ? other.Y0 : other.X0, hi = horizontal ? other.Y1 : other.X1;
+            return outward > 0 ? lo <= at + Tol && hi > at + Tol : hi >= at - Tol && lo < at - Tol;
         }
 
         /// <summary>Gộp các ô lỗ mở cùng cao độ chạm / chồng nhau theo phương ngang (lỗ mở trải nhiều dây cung — G5).</summary>
@@ -841,12 +890,12 @@ namespace TPArch.Core.Project
         public static List<SectionSolid> FromWall(Wall wall) => FromWall(wall, wall?.LeftFaceOffset ?? 0, (wall?.Thickness ?? 0) - (wall?.LeftFaceOffset ?? 0));
 
         /// <summary>
-        /// Như <see cref="FromWall(Wall)"/> + hốc đã gắn vào tường (<see cref="Wall.Niches"/> — <see cref="NicheRules.Attach"/>): mỗi hốc vào khối đoạn tường chứa miệng hốc (mặt cắt / mặt đứng
+        /// Như <see cref="FromWall(Wall)"/>, đầu tường kéo / cắt tới đúng chỗ nối như trên mặt bằng (bốn tường rời gặp nhau ở góc nhà vẫn kín góc — 26/12) + hốc đã gắn vào tường (<see cref="Wall.Niches"/> — <see cref="NicheRules.Attach"/>): mỗi hốc vào khối đoạn tường chứa miệng hốc (mặt cắt / mặt đứng
         /// công trình — spec walls/niche.md, 18/12 lượt 6).
         /// </summary>
         public static List<SectionSolid> FromWallWithNiches(Wall wall)
         {
-            List<SectionSolid> solids = FromWall(wall);
+            List<SectionSolid> solids = FromWall(wall, wall?.LeftFaceOffset ?? 0, (wall?.Thickness ?? 0) - (wall?.LeftFaceOffset ?? 0), joined: true);
             if (wall?.Niches is null || wall.Niches.Count == 0 || wall.IsFree || solids.Count == 0)
             {
                 return solids;
@@ -898,7 +947,7 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>Khối đứng giữa mặt trái (dời <paramref name="left"/>) và mặt phải (dời −<paramref name="right"/>) so với đường tường.</summary>
-        private static List<SectionSolid> FromWall(Wall wall, double left, double right)
+        private static List<SectionSolid> FromWall(Wall wall, double left, double right, bool joined = false)
         {
             var result = new List<SectionSolid>();
             if (wall is null || wall.Thickness <= 0 || wall.Height <= 0)
@@ -923,6 +972,15 @@ namespace TPArch.Core.Project
             double miter = 4 * t;
             List<Vector2> leftEdge = Polyline2.Offset(path, wall.Closed, left, miter);
             List<Vector2> rightEdge = Polyline2.Offset(path, wall.Closed, -right, miter);
+            if (joined && !wall.Closed)
+            {
+                var layout = new TPArch.Core.Walls.WallLayout(wall);
+                leftEdge[0] = layout.EndPoint(left, finish: false, atStart: true);
+                rightEdge[0] = layout.EndPoint(-right, finish: false, atStart: true);
+                leftEdge[leftEdge.Count - 1] = layout.EndPoint(left, finish: false, atStart: false);
+                rightEdge[rightEdge.Count - 1] = layout.EndPoint(-right, finish: false, atStart: false);
+            }
+
             var frame = new WallPathFrame(path, wall.Closed);
             double bottom = wall.BaseElevation;
             double top = wall.BaseElevation + wall.Height;

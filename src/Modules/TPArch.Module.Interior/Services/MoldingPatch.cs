@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TPArch.Core.Interior;
+using TPArch.Core.Palette;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
 using TPArch.UI.State;
@@ -75,7 +76,7 @@ namespace TPArch.Module.Interior.Services
 
             if (SquareEnds is bool square)
             {
-                molding.SquareEnds = square;
+                molding.Ends = square; // cả hai đầu, kể cả đầu người dùng đã cắt tay
             }
 
             if (OutlineOnly is bool outline)
@@ -131,6 +132,7 @@ namespace TPArch.Module.Interior.Services
         public const string ModeLines = "lines";
         public const string ModeRoom = "room";
         public const string ModeSection = "section";
+        public const string ModeElevation = "elevation";
 
         public static readonly MoldingDrawState Ceiling = new MoldingDrawState("interior.molding.", MoldingPlaces.Ceiling);
 
@@ -189,26 +191,48 @@ namespace TPArch.Module.Interior.Services
         }
 
         /// <summary>
-        /// Cách vẽ lần trước (bấm điểm mặt bằng / N Từ nét / P Phòng / C Mặt cắt) — gọi lại lệnh vào thẳng cách đó (người dùng 21/12: "đang vẽ chỉ mặt cắt thì khi bấm lệnh lại vẫn
-        /// nhớ là đang vẽ ở chế độ mặt cắt"; AGENTS mục 22).
+        /// Cách vẽ mặt bằng lần trước (bấm điểm / N Từ nét / P Phòng) — gọi lại lệnh vào thẳng cách đó (người dùng 21/12, AGENTS mục 22). Mặt cắt / mặt đứng theo nút gạt chung
+        /// Bằng · Cắt · Đứng (<see cref="DrawViewState"/>, spec ui/draw-any-view.md).
         /// </summary>
         public string Mode
         {
             get
             {
                 string value = ToolState.GetString(_prefix + "mode", ModePlan);
-                return value == ModeLines || value == ModeRoom || value == ModeSection ? value : ModePlan;
+                return value == ModeLines || value == ModeRoom ? value : ModePlan;
             }
 
             set => ToolState.SetString(_prefix + "mode", value);
         }
 
-        /// <summary>Đầu cuối của chỉ nhiều điểm trên mặt cắt (phím C: cắt / thấy / cụt) lần trước.</summary>
-        public int RunEnd
+        /// <summary>Cách vẽ khi vào lệnh: theo hình đang chọn trên tab.</summary>
+        public string StartMode => DrawViewState.Current == DrawViews.Section ? ModeSection : DrawViewState.Current == DrawViews.Elevation ? ModeElevation : Mode;
+
+        /// <summary>Vẽ trên mặt cắt / mặt đứng.</summary>
+        public static bool IsUpright(string mode) => mode == ModeSection || mode == ModeElevation;
+
+        /// <summary>Đổi cách vẽ trong lệnh: nút gạt trên tab và lần vẽ sau theo cùng.</summary>
+        public void Remember(string mode)
         {
-            get => MoldingEnds.Normalize((int)ToolState.GetNumber(_prefix + "runEnd", MoldingEnds.Cut));
-            set => ToolState.SetNumber(_prefix + "runEnd", MoldingEnds.Normalize(value));
+            DrawViewState.Current = mode == ModeSection ? DrawViews.Section : mode == ModeElevation ? DrawViews.Elevation : DrawViews.Plan;
+            if (!IsUpright(mode))
+            {
+                Mode = mode;
+            }
         }
+
+        /// <summary>Đầu trái, đầu phải của dải trên mặt cắt / mặt đứng lần trước (cắt / thấy / cụt), mỗi hình nhớ riêng.</summary>
+        public (int Left, int Right) Ends(string mode) => (End(mode, "runStart"), End(mode, "runEnd"));
+
+        public void SaveEnds(string mode, int left, int right)
+        {
+            ToolState.SetNumber(EndKey(mode, "runStart"), MoldingEnds.Normalize(left));
+            ToolState.SetNumber(EndKey(mode, "runEnd"), MoldingEnds.Normalize(right));
+        }
+
+        private int End(string mode, string name) => MoldingEnds.Normalize((int)ToolState.GetNumber(EndKey(mode, name), MoldingEnds.Cut));
+
+        private string EndKey(string mode, string name) => _prefix + (mode == ModeElevation ? "elevation." : string.Empty) + name;
 
         public bool SectionFlip
         {
@@ -348,7 +372,5 @@ namespace TPArch.Module.Interior.Services
         /// <summary>"Chỉ trần" / "Len tường".</summary>
         public string Title => MoldingPlaces.Title(Place);
 
-        /// <summary>"góc trần" / "góc sàn" (lời nhắc mặt cắt).</summary>
-        public string CornerWord => IsFloor ? "góc sàn" : "góc trần";
     }
 }

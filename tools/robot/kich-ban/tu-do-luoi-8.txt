@@ -1,0 +1,140 @@
+# Lưới trục đang đóng trong khối "Hệ trục" (AGENTS mục 29, 37): khối là một món như mọi món khác — dời, chép, xoay, lật, phóng, đổi màu, xóa, EXPLODE đều giữ đúng hình; mở ra, đóng lại vẫn vậy
+
+lenh _.OSMODE 0
+kem _luoi
+lenh (defun khoi (/ s) (setq s (ssget "_X" '((0 . "INSERT") (2 . "*-TRUC*") (410 . "Model")))) (if s s (ssadd)))
+lenh (defun tuthe (nhan / s i d) (setq s (khoi) i 0) (princ (strcat nhan " KHOI=" (itoa (sslength s)))) (while (< i (sslength s)) (setq d (entget (ssname s i)) i (1+ i)) (princ (strcat " [" (so (cadr (assoc 10 d))) "," (so (caddr (assoc 10 d))) " " (rtos (cdr (assoc 41 d)) 2 2) " " (rtos (cdr (assoc 42 d)) 2 2) " " (angtos (cdr (assoc 50 d)) 0 0) "]"))) (princ))
+lenh (defun trongkhoi (nhan ten / e d n b) (setq e (cdr (assoc -2 (tblsearch "BLOCK" ten))) n 0 b 0) (while e (setq d (entget e '("*"))) (if (= (cdr (assoc 0 d)) "LWPOLYLINE") (setq n (1+ n))) (if (assoc -3 d) (setq b (1+ b))) (setq e (entnext e))) (princ (strcat nhan " NET=" (itoa n) " DAU=" (itoa b))) (princ))
+lenh _.ZOOM _W -9000,-7000 22000,19000
+xong
+
+## Tầng đang vẽ + lưới 3 × 3 trục, cắt trục 2, dời riêng bóng 3 phía trên
+lenh TPA_LEVELS_FORM
+cho 1500
+nut "Lưu"
+cho 1500
+xong
+lenh TPA_GRID_QUICK
+cho 1200
+nhap "Từ trái sang phải" "2x4200"
+nhap "Từ dưới lên trên" "2x5000"
+nut "Vẽ"
+cho 800
+go 0,0
+phim ENTER
+xong
+lam _.BREAK (ssname (doc 4100 4300 -99999 99999) 0) _F 4200,2000 4200,3500
+lam _.MOVE (bong "3" 8000 8800 9000 14000)  0,0 300,700
+lam (ghi "ROI" -9000 22000 0 0)
+in dong
+mong "3 trục đứng (trục 2 hai khúc) + 3 trục ngang + 12 bóng" dong co "ROI CO=19"
+anh truoc-khi-dong
+
+## Đóng block tầng: hình không đổi, còn một khối
+lam TPA_GROUP_PACK 2000,2000
+lam (tuthe "dong")
+in dong
+mong "một khối ở nút 1-A" dong co "dong KHOI=1 [0,0 1 1 0]"
+anh da-dong
+
+## Mọi lệnh sửa trên khối
+tudo "khối hệ trục" het "" TPA_THU_VE_LUOI
+anh sau-tudo
+
+## Chép khối ra chỗ khác rồi xoay, lật khối gốc: bản chép đứng yên
+lam _.COPY (khoi)  0,0 0,-20000
+lam (setq chep (entlast))
+lam _.ROTATE (ssdel chep (khoi))  0,0 90
+lam (tuthe "xoay")
+in dong
+mong "khối gốc về tư thế thẳng, bản chép xoay bù để đứng yên" dong co "xoay KHOI=2 [0,-20000 1 1 270] [0,0 1 1 0]"
+lam _.ZOOM _W -26000,-26000 22000,19000
+anh goc-xoay-ban-chep-yen
+lam _.U
+lam _.U
+lam _.U
+lam _.ZOOM _W -9000,-7000 22000,19000
+lam (tuthe "lai")
+in dong
+mong "Ctrl+Z về một khối" dong co "lai KHOI=1 [0,0 1 1 0]"
+
+## Kéo méo khối (hai chiều phóng khác nhau): giữ đúng hình, báo một dòng; dời khối méo rồi Ctrl+Z một lần là về; thôi méo thì lưới như cũ
+lenh (defun phongx (x / d) (setq d (entget (ssname (khoi) 0))) (entmod (subst (cons 41 x) (assoc 41 d) d)) (princ))
+lam (phongx 1.5)
+in dong
+mong "báo một dòng" dong co "hai chiều phóng khác nhau"
+lam (tuthe "meo")
+in dong
+mong "khối giữ hình kéo méo" dong co "meo KHOI=1 [0,0 1.5 1 0]"
+anh keo-meo
+lam _.MOVE (khoi)  0,0 1000,500
+lam (tuthe "meo doi")
+in dong
+mong "dời khối méo: ở nguyên chỗ mới" dong co "meo doi KHOI=1 [1000,500 1.5 1 0]"
+lam _.U
+lam (tuthe "meo lai")
+in dong
+mong "Ctrl+Z một lần về chỗ cũ" dong co "meo lai KHOI=1 [0,0 1.5 1 0]"
+lam (phongx 1.0)
+lam (tuthe "thang")
+in dong
+mong "thôi méo: khối như cũ" dong co "thang KHOI=1 [0,0 1 1 0]"
+
+## Lật khối rồi mở ra sửa, tách hẳn: lưới lật nằm đúng chỗ, chữ đọc được
+lam _.MIRROR (khoi)  10000,0 10000,1000 _Y
+lam (tuthe "lat")
+in dong
+mong "khối về tư thế thẳng ở nút 1-A mới" dong co "lat KHOI=1 [20000,0 1 1 0]"
+anh da-lat
+lam TPA_GROUP_UNPACK (ssname (khoi) 0)
+lam (tuthe "tach")
+lam (khuc "truc2" 15700 15900)
+lam (hb "bong3" "3" 11000 12000)
+in dong
+mong "không còn khối" dong co "tach KHOI=0"
+mong "trục 2 lật giữ chỗ cắt" dong co "truc2=15800:-1500..2000;15800:3500..11500;"
+mong "bóng 3 giữ chỗ người dùng dời" dong co "bong3=11600:-2000;11300:12700;"
+anh da-tach
+
+## Đóng lại rồi EXPLODE: lưới ra Model vẫn là lưới của tool, khối cũ thành block thường
+lam TPA_GROUP_PACK 18000,2000
+lam (tuthe "dong2")
+in dong
+mong "đóng lại được" dong co "dong2 KHOI=1 [20000,0 1 1 0]"
+lam (setq ten (cdr (assoc 2 (entget (ssname (khoi) 0)))))
+lam _.EXPLODE (ssname (khoi) 0)
+lam (tuthe "no")
+lam (trongkhoi "ruot" ten)
+lam (khuc "no2" 15700 15900)
+in dong
+mong "không còn khối" dong co "no KHOI=0"
+mong "ruột khối cũ còn đủ nét, không còn dấu của tool" dong co "ruot NET=7 DAU=0"
+mong "trục 2 ở Model" dong co "no2=15800:-1500..2000;15800:3500..11500;"
+anh da-explode
+
+## Lưới vừa EXPLODE vẫn sống: dời trục 1 thì bóng đi theo, bấm trục hiện mini panel, đóng lại được
+lam _.MOVE (doc 19900 20100 -99999 99999)  0,0 1500,0
+lam (khuc "doi1" 21400 21600)
+lam (hb "bong1" "1" 21400 21600)
+in dong
+mong "trục 1 ở chỗ mới" dong co "doi1=21500:-1500..11500;"
+mong "hai bóng 1 đi theo" dong co "bong1=21500:-2000;21500:12000;"
+lam _.ZOOM _C 21500,6500 6000
+bam 21500,6200
+cho 1200
+mong "bấm trục → mini panel của trục 1" nut:"Đồng bộ" >= 1
+anh panel-sau-explode
+phim ESC
+phim ESC
+lam TPA_GROUP_PACK 18000,2000
+lam (tuthe "dong3")
+in dong
+mong "đóng lại thành một khối mới" dong co "dong3 KHOI=1 "
+
+## Xóa khối: lưới hết trên bản vẽ, vẽ lưới mới đúng chỗ đó được; đóng khối mới không lôi lưới đã xóa trở lại
+lam _.ZOOM _W 5000,-7000 27000,19000
+lam _.ERASE (khoi) 
+lam (tuthe "xoa")
+in dong
+mong "khối đã xóa không mọc lại" dong co "xoa KHOI=0"
+anh da-xoa-khoi

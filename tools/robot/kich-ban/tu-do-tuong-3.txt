@@ -1,0 +1,73 @@
+# Rà "tự do" (AGENTS mục 37) — màu, layer, bề rộng, mẫu hatch người dùng tự đổi còn nguyên khi tường đổi; nét tường vẫn là nét cũ nên dim bám góc, GROUP không mất
+kem _phong
+lenh (defun nets (loai) (ssget "_X" (list (cons 0 loai) (list -3 (list "TPA_VUNG_TUONG")))))
+lenh (defun dem (loai / ss) (if (setq ss (nets loai)) (sslength ss) 0))
+lenh (defun mon (loai) (if (nets loai) (ssname (nets loai) 0)))
+lenh (defun so (e ma khong / v) (if (setq v (assoc ma (entget e))) (cdr v) khong))
+lenh (defun khung (e / a b) (vla-getboundingbox (vlax-ename->vla-object e) (quote a) (quote b)) (setq a (vlax-safearray->list a) b (vlax-safearray->list b)) (mapcar (function (lambda (v) (fix (+ v (if (< v 0) -0.5 0.5))))) (list (car a) (cadr a) (car b) (cadr b))))
+lenh (defun bien (nhan / e) (setq e (mon "LWPOLYLINE")) (princ (strcat "\n" nhan " BIEN " (itoa (dem "LWPOLYLINE")) (if (ssmemb bien0 (nets "LWPOLYLINE")) " net-cu" " net-moi") " mau" (itoa (so e 62 256)) " " (so e 8 "") " rong" (rtos (so e 43 0.0) 2 0) " khung" (vl-princ-to-string (khung e)))) (princ))
+lenh (defun maucac (/ s i r) (setq s (nets "HATCH") i 0 r "") (while (and s (< i (sslength s))) (setq r (strcat r "/" (so (ssname s i) 2 "") "x" (rtos (so (ssname s i) 41 0.0) 2 0)) i (1+ i))) r)
+lenh (defun to (nhan / e) (setq e (mon "HATCH")) (princ (strcat "\n" nhan " TO " (itoa (dem "HATCH")) (if e (strcat (if (ssmemb to0 (nets "HATCH")) " net-cu" " net-moi") " mau" (itoa (so e 62 256)) " " (so e 2 "") " tyle" (rtos (so e 41 0.0) 2 1) " khung" (vl-princ-to-string (khung e)) " cac" (maucac)) ""))) (princ))
+lenh (vl-load-com)
+lenh (setq bien0 (mon "LWPOLYLINE") to0 (mon "HATCH"))
+lenh (progn (command "_.-LAYER" "_N" "CUA-TOI" "_C" "4" "CUA-TOI" "") (princ))
+
+## Đổi màu, layer, bề rộng nét tường; đổi màu, mẫu hatch
+lam _.CHPROP !bien0  _C 1 _LA CUA-TOI 
+lam _.PEDIT !bien0 _W 20 
+lam _.CHPROP !to0  _C 3 
+lenh (progn (vla-setpattern (vlax-ename->vla-object to0) 1 "ANSI37") (vla-put-patternscale (vlax-ename->vla-object to0) 25.0) (vla-evaluate (vlax-ename->vla-object to0)) (princ))
+xong
+lenh (bien "doi") (to "doi")
+xong
+in dong
+mong "Đổi xong: nét tường còn đúng màu, layer, bề rộng vừa đổi" dong co "doi BIEN 1 net-cu mau1 CUA-TOI rong20"
+mong "Đổi xong: hatch đúng màu, mẫu vừa đổi" dong co "doi TO 1 net-cu mau3 ANSI37 tyle25 "
+anh doi-mau
+
+## Dim bám hai góc phòng, gom GROUP nét tường
+lam _.DIMLINEAR _END 5100,-100 _END 5100,4100 5700,2000
+in dong
+lenh (setq dim0 (ssname (ssget "_X" (list (cons 0 "DIMENSION"))) 0))
+lam _.DIMLINEAR _END 5000,0 _END 5000,4000 4400,2000
+lenh (setq dim1 (ssname (ssget "_X" (list (cons 0 "DIMENSION"))) 0))
+lenh (defun dai (nhan) (princ (strcat "\n" nhan " DIM " (rtos (so dim0 42 0.0) 2 0) " TRONG " (rtos (so dim1 42 0.0) 2 0) " phan-ung" (itoa (length (vl-remove-if-not (function (lambda (x) (= (car x) 330))) (entget bien0)))))) (princ))
+xong
+
+## Vẽ lại bằng nút ⟳: không được mất gì
+lam TPA_WALL_REGEN
+lenh (bien "velai") (to "velai") (dai "velai")
+xong
+mong "Vẽ lại tường: nét cũ, màu, layer, bề rộng còn nguyên" dong co "velai BIEN 1 net-cu mau1 CUA-TOI rong20"
+mong "Vẽ lại tường: hatch cũ, màu, mẫu còn nguyên" dong co "velai TO 1 net-cu mau3 ANSI37 tyle25 "
+
+## Tool đổi tường (thêm cửa thứ hai): sửa ngay trên nét cũ
+lenh TPA_OPENING_ADD
+cho 1500
+bam 2500,4000
+cho 800
+phim ESC
+xong
+lenh (bien "themcua") (to "themcua") (dai "themcua")
+xong
+mong "Thêm cửa: nét tường cũ hoặc hai nét cùng màu, layer, bề rộng" dong co "mau1 CUA-TOI rong20"
+mong "Thêm cửa: hai dim bám góc tường không nhảy" dong co "themcua DIM 4200 TRONG 4000"
+mong "Thêm cửa: hatch cùng màu, mẫu" dong co "mau3 ANSI37 tyle25 "
+in dong
+anh them-cua
+
+## Kéo cả nửa phòng lên 500: hatch theo, dim theo
+lam _.STRETCH _C -150,2000 5150,4400  0,0 0,500
+lenh (bien "keo") (to "keo") (dai "keo")
+xong
+in dong
+mong "Kéo phòng: hatch cả hai mảnh vẫn mẫu, tỷ lệ người dùng chọn" dong co "cac/ANSI37x25/ANSI37x25"
+mong "Kéo phòng: dim bám góc đo số mới" dong co "keo DIM 4700 TRONG 4500"
+anh keo-len
+
+## Thêm lần nữa: dim vẫn còn bám
+lam _.STRETCH _C -150,2000 5150,4900  0,0 0,300
+lenh (bien "keo2") (to "keo2") (dai "keo2")
+xong
+in dong
+mong "Kéo lần hai: dim vẫn bám góc phòng" dong co "keo2 DIM 5000 TRONG 4800"

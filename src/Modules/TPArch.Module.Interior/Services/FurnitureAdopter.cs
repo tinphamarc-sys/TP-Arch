@@ -120,7 +120,7 @@ namespace TPArch.Module.Interior.Services
                 }
             }
 
-            FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
+            FurnitureScheduleRenderer.UpdateAll(tr, db);
             var result = new PartnerApplyResult();
             result.Warnings.Add($"Nhận nuôi đồ \"{item.Name}\" ({item.SizeText}).");
             return Fingerprints.Read(tr, tr.GetObject(target, OpenMode.ForRead)) is null

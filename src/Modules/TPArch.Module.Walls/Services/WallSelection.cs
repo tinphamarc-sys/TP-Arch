@@ -30,37 +30,19 @@ namespace TPArch.Module.Walls.Services
     /// </summary>
     internal static class WallSelection
     {
-        /// <summary>Hỏi người dùng chọn; trả về danh sách rỗng nếu ESC / không chọn được tường nào.</summary>
-        public static List<WallItem> Prompt(Editor ed, Transaction tr, string message, List<string> warnings)
+        /// <summary>
+        /// Hỏi người dùng chọn (bấm lần lượt, quét khung, Shift + bấm bỏ ra — <see cref="WallPicker"/>); trả theo thứ tự bấm, danh sách rỗng nếu ESC / không chọn được tường nào.
+        /// </summary>
+        /// <param name="with">Tường đã chọn ở câu hỏi trước (tường gốc khi gộp): tim vẫn sáng trong lúc chọn tiếp.</param>
+        public static List<WallItem> Prompt(Editor ed, Transaction tr, string message, List<string> warnings, IReadOnlyList<WallItem>? with = null)
         {
             var options = new PromptSelectionOptions { MessageForAdding = message };
             var filter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "INSERT,LWPOLYLINE,HATCH,LINE") });
-            PromptSelectionResult result = ed.GetSelection(options, filter);
-            var walls = new List<WallItem>();
-            if (result.Status != PromptStatus.OK)
+            ed.SetImpliedSelection(System.Array.Empty<ObjectId>()); // vùng chọn sẵn đã xét rồi: để lại thì GetSelection lấy luôn, không hỏi
+            using (var picker = new WallPicker(ed, tr, warnings, with))
             {
-                return walls;
+                return picker.Walls(ed.GetSelection(options, filter));
             }
-
-            var seen = new HashSet<string>(System.StringComparer.Ordinal);
-            foreach (SelectedObject selected in result.Value)
-            {
-                if (selected is null)
-                {
-                    continue;
-                }
-
-                Vector2? at = selected is PickPointSelectedObject pick ? pick.PickPoint.PointOnLine.ToVector2() : (Vector2?)null;
-                foreach (WallItem item in TryReadAll(tr, selected.ObjectId, warnings, at))
-                {
-                    if (seen.Add(item.Wall.Id))
-                    {
-                        walls.Add(item);
-                    }
-                }
-            }
-
-            return walls;
         }
 
         /// <summary>Mọi tường trong Model và các Layout (dùng cho "Áp dụng lại cho tường").</summary>
@@ -73,7 +55,7 @@ namespace TPArch.Module.Walls.Services
             foreach (ObjectId blockId in table)
             {
                 var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
-                if (!block.IsLayout && !GroupBlockSpaces.IsGroup(tr, blockId)) // + block nhóm (ADR-0022)
+                if (!GroupBlockSpaces.IsLive(tr, db, block)) // + khối tầng còn trên bản vẽ (ADR-0022)
                 {
                     continue;
                 }
@@ -103,108 +85,18 @@ namespace TPArch.Module.Walls.Services
         public static WallItem? TryReadPicked(Transaction tr, ObjectId id, List<string> warnings, Vector2? at = null) =>
             TryRead(tr, id, warnings) ?? TryReadOpening(tr, id, warnings)?.Item ?? RegionWalls(tr, id, warnings, at).FirstOrDefault();
 
-        /// <summary>Tường của đối tượng: chính tường / tường chứa cửa / các tường của vùng gộp (bấm: chỉ tường gần chỗ bấm nhất).</summary>
-        public static List<WallItem> TryReadAll(Transaction tr, ObjectId id, List<string> warnings, Vector2? at = null)
-        {
-            WallItem? direct = TryRead(tr, id, warnings) ?? TryReadOpening(tr, id, warnings)?.Item;
-            if (direct != null)
-            {
-                return new List<WallItem> { direct };
-            }
-
-            List<WallItem> walls = RegionWalls(tr, id, warnings, at);
-            return at.HasValue ? walls.Take(1).ToList() : walls;
-        }
-
         /// <summary>
-        /// Đối tượng của vùng gộp (polyline biên / lỗ, hatch, nét trát — ADR-0021) → các tường của vùng trong cùng không gian; có <paramref name="at"/> → tường có tim gần
-        /// điểm đó nhất đứng đầu. Không phải → rỗng.
+        /// Đối tượng của vùng gộp (polyline biên / lỗ, hatch, nét trát — ADR-0021) → các tường của vùng trong cùng không gian; có <paramref name="at"/> → tường gần điểm đó nhất đứng đầu.
+        /// Không phải → rỗng. Đọc nhiều đối tượng một lúc → dùng chung một <see cref="RegionWallReader"/>.
         /// </summary>
         public static List<WallItem> RegionWalls(Transaction tr, ObjectId id, List<string> warnings, Vector2? at)
         {
-            var result = new List<WallItem>();
-            if (id.IsNull || id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || !(WallEntities.RegionTag(entity) is { } tag))
-            {
-                return result;
-            }
-
-            var space = (BlockTableRecord)tr.GetObject(entity.OwnerId, OpenMode.ForRead);
-            HashSet<string>? ids = null;
-            if (tag.WallId.Length > 0)
-            {
-                ids = new HashSet<string>(System.StringComparer.Ordinal) { tag.WallId }; // nét trát của một tường
-            }
-            else
-            {
-                // Hatch / lỗ: dữ liệu nằm trên polyline biên ngoài cùng tầng + khóa (chính nó, biên liên kết của hatch, hoặc biên bao quanh lỗ).
-                foreach (ObjectId other in space)
-                {
-                    if (other.IsErased || !(tr.GetObject(other, OpenMode.ForRead) is Polyline outer) || !(WallEntities.RegionTag(outer) is { } outerTag)
-                        || outerTag.Role != WallEntities.RoleOuter || outerTag.Level != tag.Level || outerTag.Key != tag.Key)
-                    {
-                        continue;
-                    }
-
-                    bool owns = other == id
-                        || (entity is Hatch hatch && hatch.Associative && hatch.GetAssociatedObjectIds().Cast<ObjectId>().Contains(other))
-                        || (tag.Role == WallEntities.RoleHole && outer.Bounds is Extents3d box && entity.Bounds is Extents3d inner && Contains(box, inner));
-                    if (owns && WallEntities.ReadRegion(tr, outer) is WallRegionData data)
-                    {
-                        ids = new HashSet<string>(data.WallIds, System.StringComparer.Ordinal);
-                        break;
-                    }
-                }
-            }
-
-            if (ids is null || ids.Count == 0)
-            {
-                return result;
-            }
-
-            foreach (ObjectId other in space)
-            {
-                if (other.IsErased || !(tr.GetObject(other, OpenMode.ForRead) is Curve))
-                {
-                    continue;
-                }
-
-                WallItem? item = TryRead(tr, other, warnings);
-                if (item != null && ids.Contains(item.Wall.Id))
-                {
-                    result.Add(item);
-                }
-            }
-
-            if (at is Vector2 point)
-            {
-                result = result.OrderBy(w => Distance(w.Wall, point)).ToList();
-            }
-
-            return result;
+            List<WallItem> walls = new RegionWallReader(tr, warnings).Of(id);
+            return at is Vector2 point ? walls.OrderBy(w => WallPicks.Distance(w.Wall, point)).ToList() : walls;
         }
 
         /// <summary>Nét của chính tool tường (nét tim, vùng gộp, hatch, nét trát — ADR-0021): lệnh "nét CAD → tường" phải bỏ qua, không tạo tường chồng tường.</summary>
         public static bool IsToolEntity(Transaction tr, DBObject obj) => WallEntities.IsWall(tr, obj) || WallEntities.RegionTag(obj) != null || SeenLines.IsSeen(obj);
-
-        internal static double Distance(Wall wall, Vector2 point)
-        {
-            IReadOnlyList<Vector2> points = wall.Points;
-            double best = double.MaxValue;
-            for (int i = 0; i + 1 < points.Count; i++)
-            {
-                best = System.Math.Min(best, new Segment2(points[i], points[i + 1]).DistanceTo(point));
-            }
-
-            if (wall.Closed && points.Count > 2)
-            {
-                best = System.Math.Min(best, new Segment2(points[points.Count - 1], points[0]).DistanceTo(point));
-            }
-
-            return best;
-        }
-
-        private static bool Contains(Extents3d outer, Extents3d inner) =>
-            inner.MinPoint.X >= outer.MinPoint.X && inner.MinPoint.Y >= outer.MinPoint.Y && inner.MaxPoint.X <= outer.MaxPoint.X && inner.MaxPoint.Y <= outer.MaxPoint.Y;
 
         /// <summary>Block cửa → (tường chứa nó, mã lỗ mở); null nếu không phải block cửa / tường không còn / cửa không còn trong tường.</summary>
         public static (WallItem Item, string OpeningId)? TryReadOpening(Transaction tr, ObjectId id, List<string> warnings)

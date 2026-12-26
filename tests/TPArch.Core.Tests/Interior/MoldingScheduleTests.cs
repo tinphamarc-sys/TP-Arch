@@ -74,7 +74,47 @@ namespace TPArch.Core.Tests.Interior
             Assert.Contains(table.Rows, r => r[7].Length == 0 && r[8].Length == 0 && r[6] == "1.25"); // chưa có đơn giá → ô trống
             Assert.Equal("15.25", table.Totals![6]);
             Assert.Equal("1 680 000", table.Totals[8]);
+
+            TableSpec unpriced = MoldingScheduleRules.Table(MoldingScheduleRules.Rows(new[] { (Molding(), 1250.0, string.Empty) }), new MoldingSchedule());
+            Assert.Equal(string.Empty, unpriced.Totals![8]);
+            Assert.Equal("300 000", unpriced.Total(unpriced.ColumnKeys[8], new[] { ("300 000", (string?)string.Empty) })); // tự gõ tiền vào bảng
         }
+
+        private static TableCellEdit Typed(MoldingScheduleRow row, string column, string text, bool key = true)
+        {
+            TableSpec table = MoldingScheduleRules.Table(new[] { row }, new MoldingSchedule());
+            return new TableCellEdit(1, 0, column, table.Text(row.Key, column)!, text, table.ColumnKeys.ToDictionary(c => c, c => table.Text(row.Key, c)!), key ? row.Key : string.Empty);
+        }
+
+        [Fact]
+        public void Price_And_Supplier_Can_Be_Typed_In_The_Table()
+        {
+            CeilingMolding mine = Molding(0, "PU-60");
+            CeilingMolding priced = Molding(95000, "PU-60");
+            MoldingScheduleRow row = MoldingScheduleRules.Rows(new[] { (mine, 14000.0, "P1") }).Single();
+            foreach (bool key in new[] { true, false }) // gõ trên bảng, hay đọc từ file đối tác
+            {
+                TableCellEdit price = Typed(row, "DON_GIA_D_M", "120.000 đ", key);
+                Assert.True(MoldingScheduleRules.CanTake(price));
+                Assert.True(MoldingScheduleRules.IsOn(mine, price));
+                Assert.False(MoldingScheduleRules.IsOn(priced, price)); // cùng mã mà khác giá: dòng khác
+            }
+
+            MoldingScheduleRules.Put(mine, Typed(row, "DON_GIA_D_M", "120.000 đ"));
+            MoldingScheduleRules.Put(mine, Typed(row, "MA_NCC", " HG-80 "));
+            Assert.Equal((120000, "HG-80"), (mine.UnitPrice, mine.SupplierCode));
+            Assert.Equal(1680000, MoldingScheduleRules.Rows(new[] { (mine, 14000.0, "P1") }).Single().Amount);
+            MoldingScheduleRules.Put(mine, Typed(row, "DON_GIA_D_M", string.Empty));
+            Assert.Equal(0, mine.UnitPrice);
+        }
+
+        [Theory]
+        [InlineData("DON_GIA_D_M", "báo giá sau")]
+        [InlineData("DON_GIA_D_M", "-5")]
+        [InlineData("DAI_M", "12")]
+        [InlineData("THANH_TIEN_D", "500 000")]
+        public void Other_Text_Stays_On_The_Table_Only(string column, string text) =>
+            Assert.False(MoldingScheduleRules.CanTake(Typed(MoldingScheduleRules.Rows(new[] { (Molding(), 1000.0, "P1") }).Single(), column, text)));
 
         [Fact]
         public void Schedule_Round_Trips_Envelope()

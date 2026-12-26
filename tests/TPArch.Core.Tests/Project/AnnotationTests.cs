@@ -437,41 +437,24 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void To_Local_Undoes_To_World()
+        public void A_Set_From_An_Older_Version_Gets_Its_Records_From_The_Drawn_Tags()
         {
-            var origin = new TPArch.Core.Geometry.Vector2(1000, 2000);
-            var tag = new TagPlacement { At = new TPArch.Core.Geometry.Vector2(350, -120), Rotation = 0.3 };
+            AnnotationSet set = AnnotationStorage.TagSets.Unwrap(new TPArch.Core.Persistence.DataEnvelope(AnnotationStorage.TagSetType, 1,
+                "{\"id\":\"x\",\"tagHandles\":[10,11,12],\"tagOverrides\":[{\"sourceId\":\"door-1\",\"hasPosition\":true,\"x\":10,\"y\":20,\"rotation\":1,\"texts\":{\"ma\":\"D9\"}},"
+                + "{\"sourceId\":\"door-2\",\"hidden\":true},{\"sourceId\":\"door-gone\",\"hasPosition\":true}]}"));
+            var pose = new TagPose(new TPArch.Core.Geometry.Vector2(5, 6), 0.5);
+            Assert.Equal(1, set.OpenRecords(h => h == 12 ? ((string, TagPose)?)null : (h == 10 ? "door-1" : "a:0", pose)));
 
-            (TPArch.Core.Geometry.Vector2 world, double rotation) = AnnotationRules.ToWorld(tag, origin, 0.7);
-            (TPArch.Core.Geometry.Vector2 local, double back) = AnnotationRules.ToLocal(world, rotation, origin, 0.7);
+            Assert.Empty(set.TagOverrides);
+            Assert.Equal(new[] { "door-1", "a:0", "door-2" }, set.Records.Select(r => r.SourceId));
+            Assert.Equal((10L, true, "D9"), (set.Records[0].Handle, set.Records[0].Hand, set.Records[0].TextFor("MA")));
+            Assert.True(set.Records[0].Pose.IsAt(pose) && set.Records[0].Auto.IsAt(pose));
+            Assert.False(set.Records[1].Hand);
+            Assert.True(set.Records[2].Hidden);
 
-            Assert.Equal(350, local.X, 6);
-            Assert.Equal(-120, local.Y, 6);
-            Assert.Equal(0.3, back, 6);
-        }
-
-        [Fact]
-        public void Tag_Override_Moves_Hides_And_Round_Trips()
-        {
-            var set = new AnnotationSet();
-            TagOverride moved = set.EnsureOverride("door-1");
-            moved.HasPosition = true;
-            moved.X = 10;
-            moved.Y = 20;
-            moved.Rotation = 1;
-            moved.Texts["ma"] = "D9";
-            set.EnsureOverride("door-2").Hidden = true;
-
-            AnnotationSet back = AnnotationStorage.TagSets.Unwrap(AnnotationStorage.TagSets.Wrap(set));
-            var tag = new TagPlacement { At = new TPArch.Core.Geometry.Vector2(0, 0), SourceId = "door-1" };
-
-            Assert.Same(back.OverrideFor("door-1"), back.EnsureOverride("door-1"));
-            Assert.True(AnnotationRules.ApplyOverride(tag, back.OverrideFor(tag.SourceId)));
-            Assert.Equal(10, tag.At.X, 6);
-            Assert.Equal(1, tag.Rotation, 6);
-            Assert.Equal("D9", back.OverrideFor("door-1")!.TextFor("MA"));
-            Assert.False(AnnotationRules.ApplyOverride(new TagPlacement(), back.OverrideFor("door-2")));
-            Assert.True(AnnotationRules.ApplyOverride(new TagPlacement(), back.OverrideFor("other")));
+            set.TagHandles.Add(99);
+            Assert.Equal(0, set.OpenRecords(_ => ("b:0", pose))); // đã có sổ thì thôi
+            Assert.Equal(3, set.Records.Count);
         }
 
         [Theory]

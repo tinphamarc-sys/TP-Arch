@@ -1,0 +1,103 @@
+# Mặt cắt, mặt đứng công trình phải có đủ tường (26/12): tường bị cắt tô đặc, tường phía sau, hai góc nhà của mặt đứng, một nét mặt đất. Tách tường, kéo tường rồi ⟳ vẫn đúng.
+kem _phong
+kem _dem-khung
+lenh _.ZOOM _W -3000,-4000 25000,12000
+xong
+
+## Mặt cắt A-A cắt ngang phòng (y = 2000), nhìn lên
+lenh TPA_SECTION_VIEW
+cho 1200
+go -500,2000
+phim ENTER
+go 7000,2000
+phim ENTER
+cho 300
+phim ENTER
+cho 300
+go 2500,3000
+phim ENTER
+cho 500
+phim ENTER
+cho 500
+phim ENTER
+cho 500
+go 9000,0
+phim ENTER
+cho 800
+xong
+lenh (setq a (last (khoi "*_MAT_CAT_*")))
+lenh (princ (strcat "\nCAT " (nettuong a)))
+xong
+in dong
+mong "mặt cắt: hai tường bị cắt tô đặc, dày đúng 100, tường sau có chân và đỉnh" dong co "CAT to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200"
+
+## Mặt đứng nhìn từ phía cửa (y = -2000)
+lenh TPA_ELEVATION_VIEW
+cho 1200
+go -500,-2000
+phim ENTER
+go 7000,-2000
+phim ENTER
+cho 300
+phim ENTER
+cho 300
+go 2500,3000
+phim ENTER
+cho 500
+phim ENTER
+cho 500
+phim ENTER
+cho 500
+go 9000,-6000
+phim ENTER
+cho 800
+xong
+lenh (setq b (last (khoi "*_MAT_CAT_*")))
+lenh (princ (strcat "\nDUNG " (nettuong b)))
+xong
+in dong
+mong "mặt đứng: đủ hai góc nhà, ô cửa, một nét chân" dong co "DUNG to 0 dung 400 1560 2460 5600 ngang 0 2200 3200"
+lenh _.ZOOM _W 7500,-8000 18500,5000
+xong
+anh mat-cat
+
+## Tách vòng tường thành bốn tường: hình không đổi (hai tường gặp nhau ở góc không che mất nét góc)
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+lenh (setq t1 (ssget "_X" '((-3 ("TPA_TUONG")))))
+xong
+lenh (sssetfirst nil t1)
+lam TPA_WALL_EXPLODE
+phim ESC
+lam TPA_VIEW_UPDATE
+lenh (princ (strcat "\nTACH " (itoa (sslength (ssget "_X" '((-3 ("TPA_TUONG")))))) " cat " (nettuong a) " | dung " (nettuong b)))
+xong
+in dong
+mong "tách thành bốn tường: mặt cắt, mặt đứng y như cũ, không thêm vạch ở góc" dong co "TACH 4 cat to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 | dung to 0 dung 400 1560 2460 5600 ngang 0 2200 3200"
+
+## Kéo tường phải ra 1000 rồi ⟳: mặt cắt, mặt đứng rộng theo
+lam _.STRETCH _C 4500,-500 5500,4500  0,0 1000,0
+lam TPA_VIEW_UPDATE
+lenh (princ (strcat "\nKEO cat " (nettuong a) " | dung " (nettuong b)))
+xong
+in dong
+mong "kéo tường phải ra 1000: cả hai hình rộng thêm 1000" dong co "KEO cat to 2 dung 400 500 6500 6600 ngang 0 0 0 3200 3200 3200 | dung to 0 dung 400 1560 2460 6600 ngang 0 2200 3200"
+lenh _.ZOOM _W 7500,-8000 18500,5000
+xong
+anh sau-khi-keo
+
+## Mô hình 3D: đủ khối tường, góc nhà kín (6,2 x 4,2 trừ 6 x 4, cao 3,2, trừ ô cửa 0,9 x 2,2 dày 0,1 = 6,330 m³)
+lenh (defun thetich (e / n v) (setq n 0 v 0.0) (vlax-for o (vla-Item (vla-get-Blocks (vla-get-ActiveDocument (vlax-get-acad-object))) (cdr (assoc 2 (entget e)))) (if (= (vla-get-ObjectName o) "AcDb3dSolid") (setq n (1+ n) v (+ v (vla-get-Volume o))))) (strcat (itoa n) " khoi " (rtos (/ v 1e9) 2 3) " m3"))
+xong
+lenh TPA_3D_BUILD
+cho 1200
+go 9000,9000
+phim ENTER
+cho 1500
+phim ESC
+xong
+lenh (setq m (entlast))
+lenh (progn (princ (strcat "\nKHOI3D " (thetich m))) (princ))
+xong
+in dong
+mong "mô hình 3D: sáu khối tường, thể tích đúng như tính tay" dong co "KHOI3D 6 khoi 6.33 m3"

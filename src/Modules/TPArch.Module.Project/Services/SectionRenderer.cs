@@ -407,6 +407,7 @@ namespace TPArch.Module.Project.Services
         {
             ObjectId edge = Layer(LayerIds.WallEdge);
             ObjectId fill = Layer(LayerIds.WallHatch);
+            Segment2? ground = view.IsElevation ? SectionCutter.Ground(drawing, TextHeight * 4) : null; // mặt đứng: đường mặt đất đậm dưới chân công trình
             foreach (Segment2 line in drawing.Beyond)
             {
                 AddWeighted(block, EntityFactory.CreateLine(line), edge, LineWeight.LineWeight018);
@@ -429,14 +430,9 @@ namespace TPArch.Module.Project.Services
                 AddWeighted(block, EntityFactory.CreateLine(line), edge, LineWeight.LineWeight050);
             }
 
-            // Mặt đứng: đường mặt đất đậm dưới chân công trình.
-            if (view.IsElevation && drawing.Beyond.Count > 0)
+            if (ground is Segment2 floor)
             {
-                double ground = drawing.Beyond.Min(l => Math.Min(l.Start.Y, l.End.Y));
-                double x0 = drawing.Beyond.Min(l => Math.Min(l.Start.X, l.End.X)) - (TextHeight * 4);
-                double x1 = drawing.Beyond.Max(l => Math.Max(l.Start.X, l.End.X)) + (TextHeight * 4);
-                AddWeighted(block, EntityFactory.CreateLine(new Segment2(new Vector2(x0, ground), new Vector2(x1, ground))), edge,
-                    LineWeight.LineWeight070);
+                AddWeighted(block, EntityFactory.CreateLine(floor), edge, LineWeight.LineWeight070);
             }
         }
 
@@ -587,9 +583,9 @@ namespace TPArch.Module.Project.Services
                 }
 
                 var reference = (Entity)_tr.GetObject(id, OpenMode.ForRead);
-                if (reference.ExtensionDictionary.IsNull || !reference.Visible)
+                if (reference.ExtensionDictionary.IsNull || (reference is BlockReference && !reference.Visible))
                 {
-                    continue;
+                    continue; // nét tim của tường luôn ẩn (01/12) — vẫn là tường
                 }
 
                 DataEnvelope? envelope = EnvelopeStore.Read(_tr, reference);
@@ -661,7 +657,7 @@ namespace TPArch.Module.Project.Services
                 }
                 else
                 {
-                    result.AddRange(xref.Walls.Select(w => (SectionSolids.FromWall(w), "xref")));
+                    result.AddRange(xref.Walls.Select(w => (SectionSolids.FromWallWithNiches(w), "xref")));
                 }
 
                 result.AddRange(xref.Solids.Select(s => (s, "xref")));

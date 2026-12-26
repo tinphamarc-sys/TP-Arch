@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.Serialization;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Sheets;
 using TPArch.Core.Walls;
@@ -139,7 +140,6 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "tagHideLevel", Order = 24, EmitDefaultValue = false)]
         public bool TagHideLevel { get; set; }
 
-        /// <summary>Handle (hex) của ký hiệu cos mặt bằng gốc của phòng; rỗng = chưa có.</summary>
         /// <summary>Phòng KHÔNG có trần (mini panel Trần "Không trần" — spec deploy-components C1c): mặt cắt không vẽ trần / ty treo; lớp trần giữ để bật lại. Trường có mặc định.</summary>
         [DataMember(Name = "noCeiling", Order = 26, EmitDefaultValue = false)]
         public bool NoCeiling { get; set; }
@@ -191,8 +191,19 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "ledCoveDepth", Order = 37, EmitDefaultValue = false)]
         public double LedDepth { get; set; }
 
+        /// <summary>Handle (hex) của ký hiệu cos mặt bằng gốc của phòng; rỗng = chưa có.</summary>
         [DataMember(Name = "levelMarkHandle", Order = 25, EmitDefaultValue = false)]
         public string LevelMarkHandle { get; set; } = string.Empty;
+
+        /// <summary>Layer tool đặt cho tag lần gần nhất (null = bản vẽ trước 26/12). Tag đang ở layer khác = người dùng đã đổi → giữ (AGENTS mục 29).</summary>
+        [DataMember(Name = "tagLayer", Order = 39, EmitDefaultValue = false)]
+        public string? TagLayer { get; set; }
+
+        /// <summary>
+        /// Có cạnh là nét của người dùng: tường tool ở đó đã EXPLODE / đóng block, nét còn nguyên chỗ (<see cref="RoomRegions.Follow"/>) → phòng giữ biên, không báo hở. Vẽ lại tường đủ kín → tự hết.
+        /// </summary>
+        [DataMember(Name = "cadSides", Order = 40, EmitDefaultValue = false)]
+        public bool CadSides { get; set; }
 
         public IReadOnlyList<Vector2> Points => Boundary.Select(v => new Vector2(v.X, v.Y)).ToList();
 
@@ -489,17 +500,44 @@ namespace TPArch.Core.Interior
 
         /// <summary>
         /// Dời tag TRONG phòng (người dùng 13/12: "tên phòng phải được di chuyển tự do, không giật lag"): chỉ điểm tag đổi — biên, nét len / phào / trần giữ nguyên, không tìm lại
-        /// biên theo tường. Điểm mới nằm ngoài biên (dời sang phòng khác) hoặc phòng chưa có biên → false, không đổi gì (tìm lại biên như cũ).
+        /// biên theo tường. Điểm mới nằm ngoài biên (dời sang phòng khác) hoặc phòng chưa có biên → false, không đổi gì (tìm lại biên như cũ). Chữ ĐANG để bên ngoài phòng sẵn (phòng nhỏ) thì dời
+        /// đâu cũng chỉ là dời chữ.
         /// </summary>
         public static bool MoveTagInside(Room room, Vector2 to)
         {
-            if (room is null || room.Boundary is null || room.Boundary.Count < 3 || !Covers(room, to))
+            if (room is null || room.Boundary is null || room.Boundary.Count < 3 || (!Covers(room, to) && Covers(room, room.Label)))
             {
                 return false;
             }
 
             room.Label = to;
             return true;
+        }
+
+        /// <summary>
+        /// Điểm dò lại biên của phòng: điểm tag; tag người dùng kéo RA NGOÀI phòng (phòng nhỏ, chữ để bên cạnh) → một điểm trong biên đang có, phòng vẫn cập nhật được.
+        /// </summary>
+        public static Vector2 Seed(Room room) =>
+            room.Boundary.Count < 3 || Covers(room, room.Label) ? room.Label : RoomGeometry.LabelPoint(room.Points);
+
+        /// <summary>Hai đa giác kín là một hình (đỉnh đầu, chiều đi khác nhau vẫn là một) — biên không đổi thì không vẽ lại (AGENTS mục 33).</summary>
+        public static bool SameBoundary(IReadOnlyList<Vector2> a, IReadOnlyList<Vector2> b, double tolerance = 0.01)
+        {
+            List<Vector2> p = Outline(a), q = Outline(b);
+            return p.Count >= 3 && p.Count == q.Count
+                && Enumerable.Range(0, q.Count).Any(shift => Enumerable.Range(0, p.Count).All(i => p[i].DistanceTo(q[(i + shift) % q.Count]) <= tolerance));
+        }
+
+        /// <summary>Đỉnh thật, ngược chiều kim đồng hồ (như <see cref="SetBoundary"/> ghi).</summary>
+        private static List<Vector2> Outline(IReadOnlyList<Vector2> polygon)
+        {
+            List<Vector2> points = RegionFinder.Simplify(polygon);
+            if (points.Count >= 3 && Polyline2.SignedArea(points) < 0)
+            {
+                points.Reverse();
+            }
+
+            return points;
         }
 
         /// <summary>Có lớp sàn / trần → dày hoàn thiện sàn / dày trần = tổng các lớp.</summary>
@@ -704,7 +742,7 @@ namespace TPArch.Core.Interior
     {
         public static readonly IReadOnlyList<string> Heads = new[] { "STT", "SỐ", "TÊN PHÒNG", "DT (m²)", "CHU VI (m)", "SÀN", "TƯỜNG", "TRẦN", "COS" };
 
-        public static readonly IReadOnlyList<double> Widths = new[] { 10.0, 12, 34, 16, 18, 30, 30, 30, 16 };
+        public static readonly IReadOnlyList<double> Widths = new[] { 10.0, 12, 34, 16, 20, 30, 30, 30, 16 };
 
         /// <summary>Phòng theo số (P1, P2…, rồi theo tên); <paramref name="levelId"/> rỗng = mọi tầng.</summary>
         public static List<Room> Ordered(IEnumerable<Room> rooms, string? levelId) =>
@@ -726,8 +764,12 @@ namespace TPArch.Core.Interior
                 string.Empty, string.Empty, "TỔNG (" + rooms.Count.ToString(CultureInfo.InvariantCulture) + " phòng)",
                 N2(rooms.Sum(r => RoomRules.Area(r))), N2(rooms.Sum(r => RoomRules.Perimeter(r))), string.Empty, string.Empty, string.Empty, string.Empty,
             };
-            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 2, 5, 6, 7 }, totals);
+            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 2, 5, 6, 7 }, totals, rooms.Select(RowKey).ToList(),
+                gone => Table(rooms.Where(r => !gone.Contains(RowKey(r))).ToList(), schedule));
         }
+
+        /// <summary>Khóa dòng của phòng trên bảng: đổi tên, đổi số vẫn là dòng ấy.</summary>
+        public static string RowKey(Room room) => "room:" + room.Id;
 
         private static int NumberKey(string number)
         {
@@ -782,33 +824,103 @@ namespace TPArch.Core.Interior
         /// <summary>Chữ cos tool ghi lần trước — chữ trên bản vẽ khác = người dùng / đối tác sửa (EATTEDIT) → giữ.</summary>
         [DataMember(Name = "cos", Order = 7, EmitDefaultValue = false)]
         public string Cos { get; set; } = string.Empty;
+
+        // Tư thế đầy đủ của tag và của cos lần ghi trước (26/12: xoay, lật, phóng tag / cos giữ nguyên, cos đi theo). Tỷ lệ = 0: bản vẽ trước đó, chỉ biết chỗ.
+        [DataMember(Name = "tagTurn", Order = 8, EmitDefaultValue = false)]
+        public double TagTurn { get; set; }
+
+        [DataMember(Name = "tagScaleX", Order = 9, EmitDefaultValue = false)]
+        public double TagScaleX { get; set; }
+
+        [DataMember(Name = "tagScaleY", Order = 10, EmitDefaultValue = false)]
+        public double TagScaleY { get; set; }
+
+        [DataMember(Name = "turn", Order = 11, EmitDefaultValue = false)]
+        public double Turn { get; set; }
+
+        [DataMember(Name = "scaleX", Order = 12, EmitDefaultValue = false)]
+        public double ScaleX { get; set; }
+
+        [DataMember(Name = "scaleY", Order = 13, EmitDefaultValue = false)]
+        public double ScaleY { get; set; }
+
+        /// <summary>Tỷ lệ bản vẽ (vd. 100) lần ghi trước — tầng đổi tỷ lệ thì cos phóng theo đúng phần đổi, phần người dùng tự phóng vẫn còn.</summary>
+        [DataMember(Name = "scale", Order = 14, EmitDefaultValue = false)]
+        public double Scale { get; set; }
+
+        /// <summary>Ghi tư thế tag + cos vừa vẽ xong.</summary>
+        public void Remember(BlockPose tag, BlockPose mark, double scale)
+        {
+            (LabelX, LabelY, TagTurn, TagScaleX, TagScaleY) = (tag.At.X, tag.At.Y, tag.Turn, tag.ScaleX, tag.ScaleY);
+            (MarkX, MarkY, Turn, ScaleX, ScaleY) = (mark.At.X, mark.At.Y, mark.Turn, mark.ScaleX, mark.ScaleY);
+            Scale = scale;
+        }
     }
 
     /// <summary>Cos mặt bằng gốc đi theo tag phòng (thuần — test <c>InteriorObjectsTests</c>).</summary>
     public static class RoomLevelMarkRules
     {
         /// <summary>
-        /// Chỗ đặt cos khi vẽ lại phòng: <paramref name="current"/> = chỗ cos trên bản vẽ, <paramref name="newLabel"/> = điểm tag mới, <paramref name="home"/> = chỗ căn giữa dưới
-        /// tag. Cos đi CÙNG tag (MOVE cả hai) hoặc đứng yên → tool chưa bị dời riêng: tự căn → <paramref name="home"/>; đã đặt riêng trước đó → giữ độ lệch (dời theo tag). Cos bị
-        /// dời riêng → giữ đúng chỗ người dùng (AGENTS.md mục 29). Không dời hai lần khi MOVE cả tag lẫn cos.
+        /// Cos đi theo tag khi vẽ lại phòng. Trả phép áp lên ký hiệu đang có (không đổi → phép đồng nhất) + cos đang ở chỗ RIÊNG của người dùng hay không.
+        /// <list type="bullet">
+        /// <item>Tag đi MỘT MÌNH (dời, xoay, lật, phóng) → cos đi theo: tự căn dưới tag, hoặc giữ độ lệch người dùng đã đặt. Lật tag: chữ vẫn đọc xuôi nên cos chỉ xoay theo chiều đọc.</item>
+        /// <item>Cả hai cùng được chọn → đã đi cùng nhau rồi, không làm hai lần.</item>
+        /// <item>Cos bị sửa riêng → giữ đúng chỗ, góc, cỡ người dùng để (AGENTS mục 29).</item>
+        /// </list>
         /// </summary>
-        public static (Vector2 Target, bool UserPlaced) Place(Vector2 current, RoomLevelMark data, Vector2 newLabel, Vector2 home)
+        /// <param name="now">Cos trên bản vẽ.</param>
+        /// <param name="tag">Tag trên bản vẽ (đã ở chỗ mới).</param>
+        /// <param name="home">Chỗ căn giữa dưới tag, so với điểm tag, khi tag đứng thẳng cỡ 1.</param>
+        /// <param name="rescale">Tầng đổi tỷ lệ bản vẽ: mới ÷ cũ.</param>
+        /// <param name="touched">Cos nằm trong các thứ người dùng vừa sửa.</param>
+        public static (PlanarMap Move, bool UserPlaced) Follow(BlockPose now, RoomLevelMark last, BlockPose tag, Vector2 home, double rescale = 1, bool touched = true)
         {
-            if (data is null)
+            if (last is null)
             {
-                return (home, false);
+                throw new ArgumentNullException(nameof(last));
             }
 
-            var mark = new Vector2(data.MarkX, data.MarkY);
-            Vector2 shift = newLabel - new Vector2(data.LabelX, data.LabelY);
-            bool followed = current.DistanceTo(mark + shift) <= Tolerance.Length;
-            bool still = current.DistanceTo(mark) <= Tolerance.Length;
-            if (followed || still)
+            Vector2 label = new Vector2(last.LabelX, last.LabelY), place = new Vector2(last.MarkX, last.MarkY);
+            BlockPose was = last.TagScaleX == 0 ? new BlockPose(label) : new BlockPose(label, last.TagTurn, last.TagScaleX, last.TagScaleY); // trước 26/12 tool luôn dựng tag thẳng, cỡ 1
+            double grown = tag.Size > 0 && was.Size > 0 ? tag.Size / was.Size : 1;
+            BlockPose Drawn(double scale) => last.ScaleX == 0 ? new BlockPose(place, 0, scale, scale) : new BlockPose(place, last.Turn, last.ScaleX, last.ScaleY);
+            bool same = now.Near(Drawn(now.Size));
+            bool together = touched && !same && now.Near(Drawn(now.Size / grown).Carried(was, tag));
+            bool placed = last.UserPlaced || (!same && !together);
+            bool follows = same || !touched;
+            double turn = 0, size = 1;
+            if (follows)
             {
-                return data.UserPlaced ? (mark + shift, true) : (home, false);
+                turn = tag.Mirrored == was.Mirrored ? tag.X.Angle - was.X.Angle : Readable(tag.X.Angle) - Readable(was.X.Angle);
+                size = grown;
             }
 
-            return (current, true);
+            Vector2 at = now.At;
+            if (!placed)
+            {
+                Vector2 across = Turned(now.X, turn).Normalized(), up = Turned(now.Y, turn).Normalized();
+                at = tag.At + (((across * home.X) + (up * home.Y)) * tag.Size);
+            }
+            else if (follows)
+            {
+                at = tag.At + (Turned(now.At - was.At, turn) * size);
+            }
+
+            return (new PlanarMap(now.At, at, turn, size * (rescale > 0 ? rescale : 1)), placed);
+        }
+
+        /// <summary>Góc chữ đọc xuôi của một phương: đưa về (−90°, 90°].</summary>
+        private static double Readable(double angle)
+        {
+            double a = Angles.Near(angle, 0); // [−180°, 180°)
+            const double Edge = (Math.PI / 2) + 1e-9;
+            return a > Edge ? a - Math.PI : a <= -Edge + 2e-9 ? a + Math.PI : a;
+        }
+
+        private static Vector2 Turned(Vector2 v, double angle)
+        {
+            Vector2 d = Angles.Direction(angle);
+            return new Vector2((v.X * d.X) - (v.Y * d.Y), (v.X * d.Y) + (v.Y * d.X));
         }
 
         /// <summary>Chữ cos: chữ trên bản vẽ khác chữ tool ghi lần trước (người dùng sửa) → giữ; còn lại → cos tự tính.</summary>

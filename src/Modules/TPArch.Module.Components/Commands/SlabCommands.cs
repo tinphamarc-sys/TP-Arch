@@ -10,7 +10,9 @@ using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
+using TPArch.Core.Palette;
 using TPArch.Core.Persistence;
+using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Module.Components.Services;
 using TPArch.Module.Components.ViewModels;
@@ -28,9 +30,14 @@ namespace TPArch.Module.Components.Commands
     {
         private const string KeywordPolyline = "Pline";
 
+        /// <summary>Vẽ sàn theo hình đang chọn Bằng · Cắt · Đứng (<see cref="ByView"/>).</summary>
         [CommandMethod(ComponentCommandNames.SlabPick)]
-        public void PickSlabs()
+        public void PickSlabs() => ByView(SolidKinds.Slab, PickSlabsOnPlan);
+
+        /// <summary>Mặt bằng: bấm trong vùng tường kín → sàn; P chọn polyline kín. Trả về hình vừa đổi bằng từ khóa C / D.</summary>
+        private static string? PickSlabsOnPlan()
         {
+            string? view = null;
             Run("tạo sàn", (doc, ed, settings) =>
             {
                 ComponentsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
@@ -49,7 +56,14 @@ namespace TPArch.Module.Components.Commands
                     {
                         var options = new PromptPointOptions("\nBấm vào trong vùng tường kín (Enter xong)") { AllowNone = true, AppendKeywordsToMessage = true };
                         options.Keywords.AddKey(KeywordPolyline, "P", "Polyline kín");
+                        DrawViewKeys.Add(options.Keywords, DrawViews.Plan);
                         PromptPointResult picked = ed.GetPoint(options);
+                        view = picked.Status == PromptStatus.Keyword ? DrawViewKeys.ViewOf(picked.StringResult) : null;
+                        if (view != null)
+                        {
+                            break;
+                        }
+
                         if (picked.Status == PromptStatus.Keyword)
                         {
                             created += SlabsFromPolylines(ed, db, settings, current, level, existing);
@@ -95,6 +109,7 @@ namespace TPArch.Module.Components.Commands
                     ed.WriteMessage($"\nTP-Arch: đã tạo {created} sàn. Bấm chọn sàn → bảng nhỏ để đổi kiểu / cos / xóa.");
                 }
             });
+            return view;
         }
 
         [CommandMethod(ComponentCommandNames.SlabQuickEdit, CommandFlags.UsePickSet | CommandFlags.Redraw)]
@@ -124,7 +139,7 @@ namespace TPArch.Module.Components.Commands
                             continue;
                         }
 
-                        var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                        var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                         if (patch.Delete)
                         {
                             renderer.Erase(reference);
@@ -207,7 +222,7 @@ namespace TPArch.Module.Components.Commands
                         if (SlabRules.Find(result, item.Slab.TypeId) is SlabType type)
                         {
                             SlabRules.ApplyTo(type, item.Slab);
-                            renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Slab);
+                            renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForRead), item.Slab);
                             updated++;
                         }
                     }
@@ -241,9 +256,8 @@ namespace TPArch.Module.Components.Commands
                 foreach (ObjectId id in selection.Value.GetObjectIds())
                 {
                     var polyline = (Polyline)tr.GetObject(id, OpenMode.ForRead);
-                    var points = Enumerable.Range(0, polyline.NumberOfVertices)
-                        .Select(i => polyline.GetPoint3dAt(i)).Select(p => new Vector2(p.X, p.Y)).ToList();
-                    bool closed = polyline.Closed || (points.Count > 2 && points[0].DistanceTo(points[points.Count - 1]) < 1);
+                    List<Vector2> points = ComponentShapes.Points(polyline); // cung chia dây cung, vẽ ra lại thành cung thật
+                    bool closed = polyline.Closed || (polyline.NumberOfVertices > 2 && polyline.StartPoint.DistanceTo(polyline.EndPoint) < 1);
                     if (!closed || points.Count < 3 || Math.Abs(Polyline2.SignedArea(points)) < 1)
                     {
                         skipped++;
@@ -284,7 +298,7 @@ namespace TPArch.Module.Components.Commands
                     SlabRules.ApplyLevel(item.Slab, level.Id, level.Top);
                 }
 
-                renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Slab);
+                renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForRead), item.Slab);
                 count++;
             }
 

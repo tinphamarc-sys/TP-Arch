@@ -1,13 +1,15 @@
 using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using TPArch.Core.Components;
+using TPArch.Core.Sections;
 
 namespace TPArch.Module.Components.Views
 {
     /// <summary>
     /// Hình tiết diện thu nhỏ trong danh sách kiểu (nguyên tắc 19 AGENTS.md: danh sách kiểu ưu tiên HÌNH — mã → hình → số, như <c>WallTypeSwatch</c> tường):
-    /// cột chữ nhật / tròn, dầm b × h đúng tỷ lệ; sàn = dải bản sàn dày theo tỷ lệ. Tô mờ + viền theo màu chữ của theme; khung đủ 4 cạnh.
+    /// cột chữ nhật / tròn, dầm b × h đúng tỷ lệ; sàn = dải bản sàn dày theo tỷ lệ; trần = nét trần nhìn cắt dưới sàn. Tô mờ + viền theo màu chữ của theme; khung đủ 4 cạnh.
     /// </summary>
     public sealed class SectionSwatch : FrameworkElement
     {
@@ -21,7 +23,7 @@ namespace TPArch.Module.Components.Views
 
         public static readonly DependencyProperty SectionBProperty = Register(nameof(SectionB), 220.0);
 
-        /// <summary>"rect" / "round" (<see cref="ColumnShape"/>) hoặc <see cref="SlabKind"/>.</summary>
+        /// <summary>"rect" / "round" (<see cref="ColumnShape"/>), <see cref="SlabKind"/> hoặc hình trần (<see cref="SectionCeilingKinds.Shapes"/>).</summary>
         public string Kind
         {
             get => (string)GetValue(KindProperty);
@@ -52,6 +54,12 @@ namespace TPArch.Module.Components.Views
             }
 
             Brush line = Find("Tpa.Text", Brushes.White);
+            if (SectionCeilingKinds.Shapes.Contains(Kind))
+            {
+                DrawCeiling(dc, w, h, line);
+                return;
+            }
+
             Brush border = Find("Tpa.Border", Brushes.Gray);
             Brush fill = Find("Tpa.TextMuted", Brushes.Gray).CloneCurrentValue();
             fill.Opacity = 0.55;
@@ -85,6 +93,49 @@ namespace TPArch.Module.Components.Views
             else
             {
                 dc.DrawRectangle(fill, edge, rect);
+            }
+        }
+
+        /// <summary>Sàn trên và tường mờ, nét trần đậm; khe rèm có lá rèm, khe LED có vệt sáng.</summary>
+        private void DrawCeiling(DrawingContext dc, double w, double h, Brush line)
+        {
+            Point At(double x, double y) => new Point(x * w / 40, y * h / 22);
+            void Path(Pen pen, params double[] xy)
+            {
+                var geometry = new StreamGeometry();
+                using (StreamGeometryContext context = geometry.Open())
+                {
+                    context.BeginFigure(At(xy[0], xy[1]), false, false);
+                    for (int i = 2; i + 1 < xy.Length; i += 2)
+                    {
+                        context.LineTo(At(xy[i], xy[i + 1]), true, true);
+                    }
+                }
+
+                geometry.Freeze();
+                dc.DrawGeometry(null, pen, geometry);
+            }
+
+            var around = new Pen(Find("Tpa.TextMuted", Brushes.Gray), 1);
+            var board = new Pen(line, 1.6) { LineJoin = PenLineJoin.Miter };
+            var light = new Pen(Find("Tpa.Accent", Brushes.OrangeRed), 1.8);
+            Path(around, 2.5, 20.5, 2.5, 2.5, 37.5, 2.5, 37.5, 20.5);
+            switch (Kind)
+            {
+                case SectionCeilingKinds.Step:
+                    Path(board, 2.5, 15.5, 12, 15.5, 12, 9.5, 28, 9.5, 28, 15.5, 37.5, 15.5);
+                    break;
+                case SectionCeilingKinds.Curtain:
+                    Path(around, 6, 7.5, 5, 10, 7, 13, 5, 16, 7, 19, 6, 20.5);
+                    Path(board, 2.5, 7.5, 10.5, 7.5, 10.5, 14.5, 37.5, 14.5);
+                    break;
+                case SectionCeilingKinds.Led:
+                    Path(board, 2.5, 15.5, 16, 15.5, 16, 8, 24, 8, 24, 15.5, 37.5, 15.5);
+                    Path(light, 18, 12, 22, 12);
+                    break;
+                default:
+                    Path(board, 2.5, 12.5, 37.5, 12.5);
+                    break;
             }
         }
 

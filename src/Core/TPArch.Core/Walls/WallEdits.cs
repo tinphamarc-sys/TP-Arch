@@ -203,6 +203,7 @@ namespace TPArch.Core.Walls
             Wall copy = NewWall(wall);
             copy.Path = moved.Select(p => new WallVertex(p.X, p.Y)).ToList();
             copy.Openings.Clear();
+            copy.Shared = null;
             return Valid(copy) is string error ? WallEditsResult.Fail(error) : Added(copy);
         }
 

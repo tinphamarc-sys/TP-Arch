@@ -16,8 +16,6 @@ namespace TPArch.Module.Project.Services
 
         ProjectModel? Pending { get; set; }
 
-        ScenarioRequest? PendingScenario { get; set; }
-
         string PendingTemplate { get; set; }
 
         IReadOnlyList<ViewTemplate> LoadTemplates();
