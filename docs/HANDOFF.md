@@ -29,7 +29,7 @@ Spec `interior/ceiling-molding.md` mục "Bấm chọn", "Sửa bằng lệnh Au
 
 | Lượt | Việc | PR | F |
 | --- | --- | --- | --- |
-| 18 | rà "tự do" phần 5: chỉ trần, len | #SO_PR | 2278–2283 |
+| 18 | rà "tự do" phần 5: chỉ trần, len | #181 | 2278–2283 |
 | 17 | rà "tự do" phần 4: khối Tường, khối Vật dụng đang đóng | #180 | 2273–2277 |
 | 16 | rà "tự do" phần 3: cột, dầm, sàn, chọn nhiều tường, gộp tường | #179 | 2264–2272 |
 | 15 | rà "tự do" phần 2: tường, cửa, trát, tên phòng, diện tích, vách chung | #178 | 2246–2263 |
@@ -56,7 +56,7 @@ Spec `interior/ceiling-molding.md` mục "Bấm chọn", "Sửa bằng lệnh Au
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179 → #180 → #SO_PR** (xếp chồng, soát theo thứ tự).
+**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179 → #180 → #181** (xếp chồng, soát theo thứ tự).
 
 ## Cách người dùng làm việc
 - Treo máy cho hai AI tự làm (`docs/HAI-AI.md`), ít thời gian ngồi duyệt. Báo bằng tiếng Việt ngắn, dễ hiểu.
