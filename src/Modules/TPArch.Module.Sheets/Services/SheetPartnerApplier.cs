@@ -25,7 +25,7 @@ namespace TPArch.Module.Sheets.Services
         {
             if (change.ChangeType == ChangeTypes.Added || change.ChangeType == ChangeTypes.Copied)
             {
-                return PartnerApplyResult.NotSupported("Khung bản vẽ mới tạo bằng tool (Xuất bản › Khung bản vẽ).");
+                return PartnerApplyResult.NotSupported("Khung bản vẽ mới tạo bằng tool (tab Hồ sơ › Khung tên).");
             }
 
             ObjectId myId = Live(db, change.MyHandle);

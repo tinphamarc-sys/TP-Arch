@@ -24,7 +24,7 @@ namespace TPArch.Module.Partner.ViewModels
         public string Summary => Entry.Summary + (string.IsNullOrEmpty(Entry.Message) ? string.Empty : " — " + Entry.Message);
     }
 
-    /// <summary>Tab "Đối tác" (spec interop): nút quét / mở bảng thay đổi, tóm tắt lần quét, nhật ký. Nút chỉ gửi lệnh (rule wpf-mvvm).</summary>
+    /// <summary>Tab "Đối tác" (spec interop): tóm tắt lần quét, nhật ký; nút quét / bảng thay đổi / nhận nuôi lấy từ bảng Core CommandPlacements (nhóm partner.*).</summary>
     public sealed class PartnerViewModel : ObservableObject
     {
         private const int LogCount = 15;
@@ -32,29 +32,19 @@ namespace TPArch.Module.Partner.ViewModels
         private readonly IPartnerState _state;
         private readonly ICommandSender _commands;
         private string _summary = string.Empty;
-        private bool _hasScan;
 
         public PartnerViewModel(IPartnerState state, ICommandSender commands)
         {
             _state = state ?? throw new ArgumentNullException(nameof(state));
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             ScanCommand = new RelayCommand(() => _commands.Send(PartnerCommandNames.Scan));
-            ScanSelfCommand = new RelayCommand(() => _commands.Send(PartnerCommandNames.ScanSelf));
-            AdoptCommand = new RelayCommand(() => _commands.Send(PartnerCommandNames.Adopt));
-            OpenChangesCommand = new RelayCommand(() => _commands.Send(PartnerCommandNames.Changes), () => HasScan);
             RefreshCommand = new RelayCommand(Reload);
             _state.Changed += (sender, args) => Reload();
             Reload();
         }
 
+        /// <summary>Nút của ô trống (chưa có nhật ký).</summary>
         public ICommand ScanCommand { get; }
-
-        public ICommand ScanSelfCommand { get; }
-
-        /// <summary>Nhận nuôi block thư viện / nét tim tường chưa có dữ liệu BIM (I8b).</summary>
-        public ICommand AdoptCommand { get; }
-
-        public ICommand OpenChangesCommand { get; }
 
         public ICommand RefreshCommand { get; }
 
@@ -64,12 +54,6 @@ namespace TPArch.Module.Partner.ViewModels
         {
             get => _summary;
             private set => SetProperty(ref _summary, value);
-        }
-
-        public bool HasScan
-        {
-            get => _hasScan;
-            private set => SetProperty(ref _hasScan, value);
         }
 
         public bool HasLog => Log.Count > 0;
@@ -82,7 +66,6 @@ namespace TPArch.Module.Partner.ViewModels
 
         public void Reload()
         {
-            HasScan = _state.HasScan;
             Summary = _state.ScanSummary;
             Log.Clear();
             foreach (ChangeLogEntry entry in _state.RecentLog(LogCount))

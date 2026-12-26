@@ -1,0 +1,180 @@
+# Trần người dùng sửa thành hình bất kỳ: kéo một đầu lên thành trần dốc, thêm đỉnh, cạnh cong — tool giữ đúng hình đó, khung xương, đèn, ty treo vẫn đi theo; bấm một ô hình là dựng lại
+
+kem _tran
+nut "Nội thất"
+cho 600
+lenh _.ZOOM _W 1000,2800 4000,5593
+xong
+lenh TPA_CEILING_STEP
+cho 1000
+nut "Trần phẳng"
+cho 400
+bam 2500,3050
+cho 600
+phim ENTER
+xong
+lenh (tran "a" 0)
+xong
+in dong
+mong "trần phẳng" dong co "a= 1120,3200 3885,3200 3885,3210 1120,3210 |"
+
+## Kéo đầu phải lên 100: trần dốc, khung song song mặt trên, ty treo tới đáy sàn
+lenh _.STRETCH _C 3700,3190 3900,3228
+phim ENTER
+go 0,0
+phim ENTER
+go 0,100
+phim ENTER
+xong
+cho 1300
+lenh (tran "b" 0)
+xong
+in dong
+mong "đầu trái đứng yên, đầu phải lên 100" dong co "b= 1120,3200 3885,3300 3885,3310 1120,3210 | A_Wall frame 1120,3240,3885,3340 hanger.1 1120,3240,3885,3500 con 1."
+lenh (vay "b")
+xong
+in dong
+mong "một khung, một mảng ty treo" dong co "b=13 net, 6 hatch."
+anh tran-doc
+
+## Dời CHỈ nét bao: khung, ty treo theo; dời cả cụm: vẫn là một trần
+lenh _.MOVE
+bam 2502.5,3240
+phim ENTER
+go 0,0
+phim ENTER
+go 0,-100
+phim ENTER
+xong
+cho 1300
+lenh (tran "c" 0)
+xong
+in dong
+mong "dời nét bao xuống 100" dong co "c= 1120,3100 3885,3200 3885,3210 1120,3110 | A_Wall frame 1120,3140,3885,3240 hanger.1 1120,3140,3885,3500 con 1."
+lenh _.MOVE _W 1050,3080 3950,3520
+phim ENTER
+go 0,0
+phim ENTER
+go 0,1000
+phim ENTER
+xong
+cho 1300
+lenh (tran "d" 0)
+xong
+in dong
+mong "cả cụm lên 1000, vẫn đủ" dong co "d= 1120,4100 3885,4200 3885,4210 1120,4110 | A_Wall frame 1120,4140,3885,4240 hanger.1 1120,4140,3885,4500 con 1."
+phim CTRL+Z
+xong
+cho 800
+
+## Bấm chọn: bảng nhỏ không có số, bấm một ô hình là dựng lại hình đó đúng chỗ
+bam 2502.5,3140
+cho 1200
+anh bang-nho-tran-doc
+mong "ô hình đổi thành dựng lại" nut:"Dựng lại thành trần giật cấp" = 1
+nut "Dựng lại thành trần giật cấp"
+cho 1000
+xong
+lenh (tran "e" 0)
+xong
+in dong
+mong "giật cấp, hai đầu và mặt dưới thấp nhất giữ nguyên" dong co "e= 1120,3100 1720,3100 1720,3170 1710,3170 1710,3110 1580,3110 1580,3200 3425,3200 "
+mong "đủ đèn, ty treo" dong co "led.2 3300,3110,3320,3120 hanger.1 1120,3140,1540,3500 hanger.2 1540,3240,3465,3500 hanger.3 3465,3140,3885,3500 con 1."
+mong "có số lại" chu:"Rộng phần trần thấp" co 600
+anh dung-lai
+phim ESC
+phim ESC
+xong
+
+## Thêm một đỉnh ở mặt dưới rìa trái: hình tự do, đèn và khung giữ, ty treo giữ
+lenh (command "_.PEDIT" (mot 0) "_E" "_I" (list 1400.0 3060.0) "_X" "")
+xong
+cho 1300
+lenh (tran "f" 0)
+xong
+in dong
+mong "giữ đúng đỉnh người dùng thêm" dong co "f= 1120,3100 1400,3060 1720,3100 1720,3170 "
+mong "khung, ty treo còn nguyên" dong co "frame 1120,3140,3885,3240 hanger.1 1120,3140,1540,3500 hanger.2 1540,3240,3465,3500 hanger.3 3465,3140,3885,3500 con 1."
+mong "đèn còn nguyên" dong co "led.1 1685,3110,1705,3120 led.2 3300,3110,3320,3120 "
+anh them-dinh
+lenh _.MOVE
+bam 2500,3185
+phim ENTER
+go 0,0
+phim ENTER
+go 0,-50
+phim ENTER
+xong
+cho 1300
+lenh (tran "g" 0)
+xong
+in dong
+mong "dời nét bao: khung, ty treo theo" dong co "frame 1120,3090,3885,3190 hanger.1 1120,3090,1540,3500 hanger.2 1540,3190,3465,3500 hanger.3 3465,3090,3885,3500 con 1."
+mong "đèn cũng theo" dong co "led.1 1685,3060,1705,3070 led.2 3300,3060,3320,3070 "
+
+## Xóa rồi OOPS; chép cả cụm
+lenh (command "_.ERASE" (mot 0) "")
+xong
+cho 1000
+lenh (vay "h")
+xong
+in dong
+mong "xóa: không sót" dong co "h=11 net, 5 hatch."
+lenh _.OOPS
+xong
+cho 1200
+lenh (vay "i")
+xong
+in dong
+mong "OOPS: về đủ cả đèn" dong co "i=17 net, 8 hatch."
+lenh _.COPY _W 1050,2950 3950,3520
+phim ENTER
+go 0,0
+phim ENTER
+go 0,1500
+phim ENTER
+phim ENTER
+xong
+cho 1300
+lenh (tran "k" 0)
+xong
+in dong
+mong "bản chép đủ khung, ty treo" dong co "frame 1120,4590,3885,4690 hanger.1 1120,4590,1540,5000 hanger.2 1540,4690,3465,5000 hanger.3 3465,4590,3885,5000 con 2."
+mong "bản chép đủ đèn trái" dong co " led.1 1685,4560,1705,4570 "
+mong "bản chép đủ đèn phải" dong co " led.2 3300,4560,3320,4570 "
+phim CTRL+Z
+xong
+cho 800
+
+## Uốn cong một cạnh mặt dưới: khung, đèn, ty treo đứng yên; dời nét bao thì cả cụm theo, ty treo vẫn tới đáy sàn; bấm ô hình là thẳng lại
+lenh (progn (vla-setbulge (vlax-ename->vla-object (mot 0)) 0 0.1) (princ))
+xong
+cho 1300
+lenh _.MOVE
+bam 2500,3135
+phim ENTER
+go 0,0
+phim ENTER
+go 0,50
+phim ENTER
+xong
+cho 1300
+lenh (tran "l" 0)
+xong
+in dong
+mong "khung lên 50, ty treo ngắn lại 50" dong co "frame 1120,3140,3885,3240 hanger.1 1120,3140,1540,3500 hanger.2 1540,3240,3465,3500 hanger.3 3465,3140,3885,3500 con 1."
+mong "đèn lên 50" dong co "led.1 1685,3110,1705,3120 led.2 3300,3110,3320,3120 "
+bam 2500,3185
+cho 1200
+anh canh-cong
+nut "Dựng lại thành khe rèm"
+cho 1000
+xong
+lenh (tran "m" 0)
+xong
+in dong
+mong "khe rèm ở đầu trái, hết cong" dong co "m= 1120,3250 1320,3250 1320,3100 3885,3100 3885,3110 1330,3110 1330,3260 1120,3260 |"
+lenh (vay "m")
+xong
+in dong
+anh xong

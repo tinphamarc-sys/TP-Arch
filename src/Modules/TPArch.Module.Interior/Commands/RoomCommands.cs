@@ -223,8 +223,8 @@ namespace TPArch.Module.Interior.Commands
             });
         }
 
-        /// <summary>Tính lại biên + cos mọi phòng theo tường / khung công trình hiện tại, vẽ lại bảng (sau lệnh tường, nút ⟳).</summary>
-        [CommandMethod(InteriorCommandNames.RoomUpdate, CommandFlags.UsePickSet | CommandFlags.Redraw)] // tự chạy sau lệnh tường: giữ lựa chọn (mini panel tường không tắt)
+        /// <summary>Tính lại biên + cos mọi phòng theo tường / khung công trình hiện tại, vẽ lại bảng (nút ⟳; sau ⟳ Vẽ lại tường).</summary>
+        [CommandMethod(InteriorCommandNames.RoomUpdate, CommandFlags.UsePickSet | CommandFlags.Redraw)] // tự chạy sau ⟳ tường: giữ lựa chọn (mini panel tường không tắt)
         public void UpdateRooms()
         {
             Run("cập nhật phòng", (doc, ed, settings) =>
@@ -235,17 +235,9 @@ namespace TPArch.Module.Interior.Commands
                 int pending = 0;
                 db.Run(tr =>
                 {
-                    List<RoomItem> rooms = RoomReader.All(tr, db);
-                    RoomRenderer.EraseOrphanMarks(tr, db.CurrentSpaceId, new HashSet<string>(rooms.Select(r => r.Room.Id), StringComparer.Ordinal)); // cos của tag đã ERASE
-                    if (rooms.Count == 0)
-                    {
-                        RoomTables.UpdateAll(tr, db, settings);
-                        return;
-                    }
-
-                    var faces = new Dictionary<string, (List<Segment2> Lines, double Extend)>(StringComparer.Ordinal);
+                    var follower = new RoomWallFollower(tr, db, new RoomSurroundings(tr, db));
                     var renderer = new RoomRenderer(tr, db, settings);
-                    foreach (RoomItem item in rooms)
+                    foreach (RoomItem item in follower.Rooms)
                     {
                         Room room = item.Room;
                         if (ToolBlocks.HasPendingEdits(tr, (BlockReference)tr.GetObject(item.Id, OpenMode.ForRead)))
@@ -254,23 +246,9 @@ namespace TPArch.Module.Interior.Commands
                             continue;
                         }
 
-                        if (!room.FixedBoundary)
+                        if (follower.Follow(room) == RoomFollow.Open)
                         {
-                            if (!faces.TryGetValue(room.LevelId, out var source))
-                            {
-                                source = RoomRenderer.FaceLines(tr, db, room.LevelId);
-                                faces[room.LevelId] = source;
-                            }
-
-                            List<Vector2>? boundary = RoomRules.FindBoundary(source.Lines, source.Extend, room.Label);
-                            if (boundary is null)
-                            {
-                                lost.Add((room.Number + " " + room.Name).Trim());
-                            }
-                            else
-                            {
-                                RoomRules.SetBoundary(room, boundary);
-                            }
+                            lost.Add(RoomWallFollower.Label(room));
                         }
 
                         if (LevelElevation(room.LevelId) is double elevation)
@@ -284,6 +262,7 @@ namespace TPArch.Module.Interior.Commands
 
                     RoomTables.UpdateAll(tr, db, settings);
                 });
+                RoomWallFollower.Notes(db).Clear();
 
                 if (pending > 0)
                 {
@@ -299,6 +278,41 @@ namespace TPArch.Module.Interior.Commands
                 else if (count > 0)
                 {
                     TPArch.UI.Feedback.Toasts.Success($"Đã cập nhật {count} phòng", "refresh");
+                }
+            }, updateSchedules: false);
+        }
+
+        /// <summary>TPA_ROOM_WALLS_AUTO — tool tự gửi khi tường vừa đổi (<see cref="EditSync.RegisterLast"/>): phòng cạnh chỗ đổi dò lại biên, diện tích; phòng khác để yên.</summary>
+        [CommandMethod(InteriorCommandNames.RoomWallsAuto, CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw | CommandFlags.NoHistory)]
+        public void FollowWalls()
+        {
+            Run("cập nhật phòng theo tường", (doc, ed, settings) =>
+            {
+                Database db = doc.Database;
+                var messages = new List<string>();
+                var timer = new SyncTimer();
+                try
+                {
+                    db.Run(tr =>
+                    {
+                        if (RoomWallFollower.Run(tr, db, new RoomRenderer(tr, db, settings), new RoomSurroundings(tr, db), messages))
+                        {
+                            timer.Step("phong");
+                            RoomTables.UpdateAll(tr, db, settings);
+                            timer.Step("bang");
+                        }
+                    });
+                }
+                finally
+                {
+                    RoomWallFollower.Notes(db).Clear(); // lỗi thì bấm ⟳, không tự gửi lại mãi
+                }
+
+                timer.Log("Phòng theo tường vừa đổi");
+                foreach (string message in messages)
+                {
+                    ed.WriteMessage("\nTP-Arch: " + message + ".");
+                    TPArch.UI.Feedback.Toasts.Warning(message, "refresh");
                 }
             }, updateSchedules: false);
         }

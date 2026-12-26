@@ -66,7 +66,8 @@
               <Rectangle x:Name="Frame" RadiusX="5" RadiusY="5" Stroke="{DynamicResource Tpa.Border}" StrokeThickness="1" Fill="{DynamicResource Tpa.Background}" />
               <Rectangle x:Name="Before" Width="2" HorizontalAlignment="Left" Margin="-3,2,0,2" Fill="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
               <Rectangle x:Name="After" Width="2" HorizontalAlignment="Right" Margin="0,2,-3,2" Fill="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
-              <c:FurnitureSwatch Width="38" Height="30" Kind="{Binding Kind}" Model="{Binding Model}" ItemWidth="{Binding ItemWidth}" ItemDepth="{Binding ItemDepth}"
+              <c:FurnitureSwatch Width="38" Height="30" View="{Binding View}" Kind="{Binding Kind}" Model="{Binding Model}" ItemWidth="{Binding ItemWidth}"
+                                 ItemDepth="{Binding ItemDepth}" ItemHeight="{Binding ItemHeight}"
                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
               <Button Style="{StaticResource Bare}" HorizontalAlignment="Right" VerticalAlignment="Top" ToolTip="Đặt lần lượt"
                       Visibility="{Binding CanTick, Converter={StaticResource BoolToVisibility}}"
@@ -124,6 +125,9 @@
       <ItemsPanelTemplate x:Key="FiveColumns">
         <UniformGrid Columns="5" />
       </ItemsPanelTemplate>
+      <ItemsPanelTemplate x:Key="OneRow">
+        <UniformGrid Rows="1" />
+      </ItemsPanelTemplate>
       <ItemsPanelTemplate x:Key="Wrap">
         <WrapPanel />
       </ItemsPanelTemplate>
@@ -174,6 +178,25 @@
       </ItemsControl>
     </DockPanel>
 
+    <!-- Mặt đang vẽ: bấm hình để đổi. Đặt: Bằng · Đứng · Bên (sang mặt cắt, mặt đứng ngay trong lệnh); sửa món trên mặt cắt: Đứng · Bên -->
+    <Border Style="{StaticResource Tpa.SegmentBar}" Margin="0,0,0,6" Visibility="{Binding HasDrawFaces, Converter={StaticResource BoolToVisibility}}">
+      <ItemsControl ItemsSource="{Binding DrawFaces}" ItemsPanel="{StaticResource OneRow}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <RadioButton GroupName="furnDraw" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsSelected, Mode=OneWay}" ToolTip="{Binding Tip}"
+                         Command="{Binding DataContext.DrawFaceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+              <StackPanel Orientation="Horizontal">
+                <c:FurnitureSwatch Width="36" Height="22" View="{Binding View}" Kind="{Binding Kind}" Model="{Binding Model}" ItemWidth="{Binding ItemWidth}"
+                                   ItemDepth="{Binding ItemDepth}" ItemHeight="{Binding ItemHeight}"
+                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                <TextBlock Text="{Binding Label}" FontSize="11.5" Margin="5,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </RadioButton>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Border>
+
     <!-- Phòng + chủ đề: lọc cả 5 ô lẫn Thư viện -->
     <ComboBox Style="{StaticResource Tpa.ComboBox}" Height="24" Margin="0,0,0,6" ItemsSource="{Binding Rooms}" SelectedItem="{Binding SelectedRoom}"
               DropDownClosed="OnDropDownClosed" ToolTip="Phòng">
@@ -214,7 +237,8 @@
         <TextBox x:Name="DepthBox" Grid.Column="3" Tag="D" Style="{StaticResource Num}" Text="{Binding DepthText, UpdateSourceTrigger=PropertyChanged}"
                  IsEnabled="{Binding CanResize}" ToolTip="{Binding SizeTip}" ToolTipService.ShowOnDisabled="True" />
         <TextBlock Grid.Column="4" Text="Cao" Style="{StaticResource Lbl}" Margin="8,0,4,0" />
-        <TextBox x:Name="HeightBox" Grid.Column="5" Tag="H" Style="{StaticResource Num}" Text="{Binding HeightText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Enter để áp" />
+        <TextBox x:Name="HeightBox" Grid.Column="5" Tag="H" Style="{StaticResource Num}" Text="{Binding HeightText, UpdateSourceTrigger=PropertyChanged}"
+                 IsEnabled="{Binding CanSetHeight}" ToolTip="{Binding HeightTip}" ToolTipService.ShowOnDisabled="True" />
       </Grid>
     </StackPanel>
 
@@ -270,9 +294,9 @@
         <TextBlock Text="Cách sàn" Style="{StaticResource Lbl}" Margin="0,0,4,6" />
         <TextBox x:Name="ElevationBox" Grid.Column="1" Tag="E" Style="{StaticResource Num}" Margin="0,0,0,6" Text="{Binding ElevationText, UpdateSourceTrigger=PropertyChanged}"
                  ToolTip="Đáy món cách sàn" />
-        <TextBlock Grid.Column="2" Text="Trống trước" Style="{StaticResource Lbl}" Margin="8,0,4,6" />
+        <TextBlock Grid.Column="2" Text="Trống trước" Style="{StaticResource Lbl}" Margin="8,0,4,6" Visibility="{Binding IsOnPlan, Converter={StaticResource BoolToVisibility}}" />
         <TextBox x:Name="ClearBox" Grid.Column="3" Tag="C" Style="{StaticResource Num}" Margin="0,0,0,6" Text="{Binding ClearText, UpdateSourceTrigger=PropertyChanged}"
-                 ToolTip="Khoảng trống nên chừa phía trước" />
+                 ToolTip="Khoảng trống nên chừa phía trước" Visibility="{Binding IsOnPlan, Converter={StaticResource BoolToVisibility}}" />
         <TextBlock Grid.Row="1" Text="Tim – tường" Style="{StaticResource Lbl}" Margin="0,0,4,6" />
         <TextBox x:Name="MiddleBox" Grid.Row="1" Grid.Column="1" Tag="M" Style="{StaticResource Num}" Margin="0,0,0,6" Text="{Binding MiddleText, UpdateSourceTrigger=PropertyChanged}"
                  ToolTip="Tim món cách tường bên (0 = bỏ)" />

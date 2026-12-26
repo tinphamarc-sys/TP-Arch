@@ -1,0 +1,18 @@
+# Hàm LISP xem chỉ trần / len đang có trên bản vẽ (dùng chung: kem _dem-chi). chi "NHAN" in: mep = mép mang dữ liệu, net = nét tool vẽ theo mép, thuong = nét thường trên layer của chỉ, dai = tổng dài nét tool vẽ theo (mm), hop = khung mọi nét trên layer đó, rồi mỗi mép một ngoặc [khung, dài của mép, rộng x cao đang ghi, có phòng không, màu]
+lenh (vl-load-com)
+lenh (defun gom (loc / s i r) (setq s (ssget "_X" loc) i 0) (while (and s (< i (sslength s))) (setq r (cons (ssname s i) r) i (1+ i))) r)
+lenh (defun mep () (gom '((0 . "LWPOLYLINE") (-3 ("TPA_CT")))))
+lenh (defun theo () (gom '((-3 ("TPA_CT_NET")))))
+lenh (defun phao () (gom '((8 . "A_Phao"))))
+lenh (defun dai1 (e) (vlax-curve-getDistAtParam e (vlax-curve-getEndParam e)))
+lenh (defun cong (l / r) (setq r 0.0) (foreach e l (setq r (+ r (dai1 e)))) (rtos r 2 0))
+lenh (defun ngoac (l / p q a b x0 y0 x1 y1) (foreach e l (vla-getboundingbox (vlax-ename->vla-object e) 'a 'b) (setq p (vlax-safearray->list a) q (vlax-safearray->list b)) (setq x0 (if x0 (min x0 (car p)) (car p)) y0 (if y0 (min y0 (cadr p)) (cadr p)) x1 (if x1 (max x1 (car q)) (car q)) y1 (if y1 (max y1 (cadr q)) (cadr q)))) (if x0 (strcat (rtos x0 2 0) "," (rtos y0 2 0) "-" (rtos x1 2 0) "," (rtos y1 2 0)) "0"))
+lenh (defun chugoc (e / x r) (setq x (cdr (assoc 360 (entget e))) r "") (foreach p (if x (dictsearch x "TPA_DATA")) (if (= 300 (car p)) (setq r (strcat r (cdr p))))) r)
+lenh (defun ghiso (ten txt / k i) (setq k (strcat (chr 34) ten (chr 34) ":")) (if (setq i (vl-string-search k txt)) (rtos (atof (substr txt (+ i 1 (strlen k)))) 2 1) "0"))
+lenh (defun mau1 (e / m) (setq m (cdr (assoc 62 (entget e)))) (if m (itoa m) "L"))
+lenh (defun motmep (e / x) (setq x (chugoc e)) (strcat " [" (ngoac (list e)) " d" (cong (list e)) " " (ghiso "width" x) "x" (ghiso "height" x) (if (vl-string-search (strcat (chr 34) "roomId" (chr 34) ":" (chr 34)) x) " phong" "") " " (mau1 e) "]"))
+lenh (defun chi (nhan / m n p) (setq m (mep) n (theo) p (phao)) (princ (strcat "\n" nhan " mep" (itoa (length m)) " net" (itoa (length n)) " thuong" (itoa (- (length p) (length m) (length n))) " dai" (cong n) " hop" (ngoac p))) (foreach t1 (acad_strlsort (mapcar 'motmep m)) (princ t1)) (princ))
+# gan n = nét thứ n (từ 0) tool vẽ theo mép, theo thứ tự vẽ: chỉ CT1 khép kín = 3 gân, nét lưng ở tường, 4 nét góc
+lenh (defun gan (n) (nth n (vl-sort (theo) '(lambda (a b) (< (cdr (assoc 5 (entget a))) (cdr (assoc 5 (entget b))))))))
+lenh (defun mauthua (nhan / r) (setq r nil) (foreach e (theo) (if (not (member (mau1 e) r)) (setq r (cons (mau1 e) r)))) (princ (strcat "\n" nhan " mau")) (foreach x (acad_strlsort r) (princ (strcat " " x))) (princ))
+xong

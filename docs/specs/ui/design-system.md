@@ -94,7 +94,7 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
 | Thanh tiến độ lệnh dài | `TPArch.Cad.AutoCAD.Feedback.CadProgress` (`using`, `Step()`) | thanh trạng thái AutoCAD; < 25 việc thì không hiện |
 | Chuyển động | `TPArch.UI.Controls.Motion` (FadeIn, SlideUp) | 100–150 ms; Windows tắt hiệu ứng / Remote Desktop → không chuyển động |
 | Dòng ngữ cảnh dưới tên tab | tự có từ tiêu đề mini panel (`QuickPanelWindow.SetHeader`); nguồn khác: `TPArch.UI.Shell.ShellContext.Set(owner, text)` | chip NGAY SAU tên tab, cùng hàng cao cố định 26 px ("…" + chú thích) — không đẩy nội dung (09/11: chọn / bỏ chọn làm tab nhảy); mô tả tab = chú thích rê chuột trên tên tab, không chiếm dòng (17/12: bỏ khoảng trống dưới tên tab) |
-| Chọn nhiều loại | tự có: hàng chip "Chỉ chọn" trên mini panel (Host `MixedSelectionWatcher`, lệnh `TPA_SELECT_ONLY`) | mini panel mới chỉ cần dùng `QuickPanelWindow` |
+| Chọn nhiều loại | tự có: hàng chip "Chỉ chọn" trên mini panel (Host `MixedSelectionWatcher`, lệnh `TPA_SELECT_ONLY`) | mini panel mới chỉ cần dùng `QuickPanelWindow`; một thứ gồm nhiều nét (tường) thì module đăng ký số đang chỉ: `SelectionCensus.Counters` |
 | Mở tab từ code | `ITpaHost.ShowPaletteTab(PaletteTabIds.X)` | |
 
 ## 3. Phản hồi (mọi thao tác có phản hồi thấy được)
@@ -153,7 +153,20 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
 - Để sau: ô phím dưới icon trên mini panel (E3 — dòng phím ở đáy panel đã có), bảng dữ liệu sắp xếp / lọc (H), xem trước trong ⚙ Tiêu chuẩn (G3), gộp `ShellIcons` vào XAML,
   tách Dark.xaml thành nhiều file (giữ một file — thứ tự StaticResource), đổi dần `Tpa.Button.Accent` cũ sang Primary / Button.
 
-## 9. Nút lệnh trên tab — giao diện kiểu D (người dùng duyệt 18/12 qua demo; thay kiểu C bên dưới khi khác)
+## 9. Nút lệnh trên tab — kiểu E (24/12, ADR-0035); kiểu D, C bên dưới là lịch sử
+
+**Kiểu E — tab bằng hình** (spec đủ: `docs/specs/ui/picture-tabs.md`):
+- **Nút lệnh** = `c:PictureButton` + style `Tpa.PictureTile`: hình minh hoạ lưới 64 × 40 (Core `ToolPictures`) trên thẻ `Tpa.Surface` cao 50, tên 1–3 chữ dưới; lưới `TileGrid` tối thiểu 70 px một cột.
+  Trung tính; cam chỉ khi rê chuột hoặc lệnh đang chạy. Nút mới = một dòng `CommandPlacements` + một hình `ToolPictures` (test đỏ khi thiếu).
+- **Nhóm nút** (`Tpa.Section.Row`): tên nhóm một dòng chữ mờ ở TRÊN (thay cột trái 70 px của kiểu D), không vạch ngăn; bấm tên = thu / mở, nhớ trên máy.
+- **Hàng "vẽ ngay"** (`QuickStrip` + `Tpa.StripTile`): ô kiểu hay dùng dưới nhóm nút; bấm là vẽ bằng kiểu đó.
+- **Thẻ** cho mẫu, nội dung, lưới đã lưu: cùng `Tpa.PictureTile` / `Tpa.CardButton`; thao tác phụ (nhân bản, xóa, xuất) là icon nhỏ hiện khi rê chuột.
+- **Xóa thứ ngoài bản vẽ** (mẫu, kiểu trên máy): `Toasts.Undoable(chữ, hoàn tác)` — xóa ngay, có nút Hoàn tác 8 giây, không hỏi lại.
+- **Vẽ hình trong code**: không dùng `DrawingContext.PushOpacity` (tạo lớp tạm, lệch màu nền, chậm) — pha sẵn độ mờ vào brush. Hình đọc màu lúc vẽ thì phải vẽ lại khi `TpaPalette.Changed`.
+- **Thanh tab**: icon 20 + tên 10 ngay dưới; vạch mảnh ngăn bốn chặng.
+- Hàng Sửa (chỉ icon), ô layer, ô vật liệu, số ô một hàng: giữ như kiểu D.
+
+### Lịch sử: kiểu D (người dùng duyệt 18/12 qua demo; thay kiểu C bên dưới khi khác)
 
 **Kiểu D (18/12 — người dùng xem 4 demo A / B / C / D, chọn D, phần Sửa theo A; "làm hết toàn bộ 1 lần")**:
 - **Nhóm nút** (`Expander Style="Tpa.Section.Row"`; tab ghép: `CommandBar` dựng): tên nhóm ở **cột trái 70 px** (▾ bên trái, CHỮ HOA mờ 10 px `Tpa.GroupCaption`, dài thì

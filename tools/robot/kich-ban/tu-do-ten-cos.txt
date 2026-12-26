@@ -1,0 +1,63 @@
+# Tên bản vẽ, ký hiệu cos: mọi lệnh AutoCAD rồi ⟳; lật, phóng rồi đổi cos, đổi chữ; tên dời tay đi theo lưới (F 2287, 2288)
+lenh _.OSMODE 0
+lenh TPA_LEVELS_FORM
+cho 1500
+nut "Lưu"
+cho 1500
+xong
+lenh _.ZOOM _W -4000,-5000 17000,14600
+xong
+lenh TPA_PLAN_VIEW
+cho 1200
+go 0,0
+phim ENTER
+cho 800
+xong
+kem _dem-ten
+lenh (ten "DAU")
+lam TPA_VIEW_UPDATE
+lenh (ten "KHONGDOI")
+in dong
+mong "⟳ khi chưa sửa gì: tên bản vẽ, ký hiệu cos y nguyên" dong co "KHONGDOI so2 giu2 [0,0 MẶT BẰNG TẦNG 1@5400,-2500 TL 1:50@5400,-2850] [1800,2250 ±0.000@1725,2424]"
+anh mat-bang
+lenh (setq t1 (ssadd (car (tieude))) c1 (ssadd (car (dau))) t (car (tieude)) c (car (dau)))
+xong
+tudo "tên bản vẽ" !t1 "STRETCH" TPA_VIEW_UPDATE
+tudo "ký hiệu cos" !c1 "STRETCH" TPA_VIEW_UPDATE
+# cos: phóng 1,5 lần + lật, rồi gõ cos dài hơn, ngắn hơn: cỡ, chiều lật giữ, chữ đọc xuôi, nét ôm chữ
+lenh _.ZOOM _W 0,1000 5000,5600
+xong
+lenh (setq c (car (dau)) t2 (car (tieude)))
+lam _.SCALE !c  1800,2250 1.5
+lam _.MIRROR !c  1900,0 1900,1000 _Y
+lenh (ten "COSLAT")
+lam TPA_VIEW_UPDATE
+lenh (ten "COSLATVE")
+in dong
+mong "cos phóng 1,5 lần, lật: ⟳ giữ cỡ, chiều lật, chữ đọc xuôi" dong co "COSLATVE so2 giu2 [0,0 MẶT BẰNG TẦNG 1@5400,-2500 TL 1:50@5400,-2850] [2000,2250 x-1.5 y1.5 ±0.000@1316,2510]"
+anh cos-lat
+lenh (gochu c 0 "+10.800")
+xong
+lenh (ten "COSDAI")
+in dong
+mong "gõ cos dài hơn trên ký hiệu đã lật: chữ dài ra phía trống" dong co "COSDAI so2 giu2 [0,0 MẶT BẰNG TẦNG 1@5400,-2500 TL 1:50@5400,-2850] [2000,2250 x-1.5 y1.5 +10.800@1161,2510]"
+anh cos-dai
+lenh (gochu c 0 "-0.050")
+xong
+lam TPA_VIEW_UPDATE
+lenh (ten "COSNGAN")
+in dong
+mong "gõ cos ngắn lại: chữ co về" dong co "COSNGAN so2 giu2 [0,0 MẶT BẰNG TẦNG 1@5400,-2500 TL 1:50@5400,-2850] [2000,2250 x-1.5 y1.5 -0.050@1372,2510]"
+anh cos-ngan
+# đổi cos tầng: ký hiệu theo tầng, cộng phần lệch đã gõ
+lenh TPA_LEVELS_FORM
+cho 1500
+nhap "Thường là 0 (±0.000)" 300
+nut "Thay cả bảng tầng theo các ô trên"
+cho 300
+nut "Lưu"
+cho 1500
+xong
+lenh (ten "COSTANG")
+in dong
+mong "tạo lại bảng tầng, đổi cos: mặt bằng vẫn của tầng 1, ký hiệu cos đổi số theo" dong co "COSTANG so2 giu2 [0,0 MẶT BẰNG TẦNG 1@5400,-2500 TL 1:50@5400,-2850] [2000,2250 x-1.5 y1.5 +0.250@"

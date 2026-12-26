@@ -108,8 +108,8 @@ namespace TPArch.Core.Components
     }
 
     /// <summary>
-    /// Một sàn: biên kín (đa giác, toạ độ bản vẽ — BlockReference ở gốc, MOVE / ROTATE gộp vào biên khi đọc), nhãn tại
-    /// (<see cref="LabelX"/>, <see cref="LabelY"/>), bề dày + bê tông chép từ kiểu, tầng, cos mặt sàn.
+    /// Một sàn: biên kín (đa giác), nhãn tại (<see cref="LabelX"/>, <see cref="LabelY"/>), bề dày + bê tông chép từ kiểu, tầng, cos mặt sàn. Dữ liệu lưu trên bản chèn ghi theo toạ độ TRONG KHỐI
+    /// (dời, xoay bản chèn không phải ghi lại); bộ đọc trả về toạ độ bản vẽ.
     /// </summary>
     [DataContract]
     public sealed class Slab
@@ -153,6 +153,14 @@ namespace TPArch.Core.Components
 
         [DataMember(Name = "topByLevel", Order = 11)]
         public bool TopByLevel { get; set; }
+
+        /// <summary>Chữ nhãn tool ghi lần cuối (<see cref="SlabRules.NextLabel"/>). Trống = sàn vẽ trước 26/12.</summary>
+        [DataMember(Name = "labelText", Order = 12, EmitDefaultValue = false)]
+        public string? LabelText { get; set; }
+
+        /// <summary>Cỡ chữ nhãn tool đặt lần cuối (<see cref="SlabRules.NextLabelHeight"/>). 0 = sàn vẽ trước 26/12.</summary>
+        [DataMember(Name = "labelHeight", Order = 13, EmitDefaultValue = false)]
+        public double LabelHeight { get; set; }
 
         public IReadOnlyList<Vector2> Points => Boundary.Select(v => new Vector2(v.X, v.Y)).ToList();
 
@@ -353,6 +361,47 @@ namespace TPArch.Core.Components
             parts.Add(level);
             return string.Join(" · ", parts);
         }
+
+        /// <summary>
+        /// Chữ nhãn sau khi vẽ lại: người dùng đã tự sửa chữ trong khối (chữ đang có khác chữ tool ghi lần cuối) → giữ chữ của họ, không thì theo số liệu mới (AGENTS mục 29).
+        /// </summary>
+        /// <param name="shown">Chữ đang có trên bản vẽ.</param>
+        /// <param name="written">Chữ tool ghi lần cuối (<see cref="Slab.LabelText"/>); null = chưa biết.</param>
+        /// <param name="wanted">Chữ theo số liệu hiện nay.</param>
+        public static string NextLabel(string shown, string? written, string wanted) =>
+            written is null || string.Equals(shown, written, StringComparison.Ordinal) ? wanted : shown;
+
+        /// <summary>Cỡ chữ nhãn sau khi vẽ lại: người dùng đã phóng chữ (SCALE cả sàn, sửa trong khối) → giữ đúng tỉ lệ đó so với cỡ của tầng.</summary>
+        public static double NextLabelHeight(double shown, double written, double wanted)
+        {
+            if (!(written > 0) || !(shown > 0))
+            {
+                return wanted;
+            }
+
+            double ratio = shown / written;
+            return Math.Abs(ratio - 1) <= 1e-6 ? wanted : wanted * ratio;
+        }
+
+        /// <summary>
+        /// <paramref name="to"/> chỉ là <paramref name="from"/> dời + xoay cả miếng (biên lẫn nhãn) → góc xoay (radian); <c>null</c> = hình đã khác. Bộ vẽ dời thẳng bản chèn thay vì vẽ lại nét trong khối, nên
+        /// thứ người dùng thêm vào khối đi theo.
+        /// </summary>
+        public static double? RigidTurn(Slab from, Slab to)
+        {
+            IReadOnlyList<Vector2> a = from.Points, b = to.Points;
+            if (a.Count < 2 || a.Count != b.Count || (a[1] - a[0]).Length < Tolerance.Length || (b[1] - b[0]).Length < Tolerance.Length)
+            {
+                return null;
+            }
+
+            double turn = Math.IEEERemainder((b[1] - b[0]).Angle - (a[1] - a[0]).Angle, 2 * Math.PI);
+            Vector2 Map(Vector2 p) => to.Label + ColumnRules.Rotate(p - from.Label, turn);
+            return a.Zip(b, (p, q) => Map(p).DistanceTo(q)).All(d => d <= RigidTolerance) ? turn : (double?)null;
+        }
+
+        /// <summary>Sai số tính khi so hai biên cùng hình (mm).</summary>
+        private const double RigidTolerance = 1e-3;
 
         /// <summary>Tên ô sàn kế tiếp: "S" + số lớn nhất đang có + 1.</summary>
         public static string NextMark(IEnumerable<string> marks)

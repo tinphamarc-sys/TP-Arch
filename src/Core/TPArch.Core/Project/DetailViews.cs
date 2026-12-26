@@ -428,7 +428,7 @@ namespace TPArch.Core.Project
             string title = DetailRules.Title(view);
             double titleHeight = textHeight * 2;
             double titleY = lowest - (textHeight * 3) - (titleHeight / 2);
-            double half = ViewRules.EstimateWidth(title, titleHeight) / 2;
+            double half = ViewRules.UnderlineWidth(title, titleHeight) / 2;
             double underlineY = titleY - (titleHeight * 0.75);
             layout.Title = new PlanTitleLayout
             {

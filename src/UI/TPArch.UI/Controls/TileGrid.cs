@@ -5,7 +5,7 @@ using System.Windows.Controls.Primitives;
 namespace TPArch.UI.Controls
 {
     /// <summary>
-    /// Lưới nút lệnh kiểu C (ADR-0028): như UniformGrid nhưng số cột tự theo bề ngang palette — mỗi cột ít nhất <see cref="MinColumnWidth"/>, tối đa <see cref="MaxColumns"/>.
+    /// Lưới ô của tab (ADR-0028, 0035): như UniformGrid nhưng số cột tự theo bề ngang palette — mỗi cột ít nhất <see cref="MinColumnWidth"/>, tối đa <see cref="MaxColumns"/>.
     /// Palette hẹp (mặc định 300 px) → 2 cột để chữ trên nút không bị cắt; kéo rộng → 3 cột như demo. XAML: <c>&lt;c:TileGrid Margin="-2.5,0"&gt;…nút Tpa.TabTile…&lt;/c:TileGrid&gt;</c>.
     /// </summary>
     public class TileGrid : UniformGrid

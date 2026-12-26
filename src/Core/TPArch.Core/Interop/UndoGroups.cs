@@ -18,6 +18,9 @@ namespace TPArch.Core.Interop
         /// <summary>Số thao tác nhớ tối đa (cũ hơn → quên, lùi tới đó như AutoCAD thường).</summary>
         public const int Capacity = 200;
 
+        /// <summary>Bản ghi đếm trong bản vẽ: lệnh tool tự chạy nào cũng tăng số này, để bước UNDO của nó không bao giờ rỗng (bước rỗng → <see cref="Undo"/> không dám lùi thêm).</summary>
+        public const string StepKey = "TPA_SYNC_STEP";
+
         private readonly List<Group> _done = new List<Group>();
         private readonly List<Group> _undone = new List<Group>();
         private int _chainedUndo;

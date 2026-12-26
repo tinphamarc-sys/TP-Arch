@@ -1,0 +1,108 @@
+# Diện tích trên tên phòng đi theo tường (AGENTS mục 37): kéo, xóa, EXPLODE tường, dời cả phòng, kéo tên ra ngoài phòng; một Ctrl+Z lùi cả hai
+kem _phong
+kem _ten-phong
+lenh (dat)
+lenh (defun vong (vai / s i e r) (setq s (ssget "_X" (list (cons 0 "LWPOLYLINE") (list -3 (list "TPA_VUNG_TUONG")))) i 0) (while (and s (< i (sslength s))) (setq e (ssname s i) i (1+ i)) (if (= vai (cdr (nth 4 (cadr (assoc -3 (entget e (list "TPA_VUNG_TUONG"))))))) (setq r e))) r)
+lenh (setq ngoai (vong "outer"))
+xong
+
+## Kéo tường phải ra 500: 20 → 22 m²; một Ctrl+Z về 20
+lam _.STRETCH _C 4400,-300 5300,4300  0,0 500,0
+lenh (ke "RONG")
+xong
+in dong
+mong "Kéo tường phải 500: diện tích 22 m², tên đứng yên" dong co "RONG 1ten 1cos tai 0,0 g0 c1 dt22"
+anh rong-ra
+phim CTRL+Z
+xong
+cho 500
+lenh (ke "LUI")
+xong
+in dong
+mong "Một Ctrl+Z: phòng và diện tích về như cũ" dong co "LUI 1ten 1cos tai 0,0 g0 c1 dt20"
+
+## Kéo tường lấn qua tên phòng: phòng vẫn là phòng đó
+lam _.UNDO _M
+lam _.STRETCH _C 3800,-300 5300,4300  0,0 -2000,0
+lenh (ke "HEP")
+xong
+in dong
+mong "Tường phải lấn qua chữ: phòng còn 12 m²" dong co "HEP 1ten 1cos tai 0,0 g0 c1 dt12"
+anh tuong-qua-ten
+lam _.UNDO _B
+
+## Kéo tên ra ngoài phòng (phòng nhỏ, chữ để bên cạnh): diện tích giữ, kéo tường vẫn đổi theo
+lam _.UNDO _M
+lam _.MOVE !ten  0,0 3490,0
+lenh (ke "NGOAI")
+xong
+in dong
+mong "Tên ở ngoài phòng: diện tích giữ 20 m²" dong co "NGOAI 1ten 1cos tai 3490,0 g0 c1 dt20"
+lam TPA_ROOM_UPDATE
+lam _.STRETCH _C 4400,-300 5300,4300  0,0 500,0
+lenh (ke "NGOAI2")
+xong
+in dong
+mong "Tên ở ngoài: kéo tường thì diện tích vẫn theo" dong co "NGOAI2 1ten 1cos tai 3490,0 g0 c1 dt22"
+anh ten-ngoai-phong
+lam _.UNDO _B
+
+## Xóa tường: tên ở lại, giữ diện tích, có báo, một Ctrl+Z là đủ; OOPS thì lại đi theo
+lam _.ERASE !ngoai 
+lenh (ke "HETTUONG")
+xong
+in dong
+mong "Xóa tường: tên ở lại, diện tích giữ" dong co "HETTUONG 1ten 1cos tai 0,0 g0 c1 dt20"
+mong "Xóa tường: báo phòng không còn kín" dong co "1 phòng không còn kín"
+phim CTRL+Z
+xong
+cho 500
+lenh (princ (if (entget ngoai) "\nTUONGLAI" "\nTUONGMAT"))
+xong
+mong "Một Ctrl+Z: tường trở lại" dong co "TUONGLAI"
+lam _.UNDO _M
+lam _.ERASE !ngoai 
+lam _.OOPS
+lam _.STRETCH _C 4400,-300 5300,4300  0,0 500,0
+lenh (ke "COTUONG")
+xong
+in dong
+mong "OOPS rồi kéo tường: diện tích lại đi theo" dong co "COTUONG 1ten 1cos tai 0,0 g0 c1 dt22"
+lam _.UNDO _B
+
+## EXPLODE tường: nét còn nguyên chỗ thì phòng còn nguyên diện tích, cả khi bấm ⟳
+lam _.UNDO _M
+lam _.EXPLODE !ngoai 
+lenh (ke "NETROI")
+xong
+in dong
+mong "EXPLODE tường: phòng vẫn 20 m²" dong co "NETROI 1ten 1cos tai 0,0 g0 c1 dt20"
+mong "EXPLODE tường: không báo phòng hở" dong khong "không còn"
+lam TPA_ROOM_UPDATE
+lenh (ke "NETROI2")
+xong
+in dong
+mong "EXPLODE tường rồi ⟳: phòng vẫn 20 m²" dong co "NETROI2 1ten 1cos tai 0,0 g0 c1 dt20"
+mong "EXPLODE tường rồi ⟳: không báo phòng hở" dong khong "không còn vùng kín"
+lam _.UNDO _B
+
+## Dời, xoay cả phòng: diện tích giữ, bấm ⟳ không báo hở
+lam _.UNDO _M
+lam _.MOVE _ALL  0,0 12000,3000
+lam TPA_ROOM_UPDATE
+lenh (ke "CAPHONG")
+xong
+in dong
+mong "Dời cả phòng: tên đi cùng, diện tích giữ" dong co "CAPHONG 1ten 1cos tai 12000,3000 g0 c1 dt20 cos 0,0 g0 c1"
+mong "Dời cả phòng: không báo phòng hở" dong khong "không còn"
+lam _.ROTATE _ALL  12000,3000 30
+lam TPA_ROOM_UPDATE
+lenh (ke "XOAYPHONG")
+xong
+in dong
+mong "Xoay cả phòng: diện tích giữ, chữ xoay cùng phòng" dong co "g30 c1 dt20 cos 0,0 g0 c1"
+mong "Xoay cả phòng: không báo phòng hở" dong khong "không còn"
+lenh _.ZOOM _E
+xong
+anh xoay-ca-phong
+lam _.UNDO _B

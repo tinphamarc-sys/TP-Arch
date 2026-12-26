@@ -395,7 +395,8 @@ namespace TPArch.Core.Walls
 
         /// <summary>
         /// Đầu tường KHÁC đang nối vào tường <paramref name="moved"/> (góc L, chữ T): đỉnh đầu / cuối của tường hở nằm trên thân tường
-        /// (cách tim ≤ nửa bề dày + 1, trong chiều dài + bề dày). Dời tường thì kéo các đầu này theo để không hở chỗ nối.
+        /// (cách tim ≤ nửa bề dày + 1, trong chiều dài + bề dày). Dời tường thì kéo các đầu này theo để không hở chỗ nối. Hai phòng chung vách: phòng cắt hở ở vách chỉ đi theo khi dời
+        /// đúng cái vách; dời cạnh thẳng hàng của phòng bên thì đứng yên (<see cref="WallShares.Restore"/> lấp lại đoạn vách hở ra).
         /// </summary>
         public static List<(Wall Wall, int Vertex)> AttachedEnds(Wall moved, IEnumerable<Wall> others) =>
             TryAxis(moved, out Segment2 axis) ? AttachedEnds(moved, axis, others) : new List<(Wall, int)>();
@@ -422,6 +423,16 @@ namespace TPArch.Core.Walls
                 foreach (int index in new[] { 0, other.Path.Count - 1 })
                 {
                     var p = new Vector2(other.Path[index].X, other.Path[index].Y);
+                    if (other.SharedAt(index == 0) != null)
+                    {
+                        WallVertex next = other.Path[index == 0 ? 1 : index - 1];
+                        Vector2 own = new Vector2(next.X, next.Y) - p;
+                        if (own.Length > Tolerance.Length && Math.Abs(own.Cross(dir)) <= 0.01 * own.Length)
+                        {
+                            continue;
+                        }
+                    }
+
                     double along = (p - axis.Start).Dot(dir);
                     double across = Math.Abs((p - axis.Start).Dot(axis.LeftNormal));
                     double margin = other.Thickness + moved.Thickness;
@@ -495,9 +506,21 @@ namespace TPArch.Core.Walls
                 targets.Add((((index % n) + n) % n, target));
             }
 
+            // Hai đỉnh dời CÙNG LÚC: cửa trên đoạn dời đi theo đoạn, cửa ở đoạn khác đứng nguyên trên bản vẽ (dời từng đỉnh thì giữa chừng đoạn bị xiên, cửa trượt dọc tường — 26/12).
+            WallPathFrame before = WallGripRules.FrameOf(moved);
+            List<(WallOpening Opening, Vector2? Point)> centers = moved.Openings.Select(o => (o, WallGripRules.PointAtStation(before, o.Station))).ToList();
             foreach ((int index, Vector2 point) in targets)
             {
                 WallGripRules.MoveVertex(moved, index, point);
+            }
+
+            WallPathFrame after = WallGripRules.FrameOf(moved);
+            foreach ((WallOpening opening, Vector2? center) in centers)
+            {
+                if (center is Vector2 at)
+                {
+                    opening.Station = after.Project(axis.DistanceTo(at) <= Tolerance.Length * 10 ? at + delta : at, out _);
+                }
             }
 
             var changed = new List<Wall>();

@@ -70,7 +70,21 @@ namespace TPArch.Core.Interop
         [DataMember(Name = "writtenAt", Order = 14, EmitDefaultValue = false)]
         public string WrittenAt { get; set; } = null!;
 
+        /// <summary>
+        /// Layer tool đã đặt cho đối tượng, chỉ ghi khi người dùng đã chuyển nó sang layer khác (<see cref="Layer"/> là layer của người dùng). Trống = lúc ghi đang ở đúng layer tool đặt.
+        /// </summary>
+        [DataMember(Name = "toolLayer", Order = 15, EmitDefaultValue = false)]
+        public string? ToolLayer { get; set; }
+
         public bool Mirrored => (ScaleX * ScaleY) < 0;
+
+        /// <summary>Người dùng đã chuyển đối tượng sang layer khác layer tool đặt → tool vẽ lại cũng để yên layer đó (AGENTS mục 29, 37).</summary>
+        /// <param name="layer">Layer đối tượng đang nằm.</param>
+        public bool MovedLayer(string layer)
+        {
+            string set = string.IsNullOrEmpty(ToolLayer) ? Layer : ToolLayer!;
+            return set.Length > 0 && !string.Equals(set, layer, StringComparison.OrdinalIgnoreCase);
+        }
 
         public BimFingerprint Clone()
         {
@@ -123,6 +137,9 @@ namespace TPArch.Core.Interop
 
         /// <summary>Chỉ trần (spec interior/ceiling-molding.md): polyline thường mang dữ liệu <c>tpa.molding</c> — chưa có bộ áp file đối tác (như nét thấy).</summary>
         public const string Molding = "molding";
+
+        /// <summary>Dầm, sàn, tường, cột vẽ rời trên mặt cắt / mặt đứng (spec ui/draw-any-view.md): polyline kín mang dữ liệu <c>tpa.sectionpart</c> — chưa có bộ áp file đối tác.</summary>
+        public const string SectionPart = "sectionpart";
         public const string Column = "column";
         public const string Beam = "beam";
         public const string Slab = "slab";
@@ -146,6 +163,9 @@ namespace TPArch.Core.Interop
 
         /// <summary>Một bóng tên trục — block riêng 1:1 Scale = tỷ lệ (ADR-0020); sửa chữ = đổi tên trục.</summary>
         public const string GridBubble = "gridbubble";
+
+        /// <summary>Khúc thứ hai trở đi của nét trục bị cắt (BREAK / TRIM) — đi cùng nét trục, không thành dòng riêng khi quét file đối tác.</summary>
+        public const string GridAxisPiece = "gridaxispiece";
         public const string Schedule = "schedule";
         public const string SheetIndex = "sheetindex";
 
@@ -183,6 +203,8 @@ namespace TPArch.Core.Interop
                     return "Hốc tường";
                 case Molding:
                     return "Chỉ trần";
+                case SectionPart:
+                    return "Cấu kiện mặt cắt";
                 case Column:
                     return "Cột";
                 case Beam:
@@ -212,6 +234,7 @@ namespace TPArch.Core.Interop
                 case Grid:
                     return "Lưới trục";
                 case GridAxis:
+                case GridAxisPiece:
                     return "Trục lưới";
                 case GridBubble:
                     return "Bóng trục";

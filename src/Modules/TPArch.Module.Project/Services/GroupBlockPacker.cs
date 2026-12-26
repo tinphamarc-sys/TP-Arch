@@ -35,11 +35,13 @@ namespace TPArch.Module.Project.Services
             // Tầng đang mở sửa (B3) → kết thúc sửa trước (trích đoạn trỏ lại block, bỏ bản chụp), rồi đóng lại như thường.
             long gridHandle = gridId.IsNull ? 0 : gridId.Handle.Value;
             var kept = new Dictionary<string, List<long>>(StringComparer.Ordinal); // thành viên lúc Mở → Lưu gom lại đủ (nét đối tác thêm, tường dời ra ngoài khung)
+            var reopened = new HashSet<ObjectId>();
             foreach ((ObjectId blockId, GroupBlockData open) in Levels(tr, db))
             {
                 if (open.Editing && open.LevelId == level.Id && open.GridHandle == gridHandle)
                 {
                     kept[open.Group] = open.Members.ToList();
+                    reopened.Add(blockId);
                     GroupBlockSpaces.Close(tr, db, blockId);
                 }
             }
@@ -123,11 +125,12 @@ namespace TPArch.Module.Project.Services
 
                     Add(buckets, GroupBlockGroups.Grid, axisId);
                     GridAxisRef? axisData = GridAxisReader.TryRead(tr, tr.GetObject(axisId, OpenMode.ForRead));
-                    foreach (long bubble in (axisData?.Bubbles.Values ?? Enumerable.Empty<long>()).Concat(axisData?.Leaders ?? Enumerable.Empty<long>())) // bóng + đường gãy (Polyline riêng, 27/11)
+                    foreach (long part in (axisData?.Bubbles.Values ?? Enumerable.Empty<long>()).Concat(axisData?.Leaders ?? Enumerable.Empty<long>()) // bóng + đường gãy (Polyline riêng, 27/11)
+                        .Concat(axisData?.Pieces?.Where(p => p != axisHandle) ?? Enumerable.Empty<long>())) // + các khúc của nét bị cắt
                     {
-                        if (InModel(tr, db, modelId, bubble) is ObjectId bubbleId)
+                        if (InModel(tr, db, modelId, part) is ObjectId partId)
                         {
-                            Add(buckets, GroupBlockGroups.Grid, bubbleId);
+                            Add(buckets, GroupBlockGroups.Grid, partId);
                         }
                     }
                 }
@@ -142,7 +145,10 @@ namespace TPArch.Module.Project.Services
             Vector2 origin = GroupBlockOrigin.Of(placed);
             string code = GroupBlockNames.ProjectCode(project.Info);
             string location = GroupBlockNames.LevelLocation(level.Name);
-            List<(ObjectId Id, GroupBlockData Data)> existing = Levels(tr, db);
+
+            // Đóng thêm vào khối cũ khi khối vừa mở ra sửa, hoặc bản chèn gốc còn trên bản vẽ. Người dùng đã xóa bản chèn → khối mới: đồ đã xóa không được hiện lại (AGENTS mục 29).
+            List<(ObjectId Id, GroupBlockData Data)> existing = GroupBlockSpaces.Definitions(tr, db).Where(d => !PartnerBlockRules.IsPartner(d.Data)
+                && (reopened.Contains(d.Id) || !GroupBlockSpaces.SourceReference(tr, db, (BlockTableRecord)tr.GetObject(d.Id, OpenMode.ForRead), d.Data).IsNull)).ToList();
             foreach (string group in GroupBlockGroups.All)
             {
                 if (!buckets.TryGetValue(group, out ObjectIdCollection? ids))
@@ -196,11 +202,11 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>
-        /// Block nhóm CỦA TẦNG (Tường / Hệ trục / Vật dụng) — không tính block đối tác mở tại chỗ (V7c: không tầng, không lưới; mở / đóng bằng
-        /// <see cref="PartnerBlockSpaces"/>). Mọi đường "block tầng" đi qua đây.
+        /// Block nhóm CỦA TẦNG (Tường / Hệ trục / Vật dụng) còn trên bản vẽ — không tính block đối tác mở tại chỗ (V7c: không tầng, không lưới; mở / đóng bằng
+        /// <see cref="PartnerBlockSpaces"/>), không tính khối người dùng đã xóa bản chèn. Mọi đường "block tầng" đi qua đây.
         /// </summary>
         public static List<(ObjectId Id, GroupBlockData Data)> Levels(Transaction tr, Database db) =>
-            GroupBlockSpaces.Definitions(tr, db).Where(d => !PartnerBlockRules.IsPartner(d.Data)).ToList();
+            GroupBlockSpaces.Standing(tr, db).Where(d => !PartnerBlockRules.IsPartner(d.Data)).ToList();
 
         /// <summary>Các block nhóm (tầng + lưới) của bản chèn / định nghĩa <paramref name="blockId"/>; không phải block tầng → null.</summary>
         public static (string LevelId, long GridHandle)? LevelOf(Transaction tr, ObjectId blockId) =>
@@ -302,6 +308,9 @@ namespace TPArch.Module.Project.Services
             SetOptOut(tr, db, picked.LevelId, picked.GridHandle, off: true); // Triển khai phòng không tự đóng lại
             return count;
         }
+
+        /// <summary>Người dùng tự tách khối của mặt bằng này (EXPLODE) → như nút Tách: Triển khai phòng không tự đóng lại.</summary>
+        public static void LeaveOpen(Transaction tr, Database db, string levelId, long gridHandle) => SetOptOut(tr, db, levelId, gridHandle, off: true);
 
         private static GroupBlockOptOut ReadOptOut(Transaction tr, Database db)
         {

@@ -1,0 +1,261 @@
+# Khối Tường và khối Vật dụng đang đóng (AGENTS mục 29, 37): khối là một món như mọi món khác — dời, xoay, lật, phóng, chép, cắt rồi dán, EXPLODE đều giữ đúng hình; mở ra thì tường, cửa, cột, đồ nằm đúng chỗ đang thấy
+kem _khoi-tang
+lenh (ke "ROI")
+lenh (mon "ROI")
+lenh (tag "ROI")
+xong
+in dong
+mong "một phòng, một cửa" dong co "ROI tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai35000 dt173"
+mong "chỗ cửa, cột, giường lúc chưa đóng" dong co "ROI CUA [1510,-50 1 1 0] COT [5050,4050 1 1 0] DO [3510,0 1 1 0]"
+lam TPA_GROUP_PACK 2000,2000
+lenh (tuthe "DONG")
+xong
+in dong
+mong "hai khối chèn đúng gốc trục" dong co "DONG TUONG [-1500,-1500 1 1 0] VATDUNG [-1500,-1500 1 1 0]"
+anh dong
+lam _.UNDO _M
+
+## Dời khối Tường xuống 6 m rồi mở ra
+lam _.MOVE (khoi "TUONG")  0,0 0,-6000
+lenh (tuthe "DOI")
+xong
+in dong
+mong "khối ở đúng chỗ người dùng để" dong co "DOI TUONG [-1500,-7500 1 1 0] VATDUNG [-1500,-1500 1 1 0]"
+anh doi
+lam TPA_GROUP_UNPACK (ssname (khoi "TUONG") 0)
+lenh (ke "DOIMO")
+lenh (mon "DOIMO")
+xong
+in dong
+mong "mở ra: tường nguyên vẹn, một cửa" dong co "DOIMO tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai35000 dt173"
+mong "mở ra: cửa, cột ở chỗ mới, giường đứng yên" dong co "DOIMO CUA [1510,-6050 1 1 0] COT [5050,-1950 1 1 0] DO [3510,0 1 1 0]"
+lam TPA_WALL_REGEN
+lenh (ke "DOIVE")
+lenh (mon "DOIVE")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "DOIVE tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai35000 dt173"
+mong "vẽ lại: cửa, cột đứng yên" dong co "DOIVE CUA [1510,-6050 1 1 0] COT [5050,-1950 1 1 0] DO [3510,0 1 1 0]"
+anh doi-mo-ra
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Xoay khối Tường 30 độ rồi mở ra
+lam _.ROTATE (khoi "TUONG")  0,0 30
+lenh (tuthe "XOAY")
+xong
+in dong
+mong "khối về tư thế thẳng, gốc xoay theo" dong co "XOAY TUONG [-549,-2049 1 1 0] VATDUNG [-1500,-1500 1 1 0]"
+lam TPA_GROUP_UNPACK (ssname (khoi "TUONG") 0)
+lenh (ke "XOAYMO")
+lenh (mon "XOAYMO")
+xong
+in dong
+mong "mở ra: tường nguyên vẹn, một cửa" dong co "XOAYMO tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai35000 dt173"
+mong "mở ra: cửa, cột đã xoay 30 độ" dong co "XOAYMO CUA [1333,712 1 1 30] COT [2348,6032 1 1 30] DO [3510,0 1 1 0]"
+lam TPA_WALL_REGEN
+lenh (ke "XOAYVE")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "XOAYVE tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai35000 dt173"
+anh xoay-mo-ra
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Lật khối Tường bỏ gốc rồi mở ra
+lam _.MIRROR (khoi "TUONG")  10000,0 10000,1000 _Y
+lenh (tuthe "LAT")
+xong
+in dong
+mong "khối lật sang bên kia" dong co "LAT TUONG [21500,-1500 1 1 0] VATDUNG [-1500,-1500 1 1 0]"
+lam TPA_GROUP_UNPACK (ssname (khoi "TUONG") 0)
+lenh (ke "LATMO")
+lenh (mon "LATMO")
+xong
+in dong
+mong "mở ra: tường nguyên vẹn, một cửa" dong co "LATMO tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai35000 dt173"
+mong "mở ra: cửa, cột ở chỗ lật" dong co "LATMO CUA [18490,-50 1 1 0] COT [14950,4050 -1 1 0] DO [3510,0 1 1 0]"
+lam TPA_WALL_REGEN
+lenh (ke "LATVE")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "LATVE tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai35000 dt173"
+anh lat-mo-ra
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Phóng khối Tường 1,5 lần rồi mở ra
+lam _.SCALE (khoi "TUONG")  0,0 1.5
+lenh (tuthe "PHONG")
+xong
+in dong
+mong "khối phóng 1,5 lần" dong co "PHONG TUONG [-2250,-2250 1 1 0] VATDUNG [-1500,-1500 1 1 0]"
+mong "không báo sai là tường không phóng được" dong khong "không co giãn được"
+anh phong
+lam TPA_GROUP_UNPACK (ssname (khoi "TUONG") 0)
+lenh (ke "PHONGMO")
+lenh (mon "PHONGMO")
+xong
+in dong
+mong "mở ra: tường dài, dày gấp 1,5, một cửa" dong co "PHONGMO tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai52500 dt389"
+mong "mở ra: cửa ở chỗ mới, cột to gấp 1,5" dong co "PHONGMO CUA [2265,-75 1 1 0] COT [7575,6075 1.5 1.5 0] DO [3510,0 1 1 0]"
+lam TPA_WALL_REGEN
+lenh (ke "PHONGVE")
+lenh (mon "PHONGVE")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "PHONGVE tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai52500 dt389"
+anh phong-mo-ra
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Dời cả mặt bằng (mọi thứ) sang phải 20 m: phòng vẫn kín, diện tích như cũ; mở ra thì mọi thứ ở chỗ mới
+lam _.MOVE _ALL  0,0 20000,0
+lenh (tuthe "CA")
+lenh (tag "CA")
+xong
+in dong
+mong "hai khối cùng sang phải 20 m" dong co "CA TUONG [18500,-1500 1 1 0] VATDUNG [18500,-1500 1 1 0]"
+mong "tên phòng theo, diện tích như cũ" dong co "CA PHONG 23510,2530 1 1 0 20.00"
+lam TPA_GROUP_UNPACK (ssname (khoi "TUONG") 0)
+lenh (ke "CAMO")
+lenh (mon "CAMO")
+lenh (tag "CAMO")
+xong
+in dong
+mong "mở ra: tường nguyên vẹn, một cửa" dong co "CAMO tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai35000 dt173"
+mong "mở ra: mọi thứ ở chỗ mới" dong co "CAMO CUA [21510,-50 1 1 0] COT [25050,4050 1 1 0] DO [23510,0 1 1 0]"
+mong "mở ra: diện tích như cũ" dong co "CAMO PHONG 23510,2530 1 1 0 20.00"
+lenh _.ZOOM _E
+xong
+anh doi-ca-mat-bang
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Chép khối Tường sang phải 12 m rồi dời khối gốc xuống: bản chép đứng yên
+lam _.COPY (khoi "TUONG")  0,0 12000,0 
+lam _.MOVE (ssadd (ssname (khoi "TUONG") 1))  0,0 0,-6000
+lenh (tuthe "CHEP")
+xong
+in dong
+mong "bản gốc xuống 6 m, bản chép đứng yên" dong co "CHEP TUONG [-1500,-7500 1 1 0] [10500,-1500 1 1 0] VATDUNG [-1500,-1500 1 1 0]"
+lenh _.ZOOM _E
+xong
+anh chep-roi-doi-goc
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Cắt rồi dán khối Tường ở chỗ khác (chép rồi xóa gốc trong một lần): bản dán là khối gốc, dời tiếp thì nội dung theo
+lam (progn (setq goc (ssname (khoi "TUONG") 0)) (command "_.COPY" goc "" "0,0" "0,-9000") (entdel goc) (princ))
+lenh (tuthe "DAN")
+xong
+in dong
+mong "khối dán ở đúng chỗ dán" dong co "DAN TUONG [-1500,-10500 1 1 0] VATDUNG [-1500,-1500 1 1 0]"
+lam _.MOVE (khoi "TUONG")  0,0 500,0
+lam TPA_GROUP_UNPACK (ssname (khoi "TUONG") 0)
+lenh (ke "DANMO")
+lenh (mon "DANMO")
+xong
+in dong
+mong "mở ra: tường nguyên vẹn, một cửa" dong co "DANMO tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai35000 dt173"
+mong "mở ra: cửa, cột theo cả lần dán lẫn lần dời" dong co "DANMO CUA [2010,-9050 1 1 0] COT [5550,-4950 1 1 0] DO [3510,0 1 1 0]"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Dời, xoay khối Vật dụng rồi mở ra: giường ở chỗ mới, tường đứng yên
+lam _.MOVE (khoi "VATDUNG")  0,0 500,300
+lam _.ROTATE (khoi "VATDUNG")  0,0 90
+lenh (tuthe "DO")
+xong
+in dong
+mong "khối đồ dời rồi xoay, khối tường đứng yên" dong co "DO TUONG [-1500,-1500 1 1 0] VATDUNG [1200,-1000 1 1 0]"
+lam TPA_GROUP_UNPACK (ssname (khoi "VATDUNG") 0)
+lenh (ke "DOMO")
+lenh (mon "DOMO")
+xong
+in dong
+mong "giường ở chỗ mới, quay 90 độ" dong co "DOMO CUA [1510,-50 1 1 0] COT [5050,4050 1 1 0] DO [-300,4010 1 1 90]"
+anh do-xoay-mo-ra
+lam _.UNDO _B
+lam _.UNDO _M
+
+## EXPLODE khối Tường: tường ra Model vẫn là tường, cửa của tường không bị vẽ thêm; bấm một tường rồi Delete thì chỉ tường đó mất
+lam (setq ten (cdr (assoc 2 (entget (ssname (khoi "TUONG") 0)))))
+lam _.EXPLODE (khoi "TUONG") 
+lenh (tuthe "NO")
+lenh (ke "NO")
+xong
+in dong
+mong "không còn khối Tường nào" dong co "NO TUONG VATDUNG [-1500,-1500 1 1 0]"
+mong "một phòng, một cửa, không vẽ thêm" dong co "NO tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai35000 dt173"
+lenh (mon "NO")
+lenh (progn (princ (strcat "\nNO DAU=" (itoa (dau ten)))) (princ))
+lenh (tag "NO")
+xong
+in dong
+mong "block cũ thành block thường" dong co "NO DAU=0"
+mong "cửa, cột đứng yên" dong co "NO CUA [1510,-50 1 1 0] COT [5050,4050 1 1 0] DO"
+anh explode
+lam TPA_WALL_REGEN
+lenh (ke "NOVE")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "NOVE tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai35000 dt173"
+lam _.MOVE (ssget "_X" (list (cons 0 "INSERT") (cons 2 "*_CUA_*")))  0,0 900,0
+lenh (ke "NOCUA")
+lenh (mon "NOCUA")
+xong
+in dong
+mong "dời cửa: tường mở lỗ theo" dong co "NOCUA tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai35000 dt173"
+mong "cửa ở chỗ mới" dong co "NOCUA CUA [2410,-50 1 1 0] COT [5050,4050 1 1 0] DO"
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+phim ESC
+bam -50,1000
+cho 700
+phim DEL
+xong
+cho 500
+lenh (ke "NOXOA")
+lenh (tag "NOXOA")
+xong
+in dong
+mong "tường đã bấm mất hẳn, cửa của nó mất theo" dong co "NOXOA tim0 bien0 to0 net0 hatch0 cua/0 mat dai0 dt0"
+anh explode-roi-xoa-mot-tuong
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Mỗi việc trên khối: một lần Ctrl+Z là về
+lam _.MOVE (khoi "TUONG")  0,0 0,-6000
+lam _.U
+lenh (tuthe "Z1")
+xong
+in dong
+mong "Ctrl+Z sau dời" dong co "Z1 TUONG [-1500,-1500 1 1 0] VATDUNG [-1500,-1500 1 1 0]"
+lam _.ROTATE (khoi "TUONG")  0,0 30
+lam _.U
+lenh (tuthe "Z2")
+xong
+in dong
+mong "Ctrl+Z sau xoay" dong co "Z2 TUONG [-1500,-1500 1 1 0] VATDUNG [-1500,-1500 1 1 0]"
+lam _.EXPLODE (khoi "TUONG") 
+lam _.U
+lenh (tuthe "Z3")
+xong
+in dong
+mong "Ctrl+Z sau EXPLODE" dong co "Z3 TUONG [-1500,-1500 1 1 0] VATDUNG [-1500,-1500 1 1 0]"
+lam _.MOVE (khoi "VATDUNG")  0,0 500,300
+lam _.U
+lenh (tuthe "Z4")
+xong
+in dong
+mong "Ctrl+Z sau dời khối đồ" dong co "Z4 TUONG [-1500,-1500 1 1 0] VATDUNG [-1500,-1500 1 1 0]"
+lam TPA_GROUP_UNPACK (ssname (khoi "TUONG") 0)
+lenh (ke "Z")
+lenh (mon "Z")
+lenh (tag "Z")
+xong
+in dong
+mong "mở ra: tường nguyên vẹn, một cửa" dong co "Z tim1 bien2 to2 net2 hatch2 cua/TUONG mat dai35000 dt173"
+mong "mở ra: mọi thứ về đúng chỗ đầu" dong co "Z CUA [1510,-50 1 1 0] COT [5050,4050 1 1 0] DO [3510,0 1 1 0]"
+mong "tên phòng, diện tích như đầu" dong co "Z PHONG 3510,2530 1 1 0 20.00"

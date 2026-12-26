@@ -544,7 +544,7 @@ namespace TPArch.Core.Project
             double titleHeight = t * 2;
             double titleY = lowest - (t * 3) - (titleHeight / 2);
             double cx = length / 2;
-            double half = ViewRules.EstimateWidth(title, titleHeight) / 2;
+            double half = ViewRules.UnderlineWidth(title, titleHeight) / 2;
             double underlineY = titleY - (titleHeight * 0.75);
             layout.Title = new PlanTitleLayout
             {
