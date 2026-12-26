@@ -168,6 +168,12 @@ namespace TPArch.Cad.AutoCAD
             return cache.Standing ??= all.Where(d => GroupBlockInserts.Stands(tr, db, d.Id, d.Data)).ToList();
         }
 
+        /// <summary>
+        /// Không gian có đối tượng mô hình đang thấy: layout (Model / Paper), hoặc định nghĩa khối tầng còn trên bản vẽ (<see cref="Standing"/>). Khối người dùng đã xóa bản chèn → false: tường, cửa trong
+        /// đó không đếm, không vẽ lại, để nguyên chờ OOPS.
+        /// </summary>
+        public static bool IsLive(Transaction tr, Database db, BlockTableRecord space) => space.IsLayout || (IsGroup(tr, space.ObjectId) && Standing(tr, db).Any(d => d.Id == space.ObjectId));
+
         /// <summary>Đối tượng ở Model + trong mọi block nhóm còn trên bản vẽ (thứ tự: Model trước).</summary>
         public static IEnumerable<ObjectId> ModelEntities(Transaction tr, Database db) =>
             SpaceEntities(tr, db, SymbolUtilityServices.GetBlockModelSpaceId(db));

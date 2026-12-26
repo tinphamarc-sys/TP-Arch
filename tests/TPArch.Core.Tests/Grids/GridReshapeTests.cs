@@ -99,6 +99,40 @@ namespace TPArch.Core.Tests.Grids
             }
         }
 
+        [Theory]
+        [MemberData(nameof(Names))]
+        public void A_Placement_Is_The_Turned_Image_Of_Its_Grid(string name)
+        {
+            GridSystem source = Sample(name);
+            foreach (double turn in new[] { 30.0, 90, 180, -120 })
+            {
+                var placed = new PlacedGrid(source, 4000, -700, turn * GridTestData.Deg);
+                AssertMapped(source, placed.World(), new PlanarMap(Vector2.Zero, placed.Origin, placed.Angle));
+            }
+        }
+
+        /// <summary>Lật cả lưới rồi thì phương X của lưới vẫn ở phía cũ (lệch không quá 90°): hình vẽ theo phương lưới — triển khai phòng — không lộn ngược.</summary>
+        [Theory]
+        [MemberData(nameof(Names))]
+        public void Flipping_A_Placement_Does_Not_Turn_It_Half_Way_Round(string name)
+        {
+            foreach (double at in new[] { 0.0, 30, 90, 150, -60, 180 })
+            {
+                foreach (double axis in new[] { 90.0, 0, 45, 100, -20 }) // phương của đường soi gương
+                {
+                    var placed = new PlacedGrid(Sample(name), 1000, 500, at * GridTestData.Deg);
+                    var flip = new PlanarMap(new Vector2(20000, 0), new Vector2(20000, 0), 2 * axis * GridTestData.Deg, 1, true);
+                    PlacedGrid flipped = placed.Transform(flip);
+                    AssertMapped(placed.World(), flipped.World(), flip);
+                    Assert.InRange(Math.Abs(Angles.Near(flipped.Angle, placed.Angle) - placed.Angle), 0, (Math.PI / 2) + 1e-5);
+                    PlacedGrid back = flipped.Transform(flip);
+                    Assert.True(GridReshape.SameShape(placed.World(), back.World(), 1e-6));
+                }
+            }
+
+            Assert.Equal(0, new PlacedGrid(Sample(name), 1000, 500, 0).Transform(new PlanarMap(Vector2.Zero, new Vector2(900, 0), Math.PI, 1, true)).Angle, 9);
+        }
+
         [Fact]
         public void A_Mirrored_Grid_Still_Edits_Like_A_Grid()
         {

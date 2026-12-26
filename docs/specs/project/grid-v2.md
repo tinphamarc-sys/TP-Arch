@@ -594,5 +594,6 @@ Kỹ thuật:
 - `EditSync` nhớ lệnh vừa chạy và món tool tự xóa theo người dùng → phân biệt ERASE với EXPLODE / JOIN, OOPS lấy lại đúng món cũ.
 - Ô chữ trong bóng vẫn khóa vị trí (`LockPositionInBlock`): chữ nằm giữa vòng tròn, dời chữ = dời bóng.
 
-Biết trước: neo lưới bị dời MỘT MÌNH (chọn đúng block rỗng ở nút 1-A) vẫn theo đường cũ (`GridSync.Sync`). Khối Tường / Vật dụng đang đóng: chưa làm. Đối tác sửa file rồi quét: khúc của trục bị cắt chưa có dòng
+Biết trước: neo lưới bị dời MỘT MÌNH (chọn đúng block rỗng ở nút 1-A) vẫn theo đường cũ (`GridSync.Sync`). Khối Tường / Vật dụng đang đóng: spec `room-deploy.md` mục
+"Sửa khối tầng đang đóng" (26/12). Đối tác sửa file rồi quét: khúc của trục bị cắt chưa có dòng
 riêng ở tab Thay đổi. Thử: F 2236–2244; robot `tu-do-luoi` … `-10`.

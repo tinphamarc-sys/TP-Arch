@@ -276,7 +276,11 @@ namespace TPArch.Module.Walls.Commands
                 dirty.Add(item.Id.Handle.Value);
                 if (edit.Failed)
                 {
-                    messages.Add($"{edit.Reason.TrimEnd('.')} — trả nét tim về như cũ");
+                    if (ReferenceEquals(item.Wall, drawn[item.Id.Handle.Value])) // nét tường đã nhận hình mới (SCALE cả tường) thì nét tim chỉ việc theo
+                    {
+                        messages.Add($"{edit.Reason.TrimEnd('.')} — trả nét tim về như cũ");
+                    }
+
                     continue;
                 }
 

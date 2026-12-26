@@ -235,6 +235,16 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
         }
 
+        /// <summary>Handle ghi trong vân tay đổi theo <paramref name="moved"/>; mọi số khác giữ nguyên (đối tượng vừa sang handle khác vẫn là nó, chỗ đứng cũ còn để so).</summary>
+        public static void Relink(Transaction tr, Entity entity, HandleMap moved)
+        {
+            if (Read(tr, entity) is BimFingerprint stored && moved.Has(stored.Handle))
+            {
+                stored.Handle = moved.Of(stored.Handle);
+                EnvelopeStore.WriteKey(tr, entity, InteropStorage.FingerprintKey, InteropStorage.Fingerprints.Wrap(stored));
+            }
+        }
+
         /// <summary>
         /// Mọi block reference cấp ngoài cùng trong Model có vân tay (và nét tim tường nét rời — <see cref="CaptureCarrier"/>), kèm hiện trạng. Block không có vân
         /// tay mà <paramref name="kindOfUnstamped"/> trả về loại (vd. tên bắt đầu "TPA_" — đối tác chèn thêm / dán từ file khác) → <see cref="ScannedObject.Stored"/> = null.

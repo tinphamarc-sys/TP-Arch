@@ -53,6 +53,9 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         private static readonly List<Registration> Registrations = new List<Registration>();
 
+        /// <summary>Lệnh phải xong trước mọi đăng ký khác (<see cref="RegisterFirst"/>).</summary>
+        private static readonly List<Registration> FirstSteps = new List<Registration>();
+
         /// <summary>Lệnh chạy sau cùng (<see cref="RegisterLast"/>).</summary>
         private static readonly List<LastStep> LastSteps = new List<LastStep>();
         private static readonly Dictionary<Database, HashSet<long>> Pending = new Dictionary<Database, HashSet<long>>();
@@ -95,6 +98,53 @@ namespace TPArch.Cad.AutoCAD.Interop
             Registrations.RemoveAll(r => string.Equals(r.Command, commandName, StringComparison.OrdinalIgnoreCase));
             Registrations.Add(new Registration(commandName, needsSync ?? throw new ArgumentNullException(nameof(needsSync)), onError));
             Start();
+        }
+
+        /// <summary>
+        /// Lệnh tool phải chạy xong TRƯỚC khi hỏi các đăng ký khác: người dùng dời, xoay cả một khối tầng đang đóng thì nội dung trong định nghĩa phải về đúng chỗ đã, rồi tường, cột, phòng
+        /// mới đọc. Lượt rảnh đó chỉ gửi lệnh này; phạm vi để nguyên cho lượt sau, kèm những món lệnh khai bằng <see cref="Queue"/>. Mỗi lượt sửa lệnh chạy nhiều nhất một lần.
+        /// </summary>
+        public static void RegisterFirst(string commandName, Func<Transaction, Database, ICollection<long>, bool> needed, Action<string, Exception>? onError = null)
+        {
+            if (string.IsNullOrEmpty(commandName))
+            {
+                throw new ArgumentException("Thiếu tên lệnh.", nameof(commandName));
+            }
+
+            UnregisterFirst(commandName);
+            FirstSteps.Add(new Registration(commandName, needed ?? throw new ArgumentNullException(nameof(needed)), onError));
+            Start();
+        }
+
+        public static void UnregisterFirst(string commandName) => FirstSteps.RemoveAll(r => string.Equals(r.Command, commandName, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Lệnh tool vừa làm thay người dùng một phép sửa (dời nội dung khối tầng theo khối): các món này coi như người dùng vừa sửa, lượt rảnh tới các đăng ký xét tiếp.</summary>
+        public static void Queue(Transaction tr, Database db, IEnumerable<long> handles)
+        {
+            if (!Pending.TryGetValue(db, out HashSet<long>? scope))
+            {
+                Pending[db] = scope = new HashSet<long>();
+            }
+
+            Attached.TryGetValue(db, out DocState? state);
+            foreach (long handle in handles)
+            {
+                if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased)
+                {
+                    continue;
+                }
+
+                DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+                if ((obj is BlockReference || obj is Curve) && Watched(obj, false))
+                {
+                    scope.Add(handle);
+                }
+
+                if (obj is BlockReference || obj is Curve)
+                {
+                    state?.Touching.Add(handle);
+                }
+            }
         }
 
         /// <summary>
@@ -198,7 +248,7 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// <summary>Lấy (và xóa) phạm vi đã gửi cho <paramref name="commandName"/> trên <paramref name="db"/>; null = không có (lệnh gửi trùng).</summary>
         public static HashSet<long>? TakeScope(Database db, string commandName)
         {
-            Registration? registration = Registrations.FirstOrDefault(r => string.Equals(r.Command, commandName, StringComparison.OrdinalIgnoreCase));
+            Registration? registration = Registrations.Concat(FirstSteps).FirstOrDefault(r => string.Equals(r.Command, commandName, StringComparison.OrdinalIgnoreCase));
             if (db is null || registration is null || !registration.Queued.TryGetValue(db, out (HashSet<long> Scope, DateTime SentAt) entry))
             {
                 return null;
@@ -512,34 +562,12 @@ namespace TPArch.Cad.AutoCAD.Interop
                 }
             }
 
-            ObjectId id;
-            if (obj is BlockReference)
-            {
-                if (obj.ExtensionDictionary.IsNull && !HasCurveApp(obj))
-                {
-                    return; // block thường
-                }
-
-                id = obj.ObjectId;
-            }
-            else if (obj is AttributeReference)
-            {
-                id = obj.OwnerId;
-            }
-            else if (obj is Curve && (IsWallCarrier(obj) || Walls.WallEntities.RegionLoopTag(obj) != null || Grids.GridAxisCarrier.Is(obj) || Grids.GridAxisCarrier.IsLeader(obj) || HasCurveApp(obj)))
-            {
-                // Nét tim tường nét rời mang dữ liệu (ADR-0021) / nét trục Polyline (27/11): MOVE / COPY / ERASE / STRETCH; biên / lỗ vùng gộp tường: grip / STRETCH / MOVE / ERASE / COPY (W4).
-                id = obj.ObjectId;
-            }
-            else if (obj is Hatch && Walls.WallEntities.RegionTag(obj) != null)
-            {
-                id = obj.ObjectId; // hatch tường: phóng gần rồi bấm vào thân tường là bấm trúng nó
-            }
-            else
+            if (!Watched(obj, erasing))
             {
                 return;
             }
 
+            ObjectId id = obj is AttributeReference ? obj.OwnerId : obj.ObjectId;
             if (id.IsNull)
             {
                 return;
@@ -551,6 +579,26 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             scope.Add(id.Handle.Value);
+        }
+
+        /// <summary>Món này mang dữ liệu của tool (hay là thuộc tính của block): sửa nó thì phải xét đồng bộ. Block thường, nét thường → không.</summary>
+        /// <param name="erasing">Vừa bị xóa / vừa về lại: chỉ lúc này mới xét hatch.</param>
+        private static bool Watched(DBObject obj, bool erasing)
+        {
+            switch (obj)
+            {
+                case AttributeReference _:
+                    return true;
+                case BlockReference _:
+                    return !obj.ExtensionDictionary.IsNull || HasCurveApp(obj);
+                case Curve _:
+                    // Nét tim tường nét rời mang dữ liệu (ADR-0021) / nét trục Polyline (27/11): MOVE / COPY / ERASE / STRETCH; biên / lỗ vùng gộp tường: grip / STRETCH / MOVE / ERASE / COPY (W4).
+                    return IsWallCarrier(obj) || Walls.WallEntities.RegionLoopTag(obj) != null || Grids.GridAxisCarrier.Is(obj) || Grids.GridAxisCarrier.IsLeader(obj) || HasCurveApp(obj);
+                case Hatch _:
+                    return erasing && Walls.WallEntities.RegionTag(obj) != null; // hatch tường: phóng gần rồi bấm vào thân tường là bấm trúng nó
+                default:
+                    return false;
+            }
         }
 
         private static bool HasCurveApp(DBObject obj) => HasApp(obj, CurveApps);
@@ -1140,6 +1188,11 @@ namespace TPArch.Cad.AutoCAD.Interop
                 return;
             }
 
+            if (SendFirst(doc, db, scope, editing))
+            {
+                return; // phạm vi còn nguyên trong Pending: lượt rảnh sau mới xét
+            }
+
             Pending.Remove(db);
             if (Attached.TryGetValue(db, out DocState? current))
             {
@@ -1203,6 +1256,76 @@ namespace TPArch.Cad.AutoCAD.Interop
                     registration.OnError?.Invoke("Lỗi khi kiểm tra đối tượng cần đồng bộ (" + registration.Command + ").", ex);
                 }
             }
+        }
+
+        /// <summary>Gửi lệnh phải xong trước (<see cref="RegisterFirst"/>). true = lượt này dừng ở đây (vừa gửi, hoặc đã gửi mà chưa chạy).</summary>
+        private static bool SendFirst(Document doc, Database db, HashSet<long> scope, bool editing)
+        {
+            if (FirstSteps.Count == 0 || !Attached.TryGetValue(db, out DocState? state))
+            {
+                return false;
+            }
+
+            if (!ReferenceEquals(state.FirstScope, scope))
+            {
+                state.FirstScope = scope; // lượt sửa mới
+                state.FirstDone.Clear();
+            }
+
+            foreach (Registration first in FirstSteps)
+            {
+                if (first.Queued.TryGetValue(db, out (HashSet<long> Scope, DateTime SentAt) waiting))
+                {
+                    if (DateTime.UtcNow - waiting.SentAt < QueueTimeout)
+                    {
+                        return true;
+                    }
+
+                    first.Queued.Remove(db); // không chạy được (bị hủy): thôi, xét phần còn lại
+                }
+
+                if (state.FirstDone.Contains(first.Command))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    bool needed;
+                    using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction()) // chỉ đọc, không khóa document
+                    {
+                        needed = first.NeedsSync(tr, db, scope);
+                        tr.Commit();
+                    }
+
+                    if (!needed)
+                    {
+                        continue;
+                    }
+
+                    if (editing)
+                    {
+                        if (!Deferred.TryGetValue(db, out HashSet<long>? hold))
+                        {
+                            Deferred[db] = hold = new HashSet<long>();
+                        }
+
+                        hold.UnionWith(scope); // đang REFEDIT / BEDIT: đóng xong mới dời nội dung khối khác
+                        continue;
+                    }
+
+                    state.FirstDone.Add(first.Command);
+                    first.Queued[db] = (new HashSet<long>(scope), DateTime.UtcNow);
+                    SendFollowUp(doc, first.Command);
+                    return true;
+                }
+                catch (System.Exception ex)
+                {
+                    first.OnError?.Invoke("Lỗi khi kiểm tra việc phải làm trước đồng bộ (" + first.Command + ").", ex);
+                }
+            }
+
+            return false;
         }
 
         private static void TouchAfterBlockEdit(Database db)
@@ -1326,6 +1449,11 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             /// <summary>Nét / block của lượt đang đồng bộ (<see cref="EditSync.Touched"/>).</summary>
             public HashSet<long> Touched { get; } = new HashSet<long>();
+
+            /// <summary>Lượt sửa đang xét (chính tập trong <see cref="Pending"/>) và những lệnh phải-xong-trước đã chạy cho lượt đó.</summary>
+            public HashSet<long>? FirstScope { get; set; }
+
+            public HashSet<string> FirstDone { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             /// <summary>Thứ tool tự xóa theo người dùng: mã BIM → đối tượng (<see cref="EditSync.Removed"/>).</summary>
             public Dictionary<string, ObjectId> Removed { get; } = new Dictionary<string, ObjectId>(StringComparer.Ordinal);

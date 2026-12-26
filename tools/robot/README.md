@@ -167,3 +167,6 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `chon-nhieu-tuong-2` | như trên với tường có lớp trát, khung nhỏ lọt trong thân tường, khung chỉ trúng nét trát, hai nhà đứng cạnh nhau | 2272 |
 | `chon-nhieu-tuong-3` | bấm / quét trúng mẫu tô trong thân tường rồi Delete: đúng tường đó mất, mẫu tô tường khác giữ màu và mẫu riêng; xóa cửa ngay sau đó; OOPS; xóa riêng mẫu tô; Select Similar | 2272 |
 | `chon-nhieu-tuong-4` | chip "Chỉ chọn" sau khi quét hai tường và cửa; tường nằm trong nhóm (GROUP); Ctrl + A sau khi bấm một tường | 2272 |
+| `tu-do-khoi` | khối Tường, khối Vật dụng đang đóng: dời, xoay, lật, phóng, chép, cắt dán, EXPLODE; mở ra thì đúng chỗ đang thấy | 2273, 2274 |
+| `tu-do-khoi-2` | như trên có bảng thống kê tường: xóa, OOPS, EXPLODE rồi xóa một tường, EXPLODE bản chép, kéo méo | 2274, 2275 |
+| `tu-do-khoi-3` | bộ triển khai phòng đang có: dời riêng khối Tường, xoay / lật / dời cả mặt bằng, hình trong bộ vẫn đúng phòng | 2276 |

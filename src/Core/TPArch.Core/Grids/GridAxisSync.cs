@@ -319,7 +319,7 @@ namespace TPArch.Core.Grids
                 return true;
             }
 
-            result.Placement = result.Placement.Transform(map, scope != GridReshapeScope.AlreadyShared);
+            result.Placement = scope == GridReshapeScope.AlreadyShared ? placed.Transform(map, result.System) : result.Placement.Transform(map);
             string what = map.Mirrored ? "lật cả lưới" : $"phóng cả lưới ×{map.Factor:0.###}";
             if (scope == GridReshapeScope.Placement && !placed.Own)
             {

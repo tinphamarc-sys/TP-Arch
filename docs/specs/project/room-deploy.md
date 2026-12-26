@@ -421,10 +421,27 @@ Người dùng duyệt kế hoạch 11/11 ("làm đi") → làm B1 + B2 trước
   gộp / hatch / nét trát lọc theo tầng trên thẻ XData; cửa đi theo tường chủ (`wallHandle`); còn lại theo khung bao lưới + `levelId`. Giữ thứ tự vẽ (hatch dưới nét),
   layer khóa mở tạm, bản chèn gốc luôn ở Model, không tìm được tầng → báo (không lấy tầng đầu). Bộ quét vân tay đối tác (`Fingerprints.ScanModel`) và đọc tường của
   phòng (`WallEntities.InSpace`) cũng đọc block nhóm; `GroupBlockSpaces` nhớ kết quả theo giao dịch, bỏ qua block xref.
-- Giới hạn biết trước (làm ở chặng sau): bản chèn gốc bị MOVE / ROTATE / EXPLODE / ERASE → bộ đọc vẫn coi nội dung là toạ độ thật (B3 cảnh báo; khối Hệ trục: đã nhận đủ từ 25/12, spec
-  `grid-v2.md` mục "Lưới sửa tự do mọi cách"; khối đã xóa / đã tách không còn được đọc là mô hình); tường mới vẽ ở
+- Bản chèn gốc bị MOVE / ROTATE / MIRROR / SCALE / EXPLODE / ERASE: khối Hệ trục nhận đủ từ 25/12 (spec `grid-v2.md` mục "Lưới sửa tự do mọi cách"), khối Tường / Vật dụng từ 26/12 (mục
+  "Sửa khối tầng đang đóng" dưới đây).
+- Giới hạn biết trước (làm ở chặng sau): tường mới vẽ ở
   Model chưa nối / gộp vùng / bị cột cắt cùng tường trong block (B3: lệnh tool ghi thẳng vào block đang mở); bản vẽ kịch bản hạng mục Tường chép nguyên block TUONG
   (gồm cả cột / dầm / sàn); đồng bộ trong phiên (sửa bằng lệnh AutoCAD) với đối tượng trong block, theo dõi REFEDIT / BEDIT → B3; quét đối tác chi tiết → B7.
+### Sửa khối tầng đang đóng bằng lệnh AutoCAD (26/12 — AGENTS mục 29, 37; ADR-0022 ghi chú 26/12)
+
+| Người dùng làm trên khối Tường / khối Vật dụng đang đóng | Kết quả |
+| --- | --- |
+| MOVE, ROTATE, MIRROR, SCALE, kéo tay nắm điểm chèn | Khối nằm đúng chỗ vừa để, một lần Ctrl+Z là về. Mở khối ra (hoặc triển khai phòng, thống kê): tường, cửa, cột, đồ ở đúng chỗ đang thấy, cỡ theo hệ số phóng; ⟳ không đổi gì |
+| Dời riêng một khối | Hai khối kia đứng yên. Dời cả mặt bằng = chọn cả ba khối (Ctrl + A): phòng, diện tích, dim đi theo |
+| COPY | Bản chép là hình của khối gốc, không phải nhà thứ hai (bảng thống kê không đếm thêm); dời khối gốc thì bản chép đứng yên |
+| Cắt rồi dán, hoặc xóa gốc sau khi chép | Bản còn lại thành khối gốc |
+| EXPLODE | Tường, cửa, cột ra Model và vẫn là của tool: bấm chọn, sửa, xóa, thống kê như trước; khối cũ thành block thường. EXPLODE cả bản chép = nhà thứ hai thật |
+| ERASE | Tường, cửa trong khối thôi được đếm, bảng thống kê đổi ngay; OOPS, Ctrl+Z thì đếm lại |
+| Phóng hai chiều khác nhau | Giữ hình, số liệu trong khối giữ như cũ, báo một dòng |
+| Bộ triển khai phòng đang có | Vẽ lại theo mặt bằng mới, đứng yên tại chỗ. Xoay cả mặt bằng: hình trong bộ vẫn thẳng theo lưới. Lật cả mặt bằng: hình lật theo, không lộn ngược |
+
+Kỹ thuật: Project `GroupBlockEdit` (phép trên bản chèn), `GroupBlockMoveSync`, `GroupGridMoveSync`; Cad `GroupBlockContent`, `GroupBlockInserts`, `HandleLinks`; Core `HandleMap`, `PlacedGrid.Transform`
+(lật thì phương X của lưới giữ phía cũ). Thử: F 2273–2277; robot `tu-do-khoi`, `-2`, `-3`.
+
 ### Ghi chú B3 (đã code 11/11 — người dùng: "LÀM TIẾP")
 
 - Thay cho REFEDIT (đã thử: REFEDIT chép đối tượng ra với handle MỚI → quan hệ lưu bằng handle trong JSON đứt trong lúc sửa), tool tự mở / lưu:

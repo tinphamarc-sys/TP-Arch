@@ -20,7 +20,7 @@ namespace TPArch.Cad.AutoCAD
 
         public GroupBlockData Data { get; }
 
-        public Dictionary<long, long> Moved { get; } = new Dictionary<long, long>();
+        public HandleMap Moved { get; } = new HandleMap();
     }
 
     /// <summary>
@@ -42,6 +42,25 @@ namespace TPArch.Cad.AutoCAD
 
             var record = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
             return !GroupBlockSpaces.SourceReference(tr, db, record, data).IsNull || References(tr, record).Any(r => !((BlockTableRecord)tr.GetObject(r.OwnerId, OpenMode.ForRead)).IsLayout);
+        }
+
+        /// <summary>
+        /// Trong phạm vi vừa sửa có bản chèn GỐC của khối <paramref name="group"/> bị xóa, hoặc vừa OOPS về: mọi món trong khối thôi / lại là mô hình dù không món nào bị đụng tới → bảng thống kê
+        /// phải đếm lại.
+        /// </summary>
+        public static bool CameOrWent(Transaction tr, Database db, ICollection<long> scope, string group)
+        {
+            foreach (long handle in scope)
+            {
+                if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && (id.IsErased || EditSync.WasRestored(db, handle)) && tr.GetObject(id, OpenMode.ForRead, true) is BlockReference reference
+                    && !reference.BlockTableRecord.IsNull && !reference.BlockTableRecord.IsErased && GroupBlockSpaces.Read(tr, reference.BlockTableRecord) is GroupBlockData data
+                    && data.SourceHandle == handle && string.Equals(data.Group, group, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -102,12 +121,80 @@ namespace TPArch.Cad.AutoCAD
         /// <param name="scope">Đối tượng vừa sửa; null = cả Model.</param>
         public static List<ExplodedGroup> ReleaseExploded(Transaction tr, Database db, ICollection<long>? scope)
         {
+            Dictionary<ObjectId, ExplodedGroup> exploded = Exploded(tr, db, scope);
+            foreach (KeyValuePair<ObjectId, ExplodedGroup> group in exploded)
+            {
+                var record = (BlockTableRecord)tr.GetObject(group.Key, OpenMode.ForWrite);
+                if (group.Value.Data.Group != GroupBlockGroups.Grid) // trục, bóng: bộ đồng bộ trục tự nhận bản thay
+                {
+                    Adopt(tr, db, record, group.Value.Moved);
+                }
+
+                foreach (ObjectId id in record.Cast<ObjectId>().Where(i => !i.IsErased).ToList())
+                {
+                    DBObject item = tr.GetObject(id, OpenMode.ForWrite, false, true); // cả khi layer đang khóa
+                    EnvelopeStore.StripData(tr, item);
+                    EnvelopeStore.StripMarks(item);
+                }
+
+                GroupBlockSpaces.Forget(tr, record);
+            }
+
+            return exploded.Values.ToList();
+        }
+
+        /// <summary>
+        /// Món AutoCAD vừa chép ra Model CHÍNH LÀ món trong khối: mọi handle nó ghi (chính nó, tường ↔ cửa, nét ↔ hatch) đổi sang món ở Model. Nổ cùng lúc bản gốc lẫn bản chép của khối: món nằm
+        /// đúng chỗ trong khối là chính nó, món kia thành bản COPY của món đó.
+        /// </summary>
+        private static void Adopt(Transaction tr, Database db, BlockTableRecord record, HandleMap moved)
+        {
+            var pieces = new List<(Entity Piece, Entity Source)>();
+            foreach (ObjectId id in (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead))
+            {
+                if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is Entity piece && HandleLinks.SelfOf(tr, piece) is long self && self != 0 && self != id.Handle.Value
+                    && db.TryGetObjectId(new Handle(self), out ObjectId source) && !source.IsErased && tr.GetObject(source, OpenMode.ForRead) is Entity inside
+                    && inside.OwnerId == record.ObjectId)
+                {
+                    pieces.Add((piece, inside));
+                }
+            }
+
+            foreach (IGrouping<ObjectId, (Entity Piece, Entity Source)> same in pieces.GroupBy(p => p.Source.ObjectId))
+            {
+                moved.Add(same.Key.Handle.Value, same.OrderBy(p => Apart(p.Piece, p.Source)).First().Piece.Handle.Value);
+            }
+
+            foreach ((Entity piece, _) in pieces)
+            {
+                HandleLinks.Follow(tr, piece, moved);
+            }
+        }
+
+        /// <summary>Hai món cách nhau bao xa (góc dưới trái khung bao); món không có khung bao → xa nhất.</summary>
+        private static double Apart(Entity a, Entity b)
+        {
+            try
+            {
+                return a.GeometricExtents.MinPoint.DistanceTo(b.GeometricExtents.MinPoint);
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return double.MaxValue;
+            }
+        }
+
+        /// <summary>Trong phạm vi có món tách ra từ một khối tầng vừa bị EXPLODE (chỉ đọc).</summary>
+        public static bool AnyExploded(Transaction tr, Database db, ICollection<long>? scope) => Exploded(tr, db, scope).Count > 0;
+
+        private static Dictionary<ObjectId, ExplodedGroup> Exploded(Transaction tr, Database db, ICollection<long>? scope)
+        {
             Dictionary<ObjectId, GroupBlockData> lost = GroupBlockSpaces.Definitions(tr, db).Where(d => !d.Data.Editing && !PartnerBlockRules.IsPartner(d.Data)
                 && GroupBlockSpaces.SourceReference(tr, db, (BlockTableRecord)tr.GetObject(d.Id, OpenMode.ForRead), d.Data).IsNull).ToDictionary(d => d.Id, d => d.Data);
             var exploded = new Dictionary<ObjectId, ExplodedGroup>();
             if (lost.Count == 0)
             {
-                return new List<ExplodedGroup>();
+                return exploded;
             }
 
             ObjectId modelId = SymbolUtilityServices.GetBlockModelSpaceId(db);
@@ -124,24 +211,11 @@ namespace TPArch.Cad.AutoCAD
                         exploded[inside.OwnerId] = group = new ExplodedGroup(data);
                     }
 
-                    group.Moved[stamp.Handle] = id.Handle.Value;
+                    group.Moved.Add(stamp.Handle, id.Handle.Value);
                 }
             }
 
-            foreach (ObjectId blockId in exploded.Keys)
-            {
-                var record = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForWrite);
-                foreach (ObjectId id in record.Cast<ObjectId>().Where(i => !i.IsErased).ToList())
-                {
-                    DBObject item = tr.GetObject(id, OpenMode.ForWrite, false, true); // cả khi layer đang khóa
-                    EnvelopeStore.StripData(tr, item);
-                    EnvelopeStore.StripMarks(item);
-                }
-
-                GroupBlockSpaces.Forget(tr, record);
-            }
-
-            return exploded.Values.ToList();
+            return exploded;
         }
 
         /// <summary>Bản chèn còn sống của người dùng: ở Model, ở layout, trong block người dùng tự gộp. Hình tool chép (bộ triển khai: thẻ TPA_REPR; trích đoạn, kịch bản: block vô danh) không tính.</summary>

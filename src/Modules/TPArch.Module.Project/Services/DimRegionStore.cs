@@ -1,5 +1,7 @@
+using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Cad.AutoCAD;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 
@@ -29,6 +31,15 @@ namespace TPArch.Module.Project.Services
             catch (System.Exception)
             {
                 return null;
+            }
+        }
+
+        /// <summary>Đối tượng đã quét vừa sang handle khác mà vẫn là nó (EXPLODE khối tầng) → bộ dim theo handle mới, không đứng lại với hình cũ trong định nghĩa.</summary>
+        public static void Relink(Transaction tr, Database db, HandleMap moved)
+        {
+            if (Read(tr, db) is DimRegionSet set && set.Regions.Count(r => moved.Apply(r.Members)) > 0)
+            {
+                Write(tr, db, set);
             }
         }
 

@@ -5,6 +5,7 @@ using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Walls;
 
@@ -357,6 +358,39 @@ namespace TPArch.Cad.AutoCAD.Walls
             }
         }
 
+        /// <summary>Handle ghi trong thẻ vùng (chính nó, biên ngoài) đổi theo <paramref name="moved"/>; mọi phần khác của thẻ giữ nguyên.</summary>
+        public static void Relink(Transaction tr, Entity entity, HandleMap moved)
+        {
+            if (!(RawTag(entity) is TypedValue[] tag))
+            {
+                return;
+            }
+
+            bool loop = RegionLoopTag(entity) != null, changed = false;
+            int at = -1; // chuỗi thứ mấy của thẻ: 5 = chính nó, 6 = biên ngoài (chỉ ở nét vòng)
+            for (int i = 0; i < tag.Length; i++)
+            {
+                if (tag[i].TypeCode != (short)DxfCode.ExtendedDataAsciiString)
+                {
+                    continue;
+                }
+
+                at++;
+                var text = tag[i].Value as string;
+                string? now = loop && (at == 5 || at == 6) ? moved.Rename(text) : at < 5 ? null : moved.Rename(text, RegionDrawn.SelfName) ?? moved.Rename(text, RegionDrawn.OuterName);
+                if (now != null)
+                {
+                    tag[i] = new TypedValue(tag[i].TypeCode, now);
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                Retag(tr, entity, tag);
+            }
+        }
+
         /// <summary>Gỡ thẻ vùng + dữ liệu tool: nét người dùng chép / sửa riêng thành nét AutoCAD thường (02/12 — không xóa bản chép của người dùng).</summary>
         public static void Untag(Transaction tr, Entity entity)
         {
@@ -423,6 +457,8 @@ namespace TPArch.Cad.AutoCAD.Walls
         /// <summary>Hết phần thẻ cũ, bắt đầu phần ghi này.</summary>
         public const string Mark = "@";
 
+        internal const string SelfName = "self=", OuterName = "outer=";
+
         /// <summary>XData chứa mỗi chuỗi tối đa 255 ký tự.</summary>
         private const int MaxText = 255;
 
@@ -460,10 +496,10 @@ namespace TPArch.Cad.AutoCAD.Walls
         internal IEnumerable<string> Write()
         {
             yield return Mark;
-            yield return "self=" + Self.ToString("X", CultureInfo.InvariantCulture);
+            yield return SelfName + Self.ToString("X", CultureInfo.InvariantCulture);
             if (Outer != 0)
             {
-                yield return "outer=" + Outer.ToString("X", CultureInfo.InvariantCulture);
+                yield return OuterName + Outer.ToString("X", CultureInfo.InvariantCulture);
             }
 
             if (Layer.Length > 0 && Layer.Length + 6 <= MaxText)

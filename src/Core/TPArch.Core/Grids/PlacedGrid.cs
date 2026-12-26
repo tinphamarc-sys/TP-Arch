@@ -212,6 +212,12 @@ namespace TPArch.Core.Grids
                     Vector2 c = point(new Vector2(axis.Arc[0], axis.Arc[1]));
                     axis.Arc = new List<double> { c.X, c.Y, axis.Arc[2], axis.Arc[3] + turn, axis.Arc[4] + turn };
                 }
+
+                if ((axis.StartManual || axis.EndManual) && IsRound(source, axis)) // trục cung: đầu đặt tay là GÓC
+                {
+                    axis.Start += axis.StartManual ? turn : 0;
+                    axis.End += axis.EndManual ? turn : 0;
+                }
             }
 
             foreach (GridBubbleSide side in result.BubbleSides ?? new List<GridBubbleSide>())
@@ -253,31 +259,56 @@ namespace TPArch.Core.Grids
 
         /// <summary>
         /// Chỗ đặt sau khi người dùng dời / xoay / LẬT / PHÓNG cả lưới (MOVE, ROTATE, MIRROR, SCALE): gốc theo phép, lật hoặc phóng thì chính hệ lưới đổi theo
-        /// (<see cref="GridReshape"/>) — hình của kết quả đúng bằng hình cũ đi qua phép đó.
+        /// (<see cref="GridReshape"/>) — hình của kết quả đúng bằng hình cũ đi qua phép đó. Lật thì phương X của lưới giữ phía gần phía cũ nhất: lật trái ↔ phải
+        /// không làm lưới quay nửa vòng (hình triển khai phòng vẽ theo phương lưới — nếu không sẽ lộn ngược).
         /// </summary>
-        /// <param name="reshape">false = hệ lưới đã lật / phóng sẵn (lưới chung đổi ở chỗ đặt khác trong cùng lượt), chỉ đặt lại gốc và góc.</param>
-        public PlacedGrid Transform(PlanarMap map, bool reshape = true)
+        /// <param name="reshaped">Hệ lưới đã lật / phóng sẵn (lưới chung đổi ở chỗ đặt khác trong cùng lượt): chỉ đặt lại gốc và góc cho khớp với nó.</param>
+        public PlacedGrid Transform(PlanarMap map, GridSystem? reshaped = null)
         {
             if (map is null)
             {
                 throw new ArgumentNullException(nameof(map));
             }
 
-            GridSystem system = System;
-            if (reshape && map.Mirrored)
-            {
-                system = GridReshape.Mirrored(system);
-            }
-
-            if (reshape && Math.Abs(map.Factor - 1) > 1e-9)
-            {
-                system = GridReshape.Scaled(system, map.Factor);
-            }
-
             Vector2 origin = map.Apply(Origin);
             double angle = map.Angle(Angle);
-            return new PlacedGrid(system.Clone(), origin.X, origin.Y, Math.Atan2(Math.Sin(angle), Math.Cos(angle))) { Scale = Scale, Own = Own };
+            bool turned = map.Mirrored && Math.Abs(Angles.Near(angle, Angle) - Angle) > (Math.PI / 2) + 1e-6;
+            if (reshaped is null)
+            {
+                GridSystem system = map.Mirrored ? GridReshape.Mirrored(System) : System;
+                if (turned)
+                {
+                    system = HalfTurn(system);
+                }
+
+                if (Math.Abs(map.Factor - 1) > 1e-9)
+                {
+                    system = GridReshape.Scaled(system, map.Factor);
+                }
+
+                return Put(system, turned ? angle - Math.PI : angle);
+            }
+
+            PlacedGrid placed = Put(reshaped, turned ? angle - Math.PI : angle);
+            if (map.Mirrored)
+            {
+                // Chỗ đặt kia có thể nghiêng khác nên chọn nửa vòng khác: theo đúng hệ lưới nó đã ghi.
+                PlacedGrid other = Put(reshaped, turned ? angle : angle - Math.PI);
+                GridSystem wanted = Transform(map).World();
+                if (!GridReshape.SameShape(placed.World(), wanted) && GridReshape.SameShape(other.World(), wanted))
+                {
+                    return other;
+                }
+            }
+
+            return placed;
+
+            PlacedGrid Put(GridSystem system, double at) =>
+                new PlacedGrid(system.Clone(), origin.X, origin.Y, Math.Atan2(Math.Sin(at), Math.Cos(at))) { Scale = Scale, Own = Own };
         }
+
+        /// <summary>Hệ lưới xoay nửa vòng quanh gốc của nó.</summary>
+        private static GridSystem HalfTurn(GridSystem system) => Map(system, p => new Vector2(-p.X, -p.Y), Math.PI);
 
         /// <summary>Đường trong toạ độ thật → toạ độ lưới.</summary>
         public Curve2 ToLocal(Curve2 world) => world.IsArc
@@ -288,6 +319,21 @@ namespace TPArch.Core.Grids
         public Curve2 ToWorld(Curve2 local) => local.IsArc
             ? Curve2.Arc(ToWorld(local.Center), local.Radius, local.StartAngle + Angle, local.Sweep)
             : Curve2.Line(ToWorld(local.Start), ToWorld(local.End));
+
+        /// <summary>Trục cung: nét cung riêng, trục của nhóm đồng tâm, hoặc trục phụ gắn vào một trục như vậy.</summary>
+        private static bool IsRound(GridSystem system, GridAxisDef axis)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (GridAxisDef? at = axis; at != null && seen.Add(at.Id); at = at.Ref is null ? null : system.FindAxis(at.Ref))
+            {
+                if (at.Arc != null || system.FindGroup(at.Group)?.Kind == GridGroupKind.Concentric)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         private static void MoveAnchor(GridAnchor? anchor, Func<Vector2, Vector2> point)
         {

@@ -67,6 +67,9 @@ namespace TPArch.Robot.Probe
         private static UIElement? ToolBox() => Keyboard.FocusedElement is UIElement box && (box is TextBoxBase || box is ComboBox)
             && !Parents(box).Any(p => p.GetType().Assembly.GetName().Name is string of && (of.StartsWith("Ac", StringComparison.Ordinal) || of.StartsWith("Ad", StringComparison.Ordinal) || of.StartsWith("Autodesk", StringComparison.Ordinal))) ? box : null;
 
+        /// <summary>Bàn phím đang ở một ô gõ chữ của tool.</summary>
+        public static bool Typing => ToolBox() != null;
+
         public static void Start()
         {
             VirtualMouse.Nudge = () =>

@@ -162,6 +162,8 @@ namespace TPArch.Robot.Probe
                 case "giveback":
                     VirtualHands.GiveBack(long.Parse(rest, CultureInfo.InvariantCulture));
                     return "ok";
+                case "vtyping":
+                    return VirtualHands.Typing ? "1" : "0";
                 case "vstate":
                     return VirtualHands.State();
                 case "vtype":

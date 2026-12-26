@@ -495,7 +495,7 @@ namespace TPArch.Module.Walls.Services
             foreach (ObjectId blockId in table)
             {
                 var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
-                if (!block.IsLayout && !GroupBlockSpaces.IsGroup(tr, blockId)) // + block nhóm (ADR-0022)
+                if (!GroupBlockSpaces.IsLive(tr, db, block)) // + khối tầng còn trên bản vẽ (ADR-0022)
                 {
                     continue;
                 }

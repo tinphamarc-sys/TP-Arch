@@ -7,6 +7,7 @@ using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
+using TPArch.Core.Project;
 using TPArch.Core.Walls;
 
 namespace TPArch.Module.Walls.Services
@@ -48,7 +49,7 @@ namespace TPArch.Module.Walls.Services
             foreach (ObjectId blockId in table)
             {
                 var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
-                if (!block.IsLayout && !GroupBlockSpaces.IsGroup(tr, blockId)) // + block nhóm (ADR-0022)
+                if (!GroupBlockSpaces.IsLive(tr, db, block)) // + khối tầng còn trên bản vẽ (ADR-0022)
                 {
                     continue;
                 }
@@ -91,6 +92,11 @@ namespace TPArch.Module.Walls.Services
             if (scope != null && RawDoorCutter.NeedsSync(tr, db, scope))
             {
                 return true; // cửa trên nét CAD bị xóa / dời / COPY → trả / cắt lại nét
+            }
+
+            if (scope != null && GroupBlockInserts.CameOrWent(tr, db, scope, GroupBlockGroups.Walls))
+            {
+                return true; // xóa / OOPS cả khối Tường đang đóng: không tường nào phải vẽ lại, bảng thống kê làm mới theo lệnh đồng bộ
             }
 
             var warnings = new List<string>();

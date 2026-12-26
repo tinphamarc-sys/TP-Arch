@@ -71,6 +71,9 @@ namespace TPArch.Module.Project
             EditSync.Register(ProjectCommandNames.SymbolSyncAuto, (tr, db, scope) => SymbolEditSync.NeedsSync(tr, db, scope),
                 (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
 
+            // Khối Tường / Vật dụng đang đóng bị dời, xoay cả khối: nội dung về đúng chỗ trước, rồi tường, cột, phòng, đồ mới đọc.
+            EditSync.RegisterFirst(ProjectCommandNames.GroupMoveAuto, GroupBlockMoveSync.NeedsSync, (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
+
             // Nét trục (27/11), đường gãy OOPS đưa lại → trục về lại lưới, bóng của nó về theo; đường gãy lại là của trục.
             EditSync.TrackCurves(GridAxisCarrier.App, restorable: true);
             EditSync.TrackCurves(GridAxisCarrier.LeaderApp, restorable: true);
@@ -275,6 +278,7 @@ namespace TPArch.Module.Project
             _shareWatcher?.Dispose();
             _shareWatcher = null;
             EditSync.Unregister(ProjectCommandNames.SymbolSyncAuto);
+            EditSync.UnregisterFirst(ProjectCommandNames.GroupMoveAuto);
             EditSync.Unregister(ProjectCommandNames.LevelAxisSyncAuto);
             _planWatcher?.Dispose();
             _deployWatcher?.Dispose();

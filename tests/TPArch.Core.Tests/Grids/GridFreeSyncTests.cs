@@ -96,9 +96,25 @@ namespace TPArch.Core.Tests.Grids
             var one = new PlacedGrid(system.Clone(), 0, 0, 0);
             var two = new PlacedGrid(system.Clone(), 0, 30000, 0);
             GridAxisSyncResult first = GridAxisSync.Apply(system, one, See(one, Mirror.Apply), null, GridReshapeScope.Shared);
-            GridAxisSyncResult second = GridAxisSync.Apply(system, two, See(two, Mirror.Apply), null, GridReshapeScope.AlreadyShared);
+            GridAxisSyncResult second = GridAxisSync.Apply(first.System, two, See(two, Mirror.Apply), null, GridReshapeScope.AlreadyShared);
             Assert.False(second.SystemChanged);
             AssertDrawn(two, second.Placement.With(first.System), Mirror.Apply);
+        }
+
+        [Theory]
+        [InlineData(0, 90)]
+        [InlineData(90, 0)]
+        [InlineData(20, 160)]
+        public void Two_Placements_Facing_Different_Ways_Flip_Together(double one, double two)
+        {
+            // Lưới chung đặt hai chỗ nghiêng khác nhau, lật cả hai cùng lúc: hệ lưới chỉ đổi một lần, chỗ nào cũng đúng hình.
+            GridSystem system = GridTestData.LWing();
+            var a = new PlacedGrid(system.Clone(), 0, 0, one * GridTestData.Deg);
+            var b = new PlacedGrid(system.Clone(), 5000, 90000, two * GridTestData.Deg);
+            GridAxisSyncResult first = GridAxisSync.Apply(system, a, See(a, Mirror.Apply), null, GridReshapeScope.Shared);
+            GridAxisSyncResult second = GridAxisSync.Apply(first.System, b, See(b, Mirror.Apply), null, GridReshapeScope.AlreadyShared);
+            AssertDrawn(a, first.Placement.With(first.System), Mirror.Apply);
+            AssertDrawn(b, second.Placement.With(first.System), Mirror.Apply);
         }
 
         [Fact]

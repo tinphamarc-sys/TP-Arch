@@ -15,12 +15,12 @@
 - **Mọi đối tượng tool vẽ ra sửa tự do bằng mọi cách**, tool không chặn, không hoàn lại; rà cả công cụ cũ — AGENTS mục 37.
 
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (26/12 — nhánh `claude1/tu-do-cau-kien` → `thu-nghiem`, xếp trên #178): RÀ "TỰ DO" PHẦN 3 — CỘT, DẦM, SÀN, CHỌN NHIỀU TƯỜNG, GỘP TƯỜNG.** Cột, dầm, sàn có tay nắm, STRETCH được, mở khối ra sửa được;
-layer, màu, chữ, nét người dùng thêm còn nguyên; xóa / OOPS / EXPLODE cột thì tường quanh đó tự liền hoặc giữ chỗ chừa. Cả nhà chung một nét biên mà bấm, quét, Shift + bấm nhận đúng từng tường; Delete, E, Gộp,
-Chép chạy trên đúng các tường đó. Spec `components/{columns,beams,slabs}.md`, `walls/wall-loose.md` mục "Chọn tường"; nhật ký `2026-12-26-claude-tu-do-cau-kien.md`. F 2264–2272.
+**Mới nhất (26/12 — nhánh `claude1/tu-do-khoi` → `thu-nghiem`, xếp trên #179): RÀ "TỰ DO" PHẦN 4 — KHỐI TƯỜNG, KHỐI VẬT DỤNG ĐANG ĐÓNG.** Dời, xoay, lật, phóng, kéo tay nắm khối tầng đang đóng thì khối nằm đúng chỗ
+người dùng để; mở ra, tường, cửa, cột, đồ đúng chỗ đang thấy. EXPLODE khối thì tường, cửa vẫn là của tool, không vẽ đôi. Xóa khối thì bảng thống kê đổi ngay. Bộ triển khai phòng vẫn đúng phòng khi dời, xoay, lật
+mặt bằng. Spec `project/room-deploy.md` mục "Sửa khối tầng đang đóng", ADR-0022; nhật ký `2026-12-26-claude-tu-do-khoi.md`. F 2273–2277.
 
 **Việc tiếp:**
-1. TD phần 4: khối Tường / Vật dụng đang đóng (đang làm, nhánh `claude1/tu-do-khoi`). Rồi đồ, chỉ trần, len; tờ, bảng, dim, khung mặt cắt / trích đoạn, bộ triển khai; nét tường đã cắt hở rồi STRETCH tiếp. Đo bằng `tudo` trước khi sửa. Chỗ code đang trả về / khóa: nhật ký lượt 8.
+1. TD phần 5: chỉ trần, len (đang làm, nhánh `claude1/tu-do-noi-that`). Rồi tag tường, dấu cos, bảng, tên bản vẽ (phần 6, nhánh `claude1/tu-do-ghi-chu`); khung mặt cắt / trích đoạn, tờ, bộ triển khai; nét tường đã cắt hở rồi STRETCH tiếp. Đo bằng `tudo` trước khi sửa. Chỗ code đang trả về / khóa: nhật ký lượt 8.
 2. BH2 (xem trước trên tab Trục & Cos, thẻ tờ ở tab Hồ sơ), BH3 (mọi bảng nhỏ bằng hình — dùng `DimFigure`).
 3. Khung tên cho bộ triển khai (ô "Đặt vào khung bản vẽ" đang luôn mờ, bộ mới không có khung).
 4. Công cụ còn thiếu theo `docs/de-xuat/2026-12-24-ho-so-mau.md`: HM3, HM8, HM2, HM4, HM9, HM6, HM5, HM7. Sau cùng: in PDF, file đối tác.
@@ -29,6 +29,7 @@ Chép chạy trên đúng các tường đó. Spec `components/{columns,beams,sl
 
 | Lượt | Việc | PR | F |
 | --- | --- | --- | --- |
+| 17 | rà "tự do" phần 4: khối Tường, khối Vật dụng đang đóng | PR_MOI | 2273–2277 |
 | 16 | rà "tự do" phần 3: cột, dầm, sàn, chọn nhiều tường, gộp tường | #179 | 2264–2272 |
 | 15 | rà "tự do" phần 2: tường, cửa, trát, tên phòng, diện tích, vách chung | #178 | 2246–2263 |
 | 14 | rà "tự do" phần 1: lưới trục, trục cos, khối "Hệ trục" | #177 | 2236–2245 |
@@ -54,7 +55,7 @@ Chép chạy trên đúng các tường đó. Spec `components/{columns,beams,sl
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179** (xếp chồng, soát theo thứ tự).
+**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179 → PR_MOI** (xếp chồng, soát theo thứ tự).
 
 ## Cách người dùng làm việc
 - Treo máy cho hai AI tự làm (`docs/HAI-AI.md`), ít thời gian ngồi duyệt. Báo bằng tiếng Việt ngắn, dễ hiểu.

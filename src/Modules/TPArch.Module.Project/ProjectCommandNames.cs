@@ -83,6 +83,7 @@ namespace TPArch.Module.Project
         public const string GroupPack = "TPA_GROUP_PACK";     // Đóng block tầng: tường / trục / vật dụng của mặt bằng → 3 block nhóm có tên (ADR-0022, B2)
         public const string GroupUnpack = "TPA_GROUP_UNPACK"; // Trả block tầng về đối tượng rời (ADR-0022, B2)
         public const string GroupEdit = "TPA_GROUP_EDIT";     // Mở block tầng để sửa bằng tool (giữ mã, trích đoạn hiện hình cũ) — B3
+        public const string GroupMoveAuto = "TPA_GROUP_MOVE_AUTO"; // Khối Tường / Vật dụng đang đóng vừa bị dời, xoay, nổ: nội dung theo khối (EditSync tự gửi, chạy trước các bộ đồng bộ khác)
         public const string GroupSave = "TPA_GROUP_SAVE";     // Lưu block tầng đang sửa: gom lại vào block, trích đoạn cập nhật — B3
         public const string ShareAssign = "TPA_SHARE_ASSIGN"; // Gán / lập bộ dữ liệu chung của dự án cho file (icon Đồng bộ — spec project-share câu 4)
         public const string ShareApply = "TPA_SHARE_APPLY";   // Ghi các cập nhật thông tin dự án đang báo (bấm icon Đồng bộ — chỉ thông số, không vẽ lại)

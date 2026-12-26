@@ -14,6 +14,9 @@ namespace TPArch.Robot
         private readonly string _place;
         private (int X, int Y) _at;
         private IntPtr _users;
+
+        /// <summary>Không ai chạm chuột, phím từ chừng này giây = người dùng không ngồi máy.</summary>
+        private const double Away = 60;
         private string _late = string.Empty; // việc xảy ra giữa bước trước, ghi ở bước sau
 
         /// <param name="place">Chỗ đặt cửa sổ (<c>phai</c>, <c>duoi</c>, <c>x,y,rộng,cao</c>…); rỗng = nửa phải.</param>
@@ -36,15 +39,23 @@ namespace TPArch.Robot
         {
             string late = _late;
             _late = string.Empty;
-            return GiveBack() ? "AutoCAD thử vừa nhảy lên trước, đã trả lại cửa sổ người dùng" : late;
+            return GiveBack(typing: true) ? "AutoCAD thử vừa nhảy lên trước, đã trả lại cửa sổ người dùng" : late;
         }
 
         /// <summary>Đúng = AutoCAD thử đang ở trước, vừa trả lại.</summary>
-        private bool GiveBack()
+        /// <param name="typing">
+        /// Ô gõ số của tool đang mở thì chờ gõ xong: lấy chỗ trước của nó là ô tự đóng, như người dùng vừa bấm ra ngoài. Chỉ khi không ai ngồi máy; có người thì vẫn trả ngay.
+        /// </param>
+        private bool GiveBack(bool typing = false)
         {
             if (!InFront(out IntPtr front))
             {
                 _users = front;
+                return false;
+            }
+
+            if (typing && IdleSeconds() > Away && _ask("vtyping") == "1")
+            {
                 return false;
             }
 
@@ -67,6 +78,11 @@ namespace TPArch.Robot
 
         public override void Move(int x, int y)
         {
+            if (GiveBack())
+            {
+                _late = "AutoCAD thử nhảy lên trước ngay trước khi rê chuột, đã trả lại cửa sổ người dùng";
+            }
+
             bool still = _at == (x, y);
             string seen = _ask("vseen");
             Glide(x, y);
