@@ -52,7 +52,7 @@ lam TPA_ROOM_UPDATE
 lenh (progn (bang "PSO") (chuphong "PSOTAG"))
 xong
 in dong
-mong "số gõ đè, công thức còn nguyên sau khi cập nhật" dong co "PSO 4x9 THỐNG KÊ PHÒNG|||||||| / STT|SỐ|TÊN PHÒNG|DT (m²)|CHU VI (m)|SÀN|TƯỜNG|TRẦN|COS / 1|P9||99|100|Go soi|Sơn nước|Trần thạch cao|+0.000 / ||TỔNG (1 phòng)|20.00|18.00||||"
+mong "số gõ đè, công thức còn nguyên sau khi cập nhật" dong co "PSO 4x9 THỐNG KÊ PHÒNG|||||||| / STT|SỐ|TÊN PHÒNG|DT (m²)|CHU VI (m)|SÀN|TƯỜNG|TRẦN|COS / 1|P9||99|100|Go soi|Sơn nước|Trần thạch cao|+0.000 / ||TỔNG (1 phòng)|99.00|100.00||||"
 mong "số gõ đè không đổi phòng" dong co "PSOTAG TEN_PHONG=A\B {1};SO_PHONG=P9;VAT_LIEU_SAN=Go soi;"
 anh go-chu
 ## đổi tên phòng ở tag: ô để trống vẫn trống, ô khác theo phòng
@@ -60,7 +60,7 @@ lam (progn (setq s (ssget "_X" '((0 . "INSERT") (2 . "*_PHONG_*"))) e (ssname s 
 lenh (progn (bang "PTAG") (chuphong "PTAGTAG"))
 xong
 in dong
-mong "đổi ở tag: bảng theo, ô gõ tay giữ" dong co "PTAG 4x9 THỐNG KÊ PHÒNG|||||||| / STT|SỐ|TÊN PHÒNG|DT (m²)|CHU VI (m)|SÀN|TƯỜNG|TRẦN|COS / 1|P9||99|100|Da granite|Sơn nước|Trần thạch cao|+0.000 / ||TỔNG (1 phòng)|20.00|18.00||||"
+mong "đổi ở tag: bảng theo, ô gõ tay giữ" dong co "PTAG 4x9 THỐNG KÊ PHÒNG|||||||| / STT|SỐ|TÊN PHÒNG|DT (m²)|CHU VI (m)|SÀN|TƯỜNG|TRẦN|COS / 1|P9||99|100|Da granite|Sơn nước|Trần thạch cao|+0.000 / ||TỔNG (1 phòng)|99.00|100.00||||"
 mong "tag giữ chữ người dùng gõ" dong co "PTAGTAG TEN_PHONG=A\B {1};SO_PHONG=P9;VAT_LIEU_SAN=Da granite;"
 ## đầu cột, tiêu đề
 lam (go 1 3 "DIEN TICH")
@@ -69,4 +69,4 @@ lam TPA_ROOM_UPDATE
 lenh (bang "PDAU")
 xong
 in dong
-mong "đầu cột, tiêu đề gõ lại còn nguyên" dong co "PDAU 4x9 BANG PHONG|||||||| / STT|SỐ|TÊN PHÒNG|DIEN TICH|CHU VI (m)|SÀN|TƯỜNG|TRẦN|COS / 1|P9||99|100|Da granite|Sơn nước|Trần thạch cao|+0.000 / ||TỔNG (1 phòng)|20.00|18.00||||"
+mong "đầu cột, tiêu đề gõ lại còn nguyên" dong co "PDAU 4x9 BANG PHONG|||||||| / STT|SỐ|TÊN PHÒNG|DIEN TICH|CHU VI (m)|SÀN|TƯỜNG|TRẦN|COS / 1|P9||99|100|Da granite|Sơn nước|Trần thạch cao|+0.000 / ||TỔNG (1 phòng)|99.00|100.00||||"

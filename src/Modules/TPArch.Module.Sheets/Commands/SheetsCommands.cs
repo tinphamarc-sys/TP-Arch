@@ -508,6 +508,7 @@ namespace TPArch.Module.Sheets.Commands
             Editor ed = doc.Editor;
             try
             {
+                EditSync.KeepFollowUp(doc);
                 body(doc, ed, service);
             }
             catch (ArgumentException ex)

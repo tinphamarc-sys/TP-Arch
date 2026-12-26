@@ -20,11 +20,17 @@ lam (progn (vla-MergeCells tb 2 2 5 7) (vla-MergeCells tb 2 3 8 8) (vla-MergeCel
 lenh (progn (bang "GDAU") (gop "GDAUO"))
 xong
 in dong
+mong "gộp ô đầu dòng TỔNG: vẫn thấy chữ TỔNG, chữ dưới ô gộp khuất đi" dong co "GDAU 5x9 THỐNG KÊ PHÒNG|||||||| / STT|SỐ|TÊN PHÒNG|DT (m²)|CHU VI (m)|SÀN|TƯỜNG|TRẦN|COS / 1|P1|Phòng ngủ|20.00|18.00|Gạch 600×600|||+0.000 / 2|P1|Phòng ngủ|20.00|18.00|Gạch 600×600|Sơn nước|Trần thạch cao| / TỔNG (2 phòng)|||40.00|36.00||||"
+mong "ba vùng ô gộp như người dùng gộp" dong co "GDAUO 0,0-0,8 2,5-2,7 2,8-3,8 4,0-4,2"
 ## đổi số phòng: hai dòng đổi chỗ, ô gộp đi theo
 lam (go 2 1 "P9")
 lenh (progn (bang "GDOI") (gop "GDOIO") (chuo "GDOICHU") (net "GDOINET"))
 xong
 in dong
+mong "đổi số phòng: hai dòng đổi chỗ, mỗi dòng đúng chữ của nó" dong co "GDOI 5x9 THỐNG KÊ PHÒNG|||||||| / STT|SỐ|TÊN PHÒNG|DT (m²)|CHU VI (m)|SÀN|TƯỜNG|TRẦN|COS / 1|P1|Phòng ngủ|20.00|18.00|Gạch 600×600|Sơn nước|Trần thạch cao|+0.000 / 2|P9|Phòng ngủ|20.00|18.00|Gạch 600×600||| / TỔNG (2 phòng)|||40.00|36.00||||"
+mong "đổi chỗ: ô gộp SÀN–TRẦN đi theo phòng, COS hai phòng vẫn một ô, dòng TỔNG còn gộp" dong co "GDOIO 0,0-0,8 2,8-3,8 3,5-3,7 4,0-4,2"
+mong "đổi chỗ: cỡ chữ đều như cũ" dong co "GDOICHU 175|175|175|175|175|175|175|175|175 / 125|125|125|125|125|125|125|125|125 / 125|125|125|125|125|125|125|125|125 / 125|125|125|125|125|125|5|5|5 / 125|5|5|125|125|125|125|125|125"
+mong "đổi chỗ: nét không lệch" dong co "GDOINET -2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18|50.18|50.18 / 18.50|18.18|18.18|18.18|18.18|18.18|18.18|18.18|18.18 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18|50.18|50.18"
 anh doi
 ## thêm phòng thứ ba, đổi số cho nó đứng giữa hai phòng kia: cùng cos nên COS vẫn là một ô
 lam _.COPY !tat  0,0 14000,0 
@@ -34,6 +40,9 @@ lam (go 4 1 "P5")
 lenh (progn (bang "GTHEM") (gop "GTHEMO") (net "GTHEMNET"))
 xong
 in dong
+mong "thêm phòng P5 đứng giữa P1 và P9: đủ ba dòng, đúng thứ tự" dong co "GTHEM 6x9 THỐNG KÊ PHÒNG|||||||| / STT|SỐ|TÊN PHÒNG|DT (m²)|CHU VI (m)|SÀN|TƯỜNG|TRẦN|COS / 1|P1|Phòng ngủ|20.00|18.00|Gạch 600×600|Sơn nước|Trần thạch cao|+0.000 / 2|P5|Phòng ngủ|20.00|18.00|Gạch 600×600|Sơn nước|Trần thạch cao| / 3|P9|Phòng ngủ|20.00|18.00|Gạch 600×600||| / TỔNG (3 phòng)|||60.00|54.00||||"
+mong "dòng chen vào giữa mang cùng cos: COS vẫn là một ô, nay ba dòng" dong co "GTHEMO 0,0-0,8 2,8-4,8 4,5-4,7 5,0-5,2"
+mong "thêm phòng: nét không lệch" dong co "GTHEMNET -2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18|50.18|50.18 / 18.50|18.18|18.18|18.18|18.18|18.18|18.18|18.18|18.18 / 18.50|18.18|18.18|18.18|18.18|18.18|18.18|18.18|18.18 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18|50.18|50.18"
 anh them
 ## ẩn cột TƯỜNG nằm giữa ô gộp, Ctrl+Z, ẩn lại, hiện lại
 bam 15000,8830
@@ -46,12 +55,16 @@ xong
 lenh (progn (bang "GAN") (gop "GANO"))
 xong
 in dong
+mong "ẩn cột TƯỜNG nằm giữa ô gộp: các ô khác nguyên" dong co "GAN 6x8 THỐNG KÊ PHÒNG||||||| / STT|SỐ|TÊN PHÒNG|DT (m²)|CHU VI (m)|SÀN|TRẦN|COS / 1|P1|Phòng ngủ|20.00|18.00|Gạch 600×600|Trần thạch cao|+0.000 / 2|P5|Phòng ngủ|20.00|18.00|Gạch 600×600|Trần thạch cao| / 3|P9|Phòng ngủ|20.00|18.00|Gạch 600×600|| / TỔNG (3 phòng)|||60.00|54.00|||"
+mong "ẩn cột: ô gộp rút lại một cột" dong co "GANO 0,0-0,7 2,7-4,7 4,5-4,6 5,0-5,2"
 phim CTRL+Z
 cho 900
 xong
 lenh (progn (bang "GLUI") (gop "GLUIO"))
 xong
 in dong
+mong "một lần Ctrl+Z: cột TƯỜNG trở lại" dong co "GLUI 6x9 THỐNG KÊ PHÒNG|||||||| / STT|SỐ|TÊN PHÒNG|DT (m²)|CHU VI (m)|SÀN|TƯỜNG|TRẦN|COS / 1|P1|Phòng ngủ|20.00|18.00|Gạch 600×600|Sơn nước|Trần thạch cao|+0.000 / 2|P5|Phòng ngủ|20.00|18.00|Gạch 600×600|Sơn nước|Trần thạch cao| / 3|P9|Phòng ngủ|20.00|18.00|Gạch 600×600||| / TỔNG (3 phòng)|||60.00|54.00||||"
+mong "Ctrl+Z: ô gộp như trước" dong co "GLUIO 0,0-0,8 2,8-4,8 4,5-4,7 5,0-5,2"
 bam 15000,8830
 cho 300
 bam 15000,8830
@@ -65,6 +78,9 @@ xong
 lenh (progn (bang "GHIEN") (gop "GHIENO") (net "GHIENNET"))
 xong
 in dong
+mong "hiện lại cột: chữ như trước" dong co "GHIEN 6x9 THỐNG KÊ PHÒNG|||||||| / STT|SỐ|TÊN PHÒNG|DT (m²)|CHU VI (m)|SÀN|TƯỜNG|TRẦN|COS / 1|P1|Phòng ngủ|20.00|18.00|Gạch 600×600|Sơn nước|Trần thạch cao|+0.000 / 2|P5|Phòng ngủ|20.00|18.00|Gạch 600×600|Sơn nước|Trần thạch cao| / 3|P9|Phòng ngủ|20.00|18.00|Gạch 600×600||| / TỔNG (3 phòng)|||60.00|54.00||||"
+mong "hiện lại cột: ô gộp nới ra như trước" dong co "GHIENO 0,0-0,8 2,8-4,8 4,5-4,7 5,0-5,2"
+mong "hiện lại cột: nét không lệch" dong co "GHIENNET -2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18|50.18|50.18 / 18.50|18.18|18.18|18.18|18.18|18.18|18.18|18.18|18.18 / 18.50|18.18|18.18|18.18|18.18|18.18|18.18|18.18|18.18 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18|50.18|50.18"
 anh hien
 phim ESC
 xong
@@ -73,8 +89,14 @@ lam (progn (go 2 4 "50") (vla-MergeCells tb 3 4 4 4) (princ))
 lenh (progn (bang "GCHUVI") (gop "GCHUVIO"))
 xong
 in dong
+mong "gộp CHU VI hai dòng, gõ đè một dòng: TỔNG cộng số đang thấy" dong co "GCHUVI 6x9 THỐNG KÊ PHÒNG|||||||| / STT|SỐ|TÊN PHÒNG|DT (m²)|CHU VI (m)|SÀN|TƯỜNG|TRẦN|COS / 1|P1|Phòng ngủ|20.00|50|Gạch 600×600|Sơn nước|Trần thạch cao|+0.000 / 2|P5|Phòng ngủ|20.00|18.00|Gạch 600×600|Sơn nước|Trần thạch cao| / 3|P9|Phòng ngủ|20.00||Gạch 600×600||| / TỔNG (3 phòng)|||60.00|68.00||||"
+mong "bốn vùng ô gộp" dong co "GCHUVIO 0,0-0,8 2,8-4,8 3,4-4,4 4,5-4,7 5,0-5,2"
 lam (go 4 1 "P0")
 lenh (progn (bang "GTACH") (gop "GTACHO") (chuo "GTACHCHU") (net "GTACHNET"))
 xong
 in dong
+mong "dòng mang số khác chen vào giữa: tách ra, ô nào cũng có số" dong co "GTACH 6x9 THỐNG KÊ PHÒNG|||||||| / STT|SỐ|TÊN PHÒNG|DT (m²)|CHU VI (m)|SÀN|TƯỜNG|TRẦN|COS / 1|P0|Phòng ngủ|20.00|18.00|Gạch 600×600|||+0.000 / 2|P1|Phòng ngủ|20.00|50|Gạch 600×600|Sơn nước|Trần thạch cao| / 3|P5|Phòng ngủ|20.00|18.00|Gạch 600×600|Sơn nước|Trần thạch cao| / TỔNG (3 phòng)|||60.00|86.00||||"
+mong "chỉ ô CHU VI bị tách, ba vùng kia còn nguyên" dong co "GTACHO 0,0-0,8 2,5-2,7 2,8-4,8 5,0-5,2"
+mong "ô tách ra đúng cỡ chữ" dong co "GTACHCHU 175|175|175|175|175|175|175|175|175 / 125|125|125|125|125|125|125|125|125 / 125|125|125|125|125|125|5|5|125 / 125|125|125|125|125|125|125|125|5 / 125|125|125|125|125|125|125|125|5 / 125|5|5|125|125|125|125|125|125"
+mong "tách ra: nét không lệch" dong co "GTACHNET -2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18|50.18|50.18 / 18.50|18.18|18.18|18.18|18.18|18.18|18.18|18.18|18.18 / 18.50|18.18|18.18|18.18|18.18|18.18|18.18|18.18|18.18 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18|50.18|50.18"
 anh tach

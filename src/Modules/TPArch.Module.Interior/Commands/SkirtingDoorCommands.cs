@@ -4,6 +4,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interior;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Interior;
 using TPArch.Core.Settings;
 using TPArch.Module.Interior.Services;
@@ -23,6 +24,7 @@ namespace TPArch.Module.Interior.Commands
         [CommandMethod(InteriorCommandNames.SkirtingDoorsAuto, CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw | CommandFlags.NoHistory)]
         public void Follow()
         {
+            EditSync.KeepFollowUp(AcApp.DocumentManager.MdiActiveDocument);
             Database? current = AcApp.DocumentManager.MdiActiveDocument?.Database;
             if (current is null || !(SkirtingDoorWatcher.Take(current) is { } doors))
             {

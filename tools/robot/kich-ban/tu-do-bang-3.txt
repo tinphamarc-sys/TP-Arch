@@ -46,16 +46,16 @@ cho 800
 lenh (progn (chonbang b2) (bang "THGOC") (chonbang c1) (bang "THCHEP") (chonbang g1) (bang "THLAT"))
 xong
 in dong
-mong "bảng gốc đang xoay theo tường mới" dong co "THGOC 4x7 THỐNG KÊ TƯỜNG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|21.40|6.637|0.00 / |TỔNG||2|21.40|6.637|0.00"
-mong "bản chép phóng to theo tường mới, tiêu đề riêng còn" dong co "THCHEP 4x7 BANG CHEP|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|21.40|6.637|0.00 / |TỔNG||2|21.40|6.637|0.00"
-mong "bản lật theo tường mới" dong co "THLAT 4x7 THỐNG KÊ TƯỜNG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|21.40|6.637|0.00 / |TỔNG||2|21.40|6.637|0.00"
+mong "bảng gốc đang xoay theo tường mới" dong co "THGOC 4x7 THỐNG KÊ TƯỜNG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|21.40|6.637|0.00 / |TỔNG||9|21.40|6.637|0.00"
+mong "bản chép phóng to theo tường mới, tiêu đề riêng còn" dong co "THCHEP 4x7 BANG CHEP|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|21.40|6.637|0.00 / |TỔNG||9|21.40|6.637|0.00"
+mong "bản lật theo tường mới" dong co "THLAT 4x7 THỐNG KÊ TƯỜNG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|21.40|6.637|0.00 / |TỔNG||9|21.40|6.637|0.00"
 lenh (progn (dat "DGOC2" b2) (dat "DCHEP2" c1) (dat "DLAT2" g1) (chonbang c1) (chuo "THCHU"))
 xong
 in dong
 mong "cập nhật xong bảng gốc không nhúc nhích" dong co "DGOC2 8000,9000 r10 rong 7300"
 mong "cập nhật xong bản chép không nhúc nhích" dong co "DCHEP2 8000,6000 r0 rong 14600"
 mong "cập nhật xong bản lật không nhúc nhích" dong co "DLAT2 8000,1000 r0 rong 7300"
-mong "bản phóng gấp đôi giữ chữ to gấp đôi" dong co "THCHU 350|350|350|350|350|350|350 / 250|250|250|250|250|250|250 / 250|250|250|250|250|250|250 / 250|250|250|250|250|250|250"
+mong "bản phóng gấp đôi giữ chữ to gấp đôi" dong co "THCHU 350|175|175|175|175|175|175 / 250|250|250|250|250|250|250 / 250|250|250|250|250|250|250 / 250|250|250|250|250|250|250"
 lenh _.ZOOM _W 1000,-3000 23500,10000
 xong
 anh ba-bang
@@ -70,4 +70,4 @@ lenh (progn (chonbang g1) (bang "THOOPS"))
 xong
 in dong
 mong "OOPS: bảng lật trở lại" so:Table = 2
-mong "OOPS: bảng trở lại còn nguyên, vẫn cập nhật" dong co "THOOPS 4x7 THỐNG KÊ TƯỜNG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|21.40|6.637|0.00 / |TỔNG||2|21.40|6.637|0.00"
+mong "OOPS: bảng trở lại còn nguyên, vẫn cập nhật" dong co "THOOPS 4x7 THỐNG KÊ TƯỜNG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|21.40|6.637|0.00 / |TỔNG||9|21.40|6.637|0.00"

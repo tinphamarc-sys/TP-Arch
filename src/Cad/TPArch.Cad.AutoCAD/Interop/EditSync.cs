@@ -272,6 +272,12 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// </summary>
         private static void KeepStep(Database db)
         {
+            if (!Attached.TryGetValue(db, out DocState? state) || state.KeptStep == state.Step)
+            {
+                return; // lệnh đang chạy đã ghi rồi
+            }
+
+            state.KeptStep = state.Step;
             try
             {
                 db.Run(tr =>
@@ -303,6 +309,19 @@ namespace TPArch.Cad.AutoCAD.Interop
             catch (System.Exception)
             {
                 // Không ghi được thì chỉ mất việc gộp bước Ctrl+Z.
+            }
+        }
+
+        /// <summary>
+        /// Gọi ở ĐẦU mọi lệnh của tool (khung <c>Run</c> của từng module). Lệnh đang chạy do tool tự gửi (<see cref="SendFollowUp"/>) thì để lại số đếm: có lượt nó xem xong thấy
+        /// không phải sửa gì (bảng thống kê đã đúng), bước UNDO rỗng thì Ctrl+Z một lần chỉ lùi được chính nó. Lệnh người dùng tự bấm: không đụng gì.
+        /// </summary>
+        public static void KeepFollowUp(Document? doc)
+        {
+            if (doc != null && Attached.TryGetValue(doc.Database, out DocState? state)
+                && state.Expected.Any(x => string.Equals(x.Command, state.Running, StringComparison.OrdinalIgnoreCase)))
+            {
+                KeepStep(doc.Database);
             }
         }
 
@@ -660,6 +679,7 @@ namespace TPArch.Cad.AutoCAD.Interop
 
                     state.CommandChanged = false;
                     state.RedoSteps = 0;
+                    state.Running = e.GlobalCommandName ?? string.Empty;
                     state.Step++;
                     state.NextHandle = doc.Database.Handseed.Value;
                     if (!state.InLisp && ViewMoved(state))
@@ -1477,6 +1497,12 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             /// <summary>Số thứ tự lệnh (cấp ngoài cùng) đang chạy.</summary>
             public int Step { get; set; }
+
+            /// <summary>Tên lệnh đó.</summary>
+            public string Running { get; set; } = string.Empty;
+
+            /// <summary>Lệnh (<see cref="Step"/>) đã ghi số đếm của bước UNDO (<see cref="KeepStep"/>).</summary>
+            public int KeptStep { get; set; } = -1;
 
             /// <summary>Handle kế tiếp của bản vẽ lúc lệnh đó bắt đầu: từ đây trở lên = đối tượng lệnh vừa tạo.</summary>
             public long NextHandle { get; set; }

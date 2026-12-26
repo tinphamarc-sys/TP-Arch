@@ -398,6 +398,7 @@ namespace TPArch.Module.Interior.Commands
             Editor ed = doc.Editor;
             try
             {
+                EditSync.KeepFollowUp(doc);
                 ProjectSettings settings = InteriorRuntime.CurrentSettings();
                 body(doc, ed, settings);
                 if (updateSchedules)

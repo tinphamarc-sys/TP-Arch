@@ -4,9 +4,11 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.Services;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace TPArch.Module.Walls.Commands
 {
@@ -20,6 +22,7 @@ namespace TPArch.Module.Walls.Commands
         [CommandMethod(WallCommandNames.GripApply, CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void GripApply()
         {
+            EditSync.KeepFollowUp(AcApp.DocumentManager.MdiActiveDocument);
             List<PendingGrip> pending = WallGripOverrule.TakePending();
             List<PendingGrip> away = pending.Where(m => m.Drop != null).ToList();
             if (away.Count > 0)

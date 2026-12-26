@@ -439,6 +439,8 @@ AutoCAD Table, đã đo trên 2021 (đừng đoán lại):
 - `Cell.IsMerged` chỉ đúng ở ô ĐẦU của vùng gộp; hỏi một ô có đang khuất dưới ô gộp không thì dùng `Cell.GetMergeRange()` (ô nào trong vùng cũng trả vùng đó, ô thường trả null).
 - Xóa cột đầu thì mất chữ ở ô tiêu đề gộp → chép trước, ghi lại sau. Hàng cao lên vì chữ xuống dòng không tự thấp lại.
 - `InsertRowsAndInherit` / `InsertColumnsAndInherit` chép đủ cỡ, căn lề, màu, nét, lề; `InsertRows` thì không.
+- Hàng chèn bằng `InsertRowsAndInherit` chỉ MƯỢN nét, chép nó sang chỗ khác bằng `CopyFrom` thì hàng mới mất nét đứng → đọc nét trước
+  khi dời, dời xong kẻ lại (`ToolTableEditor.SideLine`). `TableCopyOptions.SkipFormat` chỉ chép chữ.
 
 ## Ghi chú I8a (đã code 26/10, nhánh `claude/interop-i8-dynamic-blocks`, PR riêng sau I7d — người dùng chốt 26/10)
 
@@ -581,6 +583,8 @@ Người dùng: "các block đổi tên TPA thành mã kí hiệu dự án". Câ
 
 - **Lệnh tool tự chạy luôn để lại một thay đổi trong bản vẽ.** Sổ gộp Ctrl+Z (Core `UndoGroups`) chỉ dám lùi tiếp khi bước vừa lùi có đổi bản vẽ. Có lượt lệnh tự chạy không sửa gì (chỉ báo "giữ hình bạn
   sửa"), người dùng phải bấm Ctrl+Z hai lần. `EditSync.TakeScope` tăng số đếm `TPA_SYNC_STEP` trong Named Objects Dictionary (`KeepStep`); số này không mang dữ liệu, không theo hồ sơ dự án sang file khác
-  (`ProjectPackage.FileOnlyKeys`). Lệnh gửi bằng `SendFollowUp` mà không qua `TakeScope` phải tự bảo đảm có ghi, hoặc không gửi.
+  (`ProjectPackage.FileOnlyKeys`). Lệnh gửi bằng `SendFollowUp` (cập nhật bảng, phòng, bộ triển khai, áp grip…) không qua
+  `TakeScope`: khung `Run` của từng module gọi `EditSync.KeepFollowUp`, lệnh nằm ngoài khung thì tự gọi ở dòng đầu. Test `FollowUpRepoTests` canh cả hai. (26/12: bảng thống kê thôi ghi khi chữ đã đúng, thế là
+  xóa một tường rồi Ctrl+Z phải bấm hai lần.)
 - **Đuôi của lệnh tool không phải người dùng sửa.** Tool xóa một nét có hatch liên kết thì SAU CommandEnded AutoCAD mới gỡ liên kết và đụng vào nét đã xóa. `EditSync.Mark` bỏ qua các thay đổi đó khi lệnh vừa
   xong là lệnh `TPA_…` (`DocState.ToolEnded`); đuôi của lệnh AutoCAD vẫn tính là của lệnh đó.

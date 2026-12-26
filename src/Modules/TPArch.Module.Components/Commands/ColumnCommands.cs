@@ -9,6 +9,7 @@ using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
@@ -420,6 +421,7 @@ namespace TPArch.Module.Components.Commands
             Editor ed = doc.Editor;
             try
             {
+                EditSync.KeepFollowUp(doc);
                 ProjectSettings settings = ComponentsRuntime.CurrentSettings();
                 body(doc, ed, settings);
                 if (updateSchedules)

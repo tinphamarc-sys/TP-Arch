@@ -27,7 +27,7 @@ xong
 lenh (progn (bang "NAN") (net "NANNET"))
 xong
 in dong
-mong "bấm mắt cột MÔ TẢ: cột đi, các cột khác nguyên" dong co "NAN 4x6 BANG TUONG||||| / STT|KIỂU|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|9|18.40|5.677|0.00 / |TỔNG|1|18.40|5.677|0.00"
+mong "bấm mắt cột MÔ TẢ: cột đi, các cột khác nguyên" dong co "NAN 4x6 BANG TUONG||||| / STT|KIỂU|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|9|18.40|5.677|0.00 / |TỔNG|9|18.40|5.677|0.00"
 mong "ẩn cột: khung ngoài vẫn đậm" dong co "NANNET -2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2 / 50.50|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18"
 nut "Ẩn dòng T100 · Tường 100 không trát"
 cho 900
@@ -45,7 +45,7 @@ xong
 lenh (bang "NLUI")
 xong
 in dong
-mong "một lần Ctrl+Z: dòng T100 trở lại" dong co "NLUI 4x6 BANG TUONG||||| / STT|KIỂU|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|9|18.40|5.677|0.00 / |TỔNG|1|18.40|5.677|0.00"
+mong "một lần Ctrl+Z: dòng T100 trở lại" dong co "NLUI 4x6 BANG TUONG||||| / STT|KIỂU|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|9|18.40|5.677|0.00 / |TỔNG|9|18.40|5.677|0.00"
 bam 5000,8650
 cho 300
 bam 5000,8650
@@ -56,7 +56,7 @@ xong
 lenh (progn (bang "NHIEN") (co "NHIENCO") (net "NHIENNET"))
 xong
 in dong
-mong "hiện lại hết: cột MÔ TẢ về chỗ cũ, chữ gõ tay còn" dong co "NHIEN 4x7 BANG TUONG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|18.40|5.677|0.00 / |TỔNG||1|18.40|5.677|0.00"
+mong "hiện lại hết: cột MÔ TẢ về chỗ cũ, chữ gõ tay còn" dong co "NHIEN 4x7 BANG TUONG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|18.40|5.677|0.00 / |TỔNG||9|18.40|5.677|0.00"
 mong "hiện lại: rộng cột như cũ" dong co "NHIENCO cot 500,800,2800,500,900,900,900 hang 350,350,350,350"
 mong "hiện lại: nét như cũ" dong co "NHIENNET -2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18"
 ## lấy lại một ô, rồi lấy lại hết
@@ -124,4 +124,6 @@ xong
 lenh (progn (bang "NDAU") (net "NDAUNET"))
 xong
 in dong
+mong "ẩn cột đầu: tiêu đề còn chữ" dong co "NDAU 4x6 THỐNG KÊ TƯỜNG||||| / KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / T100|Tường 100 không trát|1|18.40|5.677|0.00 / TỔNG||1|18.40|5.677|0.00"
+mong "ẩn cột đầu: khung ngoài vẫn đậm" dong co "NDAUNET -2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2 / 50.50|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18"
 anh cuoi

@@ -33,6 +33,7 @@ lenh (setq b3 (entlast))
 lenh (progn (chonbang b1) (bang "MMOI"))
 xong
 in dong
+mong "bảng chỉ mới: chưa có giá, mã NCC" dong co "MMOI 4x9 THỐNG KÊ CHỈ TRẦN|||||||| / STT|MÃ|TÊN|MÃ NCC|CAO×RỘNG|PHÒNG|DÀI (m)|ĐƠN GIÁ (đ/m)|THÀNH TIỀN (đ) / 1|CT1|Cổ điển · PU||80×60|P1|18.00|| / ||TỔNG||||18.00||"
 ## đơn giá, mã NCC gõ trong bảng
 lam (go 2 7 "120.000")
 in dong
@@ -41,19 +42,26 @@ lam (progn (chonbang b3) (go 2 3 "PU-60") (princ))
 lenh (progn (chonbang b1) (bang "MGIA") (chonbang b3) (bang "MGIA2"))
 xong
 in dong
+mong "đơn giá gõ ở bảng này, mã NCC gõ ở bảng kia: thành tiền, TỔNG tự tính" dong co "MGIA 4x9 THỐNG KÊ CHỈ TRẦN|||||||| / STT|MÃ|TÊN|MÃ NCC|CAO×RỘNG|PHÒNG|DÀI (m)|ĐƠN GIÁ (đ/m)|THÀNH TIỀN (đ) / 1|CT1|Cổ điển · PU|PU-60|80×60|P1|18.00|120 000|2 160 000 / ||TỔNG||||18.00||2 160 000"
+mong "hai bảng chỉ như nhau" dong co "MGIA2 4x9 THỐNG KÊ CHỈ TRẦN|||||||| / STT|MÃ|TÊN|MÃ NCC|CAO×RỘNG|PHÒNG|DÀI (m)|ĐƠN GIÁ (đ/m)|THÀNH TIỀN (đ) / 1|CT1|Cổ điển · PU|PU-60|80×60|P1|18.00|120 000|2 160 000 / ||TỔNG||||18.00||2 160 000"
 anh gia
 ## giá chưa có: bảng giữ chữ, bảng kia vẫn theo giá của chỉ
 lam (progn (chonbang b1) (go 2 7 "bao gia sau") (princ))
 lenh (progn (bang "MCHU") (chonbang b3) (bang "MCHU2"))
 xong
 in dong
+mong "giá là chữ: bảng này giữ chữ" dong co "MCHU 4x9 THỐNG KÊ CHỈ TRẦN|||||||| / STT|MÃ|TÊN|MÃ NCC|CAO×RỘNG|PHÒNG|DÀI (m)|ĐƠN GIÁ (đ/m)|THÀNH TIỀN (đ) / 1|CT1|Cổ điển · PU|PU-60|80×60|P1|18.00|bao gia sau|2 160 000 / ||TỔNG||||18.00||2 160 000"
+mong "giá là chữ: bảng kia vẫn theo giá của chỉ" dong co "MCHU2 4x9 THỐNG KÊ CHỈ TRẦN|||||||| / STT|MÃ|TÊN|MÃ NCC|CAO×RỘNG|PHÒNG|DÀI (m)|ĐƠN GIÁ (đ/m)|THÀNH TIỀN (đ) / 1|CT1|Cổ điển · PU|PU-60|80×60|P1|18.00|120 000|2 160 000 / ||TỔNG||||18.00||2 160 000"
 ## tự gõ thành tiền: TỔNG theo số đang thấy
 lam (progn (chonbang b1) (go 2 8 "500 000") (princ))
 lenh (bang "MTIEN")
 xong
 in dong
+mong "tự gõ thành tiền: TỔNG theo số đang thấy" dong co "MTIEN 4x9 THỐNG KÊ CHỈ TRẦN|||||||| / STT|MÃ|TÊN|MÃ NCC|CAO×RỘNG|PHÒNG|DÀI (m)|ĐƠN GIÁ (đ/m)|THÀNH TIỀN (đ) / 1|CT1|Cổ điển · PU|PU-60|80×60|P1|18.00|bao gia sau|500 000 / ||TỔNG||||18.00||500 000"
 ## xóa trắng đơn giá ở bảng kia: chỉ không còn giá, bảng đó hết thành tiền
 lam (progn (chonbang b3) (go 2 7 "") (princ))
 lenh (progn (chonbang b3) (bang "MTRONG") (chonbang b1) (bang "MTRONG1"))
 xong
 in dong
+mong "xóa trắng đơn giá: hết thành tiền" dong co "MTRONG 4x9 THỐNG KÊ CHỈ TRẦN|||||||| / STT|MÃ|TÊN|MÃ NCC|CAO×RỘNG|PHÒNG|DÀI (m)|ĐƠN GIÁ (đ/m)|THÀNH TIỀN (đ) / 1|CT1|Cổ điển · PU|PU-60|80×60|P1|18.00|| / ||TỔNG||||18.00||"
+mong "xóa giá ở bảng kia: chữ, số gõ ở bảng này còn nguyên" dong co "MTRONG1 4x9 THỐNG KÊ CHỈ TRẦN|||||||| / STT|MÃ|TÊN|MÃ NCC|CAO×RỘNG|PHÒNG|DÀI (m)|ĐƠN GIÁ (đ/m)|THÀNH TIỀN (đ) / 1|CT1|Cổ điển · PU|PU-60|80×60|P1|18.00|bao gia sau|500 000 / ||TỔNG||||18.00||500 000"

@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.UI.QuickPanel;
 using TPArch.Cad.AutoCAD.Placement;
 using TPArch.Cad.AutoCAD.Shortcuts;
@@ -829,6 +830,7 @@ namespace TPArch.Module.Walls.Commands
             Editor ed = doc.Editor;
             try
             {
+                EditSync.KeepFollowUp(doc);
                 body(doc, ed, WallsRuntime.Settings.GetCurrent());
             }
             catch (ArgumentException ex)
