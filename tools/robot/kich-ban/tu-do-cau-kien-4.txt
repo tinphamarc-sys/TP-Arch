@@ -1,0 +1,102 @@
+# Rà "tự do" (AGENTS mục 37) — mở khối dầm thêm nét, sàn có cạnh cong, cột, dầm, sàn ở màu + layer riêng: vẽ lại không mất gì của người dùng
+kem _dem-cau-kien
+lenh _.OSMODE 0
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+
+## Dầm: mở khối (BEDIT) thêm một nét 3 m → nét đó còn sau ⟳ và đi theo dầm
+lenh TPA_BEAM_DRAW
+cho 1200
+go 0,0
+phim ENTER
+go 4000,0
+phim ENTER
+cho 300
+phim ENTER
+xong
+lenh (dam "DAM")
+xong
+in dong
+lenh (setq mot (chon "*_DAM_*"))
+lenh (progn (command "_.-BEDIT" (cdr (assoc 2 (entget (ssname mot 0))))) (princ))
+xong
+lenh (progn (command "_.LINE" "500,0" "3500,0" "") (princ))
+xong
+lenh (progn (command "_.BCLOSE" "_S") (princ))
+xong
+cho 1500
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+lenh (dam "THEMNET")
+xong
+in dong
+mong "mở khối dầm vẽ thêm một nét 3 m: nét đó còn" dong co "THEMNET: 0,-100-4000,100 tai 0,0 goc0 tyle1/1 net11400 A_Structure slab DM200x300;"
+lam TPA_COMPONENT_REGEN
+lenh (dam "THEMNETVE")
+xong
+in dong
+mong "vẽ lại: nét vẽ thêm còn nguyên" dong co "THEMNETVE: 0,-100-4000,100 tai 0,0 goc0 tyle1/1 net11400 A_Structure slab DM200x300;"
+lam _.MOVE !mot  0,0 0,1000
+lenh (dam "THEMNETDOI")
+xong
+in dong
+mong "dời dầm: nét vẽ thêm đi theo" dong co "THEMNETDOI: 0,900-4000,1100 tai 0,1000 goc0 tyle1/1 net11400 A_Structure slab DM200x300;"
+anh dam-them-net
+
+## Sàn vẽ từ polyline có cung: cung vẫn là cung sau khi kéo góc, ⟳
+lenh (progn (command "_.PLINE" "5000,0" "9000,0" "_A" "9000,4000" "_L" "5000,4000" "_C") (princ))
+xong
+lenh TPA_SLAB_PICK
+cho 1200
+go P
+phim ENTER
+cho 500
+bam 5000,1500
+cho 600
+phim ENTER
+cho 300
+phim ENTER
+xong
+lenh (progn (command "_.ERASE" (ssget "_X" (list (cons 0 "LWPOLYLINE") (cons 10 (list 5000.0 0.0)))) "") (princ))
+xong
+lenh (dinh "SANCONG")
+xong
+in dong
+mong "sàn từ polyline có cung: cạnh cong là một cung" dong co "SANCONG: 5000,0 9000,0 cong1 9000,4000 5000,4000"
+anh san-cong
+lam _.STRETCH _C 4500,3500 5500,4500  0,0 0,800
+lenh (dinh "CONGKEO")
+xong
+in dong
+mong "kéo một góc sàn: cung vẫn là cung" dong co "CONGKEO: 5000,0 9000,0 cong1 9000,4000 5000,4800"
+lam TPA_COMPONENT_REGEN
+lenh (dinh "CONGVE")
+xong
+in dong
+mong "vẽ lại: cung vẫn là cung" dong co "CONGVE: 5000,0 9000,0 cong1 9000,4000 5000,4800"
+anh san-cong-keo
+
+## Cả ba ở layer riêng, màu đỏ: dời, vẽ lại vẫn thế
+lenh TPA_COLUMN_PLACE
+cho 1200
+go 500,3000
+phim ENTER
+cho 400
+phim ENTER
+xong
+lenh (progn (command "_.-LAYER" "_N" "THU_CK" "") (princ))
+xong
+lenh (setq ba (ssget "_X" (list (cons 0 "INSERT") (cons 2 "*_COT_*,*_DAM_*,*_SAN_*"))))
+lam _.CHPROP !ba  _C 1 _LA THU_CK 
+lam _.MOVE !ba  0,0 0,500
+lam TPA_COMPONENT_REGEN
+lenh (defun mau (nhan / s i r e) (setq s (ssget "_X" (list (cons 0 "INSERT") (cons 2 "*_COT_*,*_DAM_*,*_SAN_*"))) i 0 r "") (while (< i (sslength s)) (setq e (entget (ssname s i)) i (1+ i) r (strcat r " " (cdr (assoc 8 e)) "/" (itoa (if (assoc 62 e) (cdr (assoc 62 e)) 256))))) (princ (strcat "\n" nhan ":" r)) (princ))
+lenh (mau "MAUBA")
+lenh (cot "COTBA")
+lenh (dam "DAMBA")
+xong
+in dong
+mong "dầm, sàn, cột đổi layer + màu rồi dời, vẽ lại: còn nguyên" dong co "MAUBA: THU_CK/1 THU_CK/1 THU_CK/1"
+mong "cột ở layer riêng: đúng chỗ vừa dời" dong co "COTBA: 400,3400-600,3600 tai 500,3500 goc0 tyle1/1 net0 THU_CK C200;"
+mong "dầm ở layer riêng: đúng chỗ, nét vẽ thêm còn" dong co "DAMBA: 0,1400-4000,1600 tai 0,1500 goc0 tyle1/1 net11400 THU_CK DM200x300;"
+anh ba-mau-do

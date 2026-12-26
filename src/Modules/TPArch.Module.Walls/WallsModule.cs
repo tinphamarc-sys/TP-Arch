@@ -124,6 +124,7 @@ namespace TPArch.Module.Walls
 
             // Bấm chọn tường khi không có lệnh → thông số nạp lên tab (spec wall-edit.md).
             _selectionWatcher = new WallSelectionWatcher(WallsRuntime.Session);
+            TPArch.Cad.AutoCAD.Selection.SelectionCensus.Counters[TPArch.Core.Walls.WallStorage.DataType] = _selectionWatcher.CountOf;
 
             // R6a: lệnh cửa / kiểu cửa / lanh tô → bảng thống kê tường + cửa khớp.
             _scheduleWatcher = new WallScheduleWatcher();
@@ -159,6 +160,7 @@ namespace TPArch.Module.Walls
         public void Terminate()
         {
             TPArch.Cad.AutoCAD.Interop.DoorSamplePicker.Library = null;
+            TPArch.Cad.AutoCAD.Selection.SelectionCensus.Counters.Remove(TPArch.Core.Walls.WallStorage.DataType);
             _selectionWatcher?.Dispose();
             _selectionWatcher = null;
             _scheduleWatcher?.Dispose();

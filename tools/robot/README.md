@@ -25,7 +25,8 @@ Mỗi dòng một bước; `#` ghi chú, `##` tên đoạn. Có dấu cách → 
 | `lenh TPA_…` | gửi lệnh qua hàng đợi AutoCAD |
 | `lam _.MOVE …` | như `lenh` rồi chờ xong hẳn: lệnh còn hỏi thêm thì Enter, chờ cả việc tool tự làm theo sau |
 | `go chữ` · `phim ESC` · `giu SHIFT` / `nha SHIFT` | gõ chữ (phím chữ của lệnh viết thường: `go e`, robot gửi như người gõ; chữ hoa gửi dạng chữ, Enter ngay sau thì có thể mất) · bấm phím (`CTRL+Z`) · giữ / nhả |
-| `re x,y` · `bam x,y` · `keo x,y x,y` | rê · bấm · kéo khung chọn (toạ độ bản vẽ) |
+| `re x,y` · `bam x,y` · `keo x,y x,y` | rê · bấm · quét khung chọn bằng hai lần bấm (toạ độ bản vẽ) |
+| `vay x,y x,y …` | giữ chuột trái rê qua các điểm rồi nhả. Chuột ảo: AutoCAD nhận là khung chữ nhật từ chỗ nhấn tới chỗ nhả, không ra vùng khoanh tự do; chọn theo đa giác thì gõ `go _CP`, `bam` từng góc, Enter |
 | `nut "nhãn"` · `re_nut "nhãn"` | bấm / rê lên nút theo chú thích, chữ, hoặc `#TenTrongXaml` |
 | `nhap "nhãn" "chữ"` | gõ vào ô rồi Enter |
 | `"nhãn[2]"` | ô / nút thứ hai trong các ô cùng nhãn (từ trên xuống), dùng ở mọi bước có nhãn |
@@ -157,3 +158,12 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `tu-do-tuong-18` | xóa một tường trong vòng bốn tường (không cửa, có cửa): đầu hai tường bên cạnh đúng chỗ ngay; OOPS, một Ctrl+Z | 2249 |
 | `tu-do-ten-phong` · `-2` | tên phòng, cos: dời, xoay, phóng, chép, xóa, OOPS, EXPLODE, cắt dán; phòng trên nét CAD | 2253, 2254 |
 | `tu-do-dien-tich` | kéo, xóa, thêm vách: diện tích phòng cạnh đó đổi theo, một lần Ctrl+Z về như cũ | 2255 |
+| `tu-do-cau-kien` | cột, dầm, sàn: từng lệnh AutoCAD (`tudo`) rồi ⟳, hình phải y nguyên | 2264–2270 |
+| `tu-do-cau-kien-2` | cột trong tường, dầm chữ T: xóa, OOPS, dời, chép, cắt ra file, EXPLODE, mở khối, cắt dán | 2264, 2266, 2267 |
+| `tu-do-cau-kien-3` | kéo cột, dầm, sàn bằng STRETCH và tay nắm; hủy giữa chừng | 2265, 2267, 2268 |
+| `tu-do-cau-kien-4` | thêm nét trong khối dầm, sàn cạnh cong, layer + màu riêng | 2269, 2270 |
+| `tach-gop-tuong` | tách phòng thành bốn tường, dời cửa qua lại, gộp lại | 2271 |
+| `chon-nhieu-tuong` | bấm lần lượt, quét khung, giữ chuột kéo khung nhiều tường chung một nét: bảng nhỏ, Delete, ERASE, đổi kiểu, lệnh xóa (CP, Shift + quét) / gộp / sửa của tool | 2272 |
+| `chon-nhieu-tuong-2` | như trên với tường có lớp trát, khung nhỏ lọt trong thân tường, khung chỉ trúng nét trát, hai nhà đứng cạnh nhau | 2272 |
+| `chon-nhieu-tuong-3` | bấm / quét trúng mẫu tô trong thân tường rồi Delete: đúng tường đó mất, mẫu tô tường khác giữ màu và mẫu riêng; xóa cửa ngay sau đó; OOPS; xóa riêng mẫu tô; Select Similar | 2272 |
+| `chon-nhieu-tuong-4` | chip "Chỉ chọn" sau khi quét hai tường và cửa; tường nằm trong nhóm (GROUP); Ctrl + A sau khi bấm một tường | 2272 |

@@ -30,7 +30,7 @@ Cột, dầm, sàn, lanh tô có KIỂU tên (như Revit). Spec `docs/specs/comp
   `RetrimAll(changed)` vẽ lại MỌI dầm với vật che = dầm khác + cột cùng tầng — gọi sau mọi thay đổi dầm / cột (cùng transaction).
   `BeamReader`, `BeamTypeStore`, `BeamJig`, `BeamQuickPanelHost` + `BeamQuickPatch`.
 - Core `Slabs.cs` + `RegionFinder.cs` (test `SlabTests.cs`): SlabType / Slab / SlabRules; RegionFinder.Find = vùng kín nhỏ nhất quanh
-  điểm từ tim tường + trục dầm. `Services/SlabRenderer` (BlockReference ở gốc, biên + nhãn, `BoundaryLines` đọc tường từ envelope
+  điểm từ tim tường + trục dầm. `Services/SlabRenderer` (BlockReference tại nhãn, biên + nhãn, `BoundaryLines` đọc tường từ envelope
   tpa.wall + BlockTransform), `SlabReader`, `SlabTypeStore`, `SlabQuickPanelHost` + `SlabQuickPatch`. Layer `LayerIds.Slab` (không bắt buộc).
 - Core `Lintels.cs`, `ComponentSchedule.cs` (test `ComponentScheduleTests.cs`). `Services/ComponentScheduleRenderer` (Collect = số liệu
   Model, UpdateAll, Create, đọc / ghi thiết lập lanh tô), `ComponentScheduleWatcher` (sau lệnh TPA_WALL_* / TPA_OPENING_* / TPA_DOOR* →
@@ -48,6 +48,16 @@ Cột, dầm, sàn, lanh tô có KIỂU tên (như Revit). Spec `docs/specs/comp
 - Kiểu = tiết diện, hatch, bê tông. Vị trí, góc, tầng, cao là của từng cột. Cột chép tiết diện từ kiểu (vẫn vẽ được khi kiểu bị xóa).
 - Cao "theo tầng" = cos tầng → cos sàn tầng trên (khung công trình); TPA_COMPONENT_REGEN cập nhật theo tầng đã lưu trên cột.
 - Tab chỉ gửi lệnh (rule wpf-mvvm); ghi NOD chỉ trong lệnh.
+
+## Sửa tự do bằng lệnh AutoCAD (26/12, spec columns / beams / slabs mục "Sửa tự do bằng lệnh AutoCAD")
+
+- Nét trong khối nằm trên layer 0 + ByBlock, bản chèn mang layer + màu. Vẽ lại KHÔNG trả layer, màu, chữ người dùng đã đổi và không ghi gì khi không khác (`ComponentBlocks.UpToDate` → `Write`).
+- Dầm, sàn: mỗi bản chèn một khối (`ToolBlocks.Own`). Dầm chỉ thay nét có dấu `BlockParts.App`. Sàn sửa ngay trên polyline biên + chữ nhãn đang có; biên trùng dữ liệu (`SlabReader.SameOutline`) thì để yên.
+- MIRROR / SCALE: `ComponentBlocks.Straighten` chuyển phép đó vào nội dung khối. Dời, xoay bằng code: `ComponentBlocks.Carry` (`TransformBy`, thuộc tính đi theo) — đừng gán `Position`.
+- `Services/ComponentGripOverrule`: tay nắm + STRETCH của cả ba (luật ở Core `ComponentStretch`). Lúc đang rê AutoCAD gọi trên BẢN SAO không có ObjectId, không có từ điển → tra hình theo khối (`Known`). Rê tự do làm tròn 10 mm,
+  bắt điểm / gõ số thì không (`StepOf`). Hình xem trước xóa ở `EndDrag` (lệnh xong / hủy).
+- Xóa, OOPS, EXPLODE: `ComponentEditSync` đọc dữ liệu từ bản chèn đã xóa (`ReadErased`). Cột đã EXPLODE: `ColumnRemains` nhớ nét biên, `ColumnCutterSource` + `BeamRenderer.RetrimAll` vẫn coi là vật che.
+- `BeamRenderer.RetrimAll(around: …)` chỉ xét dầm chạm chỗ cũ + mới. BEDIT / REFEDIT xong: `EditSync.AfterBlockEdit(ComponentEditSync.Handles)`.
 
 ## I5 — cột / dầm / sàn là block có tên + thuộc tính (ADR-0011, đã viết code 25/10, chờ build)
 

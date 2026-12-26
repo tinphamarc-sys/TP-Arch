@@ -24,6 +24,11 @@ namespace TPArch.Cad.AutoCAD.Selection
 
         private static readonly RXClass HatchClass = RXObject.GetClass(typeof(Hatch));
 
+        /// <summary>
+        /// Module biết người dùng đang chỉ mấy cái của một loại, khi số đó khác số nét đang chọn (tường: cả nhà chung một nét biên). Trả 0 = không rõ → đếm nét.
+        /// </summary>
+        public static Dictionary<string, Func<Document, int>> Counters { get; } = new Dictionary<string, Func<Document, int>>(StringComparer.Ordinal);
+
         /// <summary>Phân loại vùng chọn hiện tại; null = không chọn gì / quá nhiều.</summary>
         public static SelectionMixResult? Read(Document doc)
         {
@@ -36,7 +41,8 @@ namespace TPArch.Cad.AutoCAD.Selection
             return doc.ReadOnly(tr =>
             {
                 var axes = new HashSet<string>(StringComparer.Ordinal);
-                return SelectionMix.Classify(ids.Where(id => !(AxisOf(tr, id) is string axis) || axes.Add(axis)).Select(id => TypeOf(tr, id)).ToList());
+                return SelectionMix.Classify(ids.Where(id => !(AxisOf(tr, id) is string axis) || axes.Add(axis)).Select(id => TypeOf(tr, id)).ToList(),
+                    Counters.ToDictionary(c => c.Key, c => c.Value(doc), StringComparer.Ordinal));
             });
         }
 

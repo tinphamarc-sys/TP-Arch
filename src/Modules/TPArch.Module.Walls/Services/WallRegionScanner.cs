@@ -80,12 +80,42 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Bản chép nét trát / lỗ / biên không đọc được dữ liệu.</summary>
         public List<(ObjectId Id, ObjectId Space, string Level)> OtherCopies { get; } = new List<(ObjectId, ObjectId, string)>();
 
-        /// <summary>
-        /// Nét bị xóa: handle, không gian, tầng, đỉnh lúc xóa (hatch: rỗng), là nét trát, là biên ngoài, dữ liệu vùng (biên ngoài; null = không đọc được), handle biên ngoài của vùng nó thuộc
-        /// về (hatch: 0).
-        /// </summary>
-        public List<(long Handle, ObjectId Space, string Level, IReadOnlyList<BulgePoint> Vertices, bool Finish, bool Outer, WallRegionData? Data, long Around)> Erased { get; } =
-            new List<(long, ObjectId, string, IReadOnlyList<BulgePoint>, bool, bool, WallRegionData?, long)>();
+        /// <summary>Nét, hatch bị xóa.</summary>
+        public List<ErasedLine> Erased { get; } = new List<ErasedLine>();
+    }
+
+    /// <summary>Một nét biên / nét trong / nét trát / hatch của vùng tường vừa bị xóa.</summary>
+    internal sealed class ErasedLine
+    {
+        public ErasedLine(long handle, ObjectId space, string level, IReadOnlyList<BulgePoint> vertices)
+        {
+            Handle = handle;
+            Space = space;
+            Level = level;
+            Vertices = vertices;
+        }
+
+        public long Handle { get; }
+
+        public ObjectId Space { get; }
+
+        public string Level { get; }
+
+        /// <summary>Đỉnh lúc xóa; rỗng = hatch, nét trát rời.</summary>
+        public IReadOnlyList<BulgePoint> Vertices { get; }
+
+        public bool Finish { get; set; }
+
+        /// <summary>Biên ngoài của vùng.</summary>
+        public bool Outer { get; set; }
+
+        public bool Hatch { get; set; }
+
+        /// <summary>Dữ liệu vùng (biên ngoài, hatch); null = không đọc được.</summary>
+        public WallRegionData? Data { get; set; }
+
+        /// <summary>Handle biên ngoài của vùng nó thuộc về (0 = không rõ).</summary>
+        public long Around { get; set; }
     }
 
     /// <summary>
@@ -95,8 +125,10 @@ namespace TPArch.Module.Walls.Services
     internal static class WallRegionScanner
     {
         private static readonly Autodesk.AutoCAD.Runtime.RXClass CurveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve));
+        private static readonly Autodesk.AutoCAD.Runtime.RXClass HatchClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Hatch));
 
-        public static List<RegionState> Find(Transaction tr, Database db, ICollection<long>? scope)
+        /// <param name="erase">Lần xóa vừa rồi: hatch bị bấm / quét trúng cũng là chỉ vào tường (<see cref="WallEraseSelection.MeansWall"/>).</param>
+        public static List<RegionState> Find(Transaction tr, Database db, ICollection<long>? scope, WallEraseSelection? erase = null)
         {
             var result = new List<RegionState>();
             var outers = new HashSet<long>();
@@ -130,6 +162,14 @@ namespace TPArch.Module.Walls.Services
                 else
                 {
                     outers.Add(loop.Outer);
+                }
+            }
+
+            if (scope != null && erase != null)
+            {
+                foreach ((Hatch hatch, long _) in ErasedHatches(tr, db, scope).Where(h => erase.MeansWall(h.Hatch.Handle.Value)))
+                {
+                    Add(RegionChange.Erased, hatch.OwnerId, WallEntities.RegionTag(hatch)?.Level ?? string.Empty, hatch.Handle.Value);
                 }
             }
 
@@ -224,8 +264,13 @@ namespace TPArch.Module.Walls.Services
                 {
                     if (loop.Self == obj.Handle.Value && Vertices(obj) is { } gone)
                     {
-                        result.Erased.Add((obj.Handle.Value, obj.OwnerId, tag.Level, gone, WallRegions.IsFinishKey(tag.Key), loop.Index == 0, loop.Index == 0 ? WallEntities.ReadRegion(tr, obj) : null,
-                            loop.Outer));
+                        result.Erased.Add(new ErasedLine(obj.Handle.Value, obj.OwnerId, tag.Level, gone)
+                        {
+                            Finish = WallRegions.IsFinishKey(tag.Key),
+                            Outer = loop.Index == 0,
+                            Data = loop.Index == 0 ? WallEntities.ReadRegion(tr, obj) : null,
+                            Around = loop.Outer,
+                        });
                     }
                 }
                 else if (loop.Self != obj.Handle.Value)
@@ -242,22 +287,66 @@ namespace TPArch.Module.Walls.Services
                 }
             }
 
-            // Hatch / nét trát rời của vùng bị xóa (không có thẻ vòng): chỉ cần biết chỗ để tìm tường đã bấm.
+            foreach ((Hatch hatch, long around) in ErasedHatches(tr, db, scope ?? System.Array.Empty<long>()))
+            {
+                result.Erased.Add(new ErasedLine(hatch.Handle.Value, hatch.OwnerId, WallEntities.RegionTag(hatch)?.Level ?? string.Empty, System.Array.Empty<BulgePoint>())
+                {
+                    Hatch = true,
+                    Data = db.TryGetObjectId(new Handle(around), out ObjectId outer) ? WallEntities.ReadRegion(tr, tr.GetObject(outer, OpenMode.ForRead, true)) : null,
+                    Around = around,
+                });
+            }
+
+            // Nét trát rời của vùng bị xóa (không có thẻ vòng): chỉ cần biết chỗ để tìm tường đã bấm.
             foreach (long handle in scope ?? System.Array.Empty<long>())
             {
-                if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && id.IsErased && result.Erased.All(e => e.Handle != handle)
+                if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && id.IsErased && id.ObjectClass.IsDerivedFrom(CurveClass) && result.Erased.All(e => e.Handle != handle)
                     && tr.GetObject(id, OpenMode.ForRead, true) is Entity entity && WallEntities.RegionTag(entity) is { } tag && IsLayout(tr, entity.OwnerId))
                 {
-                    result.Erased.Add((handle, entity.OwnerId, tag.Level, System.Array.Empty<BulgePoint>(), false, false, null, 0));
+                    result.Erased.Add(new ErasedLine(handle, entity.OwnerId, tag.Level, System.Array.Empty<BulgePoint>()));
                 }
             }
 
             return result;
         }
 
-        /// <summary>Handle trong <paramref name="scope"/> là nét vùng tool vẽ (không phải bản chép) vừa bị xóa.</summary>
-        public static List<long> ErasedLines(Transaction tr, Database db, ICollection<long> scope) => ScopeLoops(db, scope).Where(l => l.Erased)
-            .Select(l => tr.GetObject(l.Id, OpenMode.ForRead, true)).Where(o => WallEntities.RegionLoopTag(o)?.Self == o.Handle.Value && IsLayout(tr, o.OwnerId)).Select(o => o.Handle.Value).ToList();
+        /// <summary>
+        /// Handle trong <paramref name="scope"/> là nét vùng tool vẽ (không phải bản chép) vừa bị xóa, kèm hatch mất cùng nét biên của nó hoặc mất vì người dùng chỉ vào tường
+        /// (<paramref name="erase"/>): phần tường còn lại vẽ theo màu, layer, mẫu của chúng. Người dùng xóa riêng hatch thì không kể: chỗ đó để trống.
+        /// </summary>
+        public static List<long> ErasedLines(Transaction tr, Database db, ICollection<long> scope, WallEraseSelection? erase)
+        {
+            List<long> lines = ScopeLoops(db, scope).Where(l => l.Erased).Select(l => tr.GetObject(l.Id, OpenMode.ForRead, true))
+                .Where(o => WallEntities.RegionLoopTag(o)?.Self == o.Handle.Value && IsLayout(tr, o.OwnerId)).Select(o => o.Handle.Value).ToList();
+            lines.AddRange(ErasedHatches(tr, db, scope).Where(h => lines.Contains(h.Around) || erase?.MeansWall(h.Hatch.Handle.Value) == true).Select(h => h.Hatch.Handle.Value).ToList());
+            return lines;
+        }
+
+        /// <summary>Hatch tool tô cho thân tường (không phải bản chép) vừa bị xóa + handle biên ngoài của vùng nó tô (0 = không rõ).</summary>
+        private static List<(Hatch Hatch, long Around)> ErasedHatches(Transaction tr, Database db, ICollection<long> scope)
+        {
+            var result = new List<(Hatch, long)>();
+            foreach (long handle in scope)
+            {
+                if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || !id.IsErased || !id.ObjectClass.IsDerivedFrom(HatchClass)
+                    || !(tr.GetObject(id, OpenMode.ForRead, true) is Hatch hatch) || WallEntities.RegionTag(hatch) is null || !IsLayout(tr, hatch.OwnerId))
+                {
+                    continue;
+                }
+
+                RegionDrawn? drawn = WallEntities.Drawn(hatch);
+                if (drawn != null && drawn.Self != handle)
+                {
+                    continue; // bản chép
+                }
+
+                long around = drawn?.Outer ?? hatch.GetAssociatedObjectIds().Cast<ObjectId>().Where(i => !i.IsNull)
+                    .Select(i => WallEntities.RegionLoopTag(tr.GetObject(i, OpenMode.ForRead, true))?.Outer ?? 0).FirstOrDefault(o => o != 0); // vẽ trước 25/12: thẻ chưa ghi biên
+                result.Add((hatch, around));
+            }
+
+            return result;
+        }
 
         /// <summary>Không gian, tầng có nét vùng vừa được OOPS đưa lại.</summary>
         public static List<(ObjectId Space, string Level)> Restored(Transaction tr, Database db, ICollection<long> scope) => ScopeLoops(db, scope)

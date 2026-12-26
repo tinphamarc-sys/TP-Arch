@@ -208,7 +208,12 @@ namespace TPArch.Robot.Probe
                     }
                     catch (System.Exception)
                     {
-                        Extents3d flat = entity.GeometricExtents; // cung / tròn trong block phóng méo
+                        if (entity is Curve curve && !(curve is Ray || curve is Xline))
+                        {
+                            return Along(curve, place); // hai chiều phóng khác nhau: AutoCAD không cho biến đổi polyline, cung — tự đo theo điểm
+                        }
+
+                        Extents3d flat = entity.GeometricExtents;
                         flat.TransformBy(place);
                         return Corners(flat);
                     }
@@ -232,6 +237,16 @@ namespace TPArch.Robot.Probe
             {
                 copy?.Dispose();
             }
+        }
+
+        /// <summary>Khung bao + chiều dài của nét sau phép <paramref name="place"/>, lấy điểm dọc nét (mỗi đoạn polyline chia 32).</summary>
+        private static double[] Along(Curve curve, Matrix3d place)
+        {
+            double from = curve.StartParam, to = curve.EndParam;
+            int steps = 32 * Math.Max(1, (int)Math.Ceiling(to - from));
+            var points = Enumerable.Range(0, steps + 1).Select(i => curve.GetPointAtParameter(i == steps ? to : from + ((to - from) * i / steps)).TransformBy(place)).ToList();
+            double length = points.Zip(points.Skip(1), (a, b) => a.DistanceTo(b)).Sum();
+            return new[] { points.Min(p => p.X), points.Min(p => p.Y), points.Max(p => p.X), points.Max(p => p.Y), length };
         }
 
         private static bool Mirrors(Matrix3d place) => place.CoordinateSystem3d.Xaxis.CrossProduct(place.CoordinateSystem3d.Yaxis).Z < 0;

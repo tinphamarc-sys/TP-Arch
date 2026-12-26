@@ -600,13 +600,20 @@ namespace TPArch.Core.Walls
         /// Vùng gộp bị XÓA (người dùng 02/12 — không tự vẽ lại thứ người dùng đã xóa): tường của vùng mất phần thân đó; còn mảnh khác (bên kia cửa / cột) → giữ mảnh còn lại; hết thân →
         /// xóa tường. Cửa nằm ở phần thân đã xóa mất theo.
         /// </summary>
-        public static WallRegionApplyResult Erase(IReadOnlyList<WallRegion> erased, IReadOnlyDictionary<string, Wall> walls, List<WallType> types, Func<Wall, WallShape> compute)
+        /// <param name="hit">Khung quét chỉ trúng vài tường của vùng: tường nào (mã) mất phần thân ở vùng nào; null = mọi tường.</param>
+        public static WallRegionApplyResult Erase(IReadOnlyList<WallRegion> erased, IReadOnlyDictionary<string, Wall> walls, List<WallType> types, Func<Wall, WallShape> compute,
+            Func<WallRegion, string, bool>? hit = null)
         {
             var result = new WallRegionApplyResult();
-            List<SourcedLoop> gone = (erased ?? Array.Empty<WallRegion>()).SelectMany(r => r.Loops).Select(l => Loop(l.Points, !l.IsHole)).ToList();
             foreach (string id in (erased ?? Array.Empty<WallRegion>()).SelectMany(r => r.WallIds).Distinct(StringComparer.Ordinal).Where(id => walls != null && walls.ContainsKey(id)))
             {
                 Wall wall = walls![id];
+                List<SourcedLoop> gone = erased!.Where(r => hit is null || hit(r, id)).SelectMany(r => r.Loops).Select(l => Loop(l.Points, !l.IsHole)).ToList();
+                if (gone.Count == 0)
+                {
+                    continue;
+                }
+
                 if (!Difference(Body(compute(wall)), gone, out List<SourcedLoop> rest))
                 {
                     result.Reason = "Không trừ được phần tường đã xóa.";

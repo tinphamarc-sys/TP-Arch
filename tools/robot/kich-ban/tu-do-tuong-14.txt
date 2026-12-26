@@ -115,7 +115,7 @@ xong
 in dong
 mong "Undo: như lúc đầu" dong co "REXOA-LUI tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
 
-## Quét trúng mẫu tô (hatch) trong thân vách rồi Delete, xong xóa cửa ngay sau đó: chỉ cửa mất, không tường nào mất theo
+## Quét trúng mẫu tô (hatch) trong thân vách rồi Delete = xóa tường ở chỗ đó (phòng trái giữ vách); xong xóa cửa ngay sau đó: chỉ cửa mất
 lam _.UNDO _M
 lenh _.ZOOM _W 4300,900 6700,2700
 xong
@@ -127,7 +127,8 @@ cho 500
 lenh (ke "XOATO")
 xong
 in dong
-mong "xóa mẫu tô: hai phòng và cửa còn nguyên" dong co "XOATO tim2 bien2 to0 net2 hatch0 cua/TUONG kin dai63400 dt0"
+mong "xóa mẫu tô trong vách: phòng phải còn đủ bốn mặt và cửa" dong co "XOATO tim1 bien1 to1 net1 hatch1 cua/TUONG"
+mong "đúng chiều dài" dong co "dai35200 dt175"
 bam 5550,1550
 cho 700
 phim DEL
@@ -136,7 +137,8 @@ cho 800
 lenh (ke "XOATO-CUA")
 xong
 in dong
-mong "rồi xóa cửa: hai phòng còn nguyên, chỗ cửa liền lại" dong co "XOATO-CUA tim2 bien3 to0 net3 hatch0 cua/0 kin dai65000 dt0"
+mong "rồi xóa cửa: phòng phải còn nguyên, chỗ cửa liền lại" dong co "XOATO-CUA tim1 bien2 to1 net2 hatch1 cua/0"
+mong "đúng chiều dài" dong co "dai36800 dt184"
 anh xoa-to-roi-xoa-cua
 lam _.UNDO _B
 lenh _.ZOOM _W -6000,-3500 12000,10000

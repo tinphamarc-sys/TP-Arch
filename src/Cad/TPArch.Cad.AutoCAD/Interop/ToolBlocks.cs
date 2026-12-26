@@ -297,6 +297,38 @@ namespace TPArch.Cad.AutoCAD.Interop
             return block.ObjectId;
         }
 
+        /// <summary>
+        /// Như <see cref="Prepare"/> nhưng GIỮ nội dung: nét, chữ người dùng thêm hoặc sửa khi mở khối (BEDIT / REFEDIT) còn nguyên (AGENTS mục 29). Đang dùng chung với bản khác (COPY), ẩn danh cũ hoặc không đúng
+        /// tiền tố → chép cả nội dung sang block mới; còn lại chỉ đổi tên nếu cần. Nét của tool: bộ vẽ sửa tại chỗ sau khi gọi.
+        /// </summary>
+        public static ObjectId Own(Transaction tr, Database db, BlockReference reference, string name, string prefix, string comment)
+        {
+            var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            if (CountLiveReferences(block) > 1 || block.IsAnonymous || !Is(block.Name, prefix))
+            {
+                ObjectId oldId = block.ObjectId;
+                ObjectId madeId = Create(tr, db, name, comment);
+                ((BlockTableRecord)tr.GetObject(madeId, OpenMode.ForWrite)).Origin = block.Origin;
+                var parts = new ObjectIdCollection(block.Cast<ObjectId>().Where(id => !id.IsErased).ToArray());
+                if (parts.Count > 0)
+                {
+                    db.DeepCloneObjects(parts, madeId, new IdMapping(), false);
+                }
+
+                tr.ForWriting(reference).BlockTableRecord = madeId;
+                PurgeUnused(tr, oldId, prefix);
+                return madeId;
+            }
+
+            string wanted = string.Equals(block.Name, Real(tr, db, name), StringComparison.OrdinalIgnoreCase) ? block.Name : FreeName(tr, db, name, block.ObjectId);
+            if (!string.Equals(block.Name, wanted, StringComparison.OrdinalIgnoreCase))
+            {
+                tr.ForWriting(block).Name = wanted;
+            }
+
+            return block.ObjectId;
+        }
+
         /// <summary>Không còn bản chèn nào, và không bản chèn nào vừa xóa còn trở lại được (<see cref="EditSync.MayComeBack"/>).</summary>
         private static bool Unused(BlockTableRecord block) => CountLiveReferences(block) == 0 && !EditSync.MayComeBack(block.ObjectId);
 
@@ -374,6 +406,18 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             return stored.Handle == reference.Handle.Value
                 && RelevantChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0;
+        }
+
+        /// <summary>Như <see cref="AddAttributeDefinitions"/>, chỉ thêm định nghĩa còn thiếu — khối giữ nội dung (<see cref="Own"/>) thì không thành hai bộ.</summary>
+        public static void EnsureAttributeDefinitions(Transaction tr, Database db, ObjectId blockId, IEnumerable<(string Tag, string Prompt)> tags, Point3d at)
+        {
+            var have = new HashSet<string>(((BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead)).Cast<ObjectId>().Where(id => !id.IsErased)
+                .Select(id => tr.GetObject(id, OpenMode.ForRead)).OfType<AttributeDefinition>().Select(d => d.Tag), StringComparer.OrdinalIgnoreCase);
+            List<(string Tag, string Prompt)> missing = tags.Where(t => !have.Contains(t.Tag)).ToList();
+            if (missing.Count > 0)
+            {
+                AddAttributeDefinitions(tr, db, blockId, missing, at);
+            }
         }
 
         /// <summary>Thuộc tính ẩn (layer 0, khóa vị trí) tại <paramref name="at"/> (toạ độ của block).</summary>
@@ -545,12 +589,38 @@ namespace TPArch.Cad.AutoCAD.Interop
                 }
             }
 
-            if (missing.Count > 0 && ((BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead)).Cast<ObjectId>()
-                .Any(id => tr.GetObject(id, OpenMode.ForRead) is AttributeDefinition definition && !definition.Constant && missing.Contains(definition.Tag)))
+            if (missing.Count > 0 && Defines(tr, reference, missing))
             {
                 SetAttributes(tr, tr.ForWriting(reference), values, MovedAttributes(tr, reference));
             }
         }
+
+        /// <summary><see cref="SetTexts"/> lúc này không phải sửa gì: chữ đã đúng, thuộc tính thiếu thì khối cũng không khai báo (người dùng tự đổi khối).</summary>
+        public static bool HasTexts(Transaction tr, BlockReference reference, IReadOnlyDictionary<string, string> values)
+        {
+            var missing = new HashSet<string>(values.Keys, StringComparer.OrdinalIgnoreCase);
+            foreach (AttributeReference attribute in LiveAttributes(tr, reference))
+            {
+                if (!values.TryGetValue(attribute.Tag, out string? text))
+                {
+                    continue;
+                }
+
+                if (!string.Equals(attribute.TextString, text, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
+                missing.Remove(attribute.Tag);
+            }
+
+            return missing.Count == 0 || !Defines(tr, reference, missing);
+        }
+
+        /// <summary>Khối của bản chèn có khai báo ít nhất một thuộc tính trong <paramref name="tags"/>.</summary>
+        private static bool Defines(Transaction tr, BlockReference reference, HashSet<string> tags) =>
+            ((BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead)).Cast<ObjectId>()
+                .Any(id => !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is AttributeDefinition definition && !definition.Constant && tags.Contains(definition.Tag));
 
         public static bool Mirrored(BlockReference reference) => reference.ScaleFactors.X * reference.ScaleFactors.Y * reference.ScaleFactors.Z < 0;
 

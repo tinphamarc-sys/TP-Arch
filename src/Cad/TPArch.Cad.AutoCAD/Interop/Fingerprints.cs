@@ -102,6 +102,10 @@ namespace TPArch.Cad.AutoCAD.Interop
             Write(tr, reference, bimId, kind, toolLayer);
         }
 
+        /// <summary>Bản chèn đang ở đúng layer: <paramref name="standard"/>, hoặc layer người dùng đã tự chuyển sang (để yên) — bộ vẽ xét trước khi vẽ lại, không khác gì thì không đụng tới.</summary>
+        public static bool OnLayer(Transaction tr, BlockReference reference, ObjectId standard) =>
+            reference.LayerId == standard || ToolLayerOf(Read(tr, reference), reference) != null;
+
         /// <summary>Layer tool đã đặt, khi người dùng đã chuyển đối tượng khỏi đó; null = còn ở layer tool đặt.</summary>
         private static string? ToolLayerOf(BimFingerprint? before, BlockReference reference) =>
             before?.MovedLayer(reference.Layer) == true ? (string.IsNullOrEmpty(before.ToolLayer) ? before.Layer : before.ToolLayer) : null;

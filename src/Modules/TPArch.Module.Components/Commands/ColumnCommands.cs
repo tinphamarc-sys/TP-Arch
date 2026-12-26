@@ -191,7 +191,7 @@ namespace TPArch.Module.Components.Commands
                             continue;
                         }
 
-                        var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                        var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                         if (patch.Delete)
                         {
                             renderer.Erase(reference);
@@ -251,7 +251,7 @@ namespace TPArch.Module.Components.Commands
                             ColumnRules.ApplyLevel(item.Column, level.Id, level.Bottom, level.Top);
                         }
 
-                        renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Column);
+                        renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForRead), item.Column);
                         count++;
                     }
 

@@ -454,6 +454,30 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Only_The_Walls_The_Window_Touched_Lose_Their_Body()
+        {
+            // Hai tường gặp nhau ở góc, chung một vùng gộp. Quét khung chỉ chạm tường a → b còn nguyên, kể cả đoạn góc của nó.
+            Wall a = Line("a", 0, 0, 3000, 0);
+            Wall b = Line("b", 3000, 0, 3000, 2000);
+            var walls = new Dictionary<string, Wall> { ["a"] = a, ["b"] = b };
+            WallJoinResult joins = WallJoiner.Compute(walls.Values.ToList());
+            foreach (Wall wall in walls.Values)
+            {
+                wall.Joins = joins.Joins[wall.Id];
+            }
+
+            WallRegion corner = Assert.Single(Regions(a, b));
+            WallRegionApplyResult rest = WallRegionFree.Erase(new[] { corner }, walls, new List<WallType>(), w => WallGeometry.Compute(w), (region, id) => ReferenceEquals(region, corner) && id == "a");
+
+            Assert.False(rest.Unknown, rest.Reason);
+            Assert.Equal(new[] { "a" }, rest.Removed);
+            Assert.Empty(rest.Updated);
+
+            // Không nói rõ tường nào → cả vùng như cũ.
+            Assert.Equal(new[] { "a", "b" }, WallRegionFree.Erase(new[] { corner }, walls, new List<WallType>(), w => WallGeometry.Compute(w)).Removed.OrderBy(id => id));
+        }
+
+        [Fact]
         public void Copied_Region_Makes_New_Walls()
         {
             Wall a = Line("a", 0, 0, 3000, 0);

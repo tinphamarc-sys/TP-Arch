@@ -261,6 +261,9 @@ namespace TPArch.Module.Walls.Services
 
             public OldHatch? Hatch { get; set; }
 
+            /// <summary>Hatch vừa mất vì người dùng xóa TƯỜNG (bấm trúng hatch, quét cả vùng): phần tường còn lại vẫn tô, tô như cái đã mất.</summary>
+            public OldHatch? GoneHatch { get; set; }
+
             public WallRegionData? Data { get; set; }
 
             /// <summary>Hai polyline cùng nhận là một vòng, hai hatch cùng một biên → vẽ lại.</summary>
@@ -278,7 +281,7 @@ namespace TPArch.Module.Walls.Services
             public bool Loose => Hatch != null && Loops.TryGetValue(0, out OldLine? outer) && outer.Drawn?.Loose == true;
 
             /// <summary>Tool đã vẽ hatch cho vùng này mà giờ không còn: người dùng xóa → để trống.</summary>
-            public bool Unhatched => !Ghost && Hatch is null && Loops.TryGetValue(0, out OldLine? outer) && outer.Drawn?.Hatched == true;
+            public bool Unhatched => !Ghost && Hatch is null && GoneHatch is null && Loops.TryGetValue(0, out OldLine? outer) && outer.Drawn?.Hatched == true;
         }
 
         private sealed class OldObjects
@@ -383,9 +386,10 @@ namespace TPArch.Module.Walls.Services
             }
 
             Dictionary<ObjectId, OldRegion> byLine = old.Regions.Values.SelectMany(r => r.Loops.Values.Select(l => (l.Id, Region: r))).GroupBy(l => l.Id).ToDictionary(g => g.Key, g => g.First().Region);
+            OldRegion? Around(OldHatch hatch) => hatch.Bounds.Select(b => byLine.TryGetValue(b, out OldRegion? region) ? region : null).FirstOrDefault(r => r != null);
             foreach (OldHatch hatch in old.Hatches)
             {
-                OldRegion? owner = hatch.Bounds.Select(b => byLine.TryGetValue(b, out OldRegion? region) ? region : null).FirstOrDefault(r => r != null);
+                OldRegion? owner = Around(hatch);
                 if (owner is null && !hatch.Copy && hatch.Bounds.Count == 0 && hatch.Drawn != null && !hatch.Drawn.MovedBox(Box(hatch.Id)))
                 {
                     old.Regions.TryGetValue(hatch.Drawn.Outer, out owner); // người dùng gỡ liên kết hatch: vẫn là hatch của vùng đó
@@ -395,6 +399,20 @@ namespace TPArch.Module.Walls.Services
                 {
                     owner.Broken |= owner.Hatch != null;
                     owner.Hatch = hatch;
+                }
+            }
+
+            foreach (long handle in Erased)
+            {
+                if (_db.TryGetObjectId(new Handle(handle), out ObjectId id) && id.IsErased && _tr.GetObject(id, OpenMode.ForRead, true) is Hatch lost && lost.OwnerId == spaceId
+                    && WallEntities.RegionTag(lost)?.Level == level)
+                {
+                    var gone = new OldHatch(lost, WallEntities.Drawn(lost));
+                    OldRegion? owner = Around(gone);
+                    if (owner != null || (gone.Drawn != null && old.Regions.TryGetValue(gone.Drawn.Outer, out owner)))
+                    {
+                        owner.GoneHatch = gone;
+                    }
                 }
             }
 
@@ -489,7 +507,7 @@ namespace TPArch.Module.Walls.Services
         {
             foreach (OldRegion region in old.Regions.Values)
             {
-                if (region.Used || region.Broken || region.Ghost || region.Retag || !(region.Data is WallRegionData data) || data.Key != wanted.Region.Key || data.Loops.Count != wanted.Region.Loops.Count
+                if (region.Used || region.Broken || region.Ghost || region.Retag || region.GoneHatch != null || !(region.Data is WallRegionData data) || data.Key != wanted.Region.Key || data.Loops.Count != wanted.Region.Loops.Count
                     || region.Loops.Count > data.Loops.Count || data.WallIds.Count != wanted.Region.WallIds.Count || !data.WallIds.All(wanted.Region.WallIds.Contains))
                 {
                     continue;
@@ -1000,10 +1018,10 @@ namespace TPArch.Module.Walls.Services
                 if (made)
                 {
                     EntityFactory.SetPattern(hatch, pattern, scale, angle);
-                    if (like?.Hatch is OldHatch sample && _tr.GetObject(sample.Id, OpenMode.ForRead, true) is Hatch source)
+                    if ((like?.Hatch ?? like?.GoneHatch) is OldHatch sample && _tr.GetObject(sample.Id, OpenMode.ForRead, true) is Hatch source)
                     {
                         Dress(hatch, sample.Id, sample.Drawn);
-                        if (like.Data?.Key == wanted.Region.Key && !source.IsGradient && UserPattern(source, sample.Drawn))
+                        if (like!.Data?.Key == wanted.Region.Key && !source.IsGradient && UserPattern(source, sample.Drawn))
                         {
                             EntityFactory.SetPattern(hatch, source.PatternName, source.PatternScale, source.PatternAngle, true);
                             user = new RegionDrawn { Pattern = pattern, Scale = scale, Angle = angle };

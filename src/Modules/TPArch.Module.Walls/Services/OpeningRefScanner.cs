@@ -169,7 +169,8 @@ namespace TPArch.Module.Walls.Services
                 return true; // ERASE nét tim (tường không cửa) → dựng lại vùng gộp
             }
 
-            return scope != null && WallRegionScanner.Find(tr, db, scope).Any(r => r.Changed || r.Loose); // vùng gộp bị sửa / xóa / chép (W4), nét hở vừa khép lại
+            // Vùng gộp bị sửa / xóa / chép (W4), nét hở vừa khép lại; bấm trúng hatch trong thân tường rồi Delete.
+            return scope != null && WallRegionScanner.Find(tr, db, scope, WallSelectionWatcher.LastErase(db)).Any(r => r.Changed || r.Loose);
         }
 
         /// <summary>

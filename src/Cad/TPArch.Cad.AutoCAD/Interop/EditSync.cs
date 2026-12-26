@@ -67,6 +67,9 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// <summary>Lệnh tool gửi sau khi đóng Block Editor / REFEDIT (đọc ngược block bị sửa — DV4 block cửa theo mẫu).</summary>
         private static readonly HashSet<string> AfterBlockEditCommands = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>Đối tượng xét lại sau khi đóng BEDIT / REFEDIT (<see cref="AfterBlockEdit(Func{Transaction, Database, IEnumerable{long}})"/>).</summary>
+        private static readonly List<Func<Transaction, Database, IEnumerable<long>>> AfterBlockEditTouched = new List<Func<Transaction, Database, IEnumerable<long>>>();
+
         /// <summary>Bản vẽ vừa đóng Block Editor / REFEDIT (BCLOSE / REFCLOSE xong) — lúc rảnh gửi <see cref="AfterBlockEditCommands"/>.</summary>
         private static readonly HashSet<Database> BlockEditClosed = new HashSet<Database>();
         /// <summary>Dấu XData của nét mang dữ liệu module tự khai (<see cref="TrackCurves"/>) — sửa nét có dấu này cũng vào phạm vi đồng bộ.</summary>
@@ -133,6 +136,21 @@ namespace TPArch.Cad.AutoCAD.Interop
                 Start();
             }
         }
+
+        /// <summary>
+        /// Khai báo đối tượng phải xét lại sau khi người dùng đóng BEDIT / REFEDIT: nét trong khối đổi mà bản chèn không báo sửa. Handle trả về vào phạm vi như vừa sửa bằng lệnh AutoCAD, <c>NeedsSync</c> của
+        /// module quyết định có phải đồng bộ không (chỉ đọc).
+        /// </summary>
+        public static void AfterBlockEdit(Func<Transaction, Database, IEnumerable<long>> touched)
+        {
+            if (touched != null)
+            {
+                AfterBlockEditTouched.Add(touched);
+                Start();
+            }
+        }
+
+        public static void StopAfterBlockEdit(Func<Transaction, Database, IEnumerable<long>> touched) => AfterBlockEditTouched.Remove(touched);
 
         /// <summary>
         /// Theo dõi thêm nét (Curve) và block mang dấu XData <paramref name="xdataApp"/> — vd. trục cos (06/12), thân cửa trên mặt cắt (25/12): grip / MOVE / STRETCH / COPY / ERASE → handle vào
@@ -373,7 +391,7 @@ namespace TPArch.Cad.AutoCAD.Interop
         private static void OnObjectErased(object sender, ObjectErasedEventArgs e)
         {
             NoteChange(sender as Database, e.DBObject);
-            SafeMark(sender as Database, e.DBObject);
+            SafeMark(sender as Database, e.DBObject, erasing: true);
             if (e.Erased && e.DBObject is BlockReference gone)
             {
                 KeepForOops(sender as Database, gone);
@@ -452,11 +470,11 @@ namespace TPArch.Cad.AutoCAD.Interop
         }
 
         /// <summary>Sự kiện của AutoCAD: không bao giờ để lỗi thoát ra (đọc đối tượng lúc COPY / UNDO có thể ném lỗi).</summary>
-        private static void SafeMark(Database? db, DBObject? obj)
+        private static void SafeMark(Database? db, DBObject? obj, bool erasing = false)
         {
             try
             {
-                Mark(db, obj);
+                Mark(db, obj, erasing);
             }
             catch (System.Exception)
             {
@@ -465,9 +483,10 @@ namespace TPArch.Cad.AutoCAD.Interop
         }
 
         /// <summary>Chỉ ghi handle (rẻ) — kiểm tra thật lúc rảnh. Bỏ qua thay đổi do lệnh TP-Arch và block không có dữ liệu.</summary>
-        private static void Mark(Database? db, DBObject? obj)
+        /// <param name="erasing">Vừa bị xóa / vừa về lại. Hatch chỉ xét lúc này: hatch liên kết tự chạy theo nét ở mọi lần sửa, không phải người dùng sửa nó.</param>
+        private static void Mark(Database? db, DBObject? obj, bool erasing)
         {
-            if (db is null || obj is null || !(obj is BlockReference || obj is AttributeReference || obj is Curve))
+            if (db is null || obj is null || !(obj is BlockReference || obj is AttributeReference || obj is Curve || (erasing && obj is Hatch)))
             {
                 return;
             }
@@ -487,7 +506,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                     return; // AutoCAD tự gỡ liên kết hatch khỏi nét tool vừa xóa (sau CommandEnded): không phải người dùng sửa
                 }
 
-                if (!(obj is AttributeReference))
+                if (!(obj is AttributeReference || obj is Hatch))
                 {
                     state.Touching.Add(obj.Handle.Value);
                 }
@@ -511,6 +530,10 @@ namespace TPArch.Cad.AutoCAD.Interop
             {
                 // Nét tim tường nét rời mang dữ liệu (ADR-0021) / nét trục Polyline (27/11): MOVE / COPY / ERASE / STRETCH; biên / lỗ vùng gộp tường: grip / STRETCH / MOVE / ERASE / COPY (W4).
                 id = obj.ObjectId;
+            }
+            else if (obj is Hatch && Walls.WallEntities.RegionTag(obj) != null)
+            {
+                id = obj.ObjectId; // hatch tường: phóng gần rồi bấm vào thân tường là bấm trúng nó
             }
             else
             {
@@ -673,7 +696,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                     KeepRestored(doc.Database);
                 }
 
-                if ((name == "BCLOSE" || name == "REFCLOSE") && AfterBlockEditCommands.Count > 0)
+                if ((name == "BCLOSE" || name == "REFCLOSE") && AfterBlockEditCommands.Count + AfterBlockEditTouched.Count > 0)
                 {
                     BlockEditClosed.Add(doc.Database);
                 }
@@ -806,7 +829,8 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
             {
-                bool result = tr.GetObject(id, OpenMode.ForRead) is Curve curve && HasApp(curve, RestorableCurveApps);
+                DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+                bool result = (obj is Curve || obj is Hatch) && HasApp(obj, RestorableCurveApps);
                 tr.Commit();
                 return result;
             }
@@ -1077,6 +1101,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             if (doc != null && BlockEditClosed.Contains(doc.Database) && string.IsNullOrEmpty(doc.CommandInProgress) && !BlockEditState.IsEditing())
             {
                 BlockEditClosed.Remove(doc.Database);
+                TouchAfterBlockEdit(doc.Database);
                 foreach (string command in AfterBlockEditCommands.ToList())
                 {
                     SendFollowUp(doc, command);
@@ -1177,6 +1202,29 @@ namespace TPArch.Cad.AutoCAD.Interop
                 {
                     registration.OnError?.Invoke("Lỗi khi kiểm tra đối tượng cần đồng bộ (" + registration.Command + ").", ex);
                 }
+            }
+        }
+
+        private static void TouchAfterBlockEdit(Database db)
+        {
+            if (AfterBlockEditTouched.Count == 0)
+            {
+                return;
+            }
+
+            if (!Pending.TryGetValue(db, out HashSet<long>? scope))
+            {
+                Pending[db] = scope = new HashSet<long>();
+            }
+
+            using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
+            {
+                foreach (Func<Transaction, Database, IEnumerable<long>> touched in AfterBlockEditTouched)
+                {
+                    scope.UnionWith(touched(tr, db));
+                }
+
+                tr.Commit();
             }
         }
 

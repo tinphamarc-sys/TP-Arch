@@ -22,6 +22,7 @@ namespace TPArch.Module.Components
         private SlabQuickPanelHost? _slabPanel;
         private SectionPartPanelHost? _partPanel;
         private ComponentSelectionWatcher? _watcher;
+        private ComponentGripOverrule? _grips;
         private ComponentScheduleWatcher? _scheduleWatcher;
 
         public string Id => "components";
@@ -68,11 +69,14 @@ namespace TPArch.Module.Components
             _partPanel = new SectionPartPanelHost(host.Commands);
             ComponentsRuntime.PartPanel = _partPanel;
             _watcher = new ComponentSelectionWatcher();
+            _grips = ComponentGripOverrule.Create(); // tay nắm + STRETCH của dầm, sàn (AGENTS mục 37)
             _scheduleWatcher = new ComponentScheduleWatcher(); // R3d: lanh tô theo cửa → bảng thống kê khớp sau lệnh tường / cửa
 
             // ADR-0011 I5: cột / dầm / sàn là block có tên + thuộc tính → sửa bằng lệnh AutoCAD thì đồng bộ; bộ áp file đối tác.
             EditSync.Register(ComponentCommandNames.SyncAuto, (tr, db, scope) => ComponentEditSync.NeedsSync(tr, db, scope),
                 (message, ex) => ComponentsRuntime.Logger?.Error(message, ex));
+
+            EditSync.AfterBlockEdit(ComponentEditSync.Handles); // sửa cột, sàn bằng BEDIT / REFEDIT → nhận hình mới ngay khi đóng khối
 
             // 24/12: dầm, sàn, cột, tường vẽ rời trên mặt cắt / mặt đứng — polyline thường, sửa bằng lệnh AutoCAD thì nhận lại (spec docs/specs/ui/draw-any-view.md).
             EditSync.TrackCurves(SectionEntities.CarrierApp, restorable: true);
@@ -115,6 +119,7 @@ namespace TPArch.Module.Components
         public void Terminate()
         {
             EditSync.Unregister(ComponentCommandNames.SyncAuto);
+            EditSync.StopAfterBlockEdit(ComponentEditSync.Handles);
             EditSync.Unregister(ComponentCommandNames.PartSyncAuto);
             _partPanel?.Dispose();
             _partPanel = null;
@@ -135,6 +140,8 @@ namespace TPArch.Module.Components
             ComponentsRuntime.BeamTypes = null;
             _watcher?.Dispose();
             _watcher = null;
+            _grips?.Remove();
+            _grips = null;
             _columnPanel?.Dispose();
             _columnPanel = null;
             ComponentsRuntime.ColumnPanel = null;

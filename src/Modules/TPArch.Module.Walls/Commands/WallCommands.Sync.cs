@@ -62,7 +62,7 @@ namespace TPArch.Module.Walls.Commands
                     redrawn = Sync(tr, db, r, scope, types, messages, movedDoors, out newTypes, out placedDoors);
                 });
                 WallEraseLog.Of(db).End(renderer);
-                EditSync.ForgetRestored(db);
+                ForgetRestored(db, scope);
                 if (newTypes)
                 {
                     WallsRuntime.Types?.Refresh(); // kiểu tường tự tạo theo bề dày kéo tay
@@ -86,6 +86,36 @@ namespace TPArch.Module.Walls.Commands
             });
         }
 
+        /// <summary>Nét tường, cửa vừa OOPS đã nhận lại xong → từ đây là sửa thường. Cột, tên phòng, trục… đưa lại cùng lúc là việc của module khác chạy sau: để nguyên cho họ.</summary>
+        private static void ForgetRestored(Database db, HashSet<long>? scope)
+        {
+            if (scope is null)
+            {
+                EditSync.ForgetRestored(db);
+                return;
+            }
+
+            List<long> back = scope.Where(h => EditSync.WasRestored(db, h)).ToList();
+            if (back.Count == 0)
+            {
+                return;
+            }
+
+            using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
+            {
+                foreach (long handle in back)
+                {
+                    DBObject? obj = db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased ? tr.GetObject(id, OpenMode.ForRead) : null;
+                    if (obj is null || obj is Curve || obj is Hatch || RawDoorCutter.Read(obj) != null || OpeningRefStorage.IsOpeningRef(EnvelopeStore.Read(tr, obj)))
+                    {
+                        EditSync.ForgetRestored(db, handle);
+                    }
+                }
+
+                tr.Commit();
+            }
+        }
+
         /// <summary>Thân lệnh đồng bộ (trong MỘT transaction); trả số tường đã vẽ lại.</summary>
         private static int Sync(Transaction tr, Database db, WallRenderer renderer, ICollection<long>? scope, List<DoorType> types, List<string> messages, ICollection<ObjectId> movedDoors,
             out bool newTypes, out int placedDoors)
@@ -106,9 +136,10 @@ namespace TPArch.Module.Walls.Commands
             bool erasing = false;
             if (scope != null)
             {
-                List<long> lines = WallRegionScanner.ErasedLines(tr, db, scope);
+                WallEraseSelection? erase = WallSelectionWatcher.LastErase(db);
+                List<long> lines = WallRegionScanner.ErasedLines(tr, db, scope, erase);
                 renderer.Erased.UnionWith(lines); // tường còn lại giữ màu / layer / hatch của nét vừa xóa
-                erasing = lines.Count > 0 && WallSelectionWatcher.HasErase(db);
+                erasing = lines.Count > 0 && erase != null;
                 if (erasing)
                 {
                     log.Begin(lines);
@@ -683,8 +714,8 @@ namespace TPArch.Module.Walls.Commands
             List<(Wall Wall, ObjectId Space)> created, HashSet<long> removed, HashSet<long> copySources, HashSet<string> pasted, Dictionary<long, Wall> released,
             Dictionary<long, Wall> loosened)
         {
-            (Dictionary<long, List<Vector2>> Picks, HashSet<long> Windowed)? eraseSelection = WallSelectionWatcher.TakeErase(db);
-            List<RegionState> regions = WallRegionScanner.Find(tr, db, scope);
+            WallEraseSelection? erase = WallSelectionWatcher.TakeErase(db);
+            List<RegionState> regions = WallRegionScanner.Find(tr, db, scope, erase);
             var deleted = new HashSet<long>();
             if (regions.Count == 0)
             {
@@ -710,7 +741,7 @@ namespace TPArch.Module.Walls.Commands
                     renderer.TouchLevel(region.Space, region.Level);
                 }
 
-                SyncTouched(tr, db, renderer, WallRegionScanner.Touched(tr, db, scope), walls, owner, wallTypes, ref newTypes, wallErased, eraseSelection, dirty, created, removed, copySources,
+                SyncTouched(tr, db, renderer, WallRegionScanner.Touched(tr, db, scope), walls, owner, wallTypes, ref newTypes, wallErased, erase, dirty, created, removed, copySources,
                     pasted, released, messages);
                 deleted.UnionWith(removed);
                 walls = walls.Where(w => !removed.Contains(w.Id.Handle.Value)).ToList();
@@ -953,11 +984,13 @@ namespace TPArch.Module.Walls.Commands
         /// mặt đó thôi trát. Nét trát chép riêng → nét AutoCAD thường (người dùng 02/12: không xóa / vẽ lại thứ người dùng vừa làm).
         /// </summary>
         private static void SyncTouched(Transaction tr, Database db, WallRenderer renderer, TouchedRegions touched, List<WallItem> walls, Dictionary<long, ObjectId> owner,
-            List<WallType> types, ref bool newTypes, bool wallErased, (Dictionary<long, List<Vector2>> Picks, HashSet<long> Windowed)? eraseSelection, HashSet<long> dirty,
+            List<WallType> types, ref bool newTypes, bool wallErased, WallEraseSelection? erase, HashSet<long> dirty,
             List<(Wall Wall, ObjectId Space)> created, HashSet<long> removed, HashSet<long> copySources, HashSet<string> pasted, Dictionary<long, Wall> released, List<string> messages)
         {
             var levels = touched.Copies.Select(c => (c.Space, c.Level)).Concat(touched.Erased.Select(e => (e.Space, e.Level))).Distinct().ToList();
             var coreCopied = new HashSet<(ObjectId, string)>(touched.Copies.Select(c => (c.Space, c.Level)));
+            WallPickLog? pointed = erase?.Log;
+            int deleted = 0;
             foreach ((ObjectId id, ObjectId space, string level) in touched.OtherCopies)
             {
                 if (!coreCopied.Contains((space, level)))
@@ -1046,7 +1079,7 @@ namespace TPArch.Module.Walls.Commands
                     continue; // Delete khi đang chọn một tường
                 }
 
-                var here = touched.Erased.Where(e => e.Space == space && e.Level == level).ToList();
+                List<ErasedLine> here = touched.Erased.Where(e => e.Space == space && e.Level == level && (!e.Hatch || erase?.MeansWall(e.Handle) == true)).ToList();
                 if (here.Count == 0)
                 {
                     continue;
@@ -1054,35 +1087,69 @@ namespace TPArch.Module.Walls.Commands
 
                 // ERASE: xóa tường theo nét đã bấm / quét. EXPLODE, đóng block, REGION, LISP…: nét đã thành thứ khác của người dùng, tool thôi quản đoạn tường đó, thứ còn lại nằm nguyên chỗ.
                 string last = EditSync.LastCommand(db);
-                bool broken = eraseSelection is null && (EditSync.IsBreakUp(last) || EditSync.IsErase(last));
-                if (eraseSelection is null && !broken)
+                bool broken = pointed is null && (EditSync.IsBreakUp(last) || EditSync.IsErase(last));
+                if (pointed is null && !broken)
                 {
                     messages.Add("vùng tường bị tách / gộp bằng lệnh khác — đã vẽ lại theo tường"); // OVERKILL, REFEDIT…
                     continue;
                 }
 
-                (Dictionary<long, List<Vector2>> picks, HashSet<long> windowed) = eraseSelection ?? (new Dictionary<long, List<Vector2>>(), new HashSet<long>(here.Select(e => e.Handle)));
-
-                // Bấm từng nét (E rồi bấm, hoặc bấm nhiều nét rồi Delete): xóa đúng tường gần chỗ bấm, không phải cả dãy tường nối nhau.
-                List<WallItem> picked = here.Where(e => picks.ContainsKey(e.Handle)).SelectMany(e => picks[e.Handle])
-                    .Select(at => items.OrderBy(w => WallSelection.Distance(w.Wall, at)).FirstOrDefault()).Where(w => w != null).Select(w => w!).Distinct().ToList();
-                if (picked.Count > 0)
+                // Nét đã mất là của vùng nào, vùng gồm những tường nào.
+                var regions = new Dictionary<long, WallRegion>();
+                var outlines = new Dictionary<long, WallRegion>(); // theo biên ngoài: nét ngoài, nét trong, hatch của một vùng phải ra cùng MỘT vùng
+                var targets = new Dictionary<long, IReadOnlyList<Wall>>();
+                foreach (ErasedLine line in here.OrderByDescending(e => e.Outer))
                 {
-                    removed.UnionWith(picked.Select(w => w.Id.Handle.Value));
-                    dirty.ExceptWith(removed);
-                    messages.Add($"đã xóa {picked.Count} tường");
-                }
-
-                // Quét khung: xóa mọi tường của vùng nằm trong vùng chọn.
-                var erased = new Dictionary<long, WallRegion>();
-                foreach (var line in here.Where(e => e.Outer && !e.Finish && windowed.Contains(e.Handle) && !picks.ContainsKey(e.Handle)))
-                {
-                    WallRegion? region = line.Data is { Loops: { Count: > 0 } } data
-                        ? new WallRegion(data.Key, data.Loops.Select(l => l.ToLoop()).ToList()) // nét người dùng đã sửa hình vẫn biết là tường nào
-                        : drawn.FirstOrDefault(r => SameLoop(r.Outer, line.Vertices));
+                    WallRegion? region = line.Finish || (line.Vertices.Count == 0 && !line.Hatch) ? null
+                        : line.Around != 0 && outlines.TryGetValue(line.Around, out WallRegion? around) ? around
+                        : line.Data is { Loops: { Count: > 0 } } data ? new WallRegion(data.Key, data.Loops.Select(l => l.ToLoop()).ToList()) // nét người dùng đã sửa hình vẫn biết là tường nào
+                        : line.Hatch ? null
+                        : line.Outer ? drawn.FirstOrDefault(r => SameLoop(r.Outer, line.Vertices))
+                        : drawn.FirstOrDefault(r => r.Loops.Skip(1).Any(l => SameLoop(l, line.Vertices)));
                     if (region != null)
                     {
+                        regions[line.Handle] = region;
+                        outlines[line.Around] = region;
+                    }
+
+                    List<Wall> own = region?.WallIds.Where(all.ContainsKey).Select(id => all[id]).ToList() ?? new List<Wall>();
+                    targets[line.Handle] = own.Count > 0 ? own : all.Values.ToList();
+                }
+
+                // Bấm từng tường (E rồi bấm, hoặc bấm mấy tường rồi Delete): xóa đúng những tường đó, không phải cả dãy tường nối nhau.
+                List<Wall> clicked = pointed?.ClickedWalls(targets) ?? new List<Wall>();
+                List<WallItem> picked = items.Where(w => clicked.Contains(w.Wall)).ToList();
+                removed.UnionWith(picked.Select(w => w.Id.Handle.Value));
+                dirty.ExceptWith(removed);
+                deleted += picked.Count;
+
+                // Quét khung: khúc tường nào khung chạm tới thì mất. Không biết chọn bằng cách nào (Ctrl + A, LISP, EXPLODE…) → cả vùng, như AutoCAD.
+                var erased = new Dictionary<long, WallRegion>();
+                var swept = new Dictionary<WallRegion, HashSet<string>>(); // vùng → tường trúng khung (không có ở đây = mọi tường)
+                foreach (ErasedLine line in here.Where(e => regions.ContainsKey(e.Handle)))
+                {
+                    WallRegion region = regions[line.Handle];
+                    if (pointed?.Knows(line.Handle) != true)
+                    {
+                        if (line.Outer)
+                        {
+                            erased[line.Handle] = region;
+                            swept.Remove(region);
+                        }
+
+                        continue;
+                    }
+
+                    List<Wall> hit = pointed.Swept(targets[line.Handle], region, line.Handle, line.Outer).Except(clicked).ToList();
+                    if (hit.Count > 0 && (swept.ContainsKey(region) || !erased.ContainsValue(region)))
+                    {
                         erased[line.Handle] = region;
+                        if (!swept.TryGetValue(region, out HashSet<string>? names))
+                        {
+                            swept[region] = names = new HashSet<string>(StringComparer.Ordinal);
+                        }
+
+                        names.UnionWith(hit.Select(w => w.Id));
                     }
                 }
 
@@ -1098,7 +1165,8 @@ namespace TPArch.Module.Walls.Commands
 
                 if (erased.Count > 0)
                 {
-                    WallRegionApplyResult rest = WallRegionFree.Erase(erased.Values.ToList(), all, types, Shape);
+                    WallRegionApplyResult rest = WallRegionFree.Erase(erased.Values.Distinct().ToList(), all, types, Shape,
+                        (region, id) => !swept.TryGetValue(region, out HashSet<string>? names) || names.Contains(id));
                     if (!rest.Unknown)
                     {
                         if (broken)
@@ -1125,15 +1193,12 @@ namespace TPArch.Module.Walls.Commands
                         dirty.ExceptWith(removed);
                         created.AddRange(rest.Added.Select(w => (w, space)));
                         newTypes |= rest.TypesChanged;
-                        if (dead.Count > 0 && !broken)
-                        {
-                            messages.Add($"đã xóa {dead.Count} tường");
-                        }
+                        deleted += broken ? 0 : dead.Count;
                     }
                 }
 
-                // Nét trát bị xóa / tách ra mà tường ở đó vẫn còn → mặt tường đó thôi trát.
-                var bare = here.Where(e => e.Finish && !picks.ContainsKey(e.Handle)).ToList();
+                // Nét trát bị xóa / tách ra mà tường ở đó vẫn còn → mặt tường đó thôi trát. Khung quét trúng cả thân tường thì nét trát chỉ mất ở những tường bị xóa.
+                List<ErasedLine> bare = here.Where(e => e.Finish && pointed?.Clicked(e.Handle) != true && (swept.Count == 0 || pointed?.Knows(e.Handle) != true)).ToList();
                 if (bare.Count > 0)
                 {
                     List<WallItem> kept = items.Where(w => !removed.Contains(w.Id.Handle.Value)).ToList();
@@ -1142,6 +1207,11 @@ namespace TPArch.Module.Walls.Commands
                     List<WallRegionLoop> gone = bare.SelectMany(e => e.Data?.Loops.Select(l => l.ToLoop()) ?? now.Where(l => SameLoop(l, e.Vertices))).ToList();
                     Unplaster(tr, db, renderer, space, level, WallRegionReuse.FacesOn(now, gone), Array.Empty<long>(), kept, created, dirty, messages);
                 }
+            }
+
+            if (deleted > 0)
+            {
+                messages.Add($"đã xóa {deleted} tường");
             }
         }
 

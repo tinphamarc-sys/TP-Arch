@@ -1,0 +1,146 @@
+# Chọn nhiều tường, phần 2: tường có lớp trát, hai nhà đứng cạnh nhau, khung nhỏ nằm trong thân tường, quét khung hai lần (spec wall-loose mục "Chọn tường")
+lenh _.OSMODE 0
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+# ke "NHAN" in: tim tường, nét biên, hatch, nét trát (số nét + tổng dài), tổng dài nét biên
+lenh (defun dem (loc / s) (if (setq s (ssget "_X" loc)) (sslength s) 0))
+lenh (defun dai (lop / s i e r) (vl-load-com) (setq s (ssget "_X" (list (cons 0 "LINE,LWPOLYLINE") (cons 8 lop))) i 0 r 0.0) (while (and s (< i (sslength s))) (setq e (ssname s i) i (1+ i) r (+ r (vlax-curve-getDistAtParam e (vlax-curve-getEndParam e))))) (itoa (fix (+ r 0.5))))
+lenh (defun ke (nhan) (princ (strcat "\n" nhan " tim" (itoa (dem (list (cons 0 "LWPOLYLINE") (list -3 (list "TPA_TUONG"))))) " bien" (itoa (dem (list (cons 0 "LWPOLYLINE") (cons 8 "A_Wall")))) " hatch" (itoa (dem (list (cons 0 "HATCH") (cons 8 "A_Hatch")))) " trat" (itoa (dem (list (cons 0 "LINE,LWPOLYLINE") (cons 8 "A_illustrator")))) " daitrat" (dai "A_illustrator") " dai" (dai "A_Wall"))) (princ))
+xong
+
+## Phòng 5 × 4 m tường T110 (trát hai mặt), tách thành bốn tường
+lenh TPA_WALL_DRAW
+cho 1500
+nut "Kiểu tường (đổi ở đây = đổi kiểu cho tường)"
+cho 700
+nut "T110"
+cho 500
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+go 5000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh (sssetfirst nil (ssget "_X" (list (cons 8 "A_Wall"))))
+lam TPA_WALL_EXPLODE
+phim ESC
+lenh (ke "DAU")
+xong
+in dong
+mong "bốn tường có trát chung một nét biên, một mẫu tô, hai nét trát" dong co "DAU tim4 bien2 hatch1 trat2 daitrat36640 dai36640"
+lam _.UNDO _M
+
+## Quét khung chạm góc dưới trái rồi Delete: hai tường mất, lớp trát hai tường kia còn đủ
+keo 700,600 -700,-700
+cho 700
+mong "khung chạm hai tường có trát: bảng nhỏ của hai tường" nut:"2 tường" >= 1
+anh quet-goc-trat
+phim DEL
+xong
+cho 500
+lenh (ke "XOAGOC")
+xong
+in dong
+mong "xóa hai tường ở góc: hai tường kia còn đủ lớp trát" dong co "XOAGOC tim2 bien1 hatch1 trat1 daitrat18440 dai18320"
+anh xoa-goc-trat
+lam TPA_WALL_REGEN
+lenh (ke "XOAGOCVE")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "XOAGOCVE tim2 bien1 hatch1 trat1 daitrat18440 dai18320"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Bấm hai tường có trát rồi Delete
+bam -50,1000
+cho 600
+bam 5050,500
+cho 700
+mong "bấm hai tường có trát" nut:"2 tường" >= 1
+phim DEL
+xong
+cho 500
+lenh (ke "XOAHAI")
+xong
+in dong
+mong "xóa hai tường đối diện: hai tường kia đứng rời, đủ lớp trát" dong co "XOAHAI tim2 bien2 hatch2 trat2 daitrat20560 dai20320"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Khung nhỏ nằm trong thân tường dưới (chỉ trúng hatch): như bấm vào tường
+lenh _.ZOOM _W 2300,-250 2700,150
+xong
+keo 2560,-30 2440,-70
+cho 700
+mong "khung nhỏ trong thân tường: một tường" nut:"dài 5" >= 1
+anh khung-nho
+phim DEL
+xong
+cho 500
+lenh (ke "KHUNGNHO")
+xong
+in dong
+mong "chỉ tường dưới mất, ba tường kia còn mẫu tô và lớp trát" dong co "KHUNGNHO tim3 bien1 hatch1 trat1 daitrat26600 dai26480"
+lam _.UNDO _B
+lam _.UNDO _M
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+
+## Chỉ quét trúng nét trát phía ngoài tường dưới (khung không chạm thân tường): chỉ nét trát mất
+lenh _.ZOOM _W 2400,-190 2600,10
+xong
+keo 2560,-160 2440,-88
+cho 700
+in bang
+mong "chỉ nét trát được chọn: không mở bảng tường" nut:"dài 5" = 0
+phim DEL
+xong
+cho 500
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+lenh (ke "NETTRAT")
+xong
+in dong
+mong "nét trát phía ngoài mất, bốn tường và lớp trát trong còn nguyên" dong co "NETTRAT tim4 bien2 hatch1 trat1 daitrat17880 dai36640"
+lam TPA_WALL_REGEN
+lenh (ke "NETTRATVE")
+xong
+in dong
+mong "vẽ lại: phía ngoài vẫn không trát" dong co "NETTRATVE tim4 bien2 hatch1 trat1 daitrat17880 dai36640"
+anh bo-net-trat-ngoai
+
+## Hai nhà đứng cạnh nhau: bấm tường nhà trái, rồi quét trọn nhà phải → chỉ thêm tường nhà phải
+lam _.UNDO _B
+lam _.UNDO _M
+lenh (setq mot (ssget "_X" (list (cons 0 "LWPOLYLINE,HATCH") (cons 410 "Model"))))
+lam _.COPY !mot  0,0 6500,0 
+phim ESC
+lenh _.ZOOM _W -3000,-3000 15000,14000
+xong
+lenh (ke "HAINHA")
+xong
+in dong
+mong "hai nhà, tám tường" dong co "HAINHA tim8 bien4 hatch2 trat4 daitrat73280 dai73280"
+bam -50,1000
+cho 700
+keo 5900,-900 12500,4900
+cho 900
+mong "một tường nhà trái + cả nhà phải: năm tường" nut:"5 tường" >= 1
+anh hai-nha
+phim DEL
+xong
+cho 600
+lenh (ke "XOANHA")
+xong
+in dong
+mong "nhà phải mất hết, nhà trái còn ba tường" dong co "XOANHA tim3 bien1 hatch1 trat1 daitrat28600 dai28480"
+anh xoa-nha-phai

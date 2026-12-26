@@ -212,7 +212,7 @@ Thay bảng "Hiểu lại" ở trên (các dòng "giữ hình / vẽ lại / b�
 | Kéo xiên góc, thêm / bớt đỉnh, kéo một đoạn mặt, mảnh cạnh cửa… | `WallRegionFree.Convert`: ĐÚNG tường bị sửa → tường tự do (`Wall.Outline`, không gắn kiểu), tường khác giữ; tường gấp khúc tách từng đoạn trước; hình mới là chữ nhật → tường chuẩn |
 | Sửa tường tự do về chữ nhật | Thành tường chuẩn lại (nối góc lại) |
 | COPY / ARRAY / MIRROR giữ gốc / Ctrl+X Ctrl+V vùng | Tường mới đúng chỗ (đủ mọi mảnh → kèm cửa; một mảnh cạnh cửa → chỉ mảnh đó) |
-| Xóa: bấm nét rồi Delete, E rồi bấm, quét khung, Ctrl+X | Bấm → xóa tường gần chỗ bấm (rê ngang qua tường khác mà chưa bấm thì không tính); quét khung → mọi tường của vùng trong khung. OOPS → đúng nét, hatch, cửa cũ, vẫn là tường |
+| Xóa: bấm nét rồi Delete, E rồi bấm, quét khung, Ctrl+X | Đúng những tường đã bấm; quét khung → khúc tường khung chạm tới (khung kéo từ trái sang phải: khúc nằm trọn trong khung). Xem "Chọn tường". OOPS → đúng nét, hatch, cửa cũ, vẫn là tường |
 | EXPLODE / BLOCK / REGION… nét tường, `entdel`, TRIM / EXTEND làm mất cả nét (26/12, thay "vẽ lại vùng") | Tool thôi quản: nét, hatch ở lại là của người dùng, cửa thành cửa đứng riêng đúng chỗ. EXPLODE block đó ra → lại là tường |
 | BREAK / TRIM / PEDIT Open nét tường, xóa riêng nét trong (26/12) | Giữ đúng hình đang thấy, cả khi ⟳; tường, cửa còn dữ liệu; hatch nằm đúng thân tường. Nối kín lại / OOPS → như cũ |
 | EXPLODE một CỬA, đóng nó thành khối nằm lại đó (hộp BLOCK) (26/12) | Nét cửa là của người dùng, chỗ trống trên tường để nguyên |
@@ -231,6 +231,36 @@ Thay bảng "Hiểu lại" ở trên (các dòng "giữ hình / vẽ lại / b�
   đã kéo của block động (`ToolBlocks.CountLiveReferences`).
 - Cột: kích thước theo hình thật (`ComponentShapes.Adopt`: block động, BEDIT, SCALE) → kiểu tự tạo. Dầm SCALE: dài × trục X, rộng × trục Y. Sàn: SCALE, sửa biên trong block.
 - Giới hạn: tường tự do chưa có lệnh tách / bo / offset (báo); tường cong sửa cung → tường tự do nhiều đỉnh; lưới trục MIRROR / tên trống và chữ đường cắt sai vẫn trả về.
+
+## Chọn tường (26/12)
+
+Cả cụm nhà chung một nét biên, nên AutoCAD chỉ biết "đã chọn nét đó", không biết người dùng đang chỉ tường nào. Tool đọc theo CHỖ bấm và khung quét:
+
+| Người dùng làm | Tool hiểu |
+| --- | --- |
+| Bấm một chỗ trên nét, hatch, nét trát, cửa | Tường gần chỗ bấm nhất (tính theo thân tường); bấm cửa trong câu hỏi "Chọn tường" = tường chứa cửa |
+| Bấm tiếp chỗ khác trên CÙNG nét | Thêm tường đó. Tường bấm đầu tiên đứng đầu: là tường gốc khi gộp, là giá trị trên bảng nhỏ |
+| Quét khung phải → trái / trái → phải | Tường khung chạm tới / tường nằm trọn trong khung, tính theo thân tường. Khung chỉ trúng nét trát thì đang chỉ nét trát, không phải tường |
+| Giữ chuột khoanh một vùng tự do (lasso), CP, WP | Như quét khung, theo đúng hình đã khoanh: khoanh ngược chiều kim đồng hồ = chạm là lấy, thuận chiều = nằm trọn mới lấy |
+| Shift + bấm, Shift + quét trong câu hỏi "Chọn tường" | Bỏ những tường đó ra |
+| Ctrl + A, Select Similar, QSELECT, LISP (kể cả sau khi đã bấm một tường) | Mọi tường của nét |
+| Bấm một món trong nhóm (GROUP) của người dùng | Cả nhóm: mọi tường của các nét trong nhóm; Delete mất cả nhóm |
+| Chip "Chỉ chọn" trên bảng nhỏ | Vẫn đúng những tường đang chỉ. Chip ghi số TƯỜNG, không ghi số nét |
+| Rê chuột ngang qua, chưa bấm | Không tính |
+| Bấm / quét trúng mẫu tô (hatch) trong thân tường rồi Delete | Xóa đúng tường ở chỗ đó. Mẫu tô của các tường còn lại giữ nguyên màu, mẫu, layer người dùng đặt |
+| Xóa riêng mẫu tô: QSELECT / Select Similar / LISP rồi Delete, hoặc Ctrl + X | Chỉ mẫu tô mất, tường ở lại; chỗ đó để trống cả khi ⟳ |
+
+- Lúc không có lệnh, thứ được chọn vẫn là NÉT như người dùng nhìn thấy: MOVE, COPY, tay nắm chạy trên cả nét. Bảng nhỏ, tim tường sáng cam, Delete, các lệnh của tool chạy trên đúng những tường đã chỉ.
+- Trong câu hỏi "Chọn tường" (gộp, xóa, chép, trim, sửa): nét vừa bấm được đổi thành nét tim của tường đó trong vùng chọn (`WallPicker`), dòng lệnh đếm đúng số tường.
+- Core `WallPicks` (chỗ bấm, khung quét trúng tường nào), `WallPickLog` (sổ các lần bấm, quét); module `WallSelectionWatcher` (một sổ cho mỗi bản vẽ).
+- AutoCAD chỉ báo lần bấm đầu lên một nét. Bấm lần nữa lên nét đã chọn: trong lệnh thì báo "duplicate", ngoài lệnh thì im → tool nhớ chỗ nhấn chuột. AutoCAD cũng báo "vừa chọn" cả khi chuột mới rê qua
+  (cờ 1024): phải bỏ qua, không thì gõ E rồi rê ngang tường khác là tường đó mất theo.
+- Bấm một tường rồi Select Similar / QSELECT: AutoCAD kể lại vùng chọn mà không còn chỗ bấm (`SelectionMethod.NonGraphical`) → tool cũng thôi nhớ (`WallPickLog.Forget`).
+  Chip "Chỉ chọn" cũng làm mất chỗ bấm, nhưng do tool tự chọn lại: giữ (`Hold`). Nhóm: món vừa bấm có chỗ bấm, món đi theo thì `Unavailable` → tra nhóm chứa món đó (`WallSelectionWatcher.Grouped`).
+- Phóng gần thì trong thân tường chỉ có hatch để bấm, mà một hatch tô cả nhà. `EditSync` báo cả hatch tường vừa bị xóa / vừa OOPS về; `WallEraseSelection.MeansWall` phân biệt bấm vào tường với xóa riêng hatch; phần tường còn
+  lại được tô bằng hatch mới theo cái vừa mất (`WallRenderer`: `GoneHatch`), nhờ vậy OOPS vẫn đưa cái cũ về được.
+- Tường nhớ từ lần ERASE trước phải bỏ ở mọi lệnh kế tiếp, kể cả ERASE: lỗi 26/12, xóa hatch rồi xóa cửa thì mất luôn cả phòng (`tu-do-tuong-14`).
+- Robot: `chon-nhieu-tuong`, `-2`, `-3`, `-4`, `tu-do-tuong-14`.
 
 ## Dùng lại nét đang có (26/12, AGENTS mục 29, 37)
 

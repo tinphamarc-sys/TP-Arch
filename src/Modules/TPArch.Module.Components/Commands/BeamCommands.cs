@@ -279,7 +279,7 @@ namespace TPArch.Module.Components.Commands
 
                         if (patch.Delete)
                         {
-                            renderer.Erase((BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true));
+                            renderer.Erase((BlockReference)tr.GetObject(id, OpenMode.ForRead));
                         }
                         else
                         {

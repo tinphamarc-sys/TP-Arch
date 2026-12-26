@@ -49,6 +49,12 @@ qua kiểu tường khác".
   (mép trái / tim / phải + lệch tim khớp sau khi đảo chiều). Tường thứ hai vẽ ngược → đảo (mép trái ↔ phải, lệch tim đổi dấu, trát trái ↔ phải, hướng
   mở cửa đổi). Đỉnh nối thẳng hàng giữa hai đoạn thẳng bỏ đi → một đoạn. Hai đầu còn lại chạm nhau → tường kín. Cửa giữ vị trí thật. Tường gộp giữ mã
   tường thứ nhất; tường thứ hai xóa (cùng block cửa). Cao khác → lấy cao tường thứ nhất + báo. Gắn lưới → bỏ gắn + báo.
+- 26/12 (AGENTS 37): lệnh Gộp tường (`MergeAll`) còn nối khi hai đường vẽ **chưa chạm hẳn** mà trên bản vẽ hai thân đã liền thành góc L (hai đường vẽ cắt nhau cách mỗi đầu không quá một bề dày, lệch hướng trên
+  15° — cùng luật với chỗ nối góc `WallJoiner`; bản vẽ liền góc thì gộp được, hình y nguyên): hai đường vẽ kéo tới góc; hai đầu còn lại cũng gặp nhau như thế → tường kín. Hai tường vẽ theo hai mép khác nhau (mép trái / tim / phải) → đưa về mép của tường gốc,
+  thân tường đứng yên (đường vẽ có cung thì giữ như cũ). Đầu nào liền đầu nào xét một lần trên các tường lúc đầu (`WallMerge.Links`), vì gộp dần thì đường vẽ dời sang mép khác. Hở trên cùng một đường, chữ T, hai tường song song kề nhau:
+  không nối. Các chỗ khác trong tool gọi `Merge` vẫn đòi hai đầu chạm nhau.
+- Chọn tường để gộp (26/12): bấm lần lượt từng tường của một phòng cũng được, dù cả phòng chung một nét (spec wall-loose.md "Chọn tường"). Trước đó AutoCAD chỉ nhận cú bấm đầu lên nét nên lệnh báo
+  "chưa chọn tường nào để nối vào". Đang chọn sẵn một tường rồi gõ J1 thì tường đó là tường gốc, tim nó sáng trong lúc bấm các tường nối vào. Robot: `tach-gop-tuong`, `chon-nhieu-tuong`.
 
 ## Bo góc / vát góc (người dùng gửi ảnh "tường fillet / tường chamfer" 27/10; làm lại theo nhịp FILLET của AutoCAD 28/10 — AGENTS.md mục 21)
 

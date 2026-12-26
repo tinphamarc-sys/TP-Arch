@@ -572,21 +572,17 @@ namespace TPArch.Module.Walls.Commands
                     .Where(id => !id.IsNull));
             }
 
-            if (ids.Count == 0)
+            List<WallItem> walls = db.Run(tr => ids.Count > 0
+                ? ids.Select(id => WallSelection.TryRead(tr, id, warnings)).OfType<WallItem>().ToList()
+                : WallSelectionWatcher.Selected(doc, tr, warnings));
+            if (walls.Count == 0)
             {
-                PromptSelectionResult implied = ed.SelectImplied();
-                if (implied.Status == PromptStatus.OK)
-                {
-                    ids.AddRange(implied.Value.GetObjectIds());
-                }
+                walls = db.Run(tr => WallSelection.Prompt(ed, tr, "\nChọn tường gốc hoặc nhiều tường cần nối: ", warnings));
             }
 
-            List<WallItem> walls = ids.Count > 0
-                ? db.Run(tr => ids.Select(id => WallSelection.TryReadPicked(tr, id, warnings)).OfType<WallItem>().GroupBy(w => w.Id).Select(g => g.First()).ToList())
-                : db.Run(tr => WallSelection.Prompt(ed, tr, "\nChọn tường gốc hoặc nhiều tường cần nối: ", warnings));
             if (walls.Count == 1)
             {
-                List<WallItem> more = db.Run(tr => WallSelection.Prompt(ed, tr, "\nChọn các tường nối vào tường gốc: ", warnings));
+                List<WallItem> more = db.Run(tr => WallSelection.Prompt(ed, tr, "\nChọn các tường nối vào tường gốc: ", warnings, walls));
                 walls.AddRange(more.Where(m => m.Id != walls[0].Id));
             }
 

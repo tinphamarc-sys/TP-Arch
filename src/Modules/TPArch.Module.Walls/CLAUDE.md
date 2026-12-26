@@ -85,7 +85,7 @@ WallsRuntime.cs               dịch vụ dùng chung cho lệnh (Settings, Logg
 Services/WallEditSession      trạng thái "đang sửa" + thông số trên tab — KHÔNG dùng AutoCAD (handle = long)
 Services/WallRenderer         Wall → block ẩn danh *U + BlockReference tại gốc; dữ liệu trên BlockReference (TPA_DATA)
 Services/WallReader           đọc Wall từ BlockReference, gộp MOVE / ROTATE / MIRROR vào đường vẽ
-Services/WallSelection        chọn tường (lọc INSERT), duyệt mọi tường trong Model + Layout
+Services/WallSelection        hỏi "Chọn tường" (WallPicker: bấm lần lượt nhiều tường chung một nét), duyệt mọi tường trong Model + Layout
 Commands/WallCommands.cs      các lệnh TPA_WALL_* (mỏng: hỏi input → Core → WallRenderer, một transaction / lệnh)
 Commands/WallCommands.Openings.cs  lệnh cửa TPA_OPENING_* (partial cùng lớp)
 Core Walls/WallOpening, WallPathFrame (station ↔ điểm), OpeningSymbolGeometry, OpeningTemplate — có test
@@ -312,6 +312,10 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 - Tách, cắt hở, xóa rồi OOPS (26/12, spec wall-loose "Dùng lại nét đang có"): `RebuildRegions` sửa NGAY TRÊN polyline / hatch đang có (Core `WallRegionReuse`: `Fit`, `Align` giữ số thứ tự đỉnh để dim bám góc không
   nhảy) — không xóa rồi vẽ mới, thuộc tính người dùng đặt còn nguyên. EXPLODE / BLOCK / REGION… → `WallCommands.Release.cs` (`Release`, `Disown`: gỡ dấu, tool thôi quản). Cửa bị tách → Core `WallSplit.Open` (ô trống
   ở lại). `WallEraseLog` (sổ trong phiên) → OOPS lấy lại đúng nét tim, cửa, hatch cũ. Nét vùng hở / thiếu lỗ → `RegionState.Loose` + `FillOpened`.
+- Biết người dùng đang chỉ tường NÀO trên một nét chung (26/12, spec wall-loose "Chọn tường"): lệnh có tường chọn sẵn → `WallSelectionWatcher.Selected`, hỏi thêm → `WallSelection.Prompt`. Đừng tự đọc
+  `SelectImplied()` / `GetSelection` rồi đoán theo con trỏ. Chỗ bấm, khung quét nằm trong `WallPickLog` (Core, một sổ mỗi bản vẽ); sự kiện `SelectionAdded` cờ 1024 = chuột mới rê qua, phải bỏ qua (`IsHover`).
+  AutoCAD thôi kể chỗ bấm (`NonGraphical`: Select Similar, QSELECT, `SetImpliedSelection`) hoặc bấm trúng một nhóm GROUP → cả nét (`Forget`). Tool tự chọn lại NÉT BIÊN thì phải `Hold` trước, không thì "2 tường" thành cả nhà.
+  Hatch bị xóa: `WallEraseSelection.MeansWall` (bấm trúng = chỉ vào tường; chọn bằng cách khác = riêng hatch).
 - Kéo bằng STRETCH: vùng đọc qua Core `WallRegionStretch` (đỉnh nào dời, dời bao nhiêu → tường nào dài ra / dày lên / cửa nào đi theo) TRƯỚC khi coi là tường tự do.
 - Mọi chỗ ghi / bỏ tường phải qua `WallRenderer` (`Update`, `Remove`): ở đó ghi `Faces` cho phòng cạnh tường tính lại diện tích.
 - **Lệnh mới có vẽ thêm / xóa / đổi hình tường** (26/12, spec wall-loose "Vách chung"): gọi `WallCommands.Shared.cs` `DrawNew` (vẽ thêm) hoặc chụp `Snapshot` TRƯỚC khi sửa rồi `Settle(…, before)`; đừng gọi thẳng

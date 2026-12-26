@@ -78,6 +78,7 @@ namespace TPArch.Module.Components.Services
                 doc.ImpliedSelectionChanged += OnImpliedSelectionChanged;
                 doc.CommandEnded += OnCommandEnded;
                 doc.CommandCancelled += OnCommandEnded;
+                doc.CommandFailed += OnCommandEnded;
             }
         }
 
@@ -86,6 +87,7 @@ namespace TPArch.Module.Components.Services
             doc.ImpliedSelectionChanged -= OnImpliedSelectionChanged;
             doc.CommandEnded -= OnCommandEnded;
             doc.CommandCancelled -= OnCommandEnded;
+            doc.CommandFailed -= OnCommandEnded;
         }
 
         private void OnDocumentCreated(object sender, DocumentCollectionEventArgs e) => Attach(e.Document);
@@ -137,6 +139,7 @@ namespace TPArch.Module.Components.Services
 
         private void OnCommandEnded(object sender, CommandEventArgs e)
         {
+            ComponentGripOverrule.EndDrag();
             if (sender is Document doc)
             {
                 Evaluate(doc);

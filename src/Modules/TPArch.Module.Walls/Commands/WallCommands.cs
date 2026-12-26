@@ -555,13 +555,18 @@ namespace TPArch.Module.Walls.Commands
         }
 
         /// <summary>Chọn tường → mini panel sửa (R2b; bấm chọn tường khi không có lệnh cũng được).</summary>
-        [CommandMethod(WallCommandNames.Edit)]
+        [CommandMethod(WallCommandNames.Edit, CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void Edit()
         {
             Run("chọn tường sửa", (doc, ed, settings) =>
             {
                 var warnings = new List<string>();
-                List<WallItem> walls = doc.Database.Run(tr => WallSelection.Prompt(ed, tr, "\nChọn tường cần sửa: ", warnings));
+                List<WallItem> walls = doc.Database.Run(tr => WallSelectionWatcher.Selected(doc, tr, warnings));
+                if (walls.Count == 0)
+                {
+                    walls = doc.Database.Run(tr => WallSelection.Prompt(ed, tr, "\nChọn tường cần sửa: ", warnings));
+                }
+
                 PrintWarnings(ed, warnings);
                 if (walls.Count == 0)
                 {
@@ -569,6 +574,7 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
+                KeepCarrierSelection(ed, doc.Database, walls.Select(w => w.Id.Handle.Value)); // lệnh xong mà không có gì được chọn thì bảng tự đóng
                 WallsRuntime.Session.BeginEdit(doc, walls.Select(w => w.Id.Handle.Value), WallTemplate.FromWall(walls[0].Wall));
                 WallsRuntime.Panel?.ShowEdit(walls.Select(w => w.Wall).ToList());
                 ed.WriteMessage($"\nTP-Arch: đang sửa {walls.Count} tường — đổi ô trên bảng nhỏ là áp ngay (UNDO được).");

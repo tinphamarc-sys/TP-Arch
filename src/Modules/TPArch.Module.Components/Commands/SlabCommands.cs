@@ -139,7 +139,7 @@ namespace TPArch.Module.Components.Commands
                             continue;
                         }
 
-                        var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                        var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                         if (patch.Delete)
                         {
                             renderer.Erase(reference);
@@ -222,7 +222,7 @@ namespace TPArch.Module.Components.Commands
                         if (SlabRules.Find(result, item.Slab.TypeId) is SlabType type)
                         {
                             SlabRules.ApplyTo(type, item.Slab);
-                            renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Slab);
+                            renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForRead), item.Slab);
                             updated++;
                         }
                     }
@@ -256,9 +256,8 @@ namespace TPArch.Module.Components.Commands
                 foreach (ObjectId id in selection.Value.GetObjectIds())
                 {
                     var polyline = (Polyline)tr.GetObject(id, OpenMode.ForRead);
-                    var points = Enumerable.Range(0, polyline.NumberOfVertices)
-                        .Select(i => polyline.GetPoint3dAt(i)).Select(p => new Vector2(p.X, p.Y)).ToList();
-                    bool closed = polyline.Closed || (points.Count > 2 && points[0].DistanceTo(points[points.Count - 1]) < 1);
+                    List<Vector2> points = ComponentShapes.Points(polyline); // cung chia dây cung, vẽ ra lại thành cung thật
+                    bool closed = polyline.Closed || (polyline.NumberOfVertices > 2 && polyline.StartPoint.DistanceTo(polyline.EndPoint) < 1);
                     if (!closed || points.Count < 3 || Math.Abs(Polyline2.SignedArea(points)) < 1)
                     {
                         skipped++;
@@ -299,7 +298,7 @@ namespace TPArch.Module.Components.Commands
                     SlabRules.ApplyLevel(item.Slab, level.Id, level.Top);
                 }
 
-                renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Slab);
+                renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForRead), item.Slab);
                 count++;
             }
 

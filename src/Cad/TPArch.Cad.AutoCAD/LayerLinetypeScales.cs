@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Interop;
 using TPArch.Core.Settings;
 
@@ -157,10 +158,17 @@ namespace TPArch.Cad.AutoCAD
                 }
 
                 bool toolBlock = !block.IsLayout && ToolBlockNames.IsTool(block.Name);
+                ObjectId? shownOn = null;
                 foreach (ObjectId id in block)
                 {
-                    if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || !Applies(entity)
-                        || !changes.TryGetValue(entity.LayerId, out (double Old, double New) change))
+                    if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || !Applies(entity))
+                    {
+                        continue;
+                    }
+
+                    // Nét dầm nằm trên layer 0 trong khối, hiện theo layer của bản chèn → hệ số cũng theo layer đó.
+                    ObjectId layerId = toolBlock && entity.LayerId == db.LayerZero && BlockParts.Is(entity) ? shownOn ??= InsertLayer(tr, block) : entity.LayerId;
+                    if (!changes.TryGetValue(layerId, out (double Old, double New) change))
                     {
                         continue;
                     }
@@ -179,7 +187,24 @@ namespace TPArch.Cad.AutoCAD
             return count;
         }
 
-        /// <summary>Đối tượng tool vẽ: có XData của một RegApp TP-Arch (TPA, TPA_TRUC, TPA_REPR…).</summary>
+        /// <summary>Layer của bản chèn đầu tiên còn sống; chưa chèn → layer rỗng (không khớp layer nào).</summary>
+        private static ObjectId InsertLayer(Transaction tr, BlockTableRecord block)
+        {
+            foreach (ObjectId id in block.GetBlockReferenceIds(true, false))
+            {
+                if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference)
+                {
+                    return reference.LayerId;
+                }
+            }
+
+            return ObjectId.Null;
+        }
+
+        /// <summary>
+        /// Đối tượng tool vẽ: có XData của một RegApp TP-Arch (TPA, TPA_TRUC, TPA_REPR…). Dấu <see cref="BlockParts.App"/> không tính: nó chỉ có nghĩa trong khối, còn nét rời mang nó là nét của người
+        /// dùng (dầm đã EXPLODE).
+        /// </summary>
         public static bool HasToolData(DBObject obj)
         {
             using (ResultBuffer? data = obj.XData)
@@ -192,7 +217,7 @@ namespace TPArch.Cad.AutoCAD
                 foreach (TypedValue value in data)
                 {
                     if (value.TypeCode == (short)DxfCode.ExtendedDataRegAppName && value.Value is string app
-                        && app.StartsWith(SymbolTables.RegAppName, StringComparison.OrdinalIgnoreCase))
+                        && app.StartsWith(SymbolTables.RegAppName, StringComparison.OrdinalIgnoreCase) && !string.Equals(app, BlockParts.App, StringComparison.OrdinalIgnoreCase))
                     {
                         return true;
                     }

@@ -584,18 +584,14 @@ namespace TPArch.Module.Walls.Commands
                     .Where(id => !id.IsNull));
             }
 
-            if (ids.Count == 0)
+            List<WallItem> walls = db.Run(tr => ids.Count > 0
+                ? ids.Select(id => WallSelection.TryRead(tr, id, warnings)).OfType<WallItem>().ToList()
+                : WallSelectionWatcher.Selected(doc, tr, warnings));
+            if (walls.Count == 0)
             {
-                PromptSelectionResult implied = ed.SelectImplied();
-                if (implied.Status == PromptStatus.OK)
-                {
-                    ids.AddRange(implied.Value.GetObjectIds());
-                }
+                walls = db.Run(tr => WallSelection.Prompt(ed, tr, message, warnings));
             }
 
-            List<WallItem> walls = ids.Count > 0
-                ? db.Run(tr => ids.Select(id => WallSelection.TryReadPicked(tr, id, warnings)).OfType<WallItem>().GroupBy(w => w.Id).Select(g => g.First()).ToList())
-                : db.Run(tr => WallSelection.Prompt(ed, tr, message, warnings));
             PrintWarnings(ed, warnings);
             return walls;
         }

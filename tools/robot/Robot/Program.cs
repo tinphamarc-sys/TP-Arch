@@ -216,6 +216,17 @@ namespace TPArch.Robot
                     MoveTo(hands, w[2]);
                     Click(hands);
                     break;
+                case "vay": // khoanh vùng chọn tự do (lasso): giữ chuột trái rê qua các điểm rồi nhả
+                    MoveTo(hands, w[1]);
+                    hands.Button(true);
+                    foreach (string point in w.Skip(2))
+                    {
+                        MoveTo(hands, point);
+                    }
+
+                    hands.Button(false);
+                    Thread.Sleep(350);
+                    break;
                 case "nut":
                     hands.ClickControl(Hit(w[1]));
                     Thread.Sleep(350);

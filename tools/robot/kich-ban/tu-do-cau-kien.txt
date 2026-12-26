@@ -1,4 +1,4 @@
-# Rà "tự do" (AGENTS mục 37) — cột, dầm, sàn trên mặt bằng: mỗi thứ MOVE … EXPLODE, OOPS, Ctrl+Z một lần
+# Rà "tự do" (AGENTS mục 37) — cột, dầm, sàn trên mặt bằng: mỗi thứ MOVE … EXPLODE, OOPS, Ctrl+Z một lần; sau mỗi lệnh bấm ⟳ vẽ lại, hình phải y nguyên
 lenh _.OSMODE 0
 lenh _.ZOOM _W -3000,-3000 11000,10000
 xong
@@ -11,7 +11,7 @@ cho 400
 phim ENTER
 xong
 in tatca
-tudo "cột" tung "" "" 4000,3000
+tudo "cột" tung "" TPA_COMPONENT_REGEN 4000,3000
 anh sau-cot
 
 ## Dầm
@@ -27,7 +27,7 @@ cho 300
 phim ENTER
 xong
 in tatca
-tudo "dầm" tung "" "" 4000,3000
+tudo "dầm" tung "" TPA_COMPONENT_REGEN 4000,3000
 anh sau-dam
 
 ## Sàn từ polyline kín
@@ -48,5 +48,5 @@ phim ENTER
 xong
 in tatca
 anh san
-tudo "sàn" tung "" "" 5000,4000
+tudo "sàn" tung "" TPA_COMPONENT_REGEN 5000,4000
 anh sau-san
