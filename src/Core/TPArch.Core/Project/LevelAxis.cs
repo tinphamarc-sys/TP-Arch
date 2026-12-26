@@ -109,6 +109,32 @@ namespace TPArch.Core.Project
         [DataMember(Name = "template", Order = 20, EmitDefaultValue = false)]
         public string? Template { get; set; }
 
+        /// <summary>
+        /// Tỷ lệ tool đã dùng cho ký hiệu lần gần nhất (25/12): khác tỷ lệ đang chọn → ký hiệu đổi cỡ theo; bằng → cỡ người dùng tự phóng / thu được giữ (AGENTS mục 37). Trường thêm, 0 = chưa ghi —
+        /// không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "markScale", Order = 21, EmitDefaultValue = false)]
+        public double MarkScale { get; set; }
+
+        /// <summary>
+        /// Cả bộ trục cos đã xoay / lật bao nhiêu kể từ lúc vẽ (radian, 25/12 — <see cref="LevelFrames"/>): hướng "lên" của bộ quay theo; tên phía và chiều chữ ký hiệu vẫn theo <see cref="Angle"/>.
+        /// Trường thêm, 0 = như lúc vẽ — không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "turn", Order = 22, EmitDefaultValue = false)]
+        public double Turn { get; set; }
+
+        /// <summary>
+        /// 1 mm cos vẽ dài mấy mm (25/12 — <see cref="LevelFrames"/>): người dùng SCALE cả bộ → chữ cos giữ nguyên, khoảng cách giãn theo. Trường thêm, 0 = vẽ đúng số — không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "heightScale", Order = 23, EmitDefaultValue = false)]
+        public double HeightScale { get; set; }
+
+        /// <summary>1 mm cos = mấy mm trên bản vẽ.</summary>
+        public double PerCos => HeightScale > 0 ? HeightScale : 1;
+
+        /// <summary>Phương ngang của bộ trong toạ độ thật (radian).</summary>
+        public double Frame => Angle + Turn;
+
         /// <summary>Mẫu đang dùng: của trục, không đặt → chung.</summary>
         public string TemplateOr(LevelAxisLook? look) => LevelMarkTemplates.Normalize(string.IsNullOrEmpty(Template) ? look?.Template : Template);
 
@@ -116,7 +142,7 @@ namespace TPArch.Core.Project
         public double ScaleOr(double drawingScale) => Scale > 0 ? Scale : drawingScale > 0 ? drawingScale : 100;
 
         /// <summary>Hướng "lên" (cos tăng) của nét trong toạ độ thật.</summary>
-        public Vector2 Up => new Vector2(-Math.Sin(Angle), Math.Cos(Angle));
+        public Vector2 Up => new Vector2(-Math.Sin(Frame), Math.Cos(Frame));
 
         public bool Synced => !string.IsNullOrEmpty(LevelId);
 

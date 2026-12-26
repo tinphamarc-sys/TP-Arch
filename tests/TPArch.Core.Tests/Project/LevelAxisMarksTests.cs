@@ -113,6 +113,75 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Turned_Line_Keeps_Marks_At_The_Same_Ends()
+        {
+            var turned = new Segment2(new Vector2(10000, 0), new Vector2(0, 0)); // xoay cả nét lẫn ký hiệu nửa vòng: đầu đầu nay ở bên phải
+            var axis = new LevelAxis();
+            Assert.False(LevelAxisMarks.Shows(axis, null, turned, false)); // theo luật phía thì ký hiệu nhảy sang đầu kia
+            Assert.True(LevelAxisMarks.Keep(axis, null, Line, turned));
+            Assert.True(axis.MarkOwn);
+            Assert.True(LevelAxisMarks.Shows(axis, null, turned, false));
+            Assert.False(LevelAxisMarks.Shows(axis, null, turned, true));
+
+            var upright = new Segment2(Vector2.Zero, new Vector2(0, 10000)); // dựng đứng: không đầu nào là "trái"
+            var standing = new LevelAxis();
+            Assert.True(LevelAxisMarks.Keep(standing, null, Line, upright));
+            Assert.True(LevelAxisMarks.Shows(standing, null, upright, false));
+
+            var tilted = new LevelAxis();
+            var up = new Segment2(Vector2.Zero, new Vector2(8000, 6000));
+            Assert.False(LevelAxisMarks.Keep(tilted, null, Line, up)); // vẫn đầu trái → vẫn theo phía
+            Assert.False(tilted.MarkOwn);
+
+            var look = new LevelAxisLook();
+            LevelAxisMarks.SetSide(tilted, look, Line, false, false); // tắt bên trái, bật bên phải
+            LevelAxisMarks.SetSide(tilted, look, Line, true, true);
+            Assert.True(LevelAxisMarks.Keep(tilted, look, Line, up)); // nghiêng quá 3°: luật phía thôi khớp → giữ như đang hiện
+            Assert.False(LevelAxisMarks.Shows(tilted, look, up, false));
+            Assert.True(LevelAxisMarks.Shows(tilted, look, up, true));
+            Assert.False(LevelAxisMarks.Keep(tilted, look, up, Line)); // đã Riêng
+        }
+
+        [Fact]
+        public void Reversed_And_Turn_Tell_How_The_Line_Moved()
+        {
+            Assert.True(LevelAxisMarks.Reversed(Line, Line.Reversed()));
+            Assert.False(LevelAxisMarks.Reversed(Line, Line));
+            Assert.False(LevelAxisMarks.Reversed(Line, new Segment2(Vector2.Zero, new Vector2(0, 500)))); // vuông góc: chưa ngược
+            Assert.False(LevelAxisMarks.Reversed(Line, new Segment2(Vector2.Zero, Vector2.Zero)));
+
+            Assert.Equal(Math.PI / 6, LevelAxisMarks.Turn(Line, new Segment2(Vector2.Zero, Angles.Direction(Math.PI / 6) * 50)), 9);
+            Assert.Equal(-Math.PI / 2, LevelAxisMarks.Turn(Line, new Segment2(new Vector2(3, 3), new Vector2(3, -9))), 9);
+            Assert.Equal(0, LevelAxisMarks.Turn(Line, new Segment2(Vector2.Zero, Vector2.Zero)), 9);
+        }
+
+        [Theory]
+        [InlineData(100, 100, 100, false, 1)]        // không đổi gì
+        [InlineData(100, 100, 50, false, 0.5)]       // đổi tỷ lệ
+        [InlineData(150, 100, 100, false, 1)]        // người dùng vừa phóng 1,5 lần: giữ
+        [InlineData(150, 100, 50, false, 0.5)]       // rồi đổi tỷ lệ: vẫn to hơn 1,5 lần
+        [InlineData(150, 100, 100, true, 0.6666667)] // chọn tỷ lệ ở panel: đúng cỡ
+        [InlineData(150, 0, 100, false, 0.6666667)]  // không rõ tỷ lệ cũ: về đúng tỷ lệ
+        [InlineData(0, 100, 100, false, 1)]
+        [InlineData(100, 100, 0, false, 1)]
+        public void Mark_Size_Follows_Scale_But_Keeps_User_Size(double size, double drawn, double wanted, bool exact, double factor) =>
+            Assert.Equal(factor, LevelAxisMarks.Resize(size, drawn, wanted, exact), 6);
+
+        [Fact]
+        public void New_Mark_On_Upright_Line_Runs_Outward()
+        {
+            var axis = new LevelAxis();
+            var upright = new Segment2(Vector2.Zero, new Vector2(0, 5000));
+            Assert.Equal(Math.PI / 2, LevelAxisMarks.Rotation(upright, axis), 9);
+            Assert.True(RunsLeft(LevelAxisMarks.Symbol(null, axis, upright, false, "0", 100)));  // đầu dưới: vạch chạy ngược trục X của block = xuống dưới
+            Assert.False(RunsLeft(LevelAxisMarks.Symbol(null, axis, upright, true, "0", 100)));
+            Assert.Equal(0, LevelAxisMarks.Rotation(Line.Reversed(), axis) % (2 * Math.PI), 9);  // vẽ phải → trái: chữ vẫn xuôi
+            Assert.True(RunsLeft(LevelAxisMarks.Symbol(null, axis, Line.Reversed(), true, "0", 100)));
+        }
+
+        private static bool RunsLeft(DeploySymbol symbol) => symbol.Attributes.First(a => a.Tag == LevelMarkTemplates.CosTag).RightAligned;
+
+        [Fact]
         public void Look_And_New_Fields_Round_Trip()
         {
             var look = new LevelAxisLook { Template = LevelMarkTemplates.Circle };
@@ -122,12 +191,13 @@ namespace TPArch.Core.Tests.Project
             Assert.Single(back.Sides!);
             Assert.NotSame(look.Sides, look.Clone().Sides);
 
-            var axis = new LevelAxis { Id = "x", StartMark = 5, MarkOwn = true, ShowEnd = true, NameHidden = true, EndFree = true };
+            var axis = new LevelAxis { Id = "x", StartMark = 5, MarkOwn = true, ShowEnd = true, NameHidden = true, EndFree = true, MarkScale = 50 };
             axis.Store(Line);
             LevelAxis copy = LevelAxisRules.Serializer.Unwrap(LevelAxisRules.Serializer.Wrap(axis));
             Assert.Equal(5, copy.StartMark);
             Assert.True(copy.MarkOwn && copy.ShowEnd && copy.NameHidden && copy.EndFree);
             Assert.False(copy.StartFree);
+            Assert.Equal(50, copy.MarkScale, 9);
             Assert.Equal(10000, copy.StoredLine!.Value.End.X, 9);
             Assert.NotSame(axis.Ends, axis.Clone().Ends);
 
@@ -135,6 +205,7 @@ namespace TPArch.Core.Tests.Project
             LevelAxis legacy = LevelAxisRules.Serializer.Unwrap(old);
             Assert.True(legacy.Legacy);
             Assert.Null(legacy.StoredLine);
+            Assert.Equal(0, legacy.MarkScale);
         }
 
         private static List<LevelAxisEnds> Stack(params bool[] freeLeft)

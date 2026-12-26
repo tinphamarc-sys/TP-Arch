@@ -1,0 +1,190 @@
+# Đặt đồ thẳng lên mặt cắt: món đứng trên sàn, dừng sát tường, sát món bên cạnh; mặt đứng ↔ mặt bên; gõ số trên dim; đổi Bằng · Đứng · Bên ngay trong lệnh; đồ treo đúng cách sàn
+
+kem _do-mat-cat
+
+## Giường nhìn từ trước: đứng trên sàn, giữa phòng; bấm lại không trùng; tab đầu giường sát hai bên
+anh tab-noi-that-cat
+lenh _.ZOOM _W -1500,3174 10500,10174
+xong
+lenh TPA_FURNITURE_PLACE
+cho 1500
+mong "đầu bảng có ba ô hình, đang vẽ mặt đứng" nut:"Vẽ mặt bên · E" = 1
+re 2500,1500
+cho 400
+anh re-giuong
+bam 2500,1500
+cho 500
+bam 2510,1400
+cho 500
+anh bam-lai-khong-trung
+nut "TD1"
+cho 400
+bam 1600,300
+cho 500
+bam 3400,300
+cho 500
+phim ESC
+xong
+lenh (do "a")
+xong
+in dong
+mong "giường giữa phòng, hai tab sát hai bên, đều đứng trên sàn; bấm lại không thêm" dong co "a=[1253,0,1703,500 NIGHTSTAND_450x400x500_TRUOC][1703,0,3303,1100 BED2_1600x2000x1100_TRUOC][3303,0,3753,500 NIGHTSTAND_450x400x500_TRUOC] do 3."
+anh giuong-va-tab
+phim CTRL+Z
+xong
+cho 500
+lenh (do "b")
+xong
+in dong
+mong "Ctrl+Z một lần lùi cả lệnh" dong co "b= do 0."
+
+## Mặt bên (E): lưng quay vào tường gần hơn; F quay ngược lại; R về mặt đứng
+lenh _.ZOOM _W -1500,3174 10500,10174
+xong
+lenh TPA_FURNITURE_PLACE
+cho 1500
+nut "G1"
+cho 400
+go e
+phim ENTER
+cho 500
+mong "đang vẽ mặt bên" nut:"Vẽ mặt đứng · E" = 1
+re 1300,600
+cho 400
+anh re-mat-ben
+bam 1300,600
+cho 500
+re 6700,600
+cho 400
+anh re-mat-ben-phai
+bam 6700,600
+cho 500
+phim R
+cho 500
+mong "R về mặt đứng" nut:"Vẽ mặt bên · E" = 1
+phim R
+cho 500
+re 4300,600
+phim F
+cho 300
+anh lat-mat-ben
+phim ESC
+xong
+lenh (do "c")
+xong
+in dong
+mong "hai mặt bên, đầu giường sát hai tường" dong co "c=[1120,0,3120,1100 BED2_1600x2000x1100_BEN][4885,0,6885,1100 BED2_1600x2000x1100_BEN L] do 2."
+phim CTRL+Z
+xong
+cho 500
+
+## Gõ số trên dim: Tab trái, rộng; ô thứ tư là cách sàn
+lenh _.ZOOM _W -1500,3174 10500,10174
+xong
+lenh TPA_FURNITURE_PLACE
+cho 1500
+nut "Vẽ mặt đứng · E"
+cho 500
+re 2500,600
+cho 300
+phim TAB
+cho 400
+anh go-so-trai
+go 300
+phim ENTER
+cho 600
+re 5500,600
+cho 300
+phim TAB
+cho 300
+phim TAB
+cho 300
+go 1800
+phim ENTER
+cho 600
+re 5500,650
+cho 300
+phim TAB
+cho 300
+phim TAB
+cho 300
+phim TAB
+cho 300
+phim TAB
+cho 400
+anh go-cach-san
+go 250
+phim ENTER
+cho 600
+bam 5500,660
+cho 500
+phim ESC
+xong
+lenh (do "d")
+xong
+in dong
+mong "trái cách tường 300; rộng 1800, cách sàn 250, giữa phòng phải" dong co "d=[1420,0,3020,1100 BED2_1600x2000x1100_TRUOC][4603,250,6403,1350 BED2_1800x2000x1100_TRUOC] do 2."
+anh go-so-xong
+phim CTRL+Z
+xong
+cho 500
+
+## Đổi hình ngay trong lệnh: bấm ô Bằng rồi E về mặt cắt
+lenh _.ZOOM _W -1500,3174 10500,10174
+xong
+lenh TPA_FURNITURE_PLACE
+cho 1500
+nut "Vẽ mặt bằng · M"
+cho 1200
+mong "vẫn trong lệnh, đang vẽ mặt bằng" bien:CMDNAMES co TPA_FURNITURE_PLACE
+mong "ô Đứng mời quay lại" nut:"Vẽ mặt đứng · E" = 1
+re 9000,6500
+cho 400
+anh re-mat-bang
+bam 9000,6500
+cho 500
+mong "một món mặt bằng" so:_NT_ = 1
+go e
+phim ENTER
+cho 1000
+mong "đã về mặt cắt" nut:"Vẽ mặt bên · E" = 1
+bam 2500,600
+cho 500
+phim ESC
+xong
+lenh (do "e")
+xong
+in dong
+mong "món sau đứng trên sàn mặt cắt" dong co "TRUOC] do 1."
+anh bang-va-cat
+phim CTRL+Z
+xong
+cho 500
+
+## Đồ treo: tủ bếp trên đúng cách sàn 1500, tủ dưới nằm thẳng bên dưới
+lenh _.ZOOM _W -1500,3174 10500,10174
+xong
+lenh TPA_FURNITURE_PLACE
+cho 1500
+nut "Phòng ngủ"
+cho 500
+nut "Bếp + ăn"
+cho 700
+nut "TB1"
+cho 400
+bam 2500,600
+cho 500
+nut "TB2"
+cho 400
+re 2520,600
+cho 400
+anh re-tu-treo
+bam 2520,600
+cho 500
+phim ESC
+xong
+lenh (do "g")
+xong
+in dong
+mong "tủ trên cách sàn 1500, thẳng tim tủ dưới" dong co "g=[1303,0,3703,860 KITCHEN_2400x600x860_TRUOC][1303,1500,3703,2200 KITCHENUP_2400x350x700_TRUOC] do 2."
+anh tu-bep

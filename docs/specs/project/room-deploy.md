@@ -96,6 +96,18 @@ quả sẽ tạo) → chỉnh → **Triển khai** → mặt bằng phòng + 4 m
 - Thiết lập bảng nhớ trên máy (quy tắc 22, `ToolState`): `deploy.layout / scale / gap / showDims / showLevels / showTitles / showCodes / templates / withSheet /
   wallType`, thư mục nhập / xuất mẫu `deploy.presets.folder`; nhóm thu gọn `deploy.dialog.*`.
 
+## Panel Thiết lập bộ: sửa nhiều ô liên tiếp, đổi tên mặt cắt (24/12)
+
+- **Mỗi lần đổi ô chỉ ghi ô VỪA đổi** lên bộ + phòng đang có trong bản vẽ (Core `DeployPanelEdits.MergeDeploy / MergeRoom` so với lần áp trước). Trước đây lần nào cũng ghi lại bản sao lúc mở panel nên
+  từ ô thứ hai trở đi mất dim, mất khung, kéo cửa / cao trần về số cũ. Gõ lại đúng số đang có → không vẽ lại. Bộ đã xóa mà panel còn mở → đóng panel, báo ngắn.
+- **Đổi tên mặt cắt = chỉ đổi tên**: hình, khung bản vẽ, tỷ lệ riêng, ghi chú, nét sửa tay ở yên chỗ. Tên là khóa hình nên trước khi dựng lại phải đổi khóa ở mọi nơi: dữ liệu bộ (Core
+  `DeployRenames.Apply`), thẻ nét rời, block mặt cắt (`DA-MCA-P1-TUONG` → `DA-MC1-P1-TUONG`) — `Services/DeployRenameAdopter.cs`. Tên hình "MẶT CẮT A" đã kéo tay mà chữ vẫn của tool → chữ theo tên mới, giữ chỗ.
+- Đổi chỗ hai tên (B ↔ C) làm được trong một lần sửa chữ trên ký hiệu, hoặc gõ lần lượt hai ô (giữa chừng báo "Hai mặt cắt trùng tên", chưa áp). Lấy tên của mặt cắt đang TẮT → mặt cắt tắt nhận tên cũ.
+- **"Vẽ lại cả nét sửa tay" là nút, chạy MỘT lần.** Trước là ô tích: quên bỏ tích thì mọi lần đổi ô sau đó xóa hết nét sửa tay.
+- Đặt bộ xong, bảng nhỏ ký hiệu hướng nhìn hiện ngay. Ctrl+Z / REDO → panel Thiết lập bộ đóng (ô trên panel không còn khớp bản vẽ).
+- Biết trước, chưa làm: sửa chữ trên ký hiệu khi panel đang mở thì ô tên trên panel chưa đổi theo (không ghi đè, mở lại là đúng). "Bố trí", "Khoảng cách", "Mỗi hình một khung", "Đặt vào khung bản vẽ" chưa có
+  tác dụng với bộ đã có — việc kế tiếp.
+
 ## TK4 — mặt bằng theo kịch bản + khung bản vẽ (đã code 02/11)
 
 - Nhóm "Mặt bằng thêm": mỗi kịch bản bản vẽ của file (`ViewTemplateStore` — kiến trúc, nội thất, lát sàn, trần…) được chọn → một mặt bằng phòng nữa trong khung:
@@ -409,7 +421,8 @@ Người dùng duyệt kế hoạch 11/11 ("làm đi") → làm B1 + B2 trước
   gộp / hatch / nét trát lọc theo tầng trên thẻ XData; cửa đi theo tường chủ (`wallHandle`); còn lại theo khung bao lưới + `levelId`. Giữ thứ tự vẽ (hatch dưới nét),
   layer khóa mở tạm, bản chèn gốc luôn ở Model, không tìm được tầng → báo (không lấy tầng đầu). Bộ quét vân tay đối tác (`Fingerprints.ScanModel`) và đọc tường của
   phòng (`WallEntities.InSpace`) cũng đọc block nhóm; `GroupBlockSpaces` nhớ kết quả theo giao dịch, bỏ qua block xref.
-- Giới hạn biết trước (làm ở chặng sau): bản chèn gốc bị MOVE / ROTATE / EXPLODE / ERASE → bộ đọc vẫn coi nội dung là toạ độ thật (B3 cảnh báo); tường mới vẽ ở
+- Giới hạn biết trước (làm ở chặng sau): bản chèn gốc bị MOVE / ROTATE / EXPLODE / ERASE → bộ đọc vẫn coi nội dung là toạ độ thật (B3 cảnh báo; khối Hệ trục: đã nhận đủ từ 25/12, spec
+  `grid-v2.md` mục "Lưới sửa tự do mọi cách"; khối đã xóa / đã tách không còn được đọc là mô hình); tường mới vẽ ở
   Model chưa nối / gộp vùng / bị cột cắt cùng tường trong block (B3: lệnh tool ghi thẳng vào block đang mở); bản vẽ kịch bản hạng mục Tường chép nguyên block TUONG
   (gồm cả cột / dầm / sàn); đồng bộ trong phiên (sửa bằng lệnh AutoCAD) với đối tượng trong block, theo dõi REFEDIT / BEDIT → B3; quét đối tác chi tiết → B7.
 ### Ghi chú B3 (đã code 11/11 — người dùng: "LÀM TIẾP")
@@ -776,10 +789,10 @@ Chặng con:
    - Bộ triển khai: mặt bằng phòng thêm ký hiệu loại `LevelMarkRules.Plan` (bấm → mini panel cos như mặt cắt; mục chung riêng `*mb` — đổi mẫu cos mặt bằng không đổi mặt cắt;
      tên dưới vạch mặc định trống). Tìm chỗ trống cho cả cụm tag + cos.
    - Mặt bằng gốc: mỗi phòng một block cos riêng (cùng định nghĩa block — `TPArch.Cad.AutoCAD.Interop.SymbolBlocks` dùng chung với bộ triển khai), dữ liệu `tpa.roomcos`
-     (mã phòng, điểm tag + chỗ cos lúc ghi, đặt riêng, chữ cos đã ghi), handle lưu ở `Room.LevelMarkHandle`. Core `RoomLevelMarkRules.Place`: MOVE tag → cos đi theo (MOVE cả
-     hai không dời hai lần); dời riêng cos → giữ chỗ người dùng; chưa dời riêng → tự căn lại khi đổi tỷ lệ / chữ. `CosText`: chữ sửa bằng EATTEDIT giữ. Xóa cos tay → phòng
+     (mã phòng, điểm tag + chỗ cos lúc ghi, đặt riêng, chữ cos đã ghi), handle lưu ở `Room.LevelMarkHandle`. Core `RoomLevelMarkRules.Follow`: dời, xoay, lật, phóng tag → cos đi theo (chọn cả
+     hai không làm hai lần); dời riêng cos → giữ chỗ người dùng; chưa dời riêng → tự căn lại khi đổi tỷ lệ / chữ. `CosText`: chữ sửa bằng EATTEDIT giữ. Xóa cos tay → phòng
      ẩn cos (`TagHideLevel`), tool không tự vẽ lại; nút mắt "Cos" trên mini panel phòng bật / tắt (mọi hình); cắt / dán, MIRROR, COPY nhận đúng cos chép theo; xóa tag bằng
-     ERASE → TPA_ROOM_UPDATE dọn cos mồ côi; bấm cos → mini panel của phòng. Mini panel cos đầy đủ (mẫu, gõ số) cho cos mặt bằng GỐC → C2. Dấu `SourceHash` bỏ handle cos.
+     ERASE → cos mất theo ngay, OOPS lấy lại đúng cos cũ (26/12); EXPLODE tag → cos ở lại làm block thường; bấm cos → mini panel của phòng. Mini panel cos đầy đủ (mẫu, gõ số) cho cos mặt bằng GỐC → C2. Dấu `SourceHash` bỏ handle cos.
      F 1019–1025.
    **Sau ảnh thử R1 (25/11):** "đồng bộ, layer, factor theo quy chuẩn, diện tích đang hơi sát tên phòng … cho size chữ tên phòng ở kí hiệu cao độ bằng với size chữ cote" →
    tag gốc + tag triển khai: block trên layer phòng, CHỮ trên layer chữ chuẩn (⚙ Tiêu chuẩn "text"; chưa có → TPA_TK_* như bộ triển khai), hệ số rộng 0,8, khe tên ↔ diện tích

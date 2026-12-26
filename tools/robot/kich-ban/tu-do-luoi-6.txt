@@ -1,0 +1,139 @@
+# Lưới trục: nét bị cắt thành nhiều khúc (AGENTS mục 29, 37). BREAK / TRIM khoét giữa để chừa chỗ cho chữ: bóng đứng yên, vẫn là một trục; dời, chép, xóa, lật thì mọi khúc cùng đi
+
+lenh _.OSMODE 0
+kem _luoi
+lenh _.ZOOM _W -9000,-7000 22000,19000
+xong
+lenh TPA_GRID_QUICK
+cho 1200
+nhap "Từ trái sang phải" "2x4200"
+nhap "Từ dưới lên trên" "2x5000"
+nut "Vẽ"
+cho 800
+go 0,0
+phim ENTER
+xong
+lam (ghi "A0" -9999 30000 0 0)
+lam (khuc "goc" 4100 4300)
+
+## 1. BREAK giữa trục 2: hai khúc, bóng đứng yên; vẽ lại vẫn vậy; một lần U là liền lại
+lenh _.BREAK (ssname (doc 4100 4300 -99999 99999) 0) _F 4200,2000 4200,3500 (ghi "A1" -9999 30000 0 0)
+xong
+lam (khuc "khuc 2" 4100 4300)
+lam (hb "bong 2" "2" 4100 4300)
+lam (ghi "A2" -9999 30000 0 0)
+lam (sanh "sau tool" "A1" "A2")
+in dong
+mong "hai khúc đúng chỗ cắt" dong co "khuc 2=4200:-1500..2000;4200:3500..11500;"
+mong "tool xong: không đổi gì so với ngay sau BREAK" dong co "sau tool GIONG=1"
+lam TPA_THU_VE_LUOI
+lam (ghi "A3" -9999 30000 0 0)
+lam (sanh "ve lai" "A1" "A3")
+in dong
+mong "vẽ lại: hai khúc còn nguyên" dong co "ve lai GIONG=1"
+anh cat-khuc
+
+## 2. Dời cả hai khúc: bóng đi theo, vẫn hai khúc
+lam _.MOVE (doc 4100 4300 -99999 99999)  0,0 600,0
+lam (khuc "doi 2" 4700 4900)
+lam (hb "bong doi" "2" 4700 4900)
+in dong
+mong "hai khúc ở 4800" dong co "doi 2=4800:-1500..2000;4800:3500..11500;"
+mong "hai bóng ở 4800" dong co "bong doi=4800:-2000;4800:12000;"
+mong "không còn gì ở 4200" dong khong "4200,"
+lam _.U
+lam (ghi "A4" -9999 30000 0 0)
+lam (sanh "lui doi" "A1" "A4")
+in dong
+mong "một lần U trả lại hai khúc + bóng" dong co "lui doi GIONG=1"
+
+## 3. Đổi đoạn thò trên bảng nhỏ: hai đầu ngoài dài ra, chỗ cắt đứng yên; bấm vào khúc trên vẫn ra bảng của trục 2
+lam _.ZOOM _W 1700,5500 6700,9500
+bam 4200,7500
+cho 1200
+anh bang-truc-2
+nhap "Trục thò quá giao điểm ngoài cùng — cả lưới" 2500
+cho 1500
+xong
+phim ESC
+phim ESC
+xong
+lam _.ZOOM _W -9000,-7000 22000,19000
+lam (khuc "tho" 4100 4300)
+in dong
+mong "đầu ngoài dài ra, chỗ cắt đứng yên" dong co "tho=4200:-2500..2000;4200:3500..12500;"
+lam TPA_THU_VE_LUOI
+lam (khuc "tho ve lai" 4100 4300)
+in dong
+mong "vẽ lại: như cũ" dong co "tho ve lai=4200:-2500..2000;4200:3500..12500;"
+
+## 4. Cắt thêm một chỗ, kéo rộng chỗ cắt bằng STRETCH: trục và bóng đứng yên
+lam (hb "bong truoc" "2" 4100 4300)
+lam _.BREAK (ssname (doc 4100 4300 3600 99999) 0) _F 4200,7000 4200,8000
+lam _.STRETCH _C 5000,3000 3600,4000  0,0 0,500
+lam (khuc "ba khuc" 4100 4300)
+lam (hb "bong sau" "2" 4100 4300)
+in dong
+mong "ba khúc, chỗ cắt dưới rộng thêm" dong co "ba khuc=4200:-2500..2000;4200:4000..7000;4200:8000..12500;"
+mong "bóng 2 không nhúc nhích" dong co "bong sau=4200:-3000;4200:13000;"
+anh ba-khuc
+
+## 5. Xóa khúc giữa: trục vẫn thế; xóa khúc trên cùng: trục ngắn lại, bóng về đầu còn lại; OOPS: về như trước
+lam (ghi "B1" -9999 30000 0 0)
+lam _.ERASE (doc 4100 4300 4100 6900)
+lam (khuc "xoa giua" 4100 4300)
+lam (hb "bong xoa giua" "2" 4100 4300)
+in dong
+mong "còn hai khúc ngoài" dong co "xoa giua=4200:-2500..2000;4200:8000..12500;"
+mong "bóng đứng yên" dong co "bong xoa giua=4200:-3000;4200:13000;"
+lam _.OOPS
+lam (ghi "B2" -9999 30000 0 0)
+lam (sanh "oops giua" "B1" "B2")
+in dong
+mong "OOPS khúc giữa: như cũ" dong co "oops giua GIONG=1"
+lam _.ERASE (doc 4100 4300 8100 99999)
+lam (hb "bong xoa tren" "2" 4100 4300)
+in dong
+mong "bóng trên về đầu khúc còn lại (7000)" dong co "bong xoa tren=4200:-3000;4200:7500;"
+lam _.OOPS
+lam (ghi "B3" -9999 30000 0 0)
+lam (sanh "oops tren" "B1" "B3")
+in dong
+mong "OOPS khúc trên: trục, bóng như cũ" dong co "oops tren GIONG=1"
+
+## 6. Xóa đúng khúc gốc (dưới cùng): hai khúc kia vẫn là trục 2; OOPS về như cũ
+lam _.ERASE (doc 4100 4300 -99999 100)
+lam (khuc "xoa goc" 4100 4300)
+lam (hb "bong xoa goc" "2" 4100 4300)
+in dong
+mong "hai khúc còn lại" dong co "xoa goc=4200:4000..7000;4200:8000..12500;"
+mong "bóng dưới về đầu khúc còn lại (4000)" dong co "bong xoa goc=4200:3500;4200:13000;"
+lam _.OOPS
+lam (ghi "B4" -9999 30000 0 0)
+lam (sanh "oops goc" "B1" "B4")
+in dong
+mong "OOPS khúc gốc: như cũ" dong co "oops goc GIONG=1"
+
+## 7. Xóa cả ba khúc: trục 2 bỏ khỏi lưới; OOPS: đủ ba khúc + bóng
+lam _.ERASE (doc 4100 4300 -99999 99999)
+lam (hb "bong xoa het" "2" 4100 4300)
+in dong
+mong "bóng 2 đi theo trục" dong co "bong xoa het="
+mong "không còn bóng 2" dong khong "bong xoa het=4200"
+lam _.OOPS
+lam (ghi "B5" -9999 30000 0 0)
+lam (sanh "oops het" "B1" "B5")
+in dong
+mong "OOPS cả trục: như cũ" dong co "oops het GIONG=1"
+
+## 8. Chép cả ba khúc sang chỗ trống giữa trục 2 và 3: thành trục mới cũng ba khúc, có bóng
+lam _.COPY (doc 4100 4300 -99999 99999)  0,0 2000,0
+lam (khuc "chep" 6100 6300)
+in dong
+mong "trục mới giữ chỗ cắt" dong co "chep=6200:-2500..2000;6200:4000..7000;6200:8000..12500;"
+anh chep-khuc
+lam _.U
+
+## 9. Cả lưới: MOVE, ROTATE, MIRROR, SCALE, COPY rồi vẽ lại
+tudo "ca luoi" het
+anh ca-luoi

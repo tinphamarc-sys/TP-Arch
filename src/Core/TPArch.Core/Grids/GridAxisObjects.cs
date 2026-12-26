@@ -17,7 +17,10 @@ namespace TPArch.Core.Grids
         [DataMember(Name = "axis", Order = 2)]
         public string Axis { get; set; } = string.Empty;
 
-        /// <summary>Bóng của trục (ADR-0020): thuộc tính bóng (TEN / TEN_2) → handle block reference bóng. Bản vẽ cũ: rỗng (bóng nằm trong block trục).</summary>
+        /// <summary>
+        /// Bóng của trục (ADR-0020): thuộc tính bóng (TEN / TEN_2) → handle block reference bóng. Bản vẽ cũ: rỗng (bóng nằm trong block trục). 0 = người dùng đã XÓA bóng này ở chỗ đặt này
+        /// (25/12, AGENTS mục 29 / 31) → tool không vẽ lại, chỗ đặt khác vẫn có bóng; bật lại ở mini panel trục.
+        /// </summary>
         [DataMember(Name = "bubbles", Order = 3, EmitDefaultValue = false)]
         public Dictionary<string, long> Bubbles { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
 
@@ -43,9 +46,23 @@ namespace TPArch.Core.Grids
         [DataMember(Name = "tool", Order = 8, EmitDefaultValue = false)]
         public List<double>? Tool { get; set; }
 
-        /// <summary>Handle các đường gãy (bóng bị đẩy ra) — Polyline riêng, xóa / vẽ lại cùng trục.</summary>
+        /// <summary>Độ giãn nét đứt tool đặt lần gần nhất, chưa nhân hệ số layer (nét đang giãn khác = người dùng đã đổi ở Properties → giữ); 0 = chưa ghi (bản vẽ cũ).</summary>
+        [DataMember(Name = "lts", Order = 9, EmitDefaultValue = false)]
+        public double LinetypeScale { get; set; }
+
+        /// <summary>
+        /// Handle đường gãy (bóng bị đẩy ra) ở đầu trục rồi cuối trục — Polyline riêng, xóa / vẽ lại cùng trục; <see cref="GridLeaders.Erased"/> = người dùng đã xóa, <see cref="GridLeaders.None"/> = đầu
+        /// đó không có. Bản vẽ trước 25/12: chỉ ghi các đường đang có. Không có đầu nào → null.
+        /// </summary>
         [DataMember(Name = "leaders", Order = 7, EmitDefaultValue = false)]
         public List<long>? Leaders { get; set; }
+
+        /// <summary>
+        /// Nét bị cắt thành nhiều khúc (BREAK, TRIM khoét giữa — <see cref="GridAxisPieces"/>): handle mọi khúc theo thứ tự dọc nét, gồm cả nét này. Khúc nào cũng mang đủ dữ liệu của trục
+        /// (khác nhau ở <see cref="Shape"/>) nên xóa khúc nào trục vẫn còn. Nét liền: null.
+        /// </summary>
+        [DataMember(Name = "pieces", Order = 10, EmitDefaultValue = false)]
+        public List<long>? Pieces { get; set; }
 
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
@@ -156,6 +173,9 @@ namespace TPArch.Core.Grids
 
             return tags;
         }
+
+        /// <summary>Bóng đầu ↔ bóng cuối.</summary>
+        public static string OtherTag(string tag) => string.Equals(tag, EndNameTag, StringComparison.OrdinalIgnoreCase) ? NameTag : EndNameTag;
 
         public static string Prompt(string tag) =>
             string.Equals(tag, EndNameTag, StringComparison.OrdinalIgnoreCase) ? "Tên trục (đầu kia)" : "Tên trục";

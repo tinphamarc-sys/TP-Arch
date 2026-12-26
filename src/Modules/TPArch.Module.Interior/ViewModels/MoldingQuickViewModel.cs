@@ -9,6 +9,7 @@ using System.Windows.Media;
 using TPArch.Core.Interior;
 using TPArch.Module.Interior.Services;
 using TPArch.UI.Mvvm;
+using TPArch.UI.QuickPanel;
 
 namespace TPArch.Module.Interior.ViewModels
 {
@@ -192,6 +193,8 @@ namespace TPArch.Module.Interior.ViewModels
         private bool _isEdit;
         private bool _isSection;
         private bool _isRun;
+        private bool _backward;
+        private CeilingMolding? _runPicture;
         private bool _isRoom;
         private bool _square;
         private bool _outlineOnly;
@@ -222,6 +225,8 @@ namespace TPArch.Module.Interior.ViewModels
         public MoldingQuickViewModel()
         {
             FlipCommand = new RelayCommand(() => Raise(new MoldingPatch { Flip = true }));
+            NextLeftCommand = new RelayCommand(() => NextEnd(left: true));
+            NextRightCommand = new RelayCommand(() => NextEnd(left: false));
             DeleteCommand = new RelayCommand(() => Raise(new MoldingPatch { Delete = true }), () => _isEdit);
             BindCommand = new RelayCommand(() => Ask(MoldingLibraryAction.Bind, string.Empty));
             PickCommand = new RelayCommand(() => Ask(MoldingLibraryAction.Pick, string.Empty));
@@ -283,7 +288,21 @@ namespace TPArch.Module.Interior.ViewModels
         public ObservableCollection<MoldingSetOption> SetOptions { get; } = new ObservableCollection<MoldingSetOption>();
 
         /// <summary>Kiểu đầu chỉ nhiều điểm (Cắt / Thấy / Cụt).</summary>
-        public IReadOnlyList<string> EndLabels { get; } = new[] { MoldingEnds.Label(MoldingEnds.Cut), MoldingEnds.Label(MoldingEnds.Seen), MoldingEnds.Label(MoldingEnds.Open) };
+        /// <summary>Dải chỉ thu nhỏ (đầu A = trái, đầu B = phải) cho hình trên bảng; null = không phải mặt cắt / mặt đứng.</summary>
+        public CeilingMolding? RunPicture
+        {
+            get => _runPicture;
+            private set => SetProperty(ref _runPicture, value);
+        }
+
+        public string LeftTip => EndTip("trái", LeftEnd);
+
+        public string RightTip => EndTip("phải", RightEnd);
+
+        /// <summary>Dải bấm từ phải sang trái: đầu bấm trước nằm bên phải.</summary>
+        private int LeftEnd => _backward ? _endB : _endA;
+
+        private int RightEnd => _backward ? _endA : _endB;
 
         public bool IsEdit
         {
@@ -293,7 +312,7 @@ namespace TPArch.Module.Interior.ViewModels
                 if (SetProperty(ref _isEdit, value))
                 {
                     OnPropertyChanged(nameof(CanBind));
-                    OnPropertyChanged(nameof(ShowEnds));
+                    OnPropertyChanged(nameof(ShowDoorCut));
                     RelayCommand.RaiseCanExecuteChanged();
                 }
             }
@@ -337,8 +356,8 @@ namespace TPArch.Module.Interior.ViewModels
         /// <summary>[Vát | Vuông] + [Gân | Viền]: chỉ trần mặt bằng (len nằm trùng mặt tường — không có, spec skirting.md câu 3).</summary>
         public bool ShowPlanStyle => IsPlan && !IsFloor;
 
-        /// <summary>[Cắt cửa | Liền]: len mặt bằng.</summary>
-        public bool ShowDoorCut => IsPlan && IsFloor;
+        /// <summary>[Cắt cửa | Liền]: len mặt bằng; lúc vẽ thì mặt cắt, mặt đứng cũng dừng ở cửa.</summary>
+        public bool ShowDoorCut => IsFloor && (IsPlan || !_isEdit);
 
         /// <summary>Len: Liền (không dừng ở cửa đi).</summary>
         public bool Continuous
@@ -429,8 +448,11 @@ namespace TPArch.Module.Interior.ViewModels
             }
         }
 
-        /// <summary>Chỉ nhiều điểm đang sửa → hiện Đầu A / Đầu B.</summary>
-        public bool ShowEnds => _isEdit && _isRun;
+        /// <summary>Chỉ / len trên mặt cắt, mặt đứng → hiện hình dải chỉ, bấm đầu nào đổi đầu đó.</summary>
+        public bool ShowEnds => _isRun;
+
+        /// <summary>[Tự do | Phòng]: đang vẽ trên mặt cắt, mặt đứng thì chưa gắn phòng (vẽ xong bấm chọn mới gắn).</summary>
+        public bool ShowRoom => _isEdit || !_isRun;
 
         /// <summary>Gạt [Tự do | Phòng] — Tự do mặc định (người dùng chốt 20/12 "vẽ tự do hơn, không gò ép").</summary>
         public bool IsRoom
@@ -509,7 +531,7 @@ namespace TPArch.Module.Interior.ViewModels
             set => Square = !value;
         }
 
-        /// <summary>Đầu A của chỉ nhiều điểm (chỉ số trong <see cref="EndLabels"/>).</summary>
+        /// <summary>Đầu bấm trước của dải (<see cref="MoldingEnds"/>).</summary>
         public int EndA
         {
             get => _endA;
@@ -517,6 +539,7 @@ namespace TPArch.Module.Interior.ViewModels
             {
                 if (SetProperty(ref _endA, MoldingEnds.Normalize(value)) && !_loading)
                 {
+                    Picture();
                     Raise(new MoldingPatch { EndA = _endA });
                 }
             }
@@ -529,6 +552,7 @@ namespace TPArch.Module.Interior.ViewModels
             {
                 if (SetProperty(ref _endB, MoldingEnds.Normalize(value)) && !_loading)
                 {
+                    Picture();
                     Raise(new MoldingPatch { EndB = _endB });
                 }
             }
@@ -754,6 +778,11 @@ namespace TPArch.Module.Interior.ViewModels
 
         public ICommand CommitCosCommand { get; }
 
+        /// <summary>Bấm nửa trái / nửa phải của hình dải chỉ: cắt → thấy → cụt.</summary>
+        public ICommand NextLeftCommand { get; }
+
+        public ICommand NextRightCommand { get; }
+
         public ICommand CommitSupplierCommand { get; }
 
         public ICommand CommitPriceCommand { get; }
@@ -776,6 +805,7 @@ namespace TPArch.Module.Interior.ViewModels
                 _isRun = molding.IsRun;
                 IsSection = !molding.IsPlan;
                 OnPropertyChanged(nameof(ShowEnds));
+                OnPropertyChanged(nameof(ShowRoom));
                 IsRoom = molding.InRoom || molding.AwaitRoom || (_isRoom && !isEdit); // lúc vẽ nhớ lựa chọn gạt; lúc sửa theo chỉ
                 RoomText = molding.RoomName ?? string.Empty;
                 Square = molding.SquareEnds;
@@ -784,6 +814,8 @@ namespace TPArch.Module.Interior.ViewModels
                 LockRatio = !molding.FreeRatio;
                 EndA = molding.Run?.EndA ?? MoldingEnds.Cut;
                 EndB = molding.Run?.EndB ?? MoldingEnds.Cut;
+                _backward = molding.Run?.Direction < 0;
+                Picture();
                 WidthText = N(molding.Width);
                 HeightText = N(molding.Height);
                 CosText = MoldingRules.ElevationText(molding.Elevation);
@@ -802,6 +834,38 @@ namespace TPArch.Module.Interior.ViewModels
             {
                 _loading = false;
             }
+        }
+
+        private static string EndTip(string side, int end) =>
+            $"Đầu {side}: {MoldingEnds.Label(end).ToLowerInvariant()} — bấm đổi sang {MoldingEnds.Label(MoldingEnds.Next(end)).ToLowerInvariant()}";
+
+        private void NextEnd(bool left)
+        {
+            if (left == _backward)
+            {
+                EndB = MoldingEnds.Next(EndB);
+            }
+            else
+            {
+                EndA = MoldingEnds.Next(EndA);
+            }
+
+            QuickPanelWindow.FocusDrawing();
+        }
+
+        /// <summary>Hình dải chỉ theo biên dạng, cỡ, hai đầu đang có.</summary>
+        private void Picture()
+        {
+            CeilingMolding? picture = null;
+            if (_isRun)
+            {
+                picture = _committed.Clone();
+                picture.Run = new MoldingRun { EndA = LeftEnd, EndB = RightEnd };
+            }
+
+            RunPicture = picture;
+            OnPropertyChanged(nameof(LeftTip));
+            OnPropertyChanged(nameof(RightTip));
         }
 
         /// <summary>Gạt Phòng lúc VẼ (host nhớ trên máy); không phát thay đổi.</summary>

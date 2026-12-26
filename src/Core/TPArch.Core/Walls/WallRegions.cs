@@ -31,9 +31,10 @@ namespace TPArch.Core.Walls
     public sealed class WallRegionPiece
     {
         public WallRegionPiece(string key, string wallId, IEnumerable<IReadOnlyList<IReadOnlyList<Vector2>>> regions, IReadOnlyList<Vector2>? leftEdge,
-            IReadOnlyList<Vector2>? rightEdge, bool closed = false)
+            IReadOnlyList<Vector2>? rightEdge, bool closed = false, bool alone = false)
         {
             Closed = closed;
+            Alone = alone;
             Key = key ?? string.Empty;
             WallId = wallId ?? string.Empty;
             Regions = (regions ?? Enumerable.Empty<IReadOnlyList<IReadOnlyList<Vector2>>>()).ToList();
@@ -56,6 +57,9 @@ namespace TPArch.Core.Walls
 
         /// <summary>Tường kín (mép là vòng).</summary>
         public bool Closed { get; }
+
+        /// <summary>Tường đang tắt trim giao (riêng tường này, hoặc tắt "Tự động"): chồng lên tường khác thì để nguyên hai nét, không hợp thân (<see cref="WallRegionOverlap"/>).</summary>
+        public bool Alone { get; }
     }
 
     /// <summary>Một vòng của vùng gộp: đỉnh + nguồn từng cạnh (cạnh i nối đỉnh i → i+1, vòng kín).</summary>
@@ -107,7 +111,8 @@ namespace TPArch.Core.Walls
     /// <summary>
     /// Gộp thân các tường cùng vật liệu thành vùng (ADR-0021, người dùng chốt 10/11 — "gộp tường cùng vật liệu"): sau làm sạch góc (<see cref="WallJoiner"/>) các thân tường
     /// chỉ CHẠM CẠNH, không chồng → gộp = chập đỉnh gần nhau, cắt cạnh tại đỉnh nằm trên nó (chữ T), bỏ cặp cạnh trùng ngược chiều, nối cạnh còn lại thành vòng. Mỗi cạnh
-    /// giữ nguồn (tường + mặt trái / phải / đầu) để đọc lại sửa của đối tác. Thuần — test <c>WallRegionTests</c>.
+    /// giữ nguồn (tường + mặt trái / phải / đầu) để đọc lại sửa của đối tác. Thân tường chồng lên nhau (chép đè, nút nhiều tường) được hợp trước (<see cref="WallRegionOverlap"/>).
+    /// Thuần — test <c>WallRegionTests</c>, <c>WallRegionOverlapTests</c>.
     /// </summary>
     public static class WallRegions
     {
@@ -324,7 +329,7 @@ namespace TPArch.Core.Walls
 
         /// <summary>Đầu vào gộp của một tường từ hình đã tính (<see cref="WallGeometry.Compute(Wall)"/> + cắt cột).</summary>
         public static WallRegionPiece PieceOf(Wall wall, WallShape shape) =>
-            new WallRegionPiece(KeyOf(wall), wall.Id, shape.HatchRegions, shape.LeftEdge, shape.RightEdge, wall.Closed);
+            new WallRegionPiece(KeyOf(wall), wall.Id, shape.HatchRegions, shape.LeftEdge, shape.RightEdge, wall.Closed, (wall.NoJoin || shape.KeepApart) && !wall.IsFree);
 
         public static List<WallRegion> Build(IEnumerable<WallRegionPiece> pieces, double tolerance = SnapTolerance)
         {
@@ -338,6 +343,48 @@ namespace TPArch.Core.Walls
         }
 
         private static List<WallRegion> BuildGroup(string key, List<WallRegionPiece> pieces, double tol)
+        {
+            WallRegionOverlap overlap = WallRegionOverlap.Resolve(pieces, p => LoopsOf(p, tol), tol);
+            List<WallRegion> result = Join(key, overlap.Plain.SelectMany(p => LoopsOf(p, tol)).Concat(overlap.Merged), tol);
+            result.AddRange(overlap.Covered.SelectMany(p => Join(key, LoopsOf(p, tol), tol)));
+            return result;
+        }
+
+        /// <summary>Vòng thân một tường: biên ngoài ngược chiều kim đồng hồ, lỗ cùng chiều; mỗi cạnh nhớ mặt tường (trái / phải / đầu).</summary>
+        internal static List<SourcedLoop> LoopsOf(WallRegionPiece piece, double tol = SnapTolerance)
+        {
+            var result = new List<SourcedLoop>();
+            foreach (IReadOnlyList<IReadOnlyList<Vector2>> region in piece.Regions)
+            {
+                for (int r = 0; r < region.Count; r++)
+                {
+                    List<Vector2> points = Polyline2.RemoveDuplicates(region[r] ?? Array.Empty<Vector2>(), true);
+                    if (points.Count < 3)
+                    {
+                        continue;
+                    }
+
+                    double area = Polyline2.SignedArea(points);
+                    if (Math.Abs(area) <= tol * tol)
+                    {
+                        continue;
+                    }
+
+                    bool outer = r == 0;
+                    if ((outer && area < 0) || (!outer && area > 0))
+                    {
+                        points.Reverse();
+                    }
+
+                    result.Add(new SourcedLoop(points, points.Select((p, i) => WallRegionRoles.Source(piece.WallId, Role(piece, p, points[(i + 1) % points.Count], tol))).ToList()));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Gộp các vòng chỉ chạm cạnh nhau thành vùng.</summary>
+        private static List<WallRegion> Join(string key, IEnumerable<SourcedLoop> bodies, double tol)
         {
             var vertices = new List<Vector2>();
             var grid = new Dictionary<(long, long), List<int>>();
@@ -374,43 +421,18 @@ namespace TPArch.Core.Walls
                 return vertices.Count - 1;
             }
 
-            // 1. Cạnh có hướng: biên ngoài ngược chiều kim đồng hồ, lỗ cùng chiều.
+            // 1. Cạnh có hướng (đỉnh đã chập).
             var edges = new List<(int A, int B, string Source)>();
-            foreach (WallRegionPiece piece in pieces)
+            foreach (SourcedLoop body in bodies)
             {
-                foreach (IReadOnlyList<IReadOnlyList<Vector2>> region in piece.Regions)
+                List<int> indices = body.Points.Select(Snap).ToList();
+                for (int i = 0; i < indices.Count; i++)
                 {
-                    for (int r = 0; r < region.Count; r++)
+                    int a = indices[i];
+                    int b = indices[(i + 1) % indices.Count];
+                    if (a != b)
                     {
-                        List<Vector2> points = Polyline2.RemoveDuplicates(region[r] ?? Array.Empty<Vector2>(), true);
-                        if (points.Count < 3)
-                        {
-                            continue;
-                        }
-
-                        double area = Polyline2.SignedArea(points);
-                        if (Math.Abs(area) <= tol * tol)
-                        {
-                            continue;
-                        }
-
-                        bool outer = r == 0;
-                        if ((outer && area < 0) || (!outer && area > 0))
-                        {
-                            points.Reverse();
-                        }
-
-                        List<int> indices = points.Select(Snap).ToList();
-                        int n = indices.Count;
-                        for (int i = 0; i < n; i++)
-                        {
-                            int a = indices[i];
-                            int b = indices[(i + 1) % n];
-                            if (a != b)
-                            {
-                                edges.Add((a, b, WallRegionRoles.Source(piece.WallId, Role(piece, vertices[a], vertices[b], tol))));
-                            }
-                        }
+                        edges.Add((a, b, body.Sources[i]));
                     }
                 }
             }

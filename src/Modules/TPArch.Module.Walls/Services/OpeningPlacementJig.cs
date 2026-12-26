@@ -115,6 +115,9 @@ namespace TPArch.Module.Walls.Services
         /// </summary>
         public double StandingThickness { get; set; }
 
+        /// <summary>Hiện từ khóa C / D: sang đặt cửa trên mặt cắt, mặt đứng.</summary>
+        public bool Views { get; set; }
+
         /// <summary>Hướng trục X của UCS (radian) — cửa đứng riêng xoay theo UCS.</summary>
         public double StandingBase { get; set; }
 
@@ -248,6 +251,11 @@ namespace TPArch.Module.Walls.Services
                 if (StandingThickness > 0)
                 {
                     options.Keywords.AddKey(KeyRotate, "R", "Xoay");
+                }
+
+                if (Views)
+                {
+                    DrawViewKeys.Add(options.Keywords, TPArch.Core.Palette.DrawViews.Plan);
                 }
             }
 

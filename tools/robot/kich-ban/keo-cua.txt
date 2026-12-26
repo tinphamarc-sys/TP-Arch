@@ -15,7 +15,7 @@ lenh (defun cua (ten / s i e b l) (setq s (bo) i 0) (while (and s (< i (sslength
 ## Chuẩn bị: hai tường ngang, một tường đứng, cửa trái bản lề trái, cửa phải lật bản lề sang phải
 lenh _.OSMODE 0
 # khung nhìn đặt hình ở dải dưới, bảng Cửa không che hình tạm
-lenh _.ZOOM _W -1000,-450 13000,17750
+lenh _.ZOOM _W -1000,-700 13000,17500
 xong
 lenh TPA_WALL_DRAW
 cho 1500
@@ -134,7 +134,8 @@ anh sang-tuong-vuong-goc
 bam 11020,2004
 xong
 lenh (cua "H")
-mong "tường vuông góc: cửa quay theo" dong co "H CUA=2 | TUONG+@2000,0 BL=-450,50 MO=186,686 | TUONG+@11000,2000 BL=-50,450 MO=-686,-186"
+mong "sang tường vuông góc, đúng chỗ thả" dong co "H CUA=2 | TUONG+@2000,0 BL=-450,50 MO=186,686 | TUONG+@11000,2"
+mong "cửa quay theo tường" dong co "BL=-50,450 MO=-686,-186"
 phim CTRL+Z
 xong
 cho 800

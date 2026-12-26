@@ -41,6 +41,7 @@ namespace TPArch.Module.Interior
             TPArch.UI.QuickPanel.DimInputBox.ShowModal = window => Autodesk.AutoCAD.ApplicationServices.Application.ShowModalWindow(
                 Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle, window, false); // ô gõ số trên dim tạm: AutoCAD không nhớ chỗ của hộp
 
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Interior, "interior.rooms.furniture", string.Empty, 11, () => FurnitureStrip.Create(host.Commands)));
             _panel = new RoomQuickPanelHost(host.Commands);
             InteriorRuntime.Panel = _panel;
             _furniturePanel = new FurnitureQuickPanelHost(host.Commands);
@@ -60,6 +61,9 @@ namespace TPArch.Module.Interior
             // ADR-0011 I6: tag phòng / đồ nội thất là block có tên + thuộc tính → sửa bằng lệnh AutoCAD thì đồng bộ; bộ áp file đối tác.
             EditSync.Register(InteriorCommandNames.SyncAuto, (tr, db, scope) => InteriorEditSync.NeedsSync(tr, db, scope),
                 (message, ex) => InteriorRuntime.Logger?.Error(message, ex));
+            // Tường vừa đổi (tool hay lệnh AutoCAD) → phòng cạnh đó tính lại; chạy sau cùng, khi mọi lệnh đồng bộ đã xong.
+            EditSync.RegisterLast(InteriorCommandNames.RoomWallsAuto, db => RoomWallFollower.Notes(db).Any, RoomWallFollower.Needed, (message, ex) => InteriorRuntime.Logger?.Error(message, ex));
+            EditSync.DeferDuringBlockEdit(InteriorCommandNames.RoomWallsAuto);
             PartnerAppliers.Register(new InteriorPartnerApplier(BimKinds.Room));
             TPArch.Cad.AutoCAD.LevelScaleFollowers.Register(new RoomLevelScaleFollower()); // B6c2: tỷ lệ tầng đổi → tag phòng của tầng
             PartnerAppliers.Register(new InteriorPartnerApplier(BimKinds.Furniture));
@@ -94,6 +98,7 @@ namespace TPArch.Module.Interior
         {
             EditSync.Unregister(InteriorCommandNames.SyncAuto);
             EditSync.Unregister(InteriorCommandNames.MoldingSyncAuto);
+            EditSync.UnregisterLast(InteriorCommandNames.RoomWallsAuto);
             _watchers?.Dispose();
             _watchers = null;
             _skirtingDoors?.Dispose();

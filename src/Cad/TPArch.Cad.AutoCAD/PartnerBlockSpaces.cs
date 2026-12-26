@@ -225,7 +225,7 @@ namespace TPArch.Cad.AutoCAD
         }
 
         /// <summary>Mở khóa tạm các layer của nội dung block (TransformBy trên layer khóa ném lỗi); nơi gọi khóa lại.</summary>
-        private static List<LayerTableRecord> Unlock(Transaction tr, BlockTableRecord record)
+        internal static List<LayerTableRecord> Unlock(Transaction tr, BlockTableRecord record)
         {
             var locked = new List<LayerTableRecord>();
             var seen = new HashSet<ObjectId>();

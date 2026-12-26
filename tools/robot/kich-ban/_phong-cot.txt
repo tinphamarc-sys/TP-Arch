@@ -1,0 +1,35 @@
+# Phòng 5 × 4 m bốn tường nối góc, không cửa, không tag; một cột 200 × 200 giữa tường dưới (2500,-50) (dùng chung: kem _phong-cot; kịch bản đã kem _dem-tuong)
+lenh _.OSMODE 0
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+go 5000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh (lay)
+lenh (ke "PHONG")
+xong
+mong "Phòng chưa có cột: tường liền" dong co "PHONG tim1 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+lenh TPA_COLUMN_PLACE
+cho 1200
+go 2500,-50
+phim ENTER
+cho 400
+phim ENTER
+xong
+lenh (ke "COCOT")
+xong
+mong "Đặt cột: tường dừng ở mặt cột" dong co "COCOT tim1 bien1 to1 net1 hatch1 cua/0 kin dai36600 dt182"

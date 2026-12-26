@@ -12,6 +12,7 @@ using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
+using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Module.Components.Services;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
@@ -27,10 +28,14 @@ namespace TPArch.Module.Components.Commands
     /// </summary>
     public sealed partial class ComponentCommands
     {
-        /// <summary>Rê cột theo con trỏ (hút giao trục) → bấm đặt, lặp tới Enter. X xoay 90°, T = mọi giao trục trong khung.</summary>
+        /// <summary>Đặt cột theo hình đang chọn Bằng · Cắt · Đứng (<see cref="ByView"/>).</summary>
         [CommandMethod(ComponentCommandNames.ColumnPlace)]
-        public void PlaceColumns()
+        public void PlaceColumns() => ByView(SolidKinds.Column, PlaceColumnsOnPlan);
+
+        /// <summary>Mặt bằng: rê cột theo con trỏ (hút giao trục) → bấm đặt, lặp tới Enter. X xoay 90°, T = mọi giao trục trong khung. Trả về hình vừa đổi bằng từ khóa C / D.</summary>
+        private static string? PlaceColumnsOnPlan()
         {
+            string? view = null;
             Run("đặt cột", (doc, ed, settings) =>
             {
                 ComponentsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
@@ -41,7 +46,7 @@ namespace TPArch.Module.Components.Commands
                 LevelSpan level = ComponentsRuntime.CurrentLevel();
                 if (nodes.Count == 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: bản vẽ chưa có lưới trục (TPA_GRID_FORM) — cột đặt tự do theo con trỏ.");
+                    ed.WriteMessage("\nTP-Arch: chưa có lưới trục — cột đặt tự do.");
                 }
 
                 var jig = new ColumnJig(current, nodes, SettingsRules.TextHeight(ComponentsRuntime.Working(settings)), Point3d.Origin); // tỷ lệ tầng đang vẽ (B6c2)
@@ -67,6 +72,12 @@ namespace TPArch.Module.Components.Commands
                     while (true)
                     {
                         PromptResult result = ed.Drag(jig);
+                        view = result.Status == PromptStatus.Keyword ? DrawViewKeys.ViewOf(result.StringResult) : null;
+                        if (view != null)
+                        {
+                            break;
+                        }
+
                         if (result.Status == PromptStatus.Keyword)
                         {
                             if (string.Equals(result.StringResult, ColumnJig.KeywordRotate, StringComparison.OrdinalIgnoreCase))
@@ -118,6 +129,7 @@ namespace TPArch.Module.Components.Commands
 
                 Report(ed, placed, skipped, warnings);
             });
+            return view;
         }
 
         /// <summary>Quét khung → cột (kiểu đang chọn) tại MỌI giao trục trong khung; giao trục đã có cột thì bỏ qua.</summary>
@@ -133,7 +145,7 @@ namespace TPArch.Module.Components.Commands
                 {
                     // Không lưới → đặt cột tự do theo con trỏ, không bắt tạo lưới trước (ADR-0025).
                     ed.WriteMessage("\nTP-Arch: chưa có lưới trục — đặt cột tự do.");
-                    PlaceColumns();
+                    ByView(SolidKinds.Column, PlaceColumnsOnPlan, fromPlan: true);
                     return;
                 }
 
@@ -179,7 +191,7 @@ namespace TPArch.Module.Components.Commands
                             continue;
                         }
 
-                        var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                        var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                         if (patch.Delete)
                         {
                             renderer.Erase(reference);
@@ -239,7 +251,7 @@ namespace TPArch.Module.Components.Commands
                             ColumnRules.ApplyLevel(item.Column, level.Id, level.Bottom, level.Top);
                         }
 
-                        renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Column);
+                        renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForRead), item.Column);
                         count++;
                     }
 

@@ -73,12 +73,45 @@ namespace TPArch.Robot
 
         public static void Minimize(IntPtr window) => ShowWindow(window, 7); // không giành cửa sổ đang dùng
 
-        /// <summary>Đặt cửa sổ vào nửa phải màn hình chính, không giành cửa sổ người dùng đang dùng.</summary>
-        protected static void RightHalf(IntPtr window)
+        /// <summary>
+        /// Đặt cửa sổ vào chỗ người dùng nhường (<see cref="Area"/>), không giành cửa sổ người dùng đang dùng. Chỗ được chỉ định thì đưa lên trên các cửa sổ khác ở đó để người dùng xem được.
+        /// </summary>
+        protected static void Put(IntPtr window, string place)
+        {
+            Rectangle at = Area(place);
+            ShowWindow(window, 4); // hiện, không kích hoạt
+            if (place.Length == 0)
+            {
+                SetWindowPos(window, IntPtr.Zero, at.Left, at.Top, at.Width, at.Height, 0x0010 | 0x0004);
+                return;
+            }
+
+            foreach (int layer in new[] { -1, -2 }) // ghim lên trên cùng rồi thôi ghim: nổi lên mà không kích hoạt
+            {
+                SetWindowPos(window, new IntPtr(layer), at.Left, at.Top, at.Width, at.Height, 0x0010);
+            }
+        }
+
+        /// <summary>Chỗ đặt: <c>phai</c> (mặc định), <c>trai</c>, <c>tren</c>, <c>duoi</c> = nửa màn hình chính; <c>x,y,rộng,cao</c> = đúng khung đó, màn hình nào cũng được.</summary>
+        private static Rectangle Area(string place)
         {
             Rectangle work = System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea;
-            ShowWindow(window, 4); // hiện, không kích hoạt
-            SetWindowPos(window, IntPtr.Zero, work.Left + work.Width / 2, work.Top, work.Width / 2, work.Height, 0x0010 | 0x0004);
+            int w = work.Width / 2, h = work.Height / 2;
+            switch (place)
+            {
+                case "":
+                case "phai":
+                    return new Rectangle(work.Left + w, work.Top, w, work.Height);
+                case "trai":
+                    return new Rectangle(work.Left, work.Top, w, work.Height);
+                case "tren":
+                    return new Rectangle(work.Left, work.Top, work.Width, h);
+                case "duoi":
+                    return new Rectangle(work.Left, work.Top + h, work.Width, h);
+                default:
+                    int[] box = place.Split(',').Select(t => int.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                    return new Rectangle(box[0], box[1], box[2], box[3]);
+            }
         }
 
         /// <summary>Đưa AutoCAD thử lên trước.</summary>

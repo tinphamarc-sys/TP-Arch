@@ -1,0 +1,11 @@
+# Dùng chung cho kịch bản trần trên mặt cắt, mặt đứng: phòng trái 1120–3885, phòng phải 4120–6885, sàn 0, mặt dưới sàn trên 3500 (kèm _cua-mat-cat)
+# (tran "nhãn" n) in món trần thứ n (0 = món mới nhất): nhãn= các đỉnh | layer, khung từng nét đi theo (frame, led.N, hanger.N), số trần đang có
+# (vay "nhãn") in số nét đi theo cấu kiện còn trên bản vẽ (kể cả của tường, sàn) và số mảng hatch
+# (phu "hanger.1" n) trả về nét đi theo của món trần thứ n, để đưa cho lệnh CAD
+
+kem _cua-mat-cat
+lenh (defun mot (n / s i e c x) (setq s (ssget "_X" '((0 . "LWPOLYLINE") (-3 ("TPA_MC")))) i 0 c 0) (if s (while (< i (sslength s)) (setq e (ssname s i)) (if (= (loai e) "ceiling") (progn (if (= c n) (setq x e)) (setq c (1+ c)))) (setq i (1+ i)))) (setq so_tran c) x)
+lenh (defun tran (nhan n / x r d) (setq x (mot n) r "") (if x (foreach d (entget x) (if (= (car d) 10) (setq r (strcat r " " (so (cadr d)) "," (so (caddr d))))))) (princ (strcat nhan "=" (if x (strcat r " | " (cdr (assoc 8 (entget x))) (theo x)) "khong") " con " (itoa so_tran) ".")) (princ))
+lenh (defun vay (nhan / s h) (setq s (ssget "_X" '((-3 ("TPA_MC_NET")))) h (ssget "_X" '((0 . "HATCH")))) (princ (strcat nhan "=" (itoa (if s (sslength s) 0)) " net, " (itoa (if h (sslength h) 0)) " hatch.")) (princ))
+lenh (defun phu (k n / d p r) (foreach d (cdadr (assoc -3 (entget (mot n) '("TPA_MC")))) (if (= (car d) 1000) (progn (setq p (cdr d)) (if (= (substr p 1 (+ 3 (strlen k))) (strcat "l:" k "=")) (setq r (handent (substr p (+ 4 (strlen k))))))))) r)
+xong

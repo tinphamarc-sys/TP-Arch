@@ -59,7 +59,7 @@ namespace TPArch.Module.Components.Services
                         warnings.Add($"Cột {Label(name)}: bỏ gắn lưới — {reason} (giữ nguyên chỗ).");
                     }
 
-                    columns.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Column);
+                    columns.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForRead), item.Column);
                 }
 
                 foreach (string warning in columns.Warnings)

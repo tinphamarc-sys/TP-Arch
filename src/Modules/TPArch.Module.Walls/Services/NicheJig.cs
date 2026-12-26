@@ -154,6 +154,9 @@ namespace TPArch.Module.Walls.Services
 
         public bool Flip { get; set; }
 
+        /// <summary>Hiện từ khóa C / D: sang đặt hốc trên mặt cắt, mặt đứng.</summary>
+        public bool Views { get; set; }
+
         /// <summary>Bước kéo dọc mặt (mini panel tường — số trên dim tạm khớp bước, AGENTS mục 19).</summary>
         public double Step => WallsRuntime.SnapStep;
 
@@ -180,6 +183,11 @@ namespace TPArch.Module.Walls.Services
             options.Keywords.AddKey(KeyFlip, "F", "Lật mặt");
             options.Keywords.AddKey(KeyFrame, "V", "Vẽ khung");
             options.Keywords.AddKey(KeyLines, "N", "Từ nét");
+            if (Views)
+            {
+                DrawViewKeys.Add(options.Keywords, TPArch.Core.Palette.DrawViews.Plan);
+            }
+
             options.Keywords.Add(KeyDistance, KeyDistance, KeyDistance, false, true); // Tab — ẩn ở dòng lệnh
             options.AppendKeywordsToMessage = true;
             PromptPointResult result = prompts.AcquirePoint(options);
