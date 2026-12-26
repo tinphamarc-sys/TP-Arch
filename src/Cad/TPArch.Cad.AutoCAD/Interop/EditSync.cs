@@ -499,7 +499,14 @@ namespace TPArch.Cad.AutoCAD.Interop
                     return;
                 }
 
-                if (state.CommandTail && (obj is Hatch || obj is Curve || obj is MLeader || obj is DrawOrderTable || obj is DimStyleTableRecord))
+                if (obj is DrawOrderTable || obj is DimStyleTableRecord || obj is LinetypeTableRecord || obj is BlockTableRecord)
+                {
+                    // Đồ tạm của AutoCAD (kích thước động lúc kéo tay nắm polyline: tạo ngay lúc bấm, xóa sau khi lệnh đã xong — robot 26/12), không phải một bước UNDO. Người dùng thêm, sửa
+                    // hình thì chính hình đó cũng báo.
+                    return;
+                }
+
+                if (state.CommandTail && (obj is Hatch || obj is Curve || obj is MLeader))
                 {
                     return; // AutoCAD tự cập nhật sau CommandEnded (đo 10/11; 24/12: gỡ liên kết hatch khỏi nét bao vừa xóa) — thuộc bước của lệnh vừa xong
                 }

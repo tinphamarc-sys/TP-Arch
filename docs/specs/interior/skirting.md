@@ -31,7 +31,8 @@ nét len C1d, mắt "Nét len") đã bỏ; dữ liệu cũ (`Room.SkirtingHeight
 - Mặt cắt nhiều điểm: góc sàn – tường → các góc gấp → điểm cuối, cùng cos điểm đầu; đầu Cắt / Thấy / Cụt (C), góc gấp hiện hình len; nét đỉnh + nét bậc; len che nét thấy cạnh tường
   phía sau (cắt / trả nét như chỉ trần). Biên dạng gốc (0, 0) = góc SÀN – tường, x ra khỏi tường, y LÊN.
 - Mini panel: tiêu đề "Len tường L1 · Gỗ phẳng" + dòng phụ; [Tự do | Phòng] … [Cắt cửa | Liền]; 5 mẫu gần đây; Cao · Dày · 🔒 · Cos; ▸ Thư viện; ▸ Nâng cao: Mã NCC + Giá.
-- Polyline thường mang dữ liệu + vân tay, sửa tự do bằng lệnh AutoCAD, đồng bộ sau lệnh; chọn nhiều len sửa một lần.
+- Polyline thường mang dữ liệu + vân tay, sửa tự do bằng lệnh AutoCAD, đồng bộ sau lệnh; chọn nhiều len sửa một lần. Kết quả từng lệnh (26/12): bảng "Sửa bằng lệnh AutoCAD" của spec
+  ceiling-molding.md — trên mặt cắt, mặt đứng y như dải chỉ trần (bấm một nét là chọn cả dải); trên mặt bằng len chỉ có một nét nên SCALE không đổi Cao / Dày.
 - Mẫu tool: L1 Gỗ phẳng 12×100, L2 Cổ điển 18×120, L3 Gạch cắt 10×100, L4 Nhựa vát 15×80, L5 Nhôm âm 10×60.
 
 ## Len theo cửa (24/12, robot tìm ra: dời cửa mà len vẫn hở chỗ cũ, chạy xuyên cửa mới)

@@ -583,8 +583,8 @@ namespace TPArch.Module.Interior.Commands
         }
 
         /// <summary>
-        /// EditSync tự gửi sau MOVE / ROTATE / MIRROR / SCALE / COPY / ERASE / grip polyline chỉ (AGENTS mục 29 — tool nhận lại, không trả về): mặt bằng vẽ lại nét gân theo hình mới;
-        /// mặt cắt bị SCALE → cỡ theo; bản chép thành chỉ riêng (nét gân chép theo bị bỏ, vẽ lại — không nét trùng); xóa polyline → xóa nét gân. Ctrl+Z một lần lùi cả thao tác.
+        /// EditSync tự gửi sau lệnh AutoCAD trên polyline chỉ hoặc nét gân của nó (AGENTS mục 29, 37 — tool nhận lại, không trả về): <see cref="MoldingEditSync"/>. Ctrl+Z một lần lùi cả
+        /// thao tác.
         /// </summary>
         [CommandMethod(InteriorCommandNames.MoldingSyncAuto, CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw | CommandFlags.NoHistory)]
         public void SyncAuto()
@@ -599,70 +599,21 @@ namespace TPArch.Module.Interior.Commands
             RoomCommands.RunShared("đồng bộ chỉ trần", (doc, ed, settings) =>
             {
                 Database db = doc.Database;
-                int changed = 0;
-                int erased = 0;
                 MoldingWriter.KeptLines = 0;
-                db.Run(tr =>
-                {
-                    var parts = new List<ObjectId>();
-                    List<Room>? rooms = null;
-                    foreach (long handle in scope)
-                    {
-                        if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || !id.ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(Polyline))))
-                        {
-                            continue;
-                        }
-
-                        DBObject obj = tr.GetObject(id, OpenMode.ForRead, true);
-                        if (id.IsErased)
-                        {
-                            if (MoldingEntities.IsCarrier(obj))
-                            {
-                                MoldingWriter.Erased(tr, db, obj);
-                                erased++;
-                            }
-
-                            continue;
-                        }
-
-                        if (MoldingEntities.PartOwner(obj) != 0)
-                        {
-                            parts.Add(id);
-                            continue;
-                        }
-
-                        if (!MoldingEntities.IsCarrier(obj) || !MoldingEntities.Changed((Polyline)obj) || !(MoldingEntities.Read(tr, obj) is CeilingMolding molding))
-                        {
-                            continue;
-                        }
-
-                        obj.UpgradeOpen();
-                        if (MoldingEntities.IsCopy((Polyline)obj) && (molding.InRoom || molding.AwaitRoom))
-                        {
-                            MoldingRoomBinder.Rebind(molding, (Polyline)obj, rooms ??= RoomReader.All(tr, db).Select(r => r.Room).ToList()); // chép sang phòng khác → của phòng đó
-                        }
-
-                        MoldingWriter.Resync(tr, db, (Polyline)obj, molding);
-                        changed++;
-                    }
-
-                    foreach (ObjectId id in parts)
-                    {
-                        if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is Entity part && StrayPart(tr, db, part))
-                        {
-                            part.UpgradeOpen();
-                            part.Erase(); // nét gân chép theo bản COPY / mồ côi — bản chép đã có nét riêng
-                        }
-                    }
-                });
-
-                if (changed > 0 || erased > 0)
+                MoldingEditSync sync = db.Run(tr => MoldingEditSync.Run(tr, db, scope));
+                bool changed = sync.Changed > 0 || sync.Erased > 0 || sync.Broken > 0;
+                if (changed)
                 {
                     UpdateSchedules(db, settings); // MOVE / grip / COPY / ERASE chỉ → dài trong bảng đổi
                 }
 
                 MoldingWriter.ReportKept();
-                if (changed > 0 || erased > 0)
+                if (sync.Broken > 0)
+                {
+                    Toasts.Info("Nét đáy không còn thẳng — dải chỉ thành nét thường, hình giữ nguyên", "molding");
+                }
+
+                if (changed)
                 {
                     RefreshPanels(doc);
                 }
@@ -690,57 +641,6 @@ namespace TPArch.Module.Interior.Commands
                     panel.ShowEdit(doc, items);
                 }
             }
-        }
-
-        /// <summary>Phạm vi có polyline chỉ vừa đổi hình / bị xóa / là bản chép, hoặc nét gân chép theo → cần lệnh đồng bộ (chỉ đọc).</summary>
-        internal static bool NeedsSync(Transaction tr, Database db, ICollection<long> scope)
-        {
-            RXClass polylineClass = RXObject.GetClass(typeof(Polyline));
-            foreach (long handle in scope)
-            {
-                if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || !id.ObjectClass.IsDerivedFrom(polylineClass))
-                {
-                    continue;
-                }
-
-                try
-                {
-                    DBObject obj = tr.GetObject(id, OpenMode.ForRead, true);
-                    if (MoldingEntities.IsCarrier(obj) && (obj.IsErased || MoldingEntities.Changed((Polyline)obj)))
-                    {
-                        return true;
-                    }
-
-                    if (!obj.IsErased && obj is Entity part && StrayPart(tr, db, part))
-                    {
-                        return true;
-                    }
-                }
-                catch (Autodesk.AutoCAD.Runtime.Exception)
-                {
-                    // Không mở được (đang xóa / UNDO) — bỏ qua.
-                }
-            }
-
-            return false;
-        }
-
-        /// <summary>Nét gân không còn thuộc chỉ nào (chỉ gốc mất / không liệt kê nét này — tức là bản COPY chép theo).</summary>
-        private static bool StrayPart(Transaction tr, Database db, Entity part)
-        {
-            long owner = MoldingEntities.PartOwner(part);
-            if (owner == 0)
-            {
-                return false;
-            }
-
-            if (!db.TryGetObjectId(new Handle(owner), out ObjectId ownerId) || ownerId.IsErased)
-            {
-                return true;
-            }
-
-            MoldingMark? mark = MoldingEntities.ReadMark(tr.GetObject(ownerId, OpenMode.ForRead));
-            return mark is null || !mark.Parts.Contains(part.Handle.Value);
         }
 
         /// <summary>Rê như PLINE: bấm = thêm điểm, F lật, U lùi, Enter / Space xong; Esc = dừng (giữ đoạn đã bấm như PLINE). false = không có gì để vẽ.</summary>
@@ -816,7 +716,7 @@ namespace TPArch.Module.Interior.Commands
 
             if (!molding.IsFloor)
             {
-                List<Vector2> edge = MoldingRules.EdgeFromWall(wall, closed, molding.WallLeft, molding.Width, molding.SquareEnds);
+                List<Vector2> edge = MoldingRules.EdgeFromWall(wall, closed, molding.WallLeft, molding.Width, molding.Ends);
                 if (edge.Count < (closed ? 3 : 2))
                 {
                     return 0;

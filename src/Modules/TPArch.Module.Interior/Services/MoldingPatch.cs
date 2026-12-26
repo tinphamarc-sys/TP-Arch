@@ -76,7 +76,7 @@ namespace TPArch.Module.Interior.Services
 
             if (SquareEnds is bool square)
             {
-                molding.SquareEnds = square;
+                molding.Ends = square; // cả hai đầu, kể cả đầu người dùng đã cắt tay
             }
 
             if (OutlineOnly is bool outline)

@@ -292,7 +292,7 @@ namespace TPArch.Module.Interior.Services
             foreach (ObjectId id in space)
             {
                 if (!id.IsErased && id.ObjectClass.IsDerivedFrom(PolylineClass) && MoldingEntities.Read(tr, tr.GetObject(id, OpenMode.ForRead)) is CeilingMolding other
-                    && other.Run is MoldingRun old && other.IsRun && other.IsFloor == _template.IsFloor && other.Profile.Code == _template.Profile.Code
+                    && other.Run is MoldingRun old && other.IsRun && old.Turn == 0 && other.IsFloor == _template.IsFloor && other.Profile.Code == _template.Profile.Code
                     && Same(other.Width, _template.Width) && Same(other.Height, _template.Height) && Same(old.OriginY, run.OriginY)
                     && Same(Math.Min(old.StartX, old.EndX), Math.Min(run.StartX, run.EndX)) && Same(Math.Max(old.StartX, old.EndX), Math.Max(run.StartX, run.EndX)))
                 {

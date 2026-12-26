@@ -197,6 +197,7 @@ namespace TPArch.Module.Interior.ViewModels
         private CeilingMolding? _runPicture;
         private bool _isRoom;
         private bool _square;
+        private bool _handCut;
         private bool _outlineOnly;
         private bool _continuous;
         private string _place = MoldingPlaces.Ceiling;
@@ -507,27 +508,32 @@ namespace TPArch.Module.Interior.ViewModels
             private set => SetProperty(ref _room, value ?? string.Empty);
         }
 
-        /// <summary>Đầu chỉ vuông (false = vát 45°).</summary>
+        /// <summary>Đầu chỉ vuông (false = vát 45°). Người dùng đã cắt tay một đầu (TRIM) → không ô nào sáng; bấm ô nào thì cả hai đầu theo ô đó.</summary>
         public bool Square
         {
-            get => _square;
+            get => _square && !_handCut;
             set
             {
-                if (SetProperty(ref _square, value))
+                if (_square == value && !_handCut)
                 {
-                    OnPropertyChanged(nameof(Miter));
-                    if (!_loading)
-                    {
-                        _committed.SquareEnds = value;
-                        Raise(new MoldingPatch { SquareEnds = value });
-                    }
+                    return;
+                }
+
+                _square = value;
+                _handCut = false;
+                OnPropertyChanged(nameof(Square));
+                OnPropertyChanged(nameof(Miter));
+                if (!_loading)
+                {
+                    _committed.Ends = value;
+                    Raise(new MoldingPatch { SquareEnds = value });
                 }
             }
         }
 
         public bool Miter
         {
-            get => !_square;
+            get => !_square && !_handCut;
             set => Square = !value;
         }
 
@@ -808,13 +814,16 @@ namespace TPArch.Module.Interior.ViewModels
                 OnPropertyChanged(nameof(ShowRoom));
                 IsRoom = molding.InRoom || molding.AwaitRoom || (_isRoom && !isEdit); // lúc vẽ nhớ lựa chọn gạt; lúc sửa theo chỉ
                 RoomText = molding.RoomName ?? string.Empty;
-                Square = molding.SquareEnds;
+                _square = molding.SquareEnds;
+                _handCut = molding.CutStart.HasValue || molding.CutEnd.HasValue;
+                OnPropertyChanged(nameof(Square));
+                OnPropertyChanged(nameof(Miter));
                 OutlineOnly = molding.OutlineOnly;
                 Continuous = molding.Continuous;
                 LockRatio = !molding.FreeRatio;
                 EndA = molding.Run?.EndA ?? MoldingEnds.Cut;
                 EndB = molding.Run?.EndB ?? MoldingEnds.Cut;
-                _backward = molding.Run?.Direction < 0;
+                _backward = molding.Run?.RunsLeft == true;
                 Picture();
                 WidthText = N(molding.Width);
                 HeightText = N(molding.Height);

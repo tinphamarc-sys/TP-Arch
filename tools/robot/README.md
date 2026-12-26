@@ -170,3 +170,7 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `tu-do-khoi` | khối Tường, khối Vật dụng đang đóng: dời, xoay, lật, phóng, chép, cắt dán, EXPLODE; mở ra thì đúng chỗ đang thấy | 2273, 2274 |
 | `tu-do-khoi-2` | như trên có bảng thống kê tường: xóa, OOPS, EXPLODE rồi xóa một tường, EXPLODE bản chép, kéo méo | 2274, 2275 |
 | `tu-do-khoi-3` | bộ triển khai phòng đang có: dời riêng khối Tường, xoay / lật / dời cả mặt bằng, hình trong bộ vẫn đúng phòng | 2276 |
+| `tu-do-chi-tran` | chỉ trần cả phòng: dời, xóa, tô màu riêng một nét; phóng, lật, nổ, chép, cắt dán cả dải hoặc riêng mép | 2279, 2281 |
+| `tu-do-chi-tran-2` | chỉ trần hở: TRIM thẳng, TRIM chéo, BREAK rồi JOIN, STRETCH một đầu, kéo góc, đảo chiều | 2280 |
+| `tu-do-chi-tran-3` | bấm một nét là cả dải: Delete, MOVE, Shift + bấm, quét khung, tay nắm; bấm cùng một tường | 2278, 2280 |
+| `tu-do-chi-mat-cat` | dải chỉ trên mặt cắt: dời, xoay, lật, phóng, kéo, cắt, chép, bẻ gãy, nổ; nét tường phía sau che, hiện đúng | 2282 |

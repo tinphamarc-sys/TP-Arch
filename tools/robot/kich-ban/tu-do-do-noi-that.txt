@@ -28,6 +28,8 @@ cho 400
 bam 3000,1000
 cho 1000
 phim ESC
+cho 300
+phim ESC
 xong
 lenh TPA_SKIRTING
 cho 1500
@@ -37,15 +39,20 @@ cho 400
 bam 3000,1000
 cho 1000
 phim ESC
+cho 300
+phim ESC
 xong
 in tatca
 anh chi-va-len
-lenh (setq chi (ssget "_X" (list (cons 0 "LWPOLYLINE") (list -3 (list "TPA_CT")))))
+lenh (setq chi (ssget "_X" (list (cons 0 "LWPOLYLINE") (list -3 (list "TPA_CT")))) len1 (if chi (ssname chi 0)) chi1 (if chi (ssname chi (1- (sslength chi)))))
 xong
 lenh (princ (strcat "\nCHI " (if chi (itoa (sslength chi)) "0")))
 xong
 in dong
-tudo "chỉ trần" !(ssadd (ssname chi 0)) "" "" 9000,700
-tudo "len" !(ssadd (ssname chi 1)) "" "" 9000,700
+mong "một chỉ trần, một len" dong co "CHI 2"
+lenh (setq motchi (ssadd chi1) motlen (ssadd len1))
+xong
+tudo "chỉ trần" !motchi "" "" 9000,700
+tudo "len" !motlen "" "" 9000,700
 tudo "cả phòng có chỉ, len" het "" "" 9000,700
 anh sau-chi-len

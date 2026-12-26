@@ -38,7 +38,7 @@ namespace TPArch.Module.Interior.Services
                 return (dashes, closed || band.Count < 2 ? null : wallPath.Concat(Enumerable.Reverse(band)).ToList());
             }
 
-            List<Vector2> edge = MoldingRules.EdgeFromWall(wallPath, closed, molding.WallLeft, molding.Width, molding.SquareEnds);
+            List<Vector2> edge = MoldingRules.EdgeFromWall(wallPath, closed, molding.WallLeft, molding.Width, molding.Ends);
             if (edge.Count < 2)
             {
                 return (dashes, null);
@@ -46,7 +46,7 @@ namespace TPArch.Module.Interior.Services
 
             dashes.AddRange(Dashes.Split(edge, closed, dash, dash * 0.6));
             List<double> ribs = MoldingRules.Ribs(MoldingRules.Scaled(molding), molding.Width, molding.OutlineOnly);
-            foreach (MoldingLine line in MoldingRules.PlanLines(edge, closed, molding.WallLeft, molding.Width, ribs, molding.SquareEnds, back: true))
+            foreach (MoldingLine line in MoldingRules.PlanLines(edge, closed, molding.WallLeft, molding.Width, ribs, molding.Ends, back: true))
             {
                 dashes.AddRange(Dashes.Split(line.Points, line.Closed, dash, dash * 0.6));
             }
@@ -54,7 +54,7 @@ namespace TPArch.Module.Interior.Services
             List<Vector2>? fill = null;
             if (!closed)
             {
-                List<Vector2> wall = MoldingRules.WallPath(edge, false, molding.WallLeft, molding.Width, molding.SquareEnds);
+                List<Vector2> wall = MoldingRules.WallPath(edge, false, molding.WallLeft, molding.Width, molding.Ends);
                 fill = edge.Concat(Enumerable.Reverse(wall)).ToList();
             }
 

@@ -17,6 +17,12 @@
 - **Lưới trục sửa thoải mái bằng mọi lệnh AutoCAD**: dời, xoay, lật, phóng, cắt, chép, xóa rồi OOPS, tách khối, đổi màu… hình giữ đúng như bạn vừa sửa, tool không trả về chỗ cũ. Bóng tên trục kéo đi đâu nằm đó, trục dời thì bóng đi theo.
 - Cắt một nét trục thành nhiều khúc (BREAK, TRIM) thì vẫn là một trục: chọn khúc nào cũng dời cả trục, có thêm tay nắm ở chỗ cắt. Cả khối "Hệ trục" đang đóng cũng xoay, lật, phóng, tách được; layer đang khóa vẫn chạy đúng.
 - **Trục cos cũng sửa thoải mái**: xoay, lật, phóng cả bộ thì ký hiệu ở đúng đầu, đúng cỡ, số cos giữ nguyên. TRIM, EXTEND một nét không kéo nét khác theo; xóa rồi OOPS về đủ nét và ký hiệu.
+- **Tường, cửa, tên phòng sửa thoải mái bằng mọi lệnh AutoCAD**: dời, xoay, lật, phóng, kéo, cắt, chép, xóa rồi OOPS… hình giữ đúng như bạn vừa sửa. Bấm một tường rồi Delete là mất đúng tường đó, tường bên cạnh tự liền góc; diện tích phòng tính theo ngay.
+- Sửa hai lỗi xóa nhầm: gõ E rồi rê chuột ngang qua tường khác thì tường ấy không bị xóa theo nữa; xóa mẫu tô của tường rồi xóa cửa thì cả phòng không biến mất nữa.
+- **Cột, dầm, sàn sửa thoải mái**: có tay nắm, kéo từng cạnh được, mở khối ra vẽ thêm vẫn giữ; xóa cột thì tường tự liền. Nhiều tường chung một nét: bấm, quét, Shift + bấm nhận đúng từng tường, bảng nhỏ ghi đúng số tường đang chọn.
+- **Khối Tường, khối Vật dụng đang đóng**: dời, xoay, lật, phóng cả khối rồi mở ra, mọi thứ đúng chỗ đang thấy. EXPLODE thì cửa không còn bị vẽ đôi; xóa khối thì bảng thống kê đổi ngay.
+- **Chỉ trần, len sửa thoải mái**: bấm hoặc quét trúng mép là chọn cả dải, Delete không sót nét. TRIM, BREAK cắt ra hai dải, JOIN nối lại một; lật, phóng, dời, OOPS giữ đủ gân; gân bạn xóa hay sửa riêng thì tool thôi vẽ lại.
+- Kéo tay nắm bằng chuột xong, bấm Ctrl+Z **một lần** là về (trước đây phải bấm hai lần).
 - Ty treo trên mặt cắt triển khai: mảng hẹp không còn thành khối xám đặc.
 - Hình nhỏ của tường, cửa, đồ trên tab và bảng nhỏ không còn bị cắt mất mép.
 - **Tab bằng hình**: tab đi theo thứ tự làm hồ sơ (Dự án · Trục & Cos · Kiến trúc · Nội thất · Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn · Hồ sơ), có tên ngay dưới icon; mỗi nút là hình của thứ sẽ vẽ ra. "Từ nét", "Từ block" nằm cạnh nút vẽ cùng loại.

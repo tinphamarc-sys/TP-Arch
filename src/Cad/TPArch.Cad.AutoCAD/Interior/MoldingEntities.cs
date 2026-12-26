@@ -21,7 +21,17 @@ namespace TPArch.Cad.AutoCAD.Interior
         /// <summary>Vân hình polyline lúc tool ghi (<see cref="MoldingEntities.Shape"/>) — khác = người dùng vừa sửa.</summary>
         public string Shape { get; set; } = string.Empty;
 
+        /// <summary>Nét phụ tool đang lo, theo thứ tự <see cref="MoldingEditRules.PartsOf"/> (bỏ các vai trong <see cref="Gone"/>).</summary>
         public List<long> Parts { get; } = new List<long>();
+
+        /// <summary>Vai (<see cref="MoldingRoles"/>) người dùng đã xóa hoặc đã sửa thành nét riêng → tool không vẽ lại.</summary>
+        public HashSet<string> Gone { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>Đời luật vẽ nét phụ lúc ghi (<see cref="MoldingEditRules.LineRules"/>); 0 = bản vẽ cũ.</summary>
+        public int Rules { get; set; }
+
+        /// <summary>Mép đã ghi là đường kín.</summary>
+        public bool Closed => Shape.StartsWith("c", StringComparison.Ordinal);
 
         /// <summary>Nét CAD thường của người dùng chỉ nhiều điểm đã cắt ở đáy chỉ (xóa / sửa chỉ → trả lại).</summary>
         public List<MoldingTrim> Trims { get; } = new List<MoldingTrim>();
@@ -112,6 +122,49 @@ namespace TPArch.Cad.AutoCAD.Interior
             }
         }
 
+        /// <summary>Mã chỉ ghi trên một nét gân / đầu chỉ; không phải nét chỉ → rỗng.</summary>
+        public static string PartMolding(DBObject? obj)
+        {
+            using (ResultBuffer? data = obj?.GetXDataForApplication(PartApp))
+            {
+                TypedValue[]? values = data?.AsArray();
+                return values != null && values.Length > 2 && values[2].Value is string text ? text : string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// Mọi nét của dải chỉ có <paramref name="id"/> (mép hoặc một nét tool vẽ theo mép): mép, rồi các nét theo nó đang thấy ở cùng không gian. Không phải nét chỉ, hoặc mép không còn → rỗng.
+        /// </summary>
+        public static List<ObjectId> Whole(Transaction tr, ObjectId id)
+        {
+            var result = new List<ObjectId>();
+            if (id.IsNull || id.IsErased || !id.ObjectClass.IsDerivedFrom(PolylineClass))
+            {
+                return result;
+            }
+
+            DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+            Database db = obj.Database;
+            ObjectId Find(long handle) => db.TryGetObjectId(new Handle(handle), out ObjectId found) && !found.IsNull && !found.IsErased ? found : ObjectId.Null;
+            ObjectId owner = IsCarrier(obj) ? id : Find(PartOwner(obj));
+            if (owner.IsNull || !(tr.GetObject(owner, OpenMode.ForRead) is Polyline carrier) || !(ReadMark(carrier) is MoldingMark mark))
+            {
+                return result;
+            }
+
+            result.Add(owner);
+            foreach (ObjectId part in mark.Parts.Distinct().Select(Find).Where(p => !p.IsNull))
+            {
+                if (tr.GetObject(part, OpenMode.ForRead) is Entity { Visible: true } line && line.OwnerId == carrier.OwnerId && PartOwner(line) == owner.Handle.Value)
+                {
+                    result.Add(part);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Số liệu chỉ trên polyline (kể cả polyline vừa bị xóa, mở openErased).</summary>
         public static CeilingMolding? Read(Transaction tr, DBObject? obj)
         {
             if (!(obj is Polyline polyline) || polyline.ExtensionDictionary.IsNull || !IsCarrier(polyline))
@@ -121,7 +174,7 @@ namespace TPArch.Cad.AutoCAD.Interior
 
             try
             {
-                DataEnvelope? envelope = EnvelopeStore.Read(tr, polyline);
+                DataEnvelope? envelope = polyline.IsErased ? EnvelopeStore.ReadErased(tr, polyline) : EnvelopeStore.Read(tr, polyline);
                 return MoldingStorage.IsMolding(envelope) ? MoldingStorage.Serializer.Unwrap(envelope!) : null;
             }
             catch (System.Exception)
@@ -232,6 +285,14 @@ namespace TPArch.Cad.AutoCAD.Interior
                             {
                                 mark.Shape += text.Substring(2); // vân hình dài → nhiều chuỗi 250 ký tự
                             }
+                            else if (text.StartsWith("x:", StringComparison.Ordinal))
+                            {
+                                mark.Gone.Add(text.Substring(2));
+                            }
+                            else if (text.StartsWith("n:", StringComparison.Ordinal))
+                            {
+                                mark.Rules = int.TryParse(text.Substring(2), NumberStyles.Integer, CultureInfo.InvariantCulture, out int rules) ? rules : 0;
+                            }
                             else if (text.StartsWith("t:", StringComparison.Ordinal))
                             {
                                 if (MoldingTrim.Decode(text.Substring(2)) is MoldingTrim trim)
@@ -270,6 +331,8 @@ namespace TPArch.Cad.AutoCAD.Interior
 
             values.AddRange(mark.Parts.Select(h => new TypedValue((int)DxfCode.ExtendedDataAsciiString, Hex(h))));
             values.AddRange(mark.Trims.Select(t => new TypedValue((int)DxfCode.ExtendedDataAsciiString, "t:" + t.Encode())));
+            values.AddRange(mark.Gone.OrderBy(r => r, StringComparer.Ordinal).Select(r => new TypedValue((int)DxfCode.ExtendedDataAsciiString, "x:" + r)));
+            values.Add(new TypedValue((int)DxfCode.ExtendedDataAsciiString, "n:" + MoldingEditRules.LineRules.ToString(CultureInfo.InvariantCulture)));
             using (var rb = new ResultBuffer(values.ToArray()))
             {
                 carrier.XData = rb;
@@ -287,6 +350,9 @@ namespace TPArch.Cad.AutoCAD.Interior
                 part.XData = rb;
             }
         }
+
+        /// <summary>Nét <paramref name="entity"/> thôi thuộc chỉ nào: thành nét thường của người dùng (giữ nguyên hình, màu, layer).</summary>
+        public static void Release(Transaction tr, DBObject entity) => EnvelopeStore.StripMarks(tr.ForWriting(entity));
 
         private static string Hex(long handle) => handle.ToString("X", CultureInfo.InvariantCulture);
 

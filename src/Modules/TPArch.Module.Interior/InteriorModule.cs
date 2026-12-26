@@ -18,6 +18,8 @@ namespace TPArch.Module.Interior
         private FurnitureGripOverrule? _furnitureGrips;
         private MoldingPanelHost? _moldingPanel;
         private MoldingPanelHost? _skirtingPanel;
+        private MoldingPicker? _moldingPicker;
+        private MoldingGripOverrule? _moldingGrips;
         private RoomWatchers? _watchers;
         private SkirtingDoorWatcher? _skirtingDoors;
 
@@ -55,6 +57,8 @@ namespace TPArch.Module.Interior
             FurnitureDisk.Reader = FurnitureModelDwg.Read;
             FurnitureDisk.Writer = FurnitureModelDwg.Write;
             _furnitureGrips = FurnitureGripOverrule.Create();
+            _moldingPicker = new MoldingPicker(); // trước RoomWatchers: bảng nhỏ hiện khi vùng chọn đã đủ cả dải
+            _moldingGrips = MoldingGripOverrule.Create(_moldingPicker);
             _watchers = new RoomWatchers();
             _skirtingDoors = new SkirtingDoorWatcher(); // len đi theo cửa đi (24/12)
 
@@ -71,10 +75,10 @@ namespace TPArch.Module.Interior
             ToolTables.Register(new FurnitureTableSource());
             ToolTables.Register(new MoldingTableSource()); // CT4: bảng thống kê chỉ trần
             Adopters.Register(new FurnitureAdopter()); // I8b: nhận nuôi block đồ nội thất thư viện
-            // Chỉ trần (20/12): polyline thường mang dữ liệu — MOVE / COPY / ERASE / grip → nét gân vẽ lại sau lệnh; nét gân chép theo bản COPY bị bỏ.
-            EditSync.TrackCurves(TPArch.Cad.AutoCAD.Interior.MoldingEntities.CarrierApp);
-            EditSync.TrackCurves(TPArch.Cad.AutoCAD.Interior.MoldingEntities.PartApp);
-            EditSync.Register(InteriorCommandNames.MoldingSyncAuto, (tr, db, scope) => Commands.MoldingCommands.NeedsSync(tr, db, scope),
+            // Chỉ trần (20/12): polyline thường mang dữ liệu — sửa mép bằng lệnh AutoCAD → số liệu theo hình, nét gân nắn theo; sửa riêng một gân → gân đó là của người dùng (26/12).
+            EditSync.TrackCurves(TPArch.Cad.AutoCAD.Interior.MoldingEntities.CarrierApp, restorable: true);
+            EditSync.TrackCurves(TPArch.Cad.AutoCAD.Interior.MoldingEntities.PartApp, restorable: true);
+            EditSync.Register(InteriorCommandNames.MoldingSyncAuto, (tr, db, scope) => scope != null && MoldingEditSync.NeedsSync(tr, db, scope),
                 (message, ex) => InteriorRuntime.Logger?.Error(message, ex));
             host.RegisterService<IRoomBuilder>(new RoomBuilderService()); // TK3: bảng Triển khai phòng (module Công trình) tạo / ghi phòng
 
@@ -99,6 +103,10 @@ namespace TPArch.Module.Interior
             EditSync.Unregister(InteriorCommandNames.SyncAuto);
             EditSync.Unregister(InteriorCommandNames.MoldingSyncAuto);
             EditSync.UnregisterLast(InteriorCommandNames.RoomWallsAuto);
+            _moldingGrips?.Remove();
+            _moldingGrips = null;
+            _moldingPicker?.Dispose();
+            _moldingPicker = null;
             _watchers?.Dispose();
             _watchers = null;
             _skirtingDoors?.Dispose();

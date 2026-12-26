@@ -244,6 +244,34 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "squareEnds", Order = 7, EmitDefaultValue = false)]
         public bool SquareEnds { get; set; }
 
+        /// <summary>
+        /// Người dùng đã cắt đầu chỉ bằng lệnh AutoCAD (TRIM, BREAK): mặt đầu ở điểm đầu của mép nghiêng bao nhiêu (<see cref="MoldingEndCut"/>). null = theo <see cref="SquareEnds"/>.
+        /// </summary>
+        [DataMember(Name = "cutStart", Order = 19, EmitDefaultValue = false)]
+        public double? CutStart { get; set; }
+
+        /// <summary>Như <see cref="CutStart"/>, ở điểm cuối của mép.</summary>
+        [DataMember(Name = "cutEnd", Order = 20, EmitDefaultValue = false)]
+        public double? CutEnd { get; set; }
+
+        /// <summary>Hai đầu chỉ hở đang cắt thế nào. Ghi: đầu nào đúng kiểu chung (<see cref="SquareEnds"/>) thì không ghi riêng.</summary>
+        public MoldingEndCut Ends
+        {
+            get => new MoldingEndCut(CutStart ?? Common, CutEnd ?? Common);
+            set
+            {
+                if (value.Start == value.End && (value.Start == MoldingEndCut.Square || value.Start == MoldingEndCut.Miter))
+                {
+                    SquareEnds = value.Start == MoldingEndCut.Square;
+                }
+
+                CutStart = value.Start == Common ? (double?)null : value.Start;
+                CutEnd = value.End == Common ? (double?)null : value.End;
+            }
+        }
+
+        private double Common => SquareEnds ? MoldingEndCut.Square : MoldingEndCut.Miter;
+
         /// <summary>Mặt bằng chỉ vẽ viền (không gân).</summary>
         [DataMember(Name = "outlineOnly", Order = 8, EmitDefaultValue = false)]
         public bool OutlineOnly { get; set; }
@@ -402,14 +430,41 @@ namespace TPArch.Core.Interior
         }
     }
 
+    /// <summary>
+    /// Mặt hai đầu chỉ hở trên mặt bằng nghiêng bao nhiêu so với mặt cắt ngang: đi từ mép chỉ vào tường một đoạn thì đầu chỉ dài thêm bấy nhiêu lần đoạn đó. 0 = cắt vuông, 1 = vát 45°,
+    /// số khác = người dùng cắt chéo.
+    /// </summary>
+    public readonly struct MoldingEndCut
+    {
+        public const double Square = 0;
+
+        public const double Miter = 1;
+
+        public MoldingEndCut(double start, double end)
+        {
+            Start = start;
+            End = end;
+        }
+
+        /// <summary>Ở điểm đầu của mép.</summary>
+        public double Start { get; }
+
+        /// <summary>Ở điểm cuối của mép.</summary>
+        public double End { get; }
+
+        /// <summary>Cả hai đầu vuông, hoặc cả hai đầu vát 45°.</summary>
+        public static implicit operator MoldingEndCut(bool square) => square ? new MoldingEndCut(Square, Square) : new MoldingEndCut(Miter, Miter);
+    }
+
     /// <summary>Một nét tool vẽ theo chỉ trần trên mặt bằng.</summary>
     public sealed class MoldingLine
     {
-        public MoldingLine(IReadOnlyList<Vector2> points, bool closed, bool rib)
+        public MoldingLine(IReadOnlyList<Vector2> points, bool closed, bool rib, string role = "")
         {
             Points = points;
             Closed = closed;
             Rib = rib;
+            Role = role ?? string.Empty;
         }
 
         public IReadOnlyList<Vector2> Points { get; }
@@ -418,6 +473,9 @@ namespace TPArch.Core.Interior
 
         /// <summary>Gân trong (nét mảnh); false = đầu chỉ / nét vát góc.</summary>
         public bool Rib { get; }
+
+        /// <summary>Vai của nét (<see cref="MoldingRoles"/>): cùng một vai thì dù chỉ dài ra, đổi cỡ vẫn là nét đó.</summary>
+        public string Role { get; }
     }
 
     /// <summary>Luật hình học chỉ trần (Core, có test): gân mặt bằng, đầu vát, biên dạng mặt cắt, chuẩn hóa biên dạng lấy từ bản vẽ, cỡ giữ tỷ lệ, cos.</summary>
@@ -470,6 +528,13 @@ namespace TPArch.Core.Interior
 
         /// <summary>Dãy điểm dày → đỉnh polyline có cung (nhận lại cung thật — mép / gân / biên dạng vẽ bằng cung mịn, không gãy dây cung).</summary>
         public static List<BulgePoint> Smooth(IReadOnlyList<Vector2> points, bool closed) => ArcFit.Compress(points ?? Array.Empty<Vector2>(), closed, ArcTolerance);
+
+        /// <summary>Đỉnh đúng như tool ghi lên polyline: <see cref="Smooth"/>; nét quá ngắn để nhận lại cung → giữ nguyên dãy điểm.</summary>
+        public static List<BulgePoint> Drawn(IReadOnlyList<Vector2> points, bool closed)
+        {
+            List<BulgePoint> smooth = Smooth(points, closed);
+            return smooth.Count >= 2 ? smooth : points.Select(p => new BulgePoint(p, 0)).ToList();
+        }
 
         /// <summary>
         /// Góc THẬT của đường (cờ theo chỉ số điểm): đỉnh còn lại sau khi nhận lại cung mà hai bên lệch hướng tiếp tuyến. Điểm nằm giữa một cung (dây cung) không phải góc → không vẽ
@@ -594,9 +659,9 @@ namespace TPArch.Core.Interior
 
         /// <summary>
         /// Mép chỉ (polyline mang dữ liệu) từ đường mặt tường người dùng bấm: dời ra phía phòng một đoạn <paramref name="width"/>; đường hở + đầu vát → mỗi đầu lùi
-        /// <paramref name="width"/> (đầu vát 45° về phía tường). <paramref name="wallLeft"/> = tường ở bên TRÁI chiều đường.
+        /// <paramref name="width"/> (đầu vát 45° về phía tường), đầu cắt chéo lùi theo độ nghiêng (<see cref="MoldingEndCut"/>). <paramref name="wallLeft"/> = tường ở bên TRÁI chiều đường.
         /// </summary>
-        public static List<Vector2> EdgeFromWall(IReadOnlyList<Vector2> wallPath, bool closed, bool wallLeft, double width, bool squareEnds)
+        public static List<Vector2> EdgeFromWall(IReadOnlyList<Vector2> wallPath, bool closed, bool wallLeft, double width, MoldingEndCut ends)
         {
             List<Vector2> path = Polyline2.RemoveDuplicates(wallPath, closed);
             if (path.Count < 2)
@@ -605,16 +670,11 @@ namespace TPArch.Core.Interior
             }
 
             List<Vector2> edge = Polyline2.Offset(path, closed, wallLeft ? -width : width, MaxMiter(width));
-            if (!closed && !squareEnds)
-            {
-                edge = Trim(edge, width, width);
-            }
-
-            return edge;
+            return closed ? edge : Trim(edge, width * ends.Start, width * ends.End);
         }
 
         /// <summary>Đường mặt tường suy ngược từ mép chỉ (ngược <see cref="EdgeFromWall"/>) — để đổi rộng / lật / đổi đầu chỉ mà giữ chỗ tường.</summary>
-        public static List<Vector2> WallPath(IReadOnlyList<Vector2> edge, bool closed, bool wallLeft, double width, bool squareEnds)
+        public static List<Vector2> WallPath(IReadOnlyList<Vector2> edge, bool closed, bool wallLeft, double width, MoldingEndCut ends)
         {
             List<Vector2> path = Polyline2.RemoveDuplicates(edge ?? Array.Empty<Vector2>(), closed);
             if (path.Count < 2)
@@ -623,12 +683,7 @@ namespace TPArch.Core.Interior
             }
 
             List<Vector2> wall = Polyline2.Offset(path, closed, wallLeft ? width : -width, MaxMiter(width));
-            if (!closed && !squareEnds)
-            {
-                wall = Trim(wall, -width, -width);
-            }
-
-            return wall;
+            return closed ? wall : Trim(wall, -width * ends.Start, -width * ends.End);
         }
 
         /// <summary>
@@ -636,7 +691,7 @@ namespace TPArch.Core.Interior
         /// góc gãy có nét vát góc tới mặt tường. <paramref name="back"/> = vẽ cả nét lưng chỉ ở mặt tường (x = 0) — chỉ tự do vẽ ở chỗ trống vẫn kín hình (người dùng 21/12:
         /// "thiếu nét"); hình triển khai đã có nét tường thì không vẽ (không nét trùng — AGENTS mục 30).
         /// </summary>
-        public static List<MoldingLine> PlanLines(IReadOnlyList<Vector2> edge, bool closed, bool wallLeft, double width, IReadOnlyList<double> ribs, bool squareEnds, bool back = false)
+        public static List<MoldingLine> PlanLines(IReadOnlyList<Vector2> edge, bool closed, bool wallLeft, double width, IReadOnlyList<double> ribs, MoldingEndCut ends, bool back = false)
         {
             var result = new List<MoldingLine>();
             List<Vector2> path = Polyline2.RemoveDuplicates(edge ?? Array.Empty<Vector2>(), closed);
@@ -647,8 +702,10 @@ namespace TPArch.Core.Interior
 
             double sign = wallLeft ? 1 : -1;
             double miter = MaxMiter(width);
+            int order = -1;
             foreach (double x in ribs ?? Array.Empty<double>())
             {
+                order++;
                 double d = width - x;
                 if (d <= RibMerge || x <= RibMerge)
                 {
@@ -656,32 +713,29 @@ namespace TPArch.Core.Interior
                 }
 
                 List<Vector2> rib = Polyline2.Offset(path, closed, sign * d, miter);
-                if (!closed && !squareEnds)
+                if (!closed)
                 {
-                    rib = Trim(rib, -d, -d);
+                    rib = Trim(rib, -d * ends.Start, -d * ends.End);
                 }
 
-                result.Add(new MoldingLine(rib, closed, true));
+                result.Add(new MoldingLine(rib, closed, true, MoldingRoles.Rib(order)));
             }
 
             List<Vector2> wall = Polyline2.Offset(path, closed, sign * width, miter);
             if (!closed)
             {
-                if (!squareEnds)
-                {
-                    wall = Trim(wall, -width, -width);
-                }
-
-                result.Add(new MoldingLine(new[] { path[0], wall[0] }, false, false));
-                result.Add(new MoldingLine(new[] { path[path.Count - 1], wall[wall.Count - 1] }, false, false));
+                wall = Trim(wall, -width * ends.Start, -width * ends.End);
+                result.Add(new MoldingLine(new[] { path[0], wall[0] }, false, false, MoldingRoles.Start));
+                result.Add(new MoldingLine(new[] { path[path.Count - 1], wall[wall.Count - 1] }, false, false, MoldingRoles.End));
             }
 
             if (back)
             {
-                result.Add(new MoldingLine(wall, closed, false));
+                result.Add(new MoldingLine(wall, closed, false, MoldingRoles.Back));
             }
 
             bool[] corners = Corners(path, closed); // điểm giữa cung (dây cung) không phải góc — không có nét bán kính
+            int corner = 0;
             for (int i = 0; i < path.Count; i++)
             {
                 if (!corners[i])
@@ -689,7 +743,7 @@ namespace TPArch.Core.Interior
                     continue;
                 }
 
-                result.Add(new MoldingLine(new[] { path[i], wall[i] }, false, false));
+                result.Add(new MoldingLine(new[] { path[i], wall[i] }, false, false, MoldingRoles.Corner(corner++)));
             }
 
             return result;
