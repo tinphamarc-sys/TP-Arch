@@ -154,5 +154,6 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `tu-do-tuong-15` | tắt "Trim giao: Tự động": chép sát, chép đè, vẽ đè; bật lại | 2260 |
 | `tu-do-tuong-16` | cửa có layer, màu, nhóm riêng: kéo tường, phóng, chép, cắt dán, rời tường, xóa phòng, tách tường, nổ hết tường, đổi rộng | 2263 |
 | `tu-do-tuong-17` | người dùng đổi khối cửa thành block động, tô đỏ: vẽ lại, dời dọc tường, kéo ra khỏi tường, đưa về | 2263 |
+| `tu-do-tuong-18` | xóa một tường trong vòng bốn tường (không cửa, có cửa): đầu hai tường bên cạnh đúng chỗ ngay; OOPS, một Ctrl+Z | 2249 |
 | `tu-do-ten-phong` · `-2` | tên phòng, cos: dời, xoay, phóng, chép, xóa, OOPS, EXPLODE, cắt dán; phòng trên nét CAD | 2253, 2254 |
 | `tu-do-dien-tich` | kéo, xóa, thêm vách: diện tích phòng cạnh đó đổi theo, một lần Ctrl+Z về như cũ | 2255 |

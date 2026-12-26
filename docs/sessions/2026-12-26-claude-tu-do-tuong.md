@@ -12,6 +12,9 @@ Nhánh: `claude1/tu-do-tuong` (nền PR #177) → `thu-nghiem`. Spec: `docs/spec
 - **Đóng cửa thành khối, cắt cửa ra file riêng**: khối mới nằm lại đúng chỗ (hộp BLOCK) thì chỗ trống trên tường giữ nguyên. Không để lại gì ở đó (`-BLOCK`, WBLOCK) thì như xóa: tường liền lại, OOPS là cửa về.
 - **BREAK, TRIM, PEDIT Open, xóa riêng nét trong**: giữ hình người dùng cắt, hatch vẫn đúng thân tường; nối lại, OOPS thì hatch bám lại.
 - **OOPS** lấy lại đúng tường, cửa, hatch, lớp trát cũ (màu, layer, chữ đã sửa còn nguyên), không sinh nét trùng.
+- **Gõ E, rê chuột ngang qua tường khác rồi bấm một tường**: chỉ tường được bấm mất. Trước đây các tường chuột rê qua cũng mất theo (lỗi có cả ở bản đang phát hành): AutoCAD báo "vừa chọn" ngay lúc chuột mới rê.
+- **Bấm mẫu tô của tường, Delete, rồi xóa thứ khác (một cửa)**: chỉ cửa đó mất. Trước đây mất luôn cả phòng (lỗi có cả ở bản đang phát hành): tool nhớ tường của lần xóa trước, lần xóa sau mới đem ra dùng.
+- **Bấm một tường của phòng không cửa rồi Delete**: đầu hai tường bên cạnh về đúng chỗ ngay. Trước đây một đầu thừa đúng một bề dày tường (100 mm) tới lần vẽ lại sau (đọc mã: bản đang phát hành cũng vậy).
 - **STRETCH, kéo góc, kéo khúc tường giữa hai cửa**: đọc cả cụm tường một lần; cửa trong khung chọn đi theo, má cửa bị kéo thì cửa rộng hẹp theo.
 - **Một cửa là một khối từ đầu tới cuối**: layer, màu, nhóm người dùng đặt cho cửa còn nguyên khi tường vẽ lại, kéo, tách, chép, xóa phòng bên, khi cửa đổi rộng, rời tường rồi gắn lại. Trước đây tool xóa khối cũ,
   chèn khối mới ở layer và màu gốc. Nét trong khối cửa theo màu của bản chèn, nên đổi màu cửa là thấy ngay.
@@ -36,22 +39,23 @@ Nhánh: `claude1/tu-do-tuong` (nền PR #177) → `thu-nghiem`. Spec: `docs/spec
 - ERASE cửa vẫn khép tường như trước; EXPLODE cửa thì để trống.
 
 ## Biết trước
-- Khối Tường, Vật dụng đang đóng: chưa làm (phần 3).
+- Khối Tường, Vật dụng đang đóng: chưa làm (phần 4).
 - Phòng trên nét CAD: STRETCH nét CAD thường thì diện tích chưa tự đổi.
 - Bản vẽ cũ đã có hai tường chồng đôi thì không tự dọn. Vách chung có hai góc trở lên bị kéo méo thì không trả lại được. Đổi kiểu tường của riêng một phòng thì vách chung không tách làm hai.
 - Nét đã cắt hở (BREAK, TRIM) mà STRETCH tiếp: tường chưa đọc theo được.
+- Bấm trúng mẫu tô trong thân tường rồi Delete: mẫu tô của cả nhà mất, tường còn (như bản cũ), dù bảng nhỏ đang ghi một tường. Phần 3 đổi thành xóa đúng tường đó.
 - Nét trát kéo tay rồi dời cả phòng: nét trát đó vẽ lại theo tường.
 - Bảng thống kê tường không tự làm mới khi chỉ cửa đổi.
 - Khối cửa đã có sẵn trong bản vẽ cũ: nét bên trong vẫn theo layer, đổi màu riêng một cửa chưa thấy đổi cho tới khi cửa đổi cỡ (ra khối mới).
-- Lệnh hỏi chọn tường (Gộp J1, Xóa, Chép…): bấm lần lượt nhiều tường của cùng một phòng thì chỉ tường bấm đầu được nhận, vì các tường chung một nét biên và AutoCAD coi lần bấm sau là trùng. Quét khung thì nhận đủ. Có từ trước; làm ở phần 3.
+- Lệnh hỏi chọn tường (Gộp J1, Xóa, Chép…) và gõ E: bấm lần lượt nhiều tường của cùng một phòng thì chỉ tường bấm đầu được nhận, vì các tường chung một nét biên và AutoCAD coi lần bấm sau là trùng. Quét khung thì nhận đủ. Có từ trước; làm ở phần 3.
 
 ## Kiểm tra
 - Core: 4.117/4.117. Build 2021 và 2025: 0 lỗi.
-- AutoCAD 2021 thật (robot, bản cuối): SO_ROBOT
+- AutoCAD 2021 thật (robot): 21 bài của phần này, 451 điểm kiểm, đạt hết; 26 bài cũ (cửa, tường, len, phòng, lưới, trục cos), 630 điểm kiểm, đạt hết. Ba sửa nhỏ cuối (bấm chọn và xóa tường) vào sau khi chạy 26 bài cũ; các bài có xóa tường, xóa cửa đã chạy lại trên bản cuối.
 - Phòng trong một nhà 200 phòng: xóa một phòng giữa nhà 104–133 ms (trước 234), dời một cạnh 195 ms (trước 309), đo riêng phần tính ở Core.
 - Chưa thử: AutoCAD 2025 thật, chuột thật, bản vẽ thật.
 
 ## Việc tiếp
-TD phần 3: cột, dầm, sàn (đã đo: layer bị trả về, chữ sàn bị xoay lại, xóa cột thì tường không liền lại); nét tường cắt hở rồi kéo tiếp; bấm chọn nhiều tường chung một nét biên; khối Tường / Vật dụng đang đóng; đồ, chỉ trần, len; tờ, bảng, dim, khung
+TD phần 3: cột, dầm, sàn (đã đo: layer bị trả về, chữ sàn bị xoay lại, xóa cột thì tường không liền lại); bấm chọn nhiều tường chung một nét biên. Sau đó: khối Tường / Vật dụng đang đóng; nét tường cắt hở rồi kéo tiếp; đồ, chỉ trần, len; tờ, bảng, dim, khung
 mặt cắt / trích đoạn, bộ triển khai.
 

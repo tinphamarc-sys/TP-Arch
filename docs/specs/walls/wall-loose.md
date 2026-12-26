@@ -212,7 +212,7 @@ Thay bảng "Hiểu lại" ở trên (các dòng "giữ hình / vẽ lại / b�
 | Kéo xiên góc, thêm / bớt đỉnh, kéo một đoạn mặt, mảnh cạnh cửa… | `WallRegionFree.Convert`: ĐÚNG tường bị sửa → tường tự do (`Wall.Outline`, không gắn kiểu), tường khác giữ; tường gấp khúc tách từng đoạn trước; hình mới là chữ nhật → tường chuẩn |
 | Sửa tường tự do về chữ nhật | Thành tường chuẩn lại (nối góc lại) |
 | COPY / ARRAY / MIRROR giữ gốc / Ctrl+X Ctrl+V vùng | Tường mới đúng chỗ (đủ mọi mảnh → kèm cửa; một mảnh cạnh cửa → chỉ mảnh đó) |
-| Xóa: bấm nét rồi Delete, E rồi bấm, quét khung, Ctrl+X | Bấm → xóa tường gần chỗ bấm; quét khung → mọi tường của vùng trong khung. OOPS → đúng nét, hatch, cửa cũ, vẫn là tường |
+| Xóa: bấm nét rồi Delete, E rồi bấm, quét khung, Ctrl+X | Bấm → xóa tường gần chỗ bấm (rê ngang qua tường khác mà chưa bấm thì không tính); quét khung → mọi tường của vùng trong khung. OOPS → đúng nét, hatch, cửa cũ, vẫn là tường |
 | EXPLODE / BLOCK / REGION… nét tường, `entdel`, TRIM / EXTEND làm mất cả nét (26/12, thay "vẽ lại vùng") | Tool thôi quản: nét, hatch ở lại là của người dùng, cửa thành cửa đứng riêng đúng chỗ. EXPLODE block đó ra → lại là tường |
 | BREAK / TRIM / PEDIT Open nét tường, xóa riêng nét trong (26/12) | Giữ đúng hình đang thấy, cả khi ⟳; tường, cửa còn dữ liệu; hatch nằm đúng thân tường. Nối kín lại / OOPS → như cũ |
 | EXPLODE một CỬA, đóng nó thành khối nằm lại đó (hộp BLOCK) (26/12) | Nét cửa là của người dùng, chỗ trống trên tường để nguyên |

@@ -605,7 +605,7 @@ namespace TPArch.Module.Walls.Commands
 
             dirty.UnionWith(sharing.Select(i => i.Handle.Value));
 
-            int redrawn = dirty.Count + created.Count + removedWalls.Count + (returned ? 1 : 0);
+            int redrawn = dirty.Count + created.Count + removedWalls.Count + (returned ? 1 : 0) + (wallErased ? 1 : 0); // tường vừa mất: tường nối góc với nó phải tính lại đầu
             if (redrawn > 0 && WallsRuntime.AutoJoin)
             {
                 dirty.UnionWith(JoinFirst(tr, walls, created).Select(w => w.Id.Handle.Value));

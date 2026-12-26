@@ -93,6 +93,59 @@ xong
 in dong
 mong "Undo: như lúc đầu" dong co "LUI2 tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
 
+## Gõ E, rê chuột ngang qua phòng phải rồi mới bấm phòng trái: chỉ phòng trái mất
+lam _.UNDO _M
+lenh _.ERASE
+cho 500
+re 10150,1000
+cho 700
+re 7500,2000
+cho 300
+bam -50,1000
+cho 400
+phim ENTER
+xong
+lenh (ke "REXOA")
+xong
+in dong
+mong "rê ngang qua phòng phải không làm mất phòng đó" dong co "REXOA tim1 bien1 to1 net1 hatch1 cua/TUONG mat dai35200 dt175"
+lam _.UNDO _B
+lenh (ke "REXOA-LUI")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "REXOA-LUI tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+
+## Quét trúng mẫu tô (hatch) trong thân vách rồi Delete, xong xóa cửa ngay sau đó: chỉ cửa mất, không tường nào mất theo
+lam _.UNDO _M
+lenh _.ZOOM _W 4300,900 6700,2700
+xong
+keo 5065,1300 5035,1100
+cho 800
+phim DEL
+xong
+cho 500
+lenh (ke "XOATO")
+xong
+in dong
+mong "xóa mẫu tô: hai phòng và cửa còn nguyên" dong co "XOATO tim2 bien2 to0 net2 hatch0 cua/TUONG kin dai63400 dt0"
+bam 5550,1550
+cho 700
+phim DEL
+xong
+cho 800
+lenh (ke "XOATO-CUA")
+xong
+in dong
+mong "rồi xóa cửa: hai phòng còn nguyên, chỗ cửa liền lại" dong co "XOATO-CUA tim2 bien3 to0 net3 hatch0 cua/0 kin dai65000 dt0"
+anh xoa-to-roi-xoa-cua
+lam _.UNDO _B
+lenh _.ZOOM _W -6000,-3500 12000,10000
+xong
+lenh (ke "XOATO-LUI")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "XOATO-LUI tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+
 ## Quét khung cả nhà rồi Delete: mất hết, không sót
 lam _.UNDO _M
 lenh (setq tat (ssget "_X" (list (cons -4 "<OR") (cons 8 "A_Wall,A_Hatch") (cons 2 "*_CUA_*") (cons -4 "OR>"))))
