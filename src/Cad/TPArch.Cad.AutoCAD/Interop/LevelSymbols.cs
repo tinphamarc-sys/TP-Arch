@@ -25,7 +25,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             if (ToolBlocks.Is(((BlockTableRecord)tr.GetObject(current, OpenMode.ForRead)).Name, DeploySymbolKinds.Prefix(DeploySymbolKinds.Level)) && RunsLeft(tr, current) is bool left
                 && definition(left) != current)
             {
-                Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(tr, mark); // đọc TRƯỚC khi đổi block (mục 29)
+                AttributeEdits moved = ToolBlocks.MovedAttributes(tr, mark); // đọc TRƯỚC khi đổi block (mục 29)
                 if (ToolBlocks.Mirrored(mark))
                 {
                     // Người dùng đã MIRROR: bản lật gương của phía này = bản thường của phía kia → chữ dựng lại không bị ngược.

@@ -52,6 +52,7 @@ namespace TPArch.Module.Project.Services
             var renderer = new ViewRenderer(tr, db, settings, project);
             GridSync.Relink(tr, db, renderer, axisSets.Select(s => (s.OldAnchor, s.Anchor.Handle.Value)));
             var scaledLevels = new HashSet<string>(StringComparer.Ordinal);
+            var titles = new List<(BlockReference Title, PlanView View)>();
             foreach (BlockReference item in Items(tr, db, scope).ToList())
             {
                 if (item.IsErased || axisAnchors.Contains(item.ObjectId) || !(Fingerprints.Read(tr, item) is BimFingerprint stored))
@@ -113,18 +114,16 @@ namespace TPArch.Module.Project.Services
                         messages.Add($"tỷ lệ tầng → 1:{view.Scale.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}");
                     }
 
-                    if (edits.Count > 0)
-                    {
-                        renderer.UpdatePlanView(reference, view);
-                    }
-                    else
-                    {
-                        Fingerprints.Stamp(tr, reference, view.Id, BimKinds.PlanTitle); // chỉ dời: giữ chỗ đặt, vân tay mới
-                    }
+                    titles.Add((reference, view));
                 }
             }
 
             axisOutcome = GridAxisEditSync.Apply(tr, db, settings, project, axisSets, messages); // lưới đổi → khung mặt bằng / mặt cắt / trích đoạn, bộ triển khai vẽ theo
+            foreach ((BlockReference title, PlanView view) in titles.Where(t => !t.Title.IsErased))
+            {
+                renderer.UpdatePlanView(title, view); // SAU lưới: dời cả mặt bằng thì tên đã đi cùng, không dời lần nữa
+            }
+
             if (groupMoved && !axisOutcome.Changed)
             {
                 GroupBlockSpaces.RefreshAll(tr, db);

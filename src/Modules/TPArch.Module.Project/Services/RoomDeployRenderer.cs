@@ -386,7 +386,7 @@ namespace TPArch.Module.Project.Services
                 Warnings.Add($"{RoomDeployRules.RoomTitle(source.Room, deploy)}: mặt bằng nay là bản chèn block tầng — bỏ {replaced} nét tường / đồ đã sửa tay (sửa trong block tầng).");
             }
 
-            Dictionary<string, Autodesk.AutoCAD.Geometry.Vector3d> moved = ToolBlocks.MovedAttributes(_tr, reference); // tên / tỷ lệ người dùng dời riêng → giữ (24/11)
+            AttributeEdits moved = ToolBlocks.MovedAttributes(_tr, reference); // tên / tỷ lệ người dùng dời riêng → giữ (24/11)
 
             // Bộ cũ (TK2: cả bộ trong block) hoặc block dùng chung → block neo riêng, sạch.
             var current = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);

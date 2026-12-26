@@ -55,7 +55,7 @@ namespace TPArch.Cad.AutoCAD
         /// <summary>
         /// Như <see cref="Read"/> cho đối tượng VỪA BỊ XÓA (mở openErased): từ điển và bản ghi bị xóa theo nhưng còn trong bản vẽ tới khi đóng. Không đọc được → null.
         /// </summary>
-        public static DataEnvelope? ReadErased(Transaction tr, DBObject owner)
+        public static DataEnvelope? ReadErased(Transaction tr, DBObject owner, string key = Key)
         {
             try
             {
@@ -65,7 +65,7 @@ namespace TPArch.Cad.AutoCAD
                 }
 
                 DBDictionary entries = ((DBDictionary)tr.GetObject(owner.ExtensionDictionary, OpenMode.ForRead, true)).IncludingErased;
-                return entries.Contains(Key) && tr.GetObject(entries.GetAt(Key), OpenMode.ForRead, true) is Xrecord record ? Decode(record) : null;
+                return entries.Contains(key) && tr.GetObject(entries.GetAt(key), OpenMode.ForRead, true) is Xrecord record ? Decode(record) : null;
             }
             catch (Autodesk.AutoCAD.Runtime.Exception)
             {

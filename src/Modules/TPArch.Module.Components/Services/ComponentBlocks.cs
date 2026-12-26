@@ -61,7 +61,7 @@ namespace TPArch.Module.Components.Services
         /// </summary>
         public static void Straighten(Transaction tr, BlockReference reference, Point3d at, double rotation, IEnumerable<Entity> keep)
         {
-            Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(tr, reference);
+            AttributeEdits moved = ToolBlocks.MovedAttributes(tr, reference);
             Matrix3d old = reference.BlockTransform;
             reference.Normal = Vector3d.ZAxis;
             reference.ScaleFactors = new Scale3d(1);

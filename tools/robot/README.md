@@ -174,3 +174,9 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `tu-do-chi-tran-2` | chỉ trần hở: TRIM thẳng, TRIM chéo, BREAK rồi JOIN, STRETCH một đầu, kéo góc, đảo chiều | 2280 |
 | `tu-do-chi-tran-3` | bấm một nét là cả dải: Delete, MOVE, Shift + bấm, quét khung, tay nắm; bấm cùng một tường | 2278, 2280 |
 | `tu-do-chi-mat-cat` | dải chỉ trên mặt cắt: dời, xoay, lật, phóng, kéo, cắt, chép, bẻ gãy, nổ; nét tường phía sau che, hiện đúng | 2282 |
+| `tu-do-tag-tuong` | tag tường: mọi lệnh AutoCAD rồi ⟳; dời, xoay, gõ chữ, xóa; kéo dài phòng, dời cả phòng, hoàn tác, bấm Tag tường lại | 2284 |
+| `tu-do-tag-tuong-2` | tag tường: đổi kiểu tường, chép thêm tag, lật, gõ chữ dài, đổi màu | 2285 |
+| `tu-do-tag-tuong-3` | tag tường: tách tường, xóa một tường, lật và chép cả mặt bằng | 2286 |
+| `tu-do-tag-tuong-4` | tag tường: cắt ngang tường, đóng mở khối tầng, xóa lưới rồi vẽ lại | 2286 |
+| `tu-do-ten-cos` | tên bản vẽ, ký hiệu cos: mọi lệnh AutoCAD rồi ⟳; cos phóng, lật, gõ số; tạo lại bảng tầng | 2287, 2290 |
+| `tu-do-ten-cos-2` | tên bản vẽ dời tay đi theo lưới, dời cả mặt bằng, hoàn tác; mở khối cos vẽ thêm; đổi tỷ lệ | 2288, 2289 |

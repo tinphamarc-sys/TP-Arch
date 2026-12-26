@@ -217,9 +217,14 @@ namespace TPArch.Cad.AutoCAD.Interop
         }
 
         /// <summary>Vân tay đã lưu trên đối tượng; null nếu không có / hỏng / bản mới hơn.</summary>
-        public static BimFingerprint? Read(Transaction tr, DBObject owner)
+        public static BimFingerprint? Read(Transaction tr, DBObject owner) => Decode(EnvelopeStore.ReadKey(tr, owner, InteropStorage.FingerprintKey));
+
+        /// <summary>Như <see cref="Read"/>, đọc được cả đối tượng vừa bị xóa (mở openErased).</summary>
+        public static BimFingerprint? ReadAny(Transaction tr, DBObject owner) =>
+            owner.IsErased ? Decode(EnvelopeStore.ReadErased(tr, owner, InteropStorage.FingerprintKey)) : Read(tr, owner);
+
+        private static BimFingerprint? Decode(DataEnvelope? envelope)
         {
-            DataEnvelope? envelope = EnvelopeStore.ReadKey(tr, owner, InteropStorage.FingerprintKey);
             if (!InteropStorage.IsFingerprint(envelope))
             {
                 return null;

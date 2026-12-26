@@ -126,7 +126,7 @@ namespace TPArch.Module.Interior.Services
 
                 if (swap)
                 {
-                    Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(_tr, reference); // dòng tên / diện tích người dùng đã kéo grip → giữ (AGENTS.md mục 29)
+                    AttributeEdits moved = ToolBlocks.MovedAttributes(_tr, reference); // dòng tên / diện tích người dùng đã kéo grip → giữ (AGENTS.md mục 29)
                     reference.BlockTableRecord = wanted;
                     ToolBlocks.SetAttributes(_tr, reference, values, moved);
                 }

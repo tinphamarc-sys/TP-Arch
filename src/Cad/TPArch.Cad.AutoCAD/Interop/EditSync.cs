@@ -232,6 +232,13 @@ namespace TPArch.Cad.AutoCAD.Interop
         public static bool HasPending(Database db) => Pending.TryGetValue(db, out HashSet<long>? scope) && scope.Count > 0;
 
         /// <summary>
+        /// Người dùng vừa sửa mà còn lệnh đồng bộ đã gửi chưa chạy: dữ liệu của món vừa sửa (tường, cửa…) còn là số cũ. Kéo cả trục lẫn tường thì lệnh của trục chạy trước, lúc đó
+        /// đừng so chỗ của thứ khác với tường.
+        /// </summary>
+        public static bool IsBehind(Database db) =>
+            HasPending(db) || Registrations.Concat(FirstSteps).Any(r => r.Queued.TryGetValue(db, out (HashSet<long> Scope, DateTime SentAt) sent) && DateTime.UtcNow - sent.SentAt < QueueTimeout);
+
+        /// <summary>
         /// Mọi nét và block (cả đồ của người dùng, không chỉ đồ của tool) vừa đổi cùng lượt với phạm vi đang đồng bộ — để biết người dùng chỉ sửa một món hay kéo cả cụm.
         /// </summary>
         public static IReadOnlyCollection<long> Touched(Database db) => Attached.TryGetValue(db, out DocState? state) ? state.Touched : (IReadOnlyCollection<long>)Array.Empty<long>();

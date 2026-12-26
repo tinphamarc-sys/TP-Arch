@@ -147,7 +147,7 @@ namespace TPArch.Module.Walls.Services
             }
             else
             {
-                Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(_tr, door);
+                AttributeEdits moved = ToolBlocks.MovedAttributes(_tr, door);
                 door.Normal = Vector3d.ZAxis;
                 door.ScaleFactors = scale;
                 door.Position = at;

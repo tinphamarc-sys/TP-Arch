@@ -23,6 +23,9 @@
 - **Khối Tường, khối Vật dụng đang đóng**: dời, xoay, lật, phóng cả khối rồi mở ra, mọi thứ đúng chỗ đang thấy. EXPLODE thì cửa không còn bị vẽ đôi; xóa khối thì bảng thống kê đổi ngay.
 - **Chỉ trần, len sửa thoải mái**: bấm hoặc quét trúng mép là chọn cả dải, Delete không sót nét. TRIM, BREAK cắt ra hai dải, JOIN nối lại một; lật, phóng, dời, OOPS giữ đủ gân; gân bạn xóa hay sửa riêng thì tool thôi vẽ lại.
 - Kéo tay nắm bằng chuột xong, bấm Ctrl+Z **một lần** là về (trước đây phải bấm hai lần).
+- **Tag tường, ký hiệu cos, tên bản vẽ sửa thoải mái**: dời, xoay, lật, phóng, gõ chữ, đổi màu rồi bấm ⟳ vẫn y như bạn để. Tag đã xóa không tự hiện lại, bấm Tag tường là có lại. Chép hay lật cả mặt bằng thì tag của bản chép giữ chỗ, giữ chữ; dời lưới thì tên bản vẽ đi theo đúng khoảng bạn đã đặt.
+- Khung tag và nét gạch dưới tên bản vẽ dài theo chữ: tên dài không còn thò ra ngoài.
+- Bấm **Tạo tầng** lại thì mặt bằng, tường, ký hiệu cos đã vẽ vẫn đúng tầng cũ (trước đây bị ghi "TẦNG ĐÃ XÓA"); cao dầm riêng, tỷ lệ riêng của tầng cũng giữ.
 - Ty treo trên mặt cắt triển khai: mảng hẹp không còn thành khối xám đặc.
 - Hình nhỏ của tường, cửa, đồ trên tab và bảng nhỏ không còn bị cắt mất mép.
 - **Tab bằng hình**: tab đi theo thứ tự làm hồ sơ (Dự án · Trục & Cos · Kiến trúc · Nội thất · Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn · Hồ sơ), có tên ngay dưới icon; mỗi nút là hình của thứ sẽ vẽ ra. "Từ nét", "Từ block" nằm cạnh nút vẽ cùng loại.

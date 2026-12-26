@@ -30,6 +30,8 @@ module `TPArch.Module.Project` (ProjectService, tab, lệnh), dùng chung `TPArc
 - Chữ cos: m, 3 số lẻ, có dấu: `±0.000`, `+3.600`, `-0.450`.
 - Gõ nhanh tầng: **Cos tầng 1** + **Chiều cao các tầng** (`3x3600 3300`) + tùy chọn **Cos nền** (vd. −450) →
   `Nền −0.450`, `Tầng 1 ±0.000`, `Tầng 2 +3.600`… và tầng trên cùng tên `Mái`. Giữ tên đã sửa khi gõ lại.
+- **Tạo tầng** khi đã có tầng (`ProjectRules.Regenerate`): tầng nào còn thì vẫn là tầng đó, mặt bằng, tường, ký hiệu cos đã vẽ không mất tầng; cao dầm, tỷ lệ riêng giữ nguyên.
+  Khớp theo thứ tự: tầng đếm từ dưới lên, hầm đếm từ trên xuống, Nền với Nền; thêm bớt tầng thì Mái trên cùng vẫn là Mái.
 - Bản vẽ chưa có khung: tạo từ Cài đặt cũ — `Tầng 1` = cao độ chân tường, `Tầng 2` = cao độ sàn trên, cao dầm mặc định.
 - Hợp lệ: ≥ 1 tầng, tên không trống / không trùng, cos không trùng, cao dầm ≥ 0 và < cao tầng.
 - **Tầng hầm** (người dùng yêu cầu 27/10, kèm ảnh bảng tầng): gõ nhanh thêm ô **Tầng hầm** = cao từng hầm từ tầng 1 đi XUỐNG (`3000 3300` →
@@ -80,6 +82,13 @@ Core `ProjectViews.cs`: `PlanView` (tpa.planview v1, trên BlockReference khung 
   "MẶT BẰNG <TÊN TẦNG>" (cao 2 × chữ, gạch chân đôi) + "TL 1:n" căn giữa dưới lưới (cách bóng tên trục 3 × chữ) + ký hiệu cos sàn
   ở giữa ô lưới đầu. `[Tang]` chọn tầng, `[Moi]` mọi tầng xếp sang phải (bước = rộng lưới + max(5000, 30 %)). Tầng vừa vẽ = tầng đang vẽ.
   Khung tên nhớ handle block lưới → Cập nhật bám theo vị trí / góc của lưới (người dùng MOVE lưới).
+- **Sửa tay** (26/12, AGENTS mục 29, 37; code `MarkRenderer.cs`, luật `ViewRules.TitleFollow` / `MarkFactor`; F 2287–2290):
+  - Tên bản vẽ, ký hiệu cos dời, xoay, lật, phóng, đổi màu, đổi layer, kéo riêng dòng chữ: Cập nhật giữ nguyên. Đổi màu là thấy ngay (nét, chữ trong khối theo màu bản chèn).
+  - Lưới dời thì tên đi theo, giữ đúng khoảng người dùng đã để. Tên đã dời tay thì thêm bớt gian lưới không kéo nó đi.
+  - Đổi cos tầng, chữ dài ra: ký hiệu vẽ lại cho vừa chữ, cỡ và chiều lật người dùng đặt vẫn giữ. Đổi tỷ lệ bản vẽ: phóng thêm đúng phần chênh.
+  - Ký hiệu cos dời, lật ra ngoài mặt bằng: giữ cỡ của mặt bằng vừa rời (`LevelMark.Scale`), không nhảy về tỷ lệ chung.
+  - Mở khối ra sửa (BEDIT), đổi sang khối khác, khối động: tool chỉ thay chữ.
+  - Bản chép tên bản vẽ thành khối thường; bản chép ký hiệu cos là ký hiệu mới.
 - **Bấm chọn khung tên** (không trong lệnh) → tầng đang vẽ = tầng của khung đó (`PlanSelectionWatcher`).
 - **Ghi cos** `TPA_LEVELMARK`: bấm điểm → cos của tầng có khung mặt bằng chứa điểm (khung bao lưới + bóng tên), không thì
   tầng đang vẽ; `[Lech]` độ lệch (vd. −50 sàn WC), `[Tang]` cố định tầng. Chữ = cos tầng + lệch.

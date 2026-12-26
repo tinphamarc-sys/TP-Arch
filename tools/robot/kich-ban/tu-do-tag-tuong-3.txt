@@ -1,0 +1,94 @@
+# Tag tường, phần 3: tách tường, xóa một tường, Ctrl+Z, lật cả mặt bằng, chép cả mặt bằng, EXPLODE khối lưới rồi ⟳ (F 2286)
+lenh _.OSMODE 0
+lenh TPA_LEVELS_FORM
+cho 1500
+nut "Lưu"
+cho 1500
+xong
+lenh _.ZOOM _W -9000,-7000 22000,19000
+xong
+lenh TPA_GRID_QUICK
+cho 1200
+nhap "Từ trái sang phải" "9000"
+nhap "Từ dưới lên trên" "8000"
+nut "Vẽ"
+cho 800
+go -1500,-1500
+phim ENTER
+xong
+kem _phong
+kem _dem-tag
+lenh TPA_TAG_WALL
+cho 800
+go 2000,2000
+phim ENTER
+cho 1000
+xong
+kem _dem-tuong
+lenh (lay)
+lenh (tag "DAU")
+in dong
+lenh (progn (setq a (o 2500 300) b (o 300 2000) c (o 2500 3700) e (o 4700 2000)) (princ))
+xong
+lam _.MOVE !a  0,0 600,300
+lenh (go b "TUONG NGAN")
+xong
+lam TPA_VIEW_UPDATE
+lenh (tag "SUA")
+in dong
+mong "một tag dời tay, một tag gõ chữ: ⟳ giữ" dong co "SUA so4 giu4 | T100@2500,3650 | TUONG NGAN@350,2000 r90 | T100@4080,650 | T100@4650,2000 r90"
+# tách phòng thành bốn tường: tag nào của mặt tường nào giữ đúng tường đó
+lenh (sssetfirst nil (ssadd ngoai))
+lam TPA_WALL_EXPLODE
+phim ESC
+lam TPA_VIEW_UPDATE
+lenh (tag "TACH")
+in dong
+mong "tách phòng thành bốn tường: tag nào giữ đúng tường nấy" dong co "TACH so4 giu4 | T100@2500,3650 | TUONG NGAN@350,2000 r90 | T100@4080,650 | T100@4650,2000 r90"
+# xóa tường trên: tag của nó đi theo, ba tag kia y nguyên; Ctrl+Z hai lần (⟳, xóa) là về đủ
+lam _.UNDO _M
+bam 3000,4050
+cho 400
+phim DEL
+cho 600
+xong
+lenh (tag "XOATUONG")
+lam TPA_VIEW_UPDATE
+lenh (tag "XOATUONGVE")
+in dong
+mong "xóa tường trên: chỉ tag của tường ấy đi theo" dong co "XOATUONGVE so3 giu3 | TUONG NGAN@350,2000 r90 | T100@4080,650 | T100@4650,2000 r90"
+anh xoa-tuong
+lam _.UNDO _B
+lenh (tag "UNDO")
+in dong
+mong "hoàn tác: đủ bốn tag như trước" dong co "UNDO so4 giu3 | T100@2500,3650 | TUONG NGAN@350,2000 r90 | T100@4080,650 | T100@4650,2000 r90"
+# lật cả mặt bằng: tag theo nhà, chữ đọc xuôi, ⟳ không đổi gì
+lam _.MIRROR _ALL  12000,0 12000,1000 _Y
+lenh (tag "LATNHA")
+lam TPA_VIEW_UPDATE
+lenh (tag "LATNHAVE")
+in dong
+mong "lật cả mặt bằng: tag theo nhà" dong co "LATNHA so4 giu4 | T100@19350,2000 r270 x-1 | T100@19920,650 x-1 | T100@21500,3650 x-1 | TUONG NGAN@23650,2000 r270 x-1"
+mong "⟳ sau khi lật: không đổi gì" dong co "LATNHAVE so4 giu4 | T100@19350,2000 r270 x-1 | T100@19920,650 x-1 | T100@21500,3650 x-1 | TUONG NGAN@23650,2000 r270 x-1"
+lenh _.ZOOM _E
+xong
+anh lat-nha
+# chép cả mặt bằng lên trên: bản chép có tag riêng, ⟳ rồi bấm Tag tường ở bản chép không sinh tag đôi
+lam _.COPY _ALL  0,0 0,16000 
+lenh (tag "CHEPNHA")
+lam TPA_VIEW_UPDATE
+lenh (tag "CHEPNHAVE")
+in dong
+mong "chép cả mặt bằng: tag của bản chép giữ chỗ đặt tay, chữ gõ tay" dong co "CHEPNHAVE so8 giu8 | T100@19350,18000 r270 x-1 | T100@19350,2000 r270 x-1 | T100@19920,16650 x-1 | T100@19920,650 x-1 | T100@21500,19650 x-1 | T100@21500,3650 x-1 | TUONG NGAN@23650,18000 r270 x-1 | TUONG NGAN@23650,2000 r270 x-1"
+lenh _.ZOOM _E
+xong
+anh chep-nha
+lenh TPA_TAG_WALL
+cho 800
+go 21000,18000
+phim ENTER
+cho 1000
+xong
+lenh (tag "BAMCHEP")
+in dong
+mong "bấm Tag tường ở bản chép: không sinh tag đôi" dong co "BAMCHEP so8 giu8 | T100@19350,18000 r270 x-1 | T100@19350,2000 r270 x-1 | T100@19920,16650 x-1 | T100@19920,650 x-1 | T100@21500,19650 x-1 | T100@21500,3650 x-1 | TUONG NGAN@23650,18000 r270 x-1 | TUONG NGAN@23650,2000 r270 x-1"
