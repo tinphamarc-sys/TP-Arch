@@ -29,7 +29,7 @@ Chép chạy trên đúng các tường đó. Spec `components/{columns,beams,sl
 
 | Lượt | Việc | PR | F |
 | --- | --- | --- | --- |
-| 16 | rà "tự do" phần 3: cột, dầm, sàn, chọn nhiều tường, gộp tường | PR_MOI | 2264–2272 |
+| 16 | rà "tự do" phần 3: cột, dầm, sàn, chọn nhiều tường, gộp tường | #179 | 2264–2272 |
 | 15 | rà "tự do" phần 2: tường, cửa, trát, tên phòng, diện tích, vách chung | #178 | 2246–2263 |
 | 14 | rà "tự do" phần 1: lưới trục, trục cos, khối "Hệ trục" | #177 | 2236–2245 |
 | 13 | trần giật cấp, khe rèm, khe LED vẽ thẳng trên mặt cắt / mặt đứng | #176 | 2228–2235 |
@@ -54,7 +54,7 @@ Chép chạy trên đúng các tường đó. Spec `components/{columns,beams,sl
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → PR_MOI** (xếp chồng, soát theo thứ tự).
+**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179** (xếp chồng, soát theo thứ tự).
 
 ## Cách người dùng làm việc
 - Treo máy cho hai AI tự làm (`docs/HAI-AI.md`), ít thời gian ngồi duyệt. Báo bằng tiếng Việt ngắn, dễ hiểu.
