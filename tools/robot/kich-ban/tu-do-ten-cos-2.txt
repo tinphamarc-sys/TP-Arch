@@ -1,0 +1,86 @@
+# Tên bản vẽ đi theo lưới: dời tên rồi dời riêng lưới, dời cả mặt bằng, xoay, thêm gian; sửa khối (BEDIT), đổi tỷ lệ, đổi màu (F 2288, 2289)
+lenh _.OSMODE 0
+lenh TPA_LEVELS_FORM
+cho 1500
+nut "Lưu"
+cho 1500
+xong
+lenh _.ZOOM _W -4000,-5000 17000,14600
+xong
+lenh TPA_PLAN_VIEW
+cho 1200
+go 0,0
+phim ENTER
+cho 800
+xong
+kem _dem-ten
+# luoi = mọi thứ của lưới (nét trục, bóng, neo), trừ tên bản vẽ và cos
+lenh (defun luoi (/ s) (setq s (ssget "_X" (list (cons 410 "Model")))) (foreach e (append (tieude) (dau)) (ssdel e s)) s)
+lenh (setq t2 (car (tieude)) c (car (dau)))
+lenh (ten "DAU")
+xong
+lam _.MOVE !t2  0,0 1500,-700
+lam _.ROTATE !t2  5400,-2500 15
+lenh (ten "TAY")
+lam TPA_VIEW_UPDATE
+lenh (ten "TAYVE")
+in dong
+mong "tên dời, xoay tay: ⟳ giữ" dong co "TAYVE so2 giu2 [1167,-1771 r15 MẶT BẰNG TẦNG 1@7030,-2788 r15 TL 1:50@7121,-3126 r15] [1800,2250 ±0.000@1725,2424]"
+anh ten-tay
+# dời riêng lưới: tên đi theo, giữ khoảng đã đặt; cos đứng yên
+lenh (setq g (luoi))
+lam _.MOVE !g  0,0 0,2000 
+lenh (ten "LUOIDI")
+lam TPA_VIEW_UPDATE
+lenh (ten "LUOIDIVE")
+in dong
+mong "dời riêng lưới: tên đi theo đúng khoảng đã đặt, cos đứng yên" dong co "LUOIDI so2 giu2 [1167,229 r15 MẶT BẰNG TẦNG 1@7030,-788 r15 TL 1:50@7121,-1126 r15] [1800,2250 ±0.000@1725,2424]"
+mong "⟳ không đổi gì thêm" dong co "LUOIDIVE so2 giu2 [1167,229 r15 MẶT BẰNG TẦNG 1@7030,-788 r15 TL 1:50@7121,-1126 r15] [1800,2250 ±0.000@1725,2424]"
+# dời cả mặt bằng: tên chỉ dời một lần
+lam _.MOVE _ALL  0,0 1000,0 
+lenh (ten "CADI")
+lam TPA_VIEW_UPDATE
+lenh (ten "CADIVE")
+in dong
+mong "dời cả mặt bằng: tên chỉ dời một lần" dong co "CADIVE so2 giu2 [2167,229 r15 MẶT BẰNG TẦNG 1@8030,-788 r15 TL 1:50@8121,-1126 r15] [2800,2250 ±0.000@2725,2424]"
+lam _.U
+lam _.U
+lam _.U
+lenh (ten "LUI")
+in dong
+mong "hoàn tác: về như trước khi dời cả mặt bằng" dong co "LUI so2 giu2 [1167,229 r15 MẶT BẰNG TẦNG 1@7030,-788 r15 TL 1:50@7121,-1126 r15] [1800,2250 ±0.000@1725,2424]"
+anh luoi-di
+# đổi màu tên: nét, chữ theo màu của tên
+lenh (defun rieng (e / x n) (setq n 0 x (cdr (assoc -2 (tblsearch "BLOCK" (cdr (assoc 2 (entget e))))))) (while x (if (not (= 0 (cdr (assoc 62 (entget x))))) (setq n (1+ n))) (setq x (entnext x))) (foreach a (dong1 e) (if (not (= 0 (cdr (assoc 62 (entget a))))) (setq n (1+ n)))) (princ (strcat "\nMAURIENG " (itoa n))) (princ))
+lenh (rieng t2)
+lenh (rieng c)
+in dong
+mong "nét, chữ trong khối theo màu của bản chèn" dong co "MAURIENG 0"
+# mở khối cos vẽ thêm một vòng tròn: ⟳, đổi cos thì vòng tròn còn, chữ đổi
+lenh (progn (command "_.-BEDIT" (cdr (assoc 2 (entget c)))) (princ))
+xong
+lenh (progn (command "_.CIRCLE" "0,0" "100") (princ))
+xong
+lenh (progn (command "_.BCLOSE" "_S") (princ))
+xong
+lenh (defun tron (e / x n) (setq n 0 x (cdr (assoc -2 (tblsearch "BLOCK" (cdr (assoc 2 (entget e))))))) (while x (if (= "CIRCLE" (cdr (assoc 0 (entget x)))) (setq n (1+ n))) (setq x (entnext x))) (princ (strcat "\nTRON " (itoa n))) (princ))
+lenh (gochu c 0 "+3.600")
+xong
+lam TPA_VIEW_UPDATE
+lenh (tron c)
+lenh (ten "BEDIT")
+in dong
+mong "vòng tròn người dùng vẽ thêm còn nguyên" dong co "TRON 1"
+mong "mở khối cos vẽ thêm, gõ cos: chữ đổi, chỗ giữ" dong co "BEDIT so2 giu2 [1167,229 r15 MẶT BẰNG TẦNG 1@7030,-788 r15 TL 1:50@7121,-1126 r15] [1800,2250 +3.600@1725,2424]"
+# gõ tỷ lệ khác vào tên bản vẽ: cả tầng theo, tên đặt tay ở yên chỗ, cos đã sửa khối phóng theo
+lenh (gochu t2 1 "TL 1:100")
+xong
+lenh (ten "TYLE")
+lam TPA_VIEW_UPDATE
+lenh (ten "TYLEVE")
+in dong
+mong "gõ TL 1:100: tên đặt tay ở yên tâm chữ, cos đã sửa khối phóng hai lần" dong co "TYLE so2 giu2 [1167,229 r15 MẶT BẰNG TẦNG 1@7030,-788 r15 TL 1:100@7211,-1464 r15] [1800,2250 x2 y2 +3.600@1650,2597]"
+mong "⟳ không đổi gì thêm" dong co "TYLEVE so2 giu2 [1167,229 r15 MẶT BẰNG TẦNG 1@7030,-788 r15 TL 1:100@7211,-1464 r15] [1800,2250 x2 y2 +3.600@1650,2597]"
+lenh _.ZOOM _E
+xong
+anh ty-le

@@ -1,5 +1,10 @@
+using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interior;
+using TPArch.Core.Interior;
+using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
 
 namespace TPArch.Module.Interior.Services
@@ -10,14 +15,32 @@ namespace TPArch.Module.Interior.Services
     /// </summary>
     internal static class RoomTables
     {
-        public static void UpdateAll(Transaction tr, Database db, ProjectSettings settings)
+        public static void UpdateAll(Transaction tr, Database db)
         {
-            RoomScheduleRenderer.UpdateAll(tr, db, settings);
-            FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
+            RoomScheduleRenderer.UpdateAll(tr, db);
+            FurnitureScheduleRenderer.UpdateAll(tr, db);
             if (MoldingEntities.Any(tr, db))
             {
-                MoldingScheduleRenderer.UpdateAll(tr, db, settings);
+                MoldingScheduleRenderer.UpdateAll(tr, db);
             }
+        }
+
+        /// <summary>Bản vẽ có bảng nào đọc từ phòng không (chỉ đọc) — không có thì xóa một phòng chẳng phải vẽ lại gì.</summary>
+        public static bool Any(Transaction tr, Database db)
+        {
+            RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
+            foreach (ObjectId spaceId in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+            {
+                var space = (BlockTableRecord)tr.GetObject(spaceId, OpenMode.ForRead);
+                if (space.IsLayout && space.Cast<ObjectId>().Any(id => id.ObjectClass.IsDerivedFrom(referenceClass) && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference
+                    && !reference.ExtensionDictionary.IsNull && EnvelopeStore.Read(tr, reference) is DataEnvelope envelope
+                    && (RoomScheduleStorage.IsSchedule(envelope) || FurnitureScheduleStorage.IsSchedule(envelope) || MoldingScheduleStorage.IsSchedule(envelope))))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

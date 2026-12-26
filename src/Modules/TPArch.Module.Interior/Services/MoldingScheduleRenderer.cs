@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
@@ -56,9 +57,10 @@ namespace TPArch.Module.Interior.Services
         }
 
         /// <summary>Vẽ lại mọi bảng chỉ trần (bỏ qua bảng có ô sửa tay chưa quét + báo). Không có bảng → không đọc chỉ nào.</summary>
-        public static int UpdateAll(Transaction tr, Database db, ProjectSettings settings)
+        /// <param name="except">Bảng nơi gọi tự vẽ lại sau.</param>
+        public static int UpdateAll(Transaction tr, Database db, ObjectId except = default)
         {
-            List<BlockReference> schedules = Schedules(tr, db);
+            List<BlockReference> schedules = Schedules(tr, db).Where(s => s.ObjectId != except).ToList();
             if (schedules.Count == 0)
             {
                 return 0;
@@ -81,17 +83,14 @@ namespace TPArch.Module.Interior.Services
                     data[place] = rows;
                 }
 
-                Redraw(tr, db, settings, reference, rows);
+                ToolTables.Render(tr, db, reference, Content(tr, reference, rows), BimKinds.Schedule);
             }
 
             ToolTables.ReportSkipped(db, skipped);
             return schedules.Count - skipped;
         }
 
-        public static void Redraw(Transaction tr, Database db, ProjectSettings settings, BlockReference reference, IReadOnlyList<MoldingScheduleRow> data)
-        {
-            ToolTables.Render(tr, db, reference, MoldingScheduleRules.Table(data, Schedule(tr, reference)), RoomScheduleRenderer.Layer(tr, db, settings), BimKinds.Schedule);
-        }
+        public static TableSpec Content(Transaction tr, BlockReference reference, IReadOnlyList<MoldingScheduleRow> data) => MoldingScheduleRules.Table(data, Schedule(tr, reference));
 
         public static MoldingSchedule Schedule(Transaction tr, BlockReference reference) => MoldingScheduleStorage.Serializer.Unwrap(EnvelopeStore.Read(tr, reference)!);
 
@@ -124,29 +123,49 @@ namespace TPArch.Module.Interior.Services
         }
     }
 
-    /// <summary>Nguồn bảng chỉ trần cho đồng bộ trong phiên + bộ áp đối tác — mọi ô do tool tính (dài theo chỉ, đơn giá ở mini panel chỉ) → ghi chú.</summary>
+    /// <summary>Nguồn bảng chỉ trần, len cho đồng bộ trong phiên + bộ áp đối tác: gõ MÃ NCC, ĐƠN GIÁ → mọi chỉ của dòng đó; ô khác tool tính từ bản vẽ, bảng giữ chữ người dùng gõ.</summary>
     internal sealed class MoldingTableSource : IToolTableSource
     {
         public string Kind => BimKinds.Schedule;
 
         public bool Handles(DataEnvelope? envelope) => MoldingScheduleStorage.IsSchedule(envelope);
 
-        public void Redraw(Transaction tr, Database db, BlockReference table)
-        {
-            if (Handles(EnvelopeStore.Read(tr, table)))
-            {
-                MoldingScheduleRenderer.Redraw(tr, db, InteriorRuntime.CurrentSettings(), table, MoldingScheduleRenderer.Rows(tr, db, MoldingScheduleRenderer.Schedule(tr, table).Place));
-            }
-        }
+        public TableSpec? Content(Transaction tr, Database db, BlockReference table) => Handles(EnvelopeStore.Read(tr, table))
+            ? MoldingScheduleRenderer.Content(tr, table, MoldingScheduleRenderer.Rows(tr, db, MoldingScheduleRenderer.Schedule(tr, table).Place))
+            : null;
 
-        public int ApplyCells(Transaction tr, Database db, BlockReference table, IReadOnlyList<TableCellEdit> cells, ICollection<string> notes)
+        public IReadOnlyList<TableCellEdit> ApplyCells(Transaction tr, Database db, BlockReference table, IReadOnlyList<TableCellEdit> cells, ICollection<string> notes)
         {
-            foreach (TableCellEdit cell in cells)
+            List<IGrouping<int, TableCellEdit>> edited = cells.Where(MoldingScheduleRules.CanTake).GroupBy(c => c.Row).ToList();
+            if (edited.Count == 0)
             {
-                notes.Add(TableObjects.ComputedNote(cell));
+                return Array.Empty<TableCellEdit>();
             }
 
-            return 0;
+            bool floor = MoldingScheduleRenderer.Schedule(tr, table).IsFloor;
+            List<(ObjectId Id, CeilingMolding Molding)> moldings = MoldingEntities.Carriers(tr, db).Where(m => m.Molding.IsPlan && m.Molding.IsFloor == floor).ToList();
+            var taken = new List<TableCellEdit>();
+            foreach ((IGrouping<int, TableCellEdit> row, List<(ObjectId Id, CeilingMolding Molding)> own) in edited.Select(r => (r, moldings.Where(m => MoldingScheduleRules.IsOn(m.Molding, r.First())).ToList())).ToList())
+            {
+                foreach ((ObjectId id, CeilingMolding molding) in own)
+                {
+                    foreach (TableCellEdit cell in row)
+                    {
+                        MoldingScheduleRules.Put(molding, cell);
+                    }
+
+                    MoldingWriter.WriteData(tr, tr.ForWriting((Polyline)tr.GetObject(id, OpenMode.ForRead)), molding);
+                }
+
+                taken.AddRange(own.Count > 0 ? row : Enumerable.Empty<TableCellEdit>());
+            }
+
+            if (taken.Count > 0)
+            {
+                MoldingScheduleRenderer.UpdateAll(tr, db, table.ObjectId);
+            }
+
+            return taken;
         }
     }
 }

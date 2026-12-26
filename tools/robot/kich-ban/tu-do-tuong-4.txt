@@ -1,0 +1,164 @@
+# Rà "tự do" (AGENTS mục 37) — tách tường, cửa thành nét của mình (EXPLODE, đóng block), cắt hở nét tường, xóa rồi OOPS: thấy gì ngay sau lệnh thì đúng thứ đó nằm lại, cả khi bấm ⟳
+kem _phong
+kem _dem-tuong
+lenh (lay)
+lenh (ke "DAU")
+xong
+mong "Phòng một tường kín có cửa: một nét, một hatch, một cửa" dong co "DAU tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+in tatca
+
+## EXPLODE nét tường: 12 đoạn là của người dùng, hatch nằm lại, cửa đứng nguyên chỗ và vẫn là cửa
+lam _.UNDO _M
+lam _.EXPLODE !ngoai 
+lenh (ke "TACH")
+xong
+in dong
+mong "EXPLODE tường: 12 đoạn rời, hatch còn, cửa đứng riêng, không còn tường ẩn, không mất nét" dong co "TACH tim0 bien0 to0 net12 hatch1 cua/RIENG mat dai35200 dt175"
+anh explode-tuong
+lam TPA_WALL_REGEN
+lenh (ke "TACHLAI")
+xong
+mong "EXPLODE rồi ⟳: vẫn y nguyên" dong co "TACHLAI tim0 bien0 to0 net12 hatch1 cua/RIENG mat dai35200 dt175"
+lam _.UNDO _B
+
+## EXPLODE cửa: nét cửa là của người dùng, chỗ trống trên tường còn nguyên
+lam _.UNDO _M
+lam _.EXPLODE !cua0 
+lenh (ke "MOCUA")
+xong
+in dong
+mong "EXPLODE cửa: tường còn, vẫn một nét, chỗ trống để nguyên" dong co "MOCUA tim1 bien1 to1 net1 hatch1 cua/0 kin dai35200 dt175"
+anh explode-cua
+lam TPA_WALL_REGEN
+lenh (ke "MOCUA2")
+xong
+mong "EXPLODE cửa rồi ⟳: chỗ trống vẫn còn" dong co "MOCUA2 tim1 bien1 to1 net1 hatch1 cua/0 kin dai35200 dt175"
+lam _.UNDO _B
+
+## Đóng cả phòng thành block của mình rồi EXPLODE block: tường lại là tường
+lam _.UNDO _M
+lenh (setq tat (ssget "_X" (list (cons 8 "A_Wall,A_Hatch,A_Door and Window"))))
+lenh (progn (command "_.-BLOCK" "KHOI_THU" "0,0" tat "") (princ))
+xong
+lenh (ke "KHOI")
+xong
+in dong
+mong "Đóng block: tường, hatch, cửa đi hết vào block, không vẽ lại" dong co "KHOI tim0 bien0 to0 net0 hatch0 cua/0"
+lenh (progn (command "_.-INSERT" "KHOI_THU" "0,0" 1 1 0) (princ))
+xong
+lenh (ke "CHEN")
+xong
+lenh (setq khoi (entlast))
+lam _.EXPLODE !khoi 
+lenh (ke "RA")
+xong
+in dong
+in tatca
+mong "EXPLODE block: tường trở lại là tường, một cửa trên tường, nét đúng như cũ" dong co "RA tim1 bien1 to1 net1 hatch1 cua/TUONG mat dai35200 dt175"
+anh ra-khoi-block
+lam _.UNDO _B
+
+## Đóng riêng cửa thành block bằng -BLOCK (không để lại gì tại chỗ): tường liền lại như khi xóa, OOPS thì hở lại đúng chỗ
+lam _.UNDO _M
+lenh (progn (command "_.-BLOCK" "KHOI_CUA" "0,0" cua0 "") (princ))
+xong
+lenh (ke "RUTCUA")
+xong
+in dong
+mong "Cửa đi vào block, không để lại gì: tường liền lại" dong co "RUTCUA tim1 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+lam _.OOPS
+lenh (ke "RUTCUA2")
+xong
+mong "OOPS: cửa trở lại, tường hở lại đúng chỗ" dong co "RUTCUA2 tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam TPA_WALL_REGEN
+lenh (ke "RUTCUA3")
+xong
+mong "OOPS rồi ⟳: không đổi" dong co "RUTCUA3 tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _B
+
+## Xóa cả phòng bằng khung rồi OOPS: đúng nét cũ, vẫn là tường
+lam _.UNDO _M
+lam _.ERASE _W -500,-500 6000,5000 
+lenh (ke "XOA")
+xong
+mong "Xóa cả phòng: không còn gì" dong co "XOA tim0 bien0 to0 net0 hatch0 cua/0"
+lam _.OOPS
+lenh (ke "OOPS")
+lenh (princ (strcat "CU " (if (entget ngoai) "net" "") (if (entget to0) "hatch" "") (if (entget cua0) "cua" "")))
+xong
+in dong
+mong "OOPS: lấy lại tường, hatch, cửa" dong co "OOPS tim1 bien1 to1 net1 hatch1 cua/TUONG kin"
+mong "OOPS: đúng các đối tượng cũ" dong co "CU nethatchcua"
+lam TPA_WALL_REGEN
+lenh (ke "OOPS2")
+xong
+mong "OOPS rồi ⟳: không mất gì" dong co "OOPS2 tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _B
+
+## Xóa riêng nét tường (tool xóa theo hatch, cửa) rồi OOPS
+lam _.UNDO _M
+lam _.ERASE !ngoai 
+lenh (ke "XOANET")
+xong
+mong "Xóa nét tường: hatch, cửa đi theo" dong co "XOANET tim0 bien0 to0 net0 hatch0 cua/0"
+lam _.OOPS
+lenh (ke "LAYLAI")
+lenh (princ (strcat "CU2 " (if (entget ngoai) "net" "") (if (entget to0) "hatch" "") (if (entget cua0) "cua" "")))
+xong
+in dong
+mong "OOPS: hatch và cửa trở lại theo nét" dong co "LAYLAI tim1 bien1 to1 net1 hatch1 cua/TUONG kin"
+mong "OOPS: đúng các đối tượng cũ" dong co "CU2 nethatchcua"
+anh oops
+lam _.STRETCH _C 4000,-150 5200,4200  0,0 500,0
+lenh (ke "KEO")
+in tatca
+xong
+mong "OOPS rồi kéo phòng: hatch, tường vẫn đi theo" dong co "KEO tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai37200 dt185"
+lam _.UNDO _B
+
+## BREAK nét tường: nét hở của người dùng ở lại, tường vẫn còn dữ liệu
+lam _.UNDO _M
+lam _.BREAK !ngoai _F 5100,1000 5100,2000
+lenh (ke "CAT")
+xong
+in dong
+mong "BREAK: nét hở để nguyên, tường, cửa còn" dong co "CAT tim1 bien1 to1 net1 hatch1 cua/TUONG ho dai34200 dt175"
+lam TPA_WALL_REGEN
+lenh (ke "CAT2")
+xong
+mong "BREAK rồi ⟳: vẫn hở, nét không đổi" dong co "CAT2 tim1 bien1 to1 net1 hatch1 cua/TUONG ho dai34200 dt175"
+anh cat-ho
+lam _.UNDO _B
+
+## Phòng không cửa (hai nét: ngoài, trong): xóa riêng nét trong thì nó nằm yên, OOPS đưa lại
+lam _.UNDO _M
+lam _.ERASE !cua0 
+lenh (setq trong (vong "hole"))
+lenh (ke "KIN")
+xong
+in dong
+mong "Xóa cửa: tường khép, hai nét" dong co "KIN tim1 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+lam _.ERASE !trong 
+lenh (ke "MOT")
+xong
+in dong
+mong "Xóa riêng nét trong: không vẽ lại" dong co "MOT tim1 bien1 to1 net1 hatch1 cua/0 kin dai18800 dt184"
+lam TPA_WALL_REGEN
+lenh (ke "MOT2")
+xong
+mong "Xóa riêng nét trong rồi ⟳: vẫn vậy" dong co "MOT2 tim1 bien1 to1 net1 hatch1 cua/0 kin dai18800 dt184"
+lam _.OOPS
+lenh (ke "HAI")
+xong
+mong "OOPS: nét trong trở lại" dong co "HAI tim1 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+lam TPA_WALL_REGEN
+lenh (ke "HAI2")
+xong
+mong "OOPS rồi ⟳: đủ hai nét" dong co "HAI2 tim1 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+lam _.EXPLODE !ngoai 
+lenh (ke "TACH2")
+xong
+in dong
+mong "EXPLODE nét ngoài: bốn đoạn + nét trong, hatch ở lại, nét không đổi" dong co "TACH2 tim0 bien0 to0 net5 hatch1 cua/0 mat dai36800 dt184"
+anh explode-net-ngoai
+lam _.UNDO _B

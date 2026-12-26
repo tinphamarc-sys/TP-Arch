@@ -1,0 +1,73 @@
+# Tự do với bảng thống kê: lệnh AutoCAD trên cả bảng (dời, chép, xoay, lật, phóng, màu, layer, xóa, trả lại, nổ, cắt dán). Bảng đứng yên chỗ người dùng để, vẫn theo mô hình
+kem _phong
+kem _dem-bang
+lenh _.ZOOM _W 1000,-3000 15000,10000
+xong
+lenh TPA_WALL_SCHEDULE
+cho 1000
+go 8000,9000
+phim ENTER
+cho 800
+xong
+lenh (setq b2 (entlast))
+lenh (chonbang b2)
+lam (go 2 3 "9")
+tudo "bảng" !b2 "STRETCH" TPA_WALL_SCHEDULE_UPDATE 0,-3000
+## bản chép: tiêu đề riêng, phóng gấp đôi; bản gốc xoay; bản nữa lật
+lam _.COPY !b2  0,0 0,-3000 
+lenh (setq c1 (entlast))
+lam _.COPY !b2  0,0 0,-6000 
+lenh (setq g1 (entlast))
+lenh (progn (chonbang c1) (go 0 0 "BANG CHEP") (princ))
+xong
+lam _.SCALE !c1  8000,6000 2
+lam _.ROTATE !b2  8000,9000 10
+lam _.MIRROR !g1  8000,2000 9000,2000 _Y
+lenh (defun dat (nhan e / d) (setq d (entget e)) (princ (strcat "\n" nhan " " (rtos (cadr (assoc 10 d)) 2 0) "," (rtos (caddr (assoc 10 d)) 2 0) " r" (rtos (* 180 (/ (angle '(0 0 0) (cdr (assoc 11 d))) pi)) 2 0) " rong " (rtos (vla-get-Width (vlax-ename->vla-object e)) 2 0))) (princ))
+lenh (progn (dat "DGOC" b2) (dat "DCHEP" c1) (dat "DLAT" g1))
+xong
+in dong
+mong "xoay bảng: đứng nguyên chỗ" dong co "DGOC 8000,9000 r10 rong 7300"
+mong "phóng bản chép gấp đôi" dong co "DCHEP 8000,6000 r0 rong 14600"
+mong "lật bản chép" dong co "DLAT 8000,1000 r0 rong 7300"
+## vẽ thêm tường: cả ba bảng cùng theo, không bảng nào nhúc nhích
+lenh TPA_WALL_DRAW
+cho 1500
+go 0,6000
+phim ENTER
+go 3000,6000
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+cho 800
+lenh (progn (chonbang b2) (bang "THGOC") (chonbang c1) (bang "THCHEP") (chonbang g1) (bang "THLAT"))
+xong
+in dong
+mong "bảng gốc đang xoay theo tường mới" dong co "THGOC 4x7 THỐNG KÊ TƯỜNG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|21.40|6.637|0.00 / |TỔNG||9|21.40|6.637|0.00"
+mong "bản chép phóng to theo tường mới, tiêu đề riêng còn" dong co "THCHEP 4x7 BANG CHEP|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|21.40|6.637|0.00 / |TỔNG||9|21.40|6.637|0.00"
+mong "bản lật theo tường mới" dong co "THLAT 4x7 THỐNG KÊ TƯỜNG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|21.40|6.637|0.00 / |TỔNG||9|21.40|6.637|0.00"
+lenh (progn (dat "DGOC2" b2) (dat "DCHEP2" c1) (dat "DLAT2" g1) (chonbang c1) (chuo "THCHU"))
+xong
+in dong
+mong "cập nhật xong bảng gốc không nhúc nhích" dong co "DGOC2 8000,9000 r10 rong 7300"
+mong "cập nhật xong bản chép không nhúc nhích" dong co "DCHEP2 8000,6000 r0 rong 14600"
+mong "cập nhật xong bản lật không nhúc nhích" dong co "DLAT2 8000,1000 r0 rong 7300"
+mong "bản phóng gấp đôi giữ chữ to gấp đôi" dong co "THCHU 350|175|175|175|175|175|175 / 250|250|250|250|250|250|250 / 250|250|250|250|250|250|250 / 250|250|250|250|250|250|250"
+lenh _.ZOOM _W 1000,-3000 23500,10000
+xong
+anh ba-bang
+## nổ bản chép thành nét + chữ, xóa bản lật: tool không vẽ lại, bảng còn lại vẫn theo
+lam _.EXPLODE !c1 
+lam _.ERASE !g1 
+lam TPA_WALL_SCHEDULE_UPDATE
+mong "nổ một bảng, xóa một bảng: còn một bảng" so:Table = 1
+lam _.OOPS
+lam TPA_WALL_SCHEDULE_UPDATE
+lenh (progn (chonbang g1) (bang "THOOPS"))
+xong
+in dong
+mong "OOPS: bảng lật trở lại" so:Table = 2
+mong "OOPS: bảng trở lại còn nguyên, vẫn cập nhật" dong co "THOOPS 4x7 THỐNG KÊ TƯỜNG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|21.40|6.637|0.00 / |TỔNG||9|21.40|6.637|0.00"

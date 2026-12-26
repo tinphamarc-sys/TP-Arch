@@ -1,0 +1,11 @@
+# Hàm LISP đọc tag tường đang có (dùng chung: kem _dem-tag). tag "NHAN" in: số tag, giu = còn đúng tag cũ (không xóa vẽ lại), rồi từng tag chữ@x,y, r = góc độ, x = tỷ lệ, m = màu, layer khi khác A_Symbol; o x y = tag gần điểm này
+lenh (defun thuoc (e / n) (setq n (entnext e)) (if (and n (= "ATTRIB" (cdr (assoc 0 (entget n))))) n))
+lenh (defun chu (e) (cdr (assoc 1 (entget (thuoc e)))))
+lenh (defun cac (/ s i r) (setq s (ssget "_X" (list (cons 0 "INSERT") (cons 2 "*_TAG_*") (cons 410 "Model"))) i 0) (while (and s (< i (sslength s))) (setq r (cons (ssname s i) r) i (1+ i))) r)
+lenh (defun so (x) (rtos x 2 0))
+lenh (defun mot (e / d p g x) (setq d (entget e) p (cdr (assoc 10 d)) g (/ (* 180 (cdr (assoc 50 d))) pi) x (cdr (assoc 41 d))) (strcat (chu e) "@" (so (car p)) "," (so (cadr p)) (if (> (abs g) 0.01) (strcat " r" (so g)) "") (if (> (abs (- x 1)) 0.001) (strcat " x" (rtos x 2 2)) "") (if (assoc 62 d) (strcat " m" (itoa (cdr (assoc 62 d)))) "") (if (= "A_Symbol" (cdr (assoc 8 d))) "" (strcat " " (cdr (assoc 8 d))))))
+lenh (setq cu nil)
+lenh (defun tag (nhan / r) (setq r (cac)) (princ (strcat "\n" nhan " so" (itoa (length r)) " giu" (itoa (length (vl-remove-if-not (quote (lambda (e) (member e cu))) r))))) (foreach e (vl-sort r (quote (lambda (a b) (< (strcat (so (cadr (assoc 10 (entget a)))) (so (caddr (assoc 10 (entget a))))) (strcat (so (cadr (assoc 10 (entget b)))) (so (caddr (assoc 10 (entget b))))))))) (princ (strcat " | " (mot e)))) (setq cu r) (princ))
+lenh (defun o (x y / r) (setq r (vl-sort (cac) (quote (lambda (a b) (< (distance (cdr (assoc 10 (entget a))) (list x y 0.0)) (distance (cdr (assoc 10 (entget b))) (list x y 0.0))))))) (car r))
+lenh (defun go (e chu / n) (setq n (thuoc e)) (entmod (subst (cons 1 chu) (assoc 1 (entget n)) (entget n))) (entupd e) (princ))
+xong

@@ -485,8 +485,12 @@ namespace TPArch.Core.Sheets
                 sheet.Paper,
                 "1:" + sheet.Scale.ToString("0.##", CultureInfo.InvariantCulture),
             }).ToList();
-            return new TableSpec(IndexTitle, IndexHeads, IndexWidths, rows, scale, new[] { 2 });
+            return new TableSpec(IndexTitle, IndexHeads, IndexWidths, rows, scale, new[] { 2 }, rowKeys: ordered.Select(IndexKey).ToList(),
+                without: gone => IndexTable(ordered.Where(s => !gone.Contains(IndexKey(s))), scale));
         }
+
+        /// <summary>Khóa dòng của khung trên bảng danh mục: đổi số hiệu, đổi tên vẫn là dòng ấy.</summary>
+        public static string IndexKey(SheetFrame sheet) => "sheet:" + sheet.Id;
 
         private static void Cell(SheetDrawing d, double x, double yBottom, double yTop, string label, string value, double labelH, double valueH, double pad,
             string key = "")

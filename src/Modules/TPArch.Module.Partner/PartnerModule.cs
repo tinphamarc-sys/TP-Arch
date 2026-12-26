@@ -16,6 +16,7 @@ namespace TPArch.Module.Partner
     {
         private IndexWriter? _indexWriter;
         private PartnerState? _state;
+        private TableSelectionWatcher? _tableWatcher;
 
         public string Id => "partner";
 
@@ -34,13 +35,17 @@ namespace TPArch.Module.Partner
             PartnerAppliers.Register(new TablePartnerApplier(BimKinds.SheetIndex));
             EditSync.Register(PartnerCommandNames.TableSyncAuto, (tr, db, scope) => ToolTables.NeedsSync(tr, db, scope),
                 (message, ex) => PartnerRuntime.Logger?.Error(message, ex));
+            PartnerRuntime.TablePanel = new TablePanelHost(host.Commands);
+            _tableWatcher = new TableSelectionWatcher(PartnerRuntime.TablePanel);
             var state = new PartnerState();
             _state = state;
             PartnerRuntime.State = state;
 
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Partner, "Đối tác",
-                "Quét file đối tác, áp thay đổi, nhật ký.", PaletteStage.Publish, 110,
+                "Quét file đối tác, bảng thay đổi", PaletteStage.Publish, 110,
                 () => new PartnerView(new PartnerViewModel(state, host.Commands))));
+            host.AddCommandState(new PaletteCommandState(PartnerCommandNames.Changes, () => state.HasScan, handler => state.Changed += handler,
+                () => state.HasScan ? string.Empty : "chưa quét file nào", () => false));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Đối tác", "Quét file đối tác", PartnerCommandNames.Scan,
                 "Chọn file đối tác gửi lại → so với file đang mở → bảng thay đổi để áp từng mục / áp hết"));
@@ -49,6 +54,10 @@ namespace TPArch.Module.Partner
         public void Terminate()
         {
             EditSync.Unregister(PartnerCommandNames.TableSyncAuto);
+            _tableWatcher?.Dispose();
+            _tableWatcher = null;
+            PartnerRuntime.TablePanel?.Dispose();
+            PartnerRuntime.TablePanel = null;
             _indexWriter?.Dispose();
             _indexWriter = null;
             _state?.Dispose();

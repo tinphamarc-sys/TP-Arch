@@ -1,0 +1,99 @@
+# Sửa món đã đặt trên mặt cắt: đổi rộng giữ cạnh chạm tường, đổi mặt, đổi món, cách sàn, dời bằng tay nắm, MOVE của AutoCAD, áp cho món cùng loại; món không vào bảng thống kê
+
+kem _do-mat-cat
+
+## Chuẩn bị: giường sát tường trái phòng trái, giường giữa phòng phải
+lenh _.ZOOM _W -1500,3174 10500,10174
+xong
+lenh TPA_FURNITURE_PLACE
+cho 1500
+bam 1300,600
+cho 500
+bam 5502,600
+cho 500
+phim ESC
+xong
+lenh (do "a")
+xong
+in dong
+mong "một giường sát tường, một giường giữa phòng" dong co "a=[1120,0,2720,1100 BED2_1600x2000x1100_TRUOC][4703,0,6303,1100 BED2_1600x2000x1100_TRUOC] do 2."
+
+## Chọn món: bảng nhỏ có Đứng · Bên, số đo ảo tới tường, sàn, trần
+lenh _.ZOOM _W 500,1189 7500,5589
+xong
+bam 1700,1100
+cho 1300
+anh chon-giuong
+mong "bảng nhỏ có hai ô hình" nut:"Vẽ mặt bên" = 1
+mong "không có ô mặt bằng" nut:"Vẽ mặt bằng" = 0
+
+## Rộng 1800: cạnh sát tường đứng yên
+nhap #WidthBox 1800
+cho 1000
+xong
+lenh (do "b")
+xong
+in dong
+mong "rộng ra phía phòng, mép trái vẫn sát tường" dong co "b=[1120,0,2920,1100 BED2_1800x2000x1100_TRUOC][4703,0,6303,1100 BED2_1600x2000x1100_TRUOC] do 2."
+mong "có nút áp cho giường kia" nut:"Áp cho 1 món" >= 1
+nut "Áp cho 1 món"
+cho 1200
+xong
+lenh (do "c")
+xong
+in dong
+mong "giường kia cũng 1800, giữ giữa" dong co "c=[1120,0,2920,1100 BED2_1800x2000x1100_TRUOC][4603,0,6403,1100 BED2_1800x2000x1100_TRUOC] do 2."
+phim CTRL+Z
+xong
+cho 500
+lenh (do "d")
+xong
+in dong
+mong "Ctrl+Z một lần: giường kia về 1600" dong co "[4703,0,6303,1100 BED2_1600x2000x1100_TRUOC] do 2."
+
+## Đổi sang mặt bên: giữ giữa đáy, lưng vào tường gần hơn
+phim ESC
+phim ESC
+cho 300
+bam 5000,1100
+cho 1300
+nut "Vẽ mặt bên"
+cho 1000
+xong
+lenh (do "e")
+xong
+in dong
+anh doi-mat-ben
+mong "mặt bên, giữa đáy đứng yên" dong co "[4503,0,6503,1100 BED2_1600x2000x1100_BEN"
+phim CTRL+Z
+xong
+cho 500
+
+## Cao, cách sàn
+phim ESC
+phim ESC
+cho 300
+bam 5000,1100
+cho 1300
+nhap #HeightBox 1300
+cho 1000
+xong
+lenh (do "g")
+xong
+in dong
+mong "cao 1300, đáy vẫn trên sàn" dong co "[4703,0,6303,1300 BED2_1600x2000x1300_TRUOC] do 2."
+
+## MOVE của AutoCAD: đứng đúng chỗ thả, không bị kéo về sàn; bảng ghi cách sàn thật
+phim ESC
+phim ESC
+cho 300
+lenh _.MOVE _C 6000,1200 6200,1400  0,0 0,300
+xong
+cho 1000
+lenh (do "h")
+xong
+in dong
+mong "ở đúng chỗ thả" dong co "[4703,300,6303,1600 BED2_1600x2000x1300_TRUOC] do 2."
+bam 5000,300
+cho 1500
+anh sau-move

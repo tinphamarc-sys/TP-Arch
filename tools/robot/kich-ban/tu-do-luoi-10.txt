@@ -1,0 +1,140 @@
+# Lưới trục: kéo tay nắm bằng chuột trên nét còn nguyên và trên bóng (AGENTS mục 29, 37). Thân trục, đầu trục, bóng; vẽ lại vẫn vậy; Ctrl+Z một lần về đủ; layer trục đang khóa thì dời bóng vẫn giữ
+
+lenh _.OSMODE 0
+kem _luoi
+lenh _.ZOOM _W -9000,-7000 22000,19000
+xong
+lenh TPA_GRID_QUICK
+cho 1200
+nhap "Từ trái sang phải" "2x4200"
+nhap "Từ dưới lên trên" "2x5000"
+nut "Vẽ"
+cho 800
+go 0,0
+phim ENTER
+xong
+
+## 0. Thu cả lưới còn 1/10: trục sát nhau nhưng bóng cũng nhỏ theo → không tự sinh đường gãy, không đẩy bóng
+lam _.UNDO _M
+lam _.SCALE _ALL  0,0 0.1
+lam TPA_THU_VE_LUOI
+lam (kegay "thu nho")
+lam (hb "bong nho" "2" 300 600)
+in dong
+mong "không tự thêm đường gãy" dong co "thu nho GAY=0"
+mong "bóng ở đúng chỗ thu" dong co "bong nho=420:-200;420:1200;"
+lam _.UNDO _B
+lam (setq tron 50)
+
+## 1. Tay nắm giữa thân trục 2: chỉ trục 2 dời, bóng đi theo
+lam _.ZOOM _W 2200,3000 6200,7000
+bam 4200,3500
+cho 1200
+anh tay-nam-than
+bam 4200,5000
+cho 300
+re 4500,5300
+cho 300
+anh dang-keo-than
+bam 4800,5400
+cho 800
+xong
+phim ESC
+phim ESC
+xong
+lam (khuc "than" -500 9000)
+lam (hb "bong than" "2" 4100 5000)
+in dong
+mong "trục 1 và 3 đứng yên, trục 2 sang 4800" dong co "than=0:-1500..11500;4800:-1500..11500;8400:-1500..11500;"
+mong "bóng trục 2 đi theo" dong co "bong than=4800:-2000;4800:12000;"
+lam TPA_THU_VE_LUOI
+lam (khuc "than ve lai" -500 9000)
+in dong
+mong "vẽ lại: như cũ" dong co "than ve lai=0:-1500..11500;4800:-1500..11500;8400:-1500..11500;"
+
+## 2. Tay nắm đầu dưới trục 1: đầu dài ra dọc trục, không lệch ngang; các đầu thẳng hàng chạy theo
+lam _.ZOOM _W -2200,-3700 1800,300
+bam 0,-700
+cho 1200
+bam 0,-1500
+cho 300
+re 250,-2300
+cho 300
+anh dang-keo-dau
+bam 300,-2700
+cho 800
+xong
+phim ESC
+phim ESC
+xong
+lam (khuc "dau" -500 9000)
+lam (hb "bong dau 1" "1" -500 500)
+lam (hb "bong dau 3" "3" 8000 9000)
+in dong
+mong "trục 1 vẫn đứng ở 0, đầu dưới tới -2700" dong co "dau=0:-2700..11500;"
+mong "bóng trục 1 theo đầu" dong co "bong dau 1=0:-3200;0:12000;"
+mong "bóng trục 3 thẳng hàng chạy theo" dong co "bong dau 3=8400:-3200;8400:12000;"
+lam (setq tron 1)
+lam (ghi "K1" -9999 30000 0 0)
+lam TPA_THU_VE_LUOI
+lam (ghi "K2" -9999 30000 0 0)
+lam (sanh "keo dau ve lai" "K1" "K2")
+in dong
+mong "vẽ lại: như cũ" dong co "keo dau ve lai GIONG=1"
+lam (setq tron 50)
+
+## 3. Kéo bóng trên của trục 3 bằng tay nắm của nó: bóng nằm chỗ vừa thả, nét và bóng khác đứng yên
+lam _.ZOOM _W 6400,10000 10400,14000
+bam 8800,12000
+cho 1000
+in chon
+anh tay-nam-bong
+bam 8400,12000
+cho 300
+re 9000,12600
+cho 300
+bam 9200,12900
+cho 800
+xong
+phim ESC
+phim ESC
+xong
+lam (khuc "bong keo" 8000 9000)
+lam (hb "bong 3" "3" 8000 9999)
+in dong
+mong "nét trục 3 đứng yên" dong co "bong keo=8400:-2700..11500;"
+mong "bóng trên ở chỗ vừa thả" dong co "bong 3=8400:-3200;9200:12900;"
+lam TPA_THU_VE_LUOI
+lam (hb "bong 3 ve lai" "3" 8000 9999)
+in dong
+mong "vẽ lại: bóng còn ở đó" dong co "bong 3 ve lai=8400:-3200;9200:12900;"
+anh bong-da-keo
+
+## 4. Khóa layer trục rồi dời bóng: tool vẽ lại không hỏng, bóng còn ở chỗ mới
+lam _.ZOOM _W -9000,-7000 22000,19000
+lam _.-LAYER _LO A_Grid 
+lam _.MOVE (bong "1" -500 500 10000 20000)  0,0 -400,300
+lam (hb "khoa" "1" -1500 1500)
+in dong
+mong "bóng trục 1 ở chỗ vừa dời" dong co "khoa=0:-3200;-400:12300;"
+lam TPA_THU_VE_LUOI
+lam (hb "khoa ve lai" "1" -1500 1500)
+in dong
+mong "layer khóa, vẽ lại: bóng còn ở đó" dong co "khoa ve lai=0:-3200;-400:12300;"
+lam _.-LAYER _U A_Grid 
+
+## 5. Kéo hai trục cùng lúc: chọn cả hai, giữ Shift chọn hai tay nắm rồi kéo một cái
+lam _.ZOOM _W -1000,-1000 10000,10000
+bam 0,2500
+bam 8400,2500
+cho 1000
+in chon
+mong "đang chọn hai trục" chon = 2
+anh hai-truc
+phim ESC
+phim ESC
+xong
+
+## 6. Lưới sau khi kéo: chép, lật, phóng, xóa… vẫn tự do
+tudo "sau khi kéo" het "" TPA_THU_VE_LUOI
+anh sau-cung

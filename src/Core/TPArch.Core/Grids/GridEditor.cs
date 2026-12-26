@@ -162,7 +162,7 @@ namespace TPArch.Core.Grids
         /// Đổi điểm gắn nhưng giữ nhóm "cùng khối" (cùng điểm gắn cũ) vẫn kéo dài tới nhau: thêm vào <see cref="GridGroup.Crosses"/>
         /// — nếu không, trục mất phạm vi kéo dài tự động.
         /// </summary>
-        private static void SetAnchorKeepingBlock(GridSystem system, GridGroup group, GridAnchor anchor)
+        internal static void SetAnchorKeepingBlock(GridSystem system, GridGroup group, GridAnchor anchor)
         {
             List<GridGroup> block = system.Groups.Where(h => h.Id != group.Id && group.Anchor != null && group.Anchor.SameAs(h.Anchor)).ToList();
             group.Anchor = anchor;

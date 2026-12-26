@@ -49,6 +49,18 @@ namespace TPArch.Core.Interior
 
         public void Ellipse(double x, double y, double rx, double ry) => Arc(x, y, rx, ry, 0, 360);
 
+        /// <summary>Bản lật trái ↔ phải (qua trục x = 0).</summary>
+        public FurnitureShape Mirrored()
+        {
+            Vector2 Map(Vector2 p) => new Vector2(-p.X, p.Y);
+            var result = new FurnitureShape();
+            result.Lines.AddRange(Lines.Select(s => new Segment2(Map(s.Start), Map(s.End))));
+            result.Paths.AddRange(Paths.Select(p => ((IReadOnlyList<Vector2>)p.Points.Select(Map).ToList(), p.Closed)));
+            result.Circles.AddRange(Circles.Select(c => (Map(c.Center), c.Radius)));
+            result.Curves.AddRange(Curves.Select(c => new FurnitureCurve(Map(c.Center), c.RadiusX, c.RadiusY, c.IsFull ? c.Start : Math.PI - c.End, c.IsFull ? c.End : Math.PI - c.Start)));
+            return result;
+        }
+
         /// <summary>Cung bầu dục ngược chiều kim đồng hồ, góc theo ĐỘ (tham số bầu dục).</summary>
         public void Arc(double x, double y, double rx, double ry, double fromDegrees, double toDegrees)
         {
@@ -176,6 +188,10 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "middle", Order = 12)]
         public double Middle { get; set; }
 
+        /// <summary>Mặt đang vẽ. Mặt bằng = món thật (đếm vào bảng); mặt đứng, mặt bên = hình của món trên mặt đứng / mặt cắt, lưu riêng (<see cref="FurnitureFaceStorage"/>) nên không bị đếm.</summary>
+        [DataMember(Name = "view", Order = 13, EmitDefaultValue = false)]
+        public FurnitureView View { get; set; }
+
         /// <summary>Bản sao độc lập, mã đối tượng mới.</summary>
         public Furniture Copy()
         {
@@ -184,7 +200,9 @@ namespace TPArch.Core.Interior
             return copy;
         }
 
-        public string SizeText => FurnitureRules.Mm(Width) + "×" + FurnitureRules.Mm(Depth);
+        /// <summary>Mặt bằng: rộng × sâu. Hình trên mặt cắt / mặt đứng: bề ngang × cao đang thấy.</summary>
+        public string SizeText => View == FurnitureView.Plan ? FurnitureRules.Mm(Width) + "×" + FurnitureRules.Mm(Depth)
+            : FurnitureRules.Mm(View == FurnitureView.Side && Depth > 0 ? Depth : Width) + "×" + FurnitureRules.Mm(Height);
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
@@ -405,7 +423,8 @@ namespace TPArch.Core.Interior
                 string.Join(", ", r.Rooms),
             }).ToList();
             string[] totals = { string.Empty, string.Empty, "TỔNG", string.Empty, rows.Sum(r => r.Count).ToString(CultureInfo.InvariantCulture), string.Empty };
-            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 1, 2, 5 }, totals);
+            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 1, 2, 5 }, totals, rows.Select(r => r.Key).ToList(),
+                gone => Table(rows.Where(r => !gone.Contains(r.Key)).ToList(), schedule));
         }
 
         internal static string Mm(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
@@ -413,6 +432,9 @@ namespace TPArch.Core.Interior
 
     public sealed class FurnitureScheduleRow
     {
+        /// <summary>Khóa dòng trên bảng (<see cref="TableKeys"/>): nhóm + tên + cỡ; đổi cỡ vẫn là dòng của món ấy.</summary>
+        public string Key => TableKeys.Row("item:" + Category + "|" + Name, Size);
+
         public string Category { get; set; } = string.Empty;
 
         public string Name { get; set; } = string.Empty;
@@ -467,6 +489,19 @@ namespace TPArch.Core.Interior
         }
 
         public static bool IsFurniture(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Đồ vẽ thẳng trên mặt cắt / mặt đứng (spec ui/draw-any-view.md mục 11): cùng dữ liệu <see cref="Furniture"/> nhưng KHÁC loại — bảng thống kê, phòng, triển khai, tường mặt bằng… không đọc tới.
+    /// </summary>
+    public static class FurnitureFaceStorage
+    {
+        public const string DataType = "tpa.furnitureface";
+
+        public static readonly EnvelopeSerializer<Furniture> Serializer = new EnvelopeSerializer<Furniture>(DataType, 1);
+
+        public static bool IsFace(DataEnvelope? envelope) =>
             envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);
     }
 

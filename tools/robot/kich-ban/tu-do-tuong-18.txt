@@ -1,0 +1,132 @@
+# Tự do sửa tường, phần 18: xóa MỘT tường trong vòng bốn tường. Đầu của hai tường bên cạnh về đúng chỗ ngay sau lệnh, không đợi vẽ lại; phòng có cửa cũng vậy (AGENTS mục 29, 37)
+kem _dem-tuong
+lenh _.OSMODE 0
+
+## Vòng 5 × 4 m không cửa, tách thành bốn tường
+lenh TPA_WALL_DRAW
+cho 1500
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+go 5000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+lenh (lay)
+lenh (sssetfirst nil (ssadd ngoai))
+lam TPA_WALL_EXPLODE
+phim ESC
+lenh (ke "DAU")
+xong
+in dong
+mong "bốn tường chung một nét biên" dong co "DAU tim4 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+lam _.UNDO _M
+
+## Bấm tường trái rồi Delete: ba tường còn lại dừng đúng đầu của chúng
+bam -100,2000
+cho 800
+phim DEL
+xong
+cho 500
+lenh (ke "TRAI")
+xong
+in dong
+mong "ngay sau Delete: hai đầu tường bên cạnh đúng chỗ" dong co "TRAI tim3 bien1 to1 net1 hatch1 cua/0 kin dai28600 dt142"
+anh xoa-tuong-trai
+lam TPA_WALL_REGEN
+lenh (ke "TRAI-VE")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "TRAI-VE tim3 bien1 to1 net1 hatch1 cua/0 kin dai28600 dt142"
+
+## Bấm tiếp tường phải rồi Delete: hai tường ngang đứng rời
+bam 5100,2000
+cho 800
+phim DEL
+xong
+cho 500
+lenh (ke "PHAI")
+xong
+in dong
+mong "hai tường ngang, mỗi tường một nét, một hatch" dong co "PHAI tim2 bien2 to2 net2 hatch2 cua/0"
+mong "ngay sau Delete: hai tường ngang dài đúng 5 m" dong co "dai20400 dt100"
+lam TPA_WALL_REGEN
+lenh (ke "PHAI-VE")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "PHAI-VE tim2 bien2 to2 net2 hatch2 cua/0 mat dai20400 dt100"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## OOPS sau khi xóa một tường: góc liền lại như cũ
+bam -100,2000
+cho 800
+phim DEL
+xong
+cho 500
+lam _.OOPS
+lenh (ke "OOPS")
+xong
+in dong
+mong "OOPS: đủ bốn tường, góc liền" dong co "OOPS tim4 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+lam TPA_WALL_REGEN
+lenh (ke "OOPS-VE")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "OOPS-VE tim4 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Một Ctrl+Z lấy lại cả tường lẫn hai góc
+bam 2500,4100
+cho 800
+phim DEL
+xong
+cho 500
+lenh (ke "TREN")
+xong
+in dong
+mong "xóa tường trên: hai tường đứng dừng đúng đầu" dong co "TREN tim3 bien1 to1 net1 hatch1 cua/0 kin dai26600 dt132"
+phim CTRL+Z
+xong
+lenh (ke "LUI")
+xong
+in dong
+mong "một Ctrl+Z: như lúc đầu" dong co "LUI tim4 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Phòng có cửa ở tường dưới: xóa tường trái
+lenh TPA_OPENING_ADD
+cho 1500
+bam 1500,-50
+cho 800
+phim ESC
+xong
+bam -100,2000
+cho 800
+phim DEL
+xong
+cho 500
+lenh (ke "CUA")
+xong
+in dong
+mong "có cửa: hai đầu tường bên cạnh cũng đúng chỗ" dong co "CUA tim3 bien2 to2 net2 hatch2 cua/TUONG"
+mong "có cửa: đúng chiều dài" dong co "dai27000 dt133"
+lam TPA_WALL_REGEN
+lenh (ke "CUA-VE")
+xong
+in dong
+mong "có cửa: vẽ lại không đổi gì" dong co "CUA-VE tim3 bien2 to2 net2 hatch2 cua/TUONG"
+anh xoa-tuong-trai-co-cua
+lam _.UNDO _B

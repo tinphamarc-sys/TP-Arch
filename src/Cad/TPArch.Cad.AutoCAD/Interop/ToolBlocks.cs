@@ -237,7 +237,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             return id;
         }
 
-        /// <summary>Tên chưa có block nào dùng: block cùng tên không còn tham chiếu → xóa; còn tham chiếu → thêm "_2", "_3"…</summary>
+        /// <summary>Tên chưa có block nào dùng: block cùng tên không còn tham chiếu (OOPS cũng không đưa lại được) → xóa; còn thì thêm "_2", "_3"…</summary>
         public static string FreeName(Transaction tr, Database db, string name, ObjectId self)
         {
             var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
@@ -252,7 +252,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 }
 
                 var other = (BlockTableRecord)tr.GetObject(existing, OpenMode.ForRead);
-                if (CountLiveReferences(other) == 0)
+                if (Unused(other))
                 {
                     other.UpgradeOpen();
                     other.Erase();
@@ -297,6 +297,41 @@ namespace TPArch.Cad.AutoCAD.Interop
             return block.ObjectId;
         }
 
+        /// <summary>
+        /// Như <see cref="Prepare"/> nhưng GIỮ nội dung: nét, chữ người dùng thêm hoặc sửa khi mở khối (BEDIT / REFEDIT) còn nguyên (AGENTS mục 29). Đang dùng chung với bản khác (COPY), ẩn danh cũ hoặc không đúng
+        /// tiền tố → chép cả nội dung sang block mới; còn lại chỉ đổi tên nếu cần. Nét của tool: bộ vẽ sửa tại chỗ sau khi gọi.
+        /// </summary>
+        public static ObjectId Own(Transaction tr, Database db, BlockReference reference, string name, string prefix, string comment)
+        {
+            var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            if (CountLiveReferences(block) > 1 || block.IsAnonymous || !Is(block.Name, prefix))
+            {
+                ObjectId oldId = block.ObjectId;
+                ObjectId madeId = Create(tr, db, name, comment);
+                ((BlockTableRecord)tr.GetObject(madeId, OpenMode.ForWrite)).Origin = block.Origin;
+                var parts = new ObjectIdCollection(block.Cast<ObjectId>().Where(id => !id.IsErased).ToArray());
+                if (parts.Count > 0)
+                {
+                    db.DeepCloneObjects(parts, madeId, new IdMapping(), false);
+                }
+
+                tr.ForWriting(reference).BlockTableRecord = madeId;
+                PurgeUnused(tr, oldId, prefix);
+                return madeId;
+            }
+
+            string wanted = string.Equals(block.Name, Real(tr, db, name), StringComparison.OrdinalIgnoreCase) ? block.Name : FreeName(tr, db, name, block.ObjectId);
+            if (!string.Equals(block.Name, wanted, StringComparison.OrdinalIgnoreCase))
+            {
+                tr.ForWriting(block).Name = wanted;
+            }
+
+            return block.ObjectId;
+        }
+
+        /// <summary>Không còn bản chèn nào, và không bản chèn nào vừa xóa còn trở lại được (<see cref="EditSync.MayComeBack"/>).</summary>
+        private static bool Unused(BlockTableRecord block) => CountLiveReferences(block) == 0 && !EditSync.MayComeBack(block.ObjectId);
+
         /// <summary>Block (ẩn danh cũ hoặc có tiền tố của tool) không còn ai dùng → xóa.</summary>
         public static void PurgeUnused(Transaction tr, ObjectId blockId, string prefix)
         {
@@ -306,7 +341,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
-            if (!CreatedIn(tr, blockId) && !IsDynamicInstance(block) && (block.IsAnonymous || Is(block.Name, prefix)) && CountLiveReferences(block) == 0)
+            if (!CreatedIn(tr, blockId) && !IsDynamicInstance(block) && (block.IsAnonymous || Is(block.Name, prefix)) && Unused(block))
             {
                 block.UpgradeOpen();
                 block.Erase();
@@ -339,7 +374,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 }
 
                 var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
-                if (!CreatedIn(tr, id) && prefixes.Any(p => Is(block.Name, p)) && CountLiveReferences(block) == 0)
+                if (!CreatedIn(tr, id) && prefixes.Any(p => Is(block.Name, p)) && Unused(block))
                 {
                     block.UpgradeOpen();
                     block.Erase();
@@ -373,6 +408,18 @@ namespace TPArch.Cad.AutoCAD.Interop
                 && RelevantChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0;
         }
 
+        /// <summary>Như <see cref="AddAttributeDefinitions"/>, chỉ thêm định nghĩa còn thiếu — khối giữ nội dung (<see cref="Own"/>) thì không thành hai bộ.</summary>
+        public static void EnsureAttributeDefinitions(Transaction tr, Database db, ObjectId blockId, IEnumerable<(string Tag, string Prompt)> tags, Point3d at)
+        {
+            var have = new HashSet<string>(((BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead)).Cast<ObjectId>().Where(id => !id.IsErased)
+                .Select(id => tr.GetObject(id, OpenMode.ForRead)).OfType<AttributeDefinition>().Select(d => d.Tag), StringComparer.OrdinalIgnoreCase);
+            List<(string Tag, string Prompt)> missing = tags.Where(t => !have.Contains(t.Tag)).ToList();
+            if (missing.Count > 0)
+            {
+                AddAttributeDefinitions(tr, db, blockId, missing, at);
+            }
+        }
+
         /// <summary>Thuộc tính ẩn (layer 0, khóa vị trí) tại <paramref name="at"/> (toạ độ của block).</summary>
         public static void AddAttributeDefinitions(Transaction tr, Database db, ObjectId blockId, IEnumerable<(string Tag, string Prompt)> tags, Point3d at)
         {
@@ -398,39 +445,61 @@ namespace TPArch.Cad.AutoCAD.Interop
         }
 
         /// <summary>
-        /// Thuộc tính người dùng đã dời (grip / MOVE) trên bản chèn: tag → độ lệch so với ATTDEF cùng tag, theo toạ độ TRONG block. Đọc TRƯỚC khi vẽ lại (đổi định nghĩa / Scale /
-        /// chỗ), đưa vào <see cref="SetAttributes"/> để giữ — người dùng 24/11: "tự do move các đối tượng trong khung tên … không được tự phục hồi". Bản chèn đang lật (MIRROR): AutoCAD
-        /// tự đặt lại chữ cho đọc xuôi → không đo được, bỏ qua.
+        /// Nét trên layer 0 của khối ký hiệu lấy màu, kiểu nét theo bản chèn: người dùng đổi màu ký hiệu là thấy ngay (AGENTS mục 37). Khối vẽ trước 26/12 để ByLayer, chỉ ăn màu của layer.
+        /// Nét người dùng đã cho màu riêng (BEDIT) thì để yên.
         /// </summary>
-        public static Dictionary<string, Vector3d> MovedAttributes(Transaction tr, BlockReference reference)
+        /// <param name="texts">Cả chữ (chữ nằm layer khác bản chèn thì thôi).</param>
+        public static void FollowInsert(Transaction tr, ObjectId blockId, bool texts)
         {
-            var result = new Dictionary<string, Vector3d>(StringComparer.OrdinalIgnoreCase);
-            if (reference is null || Mirrored(reference))
+            var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
+            foreach (ObjectId id in block)
+            {
+                if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is Entity entity && entity.LayerId == block.Database.LayerZero && entity.Color.IsByLayer && !(entity is Wipeout)
+                    && (texts || !(entity is AttributeDefinition)))
+                {
+                    tr.ForWriting(entity).SetByBlock();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Chữ người dùng đã dời, xoay, đổi màu, cỡ trên bản chèn (<see cref="AttributeEdits"/>; không có tag nào = còn y như khối). Đọc TRƯỚC khi vẽ lại (đổi định nghĩa / Scale / chỗ), đưa vào
+        /// <see cref="SetAttributes"/> để giữ — người dùng 24/11: "tự do move các đối tượng trong khung tên … không được tự phục hồi".
+        /// </summary>
+        public static AttributeEdits MovedAttributes(Transaction tr, BlockReference reference)
+        {
+            var result = new AttributeEdits(reference != null && Mirrored(reference));
+            if (reference is null)
             {
                 return result;
             }
 
-            var definitions = new Dictionary<string, Point3d>(StringComparer.OrdinalIgnoreCase);
-            foreach (ObjectId entityId in (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead))
+            Dictionary<string, AttributeDefinition> definitions = Definitions(tr, reference);
+            Matrix3d place = reference.BlockTransform;
+            Dictionary<string, string>? written = Fingerprints.Read(tr, reference)?.Attributes;
+            foreach (AttributeReference attribute in LiveAttributes(tr, reference))
             {
-                if (tr.GetObject(entityId, OpenMode.ForRead) is AttributeDefinition definition && !definition.Constant && !definitions.ContainsKey(definition.Tag))
+                string? before = null;
+                written?.TryGetValue(attribute.Tag.ToUpperInvariant(), out before);
+                if (definitions.TryGetValue(attribute.Tag, out AttributeDefinition? definition)
+                    && AttributeEdit.Read(attribute, definition, place, result.Mirrored, reference.Database, before) is AttributeEdit edit)
                 {
-                    definitions[definition.Tag] = Anchor(definition.Justify, definition.Position, definition.AlignmentPoint);
+                    result[attribute.Tag] = edit;
                 }
             }
 
-            Matrix3d toBlock = reference.BlockTransform.Inverse();
-            foreach (ObjectId id in reference.AttributeCollection)
-            {
-                if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is AttributeReference attribute) || !definitions.TryGetValue(attribute.Tag, out Point3d expected))
-                {
-                    continue;
-                }
+            return result;
+        }
 
-                Vector3d offset = Anchor(attribute.Justify, attribute.Position, attribute.AlignmentPoint).TransformBy(toBlock) - expected;
-                if (offset.Length > MovedTolerance)
+        /// <summary>ATTDEF của khối theo tag (trùng tag → cái đầu).</summary>
+        private static Dictionary<string, AttributeDefinition> Definitions(Transaction tr, BlockReference reference)
+        {
+            var result = new Dictionary<string, AttributeDefinition>(StringComparer.OrdinalIgnoreCase);
+            foreach (ObjectId id in (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead))
+            {
+                if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is AttributeDefinition definition && !definition.Constant && !result.ContainsKey(definition.Tag))
                 {
-                    result[attribute.Tag] = offset;
+                    result[definition.Tag] = definition;
                 }
             }
 
@@ -516,13 +585,74 @@ namespace TPArch.Cad.AutoCAD.Interop
             return found.Count == values.Count;
         }
 
-        private static bool Mirrored(BlockReference reference) => reference.ScaleFactors.X * reference.ScaleFactors.Y * reference.ScaleFactors.Z < 0;
+        /// <summary>
+        /// Đổi chữ ngay trên thuộc tính đang có: màu, cỡ, chỗ, góc người dùng đã sửa còn nguyên (AGENTS mục 29). Chữ đã đúng → không mở ghi. Bản chèn thiếu thuộc tính mà định nghĩa của nó có →
+        /// dựng lại (<see cref="SetAttributes"/>).
+        /// </summary>
+        public static void SetTexts(Transaction tr, BlockReference reference, IReadOnlyDictionary<string, string> values)
+        {
+            var missing = new HashSet<string>(values.Keys, StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, AttributeDefinition>? definitions = null;
+            foreach (AttributeReference attribute in LiveAttributes(tr, reference))
+            {
+                if (!values.TryGetValue(attribute.Tag, out string? text))
+                {
+                    continue;
+                }
+
+                missing.Remove(attribute.Tag);
+                if (!string.Equals(attribute.TextString, text, StringComparison.Ordinal))
+                {
+                    AttributeDefinition? definition = null;
+                    if (attribute.Justify == AttachmentPoint.BaseLeft)
+                    {
+                        (definitions ??= Definitions(tr, reference)).TryGetValue(attribute.Tag, out definition);
+                    }
+
+                    AttributeEdit.Write(tr.ForWriting(attribute), text, definition, reference.BlockTransform, reference.Database);
+                }
+            }
+
+            if (missing.Count > 0 && Defines(tr, reference, missing))
+            {
+                SetAttributes(tr, tr.ForWriting(reference), values, MovedAttributes(tr, reference));
+            }
+        }
+
+        /// <summary><see cref="SetTexts"/> lúc này không phải sửa gì: chữ đã đúng, thuộc tính thiếu thì khối cũng không khai báo (người dùng tự đổi khối).</summary>
+        public static bool HasTexts(Transaction tr, BlockReference reference, IReadOnlyDictionary<string, string> values)
+        {
+            var missing = new HashSet<string>(values.Keys, StringComparer.OrdinalIgnoreCase);
+            foreach (AttributeReference attribute in LiveAttributes(tr, reference))
+            {
+                if (!values.TryGetValue(attribute.Tag, out string? text))
+                {
+                    continue;
+                }
+
+                if (!string.Equals(attribute.TextString, text, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
+                missing.Remove(attribute.Tag);
+            }
+
+            return missing.Count == 0 || !Defines(tr, reference, missing);
+        }
+
+        /// <summary>Khối của bản chèn có khai báo ít nhất một thuộc tính trong <paramref name="tags"/>.</summary>
+        private static bool Defines(Transaction tr, BlockReference reference, HashSet<string> tags) =>
+            ((BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead)).Cast<ObjectId>()
+                .Any(id => !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is AttributeDefinition definition && !definition.Constant && tags.Contains(definition.Tag));
+
+        public static bool Mirrored(BlockReference reference) => reference.ScaleFactors.X * reference.ScaleFactors.Y * reference.ScaleFactors.Z < 0;
 
         /// <summary>
         /// AttributeReference trên block reference: xóa cái cũ, thêm theo ATTDEF của block, giá trị từ <paramref name="values"/>. <paramref name="moved"/> (từ
-        /// <see cref="MovedAttributes"/>, đọc trước khi vẽ lại) → thuộc tính đó đặt ở ATTDEF + độ lệch người dùng đã dời (đổi tỷ lệ / khổ / ATTDEF vẫn đúng chỗ tương đối).
+        /// <see cref="MovedAttributes"/>, đọc trước khi vẽ lại) → chữ đặt ở ATTDEF + phần người dùng đã sửa (đổi tỷ lệ / khổ / ATTDEF vẫn đúng chỗ tương đối).
         /// </summary>
-        public static void SetAttributes(Transaction tr, BlockReference reference, IReadOnlyDictionary<string, string> values, IReadOnlyDictionary<string, Vector3d>? moved = null)
+        public static void SetAttributes(Transaction tr, BlockReference reference, IReadOnlyDictionary<string, string> values, AttributeEdits? moved = null)
         {
             // Thuộc tính không do tool quản lý (không có trong values) giữ chữ cũ.
             var old = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -536,8 +666,8 @@ namespace TPArch.Cad.AutoCAD.Interop
                 }
             }
 
-            bool keep = moved != null && moved.Count > 0 && !Mirrored(reference);
-
+            bool mirrored = Mirrored(reference);
+            Matrix3d place = reference.BlockTransform;
             var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
             foreach (ObjectId entityId in block)
             {
@@ -547,37 +677,17 @@ namespace TPArch.Cad.AutoCAD.Interop
                 }
 
                 var attribute = new AttributeReference();
-                attribute.SetAttributeFromBlock(definition, reference.BlockTransform);
+                attribute.SetAttributeFromBlock(definition, place);
                 attribute.TextString = values.TryGetValue(definition.Tag, out string? value) ? value
                     : old.TryGetValue(definition.Tag, out string? kept) ? kept : definition.TextString;
                 reference.AttributeCollection.AppendAttribute(attribute);
                 tr.AddNewlyCreatedDBObject(attribute, true);
-                if (keep && moved!.TryGetValue(definition.Tag, out Vector3d offset))
-                {
-                    Point3d at = (Anchor(definition.Justify, definition.Position, definition.AlignmentPoint) + offset).TransformBy(reference.BlockTransform); // người dùng đã dời ô này → giữ
-                    if (attribute.Justify == AttachmentPoint.BaseLeft)
-                    {
-                        attribute.Position = at;
-                    }
-                    else
-                    {
-                        attribute.AlignmentPoint = at;
-                    }
-                }
-
-                if (attribute.Justify != AttachmentPoint.BaseLeft)
-                {
-                    attribute.AdjustAlignment(reference.Database); // chữ căn giữa: tính lại điểm đặt theo chữ mới
-                }
+                AttributeEdit? edit = null;
+                moved?.TryGetValue(definition.Tag, out edit);
+                edit?.Dress(attribute);
+                AttributeEdit.Place(attribute, definition, place, mirrored, moved?.Mirrored == mirrored ? edit : null, reference.Database);
             }
         }
-
-        /// <summary>Lệch tối thiểu (đơn vị trong block) để coi thuộc tính đã bị dời tay.</summary>
-        private const double MovedTolerance = 0.01;
-
-        /// <summary>Điểm neo của chữ: căn trái dưới → Position, kiểu căn khác → AlignmentPoint.</summary>
-        private static Point3d Anchor(AttachmentPoint justify, Point3d position, Point3d alignment) =>
-            justify == AttachmentPoint.BaseLeft ? position : alignment;
 
         /// <summary>
         /// Bản COPY của AutoCAD: vân tay ghi handle khác VÀ bản gốc (handle đó) còn sống, cùng loại dữ liệu → cần mã mới. Gốc không còn (MIRROR

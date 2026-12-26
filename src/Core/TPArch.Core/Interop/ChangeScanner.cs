@@ -559,31 +559,28 @@ namespace TPArch.Core.Interop
 
         private static void AddMap(List<FieldChange> result, string prefix, string label, Dictionary<string, string>? before, Dictionary<string, string>? after)
         {
-            before ??= new Dictionary<string, string>();
-            after ??= new Dictionary<string, string>();
-            IEnumerable<string> keys = before.Keys.Concat(after.Keys).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(k => k, StringComparer.OrdinalIgnoreCase);
-            foreach (string key in keys)
+            Dictionary<string, string> old = AnyCase(before);
+            Dictionary<string, string> now = AnyCase(after);
+            string Value(Dictionary<string, string> map, string key) => map.TryGetValue(key, out string? value) ? value : string.Empty;
+            foreach (string key in old.Keys.Concat(now.Keys.Where(k => !old.ContainsKey(k))).Where(k => Value(old, k) != Value(now, k)).OrderBy(k => k, StringComparer.OrdinalIgnoreCase))
             {
-                string b = Lookup(before, key);
-                string a = Lookup(after, key);
-                if (!string.Equals(b, a, StringComparison.Ordinal))
-                {
-                    result.Add(new FieldChange { Field = prefix + key.ToUpperInvariant(), Label = label + key, Before = b, After = a });
-                }
+                result.Add(new FieldChange { Field = prefix + key.ToUpperInvariant(), Label = label + key, Before = Value(old, key), After = Value(now, key) });
             }
         }
 
-        private static string Lookup(Dictionary<string, string> map, string key)
+        /// <summary>Tra khóa không phân biệt hoa thường; trùng khóa thì lấy cái đầu. Bảng thống kê có hàng trăm ô nên không dò từng khóa một.</summary>
+        private static Dictionary<string, string> AnyCase(Dictionary<string, string>? map)
         {
-            foreach (KeyValuePair<string, string> pair in map)
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, string> pair in map ?? new Dictionary<string, string>())
             {
-                if (string.Equals(pair.Key, key, StringComparison.OrdinalIgnoreCase))
+                if (!result.ContainsKey(pair.Key))
                 {
-                    return pair.Value ?? string.Empty;
+                    result[pair.Key] = pair.Value ?? string.Empty;
                 }
             }
 
-            return string.Empty;
+            return result;
         }
 
         private static string Number(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);

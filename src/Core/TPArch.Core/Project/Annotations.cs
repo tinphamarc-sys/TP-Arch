@@ -50,28 +50,76 @@ namespace TPArch.Core.Project
         public List<long> TagHandles { get; set; } = null!;
 
         /// <summary>
-        /// Bộ tag: chỉnh tay được giữ qua ⟳ (áp từ file đối tác, ADR-0011) — theo <see cref="TagPlacement.SourceId"/>: vị trí / góc (toạ độ
-        /// lưới), chữ thuộc tính, ẩn. Bộ dim: rỗng.
+        /// Chỉ còn trong bộ tag ghi bằng bản cũ: chỉnh tay áp từ file đối tác (ADR-0011) theo <see cref="TagPlacement.SourceId"/>; <see cref="OpenRecords"/> chuyển vào
+        /// <see cref="Records"/>.
         /// </summary>
         [DataMember(Name = "tagOverrides", Order = 7, EmitDefaultValue = false)]
         public List<TagOverride> TagOverrides { get; set; } = null!;
 
-        /// <summary>Ghi đè của tag <paramref name="sourceId"/> (null = không có).</summary>
-        public TagOverride? OverrideFor(string? sourceId) =>
-            string.IsNullOrEmpty(sourceId) ? null : TagOverrides.FirstOrDefault(o => string.Equals(o.SourceId, sourceId, StringComparison.Ordinal));
+        /// <summary>
+        /// Bộ tag: sổ từng tag (cả tag người dùng đã xóa) để ⟳ giữ chỗ, chữ, việc xóa của người dùng (<see cref="TagKeeper"/>). Bộ ghi bằng bản cũ: rỗng. Bộ dim: rỗng.
+        /// </summary>
+        [DataMember(Name = "records", Order = 8, EmitDefaultValue = false)]
+        public List<TagRecord> Records { get; set; } = null!;
 
-        /// <summary>Ghi đè của tag <paramref name="sourceId"/>; chưa có → tạo mới.</summary>
-        public TagOverride EnsureOverride(string sourceId)
+        /// <summary>Handle của chính bộ lúc tool ghi: khác handle thật = bản chép (người dùng chép cả mặt bằng). 0 = bộ ghi bằng bản cũ.</summary>
+        [DataMember(Name = "self", Order = 9, EmitDefaultValue = false)]
+        public long Self { get; set; }
+
+        /// <summary>
+        /// Bản chép của bộ, đi cùng mặt bằng người dùng vừa chép theo <paramref name="map"/>, thành bộ riêng của lưới <paramref name="gridHandle"/>. Chỗ, chữ, việc xóa tag của người dùng còn
+        /// nguyên trên bản chép (<see cref="TagRecord.Carry"/>).
+        /// </summary>
+        public void Rehome(long gridHandle, PlanarMap map)
         {
-            TagOverride? existing = OverrideFor(sourceId);
-            if (existing != null)
+            Id = Guid.NewGuid().ToString("D");
+            GridHandle = gridHandle;
+            Self = 0;
+            TagHandles.Clear();
+            TagOverrides.Clear();
+            Records.RemoveAll(r => !r.IsBound || !TagKeeper.IsWall(r.SourceId));
+            Records.ForEach(r => r.Carry(map));
+        }
+
+        /// <summary>
+        /// Bộ ghi bằng bản cũ chưa có sổ: lập sổ từ các tag nó đã vẽ (<paramref name="drawn"/>: mã nguồn + chỗ tool đặt của tag mang handle này, null = không đọc được) và từ chỉnh tay đã áp
+        /// từ file đối tác (<see cref="TagOverrides"/>).
+        /// </summary>
+        /// <returns>Số tag bộ đã vẽ mà bản vẽ không còn: người dùng xóa bằng bản cũ rồi lưu, không biết là tag của tường nào (<see cref="TagKeeper.Keep"/>).</returns>
+        public int OpenRecords(Func<long, (string SourceId, TagPose Pose)?> drawn)
+        {
+            int lost = 0;
+            foreach (long handle in Records.Count == 0 ? TagHandles : new List<long>())
             {
-                return existing;
+                if (drawn(handle) is (string source, TagPose pose))
+                {
+                    Records.Add(new TagRecord { Handle = handle, SourceId = source, Pose = pose, Auto = pose });
+                }
+                else
+                {
+                    lost++;
+                }
             }
 
-            var created = new TagOverride { SourceId = sourceId ?? string.Empty };
-            TagOverrides.Add(created);
-            return created;
+            foreach (TagOverride manual in TagOverrides)
+            {
+                TagRecord? record = Records.FirstOrDefault(r => r.SourceId == manual.SourceId);
+                if (record is null && manual.Hidden)
+                {
+                    Records.Add(new TagRecord { SourceId = manual.SourceId, Hidden = true });
+                }
+                else if (record != null)
+                {
+                    record.Hand |= manual.HasPosition;
+                    foreach (KeyValuePair<string, string> text in manual.Texts)
+                    {
+                        record.SetText(text.Key, text.Value);
+                    }
+                }
+            }
+
+            TagOverrides.Clear();
+            return lost;
         }
 
         public bool TagsWalls => Content != TagContents.Doors;
@@ -90,6 +138,8 @@ namespace TPArch.Core.Project
             TagHandles ??= new List<long>();
             TagOverrides ??= new List<TagOverride>();
             TagOverrides.RemoveAll(o => o is null);
+            Records ??= new List<TagRecord>();
+            Records.RemoveAll(r => r is null);
         }
 
         private void SetDefaults()
@@ -99,6 +149,7 @@ namespace TPArch.Core.Project
             Content = TagContents.All;
             TagHandles = new List<long>();
             TagOverrides = new List<TagOverride>();
+            Records = new List<TagRecord>();
         }
     }
 
@@ -163,19 +214,6 @@ namespace TPArch.Core.Project
         /// <summary>Đối tác đã xóa tag này và người dùng chấp nhận → không vẽ.</summary>
         [DataMember(Name = "hidden", Order = 7)]
         public bool Hidden { get; set; }
-
-        public string? TextFor(string tag)
-        {
-            foreach (KeyValuePair<string, string> pair in Texts)
-            {
-                if (string.Equals(pair.Key, tag, StringComparison.OrdinalIgnoreCase))
-                {
-                    return pair.Value;
-                }
-            }
-
-            return null;
-        }
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
@@ -1184,14 +1222,46 @@ namespace TPArch.Core.Project
         /// vẽ, trừ khi bên trái là phía ngoài nhà (đi ra xa tường không gặp tường nào, phía phải thì gặp) → bên phải. Giới hạn: góc trong của
         /// nhà chữ L (đi ra vẫn gặp cánh kia) coi như tường trong.
         /// </summary>
-        public static List<TagPlacement> WallTags(IReadOnlyList<Wall> walls, Func<Wall, string> codeOf, double textHeight, double halfDepth = 0)
+        public static List<TagPlacement> WallTags(IReadOnlyList<Wall> walls, Func<Wall, string> codeOf, double textHeight, double halfDepth = 0) =>
+            WallPlacements(walls, codeOf, textHeight, halfDepth).Select(p => p.Tag).ToList();
+
+        /// <summary>Như <see cref="WallTags"/>, kèm các đoạn tường của mỗi mặt: ⟳ dựa vào đó giữ tag người dùng đã dời, đã xóa (<see cref="TagKeeper"/>).</summary>
+        public static List<TagFace> WallFaces(IReadOnlyList<Wall> walls, Func<Wall, string> codeOf, double textHeight, double halfDepth = 0) =>
+            WallPlacements(walls, codeOf, textHeight, halfDepth).Select(p =>
+            {
+                List<TagSegment> segments = Segments(p.Run);
+                return new TagFace(new TagPose(p.Tag.At, p.Tag.Rotation), segments, segments.First(s => s.SourceId == p.Tag.SourceId));
+            }).ToList();
+
+        /// <summary>Mọi đoạn tường mà tag có thể bám.</summary>
+        public static List<TagSegment> WallTagSegments(IEnumerable<Wall> walls) => Segments(WallSegments(walls ?? Array.Empty<Wall>(), _ => "x"));
+
+        private static List<TagSegment> Segments(IEnumerable<WallSegmentInfo> list) => list.GroupBy(SourceOf).Select(g =>
+        {
+            WallSegmentInfo x = g.First();
+            if (x.Arc.Length == 0)
+            {
+                return new TagSegment(g.Key, x.Frame.Segments.Count, x.Line.Start, x.Line.End, x.Wall.Thickness, x.Wall);
+            }
+
+            double half = (x.ArcTo - x.ArcFrom) / 2;
+            x.Frame.Locate(x.ArcFrom + half, out int segment, out double t);
+            Vector2 middle = x.Frame.PointAt(segment, t, x.Wall.CenterOffset), along = x.Frame.Direction(segment) * half;
+            return new TagSegment(g.Key, x.Wall.Path.Count, middle - along, middle + along, x.Wall.Thickness, x.Wall);
+        }).ToList();
+
+        /// <summary>Mã nguồn của đoạn: "mã tường:số thứ tự", cả cung tường cong là một đoạn "mã tường:a&lt;số thứ tự&gt;".</summary>
+        private static string SourceOf(WallSegmentInfo x) =>
+            x.Wall.Id + ":" + (x.Arc.Length > 0 ? "a" + x.Source.ToString(CultureInfo.InvariantCulture) : x.Segment.ToString(CultureInfo.InvariantCulture));
+
+        private static List<(TagPlacement Tag, List<WallSegmentInfo> Run)> WallPlacements(IReadOnlyList<Wall> walls, Func<Wall, string> codeOf, double textHeight, double halfDepth)
         {
             if (codeOf is null)
             {
                 throw new ArgumentNullException(nameof(codeOf));
             }
 
-            var result = new List<TagPlacement>();
+            var result = new List<(TagPlacement Tag, List<WallSegmentInfo> Run)>();
             List<WallSegmentInfo> segments = WallSegments(walls ?? Array.Empty<Wall>(), codeOf);
             foreach (List<WallSegmentInfo> run in Runs(segments))
             {
@@ -1212,16 +1282,15 @@ namespace TPArch.Core.Project
                 Vector2 normal = best.Frame.Normal(best.Segment);
                 Vector2 left = best.Frame.PointAt(best.Segment, mid, best.Wall.CenterOffset + reach);
                 Vector2 right = best.Frame.PointAt(best.Segment, mid, best.Wall.CenterOffset - reach);
-                result.Add(new TagPlacement
+                result.Add((new TagPlacement
                 {
                     At = IsOutside(left, normal, right, segments, best) ? right : left,
                     Rotation = Readable(best.Frame.Direction(best.Segment).Angle),
                     Text = best.Code,
                     Boxed = true,
                     Wall = best.Wall,
-                    SourceId = best.Wall.Id + ":" + (best.Arc.Length > 0 ? "a" + best.Source.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                        : best.Segment.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                });
+                    SourceId = SourceOf(best),
+                }, run));
             }
 
             return result;
@@ -1231,9 +1300,20 @@ namespace TPArch.Core.Project
         /// Tag cửa / cửa sổ của cả mặt bằng: mã kiểu cửa tại tâm ô cửa, lệch ra phía KHÔNG mở cánh (mở trái → phải và ngược lại) nửa bề dày
         /// + 1,4 × chữ — nhưng nếu phía đó là ngoài nhà (tường ngoài) thì đặt vào TRONG nhà (người dùng 24/10: tag S1 ngoài nhà đè số dim).
         /// </summary>
-        public static List<TagPlacement> OpeningTags(IReadOnlyList<Wall> walls, Func<WallOpening, string> codeOf, double textHeight, double halfDepth = 0)
+        public static List<TagPlacement> OpeningTags(IReadOnlyList<Wall> walls, Func<WallOpening, string> codeOf, double textHeight, double halfDepth = 0) =>
+            OpeningPlacements(walls, codeOf, textHeight, halfDepth).Select(p => p.Tag).ToList();
+
+        /// <summary>Như <see cref="OpeningTags"/>, kèm đoạn tường của ô cửa (<see cref="TagKeeper"/>).</summary>
+        public static List<TagFace> OpeningFaces(IReadOnlyList<Wall> walls, Func<WallOpening, string> codeOf, double textHeight, double halfDepth = 0) =>
+            OpeningPlacements(walls, codeOf, textHeight, halfDepth).Select(p =>
+            {
+                var segment = new TagSegment(p.Tag.SourceId, 1, p.Line.Start, p.Line.End, p.Tag.Wall!.Thickness, p.Tag.Wall, p.Tag.Opening);
+                return new TagFace(new TagPose(p.Tag.At, p.Tag.Rotation), new[] { segment }, segment);
+            }).ToList();
+
+        private static List<(TagPlacement Tag, Segment2 Line)> OpeningPlacements(IReadOnlyList<Wall> walls, Func<WallOpening, string> codeOf, double textHeight, double halfDepth)
         {
-            var result = new List<TagPlacement>();
+            var result = new List<(TagPlacement Tag, Segment2 Line)>();
             List<Wall> list = (walls ?? Array.Empty<Wall>()).Where(w => w != null).ToList();
             List<WallSegmentInfo> segments = WallSegments(list, _ => "x");
             foreach (Wall wall in list)
@@ -1259,7 +1339,8 @@ namespace TPArch.Core.Project
                     Vector2 other = frame.PointAt(segment, t, wall.CenterOffset - (side * reach));
                     Vector2 outward = frame.Normal(segment) * side;
                     WallSegmentInfo? self = segments.FirstOrDefault(x => ReferenceEquals(x.Wall, wall) && x.Segment == segment);
-                    result.Add(new TagPlacement
+                    Vector2 middle = frame.PointAt(segment, t, wall.CenterOffset), half = frame.Direction(segment) * (opening.Width / 2);
+                    result.Add((new TagPlacement
                     {
                         At = self != null && IsOutside(chosen, outward, other, segments, self) ? other : chosen,
                         Rotation = Readable(frame.Direction(segment).Angle),
@@ -1267,7 +1348,7 @@ namespace TPArch.Core.Project
                         Wall = wall,
                         Opening = opening,
                         SourceId = opening.Id,
-                    });
+                    }, new Segment2(middle - half, middle + half)));
                 }
             }
 
@@ -1439,43 +1520,6 @@ namespace TPArch.Core.Project
             double s = Math.Sin(angle);
             var at = new Vector2(origin.X + (tag.At.X * c) - (tag.At.Y * s), origin.Y + (tag.At.X * s) + (tag.At.Y * c));
             return (at, Readable(tag.Rotation + angle));
-        }
-
-        /// <summary>Ngược của <see cref="ToWorld"/>: điểm + góc thật → toạ độ lưới đặt tại <paramref name="origin"/>, xoay <paramref name="angle"/>.</summary>
-        public static (Vector2 At, double Rotation) ToLocal(Vector2 world, double worldRotation, Vector2 origin, double angle)
-        {
-            double c = Math.Cos(angle);
-            double s = Math.Sin(angle);
-            double dx = world.X - origin.X;
-            double dy = world.Y - origin.Y;
-            return (new Vector2((dx * c) + (dy * s), (-dx * s) + (dy * c)), worldRotation - angle);
-        }
-
-        /// <summary>Áp ghi đè vị trí / góc (nếu có) lên tag vừa tính; trả về false nếu tag bị ẩn.</summary>
-        public static bool ApplyOverride(TagPlacement tag, TagOverride? tagOverride)
-        {
-            if (tag is null)
-            {
-                throw new ArgumentNullException(nameof(tag));
-            }
-
-            if (tagOverride is null)
-            {
-                return true;
-            }
-
-            if (tagOverride.Hidden)
-            {
-                return false;
-            }
-
-            if (tagOverride.HasPosition)
-            {
-                tag.At = new Vector2(tagOverride.X, tagOverride.Y);
-                tag.Rotation = tagOverride.Rotation;
-            }
-
-            return true;
         }
 
         /// <summary>Góc chữ đọc được: đưa về (−90°, 90°].</summary>

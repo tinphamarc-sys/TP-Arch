@@ -30,7 +30,11 @@ namespace TPArch.Module.Interior.Services
 
         public bool HasValues => HasSize || Height.HasValue || Elevation.HasValue || Clear.HasValue || Middle.HasValue;
 
+        /// <summary>Xoay 90°; món trên mặt cắt / mặt đứng: đổi mặt đứng ↔ mặt bên.</summary>
         public bool Rotate90 { get; set; }
+
+        /// <summary>Vẽ mặt này của món (ba ô hình ở đầu bảng). Lúc đặt: mặt bằng = về mặt bằng, mặt đứng / mặt bên = sang mặt đứng, mặt cắt.</summary>
+        public FurnitureView? Face { get; set; }
 
         /// <summary>Lật gương trái ↔ phải của món, giữ chỗ chiếm.</summary>
         public bool Flip { get; set; }

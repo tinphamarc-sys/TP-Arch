@@ -31,4 +31,6 @@ test trên autocad thật trên máy tôi luôn, tôi sẽ mở máy tính treo 
 - Máy phải bật, không ngủ; ổ đĩa còn ≥ 5 GB. Cách thật còn cần màn hình không khóa.
 - Cách ảo không kiểm được: kéo thả trong bảng, hình con trỏ, bảng có giành bàn phím hay không. Những mục đó dùng cách thật hoặc người dùng thử.
 - AutoCAD thử phải nằm SAU cửa sổ khác: khi nó ở trước, AutoCAD bỏ qua cú bấm ảo (đo 24/12: hỏng 5/5 khi ở trước, đạt 3/3 khi nhường). Robot luôn nhường, kể cả khi người dùng vắng mặt.
+  Trừ lúc ô gõ số của tool đang mở mà không ai chạm máy từ 1 phút: nhường lúc đó thì ô tự đóng, như người dùng vừa bấm ra ngoài (đo 26/12: màn hình không còn cửa sổ nào ở trước, AutoCAD thử nhảy
+  lên tới 61 lần một kịch bản, mọi bước gõ số hỏng). Gõ xong thì nhường trước cú bấm sau.
 - Robot thấy đúng / sai theo điều đã viết; đẹp, thuận tay vẫn cần người dùng.

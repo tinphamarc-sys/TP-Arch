@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Interop;
 using TPArch.Core.Settings;
 
@@ -102,6 +103,18 @@ namespace TPArch.Cad.AutoCAD
             }
         }
 
+        /// <summary>Tool chuyển nét đang có (đang mở ghi) sang layer khác: độ giãn nét đổi theo hệ số của layer mới, phần người dùng tự chỉnh thêm giữ nguyên.</summary>
+        public static void SetLayer(Transaction tr, Entity entity, ObjectId layerId)
+        {
+            double before = Applies(entity) ? Read(tr, entity.LayerId) : 1;
+            double after = Applies(entity) ? Read(tr, layerId) : 1;
+            entity.LayerId = layerId;
+            if (before > 0 && Math.Abs(before - after) > 1e-9)
+            {
+                entity.LinetypeScale = entity.LinetypeScale / before * after;
+            }
+        }
+
         /// <summary>Đặt độ giãn tool tự tính (<paramref name="baseScale"/> theo tỷ lệ bản vẽ) × hệ số layer của nét. Chỉ mở ghi khi khác (mục 33) — nét phải đang mở ghi nếu khác.</summary>
         public static void Set(Transaction tr, Entity entity, double baseScale) =>
             SetValue(entity, (baseScale > 0 ? baseScale : 1) * (Applies(entity) ? Read(tr, entity.LayerId) : 1));
@@ -145,10 +158,17 @@ namespace TPArch.Cad.AutoCAD
                 }
 
                 bool toolBlock = !block.IsLayout && ToolBlockNames.IsTool(block.Name);
+                ObjectId? shownOn = null;
                 foreach (ObjectId id in block)
                 {
-                    if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || !Applies(entity)
-                        || !changes.TryGetValue(entity.LayerId, out (double Old, double New) change))
+                    if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || !Applies(entity))
+                    {
+                        continue;
+                    }
+
+                    // Nét dầm nằm trên layer 0 trong khối, hiện theo layer của bản chèn → hệ số cũng theo layer đó.
+                    ObjectId layerId = toolBlock && entity.LayerId == db.LayerZero && BlockParts.Is(entity) ? shownOn ??= InsertLayer(tr, block) : entity.LayerId;
+                    if (!changes.TryGetValue(layerId, out (double Old, double New) change))
                     {
                         continue;
                     }
@@ -167,7 +187,24 @@ namespace TPArch.Cad.AutoCAD
             return count;
         }
 
-        /// <summary>Đối tượng tool vẽ: có XData của một RegApp TP-Arch (TPA, TPA_TRUC, TPA_REPR…).</summary>
+        /// <summary>Layer của bản chèn đầu tiên còn sống; chưa chèn → layer rỗng (không khớp layer nào).</summary>
+        private static ObjectId InsertLayer(Transaction tr, BlockTableRecord block)
+        {
+            foreach (ObjectId id in block.GetBlockReferenceIds(true, false))
+            {
+                if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference)
+                {
+                    return reference.LayerId;
+                }
+            }
+
+            return ObjectId.Null;
+        }
+
+        /// <summary>
+        /// Đối tượng tool vẽ: có XData của một RegApp TP-Arch (TPA, TPA_TRUC, TPA_REPR…). Dấu <see cref="BlockParts.App"/> không tính: nó chỉ có nghĩa trong khối, còn nét rời mang nó là nét của người
+        /// dùng (dầm đã EXPLODE).
+        /// </summary>
         public static bool HasToolData(DBObject obj)
         {
             using (ResultBuffer? data = obj.XData)
@@ -180,7 +217,7 @@ namespace TPArch.Cad.AutoCAD
                 foreach (TypedValue value in data)
                 {
                     if (value.TypeCode == (short)DxfCode.ExtendedDataRegAppName && value.Value is string app
-                        && app.StartsWith(SymbolTables.RegAppName, StringComparison.OrdinalIgnoreCase))
+                        && app.StartsWith(SymbolTables.RegAppName, StringComparison.OrdinalIgnoreCase) && !string.Equals(app, BlockParts.App, StringComparison.OrdinalIgnoreCase))
                     {
                         return true;
                     }

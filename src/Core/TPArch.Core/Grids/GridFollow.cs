@@ -26,7 +26,9 @@ namespace TPArch.Core.Grids
     /// </summary>
     public sealed class GridFollowContext
     {
-        /// <summary>Mỗi block lưới đang có trong bản vẽ (lưới CŨ của block đó + gốc / góc) → cùng gốc / góc với lưới chung MỚI <paramref name="after"/>.</summary>
+        /// <summary>
+        /// Mỗi block lưới đang có trong bản vẽ (lưới CŨ của block đó + gốc / góc) → cùng gốc / góc với lưới chung MỚI <paramref name="after"/>; lưới RIÊNG không theo lưới chung → đứng yên.
+        /// </summary>
         public GridFollowContext(IEnumerable<PlacedGrid> before, GridSystem after)
         {
             if (after is null)
@@ -36,7 +38,7 @@ namespace TPArch.Core.Grids
 
             foreach (PlacedGrid old in before ?? Enumerable.Empty<PlacedGrid>())
             {
-                Placements.Add(new Pair(old.Clone(), old.With(after)));
+                Placements.Add(new Pair(old.Clone(), old.Follow(after)));
             }
         }
 
@@ -74,8 +76,8 @@ namespace TPArch.Core.Grids
     /// <summary>
     /// Cấu kiện đi theo lưới (G6, spec grid-v2): chỉ cấu kiện ĐÃ GẮN (<c>host</c>) mới dời; dời giữ nguyên độ lệch (du / dv / offset) theo phương MỚI của trục.
     /// Trước khi dời phải KIỂM: vị trí hiện tại khớp vị trí suy ra từ <c>host</c> trên lưới CŨ (≤ <see cref="SamePlace"/> mm) — không khớp (đã dời / COPY bằng
-    /// lệnh AutoCAD) → gắn lại nếu còn sát nút / nhịp, không thì bỏ gắn. Mất trục / nút → giữ chỗ, bỏ gắn. Hàm sửa trực tiếp cấu kiện truyền vào (module
-    /// chạy trên bản sao để đếm trước).
+    /// lệnh AutoCAD) → gắn lại nếu còn sát nút / nhịp, không thì bỏ gắn. Đã nằm đúng chỗ của lưới MỚI (người dùng dời / kéo cấu kiện CÙNG LÚC với trục) → đứng yên, không dời
+    /// lần hai (25/12). Mất trục / nút → giữ chỗ, bỏ gắn. Hàm sửa trực tiếp cấu kiện truyền vào (module chạy trên bản sao để đếm trước).
     /// </summary>
     public static class GridFollow
     {
@@ -120,6 +122,14 @@ namespace TPArch.Core.Grids
 
             if (pair is null || oldNode is null)
             {
+                foreach (GridFollowContext.Pair candidate in context.Placements)
+                {
+                    if (Find(candidate.AfterNodes, host) is GridNode there && Expected(host, there).DistanceTo(column.Center) <= SamePlace)
+                    {
+                        return GridFollowAction.None; // người dùng dời cột cùng trục: đã ở chỗ mới
+                    }
+                }
+
                 // Đã bị dời tay: gắn lại vào nút cũ gần nhất (tâm cột vẫn sát nút) nếu có — rồi mới đi theo.
                 double radius = Math.Max(600, 1.5 * Math.Max(column.Width, column.Depth));
                 foreach (GridFollowContext.Pair candidate in context.Placements)
@@ -199,6 +209,11 @@ namespace TPArch.Core.Grids
                 return moved ? GridFollowAction.Move : GridFollowAction.None;
             }
 
+            if (context.Placements.Any(p => Ends(p.AfterLayout, host, out Vector2 na, out Vector2 nb) && SameEnds(na, nb, beam.Start, beam.End)))
+            {
+                return GridFollowAction.None; // người dùng dời dầm cùng trục: đã ở chỗ mới
+            }
+
             // Không khớp lưới cũ (dời / COPY bằng lệnh AutoCAD): gắn lại nếu hai đầu vẫn trùng một nhịp, không thì bỏ gắn.
             foreach (GridFollowContext.Pair pair in context.Placements)
             {
@@ -258,6 +273,11 @@ namespace TPArch.Core.Grids
                 return GridFollowAction.Move;
             }
 
+            if (context.Placements.Any(p => Ends(p.AfterLayout, host, out Vector2 na, out Vector2 nb) && SameEnds(na, nb, start, end)))
+            {
+                return GridFollowAction.None; // người dùng dời / kéo tường cùng trục: đã ở chỗ mới
+            }
+
             // Không khớp lưới cũ: gắn lại nếu vẫn trùng một nhịp, không thì bỏ gắn.
             foreach (GridFollowContext.Pair pair in context.Placements)
             {
@@ -273,6 +293,9 @@ namespace TPArch.Core.Grids
             reason = "đã bị dời khỏi nhịp lưới";
             return GridFollowAction.Detach;
         }
+
+        private static bool SameEnds(Vector2 a, Vector2 b, Vector2 start, Vector2 end) =>
+            (a.DistanceTo(start) <= SamePlace && b.DistanceTo(end) <= SamePlace) || (a.DistanceTo(end) <= SamePlace && b.DistanceTo(start) <= SamePlace);
 
         private static double PathLength(Wall wall) => Polyline2.Length(Polyline2.RemoveDuplicates(wall.Points, false), false);
 

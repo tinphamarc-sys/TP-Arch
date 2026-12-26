@@ -1,0 +1,28 @@
+# Rà "tự do" (AGENTS mục 37) — trục cos: nét cos, ký hiệu ở đầu; mỗi thứ MOVE … EXPLODE, Ctrl+Z một lần
+
+lenh _.OSMODE 0
+lenh _.ZOOM _W -4000,-4000 14000,11000
+xong
+
+## Vẽ 3 nét cos
+lenh TPA_LEVEL_SINGLE 0,0 6000,0
+phim ENTER
+cho 300
+go 0,3300
+phim ENTER
+go 6000,3300
+phim ENTER
+cho 300
+go 0,6600
+phim ENTER
+go 6000,6600
+phim ENTER
+cho 300
+phim ENTER
+xong
+in tatca
+anh cos
+
+## Từng món
+tudo "cos" tung
+anh sau-tung-mon

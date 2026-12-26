@@ -75,7 +75,7 @@ namespace TPArch.Module.Sheets.Commands
                 service.CurrentHandle = handle;
                 SheetFrame? created = SheetService.Scan(db).FirstOrDefault(i => i.Handle == handle)?.Frame;
                 ed.WriteMessage($"\nTP-Arch: đã đặt khung \"{created?.Number} {sheet.Name}\" ({sheet.Paper}, 1:{sheet.Scale:0}). "
-                    + "Bấm tên trên tab Xuất bản để zoom tới khung.");
+                    + "Bấm tên trên tab Hồ sơ để zoom tới khung.");
             });
         }
 
@@ -334,7 +334,12 @@ namespace TPArch.Module.Sheets.Commands
             int skipped = 0;
             foreach ((BlockReference reference, SheetIndex index) in indexes)
             {
-                if (ToolTables.HasPendingEdits(tr, reference) && (applied is null || !applied.Contains(reference.Handle.Value)))
+                if (applied?.Contains(reference.Handle.Value) == true)
+                {
+                    continue; // danh mục đang đồng bộ: nơi gọi vẽ lại sau khi xét xong ô người dùng gõ
+                }
+
+                if (ToolTables.HasPendingEdits(tr, reference))
                 {
                     skipped++; // ô danh mục sửa tay chưa quét (I7d)
                     continue;
@@ -503,6 +508,7 @@ namespace TPArch.Module.Sheets.Commands
             Editor ed = doc.Editor;
             try
             {
+                EditSync.KeepFollowUp(doc);
                 body(doc, ed, service);
             }
             catch (ArgumentException ex)

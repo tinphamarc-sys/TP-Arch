@@ -1,0 +1,140 @@
+# Trần trên mặt cắt sửa bằng lệnh AutoCAD: dời riêng nét bao, tay nắm, STRETCH (chỉ nét bao, ôm cả ty treo); đổi màu và xóa riêng một mảng ty treo thì tool giữ y như vậy; ERASE, OOPS
+
+kem _tran
+nut "Nội thất"
+cho 600
+lenh _.ZOOM _W 1000,2800 4000,5593
+xong
+lenh TPA_CEILING_STEP
+cho 1000
+bam 2500,3050
+cho 600
+phim ENTER
+xong
+
+## Dời CHỈ nét bao xuống 200: khung, đèn, ty treo theo; ty dài ra tới đáy sàn; Ctrl+Z một lần
+lenh _.MOVE
+bam 2500,3285
+phim ENTER
+go 0,0
+phim ENTER
+go 0,-200
+phim ENTER
+xong
+cho 1300
+lenh (tran "a" 0)
+xong
+in dong
+mong "nét bao đúng chỗ thả" dong co "a= 1120,3000 1720,3000 1720,3070"
+mong "khung, đèn, ty treo theo" dong co "frame 1120,3040,3885,3140 led.1 1685,3010,1705,3020 led.2 3300,3010,3320,3020 hanger.1 1120,3040,1540,3500 hanger.2 1540,3140,3465,3500 hanger.3 3465,3040,3885,3500 con 1."
+anh doi-net-bao
+phim CTRL+Z
+xong
+cho 800
+lenh (tran "b" 0)
+xong
+mong "Ctrl+Z một lần: về hết" dong co "b= 1120,3200 1720,3200 1720,3270 1710,3270 1710,3210 1580,3210 1580,3300 3425,3300 3425,3210 3295,3210 3295,3270 3285,3270 3285,3200 3885,3200 3885,3210 3435,3210 3435,3310 1570,3310 1570,3210 1120,3210 | A_Wall frame 1120,3240,3885,3340 led.1 1685,3210,1705,3220 led.2 3300,3210,3320,3220 hanger.1 1120,3240,1540,3500 hanger.2 1540,3340,3465,3500 hanger.3 3465,3240,3885,3500 con 1."
+
+## Tay nắm: kéo một đỉnh của mép rìa bằng chuột (khóa ngang F8), cả tấm theo mà vẫn đều bề dày
+lenh _.ORTHOMODE 1
+lenh _.ZOOM _W 1550,3060 1900,3386
+xong
+bam 1620,3200
+cho 900
+bam 1720,3200
+cho 400
+bam 1820,3200
+xong
+cho 1300
+anh keo-dinh
+lenh (tran "c" 0)
+xong
+in dong
+mong "rìa trái thành 700, gờ và đèn dời theo" dong co "c= 1120,3200 1820,3200 1820,3270 1810,3270 1810,3210 1580,3210 1580,3300 "
+mong "đèn theo gờ, ty treo đứng yên" dong co "led.1 1785,3210,1805,3220 led.2 3300,3210,3320,3220 hanger.1 1120,3240,1540,3500"
+mong "bảng nhỏ ghi số mới" chu:"Rộng phần trần thấp" co 700
+phim ESC
+phim ESC
+xong
+lenh _.ORTHOMODE 0
+lenh _.ZOOM _W 1000,2800 4000,5593
+xong
+
+## STRETCH: kéo đầu phải của trần vào 300 (chỉ nét bao nằm trong khung chọn)
+lenh _.STRETCH _C 3700,3190 3900,3228
+phim ENTER
+go 0,0
+phim ENTER
+go -300,0
+phim ENTER
+xong
+cho 1300
+lenh (tran "d" 0)
+xong
+in dong
+mong "đầu phải về 3585, khung và ty treo dừng ở đó" dong co " 3585,3200 3585,3210 "
+mong "ty treo theo" dong co "3585,3500 con 1."
+
+## STRETCH cả cụm: khung chọn ôm luôn khung xương, ty treo
+lenh _.STRETCH _C 3500,3190 3700,3480
+phim ENTER
+go 0,0
+phim ENTER
+go 300,0
+phim ENTER
+xong
+cho 1300
+lenh (tran "e" 0)
+xong
+in dong
+lenh (vay "e")
+xong
+in dong
+mong "không sót mảng cũ" dong co "e=17 net, 8 hatch."
+mong "đầu phải về lại mặt tường, mọi thứ theo" dong co " 3885,3200 3885,3210 3435,3210 3435,3310 1570,3310 1570,3210 1120,3210 | A_Wall frame 1120,3240,3885,3340 led.1 1785,3210,1805,3220 led.2 3300,3210,3320,3220 hanger.1 1120,3240,1540,3500 hanger.2 1540,3340,3465,3500 hanger.3 3465,3240,3885,3500 con 1."
+anh keo-ca-cum
+
+## Đổi màu một mảng ty treo, xóa mảng giữa: sửa tiếp thì tool giữ y như vậy
+lenh (command "_.CHPROP" (phu "hanger.1" 0) "" "_C" "1" "")
+xong
+lenh (command "_.ERASE" (phu "hanger.2" 0) "")
+xong
+cho 800
+lenh _.MOVE
+bam 2500,3285
+phim ENTER
+go 0,0
+phim ENTER
+go 0,-100
+phim ENTER
+xong
+cho 1300
+lenh (tran "f" 0)
+xong
+in dong
+mong "mảng đã xóa không vẽ lại, hai mảng kia theo" dong co "led.2 3300,3110,3320,3120 hanger.1 1120,3140,1540,3500 hanger.3 3465,3140,3885,3500 con 1."
+lenh (progn (princ (strcat "\nmau=" (itoa (cdr (assoc 62 (entget (phu "hanger.1" 0))))) ".")) (princ))
+xong
+mong "màu người dùng đổi còn nguyên" dong co "mau=1."
+
+## Xóa nét bao: đi hết; OOPS: về đủ
+lenh _.ERASE
+bam 2500,3185
+phim ENTER
+xong
+cho 1000
+lenh (vay "g")
+xong
+in dong
+mong "không sót khung, đèn, ty treo" dong co "g=11 net, 5 hatch."
+lenh _.OOPS
+xong
+cho 1200
+lenh (tran "h" 0)
+xong
+in dong
+mong "OOPS: trần về đủ khung, đèn, hai mảng ty treo" dong co "| A_Wall frame 1120,3140,3885,3240 led.1 1785,3110,1805,3120 led.2 3300,3110,3320,3120 hanger.1 1120,3140,1540,3500 hanger.3 3465,3140,3885,3500 con 1."
+lenh (progn (princ (strcat "\nmau2=" (itoa (cdr (assoc 62 (entget (phu "hanger.1" 0))))) ".")) (princ))
+xong
+mong "màu người dùng đổi vẫn còn" dong co "mau2=1."
+anh oops

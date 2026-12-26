@@ -74,7 +74,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 ## Đọc lại thay đổi (bộ quét)
 
 - **Dấu vân tay** của mỗi đối tượng, tool ghi mỗi lần vẽ: handle, tên block, điểm chèn, góc, tỷ lệ (âm = lật), layer, giá trị thuộc tính,
-  giá trị tham số động, băm hình.
+  giá trị tham số động, băm hình. `toolLayer` (26/12): layer tool đã đặt, chỉ ghi khi người dùng đã chuyển đối tượng sang layer khác → vẽ lại vẫn để ở layer của người dùng.
 - **Mục lục** (NOD `TPA_INDEX`): id → handle + vân tay. Dùng để biết thứ đã bị xóa / nổ.
 - **Quét khi người dùng chọn file (hoặc nhiều file trong thư mục) đối tác gửi lại** (Q4). Tool đọc file đó ngầm (không cần mở lên màn
   hình) và **so 3 chiều**:
@@ -193,7 +193,7 @@ Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của 
 ## Ghi chú I3 (đã code 25/10, nhánh `claude/interop-i3-doors`)
 
 - Mỗi cửa / cửa sổ = MỘT block reference riêng cạnh tường (cùng không gian), tên `TPA_CUA_<mã kiểu>_<8 hex băm hình>`; block tường chỉ còn
-  tường đã khoét. Trong block: nét trên layer 0 (theo layer cửa của block ref) + 4 thuộc tính ẩn **MA_KIEU, RONG, CAO, CAO_DO** (lời nhắc tiếng
+  tường đã khoét. Trong block: nét trên layer 0, màu / kiểu nét ByBlock (theo block ref) + 4 thuộc tính ẩn **MA_KIEU, RONG, CAO, CAO_DO** (lời nhắc tiếng
   Việt). Chèn tại điểm neo (giữa lỗ mở trên tim tường), xoay theo tường, layer cửa.
 - Dữ liệu trên block cửa: envelope `tpa.opening` {wallId, wallHandle, openingId} + vân tay (kind `door`, BimId = mã lỗ mở). Dữ liệu tường
   (`tpa.wall`) vẫn là nguồn chuẩn; `Wall.OpeningRefs` (mã lỗ mở → handle block cửa) để biết block cửa nào bị xóa.
@@ -276,13 +276,14 @@ Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của 
   VAT_LIEU_SAN, VAT_LIEU_TUONG, VAT_LIEU_TRAN, CAO_TRAN**. Đối tác bấm đúp sửa tên / số / vật liệu / cao trần. `RoomReader`: tag mới tính
   biến đổi từ tư thế lúc vẽ (dời tới điểm tag); tag cũ như trước. Vân tay kind `room`.
 - Đồ nội thất: block vốn có tên (`TPA_NT_…` dựng sẵn, `TPA_NTF_…` từ file, block của bạn) → thêm vân tay kind `furniture`; đồ DỰNG SẴN có thuộc
-  tính ẩn **TEN, RONG, SAU** (block cũ được thêm ở lần dùng sau); block thư viện / của bạn giữ nguyên (không thêm thuộc tính).
+  tính ẩn **TEN, RONG, SAU** (block cũ được thêm ở lần dùng sau); block thư viện / của bạn giữ nguyên (không thêm thuộc tính). Mặt đứng / mặt bên vẽ trên mặt cắt, mặt đứng (25/12, spec `ui/draw-any-view.md` mục 11): block `TPA_DO_<LOẠI>_<R>x<S>x<C>_TRUOC | _BEN`,
+  dữ liệu `tpa.furnitureface`, KHÔNG có vân tay BIM (hình vẽ, không phải món được đếm).
 - Core `Interior/InteriorObjects.cs` (`RoomAttributeTags`, `FurnitureAttributeTags`, `InteriorObjects` — tên block, bố cục 3 dòng, giá trị;
   `InteriorSync.ApplyRoom / MoveRoom / ApplyFurniture`), `BimPose.Apply` (tư thế block sau phép biến đổi, lật → tỷ lệ Y âm). Test
   `InteriorObjectsTests`.
 - Lớp Cad `Interop/ToolBlocks`: phần chung block có tên + thuộc tính (tạo / đặt tên / dọn, ATTDEF, AttributeReference căn giữa, bản COPY,
   `HasPendingEdits`) — module Cấu kiện dùng lại.
-- Trong phiên (`TPA_INTERIOR_SYNC_AUTO` qua `EditSync`): MOVE tag phòng → biên tính lại theo tường tại điểm mới; COPY → phòng / đồ mới;
+- Trong phiên (`TPA_INTERIOR_SYNC_AUTO` qua `EditSync`): sửa tag phòng → đọc ra dời chữ / dời cả phòng / sang phòng khác (26/12, spec interior/rooms.md "Tên phòng sửa tự do"); COPY → phòng / đồ mới;
   sửa thuộc tính → dữ liệu; dời / xoay đồ → vân tay mới. `TPA_ROOM_UPDATE` (tự chạy sau lệnh tường) BỎ QUA phòng có sửa chưa quét + báo.
 - Bộ áp `InteriorPartnerApplier` (phòng + đồ): sửa / dời / xóa / bản sao; đổi block khác / chèn thêm → chưa hỗ trợ (I8).
 - Thử tay: F 331–337.
@@ -377,6 +378,7 @@ I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** 
   `*U` cũ → Table cùng chỗ, chép dữ liệu, xóa bản cũ; bản COPY → mã mới), `HasPendingEdits` (chỉ ô — dời / xoay không tính), `ApplyEdits`,
   `ReportSkipped`; `Fingerprints.Capture` đọc ô của Table làm "thuộc tính". Mỗi module vẽ bảng đăng ký **nguồn bảng** `IToolTableSource`
   (`WallTableSource`, `ComponentTableSource`, `RoomTableSource`, `FurnitureTableSource`, `SheetIndexTableSource`): vẽ lại một bảng + áp ô sửa.
+- **Đổi 26/12: ô sửa tay, hàng, cột người dùng thêm bớt đều GIỮ — xem "Bảng: sửa tay" ngay dưới.** Bản đầu (26/10) làm thế này:
 - Sửa ô áp được: **tiêu đề** (mọi bảng → tiêu đề riêng; gõ lại đúng tiêu đề tự đặt hoặc để trống → bỏ); **TÊN BẢN VẼ** trong danh mục → đổi tên
   khung có số hiệu cùng dòng (khung tên + mọi danh mục vẽ lại); **TÊN PHÒNG / SÀN / TƯỜNG / TRẦN** trong bảng phòng → đổi phòng có số + tên cùng
   dòng (như sửa ở tag). Ô số liệu (SL, dài, diện tích, khối lượng, số hiệu, khổ, tỷ lệ…) và đầu cột → bảng vẽ lại theo mô hình + ghi chú.
@@ -387,6 +389,58 @@ I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** 
   ghi đè im lặng (file đối tác mở thẳng: quét trước).
 - Bảng ở layout (không phải Model) vẫn cập nhật, nhưng bộ quét đối tác chỉ quét Model (như mọi loại khác).
 - Thử tay: F 360–369.
+
+## Bảng: sửa tay (26/12, nhánh `claude1/tu-do-bang`; AGENTS mục 29, 32, 37)
+
+Người dùng sửa bảng bằng lệnh AutoCAD, tay nắm hay ribbon Table Cell thì bảng giữ đúng như vậy; chỗ không ai đụng vẫn theo mô hình. Thay cho phần "ô số liệu, đầu cột → vẽ lại theo mô
+hình" ở Ghi chú I7d (đó là đề xuất của AI ngày 26/10; người dùng chốt 02/12: không nhận được thì giữ nguyên chữ, không trả về như cũ).
+
+| Người dùng làm | Bảng |
+| --- | --- |
+| gõ số khác vào ô tool tính, sửa tiêu đề, đầu cột, đặt công thức | giữ qua mọi lần cập nhật, dòng lệnh báo ngắn; bảng nhỏ tô cam ô đó, bấm vào là lấy lại chữ của tool. Gõ lại đúng chữ của tool cũng vậy |
+| gõ đè một số, gõ số trên dòng mình thêm | dòng TỔNG cộng đúng những số đang thấy phía trên nó (xem dưới bảng này) |
+| xóa trắng một ô | ô trống, vẫn đúng cỡ chữ khi gõ tiếp |
+| gõ tên phòng, số phòng, sàn, tường, trần; tên bản vẽ; mã NCC, đơn giá của chỉ, len | phòng / khung bản vẽ / các chỉ của dòng đó đổi theo, mọi bảng khác đổi theo. Để trống tên → ô trống, phòng vẫn giữ tên + báo |
+| chèn hàng, cột, gõ ghi chú | đi theo hàng, cột đứng trước nó; tool không ghi vào. AutoCAD chép cả nét đậm của hàng bên cạnh vào giữa bảng → tool kẻ lại thành nét mảnh, một lần duy nhất lúc vừa chèn |
+| xóa hàng, cột của tool | thôi vẽ; số thứ tự và dòng TỔNG tính theo hàng còn lại. Bấm mắt ở bảng nhỏ là hiện lại đúng chỗ |
+| đổi rộng cột, cao hàng, cỡ chữ, phông, màu, nét | giữ; hàng, cột mới lấy dáng của hàng, cột bên cạnh. Xóa hàng, cột ở mép thì khung ngoài vẫn đậm |
+| gộp ô, tách ô | giữ, kể cả khi hàng đổi chỗ, cột ẩn rồi hiện lại (xem dưới bảng này). Tách ra thì ô của tool có chữ lại |
+| dời, xoay, lật, SCALE | giữ; hàng mới theo cỡ chữ đang có trên bảng |
+| COPY | bảng thứ hai, có sổ riêng, cũng theo mô hình |
+| EXPLODE | thành nét + chữ của người dùng, tool thôi quản |
+| khóa ô, nối Excel | tool không ghi vào ô đó |
+
+Dòng TỔNG (Core `TableTotals`): số gõ đè thay cho số của tool; ô xóa trắng, gạch ngang thì không tính; số trên dòng người dùng thêm cũng cộng. Đọc được 12,5 · 1 234 567 · 1.234.567 · 12 m². Ô gõ chữ
+("theo thực tế") thì vẫn tính số của tool. Không cộng: dòng mở đầu bằng "Tổng" / "Cộng" (đã là phép cộng), dòng nằm dưới TỔNG hay trên đầu cột, công thức trên dòng người dùng thêm (có thể nó đang lấy từ chính
+dòng TỔNG). Gõ đè lên chính ô TỔNG thì giữ như mọi ô khác.
+
+Ô gộp (`TablePlan.Merges`): đi theo hàng, cột của nó; mất bớt thì rút lại, cột hiện lại ở giữa thì nới ra. Dòng khác chen vào giữa: cùng chữ thì vẫn là một ô, khác chữ thì tách (để gộp là bảng giấu mất
+số của dòng đó). Chữ người dùng gõ trong ô gộp và dáng của ô theo ô đầu mới. Ô đầu của tool trống (gộp STT với KIỂU ở dòng tổng) thì hiện chữ đầu tiên trong vùng: AutoCAD chỉ giữ chữ của ô đầu, để mặc là
+mất chữ TỔNG. Số khuất dưới ô gộp không ai thấy nên TỔNG không cộng.
+
+Cách làm:
+- **Sổ của bảng** (`TableMemory`, nằm trong `TPA_TBL`): khóa từng hàng (kiểu tường, phòng, tờ… chứ không phải số thứ tự), từng cột, chữ tool ghi lần cuối, hàng / cột đã xóa, ô người dùng gõ. Mỗi hàng, cột
+  của AutoCAD Table mang khóa đó trong custom data `TPA` → chèn, xóa, dời hàng kiểu gì cũng nhận ra.
+- Core `Sheets/TableKeeping.cs`: `TableKeeper.Plan` so ba bên (chữ tool ghi lần cuối · chữ trên bảng · nội dung theo mô hình) → các bước chèn / xóa / ghi ô ít nhất. Cad `ToolTableGrid` (đọc bảng, đổ bảng mới),
+  `ToolTableEditor` (làm từng bước, giữ dáng), `ToolTables.Sync` (ô áp được → mô hình qua `IToolTableSource.ApplyCells`, rồi vẽ).
+- Bảng bản cũ chưa có sổ: dựng sổ từ vân tay (đủ chữ từng ô). Bảng cũ kẻ nhầm mọi nét 0,50 mà chưa ai sửa nét nào → kẻ lại một lần theo chuẩn (nét trong 0,18), chữ dài lùi khỏi nét kẻ.
+- Mini panel (module Đối tác: `TableSelectionWatcher`, `TablePanelHost`, `TableQuickPanel`): **hình thu nhỏ của chính bảng đó** (Core `TableSketch`), mắt trên mỗi cột, bên trái mỗi hàng; phần đang ẩn mờ đi mà không
+  đổi chỗ. Nút đầu bảng: hiện lại hết · lấy lại hết chữ của tool. Mỗi lần bấm là một lệnh `TPA_TABLE_QUICKEDIT` = một Ctrl+Z.
+
+AutoCAD Table, đã đo trên 2021 (đừng đoán lại):
+- Sau khi thêm bớt hàng, cột phải gọi cả `GenerateLayout()` lẫn `RecomputeTableBlock(true)`, thiếu cái sau thì chữ ở chỗ mới mà nét kẻ của bảng cũ.
+- Ghi chữ trống thì ô mất cỡ chữ, gõ tiếp ra chữ li ti → ghi chữ trước, đặt cỡ sau (`ToolTableGrid.SetText`).
+- `CellRange.Borders.Top`… của một vùng kẻ MỌI ô trong vùng → đặt nét từng ô. Hai ô kề nhau chung một nét.
+- `Borders.Left.Margin` đổi lề PHẢI; lề trái phải dùng `Table.SetMargin(…, CellMargins.Left, …)` dù AutoCAD ghi là lỗi thời.
+- Người dùng gộp ô, hoặc lưu rồi mở lại bảng có ô gộp, thì AutoCAD quên nét quanh vùng gộp: nét dưới chỉ còn ở cột đầu, nét phải chỉ còn ở hàng đầu của vùng (bảng vẽ lại là nét dưới tiêu đề mảnh đi, kẻ kiểu gì
+  trước khi lưu cũng vậy) → `ToolTableEditor.LostLines` trả lại mỗi lần tool đụng vào bảng.
+- Gộp ô: AutoCAD chỉ giữ chữ của ô đầu, kể cả khi ô đầu trống (ribbon và `EditTableCell … _O _M _A` hỏi Yes / No bằng hộp thoại, `MergeCells` thì không). Tách ra: các ô kia trống, cỡ chữ 5.
+- Chèn, dời, xóa hàng nằm trong một ô gộp nhiều hàng: AutoCAD tự nới hoặc tự tách, chữ hàng chen vào bị che → tool tách trước, làm xong mới gộp lại (`ToolTableEditor.Unmerge` / `Merge`).
+- `Cell.IsMerged` chỉ đúng ở ô ĐẦU của vùng gộp; hỏi một ô có đang khuất dưới ô gộp không thì dùng `Cell.GetMergeRange()` (ô nào trong vùng cũng trả vùng đó, ô thường trả null).
+- Xóa cột đầu thì mất chữ ở ô tiêu đề gộp → chép trước, ghi lại sau. Hàng cao lên vì chữ xuống dòng không tự thấp lại.
+- `InsertRowsAndInherit` / `InsertColumnsAndInherit` chép đủ cỡ, căn lề, màu, nét, lề; `InsertRows` thì không.
+- Hàng chèn bằng `InsertRowsAndInherit` chỉ MƯỢN nét, chép nó sang chỗ khác bằng `CopyFrom` thì hàng mới mất nét đứng → đọc nét trước
+  khi dời, dời xong kẻ lại (`ToolTableEditor.SideLine`). `TableCopyOptions.SkipFormat` chỉ chép chữ.
 
 ## Ghi chú I8a (đã code 26/10, nhánh `claude/interop-i8-dynamic-blocks`, PR riêng sau I7d — người dùng chốt 26/10)
 
@@ -524,3 +578,13 @@ Người dùng: "các block đổi tên TPA thành mã kí hiệu dự án". Câ
 - Bộ quét đối tác: file đối tác mang tên cũ (`TPA_…` / mã cũ) vẫn khớp; đổi mã không thành dòng "Block" trong bảng thay đổi.
 - Block nhóm `{DA}-{VITRI}-{NHOM}` đổi tên theo mã mới khi lưu Mã dự án (đang mở sửa thì giữ). Thử: F 1071–1074, 1080.
 - Nét trục = Polyline mang dữ liệu (ADR-0024): vân tay có "Hình"; tab Thay đổi hiện nét trục sửa hình, Áp = vẽ thẳng lại.
+
+## Đồng bộ trong phiên: hai điều phải giữ (26/12, `Interop/EditSync`)
+
+- **Lệnh tool tự chạy luôn để lại một thay đổi trong bản vẽ.** Sổ gộp Ctrl+Z (Core `UndoGroups`) chỉ dám lùi tiếp khi bước vừa lùi có đổi bản vẽ. Có lượt lệnh tự chạy không sửa gì (chỉ báo "giữ hình bạn
+  sửa"), người dùng phải bấm Ctrl+Z hai lần. `EditSync.TakeScope` tăng số đếm `TPA_SYNC_STEP` trong Named Objects Dictionary (`KeepStep`); số này không mang dữ liệu, không theo hồ sơ dự án sang file khác
+  (`ProjectPackage.FileOnlyKeys`). Lệnh gửi bằng `SendFollowUp` (cập nhật bảng, phòng, bộ triển khai, áp grip…) không qua
+  `TakeScope`: khung `Run` của từng module gọi `EditSync.KeepFollowUp`, lệnh nằm ngoài khung thì tự gọi ở dòng đầu. Test `FollowUpRepoTests` canh cả hai. (26/12: bảng thống kê thôi ghi khi chữ đã đúng, thế là
+  xóa một tường rồi Ctrl+Z phải bấm hai lần.)
+- **Đuôi của lệnh tool không phải người dùng sửa.** Tool xóa một nét có hatch liên kết thì SAU CommandEnded AutoCAD mới gỡ liên kết và đụng vào nét đã xóa. `EditSync.Mark` bỏ qua các thay đổi đó khi lệnh vừa
+  xong là lệnh `TPA_…` (`DocState.ToolEnded`); đuôi của lệnh AutoCAD vẫn tính là của lệnh đó.
