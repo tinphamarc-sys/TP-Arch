@@ -29,7 +29,7 @@ Spec `project/sections.md`; nhật ký `2026-12-26-claude-mat-cat-tuong.md`. F 2
 
 | Lượt | Việc | PR | F |
 | --- | --- | --- | --- |
-| 21 | sửa lỗi mặt cắt, mặt đứng, 3D mất tường | #SO_PR | 2299–2301 |
+| 21 | sửa lỗi mặt cắt, mặt đứng, 3D mất tường | #184 | 2299–2301 |
 | 20 | rà "tự do" phần 7: bảng thống kê, danh mục | #183 | 2291–2298 |
 | 19 | rà "tự do" phần 6: tag tường, ký hiệu cos, tên bản vẽ | #182 | 2284–2290 |
 | 18 | rà "tự do" phần 5: chỉ trần, len | #181 | 2278–2283 |
@@ -59,7 +59,7 @@ Spec `project/sections.md`; nhật ký `2026-12-26-claude-mat-cat-tuong.md`. F 2
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179 → #180 → #181 → #182 → #183 → #SO_PR** (xếp chồng, soát theo thứ tự).
+**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179 → #180 → #181 → #182 → #183 → #184** (xếp chồng, soát theo thứ tự).
 
 ## Cách người dùng làm việc
 - Treo máy cho hai AI tự làm (`docs/HAI-AI.md`), ít thời gian ngồi duyệt. Báo bằng tiếng Việt ngắn, dễ hiểu.
