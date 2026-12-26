@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
+using TPArch.Core.Grids;
 using TPArch.Core.Persistence;
 using TPArch.Core.Selection;
 
@@ -23,6 +24,11 @@ namespace TPArch.Cad.AutoCAD.Selection
 
         private static readonly RXClass HatchClass = RXObject.GetClass(typeof(Hatch));
 
+        /// <summary>
+        /// Module biết người dùng đang chỉ mấy cái của một loại, khi số đó khác số nét đang chọn (tường: cả nhà chung một nét biên). Trả 0 = không rõ → đếm nét.
+        /// </summary>
+        public static Dictionary<string, Func<Document, int>> Counters { get; } = new Dictionary<string, Func<Document, int>>(StringComparer.Ordinal);
+
         /// <summary>Phân loại vùng chọn hiện tại; null = không chọn gì / quá nhiều.</summary>
         public static SelectionMixResult? Read(Document doc)
         {
@@ -32,8 +38,19 @@ namespace TPArch.Cad.AutoCAD.Selection
                 return null;
             }
 
-            return doc.ReadOnly(tr => SelectionMix.Classify(ids.Select(id => TypeOf(tr, id))));
+            return doc.ReadOnly(tr =>
+            {
+                var axes = new HashSet<string>(StringComparer.Ordinal);
+                return SelectionMix.Classify(ids.Where(id => !(AxisOf(tr, id) is string axis) || axes.Add(axis)).Select(id => TypeOf(tr, id)).ToList(),
+                    Counters.ToDictionary(c => c.Key, c => c.Value(doc), StringComparer.Ordinal));
+            });
         }
+
+        /// <summary>Mã trục của một nét trục bị cắt khúc (các khúc cùng một mã → đếm là một trục); nét liền, đối tượng khác → null.</summary>
+        private static string? AxisOf(Transaction tr, ObjectId id) =>
+            !id.IsNull && !id.IsErased && id.ObjectClass.IsDerivedFrom(CurveClass) && Grids.GridAxisReader.TryRead(tr, tr.GetObject(id, OpenMode.ForRead)) is GridAxisRef { Pieces: { } } axis
+                ? GridAxisObjects.BimId(axis.Grid, axis.Axis)
+                : null;
 
         /// <summary>Đối tượng trong <paramref name="ids"/> có loại dữ liệu <paramref name="dataType"/>.</summary>
         public static ObjectId[] Filter(Document doc, IEnumerable<ObjectId> ids, string dataType) =>

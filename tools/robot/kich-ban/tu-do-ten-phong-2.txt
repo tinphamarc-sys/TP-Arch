@@ -1,0 +1,150 @@
+# Tên phòng mang sang chỗ khác (AGENTS mục 29, 37): phòng theo nét CAD (kéo tên sang phòng bên, dời cả phòng, phòng bên đã có tên, chép tên) và hai phòng chung vách tường tool (kéo vách, xóa vách, OOPS)
+kem _ten-phong
+lenh (defun dsten (nhan / s i e l) (setq s (tatca "*_PHONG_*") i 0 l nil) (while (and s (< i (sslength s))) (setq e (ssname s i) i (1+ i) l (cons (cons (car (cho e)) (rtos (atof (chu e "DIEN_TICH")) 2 2)) l))) (setq l (vl-sort l (function (lambda (a b) (< (car a) (car b)))))) (princ (strcat "\n" nhan (apply (quote strcat) (mapcar (function (lambda (x) (strcat " " (cdr x)))) l)) " " (itoa (dem "*_TK_COS_*")) "cos")) (princ))
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1500,-2500 12500,8000
+xong
+
+## Hai phòng vẽ bằng nét CAD: 12 m² và 15 m², cách nhau 1 m
+lenh (progn (command "_.RECTANG" "0,0" "4000,3000") (setq hopa (entlast)) (command "_.RECTANG" "5000,0" "10000,3000") (setq hopb (entlast)) (princ))
+xong
+lenh TPA_ROOM_PLACE
+cho 1500
+bam 2000,1500
+cho 1200
+phim ESC
+phim ESC
+xong
+lenh (dat)
+lenh (dsten "NETA")
+xong
+in dong
+mong "Phòng nét CAD: 12 m²" dong co "NETA 12 1cos"
+anh hai-phong-cad
+
+## Kéo tên sang phòng bên chưa có tên: thành phòng đó
+lam _.UNDO _M
+lam _.MOVE !ten  0,0 5500,0
+lenh (dsten "SANGB")
+xong
+in dong
+mong "Kéo tên sang phòng bên: 15 m²" dong co "SANGB 15 1cos"
+lam TPA_ROOM_UPDATE
+lenh (dsten "SANGB2")
+xong
+mong "Bấm ⟳: vẫn là phòng bên" dong co "SANGB2 15 1cos"
+anh ten-sang-phong-ben
+lam _.UNDO _B
+
+## Dời cả phòng (nét và tên) đè chỗ khác: vẫn 12 m²
+lam _.UNDO _M
+lam _.MOVE !ten !hopa  0,0 0,4000
+lenh (ke "CAHOP")
+xong
+in dong
+mong "Dời cả nét lẫn tên: vẫn 12 m², cos đi theo" dong co "CAHOP 1ten 1cos tai 0,4000 g0 c1 dt12 cos 0,0 g0 c1"
+lam _.UNDO _B
+
+## Chép tên sang phòng bên: thêm một phòng 15 m², phòng cũ nguyên
+lam _.UNDO _M
+lam _.COPY !ten  0,0 5500,0
+xong
+lenh (dsten "CHEP")
+xong
+in dong
+mong "Chép tên sang phòng bên: hai phòng 12 và 15 m²" dong co "CHEP 12 15 2cos"
+anh chep-ten
+
+## Phòng bên đã có tên: kéo tên phòng này sang chỉ là để chữ ở đó
+lam _.MOVE !ten  0,0 4200,600
+lenh (dsten "HAITEN")
+xong
+in dong
+mong "Kéo tên vào phòng đã có tên: mỗi tên giữ diện tích của mình" dong co "HAITEN 12 15 2cos"
+lam _.UNDO _B
+lenh (command "_.ERASE" "_ALL" "")
+xong
+
+## Hai phòng chung vách tường tool: 6 × 4 m, vách giữa ở x = 3000
+lenh TPA_WALL_DRAW
+cho 1500
+go 0,0
+phim ENTER
+go 6000,0
+phim ENTER
+go 6000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+go 3000,0
+phim ENTER
+go 3000,4000
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_ROOM_PLACE
+cho 1500
+bam 1500,2000
+cho 1000
+bam 4600,2000
+cho 1000
+phim ESC
+phim ESC
+xong
+lenh (dsten "HAIPHONG")
+xong
+in dong
+mong "hai phòng hai bên vách: 12 m² và 11,6 m²" dong co "HAIPHONG 12 11.6 2cos"
+anh hai-phong-tuong
+
+## Kéo vách giữa sang phải 500: hai diện tích đổi ngược nhau; một Ctrl+Z về như cũ
+lam _.UNDO _M
+lam _.STRETCH _C 2700,-300 3300,4300  0,0 500,0
+lenh (dsten "KEOVACH")
+xong
+in dong
+mong "kéo vách: phòng trái to lên, phòng phải nhỏ đi" dong co "KEOVACH 14 9.6 2cos"
+anh keo-vach
+phim CTRL+Z
+xong
+cho 500
+lenh (dsten "LUIVACH")
+xong
+in dong
+mong "Ctrl+Z một lần: diện tích về như cũ" dong co "LUIVACH 12 11.6 2cos"
+lam _.UNDO _B
+
+## Bấm vách giữa rồi Delete: hai tên cùng ghi phòng gộp; OOPS trở lại hai phòng
+lam _.UNDO _M
+bam 3000,3300
+cho 700
+in chon
+phim DEL
+xong
+cho 500
+lenh (dsten "XOAVACH")
+xong
+in dong
+mong "xóa vách: hai tên cùng ghi phòng gộp" dong co "XOAVACH 24 24 2cos"
+anh xoa-vach
+lam _.OOPS
+lenh (dsten "OOPSVACH")
+xong
+in dong
+mong "OOPS: lại là hai phòng như trước" dong co "OOPSVACH 12 11.6 2cos"
+mong "OOPS: tường bao không bị đọc thành tường tự do" dong khong "tường tự do"
+in tatca
+anh oops-vach
+lam _.UNDO _B

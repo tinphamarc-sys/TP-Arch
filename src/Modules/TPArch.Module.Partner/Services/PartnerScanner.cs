@@ -202,6 +202,11 @@ namespace TPArch.Module.Partner.Services
                 return null; // đối tượng tool vẽ trước khi có vân tay (bản cũ) — không phải đối tác chèn thêm
             }
 
+            if (TPArch.Cad.AutoCAD.Sections.SectionEntities.IsBody(reference))
+            {
+                return null; // thân của cửa vẽ trên mặt cắt / mặt đứng: đi theo nét bao của nó
+            }
+
             string name = ToolBlockNames.Canonical(Fingerprints.EffectiveName(tr, reference)); // tên theo mã dự án bất kỳ (27/11) → tên gốc TPA_…
             if (name.StartsWith(TagSymbolRules.BlockPrefix, StringComparison.OrdinalIgnoreCase))
             {

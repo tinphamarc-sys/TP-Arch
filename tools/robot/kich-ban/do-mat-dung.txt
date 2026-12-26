@@ -1,0 +1,142 @@
+# Đặt đồ thẳng lên mặt đứng: dừng sát má cửa; lấy mẫu từ hình có sẵn là ra mặt đứng của món mới; block của bạn chỉ có một hình; mặt đang vẽ nhớ riêng cho mặt cắt và mặt đứng
+
+kem _do-mat-cat
+
+## Mặt đứng một bức tường 5000 × 3000 vẽ bằng nét CAD, cửa đi D1 đặt bằng tool
+lenh _.RECTANG 10000,0 15000,3000
+xong
+nut "Vẽ trên mặt đứng"
+cho 500
+anh tab-noi-that-dung
+lenh _.ZOOM _W 7000,200 17000,9046
+xong
+lenh TPA_OPENING_ADD
+cho 1000
+nut "D1"
+cho 300
+go 12000,0
+phim ENTER
+cho 400
+phim ENTER
+xong
+lenh (mon "cua" "opening" 0)
+xong
+mong "cửa đi 900 × 2200 trên mặt đứng" dong co "cua=11550,0,12450,2200"
+
+## Gần cửa thì dừng sát má cửa, không trùm lên cửa
+lenh TPA_FURNITURE_PLACE
+cho 1500
+nut "TA1"
+cho 400
+mong "đang vẽ mặt đứng" nut:"Vẽ mặt bên · E" = 1
+re 13200,1200
+cho 400
+anh re-tu-ao
+bam 13200,1200
+cho 500
+nut "TD1"
+cho 400
+bam 11400,300
+cho 500
+phim ESC
+xong
+lenh (do "a")
+xong
+in dong
+mong "tủ và tab sát hai má cửa" dong co "a=[11100,0,11550,500 NIGHTSTAND_450x400x500_TRUOC][12450,0,14250,2400 WARDROBE_1800x600x2400_TRUOC] do 2."
+anh do-canh-cua
+phim CTRL+Z
+xong
+cho 500
+
+## S: bấm một hình đứng có sẵn → món mới, hình đó là mặt đứng của nó
+lenh _.RECTANG 15600,0 16400,2000
+lenh _.LINE 15600,0 16400,2000
+phim ENTER
+xong
+lenh _.ZOOM _W 7000,200 17000,9046
+xong
+lenh TPA_FURNITURE_PLACE
+cho 1500
+phim S
+cho 800
+keo 15250,2400 16550,-250
+cho 1500
+anh lay-mau-dung
+mong "file mẫu nằm trong thư viện giả" file:*.dwg = 1
+mong "vẫn đang vẽ mặt đứng" nut:"Vẽ mặt bên · E" = 1
+bam 10700,900
+cho 500
+phim ESC
+xong
+lenh (do "b")
+xong
+in dong
+mong "món mới đứng trên sàn đúng hình đã lấy, rộng 800 cao 2000, hút giữa khoảng trống" dong co "b=[10375,0,11175,2000 "
+anh dat-mau-dung
+phim CTRL+Z
+xong
+cho 500
+
+## Block của bạn: chỉ có một hình, ô Bên không hiện, đáy đứng trên sàn
+lenh (command "_.-BLOCK" "DEN_CAY" '(15600 0) "_W" '(15500 -100) '(16500 2100) "")
+xong
+lenh _.ZOOM _W 7000,200 17000,9046
+xong
+lenh TPA_FURNITURE_PLACE
+cho 1500
+nut "Phòng ngủ"
+cho 500
+nut "Trong bản vẽ"
+cho 700
+nut "DEN_CAY"
+cho 500
+mong "không có ô Bên" nut:"Vẽ mặt bên" = 0
+mong "ô Cao ghi đúng cao của hình" chu:#HeightBox = 2000
+anh block-cua-ban
+bam 10700,900
+cho 500
+phim ESC
+xong
+lenh (defun den (nhan / s) (setq s (ssget "_X" '((0 . "INSERT") (2 . "DEN_CAY")))) (princ (strcat nhan "=" (if s (hop (ssname s 0)) "khong") " so " (itoa (if s (sslength s) 0)) ".")) (princ))
+lenh (den "d")
+xong
+in dong
+mong "block đứng trên sàn, hút giữa khoảng trống" dong co "d=10375,0,11175,2000 so 1."
+bam 10375,1400
+cho 1300
+anh chon-block
+mong "chọn lại: ô Cao vẫn là cao của hình" chu:#HeightBox = 2000
+mong "đầu bảng ghi rộng × cao của hình" nut:"800×2000" >= 1
+phim ESC
+phim ESC
+cho 300
+phim CTRL+Z
+xong
+cho 500
+
+## Nhớ mặt đang vẽ riêng cho mặt đứng và mặt cắt
+lenh TPA_FURNITURE_PLACE
+cho 1500
+nut "Trong bản vẽ"
+cho 500
+nut "Phòng ngủ"
+cho 700
+nut "G1"
+cho 400
+go e
+phim ENTER
+cho 500
+mong "mặt đứng: đang vẽ mặt bên" nut:"Vẽ mặt đứng · E" = 1
+go c
+phim ENTER
+cho 1000
+mong "sang mặt cắt: vẫn là mặt đứng như lần trước" nut:"Vẽ mặt bên · E" = 1
+go d
+phim ENTER
+cho 800
+mong "về mặt đứng: lại là mặt bên" nut:"Vẽ mặt đứng · E" = 1
+anh nho-mat
+phim ESC
+xong
+in dong

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Text;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Core.Geometry;
@@ -176,50 +175,16 @@ namespace TPArch.Cad.AutoCAD.Interior
         }
 
         /// <summary>Đỉnh polyline đúng như trên bản vẽ (toạ độ bản vẽ, KHÔNG chia cung) — hệ toạ độ biên dạng mặt cắt, vân hình.</summary>
-        public static List<Vector2> Vertices(Polyline polyline)
-        {
-            var points = new List<Vector2>(polyline.NumberOfVertices);
-            for (int i = 0; i < polyline.NumberOfVertices; i++)
-            {
-                var p = polyline.GetPoint3dAt(i);
-                points.Add(new Vector2(p.X, p.Y));
-            }
-
-            return points;
-        }
+        public static List<Vector2> Vertices(Polyline polyline) => PolylineShapes.Vertices(polyline);
 
         /// <summary>Đỉnh + bulge (cung) của polyline.</summary>
-        public static List<BulgePoint> Bulges(Polyline polyline)
-        {
-            var points = new List<BulgePoint>(polyline.NumberOfVertices);
-            for (int i = 0; i < polyline.NumberOfVertices; i++)
-            {
-                var p = polyline.GetPoint2dAt(i);
-                points.Add(new BulgePoint(new Vector2(p.X, p.Y), polyline.GetBulgeAt(i)));
-            }
-
-            return points;
-        }
+        public static List<BulgePoint> Bulges(Polyline polyline) => PolylineShapes.Bulges(polyline);
 
         /// <summary>Đường polyline thành dãy điểm dày (cung chia mịn — Core <see cref="MoldingRules.Dense"/>): mép chỉ đi qua tường cong dời / gân vẫn là cung đồng tâm.</summary>
         public static List<Vector2> Points(Polyline polyline) => MoldingRules.Dense(Bulges(polyline), polyline.Closed);
 
         /// <summary>Vân hình: đỉnh làm tròn 0,01 mm (+ bulge nếu là cung) + kín / hở.</summary>
-        public static string Shape(Polyline polyline)
-        {
-            var sb = new StringBuilder(polyline.Closed ? "c" : "o");
-            foreach (BulgePoint p in Bulges(polyline))
-            {
-                sb.Append(';').Append(Math.Round(p.Point.X, 2).ToString("0.##", CultureInfo.InvariantCulture))
-                    .Append(',').Append(Math.Round(p.Point.Y, 2).ToString("0.##", CultureInfo.InvariantCulture));
-                if (Math.Abs(p.Bulge) > 1e-6)
-                {
-                    sb.Append(',').Append(Math.Round(p.Bulge, 4).ToString("0.####", CultureInfo.InvariantCulture));
-                }
-            }
-
-            return sb.ToString();
-        }
+        public static string Shape(Polyline polyline) => PolylineShapes.Of(polyline);
 
         /// <summary>Người dùng vừa sửa (grip / MOVE / ROTATE…) hoặc là bản chép (handle khác) → true.</summary>
         public static bool Changed(Polyline polyline)

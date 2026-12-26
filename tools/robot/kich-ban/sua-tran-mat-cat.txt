@@ -1,0 +1,182 @@
+# Bảng nhỏ khi bấm chọn trần trên mặt cắt: gõ số trên hình, gờ hắt, khung xương, thêm / bỏ từng khe, lật, giữa thấp, khít hai tường, máng và tấm trong phần gập, xóa; Ctrl+Z từng bước
+
+kem _tran
+nut "Nội thất"
+cho 600
+lenh _.ZOOM _W 1000,2950 4000,5743
+xong
+lenh TPA_CEILING_STEP
+cho 1000
+bam 2500,3050
+cho 600
+phim ENTER
+xong
+
+## Gõ số trên hình: rìa, bậc, cao trần; rồi một nút về khít tường, cao theo sàn
+bam 2500,3285
+cho 1200
+anh chon-tran
+mong "bảng nhỏ hiện, có số cao trần thật" chu:"Cao trần" = 3200
+mong "tab Trần sáng đúng hình đang có" nut:"Thêm khe rèm" >= 1
+nhap "Rộng phần trần thấp" 700
+cho 800
+xong
+lenh (tran "a" 0)
+xong
+in dong
+mong "rìa trái 700, đầu trần đứng yên, rìa phải giữ" dong co "a= 1120,3200 1820,3200 1820,3270"
+mong "rìa phải không đổi" dong co " 3285,3270 3285,3200 3885,3200 "
+nhap "Cao bậc" 150
+cho 800
+xong
+lenh (tran "b" 0)
+xong
+mong "giữa cao 150, khung và ty treo theo" dong co " 1680,3350 3425,3350 "
+mong "ty treo tới đáy sàn" dong co "hanger.2 1640,3390,3465,3500"
+nhap "Cao trần" 3000
+cho 800
+xong
+lenh (tran "c" 0)
+xong
+in dong
+mong "cao 3000: cả trần xuống, ty treo dài ra" dong co "hanger.1 1120,3040,1640,3500 hanger.2 1640,3190,3465,3500 hanger.3 3465,3040,3885,3500"
+nut "Khít hai tường, cao theo sàn trên"
+cho 800
+xong
+lenh (tran "d" 0)
+xong
+in dong
+mong "một nút: cao về theo sàn trên" dong co "d= 1120,3200 1820,3200"
+anh go-so-xong
+
+## Gờ hắt, khung xương + ty treo: tắt rồi bật
+nut "Gờ hắt giấu đèn"
+cho 800
+xong
+lenh (tran "e" 0)
+xong
+in dong
+mong "tắt gờ: hết máng, hết đèn" dong co "e= 1120,3200 1820,3200 1820,3350 3285,3350 3285,3200 3885,3200 3885,3210 3295,3210 3295,3360 1810,3360 1810,3210 1120,3210 | A_Wall frame"
+nut "Gờ hắt giấu đèn"
+cho 800
+xong
+lenh (tran "f" 0)
+xong
+mong "bật lại: đủ hai đèn" dong co "led.2 3300,3210,3320,3220"
+nut "Khung xương, ty treo"
+cho 800
+xong
+lenh (tran "g" 0)
+xong
+in dong
+mong "tắt: chỉ còn tấm trần và đèn" dong co "| A_Wall led.1 1785,3210,1805,3220 led.2 3300,3210,3320,3220 con 1."
+nut "Khung xương, ty treo"
+cho 800
+xong
+lenh (tran "h" 0)
+xong
+mong "bật lại: đủ ba mảng ty treo" dong co "hanger.3 3465,3240,3885,3500 con 1."
+
+## Bấm ô hình để thêm / bỏ từng khe; lật; giữa thấp
+nut "Thêm khe rèm"
+cho 900
+xong
+lenh (tran "i" 0)
+xong
+in dong
+mong "thêm khe rèm vào đầu trái" dong co "i= 1120,3350 1320,3350 1320,3200 1820,3200"
+anh them-khe-rem
+nut "Lật trái – phải"
+cho 900
+xong
+lenh (tran "k" 0)
+xong
+in dong
+mong "lật: khe rèm sang đầu phải" dong co " 3685,3200 3685,3350 3885,3350 "
+nut "Thêm khe LED"
+cho 900
+xong
+lenh (tran "l" 0)
+xong
+in dong
+mong "khe LED giữa phần cao, nông lại vừa dưới sàn" dong co " 2378,3350 2378,3420 2368,3420 2368,3360 2238,3360 2238,3460 2668,3460 "
+anh them-khe-led
+nut "Bỏ khe rèm"
+cho 900
+xong
+nut "Bỏ khe LED"
+cho 900
+xong
+lenh (tran "m" 0)
+xong
+in dong
+mong "bỏ từng khe: còn giật cấp" dong co "m= 1120,3200 1720,3200 1720,3270 1710,3270 1710,3210 1580,3210 1580,3350 3325,3350 3325,3210 3195,3210 3195,3270 3185,3270 3185,3200 3885,3200 "
+nut "Giữa cao ↔ giữa thấp"
+cho 900
+xong
+lenh (tran "o" 0)
+xong
+in dong
+mong "giữa thấp 150, mép nhìn thấy đổi bên" dong co "o= 1120,3350 1860,3350 1860,3210 1730,3210 1730,3270 1720,3270 1720,3200 3185,3200 "
+anh giua-thap
+nut "Bỏ hết, còn trần phẳng"
+cho 900
+xong
+lenh (tran "p" 0)
+xong
+in dong
+mong "một tấm phẳng, một mảng ty treo" dong co "p= 1120,3200 3885,3200 3885,3210 1120,3210 | A_Wall frame 1120,3240,3885,3240 hanger.1 1120,3240,3885,3500 con 1."
+anh con-phang
+
+## Ctrl+Z lùi từng lần bấm
+phim CTRL+Z
+xong
+cho 700
+lenh (tran "q" 0)
+xong
+mong "lùi một: về giữa thấp" dong co "q= 1120,3350 1860,3350 1860,3210 1730,3210"
+phim CTRL+Z
+xong
+cho 700
+lenh (tran "r" 0)
+xong
+mong "lùi hai: về giữa cao" dong co "r= 1120,3200 1720,3200 1720,3270 1710,3270 1710,3210 1580,3210 1580,3350"
+
+## Phần gập: hình phóng to máng hắt, rộng máng, cao gờ, dày tấm
+bam 2500,3335
+cho 1000
+nut "NÂNG CAO"
+cho 600
+anh nang-cao
+nhap "Rộng máng hắt" 200
+cho 800
+xong
+nhap "Cao gờ che đèn" 50
+cho 800
+xong
+nhap "Dày tấm trần" 12
+cho 800
+xong
+lenh (tran "s" 0)
+xong
+in dong
+mong "máng 200, gờ 50, tấm 12 ở cả hai bên; mép nhìn thấy đứng yên" dong co "s= 1120,3200 1720,3200 1720,3262 1708,3262 1708,3212 1532,3212 1532,3350 3373,3350 3373,3212 3197,3212 3197,3262 3185,3262 3185,3200 3885,3200 3885,3212 "
+anh nang-cao-xong
+nut "NÂNG CAO"
+cho 400
+
+## Xóa trên bảng nhỏ: đi hết; Ctrl+Z một lần về đủ
+nut "Xóa"
+cho 900
+xong
+lenh (vay "t")
+xong
+in dong
+mong "xóa: không sót nét nào" dong co "t=11 net, 5 hatch."
+phim CTRL+Z
+xong
+cho 700
+lenh (vay "u")
+xong
+in dong
+mong "về đủ: khung, hai đèn, ba mảng ty treo" dong co "u=17 net, 8 hatch."

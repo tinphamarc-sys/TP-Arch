@@ -1,0 +1,16 @@
+# Hàm LISP đọc tên phòng, ký hiệu cos dưới tên, diện tích ghi trên tên (dùng chung: kem _ten-phong). Mọi số đều SO VỚI lúc gọi (dat): tai = tên dời bao xa, cos = ký hiệu cos lệch bao xa so với chỗ cũ dưới tên
+lenh (vl-load-com)
+lenh (defun tatca (mau) (ssget "_X" (list (cons 0 "INSERT") (cons 2 mau))))
+lenh (defun mon (mau / s) (if (setq s (tatca mau)) (ssname s 0)))
+lenh (defun dem (mau / s) (if (setq s (tatca mau)) (sslength s) 0))
+lenh (defun cho (e) (cdr (assoc 10 (entget e))))
+lenh (defun dich (p x y) (list (+ (car p) x) (+ (cadr p) y) 0.0))
+lenh (defun chu (e tag / x r) (setq x (entnext e)) (while (and x (= "ATTRIB" (cdr (assoc 0 (entget x))))) (if (= tag (cdr (assoc 2 (entget x)))) (setq r (cdr (assoc 1 (entget x))))) (setq x (entnext x))) r)
+lenh (defun s0 (x) (setq x (rtos x 2 0)) (if (= x "-0") "0" x))
+lenh (defun gd (x) (s0 (- (rem (+ (* 180 (/ x pi)) 3600.5) 360) 0.5)))
+lenh (defun goc (e) (gd (cdr (assoc 50 (entget e)))))
+lenh (defun co (e) (cdr (assoc 41 (entget e))))
+lenh (defun lech (a b / p q g x y) (setq p (cho a) q (cho b) g (- 0 (cdr (assoc 50 (entget a)))) x (/ (- (car q) (car p)) (co a)) y (/ (- (cadr q) (cadr p)) (co a))) (list (- (* x (cos g)) (* y (sin g))) (+ (* x (sin g)) (* y (cos g))) (- (cdr (assoc 50 (entget b))) (cdr (assoc 50 (entget a)))) (/ (co b) (co a))))
+lenh (defun dat () (setq ten (mon "*_PHONG_*") cos0 (mon "*_TK_COS_*") p0 (cho ten) l0 (lech ten cos0)) (princ))
+lenh (defun ke (nhan / a b d) (setq a (mon "*_PHONG_*") b (mon "*_TK_COS_*")) (princ (strcat "\n" nhan " " (itoa (dem "*_PHONG_*")) "ten " (itoa (dem "*_TK_COS_*")) "cos")) (if a (princ (strcat " tai " (s0 (- (car (cho a)) (car p0))) "," (s0 (- (cadr (cho a)) (cadr p0))) " g" (goc a) " c" (rtos (co a) 2 2) " dt" (rtos (atof (chu a "DIEN_TICH")) 2 2)))) (if (and a b) (progn (setq d (lech a b)) (princ (strcat " cos " (s0 (- (car d) (car l0))) "," (s0 (- (cadr d) (cadr l0))) " g" (gd (caddr d)) " c" (rtos (/ (cadddr d) (cadddr l0)) 2 2))))) (princ))
+xong

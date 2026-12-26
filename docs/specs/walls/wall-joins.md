@@ -28,6 +28,7 @@ khoảng hở mở trên CẢ hai tường của cặp. Không dựng góc L t�
 (điểm giữa nằm trong thân, giữa đoạn của tường đó) → mỗi đầu là thân phụ chữ T vào tường liền, tường liền hở cả hai mặt.
 
 Đầu tường đi xuyên qua hẳn tường khác (thò ra quá mặt xa + tol) → coi là X. Đầu tường cách tường khác xa hơn tol → không nối.
+Hai tường nằm DỌC nhau (cùng hướng, thân chồng nhau) thì góc của tường này chạm thân tường kia không phải chữ X: không hở nét, không bỏ hatch (26/12, `WallJoiner.Alongside`).
 
 **Tường chỉ chạm tới mặt xa của cặp thẳng hàng** (sửa 29/10, ảnh "tường không nối vào nhau"): luật "không nối thẳng xuyên qua thân một tường liền" chỉ áp khi
 tường thứ ba đi QUA hẳn cặp (đầu hở cách chỗ nối quá nửa bề dày lớn nhất); tường vẽ tới đúng góc ngoài (mặt xa) của cặp là thân phụ chữ T, cặp vẫn nối thẳng.
@@ -83,8 +84,8 @@ joins: {
 `Chọn tường cần trim giao <Enter = tất cả> [Bỏ trim / Tự động]`
 - Chọn tường → bỏ đánh dấu "Không trim" của chúng → tính lại toàn bộ → vẽ lại tường có thay đổi; báo số chỗ L / T / X / nối thẳng.
 - **Bỏ trim**: chọn tường → đánh dấu "Không trim" (trở về đầu vuông, nét liền) → tính lại.
-- **Tự động** Bật / Tắt (mặc định Bật, nhớ trong phiên): sau Vẽ tường, Line/pline → Tường, Cập nhật tường, Xóa tường, Vẽ lại tường
-  thì tự tính lại chỗ giao. Lệnh MOVE / STRETCH của AutoCAD không tự trim lại → chạy Trim giao (hoặc Vẽ lại tường).
+- **Tự động** Bật / Tắt (mặc định Bật, nhớ trên máy; cũng là ô "Trim giao: Tự động" trên bảng nhỏ của tường): sau mọi lệnh vẽ, sửa tường, kể cả MOVE / STRETCH của AutoCAD, thì tự tính lại chỗ giao.
+  Đang tắt: mỗi tường giữ nguyên nét và hatch của nó kể cả khi chồng lên nhau, không dùng chung vách (26/12, spec wall-loose "Vách chung").
 
 ## Ca kiểm thử (Core, `WallJoinTests`)
 

@@ -238,5 +238,26 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal(5000, bent.Path[2].X, 6);
             Assert.Equal(1700, bent.Path[2].Y, 6);
         }
+
+        [Fact]
+        public void Moving_A_Side_Takes_Its_Doors_Straight_Along()
+        {
+            // Robot 26/12: gõ dim dời cạnh phải phòng 1 m thì cửa trên cạnh đó trượt lên 118 mm (hai đỉnh dời lần lượt, giữa chừng cạnh bị xiên).
+            Wall room = new WallTemplate { Thickness = 100, Justification = WallJustification.Center, Finishes = Bare() }
+                .CreateWall(new[] { P(0, 0), P(5000, 0), P(5000, 4000), P(0, 4000) }, true, NewSettings());
+            WallOpening side = new OpeningTemplate { Width = 900 }.CreateOpening(5000 + 2000, OpeningHinge.Start, OpeningSwing.Left);
+            WallOpening below = new OpeningTemplate { Width = 900 }.CreateOpening(1500, OpeningHinge.Start, OpeningSwing.Left);
+            WallOpening above = new OpeningTemplate { Width = 900 }.CreateOpening(9000 + 3000, OpeningHinge.Start, OpeningSwing.Left);
+            room.Openings.AddRange(new[] { side, below, above });
+
+            TempDimRules.MoveWall(room, P(-1000, 0), new Wall[0], 1);
+
+            Vector2 Center(WallOpening door) => WallGripRules.PointAtStation(WallGripRules.FrameOf(room), door.Station)!.Value;
+            Assert.Equal(4000, room.Path[1].X, 6);
+            Assert.Equal(4000, room.Path[2].X, 6);
+            Assert.Equal(0, Center(side).DistanceTo(P(4000, 2000)), 6);
+            Assert.Equal(0, Center(below).DistanceTo(P(1500, 0)), 6);
+            Assert.Equal(0, Center(above).DistanceTo(P(2000, 4000)), 6);
+        }
     }
 }

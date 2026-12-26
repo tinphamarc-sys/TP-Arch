@@ -80,7 +80,9 @@ namespace TPArch.Module.Walls
             _doorTypes.StartListening();
             WallsRuntime.DoorTypes = _doorTypes;
 
-            // Nút của Tường / Cửa / Thống kê: tab ghép Vẽ / Thống kê (V2 06/12) dựng từ bảng Core CommandPlacements — module không tự đăng ký tab.
+            // Nút của Tường / Cửa / Thống kê: tab ghép Kiến trúc / Thống kê (V2 06/12) dựng từ bảng Core CommandPlacements — module không tự đăng ký tab, chỉ góp hàng "vẽ ngay" dưới nút.
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Draw, "draw.walls.types", string.Empty, 11, () => TypeStrips.Walls(host.Commands)));
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Draw, "draw.doors.types", string.Empty, 21, () => TypeStrips.Doors(host.Commands)));
 
             host.AddRibbonButton(new RibbonButtonRegistration("Tường", "Vẽ tường", WallCommandNames.Draw, "Vẽ tường theo điểm"));
             host.AddRibbonButton(new RibbonButtonRegistration(
@@ -122,12 +124,14 @@ namespace TPArch.Module.Walls
 
             // Bấm chọn tường khi không có lệnh → thông số nạp lên tab (spec wall-edit.md).
             _selectionWatcher = new WallSelectionWatcher(WallsRuntime.Session);
+            TPArch.Cad.AutoCAD.Selection.SelectionCensus.Counters[TPArch.Core.Walls.WallStorage.DataType] = _selectionWatcher.CountOf;
 
             // R6a: lệnh cửa / kiểu cửa / lanh tô → bảng thống kê tường + cửa khớp.
             _scheduleWatcher = new WallScheduleWatcher();
 
             // ADR-0011 I3: cửa là block riêng → sửa bằng lệnh AutoCAD thì đồng bộ vào tường; bộ áp file đối tác cho cửa.
             _syncWatcher = new OpeningSyncWatcher();
+            EditSync.RestoreCurves(TPArch.Cad.AutoCAD.Walls.WallEntities.RegionApp); // OOPS nét tường → lấy lại cả tường (WallEraseLog)
             PartnerAppliers.Register(new DoorPartnerApplier());
             // Hốc tường (18/12 — polyline thường): MOVE / COPY / ERASE / grip polyline hốc → nét / hatch tường CAD chỗ cũ trả lại, chỗ mới cắt lại; tường TP-Arch khoét / lấp.
             EditSync.TrackCurves(TPArch.Cad.AutoCAD.Walls.NicheEntities.CarrierApp);
@@ -140,6 +144,8 @@ namespace TPArch.Module.Walls
             ToolTables.Register(new WallTableSource()); // I7d: bảng thống kê tường / cửa là AutoCAD Table
             Adopters.Register(new DoorAdopter()); // I8b: nhận nuôi block cửa thư viện / nét tim tường
             Adopters.Register(new WallLineAdopter());
+            host.RegisterService<TPArch.UI.Shell.IWallTypeCatalog>(new WallTypeCatalog()); // 24/12: tường trên mặt cắt / mặt đứng (module Cấu kiện) dùng cùng kiểu với mặt bằng
+            host.RegisterService<TPArch.UI.Shell.IOpeningCatalog>(new OpeningCatalog()); // 25/12: cửa, hốc trên mặt cắt / mặt đứng cũng vậy
             host.RegisterService<IWallBuilder>(new Commands.WallBuilderService()); // TK3: bảng Triển khai phòng dựng tường bao / sửa cửa
             host.RegisterService<IDoorLibraryService>(new DoorLibraryService(WallsRuntime.Library)); // mẫu cửa 3 mặt: Lưu / chọn thư viện trên mini panel cửa (30/11)
             TPArch.Cad.AutoCAD.Walls.WallModelEditors.Register(WallModelEditor.Apply); // 02/12: ghi sửa cửa từ file tổng vào file xref
@@ -154,6 +160,7 @@ namespace TPArch.Module.Walls
         public void Terminate()
         {
             TPArch.Cad.AutoCAD.Interop.DoorSamplePicker.Library = null;
+            TPArch.Cad.AutoCAD.Selection.SelectionCensus.Counters.Remove(TPArch.Core.Walls.WallStorage.DataType);
             _selectionWatcher?.Dispose();
             _selectionWatcher = null;
             _scheduleWatcher?.Dispose();

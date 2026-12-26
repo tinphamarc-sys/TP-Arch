@@ -41,7 +41,7 @@ namespace TPArch.Module.Sheets.Services
                 if (!string.Equals(cell.ColumnKey, SheetRules.IndexNameColumn, StringComparison.OrdinalIgnoreCase))
                 {
                     notes.Add($"ô {cell.ColumnKey} dòng {cell.Row} (\"{cell.Before}\" → \"{cell.After}\"): số hiệu, khổ, tỷ lệ do khung bản vẽ quyết định — "
-                        + "đổi ở khung (tab Xuất bản)");
+                        + "đổi ở khung (tab Hồ sơ)");
                     continue;
                 }
 

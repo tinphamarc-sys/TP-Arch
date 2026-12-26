@@ -338,7 +338,7 @@ namespace TPArch.Module.Project.Commands
 
                                 target.Scale = scale;
                                 var memberLine = (Polyline)tr.GetObject(memberId, OpenMode.ForWrite, false, true);
-                                LevelAxes.RefreshMarks(tr, db, context, memberLine, target, keepUserErased: true);
+                                LevelAxes.RefreshMarks(tr, db, context, memberLine, target, keepUserErased: true, exactScale: true);
                                 LevelAxes.ApplyLinetypeScale(tr, db, memberLine, target, settings); // nét gạch chấm theo tỷ lệ mới, như lưới trục (14/12)
                                 count++;
                             }
@@ -408,9 +408,8 @@ namespace TPArch.Module.Project.Commands
                                 ends.Add(new LevelAxisEnds(axis.Id, segment, axis.StartFree, axis.EndFree));
                                 if (LevelAxisAlignment.Realign(ends, axis.Id, end) is Vector2 point)
                                 {
-                                    Vector2 from = end ? segment.End : segment.Start;
                                     LevelAxes.SetEnd(line, end, point);
-                                    LevelAxes.FollowEnd(tr, db, axis, end, from, point);
+                                    LevelAxes.FollowEnd(tr, db, axis, end, segment, LevelAxes.LineOf(line));
                                     axis.Store(LevelAxes.LineOf(line));
                                     done = "Đã khóa gióng — đầu trục về hàng";
                                 }
@@ -662,7 +661,7 @@ namespace TPArch.Module.Project.Commands
             ends.Add(LevelAxes.EndsOf(tr, line, axis)); // kèm phần ký hiệu thò ra: nét gióng ở mép ngoài ký hiệu (14/12)
             LevelAxisInfo info = LevelAxisInfoOf(axis, project, look, segment);
             info.Guides = LevelAxisAlignment.Guides(ends, axis.Id);
-            info.Dims = LevelAxisDims.For(ends, axis.Id, LevelAxes.UpOf(line, axis)); // dim ảo tới trục cos dưới / trên (14/12)
+            info.Dims = LevelAxisDims.For(ends, axis.Id, LevelAxes.UpOf(line, axis), axis.PerCos); // dim ảo tới trục cos dưới / trên (14/12)
             return info;
         }
 

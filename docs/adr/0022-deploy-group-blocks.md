@@ -62,3 +62,24 @@ một chỗ không lan sang hình khác, và nhiều bản chép làm file nặn
 - **Bổ sung 07/12 (V7c)**: thêm loại block nhóm **"đối tác"** (`GroupBlockGroups.Partner`) — block mặt bằng của đối tác mở tại chỗ để chuẩn hóa: dùng chung `GroupBlockSpaces`
   (Open / bản chụp `$TAM` / đọc xuyên block) nhưng KHÔNG tầng, KHÔNG lưới, giữ tên block của đối tác, đứng ngoài mọi việc theo tầng (`GroupBlockPacker.Levels`). Đóng lại
   bằng `GroupBlockSpaces.Return` (đối tượng cũ + đối tượng sinh trong phiên nằm trong vùng — Core `PartnerBlockRules.Joins`). Spec `project/normalize.md` mục 4.
+
+## Ghi chú 25/12 — sửa khối đang đóng bằng lệnh AutoCAD (AGENTS mục 29, 37)
+
+- Khối Hệ trục dời / xoay / lật / phóng: phép của bản chèn gốc được chuyển vào nội dung (`GridBlockContent.Transform`), bản chèn về tư thế thẳng tại nút 1-A mới — màn hình không đổi, định nghĩa
+  vẫn giữ toạ độ thật như câu chốt 11/11. Bản chèn khác của cùng khối (trích đoạn, triển khai) được bù ngược nên đứng yên.
+- "Còn là mô hình" = bản chèn gốc còn trên bản vẽ (`GroupBlockSpaces.Standing`). Người dùng xóa khối → nội dung thôi được đọc; bản người dùng chép ra chỉ là hình, tới khi bản gốc không còn mà bản
+  chép bị sửa thì nó thành bản gốc (`GroupBlockInserts.Heir`).
+- EXPLODE khối → các món ở Model là lưới thật (giữ mã BIM); định nghĩa cũ thành block thường; mặt bằng đó coi như người dùng tự tách khối (Triển khai phòng không tự đóng lại).
+- Khối TUONG / VATDUNG: ghi chú 26/12 dưới đây.
+
+## Ghi chú 26/12 — khối Tường, khối Vật dụng đang đóng (AGENTS mục 29, 37)
+
+- Cùng cách với khối Hệ trục: phép của bản chèn gốc chuyển vào nội dung (`GroupBlockContent.Transform`), bản chèn về tư thế thẳng, gốc block đi theo nội dung (`GroupBlockInserts.Rebase`) → màn hình
+  không đổi; trích đoạn, bộ triển khai chèn cùng định nghĩa vẫn vẽ đúng phòng. Mở khối rồi đóng lại: điểm chèn lại về nút 1-A.
+- Chạy TRƯỚC mọi bộ đồng bộ khác (`TPA_GROUP_MOVE_AUTO`, `EditSync.RegisterFirst`) rồi đưa các món vừa đổi chỗ vào phạm vi: tường, cột, phòng, đồ đọc y như khi người dùng dời các món rời. Một lần Ctrl+Z.
+- Dời riêng khối Tường thì lưới, đồ đứng yên: người dùng chọn cái gì thì cái đó đi (cùng tinh thần câu chốt 26/11 "dời lưới thì tường đứng yên").
+- EXPLODE: món tách ra mang handle mới → mọi quan hệ ghi bằng handle (cửa ↔ tường, nét gộp, dim, bộ triển khai) đổi theo (Core `HandleMap`, Cad `HandleLinks.Follow`): món ở Model LÀ tường, cửa cũ, không
+  phải bản chép.
+- Xóa khối: tường, cửa trong đó thôi được đếm (`GroupBlockSpaces.IsLive`), bảng thống kê cập nhật ngay; OOPS thì đếm lại.
+- Phóng hai chiều khác nhau: giữ hình, số liệu trong khối giữ như cũ, báo một dòng.
+- Khối tường của mặt cắt phòng (`…-MCA-…`) là hình của bộ triển khai, không phải mặt bằng tầng: vẫn như trước.

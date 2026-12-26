@@ -111,6 +111,9 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Tóm tắt lưới ("Dọc 1–5 · Ngang A–D").</summary>
         public string Summary { get; set; } = string.Empty;
+
+        /// <summary>Bóng đầu / cuối của trục này người dùng đã xóa ngay trên bản vẽ (ô bóng hiện tắt; bật = vẽ lại).</summary>
+        public (bool Start, bool End) ErasedBubbles { get; set; }
     }
 
     /// <summary>
@@ -436,7 +439,7 @@ namespace TPArch.Module.Project.ViewModels
                 HasGap = info.Gap.HasValue;
                 GapLabel = info.GapLabel;
                 Gap = _gapCommitted = info.Gap.HasValue ? info.Gap.Value.ToString("0.###", CultureInfo.InvariantCulture) : string.Empty;
-                LoadBubbles(info.Bubbles, grid.Rotation);
+                LoadBubbles(info.Bubbles?.Without(grid.ErasedBubbles.Start, grid.ErasedBubbles.End), grid.Rotation);
                 _manualEnds = info.ManualEnds;
                 AlignStart = !info.StartFree;
                 AlignEnd = !info.EndFree;
