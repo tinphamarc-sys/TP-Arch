@@ -425,7 +425,7 @@ namespace TPArch.Module.Components.Commands
                 if (updateSchedules)
                 {
                     Database db = doc.Database;
-                    db.Run(tr => ComponentScheduleRenderer.UpdateAll(tr, db, settings));
+                    db.Run(tr => ComponentScheduleRenderer.UpdateAll(tr, db));
                 }
             }
             catch (ArgumentException ex)

@@ -13,7 +13,7 @@ namespace TPArch.Module.Sheets.Services
 {
     /// <summary>
     /// Nguồn bảng DANH MỤC BẢN VẼ (ADR-0011 I7d) cho đồng bộ trong phiên + bộ áp đối tác dùng chung (<see cref="ToolTables"/>): sửa ô TÊN BẢN VẼ →
-    /// đổi tên khung có số hiệu ở cùng dòng (khung tên, mọi danh mục vẽ lại theo); STT / số hiệu (tool tự đánh), khổ, tỷ lệ → ghi chú.
+    /// đổi tên khung của dòng đó (khung tên, mọi danh mục vẽ lại theo); STT / số hiệu (tool tự đánh), khổ, tỷ lệ: bảng giữ chữ người dùng gõ.
     /// </summary>
     internal sealed class SheetIndexTableSource : IToolTableSource
     {
@@ -21,71 +21,55 @@ namespace TPArch.Module.Sheets.Services
 
         public bool Handles(DataEnvelope? envelope) => SheetStorage.IsIndex(envelope);
 
-        public void Redraw(Transaction tr, Database db, BlockReference table)
+        public TableSpec? Content(Transaction tr, Database db, BlockReference table)
         {
             DataEnvelope? envelope = EnvelopeStore.Read(tr, table);
-            if (!Handles(envelope))
-            {
-                return;
-            }
-
-            List<SheetFrame> frames = SheetsCommands.Collect(tr, db).Sheets.Select(s => s.Frame).ToList();
-            SheetsCommands.Renderer(tr, db).UpdateIndex(table, SheetRules.Ordered(frames), SheetStorage.Indexes.Unwrap(envelope!));
+            return Handles(envelope) ? SheetRules.IndexTable(SheetsCommands.Collect(tr, db).Sheets.Select(s => s.Frame), SheetStorage.Indexes.Unwrap(envelope!).Scale) : null;
         }
 
-        public int ApplyCells(Transaction tr, Database db, BlockReference table, IReadOnlyList<TableCellEdit> cells, ICollection<string> notes)
+        public IReadOnlyList<TableCellEdit> ApplyCells(Transaction tr, Database db, BlockReference table, IReadOnlyList<TableCellEdit> cells, ICollection<string> notes)
         {
-            var renames = new Dictionary<string, string>(StringComparer.Ordinal); // số hiệu → tên mới
-            foreach (TableCellEdit cell in cells)
+            var taken = new List<TableCellEdit>();
+            List<TableCellEdit> names = cells.Where(c => string.Equals(c.ColumnKey, SheetRules.IndexNameColumn, StringComparison.OrdinalIgnoreCase)).ToList();
+            foreach (TableCellEdit empty in names.Where(c => c.After.Trim().Length == 0))
             {
-                if (!string.Equals(cell.ColumnKey, SheetRules.IndexNameColumn, StringComparison.OrdinalIgnoreCase))
-                {
-                    notes.Add($"ô {cell.ColumnKey} dòng {cell.Row} (\"{cell.Before}\" → \"{cell.After}\"): số hiệu, khổ, tỷ lệ do khung bản vẽ quyết định — "
-                        + "đổi ở khung (tab Hồ sơ)");
-                    continue;
-                }
-
-                string name = cell.After.Trim();
-                if (name.Length == 0)
-                {
-                    throw new ArgumentException($"Tên bản vẽ dòng {cell.Row} không được để trống.");
-                }
-
-                string number = cell.Value(SheetRules.IndexNumberColumn);
-                if (number.Length == 0)
-                {
-                    notes.Add($"ô tên bản vẽ dòng {cell.Row}: không có số hiệu để tìm khung — sửa tên ở khung tên");
-                    continue;
-                }
-
-                renames[number] = name;
+                notes.Add($"khung {empty.Value(SheetRules.IndexNumberColumn)} vẫn tên \"{empty.Before}\" (tên bản vẽ không được để trống)");
             }
 
-            if (renames.Count == 0)
+            names.RemoveAll(c => c.After.Trim().Length == 0);
+            if (names.Count == 0)
             {
-                return 0;
+                return taken;
             }
 
-            int applied = 0;
             SheetsCommands.Rewrite(tr, db, frames =>
             {
-                foreach (KeyValuePair<string, string> rename in renames)
+                bool changed = false;
+                foreach (TableCellEdit cell in names)
                 {
-                    SheetFrame? frame = frames.FirstOrDefault(f => string.Equals(f.Number, rename.Key, StringComparison.OrdinalIgnoreCase));
-                    if (frame is null)
+                    if (!(Find(frames, cell) is SheetFrame frame))
                     {
-                        notes.Add($"không còn khung số hiệu {rename.Key} — sửa tên ở khung tên");
+                        notes.Add($"không còn khung số hiệu {cell.Value(SheetRules.IndexNumberColumn)} — sửa tên ở khung tên");
+                        continue;
                     }
-                    else if (!string.Equals(frame.Name, rename.Value, StringComparison.Ordinal))
-                    {
-                        frame.Name = rename.Value;
-                        applied++;
-                    }
+
+                    taken.Add(cell);
+                    changed |= frame.Name != cell.After.Trim();
+                    frame.Name = cell.After.Trim();
                 }
 
-                return applied > 0 ? 0 : -1;
+                return changed ? 0 : -1;
             }, new HashSet<long> { table.Handle.Value });
-            return applied;
+            return taken;
+        }
+
+        /// <summary>Khung của dòng: theo khóa dòng; sửa đọc từ file đối tác không có khóa → theo số hiệu cùng dòng.</summary>
+        private static SheetFrame? Find(IReadOnlyList<SheetFrame> frames, TableCellEdit cell)
+        {
+            string number = cell.Value(SheetRules.IndexNumberColumn);
+            return cell.RowKey.Length > 0 ? frames.FirstOrDefault(f => SheetRules.IndexKey(f) == cell.RowKey)
+                : number.Length > 0 ? frames.FirstOrDefault(f => string.Equals(f.Number, number, StringComparison.OrdinalIgnoreCase))
+                : null;
         }
     }
 }

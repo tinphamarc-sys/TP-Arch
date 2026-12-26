@@ -13,13 +13,16 @@ namespace TPArch.Module.Partner
         public const string Changes = "TPA_PARTNER_CHANGES";
 
         /// <summary>
-        /// Đồng bộ bảng thống kê / danh mục (AutoCAD Table, ADR-0011 I7d) người dùng sửa bằng lệnh AutoCAD: tiêu đề → tiêu đề riêng, ô tên phòng /
-        /// tên bản vẽ → mô hình, ô số liệu → vẽ lại + báo. Gõ tay = cả bản vẽ.
+        /// Đồng bộ bảng thống kê / danh mục (AutoCAD Table, ADR-0011 I7d) người dùng sửa bằng lệnh AutoCAD: ô tên phòng / tên bản vẽ → mô hình, chữ khác giữ đúng như
+        /// người dùng để. Gõ tay = cả bản vẽ.
         /// </summary>
         public const string TableSync = "TPA_TABLE_SYNC";
 
         /// <summary>Như trên, chỉ bảng vừa sửa trong phiên (bộ theo dõi dùng chung EditSync tự gửi).</summary>
         public const string TableSyncAuto = "TPA_TABLE_SYNC_AUTO";
+
+        /// <summary>Việc vừa bấm ở mini panel của bảng: ẩn / hiện hàng, cột, lấy lại chữ của tool.</summary>
+        public const string TableQuickEdit = "TPA_TABLE_QUICKEDIT";
 
         /// <summary>
         /// Nhận nuôi (ADR-0011 I8b): chọn block cửa / nội thất thư viện chưa có dữ liệu BIM, nét trên layer tim tường → cửa / đồ / tường của tool.

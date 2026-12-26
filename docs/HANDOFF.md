@@ -15,12 +15,12 @@
 - **Mọi đối tượng tool vẽ ra sửa tự do bằng mọi cách**, tool không chặn, không hoàn lại; rà cả công cụ cũ — AGENTS mục 37.
 
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (26/12 — nhánh `claude1/tu-do-ghi-chu` → `thu-nghiem`, xếp trên #181): RÀ "TỰ DO" PHẦN 6 — TAG TƯỜNG, KÝ HIỆU COS, TÊN BẢN VẼ.** ⟳ không xóa đi vẽ lại nữa: chỗ, góc, cỡ, lật, chữ, màu người dùng đã đổi
-thì giữ, tag đã xóa thì thôi vẽ tới khi bấm Tag tường lại; tường, lưới đi đâu thì tag, tên bản vẽ theo đó. Kèm theo: khung tag, nét gạch chân ôm đủ tên dài; "Tạo tầng" lại không làm mặt bằng, tường, cos mất tầng.
-Spec `project/tags-v2.md` mục "Sửa tay", `project/README.md`; nhật ký `2026-12-26-claude-tu-do-ghi-chu.md`. F 2284–2290.
+**Mới nhất (26/12 — nhánh `claude1/tu-do-bang` → `thu-nghiem`, xếp trên #182): RÀ "TỰ DO" PHẦN 7 — BẢNG THỐNG KÊ, DANH MỤC.** Chữ gõ đè, hàng, cột chèn hay xóa, cỡ, màu, nét người dùng đổi đều giữ;
+chỗ khác vẫn theo mô hình. Dòng TỔNG cộng đúng những số đang thấy. Gõ tên, số phòng, đơn giá chỉ trong bảng thì phòng, chỉ đổi theo. Bấm vào bảng có **bảng nhỏ là hình thu nhỏ của chính bảng đó**: mắt ẩn / hiện cột, dòng, ô cam = bạn gõ, bấm là lấy lại. Nét trong bảng nay mảnh 0,18.
+Spec `interop/README.md` mục "Bảng: sửa tay"; nhật ký `2026-12-26-claude-tu-do-bang.md`. F 2291–2298.
 
 **Việc tiếp:**
-1. TD phần 7: bảng thống kê (đang làm, nhánh `claude1/tu-do-bang`). Rồi khung mặt cắt / trích đoạn, tờ, bộ triển khai; nét tường đã cắt hở rồi STRETCH tiếp. Đo bằng `tudo` trước khi sửa. Chỗ code đang trả về / khóa: nhật ký lượt 8.
+1. TD phần 8: khung mặt cắt / trích đoạn, hốc tường, trần trên mặt bằng. Rồi tờ, bộ triển khai; nét tường đã cắt hở rồi STRETCH tiếp. Đo bằng `tudo` trước khi sửa. Chỗ code đang trả về / khóa: nhật ký lượt 8.
 2. BH2 (xem trước trên tab Trục & Cos, thẻ tờ ở tab Hồ sơ), BH3 (mọi bảng nhỏ bằng hình — dùng `DimFigure`).
 3. Khung tên cho bộ triển khai (ô "Đặt vào khung bản vẽ" đang luôn mờ, bộ mới không có khung).
 4. Công cụ còn thiếu theo `docs/de-xuat/2026-12-24-ho-so-mau.md`: HM3, HM8, HM2, HM4, HM9, HM6, HM5, HM7. Sau cùng: in PDF, file đối tác.
@@ -29,6 +29,7 @@ Spec `project/tags-v2.md` mục "Sửa tay", `project/README.md`; nhật ký `20
 
 | Lượt | Việc | PR | F |
 | --- | --- | --- | --- |
+| 20 | rà "tự do" phần 7: bảng thống kê, danh mục | #SO_PR | 2291–2298 |
 | 19 | rà "tự do" phần 6: tag tường, ký hiệu cos, tên bản vẽ | #182 | 2284–2290 |
 | 18 | rà "tự do" phần 5: chỉ trần, len | #181 | 2278–2283 |
 | 17 | rà "tự do" phần 4: khối Tường, khối Vật dụng đang đóng | #180 | 2273–2277 |
@@ -57,7 +58,7 @@ Spec `project/tags-v2.md` mục "Sửa tay", `project/README.md`; nhật ký `20
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179 → #180 → #181 → #182** (xếp chồng, soát theo thứ tự).
+**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179 → #180 → #181 → #182 → #SO_PR** (xếp chồng, soát theo thứ tự).
 
 ## Cách người dùng làm việc
 - Treo máy cho hai AI tự làm (`docs/HAI-AI.md`), ít thời gian ngồi duyệt. Báo bằng tiếng Việt ngắn, dễ hiểu.

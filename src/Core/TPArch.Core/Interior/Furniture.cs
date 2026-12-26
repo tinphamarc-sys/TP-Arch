@@ -423,7 +423,8 @@ namespace TPArch.Core.Interior
                 string.Join(", ", r.Rooms),
             }).ToList();
             string[] totals = { string.Empty, string.Empty, "TỔNG", string.Empty, rows.Sum(r => r.Count).ToString(CultureInfo.InvariantCulture), string.Empty };
-            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 1, 2, 5 }, totals);
+            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 1, 2, 5 }, totals, rows.Select(r => r.Key).ToList(),
+                gone => Table(rows.Where(r => !gone.Contains(r.Key)).ToList(), schedule));
         }
 
         internal static string Mm(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
@@ -431,6 +432,9 @@ namespace TPArch.Core.Interior
 
     public sealed class FurnitureScheduleRow
     {
+        /// <summary>Khóa dòng trên bảng (<see cref="TableKeys"/>): nhóm + tên + cỡ; đổi cỡ vẫn là dòng của món ấy.</summary>
+        public string Key => TableKeys.Row("item:" + Category + "|" + Name, Size);
+
         public string Category { get; set; } = string.Empty;
 
         public string Name { get; set; } = string.Empty;

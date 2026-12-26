@@ -38,7 +38,7 @@ namespace TPArch.Module.Interior.Commands
                 timer.Step(changed + "-khuc");
                 if (changed > 0)
                 {
-                    db.Run(tr => MoldingScheduleRenderer.UpdateAll(tr, db, settings)); // dài trong bảng len
+                    db.Run(tr => MoldingScheduleRenderer.UpdateAll(tr, db)); // dài trong bảng len
                     timer.Step("bang");
                     MoldingCommands.RefreshPanels(doc); // panel len đang mở: số mới; khúc đã nhập vào khúc khác rời khỏi nhóm
                 }

@@ -11,6 +11,10 @@ namespace TPArch.Core.Tests.Geometry
         [InlineData("MẶT BẰNG TẦNG 1", 12.7)]
         [InlineData("T100", 3.18)]
         [InlineData("1200x1500", 6.9)]
+        [InlineData("mm", 2.327)]
+        [InlineData("w", 1.008)]
+        [InlineData("(m²)", 2.558)]
+        [InlineData("+0.000", 4.311)]
         public void Width_Is_Close_To_Arial_And_Never_Short(string text, double real)
         {
             double width = LetterWidths.Of(text, 1);

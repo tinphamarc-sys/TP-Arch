@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace TPArch.Robot
 {
@@ -120,6 +121,7 @@ namespace TPArch.Robot
             finally
             {
                 hands?.Release();
+                Leave(hands);
                 Hands.KeepAwake(false);
                 if (!acad.HasExited)
                 {
@@ -476,8 +478,35 @@ namespace TPArch.Robot
             Say($"- ảnh {file}");
         }
 
+        /// <summary>
+        /// Đóng bản vẽ (không lưu) trước khi AutoCAD thử bị tắt ép. Tắt ép khi còn một tệp đang mở thì lần mở AutoCAD kế tiếp — có khi là của người dùng — hiện hộp "Drawing Recovery" rồi đứng chờ.
+        /// Không đóng được (đang có hộp thoại, đã treo) thì thôi, không chờ quá 15 giây.
+        /// </summary>
+        private static void Leave(Hands? hands)
+        {
+            if (hands is null)
+            {
+                return;
+            }
+
+            try
+            {
+                Task.Run(() =>
+                {
+                    hands.Press("ESC");
+                    hands.Press("ESC");
+                    Ask("leave", 3000);
+                }).Wait(15000);
+            }
+            catch (AggregateException)
+            {
+                // tắt ép như thường
+            }
+        }
+
         private static void WaitReady(Process acad)
         {
+            bool told = false;
             Until(() =>
             {
                 if (acad.HasExited)
@@ -486,6 +515,12 @@ namespace TPArch.Robot
                 }
 
                 acad.Refresh();
+                if (Hands.CloseRecovery(acad.Id) && !told)
+                {
+                    told = true;
+                    Say("- (đóng hộp \"Drawing Recovery\" còn lại của lần trước)");
+                }
+
                 try
                 {
                     return acad.MainWindowHandle != IntPtr.Zero && Ask("ping", 1500).StartsWith("ok", StringComparison.Ordinal);

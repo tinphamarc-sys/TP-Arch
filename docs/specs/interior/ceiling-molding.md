@@ -122,6 +122,7 @@ Hình sau lệnh giữ nguyên, số liệu đọc theo hình (Core `MoldingEdit
 - **Thống kê (CT4)**: nút **Bảng chỉ trần** ở tab Thống kê (`TPA_CEILING_MOLDING_SCHEDULE`) — AutoCAD Table như bảng đồ: STT · Mã · Tên (· vật liệu) · Mã NCC · Cao×Rộng · Phòng ·
   Dài (m) · Đơn giá (đ/m) · Thành tiền + dòng TỔNG. Gộp dòng theo mã + cỡ + Mã NCC + đơn giá. **Dài đo theo mặt tường** (lưng chỉ — cạnh dài nhất, đúng lượng mua); chỉ biên dạng
   trên mặt cắt không tính. Chưa có đơn giá → ô trống. Vẽ / sửa / xóa / MOVE / COPY chỉ → bảng tự cập nhật.
+  **Gõ Mã NCC, đơn giá thẳng vào bảng cũng được** (26/12): mọi chỉ của dòng đó nhận, thành tiền tự tính; chữ không phải số ("báo giá sau") thì chỉ bảng đó giữ. Bảng len cũng vậy.
 - **Chọn nhiều chỉ**: quét chọn nhiều chỉ (hoặc nét gân của chúng) → MỘT panel "Chỉ trần · n chỉ"; ô hiện số của chỉ đầu, đổi ô / Lật / ⌖ Nét trần / Xóa = áp cho cả nhóm (một
   bước UNDO).
 

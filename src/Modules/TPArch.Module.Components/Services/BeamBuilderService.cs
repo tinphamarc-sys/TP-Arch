@@ -107,7 +107,7 @@ namespace TPArch.Module.Components.Services
                     }
 
                     renderer.RetrimAll();
-                    ComponentScheduleRenderer.UpdateAll(tr, db, settings);
+                    ComponentScheduleRenderer.UpdateAll(tr, db);
                     return plan.Spans.Count;
                 });
             }

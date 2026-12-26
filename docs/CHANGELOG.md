@@ -26,6 +26,9 @@
 - **Tag tường, ký hiệu cos, tên bản vẽ sửa thoải mái**: dời, xoay, lật, phóng, gõ chữ, đổi màu rồi bấm ⟳ vẫn y như bạn để. Tag đã xóa không tự hiện lại, bấm Tag tường là có lại. Chép hay lật cả mặt bằng thì tag của bản chép giữ chỗ, giữ chữ; dời lưới thì tên bản vẽ đi theo đúng khoảng bạn đã đặt.
 - Khung tag và nét gạch dưới tên bản vẽ dài theo chữ: tên dài không còn thò ra ngoài.
 - Bấm **Tạo tầng** lại thì mặt bằng, tường, ký hiệu cos đã vẽ vẫn đúng tầng cũ (trước đây bị ghi "TẦNG ĐÃ XÓA"); cao dầm riêng, tỷ lệ riêng của tầng cũng giữ.
+- **Bảng thống kê, danh mục sửa thoải mái**: gõ số khác, chèn hay xóa hàng cột, đổi cỡ, đổi màu, phóng, chép… bảng giữ đúng như bạn sửa, phần còn lại vẫn tự cập nhật (trước đây bị trả về). Dòng TỔNG cộng đúng những số đang thấy, cả số bạn gõ. Gõ tên, số phòng ngay trong bảng thì phòng đổi theo; đơn giá, mã nhà cung cấp của chỉ trần, len cũng vậy.
+- Bấm vào bảng là hiện **hình thu nhỏ của chính bảng đó**: bấm con mắt để ẩn, hiện từng cột, từng dòng; ô bạn gõ màu cam, bấm vào là về chữ của tool.
+- Nét trong bảng thống kê nay mảnh, chỉ khung ngoài, đầu cột và dòng TỔNG đậm; chữ không còn dính sát nét kẻ.
 - Ty treo trên mặt cắt triển khai: mảng hẹp không còn thành khối xám đặc.
 - Hình nhỏ của tường, cửa, đồ trên tab và bảng nhỏ không còn bị cắt mất mép.
 - **Tab bằng hình**: tab đi theo thứ tự làm hồ sơ (Dự án · Trục & Cos · Kiến trúc · Nội thất · Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn · Hồ sơ), có tên ngay dưới icon; mỗi nút là hình của thứ sẽ vẽ ra. "Từ nét", "Từ block" nằm cạnh nút vẽ cùng loại.

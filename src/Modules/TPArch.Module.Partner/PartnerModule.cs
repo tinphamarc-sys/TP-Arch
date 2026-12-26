@@ -16,6 +16,7 @@ namespace TPArch.Module.Partner
     {
         private IndexWriter? _indexWriter;
         private PartnerState? _state;
+        private TableSelectionWatcher? _tableWatcher;
 
         public string Id => "partner";
 
@@ -34,6 +35,8 @@ namespace TPArch.Module.Partner
             PartnerAppliers.Register(new TablePartnerApplier(BimKinds.SheetIndex));
             EditSync.Register(PartnerCommandNames.TableSyncAuto, (tr, db, scope) => ToolTables.NeedsSync(tr, db, scope),
                 (message, ex) => PartnerRuntime.Logger?.Error(message, ex));
+            PartnerRuntime.TablePanel = new TablePanelHost(host.Commands);
+            _tableWatcher = new TableSelectionWatcher(PartnerRuntime.TablePanel);
             var state = new PartnerState();
             _state = state;
             PartnerRuntime.State = state;
@@ -51,6 +54,10 @@ namespace TPArch.Module.Partner
         public void Terminate()
         {
             EditSync.Unregister(PartnerCommandNames.TableSyncAuto);
+            _tableWatcher?.Dispose();
+            _tableWatcher = null;
+            PartnerRuntime.TablePanel?.Dispose();
+            PartnerRuntime.TablePanel = null;
             _indexWriter?.Dispose();
             _indexWriter = null;
             _state?.Dispose();

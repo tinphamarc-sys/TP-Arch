@@ -154,7 +154,7 @@ namespace TPArch.Module.Interior.Services
 
             if (tables)
             {
-                RoomTables.UpdateAll(tr, db, settings);
+                RoomTables.UpdateAll(tr, db);
                 ToolBlocks.PurgeOrphans(tr, db, InteriorObjects.RoomPrefix); // tag vừa xóa còn OOPS được → định nghĩa ở lại (EditSync.MayComeBack)
                 timer.Step("bang");
             }

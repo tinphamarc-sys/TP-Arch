@@ -52,6 +52,9 @@ namespace TPArch.Core.Components
     /// <summary>Một dòng thống kê: một kiểu cấu kiện.</summary>
     public sealed class ComponentScheduleRow
     {
+        /// <summary>Khóa dòng trên bảng (<see cref="TableKeys"/>): loại + kiểu cấu kiện; đổi mã của kiểu vẫn là dòng ấy.</summary>
+        public string Key { get; set; } = string.Empty;
+
         public string Group { get; set; } = string.Empty;
 
         public string Code { get; set; } = string.Empty;
@@ -168,28 +171,28 @@ namespace TPArch.Core.Components
 
             rows.AddRange(Group(
                 (columns ?? Enumerable.Empty<Column>()).Where(c => Keep(c.LevelId)),
-                c => ColumnRules.Find(columnTypes, c.TypeId) is ColumnType t ? (Order(columnTypes, t), t.Code) : (1000, ColumnRules.BaseCode(c.Shape, c.Width, c.Depth) + "?"),
+                c => ColumnRules.Find(columnTypes, c.TypeId) is ColumnType t ? (Order(columnTypes, t), t.Code, t.Id) : (1000, ColumnRules.BaseCode(c.Shape, c.Width, c.Depth) + "?", string.Empty),
                 c => c.SizeText,
                 "Cột", "m",
                 c => c.Height / 1000, ColumnRules.ConcreteVolume, ColumnRules.FormworkArea));
 
             rows.AddRange(Group(
                 (beams ?? Enumerable.Empty<BeamMeasure>()).Where(b => Keep(b.Beam.LevelId)),
-                b => BeamRules.Find(beamTypes, b.Beam.TypeId) is BeamType t ? (Order(beamTypes, t), t.Code) : (1000, BeamRules.BaseCode(b.Beam.Width, b.Beam.Depth) + "?"),
+                b => BeamRules.Find(beamTypes, b.Beam.TypeId) is BeamType t ? (Order(beamTypes, t), t.Code, t.Id) : (1000, BeamRules.BaseCode(b.Beam.Width, b.Beam.Depth) + "?", string.Empty),
                 b => b.Beam.SizeText,
                 "Dầm", "m",
                 b => b.ClearLength / 1000, b => b.Volume, b => b.Formwork));
 
             rows.AddRange(Group(
                 (slabs ?? Enumerable.Empty<Slab>()).Where(s => Keep(s.LevelId)),
-                s => SlabRules.Find(slabTypes, s.TypeId) is SlabType t ? (Order(slabTypes, t), t.Code) : (1000, SlabRules.BaseCode(s.Thickness) + "?"),
+                s => SlabRules.Find(slabTypes, s.TypeId) is SlabType t ? (Order(slabTypes, t), t.Code, t.Id) : (1000, SlabRules.BaseCode(s.Thickness) + "?", string.Empty),
                 s => "dày " + SlabRules.Mm(s.Thickness),
                 "Sàn", "m²",
                 SlabRules.Area, SlabRules.ConcreteVolume, SlabRules.FormworkArea));
 
             rows.AddRange(Group(
                 (lintels ?? Enumerable.Empty<Lintel>()).Where(l => Keep(l.LevelId)),
-                l => ((int)Math.Round(l.Width * 1000 + l.Height), "LT" + LintelRules.Mm(l.Width)),
+                l => ((int)Math.Round(l.Width * 1000 + l.Height), "LT" + LintelRules.Mm(l.Width), string.Empty),
                 l => l.SizeText,
                 "Lanh tô", "m",
                 l => l.Length / 1000, l => l.Volume, l => l.Formwork));
@@ -210,20 +213,21 @@ namespace TPArch.Core.Components
                 string.Empty, "TỔNG", string.Empty, string.Empty, rows.Sum(r => r.Count).ToString(CultureInfo.InvariantCulture), string.Empty,
                 N3(rows.Sum(r => r.Volume)), N2(rows.Sum(r => r.Formwork)),
             };
-            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 1, 3 }, totals);
+            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 1, 3 }, totals, rows.Select(r => r.Key).ToList(),
+                gone => Table(rows.Where(r => !gone.Contains(r.Key)).ToList(), schedule));
         }
 
         private static IEnumerable<ComponentScheduleRow> Group<T>(
-            IEnumerable<T> items, Func<T, (int Order, string Code)> key, Func<T, string> size, string group, string unit,
+            IEnumerable<T> items, Func<T, (int Order, string Code, string TypeId)> key, Func<T, string> size, string group, string unit,
             Func<T, double> measure, Func<T, double> volume, Func<T, double> formwork)
         {
             var rows = new Dictionary<string, (int Order, ComponentScheduleRow Row, HashSet<string> Sizes)>(StringComparer.Ordinal);
             foreach (T item in items)
             {
-                (int order, string code) = key(item);
+                (int order, string code, string typeId) = key(item);
                 if (!rows.TryGetValue(code, out var entry))
                 {
-                    entry = (order, new ComponentScheduleRow { Group = group, Code = code, Unit = unit }, new HashSet<string>(StringComparer.Ordinal));
+                    entry = (order, new ComponentScheduleRow { Key = group + ":" + (typeId.Length > 0 ? typeId : code), Group = group, Code = code, Unit = unit }, new HashSet<string>(StringComparer.Ordinal));
                     rows[code] = entry;
                 }
 

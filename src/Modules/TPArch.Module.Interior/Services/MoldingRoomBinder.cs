@@ -20,7 +20,7 @@ namespace TPArch.Module.Interior.Services
         /// Phòng vừa đặt → gắn chỉ / len đang chờ nằm theo biên của nó, vẽ lại bảng thống kê chỉ. <paramref name="copiedFrom"/> = mã phòng gốc khi tag là bản COPY: chỉ chép theo còn mang
         /// mã phòng gốc cũng về phòng mới. Bản vẽ chưa có chỉ nào → không quét gì. Trả số chỉ vừa gắn.
         /// </summary>
-        public static int Adopt(Transaction tr, Database db, ProjectSettings settings, Room room, string? copiedFrom)
+        public static int Adopt(Transaction tr, Database db, Room room, string? copiedFrom)
         {
             if (!MoldingEntities.Any(tr, db))
             {
@@ -51,7 +51,7 @@ namespace TPArch.Module.Interior.Services
 
             if (count > 0)
             {
-                MoldingScheduleRenderer.UpdateAll(tr, db, settings); // cột Phòng
+                MoldingScheduleRenderer.UpdateAll(tr, db); // cột Phòng
             }
 
             return count;

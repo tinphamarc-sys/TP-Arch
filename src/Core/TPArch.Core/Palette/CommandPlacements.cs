@@ -394,6 +394,7 @@ namespace TPArch.Core.Palette
             ["TPA_SHEET_SYNC_AUTO"] = Auto,
             ["TPA_TABLE_SYNC"] = Auto,
             ["TPA_TABLE_SYNC_AUTO"] = Auto,
+            ["TPA_TABLE_QUICKEDIT"] = Panel + " bảng thống kê",
             ["TPA_ROOM_DEPLOY_SYNC"] = Auto,
             ["TPA_DOOR_BLOCK_SYNC"] = Auto,
 

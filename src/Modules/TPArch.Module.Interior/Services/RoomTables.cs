@@ -15,13 +15,13 @@ namespace TPArch.Module.Interior.Services
     /// </summary>
     internal static class RoomTables
     {
-        public static void UpdateAll(Transaction tr, Database db, ProjectSettings settings)
+        public static void UpdateAll(Transaction tr, Database db)
         {
-            RoomScheduleRenderer.UpdateAll(tr, db, settings);
-            FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
+            RoomScheduleRenderer.UpdateAll(tr, db);
+            FurnitureScheduleRenderer.UpdateAll(tr, db);
             if (MoldingEntities.Any(tr, db))
             {
-                MoldingScheduleRenderer.UpdateAll(tr, db, settings);
+                MoldingScheduleRenderer.UpdateAll(tr, db);
             }
         }
 

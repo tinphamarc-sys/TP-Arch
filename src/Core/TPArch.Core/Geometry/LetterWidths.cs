@@ -21,6 +21,12 @@ namespace TPArch.Core.Geometry
                 case 'M':
                 case 'W':
                     return 1.32;
+                case '%':
+                    return 1.25;
+                case 'm':
+                    return 1.17;
+                case 'w':
+                    return 1.02;
                 case 'C':
                 case 'D':
                 case 'G':
@@ -31,6 +37,17 @@ namespace TPArch.Core.Geometry
                 case 'R':
                 case 'U':
                     return 1.09;
+                case '+':
+                case '=':
+                case '±':
+                case '×':
+                    return 0.82;
+                case '(':
+                case ')':
+                case '-':
+                case '²':
+                case '³':
+                    return 0.47;
                 case 'I':
                     return 0.39;
                 default:

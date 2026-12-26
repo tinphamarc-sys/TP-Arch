@@ -55,7 +55,9 @@ Lưu ý:
 - Ctrl+Z bỏ chọn nên bảng nhỏ đóng (như AutoCAD): muốn sửa tiếp thì bấm chọn lại.
 - Lệnh để lại đối tượng đang chọn (Triển khai phòng…): `phim ESC` trước khi gửi `_.MOVE _C …`, không thì AutoCAD dời luôn đối tượng đó.
 - Ô vuông chọn của AutoCAD theo cài đặt của người dùng (có máy to 9 điểm ảnh mỗi bên): hai nét gần nhau hơn thế thì AutoCAD lấy nét vẽ SAU. `_.ZOOM _W` lại gần rồi mới `bam`.
+- Bảng (AutoCAD Table) không nhận MỘT cú bấm của chuột ảo, AutoCAD coi là bấm chỗ trống: `bam` hai lần cùng một chỗ = chọn cả bảng, `bam` lần thứ ba trong một ô = chọn ô đó. Chèn, xóa hàng cột thì khỏi bấm: `lam _.EditTableCell 9000,8130 B3 _O _BE _Q` (điểm nào trong bảng cũng được, rồi tên ô; `_BE` dưới, `_AB` trên, `_LE`, `_RI` hai bên, `_RO`, `_CO` xóa).
 - Khung nhìn hẹp (bảng khác của người dùng chiếm chỗ) thì một điểm ảnh ứng với nhiều mm: số tính từ con trỏ sẽ tròn khác đi. Cần đúng toạ độ thì `go x,y`. Đừng `bam` sát mép phải khung nhìn: ở đó có thanh điều hướng của AutoCAD. Điểm nằm sát mép hay ngoài khung nhìn thì cú bấm mất, lệnh vẫn chờ: chừa mép ít nhất 10 điểm ảnh.
+- Tắt ép AutoCAD khi nó đang mở một tệp bản vẽ thì lần mở AutoCAD kế tiếp (có khi là của người dùng) hiện hộp "Drawing Recovery" rồi đứng chờ: người máy đóng bản vẽ thử, không lưu, trước khi tắt; lượt nào bị ngắt ngang thì lượt sau tự bấm đóng hộp đó và ghi một dòng vào kết quả.
 - AutoCAD thử có lúc tự nhảy lên trước rồi bị trả về sau; từ đó nó có thể bỏ ngoài tai chuột ảo. Người máy tự đánh thức nó và rê lại tới khi lệnh thấy con trỏ, không phải thêm `cho` vào kịch bản. Ngay trước mỗi cú bấm nó xem lại lần nữa: cửa sổ vừa nhảy lên thì trả chỗ rồi mới bấm.
 - Đo hình phức tạp hơn các câu hỏi có sẵn: viết hàm LISP trong kịch bản, in một dòng rồi chấm bằng `dong co` (mẫu: `kiem` trong `len-theo-cua.txt`).
 - Ctrl+Z lùi cả REGEN, ZOOM, lệnh vừa bấm ESC: đừng để ngay trước bước thử Ctrl+Z. Sửa bản vẽ bằng LISP `(command …)` thì Ctrl+Z lùi từng bước: chỗ thử Ctrl+Z phải gõ lệnh thật.
@@ -180,3 +182,10 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `tu-do-tag-tuong-4` | tag tường: cắt ngang tường, đóng mở khối tầng, xóa lưới rồi vẽ lại | 2286 |
 | `tu-do-ten-cos` | tên bản vẽ, ký hiệu cos: mọi lệnh AutoCAD rồi ⟳; cos phóng, lật, gõ số; tạo lại bảng tầng | 2287, 2290 |
 | `tu-do-ten-cos-2` | tên bản vẽ dời tay đi theo lưới, dời cả mặt bằng, hoàn tác; mở khối cos vẽ thêm; đổi tỷ lệ | 2288, 2289 |
+| `tu-do-bang` | bảng thống kê: chèn, xóa hàng cột, đổi cỡ, màu, nét, gộp ô; tường thêm kiểu mới thì bảng thêm dòng | 2291 |
+| `tu-do-bang-2` | bảng phòng: gõ tên, số, sàn trong ô; gõ đè số tính sẵn, công thức, ô trống | 2293, 2294 |
+| `tu-do-bang-3` | cả bảng: mọi lệnh AutoCAD; ba bảng chép, xoay, phóng, lật cùng theo mô hình; EXPLODE, OOPS | 2295 |
+| `tu-do-bang-4` | mini panel của bảng: ẩn, hiện cột và dòng, lấy lại chữ của tool, Ctrl+Z | 2292, 2293 |
+| `tu-do-bang-5` | dòng TỔNG cộng số bạn gõ; chèn hàng, cột sát mép; gộp ô rồi tách; tự tay xóa cột đầu | 2297 |
+| `tu-do-bang-6` | bảng chỉ trần, len: gõ đơn giá, mã nhà cung cấp trong ô → hai bảng cùng theo | 2297 |
+| `tu-do-bang-7` | ô gộp đi theo hàng, cột của nó: đổi chỗ, thêm phòng, ẩn cột rồi hiện lại; gộp dòng TỔNG | 2298 |

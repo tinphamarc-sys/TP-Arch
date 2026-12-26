@@ -140,7 +140,7 @@ namespace TPArch.Module.Sheets.Services
 
         /// <summary>Đổ lại nội dung bảng danh mục (giữ chỗ đặt, tiêu đề riêng; bảng *U cũ chuyển sang Table). Trả id của Table.</summary>
         public ObjectId UpdateIndex(BlockReference reference, IEnumerable<SheetFrame> sheets, SheetIndex index) =>
-            ToolTables.Render(_tr, _db, reference, SheetRules.IndexTable(sheets, index.Scale), Layer(LayerIds.Text), BimKinds.SheetIndex);
+            ToolTables.Render(_tr, _db, reference, SheetRules.IndexTable(sheets, index.Scale), BimKinds.SheetIndex);
 
         private void Fill(BlockTableRecord block, SheetDrawing drawing, bool attributes = false)
         {

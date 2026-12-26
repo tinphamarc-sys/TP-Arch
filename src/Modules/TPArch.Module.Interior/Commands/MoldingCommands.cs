@@ -255,7 +255,7 @@ namespace TPArch.Module.Interior.Commands
                 if (drawn > 0)
                 {
                     state.Touch(template.Profile.Code);
-                    UpdateSchedules(db, settings);
+                    UpdateSchedules(db);
                     ed.WriteMessage($"\nTP-Arch: đã vẽ {drawn} {tool.Noun} {template.Profile.Code}.");
                     Toasts.Success($"Đã vẽ {drawn} {tool.Noun} {template.Profile.Code}", tool.Group);
                 }
@@ -337,7 +337,7 @@ namespace TPArch.Module.Interior.Commands
 
                 if (deleted > 0 || results.Count > 0)
                 {
-                    UpdateSchedules(db, settings); // bảng chỉ trần / len: dài / đơn giá / mã đổi
+                    UpdateSchedules(db); // bảng chỉ trần / len: dài / đơn giá / mã đổi
                 }
 
                 MoldingWriter.ReportKept();
@@ -436,7 +436,7 @@ namespace TPArch.Module.Interior.Commands
                 }
                 else if (bound != null)
                 {
-                    UpdateSchedules(db, settings); // cột Phòng của bảng chỉ trần / len
+                    UpdateSchedules(db); // cột Phòng của bảng chỉ trần / len
                     Toasts.Success($"{tool.Title} theo {bound.RoomName} · cos {MoldingRules.ElevationText(bound.Elevation)}", tool.Group);
                 }
 
@@ -604,7 +604,7 @@ namespace TPArch.Module.Interior.Commands
                 bool changed = sync.Changed > 0 || sync.Erased > 0 || sync.Broken > 0;
                 if (changed)
                 {
-                    UpdateSchedules(db, settings); // MOVE / grip / COPY / ERASE chỉ → dài trong bảng đổi
+                    UpdateSchedules(db); // MOVE / grip / COPY / ERASE chỉ → dài trong bảng đổi
                 }
 
                 MoldingWriter.ReportKept();
@@ -915,7 +915,7 @@ namespace TPArch.Module.Interior.Commands
         }
 
         /// <summary>Vẽ lại bảng thống kê chỉ trần (nếu có) — cùng lệnh, cùng bước UNDO.</summary>
-        private static void UpdateSchedules(Database db, ProjectSettings settings) => db.Run(tr => MoldingScheduleRenderer.UpdateAll(tr, db, settings));
+        private static void UpdateSchedules(Database db) => db.Run(tr => MoldingScheduleRenderer.UpdateAll(tr, db));
 
         private static Room? RoomById(Transaction tr, Database db, string id) =>
             RoomReader.All(tr, db).Select(r => r.Room).FirstOrDefault(r => string.Equals(r.Id, id, StringComparison.Ordinal));

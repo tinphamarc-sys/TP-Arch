@@ -1,0 +1,59 @@
+# Tự do với bảng thống kê: bảng chỉ trần. Gõ ĐƠN GIÁ, MÃ NCC ngay trong bảng thì chỉ nhận, THÀNH TIỀN và TỔNG tự tính, bảng chỉ khác đổi theo; chữ không phải số thì chỉ bảng đó giữ
+kem _phong
+kem _dem-bang
+lenh _.ZOOM _W -1000,-3000 29000,10000
+xong
+lenh TPA_CEILING_MOLDING
+cho 1500
+nut "Phòng"
+cho 300
+go P
+phim ENTER
+cho 400
+bam 3000,1000
+cho 1000
+phim ESC
+cho 300
+phim ESC
+xong
+lenh TPA_CEILING_MOLDING_SCHEDULE
+cho 1000
+go 8000,9000
+phim ENTER
+cho 800
+xong
+lenh (setq b1 (entlast))
+lenh TPA_CEILING_MOLDING_SCHEDULE
+cho 1000
+go 8000,6000
+phim ENTER
+cho 800
+xong
+lenh (setq b3 (entlast))
+lenh (progn (chonbang b1) (bang "MMOI"))
+xong
+in dong
+## đơn giá, mã NCC gõ trong bảng
+lam (go 2 7 "120.000")
+in dong
+mong "gõ đơn giá: chỉ nhận, không báo là chữ gõ đè" dong khong "giữ 1 ô"
+lam (progn (chonbang b3) (go 2 3 "PU-60") (princ))
+lenh (progn (chonbang b1) (bang "MGIA") (chonbang b3) (bang "MGIA2"))
+xong
+in dong
+anh gia
+## giá chưa có: bảng giữ chữ, bảng kia vẫn theo giá của chỉ
+lam (progn (chonbang b1) (go 2 7 "bao gia sau") (princ))
+lenh (progn (bang "MCHU") (chonbang b3) (bang "MCHU2"))
+xong
+in dong
+## tự gõ thành tiền: TỔNG theo số đang thấy
+lam (progn (chonbang b1) (go 2 8 "500 000") (princ))
+lenh (bang "MTIEN")
+xong
+in dong
+## xóa trắng đơn giá ở bảng kia: chỉ không còn giá, bảng đó hết thành tiền
+lam (progn (chonbang b3) (go 2 7 "") (princ))
+lenh (progn (chonbang b3) (bang "MTRONG") (chonbang b1) (bang "MTRONG1"))
+xong
+in dong

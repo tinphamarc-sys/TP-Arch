@@ -1,0 +1,127 @@
+# Tự do với bảng thống kê: mini panel của bảng (AGENTS mục 32). Bấm mắt ẩn / hiện cột, dòng; ô gõ tay tô cam, bấm vào là lấy lại chữ của tool
+kem _phong
+kem _dem-bang
+lenh _.ZOOM _W 1000,-3000 15000,10000
+xong
+lenh TPA_WALL_SCHEDULE
+cho 1000
+go 4000,9000
+phim ENTER
+cho 800
+xong
+lenh (setq b2 (entlast))
+lenh (chonbang b2)
+lam (go 2 3 "9")
+lam (go 0 0 "BANG TUONG")
+bam 5000,8650
+cho 300
+bam 5000,8650
+cho 900
+anh panel
+mong "bảng nhỏ báo số ô gõ tay" nut:"Lấy lại chữ của tool (2 ô)" = 1
+mong "mỗi cột, mỗi hàng một mắt" nut:"Ẩn cột MÔ TẢ" = 1
+mong "hàng gọi bằng tên kiểu tường" nut:"Ẩn dòng T100 · Tường 100 không trát" = 1
+nut "Ẩn cột MÔ TẢ"
+cho 900
+xong
+lenh (progn (bang "NAN") (net "NANNET"))
+xong
+in dong
+mong "bấm mắt cột MÔ TẢ: cột đi, các cột khác nguyên" dong co "NAN 4x6 BANG TUONG||||| / STT|KIỂU|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|9|18.40|5.677|0.00 / |TỔNG|1|18.40|5.677|0.00"
+mong "ẩn cột: khung ngoài vẫn đậm" dong co "NANNET -2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2 / 50.50|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18"
+nut "Ẩn dòng T100 · Tường 100 không trát"
+cho 900
+xong
+lenh (bang "NDONG")
+xong
+in dong
+mong "đang ẩn hai: có nút hiện lại hết" nut:"Hiện lại hết (2)" = 1
+mong "ẩn dòng T100: TỔNG tính lại" dong co "NDONG 3x6 BANG TUONG||||| / STT|KIỂU|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / |TỔNG|0|0.00|0.000|0.00"
+anh dang-an
+## một lần Ctrl+Z = một lần bấm
+phim CTRL+Z
+cho 900
+xong
+lenh (bang "NLUI")
+xong
+in dong
+mong "một lần Ctrl+Z: dòng T100 trở lại" dong co "NLUI 4x6 BANG TUONG||||| / STT|KIỂU|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|9|18.40|5.677|0.00 / |TỔNG|1|18.40|5.677|0.00"
+bam 5000,8650
+cho 300
+bam 5000,8650
+cho 900
+nut "Hiện lại hết (1)"
+cho 900
+xong
+lenh (progn (bang "NHIEN") (co "NHIENCO") (net "NHIENNET"))
+xong
+in dong
+mong "hiện lại hết: cột MÔ TẢ về chỗ cũ, chữ gõ tay còn" dong co "NHIEN 4x7 BANG TUONG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|9|18.40|5.677|0.00 / |TỔNG||1|18.40|5.677|0.00"
+mong "hiện lại: rộng cột như cũ" dong co "NHIENCO cot 500,800,2800,500,900,900,900 hang 350,350,350,350"
+mong "hiện lại: nét như cũ" dong co "NHIENNET -2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18"
+## lấy lại một ô, rồi lấy lại hết
+nut "Bạn gõ: 9 · tool: 1 — bấm để lấy lại"
+cho 900
+xong
+lenh (bang "NMOTO")
+xong
+in dong
+mong "bấm ô gõ tay: ô đó về chữ của tool" dong co "NMOTO 4x7 BANG TUONG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|1|18.40|5.677|0.00 / |TỔNG||1|18.40|5.677|0.00"
+nut "Lấy lại chữ của tool (1 ô)"
+cho 900
+xong
+lenh (bang "NHET")
+xong
+in dong
+mong "không còn ô gõ tay" nut:"Lấy lại chữ của tool (1 ô)" = 0
+mong "lấy lại hết: tiêu đề về chữ của tool" dong co "NHET 4x7 THỐNG KÊ TƯỜNG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|1|18.40|5.677|0.00 / |TỔNG||1|18.40|5.677|0.00"
+## ẩn dòng tổng, tiêu đề rồi dời tường: vẫn ẩn
+nut "Ẩn dòng tổng"
+cho 700
+nut "Ẩn tiêu đề"
+cho 900
+phim ESC
+cho 300
+phim ESC
+cho 300
+xong
+lam _.MOVE (ssget "_X" '((8 . "A_Wall")))  0,0 200,0 
+lenh (bang "NTONG")
+xong
+in dong
+mong "sửa tường: tiêu đề, dòng tổng vẫn ẩn" dong co "NTONG 2x7 STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|1|18.40|5.677|0.00"
+## bỏ chọn thì bảng nhỏ đóng
+bam 5000,8300
+cho 300
+bam 5000,8300
+cho 900
+nut "Hiện lại hết (2)"
+cho 900
+xong
+phim ESC
+cho 300
+phim ESC
+cho 600
+xong
+mong "Esc: bảng nhỏ đóng" nut:"Ẩn cột MÔ TẢ" = 0
+lenh (progn (bang "NCUOI") (net "NCUOINET") (co "NCUOICO"))
+xong
+in dong
+mong "hiện lại hết: bảng như mới" dong co "NCUOI 4x7 THỐNG KÊ TƯỜNG|||||| / STT|KIỂU|MÔ TẢ|SL|DÀI (m)|XÂY (m³)|TRÁT (m²) / 1|T100|Tường 100 không trát|1|18.40|5.677|0.00 / |TỔNG||1|18.40|5.677|0.00"
+mong "bảng như mới: nét đúng" dong co "NCUOINET -2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2|-2.-2 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18 / 50.50|50.18|50.18|50.18|50.18|50.18|50.18"
+mong "bảng như mới: cỡ đúng" dong co "NCUOICO cot 500,800,2800,500,900,900,900 hang 350,350,350,350"
+## ẩn cột đầu: tiêu đề còn chữ, khung vẫn liền
+bam 5000,8650
+cho 300
+bam 5000,8650
+cho 900
+nut "Ẩn cột STT"
+cho 900
+phim ESC
+cho 300
+phim ESC
+xong
+lenh (progn (bang "NDAU") (net "NDAUNET"))
+xong
+in dong
+anh cuoi

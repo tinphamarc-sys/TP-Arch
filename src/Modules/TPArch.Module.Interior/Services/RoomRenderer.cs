@@ -59,7 +59,7 @@ namespace TPArch.Module.Interior.Services
             SyncLevelMark(reference, room, null, false, null);
             EnvelopeStore.Write(_tr, reference, RoomStorage.Serializer.Wrap(room));
             Fingerprints.Stamp(_tr, reference, room.Id, BimKinds.Room);
-            AdoptedMoldings += MoldingRoomBinder.Adopt(_tr, _db, _settings, room, null); // chỉ trần / len vẽ trước khi có tag (24/12)
+            AdoptedMoldings += MoldingRoomBinder.Adopt(_tr, _db, room, null); // chỉ trần / len vẽ trước khi có tag (24/12)
             return id;
         }
 
@@ -93,7 +93,7 @@ namespace TPArch.Module.Interior.Services
             reference.RecordGraphicsModified(true);
             if (copiedFrom != null)
             {
-                AdoptedMoldings += MoldingRoomBinder.Adopt(_tr, _db, _settings, room, copiedFrom); // chép cả phòng: chỉ / len chép theo thuộc phòng MỚI, không còn của phòng gốc
+                AdoptedMoldings += MoldingRoomBinder.Adopt(_tr, _db, room, copiedFrom); // chép cả phòng: chỉ / len chép theo thuộc phòng MỚI, không còn của phòng gốc
             }
         }
 

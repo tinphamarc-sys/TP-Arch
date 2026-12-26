@@ -72,7 +72,7 @@ namespace TPArch.Module.Interior.Services
                 return stop;
             }
 
-            RoomTables.UpdateAll(tr, db, settings);
+            RoomTables.UpdateAll(tr, db);
             if (change.ChangeType != ChangeTypes.Deleted
                 && (target.IsNull || target.IsErased || Fingerprints.Read(tr, tr.GetObject(target, OpenMode.ForRead)) is null))
             {

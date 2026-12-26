@@ -1,0 +1,80 @@
+# Tự do với bảng thống kê: ô gộp. Hàng đổi chỗ, thêm hàng, ẩn cột rồi hiện lại thì ô gộp còn nguyên; không gộp được nữa thì ô nào cũng có chữ; gộp dòng TỔNG vẫn thấy chữ TỔNG
+kem _phong
+kem _dem-bang
+lenh (setq tat (ssget "_X"))
+lam _.COPY !tat  0,0 7000,0 
+cho 1200
+xong
+lenh _.ZOOM _W 13000,1000 27000,10000
+xong
+lenh TPA_ROOM_SCHEDULE
+cho 1000
+go 14000,9000
+phim ENTER
+cho 800
+xong
+lenh (setq b3 (entlast))
+lenh (chonbang b3)
+## gộp SÀN, TƯỜNG, TRẦN của một phòng; COS của cả hai phòng; ba ô đầu dòng TỔNG
+lam (progn (vla-MergeCells tb 2 2 5 7) (vla-MergeCells tb 2 3 8 8) (vla-MergeCells tb 4 4 0 2) (princ))
+lenh (progn (bang "GDAU") (gop "GDAUO"))
+xong
+in dong
+## đổi số phòng: hai dòng đổi chỗ, ô gộp đi theo
+lam (go 2 1 "P9")
+lenh (progn (bang "GDOI") (gop "GDOIO") (chuo "GDOICHU") (net "GDOINET"))
+xong
+in dong
+anh doi
+## thêm phòng thứ ba, đổi số cho nó đứng giữa hai phòng kia: cùng cos nên COS vẫn là một ô
+lam _.COPY !tat  0,0 14000,0 
+cho 1200
+xong
+lam (go 4 1 "P5")
+lenh (progn (bang "GTHEM") (gop "GTHEMO") (net "GTHEMNET"))
+xong
+in dong
+anh them
+## ẩn cột TƯỜNG nằm giữa ô gộp, Ctrl+Z, ẩn lại, hiện lại
+bam 15000,8830
+cho 300
+bam 15000,8830
+cho 900
+nut "Ẩn cột TƯỜNG"
+cho 900
+xong
+lenh (progn (bang "GAN") (gop "GANO"))
+xong
+in dong
+phim CTRL+Z
+cho 900
+xong
+lenh (progn (bang "GLUI") (gop "GLUIO"))
+xong
+in dong
+bam 15000,8830
+cho 300
+bam 15000,8830
+cho 900
+nut "Ẩn cột TƯỜNG"
+cho 900
+xong
+nut "Hiện lại hết (1)"
+cho 900
+xong
+lenh (progn (bang "GHIEN") (gop "GHIENO") (net "GHIENNET"))
+xong
+in dong
+anh hien
+phim ESC
+xong
+## gộp CHU VI của hai dòng cuối, rồi dòng cuối nhảy lên đầu: dòng ở giữa mang số khác → tách ra, ô nào cũng có số
+lam (progn (go 2 4 "50") (vla-MergeCells tb 3 4 4 4) (princ))
+lenh (progn (bang "GCHUVI") (gop "GCHUVIO"))
+xong
+in dong
+lam (go 4 1 "P0")
+lenh (progn (bang "GTACH") (gop "GTACHO") (chuo "GTACHCHU") (net "GTACHNET"))
+xong
+in dong
+anh tach

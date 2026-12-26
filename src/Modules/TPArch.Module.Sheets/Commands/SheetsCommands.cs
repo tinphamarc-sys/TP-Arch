@@ -334,7 +334,12 @@ namespace TPArch.Module.Sheets.Commands
             int skipped = 0;
             foreach ((BlockReference reference, SheetIndex index) in indexes)
             {
-                if (ToolTables.HasPendingEdits(tr, reference) && (applied is null || !applied.Contains(reference.Handle.Value)))
+                if (applied?.Contains(reference.Handle.Value) == true)
+                {
+                    continue; // danh mục đang đồng bộ: nơi gọi vẽ lại sau khi xét xong ô người dùng gõ
+                }
+
+                if (ToolTables.HasPendingEdits(tr, reference))
                 {
                     skipped++; // ô danh mục sửa tay chưa quét (I7d)
                     continue;

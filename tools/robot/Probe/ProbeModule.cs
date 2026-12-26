@@ -181,6 +181,13 @@ namespace TPArch.Robot.Probe
                     return "ok";
                 case "lines":
                     return CommandLines(int.Parse(rest, CultureInfo.InvariantCulture));
+                case "leave": // câu cuối của mỗi lượt: đóng hết bản vẽ thử, không lưu
+                    foreach (Document open in AcApp.DocumentManager.Cast<Document>().ToList())
+                    {
+                        open.CloseAndDiscard();
+                    }
+
+                    return "ok";
                 default:
                     return Freedom.Answer(doc!, verb, rest);
             }

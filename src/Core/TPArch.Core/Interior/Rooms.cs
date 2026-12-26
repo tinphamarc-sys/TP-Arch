@@ -742,7 +742,7 @@ namespace TPArch.Core.Interior
     {
         public static readonly IReadOnlyList<string> Heads = new[] { "STT", "SỐ", "TÊN PHÒNG", "DT (m²)", "CHU VI (m)", "SÀN", "TƯỜNG", "TRẦN", "COS" };
 
-        public static readonly IReadOnlyList<double> Widths = new[] { 10.0, 12, 34, 16, 18, 30, 30, 30, 16 };
+        public static readonly IReadOnlyList<double> Widths = new[] { 10.0, 12, 34, 16, 20, 30, 30, 30, 16 };
 
         /// <summary>Phòng theo số (P1, P2…, rồi theo tên); <paramref name="levelId"/> rỗng = mọi tầng.</summary>
         public static List<Room> Ordered(IEnumerable<Room> rooms, string? levelId) =>
@@ -764,8 +764,12 @@ namespace TPArch.Core.Interior
                 string.Empty, string.Empty, "TỔNG (" + rooms.Count.ToString(CultureInfo.InvariantCulture) + " phòng)",
                 N2(rooms.Sum(r => RoomRules.Area(r))), N2(rooms.Sum(r => RoomRules.Perimeter(r))), string.Empty, string.Empty, string.Empty, string.Empty,
             };
-            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 2, 5, 6, 7 }, totals);
+            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 2, 5, 6, 7 }, totals, rooms.Select(RowKey).ToList(),
+                gone => Table(rooms.Where(r => !gone.Contains(RowKey(r))).ToList(), schedule));
         }
+
+        /// <summary>Khóa dòng của phòng trên bảng: đổi tên, đổi số vẫn là dòng ấy.</summary>
+        public static string RowKey(Room room) => "room:" + room.Id;
 
         private static int NumberKey(string number)
         {

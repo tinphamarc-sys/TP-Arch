@@ -46,6 +46,9 @@ namespace TPArch.Core.Walls
     /// <summary>Một dòng thống kê: một kiểu tường.</summary>
     public sealed class WallScheduleRow
     {
+        /// <summary>Khóa dòng trên bảng (<see cref="TableKeys"/>): đổi mã, đổi mô tả của kiểu vẫn là dòng ấy.</summary>
+        public string Key { get; set; } = string.Empty;
+
         public string Code { get; set; } = string.Empty;
 
         public string Description { get; set; } = string.Empty;
@@ -93,7 +96,7 @@ namespace TPArch.Core.Walls
                     key = "type:" + type.Id;
                     if (!rows.ContainsKey(key))
                     {
-                        rows[key] = new WallScheduleRow { Code = type.Code, Description = type.Description };
+                        rows[key] = new WallScheduleRow { Key = key, Code = type.Code, Description = type.Description };
                         order[key] = typeList.IndexOf(type);
                     }
                 }
@@ -103,7 +106,7 @@ namespace TPArch.Core.Walls
                     key = "thk:" + thickness;
                     if (!rows.ContainsKey(key))
                     {
-                        rows[key] = new WallScheduleRow { Code = "T" + thickness + "?", Description = "(chưa có kiểu) dày " + thickness };
+                        rows[key] = new WallScheduleRow { Key = key, Code = "T" + thickness + "?", Description = "(chưa có kiểu) dày " + thickness };
                         order[key] = 10000 + (int)Math.Round(wall.Thickness);
                     }
                 }
@@ -144,7 +147,8 @@ namespace TPArch.Core.Walls
                 string.Empty, "TỔNG", string.Empty, rows.Sum(r => r.Count).ToString(CultureInfo.InvariantCulture),
                 N2(rows.Sum(r => r.Length)), N3(rows.Sum(r => r.Masonry)), N2(rows.Sum(r => r.Finish)),
             };
-            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 2 }, totals);
+            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 2 }, totals, rows.Select(r => r.Key).ToList(),
+                gone => Table(rows.Where(r => !gone.Contains(r.Key)).ToList(), schedule));
         }
 
         private static string N2(double v) => v.ToString("0.00", CultureInfo.InvariantCulture);

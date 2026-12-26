@@ -74,6 +74,38 @@ namespace TPArch.Robot
         public static void Minimize(IntPtr window) => ShowWindow(window, 7); // không giành cửa sổ đang dùng
 
         /// <summary>
+        /// Lần trước AutoCAD bị tắt ngang khi đang mở một tệp bản vẽ: lần này nó hiện hộp "Drawing Recovery" rồi đứng chờ, không nạp gì thêm. Bấm nút duy nhất của hộp (Close); true = có hộp đó.
+        /// </summary>
+        public static bool CloseRecovery(int pid)
+        {
+            bool found = false;
+            EnumWindows((h, _) =>
+            {
+                if (IsWindowVisible(h) && Owner(h) == (uint)pid && Read(h, GetClassName) == "#32770" && Read(h, GetWindowText) == "Drawing Recovery")
+                {
+                    found = true;
+                    IntPtr button = IntPtr.Zero;
+                    EnumChildWindows(h, (c, _) =>
+                    {
+                        button = IsWindowVisible(c) && Read(c, GetClassName) == "Button" ? c : IntPtr.Zero;
+                        return button == IntPtr.Zero;
+                    }, IntPtr.Zero);
+                    PostMessage(button == IntPtr.Zero ? h : button, button == IntPtr.Zero ? 0x0010u : 0x00F5u, IntPtr.Zero, IntPtr.Zero); // WM_CLOSE | BM_CLICK
+                }
+
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        private static string Read(IntPtr window, Func<IntPtr, StringBuilder, int, int> what)
+        {
+            var text = new StringBuilder(128);
+            what(window, text, text.Capacity);
+            return text.ToString();
+        }
+
+        /// <summary>
         /// Đặt cửa sổ vào chỗ người dùng nhường (<see cref="Area"/>), không giành cửa sổ người dùng đang dùng. Chỗ được chỉ định thì đưa lên trên các cửa sổ khác ở đó để người dùng xem được.
         /// </summary>
         protected static void Put(IntPtr window, string place)
@@ -435,6 +467,14 @@ namespace TPArch.Robot
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
 
         [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc proc, IntPtr l);
+
+        [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, EnumProc proc, IntPtr l);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr h, StringBuilder text, int length);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr h, StringBuilder text, int length);
+
+        [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, uint message, IntPtr w, IntPtr l);
 
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
 

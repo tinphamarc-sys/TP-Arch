@@ -90,7 +90,7 @@ namespace TPArch.Module.Interior.Commands
                         {
                             var renderer = new RoomRenderer(tr, db, settings);
                             renderer.Create(room);
-                            RoomTables.UpdateAll(tr, db, settings);
+                            RoomTables.UpdateAll(tr, db);
                             return renderer.AdoptedMoldings;
                         });
                         existing.Add(room);
@@ -212,7 +212,7 @@ namespace TPArch.Module.Interior.Commands
                         count++;
                     }
 
-                    RoomTables.UpdateAll(tr, db, settings);
+                    RoomTables.UpdateAll(tr, db);
                 });
 
                 if (patch.Delete)
@@ -260,7 +260,7 @@ namespace TPArch.Module.Interior.Commands
                         count++;
                     }
 
-                    RoomTables.UpdateAll(tr, db, settings);
+                    RoomTables.UpdateAll(tr, db);
                 });
                 RoomWallFollower.Notes(db).Clear();
 
@@ -298,7 +298,7 @@ namespace TPArch.Module.Interior.Commands
                         if (RoomWallFollower.Run(tr, db, new RoomRenderer(tr, db, settings), new RoomSurroundings(tr, db), messages))
                         {
                             timer.Step("phong");
-                            RoomTables.UpdateAll(tr, db, settings);
+                            RoomTables.UpdateAll(tr, db);
                             timer.Step("bang");
                         }
                     });
@@ -405,7 +405,7 @@ namespace TPArch.Module.Interior.Commands
                     Database db = doc.Database;
                     db.Run(tr =>
                     {
-                        RoomTables.UpdateAll(tr, db, settings); // cột Phòng đổi khi phòng đổi số / biên
+                        RoomTables.UpdateAll(tr, db); // cột Phòng đổi khi phòng đổi số / biên
                     });
                 }
             }

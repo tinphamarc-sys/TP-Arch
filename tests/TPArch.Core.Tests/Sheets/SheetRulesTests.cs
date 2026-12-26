@@ -169,6 +169,19 @@ namespace TPArch.Core.Tests.Sheets
         }
 
         [Fact]
+        public void Left_Text_Stands_Off_The_Line_Unless_The_Column_Is_Just_Wide_Enough()
+        {
+            TableSpec Of(params string[] texts) => new TableSpec("BẢNG", new[] { "STT", "TÊN" }, new[] { 10.0, 30 }, texts.Select(t => (IReadOnlyList<string>)new[] { "1", t }).ToList(), 50, new[] { 1 });
+
+            Assert.Equal(75, Of("Gạch").LeftMargin(1), 6); // 1,5 mm × 50
+            Assert.Equal(75, Of().LeftMargin(1), 6);
+            double tight = Of("Gạch", "Trần thạch cao 9").LeftMargin(1); // chữ gần đầy cột: lề hẹp lại, chữ vẫn một dòng
+            Assert.InRange(tight, 0.001, 74.9);
+            Assert.True(LetterWidths.Of("Trần thạch cao 9", 125) + (2 * tight) <= 1500.0001);
+            Assert.Equal(75, Of("Gạch", "Trần thạch cao khung xương chìm sơn trắng").LeftMargin(1), 6); // đằng nào cũng xuống dòng: không bó lề vì nó
+        }
+
+        [Fact]
         public void Paper_Frame_Times_Scale_Equals_Real_Frame()
         {
             // Block khung cỡ giấy, bản chèn Scale = tỷ lệ (người dùng chốt 23/11): hình cỡ giấy × 25 = hình ở 1:25.
