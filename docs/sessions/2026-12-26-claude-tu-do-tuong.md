@@ -51,7 +51,7 @@ Nhánh: `claude1/tu-do-tuong` (nền PR #177) → `thu-nghiem`. Spec: `docs/spec
 
 ## Kiểm tra
 - Core: 4.117/4.117. Build 2021 và 2025: 0 lỗi.
-- AutoCAD 2021 thật (robot): 21 bài của phần này, 451 điểm kiểm, đạt hết; 26 bài cũ (cửa, tường, len, phòng, lưới, trục cos), 630 điểm kiểm, đạt hết. Ba sửa nhỏ cuối (bấm chọn và xóa tường) vào sau khi chạy 26 bài cũ; các bài có xóa tường, xóa cửa đã chạy lại trên bản cuối.
+- AutoCAD 2021 thật (robot): 21 bài của phần này, 451 điểm kiểm, đạt hết; 26 bài cũ (cửa, tường, len, phòng, lưới, trục cos), 630 điểm kiểm, đạt hết. Ba sửa nhỏ cuối (bấm chọn và xóa tường) vào sau khi chạy các bài đó. Trên bản cuối đã chạy lại 12 bài có xóa tường / xóa cửa (9 bài mới, cùng `cua-roi-tuong-2`, `len-tuong`, `dat-cua`): 272 điểm kiểm, đạt hết. Các bài còn lại chưa chạy lại trên bản cuối.
 - Phòng trong một nhà 200 phòng: xóa một phòng giữa nhà 104–133 ms (trước 234), dời một cạnh 195 ms (trước 309), đo riêng phần tính ở Core.
 - Chưa thử: AutoCAD 2025 thật, chuột thật, bản vẽ thật.
 
