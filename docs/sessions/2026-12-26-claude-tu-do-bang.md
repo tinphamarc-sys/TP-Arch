@@ -16,6 +16,8 @@ Nhánh: `claude1/tu-do-bang` (nền #182) → `thu-nghiem`. Spec: `docs/specs/in
 - **Bảng đẹp lại**: nét trong mảnh, khung ngoài, đầu cột, dòng TỔNG đậm; chữ dài lùi khỏi nét kẻ. Bảng cũ chưa ai sửa nét thì tự chỉnh một lần khi cập nhật, bảng đã sửa nét thì để yên.
 - Bảng chỉ mở ra ghi khi có gì đổi (trước đây lệnh nào cũng đổ lại cả bảng).
 - Người dùng gộp ô, hay lưu rồi mở lại, thì AutoCAD quên độ đậm nét quanh ô gộp (cả nét dưới tiêu đề): tool kẻ lại. Chèn hàng, cột ở mép bảng thì AutoCAD chép nét đậm vào giữa bảng: tool kẻ lại thành nét mảnh, một lần lúc vừa chèn. Đầu cột nào cũng nằm gọn một dòng (cột BẬU, COS, SL… rộng thêm).
+- **Ctrl+Z một lần là đủ**: kịch bản cũ `tu-do-khoi-2` bắt được lỗi do chính phần này gây ra — xóa tường mà bảng thống kê vốn đã đúng thì lệnh cập nhật bảng không sửa gì, nhưng để lại một bước hoàn tác rỗng, phải bấm Ctrl+Z hai lần.
+  Nay lệnh tool tự chạy mà không phải sửa gì thì không tính là một bước (`EditSync.KeepFollowUp`, gọi ở khung `Run` của mọi module); `FollowUpRepoTests` canh để lệnh tự chạy nào thêm sau này cũng có.
 - **Người máy**: AutoCAD thử hay treo lúc mở là do hộp "Drawing Recovery", có sau mỗi lượt mở bản vẽ có sẵn rồi tắt ép. Nay đóng bản vẽ trước khi tắt, gặp hộp đó thì tự bấm đóng.
 
 ## Tự chốt (người dùng đổi lại được)
@@ -31,7 +33,10 @@ Nhánh: `claude1/tu-do-bang` (nền #182) → `thu-nghiem`. Spec: `docs/specs/in
 - Chuột ảo của người máy bấm một cái vào bảng thì AutoCAD không nhận (bảng AutoCAD tự vẽ cũng vậy) → kịch bản bấm hai cái cùng chỗ. Chuột thật chưa thử.
 
 ## Kiểm tra
-#KIEM_TRA
+- Core: 4.530/4.530. Build 2021 và 2025: 0 lỗi.
+- AutoCAD 2021 thật (robot): 33 kịch bản, 711 bước kiểm, đạt hết — 7 kịch bản của phần này (136 bước), 26 kịch bản cũ chạy lại (575 bước). Bản vẽ làm bằng bản cũ của tool (nét đậm hết) mở lên: chữ, chỗ đặt, rộng cột giữ nguyên, nét tự mảnh lại một lần.
+- Tắt ngang AutoCAD thử khi đang mở bản vẽ rồi chạy kịch bản khác: người máy tự đóng hộp "Drawing Recovery", chạy tiếp tới hết.
+- Chưa thử: AutoCAD 2025 thật, chuột thật, bản vẽ thật.
 
 ## Việc tiếp
 Khung mặt cắt / trích đoạn, hốc tường, trần trên mặt bằng, tờ (`tu-do-khung`), bộ triển khai.
