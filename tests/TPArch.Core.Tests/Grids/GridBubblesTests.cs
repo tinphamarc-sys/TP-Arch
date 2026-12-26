@@ -148,5 +148,62 @@ namespace TPArch.Core.Tests.Grids
             Assert.False(GridBubbles.SetOwn(system, "x", true).Ok);
             Assert.Null(GridBubbles.State(system, "x"));
         }
+
+        [Fact]
+        public void A_Line_Drawn_The_Other_Way_Swaps_Its_Bubbles()
+        {
+            Curve2 axis = Curve2.Line(new Vector2(0, -1500), new Vector2(0, 9000));
+            Assert.False(GridBubbles.Reversed(new Vector2(0, -1500), new Vector2(0, 9000), axis));
+            Assert.True(GridBubbles.Reversed(new Vector2(0, 9000), new Vector2(0, -1500), axis));
+            Assert.False(GridBubbles.Reversed(new Vector2(-5000, 3750), new Vector2(5000, 3750), axis)); // vuông góc, không rõ → giữ
+        }
+
+        [Fact]
+        public void Bubbles_Change_Roles_Only_When_They_Went_Along_With_A_Flipped_Line()
+        {
+            Vector2 low = new Vector2(0, -2000), high = new Vector2(0, 9500);
+            Assert.True(GridBubbles.Swapped(true, high, low, low, high)); // lật cả lưới: bóng đầu nay nằm trên
+            Assert.False(GridBubbles.Swapped(true, low, high, low, high)); // xoay riêng nét 180° tại chỗ: bóng đứng yên
+            Assert.False(GridBubbles.Swapped(false, high, low, low, high)); // người dùng tự đổi chỗ hai bóng
+            Assert.True(GridBubbles.Swapped(true, high, null, low, high)); // bóng cuối đã xóa: chỗ trống theo xuống dưới
+            Assert.False(GridBubbles.Swapped(true, null, null, low, high));
+        }
+
+        [Fact]
+        public void A_Single_Bubble_Moves_To_The_Only_End_That_Still_Shows_One()
+        {
+            Vector2 low = new Vector2(0, -2000), high = new Vector2(0, 9500);
+            Assert.True(GridBubbles.Swapped(false, low, null, null, high));
+            Assert.False(GridBubbles.Swapped(false, low, null, low, null));
+            Assert.False(GridBubbles.Swapped(false, low, null, low, high)); // bật thêm đầu kia: bóng cũ ở yên
+            Assert.False(GridBubbles.Swapped(false, low, high, null, high)); // tắt một phía: bóng còn lại ở yên
+        }
+
+        [Fact]
+        public void Same_Side_Lists_The_Bubbles_One_Switch_Changes()
+        {
+            GridSystem system = GridTestData.Rectangle();
+            Assert.Equal(new[] { ("v:2", true), ("v:1", true), ("v:3", true), ("v:4", true), ("v:5", true) }, GridBubbles.SameSide(system, "v:2", true));
+            system.FindAxis("v:4")!.Bubble = GridAxisDef.BubbleBoth; // riêng → không theo phía
+            Assert.Equal(new[] { ("v:2", true), ("v:1", true), ("v:3", true), ("v:5", true) }, GridBubbles.SameSide(system, "v:2", true));
+            Assert.Equal(new[] { ("v:4", false) }, GridBubbles.SameSide(system, "v:4", false));
+            Assert.Empty(GridBubbles.SameSide(system, "không có", false));
+
+            GridSystem fan = GridTestData.Fan();
+            Assert.Equal(new[] { "arcs:E", "arcs:F", "arcs:G" }, GridBubbles.SameSide(fan, "arcs:F", true).Select(x => x.AxisId).OrderBy(x => x));
+            Assert.All(GridBubbles.SameSide(fan, "arcs:F", true), x => Assert.True(x.End));
+        }
+
+        [Fact]
+        public void An_Erased_Bubble_Shows_As_Off_In_The_Panel()
+        {
+            GridBubbleState state = GridBubbles.State(GridTestData.Rectangle(), "v:2")!;
+            Assert.True(state.Start && state.End);
+            GridBubbleState erased = state.Without(true, false);
+            Assert.False(erased.Start);
+            Assert.True(erased.End);
+            Assert.Equal(state.StartOutward, erased.StartOutward);
+            Assert.Same(state, state.Without(false, false));
+        }
     }
 }

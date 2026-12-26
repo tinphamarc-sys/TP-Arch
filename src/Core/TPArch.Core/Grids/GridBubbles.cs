@@ -55,6 +55,10 @@ namespace TPArch.Core.Grids
 
         /// <summary>Trục đặt bóng riêng (<see cref="GridAxisDef.Bubble"/>) — không theo phía.</summary>
         public bool Own { get; }
+
+        /// <summary>Trạng thái ở chỗ đặt mà người dùng đã xóa bóng (đầu / cuối) ngay trên bản vẽ: ô bóng đó hiện tắt.</summary>
+        public GridBubbleState Without(bool start, bool end) =>
+            start || end ? new GridBubbleState(Start && !start, End && !end, StartOutward, EndOutward, Own) : this;
     }
 
     /// <summary>
@@ -93,6 +97,66 @@ namespace TPArch.Core.Grids
             }
 
             return system.FindGroup(axis.GroupId)?.Kind == GridGroupKind.Radial ? end : system.BubbleBothEnds || !end; // quạt: mọi trục gặp nhau ở phía tâm → chỉ đầu ngoài (G4)
+        }
+
+        /// <summary>Nét trên màn hình đi NGƯỢC chiều trục mới (lật cả lưới, REVERSE…): bóng đang ở đầu nét là bóng cuối của trục và ngược lại.</summary>
+        public static bool Reversed(Vector2 lineStart, Vector2 lineEnd, Curve2 axis) => Reversed(lineStart, lineEnd, axis.Start, axis.End);
+
+        public static bool Reversed(Vector2 lineStart, Vector2 lineEnd, Vector2 axisStart, Vector2 axisEnd)
+        {
+            double straight = lineStart.DistanceTo(axisStart) + lineEnd.DistanceTo(axisEnd), crossed = lineStart.DistanceTo(axisEnd) + lineEnd.DistanceTo(axisStart);
+            return crossed < straight - GridAxisLine.Tolerance;
+        }
+
+        /// <summary>
+        /// Hai bóng đang có (theo lần vẽ trước) có đổi vai đầu ↔ cuối ở lần vẽ này không. Nét vừa quay ngược (<paramref name="flipped"/>: lật cả lưới, xoay 180°) → theo chỗ bóng đang nằm:
+        /// bóng đi cùng nét nay ở đầu kia thì đổi, bóng đứng yên thì không. Nét không quay → chỉ đổi khi bóng duy nhất nay phải ở đầu kia. null = không có bóng / lưới không đặt bóng.
+        /// </summary>
+        public static bool Swapped(bool flipped, Vector2? start, Vector2? end, Vector2? wantStart, Vector2? wantEnd)
+        {
+            if (!flipped)
+            {
+                return start.HasValue != end.HasValue && wantStart.HasValue != wantEnd.HasValue && start.HasValue != wantStart.HasValue;
+            }
+
+            const double Lost = 1e9; // bóng không còn chỗ (sẽ bị bỏ): tránh trước tiên
+            double Cost(Vector2? bubble, Vector2? want) => bubble is Vector2 b ? (want is Vector2 w ? b.DistanceTo(w) : Lost) : 0;
+            return Cost(start, wantEnd) + Cost(end, wantStart) < Cost(start, wantStart) + Cost(end, wantEnd) - GridAxisLine.Tolerance;
+        }
+
+        /// <summary>
+        /// Những bóng cùng đổi khi bật / tắt bóng đầu <paramref name="end"/> của trục (<see cref="SetSide"/>): trục bóng riêng → chỉ nó, còn lại → mọi đầu cùng phía. Trả (mã trục, đầu cuối).
+        /// </summary>
+        public static List<(string AxisId, bool End)> SameSide(GridSystem system, string axisId, bool end, GridLayoutOptions? options = null)
+        {
+            var result = new List<(string, bool)>();
+            GridLayoutResult layout = GridLayout.Compute(system, options);
+            LaidOutAxis? axis = layout.Axis(axisId);
+            if (axis is null)
+            {
+                return result;
+            }
+
+            result.Add((axis.Id, end));
+            if (axis.Definition.Bubble != null)
+            {
+                return result;
+            }
+
+            bool grouped = GroupSided(system, axis);
+            var rule = grouped ? new GridBubbleSide { Group = axis.GroupId, End = end } : new GridBubbleSide { Direction = Outward(axis.Curve, end).Angle };
+            foreach (LaidOutAxis other in layout.Axes.Where(a => a.Id != axis.Id && a.Definition.Bubble is null && GroupSided(system, a) == grouped))
+            {
+                foreach (bool last in new[] { false, true })
+                {
+                    if (Matches(rule, other, last, Outward(other.Curve, last), grouped))
+                    {
+                        result.Add((other.Id, last));
+                    }
+                }
+            }
+
+            return result;
         }
 
         /// <summary>Trạng thái bóng của trục cho mini panel; không còn trục → null.</summary>

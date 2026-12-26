@@ -165,6 +165,45 @@ namespace TPArch.Core.Tests.Grids
         }
 
         [Fact]
+        public void Components_The_User_Moved_Together_With_The_Axis_Are_Not_Moved_Twice()
+        {
+            // Quét chọn trục 2 cùng cột / dầm / tường trên nó rồi MOVE / STRETCH 600: cấu kiện đã ở đúng chỗ của lưới mới.
+            GridSystem before = GridTestData.Rectangle(), after = Wider(before);
+            var placed = new PlacedGrid(before, 0, 0, 0);
+            Column column = ColumnAt(placed, "2-B", new Vector2(100, 0));
+            column.Center += new Vector2(600, 0);
+            Assert.Equal(GridFollowAction.None, GridFollow.Column(column, Context(before, after), out _));
+            Assert.Equal(4300, column.Center.X, 6);
+            Assert.NotNull(column.Host);
+
+            GridSpan span = BeamRules.GridSpans(placed).Single(s => s.Name == "B/1-2");
+            Beam beam = BeamRules.Create(D220, span.Start, new Vector2(4200, span.End.Y), 0, span.Name);
+            BeamRules.Attach(beam, span);
+            Assert.Equal(GridFollowAction.None, GridFollow.Beam(beam, Context(before, after), out _));
+            Assert.Equal(4200, beam.Length, 6);
+            Assert.NotNull(beam.Host);
+
+            var template = new WallTemplate { Thickness = 200, Justification = WallJustification.Center, Finishes = new WallFinishes() };
+            Wall wall = template.CreateWall(new[] { new Vector2(0, 3000), new Vector2(4200, 3000) }, false, new ProjectSettings());
+            wall.Host = GridHosts.Match(placed.Layout().Spans, new Vector2(0, 3000), new Vector2(3600, 3000), 0, 1);
+            Assert.Equal(GridFollowAction.None, GridFollow.Wall(wall, Context(before, after), out _));
+            Assert.Equal(4200, wall.Path[1].X, 6);
+            Assert.NotNull(wall.Host);
+        }
+
+        [Fact]
+        public void Components_On_An_Own_Grid_Ignore_The_Shared_Grid()
+        {
+            // Lưới riêng (V4-1) không theo lưới chung → cột gắn nó đứng yên khi lưới chung đổi.
+            GridSystem own = GridTestData.Rectangle();
+            var placed = new PlacedGrid(own, 0, 0, 0) { Own = true };
+            Column column = ColumnAt(placed, "2-B", Vector2.Zero);
+            Assert.Equal(GridFollowAction.None, GridFollow.Column(column, new GridFollowContext(new[] { placed }, Wider(own)), out _));
+            Assert.Equal(3600, column.Center.X, 6);
+            Assert.NotNull(column.Host);
+        }
+
+        [Fact]
         public void Unattached_Components_Never_Move()
         {
             GridSystem before = GridTestData.Rectangle();

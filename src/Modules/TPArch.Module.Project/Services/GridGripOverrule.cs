@@ -19,8 +19,8 @@ namespace TPArch.Module.Project.Services
 {
     /// <summary>
     /// Grip trên lưới trục (G3, spec grid-v2 mục Giao diện 4): mỗi trục một grip THÂN (giữa trục — kéo = đổi khoảng tới trục trước, trục sau + thứ gắn
-    /// vào dịch theo; làm tròn <see cref="Step"/> mm) và hai grip ĐẦU (kéo = độ dài tay). Giữ nguyên grip gốc của block (điểm chèn để dời lưới, chữ bóng
-    /// tên). Kéo → hình xem trước cả lưới; thả → lệnh <c>TPA_GRID_GRIPAPPLY</c> (một bước UNDO, mọi lưới cập nhật). Overrule KHÔNG sửa block — chỉ ghi
+    /// vào dịch theo; làm tròn <see cref="Step"/> mm) và hai grip ĐẦU (kéo = độ dài tay). Nét bị cắt khúc / gãy khúc: thêm grip ngay ở chỗ cắt, chỗ gãy
+    /// (<see cref="VertexGrip"/>, 25/12) — kéo là sửa thẳng nét đó. Giữ nguyên grip gốc của block (điểm chèn để dời lưới, chữ bóng tên). Kéo → hình xem trước cả lưới; thả → lệnh <c>TPA_GRID_GRIPAPPLY</c> (một bước UNDO, mọi lưới cập nhật). Overrule KHÔNG sửa block — chỉ ghi
     /// thay đổi chờ lệnh (như grip tường).
     /// </summary>
     internal sealed class GridGripOverrule : GripOverrule
@@ -101,6 +101,7 @@ namespace TPArch.Module.Project.Services
                 && owner.Layout(0, Tolerances()).Axes.FirstOrDefault(a => a.Id == axisId) is LaidOutAxis picked)
             {
                 AddAxisGrips(grips, anchorHandle, owner, picked);
+                AddVertexGrips(grips, entity, picked.Curve);
                 return;
             }
 
@@ -138,27 +139,53 @@ namespace TPArch.Module.Project.Services
             grips.Add(new AxisGrip(handle, placed, axis.Id, AxisGripKind.End, axis.Curve.End.ToPoint3d(), shown));
         }
 
+        /// <summary>Chỗ cắt / chỗ gãy của nét trục: grip của chính nét đó (<see cref="GridAxisPieces.Grips"/>).</summary>
+        private static void AddVertexGrips(GripDataCollection grips, Entity entity, Curve2 axis)
+        {
+            if (entity is Polyline line && line.NumberOfVertices > 1)
+            {
+                List<BulgePoint> shape = GridAxisCarrier.Read(line, out bool closed);
+                foreach (int index in GridAxisPieces.Grips(axis, shape, closed))
+                {
+                    grips.Add(new VertexGrip(shape, closed, index));
+                }
+            }
+        }
+
         public override void MoveGripPointsAt(Entity entity, GripDataCollection grips, Vector3d offset, MoveGripPointsFlags bitFlags)
         {
             List<AxisGrip> ours = grips.OfType<AxisGrip>().ToList();
-            if (ours.Count == 0)
+            List<VertexGrip> vertices = grips.OfType<VertexGrip>().ToList();
+            if (ours.Count + vertices.Count == 0)
             {
                 base.MoveGripPointsAt(entity, grips, offset, bitFlags); // Polyline / block thường: như AutoCAD, không chép lại danh sách grip
                 return;
             }
 
-            if (ours.Count < grips.Count)
+            if (ours.Count + vertices.Count < grips.Count)
             {
                 var others = new GripDataCollection();
                 foreach (GripData grip in grips)
                 {
-                    if (!(grip is AxisGrip))
+                    if (!(grip is AxisGrip || grip is VertexGrip))
                     {
                         others.Add(grip);
                     }
                 }
 
                 base.MoveGripPointsAt(entity, others, offset, bitFlags); // grip gốc (điểm chèn…) chọn cùng lúc với grip trục vẫn dời như AutoCAD
+            }
+
+            if (vertices.Count > 0 && entity is Polyline line)
+            {
+                List<BulgePoint> shape = vertices[0].Shape; // hình lúc bắt đầu kéo: mỗi lần rê tính lại từ đầu
+                foreach (VertexGrip grip in vertices.Where(g => g.Index < shape.Count))
+                {
+                    Point3d to = grip.GripPoint + offset;
+                    shape = GridAxisPieces.Pull(shape, grip.Closed, grip.Index, new Vector2(to.X, to.Y));
+                }
+
+                GridAxisCarrier.Write(line, shape, vertices[0].Closed);
             }
 
             if (ours.Count == 0)
@@ -445,6 +472,25 @@ namespace TPArch.Module.Project.Services
             public Matrix3d Display { get; }
 
             public string Key => $"{Handle}|{AxisId}|{Kind}";
+        }
+
+        /// <summary>Đỉnh ở chỗ cắt / chỗ gãy của một khúc nét trục: kéo là sửa thẳng khúc đó, lệnh đồng bộ của lưới nhận hình mới như khi STRETCH.</summary>
+        private sealed class VertexGrip : GripData
+        {
+            public VertexGrip(List<BulgePoint> shape, bool closed, int index)
+            {
+                Shape = shape;
+                Closed = closed;
+                Index = index;
+                GripPoint = shape[index].Point.ToPoint3d();
+            }
+
+            /// <summary>Hình cả khúc lúc bắt đầu kéo.</summary>
+            public List<BulgePoint> Shape { get; }
+
+            public bool Closed { get; }
+
+            public int Index { get; }
         }
     }
 

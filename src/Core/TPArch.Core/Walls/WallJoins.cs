@@ -160,8 +160,9 @@ namespace TPArch.Core.Walls
         public JoinLine Transform(Func<Vector2, Vector2> map)
         {
             Vector2 a = map(Point);
-            Vector2 b = map(Point + Direction);
-            return new JoinLine(a, b - a);
+            Vector2 way = map(Point + Direction) - a;
+            double ratio = Direction.Length > 0 ? way.Length / Direction.Length : 1;
+            return new JoinLine(a, Math.Abs(ratio - 1) > 1e-6 && ratio > 0 ? way * (1 / ratio) : way); // SCALE: hướng vẫn dài như cũ
         }
 
         public bool SameAs(JoinLine? other) =>

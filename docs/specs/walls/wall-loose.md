@@ -212,8 +212,15 @@ Thay bảng "Hiểu lại" ở trên (các dòng "giữ hình / vẽ lại / b�
 | Kéo xiên góc, thêm / bớt đỉnh, kéo một đoạn mặt, mảnh cạnh cửa… | `WallRegionFree.Convert`: ĐÚNG tường bị sửa → tường tự do (`Wall.Outline`, không gắn kiểu), tường khác giữ; tường gấp khúc tách từng đoạn trước; hình mới là chữ nhật → tường chuẩn |
 | Sửa tường tự do về chữ nhật | Thành tường chuẩn lại (nối góc lại) |
 | COPY / ARRAY / MIRROR giữ gốc / Ctrl+X Ctrl+V vùng | Tường mới đúng chỗ (đủ mọi mảnh → kèm cửa; một mảnh cạnh cửa → chỉ mảnh đó) |
-| Xóa: bấm nét rồi Delete, E rồi bấm, quét khung, Ctrl+X | Bấm → xóa tường gần chỗ bấm; quét khung → mọi tường của vùng trong khung. EXPLODE / JOIN… làm mất polyline → vẽ lại vùng (không xóa tường) |
+| Xóa: bấm nét rồi Delete, E rồi bấm, quét khung, Ctrl+X | Bấm → xóa tường gần chỗ bấm (rê ngang qua tường khác mà chưa bấm thì không tính); quét khung → mọi tường của vùng trong khung. OOPS → đúng nét, hatch, cửa cũ, vẫn là tường |
+| EXPLODE / BLOCK / REGION… nét tường, `entdel`, TRIM / EXTEND làm mất cả nét (26/12, thay "vẽ lại vùng") | Tool thôi quản: nét, hatch ở lại là của người dùng, cửa thành cửa đứng riêng đúng chỗ. EXPLODE block đó ra → lại là tường |
+| BREAK / TRIM / PEDIT Open nét tường, xóa riêng nét trong (26/12) | Giữ đúng hình đang thấy, cả khi ⟳; tường, cửa còn dữ liệu; hatch nằm đúng thân tường. Nối kín lại / OOPS → như cũ |
+| EXPLODE một CỬA, đóng nó thành khối nằm lại đó (hộp BLOCK) (26/12) | Nét cửa là của người dùng, chỗ trống trên tường để nguyên |
+| ERASE một CỬA, cắt nó ra file (WBLOCK), `-BLOCK` không để lại gì ở đó (26/12) | Tường khép. OOPS → cửa về, chỗ trống mở lại |
+| Đổi màu, layer, loại nét, bề rộng nét; mẫu, tỷ lệ, góc hatch; xóa hatch (26/12) | Giữ khi tường đổi và khi ⟳, chép sang mảnh tách ra. Đổi vật liệu bằng tool → hatch theo vật liệu mới |
+| Dời / chép riêng hatch, nét trát (26/12) | Thành nét của người dùng |
 | Nét trát: xóa hết nét của một mặt / chép / sửa lạ | Mặt đó thôi trát / nét thường / giữ hình |
+| Cửa: đổi layer, màu, kiểu nét, cho vào nhóm (GROUP) (26/12) | Giữ mãi: mọi lần vẽ lại, đổi rộng / kiểu, chép, sang tường khác, rời tường rồi gắn lại đều sửa ngay trên block đó. Còn ở layer cửa của tool thì theo ⚙ Tiêu chuẩn |
 | Cửa: dời ngang trong / sát tường (10/12) | GIỮ đúng chỗ người dùng đặt (`WallOpening.Depth`, Core `OpeningDepth`) — không kéo về tim / mặt tường; lồi ra tới nửa bề dày vẫn là cửa của tường |
 | Cửa: kéo ra khỏi tường, đè cửa khác, xoay lệch, SCALE | Tường khác trúng chỗ → cửa của tường đó, giữ bản lề + phía mở; không → **cửa đứng riêng** đúng chỗ đó (giữ mã, kiểu, mẫu, mini panel), ô cửa khép, đưa vào chỗ trống trên tường là tự gắn lại (24/12, door-free-place phần 4); SCALE = đổi bề rộng; chữ sai → giữ chữ, chưa áp |
 
@@ -223,4 +230,55 @@ Thay bảng "Hiểu lại" ở trên (các dòng "giữ hình / vẽ lại / b�
 - ⟳: cột / cửa không đổi không bị đụng tới (`ColumnRenderer.Unchanged`, `WallRenderer.KeepDoor`); block cột / cửa / dầm / sàn / tag / khung người dùng sửa thành block ĐỘNG được giữ; dọn block đếm cả bản chèn
   đã kéo của block động (`ToolBlocks.CountLiveReferences`).
 - Cột: kích thước theo hình thật (`ComponentShapes.Adopt`: block động, BEDIT, SCALE) → kiểu tự tạo. Dầm SCALE: dài × trục X, rộng × trục Y. Sàn: SCALE, sửa biên trong block.
-- Giới hạn: tường tự do chưa có lệnh tách / bo / offset (báo); tường cong sửa cung → tường tự do nhiều đỉnh; lưới trục MIRROR / tên trống và chữ đường cắt sai vẫn trả về; xóa riêng hatch → có lại khi tường đó vẽ lại.
+- Giới hạn: tường tự do chưa có lệnh tách / bo / offset (báo); tường cong sửa cung → tường tự do nhiều đỉnh; lưới trục MIRROR / tên trống và chữ đường cắt sai vẫn trả về.
+
+## Dùng lại nét đang có (26/12, AGENTS mục 29, 37)
+
+Trước đây vùng tường đổi là xóa polyline + hatch cũ rồi vẽ cái mới: mất màu, layer, bề rộng, mẫu hatch, GROUP, dim bám góc của người dùng. Nay tool sửa ngay trên nét cũ:
+
+- Core `WallRegionReuse`: ghép vùng mới với nét đang có theo hình (`Match`, `MatchLoops`), xếp lại đỉnh sao cho đỉnh nào còn đúng chỗ thì giữ số thứ tự (`Align`, `Steadiest`) — dim của AutoCAD nhớ số thứ tự CẠNH.
+  Dim bám góc buộc phải đổi số thì gỡ liên kết ngay trước khi sửa (đứng yên, không nhảy sang góc khác); dim khác vẫn chạy theo tường (`DimensionLinks`).
+- Chỉ ghi lên bản vẽ đỉnh / thuộc tính thật sự khác. Một nét tách thành hai: nét cũ ở lại với mảnh trùng nhiều nhất, mảnh kia chép thuộc tính của nó.
+- OOPS: nét người dùng xóa về lại, tool lấy lại nét tim, cửa, hatch đã xóa theo (`WallEraseLog`) rồi vẽ lại tầng đó theo dữ liệu tường. Nét vừa về KHÔNG được đọc như một lần sửa hình: lúc đó trên bản vẽ có
+  cả nét tool đã vẽ thay nó.
+- Layer hatch đang khóa / đóng băng: AutoCAD không cho hatch chạy theo nét vừa kéo → tool so khung, diện tích hatch với nét biên rồi tô lại (`WallRenderer.Behind`).
+- Kéo cả nửa phòng bằng STRETCH: Core `WallRegionStretch` đọc đỉnh nào dời → tường dài ra, dày lên, cửa đi theo hay rộng ra; không đọc được mới thành tường tự do.
+- Cửa (`WallRenderer.Doors.cs`): một cửa = một block từ đầu tới cuối. Tường vẽ lại → sửa định nghĩa, chỗ, góc, chữ ngay trên block (`PlaceDoor`). Tường nhả cửa ra (tách tường, xóa phòng giữ vách, gắn vào
+  tường khác) → block nằm chờ (`Spare`), tường nào vẽ cửa đó thì nhận lại theo mã ô cửa, bản chép thì theo chỗ (`TakeDoor`); hết lệnh không ai nhận mới xóa. Phải dựng block khác (block động) → chép màu,
+  layer của block cũ. Người dùng đã chuyển layer: vân tay nhớ layer của tool ở `toolLayer` (`Fingerprints.StampOnLayer`). Nét trong block cửa là ByBlock: đổi màu bản chèn là thấy.
+- Robot: `tu-do-tuong*`, `tu-do-dien-tich`.
+
+## Nét người dùng sửa tay đứng yên khi tool vẽ lại (26/12, AGENTS mục 29, 37)
+
+Một vùng tường là cả cụm nhà, nên sửa một tường là cả vùng vẽ lại. Chỗ nào người dùng đã sửa tay ở vùng đó phải còn nguyên:
+
+- **Khúc nét sửa tay** (BREAK, kéo riêng một đỉnh, xóa nét trong): Core `WallHandEdits` so nét đang có với nét tool vẽ lần trước, ghép khúc lệch vào nét mới. Khúc nào mà nét tool muốn vẽ ở ĐÚNG chỗ đó đã
+  đổi (tường đó đổi) thì theo tường. Một nét chỉ giữ được một chỗ hở.
+- **Nét trát** dời, xoay, lật, phóng, nổ riêng → nét của người dùng, mặt tường đó thôi trát trong dữ liệu. Mặt bị cửa chia thành nhiều khúc trát: các khúc kia đứng nguyên chỗ, cũng là nét của người dùng.
+  OOPS lấy lại cả mặt. Kéo xiên cùng lúc lõi và trát: nét trát ở đúng chỗ vừa kéo (cách hình tool vẽ không quá 60 mm). Đầu tường ngay sát cửa (không còn lõi) thì không có nét trát.
+- **Kéo xiên một góc má cửa**: bên bị kéo thành tường tự do đúng hình; bên kia cửa vẫn là tường cũ, ngắn lại, giữ cửa. Kéo cả hai má, hoặc kéo góc vào trong lỗ cửa: hình giữ đúng, cửa rời tường thành cửa
+  đứng riêng, đứng nguyên chỗ (`WallRegionApplyResult.Loosened`).
+- Nhiều nét của MỘT tường bị sửa trong một lệnh thì đọc chung một lần (`WallRegionFree.Convert` nhận cả nhóm), không sinh tường chồng nhau.
+
+## Vách chung, tường chồng nhau (26/12)
+
+Chép một phòng đặt sát phòng cũ, vẽ phòng bên bấm theo mép vách đang có: trên bản vẽ chỉ được có MỘT vách, không nét trùng (AGENTS mục 30); sửa phòng này thì phòng kia đứng yên (mục 31).
+
+| Người dùng làm | Tool |
+| --- | --- |
+| Vẽ / chép / kéo tường tới trùng khít một đoạn tường đang có (cùng vật liệu, kiểu, cao, cao độ, lớp trát; lệch ≤ 0,5 mm) | Đoạn đó dùng chung tường đang có: phòng mới cắt hở ở đó, dữ liệu một tường, khối lượng tính một lần. Cửa trên đoạn trùng sang tường đang có, giữ bản lề và phía mở |
+| Đặt cửa vào vách | Thông cả hai phòng |
+| Kéo hoặc gõ dim đúng cái vách | Cả hai phòng theo |
+| Xóa / dời / đổi cạnh phòng đang giữ vách | Phòng bên lấy lại vách của nó, kèm cửa ở đó |
+| Bấm xóa đúng cái vách (tường chỉ có đoạn vách) | Vách mất, hai phòng thông nhau |
+| Chép riêng phòng cắt hở (Chép tường, Mảng tường) | Bản chép đủ bốn mặt, kèm cửa ở vách |
+| Đè chéo, lệch, khác kiểu một phần | Mỗi tường giữ dữ liệu của nó; nét vẽ là đường bao phần hợp, một hatch, không nét nào nằm trong thân tường |
+| Tường nằm trọn trên tường khác | Giữ nét riêng, kéo ra được |
+| Tắt **Trim giao: Tự động** trên bảng nhỏ của tường | Mỗi tường giữ nguyên nét và hatch của nó, không dùng chung vách |
+
+- Core `WallDuplicates.Resolve` (bỏ đoạn trùng) · `WallShares` (`Restore` trả vách, `Detached` bản chép đủ mặt) · dữ liệu đoạn đã bỏ `Wall.Shared` (`SharedEnd`, `wall-data.md`) · `WallRegionOverlap` (đường bao phần hợp).
+  Kiểm lại hình trước khi áp: bỏ đoạn trùng mà nét vẽ đổi thì tường để nguyên.
+- Vẽ MỘT lần: bỏ đoạn trùng → tính chỗ nối (`JoinFirst`) → vẽ. Lệnh nào vẽ thêm tường thì gọi `WallCommands.DrawNew`; lệnh xóa / đổi hình tường đang có thì chụp `Snapshot` trước rồi `Settle(…, before)`.
+- Phòng nằm giữa hai phòng còn hai tường rời (trên, dưới): bấm đoạn nào thì sửa, xóa đoạn đó. Một phòng bên mất đi thì hai đoạn lại liền thành một tường.
+- Chưa làm: vách chung có từ hai góc trở lên bị kéo méo thì không trả lại được; bản vẽ cũ đã có tường chồng đôi không tự dọn; đổi kiểu / bề dày của riêng một phòng thì vách không tách làm hai.
+- Robot: `tu-do-tuong-9`, `-13`, `-14`, `-15`.

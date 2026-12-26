@@ -125,7 +125,8 @@ namespace TPArch.Module.Interior.Services
                 return null;
             }
 
-            bool moved = Pose(change);
+            bool moved = Pose(change) || change.Fields.Any(f => f.Field == ChangeFields.Scale);
+            BlockReference tag = Open(tr, myId);
             if (moved && !change.InOpenFile)
             {
                 if (change.Base is null || change.Theirs is null)
@@ -134,6 +135,11 @@ namespace TPArch.Module.Interior.Services
                 }
 
                 InteriorSync.MoveRoom(item.Room, change.Base, change.Theirs);
+                BlockPose from = BlockPose.Of(change.Base), to = BlockPose.Of(change.Theirs);
+                if (from.Uniform && to.Uniform && from.Size > 0 && to.Size > 0)
+                {
+                    tag.TransformBy(Matrix(from, to)); // đối tác xoay / lật / phóng tên phòng → tên phòng của bạn cũng vậy; chỗ đứng: Update đưa về đúng điểm tag
+                }
             }
 
             InteriorSyncResult edited = InteriorSync.ApplyRoom(item.Room, Edits(change));
@@ -154,7 +160,7 @@ namespace TPArch.Module.Interior.Services
             }
 
             result.Warnings.AddRange(notes);
-            renderer.Update(Open(tr, myId), item.Room);
+            renderer.Update(tag, item.Room);
             return null;
         }
 
@@ -259,6 +265,16 @@ namespace TPArch.Module.Interior.Services
             Func<Vector2, Vector2> map = BimPose.Map(change.Base!, change.Theirs!);
             return BimPose.Apply(map, new Vector2(reference.Position.X, reference.Position.Y), reference.Rotation,
                 reference.ScaleFactors.X, reference.ScaleFactors.Y);
+        }
+
+        /// <summary>Phép đưa vật đứng ở <paramref name="from"/> sang <paramref name="to"/>.</summary>
+        private static Matrix3d Matrix(BlockPose from, BlockPose to)
+        {
+            Func<Vector2, Vector2> map = BlockPose.Map(from, to);
+            Vector2 origin = map(Vector2.Zero), x = map(new Vector2(1, 0)) - origin, y = map(new Vector2(0, 1)) - origin;
+            double size = x.Length;
+            return Matrix3d.AlignCoordinateSystem(Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis,
+                origin.ToPoint3d(), new Vector3d(x.X, x.Y, 0), new Vector3d(y.X, y.Y, 0), new Vector3d(0, 0, size));
         }
 
         private static bool Pose(PartnerChange change) =>

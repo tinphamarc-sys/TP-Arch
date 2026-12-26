@@ -60,6 +60,23 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
+        /// <summary>Cửa đã là ô cửa của tường tool: bỏ dấu cửa đứng riêng / cửa trên nét CAD (đã mở ghi).</summary>
+        public static void Unmark(BlockReference reference)
+        {
+            using (ResultBuffer? data = reference.GetXDataForApplication(App))
+            {
+                if (data is null)
+                {
+                    return;
+                }
+            }
+
+            using (var rb = new ResultBuffer(new TypedValue((int)DxfCode.ExtendedDataRegAppName, App)))
+            {
+                reference.XData = rb; // chỉ còn tên ứng dụng = gỡ
+            }
+        }
+
         /// <summary>
         /// Cắt nét tường tạm <paramref name="raw"/> từ station <paramref name="start"/> tới <paramref name="end"/> (tính từ đầu tường tạm) + vẽ má cửa; ghi dấu lên block. Tường tạm không
         /// cắt được (xref / layer khóa) → chỉ ghi dấu rỗng (dời cửa sang nét cắt được thì cắt).
@@ -185,7 +202,7 @@ namespace TPArch.Module.Walls.Services
 
                 if (id.IsErased)
                 {
-                    if (mark.Self == id.Handle.Value && (mark.Cuts.Count > 0 || mark.Jambs.Count > 0))
+                    if (mark.Self == id.Handle.Value && (mark.Cuts.Count > 0 || mark.Jambs.Count > 0) && !EditSync.IsBreakUp(EditSync.LastCommand(db)))
                     {
                         return true;
                     }
@@ -222,7 +239,7 @@ namespace TPArch.Module.Walls.Services
 
                 if (id.IsErased)
                 {
-                    if (mark.Self == id.Handle.Value && (mark.Cuts.Count > 0 || mark.Jambs.Count > 0))
+                    if (mark.Self == id.Handle.Value && (mark.Cuts.Count > 0 || mark.Jambs.Count > 0) && !EditSync.IsBreakUp(EditSync.LastCommand(db))) // EXPLODE cửa: chỗ trống để nguyên
                     {
                         kept += Restore(tr, db, reference.OwnerId, mark);
                         count++;
@@ -281,6 +298,16 @@ namespace TPArch.Module.Walls.Services
             {
                 RawLines? lines = null;
                 Recut(tr, db, renderer, reference, door, ref lines, pulled);
+            }
+        }
+
+        /// <summary>Cửa đứng riêng mà chỗ trống quanh nó đã có sẵn (tường của nó vừa bị EXPLODE thành nét người dùng): chỉ ghi dấu của Đặt cửa, không cắt, không vẽ má.</summary>
+        public static void Stand(Transaction tr, ObjectId id)
+        {
+            var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+            if (FreeDoorEntities.Read(tr, reference) is FreeDoor door)
+            {
+                Write(tr, reference, new RawDoorMark(), door.Opening.Width);
             }
         }
 

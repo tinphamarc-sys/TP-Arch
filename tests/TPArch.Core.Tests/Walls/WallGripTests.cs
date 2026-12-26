@@ -47,5 +47,38 @@ namespace TPArch.Core.Tests.Walls
             WallGripRules.MoveOpening(wall, id, P(6000, 0));
             Assert.Equal(5000 - 450, wall.Openings[0].Station, 6);
         }
+
+        [Fact]
+        public void Dragging_An_End_Onto_The_Other_End_Closes_The_Wall()
+        {
+            var template = new WallTemplate { Thickness = 200, Justification = WallJustification.Center, ManualHeight = true, ManualHeightValue = 3000, Finishes = new WallFinishes() };
+            Wall wall = template.CreateWall(new[] { P(0, 0), P(5000, 0), P(5000, 4000), P(0, 4000), P(0, 1500) }, false, NewSettings());
+            wall.Openings.Add(new WallOpening { Id = "d", Station = 2000, Width = 900, Height = 2100 });
+
+            Assert.False(WallGripRules.CloseLoop(wall));
+            WallGripRules.MoveVertex(wall, 4, P(0, 0));
+
+            Assert.True(WallGripRules.CloseLoop(wall));
+            Assert.True(wall.Closed);
+            Assert.Equal(4, wall.Path.Count);
+            Assert.Equal(2000, wall.Openings[0].Station, 6);
+            Assert.Empty(WallValidator.Validate(wall));
+        }
+
+        [Fact]
+        public void Closing_A_Short_Gap_Moves_The_Corner_But_Not_The_Door()
+        {
+            var template = new WallTemplate { Thickness = 200, Justification = WallJustification.Center, ManualHeight = true, ManualHeightValue = 3000, Finishes = new WallFinishes() };
+            Wall wall = template.CreateWall(new[] { P(150, 0), P(5000, 0), P(5000, 4000), P(0, 4000), P(0, 120) }, false, NewSettings());
+            wall.Openings.Add(new WallOpening { Id = "d", Station = 2000, Width = 900, Height = 2100 }); // tâm cửa x = 2150
+
+            wall.NoJoin = true;
+            Assert.False(WallGripRules.CloseLoop(wall, 200)); // tường tắt trim giao: chỉ khép khi hai đầu trùng nhau
+            wall.NoJoin = false;
+            Assert.True(WallGripRules.CloseLoop(wall, 200));
+
+            Assert.Equal(0, wall.Path[0].X, 6);
+            Assert.Equal(2150, wall.Openings[0].Station, 6);
+        }
     }
 }

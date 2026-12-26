@@ -120,7 +120,7 @@ namespace TPArch.Module.Project.Commands
                         }
 
                         long grid = hit.Value.Id.Handle.Value;
-                        List<GroupBlockData> onGrid = GroupBlockSpaces.Definitions(tr, db).Select(d => d.Data).Where(d => d.GridHandle == grid).ToList();
+                        List<GroupBlockData> onGrid = GroupBlockSpaces.Standing(tr, db).Select(d => d.Data).Where(d => d.GridHandle == grid).ToList();
                         string? planLevel = ViewReader.All(tr, db).Plans.Select(x => x.View).FirstOrDefault(v => v.GridHandle == grid)?.LevelId;
                         GroupBlockData? any = onGrid.FirstOrDefault(d => d.LevelId == planLevel) ?? onGrid.FirstOrDefault(d => d.LevelId == project.CurrentLevelId)
                             ?? onGrid.FirstOrDefault();

@@ -289,6 +289,24 @@ namespace TPArch.Core.Project
             return true;
         }
 
+        /// <summary>Hoàn tác xóa: đặt lại mẫu đúng chỗ cũ; tên đã có mẫu khác dùng thì thêm số. Trả tên sau khi đặt lại.</summary>
+        public static string Restore(RoomDeployPresetSet set, RoomDeployPreset preset, int index, bool wasDefault)
+        {
+            RoomDeployPreset back = preset.Clone();
+            if (Find(set, back.Name) != null)
+            {
+                back.Name = SuggestName(set, back.Name);
+            }
+
+            set.Presets.Insert(Math.Max(0, Math.Min(index, set.Presets.Count)), back);
+            if (wasDefault)
+            {
+                set.DefaultName = back.Name;
+            }
+
+            return back.Name;
+        }
+
         /// <summary>Đổi tên; trống / trùng mẫu khác → lỗi (chuỗi), đúng → null. Mặc định đi theo tên mới.</summary>
         public static string? Rename(RoomDeployPresetSet set, string oldName, string newName)
         {

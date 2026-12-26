@@ -343,6 +343,7 @@ namespace TPArch.Module.Project.Services
                 AdoptDrawingElevMove(deploy, source); // dời ký hiệu hướng nhìn trên MẶT BẰNG TRIỂN KHAI → mặt cắt cắt lại, ký hiệu mặt bằng gốc cùng về chỗ đó (R4)
             }
 
+            AdoptRenames(reference, deploy); // mặt cắt đổi tên → đổi khóa hình trước khi dựng (24/12): hình, khung, nét sửa tay ở yên chỗ cũ
             timer.Step("docNet");
             RoomDeployDrawing drawing = BuildDeploy(source, deploy);
             timer.Step("dung");
@@ -436,7 +437,7 @@ namespace TPArch.Module.Project.Services
             int keptLines = kept.Keys.Count(k => !k.Contains("/N/")); // ghi chú vật liệu dời tay = bình thường (vẫn đi theo mô hình), không báo
             if (keptLines > 0)
             {
-                Warnings.Add($"{title}: giữ {keptLines} nét đã sửa tay (Triển khai phòng › Cập nhật › \"Vẽ lại cả nét sửa tay\" để bỏ).");
+                Warnings.Add($"{title}: giữ {keptLines} nét đã sửa tay (Thiết lập bộ › \"Vẽ lại cả nét sửa tay\" để bỏ).");
             }
 
             handles.AddRange(kept.Values);
@@ -1777,7 +1778,8 @@ namespace TPArch.Module.Project.Services
                 // Tỉ lệ tự tính theo mật độ trên giấy + tỷ lệ RIÊNG của khung nhìn (1:20 / 1:50…) — ADR-0018.
                 double hatchScale = hatch.FixedScale && hatch.Scale > 0 ? hatch.Scale // mẫu cửa: mật độ như mẫu vẽ
                     : HatchPatternCatalog.ScaleFor(_db, hatch.Pattern, hatch.PaperSpacing, viewScale, hatch.Scale > 0 ? hatch.Scale : 1);
-                Hatch h = _tr.AppendHatch(space, loops, hatch.Pattern, hatchScale, DeployLayer(DeployLayers.Hatch), hatch.Angle); // góc: hatch ty treo trần xoay 45° (24/11)
+                Vector2? middle = hatch.MaterialId == RoomDeployRules.HangerHatchId ? (loops[0].Aggregate((a, b) => a + b) * (1.0 / loops[0].Count)) : (Vector2?)null; // mảng ty treo hẹp vẫn có một nét ở giữa
+                Hatch h = _tr.AppendHatch(space, loops, hatch.Pattern, hatchScale, DeployLayer(DeployLayers.Hatch), hatch.Angle, origin: middle); // góc: hatch ty treo trần xoay 45° (24/11)
                 _capture?.Add(h);
                 return h;
             }
@@ -2236,7 +2238,7 @@ namespace TPArch.Module.Project.Services
             }
 
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            foreach ((ObjectId id, GroupBlockData data) in GroupBlockSpaces.Definitions(_tr, _db))
+            foreach ((ObjectId id, GroupBlockData data) in GroupBlockSpaces.Standing(_tr, _db))
             {
                 if (data.GridHandle != gridHandle || !string.Equals(data.LevelId, world.LevelId, StringComparison.Ordinal) || string.IsNullOrEmpty(data.Group))
                 {
@@ -2454,6 +2456,8 @@ namespace TPArch.Module.Project.Services
             hashed.LevelMarkHandle = string.Empty; // handle cos mặt bằng gốc đổi không làm bộ triển khai cũ
             hashed.LabelX = 0; // dời tag phòng (13/12: "tên phòng phải được di chuyển tự do, không giật lag") — hình triển khai không dùng điểm tag gốc
             hashed.LabelY = 0;
+            hashed.TagLayer = null; // layer của tag, ai giữ cạnh nào: không phải hình của phòng
+            hashed.CadSides = false;
             sb.Append(JsonCodec.Serialize(hashed));
             foreach (Wall wall in input.Walls)
             {

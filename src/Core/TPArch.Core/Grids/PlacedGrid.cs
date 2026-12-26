@@ -251,6 +251,44 @@ namespace TPArch.Core.Grids
             return new PlacedGrid(System.Clone(), origin.X, origin.Y, Math.Atan2(x.Y, x.X)) { Scale = Scale, Own = Own }; // MOVE / ROTATE giữ tỷ lệ chú thích (B6c), Đồng bộ / Riêng
         }
 
+        /// <summary>
+        /// Chỗ đặt sau khi người dùng dời / xoay / LẬT / PHÓNG cả lưới (MOVE, ROTATE, MIRROR, SCALE): gốc theo phép, lật hoặc phóng thì chính hệ lưới đổi theo
+        /// (<see cref="GridReshape"/>) — hình của kết quả đúng bằng hình cũ đi qua phép đó.
+        /// </summary>
+        /// <param name="reshape">false = hệ lưới đã lật / phóng sẵn (lưới chung đổi ở chỗ đặt khác trong cùng lượt), chỉ đặt lại gốc và góc.</param>
+        public PlacedGrid Transform(PlanarMap map, bool reshape = true)
+        {
+            if (map is null)
+            {
+                throw new ArgumentNullException(nameof(map));
+            }
+
+            GridSystem system = System;
+            if (reshape && map.Mirrored)
+            {
+                system = GridReshape.Mirrored(system);
+            }
+
+            if (reshape && Math.Abs(map.Factor - 1) > 1e-9)
+            {
+                system = GridReshape.Scaled(system, map.Factor);
+            }
+
+            Vector2 origin = map.Apply(Origin);
+            double angle = map.Angle(Angle);
+            return new PlacedGrid(system.Clone(), origin.X, origin.Y, Math.Atan2(Math.Sin(angle), Math.Cos(angle))) { Scale = Scale, Own = Own };
+        }
+
+        /// <summary>Đường trong toạ độ thật → toạ độ lưới.</summary>
+        public Curve2 ToLocal(Curve2 world) => world.IsArc
+            ? Curve2.Arc(ToLocal(world.Center), world.Radius, world.StartAngle - Angle, world.Sweep)
+            : Curve2.Line(ToLocal(world.Start), ToLocal(world.End));
+
+        /// <summary>Đường trong toạ độ lưới → toạ độ thật.</summary>
+        public Curve2 ToWorld(Curve2 local) => local.IsArc
+            ? Curve2.Arc(ToWorld(local.Center), local.Radius, local.StartAngle + Angle, local.Sweep)
+            : Curve2.Line(ToWorld(local.Start), ToWorld(local.End));
+
         private static void MoveAnchor(GridAnchor? anchor, Func<Vector2, Vector2> point)
         {
             if (anchor?.Point != null && anchor.Point.Count == 2)

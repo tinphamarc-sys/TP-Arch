@@ -37,6 +37,8 @@ qua kiểu tường khác".
   / lựa chọn sẵn dùng luôn) → mỗi đoạn (thẳng hoặc cung) của tường gấp khúc thành một tường RIÊNG, tự trim lại thành các góc L / T.
 - Core `WallSplit.Explode` (test `WallSplitTests`): cắt tại mọi đỉnh (tường kín: mọi cạnh thành tường hở); đoạn dài nhất giữ mã + block cũ; cửa về đoạn chứa tâm cửa
   (giữ vị trí thật); đầu thật giữ bọc vữa / bo đặc, đầu mới mặc định; tường chỉ một đoạn → giữ nguyên + báo. Một bước UNDO.
+- Khác với lệnh EXPLODE của AutoCAD (26/12, spec wall-loose.md bảng "Sửa tự do"): EXPLODE = nét thành của người dùng, tool thôi quản; X1 = vẫn là tường, chỉ tách từng đoạn.
+- Core `WallSplit.Open` (26/12): bỏ một cửa mà để nguyên ô trống — tường tách thành hai đoạn hai bên ô cửa (cửa bị EXPLODE / đóng block); đầu tường ở ô trống giữ bọc vữa như má cửa.
 
 ## Gộp (ngược với tách)
 

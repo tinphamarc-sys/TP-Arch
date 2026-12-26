@@ -38,8 +38,36 @@ namespace TPArch.Module.Walls.Commands
 
         private const string KeyAlongGrid = "AlongGrid";
 
+        /// <summary>
+        /// Vẽ tường theo hình đang chọn ở nút gạt Bằng · Cắt · Đứng (spec docs/specs/ui/draw-any-view.md): mặt cắt / mặt đứng do module Cấu kiện vẽ (<c>ISectionDrawer</c>), mặt bằng vẽ ở đây; từ khóa
+        /// M / C / D ở lời nhắc đầu đổi hình ngay trong lệnh.
+        /// </summary>
         [CommandMethod(WallCommandNames.Draw)]
-        public void Draw()
+        public void Draw() => ByView(TPArch.Core.Project.SolidKinds.Wall, DrawOnPlan);
+
+        /// <summary>Một lệnh, ba hình: đang chọn mặt cắt / mặt đứng → module Cấu kiện vẽ, mặt bằng → <paramref name="plan"/> (nhận "có đổi hình được không", trả từ khóa đổi hình vừa bấm).</summary>
+        private static void ByView(string kind, Func<bool, string?> plan)
+        {
+            TPArch.Core.Abstractions.ISectionDrawer? sections = WallsRuntime.Host?.GetService<TPArch.Core.Abstractions.ISectionDrawer>();
+            string? next;
+            do
+            {
+                if (sections?.Draw(kind) == true)
+                {
+                    return;
+                }
+
+                next = DrawViewKeys.ViewOf(plan(sections != null));
+                if (next != null)
+                {
+                    TPArch.UI.State.DrawViewState.Current = next;
+                }
+            }
+            while (next != null);
+        }
+
+        /// <returns>Từ khóa đã bấm ở lời nhắc đầu (null = vẽ xong / thôi).</returns>
+        private string? DrawOnPlan(bool views)
         {
             string? switchTo = null;
             Run("vẽ tường", (doc, ed, settings) =>
@@ -80,7 +108,7 @@ namespace TPArch.Module.Walls.Commands
                             List<WallVertex> tentative = WithNext(path, cursor, through, straight: !arcMode);
                             if (tentative.Count >= 2)
                             {
-                                Wall preview = template.CreateWall(tentative, false, settings);
+                                Wall preview = template.CreateWall(WallPath.CloseLoop(tentative, LoopReach(template), out bool loop), loop, settings);
                                 WallsRuntime.Draw.ApplyEnds(preview); // hình tạm đúng vữa đầu đã chọn
                                 DrawTentative(e.Context.DrawContext, preview);
                             }
@@ -118,6 +146,11 @@ namespace TPArch.Module.Walls.Commands
                     var firstOptions = new PromptPointOptions($"\nĐiểm đầu tường ({keys})") { AppendKeywordsToMessage = true };
                     firstOptions.Keywords.AddKey(KeyFromCurve, "N", "Từ nét");
                     firstOptions.Keywords.AddKey(KeyAlongGrid, "L", "Theo lưới");
+                    if (views)
+                    {
+                        DrawViewKeys.Add(firstOptions.Keywords, TPArch.Core.Palette.DrawViews.Plan);
+                    }
+
                     PromptPointResult first = ed.GetPoint(firstOptions);
                     if (first.Status == PromptStatus.Keyword)
                     {
@@ -276,12 +309,18 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
+                if (!closed)
+                {
+                    path = WallPath.CloseLoop(path, LoopReach(template), out closed); // bấm lại điểm đầu rồi Space = tường kín, góc cuối liền như gõ "Đóng"
+                }
+
                 Wall wall = template.CreateWall(path, closed, settings);
                 WallsRuntime.Draw.ApplyEnds(wall); // vữa đầu / cuối như lần trước (nhớ trên máy, 01/12)
-                var renderer = Render(doc.Database, settings, r => r.Create(wall));
-                WallQuantities q = WallQuantities.Compute(wall);
+                var drawn = new List<Wall>();
+                bool shared = false;
+                var renderer = Render(doc.Database, settings, r => drawn = DrawNew(r, doc.Database, new[] { wall }, out shared));
                 ed.WriteMessage(
-                    $"\nTP-Arch: đã vẽ tường {wall.Name} dày {N(wall.Thickness)}, cao {N(wall.Height)}, dài {M(q.Length)} m.");
+                    $"\nTP-Arch: đã vẽ tường {wall.Name} dày {N(wall.Thickness)}, cao {N(wall.Height)}, dài {M(drawn.Sum(w => WallQuantities.Compute(w).Length))} m{(shared ? "; " + SharedNote : string.Empty)}.");
                 PrintWarnings(ed, renderer.Warnings);
                 AutoJoin(ed, doc.Database, settings);
             });
@@ -295,7 +334,12 @@ namespace TPArch.Module.Walls.Commands
             {
                 AssignToPlan();
             }
+
+            return switchTo;
         }
+
+        /// <summary>Hai đầu của một tường đang vẽ hở tới đâu thì tự nối góc: bằng bề dày khi bật tự trim giao (như hai tường riêng), tắt → chỉ khi bấm đúng điểm đầu.</summary>
+        private static double LoopReach(WallTemplate template) => WallsRuntime.AutoJoin ? template.Thickness : 0;
 
         /// <summary>
         /// Dim tạm của đoạn đang vẽ (đỉnh cuối → con trỏ): tới tường song song gần nhất mỗi bên (kể cả các đoạn đã bấm của chính tường này). Core
@@ -467,7 +511,8 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 WallTemplate template = WallsRuntime.CurrentTemplate(settings);
-                int created = 0;
+                var created = new List<Wall>();
+                bool shared = false;
                 int skipped = 0;
                 var invalid = new List<string>();
                 var renderer = Render(doc.Database, settings, r =>
@@ -484,24 +529,25 @@ namespace TPArch.Module.Walls.Commands
 
                         try
                         {
-                            r.Create(template.CreateWall(vertices, closed, settings));
-                            created++;
+                            created.Add(template.CreateWall(vertices, closed, settings));
                         }
                         catch (ArgumentException ex)
                         {
                             invalid.Add(ex.Message);
                         }
                     }
+
+                    DrawNew(r, doc.Database, created, out shared);
                 });
 
-                ed.WriteMessage($"\nTP-Arch: đã tạo {created} tường.");
+                ed.WriteMessage($"\nTP-Arch: đã tạo {created.Count} tường{(shared ? "; " + SharedNote : string.Empty)}.");
                 if (skipped > 0)
                 {
                     ed.WriteMessage($"\n  - Bỏ qua {skipped} đối tượng không đọc được.");
                 }
 
                 PrintWarnings(ed, invalid.Distinct().Select(m => "Bỏ qua: " + m).Concat(renderer.Warnings));
-                if (created > 0)
+                if (created.Count > 0)
                 {
                     AutoJoin(ed, doc.Database, settings);
                 }
@@ -669,8 +715,9 @@ namespace TPArch.Module.Walls.Commands
             }
 
             Vector2 delta = TempDimRules.WallMoveFor(dims[index], value);
+            List<(Wall Wall, ObjectId Space)> before = Snapshot(tr, all.Select(c => (c.Id, c.Wall)));
             List<Wall> changed = TempDimRules.MoveWall(selected.Wall, delta, others.Select(c => c.Wall), dims[index].Segment);
-            int count = 0;
+            var moved = new List<ObjectId>();
             foreach (WallCandidate candidate in new[] { selected }.Concat(others.Where(c => changed.Contains(c.Wall))))
             {
                 IReadOnlyList<string> errors = WallValidator.Validate(candidate.Wall);
@@ -680,11 +727,11 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 var reference = (Entity)tr.GetObject(candidate.Id, OpenMode.ForWrite, false, true);
-                r.Update(reference, candidate.Wall);
-                count++;
+                moved.Add(r.Update(reference, candidate.Wall));
             }
 
-            return count;
+            Settle(r, db, new List<(Wall Wall, ObjectId Space)>(), moved, before);
+            return moved.Count;
         }
 
         /// <summary>Lệnh cũ (trước R2b): sửa tường giờ áp ngay trên mini panel.</summary>
@@ -705,11 +752,17 @@ namespace TPArch.Module.Walls.Commands
                 Render(doc.Database, settings, r =>
                 {
                     Transaction tr = doc.Database.TransactionManager.TopTransaction;
+                    List<(Wall Wall, ObjectId Space)> before = Snapshot(tr, doc.Database);
                     foreach (WallItem item in WallSelection.Prompt(ed, tr, "\nChọn tường cần xóa: ", warnings))
                     {
-                        var reference = (Entity)tr.GetObject(item.Id, OpenMode.ForWrite);
+                        var reference = (Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
                         r.Erase(reference);
                         deleted++;
+                    }
+
+                    if (deleted > 0)
+                    {
+                        Settle(r, doc.Database, new List<(Wall Wall, ObjectId Space)>(), Array.Empty<ObjectId>(), before);
                     }
                 });
 
@@ -834,19 +887,7 @@ namespace TPArch.Module.Walls.Commands
         }
 
         /// <summary>Một điểm ảnh màn hình = bao nhiêu mm ở khung nhìn hiện tại (VIEWSIZE / chiều cao khung nhìn tính bằng điểm ảnh).</summary>
-        internal static double PixelSize()
-        {
-            try
-            {
-                double viewSize = Convert.ToDouble(AcApp.GetSystemVariable("VIEWSIZE"), CultureInfo.InvariantCulture);
-                var screen = (Point2d)AcApp.GetSystemVariable("SCREENSIZE");
-                return screen.Y > 1 && viewSize > 0 ? viewSize / screen.Y : 1;
-            }
-            catch (System.Exception)
-            {
-                return 1;
-            }
-        }
+        internal static double PixelSize() => TentativePreview.PixelSize();
 
         /// <summary>
         /// Đỉnh (WCS) + bulge của line / polyline / cung / đường tròn (G5: cung giữ nguyên là cung). Mặt phẳng lật (pháp tuyến −Z) → bulge đổi dấu.

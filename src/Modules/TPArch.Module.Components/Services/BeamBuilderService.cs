@@ -54,7 +54,7 @@ namespace TPArch.Module.Components.Services
                         return (BeamBuilderResults.NotNow, new List<GridSpan>());
                     }
 
-                    if (level.Id != current.Id && GroupBlockSpaces.Definitions(tr, db).Any(d => d.Data.LevelId == level.Id && !d.Data.Editing))
+                    if (level.Id != current.Id && GroupBlockSpaces.Standing(tr, db).Any(d => d.Data.LevelId == level.Id && !d.Data.Editing))
                     {
                         return (BeamBuilderResults.NotNow, new List<GridSpan>()); // tầng khác đang đóng block nhóm — chờ người dùng mở tầng đó
                     }

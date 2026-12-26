@@ -73,6 +73,14 @@ namespace TPArch.Core.Settings
             return result;
         }
 
+        /// <summary>Như <see cref="Pick{T}"/> nhưng xếp theo thứ tự <paramref name="all"/> — hàng ô trên tab đứng yên chỗ, dùng món nào cũng không đảo ô.</summary>
+        public static List<T> PickInOrder<T>(IReadOnlyList<T> all, IEnumerable<string>? recent, Func<T, string> keyOf, int count)
+            where T : class
+        {
+            List<T> picked = Pick(all, recent, keyOf, count);
+            return all.Where(picked.Contains).ToList();
+        }
+
         public static List<string> Parse(string? text) =>
             (text ?? string.Empty).Split(Separator).Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
 

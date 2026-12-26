@@ -498,11 +498,26 @@ namespace TPArch.Core.Walls
                 double innerTo = layout.EndStation(innerOffset, finish: true);
                 foreach ((double a, double b) in LineIntervals(frame, from, to, cuts))
                 {
+                    if (!layout.Closed && !HasCore(layout, openings, a, b))
+                    {
+                        continue; // cửa sát đầu tường: bên kia cửa không còn lõi cho vữa bám
+                    }
+
                     double ia = !layout.Closed && Math.Abs(a - from) <= Tolerance.Length ? innerFrom : a;
                     double ib = !layout.Closed && Math.Abs(b - to) <= Tolerance.Length ? innerTo : b;
                     AddBand(target, frame, outerLine, outerOffset, a, b, innerLine, innerOffset, ia, ib);
                 }
             }
+        }
+
+        /// <summary>Giữa hai mép cửa / đầu tường <paramref name="a"/> … <paramref name="b"/> (station nét trát) có thân tường không.</summary>
+        private static bool HasCore(WallLayout layout, List<WallOpening> openings, double a, double b)
+        {
+            WallOpening? before = openings.FirstOrDefault(o => Math.Abs(o.End - a) <= Tolerance.Length);
+            WallOpening? after = openings.FirstOrDefault(o => Math.Abs(o.Start - b) <= Tolerance.Length);
+            double from = before != null ? a + layout.JambCoat(before) : Math.Min(layout.StartStation(layout.LeftFace, false), layout.StartStation(layout.RightFace, false));
+            double to = after != null ? b - layout.JambCoat(after) : Math.Max(layout.EndStation(layout.LeftFace, false), layout.EndStation(layout.RightFace, false));
+            return to - from > WallRegions.SnapTolerance;
         }
 
         /// <summary>Một mảnh: đường thứ nhất từ a → b, đường thứ hai từ b2 → a2 (ngược lại), khép kín.</summary>
@@ -834,6 +849,9 @@ namespace TPArch.Core.Walls
 
         /// <summary>Không dựng được dải trát (bo góc đặc có trát) → vẽ nét trát rời như trước (<see cref="LeftFinishPieces"/>, <see cref="FinishCaps"/>).</summary>
         public bool FinishRegionsUnsupported { get; set; }
+
+        /// <summary>"Tự động" trim giao đang tắt: tường chồng lên tường khác thì mỗi tường giữ nguyên nét của nó, không hợp thân (<see cref="WallRegions.PieceOf"/>).</summary>
+        public bool KeepApart { get; set; }
 
         /// <summary>Đường bao từng hốc gắn vào tường (id hốc, vòng kín) — polyline kín nét thấy của bậu hốc (spec walls/niche.md).</summary>
         public List<(string Id, List<Vector2> Outline)> NicheOutlines { get; } = new List<(string Id, List<Vector2> Outline)>();

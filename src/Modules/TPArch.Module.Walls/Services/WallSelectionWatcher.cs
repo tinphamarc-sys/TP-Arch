@@ -6,6 +6,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Walls;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
@@ -69,11 +70,22 @@ namespace TPArch.Module.Walls.Services
             return null;
         }
 
+        /// <summary>Có lần ERASE / CUTCLIP vừa chạy chưa ai lấy (<see cref="TakeErase"/>).</summary>
+        public static bool HasErase(Database db) => _eraseSelection is { } last && last.Db.UnmanagedObject == db.UnmanagedObject;
+
         private static bool IsErase(string command) =>
             new[] { "ERASE", "CUTCLIP", "CUTBASE" }.Any(c => string.Equals(command, c, StringComparison.OrdinalIgnoreCase));
 
+        /// <summary>Cờ AutoCAD gắn khi mới RÊ chuột qua một nét (dò để làm sáng) — không có tên trong <see cref="SelectionFlags"/>.</summary>
+        private const int HoverFlag = 1024;
+
         private void OnSelectionAdded(object sender, SelectionAddedEventArgs e)
         {
+            if (((int)e.Flags & HoverFlag) != 0)
+            {
+                return; // chưa bấm: gõ E rồi rê ngang qua tường khác không được tính là bấm tường đó (26/12: xóa nhầm tường)
+            }
+
             try
             {
                 foreach (SelectedObject selected in e.AddedObjects)
@@ -211,15 +223,20 @@ namespace TPArch.Module.Walls.Services
             TempDimDisplay.Clear();
             WallAxisGlow.Clear();
             bool tool = e.GlobalCommandName.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase);
-            if (!tool)
+            if (!tool && sender is Document drawing)
             {
-                _eraseSelection = null;
-            }
+                bool waiting = EditSync.HasPending(drawing.Database); // LISP / menu xóa rồi chạy ngay lệnh khác: lần xóa đó còn chờ đồng bộ
+                if (!waiting)
+                {
+                    _eraseSelection = null;
+                }
 
-            if (!IsErase(e.GlobalCommandName) && !tool)
-            {
-                // Lệnh người dùng kế tiếp (không phải lệnh đồng bộ TPA_… tự gửi sau ERASE): ERASE trước không dẫn tới đồng bộ → bỏ, không để tường đó bị xóa nhầm về sau.
-                _pendingErase = null;
+                if (!waiting || !IsErase(e.GlobalCommandName))
+                {
+                    // Lệnh người dùng kế tiếp (không phải lệnh đồng bộ TPA_… tự gửi sau ERASE): lần xóa trước không dẫn tới đồng bộ (xóa riêng hatch) → bỏ, không để tường đó bị xóa
+                    // nhầm về sau, kể cả khi lệnh kế tiếp cũng là ERASE (lỗi 26/12: xóa hatch rồi xóa cửa, mất luôn cả phòng).
+                    _pendingErase = null;
+                }
             }
 
             if (sender is Document doc && IsErase(e.GlobalCommandName)

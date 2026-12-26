@@ -1,0 +1,141 @@
+# Rà "tự do" (AGENTS mục 37) — phòng tường trát T110 có HAI cửa (lớp trát thành hai nét): bỏ, tách, dời một nét thì nét kia nằm yên; OOPS, ⟳ không sinh nét trùng; kéo xiên má cửa
+lenh _.OSMODE 0
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+# ke "NHAN" in: nét trát trên bản vẽ, nét trát của tool, đoạn thẳng rời, tổng dài nét trát, tim tường, cửa
+lenh (defun dem (loc / s) (if (setq s (ssget "_X" loc)) (sslength s) 0))
+lenh (defun dai (/ s i e r) (vl-load-com) (setq s (ssget "_X" (list (cons 0 "LINE,LWPOLYLINE") (cons 8 "A_illustrator"))) i 0 r 0.0) (while (and s (< i (sslength s))) (setq e (ssname s i) i (1+ i) r (+ r (vlax-curve-getDistAtParam e (vlax-curve-getEndParam e))))) (fix (+ r 0.5)))
+lenh (defun ke (nhan / vt) (setq vt (list -3 (list "TPA_VUNG_TUONG"))) (princ (strcat "\n" nhan " net" (itoa (dem (list (cons 0 "LWPOLYLINE") (cons 8 "A_illustrator")))) " tool" (itoa (dem (list (cons 0 "LWPOLYLINE") (cons 8 "A_illustrator") vt))) " roi" (itoa (dem (list (cons 0 "LINE") (cons 8 "A_illustrator")))) " dai" (itoa (dai)) " tim" (itoa (dem (list (cons 0 "LWPOLYLINE") (list -3 (list "TPA_TUONG"))))) " cua" (itoa (dem (list (cons 0 "INSERT") (cons 2 "*_CUA_*")))))) (princ))
+xong
+
+## Phòng 5 × 4 m tường T110, cửa cạnh dưới và cạnh trên
+lenh TPA_WALL_DRAW
+cho 1500
+nut "Kiểu tường (đổi ở đây = đổi kiểu cho tường)"
+cho 700
+nut "T110"
+cho 500
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+go 5000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 1500,0
+cho 800
+bam 3500,4000
+cho 800
+phim ESC
+xong
+lenh (ke "DAU")
+xong
+in dong
+mong "lúc đầu: hai nét trát của tool" dong co "DAU net2 tool2 roi0 dai33480 tim1 cua2"
+in tatca
+anh hai-cua
+lenh (setq trai (ssname (ssget "_C" (list -120.0 1900.0) (list -90.0 2100.0) (list (cons 0 "LWPOLYLINE") (cons 8 "A_illustrator"))) 0) phai (ssname (ssget "_C" (list 5090.0 1900.0) (list 5120.0 2100.0) (list (cons 0 "LWPOLYLINE") (cons 8 "A_illustrator"))) 0))
+xong
+
+## Dời riêng nét trát bên trái: nét kia nằm yên, tường thôi trát
+lam _.MOVE !trai  0,0 9000,700
+lenh (ke "DOI")
+xong
+in dong
+mong "dời riêng một nét trát: nét kia nằm yên, cả hai là nét của người dùng" dong co "DOI net2 tool0 roi0 dai33480 tim1 cua2"
+anh doi-mot-net
+lam TPA_WALL_REGEN
+lenh (ke "DOI2")
+xong
+in dong
+mong "vẽ lại: không trát thêm, không xóa nét nào" dong co "DOI2 net2 tool0 roi0 dai33480 tim1 cua2"
+lam _.U
+lam _.U
+lenh (ke "LUI")
+xong
+in dong
+mong "Undo: nét trát lại của tool" dong co "LUI net2 tool2 roi0 dai33480 tim1 cua2"
+
+## Quét xóa nét trát bên trái rồi OOPS
+lam _.ERASE !trai 
+lenh (ke "XOA")
+xong
+in dong
+mong "quét xóa nét trát bên trái: chỉ nét đó mất" dong co "XOA net1 tool0 roi0 dai16720 tim1 cua2"
+anh xoa-mot-net
+lam _.OOPS
+lenh (ke "OOPS")
+xong
+in dong
+mong "OOPS: đủ hai nét trát của tool" dong co "OOPS net2 tool2 roi0 dai33480 tim1 cua2"
+lam TPA_WALL_REGEN
+lenh (ke "OOPS2")
+xong
+in dong
+mong "vẽ lại sau OOPS không đổi gì" dong co "OOPS2 net2 tool2 roi0 dai33480 tim1 cua2"
+anh oops-net-trat
+lam _.U
+lam _.U
+lam _.U
+lenh (ke "LUI2")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "LUI2 net2 tool2 roi0 dai33480 tim1 cua2"
+
+## EXPLODE nét trát bên trái
+lam _.EXPLODE !trai 
+lenh (ke "TACH")
+xong
+in dong
+mong "EXPLODE nét trát: các đoạn rời ở lại nguyên chỗ" dong co "TACH net1 tool0 roi8 dai33480 tim1 cua2"
+lam TPA_WALL_REGEN
+lenh (ke "TACH2")
+xong
+in dong
+mong "vẽ lại: không có nét trát trùng lên đoạn rời" dong co "TACH2 net1 tool0 roi8 dai33480 tim1 cua2"
+anh tach-net-trat
+lam _.U
+lam _.U
+lenh (ke "LUI3")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "LUI3 net2 tool2 roi0 dai33480 tim1 cua2"
+
+## Kéo xiên một góc má cửa (bắt cả thân lẫn nét trát): nét trát nằm đúng chỗ vừa kéo
+lenh _.ZOOM _W 900,-500 2700,1200
+xong
+lenh (setq dem1 (lambda (n / s i e r) (setq s (ssget "_X" (list (cons 0 "LWPOLYLINE") (cons 8 "A_illustrator") (list -3 (list "TPA_VUNG_TUONG")))) i 0 r "") (if s (repeat (sslength s) (setq e (entget (ssname s i)) i (1+ i)) (foreach c e (if (and (= (car c) 10) (< 1900 (cadr c) 2400) (< (caddr c) 200)) (setq r (strcat r " " (rtos (cadr c) 2 0) "," (rtos (caddr c) 2 0))))))) (princ (strcat "\n" n ":" r)) (princ)))
+xong
+lenh (dem1 "GOC")
+xong
+in dong
+lam _.STRETCH _C 1900,-30 2000,60  0,0 300,0
+lenh (dem1 "GOCKEO")
+lenh (ke "XIEN")
+xong
+in dong
+mong "kéo xiên góc má cửa cùng nét trát: nét trát đúng chỗ vừa kéo" dong co "XIEN net2 tool2 roi0 dai33390 tim5 cua2"
+anh ma-xien
+lam TPA_WALL_REGEN
+lenh (dem1 "GOCKEO2")
+lenh (ke "XIEN2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "XIEN2 net2 tool2 roi0 dai33390 tim5 cua2"
+lam _.U
+lam _.U
+lenh (dem1 "GOCLUI")
+lenh (ke "LUI4")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "LUI4 net2 tool2 roi0 dai33480 tim1 cua2"

@@ -37,10 +37,11 @@ namespace TPArch.Module.Walls.Commands
             {
                 Database db = doc.Database;
                 var warnings = new List<string>();
-                int changed = 0;
+                var changed = new HashSet<ObjectId>();
                 var renderer = Render(db, settings, r =>
                 {
                     Transaction tr = db.TransactionManager.TopTransaction;
+                    List<(Wall Wall, ObjectId Space)> before = Snapshot(tr, db);
 
                     // R2f: grip DỜI cả tường → dời song song + kéo đầu các tường nối vào (như gõ dim tạm).
                     foreach (PendingGrip move in moves.Where(m => m.IsMove))
@@ -62,8 +63,7 @@ namespace TPArch.Module.Walls.Commands
                                 throw new System.ArgumentException($"tường {candidate.Wall.Name}: {errors[0]}");
                             }
 
-                            r.Update((Entity)tr.GetObject(candidate.Id, OpenMode.ForWrite, false, true), candidate.Wall);
-                            changed++;
+                            changed.Add(r.Update((Entity)tr.GetObject(candidate.Id, OpenMode.ForWrite, false, true), candidate.Wall));
                         }
                     }
 
@@ -86,6 +86,7 @@ namespace TPArch.Module.Walls.Commands
                             move.ApplyTo(item.Wall);
                         }
 
+                        WallGripRules.CloseLoop(item.Wall, WallsRuntime.AutoJoin ? item.Wall.Thickness : 0);
                         IReadOnlyList<string> errors = WallValidator.Validate(item.Wall);
                         if (errors.Count > 0)
                         {
@@ -94,24 +95,28 @@ namespace TPArch.Module.Walls.Commands
                         }
 
                         var reference = (Entity)tr.GetObject(id, OpenMode.ForWrite, false, true);
-                        r.Update(reference, item.Wall);
-                        changed++;
+                        changed.Add(r.Update(reference, item.Wall));
+                    }
+
+                    if (changed.Count > 0)
+                    {
+                        Settle(r, db, new List<(Wall Wall, ObjectId Space)>(), changed, before);
                     }
                 });
 
                 PrintWarnings(ed, warnings.Concat(renderer.Warnings));
-                if (changed > 0)
+                if (changed.Count > 0)
                 {
                     AutoJoin(ed, db, settings);
                 }
 
                 // Kéo grip của cửa đang chọn: block cửa vẽ lại có mã mới → chọn lại để mini panel cửa không tắt (lỗi 28/10).
                 WallEditSession session = WallsRuntime.Session;
-                if (changed > 0 && session.IsEditingOpening && !session.OpeningFree && ReferenceEquals(session.OpeningOwner, doc))
+                if (changed.Count > 0 && session.IsEditingOpening && !session.OpeningFree && ReferenceEquals(session.OpeningOwner, doc))
                 {
                     ReselectDoor(ed, db, session.OpeningWallHandle, session.OpeningId);
                 }
-                else if (changed > 0 && session.IsEditing && ReferenceEquals(session.Owner, doc))
+                else if (changed.Count > 0 && session.IsEditing && ReferenceEquals(session.Owner, doc))
                 {
                     KeepCarrierSelection(ed, db, session.EditingHandles);
                 }

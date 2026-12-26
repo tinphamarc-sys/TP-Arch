@@ -7,10 +7,12 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Core.Abstractions;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
+using TPArch.Core.Sections;
 using TPArch.Core.Settings;
 using TPArch.Module.Project.Services;
 using TPArch.UI.Feedback;
@@ -20,7 +22,7 @@ using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 namespace TPArch.Module.Project.Commands
 {
     /// <summary>
-    /// "Vẽ trần" (spec deploy-components "Vẽ nét trần" — người dùng 29/11): <c>TPA_CEILING_STEP / _CURTAIN / _LED</c> = chọn mặt bằng (một lần), bật hiện nét trần, đặt layer
+    /// "Vẽ trần" (spec deploy-components "Vẽ nét trần" — người dùng 29/11): <c>TPA_CEILING_STEP / _CURTAIN / _LED</c>, nút gạt ở mặt cắt / mặt đứng → vẽ thẳng lên hình đó; ở mặt bằng = chọn mặt bằng (một lần), bật hiện nét trần, đặt layer
     /// hiện hành đúng kiểu rồi để người dùng vẽ bằng LỆNH CAD BẤT KỲ (REC, PLINE, LINE, ARC, CIRCLE…); bấm lại nút đang vẽ = thôi, trả layer cũ.
     /// <c>TPA_CEILING_APPLY</c> (✓) = đọc nét trần đã vẽ / sửa vào phòng + vẽ lại mặt cắt một lần.
     /// </summary>
@@ -134,6 +136,13 @@ namespace TPArch.Module.Project.Commands
 
         private void EnterCeilingDraw(string kind)
         {
+            // Đang chọn mặt cắt / mặt đứng → vẽ trần thẳng trên hình đó (module Cấu kiện, spec docs/specs/ui/draw-any-view.md mục 12); mặt bằng, hoặc vừa đổi về mặt bằng → nét trần của "Triển khai phòng".
+            string shape = kind == CeilingEditSession.Zone ? SectionCeilingKinds.Step : kind == CeilingEditSession.Curtain ? SectionCeilingKinds.Curtain : SectionCeilingKinds.Led;
+            if (ProjectRuntime.Host?.GetService<ISectionDrawer>()?.Draw(SectionCeilingKinds.Ceiling, shape) == true)
+            {
+                return;
+            }
+
             Run("vẽ nét trần", (doc, ed, service) =>
             {
                 if (CeilingDrawSession.IsFor(doc) && CeilingDrawSession.Kind == kind)

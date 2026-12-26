@@ -96,6 +96,38 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Scaling_The_Region_Scales_Its_Walls_And_Their_Doors()
+        {
+            Wall a = Line("a", 0, 0, 6000, 0);
+            Wall b = Line("b", 6000, 0, 6000, 4000);
+            a.Finishes.Left = new WallFinish(FinishType.Inner, 20, true, 0);
+            b.Openings.Add(new WallOpening { Id = "d", Station = 2000, Width = 900, Height = 2100, SillHeight = 300, Depth = 40 });
+            var types = new List<WallType>();
+            Vector2 Bigger(Vector2 p) => P(-100, -100) + ((p - P(-100, -100)) * 1.5);
+            (WallRegionData data, List<IReadOnlyList<BulgePoint>?> current) = Draw(Bigger, a, b); // mảnh bên trái cửa: trọn tường a + đoạn đầu tường b
+
+            WallRegionApplyResult partly = WallRegionApply.Apply(data, current, new[] { a, b }.ToDictionary(w => w.Id), types, new[] { "b" }, types);
+            WallRegionApplyResult result = WallRegionApply.Apply(data, current, new[] { a, b }.ToDictionary(w => w.Id), types, null, types);
+
+            Assert.True(partly.Unknown); // tường b còn mảnh bên kia cửa chưa phóng theo
+            Assert.False(result.Unknown, result.Reason);
+            Wall wall = result.Updated["a"];
+            Assert.Equal(300, wall.Thickness, 6);
+            Assert.Equal(30, wall.Finishes.Left.Thickness, 6);
+            Assert.Equal(3000, wall.Height, 6); // số đo đứng giữ
+            Assert.Equal(50, wall.Path[0].X, 6);
+            Assert.Equal(9050, wall.Path[1].X, 6);
+            WallOpening door = result.Updated["b"].Openings[0];
+            Assert.Equal(3000, door.Station, 6);
+            Assert.Equal(1350, door.Width, 6);
+            Assert.Equal(60, door.Depth!.Value, 6);
+            Assert.Equal((2100.0, 300.0), (door.Height, door.SillHeight));
+            Assert.True(result.TypesChanged);
+            Assert.All(result.Updated.Values, w => Assert.Contains(types, t => t.Id == w.TypeId && t.Thickness == 300));
+            Assert.Equal(200, a.Thickness, 6);
+        }
+
+        [Fact]
         public void Dragging_One_Face_Changes_Thickness_Keeping_The_Other_Face()
         {
             Wall a = Line("a", 0, 0, 3000, 0); // mặt trái y = 100, mặt phải y = −100
@@ -322,6 +354,22 @@ namespace TPArch.Core.Tests.Walls
             Assert.All(results, r => Assert.False(r.Unknown, r.Reason));
             Assert.True(WallRegionApply.SameResult(results[0].Updated["a"], results[1].Updated["a"]));
             Assert.Equal(500, results[0].Updated["a"].Path[0].X, 3);
+        }
+
+        [Fact]
+        public void Dragging_An_End_Onto_The_Start_Of_The_Same_Wall_Closes_It()
+        {
+            var template = new WallTemplate { Thickness = 200, Justification = WallJustification.Center, ManualHeight = true, ManualHeightValue = 3000, Finishes = new WallFinishes() };
+            Wall a = template.CreateWall(new[] { P(0, 0), P(5000, 0), P(5000, 4000), P(0, 4000), P(0, 1500) }, false, NewSettings());
+            a.Id = "a";
+            a.LevelId = "L1";
+
+            // Kéo mép đầu tường (y = 1500) xuống chạm tường dưới: y = 0
+            WallRegionApplyResult result = Apply(Draw(p => Math.Abs(p.Y - 1500) < 1 ? P(p.X, 0) : p, a), a);
+
+            Assert.False(result.Unknown, result.Reason);
+            Assert.True(result.Updated["a"].Closed);
+            Assert.Equal(4, result.Updated["a"].Path.Count);
         }
     }
 }

@@ -155,6 +155,14 @@ namespace TPArch.Core.Walls
                     merged.SetFill(fill.AtStart, fill.Left, fill.Clone());
                 }
             }
+
+            merged.Shared = null;
+            if (!merged.Closed)
+            {
+                merged.SetShared(true, a.SharedAt(true)?.Clone());
+                merged.SetShared(false, b.SharedAt(false)?.Clone());
+            }
+
             if (first.Host != null || second.Host != null)
             {
                 merged.Host = null;
@@ -252,7 +260,7 @@ namespace TPArch.Core.Walls
         }
 
         /// <summary>Bỏ đỉnh giữa hai đoạn THẲNG cùng phương (nối thẳng hàng).</summary>
-        private static List<WallVertex> RemoveStraightJoints(List<WallVertex> path, bool closed)
+        internal static List<WallVertex> RemoveStraightJoints(List<WallVertex> path, bool closed)
         {
             var result = new List<WallVertex>(path);
             for (int i = result.Count - 1; i >= 0; i--)

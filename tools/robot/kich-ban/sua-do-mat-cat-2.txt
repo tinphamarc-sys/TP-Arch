@@ -1,0 +1,160 @@
+# Sửa món đã đặt trên mặt cắt (tiếp): ô Cách sàn ghi số đo thật, kéo tay nắm giữa sang phòng khác (món đứng, món treo), đổi món, áp từ mặt bằng sang hình trên mặt cắt, bảng đồ nội thất chỉ đếm mặt bằng
+
+kem _do-mat-cat
+
+## Giường giữa phòng trái, MOVE lên 300: ô Cách sàn ghi 300, gõ 0 thì về sàn
+lenh _.ZOOM _W -1500,3174 10500,10174
+xong
+lenh TPA_FURNITURE_PLACE
+cho 1500
+bam 2502,600
+cho 500
+phim ESC
+xong
+lenh _.MOVE _L  0,0 0,300
+xong
+cho 800
+lenh _.ZOOM _W 500,1189 7500,5589
+xong
+bam 1900,1400
+cho 1300
+nut "NÂNG CAO"
+cho 700
+anh cach-san-300
+mong "ô Cách sàn ghi số đo thật" chu:#ElevationBox = 300
+nhap #ElevationBox 0
+cho 1000
+xong
+lenh (do "a")
+xong
+in dong
+mong "gõ 0: về sàn" dong co "a=[1703,0,3303,1100 BED2_1600x2000x1100_TRUOC] do 1."
+
+## Kéo tay nắm giữa sang phòng bên, tay lệch lên 150: vẫn đứng trên sàn, sát tường phải; Ctrl+Z một lần
+phim ESC
+phim ESC
+cho 300
+bam 1900,1100
+cho 1300
+bam 2503,550
+cho 700
+re 6110,700
+cho 500
+anh keo-sang-phong-phai
+bam 6110,700
+cho 800
+xong
+phim ESC
+phim ESC
+xong
+lenh (do "b")
+xong
+in dong
+mong "sang phòng phải, sát tường, trên sàn" dong co "b=[5285,0,6885,1100 BED2_1600x2000x1100_TRUOC] do 1."
+phim CTRL+Z
+xong
+cho 500
+lenh (do "c")
+xong
+in dong
+mong "Ctrl+Z một lần: về phòng trái" dong co "c=[1703,0,3303,1100 BED2_1600x2000x1100_TRUOC] do 1."
+
+## Món treo cách sàn 1500: kéo sang phòng bên sát tường phải, tay lệch lên 140 vẫn cách sàn 1500
+phim ESC
+phim ESC
+cho 300
+bam 1900,1100
+cho 1300
+nhap #ElevationBox 1500
+cho 1000
+xong
+bam 2503,2050
+cho 700
+re 6110,2190
+cho 500
+anh keo-mon-treo
+bam 6110,2190
+cho 800
+xong
+phim ESC
+phim ESC
+xong
+lenh (do "t")
+xong
+in dong
+mong "sang phòng phải, sát tường, vẫn cách sàn 1500" dong co "t=[5285,1500,6885,2600 BED2_1600x2000x1100_TRUOC] do 1."
+phim CTRL+Z
+xong
+cho 500
+phim CTRL+Z
+xong
+cho 500
+lenh (do "u")
+xong
+in dong
+mong "Ctrl+Z hai lần: về chỗ cũ trên sàn" dong co "u=[1703,0,3303,1100 BED2_1600x2000x1100_TRUOC] do 1."
+
+## Đổi món trên bảng nhỏ: giữa đáy đứng yên
+phim ESC
+phim ESC
+cho 300
+bam 1900,1100
+cho 1300
+nut "G2"
+cho 1200
+xong
+lenh (do "d")
+xong
+in dong
+mong "giường đơn đứng đúng tim giường cũ" dong co "d=[1903,0,3103,1100 BED1_1200x2000x1100_TRUOC] do 1."
+phim CTRL+Z
+xong
+cho 500
+
+## Áp cho N món: đổi cỡ ở mặt bằng, áp sang hình trên mặt cắt
+phim ESC
+phim ESC
+lenh _.ZOOM _W -1500,3174 10500,10174
+xong
+nut "Vẽ trên mặt bằng"
+cho 500
+lenh TPA_FURNITURE_PLACE
+cho 1500
+nut "G1"
+cho 400
+bam 9000,6500
+cho 500
+phim ESC
+xong
+mong "một món mặt bằng" so:_NT_ = 1
+bam cuoi.goc
+cho 1300
+nhap #WidthBox 1800
+cho 1000
+xong
+anh doi-o-mat-bang
+nut "Áp cho 1 món"
+cho 1200
+xong
+lenh (do "e")
+xong
+in dong
+mong "hình trên mặt cắt rộng 1800, vẫn là mặt đứng, giữ tim" dong co "e=[1603,0,3403,1100 BED2_1800x2000x1100_TRUOC] do 1."
+
+## Bảng đồ nội thất chỉ đếm món ở mặt bằng
+phim ESC
+phim ESC
+lenh TPA_FURNITURE_SCHEDULE
+cho 800
+go 9500,3500
+phim ENTER
+xong
+cho 800
+lenh (defun bangdo (nhan / s o r c x) (vl-load-com) (setq s (ssget "_X" '((0 . "ACAD_TABLE"))) x "") (if s (progn (setq o (vlax-ename->vla-object (ssname s 0)) r 0) (repeat (vla-get-Rows o) (setq c 0) (repeat (vla-get-Columns o) (setq x (strcat x (vla-GetText o r c) ";") c (1+ c))) (setq x (strcat x "/") r (1+ r))))) (princ (strcat nhan "=" x)) (princ))
+xong
+lenh (bangdo "bang")
+xong
+cho 400
+in dong
+mong "bảng chỉ đếm món ở mặt bằng" dong co ";;TỔNG;;1;;/"
+anh bang-do

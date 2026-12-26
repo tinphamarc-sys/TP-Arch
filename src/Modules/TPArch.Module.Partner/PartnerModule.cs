@@ -39,8 +39,10 @@ namespace TPArch.Module.Partner
             PartnerRuntime.State = state;
 
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Partner, "Đối tác",
-                "Quét file đối tác, áp thay đổi, nhật ký.", PaletteStage.Publish, 110,
+                "Quét file đối tác, bảng thay đổi", PaletteStage.Publish, 110,
                 () => new PartnerView(new PartnerViewModel(state, host.Commands))));
+            host.AddCommandState(new PaletteCommandState(PartnerCommandNames.Changes, () => state.HasScan, handler => state.Changed += handler,
+                () => state.HasScan ? string.Empty : "chưa quét file nào", () => false));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Đối tác", "Quét file đối tác", PartnerCommandNames.Scan,
                 "Chọn file đối tác gửi lại → so với file đang mở → bảng thay đổi để áp từng mục / áp hết"));

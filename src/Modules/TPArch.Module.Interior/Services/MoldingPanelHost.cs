@@ -494,9 +494,9 @@ namespace TPArch.Module.Interior.Services
             {
                 window.SetHints(new[] { (flip, "Lật góc"), ("C", "Đầu"), ("U", "Lùi"), ("Enter", "Xong") });
             }
-            else if (hint.Contains("mặt cắt"))
+            else if (hint.Contains("mặt cắt") || hint.Contains("mặt đứng"))
             {
-                window.SetHints(new[] { (flip, "Lật"), ("M", "Mặt bằng"), ("Enter", "Xong") });
+                window.SetHints(new[] { (flip, "Lật"), ("U", "Lùi"), ("Enter", "Xong") });
             }
             else if (hint.Contains("chọn nét") || hint.Contains("trong phòng"))
             {

@@ -102,6 +102,18 @@ namespace TPArch.Cad.AutoCAD
             }
         }
 
+        /// <summary>Tool chuyển nét đang có (đang mở ghi) sang layer khác: độ giãn nét đổi theo hệ số của layer mới, phần người dùng tự chỉnh thêm giữ nguyên.</summary>
+        public static void SetLayer(Transaction tr, Entity entity, ObjectId layerId)
+        {
+            double before = Applies(entity) ? Read(tr, entity.LayerId) : 1;
+            double after = Applies(entity) ? Read(tr, layerId) : 1;
+            entity.LayerId = layerId;
+            if (before > 0 && Math.Abs(before - after) > 1e-9)
+            {
+                entity.LinetypeScale = entity.LinetypeScale / before * after;
+            }
+        }
+
         /// <summary>Đặt độ giãn tool tự tính (<paramref name="baseScale"/> theo tỷ lệ bản vẽ) × hệ số layer của nét. Chỉ mở ghi khi khác (mục 33) — nét phải đang mở ghi nếu khác.</summary>
         public static void Set(Transaction tr, Entity entity, double baseScale) =>
             SetValue(entity, (baseScale > 0 ? baseScale : 1) * (Applies(entity) ? Read(tr, entity.LayerId) : 1));

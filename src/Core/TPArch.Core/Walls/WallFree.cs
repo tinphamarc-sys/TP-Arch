@@ -129,6 +129,7 @@ namespace TPArch.Core.Walls
             wall.NoJoin = true;
             wall.Joins = new WallJoins();
             wall.CornerFills = null;
+            wall.Shared = null;
             wall.Finishes = new WallFinishes();
         }
 
@@ -166,6 +167,7 @@ namespace TPArch.Core.Walls
             wall.NoJoin = true;
             wall.Joins = new WallJoins();
             wall.CornerFills = null;
+            wall.Shared = null;
             wall.Host = null;
             wall.TypeId = string.Empty;
         }
@@ -294,7 +296,8 @@ namespace TPArch.Core.Walls
             if (finish != null)
             {
                 List<IReadOnlyList<IReadOnlyList<Vector2>>> target = hasLeft ? shape.LeftFinishShell : shape.RightFinishShell;
-                target.AddRange(Cut(finish, shell));
+                List<List<SourcedLoop>> bodies = shape.HatchRegions.Select(Loops).Where(b => Size(b) > Sliver).ToList();
+                target.AddRange(Cut(finish, shell).Where(part => bodies.Any(body => Covers(Loops(part), body)))); // cửa sát đầu tường: vữa bên kia cửa không còn lõi để bám → bỏ
             }
 
             if (startFrom != startTo)
@@ -356,6 +359,17 @@ namespace TPArch.Core.Walls
                     .Concat(p.Holes.Select(h => (IReadOnlyList<Vector2>)h.Points)).ToArray()).ToList()
                 : new List<IReadOnlyList<IReadOnlyList<Vector2>>> { new[] { outline } };
         }
+
+        /// <summary>Mảnh nhỏ hơn mức này (mm²) là răng cưa của phép cắt, không phải thân tường.</summary>
+        private const double Sliver = 400;
+
+        /// <summary>Mảnh vỏ trát <paramref name="part"/> có bọc phần lõi <paramref name="body"/> không.</summary>
+        private static bool Covers(List<SourcedLoop> part, List<SourcedLoop> body) =>
+            !PolygonBoolean.TryDifference(body, part, out List<SourcedRegion> left, 0.1) || left.Sum(r => r.Area) < Size(body) - Sliver;
+
+        private static List<SourcedLoop> Loops(IReadOnlyList<IReadOnlyList<Vector2>> region) => region.Select((loop, i) => PolygonBoolean.Oriented(new SourcedLoop(loop), i == 0)).ToList();
+
+        private static double Size(List<SourcedLoop> region) => region.Sum(l => l.SignedArea);
 
         /// <summary>Đường bao (ngược chiều kim) nới ra ngoài từng cạnh một khoảng riêng; góc nhọn cắt ở 4 lần khoảng nới.</summary>
         internal static List<Vector2> OffsetEdges(IReadOnlyList<Vector2> outline, IReadOnlyList<double> distances)
