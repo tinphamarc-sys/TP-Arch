@@ -1,0 +1,129 @@
+# Trần trên mặt cắt: F tắt gờ hắt, R giữa thấp, Tab gõ số trên dim, gõ cao trần, tắt khung xương; lựa chọn nhớ; chỗ không có tường thì bấm hai đầu; N Từ nét (đường mặt dưới, hình kín); U trả nét cũ
+
+kem _tran
+nut "Nội thất"
+cho 600
+lenh _.ZOOM _W 900,2900 4100,6629
+xong
+
+## F, R, Tab ngay khi rê
+lenh TPA_CEILING_STEP
+cho 1500
+re 2500,3050
+cho 400
+phim F
+cho 500
+anh f-khong-go-hat
+phim R
+cho 500
+anh r-giua-thap
+phim TAB
+cho 500
+anh tab-go-so
+go 500
+phim ENTER
+cho 500
+mong "số vừa gõ vào bảng nhỏ" chu:"Rộng phần trần cao" = 500
+re 2510,3060
+cho 300
+bam 2500,3050
+cho 600
+phim ENTER
+xong
+lenh (tran "a" 0)
+xong
+in dong
+mong "không gờ, giữa thấp 100, rìa 500" dong co "a= 1120,3300 1620,3300 1620,3200 3385,3200 3385,3300 3885,3300 3885,3310 3375,3310 3375,3210 1630,3210 1630,3310 1120,3310 |"
+mong "không còn dây LED" dong co "frame 1120,3240,3885,3340 hanger.1"
+
+## Lựa chọn nhớ cho lần sau; gõ cao trần, tắt khung xương + ty treo trên bảng nhỏ
+lenh _.ZOOM _W 3900,2900 7100,6629
+xong
+lenh TPA_CEILING_STEP
+cho 1500
+nhap "Cao trần" 2950
+cho 500
+nut "Khung xương, ty treo"
+cho 500
+re 5500,2920
+cho 400
+anh go-cao-tat-khung
+bam 5500,2920
+cho 600
+nut "Khung xương, ty treo"
+cho 300
+nut "Cao tự theo sàn trên"
+cho 500
+mong "cao về tự động" chu:"Cao trần" = ""
+phim R
+cho 300
+phim F
+cho 300
+phim ENTER
+xong
+lenh (tran "b" 0)
+xong
+in dong
+mong "đúng hình đã chọn lần trước, cao 2950, không khung" dong co "b= 4120,3050 4620,3050 4620,2950 6385,2950 6385,3050 6885,3050 6885,3060 6375,3060 6375,2960 4630,2960 4630,3060 4120,3060 | A_Wall con 2."
+
+## Chỗ không có tường: bấm hai đầu, gõ chiều dài
+lenh _.ZOOM _W 10000,1200 14000,5861
+xong
+lenh TPA_CEILING_CURTAIN
+cho 1500
+re 10800,1500
+cho 400
+anh dau-tran
+go 10800,1500
+phim ENTER
+cho 400
+re 12500,1500
+cho 400
+anh dau-kia
+go 3000
+phim ENTER
+cho 600
+phim ENTER
+xong
+lenh (tran "c" 0)
+xong
+in dong
+mong "trần dài 3000 từ chỗ bấm, khe rèm ở đầu bấm trước" dong co "c= 10800,1650 11000,1650 11000,1500 13800,1500 13800,1510 11010,1510 11010,1660 10800,1660 | A_Wall frame 10800,1540,13800,1690 con 3."
+
+## N Từ nét: đường mặt dưới trần, hình kín có sẵn; U trả lại nét của người dùng
+lenh _.PLINE 10500,3200 11000,3200 11000,3300 12500,3300 12500,3200 13000,3200
+phim ENTER
+xong
+lenh _.RECTANG 10500,3700 13000,3712
+xong
+lenh _.ZOOM _W 10000,2500 13500,6579
+xong
+lenh TPA_CEILING_STEP
+cho 1500
+go n
+phim ENTER
+cho 500
+bam 11700,3300
+bam 11700,3700
+phim ENTER
+cho 800
+anh tu-net
+phim ENTER
+xong
+lenh (tran "n" 0)
+xong
+in dong
+lenh (tran "m" 1)
+xong
+in dong
+mong "đường hở thành tấm trần dày 10, mặt dưới đúng nét đã vẽ, không treo vào nét khác" dong co " 10500,3200 11000,3200 11000,3300 12500,3300 12500,3200 13000,3200 13000,3210 12510,3210 12510,3310 10990,3310 10990,3210 10500,3210 | A_Wall frame 10500,3240,13000,3340 con 5."
+mong "hình kín thành trần tại chỗ" dong co " 10500,3700 13000,3700 13000,3712 10500,3712 |"
+phim CTRL+Z
+xong
+cho 500
+lenh (vay "z")
+xong
+lenh (princ (strcat "\nnet=" (itoa (sslength (ssget "_X" (list '(0 . "LWPOLYLINE") '(8 . "0"))))) "."))
+xong
+in dong
+mong "Ctrl+Z một lần: hai nét về là nét thường" dong co "net=2."

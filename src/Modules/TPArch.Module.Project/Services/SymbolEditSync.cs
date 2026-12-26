@@ -19,7 +19,7 @@ namespace TPArch.Module.Project.Services
     /// </summary>
     internal static class SymbolEditSync
     {
-        public static bool NeedsSync(Transaction tr, Database db, ICollection<long>? scope)
+        public static bool NeedsSync(Transaction tr, Database db, ICollection<long> scope)
         {
             foreach (BlockReference reference in Items(tr, db, scope))
             {
@@ -36,24 +36,27 @@ namespace TPArch.Module.Project.Services
             }
 
             return GridAxisEditSync.NeedsSync(tr, db, scope) // ADR-0012: block trục dời / sửa tên / COPY / xóa
-                || GroupGridMoveSync.NeedsSync(tr, db, scope); // block nhóm Hệ trục dời / xoay (26/11)
+                || GroupGridMoveSync.NeedsSync(tr, db, scope); // khối "Hệ trục" đang đóng bị dời / xoay / lật / phóng (26/11, 25/12)
         }
 
         /// <param name="gridRenames">Trục đổi tên ở bóng lưới (cũ → mới) — người gọi áp vào bản nháp tab SAU giao dịch + nạp lại tab.</param>
         public static List<string> Sync(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, ICollection<long>? scope,
             out List<(string Old, string New)> gridRenames, out GridAxisApplyOutcome axisOutcome)
         {
-            // ADR-0012: đọc hiện trạng block trục TRƯỚC mọi lần vẽ lại lưới (vẽ lại đưa block trục về chỗ cũ).
-            List<AxisObservationSet> axisSets = GridAxisEditSync.Observe(tr, db, scope);
-            var gridEdits = new List<FieldChange>();
+            // Khối "Hệ trục" đang đóng bị dời / xoay / lật / phóng / EXPLODE → sửa đó vào nội dung khối, rồi đọc nét + bóng đang nằm ở đâu TRƯỚC mọi lần vẽ lại lưới.
             var messages = new List<string>();
+            bool groupMoved = GroupGridMoveSync.Settle(tr, db, ref scope, messages);
+            List<AxisObservationSet> axisSets = GridAxisEditSync.Observe(tr, db, scope);
+            var axisAnchors = new HashSet<ObjectId>(axisSets.Select(s => s.Anchor).Concat(axisSets.SelectMany(s => s.AnchorCopies).Select(c => c.Id)));
+            var gridEdits = new List<FieldChange>();
             var renderer = new ViewRenderer(tr, db, settings, project);
+            GridSync.Relink(tr, db, renderer, axisSets.Select(s => (s.OldAnchor, s.Anchor.Handle.Value)));
             var scaledLevels = new HashSet<string>(StringComparer.Ordinal);
             foreach (BlockReference item in Items(tr, db, scope).ToList())
             {
-                if (item.IsErased || !(Fingerprints.Read(tr, item) is BimFingerprint stored))
+                if (item.IsErased || axisAnchors.Contains(item.ObjectId) || !(Fingerprints.Read(tr, item) is BimFingerprint stored))
                 {
-                    continue;
+                    continue; // neo dời cùng trục của nó: GridAxisEditSync.Apply đọc cả hai một lần
                 }
 
                 BimFingerprint actual = Fingerprints.Capture(tr, item, stored.BimId, stored.Kind);
@@ -121,12 +124,10 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
-            // Block nhóm Hệ trục dời (26/11) TRƯỚC khi áp sửa trục: Apply vẽ lại khung nhìn một lần cho cả hai; không có sửa trục → tự vẽ lại ở dưới.
-            bool groupMoved = GroupGridMoveSync.Sync(tr, db, settings, project, scope, messages);
-            axisOutcome = GridAxisEditSync.Apply(tr, db, settings, project, axisSets, messages);
-            if (groupMoved && !axisOutcome.Any && scaledLevels.Count == 0)
+            axisOutcome = GridAxisEditSync.Apply(tr, db, settings, project, axisSets, messages); // lưới đổi → khung mặt bằng / mặt cắt / trích đoạn, bộ triển khai vẽ theo
+            if (groupMoved && !axisOutcome.Changed)
             {
-                ViewUpdater.UpdateAll(tr, db, project, settings, messages); // trục trên khung mặt bằng / mặt cắt / trích đoạn, bộ triển khai theo lưới ở chỗ mới
+                GroupBlockSpaces.RefreshAll(tr, db);
             }
 
             if (scaledLevels.Count > 0)

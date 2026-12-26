@@ -83,25 +83,16 @@ namespace TPArch.Module.Interior.Commands
                 CeilingMolding template = state.Template(library);
                 double dash = MoldingPreview.DashSize(ed);
                 MoldingPathJig? pathJig = null;
-                MoldingSectionJig? sectionJig = null;
-                MoldingRunJig? runJig = null;
                 var walls = new DrawWalls(db);
                 int drawn = 0;
+                OneTouchKeys? keys = null;
+                var section = new MoldingSectionSession(doc, settings, tool, template, host, () => keys?.Typed ?? false);
 
                 void Flip()
                 {
-                    if (runJig != null)
+                    if (section.IsActive)
                     {
-                        runJig.FlipLast();
-                        if (runJig.Clicks.Count < 2)
-                        {
-                            state.SectionFlip = runJig.Flip;
-                        }
-                    }
-                    else if (sectionJig != null)
-                    {
-                        sectionJig.Flip = !sectionJig.Flip;
-                        state.SectionFlip = sectionJig.Flip;
+                        section.Flip();
                     }
                     else
                     {
@@ -111,7 +102,6 @@ namespace TPArch.Module.Interior.Commands
                 }
 
                 // Phím một chạm F (bảng Phím tắt, thao tác Lật — như cửa / hốc; 21/12): lật ngay khi đang rê, không cần Enter. Tắt trong lượt hỏi phía (N / P — câu hỏi riêng).
-                OneTouchKeys? keys = null;
                 void KeysOn() => keys ??= new OneTouchKeys().Bind(ToolActions.Flip, Flip);
                 void KeysOff()
                 {
@@ -119,9 +109,10 @@ namespace TPArch.Module.Interior.Commands
                     keys = null;
                 }
 
-                // Gọi lại lệnh vào thẳng cách vẽ lần trước (M Mặt bằng / N Từ nét / P Phòng / C Mặt cắt — người dùng 21/12); Enter / Esc ở lời nhắc đầu của cách nào cũng là xong lệnh.
-                string mode = state.Mode;
-                string Hint(string m) => m == MoldingDrawState.ModeSection ? "mặt cắt · bấm " + tool.CornerWord : m == MoldingDrawState.ModeLines ? "chọn nét mặt tường"
+                // Vào thẳng cách vẽ của hình đang chọn trên tab (Bằng · Cắt · Đứng); mặt bằng thì cách lần trước (bấm điểm / N Từ nét / P Phòng — người dùng 21/12). Enter / Esc ở lời nhắc đầu của
+                // cách nào cũng là xong lệnh.
+                string mode = state.StartMode;
+                string Hint(string m) => MoldingDrawState.IsUpright(m) ? section.Hint : m == MoldingDrawState.ModeLines ? "chọn nét mặt tường"
                     : m == MoldingDrawState.ModeRoom ? "bấm trong phòng" : "bấm theo mặt tường";
 
                 IDisposable? panel = host?.ShowDraw(template, Hint(mode), patch =>
@@ -134,7 +125,8 @@ namespace TPArch.Module.Interior.Commands
                     {
                         patch.ApplyTo(template);
                         state.Save(template);
-                        host.RefreshDraw(template, runJig != null ? "mặt cắt · bấm góc gấp, điểm cuối" : Hint(mode));
+                        section.Refresh();
+                        host.RefreshDraw(template, Hint(mode));
                     }
 
                     CursorNudge.Nudge(); // hình tạm vẽ lại ngay (AGENTS mục 16)
@@ -236,28 +228,13 @@ namespace TPArch.Module.Interior.Commands
                     }
                 }
 
-                string? SectionMode()
-                {
-                    sectionJig = new MoldingSectionJig(template, dash) { Flip = state.SectionFlip };
-                    try
-                    {
-                        (int placed, string? next) = Section(ed, db, settings, sectionJig, template, j => runJig = j, host, tool);
-                        drawn += placed;
-                        return next;
-                    }
-                    finally
-                    {
-                        sectionJig = null;
-                    }
-                }
-
                 KeysOn();
                 try
                 {
                     while (true)
                     {
                         host?.RefreshDraw(template, Hint(mode));
-                        string? next = mode == MoldingDrawState.ModeSection ? SectionMode() : mode == MoldingDrawState.ModeLines ? LinesMode()
+                        string? next = MoldingDrawState.IsUpright(mode) ? section.Run(mode) : mode == MoldingDrawState.ModeLines ? LinesMode()
                             : mode == MoldingDrawState.ModeRoom ? RoomMode() : PlanMode();
                         if (next is null)
                         {
@@ -265,7 +242,7 @@ namespace TPArch.Module.Interior.Commands
                         }
 
                         mode = next;
-                        state.Mode = mode;
+                        state.Remember(mode);
                     }
                 }
                 finally
@@ -274,6 +251,7 @@ namespace TPArch.Module.Interior.Commands
                     KeysOff();
                 }
 
+                drawn += section.Drawn;
                 if (drawn > 0)
                 {
                     state.Touch(template.Profile.Code);
@@ -362,7 +340,7 @@ namespace TPArch.Module.Interior.Commands
                     UpdateSchedules(db, settings); // bảng chỉ trần / len: dài / đơn giá / mã đổi
                 }
 
-                ReportKept();
+                MoldingWriter.ReportKept();
 
                 if (deleted > 0)
                 {
@@ -605,8 +583,8 @@ namespace TPArch.Module.Interior.Commands
         }
 
         /// <summary>
-        /// EditSync tự gửi sau MOVE / ROTATE / MIRROR / SCALE / COPY / ERASE / grip polyline chỉ (AGENTS mục 29 — tool nhận lại, không trả về): mặt bằng vẽ lại nét gân theo hình mới;
-        /// mặt cắt bị SCALE → cỡ theo; bản chép thành chỉ riêng (nét gân chép theo bị bỏ, vẽ lại — không nét trùng); xóa polyline → xóa nét gân. Ctrl+Z một lần lùi cả thao tác.
+        /// EditSync tự gửi sau lệnh AutoCAD trên polyline chỉ hoặc nét gân của nó (AGENTS mục 29, 37 — tool nhận lại, không trả về): <see cref="MoldingEditSync"/>. Ctrl+Z một lần lùi cả
+        /// thao tác.
         /// </summary>
         [CommandMethod(InteriorCommandNames.MoldingSyncAuto, CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw | CommandFlags.NoHistory)]
         public void SyncAuto()
@@ -621,70 +599,21 @@ namespace TPArch.Module.Interior.Commands
             RoomCommands.RunShared("đồng bộ chỉ trần", (doc, ed, settings) =>
             {
                 Database db = doc.Database;
-                int changed = 0;
-                int erased = 0;
                 MoldingWriter.KeptLines = 0;
-                db.Run(tr =>
-                {
-                    var parts = new List<ObjectId>();
-                    List<Room>? rooms = null;
-                    foreach (long handle in scope)
-                    {
-                        if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || !id.ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(Polyline))))
-                        {
-                            continue;
-                        }
-
-                        DBObject obj = tr.GetObject(id, OpenMode.ForRead, true);
-                        if (id.IsErased)
-                        {
-                            if (MoldingEntities.IsCarrier(obj))
-                            {
-                                MoldingWriter.Erased(tr, db, obj);
-                                erased++;
-                            }
-
-                            continue;
-                        }
-
-                        if (MoldingEntities.PartOwner(obj) != 0)
-                        {
-                            parts.Add(id);
-                            continue;
-                        }
-
-                        if (!MoldingEntities.IsCarrier(obj) || !MoldingEntities.Changed((Polyline)obj) || !(MoldingEntities.Read(tr, obj) is CeilingMolding molding))
-                        {
-                            continue;
-                        }
-
-                        obj.UpgradeOpen();
-                        if (MoldingEntities.IsCopy((Polyline)obj) && (molding.InRoom || molding.AwaitRoom))
-                        {
-                            MoldingRoomBinder.Rebind(molding, (Polyline)obj, rooms ??= RoomReader.All(tr, db).Select(r => r.Room).ToList()); // chép sang phòng khác → của phòng đó
-                        }
-
-                        MoldingWriter.Resync(tr, db, (Polyline)obj, molding);
-                        changed++;
-                    }
-
-                    foreach (ObjectId id in parts)
-                    {
-                        if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is Entity part && StrayPart(tr, db, part))
-                        {
-                            part.UpgradeOpen();
-                            part.Erase(); // nét gân chép theo bản COPY / mồ côi — bản chép đã có nét riêng
-                        }
-                    }
-                });
-
-                if (changed > 0 || erased > 0)
+                MoldingEditSync sync = db.Run(tr => MoldingEditSync.Run(tr, db, scope));
+                bool changed = sync.Changed > 0 || sync.Erased > 0 || sync.Broken > 0;
+                if (changed)
                 {
                     UpdateSchedules(db, settings); // MOVE / grip / COPY / ERASE chỉ → dài trong bảng đổi
                 }
 
-                ReportKept();
-                if (changed > 0 || erased > 0)
+                MoldingWriter.ReportKept();
+                if (sync.Broken > 0)
+                {
+                    Toasts.Info("Nét đáy không còn thẳng — dải chỉ thành nét thường, hình giữ nguyên", "molding");
+                }
+
+                if (changed)
                 {
                     RefreshPanels(doc);
                 }
@@ -712,57 +641,6 @@ namespace TPArch.Module.Interior.Commands
                     panel.ShowEdit(doc, items);
                 }
             }
-        }
-
-        /// <summary>Phạm vi có polyline chỉ vừa đổi hình / bị xóa / là bản chép, hoặc nét gân chép theo → cần lệnh đồng bộ (chỉ đọc).</summary>
-        internal static bool NeedsSync(Transaction tr, Database db, ICollection<long> scope)
-        {
-            RXClass polylineClass = RXObject.GetClass(typeof(Polyline));
-            foreach (long handle in scope)
-            {
-                if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || !id.ObjectClass.IsDerivedFrom(polylineClass))
-                {
-                    continue;
-                }
-
-                try
-                {
-                    DBObject obj = tr.GetObject(id, OpenMode.ForRead, true);
-                    if (MoldingEntities.IsCarrier(obj) && (obj.IsErased || MoldingEntities.Changed((Polyline)obj)))
-                    {
-                        return true;
-                    }
-
-                    if (!obj.IsErased && obj is Entity part && StrayPart(tr, db, part))
-                    {
-                        return true;
-                    }
-                }
-                catch (Autodesk.AutoCAD.Runtime.Exception)
-                {
-                    // Không mở được (đang xóa / UNDO) — bỏ qua.
-                }
-            }
-
-            return false;
-        }
-
-        /// <summary>Nét gân không còn thuộc chỉ nào (chỉ gốc mất / không liệt kê nét này — tức là bản COPY chép theo).</summary>
-        private static bool StrayPart(Transaction tr, Database db, Entity part)
-        {
-            long owner = MoldingEntities.PartOwner(part);
-            if (owner == 0)
-            {
-                return false;
-            }
-
-            if (!db.TryGetObjectId(new Handle(owner), out ObjectId ownerId) || ownerId.IsErased)
-            {
-                return true;
-            }
-
-            MoldingMark? mark = MoldingEntities.ReadMark(tr.GetObject(ownerId, OpenMode.ForRead));
-            return mark is null || !mark.Parts.Contains(part.Handle.Value);
         }
 
         /// <summary>Rê như PLINE: bấm = thêm điểm, F lật, U lùi, Enter / Space xong; Esc = dừng (giữ đoạn đã bấm như PLINE). false = không có gì để vẽ.</summary>
@@ -793,129 +671,6 @@ namespace TPArch.Module.Interior.Commands
                 }
 
                 return jig.Points.Count >= 2;
-            }
-        }
-
-        /// <summary>Nét CAD người dùng đã tự sửa nên chỉ không trả lại / không cắt → một dòng báo (spec ceiling-molding "Chỉ che nét thấy").</summary>
-        private static void ReportKept()
-        {
-            int kept = MoldingWriter.KeptLines;
-            MoldingWriter.KeptLines = 0;
-            if (kept > 0)
-            {
-                Toasts.Warning($"Giữ {kept} nét bạn đã tự sửa sau chỉ / len", "molding");
-            }
-        }
-
-        /// <summary>
-        /// C: chỉ trên mặt cắt (người dùng 21/12): bấm góc trần → bấm các góc gấp của tường → điểm cuối, Enter xong (MỘT điểm + Enter = biên dạng cắt đơn như cũ). Trong lúc bấm:
-        /// F lật biên dạng ở góc vừa bấm, C đổi đầu (cắt → thấy → cụt), U lùi. Enter khi chưa bấm góc trần / Esc → về lời nhắc chính.
-        /// </summary>
-        private static (int Placed, string? Next) Section(Editor ed, Database db, ProjectSettings settings, MoldingSectionJig jig, CeilingMolding template,
-            Action<MoldingRunJig?> track, MoldingPanelHost? host, MoldingTool tool)
-        {
-            int placed = 0;
-            while (true)
-            {
-                PromptResult result = ed.Drag(jig);
-                if (result.Status == PromptStatus.Keyword)
-                {
-                    if (result.StringResult == MoldingSectionJig.KeyFlip)
-                    {
-                        jig.Flip = !jig.Flip;
-                        MoldingDrawState.For(template.Place).SectionFlip = jig.Flip;
-                    }
-                    else
-                    {
-                        return (placed, MoldingModeKeys.ModeOf(result.StringResult));
-                    }
-
-                    continue;
-                }
-
-                if (result.Status != PromptStatus.OK || double.IsNaN(jig.Cursor.X))
-                {
-                    return (placed, null);
-                }
-
-                var run = new MoldingRunJig(jig.Cursor, template, jig.Flip, MoldingPreview.DashSize(ed)) { EndB = MoldingDrawState.For(template.Place).RunEnd };
-                track(run);
-                host?.RefreshDraw(template, "mặt cắt · bấm góc gấp, điểm cuối");
-                bool? done = null;
-                try
-                {
-                    while (done is null)
-                    {
-                        PromptResult step = ed.Drag(run);
-                        if (step.Status == PromptStatus.Keyword)
-                        {
-                            switch (step.StringResult)
-                            {
-                                case MoldingRunJig.KeyFlip:
-                                    run.FlipLast();
-                                    break;
-                                case MoldingRunJig.KeyEnd:
-                                    run.NextEnd();
-                                    MoldingDrawState.For(template.Place).RunEnd = run.EndB; // nhớ cho lần vẽ sau (AGENTS mục 22)
-                                    break;
-                                case MoldingRunJig.KeyUndo:
-                                    if (!run.Undo())
-                                    {
-                                        done = false; // lùi hết → bấm lại góc trần
-                                    }
-
-                                    break;
-                            }
-
-                            continue;
-                        }
-
-                        if (step.Status == PromptStatus.OK)
-                        {
-                            if (!double.IsNaN(run.Cursor.X))
-                            {
-                                run.Add(run.Cursor);
-                            }
-                        }
-                        else
-                        {
-                            done = step.Status == PromptStatus.None;
-                        }
-                    }
-                }
-                finally
-                {
-                    track(null);
-                    host?.RefreshDraw(template, "mặt cắt · bấm " + tool.CornerWord);
-                }
-
-                if (done != true)
-                {
-                    if (done is null)
-                    {
-                        return (placed, null);
-                    }
-
-                    continue;
-                }
-
-                CeilingMolding molding = Fresh(template);
-                MoldingRun? data = run.Run(false);
-                if (data is null)
-                {
-                    jig.Flip = run.Flip;
-                    MoldingDrawState.For(template.Place).SectionFlip = run.Flip;
-                    List<Vector2> outline = MoldingRules.SectionOutline(MoldingRules.Scaled(molding), run.First, run.Flip, molding.Away);
-                    db.Run(tr => MoldingWriter.CreateSection(tr, db, settings, db.CurrentSpaceId, outline, molding));
-                }
-                else
-                {
-                    MoldingWriter.KeptLines = 0;
-                    db.Run(tr => MoldingWriter.CreateRun(tr, db, settings, db.CurrentSpaceId, data, molding));
-                    ReportKept();
-                }
-
-                placed++;
             }
         }
 
@@ -961,7 +716,7 @@ namespace TPArch.Module.Interior.Commands
 
             if (!molding.IsFloor)
             {
-                List<Vector2> edge = MoldingRules.EdgeFromWall(wall, closed, molding.WallLeft, molding.Width, molding.SquareEnds);
+                List<Vector2> edge = MoldingRules.EdgeFromWall(wall, closed, molding.WallLeft, molding.Width, molding.Ends);
                 if (edge.Count < (closed ? 3 : 2))
                 {
                     return 0;

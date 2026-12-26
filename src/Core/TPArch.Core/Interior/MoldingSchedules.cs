@@ -92,7 +92,7 @@ namespace TPArch.Core.Interior
                 return 0;
             }
 
-            List<Vector2> wall = molding.IsFloor ? edge.ToList() : MoldingRules.WallPath(edge, closed, molding.WallLeft, molding.Width, molding.SquareEnds);
+            List<Vector2> wall = molding.IsFloor ? edge.ToList() : MoldingRules.WallPath(edge, closed, molding.WallLeft, molding.Width, molding.Ends);
             return MoldingRules.Length(wall, closed);
         }
 

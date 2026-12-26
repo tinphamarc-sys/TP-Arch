@@ -257,6 +257,7 @@ namespace TPArch.Module.Walls.Services
                     move.ApplyTo(wall);
                 }
 
+                WallGripRules.CloseLoop(wall, WallsRuntime.AutoJoin ? wall.Thickness : 0);
                 try
                 {
                     List<PendingGrip> doors = moves.Where(m => m.OpeningId != null).ToList();

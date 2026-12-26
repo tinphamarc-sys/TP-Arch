@@ -33,7 +33,7 @@ namespace TPArch.Core.Walls
     {
         public bool Unchanged { get; set; }
 
-        /// <summary>Cả vòng dời / xoay nguyên khối (MOVE / ROTATE) — <see cref="Map"/>.</summary>
+        /// <summary>Cả vòng dời / xoay / lật / phóng đều nguyên khối (MOVE / ROTATE / MIRROR / SCALE) — <see cref="Map"/>.</summary>
         public bool Moved { get; set; }
 
         public Vector2 Translation { get; set; }
@@ -46,6 +46,9 @@ namespace TPArch.Core.Walls
         /// <summary>Phép dời có LẬT (MIRROR — 02/12): lật trục y quanh <see cref="Pivot"/> trước khi xoay.</summary>
         public bool Mirrored { get; set; }
 
+        /// <summary>Phóng to / nhỏ đều mấy lần (SCALE — 25/12); 1 = giữ cỡ.</summary>
+        public double Scale { get; set; } = 1;
+
         public List<WallRegionShift> Shifts { get; } = new List<WallRegionShift>();
 
         /// <summary>Không hiểu được (thêm / bớt đỉnh, cạnh xiên, một mặt dời không đều) → giữ hình đối tác, báo.</summary>
@@ -53,9 +56,9 @@ namespace TPArch.Core.Walls
 
         public string Reason { get; set; } = string.Empty;
 
-        /// <summary>Phép dời / xoay của vòng (chỉ có nghĩa khi <see cref="Moved"/>).</summary>
+        /// <summary>Phép dời / xoay / lật / phóng của vòng (chỉ có nghĩa khi <see cref="Moved"/>).</summary>
         public Vector2 Map(Vector2 point) =>
-            Pivot + Translation + WallRegionEdits.Rotate(Mirrored ? WallRegionEdits.Flip(point - Pivot) : point - Pivot, Rotation);
+            Pivot + Translation + (WallRegionEdits.Rotate(Mirrored ? WallRegionEdits.Flip(point - Pivot) : point - Pivot, Rotation) * Scale);
     }
 
     /// <summary>
@@ -139,7 +142,7 @@ namespace TPArch.Core.Walls
             }
 
             bool flipped = Enumerable.Range(0, now.Count).Any(i => Math.Abs(now[i].Bulge - bulges[i]) > 1e-4);
-            if (!Rigid(drawn.Points, now.Select(v => v.Point).ToList(), edit) || edit.Mirrored != flipped)
+            if (!Rigid(drawn.Points, now.Select(v => v.Point).ToList(), !original.Open, edit) || edit.Mirrored != flipped)
             {
                 edit.Reason = "Vùng có đoạn cong bị sửa — chỉ hiểu dời / xoay cả vùng.";
             }
@@ -158,7 +161,7 @@ namespace TPArch.Core.Walls
                 return edit;
             }
 
-            if (Rigid(was, now, edit))
+            if (Rigid(was, now, !original.Open, edit))
             {
                 return edit;
             }
@@ -239,36 +242,14 @@ namespace TPArch.Core.Walls
         public static Vector2 Rotate(Vector2 v, double angle) =>
             new Vector2((v.X * Math.Cos(angle)) - (v.Y * Math.Sin(angle)), (v.X * Math.Sin(angle)) + (v.Y * Math.Cos(angle)));
 
-        /// <summary>Mọi đỉnh theo cùng một phép LẬT (MIRROR: lật trục y quanh đỉnh đầu rồi xoay) → <see cref="WallRegionEdit.Mirrored"/> (02/12 — sửa tường tự do).</summary>
-        private static bool Mirrored(IReadOnlyList<Vector2> was, IReadOnlyList<Vector2> now, int longest, WallRegionEdit edit)
-        {
-            int n = was.Count;
-            Vector2 pivot = was[0];
-            Vector2 before = Flip(was[(longest + 1) % n] - was[longest]);
-            Vector2 after = now[(longest + 1) % n] - now[longest];
-            double rotation = before.Length > Tolerance && after.Length > Tolerance ? Math.Atan2(before.Cross(after), before.Dot(after)) : 0;
-            Vector2 translation = now[0] - was[0];
-            for (int i = 0; i < n; i++)
-            {
-                if ((pivot + translation + Rotate(Flip(was[i] - pivot), rotation)).DistanceTo(now[i]) > Tolerance)
-                {
-                    return false;
-                }
-            }
-
-            edit.Moved = true;
-            edit.Mirrored = true;
-            edit.Translation = translation;
-            edit.Rotation = rotation;
-            edit.Pivot = pivot;
-            return true;
-        }
-
         /// <summary>Lật qua trục x.</summary>
         internal static Vector2 Flip(Vector2 v) => new Vector2(v.X, -v.Y);
 
-        /// <summary>Mọi đỉnh theo cùng một phép dời / xoay (không lật) → ghi vào <paramref name="edit"/> (Unchanged / Moved).</summary>
-        private static bool Rigid(IReadOnlyList<Vector2> was, IReadOnlyList<Vector2> now, WallRegionEdit edit)
+        /// <summary>
+        /// Mọi đỉnh theo cùng một phép dời / xoay, có khi kèm lật (MIRROR) hay phóng đều (SCALE) → ghi vào <paramref name="edit"/> (Unchanged / Moved). Thử lần lượt từ phép đơn giản: hình
+        /// đối xứng khớp nhiều phép thì lấy phép ít đổi nhất. Nét hở (lớp trát rời) không xét phóng: một đoạn thẳng dài ra cũng "khớp" phép phóng.
+        /// </summary>
+        private static bool Rigid(IReadOnlyList<Vector2> was, IReadOnlyList<Vector2> now, bool closed, WallRegionEdit edit)
         {
             int n = was.Count;
             if (n == 0 || now.Count != n)
@@ -280,36 +261,44 @@ namespace TPArch.Core.Walls
             int longest = Enumerable.Range(0, n).OrderByDescending(i => was[(i + 1) % n].DistanceTo(was[i])).First();
             Vector2 before = was[(longest + 1) % n] - was[longest];
             Vector2 after = now[(longest + 1) % n] - now[longest];
-            double rotation = before.Length > Tolerance && after.Length > Tolerance
-                ? Math.Atan2(before.Cross(after), before.Dot(after))
-                : 0;
-            if (Math.Abs(rotation) <= AngleTolerance)
-            {
-                rotation = 0;
-            }
-
+            bool measured = before.Length > Tolerance && after.Length > Tolerance;
+            double ratio = measured && closed && n > 2 ? after.Length / before.Length : 1;
             Vector2 pivot = was[0];
             Vector2 translation = now[0] - was[0];
-            for (int i = 0; i < n; i++)
+            foreach (double scale in Math.Abs(ratio - 1) > 1e-6 ? new[] { 1, ratio } : new[] { 1.0 })
             {
-                Vector2 mapped = pivot + translation + Rotate(was[i] - pivot, rotation);
-                if (mapped.DistanceTo(now[i]) > Tolerance)
+                foreach (bool mirrored in new[] { false, true })
                 {
-                    return Mirrored(was, now, longest, edit);
+                    Vector2 edge = mirrored ? Flip(before) : before;
+                    double rotation = measured ? Math.Atan2(edge.Cross(after), edge.Dot(after)) : 0;
+                    if (!mirrored && Math.Abs(rotation) <= AngleTolerance)
+                    {
+                        rotation = 0;
+                    }
+
+                    if (Enumerable.Range(0, n).Any(i =>
+                        (pivot + translation + (Rotate(mirrored ? Flip(was[i] - pivot) : was[i] - pivot, rotation) * scale)).DistanceTo(now[i]) > Tolerance))
+                    {
+                        continue;
+                    }
+
+                    if (!mirrored && scale == 1 && rotation == 0 && translation.Length <= Tolerance)
+                    {
+                        edit.Unchanged = true;
+                        return true;
+                    }
+
+                    edit.Moved = true;
+                    edit.Mirrored = mirrored;
+                    edit.Scale = scale;
+                    edit.Translation = translation;
+                    edit.Rotation = rotation;
+                    edit.Pivot = pivot;
+                    return true;
                 }
             }
 
-            if (rotation == 0 && translation.Length <= Tolerance)
-            {
-                edit.Unchanged = true;
-                return true;
-            }
-
-            edit.Moved = true;
-            edit.Translation = translation;
-            edit.Rotation = rotation;
-            edit.Pivot = pivot;
-            return true;
+            return false;
         }
     }
 }

@@ -113,6 +113,15 @@ namespace TPArch.Core.Project
             return copy;
         }
 
+        /// <summary>Mặt cắt đổi tên (<see cref="DeployRenames"/>): cùng món, khóa hình mới.</summary>
+        public DeployTag WithView(string view, string key)
+        {
+            var copy = (DeployTag)MemberwiseClone();
+            copy.View = view ?? string.Empty;
+            copy.Key = key ?? string.Empty;
+            return copy;
+        }
+
         public DeployTag WithRef(Vector2? point)
         {
             var copy = (DeployTag)MemberwiseClone();

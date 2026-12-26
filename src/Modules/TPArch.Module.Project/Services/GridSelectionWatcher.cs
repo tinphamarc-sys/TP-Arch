@@ -21,6 +21,9 @@ namespace TPArch.Module.Project.Services
     /// </summary>
     internal sealed class GridSelectionWatcher : IDisposable
     {
+        /// <summary>Chọn nhiều hơn chừng này nét thì không phải các khúc của một trục — khỏi mở từng nét ra đọc.</summary>
+        private const int MaxPieces = 50;
+
         /// <summary>Nét đứt gióng đầu trục của trục đang chọn (người dùng 26/11: "có nét đứt ảo thể hiện đường gióng, giống trong Revit").</summary>
         private static readonly TransientPreview Guides = new TransientPreview();
 
@@ -308,13 +311,13 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>
-        /// Đúng MỘT đối tượng được chọn: block trục → trục đó; block lưới bản cũ / block nhóm Hệ trục đang đóng → trục gần chỗ bấm nhất; còn lại → null. Kèm neo + biến
-        /// đổi toạ độ lưới → màn hình (để vẽ đường gióng).
+        /// Đúng MỘT đối tượng được chọn: nét trục → trục đó (nét bị cắt: chọn một khúc hay mọi khúc đều được); block lưới bản cũ / block nhóm Hệ trục đang đóng → trục gần chỗ bấm nhất; còn lại
+        /// → null. Kèm neo + biến đổi toạ độ lưới → màn hình (để vẽ đường gióng).
         /// </summary>
         private (string AxisId, long Anchor, Matrix3d Display)? PickedAxis(Document doc)
         {
             PromptSelectionResult selection = doc.Editor.SelectImplied();
-            if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count != 1)
+            if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count == 0 || (selection.Value.Count > 1 && !SameAxis(doc, selection.Value.GetObjectIds())))
             {
                 return null;
             }
@@ -371,6 +374,22 @@ namespace TPArch.Module.Project.Services
             }
 
             return best;
+        }
+
+        /// <summary>Mọi đối tượng đang chọn đều là khúc của cùng một nét trục (BREAK / TRIM khoét giữa).</summary>
+        private static bool SameAxis(Document doc, ObjectId[] ids)
+        {
+            RXClass polyline = RXObject.GetClass(typeof(Polyline));
+            if (ids.Length > MaxPieces || ids.Any(id => !id.ObjectClass.IsDerivedFrom(polyline)))
+            {
+                return false;
+            }
+
+            return doc.ReadOnly(tr =>
+            {
+                List<GridAxisRef?> axes = ids.Select(id => GridAxisReader.TryRead(tr, tr.GetObject(id, OpenMode.ForRead))).ToList();
+                return axes.All(a => a != null && a.Pieces != null && a.Grid == axes[0]!.Grid && a.Axis == axes[0]!.Axis);
+            });
         }
 
         /// <summary>Lưới đã đặt của block neo <paramref name="anchor"/> (chỉ đọc — AGENTS mục 20); không còn → null.</summary>

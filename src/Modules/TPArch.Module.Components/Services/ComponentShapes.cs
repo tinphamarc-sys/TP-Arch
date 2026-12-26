@@ -28,10 +28,16 @@ namespace TPArch.Module.Components.Services
             /// <summary>Đa giác kín lớn nhất (cung chia dây cung); rỗng = không có.</summary>
             public List<Vector2> Outline { get; } = new List<Vector2>();
 
+            /// <summary>Chính đa giác đó, đỉnh + cung đúng như trên nét.</summary>
+            public List<BulgePoint> Loop { get; } = new List<BulgePoint>();
+
             /// <summary>Hình tròn lớn nhất (bán kính 0 = không có).</summary>
             public double Radius { get; set; }
 
             public Vector2 Center { get; set; }
+
+            /// <summary>Điểm neo của chữ đầu tiên (nhãn sàn); null = không có chữ.</summary>
+            public Vector2? Label { get; set; }
 
             /// <summary>Số đối tượng không phải ATTDEF / hatch.</summary>
             public int Curves { get; set; }
@@ -62,6 +68,11 @@ namespace TPArch.Module.Components.Services
                     continue;
                 }
 
+                if (shape.Label is null && entity is DBText text)
+                {
+                    shape.Label = Anchor(text);
+                }
+
                 shape.Curves++;
                 if (!entity.Visible)
                 {
@@ -75,15 +86,7 @@ namespace TPArch.Module.Components.Services
                 }
                 else if (entity is Polyline polyline && polyline.NumberOfVertices >= 3)
                 {
-                    var points = new List<Vector2>();
-                    for (int i = 0; i < polyline.NumberOfVertices; i++)
-                    {
-                        Vector2 a = polyline.GetPoint3dAt(i).ToVector2();
-                        Vector2 b = polyline.GetPoint3dAt((i + 1) % polyline.NumberOfVertices).ToVector2();
-                        points.AddRange(Math.Abs(polyline.GetBulgeAt(i)) > 1e-9 ? ArcFit.Densify(a, b, polyline.GetBulgeAt(i)).Where(p => !p.IsEqualTo(b)) : new List<Vector2> { a });
-                    }
-
-                    points = Polyline2.RemoveDuplicates(points, true);
+                    List<Vector2> points = Points(polyline);
                     bool closed = polyline.Closed || (polyline.NumberOfVertices > 3 && polyline.StartPoint.DistanceTo(polyline.EndPoint) < Same);
                     double size = Math.Abs(Polyline2.SignedArea(points));
                     if (closed && size > area)
@@ -91,6 +94,8 @@ namespace TPArch.Module.Components.Services
                         area = size;
                         shape.Outline.Clear();
                         shape.Outline.AddRange(points);
+                        shape.Loop.Clear();
+                        shape.Loop.AddRange(PolylineShapes.Loop(polyline));
                     }
                 }
             }
@@ -98,6 +103,23 @@ namespace TPArch.Module.Components.Services
             cache[blockId] = shape;
             return shape;
         }
+
+        /// <summary>Các đỉnh của nét kín, cung chia thành dây cung, bỏ đỉnh trùng.</summary>
+        public static List<Vector2> Points(Polyline polyline)
+        {
+            var points = new List<Vector2>();
+            for (int i = 0; i < polyline.NumberOfVertices; i++)
+            {
+                Vector2 a = polyline.GetPoint3dAt(i).ToVector2();
+                Vector2 b = polyline.GetPoint3dAt((i + 1) % polyline.NumberOfVertices).ToVector2();
+                points.AddRange(Math.Abs(polyline.GetBulgeAt(i)) > 1e-9 ? ArcFit.Densify(a, b, polyline.GetBulgeAt(i)).Where(p => !p.IsEqualTo(b)) : new List<Vector2> { a });
+            }
+
+            return Polyline2.RemoveDuplicates(points, true);
+        }
+
+        /// <summary>Điểm neo của chữ: căn trái dưới → điểm đặt, căn kiểu khác → điểm căn.</summary>
+        public static Vector2 Anchor(DBText text) => (text.Justify == AttachmentPoint.BaseLeft ? text.Position : text.AlignmentPoint).ToVector2();
 
         /// <summary>Định nghĩa vừa vẽ lại trong giao dịch này → đọc lại lần sau.</summary>
         public static void Forget(Transaction tr, ObjectId blockId)
@@ -124,6 +146,21 @@ namespace TPArch.Module.Components.Services
 
             Vector2 center = shape.Outline.Count > 0 ? Middle(shape.Outline) : shape.Center;
             return shape.Curves != 1 || shape.Hatches > 1 || center.Length > Same;
+        }
+
+        /// <summary>Nét bao là hình chữ nhật nằm thẳng theo trục khối → góc dưới trái + góc trên phải; hình khác → null.</summary>
+        public static (Vector2 Min, Vector2 Max)? Rectangle(IReadOnlyList<Vector2> outline)
+        {
+            List<Vector2> clean = outline.Count >= 4 ? TPArch.Core.Walls.WallFree.Clean(outline, 0.1) : new List<Vector2>();
+            if (clean.Count != 4)
+            {
+                return null;
+            }
+
+            var min = new Vector2(clean.Min(p => p.X), clean.Min(p => p.Y));
+            var max = new Vector2(clean.Max(p => p.X), clean.Max(p => p.Y));
+            bool straight = clean.All(p => (Math.Abs(p.X - min.X) < Same || Math.Abs(p.X - max.X) < Same) && (Math.Abs(p.Y - min.Y) < Same || Math.Abs(p.Y - max.Y) < Same));
+            return straight && max.X - min.X > 1 && max.Y - min.Y > 1 ? (min, max) : ((Vector2 Min, Vector2 Max)?)null;
         }
 
         private static Vector2 Middle(IReadOnlyList<Vector2> points) =>

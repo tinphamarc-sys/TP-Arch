@@ -25,7 +25,8 @@ namespace TPArch.Module.Project.Services
         private static readonly HashSet<string> FollowUps = new HashSet<string>(StringComparer.Ordinal)
         {
             ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeployCeilingEdge, ProjectCommandNames.DimSyncAuto, ProjectCommandNames.SymbolSyncAuto,
-            "TPA_INTERIOR_SYNC_AUTO", "TPA_SHEET_SYNC_AUTO", "TPA_TABLE_SYNC_AUTO", "TPA_CEILING_MOLDING_SYNC_AUTO", "TPA_SKIRTING_DOORS_AUTO",
+            ProjectCommandNames.GroupMoveAuto,
+            "TPA_INTERIOR_SYNC_AUTO", "TPA_SHEET_SYNC_AUTO", "TPA_TABLE_SYNC_AUTO", "TPA_CEILING_MOLDING_SYNC_AUTO", "TPA_SKIRTING_DOORS_AUTO", "TPA_ROOM_WALLS_AUTO",
         };
 
         private readonly HashSet<Document> _attached = new HashSet<Document>();

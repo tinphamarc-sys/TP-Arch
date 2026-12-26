@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Grids;
@@ -81,6 +84,7 @@ namespace TPArch.Module.Project.Services
                 FollowComponents = system.FollowComponents,
                 Scale = placed?.ScaleOr(ProjectRuntime.Settings?.GetCurrent()?.DrawingScale ?? GridScales.Default) ?? GridScales.Default,
                 Summary = GridTable.Summary(system),
+                ErasedBubbles = ErasedBubbles(doc, anchor, info.Id),
             });
             ShowDims(doc, info.Id, placed);
             if (!wasEditing)
@@ -97,6 +101,20 @@ namespace TPArch.Module.Project.Services
                 }
 
                 window.ShowNear(owner, x, y);
+            }
+        }
+
+        private static (bool Start, bool End) ErasedBubbles(Document doc, long anchor, string axisId)
+        {
+            try
+            {
+                return anchor != 0 && doc.Database.TryGetObjectId(new Handle(anchor), out ObjectId id) && !id.IsErased
+                    ? doc.ReadOnly(tr => GridAxisReader.ErasedBubbles(tr, tr.GetObject(id, OpenMode.ForRead), axisId))
+                    : (false, false);
+            }
+            catch (System.Exception)
+            {
+                return (false, false); // không đọc được → ô bóng theo lưới
             }
         }
 
@@ -149,7 +167,7 @@ namespace TPArch.Module.Project.Services
             {
                 try
                 {
-                    AcApp.DocumentManager.MdiActiveDocument?.Editor.SetImpliedSelection(Array.Empty<Autodesk.AutoCAD.DatabaseServices.ObjectId>());
+                    AcApp.DocumentManager.MdiActiveDocument?.Editor.SetImpliedSelection(Array.Empty<ObjectId>());
                 }
                 catch (System.Exception)
                 {

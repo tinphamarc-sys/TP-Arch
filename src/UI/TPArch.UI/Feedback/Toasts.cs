@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
@@ -16,7 +17,11 @@ namespace TPArch.UI.Feedback
     /// </summary>
     public static class Toasts
     {
+        /// <summary>Nút của thông báo gọi thẳng một việc (Hoàn tác), không gửi lệnh AutoCAD.</summary>
+        private const string Callback = "*";
+
         private static readonly ToastBook Book = new ToastBook();
+        private static readonly Dictionary<long, Action> Undos = new Dictionary<long, Action>();
         private static DispatcherTimer? _timer;
 
         /// <summary>Danh sách đang hiện (khung palette bind vào đây).</summary>
@@ -32,6 +37,28 @@ namespace TPArch.UI.Feedback
         public static void Warning(string text, string? group = null) => Show(NoticeKind.Warning, text, group);
 
         public static void Error(string text, string? group = null) => Show(NoticeKind.Error, text, group);
+
+        /// <summary>Xóa thứ không nằm trong bản vẽ (mẫu, kiểu trên máy…) thì không hỏi lại: xóa luôn, kèm nút Hoàn tác.</summary>
+        public static void Undoable(string text, Action undo)
+        {
+            if (undo is null)
+            {
+                throw new ArgumentNullException(nameof(undo));
+            }
+
+            try
+            {
+                if (Book.Post(NoticeKind.Success, text, DateTime.UtcNow, null, "Hoàn tác", Callback) is Notice notice)
+                {
+                    Undos[notice.Id] = undo;
+                    Sync();
+                }
+            }
+            catch (Exception)
+            {
+                // như Show: thông báo hỏng không được làm hỏng việc vừa làm
+            }
+        }
 
         /// <param name="actionLabel">Chữ trên nút (1–2 chữ, vd. "Xem").</param>
         /// <param name="actionCommand">Lệnh TPA_* gửi khi bấm.</param>
@@ -73,17 +100,26 @@ namespace TPArch.UI.Feedback
 
         internal static void Act(ToastItem item)
         {
-            if (!string.IsNullOrEmpty(item.ActionCommand))
+            Undos.TryGetValue(item.Id, out Action? undo);
+            Dismiss(item.Id);
+            if (undo != null)
+            {
+                undo();
+            }
+            else if (!string.IsNullOrEmpty(item.ActionCommand) && item.ActionCommand != Callback)
             {
                 Commands?.Send(item.ActionCommand!);
             }
-
-            Dismiss(item.Id);
         }
 
         private static void Sync()
         {
             var visible = Book.Visible.ToList();
+            foreach (long gone in Undos.Keys.Where(id => visible.All(n => n.Id != id)).ToList())
+            {
+                Undos.Remove(gone);
+            }
+
             for (int i = Items.Count - 1; i >= 0; i--)
             {
                 if (visible.All(n => n.Id != Items[i].Id))

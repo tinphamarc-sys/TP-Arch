@@ -1,0 +1,45 @@
+# Một tầng có lưới một nhịp 9 × 8 m, phòng 5 × 4 m có cửa, cột ở góc trên phải, giường; rồi hàm LISP xem khối tầng (dùng chung: kem _khoi-tang)
+lenh _.OSMODE 0
+lenh TPA_LEVELS_FORM
+cho 1500
+nut "Lưu"
+cho 1500
+xong
+lenh _.ZOOM _W -9000,-7000 22000,19000
+xong
+lenh TPA_GRID_QUICK
+cho 1200
+nhap "Từ trái sang phải" "9000"
+nhap "Từ dưới lên trên" "8000"
+nut "Vẽ"
+cho 800
+go -1500,-1500
+phim ENTER
+xong
+kem _phong
+kem _dem-tuong
+lenh TPA_FURNITURE_PLACE
+cho 1500
+bam 3500,1200
+cho 500
+phim ESC
+xong
+lenh TPA_COLUMN_PLACE
+cho 1200
+go 5050,4050
+phim ENTER
+cho 300
+phim ENTER
+xong
+# khoi "TUONG" = các bản chèn của khối đó ở Model; tuthe in chỗ, tỷ lệ, góc (độ); mon in chỗ + góc của cửa, cột, đồ; tag in chỗ + diện tích ghi trên tên phòng
+lenh (defun khoi (duoi / s) (setq s (ssget "_X" (list (cons 0 "INSERT") (cons 2 (strcat "*-" duoi "*")) (cons 410 "Model")))) (if s s (ssadd)))
+lenh (defun so (x) (rtos x 2 0))
+lenh (defun do2 (a) (rtos (/ (* 180.0 a) pi) 2 0))
+lenh (defun xep (l) (vl-sort l (function <)))
+lenh (defun cho1 (e / d) (setq d (entget e)) (strcat (so (cadr (assoc 10 d))) "," (so (caddr (assoc 10 d))) " " (rtos (cdr (assoc 41 d)) 2 2) " " (rtos (cdr (assoc 42 d)) 2 2) " " (do2 (cdr (assoc 50 d)))))
+lenh (defun lietke (mau / s i r) (setq s (ssget "_X" (list (cons 0 "INSERT") (cons 2 mau) (cons 410 "Model"))) i 0 r nil) (while (and s (< i (sslength s))) (setq r (cons (cho1 (ssname s i)) r) i (1+ i))) (apply (function strcat) (mapcar (function (lambda (x) (strcat " [" x "]"))) (xep r))))
+lenh (defun tuthe (nhan) (princ (strcat "\n" nhan " TUONG" (lietke "*-TUONG*") " VATDUNG" (lietke "*-VATDUNG*"))) (princ))
+lenh (defun mon (nhan) (princ (strcat "\n" nhan " CUA" (lietke "*_CUA_*") " COT" (lietke "*_COT_*") " DO" (lietke "*_NT_*"))) (princ))
+lenh (defun tag (nhan / s o) (vl-load-com) (setq s (ssget "_X" (list (cons 0 "INSERT") (cons 2 "*_PHONG_*")))) (princ (strcat "\n" nhan " PHONG " (cho1 (ssname s 0)))) (foreach o (vlax-invoke (vlax-ename->vla-object (ssname s 0)) (quote GetAttributes)) (if (= "DIEN_TICH" (vla-get-TagString o)) (princ (strcat " " (substr (vla-get-TextString o) 1 5))))) (princ))
+lenh (defun dau (ten / e d n) (setq e (cdr (assoc -2 (tblsearch "BLOCK" ten))) n 0) (while e (setq d (entget e (list "*"))) (if (assoc -3 d) (setq n (1+ n))) (setq e (entnext e))) n)
+xong

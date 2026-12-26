@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
 using System.Text;
+using TPArch.Core.Interop;
 
 namespace TPArch.Core.Persistence
 {
@@ -104,7 +105,7 @@ namespace TPArch.Core.Persistence
     {
         public const string Extension = ".tpaproj";
 
-        public const string FileFilter = "Template dự án TP-Arch (*.tpaproj)|*.tpaproj";
+        public const string FileFilter = "Mẫu dự án TP-Arch (*.tpaproj)|*.tpaproj";
 
         /// <summary>Thư mục sao lưu tự động trong %AppData%\TPArch (không đưa vào hồ sơ).</summary>
         public const string BackupFolder = "Backups";
@@ -118,8 +119,8 @@ namespace TPArch.Core.Persistence
         /// <summary>File lớn hơn (byte) không đưa vào hồ sơ.</summary>
         public const long MaxFileBytes = 50L * 1024 * 1024;
 
-        /// <summary>Bản ghi riêng của TỪNG file bản vẽ (mục lục vân tay, nhật ký đối tác) — không mang sang dự án / máy khác.</summary>
-        public static readonly IReadOnlyCollection<string> FileOnlyKeys = new[] { "TPA_INDEX", "TPA_CHANGELOG" };
+        /// <summary>Bản ghi riêng của TỪNG file bản vẽ (mục lục vân tay, nhật ký đối tác, số đếm bước Ctrl+Z) — không mang sang dự án / máy khác.</summary>
+        public static readonly IReadOnlyCollection<string> FileOnlyKeys = new[] { "TPA_INDEX", "TPA_CHANGELOG", UndoGroups.StepKey };
 
         /// <summary>"Về mặc định của tool": ⚙ Tiêu chuẩn + kịch bản bản vẽ. Giữ thông tin dự án, tầng, lưới, kiểu tường / cửa / cấu kiện và mọi đối tượng.</summary>
         public static readonly IReadOnlyCollection<string> ResetKeys = new[] { "TPA_SETTINGS", "TPA_VIEWTEMPLATES" };
@@ -179,12 +180,12 @@ namespace TPArch.Core.Persistence
             }
             catch (Exception ex) when (!(ex is InvalidDataException))
             {
-                throw new InvalidDataException("File không phải template TP-Arch (đọc không được).", ex);
+                throw new InvalidDataException("File không phải mẫu dự án TP-Arch (đọc không được).", ex);
             }
 
             if (package is null || !string.Equals(package.Format, ProjectPackage.FormatName, StringComparison.Ordinal))
             {
-                throw new InvalidDataException("File không phải template TP-Arch.");
+                throw new InvalidDataException("File không phải mẫu dự án TP-Arch.");
             }
 
             if (package.Version > ProjectPackage.CurrentVersion)

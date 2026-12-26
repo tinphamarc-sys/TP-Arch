@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interior;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
@@ -43,9 +44,8 @@ namespace TPArch.Module.Interior.Services
                     continue;
                 }
 
-                carrier.UpgradeOpen();
                 MoldingRooms.Attach(molding, room, null);
-                MoldingWriter.Write(tr, db, carrier, molding);
+                MoldingWriter.WriteData(tr, tr.ForWriting(carrier), molding); // chỉ đổi phòng; bản chép còn chờ đồng bộ chỉ nhận lại các nét chép theo
                 count++;
             }
 

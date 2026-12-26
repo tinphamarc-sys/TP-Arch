@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Core.Persistence;
@@ -12,7 +13,36 @@ namespace TPArch.Cad.AutoCAD.Walls
     /// </summary>
     public static class FreeDoorEntities
     {
+        /// <summary>XData của dấu cửa đứng riêng / cửa trên nét CAD (<see cref="RawDoorMark"/>).</summary>
+        public const string MarkApp = "TPA_CUA_CAT";
+
         private static readonly RXClass ReferenceClass = RXObject.GetClass(typeof(BlockReference));
+
+        /// <summary>Dấu cắt của block cửa (kể cả block đã xóa — mở bằng openErased); không có → null.</summary>
+        public static RawDoorMark? ReadMark(DBObject? obj)
+        {
+            if (!(obj is BlockReference))
+            {
+                return null;
+            }
+
+            using (ResultBuffer? data = obj.GetXDataForApplication(MarkApp))
+            {
+                return data is null ? null : RawDoorMark.Decode(data.AsArray().Skip(1).Select(v => v.Value as string ?? string.Empty));
+            }
+        }
+
+        /// <summary>Ghi dấu y như <paramref name="mark"/> lên block cửa (đã mở ghi).</summary>
+        public static void WriteMark(Transaction tr, BlockReference reference, RawDoorMark mark)
+        {
+            SymbolTables.EnsureRegApp(tr, reference.Database, MarkApp);
+            var values = new List<TypedValue> { new TypedValue((int)DxfCode.ExtendedDataRegAppName, MarkApp) };
+            values.AddRange(mark.Encode().Select(s => new TypedValue((int)DxfCode.ExtendedDataAsciiString, s)));
+            using (var buffer = new ResultBuffer(values.ToArray()))
+            {
+                reference.XData = buffer;
+            }
+        }
 
         /// <summary>Dữ liệu cửa tự do của đối tượng; không phải cửa tự do → null.</summary>
         public static FreeDoor? Read(Transaction tr, DBObject? obj)

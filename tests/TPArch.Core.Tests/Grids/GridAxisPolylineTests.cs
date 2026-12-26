@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
+using TPArch.Core.Persistence;
 using Xunit;
 
 namespace TPArch.Core.Tests.Grids
@@ -31,6 +32,45 @@ namespace TPArch.Core.Tests.Grids
             Assert.False(closed);
             Assert.Equal(AxisShapeChange.None, GridAxisPolyline.Read(Drawn, false, back, false).Change);
             Assert.Empty(GridAxisPolyline.Parse("xyz", out _));
+        }
+
+        [Fact]
+        public void The_Axis_Comes_Back_From_The_Line_The_Tool_Drew()
+        {
+            foreach (Curve2 axis in new[]
+            {
+                Curve2.Line(new Vector2(3600, -1500), new Vector2(3600, 10500)), Curve2.Arc(new Vector2(100, 200), 9000, 0.3, 1.4), Curve2.Arc(new Vector2(100, 200), 9000, 2, 4),
+                Curve2.Arc(new Vector2(500, 700), 6000, 0, 2 * Math.PI),
+            })
+            {
+                Curve2 back = Assert.IsType<Curve2>(GridAxisPolyline.CurveOf(GridAxisPolyline.Unpack(GridAxisPolyline.Pack(GridAxisPolyline.Of(axis, out _)))));
+                Assert.Equal(axis.Length, back.Length, 2);
+                foreach (double at in new[] { 0, 0.3, 0.8 })
+                {
+                    Assert.True(axis.PointAt(at).DistanceTo(back.PointAt(at)) < 0.01, $"{at}: {axis.PointAt(at)} ≠ {back.PointAt(at)}");
+                }
+            }
+        }
+
+        [Fact]
+        public void A_Bent_Or_Empty_Line_Is_Not_An_Axis()
+        {
+            List<BulgePoint> bent = Line(0, 0, 0, 5000);
+            bent.Add(new BulgePoint(new Vector2(3000, 8000), 0));
+            Assert.Null(GridAxisPolyline.CurveOf(bent));
+            Assert.Null(GridAxisPolyline.CurveOf(new List<BulgePoint>()));
+        }
+
+        [Fact]
+        public void Pieces_Of_A_Cut_Axis_Are_Stored_Only_When_It_Is_Cut()
+        {
+            var whole = new GridAxisRef { Grid = "g", Axis = "a", Shape = GridAxisPolyline.Pack(Drawn) };
+            DataEnvelope plain = GridAxisObjects.Serializer.Wrap(whole);
+            Assert.DoesNotContain("pieces", plain.Payload);
+            Assert.Null(GridAxisObjects.Serializer.Unwrap(plain).Pieces); // bản vẽ trước 25/12 cũng đọc ra nét liền
+
+            whole.Pieces = new List<long> { 21, 34 };
+            Assert.Equal(new long[] { 21, 34 }, GridAxisObjects.Serializer.Unwrap(GridAxisObjects.Serializer.Wrap(whole)).Pieces);
         }
 
         [Fact]
@@ -94,7 +134,7 @@ namespace TPArch.Core.Tests.Grids
         {
             GridSystem system = GridTestData.Rectangle();
             var placed = new PlacedGrid(system.Clone(), 0, 0, 0);
-            var o = new AxisObservation(GridTestData.Id(system, "2")) { Ends = (new Vector2(3600, -3000), new Vector2(3600, 10500)) };
+            var o = new AxisObservation(GridTestData.Id(system, "2")) { Line = GridAxisLine.Between(new Vector2(3600, -3000), new Vector2(3600, 10500)) };
 
             GridAxisSyncResult result = GridAxisSync.Apply(system, placed, new[] { o });
             Assert.Empty(result.Errors);
@@ -108,7 +148,7 @@ namespace TPArch.Core.Tests.Grids
         {
             GridSystem system = GridTestData.Rectangle();
             var placed = new PlacedGrid(system.Clone(), 0, 0, 0);
-            var o = new AxisObservation(GridTestData.Id(system, "2")) { Ends = (new Vector2(3600, -1500), new Vector2(4000, 10500)), HandShaped = true };
+            var o = new AxisObservation(GridTestData.Id(system, "2")) { Line = GridAxisLine.Between(new Vector2(3600, -1500), new Vector2(4000, 10500)) };
 
             GridAxisSyncResult result = GridAxisSync.Apply(system, placed, new[] { o });
             Assert.Empty(result.Errors);
@@ -136,16 +176,22 @@ namespace TPArch.Core.Tests.Grids
         }
 
         [Fact]
-        public void Refused_Edit_Is_Reported_Per_Axis()
+        public void Edit_The_Numbers_Cannot_Follow_Keeps_Only_That_Line()
         {
             GridSystem system = GridTestData.Rectangle();
             var placed = new PlacedGrid(system.Clone(), 0, 0, 0);
-            string first = GridTestData.Id(system, "1");
-            var o = new AxisObservation(first) { Moved = p => new Vector2(p.X + 500, p.Y), Mirrored = true };
+            string first = GridTestData.Id(system, "1"), third = GridTestData.Id(system, "3");
+            GridLayoutResult drawn = placed.Layout();
+            AxisObservation Observe(string id, Func<Vector2, Vector2> map) => new AxisObservation(id) { Line = GridAxisLine.Of(drawn.Axis(id)!.Curve, map) };
 
-            GridAxisSyncResult result = GridAxisSync.Apply(system, placed, new[] { o, new AxisObservation(GridTestData.Id(system, "3")) });
-            Assert.Contains(first, result.Refused);
-            Assert.DoesNotContain(GridTestData.Id(system, "3"), result.Refused);
+            GridAxisSyncResult result = GridAxisSync.Apply(system, placed, new[]
+            {
+                Observe(first, p => new Vector2(p.X + (p.Y * 0.2), p.Y)), // xô xiên
+                Observe(third, p => new Vector2(p.X + 300, p.Y)),
+            });
+            Assert.Contains(first, result.Kept);
+            Assert.DoesNotContain(third, result.Kept);
+            Assert.Equal(7500, GridLayout.Compute(result.System).Axis(third)!.Curve.Start.X, 6);
         }
     }
 }

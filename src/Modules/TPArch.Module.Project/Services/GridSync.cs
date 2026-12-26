@@ -110,6 +110,25 @@ namespace TPArch.Module.Project.Services
             return removed;
         }
 
+        /// <summary>
+        /// Neo lưới được thay bằng neo khác (MIRROR bỏ gốc, cắt rồi dán): khung mặt bằng / bộ dim / bộ tag / block nhóm đang trỏ neo cũ (<c>From</c>) → trỏ neo mới. 0 = neo cũ còn nguyên.
+        /// </summary>
+        public static void Relink(Transaction tr, Database db, ViewRenderer views, IEnumerable<(long From, long To)> moves)
+        {
+            List<(long From, long To)> list = moves.Where(m => m.From != 0 && m.From != m.To).ToList();
+            if (list.Count == 0)
+            {
+                return;
+            }
+
+            ViewSet set = ViewReader.All(tr, db);
+            List<(ObjectId Id, GroupBlockData Data)> groups = GroupBlockSpaces.Definitions(tr, db);
+            foreach ((long from, long to) in list)
+            {
+                Repoint(tr, db, set, groups, views, from, to);
+            }
+        }
+
         /// <summary>Khung mặt bằng / bộ dim / bộ tag / block nhóm đang trỏ chỗ đặt <paramref name="from"/> → trỏ <paramref name="to"/> (bộ dim / tag trùng loại thì bỏ).</summary>
         private static void Repoint(Transaction tr, Database db, ViewSet set, List<(ObjectId Id, GroupBlockData Data)> groups, ViewRenderer views, long from, long to)
         {
@@ -186,9 +205,8 @@ namespace TPArch.Module.Project.Services
                 }
 
                 placed.Scale = want;
-                reference.UpgradeOpen();
                 renderer ??= new GridRenderer(tr, db, settings);
-                renderer.Update(reference, placed);
+                renderer.Update(tr.ForWriting(reference), placed);
                 count++;
             }
 

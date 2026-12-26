@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using TPArch.Core.Selection;
 using Xunit;
@@ -17,6 +18,17 @@ namespace TPArch.Core.Tests.Selection
             Assert.Equal(7, mix.Total);
             Assert.Equal(2, mix.Others);
             Assert.Equal("5 tường · 2 cửa", mix.Summary);
+        }
+
+        [Fact]
+        public void A_Kind_With_A_Known_Number_Is_Not_Counted_By_Its_Lines()
+        {
+            // Phòng bốn tường chung một nét biên: bốn nét tim, một nét biên, một hatch.
+            string[] picked = { "tpa.wall", "tpa.wall", "tpa.wall", "tpa.wall", "tpa.wall", "tpa.wall", "tpa.opening" };
+
+            Assert.Equal("4 tường · 1 cửa", SelectionMix.Classify(picked, new Dictionary<string, int> { ["tpa.wall"] = 4 }).Summary);
+            Assert.Equal("6 tường · 1 cửa", SelectionMix.Classify(picked, new Dictionary<string, int> { ["tpa.wall"] = 0 }).Summary);
+            Assert.Equal("1 cửa", SelectionMix.Classify(new[] { "tpa.opening" }, new Dictionary<string, int> { ["tpa.wall"] = 1 }).Summary); // chọn mỗi cửa: tường chứa nó không tính
         }
 
         [Fact]

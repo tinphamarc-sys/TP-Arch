@@ -2,119 +2,68 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
-using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
-using TPArch.Core.Geometry;
-using TPArch.Core.Grids;
 using TPArch.Core.Project;
-using TPArch.Core.Settings;
 
 namespace TPArch.Module.Project.Services
 {
     /// <summary>
-    /// Block nhóm Hệ trục (ADR-0022) bị dời / xoay bằng lệnh AutoCAD (MOVE, ROTATE, grip điểm chèn) — người dùng 26/11: "hệ lưới cột vẽ ra ở bất cứ trường hợp nào
-    /// đều move tự do được, tool tự lưu thông tin để BIM". Nội dung định nghĩa giữ TOẠ ĐỘ THẬT nên chỗ đặt lưới đổi theo bản chèn gốc: mọi neo lưới trong block vẽ lại ở
-    /// chỗ mới, gốc block = nút 1-A mới, bản chèn gốc về đúng gốc (không biến đổi). CHỈ lưới dời — tường / cột / dầm đứng yên (người dùng chốt 26/11). Co giãn / lật
-    /// không nhận (chỉ giữ dời + xoay). Block đang mở sửa (B3) → bỏ qua (nội dung đang ở Model, đồng bộ trục rời lo).
+    /// Khối "Hệ trục" đang đóng (block nhóm, ADR-0022) bị sửa bằng lệnh AutoCAD — MOVE, ROTATE, MIRROR, SCALE, grip điểm chèn, cắt rồi dán, EXPLODE. Người dùng 26/11: "hệ lưới cột vẽ ra ở bất cứ
+    /// trường hợp nào đều move tự do được, tool tự lưu thông tin để BIM"; AGENTS mục 29, 37: hình sau lệnh giữ nguyên, không trả về. Định nghĩa giữ TOẠ ĐỘ THẬT, nên phép người dùng vừa làm với khối
+    /// chuyển hết vào nội dung (<see cref="GridBlockContent"/>), bản chèn về tư thế thẳng — màn hình không đổi; <see cref="GridAxisEditSync"/> rồi đọc như lưới rời vừa bị sửa y như vậy. Chỉ lưới
+    /// đổi, tường / cột / dầm đứng yên (người dùng chốt 26/11). Khối Tường / Vật dụng: <see cref="GroupBlockMoveSync"/>.
     /// </summary>
     internal static class GroupGridMoveSync
     {
-        public static bool NeedsSync(Transaction tr, Database db, ICollection<long>? scope) => Moved(tr, db, scope).Count > 0;
+        public static bool NeedsSync(Transaction tr, Database db, ICollection<long>? scope) => Edits(tr, db, scope).Count > 0;
 
-        /// <summary>Áp mọi block Hệ trục đã dời; trả true nếu có (người gọi vẽ lại khung nhìn / bộ triển khai).</summary>
-        public static bool Sync(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, ICollection<long>? scope, List<string> messages)
+        /// <summary>
+        /// Đưa mọi sửa trên khối vào nội dung của nó, TRƯỚC khi đọc trục trên bản vẽ. Trả true nếu có nội dung đổi chỗ; <paramref name="scope"/> thêm các nét, bóng vừa đổi.
+        /// </summary>
+        public static bool Settle(Transaction tr, Database db, ref ICollection<long>? scope, List<string> messages)
         {
-            List<(ObjectId Block, GroupBlockData Data, ObjectId Source)> moved = Moved(tr, db, scope);
-            if (moved.Count == 0)
+            Release(tr, db, scope);
+            bool moved = false;
+            foreach (GroupBlockEdit edit in Edits(tr, db, scope))
             {
-                return false;
-            }
-
-            var renderer = new GridRenderer(tr, db, settings);
-            foreach ((ObjectId blockId, GroupBlockData data, ObjectId sourceId) in moved)
-            {
-                var record = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForWrite);
-                var source = (BlockReference)tr.GetObject(sourceId, OpenMode.ForWrite, false, true); // cả khi bản chèn ở layer khóa
-                Func<Vector2, Vector2> map = Map(source, record.Origin);
-                if (Tilted(source))
+                List<long> changed = edit.Settle(tr, place => GridBlockContent.Transform(tr, edit.Block, place), "số liệu lưới giữ như cũ", messages);
+                if (changed.Count == 0)
                 {
-                    messages.Add("block hệ trục không co giãn / lật được — chỉ giữ dời / xoay");
+                    continue;
                 }
 
-                Vector2? origin = null;
-                foreach (ObjectId id in record.Cast<ObjectId>().ToList())
-                {
-                    if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference anchor) || !(GridReader.TryRead(tr, anchor) is PlacedGrid placed))
-                    {
-                        continue;
-                    }
-
-                    PlacedGrid now = placed.Transform(map).Follow(project.Grid);
-                    renderer.Update((BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true), now); // trục + bóng vẽ lại TRONG định nghĩa (không gian của neo)
-                    origin ??= now.FirstNode();
-                }
-
-                Vector2 at = origin ?? map(new Vector2(record.Origin.X, record.Origin.Y));
-                record.Origin = at.ToPoint3d();
-                data.OriginX = at.X;
-                data.OriginY = at.Y;
-                GroupBlockSpaces.Write(tr, blockId, data);
-                source.Normal = Vector3d.ZAxis;
-                source.Position = at.ToPoint3d();
-                source.Rotation = 0;
-                source.ScaleFactors = new Scale3d(1);
-                GroupBlockSpaces.RefreshReferences(tr, blockId);
-                messages.Add($"dời block {record.Name} → lưới trục ở chỗ mới (tường / cột giữ nguyên)");
+                scope = scope is null ? null : new HashSet<long>(scope.Concat(changed));
+                messages.Add($"khối {((BlockTableRecord)tr.GetObject(edit.Block, OpenMode.ForRead)).Name}: lưới trục theo chỗ mới (tường, cột giữ nguyên)");
+                moved = true;
             }
 
-            messages.AddRange(renderer.Warnings);
-            return true;
+            return moved;
         }
 
-        /// <summary>Block Hệ trục (không đang sửa) có bản chèn gốc lệch tư thế gốc (vị trí ≠ gốc block / có xoay / co giãn), trong phạm vi sửa.</summary>
-        private static List<(ObjectId Block, GroupBlockData Data, ObjectId Source)> Moved(Transaction tr, Database db, ICollection<long>? scope)
+        /// <summary>Khối tầng (loại nào cũng vậy) vừa bị EXPLODE: món ở Model là hàng thật, Triển khai phòng không tự đóng mặt bằng đó lại.</summary>
+        public static void Release(Transaction tr, Database db, ICollection<long>? scope)
         {
-            var result = new List<(ObjectId, GroupBlockData, ObjectId)>();
+            foreach (ExplodedGroup exploded in GroupBlockInserts.ReleaseExploded(tr, db, scope))
+            {
+                GroupBlockPacker.LeaveOpen(tr, db, exploded.Data.LevelId, exploded.Moved.Of(exploded.Data.GridHandle));
+                DimRegionStore.Relink(tr, db, exploded.Moved);
+            }
+        }
+
+        /// <summary>Khối Hệ trục (không đang mở sửa) có bản chèn gốc lệch tư thế thẳng, hoặc bản chèn gốc đã mất mà có bản khác thay, trong phạm vi sửa. Chỉ trả khối có gì đó để ghi.</summary>
+        private static List<GroupBlockEdit> Edits(Transaction tr, Database db, ICollection<long>? scope)
+        {
+            var result = new List<GroupBlockEdit>();
             foreach ((ObjectId blockId, GroupBlockData data) in GroupBlockSpaces.Definitions(tr, db))
             {
-                if (!string.Equals(data.Group, GroupBlockGroups.Grid, StringComparison.Ordinal) || data.Editing)
+                if (string.Equals(data.Group, GroupBlockGroups.Grid, StringComparison.Ordinal) && GroupBlockEdit.Of(tr, db, blockId, data, scope) is GroupBlockEdit edit)
                 {
-                    continue;
-                }
-
-                var record = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
-                ObjectId source = GroupBlockSpaces.SourceReference(tr, db, record, data);
-                if (source.IsNull || (scope != null && !scope.Contains(source.Handle.Value)))
-                {
-                    continue;
-                }
-
-                var reference = (BlockReference)tr.GetObject(source, OpenMode.ForRead);
-                if (!reference.BlockTransform.IsEqualTo(Matrix3d.Identity, new Autodesk.AutoCAD.Geometry.Tolerance(1e-9, 1e-6)))
-                {
-                    result.Add((blockId, data, source));
+                    result.Add(edit);
                 }
             }
 
             return result;
         }
-
-        /// <summary>Toạ độ thật trong định nghĩa → toạ độ thật mới: chỉ dời + xoay của bản chèn (bỏ co giãn / lật).</summary>
-        private static Func<Vector2, Vector2> Map(BlockReference source, Point3d origin)
-        {
-            double angle = source.Rotation;
-            var at = new Vector2(source.Position.X, source.Position.Y);
-            var from = new Vector2(origin.X, origin.Y);
-            return p =>
-            {
-                Vector2 d = p - from;
-                return at + new Vector2((d.X * Math.Cos(angle)) - (d.Y * Math.Sin(angle)), (d.X * Math.Sin(angle)) + (d.Y * Math.Cos(angle)));
-            };
-        }
-
-        private static bool Tilted(BlockReference source) =>
-            Math.Abs(source.ScaleFactors.X - 1) > 1e-9 || Math.Abs(source.ScaleFactors.Y - 1) > 1e-9 || !source.Normal.IsParallelTo(Vector3d.ZAxis)
-            || source.Normal.Z < 0;
     }
 }

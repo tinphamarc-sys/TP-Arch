@@ -1,0 +1,68 @@
+# Trục cos: BREAK / TRIM khoét giữa, EXPLODE, xóa ký hiệu, OOPS nối tiếp nhau (AGENTS mục 29, 37): nét và ký hiệu ở đúng chỗ người dùng để, trục khác đứng yên
+
+lenh _.OSMODE 0
+lenh (progn (vl-load-com) (princ))
+lenh (defun so (v) (itoa (fix (+ v (if (< v 0) -0.5 0.5)))))
+lenh (defun kn (nhan / s i e v r) (setq s (ssget "_X" '((0 . "LWPOLYLINE"))) i 0 r nil) (while (and s (< i (sslength s))) (setq v (mapcar 'cdr (vl-remove-if-not '(lambda (g) (= (car g) 10)) (entget (ssname s i)))) r (cons (strcat "[" (so (min (caar v) (caar (reverse v)))) ".." (so (max (caar v) (caar (reverse v)))) " " (so (cadar v)) (if (assoc -3 (entget (ssname s i) '("TPA_TRUC_COS"))) "" " thuong") "]") r) i (1+ i))) (princ (strcat nhan "=")) (foreach x (if r (acad_strlsort r)) (princ x)) (princ))
+lenh (defun kh (nhan / s i e r) (setq s (ssget "_X" '((0 . "INSERT") (66 . 1))) i 0 r nil) (while (and s (< i (sslength s))) (setq e (entget (ssname s i)) r (cons (strcat "(" (so (cadr (assoc 10 e))) "," (so (caddr (assoc 10 e))) ")") r) i (1+ i))) (princ (strcat nhan "=")) (foreach x (if r (acad_strlsort r)) (princ x)) (princ))
+lenh _.ZOOM _W -4000,-4000 14000,11000
+xong
+
+## Vẽ 3 nét cos
+lenh TPA_LEVEL_SINGLE 0,0 6000,0
+phim ENTER
+cho 300
+go 0,3300
+phim ENTER
+go 6000,3300
+phim ENTER
+cho 300
+go 0,6600
+phim ENTER
+go 6000,6600
+phim ENTER
+cho 300
+phim ENTER
+xong
+lam (kn "dau")
+lam (kh "kh dau")
+in dong
+mong "ba nét cos" dong co "dau=[0..6000 0][0..6000 3300][0..6000 6600]"
+mong "ba ký hiệu ở đầu trái" dong co "kh dau=(0,0)(0,3300)(0,6600)"
+
+## BREAK giữa nét 3300: hai khúc, ký hiệu và hai nét kia đứng yên
+lam _.BREAK (ssname (ssget "_C" '(5000 3200) '(5200 3400)) 0) _F 2000,3300 4000,3300
+lam (kn "cat")
+lam (kh "kh cat")
+in dong
+mong "hai khúc đúng chỗ cắt" dong co "[0..2000 3300]"
+mong "khúc phải còn nguyên" dong co "[4000..6000 3300"
+mong "ký hiệu đứng yên khi cắt" dong co "kh cat=(0,0)(0,3300)(0,6600)"
+anh cat-giua
+
+## Dời riêng nét 6600 ra xa rồi EXPLODE: ký hiệu ở lại chỗ mới, thành block thường
+lam _.MOVE (ssget "_C" '(5000 6500) '(5200 6700))  0,0 0,700
+lam (kn "doi")
+lam (kh "kh doi")
+in dong
+mong "nét 6600 lên 7300, ký hiệu theo" dong co "kh doi=(0,0)(0,3300)(0,7300)"
+lam _.EXPLODE (ssget "_C" '(5000 7200) '(5200 7400)) 
+lam (kh "kh pha")
+in dong
+mong "phá nét: ký hiệu còn nguyên" dong co "kh pha=(0,0)(0,3300)(0,7300)"
+
+## Xóa ký hiệu ở nét 0, dời nét: không hiện lại; OOPS theo thứ tự cũng không sinh thêm
+lam _.ERASE (ssget "_X" (list '(0 . "INSERT") '(-4 . "<,<,*") (list 10 10 10 0))) 
+lam (kh "kh xoa")
+in dong
+mong "đã xóa một ký hiệu" dong co "kh xoa=(0,3300)(0,7300)"
+lam _.MOVE (ssget "_C" '(5000 -100) '(5200 100))  0,0 0,-500
+lam (kh "kh doi 0")
+lam (kn "cuoi")
+in dong
+mong "dời nét: ký hiệu đã xóa không hiện lại" dong co "kh doi 0=(0,3300)(0,7300)"
+mong "nét 0 xuống -500" dong co "[0..6000 -500]"
+anh cuoi
+
+## Cả hình sau khi sửa
+tudo "cos đã sửa" het

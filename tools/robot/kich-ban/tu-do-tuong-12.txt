@@ -1,0 +1,182 @@
+# Rà "tự do" (AGENTS mục 37) — kéo góc má cửa trong phòng trát T110 có HAI cửa: kéo xiên một má, kéo xiên cả hai má, kéo lấn vào chỗ cửa; nét nằm đúng chỗ vừa kéo, góc nhà không khuyết, cửa còn nguyên
+kem _dem-tuong
+lenh _.OSMODE 0
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+# dinh "NHAN" (điểm …) in: mỗi điểm có mấy đỉnh nét tường / nét trát nằm đúng đó
+lenh (defun quanh (p / s i n) (setq s (ssget "_X" (list (cons 0 "LWPOLYLINE") (cons 8 "A_Wall,A_illustrator"))) i 0 n 0) (while (and s (< i (sslength s))) (foreach c (entget (ssname s i)) (if (and (= (car c) 10) (< (distance (list (cadr c) (caddr c)) p) 1.5)) (setq n (1+ n)))) (setq i (1+ i))) n)
+lenh (defun dinh (nhan ds / r) (setq r "") (foreach p ds (setq r (strcat r " " (itoa (quanh p))))) (princ (strcat "\n" nhan r)) (princ))
+lenh (defun trat (nhan / s i e n) (setq s (ssget "_X" (list (cons 0 "LINE,LWPOLYLINE") (cons 8 "A_illustrator"))) i 0 n 0.0) (while (and s (< i (sslength s))) (setq e (ssname s i) i (1+ i) n (+ n (vlax-curve-getDistAtParam e (vlax-curve-getEndParam e))))) (princ (strcat "\n" nhan " " (itoa (if s (sslength s) 0)) "net " (rtos n 2 0))) (princ))
+xong
+
+## Phòng 5 × 4 m tường T110, cửa cạnh dưới và cạnh trên
+lenh TPA_WALL_DRAW
+cho 1500
+nut "Kiểu tường (đổi ở đây = đổi kiểu cho tường)"
+cho 700
+nut "T110"
+cho 500
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+go 5000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 1500,0
+cho 800
+bam 3500,4000
+cho 800
+phim ESC
+xong
+lenh (lay)
+lenh (ke "DAU")
+lenh (trat "DAUTRAT")
+xong
+lenh (setq gocnha (list (list -80.0 -80.0) (list 5080.0 -80.0) (list 5080.0 4080.0) (list -80.0 4080.0) (list -95.0 -95.0) (list 5095.0 -95.0) (list 5095.0 4095.0) (list -95.0 4095.0)))
+lenh (dinh "GOCNHA" gocnha)
+xong
+in dong
+mong "lúc đầu: hai nét trát" dong co "DAUTRAT 2net 33480"
+mong "lúc đầu: đủ tám góc nhà, mỗi góc một đỉnh" dong co "GOCNHA 1 1 1 1 1 1 1 1"
+in tatca
+anh hai-cua
+
+## Kéo xiên một má: góc trong má phải dời 300
+lam _.UNDO _M
+lenh _.ZOOM _W 600,-600 2700,1000
+xong
+lam _.STRETCH _C 1900,-30 2000,60  0,0 300,0
+lenh (dinh "GOCKEO" (list (list 2270.0 0.0) (list 1970.0 -80.0) (list 2255.0 15.0) (list 1955.0 -95.0) (list 1040.0 0.0) (list 1040.0 -80.0)))
+xong
+in dong
+mong "bốn đỉnh má cửa đúng chỗ vừa kéo, má kia đứng yên" dong co "GOCKEO 1 1 1 1 1 1"
+lenh (dinh "MOTMAGOC" gocnha)
+lenh (ke "MOTMA")
+lenh (trat "MOTMATRAT")
+xong
+in dong
+mong "kéo xiên một má: bên kéo theo đúng nét, bên kia vẫn là tường thường, cửa còn trong tường" dong co "MOTMA tim5 bien4 to2 net2 hatch2 cua/TUONG/TUONG kin dai33170 dt130"
+mong "nét trát nằm đúng chỗ vừa kéo" dong co "MOTMATRAT 2net 33390"
+mong "bốn góc nhà không bị khuyết" dong co "MOTMAGOC 1 1 1 1 1 1 1 1"
+anh mot-ma
+lam TPA_WALL_REGEN
+lenh (dinh "GOCKEO2" (list (list 2270.0 0.0) (list 1970.0 -80.0) (list 2255.0 15.0) (list 1955.0 -95.0) (list 1040.0 0.0) (list 1040.0 -80.0)))
+xong
+in dong
+mong "vẽ lại: các đỉnh má cửa không đổi" dong co "GOCKEO2 1 1 1 1 1 1"
+lenh (dinh "MOTMAGOC2" gocnha)
+lenh (ke "MOTMA2")
+lenh (trat "MOTMATRAT2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "MOTMA2 tim5 bien4 to2 net2 hatch2 cua/TUONG/TUONG kin dai33170 dt130"
+mong "vẽ lại: nét trát không đổi" dong co "MOTMATRAT2 2net 33390"
+mong "vẽ lại: bốn góc nhà không bị khuyết" dong co "MOTMAGOC2 1 1 1 1 1 1 1 1"
+lenh _.ZOOM _W -1500,-1500 6500,6000
+xong
+anh mot-ma-ca-phong
+lam _.UNDO _B
+lenh (dinh "LUIGOC" gocnha)
+lenh (ke "LUI")
+lenh (trat "LUITRAT")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "LUI tim1 bien4 to2 net2 hatch2 cua/TUONG/TUONG kin dai33240 dt132"
+mong "Undo: nét trát như lúc đầu" dong co "LUITRAT 2net 33480"
+mong "Undo: đủ góc như lúc đầu" dong co "LUIGOC 1 1 1 1 1 1 1 1"
+
+## Kéo xiên cả hai má ra xa cửa: hai bên cửa không còn tường nào ôm nó — cửa đứng nguyên chỗ
+lam _.UNDO _M
+lenh _.ZOOM _W 600,-600 2700,1000
+xong
+lenh (progn (command "_.STRETCH" "_C" (list 1900.0 -30.0) (list 2000.0 60.0) "" (list 0.0 0.0) (list 300.0 0.0)) (command "_.STRETCH" "_C" (list 1000.0 -30.0) (list 1100.0 60.0) "" (list 0.0 0.0) (list -300.0 0.0)) (princ))
+xong
+lenh (dinh "GOCHAI" (list (list 2270.0 0.0) (list 1970.0 -80.0) (list 2255.0 15.0) (list 1955.0 -95.0) (list 740.0 0.0) (list 1040.0 -80.0) (list 755.0 15.0) (list 1055.0 -95.0)))
+xong
+in dong
+mong "cả hai má đúng chỗ vừa kéo" dong co "GOCHAI 1 1 1 1 1 1 1 1"
+lenh (dinh "HAIMAGOC" gocnha)
+lenh (ke "HAIMA")
+lenh (trat "HAIMATRAT")
+xong
+in dong
+mong "kéo xiên cả hai má: cửa đứng riêng nguyên chỗ" dong co "HAIMA tim5 bien4 to2 net2 hatch2 cua/TUONG/RIENG kin dai33101 dt129"
+mong "kéo cả hai má: nét trát đúng chỗ" dong co "HAIMATRAT 2net 33299"
+mong "bốn góc nhà không bị khuyết" dong co "HAIMAGOC 1 1 1 1 1 1 1 1"
+in tatca
+anh hai-ma
+lam TPA_WALL_REGEN
+lenh (dinh "GOCHAI2" (list (list 2270.0 0.0) (list 1970.0 -80.0) (list 2255.0 15.0) (list 1955.0 -95.0) (list 740.0 0.0) (list 1040.0 -80.0) (list 755.0 15.0) (list 1055.0 -95.0)))
+xong
+in dong
+mong "vẽ lại: các đỉnh má cửa không đổi" dong co "GOCHAI2 1 1 1 1 1 1 1 1"
+lenh (dinh "HAIMAGOC2" gocnha)
+lenh (ke "HAIMA2")
+lenh (trat "HAIMATRAT2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "HAIMA2 tim5 bien4 to2 net2 hatch2 cua/TUONG/RIENG kin dai33101 dt129"
+mong "vẽ lại: nét trát không đổi" dong co "HAIMATRAT2 2net 33299"
+mong "vẽ lại: bốn góc nhà không bị khuyết" dong co "HAIMAGOC2 1 1 1 1 1 1 1 1"
+lam _.UNDO _B
+lenh (dinh "LUI2GOC" gocnha)
+lenh (ke "LUI2")
+lenh (trat "LUI2TRAT")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "LUI2 tim1 bien4 to2 net2 hatch2 cua/TUONG/TUONG kin dai33240 dt132"
+mong "Undo: nét trát như lúc đầu" dong co "LUI2TRAT 2net 33480"
+mong "Undo: đủ góc như lúc đầu" dong co "LUI2GOC 1 1 1 1 1 1 1 1"
+
+## Kéo góc má trái lấn vào chỗ cửa: nét nằm đúng chỗ vừa kéo, cửa đứng nguyên
+lam _.UNDO _M
+lenh _.ZOOM _W 600,-600 2700,1000
+xong
+lam _.STRETCH _C 1000,-30 1100,60  0,0 300,0
+lenh (dinh "GOCLAN" (list (list 1340.0 0.0) (list 1040.0 -80.0) (list 1355.0 15.0) (list 1055.0 -95.0) (list 1970.0 0.0) (list 1970.0 -80.0)))
+xong
+in dong
+mong "góc má kéo lấn vào cửa đúng chỗ vừa kéo" dong co "GOCLAN 1 1 1 1 1 1"
+lenh (dinh "LANGOC" gocnha)
+lenh (ke "LAN")
+lenh (trat "LANTRAT")
+xong
+in dong
+mong "kéo má lấn vào chỗ cửa: nét đúng chỗ vừa kéo, cửa đứng riêng nguyên chỗ" dong co "LAN tim5 bien4 to2 net2 hatch2 cua/TUONG/RIENG kin dai33770 dt133"
+mong "kéo lấn vào cửa: nét trát đúng chỗ" dong co "LANTRAT 2net 33990"
+mong "bốn góc nhà không bị khuyết" dong co "LANGOC 1 1 1 1 1 1 1 1"
+in tatca
+anh lan-vao-cua
+lam TPA_WALL_REGEN
+lenh (dinh "GOCLAN2" (list (list 1340.0 0.0) (list 1040.0 -80.0) (list 1355.0 15.0) (list 1055.0 -95.0) (list 1970.0 0.0) (list 1970.0 -80.0)))
+xong
+in dong
+mong "vẽ lại: các đỉnh má cửa không đổi" dong co "GOCLAN2 1 1 1 1 1 1"
+lenh (dinh "LANGOC2" gocnha)
+lenh (ke "LAN2")
+lenh (trat "LANTRAT2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "LAN2 tim5 bien4 to2 net2 hatch2 cua/TUONG/RIENG kin dai33770 dt133"
+mong "vẽ lại: nét trát không đổi" dong co "LANTRAT2 2net 33990"
+mong "vẽ lại: bốn góc nhà không bị khuyết" dong co "LANGOC2 1 1 1 1 1 1 1 1"
+lam _.UNDO _B
+lenh (dinh "LUI3GOC" gocnha)
+lenh (ke "LUI3")
+lenh (trat "LUI3TRAT")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "LUI3 tim1 bien4 to2 net2 hatch2 cua/TUONG/TUONG kin dai33240 dt132"
+mong "Undo: nét trát như lúc đầu" dong co "LUI3TRAT 2net 33480"
+mong "Undo: đủ góc như lúc đầu" dong co "LUI3GOC 1 1 1 1 1 1 1 1"
