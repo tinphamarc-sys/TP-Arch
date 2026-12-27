@@ -107,8 +107,9 @@ Core `ProjectViews.cs`: `PlanView` (tpa.planview v1, trên BlockReference khung 
 Core `DetailViews.cs`: `DetailView` (tpa.detailview v1, trên khung trích đoạn), `CalloutBoundary` (tpa.callout v1, khung vùng trên
 mặt bằng), `DetailRules` (hệ số phóng = tỷ lệ mặt bằng / tỷ lệ trích, ký hiệu TĐn, cắt trục Liang–Barsky, bố cục). Test `DetailViewTests`.
 
-- `TPA_CALLOUT` (nút ⬚ Trích đoạn): 2 góc vùng (theo UCS) → điểm đặt tâm bản phóng to. Tỷ lệ (= tỷ lệ mặt bằng / 4) và ký hiệu (TĐ1, TĐ2…) tool tự
-  đặt, không hỏi (V6); muốn khác thì gõ lên chữ.
+- `TPA_CALLOUT` (nút ⬚ Trích đoạn): 2 góc vùng (theo UCS) → điểm đặt tâm bản phóng to. Tỷ lệ và ký hiệu (TĐ1, TĐ2…) tool tự đặt, không hỏi (V6); muốn khác thì
+  sửa ở bảng nhỏ (mở sẵn khi vẽ xong — [view-panel.md](view-panel.md)) hoặc gõ lên chữ. Tỷ lệ = như trích đoạn vẽ gần nhất; cái đầu tiên lấy số chẵn, phóng ít nhất 4 lần
+  (mặt bằng 1:100 → 1:25, 1:50 → 1:10; trước 27/12 ra số lẻ như 1:12).
 - Trên mặt bằng: khung vùng (chữ nhật) + bóng ký hiệu ngoài góc phải trên. Khung vùng là **tay cầm của trích đoạn** (27/12): dời, xoay, phóng, kéo góc,
   kéo cạnh → trích đoạn vẽ lại ngay — [sections.md](sections.md) "Ký hiệu là tay cầm của hình".
 - Bản trích đoạn (phóng k = planScale / n): **nét chép** mọi đối tượng Model giao vùng (trừ lưới, khung tên, trích đoạn, khung vùng)
@@ -123,7 +124,8 @@ mặt bằng), `DetailRules` (hệ số phóng = tỷ lệ mặt bằng / tỷ l
 Core `SectionViews.cs`: `SectionView` (tpa.sectionview v1, trên khung mặt cắt), `SectionCut` (tpa.sectioncut v1, đường cắt trên
 mặt bằng), `SectionRules` (ký hiệu A, B…, giao trục × đường cắt, lật X theo phía nhìn, bố cục). Test `SectionViewTests`.
 
-- `TPA_SECTION_VIEW` (nút ⊟ Mặt cắt): điểm đầu → điểm cuối đường cắt → bấm phía nhìn → ký hiệu → điểm đặt (= cos ±0.000 ở đầu trái).
+- `TPA_SECTION_VIEW` (nút ⊟ Mặt cắt): điểm đầu → điểm cuối đường cắt → bấm phía nhìn → điểm đặt (= cos ±0.000 ở đầu trái). Tên tự ra (A, B…), không hỏi (27/12);
+  vẽ xong bảng nhỏ mở sẵn, muốn khác thì gõ ngay trên hình — [view-panel.md](view-panel.md).
 - Đường cắt (gốc = điểm đầu, góc = phương cắt): nét mảnh suốt chiều dài, 2 đoạn đậm (bề rộng 0,5 × chữ) dài 3 × chữ ở hai đầu,
   mũi tên chỉ phía nhìn + ký hiệu (cao 1,5 × chữ) ở hai đầu. Dời, xoay, lật, phóng, kéo đầu, kéo đoạn gãy → khung mặt cắt vẽ
   lại ngay (27/12, [sections.md](sections.md) "Ký hiệu là tay cầm của hình").

@@ -56,5 +56,8 @@ namespace TPArch.Module.Project
 
         /// <summary>Mini panel Ký hiệu cửa (V8b).</summary>
         public static DoorTagPanelHost? DoorTagPanel { get; set; }
+
+        /// <summary>Bảng nhỏ "Khung nhìn": đường cắt, mặt cắt, mặt đứng, vùng trích, trích đoạn.</summary>
+        public static ViewPanelHost? ViewPanel { get; set; }
     }
 }

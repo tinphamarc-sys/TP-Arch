@@ -101,6 +101,14 @@ namespace TPArch.Module.Project.Services
 
         // ---------- Khung trích đoạn ----------
 
+        /// <summary>Tầng và tỷ lệ của trích đoạn mới, không hỏi (V6).</summary>
+        internal void Fill(DetailView view, IEnumerable<DetailView> others)
+        {
+            view.LevelId = ViewReader.LevelAt(_tr, _db, _project, _base, view.Center) ?? _project.CurrentLevel?.Id ?? string.Empty;
+            view.PlanScale = ScaleAt(view.Center);
+            view.DetailScale = DetailRules.NewScale(others, view.PlanScale);
+        }
+
         public ObjectId CreateDetail(DetailView view, Point3d position)
         {
             ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(SymbolObjects.DetailPrefix, view.Id), DetailComment);

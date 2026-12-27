@@ -22,6 +22,11 @@ namespace TPArch.Module.Project.Services
     internal sealed partial class ViewRenderer
     {
         private const string PlanComment = "TP-Arch: tên bản vẽ (thuộc tính TEN_BAN_VE / TY_LE — dữ liệu BIM trên block reference)";
+
+        /// <summary>Khối tên bản vẽ của tool, kể cả khi người dùng đã đổi tên khối.</summary>
+        internal static bool IsPlanTitle(BlockTableRecord record) =>
+            ToolBlocks.Is(record.Name, SymbolObjects.PlanTitlePrefix) || string.Equals(record.Comments, PlanComment, StringComparison.Ordinal);
+
         private const string MarkComment = "TP-Arch: ký hiệu cos (thuộc tính COS / TEN_TANG — dữ liệu BIM trên block reference)";
 
         // ---------- Tên bản vẽ dưới mặt bằng ----------

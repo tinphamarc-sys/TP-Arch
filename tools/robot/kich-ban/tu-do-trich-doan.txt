@@ -13,22 +13,24 @@ go 20000,3000
 phim ENTER
 cho 800
 xong
+phim ESC
+xong
 lenh (setq vt (car (khoi "*_VUNG_TD_*")) td (car (khoi "*_TRICH_DOAN_*")))
 lenh (trich "DAU")
 xong
 in dong
-mong "lúc đầu" dong co "DAU vung 500,500>2500,2000 g0 s1 TĐ1 | hinh 20000,3000 g0 s1 8333x6250 <9 8> goc 13750,-2208"
+mong "lúc đầu" dong co "DAU vung 500,500>2500,2000 g0 s1 TĐ1 | hinh 20000,3000 g0 s1 10000x7500 <9 8> goc 12500,-3250"
 
 lam _.MOVE !vt  0,0 2000,1500
 lenh (trich "DOI")
 xong
 in dong
-mong "dời vùng trích: hình là chỗ mới, khung đứng yên" dong co "DOI vung 2500,2000>4500,3500 g0 s1 TĐ1 | hinh 20000,3000 g0 s1 8333x6250 <9 16> goc 5417,-8458"
+mong "dời vùng trích: hình là chỗ mới, khung đứng yên" dong co "DOI vung 2500,2000>4500,3500 g0 s1 TĐ1 | hinh 20000,3000 g0 s1 10000x7500 <9 16> goc 2500,-10750"
 lam _.U
 lenh (trich "DOILUI")
 xong
 in dong
-mong "một lần U lùi cả hai" dong co "DOILUI vung 500,500>2500,2000 g0 s1 TĐ1 | hinh 20000,3000 g0 s1 8333x6250 <9 8> goc 13750,-2208"
+mong "một lần U lùi cả hai" dong co "DOILUI vung 500,500>2500,2000 g0 s1 TĐ1 | hinh 20000,3000 g0 s1 10000x7500 <9 8> goc 12500,-3250"
 
 ## Tay nắm góc phải trên
 bam 1500,500
@@ -43,13 +45,13 @@ phim ESC
 lenh (trich "GOC")
 xong
 in dong
-mong "kéo góc: khung dài ra phía đó, góc đối diện đứng yên" dong co "GOC vung 500,500>3500,3000 g0 s1 TĐ1 | hinh 22083,5083 g0 s1 12500x10417 <9 22> goc 13750,-2208"
+mong "kéo góc: khung dài ra phía đó, góc đối diện đứng yên" dong co "GOC vung 500,500>3500,3000 g0 s1 TĐ1 | hinh 22500,5500 g0 s1 15000x12500 <9 22> goc 12500,-3250"
 phim CTRL+Z
 xong
 lenh (trich "GOCLUI")
 xong
 in dong
-mong "một lần Ctrl+Z về hết" dong co "GOCLUI vung 500,500>2500,2000 g0 s1 TĐ1 | hinh 20000,3000 g0 s1 8333x6250 <9 8> goc 13750,-2208"
+mong "một lần Ctrl+Z về hết" dong co "GOCLUI vung 500,500>2500,2000 g0 s1 TĐ1 | hinh 20000,3000 g0 s1 10000x7500 <9 8> goc 12500,-3250"
 
 ## Tay nắm cạnh dưới
 bam 1000,500
@@ -63,7 +65,7 @@ phim ESC
 lenh (trich "CANH")
 xong
 in dong
-mong "kéo cạnh dưới: cạnh trên đứng yên" dong co "CANH vung 500,-500>2500,2000 g0 s1 TĐ1 | hinh 20000,917 g0 s1 8333x10417 <9 8> goc 13750,-2208"
+mong "kéo cạnh dưới: cạnh trên đứng yên" dong co "CANH vung 500,-500>2500,2000 g0 s1 TĐ1 | hinh 20000,500 g0 s1 10000x12500 <9 8> goc 12500,-3250"
 phim CTRL+Z
 xong
 
@@ -72,31 +74,31 @@ lam _.STRETCH _C 400,300 600,2100  0,0 -400,0
 lenh (trich "TRAI")
 xong
 in dong
-mong "STRETCH cạnh trái: cạnh phải đứng yên" dong co "TRAI vung 100,500>2500,2000 g0 s1 TĐ1 | hinh 19167,3000 g0 s1 10000x6250 <9 8> goc 13750,-2208"
+mong "STRETCH cạnh trái: cạnh phải đứng yên" dong co "TRAI vung 100,500>2500,2000 g0 s1 TĐ1 | hinh 19000,3000 g0 s1 12000x7500 <9 8> goc 12500,-3250"
 lam _.U
 
 lam _.MIRROR !vt  2500,0 2500,100 _Y
 lenh (trich "LAT")
 xong
 in dong
-mong "lật vùng trích: trích đoạn không ngược" dong co "LAT vung 4500,500>2500,2000 g0 s-1 lat TĐ1 | hinh 20000,3000 g0 s1 8333x6250 <9 6> goc 5417,-2208"
+mong "lật vùng trích: trích đoạn không ngược" dong co "LAT vung 4500,500>2500,2000 g0 s-1 lat TĐ1 | hinh 20000,3000 g0 s1 10000x7500 <9 6> goc 2500,-3250"
 lam _.U
 lam _.SCALE !vt  500,500 2
 lenh (trich "PHONG")
 xong
 in dong
-mong "phóng vùng trích" dong co "PHONG vung 500,500>4500,3500 g0 s2 TĐ1 | hinh 24167,6125 g0 s1 16667x12500 <9 22> goc 13750,-2208"
+mong "phóng vùng trích" dong co "PHONG vung 500,500>4500,3500 g0 s2 TĐ1 | hinh 25000,6750 g0 s1 20000x15000 <9 22> goc 12500,-3250"
 lam _.U
 lam _.ROTATE !vt  1500,1250 30
 lenh (trich "XOAY")
 xong
 in dong
-mong "xoay vùng trích: trích đoạn vẫn thẳng" dong co "XOAY vung 1009,100>1991,2400 g30 s1 TĐ1 | hinh 20000,3000 g0 s1 8333x6250 <9 8> goc 11983,1614"
+mong "xoay vùng trích: trích đoạn vẫn thẳng" dong co "XOAY vung 1009,100>1991,2400 g30 s1 TĐ1 | hinh 20000,3000 g0 s1 10000x7500 <9 8> goc 10380,1337"
 lam _.U
 lenh (trich "LUI")
 xong
 in dong
-mong "U từng lệnh về đúng lúc đầu" dong co "LUI vung 500,500>2500,2000 g0 s1 TĐ1 | hinh 20000,3000 g0 s1 8333x6250 <9 8> goc 13750,-2208"
+mong "U từng lệnh về đúng lúc đầu" dong co "LUI vung 500,500>2500,2000 g0 s1 TĐ1 | hinh 20000,3000 g0 s1 10000x7500 <9 8> goc 12500,-3250"
 
 ## Gõ tên: hai nơi cùng đổi
 lam (gochu vt "TEN_TRICH_DOAN" "TĐ5")
@@ -104,8 +106,8 @@ lenh (trich "TEN")
 lenh (progn (princ (strcat "\nTENHINH " (giatri td))) (princ))
 xong
 in dong
-mong "gõ tên ở vùng trích" dong co "TEN vung 500,500>2500,2000 g0 s1 TĐ5 | hinh 20000,3000 g0 s1 8333x6250 <9 8> goc 13750,-2208"
-mong "tên trích đoạn đổi theo" dong co "TENHINH TRÍCH ĐOẠN TĐ5/TL 1:12"
+mong "gõ tên ở vùng trích" dong co "TEN vung 500,500>2500,2000 g0 s1 TĐ5 | hinh 20000,3000 g0 s1 10000x7500 <9 8> goc 12500,-3250"
+mong "tên trích đoạn đổi theo" dong co "TENHINH TRÍCH ĐOẠN TĐ5/TL 1:10"
 
 ## Chép cả cặp ra chỗ trống: bản chép giữ hình, không trống
 lenh (setq s2 (ssadd vt (ssadd td)))
@@ -115,7 +117,7 @@ lenh (trich "CHEPTRONG")
 xong
 in dong
 mong "báo vì sao giữ hình cũ" dong co "vùng trích đang trống nên giữ hình cũ"
-mong "chép cả cặp ra chỗ trống: bản chép còn nguyên hình" dong co "CHEPTRONG vung 500,500>2500,2000 g0 s1 TĐ5 | vung 500,-19500>2500,-18000 g0 s1 TĐ5 | hinh 20000,3000 g0 s1 8333x6250 <9 8> goc 13750,-2208 | hinh 20000,-17000 g0 s1 8333x6250 <9 8> goc 13750,-22208"
+mong "chép cả cặp ra chỗ trống: bản chép còn nguyên hình" dong co "CHEPTRONG vung 500,500>2500,2000 g0 s1 TĐ5 | vung 500,-19500>2500,-18000 g0 s1 TĐ5 | hinh 20000,3000 g0 s1 10000x7500 <9 8> goc 12500,-3250 | hinh 20000,-17000 g0 s1 10000x7500 <9 8> goc 12500,-23250"
 
 ## Dời vùng của bản chép vào nhà: chỉ trích đoạn chép đổi; dời riêng khung trích đoạn thì đứng yên
 lam _.MOVE (last (khoi "*_VUNG_TD_*"))  0,0 1500,21500
@@ -124,7 +126,7 @@ lam TPA_VIEW_UPDATE
 lenh (trich "CHEP")
 xong
 in dong
-mong "dời vùng của bản chép: chỉ hình của nó đổi" dong co "CHEP vung 500,500>2500,2000 g0 s1 TĐ5 | vung 2000,2000>4000,3500 g0 s1 TĐ5 | hinh 23000,3000 g0 s1 8333x6250 <9 8> goc 16750,-2208 | hinh 20000,-17000 g0 s1 8333x6250 <9 16> goc 7500,-28458"
+mong "dời vùng của bản chép: chỉ hình của nó đổi" dong co "CHEP vung 500,500>2500,2000 g0 s1 TĐ5 | vung 2000,2000>4000,3500 g0 s1 TĐ5 | hinh 23000,3000 g0 s1 10000x7500 <9 8> goc 15500,-3250 | hinh 20000,-17000 g0 s1 10000x7500 <9 16> goc 5000,-30750"
 lenh _.ZOOM _E
 xong
 anh chep
@@ -135,4 +137,4 @@ lam TPA_VIEW_UPDATE
 lenh (trich "NO")
 xong
 in dong
-mong "vùng trích đã nổ: trích đoạn giữ hình" dong co "NO vung 2000,2000>4000,3500 g0 s1 TĐ5 | hinh 23000,3000 g0 s1 8333x6250 <9 8> goc 16750,-2208 | hinh 20000,-17000 g0 s1 8333x6250 <9 16> goc 7500,-28458"
+mong "vùng trích đã nổ: trích đoạn giữ hình" dong co "NO vung 2000,2000>4000,3500 g0 s1 TĐ5 | hinh 23000,3000 g0 s1 10000x7500 <9 8> goc 15500,-3250 | hinh 20000,-17000 g0 s1 10000x7500 <9 16> goc 5000,-30750"

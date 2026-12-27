@@ -198,3 +198,9 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `tu-do-mat-cat-6` | dời, xoay, lật, phóng, chép cả bản vẽ có mặt cắt, trích đoạn | 2309 |
 | `tu-do-mat-cat-7` | ký hiệu cắt là khối động riêng của công ty: đổi qua lại với ký hiệu của tool, dời, kéo dài, lật, gõ chữ → mặt cắt theo | 2302, 2303 |
 | `tu-do-trich-doan` | vùng trích: kéo góc, cạnh, dời, lật, phóng, xoay, gõ tên, chép → trích đoạn theo ngay | 2304, 2305 |
+| `bang-khung-nhin` | bảng nhỏ "Khung nhìn" của mặt cắt: gõ chữ, chiều dài trên hình, tỷ lệ, bật tắt lớp, lật, đến hình và về, xóa cả cặp | 2310–2312 |
+| `bang-khung-nhin-2` | vẽ xong bảng mở sẵn, áp cho mặt cắt khác bằng nút, chọn hai hình, tên riêng, chữ gõ tay, vẽ lại đường cắt đã xóa | 2310, 2313–2315 |
+| `bang-khung-nhin-3` | vẽ lại từ đầu, vẽ hình đã xóa, Esc giữa chừng; bảng của vùng trích, trích đoạn | 2314–2316 |
+| `bang-khung-nhin-4` | mặt cắt theo mặt bằng đã quét (bật tắt tầng), mặt đứng, chọn lẫn thứ khác thì không mở bảng | 2316 |
+| `bang-khung-nhin-5` | đường cắt bằng khối động của công ty: gõ dài, gõ chữ, lật, xóa từ bảng nhỏ | 2311, 2312 |
+| `bang-ky-hieu-cua` | bảng nhỏ Ký hiệu cửa: đổi tỷ lệ, ẩn dòng chỉ cái đang chọn, nút áp cho cái khác, xóa; mỗi lần một Ctrl+Z | 1585, 2107 |

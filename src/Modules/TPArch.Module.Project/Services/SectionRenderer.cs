@@ -587,6 +587,10 @@ namespace TPArch.Module.Project.Services
             return (partner, partner.HasLayers ? PartnerBaseReader.Scan(_tr, _db, partner) : null);
         }
 
+        /// <summary>Mặt bằng đã quét cho mặt cắt vẽ lại từ đường cắt của nó (<see cref="PlanScans.PlansFor"/>).</summary>
+        internal List<string> PlansFor(SectionView view, IEnumerable<IReadOnlyCollection<string>> used) =>
+            PlanScans.PlansFor(_planScans ??= PlanScanStore.All(_tr, _db, _project, _base), view.PathPoints, view.IsElevation, used);
+
         /// <summary>Mặt bằng đã quét theo mã (giữ thứ tự mã; mã mất bỏ qua) — đọc bản vẽ một lần mỗi lượt vẽ.</summary>
         internal List<PlanScan> FindPlanScans(IEnumerable<string> ids)
         {

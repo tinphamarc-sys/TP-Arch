@@ -91,20 +91,59 @@ namespace TPArch.Core.Figures
         public Vector2 Center => ((A + B) * 0.5) + (Outward * Offset);
     }
 
+    /// <summary>Một chữ NẰM NGAY TRÊN HÌNH như trên bản vẽ (ký hiệu hai đầu đường cắt, tên vùng trích): bấm vào là gõ.</summary>
+    public sealed class FigureLabel
+    {
+        public FigureLabel(string key, Vector2 at, string? text, string tip = "", bool editable = true, bool ringed = false)
+        {
+            Key = key ?? throw new ArgumentNullException(nameof(key));
+            At = at;
+            Text = text ?? string.Empty;
+            Tip = tip ?? string.Empty;
+            Editable = editable;
+            Ringed = ringed;
+        }
+
+        public string Key { get; }
+
+        /// <summary>Tâm chữ.</summary>
+        public Vector2 At { get; }
+
+        public string Text { get; }
+
+        public string Tip { get; }
+
+        public bool Editable { get; }
+
+        /// <summary>Hình đã vẽ vòng quanh chữ (bóng tên trích đoạn): ô gõ không kẻ thêm khung.</summary>
+        public bool Ringed { get; }
+    }
+
     /// <summary>Hình minh hoạ + số của bảng nhỏ, vẽ bởi <c>TPArch.UI.Controls.DimFigure</c>. Thuần dữ liệu, mỗi loại đối tượng dựng ở lớp Core của nó (vd. <c>SectionFigures</c>).</summary>
     public sealed class Figure
     {
-        public Figure(IEnumerable<FigureShape> shapes, IEnumerable<FigureNumber> numbers)
+        public Figure(IEnumerable<FigureShape> shapes, IEnumerable<FigureNumber> numbers, IEnumerable<FigureLabel>? labels = null)
         {
             Shapes = shapes?.ToList() ?? throw new ArgumentNullException(nameof(shapes));
             Numbers = numbers?.ToList() ?? throw new ArgumentNullException(nameof(numbers));
+            Labels = labels?.ToList() ?? new List<FigureLabel>();
         }
 
         public IReadOnlyList<FigureShape> Shapes { get; }
 
         public IReadOnlyList<FigureNumber> Numbers { get; }
 
-        /// <summary>Khung bao mọi nét (chưa tính ô số).</summary>
+        public IReadOnlyList<FigureLabel> Labels { get; }
+
+        /// <summary>Cùng hình, số <paramref name="key"/> thành <paramref name="value"/>: hiện ngay số vừa gõ trong lúc bản vẽ còn đang vẽ lại.</summary>
+        public Figure With(string key, double value) =>
+            new Figure(Shapes, Numbers.Select(n => n.Key == key ? new FigureNumber(n.Key, n.A, n.B, n.Outward, n.Offset, value, n.Tip, n.Placeholder, n.Editable) : n), Labels);
+
+        /// <summary>Cùng hình, chữ <paramref name="key"/> thành <paramref name="text"/>.</summary>
+        public Figure With(string key, string text) =>
+            new Figure(Shapes, Numbers, Labels.Select(l => l.Key == key ? new FigureLabel(l.Key, l.At, text, l.Tip, l.Editable, l.Ringed) : l));
+
+        /// <summary>Khung bao mọi nét (chưa tính ô số, ô chữ).</summary>
         public (Vector2 Min, Vector2 Max) Bounds
         {
             get

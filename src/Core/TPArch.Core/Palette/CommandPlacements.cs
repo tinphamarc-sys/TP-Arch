@@ -271,6 +271,9 @@ namespace TPArch.Core.Palette
             ["TPA_LEVEL_AXIS_EDIT"] = Panel + " trục cos",
             ["TPA_DIM_SET_EDIT"] = Panel + " bộ dim",
             ["TPA_DOOR_TAG_EDIT"] = Panel + " ký hiệu cửa",
+            ["TPA_VIEW_EDIT"] = Panel + " khung nhìn (đường cắt, mặt cắt, vùng trích, trích đoạn)",
+            ["TPA_VIEW_GOTO"] = Panel + " khung nhìn (Đến hình)",
+            ["TPA_VIEW_DRAW"] = Panel + " khung nhìn (Vẽ nửa còn thiếu)",
             ["TPA_PLAN_VIEW"] = Typed + " (khung mặt bằng tầng — bản vẽ cũ; V4 bỏ khỏi tab)",
 
             ["TPA_SCENARIO_VIEW"] = "Tab Bản vẽ › Mặt bằng (thẻ nội dung: kiến trúc, nội thất, lát sàn, trần…)", // V6-6: mặt bằng đã quét × nội dung

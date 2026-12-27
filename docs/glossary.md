@@ -147,6 +147,7 @@
 | Mặt cắt, đường cắt | `SectionView`, `SectionCut` | spec `project/sections.md`, lệnh `TPA_SECTION` |
 | Mặt đứng (công trình) | lệnh `TPA_ELEVATION_VIEW` | module `Project` |
 | Trích đoạn, chi tiết | `DetailView` | Core `Project/DetailViews.cs` |
+| Bảng nhỏ "Khung nhìn" (của đường cắt, mặt cắt, mặt đứng, vùng trích, trích đoạn) | `ViewPanelHost`, `ViewQuickPanel` | spec `project/view-panel.md`, lệnh `TPA_VIEW_EDIT` |
 | Triển khai phòng (mặt bằng + mặt cắt A–D một phòng) | `RoomDeploy` | spec `project/room-deploy.md`, lệnh `TPA_ROOM_DEPLOY` |
 | Mẫu triển khai, mẫu đang dùng (thẻ trên tab Bản vẽ) | `RoomDeployPreset`, `RoomDeployPresetSet.DefaultName` | spec `project/room-deploy.md` mục "Workflow v2" |
 | Nét đứt bao phòng, ký hiệu hướng nhìn, ký hiệu trích đoạn (trên mặt bằng gốc) | `DeployMarkup`, `DeployMarkupRules` (block `TPA_TK_HUONG_…`, `TPA_TK_TRICH_…`) | spec `project/room-deploy.md` mục "V3" |

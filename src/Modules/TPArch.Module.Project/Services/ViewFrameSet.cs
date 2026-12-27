@@ -15,7 +15,7 @@ namespace TPArch.Module.Project.Services
     /// vẽ lại theo. Khung hình bị dời, xoay, phóng, lật một mình thì đứng đúng như người dùng đặt. Bản chép là hình sống có mã riêng. Chữ gõ tay giữ đúng. Gọi <see cref="Settle"/> trước rồi
     /// mới vẽ, trong cùng giao dịch.
     /// </summary>
-    internal sealed class ViewFrameSet
+    internal sealed partial class ViewFrameSet
     {
         private readonly Transaction _tr;
         private readonly Database _db;
@@ -93,11 +93,13 @@ namespace TPArch.Module.Project.Services
                         item.Follow(cut);
                     }
 
+                    _renderer.Fresh = item.Fresh;
                     _renderer.UpdateSection(item.Reference, item.Section!, hold: !item.Moved && !item.Copied);
                 }
             }
             finally
             {
+                _renderer.Fresh = false;
                 _renderer.EndCacheModel();
             }
         }
@@ -112,8 +114,11 @@ namespace TPArch.Module.Project.Services
 
             foreach (ViewFrameItem item in Kind(BimKinds.Detail, step))
             {
+                _renderer.Fresh = item.Fresh;
                 _renderer.UpdateDetail(item.Reference, item.Detail!, hold: !item.Moved && !item.Copied);
             }
+
+            _renderer.Fresh = false;
         }
 
         /// <summary>Bản chép vẽ trước: nó còn dùng chung khối với bản gốc, tách ra trước thì bản gốc giữ nguyên khối của mình.</summary>

@@ -71,6 +71,9 @@ namespace TPArch.Module.Project.Services
         /// <summary>Phải vẽ lại trong lượt này.</summary>
         public bool Redraw { get; set; }
 
+        /// <summary>Vẽ lại từ đầu: bỏ nét, chỗ chữ người dùng đã sửa trong khối.</summary>
+        public bool Fresh { get; set; }
+
         /// <summary>Đọc đối tượng (mở để đọc); không phải bốn loại này, hoặc dữ liệu của bản mới hơn → null.</summary>
         public static ViewFrameItem? Read(Transaction tr, DBObject obj)
         {

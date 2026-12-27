@@ -24,3 +24,6 @@ lenh (defun mothinh (e / x d p q w h n o) (setq x (cdr (assoc -2 (tblsearch "BLO
 lenh (defun trich (nhan / r) (setq r "") (foreach e (khoi "*_VUNG_TD_*") (setq r (strcat r " | " (motvung e)))) (foreach e (khoi "*_TRICH_DOAN_*") (setq r (strcat r " | " (mothinh e)))) (princ (strcat "\n" nhan " " (if (= r "") "khong co" (substr r 4)))) (princ))
 lenh (defun gochu (e tag s / o) (foreach a (vlax-safearray->list (vlax-variant-value (vla-GetAttributes (vlax-ename->vla-object e)))) (if (= (vla-get-TagString a) tag) (vla-put-TextString a s))) (princ))
 xong
+# (tenhinh "NHÃN") = chữ trên mọi đường cắt, vùng trích và tên, tỷ lệ dưới mọi hình
+lenh (defun tenhinh (nhan) (princ (strcat "\n" nhan)) (foreach k '(("*_DUONG_CAT_*" . " cat=") ("*_MAT_CAT_*" . " hinh=") ("*_VUNG_TD_*" . " vung=") ("*_TRICH_DOAN_*" . " hinh=")) (foreach e (khoi (car k)) (princ (strcat (cdr k) (giatri e))))) (princ))
+xong

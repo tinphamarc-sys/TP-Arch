@@ -45,9 +45,6 @@ namespace TPArch.Module.Project.Services
             return restore;
         }
 
-        /// <summary>Tỷ lệ chú thích tại điểm (lệnh dùng — vd. tỷ lệ khung lúc tạo trích đoạn).</summary>
-        public double ScaleAtPoint(Vector2 point) => ScaleAt(point);
-
         /// <summary>Tỷ lệ chú thích tại điểm: lưới mặt bằng chứa điểm (tỷ lệ tầng), không có → Cài đặt.</summary>
         private double ScaleAt(Vector2 point) => GridAt(point)?.Grid.ScaleOr(LevelScales.Default(_base)) ?? LevelScales.Default(_base);
 
@@ -64,6 +61,9 @@ namespace TPArch.Module.Project.Services
 
             public void Dispose() => _owner._settings = _saved;
         }
+
+        /// <summary>Tỷ lệ trong Cài đặt: hình không có tỷ lệ riêng vẽ theo số này.</summary>
+        public double DefaultScale => LevelScales.Default(_base);
 
         public List<string> Warnings { get; } = new List<string>();
 
@@ -425,13 +425,24 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         public static List<ObjectId> FrameIds(Transaction tr, Database db, SectionCutBlockMap company)
         {
-            var ids = new List<ObjectId>();
+            ObjectId companyId = company.Enabled ? ToolBlocks.Find(tr, db, company.BlockName) : ObjectId.Null;
+            return Inserts(tr, db, record => record.ObjectId == companyId
+                || (record.IsAnonymous ? record.Name.StartsWith("*U", StringComparison.OrdinalIgnoreCase) : ViewRenderer.IsFrameBlock(record))).Select(r => r.ObjectId).ToList();
+        }
+
+        /// <summary>Tên bản vẽ của các khung mặt bằng tầng cũ (<c>tpa.planview</c>).</summary>
+        public static List<PlanView> PlanTitles(Transaction tr, Database db) =>
+            Inserts(tr, db, ViewRenderer.IsPlanTitle).Select(r => TryReadPlan(tr, r)).Where(v => v != null).Select(v => v!).ToList();
+
+        /// <summary>Bản chèn trong Model, có dữ liệu, của các khối <paramref name="which"/> nhận: đi từ bảng khối nên không phải mở từng nét của bản vẽ (người dùng 16/12: quét cả bản vẽ thì lag).</summary>
+        private static IEnumerable<BlockReference> Inserts(Transaction tr, Database db, Func<BlockTableRecord, bool> which)
+        {
             var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
-            ObjectId modelId = table[BlockTableRecord.ModelSpace], companyId = company.Enabled ? ToolBlocks.Find(tr, db, company.BlockName) : ObjectId.Null;
+            ObjectId modelId = table[BlockTableRecord.ModelSpace];
             foreach (ObjectId recordId in table)
             {
                 if (recordId.IsErased || !(tr.GetObject(recordId, OpenMode.ForRead) is BlockTableRecord record) || record.IsLayout || record.IsFromExternalReference || record.IsDependent
-                    || !(recordId == companyId || (record.IsAnonymous ? record.Name.StartsWith("*U", StringComparison.OrdinalIgnoreCase) : ViewRenderer.IsFrameBlock(record))))
+                    || !which(record))
                 {
                     continue;
                 }
@@ -440,12 +451,10 @@ namespace TPArch.Module.Project.Services
                 {
                     if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference && reference.OwnerId == modelId && !reference.ExtensionDictionary.IsNull)
                     {
-                        ids.Add(id);
+                        yield return reference;
                     }
                 }
             }
-
-            return ids;
         }
 
         /// <summary>Chú thích định nghĩa block neo bộ triển khai (= <c>ViewRenderer.DeployComment</c>).</summary>

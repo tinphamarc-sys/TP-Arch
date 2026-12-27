@@ -294,6 +294,23 @@ namespace TPArch.Core.Project
             return next;
         }
 
+        /// <summary>
+        /// Mặt bằng cho hình vẽ lại từ đường cắt, không hỏi: theo mặt cắt khác đang dùng chính mặt bằng mà đường cắt này đi qua; chưa có mặt cắt nào như vậy → mọi mặt bằng đã quét.
+        /// Đường cắt không đi qua mặt bằng nào → rỗng (mọi tầng theo lưới trục).
+        /// </summary>
+        /// <param name="outside">Mặt đứng: đường nhìn đứng ngoài nhà nên tính theo mặt bằng gần nhất.</param>
+        /// <param name="used">Danh sách mặt bằng của các mặt cắt đang có.</param>
+        public static List<string> PlansFor(IReadOnlyList<PlanScan> all, IReadOnlyList<Vector2> path, bool outside, IEnumerable<IReadOnlyCollection<string>> used)
+        {
+            if (!(CutPlan(all, path) is PlanScan here) || !(outside || Contains(here, path[0]) || Inside(here, path) > Tolerance.Draft))
+            {
+                return new List<string>();
+            }
+
+            IReadOnlyCollection<string>? like = used?.FirstOrDefault(ids => ids.Contains(here.Id));
+            return all.Select(s => s.Id).Where(id => like is null || like.Contains(id)).ToList();
+        }
+
         private static List<Vector2> Corners(PlanScan scan) =>
             new List<Vector2> { scan.Min, new Vector2(scan.MaxX, scan.MinY), scan.Max, new Vector2(scan.MinX, scan.MaxY) };
 

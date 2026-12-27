@@ -1387,6 +1387,16 @@
     </Style.Triggers>
   </Style>
 
+  <!-- Chữ trên hình (c:DimFigure, 27/12: ký hiệu đường cắt, tên vùng trích): nằm như chữ của bản vẽ, rê tới mới hiện ô. -->
+  <Style x:Key="Tpa.FigureLabel" TargetType="TextBox" BasedOn="{StaticResource Tpa.FigureNumber}">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <!-- Chữ nằm trong bóng tròn của hình: bóng là khung, chỉ rê / gõ mới hiện viền ô. -->
+  <Style x:Key="Tpa.FigureLabel.Ringed" TargetType="TextBox" BasedOn="{StaticResource Tpa.FigureLabel}">
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+
   <!-- Chân bảng giữa màn hình (quy tắc 19): vạch trên + [dòng nhắc / lỗi thay chỗ] … [Hủy] [một nút chính]. -->
   <Style x:Key="Tpa.Dialog.Footer" TargetType="Border">
     <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Border}" />

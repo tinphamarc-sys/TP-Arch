@@ -17,8 +17,9 @@ namespace TPArch.UI.Controls
 {
     /// <summary>
     /// Hình của đối tượng với SỐ GÕ THẲNG TRÊN DIM (spec docs/specs/ui/draw-any-view.md mục 4; người dùng 24/12: "nhìn vào là thao tác nhanh"): bảng nhỏ không còn cột nhãn – ô số.
-    /// Bấm vào số → gõ → Enter (hoặc bấm chỗ khác) là áp; Tab = số kế; Esc = trả số cũ. Rê chuột / đang gõ số nào thì dim của số đó sáng cam. Nền tối như vùng vẽ AutoCAD ở cả hai
-    /// giao diện. Chỉ hiển thị + báo <see cref="NumberChanged"/>; hình dựng ở Core (<see cref="Core.Figures.Figure"/>).
+    /// Bấm vào số → gõ → Enter (hoặc bấm chỗ khác) là áp; Tab = số kế; Esc = trả số cũ. Rê chuột / đang gõ số nào thì dim của số đó sáng cam. Chữ trên hình (<see cref="FigureLabel"/>, 27/12)
+    /// gõ y như số. Nền tối như vùng vẽ AutoCAD ở cả hai giao diện. Chỉ hiển thị + báo <see cref="NumberChanged"/> / <see cref="LabelChanged"/>; hình dựng ở Core
+    /// (<see cref="Core.Figures.Figure"/>).
     /// </summary>
     public sealed class DimFigure : Panel
     {
@@ -53,7 +54,10 @@ namespace TPArch.UI.Controls
         /// <summary>Người dùng vừa gõ số mới: mã số, giá trị (null = xóa trống → tự tính).</summary>
         public event Action<string, double?>? NumberChanged;
 
-        /// <summary>Vừa bấm Enter trong một ô số (số đã báo) — bảng nhỏ trả phím về bản vẽ.</summary>
+        /// <summary>Người dùng vừa gõ chữ mới: mã chữ, chữ (có thể trống).</summary>
+        public event Action<string, string>? LabelChanged;
+
+        /// <summary>Vừa bấm Enter trong một ô (số / chữ đã báo) — bảng nhỏ trả phím về bản vẽ.</summary>
         public event EventHandler? Entered;
 
         public Figure? Figure
@@ -62,14 +66,14 @@ namespace TPArch.UI.Controls
             set => SetValue(FigureProperty, value);
         }
 
-        /// <summary>Đang gõ dở một số → trả số cũ, true (bảng nhỏ hỏi trước khi Esc đóng bảng).</summary>
+        /// <summary>Đang gõ dở một ô → trả số / chữ cũ, true (bảng nhỏ hỏi trước khi Esc đóng bảng).</summary>
         public bool CancelTyping()
         {
             foreach (KeyValuePair<string, TextBox> box in _boxes)
             {
-                if (box.Value.IsKeyboardFocusWithin && Number(box.Key) is FigureNumber number && box.Value.Text != Text(number))
+                if (box.Value.IsKeyboardFocusWithin && Find(box.Key) is Field field && box.Value.Text != field.Text)
                 {
-                    box.Value.Text = Text(number);
+                    box.Value.Text = field.Text;
                     return true;
                 }
             }
@@ -92,13 +96,12 @@ namespace TPArch.UI.Controls
             if (Figure is Figure figure)
             {
                 View view = Fit(figure, finalSize);
-                foreach (FigureNumber number in figure.Numbers)
+                foreach (Field field in Fields(figure))
                 {
-                    if (_boxes.TryGetValue(number.Key, out TextBox? box))
+                    if (_boxes.TryGetValue(field.Id, out TextBox? box))
                     {
-                        Point at = view.At(number.Center);
-                        double width = BoxWidth(number);
-                        box.Arrange(new Rect(Math.Round(at.X - (width / 2)), Math.Round(at.Y - (BoxHeight / 2)), width, BoxHeight));
+                        Point at = view.At(field.Center);
+                        box.Arrange(new Rect(Math.Round(at.X - (field.Width / 2)), Math.Round(at.Y - (BoxHeight / 2)), field.Width, BoxHeight));
                     }
                 }
             }
@@ -199,16 +202,17 @@ namespace TPArch.UI.Controls
             return geometry;
         }
 
-        /// <summary>Tỷ lệ + chỗ đặt để cả hình lẫn mọi ô số nằm gọn trong khung.</summary>
+        /// <summary>Tỷ lệ + chỗ đặt để cả hình lẫn mọi ô số, ô chữ nằm gọn trong khung.</summary>
         private static View Fit(Figure figure, Size size)
         {
             (Vector2 min, Vector2 max) = figure.Bounds;
+            List<Field> fields = Fields(figure).ToList();
             for (double scale = MaxScale; ; scale -= 0.05)
             {
                 double left = min.X * scale, right = max.X * scale, top = -max.Y * scale, bottom = -min.Y * scale;
-                foreach (FigureNumber number in figure.Numbers)
+                foreach (Field field in fields)
                 {
-                    double half = BoxWidth(number) / 2, x = number.Center.X * scale, y = -number.Center.Y * scale;
+                    double half = field.Width / 2, x = field.Center.X * scale, y = -field.Center.Y * scale;
                     left = Math.Min(left, x - half);
                     right = Math.Max(right, x + half);
                     top = Math.Min(top, y - (BoxHeight / 2));
@@ -222,58 +226,58 @@ namespace TPArch.UI.Controls
             }
         }
 
-        /// <summary>Hình đổi: giữ nguyên ô số đang có (khỏi mất con trỏ đang gõ), thêm / bớt ô, cập nhật số.</summary>
+        /// <summary>Hình đổi: giữ nguyên ô đang có (khỏi mất con trỏ đang gõ), thêm / bớt ô, cập nhật số và chữ.</summary>
         private void Load()
         {
-            IReadOnlyList<FigureNumber> numbers = Figure?.Numbers ?? (IReadOnlyList<FigureNumber>)Array.Empty<FigureNumber>();
-            foreach (string key in _boxes.Keys.Where(k => numbers.All(n => n.Key != k)).ToList())
+            List<Field> fields = Fields(Figure).ToList();
+            foreach (string id in _boxes.Keys.Where(k => fields.All(f => f.Id != k)).ToList())
             {
-                Children.Remove(_boxes[key]);
-                _boxes.Remove(key);
+                Children.Remove(_boxes[id]);
+                _boxes.Remove(id);
             }
 
-            for (int i = 0; i < numbers.Count; i++)
+            for (int i = 0; i < fields.Count; i++)
             {
-                FigureNumber number = numbers[i];
-                if (!_boxes.TryGetValue(number.Key, out TextBox? box))
+                Field field = fields[i];
+                if (!_boxes.TryGetValue(field.Id, out TextBox? box))
                 {
-                    box = Box(number.Key);
-                    _boxes[number.Key] = box;
+                    box = Box(field.Id, field.Label is null ? "Tpa.FigureNumber" : field.Label.Ringed ? "Tpa.FigureLabel.Ringed" : "Tpa.FigureLabel");
+                    _boxes[field.Id] = box;
                     Children.Add(box);
                 }
 
                 box.TabIndex = i;
-                box.Tag = number.Placeholder;
-                box.IsReadOnly = !number.Editable;
-                box.ToolTip = number.Tip.Length > 0 ? number.Tip : null;
-                AutomationProperties.SetName(box, number.Tip.Length > 0 ? number.Tip : number.Key);
+                box.Tag = field.Placeholder;
+                box.IsReadOnly = !field.Editable;
+                box.ToolTip = field.Tip.Length > 0 ? field.Tip : null;
+                AutomationProperties.SetName(box, field.Tip.Length > 0 ? field.Tip : field.Id);
                 if (!box.IsKeyboardFocusWithin || box.IsReadOnly)
                 {
-                    box.Text = Text(number);
+                    box.Text = field.Text;
                 }
             }
 
             InvalidateMeasure();
         }
 
-        private TextBox Box(string key)
+        private TextBox Box(string id, string style)
         {
             var box = new TextBox { Height = BoxHeight };
-            box.SetResourceReference(StyleProperty, "Tpa.FigureNumber");
-            box.MouseEnter += (sender, args) => Light(key);
+            box.SetResourceReference(StyleProperty, style);
+            box.MouseEnter += (sender, args) => Light(id);
             box.MouseLeave += (sender, args) => Light(_boxes.FirstOrDefault(b => b.Value.IsKeyboardFocusWithin).Key ?? string.Empty);
-            box.GotKeyboardFocus += (sender, args) => Light(key);
+            box.GotKeyboardFocus += (sender, args) => Light(id);
             box.LostKeyboardFocus += (sender, args) =>
             {
                 Light(string.Empty);
-                Commit(key, box);
+                Commit(id, box);
             };
             box.PreviewKeyDown += (sender, args) =>
             {
                 if (args.Key == Key.Enter)
                 {
                     args.Handled = true;
-                    Commit(key, box);
+                    Commit(id, box);
                     box.SelectAll();
                     Entered?.Invoke(this, EventArgs.Empty);
                 }
@@ -290,36 +294,35 @@ namespace TPArch.UI.Controls
             }
         }
 
-        private void Commit(string key, TextBox box)
+        private void Commit(string id, TextBox box)
         {
-            if (!(Number(key) is FigureNumber number) || !number.Editable || box.Text.Trim() == Text(number))
+            if (!(Find(id) is Field field) || !field.Editable || box.Text.Trim() == field.Text)
             {
                 return;
             }
 
             string typed = box.Text.Trim();
             double value = 0;
-            bool blank = typed.Length == 0 && number.Placeholder.Length > 0;
-            if (blank || (AttributeValues.TryParseNumber(typed, out value) && value >= 0))
+            bool blank = typed.Length == 0 && field.Placeholder.Length > 0;
+            if (field.Label != null)
             {
-                NumberChanged?.Invoke(key, blank ? (double?)null : value);
+                LabelChanged?.Invoke(field.Label.Key, typed);
+            }
+            else if (blank || (AttributeValues.TryParseNumber(typed, out value) && value >= 0))
+            {
+                NumberChanged?.Invoke(id, blank ? (double?)null : value);
             }
 
-            if (Number(key) is FigureNumber after)
+            if (Find(id) is Field after)
             {
-                box.Text = Text(after); // chữ không phải số / bên nhận không nhận → về số đang có
+                box.Text = after.Text; // chữ không phải số / bên nhận không nhận → về số đang có
             }
         }
 
-        private FigureNumber? Number(string key) => Figure?.Numbers.FirstOrDefault(n => n.Key == key);
+        private Field? Find(string id) => Fields(Figure).FirstOrDefault(f => f.Id == id);
 
-        private static string Text(FigureNumber number) => number.Value?.ToString("0.#", CultureInfo.InvariantCulture) ?? string.Empty;
-
-        private static double BoxWidth(FigureNumber number)
-        {
-            int length = Math.Max(Text(number).Length, number.Value is null ? number.Placeholder.Length : 0);
-            return Math.Max(38, (length * 6.8) + 14);
-        }
+        private static IEnumerable<Field> Fields(Figure? figure) =>
+            figure is null ? Enumerable.Empty<Field>() : figure.Numbers.Select(n => new Field(n)).Concat(figure.Labels.Select(l => new Field(l)));
 
         private static Pen Stroke(Brush brush, double thickness, params double[] dashes)
         {
@@ -340,6 +343,48 @@ namespace TPArch.UI.Controls
             var faded = new SolidColorBrush(color);
             faded.Freeze();
             return faded;
+        }
+
+        /// <summary>Một ô gõ trên hình: số trên dim hoặc chữ.</summary>
+        private sealed class Field
+        {
+            public Field(FigureNumber number)
+            {
+                Id = number.Key;
+                Center = number.Center;
+                Text = number.Value?.ToString("0.#", CultureInfo.InvariantCulture) ?? string.Empty;
+                Tip = number.Tip;
+                Placeholder = number.Placeholder;
+                Editable = number.Editable;
+                Width = Math.Max(38, (Math.Max(Text.Length, number.Value is null ? Placeholder.Length : 0) * 6.8) + 14);
+            }
+
+            public Field(FigureLabel label)
+            {
+                Label = label;
+                Id = "chữ " + label.Key;
+                Center = label.At;
+                Text = label.Text;
+                Tip = label.Tip;
+                Editable = label.Editable;
+                Width = Math.Max(24, (Text.Length * 8) + 12);
+            }
+
+            public FigureLabel? Label { get; }
+
+            public string Id { get; }
+
+            public Vector2 Center { get; }
+
+            public string Text { get; }
+
+            public string Tip { get; }
+
+            public string Placeholder { get; } = string.Empty;
+
+            public bool Editable { get; }
+
+            public double Width { get; }
         }
 
         /// <summary>Đơn vị hình (Y lên) → px khung (Y xuống).</summary>

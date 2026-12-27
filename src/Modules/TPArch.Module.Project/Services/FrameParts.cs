@@ -84,13 +84,16 @@ namespace TPArch.Module.Project.Services
             public string? House { get; }
         }
 
+        /// <summary>Khung đang vẽ bỏ hết nét, chỗ chữ người dùng đã sửa trong khối (nút "Vẽ lại từ đầu"). Chỗ này không còn gì của nhà thì hình cũ vẫn ở lại.</summary>
+        internal bool Fresh { get; set; }
+
         /// <param name="fill">Vẽ cả hình vào khối, trả chữ của các thuộc tính.</param>
         /// <param name="follow">Nét trên layer 0 lấy màu theo bản chèn: đổi màu ký hiệu là thấy ngay.</param>
         /// <returns>False = chỗ này không còn gì của nhà để vẽ: hình đang có ở lại y nguyên, chỉ chữ đổi theo.</returns>
         private bool Redraw(BlockReference reference, string name, string prefix, string comment, Func<BlockTableRecord, Dictionary<string, string>> fill, bool follow = false,
             FrameChange change = default)
         {
-            AttributeEdits edits = ToolBlocks.MovedAttributes(_tr, reference); // đọc TRƯỚC khi vẽ lại khối
+            AttributeEdits? edits = ToolBlocks.MovedAttributes(_tr, reference); // đọc TRƯỚC khi vẽ lại khối
             ObjectId blockId = ToolBlocks.Own(_tr, _db, reference, name, prefix, comment, ignoreNestedCopies: true, keepName: true);
             var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite, false, true);
             PartBook? book = PartLooks.ReadBook(_tr, reference);
@@ -108,6 +111,11 @@ namespace TPArch.Module.Project.Services
             Vector2 shift = book?.Shift ?? Vector2.Zero;
             bool slid = change.Slide.Length > 0 && (change.Sure || HouseStoodStill(seen, made, shift, change.Slide));
             Vector2 next = slid ? shift - change.Slide : shift;
+            if (Fresh)
+            {
+                (book, edits, next) = (null, null, Vector2.Zero); // như khối vẽ lần đầu: mọi nét đang có bị thay
+            }
+
             List<(PartMark? Mark, PartLook Look)> before = seen.Select(e => (Mark: PartLooks.ReadMark(e), Look: PartLooks.Read(_tr, e, shift)))
                 .Select((p, i) => p.Mark != null && PartLooks.IsCopiedContent(_tr, seen[i]) ? (p.Mark, new PartLook(p.Look.Shape, p.Look.Dress, p.Mark.Written.Text)) : p).ToList();
             List<(string Role, PartLook Look)> after = made.Select(m => (m.Role, PartLooks.Read(_tr, m.Entity, next)))

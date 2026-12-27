@@ -54,9 +54,10 @@ mọi lưới:
 
 ## Lệnh
 
-- `TPA_SECTION_VIEW` (nút ⊟ Mặt cắt): như P2c-5; sau khi tạo có cấu kiện.
+- `TPA_SECTION_VIEW` (nút ⊟ Mặt cắt): như P2c-5; sau khi tạo có cấu kiện. Không hỏi tên (27/12); vẽ xong mở **bảng nhỏ "Khung nhìn"** ([view-panel.md](view-panel.md)):
+  chữ, chiều dài, tỷ lệ, lớp hiện, lật, đến hình, xóa cả cặp, vẽ lại nửa đã xóa.
 - `TPA_ELEVATION_VIEW` (nút ▭ Mặt đứng, ribbon "Mặt đứng"): điểm đầu / cuối đường nhìn (đặt NGOÀI công trình) → bấm về phía công trình
-  → ký hiệu (gợi ý MĐ1, MĐ2…) → điểm đặt (cos ±0.000 ở đầu trái). Trục: kéo dài vô hạn để đường nhìn ngoài lưới vẫn cắt.
+  → điểm đặt (cos ±0.000 ở đầu trái); ký hiệu tự ra (MĐ1, MĐ2…). Trục: kéo dài vô hạn để đường nhìn ngoài lưới vẫn cắt.
   Tên: "MẶT ĐỨNG TRỤC 1-5" (trục trái → phải theo chiều nhìn, khi ≥ 2 trục), không thì "MẶT ĐỨNG MĐ1".
 - ⟳ (`TPA_VIEW_UPDATE`, chạy sau WallRegen / ComponentRegen): vẽ lại mặt cắt / mặt đứng theo mô hình hiện tại. Sửa tường, cửa, tầng thì bấm ⟳;
   sửa chính đường cắt, vùng trích thì không cần (mục dưới).

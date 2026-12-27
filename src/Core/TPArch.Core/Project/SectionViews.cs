@@ -366,6 +366,10 @@ namespace TPArch.Core.Project
         public static double ScaleOf(SectionView view, double defaultScale) =>
             view != null && view.Scale > 0 ? view.Scale : defaultScale > 0 ? defaultScale : 100;
 
+        /// <summary>Tỷ lệ riêng của hình mới: như hình cùng loại vẽ gần nhất (AGENTS mục 22: nhớ thiết lập); chưa có hình nào → 0 = theo Cài đặt.</summary>
+        /// <param name="drawn">Các hình đang có, cũ trước mới sau.</param>
+        public static double NewScale(IEnumerable<SectionView> drawn, bool elevation) => drawn.LastOrDefault(v => v.IsElevation == elevation)?.Scale ?? 0;
+
         /// <summary>Giá trị ghi vào <see cref="SectionView.Scale"/> khi người dùng chọn <paramref name="scale"/>: bằng Cài đặt → 0 (theo Cài đặt về sau).</summary>
         public static double OwnScale(double scale, double defaultScale) =>
             !(scale > 0) || Math.Abs(scale - (defaultScale > 0 ? defaultScale : 100)) < 1e-9 ? 0 : scale;

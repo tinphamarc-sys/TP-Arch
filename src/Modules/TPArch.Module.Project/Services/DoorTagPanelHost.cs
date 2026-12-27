@@ -20,7 +20,7 @@ namespace TPArch.Module.Project.Services
     /// Mini panel Ký hiệu cửa (V8b, spec <c>docs/specs/project/annotate-free.md</c> mục 2b; AGENTS mục 32): bấm chọn ký hiệu cửa khi không có lệnh → panel (bộ theo dõi
     /// <see cref="DimRegionWatcher"/> gọi <see cref="Evaluate"/> lúc lựa chọn đổi). Đổi ô = lệnh <c>TPA_DOOR_TAG_EDIT</c> (một bước UNDO).
     /// </summary>
-    internal sealed class DoorTagPanelHost : IDisposable
+    internal sealed class DoorTagPanelHost : ISelectionPanel, IDisposable
     {
         private const string TagIcon = "M10,3.5 A6.5,6.5 0 1 1 9.99,3.5 Z M4.2,8.5 H15.8 M4.2,11.5 H15.8";
 
@@ -49,6 +49,10 @@ namespace TPArch.Module.Project.Services
         public bool IsEditing { get; private set; }
 
         public Document? Owner { get; private set; }
+
+        public string EditCommand => ProjectCommandNames.DoorTagEdit;
+
+        public bool OpensAfter(string command) => false;
 
         public List<long> Handles { get; private set; } = new List<long>();
 

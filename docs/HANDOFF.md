@@ -15,11 +15,11 @@
 - **Mọi đối tượng tool vẽ ra sửa tự do bằng mọi cách**, tool không chặn, không hoàn lại; rà cả công cụ cũ — AGENTS mục 37.
 
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (27/12 — nhánh `claude1/tu-do-khung` → `thu-nghiem`, xếp trên #184): RÀ "TỰ DO" PHẦN 8 — ĐƯỜNG CẮT, KHUNG MẶT CẮT, VÙNG TRÍCH, TRÍCH ĐOẠN.** Đường cắt, vùng trích thành "tay cầm" của hình:
-dời, kéo, xoay, lật, gõ chữ là hình vẽ lại ngay, chung một lần Ctrl+Z. Có tay nắm; hình đứng yên trên giấy; sửa tay trong khối còn nguyên; chép cả cặp ra cặp riêng. Spec `project/sections.md`; nhật ký `2026-12-27-claude-tu-do-mat-cat.md`. F 2302–2309.
+**Mới nhất (27/12 — nhánh `claude1/bang-khung-nhin` → `thu-nghiem`, xếp trên #185): BẢNG NHỎ "KHUNG NHÌN"** cho mặt cắt, mặt đứng, trích đoạn. Bấm đường cắt hay bấm hình đều ra một bảng:
+hình nhỏ của đúng đường cắt đó, gõ chữ và chiều dài ngay trên hình; tỷ lệ, bốn nút bật tắt lớp, lật, nhảy qua lại, xóa cả cặp, vẽ nửa còn thiếu; nút áp cho các hình khác. Vẽ mặt cắt, mặt đứng không hỏi tên nữa. Spec `project/view-panel.md`; nhật ký `2026-12-27-claude-bang-khung-nhin.md`. F 2310–2316.
 
 **Việc tiếp:**
-1. Bảng nhỏ "Khung nhìn" cho đường cắt / khung mặt cắt và vùng trích / trích đoạn (AGENTS 32: mỗi thứ tool vẽ có một bảng nhỏ). Rồi trích đoạn lấy từ mặt cắt, mặt đứng (nay còn ra hình trống).
+1. Dán, chèn cả nhà sang bản vẽ khác vẫn là tường, cửa thật (đang làm: nhánh `claude1/dan-nha`, trên máy thứ hai). Rồi trích đoạn lấy từ mặt cắt, mặt đứng (nay còn ra hình trống).
 2. TD phần 9: hốc tường, trần trên mặt bằng, tờ, bộ triển khai; nét tường đã cắt hở rồi STRETCH tiếp. Đo bằng `tudo` trước khi sửa. Chỗ code đang trả về / khóa: nhật ký lượt 8.
 3. BH2 (xem trước trên tab Trục & Cos, thẻ tờ ở tab Hồ sơ), BH3 (mọi bảng nhỏ bằng hình — dùng `DimFigure`).
 4. Khung tên cho bộ triển khai (ô "Đặt vào khung bản vẽ" đang luôn mờ, bộ mới không có khung).
@@ -29,6 +29,7 @@ dời, kéo, xoay, lật, gõ chữ là hình vẽ lại ngay, chung một lần
 
 | Lượt | Việc | PR | F |
 | --- | --- | --- | --- |
+| 23 | bảng nhỏ "Khung nhìn": mặt cắt, mặt đứng, trích đoạn | #SO_PR | 2310–2316 |
 | 22 | rà "tự do" phần 8: đường cắt, khung mặt cắt, vùng trích, trích đoạn | #185 | 2302–2309 |
 | 21 | sửa lỗi mặt cắt, mặt đứng, 3D mất tường (có từ 01/12, **bản phát hành 0.6.x cũng bị**; bản vẽ cũ bấm ⟳ là đủ) | #184 | 2299–2301 |
 | 20 | rà "tự do" phần 7: bảng thống kê, danh mục | #183 | 2291–2298 |
@@ -61,7 +62,7 @@ dời, kéo, xoay, lật, gõ chữ là hình vẽ lại ngay, chung một lần
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179 → #180 → #181 → #182 → #183 → #184 → #185** (xếp chồng, soát theo thứ tự).
+**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179 → #180 → #181 → #182 → #183 → #184 → #185 → #SO_PR** (xếp chồng, soát theo thứ tự).
 
 ## Cách người dùng làm việc
 - Treo máy cho hai AI tự làm (`docs/HAI-AI.md`), ít thời gian ngồi duyệt. Báo bằng tiếng Việt ngắn, dễ hiểu.

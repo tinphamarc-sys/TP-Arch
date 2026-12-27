@@ -47,6 +47,9 @@ thông tin chung, tầng & cao độ, lưới trục chung, (sắp có) khung nh
 - 27/12 — 4 loại khung (đường cắt, khung mặt cắt, vùng trích, trích đoạn): ký hiệu là tay cầm của hình (spec `sections.md`). `ViewFrameSync` ghi sổ + lệnh `TPA_VIEW_FOLLOW_AUTO`
   chạy sau mọi đồng bộ; `ViewFrameSet` = một lượt vẽ lại (⟳ cũng qua đây), `ViewFrameItem` = một đối tượng, `FrameShapes` = nét kéo được, `ViewGripOverrule` = tay nắm. Vẽ vào khối
   của 4 loại này **chỉ qua `ViewRenderer.Redraw`** (`FrameParts.cs`), mỗi nét có chỗ riêng thì bọc `using (As("vai trò"))`: nhờ vậy nét người dùng sửa trong khối còn nguyên.
+- 27/12 — bảng nhỏ "Khung nhìn" cho 4 loại khung đó (spec `view-panel.md`): `ViewPanelHost` đọc lựa chọn, gửi `TPA_VIEW_EDIT` / `TPA_VIEW_GOTO` / `TPA_VIEW_DRAW`
+  (`Commands/ProjectCommands.ViewPanel.cs`); sửa, xóa, vẽ nửa thiếu ở `ViewFrameSet.Edit.cs`, luật ở Core `ViewFrameEdits`, `ViewPanelInfo`, `ViewFigures`. Bảng mới mở theo lựa chọn: viết `ISelectionPanel` rồi thêm vào
+  `DimRegionWatcher.Panels`.
 - I7c: lưới trục `TPA_LUOI_` (Cad `GridRenderer`, thuộc tính `TRUC_D… / TRUC_N…`), đồng bộ `Services/GridSync`, bộ áp `GridPartnerApplier`.
 
 ## Quy tắc

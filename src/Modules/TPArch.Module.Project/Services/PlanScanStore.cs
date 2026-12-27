@@ -138,6 +138,18 @@ namespace TPArch.Module.Project.Services
             return result;
         }
 
+        /// <summary>Mã + tên các mặt bằng như <see cref="All"/>, dưới lên trên, cho bảng nhỏ: hỏi mỗi lần bấm chọn nên không quét cả bản vẽ.</summary>
+        public static List<(string Id, string Name)> Names(Transaction tr, Database db, ProjectModel project)
+        {
+            List<PlanScan> scans = Read(tr, db).Items;
+            foreach (PlanView view in ViewReader.PlanTitles(tr, db).Where(v => v.GridHandle != 0 && scans.All(s => s.Id != LegacyPrefix + v.Id)).ToList())
+            {
+                scans.Add(new PlanScan { Id = LegacyPrefix + view.Id, LevelId = view.LevelId ?? string.Empty, Name = "Mặt bằng" });
+            }
+
+            return PlanScans.Ordered(scans, project.Levels).Select(s => (s.Id, PlanScans.NameOf(s, project.Levels))).ToList();
+        }
+
         /// <summary>Tìm theo mã (kể cả mặt bằng suy từ khung tầng cũ).</summary>
         public static List<PlanScan> Find(Transaction tr, Database db, ProjectModel project, TPArch.Core.Settings.ProjectSettings settings, IEnumerable<string> ids)
         {

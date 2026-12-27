@@ -32,6 +32,8 @@
 - **Mặt cắt, mặt đứng công trình, mô hình 3D có lại tường** (bị mất từ đầu tháng 12): bản vẽ cũ chỉ cần bấm ⟳. Mặt đứng đủ nét hai góc nhà; tường vẽ rời từng bức thì góc vẫn kín, chân nhà còn một nét đậm.
 - **Đường cắt, vùng trích là tay cầm của hình**: dời, lật, kéo tay nắm, gõ chữ… là mặt cắt, trích đoạn vẽ lại ngay, một lần Ctrl+Z lùi cả hai. Kéo phía nào khung dài ra phía đó, tường trong hình đứng yên.
 - Khung mặt cắt, trích đoạn sửa thoải mái: dời, xoay, phóng, mở khối ra vẽ thêm, xóa nét, tô màu, bấm ⟳ vẫn còn. Chép cả đường cắt lẫn khung là được một cặp riêng.
+- **Bảng nhỏ "Khung nhìn"**: bấm đường cắt, mặt cắt, mặt đứng hay trích đoạn là hiện hình nhỏ của nó, gõ thẳng chữ và kích thước trên hình; đổi tỷ lệ, bật tắt trục, cos, dim, lật hướng nhìn, nhảy qua lại giữa đường cắt và hình. Lỡ xóa một nửa thì có nút vẽ lại.
+- Vẽ mặt cắt, mặt đứng không còn hỏi tên: tên tự ra, vẽ xong bảng nhỏ mở sẵn để sửa. Trích đoạn đầu tiên lấy tỷ lệ chẵn (1:10 thay cho 1:12).
 - Ty treo trên mặt cắt triển khai: mảng hẹp không còn thành khối xám đặc.
 - Hình nhỏ của tường, cửa, đồ trên tab và bảng nhỏ không còn bị cắt mất mép.
 - **Tab bằng hình**: tab đi theo thứ tự làm hồ sơ (Dự án · Trục & Cos · Kiến trúc · Nội thất · Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn · Hồ sơ), có tên ngay dưới icon; mỗi nút là hình của thứ sẽ vẽ ra. "Từ nét", "Từ block" nằm cạnh nút vẽ cùng loại.

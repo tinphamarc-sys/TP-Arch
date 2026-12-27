@@ -13,11 +13,11 @@ phim ENTER
 cho 500
 phim ENTER
 cho 500
-phim ENTER
-cho 500
 go 9000,0
 phim ENTER
 cho 800
+xong
+phim ESC
 xong
 lenh (setq cat (last (khoi "*_DUONG_CAT_*")) kmc (last (khoi "*_MAT_CAT_*")))
 xong

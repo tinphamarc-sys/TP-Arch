@@ -70,6 +70,16 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(0, SectionRules.OwnScale(0, 100), 6);
         }
 
+        /// <summary>Hình mới theo tỷ lệ của hình cùng loại vẽ gần nhất; hình đó theo Cài đặt thì hình mới cũng theo.</summary>
+        [Fact]
+        public void A_New_View_Takes_The_Scale_Of_The_Last_One_Of_Its_Kind()
+        {
+            var drawn = new[] { new SectionView { Scale = 25 }, new SectionView { Scale = 50 }, new SectionView { Scale = 100, Kind = SectionKinds.Elevation } };
+            Assert.Equal((50, 100), (SectionRules.NewScale(drawn, false), SectionRules.NewScale(drawn, true)));
+            Assert.Equal(0, SectionRules.NewScale(drawn.Take(2), true));
+            Assert.Equal(0, SectionRules.NewScale(drawn.Append(new SectionView()), false));
+        }
+
         [Fact]
         public void Names_And_Round_Trip()
         {

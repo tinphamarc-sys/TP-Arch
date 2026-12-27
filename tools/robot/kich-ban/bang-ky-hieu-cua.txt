@@ -1,0 +1,76 @@
+# Bảng nhỏ Ký hiệu cửa: bấm ký hiệu là mở; đổi tỷ lệ chỉ đổi cái đang chọn, nút áp cho cái khác; ẩn dòng; xóa. Mỗi lần một Ctrl+Z.
+kem _phong
+kem _dem-khung
+kem _ky-hieu
+lenh TPA_OPENING_ADD
+cho 1500
+bam 3500,4000
+cho 800
+phim ESC
+xong
+lenh TPA_TAG_DOOR
+cho 1000
+lenh _ALL
+cho 500
+phim ENTER
+cho 800
+xong
+phim ESC
+xong
+# kh "NHÃN" = từng ký hiệu cửa: chỗ, góc, cỡ, chữ
+lenh (defun kh (nhan) (princ (strcat "\n" nhan)) (foreach e (khoi "*TAG_CUA*") (princ (strcat " / " (cho1 e) (gocs e) " " (giatri e)))) (princ))
+xong
+lenh (kh "DAU")
+xong
+in dong
+mong "lúc đầu: hai ký hiệu 1/100" dong co "DAU / 3510,3420 g0 s100 D1/900x2200/±0.000 / 1510,580 g0 s100 D1/900x2200/±0.000"
+
+## Bấm một ký hiệu: bảng mở
+bam 1510,580
+cho 900
+in chon
+mong "bấm ký hiệu cửa: bảng mở" nut:"Xóa ký hiệu" = 1
+anh bang-ky-hieu-cua
+nut "1/50"
+xong
+lenh (kh "TYLE")
+xong
+in dong
+mong "đổi một: có nút áp cho cái kia" nut:"Áp cho 1 ký hiệu cửa khác" = 1
+mong "đổi tỷ lệ: chỉ ký hiệu đang chọn" dong co "TYLE / 3510,3420 g0 s100 D1/900x2200/±0.000 / 1510,580 g0 s50 D1/900x2200/±0.000"
+nut "Áp cho 1 ký hiệu cửa khác"
+xong
+lenh (kh "LAN")
+xong
+in dong
+mong "nút áp: ký hiệu kia đổi theo" dong co "LAN / 3510,3420 g0 s50 D1/900x2200/±0.000 / 1510,580 g0 s50 D1/900x2200/±0.000"
+nut "Kích thước"
+xong
+lenh (kh "ANDONG")
+xong
+in dong
+mong "ẩn dòng kích thước: chỉ ký hiệu đang chọn" dong co "ANDONG / 3510,3420 g0 s50 D1/900x2200/±0.000 / 1510,580 g0 s50 D1/±0.000"
+lam _.U
+lam _.U
+lam _.U
+lenh (kh "LUI")
+xong
+in dong
+mong "ba lần U về đúng lúc đầu" dong co "LUI / 3510,3420 g0 s100 D1/900x2200/±0.000 / 1510,580 g0 s100 D1/900x2200/±0.000"
+phim ESC
+xong
+mong "Esc: bảng đóng" nut:"Xóa ký hiệu" = 0
+bam 1510,580
+cho 900
+nut "Xóa ký hiệu"
+xong
+lenh (kh "XOA")
+xong
+in dong
+mong "xóa xong bảng đóng" nut:"Xóa ký hiệu" = 0
+mong "xóa từ bảng: chỉ ký hiệu đang chọn" dong co "XOA / 3510,3420 g0 s100 D1/900x2200/±0.000"
+lam _.U
+lenh (kh "XOALUI")
+xong
+in dong
+mong "một lần U có lại ký hiệu" dong co "XOALUI / 3510,3420 g0 s100 D1/900x2200/±0.000 / 1510,580 g0 s100 D1/900x2200/±0.000"

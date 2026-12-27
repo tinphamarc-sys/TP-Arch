@@ -109,11 +109,11 @@ phim ENTER
 cho 500
 phim ENTER
 cho 500
-phim ENTER
-cho 500
 go 9000,0
 phim ENTER
 cho 800
+xong
+phim ESC
 xong
 lenh (cap "GAY")
 xong

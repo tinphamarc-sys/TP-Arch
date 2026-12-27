@@ -251,6 +251,8 @@ namespace TPArch.Core.Project
 
         public const string TitlePrefix = "TRÍCH ĐOẠN ";
 
+        private static readonly double[] EvenScales = { 1, 2, 5, 10, 15, 20, 25, 50, 100 };
+
         /// <summary>Hệ số phóng = tỷ lệ mặt bằng / tỷ lệ trích đoạn (1:100 → 1:25 = 4).</summary>
         public static double Magnification(double planScale, double detailScale) =>
             planScale > 0 && detailScale > 0 ? planScale / detailScale : 1;
@@ -285,6 +287,17 @@ namespace TPArch.Core.Project
 
         public static string Title(DetailView view) =>
             string.IsNullOrWhiteSpace(view.Title) ? TitlePrefix + view.Name : view.Title.Trim();
+
+        /// <summary>
+        /// Tỷ lệ của trích đoạn mới: như trích đoạn vẽ gần nhất (AGENTS mục 22). Chưa có cái nào → tỷ lệ chẵn quen dùng, phóng ít nhất 4 lần so với mặt bằng
+        /// (1:100 → 1:25, 1:50 → 1:10; không ra số lẻ như 1:12).
+        /// </summary>
+        /// <param name="drawn">Các trích đoạn đang có, cũ trước mới sau.</param>
+        public static double NewScale(IEnumerable<DetailView> drawn, double planScale)
+        {
+            double last = drawn.LastOrDefault(d => d.DetailScale > 0)?.DetailScale ?? 0;
+            return last > 0 ? last : Math.Max(1, EvenScales.LastOrDefault(s => s <= planScale / 4));
+        }
 
         /// <summary>Ký hiệu tiếp theo: TĐ1, TĐ2… (lớn nhất + 1).</summary>
         public static string NextName(IEnumerable<string> existing)
