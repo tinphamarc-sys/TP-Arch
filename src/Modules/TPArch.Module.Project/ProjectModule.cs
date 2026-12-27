@@ -1,4 +1,5 @@
 using System.Linq;
+using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Interop;
 using TPArch.Core.Abstractions;
@@ -23,6 +24,7 @@ namespace TPArch.Module.Project
         private DimRegionWatcher? _dimWatcher;
         private GridGripOverrule? _gridGrips;
         private LevelGripOverrule? _levelGrips;
+        private ViewGripOverrule? _viewGrips;
         private LevelViewFollower? _levelFollower;
         private ProjectShareWatcher? _shareWatcher;
 
@@ -70,10 +72,23 @@ namespace TPArch.Module.Project
             EditSync.Register(ProjectCommandNames.SymbolSyncAuto, (tr, db, scope) => SymbolEditSync.NeedsSync(tr, db, scope),
                 (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
 
-            // Trục cos (06/12, spec free-drawing V4-4b): grip / MOVE / STRETCH / COPY / ERASE nét → đầu thẳng hàng + ký hiệu đi theo.
-            EditSync.TrackCurves(LevelAxes.CarrierApp);
+            // Khối Tường / Vật dụng đang đóng bị dời, xoay cả khối: nội dung về đúng chỗ trước, rồi tường, cột, phòng, đồ mới đọc.
+            EditSync.RegisterFirst(ProjectCommandNames.GroupMoveAuto, GroupBlockMoveSync.NeedsSync, (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
+
+            // Nét trục (27/11), đường gãy OOPS đưa lại → trục về lại lưới, bóng của nó về theo; đường gãy lại là của trục.
+            EditSync.TrackCurves(GridAxisCarrier.App, restorable: true);
+            EditSync.TrackCurves(GridAxisCarrier.LeaderApp, restorable: true);
+
+            // Trục cos (06/12, spec free-drawing V4-4b): grip / MOVE / STRETCH / COPY / ERASE / OOPS nét → đầu thẳng hàng + ký hiệu đi theo.
+            EditSync.TrackCurves(LevelAxes.CarrierApp, restorable: true);
             EditSync.Register(ProjectCommandNames.LevelAxisSyncAuto, (tr, db, scope) => LevelAxisSync.NeedsSync(tr, db, scope),
                 (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
+
+            // Đường cắt, vùng trích là tay cầm của hình (AGENTS mục 32): dời, xoay, lật, chép, gõ chữ → hình vẽ lại ngay, sau khi tường, cửa, cấu kiện đã xong phần của chúng.
+            EditSync.Register(ProjectCommandNames.ViewFollowAuto, ViewFrameSync.Note, (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
+            EditSync.RegisterLast(ProjectCommandNames.ViewFollowAuto, db => ViewFrameSync.Notes(db).Any, ViewFrameSync.Needed, (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
+            EditSync.DeferDuringBlockEdit(ProjectCommandNames.ViewFollowAuto);
+            EditSync.AfterBlockEdit(ViewFrameSync.Reshaped); // sửa nét đường cắt, khung vùng trích trong khối → nhận ngay khi đóng khối
 
             // Bấm chọn khung tên mặt bằng → tầng đang vẽ đổi theo (P2c-3).
             _planWatcher = new PlanSelectionWatcher(service);
@@ -119,6 +134,7 @@ namespace TPArch.Module.Project
             ProjectRuntime.LintelPanel = new DeployLintelPanelHost(host.Commands);
             ProjectRuntime.PartnerOpeningPanel = new PartnerOpeningPanelHost(host.Commands);
             ProjectRuntime.DoorTagPanel = new DoorTagPanelHost(host.Commands);
+            ProjectRuntime.ViewPanel = new ViewPanelHost(host.Commands);
             ProjectRuntime.PartPanel = new DeployPartPanelHost(host.Commands);
             ProjectRuntime.DimPanel = new DimRegionPanelHost(host.Commands); // V8a: bấm dim của bộ dim quét chọn → mini panel Bộ dim
             _dimWatcher = new DimRegionWatcher();
@@ -127,26 +143,28 @@ namespace TPArch.Module.Project
             _gridGrips.Register();
             _levelGrips = new LevelGripOverrule(); // điểm kéo đầu trục cos ở mép ngoài ký hiệu (14/12)
             _levelGrips.Register();
+            _viewGrips = new ViewGripOverrule(); // kéo đầu, chỗ gãy đường cắt; góc, cạnh vùng trích (AGENTS mục 32, 37)
+            _viewGrips.Register();
 
-            // Một ViewModel dùng chung (ADR-0007): tab Dự án, Trục & Cos + khối Kịch bản / Ký hiệu của tab ghép Triển khai (V2 06/12 — Quy trình đã bỏ).
+            // Một ViewModel dùng chung (ADR-0007): tab Dự án, Trục & Cos + khối kịch bản của tab ghép Bản vẽ, khối ký hiệu cos của tab ghép Ghi chú.
             ProjectViewModel? shared = null;
             ProjectViewModel Shared() => shared ??= new ProjectViewModel(service, host.Commands, ProjectRuntime.MarkLibrary)
             {
                 TagTiles = new TagTilesViewModel(ProjectRuntime.Settings, host.Commands),
             };
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", string.Empty,
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", "Thông tin dự án, khung tên, mẫu dự án",
                 PaletteStage.Setup, 10, () => new ProjectInfoView(Shared())));
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Levels, "Trục & Cos", string.Empty,
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Levels, "Trục & Cos", "Lưới trục, cao độ",
                 PaletteStage.Setup, 20, () => new LevelsGridView(Shared())));
 
-            // Tab ghép Triển khai (V2 06/12): nút Bản vẽ / 3D / Chú thích từ bảng Core CommandPlacements; khối có danh sách góp ở đây (Order xen giữa các hàng nút).
+            // Tab ghép Bản vẽ, Ghi chú: nút từ bảng Core CommandPlacements; khối có danh sách góp ở đây (Order xen giữa các nhóm nút).
             DeployTabViewModel? deploy = null;
-            DeployTabViewModel Deploy() => deploy ??= new DeployTabViewModel(FileRoomDeployPresetStore.Default, new RoomDeployFiles());
+            DeployTabViewModel Deploy() => deploy ??= new DeployTabViewModel(FileRoomDeployPresetStore.Default, host.Commands, new RoomDeployFiles());
             host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.presets", "Mẫu phòng", 30,
                 () => new DeployPresetsSection(Deploy())));
-            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.scenarios", "Mặt bằng theo kịch bản", 40,
-                () => new ScenarioSection(Shared()), startOpen: false));
-            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.symbols", "Ký hiệu cos", 50,
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.plans", "Mặt bằng", 0,
+                () => new ScenarioSection(Shared())));
+            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Notes, "deploy.symbols", "Ký hiệu cos", 10,
                 () => new SymbolsSection(Shared()), startOpen: false));
 
             // Nút chỉ sáng khi có việc chờ (như nút cũ trên tab Triển khai).
@@ -270,7 +288,11 @@ namespace TPArch.Module.Project
             _shareWatcher?.Dispose();
             _shareWatcher = null;
             EditSync.Unregister(ProjectCommandNames.SymbolSyncAuto);
+            EditSync.UnregisterFirst(ProjectCommandNames.GroupMoveAuto);
             EditSync.Unregister(ProjectCommandNames.LevelAxisSyncAuto);
+            EditSync.Unregister(ProjectCommandNames.ViewFollowAuto);
+            EditSync.UnregisterLast(ProjectCommandNames.ViewFollowAuto);
+            EditSync.StopAfterBlockEdit(ViewFrameSync.Reshaped);
             _planWatcher?.Dispose();
             _deployWatcher?.Dispose();
             _groupEdit?.Dispose();
@@ -281,6 +303,8 @@ namespace TPArch.Module.Project
             _gridGrips = null;
             _levelGrips?.Unregister();
             _levelGrips = null;
+            _viewGrips?.Unregister();
+            _viewGrips = null;
             _dimWatcher?.Dispose();
             _dimWatcher = null;
             ProjectRuntime.DimPanel?.Dispose();
@@ -305,6 +329,8 @@ namespace TPArch.Module.Project
             ProjectRuntime.PartnerOpeningPanel = null;
             ProjectRuntime.DoorTagPanel?.Dispose();
             ProjectRuntime.DoorTagPanel = null;
+            ProjectRuntime.ViewPanel?.Dispose();
+            ProjectRuntime.ViewPanel = null;
             ProjectRuntime.PartPanel?.Dispose();
             ProjectRuntime.PartPanel = null;
             _service?.Dispose();

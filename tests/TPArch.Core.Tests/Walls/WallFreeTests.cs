@@ -52,6 +52,23 @@ namespace TPArch.Core.Tests.Walls
             Assert.True(shape.LeftEdge[0].X < shape.LeftEdge[shape.LeftEdge.Count - 1].X);
         }
 
+        [Theory]
+        [InlineData(1970, 1)] // cửa sát đầu tường: bên kia cửa không còn thân tường
+        [InlineData(3000, 2)]
+        public void Plaster_Beyond_A_Door_Stays_Only_Where_There_Is_Wall_Body(double end, int pieces)
+        {
+            Wall wall = Straight(3000, 80, WallJustification.Center);
+            wall.Finishes = new WallFinishes { Left = new WallFinish(FinishType.Inner, 15, true, 0), Right = new WallFinish(FinishType.Outer, 15, true, 0), Top = WallFinish.None(), Bottom = WallFinish.None() };
+            wall.Openings.Add(new WallOpening { Id = "d", Width = 900, Height = 2200, Station = 1505 }); // lỗ thô 1040 → 1970
+            WallFree.Reshape(wall, new[] { P(0, -40), P(end, -40), P(end, 40), P(0, 40) });
+
+            WallShape shape = WallGeometry.Compute(wall);
+
+            Assert.Equal(pieces, shape.HatchRegions.Count);
+            Assert.Equal(pieces, shape.LeftFinishShell.Count);
+            Assert.Equal(1055, shape.LeftFinishShell.Min(r => r[0].Max(p => p.X)), 3);
+        }
+
         [Fact]
         public void Clean_Removes_The_One_Millimetre_Teeth_Left_By_The_Strip_Cut()
         {

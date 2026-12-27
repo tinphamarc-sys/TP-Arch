@@ -12,7 +12,10 @@ namespace TPArch.Core.Walls
     /// </summary>
     public static class WallTransform
     {
-        public static void Apply(Wall wall, Func<Vector2, Vector2> map, bool mirrored)
+        /// <param name="map">Phép dời / xoay / lật / phóng đều của mặt bằng.</param>
+        /// <param name="mirrored"><paramref name="map"/> có lật.</param>
+        /// <param name="scale"><paramref name="map"/> phóng bao nhiêu lần (SCALE — 1 = không).</param>
+        public static void Apply(Wall wall, Func<Vector2, Vector2> map, bool mirrored, double scale = 1)
         {
             if (wall is null)
             {
@@ -32,6 +35,17 @@ namespace TPArch.Core.Walls
             }
 
             WallFree.Transform(wall, map); // tường vùng tự do: đường bao đi cùng
+            foreach (WallVertex vertex in (wall.Shared ?? new List<SharedEnd>()).SelectMany(s => s.Path))
+            {
+                Vector2 moved = map(new Vector2(vertex.X, vertex.Y));
+                vertex.X = moved.X;
+                vertex.Y = moved.Y;
+            }
+
+            if (Math.Abs(scale - 1) > 1e-9)
+            {
+                Resize(wall, scale);
+            }
 
             WallJoins joins = wall.Joins ?? new WallJoins();
             foreach (EndJoin? join in new[] { joins.Start, joins.End })
@@ -52,6 +66,49 @@ namespace TPArch.Core.Walls
                 }
 
                 ReversePath(wall);
+            }
+        }
+
+        /// <summary>
+        /// Các số đo MẶT BẰNG theo hình phóng to / nhỏ (bề dày, lệch trục, lớp trát, bo góc, chỗ và rộng cửa); số đo đứng (cao tường, cao cửa, bậu) giữ nguyên. Tường thôi bám nhịp
+        /// lưới vì không còn vừa nhịp.
+        /// </summary>
+        private static void Resize(Wall wall, double scale)
+        {
+            wall.Thickness = Math.Round(wall.Thickness * scale, 1);
+            wall.AxisOffset *= scale;
+            wall.Host = null;
+            foreach (WallFinish finish in new[] { wall.Finishes.Left, wall.Finishes.Right }.Where(f => f.IsApplied))
+            {
+                finish.Thickness = Math.Round(finish.Thickness * scale, 1);
+            }
+
+            foreach (CornerFill fill in wall.CornerFills ?? new List<CornerFill>())
+            {
+                fill.Radius *= scale;
+                fill.Shell *= scale;
+            }
+
+            foreach (WallOpening opening in wall.Openings)
+            {
+                opening.Station *= scale;
+                opening.Width = Math.Round(opening.Width * scale, 1);
+                opening.Depth = opening.Depth * scale;
+            }
+
+            WallJoins joins = wall.Joins ?? new WallJoins();
+            foreach (LineGap gap in joins.Gaps)
+            {
+                gap.From *= scale;
+                gap.To *= scale;
+            }
+
+            foreach (HatchGap gap in joins.HatchGaps)
+            {
+                gap.LeftFrom *= scale;
+                gap.LeftTo *= scale;
+                gap.RightFrom *= scale;
+                gap.RightTo *= scale;
             }
         }
 
@@ -98,6 +155,11 @@ namespace TPArch.Core.Walls
                 foreach (CornerFill fill in wall.CornerFills ?? new List<CornerFill>())
                 {
                     fill.End = fill.AtStart ? CornerFill.EndEnd : CornerFill.StartEnd; // bo góc đặc đi theo đầu tường
+                }
+
+                foreach (SharedEnd shared in wall.Shared ?? new List<SharedEnd>())
+                {
+                    shared.End = shared.AtStart ? CornerFill.EndEnd : CornerFill.StartEnd;
                 }
             }
 

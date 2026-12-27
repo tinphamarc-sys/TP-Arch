@@ -32,7 +32,8 @@ namespace TPArch.Core.Interior
 
     /// <summary>
     /// CHỈ NHIỀU ĐIỂM trên mặt cắt / mặt đứng (người dùng chốt 21/12, spec interior/ceiling-molding.md "Chỉ nhiều điểm"): bấm góc trần → các góc gấp của tường → điểm cuối, mọi điểm
-    /// CÙNG một cao độ (trần giật cấp = vẽ đoạn khác). Toạ độ bản vẽ (WCS): gốc = điểm trần đầu tiên, các trạm theo trục X.
+    /// CÙNG một cao độ (trần giật cấp = vẽ đoạn khác). Toạ độ bản vẽ (WCS): gốc = điểm trần đầu tiên, các trạm theo trục X; người dùng xoay hoặc lật ngược hình (26/12) → trục đó nghiêng
+    /// góc <see cref="Turn"/>.
     /// </summary>
     [DataContract]
     public sealed class MoldingRun
@@ -66,12 +67,36 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "endB", Order = 6, EmitDefaultValue = false)]
         public int EndB { get; set; }
 
-        /// <summary>Hướng chạy theo X (+1 / −1).</summary>
+        /// <summary>Góc nghiêng của trục trạm quanh điểm trần đầu tiên (radian, ngược chiều kim đồng hồ): chỉ chạy theo trần dốc, hình cắt bị xoay. 0 = nằm ngang, như lúc vẽ.</summary>
+        [DataMember(Name = "turn", Order = 7, EmitDefaultValue = false)]
+        public double Turn { get; set; }
+
+        /// <summary>Hướng chạy theo trục trạm (+1 / −1).</summary>
         public int Direction => Stations.Count > 0 && Stations[Stations.Count - 1] < 0 ? -1 : 1;
 
-        public double StartX => OriginX + (Stations.Count > 0 ? Stations[0] : 0);
+        /// <summary>Trên bản vẽ chỉ chạy từ phải sang trái (đầu A ở bên phải).</summary>
+        public bool RunsLeft => Direction * (Math.Abs(Math.Cos(Turn)) < 1e-6 ? 1 : Math.Cos(Turn)) < 0;
 
-        public double EndX => OriginX + (Stations.Count > 0 ? Stations[Stations.Count - 1] : 0);
+        public double StartX => ToDrawing(new Vector2(Stations.Count > 0 ? Stations[0] : 0, 0)).X;
+
+        public double EndX => ToDrawing(new Vector2(Stations.Count > 0 ? Stations[Stations.Count - 1] : 0, 0)).X;
+
+        /// <summary>Toạ độ của chỉ (X = trạm, Y = cao so với mặt trần / sàn) → toạ độ bản vẽ.</summary>
+        public Vector2 ToDrawing(Vector2 point) => new Vector2(OriginX, OriginY) + Turned(point, Turn);
+
+        /// <summary>Ngược của <see cref="ToDrawing"/>.</summary>
+        public Vector2 FromDrawing(Vector2 point) => Turned(point - new Vector2(OriginX, OriginY), -Turn);
+
+        internal static Vector2 Turned(Vector2 v, double angle)
+        {
+            if (angle == 0)
+            {
+                return v; // nằm ngang: đúng từng số như trước, không lẫn sai số cos / sin
+            }
+
+            double cos = Math.Cos(angle), sin = Math.Sin(angle);
+            return new Vector2((v.X * cos) - (v.Y * sin), (v.X * sin) + (v.Y * cos));
+        }
 
         /// <summary>Mặt của góc gấp thứ <paramref name="fold"/> (1 = trạm giữa đầu tiên).</summary>
         public int FaceAt(int fold) =>
@@ -85,6 +110,7 @@ namespace TPArch.Core.Interior
             Faces = Faces.ToList(),
             EndA = EndA,
             EndB = EndB,
+            Turn = Turn,
         };
 
         [OnDeserializing]
@@ -100,9 +126,12 @@ namespace TPArch.Core.Interior
     /// <summary>Nét của chỉ nhiều điểm: biên dạng cắt (kín), nét thấy (hở), nét đáy chỉ = polyline mang dữ liệu.</summary>
     public sealed class MoldingRunShape
     {
-        public List<List<Vector2>> Cut { get; } = new List<List<Vector2>>();
+        /// <summary>Mọi nét trừ nét đáy, theo thứ tự ghi lên bản vẽ: biên dạng cắt trước, nét thấy sau.</summary>
+        public List<MoldingLine> Lines { get; } = new List<MoldingLine>();
 
-        public List<List<Vector2>> Seen { get; } = new List<List<Vector2>>();
+        public IReadOnlyList<List<Vector2>> Cut => Lines.Where(l => l.Closed).Select(l => l.Points.ToList()).ToList();
+
+        public IReadOnlyList<List<Vector2>> Seen => Lines.Where(l => !l.Closed).Select(l => l.Points.ToList()).ToList();
 
         /// <summary>Nét thấy đáy chỉ (từ phía đầu A sang đầu B) — chính polyline mang dữ liệu.</summary>
         public Vector2 BottomA { get; set; }
@@ -116,13 +145,17 @@ namespace TPArch.Core.Interior
     /// </summary>
     public readonly struct MoldingCover
     {
-        public MoldingCover(double x0, double x1, double edge, double slab)
+        /// <param name="frame">Chỉ bị xoay nghiêng: các số kia theo toạ độ của chính nó (<see cref="MoldingRun.FromDrawing"/>); null = toạ độ bản vẽ.</param>
+        public MoldingCover(double x0, double x1, double edge, double slab, MoldingRun? frame = null)
         {
             X0 = Math.Min(x0, x1);
             X1 = Math.Max(x0, x1);
             Edge = edge;
             Slab = slab;
+            Frame = frame;
         }
+
+        public MoldingRun? Frame { get; }
 
         public double X0 { get; }
 
@@ -262,8 +295,8 @@ namespace TPArch.Core.Interior
         }
 
         /// <summary>
-        /// Nét chỉ nhiều điểm: nét đỉnh dán trần, hai đầu (cắt = biên dạng kín / thấy = viền ngoài biên dạng / cụt = nét đứng), nét thấy ngang mỗi bậc (dừng ở biên dạng đầu chỉ), mỗi góc gấp = viền
-        /// ngoài biên dạng quay theo <see cref="MoldingRun.FaceAt"/>. Nét đáy chỉ tách riêng (<see cref="MoldingRunShape.BottomA"/> → B).
+        /// Nét chỉ nhiều điểm: nét đỉnh dán trần, hai đầu (cắt = biên dạng kín / thấy = viền ngoài biên dạng / cụt = nét đứng), nét thấy ngang mỗi bậc (dừng ở biên dạng đầu chỉ), mỗi góc gấp viền
+        /// ngoài biên dạng quay theo <see cref="MoldingRun.FaceAt"/>. Nét đáy chỉ tách riêng (<see cref="MoldingRunShape.BottomA"/> → B). Dựng theo toạ độ của chỉ rồi đặt lên bản vẽ.
         /// </summary>
         public static MoldingRunShape Build(CeilingMolding molding)
         {
@@ -275,38 +308,40 @@ namespace TPArch.Core.Interior
             }
 
             List<Vector2> scaled = MoldingRules.Scaled(molding);
-            double y = run.OriginY, h = molding.Height;
+            double h = molding.Height;
             int s = molding.Away; // chỉ trần đi xuống, len đi lên
             int dir = run.Direction;
-            double xa = run.StartX, xb = run.EndX;
-            List<Vector2> Outline(double x, int toward) => scaled.Select(p => new Vector2(x + (toward * p.X), y + (s * p.Y))).ToList();
-            List<Vector2> Silhouette(double x, int toward) => scaled.Skip(1).Select(p => new Vector2(x + (toward * p.X), y + (s * p.Y))).ToList();
+            double xa = run.Stations[0], xb = run.Stations[run.Stations.Count - 1];
+            var seen = new List<MoldingLine>();
+            List<Vector2> Outline(double x, int toward) => scaled.Select(p => new Vector2(x + (toward * p.X), s * p.Y)).ToList();
+            List<Vector2> Silhouette(double x, int toward) => scaled.Skip(1).Select(p => new Vector2(x + (toward * p.X), s * p.Y)).ToList();
+            MoldingLine Line(string role, bool closed, IEnumerable<Vector2> points) => new MoldingLine(points.Select(run.ToDrawing).ToList(), closed, !closed, role);
 
-            void End(double x, int type, int toward)
+            void End(double x, int type, int toward, bool first)
             {
                 switch (MoldingEnds.Normalize(type))
                 {
                     case MoldingEnds.Seen:
-                        shape.Seen.Add(Silhouette(x, toward));
+                        seen.Add(Line(MoldingRoles.SeenEnd(first), false, Silhouette(x, toward)));
                         break;
                     case MoldingEnds.Open:
-                        shape.Seen.Add(new List<Vector2> { new Vector2(x, y), new Vector2(x, y + (s * h)) });
+                        seen.Add(Line(MoldingRoles.SeenEnd(first), false, new[] { new Vector2(x, 0), new Vector2(x, s * h) }));
                         break;
                     default:
-                        shape.Cut.Add(Outline(x, toward));
+                        shape.Lines.Add(Line(MoldingRoles.CutEnd(first), true, Outline(x, toward)));
                         break;
                 }
             }
 
-            End(xa, run.EndA, dir);
-            End(xb, run.EndB, -dir);
+            End(xa, run.EndA, dir, true);
+            End(xb, run.EndB, -dir, false);
             // Nét đỉnh (lưng chỉ dán trần) — chỉ vẽ ở chỗ trống vẫn đủ hình; trùng nét trần là hai đối tượng khác nhau (như biên dạng cắt dán trần).
             double top = ExtentAt(scaled, 0);
             double ta = xa + (MoldingEnds.Normalize(run.EndA) != MoldingEnds.Open ? dir * top : 0);
             double tb = xb - (MoldingEnds.Normalize(run.EndB) != MoldingEnds.Open ? dir * top : 0);
             if ((tb - ta) * dir > MinStep)
             {
-                shape.Seen.Add(new List<Vector2> { new Vector2(ta, y), new Vector2(tb, y) });
+                seen.Add(Line(MoldingRoles.Top, false, new[] { new Vector2(ta, 0), new Vector2(tb, 0) }));
             }
 
             List<double> drops = Drops(molding);
@@ -332,66 +367,121 @@ namespace TPArch.Core.Interior
 
                 if (bottom)
                 {
-                    shape.BottomA = new Vector2(a, y + (s * d));
-                    shape.BottomB = new Vector2(b, y + (s * d));
+                    shape.BottomA = run.ToDrawing(new Vector2(a, s * d));
+                    shape.BottomB = run.ToDrawing(new Vector2(b, s * d));
                 }
                 else
                 {
-                    shape.Seen.Add(new List<Vector2> { new Vector2(a, y + (s * d)), new Vector2(b, y + (s * d)) });
+                    seen.Add(Line(MoldingRoles.Step(i), false, new[] { new Vector2(a, s * d), new Vector2(b, s * d) }));
                 }
             }
 
             for (int i = 1; i < run.Stations.Count - 1; i++)
             {
-                shape.Seen.Add(Silhouette(run.OriginX + run.Stations[i], run.FaceAt(i) * dir));
+                seen.Add(Line(MoldingRoles.Fold(i), false, Silhouette(run.Stations[i], run.FaceAt(i) * dir)));
             }
 
+            shape.Lines.AddRange(seen);
             return shape;
         }
 
-        /// <summary>
-        /// Polyline mang dữ liệu (nét đáy) bị người dùng sửa: MOVE → dời gốc; kéo grip một đầu → đầu đó dài / ngắn ra, góc gấp giữa đứng yên (góc tường không đổi chỗ).
-        /// <paramref name="expectedA"/> / <paramref name="expectedB"/> = nét đáy theo dữ liệu, <paramref name="actualA"/> / <paramref name="actualB"/> = đang có trên bản vẽ.
-        /// </summary>
-        public static MoldingRun Resync(MoldingRun run, Vector2 expectedA, Vector2 expectedB, Vector2 actualA, Vector2 actualB)
+        /// <summary>Cả hình được dời, xoay, lật, phóng đều: chỉ sau phép đó (cỡ biên dạng × <see cref="PlanarMap.Factor"/> do người gọi).</summary>
+        public static MoldingRun Transform(MoldingRun run, PlanarMap map)
         {
             MoldingRun next = run.Clone();
-            Vector2 da = actualA - expectedA, db = actualB - expectedB;
-            if (da.Length < Tolerance.Length && db.Length < Tolerance.Length)
-            {
-                return next;
-            }
-
-            if ((da - db).Length < 0.01)
-            {
-                next.OriginX += da.X;
-                next.OriginY += da.Y; // dời nguyên chỉ
-                return next;
-            }
-
-            // Kéo một / hai đầu: gốc theo đầu A, góc gấp giữ toạ độ tuyệt đối, đầu B theo grip.
-            next.OriginX += da.X;
-            next.OriginY += da.Y;
-            for (int i = 1; i < next.Stations.Count; i++)
-            {
-                next.Stations[i] -= da.X;
-            }
-
-            next.Stations[next.Stations.Count - 1] += db.X;
-            int dir = run.Direction;
-            int last = next.Stations.Count - 1;
-            double min = next.Stations[last - 1] + (dir * MinStep);
-            if ((next.Stations[last] - min) * dir < 0)
-            {
-                next.Stations[last] = min;
-            }
-
-            if (next.Stations.Count > 2 && (next.Stations[1] - 0) * dir < MinStep)
-            {
-                next.Stations[1] = dir * MinStep;
-            }
-
+            Vector2 origin = map.Apply(new Vector2(run.OriginX, run.OriginY));
+            next.OriginX = origin.X;
+            next.OriginY = origin.Y;
+            next.Turn = Level(map.Angle(run.Turn) + (map.Mirrored ? Math.PI : 0)); // lật = chạy ngược chiều trạm trên trục đã xoay
+            next.Stations = run.Stations.Select(s => s * (map.Mirrored ? -map.Factor : map.Factor)).ToList();
             return next;
+        }
+
+        /// <summary>Vẫn đúng chỉ đó, đọc từ đầu kia lại (người dùng đảo chiều nét đáy: REVERSE, PEDIT).</summary>
+        public static MoldingRun Reverse(MoldingRun run)
+        {
+            MoldingRun next = run.Clone();
+            double end = run.Stations[run.Stations.Count - 1];
+            Vector2 origin = run.ToDrawing(new Vector2(end, 0));
+            next.OriginX = origin.X;
+            next.OriginY = origin.Y;
+            next.Stations = Enumerable.Reverse(run.Stations).Select(s => s - end).ToList();
+            next.Faces = Enumerable.Range(1, Math.Max(0, run.Stations.Count - 2)).Select(i => -run.FaceAt(i)).Reverse().ToList();
+            next.EndA = run.EndB;
+            next.EndB = run.EndA;
+            return next;
+        }
+
+        /// <summary>
+        /// Polyline mang dữ liệu (nét đáy) bị người dùng sửa: MOVE, ROTATE → cả chỉ theo; kéo một đầu → đầu đó dài / ngắn ra (kéo xiên thì chỉ nghiêng theo), góc gấp giữa đứng yên (góc tường
+        /// không đổi chỗ), góc gấp nằm ngoài đầu mới thì mất. <paramref name="expectedA"/> / <paramref name="expectedB"/> = nét đáy theo dữ liệu, <paramref name="actualA"/> /
+        /// <paramref name="actualB"/> = đang có trên bản vẽ.
+        /// </summary>
+        public static MoldingRun Resync(MoldingRun run, Vector2 expectedA, Vector2 expectedB, Vector2 actualA, Vector2 actualB) => Relay(run, expectedA, expectedB, actualA, actualB).Run;
+
+        /// <summary>Như <see cref="Resync"/>; <c>Folds</c> = số thứ tự (từ 1) lúc trước của từng góc gấp còn lại.</summary>
+        internal static (MoldingRun Run, List<int> Folds) Relay(MoldingRun run, Vector2 expectedA, Vector2 expectedB, Vector2 actualA, Vector2 actualB)
+        {
+            MoldingRun next = run.Clone();
+            List<int> folds = Enumerable.Range(1, Math.Max(0, run.Stations.Count - 2)).ToList();
+            double length = (expectedB - expectedA).Length, now = (actualB - actualA).Length;
+            if (now < Tolerance.Length || length < Tolerance.Length || ((actualA - expectedA).Length < Tolerance.Length && (actualB - expectedB).Length < Tolerance.Length))
+            {
+                return (next, folds);
+            }
+
+            bool whole = Math.Abs(now - length) < 0.01;
+            int dir = run.Direction;
+            double turn = Level((actualB - actualA).Angle - (expectedB - expectedA).Angle);
+            if (!whole && Math.Abs(turn) > Math.PI - 1e-3)
+            {
+                turn = Level(turn + Math.PI); // kéo một đầu vượt qua đầu kia: chỉ đổi chiều chạy, không lộn ngược
+                dir = -dir;
+            }
+
+            // Chỗ của nét đáy so với hai trạm đầu, cuối (đầu cắt / thấy thì nét đáy lùi vào đúng bề rộng biên dạng ở đáy).
+            Vector2 a = run.FromDrawing(expectedA), b = run.FromDrawing(expectedB);
+            double insetA = (a.X - run.Stations[0]) * run.Direction, insetB = (run.Stations[run.Stations.Count - 1] - b.X) * run.Direction;
+            next.Turn = Level(run.Turn + turn);
+            Vector2 origin = actualA - MoldingRun.Turned(new Vector2(dir * insetA, a.Y), next.Turn);
+            next.OriginX = origin.X;
+            next.OriginY = origin.Y;
+            if (whole)
+            {
+                return (next, folds); // dời, xoay nguyên chỉ
+            }
+
+            double end = next.FromDrawing(actualB).X + (dir * insetB);
+            if (end * dir < MinStep)
+            {
+                end = dir * MinStep;
+            }
+
+            next.Stations = new List<double> { 0 };
+            next.Faces = new List<int>();
+            var kept = new List<int>();
+            IEnumerable<int> order = dir == run.Direction ? folds : Enumerable.Reverse(folds);
+            foreach (int fold in order)
+            {
+                double station = next.FromDrawing(run.ToDrawing(new Vector2(run.Stations[fold], 0))).X;
+                if ((station - next.Stations[next.Stations.Count - 1]) * dir >= MinStep && (end - station) * dir >= MinStep)
+                {
+                    next.Stations.Add(station);
+                    next.Faces.Add(run.FaceAt(fold) * run.Direction * dir);
+                    kept.Add(fold);
+                }
+            }
+
+            next.Stations.Add(end);
+            return (next, kept);
+        }
+
+        /// <summary>Góc gọn trong (−π, π]; lệch ngang chưa tới một phần triệu radian = nằm ngang.</summary>
+        internal static double Level(double angle)
+        {
+            double a = Angles.Near(angle, 0);
+            a = a <= -Math.PI + 1e-9 ? Math.PI : a;
+            return Math.Abs(a) < 1e-6 ? 0 : a;
         }
 
         /// <summary>Vùng che của chỉ nhiều điểm (giữa hai đầu, từ đáy chỉ lên trần).</summary>
@@ -402,7 +492,19 @@ namespace TPArch.Core.Interior
                 return null;
             }
 
-            return new MoldingCover(run.StartX, run.EndX, run.OriginY + (molding.Away * molding.Height), run.OriginY);
+            double edge = molding.Away * molding.Height;
+            return run.Turn == 0
+                ? new MoldingCover(run.StartX, run.EndX, run.OriginY + edge, run.OriginY)
+                : new MoldingCover(run.Stations[0], run.Stations[run.Stations.Count - 1], edge, 0, run);
+        }
+
+        /// <summary>Hai bản số liệu của một dải chỉ che đúng cùng một chỗ (đổi kiểu đầu, góc gấp, biên dạng cùng cỡ thì chỗ che không đổi).</summary>
+        public static bool SameCover(CeilingMolding? a, CeilingMolding? b)
+        {
+            bool Near(double u, double v) => Math.Abs(u - v) <= 0.001;
+            return Cover(a) is MoldingCover x && Cover(b) is MoldingCover y && Near(x.X0, y.X0) && Near(x.X1, y.X1) && Near(x.Edge, y.Edge) && Near(x.Slab, y.Slab)
+                && (x.Frame is null ? y.Frame is null : y.Frame != null && Near(x.Frame.OriginX, y.Frame.OriginX) && Near(x.Frame.OriginY, y.Frame.OriginY)
+                    && Math.Abs(x.Frame.Turn - y.Frame.Turn) <= 1e-9);
         }
 
         /// <summary>
@@ -411,6 +513,11 @@ namespace TPArch.Core.Interior
         /// </summary>
         public static Vector2? TrimEnd(MoldingCover cover, Vector2 end, Vector2 other)
         {
+            if (cover.Frame is MoldingRun frame)
+            {
+                return TrimEnd(new MoldingCover(cover.X0, cover.X1, cover.Edge, cover.Slab), frame.FromDrawing(end), frame.FromDrawing(other)) is Vector2 cut ? frame.ToDrawing(cut) : (Vector2?)null;
+            }
+
             double h = cover.Depth(cover.Edge), de = cover.Depth(end.Y), dother = cover.Depth(other.Y);
             if (end.X <= cover.X0 + CoverInset || end.X >= cover.X1 - CoverInset || de >= h - Tolerance.Length || de < -CoverSlack || dother <= h + Tolerance.Length)
             {

@@ -59,11 +59,11 @@ namespace TPArch.Module.Project.Services
                 ticked.Add(templates[0].Id);
             }
 
-            _viewModel.Load(templates.Select(t => (t.Id, t.Name)), ticked);
+            _viewModel.Load(templates, ticked);
             QuickPanelWindow window = Window();
             window.PositionKey = "scenario.pick";
-            window.SetHeader("Mặt bằng", $"{_viewModel.PlanCount} mặt bằng đã chọn — tick kịch bản", PlanIcon);
-            window.SetHints(new[] { ("K", "Sửa kịch bản"), ("Esc", "Hủy") });
+            window.SetHeader("Mặt bằng", $"{_viewModel.PlanCount} mặt bằng đã chọn", PlanIcon);
+            window.SetHints(new[] { ("K", "Sửa mẫu"), ("Esc", "Hủy") });
             (int x, int y) = QuickPanelWindow.CursorPosition();
             IntPtr owner = IntPtr.Zero;
             try

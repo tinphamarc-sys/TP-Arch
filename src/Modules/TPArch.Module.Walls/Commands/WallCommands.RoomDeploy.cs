@@ -49,7 +49,7 @@ namespace TPArch.Module.Walls.Commands
             List<WallVertex> vertices = points.Select((p, i) => new WallVertex(p.X, p.Y, b[i])).ToList();
             try
             {
-                Render(doc.Database, settings, r => r.Create(template.CreateWall(vertices, true, settings)));
+                Render(doc.Database, settings, r => DrawNew(r, doc.Database, new[] { template.CreateWall(vertices, true, settings) }, out _));
             }
             catch (ArgumentException ex)
             {

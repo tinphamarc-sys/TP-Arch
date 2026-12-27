@@ -30,7 +30,7 @@ namespace TPArch.Module.Walls.Services
 
         public DoorLibraryStore()
         {
-            string appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch");
+            string appData = TpaFolder.LocalFolder;
             _legacyFolder = Path.Combine(appData, "DoorLibrary");
             _cacheFile = Path.Combine(appData, "door-library-cache.json");
             TpaFolder.Changed += () => { Invalidate(); Saved?.Invoke(this, EventArgs.Empty); }; // đổi thư mục TP Arch → danh sách đọc lại

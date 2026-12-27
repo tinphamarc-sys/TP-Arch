@@ -82,6 +82,11 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
                     File.WriteAllText(FilePath, ShortcutRules.Serialize(Current), new UTF8Encoding(false));
                 }
 
+                if (TPArch.Core.Persistence.TpaFolder.IsDevHome)
+                {
+                    return false; // AutoCAD thử dùng chung acad.pgp thật — chỉ đọc
+                }
+
                 string? pgp = FindPgp();
                 if (pgp is null)
                 {
@@ -124,6 +129,11 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
 
         private static string ApplyPgp(ShortcutSet set)
         {
+            if (TPArch.Core.Persistence.TpaFolder.IsDevHome)
+            {
+                return string.Empty; // AutoCAD thử: không ghi acad.pgp thật
+            }
+
             try
             {
                 string? pgp = FindPgp();

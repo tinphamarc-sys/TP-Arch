@@ -237,5 +237,95 @@ namespace TPArch.Core.Project
         /// </summary>
         public static PlanScan? CutPlan(IReadOnlyList<PlanScan> chosen, Vector2 at) =>
             chosen is null || chosen.Count == 0 ? null : At(chosen, at) ?? chosen[0];
+
+        /// <summary>
+        /// Như trên theo cả đường cắt: điểm đầu hay nằm ngoài nhà → mặt bằng mà đường cắt chạy qua dài nhất; đường nhìn mặt đứng đứng ngoài mọi khung → khung gần nhất.
+        /// </summary>
+        public static PlanScan? CutPlan(IReadOnlyList<PlanScan> chosen, IReadOnlyList<Vector2> path)
+        {
+            if (chosen is null || chosen.Count == 0 || path is null || path.Count == 0)
+            {
+                return null;
+            }
+
+            if (At(chosen, path[0]) is PlanScan start)
+            {
+                return start;
+            }
+
+            PlanScan crossed = chosen.OrderByDescending(s => Inside(s, path)).First();
+            Vector2 middle = (path[0] + path[path.Count - 1]) * 0.5;
+            return Inside(crossed, path) > Tolerance.Draft ? crossed : chosen.OrderBy(s => Away(s, middle)).First();
+        }
+
+        /// <summary>
+        /// Người dùng dời hoặc chép cả mặt bằng cùng đường cắt của nó: khung quét chỉ là số ghi trong bản vẽ nên phải đi theo, không thì mặt cắt tìm nhà ở chỗ cũ và ra hình trống. Nhà có đi
+        /// cùng hay không xem ở chính nét và khối nằm trong khung.
+        /// </summary>
+        /// <param name="map">Phép dời của đường cắt.</param>
+        /// <param name="parts">Tâm các nét, khối đang có trên bản vẽ và cái đó có vừa đổi cùng lệnh không.</param>
+        /// <param name="copied">Mặt bằng gốc vẫn còn đó: khung trả về là mặt bằng thứ hai (mã mới).</param>
+        /// <returns>Khung ở chỗ mới; null = mặt bằng đứng yên.</returns>
+        public static PlanScan? Follow(PlanScan scan, Func<Vector2, Vector2> map, IReadOnlyCollection<(Vector2 At, bool Touched)> parts, out bool copied)
+        {
+            copied = false;
+            if (scan is null || map is null || parts is null)
+            {
+                return null;
+            }
+
+            List<Vector2> corners = Corners(scan).Select(map).ToList();
+            Vector2 origin = map(scan.Origin);
+            PlanScan next = scan.Clone();
+            (next.MinX, next.MinY, next.MaxX, next.MaxY) = (corners.Min(c => c.X), corners.Min(c => c.Y), corners.Max(c => c.X), corners.Max(c => c.Y));
+            (next.OriginX, next.OriginY) = (origin.X, origin.Y);
+            int went = parts.Count(p => p.Touched && Contains(next, p.At));
+            if (went == 0 || went < parts.Count(p => !p.Touched && Contains(next, p.At)))
+            {
+                return null; // chỉ dời đường cắt (hay thêm vài món): nhà vẫn đứng đó
+            }
+
+            copied = parts.Count(p => !p.Touched && Contains(scan, p.At)) * 2 >= went;
+            if (copied)
+            {
+                next.Id = Guid.NewGuid().ToString("N");
+            }
+
+            return next;
+        }
+
+        /// <summary>
+        /// Mặt bằng cho hình vẽ lại từ đường cắt, không hỏi: theo mặt cắt khác đang dùng chính mặt bằng mà đường cắt này đi qua; chưa có mặt cắt nào như vậy → mọi mặt bằng đã quét.
+        /// Đường cắt không đi qua mặt bằng nào → rỗng (mọi tầng theo lưới trục).
+        /// </summary>
+        /// <param name="outside">Mặt đứng: đường nhìn đứng ngoài nhà nên tính theo mặt bằng gần nhất.</param>
+        /// <param name="used">Danh sách mặt bằng của các mặt cắt đang có.</param>
+        public static List<string> PlansFor(IReadOnlyList<PlanScan> all, IReadOnlyList<Vector2> path, bool outside, IEnumerable<IReadOnlyCollection<string>> used)
+        {
+            if (!(CutPlan(all, path) is PlanScan here) || !(outside || Contains(here, path[0]) || Inside(here, path) > Tolerance.Draft))
+            {
+                return new List<string>();
+            }
+
+            IReadOnlyCollection<string>? like = used?.FirstOrDefault(ids => ids.Contains(here.Id));
+            return all.Select(s => s.Id).Where(id => like is null || like.Contains(id)).ToList();
+        }
+
+        private static List<Vector2> Corners(PlanScan scan) =>
+            new List<Vector2> { scan.Min, new Vector2(scan.MaxX, scan.MinY), scan.Max, new Vector2(scan.MinX, scan.MaxY) };
+
+        private static double Inside(PlanScan scan, IReadOnlyList<Vector2> path)
+        {
+            double length = 0;
+            for (int i = 0; i + 1 < path.Count; i++)
+            {
+                length += PolygonClip.Segment(new Segment2(path[i], path[i + 1]), scan.MinX, scan.MinY, scan.MaxX, scan.MaxY)?.Length ?? 0;
+            }
+
+            return length;
+        }
+
+        private static double Away(PlanScan scan, Vector2 point) =>
+            point.DistanceTo(new Vector2(Math.Max(scan.MinX, Math.Min(scan.MaxX, point.X)), Math.Max(scan.MinY, Math.Min(scan.MaxY, point.Y))));
     }
 }

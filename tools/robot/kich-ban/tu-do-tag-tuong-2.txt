@@ -1,0 +1,79 @@
+# Tag tường, phần 2: đổi kiểu tường, chép thêm tag, lật, đổi màu, tách tường, xóa một tường, chép cả mặt bằng rồi ⟳ (F 2285)
+lenh _.OSMODE 0
+lenh TPA_LEVELS_FORM
+cho 1500
+nut "Lưu"
+cho 1500
+xong
+lenh _.ZOOM _W -9000,-7000 22000,19000
+xong
+lenh TPA_GRID_QUICK
+cho 1200
+nhap "Từ trái sang phải" "9000"
+nhap "Từ dưới lên trên" "8000"
+nut "Vẽ"
+cho 800
+go -1500,-1500
+phim ENTER
+xong
+kem _phong
+kem _dem-tag
+lenh TPA_TAG_WALL
+cho 800
+go 2000,2000
+phim ENTER
+cho 1000
+xong
+lenh (tag "DAU")
+in dong
+# chữ người dùng gõ + tag tự động khi đổi kiểu tường: tag tự động đổi chữ, tag gõ tay giữ
+lenh (progn (setq a (o 2500 300) b (o 300 2000) c (o 2500 3700) e (o 4700 2000)) (princ))
+xong
+lenh (go b "TUONG NGAN")
+xong
+bam 4500,-50
+cho 600
+nut "Kiểu tường (đổi ở đây = đổi kiểu cho tường)"
+cho 700
+nut "T200"
+cho 800
+phim ESC
+xong
+lam TPA_VIEW_UPDATE
+lenh (tag "KIEU")
+in dong
+mong "đổi kiểu tường: tag tự động đổi chữ, lùi theo mặt tường mới; chữ gõ tay giữ" dong co "KIEU so4 giu4 | T200@2500,3550 | T200@3480,450 | TUONG NGAN@450,2000 r90 | T200@4550,2000 r90"
+anh doi-kieu
+# chép thêm một tag dọc tường: thành tag thứ hai của tường đó, ⟳ không xóa, không nhảy
+lam _.COPY !a  0,0 -2000,0 
+lenh (tag "CHEP")
+lam TPA_VIEW_UPDATE
+lenh (tag "CHEPVE")
+in dong
+mong "tag chép thêm cho cùng một tường: ⟳ giữ cả hai" dong co "CHEPVE so5 giu5 | T200@1480,450 | T200@2500,3550 | T200@3480,450 | TUONG NGAN@450,2000 r90 | T200@4550,2000 r90"
+anh chep-tag
+# lật tag dọc, tag ngang; đổi chữ sau khi lật: chữ vẫn đọc xuôi, đúng chỗ
+lam _.MIRROR !e  -500,2600 6000,2600 _Y
+lam _.MIRROR !c  2000,0 2000,1000 _Y
+lenh (tag "LAT")
+lam TPA_VIEW_UPDATE
+lenh (tag "LATVE")
+in dong
+mong "lật tag: ở đúng chỗ lật, chữ đọc xuôi" dong co "LATVE so5 giu5 | T200@1480,450 | T200@1500,3550 x-1 | T200@3480,450 | TUONG NGAN@450,2000 r90 | T200@4550,3200 r90 x-1"
+lenh (go e "VACH KINH")
+xong
+lam TPA_VIEW_UPDATE
+lenh (tag "LATCHU")
+in dong
+mong "gõ chữ dài trên tag đã lật: khung rộng theo, chỗ giữ" dong co "LATCHU so5 giu5 | T200@1480,450 | T200@1500,3550 x-1 | T200@3480,450 | TUONG NGAN@450,2000 r90 | VACH KINH@4550,3200 r90 x-1"
+anh lat-tag
+# đổi màu: nét và chữ trong khối theo màu bản chèn
+lenh (defun theo (e / d x n) (setq n 0 x (cdr (assoc -2 (tblsearch "BLOCK" (cdr (assoc 2 (entget e))))))) (while x (setq d (entget x)) (if (not (= 0 (cdr (assoc 62 d)))) (setq n (1+ n))) (setq x (entnext x))) (if (not (= 0 (cdr (assoc 62 (entget (thuoc e)))))) (setq n (1+ n))) (princ (strcat "\nMAURIENG " (itoa n))) (princ))
+lam _.CHPROP !a  _C 1 
+lam TPA_VIEW_UPDATE
+lenh (theo a)
+lenh (tag "MAU")
+in dong
+mong "nét, chữ trong tag theo màu của tag" dong co "MAURIENG 0"
+mong "đổi màu một tag: ⟳ giữ màu" dong co "MAU so5 giu5 | T200@1480,450 | T200@1500,3550 x-1 | T200@3480,450 m1 | TUONG NGAN@450,2000 r90 | VACH KINH@4550,3200 r90 x-1"
+anh doi-mau

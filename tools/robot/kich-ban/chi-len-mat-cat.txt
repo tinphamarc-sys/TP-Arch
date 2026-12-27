@@ -1,0 +1,164 @@
+# Chỉ trần, len vẽ thẳng trên mặt cắt: bấm một lần trong phòng là xong cả dải; sát tường là một góc rồi bấm tiếp; U lùi; bấm lại không trùng; sửa trên bảng nhỏ
+
+kem _chi-len
+
+## Chỉ trần: bấm trong phòng là xong cả dải giữa hai mặt tường hoàn thiện
+anh tab-noi-that-cat
+lenh _.ZOOM _W -1500,3174 10500,10174
+xong
+lenh TPA_CEILING_MOLDING
+cho 1200
+mong "bảng nhỏ Chỉ trần CT1 hiện" nut:"Chỉ trần CT1" >= 1
+re 2500,1500
+cho 400
+anh re-ca-dai
+bam 2500,1500
+cho 500
+bam 5500,1500
+cho 500
+bam 5400,1400
+cho 700
+anh bam-lai-khong-trung
+phim ENTER
+xong
+lenh (chi "a")
+xong
+in dong
+mong "mỗi phòng một dải, sát trần, từ mặt vữa này sang mặt vữa kia; bấm lại không thêm" dong co "a=[1126,3420,3879,3420][4126,3420,6879,3420] dai 2."
+anh hai-phong-co-chi
+phim CTRL+Z
+xong
+cho 500
+lenh (chi "b")
+xong
+in dong
+mong "Ctrl+Z một lần lùi cả lệnh" dong co "b= dai 0. net 0."
+
+## Sát tường: bắt đầu từ góc, bấm tiếp góc gấp, điểm cuối tự nằm vào mặt tường, C đổi đầu, U lùi
+lenh _.ZOOM _W -1500,3174 10500,10174
+xong
+lenh TPA_CEILING_MOLDING
+cho 1200
+re 4250,1500
+cho 400
+anh re-goc-trai
+re 6800,1500
+cho 400
+anh re-goc-phai
+bam 4250,1500
+cho 400
+go 5000,1500
+phim ENTER
+cho 300
+bam 6940,1500
+cho 400
+anh ba-diem
+phim ENTER
+cho 500
+bam 2500,1500
+cho 500
+go U
+phim ENTER
+cho 500
+phim ENTER
+xong
+lenh (chi "c")
+xong
+in dong
+mong "ba điểm thành một dải, điểm cuối nằm đúng mặt tường; U lùi dải vừa bấm" dong co "c=[4126,3420,6879,3420] dai 1."
+phim CTRL+Z
+xong
+cho 500
+lenh (chi "c2")
+xong
+in dong
+mong "Ctrl+Z một lần: hết" dong co "c2= dai 0. net 0."
+
+## Trỏ vào giữa bề dày tường: vẫn là góc phòng ở mặt gần nhất, không vẽ lơ lửng
+lenh TPA_CEILING_MOLDING
+cho 1200
+re 3950,1500
+cho 400
+anh re-giua-tuong
+bam 3950,1500
+cho 400
+bam 1040,1500
+cho 400
+phim ENTER
+cho 500
+phim ENTER
+xong
+lenh (chi "h")
+xong
+in dong
+mong "từ tường giữa sang tường trái: đủ hai mặt vữa" dong co "h=[1126,3420,3879,3420] dai 1."
+phim CTRL+Z
+xong
+cho 500
+
+## Len: cùng cách bấm, nằm trên mặt sàn
+lenh TPA_SKIRTING
+cho 1200
+mong "bảng nhỏ Len tường L1 hiện" nut:"Len tường L1" >= 1
+re 2500,1500
+cho 400
+anh re-len
+bam 2500,1500
+cho 500
+phim ENTER
+xong
+lenh (chi "d")
+xong
+in dong
+mong "len trên mặt sàn, giữa hai mặt vữa" dong co "d=[1129,100,3876,100] dai 1."
+
+## Sửa trên bảng nhỏ: chiều cao, đầu trái; Ctrl+Z từng bước
+lenh _.ZOOM _W 2300,-300 3100,500
+xong
+bam 2700,100
+cho 1200
+anh chon-len
+mong "bảng nhỏ sửa len" nut:"Cao len" >= 1
+nut "Đầu trái"
+cho 900
+xong
+anh dau-trai-thay
+mong "bấm nửa trái của hình: đầu trái đổi sang thấy" nut:"Đầu trái: thấy" = 1
+phim CTRL+Z
+xong
+cho 500
+bam 2700,100
+cho 1000
+nhap "Cao len" 150
+cho 900
+xong
+lenh (chi "e")
+xong
+in dong
+mong "cao 150: nét trên lên theo, không sót nét cũ" dong co ",150,"
+phim CTRL+Z
+xong
+cho 500
+lenh (chi "f")
+xong
+in dong
+mong "Ctrl+Z về cao 100" dong co "f=[1129,100,3876,100] dai 1."
+phim ESC
+phim ESC
+xong
+
+## Phòng vẽ bằng nét CAD thường: bấm vẫn hiểu
+lenh _.RECTANG 10000,0 13000,2700
+xong
+lenh _.ZOOM _W 7000,1000 16600,9846
+xong
+lenh TPA_CEILING_MOLDING
+cho 1200
+bam 11500,1200
+cho 500
+phim ENTER
+xong
+lenh (chi "g")
+xong
+in dong
+mong "chữ nhật CAD: chỉ nằm sát nét trên, giữa hai nét đứng" dong co "[10006,2620,12994,2620] dai 2."

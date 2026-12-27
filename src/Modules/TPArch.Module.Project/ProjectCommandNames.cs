@@ -70,6 +70,10 @@ namespace TPArch.Module.Project
         public const string ViewUpdate = TpaCommandNames.ViewUpdate;     // Cập nhật mọi khung mặt bằng + ký hiệu cos theo khung công trình (P2c-3)
         public const string SymbolSync = "TPA_SYMBOL_SYNC";         // Đồng bộ ký hiệu cos / tên bản vẽ sửa bằng lệnh AutoCAD — cả Model (ADR-0011 I7)
         public const string SymbolSyncAuto = "TPA_SYMBOL_SYNC_AUTO"; // Như trên, chỉ đối tượng vừa sửa trong phiên (EditSync tự gửi)
+        public const string ViewFollowAuto = "TPA_VIEW_FOLLOW_AUTO"; // Đường cắt, vùng trích, khung hình vừa sửa: đúng hình của nó vẽ lại (EditSync tự gửi sau cùng)
+        public const string ViewEdit = "TPA_VIEW_EDIT"; // Áp thay đổi từ bảng nhỏ "Khung nhìn": đường cắt, mặt cắt, mặt đứng, vùng trích, trích đoạn
+        public const string ViewGoto = "TPA_VIEW_GOTO"; // Từ đường cắt, vùng trích đến hình của nó và ngược lại (nút trên bảng nhỏ "Khung nhìn")
+        public const string ViewDraw = "TPA_VIEW_DRAW"; // Vẽ nửa còn thiếu của cặp: hình chưa có, hoặc đường cắt, vùng trích đã xóa (nút trên bảng nhỏ)
         public const string GridForm = TpaCommandNames.GridForm; // Bảng lưới trục chung (v2 từ G2) → cập nhật mọi block lưới (P2c)
         public const string GridFromCurves = "TPA_GRID_FROM_CURVES"; // Nét CAD → trục: chọn line / arc / pline → gợi ý nhóm → bảng lưới (G2)
         public const string GridQuick = "TPA_GRID_QUICK";       // Vẽ lưới: bảng gọn (khoảng + tên đầu hai phương, mẫu ★) → bấm điểm gốc → một lưới RIÊNG (V4 06/12)
@@ -83,6 +87,7 @@ namespace TPArch.Module.Project
         public const string GroupPack = "TPA_GROUP_PACK";     // Đóng block tầng: tường / trục / vật dụng của mặt bằng → 3 block nhóm có tên (ADR-0022, B2)
         public const string GroupUnpack = "TPA_GROUP_UNPACK"; // Trả block tầng về đối tượng rời (ADR-0022, B2)
         public const string GroupEdit = "TPA_GROUP_EDIT";     // Mở block tầng để sửa bằng tool (giữ mã, trích đoạn hiện hình cũ) — B3
+        public const string GroupMoveAuto = "TPA_GROUP_MOVE_AUTO"; // Khối Tường / Vật dụng đang đóng vừa bị dời, xoay, nổ: nội dung theo khối (EditSync tự gửi, chạy trước các bộ đồng bộ khác)
         public const string GroupSave = "TPA_GROUP_SAVE";     // Lưu block tầng đang sửa: gom lại vào block, trích đoạn cập nhật — B3
         public const string ShareAssign = "TPA_SHARE_ASSIGN"; // Gán / lập bộ dữ liệu chung của dự án cho file (icon Đồng bộ — spec project-share câu 4)
         public const string ShareApply = "TPA_SHARE_APPLY";   // Ghi các cập nhật thông tin dự án đang báo (bấm icon Đồng bộ — chỉ thông số, không vẽ lại)

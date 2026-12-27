@@ -23,21 +23,22 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// <summary>Dữ liệu (TPA_DATA) này là bảng của nguồn này.</summary>
         bool Handles(DataEnvelope? envelope);
 
-        /// <summary>Vẽ lại MỘT bảng theo mô hình hiện tại (gọi <see cref="ToolTables.Render"/>). <paramref name="table"/> mở để đọc.</summary>
-        void Redraw(Transaction tr, Database db, BlockReference table);
+        /// <summary>Nội dung của bảng theo mô hình lúc này (chưa kể chữ người dùng gõ). null = không đọc được dữ liệu của bảng.</summary>
+        TableSpec? Content(Transaction tr, Database db, BlockReference table);
 
         /// <summary>
-        /// Áp các ô dữ liệu người dùng / đối tác sửa (đã bỏ tiêu đề, đầu cột) vào mô hình; ô tool tự tính → <paramref name="notes"/>
-        /// (<see cref="TableObjects.ComputedNote"/>). Lỗi (vd. tên không hợp lệ) → ném <see cref="ArgumentException"/> (bộ áp hoàn tác mục đó).
-        /// Trả số ô đã áp vào mô hình.
+        /// Người dùng / đối tác gõ vào các ô dữ liệu này (đã bỏ tiêu đề, đầu cột, dòng tổng): ô nào mô hình hiểu được (tên phòng, tên bản vẽ…) thì đổi mô hình và trả ô đó
+        /// về; ô còn lại bảng tự giữ chữ. Chữ mô hình không nhận (vd. tên để trống) → nói lý do vào <paramref name="notes"/>, không ném lỗi. Không vẽ lại
+        /// <paramref name="table"/> ở đây: nơi gọi vẽ sau.
         /// </summary>
-        int ApplyCells(Transaction tr, Database db, BlockReference table, IReadOnlyList<TableCellEdit> cells, ICollection<string> notes);
+        IReadOnlyList<TableCellEdit> ApplyCells(Transaction tr, Database db, BlockReference table, IReadOnlyList<TableCellEdit> cells, ICollection<string> notes);
     }
 
     /// <summary>
     /// Bảng của tool = đối tượng AutoCAD <see cref="Table"/> (ADR-0011 I7d, spec interop "Ghi chú I7d"): đối tác bấm đúp sửa ô được; dữ liệu bảng
-    /// (TPA_DATA) + tiêu đề riêng (<see cref="TableObjects.OverrideKey"/>) + vân tay (mỗi ô là một "thuộc tính", <see cref="Fingerprints.Capture"/>)
-    /// nằm trên chính Table. Bảng vẽ trước I7d (block ẩn danh *U) được thay bằng Table cùng chỗ ở lần vẽ lại đầu tiên.
+    /// (TPA_DATA) + sổ những gì tool đã ghi (<see cref="TableObjects.OverrideKey"/>, <see cref="TableMemory"/>) + vân tay (mỗi ô là một "thuộc tính",
+    /// <see cref="Fingerprints.Capture"/>) nằm trên chính Table. Vẽ lại = chỉ sửa hàng, cột, ô thật sự đổi; thứ người dùng sửa tay để nguyên. Bảng vẽ trước I7d
+    /// (block ẩn danh *U) được thay bằng Table cùng chỗ ở lần vẽ lại đầu tiên.
     /// </summary>
     public static class ToolTables
     {
@@ -102,17 +103,15 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             EnvelopeStore.Write(tr, table, data ?? throw new ArgumentNullException(nameof(data)));
-            Fill(tr, db, table, spec);
+            ToolTableGrid.Fill(tr, db, table, spec);
             table.RecomputeTableBlock(true); // bảng mới chưa có block hình (BlockTableRecord rỗng) tới lúc vẽ màn hình → vân tay đọc tên block ném eNullObjectId: bảng thống kê không tạo được trên bản vẽ mới (16/12)
+            WriteOverride(tr, table, new TableOverride { Memory = TableKeeper.Fresh(spec) });
             Fingerprints.Stamp(tr, table, NewBimId(), kind);
             return id;
         }
 
-        /// <summary>
-        /// Vẽ lại nội dung bảng theo <paramref name="spec"/> (giữ chỗ, layer người dùng đặt; tiêu đề riêng nếu có), đóng vân tay mới. Bảng cũ (block
-        /// *U) → thay bằng Table cùng chỗ, chép dữ liệu. Bản COPY của AutoCAD → mã mới. Trả id của Table.
-        /// </summary>
-        public static ObjectId Render(Transaction tr, Database db, BlockReference existing, TableSpec spec, ObjectId layerId, string kind)
+        /// <summary>Vẽ lại hàng loạt theo mô hình (bảng nào đang có ô sửa chưa quét thì nơi gọi bỏ qua trước). Bảng cũ (block *U) → Table cùng chỗ. Trả id của Table.</summary>
+        public static ObjectId Render(Transaction tr, Database db, BlockReference existing, TableSpec spec, string kind)
         {
             if (existing is null)
             {
@@ -124,26 +123,181 @@ namespace TPArch.Cad.AutoCAD.Interop
                 throw new ArgumentNullException(nameof(spec));
             }
 
-            Table table;
-            if (existing is Table current)
+            if (!(existing is Table table))
             {
-                table = current.IsWriteEnabled ? current : (Table)tr.GetObject(current.ObjectId, OpenMode.ForWrite, false, true);
-            }
-            else
-            {
-                table = Upgrade(tr, db, existing, layerId);
+                return Upgrade(tr, db, existing, spec, kind);
             }
 
-            string bimId = BimIdOf(tr, db, table);
             TableOverride custom = ReadOverride(tr, table);
-            if (custom.Title.Length > 0 && TableObjects.SetTitle(custom, custom.Title, spec.Title))
+            TableGrid now = ToolTableGrid.Read(table);
+            if (Draw(tr, db, table, spec, kind, custom, now, MemoryOf(tr, table, custom, now, spec)) is string failed)
             {
-                WriteOverride(tr, table, custom); // tiêu đề riêng trùng tiêu đề tự đặt → bỏ
+                Say(db, failed);
             }
 
-            Fill(tr, db, table, spec.WithTitle(custom.Title));
-            Fingerprints.Stamp(tr, table, bimId, kind);
             return table.ObjectId;
+        }
+
+        /// <summary>
+        /// Người dùng vừa sửa bảng bằng lệnh AutoCAD: chữ gõ vào ô mô hình hiểu được (tên phòng, tên bản vẽ…) thì đổi mô hình; mọi thứ khác bảng giữ đúng như người dùng
+        /// để (AGENTS mục 29, 37), tool chỉ cập nhật những ô còn lại. Trả số ô mô hình đã nhận; -1 = không phải bảng của tool.
+        /// </summary>
+        public static int Sync(Transaction tr, Database db, BlockReference table, ICollection<string> notes)
+        {
+            if (!(table is Table current) || !(SourceOf(tr, table) is IToolTableSource source))
+            {
+                return -1;
+            }
+
+            TableOverride custom = ReadOverride(tr, current);
+            TableGrid now = ToolTableGrid.Read(current);
+            BimFingerprint? stored = Fingerprints.Read(tr, current);
+            if (!custom.Memory.IsEmpty && stored != null && CellChanges(stored, Fingerprints.Capture(tr, current)).Count == 0 && !NeedsCare(tr, current, now, custom))
+            {
+                Restamp(tr, db, current, source.Kind); // chỉ dời, xoay, chép: chữ trên bảng không đổi
+                return 0;
+            }
+
+            if (!(source.Content(tr, db, current) is TableSpec spec))
+            {
+                return 0;
+            }
+
+            TableMemory memory = MemoryOf(tr, current, custom, now, spec);
+            List<TableCellEdit> edits = TableKeeper.NewEdits(now, memory);
+            IReadOnlyList<TableCellEdit> taken = edits.Count > 0 ? source.ApplyCells(tr, db, current, edits, notes) : Array.Empty<TableCellEdit>();
+            if (taken.Count > 0)
+            {
+                foreach (TableCellEdit cell in taken)
+                {
+                    memory.Accept(cell.RowKey, cell.ColumnKey, cell.After);
+                }
+
+                spec = source.Content(tr, db, current) ?? spec;
+            }
+
+            if (TableObjects.KeptNote(edits.Except(taken).ToList(), spec) is string kept)
+            {
+                notes.Add(kept);
+            }
+
+            if (Draw(tr, db, current, spec, source.Kind, custom, now, memory) is string failed)
+            {
+                notes.Add(failed);
+            }
+
+            return taken.Count;
+        }
+
+        /// <summary>Chữ trên bảng không đổi mà tool vẫn có việc: ô gộp vừa tách ra, ô trống mất cỡ chữ, nét quanh ô gộp AutoCAD đã quên.</summary>
+        private static bool NeedsCare(Transaction tr, Table table, TableGrid now, TableOverride custom) =>
+            !custom.Memory.IsEmpty && (TableKeeper.HasUncovered(now, custom.Memory) || ToolTableEditor.NeedsCare(tr, table, now));
+
+        /// <summary>Hình thu nhỏ của bảng cho bảng nhỏ; null = không phải bảng của tool, hoặc bảng cũ chưa vẽ lại lần nào.</summary>
+        public static TableSketch? Sketch(Transaction tr, Database db, BlockReference table)
+        {
+            if (!(table is Table current) || !(SourceOf(tr, table)?.Content(tr, db, current) is TableSpec spec))
+            {
+                return null;
+            }
+
+            TableOverride custom = ReadOverride(tr, current);
+            TableGrid now = ToolTableGrid.Read(current);
+            return TableSketch.Of(now, MemoryOf(tr, current, custom, now, spec), spec);
+        }
+
+        /// <summary>Làm việc người dùng vừa bấm ở bảng nhỏ. false = không phải bảng của tool.</summary>
+        public static bool Change(Transaction tr, Database db, BlockReference table, TableChange change, ICollection<string> notes)
+        {
+            if (!(table is Table current) || !(SourceOf(tr, table) is IToolTableSource source))
+            {
+                return false;
+            }
+
+            Sync(tr, db, current, notes); // chữ vừa gõ mà chưa kịp xét thì xét trước
+            foreach (TableChange? step in new[] { null, change }) // cho sổ khớp mô hình lúc này (đúng khóa hàng) rồi mới đổi
+            {
+                if (!(source.Content(tr, db, current) is TableSpec spec))
+                {
+                    return false;
+                }
+
+                TableOverride custom = ReadOverride(tr, current);
+                TableGrid now = ToolTableGrid.Read(current);
+                if (Draw(tr, db, current, spec, source.Kind, custom, now, MemoryOf(tr, current, custom, now, spec), step) is string failed)
+                {
+                    notes.Add(failed);
+                    break;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Đưa bảng về đúng mô hình mà giữ mọi thứ người dùng đã sửa (<see cref="TableKeeper"/>); không có gì đổi thì không mở bảng ra ghi. Trả câu báo khi AutoCAD không
+        /// cho sửa bảng này; null = xong.
+        /// </summary>
+        private static string? Draw(Transaction tr, Database db, Table table, TableSpec spec, string kind, TableOverride custom, TableGrid now, TableMemory memory, TableChange? change = null)
+        {
+            TablePlan plan = TableKeeper.Plan(now, memory, spec, change);
+            bool straighten = custom.Memory.IsEmpty && !plan.Rebuild && ToolTableEditor.IsAllThick(table, plan.Was);
+            if (plan.Rebuild || straighten || plan.Steps.Count > 0 || plan.Writes.Count > 0 || plan.RowLines.Count > 0 || plan.ColumnLines.Count > 0
+                || ToolTableGrid.NeedsMarks(now, plan) || ToolTableEditor.NeedsCare(tr, table, now))
+            {
+                try
+                {
+                    using (Transaction part = db.TransactionManager.StartTransaction()) // AutoCAD từ chối giữa chừng (ô khóa, nối Excel) → bảng còn nguyên, không dở dang
+                    {
+                        var writable = (Table)part.GetObject(table.ObjectId, OpenMode.ForWrite, false, true);
+                        if (plan.Rebuild)
+                        {
+                            ToolTableGrid.Fill(part, db, writable, spec);
+                        }
+                        else
+                        {
+                            ToolTableEditor.Apply(part, db, writable, now, plan, spec, straighten);
+                        }
+
+                        part.Commit();
+                    }
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception ex)
+                {
+                    return $"AutoCAD không cho sửa một bảng (đang khóa hoặc nối Excel: {ex.Message}), tool giữ nguyên bảng đó";
+                }
+            }
+
+            custom.Memory = plan.Memory;
+            custom.Title = plan.Memory.Typed.Find(t => t.Row == TableKeys.Title)?.Text ?? string.Empty; // bản tool cũ mở lại vẫn thấy tiêu đề riêng
+            WriteOverride(tr, table, custom);
+            Restamp(tr, db, table, kind);
+            return null;
+        }
+
+        /// <summary>Sổ của bảng; bảng do bản cũ vẽ chưa có sổ → dựng lại từ vân tay (đủ chữ tool đã ghi vào từng ô).</summary>
+        private static TableMemory MemoryOf(Transaction tr, Table table, TableOverride custom, TableGrid now, TableSpec spec)
+        {
+            if (!custom.Memory.IsEmpty)
+            {
+                return custom.Memory;
+            }
+
+            IReadOnlyList<IReadOnlyList<string>> wrote = TableObjects.Grid(Fingerprints.Read(tr, table)?.Attributes)
+                ?? now.Cells.Select(row => (IReadOnlyList<string>)row.Select(cell => cell.Text).ToList()).ToList();
+            return TableKeeper.FromOld(wrote, spec, custom.Title.Length > 0) ?? new TableMemory();
+        }
+
+        /// <summary>Đóng lại vân tay khi khác hiện trạng (không khác thì không ghi gì).</summary>
+        private static void Restamp(Transaction tr, Database db, Table table, string kind)
+        {
+            BimFingerprint? stored = Fingerprints.Read(tr, table);
+            string bimId = stored != null && stored.BimId.Length > 0 && !ToolBlocks.IsCopy(tr, db, table, o => o is Table) ? stored.BimId : NewBimId(); // bản COPY → mã mới
+            if (stored is null || stored.Handle != table.Handle.Value || stored.BimId != bimId || stored.Kind != kind
+                || ChangeScanner.Diff(stored, Fingerprints.Capture(tr, table, bimId, kind)).Count > 0)
+            {
+                Fingerprints.Stamp(tr, table, bimId, kind);
+            }
         }
 
         /// <summary>
@@ -168,11 +322,16 @@ namespace TPArch.Cad.AutoCAD.Interop
                 return;
             }
 
+            Say(db, $"giữ nguyên {count} bảng có ô sửa tay chưa quét — tab Đối tác › Quét file đang mở rồi áp (hoặc gõ TPA_TABLE_SYNC), sau đó bảng tự cập nhật");
+        }
+
+        /// <summary>Báo ở dòng lệnh của bản vẽ đang mở.</summary>
+        private static void Say(Database db, string text)
+        {
             Document? doc = AcApp.DocumentManager.MdiActiveDocument;
             if (doc != null && doc.Database == db)
             {
-                doc.Editor.WriteMessage($"\nTP-Arch: giữ nguyên {count} bảng có ô sửa tay chưa quét — tab Đối tác › Quét file đang mở rồi áp (hoặc gõ "
-                    + "TPA_TABLE_SYNC), sau đó bảng tự cập nhật.");
+                doc.Editor.WriteMessage("\nTP-Arch: " + text + ".");
             }
         }
 
@@ -205,7 +364,8 @@ namespace TPArch.Cad.AutoCAD.Interop
 
                     BimFingerprint? stored = Fingerprints.Read(tr, table);
                     bool changed = stored is null || stored.Handle != table.Handle.Value
-                        || ToolBlocks.RelevantChanges(stored, Fingerprints.Capture(tr, table, stored.BimId, stored.Kind)).Count > 0;
+                        || ToolBlocks.RelevantChanges(stored, Fingerprints.Capture(tr, table, stored.BimId, stored.Kind)).Count > 0
+                        || (scope != null && NeedsCare(tr, table, ToolTableGrid.Read(table), ReadOverride(tr, table)));
                     result.Add((table, changed));
                 }
             }
@@ -214,49 +374,66 @@ namespace TPArch.Cad.AutoCAD.Interop
         }
 
         /// <summary>
-        /// Áp sửa tay của một bảng (đồng bộ trong phiên / bộ áp đối tác): tiêu đề → tiêu đề riêng; đầu cột → ghi chú (cố định); ô dữ liệu → nguồn
-        /// của bảng (<see cref="IToolTableSource.ApplyCells"/>). Rồi vẽ lại bảng theo mô hình (ô tool tự tính về đúng số liệu) + vân tay mới.
-        /// <paramref name="baseValues"/> = thuộc tính vân tay lúc tool ghi (biết ô nào thuộc dòng nào). Trả số sửa đã áp (tiêu đề + ô vào mô
-        /// hình); -1 nếu không phải bảng của tool.
+        /// Áp vào bảng này những ô đối tác sửa ở FILE KHÁC (<paramref name="baseValues"/> = thuộc tính vân tay lúc tool ghi, để biết ô nào thuộc dòng nào): tiêu đề, đầu
+        /// cột → chữ gõ tay trên bảng; ô dữ liệu → mô hình nếu nguồn của bảng hiểu được, không thì ghi chú. Rồi vẽ lại bảng. Trả số sửa đã áp; -1 = không phải bảng của tool.
         /// </summary>
         public static int ApplyEdits(Transaction tr, Database db, BlockReference table, IEnumerable<FieldChange> fields,
             IReadOnlyDictionary<string, string>? baseValues, ICollection<string> notes)
         {
-            IToolTableSource? source = SourceOf(tr, table);
-            if (source is null)
+            if (!(SourceOf(tr, table) is IToolTableSource source))
             {
                 return -1;
             }
 
-            int applied = 0;
             TableEdits edits = TableObjects.Classify(fields, baseValues);
-            if (edits.Title != null)
+            IReadOnlyList<TableCellEdit> taken = edits.Cells.Count > 0 ? source.ApplyCells(tr, db, table, edits.Cells, notes) : Array.Empty<TableCellEdit>();
+            foreach (TableCellEdit cell in edits.Cells.Except(taken))
             {
-                TableOverride custom = ReadOverride(tr, table);
-                if (TableObjects.SetTitle(custom, edits.Title, string.Empty))
+                notes.Add(TableObjects.ComputedNote(cell));
+            }
+
+            int typed = table is Table current ? Type(tr, current, edits, notes) : 0;
+            if (source.Content(tr, db, table) is TableSpec spec)
+            {
+                Render(tr, db, table, spec, source.Kind);
+            }
+
+            return taken.Count + typed;
+        }
+
+        /// <summary>Tiêu đề, đầu cột đối tác đổi: ghi vào bảng như người dùng gõ (lần vẽ lại sau vẫn giữ).</summary>
+        private static int Type(Transaction tr, Table table, TableEdits edits, ICollection<string> notes)
+        {
+            TableGrid now = ToolTableGrid.Read(table);
+            List<string?> rows = now.Rows.ToList();
+            List<string?> columns = now.Columns.ToList();
+            bool marked = rows.Any(k => k != null);
+            int title = marked ? rows.IndexOf(TableKeys.Title) : 0;
+            int heads = marked ? rows.IndexOf(TableKeys.Heads) : 1;
+            int typed = 0;
+            void Put(int row, int column, string text, string what)
+            {
+                if (row < 0 || row >= rows.Count || column < 0 || column >= columns.Count)
                 {
-                    WriteOverride(tr, table, custom);
+                    notes.Add(what + ": bảng của bạn không còn chỗ này");
+                    return;
                 }
 
-                applied++;
+                tr.ForWriting(table).Cells[row, column].TextString = TableText.Escape(text);
+                typed++;
             }
 
-            foreach (string head in edits.Heads)
+            if (edits.Title != null)
             {
-                notes.Add($"đầu cột \"{head}\" của bảng là cố định — vẽ lại như cũ");
+                Put(title, title >= 0 ? now.TitleAt(title) : -1, edits.Title, "tiêu đề \"" + edits.Title + "\"");
             }
 
-            if (edits.Cells.Count > 0)
+            foreach (TableCellEdit head in edits.Heads)
             {
-                applied += source.ApplyCells(tr, db, table, edits.Cells, notes);
+                Put(heads, marked ? columns.IndexOf(head.ColumnKey) : head.Column, head.After, $"đầu cột \"{head.Before}\" → \"{head.After}\"");
             }
 
-            if (!table.IsErased)
-            {
-                source.Redraw(tr, db, table);
-            }
-
-            return applied;
+            return typed;
         }
 
         public static TableOverride ReadOverride(Transaction tr, DBObject table)
@@ -277,19 +454,13 @@ namespace TPArch.Cad.AutoCAD.Interop
             return new TableOverride();
         }
 
-        public static void WriteOverride(Transaction tr, DBObject table, TableOverride custom) =>
-            EnvelopeStore.WriteKey(tr, table, TableObjects.OverrideKey, TableObjects.Overrides.Wrap(custom ?? new TableOverride()));
-
-        /// <summary>Nội dung ô (bỏ định dạng MText người dùng thêm khi sửa trong ô).</summary>
-        public static string CellText(Table table, int row, int column)
+        private static void WriteOverride(Transaction tr, DBObject table, TableOverride custom)
         {
-            try
+            DataEnvelope envelope = TableObjects.Overrides.Wrap(custom);
+            DataEnvelope? before = EnvelopeStore.ReadKey(tr, table, TableObjects.OverrideKey);
+            if (before is null || before.SchemaVersion != envelope.SchemaVersion || before.Payload != envelope.Payload)
             {
-                return table.Cells[row, column].GetTextString(FormatOption.IgnoreMtextFormat) ?? string.Empty;
-            }
-            catch (Autodesk.AutoCAD.Runtime.Exception)
-            {
-                return string.Empty;
+                EnvelopeStore.WriteKey(tr, table, TableObjects.OverrideKey, envelope);
             }
         }
 
@@ -298,14 +469,14 @@ namespace TPArch.Cad.AutoCAD.Interop
         {
             int rows = table.Rows.Count;
             int columns = table.Columns.Count;
-            string title = rows > 0 && columns > 0 ? CellText(table, 0, 0) : string.Empty;
+            string title = rows > 0 && columns > 0 ? ToolTableGrid.Text(table, 0, 0) : string.Empty;
             var grid = new List<IReadOnlyList<string>>();
             for (int r = 1; r < rows; r++)
             {
                 var cells = new string[columns];
                 for (int c = 0; c < columns; c++)
                 {
-                    cells[c] = CellText(table, r, c);
+                    cells[c] = ToolTableGrid.Text(table, r, c);
                 }
 
                 grid.Add(cells);
@@ -318,15 +489,6 @@ namespace TPArch.Cad.AutoCAD.Interop
             ChangeScanner.Diff(stored, actual).Where(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)).ToList();
 
         private static string NewBimId() => "table:" + Guid.NewGuid().ToString("D");
-
-        /// <summary>Mã BIM giữ qua các lần vẽ lại; bản COPY của AutoCAD (bản gốc còn sống) → mã mới.</summary>
-        private static string BimIdOf(Transaction tr, Database db, Table table)
-        {
-            BimFingerprint? stored = Fingerprints.Read(tr, table);
-            return stored != null && stored.BimId.Length > 0 && !ToolBlocks.IsCopy(tr, db, table, o => o is Table)
-                ? stored.BimId
-                : NewBimId();
-        }
 
         private static Table NewTable(Database db, Point3d topLeft, ObjectId layerId)
         {
@@ -343,9 +505,9 @@ namespace TPArch.Cad.AutoCAD.Interop
         }
 
         /// <summary>Bảng vẽ trước I7d (BlockReference + block *U) → Table cùng không gian, cùng góc trái trên, cùng layer; chép dữ liệu; xóa bản cũ.</summary>
-        private static Table Upgrade(Transaction tr, Database db, BlockReference old, ObjectId layerId)
+        private static ObjectId Upgrade(Transaction tr, Database db, BlockReference old, TableSpec spec, string kind)
         {
-            Table table = NewTable(db, old.Position, old.LayerId.IsNull ? layerId : old.LayerId);
+            Table table = NewTable(db, old.Position, old.LayerId);
             var owner = (BlockTableRecord)tr.GetObject(old.OwnerId, OpenMode.ForWrite);
             owner.AppendEntity(table);
             tr.AddNewlyCreatedDBObject(table, true);
@@ -365,90 +527,11 @@ namespace TPArch.Cad.AutoCAD.Interop
                 block.Erase();
             }
 
-            return table;
-        }
-
-        /// <summary>
-        /// Đổ nội dung: hàng tiêu đề gộp ô (chữ 3,5 mm giấy, không viền), đầu cột + dòng (chữ 2,5 mm, căn giữa / trái theo cột), cao hàng 7 mm,
-        /// rộng cột theo spec; viền mảnh 0,18, khung ngoài + dưới đầu cột + trên dòng tổng đậm 0,50 (như bảng nét cũ).
-        /// </summary>
-        private static void Fill(Transaction tr, Database db, Table table, TableSpec spec)
-        {
-            int rows = spec.RowCount;
-            int columns = spec.ColumnCount;
-            if (table.Rows.Count > 0 && table.Columns.Count > 0)
-            {
-                try
-                {
-                    table.UnmergeCells(CellRange.Create(table, 0, 0, table.Rows.Count - 1, table.Columns.Count - 1)); // số cột có thể đổi
-                }
-                catch (Autodesk.AutoCAD.Runtime.Exception)
-                {
-                    // Không có ô gộp nào.
-                }
-            }
-
-            table.SetSize(rows, columns);
-            for (int c = 0; c < columns; c++)
-            {
-                table.Columns[c].Width = spec.ColumnWidth(c);
-            }
-
-            List<IReadOnlyList<string>> grid = spec.Grid();
-            ObjectId textStyle = SymbolTables.ReadableTextStyle(tr, db); // file đối tác: kiểu chữ hiện hành không có chữ Việt (27/11)
-            for (int r = 0; r < rows; r++)
-            {
-                for (int c = 0; c < columns; c++)
-                {
-                    Cell cell = table.Cells[r, c];
-                    cell.TextStyleId = textStyle;
-                    cell.TextHeight = r == 0 ? spec.TitleHeight : spec.TextHeight;
-                    cell.Alignment = r >= 2 && spec.LeftColumns.Contains(c) ? CellAlignment.MiddleLeft : CellAlignment.MiddleCenter;
-                    cell.TextString = r == 0 ? (c == 0 ? spec.Title : string.Empty) : grid[r - 1][c];
-                }
-            }
-
-            if (columns > 1)
-            {
-                table.MergeCells(CellRange.Create(table, 0, 0, 0, columns - 1));
-            }
-
-            for (int r = 0; r < rows; r++)
-            {
-                table.Rows[r].Height = spec.RowHeight;
-            }
-
-            Borders(table, spec);
-            table.GenerateLayout();
-        }
-
-        private static void Borders(Table table, TableSpec spec)
-        {
-            int rows = spec.RowCount;
-            int columns = spec.ColumnCount;
-            CellRange title = CellRange.Create(table, 0, 0, 0, columns - 1);
-            title.Borders.Top.IsVisible = false;
-            title.Borders.Left.IsVisible = false;
-            title.Borders.Right.IsVisible = false;
-
-            CellRange body = CellRange.Create(table, 1, 0, rows - 1, columns - 1);
-            Line(body.Borders.Horizontal, LineWeight.LineWeight018);
-            Line(body.Borders.Vertical, LineWeight.LineWeight018);
-            Line(body.Borders.Top, LineWeight.LineWeight050);
-            Line(body.Borders.Bottom, LineWeight.LineWeight050);
-            Line(body.Borders.Left, LineWeight.LineWeight050);
-            Line(body.Borders.Right, LineWeight.LineWeight050);
-            Line(CellRange.Create(table, 1, 0, 1, columns - 1).Borders.Bottom, LineWeight.LineWeight050);
-            if (spec.Totals != null)
-            {
-                Line(CellRange.Create(table, rows - 1, 0, rows - 1, columns - 1).Borders.Top, LineWeight.LineWeight050);
-            }
-        }
-
-        private static void Line(CellBorder border, LineWeight weight)
-        {
-            border.IsVisible = true;
-            border.LineWeight = weight;
+            ToolTableGrid.Fill(tr, db, table, spec);
+            table.RecomputeTableBlock(true);
+            WriteOverride(tr, table, new TableOverride { Memory = TableKeeper.Fresh(spec) });
+            Fingerprints.Stamp(tr, table, NewBimId(), kind);
+            return table.ObjectId;
         }
     }
 }

@@ -1,0 +1,33 @@
+# Hàm LISP dùng chung cho kịch bản lưới trục. Nét trục = pline mang TPA_TRUC, bóng = block có thuộc tính TEN. Khung x0..x1, y0..y1 lọc theo điểm giữa nét / điểm đặt bóng.
+#   (ghi "A" x0 x1 dx dy): nhớ mọi nét + bóng trong dải x, tọa độ trừ (dx,dy)      (sanh "nhãn" "A" "B"): in GIONG=1 hoặc GIONG=0 kèm chỗ khác
+#   (net x0 x1 y0 y1) · (bong "1" x0 x1 y0 y1) · (ca x0 x1): bộ chọn cho lệnh AutoCAD      (dau "nhãn" x0 x1 y0 y1): in hai đầu các nét trong khung
+#   (doc x0 x1 y0 y1): bộ chọn chỉ các nét đứng      (khuc "nhãn" x0 x1): in các nét đứng thành x:y0..y1; xếp sẵn      (hb "nhãn" "2" x0 x1): in chỗ các bóng tên 2 thành x:y; từ dưới lên
+#   Lưới khít có đường gãy nối đầu trục với bóng — (gay): bộ chọn mọi đường gãy      (gaytai x0 x1 y0 y1): đường gãy có điểm giữa trong khung      (kegay "nhãn"): in từng đường, đỉnh tới đỉnh, xếp sẵn
+#   (setq tron 50): mọi số in ra làm tròn tới 50 — khi kéo bằng chuột, điểm thả lệch vài mm
+lenh (progn (vl-load-com) (princ))
+lenh (setq tron 1)
+lenh (defun so (v) (itoa (* tron (fix (+ (/ v (float tron)) (if (< v 0) -0.5 0.5))))))
+lenh (defun hai (e / v p q) (setq v (mapcar 'cdr (vl-remove-if-not '(lambda (g) (= (car g) 10)) (entget e))) p (car v) q (last v)) (if (or (> (car p) (+ (car q) 0.5)) (and (equal (car p) (car q) 0.5) (> (cadr p) (cadr q)))) (list q p) (list p q)))
+lenh (defun giua (e / h) (setq h (hai e)) (list (/ (+ (caar h) (caadr h)) 2.0) (/ (+ (cadar h) (cadadr h)) 2.0)))
+lenh (defun moinet (/ s i r) (setq s (ssget "_X" '((0 . "LWPOLYLINE") (-3 ("TPA_TRUC")))) i 0 r nil) (while (and s (< i (sslength s))) (setq r (cons (ssname s i) r) i (1+ i))) r)
+lenh (defun tenbong (e / n) (setq n nil) (foreach a (vlax-invoke (vlax-ename->vla-object e) 'GetAttributes) (if (= (vla-get-TagString a) "TEN") (setq n (vla-get-TextString a)))) n)
+lenh (defun moibong (/ s i r) (setq s (ssget "_X" '((0 . "INSERT") (66 . 1))) i 0 r nil) (while (and s (< i (sslength s))) (if (tenbong (ssname s i)) (setq r (cons (ssname s i) r))) (setq i (1+ i))) r)
+lenh (defun trong (p x0 x1 y0 y1) (and (>= (car p) x0) (<= (car p) x1) (>= (cadr p) y0) (<= (cadr p) y1)))
+lenh (defun mau (e / d) (setq d (entget e)) (strcat (if (assoc 62 d) (strcat " mau" (itoa (cdr (assoc 62 d)))) "") (if (wcmatch (cdr (assoc 8 d)) "A_*") "" (strcat " lop" (cdr (assoc 8 d))))))
+lenh (defun net (x0 x1 y0 y1 / r) (setq r (ssadd)) (foreach e (moinet) (if (trong (giua e) x0 x1 y0 y1) (ssadd e r))) r)
+lenh (defun bong (ten x0 x1 y0 y1 / r) (setq r (ssadd)) (foreach e (moibong) (if (and (= (tenbong e) ten) (trong (cdr (assoc 10 (entget e))) x0 x1 y0 y1)) (ssadd e r))) r)
+lenh (defun ca (x0 x1 / s i e p r) (setq s (ssget "_X" (list (cons 410 (getvar "CTAB")))) r (ssadd) i 0) (while (and s (< i (sslength s))) (setq e (ssname s i) i (1+ i) p (cdr (assoc 10 (entget e)))) (if (and p (>= (car p) x0) (<= (car p) x1)) (ssadd e r))) r)
+lenh (defun ke (x0 x1 dx dy / r h p) (setq r nil) (foreach e (moinet) (if (trong (giua e) x0 x1 -1e9 1e9) (setq h (hai e) r (cons (strcat "[" (so (- (caar h) dx)) "," (so (- (cadar h) dy)) " " (so (- (caadr h) dx)) "," (so (- (cadadr h) dy)) (mau e) "]") r)))) (foreach e (moibong) (setq p (cdr (assoc 10 (entget e)))) (if (trong p x0 x1 -1e9 1e9) (setq r (cons (strcat "(" (tenbong e) " " (so (- (car p) dx)) "," (so (- (cadr p) dy)) (mau e) ")") r)))) (if r (acad_strlsort r)))
+lenh (defun ghi (ten x0 x1 dx dy / r) (setq r (ke x0 x1 dx dy)) (set (read (strcat "*" ten "*")) r) (princ (strcat ten " CO=" (itoa (length r)))) (princ))
+lenh (defun tru (a b / r) (setq r "") (foreach x a (if (not (member x b)) (setq r (strcat r x)))) r)
+lenh (defun sanh (nhan a b / p q) (setq p (eval (read (strcat "*" a "*"))) q (eval (read (strcat "*" b "*")))) (princ (if (equal p q) (strcat nhan " GIONG=1 (" (itoa (length p)) ")") (strcat nhan " GIONG=0 thieu " (tru p q) " thua " (tru q p)))) (princ))
+lenh (defun dau (nhan x0 x1 y0 y1 / h) (princ (strcat nhan "=")) (foreach e (moinet) (if (trong (giua e) x0 x1 y0 y1) (progn (setq h (hai e)) (princ (strcat (so (caar h)) "," (so (cadar h)) " " (so (caadr h)) "," (so (cadadr h)) (mau e) ";"))))) (princ))
+lenh (defun cho-bong (nhan ten x0 x1 y0 y1 / p) (princ (strcat nhan "=")) (foreach e (moibong) (setq p (cdr (assoc 10 (entget e)))) (if (and (= (tenbong e) ten) (trong p x0 x1 y0 y1)) (princ (strcat (so (car p)) "," (so (cadr p)) (mau e) ";")))) (princ))
+lenh (defun khuc (nhan x0 x1 / r) (setq r nil) (foreach e (moinet) (if (and (trong (giua e) x0 x1 -1e9 1e9) (equal (caar (hai e)) (caadr (hai e)) 1.0)) (setq r (cons (strcat (so (caar (hai e))) ":" (so (cadar (hai e))) ".." (so (cadadr (hai e))) (mau e)) r)))) (princ (strcat nhan "=")) (foreach s (if r (acad_strlsort r)) (princ (strcat s ";"))) (princ))
+lenh (defun hb (nhan ten x0 x1 / r p) (setq r nil) (foreach e (moibong) (setq p (cdr (assoc 10 (entget e)))) (if (and (= (tenbong e) ten) (trong p x0 x1 -1e9 1e9)) (setq r (cons p r)))) (princ (strcat nhan "=")) (foreach p (vl-sort r (quote (lambda (a b) (< (cadr a) (cadr b))))) (princ (strcat (so (car p)) ":" (so (cadr p)) ";"))) (princ))
+lenh (defun doc (x0 x1 y0 y1 / r) (setq r (ssadd)) (foreach e (moinet) (if (and (trong (giua e) x0 x1 y0 y1) (equal (caar (hai e)) (caadr (hai e)) 1.0)) (ssadd e r))) r)
+lenh (defun gay (/ s) (setq s (ssget "_X" '((0 . "LWPOLYLINE") (410 . "Model") (-3 ("TPA_TRUC_GAY"))))) (if s s (ssadd)))
+lenh (defun dinh (e) (mapcar 'cdr (vl-remove-if-not '(lambda (g) (= (car g) 10)) (entget e))))
+lenh (defun kegay (nhan / s i r) (setq s (gay) i 0 r nil) (while (< i (sslength s)) (setq r (cons (apply 'strcat (mapcar '(lambda (p) (strcat (so (car p)) "," (so (cadr p)) " ")) (dinh (ssname s i)))) r) i (1+ i))) (princ (strcat nhan " GAY=" (itoa (sslength s)) " ")) (foreach x (if r (acad_strlsort r)) (princ (strcat "[" x "]"))) (princ))
+lenh (defun gaytai (x0 x1 y0 y1 / s i r) (setq s (gay) i 0 r (ssadd)) (while (< i (sslength s)) (if (trong (giua (ssname s i)) x0 x1 y0 y1) (ssadd (ssname s i) r)) (setq i (1+ i))) r)
+xong

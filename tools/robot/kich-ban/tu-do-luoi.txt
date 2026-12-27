@@ -1,0 +1,15 @@
+# Rà "tự do" (AGENTS mục 37) — lưới trục: nét trục, bóng tên; mỗi thứ MOVE, COPY, ROTATE, MIRROR, SCALE, STRETCH, đổi màu, đổi layer, ERASE + OOPS, EXPLODE; Ctrl+Z một lần
+
+lenh _.OSMODE 0
+lenh _.ZOOM _W -8000,-6000 16000,14000
+xong
+
+## Vẽ 2 trục đứng, 2 trục ngang
+lenh TPA_GRID_SINGLE 0,-1500 0,7500 4000,-1500 4000,7500 -1500,0 5500,0 -1500,6000 5500,6000
+phim ENTER
+xong
+anh luoi
+
+## Từng món
+tudo "lưới" tung "" TPA_THU_VE_LUOI
+anh sau-tung-mon

@@ -72,6 +72,26 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(4, s.Vector.Length, 9);
         }
 
+        [Theory]
+        [InlineData(100, 25)]
+        [InlineData(50, 10)]
+        [InlineData(75, 15)]
+        [InlineData(200, 50)]
+        [InlineData(1000, 100)]
+        [InlineData(3, 1)]
+        [InlineData(0, 1)]
+        public void First_Detail_Gets_An_Even_Scale(double plan, double expected)
+        {
+            Assert.Equal(expected, DetailRules.NewScale(new DetailView[0], plan));
+        }
+
+        [Fact]
+        public void New_Detail_Keeps_The_Last_Used_Scale()
+        {
+            var drawn = new[] { new DetailView { DetailScale = 20 }, new DetailView { DetailScale = 5 }, new DetailView { DetailScale = 0 } };
+            Assert.Equal(5, DetailRules.NewScale(drawn, 100));
+        }
+
         [Fact]
         public void Detail_Round_Trips()
         {

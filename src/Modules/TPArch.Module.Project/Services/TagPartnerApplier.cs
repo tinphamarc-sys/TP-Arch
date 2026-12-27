@@ -14,15 +14,8 @@ using TPArch.Core.Settings;
 namespace TPArch.Module.Project.Services
 {
     /// <summary>
-    /// Bộ áp thay đổi của đối tác cho TAG tường / cửa (spec interop "Tab Đối tác", I2). Tag sinh từ mô hình nên chỉnh tay được giữ bằng
-    /// <see cref="TagOverride"/> trong bộ tag (qua ⟳ vẫn còn):
-    /// <list type="bullet">
-    /// <item>dời / xoay → vị trí + góc (toạ độ lưới);</item>
-    /// <item>sửa chữ thuộc tính → chữ ghi đè;</item>
-    /// <item>xóa → ẩn tag đó;</item>
-    /// <item>bản sao / thêm mới → chưa hỗ trợ (thêm tag bằng ⌗ Tag); layer / tỷ lệ / lật → bỏ qua (tag theo chuẩn của tool).</item>
-    /// </list>
-    /// Áp xong vẽ lại cả bộ tag rồi kiểm tra tag còn đọc được vân tay (trừ khi ẩn).
+    /// Bộ áp thay đổi của đối tác cho TAG tường / cửa (spec interop "Tab Đối tác", I2): làm lên tag của mình đúng việc đối tác đã làm (dời, xoay, sửa chữ, xóa) rồi vẽ lại bộ tag — sổ tag
+    /// ghi nhận như người dùng tự sửa, ⟳ giữ (<see cref="TagKeeper"/>). Bản sao / thêm mới → chưa hỗ trợ (thêm tag bằng ⌗ Tag); layer / tỷ lệ / lật → bỏ qua.
     /// </summary>
     internal sealed class TagPartnerApplier : IPartnerApplier
     {
@@ -55,36 +48,38 @@ namespace TPArch.Module.Project.Services
                 return PartnerApplyResult.Failed("Lưới trục của mặt bằng đã bị xóa — không đặt lại được tag.");
             }
 
+            ObjectId tagId = renderer.FindTag(set, sourceId, change.MyHandle);
+            if (tagId.IsNull)
+            {
+                return change.ChangeType == ChangeTypes.Deleted ? new PartnerApplyResult() : PartnerApplyResult.Failed("Không còn tag này trong file của bạn (đã xóa, hoặc tường / cửa gốc đã đổi).");
+            }
+
             var result = new PartnerApplyResult();
-            TagOverride manual = set.EnsureOverride(sourceId);
+            var tag = (BlockReference)tr.GetObject(tagId, OpenMode.ForWrite, false, true);
             if (change.ChangeType == ChangeTypes.Deleted)
             {
-                manual.Hidden = true;
+                tag.Erase();
             }
             else
             {
                 int applied = 0;
                 if (change.Field(ChangeFields.Position) != null || change.Field(ChangeFields.Rotation) != null)
                 {
-                    BimFingerprint? theirs = change.Theirs;
-                    if (theirs is null)
+                    if (change.Theirs is null)
                     {
                         return PartnerApplyResult.Failed("Thiếu vị trí của tag trong file đối tác.");
                     }
 
-                    (Vector2 at, double rotation) = AnnotationRules.ToLocal(new Vector2(theirs.X, theirs.Y), theirs.Rotation, grid.Origin, grid.Angle);
-                    manual.HasPosition = true;
-                    manual.X = at.X;
-                    manual.Y = at.Y;
-                    manual.Rotation = rotation;
+                    ViewRenderer.PlaceTag(tag, ViewRenderer.PoseOf(change.Theirs));
                     applied++;
                 }
 
+                var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 foreach (FieldChange field in change.Fields)
                 {
                     if (field.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase))
                     {
-                        manual.Texts[field.Field.Substring(ChangeFields.AttributePrefix.Length)] = field.After;
+                        texts[field.Field.Substring(ChangeFields.AttributePrefix.Length)] = field.After;
                         applied++;
                     }
                     else if (field.Field != ChangeFields.Position && field.Field != ChangeFields.Rotation)
@@ -97,13 +92,15 @@ namespace TPArch.Module.Project.Services
                 {
                     return PartnerApplyResult.NotSupported("Không có thay đổi nào của tag áp được (chỉ dời / xoay / sửa chữ / xóa).");
                 }
+
+                ToolBlocks.SetTexts(tr, tag, texts);
             }
 
             renderer.UpdateAnnotation((BlockReference)tr.GetObject(anchorId, OpenMode.ForWrite), set, dims: false);
             result.Warnings.AddRange(renderer.Warnings);
 
-            // Kiểm tra sau: tag (nếu không ẩn) phải còn và đọc được vân tay — không thì bộ chạy hoàn tác.
-            if (!manual.Hidden && !TagExists(tr, db, set, change.BimId))
+            // Kiểm tra sau: tag (nếu không phải áp việc xóa) phải còn — không thì bộ chạy hoàn tác.
+            if (change.ChangeType != ChangeTypes.Deleted && tagId.IsErased)
             {
                 return PartnerApplyResult.Failed("Vẽ lại bộ tag xong không thấy tag này (tường / cửa gốc đã đổi?) — đã hoàn tác.");
             }
@@ -111,19 +108,5 @@ namespace TPArch.Module.Project.Services
             return result;
         }
 
-        private static bool TagExists(Transaction tr, Database db, AnnotationSet set, string bimId)
-        {
-            foreach (long handle in set.TagHandles)
-            {
-                if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased
-                    && Fingerprints.Read(tr, tr.GetObject(id, OpenMode.ForRead)) is BimFingerprint stored
-                    && string.Equals(stored.BimId, bimId, StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
     }
 }

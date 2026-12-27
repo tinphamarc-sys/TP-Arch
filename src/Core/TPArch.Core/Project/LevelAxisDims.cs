@@ -18,7 +18,8 @@ namespace TPArch.Core.Project
         public const int Above = 1;
 
         /// <summary>Dim của trục <paramref name="id"/> trong <paramref name="axes"/>; <paramref name="up"/> = hướng cos tăng của trục đó. Trục khác không song song → bỏ.</summary>
-        public static List<TempDim> For(IReadOnlyList<LevelAxisEnds> axes, string id, Vector2 up)
+        /// <param name="perCos">1 mm cos vẽ dài mấy mm: dim ghi số cos, không ghi số đo trên hình đã phóng.</param>
+        public static List<TempDim> For(IReadOnlyList<LevelAxisEnds> axes, string id, Vector2 up, double perCos = 1)
         {
             var dims = new List<TempDim>();
             LevelAxisEnds? self = axes?.FirstOrDefault(a => a.Id == id);
@@ -61,12 +62,12 @@ namespace TPArch.Core.Project
 
             if (below != null)
             {
-                dims.Add(new TempDim(TempDimKind.WallSide, at, at - (n * belowGap), belowGap, below.Id, Below));
+                dims.Add(new TempDim(TempDimKind.WallSide, at, at - (n * belowGap), belowGap / perCos, below.Id, Below));
             }
 
             if (above != null)
             {
-                dims.Add(new TempDim(TempDimKind.WallSide, at, at + (n * aboveGap), aboveGap, above.Id, Above));
+                dims.Add(new TempDim(TempDimKind.WallSide, at, at + (n * aboveGap), aboveGap / perCos, above.Id, Above));
             }
 
             return dims;

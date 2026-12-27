@@ -63,6 +63,60 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(new[] { "Hầm 2", "B1", "Tầng 1", "Mái" }, renamed.Select(l => l.Name));
         }
 
+        /// <summary>Chữ "tên=mã@cos" của từng tầng; mã mới (không có trong <paramref name="old"/>) = "?".</summary>
+        private static string Known(IEnumerable<BuildingLevel> levels, IEnumerable<BuildingLevel> old) =>
+            string.Join(" ", levels.Select(l => $"{l.Name}={(old.Any(o => o.Id == l.Id) ? l.Id : "?")}@{l.Elevation:0}"));
+
+        private static List<BuildingLevel> Levels(params (string Name, double Elevation)[] levels) =>
+            levels.Select((l, i) => new BuildingLevel(l.Name, l.Elevation) { Id = "m" + i }).ToList();
+
+        [Fact]
+        public void Regenerating_The_Table_Keeps_Which_Level_Is_Which()
+        {
+            // Đổi cao tầng, cos nền: mặt bằng, tường, ký hiệu cos đã vẽ gắn theo mã tầng nên mã phải còn; cao dầm, tỷ lệ riêng cũng vậy.
+            List<BuildingLevel> old = Levels(("Hầm 1", -3000), ("Nền", -450), ("Trệt", 0), ("Tầng 2", 3600), ("Mái", 6900));
+            old[3].BeamDepth = 500;
+            old[3].Scale = 50;
+            List<BuildingLevel> levels = ProjectRules.Regenerate(old, 100, new[] { 3900.0, 3300 }, -600, new[] { 2800.0 });
+            Assert.Equal("Hầm 1=m0@-2700 Nền=m1@-600 Trệt=m2@100 Tầng 2=m3@4000 Mái=m4@7300", Known(levels, old));
+            Assert.Equal((500, 50), (levels[3].BeamDepth, levels[3].Scale));
+            Assert.Equal(-1, levels[2].BeamDepth);
+
+            // Thêm hai tầng, một hầm; bỏ Nền: Mái vẫn là Mái.
+            Assert.Equal("Hầm 2=?@-6000 Hầm 1=m0@-3000 Trệt=m2@0 Tầng 2=m3@3600 Tầng 3=?@7200 Tầng 4=?@10800 Mái=m4@14400",
+                Known(ProjectRules.Regenerate(old, 0, new[] { 3600.0, 3600, 3600, 3600 }, null, new[] { 3000.0, 3000 }), old));
+
+            // Bớt tầng, bớt hầm.
+            Assert.Equal("Nền=m1@-450 Trệt=m2@0 Mái=m4@3600", Known(ProjectRules.Regenerate(old, 0, new[] { 3600.0 }, -450), old));
+        }
+
+        [Fact]
+        public void Regenerating_Keeps_Names_Of_A_Table_Without_A_Roof_Row()
+        {
+            List<BuildingLevel> old = Levels(("Tầng 1", 0), ("Tầng 2", 3600), ("Tum", 6900));
+            Assert.Equal("Tầng 1=m0@0 Tầng 2=m1@3300 Tum=m2@6600", Known(ProjectRules.Regenerate(old, 0, new[] { 3300.0, 3300 }, null), old));
+            Assert.Equal("Tầng 1=m0@0 Tầng 2=m1@3300 Tum=m2@6600 Mái=?@9900", Known(ProjectRules.Regenerate(old, 0, new[] { 3300.0, 3300, 3300 }, null), old));
+            Assert.Equal("Tầng 1=m0@0 Tầng 2=m1@3300", Known(ProjectRules.Regenerate(old, 0, new[] { 3300.0 }, null), old));
+
+            // Có tầng trên Mái: không có hai tầng cùng tên.
+            old = Levels(("Tầng 1", 0), ("Mái", 3600), ("Bồn nước", 5400));
+            Assert.Equal("Tầng 1=m0@0 Mái=m1@3300 Bồn nước=m2@6600 Tầng 4=?@9900", Known(ProjectRules.Regenerate(old, 0, new[] { 3300.0, 3300, 3300 }, null), old));
+            Assert.Equal("Tầng 1=?@0 Mái=?@3300", Known(ProjectRules.Regenerate(new List<BuildingLevel>(), 0, new[] { 3300.0 }, null), old));
+        }
+
+        [Fact]
+        public void First_Table_Of_A_New_Drawing_Keeps_What_Was_Drawn_Before()
+        {
+            // Vẽ trước, đặt tầng sau: tường, mặt bằng đã vẽ mang mã của khung tạm.
+            ProjectModel project = ProjectRules.FromLegacy(new LevelSettings { WallBaseElevation = 0, UpperSlabElevation = 3600 });
+            Assert.Equal("Tầng 1=legacy-level-1@0 Mái=legacy-level-2@3900", Known(ProjectRules.Regenerate(project.Levels, 0, new[] { 3900.0 }, null), project.Levels));
+            Assert.Equal("Nền=?@-450 Tầng 1=legacy-level-1@0 Tầng 2=legacy-level-2@3900 Mái=?@7200",
+                Known(ProjectRules.Regenerate(project.Levels, 0, new[] { 3900.0, 3300 }, -450), project.Levels));
+
+            project.Levels[1].Name = "Sân thượng";
+            Assert.Equal("Tầng 1=legacy-level-1@0 Sân thượng=legacy-level-2@3900", Known(ProjectRules.Regenerate(project.Levels, 0, new[] { 3900.0 }, null), project.Levels));
+        }
+
         [Fact]
         public void Basements_Are_Below_Ground()
         {

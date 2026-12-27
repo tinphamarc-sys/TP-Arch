@@ -1,0 +1,152 @@
+# Trục cos: lật, xoay 180, phóng, cắt–dán riêng nét hoặc cả cụm (AGENTS mục 29, 37): ký hiệu không mọc thêm, không nhảy đầu, giữ cỡ người dùng vừa phóng
+
+lenh _.OSMODE 0
+lenh (progn (vl-load-com) (princ))
+lenh (defun so (v) (itoa (fix (+ v (if (< v 0) -0.5 0.5)))))
+lenh (defun kn (nhan / s i e v r) (setq s (ssget "_X" '((0 . "LWPOLYLINE"))) i 0 r nil) (while (and s (< i (sslength s))) (setq v (mapcar 'cdr (vl-remove-if-not '(lambda (g) (= (car g) 10)) (entget (ssname s i)))) r (cons (strcat "[" (so (min (caar v) (caar (reverse v)))) ".." (so (max (caar v) (caar (reverse v)))) " " (so (cadar v)) (if (assoc -3 (entget (ssname s i) '("TPA_TRUC_COS"))) "" " thuong") "]") r) i (1+ i))) (princ (strcat nhan "=")) (foreach x (if r (acad_strlsort r)) (princ x)) (princ))
+lenh (defun kx (nhan / s i e r) (setq s (ssget "_X" '((0 . "INSERT") (66 . 1))) i 0 r nil) (while (and s (< i (sslength s))) (setq e (entget (ssname s i)) r (cons (strcat "(" (so (cadr (assoc 10 e))) "," (so (caddr (assoc 10 e))) " " (so (cdr (assoc 41 e))) "x" (so (cdr (assoc 42 e))) " " (so (/ (* 180 (cdr (assoc 50 e))) pi)) ")") r) i (1+ i))) (princ (strcat nhan "=")) (foreach x (if r (acad_strlsort r)) (princ x)) (princ))
+lenh (defun ca () (ssget "_X" '((410 . "Model"))))
+lenh (defun net (y / s i e r) (setq s (ssget "_X" '((0 . "LWPOLYLINE"))) i 0 r (ssadd)) (while (< i (sslength s)) (setq e (entget (ssname s i))) (if (< (abs (- (caddr (assoc 10 e)) y)) 1) (ssadd (ssname s i) r)) (setq i (1+ i))) r)
+lenh _.ZOOM _W -4000,-4000 14000,11000
+xong
+
+## Vẽ 3 nét cos
+lenh TPA_LEVEL_SINGLE 0,0 6000,0
+phim ENTER
+cho 300
+go 0,3300
+phim ENTER
+go 6000,3300
+phim ENTER
+cho 300
+go 0,6600
+phim ENTER
+go 6000,6600
+phim ENTER
+cho 300
+phim ENTER
+xong
+lam (kn "dau")
+lam (kx "kx dau")
+in dong
+mong "ba nét cos" dong co "dau=[0..6000 0][0..6000 3300][0..6000 6600]"
+mong "ba ký hiệu ở đầu trái, cỡ 1/100" dong co "kx dau=(0,0 100x100 0)(0,3300 100x100 0)(0,6600 100x100 0)"
+tudo "cả ba trục cos" het
+
+## Chỉ chọn nét, lật tại chỗ: hình không đổi thì ký hiệu cũng không đổi
+lam _.UNDO _M
+lam _.MIRROR (net 3300)  3000,0 3000,100 _Y
+lam (kn "lat")
+lam (kx "kx lat")
+in dong
+mong "lật nét tại chỗ: vẫn ba nét" dong co "lat=[0..6000 0][0..6000 3300][0..6000 6600]"
+mong "lật nét tại chỗ: ký hiệu đứng yên, không mọc thêm" dong co "kx lat=(0,0 100x100 0)(0,3300 100x100 0)(0,6600 100x100 0)"
+
+## Chỉ chọn nét, xoay 180 quanh giữa nét
+lam _.ROTATE (net 3300)  3000,3300 180
+lam (kn "xoay")
+lam (kx "kx xoay")
+in dong
+mong "xoay 180 quanh giữa: ký hiệu đứng yên" dong co "kx xoay=(0,0 100x100 0)(0,3300 100x100 0)(0,6600 100x100 0)"
+
+## Chỉ chọn nét, lật sang chỗ khác: ký hiệu theo nét, vẫn bên trái
+lam _.MIRROR (net 3300)  8000,0 8000,100 _Y
+lam (kn "sang")
+lam (kx "kx sang")
+in dong
+mong "lật nét sang phải" dong co "sang=[0..6000 0][0..6000 6600][10000..16000 3300]"
+mong "ký hiệu theo nét, vẫn ở đầu trái" dong co "kx sang=(0,0 100x100 0)(0,6600 100x100 0)(10000,3300 100x100 0)"
+lam _.UNDO _B
+lam (kx "kx ve")
+in dong
+mong "Undo về như đầu" dong co "kx ve=(0,0 100x100 0)(0,3300 100x100 0)(0,6600 100x100 0)"
+
+## Dời ký hiệu ra xa đầu nét rồi chép cả nét lẫn ký hiệu: bản chép giữ đúng chỗ, không mọc thêm
+lam _.UNDO _M
+lam _.MOVE (ssget "_X" (list '(0 . "INSERT") '(-4 . "<,<,*") (list 10 10 10 0)))  0,0 -1500,0
+lam _.COPY (ssget "_C" '(-2000 -300) '(5200 300))  0,0 0,-3000
+lam (kn "chep")
+lam (kx "kx chep")
+in dong
+mong "bốn nét" dong co "chep=[0..6000 -3000][0..6000 0][0..6000 3300][0..6000 6600]"
+mong "bản chép có đúng một ký hiệu, ở chỗ người dùng để" dong co "kx chep=(-1500,-3000 100x100 0)(-1500,0 100x100 0)(0,3300 100x100 0)(0,6600 100x100 0)"
+lam _.UNDO _B
+
+## Cắt – dán cả bộ sang chỗ khác (chép rồi xóa bản cũ trong một lượt)
+lam _.UNDO _M
+lam (progn (setq cu (ca)) (command "_.COPY" cu "" "0,0" "9000,0") (command "_.ERASE" cu "") (princ))
+lam (kn "dan")
+lam (kx "kx dan")
+in dong
+mong "cắt dán: đủ ba nét ở chỗ mới" dong co "dan=[9000..15000 0][9000..15000 3300][9000..15000 6600]"
+mong "cắt dán: đủ ba ký hiệu, không sót cái cũ" dong co "kx dan=(9000,0 100x100 0)(9000,3300 100x100 0)(9000,6600 100x100 0)"
+lam _.UNDO _B
+
+## Lật cả bộ rồi đổi mẫu ký hiệu ở bảng nhỏ: chữ không bị ngược
+lam _.MIRROR (ca)  8000,0 8000,100 _Y
+lam (kn "lat bo")
+lam (kx "kx lat bo")
+in dong
+mong "lật cả bộ: ba nét sang phải" dong co "lat bo=[10000..16000 0][10000..16000 3300][10000..16000 6600]"
+mong "ký hiệu ở đầu phải như vừa lật" dong co "(16000,3300 "
+mong "không mọc thêm ký hiệu đầu trái" dong khong "(10000,3300 "
+lenh _.ZOOM _W 8000,-3000 20000,9000
+xong
+anh lat-ca-bo
+bam 13000,3300
+cho 900
+xong
+in bang
+nut "Ký hiệu cos của trục này"
+cho 700
+anh mo-mau
+nut "Tròn chia 4"
+cho 900
+xong
+lam (kx "kx mau")
+in dong
+mong "đổi mẫu: ký hiệu vẫn ở đầu phải" dong co "(16000,3300 "
+mong "đổi mẫu: không mọc thêm" dong khong "(10000,3300 "
+anh doi-mau-sau-lat
+
+## Phóng cả bộ 1.5: ký hiệu to theo; chọn tỷ lệ ở bảng = đúng cỡ đó
+phim ESC
+phim ESC
+lam _.SCALE (ca)  16000,0 1.5
+lam (kn "phong")
+lam (kx "kx phong")
+in dong
+mong "phóng 1.5: nét dài theo" dong co "[7000..16000 0]"
+mong "phóng 1.5: ký hiệu to theo" dong co "150"
+mong "phóng 1.5: không cái nào về 100" dong khong "100x100"
+lenh _.ZOOM _W 5000,-3000 21000,13000
+xong
+anh phong
+bam 11000,0
+cho 900
+xong
+nut "Cỡ ký hiệu cos theo tỷ lệ — cả bộ trục cos này. Gõ số rồi Enter"
+cho 700
+nut "1/50"
+cho 900
+xong
+lam (kx "kx ty le")
+in dong
+mong "chọn 1/50: cả bộ đúng cỡ 50" dong co "kx ty le=(16000,0 -50x50 0)(16000,4950 50x50 0)(16000,9900 -50x50 0)"
+anh ty-le-50
+phim ESC
+phim ESC
+
+## Bộ đã phóng 1.5: chép một nét lên một tầng (4950 trên hình) thì cos cộng 3300; chép cả bộ thì giữ số cos
+lenh (defun kc (nhan / s i e a r) (setq s (ssget "_X" '((0 . "INSERT") (66 . 1))) i 0 r nil) (while (and s (< i (sslength s))) (setq e (ssname s i) a (entnext e)) (while (and a (= (cdr (assoc 0 (entget a))) "ATTRIB")) (if (= (cdr (assoc 2 (entget a))) "COS") (setq r (cons (strcat "(" (so (caddr (assoc 10 (entget e)))) " " (vl-string-left-trim "%PpCc" (cdr (assoc 1 (entget a)))) ")") r))) (setq a (entnext a))) (setq i (1+ i))) (princ (strcat nhan "=")) (foreach x (if r (acad_strlsort r)) (princ x)) (princ))
+lam _.UNDO _M
+lam _.COPY (net 9900)  0,0 0,4950
+lam (kc "tang moi")
+in dong
+mong "chép nét +6.600 lên 4950: thành +9.900" dong co "(14850 +9.900)"
+lam _.COPY (ca)  0,0 30000,0
+lam (kc "ca bo")
+in dong
+mong "chép cả bộ: số cos giữ nguyên" dong co "(14850 +9.900)(14850 +9.900)(4950 +3.300)(4950 +3.300)(9900 +6.600)(9900 +6.600)"
+lam _.UNDO _B
+tudo "cos đã lật và phóng" het

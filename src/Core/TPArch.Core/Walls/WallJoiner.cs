@@ -555,7 +555,7 @@ namespace TPArch.Core.Walls
                     }
 
                     Vector2 point = w.Frame.PointAt(k, tw.Value, w.Layout.Center);
-                    if (w.EndJoinedNear(o, point) || o.EndJoinedNear(w, point))
+                    if (w.EndJoinedNear(o, point) || o.EndJoinedNear(w, point) || Alongside(w.Arms(k, tw.Value, margin), o.Arms(j, to.Value, margin)))
                     {
                         continue;
                     }
@@ -586,6 +586,16 @@ namespace TPArch.Core.Walls
                     result.Crosses++;
                 }
             }
+        }
+
+        /// <summary>
+        /// Hai tường cùng gấp góc ở đây và đi cùng hướng cả hai nhánh = tường nằm trùng / gần trùng lên nhau (chép tại chỗ, chép lệch vài phân), không phải tường này băng qua tường kia:
+        /// không cắt góc của tường nào — phần chồng do lúc gộp vùng lo (<see cref="WallRegionOverlap"/>).
+        /// </summary>
+        private static bool Alongside((Vector2 A, Vector2 B) w, (Vector2 A, Vector2 B) o)
+        {
+            bool Same(Vector2 a, Vector2 b) => a.Dot(b) > 0 && Math.Abs(a.Cross(b)) < ParallelSine;
+            return (Same(w.A, o.A) && Same(w.B, o.B)) || (Same(w.A, o.B) && Same(w.B, o.A));
         }
 
         /// <summary>Mép của W hở trong thân O; nét trát của W hở trong (thân + trát) O.</summary>
@@ -840,6 +850,21 @@ namespace TPArch.Core.Walls
                 }
 
                 return Wall.Closed || k != Frame.Segments.Count - 1 || t <= length - margin;
+            }
+
+            /// <summary>Hai nhánh tường đi ra từ điểm t trên đoạn k: ngay gần đỉnh gấp (trong <paramref name="margin"/>) thì là hai đoạn kề đỉnh đó, còn lại là hai phía của đoạn thẳng.</summary>
+            public (Vector2 A, Vector2 B) Arms(int k, double t, double margin)
+            {
+                int count = Frame.Segments.Count;
+                bool nearStart = t <= Frame.Segments[k].Length - t;
+                int other = nearStart ? k - 1 : k + 1;
+                if ((nearStart ? t : Frame.Segments[k].Length - t) >= margin || (!Wall.Closed && (other < 0 || other >= count)))
+                {
+                    return (Frame.Direction(k), Frame.Direction(k) * -1);
+                }
+
+                other = (other + count) % count;
+                return nearStart ? (Frame.Direction(k), Frame.Direction(other) * -1) : (Frame.Direction(k) * -1, Frame.Direction(other));
             }
 
             /// <summary>Đầu tường này đã nối với <paramref name="other"/> ngay gần <paramref name="point"/> (để không tính thêm X).</summary>

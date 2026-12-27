@@ -88,6 +88,7 @@ namespace TPArch.Module.Project.Commands
                     var level = new BuildingLevel { Id = string.Empty, Name = string.Empty, Elevation = cos };
                     LevelAxisDraft draft = LevelAxisRules.Layout(new[] { level }, new Vector2(a.X, a.Y - cos), b.X, textHeight)[0];
                     LevelAxisDraft world = ToWorld(draft, angle, scale);
+                    world.Axis.HeightScale = host >= 0 ? frame[host].Axis.HeightScale : 0; // bộ đã phóng → nét mới theo cùng khoảng vẽ
                     world.Axis.AutoName = host >= 0 && LevelSets.Members(lines, host, reach).Any(i => frame[i].Axis.AutoName); // nhập bộ Tự đánh tên → tên theo bộ (14/12)
                     CreateLevelAxes(db, settings, project, new[] { world });
                     string text = ProjectRules.FormatCos(cos);

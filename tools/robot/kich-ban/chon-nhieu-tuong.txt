@@ -1,0 +1,247 @@
+# Chọn nhiều tường chung một nét biên: bấm lần lượt, quét khung, Shift + bấm → bảng nhỏ, Delete, ERASE, lệnh xóa / gộp của tool đều hiểu ĐÚNG những tường đó (spec wall-loose mục "Chọn tường")
+kem _phong
+kem _dem-tuong
+lenh (lay)
+lenh (sssetfirst nil (ssadd ngoai))
+lam TPA_WALL_EXPLODE
+phim ESC
+lenh (ke "DAU")
+xong
+in dong
+mong "phòng đã tách: bốn tường chung một nét" dong co "DAU tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _M
+
+## Bấm hai tường liền nhau: bảng nhỏ sửa cả hai, Delete xóa đúng hai tường đó, một Ctrl+Z về lại
+bam -50,1000
+cho 600
+mong "bấm một tường: bảng nhỏ của một tường" nut:"dài 4" >= 1
+bam 3000,-50
+cho 700
+mong "bấm thêm tường bên cạnh: bảng nhỏ của hai tường" nut:"2 tường" >= 1
+anh bam-hai-tuong
+bam 5050,500
+cho 700
+mong "bấm tường thứ ba: ba tường" nut:"3 tường" >= 1
+phim ESC
+cho 300
+bam -50,1000
+cho 600
+bam 3000,-50
+cho 600
+phim DEL
+xong
+cho 500
+lenh (ke "XOAHAI")
+xong
+in dong
+mong "bấm hai tường rồi Delete: chỉ hai tường đó mất" dong co "XOAHAI tim2 bien1 to1 net1 hatch1 cua/0 mat dai18400 dt91"
+anh xoa-hai-tuong
+phim CTRL+Z
+xong
+lenh (ke "XOAHAILUI")
+xong
+in dong
+mong "một Ctrl+Z: đủ bốn tường và cửa" dong co "XOAHAILUI tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Quét khung chạm góc dưới trái: hai tường của góc đó
+keo 700,600 -700,-700
+cho 700
+mong "khung chạm hai tường: bảng nhỏ của hai tường" nut:"2 tường" >= 1
+anh quet-goc
+phim DEL
+xong
+cho 500
+lenh (ke "XOAQUET")
+xong
+in dong
+mong "quét góc rồi Delete: chỉ hai tường của góc đó mất" dong co "XOAQUET tim2 bien1 to1 net1 hatch1 cua/0 mat dai18400 dt91"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Quét thêm một khung nữa lên nét đang chọn: thêm tường
+bam -50,1000
+cho 600
+keo 5400,300 4600,900
+cho 700
+mong "khung thứ hai chạm tường phải: hai tường" nut:"2 tường" >= 1
+phim ESC
+cho 300
+
+## Quét khung trái sang phải: chỉ bao một tường thì nét chung thò ra ngoài khung → không bắt (như AutoCAD); bao cả phòng → cả bốn tường
+keo -700,-700 700,4700
+cho 700
+mong "khung trọn chỉ bao một tường: không bắt gì" chon = 0
+keo -700,-700 5700,4700
+cho 900
+mong "khung trọn bao cả phòng: bốn tường" nut:"4 tường" >= 1
+phim ESC
+cho 300
+
+## Giữ chuột khoanh thêm quanh tường phải, rồi quanh tường trên (nét và mẫu tô đều đã chọn, AutoCAD im lặng): thêm đúng tường đó
+bam -50,1000
+cho 700
+vay 5400,900 4600,900 4600,300 5400,300
+cho 900
+mong "khoanh thêm tường phải: hai tường" nut:"2 tường" >= 1
+vay 1400,4400 600,4400 600,3700 1400,3700
+cho 900
+mong "khoanh thêm tường trên: ba tường" nut:"3 tường" >= 1
+anh khoanh-them
+phim ESC
+cho 300
+
+## Đổi kiểu khi đang chọn hai tường: đúng hai tường đó đổi
+bam -50,1000
+cho 600
+bam 3000,-50
+cho 600
+nut "Kiểu tường (đổi ở đây = đổi kiểu cho tường)"
+cho 700
+nut "T200"
+xong
+cho 500
+mong "đổi kiểu xong vẫn đang sửa hai tường" nut:"2 tường" >= 1
+anh doi-kieu-hai-tuong
+phim ESC
+lenh (ke "DOIKIEU")
+xong
+in dong
+mong "đổi kiểu: đúng hai tường đang chọn dày lên" dong co "DOIKIEU tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35000 dt255"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Gõ E rồi bấm lần lượt hai tường, Enter
+lenh _.ERASE
+cho 500
+bam -50,1000
+cho 400
+bam 5050,500
+cho 400
+phim ENTER
+xong
+cho 500
+lenh (ke "EBAMHAI")
+xong
+in dong
+mong "E, bấm hai tường, Enter: chỉ hai tường đó mất" dong co "EBAMHAI tim2 bien3 to3 net3 hatch3 cua/TUONG mat dai18800 dt91"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Gõ E, bấm một tường rồi quét khung thêm một tường, Enter
+lenh _.ERASE
+cho 500
+bam -50,1000
+cho 400
+keo 5400,300 4600,900
+cho 400
+phim ENTER
+xong
+cho 500
+lenh (ke "EBAMQUET")
+xong
+in dong
+mong "E, bấm một tường, quét thêm một tường, Enter: cả hai mất" dong co "EBAMQUET tim2 bien3 to3 net3 hatch3 cua/TUONG mat dai18800 dt91"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Lệnh xóa của tool: bấm ba tường, Shift + bấm bỏ một, Enter
+lenh TPA_WALL_DELETE
+cho 700
+bam -50,1000
+cho 400
+bam 3000,-50
+cho 400
+bam 5050,500
+cho 400
+anh lenh-xoa-ba-tuong
+giu SHIFT
+bam 3000,-50
+nha SHIFT
+cho 400
+anh lenh-xoa-bo-mot
+phim ENTER
+xong
+cho 500
+lenh (ke "LENHXOA")
+xong
+in dong
+mong "lệnh xóa: đúng hai tường còn chọn" dong co "đã xóa 2 tường"
+mong "lệnh xóa của tool: đúng hai tường còn chọn mất" dong co "LENHXOA tim2 bien3 to3 net3 hatch3 cua/TUONG kin dai18800 dt91"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Lệnh xóa của tool: khoanh đa giác (CP) chạm ba tường, Shift + quét bỏ tường trên, Enter
+lenh TPA_WALL_DELETE
+cho 700
+go _CP
+phim ENTER
+cho 300
+bam -700,-700
+bam 700,-700
+bam 600,4700
+bam -700,4600
+phim ENTER
+cho 700
+anh khoanh-da-giac
+giu SHIFT
+keo 2600,4500 2000,3700
+nha SHIFT
+cho 700
+anh shift-quet-bo-mot
+phim ENTER
+xong
+cho 500
+lenh (ke "LENHCP")
+xong
+in dong
+mong "khoanh ba tường, Shift + quét bỏ một: hai tường mất" dong co "đã xóa 2 tường"
+mong "tường trên và tường phải còn" dong co "LENHCP tim2 bien1 to1 net1 hatch1 cua/0"
+anh lenh-xoa-cp
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Đang chọn một tường, gõ lệnh gộp, bấm lần lượt ba tường kia: thành một phòng
+bam -50,1000
+cho 600
+lenh TPA_WALL_MERGE
+cho 700
+bam 3000,-50
+cho 400
+bam 5050,500
+cho 400
+bam 300,4050
+cho 400
+anh gop-bam-tung-tuong
+phim ENTER
+xong
+cho 500
+phim ESC
+lenh (ke "GOPBAM")
+xong
+in dong
+mong "gộp bằng cách bấm từng tường: một phòng, hình y nguyên" dong co "GOPBAM tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Lệnh sửa tường: bấm hai tường, Enter → bảng nhỏ còn mở, sửa cả hai
+lenh TPA_WALL_EDIT
+cho 700
+bam -50,1000
+cho 400
+bam 3000,-50
+cho 400
+phim ENTER
+xong
+cho 700
+mong "lệnh sửa tường: bảng nhỏ còn mở cho hai tường" nut:"2 tường" >= 1
+phim ESC
+cho 300
+
+## Ctrl + A: không chỉ riêng tường nào thì là mọi tường của nét
+phim CTRL+A
+cho 1200
+mong "Ctrl + A: cả bốn tường" nut:"4 tường" >= 1
+phim ESC
+xong

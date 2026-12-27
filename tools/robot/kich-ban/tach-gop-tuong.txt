@@ -1,0 +1,191 @@
+# Tách một phòng thành bốn tường, dời cửa sang tường khác rồi gộp lại: về một phòng kín, cửa ở chỗ mới; tường vẽ rời gặp nhau ở góc cũng gộp được (spec wall-split mục "Gộp")
+kem _phong
+kem _dem-tuong
+lenh (lay)
+lenh (defun so (v) (rtos v 2 1))
+lenh (defun duong (nhan / s i e p r) (setq s (ssget "_X" (list (cons 0 "LWPOLYLINE") (list -3 (list "TPA_TUONG")))) i 0) (princ (strcat "\n" nhan " " (itoa (if s (sslength s) 0)))) (while (and s (< i (sslength s))) (setq e (ssname s i) i (1+ i) r "") (foreach p (entget e) (if (= (car p) 10) (setq r (strcat r " " (so (cadr p)) "," (so (caddr p)))))) (princ (strcat " |" (if (= 1 (logand 1 (cdr (assoc 70 (entget e))))) "kin" "ho") r))) (princ))
+lenh (setq cua1 cua0 dau (cdr (assoc 10 (entget cua0))))
+lenh (defun vt (nhan / d) (setq d (cdr (assoc 10 (entget cua1)))) (princ (strcat "\n" nhan " cua doi " (so (- (car d) (car dau))) "," (so (- (cadr d) (cadr dau))))) (princ))
+xong
+
+## Tách phòng thành bốn tường: bản vẽ trông như cũ
+lam _.UNDO _M
+lenh (sssetfirst nil (ssadd ngoai))
+lam TPA_WALL_EXPLODE
+phim ESC
+lenh (ke "TACH")
+lenh (duong "DUONGTACH")
+xong
+in dong
+mong "tách phòng thành bốn tường: bản vẽ y nguyên" dong co "TACH tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+
+## Dời cửa sang tường đối diện, quét cả bốn tường rồi gộp
+lam _.MOVE !cua1  0,0 0,4100
+lenh (ke "DOICUA")
+lenh (vt "DOICUA2")
+xong
+in dong
+mong "dời cửa sang tường đối diện: chỗ cũ khép, chỗ mới mở" dong co "DOICUA tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+mong "cửa đứng đúng chỗ vừa dời" dong co "DOICUA2 cua doi 0,4100"
+lenh (sssetfirst nil (ssget "_X" (list (cons 8 "A_Wall"))))
+lam TPA_WALL_MERGE
+phim ESC
+lenh (ke "GOP")
+lenh (duong "DUONGGOP")
+lenh (vt "GOPCUA")
+xong
+in dong
+mong "gộp bốn tường: một phòng kín, hình y nguyên" dong co "GOP tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+mong "đường vẽ của phòng là một vòng kín" dong co "DUONGGOP 1 |kin -50,-50 5050,-50 5050,4050 -50,4050"
+mong "cửa ở chỗ mới, không nhảy" dong co "GOPCUA cua doi 0,4100"
+anh gop
+phim CTRL+Z
+xong
+lenh (duong "GOPLUI")
+xong
+in dong
+mong "một Ctrl+Z: về bốn tường" dong co "GOPLUI 4 |ho -50,4000 -50,0 |ho 5000,4050 0,4050 |ho 5050,0 5050,4000 |ho 0,-50 5000,-50"
+
+## Gộp bằng cách bấm từng tường một
+lenh TPA_WALL_MERGE
+cho 500
+bam -50,1000
+cho 300
+bam 3000,-50
+cho 300
+bam 5050,3500
+cho 300
+bam 3500,4050
+cho 300
+anh bam-bon-tuong
+phim ENTER
+xong
+phim ESC
+lenh (ke "BAMGOP")
+lenh (duong "DUONGBAM")
+lenh (vt "BAMCUA")
+xong
+in dong
+mong "bấm lần lượt bốn tường rồi Enter: một phòng kín" dong co "BAMGOP tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+mong "bấm từng tường: đường vẽ một vòng kín" dong co "DUONGBAM 1 |kin -50,4050 -50,-50 5050,-50 5050,4050"
+mong "bấm từng tường: cửa không nhảy" dong co "BAMCUA cua doi 0,4100"
+lam _.UNDO _B
+lenh (ke "LUI")
+lenh (duong "DUONGLUI")
+xong
+in dong
+mong "Undo: phòng như lúc đầu" dong co "LUI tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+
+## Hai tường vẽ rời, ngược chiều nhau (thân nằm hai phía đường vẽ), gặp nhau ở góc
+lenh (command "_.ERASE" "_ALL" "")
+xong
+lenh TPA_WALL_DRAW
+cho 1200
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+cho 300
+phim ENTER
+cho 300
+phim ESC
+xong
+lenh TPA_WALL_DRAW
+cho 1200
+go 5000,3000
+phim ENTER
+go 5000,0
+phim ENTER
+cho 300
+phim ENTER
+cho 300
+phim ESC
+xong
+lenh (lay)
+lenh (ke "ROI")
+lenh (duong "DUONGROI")
+xong
+in dong
+mong "hai tường vẽ ngược chiều: một góc L liền" dong co "ROI tim2 bien1 to1 net1 hatch1 cua/0 kin dai16200 dt80"
+lenh (sssetfirst nil (ssget "_X" (list (cons 8 "A_Wall"))))
+lam TPA_WALL_MERGE
+phim ESC
+lenh (ke "ROIGOP")
+lenh (duong "DUONGROIGOP")
+xong
+in dong
+mong "gộp hai tường ngược chiều: hình y nguyên" dong co "ROIGOP tim1 bien1 to1 net1 hatch1 cua/0 kin dai16200 dt80"
+mong "đường vẽ gãy ở góc" dong co "DUONGROIGOP 1 |ho 0,-50 4950,-50 4950,3000"
+anh goc-roi
+
+## Hai tường vẽ hụt nhau 60 mm ở góc (tool vẫn vẽ thành góc L)
+lenh (command "_.ERASE" "_ALL" "")
+xong
+lenh TPA_WALL_DRAW
+cho 1200
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+cho 300
+phim ENTER
+cho 300
+phim ESC
+xong
+lenh TPA_WALL_DRAW
+cho 1200
+go 5060,60
+phim ENTER
+go 5060,3000
+phim ENTER
+cho 300
+phim ENTER
+cho 300
+phim ESC
+xong
+lenh (lay)
+lenh (ke "HUT")
+lenh (duong "DUONGHUT")
+xong
+in dong
+mong "hai tường vẽ hụt góc 60 mm: bản vẽ liền góc L" dong co "HUT tim2 bien1 to1 net1 hatch1 cua/0 kin dai16520 dt82"
+lenh (sssetfirst nil (ssget "_X" (list (cons 8 "A_Wall"))))
+lam TPA_WALL_MERGE
+phim ESC
+lenh (ke "HUTGOP")
+lenh (duong "DUONGHUTGOP")
+xong
+in dong
+mong "gộp hai tường hụt góc: hình y nguyên" dong co "HUTGOP tim1 bien1 to1 net1 hatch1 cua/0 kin dai16520 dt82"
+mong "đường vẽ kéo tới góc" dong co "DUONGHUTGOP 1 |ho 0,-50 5110,-50 5110,3000"
+
+## Hai tường không gặp nhau: không gộp, nói rõ
+lenh (command "_.ERASE" "_ALL" "")
+xong
+lenh TPA_WALL_DRAW
+cho 1200
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+cho 300
+phim ENTER
+cho 300
+phim ESC
+xong
+lenh TPA_WALL_DRAW
+cho 1200
+go 0,2000
+phim ENTER
+go 5000,2000
+phim ENTER
+cho 300
+phim ENTER
+cho 300
+phim ESC
+xong
+lenh (sssetfirst nil (ssget "_X" (list (cons 8 "A_Wall"))))
+lam TPA_WALL_MERGE
+phim ESC
+in dong
+mong "hai tường không gặp nhau: không gộp, nói rõ" dong co "chưa gộp được"

@@ -21,24 +21,29 @@ namespace TPArch.Core.Sheets
             SetDefaults();
         }
 
-        /// <summary>Tiêu đề riêng; rỗng = tiêu đề tool tự đặt.</summary>
+        /// <summary>Tiêu đề riêng; rỗng = tiêu đề tool tự đặt. Từ 26/12 chỉ để bản tool cũ mở lại vẫn thấy: chữ người dùng gõ nằm ngay trên ô, nhận ra nhờ <see cref="Memory"/>.</summary>
         [DataMember(Name = "title", Order = 1)]
         public string Title { get; set; } = null!;
+
+        /// <summary>Sổ lần vẽ trước (<see cref="TableKeeper"/>); rỗng = bảng do bản cũ vẽ.</summary>
+        [DataMember(Name = "memory", Order = 2, EmitDefaultValue = false)]
+        public TableMemory Memory { get; set; } = null!;
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context) => Title ??= string.Empty;
+        private void OnDeserialized(StreamingContext context) => (Title, Memory) = (Title ?? string.Empty, Memory ?? new TableMemory());
 
-        private void SetDefaults() => Title = string.Empty;
+        private void SetDefaults() => (Title, Memory) = (string.Empty, new TableMemory());
     }
 
     /// <summary>Một ô dữ liệu đối tác / người dùng sửa (không phải tiêu đề, đầu cột).</summary>
     public sealed class TableCellEdit
     {
-        public TableCellEdit(int row, int column, string columnKey, string before, string after, IReadOnlyDictionary<string, string> rowValues)
+        public TableCellEdit(int row, int column, string columnKey, string before, string after, IReadOnlyDictionary<string, string> rowValues, string rowKey = "")
         {
+            RowKey = rowKey;
             Row = row;
             Column = column;
             ColumnKey = columnKey ?? string.Empty;
@@ -46,6 +51,9 @@ namespace TPArch.Core.Sheets
             After = after ?? string.Empty;
             RowValues = rowValues ?? new Dictionary<string, string>();
         }
+
+        /// <summary>Khóa của dòng (<see cref="TableSpec.RowKeys"/>); rỗng = sửa đọc từ file đối tác, chỉ biết <see cref="RowValues"/>.</summary>
+        public string RowKey { get; }
 
         /// <summary>Dòng (1 = dòng đầu dưới hàng đầu cột; dòng tổng là dòng cuối).</summary>
         public int Row { get; }
@@ -71,8 +79,8 @@ namespace TPArch.Core.Sheets
         /// <summary>Tiêu đề mới (null = không sửa tiêu đề).</summary>
         public string? Title { get; set; }
 
-        /// <summary>Đầu cột bị sửa (tên cột lúc tool ghi).</summary>
-        public List<string> Heads { get; } = new List<string>();
+        /// <summary>Đầu cột bị sửa (dòng 0).</summary>
+        public List<TableCellEdit> Heads { get; } = new List<TableCellEdit>();
 
         public List<TableCellEdit> Cells { get; } = new List<TableCellEdit>();
 
@@ -183,6 +191,33 @@ namespace TPArch.Core.Sheets
             return values;
         }
 
+        /// <summary>Ngược của <see cref="Values(string, IReadOnlyList{IReadOnlyList{string}})"/>: vân tay → chữ từng ô, hàng 0 = tiêu đề. null = không phải vân tay của bảng.</summary>
+        public static List<IReadOnlyList<string>>? Grid(IReadOnlyDictionary<string, string>? values)
+        {
+            var heads = new List<string>();
+            for (int c = 1; values != null && values.TryGetValue(HeadPrefix + c.ToString(CultureInfo.InvariantCulture), out string? head); c++)
+            {
+                heads.Add(head ?? string.Empty);
+            }
+
+            if (heads.Count == 0)
+            {
+                return null;
+            }
+
+            string[] Line(Func<int, string?> text) => Enumerable.Range(0, heads.Count).Select(c => text(c) ?? string.Empty).ToArray();
+            string? Value(string key) => values!.TryGetValue(key, out string? value) ? value : null;
+            List<string> keys = ColumnKeys(heads);
+            var grid = new List<IReadOnlyList<string>> { Line(c => c == 0 ? Value(TitleKey) : null), heads };
+            for (int r = 1; Value(CellKey(keys[0], r)) != null; r++)
+            {
+                int row = r;
+                grid.Add(Line(c => Value(CellKey(keys[c], row))));
+            }
+
+            return grid;
+        }
+
         public static Dictionary<string, string> Values(TableSpec spec, string? title = null)
         {
             if (spec is null)
@@ -229,7 +264,9 @@ namespace TPArch.Core.Sheets
 
                 if (key.StartsWith(HeadPrefix, StringComparison.OrdinalIgnoreCase))
                 {
-                    edits.Heads.Add(field.Before is null || field.Before.Length == 0 ? key : field.Before);
+                    int at = int.TryParse(key.Substring(HeadPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n - 1 : -1;
+                    edits.Heads.Add(new TableCellEdit(0, at, at >= 0 && at < keys.Count ? keys[at] : string.Empty, field.Before ?? string.Empty, field.After ?? string.Empty,
+                        new Dictionary<string, string>(), TableKeys.Heads));
                     continue;
                 }
 
@@ -253,35 +290,19 @@ namespace TPArch.Core.Sheets
             return edits;
         }
 
-        /// <summary>
-        /// Ghi tiêu đề sửa tay vào <paramref name="target"/>: để trống hoặc gõ lại đúng tiêu đề tool tự đặt (không phân biệt hoa thường) → bỏ tiêu
-        /// đề riêng. Trả true nếu đổi.
-        /// </summary>
-        public static bool SetTitle(TableOverride target, string? edited, string? autoTitle)
+        /// <summary>Báo ngắn các ô bảng giữ theo chữ người dùng gõ (mô hình không hiểu được); null = không có ô nào.</summary>
+        public static string? KeptNote(IReadOnlyList<TableCellEdit> cells, TableSpec spec)
         {
-            if (target is null)
+            const int most = 3;
+            if (cells is null || cells.Count == 0)
             {
-                throw new ArgumentNullException(nameof(target));
+                return null;
             }
 
-            string text = (edited ?? string.Empty).Trim();
-            if (string.Equals(text, (autoTitle ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase))
-            {
-                text = string.Empty;
-            }
-
-            if (string.Equals(text, target.Title, StringComparison.Ordinal))
-            {
-                return false;
-            }
-
-            target.Title = text;
-            return true;
+            string Head(string key) => spec.Text(TableKeys.Heads, key) is string head && head.Length > 0 ? head : key;
+            IEnumerable<string> shown = cells.Take(most).Select(c => c.After.Trim().Length == 0 ? $"{Head(c.ColumnKey)} để trống" : $"{Head(c.ColumnKey)}: {c.Before.Trim()} → {c.After.Trim()}");
+            return $"giữ {cells.Count.ToString(CultureInfo.InvariantCulture)} ô bạn gõ ({string.Join(", ", shown)}{(cells.Count > most ? "…" : string.Empty)}); muốn lại chữ của tool thì bấm vào bảng, nút ↺";
         }
-
-        /// <summary>Tiêu đề vẽ ra: tiêu đề riêng nếu có, không thì tiêu đề tool tự đặt.</summary>
-        public static string EffectiveTitle(TableSpec spec, TableOverride? custom) =>
-            custom != null && custom.Title.Length > 0 ? custom.Title : spec?.Title ?? string.Empty;
 
         /// <summary>Ghi chú cho ô số liệu tool tự tính (không áp ngược được vào mô hình).</summary>
         public static string ComputedNote(TableCellEdit cell) =>

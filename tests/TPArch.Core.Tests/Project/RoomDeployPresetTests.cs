@@ -52,6 +52,26 @@ namespace TPArch.Core.Tests.Project
             Assert.False(RoomDeployPresetRules.Delete(set, "không có"));
         }
 
+        /// <summary>Xóa mẫu không hỏi lại mà có nút Hoàn tác: mẫu về đúng chỗ cũ, vẫn là mẫu đang dùng; tên đã bị mẫu khác lấy thì thêm số.</summary>
+        [Fact]
+        public void Restore_Puts_A_Deleted_Preset_Back_Where_It_Was()
+        {
+            var set = new RoomDeployPresetSet();
+            foreach (string name in new[] { "Khách", "Ngủ", "WC" })
+            {
+                RoomDeployPresetRules.Save(set, new RoomDeployPreset { Name = name });
+            }
+
+            set.DefaultName = "Ngủ";
+            RoomDeployPreset removed = RoomDeployPresetRules.Find(set, "Ngủ")!;
+            RoomDeployPresetRules.Delete(set, "Ngủ");
+
+            Assert.Equal("Ngủ", RoomDeployPresetRules.Restore(set, removed, 1, wasDefault: true));
+            Assert.Equal(new[] { "Khách", "Ngủ", "WC" }, set.Presets.Select(p => p.Name));
+            Assert.Equal("Ngủ", set.DefaultName);
+            Assert.Equal("Ngủ (2)", RoomDeployPresetRules.Restore(set, removed, 99, wasDefault: false));
+        }
+
         [Fact]
         public void From_Deploy_And_Apply_Round_Trip_By_Template_Name()
         {

@@ -1,0 +1,13 @@
+# Hàm LISP in cột, dầm, sàn đang thấy (dùng chung: kem _dem-cau-kien). cot / dam / san "NHAN" in mỗi món: hộp bao, chỗ chèn, góc, tỷ lệ, tổng dài nét thẳng trong khối, layer, mã kiểu; dinh "NHAN" in đỉnh + độ cong biên sàn thứ nhất
+lenh (vl-load-com)
+lenh (defun net (ten / b e r) (setq b (tblobjname "BLOCK" ten) r 0.0) (while (setq b (entnext b)) (setq e (entget b)) (if (= "LINE" (cdr (assoc 0 e))) (setq r (+ r (distance (cdr (assoc 10 e)) (cdr (assoc 11 e))))))) (rtos r 2 0))
+lenh (defun hopbao (e / a b) (vla-getboundingbox (vlax-ename->vla-object e) 'a 'b) (setq a (vlax-safearray->list a) b (vlax-safearray->list b)) (strcat (rtos (car a) 2 0) "," (rtos (cadr a) 2 0) "-" (rtos (car b) 2 0) "," (rtos (cadr b) 2 0)))
+lenh (defun ma (e / n r) (setq r "-" n (entnext e)) (while (and n (= "ATTRIB" (cdr (assoc 0 (entget n))))) (if (= "MA_KIEU" (cdr (assoc 2 (entget n)))) (setq r (cdr (assoc 1 (entget n))))) (setq n (entnext n))) r)
+lenh (defun moi (nhan mau f / s i) (setq s (ssget "_X" (list (cons 0 "INSERT") (cons 2 mau))) i 0) (princ (strcat "\n" nhan ":")) (while (and s (< i (sslength s))) (princ (strcat " " (f (ssname s i)))) (setq i (1+ i))) (princ))
+lenh (defun mota (e / d p) (setq d (entget e) p (cdr (assoc 10 d))) (strcat (hopbao e) " tai " (rtos (car p) 2 0) "," (rtos (cadr p) 2 0) " goc" (rtos (* 57.29578 (cdr (assoc 50 d))) 2 1) " tyle" (rtos (cdr (assoc 41 d)) 2 3) "/" (rtos (cdr (assoc 42 d)) 2 3) " net" (net (cdr (assoc 2 d))) " " (cdr (assoc 8 d)) " " (ma e) ";"))
+lenh (defun dam (nhan) (moi nhan "*_DAM_*" mota))
+lenh (defun cot (nhan) (moi nhan "*_COT_*" mota))
+lenh (defun san (nhan) (moi nhan "*_SAN_*" mota))
+lenh (defun chon (mau) (ssget "_X" (list (cons 0 "INSERT") (cons 2 mau))))
+lenh (defun dinh (nhan / s b e) (setq s (chon "*_SAN_*") b (tblobjname "BLOCK" (cdr (assoc 2 (entget (ssname s 0)))))) (princ (strcat "\n" nhan ":")) (while (setq b (entnext b)) (setq e (entget b)) (if (= "LWPOLYLINE" (cdr (assoc 0 e))) (foreach x e (if (= 10 (car x)) (princ (strcat " " (rtos (cadr x) 2 0) "," (rtos (caddr x) 2 0)))) (if (and (= 42 (car x)) (/= 0.0 (cdr x))) (princ (strcat " cong" (rtos (cdr x) 2 2))))))) (princ))
+xong

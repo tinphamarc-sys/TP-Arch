@@ -66,15 +66,4 @@ namespace TPArch.Module.Project.Services
             }
         }
     }
-
-    /// <summary>Yêu cầu tạo bản vẽ theo kịch bản từ tab (rule wpf-mvvm: tab đặt yêu cầu rồi gửi lệnh).</summary>
-    internal sealed class ScenarioRequest
-    {
-        public List<string> TemplateIds { get; } = new List<string>();
-
-        /// <summary>Rỗng = mọi tầng đã có mặt bằng.</summary>
-        public List<string> LevelIds { get; } = new List<string>();
-
-        public bool WithSheet { get; set; }
-    }
 }

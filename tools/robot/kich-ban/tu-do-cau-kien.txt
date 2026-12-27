@@ -1,0 +1,52 @@
+# Rà "tự do" (AGENTS mục 37) — cột, dầm, sàn trên mặt bằng: mỗi thứ MOVE … EXPLODE, OOPS, Ctrl+Z một lần; sau mỗi lệnh bấm ⟳ vẽ lại, hình phải y nguyên
+lenh _.OSMODE 0
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+
+## Cột
+lenh TPA_COLUMN_PLACE
+cho 1200
+bam 500,500
+cho 400
+phim ENTER
+xong
+in tatca
+tudo "cột" tung "" TPA_COMPONENT_REGEN 4000,3000
+anh sau-cot
+
+## Dầm
+lenh (command "_.ERASE" "_ALL" "")
+xong
+lenh TPA_BEAM_DRAW
+cho 1200
+go 0,0
+phim ENTER
+go 4000,0
+phim ENTER
+cho 300
+phim ENTER
+xong
+in tatca
+tudo "dầm" tung "" TPA_COMPONENT_REGEN 4000,3000
+anh sau-dam
+
+## Sàn từ polyline kín
+lenh (command "_.ERASE" "_ALL" "")
+xong
+lenh _.RECTANG 0,0 4000,3000
+xong
+lenh TPA_SLAB_PICK
+cho 1200
+go P
+phim ENTER
+cho 500
+bam 4000,1500
+cho 600
+phim ENTER
+cho 300
+phim ENTER
+xong
+in tatca
+anh san
+tudo "sàn" tung "" TPA_COMPONENT_REGEN 5000,4000
+anh sau-san

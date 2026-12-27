@@ -1,0 +1,109 @@
+# Vẽ tường quay về điểm đầu = tường kín, góc cuối liền
+
+lenh TPA_PALETTE
+cho 1200
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1000,-1500 22000,9000
+xong
+lenh (defun kin (/ s) (setq s (ssget "_X" '((0 . "LWPOLYLINE") (8 . "A_Wall_Center") (-4 . "&=") (70 . 1)))) (princ (strcat "tim kin=" (itoa (if s (sslength s) 0)))) (princ))
+lenh (defun dinh (/ e) (setq e (ssget "_X" '((0 . "LWPOLYLINE") (8 . "A_Wall_Center")))) (princ (strcat "so dinh=" (itoa (cdr (assoc 90 (entget (ssname e 0))))))) (princ))
+xong
+
+## Bấm lại đúng điểm đầu rồi Enter
+lenh TPA_WALL_DRAW
+cho 1500
+bam 0,0
+bam 5000,0
+bam 5000,4000
+bam 0,4000
+re 200,300
+cho 300
+go 0,0
+phim ENTER
+cho 400
+anh xem-truoc
+phim ENTER
+xong
+anh khep-dung-diem
+lenh (kin)
+xong
+mong "tường kín" dong co "tim kin=1"
+lenh (dinh)
+xong
+mong "bốn góc" dong co "so dinh=4"
+
+## Đoạn cuối hụt 60 mm: tự nối thành góc
+lenh TPA_WALL_DRAW
+cho 1500
+go 8000,0
+phim ENTER
+go 13000,0
+phim ENTER
+go 13000,4000
+phim ENTER
+go 8000,4000
+phim ENTER
+go 8000,60
+phim ENTER
+cho 300
+phim ENTER
+xong
+lenh (kin)
+xong
+mong "tường thứ hai cũng kín" dong co "tim kin=2"
+lenh (dinh)
+xong
+mong "bốn góc" dong co "so dinh=4"
+anh hut-60
+
+## Chừa 1000 mm: giữ hở
+lenh TPA_WALL_DRAW
+cho 1500
+go 15000,0
+phim ENTER
+go 20000,0
+phim ENTER
+go 20000,4000
+phim ENTER
+go 15000,4000
+phim ENTER
+go 15000,1000
+phim ENTER
+cho 300
+phim ENTER
+xong
+lenh (kin)
+xong
+mong "tường chừa lối đi vẫn hở" dong co "tim kin=2"
+anh chua-loi
+
+## Kéo đầu tường hở (tay nắm ở nét tim) về điểm đầu: thành tường kín
+lenh _.ZOOM _W 14300,-400 15900,4600
+xong
+bam 15000,2500
+cho 900
+anh chon-tuong-ho
+bam 14950,1000
+cho 400
+re 14950,600
+cho 300
+re 14950,60
+cho 300
+anh dang-keo
+go 14950,-50
+phim ENTER
+cho 900
+xong
+lenh (kin)
+xong
+mong "kéo về điểm đầu: tường kín" dong co "tim kin=3"
+lenh _.ZOOM _W 13500,-1000 23500,12000
+xong
+anh keo-khep
+# lùi: ZOOM, kéo
+phim CTRL+Z
+phim CTRL+Z
+xong
+lenh (kin)
+xong
+mong "Ctrl+Z: hở lại" dong co "tim kin=2"

@@ -1,0 +1,159 @@
+# Kéo đường cắt: STRETCH, tay nắm, đường thẳng và đường gãy. Kéo phía nào khung dài ra phía đó, tường trong hình đứng yên trên giấy (AGENTS mục 29, 32, 37).
+kem _phong
+kem _dem-khung
+kem _ky-hieu
+kem _mat-cat-aa
+lenh (cap "DAU")
+xong
+in dong
+mong "lúc đầu" dong co "DAU cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## STRETCH đầu phải ra 1500
+lam _.STRETCH _C 5300,1800 5700,2200  0,0 1500,0
+lenh (cap "PHAI")
+xong
+in dong
+mong "kéo đầu phải: khung đứng yên, tường đứng yên" dong co "PHAI cat -500,2000>7000,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+lam _.U
+lenh (cap "PHAILUI")
+xong
+in dong
+mong "U sau khi kéo đầu phải" dong co "PHAILUI cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## STRETCH đầu trái ra 1500: khung lùi 1500, số giấy của tường như cũ
+lam _.STRETCH _C -700,1800 -300,2200  0,0 -1500,0
+lenh (cap "TRAI")
+xong
+in dong
+mong "kéo đầu trái: khung dài ra bên trái, tường trên giấy đứng yên" dong co "TRAI cat -2000,2000>5500,2000 nhin 0,1 A/A | khung 7500,0 g0 s1 <32> to 2 dung 1900 2000 7000 7100 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+lam _.U
+lenh (cap "TRAILUI")
+xong
+in dong
+mong "U sau khi kéo đầu trái" dong co "TRAILUI cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## Tay nắm đầu phải
+bam 1500,2000
+cho 500
+anh tay-nam
+bam 5500,2000
+cho 300
+go 7000,2000
+phim ENTER
+xong
+phim ESC
+lenh (cap "NAM")
+xong
+in dong
+mong "tay nắm đầu phải như STRETCH" dong co "NAM cat -500,2000>7000,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+phim CTRL+Z
+xong
+lenh (cap "NAMLUI")
+xong
+in dong
+mong "một lần Ctrl+Z về hết" dong co "NAMLUI cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## Tay nắm giữa: dời cả đường
+bam 1500,2000
+cho 500
+bam 2500,2000
+cho 300
+go 2500,1200
+phim ENTER
+xong
+phim ESC
+lenh (cap "GIUA")
+xong
+in dong
+mong "tay nắm giữa dời cả đường" dong co "GIUA cat -500,1200>5500,1200 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+phim CTRL+Z
+xong
+
+## Kéo đầu trái chếch lên: đường cắt xiên, chữ không méo
+bam 1500,2000
+cho 500
+bam -500,2000
+cho 300
+go -500,3000
+phim ENTER
+xong
+phim ESC
+lenh (cap "CHECH")
+xong
+in dong
+mong "kéo chếch: đường cắt xiên, chữ và mũi tên không méo" dong co "CHECH cat -500,3000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <36> to 2 dung 214 406 507 5343 5576 5677 ngang 0 0 0 0 3200 3200 3200 3200 giay 9214 9406 9507 14343 14576 14677"
+phim CTRL+Z
+xong
+lenh (cap "CHECHLUI")
+xong
+in dong
+mong "một lần Ctrl+Z về hết" dong co "CHECHLUI cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## Đường cắt gãy khúc
+lam _.ERASE !cat !kmc 
+lenh TPA_SECTION_VIEW
+cho 1200
+go -500,1000
+phim ENTER
+go 2500,1000
+phim ENTER
+go 2500,3000
+phim ENTER
+go 5500,3000
+phim ENTER
+cho 300
+phim ENTER
+cho 300
+go 2500,3500
+phim ENTER
+cho 500
+phim ENTER
+cho 500
+go 9000,0
+phim ENTER
+cho 800
+xong
+phim ESC
+xong
+lenh (cap "GAY")
+xong
+in dong
+mong "đường gãy: mỗi đoạn cắt một chỗ, chỗ gãy không có nét đứng" dong co "GAY cat -500,1000>2500,1000>2500,3000>5500,3000 nhin 0,1 A/A | khung 9000,0 g0 s1 <35> to 2 dung 400 500 5500 5600 ngang 0 0 0 0 3200 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## Tay nắm giữa đoạn đứng: chỗ gãy trượt ngang
+bam 500,1000
+cho 500
+bam 2500,2000
+cho 300
+go 3500,2000
+phim ENTER
+xong
+phim ESC
+lenh (cap "GAYKEO")
+xong
+in dong
+mong "tay nắm đoạn đứng: chỗ gãy trượt ngang" dong co "GAYKEO cat -500,1000>3500,1000>3500,3000>5500,3000 nhin 0,1 A/A | khung 9000,0 g0 s1 <35> to 2 dung 400 500 5500 5600 ngang 0 0 0 0 3200 3200 3200 3200 giay 9400 9500 14500 14600"
+anh gay-keo
+phim CTRL+Z
+xong
+lenh (cap "GAYLUI")
+xong
+in dong
+mong "một lần Ctrl+Z về hết" dong co "GAYLUI cat -500,1000>2500,1000>2500,3000>5500,3000 nhin 0,1 A/A | khung 9000,0 g0 s1 <35> to 2 dung 400 500 5500 5600 ngang 0 0 0 0 3200 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## STRETCH đầu phải: dài thêm 700, cả đoạn sau dời lên 500, vẫn vuông
+lam _.STRETCH _C 5300,2800 5700,3200  0,0 700,500
+lenh (cap "GAYSTR")
+xong
+in dong
+mong "STRETCH một đầu: đoạn sau dời lên, vẫn vuông" dong co "GAYSTR cat -500,1000>2500,1000>2500,3500>6200,3500 nhin 0,1 A/A | khung 9000,0 g0 s1 <35> to 2 dung 400 500 5500 5600 ngang 0 0 0 0 3200 3200 3200 3200 giay 9400 9500 14500 14600"
+lam _.U
+lenh (cap "GAYSTRLUI")
+xong
+in dong
+mong "U sau STRETCH" dong co "GAYSTRLUI cat -500,1000>2500,1000>2500,3000>5500,3000 nhin 0,1 A/A | khung 9000,0 g0 s1 <35> to 2 dung 400 500 5500 5600 ngang 0 0 0 0 3200 3200 3200 3200 giay 9400 9500 14500 14600"
+lam TPA_VIEW_UPDATE
+lenh (cap "GAYVE")
+xong
+in dong
+mong "bấm vẽ lại không đổi gì thêm" dong co "GAYVE cat -500,1000>2500,1000>2500,3000>5500,3000 nhin 0,1 A/A | khung 9000,0 g0 s1 <35> to 2 dung 400 500 5500 5600 ngang 0 0 0 0 3200 3200 3200 3200 giay 9400 9500 14500 14600"

@@ -20,6 +20,7 @@ namespace TPArch.Module.Components.Services
     /// trỏ tới block CÓ TÊN <c>TPA_COT_&lt;mã&gt;_&lt;băm&gt;</c> dùng chung theo tiết diện (toạ độ cục bộ) + hatch + thuộc tính ẩn (ADR-0011 I5);
     /// dữ liệu JSON + vân tay nằm trên BlockReference.
     /// MOVE / ROTATE / COPY của AutoCAD dùng được: khi đọc lấy lại tâm + góc từ BlockReference (<see cref="ColumnReader"/>).
+    /// Nét biên nằm trên layer 0, theo màu + layer của bản chèn → người dùng đổi trên cột là thấy ngay; hatch ở layer hatch vật liệu. Vẽ lại không trả layer, màu về như cũ (AGENTS mục 29, 37).
     /// Gọi bên trong transaction của lệnh.
     /// </summary>
     internal sealed class ColumnRenderer
@@ -72,8 +73,8 @@ namespace TPArch.Module.Components.Services
         }
 
         /// <summary>
-        /// Vẽ lại cột có sẵn theo dữ liệu <paramref name="column"/> (BlockReference mở ForWrite). Block tiết diện DÙNG CHUNG theo tên
-        /// (<see cref="ComponentObjects.ColumnBlockName"/>); bản COPY của AutoCAD → cột mới (mã mới). ADR-0011 I5.
+        /// Cột có sẵn theo dữ liệu <paramref name="column"/>. Block tiết diện DÙNG CHUNG theo tên (<see cref="ComponentObjects.ColumnBlockName"/>); bản COPY của AutoCAD → cột mới (mã mới). ADR-0011 I5.
+        /// Không khác gì → không đụng tới (AGENTS mục 33).
         /// </summary>
         public void Update(BlockReference reference, Column column)
         {
@@ -83,7 +84,9 @@ namespace TPArch.Module.Components.Services
             }
 
             List<IReadOnlyList<Vector2>> before = OldOutlines(reference, out string oldLevel);
-            if (ComponentBlocks.IsCopy(_tr, _db, reference, o => ColumnReader.TryRead(_tr, o) != null))
+            bool arrived = Fingerprints.Read(_tr, reference) is BimFingerprint stamp && stamp.Handle != reference.Handle.Value; // bản COPY / vừa dán: tường ở đây chưa biết có cột
+            bool copy = ComponentBlocks.IsCopy(_tr, _db, reference, o => ColumnReader.TryRead(_tr, o) != null);
+            if (copy)
             {
                 column.Id = ComponentObjects.NewId();
             }
@@ -94,66 +97,52 @@ namespace TPArch.Module.Components.Services
             TakeType(column, allowTurn: !own);
             string code = TypeCode(column);
 
-            // Block người dùng tự sửa (block động, thêm nét, dời gốc) mà hình đúng kích thước cột → GIỮ block đó, chỉ ghi dữ liệu (người dùng 02/12: "bấm cập nhật xong block động bị
-            // biến thành block thường"). Đổi kích thước bằng mini panel → block tool mới.
             if (own)
             {
-                if (drawn!.Center.DistanceTo(column.Center) > 1e-6 || Math.Abs(Math.IEEERemainder(drawn.Rotation - column.Rotation, 2 * Math.PI)) > 1e-9)
+                // Block người dùng tự sửa (block động, thêm nét, dời gốc) mà hình đúng kích thước cột → GIỮ block đó, chỉ dời theo lưới / lệnh tool + ghi dữ liệu (người dùng 02/12: "bấm cập nhật
+                // xong block động bị biến thành block thường"). Đổi kích thước bằng mini panel → block tool mới.
+                ComponentBlocks.Carry(_tr, reference, drawn!.Center, drawn.Rotation, column.Center, column.Rotation);
+            }
+            else
+            {
+                ObjectId blockId = EnsureBlock(column, code);
+                ObjectId oldId = reference.BlockTableRecord;
+                if (oldId != blockId)
                 {
-                    // Cột phải đi theo lưới / lệnh tool: dời + xoay cả block của người dùng.
-                    Vector2 d = column.Center - drawn.Center;
-                    reference.TransformBy(Matrix3d.Displacement(new Vector3d(d.X, d.Y, 0)));
-                    reference.TransformBy(Matrix3d.Rotation(column.Rotation - drawn.Rotation, Vector3d.ZAxis, new Point3d(column.X, column.Y, 0)));
+                    _tr.ForWriting(reference).BlockTableRecord = blockId;
+                    ComponentBlocks.PurgeUnused(_tr, oldId, ComponentObjects.ColumnPrefix);
                 }
 
-                if (!Unchanged(reference, column)
-                    || (Fingerprints.Read(_tr, reference) is BimFingerprint print && ComponentEditSync.Relevant(print, Fingerprints.Capture(_tr, reference, print.BimId, print.Kind)).Count > 0))
+                if (ComponentBlocks.Distorted(reference))
                 {
-                    ComponentBlocks.SetAttributes(_tr, reference, ComponentObjects.ColumnValues(column, code));
-                    Write(reference, column);
+                    ComponentBlocks.Straighten(_tr, _tr.ForWriting(reference), column.Center.ToPoint3d(), column.Rotation, Array.Empty<Entity>());
+                }
+                else
+                {
+                    ComponentBlocks.Carry(_tr, reference, reference.Position.ToVector2(), reference.Rotation, column.Center, column.Rotation);
                 }
 
-                RefreshIfMoved(reference, column, before, oldLevel);
-                return;
+                if (oldId != blockId)
+                {
+                    reference.RecordGraphicsModified(true);
+                }
             }
 
-            ObjectId blockId = EnsureBlock(column, code);
-            ObjectId oldId = reference.BlockTableRecord;
-            if (oldId == blockId && reference.LayerId == Layer(LayerIds.Column) && reference.ScaleFactors.IsEqualTo(new Scale3d(1)) && reference.Normal.Z > 0
-                && reference.Position.DistanceTo(new Point3d(column.X, column.Y, 0)) <= 1e-6
-                && Math.Abs(Math.IEEERemainder(reference.Rotation - column.Rotation, 2 * Math.PI)) <= 1e-9 && Unchanged(reference, column))
+            DataEnvelope data = ColumnStorage.Serializer.Wrap(column);
+            Dictionary<string, string> values = ComponentObjects.ColumnValues(column, code);
+            if (!ComponentBlocks.UpToDate(_tr, reference, data, values, Layer(LayerIds.Column)))
             {
-                return; // không đổi gì → không đụng tới (⟳ chỉ vẽ lại thứ thay đổi)
+                ComponentBlocks.Write(_tr, reference, data, values, column.Id, BimKinds.Column, Layer(LayerIds.Column));
             }
 
-            if (oldId != blockId)
+            // Tiết diện / chỗ / tầng không đổi (vd. ⟳, đổi vật liệu) → tường không phải vẽ lại.
+            IReadOnlyList<Vector2> after = WorldOutline(column);
+            if (arrived || before.Count != 1 || !SameOutline(before[0], after) || !string.Equals(oldLevel, column.LevelId, StringComparison.Ordinal))
             {
-                reference.BlockTableRecord = blockId;
-                ComponentBlocks.PurgeUnused(_tr, oldId, ComponentObjects.ColumnPrefix);
+                before.Add(after);
+                RefreshWalls(reference.OwnerId, before);
             }
-
-            reference.Normal = Vector3d.ZAxis;
-            reference.Position = new Point3d(column.X, column.Y, 0);
-            reference.Rotation = column.Rotation;
-            reference.ScaleFactors = new Scale3d(1);
-            reference.LayerId = Layer(LayerIds.Column);
-            ComponentBlocks.SetAttributes(_tr, reference, ComponentObjects.ColumnValues(column, code));
-            Write(reference, column);
-            reference.RecordGraphicsModified(true);
-            RefreshIfMoved(reference, column, before, oldLevel);
         }
-
-        private void Write(BlockReference reference, Column column)
-        {
-            EnvelopeStore.Write(_tr, reference, ColumnStorage.Serializer.Wrap(column));
-            Fingerprints.Stamp(_tr, reference, column.Id, BimKinds.Column);
-        }
-
-        /// <summary>Dữ liệu trên bản chèn đã đúng <paramref name="column"/> và không có sửa tay chưa đồng bộ.</summary>
-        private bool Unchanged(BlockReference reference, Column column) =>
-            EnvelopeStore.Read(_tr, reference) is DataEnvelope stored
-            && string.Equals(stored.Payload, ColumnStorage.Serializer.Wrap(column).Payload, StringComparison.Ordinal)
-            && Fingerprints.Read(_tr, reference) is BimFingerprint print && print.Handle == reference.Handle.Value && !ComponentBlocks.HasPendingEdits(_tr, reference);
 
         /// <summary>Cột chưa có kiểu (kích thước đổi theo hình người dùng sửa) → kiểu đúng kích thước có sẵn, chưa có thì tự tạo mã theo tiết diện (C300x500…).</summary>
         private void TakeType(Column column, bool allowTurn)
@@ -198,17 +187,6 @@ namespace TPArch.Module.Components.Services
         /// <summary>Đã tự tạo kiểu cột mới trong bản vẽ.</summary>
         public bool TypesChanged { get; private set; }
 
-        private void RefreshIfMoved(BlockReference reference, Column column, List<IReadOnlyList<Vector2>> before, string oldLevel)
-        {
-            // Tiết diện / chỗ / tầng không đổi (vd. ⟳, đổi vật liệu) → tường không phải vẽ lại.
-            IReadOnlyList<Vector2> after = WorldOutline(column);
-            if (before.Count != 1 || !SameOutline(before[0], after) || !string.Equals(oldLevel, column.LevelId, StringComparison.Ordinal))
-            {
-                before.Add(after);
-                RefreshWalls(reference.OwnerId, before);
-            }
-        }
-
         /// <summary>
         /// Cột bị MOVE / ROTATE / đổi tầng chưa đồng bộ (chỗ trên bản vẽ khác dữ liệu lưu) — vẽ lại cột này sẽ kéo theo vẽ lại tường quanh nó. Bộ theo tỷ lệ tầng (B6c2) bỏ qua
         /// cột như vậy (đồng bộ / ⟳ sau sẽ vẽ đúng).
@@ -219,13 +197,13 @@ namespace TPArch.Module.Components.Services
             return before.Count != 1 || !SameOutline(before[0], WorldOutline(column)) || !string.Equals(level, column.LevelId, StringComparison.Ordinal);
         }
 
-        /// <summary>Xóa cột (BlockReference mở ForWrite) và block của nó nếu không còn ai dùng.</summary>
+        /// <summary>Xóa cột và block của nó nếu không còn ai dùng.</summary>
         public void Erase(BlockReference reference)
         {
             ObjectId blockId = reference.BlockTableRecord;
             ObjectId spaceId = reference.OwnerId;
             List<IReadOnlyList<Vector2>> before = OldOutlines(reference, out _);
-            reference.Erase();
+            _tr.ForWriting(reference).Erase();
             ComponentBlocks.PurgeUnused(_tr, blockId, ComponentObjects.ColumnPrefix);
             RefreshWalls(spaceId, before); // cột mất → tường liền lại
         }
@@ -264,19 +242,10 @@ namespace TPArch.Module.Components.Services
         {
             level = string.Empty;
             var result = new List<IReadOnlyList<Vector2>>();
-            DataEnvelope? envelope = EnvelopeStore.Read(_tr, reference);
-            if (ColumnStorage.IsColumn(envelope))
+            if (ColumnReader.Stored(EnvelopeStore.Read(_tr, reference)) is Column saved)
             {
-                try
-                {
-                    Column saved = ColumnStorage.Serializer.Unwrap(envelope!);
-                    level = saved.LevelId;
-                    result.Add(WorldOutline(saved));
-                }
-                catch (System.Exception)
-                {
-                    // dữ liệu hỏng: chỉ dùng chỗ hiện tại
-                }
+                level = saved.LevelId;
+                result.Add(WorldOutline(saved));
             }
 
             if (ColumnReader.TryRead(_tr, reference) is Column current)
@@ -313,10 +282,10 @@ namespace TPArch.Module.Components.Services
         private ObjectId EnsureBlock(Column column, string code)
         {
             // Hatch theo VẬT LIỆU của kiểu cột (người dùng chốt 07/11) — mẫu + tỉ lệ tự tính theo mật độ vật liệu và tỷ lệ bản vẽ (ADR-0018) nằm trong khóa
-            // → đổi vật liệu / mật độ / tỷ lệ bản vẽ / layer thì block tiết diện vẽ lại.
+            // → đổi vật liệu / mật độ / tỷ lệ bản vẽ / layer hatch thì block tiết diện vẽ lại.
             (MaterialDefinition? material, double scale) = HatchOf(column);
             string hatch = material is null ? "-" : material.Hatch + "@" + scale.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
-            string style = _settings.GetLayer(LayerIds.Column).Layer + "|" + _settings.GetLayer(LayerIds.WallHatch).Layer + "|" + hatch;
+            string style = "0|" + _settings.GetLayer(LayerIds.WallHatch).Layer + "|" + hatch; // "0" = nét trên layer 0 (bản trước ghi tên layer cột → block cũ được thay ở lần vẽ lại sau)
             string name = ComponentObjects.ColumnBlockName(column, code, style);
             ObjectId found = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, name); // tên theo mã dự án (27/11)
             if (!found.IsNull)
@@ -398,9 +367,9 @@ namespace TPArch.Module.Components.Services
         private void Add(BlockTableRecord block, Entity entity)
         {
             entity.SetDatabaseDefaults(_db);
-            entity.LayerId = Layer(LayerIds.Column);
+            entity.LayerId = _db.LayerZero;
             _tr.AppendTo(block, entity);
-            entity.SetByLayer();
+            entity.SetByBlock();
         }
 
         private ObjectId Layer(string id)
@@ -442,29 +411,44 @@ namespace TPArch.Module.Components.Services
                 return null;
             }
 
-            DataEnvelope? envelope = EnvelopeStore.Read(tr, reference);
+            return Stored(EnvelopeStore.Read(tr, reference)) is Column column ? Place(tr, reference, column) : null;
+        }
+
+        /// <summary>Cột VỪA BỊ XÓA / phá khối (bản chèn mở openErased): dữ liệu + chỗ đứng lúc mất.</summary>
+        public static Column? ReadErased(Transaction tr, BlockReference reference) =>
+            Stored(EnvelopeStore.ReadErased(tr, reference)) is Column column ? Place(tr, reference, column) : null;
+
+        /// <summary>Dữ liệu đúng như đang lưu (chỗ đứng lúc ghi); không phải cột / hỏng / bản mới hơn → null.</summary>
+        public static Column? Stored(DataEnvelope? envelope)
+        {
             if (!ColumnStorage.IsColumn(envelope))
             {
                 return null;
             }
 
-            Column column;
             try
             {
-                column = ColumnStorage.Serializer.Unwrap(envelope!);
+                return ColumnStorage.Serializer.Unwrap(envelope!);
             }
             catch (System.Exception)
             {
                 return null; // dữ liệu hỏng / bản mới hơn: bỏ qua cột này
             }
+        }
 
+        private static Column Place(Transaction tr, BlockReference reference, Column column)
+        {
             column.X = reference.Position.X;
             column.Y = reference.Position.Y;
 
             // Mặt phẳng ngược (MIRROR theo trục Z) → góc đo theo chiều ngược lại.
             double rotation = reference.Normal.Z < 0 ? -reference.Rotation : reference.Rotation;
             column.Rotation = ColumnRules.NormalizeAngle(rotation);
-            ComponentShapes.Adopt(tr, reference, column); // kích thước theo hình thật (block động, BEDIT, SCALE — người dùng 02/12)
+            if (!reference.BlockTableRecord.IsErased)
+            {
+                ComponentShapes.Adopt(tr, reference, column); // kích thước theo hình thật (block động, BEDIT, SCALE — người dùng 02/12)
+            }
+
             return column;
         }
 

@@ -1,0 +1,106 @@
+# Triển khai một phòng có tag, cửa đi, len, chỉ trần: hai lần bấm, đo giây; dời một mặt cắt; dời cửa rồi tự cập nhật (F 1995, 2029)
+
+## Phòng 4 × 3,6 m có cửa đi, tag, len, chỉ trần
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1000,-1500 6000,6500
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+bam 0,0
+bam 4000,0
+bam 4000,3600
+bam 0,3600
+bam 0,0
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 700,0
+cho 800
+phim ESC
+xong
+lenh TPA_ROOM_PLACE
+cho 1500
+bam 2500,1500
+cho 1000
+phim ESC
+phim ESC
+xong
+lenh TPA_SKIRTING
+cho 1200
+go P
+phim ENTER
+cho 300
+bam 3000,3000
+cho 800
+phim ESC
+xong
+lenh TPA_CEILING_MOLDING
+cho 1200
+nut "Phòng"
+cho 300
+go P
+phim ENTER
+cho 300
+bam 3000,3000
+cho 800
+phim ESC
+xong
+anh phong
+mong "len một nét, hở cửa 900" dailop:A_Len >= 14000
+mong "không đi vòng theo cánh cửa" dailop:A_Len <= 14700
+
+## Triển khai: bấm trong phòng, bấm chỗ đặt
+lenh _.ZOOM _W -2000,-12000 60000,40000
+xong
+lenh TPA_ROOM_DEPLOY
+cho 1500
+bam 3000,3000
+cho 3000
+bamgio
+bam 12000,0
+xong
+in giay
+mong "vẽ mặt bằng + 4 mặt cắt dưới 3 giây" giay <= 3
+cho 1500
+mong "có một bộ triển khai" so:_TK_PHONG_ = 1
+mong "có len trên mặt cắt" lop:A_Len >= 5
+lenh _.ZOOM _W 11500,1500 23000,8500
+xong
+anh mat-bang
+lenh _.ZOOM _W 24500,1500 32500,8500
+xong
+anh mat-cat-a
+lenh _.ZOOM _W 46500,1500 54500,8500
+xong
+anh mat-cat-c
+
+## Dời một mặt cắt: phải ở chỗ mới
+lenh _.ZOOM _W -2000,-12000 70000,40000
+xong
+nho DIM so:RotatedDimension
+lenh _.MOVE _W 24500,1000 32800,8500  0,0 0,12000
+xong
+cho 1500
+in khunglop:A_Border
+anh da-doi
+mong "mặt cắt giữ ở chỗ mới" khunglop:A_Border khong 6696
+mong "không vẽ thêm bản thứ hai" so:RotatedDimension = $DIM
+
+## Dời cửa 1000: các hình tự vẽ lại
+nho CUA vitri@_CUA_
+bamgio
+lenh _.MOVE _C 500,300 900,1100  0,0 1500,0
+xong
+in giay
+cho 3000
+xong
+mong "cửa đã dời" vitri@_CUA_ != $CUA
+in khunglop:A_Border
+anh sau-doi-cua
+lenh _.ZOOM _W -1000,-1000 5000,4500
+xong
+anh len-sau-doi-cua
+in dong

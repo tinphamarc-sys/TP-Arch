@@ -26,7 +26,8 @@ Wall {
   openings: [],                                                    // P2
   joins: {...}, noJoin: false, axisOffset: 0,                      // P2b (wall-joins.md, wall-edit.md)
   levelId: "",                                                     // P2c-3: tầng của tường
-  typeId: ""                                                       // R2a: kiểu tường (wall-types.md); rỗng = tường cũ
+  typeId: "",                                                      // R2a: kiểu tường (wall-types.md); rỗng = tường cũ
+  shared: [ { id, end: "start" | "end", path: [ { x, y } ], last } ]  // 26/12: đầu này cắt hở ở vách chung, path = đoạn đã bỏ (wall-loose.md "Vách chung"); không có = không ghi
 }
 ```
 

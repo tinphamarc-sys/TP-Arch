@@ -1,0 +1,91 @@
+# Cửa trên nét CAD: polyline kín, tường có trát, MOVE, COPY, hai cửa xóa ngược thứ tự (F 2053–2057)
+
+## Polyline kín 4000 × 220
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1000,-5000 9000,3000
+xong
+lenh _.RECTANG 0,0 4000,220
+xong
+mong "một polyline kín" thuoctinh:KIN = 1
+lenh TPA_OPENING_ADD
+cho 1500
+re 2000,110
+cho 300
+bam 2000,110
+cho 800
+phim ESC
+xong
+anh polyline-kin
+mong "có một cửa" so:_CUA_ = 1
+in tatca
+mong "polyline thành nét hở, bớt 2 × 900" dailop:0 >= 6000
+lenh _.ERASE _C 1900,300 2100,1100
+phim ENTER
+xong
+cho 800
+anh xoa-1
+mong "xóa cửa: không còn cửa" so:_CUA_ = 0
+mong "còn đúng một nét" lop:0 = 1
+mong "polyline kín trở lại" thuoctinh:KIN = 1
+mong "dài như cũ" dailop:0 ~ 8440
+
+## Tường có lớp trát: bốn nét
+lenh _.LINE 0,-2015 5000,-2015
+phim ENTER
+xong
+lenh _.LINE 0,-2000 5000,-2000
+phim ENTER
+xong
+lenh _.LINE 0,-1800 5000,-1800
+phim ENTER
+xong
+lenh _.LINE 0,-1785 5000,-1785
+phim ENTER
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+re 2500,-1900
+cho 300
+bam 2500,-1900
+cho 800
+phim ESC
+xong
+anh bon-net
+in tatca
+mong "cắt cả bốn nét + hai má" so:Line = 10
+nho CU dailop:0
+
+## MOVE, COPY, xóa
+nho CHO vitri@_CUA_
+lenh _.MOVE _C 2400,-1600 2600,-900  0,0 800,0
+xong
+cho 1000
+anh move
+mong "cửa đã dời" vitri@_CUA_ != $CHO
+mong "chỗ cũ liền, hở chỗ mới" dailop:0 ~ $CU
+mong "không thừa nét" so:Line = 10
+phim CTRL+Z
+xong
+cho 600
+mong "Ctrl+Z một lần về chỗ cũ" vitri@_CUA_ = $CHO
+mong "nét về như cũ" so:Line = 10
+lenh _.COPY _C 2400,-1600 2600,-900  0,0 1500,0
+phim ENTER
+xong
+cho 1000
+anh copy
+mong "hai cửa" so:_CUA_ = 2
+mong "bản chép tự cắt chỗ của nó" so:Line = 16
+lenh _.ERASE _C 2400,-1600 2600,-900
+phim ENTER
+xong
+cho 800
+mong "xóa cửa đầu: chỗ đó liền lại" so:Line = 10
+lenh _.ERASE _C 3900,-1600 4100,-900
+phim ENTER
+xong
+cho 800
+anh het-cua
+mong "xóa hết: còn đúng bốn nét" so:Line = 4
+mong "đủ dài như ban đầu" dailop:0 ~ 28440
+in dong

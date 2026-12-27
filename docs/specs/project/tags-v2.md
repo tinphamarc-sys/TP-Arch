@@ -84,16 +84,17 @@ tầng bỏ qua; bản đọc lại cùng Id; T100 → T200 giữ mặt ngoài c
   - Mỗi dòng cao = hệ số × chữ chuẩn. Khe giữa hai dòng = 0,4 × (0,7 × khi kẻ ngang) dòng cao hơn.
   - Chữ nhật / lục giác / viên thuốc ôm dòng dài nhất + khoảng đệm. Tròn / elip / tam giác đều (đỉnh lên) đủ chứa góc của mọi dòng.
   - Vạch ngang cắt đúng mép khung.
-  - Bề rộng chữ ước 0,8 × cao mỗi ký tự (25/10: 0,75 làm số "1200x1500" sát vòng tròn).
+  - Bề rộng chữ ước 0,8 × cao mỗi ký tự (25/10: 0,75 làm số "1200x1500" sát vòng tròn). Tên dài toàn chữ hoa ("TUONG NGAN") rộng hơn thế thì khung rộng theo chữ thật
+    (26/12); mã ngắn giữ khung như cũ.
   - Viên thuốc: bulge dương nên hai đầu nửa tròn lồi ra ngoài. Ảnh xem trước 24/10 bị lõm do chiều cung WPF sai, đã sửa.
 - Tag đặt cách mặt tường `max(1,4 × chữ, nửa bề sâu ký hiệu + 0,5 × chữ)` (`AnnotationRules.Reach`), nên ký hiệu to không đè tường.
 - **Mẫu ký hiệu cửa của người dùng (24/10)**: tròn 3 tầng D1 / 1200x1500 / 900 = mẫu tool "tròn 3 dòng mã / kích thước / cao độ".
 - **Block có thuộc tính đặt riêng (ADR-0010, 25/10)**:
   - Mỗi tag là một block reference cấp ngoài cùng ở Model, tại vị trí thật theo lưới, xoay theo tường (chữ không lộn ngược).
-  - Block `TPA_TAG_<hex>` = khung + vạch trên layer 0, mỗi dòng một ATTDEF căn giữa. Tên thuộc tính theo mẫu dòng: một khoá → MA / CAODO /
+  - Block `TPA_TAG_<hex>` = khung + vạch + chữ trên layer 0, màu theo bản chèn (26/12: đổi màu tag là thấy ngay), mỗi dòng một ATTDEF căn giữa. Tên thuộc tính theo mẫu dòng: một khoá → MA / CAODO /
     DAY / TEN / RONG / CAO; `{rong}x{cao}` → KICHTHUOC; khác → DONG1–3. Lời nhắc tiếng Việt. Trùng tên thì thêm số dòng.
   - Người không có TP-Arch bấm đúp vào tag là sửa được chữ.
-  - Mỗi tag mang envelope `tpa.tag` (`setId`, `gridHandle`); bộ tag lưu `tagHandles`. ⟳ xóa tag cũ của bộ rồi chèn lại.
+  - Mỗi tag mang envelope `tpa.tag` (`setId`, `gridHandle`); bộ tag lưu `tagHandles` và sổ từng tag `records`. ⟳ sửa ngay trên tag đang có (mục "Sửa tay").
   - Bản vẽ kịch bản chép các tag theo `gridHandle`.
   - Block neo của bộ tag (`tpa.tagset`) để trống. Bộ cũ (tag lồng trong block) tự chuyển ở lần ⟳ đầu.
 - Đổi ký hiệu (bấm Lưu ở bảng) → ghi vào cài đặt bản vẽ, rồi tự chạy ⟳ `TPA_VIEW_UPDATE`.
@@ -111,6 +112,21 @@ Test Core:
   `Tag_Set_Keeps_Tag_Handles_And_Tag_Item_Round_Trips`.
 
 Thử tay: F 276–284.
+
+## Sửa tay — ⟳ không xóa đi vẽ lại (26/12, AGENTS mục 29, 37)
+
+- Dời, xoay, lật, phóng, đổi màu, đổi layer, gõ chữ, kéo riêng dòng chữ, đổi sang khối khác: ⟳ giữ nguyên. Tag đã xóa thì thôi vẽ, tới khi bấm **Tag tường** lại.
+- Tag chưa ai đụng vẫn theo chỗ tự động, và chỉ dời khi chỗ tự động thật sự đổi (tường dài ra, đổi kiểu, nối, cắt).
+- Tag đã dời tay đi theo tường của nó, giữ đúng chỗ so với tường. Kéo về đúng chỗ tự động thì lại là tag tự động.
+- Chữ gõ tay giữ, dòng khác vẫn theo tường. Gõ lại đúng chữ của tường thì dòng đó theo tường trở lại.
+- COPY một tag, đặt cạnh tường của mặt bằng này: thành tag thứ hai của tường đó. Đặt chỗ khác: tool để yên.
+- Chép, lật cả mặt bằng: bản chép có bộ tag riêng, giữ chỗ và chữ đã sửa. Cắt dán cạnh tường: vẫn là tag đó.
+- Xóa tường thì tag của nó đi theo. Hai mặt tường gộp làm một: còn một tag tự động; tag dời tay, tag chép thêm vẫn còn.
+- Tag lật (MIRROR): chữ đọc xuôi, nằm đúng ô của nó trong hình lật.
+- Core `TagKeeper` (`TagKeeping.cs`): sổ `TagRecord` ghi tag bám đoạn tường nào, đoạn đó nằm ở đâu, tool đặt tag ở đâu lần ⟳ trước; so với bản vẽ hiện tại là biết ai đã đổi gì. Bộ ghi bằng
+  bản cũ chưa có sổ: lập từ vân tay trên từng tag. Vẽ: `TagRenderer.cs`. Test `TagKeepingTests`. Robot `tu-do-tag-tuong`, `-2`, `-3`, `-4`.
+
+Thử tay: F 2284–2286.
 
 ## T4 — Tự thiết kế ký hiệu trên tool (code 24/10, sửa 25/10)
 

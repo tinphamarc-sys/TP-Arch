@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TPArch.Core.Components;
@@ -104,6 +105,66 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Cut_Plan_Of_A_Line_Started_Outside_Is_The_One_It_Crosses_And_An_Elevation_Line_Takes_The_Nearest()
+        {
+            var a = new PlanScan { MinX = 0, MinY = 0, MaxX = 10000, MaxY = 10000 };
+            var b = new PlanScan { MinX = 20000, MinY = 0, MaxX = 30000, MaxY = 10000 };
+            var plans = new[] { a, b };
+
+            Assert.Same(b, PlanScans.CutPlan(plans, new[] { new Vector2(19000, 5000), new Vector2(31000, 5000) })); // bấm từ ngoài nhà
+            Assert.Same(a, PlanScans.CutPlan(plans, new[] { new Vector2(9000, 5000), new Vector2(29000, 5000) })); // điểm đầu trên mặt bằng nào thì mặt bằng đó
+            Assert.Same(b, PlanScans.CutPlan(plans, new[] { new Vector2(20000, -4000), new Vector2(30000, -4000) })); // đường nhìn đứng ngoài
+            Assert.Null(PlanScans.CutPlan(new PlanScan[0], new[] { Vector2.Zero, new Vector2(1, 0) }));
+        }
+
+        [Fact]
+        public void Moving_The_Whole_Plan_Takes_The_Scanned_Frame_Along()
+        {
+            var plan = new PlanScan { Id = "p", MinX = 0, MinY = 0, MaxX = 10000, MaxY = 8000, OriginX = 1000, OriginY = 1000, LevelId = "L2" };
+            Func<Vector2, Vector2> map = p => p + new Vector2(50000, 0);
+            var parts = new List<(Vector2, bool)> { (new Vector2(51000, 2000), true), (new Vector2(55000, 4000), true), (new Vector2(70000, 4000), false) };
+
+            PlanScan? next = PlanScans.Follow(plan, map, parts, out bool copied);
+
+            Assert.False(copied);
+            Assert.Equal("p", next!.Id);
+            Assert.Equal("L2", next.LevelId);
+            Assert.Equal((50000, 0, 60000, 8000), (next.MinX, next.MinY, next.MaxX, next.MaxY));
+            Assert.Equal(new Vector2(51000, 1000), next.Origin);
+            Assert.Equal(0, plan.MinX); // khung cũ không bị sửa
+        }
+
+        [Fact]
+        public void A_Small_Move_Of_The_Whole_Plan_Also_Counts_And_Moving_Only_The_Line_Does_Not()
+        {
+            var plan = new PlanScan { Id = "p", MinX = 0, MinY = 0, MaxX = 10000, MaxY = 8000, OriginX = 1000, OriginY = 1000 };
+            Func<Vector2, Vector2> map = p => p + new Vector2(500, 0);
+            Vector2[] at = { new Vector2(2000, 2000), new Vector2(5000, 4000), new Vector2(9000, 7000) };
+
+            Assert.Equal(1500, PlanScans.Follow(plan, map, at.Select(p => (p, true)).ToList(), out bool copied)!.OriginX);
+            Assert.False(copied);
+            Assert.Null(PlanScans.Follow(plan, map, at.Select(p => (p, false)).ToList(), out _));
+            Assert.Null(PlanScans.Follow(plan, map, at.Select((p, i) => (p, i == 0)).ToList(), out _)); // dời đường cắt cùng một món đồ
+        }
+
+        [Fact]
+        public void Copying_The_Whole_Plan_Makes_A_Second_Scan_And_Turning_It_Keeps_The_House_Inside()
+        {
+            var plan = new PlanScan { Id = "p", MinX = 0, MinY = 0, MaxX = 10000, MaxY = 8000 };
+            var parts = new List<(Vector2, bool)> { (new Vector2(1000, 2000), false), (new Vector2(5000, 4000), false), (new Vector2(51000, 2000), true), (new Vector2(55000, 4000), true) };
+
+            PlanScan? next = PlanScans.Follow(plan, p => p + new Vector2(50000, 0), parts, out bool copied);
+
+            Assert.True(copied);
+            Assert.NotEqual("p", next!.Id);
+            Assert.Equal(50000, next.MinX);
+
+            PlanScan? turned = PlanScans.Follow(plan, p => new Vector2(-p.Y, p.X), new List<(Vector2, bool)> { (new Vector2(-4000, 5000), true) }, out copied);
+            Assert.False(copied);
+            Assert.Equal((-8000, 0, 0, 10000), (turned!.MinX, turned.MinY, turned.MaxX, turned.MaxY));
+        }
+
+        [Fact]
         public void Set_Round_Trips_Through_Envelope()
         {
             var set = new PlanScanSet();
@@ -176,6 +237,17 @@ namespace TPArch.Core.Tests.Project
             Assert.Contains(stepped.Cuts, r => r.X0 == 1900 && r.X1 == 2100);
             Assert.Contains(stepped.Cuts, r => r.X0 == 6900 && r.X1 == 7100);
             Assert.Single(straight.Cuts);
+        }
+
+        [Fact]
+        public void A_Wall_Behind_Both_Legs_Runs_On_Past_The_Jog()
+        {
+            var back = new SectionSolid(SolidKinds.Wall, Rect(1000, 5000, 8000, 5200), 0, 3000);
+            var path = new List<Vector2> { new Vector2(0, 0), new Vector2(4000, 0), new Vector2(4000, 2000), new Vector2(9000, 2000) };
+
+            SectionDrawing drawing = SectionPaths.Build(path, lookLeft: true, new[] { back });
+
+            Assert.Equal(new[] { 1000.0, 8000.0 }, drawing.Beyond.Where(s => Math.Abs(s.Start.X - s.End.X) < 1).Select(s => s.Start.X).OrderBy(x => x)); // chỗ gãy x = 4000 không có vạch
         }
 
         [Fact]

@@ -328,6 +328,7 @@ namespace TPArch.Module.Project.Services
             ObjectId found = ToolBlocks.Find(tr, db, name);
             if (!found.IsNull)
             {
+                ToolBlocks.FollowInsert(tr, found, texts: false);
                 return found;
             }
 
@@ -395,6 +396,7 @@ namespace TPArch.Module.Project.Services
                 attribute.AdjustAlignment(db);
             }
 
+            ToolBlocks.FollowInsert(tr, blockId, texts: false); // đổi màu ký hiệu là thấy ngay; chữ theo layer chữ
             return blockId;
         }
 
@@ -545,7 +547,7 @@ namespace TPArch.Module.Project.Services
             // Block người dùng BEDIT thành block động: KHÔNG gán lại định nghĩa gốc (mất tham số động — I8c, AGENTS mục 29).
             if (!reference.IsDynamicBlock && reference.BlockTableRecord != definition)
             {
-                Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(tr, reference); // dòng chữ người dùng đã kéo giữ chỗ — đọc TRƯỚC khi đổi block
+                AttributeEdits moved = ToolBlocks.MovedAttributes(tr, reference); // dòng chữ người dùng đã kéo giữ chỗ — đọc TRƯỚC khi đổi block
                 var old = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 foreach (AttributeReference attribute in ToolBlocks.LiveAttributes(tr, reference))
                 {

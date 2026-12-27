@@ -196,6 +196,18 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
+        /// <summary>Đang đặt cửa: đổi mã ngay (hàng "vẽ ngay" trên tab). False = không trong lệnh đặt.</summary>
+        public bool UseType(string typeId)
+        {
+            if (_mode != Mode.Place)
+            {
+                return false;
+            }
+
+            OnChanged(this, new DoorQuickPatch { TypeId = typeId });
+            return true;
+        }
+
         /// <summary>Đọc lại ô thiết lập lúc đặt (vd. sau khi bấm G trong lệnh).</summary>
         public void RefreshOptions()
         {

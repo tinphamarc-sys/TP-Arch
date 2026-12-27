@@ -1,0 +1,91 @@
+# Bảng nhỏ "Khung nhìn" với đường cắt bằng khối ĐỘNG của công ty: gõ chữ, gõ dài, lật (khối không có tham số lật), xóa cả cặp. Mỗi lần một Ctrl+Z.
+kem _phong
+kem _dem-khung
+kem _ky-hieu
+kem _mat-cat-aa
+
+## Khối của công ty: một nét dài 1000 + chữ, tham số dài kéo được
+lenh (progn (entmake '((0 . "BLOCK") (2 . "KH-CAT-CTY") (70 . 2) (10 0.0 0.0 0.0))) (entmake '((0 . "LINE") (8 . "0") (10 0.0 0.0 0.0) (11 1000.0 0.0 0.0))) (entmake '((0 . "ATTDEF") (8 . "0") (10 0.0 100.0 0.0) (40 . 150.0) (1 . "X") (2 . "KYHIEU") (3 . "Ky hieu") (70 . 0))) (entmake '((0 . "ENDBLK"))) (vla-put-units (vla-item (vla-get-blocks (vla-get-activedocument (vlax-get-acad-object))) "KH-CAT-CTY") 4) (princ))
+xong
+lenh (progn (command "_.-BEDIT" "KH-CAT-CTY") (princ))
+xong
+cho 1500
+lenh _.ZOOM _W -500,-800 1500,800
+xong
+lenh (progn (command "_.BPARAMETER" "_L" "0,0" "1000,0" "0,-300" "1") (princ))
+xong
+cho 500
+lenh (progn (command "_.BACTION" '(500.0 -300.0) "_T" "_S" "900,-100" "1100,100" (ssget "_X" '((0 . "LINE"))) "") (princ))
+cho 1200
+phim ESC
+xong
+lenh (progn (command "_.BCLOSE" "_S") (princ))
+xong
+cho 1200
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+lenh (progn (command "_.-INSERT" "KH-CAT-CTY" "0,6000" "1" "1" "0") (setq mau (entlast)) (princ))
+xong
+# dai = đọc tham số dài; cty "NHÃN" = các khối công ty (vị trí, góc, dài, chữ) | khung mặt cắt và tên của nó. dc = đường cắt bằng khối công ty.
+lenh (defun dai (e / r) (setq r "") (foreach p (vlax-safearray->list (vlax-variant-value (vla-getdynamicblockproperties (vlax-ename->vla-object e)))) (if (= (vla-get-propertyname p) "Distance1") (setq r (rtos (vlax-variant-value (vla-get-value p)) 2 0)))) r)
+lenh (defun cty (nhan / s i e) (princ (strcat "\n" nhan)) (setq s (ssget "_X" '((0 . "INSERT"))) i 0) (repeat (sslength s) (setq e (ssname s i) i (1+ i)) (if (= (vla-get-effectivename (vlax-ename->vla-object e)) "KH-CAT-CTY") (progn (if (not (equal e mau)) (setq dc e)) (princ (strcat " / " (cho1 e) (gocs e) " dai " (dai e) " " (giatri e)))))) (foreach e (khoi "*_MAT_CAT_*") (princ (strcat " | " (giatri e) " " (motkhung e)))) (princ))
+xong
+lenh TPA_SECTION_SYMBOL
+cho 1200
+bam 500,6000
+cho 1200
+go O
+phim ENTER
+cho 1500
+xong
+lenh (cty "DAU")
+xong
+in dong
+mong "đường cắt là khối của công ty" dong co "DAU / -500,2000 g0 s1 dai 6000 A / 0,6000 g0 s1 dai 1000 X | MẶT CẮT A-A/TL 1:50 khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## Bấm khối của công ty: bảng như đường cắt của tool
+bam 1500,2000
+cho 900
+mong "bấm khối công ty: bảng mở, ghi đúng dài" chu:"Dài đường cắt" = 6000
+anh bang-cty
+nhap "Dài đường cắt" 5600
+xong
+lenh (cty "DAI")
+xong
+in dong
+mong "gõ dài: tham số của khối đổi" dong co "DAI / -500,2000 g0 s1 dai 5600 A / 0,6000 g0 s1 dai 1000 X | MẶT CẮT A-A/TL 1:50 khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+nhap "Chữ ở đầu" "K"
+xong
+lenh (cty "CHU")
+xong
+in dong
+mong "gõ chữ: thuộc tính của khối đổi" dong co "CHU / -500,2000 g0 s1 dai 5600 K / 0,6000 g0 s1 dai 1000 X | MẶT CẮT K-K/TL 1:50 khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+nut "Lật hướng nhìn"
+xong
+lenh (cty "LAT")
+xong
+in dong
+mong "lật: khối lật quanh chính nó" dong co "LAT / -500,2000 g180 s-1 lat dai 5600 K / 0,6000 g0 s1 dai 1000 X | MẶT CẮT K-K/TL 1:50 khung 9000,0 g0 s1 <35> to 2 dung 0 100 3140 4040 5100 5200 ngang 0 0 0 2200 3200 3200 3200 giay 9000 9100 12140 13040 14100 14200"
+anh cty-lat
+lam _.U
+lam _.U
+lam _.U
+lenh (cty "LUI")
+xong
+in dong
+mong "ba lần U về đúng lúc đầu" dong co "LUI / -500,2000 g0 s1 dai 6000 A / 0,6000 g0 s1 dai 1000 X | MẶT CẮT A-A/TL 1:50 khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+phim ESC
+xong
+bam 1500,2000
+cho 900
+nut "Xóa đường cắt và hình"
+xong
+lenh (cty "XOA")
+xong
+in dong
+mong "xóa cả cặp" dong co "XOA / 0,6000 g0 s1 dai 1000 X"
+lam _.U
+lenh (cty "XOALUI")
+xong
+in dong
+mong "một lần U có lại cả cặp" dong co "XOALUI / -500,2000 g0 s1 dai 6000 A / 0,6000 g0 s1 dai 1000 X | MẶT CẮT A-A/TL 1:50 khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"

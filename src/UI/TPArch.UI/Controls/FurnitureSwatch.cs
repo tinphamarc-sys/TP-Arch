@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using TPArch.Core.Geometry;
@@ -7,8 +9,8 @@ using TPArch.Core.Interior;
 namespace TPArch.UI.Controls
 {
     /// <summary>
-    /// Đồ nội thất THU NHỎ cho ô chọn (spec furniture-free-place): vẽ bằng chính <see cref="FurnitureRules.Shape"/> nên giống hình trên bản vẽ, cạnh áp tường nằm trên. Món lấy từ file
-    /// / block → vẽ nét thật của nó (<see cref="Model"/>); chưa đọc được hình → khung chung. Thu vừa ô, giữ tỷ lệ.
+    /// Đồ nội thất THU NHỎ cho ô chọn (spec furniture-free-place): vẽ bằng chính hình sẽ đặt (<see cref="FurnitureFaceRules"/>) nên giống hình trên bản vẽ; mặt bằng: cạnh áp tường nằm trên, mặt đứng /
+    /// mặt bên: đáy nằm dưới. Món lấy từ file / block → vẽ nét thật của nó (<see cref="Model"/>); chưa đọc được hình → khung chung. Thu vừa ô, giữ tỷ lệ.
     /// </summary>
     public sealed class FurnitureSwatch : FrameworkElement
     {
@@ -18,7 +20,33 @@ namespace TPArch.UI.Controls
 
         public static readonly DependencyProperty ItemDepthProperty = Register(nameof(ItemDepth), typeof(double), 0.0);
 
+        public static readonly DependencyProperty ItemHeightProperty = Register(nameof(ItemHeight), typeof(double), 0.0);
+
+        public static readonly DependencyProperty ViewProperty = Register(nameof(View), typeof(FurnitureView), FurnitureView.Plan);
+
+        public static readonly DependencyProperty StrokeProperty = Register(nameof(Stroke), typeof(Brush), null);
+
         public static readonly DependencyProperty ModelProperty = Register(nameof(Model), typeof(FurnitureModel), null);
+
+        /// <summary>Mặt sẽ vẽ.</summary>
+        public FurnitureView View
+        {
+            get => (FurnitureView)GetValue(ViewProperty);
+            set => SetValue(ViewProperty, value);
+        }
+
+        /// <summary>Màu nét; để trống = màu chữ.</summary>
+        public Brush? Stroke
+        {
+            get => (Brush?)GetValue(StrokeProperty);
+            set => SetValue(StrokeProperty, value);
+        }
+
+        public double ItemHeight
+        {
+            get => (double)GetValue(ItemHeightProperty);
+            set => SetValue(ItemHeightProperty, value);
+        }
 
         /// <summary>Hình của món không dựng sẵn (mẫu ba mặt / block).</summary>
         public FurnitureModel? Model
@@ -45,7 +73,8 @@ namespace TPArch.UI.Controls
             set => SetValue(ItemDepthProperty, value);
         }
 
-        protected override Size MeasureOverride(Size availableSize) => new Size(36, 26);
+        // Không đòi rộng hơn chỗ được cho: đòi hơn thì WPF vẽ theo cỡ đòi rồi cắt mất mép phải / đáy.
+        protected override Size MeasureOverride(Size availableSize) => new Size(Math.Min(36, availableSize.Width), Math.Min(26, availableSize.Height));
 
         protected override void OnRender(DrawingContext dc)
         {
@@ -67,18 +96,27 @@ namespace TPArch.UI.Controls
                 return;
             }
 
-            var pen = new Pen(TryFindResource("Tpa.Text") as Brush ?? Brushes.White, 1);
-            FurnitureShape? shape = string.IsNullOrEmpty(Kind) ? null : FurnitureRules.Shape(Kind, width, depth);
-            FurnitureBox box = shape is null ? new FurnitureBox(-width / 2, 0, width / 2, depth, 0) : FurnitureBox.Of(shape);
-            System.Collections.Generic.IEnumerable<(System.Collections.Generic.IReadOnlyList<Vector2> Points, bool Closed)> strokes = shape?.Strokes()
-                ?? FurnitureModelRules.Strokes(Model!, FurnitureView.Plan, width, depth, 1);
-            double scale = Math.Min((w - 2) / Math.Max(box.Width, 1), (h - 2) / Math.Max(box.Depth, 1));
-            double ox = (w - (box.Width * scale)) / 2, oy = (h - (box.Depth * scale)) / 2;
-            Point Map(Vector2 p) => new Point(w - ox - ((p.X - box.X0) * scale), oy + ((p.Y - box.Y0) * scale)); // xoay 180°: tường nằm trên
+            var pen = new Pen(Stroke ?? TryFindResource("Tpa.Text") as Brush ?? Brushes.White, 1);
+            bool builtin = !string.IsNullOrEmpty(Kind), upright = View != FurnitureView.Plan;
+            FurnitureView view = !builtin && Model!.Loose ? FurnitureView.Plan : View; // block thường chỉ có một hình: mặt nào cũng là hình đó
+            List<(IReadOnlyList<Vector2> Points, bool Closed)> strokes =
+                FurnitureFaceRules.Strokes(Kind, Model, view, width, depth, FurnitureFaceRules.HeightOf(ItemHeight, builtin ? null : Model));
+            if (strokes.Count == 0)
+            {
+                return;
+            }
+
+            double x0 = strokes.Min(s => s.Points.Min(p => p.X)), x1 = strokes.Max(s => s.Points.Max(p => p.X));
+            double y0 = strokes.Min(s => s.Points.Min(p => p.Y)), y1 = strokes.Max(s => s.Points.Max(p => p.Y));
+            double scale = Math.Min((w - 2) / Math.Max(x1 - x0, 1), (h - 2) / Math.Max(y1 - y0, 1));
+            double ox = (w - ((x1 - x0) * scale)) / 2, oy = (h - ((y1 - y0) * scale)) / 2;
+            Point Map(Vector2 p) => upright
+                ? new Point(ox + ((p.X - x0) * scale), h - oy - ((p.Y - y0) * scale))
+                : new Point(w - ox - ((p.X - x0) * scale), oy + ((p.Y - y0) * scale)); // mặt bằng: xoay 180°, tường nằm trên
             var geometry = new StreamGeometry();
             using (StreamGeometryContext g = geometry.Open())
             {
-                foreach ((System.Collections.Generic.IReadOnlyList<Vector2> points, bool closed) in strokes)
+                foreach ((IReadOnlyList<Vector2> points, bool closed) in strokes)
                 {
                     g.BeginFigure(Map(points[0]), false, closed);
                     for (int i = 1; i < points.Count; i++)

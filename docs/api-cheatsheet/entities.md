@@ -70,9 +70,10 @@ var reference = new BlockReference(Point3d.Origin, definitionId);
 tr.AppendToCurrentSpace(db, reference);
 ```
 
-## Table (bảng thống kê / danh mục — ADR-0011 I7d, chưa kiểm chứng trên máy: F 360–369)
+## Table (bảng thống kê / danh mục — ADR-0011 I7d; đo trên AutoCAD 2021 ngày 26/12)
 
-Dùng chung qua `TPArch.Cad.AutoCAD.Interop.ToolTables` (Create / Render) — không tự viết lại. Biên dịch được với AutoCAD.NET 25.0.
+Dùng chung qua `TPArch.Cad.AutoCAD.Interop.ToolTables` (Create / Render) — không tự viết lại. Những chỗ AutoCAD làm khác tài liệu (nét, lề, cỡ chữ ô trống,
+thêm bớt hàng cột, lưu rồi mở lại): `docs/specs/interop/README.md` mục "Bảng: sửa tay".
 
 ```csharp
 var table = new Table();
@@ -83,12 +84,13 @@ tr.AppendToCurrentSpace(db, table);             // append TRƯỚC khi ghi XReco
 table.SetSize(rows, columns);
 table.Columns[c].Width = w; table.Rows[r].Height = h;
 Cell cell = table.Cells[r, c];
+cell.TextString = "…";                          // chữ TRƯỚC, cỡ chữ SAU: ghi chữ trống là ô mất cỡ chữ
 cell.TextStyleId = db.Textstyle; cell.TextHeight = 250; cell.Alignment = CellAlignment.MiddleCenter;
-cell.TextString = "…";
 table.MergeCells(CellRange.Create(table, 0, 0, 0, columns - 1));   // hàng tiêu đề (gộp SAU khi đổ chữ)
-CellRange.Create(table, 1, 0, rows - 1, columns - 1).Borders.Horizontal.LineWeight = LineWeight.LineWeight018;
-table.GenerateLayout();
-string text = table.Cells[r, c].GetTextString(FormatOption.IgnoreMtextFormat);   // đọc bỏ định dạng người dùng gõ thêm
+table.Cells[r, c].Borders.Top.LineWeight = LineWeight.LineWeight018;   // từng ô: đặt cho cả CellRange thì ô nào trong vùng cũng bị kẻ
+table.GenerateLayout(); table.RecomputeTableBlock(true);
+bool covered = table.Cells[r, c].GetMergeRange() is CellRange m && (m.TopRow != r || m.LeftColumn != c);   // Cell.IsMerged chỉ đúng ở ô đầu vùng gộp
+string text = TableText.Read(table.Cells[r, c].TextString);   // GetTextString(IgnoreMtextFormat) nuốt mất \ { } của người dùng
 ```
 
 `Table` KẾ THỪA `BlockReference` → mọi vòng lặp `is BlockReference` / `IsDerivedFrom(BlockReference)` cũng gặp bảng (lọc theo dữ liệu TPA_DATA);

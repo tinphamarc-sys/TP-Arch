@@ -238,6 +238,19 @@ namespace TPArch.Core.Tests.Settings
         }
 
         [Fact]
+        public void Frame_Keeps_Its_Size_For_Codes_And_Grows_For_Long_Capital_Names()
+        {
+            Assert.Equal(4 * 200, TagSymbolRules.EstimateWidth("T100", 250), 6); // mã kiểu: khung như trước giờ
+            Assert.Equal(10 * 200, TagSymbolRules.EstimateWidth("D1200x2200", 250), 6);
+            Assert.Equal(2 * 200, TagSymbolRules.EstimateWidth("D1", 250), 6);
+            TagSymbolLayout wide = TagSymbolRules.Layout(TagSymbolRules.Preset(TagSymbolRules.PresetRectCode), new[] { new TagRowContent("TUONG NGAN", 1, "MA", "Mã") }, 250);
+            Assert.True(wide.HalfWidth > ((9.46 / 2) + 0.2) * 250); // chữ thật (Arial) dài 9,46 × cao: khung còn hở hai đầu
+            Assert.Equal(TagSymbolRules.EstimateWidth("TUONG NGAN DO", 250), TagSymbolRules.EstimateWidth("TƯỜNG NGĂN ĐỎ", 250), 6);
+            Assert.Equal(0, TagSymbolRules.EstimateWidth(string.Empty, 250));
+            Assert.True(TagSymbolRules.EstimateWidth("\uD83D", 250) > 0); // ký tự hỏng: không văng lỗi
+        }
+
+        [Fact]
         public void Safe_File_Name_Replaces_Spaces_And_Invalid_Chars()
         {
             Assert.Equal("Ky_hieu_cua", SymbolFiles.SafeFileName("Ky hieu cua"));

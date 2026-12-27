@@ -1,0 +1,107 @@
+# Trần giật cấp, khe rèm, khe LED vẽ thẳng trên mặt cắt: một lần bấm trong phòng là xong; bấm tiếp thì khe thêm vào chính trần đó; khe không chọc vào sàn; U lùi từng bước; Ctrl+Z một lần
+
+kem _tran
+nut "Nội thất"
+cho 600
+
+## Giật cấp: một lần bấm ra cả tấm trần, gờ hắt, đèn, khung xương, ty treo
+lenh _.ZOOM _W 900,2900 4100,6629
+xong
+lenh TPA_CEILING_STEP
+cho 1500
+mong "bảng nhỏ hiện" nut:"Gờ hắt giấu đèn" = 1
+re 2500,3050
+cho 500
+anh re-giat-cap
+bam 2500,3050
+cho 700
+phim ENTER
+xong
+lenh (tran "a" 0)
+xong
+in dong
+mong "từ mặt tường này sang mặt tường kia, cao 3200, giữa cao hơn 100" dong co "a= 1120,3200 1720,3200 1720,3270 1710,3270 1710,3210 1580,3210 1580,3300 3425,3300 3425,3210 3295,3210 3295,3270 3285,3270 3285,3200 3885,3200 3885,3210 3435,3210 3435,3310 1570,3310 1570,3210 1120,3210 |"
+mong "khung xương, hai dây LED, ba mảng ty treo tới đáy sàn" dong co "frame 1120,3240,3885,3340 led.1 1685,3210,1705,3220 led.2 3300,3210,3320,3220 hanger.1 1120,3240,1540,3500 hanger.2 1540,3340,3465,3500 hanger.3 3465,3240,3885,3500 con 1."
+lenh _.ZOOM _W 1000,2950 4000,3650
+xong
+anh giat-cap
+
+## Khe rèm: thêm vào trần đang có, vẫn một tấm trần
+lenh _.ZOOM _W 900,2900 4100,6629
+xong
+lenh TPA_CEILING_CURTAIN
+cho 1500
+re 1400,3050
+cho 500
+anh re-khe-rem
+bam 1400,3050
+cho 700
+phim ENTER
+xong
+lenh (tran "b" 0)
+xong
+in dong
+mong "khe rèm 200 × 150 sát tường trái, vẫn một trần" dong co "b= 1120,3350 1320,3350 1320,3200 1720,3200"
+mong "ty treo theo hình mới" dong co "hanger.1 1120,3390,1360,3500 hanger.2 1360,3240,1540,3500 hanger.3 1540,3340,3465,3500 hanger.4 3465,3240,3885,3500 con 1."
+
+## Khe LED: phần giữa chỉ còn 200 tới sàn thì khe tự nông lại; U bỏ khe vừa thêm; ngoài rìa đủ chỗ thì đúng 200
+lenh TPA_CEILING_LED
+cho 1500
+re 2500,3050
+cho 500
+anh re-khe-led
+bam 2500,3050
+cho 700
+anh khe-led-giua
+go u
+phim ENTER
+cho 700
+bam 3600,3050
+cho 700
+phim ENTER
+xong
+lenh (tran "c" 0)
+xong
+in dong
+mong "khe 150 giữa rìa phải, sâu 200" dong co " 3510,3200 3510,3270 3500,3270 3500,3210 3408,3210 3408,3400 3800,3400 3800,3210 3670,3210 3670,3270 3660,3270 3660,3200 3885,3200 "
+mong "khe rèm, giật cấp còn nguyên, không còn khe vừa lùi" dong co "c= 1120,3350 1320,3350 1320,3200 1720,3200 1720,3270 1710,3270 1710,3210 1580,3210 1580,3300 3387,3300"
+mong "bốn dây LED" dong co "led.4 3675,3210,3695,3220"
+lenh _.ZOOM _W 1000,2950 4000,3650
+xong
+anh du-ba-hinh
+phim CTRL+Z
+xong
+phim CTRL+Z
+xong
+cho 500
+lenh (tran "d" 0)
+xong
+mong "Ctrl+Z một lần: hết khe LED, khe rèm còn" dong co "hanger.3 1540,3340,3465,3500 hanger.4 3465,3240,3885,3500 con 1."
+lenh (vay "d")
+xong
+in dong
+
+## Phòng bên: giật cấp rồi khe LED ngay giữa, khe nông vừa chui dưới sàn
+lenh _.ZOOM _W 3900,2900 7100,6629
+xong
+lenh TPA_CEILING_STEP
+cho 1000
+bam 5500,3050
+cho 700
+phim ENTER
+xong
+lenh TPA_CEILING_LED
+cho 1000
+bam 5500,3050
+cho 700
+bam 5500,3050
+cho 700
+phim ENTER
+xong
+lenh (tran "p" 0)
+xong
+in dong
+mong "hai trần, mỗi phòng một" dong co "con 2."
+lenh _.ZOOM _W 4000,2950 7000,3650
+xong
+anh khe-led-hai-lan

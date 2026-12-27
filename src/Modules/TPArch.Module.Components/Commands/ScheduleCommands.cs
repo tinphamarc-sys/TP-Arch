@@ -73,7 +73,7 @@ namespace TPArch.Module.Components.Commands
             Run("cập nhật bảng thống kê cấu kiện", (doc, ed, settings) =>
             {
                 Database db = doc.Database;
-                int count = db.Run(tr => ComponentScheduleRenderer.UpdateAll(tr, db, settings));
+                int count = db.Run(tr => ComponentScheduleRenderer.UpdateAll(tr, db));
                 if (count == 0)
                 {
                     ed.WriteMessage("\nTP-Arch: chưa có bảng thống kê cấu kiện.");

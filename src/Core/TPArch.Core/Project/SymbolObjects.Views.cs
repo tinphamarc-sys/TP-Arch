@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TPArch.Core.Interop;
 
 namespace TPArch.Core.Project
@@ -34,7 +35,10 @@ namespace TPArch.Core.Project
         /// <summary>Mã BIM của khung vùng trích — khác mã khung trích đoạn cùng <c>DetailId</c>.</summary>
         public static string CalloutBimId(string? detailId) => (detailId ?? string.Empty) + "/callout";
 
-        /// <summary>Sửa ký hiệu ở một / hai đầu đường cắt → tên mặt cắt (khung mặt cắt đổi theo). Hai đầu ghi khác nhau / để trống → lỗi.</summary>
+        /// <summary>
+        /// Sửa ký hiệu ở đầu / cuối đường cắt. Gõ một đầu → đổi tên cả mặt cắt (đầu kia theo). Riêng: để trống một đầu = đầu đó không ghi chữ; thêm / bớt dấu phẩy trên (A – A') hoặc gõ hai đầu khác nhau =
+        /// mỗi đầu một chữ. Khung mặt cắt đổi tên theo. Không có chữ nào là sai.
+        /// </summary>
         public static SymbolSyncResult ApplyCutName(SectionCut cut, IReadOnlyList<FieldChange> fields)
         {
             if (cut is null)
@@ -43,23 +47,40 @@ namespace TPArch.Core.Project
             }
 
             var result = new SymbolSyncResult();
-            FieldChange? start = Find(fields, ViewSymbolAttributeTags.CutName);
-            FieldChange? end = Find(fields, ViewSymbolAttributeTags.CutNameEnd);
+            string? start = Find(fields, ViewSymbolAttributeTags.CutName)?.After.Trim();
+            string? end = Find(fields, ViewSymbolAttributeTags.CutNameEnd)?.After.Trim();
             if (start is null && end is null)
             {
                 return result;
             }
 
-            if (start != null && end != null && !string.Equals(start.After.Trim(), end.After.Trim(), StringComparison.Ordinal))
+            string oldStart = cut.StartText, oldEnd = cut.EndText;
+            if (start is null || end is null)
             {
-                result.Errors.Add($"Hai đầu đường cắt ghi khác nhau (\"{start.After}\" / \"{end.After}\") — sửa cho giống nhau.");
-                return result;
+                string typed = (start ?? end)!, other = start is null ? oldStart : oldEnd;
+                bool ownOther = ViewTexts.Own(cut.Texts, start is null ? ViewSymbolAttributeTags.CutName : ViewSymbolAttributeTags.CutNameEnd) != null;
+                if (typed.Length > 0 && !IsPrimeOf(typed, other) && !IsPrimeOf(other, typed))
+                {
+                    other = !ownOther ? typed : PrimeSuffix(other, start is null ? oldEnd : oldStart) is string prime ? typed + prime : other; // A – A' → gõ B: B – B'; đầu kia trống / chữ khác hẳn → để yên
+                }
+
+                start ??= other;
+                end ??= other;
             }
 
-            return Rename((start ?? end)!.After.Trim(), cut.Name, n => cut.Name = n, "Ký hiệu mặt cắt", result);
+            string name = start.Length == 0 ? end : end.Length == 0 || !IsPrimeOf(start, end) ? start : end; // A' – A: tên vẫn là A
+            if (name.Length > 0)
+            {
+                cut.Name = name;
+            }
+
+            Keep(cut.Texts, ViewSymbolAttributeTags.CutName, start, cut.Name);
+            Keep(cut.Texts, ViewSymbolAttributeTags.CutNameEnd, end, cut.Name);
+            result.Changed = !string.Equals(oldStart, start, StringComparison.Ordinal) || !string.Equals(oldEnd, end, StringComparison.Ordinal);
+            return result;
         }
 
-        /// <summary>Sửa ký hiệu trong vòng tròn khung vùng trích → tên trích đoạn (khung trích đoạn đổi theo).</summary>
+        /// <summary>Sửa ký hiệu trong vòng tròn khung vùng trích → tên trích đoạn (khung trích đoạn đổi theo). Để trống = không ghi chữ trên mặt bằng, tên trích đoạn giữ nguyên.</summary>
         public static SymbolSyncResult ApplyCalloutName(CalloutBoundary callout, IReadOnlyList<FieldChange> fields)
         {
             if (callout is null)
@@ -68,9 +89,20 @@ namespace TPArch.Core.Project
             }
 
             var result = new SymbolSyncResult();
-            return Find(fields, ViewSymbolAttributeTags.CalloutName) is FieldChange name
-                ? Rename(name.After.Trim(), callout.Name, n => callout.Name = n, "Ký hiệu trích đoạn", result)
-                : result;
+            if (!(Find(fields, ViewSymbolAttributeTags.CalloutName) is FieldChange field))
+            {
+                return result;
+            }
+
+            string typed = field.After.Trim(), before = ViewTexts.Own(callout.Texts, ViewSymbolAttributeTags.CalloutName) ?? callout.Name ?? string.Empty;
+            if (typed.Length > 0)
+            {
+                callout.Name = typed;
+            }
+
+            Keep(callout.Texts, ViewSymbolAttributeTags.CalloutName, typed, callout.Name);
+            result.Changed = !string.Equals(before, typed, StringComparison.Ordinal);
+            return result;
         }
 
         /// <summary>
@@ -87,9 +119,11 @@ namespace TPArch.Core.Project
 
             string current = view.Title ?? string.Empty;
             automatic = automatic ?? SectionRules.AutomaticTitle(view, null);
-            SymbolSyncResult result = ApplyTitle(fields, current, automatic, view.Scale, out string title, out double scale);
+            var result = new SymbolSyncResult();
+            SymbolSyncResult typed = ApplyTitle(Readable(fields, view.Texts, result), current, automatic, view.Scale, out string title, out double scale);
             view.Title = title;
             view.Scale = scale;
+            result.Changed |= typed.Changed;
             return result;
         }
 
@@ -105,23 +139,69 @@ namespace TPArch.Core.Project
             view.Title = string.Empty;
             string automatic = DetailRules.Title(view);
             view.Title = current;
-            SymbolSyncResult result = ApplyTitle(fields, current, automatic, view.DetailScale, out string title, out double scale);
+            var result = new SymbolSyncResult();
+            SymbolSyncResult typed = ApplyTitle(Readable(fields, view.Texts, result), current, automatic, view.DetailScale, out string title, out double scale);
             view.Title = title;
             view.DetailScale = scale;
+            result.Changed |= typed.Changed;
             return result;
         }
 
-        private static SymbolSyncResult Rename(string typed, string? current, Action<string> set, string label, SymbolSyncResult result)
+        /// <summary>
+        /// Chữ dưới khung tool đọc được thì để lại cho bước áp; không đọc được (tên trống, tỷ lệ "NTS", "TL 1:50 (A3)") → giữ đúng chữ người dùng gõ, tên / tỷ lệ của hình như cũ.
+        /// </summary>
+        private static List<FieldChange> Readable(IReadOnlyList<FieldChange>? fields, Dictionary<string, string> own, SymbolSyncResult result)
         {
-            if (typed.Length == 0)
+            var readable = new List<FieldChange>();
+            foreach (FieldChange field in fields ?? Array.Empty<FieldChange>())
             {
-                result.Errors.Add($"{label} không được để trống.");
-                return result;
+                string? tag = field == Find(fields, SymbolAttributeTags.Title) ? SymbolAttributeTags.Title : field == Find(fields, SymbolAttributeTags.Scale) ? SymbolAttributeTags.Scale : null;
+                if (tag is null)
+                {
+                    continue;
+                }
+
+                string typed = field.After.Trim();
+                bool kept = tag == SymbolAttributeTags.Title ? typed.Length == 0 : !TryParseScale(typed, out _);
+                result.Changed |= kept ? !string.Equals(ViewTexts.Own(own, tag), typed, StringComparison.Ordinal) : own.Remove(tag);
+                if (kept)
+                {
+                    own[tag] = typed;
+                    if (tag == SymbolAttributeTags.Scale && typed.Length > 0)
+                    {
+                        result.Notes.Add($"giữ chữ \"{typed}\" bạn gõ, cỡ hình như cũ");
+                    }
+                }
+                else
+                {
+                    readable.Add(field);
+                }
             }
 
-            result.Changed = !string.Equals(current ?? string.Empty, typed, StringComparison.Ordinal);
-            set(typed);
-            return result;
+            return readable;
         }
+
+        /// <summary>Chữ khác chữ tool sẽ ghi → nhớ là chữ của người dùng; trùng → thôi nhớ.</summary>
+        private static void Keep(Dictionary<string, string> own, string tag, string text, string? tool)
+        {
+            if (string.Equals(text, tool ?? string.Empty, StringComparison.Ordinal))
+            {
+                own.Remove(tag);
+            }
+            else
+            {
+                own[tag] = text;
+            }
+        }
+
+        /// <summary><paramref name="text"/> = <paramref name="letter"/> + dấu phẩy trên (A' của A).</summary>
+        private static bool IsPrimeOf(string text, string letter) => letter.Length > 0 && PrimeSuffix(text, letter) != null;
+
+        private static string? PrimeSuffix(string text, string letter) =>
+            letter.Length > 0 && text.Length > letter.Length && text.StartsWith(letter, StringComparison.Ordinal) && text.Substring(letter.Length).All(c => PrimeMarks.IndexOf(c) >= 0)
+                ? text.Substring(letter.Length)
+                : null;
+
+        private const string PrimeMarks = "'’‘′`\"″";
     }
 }

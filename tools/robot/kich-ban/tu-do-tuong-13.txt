@@ -1,0 +1,277 @@
+# Rà "tự do" (AGENTS mục 37) — hai phòng CHUNG một vách: dữ liệu chỉ một tường, cửa đặt vào vách thông cả hai phòng, kéo vách thì cả hai phòng theo
+kem _dem-tuong
+lenh _.OSMODE 0
+lenh _.ZOOM _W -6000,-3500 12000,10000
+xong
+
+## Phòng 5 × 4 m, chép sang phải đúng 5,1 m: vách giữa trùng khít
+lenh TPA_WALL_DRAW
+cho 1500
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+go 5000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh (lay)
+lenh (ke "DAU")
+xong
+in dong
+mong "lúc đầu: một phòng" dong co "DAU tim1 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+lenh (setq tat (ssget "_X" (list (cons 8 "A_Wall,A_Hatch"))))
+lam _.UNDO _M
+lam _.COPY !tat  0,0 5100,0 
+xong
+lenh (ke "CHUNG")
+xong
+in dong
+mong "chép sát bên: hai phòng, vách giữa chỉ một tường" dong co "CHUNG tim2 bien3 to1 net3 hatch1 cua/0 kin dai65000 dt326"
+in tatca
+anh chung
+lam TPA_WALL_REGEN
+lenh (ke "CHUNG2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "CHUNG2 tim2 bien3 to1 net3 hatch1 cua/0 kin dai65000 dt326"
+
+## Cửa đặt vào vách chung: thông hai phòng
+lenh TPA_OPENING_ADD
+cho 1500
+bam 5050,2000
+cho 800
+phim ESC
+xong
+lenh (ke "CUA")
+xong
+in dong
+mong "cửa đặt vào vách chung thông hai phòng" dong co "CUA tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+in tatca
+anh cua-vach-chung
+lam TPA_WALL_REGEN
+lenh (ke "CUA2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "CUA2 tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+
+## Kéo vách chung sang phải 0,5 m (cửa nằm trong khung chọn): cả hai phòng theo
+lam _.STRETCH _C 4800,-50 5300,4050  0,0 500,0
+lenh (ke "KEOVACH")
+xong
+in dong
+mong "kéo vách chung: cả hai phòng theo, vẫn hai tường" dong co "KEOVACH tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+in tatca
+anh keo-vach-chung
+lam TPA_WALL_REGEN
+lenh (ke "KEOVACH2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "KEOVACH2 tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai63400 dt317"
+lam _.UNDO _B
+lenh (ke "LUI")
+xong
+in dong
+mong "Undo: một phòng như cũ" dong co "LUI tim1 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+
+## Bấm tường phòng phải rồi Delete: phòng trái còn đủ bốn mặt
+lam _.UNDO _M
+lam _.COPY !tat  0,0 5100,0 
+xong
+bam 10200,1000
+cho 800
+phim DEL
+xong
+lenh (ke "XOAPHAI")
+xong
+in dong
+mong "xóa phòng phải: phòng trái đủ bốn mặt" dong co "XOAPHAI tim1 bien2 to1 net2 hatch1 cua/0 mat dai36800 dt184"
+anh xoa-phai
+lam _.UNDO _B
+lenh (ke "LUI2")
+xong
+in dong
+mong "Undo: một phòng như cũ" dong co "LUI2 tim1 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+
+## Lật phòng qua tim vách phải, giữ bản gốc
+lam _.UNDO _M
+lam _.MIRROR !tat  5050,0 5050,1000 _N
+lenh (ke "LAT")
+xong
+in dong
+mong "lật qua tim vách, giữ bản gốc: dùng chung vách" dong co "LAT tim2 bien3 to1 net3 hatch1 cua/0 kin dai65000 dt326"
+lam _.UNDO _B
+
+## Chép cách ra 1 m rồi kéo mặt trái phòng chép tới trùng vách
+lam _.UNDO _M
+lam _.COPY !tat  0,0 6100,0 
+xong
+lenh (ke "CACH")
+xong
+in dong
+mong "chép cách 1 m: hai phòng rời nhau" dong co "CACH tim2 bien4 to2 net4 hatch2 cua/0 kin dai73600 dt368"
+lam _.STRETCH _C 5800,-400 6300,4400  0,0 -1000,0
+lenh (ke "KEOTOI")
+xong
+in dong
+mong "kéo mặt trái phòng chép tới trùng vách: dùng chung vách" dong co "KEOTOI tim2 bien3 to1 net3 hatch1 cua/0 kin dai69000 dt346"
+in tatca
+anh keo-toi
+lam TPA_WALL_REGEN
+lenh (ke "KEOTOI2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "KEOTOI2 tim2 bien3 to1 net3 hatch1 cua/0 kin dai69000 dt346"
+lam _.UNDO _B
+lenh (ke "LUI3")
+xong
+in dong
+mong "Undo: một phòng như cũ" dong co "LUI3 tim1 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+
+## Vẽ phòng bên bằng lệnh Vẽ tường, bấm theo mép vách đang có
+lam _.UNDO _M
+lenh TPA_WALL_DRAW
+cho 1500
+go 5100,0
+phim ENTER
+go 10100,0
+phim ENTER
+go 10100,4000
+phim ENTER
+go 5100,4000
+phim ENTER
+go 5100,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+in dong
+lenh (ke "VE")
+xong
+in dong
+mong "vẽ phòng bên bấm theo mép vách: dùng chung vách" dong co "VE tim2 bien3 to1 net3 hatch1 cua/0 kin dai65000 dt326"
+anh ve-phong-ben
+lam _.UNDO _B
+lenh (ke "LUI4")
+xong
+in dong
+mong "Undo: một phòng như cũ" dong co "LUI4 tim1 bien2 to1 net2 hatch1 cua/0 kin dai36800 dt184"
+
+## Phòng có cửa ở mặt phải, chép sang trái 5,1 m: cửa của bản chép nằm đúng vách trái phòng cũ
+lenh TPA_OPENING_ADD
+cho 1500
+bam 5050,1500
+cho 800
+phim ESC
+xong
+lam _.UNDO _M
+lenh (setq tat (ssget "_X" (list (cons -4 "<OR") (cons 8 "A_Wall,A_Hatch") (cons 2 "*_CUA_*") (cons -4 "OR>"))))
+lenh (ke "COCUA")
+xong
+in dong
+mong "phòng có cửa ở mặt phải" dong co "COCUA tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.COPY !tat  0,0 -5100,0 
+xong
+lenh (ke "CHEPCUA")
+xong
+in dong
+mong "bản chép có cửa nằm đúng vách phòng cũ: vách đó có cửa, thông hai phòng" dong co "CHEPCUA tim2 bien1 to1 net1 hatch1 cua/TUONG/TUONG kin dai61800 dt308"
+in tatca
+anh chep-co-cua
+lam TPA_WALL_REGEN
+lenh (ke "CHEPCUA2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "CHEPCUA2 tim2 bien1 to1 net1 hatch1 cua/TUONG/TUONG kin dai61800 dt308"
+lam _.UNDO _B
+lenh (ke "LUI5")
+xong
+in dong
+mong "Undo: một phòng, một cửa" dong co "LUI5 tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lenh (command "_.ERASE" "_ALL" "")
+xong
+
+## Phòng tường trát T110: chép sát bên (vách chung có trát hai mặt), cửa ở vách chung, rồi kéo vách
+lenh TPA_WALL_DRAW
+cho 1500
+nut "Kiểu tường (đổi ở đây = đổi kiểu cho tường)"
+cho 700
+nut "T110"
+cho 500
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+go 5000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh (defun trat (nhan / s i e r) (setq s (ssget "_X" (list (cons 0 "LWPOLYLINE") (cons 8 "A_illustrator") (list -3 (list "TPA_VUNG_TUONG")))) i 0 r 0.0) (while (and s (< i (sslength s))) (setq e (ssname s i) i (1+ i) r (+ r (vlax-curve-getDistAtParam e (vlax-curve-getEndParam e))))) (princ (strcat "\n" nhan "TRAT: " (itoa (if s (sslength s) 0)) "net dai" (itoa (fix (+ r 0.5))))) (princ))
+lenh (lay)
+lenh (ke "PTRAT")
+lenh (trat "PTRAT")
+xong
+in dong
+mong "phòng tường trát" dong co "PTRAT tim1 bien4 to1 net2 hatch1 cua/0 kin dai36640 dt147"
+lam _.UNDO _M
+lenh (setq tat (ssget "_X" (list (cons 8 "A_Wall,A_Hatch,A_illustrator"))))
+lam _.COPY !tat  0,0 5080,0 
+xong
+lenh (ke "TCHUNG")
+lenh (trat "TCHUNG")
+xong
+in dong
+mong "phòng tường trát chép sát bên: một vách chung" dong co "TCHUNG tim2 bien6 to1 net3 hatch1 cua/0 kin dai64800 dt260"
+mong "nét trát đủ: một vòng ngoài, hai vòng trong" dong co "TCHUNGTRAT: 3net dai64680"
+in tatca
+anh trat-chung
+lenh TPA_OPENING_ADD
+cho 1500
+bam 5040,2000
+cho 800
+phim ESC
+xong
+lenh (ke "TCUA")
+lenh (trat "TCUA")
+xong
+in dong
+mong "cửa ở vách chung có trát" dong co "TCUA tim2 bien4 to1 net2 hatch1 cua/TUONG mat dai63100 dt252"
+mong "nét trát vòng qua má cửa" dong co "TCUATRAT: 2net dai63100"
+anh trat-cua
+lam _.STRETCH _C 4800,-50 5300,4050  0,0 500,0
+lenh (ke "TKEO")
+lenh (trat "TKEO")
+xong
+in dong
+mong "kéo vách chung có trát: cả hai phòng theo" dong co "TKEO tim2 bien4 to1 net2 hatch1 cua/TUONG mat dai63100 dt252"
+in tatca
+anh trat-keo-vach
+lam TPA_WALL_REGEN
+lenh (ke "TKEO2")
+lenh (trat "TKEO2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "TKEO2 tim2 bien4 to1 net2 hatch1 cua/TUONG mat dai63100 dt252"
+mong "vẽ lại: nét trát không đổi" dong co "TKEO2TRAT: 2net dai63100"
+lam _.UNDO _B
+lenh (ke "LUI6")
+lenh (trat "LUI6")
+xong
+in dong
+mong "Undo: một phòng tường trát" dong co "LUI6 tim1 bien4 to1 net2 hatch1 cua/0 kin dai36640 dt147"

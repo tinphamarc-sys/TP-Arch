@@ -108,6 +108,35 @@ namespace TPArch.Core.Settings
         /// <summary>Layer hệ thống (<see cref="SystemIds"/>)?</summary>
         public static bool IsSystem(string? id) => id != null && SystemIds.Contains(id, StringComparer.Ordinal);
 
+        /// <summary>Layer KHÔNG BAO GIỜ là biên phòng: chỉ / len / trần, đồ, lưới trục, hatch, chữ, dim, ký hiệu, thiết bị, khung tên.</summary>
+        private static readonly string[] NeverRoomEdge =
+        {
+            Skirting, Cornice, CeilingStep, CeilingCurtain, CeilingLed, Furniture, WallAxis, WallCenter, WallHatch, WallTag, DoorTag, Room, Text, Dim, Elec, Sheet,
+        };
+
+        private static readonly string[] MaybeRoomEdge =
+        {
+            WallEdge, WallStructure, FinishInner, FinishOuter, Door, Column, Beam, Slab, Seen, Hidden, Illustrator, Wood, Border, Setback, Green, Water,
+        };
+
+        /// <summary>
+        /// Tên layer bỏ qua khi dò vùng kín nét CAD làm phòng (24/12 — thử thật: chỉ trần vẽ trước làm phòng 12,00 m² đọc ra 11,17 m²; trục đi ngang cắt đôi phòng). Layer dùng chung với
+        /// thứ có thể là biên phòng (tường, cửa, nét mảnh…) và layer 0 không bao giờ bỏ qua.
+        /// </summary>
+        public static IReadOnlyList<string> SkippedForRooms(ProjectSettings settings)
+        {
+            if (settings is null)
+            {
+                return Array.Empty<string>();
+            }
+
+            var edges = new HashSet<string>(Names(settings, MaybeRoomEdge), StringComparer.OrdinalIgnoreCase) { "0" };
+            return Names(settings, NeverRoomEdge).Where(name => !edges.Contains(name)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        private static IEnumerable<string> Names(ProjectSettings settings, IEnumerable<string> ids) =>
+            ids.Select(id => settings.FindLayer(id)?.Layer ?? string.Empty).Where(name => name.Length > 0);
+
         public static readonly IReadOnlyList<string> All = new[]
         {
             WallAxis, WallEdge, FinishInner, FinishOuter, WallHatch, WallTag, Door, DoorTag, Column, Text, Dim, Beam,

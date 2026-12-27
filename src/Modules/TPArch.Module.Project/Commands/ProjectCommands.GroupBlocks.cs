@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Grids;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
@@ -120,7 +121,7 @@ namespace TPArch.Module.Project.Commands
                         }
 
                         long grid = hit.Value.Id.Handle.Value;
-                        List<GroupBlockData> onGrid = GroupBlockSpaces.Definitions(tr, db).Select(d => d.Data).Where(d => d.GridHandle == grid).ToList();
+                        List<GroupBlockData> onGrid = GroupBlockSpaces.Standing(tr, db).Select(d => d.Data).Where(d => d.GridHandle == grid).ToList();
                         string? planLevel = ViewReader.All(tr, db).Plans.Select(x => x.View).FirstOrDefault(v => v.GridHandle == grid)?.LevelId;
                         GroupBlockData? any = onGrid.FirstOrDefault(d => d.LevelId == planLevel) ?? onGrid.FirstOrDefault(d => d.LevelId == project.CurrentLevelId)
                             ?? onGrid.FirstOrDefault();
@@ -232,6 +233,29 @@ namespace TPArch.Module.Project.Commands
             db.Run(tr => ViewUpdater.UpdateAll(tr, db, project, settings, warnings));
             DeploySheetSync.Sync(db); // khung tên bộ triển khai đi theo hình (B6)
             problems.AddRange(warnings.Select(w => "cập nhật khung nhìn: " + w));
+        }
+
+        /// <summary>Khối Tường / Vật dụng đang đóng vừa bị dời, xoay, lật, phóng, dán lại hoặc nổ: đưa sửa đó vào nội dung, rồi mới tới lượt tường, cột, phòng, đồ đọc.</summary>
+        [CommandMethod(ProjectCommandNames.GroupMoveAuto, CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw | CommandFlags.NoHistory)]
+        public void GroupMoveAutoCommand()
+        {
+            Database? active = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument?.Database;
+            HashSet<long>? scope = active is null ? null : EditSync.TakeScope(active, ProjectCommandNames.GroupMoveAuto);
+            if (scope is null)
+            {
+                return;
+            }
+
+            Run("dời nội dung khối tầng", (doc, ed, service) =>
+            {
+                Database db = doc.Database;
+                var messages = new List<string>();
+                db.Run(tr => EditSync.Queue(tr, db, GroupBlockMoveSync.Settle(tr, db, scope, messages)));
+                foreach (string message in messages)
+                {
+                    ed.WriteMessage($"\nTP-Arch: {message}.");
+                }
+            });
         }
 
         [CommandMethod(ProjectCommandNames.GroupUnpack)]

@@ -15,6 +15,8 @@ Spec: `docs/specs/interop/README.md`. Quyết định: ADR-0011 (+ ADR-0010). Ng
 - Bảng thống kê / danh mục (I7d, AutoCAD Table) — ngoại lệ vì bảng do 4 module vẽ: module này đăng ký bộ áp DÙNG CHUNG `TablePartnerApplier`
   (lớp Cad, loại `schedule` + `sheetindex`) và lệnh `TPA_TABLE_SYNC(_AUTO)` (`Commands/TableSyncCommands`, đăng ký `EditSync`). Phần riêng của từng
   loại bảng nằm ở module vẽ bảng đó (`IToolTableSource`, `ToolTables.Register`) — module này vẫn không tham chiếu module khác.
+- Mini panel của bảng (26/12, spec "Bảng: sửa tay"): `Services/TableSelectionWatcher` (chọn đúng một bảng của tool, không có lệnh → hiện) → `Services/TablePanelHost` →
+  `Views/TableQuickPanel` (hình thu nhỏ, Core `TableSketch`). Bấm → `TableChange` → lệnh `TPA_TABLE_QUICKEDIT` → `ToolTables.Change`; bấm liền tay thì dồn vào một lệnh.
 
 - I9: block `TPA_TRUC_…` → loại `gridaxis` (bộ áp ở module Công trình).
 

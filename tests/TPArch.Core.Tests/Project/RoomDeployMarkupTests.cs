@@ -294,9 +294,41 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal("B", elevations[1].Name);
             Assert.Equal("c", elevations[2].Name);
 
-            // Trùng tên mặt cắt khác (kể cả đang tắt) hoặc xóa trắng → bỏ qua.
-            Assert.False(DeployMarkupRules.AdoptElevationNames(slots, elevations, new[] { "B", null, " ", null }));
+            // Trùng tên mặt cắt đang bật khác hoặc xóa trắng → bỏ qua.
+            Assert.False(DeployMarkupRules.AdoptElevationNames(slots, elevations, new[] { "C", null, " ", null }));
             Assert.Equal("A1", elevations[0].Name);
+        }
+
+        [Fact]
+        public void Edited_Slot_Text_Can_Take_The_Name_Of_A_Hidden_Section_Or_Swap_Two_Names()
+        {
+            List<RoomDeployElevation> Sections() => new List<RoomDeployElevation>
+            {
+                new RoomDeployElevation { Name = "A", Enabled = true, LookAngle = Math.PI / 2 },
+                new RoomDeployElevation { Name = "B", Enabled = false, LookAngle = 0 },
+                new RoomDeployElevation { Name = "C", Enabled = true, LookAngle = -Math.PI / 2 },
+                new RoomDeployElevation { Name = "D", Enabled = true, LookAngle = Math.PI },
+            };
+
+            // Tên của mặt cắt đang TẮT: lấy được, mặt cắt tắt nhận tên cũ (không để hai mặt cắt cùng tên).
+            List<RoomDeployElevation> all = Sections();
+            Assert.True(DeployMarkupRules.AdoptElevationNames(DeployMarkupRules.Slots(all, 0, 0), all, new[] { "b", "", "C", "D" }));
+            Assert.Equal(new[] { "b", "A", "C", "D" }, all.Select(e => e.Name));
+
+            // Đổi chỗ hai chữ cùng lúc (EATTEDIT).
+            all = Sections();
+            Assert.True(DeployMarkupRules.AdoptElevationNames(DeployMarkupRules.Slots(all, 0, 0), all, new[] { "C", "", "A", "D" }));
+            Assert.Equal(new[] { "C", "B", "A", "D" }, all.Select(e => e.Name));
+
+            // Chuỗi đổi vướng một mặt cắt không đổi: A → C, C → D (D đứng yên) → không chữ nào đổi được.
+            all = Sections();
+            Assert.False(DeployMarkupRules.AdoptElevationNames(DeployMarkupRules.Slots(all, 0, 0), all, new[] { "C", "", "D", "D" }));
+            Assert.Equal(new[] { "A", "B", "C", "D" }, all.Select(e => e.Name));
+
+            // Hai ô gõ cùng một tên mới → ô trước được, ô sau giữ.
+            all = Sections();
+            Assert.True(DeployMarkupRules.AdoptElevationNames(DeployMarkupRules.Slots(all, 0, 0), all, new[] { "X", "", "x", "D" }));
+            Assert.Equal(new[] { "X", "B", "C", "D" }, all.Select(e => e.Name));
         }
 
         [Fact]

@@ -632,27 +632,54 @@ namespace TPArch.Core.Project
 
         /// <summary>
         /// Chữ người dùng sửa trên 4 ô ký hiệu hướng nhìn (EATTEDIT; null = không đọc được) → ĐỔI TÊN mặt cắt của ô đó (hai chiều, không ghi đè im lặng). Bỏ qua ô trống / ô của
-        /// mặt cắt đang tắt / chữ trùng tên mặt cắt khác. true = có đổi.
+        /// mặt cắt đang tắt / chữ trùng tên mặt cắt đang BẬT khác (đổi chỗ hai chữ A ↔ B cùng lúc thì được). Tên của một mặt cắt đang tắt → lấy được, mặt cắt tắt nhận tên cũ.
+        /// true = có đổi.
         /// </summary>
         public static bool AdoptElevationNames(RoomDeployElevation?[] slots, IEnumerable<RoomDeployElevation>? all, IReadOnlyList<string?> values)
         {
             List<RoomDeployElevation> list = (all ?? Enumerable.Empty<RoomDeployElevation>()).Where(e => e != null).ToList();
-            bool changed = false;
+            var wanted = new List<(RoomDeployElevation Target, string Name)>();
             for (int i = 0; i < 4 && i < (slots?.Length ?? 0) && i < (values?.Count ?? 0); i++)
             {
                 RoomDeployElevation? target = slots![i];
                 string name = (values![i] ?? string.Empty).Trim();
-                if (target is null || !target.Enabled || name.Length == 0 || string.Equals(name, target.Name, StringComparison.Ordinal)
-                    || list.Any(e => !ReferenceEquals(e, target) && string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase)))
+                if (target != null && target.Enabled && name.Length > 0 && !string.Equals(name, target.Name, StringComparison.Ordinal)
+                    && wanted.All(w => !ReferenceEquals(w.Target, target)))
                 {
-                    continue;
+                    wanted.Add((target, name));
                 }
-
-                target.Name = name;
-                changed = true;
             }
 
-            return changed;
+            // Trùng tên (sau khi đổi) với mặt cắt đang bật khác → bỏ chữ đó; bỏ một chữ có thể làm chữ khác thành trùng → xét lại. Ô trước được ưu tiên.
+            string After(RoomDeployElevation e) => wanted.Where(w => ReferenceEquals(w.Target, e)).Select(w => w.Name).FirstOrDefault() ?? e.Name;
+            for (int i = wanted.Count - 1; i >= 0; i--)
+            {
+                (RoomDeployElevation target, string name) = wanted[i];
+                if (list.Any(e => !ReferenceEquals(e, target) && e.Enabled && string.Equals(After(e), name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    wanted.RemoveAt(i);
+                    i = wanted.Count;
+                }
+            }
+
+            if (wanted.Count == 0)
+            {
+                return false;
+            }
+
+            List<string> before = list.Select(e => e.Name).ToList();
+            foreach ((RoomDeployElevation target, string name) in wanted)
+            {
+                target.Name = name;
+            }
+
+            List<string> names = DeployPanelEdits.SwapTakenNames(before, list.Select(e => (e.Name, e.Enabled)).ToList());
+            for (int i = 0; i < list.Count; i++)
+            {
+                list[i].Name = names[i];
+            }
+
+            return true;
         }
 
         /// <summary>Kiểu chung (lần trước, nhớ trên máy) → một bộ MỚI. Bộ đặt riêng (<see cref="DeployMarkup.Custom"/>) giữ cách / bo / ẩn của nó.</summary>

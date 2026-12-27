@@ -1,0 +1,178 @@
+# Thân cửa trên mặt cắt (tiếp): kéo ra ngoài tường, xoay, lật, phóng, tay nắm, kéo vào lại, đổi màu, EXPLODE riêng thân
+
+kem _cua-mat-cat
+lenh (defun mauthan (nhan / s i c r) (setq s (ssget "_X" '((0 . "INSERT") (-3 ("TPA_MC_NET")))) i 0 r "") (if s (while (< i (sslength s)) (setq c (cdr (assoc 62 (entget (ssname s i)))) r (strcat r " " (itoa (if c c 256))) i (1+ i)))) (princ (strcat nhan "=" r ".")) (princ))
+xong
+lenh TPA_OPENING_ADD
+cho 1000
+nut "S1[2]"
+cho 300
+bam 3950,1500
+cho 300
+phim ENTER
+xong
+lenh _.ZOOM _W 3700,-200 6700,3700
+xong
+
+## Ra ngoài tường: thân ở đúng chỗ thả, hết lanh tô, tường liền
+lenh _.MOVE
+bam 4000,1500
+phim ENTER
+go 0,0
+phim ENTER
+go 1500,0
+phim ENTER
+xong
+cho 1000
+lenh (mon "a" "opening" 0)
+xong
+in dong
+mong "thân đúng chỗ thả" dong co "body 5470,900,5530,2300"
+mong "hết lanh tô" dong khong "a=5383,900,5618,2300 A_Seen lintel"
+lenh (tuong)
+xong
+in dong
+mong "tường liền" dong co "tuong[3900,0,4100,3500 hatch 3900,0,4100,3500 left 3885,0,3900,3500 right 4100,0,4120,3500]"
+
+## Xoay, lật, phóng riêng thân: cả cửa theo; mỗi lần một Ctrl+Z
+lenh _.ROTATE
+bam 5500,1500
+phim ENTER
+go 5500,1600
+phim ENTER
+go 90
+phim ENTER
+xong
+cho 1000
+lenh (mon "r" "opening" 0)
+xong
+in dong
+mong "xoay 90: thân nằm ngang" dong co "body 4800,1570,6200,1630"
+anh xoay
+phim CTRL+Z
+xong
+cho 700
+lenh _.MIRROR
+bam 5500,1500
+phim ENTER
+go 5600,0
+phim ENTER
+go 5600,100
+phim ENTER
+go _Y
+phim ENTER
+xong
+cho 1000
+lenh (mon "m" "opening" 0)
+xong
+in dong
+mong "lật qua trục 5600" dong co "body 5670,900,5730,2300"
+mong "lật chứ không chép" dong co "con 1"
+phim CTRL+Z
+xong
+cho 700
+lenh _.SCALE
+bam 5500,1500
+phim ENTER
+go 5500,900
+phim ENTER
+go 1.2
+phim ENTER
+xong
+cho 1000
+lenh (mon "s" "opening" 0)
+xong
+in dong
+mong "phóng 1,2: cao 1680, bề dày khung giữ, tim giữ" dong co "body 5470,900,5530,2580"
+phim CTRL+Z
+xong
+cho 700
+
+## Tay nắm của khối: kéo lên 150
+bam 5500,1500
+cho 900
+bam 5470,900
+cho 400
+go 5470,1050
+phim ENTER
+xong
+cho 1000
+lenh (mon "g" "opening" 0)
+xong
+in dong
+mong "kéo tay nắm: cả cửa lên 150" dong co "body 5470,1050,5530,2450"
+phim ESC
+phim ESC
+xong
+
+## Kéo vào lại tường: hở, có lanh tô, thân về giữa tường
+lenh _.MOVE
+bam 5500,1500
+phim ENTER
+go 0,0
+phim ENTER
+go -1480,-150
+phim ENTER
+xong
+cho 1000
+lenh (mon "v" "opening" 0)
+xong
+in dong
+mong "ô vừa tường" dong co "v=3885,900,4120,2300"
+mong "thân giữa tường" dong co "body 3970,900,4030,2300"
+mong "lanh tô có lại" dong co "lintel.top 3900,2320,4100,2420"
+lenh (tuong)
+xong
+mong "tường hở" dong co "tuong[3900,2420,4100,3500"
+anh vao-lai
+
+## Đổi màu thân rồi sửa số: màu giữ
+lenh _.CHPROP
+bam 4000,1500
+phim ENTER
+go _C
+phim ENTER
+go 1
+phim ENTER
+phim ENTER
+xong
+lenh _.ZOOM _W 3200,-200 4900,3700
+xong
+bam 4000,1500
+cho 900
+nhap "Cao cửa" 1500
+cho 900
+xong
+lenh (mon "h" "opening" 0)
+xong
+mong "cao 1500" dong co "body 3970,900,4030,2400"
+lenh (mauthan "mau")
+xong
+mong "màu người dùng đổi vẫn giữ" dong co "mau= 1."
+phim ESC
+phim ESC
+xong
+
+## EXPLODE riêng thân: thành nét, ô và tường để nguyên; bật lại Khung, cánh cửa là có thân mới
+nho P so:Polyline
+lenh _.EXPLODE
+bam 4000,1500
+phim ENTER
+xong
+cho 1000
+mong "thành nét thường" so:Polyline != $P
+lenh (mon "n" "opening" 0)
+xong
+in dong
+mong "ô còn, không còn thân" dong co "n=3885,900,4120,2400"
+mong "tool không vẽ thân mới đè lên" dong khong "n=3885,900,4120,2400 A_Seen body"
+lenh (tuong)
+xong
+mong "tường vẫn hở" dong co "tuong[3900,2520,4100,3500"
+anh explode-than
+phim CTRL+Z
+xong
+cho 700
+lenh (mon "z" "opening" 0)
+xong
+mong "Ctrl+Z một lần: thân về" dong co "body 3970,900,4030,2400"

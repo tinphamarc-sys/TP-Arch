@@ -97,15 +97,15 @@ namespace TPArch.Module.Walls.Commands
             });
         }
 
-        /// <summary>Sau Vẽ / Line→Tường / Cập nhật / Xóa / Vẽ lại: tự tính lại chỗ giao nếu đang BẬT.</summary>
-        private static void AutoJoin(Editor ed, Database db, ProjectSettings settings)
+        /// <summary>Sau Vẽ / Line→Tường / Cập nhật / Xóa / Vẽ lại: tự tính lại chỗ giao nếu đang BẬT. <paramref name="moved"/> = cửa đứng riêng vừa dời (<see cref="AttachStandingDoors"/>).</summary>
+        private static void AutoJoin(Editor ed, Database db, ProjectSettings settings, ICollection<ObjectId>? moved = null)
         {
             if (WallsRuntime.AutoJoin)
             {
                 Rejoin(ed, db, settings, null, report: false);
             }
 
-            AttachStandingDoors(ed, db, settings); // tường vừa vẽ / sửa đi qua cửa đứng riêng → gắn (sau khi có chỗ giao — biết nách)
+            AttachStandingDoors(ed, db, settings, moved); // tường vừa vẽ / sửa đi qua cửa đứng riêng → gắn (sau khi có chỗ giao — biết nách)
             UpdateSchedules(db, settings); // R2d: bảng thống kê tường luôn khớp tường
         }
 
@@ -188,6 +188,31 @@ namespace TPArch.Module.Walls.Commands
             }
 
             PrintWarnings(ed, warnings.Distinct());
+        }
+
+        /// <summary>
+        /// Tính chỗ giao TRƯỚC khi vẽ: vẽ một lần là ra hình cuối cùng, nên nét người dùng vừa kéo / nét đang có khớp thẳng với hình đó. Vẽ lúc chưa nối góc rồi nối, vẽ lại
+        /// (<see cref="AutoJoin"/>) thì nét bị sửa hai lần, lượt sau không còn biết nét nào người dùng vừa kéo. Trả các tường đang có phải vẽ lại vì chỗ nối đổi.
+        /// </summary>
+        /// <param name="created">Tường sắp vẽ thêm — nhận chỗ nối ngay.</param>
+        private static List<WallItem> JoinFirst(Transaction tr, IEnumerable<WallItem> walls, IEnumerable<(Wall Wall, ObjectId Space)> created)
+        {
+            var changed = new List<WallItem>();
+            foreach (IGrouping<ObjectId, (WallItem Item, ObjectId Space)> space in walls.Select(w => (Item: w, Space: tr.GetObject(w.Id, OpenMode.ForRead).OwnerId))
+                .Concat(created.Select(c => (Item: new WallItem(ObjectId.Null, c.Wall), c.Space))).GroupBy(w => w.Space).ToList())
+            {
+                List<WallItem> items = space.Select(w => w.Item).ToList();
+                if (items.Select(i => i.Wall.Id).Distinct(StringComparer.Ordinal).Count() < items.Count || items.Any(i => string.IsNullOrEmpty(i.Wall.Id)))
+                {
+                    continue; // nét tim vừa chép còn trùng mã tường gốc: nhận mã mới lúc vẽ, AutoJoin nối sau
+                }
+
+                var joined = new List<WallItem>();
+                JoinChanges(items, Array.Empty<WallItem>(), joined, new List<string>()); // lưu ý: AutoJoin báo
+                changed.AddRange(joined.Where(w => !w.Id.IsNull));
+            }
+
+            return changed;
         }
 
         /// <summary>

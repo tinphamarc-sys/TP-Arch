@@ -13,6 +13,9 @@ Tên tường, Vật liệu (danh sách từ Cài đặt), Bề dày, Vẽ từ 
    lệnh (người dùng chốt 17/12: bỏ 2 nút Từ nét / Theo lưới trên tab Vẽ, thành "lựa chọn phụ dưới command lúc bấm vẽ tường"; tên lệnh và gõ tắt giữ nguyên).
 2. Lặp: "Điểm tiếp theo <Enter = kết thúc> [Đóng/Lùi]:" (dây cao su từ điểm trước + xem trước hai mép tường).
    `Đóng` (gõ D, cần ≥ 3 điểm) → tường kín, kết thúc. `Lùi` (gõ L) → bỏ điểm cuối.
+   Bấm lại **đúng điểm đầu** rồi Space cũng là tường kín (24/12, Core `WallPath.CloseLoop`): bốn góc liền, không còn thiếu ô vuông ở góc cuối. Hai đầu còn hở không quá
+   bề dày tường (đang bật tự trim giao) và hai đoạn đầu / cuối đều thẳng → hai đoạn tự gặp nhau ở góc; bắt đầu giữa một mảng tường thẳng thì đoạn cuối chạy tiếp vào đoạn đầu. Hở rộng hơn
+   thì giữ hở. Hình tạm đã hiện đúng như vậy trước khi bấm.
 3. Enter với ≥ 2 điểm → tạo một tường. ESC → hủy, không tạo gì.
 4. Dòng lệnh: "TP-Arch: đã vẽ tường T dày 110, cao 3200, dài 4.500 m."
 

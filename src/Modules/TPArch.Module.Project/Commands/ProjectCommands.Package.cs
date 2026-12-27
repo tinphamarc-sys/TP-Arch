@@ -56,10 +56,10 @@ namespace TPArch.Module.Project.Commands
         [CommandMethod(ProjectCommandNames.TemplateSave)]
         public void SaveTemplate()
         {
-            Run("lưu template", (doc, ed, service) =>
+            Run("lưu mẫu dự án", (doc, ed, service) =>
             {
                 string suggestion = TemplateName(ProjectPackages.SuggestFileName(service.GetCurrent().Info.Name, doc.Name));
-                var ask = new PromptStringOptions($"\nTên template <{suggestion}>: ") { AllowSpaces = true };
+                var ask = new PromptStringOptions($"\nTên mẫu <{suggestion}>: ") { AllowSpaces = true };
                 PromptResult typed = ed.GetString(ask);
                 if (typed.Status != PromptStatus.OK)
                 {
@@ -70,25 +70,25 @@ namespace TPArch.Module.Project.Commands
                 bool replace = ProjectTemplateLibrary.Find(name) != null;
                 ProjectPackage package = BuildTemplate(doc, service);
                 ProjectTemplateLibrary.Save(name, package);
-                ed.WriteMessage($"\nTP-Arch: đã lưu template \"{name}\"{(replace ? " (thay template cùng tên)" : string.Empty)} — "
+                ed.WriteMessage($"\nTP-Arch: đã lưu mẫu \"{name}\"{(replace ? " (thay mẫu cùng tên)" : string.Empty)} — "
                     + $"{ProjectTemplates.Describe(package).Count} nhóm, {package.Files.Count} file thư viện.");
-                Toasts.Success($"Đã lưu template \"{name}\"");
+                Toasts.Success($"Đã lưu mẫu \"{name}\"");
             });
         }
 
         [CommandMethod(ProjectCommandNames.PackageExport)]
         public void ExportPackage()
         {
-            Run("xuất template", (doc, ed, service) =>
+            Run("xuất mẫu dự án", (doc, ed, service) =>
             {
                 TemplateRequest? request = PendingTemplateRequest;
                 PendingTemplateRequest = null;
                 string folder = PackageFolder(doc);
                 string suggested = request != null ? ProjectTemplates.FileName(request.Name) : ProjectPackages.SuggestFileName(service.GetCurrent().Info.Name, doc.Name);
-                var options = new PromptSaveFileOptions("\nXuất template")
+                var options = new PromptSaveFileOptions("\nXuất mẫu dự án")
                 {
                     Filter = ProjectPackages.FileFilter,
-                    DialogCaption = "Xuất template dự án",
+                    DialogCaption = "Xuất mẫu dự án",
                     InitialDirectory = folder,
                     InitialFileName = Path.Combine(folder, suggested),
                 };
@@ -115,14 +115,14 @@ namespace TPArch.Module.Project.Commands
 
                 RememberFolder(path);
                 ed.WriteMessage($"\nTP-Arch: đã xuất {path}");
-                Toasts.Success("Đã xuất template " + Path.GetFileName(path));
+                Toasts.Success("Đã xuất mẫu " + Path.GetFileName(path));
             });
         }
 
         [CommandMethod(ProjectCommandNames.PackageImport)]
         public void ImportPackage()
         {
-            Run("nạp template", (doc, ed, service) =>
+            Run("nạp mẫu dự án", (doc, ed, service) =>
             {
                 TemplateRequest? request = PendingTemplateRequest;
                 PendingTemplateRequest = null;
@@ -160,8 +160,8 @@ namespace TPArch.Module.Project.Commands
                 }
                 else
                 {
-                    LoadGroups(doc, ed, service, package, $"Nạp template \"{request.Name}\"", "Nạp", "Nhóm bỏ tick giữ của bản vẽ", exact: false,
-                        $"Đã nạp template \"{request.Name}\"");
+                    LoadGroups(doc, ed, service, package, $"Nạp mẫu \"{request.Name}\"", "Nạp", "Nhóm bỏ tick giữ của bản vẽ", exact: false,
+                        $"Đã nạp mẫu \"{request.Name}\"");
                 }
             });
         }
@@ -257,10 +257,10 @@ namespace TPArch.Module.Project.Commands
         private static TemplateRequest? PickTemplateFile(Document doc, Editor ed)
         {
             string folder = PackageFolder(doc);
-            var options = new PromptOpenFileOptions("\nNhập template")
+            var options = new PromptOpenFileOptions("\nNhập mẫu dự án")
             {
                 Filter = ProjectPackages.FileFilter,
-                DialogCaption = "Nhập template dự án",
+                DialogCaption = "Nhập mẫu dự án",
                 InitialDirectory = folder,
             };
             if (NewestPackageIn(folder) is string newest)
@@ -294,7 +294,7 @@ namespace TPArch.Module.Project.Commands
             }
 
             StoredTemplate added = ProjectTemplateLibrary.Import(picked.StringResult);
-            ed.WriteMessage($"\nTP-Arch: đã thêm template \"{added.Name}\" vào danh sách.");
+            ed.WriteMessage($"\nTP-Arch: đã thêm mẫu \"{added.Name}\" vào danh sách.");
             return new TemplateRequest(added.Name, added.Path);
         }
 

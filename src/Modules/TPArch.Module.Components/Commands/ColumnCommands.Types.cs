@@ -95,7 +95,7 @@ namespace TPArch.Module.Components.Commands
                             continue;
                         }
 
-                        renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Column);
+                        renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForRead), item.Column);
                         updated++;
                     }
 

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
+using TPArch.Core.Interop;
 using TPArch.Core.Project;
 using Xunit;
 
@@ -124,6 +125,120 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(1234, back.GridHandle);
             Assert.True(ViewStorage.IsPlanView(ViewStorage.PlanViews.Wrap(view)));
             Assert.False(ViewStorage.IsLevelMark(ViewStorage.PlanViews.Wrap(view)));
+        }
+
+        [Theory]
+        [InlineData("+3.600", 250)]
+        [InlineData("±0.000", 125)]
+        [InlineData("?", 500)]
+        public void A_Mark_Drawn_By_The_Tool_Is_Recognised_Until_The_User_Changes_It(string text, double height)
+        {
+            LevelMarkShape drawn = ViewRules.DefaultMark(text, height);
+            Assert.True(ViewRules.IsToolMark(drawn));
+            Assert.True(drawn.SameShape(ViewRules.DefaultMark(new string('8', text.Length), height))); // chữ khác, cùng độ dài: cùng hình
+            Assert.False(drawn.SameShape(ViewRules.DefaultMark(text + "0", height)));
+            Assert.False(drawn.SameShape(ViewRules.DefaultMark(text, height * 2)));
+
+            LevelMarkShape longer = ViewRules.DefaultMark(text, height);
+            longer.Lines[0] = new Segment2(longer.Lines[0].Start, longer.Lines[0].End + new Vector2(30, 0));
+            Assert.False(ViewRules.IsToolMark(longer));
+
+            LevelMarkShape lifted = ViewRules.DefaultMark(text, height);
+            lifted.TextPosition += new Vector2(0, 5);
+            Assert.False(ViewRules.IsToolMark(lifted));
+
+            LevelMarkShape flat = ViewRules.DefaultMark(text, height);
+            flat.Triangle[0] = new Vector2(0, 20);
+            Assert.False(ViewRules.IsToolMark(flat));
+
+            LevelMarkShape two = ViewRules.DefaultMark(text, height);
+            two.Lines.Add(two.Lines[0]);
+            Assert.False(ViewRules.IsToolMark(two));
+        }
+
+        [Fact]
+        public void A_Title_Drawn_By_The_Tool_Is_Recognised_Until_The_User_Changes_It()
+        {
+            PlanTitleLayout Drawn() => ViewRules.PlanTitleLayout(new Vector2(-500, -700), new Vector2(9000, 8000), 250, "MẶT BẰNG TẦNG 1", "TL 1:100", 1200);
+            Assert.True(ViewRules.IsToolTitle(Drawn()));
+            Assert.Equal(4250, Drawn().TitleCenter.X, 9);
+            Assert.Equal(-700 - 1200 - 1000, Drawn().TitleCenter.Y, 9);
+            Assert.Equal(Drawn().Underline.Start.Y - 60, Drawn().SecondLine.Start.Y, 9);
+
+            PlanTitleLayout elsewhere = ViewRules.PlanTitleAt(new Vector2(100, 200), 250, "MẶT BẰNG TẦNG 1", "TL 1:50");
+            Assert.True(ViewRules.IsToolTitle(elsewhere));
+            Assert.False(elsewhere.SameShape(Drawn()));
+
+            PlanTitleLayout moved = Drawn();
+            moved.ScaleCenter += new Vector2(300, 0);
+            Assert.False(ViewRules.IsToolTitle(moved));
+
+            PlanTitleLayout taller = Drawn();
+            taller.TitleHeight = 600;
+            Assert.False(ViewRules.IsToolTitle(taller));
+
+            PlanTitleLayout wider = Drawn();
+            wider.Underline = new Segment2(wider.Underline.Start, wider.Underline.End + new Vector2(100, 0));
+            Assert.False(ViewRules.IsToolTitle(wider));
+            Assert.False(ViewRules.IsToolTitle(new PlanTitleLayout()));
+
+            PlanTitleLayout old = Drawn(); // bản vẽ trước 26/12: gạch chân 0,75 × cao mỗi chữ, ngắn hơn chữ hoa
+            double half = ViewRules.EstimateWidth("MẶT BẰNG TẦNG 1", old.TitleHeight) / 2;
+            old.Underline = new Segment2(new Vector2(old.TitleCenter.X - half, old.Underline.Start.Y), new Vector2(old.TitleCenter.X + half, old.Underline.Start.Y));
+            Assert.True(ViewRules.IsToolTitle(old));
+            Assert.False(old.SameShape(Drawn()));
+        }
+
+        [Fact]
+        public void Title_Follows_The_Grid_Unless_The_User_Moved_It_Too()
+        {
+            var before = new BlockPose(new Vector2(1000, 2000));
+            var after = new BlockPose(new Vector2(4000, 2500), Math.PI / 2);
+
+            // Chưa ai dời tên: theo lưới.
+            PlanarMap follow = ViewRules.TitleFollow(before, before, before, after)!;
+            Assert.True(follow.Apply(before.At).DistanceTo(after.At) < 1e-6);
+            Assert.True(follow.Apply(before.At + new Vector2(500, 0)).DistanceTo(after.At + new Vector2(0, 500)) < 1e-6);
+
+            // Người dùng đã dời, phóng riêng từ trước: vẫn theo lưới, giữ đúng khoảng đã đặt.
+            var placed = new BlockPose(new Vector2(1300, 1900), 0, 1.5, 1.5);
+            follow = ViewRules.TitleFollow(placed, placed, before, after)!;
+            Assert.True(follow.Apply(placed.At).DistanceTo(new Vector2(4100, 2800)) < 1e-6);
+            Assert.Equal(1, follow.Factor, 9);
+            Assert.False(follow.Mirrored);
+
+            // Vừa dời tên cùng cả mặt bằng: đã ở đúng chỗ.
+            Assert.Null(ViewRules.TitleFollow(after, before, before, after));
+
+            // Lưới đứng yên, dời riêng tên: để yên.
+            Assert.Null(ViewRules.TitleFollow(placed, before, before, before));
+
+            // Bản vẽ cũ không có vân tay: theo lưới.
+            Assert.NotNull(ViewRules.TitleFollow(before, null, before, after));
+            Assert.Null(ViewRules.TitleFollow(before, null, before, before));
+        }
+
+        [Fact]
+        public void Mark_Keeps_The_Size_The_User_Gave_It()
+        {
+            var mark = new LevelMark();
+            Assert.Equal(1, ViewRules.MarkFactor(mark, 1, 1), 9); // bản vẽ cũ, mẫu của tool
+            Assert.Equal(2, ViewRules.MarkFactor(mark, 2, -1), 9); // bản vẽ cũ, đã lật: đổi tỷ lệ thì chỉ nhân thêm
+            Assert.Equal(1, ViewRules.MarkFactor(mark, 2, 0), 9);
+
+            mark.DrawnScale = 2;
+            Assert.Equal(1, ViewRules.MarkFactor(mark, 2, 7), 9); // người dùng phóng 3,5 lần: không đụng tới
+            Assert.Equal(0.5, ViewRules.MarkFactor(mark, 1, 7), 9);
+
+            mark.DrawnHeight = 250;
+            mark.Scale = 50;
+            LevelMark back = ViewStorage.LevelMarks.Unwrap(ViewStorage.LevelMarks.Wrap(mark));
+            Assert.Equal(50, back.Scale, 9);
+            Assert.Equal(2, back.DrawnScale, 9);
+            Assert.Equal(250, back.DrawnHeight, 9);
+            Assert.DoesNotContain("drawn", ViewStorage.LevelMarks.Wrap(new LevelMark()).Payload);
+            Assert.DoesNotContain("scale", ViewStorage.LevelMarks.Wrap(new LevelMark()).Payload);
+            Assert.DoesNotContain("drawn", ViewStorage.PlanViews.Wrap(new PlanView()).Payload);
         }
 
         [Fact]

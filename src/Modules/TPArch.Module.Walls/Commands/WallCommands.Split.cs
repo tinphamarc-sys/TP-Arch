@@ -322,17 +322,8 @@ namespace TPArch.Module.Walls.Commands
                 return editing;
             }
 
-            PromptSelectionResult implied = ed.SelectImplied();
-            if (implied.Status == PromptStatus.OK && implied.Value.Count == 1)
-            {
-                ObjectId picked = db.Run(tr => WallSelection.TryReadPicked(tr, implied.Value.GetObjectIds()[0], warnings)?.Id ?? ObjectId.Null);
-                if (!picked.IsNull)
-                {
-                    return picked;
-                }
-            }
-
-            return ObjectId.Null; // chưa chọn sẵn → bước 1 của lệnh chọn tường bằng điểm bấm (như BREAK)
+            List<WallItem> picked = db.Run(tr => WallSelectionWatcher.Selected(doc, tr, warnings));
+            return picked.Count == 1 ? picked[0].Id : ObjectId.Null; // chưa chọn sẵn → bước 1 của lệnh chọn tường bằng điểm bấm (như BREAK)
         }
     }
 }

@@ -30,7 +30,7 @@ Cột, dầm, sàn, lanh tô có KIỂU tên (như Revit). Spec `docs/specs/comp
   `RetrimAll(changed)` vẽ lại MỌI dầm với vật che = dầm khác + cột cùng tầng — gọi sau mọi thay đổi dầm / cột (cùng transaction).
   `BeamReader`, `BeamTypeStore`, `BeamJig`, `BeamQuickPanelHost` + `BeamQuickPatch`.
 - Core `Slabs.cs` + `RegionFinder.cs` (test `SlabTests.cs`): SlabType / Slab / SlabRules; RegionFinder.Find = vùng kín nhỏ nhất quanh
-  điểm từ tim tường + trục dầm. `Services/SlabRenderer` (BlockReference ở gốc, biên + nhãn, `BoundaryLines` đọc tường từ envelope
+  điểm từ tim tường + trục dầm. `Services/SlabRenderer` (BlockReference tại nhãn, biên + nhãn, `BoundaryLines` đọc tường từ envelope
   tpa.wall + BlockTransform), `SlabReader`, `SlabTypeStore`, `SlabQuickPanelHost` + `SlabQuickPatch`. Layer `LayerIds.Slab` (không bắt buộc).
 - Core `Lintels.cs`, `ComponentSchedule.cs` (test `ComponentScheduleTests.cs`). `Services/ComponentScheduleRenderer` (Collect = số liệu
   Model, UpdateAll, Create, đọc / ghi thiết lập lanh tô), `ComponentScheduleWatcher` (sau lệnh TPA_WALL_* / TPA_OPENING_* / TPA_DOOR* →
@@ -48,6 +48,16 @@ Cột, dầm, sàn, lanh tô có KIỂU tên (như Revit). Spec `docs/specs/comp
 - Kiểu = tiết diện, hatch, bê tông. Vị trí, góc, tầng, cao là của từng cột. Cột chép tiết diện từ kiểu (vẫn vẽ được khi kiểu bị xóa).
 - Cao "theo tầng" = cos tầng → cos sàn tầng trên (khung công trình); TPA_COMPONENT_REGEN cập nhật theo tầng đã lưu trên cột.
 - Tab chỉ gửi lệnh (rule wpf-mvvm); ghi NOD chỉ trong lệnh.
+
+## Sửa tự do bằng lệnh AutoCAD (26/12, spec columns / beams / slabs mục "Sửa tự do bằng lệnh AutoCAD")
+
+- Nét trong khối nằm trên layer 0 + ByBlock, bản chèn mang layer + màu. Vẽ lại KHÔNG trả layer, màu, chữ người dùng đã đổi và không ghi gì khi không khác (`ComponentBlocks.UpToDate` → `Write`).
+- Dầm, sàn: mỗi bản chèn một khối (`ToolBlocks.Own`). Dầm chỉ thay nét có dấu `BlockParts.App`. Sàn sửa ngay trên polyline biên + chữ nhãn đang có; biên trùng dữ liệu (`SlabReader.SameOutline`) thì để yên.
+- MIRROR / SCALE: `ComponentBlocks.Straighten` chuyển phép đó vào nội dung khối. Dời, xoay bằng code: `ComponentBlocks.Carry` (`TransformBy`, thuộc tính đi theo) — đừng gán `Position`.
+- `Services/ComponentGripOverrule`: tay nắm + STRETCH của cả ba (luật ở Core `ComponentStretch`). Lúc đang rê AutoCAD gọi trên BẢN SAO không có ObjectId, không có từ điển → tra hình theo khối (`Known`). Rê tự do làm tròn 10 mm,
+  bắt điểm / gõ số thì không (`StepOf`). Hình xem trước xóa ở `EndDrag` (lệnh xong / hủy).
+- Xóa, OOPS, EXPLODE: `ComponentEditSync` đọc dữ liệu từ bản chèn đã xóa (`ReadErased`). Cột đã EXPLODE: `ColumnRemains` nhớ nét biên, `ColumnCutterSource` + `BeamRenderer.RetrimAll` vẫn coi là vật che.
+- `BeamRenderer.RetrimAll(around: …)` chỉ xét dầm chạm chỗ cũ + mới. BEDIT / REFEDIT xong: `EditSync.AfterBlockEdit(ComponentEditSync.Handles)`.
 
 ## I5 — cột / dầm / sàn là block có tên + thuộc tính (ADR-0011, đã viết code 25/10, chờ build)
 
@@ -105,3 +115,20 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
   người dùng. Dầm / sàn block động: dữ liệu ghi theo toạ độ block (bộ đọc nhân lại biến đổi — đừng ghi số đã nhân).
 - Chuẩn hóa mở rộng V7a (07/12, spec `docs/specs/project/normalize.md`): `ColumnCommands.Xref` (`TPA_XREF_COLUMNS`) = hút layer (Core `NormalizeLayers`) → `NormalizeScope.Ask` → chỉ nét trong vùng quét
   đúng layer; chạy được trên nét CAD của bản vẽ thường, không cần phiên xref. Từ khóa đặt lại layer = `X Xóa layer` (không dùng L — "Last" của AutoCAD, 07/12).
+
+## Vẽ trên mặt cắt / mặt đứng (24/12, spec `docs/specs/ui/draw-any-view.md`)
+
+- Lệnh cũ `TPA_BEAM_DRAW` / `TPA_SLAB_PICK` / `TPA_COLUMN_PLACE` bọc trong `ComponentCommands.ByView`: hình đang chọn (`DrawViewState`) khác mặt bằng → `DrawSection` (`SectionDrawSession` + `SectionPartJig`).
+  Tường: module Tường gọi `ISectionDrawer` (đăng ký ở `ComponentsModule`), lấy kiểu tường qua `IWallTypeCatalog` — hai module không tham chiếu nhau.
+- Món vẽ ra KHÔNG phải cột / dầm / sàn của mặt bằng (`tpa.column`…): là polyline mang XData `TPA_MC` (Core `SectionPart`), hatch + lớp trát mang `TPA_MC_NET`. Hình là nguồn chuẩn, số đo đọc lại từ hình
+  (`SectionShapes.Measure`). Tạo / sửa / xóa chỉ qua Cad `SectionWriter`; nhận lại sửa tay qua `SectionSync` (lệnh `TPA_PART_SYNC_AUTO`).
+- Bảng nhỏ `SectionPartPanelHost` (vẽ + chọn), mỗi thay đổi là một `SectionPartPatch` vào hàng đợi `ComponentsRuntime.PendingPartPatches` rồi `TPA_PART_EDIT` — nhiều thay đổi liên tiếp không mất cái nào.
+- Hình rê: phép tính ở Core `SectionPlacer`, nắn con trỏ ở `SectionSteering`. Điểm OSNAP (`SnapWatch.IsHeld`) và số gõ (`OneTouchKeys.Typed`) KHÔNG được nắn.
+- Cửa, cửa sổ, hốc (25/12, spec mục 9) là `SectionPart` có `Hole` (`SectionHoleKinds`): nét bao = ô hoàn thiện; khung, kính, lanh tô, vữa bọc là nét đi theo, tính lại từ `SectionHoles.Bits`. Khoét / liền tường CHỈ qua Core
+  `SectionWallSet` (bên Cad: `SectionWriter` lúc vẽ và sửa bảng nhỏ, `SectionSync.Reseat` sau lệnh AutoCAD) — sửa nhiều ô thì gom một lượt `Move`, làm từng ô một là hai cửa cùng tường xé tường của nhau.
+- Bảng nhỏ sửa nhiều món: `SectionPartEditor` (cửa và tường đang có cửa đi chung một lượt).
+- Trần (25/12, spec mục 12) là `SectionPart` có `Ceiling`: cả tấm là MỘT polyline kín, thứ tự đỉnh cố định (mặt dưới trái → phải, mặt trên phải → trái) nên `SectionCeilings.Read` đọc lại được mọi số đo sau khi dời, xoay, lật. Người dùng
+  sửa thành hình khác → `IsFree`: không số, khung xương và ty treo theo mặt trên của hình, bấm ô hình thì `SectionCeilingPlacer.Remake`. Dung sai góc đầu tấm phải chặt (`Square`): tấm dày 10, nới 0,5 mm là trần dốc nhẹ bị đọc thành trần xoay.
+- Ty treo là hatch đứng riêng (không liên kết nét nào): đổi chỗ thì `EntityFactory.SetLoop` + `SetOrigin` (điểm gốc ở giữa mảng, không thì mảng hẹp không có nét nào chạy qua và AutoCAD tô xám đặc). AutoCAD không báo hatch vừa chép →
+  `SectionSync.AdoptAreas` tự tìm.
+- Nút ở module Dự án: `ProjectCommands.CeilingDraw` gọi `ISectionDrawer.Draw(kind, shape)` trước, đang ở mặt bằng thì chạy cách cũ.

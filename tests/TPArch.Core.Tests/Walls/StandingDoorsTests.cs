@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
 using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using Xunit;
@@ -122,6 +123,193 @@ namespace TPArch.Core.Tests.Walls
 
             Assert.Equal(StandingAttach.Attached, StandingDoors.Attach(walls, door, At(door, 2000, 0), out int host));
             Assert.Equal(1, host);
+        }
+
+        private static BimFingerprint Block(double x, double y, double rotation = 0, double sx = 1, double sy = 1) =>
+            new BimFingerprint { X = x, Y = y, Rotation = rotation, ScaleX = sx, ScaleY = sy };
+
+        private static WallOpening InWall(Wall wall, string hinge, string swing, double station = 2000)
+        {
+            var opening = new WallOpening { Id = "cua-1", Name = "D1", TypeId = "kieu-1", Station = station, Width = 900, Height = 2200, Hinge = hinge, Swing = swing };
+            wall.Openings.Add(opening);
+            return opening;
+        }
+
+        private static void SameShape(IEnumerable<Vector2> expected, IEnumerable<Vector2> actual)
+        {
+            List<Vector2> a = expected.ToList(), b = actual.ToList();
+            Assert.NotEmpty(a);
+            Assert.Equal(a.Count, b.Count);
+            Assert.All(a, p => Assert.Contains(b, q => q.IsEqualTo(p, 0.01)));
+        }
+
+        [Theory]
+        [InlineData(OpeningHinge.Start, OpeningSwing.Left, false)]
+        [InlineData(OpeningHinge.End, OpeningSwing.Left, false)]
+        [InlineData(OpeningHinge.Start, OpeningSwing.Right, false)]
+        [InlineData(OpeningHinge.End, OpeningSwing.Right, false)]
+        [InlineData(OpeningHinge.Start, OpeningSwing.Left, true)]
+        [InlineData(OpeningHinge.End, OpeningSwing.Right, true)]
+        public void Door_Moved_To_A_Parallel_Wall_Looks_The_Same_And_Keeps_Its_Id(string hinge, string swing, bool reversed)
+        {
+            Wall from = W(0, 0, 6000, 0, 110), to = W(0, 3000, 6000, 3000, 110);
+            WallOpening door = InWall(from, hinge, swing);
+            if (reversed)
+            {
+                to.Path.Reverse();
+            }
+
+            LooseDoor loose = StandingDoors.Loosen(from, door, null, Block(2000, 0), Block(2500, 3000))!;
+
+            Assert.Equal(StandingAttach.Attached, StandingDoors.Attach(new[] { to }, loose.Door, loose.Placed, out _, turn: true));
+            Assert.Equal("cua-1", Assert.Single(to.Openings).Id);
+            SameShape(Shape(from).Select(p => p + new Vector2(500, 3000)), Shape(to));
+        }
+
+        [Fact]
+        public void Pasted_Door_Lands_Under_The_Cursor_Even_If_The_Original_Moved_After_The_Copy()
+        {
+            Wall from = W(0, 0, 6000, 0, 110), to = W(0, 3000, 6000, 3000, 110);
+            WallOpening door = InWall(from, OpeningHinge.Start, OpeningSwing.Left);
+            door.Station = 4500; // chép lúc cửa ở 2000, rồi dời cửa gốc
+
+            LooseDoor loose = StandingDoors.Loosen(from, door, null, Block(2000, 0), Block(2500, 3000))!;
+
+            Assert.True(loose.At.IsEqualTo(new Vector2(2500, 3000), 1e-6));
+            Assert.Equal(StandingAttach.Attached, StandingDoors.Attach(new[] { to }, loose.Door, loose.Placed, out _, turn: true));
+            Assert.Equal(2500, Assert.Single(to.Openings).Station, 6);
+        }
+
+        [Theory]
+        [InlineData(30, 1, 1)]
+        [InlineData(180, 1, 1)]
+        [InlineData(0, -1, 1)]
+        [InlineData(0, 1, -1)]
+        [InlineData(75, -1, 1)]
+        [InlineData(75, 1, -1)]
+        public void Loose_Door_Stands_Exactly_Where_The_Block_Was_Turned_Or_Mirrored(double degrees, double sx, double sy)
+        {
+            Wall wall = W(0, 0, 6000, 0, 110);
+            WallOpening door = InWall(wall, OpeningHinge.End, OpeningSwing.Left);
+            BimFingerprint drawn = Block(2000, 0), now = Block(2600, 700, degrees * Math.PI / 180, sx, sy);
+
+            LooseDoor loose = StandingDoors.Loosen(wall, door, null, drawn, now)!;
+
+            SameShape(Shape(wall).Select(BimPose.Map(drawn, now)), Shape(loose.Placed));
+            Assert.Equal(sx * sy < 0, loose.Mirrored);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Door_Dragged_Onto_A_Wall_Across_Turns_With_It(bool reversed)
+        {
+            Wall from = W(0, 0, 6000, 0, 110), to = W(8000, -3000, 8000, 3000, 110);
+            WallOpening door = InWall(from, OpeningHinge.Start, OpeningSwing.Left);
+            if (reversed)
+            {
+                to.Path.Reverse();
+            }
+
+            LooseDoor loose = StandingDoors.Loosen(from, door, null, Block(2000, 0), Block(8000, 500))!;
+            Assert.Equal(StandingAttach.NotOnWall, StandingDoors.Attach(new[] { to }, loose.Door, loose.Placed, out _)); // cửa đứng riêng không tự quay
+
+            Assert.Equal(StandingAttach.Attached, StandingDoors.Attach(new[] { to }, loose.Door, loose.Placed, out _, turn: true));
+            SameShape(Shape(from).Select(p => new Vector2(8000, 500) + (p - new Vector2(2000, 0)).PerpendicularLeft()), Shape(to));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(0.4)]
+        [InlineData(-0.4)]
+        [InlineData(45)]
+        [InlineData(90)]
+        [InlineData(135)]
+        [InlineData(180)]
+        [InlineData(270)]
+        public void Dragged_Across_And_Back_Ends_As_It_Started(double degrees)
+        {
+            double angle = degrees * Math.PI / 180;
+            var u = new Vector2(Math.Cos(angle), Math.Sin(angle));
+            Vector2 far = u * 9000, v = u.PerpendicularLeft();
+            Wall from = W(0, 0, u.X * 6000, u.Y * 6000, 110), to = W(far.X - (v.X * 3000), far.Y - (v.Y * 3000), far.X + (v.X * 3000), far.Y + (v.Y * 3000), 110);
+            WallOpening door = InWall(from, OpeningHinge.End, OpeningSwing.Right);
+            List<Vector2> before = Shape(from);
+            Vector2 at = u * 2000;
+
+            LooseDoor there = StandingDoors.Loosen(from, door, null, Block(at.X, at.Y, angle), Block(far.X, far.Y, angle))!;
+            from.Openings.Clear();
+            StandingDoors.Attach(new[] { to }, there.Door, there.Placed, out _, turn: true);
+            (Vector2 point, double direction) = OpeningObjects.Anchor(to, to.Openings[0])!.Value;
+            LooseDoor back = StandingDoors.Loosen(to, to.Openings[0], null, Block(point.X, point.Y, direction), Block(at.X, at.Y, direction))!;
+            to.Openings.Clear();
+            StandingDoors.Attach(new[] { from }, back.Door, back.Placed, out _, turn: true);
+
+            SameShape(before, Shape(from));
+        }
+
+        [Theory]
+        [InlineData(0, true)] // kéo về đúng chỗ cũ
+        [InlineData(40, true)] // trong bề dày tường, lệch tay
+        [InlineData(-40, true)]
+        [InlineData(120, false)] // đứng sát tường là cố ý
+        [InlineData(-120, false)]
+        public void Pulled_Out_Door_Attaches_Again_Only_Inside_The_Wall(double away, bool attached)
+        {
+            Wall wall = W(0, 0, 6000, 0, 110);
+            LooseDoor loose = StandingDoors.Loosen(wall, InWall(wall, OpeningHinge.Start, OpeningSwing.Left), null, Block(2000, 0), Block(2300, away))!;
+            wall.Openings.Clear();
+
+            StandingAttach result = StandingDoors.Attach(new[] { wall }, loose.Door, loose.Placed, out _, inside: true);
+
+            Assert.Equal(attached ? StandingAttach.Attached : StandingAttach.NotOnWall, result);
+            Assert.Equal(attached ? 1 : 0, wall.Openings.Count);
+        }
+
+        [Theory]
+        [InlineData(OpeningSwing.Left, 10)] // mở lên trên, thân đã dời xuống dưới tường 160 → dời thêm 10 xuống
+        [InlineData(OpeningSwing.Right, -10)]
+        public void Pulled_Out_In_Two_Steps_Counts_The_Hand_Depth(string swing, double into)
+        {
+            Wall wall = W(0, 0, 6000, 0, 110);
+            WallOpening door = InWall(wall, OpeningHinge.Start, swing);
+            door.Depth = 160; // còn là cửa của tường (≤ nửa bề dày ngoài mặt tường)
+            Vector2 moved = new Vector2(2000, -into);
+            OpeningSyncResult result = OpeningSync.Apply(wall, door,
+                new[] { new FieldChange { Field = ChangeFields.Position, Label = "Vị trí" } }, Block(2000, 0), Block(moved.X, moved.Y), Array.Empty<DoorType>());
+            Assert.True(result.Detached);
+
+            LooseDoor loose = StandingDoors.Loosen(wall, door, result.Wanted, Block(2000, 0), Block(moved.X, moved.Y))!;
+            wall.Openings.Clear();
+
+            Assert.Equal(160, loose.Door.Opening.Depth); // hình giữ đúng chỗ người dùng kéo tới
+            Assert.Equal(StandingAttach.NotOnWall, StandingDoors.Attach(new[] { wall }, loose.Door, loose.Placed, out _, inside: true));
+        }
+
+        [Fact]
+        public void Parallel_Wall_Wins_Over_A_Closer_Wall_Across()
+        {
+            Wall from = W(0, 0, 6000, 0, 110);
+            LooseDoor loose = StandingDoors.Loosen(from, InWall(from, OpeningHinge.Start, OpeningSwing.Left), null, Block(2000, 0), Block(3000, 2980))!;
+            var walls = new[] { W(3000, 0, 3000, 6000, 110), W(0, 3000, 6000, 3000, 110) };
+
+            Assert.Equal(StandingAttach.Attached, StandingDoors.Attach(walls, loose.Door, loose.Placed, out int host, turn: true));
+            Assert.Equal(1, host);
+        }
+
+        [Fact]
+        public void Hand_Depth_Survives_Only_On_A_Wall_Of_The_Same_Thickness()
+        {
+            Wall from = W(0, 0, 6000, 0, 200), same = W(0, 3000, 6000, 3000, 200), thinner = W(0, 3000, 6000, 3000, 110);
+            WallOpening door = InWall(from, OpeningHinge.Start, OpeningSwing.Left);
+            door.Depth = 40;
+            LooseDoor loose = StandingDoors.Loosen(from, door, null, Block(2000, 0), Block(2000, 3000))!;
+
+            StandingDoors.Attach(new[] { same }, loose.Door, loose.Placed, out _, turn: true);
+            StandingDoors.Attach(new[] { thinner }, loose.Door, loose.Placed, out _, turn: true);
+
+            Assert.Equal(40, same.Openings[0].Depth);
+            Assert.Null(thinner.Openings[0].Depth);
         }
 
         [Fact]

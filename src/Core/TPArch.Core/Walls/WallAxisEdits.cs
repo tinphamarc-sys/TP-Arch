@@ -89,6 +89,11 @@ namespace TPArch.Core.Walls
                 return result;
             }
 
+            if (!closed && LoopsBack(current))
+            {
+                closed = true; // kéo / PEDIT cho hai đầu nét tim trùng nhau = tường kín, góc liền (24/12)
+            }
+
             List<BulgePoint> now = Clean(current, closed);
             if (now.Count < 2)
             {
@@ -159,6 +164,17 @@ namespace TPArch.Core.Walls
             return result;
         }
 
+        private static bool LoopsBack(IReadOnlyList<BulgePoint>? current)
+        {
+            if (current is null || current.Count < 3)
+            {
+                return false;
+            }
+
+            WallPath.CloseLoop(current.Select(v => new WallVertex(v.Point.X, v.Point.Y, v.Bulge)), 0, out bool closed);
+            return closed;
+        }
+
         private static List<BulgePoint> Clean(IReadOnlyList<BulgePoint>? current, bool closed)
         {
             var list = new List<BulgePoint>();
@@ -173,7 +189,7 @@ namespace TPArch.Core.Walls
                 list.Add(vertex);
             }
 
-            if (closed && list.Count > 1 && list[0].Point.DistanceTo(list[list.Count - 1].Point) <= Tolerance.Length)
+            if (closed && list.Count > 1 && list[0].Point.DistanceTo(list[list.Count - 1].Point) <= WallPath.LoopGap)
             {
                 list.RemoveAt(list.Count - 1); // polyline kín vẽ lặp đỉnh đầu
             }

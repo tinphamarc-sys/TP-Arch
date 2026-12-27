@@ -54,6 +54,18 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Theory]
+        [InlineData("MCA-P1", "A", "1", "MC1-P1")]
+        [InlineData("MCA", "A", "B", "MCB")]
+        [InlineData("MCA-1-P1", "A-1", "B", "MCB-P1")]
+        [InlineData("MCAB-P1", "A", "1", null)] // mặt cắt tên AB, không phải A
+        [InlineData("MCA-P1", "a", "A", null)] // tên block không phân biệt hoa thường
+        [InlineData("", "A", "1", null)]
+        public void RenameSection_Keeps_The_Room_Part(string location, string oldKey, string newKey, string? expected)
+        {
+            Assert.Equal(expected, GroupBlockNames.RenameSection(location, oldKey, newKey));
+        }
+
+        [Theory]
         [InlineData(null, "KIMTON-MBT1-TUONG")]
         [InlineData("", "KIMTON-MBT1-TUONG")]
         [InlineData("{DA}_{VITRI}_{NHOM}", "KIMTON_MBT1_TUONG")]
@@ -301,6 +313,7 @@ namespace TPArch.Core.Tests.Project
             Assert.Null(GroupBlockNames.RenameCode("DAKOTA-MBT1-TRUC", "DA", "KT2")); // "DA" chỉ là một phần chữ
             Assert.Null(GroupBlockNames.RenameCode("KIMTON-MBT1-TRUC", "KIMTON", "KIMTON"));
             Assert.Equal("KT2-MCA-P1-TUONG-2", GroupBlockNames.RenameCode("DA-MCA-P1-TUONG-2", "DA", "KT2"));
+            Assert.Equal("DA-MC1-P1-TUONG-2", GroupBlockNames.RenameCode("DA-MCA-P1-TUONG-2", "MCA-P1", "MC1-P1")); // mặt cắt đổi tên
         }
     }
 }

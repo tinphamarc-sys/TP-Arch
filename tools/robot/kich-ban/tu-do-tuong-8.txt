@@ -1,0 +1,113 @@
+# Rà "tự do" (AGENTS mục 37) — layer khóa: kéo, xóa, thêm cửa khi layer của tường / hatch / cửa / chữ đang khóa thì tool không báo lỗi, không mất gì; cửa đứng trên nét CAD bị tách
+kem _phong
+kem _dem-tuong
+lenh (lay)
+lenh (ke "DAU")
+xong
+mong "lúc đầu" dong co "DAU tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+
+## Khóa layer hatch, ký hiệu, chữ rồi kéo phòng: hatch phủ hết tường đã dài ra
+lam _.UNDO _M
+lenh (progn (command "_.-LAYER" "_LO" "A_Hatch,A_Symbol,A_Text" "") (princ))
+xong
+lam _.STRETCH _C 4000,-150 5200,4200  0,0 500,0
+lenh (ke "KHOA1")
+xong
+in dong
+mong "layer hatch khóa: hatch vẫn phủ hết tường vừa kéo" dong co "KHOA1 tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai37200 dt185"
+anh khoa-hatch-keo
+lam TPA_WALL_REGEN
+lam TPA_ROOM_UPDATE
+lenh (ke "KHOA1B")
+xong
+mong "vẽ lại không đổi gì" dong co "KHOA1B tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai37200 dt185"
+lam _.UNDO _B
+
+## Đóng băng layer hatch rồi kéo phòng, mở lại: hatch đúng tường mới
+lam _.UNDO _M
+lenh (progn (command "_.-LAYER" "_F" "A_Hatch" "") (princ))
+xong
+lam _.STRETCH _C 4000,-150 5200,4200  0,0 500,0
+lenh (progn (command "_.-LAYER" "_T" "A_Hatch" "") (princ))
+xong
+lenh (ke "BANG")
+xong
+in dong
+mong "layer hatch đóng băng: mở lại thấy hatch phủ đúng tường" dong co "BANG tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai37200 dt185"
+lam _.UNDO _B
+
+## Khóa layer hatch rồi dời cả phòng: hatch đi theo
+lam _.UNDO _M
+lenh (progn (command "_.-LAYER" "_LO" "A_Hatch" "") (princ))
+xong
+lam _.MOVE !ngoai !cua0  0,0 0,2500
+lenh (ke "KHOADOI")
+xong
+in dong
+mong "layer hatch khóa: dời cả phòng thì hatch đi theo" dong co "KHOADOI tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+in tatca
+anh khoa-hatch-doi
+lam _.UNDO _B
+
+## Khóa layer cửa rồi xóa tường; khóa layer tường rồi thêm cửa bằng tool
+lam _.UNDO _M
+lenh (progn (command "_.-LAYER" "_LO" "A_Door and Window" "") (princ))
+xong
+lam _.ERASE !ngoai 
+lenh (ke "KHOA2")
+xong
+in dong
+mong "layer cửa khóa: xóa tường thì cửa cũng đi" dong co "KHOA2 tim0 bien0 to0 net0 hatch0 cua/0 mat dai0 dt0"
+lam _.OOPS
+lenh (ke "KHOA2B")
+xong
+in dong
+mong "OOPS đưa lại đủ tường, cửa, hatch" dong co "KHOA2B tim1 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _B
+lam _.UNDO _M
+lenh (progn (command "_.-LAYER" "_LO" "A_Wall" "") (princ))
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 2500,4000
+cho 800
+phim ESC
+xong
+lenh (ke "KHOA3")
+xong
+in dong
+mong "layer tường khóa: vẫn cắt được tường cho cửa mới" dong co "KHOA3 tim1 bien2 to2 net2 hatch2 cua/TUONG/TUONG kin dai33600 dt166"
+anh khoa-tuong-them-cua
+lam _.MOVE !cua0  0,0 600,0
+lenh (ke "KHOA4")
+xong
+in dong
+mong "layer tường khóa: dời cửa thì ô cửa đi theo" dong co "KHOA4 tim1 bien2 to2 net2 hatch2 cua/TUONG/TUONG kin dai33600 dt166"
+lam _.UNDO _B
+lenh (command "_.ERASE" "_ALL" "")
+xong
+
+## Cửa đứng trên nét CAD: EXPLODE cửa thì chỗ cắt vẫn hở, nét cửa ở lại
+lenh _.RECTANG 0,0 4000,220
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+re 2000,110
+cho 300
+bam 2000,110
+cho 800
+phim ESC
+xong
+lenh (lay)
+lenh (ke "CAD")
+xong
+in dong
+nho DAI dailop:0
+in tatca
+lam _.EXPLODE !cua0 
+lenh (ke "CADTACH")
+xong
+in dong
+in tatca
+mong "EXPLODE cửa trên nét CAD: nét tường vẫn hở như đang thấy" dailop:0 >= $DAI
+anh cua-cad-tach

@@ -1,0 +1,257 @@
+# Dải chỉ trần trên mặt cắt sửa bằng lệnh AutoCAD (AGENTS mục 29, 37): dời, xoay, lật, phóng, kéo, cắt ngang, sửa riêng một nét — hình giữ nguyên; nét tường thấy phía sau vẫn bị che, xóa chỉ thì hiện lại
+kem _dem-chi
+lenh _.OSMODE 0
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+lenh _.RECTANG 0,0 5000,2700
+xong
+lenh (setq khung (entlast))
+xong
+lenh (progn (command "_.LINE" "3000,300" "3000,2700" "") (setq sau (entlast)) (princ))
+xong
+lenh TPA_CEILING_MOLDING
+cho 1500
+go C
+phim ENTER
+cho 400
+bam 60,1200
+cho 400
+go 2000,2700
+phim ENTER
+cho 300
+bam 4940,1200
+cho 400
+phim ENTER
+cho 500
+phim ESC
+cho 300
+phim ESC
+xong
+lenh (defun net1 (nhan e) (princ (strcat "\n" nhan " " (ngoac (list e)))) (princ))
+lenh (defun gom2 (/ r) (setq r (ssadd)) (foreach e (append (mep) (theo)) (ssadd e r)) r)
+lenh (setq m1 (car (mep)) tat (gom2) cum (gom2)) 
+xong
+lenh (ssadd sau cum)
+xong
+lenh (chi "VE")
+xong
+lenh (net1 "SAUVE" sau)
+xong
+in dong
+mong "dải trên mặt cắt: nét đáy, hai đầu biên dạng, bốn nét ngang, một góc gấp" dong co "VE mep1 net7 thuong0 dai20354 hop0,2620-5000,2700 [6,2620-4994,2620 d4988 60x80 phong L]"
+mong "nét tường sau dải dừng ở đáy dải" dong co "SAUVE 3000,300-3000,2620"
+in tatca
+anh ve
+
+## Dời cả dải: nét tường sau nó trả lại đủ dài
+lam _.UNDO _M
+lam _.MOVE !tat  0,0 0,-1500 
+lenh (chi "DOI")
+xong
+lenh (net1 "SAUDOI" sau)
+xong
+in dong
+mong "dời cả dải" dong co "DOI mep1 net7 thuong0 dai20354 hop0,1120-5000,1200 [6,1120-4994,1120 d4988 60x80 phong L]"
+mong "nét tường trả lại đủ dài" dong co "SAUDOI 3000,300-3000,2700"
+lam _.UNDO _B
+
+## Dời cả dải cùng nét tường: nét tường vẫn bị che; xóa dải thì nó hiện lại đủ dài; OOPS đưa dải về thì lại che
+lam _.UNDO _M
+lam _.MOVE !cum  0,0 7000,500 
+lenh (chi "CUM")
+xong
+lenh (net1 "SAUCUM" sau)
+xong
+in dong
+mong "dời cả dải cùng nét tường" dong co "CUM mep1 net7 thuong0 dai20354 hop7000,3120-12000,3200 [7006,3120-11994,3120 d4988 60x80 phong L]"
+mong "nét tường vẫn bị che" dong co "SAUCUM 10000,800-10000,3120"
+lam _.ERASE !tat 
+lenh (net1 "SAUXOA" sau)
+xong
+in dong
+mong "xóa dải: nét tường hiện lại đủ dài" dong co "SAUXOA 10000,800-10000,3200"
+lam _.OOPS
+lenh (chi "OOPS")
+xong
+lenh (net1 "SAUOOPS" sau)
+xong
+in dong
+mong "OOPS: dải về" dong co "OOPS mep1 net7 thuong0 dai20354 hop7000,3120-12000,3200 [7006,3120-11994,3120 d4988 60x80 phong L]"
+mong "OOPS: nét tường lại bị che" dong co "SAUOOPS 10000,800-10000,3120"
+lam _.UNDO _B
+
+## Xoay, lật, lật ngược, phóng cả hình
+lam _.UNDO _M
+lam _.ROTATE !cum  0,0 30 
+lenh (chi "XOAY")
+xong
+lenh (net1 "SAUXOAY" sau)
+xong
+in dong
+mong "xoay 30°" dong co "XOAY mep1 net7 thuong0 dai20354 hop-1350,2269-3020,4838 [-1305,2272-3015,4766 d4988 60x80 phong L]"
+mong "xoay: nét tường vẫn bị che" dong co "SAUXOAY 1288,1760-2448,3769"
+anh xoay
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.MIRROR !cum  6000,0 6000,1 _Y 
+lenh (chi "LAT")
+xong
+lenh (net1 "SAULAT" sau)
+xong
+in dong
+mong "lật trái phải" dong co "LAT mep1 net7 thuong0 dai20354 hop7000,2620-12000,2700 [7006,2620-11994,2620 d4988 60x80 phong L]"
+mong "lật: nét tường vẫn bị che" dong co "SAULAT 9000,300-9000,2620"
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.MIRROR !cum  0,3500 1,3500 _Y 
+lenh (chi "LATNGUOC")
+xong
+lenh (net1 "SAUNGUOC" sau)
+xong
+in dong
+mong "lật ngược trên xuống" dong co "LATNGUOC mep1 net7 thuong0 dai20354 hop0,4300-5000,4380 [6,4380-4994,4380 d4988 60x80 phong L]"
+mong "lật ngược: nét tường vẫn bị che" dong co "SAUNGUOC 3000,4380-3000,6700"
+anh lat-nguoc
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.SCALE !cum  0,0 1.5 
+lenh (chi "PHONG")
+xong
+lenh (net1 "SAUPHONG" sau)
+xong
+in dong
+mong "phóng 1,5: cỡ chỉ 90x120" dong co "PHONG mep1 net7 thuong0 dai30531 hop0,3930-7500,4050 [9,3930-7491,3930 d7482 90x120 phong L]"
+mong "phóng: nét tường vẫn bị che" dong co "SAUPHONG 4500,450-4500,3930"
+lam _.UNDO _B
+
+## Kéo đầu phải dài thêm bằng STRETCH; kéo cả góc gấp giữa cùng đầu phải
+lam _.UNDO _M
+lam _.STRETCH _C 4700,2450 5300,2900  0,0 600,0
+lenh (chi "KEO")
+xong
+in dong
+mong "STRETCH đầu phải: dải dài thêm 600" dong co "KEO mep1 net7 thuong0 dai22754 hop0,2620-5600,2700 [6,2620-5594,2620 d5588 60x80 phong L]"
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.STRETCH _C 1700,2450 5300,2900  0,0 600,0
+lenh (chi "KEOGOC")
+xong
+in dong
+mong "STRETCH đầu phải cùng góc gấp" dong co "KEOGOC mep1 net7 thuong0 dai22754 hop0,2620-5600,2700 [6,2620-5594,2620 d5588 60x80 phong L]"
+in tatca
+lam _.UNDO _B
+
+## Xóa riêng một nét ngang: không mọc lại khi dải dời
+lam _.UNDO _M
+lenh (setq g3 (gan 3))
+xong
+lam _.ERASE !g3 
+lenh (chi "XOANET")
+xong
+in dong
+mong "xóa riêng một nét ngang: chỉ mất nét ấy" dong co "XOANET mep1 net6 thuong0 dai15474 hop0,2620-5000,2700 [6,2620-4994,2620 d4988 60x80 phong L]"
+lam _.MOVE !m1  0,0 0,-800 
+lenh (chi "XOANETDOI")
+xong
+in dong
+mong "dời dải: nét đã xóa không mọc lại" dong co "XOANETDOI mep1 net6 thuong0 dai15474 hop0,1820-5000,1900 [6,1820-4994,1820 d4988 60x80 phong L]"
+lam _.UNDO _B
+
+## Đổi màu cả dải rồi đổi chiều cao trên bảng nhỏ: màu giữ
+lam _.UNDO _M
+lam _.CHPROP !tat  _C 1 
+lenh _.ZOOM _W 850,2540 1150,2740
+xong
+bam 1000,2620
+cho 1200
+nhap "Cao chỉ" 120
+cho 1000
+xong
+phim ESC
+phim ESC
+xong
+lenh (chi "CAO120")
+xong
+lenh (mauthua "CAO120M")
+xong
+lenh (net1 "SAUCAO" sau)
+xong
+in dong
+mong "bảng nhỏ đổi chiều cao 120, còn màu đỏ" dong co "CAO120 mep1 net7 thuong0 dai20531 hop0,2580-5000,2700 [9,2580-4991,2580 d4982 90x120 phong 1]"
+mong "mọi nét còn màu người dùng đặt" dong co "CAO120M mau 1"
+mong "nét tường dừng ở đáy mới" dong co "SAUCAO 3000,300-3000,2580"
+anh cao-120
+lam _.UNDO _B
+
+## Chép cả dải cùng nét tường: bản chép là dải riêng, xóa bản chép thì nét tường chép theo hiện đủ dài
+lam _.UNDO _M
+lenh (setq cuoi (entlast))
+xong
+lam _.COPY !cum  0,0 0,-3500 
+lenh (chi "CHEP")
+xong
+in dong
+mong "chép cả dải cùng nét tường: hai dải riêng" dong co "CHEP mep2 net14 thuong0 dai40708 hop0,-880-5000,2700 [6,-880-4994,-880 d4988 60x80 phong L] [6,2620-4994,2620 d4988 60x80 phong L]"
+lenh (setq moi (car (vl-remove sau (gom '((0 . "LINE"))))))
+xong
+lenh (net1 "MOI" moi)
+xong
+in dong
+mong "nét tường chép theo vẫn bị che" dong co "MOI 3000,-3200-3000,-880"
+lenh (setq m2 (car (vl-remove m1 (mep))))
+xong
+lam _.ERASE !m2 
+lenh (net1 "MOIXOA" moi)
+xong
+lenh (net1 "SAUCHEP" sau)
+xong
+in dong
+mong "xóa bản chép: nét tường chép theo hiện đủ dài" dong co "MOIXOA 3000,-3200-3000,-800"
+mong "nét tường gốc không đổi" dong co "SAUCHEP 3000,300-3000,2620"
+lam _.UNDO _B
+
+## Cắt ngang cả dải bằng TRIM: hai dải, đầu mới là nét đứng đúng chỗ cắt
+lam _.UNDO _M
+lenh (defun ke2 (x1 y1 x2 y2) (entmakex (list '(0 . "LINE") '(8 . "0") (list 10 x1 y1 0.0) (list 11 x2 y2 0.0))))
+lenh (defun ngang (e / a b) (vla-getboundingbox (vlax-ename->vla-object e) 'a 'b) (setq a (vlax-safearray->list a) b (vlax-safearray->list b)) (and (< (- (cadr b) (cadr a)) 1) (> (- (car b) (car a)) 1000)))
+lenh (defun xen (c1 c2 x / l) (setq l (vl-remove-if-not 'ngang (append (mep) (theo)))) (apply 'command (append (list "_.TRIM" c1 c2 "") (mapcar '(lambda (e) (list e (vlax-curve-getClosestPointTo e (list x 2700.0 0.0)))) l) (list ""))) (entdel c1) (entdel c2) (princ))
+xong
+lam (xen (ke2 2500.0 2000.0 2500.0 3000.0) (ke2 3500.0 2000.0 3500.0 3000.0) 2800.0)
+lenh (chi "TRIM")
+xong
+lenh (net1 "SAUTRIM" sau)
+xong
+in dong
+mong "TRIM ngang cả dải: hai dải, đầu mới cụt đúng chỗ cắt, không nét thừa" dong co "TRIM mep2 net13 thuong0 dai16514 hop0,2620-5000,2700 [3500,2620-4994,2620 d1494 60x80 phong L] [6,2620-2500,2620 d2494 60x80 phong L]"
+mong "nét tường ở khoảng trống hiện đủ dài" dong co "SAUTRIM 3000,300-3000,2700"
+in tatca
+anh trim-ngang
+lam _.UNDO _B
+
+## Bẻ gãy nét đáy: không còn là chỉ, mọi nét ở lại thành nét thường
+lam _.UNDO _M
+lam (progn (vla-addvertex (vlax-ename->vla-object m1) 1 (vlax-make-variant (vlax-safearray-fill (vlax-make-safearray vlax-vbdouble '(0 . 1)) '(2500.0 2400.0)))) (princ))
+lenh (chi "GAY")
+xong
+in dong
+mong "bẻ gãy nét đáy: mọi nét ở lại, thành nét thường" dong co "GAY mep0 net0 thuong8 dai0 hop0,2400-5000,2700"
+lam _.UNDO _B
+
+## Tách cả dải (EXPLODE): hình ở lại, nét tường vẫn dừng dưới dải
+lam _.UNDO _M
+lam _.EXPLODE !tat 
+lenh (chi "TACH")
+xong
+lenh (net1 "SAUTACH" sau)
+xong
+in dong
+mong "EXPLODE cả dải: hình ở lại" dong co "TACH mep0 net0 thuong33 dai0 hop0,2620-5000,2700"
+mong "EXPLODE: nét tường giữ nguyên" dong co "SAUTACH 3000,300-3000,2620"
+lam _.UNDO _B
+lenh (chi "CUOI")
+xong
+lenh (net1 "SAUCUOI" sau)
+xong
+in dong
+mong "hoàn tác hết: như lúc vừa vẽ" dong co "CUOI mep1 net7 thuong0 dai20354 hop0,2620-5000,2700 [6,2620-4994,2620 d4988 60x80 phong L]"
+mong "hoàn tác hết: nét tường như lúc vừa vẽ" dong co "SAUCUOI 3000,300-3000,2620"

@@ -1,0 +1,200 @@
+# Khối Tường đang đóng, nhà bốn tường rời, bảng thống kê tường (AGENTS mục 29, 37): xóa khối thì bảng thôi đếm, OOPS thì đếm lại; EXPLODE rồi bấm một tường + Delete chỉ mất tường đó; EXPLODE cả khối gốc lẫn bản chép; kéo méo; mọi lệnh sửa trên khối đang đóng
+kem _khoi-tang
+lenh (defun bang (nhan / s o r c x) (vl-load-com) (setq s (ssget "_X" (list (cons 0 "ACAD_TABLE"))) x "") (if s (progn (setq o (vlax-ename->vla-object (ssname s 0)) r 2) (repeat (- (vla-get-Rows o) 2) (setq c 0) (repeat (vla-get-Columns o) (if (/= c 2) (setq x (strcat x (vla-GetText o r c) ";"))) (setq c (1+ c))) (setq x (strcat x "/") r (1+ r))))) (princ (strcat "\n" nhan " BANG " x)) (princ))
+lenh (lay)
+xong
+lenh (sssetfirst nil (ssadd ngoai))
+lam TPA_WALL_EXPLODE
+phim ESC
+lenh _.ZOOM _W -4000,-4000 32000,12000
+xong
+lenh TPA_WALL_SCHEDULE
+cho 1000
+go 14000,9000
+phim ENTER
+cho 800
+xong
+lenh (ke "ROI")
+lenh (bang "ROI")
+xong
+in dong
+mong "nhà bốn tường rời, một cửa" dong co "ROI tim4 bien2 to2 net2 hatch2 cua/TUONG kin dai35000 dt173"
+mong "bảng đếm đủ bốn tường" dong co "ROI BANG 1;T100;4;18.40;5.677"
+lam TPA_GROUP_PACK 2000,2000
+lenh (tuthe "DONG")
+lenh (bang "DONG")
+xong
+in dong
+mong "đóng khối: bảng vẫn đếm bốn tường" dong co "DONG BANG 1;T100;4;18.40;5.677"
+anh dong
+lam _.UNDO _M
+
+## Xóa khối Tường: bảng thống kê không còn tường nào; OOPS: đếm lại đủ
+lam _.ERASE (khoi "TUONG") 
+lenh (tuthe "XOA")
+lenh (bang "XOA")
+xong
+in dong
+mong "xóa khối: bảng không còn tường" dong co "XOA BANG ;TỔNG;0;0.00;0.000"
+mong "khối Vật dụng đứng yên" dong co "XOA TUONG VATDUNG [-1500,-1500 1 1 0]"
+anh xoa
+lam _.OOPS
+lenh (tuthe "OOPS")
+lenh (bang "OOPS")
+xong
+in dong
+mong "OOPS: khối về chỗ cũ" dong co "OOPS TUONG [-1500,-1500 1 1 0] VATDUNG [-1500,-1500 1 1 0]"
+mong "OOPS: bảng đếm lại đủ" dong co "OOPS BANG 1;T100;4;18.40;5.677"
+lam TPA_GROUP_UNPACK (ssname (khoi "TUONG") 0)
+lenh (ke "OOPSMO")
+lenh (mon "OOPSMO")
+xong
+in dong
+mong "mở khối vừa OOPS: đủ tường, cửa" dong co "OOPSMO tim4 bien2 to2 net2 hatch2 cua/TUONG kin dai35000 dt173"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Xóa khối Tường rồi Ctrl+Z một lần
+lam _.ERASE (khoi "TUONG") 
+lam _.U
+lenh (tuthe "LUI")
+lenh (bang "LUI")
+xong
+in dong
+mong "Ctrl+Z một lần: bảng đếm lại đủ" dong co "LUI BANG 1;T100;4;18.40;5.677"
+mong "Ctrl+Z một lần: khối về chỗ cũ" dong co "LUI TUONG [-1500,-1500 1 1 0] VATDUNG [-1500,-1500 1 1 0]"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## EXPLODE khối Tường: bốn tường rời ở Model; bấm tường trái rồi Delete thì chỉ tường trái mất
+lam _.EXPLODE (khoi "TUONG") 
+lenh (ke "NO")
+lenh (mon "NO")
+lenh (bang "NO")
+xong
+in dong
+mong "EXPLODE: bốn tường rời, một cửa" dong co "NO tim4 bien2 to2 net2 hatch2 cua/TUONG kin dai35000 dt173"
+mong "EXPLODE: bảng vẫn đếm bốn tường" dong co "NO BANG 1;T100;4;18.40;5.677"
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+phim ESC
+bam -50,1000
+cho 700
+phim DEL
+xong
+cho 500
+lenh (ke "NOXOA")
+lenh (bang "NOXOA")
+xong
+in dong
+mong "chỉ tường trái mất" dong co "NOXOA tim3 bien3 to3 net3 hatch3 cua/TUONG kin dai26800 dt131"
+mong "bảng còn ba tường" dong co "NOXOA BANG 1;T100;3;14.20"
+anh no-roi-xoa-tuong-trai
+lam TPA_WALL_REGEN
+lenh (ke "NOXOAVE")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "NOXOAVE tim3 bien3 to3 net3 hatch3 cua/TUONG kin dai26800 dt131"
+lam _.U
+lam _.U
+lenh (ke "NOLUI")
+lenh (bang "NOLUI")
+xong
+in dong
+mong "Ctrl+Z: đủ bốn tường" dong co "NOLUI tim4 bien2 to2 net2 hatch2 cua/TUONG kin dai35000 dt173"
+mong "Ctrl+Z: bảng đếm lại đủ" dong co "NOLUI BANG 1;T100;4;18.40;5.677"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Chép khối Tường rồi EXPLODE cả hai một lượt: hai nhà, mỗi nhà bốn tường, một cửa
+lam _.COPY (khoi "TUONG")  0,0 12000,0 
+lenh (tuthe "CHEP")
+lenh (bang "CHEP")
+xong
+in dong
+mong "chép khối là chép hình: bảng vẫn bốn tường" dong co "CHEP BANG 1;T100;4;18.40;5.677"
+lam _.EXPLODE (khoi "TUONG") 
+lenh (tuthe "HAI")
+lenh (ke "HAI")
+lenh (mon "HAI")
+lenh (bang "HAI")
+xong
+in dong
+mong "hai nhà, mỗi nhà bốn tường, một cửa" dong co "HAI tim8 bien4 to4 net4 hatch4 cua/TUONG/TUONG kin dai70000 dt346"
+mong "hai cửa, hai cột đúng chỗ" dong co "HAI CUA [13510,-50 1 1 0] [1510,-50 1 1 0] COT [17050,4050 1 1 0] [5050,4050 1 1 0]"
+mong "bảng đếm tám tường" dong co "HAI BANG 1;T100;8;36.80;11.354"
+lam TPA_WALL_REGEN
+lenh (ke "HAIVE")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "HAIVE tim8 bien4 to4 net4 hatch4 cua/TUONG/TUONG kin dai70000 dt346"
+lenh _.ZOOM _W -4000,-4000 32000,12000
+xong
+anh no-ca-hai
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Chép khối Tường rồi EXPLODE bản chép: bản gốc vẫn là khối Tường, tường trong khối vẫn đếm một lần
+lam _.COPY (khoi "TUONG")  0,0 12000,0 
+lam _.EXPLODE (ssadd (ssname (khoi "TUONG") 0)) 
+lenh (tuthe "NOCHEP")
+lenh (ke "NOCHEP")
+lenh (mon "NOCHEP")
+lenh (bang "NOCHEP")
+xong
+in dong
+mong "nhà vừa nổ: bốn tường rời, một cửa" dong co "NOCHEP tim4 bien2 to2 net2 hatch2 cua/TUONG kin dai35000 dt173"
+mong "bảng đếm cả nhà trong khối lẫn nhà vừa nổ" dong co "NOCHEP BANG 1;T100;8;36.80;11.354"
+lam TPA_WALL_REGEN
+lenh (tuthe "NOCHEPVE")
+lenh (ke "NOCHEPVE")
+lenh (bang "NOCHEPVE")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "NOCHEPVE tim4 bien2 to2 net2 hatch2 cua/TUONG kin dai35000 dt173"
+mong "khối gốc vẫn đóng" dong co "NOCHEPVE TUONG [-1500,-1500 1 1 0] VATDUNG [-1500,-1500 1 1 0]"
+anh no-ban-chep
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Kéo méo khối Tường (hai chiều phóng khác nhau): giữ đúng hình, báo một dòng; thôi méo thì như cũ
+lenh (defun phongx (x / d) (setq d (entget (ssname (khoi "TUONG") 0))) (entmod (subst (cons 41 x) (assoc 41 d) d)) (princ))
+lam (phongx 1.5)
+lenh (tuthe "MEO")
+xong
+in dong
+mong "báo một dòng" dong co "hai chiều phóng khác nhau"
+mong "kéo méo: giữ đúng hình" dong co "MEO TUONG [-1500,-1500 1.5 1 0]"
+anh keo-meo
+lam _.MOVE (khoi "TUONG")  0,0 1000,500
+lenh (tuthe "MEODOI")
+xong
+in dong
+mong "dời khối méo: đúng chỗ người dùng để" dong co "MEODOI TUONG [-500,-1000 1.5 1 0]"
+lam _.U
+lenh (tuthe "MEOLUI")
+xong
+in dong
+mong "Ctrl+Z một lần lùi đúng một lần dời" dong co "MEOLUI TUONG [-1500,-1500 1.5 1 0]"
+lam (phongx 1.0)
+lenh (tuthe "THANG")
+xong
+in dong
+mong "hết méo" dong co "THANG TUONG [-1500,-1500 1 1 0]"
+lam TPA_GROUP_UNPACK (ssname (khoi "TUONG") 0)
+lenh (ke "THANGMO")
+lenh (mon "THANGMO")
+xong
+in dong
+mong "hết méo rồi mở ra: đủ tường, cửa" dong co "THANGMO tim4 bien2 to2 net2 hatch2 cua/TUONG kin dai35000 dt173"
+lam _.UNDO _B
+
+## Mọi lệnh sửa trên khối Tường, khối Vật dụng đang đóng
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+lenh (setq kt (khoi "TUONG"))
+xong
+tudo "khối Tường đang đóng" !kt "" TPA_WALL_REGEN
+lenh (setq kv (khoi "VATDUNG"))
+xong
+tudo "khối Vật dụng đang đóng" !kv "" TPA_COMPONENT_REGEN

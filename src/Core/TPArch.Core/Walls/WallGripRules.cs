@@ -69,6 +69,37 @@ namespace TPArch.Core.Walls
             return true;
         }
 
+        /// <summary>
+        /// Kéo một đầu tường về đầu kia → tường kín, góc liền (24/12, <see cref="WallPath.CloseLoop"/>); <paramref name="reach"/> = khoảng hở còn tự nối (tường tắt trim giao: chỉ
+        /// khi hai đầu trùng nhau). Cửa giữ chỗ trên bản vẽ.
+        /// </summary>
+        public static bool CloseLoop(Wall wall, double reach = 0)
+        {
+            if (wall is null || wall.Closed || wall.IsFree)
+            {
+                return false;
+            }
+
+            List<WallVertex> path = WallPath.CloseLoop(wall.Path, wall.NoJoin ? 0 : reach, out bool closed);
+            if (!closed)
+            {
+                return false;
+            }
+
+            WallPathFrame before = FrameOf(wall);
+            List<(WallOpening Opening, Vector2? Point)> centers = wall.Openings.Select(o => (o, PointAtStation(before, o.Station))).ToList();
+            wall.Path = path;
+            wall.Closed = true;
+            wall.Shared = null;
+            WallPathFrame after = FrameOf(wall);
+            foreach (var entry in centers.Where(c => c.Point.HasValue))
+            {
+                entry.Opening.Station = after.Project(entry.Point!.Value, out _);
+            }
+
+            return true;
+        }
+
         /// <summary>Grip giữa mỗi đoạn cong (G5b): (chỉ số đoạn gốc, điểm giữa cung).</summary>
         public static List<(int Segment, Vector2 Point)> ArcMids(Wall wall)
         {
@@ -116,7 +147,10 @@ namespace TPArch.Core.Walls
             return true;
         }
 
-        /// <summary>Trượt cửa tới điểm chiếu của <paramref name="to"/> lên tường (kẹp trong chiều dài tường). False nếu không thấy cửa.</summary>
+        /// <summary>
+        /// Trượt cửa tới điểm chiếu của <paramref name="to"/> lên tường, dừng ở chỗ còn vừa (<see cref="NearestFit"/>): sát nách, sát cửa bên cạnh — không chồng lên nhau rồi bị trả về chỗ cũ.
+        /// False nếu không thấy cửa.
+        /// </summary>
         public static bool MoveOpening(Wall wall, string openingId, Vector2 to)
         {
             WallOpening? opening = wall?.Openings.FirstOrDefault(o => o.Id == openingId);
@@ -128,8 +162,48 @@ namespace TPArch.Core.Walls
             WallPathFrame frame = FrameOf(wall);
             double station = frame.Project(to, out _);
             double half = opening.Width / 2;
-            opening.Station = frame.Total <= opening.Width ? frame.Total / 2 : Math.Max(half, Math.Min(frame.Total - half, station));
+            opening.Station = NearestFit(wall, opening, station) ?? (frame.Total <= opening.Width ? frame.Total / 2 : Math.Max(half, Math.Min(frame.Total - half, station)));
             return true;
+        }
+
+        /// <summary>
+        /// Station gần <paramref name="station"/> nhất mà <paramref name="opening"/> nằm vừa trên <paramref name="wall"/> (giữa hai nách, cửa khác, chỗ giao tường); khoảng trống ngay đó hẹp hơn
+        /// cửa → khoảng gần nhất đủ chỗ. Null = không khoảng nào đủ.
+        /// </summary>
+        public static double? NearestFit(Wall wall, WallOpening opening, double station)
+        {
+            if (wall is null)
+            {
+                throw new ArgumentNullException(nameof(wall));
+            }
+
+            if (opening is null)
+            {
+                throw new ArgumentNullException(nameof(opening));
+            }
+
+            WallPathFrame frame = FrameOf(wall);
+            IReadOnlyList<(double Lo, double Hi)> limits = WallGeometry.SegmentLimits(wall);
+            List<(double A, double B)> solid = wall.Openings.Where(o => o.Id != opening.Id).Select(o => (o.Start, o.End)).Concat(WallValidator.JoinBlocks(wall)).OrderBy(g => g.Item1).ToList();
+            double half = opening.Width / 2;
+            double? best = null;
+            for (int k = 0; k < limits.Count; k++)
+            {
+                double from = frame.SegmentStart(k) + limits[k].Lo, end = frame.SegmentStart(k) + limits[k].Hi;
+                foreach ((double a, double b) in solid.Concat(new[] { (end, end) }))
+                {
+                    double to = Math.Min(a, end);
+                    if (to - from >= opening.Width - Tolerance.Length)
+                    {
+                        double at = Math.Max(from + half, Math.Min(to - half, station));
+                        best = best is double old && Math.Abs(old - station) <= Math.Abs(at - station) ? old : at;
+                    }
+
+                    from = Math.Max(from, b);
+                }
+            }
+
+            return best;
         }
 
         /// <summary>

@@ -1,0 +1,85 @@
+# Mở khối (BEDIT) khung mặt cắt, đường cắt mà sửa tay (AGENTS mục 29, 37): nét thêm còn, nét xóa không mọc lại, nét tô màu giữ màu khi đường cắt dài ra, tường dời, tường dài ra. Khối đã đổi tên, lệnh gõ tay: một lần Ctrl+Z về hết.
+kem _phong
+kem _dem-khung
+kem _ky-hieu
+kem _mat-cat-aa
+# mau n = các nét màu n trong khối khung (đầu>cuối); tim = tìm nét theo điều kiện hai đầu
+lenh (defun ten (e) (cdr (assoc 2 (entget e))))
+lenh (defun mau (e m / b d r) (setq r "" b (cdr (assoc -2 (tblsearch "BLOCK" (ten e))))) (while b (setq d (entget b)) (if (= (cdr (assoc 62 d)) m) (setq r (strcat r " " (cho2 (cdr (assoc 10 d))) (if (assoc 11 d) (strcat ">" (cho2 (cdr (assoc 11 d)))) "")))) (setq b (entnext b))) r)
+lenh (defun tay (nhan) (princ (strcat "\n" nhan " do" (mau kmc 1) " tim" (mau kmc 6) " xanh" (mau kmc 5) " |" (trengiay kmc) " <" (itoa (trong kmc)) ">")) (princ))
+lenh (defun tim (w ham / i r) (setq i 0) (repeat (sslength w) (if (apply ham (list (cdr (assoc 10 (entget (ssname w i)))) (cdr (assoc 11 (entget (ssname w i)))))) (setq r (ssname w i))) (setq i (1+ i))) r)
+xong
+lenh (tay "DAU")
+xong
+in dong
+mong "lúc đầu chưa có nét tô màu" dong co "DAU do tim xanh | giay 9400 9500 14500 14600 <32>"
+
+## Trong khối khung: thêm nét đỏ, xóa một vạch cos, tô tím mặt trong tường phải, tô xanh nét đỉnh tường sau
+lenh (progn (command "_.-BEDIT" (ten kmc)) (princ))
+xong
+cho 1500
+lenh (progn (command "_.LINE" "1000,1000" "2000,1500" "") (command "_.CHPROP" (entlast) "" "_C" "1" "") (princ))
+xong
+lenh (setq s (ssget "_X" '((0 . "LINE") (8 . "A_Grid"))) w (ssget "_X" '((0 . "LINE") (8 . "A_Wall"))))
+lenh (setq netdung (tim w '(lambda (p q) (and (< (abs (- (car p) (car q))) 1) (< (abs (- (car p) 5500)) 1)))) netngang (tim w '(lambda (p q) (and (< (abs (- (cadr p) (cadr q))) 1) (> (cadr p) 3000) (> (abs (- (car p) (car q))) 3000)))))
+xong
+lenh (progn (command "_.ERASE" (ssname s 0) "") (command "_.CHPROP" netdung "" "_C" "6" "") (command "_.CHPROP" netngang "" "_C" "5" "") (princ))
+xong
+lam (progn (command "_.BCLOSE" "_S") (princ))
+cho 2000
+lam TPA_VIEW_UPDATE
+lenh (tay "MO")
+xong
+in dong
+mong "sửa trong khối: nét đỏ thêm vào, nét tím, nét xanh, thiếu một vạch cos" dong co "MO do 1000,1000>2000,1500 tim 5500,0>5500,3200 xanh 501,3200>5500,3200 | giay 9400 9500 14500 14600 <32>"
+
+## Kéo dài đường cắt 1500 ở đầu trái: phần sửa tay đi theo tường
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+lam _.STRETCH _C -700,1800 -300,2200  0,0 -1500,0
+lenh (tay "DAI")
+xong
+in dong
+mong "kéo dài đường cắt: phần sửa tay đi theo tường" dong co "DAI do 2500,1000>3500,1500 tim 7000,0>7000,3200 xanh 2001,3200>7000,3200 | giay 9400 9500 14500 14600 <32>"
+
+## Tường phải ra 300, tường sau dài theo: màu đi theo nét
+lam _.STRETCH _C 4500,-500 5450,4500  0,0 300,0
+lam TPA_VIEW_UPDATE
+lenh (tay "KEO")
+xong
+in dong
+mong "tường dài ra: màu đi theo nét" dong co "KEO do 2500,1000>3500,1500 tim 7300,0>7300,3200 xanh 2001,3200>7300,3200 | giay 9400 9500 14800 14900 <32>"
+lenh _.ZOOM _W 5500,-2500 17500,5000
+xong
+anh sua-tay
+
+## Đổi tên khối, mở bằng lệnh gõ, kéo đầu phải trong khối 1500: mặt cắt dài theo, một lần Ctrl+Z về hết
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+lenh (progn (command "_.-RENAME" "_B" (ten kmc) "KHUNG-A") (command "_.-RENAME" "_B" (ten cat) "DUONG-A") (princ))
+xong
+lenh (defun go2 (nhan) (princ (strcat "\n" nhan " " (motcat cat) " " (ten cat) " | " (motkhung kmc) " " (ten kmc))) (princ))
+lenh (go2 "TEN")
+xong
+in dong
+mong "khối đổi tên vẫn là đường cắt, khung của tool" dong co "TEN cat -2000,2000>5500,2000 nhin 0,1 A/A DUONG-A | khung 7500,0 g0 s1 <32> to 2 dung 1900 2000 7300 7400 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14800 14900 KHUNG-A"
+lenh _.-BEDIT DUONG-A
+xong
+cho 1500
+lenh _.STRETCH _C 7200,-60 7700,60  0,0 1500,0
+xong
+lenh _.BSAVE
+xong
+lam _.BCLOSE
+cho 2000
+lenh (go2 "GO")
+xong
+in dong
+mong "kéo đầu phải trong khối: mặt cắt dài theo" dong co "GO cat -2000,2000>7000,2000 nhin 0,1 A/A DUONG-A | khung 7500,0 g0 s1 <32> to 2 dung 1900 2000 7300 7400 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14800 14900 KHUNG-A"
+phim CTRL+Z
+xong
+cho 1000
+lenh (progn (princ (strcat "\nGOLUI " (motkhung kmc) " " (ten kmc))) (princ))
+xong
+in dong
+mong "một lần Ctrl+Z: khung về như cũ" dong co "GOLUI khung 7500,0 g0 s1 <32> to 2 dung 1900 2000 7300 7400 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14800 14900 KHUNG-A"

@@ -1,0 +1,10 @@
+# Rà "tự do" (AGENTS mục 37) — phòng trên mặt bằng: tường (nét, hatch), cửa, tag phòng, cos; mỗi thứ MOVE … EXPLODE, OOPS, Ctrl+Z một lần
+
+## Phòng 5 × 4 m có một cửa đi, tag
+kem _phong
+in tatca
+anh phong
+
+## Từng món
+tudo "phòng" tung "" "" 9000,700
+anh sau-tung-mon

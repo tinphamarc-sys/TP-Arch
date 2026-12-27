@@ -1,0 +1,160 @@
+# Chỉ trần trên mặt bằng sửa bằng lệnh AutoCAD (AGENTS mục 29, 37): dời / xóa / đổi màu riêng một nét, phóng, lật, cắt, nối, tách, cắt rồi dán — hình giữ nguyên, số liệu đọc theo hình, Ctrl+Z một lần
+kem _phong
+kem _dem-chi
+lenh TPA_CEILING_MOLDING
+cho 1500
+nut "Phòng"
+cho 300
+go P
+phim ENTER
+cho 400
+bam 3000,1000
+cho 1000
+phim ESC
+cho 300
+phim ESC
+xong
+lenh (setq m1 (car (mep)) g1 (gan 0) g2 (gan 1) lung (gan 3))
+xong
+lenh (chi "VE")
+xong
+in dong
+mong "chỉ trần cả phòng: mép, ba gân, nét lưng, bốn nét góc" dong co "VE mep1 net8 thuong0 dai71763 hop0,0-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"
+anh ve
+
+## Dời riêng một gân: nét đó thành của người dùng, dải chỉ không vẽ lại nét ấy; dời mép thì các nét còn lại đi theo
+lam _.UNDO _M
+lam _.MOVE !g1  0,0 0,-600 
+lenh (chi "GANDOI")
+xong
+in dong
+mong "dời riêng một gân: gân ấy thành nét của người dùng, không vẽ thêm gân khác" dong co "GANDOI mep1 net7 thuong1 dai53811 hop0,-594-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"
+lam _.MOVE !m1  0,0 0,300 
+lenh (chi "GANDOITHEO")
+xong
+in dong
+mong "dời mép: các nét còn lại đi theo, gân dời riêng đứng yên" dong co "GANDOITHEO mep1 net7 thuong1 dai53811 hop0,-594-5000,4300 [60,360-4940,4240 d17520 60x80 phong L]"
+anh gan-doi-rieng
+lam _.UNDO _B
+
+## Xóa riêng một gân: không mọc lại, kể cả khi mép dời; OOPS đưa lại thì nó lại theo mép
+lam _.UNDO _M
+lam _.ERASE !g2 
+lenh (chi "GANXOA")
+xong
+in dong
+mong "xóa riêng một gân: chỉ mất gân ấy" dong co "GANXOA mep1 net7 thuong0 dai53859 hop0,0-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"
+lam _.OOPS
+lenh (chi "GANOOPS")
+xong
+in dong
+mong "OOPS: gân về" dong co "GANOOPS mep1 net8 thuong0 dai71763 hop0,0-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"
+lam _.MOVE !m1  0,0 0,300 
+lenh (chi "OOPSTHEO")
+xong
+in dong
+mong "gân vừa OOPS lại đi theo mép" dong co "OOPSTHEO mep1 net8 thuong0 dai71763 hop0,300-5000,4300 [60,360-4940,4240 d17520 60x80 phong L]"
+lam _.ERASE !g2 
+lam _.MOVE !m1  0,0 0,-300 
+lenh (chi "XOATHEO")
+xong
+in dong
+mong "gân đã xóa không mọc lại khi mép dời" dong co "XOATHEO mep1 net7 thuong0 dai53859 hop0,0-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"
+lam _.UNDO _B
+
+## Đổi màu cả dải rồi đổi bề rộng trên bảng nhỏ: màu giữ, không nét nào vẽ chồng
+lam _.UNDO _M
+lenh (setq tat (ssget "_X" '((8 . "A_Phao"))))
+xong
+lam _.CHPROP !tat  _C 1 
+bam 3000,30
+cho 1200
+nhap "Rộng chỉ" 90
+cho 1000
+xong
+phim ESC
+phim ESC
+xong
+lenh (chi "RONG90")
+xong
+lenh (mauthua "RONG90M")
+xong
+in dong
+mong "bảng nhỏ đổi bề rộng 90: đủ nét, không nét chồng, còn màu đỏ" dong co "RONG90 mep1 net8 thuong0 dai71645 hop0,0-5000,4000 [90,90-4910,3910 d17280 90x120 phong 1]"
+mong "mọi nét còn màu người dùng đặt" dong co "RONG90M mau 1"
+anh rong-90
+lam _.UNDO _B
+
+## Phóng, lật cả dải; phóng riêng mép: số đo trên bảng nhỏ theo hình
+lam _.UNDO _M
+lenh (setq tat (ssget "_X" '((8 . "A_Phao"))))
+xong
+lam _.SCALE !tat  0,0 1.5 
+lenh (chi "PHONG")
+xong
+in dong
+mong "phóng cả dải 1,5: cỡ chỉ 90x120" dong co "PHONG mep1 net8 thuong0 dai107645 hop0,0-7500,6000 [90,90-7410,5910 d26280 90x120 phong L]"
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.SCALE !m1  0,0 1.5 
+lenh (chi "PHONGMEP")
+xong
+in dong
+mong "phóng riêng mép: cả dải theo" dong co "PHONGMEP mep1 net8 thuong0 dai107645 hop0,0-7500,6000 [90,90-7410,5910 d26280 90x120 phong L]"
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.MIRROR !tat  6000,0 6000,1 _Y 
+lenh (chi "LAT")
+xong
+in dong
+mong "lật cả dải" dong co "LAT mep1 net8 thuong0 dai71763 hop7000,0-12000,4000 [7060,60-11940,3940 d17520 60x80 phong L]"
+lam _.MIRROR !m1  6000,0 6000,1 _Y 
+lenh (chi "LATMEP")
+xong
+in dong
+mong "lật riêng mép: cả dải theo" dong co "LATMEP mep1 net8 thuong0 dai71763 hop0,0-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"
+lam _.UNDO _B
+
+## Tách mép ra (EXPLODE): các nét còn lại đứng yên, thành nét thường
+lam _.UNDO _M
+lam _.EXPLODE !m1 
+lenh (chi "TACH")
+xong
+in dong
+mong "EXPLODE mép: hình ở lại, thành nét thường" dong co "TACH mep0 net0 thuong12 dai0 hop0,0-5000,4000"
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.EXPLODE !tat 
+lenh (chi "TACHHET")
+xong
+in dong
+mong "EXPLODE cả dải: hình ở lại, thành nét thường" dong co "TACHHET mep0 net0 thuong24 dai0 hop0,0-5000,4000"
+lam _.UNDO _B
+
+## Chép riêng một gân = nét thường; chép cả dải = chỉ riêng; chép rồi xóa bản gốc (cắt, dán) = vẫn chỉ đó, còn gắn phòng
+lam _.UNDO _M
+lam _.COPY !g1  0,0 7000,0 
+lenh (chi "CHEPGAN")
+xong
+in dong
+mong "chép riêng một gân = một nét thường" dong co "CHEPGAN mep1 net8 thuong1 dai71763 hop0,0-11994,4000 [60,60-4940,3940 d17520 60x80 phong L]"
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.COPY !tat  0,0 7000,0 
+lenh (chi "CHEP")
+xong
+in dong
+mong "chép cả dải = hai dải riêng" dong co "CHEP mep2 net16 thuong0 dai143527 hop0,0-12000,4000 [60,60-4940,3940 d17520 60x80 phong L] [7060,60-11940,3940 d17520 60x80 phong L]"
+anh chep-ca-dai
+lam _.UNDO _B
+lam _.UNDO _M
+lam (progn (command "_.COPY" tat "" "0,0" "0,-6000") (command "_.ERASE" tat "") (princ))
+lenh (chi "CATDAN")
+xong
+in dong
+mong "cắt rồi dán: vẫn một dải ấy ở chỗ mới" dong co "CATDAN mep1 net8 thuong0 dai71763 hop0,-6000-5000,-2000 [60,-5940-4940,-2060 d17520 60x80 phong L]"
+lam _.UNDO _B
+lenh (chi "CUOI")
+xong
+in dong
+mong "hoàn tác hết: như lúc vừa vẽ" dong co "CUOI mep1 net8 thuong0 dai71763 hop0,0-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"

@@ -39,6 +39,20 @@ namespace TPArch.Core.Tests.Interior
             Assert.Equal((1600d, 900d, 0d), (model.Width, model.Depth, model.Height));
         }
 
+        /// <summary>Đang đặt đồ trên mặt đứng mà lấy một hình: đó là mặt đứng của món, không phải mặt bằng.</summary>
+        [Fact]
+        public void One_Shape_Taken_On_An_Elevation_Is_That_Face()
+        {
+            List<List<DoorSampleShape>> sofa = FurnitureModelRules.Cluster(Parts(Rect(0, 0, 2200, 800), Line(100, 400, 2100, 400)));
+            FurnitureModel front = FurnitureModelRules.Create(FurnitureModelRules.Recognize(sofa, FurnitureView.Front), 1800, 900)!;
+            Assert.Equal((2200d, 900d, 800d), (front.Width, front.Depth, front.Height));
+            Assert.NotNull(front.Front);
+            Assert.Null(front.Plan);
+            FurnitureModel side = FurnitureModelRules.Create(FurnitureModelRules.Recognize(sofa, FurnitureView.Side), 1800, 900)!;
+            Assert.Equal((1800d, 2200d, 800d), (side.Width, side.Depth, side.Height));
+            Assert.Null(FurnitureModelRules.Create(FurnitureModelRules.Recognize(sofa, FurnitureView.Front))); // sâu không biết: như trước
+        }
+
         [Theory]
         [InlineData(0, 2000)] // mặt đứng nằm trên mặt bằng
         [InlineData(2500, 0)] // mặt đứng nằm bên phải
@@ -127,12 +141,12 @@ namespace TPArch.Core.Tests.Interior
             const string File = "Phòng khách\\Sofa\\Sofa góc.dwg";
             FurnitureModel a = FurnitureModelRules.Create(Read(Rect(0, 0, 1000, 600)))!, b = FurnitureModelRules.Create(Read(Rect(0, 0, 1000, 600), Line(0, 100, 1000, 100)))!;
             string name = FurnitureModelRules.BlockName(File, a, 1000, 600);
-            Assert.StartsWith("TPA_NTF_Phòng khách_Sofa_Sofa góc_1000x600_", name);
+            Assert.StartsWith("TPA_NTF_Phong khach_Sofa_Sofa goc_1000x600_", name); // tên block không dấu
             Assert.NotEqual(name, FurnitureModelRules.BlockName(File, b, 1000, 600));
             Assert.True(FurnitureAdoption.IsFromFile(name, File));
             Assert.True(FurnitureAdoption.IsFromFile("TPA_NTF_Sofa cũ", "Sofa cũ.dwg"));
             Assert.False(FurnitureAdoption.IsFromFile(name, "Phòng khách\\Sofa\\Sofa.dwg"));
-            Assert.Equal("Phòng khách_Sofa_Sofa góc.dwg", FurnitureAdoption.FromBlock(name, null, 1000, 600)!.Key);
+            Assert.Equal("Phong khach_Sofa_Sofa goc.dwg", FurnitureAdoption.FromBlock(name, null, 1000, 600)!.Key);
         }
 
         [Fact]

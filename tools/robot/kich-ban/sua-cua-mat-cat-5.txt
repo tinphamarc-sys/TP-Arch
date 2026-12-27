@@ -1,0 +1,129 @@
+# Sửa tự do cửa trên mặt cắt (tiếp): tay nắm, STRETCH, hai cửa sổ dời cùng lúc, đổi màu, xóa riêng nét, EXPLODE
+
+kem _cua-mat-cat
+lenh TPA_OPENING_ADD
+cho 1000
+nut "S1[2]"
+cho 300
+bam 4000,1500
+cho 300
+bam 7000,1500
+cho 300
+phim ENTER
+xong
+lenh _.ZOOM _W 3200,-200 4900,3700
+xong
+
+## Tay nắm giữa cạnh trên: kéo cao thêm 300
+bam 3885,1500
+cho 900
+bam 4002,2300
+cho 400
+go @0,300
+phim ENTER
+xong
+cho 1000
+lenh (mon "a" "opening" 1)
+xong
+in dong
+mong "cao thêm 300, lanh tô theo" dong co "a=3885,900,4120,2600"
+mong "lanh tô" dong co "lintel.top 3900,2620,4100,2720"
+mong "bảng nhỏ ghi số mới" chu:"Cao cửa" co 1700
+lenh (tuong)
+xong
+in dong
+mong "tường theo" dong co "tuong[3900,2720,4100,3500"
+anh tay-nam
+phim ESC
+phim ESC
+xong
+
+## STRETCH đáy ô xuống 200
+lenh _.STRETCH _C 3850,860 4150,1000
+phim ENTER
+go 0,0
+phim ENTER
+go 0,-200
+phim ENTER
+xong
+cho 1000
+lenh (mon "b" "opening" 1)
+xong
+in dong
+mong "đáy ô xuống 700" dong co "b=3885,700,4120,2600"
+lenh (tuong)
+xong
+in dong
+mong "tường dưới theo" dong co "tuong[3900,0,4100,580"
+
+## Hai cửa sổ dời cùng lúc
+lenh _.ZOOM _W -1500,-1500 10500,5500
+xong
+lenh (defun hai (/ s i e r) (setq s (ssget "_X" '((0 . "LWPOLYLINE") (-3 ("TPA_MC")))) i 0 r (ssadd)) (while (< i (sslength s)) (setq e (ssname s i)) (if (= (loai e) "opening") (ssadd e r)) (setq i (1+ i))) r)
+lenh _.MOVE (hai)
+phim ENTER
+go 0,0
+phim ENTER
+go 0,100
+phim ENTER
+xong
+cho 1000
+lenh (tuong)
+xong
+in dong
+mong "tường thứ nhất hở đúng chỗ mới" dong co "tuong[3900,0,4100,680"
+mong "tường thứ hai hở đúng chỗ mới" dong co "tuong[6900,0,7100,880"
+mong "tường thứ hai, mảnh trên" dong co "tuong[6900,2520,7100,3500"
+
+## Đổi màu nét ô, xóa riêng lanh tô trên: sửa tiếp thì vẫn giữ
+lenh (progn (foreach x (list 0 1) (command "_.CHPROP" (hai) "" "_C" "1" "")) (princ))
+xong
+cho 800
+lenh _.ZOOM _W 6200,-200 7900,3700
+xong
+lenh _.ERASE
+bam 7000,2520
+phim ENTER
+xong
+cho 800
+lenh _.MOVE
+bam 6885,1700
+phim ENTER
+go 0,0
+phim ENTER
+go 0,-100
+phim ENTER
+xong
+cho 1000
+lenh (mon "c" "opening" 0)
+xong
+in dong
+mong "ô về cao đáy 900" dong co "c=6885,900,7120,2300"
+mong "lanh tô đã xóa: không vẽ lại" dong khong "lintel.top 6900,2320"
+mong "thân cửa còn" dong co "body 6970,900,7030,2300"
+lenh (progn (setq q (hai) i 0 r "") (while (< i (sslength q)) (setq r (strcat r " " (itoa (cdr (assoc 62 (entget (ssname q i)))))) i (1+ i))) (princ (strcat "mau=" r ".")) (princ))
+xong
+mong "màu người dùng đổi vẫn giữ" dong co "mau= 1 1."
+anh xoa-lanh-to
+
+## EXPLODE nét ô: thành nét thường, tường để nguyên
+nho L so:Line
+lenh _.EXPLODE
+bam 6885,1700
+phim ENTER
+xong
+cho 1000
+lenh (mon "d" "opening" 0)
+xong
+in dong
+mong "tool thôi quản ô đó" dong co "con 1"
+lenh (tuong)
+xong
+in dong
+mong "tường để nguyên chỗ hở" dong co "tuong[6900,2420,7100,3500"
+phim CTRL+Z
+xong
+cho 800
+lenh (mon "e" "opening" 0)
+xong
+mong "Ctrl+Z một lần: ô về" dong co "con 2"

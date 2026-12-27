@@ -218,6 +218,11 @@ namespace TPArch.Core.Tests.Walls
             Assert.True(back.Moved(new Vector2(1400, 100), System.Math.PI / 2, 800));
             Assert.True(back.Moved(new Vector2(1400, 100), 0, 900));
             Assert.Null(RawDoorMark.Decode(new[] { "rác" }));
+            Assert.False(back.Pulled);
+            mark.Pulled = true;
+            Assert.True(RawDoorMark.Decode(mark.Encode())!.Pulled);
+            Assert.True(mark.SameAngle(System.Math.PI)); // quay nửa vòng vẫn là hướng đó
+            Assert.False(mark.SameAngle(System.Math.PI / 2));
         }
 
         [Fact]

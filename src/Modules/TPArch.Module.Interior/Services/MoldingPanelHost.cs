@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
+using TPArch.Cad.AutoCAD;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
@@ -167,8 +168,8 @@ namespace TPArch.Module.Interior.Services
             else
             {
                 (string title, string sub) = Header(molding);
-                string room = molding.InRoom && !string.IsNullOrWhiteSpace(molding.RoomName) ? " · " + molding.RoomName : string.Empty;
-                window.SetHeader(title, sub + room, Icon);
+                string room = molding.InRoom ? doc.ReadOnly(tr => MoldingRoomBinder.RoomLabel(tr, doc.Database, molding)) : MoldingRooms.Caption(molding);
+                window.SetHeader(title, room.Length > 0 ? room + " · " + sub : sub, Icon); // phòng trước: dòng phụ hẹp, cuối dòng bị cắt
             }
 
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });
@@ -493,9 +494,9 @@ namespace TPArch.Module.Interior.Services
             {
                 window.SetHints(new[] { (flip, "Lật góc"), ("C", "Đầu"), ("U", "Lùi"), ("Enter", "Xong") });
             }
-            else if (hint.Contains("mặt cắt"))
+            else if (hint.Contains("mặt cắt") || hint.Contains("mặt đứng"))
             {
-                window.SetHints(new[] { (flip, "Lật"), ("M", "Mặt bằng"), ("Enter", "Xong") });
+                window.SetHints(new[] { (flip, "Lật"), ("U", "Lùi"), ("Enter", "Xong") });
             }
             else if (hint.Contains("chọn nét") || hint.Contains("trong phòng"))
             {

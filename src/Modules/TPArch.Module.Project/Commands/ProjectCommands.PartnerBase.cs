@@ -279,7 +279,7 @@ namespace TPArch.Module.Project.Commands
         /// <summary>Nét tạm SÁNG: dày theo cỡ điểm ảnh màn hình, nét liền hoặc nét đứt (tự chia — không theo linetype của layer hiện hành).</summary>
         private static void AddLit(Database db, TransientPreview preview, IEnumerable<Segment2> segments, short color, bool dashed)
         {
-            double pixel = PixelSize();
+            double pixel = TPArch.Cad.AutoCAD.Placement.TentativePreview.PixelSize();
             ObjectId continuous = db.ContinuousLinetype;
             foreach (Segment2 segment in segments)
             {
@@ -296,21 +296,6 @@ namespace TPArch.Module.Project.Commands
                     line.ConstantWidth = pixel * 2;
                     preview.Add(line, color);
                 }
-            }
-        }
-
-        /// <summary>Cỡ một điểm ảnh (đơn vị bản vẽ) của khung nhìn hiện hành.</summary>
-        private static double PixelSize()
-        {
-            try
-            {
-                double view = Convert.ToDouble(AcApp.GetSystemVariable("VIEWSIZE"), System.Globalization.CultureInfo.InvariantCulture);
-                var screen = (Point2d)AcApp.GetSystemVariable("SCREENSIZE");
-                return view / Math.Max(1, screen.Y);
-            }
-            catch (System.Exception)
-            {
-                return 10;
             }
         }
 

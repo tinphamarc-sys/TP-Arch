@@ -32,7 +32,8 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
-                int created = 0;
+                var created = new List<Wall>();
+                bool shared = false;
                 var problems = new List<string>();
                 var renderer = Render(doc.Database, settings, r =>
                 {
@@ -67,19 +68,20 @@ namespace TPArch.Module.Walls.Commands
                         template.AxisOffset = 0;
                         try
                         {
-                            r.Create(template.CreateWall(vertices, true, settings));
-                            created++;
+                            created.Add(template.CreateWall(vertices, true, settings));
                         }
                         catch (ArgumentException ex)
                         {
                             problems.Add($"polyline {index}: {ex.Message}");
                         }
                     }
+
+                    DrawNew(r, doc.Database, created, out shared);
                 });
 
-                ed.WriteMessage($"\nTP-Arch: đã dựng {created} tường bao (thân tường phía ngoài polyline).");
+                ed.WriteMessage($"\nTP-Arch: đã dựng {created.Count} tường bao (thân tường phía ngoài polyline){(shared ? "; " + SharedNote : string.Empty)}.");
                 PrintWarnings(ed, problems.Select(p => "Bỏ qua " + p).Concat(renderer.Warnings));
-                if (created > 0)
+                if (created.Count > 0)
                 {
                     AutoJoin(ed, doc.Database, settings);
                 }

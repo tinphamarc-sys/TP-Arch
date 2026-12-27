@@ -1,0 +1,238 @@
+# Sửa cấu kiện vẽ trên mặt cắt (tiếp): xóa, OOPS, phá, cắt hở, chép lẻ nét bao, tay nắm, kéo riêng hatch / vữa — tool không trả về, không dời lại
+
+lenh TPA_PALETTE
+cho 1000
+kem _mat-cat
+nut "Kiến trúc"
+cho 400
+nut "Vẽ trên mặt cắt"
+cho 400
+lenh TPA_SLAB_PICK
+cho 1200
+go 0,0
+phim ENTER
+go 8000,0
+phim ENTER
+phim ENTER
+go 0,3600
+phim ENTER
+go 8000,3600
+phim ENTER
+phim ENTER
+phim ENTER
+xong
+lenh TPA_WALL_DRAW
+cho 1200
+nhap "Vữa bên trái" 15
+cho 300
+nhap "Vữa bên phải" 15
+cho 300
+go 4000,1500
+phim ENTER
+phim ENTER
+xong
+lenh (mon "goc" "wall" 0)
+xong
+in dong
+mong "tường 100 có vữa hai mặt" dong co "goc=3950,0,4050,3500"
+lenh (net "net")
+xong
+mong "hai hatch sàn, một hatch tường, hai lớp vữa" dong co "net=5."
+lenh _.ZOOM _W 3000,600 5000,2400
+xong
+
+## Xóa nét bao: hatch, vữa đi cùng; OOPS vẽ lại đủ; Ctrl+Z từng bước
+lenh _.ERASE
+bam 3950,1500
+phim ENTER
+xong
+cho 1200
+lenh (mon "xoa" "wall" 0)
+xong
+mong "tường đã xóa" dong co "xoa=khong"
+lenh (net "net")
+xong
+mong "hatch, vữa xóa theo" dong co "net=2."
+lenh _.OOPS
+xong
+cho 1200
+lenh (mon "oops" "wall" 0)
+xong
+in dong
+mong "OOPS: tường về đủ hatch" dong co "oops=3950,0,4050,3500 A_Wall"
+mong "OOPS: đủ vữa" dong co "left 3935,0,3950,3500"
+phim CTRL+Z
+xong
+cho 900
+lenh (net "net")
+xong
+mong "Ctrl+Z một lần: lùi OOPS" dong co "net=2."
+phim CTRL+Z
+xong
+cho 900
+lenh (net "net")
+xong
+mong "Ctrl+Z lần nữa: lùi ERASE" dong co "net=5."
+
+## EXPLODE nét bao: thành nét thường, hatch và vữa còn nguyên
+lenh _.EXPLODE
+bam 3950,1500
+phim ENTER
+xong
+cho 1200
+mong "bốn nét thường" so:Line = 4
+mong "hatch còn" so:Hatch = 3
+lenh (net "net")
+xong
+mong "tool không giữ gì nữa" dong co "net=2."
+phim CTRL+Z
+xong
+cho 900
+lenh (net "net")
+xong
+mong "Ctrl+Z một lần: tường về" dong co "net=5."
+
+## BREAK: nét bao hở vẫn để nguyên
+lenh _.BREAK
+bam 3950,1500
+go 3950,1000
+phim ENTER
+xong
+cho 1200
+lenh (mon "cat" "wall" 0)
+xong
+mong "nét hở thành nét thường" dong co "cat=khong"
+mong "hatch còn" so:Hatch = 3
+anh cat-ho
+phim CTRL+Z
+xong
+cho 900
+lenh (net "net")
+xong
+mong "Ctrl+Z một lần: tường về" dong co "net=5."
+
+## COPY chỉ nét bao: bản chép tự có hatch, vữa
+lenh _.COPY
+bam 3950,1500
+phim ENTER
+go 0,0
+phim ENTER
+go 2000,0
+phim ENTER
+phim ENTER
+xong
+cho 1200
+lenh (mon "le" "wall" 0)
+xong
+in dong
+mong "bản chép đúng chỗ" dong co "le=5950,0,6050,3500"
+mong "có hatch" dong co "hatch 5950,0,6050,3500"
+mong "có vữa" dong co "right 6050,0,6065,3500"
+
+## Tay nắm giữa cạnh: tường dày ra, hatch và vữa theo
+lenh _.ZOOM _W 5400,1300 6800,2200
+xong
+bam 5950,2000
+cho 900
+anh tay-nam
+bam 6050,1750
+cho 400
+go @150,0
+phim ENTER
+xong
+cho 1200
+lenh (mon "nam" "wall" 0)
+xong
+in dong
+mong "kéo cạnh phải 150: lõi 250" dong co "nam=5950,0,6200,3500"
+mong "hatch theo" dong co "hatch 5950,0,6200,3500"
+mong "vữa phải theo" dong co "right 6200,0,6215,3500"
+mong "bảng nhỏ ghi 250" chu:"Dày lõi tường" co 250
+phim ESC
+phim ESC
+xong
+
+## Kéo riêng lớp vữa: từ đó là nét của người dùng, đổi số trên bảng không kéo nó về
+lenh _.ZOOM _W 6100,1900 6300,2000
+xong
+lenh _.MOVE
+bam 6215,1950
+phim ENTER
+go 0,0
+phim ENTER
+go 300,0
+phim ENTER
+xong
+cho 1000
+lenh _.ZOOM _W 5400,1300 6800,2200
+xong
+bam 5950,2000
+cho 900
+mong "bảng nhỏ ghi vữa phải 0" chu:"Vữa bên phải" co 0
+nhap "Dày lõi tường" 200
+cho 900
+xong
+lenh (mon "rieng" "wall" 0)
+xong
+in dong
+mong "lõi 200 quanh tim" dong co "rieng=5975,0,6175,3500"
+mong "vữa trái theo" dong co "left 5960,0,5975,3500"
+mong "vữa đã kéo riêng không còn của tường" dong khong "right"
+phim ESC
+phim ESC
+xong
+lenh (defun o (nhan x / s) (setq s (ssget "_C" (list (- x 5) 1800) (list (+ x 20) 1900))) (princ (strcat nhan "=" (itoa (if s (sslength s) 0)) ".")) (princ))
+lenh (o "vua" 6500)
+xong
+mong "nằm yên chỗ người dùng đặt" dong co "vua=1."
+anh vua-keo-rieng
+
+## Kéo riêng hatch: cũng vậy
+lenh (defun ha (/ s) (setq s (ssget "_X" '((0 . "HATCH") (-3 ("TPA_MC_NET"))))) (ssadd (ssname s 0)))
+lenh _.MOVE
+go (ha)
+phim ENTER
+phim ENTER
+go 0,0
+phim ENTER
+go 1000,0
+phim ENTER
+xong
+cho 1000
+lenh (defun khung (nhan / e) (setq e (ssname (ha) 0)) (princ (strcat nhan "=" (hop e))) (princ))
+lenh (khung "ha1")
+xong
+mong "hatch ở chỗ người dùng kéo tới" dong co "ha1=6975,0,7175,3500"
+bam 5975,2000
+cho 900
+nhap "Dày lõi tường" 100
+cho 900
+xong
+lenh (mon "trong" "wall" 0)
+xong
+in dong
+mong "lõi 100, không vẽ lại hatch" dong co "trong=6025,0,6125,3500 A_Wall left"
+phim ESC
+phim ESC
+xong
+lenh (defun ha2 (/ s i r) (setq s (ssget "_X" '((0 . "HATCH"))) i 0) (while (< i (sslength s)) (setq r (strcat (if r (strcat r " ") "") (hop (ssname s i))) i (1+ i))) (princ (strcat "tatcahatch=" r)) (princ))
+lenh (ha2)
+xong
+in dong
+mong "hatch nằm yên" dong co "6975,0,7175,3500"
+lenh _.ZOOM _E
+xong
+anh hatch-keo-rieng
+
+## Bật lại hatch trên bảng: vẽ hatch mới, hatch cũ của người dùng còn
+lenh _.ZOOM _W 5400,1300 6800,2200
+xong
+bam 6025,2000
+cho 900
+nut "Hatch vật liệu"
+cho 900
+xong
+lenh (mon "lai" "wall" 0)
+xong
+mong "có hatch mới" dong co "hatch 6025,0,6125,3500"
+mong "bốn hatch và hatch của người dùng" so:Hatch = 5

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Interior;
+using TPArch.Core.Palette;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Module.Interior.Services;
@@ -123,6 +124,19 @@ namespace TPArch.Module.Interior
         {
             get => ToolState.GetFlag("interior.furniture.mirror", false);
             set => ToolState.SetFlag("interior.furniture.mirror", value);
+        }
+
+        /// <summary>Mặt đang dùng khi đặt đồ trên mặt cắt / mặt đứng (mỗi hình nhớ riêng): mặt đứng hoặc mặt bên.</summary>
+        public static FurnitureView FurnitureFace(string view) =>
+            ToolState.GetString("interior.furniture.face." + DrawViews.Normalize(view)) == nameof(FurnitureView.Side) ? FurnitureView.Side : FurnitureView.Front;
+
+        public static void SetFurnitureFace(string view, FurnitureView face) => ToolState.SetString("interior.furniture.face." + DrawViews.Normalize(view), face.ToString());
+
+        /// <summary>Hình dùng lần trước ngoài mặt bằng: đang đặt trên mặt bằng mà chọn Mặt đứng / Mặt bên của món thì sang hình này.</summary>
+        public static string FurnitureSheet
+        {
+            get => ToolState.GetString("interior.furniture.sheet") == DrawViews.Section ? DrawViews.Section : DrawViews.Elevation;
+            set => ToolState.SetString("interior.furniture.sheet", value);
         }
 
         private static FurnitureChoice? LoadFurniture()

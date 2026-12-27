@@ -84,7 +84,8 @@ namespace TPArch.Core.Tests.Sheets
             TableEdits edits = TableObjects.Classify(fields, before);
 
             Assert.Equal("DANH MỤC HỒ SƠ", edits.Title);
-            Assert.Equal(new[] { "KHỔ" }, edits.Heads);
+            TableCellEdit head = Assert.Single(edits.Heads);
+            Assert.Equal((TableKeys.Heads, "KHO", "KHỔ", "KHỔ GIẤY"), (head.RowKey, head.ColumnKey, head.Before, head.After));
             TableCellEdit cell = Assert.Single(edits.Cells);
             Assert.Equal(2, cell.Row);
             Assert.Equal(2, cell.Column);
@@ -103,18 +104,14 @@ namespace TPArch.Core.Tests.Sheets
         }
 
         [Fact]
-        public void Set_Title_Same_As_Auto_Clears_Custom_Title()
+        public void A_Fingerprint_Gives_Back_The_Text_Of_Every_Cell()
         {
-            var custom = new TableOverride();
-
-            Assert.True(TableObjects.SetTitle(custom, " Danh mục hồ sơ ", "DANH MỤC BẢN VẼ"));
-            Assert.Equal("Danh mục hồ sơ", custom.Title);
-            Assert.Equal("Danh mục hồ sơ", TableObjects.EffectiveTitle(Index(), custom));
-
-            Assert.True(TableObjects.SetTitle(custom, "danh mục bản vẽ", "DANH MỤC BẢN VẼ"));
-            Assert.Equal(string.Empty, custom.Title);
-            Assert.Equal("DANH MỤC BẢN VẼ", TableObjects.EffectiveTitle(Index(), custom));
-            Assert.False(TableObjects.SetTitle(custom, "", "DANH MỤC BẢN VẼ"));
+            TableSpec spec = Index();
+            List<IReadOnlyList<string>> grid = TableObjects.Grid(TableObjects.Values(spec, "Tiêu đề riêng"))!;
+            Assert.Equal("Tiêu đề riêng", grid[0][0]);
+            Assert.All(grid[0].Skip(1), Assert.Empty);
+            Assert.Equal(spec.Grid(), grid.Skip(1));
+            Assert.Null(TableObjects.Grid(new Dictionary<string, string> { ["MA_KIEU"] = "D1" }));
         }
 
         [Fact]

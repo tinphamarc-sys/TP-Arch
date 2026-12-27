@@ -37,9 +37,6 @@ namespace TPArch.Module.Project.Services
         /// <summary>Bản nháp từ tab Công trình chờ lệnh TPA_PROJECT_SAVE ghi vào bản vẽ.</summary>
         public ProjectModel? Pending { get; set; }
 
-        /// <summary>Yêu cầu tạo bản vẽ theo kịch bản từ tab, chờ lệnh TPA_SCENARIO_VIEW (R5a).</summary>
-        public ScenarioRequest? PendingScenario { get; set; }
-
         /// <summary>Kịch bản bản vẽ id tab mở bảng kịch bản ở đó (R5a).</summary>
         public string PendingTemplate { get; set; } = string.Empty;
 

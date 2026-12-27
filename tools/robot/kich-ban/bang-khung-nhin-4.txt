@@ -1,0 +1,115 @@
+# Bảng nhỏ "Khung nhìn" với mặt cắt theo mặt bằng đã quét, mặt đứng, đường cắt gãy; chọn lẫn thứ khác thì không mở bảng
+kem _phong
+kem _dem-khung
+kem _ky-hieu
+lenh _.ZOOM _W -3000,-9500 17000,9500
+xong
+
+## Mặt cắt theo mặt bằng đã quét: tầng bật tắt ở Nâng cao
+lenh TPA_SECTION_VIEW
+cho 1200
+go -500,2000
+phim ENTER
+go 5500,2000
+phim ENTER
+cho 300
+phim ENTER
+cho 300
+go 2500,3000
+phim ENTER
+cho 500
+go -700,-700
+phim ENTER
+cho 300
+go 5700,4700
+phim ENTER
+cho 500
+go 1
+phim ENTER
+cho 500
+go 0,0
+phim ENTER
+cho 800
+go *
+phim ENTER
+cho 800
+go 9000,0
+phim ENTER
+cho 800
+xong
+cho 500
+lenh (cap "QUET")
+xong
+in dong
+mong "mặt bằng đã quét: chỉ có tầng 1" dong co "QUET cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <21> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+nut "Nâng cao"
+cho 400
+anh tang
+in nut:"Tầng 1"
+nut "Tầng 1"
+xong
+lenh (cap "TANG")
+xong
+in dong
+mong "bỏ tầng 1: mặt cắt lấy cả nhà" dong co "TANG cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+nut "Tầng 1"
+xong
+lenh (cap "TANGLAI")
+xong
+in dong
+mong "chọn lại tầng 1" dong co "TANGLAI cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <21> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+phim ESC
+xong
+
+## Mặt đứng: đường nhìn đặt ngoài nhà
+lenh TPA_ELEVATION_VIEW
+cho 1200
+go -500,-2000
+phim ENTER
+go 5500,-2000
+phim ENTER
+cho 300
+phim ENTER
+cho 300
+go 2500,3000
+phim ENTER
+cho 800
+phim ENTER
+cho 500
+go 9000,-7000
+phim ENTER
+cho 800
+xong
+cho 500
+mong "mặt đứng vẽ xong: bảng mở sẵn" nut:"Đến đường nhìn" = 1
+anh mat-dung
+lenh (tenhinh "DUNG")
+xong
+in dong
+mong "mặt đứng có chữ riêng" dong co "DUNG cat=A/A cat=MĐ1/MĐ1 hinh=MẶT CẮT A-A/TL 1:50 hinh=MẶT ĐỨNG MĐ1/TL 1:50"
+nhap "Chữ ở đầu" "MĐ-NAM"
+xong
+lenh (tenhinh "DUNGTEN")
+xong
+in dong
+mong "gõ tên mặt đứng" dong co "DUNGTEN cat=A/A cat=MĐ-NAM/MĐ-NAM hinh=MẶT CẮT A-A/TL 1:50 hinh=MẶT ĐỨNG MĐ-NAM/TL 1:50"
+nut "Lật hướng nhìn"
+xong
+lenh (cap "DUNGLAT")
+xong
+in dong
+mong "lật mặt đứng ra ngoài nhà: hình giữ nguyên" dong co "DUNGLAT cat -500,2000>5500,2000 nhin 0,1 A/A | cat -500,-2000>5500,-2000 nhin 0,-1 MĐ-NAM/MĐ-NAM | khung 9000,0 g0 s1 <21> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600 | khung 9000,-7000 g0 s1 <16> to 0 dung 400 1560 2460 5600 ngang 0 2200 3200 giay 9400 10560 11460 14600"
+lam _.U
+phim ESC
+xong
+
+## Lẫn thứ khác: bấm đường cắt rồi bấm thêm tường thì bảng đóng
+bam 1500,2000
+cho 900
+mong "bấm đường cắt: bảng mở" nut:"Lật hướng nhìn" = 1
+bam 5050,1000
+cho 900
+in chon
+mong "chọn thêm tường: bảng đóng" nut:"Lật hướng nhìn" = 0
+phim ESC
+xong

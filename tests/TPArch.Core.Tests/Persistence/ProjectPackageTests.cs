@@ -36,6 +36,7 @@ namespace TPArch.Core.Tests.Persistence
         [InlineData("TPA_SETTINGS", true)]
         [InlineData("TPA_FUTURE_MODULE", true)]
         [InlineData("TPA_INDEX", false)]
+        [InlineData("TPA_SYNC_STEP", false)]
         [InlineData("TPA_CHANGELOG", false)]
         [InlineData("ACAD_GROUP", false)]
         public void Only_Tool_Records_Of_The_Project_Are_Packed(string key, bool included) =>

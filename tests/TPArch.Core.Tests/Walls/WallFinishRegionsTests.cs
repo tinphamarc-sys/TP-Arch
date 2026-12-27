@@ -11,6 +11,27 @@ namespace TPArch.Core.Tests.Walls
     /// <summary>Lớp trát = MỘT NÉT LIỀN theo mặt ngoài vữa (người dùng 02/12, thay vùng kín W5b) + vữa bọc đầu / má cửa.</summary>
     public class WallFinishRegionsTests
     {
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Door_At_The_Very_End_Of_A_Wall_Leaves_No_Plaster_Beyond_It(bool atEnd)
+        {
+            // Cửa sát đầu tường (kéo xiên má cửa: đoạn tường còn lại dừng đúng má cửa): bên kia cửa không còn lõi → không có vệt vữa đứng một mình.
+            Wall wall = Straight(3000, 80, WallJustification.Center);
+            wall.Id = "a";
+            wall.Finishes = new WallFinishes
+            {
+                Left = new WallFinish(FinishType.Inner, 15, true, 0), Right = new WallFinish(FinishType.Outer, 15, true, 0), Top = WallFinish.None(), Bottom = WallFinish.None(),
+            };
+            wall.Openings.Add(new WallOpening { Id = "d", Name = "D1", Width = 900, Height = 2200, Station = atEnd ? 3000 - 465 : 465 });
+
+            WallRegion line = Assert.Single(WallRegions.BuildFinishes(new[] { (wall, WallGeometry.Compute(wall)) }));
+
+            double x0 = atEnd ? -15 : 930 - 15, x1 = atEnd ? 3000 - 930 + 15 : 3015;
+            Assert.Equal(x0, line.Outer.Points.Min(p => p.X), 3);
+            Assert.Equal(x1, line.Outer.Points.Max(p => p.X), 3);
+        }
+
         private static Wall Line(string id, double x0, double y0, double x1, double y1, string left = FinishType.Outer, string right = FinishType.Outer, double coat = 15)
         {
             var template = new WallTemplate
@@ -224,6 +245,24 @@ namespace TPArch.Core.Tests.Walls
             var walls = new Dictionary<string, Wall> { ["a"] = wall };
 
             Assert.True(WallRegionApply.ApplyFinish(moved.Data, moved.Current, walls, null).Unknown);
+        }
+
+        [Fact]
+        public void Plaster_Moved_Turned_Or_Scaled_As_A_Whole_Is_Stray()
+        {
+            WallRegion ring = Finishes(Line("a", 0, 0, 6000, 0)).Single();
+            bool Stray(Func<Vector2, Vector2> edit)
+            {
+                var drawn = Drawn(ring, edit);
+                return WallRegionApply.IsStray(drawn.Data, drawn.Current);
+            }
+
+            Assert.True(Stray(p => p + new Vector2(37, 23)));
+            Assert.True(Stray(p => new Vector2(-p.Y, p.X)));
+            Assert.True(Stray(p => p * 1.5));
+            Assert.False(Stray(p => p));
+            Assert.False(Stray(p => p.Y > 114 ? new Vector2(p.X, p.Y + 10) : p)); // kéo một mặt = đổi bề dày trát
+            Assert.False(Stray(p => p.X > 6000 && p.Y > 0 ? new Vector2(p.X + 300, p.Y) : p));
         }
 
         [Fact]

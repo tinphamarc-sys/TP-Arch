@@ -1,0 +1,198 @@
+# Phòng vẽ bằng nét CAD: chỉ trần, len, tag lấy đúng mặt tường (không theo cánh cửa, trục, tủ); chỉ và len vẽ trước tag tự gắn phòng, lên triển khai; COPY cả phòng (F 2147–2152)
+
+## Tường TP-Arch chưa có tag: len không đi vòng theo cánh cửa
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1000,-1500 6000,5500
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+bam 0,0
+bam 4000,0
+bam 4000,3600
+bam 0,3600
+bam 0,0
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 1000,0
+cho 800
+phim ESC
+xong
+lenh TPA_SKIRTING
+cho 1500
+go P
+phim ENTER
+cho 400
+bam 2800,1800
+cho 1000
+phim ESC
+xong
+anh tuong-chua-tag
+mong "một khúc len" lop:A_Len = 1
+mong "len quanh mặt tường, hở cửa 900" dailop:A_Len >= 14000
+mong "không đi vòng theo cánh cửa" dailop:A_Len <= 14700
+lenh _.ZOOM _W -2000,-12000 60000,40000
+xong
+lenh TPA_ROOM_DEPLOY
+cho 1500
+bam 2800,1800
+cho 3000
+bam 12000,0
+xong
+cho 1500
+anh trien-khai-chua-tag
+mong "triển khai thẳng khi chưa có tag: len lên đủ các hình" lop:A_Len >= 5
+lenh (command "_.ERASE" "_ALL" "")
+xong
+
+## Phòng 4000 × 3000, cửa 900 cánh dày 40, trục đi ngang, tủ sát tường
+lenh (defun ln (la x1 y1 x2 y2) (entmake (list '(0 . "LINE") (cons 8 la) (list 10 x1 y1 0.0) (list 11 x2 y2 0.0))))
+lenh (progn (ln "TUONG" 0.0 0.0 1000.0 0.0) (ln "TUONG" 1900.0 0.0 4000.0 0.0) (ln "TUONG" 4000.0 0.0 4000.0 3000.0) (ln "TUONG" 4000.0 3000.0 0.0 3000.0) (ln "TUONG" 0.0 3000.0 0.0 0.0) (princ))
+lenh (progn (ln "TUONG" -100.0 -100.0 1000.0 -100.0) (ln "TUONG" 1900.0 -100.0 4100.0 -100.0) (ln "TUONG" 4100.0 -100.0 4100.0 3100.0) (ln "TUONG" 4100.0 3100.0 -100.0 3100.0) (ln "TUONG" -100.0 3100.0 -100.0 -100.0) (princ))
+lenh (progn (ln "TUONG" 1000.0 0.0 1000.0 -100.0) (ln "TUONG" 1900.0 0.0 1900.0 -100.0) (ln "CUA" 1000.0 0.0 1040.0 0.0) (ln "CUA" 1040.0 0.0 1040.0 900.0) (ln "CUA" 1040.0 900.0 1000.0 900.0) (ln "CUA" 1000.0 900.0 1000.0 0.0) (princ))
+lenh (progn (entmake '((0 . "ARC") (8 . "CUA") (10 1000.0 0.0 0.0) (40 . 900.0) (50 . 0.0) (51 . 1.5707963268))) (ln "A_Grid" -500.0 1500.0 4500.0 1500.0) (princ))
+lenh (progn (entmake '((0 . "BLOCK") (2 . "TU_THU") (70 . 0) (10 0.0 0.0 0.0))) (entmake '((0 . "LWPOLYLINE") (100 . "AcDbEntity") (8 . "NET_TU") (100 . "AcDbPolyline") (90 . 4) (70 . 1) (10 0.0 0.0) (10 600.0 0.0) (10 600.0 900.0) (10 0.0 900.0))) (entmake '((0 . "ENDBLK"))) (princ))
+lenh (progn (entmake '((0 . "INSERT") (8 . "A_Furniture") (2 . "TU_THU") (10 3400.0 1800.0 0.0))) (princ))
+lenh _.ZOOM _W -500,-1000 5000,4000
+xong
+anh phong-cad
+
+## Chỉ trần, len vẽ trước khi có tag
+lenh TPA_CEILING_MOLDING
+cho 1500
+nut "Phòng"
+cho 300
+go P
+phim ENTER
+cho 400
+bam 2800,700
+cho 1000
+phim ESC
+xong
+anh chi-tran
+mong "chỉ trần quanh mặt tường, không theo cánh cửa, trục, tủ" khunglop:Phao = 0,0,4000,3000
+mong "trục vẫn hiện" lop:A_Grid = 1
+lenh TPA_SKIRTING
+cho 1500
+bam 2800,700
+cho 1000
+phim ESC
+xong
+anh len
+mong "một khúc len" lop:A_Len = 1
+mong "len theo mặt tường, hở 900 ở cửa" dailop:A_Len ~ 13100
+lenh (command "_.-LAYER" "_OFF" "A_Phao" "")
+xong
+bam 3000,0
+cho 1200
+anh cho-tag
+mong "bảng nhỏ báo đang chờ tag phòng" nut:"chờ tag phòng" >= 1
+phim ESC
+phim ESC
+
+## Đặt tag: đúng diện tích, tự gắn chỉ và len
+lenh TPA_ROOM_PLACE
+cho 1500
+bam 2800,700
+cho 1000
+phim ESC
+phim ESC
+xong
+anh tag
+mong "phòng đủ 12 m²" dong co "12.00 m²"
+mong "báo đã gắn hai món" dong co "gắn 2 chỉ / len"
+phim CTRL+Z
+xong
+cho 600
+mong "Ctrl+Z một lần: hết tag" so:_PHONG_ = 0
+bam 3000,0
+cho 1200
+mong "Ctrl+Z một lần: len chờ tag như trước" nut:"chờ tag phòng" >= 1
+phim ESC
+phim ESC
+lenh TPA_ROOM_PLACE
+cho 1500
+bam 2800,700
+cho 1000
+phim ESC
+phim ESC
+xong
+mong "đặt lại: vẫn 12 m²" dong co "12.00 m² · gắn 2 chỉ / len"
+bam 3000,0
+cho 1200
+anh da-gan
+mong "bảng nhỏ hiện tên phòng" nut:"Phòng ngủ P1" >= 1
+nut "Liền"
+cho 1200
+xong
+mong "Liền: chạy qua cửa" dailop:A_Len ~ 14000
+nut "Cắt cửa"
+cho 1200
+xong
+mong "Cắt cửa: hở lại đúng cửa nét CAD" dailop:A_Len ~ 13100
+phim ESC
+phim ESC
+xong
+lenh (command "_.-LAYER" "_ON" "A_Phao" "")
+xong
+
+## COPY cả phòng: chỉ và len của bản chép về phòng mới
+lenh _.ZOOM _W -500,-10000 5000,4000
+xong
+lenh _.COPY _W -300,-300 4300,3300  0,0 0,-9000
+phim ENTER
+xong
+cho 1500
+in dong
+mong "hai tag phòng" so:_PHONG_ = 2
+mong "hai len" lop:A_Len = 2
+lenh TPA_SKIRTING_SCHEDULE
+cho 1200
+bam 3000,-5000
+xong
+lenh (command "_.-LAYER" "_OFF" "A_Phao" "")
+xong
+lenh _.ZOOM _W -500,-10000 5000,-5000
+xong
+keo 3300,-8200 2300,-8400
+cho 1200
+anh tag-chep
+nhap "Số phòng" P2
+cho 1200
+xong
+phim ESC
+phim ESC
+bam 3000,-9000
+cho 1200
+anh ban-chep
+mong "len của bản chép thuộc phòng mới, tên theo tag hiện tại" nut:"Phòng ngủ P2" >= 1
+phim ESC
+phim ESC
+lenh (progn (vl-load-com) (princ (strcat "COT_PHONG=" (vla-GetText (vlax-ename->vla-object (ssname (ssget "_X" '((0 . "ACAD_TABLE"))) 0)) 2 5))) (princ))
+cho 400
+mong "bảng len ghi đủ hai phòng sau khi đổi số" dong co "COT_PHONG=P1, P2"
+lenh (command "_.-LAYER" "_ON" "A_Phao" "")
+xong
+
+## Triển khai phòng có len và chỉ trần vẽ trước tag
+lenh _.ZOOM _W -2000,-12000 60000,40000
+xong
+lenh TPA_ROOM_DEPLOY
+cho 1500
+bam 2800,700
+cho 3000
+bamgio
+bam 12000,0
+xong
+in giay
+cho 1500
+mong "có một bộ triển khai" so:_TK_PHONG_ = 1
+mong "len lên mặt cắt" lop:A_Len >= 5
+in lop:A_Phao
+lenh _.ZOOM _W 24500,1500 32500,8500
+xong
+anh mat-cat-a
+in dong

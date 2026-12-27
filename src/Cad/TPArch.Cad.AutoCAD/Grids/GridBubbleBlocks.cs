@@ -106,6 +106,16 @@ namespace TPArch.Cad.AutoCAD.Grids
             ToolBlocks.SetAttributes(tr, reference, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [GridAxisObjects.NameTag] = name ?? string.Empty });
         }
 
+        /// <summary>Dời + xoay + phóng bóng từ tư thế này sang tư thế kia: chữ (thuộc tính) đi cùng, bóng đang lật vẫn lật.</summary>
+        public static void Carry(BlockReference bubble, GridBubblePose from, GridBubblePose to)
+        {
+            Point3d center = bubble.Position;
+            Vector2 shift = to.Center - from.Center;
+            double factor = from.Scale > 0 && to.Scale > 0 ? to.Scale / from.Scale : 1;
+            bubble.TransformBy(Matrix3d.Displacement(new Vector3d(shift.X, shift.Y, 0)) * Matrix3d.Rotation(to.Rotation - from.Rotation, Vector3d.ZAxis, center)
+                * Matrix3d.Scaling(factor, center));
+        }
+
         private static void AddGeometry(Transaction tr, Database db, BlockTableRecord block, ObjectId textLayer, ObjectId zero)
         {
             // Vòng đậm: polyline kín hai cung nửa vòng (bulge 1) có bề rộng — đậm như mẫu, in ra đúng bề rộng ở mọi tỷ lệ.

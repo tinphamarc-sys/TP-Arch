@@ -1,0 +1,126 @@
+# Đường cắt là tay cầm của mặt cắt (AGENTS mục 29, 32, 37): dời, lật, xoay, phóng, gõ chữ, chép bằng lệnh AutoCAD → mặt cắt vẽ lại ngay, một lần U lùi cả hai, ⟳ không đổi gì thêm.
+kem _phong
+kem _dem-khung
+kem _ky-hieu
+lenh _.ZOOM _W -3000,-9000 16000,11000
+xong
+kem _mat-cat-aa
+lenh (cap "DAU")
+xong
+in dong
+mong "lúc đầu: hai tường bị cắt, tường sau" dong co "DAU cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## Dời ngang đường cắt: thấy chỗ khác, khung đứng yên
+lam _.MOVE !cat  0,0 0,-1500
+lenh (cap "NGANG")
+xong
+in dong
+mong "dời ngang: cắt lại ở chỗ mới, khung đứng yên" dong co "NGANG cat -500,500>5500,500 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+anh ngang
+lam _.U
+lenh (cap "NGANGLUI")
+xong
+in dong
+mong "một lần U lùi cả đường cắt lẫn hình" dong co "NGANGLUI cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## Dời dọc chính nó 300 sang trái: khung lùi theo, tường trên giấy không nhúc nhích
+bamgio
+lam _.MOVE !cat  0,0 -300,0
+xong
+in giay
+mong "vẽ lại ngay sau lệnh" giay <= 4
+lenh (cap "DOC")
+xong
+in dong
+mong "dời dọc: khung lùi theo, tường trên giấy đứng yên" dong co "DOC cat -800,2000>5200,2000 nhin 0,1 A/A | khung 8700,0 g0 s1 <32> to 2 dung 700 800 5800 5900 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+lam _.U
+lenh (cap "DOCLUI")
+xong
+in dong
+mong "U: khung về chỗ cũ" dong co "DOCLUI cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## Lật: nhìn xuống
+lam _.MIRROR !cat  0,2000 100,2000 _Y
+lenh (cap "LAT")
+xong
+in dong
+mong "lật: nhìn xuống, thấy ô cửa ở tường dưới" dong co "LAT cat -500,2000>5500,2000 nhin 0,-1 A/A | khung 9000,0 g0 s1 <35> to 2 dung 400 500 3540 4440 5500 5600 ngang 0 0 0 2200 3200 3200 3200 giay 9400 9500 12540 13440 14500 14600"
+anh lat
+lam _.U
+lenh (cap "LATLUI")
+xong
+in dong
+mong "U sau khi lật" dong co "LATLUI cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## Xoay 90°, phóng 1,5 lần
+lam _.ROTATE !cat  2500,2000 90
+lenh (cap "XOAY")
+xong
+in dong
+mong "xoay 90: cắt theo phương kia, khung vẫn thẳng" dong co "XOAY cat 2500,-1000>2500,5000 nhin -1,0 A/A | khung 9000,0 g0 s1 <32> to 2 dung 900 1000 5000 5100 ngang 0 0 0 3200 3200 3200 giay 9900 10000 14000 14100"
+lam _.U
+lam _.SCALE !cat  2500,2000 1.5
+lenh (cap "PHONG")
+xong
+in dong
+mong "phóng 1,5: đường cắt dài ra hai phía, tường trên giấy đứng yên" dong co "PHONG cat -2000,2000>7000,2000 nhin 0,2 A/A | khung 7500,0 g0 s1 <32> to 2 dung 1900 2000 7000 7100 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+lam _.U
+lenh (cap "PHONGLUI")
+xong
+in dong
+mong "U sau khi phóng" dong co "PHONGLUI cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## Kéo ra chỗ trống: hình không trống theo, có báo; kéo về chỗ khác trong nhà là vẽ lại
+lam _.MOVE !cat  0,0 0,30000
+lenh (cap "TRONG")
+xong
+in dong
+mong "báo vì sao giữ hình cũ" dong co "đường cắt không gặp tường, sàn nào nên giữ hình cũ"
+mong "ra chỗ trống: hình giữ nguyên" dong co "TRONG cat -500,32000>5500,32000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+lam _.MOVE !cat  0,0 0,-31500
+lenh (cap "VENHA")
+xong
+in dong
+mong "kéo về chỗ khác trong nhà: vẽ lại" dong co "VENHA cat -500,500>5500,500 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+lam _.U
+lam _.U
+lenh (cap "VENHALUI")
+xong
+in dong
+mong "hai lần U về đúng lúc đầu" dong co "VENHALUI cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## Gõ chữ một đầu: tên hình đổi theo
+lam (gochu cat "TEN_MAT_CAT" "B")
+lenh (cap "CHU")
+lenh (progn (princ (strcat "\nCHUTEN " (giatri kmc))) (princ))
+xong
+in dong
+mong "gõ một đầu: cả hai đầu đổi" dong co "CHU cat -500,2000>5500,2000 nhin 0,1 B/B | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+mong "tên khung đổi theo" dong co "CHUTEN MẶT CẮT B-B/TL 1:50"
+lam (gochu cat "TEN_MAT_CAT_2" "B'")
+lenh (cap "CHUPHAY")
+lenh (progn (princ (strcat "\nCHUPHAYTEN " (giatri kmc))) (princ))
+xong
+in dong
+mong "gõ khác nhau ở hai đầu thì giữ đúng như vậy" dong co "CHUPHAY cat -500,2000>5500,2000 nhin 0,1 B/B' | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+mong "tên khung theo chữ hai đầu" dong co "CHUPHAYTEN MẶT CẮT B-B'/TL 1:50"
+
+## Chép cả đường cắt lẫn khung: cặp mới, dời đường cắt mới thì chỉ hình mới đổi
+lenh (setq s2 (ssadd cat (ssadd kmc)))
+lam _.COPY !s2  0,0 0,-7000 
+lenh (cap "CHEP")
+xong
+in dong
+mong "chép cả cặp: bản chép nhìn nhà từ chỗ mới, bản gốc y nguyên" dong co "CHEP cat -500,2000>5500,2000 nhin 0,1 B/B' | cat -500,-5000>5500,-5000 nhin 0,1 B/B' | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600 | khung 9000,-7000 g0 s1 <27> to 0 dung 400 1560 2460 5600 ngang 0 2200 3200 giay 9400 10560 11460 14600"
+lenh (setq cat2 (last (khoi "*_DUONG_CAT_*")))
+lam _.MOVE !cat2  0,0 0,8500
+lenh (cap "CHEPDOI")
+xong
+in dong
+mong "dời đường cắt của bản chép: chỉ hình của nó đổi" dong co "CHEPDOI cat -500,2000>5500,2000 nhin 0,1 B/B' | cat -500,3500>5500,3500 nhin 0,1 B/B' | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600 | khung 9000,-7000 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+anh cuoi
+lam TPA_VIEW_UPDATE
+lenh (cap "CHEPVE")
+xong
+in dong
+mong "bấm vẽ lại không đổi gì thêm" dong co "CHEPVE cat -500,2000>5500,2000 nhin 0,1 B/B' | cat -500,3500>5500,3500 nhin 0,1 B/B' | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600 | khung 9000,-7000 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"

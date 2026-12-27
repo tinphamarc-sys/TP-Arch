@@ -61,6 +61,59 @@ namespace TPArch.Core.Tests.Components
             Assert.Equal(6e6, Polyline2.SignedArea(with!), 3);
         }
 
+        [Theory]
+        [InlineData("S1 · S120 · +3.600", null, "S1 · S150 · +3.600", "S1 · S150 · +3.600")] // sàn cũ, chưa biết chữ tool ghi
+        [InlineData("S1 · S120 · +3.600", "S1 · S120 · +3.600", "S1 · S150 · +3.600", "S1 · S150 · +3.600")]
+        [InlineData("SÀN WC", "S1 · S120 · +3.600", "S1 · S150 · +3.600", "SÀN WC")] // người dùng tự gõ
+        public void Label_Typed_By_The_User_Stays(string shown, string? written, string wanted, string expected) =>
+            Assert.Equal(expected, SlabRules.NextLabel(shown, written, wanted));
+
+        [Theory]
+        [InlineData(250, 0, 125, 125)] // sàn cũ: cỡ của tầng
+        [InlineData(250, 250, 125, 125)] // chưa ai phóng: theo tỷ lệ tầng
+        [InlineData(375, 250, 250, 375)] // phóng 1,5 lần
+        [InlineData(375, 250, 125, 187.5)] // rồi đổi tỷ lệ tầng: vẫn to gấp 1,5
+        public void Label_Size_Keeps_The_Users_Scale(double shown, double written, double wanted, double expected) =>
+            Assert.Equal(expected, SlabRules.NextLabelHeight(shown, written, wanted), 6);
+
+        [Fact]
+        public void Whole_Slab_Moved_And_Turned_Is_Recognised()
+        {
+            Slab from = SlabRules.Create(new SlabType(), new[] { new Vector2(0, 0), new Vector2(4000, 0), new Vector2(4000, 3000), new Vector2(0, 3000) }, new Vector2(1000, 1000), "S1");
+            Slab to = from.Clone();
+            Vector2 Move(Vector2 p) => ColumnRules.Rotate(p, Math.PI / 6) + new Vector2(500, -200);
+            to.Boundary = from.Points.Select(Move).Select(p => new SlabVertex(p.X, p.Y)).ToList();
+            to.Label = Move(from.Label);
+
+            Assert.Equal(Math.PI / 6, SlabRules.RigidTurn(from, to)!.Value, 9);
+            Assert.Equal(0, SlabRules.RigidTurn(from, from.Clone())!.Value, 9);
+        }
+
+        [Fact]
+        public void Slab_With_Another_Shape_Or_Label_Place_Is_Not_A_Move()
+        {
+            Slab from = SlabRules.Create(new SlabType(), new[] { new Vector2(0, 0), new Vector2(4000, 0), new Vector2(4000, 3000), new Vector2(0, 3000) }, new Vector2(1000, 1000), "S1");
+            Slab stretched = from.Clone();
+            stretched.Boundary[1] = new SlabVertex(5000, 0);
+            Slab label = from.Clone();
+            label.Label = new Vector2(1500, 1000);
+            Slab fewer = from.Clone();
+            fewer.Boundary.RemoveAt(3);
+
+            Assert.Null(SlabRules.RigidTurn(from, stretched));
+            Assert.Null(SlabRules.RigidTurn(from, label));
+            Assert.Null(SlabRules.RigidTurn(from, fewer));
+        }
+
+        [Fact]
+        public void Slab_Before_This_Version_Writes_No_New_Fields()
+        {
+            string json = TPArch.Core.Persistence.JsonCodec.Serialize(new Slab());
+
+            Assert.DoesNotContain("labelText", json);
+            Assert.DoesNotContain("labelHeight", json);
+        }
+
         [Fact]
         public void Defaults_Codes_And_Validate()
         {

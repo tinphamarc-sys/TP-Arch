@@ -66,7 +66,9 @@ namespace TPArch.Core.Selection
             new[] { "tpa.slab", "Sàn" },
             new[] { "tpa.room", "Phòng" },
             new[] { "tpa.furniture", "Nội thất" },
+            new[] { "tpa.furnitureface", "Đồ trên mặt cắt" },
             new[] { "tpa.gridaxis", "Trục" },
+            new[] { "tpa.sectionpart", "Cấu kiện cắt" },
         };
 
         /// <summary>Loại có mini panel không.</summary>
@@ -80,7 +82,8 @@ namespace TPArch.Core.Selection
         }
 
         /// <param name="dataTypes">Loại dữ liệu từng đối tượng đang chọn; null / rỗng = không phải đối tượng TP-Arch.</param>
-        public static SelectionMixResult Classify(IEnumerable<string?> dataTypes)
+        /// <param name="meant">Loại nào đã biết người dùng đang chỉ mấy cái (tường: một tường có nét biên, hatch, nét trát, mà nhiều tường lại chung một nét) → số đó thay cho số nét đếm được.</param>
+        public static SelectionMixResult Classify(IEnumerable<string?> dataTypes, IReadOnlyDictionary<string, int>? meant = null)
         {
             var counts = new int[Known.Length];
             int others = 0;
@@ -102,7 +105,8 @@ namespace TPArch.Core.Selection
             {
                 if (counts[i] > 0)
                 {
-                    kinds.Add(new KindCount(Known[i][0], Known[i][1], counts[i]));
+                    int count = meant != null && meant.TryGetValue(Known[i][0], out int own) && own > 0 ? own : counts[i];
+                    kinds.Add(new KindCount(Known[i][0], Known[i][1], count));
                 }
             }
 

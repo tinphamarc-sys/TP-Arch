@@ -16,12 +16,17 @@ namespace TPArch.Module.Project.Services
         int Import(RoomDeployPresetSet set, string path);
 
         void Export(RoomDeployPresetSet set, string path);
+
+        /// <summary>Vừa ghi mẫu (từ tab hoặc từ bảng Thiết lập bộ) — tab dựng lại thẻ, không cần nút Đọc lại.</summary>
+        event EventHandler? Saved;
     }
 
     /// <summary>Thư viện mẫu trên máy: %AppData%\TPArch\RoomDeploy\presets.json (quy tắc 22 — cập nhật tool không xóa).</summary>
     public sealed class FileRoomDeployPresetStore : IRoomDeployPresetStore
     {
         public static readonly FileRoomDeployPresetStore Default = new FileRoomDeployPresetStore();
+
+        public event EventHandler? Saved;
 
         public static string Folder => TPArch.Core.Persistence.TpaFolder.DeployFolder;
 
@@ -51,6 +56,7 @@ namespace TPArch.Module.Project.Services
             }
 
             File.Move(temp, LibraryFile);
+            Saved?.Invoke(this, EventArgs.Empty);
         }
 
         public int Import(RoomDeployPresetSet set, string path)

@@ -1,0 +1,44 @@
+# Rà "tự do" (AGENTS mục 37) — tường có lớp trát hai mặt (T110): nét tường, nét trát, hatch, cửa; mỗi thứ MOVE … EXPLODE, OOPS, Ctrl+Z một lần
+
+## Phòng 5 × 4 m tường T110 có một cửa đi
+lenh _.OSMODE 0
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+nut "Kiểu tường (đổi ở đây = đổi kiểu cho tường)"
+cho 700
+nut "T110"
+cho 500
+anh chon-kieu
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+go 5000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 1500,0
+cho 800
+phim ESC
+xong
+in tatca
+anh phong-trat
+
+## Từng món
+tudo "trát" tung "" "" 9000,700
+anh sau-tung-mon
+
+## Cả phòng một lượt
+tudo "cả phòng trát" het "" "" 9000,700
+anh sau-ca-phong

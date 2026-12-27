@@ -1,0 +1,145 @@
+# Đường cắt bằng khối ĐỘNG của công ty (AGENTS mục 29, 37): đổi kiểu ký hiệu, dời, kéo tham số dài, gõ chữ, lật → mặt cắt theo; bỏ thì về ký hiệu của tool. Mỗi lệnh một lần Ctrl+Z.
+kem _phong
+kem _dem-khung
+kem _ky-hieu
+kem _mat-cat-aa
+
+## Khối của công ty: một nét dài 1000 + chữ, tham số dài kéo được
+lenh (progn (entmake '((0 . "BLOCK") (2 . "KH-CAT-CTY") (70 . 2) (10 0.0 0.0 0.0))) (entmake '((0 . "LINE") (8 . "0") (10 0.0 0.0 0.0) (11 1000.0 0.0 0.0))) (entmake '((0 . "ATTDEF") (8 . "0") (10 0.0 100.0 0.0) (40 . 150.0) (1 . "X") (2 . "KYHIEU") (3 . "Ky hieu") (70 . 0))) (entmake '((0 . "ENDBLK"))) (vla-put-units (vla-item (vla-get-blocks (vla-get-activedocument (vlax-get-acad-object))) "KH-CAT-CTY") 4) (princ))
+xong
+lenh (progn (command "_.-BEDIT" "KH-CAT-CTY") (princ))
+xong
+cho 1500
+lenh _.ZOOM _W -500,-800 1500,800
+xong
+lenh (progn (command "_.BPARAMETER" "_L" "0,0" "1000,0" "0,-300" "1") (princ))
+xong
+cho 500
+lenh (progn (command "_.BACTION" '(500.0 -300.0) "_T" "_S" "900,-100" "1100,100" (ssget "_X" '((0 . "LINE"))) "") (princ))
+cho 1200
+phim ESC
+xong
+lenh (progn (command "_.BCLOSE" "_S") (princ))
+xong
+cho 1200
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+lenh (progn (command "_.-INSERT" "KH-CAT-CTY" "0,6000" "1" "1" "0") (setq mau (entlast)) (princ))
+xong
+# dai = đọc tham số dài; keodai = đặt tham số dài; cty "NHÃN" = các khối công ty (vị trí, góc, dài, chữ) | khung mặt cắt và tên của nó. dc = đường cắt bằng khối công ty.
+lenh (defun dai (e / r) (setq r "") (foreach p (vlax-safearray->list (vlax-variant-value (vla-getdynamicblockproperties (vlax-ename->vla-object e)))) (if (= (vla-get-propertyname p) "Distance1") (setq r (rtos (vlax-variant-value (vla-get-value p)) 2 0)))) r)
+lenh (defun keodai (e v) (foreach p (vlax-safearray->list (vlax-variant-value (vla-getdynamicblockproperties (vlax-ename->vla-object e)))) (if (= (vla-get-propertyname p) "Distance1") (vla-put-value p (vlax-make-variant v vlax-vbDouble)))) (princ))
+lenh (defun cty (nhan / s i e) (princ (strcat "\n" nhan)) (setq s (ssget "_X" '((0 . "INSERT"))) i 0) (repeat (sslength s) (setq e (ssname s i) i (1+ i)) (if (= (vla-get-effectivename (vlax-ename->vla-object e)) "KH-CAT-CTY") (progn (if (not (equal e mau)) (setq dc e)) (princ (strcat " / " (cho1 e) (gocs e) " dai " (dai e) " " (giatri e)))))) (foreach e (khoi "*_MAT_CAT_*") (princ (strcat " | " (giatri e) " " (motkhung e)))) (princ))
+xong
+
+## Đổi kiểu ký hiệu sang khối công ty: đường cắt đứng yên, mặt cắt không đổi
+lenh TPA_SECTION_SYMBOL
+cho 1200
+bam 500,6000
+cho 1200
+go O
+phim ENTER
+cho 1500
+xong
+lenh (cty "DOIKIEU")
+xong
+in dong
+mong "đổi sang khối công ty: đúng chỗ, đúng dài, mặt cắt y nguyên" dong co "DOIKIEU / -500,2000 g0 s1 dai 6000 A / 0,6000 g0 s1 dai 1000 X | MẶT CẮT A-A/TL 1:50 khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+anh cty
+
+## Dời
+lam _.MOVE !dc  0,0 -300,-500
+lenh (cty "DOI")
+xong
+in dong
+mong "dời khối công ty: mặt cắt cắt chỗ mới, tường đứng yên trên giấy" dong co "DOI / -800,1500 g0 s1 dai 6000 A / 0,6000 g0 s1 dai 1000 X | MẶT CẮT A-A/TL 1:50 khung 8700,0 g0 s1 <32> to 2 dung 700 800 5800 5900 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+lam _.U
+lenh (cty "DOILUI")
+xong
+in dong
+mong "một lần Ctrl+Z: đường cắt và mặt cắt về cùng lúc" dong co "DOILUI / -500,2000 g0 s1 dai 6000 A / 0,6000 g0 s1 dai 1000 X | MẶT CẮT A-A/TL 1:50 khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+lam _.MOVE !dc  0,0 -300,-500
+
+## Kéo tham số dài của khối: mặt cắt ngắn theo
+lenh (keodai dc 4000.0)
+xong
+cho 2500
+lenh (cty "NGAN")
+xong
+in dong
+mong "kéo tham số dài còn 4000: mặt cắt ngắn theo" dong co "NGAN / -800,1500 g0 s1 dai 4000 A / 0,6000 g0 s1 dai 1000 X | MẶT CẮT A-A/TL 1:50 khung 8700,0 g0 s1 <27> to 1 dung 700 800 ngang 0 0 3200 3200 giay 9400 9500"
+anh cty-ngan
+
+## Gõ chữ trên khối: tên mặt cắt theo; ⟳ không trả về
+lenh (gochu dc "KYHIEU" "K")
+xong
+cho 2500
+lenh (cty "CHU")
+xong
+in dong
+mong "gõ K trên khối: tên mặt cắt thành K-K" dong co "CHU / -800,1500 g0 s1 dai 4000 K / 0,6000 g0 s1 dai 1000 X | MẶT CẮT K-K/TL 1:50 khung 8700,0 g0 s1 <27> to 1 dung 700 800 ngang 0 0 3200 3200 giay 9400 9500"
+lam TPA_VIEW_UPDATE
+lenh (cty "VE")
+xong
+in dong
+mong "cập nhật tất cả: giữ nguyên" dong co "VE / -800,1500 g0 s1 dai 4000 K / 0,6000 g0 s1 dai 1000 X | MẶT CẮT K-K/TL 1:50 khung 8700,0 g0 s1 <27> to 1 dung 700 800 ngang 0 0 3200 3200 giay 9400 9500"
+
+## Lật: nhìn phía kia; một lần Ctrl+Z
+lam _.MIRROR !dc  0,1500 1000,1500 _Y
+lenh (cty "LAT")
+xong
+in dong
+mong "lật khối: nhìn về phía cửa" dong co "LAT / -800,1500 g180 s-1 lat dai 4000 K / 0,6000 g0 s1 dai 1000 X | MẶT CẮT K-K/TL 1:50 khung 8700,0 g0 s1 <30> to 1 dung 1240 2140 3200 3300 ngang 0 0 2200 3200 3200 giay 9940 10840 11900 12000"
+anh cty-lat
+lam _.U
+lenh (cty "LUI")
+xong
+in dong
+mong "một lần Ctrl+Z: hết lật" dong co "LUI / -800,1500 g0 s1 dai 4000 K / 0,6000 g0 s1 dai 1000 X | MẶT CẮT K-K/TL 1:50 khung 8700,0 g0 s1 <27> to 1 dung 700 800 ngang 0 0 3200 3200 giay 9400 9500"
+
+## Bỏ khối công ty: về ký hiệu của tool, đúng chỗ, đúng chữ; một lần Ctrl+Z là khối công ty trở lại
+lenh TPA_SECTION_SYMBOL
+cho 1200
+go B
+phim ENTER
+cho 1500
+xong
+lenh (cap "BO")
+xong
+in dong
+mong "bỏ khối công ty: ký hiệu của tool đúng chỗ, đúng chữ" dong co "BO cat -800,1500>3200,1500 nhin 0,1 K/K | khung 8700,0 g0 s1 <27> to 1 dung 700 800 ngang 0 0 3200 3200 giay 9400 9500"
+lenh (cty "BOCTY")
+xong
+in dong
+mong "không còn khối công ty trên đường cắt" dong co "BOCTY / 0,6000 g0 s1 dai 1000 X | MẶT CẮT K-K/TL 1:50 khung 8700,0 g0 s1 <27> to 1 dung 700 800 ngang 0 0 3200 3200 giay 9400 9500"
+anh cty-bo
+lam _.U
+lenh (cty "BOLUI")
+xong
+in dong
+mong "một lần Ctrl+Z: khối công ty trở lại" dong co "BOLUI / -800,1500 g0 s1 dai 4000 K / 0,6000 g0 s1 dai 1000 X | MẶT CẮT K-K/TL 1:50 khung 8700,0 g0 s1 <27> to 1 dung 700 800 ngang 0 0 3200 3200 giay 9400 9500"
+lam TPA_VIEW_UPDATE
+lenh (cty "BOLUIVE")
+xong
+in dong
+mong "cập nhật tất cả: vẫn khối công ty" dong co "BOLUIVE / -800,1500 g0 s1 dai 4000 K / 0,6000 g0 s1 dai 1000 X | MẶT CẮT K-K/TL 1:50 khung 8700,0 g0 s1 <27> to 1 dung 700 800 ngang 0 0 3200 3200 giay 9400 9500"
+
+## Xóa đường cắt bằng khối công ty: mặt cắt ở lại; OOPS thì nối lại
+lam _.ERASE !dc 
+lenh (cty "XOA")
+xong
+in dong
+mong "xóa đường cắt: mặt cắt ở lại" dong co "XOA / 0,6000 g0 s1 dai 1000 X | MẶT CẮT K-K/TL 1:50 khung 8700,0 g0 s1 <27> to 1 dung 700 800 ngang 0 0 3200 3200 giay 9400 9500"
+lam TPA_VIEW_UPDATE
+lam _.OOPS
+lam TPA_VIEW_UPDATE
+lenh (cty "OOPS")
+xong
+in dong
+mong "OOPS: đường cắt trở lại" dong co "OOPS / -800,1500 g0 s1 dai 4000 K / 0,6000 g0 s1 dai 1000 X | MẶT CẮT K-K/TL 1:50 khung 8700,0 g0 s1 <27> to 1 dung 700 800 ngang 0 0 3200 3200 giay 9400 9500"
+lam _.MOVE !dc  0,0 0,500
+lenh (cty "DOINUA")
+xong
+in dong
+mong "dời tiếp: mặt cắt vẫn theo" dong co "DOINUA / -800,2000 g0 s1 dai 4000 K / 0,6000 g0 s1 dai 1000 X | MẶT CẮT K-K/TL 1:50 khung 8700,0 g0 s1 <27> to 1 dung 700 800 ngang 0 0 3200 3200 giay 9400 9500"
+anh cty-doinua

@@ -37,20 +37,22 @@ namespace TPArch.Plugin.Palette
         private static readonly Stopwatch Clock = Stopwatch.StartNew();
 
         /// <summary>
-        /// Tab GHÉP (V2 06/12, spec docs/specs/ui/free-drawing.md câu 1): nút dựng từ bảng Core CommandPlacements + khối module góp (ITpaHost.AddPaletteSection).
-        /// Không mô tả dưới tên tab (chữ ít, icon trước) — dòng dưới tên chỉ còn ngữ cảnh đang vẽ / đang chọn.
+        /// Tab GHÉP (V2 06/12; tab mới 24/12 — ADR-0035, spec docs/specs/ui/picture-tabs.md): nút dựng từ bảng Core CommandPlacements + khối module góp
+        /// (ITpaHost.AddPaletteSection). Contents = chú thích rê chuột trên thanh tab (tab có gì) — không hiện dòng mô tả nào trên trang.
         /// </summary>
-        private static readonly (string Id, string Title, PaletteStage Stage, int Order)[] ComposedTabs =
+        private static readonly (string Id, string Title, string Contents, PaletteStage Stage, int Order)[] ComposedTabs =
         {
-            (PaletteTabIds.Draw, "Vẽ", PaletteStage.Model, 30),
-            (PaletteTabIds.Deploy, "Triển khai", PaletteStage.Drawings, 70),
-            (PaletteTabIds.Schedules, "Thống kê", PaletteStage.Drawings, 90),
+            (PaletteTabIds.Draw, "Kiến trúc", "Tường, cửa, cột, dầm, sàn", PaletteStage.Model, 30),
+            (PaletteTabIds.Interior, "Nội thất", "Phòng, đồ đạc, len, trần", PaletteStage.Model, 40),
+            (PaletteTabIds.Deploy, "Bản vẽ", "Mặt bằng, mặt cắt, mặt đứng, triển khai phòng", PaletteStage.Drawings, 70),
+            (PaletteTabIds.Notes, "Ghi chú", "Dim, cos, tag", PaletteStage.Drawings, 80),
+            (PaletteTabIds.Schedules, "Thống kê", "Bảng khối lượng", PaletteStage.Drawings, 90),
         };
 
         /// <summary>Ô của các chặng chưa làm (spec docs/specs/ui/README.md mục 2): tên, mô tả, việc sẽ có.</summary>
         private static readonly (string Id, string Title, string Subtitle, PaletteStage Stage, int Order, string[] Plan)[] PlannedSlots =
         {
-            (PaletteTabIds.Publish, "Xuất bản", "Bộ bản vẽ trên Model, danh mục, in.", PaletteStage.Publish, 100, new[]
+            (PaletteTabIds.Publish, "Hồ sơ", "Khung tên, danh sách tờ, danh mục", PaletteStage.Publish, 100, new[]
             {
                 "Khung bản vẽ (khổ × tỷ lệ, khung tên tự điền từ Dự án).",
                 "Bảng bộ bản vẽ: bấm một bản vẽ → Model zoom vừa khung; đánh số; danh mục bản vẽ.",
@@ -283,7 +285,11 @@ namespace TPArch.Plugin.Palette
                 }));
             }
 
-            foreach ((string id, string title, PaletteStage stage, int order) in ComposedTabs)
+            CommandTiles.Configure(
+                command => host.Commands.Send(command),
+                (command, name) => ShortcutRules.Tooltip(ToolShortcuts.Current, command, name),
+                host.CommandStates);
+            foreach ((string id, string title, string contents, PaletteStage stage, int order) in ComposedTabs)
             {
                 if (tabs.Any(t => t.Id == id))
                 {
@@ -292,13 +298,8 @@ namespace TPArch.Plugin.Palette
                 }
 
                 string tabId = id;
-                tabs.Add(new ShellTab(tabId, title, string.Empty, stage, order, () => new CommandBar(
-                    tabId,
-                    host.PaletteSections,
-                    command => host.Commands.Send(command),
-                    (command, name) => ShortcutRules.Tooltip(ToolShortcuts.Current, command, name),
-                    host.CommandStates,
-                    (message, ex) => host.Logger.Error(message, ex))));
+                tabs.Add(new ShellTab(tabId, title, contents, stage, order,
+                    () => new CommandBar(tabId, host.PaletteSections, (message, ex) => host.Logger.Error(message, ex))));
             }
 
             foreach (var slot in PlannedSlots.Where(s => tabs.All(t => t.Id != s.Id)))

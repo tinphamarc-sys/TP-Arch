@@ -25,7 +25,7 @@ namespace TPArch.Module.Components.Services
                     continue;
                 }
 
-                var reference = (BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
+                var reference = (BlockReference)tr.GetObject(item.Id, OpenMode.ForRead);
                 if (ComponentBlocks.HasPendingEdits(tr, reference) || columns.HasUnsyncedMove(reference, item.Column))
                 {
                     pending++; // sửa chưa quét / dời chưa đồng bộ: vẽ lại sẽ kéo theo tường — để lần đồng bộ / ⟳ sau
@@ -52,7 +52,7 @@ namespace TPArch.Module.Components.Services
                     continue;
                 }
 
-                var reference = (BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
+                var reference = (BlockReference)tr.GetObject(item.Id, OpenMode.ForRead);
                 if (ComponentBlocks.HasPendingEdits(tr, reference))
                 {
                     pending++;

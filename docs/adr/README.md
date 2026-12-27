@@ -31,3 +31,4 @@ Muốn đổi một quyết định: viết ADR mới thay thế, ghi "Thay th�
 | [0031](0031-tp-arch-folder-shared-standards.md) | Thư mục TP Arch (thư viện, mẫu, tiêu chuẩn, thiết lập cá nhân — đổi ở tab Thiết lập, copy / Google Drive sang máy khác) + MỘT bộ tiêu chuẩn chung cho mọi bản vẽ (thay NOD `TPA_SETTINGS`) |
 | [0032](0032-niche-plain-polyline.md) | Hốc tường là polyline thường (dữ liệu + XData), tường TP-Arch tự khoét lúc vẽ lại, nét / hatch tường CAD bị cắt ở miệng hốc và trả lại khi dời / xóa |
 | [0033](0033-edit-selected-spread-button.md) | Bỏ nút gạt Đồng bộ ǀ Riêng: sửa chỉ đổi món đang chọn, lan bằng nút "Áp cho N … khác" (ký hiệu, cos, ghi chú, dim, tag cửa, đồ nội thất) |
+| [0034](0034-ai-self-test-robot.md) | AI tự thử trong AutoCAD thật bằng chuột + phím (`tools/robot`): chỉ chạy khi người dùng rời máy, thư mục giả, chỉ đụng AutoCAD do nó mở |

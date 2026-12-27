@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.Serialization;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 
 namespace TPArch.Core.Project
@@ -49,6 +50,10 @@ namespace TPArch.Core.Project
         [DataMember(Name = "gridHandle", Order = 8)]
         public long GridHandle { get; set; }
 
+        /// <summary>Cao chữ ở lần vẽ gần nhất (như <see cref="LevelMark.DrawnHeight"/>); 0 = bản vẽ cũ chưa ghi.</summary>
+        [DataMember(Name = "drawnHeight", Order = 9, EmitDefaultValue = false)]
+        public double DrawnHeight { get; set; }
+
         public PlanView Clone() => (PlanView)MemberwiseClone();
 
         [OnDeserializing]
@@ -84,6 +89,22 @@ namespace TPArch.Core.Project
         [DataMember(Name = "id", Order = 3, EmitDefaultValue = false)]
         public string Id { get; set; } = null!;
 
+        /// <summary>
+        /// Tỷ lệ chèn tool đã đặt ở lần vẽ gần nhất; 0 = bản vẽ cũ chưa ghi. Tỷ lệ trên bản vẽ khác số này là phần người dùng đã phóng, lật: giữ (AGENTS mục 29).
+        /// </summary>
+        [DataMember(Name = "drawnScale", Order = 4, EmitDefaultValue = false)]
+        public double DrawnScale { get; set; }
+
+        /// <summary>Cao chữ ở lần vẽ gần nhất: khối người dùng đã tự sửa thì không vẽ lại, chỉ phóng theo khi đổi tỷ lệ bản vẽ.</summary>
+        [DataMember(Name = "drawnHeight", Order = 5, EmitDefaultValue = false)]
+        public double DrawnHeight { get; set; }
+
+        /// <summary>
+        /// Tỷ lệ riêng của mặt bằng nó đang đứng, hoặc vừa rời: kéo, lật ra ngoài mọi mặt bằng thì cỡ ký hiệu giữ nguyên. 0 = theo tỷ lệ bản vẽ ở Cài đặt.
+        /// </summary>
+        [DataMember(Name = "scale", Order = 6, EmitDefaultValue = false)]
+        public double Scale { get; set; }
+
         public LevelMark Clone() => (LevelMark)MemberwiseClone();
 
         [OnDeserializing]
@@ -113,6 +134,12 @@ namespace TPArch.Core.Project
         public double TextHeight { get; set; }
 
         public string Text { get; set; } = string.Empty;
+
+        /// <summary>Cùng một hình (không kể chữ viết gì).</summary>
+        public bool SameShape(LevelMarkShape other) => other != null
+            && Triangle.Count == other.Triangle.Count && Triangle.Zip(other.Triangle, PlanTitleLayout.Near).All(same => same)
+            && Lines.Count == other.Lines.Count && Lines.Zip(other.Lines, PlanTitleLayout.Near).All(same => same)
+            && PlanTitleLayout.Near(TextPosition, other.TextPosition) && Math.Abs(TextHeight - other.TextHeight) <= PlanTitleLayout.Slack;
     }
 
     /// <summary>Bố cục tên bản vẽ dưới lưới (toạ độ cục bộ của lưới: gốc = giao trục đầu, góc 0).</summary>
@@ -131,6 +158,28 @@ namespace TPArch.Core.Project
         public string Title { get; set; } = string.Empty;
 
         public string ScaleText { get; set; } = string.Empty;
+
+        /// <summary>Nét mảnh thứ hai dưới <see cref="Underline"/>.</summary>
+        public Segment2 SecondLine
+        {
+            get
+            {
+                var down = new Vector2(0, TitleHeight * 0.12);
+                return new Segment2(Underline.Start - down, Underline.End - down);
+            }
+        }
+
+        /// <summary>Lệch dưới mức này (mm) thì coi là một.</summary>
+        internal const double Slack = 0.01;
+
+        /// <summary>Cùng một hình (không kể chữ viết gì).</summary>
+        public bool SameShape(PlanTitleLayout other) => other != null
+            && Near(TitleCenter, other.TitleCenter) && Near(ScaleCenter, other.ScaleCenter) && Near(Underline, other.Underline)
+            && Math.Abs(TitleHeight - other.TitleHeight) <= Slack && Math.Abs(ScaleHeight - other.ScaleHeight) <= Slack;
+
+        internal static bool Near(Vector2 a, Vector2 b) => a.DistanceTo(b) <= Slack;
+
+        internal static bool Near(Segment2 a, Segment2 b) => Near(a.Start, b.Start) && Near(a.End, b.End);
     }
 
     /// <summary>Quy tắc khung nhìn (thuần, có test <c>ProjectViewTests</c>).</summary>
@@ -198,6 +247,13 @@ namespace TPArch.Core.Project
         /// <summary>Bề rộng ước tính của chữ (Arial / romans: ~0,75 × cao mỗi ký tự).</summary>
         public static double EstimateWidth(string text, double height) => (text ?? string.Empty).Length * height * 0.75;
 
+        /// <summary>Nét gạch chân tên bản vẽ dài bao nhiêu: trùm hết chữ, dư một chút hai đầu; chẵn số chữ của <see cref="EstimateWidth"/> để <see cref="IsToolTitle"/> nhận ra.</summary>
+        public static double UnderlineWidth(string title, double height)
+        {
+            double one = EstimateWidth("0", height);
+            return one * Math.Max((title ?? string.Empty).Length, Math.Ceiling((LetterWidths.Of(title, height) / one) + 0.4));
+        }
+
         /// <summary>Khung bao lưới (toạ độ lưới, gốc 0 góc 0) gồm cả bóng tên trục — trục cung chia dây cung (G1b: tính bằng <see cref="GridLayout"/>).</summary>
         public static (Vector2 Min, Vector2 Max) GridBounds(GridSystem grid, double bubbleRadius)
         {
@@ -236,21 +292,82 @@ namespace TPArch.Core.Project
         /// <summary>Như trên, theo khung bao bất kỳ (mặt bằng đã quét — V6: khung quét thay lưới + bóng).</summary>
         public static PlanTitleLayout PlanTitleLayout(Vector2 min, Vector2 max, double textHeight, string title, string scaleText, double bottomReserve = 0)
         {
-            double cx = (min.X + max.X) / 2;
+            double titleY = min.Y - Math.Max(bottomReserve, 0) - (textHeight * 4);
+            return PlanTitleAt(new Vector2((min.X + max.X) / 2, titleY), textHeight, title, scaleText);
+        }
+
+        /// <summary>Tên bản vẽ, gạch chân, tỷ lệ quanh tâm chữ tên <paramref name="center"/>.</summary>
+        public static PlanTitleLayout PlanTitleAt(Vector2 center, double textHeight, string title, string scaleText) =>
+            TitleShape(center, textHeight, UnderlineWidth(title, textHeight * 2), title, scaleText);
+
+        private static PlanTitleLayout TitleShape(Vector2 center, double textHeight, double width, string title, string scaleText)
+        {
             double titleHeight = textHeight * 2;
-            double titleY = min.Y - Math.Max(bottomReserve, 0) - (textHeight * 3) - (titleHeight / 2);
-            double half = EstimateWidth(title, titleHeight) / 2;
-            double underlineY = titleY - (titleHeight * 0.75);
+            double half = width / 2;
+            double underlineY = center.Y - (titleHeight * 0.75);
             return new PlanTitleLayout
             {
                 Title = title,
                 ScaleText = scaleText,
                 TitleHeight = titleHeight,
-                TitleCenter = new Vector2(cx, titleY),
-                Underline = new Segment2(new Vector2(cx - half, underlineY), new Vector2(cx + half, underlineY)),
+                TitleCenter = center,
+                Underline = new Segment2(new Vector2(center.X - half, underlineY), new Vector2(center.X + half, underlineY)),
                 ScaleHeight = textHeight,
-                ScaleCenter = new Vector2(cx, underlineY - (textHeight * 1.3)),
+                ScaleCenter = new Vector2(center.X, underlineY - (textHeight * 1.3)),
             };
+        }
+
+        /// <summary>Hình đọc từ khối đúng là hình tool vẽ (chỗ nào, cao chữ, dài bao nhiêu chữ cũng được)? Không → người dùng đã tự sửa khối: giữ (AGENTS mục 29).</summary>
+        public static bool IsToolTitle(PlanTitleLayout seen)
+        {
+            if (seen is null || !(seen.ScaleHeight > 0))
+            {
+                return false;
+            }
+
+            int letters = Letters(seen.Underline.Length, seen.TitleHeight);
+            return letters >= 0 && TitleShape(seen.TitleCenter, seen.ScaleHeight, letters * EstimateWidth("0", seen.ScaleHeight * 2), string.Empty, string.Empty).SameShape(seen);
+        }
+
+        /// <summary>Như <see cref="IsToolTitle"/>, cho ký hiệu cos (<see cref="DefaultMark"/>).</summary>
+        public static bool IsToolMark(LevelMarkShape seen)
+        {
+            if (seen is null || !(seen.TextHeight > 0) || seen.Lines.Count != 1)
+            {
+                return false;
+            }
+
+            int letters = Letters(seen.Lines[0].Length - (seen.TextHeight * 1.2), seen.TextHeight);
+            return letters >= 0 && DefaultMark(new string('0', letters), seen.TextHeight).SameShape(seen);
+        }
+
+        /// <summary>Bao nhiêu chữ thì dài chừng này (ngược của <see cref="EstimateWidth"/>).</summary>
+        private static int Letters(double width, double height)
+        {
+            double one = EstimateWidth("0", height);
+            return one > 0 && width / one < 10000 ? (int)Math.Round(width / one) : -1;
+        }
+
+        /// <summary>
+        /// Lưới dời, xoay thì tên bản vẽ đi theo, giữ khoảng người dùng đã đặt so với lưới. Tên không còn ở chỗ tool ghi lần trước = người dùng vừa dời nó (riêng, hoặc cùng cả mặt bằng):
+        /// đã ở đúng chỗ người dùng để, không dời thêm. Null = để yên.
+        /// </summary>
+        /// <param name="now">Tên bản vẽ đang nằm thế nào.</param>
+        /// <param name="last">Lần trước tool ghi nằm thế nào (vân tay); bản vẽ cũ không có → null.</param>
+        /// <param name="before">Lưới lần trước.</param>
+        /// <param name="after">Lưới bây giờ.</param>
+        public static PlanarMap? TitleFollow(BlockPose now, BlockPose? last, BlockPose before, BlockPose after) =>
+            (last is null || now.Sized(1).Near(last.Value.Sized(1))) && !before.Near(after) ? new PlanarMap(before.At, after.At, after.Turn - before.Turn) : null;
+
+        /// <summary>
+        /// Tỷ lệ chèn của ký hiệu cos phải nhân thêm bao nhiêu: tỷ lệ tool muốn bây giờ so với lần vẽ trước. Phần người dùng tự phóng, lật nằm ngoài phép này nên còn nguyên.
+        /// </summary>
+        /// <param name="wanted">Tỷ lệ chèn tool muốn đặt.</param>
+        /// <param name="stamped">Tỷ lệ ghi trong vân tay — bản vẽ cũ chưa có <see cref="LevelMark.DrawnScale"/> (hồi đó tool luôn đặt lại đúng tỷ lệ của nó).</param>
+        public static double MarkFactor(LevelMark mark, double wanted, double stamped)
+        {
+            double drawn = mark.DrawnScale > 0 ? mark.DrawnScale : Math.Abs(stamped);
+            return drawn > 0 && wanted > 0 && Math.Abs((wanted / drawn) - 1) > 1e-9 ? wanted / drawn : 1;
         }
 
         public static PlanTitleLayout PlanTitleLayout(AxisGrid grid, double bubbleRadius, double textHeight, string title, string scaleText, double bottomReserve = 0) =>

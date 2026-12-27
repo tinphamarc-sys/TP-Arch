@@ -25,66 +25,89 @@ namespace TPArch.Module.Project.Services
     {
         // ---------- Khung vùng trích trên mặt bằng ----------
 
-        private const string CalloutComment = "TP-Arch: khung vùng trích (thuộc tính TEN_TRICH_DOAN — dữ liệu BIM trên block reference)";
-        private const string DetailComment = "TP-Arch: khung trích đoạn (thuộc tính TEN_BAN_VE / TY_LE — dữ liệu BIM trên block reference)";
+        internal const string CalloutComment = "TP-Arch: khung vùng trích (thuộc tính TEN_TRICH_DOAN — dữ liệu BIM trên block reference)";
+        internal const string DetailComment = "TP-Arch: khung trích đoạn (thuộc tính TEN_BAN_VE / TY_LE — dữ liệu BIM trên block reference)";
 
         /// <summary>Khung vùng trích: block <c>TPA_VUNG_TD_…</c>, ký hiệu trong vòng tròn là thuộc tính (ADR-0011 I7b).</summary>
         public ObjectId CreateCallout(CalloutBoundary callout, Vector2 center, double angle)
         {
             ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(SymbolObjects.CalloutPrefix, callout.DetailId), CalloutComment);
-            Dictionary<string, string> values = FillCallout((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), callout, center);
             var reference = new BlockReference(center.ToPoint3d(), blockId) { Rotation = angle };
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.Text);
             ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
             reference.SetByLayer();
-            ToolBlocks.SetAttributes(_tr, reference, values);
+            DrawCallout(reference, callout);
             EnvelopeStore.Write(_tr, reference, DetailStorage.Callouts.Wrap(callout));
             Fingerprints.Stamp(_tr, reference, SymbolObjects.CalloutBimId(callout.DetailId), BimKinds.Callout);
             return id;
         }
 
-        /// <summary>Vẽ lại khung vùng trích tại chỗ (giữ vị trí / góc / co giãn người dùng đặt), ghi dữ liệu + vân tay mới.</summary>
+        /// <summary>
+        /// Vẽ lại khung vùng trích tại chỗ (chỗ, góc, cỡ, màu, nét sửa trong khối là của người dùng: giữ), ghi dữ liệu + vân tay mới. Khối người dùng tự thay vào → chỉ thay chữ.
+        /// </summary>
         public void UpdateCallout(BlockReference reference, CalloutBoundary callout)
         {
-            ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.CalloutPrefix, callout.DetailId),
-                SymbolObjects.CalloutPrefix, CalloutComment, ignoreNestedCopies: true);
-            Dictionary<string, string> values = FillCallout((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), callout,
-                new Vector2(reference.Position.X, reference.Position.Y));
-            ToolBlocks.SetAttributes(_tr, reference, values);
-            EnvelopeStore.Write(_tr, reference, DetailStorage.Callouts.Wrap(callout));
-            Fingerprints.Stamp(_tr, reference, SymbolObjects.CalloutBimId(callout.DetailId), BimKinds.Callout);
-            reference.RecordGraphicsModified(true);
+            BimFingerprint? stamp = Fingerprints.Read(_tr, reference);
+            if (ToolBlocks.Ours(_tr, reference, SymbolObjects.CalloutPrefix, CalloutComment))
+            {
+                DrawCallout(reference, callout);
+            }
+            else
+            {
+                ToolBlocks.SetTexts(_tr, reference, CalloutTexts(callout));
+            }
+
+            Save(reference, DetailStorage.Callouts.Wrap(callout), stamp, SymbolObjects.CalloutBimId(callout.DetailId), BimKinds.Callout);
         }
 
         /// <summary>Khung vùng trích nằm trên mặt bằng → vòng tên theo tỷ lệ của mặt bằng chứa nó (tỷ lệ tầng — B6c).</summary>
-        private Dictionary<string, string> FillCallout(BlockTableRecord block, CalloutBoundary callout, Vector2 at)
+        private void DrawCallout(BlockReference reference, CalloutBoundary callout)
         {
-            using (AtScale(ScaleAt(at)))
+            using (AtScale(ScaleAt(reference.Position.ToVector2())))
             {
-                return FillCalloutAtScale(block, callout);
+                Redraw(reference, SymbolObjects.BlockName(SymbolObjects.CalloutPrefix, callout.DetailId), SymbolObjects.CalloutPrefix, CalloutComment,
+                    block => FillCalloutAtScale(block, callout), follow: true);
             }
         }
 
+        private static Dictionary<string, string> CalloutTexts(CalloutBoundary callout) => ViewTexts.Apply(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [ViewSymbolAttributeTags.CalloutName] = callout.Name ?? string.Empty,
+        }, callout.Texts);
+
         private Dictionary<string, string> FillCalloutAtScale(BlockTableRecord block, CalloutBoundary callout)
         {
-            ObjectId layer = Layer(LayerIds.Text);
+            ObjectId layer = _db.LayerZero; // màu theo bản chèn
             double w = callout.Width / 2;
             double h = callout.Height / 2;
             var rect = EntityFactory.CreatePolyline(
                 new[] { new Vector2(-w, -h), new Vector2(w, -h), new Vector2(w, h), new Vector2(-w, h) }, true);
-            Add(block, rect, layer);
+            using (As(FrameShapes.BoxRole))
+            {
+                Add(block, rect, layer);
+            }
+
             double r = TextHeight * 1.2; // vòng tên trích đoạn (cỡ cũ — bóng trục đổi riêng, ADR-0020)
             Vector2 label = DetailRules.LabelCenter(callout.Width, callout.Height, r);
-            Add(block, new Circle(label.ToPoint3d(), Vector3d.ZAxis, r), layer);
-            AddAttribute(block, ViewSymbolAttributeTags.CalloutName, "Ký hiệu trích đoạn", label, TextHeight, layer, centered: true);
-            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            using (As(FrameShapes.RingRole))
             {
-                [ViewSymbolAttributeTags.CalloutName] = callout.Name ?? string.Empty,
-            };
+                Add(block, new Circle(label.ToPoint3d(), Vector3d.ZAxis, r), layer);
+            }
+
+            AddAttribute(block, ViewSymbolAttributeTags.CalloutName, "Ký hiệu trích đoạn", label, TextHeight, layer, centered: true);
+            return CalloutTexts(callout);
         }
 
         // ---------- Khung trích đoạn ----------
+
+        /// <summary>Tầng và tỷ lệ của trích đoạn mới, không hỏi (V6).</summary>
+        internal void Fill(DetailView view, IEnumerable<DetailView> others)
+        {
+            view.LevelId = ViewReader.LevelAt(_tr, _db, _project, _base, view.Center) ?? _project.CurrentLevel?.Id ?? string.Empty;
+            view.PlanScale = ScaleAt(view.Center);
+            view.DetailScale = DetailRules.NewScale(others, view.PlanScale);
+        }
 
         public ObjectId CreateDetail(DetailView view, Point3d position)
         {
@@ -94,61 +117,68 @@ namespace TPArch.Module.Project.Services
             reference.LayerId = Layer(LayerIds.Text);
             ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
             reference.SetByLayer();
-            Dictionary<string, string> values = FillDetail((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), view, id);
-            ToolBlocks.SetAttributes(_tr, reference, values);
+            DrawDetail(reference, view);
             EnvelopeStore.Write(_tr, reference, DetailStorage.Details.Wrap(view));
             Fingerprints.Stamp(_tr, reference, view.Id, BimKinds.Detail);
             return id;
         }
 
-        /// <summary>Bám khung vùng trích (nếu còn) rồi vẽ lại toàn bộ: nét chép, lưới, dim, tên.</summary>
-        public void UpdateDetail(BlockReference reference, DetailView view)
+        private bool DrawDetail(BlockReference reference, DetailView view, FrameChange change = default) => Redraw(reference, SymbolObjects.BlockName(SymbolObjects.DetailPrefix, view.Id),
+            SymbolObjects.DetailPrefix, DetailComment, block => ViewTexts.Apply(FillDetail(block, view, reference.ObjectId), view.Texts), change: change);
+
+        /// <summary>
+        /// Bám vùng trích (nếu còn) rồi vẽ lại: nét chép, lưới, dim, tên. Chỗ đặt, góc, cỡ, lật của khung là của người dùng: giữ; khối họ tự thay → chỉ thay chữ.
+        /// Kéo một cạnh vùng trích thì khung dài ra ở phía đó, hình đang có đứng yên trên giấy.
+        /// </summary>
+        /// <param name="hold">False = người dùng vừa dời chính khung này: nó đứng đúng chỗ họ đặt.</param>
+        public void UpdateDetail(BlockReference reference, DetailView view, bool hold = true)
         {
+            BimFingerprint? stamp = Fingerprints.Read(_tr, reference);
+            (Vector2 Center, double Angle, double Width, double Height) drawn = view.Region;
             if (FindBoundary(view) is BlockReference boundary)
             {
                 CalloutBoundary callout = DetailStorage.Callouts.Unwrap(EnvelopeStore.Read(_tr, boundary)!);
                 view.BoundaryHandle = boundary.Handle.Value; // MIRROR xóa gốc / cắt + dán → handle mới
                 view.CenterX = boundary.Position.X;
                 view.CenterY = boundary.Position.Y;
-
-                // Lật (tỷ lệ X âm) = trục X cục bộ quay ngược → cộng π (khung chữ nhật đối xứng, vùng không đổi) để nét chép không xoay ngược.
-                double angle = boundary.Rotation + (boundary.ScaleFactors.X < 0 ? Math.PI : 0);
-                view.Angle = angle >= 2 * Math.PI ? angle - (2 * Math.PI) : angle;
+                view.Angle = FrameFollow.Angle(boundary.ToPose());
                 view.Width = callout.Width * Math.Abs(boundary.ScaleFactors.X);
                 view.Height = callout.Height * Math.Abs(boundary.ScaleFactors.Y);
                 view.Name = !string.IsNullOrEmpty(callout.Name) ? callout.Name : view.Name;
             }
 
-            // Block chỉ khung này dùng → xóa cả block ẩn danh chứa nét chép cũ; dùng chung (bản COPY) → Prepare tách block mới, giữ của bản kia.
-            var current = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
-            if (ToolBlocks.CountTopLevelReferences(_tr, current) <= 1)
+            if (ToolBlocks.Ours(_tr, reference, SymbolObjects.DetailPrefix, DetailComment))
             {
-                current.UpgradeOpen();
-                ClearDetail(current);
+                Vector2 slide = hold ? FrameSlide.Detail(drawn, view.Region, view.Magnification) : Vector2.Zero;
+                if (!DrawDetail(reference, view, new FrameChange(slide, sure: true, hold, FrameSlide.Same(drawn, view.Region), CopiedRole)))
+                {
+                    Warnings.Add($"{DetailRules.Title(view)}: vùng trích đang trống nên giữ hình cũ. Kéo vùng trích về mặt bằng là vẽ lại.");
+                    view.Region = drawn; // số liệu = hình đang thấy
+                }
+            }
+            else
+            {
+                ToolBlocks.SetTexts(_tr, reference, ViewTexts.Apply(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [SymbolAttributeTags.Title] = DetailRules.Title(view),
+                    [SymbolAttributeTags.Scale] = ViewRules.ScaleText(view.DetailScale),
+                }, view.Texts));
             }
 
-            ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.DetailPrefix, view.Id),
-                SymbolObjects.DetailPrefix, DetailComment, ignoreNestedCopies: true);
-            Dictionary<string, string> values = FillDetail((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), view, reference.ObjectId);
-            reference.Rotation = 0;
-            reference.ScaleFactors = new Scale3d(1);
-            ToolBlocks.SetAttributes(_tr, reference, values);
-            EnvelopeStore.Write(_tr, reference, DetailStorage.Details.Wrap(view));
-            Fingerprints.Stamp(_tr, reference, view.Id, BimKinds.Detail);
-            reference.RecordGraphicsModified(true);
+            Save(reference, DetailStorage.Details.Wrap(view), stamp, view.Id, BimKinds.Detail);
         }
 
         /// <summary>Khung vùng trích của trích đoạn: theo handle đã lưu, không còn → tìm lại theo mã trích đoạn.</summary>
         private BlockReference? FindBoundary(DetailView view)
         {
             if (view.BoundaryHandle != 0 && _db.TryGetObjectId(new Handle(view.BoundaryHandle), out ObjectId boundaryId) && !boundaryId.IsErased
-                && _tr.GetObject(boundaryId, OpenMode.ForRead) is BlockReference boundary
-                && DetailStorage.IsCallout(EnvelopeStore.Read(_tr, boundary)))
+                && _tr.GetObject(boundaryId, OpenMode.ForRead) is BlockReference boundary && EnvelopeStore.Read(_tr, boundary) is DataEnvelope data && DetailStorage.IsCallout(data)
+                && DetailStorage.Callouts.Unwrap(data).DetailId == view.BoundaryKey)
             {
                 return boundary;
             }
 
-            ObjectId found = ViewReader.All(_tr, _db).Callouts.Where(c => c.Callout.DetailId == view.Id).Select(c => c.Id).FirstOrDefault();
+            ObjectId found = ViewReader.All(_tr, _db).Callouts.Where(c => c.Callout.DetailId == view.BoundaryKey).Select(c => c.Id).FirstOrDefault();
             return found.IsNull ? null : (BlockReference)_tr.GetObject(found, OpenMode.ForRead);
         }
 
@@ -192,6 +222,7 @@ namespace TPArch.Module.Project.Services
                     * Matrix3d.Displacement(Point3d.Origin - center.ToPoint3d());
                 nested.TransformBy(toFrame);
                 _tr.AppendTo(block, nested);
+                _parts?.Add((nested, CopiedRole));
                 Clip(nested, DetailRules.Corners(center, view.Angle, view.Width, view.Height));
             }
 
@@ -200,7 +231,7 @@ namespace TPArch.Module.Project.Services
             IReadOnlyList<ClippedAxis> axes = placed is null
                 ? new List<ClippedAxis>()
                 : DetailRules.ClipAxes(placed, center, view.Angle, view.Width, view.Height);
-            if (placed is null)
+            if (placed is null && AllGrids().Any())
             {
                 Warnings.Add($"Trích đoạn {view.Name}: vùng trích không nằm trên lưới trục nào — không vẽ trục / dim.");
             }
@@ -211,27 +242,42 @@ namespace TPArch.Module.Project.Services
             ObjectId axisLayer = Layer(LayerIds.WallAxis);
             ObjectId dimLayer = Layer(LayerIds.Dim);
 
-            foreach (Segment2 edge in layout.Border)
+            using (As("vien"))
             {
-                Add(block, EntityFactory.CreateLine(edge), text);
+                foreach (Segment2 edge in layout.Border)
+                {
+                    Add(block, EntityFactory.CreateLine(edge), text);
+                }
             }
 
-            foreach (Segment2 axis in layout.Axes)
+            if (!view.HideAxes)
             {
-                Add(block, EntityFactory.CreateLine(axis), axisLayer);
+                for (int i = 0; i < layout.Axes.Count; i++)
+                {
+                    using (As(AxisRole + layout.Bubbles[i].Name)) // mỗi trục một nét, một bóng
+                    {
+                        Add(block, EntityFactory.CreateLine(layout.Axes[i]), axisLayer);
+                    }
+                }
+
+                foreach ((Curve2 arc, string name) in layout.Arcs.Zip(axes.Where(a => a.Arc != null), (arc, axis) => (arc, axis.Name)))
+                {
+                    using (As("cung/" + name))
+                    {
+                        Add(block, new Arc(arc.Center.ToPoint3d(), arc.Radius, arc.StartAngle, arc.EndAngle), axisLayer); // trục cung (G4)
+                    }
+                }
+
+                foreach ((Vector2 bubble, string name) in layout.Bubbles)
+                {
+                    using (As(BubbleRole + name))
+                    {
+                        AddGridBubble(block, bubble, name); // ADR-0020: cùng ký hiệu bóng với lưới mặt bằng
+                    }
+                }
             }
 
-            foreach (Curve2 arc in layout.Arcs)
-            {
-                Add(block, new Arc(arc.Center.ToPoint3d(), arc.Radius, arc.StartAngle, arc.EndAngle), axisLayer); // trục cung (G4)
-            }
-
-            foreach ((Vector2 bubble, string name) in layout.Bubbles)
-            {
-                AddGridBubble(block, bubble, name); // ADR-0020: cùng ký hiệu bóng với lưới mặt bằng
-            }
-
-            if (layout.Dims.Count > 0)
+            if (layout.Dims.Count > 0 && !view.HideDims)
             {
                 ObjectId style = EnsureDimStyle(_settings.DrawingScale); // kiểu dim của khung (M-Dim_1.<tỷ lệ khung>)
                 double factor = DetailRules.DimLengthFactor(view);
@@ -301,7 +347,7 @@ namespace TPArch.Module.Project.Services
                 }
 
                 Extents3d e = bounds.Value;
-                if (e.MaxPoint.X < minX || e.MinPoint.X > maxX || e.MaxPoint.Y < minY || e.MinPoint.Y > maxY)
+                if (e.MaxPoint.X < minX || e.MinPoint.X > maxX || e.MaxPoint.Y < minY || e.MinPoint.Y > maxY || FrameShapes.IsSymbolPiece(entity))
                 {
                     continue;
                 }

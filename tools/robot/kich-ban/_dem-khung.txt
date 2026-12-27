@@ -1,0 +1,17 @@
+# Hàm LISP cho đường cắt, khung mặt cắt, vùng trích, trích đoạn (dùng chung: kem _dem-khung).
+# khung "NHAN" "*_MAT_CAT_*" = in từng khối: chỗ đặt, góc, tỷ lệ, layer, màu, chữ, khung bao · nettuong e = nét tường trong khối: x của nét đứng, y của nét ngang
+lenh (vl-load-com)
+lenh (defun so1 (x) (rtos x 2 0))
+lenh (defun so3 (x) (rtos x 2 3))
+lenh (defun chu (e / o) (setq o (vlax-ename->vla-object e)) (if (= (vla-get-HasAttributes o) :vlax-true) (apply 'strcat (mapcar '(lambda (a) (strcat " " (vla-get-TagString a) "=" (vla-get-TextString a))) (vlax-safearray->list (vlax-variant-value (vla-GetAttributes o))))) ""))
+lenh (defun hop (e / a b) (vla-GetBoundingBox (vlax-ename->vla-object e) 'a 'b) (setq a (vlax-safearray->list a) b (vlax-safearray->list b)) (strcat (so1 (car a)) "," (so1 (cadr a)) "-" (so1 (car b)) "," (so1 (cadr b))))
+xong
+lenh (defun mot (e / d p) (setq d (entget e) p (cdr (assoc 10 d))) (strcat (so1 (car p)) "," (so1 (cadr p)) " g" (so1 (/ (* 180 (cdr (assoc 50 d))) pi)) " s" (so3 (cdr (assoc 41 d))) "," (so3 (cdr (assoc 42 d))) " L" (cdr (assoc 8 d)) " m" (if (assoc 62 d) (itoa (cdr (assoc 62 d))) "-") (chu e) " [" (hop e) "]"))
+lenh (defun khoi (mau / s) (setq s (ssget "_X" (list (cons 0 "INSERT") (cons 2 mau)))) (if s (vl-sort (vl-remove-if 'listp (mapcar 'cadr (ssnamex s))) '(lambda (a b) (< (cdr (assoc 5 (entget a))) (cdr (assoc 5 (entget b)))))) nil))
+lenh (defun khung (nhan mau / i) (setq i 0) (foreach e (khoi mau) (setq i (1+ i)) (princ (strcat "\n" nhan (itoa i) " " (mot e)))) (if (= i 0) (princ (strcat "\n" nhan " khong co"))) (princ))
+xong
+## xếp tăng dần mà không bỏ số trùng (vl-sort bỏ số trùng)
+lenh (defun xep (l / r) (foreach v l (setq r (append (vl-remove-if '(lambda (w) (> w v)) r) (list v) (vl-remove-if-not '(lambda (w) (> w v)) r)))) r)
+lenh (defun noiso (l) (apply 'strcat (mapcar '(lambda (v) (strcat " " (itoa v))) l)))
+lenh (defun nettuong (e / x d p q dung ngang to) (setq to 0 x (cdr (assoc -2 (tblsearch "BLOCK" (cdr (assoc 2 (entget e))))))) (while x (setq d (entget x)) (cond ((= (cdr (assoc 0 d)) "HATCH") (setq to (1+ to))) ((and (= (cdr (assoc 0 d)) "LINE") (= (cdr (assoc 8 d)) "A_Wall")) (setq p (cdr (assoc 10 d)) q (cdr (assoc 11 d))) (if (< (abs (- (car p) (car q))) 1) (setq dung (cons (atoi (so1 (car p))) dung)) (setq ngang (cons (atoi (so1 (cadr p))) ngang))))) (setq x (entnext x))) (strcat "to " (itoa to) " dung" (noiso (xep dung)) " ngang" (noiso (xep ngang))))
+xong

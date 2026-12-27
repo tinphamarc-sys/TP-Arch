@@ -1,0 +1,91 @@
+# Bộ triển khai phòng đang có, khối tầng đang đóng (AGENTS mục 29, 37; ADR-0022): dời riêng khối Tường gốc, mở rồi đóng lại khối đã dời, xoay / lật / dời cả mặt bằng → mặt bằng, mặt cắt trong bộ vẽ đúng phòng, không lộn ngược, khung không chạy
+kem _khoi-tang
+lam TPA_GROUP_PACK 2000,2000
+lenh _.ZOOM _W -4000,-14000 66000,60000
+xong
+# tim: ba khối GỐC của tầng (bản chèn trong bộ triển khai nằm bên phải X = 9000); trich: bản chèn cùng loại trong mặt bằng triển khai
+lenh (defun o9 (e) (cdr (assoc 10 (entget e))))
+lenh (defun loc (duoi trai / s i e r) (setq s (khoi duoi) i 0 r nil) (repeat (sslength s) (setq e (ssname s i) i (1+ i)) (if (and (wcmatch (cdr (assoc 2 (entget e))) "*-MBT1-*") (eq trai (< (car (o9 e)) 9000.0))) (setq r e))) r)
+lenh (defun tim () (setq ktuong (ssadd (loc "TUONG" T)) kdo (ssadd (loc "VATDUNG" T)) ktruc (ssadd (loc "TRUC" T))) (princ))
+lenh (tim)
+lenh (setq mb (ssget "_W" (list -4000 -4500) (list 11500 11500)))
+lenh TPA_ROOM_DEPLOY
+cho 1500
+bam 2500,3000
+cho 3000
+bam 20000,0
+xong
+cho 2500
+# chen: bản chèn Tường, Trục so với Vật dụng trong mặt bằng triển khai, góc của nó; các mặt cắt có đứng yên không; chỗ ba khối gốc
+lenh (defun cach (a b) (strcat (so (- (car (o9 a)) (car (o9 b)))) "," (so (- (cadr (o9 a)) (cadr (o9 b))))))
+lenh (defun goc (s) (strcat "[" (cho1 (ssname s 0)) "]"))
+lenh (defun chen (nhan / v) (setq v (loc "VATDUNG" nil)) (princ (strcat "\n" nhan " LECH TUO " (cach (loc "TUONG" nil) v) " TRU " (cach (loc "TRUC" nil) v) " GOC " (do2 (cdr (assoc 50 (entget v)))) (if (equal mc0 (lietke "*-MC*-TUONG*")) " MC YEN" (strcat " MC" (lietke "*-MC*-TUONG*"))))) (princ (strcat "\n" nhan " GOC TUO " (goc ktuong) " TRU " (goc ktruc) " VAT " (goc kdo))) (princ))
+lenh (setq mc0 (lietke "*-MC*-TUONG*"))
+lenh (chen "TRUOC")
+lenh (progn (princ (strcat "\nCO MC=" (itoa (sslength (ssget "_X" (list (cons 0 "INSERT") (cons 2 "*-MC*-TUONG*"))))))) (princ))
+xong
+in dong
+mong "bộ triển khai chèn đúng khối của tầng" dong co "TRUOC LECH TUO 0,0 TRU 0,0 GOC 0 MC YEN"
+mong "có bốn mặt cắt" dong co "CO MC=4"
+lenh _.ZOOM _W 16000,-6000 34000,11000
+xong
+anh trien-khai
+lam _.UNDO _M
+
+## Dời riêng khối Tường gốc 300 mm: trong bộ, tường lệch 300 so với đồ, mặt cắt không chạy chỗ
+lam _.MOVE !ktuong  0,0 300,0
+lenh (chen "DOI")
+xong
+in dong
+mong "mặt bằng triển khai: tường dời 300 như bản gốc" dong co "DOI LECH TUO 300,0 TRU 0,0 GOC 0 MC YEN"
+mong "khối gốc ở nguyên chỗ người dùng để" dong co "DOI GOC TUO [-1200,-1500 1 1 0] TRU [-1500,-1500 1 1 0] VAT [-1500,-1500 1 1 0]"
+anh doi-khoi-tuong
+lam TPA_GROUP_UNPACK !ktuong
+lam TPA_GROUP_PACK 2000,2000
+lenh (tim)
+lenh (chen "DONGLAI")
+xong
+in dong
+mong "mở rồi đóng lại: điểm chèn về nút 1-A, tường vẫn ở chỗ đã dời" dong co "DONGLAI LECH TUO 0,0 TRU 0,0 GOC 0 MC YEN"
+mong "ba khối gốc cùng điểm chèn" dong co "DONGLAI GOC TUO [-1500,-1500 1 1 0] TRU [-1500,-1500 1 1 0] VAT [-1500,-1500 1 1 0]"
+anh mo-roi-dong-lai
+lam _.UNDO _B
+lam _.UNDO _M
+lenh (tim)
+lenh (chen "LUI")
+xong
+in dong
+mong "Ctrl+Z trả hết" dong co "LUI LECH TUO 0,0 TRU 0,0 GOC 0 MC YEN"
+mong "khối gốc về chỗ cũ" dong co "LUI GOC TUO [-1500,-1500 1 1 0] TRU [-1500,-1500 1 1 0] VAT [-1500,-1500 1 1 0]"
+
+## Xoay cả mặt bằng 90 độ quanh 0,0: bộ triển khai đứng yên, vẫn vẽ thẳng theo lưới
+lam _.ROTATE !mb  0,0 90
+lenh (chen "XOAY")
+xong
+in dong
+mong "mặt bằng triển khai xoay ngược lại cho thẳng" dong co "XOAY LECH TUO 0,0 TRU 0,0 GOC 270 MC YEN"
+mong "ba khối gốc cùng chỗ mới" dong co "XOAY GOC TUO [1500,-1500 1 1 0] TRU [1500,-1500 1 1 0] VAT [1500,-1500 1 1 0]"
+anh xoay-mat-bang
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Lật cả mặt bằng qua trục đứng X = 4000: hình triển khai lật theo, không lộn ngược
+lam _.MIRROR !mb  4000,0 4000,1000 _Y
+lenh (chen "LAT")
+xong
+in dong
+mong "mặt bằng triển khai không quay nửa vòng" dong co "LAT LECH TUO 0,0 TRU 0,0 GOC 0 MC YEN"
+mong "ba khối gốc cùng chỗ mới" dong co "LAT GOC TUO [9500,-1500 1 1 0] TRU [9500,-1500 1 1 0] VAT [9500,-1500 1 1 0]"
+anh lat-mat-bang
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Dời cả mặt bằng xuống 20 m: bộ triển khai đứng yên, vẫn đúng phòng
+lam _.MOVE !mb  0,0 0,-20000
+lenh (chen "XUONG")
+xong
+in dong
+mong "mặt bằng triển khai vẫn đúng phòng" dong co "XUONG LECH TUO 0,0 TRU 0,0 GOC 0 MC YEN"
+mong "ba khối gốc cùng chỗ mới" dong co "XUONG GOC TUO [-1500,-21500 1 1 0] TRU [-1500,-21500 1 1 0] VAT [-1500,-21500 1 1 0]"
+anh doi-mat-bang
+lam _.UNDO _B

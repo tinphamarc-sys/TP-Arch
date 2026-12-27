@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- "Người máy thử" (ADR-0034): chạy kịch bản chuột + phím thật trên AutoCAD thử. Không nằm trong TPArch.sln, không vào gói cài. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <RootNamespace>TPArch.Robot</RootNamespace>
+    <OutDir>$(RepoRoot)artifacts\robot\exe\</OutDir>
+  </PropertyGroup>
+</Project>

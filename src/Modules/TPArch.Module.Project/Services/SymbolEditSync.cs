@@ -14,21 +14,19 @@ namespace TPArch.Module.Project.Services
     /// <summary>
     /// Đồng bộ ký hiệu cos / tên bản vẽ sửa bằng lệnh AutoCAD trong phiên (ADR-0011 I7): EATTEDIT / Properties sửa COS → gắn tầng / lệch cos;
     /// sửa TEN_BAN_VE / TY_LE → tên riêng / tỷ lệ của khung mặt bằng (sai → về như cũ + báo); dời / xoay / COPY ký hiệu cos → vân tay mới (bản
-    /// sao = ký hiệu mới). Đường cắt / khung mặt cắt / vùng trích / trích đoạn (I7b): <see cref="ViewFrameSync"/>. Bộ theo dõi dùng chung:
+    /// sao = ký hiệu mới). Đường cắt, khung mặt cắt, vùng trích, trích đoạn đi riêng ở lượt cuối (<see cref="ViewFrameSync"/>). Bộ theo dõi dùng chung:
     /// <see cref="EditSync"/> → <c>TPA_SYMBOL_SYNC_AUTO</c>.
     /// </summary>
     internal static class SymbolEditSync
     {
-        public static bool NeedsSync(Transaction tr, Database db, ICollection<long>? scope)
+        public static bool NeedsSync(Transaction tr, Database db, ICollection<long> scope)
         {
             foreach (BlockReference reference in Items(tr, db, scope))
             {
                 if (Fingerprints.Read(tr, reference) is BimFingerprint stored
                     && (stored.Handle != reference.Handle.Value
                         || ToolBlocks.RelevantChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0
-                        || ((stored.Kind == BimKinds.LevelMark || stored.Kind == BimKinds.SectionCut)
-                            && ToolBlocks.DynamicChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0)
-                        || ViewFrameSync.IsTilted(tr, reference)
+                        || (stored.Kind == BimKinds.LevelMark && ToolBlocks.DynamicChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0)
                         || (stored.Kind == BimKinds.Grid && GridSync.Tilted(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)))))
                 {
                     return true;
@@ -36,31 +34,34 @@ namespace TPArch.Module.Project.Services
             }
 
             return GridAxisEditSync.NeedsSync(tr, db, scope) // ADR-0012: block trục dời / sửa tên / COPY / xóa
-                || GroupGridMoveSync.NeedsSync(tr, db, scope); // block nhóm Hệ trục dời / xoay (26/11)
+                || GroupGridMoveSync.NeedsSync(tr, db, scope); // khối "Hệ trục" đang đóng bị dời / xoay / lật / phóng (26/11, 25/12)
         }
 
         /// <param name="gridRenames">Trục đổi tên ở bóng lưới (cũ → mới) — người gọi áp vào bản nháp tab SAU giao dịch + nạp lại tab.</param>
         public static List<string> Sync(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, ICollection<long>? scope,
             out List<(string Old, string New)> gridRenames, out GridAxisApplyOutcome axisOutcome)
         {
-            // ADR-0012: đọc hiện trạng block trục TRƯỚC mọi lần vẽ lại lưới (vẽ lại đưa block trục về chỗ cũ).
-            List<AxisObservationSet> axisSets = GridAxisEditSync.Observe(tr, db, scope);
-            var gridEdits = new List<FieldChange>();
+            // Khối "Hệ trục" đang đóng bị dời / xoay / lật / phóng / EXPLODE → sửa đó vào nội dung khối, rồi đọc nét + bóng đang nằm ở đâu TRƯỚC mọi lần vẽ lại lưới.
             var messages = new List<string>();
+            bool groupMoved = GroupGridMoveSync.Settle(tr, db, ref scope, messages);
+            List<AxisObservationSet> axisSets = GridAxisEditSync.Observe(tr, db, scope);
+            var axisAnchors = new HashSet<ObjectId>(axisSets.Select(s => s.Anchor).Concat(axisSets.SelectMany(s => s.AnchorCopies).Select(c => c.Id)));
+            var gridEdits = new List<FieldChange>();
             var renderer = new ViewRenderer(tr, db, settings, project);
+            GridSync.Relink(tr, db, renderer, axisSets.Select(s => (s.OldAnchor, s.Anchor.Handle.Value)));
             var scaledLevels = new HashSet<string>(StringComparer.Ordinal);
+            var titles = new List<(BlockReference Title, PlanView View)>();
             foreach (BlockReference item in Items(tr, db, scope).ToList())
             {
-                if (item.IsErased || !(Fingerprints.Read(tr, item) is BimFingerprint stored))
+                if (item.IsErased || axisAnchors.Contains(item.ObjectId) || !(Fingerprints.Read(tr, item) is BimFingerprint stored))
                 {
-                    continue;
+                    continue; // neo dời cùng trục của nó: GridAxisEditSync.Apply đọc cả hai một lần
                 }
 
                 BimFingerprint actual = Fingerprints.Capture(tr, item, stored.BimId, stored.Kind);
                 List<FieldChange> fields = ToolBlocks.RelevantChanges(stored, actual);
-                bool dynamicEdited = (stored.Kind == BimKinds.LevelMark || stored.Kind == BimKinds.SectionCut) // I8c cos / I8d đường cắt block động
-                    && ToolBlocks.DynamicChanges(stored, actual).Count > 0;
-                if (stored.Handle == item.Handle.Value && fields.Count == 0 && !dynamicEdited && !ViewFrameSync.IsTilted(tr, item)
+                bool dynamicEdited = stored.Kind == BimKinds.LevelMark && ToolBlocks.DynamicChanges(stored, actual).Count > 0; // I8c: ký hiệu cos là block động
+                if (stored.Handle == item.Handle.Value && fields.Count == 0 && !dynamicEdited
                     && !(stored.Kind == BimKinds.Grid && GridSync.Tilted(stored, actual)))
                 {
                     continue;
@@ -71,10 +72,6 @@ namespace TPArch.Module.Project.Services
                 if (GridReader.TryRead(tr, reference) != null)
                 {
                     GridSync.Sync(tr, db, settings, project, reference, stored, edits, messages, gridEdits);
-                }
-                else if (ViewFrameSync.KindOf(tr, reference) != null)
-                {
-                    ViewFrameSync.Sync(tr, db, renderer, reference, stored, edits, messages);
                 }
                 else if (ViewReader.TryReadMark(tr, reference) is LevelMark mark)
                 {
@@ -110,23 +107,19 @@ namespace TPArch.Module.Project.Services
                         messages.Add($"tỷ lệ tầng → 1:{view.Scale.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}");
                     }
 
-                    if (edits.Count > 0)
-                    {
-                        renderer.UpdatePlanView(reference, view);
-                    }
-                    else
-                    {
-                        Fingerprints.Stamp(tr, reference, view.Id, BimKinds.PlanTitle); // chỉ dời: giữ chỗ đặt, vân tay mới
-                    }
+                    titles.Add((reference, view));
                 }
             }
 
-            // Block nhóm Hệ trục dời (26/11) TRƯỚC khi áp sửa trục: Apply vẽ lại khung nhìn một lần cho cả hai; không có sửa trục → tự vẽ lại ở dưới.
-            bool groupMoved = GroupGridMoveSync.Sync(tr, db, settings, project, scope, messages);
-            axisOutcome = GridAxisEditSync.Apply(tr, db, settings, project, axisSets, messages);
-            if (groupMoved && !axisOutcome.Any && scaledLevels.Count == 0)
+            axisOutcome = GridAxisEditSync.Apply(tr, db, settings, project, axisSets, messages); // lưới đổi → khung mặt bằng / mặt cắt / trích đoạn, bộ triển khai vẽ theo
+            foreach ((BlockReference title, PlanView view) in titles.Where(t => !t.Title.IsErased))
             {
-                ViewUpdater.UpdateAll(tr, db, project, settings, messages); // trục trên khung mặt bằng / mặt cắt / trích đoạn, bộ triển khai theo lưới ở chỗ mới
+                renderer.UpdatePlanView(title, view); // SAU lưới: dời cả mặt bằng thì tên đã đi cùng, không dời lần nữa
+            }
+
+            if (groupMoved && !axisOutcome.Changed)
+            {
+                GroupBlockSpaces.RefreshAll(tr, db);
             }
 
             if (scaledLevels.Count > 0)
@@ -142,6 +135,11 @@ namespace TPArch.Module.Project.Services
 
             // Đổi tên trục MỘT lần sau khi mọi block lưới đã xong (vẽ lại hàng loạt không ghi đè block chưa tới lượt).
             gridRenames = GridSync.Finish(tr, db, settings, project, gridEdits, messages).Renamed;
+            if (scope is null)
+            {
+                ViewFrameSync.Run(tr, db, renderer, ViewReader.FrameIds(tr, db, renderer.CutBlockMap).Select(id => id.Handle.Value).ToList(), all: false, messages); // gõ lệnh tay = cả bản vẽ
+            }
+
             messages.AddRange(renderer.Warnings);
             return messages;
         }
@@ -173,7 +171,7 @@ namespace TPArch.Module.Project.Services
 
                 var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                 if (!reference.ExtensionDictionary.IsNull && (ViewReader.TryReadMark(tr, reference) != null || ViewReader.TryReadPlan(tr, reference) != null
-                    || ViewFrameSync.KindOf(tr, reference) != null || GridReader.TryRead(tr, reference) != null))
+                    || GridReader.TryRead(tr, reference) != null))
                 {
                     yield return reference;
                 }

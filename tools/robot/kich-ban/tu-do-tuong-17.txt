@@ -1,0 +1,75 @@
+# Rà "tự do" (AGENTS mục 37) — người dùng thêm tham số cho khối cửa thành block động: tool giữ đúng khối đó (động, màu) qua vẽ lại, dời dọc tường, kéo ra khỏi tường rồi đưa lại
+kem _dem-tuong
+lenh (defun cac (/ s i r) (vl-load-com) (setq s (ssget "_X" (list (cons 0 "INSERT") (cons 60 0))) i 0) (while (and s (< i (sslength s))) (if (vl-string-search "CUA_" (vla-get-effectivename (vlax-ename->vla-object (ssname s i)))) (setq r (cons (ssname s i) r))) (setq i (1+ i))) (vl-sort r '(lambda (a b) (< (cadr (assoc 10 (entget a))) (cadr (assoc 10 (entget b)))))))
+lenh (defun khoi (nhan / d o) (princ (strcat "\n" nhan)) (foreach e (cac) (setq d (entget e) o (vlax-ename->vla-object e)) (princ (strcat " / " (loai e) (if (member e CU) " cu " " moi ") (cdr (assoc 8 d)) " " (itoa (cond ((cdr (assoc 62 d))) (T 256))) (if (= :vlax-true (vla-get-isdynamicblock o)) " DONG" " thuong") " " (vla-get-effectivename o) " @" (rtos (cadr (assoc 10 d)) 2 0) "," (rtos (caddr (assoc 10 d)) 2 0)))) (princ))
+lenh _.OSMODE 0
+lenh _.ZOOM _W -3000,-4000 13000,11000
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+go 5000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 1500,0
+cho 800
+phim ESC
+xong
+lenh (setq CU (cac) cua1 (car CU) ten (vla-get-effectivename (vlax-ename->vla-object cua1)))
+lenh (khoi "DAU")
+xong
+in dong
+mong "lúc đầu: khối cửa của tool" dong co "DAU / TUONG cu A_Door and Window 256 thuong DA_CUA_D1_369D8866 @1500,-50"
+lenh (progn (command "_.-BEDIT" ten) (princ))
+xong
+cho 1000
+lenh (progn (command "_.BPARAMETER" "_V" "0,-300" "1") (princ))
+xong
+cho 500
+in dong
+lenh (progn (command "_.BCLOSE" "_S") (princ))
+xong
+cho 1500
+in dong
+lenh _.ZOOM _W -3000,-4000 13000,11000
+xong
+lenh (khoi "DONG")
+xong
+in dong
+mong "thêm tham số trong khối: cửa thành block động, vẫn ở tường" dong co "DONG / TUONG cu A_Door and Window 256 DONG DA_CUA_D1_369D8866 @1500,-50"
+lenh (progn (command "_.CHPROP" cua1 "" "_C" "1" "") (princ))
+xong
+lam TPA_WALL_REGEN
+lenh (khoi "VELAI")
+xong
+in dong
+mong "vẽ lại: vẫn là block động của người dùng, giữ màu" dong co "VELAI / TUONG cu A_Door and Window 1 DONG DA_CUA_D1_369D8866 @1500,-50"
+lam _.MOVE !cua1  0,0 1000,0
+lenh (khoi "DOI")
+xong
+in dong
+mong "dời dọc tường: vẫn đúng khối động đó" dong co "DOI / TUONG cu A_Door and Window 1 DONG DA_CUA_D1_369D8866 @2500,-50"
+lam _.MOVE !cua1  0,0 0,-2000
+lenh (khoi "ROI")
+xong
+in dong
+mong "kéo ra khỏi tường: đứng riêng, vẫn đúng khối" dong co "ROI / RIENG cu A_Door and Window 1 DONG DA_CUA_D1_369D8866 @2500,-2050"
+lam _.MOVE !cua1  0,0 0,2000
+lenh (khoi "GAN")
+xong
+in dong
+mong "kéo lại vào tường: gắn lại, vẫn đúng khối" dong co "GAN / TUONG cu A_Door and Window 1 DONG DA_CUA_D1_369D8866 @2500,-50"
+anh cuoi

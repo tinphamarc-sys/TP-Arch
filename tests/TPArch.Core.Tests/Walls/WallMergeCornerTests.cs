@@ -103,6 +103,175 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal(4, loop.Wall.Path.Count);
         }
 
+        /// <summary>Tách phòng thành bốn tường rồi gộp lại: đường vẽ có cạnh theo mặt tường, có cạnh theo tim (tường nhận / trả cửa đọc lại từ nét tim) → vẫn thành đúng phòng cũ.</summary>
+        [Theory]
+        [InlineData(WallJustification.Right)]
+        [InlineData(WallJustification.Left)]
+        [InlineData(WallJustification.Center)]
+        public void Four_Edges_Of_A_Room_Merge_Back_Into_The_Same_Room(string justification)
+        {
+            Wall room = Path(justification, (0, 0), (5000, 0), (5000, 4000), (0, 4000));
+            room.Closed = true;
+            room.Openings.Add(Door("D1", 1500));
+            List<Wall> edges = WallSplit.Explode(room).Pieces;
+            Assert.Equal(4, edges.Count);
+            double middle = room.CenterOffset;
+            foreach (Wall edge in new[] { edges[0], edges[2] })
+            {
+                var line = new Segment2(new Vector2(edge.Path[0].X, edge.Path[0].Y), new Vector2(edge.Path[1].X, edge.Path[1].Y)).Offset(middle);
+                edge.Path = new List<WallVertex> { new WallVertex(line.Start.X, line.Start.Y), new WallVertex(line.End.X, line.End.Y) };
+                edge.Justification = WallJustification.Center;
+                edge.AxisOffset = 0;
+            }
+
+            foreach (int root in new[] { 0, 1, 2, 3 })
+            {
+                JoinAllResult result = WallMerge.MergeAll(new[] { edges[root] }.Concat(edges.Where((_, i) => i != root)).ToList());
+
+                Assert.True(result.Ok, result.Error);
+                Assert.Equal(3, result.Joined.Count);
+                Wall merged = result.Wall!;
+                Assert.True(merged.Closed);
+                Assert.Equal(4, merged.Path.Count);
+                List<Vector2> center = Polyline2.Offset(merged.Points, true, merged.CenterOffset, 1000), before = Polyline2.Offset(room.Points, true, middle, 1000);
+                Assert.All(before, p => Assert.Contains(center, q => q.DistanceTo(p) < 0.01));
+                Vector2 door = WallGripRules.PointAtStation(WallGripRules.FrameOf(merged), Assert.Single(merged.Openings).Station, merged.CenterOffset)!.Value;
+                Assert.True(door.DistanceTo(new Vector2(1500, middle)) < 0.01, door.ToString());
+            }
+        }
+
+        /// <summary>Hai tường vẽ hụt / lố nhau quanh một góc, theo đủ mọi mép: trên bản vẽ là một góc L liền thì gộp được, hình y nguyên; không liền thì từ chối.</summary>
+        [Fact]
+        public void MergeAll_Takes_Exactly_The_Corners_The_Drawing_Shows_And_Keeps_The_Outline()
+        {
+            string[] edges = { WallJustification.Left, WallJustification.Center, WallJustification.Right };
+            double[] gaps = { -230, -190, -60, 0, 60, 110, 190, 230 };
+            int merged = 0, refused = 0;
+            foreach (string one in edges)
+            {
+                foreach (string two in edges)
+                {
+                    foreach (double dx in gaps)
+                    {
+                        foreach (double dy in gaps)
+                        {
+                            foreach (bool back in new[] { false, true })
+                            {
+                                Wall a = Path(one, (0, 0), (5000, 0));
+                                Wall b = back ? Path(two, (5000 + dx, 4000), (5000 + dx, dy)) : Path(two, (5000 + dx, dy), (5000 + dx, 4000));
+                                WallJoinResult joins = WallJoiner.Compute(new[] { a, b });
+                                a.Joins = joins.Joins[a.Id];
+                                b.Joins = joins.Joins[b.Id];
+                                List<WallRegion> before = WallRegions.Build(new[] { a, b }.Select(w => WallRegions.PieceOf(w, WallGeometry.Compute(w))));
+                                JoinAllResult result = WallMerge.MergeAll(new[] { a, b });
+                                string label = $"{one} {two} {dx} {dy} {back}";
+                                Assert.True((joins.Corners == 1) == result.Ok, label + " " + result.Error);
+                                if (!result.Ok)
+                                {
+                                    refused++;
+                                    continue;
+                                }
+
+                                merged++;
+                                WallRegion after = Assert.Single(WallRegions.Build(new[] { WallRegions.PieceOf(result.Wall!, WallGeometry.Compute(result.Wall!)) }));
+                                WallRegion whole = Assert.Single(before);
+                                Assert.True(Math.Abs(Polyline2.SignedArea(whole.Outer.Points)) - Math.Abs(Polyline2.SignedArea(after.Outer.Points)) < 1, label);
+                                Assert.All(after.Outer.Points, p => Assert.True(whole.Outer.Points.Any(q => q.DistanceTo(p) < 0.01), label + " " + p));
+                            }
+                        }
+                    }
+                }
+            }
+
+            Assert.True(merged > 200 && refused > 200, $"{merged} / {refused}");
+        }
+
+        /// <summary>Phòng bốn tường, mỗi tường vẽ theo một mép bất kỳ, chiều bất kỳ, hụt hoặc lố góc vài chục mm: gộp từ tường nào cũng ra một phòng kín, hình y nguyên.</summary>
+        [Fact]
+        public void MergeAll_Closes_A_Room_Drawn_Edge_By_Edge_In_Any_Way()
+        {
+            string[] edges = { WallJustification.Left, WallJustification.Center, WallJustification.Right };
+            Vector2[] corners = { new Vector2(0, 0), new Vector2(5000, 0), new Vector2(5000, 4000), new Vector2(0, 4000) };
+            int rooms = 0;
+            for (int mix = 0; mix < 81 * 16; mix++)
+            {
+                var room = new List<Wall>();
+                for (int i = 0, m = mix; i < 4; i++)
+                {
+                    Vector2 from = corners[i], to = corners[(i + 1) % 4], along = (to - from) * (1 / (to - from).Length);
+                    double gap = ((mix + i) % 3 - 1) * 40;
+                    from -= along * gap;
+                    to += along * (gap / 2);
+                    bool back = (mix / 81 >> i & 1) == 1;
+                    (Vector2 one, Vector2 two) = back ? (to, from) : (from, to);
+                    room.Add(Path(edges[m % 3], (one.X, one.Y), (two.X, two.Y)));
+                    m /= 3;
+                }
+
+                WallJoinResult joins = WallJoiner.Compute(room);
+                if (joins.Corners != 4)
+                {
+                    continue; // bản vẽ không liền cả bốn góc
+                }
+
+                rooms++;
+                foreach (Wall wall in room)
+                {
+                    wall.Joins = joins.Joins[wall.Id];
+                }
+
+                WallRegion whole = Assert.Single(WallRegions.Build(room.Select(w => WallRegions.PieceOf(w, WallGeometry.Compute(w)))));
+                foreach (int root in new[] { mix % 4, (mix + 1) % 4 })
+                {
+                    JoinAllResult result = WallMerge.MergeAll(new[] { room[root] }.Concat(room.Where((_, i) => i != root).Reverse()).ToList());
+                    Assert.True(result.Ok && result.Joined.Count == 3 && result.Wall!.Closed, $"{mix} {root} {result.Error} {result.Joined.Count}");
+                    WallRegion after = Assert.Single(WallRegions.Build(new[] { WallRegions.PieceOf(result.Wall!, WallGeometry.Compute(result.Wall!)) }));
+                    Assert.Equal(whole.Loops.Count, after.Loops.Count);
+                    Assert.All(after.Loops.SelectMany(l => l.Points), p => Assert.True(whole.Loops.SelectMany(l => l.Points).Any(q => q.DistanceTo(p) < 0.01), $"{mix} {root} {p}"));
+                }
+            }
+
+            Assert.True(rooms > 500, rooms.ToString());
+        }
+
+        [Fact]
+        public void MergeAll_Draws_Both_Paths_To_The_Corner_The_Bodies_Already_Share()
+        {
+            Wall a = Path(WallJustification.Center, (0, 0), (5000, 0));
+            Wall b = Path(WallJustification.Center, (5100, 100), (5100, 4000)); // đầu b dừng ở mặt trên tường a: trên bản vẽ đã là góc L
+
+            Assert.False(WallMerge.Merge(a, b).Ok);
+            Wall merged = WallMerge.MergeAll(new[] { a, b }).Wall!;
+
+            Assert.Equal(3, merged.Path.Count);
+            AssertVertex(5100, 0, merged.Path[1]);
+            AssertVertex(5100, 4000, merged.Path[2]);
+        }
+
+        [Fact]
+        public void MergeAll_Joins_In_Line_Walls_Drawn_Along_Different_Edges_And_Keeps_The_Body()
+        {
+            Wall a = Path(WallJustification.Left, (0, 0), (3000, 0));
+            Wall b = Path(WallJustification.Center, (3000, a.CenterOffset), (7000, a.CenterOffset));
+
+            Wall merged = WallMerge.MergeAll(new[] { a, b }).Wall!;
+
+            Assert.Equal(WallJustification.Left, merged.Justification);
+            Assert.Equal(2, merged.Path.Count);
+            AssertVertex(0, 0, merged.Path[0]);
+            AssertVertex(7000, 0, merged.Path[1]);
+        }
+
+        [Fact]
+        public void MergeAll_Leaves_Gaps_Tees_And_Side_By_Side_Walls_Alone()
+        {
+            Wall a = Path(WallJustification.Center, (0, 0), (5000, 0));
+            Assert.False(WallMerge.MergeAll(new[] { a, Path(WallJustification.Center, (5100, 0), (8000, 0)) }).Ok); // hở 100 trên cùng một đường
+            Assert.False(WallMerge.MergeAll(new[] { a, Path(WallJustification.Center, (2500, 100), (2500, 4000)) }).Ok); // chữ T
+            Assert.False(WallMerge.MergeAll(new[] { a, Path(WallJustification.Center, (5600, 100), (5600, 4000)) }).Ok); // góc hở quá một bề dày
+            Assert.False(WallMerge.MergeAll(new[] { a, Path(WallJustification.Center, (5000, 200), (9000, 200)) }).Ok); // song song, thân kề nhau
+        }
+
         [Theory]
         [InlineData(WallJustification.Left, 1000)]   // đường vẽ = mặt trong (rẽ trái, mép trái)
         [InlineData(WallJustification.Right, 1200)]  // đường vẽ = mặt ngoài → bán kính đường vẽ = 1000 + 200

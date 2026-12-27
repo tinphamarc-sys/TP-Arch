@@ -51,7 +51,7 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     int count = 0;
-                    foreach ((ObjectId blockId, GroupBlockData data) in GroupBlockSpaces.Definitions(tr, db).Where(d => !d.Data.Editing).ToList())
+                    foreach ((ObjectId blockId, GroupBlockData data) in GroupBlockSpaces.Standing(tr, db).Where(d => !d.Data.Editing).ToList())
                     {
                         var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
                         if (block.Cast<ObjectId>().Any(e => Mentions(tr, e, id)))

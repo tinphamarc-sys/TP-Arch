@@ -20,8 +20,9 @@ namespace TPArch.UI.Behaviors
             typeof(ExpanderMemory),
             new PropertyMetadata(null, OnKeyChanged));
 
-        private static readonly string FilePath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TP-Arch", "ui-state.txt");
+        private static readonly string FilePath = TPArch.Core.Persistence.TpaFolder.IsDevHome
+            ? Path.Combine(TPArch.Core.Persistence.TpaFolder.LocalFolder, "ui-state.txt")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TP-Arch", "ui-state.txt");
 
         private static Dictionary<string, bool>? _state;
 

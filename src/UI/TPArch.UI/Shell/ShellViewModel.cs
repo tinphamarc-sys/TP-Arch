@@ -12,15 +12,14 @@ using TPArch.UI.Themes;
 namespace TPArch.UI.Shell
 {
     /// <summary>
-    /// Khung palette TP-Arch (ADR-0007, spec docs/specs/ui/README.md): thanh icon theo chặng quy trình, đầu khung (⟳, sáng / tối,
-    /// nút gạt thanh icon), trang của tab đang chọn. Mỗi trang tạo một lần lúc mở lần đầu rồi giữ lại.
+    /// Khung palette TP-Arch (ADR-0007, ADR-0035, spec docs/specs/ui/picture-tabs.md): thanh tab dọc (icon + tên) theo thứ tự làm hồ sơ, đầu khung (phím tắt, ⟳, sáng / tối),
+    /// trang của tab đang chọn. Mỗi trang tạo một lần lúc mở lần đầu rồi giữ lại.
     /// </summary>
     public sealed class ShellViewModel : ObservableObject
     {
         private readonly ICommandSender _commands;
         private readonly ShellPreferences _preferences;
         private ShellTab? _selected;
-        private bool _isExpanded;
 
         /// <param name="headerItems">Phần tử module gắn vào đầu khung cạnh logo (vd. ô tầng đang vẽ); không có → hiện chữ "TP-Arch".</param>
         /// <param name="railItems">Nút module gắn vào thanh icon dọc, dưới các ô tab.</param>
@@ -59,8 +58,6 @@ namespace TPArch.UI.Shell
             }
 
             SelectCommand = new RelayCommand(p => Select(p as ShellTab));
-            ToggleRailCommand = new RelayCommand(() => IsExpanded = !IsExpanded);
-            CollapseCommand = new RelayCommand(() => IsExpanded = false);
             ToggleThemeCommand = new RelayCommand(ToggleTheme);
             ShortcutsCommand = new RelayCommand(() => _commands.Send(TpaCommandNames.Shortcuts));
             RefreshCommand = new RelayCommand(() =>
@@ -99,7 +96,7 @@ namespace TPArch.UI.Shell
         /// <summary>Nút module góp vào thanh icon dọc, dưới các ô tab (Bộ dữ liệu dự án, Ghi xref — 15/12).</summary>
         public ObservableCollection<object> RailItems { get; } = new ObservableCollection<object>();
 
-        /// <summary>Đáy thanh icon: Tiêu chuẩn, Trợ giúp.</summary>
+        /// <summary>Đáy thanh icon: Thiết lập.</summary>
         public ObservableCollection<ShellTab> FooterTabs { get; } = new ObservableCollection<ShellTab>();
 
         /// <summary>Thông báo nhỏ đang hiện ở đáy palette (Quy chuẩn UI v2 B2).</summary>
@@ -119,20 +116,6 @@ namespace TPArch.UI.Shell
             private set => SetProperty(ref _selected, value);
         }
 
-        /// <summary>Thanh tên đang mở rộng (đè lên nội dung; chọn tab hoặc bấm ra ngoài → thu lại).</summary>
-        public bool IsExpanded
-        {
-            get => _isExpanded;
-            set
-            {
-                if (SetProperty(ref _isExpanded, value))
-                {
-                    OnPropertyChanged(nameof(RailIcon));
-                    OnPropertyChanged(nameof(RailTip));
-                }
-            }
-        }
-
         public Geometry RefreshIcon => ShellIcons.Get("refresh");
 
         /// <summary>Mở bảng Phím tắt (gõ tắt lệnh + phím trong lúc vẽ).</summary>
@@ -143,15 +126,7 @@ namespace TPArch.UI.Shell
         /// <summary>"Giao diện: Tối · bấm → GitHub" — vòng đổi Tối → GitHub → Sáng.</summary>
         public string ThemeTip => "Giao diện: " + TPArch.Core.Feedback.ThemeIds.Title(TpaPalette.ThemeId) + " · bấm → " + TPArch.Core.Feedback.ThemeIds.Title(TPArch.Core.Feedback.ThemeIds.Next(TpaPalette.ThemeId));
 
-        public Geometry RailIcon => ShellIcons.Get(_isExpanded ? "rail-close" : "rail");
-
-        public string RailTip => _isExpanded ? "Thu gọn thanh icon" : "Mở rộng: hiện tên các bước";
-
         public ICommand SelectCommand { get; }
-
-        public ICommand ToggleRailCommand { get; }
-
-        public ICommand CollapseCommand { get; }
 
         public ICommand ToggleThemeCommand { get; }
 
@@ -159,7 +134,6 @@ namespace TPArch.UI.Shell
 
         public void Select(ShellTab? tab)
         {
-            IsExpanded = false;
             if (tab is null || ReferenceEquals(tab, _selected))
             {
                 return;
@@ -239,7 +213,8 @@ namespace TPArch.UI.Shell
 
         public Geometry Icon { get; }
 
-        public string Tooltip => IsPlaceholder ? Title + " — sắp có" : Title;
+        /// <summary>Rê chuột trên thanh tab: tab có gì (tên tab đã hiện sẵn dưới icon).</summary>
+        public string Tooltip => IsPlaceholder ? Title + " — sắp có" : Subtitle.Length > 0 ? Subtitle : Title;
 
         public bool IsSelected
         {
@@ -272,7 +247,7 @@ namespace TPArch.UI.Shell
         }
     }
 
-    /// <summary>Tiêu đề chặng trên thanh icon (thu gọn: vạch ngăn; mở rộng: chữ nhỏ in hoa).</summary>
+    /// <summary>Đầu một chặng trên thanh tab: vạch ngăn (chặng đầu không có).</summary>
     public sealed class StageHeader
     {
         public StageHeader(PaletteStage stage, bool isFirst)
@@ -284,14 +259,5 @@ namespace TPArch.UI.Shell
         public PaletteStage Stage { get; }
 
         public bool IsFirst { get; }
-
-        public string Caption => Stage switch
-        {
-            PaletteStage.Setup => "THIẾT LẬP",
-            PaletteStage.Model => "DỰNG HÌNH",
-            PaletteStage.Drawings => "BẢN VẼ",
-            PaletteStage.Publish => "XUẤT BẢN",
-            _ => string.Empty,
-        };
     }
 }

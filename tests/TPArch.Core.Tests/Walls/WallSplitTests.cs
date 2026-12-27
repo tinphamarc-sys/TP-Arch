@@ -60,6 +60,86 @@ namespace TPArch.Core.Tests.Walls
             Assert.False(WallSplit.Explode(Straight(3000, 100, WallJustification.Left)).Ok);
         }
 
+        // ---------- Để hở ô cửa (EXPLODE block cửa — AGENTS 37) ----------
+
+        /// <summary>Vùng gộp + lớp trát tool vẽ ra: hai bản vẽ như nhau ⇔ mọi góc bản này nằm trên biên bản kia và ngược lại.</summary>
+        private static List<Segment2> Drawing(params Wall[] walls)
+        {
+            var shapes = walls.Select(w => (w, WallGeometry.Compute(w))).ToList();
+            return WallRegions.Build(shapes.Select(s => WallRegions.PieceOf(s.w, s.Item2))).Concat(WallRegions.BuildFinishes(shapes, new List<IReadOnlyList<Vector2>>()))
+                .SelectMany(r => r.Loops).SelectMany(l => Polyline2.Segments(l.Points, !l.Open)).ToList();
+        }
+
+        private static void AssertSameDrawing(List<Segment2> before, List<Segment2> after)
+        {
+            void Covered(List<Segment2> lines, List<Segment2> by) => Assert.All(lines.SelectMany(s => new[] { s.Start, (s.Start + s.End) / 2, s.End }),
+                p => Assert.True(by.Any(o => o.DistanceTo(p) <= 0.5), $"{p} không nằm trên nét nào"));
+            Covered(before, after);
+            Covered(after, before);
+        }
+
+        [Theory]
+        [InlineData(0, false)]
+        [InlineData(15, false)]
+        [InlineData(15, true)]
+        public void Opened_Doorway_Of_A_Closed_Wall_Leaves_The_Drawing_As_It_Is(double coat, bool noJambCoat)
+        {
+            Wall wall = Rectangle();
+            wall.Finishes.Left = new WallFinish(FinishType.Inner, coat, coat > 0, 0);
+            wall.Finishes.Right = new WallFinish(FinishType.Outer, coat, coat > 0, 0);
+            wall.Openings.Add(Door("D1", 3000));
+            wall.Openings.Add(Door("D2", 13000));
+            wall.Openings[0].NoJambCoat = noJambCoat;
+            List<Segment2> before = Drawing(wall);
+
+            WallSplitResult result = WallSplit.Open(wall, wall.Openings[0].Id);
+
+            Wall open = Assert.Single(result.Pieces);
+            Assert.True(result.Ok);
+            Assert.False(open.Closed);
+            Assert.Equal(wall.Id, open.Id);
+            Assert.Equal("D2", Assert.Single(open.Openings).Name);
+            AssertSameDrawing(before, Drawing(open));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(15)]
+        public void Opened_Doorway_Cuts_An_Open_Wall_In_Two(double coat)
+        {
+            Wall wall = Straight(6000, 100, WallJustification.Left);
+            wall.Finishes.Left = new WallFinish(FinishType.Inner, coat, coat > 0, 0);
+            wall.NoStartCoat = true;
+            wall.Openings.Add(Door("D1", 2000));
+            wall.Openings.Add(Door("D2", 4500));
+            List<Segment2> before = Drawing(wall);
+
+            WallSplitResult result = WallSplit.Open(wall, wall.Openings[0].Id);
+
+            Assert.Equal(2, result.Pieces.Count);
+            Assert.Equal(wall.Id, result.Pieces[result.KeepIndex].Id);
+            Assert.Equal(1, result.KeepIndex); // đoạn dài giữ mã
+            Assert.Empty(result.Pieces[0].Openings);
+            Assert.Equal("D2", Assert.Single(result.Pieces[1].Openings).Name);
+            Assert.True(result.Pieces[0].NoStartCoat); // đầu thật của tường giữ cài đặt
+            AssertSameDrawing(before, Drawing(result.Pieces.ToArray()));
+        }
+
+        [Fact]
+        public void Opened_Doorway_At_The_End_Leaves_One_Piece_And_A_Doorway_As_Long_As_The_Wall_Leaves_None()
+        {
+            Wall wall = Straight(6000, 100, WallJustification.Left);
+            wall.Openings.Add(Door("D1", 450));
+            Assert.Equal(5100, Points(Assert.Single(WallSplit.Open(wall, wall.Openings[0].Id).Pieces)).First().DistanceTo(P(6000, 0)), 3);
+
+            Wall small = Straight(900, 100, WallJustification.Left);
+            small.Openings.Add(Door("D1", 450));
+            WallSplitResult none = WallSplit.Open(small, small.Openings[0].Id);
+            Assert.Empty(none.Pieces);
+            Assert.Empty(none.Error);
+            Assert.False(WallSplit.Open(small, "không có").Ok);
+        }
+
         [Fact]
         public void Edge_Of_Closed_Wall_Becomes_Its_Own_Wall()
         {

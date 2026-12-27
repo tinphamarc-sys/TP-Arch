@@ -1,0 +1,148 @@
+# Len đi theo cửa trên tường TP-Arch: dời, đổi rộng, xóa, thêm cửa; Ctrl+Z một lần; đầu len sửa tay giữ nguyên (F 2153, 2154, 2156)
+
+## Lệnh phụ: đếm cửa có hai đầu len đúng hai má
+lenh (progn (vl-load-com) (princ))
+lenh (defun dau (/ s i e r) (setq s (ssget "_X" '((-3 ("TPA_CT")))) i 0) (while (and s (< i (sslength s))) (setq e (ssname s i) i (1+ i)) (if (not (vlax-curve-isClosed e)) (setq r (cons (vlax-curve-getStartPoint e) (cons (vlax-curve-getEndPoint e) r))))) r)
+lenh (defun rong (b / w a) (setq w 0.0) (foreach a (vlax-invoke b 'GetAttributes) (if (= (vla-get-TagString a) "RONG") (setq w (atof (vla-get-TextString a))))) w)
+lenh (defun giua (a q c / m) (setq m (mapcar '(lambda (x y) (* 0.5 (+ x y))) a q)) (and (< (distance m c) 300.0) (or (equal (car m) (car c) 0.6) (equal (cadr m) (cadr c) 0.6))))
+lenh (defun kiem (ten / p s i k b c w d a q) (setq p (dau) s (ssget "_X" '((0 . "INSERT") (2 . "*_CUA_*"))) i 0 k 0) (while (and s (< i (sslength s))) (setq b (vlax-ename->vla-object (ssname s i)) i (1+ i) c (vlax-get b 'InsertionPoint) w (rong b) d nil) (foreach a p (foreach q p (if (and (equal (distance a q) w 0.6) (giua a q c)) (setq d T)))) (if d (setq k (1+ k)))) (princ (strcat ten " CUA=" (itoa i) " DUNG=" (itoa k) " DAU=" (itoa (length p)))) (princ))
+
+## Phòng 5 × 4 m, cửa 900, len quanh phòng
+lenh _.OSMODE 0
+lenh _.ZOOM _W -1000,-1500 6000,6500
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+bam 0,0
+bam 5000,0
+bam 5000,4000
+bam 0,4000
+bam 0,0
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 1500,0
+cho 800
+phim ESC
+xong
+lenh TPA_SKIRTING
+cho 1500
+go P
+phim ENTER
+cho 500
+bam 3000,2500
+cho 1000
+phim ESC
+xong
+anh len
+lenh (kiem "A")
+mong "len hở đúng cửa" dong co "A CUA=1 DUNG=1 DAU=2"
+nho DAI dailop:A_Len
+nho CHO vitri@_CUA_
+
+## MOVE cửa 1800: chỗ cũ liền, hở chỗ mới
+lenh _.MOVE _C 1300,300 1700,1100  0,0 1800,0
+xong
+cho 1500
+xong
+anh doi-cua
+mong "cửa đã dời" vitri@_CUA_ != $CHO
+mong "vẫn một khúc len" lop:A_Len = 1
+mong "dài như cũ" dailop:A_Len = $DAI
+lenh (kiem "B")
+mong "len nối chỗ cũ, hở đúng chỗ mới" dong co "B CUA=1 DUNG=1 DAU=2"
+nho CHO2 vitri@_CUA_
+
+## Ctrl+Z một lần, rồi dời tiếp
+lenh _.MOVE _C 3100,300 3500,1100  0,0 -700,0
+xong
+cho 1500
+xong
+phim CTRL+Z
+xong
+cho 1000
+mong "Ctrl+Z một lần: cửa về" vitri@_CUA_ = $CHO2
+lenh (kiem "C")
+mong "len về cùng cửa" dong co "C CUA=1 DUNG=1 DAU=2"
+lenh _.MOVE _C 3100,300 3500,1100  0,0 -1000,0
+xong
+cho 1500
+xong
+lenh (kiem "D")
+mong "sau khi lùi, dời tiếp vẫn đúng" dong co "D CUA=1 DUNG=1 DAU=2"
+
+## Đổi rộng trên bảng nhỏ
+keo 2500,900 2100,600
+cho 1200
+nhap "Rộng ô cửa (mm)" 1100
+cho 1500
+xong
+anh doi-rong
+mong "bảng cửa vẫn mở" nut:"Rộng ô cửa (mm)" >= 1
+lenh (kiem "E")
+mong "len hở 1100" dong co "E CUA=1 DUNG=1 DAU=2"
+phim ESC
+phim ESC
+
+## Xóa cửa: len khép kín, Ctrl+Z trả lại
+lenh _.ERASE _C 2100,300 2500,1100
+phim ENTER
+xong
+cho 1500
+xong
+anh xoa-cua
+mong "vẫn một khúc" lop:A_Len = 1
+phim CTRL+Z
+xong
+cho 1000
+lenh (kiem "F")
+mong "Ctrl+Z một lần: cửa và chỗ hở cùng về" dong co "F CUA=1 DUNG=1 DAU=2"
+lenh _.ERASE _C 2100,300 2500,1100
+phim ENTER
+xong
+cho 1500
+xong
+lenh (kiem "G")
+mong "xóa cửa: len khép kín" dong co "G CUA=0 DUNG=0 DAU=0"
+
+## Thêm hai cửa: len tách hai khúc
+lenh TPA_OPENING_ADD
+cho 1500
+bam 1500,0
+cho 600
+bam 5000,2500
+cho 800
+phim ESC
+xong
+cho 1500
+xong
+anh hai-cua
+mong "hai khúc len" lop:A_Len = 2
+lenh (kiem "H")
+mong "hở đúng cả hai cửa" dong co "H CUA=2 DUNG=2 DAU=4"
+
+## Đầu len kéo tay: xóa cửa không tự nối
+lenh (progn (setq e (ssname (ssget "_X" '((-3 ("TPA_CT")))) 0)) (command "_.LENGTHEN" "_DE" -60 (list e (vlax-curve-getEndPoint e)) "") (princ))
+xong
+cho 1200
+xong
+lenh _.ERASE _C 1300,300 1700,1100
+phim ENTER
+xong
+cho 1500
+xong
+lenh _.ERASE _C 4000,2300 4700,2700
+phim ENTER
+xong
+cho 1500
+xong
+anh sua-tay
+mong "hết cửa" so:_CUA_ = 0
+lenh (kiem "I")
+mong "một chỗ nối lại, chỗ sửa tay còn hở" dong co "I CUA=0 DUNG=0 DAU=2"
+mong "còn một khúc" lop:A_Len = 1
+in dong

@@ -162,9 +162,12 @@ namespace TPArch.Core.Tests.Walls
 
             Assert.False(result.Ok);
             Assert.True(result.Detached);
-            Assert.Equal(new Vector2(100, 800), result.Moved);
             Assert.Equal(2000, door.Station, 6);
             Assert.Null(door.Depth);
+            LooseDoor loose = StandingDoors.Loosen(wall, door, result.Wanted, Placed(2000, 0), Placed(2100, 800))!;
+            Assert.True(loose.At.IsEqualTo(new Vector2(2100, 800), 1e-6)); // cửa tự do đứng đúng chỗ người dùng kéo tới
+            Assert.Equal(0, loose.Angle, 6);
+            Assert.Equal(200, loose.Door.Thickness);
         }
 
         [Fact]

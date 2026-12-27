@@ -47,7 +47,7 @@
     <TextBlock Grid.Row="1" Text="Tên" Style="{StaticResource Lbl}" />
     <!-- Tên (ô ngắn — tên trục 1–3 ký tự) · Giảm dần (11/12: đảo tên cả dãy A–E ↔ E–A, chỉ chữ trong bóng) · Đánh tiếp (khi gõ tên mới) — MỘT hàng (11/12: "tên và nút kiểm 1 hàng, ô tên k cần dài") -->
     <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
-      <TextBox Style="{StaticResource Num}" Width="32" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnNameLostFocus"
+      <TextBox Style="{StaticResource Num}" Width="32" Padding="0" TextAlignment="Center" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnNameLostFocus"
                ToolTip="Tên trục — gõ rồi Enter. Trùng tên trục khác → báo, không đổi">
         <TextBox.InputBindings>
           <KeyBinding Key="Enter" Command="{Binding CommitNameCommand}" />

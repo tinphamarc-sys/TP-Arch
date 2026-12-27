@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Geometry;
 using TPArch.Core.Walls;
@@ -19,7 +20,7 @@ namespace TPArch.Module.Walls.Services
     /// </summary>
     internal static class RawDoorCutter
     {
-        public const string App = "TPA_CUA_CAT";
+        public const string App = FreeDoorEntities.MarkApp;
 
         /// <summary>Dấu trên má cửa (handle block cửa) — má không bị nhận nhầm là mặt tường CAD khi rê cửa kế (hai má cửa hẹp song song, cách &lt; 600).</summary>
         public const string JambApp = "TPA_CUA_MA";
@@ -29,33 +30,33 @@ namespace TPArch.Module.Walls.Services
         private static readonly RXClass PolylineClass = RXObject.GetClass(typeof(Polyline));
 
         /// <summary>Dấu cắt của block cửa (kể cả block đã xóa — mở bằng openErased); không có → null.</summary>
-        public static RawDoorMark? Read(DBObject? obj)
-        {
-            if (!(obj is BlockReference))
-            {
-                return null;
-            }
-
-            using (ResultBuffer? data = obj.GetXDataForApplication(App))
-            {
-                return data is null ? null : RawDoorMark.Decode(data.AsArray().Skip(1).Select(v => v.Value as string ?? string.Empty));
-            }
-        }
+        public static RawDoorMark? Read(DBObject? obj) => FreeDoorEntities.ReadMark(obj);
 
         /// <summary>Ghi dấu (handle, chỗ, góc, rộng hiện tại của bản chèn) lên block cửa (đã mở ghi).</summary>
         public static void Write(Transaction tr, BlockReference reference, RawDoorMark mark, double width)
         {
-            SymbolTables.EnsureRegApp(tr, reference.Database, App);
             mark.Self = reference.Handle.Value;
             mark.At = new Vector2(reference.Position.X, reference.Position.Y);
             mark.Angle = reference.Rotation;
             mark.Mirrored = reference.ScaleFactors.X < 0;
             mark.Width = width;
-            var values = new List<TypedValue> { new TypedValue((int)DxfCode.ExtendedDataRegAppName, App) };
-            values.AddRange(mark.Encode().Select(s => new TypedValue((int)DxfCode.ExtendedDataAsciiString, s)));
-            using (var rb = new ResultBuffer(values.ToArray()))
+            FreeDoorEntities.WriteMark(tr, reference, mark);
+        }
+
+        /// <summary>Cửa đã là ô cửa của tường tool: bỏ dấu cửa đứng riêng / cửa trên nét CAD (đã mở ghi).</summary>
+        public static void Unmark(BlockReference reference)
+        {
+            using (ResultBuffer? data = reference.GetXDataForApplication(App))
             {
-                reference.XData = rb;
+                if (data is null)
+                {
+                    return;
+                }
+            }
+
+            using (var rb = new ResultBuffer(new TypedValue((int)DxfCode.ExtendedDataRegAppName, App)))
+            {
+                reference.XData = rb; // chỉ còn tên ứng dụng = gỡ
             }
         }
 
@@ -184,7 +185,7 @@ namespace TPArch.Module.Walls.Services
 
                 if (id.IsErased)
                 {
-                    if (mark.Self == id.Handle.Value && (mark.Cuts.Count > 0 || mark.Jambs.Count > 0))
+                    if (mark.Self == id.Handle.Value && (mark.Cuts.Count > 0 || mark.Jambs.Count > 0) && !EditSync.IsBreakUp(EditSync.LastCommand(db)))
                     {
                         return true;
                     }
@@ -192,7 +193,7 @@ namespace TPArch.Module.Walls.Services
                     continue;
                 }
 
-                if (mark.Self != id.Handle.Value || (FreeDoorEntities.Read(tr, reference) is FreeDoor door && Moved(reference, mark, door)))
+                if (mark.Self != id.Handle.Value || Uncut(tr, db, reference, mark) || (FreeDoorEntities.Read(tr, reference) is FreeDoor door && Moved(reference, mark, door)))
                 {
                     return true;
                 }
@@ -203,9 +204,10 @@ namespace TPArch.Module.Walls.Services
 
         /// <summary>
         /// Đồng bộ sau lệnh AutoCAD (<c>TPA_OPENING_SYNC</c>): cửa bị xóa → trả nét; dời / xoay / đổi rộng → trả nét rồi cắt lại ở chỗ mới (không nằm trên cặp nét → đứng riêng, giữ
-        /// dấu để lần dời sau vẫn cắt); bản COPY → cắt chỗ của nó. Trả số cửa đã xử lý; <paramref name="kept"/> = số nét người dùng đã sửa nên giữ.
+        /// dấu để lần dời sau vẫn cắt); bản COPY → cắt chỗ của nó. Trả số cửa đã xử lý; <paramref name="kept"/> = số nét người dùng đã sửa nên giữ; <paramref name="moved"/> nhận thêm cửa
+        /// dời / chép mà không xoay (đặt lên tường vuông góc thì quay theo tường).
         /// </summary>
-        public static int Sync(Transaction tr, Database db, WallRenderer renderer, ICollection<long>? scope, out int kept)
+        public static int Sync(Transaction tr, Database db, WallRenderer renderer, ICollection<long>? scope, ICollection<ObjectId> moved, out int kept)
         {
             kept = 0;
             int count = 0;
@@ -220,7 +222,7 @@ namespace TPArch.Module.Walls.Services
 
                 if (id.IsErased)
                 {
-                    if (mark.Self == id.Handle.Value && (mark.Cuts.Count > 0 || mark.Jambs.Count > 0))
+                    if (mark.Self == id.Handle.Value && (mark.Cuts.Count > 0 || mark.Jambs.Count > 0) && !EditSync.IsBreakUp(EditSync.LastCommand(db))) // EXPLODE cửa: chỗ trống để nguyên
                     {
                         kept += Restore(tr, db, reference.OwnerId, mark);
                         count++;
@@ -229,14 +231,20 @@ namespace TPArch.Module.Walls.Services
                     continue;
                 }
 
-                if (!(FreeDoorEntities.Read(tr, reference) is FreeDoor door) || (mark.Self == id.Handle.Value && !Moved(reference, mark, door)))
+                bool uncut = Uncut(tr, db, reference, mark);
+                if (!(FreeDoorEntities.Read(tr, reference) is FreeDoor door) || (mark.Self == id.Handle.Value && !uncut && !Moved(reference, mark, door)))
                 {
                     continue;
                 }
 
-                if (mark.Self == id.Handle.Value)
+                if (mark.Self == id.Handle.Value && !uncut)
                 {
                     kept += Restore(tr, db, reference.OwnerId, mark);
+                }
+
+                if (mark.SameAngle(reference.Rotation) && !mark.At.IsEqualTo(new Vector2(reference.Position.X, reference.Position.Y), 0.01))
+                {
+                    moved.Add(id);
                 }
 
                 lines = null; // nét vừa đổi → đọc lại
@@ -262,6 +270,30 @@ namespace TPArch.Module.Walls.Services
             return kept;
         }
 
+        /// <summary>
+        /// Cửa của tường tool vừa thành cửa đứng riêng (chép ra chỗ trống, chạm cửa khác, kéo ra khỏi tường — <paramref name="pulled"/>): ghi dấu của Đặt cửa; nằm trên cặp nét CAD thì
+        /// cắt nét luôn.
+        /// </summary>
+        public static void Adopt(Transaction tr, Database db, WallRenderer renderer, ObjectId id, bool pulled)
+        {
+            var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
+            if (FreeDoorEntities.Read(tr, reference) is FreeDoor door)
+            {
+                RawLines? lines = null;
+                Recut(tr, db, renderer, reference, door, ref lines, pulled);
+            }
+        }
+
+        /// <summary>Cửa đứng riêng mà chỗ trống quanh nó đã có sẵn (tường của nó vừa bị EXPLODE thành nét người dùng): chỉ ghi dấu của Đặt cửa, không cắt, không vẽ má.</summary>
+        public static void Stand(Transaction tr, ObjectId id)
+        {
+            var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+            if (FreeDoorEntities.Read(tr, reference) is FreeDoor door)
+            {
+                Write(tr, reference, new RawDoorMark(), door.Opening.Width);
+            }
+        }
+
         /// <summary>Block cửa trên nét bị xóa bằng tool (mini panel) → trả nét TRƯỚC khi xóa. Trả số nét người dùng đã sửa.</summary>
         public static int BeforeErase(Transaction tr, Database db, ObjectId id)
         {
@@ -273,7 +305,7 @@ namespace TPArch.Module.Walls.Services
             return Restore(tr, db, reference.OwnerId, mark);
         }
 
-        private static void Recut(Transaction tr, Database db, WallRenderer renderer, BlockReference reference, FreeDoor door, ref RawLines? lines)
+        private static void Recut(Transaction tr, Database db, WallRenderer renderer, BlockReference reference, FreeDoor door, ref RawLines? lines, bool pulled = false)
         {
             var at = new Vector2(reference.Position.X, reference.Position.Y);
             var x = new Vector2(Math.Cos(reference.Rotation), Math.Sin(reference.Rotation));
@@ -289,7 +321,7 @@ namespace TPArch.Module.Walls.Services
             if (raw is null || lines is null || Math.Abs(raw.Direction.Cross(x)) > 0.05 || station - (width / 2) < -1 || station + (width / 2) > raw.Length + 1)
             {
                 var writable = (BlockReference)tr.GetObject(reference.ObjectId, OpenMode.ForWrite, false, true);
-                Write(tr, writable, new RawDoorMark(), width); // đứng riêng — giữ dấu (dời tiếp lên nét thì cắt)
+                Write(tr, writable, new RawDoorMark { Pulled = pulled || Read(reference)?.Pulled == true }, width); // đứng riêng — giữ dấu (dời tiếp lên nét thì cắt)
                 return;
             }
 
@@ -300,6 +332,18 @@ namespace TPArch.Module.Walls.Services
             }
 
             Cut(tr, db, reference, raw, lines.Sources, station - (width / 2), station + (width / 2), width);
+        }
+
+        /// <summary>Cửa vừa được OOPS đưa lại mà nét đã trả lúc xóa → phải cắt lại (nét còn hở = lúc xóa chưa kịp trả, để yên).</summary>
+        private static bool Uncut(Transaction tr, Database db, BlockReference reference, RawDoorMark mark)
+        {
+            if (mark.Cuts.Count == 0 || mark.Self != reference.Handle.Value || !EditSync.WasRestored(db, mark.Self))
+            {
+                return false;
+            }
+
+            List<ObjectId>? scan = null;
+            return !mark.Cuts.Any(c => EndAt(tr, db, c.A, c.GapA, reference.OwnerId, ref scan) != null && EndAt(tr, db, c.B, c.GapB, reference.OwnerId, ref scan) != null);
         }
 
         private static bool Moved(BlockReference reference, RawDoorMark mark, FreeDoor door) =>

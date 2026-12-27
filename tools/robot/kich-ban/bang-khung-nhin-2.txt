@@ -1,0 +1,129 @@
+# Bảng nhỏ "Khung nhìn": vẽ xong bảng mở sẵn; áp tỷ lệ cho mặt cắt khác bằng nút; chọn hai hình; tên riêng, chữ gõ tay; vẽ lại đường cắt đã xóa
+kem _phong
+kem _dem-khung
+kem _ky-hieu
+kem _mat-cat-aa
+
+## Mặt cắt thứ hai: không hỏi tên, tự ra B-B, bảng mở sẵn
+lenh TPA_SECTION_VIEW
+cho 1200
+go -500,3000
+phim ENTER
+go 5500,3000
+phim ENTER
+cho 300
+phim ENTER
+cho 300
+go 2500,3500
+phim ENTER
+cho 500
+phim ENTER
+cho 500
+go 9000,-7000
+phim ENTER
+cho 800
+xong
+mong "vẽ xong: hình vừa vẽ đang chọn" chon = 1
+mong "vẽ xong: bảng nhỏ mở sẵn" nut:"Đến đường cắt" = 1
+lenh (tenhinh "HAI")
+xong
+in dong
+mong "mặt cắt thứ hai tự lấy chữ B, tỷ lệ như mặt cắt trước" dong co "HAI cat=A/A cat=B/B hinh=MẶT CẮT A-A/TL 1:50 hinh=MẶT CẮT B-B/TL 1:50"
+anh ve-xong
+
+## Đổi tỷ lệ mặt cắt B: chỉ B đổi, có nút áp cho mặt cắt kia
+nut "1/100"
+xong
+lenh (tenhinh "RIENG")
+xong
+in dong
+mong "có nút áp cho mặt cắt kia" nut:"Áp cho 1 mặt cắt khác" = 1
+mong "đổi tỷ lệ chỉ đổi mặt cắt đang chọn" dong co "RIENG cat=A/A cat=B/B hinh=MẶT CẮT A-A/TL 1:50 hinh=MẶT CẮT B-B/TL 1:100"
+anh nut-lan
+nut "Áp cho 1 mặt cắt khác"
+xong
+lenh (tenhinh "LAN")
+xong
+in dong
+mong "áp xong nút biến mất" nut:"Áp cho 1 mặt cắt khác" = 0
+mong "nút áp: mặt cắt kia đổi theo" dong co "LAN cat=A/A cat=B/B hinh=MẶT CẮT A-A/TL 1:100 hinh=MẶT CẮT B-B/TL 1:100"
+phim ESC
+xong
+
+## Bấm chọn cả hai: bảng chỉ còn phần chung, đổi là đổi cả hai
+bam 1500,2000
+cho 500
+bam 1500,3000
+cho 900
+anh hai-hinh
+mong "chọn hai mặt cắt" chon = 2
+mong "chọn hai: không có nút lật" nut:"Lật hướng nhìn" = 0
+mong "chọn hai: có tỷ lệ chung" nut:"1/50" = 1
+nut "1/50"
+xong
+lenh (tenhinh "CAHAI")
+xong
+in dong
+mong "chọn cả hai: đổi cả hai" dong co "CAHAI cat=A/A cat=B/B hinh=MẶT CẮT A-A/TL 1:50 hinh=MẶT CẮT B-B/TL 1:50"
+phim ESC
+xong
+
+## Tên riêng, bỏ tên riêng
+bam 1500,2000
+cho 900
+nut "Nâng cao"
+cho 400
+anh nang-cao
+nhap "Trống = tên tự đặt" "MẶT CẮT QUA BẾP"
+xong
+lenh (tenhinh "TEN")
+xong
+in dong
+mong "tên riêng" dong co "TEN cat=A/A cat=B/B hinh=MẶT CẮT QUA BẾP/TL 1:50 hinh=MẶT CẮT B-B/TL 1:50"
+nhap "Trống = tên tự đặt" ""
+xong
+lenh (tenhinh "TENTRA")
+xong
+in dong
+mong "xóa tên riêng: về tên tự đặt" dong co "TENTRA cat=A/A cat=B/B hinh=MẶT CẮT A-A/TL 1:50 hinh=MẶT CẮT B-B/TL 1:50"
+phim ESC
+xong
+
+## Chữ gõ tay trên bản vẽ: bảng có nút trả về chữ của tool
+lenh (gochu kmc "TY_LE" "KHÔNG TỶ LỆ")
+xong
+cho 1500
+bam 1500,2000
+cho 900
+mong "có chữ gõ tay: có nút bỏ" nut:"Chữ của tool" = 1
+nut "Chữ của tool"
+xong
+lenh (tenhinh "CHUTOOL")
+xong
+in dong
+mong "bỏ chữ gõ tay" dong co "CHUTOOL cat=A/A cat=B/B hinh=MẶT CẮT A-A/TL 1:50 hinh=MẶT CẮT B-B/TL 1:50"
+phim ESC
+xong
+
+## Xóa đường cắt rồi bấm hình: vẽ lại đường cắt đúng chỗ, dời nó thì hình theo
+lam _.ERASE !cat 
+lenh _.ZOOM _W 7000,-2000 17000,7000
+xong
+bam 9450,1000
+cho 900
+mong "mất đường cắt: có nút vẽ lại" nut:"Vẽ lại đường cắt" = 1
+anh mat-duong-cat
+nut "Vẽ lại đường cắt"
+xong
+phim ESC
+xong
+lenh (cap "VELAI")
+xong
+in dong
+mong "vẽ lại đường cắt đúng chỗ cũ" dong co "VELAI cat -500,3000>5500,3000 nhin 0,1 B/B | cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600 | khung 9000,-7000 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+lenh (setq cat (last (khoi "*_DUONG_CAT_*")))
+lam _.MOVE !cat  0,0 0,-1500
+lenh (cap "VELAIDOI")
+xong
+in dong
+mong "dời đường cắt vừa vẽ lại: hình vẫn theo" dong co "VELAIDOI cat -500,3000>5500,3000 nhin 0,1 B/B | cat -500,500>5500,500 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600 | khung 9000,-7000 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"

@@ -74,7 +74,7 @@ namespace TPArch.Module.Sheets.Services
             SheetDrawing drawing = SheetRules.Frame(sheet, _info);
             ObjectId blockId = EnsureSheetBlock(sheet);
             ObjectId oldId = reference.BlockTableRecord;
-            Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(_tr, reference); // chữ khung tên người dùng đã dời → giữ (24/11), đọc TRƯỚC khi đổi block / Scale
+            AttributeEdits moved = ToolBlocks.MovedAttributes(_tr, reference); // chữ khung tên người dùng đã dời → giữ (24/11), đọc TRƯỚC khi đổi block / Scale
             if (ToolBlocks.DefinitionOf(reference) != blockId) // người dùng đổi block khung thành block động → giữ (02/12)
             {
                 // Độ lệch đo theo đơn vị trong block: block cỡ thật cũ (TPA_KHUNG_A3N_25) khác đơn vị block cỡ giấy → chuyển block lần đầu đặt lại chữ theo ô; đổi khổ / hướng
@@ -140,7 +140,7 @@ namespace TPArch.Module.Sheets.Services
 
         /// <summary>Đổ lại nội dung bảng danh mục (giữ chỗ đặt, tiêu đề riêng; bảng *U cũ chuyển sang Table). Trả id của Table.</summary>
         public ObjectId UpdateIndex(BlockReference reference, IEnumerable<SheetFrame> sheets, SheetIndex index) =>
-            ToolTables.Render(_tr, _db, reference, SheetRules.IndexTable(sheets, index.Scale), Layer(LayerIds.Text), BimKinds.SheetIndex);
+            ToolTables.Render(_tr, _db, reference, SheetRules.IndexTable(sheets, index.Scale), BimKinds.SheetIndex);
 
         private void Fill(BlockTableRecord block, SheetDrawing drawing, bool attributes = false)
         {

@@ -67,14 +67,18 @@ namespace TPArch.Core.Tests.Grids
         }
 
         [Fact]
-        public void Moving_Along_Itself_Does_Nothing()
+        public void Moving_Along_Itself_Keeps_The_Axis_Where_The_User_Put_It()
         {
+            // AGENTS mục 29, 37: trước đây phần dời dọc theo trục bị bỏ (nét trượt về chỗ cũ).
             (GridSystem system, PlacedGrid placed) = Grid();
             AxisObservation o = Obs(system, "2");
             o.Moved = Shift(0, 750); // trục dọc dời theo phương của nó
             GridAxisSyncResult result = GridAxisSync.Apply(system, placed, new[] { o });
-            Assert.False(result.Changed);
             Assert.Empty(result.Errors);
+            Curve2 line = GridLayout.Compute(result.System).Axis(GridTestData.Id(system, "2"))!.Curve;
+            Assert.Equal(-1500 + 750, line.Start.Y, 6);
+            Assert.Equal(9000 + 1500 + 750, line.End.Y, 6);
+            Assert.Equal(3600, result.System.FindGroup("v")!.Spacings[0], 6);
         }
 
         [Fact]
@@ -91,19 +95,30 @@ namespace TPArch.Core.Tests.Grids
         }
 
         [Fact]
-        public void Rotating_One_Axis_Or_Mirroring_Is_Refused()
+        public void Rotating_One_Axis_Of_A_Group_Keeps_The_Line_And_The_Numbers()
         {
             (GridSystem system, PlacedGrid placed) = Grid();
             AxisObservation turned = Obs(system, "2");
-            turned.Moved = Turn(10, new Vector2(3600, 0));
+            Curve2 old = placed.Layout().Axis(turned.AxisId)!.Curve;
+            turned.Line = GridAxisLine.Of(old, Turn(10, new Vector2(3600, 0)));
             GridAxisSyncResult result = GridAxisSync.Apply(system, placed, new[] { turned });
             Assert.False(result.SystemChanged);
             Assert.Contains(result.Errors, e => e.Contains("song song"));
+            Assert.Contains(turned.AxisId, result.Kept); // nét giữ đúng chỗ người dùng xoay
+        }
 
+        [Fact]
+        public void Mirroring_One_Axis_Puts_It_On_The_Other_Side()
+        {
+            // Trục 2 (x = 3600) lật qua đường đứng x = 5000 → x = 6400, chưa tới trục 3.
+            (GridSystem system, PlacedGrid placed) = Grid();
             AxisObservation flipped = Obs(system, "2");
-            flipped.Moved = Shift(500, 0);
-            flipped.Mirrored = true;
-            Assert.NotEmpty(GridAxisSync.Apply(system, placed, new[] { flipped }).Errors);
+            flipped.Line = GridAxisLine.Of(placed.Layout().Axis(flipped.AxisId)!.Curve, p => new Vector2(10000 - p.X, p.Y));
+            GridAxisSyncResult result = GridAxisSync.Apply(system, placed, new[] { flipped });
+            Assert.Empty(result.Errors);
+            Assert.Empty(result.Kept);
+            Assert.Equal(6400, GridLayout.Compute(result.System).Axis(flipped.AxisId)!.Curve.Start.X, 6);
+            Assert.Equal(7200, GridLayout.Compute(result.System).Axis(GridTestData.Id(system, "3"))!.Curve.Start.X, 6);
         }
 
         [Fact]
@@ -127,7 +142,7 @@ namespace TPArch.Core.Tests.Grids
         {
             (GridSystem system, PlacedGrid placed) = Grid();
             AxisObservation o = Obs(system, "2");
-            o.Copies.Add((Shift(1200, 0), "2")); // bóng bản chép vẫn ghi "2" → tên gợi ý
+            o.Copies.Add(new AxisCopy(Shift(1200, 0), "2")); // bóng bản chép vẫn ghi "2" → tên gợi ý
             GridAxisSyncResult result = GridAxisSync.Apply(system, placed, new[] { o });
             Assert.Empty(result.Errors);
             GridAxisDef added = result.System.Axes.Last();
@@ -136,7 +151,7 @@ namespace TPArch.Core.Tests.Grids
             Assert.Equal(3600 + 1200, laid.Curve.Start.X, 6);
 
             AxisObservation named = Obs(system, "2");
-            named.Copies.Add((Shift(1200, 0), "2B"));
+            named.Copies.Add(new AxisCopy(Shift(1200, 0), "2B"));
             Assert.Equal("2B", GridAxisSync.Apply(system, placed, new[] { named }).System.Axes.Last().Name);
         }
 
@@ -147,11 +162,11 @@ namespace TPArch.Core.Tests.Grids
             List<AxisObservation> all = system.Axes.Select(a =>
             {
                 var o = new AxisObservation(a.Id);
-                o.Copies.Add((Shift(30000, 0), a.Name));
+                o.Copies.Add(new AxisCopy(Shift(30000, 0), a.Name));
                 return o;
             }).ToList();
             GridAxisSyncResult result = GridAxisSync.Apply(system, placed, all);
-            PlacedGrid copy = Assert.Single(result.NewPlacements);
+            PlacedGrid copy = Assert.Single(result.NewPlacements).Grid;
             Assert.Equal(30000, copy.OriginX, 6);
             Assert.False(result.SystemChanged);
         }
@@ -164,7 +179,7 @@ namespace TPArch.Core.Tests.Grids
             List<AxisObservation> all = system.Axes.Select(a =>
             {
                 var o = new AxisObservation(a.Id);
-                o.Copies.Add((p => p, a.Name));
+                o.Copies.Add(new AxisCopy(p => p, a.Name));
                 return o;
             }).ToList();
 
@@ -181,7 +196,7 @@ namespace TPArch.Core.Tests.Grids
         {
             (GridSystem system, PlacedGrid placed) = Grid();
             AxisObservation o = Obs(system, "2");
-            o.Copies.Add((p => p, "2"));
+            o.Copies.Add(new AxisCopy(p => p, "2"));
 
             GridAxisSyncResult result = GridAxisSync.Apply(system, placed, new[] { o });
 
@@ -198,14 +213,14 @@ namespace TPArch.Core.Tests.Grids
             List<AxisObservation> all = system.Axes.Select(a =>
             {
                 var o = new AxisObservation(a.Id);
-                o.Copies.Add((p => p, a.Name));
-                o.Copies.Add((Shift(30000, 0), a.Name));
+                o.Copies.Add(new AxisCopy(p => p, a.Name));
+                o.Copies.Add(new AxisCopy(Shift(30000, 0), a.Name));
                 return o;
             }).ToList();
 
             GridAxisSyncResult result = GridAxisSync.Apply(system, placed, all);
 
-            Assert.Equal(30000, Assert.Single(result.NewPlacements).OriginX, 6);
+            Assert.Equal(30000, Assert.Single(result.NewPlacements).Grid.OriginX, 6);
             Assert.False(result.SystemChanged);
         }
 

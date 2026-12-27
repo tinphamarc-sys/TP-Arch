@@ -122,6 +122,14 @@ namespace TPArch.Cad.AutoCAD
             EnvelopeStore.WriteKey(tr, record, GroupBlockStorage.Key, GroupBlockStorage.Serializer.Wrap(data));
         }
 
+        /// <summary>Định nghĩa thôi là block nhóm (người dùng EXPLODE khối — <see cref="GroupBlockInserts.ReleaseExploded"/>): bỏ dữ liệu + ghi chú của tool, thành block thường.</summary>
+        internal static void Forget(Transaction tr, BlockTableRecord record)
+        {
+            EnvelopeStore.StripData(tr, record);
+            record.Comments = string.Empty;
+            Caches.Remove(tr);
+        }
+
         /// <summary>Không gian chứa đối tượng mô hình: layout (Model / Paper) hoặc định nghĩa block nhóm.</summary>
         public static bool IsModelSpace(Transaction tr, ObjectId spaceId) =>
             !spaceId.IsNull && !spaceId.IsErased && tr.GetObject(spaceId, OpenMode.ForRead) is BlockTableRecord space && (space.IsLayout || IsGroup(tr, spaceId));
@@ -149,7 +157,24 @@ namespace TPArch.Cad.AutoCAD
             return result;
         }
 
-        /// <summary>Đối tượng ở Model + trong mọi định nghĩa block nhóm (thứ tự: Model trước).</summary>
+        /// <summary>
+        /// Các block nhóm còn trên bản vẽ (<see cref="GroupBlockInserts.Stands"/>) — nội dung của chúng là mô hình. Người dùng đã xóa bản chèn gốc → định nghĩa còn đó cho OOPS / INSERT, nhưng
+        /// tường, trục bên trong không còn được tính (AGENTS mục 29: thứ thấy trên màn hình là đúng).
+        /// </summary>
+        public static List<(ObjectId Id, GroupBlockData Data)> Standing(Transaction tr, Database db)
+        {
+            List<(ObjectId Id, GroupBlockData Data)> all = Definitions(tr, db);
+            Cache cache = Caches.GetValue(tr, _ => new Cache());
+            return cache.Standing ??= all.Where(d => GroupBlockInserts.Stands(tr, db, d.Id, d.Data)).ToList();
+        }
+
+        /// <summary>
+        /// Không gian có đối tượng mô hình đang thấy: layout (Model / Paper), hoặc định nghĩa khối tầng còn trên bản vẽ (<see cref="Standing"/>). Khối người dùng đã xóa bản chèn → false: tường, cửa trong
+        /// đó không đếm, không vẽ lại, để nguyên chờ OOPS.
+        /// </summary>
+        public static bool IsLive(Transaction tr, Database db, BlockTableRecord space) => space.IsLayout || (IsGroup(tr, space.ObjectId) && Standing(tr, db).Any(d => d.Id == space.ObjectId));
+
+        /// <summary>Đối tượng ở Model + trong mọi block nhóm còn trên bản vẽ (thứ tự: Model trước).</summary>
         public static IEnumerable<ObjectId> ModelEntities(Transaction tr, Database db) =>
             SpaceEntities(tr, db, SymbolUtilityServices.GetBlockModelSpaceId(db));
 
@@ -169,7 +194,7 @@ namespace TPArch.Cad.AutoCAD
                 yield break;
             }
 
-            foreach ((ObjectId blockId, GroupBlockData _) in Definitions(tr, db))
+            foreach ((ObjectId blockId, GroupBlockData _) in Standing(tr, db))
             {
                 foreach (ObjectId id in (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead))
                 {
@@ -620,6 +645,8 @@ namespace TPArch.Cad.AutoCAD
             public Dictionary<ObjectId, GroupBlockData?> Data { get; } = new Dictionary<ObjectId, GroupBlockData?>();
 
             public List<(ObjectId Id, GroupBlockData Data)>? Definitions { get; set; }
+
+            public List<(ObjectId Id, GroupBlockData Data)>? Standing { get; set; }
         }
     }
 }

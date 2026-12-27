@@ -26,8 +26,8 @@ namespace TPArch.Core.Walls
 
     /// <summary>
     /// Tách một tường thành nhiều tường (spec walls/wall-split.md, người dùng yêu cầu 27/10): cắt tại 1 điểm (cắt đôi; tường kín → mở vòng), 2 điểm
-    /// (đoạn giữa thành tường riêng — tường kín lấy đoạn NGẮN giữa hai điểm) hoặc theo CẠNH (cả đoạn gốc giữa hai đỉnh). Vị trí trên đường vẽ = chỉ số
-    /// đoạn gốc + tỷ lệ (thẳng: theo chiều dài; cung: theo góc quét) — cung cắt ra vẫn là cung thật. Cửa về đoạn chứa tâm cửa (giữ vị trí thật); chỗ nối
+    /// (đoạn giữa thành tường riêng — tường kín lấy đoạn NGẮN giữa hai điểm) hoặc theo CẠNH (cả đoạn gốc giữa hai đỉnh); bỏ ô cửa mà để hở
+    /// (<see cref="Open"/>). Vị trí trên đường vẽ = chỉ số đoạn gốc + tỷ lệ (thẳng: theo chiều dài; cung: theo góc quét) — cung cắt ra vẫn là cung thật. Cửa về đoạn chứa tâm cửa (giữ vị trí thật); chỗ nối
     /// bỏ để tính lại; tường gắn lưới bỏ gắn. Thuần — test <c>WallSplitTests</c>.
     /// </summary>
     public static class WallSplit
@@ -94,6 +94,85 @@ namespace TPArch.Core.Walls
             List<double> cuts = Enumerable.Range(wall.Closed ? 0 : 1, wall.Closed ? count : count - 1).Select(i => (double)i).ToList();
             return Split(wall, path, cuts, null);
         }
+
+        /// <summary>
+        /// Bỏ ô cửa <paramref name="openingId"/> mà chỗ TRỐNG trên tường giữ nguyên (EXPLODE / đóng block cửa: nét cửa thành của người dùng, hình trên bản vẽ không được đổi — AGENTS 37):
+        /// tường kín mở vòng ở hai má, tường hở thành hai đoạn (cửa sát đầu tường → một đoạn, cửa choán hết tường → không còn đoạn nào, không lỗi). Má cửa thành đầu tường, bọc vữa như
+        /// má. Cửa khác giữ chỗ.
+        /// </summary>
+        public static WallSplitResult Open(Wall wall, string openingId)
+        {
+            if (wall is null)
+            {
+                throw new ArgumentNullException(nameof(wall));
+            }
+
+            if (wall.IsFree)
+            {
+                return new WallSplitResult { Error = WallFree.NotEditable };
+            }
+
+            List<WallVertex> path = Path(wall);
+            int count = SegmentCount(path, wall.Closed);
+            if (count == 0 || !(wall.Openings.FirstOrDefault(o => o.Id == openingId) is WallOpening opening))
+            {
+                return new WallSplitResult { Error = "Tường không có ô cửa này." };
+            }
+
+            var layout = new WallLayout(wall);
+            double half = (opening.Width / 2) + layout.JambCoat(opening);
+            double At(double station, double end) => WallGripRules.PointAtStation(layout.Frame, station) is Vector2 p ? Locate(path, wall.Closed, p, out _) : end;
+            double from = At(opening.Station - half, 0), to = At(opening.Station + half, count);
+            bool before = wall.Closed || Length(path, false, 0, from) >= MinPieceLength;
+            bool after = wall.Closed || Length(path, false, to, count) >= MinPieceLength;
+            var ranges = new List<(double From, double To)>();
+            if (wall.Closed)
+            {
+                ranges.Add((to, from + count));
+            }
+            else
+            {
+                ranges.AddRange(new[] { (On: before, From: 0d, To: from), (On: after, From: to, To: count) }.Where(r => r.On).Select(r => (r.From, r.To)));
+            }
+
+            var result = new WallSplitResult();
+            if (ranges.Count == 0)
+            {
+                return result;
+            }
+
+            int keep = ranges.Count == 2 && Length(path, false, to, count) > Length(path, false, 0, from) ? 1 : 0;
+            Fill(result, wall, path, ranges, keep, new[] { openingId });
+            if (before)
+            {
+                result.Pieces[0].NoEndCoat = opening.NoJambCoat;
+            }
+
+            if (after)
+            {
+                result.Pieces[result.Pieces.Count - 1].NoStartCoat = opening.NoJambCoat;
+            }
+
+            result.KeepIndex = result.SelectedIndex = keep;
+            return result;
+        }
+
+        /// <summary>
+        /// Chỉ giữ các khoảng <paramref name="ranges"/> của đường vẽ (vị trí = số đoạn + tỷ lệ; tường kín: đầu sau có thể vượt số đoạn), bỏ các ô cửa <paramref name="without"/> — đoạn vẽ trùng
+        /// tường khác đã bỏ (<see cref="WallDuplicates"/>). Đoạn dài nhất giữ mã tường.
+        /// </summary>
+        internal static WallSplitResult Keep(Wall wall, List<(double From, double To)> ranges, ICollection<string> without)
+        {
+            List<WallVertex> path = Path(wall);
+            var result = new WallSplitResult();
+            int keep = Enumerable.Range(0, ranges.Count).OrderByDescending(k => Length(path, wall.Closed, ranges[k].From, ranges[k].To)).First();
+            Fill(result, wall, path, ranges, keep, without);
+            result.KeepIndex = result.SelectedIndex = keep;
+            return result;
+        }
+
+        /// <summary>Chiều dài đường vẽ từ vị trí <paramref name="from"/> tới <paramref name="to"/> (mm).</summary>
+        internal static double LengthOf(Wall wall, double from, double to) => Length(Path(wall), wall.Closed, from, to);
 
         /// <summary>Điểm cắt trên đường vẽ ứng với chỗ bấm <paramref name="near"/> (điểm chiếu gần nhất) — dùng cho hình xem trước khi rê chuột.</summary>
         public static Vector2 CutPoint(Wall wall, Vector2 near)
@@ -212,9 +291,20 @@ namespace TPArch.Core.Walls
 
             int keep = ranges.Count == 1 ? 0 : Enumerable.Range(0, ranges.Count).Where(k => k != selected).OrderByDescending(k => lengths[k]).First();
 
+            Fill(result, wall, path, ranges, keep);
+            result.KeepIndex = keep;
+            result.SelectedIndex = selected;
+            return result;
+        }
+
+        /// <summary>Dựng tường cho từng đoạn <paramref name="ranges"/> (đoạn <paramref name="keep"/> giữ mã tường), chia cửa về đoạn chứa tâm cửa; <paramref name="without"/> = ô cửa bỏ hẳn.</summary>
+        private static void Fill(WallSplitResult result, Wall wall, List<WallVertex> path, List<(double From, double To)> ranges, int keep, ICollection<string>? without = null)
+        {
+            int count = SegmentCount(path, wall.Closed);
+
             // Cửa: tâm theo đường vẽ cũ → đoạn gần nhất (giữ vị trí thật).
             WallPathFrame oldFrame = WallGripRules.FrameOf(wall);
-            var centers = WallStorage.Clone(wall).Openings.Select(o => (Opening: o, Point: WallGripRules.PointAtStation(oldFrame, o.Station))).ToList();
+            var centers = WallStorage.Clone(wall).Openings.Where(o => without?.Contains(o.Id) != true).Select(o => (Opening: o, Point: WallGripRules.PointAtStation(oldFrame, o.Station))).ToList();
 
             for (int k = 0; k < ranges.Count; k++)
             {
@@ -226,14 +316,18 @@ namespace TPArch.Core.Walls
                 piece.Host = null;
 
                 // Bọc vữa đầu: chỉ đầu thật của tường cũ giữ cài đặt; đầu mới (chỗ cắt) mặc định bọc.
-                piece.NoStartCoat = !wall.Closed && k == 0 && wall.NoStartCoat;
-                piece.NoEndCoat = !wall.Closed && k == ranges.Count - 1 && wall.NoEndCoat;
-                piece.CornerFills = wall.Closed ? null : wall.CornerFills?
-                    .Where(f => (f.AtStart && k == 0) || (!f.AtStart && k == ranges.Count - 1)).Select(f => f.Clone()).ToList();
+                bool first = !wall.Closed && ranges[k].From <= 0, last = !wall.Closed && ranges[k].To >= count;
+                piece.NoStartCoat = first && wall.NoStartCoat;
+                piece.NoEndCoat = last && wall.NoEndCoat;
+                piece.CornerFills = wall.Closed ? null : wall.CornerFills?.Where(f => f.AtStart ? first : last).Select(f => f.Clone()).ToList();
                 if (piece.CornerFills?.Count == 0)
                 {
                     piece.CornerFills = null;
                 }
+
+                piece.Shared = null;
+                piece.SetShared(true, first ? wall.SharedAt(true)?.Clone() : null);
+                piece.SetShared(false, last ? wall.SharedAt(false)?.Clone() : null);
                 if (k != keep)
                 {
                     piece.Id = Guid.NewGuid().ToString("D");
@@ -283,10 +377,6 @@ namespace TPArch.Core.Walls
             {
                 result.Notes.Add("Tường đang gắn lưới — các đoạn tách ra bỏ gắn (không đi theo khi sửa lưới).");
             }
-
-            result.KeepIndex = keep;
-            result.SelectedIndex = selected;
-            return result;
         }
 
         /// <summary>Đường vẽ từ vị trí <paramref name="from"/> tới <paramref name="to"/> (tường kín: <paramref name="to"/> có thể vượt số đoạn — vòng qua đỉnh đầu).</summary>

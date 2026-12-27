@@ -5,6 +5,7 @@ using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Walls;
 
@@ -170,14 +171,13 @@ namespace TPArch.Cad.AutoCAD.Walls
         }
 
         /// <summary>Dữ liệu tường trên nét tim như tool ghi (CHƯA gộp phép dời của mốc) — null nếu không phải tường / dữ liệu hỏng.</summary>
-        public static Wall? ReadRaw(Transaction tr, DBObject obj)
-        {
-            if (!(obj is Curve) || obj.ExtensionDictionary.IsNull)
-            {
-                return null;
-            }
+        public static Wall? ReadRaw(Transaction tr, DBObject obj) => !(obj is Curve) || obj.ExtensionDictionary.IsNull ? null : Decode(EnvelopeStore.Read(tr, obj));
 
-            DataEnvelope? envelope = EnvelopeStore.Read(tr, obj);
+        /// <summary>Như trên cho nét tim VỪA BỊ XÓA (mở openErased).</summary>
+        public static Wall? ReadErased(Transaction tr, DBObject obj) => obj is Curve ? Decode(EnvelopeStore.ReadErased(tr, obj)) : null;
+
+        private static Wall? Decode(DataEnvelope? envelope)
+        {
             if (!WallStorage.IsWall(envelope))
             {
                 return null;
@@ -295,7 +295,8 @@ namespace TPArch.Cad.AutoCAD.Walls
 
         /// <param name="outer">Vòng vùng gộp (outer / hole): handle polyline biên ngoài (chính nó nếu là biên ngoài) — để tìm dữ liệu vùng.</param>
         /// <param name="index">Vòng thứ mấy trong <see cref="WallRegionData.Loops"/> (0 = biên ngoài); −1 = không phải vòng.</param>
-        public static void TagRegion(Transaction tr, Entity entity, string level, string key, string role, string wallId = "", long outer = 0, int index = -1)
+        /// <param name="drawn">Tool vẽ đối tượng này ra sao (<see cref="RegionDrawn"/>; <see cref="RegionDrawn.Self"/> ghi ở đây) — để lần sau biết người dùng tự đổi gì.</param>
+        public static void TagRegion(Transaction tr, Entity entity, string level, string key, string role, string wallId = "", long outer = 0, int index = -1, RegionDrawn? drawn = null)
         {
             SymbolTables.EnsureRegApp(tr, entity.Database, RegionApp);
             var values = new List<TypedValue>
@@ -315,20 +316,85 @@ namespace TPArch.Cad.AutoCAD.Walls
                 values.Add(new TypedValue((int)DxfCode.ExtendedDataAsciiString, index.ToString(CultureInfo.InvariantCulture)));
             }
 
+            if (drawn != null)
+            {
+                drawn.Self = entity.Handle.Value;
+                values.AddRange(drawn.Write().Select(text => new TypedValue((int)DxfCode.ExtendedDataAsciiString, text)));
+            }
+
             using (var buffer = new ResultBuffer(values.ToArray()))
             {
                 entity.XData = buffer;
             }
         }
 
+        /// <summary>Tool đã vẽ đối tượng vùng này ra sao; null = không phải / vẽ trước 25/12 (chưa ghi).</summary>
+        public static RegionDrawn? Drawn(DBObject obj)
+        {
+            using (ResultBuffer? data = obj.GetXDataForApplication(RegionApp))
+            {
+                return data is null
+                    ? null
+                    : RegionDrawn.Read(data.AsArray().Where(v => v.TypeCode == (short)DxfCode.ExtendedDataAsciiString).Select(v => v.Value as string ?? string.Empty).ToList());
+            }
+        }
+
+        /// <summary>Nguyên thẻ vùng của <paramref name="obj"/> (<see cref="Retag"/>); null = không có thẻ.</summary>
+        public static TypedValue[]? RawTag(DBObject obj)
+        {
+            using (ResultBuffer? data = obj.GetXDataForApplication(RegionApp))
+            {
+                return data?.AsArray();
+            }
+        }
+
+        /// <summary>Gắn lại thẻ vùng đã gỡ (<see cref="Untag"/>).</summary>
+        public static void Retag(Transaction tr, Entity entity, TypedValue[] tag)
+        {
+            SymbolTables.EnsureRegApp(tr, entity.Database, RegionApp);
+            using (var buffer = new ResultBuffer(tag))
+            {
+                tr.ForWriting(entity).XData = buffer;
+            }
+        }
+
+        /// <summary>Handle ghi trong thẻ vùng (chính nó, biên ngoài) đổi theo <paramref name="moved"/>; mọi phần khác của thẻ giữ nguyên.</summary>
+        public static void Relink(Transaction tr, Entity entity, HandleMap moved)
+        {
+            if (!(RawTag(entity) is TypedValue[] tag))
+            {
+                return;
+            }
+
+            bool loop = RegionLoopTag(entity) != null, changed = false;
+            int at = -1; // chuỗi thứ mấy của thẻ: 5 = chính nó, 6 = biên ngoài (chỉ ở nét vòng)
+            for (int i = 0; i < tag.Length; i++)
+            {
+                if (tag[i].TypeCode != (short)DxfCode.ExtendedDataAsciiString)
+                {
+                    continue;
+                }
+
+                at++;
+                var text = tag[i].Value as string;
+                string? now = loop && (at == 5 || at == 6) ? moved.Rename(text) : at < 5 ? null : moved.Rename(text, RegionDrawn.SelfName) ?? moved.Rename(text, RegionDrawn.OuterName);
+                if (now != null)
+                {
+                    tag[i] = new TypedValue(tag[i].TypeCode, now);
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                Retag(tr, entity, tag);
+            }
+        }
+
         /// <summary>Gỡ thẻ vùng + dữ liệu tool: nét người dùng chép / sửa riêng thành nét AutoCAD thường (02/12 — không xóa bản chép của người dùng).</summary>
         public static void Untag(Transaction tr, Entity entity)
         {
-            if (!entity.IsWriteEnabled)
-            {
-                entity.UpgradeOpen();
-            }
-
+            entity = tr.ForWriting(entity);
             using (var buffer = new ResultBuffer(new TypedValue((int)DxfCode.ExtendedDataRegAppName, RegionApp)))
             {
                 entity.XData = buffer; // chỉ tên ứng dụng = gỡ XData của ứng dụng đó
@@ -357,7 +423,7 @@ namespace TPArch.Cad.AutoCAD.Walls
             }
         }
 
-        /// <summary>Dữ liệu vùng gộp trên polyline biên ngoài (null nếu không có / hỏng).</summary>
+        /// <summary>Dữ liệu vùng gộp trên polyline biên ngoài (null nếu không có / hỏng); đọc được cả nét vừa bị xóa (mở openErased).</summary>
         public static WallRegionData? ReadRegion(Transaction tr, DBObject obj)
         {
             if (obj.ExtensionDictionary.IsNull)
@@ -365,7 +431,7 @@ namespace TPArch.Cad.AutoCAD.Walls
                 return null;
             }
 
-            DataEnvelope? envelope = EnvelopeStore.Read(tr, obj);
+            DataEnvelope? envelope = obj.IsErased ? EnvelopeStore.ReadErased(tr, obj) : EnvelopeStore.Read(tr, obj);
             if (!WallRegionStorage.IsRegion(envelope))
             {
                 return null;
@@ -380,6 +446,147 @@ namespace TPArch.Cad.AutoCAD.Walls
                 return null;
             }
         }
+    }
+
+    /// <summary>
+    /// Tool đã vẽ một nét / hatch của vùng gộp RA SAO — ghi cuối thẻ vùng sau dấu <see cref="Mark"/> dạng "tên=giá trị" (25/12). Đang khác đi = người dùng tự đổi bằng lệnh AutoCAD → lần vẽ
+    /// lại giữ nguyên thứ người dùng đổi (AGENTS mục 29, 37), chỉ đổi thứ do chính tool đặt.
+    /// </summary>
+    public sealed class RegionDrawn
+    {
+        /// <summary>Hết phần thẻ cũ, bắt đầu phần ghi này.</summary>
+        public const string Mark = "@";
+
+        internal const string SelfName = "self=", OuterName = "outer=";
+
+        /// <summary>XData chứa mỗi chuỗi tối đa 255 ký tự.</summary>
+        private const int MaxText = 255;
+
+        /// <summary>Handle lúc vẽ (<see cref="WallEntities.TagRegion"/> tự ghi) — khác handle thật = bản chép / mảnh do EXPLODE.</summary>
+        public long Self { get; set; }
+
+        /// <summary>Hatch: handle polyline biên ngoài của vùng nó tô.</summary>
+        public long Outer { get; set; }
+
+        /// <summary>Layer tool đặt; đối tượng đang ở layer khác = người dùng tự đổi.</summary>
+        public string Layer { get; set; } = string.Empty;
+
+        /// <summary>Biên ngoài: vùng này tool có vẽ hatch — giờ không còn = người dùng đã xóa.</summary>
+        public bool Hatched { get; set; }
+
+        /// <summary>Biên ngoài: hatch của vùng đang tô riêng, không liên kết nét (nét biên bị cắt hở / bị xóa nét trong) — nét đủ lại thì nối liên kết lại.</summary>
+        public bool Loose { get; set; }
+
+        /// <summary>Hatch: mẫu, tỷ lệ, góc (radian) tool đặt.</summary>
+        public string Pattern { get; set; } = string.Empty;
+
+        public double Scale { get; set; }
+
+        public double Angle { get; set; }
+
+        /// <summary>Khung bao lúc vẽ (x nhỏ, y nhỏ, x lớn, y lớn); null = không ghi. Khác đi = người dùng đã dời riêng nó.</summary>
+        public double[]? Box { get; set; }
+
+        /// <summary>Đối tượng đang ở layer khác layer tool đặt.</summary>
+        public bool MovedLayer(Entity entity) => Layer.Length > 0 && !string.Equals(entity.Layer, Layer, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Khung bao đang lệch khung bao lúc vẽ quá 1 mm.</summary>
+        public bool MovedBox(double[]? now) => Box != null && now != null && Box.Zip(now, (a, b) => Math.Abs(a - b)).Any(d => d > 1);
+
+        internal IEnumerable<string> Write()
+        {
+            yield return Mark;
+            yield return SelfName + Self.ToString("X", CultureInfo.InvariantCulture);
+            if (Outer != 0)
+            {
+                yield return OuterName + Outer.ToString("X", CultureInfo.InvariantCulture);
+            }
+
+            if (Layer.Length > 0 && Layer.Length + 6 <= MaxText)
+            {
+                yield return "layer=" + Layer;
+            }
+
+            if (Hatched)
+            {
+                yield return "hatched=1";
+            }
+
+            if (Loose)
+            {
+                yield return "loose=1";
+            }
+
+            if (Pattern.Length > 0)
+            {
+                yield return "pattern=" + Pattern;
+                yield return "scale=" + Scale.ToString("R", CultureInfo.InvariantCulture);
+                yield return "angle=" + Angle.ToString("R", CultureInfo.InvariantCulture);
+            }
+
+            if (Box != null)
+            {
+                yield return "box=" + string.Join(" ", Box.Select(v => v.ToString("0.###", CultureInfo.InvariantCulture)));
+            }
+        }
+
+        internal static RegionDrawn? Read(IReadOnlyList<string> values)
+        {
+            int at = -1;
+            for (int i = 4; i < values.Count && at < 0; i++)
+            {
+                at = values[i] == Mark ? i : -1;
+            }
+
+            if (at < 0)
+            {
+                return null;
+            }
+
+            var drawn = new RegionDrawn();
+            foreach (string text in values.Skip(at + 1))
+            {
+                int equal = text.IndexOf('=');
+                string value = text.Substring(equal + 1);
+                switch (equal < 0 ? string.Empty : text.Substring(0, equal))
+                {
+                    case "self":
+                        drawn.Self = Hex(value);
+                        break;
+                    case "outer":
+                        drawn.Outer = Hex(value);
+                        break;
+                    case "layer":
+                        drawn.Layer = value;
+                        break;
+                    case "hatched":
+                        drawn.Hatched = value == "1";
+                        break;
+                    case "loose":
+                        drawn.Loose = value == "1";
+                        break;
+                    case "pattern":
+                        drawn.Pattern = value;
+                        break;
+                    case "scale":
+                        drawn.Scale = Number(value);
+                        break;
+                    case "angle":
+                        drawn.Angle = Number(value);
+                        break;
+                    case "box":
+                        double[] box = value.Split(' ').Select(Number).ToArray();
+                        drawn.Box = box.Length == 4 ? box : null;
+                        break;
+                }
+            }
+
+            return drawn;
+        }
+
+        private static long Hex(string text) => long.TryParse(text, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out long value) ? value : 0;
+
+        private static double Number(string text) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : 0;
     }
 
     /// <summary>Nét tim bị sửa đỉnh / SCALE (<see cref="WallEntities.VertexEdit"/>).</summary>

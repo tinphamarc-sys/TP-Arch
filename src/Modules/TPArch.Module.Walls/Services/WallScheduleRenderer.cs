@@ -17,8 +17,8 @@ namespace TPArch.Module.Walls.Services
 {
     /// <summary>
     /// Bảng thống kê của module Tường — tường (R2d) và cửa (R6a): đối tượng AutoCAD Table trong không gian đang vẽ (ADR-0011 I7d — đối tác bấm
-    /// đúp sửa ô được), dữ liệu "tpa.wallschedule" / "tpa.doorschedule" + vân tay. Cập nhật = đổ lại nội dung bảng (giữ chỗ người dùng đặt,
-    /// tiêu đề riêng); bảng vẽ trước I7d (block *U) chuyển sang Table ở lần cập nhật đầu. Gọi trong transaction của lệnh.
+    /// đúp sửa ô được), dữ liệu "tpa.wallschedule" / "tpa.doorschedule" + vân tay. Cập nhật = chỉ sửa ô có số liệu đổi, giữ mọi thứ
+    /// người dùng sửa tay (<see cref="ToolTables"/>); bảng vẽ trước I7d (block *U) chuyển sang Table ở lần cập nhật đầu. Gọi trong transaction của lệnh.
     /// </summary>
     internal static class WallScheduleRenderer
     {
@@ -51,7 +51,10 @@ namespace TPArch.Module.Walls.Services
                     freeDoors = FreeDoorWalls(tr, db);
                 }
 
-                Redraw(tr, db, settings, reference, envelope, walls, types, doorTypes, freeDoors);
+                if (Content(tr, db, settings, envelope, walls, types, doorTypes, freeDoors) is TableSpec spec)
+                {
+                    ToolTables.Render(tr, db, reference, spec, BimKinds.Schedule);
+                }
             }
 
             ToolTables.ReportSkipped(db, skipped);
@@ -70,27 +73,23 @@ namespace TPArch.Module.Walls.Services
 
         public static bool IsSchedule(DataEnvelope? envelope) => WallScheduleStorage.IsSchedule(envelope) || DoorScheduleStorage.IsSchedule(envelope);
 
-        /// <summary>Vẽ lại một bảng (đồng bộ / bộ áp — <see cref="WallTableSource"/>).</summary>
-        public static void Redraw(Transaction tr, Database db, ProjectSettings settings, BlockReference reference, DataEnvelope envelope,
+        /// <summary>Nội dung một bảng theo tường, cửa đang có; null = không phải bảng tường / cửa.</summary>
+        public static TableSpec? Content(Transaction tr, Database db, ProjectSettings settings, DataEnvelope envelope,
             IReadOnlyList<Wall> walls, IReadOnlyList<WallType> types, IReadOnlyList<DoorType>? doorTypes, IReadOnlyList<Wall>? freeDoors = null)
         {
-            TableSpec spec;
             if (WallScheduleStorage.IsSchedule(envelope))
             {
                 WallSchedule schedule = WallScheduleStorage.Serializer.Unwrap(envelope);
-                spec = WallScheduleRules.Table(WallScheduleRules.Rows(walls, types, schedule.LevelId, ReadLintelSettings(tr, db)), schedule);
-            }
-            else if (DoorScheduleStorage.IsSchedule(envelope))
-            {
-                DoorSchedule schedule = DoorScheduleStorage.Serializer.Unwrap(envelope);
-                spec = DoorScheduleRules.Table(DoorScheduleRules.Rows(walls.Concat(freeDoors ?? FreeDoorWalls(tr, db)), doorTypes, DoorScheduleRules.CategoryNames(settings), schedule.LevelId), schedule);
-            }
-            else
-            {
-                return;
+                return WallScheduleRules.Table(WallScheduleRules.Rows(walls, types, schedule.LevelId, ReadLintelSettings(tr, db)), schedule);
             }
 
-            ToolTables.Render(tr, db, reference, spec, Layer(tr, db, settings), BimKinds.Schedule);
+            if (DoorScheduleStorage.IsSchedule(envelope))
+            {
+                DoorSchedule schedule = DoorScheduleStorage.Serializer.Unwrap(envelope);
+                return DoorScheduleRules.Table(DoorScheduleRules.Rows(walls.Concat(freeDoors ?? FreeDoorWalls(tr, db)), doorTypes, DoorScheduleRules.CategoryNames(settings), schedule.LevelId), schedule);
+            }
+
+            return null;
         }
 
         /// <summary>Thiết lập lanh tô của bản vẽ (cùng mặc định với module Cấu kiện).</summary>
@@ -157,28 +156,21 @@ namespace TPArch.Module.Walls.Services
 
         public bool Handles(DataEnvelope? envelope) => WallScheduleRenderer.IsSchedule(envelope);
 
-        public void Redraw(Transaction tr, Database db, BlockReference table)
+        public TableSpec? Content(Transaction tr, Database db, BlockReference table)
         {
             DataEnvelope? envelope = EnvelopeStore.Read(tr, table);
             if (!Handles(envelope))
             {
-                return;
+                return null;
             }
 
             var warnings = new List<string>();
             List<Wall> walls = WallSelection.All(tr, db, warnings).Select(i => i.Wall).ToList();
             IReadOnlyList<WallType> types = WallsRuntime.Types?.Types ?? (IReadOnlyList<WallType>)Array.Empty<WallType>();
-            WallScheduleRenderer.Redraw(tr, db, WallsRuntime.Settings.GetCurrent(), table, envelope!, walls, types, WallsRuntime.DoorTypes?.Types);
+            return WallScheduleRenderer.Content(tr, db, WallsRuntime.Settings.GetCurrent(), envelope!, walls, types, WallsRuntime.DoorTypes?.Types);
         }
 
-        public int ApplyCells(Transaction tr, Database db, BlockReference table, IReadOnlyList<TableCellEdit> cells, ICollection<string> notes)
-        {
-            foreach (TableCellEdit cell in cells)
-            {
-                notes.Add(TableObjects.ComputedNote(cell));
-            }
-
-            return 0;
-        }
+        /// <summary>Mọi ô do tool tính từ bản vẽ: không có ô nào đổi được mô hình, bảng giữ chữ người dùng gõ.</summary>
+        public IReadOnlyList<TableCellEdit> ApplyCells(Transaction tr, Database db, BlockReference table, IReadOnlyList<TableCellEdit> cells, ICollection<string> notes) => Array.Empty<TableCellEdit>();
     }
 }

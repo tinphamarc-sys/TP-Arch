@@ -7,6 +7,7 @@ namespace TPArch.Module.Interior
         public const string RoomFromPolyline = TPArch.Core.Abstractions.TpaCommandNames.RoomFromPolyline;  // Polyline kín (biên thông thủy) → phòng biên cố định (Triển khai phòng TK1)
         public const string RoomQuickEdit = "TPA_ROOM_QUICKEDIT";      // Mini panel sửa phòng (một bước UNDO)
         public const string RoomUpdate = TPArch.Core.Abstractions.TpaCommandNames.RoomUpdate; // Tính lại biên mọi phòng theo tường + vẽ lại bảng thống kê phòng
+        public const string RoomWallsAuto = "TPA_ROOM_WALLS_AUTO";     // Tường vừa đổi: chỉ phòng cạnh đó tính lại biên, diện tích (EditSync tự gửi, sau mọi lệnh đồng bộ)
         public const string RoomSchedule = "TPA_ROOM_SCHEDULE";        // Đặt bảng thống kê phòng
         public const string FurniturePlace = "TPA_FURNITURE_PLACE";    // Chọn đồ trên bảng nhỏ → rê (áp tường) → bấm đặt
         public const string FurnitureQuickEdit = "TPA_FURNITURE_QUICKEDIT"; // Mini panel sửa đồ (một bước UNDO)
@@ -31,5 +32,6 @@ namespace TPArch.Module.Interior
         public const string SkirtingBind = "TPA_SKIRTING_BIND";           // ⌖ Nét sàn: gắn len vào phòng, cos theo sàn hoàn thiện
         public const string SkirtingInsert = "TPA_SKIRTING_INSERT";       // Chuột phải biên dạng len → Chèn ra bản vẽ
         public const string SkirtingSchedule = "TPA_SKIRTING_SCHEDULE";   // Đặt bảng thống kê len (dài theo mặt tường, đã trừ khúc cửa)
+        public const string SkirtingDoorsAuto = "TPA_SKIRTING_DOORS_AUTO"; // Cửa đi vừa dời / xóa / đổi rộng / thêm: len nối chỗ cũ, cắt chỗ mới (SkirtingDoorWatcher tự gửi)
     }
 }

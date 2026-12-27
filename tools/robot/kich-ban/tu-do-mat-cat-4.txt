@@ -1,0 +1,108 @@
+# Khung mặt cắt sửa một mình, chép riêng, màu, layer, xóa, OOPS, EXPLODE (AGENTS mục 29, 37): khung đứng đúng như người dùng để, không trả về, không tự mọc lại.
+kem _phong
+kem _dem-khung
+kem _ky-hieu
+kem _mat-cat-aa
+
+## Chép riêng khung: hình thứ hai của cùng đường cắt, dời đường cắt thì cả hai cùng đổi
+lam _.COPY !kmc  0,0 0,-7000 
+lam _.MOVE !cat  0,0 0,-1500
+lenh (cap "HAI")
+xong
+in dong
+mong "chép riêng khung: hai hình của một đường cắt cùng đổi" dong co "HAI cat -500,500>5500,500 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600 | khung 9000,-7000 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+lam _.U
+lenh (cap "HAILUI")
+xong
+in dong
+mong "U: cả hai hình về" dong co "HAILUI cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600 | khung 9000,-7000 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+lam _.ERASE (last (khoi "*_MAT_CAT_*")) 
+
+## Chép riêng đường cắt: đường mới chưa có hình, cặp cũ y nguyên
+lam _.COPY !cat  0,0 0,1000 
+lenh (cap "CAT2")
+xong
+in dong
+mong "chép riêng đường cắt: đường mới chưa có hình" dong co "CAT2 cat -500,2000>5500,2000 nhin 0,1 A/A | cat -500,3000>5500,3000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+lam _.ERASE (last (khoi "*_DUONG_CAT_*")) 
+
+## Chép cả cặp ba lần trong một lệnh: ba cặp mới, một lần U hết cả ba
+lenh (setq s2 (ssadd cat (ssadd kmc)))
+lam _.COPY !s2  0,0 0,-7000 0,-14000 0,-21000 
+lenh (cap "BACAP")
+xong
+in dong
+mong "ba bản chép một lệnh: ba cặp riêng" dong co "BACAP cat -500,2000>5500,2000 nhin 0,1 A/A | cat -500,-5000>5500,-5000 nhin 0,1 A/A | cat -500,-12000>5500,-12000 nhin 0,1 A/A | cat -500,-19000>5500,-19000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600 | khung 9000,-7000 g0 s1 <27> to 0 dung 400 1560 2460 5600 ngang 0 2200 3200 giay 9400 10560 11460 14600 | khung 9000,-14000 g0 s1 <27> to 0 dung 400 1560 2460 5600 ngang 0 2200 3200 giay 9400 10560 11460 14600 | khung 9000,-21000 g0 s1 <27> to 0 dung 400 1560 2460 5600 ngang 0 2200 3200 giay 9400 10560 11460 14600"
+lam _.U
+lenh (cap "BALUI")
+xong
+in dong
+mong "một lần U hết cả ba" dong co "BALUI cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## Dời, xoay, phóng riêng khung: ⟳ không trả về; dời đường cắt thì hình đổi, khung đứng yên
+lam _.MOVE !kmc  0,0 1000,500
+lam _.ROTATE !kmc  10000,500 90
+lam _.SCALE !kmc  10000,500 1.5
+lam TPA_VIEW_UPDATE
+lenh (cap "RIENG")
+xong
+in dong
+mong "khung dời, xoay, phóng riêng: vẽ lại vẫn đứng như vậy" dong co "RIENG cat -500,2000>5500,2000 nhin 0,1 A/A | khung 10000,500 g90 s1.5 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 10000 10000 10000 10000"
+lam _.MOVE !cat  0,0 0,-1500
+lenh (cap "RIENGCAT")
+xong
+in dong
+mong "dời đường cắt: hình đổi, khung đứng yên" dong co "RIENGCAT cat -500,500>5500,500 nhin 0,1 A/A | khung 10000,500 g90 s1.5 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 10000 10000 10000 10000"
+lam _.U
+lam _.MIRROR !kmc  10000,0 10000,100 _Y
+lam TPA_VIEW_UPDATE
+lenh (cap "RIENGLAT")
+xong
+in dong
+mong "khung lật riêng: vẽ lại vẫn lật" dong co "RIENGLAT cat -500,2000>5500,2000 nhin 0,1 A/A | khung 10000,500 g270 s-1.5 lat <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 10000 10000 10000 10000"
+lenh _.ZOOM _W 7000,-1500 17000,12500
+xong
+anh khung-lat
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+
+## Màu, layer giữ qua vẽ lại
+lenh (progn (command "_.-LAYER" "_N" "CAT-TOI" "_C" "4" "CAT-TOI" "") (princ))
+lam _.CHPROP !cat  _C 1 _LA CAT-TOI 
+lam _.CHPROP !kmc  _LA CAT-TOI 
+lam _.MOVE !cat  0,0 0,-1500
+lam TPA_VIEW_UPDATE
+lenh (defun mausac (nhan) (princ (strcat "\n" nhan (apply 'strcat (mapcar '(lambda (e / d) (setq d (entget e)) (strcat " " (cdr (assoc 8 d)) " mau " (if (assoc 62 d) (itoa (cdr (assoc 62 d))) "layer"))) (list cat kmc))))) (princ))
+lenh (mausac "MAU")
+xong
+in dong
+mong "màu, layer giữ qua vẽ lại" dong co "MAU CAT-TOI mau 1 CAT-TOI mau layer"
+
+## Xóa đường cắt: khung còn; OOPS trả lại, dời vẫn theo. Xóa khung: không tự mọc lại
+lam _.ERASE !cat 
+lam TPA_VIEW_UPDATE
+lenh (cap "XOA")
+xong
+in dong
+mong "xóa đường cắt: khung còn" dong co "XOA khung 10000,500 g270 s-1.5 lat <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 10000 10000 10000 10000"
+lam _.OOPS
+lam _.MOVE !cat  0,0 0,1500
+lenh (cap "OOPS")
+xong
+in dong
+mong "OOPS rồi dời: khung vẫn theo" dong co "OOPS cat -500,2000>5500,2000 nhin 0,1 A/A | khung 10000,500 g270 s-1.5 lat <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 10000 10000 10000 10000"
+lam _.ERASE !kmc 
+lam TPA_VIEW_UPDATE
+lam _.MOVE !cat  0,0 0,-1500
+lenh (cap "KHUNGXOA")
+xong
+in dong
+mong "khung đã xóa không tự mọc lại" dong co "KHUNGXOA cat -500,500>5500,500 nhin 0,1 A/A"
+
+## EXPLODE đường cắt: thành nét của người dùng, ⟳ không dựng lại
+lam _.EXPLODE !cat 
+lam TPA_VIEW_UPDATE
+lenh (cap "NO")
+xong
+in dong
+mong "đường cắt đã nổ không dựng lại" dong co "NO khong co"
