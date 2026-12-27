@@ -67,7 +67,7 @@ namespace TPArch.Module.Project.Commands
                     && tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead) is BlockTableRecord record && record.IsFromExternalReference);
                 if (isXref)
                 {
-                    ed.WriteMessage("\nTP-Arch: đó là xref — bấm Mở xref / block (nhóm Chuẩn hóa) để mở file xref thành tab.");
+                    ed.WriteMessage("\nTP-Arch: đó là xref — bấm Mở xref (tab Đối tác) để mở file xref thành tab.");
                     return;
                 }
 
@@ -120,7 +120,7 @@ namespace TPArch.Module.Project.Commands
             Regen(ed); // bản chèn lồng trong block khác vẽ lại theo bản chụp
             NormalizeUiState.Raise();
             ProjectRuntime.GroupEdit?.RaiseChanged();
-            ed.WriteMessage($"\nTP-Arch: đã mở block {name} tại chỗ ({count} đối tượng) — bấm Tường / Cửa / Nét thấy / Cột / Trục của nhóm Chuẩn hóa (hút layer → quét chọn); xong bấm ✓ Xong ở đầu palette ({ProjectCommandNames.PartnerBlockDone}). Bỏ: Ctrl+Z.");
+            ed.WriteMessage($"\nTP-Arch: đã mở block {name} tại chỗ ({count} đối tượng) — dùng các nút Từ nét, Từ block của tab Kiến trúc và Trục & Cos (hút layer → quét chọn); xong bấm ✓ Xong ở đầu palette ({ProjectCommandNames.PartnerBlockDone}). Bỏ: Ctrl+Z.");
             TPArch.UI.Feedback.Toasts.Show(TPArch.Core.Feedback.NoticeKind.Success, $"Đã mở block {name}", "xref.normalize", "Xong", ProjectCommandNames.PartnerBlockDone);
         }
 

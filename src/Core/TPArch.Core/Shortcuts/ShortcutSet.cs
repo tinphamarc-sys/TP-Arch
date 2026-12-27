@@ -85,14 +85,14 @@ namespace TPArch.Core.Shortcuts
     public static class ToolActions
     {
         public const string Flip = "flip";         // Cửa: lật bản lề trái ↔ phải; hốc: lật mặt khoét; chỉ trần: lật phía tường (21/12); đồ nội thất: lật gương (23/12)
-        public const string Swing = "swing";       // Cửa mở vào ↔ ra
-        public const string Cycle = "cycle";       // Tường: đổi đường vẽ (mép trái → tim → mép phải)
-        public const string Distance = "distance"; // Gõ số ngay trên dim tạm: tường đang vẽ → tường bên cạnh / dài; cửa → nách
+        public const string Swing = "swing";       // Cửa mở vào ↔ ra; trên mặt cắt / mặt đứng: lật cửa có mẫu (25/12)
+        public const string Cycle = "cycle";       // Tường: đổi đường vẽ (mép trái → tim → mép phải); cấu kiện trên mặt cắt: canh mép / tim (24/12)
+        public const string Distance = "distance"; // Gõ số ngay trên dim tạm: tường đang vẽ → tường bên cạnh / dài; cửa → nách; cấu kiện trên mặt cắt (24/12)
         public const string Center = "center";     // Cửa: bật / tắt hút vào giữa
         public const string Params = "params";     // Cửa: thông số riêng
         public const string SheetToggle = "sheet"; // Ký hiệu trích đoạn đang chọn: đến khung bản vẽ ↔ về ký hiệu (10/11)
         public const string Edges = "edges";       // Cửa: bấm hai mép ô cửa (22/12, spec door-free-place)
-        public const string Rotate = "rotate";     // Cửa đứng riêng (chỗ trống) / đồ nội thất: xoay 90° (23/12)
+        public const string Rotate = "rotate";     // Cửa đứng riêng (chỗ trống) / đồ nội thất: xoay 90° (23/12); trên mặt cắt: dầm cắt ngang ↔ nhìn dọc, cột đổi cạnh (24/12)
         public const string Code1 = "code1";       // Cửa / đồ nội thất: đổi sang mã, món gần đây thứ 1…5 (ô hình trên mini panel)
         public const string Code2 = "code2";
         public const string Code3 = "code3";
@@ -108,14 +108,14 @@ namespace TPArch.Core.Shortcuts
         /// <summary>(mã, tên hiện, phím mặc định, lệnh dùng) — thứ tự hiện trên bảng Phím tắt.</summary>
         public static readonly IReadOnlyList<(string Id, string Name, string Default, string Tool)> All = new[]
         {
-            (Cycle, "Đổi đường vẽ", "F", "Tường"),
+            (Cycle, "Đổi đường vẽ / canh mép", "F", "Tường, Cột, Dầm, Sàn"),
             (Flip, "Lật bản lề / mặt hốc / chỉ / đồ", "F", "Cửa, Hốc, Chỉ trần, Đồ nội thất"),
             (Swing, "Mở vào / ra", "V", "Cửa"),
-            (Distance, "Gõ số trên dim tạm", "Tab", "Tường, Cửa, Hốc, Đồ nội thất"),
+            (Distance, "Gõ số trên dim tạm", "Tab", "Tường, Cột, Dầm, Sàn, Cửa, Hốc, Đồ nội thất"),
             (Center, "Hút giữa", "G", "Cửa"),
             (Params, "Thông số riêng", "T", "Cửa"),
             (Edges, "Hai mép ô cửa", "W", "Cửa"),
-            (Rotate, "Xoay 90°", "R", "Cửa, Đồ nội thất"),
+            (Rotate, "Xoay 90°", "R", "Cột, Dầm, Cửa, Đồ nội thất"),
             (Code1, "Mã / món gần đây 1", "1", "Cửa, Đồ nội thất"),
             (Code2, "Mã / món gần đây 2", "2", "Cửa, Đồ nội thất"),
             (Code3, "Mã / món gần đây 3", "3", "Cửa, Đồ nội thất"),
@@ -130,7 +130,7 @@ namespace TPArch.Core.Shortcuts
         /// <summary>Thao tác chạy trong cùng một lệnh (phím không được trùng nhau).</summary>
         public static readonly IReadOnlyList<string[]> Groups = new[]
         {
-            new[] { Cycle, Distance },
+            new[] { Cycle, Distance, Rotate, Swing },
             new[] { Flip, Swing, Distance, Center, Params, Edges, Rotate, Code1, Code2, Code3, Code4, Code5 },
             new[] { Flip, Distance, Rotate, Code1, Code2, Code3, Code4, Code5, Library, Skip, Sample },
             new[] { SheetToggle },

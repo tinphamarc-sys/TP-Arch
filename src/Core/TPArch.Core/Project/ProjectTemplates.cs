@@ -519,7 +519,7 @@ namespace TPArch.Core.Project
             return null;
         }
 
-        /// <summary>Tên file template hợp lệ từ tên người dùng gõ (bỏ ký tự cấm); rỗng → "Template".</summary>
+        /// <summary>Tên file template hợp lệ từ tên người dùng gõ (bỏ ký tự cấm); rỗng → "Mẫu".</summary>
         public static string FileName(string? name)
         {
             string text = (name ?? string.Empty).Trim();
@@ -529,7 +529,7 @@ namespace TPArch.Core.Project
             }
 
             text = text.Trim().TrimEnd('.');
-            return (text.Length == 0 ? "Template" : text) + ProjectPackages.Extension;
+            return (text.Length == 0 ? "Mẫu" : text) + ProjectPackages.Extension;
         }
 
         /// <summary>Tên chưa dùng trong danh sách: "Tên", "Tên (2)", "Tên (3)"… (nhập file trùng tên template đang có — không ghi đè).</summary>

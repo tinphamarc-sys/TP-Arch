@@ -1,0 +1,119 @@
+# Vẽ trên mặt cắt (3): gạt hình giữa lệnh, sàn giật cấp, điểm bắt OSNAP giữ đúng, bản vẽ 20 000 nét, giao diện sáng
+
+lenh TPA_PALETTE
+cho 1200
+kem _mat-cat
+nut "Kiến trúc"
+cho 500
+
+## Đang vẽ tường mặt bằng, gạt sang Cắt: lệnh chạy lại trên mặt cắt; gạt về Bằng cũng vậy
+nut "Vẽ tường"
+cho 1200
+mong "bảng nhỏ mặt bằng" nut:"Mép phải" >= 1
+nut "Vẽ trên mặt cắt"
+cho 1800
+mong "vẫn trong lệnh tường" bien:CMDNAMES co TPA_WALL_DRAW
+mong "bảng nhỏ mặt cắt" nut:"Hatch vật liệu" >= 1
+anh gat-giua-lenh
+nut "Vẽ trên mặt bằng"
+cho 1800
+mong "vẫn trong lệnh tường mặt bằng" bien:CMDNAMES co TPA_WALL_DRAW
+mong "bảng nhỏ mặt bằng trở lại" nut:"Mép phải" >= 1
+phim ESC
+phim ESC
+xong
+nut "Vẽ trên mặt cắt"
+cho 600
+mong "gạt khi không vẽ: không chạy lệnh nào" bien:CMDNAMES = ""
+
+## Sàn giật cấp bốn điểm
+lenh TPA_SLAB_PICK
+cho 1200
+go 0,0
+phim ENTER
+go 3000,0
+phim ENTER
+go 3000,-300
+phim ENTER
+re 7000,-280
+cho 400
+anh re-giat-cap
+go 8000,-300
+phim ENTER
+phim ENTER
+phim ENTER
+xong
+lenh (mon "cap" "slab" 0)
+xong
+in dong
+mong "sàn giật cấp một polyline" dong co "cap=0,-400,8000,0"
+lenh (progn (setq e (entget (ssname (ssget "_X" '((0 . "LWPOLYLINE") (-3 ("TPA_MC")))) 0))) (princ (strcat "dinh=" (itoa (cdr (assoc 90 e))) ".")) (princ))
+xong
+mong "tám đỉnh, dày đều" dong co "dinh=8."
+bam 1500,0
+cho 900
+nut "S200[1]"
+cho 900
+xong
+lenh (mon "cap2" "slab" 0)
+xong
+mong "đổi kiểu S200: cả hai cấp cùng dày" dong co "cap2=0,-500,8000,0"
+anh san-giat-cap
+phim ESC
+phim ESC
+xong
+
+## Điểm bắt OSNAP không bị làm tròn, không bị gióng
+lenh _.OSMODE 1
+lenh _.LINE 9013,1507 10021,1533
+phim ENTER
+xong
+lenh _.ZOOM _W 8500,1000 10500,2300
+xong
+lenh TPA_SLAB_PICK
+cho 1200
+nut "S100"
+cho 300
+re 9100,1600
+bam 9013,1507
+cho 300
+bam 10021,1533
+cho 300
+phim ENTER
+phim ENTER
+xong
+lenh (defun dau (nhan / e) (setq e (entget (ssname (ssget "_X" '((0 . "LWPOLYLINE") (-3 ("TPA_MC")))) 0))) (princ (strcat nhan "=" (rtos (cadr (assoc 10 e)) 2 2) "," (rtos (caddr (assoc 10 e)) 2 2) " " (rtos (cadr (assoc 10 (cdr (member (assoc 10 e) e)))) 2 2) "," (rtos (caddr (assoc 10 (cdr (member (assoc 10 e) e)))) 2 2))) (princ))
+lenh (dau "bat")
+xong
+in dong
+mong "hai đầu đúng điểm bắt" dong co "bat=9013,1507 10021,1533"
+lenh _.OSMODE 0
+
+## Bản vẽ lớn: 20 000 nét quanh chỗ vẽ
+lenh (progn (setq i 0) (repeat 20000 (entmake (list '(0 . "LINE") '(8 . "0") (list 10 (+ 20000.0 (* 100.0 (rem i 200))) (* 100.0 (/ i 200)) 0.0) (list 11 (+ 20080.0 (* 100.0 (rem i 200))) (* 100.0 (/ i 200)) 0.0))) (setq i (1+ i))) (princ))
+xong
+bamgio
+lenh TPA_BEAM_DRAW
+cho 800
+go 4000,3000
+phim ENTER
+phim ENTER
+xong
+in giay
+lenh (mon "lon" "beam" 0)
+xong
+in dong
+
+## Giao diện sáng
+nut "Giao diện: Tối · bấm → GitHub"
+cho 600
+nut "Giao diện: GitHub · bấm → Sáng"
+cho 800
+lenh _.ZOOM _W -500,-1200 9000,3200
+xong
+bam 1500,0
+cho 900
+anh sang
+phim ESC
+phim ESC
+xong

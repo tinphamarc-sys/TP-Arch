@@ -1,0 +1,225 @@
+# Rà "tự do" (AGENTS mục 37) — kéo cột, dầm, sàn bằng STRETCH và bằng tay nắm (chuột): đúng góc / cạnh / đầu được kéo đi theo, hủy giữa chừng không sót nét, một lần Ctrl+Z
+kem _dem-tuong
+kem _dem-cau-kien
+lenh _.OSMODE 0
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+
+## Sàn: STRETCH một cạnh, một góc, cả miếng
+lenh _.RECTANG 1000,1000 5000,4000
+xong
+lenh TPA_SLAB_PICK
+cho 1200
+go P
+phim ENTER
+cho 500
+bam 5000,1500
+cho 600
+phim ENTER
+cho 300
+phim ENTER
+xong
+lenh (progn (command "_.ERASE" (ssget "_X" (list (cons 0 "LWPOLYLINE"))) "") (princ))
+xong
+lenh (san "SAN")
+xong
+in dong
+lam _.STRETCH _C 4500,500 5500,4500  0,0 1000,0
+lenh (san "KEOSAN")
+xong
+in dong
+mong "STRETCH cạnh phải sàn 1 m: chỉ cạnh đó dời" dong co "KEOSAN: 1000,1000-6000,4000 tai 3000,2500 goc0 tyle1/1 net0 A_Structure slab S100;"
+phim CTRL+Z
+xong
+lenh (san "SANLUI")
+xong
+in dong
+mong "Ctrl+Z một lần: sàn như cũ" dong co "SANLUI: 1000,1000-5000,4000 tai 3000,2500 goc0 tyle1/1 net0 A_Structure slab S100;"
+lam _.STRETCH _C 500,3500 1500,4500  0,0 -500,500
+lenh (dinh "KEOGOC")
+xong
+in dong
+mong "STRETCH một góc sàn: chỉ góc đó dời" dong co "KEOGOC: 1000,1000 5000,1000 5000,4000 500,4500"
+lam TPA_COMPONENT_REGEN
+lenh (dinh "SANVELAI")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "SANVELAI: 1000,1000 5000,1000 5000,4000 500,4500"
+lam _.STRETCH _C 0,0 9000,9000  0,0 1000,1000
+lenh (dinh "KEOCASAN")
+lenh (san "KEOCASAN2")
+xong
+in dong
+mong "STRETCH cả miếng sàn = dời" dong co "KEOCASAN2: 1500,2000-6000,5500 tai 4000,3500 goc0 tyle1/1 net0 A_Structure slab S100;"
+
+## Sàn: hủy STRETCH giữa chừng, hủy tay nắm giữa chừng, rồi kéo góc thật bằng chuột
+lenh _.STRETCH _C 5500,1500 6500,5500  0,0
+cho 400
+re 7500,2500
+cho 500
+anh san-dang-keo
+phim ESC
+cho 400
+xong
+lenh (dinh "SANHUY")
+xong
+in dong
+mong "ESC giữa lúc STRETCH: sàn không đổi" dong co "SANHUY: 1000,1000 5000,1000 5000,4000 500,4500"
+anh san-huy
+bam 6000,3000
+cho 1200
+anh chon-san
+bam 6000,2000
+cho 500
+re 7500,1000
+cho 500
+anh san-dang-keo-goc
+phim ESC
+cho 400
+xong
+lenh (dinh "NAMHUY")
+xong
+in dong
+mong "ESC giữa lúc kéo tay nắm: sàn không đổi" dong co "NAMHUY: 1000,1000 5000,1000 5000,4000 500,4500"
+anh san-nam-huy
+bam 6000,3000
+cho 1200
+bam 6000,2000
+cho 500
+go 7000,1500
+phim ENTER
+cho 800
+phim ESC
+xong
+lenh (dinh "NAMGOC")
+xong
+in dong
+mong "kéo tay nắm góc sàn: đúng góc đó dời" dong co "NAMGOC: 1000,1000 6000,500 5000,4000 500,4500"
+anh san-nam-goc
+phim CTRL+Z
+xong
+lenh (dinh "NAMGOCLUI")
+xong
+in dong
+mong "Ctrl+Z một lần: góc sàn về chỗ cũ" dong co "NAMGOCLUI: 1000,1000 5000,1000 5000,4000 500,4500"
+
+## Dầm: STRETCH một đầu; kéo đầu, kéo giữa bằng chuột
+lenh (command "_.ERASE" "_ALL" "")
+xong
+lenh TPA_BEAM_DRAW
+cho 1200
+go 0,0
+phim ENTER
+go 4000,0
+phim ENTER
+cho 300
+phim ENTER
+xong
+lenh _.ZOOM _W -1000,-1000 7000,5000
+xong
+lam _.STRETCH _C 3500,-500 4500,500  0,0 1000,0
+lenh (dam "KEODAM")
+xong
+in dong
+mong "STRETCH một đầu dầm: dài thêm 1 m, đầu kia đứng yên" dong co "KEODAM: 0,-100-5000,100 tai 0,0 goc0 tyle1/1 net10400 A_Structure slab DM200x300;"
+phim CTRL+Z
+xong
+lenh (dam "DAMLUI")
+xong
+in dong
+mong "Ctrl+Z một lần: dầm như cũ" dong co "DAMLUI: 0,-100-4000,100 tai 0,0 goc0 tyle1/1 net8400 A_Structure slab DM200x300;"
+lam _.STRETCH _C -500,-500 500,500  0,0 0,1500
+lenh (dam "KEODAU")
+xong
+in dong
+mong "STRETCH xiên một đầu dầm: dầm xoay theo, đầu kia đứng yên" dong co "KEODAU: -35,-94-4035,1594 tai 0,1500 goc339.4 tyle1/1 net8944 A_Structure slab DM200x300;"
+phim CTRL+Z
+xong
+bam 1500,100
+cho 1200
+bam 4000,0
+cho 500
+re 4000,2000
+cho 500
+anh dam-dang-keo
+go 4000,3000
+phim ENTER
+cho 800
+phim ESC
+xong
+lenh (dam "NAMDAM")
+xong
+in dong
+mong "kéo tay nắm đầu dầm: đúng điểm đặt" dong co "NAMDAM: -60,-80-4060,3080 tai 0,0 goc36.9 tyle1/1 net10400 A_Structure slab DM200x300;"
+anh dam-nam
+phim CTRL+Z
+xong
+lenh (dam "NAMDAMLUI")
+xong
+in dong
+mong "Ctrl+Z một lần: dầm như cũ" dong co "NAMDAMLUI: 0,-100-4000,100 tai 0,0 goc0 tyle1/1 net8400 A_Structure slab DM200x300;"
+bam 1500,100
+cho 1200
+bam 2000,0
+cho 500
+go 2000,2000
+phim ENTER
+cho 800
+phim ESC
+xong
+lenh (dam "DOIDAM")
+xong
+in dong
+mong "kéo tay nắm giữa dầm: dời cả dầm" dong co "DOIDAM: 0,1900-4000,2100 tai 0,2000 goc0 tyle1/1 net8400 A_Structure slab DM200x300;"
+
+## Cột trong tường: kéo cạnh phải bằng chuột (cỡ tròn 10 mm), kéo mặt trên bằng STRETCH; ở xa chỉ còn tay nắm giữa
+lenh (command "_.ERASE" "_ALL" "")
+xong
+kem _phong-cot
+lenh _.ZOOM _W 1700,-700 3300,700
+xong
+bam 2450,40
+cho 1200
+anh chon-cot
+bam 2600,-50
+cho 500
+re 2700,-50
+cho 400
+anh cot-dang-keo
+bam 2800,-50
+cho 800
+phim ESC
+xong
+lenh (ke "COTNAM")
+lenh (cot "COTNAM2")
+xong
+in dong
+mong "kéo mặt phải cột bằng chuột: tường chừa theo" dong co "COTNAM tim1 bien1 to1 net1 hatch1 cua/0 kin dai36200 dt180"
+mong "chỉ mặt phải dời, kiểu ghi cỡ mới" dong co "COTNAM2: 2400,-150-2800,50 tai 2600,-50 goc0 tyle1/1 net0 A_Structure slab C400x200;"
+anh cot-nam
+phim CTRL+Z
+xong
+lenh (ke "COTLUI")
+lenh (cot "COTLUI2")
+xong
+in dong
+mong "Ctrl+Z một lần: tường như cũ" dong co "COTLUI tim1 bien1 to1 net1 hatch1 cua/0 kin dai36600 dt182"
+mong "Ctrl+Z một lần: cột về 200 × 200" dong co "COTLUI2: 2400,-150-2600,50 tai 2500,-50 goc0 tyle1/1 net0 A_Structure slab C200;"
+lam _.STRETCH _C 2300,20 2700,300  0,0 0,150
+lenh (ke "COTKEO")
+lenh (cot "COTKEO2")
+xong
+in dong
+mong "STRETCH mặt trên cột: chỉ mặt đó dời" dong co "COTKEO2: 2400,-150-2600,200 tai 2500,25 goc0 tyle1/1 net0 A_Structure slab C200x350;"
+lam TPA_COMPONENT_REGEN
+lenh (cot "COTVELAI")
+xong
+in dong
+mong "vẽ lại: cột đúng như vừa kéo" dong co "COTVELAI: 2400,-150-2600,200 tai 2500,25 goc0 tyle1/1 net0 A_Structure slab C200x350;"
+anh cot-keo
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+bam 2430,130
+cho 1200
+anh chon-cot-xa
+phim ESC

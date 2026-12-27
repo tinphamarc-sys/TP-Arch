@@ -499,7 +499,7 @@ Kỹ thuật (đã code 26/11):
 - Lỗi gốc "MOVE tự do làm mất hệ trục": Ctrl+A → MOVE dời cả neo lẫn trục; đồng bộ cộng độ dời HAI lần (neo + trục) → lưới văng xa gấp đôi, ngoài màn hình. Nay
   `GridAxisEditSync.Observe` so trục với chỗ đặt lúc ghi (`GridReader.TryReadStored`). Block nhóm Hệ trục bị MOVE trước đây không được nhận (dữ liệu vẫn ở chỗ cũ; lệnh tool
   mở block tầng làm lưới "nhảy" về chỗ cũ) → `GroupGridMoveSync`: vẽ lại lưới trong định nghĩa ở chỗ mới, gốc block = nút 1-A mới, bản chèn gốc về đúng gốc. Bản chèn gốc
-  mang extension dictionary rỗng (`GroupBlockSpaces.MarkSource`, khi đóng block / ⟳) để bộ theo dõi sửa nhận MOVE.
+  mang extension dictionary rỗng (`GroupBlockSpaces.MarkSource`, khi đóng block / ⟳) để bộ theo dõi sửa nhận MOVE. Từ 25/12 nhận cả xoay, lật, phóng, EXPLODE, cắt dán — xem mục cuối.
 - Core `GridEndAlignment` (`Aligned`, `MoveEnd`, `Guide(s)`, `SetFree`) — test `GridEndAlignmentTests`. Trục quạt (không song song, không cùng tâm) không gióng.
 - Dữ liệu `tpa.grid` lên v3 (đổi nghĩa vị trí neo): bản tool cũ gặp lưới v3 bỏ qua thay vì vẽ lệch; v2 → v3 giữ nguyên. Khóa gióng (`startFree` / `endFree`) là trường
   thêm có mặc định. Biết trước: Ctrl+A → MOVE cũng dời bản chèn block Tường / Vật dụng nhưng chưa có bộ nhận (như trước 26/11) — cần người dùng chốt; block đóng trước 26/11
@@ -558,3 +558,42 @@ chức năng đã có, hướng đã rõ); người dùng thử rồi chỉnh.
    (`GridAxisDef.Bubble`); trục Riêng không theo phía khi trục khác bật / tắt; về Cùng phía = bỏ bóng riêng. Ô cũ "Bóng hai đầu" (panel) + ô chọn "Bóng trục" bỏ (một chức năng
    một chỗ). Ô "Bóng tên hai đầu" của Bảng đầy đủ vẫn còn: đổi ô đó = đặt lại mọi luật phía (trục Riêng giữ).
 4. Thứ tự quyết định: bóng riêng → luật phía → mặc định (quạt: đầu ngoài; còn lại "Bóng tên hai đầu"). Core `GridBubbles` (test `GridBubblesTests`). F 1424–1428.
+
+## Lưới sửa tự do mọi cách (người dùng chốt 24/12, AGENTS mục 29, 37 — làm 25/12)
+
+Người dùng: "mọi đối tượng tool vẽ ra sửa tự do bằng mọi cách, tool không chặn, không hoàn lại". Luật chung: **hình ngay sau lệnh AutoCAD = hình sau khi tool làm xong = hình sau lần tool vẽ
+lại kế tiếp**. Tool chỉ đọc số liệu lưới từ hình đó. Phần dưới bổ sung cho "Trục = Polyline" (27/11), không đổi các câu đã chốt ở đó.
+
+| Người dùng làm | Tool hiểu |
+| --- | --- |
+| Dời / xoay cả lưới | Chỗ đặt mới; tường, cột đứng yên (26/11) |
+| Lật / phóng cả lưới | Lưới lật / phóng thật: khoảng trục, đoạn thò, bóng theo tỷ lệ mới; chữ bóng luôn đọc xuôi. Bản vẽ chỉ có lưới đó → đổi lưới chung; còn lưới Đồng bộ khác → lưới này thành Riêng. Cấu kiện không chạy theo |
+| Dời / xoay / lật / phóng một trục | Trục đó đổi khoảng cách, đoạn thò; lệch hẳn hướng → giữ hình sửa tay (27/11 câu 3) |
+| Kéo, cắt một đầu trục bằng lệnh AutoCAD (STRETCH, TRIM, EXTEND, LENGTHEN…) | Chỉ đầu đó; các đầu thẳng hàng khác đứng yên. Tay nắm đầu trục của tool thì gióng như cũ (26/11) |
+| Dời / xoay / phóng một bóng | Bóng nằm đúng chỗ, cỡ, góc vừa đặt; trục dời thì bóng đi theo, giữ độ lệch đó |
+| Xóa một bóng | Đầu đó không có bóng ở chỗ đặt này cho tới khi bật lại trên bảng nhỏ. OOPS → về |
+| Xóa trục, xóa cả lưới; OOPS | Mất cả bóng, đường gãy của nó; OOPS trả đủ, đúng tên, đúng mã BIM |
+| Đổi màu, layer nét / bóng | Giữ, kể cả khi trục đổi chỗ hay đổi đoạn thò |
+| COPY / dán | Chép cả lưới → chỗ đặt mới dùng chính nét, bóng vừa chép. Chép một trục → trục mới. Chép riêng bóng → block thường. Dán từ bản vẽ có lưới khác → lưới Riêng |
+| EXPLODE nét, JOIN vào nét khác | Thành nét thường, bóng ở lại chỗ cũ |
+| **Cắt khúc** (BREAK, TRIM khoét giữa) | Vẫn là MỘT trục: các khúc cùng tên, dời cùng nhau, bảng nhỏ và nút xóa tính cả trục; bóng đứng yên. Chọn trục thấy thêm tay nắm ở chỗ cắt. Xóa khúc ngoài cùng → trục ngắn lại, bóng về đầu còn lại; OOPS trả về. JOIN liền lại → một nét |
+| Sửa **đường gãy** nối đầu trục với bóng (lưới khít) | Giữ hình vừa sửa; trục đổi chỗ, xoay, đổi tỷ lệ thì đường gãy đi theo đầu trục cả hình đó. Xóa → không hiện lại, OOPS → về. Phóng cả lưới to ra: bóng, đường gãy vừa phóng ở nguyên dù trục đã xa nhau |
+| **Khối "Hệ trục" đang đóng** (ADR-0022): dời, xoay, lật, phóng, cắt dán, EXPLODE, xóa | Như với lưới rời. Phép vừa làm được chuyển vào nội dung khối, bản chèn về tư thế thẳng, màn hình không đổi; bản chép khác của khối đứng yên. EXPLODE → món ở Model là lưới thật, khối cũ thành block thường |
+| Phóng khối hai chiều khác nhau | Giữ hình, số liệu lưới giữ như cũ, báo một dòng (chỉ lần đầu) |
+| Layer lưới / ký hiệu đang khóa | Tool vẫn đưa bóng, đường gãy theo trục, không mở khóa layer |
+
+Tên trục: chép ra trùng tên → tự đặt tên kế; người dùng gõ tên trùng vào bóng → báo, giữ chữ đang gõ (02/12).
+
+Kỹ thuật:
+- Core: `PlanarMap` (dời / xoay / lật / phóng đều), `PlacedGrid.Transform`, `GridReshape` (lật, phóng cả lưới), `GridAxisLine` (nét trên bản vẽ → trục), `GridLineEdits`, `GridAxisPieces` (khúc, tay
+  nắm ở chỗ cắt), `GridBubblePose` (chỗ tool đặt đầu trục + bóng ↔ chỗ người dùng để; đường gãy đi theo đúng phép đó), `GridLeaders` (đường gãy của đầu nào, còn nối tới bóng không), `GridAxisSync` viết lại theo các kiểu trên. `GridAxisRef.Pieces`, `GridBubbleRef.Tool / Layer / Named` là trường thêm có
+  mặc định, không tăng phiên bản dữ liệu. `GridAxisRef.Leaders` ghi đủ hai đầu trục (0 = người dùng đã xóa, −1 = không có); bản vẽ cũ chỉ ghi đường đang có → đọc theo hình.
+- Cad: `GridAxisParts` (đồ của một trục), `GridRenderer.Axes` (vẽ lại tại chỗ, chỉ đụng phần lưới đổi), `GridAxisCarrier` (dấu trên nét, khúc, đường gãy), `GridBlockContent` + `GroupBlockInserts` (khối đang
+  đóng), `EntityOpening.ForWriting` (mở ghi cả khi layer khóa).
+- Module: `GridScene` (đọc bản vẽ một lần), `GridAxisObserver` (cái gì vừa đổi), `GridAxisEditSync` (áp), `GroupGridMoveSync` (khối đang đóng, chạy trước).
+- `EditSync` nhớ lệnh vừa chạy và món tool tự xóa theo người dùng → phân biệt ERASE với EXPLODE / JOIN, OOPS lấy lại đúng món cũ.
+- Ô chữ trong bóng vẫn khóa vị trí (`LockPositionInBlock`): chữ nằm giữa vòng tròn, dời chữ = dời bóng.
+
+Biết trước: neo lưới bị dời MỘT MÌNH (chọn đúng block rỗng ở nút 1-A) vẫn theo đường cũ (`GridSync.Sync`). Khối Tường / Vật dụng đang đóng: spec `room-deploy.md` mục
+"Sửa khối tầng đang đóng" (26/12). Đối tác sửa file rồi quét: khúc của trục bị cắt chưa có dòng
+riêng ở tab Thay đổi. Thử: F 2236–2244; robot `tu-do-luoi` … `-10`.

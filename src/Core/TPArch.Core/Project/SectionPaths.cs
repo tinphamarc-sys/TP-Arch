@@ -193,7 +193,7 @@ namespace TPArch.Core.Project
             double total = Length(path);
             foreach (SectionLeg leg in legs)
             {
-                SectionDrawing part = SectionCutter.Build(leg.Start, leg.End, lookLeft, all, cut);
+                SectionDrawing part = SectionCutter.Build(leg.Start, leg.End, lookLeft, all, cut, open: true); // tường chạy qua chỗ gãy thì liền, không có vạch đứng ở đó
                 double shift = lookLeft ? leg.From : total - leg.To;
                 drawing.Cuts.AddRange(part.Cuts.Select(r => new SectionRect(r.X0 + shift, r.X1 + shift, r.Y0, r.Y1, r.Kind) { SourceId = r.SourceId }));
                 drawing.CutOutline.AddRange(part.CutOutline.Select(s => Shift(s, shift)));

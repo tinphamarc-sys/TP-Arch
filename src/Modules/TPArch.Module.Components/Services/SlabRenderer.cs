@@ -15,9 +15,9 @@ using TPArch.Core.Walls;
 namespace TPArch.Module.Components.Services
 {
     /// <summary>
-    /// Vẽ sàn (R3c, spec docs/specs/components/slabs.md). Một sàn = BlockReference tại GỐC, block có tên <c>TPA_SAN_…</c> (ADR-0011 I5, + thuộc
-    /// tính ẩn tại nhãn) chứa biên (polyline kín) +
-    /// nhãn "S1 · S120 · +3.600" (toạ độ bản vẽ, như tường). MOVE / ROTATE của AutoCAD gộp vào biên khi đọc (<see cref="SlabReader"/>).
+    /// Vẽ sàn (R3c, spec docs/specs/components/slabs.md). Một sàn = BlockReference, khối riêng <c>TPA_SAN_…</c> (ADR-0011 I5, + thuộc tính ẩn) chứa biên (polyline kín) + nhãn "S1 · S120 · +3.600".
+    /// Người dùng dời / xoay bản chèn thì bản chèn ở nguyên thế đó: biên, nhãn, dữ liệu ghi theo toạ độ TRONG KHỐI nên không phải vẽ lại gì. Lật / phóng thì phép đó chuyển vào nội dung khối
+    /// (<see cref="Straighten"/>), hình không đổi. Tool chỉ sửa tại chỗ nét biên và chữ nhãn; mọi thứ khác trong khối là của người dùng.
     /// </summary>
     internal sealed class SlabRenderer
     {
@@ -44,9 +44,11 @@ namespace TPArch.Module.Components.Services
         {
             string code = TypeCode(slab);
             ObjectId blockId = ComponentBlocks.Create(_tr, _db, ComponentObjects.BlockName(ComponentObjects.SlabPrefix, code, slab.Id), BlockComment);
-            Fill(blockId, slab);
-            ComponentBlocks.AddAttributeDefinitions(_tr, _db, blockId, ComponentAttributeTags.Slab, slab.Label.ToPoint3d());
-            var reference = new BlockReference(Point3d.Origin, blockId);
+            Point3d at = slab.Label.ToPoint3d();
+            ((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite)).Origin = at; // điểm chèn nằm ngay nhãn: STRETCH, tay nắm, bắt điểm Insert không phải tìm ở gốc toạ độ
+            Fill(blockId, slab, code, true);
+            ComponentBlocks.AddAttributeDefinitions(_tr, _db, blockId, ComponentAttributeTags.Slab, at);
+            var reference = new BlockReference(at, blockId);
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer();
             ObjectId id = spaceId.IsNull
@@ -59,50 +61,191 @@ namespace TPArch.Module.Components.Services
             return id;
         }
 
-        /// <summary>Vẽ lại sàn (block riêng có tên <c>TPA_SAN_…</c>, ADR-0011 I5); bản COPY của AutoCAD → sàn mới (mã mới).</summary>
+        /// <summary>
+        /// Vẽ lại sàn theo <paramref name="slab"/> (toạ độ bản vẽ, từ <see cref="SlabReader"/>); bản COPY của AutoCAD → sàn mới (mã mới, khối riêng). Không khác gì → không đụng tới (AGENTS mục 33).
+        /// </summary>
         public void Update(BlockReference reference, Slab slab)
         {
-            if (ComponentBlocks.IsCopy(_tr, _db, reference, o => SlabReader.TryRead(_tr, o) != null))
+            bool copy = ComponentBlocks.IsCopy(_tr, _db, reference, o => SlabReader.TryRead(_tr, o) != null);
+            if (copy)
             {
                 slab.Id = ComponentObjects.NewId();
             }
 
             string code = TypeCode(slab);
+            if (SlabReader.TryRead(_tr, reference) is Slab shown && SlabRules.RigidTurn(shown, slab) is double turn)
+            {
+                ComponentBlocks.Carry(_tr, reference, shown.Label, 0, slab.Label, turn); // áp file đối tác: cả miếng dời / xoay → dời bản chèn, trong khối không phải vẽ lại
+            }
+
             if (reference.IsDynamicBlock)
             {
-                // Người dùng tự đổi block sàn thành block động → giữ block, chỉ ghi dữ liệu (02/12).
-                ComponentBlocks.SetAttributes(_tr, reference, ComponentObjects.SlabValues(slab, code));
-
-                // Bản chèn giữ nguyên biến đổi → dữ liệu ghi theo toạ độ block (bộ đọc nhân lại biến đổi, không cộng dồn).
-                Slab local = JsonCodec.Deserialize<Slab>(JsonCodec.Serialize(slab));
-                Matrix3d inverse = reference.BlockTransform.Inverse();
-                local.Boundary = Transform(slab.Points, inverse).Select(p => new SlabVertex(p.X, p.Y)).ToList();
-                local.Label = Transform(new[] { slab.Label }, inverse)[0];
-                EnvelopeStore.Write(_tr, reference, SlabStorage.Serializer.Wrap(local));
-                Fingerprints.Stamp(_tr, reference, slab.Id, BimKinds.Slab);
+                // Người dùng tự đổi block sàn thành block động → giữ block, chỉ ghi dữ liệu (02/12). Bản chèn giữ nguyên biến đổi → dữ liệu ghi theo toạ độ block (bộ đọc nhân lại biến đổi, không cộng dồn).
+                Write(reference, ToBlock(reference, slab), code, copy);
                 return;
             }
 
-            ObjectId blockId = ComponentBlocks.Prepare(_tr, _db, reference, ComponentObjects.BlockName(ComponentObjects.SlabPrefix, code, slab.Id),
-                ComponentObjects.SlabPrefix, BlockComment);
-            Fill(blockId, slab);
-            ComponentShapes.Forget(_tr, blockId);
-            ComponentBlocks.AddAttributeDefinitions(_tr, _db, blockId, ComponentAttributeTags.Slab, slab.Label.ToPoint3d());
-            reference.Normal = Vector3d.ZAxis;
-            reference.Position = Point3d.Origin;
-            reference.Rotation = 0;
-            reference.ScaleFactors = new Scale3d(1);
-            reference.LayerId = Layer();
-            ComponentBlocks.SetAttributes(_tr, reference, ComponentObjects.SlabValues(slab, code));
-            EnvelopeStore.Write(_tr, reference, SlabStorage.Serializer.Wrap(slab));
-            Fingerprints.Stamp(_tr, reference, slab.Id, BimKinds.Slab);
-            reference.RecordGraphicsModified(true);
+            ObjectId blockId = ToolBlocks.Own(_tr, _db, reference, ComponentObjects.BlockName(ComponentObjects.SlabPrefix, code, slab.Id), ComponentObjects.SlabPrefix, BlockComment);
+            bool redrawn = Straighten(reference, blockId);
+            Slab local = ToBlock(reference, slab);
+            redrawn |= Fill(blockId, local, code, false);
+            if (redrawn)
+            {
+                ComponentShapes.Forget(_tr, blockId);
+                _tr.ForWriting(reference).RecordGraphicsModified(true);
+            }
+
+            ToolBlocks.EnsureAttributeDefinitions(_tr, _db, blockId, ComponentAttributeTags.Slab, ((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead)).Origin);
+            Write(reference, local, code, redrawn || copy);
+        }
+
+        private void Write(BlockReference reference, Slab local, string code, bool always)
+        {
+            DataEnvelope data = SlabStorage.Serializer.Wrap(local);
+            Dictionary<string, string> values = ComponentObjects.SlabValues(local, code);
+            if (always || !ComponentBlocks.UpToDate(_tr, reference, data, values, Layer()))
+            {
+                ComponentBlocks.Write(_tr, reference, data, values, local.Id, BimKinds.Slab, Layer());
+            }
+        }
+
+        /// <summary>Sàn theo toạ độ trong khối; số nào không lệch so với dữ liệu đang lưu thì lấy đúng số đang lưu (nhân đi nhân lại không sinh sai số lẻ).</summary>
+        private Slab ToBlock(BlockReference reference, Slab slab)
+        {
+            Slab local = slab.Clone();
+            Matrix3d transform = reference.BlockTransform;
+            if (!transform.IsEqualTo(Matrix3d.Identity) && Math.Abs(transform.GetDeterminant()) > 1e-9)
+            {
+                Matrix3d inverse = transform.Inverse();
+                List<Vector2> points = Transform(slab.Points, inverse);
+                if (Polyline2.SignedArea(points) < 0)
+                {
+                    points.Reverse();
+                }
+
+                local.Boundary = points.Select(p => new SlabVertex(p.X, p.Y)).ToList();
+                local.Label = Transform(new[] { slab.Label }, inverse)[0];
+            }
+
+            if (EnvelopeStore.Read(_tr, reference) is DataEnvelope envelope && SlabStorage.IsSlab(envelope) && SlabReader.Stored(envelope) is Slab stored)
+            {
+                if (stored.Boundary.Count == local.Boundary.Count && stored.Points.Zip(local.Points, (a, b) => a.DistanceTo(b)).All(d => d <= SameNumber))
+                {
+                    local.Boundary = stored.Boundary;
+                }
+
+                if (stored.Label.DistanceTo(local.Label) <= SameNumber)
+                {
+                    local.Label = stored.Label;
+                }
+            }
+
+            return local;
+        }
+
+        /// <summary>Lệch dưới mức này (mm) là sai số nhân ma trận, không phải sửa.</summary>
+        private const double SameNumber = 1e-4;
+
+        /// <summary>
+        /// Bản chèn bị lật (MIRROR) hoặc phóng (SCALE) → chuyển phép đó vào NỘI DUNG khối, bản chèn chỉ còn chỗ + góc: hình trên bản vẽ không đổi một nét, mà lần sau đọc, trim, áp file đối tác khỏi phải xét
+        /// lật / phóng. Chữ nhãn phóng theo và luôn đọc xuôi. Trả true nếu đã đổi.
+        /// </summary>
+        private bool Straighten(BlockReference reference, ObjectId blockId)
+        {
+            if (!ComponentBlocks.Distorted(reference))
+            {
+                return false;
+            }
+
+            Matrix3d old = reference.BlockTransform;
+            Vector2 zero = Point3d.Origin.TransformBy(old).ToVector2();
+            Vector2 x = new Point3d(1, 0, 0).TransformBy(old).ToVector2() - zero;
+            Vector2 y = new Point3d(0, 1, 0).TransformBy(old).ToVector2() - zero;
+            double area = x.Cross(y);
+            Content content = Read(blockId);
+            double tilt = content.Label?.Rotation ?? 0;
+            Vector2 along = (x * Math.Cos(tilt)) + (y * Math.Sin(tilt));
+            if (along.Length < 1e-9 || Math.Abs(area) < 1e-12)
+            {
+                return false; // khối bị bẹp thành nét: không có thế nào để đưa về
+            }
+
+            double height = Math.Abs(area) / along.Length;
+            if (area < 0 && (along.X < -1e-9 || (Math.Abs(along.X) <= 1e-9 && along.Y < 0)))
+            {
+                along = -along; // lật: chữ không chổng ngược
+            }
+
+            if (content.Label is DBText label && Math.Abs(height - 1) > 1e-9)
+            {
+                _tr.ForWriting(label).Height = label.Height * height;
+            }
+
+            ComponentBlocks.Straighten(_tr, _tr.ForWriting(reference), reference.Position, ColumnRules.NormalizeAngle(along.Angle - tilt), content.Others);
+            return true;
+        }
+
+        /// <summary>Thứ có trong khối sàn: nét biên (đa giác kín lớn nhất), chữ nhãn (chữ đầu tiên), còn lại là của người dùng (+ định nghĩa thuộc tính).</summary>
+        private sealed class Content
+        {
+            public Polyline? Outline { get; set; }
+
+            public DBText? Label { get; set; }
+
+            public List<Entity> Others { get; } = new List<Entity>();
+        }
+
+        /// <summary>Người dùng kéo góc, cạnh, nhãn sàn (tay nắm, STRETCH): sửa đúng nét biên / chữ đó trong khối; dữ liệu nhận lại ở bước đồng bộ sau lệnh.</summary>
+        /// <param name="loop">Biên mới (toạ độ trong khối); null = biên giữ nguyên.</param>
+        /// <param name="labelMove">Nhãn dời bao nhiêu (toạ độ trong khối); null = nhãn đứng yên.</param>
+        public static void Reshape(Transaction tr, ObjectId blockId, IReadOnlyList<BulgePoint>? loop, Vector2? labelMove)
+        {
+            Content content = Read(tr, blockId);
+            if (loop != null && content.Outline is Polyline outline)
+            {
+                PolylineShapes.SetLoop(tr.ForWriting(outline), loop);
+            }
+
+            if (labelMove is Vector2 move && content.Label is DBText label)
+            {
+                tr.ForWriting(label).TransformBy(Matrix3d.Displacement(new Vector3d(move.X, move.Y, 0)));
+            }
+        }
+
+        private Content Read(ObjectId blockId) => Read(_tr, blockId);
+
+        private static Content Read(Transaction tr, ObjectId blockId)
+        {
+            var content = new Content();
+            double area = 0;
+            var all = new List<Entity>();
+            foreach (ObjectId id in (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead))
+            {
+                if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity))
+                {
+                    continue;
+                }
+
+                all.Add(entity);
+                if (content.Label is null && entity is DBText text && !(entity is AttributeDefinition))
+                {
+                    content.Label = text;
+                }
+                else if (entity is Polyline polyline && polyline.NumberOfVertices >= 2 && (polyline.Closed || polyline.StartPoint.DistanceTo(polyline.EndPoint) < 0.5) && Math.Abs(polyline.Area) > area)
+                {
+                    area = Math.Abs(polyline.Area);
+                    content.Outline = polyline;
+                }
+            }
+
+            content.Others.AddRange(all.Where(e => !ReferenceEquals(e, content.Outline) && !ReferenceEquals(e, content.Label)));
+            return content;
         }
 
         public void Erase(BlockReference reference)
         {
             ObjectId blockId = reference.BlockTableRecord;
-            reference.Erase();
+            _tr.ForWriting(reference).Erase();
             ComponentBlocks.PurgeUnused(_tr, blockId, ComponentObjects.SlabPrefix);
         }
 
@@ -186,31 +329,104 @@ namespace TPArch.Module.Components.Services
 
         private string TypeCode(Slab slab) => SlabRules.Find(_types, slab.TypeId)?.Code ?? string.Empty;
 
-        private void Fill(ObjectId blockId, Slab slab)
+        /// <summary>
+        /// Biên + nhãn trong khối đúng theo <paramref name="slab"/> (toạ độ trong khối), sửa NGAY TRÊN nét và chữ đang có: màu, layer, kiểu chữ, chỗ chữ người dùng chỉnh khi mở khối còn nguyên. Người dùng tự
+        /// gõ chữ khác / phóng chữ / xóa chữ thì để yên (<see cref="SlabRules.NextLabel"/>). Trả true nếu có gì đổi.
+        /// </summary>
+        /// <param name="fresh">Khối vừa tạo, chưa có gì.</param>
+        private bool Fill(ObjectId blockId, Slab slab, string code, bool fresh)
         {
-            var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite);
-            Polyline outline = EntityFactory.CreateArcPolyline(slab.Points, true); // biên theo tường / dầm cong: cung thật (G5b)
-            Add(block, outline);
+            Content content = fresh ? new Content() : Read(blockId);
+            bool changed = false;
+            List<BulgePoint> loop = ArcFit.Compress(slab.Points, true); // biên theo tường / dầm cong: cung thật (G5b)
+            if (content.Outline is null)
+            {
+                Add(blockId, EntityFactory.CreatePolyline(loop, true));
+                changed = true;
+            }
+            else
+            {
+                changed |= Restyle(content.Outline);
+                if (!content.Outline.Closed || !(SlabReader.SameOutline(ComponentShapes.Points(content.Outline), slab.Points) || SameLoop(PolylineShapes.Loop(content.Outline), loop)))
+                {
+                    Polyline outline = _tr.ForWriting(content.Outline);
+                    PolylineShapes.SetLoop(outline, loop);
+                    outline.Closed = true;
+                    outline.Plinegen = loop.Any(v => v.Bulge != 0);
+                    changed = true;
+                }
+            }
 
             double height = SettingsRules.TextHeight(_scales.Settings(_settings, slab.LevelId)); // tỷ lệ tầng (B6c2)
-            string code = SlabRules.Find(_types, slab.TypeId)?.Code ?? string.Empty;
-            var text = new DBText();
-            Add(block, text);
-            text.TextString = SlabRules.LabelText(slab, code);
-            text.Height = height > 0 ? height : 250;
-            text.HorizontalMode = TextHorizontalMode.TextCenter;
-            text.VerticalMode = TextVerticalMode.TextVerticalMid;
-            text.Position = slab.Label.ToPoint3d();
-            text.AlignmentPoint = slab.Label.ToPoint3d();
-            text.AdjustAlignment(_db);
+            height = height > 0 ? height : 250;
+            string wanted = SlabRules.LabelText(slab, code);
+            if (fresh)
+            {
+                var text = new DBText();
+                Add(blockId, text);
+                text.TextString = wanted;
+                text.Height = height;
+                text.HorizontalMode = TextHorizontalMode.TextCenter;
+                text.VerticalMode = TextVerticalMode.TextVerticalMid;
+                text.Position = slab.Label.ToPoint3d();
+                text.AlignmentPoint = slab.Label.ToPoint3d();
+                text.AdjustAlignment(_db);
+                changed = true;
+            }
+            else if (content.Label is DBText label)
+            {
+                changed |= Restyle(label);
+                string shown = SlabRules.NextLabel(label.TextString, slab.LabelText, wanted);
+                double size = SlabRules.NextLabelHeight(label.Height, slab.LabelHeight, height);
+                Vector2 move = slab.Label - ComponentShapes.Anchor(label);
+                if (!string.Equals(shown, label.TextString, StringComparison.Ordinal) || Math.Abs(size - label.Height) > 1e-6 || move.Length > SameNumber)
+                {
+                    DBText text = _tr.ForWriting(label);
+                    if (move.Length > SameNumber)
+                    {
+                        text.TransformBy(Matrix3d.Displacement(new Vector3d(move.X, move.Y, 0)));
+                    }
+
+                    text.TextString = shown;
+                    text.Height = size;
+                    if (text.Justify != AttachmentPoint.BaseLeft)
+                    {
+                        text.AdjustAlignment(_db);
+                    }
+
+                    changed = true;
+                }
+            }
+
+            slab.LabelText = wanted;
+            slab.LabelHeight = height;
+            return changed;
         }
 
-        private void Add(BlockTableRecord block, Entity entity)
+        private static bool SameLoop(IReadOnlyList<BulgePoint> a, IReadOnlyList<BulgePoint> b) =>
+            a.Count == b.Count && a.Zip(b, (p, q) => p.Point.DistanceTo(q.Point) <= SameNumber && Math.Abs(p.Bulge - q.Bulge) <= 1e-7).All(same => same);
+
+        /// <summary>Nét của bản cũ nằm hẳn trên layer sàn, đổi màu / layer bản chèn không thấy gì → về layer 0, theo bản chèn. Người dùng đã chỉnh màu / layer trong khối thì để yên.</summary>
+        private bool Restyle(Entity part)
+        {
+            if (part.LayerId != Layer() || part.ColorIndex != 256)
+            {
+                return false;
+            }
+
+            part = _tr.ForWriting(part);
+            part.LayerId = _db.LayerZero;
+            part.SetByBlock();
+            return true;
+        }
+
+        /// <summary>Nét, chữ trong khối: layer 0, theo màu và layer của bản chèn — người dùng đổi màu / layer sàn là thấy ngay (AGENTS mục 37).</summary>
+        private void Add(ObjectId blockId, Entity entity)
         {
             entity.SetDatabaseDefaults(_db);
-            entity.LayerId = Layer();
-            _tr.AppendTo(block, entity);
-            entity.SetByLayer();
+            entity.LayerId = _db.LayerZero;
+            _tr.AppendTo((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), entity);
+            entity.SetByBlock();
         }
 
         private ObjectId Layer()
@@ -240,7 +456,7 @@ namespace TPArch.Module.Components.Services
         public Slab Slab { get; }
     }
 
-    /// <summary>Đọc sàn (tpa.slab); biến đổi của BlockReference (MOVE / ROTATE / MIRROR) gộp vào biên + nhãn.</summary>
+    /// <summary>Đọc sàn (tpa.slab) ra toạ độ bản vẽ: biên + nhãn trong khối nhân với thế đứng của bản chèn (MOVE / ROTATE / MIRROR / SCALE).</summary>
     internal static class SlabReader
     {
         public static Slab? TryRead(Transaction tr, DBObject obj)
@@ -256,21 +472,21 @@ namespace TPArch.Module.Components.Services
                 return null;
             }
 
-            Slab slab;
-            try
-            {
-                slab = SlabStorage.Serializer.Unwrap(envelope!);
-            }
-            catch (System.Exception)
+            if (!(Stored(envelope!) is Slab slab))
             {
                 return null;
             }
 
-            // Biên sàn người dùng sửa thẳng trong block (BEDIT / REFEDIT) → theo hình đó (02/12).
-            List<Vector2> drawn = ComponentShapes.Read(tr, reference.BlockTableRecord).Outline;
-            if (!reference.IsDynamicBlock && drawn.Count >= 3 && !SameShape(drawn, slab.Points))
+            // Biên, nhãn người dùng sửa thẳng trong block (BEDIT / REFEDIT, STRETCH, tay nắm) → theo hình đó (02/12).
+            ComponentShapes.LocalShape shape = ComponentShapes.Read(tr, reference.BlockTableRecord);
+            if (LabelMoved(reference, shape, slab))
             {
-                slab.Boundary = (Polyline2.SignedArea(drawn) < 0 ? Enumerable.Reverse(drawn) : drawn).Select(p => new SlabVertex(p.X, p.Y)).ToList();
+                slab.Label = shape.Label!.Value;
+            }
+
+            if (OutlineEdited(reference, shape, slab))
+            {
+                slab.Boundary = Turned(shape.Outline).Select(p => new SlabVertex(p.X, p.Y)).ToList();
             }
 
             Matrix3d transform = reference.BlockTransform;
@@ -289,10 +505,49 @@ namespace TPArch.Module.Components.Services
             return slab;
         }
 
-        /// <summary>Cùng hình: diện tích bằng nhau và mọi đỉnh của hình này nằm trên biên hình kia (cung chia dây cung khác nhau vẫn bằng).</summary>
-        private static bool SameShape(IReadOnlyList<Vector2> a, IReadOnlyList<Vector2> b) =>
-            Math.Abs(Math.Abs(Polyline2.SignedArea(a)) - Math.Abs(Polyline2.SignedArea(b))) <= Math.Max(1000, Math.Abs(Polyline2.SignedArea(b)) * 1e-4)
-            && a.All(p => Polyline2.Segments(b, true).Any(s => s.DistanceTo(p) <= 2));
+        /// <summary>Dữ liệu đúng như đang lưu (toạ độ trong khối); hỏng / bản mới hơn → null.</summary>
+        public static Slab? Stored(DataEnvelope envelope)
+        {
+            try
+            {
+                return SlabStorage.Serializer.Unwrap(envelope);
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Hình trong khối khác dữ liệu đang lưu: người dùng vừa sửa nét biên / dời nhãn ngay trong khối.</summary>
+        public static bool Reshaped(Transaction tr, BlockReference reference, DataEnvelope data) =>
+            Stored(data) is Slab slab && ComponentShapes.Read(tr, reference.BlockTableRecord) is ComponentShapes.LocalShape shape && (LabelMoved(reference, shape, slab) || OutlineEdited(reference, shape, slab));
+
+        private static bool LabelMoved(BlockReference reference, ComponentShapes.LocalShape shape, Slab slab) =>
+            !reference.IsDynamicBlock && shape.Label is Vector2 label && label.DistanceTo(slab.Label) > SameSpot;
+
+        /// <summary>Đỉnh theo ngược chiều kim đồng hồ như dữ liệu sàn.</summary>
+        private static IReadOnlyList<Vector2> Turned(IReadOnlyList<Vector2> drawn) => Polyline2.SignedArea(drawn) < 0 ? drawn.Reverse().ToList() : drawn;
+
+        /// <summary>Biên đang vẽ (cung chia dây cung) đúng là biên dữ liệu đọc ra từ chính nét đó → nét giữ nguyên, kể cả cung nhỏ hay cung lớn mà tool sẽ chia đỉnh khác.</summary>
+        public static bool SameOutline(IReadOnlyList<Vector2> drawn, IReadOnlyList<Vector2> data) =>
+            drawn.Count == data.Count && Turned(drawn).Zip(data, (a, b) => a.DistanceTo(b)).All(d => d <= SameSpot);
+
+        /// <summary>
+        /// So với biên đọc ra từ chính nét đó, rồi với đúng nét tool vẽ từ dữ liệu (cung nhận lại từ dây cung) → người dùng kéo một góc vài mm cũng nhận ra, còn cung chia dây cung khác nhau thì không nhầm.
+        /// </summary>
+        private static bool OutlineEdited(BlockReference reference, ComponentShapes.LocalShape shape, Slab slab)
+        {
+            if (reference.IsDynamicBlock || shape.Outline.Count < 3 || SameOutline(shape.Outline, slab.Points))
+            {
+                return false;
+            }
+
+            List<BulgePoint> drawn = ArcFit.Compress(slab.Points, true);
+            return drawn.Count != shape.Loop.Count || drawn.Zip(shape.Loop, (a, b) => a.Point.DistanceTo(b.Point) > SameSpot || Math.Abs(a.Bulge - b.Bulge) > 1e-5).Any(different => different);
+        }
+
+        /// <summary>Lệch dưới mức này (mm) là sai số tính.</summary>
+        private const double SameSpot = 0.01;
 
         public static SlabItem? TryRead(Transaction tr, ObjectId id)
         {

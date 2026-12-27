@@ -1,0 +1,188 @@
+# Chọn nhiều tường, phần 3: bấm / quét trúng MẪU TÔ trong thân tường = chỉ vào tường đó. Delete xóa đúng tường, mẫu tô của tường khác còn nguyên màu và mẫu người dùng đặt; xóa tiếp thứ khác thì không tường nào mất theo (spec wall-loose mục "Chọn tường")
+kem _phong
+kem _dem-tuong
+lenh (lay)
+lenh (sssetfirst nil (ssadd ngoai))
+lam TPA_WALL_EXPLODE
+phim ESC
+# mẫu tô: tên mẫu, tỷ lệ, màu (256 = theo layer), số cái
+lenh (defun mauto (nhan / s e) (setq s (ssget "_X" (list (cons 0 "HATCH") (cons 8 "A_Hatch"))) e (if s (ssname s 0))) (princ (strcat "\n" nhan (if e (strcat " " (cdr (assoc 2 (entget e))) " tyle" (itoa (fix (+ 0.5 (cdr (assoc 41 (entget e)))))) " mau" (itoa (cond ((cdr (assoc 62 (entget e)))) (T 256))) " so" (itoa (sslength s))) " khong"))) (princ))
+# người dùng tự đổi mẫu tô: chéo hai chiều, thưa, màu đỏ
+lenh (progn (vla-setpattern (vlax-ename->vla-object to0) 1 "ANSI37") (vla-put-patternscale (vlax-ename->vla-object to0) 25.0) (vla-put-color (vlax-ename->vla-object to0) 1) (vla-evaluate (vlax-ename->vla-object to0)) (princ))
+xong
+lenh (ke "DAU")
+lenh (mauto "DAU-MAU")
+xong
+in dong
+mong "phòng đã tách: bốn tường chung một nét" dong co "DAU tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+mong "mẫu tô người dùng đặt" dong co "DAU-MAU ANSI37 tyle25 mau1 so1"
+lam _.UNDO _M
+
+## Phóng gần, khung nhỏ nằm lọt trong thân tường trái (chỉ trúng mẫu tô), Delete: chỉ tường trái mất
+lenh _.ZOOM _W -700,-900 2300,1500
+xong
+keo -40,1300 -60,900
+cho 800
+mong "khung nhỏ trong thân tường: bảng nhỏ của tường đó" nut:"dài 4" >= 1
+anh quet-mau-to
+phim DEL
+xong
+cho 500
+lenh (ke "XOATO")
+lenh (mauto "XOATO-MAU")
+xong
+in dong
+mong "chỉ tường trái mất (tường dưới bị cửa chia đôi nên còn hai mảnh)" dong co "XOATO tim3 bien2 to2 net2 hatch2 cua/TUONG kin dai27000 dt133"
+mong "ba tường kia còn mẫu tô người dùng đặt" dong co "XOATO-MAU ANSI37 tyle25 mau1 so2"
+anh xoa-tuong-trai
+
+## Xóa cửa ngay sau đó: chỉ cửa mất
+bam 1050,450
+cho 700
+phim DEL
+xong
+cho 700
+lenh (ke "XOATO-CUA")
+xong
+in dong
+mong "xóa cửa: ba tường còn nguyên, cửa mất" dong co "XOATO-CUA tim3 bien1 to1 net1 hatch1 cua/0 kin dai28600 dt142"
+lam TPA_WALL_REGEN
+lenh (ke "XOATO-VE")
+lenh (mauto "XOATO-VEMAU")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "XOATO-VE tim3 bien1 to1 net1 hatch1 cua/0 kin dai28600 dt142"
+mong "vẽ lại: mẫu tô vẫn như người dùng đặt" dong co "XOATO-VEMAU ANSI37 tyle25 mau1 so1"
+anh xoa-tiep-cua
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Xóa tường bằng cách quét mẫu tô rồi OOPS: đủ bốn tường, một mẫu tô
+keo -40,1300 -60,900
+cho 800
+phim DEL
+xong
+cho 500
+lam _.OOPS
+lenh (ke "OOPS")
+lenh (mauto "OOPS-MAU")
+xong
+in dong
+mong "OOPS: đủ bốn tường, một nét, một mẫu tô" dong co "OOPS tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+mong "OOPS: mẫu tô như người dùng đặt" dong co "OOPS-MAU ANSI37 tyle25 mau1 so1"
+lam TPA_WALL_REGEN
+lenh (ke "OOPS-VE")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "OOPS-VE tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Một Ctrl+Z sau khi xóa bằng mẫu tô
+keo -40,1300 -60,900
+cho 800
+phim DEL
+xong
+cho 500
+phim CTRL+Z
+xong
+lenh (ke "LUI")
+lenh (mauto "LUI-MAU")
+xong
+in dong
+mong "một Ctrl+Z: như lúc đầu" dong co "LUI tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+mong "một Ctrl+Z: mẫu tô như lúc đầu" dong co "LUI-MAU ANSI37 tyle25 mau1 so1"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Gõ E, quét mẫu tô của tường phải rồi của tường trên (lần hai AutoCAD báo trùng), Enter: hai tường đó mất
+lenh _.ZOOM _W 4300,3300 5400,4400
+xong
+lenh _.ERASE
+cho 500
+keo 5065,3750 5035,3450
+cho 500
+keo 4800,4065 4500,4035
+cho 500
+anh e-quet-hai-mau-to
+phim ENTER
+xong
+cho 500
+lenh (ke "EMAUTO")
+lenh (mauto "EMAUTO-MAU")
+xong
+in dong
+mong "E, quét hai chỗ trên cùng một mẫu tô: hai tường mất" dong co "EMAUTO tim2 bien2 to2 net2 hatch2 cua/TUONG kin dai16800 dt82"
+mong "một câu báo" dong co "đã xóa 2 tường"
+mong "hai tường kia còn mẫu tô người dùng đặt" dong co "EMAUTO-MAU ANSI37 tyle25 mau1 so2"
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+anh e-xoa-hai-tuong
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Xóa riêng mẫu tô bằng LISP (không bấm vào tường): tường còn, chỗ đó để trống, vẽ lại cũng vậy
+lenh (lay)
+lenh (progn (command "_.ERASE" to0 "") (princ))
+xong
+lenh (ke "RIENGTO")
+xong
+in dong
+mong "xóa riêng mẫu tô: tường còn nguyên" dong co "RIENGTO tim4 bien1 to0 net1 hatch0 cua/TUONG kin dai35200 dt0"
+lam TPA_WALL_REGEN
+lenh (ke "RIENGTO-VE")
+xong
+in dong
+mong "vẽ lại: vẫn để trống" dong co "RIENGTO-VE tim4 bien1 to0 net1 hatch0 cua/TUONG kin dai35200 dt0"
+lam _.OOPS
+lenh (ke "RIENGTO-OOPS")
+xong
+in dong
+mong "OOPS: mẫu tô về" dong co "RIENGTO-OOPS tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Quét trúng mẫu tô rồi Select Similar, Delete: người dùng gom mẫu tô, không còn chỉ vào tường: chỉ mẫu tô mất
+lenh _.ZOOM _W -700,-900 2300,1500
+xong
+keo -40,1300 -60,900
+cho 800
+lenh _.SELECTSIMILAR
+xong
+cho 500
+phim DEL
+xong
+cho 500
+lenh (ke "TUONGTU")
+xong
+in dong
+mong "Select Similar rồi Delete: chỉ mẫu tô mất, bốn tường còn nguyên" dong co "TUONGTU tim4 bien1 to0 net1 hatch0 cua/TUONG kin dai35200 dt0"
+lam _.OOPS
+lenh (ke "TUONGTU-OOPS")
+xong
+in dong
+mong "OOPS: mẫu tô về" dong co "TUONGTU-OOPS tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Bấm nét tường trái rồi Select Similar, Delete: gom cả nét biên nên mọi tường của nét đó mất
+bam -100,1200
+cho 700
+lenh _.SELECTSIMILAR
+xong
+cho 700
+in bang
+mong "bảng nhỏ ghi đủ bốn tường" nut:"4 tường" >= 1
+phim DEL
+xong
+cho 500
+lenh (ke "NETTU")
+xong
+in dong
+mong "Select Similar nét biên rồi Delete: bốn tường mất hết, không sót" dong co "NETTU tim0 bien0 to0 net0 hatch0 cua/0 mat dai0 dt0"
+lam _.OOPS
+lenh (ke "NETTU-OOPS")
+xong
+in dong
+mong "OOPS: đủ bốn tường, cửa" dong co "NETTU-OOPS tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _B

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Cad.AutoCAD.Interop;
 using Column = TPArch.Core.Components.Column;
@@ -24,6 +25,7 @@ namespace TPArch.Module.Components.Services
                 }
             }
 
+            result.AddRange(ColumnRemains.Read(tr, db, spaceId).Select(r => new ColumnCutter(r.LevelId, r.Outline))); // cột đã EXPLODE: tường vẫn chừa chỗ
             return result;
         }
     }

@@ -1,0 +1,155 @@
+# Vẽ sàn, dầm, tường, cột ngay trên mặt cắt và mặt đứng: cùng nút, cùng kiểu với mặt bằng
+
+lenh TPA_PALETTE
+cho 1200
+kem _mat-cat
+
+## Gạt sang Cắt: hình trên nút đổi
+nut "Kiến trúc"
+cho 600
+anh tab-bang
+nut "Vẽ trên mặt cắt"
+cho 600
+anh tab-cat
+
+## Sàn: bấm theo mặt trên như PLINE, tay rê hơi lệch vẫn ngang
+nut "Tạo sàn"
+cho 1500
+mong "vào lệnh sàn" bien:CMDNAMES co TPA_SLAB_PICK
+mong "bảng nhỏ hiện" nut:"Bấm theo mặt sàn" >= 1
+go 0,0
+phim ENTER
+re 8000,40
+cho 400
+anh re-san
+bam 8000,40
+cho 300
+phim ENTER
+cho 500
+go 0,3600
+phim ENTER
+re 5000,3630
+go 8000
+phim ENTER
+phim ENTER
+cho 500
+phim ENTER
+xong
+anh hai-san
+lenh (mon "santren" "slab" 0)
+xong
+mong "gõ chiều dài 8000 lúc con trỏ chếch: sàn vẫn ngang" dong co "santren=0,3500,8000,3600"
+mong "hatch theo sàn" dong co "hatch 0,3500,8000,3600"
+lenh (mon "sanduoi" "slab" 1)
+xong
+in dong
+mong "bấm lệch vài điểm ảnh: sàn vẫn ngang" dong co "sanduoi=0,-100,"
+mong "mặt sàn đúng cao độ bấm" dong co ",0 A_Structure"
+
+## Dầm: một lần bấm, treo dưới sàn
+nut "Vẽ dầm"
+cho 1500
+mong "vào lệnh dầm" bien:CMDNAMES co TPA_BEAM_DRAW
+go 1000,3000
+phim ENTER
+re 6900,2900
+cho 400
+anh re-dam
+go 7000,3000
+phim ENTER
+phim ENTER
+xong
+lenh (mon "dam1" "beam" 1)
+xong
+mong "dầm 200x300 vẽ từ đáy sàn" dong co "dam1=900,3300,1100,3500"
+lenh (mon "dam2" "beam" 0)
+xong
+mong "dầm thứ hai" dong co "dam2=6900,3300,7100,3500"
+
+## Tường: một lần bấm, đầy từ sàn tới đáy dầm
+nut "Vẽ tường"
+cho 1500
+mong "vào lệnh tường" bien:CMDNAMES co TPA_WALL_DRAW
+re 6980,1500
+cho 400
+anh re-tuong
+bam 6980,1500
+cho 300
+go 1000,1500
+phim ENTER
+phim ENTER
+xong
+lenh (mon "hut" "wall" 1)
+xong
+mong "bấm lệch 20: tim tường tự trùng tim dầm" dong co "hut=6950,0,7050,3300 A_Wall"
+lenh (mon "tuong" "wall" 0)
+xong
+in dong
+mong "tường từ mặt sàn tới đáy dầm" dong co "tuong=950,0,1050,3300 A_Wall"
+
+## Cột: một lần bấm, tới đáy sàn
+nut "Đặt cột"
+cho 1500
+mong "vào lệnh cột" bien:CMDNAMES co TPA_COLUMN_PLACE
+re 4000,1500
+cho 400
+anh re-cot
+go 4000,1500
+phim ENTER
+phim ENTER
+xong
+lenh (mon "cot" "column" 0)
+xong
+mong "cột tới đáy sàn" dong co "cot=3900,0,4100,3500"
+lenh _.ZOOM _E
+xong
+anh mat-cat-xong
+
+## Gạt sang Đứng: tường là mảng, chỉ nét thấy
+lenh _.ZOOM _W 9500,-1500 21500,5500
+xong
+nut "Vẽ trên mặt đứng"
+cho 600
+anh tab-dung
+nut "Vẽ tường"
+cho 1500
+go 11000,0
+phim ENTER
+re 15000,300
+cho 400
+anh re-mat-dung
+go 15000,300
+phim ENTER
+phim ENTER
+xong
+lenh (mon "mattuong" "wall" 0)
+xong
+in dong
+mong "mảng tường cao 3200 trên nét thấy, không hatch" dong co "mattuong=11000,0,15000,3200 A_Seen con"
+nut "Vẽ dầm"
+cho 1200
+go 11000,3200
+phim ENTER
+re 13000,3000
+cho 300
+anh re-dam-dung
+go 15000,3200
+phim ENTER
+phim ENTER
+xong
+lenh (mon "damdung" "beam" 0)
+xong
+in dong
+mong "dầm nhìn dọc" dong co "damdung=11000,2900,15000,3200 A_Seen con"
+anh mat-dung
+
+## Về mặt bằng
+nut "Vẽ trên mặt bằng"
+cho 500
+nut "Vẽ tường"
+cho 1500
+mong "vẽ tường mặt bằng như cũ" bien:CMDNAMES co TPA_WALL_DRAW
+anh ve-bang
+phim ESC
+phim ESC
+xong

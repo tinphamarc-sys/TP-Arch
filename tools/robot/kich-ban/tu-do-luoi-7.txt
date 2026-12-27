@@ -1,0 +1,125 @@
+# Lưới trục: nét bị cắt khúc, phần chuột (AGENTS mục 29, 37). TRIM bấm giữa hai trục, tay nắm ở chỗ cắt, chọn cả hai khúc ra bảng của trục, đổi khoảng, xóa trên bảng, JOIN liền lại; rồi từng khúc qua mọi lệnh
+
+lenh _.OSMODE 0
+kem _luoi
+lenh _.ZOOM _W -9000,-7000 22000,19000
+xong
+lenh TPA_GRID_QUICK
+cho 1200
+nhap "Từ trái sang phải" "2x4200"
+nhap "Từ dưới lên trên" "2x5000"
+nut "Vẽ"
+cho 800
+go 0,0
+phim ENTER
+xong
+lam (ghi "A0" -9999 30000 0 0)
+
+## 1. TRIM bấm vào trục 2 giữa trục A và B: hai khúc, bóng đứng yên; một lần Ctrl+Z là liền lại
+lenh _.TRIM
+cho 400
+bam 4200,2500
+cho 400
+phim ENTER
+xong
+lam (khuc "trim" 4100 4300)
+lam (hb "bong trim" "2" 4100 4300)
+in dong
+mong "hai khúc, hở từ A tới B" dong co "trim=4200:-1500..0;4200:5000..11500;"
+mong "bóng 2 đứng yên" dong co "bong trim=4200:-2000;4200:12000;"
+lam TPA_THU_VE_LUOI
+lam (khuc "trim ve lai" 4100 4300)
+mong "vẽ lại: như cũ" dong co "trim ve lai=4200:-1500..0;4200:5000..11500;"
+
+## 2. Bấm vào khúc dưới: có tay nắm ở chỗ cắt, kéo thì khúc dài ra dọc trục, bóng đứng yên
+lam _.ZOOM _W 1700,-1700 6700,3300
+bam 4200,-700
+cho 1200
+anh tay-nam
+bam 4200,0
+cho 300
+re 4600,1000
+cho 300
+anh dang-keo
+bam 4700,1800
+cho 500
+xong
+lam (khuc "keo" 4100 4300)
+lam (hb "bong keo" "2" 4100 4300)
+in dong
+anh keo-xong
+mong "khúc dưới vẫn thẳng đứng ở 4200" dong co "keo=4200:-1500.."
+mong "khúc dưới dài ra" dong khong "keo=4200:-1500..0;"
+mong "khúc trên đứng yên" dong co "4200:5000..11500;"
+mong "bóng 2 đứng yên khi kéo chỗ cắt" dong co "bong keo=4200:-2000;4200:12000;"
+phim ESC
+phim ESC
+xong
+
+## 3. Kéo thêm bằng STRETCH, rồi chọn cả hai khúc: vẫn ra bảng của trục 2; đổi khoảng thì cả hai khúc cùng đi
+lam _.STRETCH _C 5000,600 3600,2600  0,0 0,100
+lam _.ZOOM _W -500,-1700 8900,7100
+bam 4200,-700
+bam 4200,6200
+cho 1200
+in chon
+anh chon-hai-khuc
+mong "đang chọn hai khúc" chon = 2
+mong "bảng của trục 2" chu:"Tên trục — gõ rồi Enter. Trùng tên trục khác → báo, không đổi" = 2
+nhap "Gõ số rồi Enter" 4500
+cho 1200
+xong
+phim ESC
+phim ESC
+xong
+lam (khuc "doi khoang" 4400 4600)
+lam (hb "bong doi khoang" "2" 4400 4600)
+lam (khuc "cho cu" 4100 4300)
+in dong
+mong "hai khúc cùng sang 4500" dong co ";4500:5000..11500;"
+mong "bóng sang 4500" dong co "bong doi khoang=4500:-2000;4500:12000;"
+mong "chỗ cũ không còn nét" dong khong "cho cu=4200"
+
+## 4. Nút xóa trên bảng: cả hai khúc và bóng cùng đi; Ctrl+Z một lần: về đủ
+lam (ghi "X1" -9999 30000 0 0)
+lam _.ZOOM _W -500,-1700 8900,7100
+bam 4500,6200
+cho 1200
+nut "Xóa trục"
+cho 1200
+xong
+lam (khuc "xoa" 4400 4600)
+lam (hb "bong xoa" "2" 4400 4600)
+in dong
+mong "hai khúc bị xóa" dong khong "xoa=4500"
+mong "bóng bị xóa" dong khong "bong xoa=4500"
+phim CTRL+Z
+xong
+lam (ghi "X2" -9999 30000 0 0)
+lam (sanh "lui xoa" "X1" "X2")
+in dong
+mong "Ctrl+Z một lần: đủ như trước" dong co "lui xoa GIONG=1"
+
+## 5. Kéo khúc dưới tới sát khúc trên rồi JOIN: một nét liền, bóng đứng yên, vẽ lại vẫn liền
+lam _.ZOOM _W -9000,-7000 22000,19000
+lam (setq kd (ssname (doc 4400 4600 -99999 1000) 0))
+lam (progn (setq kc (cadr (cadr (hai kd)))) (princ))
+lam (progn (command "_.STRETCH" "_C" (list 5000 (+ kc 300)) (list 3600 (- kc 300)) "" "0,0" (list 0 (- 5000 kc))) (princ))
+lam (khuc "sat" 4400 4600)
+lam _.JOIN (doc 4400 4600 -99999 99999)
+lam (khuc "noi" 4400 4600)
+lam (hb "bong noi" "2" 4400 4600)
+in dong
+mong "một nét liền" dong co "noi=4500:-1500..11500;"
+mong "bóng 2 đứng yên khi nối" dong co "bong noi=4500:-2000;4500:12000;"
+lam TPA_THU_VE_LUOI
+lam (khuc "noi ve lai" 4400 4600)
+mong "vẽ lại: vẫn một nét" dong co "noi ve lai=4500:-1500..11500;"
+
+## 6. Cắt trục 3 rồi sửa riêng một khúc bằng mọi lệnh
+lam _.BREAK (ssname (doc 8300 8500 -99999 99999) 0) _F 8400,2000 8400,3500
+lam (khuc "truc 3" 8300 8500)
+in dong
+mong "trục 3 thành hai khúc" dong co "truc 3=8400:-1500..2000;8400:3500..11500;"
+tudo "khúc" tung "" TPA_THU_VE_LUOI
+anh tung-khuc

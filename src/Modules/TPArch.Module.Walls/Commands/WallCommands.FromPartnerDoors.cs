@@ -314,7 +314,7 @@ namespace TPArch.Module.Walls.Commands
                 });
                 if (xref)
                 {
-                    ed.WriteMessage("\nTP-Arch: đó là xref — bấm Mở xref (nhóm Chuẩn hóa) rồi làm bước Cửa trong tab xref.");
+                    ed.WriteMessage("\nTP-Arch: đó là xref — bấm Mở xref (tab Đối tác) rồi làm bước Cửa trong tab xref.");
                     continue;
                 }
 

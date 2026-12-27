@@ -1,0 +1,11 @@
+# Rà "tự do" (AGENTS mục 37) — khung bản vẽ, bảng danh mục bản vẽ; mỗi thứ MOVE … EXPLODE, Ctrl+Z một lần
+
+lenh _.OSMODE 0
+lenh _.ZOOM _W -20000,-20000 140000,120000
+xong
+
+## Một khung bản vẽ
+lenh TPA_SHEET_NEW
+cho 1500
+in bang
+anh bang-khung

@@ -13,6 +13,92 @@ namespace TPArch.Core.Walls
     /// </summary>
     public static class WallRegionFree
     {
+        /// <summary>
+        /// Nhiều vùng của MỘT tầng bị sửa trong cùng lệnh (kéo xiên cả hai má một cửa = hai mảng tường): đọc lần lượt, vùng sau đọc trên các tường đã đổi ở vùng trước — không có tường nào
+        /// bị nhân đôi. Vùng không đọc được để ở <paramref name="failed"/> (người gọi giữ hình), không cản vùng khác.
+        /// </summary>
+        /// <param name="walls">Mọi tường cùng không gian + cùng tầng theo mã — không bị sửa.</param>
+        /// <param name="compute">Hình tường như tool đang vẽ; tham số sau = mọi tường của tầng lúc đó (tường thường dừng ở mặt tường tự do).</param>
+        /// <param name="movedDoors">Cửa người dùng dời trong cùng lệnh: chỗ cửa cũ không còn là của nó, nét tường lấn vào là bình thường.</param>
+        public static WallRegionApplyResult Convert(IReadOnlyList<WallRegionNow> regions, IReadOnlyDictionary<string, Wall> walls, List<WallType> types,
+            Func<Wall, IReadOnlyCollection<Wall>, WallShape> compute, ICollection<string>? movedDoors, IDictionary<WallRegionNow, string> failed)
+        {
+            if (walls is null)
+            {
+                throw new ArgumentNullException(nameof(walls));
+            }
+
+            var total = new WallRegionApplyResult { Unchanged = true };
+            var now = walls.ToDictionary(w => w.Key, w => w.Value, StringComparer.Ordinal);
+            var changed = new HashSet<string>(StringComparer.Ordinal);
+            foreach (WallRegionNow region in regions ?? throw new ArgumentNullException(nameof(regions)))
+            {
+                if (region.Current is null)
+                {
+                    continue;
+                }
+
+                WallRegionData data = region.Data;
+                if (data.WallIds.Any(changed.Contains))
+                {
+                    now = now.ToDictionary(w => w.Key, w => WallStorage.Clone(w.Value), StringComparer.Ordinal);
+                    Rejoin(now.Values.ToList());
+                    if (!Redrawn(data, now, w => compute(w, now.Values), out WallRegionData? fresh, out _))
+                    {
+                        failed[region] = "Tường của vùng vừa đổi theo chỗ sửa bên cạnh — chưa đọc được.";
+                        continue;
+                    }
+
+                    data = fresh!;
+                }
+
+                WallRegionApplyResult one = Convert(data, region.Current, now, types, w => compute(w, now.Values), movedDoors);
+                if (one.Unknown)
+                {
+                    failed[region] = one.Reason;
+                    continue;
+                }
+
+                foreach (string id in one.Removed)
+                {
+                    now.Remove(id);
+                    total.Updated.Remove(id);
+                    if (total.Added.RemoveAll(w => w.Id == id) == 0)
+                    {
+                        total.Removed.Add(id);
+                    }
+                }
+
+                foreach (KeyValuePair<string, Wall> wall in one.Updated)
+                {
+                    now[wall.Key] = wall.Value;
+                    int at = total.Added.FindIndex(w => w.Id == wall.Key);
+                    if (at >= 0)
+                    {
+                        total.Added[at] = wall.Value;
+                    }
+                    else
+                    {
+                        total.Updated[wall.Key] = wall.Value;
+                    }
+                }
+
+                foreach (Wall wall in one.Added)
+                {
+                    now[wall.Id] = wall;
+                    total.Added.Add(wall);
+                }
+
+                changed.UnionWith(one.Removed.Concat(one.Updated.Keys).Concat(one.Added.Select(w => w.Id)));
+                total.Loosened.AddRange(one.Loosened);
+                total.Notes.AddRange(one.Notes);
+                total.TypesChanged |= one.TypesChanged;
+                total.Unchanged &= one.Unchanged;
+            }
+
+            return total;
+        }
+
         /// <summary>Đỉnh gần nhau dưới mức này (mm) chập làm một khi hợp / trừ đa giác.</summary>
         private const double Snap = 0.1;
 
@@ -22,8 +108,9 @@ namespace TPArch.Core.Walls
         /// <param name="walls">Mọi tường cùng không gian + cùng tầng (kể cả ngoài vùng), theo mã — không bị sửa.</param>
         /// <param name="types">Bộ kiểu tường của bản vẽ; kiểu mới (tường chuẩn đổi bề dày) được thêm vào đây.</param>
         /// <param name="compute">Hình tường như tool đang vẽ (đã nối góc, đã cắt cột).</param>
+        /// <param name="movedDoors">Cửa người dùng dời trong cùng lệnh.</param>
         public static WallRegionApplyResult Convert(WallRegionData data, IReadOnlyList<IReadOnlyList<BulgePoint>?> current, IReadOnlyDictionary<string, Wall> walls,
-            List<WallType> types, Func<Wall, WallShape> compute)
+            List<WallType> types, Func<Wall, WallShape> compute, ICollection<string>? movedDoors = null)
         {
             if (data is null)
             {
@@ -43,7 +130,7 @@ namespace TPArch.Core.Walls
                     return new WallRegionApplyResult { Unchanged = true };
                 }
 
-                return Exploded(data, current, walls, types, compute, affected) ?? ToFree(data, current, walls, types, compute, affected);
+                return Exploded(data, current, walls, types, compute, affected, movedDoors) ?? ToFree(data, current, walls, types, compute, affected, movedDoors);
             }
             catch (ArgumentException ex)
             {
@@ -192,7 +279,7 @@ namespace TPArch.Core.Walls
         // ---------- Tường gấp khúc: tách từng đoạn rồi đọc lại ----------
 
         private static WallRegionApplyResult? Exploded(WallRegionData data, IReadOnlyList<IReadOnlyList<BulgePoint>?> current, IReadOnlyDictionary<string, Wall> walls,
-            List<WallType> types, Func<Wall, WallShape> compute, List<string> affected)
+            List<WallType> types, Func<Wall, WallShape> compute, List<string> affected, ICollection<string>? movedDoors)
         {
             List<string> bent = affected.Where(id => !walls[id].IsFree && (walls[id].Closed || walls[id].Path.Count > 2)).ToList();
             if (bent.Count == 0)
@@ -234,7 +321,7 @@ namespace TPArch.Core.Walls
             if (result.Unknown)
             {
                 List<string> again = Affected(fresh!, current, all);
-                result = again.Count == 0 ? result : ToFree(fresh!, current, all, types, compute, again);
+                result = again.Count == 0 ? result : ToFree(fresh!, current, all, types, compute, again, movedDoors);
             }
 
             if (result.Unknown)
@@ -374,7 +461,7 @@ namespace TPArch.Core.Walls
         // ---------- Hình bất kỳ → tường tự do ----------
 
         private static WallRegionApplyResult ToFree(WallRegionData data, IReadOnlyList<IReadOnlyList<BulgePoint>?> current, IReadOnlyDictionary<string, Wall> walls,
-            List<WallType> types, Func<Wall, WallShape> compute, List<string> affected)
+            List<WallType> types, Func<Wall, WallShape> compute, List<string> affected, ICollection<string>? movedDoors)
         {
             var result = new WallRegionApplyResult();
             string failed = "Hình mới của vùng tường tự cắt / hở — chưa đọc được.";
@@ -405,17 +492,39 @@ namespace TPArch.Core.Walls
 
             // Phần của tường KHÔNG bị sửa (thuộc nó cả trước lẫn sau khi bỏ nối) không chuyển cho tường bị sửa.
             var keep = new List<SourcedLoop>();
-            foreach (string id in data.WallIds.Where(id => !affected.Contains(id) && walls.ContainsKey(id)))
+            var bodies = affected.ToDictionary(id => id, id => Body(compute(walls[id])), StringComparer.Ordinal);
+            var corners = affected.ToDictionary(id => id, _ => new List<SourcedLoop>(), StringComparer.Ordinal);
+            foreach (string id in walls.Keys.Where(id => !bodies.ContainsKey(id)))
             {
+                bool inside = data.WallIds.Contains(id);
+                if (!inside && (walls[id].Joins ?? new WallJoins()).SameAs(after[id].Joins ?? new WallJoins()))
+                {
+                    continue;
+                }
+
                 List<SourcedLoop> before = Body(compute(walls[id]));
                 List<SourcedLoop> later = Body(compute(after[id]));
-                if (!Difference(before, later, out List<SourcedLoop> only) || !Difference(before, only, out List<SourcedLoop> both))
+                if (!Difference(before, later, out List<SourcedLoop> only) || !Difference(before, only, out List<SourcedLoop> both) || !Regions(only, oldRegion, out List<SourcedRegion> beyond))
                 {
                     result.Reason = failed;
                     return result;
                 }
 
-                keep.AddRange(both);
+                if (inside)
+                {
+                    keep.AddRange(both);
+                }
+
+                // Ô góc tường này vừa hụt ở vùng KHÁC (phòng có hai cửa: đầu kia của tường bị sửa nằm ở mảng bên kia cửa) → tường bị sửa đang chạm nó nhận lấy, góc không khuyết.
+                foreach (SourcedRegion corner in beyond.Where(Real))
+                {
+                    List<SourcedLoop> loops = Loops(corner).ToList();
+                    string owner = affected.OrderByDescending(a => Contact(loops, bodies[a])).First();
+                    if (Contact(loops, bodies[owner]) > 1)
+                    {
+                        corners[owner].AddRange(loops);
+                    }
+                }
             }
 
             if (!Regions(newRegion, keep, out List<SourcedRegion> freed))
@@ -424,14 +533,18 @@ namespace TPArch.Core.Walls
                 return result;
             }
 
-            var bodies = affected.ToDictionary(id => id, id => Body(compute(walls[id])), StringComparer.Ordinal);
-
             // Cả vùng bị dời / xoay mà tường còn mảnh ở vùng khác: so phần hình với thân tường đã dời theo.
             WallRegionEdit outer = current != null && current.Count > 0 && current[0] != null ? WallRegionEdits.InterpretDrawn(data.Loops[0].ToLoop(), current[0]!) : new WallRegionEdit();
             Dictionary<string, List<SourcedLoop>> where = outer.Moved
                 ? bodies.ToDictionary(b => b.Key, b => b.Value.Select(l => Loop(l.Points.Select(outer.Map).ToList(), l.SignedArea >= 0)).ToList(), StringComparer.Ordinal)
                 : bodies;
             Dictionary<string, List<SourcedLoop>> territory = Share(freed, where);
+            if (!Difference(newRegion, oldRegion, out List<SourcedLoop> grown))
+            {
+                result.Reason = failed;
+                return result;
+            }
+
             foreach (string id in affected)
             {
                 Wall wall = walls[id];
@@ -446,12 +559,34 @@ namespace TPArch.Core.Walls
                 }
 
                 parts.AddRange(rest);
-                if (!wall.IsFree)
+                parts.AddRange(corners[id]);
+
+                // Nét người dùng vẽ lấn vào chỗ cửa: chỗ đó giờ là tường, cửa đứng nguyên chỗ và rời tường (khoét lại chỗ cửa = xóa mất nét vừa vẽ).
+                List<(string Id, SourcedLoop Loop)> doorways = Doorways(wall).ToList();
+                List<string> taken = doorways.Where(d => movedDoors?.Contains(d.Id) != true && Overlap(grown, d.Loop) > MinArea).Select(d => d.Id).ToList();
+                if (taken.Count > 0)
                 {
-                    parts.AddRange(Doorways(wall)); // tường tự do: đường bao đã gồm chỗ cửa
+                    wall = WallStorage.Clone(wall);
+                    wall.Openings.RemoveAll(o => taken.Contains(o.Id));
+                    result.Loosened.AddRange(taken);
+                    if (walls[id].IsFree && !Difference(parts, doorways.Where(d => taken.Contains(d.Id)).Select(d => d.Loop).ToList(), out parts))
+                    {
+                        result.Reason = failed; // đường bao tường tự do gồm cả chỗ cửa: bỏ chỗ cửa, giữ nét người dùng
+                        return result;
+                    }
+
+                    if (walls[id].IsFree)
+                    {
+                        parts.AddRange(territory.TryGetValue(id, out own) ? own : new List<SourcedLoop>());
+                    }
                 }
 
-                if (!Assemble(wall, parts, types, result, failed))
+                if (!wall.IsFree)
+                {
+                    parts.AddRange(doorways.Where(d => !taken.Contains(d.Id)).Select(d => d.Loop)); // tường tự do: đường bao đã gồm chỗ cửa
+                }
+
+                if (!Assemble(wall, parts, types, result, failed, territory.TryGetValue(id, out own) ? own : new List<SourcedLoop>()))
                 {
                     return result;
                 }
@@ -465,13 +600,20 @@ namespace TPArch.Core.Walls
         /// Vùng gộp bị XÓA (người dùng 02/12 — không tự vẽ lại thứ người dùng đã xóa): tường của vùng mất phần thân đó; còn mảnh khác (bên kia cửa / cột) → giữ mảnh còn lại; hết thân →
         /// xóa tường. Cửa nằm ở phần thân đã xóa mất theo.
         /// </summary>
-        public static WallRegionApplyResult Erase(IReadOnlyList<WallRegion> erased, IReadOnlyDictionary<string, Wall> walls, List<WallType> types, Func<Wall, WallShape> compute)
+        /// <param name="hit">Khung quét chỉ trúng vài tường của vùng: tường nào (mã) mất phần thân ở vùng nào; null = mọi tường.</param>
+        public static WallRegionApplyResult Erase(IReadOnlyList<WallRegion> erased, IReadOnlyDictionary<string, Wall> walls, List<WallType> types, Func<Wall, WallShape> compute,
+            Func<WallRegion, string, bool>? hit = null)
         {
             var result = new WallRegionApplyResult();
-            List<SourcedLoop> gone = (erased ?? Array.Empty<WallRegion>()).SelectMany(r => r.Loops).Select(l => Loop(l.Points, !l.IsHole)).ToList();
             foreach (string id in (erased ?? Array.Empty<WallRegion>()).SelectMany(r => r.WallIds).Distinct(StringComparer.Ordinal).Where(id => walls != null && walls.ContainsKey(id)))
             {
                 Wall wall = walls![id];
+                List<SourcedLoop> gone = erased!.Where(r => hit is null || hit(r, id)).SelectMany(r => r.Loops).Select(l => Loop(l.Points, !l.IsHole)).ToList();
+                if (gone.Count == 0)
+                {
+                    continue;
+                }
+
                 if (!Difference(Body(compute(wall)), gone, out List<SourcedLoop> rest))
                 {
                     result.Reason = "Không trừ được phần tường đã xóa.";
@@ -484,8 +626,8 @@ namespace TPArch.Core.Walls
                     continue;
                 }
 
-                rest.AddRange(Doorways(wall).Where(d => Touches(d, rest)));
-                if (!Assemble(wall, rest, types, result, "Không dựng được phần tường còn lại."))
+                rest.AddRange(Doorways(wall).Select(d => d.Loop).Where(d => Touches(d, rest)));
+                if (!Assemble(wall, rest, types, result, "Không dựng được phần tường còn lại.", new List<SourcedLoop>()))
                 {
                     return result;
                 }
@@ -496,11 +638,53 @@ namespace TPArch.Core.Walls
         }
 
         /// <summary>
+        /// Ô cửa <paramref name="openingId"/> không còn block cửa mà chỗ trống phải để nguyên (EXPLODE, đóng block — AGENTS 37): tường thường → <see cref="WallSplit.Open"/>; tường tự do → đường bao
+        /// trừ chỗ cửa. Không còn thân nào → <see cref="WallRegionApplyResult.Removed"/>.
+        /// </summary>
+        public static WallRegionApplyResult Open(Wall wall, string openingId, List<WallType> types)
+        {
+            if (wall is null)
+            {
+                throw new ArgumentNullException(nameof(wall));
+            }
+
+            var result = new WallRegionApplyResult();
+            if (wall.IsFree)
+            {
+                Wall only = WallStorage.Clone(wall);
+                only.Openings.RemoveAll(o => o.Id != openingId);
+                Wall rest = WallStorage.Clone(wall);
+                rest.Openings.RemoveAll(o => o.Id == openingId);
+                Assemble(rest, Body(WallGeometry.Compute(only)), types, result, "Không dựng được phần tường hai bên cửa.");
+                return result;
+            }
+
+            WallSplitResult split = WallSplit.Open(wall, openingId);
+            if (split.Error.Length > 0)
+            {
+                result.Reason = split.Error;
+                return result;
+            }
+
+            if (split.Pieces.Count == 0)
+            {
+                result.Removed.Add(wall.Id);
+                return result;
+            }
+
+            result.Updated[wall.Id] = split.Pieces[split.KeepIndex];
+            result.Added.AddRange(split.Pieces.Where((_, i) => i != split.KeepIndex));
+            result.Notes.AddRange(split.Notes);
+            return result;
+        }
+
+        /// <summary>
         /// Bản chép (COPY / MIRROR / ARRAY…) của một vùng gộp → tường mới. <paramref name="complete"/> = các tường mà MỌI vùng của nó đều được chép cùng phép dời → chép nguyên tường
         /// (kèm cửa); tường khác → chỉ phần thân nằm trong vùng.
         /// </summary>
+        /// <param name="scale">Bản chép phóng to / nhỏ mấy lần (SCALE giữ bản gốc).</param>
         public static WallRegionApplyResult Copy(WallRegion region, Func<Vector2, Vector2> map, bool mirrored, IReadOnlyCollection<string> complete, ICollection<string> done,
-            IReadOnlyDictionary<string, Wall> walls, List<WallType> types, Func<Wall, WallShape> compute)
+            IReadOnlyDictionary<string, Wall> walls, List<WallType> types, Func<Wall, WallShape> compute, double scale = 1)
         {
             var result = new WallRegionApplyResult();
             foreach (string id in region.WallIds.Where(id => walls.ContainsKey(id)))
@@ -531,7 +715,12 @@ namespace TPArch.Core.Walls
                     continue; // tường đã chép ở vùng khác của cùng bản chép
                 }
 
-                WallTransform.Apply(copy, map, mirrored);
+                WallTransform.Apply(copy, map, mirrored, scale);
+                if (scale != 1 && !copy.IsFree)
+                {
+                    WallRegionApply.TakeType(copy, types, types, result);
+                }
+
                 WallObjects.MakeCopy(copy);
                 copy.Joins = new WallJoins();
                 copy.Host = null;
@@ -556,7 +745,8 @@ namespace TPArch.Core.Walls
             doorway.Points.Any(p => rest.Any(l => Polyline2.Segments(l.Points, true).Any(s => s.DistanceTo(p) <= 1)));
 
         /// <summary>Ghép các mảnh thân thành tường: mảnh lớn nhất giữ mã tường, mảnh rời → tường mới; chữ nhật → tường chuẩn, còn lại tường tự do. false = <see cref="WallRegionApplyResult.Reason"/>.</summary>
-        private static bool Assemble(Wall wall, List<SourcedLoop> parts, List<WallType> types, WallRegionApplyResult result, string failed)
+        /// <param name="edited">Phần hình người dùng vừa sửa: mảnh không dính phần này là một đoạn nguyên của tường cũ → cắt đường vẽ (<see cref="CutOut"/>). Null = mảnh nào cũng dựng theo hình.</param>
+        private static bool Assemble(Wall wall, List<SourcedLoop> parts, List<WallType> types, WallRegionApplyResult result, string failed, List<SourcedLoop>? edited = null)
         {
             if (parts.Count == 0)
             {
@@ -571,7 +761,22 @@ namespace TPArch.Core.Walls
                 return false;
             }
 
-            List<List<Vector2>> outlines = joined.Where(Real).SelectMany(r => Simple(r, 0)).OrderByDescending(o => Math.Abs(Polyline2.SignedArea(o))).ToList();
+            // Mảnh chỉ có chỗ cửa, không còn thân tường nào (hai má đều bị kéo xiên ra xa): không phải tường — cửa đứng nguyên chỗ, rời tường.
+            List<(string Id, SourcedLoop Loop)> doorways = Doorways(wall).ToList();
+            List<SourcedLoop> gaps = doorways.Select(d => d.Loop).ToList();
+            List<SourcedRegion> solid = joined.Where(Real).Where(r => gaps.Count == 0 || (Regions(Loops(r).ToList(), gaps, out List<SourcedRegion> body) && body.Any(Real))).ToList();
+            foreach ((string door, SourcedLoop loop) in doorways.Where(_ => solid.Count < joined.Count(Real)))
+            {
+                Vector2 center = Polyline2.Centroid(loop.Points);
+                if (wall.Openings.Any(o => o.Id == door) && !solid.Any(r => WallRegions.Contains(r.Outer.Points, center)))
+                {
+                    wall = WallStorage.Clone(wall);
+                    wall.Openings.RemoveAll(o => o.Id == door);
+                    result.Loosened.Add(door);
+                }
+            }
+
+            List<List<Vector2>> outlines = solid.SelectMany(r => Simple(r, 0)).OrderByDescending(o => Math.Abs(Polyline2.SignedArea(o))).ToList();
             if (outlines.Count == 0)
             {
                 result.Removed.Add(wall.Id);
@@ -604,7 +809,8 @@ namespace TPArch.Core.Walls
                     }
                 }
 
-                if (!Standardize(copy, outlines[i], types, result))
+                bool intact = edited != null && edited.All(l => Overlap(new List<SourcedLoop> { Loop(outlines[i], true) }, l) <= MinArea);
+                if (!(intact && CutOut(copy, outlines[i])) && !Standardize(copy, outlines[i], types, result))
                 {
                     WallFree.Reshape(copy, outlines[i]);
                 }
@@ -615,6 +821,7 @@ namespace TPArch.Core.Walls
                     result.Updated.Clear();
                     result.Added.Clear();
                     result.Removed.Clear();
+                    result.Loosened.Clear();
                     result.Notes.Clear();
                     result.Reason = $"Tường {copy.Name}: {errors[0]}";
                     return false;
@@ -633,6 +840,70 @@ namespace TPArch.Core.Walls
             return true;
         }
 
+        /// <summary>
+        /// Mảnh người dùng không đụng tới (bên kia cửa) của một tường thẳng → vẫn là tường đó, chỉ ngắn lại: giữ mặt vẽ, bề dày, kiểu, cửa đứng yên; đầu nào ở đầu tường cũ thì còn nối góc
+        /// như cũ. false = tường cung / gấp khúc / tự do.
+        /// </summary>
+        private static bool CutOut(Wall wall, IReadOnlyList<Vector2> outline)
+        {
+            if (wall.IsFree || wall.Closed || wall.Path.Count != 2 || Math.Abs(wall.Path[0].Bulge) > 1e-9)
+            {
+                return false;
+            }
+
+            var axis = new Segment2(new Vector2(wall.Path[0].X, wall.Path[0].Y), new Vector2(wall.Path[1].X, wall.Path[1].Y));
+            double from = Math.Max(0, outline.Min(p => axis.ProjectParameter(p)) * axis.Length);
+            double to = Math.Min(axis.Length, outline.Max(p => axis.ProjectParameter(p)) * axis.Length);
+            var layout = new WallLayout(wall);
+            foreach (WallOpening opening in wall.Openings)
+            {
+                // Mảnh dừng ở má cửa: đúng má cửa, bỏ phần nới khi ghép (Doorways).
+                double half = (opening.Width / 2) + layout.JambCoat(opening);
+                from = Math.Abs(opening.Station - half - from) <= Snap * 2 ? opening.Station - half : from;
+                to = Math.Abs(opening.Station + half - to) <= Snap * 2 ? opening.Station + half : to;
+            }
+
+            if (to - from <= WallSplit.MinPieceLength)
+            {
+                return false;
+            }
+
+            bool first = from <= Snap, last = to >= axis.Length - Snap; // đầu thật của tường cũ
+            Vector2 start = axis.Start + (axis.Direction * from), end = axis.Start + (axis.Direction * to);
+            wall.Path = new List<WallVertex> { new WallVertex(start.X, start.Y), new WallVertex(end.X, end.Y) };
+            wall.Openings.ForEach(o => o.Station -= from);
+            wall.CornerFills?.RemoveAll(f => f.AtStart ? !first : !last);
+            wall.Shared?.RemoveAll(s => s.AtStart ? !first : !last);
+            wall.NoStartCoat &= first;
+            wall.NoEndCoat &= last;
+            wall.Joins = Cut(wall.Joins ?? new WallJoins(), from, to, first, last);
+            wall.Host = null;
+            return true;
+        }
+
+        /// <summary>Chỗ nối của đoạn tường còn lại từ <paramref name="from"/> tới <paramref name="to"/>: đầu thật còn nối góc như cũ, chỗ tường khác chạm vào dời theo đầu mới.</summary>
+        private static WallJoins Cut(WallJoins joins, double from, double to, bool first, bool last)
+        {
+            var cut = new WallJoins { Start = first ? joins.Start?.Clone() : null, End = last ? joins.End?.Clone() : null };
+            foreach (LineGap gap in joins.Gaps.Where(g => g.To > from && g.From < to).Select(g => g.Clone()))
+            {
+                gap.From -= from;
+                gap.To -= from;
+                cut.Gaps.Add(gap);
+            }
+
+            foreach (HatchGap gap in joins.HatchGaps.Where(g => Math.Max(g.LeftTo, g.RightTo) > from && Math.Min(g.LeftFrom, g.RightFrom) < to).Select(g => g.Clone()))
+            {
+                gap.LeftFrom -= from;
+                gap.LeftTo -= from;
+                gap.RightFrom -= from;
+                gap.RightTo -= from;
+                cut.HatchGaps.Add(gap);
+            }
+
+            return cut;
+        }
+
         /// <summary>Hình mới là chữ nhật (hai mặt song song, hai đầu vuông) → tường CHUẨN: trục giữa cùng chiều cũ, bề dày đúng hình, kiểu tự tìm / tự tạo. Cửa giữ chỗ.</summary>
         internal static bool Standardize(Wall wall, IReadOnlyList<Vector2> outline, List<WallType>? types, WallRegionApplyResult result)
         {
@@ -644,11 +915,12 @@ namespace TPArch.Core.Walls
 
             for (int i = 0; i < 4; i++)
             {
-                Vector2 u = (clean[(i + 1) % 4] - clean[i]).Normalized();
-                Vector2 v = (clean[(i + 2) % 4] - clean[(i + 1) % 4]).Normalized();
-                if (Math.Abs(u.Dot(v)) > WallRegionEdits.AngleTolerance)
+                Vector2 u = clean[(i + 1) % 4] - clean[i];
+                Vector2 v = clean[(i + 2) % 4] - clean[(i + 1) % 4];
+                double lean = Math.Abs(u.Normalized().Dot(v.Normalized()));
+                if (lean > WallRegionEdits.AngleTolerance && lean * Math.Min(u.Length, v.Length) > WallFree.EditTolerance)
                 {
-                    return false;
+                    return false; // xiên thật (đầu tường lệch dưới 0,2 mm là sai số chập đỉnh khi hợp đa giác — tường mỏng thì góc lệch thấy lớn)
                 }
             }
 
@@ -697,6 +969,7 @@ namespace TPArch.Core.Walls
             wall.Justification = WallJustification.Center;
             wall.AxisOffset = 0;
             wall.CornerFills = null;
+            wall.Shared = null;
             wall.Joins = new WallJoins();
             wall.Host = null;
             wall.NoJoin = wasFree ? false : wall.NoJoin;
@@ -749,11 +1022,16 @@ namespace TPArch.Core.Walls
             return result;
         }
 
+        /// <summary>Chiều dài đoạn ranh dài nhất giữa hai hình; 0 = không chạm.</summary>
+        private static double Contact(List<SourcedLoop> a, List<SourcedLoop> b) => Seam(a, b, out double length) is null ? 0 : length;
+
         /// <summary>Đoạn ranh dài nhất giữa hai thân tường (cạnh trùng ngược chiều).</summary>
-        private static Segment2? Seam(List<SourcedLoop> a, List<SourcedLoop> b)
+        private static Segment2? Seam(List<SourcedLoop> a, List<SourcedLoop> b) => Seam(a, b, out _);
+
+        private static Segment2? Seam(List<SourcedLoop> a, List<SourcedLoop> b, out double length)
         {
             Segment2? best = null;
-            double length = 1;
+            length = 1;
             foreach (Segment2 s in a.SelectMany(l => Polyline2.Segments(l.Points, true)))
             {
                 foreach (Segment2 t in b.SelectMany(l => Polyline2.Segments(l.Points, true)))
@@ -829,7 +1107,7 @@ namespace TPArch.Core.Walls
         }
 
         /// <summary>Chỗ cửa trên thân tường (đúng bề dày) — nối hai mảnh thân hai bên cửa thành một đường bao.</summary>
-        private static IEnumerable<SourcedLoop> Doorways(Wall wall)
+        private static IEnumerable<(string Id, SourcedLoop Loop)> Doorways(Wall wall)
         {
             if (wall.Openings.Count == 0)
             {
@@ -842,21 +1120,26 @@ namespace TPArch.Core.Walls
                 if (layout.Frame.Locate(opening.Station, out int segment, out double center))
                 {
                     double half = (opening.Width / 2) + layout.JambCoat(opening) + Snap;
-                    yield return Loop(new List<Vector2>
+                    yield return (opening.Id, Loop(new List<Vector2>
                     {
                         layout.Frame.PointAt(segment, center - half, layout.RightFace), layout.Frame.PointAt(segment, center + half, layout.RightFace),
                         layout.Frame.PointAt(segment, center + half, layout.LeftFace), layout.Frame.PointAt(segment, center - half, layout.LeftFace),
-                    }, true);
+                    }, true));
                 }
             }
         }
 
-        private static bool Real(SourcedRegion region)
+        /// <summary>Mảnh thật, không phải vệt mỏng do hai mặt gần trùng nhau.</summary>
+        internal static bool Real(SourcedRegion region)
         {
             double area = region.Area;
             double perimeter = Polyline2.Length(region.Outer.Points, true);
             return area > MinArea && perimeter > 0 && area / perimeter > 0.5;
         }
+
+        /// <summary>Diện tích phần của <paramref name="loop"/> nằm trong hình.</summary>
+        private static double Overlap(List<SourcedLoop> shape, SourcedLoop loop) =>
+            Regions(new List<SourcedLoop> { loop }, shape, out List<SourcedRegion> rest) ? Math.Max(0, Math.Abs(loop.SignedArea) - rest.Sum(r => r.Area)) : 0;
 
         private static double Overlap(SourcedRegion region, List<SourcedLoop> body) =>
             Regions(Loops(region).ToList(), body, out List<SourcedRegion> rest) ? Math.Max(0, region.Area - rest.Sum(r => r.Area)) : 0;
@@ -877,10 +1160,11 @@ namespace TPArch.Core.Walls
 
         private static IEnumerable<SourcedLoop> Loops(SourcedRegion region) => new[] { region.Outer }.Concat(region.Holes);
 
-        private static SourcedLoop Loop(IReadOnlyList<Vector2> points, bool outer) =>
+        internal static SourcedLoop Loop(IReadOnlyList<Vector2> points, bool outer) =>
             PolygonBoolean.Oriented(new SourcedLoop(Polyline2.RemoveDuplicates(points, true)), outer);
 
-        private static bool Regions(List<SourcedLoop> subject, List<SourcedLoop> cutters, out List<SourcedRegion> result)
+        /// <summary><paramref name="subject"/> trừ <paramref name="cutters"/>.</summary>
+        internal static bool Regions(List<SourcedLoop> subject, List<SourcedLoop> cutters, out List<SourcedRegion> result)
         {
             result = new List<SourcedRegion>();
             return subject.Count == 0 || PolygonBoolean.TryDifference(subject, cutters, out result, Snap);

@@ -106,6 +106,19 @@ namespace TPArch.Module.Walls.Services
             _viewModel.LoadFill(false, false, 0);
         }
 
+        /// <summary>Đang vẽ tường: đổi kiểu ngay (hàng "vẽ ngay" trên tab). False = không trong lệnh vẽ.</summary>
+        public bool UseType(string typeId)
+        {
+            if (_mode != Mode.Draw)
+            {
+                return false;
+            }
+
+            OnChanged(this, new WallQuickPatch { TypeId = typeId });
+            RefreshDraw();
+            return true;
+        }
+
         /// <summary>Bấm chọn tường (không lệnh): bảng sửa, giá trị của tường đầu tiên.</summary>
         public void ShowEdit(IReadOnlyList<Wall> walls)
         {

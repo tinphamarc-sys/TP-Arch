@@ -1,5 +1,5 @@
+using System;
 using Autodesk.AutoCAD.DatabaseServices;
-using Autodesk.AutoCAD.Geometry;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Interop;
@@ -15,33 +15,44 @@ namespace TPArch.Cad.AutoCAD.Interop
     {
         public static Room Apply(Transaction tr, BlockReference reference, Room room)
         {
-            // Tag mới (I6): block TPA_PHONG_… đặt tại điểm tag → biến đổi tính từ tư thế lúc vẽ (dời tới điểm tag). Tag cũ: block *U tại gốc.
-            Matrix3d transform = reference.BlockTransform;
-            var block = (BlockTableRecord)tr.GetObject(ToolBlocks.DefinitionOf(reference), OpenMode.ForRead);
-            if (ToolBlocks.Is(block.Name, InteriorObjects.RoomPrefix))
+            if (!Unnamed(tr, reference) && reference.ToPose().Near(new BlockPose(room.Label)))
             {
-                transform = transform * Matrix3d.Displacement(new Vector3d(-room.LabelX, -room.LabelY, 0));
+                return room; // tag đứng thẳng đúng điểm tag: hầu hết các phòng — không đọc vân tay
             }
 
-            if (transform.IsEqualTo(Matrix3d.Identity))
+            BimFingerprint? stamp = Fingerprints.Read(tr, reference);
+            if (!(Carry(tr, reference, room, stamp) is Func<Vector2, Vector2> map))
             {
                 return room;
             }
 
-            bool pasted = Fingerprints.Read(tr, reference) is BimFingerprint stamp && stamp.Handle != 0 && stamp.Handle != reference.Handle.Value;
-            if (!pasted && transform.IsEqualTo(Matrix3d.Displacement(transform.Translation)) && RoomRules.MoveTagInside(room, Apply(room.Label, transform)))
+            bool pasted = IsPasted(reference, stamp);
+            if (!pasted && RoomRules.MoveTagInside(room, map(room.Label)))
             {
-                return room; // chỉ dời tag trong phòng (13/12): biên giữ nguyên — nội thất không tìm lại biên, bộ triển khai không vẽ lại
+                return room; // chỉ dời / xoay / lật / phóng tên phòng (13/12, 26/12): biên giữ nguyên — nội thất không tìm lại biên, bộ triển khai không vẽ lại
             }
 
-            RoomRules.MapPose(room, p => Apply(p, transform), pasted);
+            RoomRules.MapPose(room, map, pasted);
             return room;
         }
 
-        private static Vector2 Apply(Vector2 p, Matrix3d transform)
+        /// <summary>
+        /// Phép đưa tag từ tư thế lúc tool ghi (<paramref name="stamp"/> = vân tay) sang tư thế đang đứng, kể cả xoay, lật, phóng; tag chưa đổi gì → null. <paramref name="room"/> = dữ liệu đúng như
+        /// lúc ghi.
+        /// </summary>
+        public static Func<Vector2, Vector2>? Carry(Transaction tr, BlockReference reference, Room room, BimFingerprint? stamp)
         {
-            Point3d q = new Point3d(p.X, p.Y, 0).TransformBy(transform);
-            return new Vector2(q.X, q.Y);
+            // Tag mới (I6): block TPA_PHONG_… đặt tại điểm tag. Tag cũ: block *U đặt tại gốc toạ độ.
+            BlockPose then = Unnamed(tr, reference) ? new BlockPose(Vector2.Zero)
+                : stamp is null ? new BlockPose(room.Label) : new BlockPose(room.Label, stamp.Rotation, stamp.ScaleX, stamp.ScaleY);
+            BlockPose now = reference.ToPose();
+            return now.Near(then) ? (Func<Vector2, Vector2>?)null : BlockPose.Map(then, now);
         }
+
+        /// <summary>Tag là đối tượng khác với lúc tool ghi: bản COPY, dán, chèn từ bản vẽ khác.</summary>
+        public static bool IsPasted(BlockReference reference, BimFingerprint? stamp) => stamp != null && stamp.Handle != 0 && stamp.Handle != reference.Handle.Value;
+
+        /// <summary>Tag vẽ trước I6: block ẩn danh <c>*U</c> đặt tại gốc toạ độ, chữ nằm sẵn đúng chỗ trong block.</summary>
+        public static bool Unnamed(Transaction tr, BlockReference reference) => ((BlockTableRecord)tr.GetObject(ToolBlocks.DefinitionOf(reference), OpenMode.ForRead)).IsAnonymous;
     }
 }

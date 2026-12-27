@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Grids;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
@@ -430,6 +431,7 @@ namespace TPArch.Module.Project.Commands
             Editor ed = doc.Editor;
             try
             {
+                EditSync.KeepFollowUp(doc);
                 body(doc, ed, service);
             }
             catch (ArgumentException ex)

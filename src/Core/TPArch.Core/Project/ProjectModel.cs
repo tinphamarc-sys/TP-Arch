@@ -394,6 +394,60 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
+        /// "Tạo tầng" khi công trình đã có tầng: dựng lại bảng theo các ô gõ nhanh, tầng nào còn thì VẪN LÀ tầng đó: giữ mã (mặt bằng, tường, ký hiệu cos đã vẽ gắn theo mã này), tên đã sửa, cao
+        /// dầm, tỷ lệ riêng. Khớp theo thứ tự: tầng đếm từ dưới lên, hầm đếm từ trên xuống, Nền với Nền; thêm bớt tầng thì Mái trên cùng vẫn là Mái.
+        /// </summary>
+        public static List<BuildingLevel> Regenerate(IEnumerable<BuildingLevel> existing, double firstElevation, IReadOnlyList<double> storeyHeights, double? baseElevation,
+            IReadOnlyList<double>? basementHeights = null)
+        {
+            bool Named(BuildingLevel level, string name) => string.Equals((level.Name ?? string.Empty).Trim(), name, StringComparison.OrdinalIgnoreCase);
+            List<BuildingLevel> old = Sorted(existing);
+            BuildingLevel? ground = old.FirstOrDefault(l => Named(l, BaseName));
+            List<BuildingLevel> basements = old.Where(l => l != ground && IsBasement(old, l)).Reverse().ToList();
+            List<BuildingLevel> floors = old.Where(l => l != ground && !basements.Contains(l)).ToList();
+            int count = storeyHeights.Count + 1, top = count - 1;
+            BuildingLevel? roof = floors.Count > 1 && top > 0 && floors.Count != count && Named(floors[floors.Count - 1], RoofName) ? floors[floors.Count - 1] : null;
+            floors.RemoveAll(l => l == roof);
+
+            BuildingLevel? Was(int floor) => floor == top && roof != null ? roof : floor < floors.Count ? floors[floor] : null;
+            string NameOf(int floor)
+            {
+                BuildingLevel? was = Was(floor);
+                bool untouched = was != null && was.Id.StartsWith(LegacyLevelId, StringComparison.Ordinal) && Named(was, $"Tầng {floor + 1}"); // khung tạm của bản vẽ chưa đặt tầng
+                return was != null && !untouched ? was.Name
+                    : floor == top && floors.Take(top).Any(l => Named(l, RoofName)) ? $"Tầng {count}" // đã có một tầng tên Mái ở dưới
+                    : string.Empty;
+            }
+
+            List<BuildingLevel> levels = Generate(firstElevation, storeyHeights, baseElevation, Enumerable.Range(0, count).Select(NameOf).ToList(), basementHeights,
+                basements.Select(l => l.Name).ToList());
+            List<BuildingLevel> lower = levels.Where(l => l.Elevation < firstElevation - Tolerance.Length).Reverse().ToList();
+            BuildingLevel? below = lower.FirstOrDefault(l => Named(l, BaseName));
+            lower.RemoveAll(l => l == below);
+            void Keep(BuildingLevel? level, BuildingLevel? was)
+            {
+                if (level != null && was != null)
+                {
+                    (level.Id, level.BeamDepth, level.Scale) = (was.Id, was.BeamDepth, was.Scale);
+                }
+            }
+
+            Keep(below, ground);
+            for (int i = 0; i < lower.Count; i++)
+            {
+                Keep(lower[i], i < basements.Count ? basements[i] : null);
+            }
+
+            List<BuildingLevel> upper = levels.Where(l => l.Elevation >= firstElevation - Tolerance.Length).ToList();
+            for (int i = 0; i < upper.Count; i++)
+            {
+                Keep(upper[i], Was(i));
+            }
+
+            return levels;
+        }
+
+        /// <summary>
         /// Cos mặt đất của công trình: tầng "Nền" (cos sân / nền đất tự nhiên) nếu có và không cao hơn ±0.000; không có → ±0.000.
         /// Tầng thấp hơn mặt đất là tầng hầm (<see cref="IsBasement"/>).
         /// </summary>

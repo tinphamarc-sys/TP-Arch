@@ -97,7 +97,7 @@ chỉnh thì có nút mở ra, yêu cầu là các bảng thao tác không chi�
 | 3 | Đổi kích thước → hình giãn | **Tùy từng mẫu**: "Giãn như cửa" (giữ dày ván / khung) hoặc "Cố định" (không đổi cỡ); tool đoán theo nhóm, người dùng đổi được |
 | 4 | Block đồ của đối tác | **Bấm một block là nhận cả loạt** cùng tên: gán mã + bộ đồ; hình mặt bằng đối tác giữ nguyên tới khi bấm Thay hình. Đồ trong xref: chỉ ghi thông tin ở file tổng |
 | 5 | Cụm đồ | **Lưu cụm, đặt một lần, đặt xong là rời** (mỗi món vẫn là đồ riêng) |
-| 6 | Đặt thẳng mặt đứng / mặt bên lên bản vẽ CAD | **Có, đổi mặt trong lệnh** (phím hoặc 3 ô hình); đứng trên nét sàn, hút mép tường; chỉ mặt bằng được đếm; nhớ mặt đang dùng |
+| 6 | Đặt thẳng mặt đứng / mặt bên lên bản vẽ CAD | **Có, đổi mặt trong lệnh** (phím hoặc 3 ô hình); đứng trên nét sàn, hút mép tường; chỉ mặt bằng được đếm; nhớ mặt đang dùng. **Đã code 25/12**: `ui/draw-any-view.md` mục 11 |
 | 7 | Thư viện xếp theo gì | **Theo phòng**: Phòng → loại đồ → mẫu; mỗi món MỘT ô đủ 3 mặt; con trỏ trong phòng nào thì mở sẵn mục phòng đó; một món hiện được ở nhiều phòng |
 | 8 | Xếp cả một phòng | **Cả hai, làm cách 1 trước**: tích món → **Đặt lần lượt** (xong món này tự sang món kế, nhớ danh sách tích theo loại phòng). Tool gợi ý cách xếp = phần cuối, chỉ WC trước |
 | 9 | Vùng trống để sử dụng | **Hiện lúc đặt, không chặn**: vùng nét đứt trước thiết bị, đặt xong thì mất; thiếu chỗ → số màu vàng, vẫn đặt được; hút thêm tim bồn cầu cách tường 400; số sửa theo từng mẫu |
@@ -161,7 +161,7 @@ Không có chế độ sửa riêng (lượt 4 bỏ nút "Sửa thư viện" + k
 | --- | --- | --- |
 | 1 | Đặt tự do: hút, dim tạm + Tab, R / F / 1–5, mặt hoàn thiện, nét CAD / xref, ô hình gần đây, nhớ lựa chọn | xUnit + F |
 | 2a | Mã đồ + dữ liệu v2 (cao, cách sàn, vùng trống); thư viện theo phòng + ô Tìm; đồ dựng sẵn đủ 3 mặt gồm bộ thiết bị vệ sinh; tích → Đặt lần lượt; vùng trống khi rê | xUnit + F |
-| 2b | Tự chỉnh thư viện (sửa / xếp / phòng / loại / Gốc / Hoàn tác), bảng Thư viện TP Arch thay từng mặt; đặt thẳng mặt đứng / mặt bên. Lấy mẫu bằng S và kéo xếp ô làm luôn ở 2a (thuộc quy trình chính) | xUnit + F |
+| 2b | Tự chỉnh thư viện (sửa / xếp / phòng / loại / Gốc / Hoàn tác), bảng Thư viện TP Arch thay từng mặt; đặt thẳng mặt đứng / mặt bên (**xong 25/12**, `ui/draw-any-view.md` mục 11). Lấy mẫu bằng S và kéo xếp ô làm luôn ở 2a (thuộc quy trình chính) | xUnit + F |
 | 3 | Đồ trên mặt đứng / mặt cắt của Triển khai phòng: chọn mặt, che khuất, bấm đồ → cùng mini panel | xUnit + F, đo thời gian vẽ lại |
 | 4 | Bảng Mã đồ, kéo từ ô mẫu, đọc lại BEDIT, nhận block đối tác cả loạt, cụm đồ, bảng thống kê theo mã có hình | xUnit + F |
 | 5 | Gợi ý 2–3 cách xếp cho phòng vệ sinh theo tường + cửa (hỏi thêm trước khi code) | xUnit + F |
@@ -190,7 +190,7 @@ So với bản nháp gửi trong chat: mã đồ chuyển từ phần 4 lên ph�
 - **AI tự chọn** (nói với người dùng nếu cần): đang đặt lần lượt mà bấm món khác → món đó thế lượt này, đặt xong vẫn sang món kế; hết danh sách → giữ món cuối trên con trỏ; "Vách ngăn" thành chủ đề riêng; các loại phụ kiện
   WC gom vào "Gương, phụ kiện" cho hàng chủ đề khỏi dài; Esc trong ô số = trả số cũ, bảng vẫn mở.
 - **Để đợt 2 (đã làm, trừ mục cuối — xem ghi chú đợt 2)**: phím **S** lấy mẫu từ bản vẽ thành .dwg đủ ba mặt; kéo xếp ô; hình thật cho block (nay là khung chung); tay nắm giữa có hút; Giãn | Cố định; nút Hoàn tác trong thông báo thư viện (nay bấm lại ★ / Mẫu về gốc);
-  phím 1–5 khi đang chọn món; chọn từng mặt để thay (2b); phím E đặt thẳng mặt đứng (2b); cột MÃ trong bảng thống kê (phần 4).
+  phím 1–5 khi đang chọn món; chọn từng mặt để thay (2b); cột MÃ trong bảng thống kê (phần 4).
 
 ## Ghi chú phần 2a đợt 2 (đã code 23/12)
 

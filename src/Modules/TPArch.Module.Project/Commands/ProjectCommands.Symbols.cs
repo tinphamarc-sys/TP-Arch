@@ -34,6 +34,42 @@ namespace TPArch.Module.Project.Commands
             }
         }
 
+        /// <summary>
+        /// TPA_VIEW_FOLLOW_AUTO — tool tự gửi sau mọi lệnh đồng bộ khi người dùng vừa sửa đường cắt, vùng trích, khung hình (<see cref="EditSync.RegisterLast"/>): chỉ vẽ lại đúng hình của
+        /// nó, không phải ⟳ cả bản vẽ.
+        /// </summary>
+        [CommandMethod(ProjectCommandNames.ViewFollowAuto, CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw | CommandFlags.NoHistory)]
+        public void FollowViewSymbols()
+        {
+            Run("vẽ lại mặt cắt, trích đoạn", (doc, ed, service) =>
+            {
+                Database db = doc.Database;
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                ProjectModel project = service.GetCurrent();
+                ViewFollowBook book = ViewFrameSync.Notes(db);
+                var messages = new List<string>();
+                try
+                {
+                    ViewUpdater.Prepare(db, project, messages);
+                    db.Run(tr =>
+                    {
+                        var renderer = new ViewRenderer(tr, db, settings, project);
+                        ViewFrameSync.Run(tr, db, renderer, book.Handles.ToList(), book.All, messages);
+                        messages.AddRange(renderer.Warnings);
+                    });
+                }
+                finally
+                {
+                    book.Clear(); // lỗi thì bấm ⟳, không tự gửi lại mãi
+                }
+
+                foreach (string message in messages.Distinct().Where(book.Told.Add))
+                {
+                    ed.WriteMessage("\nTP-Arch: " + message.TrimEnd('.') + ".");
+                }
+            });
+        }
+
         private static void RunSymbolSync(HashSet<long>? scope)
         {
             Run("đồng bộ ký hiệu", (doc, ed, service) =>
@@ -61,7 +97,11 @@ namespace TPArch.Module.Project.Commands
 
                 if (axes?.Shared is GridSystem shared)
                 {
-                    FollowAxisEdits(doc, ed, axes.Before, shared); // ADR-0012: dời block trục = đổi nhịp → cấu kiện đi theo (G6)
+                    if (axes.Follow)
+                    {
+                        FollowAxisEdits(doc, ed, axes.Before, shared); // dời từng trục = đổi nhịp → cấu kiện đi theo (G6); lật / phóng cả lưới: cấu kiện đứng yên (26/11)
+                    }
+
                     if (service.Pending != null)
                     {
                         service.Pending.Grid = shared.Clone();

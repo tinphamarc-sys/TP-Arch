@@ -26,7 +26,7 @@ namespace TPArch.Core.Interop
             "TPA_TRUC_", "TPA_BONG_TRUC_", "TPA_LUOI_",
             "TPA_TUONG_", "TPA_CUA_", "TPA_DOOR_",
             "TPA_COT_", "TPA_DAM_", "TPA_SAN_",
-            "TPA_PHONG_", "TPA_NT_", "TPA_NTF_",
+            "TPA_PHONG_", "TPA_NT_", "TPA_NTF_", "TPA_DO_",
             "TPA_TAG_", "TPA_COS_", "TPA_KHCOS_", "TPA_TEN_BV_",
             "TPA_DUONG_CAT_", "TPA_MAT_CAT_", "TPA_VUNG_TD_", "TPA_TRICH_DOAN_",
             "TPA_KHUNG_", "TPA_TK_",

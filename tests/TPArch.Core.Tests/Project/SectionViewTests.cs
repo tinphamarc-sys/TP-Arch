@@ -47,6 +47,7 @@ namespace TPArch.Core.Tests.Project
             Assert.Single(layout.Levels, l => l.IsZero);
             Assert.Equal(3, layout.Axes.Count);
             Assert.Equal(new[] { "4000", "4000", "8000", "450", "3600", "3300", "7350" }, layout.Dims.Select(d => d.Text).ToArray());
+            Assert.Equal(7, layout.Dims.Select(d => d.Between).Distinct().Count()); // mỗi dim một tên: vẽ lại vẫn nhận ra
             Assert.Equal("MẶT CẮT A-A", layout.Title.Title);
             Assert.True(layout.Title.TitleCenter.Y < layout.Dims.Where(d => !d.Vertical).Min(d => d.A.Y));
             Assert.All(layout.Bubbles, b => Assert.True(b.Center.Y < -450));
@@ -67,6 +68,16 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(50, SectionRules.OwnScale(50, 100), 6);
             Assert.Equal(0, SectionRules.OwnScale(100, 0), 6);
             Assert.Equal(0, SectionRules.OwnScale(0, 100), 6);
+        }
+
+        /// <summary>Hình mới theo tỷ lệ của hình cùng loại vẽ gần nhất; hình đó theo Cài đặt thì hình mới cũng theo.</summary>
+        [Fact]
+        public void A_New_View_Takes_The_Scale_Of_The_Last_One_Of_Its_Kind()
+        {
+            var drawn = new[] { new SectionView { Scale = 25 }, new SectionView { Scale = 50 }, new SectionView { Scale = 100, Kind = SectionKinds.Elevation } };
+            Assert.Equal((50, 100), (SectionRules.NewScale(drawn, false), SectionRules.NewScale(drawn, true)));
+            Assert.Equal(0, SectionRules.NewScale(drawn.Take(2), true));
+            Assert.Equal(0, SectionRules.NewScale(drawn.Append(new SectionView()), false));
         }
 
         [Fact]

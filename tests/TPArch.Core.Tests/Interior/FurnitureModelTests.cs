@@ -39,6 +39,20 @@ namespace TPArch.Core.Tests.Interior
             Assert.Equal((1600d, 900d, 0d), (model.Width, model.Depth, model.Height));
         }
 
+        /// <summary>Đang đặt đồ trên mặt đứng mà lấy một hình: đó là mặt đứng của món, không phải mặt bằng.</summary>
+        [Fact]
+        public void One_Shape_Taken_On_An_Elevation_Is_That_Face()
+        {
+            List<List<DoorSampleShape>> sofa = FurnitureModelRules.Cluster(Parts(Rect(0, 0, 2200, 800), Line(100, 400, 2100, 400)));
+            FurnitureModel front = FurnitureModelRules.Create(FurnitureModelRules.Recognize(sofa, FurnitureView.Front), 1800, 900)!;
+            Assert.Equal((2200d, 900d, 800d), (front.Width, front.Depth, front.Height));
+            Assert.NotNull(front.Front);
+            Assert.Null(front.Plan);
+            FurnitureModel side = FurnitureModelRules.Create(FurnitureModelRules.Recognize(sofa, FurnitureView.Side), 1800, 900)!;
+            Assert.Equal((1800d, 2200d, 800d), (side.Width, side.Depth, side.Height));
+            Assert.Null(FurnitureModelRules.Create(FurnitureModelRules.Recognize(sofa, FurnitureView.Front))); // sâu không biết: như trước
+        }
+
         [Theory]
         [InlineData(0, 2000)] // mặt đứng nằm trên mặt bằng
         [InlineData(2500, 0)] // mặt đứng nằm bên phải

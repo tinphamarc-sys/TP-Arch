@@ -619,9 +619,10 @@ namespace TPArch.Module.Project.Services
                 HookIdle();
             }
 
-            if (name == ProjectCommandNames.RoomDeployMarkup || name == ProjectCommandNames.RoomDeployNote || name == ProjectCommandNames.RoomDeployLevel || name == ProjectCommandNames.PartnerOpening)
+            if (name == ProjectCommandNames.RoomDeploy || name == ProjectCommandNames.RoomDeployMarkup || name == ProjectCommandNames.RoomDeployNote || name == ProjectCommandNames.RoomDeployLevel
+                || name == ProjectCommandNames.PartnerOpening)
             {
-                _pendingMarkup = doc; // lệnh vừa vẽ lại + chọn lại ký hiệu → nạp lại mini panel
+                _pendingMarkup = doc; // lệnh vừa vẽ (triển khai) / vẽ lại + chọn ký hiệu: sự kiện đổi vùng chọn rơi vào lúc lệnh đang chạy nên bị bỏ qua → nạp mini panel lúc rảnh
                 HookIdle();
             }
 
@@ -649,6 +650,10 @@ namespace TPArch.Module.Project.Services
             {
                 ProjectRuntime.PartnerOpeningPanel?.Hide(); // số trên panel cửa nền đối tác không còn khớp bản vẽ đã lùi
                 ProjectRuntime.PartPanel?.Hide();
+                if (ProjectRuntime.SettingsPanel is { } settings && ReferenceEquals(settings.Owner, doc))
+                {
+                    settings.Hide(); // ô trên Thiết lập bộ không còn khớp bản vẽ đã lùi — bấm ký hiệu mở lại
+                }
             }
 
             if (SkipCommands.Contains(name))

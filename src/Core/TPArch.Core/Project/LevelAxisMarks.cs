@@ -207,14 +207,65 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Ký hiệu cos tại đầu <paramref name="end"/> (mũi tại đầu nét, vạch cos chạy RA NGOÀI nét — đầu trái lật sang trái). Dựng tại gốc (block 1:1 mm giấy, chèn Scale =
-        /// <paramref name="scale"/>, xoay <see cref="LevelAxis.Angle"/>).
+        /// Người dùng vừa xoay / lật / kéo nét bằng lệnh AutoCAD (AGENTS mục 37): ký hiệu đang có ở đầu nào thì ở lại đầu đó. Luật phía ở hướng mới cho kết quả khác → trục thành Riêng, giữ đúng các
+        /// đầu đang hiện. Trả true nếu vừa thành Riêng.
         /// </summary>
-        public static DeploySymbol Symbol(LevelAxisLook? look, LevelAxis axis, Segment2 line, bool end, string cos, double scale)
+        public static bool Keep(LevelAxis axis, LevelAxisLook? look, Segment2 before, Segment2 now)
         {
-            bool left = IsLeft(Outward(line, end, axis.Angle), axis.Angle);
-            return LevelMarkTemplates.Build(axis.TemplateOr(look), Vector2.Zero, cos, axis.Name, !axis.NameHidden, left, scale);
+            if (axis.MarkOwn || (Shows(axis, look, before, false) == Shows(axis, look, now, false) && Shows(axis, look, before, true) == Shows(axis, look, now, true)))
+            {
+                return false;
+            }
+
+            SetOwn(axis, look, before, true);
+            return true;
         }
+
+        /// <summary>Nét vừa quay ngược quá một phần tư vòng (xoay 180°, lật, kéo đầu này qua khỏi đầu kia).</summary>
+        public static bool Reversed(Segment2 before, Segment2 now) => before.Vector.Dot(now.Vector) < -1e-6 * before.Length * now.Length;
+
+        /// <summary>Nét vừa xoay bao nhiêu (radian, −π…π); nét suy biến → 0.</summary>
+        public static double Turn(Segment2 before, Segment2 now) =>
+            before.IsDegenerate || now.IsDegenerate ? 0 : Angles.Near(now.Vector.Angle - before.Vector.Angle, 0);
+
+        /// <summary>
+        /// Ký hiệu đang có cỡ <paramref name="size"/> phải nhân với bao nhiêu (1 = để nguyên). Tỷ lệ đổi từ <paramref name="drawn"/> sang <paramref name="wanted"/> → nhân theo, ký hiệu người dùng đã
+        /// tự phóng / thu vẫn lớn nhỏ hơn đúng chừng đó.
+        /// </summary>
+        /// <param name="drawn">Tỷ lệ tool đã dùng lần trước; 0 = không rõ → về đúng tỷ lệ.</param>
+        /// <param name="exact">Người dùng vừa chọn tỷ lệ ở panel → đúng cỡ tỷ lệ đó, bỏ phần tự phóng.</param>
+        public static double Resize(double size, double drawn, double wanted, bool exact = false)
+        {
+            if (!(size > 0) || !(wanted > 0))
+            {
+                return 1;
+            }
+
+            double factor = exact || !(drawn > 0) || Math.Abs(size - drawn) <= 1e-6 * drawn ? wanted / size : wanted / drawn;
+            return Math.Abs(factor - 1) <= 1e-9 ? 1 : factor;
+        }
+
+        /// <summary>Góc ký hiệu mới: theo hướng nét HIỆN TẠI (người dùng ROTATE nét — mục 29), chiều theo trục X của UCS lúc vẽ.</summary>
+        public static double Rotation(Segment2 line, LevelAxis axis)
+        {
+            if (line.IsDegenerate)
+            {
+                return axis.Angle;
+            }
+
+            return line.Vector.Dot(Angles.Direction(axis.Angle)) < 0 ? line.Vector.Angle + Math.PI : line.Vector.Angle;
+        }
+
+        /// <summary>
+        /// Ký hiệu cos tại đầu <paramref name="end"/> (mũi tại đầu nét, vạch cos chạy RA NGOÀI nét — đầu trái lật sang trái). Dựng tại gốc (block 1:1 mm giấy, chèn Scale =
+        /// <paramref name="scale"/>, xoay <see cref="Rotation"/>).
+        /// </summary>
+        public static DeploySymbol Symbol(LevelAxisLook? look, LevelAxis axis, Segment2 line, bool end, string cos, double scale) =>
+            Symbol(look, axis, IsLeft(Outward(line, end, axis.Angle), Rotation(line, axis)), cos, scale);
+
+        /// <summary>Ký hiệu cos có vạch chạy sang trái (<paramref name="left"/>) / sang phải.</summary>
+        public static DeploySymbol Symbol(LevelAxisLook? look, LevelAxis axis, bool left, string cos, double scale) =>
+            LevelMarkTemplates.Build(axis.TemplateOr(look), Vector2.Zero, cos, axis.Name, !axis.NameHidden, left, scale);
 
         /// <summary>Thuộc tính COS / TEN của ký hiệu theo trục (chữ cos, tên — ẩn thì rỗng).</summary>
         public static Dictionary<string, string> Values(LevelAxis axis, string cos) => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)

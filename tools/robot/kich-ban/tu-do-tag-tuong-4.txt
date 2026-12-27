@@ -1,0 +1,97 @@
+# Tag tường, phần 4: cắt ngang một tường (BREAK), đóng mở khối tầng, xóa lưới rồi vẽ lại, hoàn tác sau ⟳ (F 2286)
+lenh _.OSMODE 0
+lenh TPA_LEVELS_FORM
+cho 1500
+nut "Lưu"
+cho 1500
+xong
+lenh _.ZOOM _W -9000,-7000 22000,19000
+xong
+lenh TPA_GRID_QUICK
+cho 1200
+nhap "Từ trái sang phải" "9000"
+nhap "Từ dưới lên trên" "8000"
+nut "Vẽ"
+cho 800
+go -1500,-1500
+phim ENTER
+xong
+lenh (progn (setq ca-luoi (ssget "_X" (list (cons 410 "Model")))) (princ))
+kem _phong
+kem _dem-tuong
+lenh (lay)
+kem _dem-tag
+lenh TPA_TAG_WALL
+cho 800
+go 2000,2000
+phim ENTER
+cho 1000
+xong
+lenh (tag "DAU")
+in dong
+# một tag dời tay, một tag gõ chữ; rồi cắt tường phải ngay chỗ tag tự động: mỗi khúc một tag, hai tag sửa tay y nguyên
+lenh (progn (setq a (o 2500 300) b (o 300 2000) c (o 2500 3700) e (o 4700 2000)) (princ))
+xong
+lam _.MOVE !c  0,0 600,-300
+lenh (go b "TUONG NGAN")
+xong
+lam TPA_VIEW_UPDATE
+lenh (tag "SUA")
+in dong
+mong "tag dời, tag gõ chữ ở nguyên chỗ" dong co "SUA so4 giu4 | T100@3100,3350 | T100@3480,350 | TUONG NGAN@350,2000 r90 | T100@4650,2000 r90"
+lam _.UNDO _M
+lam _.BREAK !ngoai _F 5100,1500 5100,2500
+lam TPA_VIEW_UPDATE
+lenh (tag "CAT")
+in dong
+anh cat-tuong
+lam TPA_VIEW_UPDATE
+lenh (tag "CATLAI")
+in dong
+mong "cắt ngang tường rồi ⟳: tag không đổi" dong co "CATLAI so4 giu4 | T100@3100,3350 | T100@3480,350 | TUONG NGAN@350,2000 r90 | T100@4650,2000 r90"
+lam _.UNDO _B
+lenh (tag "LUI")
+in dong
+mong "hoàn tác lệnh cắt" dong co "LUI so4 giu4 | T100@3100,3350 | T100@3480,350 | TUONG NGAN@350,2000 r90 | T100@4650,2000 r90"
+# đóng khối tầng, ⟳, mở ra, ⟳: tag y nguyên
+lam TPA_GROUP_PACK 2000,2000
+lam TPA_VIEW_UPDATE
+lenh (tag "DONG")
+in dong
+mong "đóng khối tầng" dong co "DONG so4 giu4 | T100@3100,3350 | T100@3480,350 | TUONG NGAN@350,2000 r90 | T100@4650,2000 r90"
+anh dong
+lenh (defun khoi (duoi / s) (setq s (ssget "_X" (list (cons 0 "INSERT") (cons 2 (strcat "*-" duoi "*")) (cons 410 "Model")))) (if s s (ssadd)))
+lam TPA_GROUP_UNPACK (ssname (khoi "TUONG") 0)
+lam TPA_VIEW_UPDATE
+lenh (tag "MO")
+in dong
+mong "mở khối tầng" dong co "MO so4 giu4 | T100@3100,3350 | T100@3480,350 | TUONG NGAN@350,2000 r90 | T100@4650,2000 r90"
+# xóa cả lưới, ⟳: tag ở yên; vẽ lại lưới đúng chỗ cũ, ⟳: vẫn đúng các tag đó, không vẽ thêm lớp nữa
+lam _.ERASE !ca-luoi 
+lam TPA_VIEW_UPDATE
+lenh (tag "XOALUOI")
+in dong
+mong "xóa lưới trục: tag còn nguyên" dong co "XOALUOI so4 giu4 | T100@3100,3350 | T100@3480,350 | TUONG NGAN@350,2000 r90 | T100@4650,2000 r90"
+lenh TPA_GRID_QUICK
+cho 1200
+nhap "Từ trái sang phải" "9000"
+nhap "Từ dưới lên trên" "8000"
+nut "Vẽ"
+cho 800
+go -1500,-1500
+phim ENTER
+xong
+lam TPA_VIEW_UPDATE
+lenh (tag "LUOIMOI")
+in dong
+mong "vẽ lại lưới đúng chỗ: vẫn bốn tag" dong co "LUOIMOI so4 giu4 | T100@3100,3350 | T100@3480,350 | TUONG NGAN@350,2000 r90 | T100@4650,2000 r90"
+anh luoi-moi
+lenh TPA_TAG_WALL
+cho 800
+go 2000,2000
+phim ENTER
+cho 1000
+xong
+lenh (tag "BAMLAI")
+in dong
+mong "bấm Tag tường lại: không chồng hai tag" dong co "BAMLAI so4 giu4 | T100@3100,3350 | T100@3480,350 | TUONG NGAN@350,2000 r90 | T100@4650,2000 r90"

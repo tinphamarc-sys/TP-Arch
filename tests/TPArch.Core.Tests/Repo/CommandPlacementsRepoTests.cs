@@ -39,6 +39,7 @@ namespace TPArch.Core.Tests.Repo
                 .ToList();
 
             Assert.True(missing.Count == 0, "Icon không có trong Dark.xaml:\n" + string.Join("\n", missing));
+            Assert.All(DrawViews.All, v => Assert.Contains("x:Key=\"Tpa.Icon." + DrawViews.Icon(v) + "\"", theme)); // nút gạt Bằng · Cắt · Đứng
         }
 
         private static IReadOnlyCollection<string> RealCommands(string root)

@@ -1,0 +1,10 @@
+# Rà "tự do" (AGENTS mục 37) — chọn CẢ PHÒNG (tường, hatch, cửa, tag, cos) rồi MOVE … EXPLODE, OOPS, Ctrl+Z một lần
+
+## Phòng 5 × 4 m có một cửa đi, tag
+kem _phong
+anh phong
+
+## Cả phòng một lượt
+tudo "cả phòng" het "" "" 9000,700
+in tatca
+anh sau-tudo

@@ -1,0 +1,129 @@
+# Bảng nhỏ "Khung nhìn": đường cắt chưa có hình thì vẽ hình; vẽ lại từ đầu; vùng trích, trích đoạn
+kem _phong
+kem _dem-khung
+kem _ky-hieu
+kem _mat-cat-aa
+xong
+
+## Nét người dùng thêm trong khối hình: vẽ lại từ đầu thì bỏ
+lenh (command "_.-BEDIT" (cdr (assoc 2 (entget kmc))))
+xong
+lenh (command "_.LINE" "0,0" "3000,3000" "")
+xong
+lenh (command "_.BCLOSE" "_S")
+xong
+cho 1500
+lenh _.ZOOM _W -3000,-3000 20000,10000
+xong
+lenh (cap "THEM")
+xong
+in dong
+mong "nét người dùng thêm trong khối còn nguyên" dong co "THEM cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <33> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+bam 1500,2000
+cho 900
+nut "Nâng cao"
+cho 400
+nut "Vẽ lại từ đầu"
+xong
+lenh (cap "TUDAU")
+xong
+in dong
+mong "vẽ lại từ đầu: hết nét thêm" dong co "TUDAU cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+phim ESC
+xong
+
+## Hình đã xóa: bấm đường cắt, vẽ hình mới ở chỗ khác
+lam _.ERASE !kmc 
+bam 1500,2000
+cho 900
+mong "đường cắt chưa có hình: có nút vẽ" nut:"Vẽ mặt cắt" = 1
+anh chua-co-hinh
+nut "Vẽ mặt cắt"
+cho 900
+go 9000,-6000
+phim ENTER
+cho 800
+xong
+lenh (cap "VEHINH")
+xong
+in dong
+mong "vẽ hình cho đường cắt đã mất hình" dong co "VEHINH cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,-6000 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+phim ESC
+xong
+## Esc giữa chừng: không vẽ gì, bảng hiện lại
+lam _.ERASE (last (khoi "*_MAT_CAT_*")) 
+bam 1500,2000
+cho 900
+nut "Vẽ mặt cắt"
+cho 900
+phim ESC
+xong
+cho 600
+in chon
+mong "Esc: bảng hiện lại" nut:"Vẽ mặt cắt" = 1
+phim ESC
+xong
+lenh (cap "ESC")
+xong
+in dong
+mong "Esc giữa chừng: không vẽ gì" dong co "ESC cat -500,2000>5500,2000 nhin 0,1 A/A"
+
+## Vùng trích
+lenh TPA_CALLOUT
+cho 1000
+go 500,500
+phim ENTER
+go 2500,1700
+phim ENTER
+cho 500
+go 14000,3000
+phim ENTER
+cho 800
+xong
+cho 500
+mong "trích đoạn vẽ xong: bảng mở sẵn" nut:"Đến vùng trích" = 1
+phim ESC
+xong
+lenh (trich "DAU")
+lenh (tenhinh "DAUT")
+xong
+in dong
+mong "trích đoạn vừa vẽ" dong co "DAU vung 500,500>2500,1700 g0 s1 TĐ1 | hinh 14000,3000 g0 s1 10000x6000 <9 8> goc 6500,-2500"
+mong "trích đoạn đầu tiên: tỷ lệ chẵn 1:10" dong co "DAUT cat=A/A vung=TĐ1 hinh=TRÍCH ĐOẠN TĐ1/TL 1:10"
+bam 1500,1700
+cho 900
+in chon
+anh bang-vung-trich
+mong "bảng vùng trích: rộng" chu:"Rộng" = 2000
+mong "bảng vùng trích: cao" chu:"Cao" = 1200
+nhap "Rộng" 2600
+xong
+nhap "Cao" 1000
+xong
+nhap "Ký hiệu trích đoạn" "D1"
+xong
+lenh (trich "GO")
+lenh (tenhinh "GOT")
+xong
+in dong
+mong "gõ rộng, cao: khung nới đều hai bên" dong co "GO vung 200,600>2800,1600 g0 s1 D1 | hinh 14000,3000 g0 s1 13000x5000 <9 8> goc 6500,-2500"
+mong "gõ tên trên hình" dong co "GOT cat=A/A vung=D1 hinh=TRÍCH ĐOẠN D1/TL 1:10"
+nut "1/20"
+xong
+lenh (trich "TL")
+lenh (tenhinh "TLT")
+xong
+in dong
+mong "đổi tỷ lệ trích đoạn: khung nhỏ lại" dong co "TL vung 200,600>2800,1600 g0 s1 D1 | hinh 14000,3000 g0 s1 6500x2500 <9 8> goc 10250,250"
+mong "chữ tỷ lệ trích đoạn đổi theo" dong co "TLT cat=A/A vung=D1 hinh=TRÍCH ĐOẠN D1/TL 1:20"
+anh trich-doan-20
+lam _.U
+lam _.U
+lam _.U
+lam _.U
+lenh (trich "LUI")
+lenh (tenhinh "LUIT")
+xong
+in dong
+mong "bốn lần U về lúc vừa vẽ" dong co "LUI vung 500,500>2500,1700 g0 s1 TĐ1 | hinh 14000,3000 g0 s1 10000x6000 <9 8> goc 6500,-2500"
+mong "bốn lần U: tên và tỷ lệ cũng về" dong co "LUIT cat=A/A vung=TĐ1 hinh=TRÍCH ĐOẠN TĐ1/TL 1:10"

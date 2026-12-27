@@ -1,0 +1,211 @@
+# Trần uốn vòm: khung xương và ty treo cong theo mặt trên; dời, chép, lật vẫn đủ; vòm chạm sàn thì ty treo dừng ở đó; công cụ trần nhắc dựng lại; bấm ô hình là thẳng lại
+
+kem _tran
+lenh (defun cong (k n / d) (setq d (cdr (assoc 90 (entget (phu k n))))) (princ (strcat "\n" k (if (> d 12) " cong" (strcat " chi " (itoa d) " dinh")) ".")) (princ))
+nut "Nội thất"
+cho 600
+lenh _.ZOOM _W 1000,2800 4000,5593
+xong
+lenh TPA_CEILING_STEP
+cho 1000
+nut "Trần phẳng"
+cho 400
+bam 2500,3050
+cho 600
+phim ENTER
+xong
+
+## Uốn cả hai mặt: giữa cao hơn hai đầu 138
+lenh (progn (setq o (vlax-ename->vla-object (mot 0))) (vla-setbulge o 0 -0.1) (vla-setbulge o 2 0.1) (princ))
+xong
+cho 1300
+lenh (tran "a" 0)
+lenh (cong "frame" 0)
+xong
+in dong
+mong "khung lên theo vòm, một mảng ty treo tới đáy sàn" dong co "a= 1120,3200 3885,3200 3885,3210 1120,3210 | A_Wall frame 1120,3240,3885,3378 hanger.1 1120,3240,3885,3500 con 1."
+mong "khung là đường cong" dong co "frame cong."
+lenh (vay "a")
+xong
+in dong
+mong "không sót nét cũ" dong co "a=13 net, 6 hatch."
+anh vom
+
+## Dời CHỈ nét bao xuống 100: khung, ty treo theo
+lenh _.MOVE
+bam 2502.5,3323
+phim ENTER
+go 0,0
+phim ENTER
+go 0,-100
+phim ENTER
+xong
+cho 1300
+lenh (tran "b" 0)
+xong
+in dong
+mong "ty treo dài thêm, vẫn dừng ở đáy sàn" dong co "| A_Wall frame 1120,3140,3885,3278 hanger.1 1120,3140,3885,3500 con 1."
+
+## Dời lên 230: đỉnh vòm chạm sàn, còn hai mảng ty treo hai bên
+lenh _.MOVE
+bam 2502.5,3223
+phim ENTER
+go 0,0
+phim ENTER
+go 0,230
+phim ENTER
+xong
+cho 1300
+lenh (tran "c" 0)
+xong
+in dong
+mong "hai mảng ty treo" dong co " hanger.2 "
+anh cham-san
+phim CTRL+Z
+xong
+cho 800
+lenh (tran "d" 0)
+xong
+in dong
+mong "Ctrl+Z một lần: về hết" dong co "d= 1120,3100 3885,3100 3885,3110 1120,3110 | A_Wall frame 1120,3140,3885,3278 hanger.1 1120,3140,3885,3500 con 1."
+
+## Chép cả cụm sang phòng bên, lật bản chép
+lenh _.COPY _W 1050,3080 3950,3520
+phim ENTER
+go 0,0
+phim ENTER
+go 3000,0
+phim ENTER
+phim ENTER
+xong
+cho 1300
+lenh (tran "e" 0)
+xong
+in dong
+mong "bản chép là trần riêng, đủ khung, ty treo" dong co "e= 4120,3100 6885,3100 6885,3110 4120,3110 | A_Wall frame 4120,3140,6885,3278 hanger.1 4120,3140,6885,3500 con 2."
+lenh _.ZOOM _W 4000,2800 7000,5593
+xong
+lenh _.MIRROR _W 4050,3080 6950,3520
+phim ENTER
+go 5502.5,0
+phim ENTER
+go 5502.5,1000
+phim ENTER
+go _Y
+phim ENTER
+xong
+cho 1300
+lenh (tran "f" 0)
+xong
+in dong
+mong "lật: vẫn một trần, đủ nét" dong co "f= 6885,3100 4120,3100 4120,3110 6885,3110 | A_Wall frame 4120,3140,6885,3278 hanger.1 4120,3140,6885,3500 con 2."
+lenh (cong "frame" 0)
+lenh (vay "f")
+xong
+in dong
+mong "không sót nét cũ sau khi chép, lật" dong co "f=15 net, 7 hatch."
+anh lat
+lenh _.ZOOM _W 1000,2800 4000,5593
+xong
+
+## Công cụ trần rê vào phòng này: không vẽ chồng, nhắc dựng lại
+lenh TPA_CEILING_LED
+cho 1000
+bam 2500,2950
+cho 600
+mong "nhắc dựng lại" dong co "đã sửa thành hình khác"
+phim ENTER
+xong
+lenh (tran "g" 0)
+xong
+in dong
+mong "không có trần mới" dong co " con 2."
+
+## Bấm chọn, bấm ô hình: thẳng lại
+bam 2502.5,3223
+cho 1200
+anh bang-nho-vom
+nut "Dựng lại thành trần phẳng"
+cho 1000
+xong
+lenh (tran "h" 1)
+lenh (tran "i" 0)
+xong
+in dong
+mong "trần phẳng cao 3100, hai đầu giữ nguyên" dong co "= 1120,3100 3885,3100 3885,3110 1120,3110 | A_Wall frame 1120,3140,3885,3140 hanger.1 1120,3140,3885,3500 con 2."
+anh xong
+
+## N Từ nét: đường kín có cạnh cong, vẽ xuôi chiều kim đồng hồ từ góc trên trái, thành trần vòm ngay tại chỗ; U trả lại nét
+lenh _.ZOOM _W 4000,2800 7000,5593
+xong
+lenh _.ERASE _W 4050,3080 6950,3520
+phim ENTER
+xong
+cho 800
+lenh _.PLINE 4120,3110 _A _S 5502.5,3248 6885,3110 _L 6885,3100 _A _S 5502.5,3238 4120,3100 _L _C
+xong
+lenh TPA_CEILING_STEP
+cho 1000
+go n
+phim ENTER
+cho 500
+bam 5502.5,3238
+phim ENTER
+cho 800
+go u
+phim ENTER
+cho 800
+phim ENTER
+xong
+lenh (progn (setq o (vlax-ename->vla-object (entlast))) (princ (strcat "\nnet " (vla-get-layer o) " " (itoa (fix (* 1000 (vla-getbulge o 0)))) ".")) (princ))
+xong
+in dong
+mong "U: nét của người dùng về như cũ, vẫn cong" dong co "net 0 -99."
+lenh TPA_CEILING_STEP
+cho 1000
+go n
+phim ENTER
+cho 500
+bam 5502.5,3238
+phim ENTER
+cho 800
+phim ENTER
+xong
+lenh (tran "k" 0)
+lenh (cong "frame" 0)
+xong
+in dong
+mong "đường kín có cạnh cong thành trần vòm, đủ khung, ty treo" dong co "k= 4120,3100 6885,3100 6885,3110 4120,3110 | A_Wall frame 4120,3140,6885,3278 hanger.1 4120,3140,6885,3500 con 2."
+anh tu-net-cong
+
+## N Từ nét hở: một LINE xiên thành trần dốc (trần áp mái), một ARC thành trần vòm
+lenh _.ZOOM _W 900,2600 7100,9000
+xong
+lenh _.ERASE _W 1050,3080 3950,3520 _W 4050,3080 6950,3520
+phim ENTER
+xong
+cho 800
+lenh _.LINE 3885,3300 1120,3000
+phim ENTER
+xong
+lenh _.ARC 4120,3100 5502.5,3238 6885,3100
+xong
+lenh TPA_CEILING_STEP
+cho 1000
+go n
+phim ENTER
+cho 500
+bam 2502.5,3150
+bam 5502.5,3238
+phim ENTER
+cho 800
+phim ENTER
+xong
+lenh (tran "m" 1)
+lenh (tran "n" 0)
+lenh (cong "frame" 0)
+xong
+in dong
+mong "LINE vẽ từ phải sang: tấm dày đều, hai đầu đứng, khung dốc theo, ty treo tới sàn" dong co "m= 1120,3000 3885,3300 3885,3310 1120,3010 | A_Wall frame 1120,3040,3885,3340 hanger.1 1120,3040,3885,3500 con 2."
+mong "ARC: tấm vòm, khung cong theo, ty treo tới sàn" dong co "n= 4120,3100 6885,3100 6885,3110 4120,3110 | A_Wall frame 4120,3140,6885,3278 hanger.1 4120,3140,6885,3500 con 2."
+anh tu-net-ho

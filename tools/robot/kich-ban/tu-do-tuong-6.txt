@@ -1,0 +1,132 @@
+# Rà "tự do" (AGENTS mục 37) — tường nối nhau (một nét ngoài chung, hai phòng): bấm MỘT tường rồi Delete, OOPS, đổi màu, chép, xoay chép
+kem _dem-tuong
+lenh _.OSMODE 0
+lenh _.ZOOM _W -3000,-3000 11000,10000
+xong
+
+## Nhà 6 × 4 m, vách giữa ở x = 3000 có một cửa đi
+lenh TPA_WALL_DRAW
+cho 1500
+go 0,0
+phim ENTER
+go 6000,0
+phim ENTER
+go 6000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_WALL_DRAW
+cho 1500
+go 3000,0
+phim ENTER
+go 3000,4000
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 3000,1500
+cho 800
+phim ESC
+xong
+lenh (lay)
+lenh (ke "DAU")
+xong
+in dong
+mong "hai tường, một nét ngoài, một nét trong, một hatch" dong co "DAU tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai47000 dt235"
+anh hai-phong
+
+## Tô màu nét tường rồi bấm vách giữa + Delete: chỉ vách mất, nét còn lại giữ màu
+lam _.UNDO _M
+lam _.CHPROP !ngoai  _C 1 
+lenh (ke "MAU")
+xong
+in dong
+bam 3050,3300
+cho 700
+in chon
+anh chon-vach
+phim DEL
+xong
+cho 500
+lenh (ke "XOAVACH")
+xong
+in dong
+mong "bấm vách + Delete: chỉ vách và cửa của nó mất" dong co "XOAVACH tim1 bien2 to1 net2 hatch1 cua/0 kin dai40800 dt204"
+in tatca
+anh xoa-vach
+lam _.OOPS
+lenh (ke "OOPS")
+xong
+in dong
+mong "OOPS: đủ hai tường như trước, không thêm tường lạ" dong co "OOPS tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai47000 dt235"
+mong "OOPS: tường bao không bị đọc thành tường tự do" dong khong "tường tự do"
+in tatca
+anh oops-vach
+lam TPA_WALL_REGEN
+lenh (ke "OOPS2")
+xong
+mong "vẽ lại sau OOPS: không đổi gì" dong co "OOPS2 tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai47000 dt235"
+lam _.UNDO _B
+
+## Một lần Ctrl+Z sau khi bấm vách + Delete
+bam 3050,3300
+cho 700
+phim DEL
+xong
+cho 500
+phim CTRL+Z
+xong
+cho 500
+lenh (ke "LUI")
+xong
+in dong
+mong "Ctrl+Z một lần: vách và cửa về đủ" dong co "LUI tim2 bien2 to1 net2 hatch1 cua/TUONG kin dai47000 dt235"
+
+## Đổi màu cả bốn thứ rồi chép cả nhà sang bên: bản chép giữ màu, thành nhà riêng
+lam _.UNDO _M
+lam _.CHPROP !ngoai !to0 !cua0  _C 3 
+lenh (setq tat (ssget "_X" (list (cons 8 "A_Wall,A_Hatch,A_Door and Window"))))
+lam _.COPY !tat  0,0 9000,700 
+xong
+lenh (ke "CHEP")
+xong
+in dong
+mong "chép cả nhà: nhà thứ hai đủ tường, cửa, hatch" dong co "CHEP tim4 bien4 to2 net4 hatch2 cua/TUONG/TUONG kin dai94000 dt470"
+in tatca
+anh chep-nha
+lam _.UNDO _B
+
+## Xoay có chép (ROTATE Copy) và phóng có chép (SCALE Copy)
+lam _.UNDO _M
+lenh (setq tat (ssget "_X" (list (cons 8 "A_Wall,A_Hatch,A_Door and Window"))))
+lam _.ROTATE !tat  9000,0 _C 90
+xong
+lenh (ke "XOAYCHEP")
+xong
+in dong
+mong "xoay có chép: nhà gốc đứng yên, nhà chép đủ tường, cửa" dong co "XOAYCHEP tim4 bien4 to2 net4 hatch2 cua/TUONG/TUONG kin dai94000 dt470"
+lenh _.ZOOM _E
+xong
+anh xoay-chep
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.SCALE !tat  -7000,0 _C 2
+xong
+lenh (ke "PHONGCHEP")
+xong
+in dong
+lenh _.ZOOM _E
+xong
+anh phong-chep
+lam _.UNDO _B

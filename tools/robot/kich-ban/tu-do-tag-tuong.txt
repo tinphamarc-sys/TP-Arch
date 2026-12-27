@@ -1,0 +1,107 @@
+# Tag tường: người dùng dời, xoay, sửa chữ, xóa, đổi màu / layer tag rồi bấm ⟳ → giữ nguyên; tường dời thì tag đi theo; bấm Tag tường lại thì tag đã xóa hiện lại (F 2284)
+lenh _.OSMODE 0
+lenh TPA_LEVELS_FORM
+cho 1500
+nut "Lưu"
+cho 1500
+xong
+lenh _.ZOOM _W -9000,-7000 22000,19000
+xong
+lenh TPA_GRID_QUICK
+cho 1200
+nhap "Từ trái sang phải" "9000"
+nhap "Từ dưới lên trên" "8000"
+nut "Vẽ"
+cho 800
+go -1500,-1500
+phim ENTER
+xong
+kem _phong
+kem _dem-tag
+lenh TPA_TAG_WALL
+cho 800
+go 2000,2000
+phim ENTER
+cho 1000
+xong
+lenh (tag "DAU")
+lam TPA_VIEW_UPDATE
+lenh (tag "KHONGDOI")
+in dong
+mong "⟳ khi chưa sửa gì: bốn tag y nguyên, không vẽ lại" dong co "KHONGDOI so4 giu4 | T100@2500,3650 | T100@3480,350 | T100@350,2000 r90 | T100@4650,2000 r90"
+anh tag-dau
+# mọi lệnh AutoCAD trên một tag, rồi ⟳
+lenh (setq d2 (ssadd (o 2500 300)))
+xong
+tudo "tag tường" !d2 "STRETCH" TPA_VIEW_UPDATE
+# dời + xoay một tag, gõ chữ tag thứ hai, xóa tag thứ ba, ⟳ hai lần
+lenh (progn (setq a (o 2500 300) b (o 300 2000) c (o 2500 3700) e (o 4700 2000)) (princ))
+xong
+lam _.MOVE !a  0,0 900,250
+lam _.ROTATE !a  3400,600 30
+lenh (go b "TUONG NGAN")
+lam _.ERASE !c 
+lenh (tag "TAY")
+lam TPA_VIEW_UPDATE
+lenh (tag "TAYVE")
+in dong
+mong "⟳ giữ tag đã dời, xoay, gõ chữ; tag đã xóa không hiện lại" dong co "TAYVE so3 giu3 | TUONG NGAN@350,2000 r90 | T100@4249,1090 r30 | T100@4650,2000 r90"
+lam TPA_VIEW_UPDATE
+lenh (tag "TAYVE2")
+in dong
+mong "⟳ lần nữa cũng y nguyên" dong co "TAYVE2 so3 giu3 | TUONG NGAN@350,2000 r90 | T100@4249,1090 r30 | T100@4650,2000 r90"
+anh sua-tay
+# kéo cạnh trên lên 1 m: tag tay ở yên, hai tag bên tự động về giữa, tag đã xóa vẫn vắng
+lenh _.STRETCH
+go _C
+phim ENTER
+go -600,3850
+phim ENTER
+go 5600,4500
+phim ENTER
+phim ENTER
+go 0,0
+phim ENTER
+go 0,1000
+phim ENTER
+xong
+lenh (tag "KEO")
+lam TPA_VIEW_UPDATE
+lenh (tag "KEOVE")
+in dong
+mong "kéo dài phòng: tag tự động về giữa tường mới, tag đặt tay ở yên" dong co "KEOVE so3 giu3 | TUONG NGAN@350,2500 r90 | T100@4249,1090 r30 | T100@4650,2500 r90"
+# dời cả phòng, không chọn tag: tag đi theo tường, tag tay giữ đúng chỗ so với tường
+lenh _.MOVE
+go _C
+phim ENTER
+go -600,-600
+phim ENTER
+go 200,200
+phim ENTER
+phim ENTER
+go 0,0
+phim ENTER
+go 700,-300
+phim ENTER
+xong
+lam TPA_VIEW_UPDATE
+lenh (tag "PHONGDOI")
+in dong
+mong "dời cả phòng: mọi tag đi theo, chỗ đặt tay giữ đúng so với tường" dong co "PHONGDOI so3 giu3 | TUONG NGAN@1050,2200 r90 | T100@4949,790 r30 | T100@5350,2200 r90"
+anh phong-doi
+lam _.U
+lam _.U
+lenh (tag "LUI")
+in dong
+mong "hoàn tác là tag về như trước khi dời phòng" dong co "LUI so3 giu3 | TUONG NGAN@350,2500 r90 | T100@4249,1090 r30 | T100@4650,2500 r90"
+# bấm Tag tường lại: tag đã xóa hiện lại, các tag khác y nguyên
+lenh TPA_TAG_WALL
+cho 800
+go 2000,2000
+phim ENTER
+cho 1000
+xong
+lenh (tag "BAMLAI")
+in dong
+mong "bấm Tag tường lại: tag đã xóa hiện lại, tag sửa tay giữ nguyên" dong co "BAMLAI so4 giu3 | T100@2500,4650 | TUONG NGAN@350,2500 r90 | T100@4249,1090 r30 | T100@4650,2500 r90"
+anh bam-lai

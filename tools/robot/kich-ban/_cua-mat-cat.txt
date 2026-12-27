@@ -1,0 +1,43 @@
+# Dùng chung cho kịch bản cửa / hốc trên mặt cắt: hai sàn (mặt 0 và 3600, dày 100), ba tường lõi 200 trát 15 | 20 tại x = 1000, 4000, 7000, cao 0–3500
+# (tuong) in mỗi mảnh tường một dòng, từ trái sang phải, từ dưới lên: tuong[khung bao, hatch, vữa từng mặt]
+
+lenh TPA_PALETTE
+cho 1000
+kem _mat-cat
+lenh (defun so4 (s) (while (< (strlen s) 6) (setq s (strcat "0" s))) s)
+lenh (defun tuong (/ s i e r a b) (setq s (ssget "_X" '((0 . "LWPOLYLINE") (-3 ("TPA_MC")))) i 0) (if s (while (< i (sslength s)) (setq e (ssname s i)) (if (= (loai e) "wall") (progn (vla-getboundingbox (vlax-ename->vla-object e) 'a 'b) (setq a (vlax-safearray->list a) r (cons (strcat (so4 (so (+ 50000 (car a)))) (so4 (so (+ 50000 (cadr a)))) "tuong[" (hop e) (theo e) "]") r)))) (setq i (1+ i)))) (foreach x (acad_strlsort r) (princ (strcat "\n" (substr x 13)))) (princ (strcat "\ntuong con " (itoa (length r)) ".")) (princ))
+xong
+nut "Kiến trúc"
+cho 400
+nut "Vẽ trên mặt cắt"
+cho 400
+lenh TPA_SLAB_PICK
+cho 1000
+go 0,0
+phim ENTER
+go 9000,0
+phim ENTER
+phim ENTER
+go 0,3600
+phim ENTER
+go 9000,3600
+phim ENTER
+phim ENTER
+phim ENTER
+xong
+lenh TPA_WALL_DRAW
+cho 1000
+nhap "Dày lõi tường" 200
+cho 300
+nhap "Vữa bên trái" 15
+cho 300
+nhap "Vữa bên phải" 20
+cho 300
+go 1000,1500
+phim ENTER
+go 4000,1500
+phim ENTER
+go 7000,1500
+phim ENTER
+phim ENTER
+xong

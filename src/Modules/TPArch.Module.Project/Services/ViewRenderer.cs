@@ -16,9 +16,7 @@ using TPArch.Core.Settings;
 namespace TPArch.Module.Project.Services
 {
     /// <summary>
-    /// Vẽ khung mặt bằng (tên + tỷ lệ dưới lưới) và ký hiệu cos (P2c-3). Mỗi đối tượng = BlockReference + block ẩn danh *U,
-    /// dữ liệu (tpa.planview / tpa.levelmark) nằm trên BlockReference. Cập nhật = vẽ lại NỘI DUNG block, giữ vị trí / góc / tỷ lệ
-    /// người dùng đã đặt (khung mặt bằng thì bám theo block lưới đi kèm). Gọi trong transaction của lệnh.
+    /// Vẽ khung nhìn: tên bản vẽ, ký hiệu cos, mặt cắt, trích đoạn, chú thích, bộ triển khai (mỗi loại một file partial). Gọi trong transaction của lệnh.
     /// </summary>
     internal sealed partial class ViewRenderer
     {
@@ -47,9 +45,6 @@ namespace TPArch.Module.Project.Services
             return restore;
         }
 
-        /// <summary>Tỷ lệ chú thích tại điểm (lệnh dùng — vd. tỷ lệ khung lúc tạo trích đoạn).</summary>
-        public double ScaleAtPoint(Vector2 point) => ScaleAt(point);
-
         /// <summary>Tỷ lệ chú thích tại điểm: lưới mặt bằng chứa điểm (tỷ lệ tầng), không có → Cài đặt.</summary>
         private double ScaleAt(Vector2 point) => GridAt(point)?.Grid.ScaleOr(LevelScales.Default(_base)) ?? LevelScales.Default(_base);
 
@@ -67,6 +62,9 @@ namespace TPArch.Module.Project.Services
             public void Dispose() => _owner._settings = _saved;
         }
 
+        /// <summary>Tỷ lệ trong Cài đặt: hình không có tỷ lệ riêng vẽ theo số này.</summary>
+        public double DefaultScale => LevelScales.Default(_base);
+
         public List<string> Warnings { get; } = new List<string>();
 
         /// <summary>Cao chữ riêng trong lúc vẽ một khung có tỷ lệ riêng (bộ triển khai phòng — TK2); null = theo tỷ lệ bản vẽ.</summary>
@@ -74,248 +72,22 @@ namespace TPArch.Module.Project.Services
 
         private double TextHeight => _textHeightOverride ?? SettingsRules.TextHeight(_settings);
 
-        // ---------- Khung mặt bằng ----------
-
-        private const string PlanComment = "TP-Arch: tên bản vẽ (thuộc tính TEN_BAN_VE / TY_LE — dữ liệu BIM trên block reference)";
-        private const string MarkComment = "TP-Arch: ký hiệu cos (thuộc tính COS / TEN_TANG — dữ liệu BIM trên block reference)";
-
-        public ObjectId CreatePlanView(PlanView view)
-        {
-            ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(SymbolObjects.PlanTitlePrefix, view.Id), PlanComment);
-            Dictionary<string, string> values = FillPlan((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), view);
-            var reference = new BlockReference(new Point3d(view.OriginX, view.OriginY, 0), blockId) { Rotation = view.Angle };
-            reference.SetDatabaseDefaults(_db);
-            reference.LayerId = Layer(LayerIds.Text);
-            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
-            reference.SetByLayer();
-            ToolBlocks.SetAttributes(_tr, reference, values);
-            EnvelopeStore.Write(_tr, reference, ViewStorage.PlanViews.Wrap(view));
-            Fingerprints.Stamp(_tr, reference, view.Id, BimKinds.PlanTitle);
-            return id;
-        }
-
-        /// <summary>
-        /// Vẽ lại khung: bám block lưới (nếu còn), tên / tỷ lệ theo khung công trình hiện tại. Block có tên <c>TPA_TEN_BV_…</c> (ADR-0011 I7):
-        /// tên + tỷ lệ là thuộc tính HIỆN — đối tác bấm đúp sửa được.
-        /// </summary>
-        public void UpdatePlanView(BlockReference reference, PlanView view)
-        {
-            if (view.GridHandle != 0 && _db.TryGetObjectId(new Handle(view.GridHandle), out ObjectId gridId) && !gridId.IsErased
-                && GridReader.TryRead(_tr, _tr.GetObject(gridId, OpenMode.ForRead)) is PlacedGrid placed)
-            {
-                view.OriginX = placed.OriginX;
-                view.OriginY = placed.OriginY;
-                view.Angle = placed.Angle;
-            }
-
-            ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.PlanTitlePrefix, view.Id),
-                SymbolObjects.PlanTitlePrefix, PlanComment, ignoreNestedCopies: true);
-            Dictionary<string, string> values = FillPlan((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), view);
-            reference.Position = new Point3d(view.OriginX, view.OriginY, 0);
-            reference.Rotation = view.Angle;
-            reference.ScaleFactors = new Scale3d(1);
-            ToolBlocks.SetAttributes(_tr, reference, values);
-            EnvelopeStore.Write(_tr, reference, ViewStorage.PlanViews.Wrap(view));
-            Fingerprints.Stamp(_tr, reference, view.Id, BimKinds.PlanTitle);
-            reference.RecordGraphicsModified(true);
-        }
-
-        /// <summary>Nét gạch chân + thuộc tính TEN_BAN_VE / TY_LE (căn giữa); trả về giá trị thuộc tính.</summary>
-        private Dictionary<string, string> FillPlan(BlockTableRecord block, PlanView view)
-        {
-            // B6c: tên + "TL" theo tỷ lệ của tầng; tầng chưa đặt riêng → tỷ lệ ghi riêng trên khung (bản vẽ cũ) → Cài đặt. Bóng trục theo lưới thật (lưới có sửa chưa quét
-            // được giữ nguyên tỷ lệ cũ — tên không lệch bóng).
-            double scale = LevelScales.Plan(_project, _base, view.LevelId, view.Scale);
-            if (LevelScales.Own(_project, view.LevelId) > 0)
-            {
-                view.Scale = scale; // sửa chữ TY_LE sau đó so với số này (SymbolEditSync)
-            }
-
-            PlacedGrid? grid = view.GridHandle != 0 ? GridByHandle(view.GridHandle) : null;
-            using (AtScale(scale))
-            {
-                PlanTitleLayout layout = ViewRules.PlanTitleLayout(
-                    _project.Grid, grid is null ? GridRenderer.BubbleRadius(_settings) : GridRenderer.BubbleRadius(_base, grid), TextHeight, ViewRules.PlanTitle(_project, view),
-                    ViewRules.ScaleText(scale),
-                    BottomDimReserve(view.GridHandle)); // dim tự động lòi khỏi bóng trục phía dưới → tên bản vẽ xuống dưới dim
-                return AddTitle(block, layout, Layer(LayerIds.Text));
-            }
-        }
-
         /// <summary>Tên bản vẽ dưới khung (mặt bằng / mặt cắt / trích đoạn): nét gạch chân đôi + thuộc tính TEN_BAN_VE / TY_LE (căn giữa).</summary>
         private Dictionary<string, string> AddTitle(BlockTableRecord block, PlanTitleLayout layout, ObjectId text)
         {
             AddAttribute(block, SymbolAttributeTags.Title, "Tên bản vẽ", layout.TitleCenter, layout.TitleHeight, text, centered: true);
-            Add(block, EntityFactory.CreateLine(layout.Underline), text);
-            Add(block, EntityFactory.CreateLine(new Segment2(
-                layout.Underline.Start - new Vector2(0, layout.TitleHeight * 0.12), layout.Underline.End - new Vector2(0, layout.TitleHeight * 0.12))), text);
+            using (As("gach"))
+            {
+                Add(block, EntityFactory.CreateLine(layout.Underline), text);
+                Add(block, EntityFactory.CreateLine(layout.SecondLine), text);
+            }
+
             AddAttribute(block, SymbolAttributeTags.Scale, "Tỷ lệ (vd. TL 1:100)", layout.ScaleCenter, layout.ScaleHeight, text, centered: true);
             return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 [SymbolAttributeTags.Title] = layout.Title,
                 [SymbolAttributeTags.Scale] = layout.ScaleText,
             };
-        }
-
-        // ---------- Ký hiệu cos ----------
-
-        public ObjectId CreateMark(LevelMark mark, Point3d position, double rotation)
-        {
-            if (string.IsNullOrEmpty(mark.Id))
-            {
-                mark.Id = Guid.NewGuid().ToString("D");
-            }
-
-            (ObjectId blockId, double scale, Dictionary<string, string> values) = MarkAtScale(null, mark, new Vector2(position.X, position.Y));
-            var reference = new BlockReference(position, blockId) { Rotation = rotation, ScaleFactors = new Scale3d(scale) };
-            reference.SetDatabaseDefaults(_db);
-            reference.LayerId = Layer(LayerIds.Text);
-            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
-            reference.SetByLayer();
-            ToolBlocks.SetAttributes(_tr, reference, values);
-            EnvelopeStore.Write(_tr, reference, ViewStorage.LevelMarks.Wrap(mark));
-            Fingerprints.Stamp(_tr, reference, mark.Id, BimKinds.LevelMark);
-            return id;
-        }
-
-        /// <summary>
-        /// Vẽ lại ký hiệu cos (giữ vị trí / góc người dùng đặt). Ký hiệu tự vẽ của công trình → block reference CHÍNH LÀ block đó (ở cấp ngoài
-        /// cùng, thuộc tính COS / TEN… điền chữ); mẫu tool → block <c>TPA_COS_…</c> có thuộc tính COS (hiện) / TEN_TANG (ẩn). ADR-0011 I7.
-        /// </summary>
-        public void UpdateMark(BlockReference reference, LevelMark mark)
-        {
-            if (string.IsNullOrEmpty(mark.Id) || ToolBlocks.IsCopy(_tr, _db, reference, o => ViewReader.TryReadMark(_tr, o) != null))
-            {
-                mark.Id = Guid.NewGuid().ToString("D");
-            }
-
-            ObjectId oldId = reference.BlockTableRecord;
-            (ObjectId blockId, double scale, Dictionary<string, string> values) = MarkAtScale(reference, mark, new Vector2(reference.Position.X, reference.Position.Y));
-
-            // Block động (ký hiệu cos của công ty, I8c): reference trỏ tới block ẩn danh theo trạng thái tham số — so với định nghĩa gốc, gán lại
-            // sẽ đưa mọi tham số (vị trí chữ, lật…) về mặc định.
-            ObjectId current = reference.IsDynamicBlock ? reference.DynamicBlockTableRecord : reference.BlockTableRecord;
-            if (current != blockId)
-            {
-                reference.BlockTableRecord = blockId;
-            }
-
-            reference.ScaleFactors = new Scale3d(scale);
-            if (oldId != blockId)
-            {
-                ToolBlocks.PurgeUnused(_tr, oldId, SymbolObjects.LevelMarkPrefix);
-            }
-
-            ToolBlocks.SetAttributes(_tr, reference, values);
-            EnvelopeStore.Write(_tr, reference, ViewStorage.LevelMarks.Wrap(mark));
-            Fingerprints.Stamp(_tr, reference, mark.Id, BimKinds.LevelMark);
-            reference.RecordGraphicsModified(true);
-        }
-
-        /// <summary>
-        /// Block cho ký hiệu (tự vẽ của công trình hoặc mẫu tool <c>TPA_COS_…</c>) + tỷ lệ chèn + giá trị thuộc tính. <paramref name="reference"/>
-        /// null = tạo mới; khác null = vẽ lại (block mẫu tool riêng của nó được xóa nội dung / đổi tên tại chỗ).
-        /// </summary>
-        /// <summary>Ký hiệu cos theo tỷ lệ của mặt bằng chứa nó (B6c — tỷ lệ tầng).</summary>
-        private (ObjectId Block, double Scale, Dictionary<string, string> Values) MarkAtScale(BlockReference? reference, LevelMark mark, Vector2 at)
-        {
-            using (AtScale(ScaleAt(at)))
-            {
-                return MarkTarget(reference, mark);
-            }
-        }
-
-        private (ObjectId Block, double Scale, Dictionary<string, string> Values) MarkTarget(BlockReference? reference, LevelMark mark)
-        {
-            string? cos = ViewRules.MarkText(_project, mark);
-            if (cos is null)
-            {
-                Warnings.Add("Có ký hiệu cos của tầng đã xóa — ghi \"?\" (xóa hoặc đặt lại ký hiệu đó).");
-                cos = "?";
-            }
-
-            string levelName = _project.Levels.FirstOrDefault(l => l.Id == mark.LevelId)?.Name ?? string.Empty;
-            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                [SymbolAttributeTags.Level] = cos,
-                [SymbolAttributeTags.LevelName] = levelName,
-            };
-
-            if (CustomMarkBlock() is ObjectId customId)
-            {
-                var symbol = (BlockTableRecord)_tr.GetObject(customId, OpenMode.ForRead);
-                foreach (ObjectId id in symbol)
-                {
-                    if (_tr.GetObject(id, OpenMode.ForRead) is AttributeDefinition definition && !definition.Constant)
-                    {
-                        string tag = definition.Tag.ToUpperInvariant();
-                        if (tag.Contains("COS"))
-                        {
-                            values[definition.Tag] = cos;
-                        }
-                        else if (tag.Contains("TEN") || tag.Contains("TANG") || tag.Contains("NAME"))
-                        {
-                            values[definition.Tag] = levelName;
-                        }
-                    }
-                }
-
-                return (customId, LevelMarkSymbol.InsertScale(_project.LevelMarkerScale, _settings.DrawingScale), values);
-            }
-
-            string name = SymbolObjects.BlockName(SymbolObjects.LevelMarkPrefix, mark.Id);
-            ObjectId blockId = reference is null
-                ? ToolBlocks.Create(_tr, _db, name, MarkComment)
-                : ToolBlocks.Prepare(_tr, _db, reference, name, SymbolObjects.LevelMarkPrefix, MarkComment, ignoreNestedCopies: true);
-            FillMark((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), cos);
-            return (blockId, 1, values);
-        }
-
-        /// <summary>Block ký hiệu cos tự vẽ của công trình — chỉ dùng khi có thuộc tính chứa "COS" (để chữ cos sửa được); không → mẫu tool.</summary>
-        private ObjectId? CustomMarkBlock()
-        {
-            if (string.IsNullOrEmpty(_project.LevelMarkerBlock))
-            {
-                return null;
-            }
-
-            ObjectId symbolId = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, _project.LevelMarkerBlock); // tên theo mã dự án (27/11)
-            if (symbolId.IsNull)
-            {
-                Warnings.Add($"Không thấy block ký hiệu cos \"{_project.LevelMarkerBlock}\" — dùng mẫu của tool.");
-                return null;
-            }
-
-            var symbol = (BlockTableRecord)_tr.GetObject(symbolId, OpenMode.ForRead);
-            foreach (ObjectId id in symbol)
-            {
-                if (_tr.GetObject(id, OpenMode.ForRead) is AttributeDefinition definition && !definition.Constant
-                    && definition.Tag.ToUpperInvariant().Contains("COS"))
-                {
-                    return symbolId;
-                }
-            }
-
-            Warnings.Add($"Block ký hiệu cos \"{_project.LevelMarkerBlock}\" chưa có thuộc tính COS — dùng mẫu của tool (thêm thuộc tính COS vào block để dùng).");
-            return null;
-        }
-
-        /// <summary>Mẫu cos của tool: ▽ + nét + thuộc tính COS (hiện) / TEN_TANG (ẩn).</summary>
-        private void FillMark(BlockTableRecord block, string cos)
-        {
-            ObjectId layer = Layer(LayerIds.Text);
-            LevelMarkShape shape = ViewRules.DefaultMark(cos, TextHeight);
-            Vector2 a = shape.Triangle[0];
-            Vector2 b = shape.Triangle[1];
-            Vector2 c = shape.Triangle[2];
-            Add(block, new Solid(a.ToPoint3d(), b.ToPoint3d(), c.ToPoint3d(), c.ToPoint3d()), layer);
-            foreach (Segment2 line in shape.Lines)
-            {
-                Add(block, EntityFactory.CreateLine(line), layer);
-            }
-
-            AddAttribute(block, SymbolAttributeTags.Level, "Cos (vd. +3.600)", shape.TextPosition, shape.TextHeight, layer, centered: false);
-            ToolBlocks.AddAttributeDefinitions(_tr, _db, block.ObjectId, new[] { (SymbolAttributeTags.LevelName, "Tên tầng") }, Point3d.Origin);
         }
 
         /// <summary>Thuộc tính HIỆN (ATTDEF) trên layer chữ, căn giữa hoặc chân trái.</summary>
@@ -335,10 +107,13 @@ namespace TPArch.Module.Project.Services
             EntityFactory.ReadableText(_tr, _db, attribute); // file đối tác: kiểu chữ hiện hành không có chữ Việt
             block.AppendEntity(attribute);
             _tr.AddNewlyCreatedDBObject(attribute, true);
+            attribute.SetByLayer(); // không lấy màu người dùng đang để ở CECOLOR
             if (centered)
             {
                 attribute.AdjustAlignment(_db);
             }
+
+            _parts?.Add((attribute, FrameShapes.TextRole(tag)));
         }
 
         /// <summary>
@@ -457,6 +232,7 @@ namespace TPArch.Module.Project.Services
             _tr.AppendTo(block, entity);
             entity.SetByLayer();
             _capture?.Add(entity);
+            _parts?.Add((entity, _role));
         }
 
         private ObjectId Layer(string id)
@@ -472,6 +248,7 @@ namespace TPArch.Module.Project.Services
             double scale = GridRenderer.BubbleScale(_settings); // cùng nguồn với khoảng đầu trục → tâm bóng (GridRenderer.BubbleRadius) của bố trí khung
             BlockReference bubble = GridBubbleBlocks.Insert(_tr, _db, block, bubbleBlock, center, scale, 0, name ?? string.Empty, Layer(LayerIds.WallTag));
             _capture?.Add(bubble);
+            _parts?.Add((bubble, _role));
         }
     }
 
@@ -491,10 +268,13 @@ namespace TPArch.Module.Project.Services
                 return null;
             }
 
+            // Gốc của mặt bằng = gốc lưới của nó: tên bản vẽ người dùng dời đi đâu cũng được. Mặt bằng không còn lưới → theo tên như trước.
             PlanView view = ViewStorage.PlanViews.Unwrap(envelope!);
-            view.OriginX = reference.Position.X;
-            view.OriginY = reference.Position.Y;
-            view.Angle = reference.Rotation;
+            PlacedGrid? grid = view.GridHandle != 0 && reference.Database.TryGetObjectId(new Handle(view.GridHandle), out ObjectId gridId) && !gridId.IsErased
+                ? GridReader.TryRead(tr, tr.GetObject(gridId, OpenMode.ForRead)) : null;
+            view.OriginX = grid?.OriginX ?? reference.Position.X;
+            view.OriginY = grid?.OriginY ?? reference.Position.Y;
+            view.Angle = grid?.Angle ?? reference.Rotation;
             return view;
         }
 
@@ -639,6 +419,44 @@ namespace TPArch.Module.Project.Services
             return (deploys, copied);
         }
 
+        /// <summary>
+        /// Bản chèn trong Model có thể là đường cắt, khung mặt cắt, vùng trích, trích đoạn: khối tool vẽ (kể cả người dùng đã đổi tên hoặc biến thành khối động), khối ký hiệu của công ty,
+        /// khối ẩn danh của bản vẽ cũ. Đi theo bảng khối, không quét cả bản vẽ (người dùng 16/12); người gọi đọc dữ liệu để biết chắc.
+        /// </summary>
+        public static List<ObjectId> FrameIds(Transaction tr, Database db, SectionCutBlockMap company)
+        {
+            ObjectId companyId = company.Enabled ? ToolBlocks.Find(tr, db, company.BlockName) : ObjectId.Null;
+            return Inserts(tr, db, record => record.ObjectId == companyId
+                || (record.IsAnonymous ? record.Name.StartsWith("*U", StringComparison.OrdinalIgnoreCase) : ViewRenderer.IsFrameBlock(record))).Select(r => r.ObjectId).ToList();
+        }
+
+        /// <summary>Tên bản vẽ của các khung mặt bằng tầng cũ (<c>tpa.planview</c>).</summary>
+        public static List<PlanView> PlanTitles(Transaction tr, Database db) =>
+            Inserts(tr, db, ViewRenderer.IsPlanTitle).Select(r => TryReadPlan(tr, r)).Where(v => v != null).Select(v => v!).ToList();
+
+        /// <summary>Bản chèn trong Model, có dữ liệu, của các khối <paramref name="which"/> nhận: đi từ bảng khối nên không phải mở từng nét của bản vẽ (người dùng 16/12: quét cả bản vẽ thì lag).</summary>
+        private static IEnumerable<BlockReference> Inserts(Transaction tr, Database db, Func<BlockTableRecord, bool> which)
+        {
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            ObjectId modelId = table[BlockTableRecord.ModelSpace];
+            foreach (ObjectId recordId in table)
+            {
+                if (recordId.IsErased || !(tr.GetObject(recordId, OpenMode.ForRead) is BlockTableRecord record) || record.IsLayout || record.IsFromExternalReference || record.IsDependent
+                    || !which(record))
+                {
+                    continue;
+                }
+
+                foreach (ObjectId id in record.GetBlockReferenceIds(true, false))
+                {
+                    if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference && reference.OwnerId == modelId && !reference.ExtensionDictionary.IsNull)
+                    {
+                        yield return reference;
+                    }
+                }
+            }
+        }
+
         /// <summary>Chú thích định nghĩa block neo bộ triển khai (= <c>ViewRenderer.DeployComment</c>).</summary>
         internal const string RoomDeployAnchorComment = "TP-Arch: neo bộ triển khai phòng — dời neo rồi ⟳ là cả bộ dời theo; các nét của bộ là đối tượng rời có thẻ TPA_REPR";
 
@@ -723,46 +541,18 @@ namespace TPArch.Module.Project.Services
                 .Any(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>
-        /// Khung khung nhìn (I7b) vẽ lại được không: bản COPY chưa đồng bộ → không (trùng mã); chữ sửa chưa quét → không; khung mặt cắt / trích
-        /// đoạn bị xoay / lật / co giãn chưa quét → không (⟳ dựng thẳng lại sẽ ghi đè im lặng). Trả block reference mở để ghi, hoặc null.
+        /// Khung hình vẽ lại riêng được không (đổi tỷ lệ khung tên, đổi mẫu ký hiệu cos): bản COPY chưa có mã riêng, hoặc có chữ sửa chưa quét → không. Trả bản chèn mở để ghi, hoặc null.
         /// </summary>
-        /// <summary>Như <see cref="Writable(Transaction, Database, ObjectId, string, ref int, ref int)"/> cho MỘT khung (bảng nhỏ khung tên — B6c3).</summary>
         internal static BlockReference? WritableFrame(Transaction tr, Database db, ObjectId id, string kind)
         {
-            int pending = 0;
-            int copies = 0;
-            return Writable(tr, db, id, kind, ref pending, ref copies);
-        }
-
-        private static BlockReference? Writable(Transaction tr, Database db, ObjectId id, string kind, ref int pending, ref int copies)
-        {
             var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
-            if (ToolBlocks.IsCopy(tr, db, reference, o => ViewFrameSync.KindOf(tr, o) == kind))
-            {
-                copies++;
-                return null;
-            }
-
-            if (HasPendingText(tr, reference) || ((kind == BimKinds.Section || kind == BimKinds.Detail) && HasPendingTilt(tr, reference))
-                || (kind == BimKinds.SectionCut && HasPendingDynamic(tr, reference)))
-            {
-                pending++;
-                return null;
-            }
-
-            return reference;
+            return ToolBlocks.IsCopy(tr, db, reference, o => ViewFrameSync.KindOf(tr, o) == kind) || HasPendingText(tr, reference) ? null : reference;
         }
 
         /// <summary>Tham số động (block công ty — I8d) đối tác kéo mà chưa quét: ⟳ đặt lại tham số theo dữ liệu sẽ ghi đè.</summary>
         public static bool HasPendingDynamic(Transaction tr, BlockReference reference) =>
             Fingerprints.Read(tr, reference) is BimFingerprint stamped && stamped.Handle == reference.Handle.Value
             && ToolBlocks.DynamicChanges(stamped, Fingerprints.Capture(tr, reference, stamped.BimId, stamped.Kind)).Count > 0;
-
-        /// <summary>Khung bị xoay / lật / co giãn khác lúc tool ghi (khung mặt cắt / trích đoạn luôn thẳng, tỷ lệ 1).</summary>
-        public static bool HasPendingTilt(Transaction tr, BlockReference reference) =>
-            Fingerprints.Read(tr, reference) is BimFingerprint stamped && stamped.Handle == reference.Handle.Value
-            && ChangeScanner.Diff(stamped, Fingerprints.Capture(tr, reference, stamped.BimId, stamped.Kind))
-                .Any(f => f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror || f.Field == ChangeFields.Scale);
 
         public static (int Plans, int Marks) UpdateAll(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, ICollection<string> warnings)
         {
@@ -779,7 +569,7 @@ namespace TPArch.Module.Project.Services
             foreach ((ObjectId id, PlanView view) in set.Plans)
             {
                 progress.Step();
-                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                 if (ToolBlocks.IsCopy(tr, db, reference, o => ViewReader.TryReadPlan(tr, o) != null))
                 {
                     copies++; // bản COPY chưa đồng bộ — vẽ lại sẽ thành hai khung cùng mã (SymbolEditSync bỏ bản sao)
@@ -804,7 +594,7 @@ namespace TPArch.Module.Project.Services
                     continue; // ký hiệu cos của trục cos bản cũ — FollowAll vừa thay bằng ký hiệu dùng chung
                 }
 
-                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                 if (ToolBlocks.HasPendingEdits(tr, reference))
                 {
                     pending++;
@@ -814,58 +604,40 @@ namespace TPArch.Module.Project.Services
                 renderer.UpdateMark(reference, mark);
             }
 
-            // Đường cắt / khung mặt cắt / khung vùng trích / trích đoạn có sửa chưa quét, hoặc bản COPY chưa đồng bộ → giữ nguyên (I7b).
-            foreach ((ObjectId id, SectionCut cut) in set.Cuts)
+            // Đường cắt, vùng trích và hình của chúng. Lưới, tường vừa kéo cùng lượt mà tường chưa đọc xong (số cũ) → để lượt cuối vẽ (ViewFrameSync). Chữ đối tác sửa chưa quét → giữ nguyên.
+            ViewFollowBook book = ViewFrameSync.Notes(db);
+            ViewFrameSet? frames = null;
+            if (EditSync.IsBehind(db))
             {
-                progress.Step();
-                if (Writable(tr, db, id, BimKinds.SectionCut, ref pending, ref copies) is BlockReference reference)
-                {
-                    renderer.UpdateCut(reference, cut);
-                }
+                book.All = set.Cuts.Count + set.Sections.Count + set.Callouts.Count + set.Details.Count > 0;
             }
-
-            foreach ((ObjectId id, SectionView view) in set.Sections)
+            else
             {
-                progress.Step();
-                if (Writable(tr, db, id, BimKinds.Section, ref pending, ref copies) is BlockReference reference)
-                {
-                    renderer.UpdateSection(reference, view);
-                }
+                frames = new ViewFrameSet(tr, db, renderer, set.Cuts.Select(c => c.Id).Concat(set.Sections.Select(s => s.Id)).Concat(set.Callouts.Select(c => c.Id))
+                    .Concat(set.Details.Select(d => d.Id)), warnings);
+                frames.Settle(book.Handles, all: true);
+                frames.DrawSections(progress.Step);
+                pending += frames.Held;
             }
 
             // Dim + tag tự động (R6b): theo tường hiện tại, bám lưới.
-            foreach ((ObjectId id, AnnotationSet annotation) in set.DimSets)
+            foreach ((ObjectId id, AnnotationSet annotation) in renderer.OwnSets(set.DimSets))
             {
                 progress.Step();
-                renderer.UpdateAnnotation((BlockReference)tr.GetObject(id, OpenMode.ForWrite), annotation, dims: true);
+                renderer.UpdateAnnotation((BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true), annotation, dims: true);
             }
 
             renderer.SyncFollowingDimRegions(); // V8a: bộ dim quét chọn đang Đồng bộ theo lại tường / cửa (chỉ ghi khi có dim đổi; dim sửa tay giữ)
 
-            foreach ((ObjectId id, AnnotationSet annotation) in set.TagSets)
+            // Vừa kéo cả trục, tường và tag thì lệnh của trục chạy trước lệnh của tường: tường còn là số cũ, tag trông như bị dời riêng → để lượt ⟳ sau.
+            foreach ((ObjectId id, AnnotationSet annotation) in EditSync.IsBehind(db) ? new List<(ObjectId Id, AnnotationSet Set)>() : renderer.OwnSets(set.TagSets))
             {
                 progress.Step();
-                renderer.UpdateAnnotation((BlockReference)tr.GetObject(id, OpenMode.ForWrite), annotation, dims: false);
+                renderer.UpdateAnnotation((BlockReference)tr.GetObject(id, OpenMode.ForRead), annotation, dims: false);
             }
 
             // Trích đoạn sau cùng: nét chép lại từ mặt bằng (đã cập nhật ở trên).
-            foreach ((ObjectId id, CalloutBoundary callout) in set.Callouts)
-            {
-                progress.Step();
-                if (Writable(tr, db, id, BimKinds.Callout, ref pending, ref copies) is BlockReference reference)
-                {
-                    renderer.UpdateCallout(reference, callout);
-                }
-            }
-
-            foreach ((ObjectId id, DetailView view) in set.Details)
-            {
-                progress.Step();
-                if (Writable(tr, db, id, BimKinds.Detail, ref pending, ref copies) is BlockReference reference)
-                {
-                    renderer.UpdateDetail(reference, view);
-                }
-            }
+            frames?.DrawDetails(progress.Step);
 
             if (pending > 0)
             {
@@ -874,7 +646,7 @@ namespace TPArch.Module.Project.Services
 
             if (copies > 0)
             {
-                warnings.Add($"{copies} bản COPY tên bản vẽ / đường cắt / khung mặt cắt / trích đoạn chưa đồng bộ — giữ nguyên, không vẽ lại (xóa bản sao; mặt cắt / trích đoạn mới tạo bằng tool).");
+                warnings.Add($"{copies} bản COPY tên bản vẽ chưa đồng bộ, giữ nguyên, không vẽ lại.");
             }
 
             // Bản vẽ theo kịch bản (R5a): chép lại từ mặt bằng tầng theo bộ kịch bản hiện tại.

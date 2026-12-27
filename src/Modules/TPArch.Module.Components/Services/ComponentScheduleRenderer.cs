@@ -19,7 +19,7 @@ namespace TPArch.Module.Components.Services
 {
     /// <summary>
     /// Bảng thống kê cấu kiện (R3d): đối tượng AutoCAD Table trong không gian đang vẽ (ADR-0011 I7d), dữ liệu "tpa.componentschedule" + vân tay.
-    /// Cập nhật = đổ lại nội dung bảng (giữ chỗ người dùng đặt, tiêu đề riêng; bảng *U cũ chuyển sang Table). Số liệu: <see cref="Collect"/> đọc
+    /// Cập nhật = chỉ sửa ô có số liệu đổi, giữ mọi thứ người dùng sửa tay (<see cref="ToolTables"/>; bảng *U cũ chuyển sang Table). Số liệu: <see cref="Collect"/> đọc
     /// cột / dầm / sàn / tường (lanh tô) của Model.
     /// </summary>
     internal static class ComponentScheduleRenderer
@@ -33,7 +33,7 @@ namespace TPArch.Module.Components.Services
         }
 
         /// <summary>Vẽ lại mọi bảng thống kê cấu kiện (bỏ qua bảng có ô sửa tay chưa quét + báo). Không có bảng → không tính gì, trả về 0.</summary>
-        public static int UpdateAll(Transaction tr, Database db, ProjectSettings settings)
+        public static int UpdateAll(Transaction tr, Database db)
         {
             List<BlockReference> schedules = Schedules(tr, db);
             if (schedules.Count == 0)
@@ -51,19 +51,17 @@ namespace TPArch.Module.Components.Services
                     continue;
                 }
 
-                Redraw(tr, db, settings, reference, data);
+                ToolTables.Render(tr, db, reference, Content(tr, reference, data), BimKinds.Schedule);
             }
 
             ToolTables.ReportSkipped(db, skipped);
             return schedules.Count - skipped;
         }
 
-        /// <summary>Vẽ lại một bảng (đồng bộ / bộ áp — <see cref="ComponentTableSource"/>).</summary>
-        public static void Redraw(Transaction tr, Database db, ProjectSettings settings, BlockReference reference, ComponentData data)
+        public static TableSpec Content(Transaction tr, BlockReference reference, ComponentData data)
         {
             ComponentSchedule schedule = ComponentScheduleStorage.Serializer.Unwrap(EnvelopeStore.Read(tr, reference)!);
-            ToolTables.Render(tr, db, reference, ComponentScheduleRules.Table(data.Rows(schedule.LevelId), schedule), Layer(tr, db, settings),
-                BimKinds.Schedule);
+            return ComponentScheduleRules.Table(data.Rows(schedule.LevelId), schedule);
         }
 
         public static bool Any(Transaction tr, Database db) => Schedules(tr, db).Any();
@@ -183,23 +181,11 @@ namespace TPArch.Module.Components.Services
 
         public bool Handles(DataEnvelope? envelope) => ComponentScheduleStorage.IsSchedule(envelope);
 
-        public void Redraw(Transaction tr, Database db, BlockReference table)
-        {
-            if (Handles(EnvelopeStore.Read(tr, table)))
-            {
-                ComponentScheduleRenderer.Redraw(tr, db, ComponentsRuntime.CurrentSettings(), table, ComponentScheduleRenderer.Collect(tr, db));
-            }
-        }
+        public TableSpec? Content(Transaction tr, Database db, BlockReference table) =>
+            Handles(EnvelopeStore.Read(tr, table)) ? ComponentScheduleRenderer.Content(tr, table, ComponentScheduleRenderer.Collect(tr, db)) : null;
 
-        public int ApplyCells(Transaction tr, Database db, BlockReference table, IReadOnlyList<TableCellEdit> cells, ICollection<string> notes)
-        {
-            foreach (TableCellEdit cell in cells)
-            {
-                notes.Add(TableObjects.ComputedNote(cell));
-            }
-
-            return 0;
-        }
+        /// <summary>Mọi ô do tool tính từ bản vẽ: không có ô nào đổi được mô hình, bảng giữ chữ người dùng gõ.</summary>
+        public IReadOnlyList<TableCellEdit> ApplyCells(Transaction tr, Database db, BlockReference table, IReadOnlyList<TableCellEdit> cells, ICollection<string> notes) => Array.Empty<TableCellEdit>();
     }
 
     /// <summary>Số liệu đã thu thập cho bảng thống kê cấu kiện.</summary>

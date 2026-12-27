@@ -4572,9 +4572,14 @@ namespace TPArch.Core.Project
         /// Block cửa theo mẫu (spec door-views.md): giãn mẫu đúng cỡ (<see cref="DoorSamples.Fit"/>), nét → polyline layer cửa (nét cắt trên mặt cắt, nét thấy trên mặt đứng, nét đứt
         /// → nét khuất), hatch → vật liệu ⚙ Tiêu chuẩn (câu 4; vật liệu không hatch → bỏ, hatch lạ giữ mẫu gốc).
         /// </summary>
-        /// <summary>Block cửa theo mẫu đặt ngoài hình triển khai (bảng cửa — spec project/door-board.md B2): cùng tên / nét / tham số động như cửa trên mặt đứng triển khai.</summary>
-        public static DeployDoorBlock SampleDoorBlock(string code, string viewKind, DoorSample sample, double width, double height, Vector2 at, DeploySource source) =>
-            DoorBlock(null!, code, viewKind, sample, width, height, at, false, source, false);
+        /// <summary>
+        /// Block cửa theo mẫu đặt ngoài hình triển khai (bảng cửa — spec project/door-board.md B2; cửa vẽ thẳng trên mặt cắt / mặt đứng): cùng tên / nét / tham số động như cửa trên hình triển khai.
+        /// </summary>
+        /// <param name="mirror">Bản chèn sẽ bị lật (mẫu có chữ → block riêng đã lật sẵn nét).</param>
+        /// <param name="cut">Nét cắt (cửa trên mặt cắt) thay vì nét thấy.</param>
+        /// <param name="sectionDepth">Mặt cắt: bề sâu theo tường; null = đúng bề sâu mẫu.</param>
+        public static DeployDoorBlock SampleDoorBlock(string code, string viewKind, DoorSample sample, double width, double height, Vector2 at, DeploySource source, bool mirror = false, bool cut = false,
+            double? sectionDepth = null) => DoorBlock(null!, code, viewKind, sample, width, height, at, mirror, source, cut, sectionDepth);
 
         private static DeployDoorBlock DoorBlock(RoomDeployInput input, string code, string viewKind, DoorSample sample, double width, double height, Vector2 at, bool mirror,
             DeploySource source, bool cut, double? sectionDepth = null)

@@ -164,6 +164,12 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
+                if (patch.BubbleShow == true)
+                {
+                    // Bật bóng ở bảng = muốn thấy bóng: cả bóng đã xóa tay cùng phía ở chỗ đặt này.
+                    db.Run(tr => GridAxisEditSync.ShowBubbles(tr, db, panel.Anchor, GridBubbles.SameSide(source, axisId, patch.BubbleAtEnd, options)));
+                }
+
                 SaveGrid(doc, ed, service, settings, blocks, entry.Id, result.System);
                 PrintWarnings(ed, result.Messages);
                 if (patch.BubbleOwn.HasValue)

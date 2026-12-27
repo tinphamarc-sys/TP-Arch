@@ -57,18 +57,12 @@ namespace TPArch.Module.Project.ViewModels
             SaveCommand = new RelayCommand(Save, () => _isDirty);
             EditLevelsCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelsForm));
             Templates = new TemplateLibraryViewModel(_commands);
-            GridQuickCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridQuick));
-            GridFromCurvesCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridFromCurves));
-            GridSingleCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridSingle));
-            LevelAxisCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelAxis));
             GridLibrary = new GridLibraryViewModel(_commands);
-            LevelSingleCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelSingle));
-            LevelScanCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelScan));
             LevelLibrary = new LevelLibraryViewModel(_commands);
 
             _service.Changed += (sender, args) => OnServiceChanged();
             Reload(_service.GetCurrent());
-            InitScenarios();
+            LoadScenarioOptions();
         }
 
         // ---------- Tầng đang vẽ ----------
@@ -278,26 +272,8 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand EditLevelsCommand { get; }
 
-        /// <summary>Template dự án trên máy (V5): danh sách + Lưu / Nhập / Gốc / Trước lần nạp.</summary>
+        /// <summary>Mẫu dự án trên máy (V5): danh sách + Trước lần nạp.</summary>
         public TemplateLibraryViewModel Templates { get; }
-
-        /// <summary>Vẽ lưới: bảng gọn → bấm điểm gốc → một lưới riêng (V4-2).</summary>
-        public ICommand GridQuickCommand { get; }
-
-        /// <summary>Quét lưới từ nét CAD → một lưới riêng.</summary>
-        public ICommand GridFromCurvesCommand { get; }
-
-        /// <summary>Trục đơn: bấm điểm đầu → điểm cuối = một trục tự do (13/12).</summary>
-        public ICommand GridSingleCommand { get; }
-
-        /// <summary>Vẽ cao độ: bảng gọn → bấm 2 điểm, mỗi tầng một nét + ký hiệu cos (V4-4, bảng gọn 13/12).</summary>
-        public ICommand LevelAxisCommand { get; }
-
-        /// <summary>Cos đơn: bấm 2 điểm = một nét cos riêng (13/12).</summary>
-        public ICommand LevelSingleCommand { get; }
-
-        /// <summary>Quét cao độ từ nét CAD (chọn layer, xuyên block / xref — 13/12).</summary>
-        public ICommand LevelScanCommand { get; }
 
         /// <summary>Bản nháp: khung đã nạp (kèm ký hiệu cos đang chọn) + thông tin chung đang hiện trên tab.</summary>
         internal ProjectModel BuildModel()

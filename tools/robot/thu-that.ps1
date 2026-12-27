@@ -3,7 +3,8 @@
   "Người máy thử": mở MỘT AutoCAD riêng với bản TP-Arch đang sửa rồi chạy kịch bản bằng chuột + phím thật, chụp ảnh, chấm đạt / không đạt (ADR-0034).
 .DESCRIPTION
   An toàn cho người dùng:
-  - mặc định: chuột + phím ẢO, AutoCAD thử nằm ở NỬA PHẢI màn hình, người dùng vẫn làm việc bình thường ở nửa trái;
+  - mặc định: chuột + phím ẢO, AutoCAD thử nằm ở NỬA PHẢI màn hình chính, người dùng vẫn làm việc bình thường ở phần còn lại;
+  - -Cho: chỗ khác người dùng nhường — phai | trai | tren | duoi (nửa màn hình chính) hoặc x,y,rộng,cao; nhớ trên máy cho các lần sau;
   - -ThatChuot: chuột + phím thật (cần cho kéo thả trong bảng) — chỉ chạy khi người dùng đã rời máy ít nhất -IdleMinutes phút, màn hình không khóa; chạm chuột / phím là dừng ngay
     (mã thoát 3 → thử lại sau);
   - chỉ gửi chuột / phím vào AutoCAD do script này mở, chỉ chụp cửa sổ của nó, chỉ đóng đúng nó — AutoCAD khác giữ nguyên;
@@ -12,6 +13,7 @@
   ./tools/robot/thu-that.ps1 dat-do                      # chạy tools/robot/kich-ban/dat-do.txt
   ./tools/robot/thu-that.ps1 dat-do -Dwg D:\Thu\A.dwg     # trên bản chép của A.dwg
   ./tools/robot/thu-that.ps1 dat-do -SkipBuild -WaitMinutes 120
+  ./tools/robot/thu-that.ps1 dat-do -Cho duoi             # nửa dưới màn hình chính; các lần sau khỏi gõ lại
 #>
 param(
     [Parameter(Mandatory = $true, Position = 0)][string]$Scenario,
@@ -22,7 +24,9 @@ param(
     [switch]$SkipBuild,
     [switch]$ThatChuot,
     # Giữ thư mục giả của lần trước (thử "đóng mở lại AutoCAD vẫn nhớ").
-    [switch]$KeepHome
+    [switch]$KeepHome,
+    # Chỗ đặt AutoCAD thử khi dùng chuột ảo: phai | trai | tren | duoi | x,y,rộng,cao. Nhớ trên máy.
+    [string]$Cho
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,6 +34,13 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $robotRoot = Join-Path $env:LOCALAPPDATA 'TP-Arch\robot'
 $script = if (Test-Path $Scenario) { (Resolve-Path $Scenario).Path } else { Join-Path $PSScriptRoot "kich-ban\$Scenario.txt" }
 if (-not (Test-Path $script)) { Write-Host "Không thấy kịch bản $script"; exit 2 }
+
+$placeFile = Join-Path $robotRoot 'cho-dat.txt'
+if ($Cho) {
+    if ($Cho -notmatch '^(phai|trai|tren|duoi|-?\d+,-?\d+,\d{3,},\d{3,})$') { Write-Host "Chỗ đặt lạ: $Cho — dùng phai | trai | tren | duoi | x,y,rộng,cao"; exit 2 }
+    New-Item -ItemType Directory -Path $robotRoot -Force | Out-Null
+    Set-Content -Path $placeFile -Value $Cho -Encoding ascii
+} elseif (Test-Path $placeFile) { $Cho = (Get-Content $placeFile -TotalCount 1).Trim() }
 
 if (-not $AcadVersion) {
     $AcadVersion = @('2026', '2025', '2024', '2023', '2022', '2021') | Where-Object { Test-Path (Join-Path $env:ProgramFiles "Autodesk\AutoCAD $_\acad.exe") } | Select-Object -First 1
@@ -102,7 +113,8 @@ try {
     try { $started = Start-Process -FilePath $acad -ArgumentList $arguments -WindowStyle Minimized -WorkingDirectory $run -PassThru }
     finally { 'TPARCH_DEV_BIN', 'TPARCH_DEV_HOME', 'TPARCH_ROBOT', 'TPARCH_ROBOT_AO' | ForEach-Object { Remove-Item "Env:\$_" -ErrorAction SilentlyContinue } }
 
-    & $exe $script $started.Id $pipe $run $fakeHome $(if ($ThatChuot) { 'that' } else { 'ao' })
+    $hands = if ($ThatChuot) { @('that') } elseif ($Cho) { @('ao', $Cho) } else { @('ao') }
+    & $exe $script $started.Id $pipe $run $fakeHome @hands
     $code = $LASTEXITCODE
     Write-Host "Kết quả + ảnh: $run"
     exit $code

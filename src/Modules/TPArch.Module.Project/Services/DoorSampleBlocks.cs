@@ -81,15 +81,21 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         internal ObjectId ViewDoorBlock(DoorViewBlockRequest request)
         {
-            DeployDoorBlock door = RoomDeployRules.SampleDoorBlock(request.Code, request.View, request.Sample, request.Width, request.Height, Vector2.Zero,
-                new DeploySource("opening", request.OpeningId));
-            // Block cùng tên + cùng NỘI DUNG đã có (hình triển khai dựng theo tỷ lệ của bộ) → dùng nguyên, không dựng lại theo tỷ lệ bản vẽ (block dùng chung — đổi là đổi mọi hình).
+            DeployDoorBlock Drawn(bool cut) => RoomDeployRules.SampleDoorBlock(request.Code, request.View, request.Sample, request.Width, request.Height, Vector2.Zero,
+                new DeploySource("opening", request.OpeningId), request.Mirror, cut, request.SectionDepth);
+            DeployDoorBlock door = Drawn(request.Cut);
+            request.MirroredContent = door.MirroredContent;
+
+            // Block cùng tên + cùng NỘI DUNG đã có (hình triển khai dựng theo tỷ lệ của bộ) → dùng nguyên, không dựng lại theo tỷ lệ bản vẽ (block dùng chung — đổi là đổi mọi hình). Bảng cửa và hình cắt
+            // vẽ cùng mẫu chỉ khác nét thấy / nét cắt: cũng dùng nguyên.
             ObjectId id = ToolBlocks.Find(_tr, _db, door.Name);
-            if (id.IsNull || !(_tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord existing)
-                || (existing.Comments ?? string.Empty).IndexOf("#" + SectionBlockRules.DoorContentHash(door) + "-", StringComparison.Ordinal) < 0)
+            string made = id.IsNull ? string.Empty : ((BlockTableRecord)_tr.GetObject(id, OpenMode.ForRead)).Comments ?? string.Empty;
+            bool Has(DeployDoorBlock content) => made.IndexOf("#" + SectionBlockRules.DoorContentHash(content) + "-", StringComparison.Ordinal) >= 0;
+            if (id.IsNull || !(Has(door) || (request.View == DoorViewKind.Section && Has(Drawn(!request.Cut)))))
             {
                 id = EnsureDoorBlock(door, _settings.DrawingScale > 0 ? _settings.DrawingScale : 100);
             }
+
             request.Warnings.AddRange(Warnings);
             Warnings.Clear();
             if (!id.IsNull)

@@ -102,6 +102,7 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     ViewSet existing = ViewReader.All(tr, db);
+                    List<(ObjectId Id, AnnotationSet Set)> tagSets = renderer.OwnSets(existing.TagSets); // bộ chép theo cả mặt bằng là bộ của mặt bằng chép
                     foreach (var target in targets)
                     {
                         long handle = target.Id.Handle.Value;
@@ -124,25 +125,25 @@ namespace TPArch.Module.Project.Commands
                         {
                             foreach (string part in content == TagContents.All ? new[] { TagContents.Walls, TagContents.Doors } : new[] { content })
                             {
-                                var old = existing.TagSets.FirstOrDefault(s => s.Set.GridHandle == handle && s.Set.Content == part);
-                                var legacy = existing.TagSets.FirstOrDefault(s => s.Set.GridHandle == handle && s.Set.Content == TagContents.All);
+                                var old = tagSets.FirstOrDefault(s => s.Set.GridHandle == handle && s.Set.Content == part);
+                                var legacy = tagSets.FirstOrDefault(s => s.Set.GridHandle == handle && s.Set.Content == TagContents.All);
                                 if (old.Set is null && legacy.Set != null)
                                 {
                                     // Bộ tag cũ (tường + cửa): phần này dùng lại bộ cũ, phần kia tách sang bộ mới (giữ nguyên tag đang có).
                                     legacy.Set.Content = part;
                                     old = legacy;
                                     string other = part == TagContents.Walls ? TagContents.Doors : TagContents.Walls;
-                                    if (content != TagContents.All // tag cả hai: lượt sau của vòng lặp tự tạo phần kia
-                                        && !existing.TagSets.Any(s => s.Set.GridHandle == handle && s.Set.Content == other))
+                                    if (!tagSets.Any(s => s.Set.GridHandle == handle && s.Set.Content == other))
                                     {
-                                        renderer.CreateAnnotation(new AnnotationSet { GridHandle = handle, Content = other }, false, target.Grid);
+                                        AnnotationSet split = renderer.SplitTags(legacy.Set, other);
+                                        tagSets.Add((renderer.CreateAnnotation(split, false, target.Grid), split));
                                         created++;
                                     }
                                 }
 
                                 if (old.Set != null)
                                 {
-                                    renderer.UpdateAnnotation((BlockReference)tr.GetObject(old.Id, OpenMode.ForWrite), old.Set, false);
+                                    renderer.UpdateAnnotation((BlockReference)tr.GetObject(old.Id, OpenMode.ForRead), old.Set, false, again: true);
                                     updated++;
                                 }
                                 else
@@ -201,7 +202,8 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 ed.WriteMessage($"\nTP-Arch: {what}: tạo {created}, cập nhật {updated} bộ."
-                    + " Sửa tường / cửa rồi bấm ⟳ là " + (dims ? "dim" : "tag") + " vẽ lại theo.");
+                    + (dims ? " Sửa tường / cửa rồi bấm ⟳ là dim vẽ lại theo."
+                        : " Sửa tường / cửa rồi bấm ⟳ là tag theo; tag bạn đã dời, sửa chữ hay xóa thì giữ nguyên. Tag đã xóa: bấm lại nút này là hiện."));
                 TPArch.UI.Feedback.Toasts.Success($"{what}: tạo {created}, cập nhật {updated} bộ");
                 PrintWarnings(ed, warnings);
             });

@@ -1,0 +1,13 @@
+# Hàm LISP đếm nét tường, hatch, cửa đang thấy trên bản vẽ (dùng chung: kem _dem-tuong). ke "NHAN" in: tim = nét tim ẩn, bien = nét vùng tường, to = hatch của tool, net = nét trên A_Wall, cua/TUONG|RIENG|0, dai = tổng dài nét thấy (mm), dt = diện tích hatch (0,01 m²)
+lenh (defun dem (loc / s) (if (setq s (ssget "_X" loc)) (sslength s) 0))
+lenh (defun the (e) (cdr (assoc -3 (entget e (list "TPA_VUNG_TUONG")))))
+lenh (defun vong (vai / s i e r) (setq s (ssget "_X" (list (cons 0 "LWPOLYLINE") (list -3 (list "TPA_VUNG_TUONG")))) i 0) (while (and s (< i (sslength s))) (setq e (ssname s i) i (1+ i)) (if (= vai (cdr (nth 4 (car (the e))))) (setq r e))) r)
+lenh (defun ghi (e / x) (setq x (cdr (assoc 360 (entget e)))) (if x (dictsearch x "TPA_DATA")))
+lenh (defun loai (e / d) (setq d (cdr (assoc 1 (ghi e)))) (cond ((= d "tpa.opening") "TUONG") ((= d "tpa.freedoor") "RIENG") (T "KHONG")))
+lenh (defun cua (/ s i r) (setq s (ssget "_X" (list (cons 0 "INSERT") (cons 2 "*_CUA_*"))) i 0 r "") (while (and s (< i (sslength s))) (setq r (strcat r "/" (loai (ssname s i))) i (1+ i))) (if (= r "") "/0" r))
+lenh (defun ho (e) (if (and e (entget e)) (if (= 1 (logand 1 (cdr (assoc 70 (entget e))))) "kin" "ho") "mat"))
+lenh (defun dai (/ s i e r) (vl-load-com) (setq s (ssget "_X" (list (cons 0 "LINE,LWPOLYLINE,ARC") (cons 8 "A_Wall"))) i 0 r 0.0) (while (and s (< i (sslength s))) (setq e (ssname s i) i (1+ i)) (if (/= 1 (cdr (assoc 60 (entget e)))) (setq r (+ r (vlax-curve-getDistAtParam e (vlax-curve-getEndParam e)))))) (fix (+ r 0.5)))
+lenh (defun dt (/ s i r) (setq s (ssget "_X" (list (cons 0 "HATCH") (cons 8 "A_Hatch"))) i 0 r 0.0) (while (and s (< i (sslength s))) (setq r (+ r (vla-get-area (vlax-ename->vla-object (ssname s i)))) i (1+ i))) (fix (+ 0.5 (/ r 10000.0))))
+lenh (defun ke (nhan / v) (setq v (list (cons -3 (list (list "TPA_VUNG_TUONG"))))) (princ (strcat "\n" nhan " tim" (itoa (dem (list (cons 0 "LWPOLYLINE") (list -3 (list "TPA_TUONG"))))) " bien" (itoa (dem (append (list (cons 0 "LWPOLYLINE")) v))) " to" (itoa (dem (append (list (cons 0 "HATCH")) v))) " net" (itoa (dem (list (cons 0 "LINE,LWPOLYLINE,ARC") (cons 8 "A_Wall")))) " hatch" (itoa (dem (list (cons 0 "HATCH") (cons 8 "A_Hatch")))) " cua" (cua) " " (ho ngoai) " dai" (itoa (dai)) " dt" (itoa (dt)))) (princ))
+lenh (defun lay () (setq ngoai (vong "outer") to0 (if (ssget "_X" (list (cons 0 "HATCH") (cons 8 "A_Hatch"))) (ssname (ssget "_X" (list (cons 0 "HATCH") (cons 8 "A_Hatch"))) 0)) cua0 (if (ssget "_X" (list (cons 0 "INSERT") (cons 2 "*_CUA_*"))) (ssname (ssget "_X" (list (cons 0 "INSERT") (cons 2 "*_CUA_*"))) 0))) (princ))
+xong

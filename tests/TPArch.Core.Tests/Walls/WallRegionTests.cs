@@ -183,6 +183,27 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Scaled_Loops_Are_Recognised_But_A_Longer_Line_Is_Not_A_Scale()
+        {
+            WallRegionLoop loop = Regions(Line("a", 0, 0, 3000, 0)).Single().Outer;
+            Vector2 Bigger(Vector2 p) => new Vector2(-100, -100) + ((p - new Vector2(-100, -100)) * 1.5);
+
+            WallRegionEdit scaled = WallRegionEdits.Interpret(loop, loop.Points.Select(Bigger).ToList());
+            WallRegionEdit turned = WallRegionEdits.Interpret(loop, loop.Points.Select(p => WallRegionEdits.Rotate(p, 0.4) * 0.25).ToList());
+
+            Assert.True(scaled.Moved);
+            Assert.Equal(1.5, scaled.Scale, 9);
+            Assert.False(scaled.Mirrored);
+            Assert.True(scaled.Map(new Vector2(700, 300)).DistanceTo(Bigger(new Vector2(700, 300))) < 1e-6);
+            Assert.True(turned.Moved);
+            Assert.Equal(0.25, turned.Scale, 9);
+            Assert.Equal(0.4, turned.Rotation, 9);
+
+            var line = new WallRegionLoop(new List<Vector2> { new Vector2(0, 0), new Vector2(1000, 0) }, new List<string> { loop.Sources[0], loop.Sources[0] }, false, true);
+            Assert.False(WallRegionEdits.Interpret(line, new List<Vector2> { new Vector2(0, 0), new Vector2(1500, 0) }).Moved); // lớp trát dài theo tường, không phải SCALE
+        }
+
+        [Fact]
         public void Dragging_A_Face_Out_Is_A_Face_Shift_Of_That_Wall()
         {
             WallRegionLoop loop = Regions(Line("a", 0, 0, 3000, 0)).Single().Outer; // mặt trái = y 100, mặt phải = y −100

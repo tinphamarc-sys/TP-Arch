@@ -1,0 +1,265 @@
+# Bấm vào một nét của chỉ trần = chọn cả dải: Delete, dời, đổi màu không sót nét; Shift + bấm bỏ riêng một nét; quét khung trúng riêng một gân thì lấy đúng nét đó, trúng mép thì cả dải; tay nắm chỉ hiện ở mép; Ctrl+Z một lần
+kem _phong
+kem _dem-chi
+kem _dem-tuong
+lenh TPA_CEILING_MOLDING
+cho 1500
+nut "Phòng"
+cho 300
+go P
+phim ENTER
+cho 400
+bam 3000,1000
+cho 1000
+phim ESC
+cho 300
+phim ESC
+xong
+lenh (setq m1 (car (mep)))
+xong
+lenh _.ZOOM _W -100,-100 500,460
+xong
+lenh (chi "VE")
+xong
+in dong
+mong "chỉ trần cả phòng: mép, ba gân, nét lưng, bốn nét góc" dong co "VE mep1 net8 thuong0 dai71763 hop0,0-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"
+
+## Bấm một gân: cả dải được chọn, bảng nhỏ hiện, tay nắm chỉ ở mép
+bam 300,12
+cho 1000
+mong "cả dải được chọn: chín nét" chon = 9
+mong "bảng nhỏ của dải hiện" nut:"Chỉ trần CT1" >= 1
+anh bam-mot-gan
+
+## Delete: cả dải đi, không sót nét nào; Ctrl+Z một lần là về
+phim DEL
+xong
+lenh (chi "XOACA")
+xong
+in dong
+mong "Delete: cả dải đi, không sót nét nào" dong co "XOACA mep0 net0 thuong0 dai0"
+phim CTRL+Z
+xong
+cho 500
+lenh (chi "XOACAVE")
+xong
+in dong
+mong "một lần Ctrl+Z: cả dải về" dong co "XOACAVE mep1 net8 thuong0 dai71763 hop0,0-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"
+
+## Bấm lại đúng chỗ cũ sau khi bỏ chọn: lại được cả dải
+phim ESC
+phim ESC
+xong
+bam 300,12
+cho 800
+phim ESC
+phim ESC
+xong
+bam 300,12
+cho 800
+mong "bấm lại vẫn được cả dải" chon = 9
+
+## Shift + bấm bỏ riêng một nét rồi Delete: nét ấy ở lại
+giu SHIFT
+bam 300,6
+nha SHIFT
+cho 600
+mong "Shift + bấm bỏ đúng một nét" chon = 8
+anh shift-bo-mot-net
+phim DEL
+xong
+lenh (chi "SHIFT")
+xong
+in dong
+mong "nét bỏ ra bằng Shift + bấm ở lại, thành nét thường" dong co "SHIFT mep0 net0 thuong1 dai0 hop0,0-5000,4000"
+phim CTRL+Z
+xong
+cho 500
+lenh (chi "SHIFTVE")
+xong
+in dong
+mong "một lần Ctrl+Z: cả dải về" dong co "SHIFTVE mep1 net8 thuong0 dai71763 hop0,0-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"
+phim ESC
+phim ESC
+xong
+
+## Quét khung trúng riêng một gân: chỉ nét đó
+bam 200,20
+cho 300
+bam 150,9
+cho 800
+mong "quét khung lấy đúng một nét" chon = 1
+anh quet-mot-gan
+phim DEL
+xong
+lenh (chi "QUET")
+xong
+in dong
+mong "quét khung rồi Delete: chỉ mất gân trúng khung" dong co "QUET mep1 net7 thuong0 dai53859 hop0,0-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"
+phim CTRL+Z
+xong
+cho 500
+phim ESC
+phim ESC
+xong
+
+## Quét khung trúng cả mép: cả dải; Shift + bấm bỏ một nét thì nét đó không tự vào lại; Delete không sót nét góc
+bam 200,100
+cho 300
+bam 150,3
+cho 800
+mong "quét khung trúng mép: cả dải" chon = 9
+giu SHIFT
+bam 300,6
+nha SHIFT
+cho 800
+mong "Shift + bấm sau khi quét khung: bỏ đúng một nét" chon = 8
+phim ESC
+phim ESC
+xong
+bam 200,100
+cho 300
+bam 150,3
+cho 800
+phim DEL
+xong
+lenh (chi "QUETMEP")
+xong
+in dong
+mong "quét ngang giữa dải rồi Delete: không sót nét góc" dong co "QUETMEP mep0 net0 thuong0 dai0"
+phim CTRL+Z
+xong
+cho 500
+lenh (chi "QUETMEPVE")
+xong
+in dong
+mong "một lần Ctrl+Z: cả dải về" dong co "QUETMEPVE mep1 net8 thuong0 dai71763 hop0,0-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"
+phim ESC
+phim ESC
+xong
+
+## Bấm rồi gõ MOVE: cả dải đi
+bam 300,12
+cho 800
+lenh _.MOVE
+cho 300
+go 0,0
+phim ENTER
+go 0,500
+phim ENTER
+xong
+cho 500
+lenh (chi "DOI")
+xong
+in dong
+mong "bấm một gân rồi MOVE: cả dải đi" dong co "DOI mep1 net8 thuong0 dai71763 hop0,500-5000,4500 [60,560-4940,4440 d17520 60x80 phong L]"
+phim CTRL+Z
+xong
+cho 500
+lenh (chi "DOIVE")
+xong
+in dong
+mong "một lần Ctrl+Z: cả dải về" dong co "DOIVE mep1 net8 thuong0 dai71763 hop0,0-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"
+phim ESC
+phim ESC
+xong
+
+## Gõ ERASE trước, bấm một nét: cả dải; gõ MOVE trước cũng vậy
+lenh _.ERASE
+cho 500
+bam 300,12
+cho 400
+phim ENTER
+xong
+lenh (chi "GOXOA")
+xong
+in dong
+mong "gõ ERASE trước rồi bấm một gân: cả dải đi" dong co "GOXOA mep0 net0 thuong0 dai0"
+phim CTRL+Z
+xong
+cho 500
+lenh _.MOVE
+cho 500
+bam 300,60
+cho 400
+phim ENTER
+cho 300
+go 0,0
+phim ENTER
+go 0,500
+phim ENTER
+xong
+cho 500
+lenh (chi "GODOI")
+xong
+in dong
+mong "gõ MOVE trước rồi bấm mép: cả dải đi" dong co "GODOI mep1 net8 thuong0 dai71763 hop0,500-5000,4500 [60,560-4940,4440 d17520 60x80 phong L]"
+phim CTRL+Z
+xong
+cho 500
+
+## Kéo góc của mép bằng tay nắm: cả dải theo; Ctrl+Z một lần là về
+phim ESC
+phim ESC
+xong
+bam 300,60
+cho 800
+bam 60,60
+cho 400
+bam 160,160
+xong
+cho 800
+lenh (chi "KEO")
+xong
+in dong
+mong "kéo góc bằng tay nắm: đủ các nét, theo mép" dong co "KEO mep1 net8 thuong0 dai70"
+anh keo-goc
+phim CTRL+Z
+xong
+cho 800
+phim ESC
+phim ESC
+xong
+lenh (chi "KEOVE")
+xong
+in dong
+mong "một lần Ctrl+Z sau khi kéo tay nắm là về" dong co "KEOVE mep1 net8 thuong0 dai71763 hop0,0-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"
+
+## Phòng đã tách bốn tường: bấm tường trái rồi bấm chỉ trần, Delete: mất đúng tường đó và cả dải; một lần Ctrl+Z là về
+phim ESC
+phim ESC
+xong
+lenh (lay)
+lenh (sssetfirst nil (ssadd ngoai))
+lam TPA_WALL_EXPLODE
+phim ESC
+phim ESC
+lenh _.ZOOM _W -200,700 500,1360
+xong
+bam -100,1000
+cho 800
+bam 12,1000
+cho 800
+anh tuong-va-chi
+phim DEL
+xong
+cho 500
+lenh (ke "TUONG")
+xong
+in dong
+mong "chỉ mặt tường trái mất, ba mặt kia và cửa còn nguyên" dong co "TUONG tim3 bien2 to2 net2 hatch2 cua/TUONG mat dai27000 dt133"
+lenh (chi "TUONGCHI")
+xong
+in dong
+mong "cả dải chỉ mất, không sót nét nào" dong co "TUONGCHI mep0 net0 thuong0 dai0"
+phim CTRL+Z
+xong
+cho 800
+lenh (ke "TUONGVE")
+xong
+in dong
+mong "một lần Ctrl+Z: tường về" dong co "TUONGVE tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lenh (chi "TUONGCHIVE")
+xong
+in dong
+mong "một lần Ctrl+Z: dải chỉ về" dong co "TUONGCHIVE mep1 net8 thuong0 dai71763 hop0,0-5000,4000 [60,60-4940,3940 d17520 60x80 phong L]"

@@ -10,6 +10,7 @@ using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Interop;
 using TPArch.Core.Settings;
+using TPArch.UI.Feedback;
 using Vector2 = TPArch.Core.Geometry.Vector2;
 
 namespace TPArch.Module.Interior.Services
@@ -18,12 +19,24 @@ namespace TPArch.Module.Interior.Services
     /// Ghi chỉ trần lên bản vẽ (spec interior/ceiling-molding.md): polyline thường mang dữ liệu + dấu; mặt bằng thêm nét gân / đầu chỉ / vát góc (dấu <see cref="MoldingEntities.PartApp"/>)
     /// theo Core <see cref="MoldingRules.PlanLines"/>; chỉ nhiều điểm trên mặt cắt thêm biên dạng cắt / thấy + nét thấy (Core <see cref="MoldingRunRules.Build"/>) và cắt nét thấy cạnh
     /// tường phía sau (nhớ để trả lại). Mọi polyline ghi bằng CUNG thật (Core <see cref="MoldingRules.Smooth"/>) — tường cong / biên dạng có bán kính vẽ mịn, không gãy dây cung.
+    /// Nét phụ mặt bằng nắn lại TẠI CHỖ (không xóa vẽ lại): màu, layer, nét in người dùng đổi còn nguyên; nét nào người dùng sửa riêng hoặc xóa thì thôi (Core <see cref="MoldingEditRules"/>).
     /// Layer dòng "Phào" của ⚙ Tiêu chuẩn. Gọi trong lệnh (transaction ghi).
     /// </summary>
     internal static class MoldingWriter
     {
         /// <summary>Số nét người dùng đã tự sửa nên không trả lại / không cắt (lệnh đọc rồi báo một dòng, đặt lại 0).</summary>
         public static int KeptLines { get; set; }
+
+        /// <summary>Nét CAD người dùng đã tự sửa nên chỉ không trả lại / không cắt → một dòng báo (spec ceiling-molding "Chỉ che nét thấy").</summary>
+        public static void ReportKept()
+        {
+            int kept = KeptLines;
+            KeptLines = 0;
+            if (kept > 0)
+            {
+                Toasts.Warning($"Giữ {kept} nét bạn đã tự sửa sau chỉ / len", "molding");
+            }
+        }
 
         public static ObjectId CreatePlan(Transaction tr, Database db, ProjectSettings settings, ObjectId spaceId, IReadOnlyList<Vector2> edge, bool closed, CeilingMolding molding)
         {
@@ -70,34 +83,70 @@ namespace TPArch.Module.Interior.Services
         }
 
         /// <summary>
-        /// Ghi dữ liệu lên polyline (đã mở ghi) + vẽ lại nét theo. Bản COPY (handle khác dấu) → chỉ riêng (mã mới), KHÔNG xóa nét / KHÔNG trả lại nét đã cắt của bản gốc.
+        /// Người dùng vừa sửa gì trên chỉ / len (đọc theo hình mép và các nét phụ đang có — Core <see cref="MoldingEditRules.Read"/>). <paramref name="stored"/> = số liệu tool ghi
+        /// lần cuối; <paramref name="strays"/> = nét mang dấu của chỉ này mà nó chưa liệt kê (chép, tách ra, OOPS); <paramref name="joined"/> = nét của chỉ vừa được nối vào chỉ này.
+        /// null = chưa có dấu, hoặc biên dạng đơn trên mặt cắt (một nét, không có nét phụ). Chỉ đọc.
         /// </summary>
-        public static void Write(Transaction tr, Database db, Polyline carrier, CeilingMolding molding)
+        public static MoldingEdit? Look(Transaction tr, Database db, Polyline carrier, CeilingMolding stored, IEnumerable<long>? strays = null, IEnumerable<long>? joined = null)
+        {
+            if (!HasParts(stored) || !(MoldingEntities.ReadMark(carrier) is MoldingMark mark))
+            {
+                return null;
+            }
+
+            List<BulgePoint> before = PolylineShapes.ParseBulges(mark.Shape);
+            if (before.Count < 2)
+            {
+                return null;
+            }
+
+            List<MoldingPartNow> Now(IEnumerable<long>? handles) => PartsNow(tr, db, handles ?? Enumerable.Empty<long>()).ToList();
+            return MoldingEditRules.Read(stored, before, mark.Closed, mark.Gone, MoldingEntities.Bulges(carrier), carrier.Closed,
+                Now(mark.Self == carrier.Handle.Value ? mark.Parts : null), Now(strays), mark.Rules, EditSync.LastCommand(db), Now(joined));
+        }
+
+        /// <summary>Mặt bằng, dải chạy dọc mặt cắt: có nét phụ đi theo nét mang dữ liệu; biên dạng đơn thì không.</summary>
+        private static bool HasParts(CeilingMolding molding) => molding.IsPlan || (molding.IsRun && molding.Run != null);
+
+        /// <summary>
+        /// Ghi dữ liệu lên polyline (đã mở ghi) + nắn / vẽ các nét theo. Bản COPY (handle khác dấu) → chỉ riêng (mã mới), KHÔNG xóa nét / KHÔNG trả lại nét đã cắt của bản gốc.
+        /// </summary>
+        /// <param name="edit">Điều người dùng vừa sửa (<see cref="Look"/>), đọc TRƯỚC khi đổi hình mép; null = tự đọc.</param>
+        /// <param name="keepId">Bản chép giữ mã của chỉ gốc (chỉ gốc đã mất: cắt rồi dán).</param>
+        public static void Write(Transaction tr, Database db, Polyline carrier, CeilingMolding molding, MoldingEdit? edit = null, bool keepId = false)
         {
             MoldingMark? old = MoldingEntities.ReadMark(carrier);
             bool copy = old != null && old.Self != 0 && old.Self != carrier.Handle.Value;
-            if (copy || string.IsNullOrEmpty(molding.Id))
+            CeilingMolding? stored = old is null || !HasParts(molding) ? null : MoldingEntities.Read(tr, carrier);
+            edit ??= stored is null ? null : Look(tr, db, carrier, stored);
+            if ((copy && !keepId) || string.IsNullOrEmpty(molding.Id))
             {
                 molding.Id = Guid.NewGuid().ToString("N");
             }
-            else if (old != null)
-            {
-                EraseParts(tr, db, old.Parts);
-                KeptLines += MoldingTrims.Restore(tr, db, old.Trims); // trả nét cũ rồi mới cắt lại theo chỗ / cỡ mới
-            }
 
             var mark = new MoldingMark { Id = molding.Id };
-            if (molding.IsRun)
+            bool still = !copy && edit != null && MoldingRunRules.SameCover(stored, molding);
+            if (!copy && old != null)
             {
-                DrawRunParts(tr, db, carrier, molding, mark);
-                if (MoldingRunRules.Cover(molding) is MoldingCover cover)
+                if (edit is null)
                 {
-                    mark.Trims.AddRange(MoldingTrims.Apply(tr, db, carrier.OwnerId, cover));
+                    EraseParts(tr, db, old.Parts);
                 }
+
+                // Dải đứng yên: che đúng những nét cũ. Dải đổi chỗ, đổi cỡ: nét đi cùng nó thì vẫn bị che, nét đứng yên thì trả lại rồi mới cắt lại theo chỗ mới.
+                (List<MoldingTrim> carried, int kept) = still ? MoldingTrims.Renew(tr, db, old.Trims) : MoldingTrims.Follow(tr, db, old.Trims, edit?.Map);
+                mark.Trims.AddRange(carried);
+                KeptLines += kept;
             }
-            else if (molding.IsPlan && !molding.IsFloor)
+
+            if (HasParts(molding))
             {
-                DrawParts(tr, db, carrier, molding, mark); // len mặt bằng = MỘT polyline trùng mặt tường, không nét phụ (spec skirting.md câu 3)
+                DrawParts(tr, db, carrier, molding, stored, edit, mark); // len mặt bằng = MỘT polyline trùng mặt tường, không nét phụ (spec skirting.md câu 3)
+            }
+
+            if (!still && MoldingRunRules.Cover(molding) is MoldingCover cover)
+            {
+                mark.Trims.AddRange(MoldingTrims.Apply(tr, db, carrier.OwnerId, cover, copy && edit?.Map is PlanarMap map ? MoldingTrims.Moved(old!.Trims, map) : null));
             }
 
             EnvelopeStore.Write(tr, carrier, MoldingStorage.Serializer.Wrap(molding));
@@ -105,13 +154,19 @@ namespace TPArch.Module.Interior.Services
             MoldingEntities.WriteMark(tr, carrier, mark);
         }
 
+        /// <summary>
+        /// Chỉ ghi số liệu (phòng, cos…), không đụng tới nét nào: dùng cho cả bản chép CHƯA đồng bộ — nó còn cần dấu cũ để nhận lại các nét chép theo.
+        /// </summary>
+        public static void WriteData(Transaction tr, Polyline carrier, CeilingMolding molding) => EnvelopeStore.Write(tr, carrier, MoldingStorage.Serializer.Wrap(molding));
+
         /// <summary>Đặt lại hình polyline theo dữ liệu MỚI (đổi cỡ / biên dạng / đầu chỉ / lật), giữ chỗ tường (mặt bằng) hoặc góc + hướng (mặt cắt), rồi ghi.</summary>
         public static void Reshape(Transaction tr, Database db, Polyline carrier, CeilingMolding before, CeilingMolding after, bool flip)
         {
+            MoldingEdit? edit = Look(tr, db, carrier, before);
             if (after.IsRun && before.Run != null)
             {
                 // Chỗ hiện tại (người dùng có thể đã dời polyline) → dữ liệu mới; lật = đổi mọi góc gấp (trụ lồi ↔ hốc lõm).
-                MoldingRun run = ActualRun(carrier, before) ?? before.Run.Clone();
+                MoldingRun run = (edit?.Run ?? before.Run).Clone();
                 if (after.Run != null)
                 {
                     run.EndA = after.Run.EndA;
@@ -139,13 +194,13 @@ namespace TPArch.Module.Interior.Services
             else if (after.IsPlan)
             {
                 List<Vector2> current = MoldingEntities.Points(carrier);
-                List<Vector2> wall = MoldingRules.WallPath(current, carrier.Closed, before.WallLeft, before.Width, before.SquareEnds);
+                List<Vector2> wall = MoldingRules.WallPath(current, carrier.Closed, before.WallLeft, before.Width, before.Ends);
                 if (flip)
                 {
                     after.WallLeft = !before.WallLeft;
                 }
 
-                List<Vector2> edge = MoldingRules.EdgeFromWall(wall, carrier.Closed, after.WallLeft, after.Width, after.SquareEnds);
+                List<Vector2> edge = MoldingRules.EdgeFromWall(wall, carrier.Closed, after.WallLeft, after.Width, after.Ends);
                 if (edge.Count >= 2)
                 {
                     SetSmooth(carrier, edge, carrier.Closed);
@@ -160,27 +215,24 @@ namespace TPArch.Module.Interior.Services
                 SetSmooth(carrier, MoldingRules.Place(MoldingRules.Scaled(after), frame.Origin, axisX, frame.AxisY), true);
             }
 
-            Write(tr, db, carrier, after);
+            Write(tr, db, carrier, after, edit);
         }
 
         /// <summary>
-        /// Sau lệnh AutoCAD trên polyline chỉ (grip / MOVE / ROTATE / MIRROR / SCALE / COPY): mặt bằng → vẽ lại nét gân theo hình mới; mặt cắt bị SCALE → cỡ trong dữ liệu theo;
-        /// chỉ nhiều điểm → dời / kéo dài theo nét đáy, vẽ lại + cắt lại nét thấy phía sau.
+        /// Sau lệnh AutoCAD trên polyline chỉ (grip / MOVE / ROTATE / MIRROR / SCALE / COPY): số liệu theo hình (<paramref name="edit"/>), nét phụ nắn theo; biên dạng đơn bị SCALE → cỡ trong dữ
+        /// liệu theo; dải chạy dọc mặt cắt → cắt lại nét thấy phía sau.
         /// </summary>
-        public static void Resync(Transaction tr, Database db, Polyline carrier, CeilingMolding molding)
+        public static void Resync(Transaction tr, Database db, Polyline carrier, CeilingMolding molding, MoldingEdit? edit, bool keepId)
         {
+            edit?.ApplyTo(molding);
             if (molding.IsRun)
             {
-                if (ActualRun(carrier, molding) is MoldingRun run)
+                MoldingRunShape shape = MoldingRunRules.Build(molding);
+                List<Vector2> now = MoldingEntities.Vertices(carrier);
+                if (now.Count != 2 || !now[0].IsEqualTo(shape.BottomA, 0.01) || !now[1].IsEqualTo(shape.BottomB, 0.01))
                 {
-                    molding.Run = run;
-                    MoldingRunShape shape = MoldingRunRules.Build(molding);
-                    List<Vector2> now = MoldingEntities.Vertices(carrier);
-                    if (now.Count != 2 || !now[0].IsEqualTo(shape.BottomA, 0.01) || !now[1].IsEqualTo(shape.BottomB, 0.01))
-                    {
-                        SetVertices(carrier, new[] { shape.BottomA, shape.BottomB }); // xoay / thêm đỉnh → về nét ngang (chỉ chạy theo trần)
-                        carrier.Closed = false;
-                    }
+                    SetVertices(carrier, new[] { shape.BottomA, shape.BottomB }); // đỉnh thừa giữa nét thẳng; chỉ kéo ngắn hơn cỡ biên dạng
+                    carrier.Closed = false;
                 }
             }
             else if (!molding.IsPlan && SectionFrame(carrier, molding) is { } frame)
@@ -193,52 +245,86 @@ namespace TPArch.Module.Interior.Services
                 }
             }
 
-            Write(tr, db, carrier, molding);
+            Write(tr, db, carrier, molding, edit, keepId);
         }
 
-        /// <summary>Polyline chỉ bị xóa → xóa nét theo nó + trả lại nét thấy đã cắt.</summary>
-        public static void Erased(Transaction tr, Database db, DBObject carrier)
+        /// <summary>
+        /// Polyline chỉ không còn → xóa nét theo nó + trả lại nét thấy đã cắt. <paramref name="release"/>: người dùng tách nó ra (EXPLODE, đóng block…), không phải xóa → nét theo nó ở lại
+        /// đúng chỗ, thành nét thường của người dùng.
+        /// </summary>
+        public static void Erased(Transaction tr, Database db, DBObject carrier, bool release = false)
+        {
+            if (!(MoldingEntities.ReadMark(carrier) is MoldingMark mark) || mark.Self != carrier.Handle.Value)
+            {
+                return;
+            }
+
+            if (release)
+            {
+                Release(tr, db, mark.Parts); // hình ở lại y nguyên, kể cả nét thấy đang bị che
+                return;
+            }
+
+            EraseParts(tr, db, mark.Parts);
+            KeptLines += MoldingTrims.Follow(tr, db, mark.Trims, null).Kept;
+        }
+
+        /// <summary>Chỉ không còn đọc được nữa (nét đáy trên mặt cắt bị bẻ gãy): mọi nét ở lại đúng chỗ, thành nét thường của người dùng.</summary>
+        public static void LetGo(Transaction tr, Database db, Polyline carrier)
         {
             if (MoldingEntities.ReadMark(carrier) is MoldingMark mark && mark.Self == carrier.Handle.Value)
             {
-                EraseParts(tr, db, mark.Parts);
-                KeptLines += MoldingTrims.Restore(tr, db, mark.Trims);
+                Release(tr, db, mark.Parts);
+            }
+
+            MoldingEntities.Release(tr, carrier);
+        }
+
+        private static void Release(Transaction tr, Database db, IEnumerable<long> parts)
+        {
+            foreach (long handle in parts)
+            {
+                if (Part(tr, db, handle) is Polyline part)
+                {
+                    MoldingEntities.Release(tr, part);
+                }
+            }
+        }
+
+        /// <summary>Lệnh nối vừa nuốt mất mép (<see cref="MoldingEditRules.Chain"/>): đưa mép <paramref name="carrier"/> về theo đường mới, nét phụ theo <paramref name="edit"/>.</summary>
+        public static void Rejoin(Transaction tr, Database db, Polyline carrier, CeilingMolding molding, MoldingChain chain, MoldingEdit edit)
+        {
+            if (carrier.IsErased)
+            {
+                tr.GetObject(carrier.ObjectId, OpenMode.ForWrite, true, true).Erase(false);
+            }
+
+            tr.ForWriting(carrier);
+            PolylineShapes.SetBulges(carrier, chain.Edge);
+            carrier.Closed = chain.Closed;
+            Write(tr, db, carrier, molding, edit);
+        }
+
+        /// <summary>OOPS vừa đưa polyline chỉ trở lại: các nét tool đã xóa theo nó cũng trở lại, đúng nét cũ (màu, layer, chỗ người dùng đã sửa).</summary>
+        public static void Revive(Transaction tr, Database db, Polyline carrier)
+        {
+            foreach (long handle in MoldingEntities.ReadMark(carrier)?.Parts ?? new List<long>())
+            {
+                if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && id.IsErased)
+                {
+                    tr.GetObject(id, OpenMode.ForWrite, true, true).Erase(false);
+                }
             }
         }
 
         /// <summary>Đỉnh thẳng (bulge 0).</summary>
-        public static void SetVertices(Polyline polyline, IReadOnlyList<Vector2> points) =>
-            SetBulges(polyline, points.Select(p => new BulgePoint(p, 0)).ToList());
+        public static void SetVertices(Polyline polyline, IReadOnlyList<Vector2> points) => PolylineShapes.SetVertices(polyline, points);
 
         /// <summary>Dãy điểm dày → polyline có CUNG thật (nhận lại cung, Core <see cref="MoldingRules.Smooth"/>).</summary>
         public static void SetSmooth(Polyline polyline, IReadOnlyList<Vector2> points, bool closed)
         {
-            List<BulgePoint> smooth = MoldingRules.Smooth(points, closed);
-            SetBulges(polyline, smooth.Count >= 2 ? smooth : points.Select(p => new BulgePoint(p, 0)).ToList());
+            PolylineShapes.SetBulges(polyline, MoldingRules.Drawn(points, closed));
             polyline.Closed = closed;
-        }
-
-        private static void SetBulges(Polyline polyline, IReadOnlyList<BulgePoint> points)
-        {
-            int n = points.Count;
-            for (int i = 0; i < n; i++)
-            {
-                var p = new Point2d(points[i].Point.X, points[i].Point.Y);
-                if (i < polyline.NumberOfVertices)
-                {
-                    polyline.SetPointAt(i, p);
-                    polyline.SetBulgeAt(i, points[i].Bulge);
-                }
-                else
-                {
-                    polyline.AddVertexAt(i, p, points[i].Bulge, 0, 0);
-                }
-            }
-
-            while (polyline.NumberOfVertices > n && polyline.NumberOfVertices > 2)
-            {
-                polyline.RemoveVertexAt(polyline.NumberOfVertices - 1);
-            }
         }
 
         /// <summary>
@@ -255,19 +341,6 @@ namespace TPArch.Module.Interior.Services
             }
 
             return MoldingRules.SectionFrame(new[] { world[0], world[1], world[world.Count - 1] }, new[] { local[0], local[1], local[local.Count - 1] });
-        }
-
-        /// <summary>Chỉ nhiều điểm theo nét đáy đang có trên bản vẽ (người dùng dời / kéo grip).</summary>
-        private static MoldingRun? ActualRun(Polyline carrier, CeilingMolding molding)
-        {
-            if (molding.Run is null || carrier.NumberOfVertices < 2)
-            {
-                return null;
-            }
-
-            MoldingRunShape expected = MoldingRunRules.Build(molding);
-            List<Vector2> now = MoldingEntities.Vertices(carrier);
-            return MoldingRunRules.Resync(molding.Run, expected.BottomA, expected.BottomB, now[0], now[now.Count - 1]);
         }
 
         private static ObjectId Create(Transaction tr, Database db, ProjectSettings settings, ObjectId spaceId, IReadOnlyList<Vector2> points, bool closed, CeilingMolding molding)
@@ -297,59 +370,92 @@ namespace TPArch.Module.Interior.Services
             return polyline.ObjectId;
         }
 
-        private static void DrawParts(Transaction tr, Database db, Polyline carrier, CeilingMolding molding, MoldingMark mark)
+        /// <summary>
+        /// Nét phụ của chỉ (<see cref="MoldingEditRules.PartsOf"/>): nét đang có thì nắn tại chỗ, thiếu thì vẽ, vai người dùng đã bỏ thì thôi, nét người dùng sửa riêng thì thả ra.
+        /// Đổi biên dạng / gạt "chỉ viền" = bộ gân khác: vẽ đủ lại các gân.
+        /// </summary>
+        private static void DrawParts(Transaction tr, Database db, Polyline carrier, CeilingMolding molding, CeilingMolding? stored, MoldingEdit? edit, MoldingMark mark)
         {
-            List<Vector2> edge = MoldingEntities.Points(carrier);
-            List<double> ribs = MoldingRules.Ribs(MoldingRules.Scaled(molding), molding.Width, molding.OutlineOnly);
-            List<MoldingLine> lines = MoldingRules.PlanLines(edge, carrier.Closed, molding.WallLeft, molding.Width, ribs, molding.SquareEnds, back: true);
-            if (lines.Count == 0)
+            bool newRibs = stored != null && !MoldingEditRules.SameRibs(stored, molding);
+            foreach (MoldingPart place in MoldingEditRules.PartsOf(molding, MoldingEntities.Bulges(carrier), carrier.Closed))
+            {
+                if (edit != null && edit.Gone.Contains(place.Role) && !(newRibs && MoldingRoles.IsRib(place.Role)))
+                {
+                    mark.Gone.Add(place.Role);
+                    continue;
+                }
+
+                Polyline? line = edit != null && edit.Kept.TryGetValue(place.Role, out long handle) ? Part(tr, db, handle) : null;
+                if (line is null)
+                {
+                    line = AddPart(tr, db, carrier, place.Shape, place.Closed, place.Rib, Alike(tr, db, edit, place.Rib));
+                }
+                else if (!MoldingEditRules.Same(place, new MoldingPartNow(line.Handle.Value, MoldingEntities.Bulges(line), line.Closed)))
+                {
+                    tr.ForWriting(line);
+                    PolylineShapes.SetBulges(line, place.Shape);
+                    line.Closed = place.Closed;
+                }
+
+                if (MoldingEntities.PartOwner(line) != carrier.Handle.Value || MoldingEntities.PartMolding(line) != molding.Id)
+                {
+                    MoldingEntities.MarkPart(tr, tr.ForWriting(line), carrier.Handle.Value, molding.Id);
+                }
+
+                mark.Parts.Add(line.Handle.Value);
+            }
+
+            if (edit is null)
             {
                 return;
             }
 
-            var space = (BlockTableRecord)tr.GetObject(carrier.OwnerId, OpenMode.ForWrite);
-            foreach (MoldingLine line in lines)
+            EraseParts(tr, db, edit.Kept.Values.Concat(edit.Extra).Except(mark.Parts));
+            foreach (long handle in edit.Own)
             {
-                if (line.Points.Count >= 2)
+                if (Part(tr, db, handle) is Polyline own)
                 {
-                    AddPart(tr, db, space, carrier, molding, mark, line.Points, line.Closed, line.Rib);
+                    MoldingEntities.Release(tr, own);
                 }
             }
         }
 
-        /// <summary>Chỉ nhiều điểm: biên dạng cắt (kín, nét theo layer) + nét thấy (mảnh) — Core <see cref="MoldingRunRules.Build"/>.</summary>
-        private static void DrawRunParts(Transaction tr, Database db, Polyline carrier, CeilingMolding molding, MoldingMark mark)
-        {
-            MoldingRunShape shape = MoldingRunRules.Build(molding);
-            var space = (BlockTableRecord)tr.GetObject(carrier.OwnerId, OpenMode.ForWrite);
-            foreach (List<Vector2> cut in shape.Cut.Where(c => c.Count >= 3))
-            {
-                AddPart(tr, db, space, carrier, molding, mark, cut, true, false);
-            }
+        /// <summary>Nét cùng loại (mảnh / không mảnh) đang có của chỉ này: nét vẽ thêm theo màu, layer, nét in của nó. Chưa có nét nào → null.</summary>
+        private static Polyline? Alike(Transaction tr, Database db, MoldingEdit? edit, bool rib) =>
+            edit?.Kept.Where(k => MoldingRoles.IsThin(k.Key) == rib).Select(k => Part(tr, db, k.Value)).FirstOrDefault(l => l != null);
 
-            foreach (List<Vector2> seen in shape.Seen.Where(s => s.Count >= 2))
-            {
-                AddPart(tr, db, space, carrier, molding, mark, seen, false, true);
-            }
-        }
+        /// <summary>Nét phụ còn trong bản vẽ và còn mang dấu của chỉ; đã xóa / đã thành nét thường → null.</summary>
+        private static Polyline? Part(Transaction tr, Database db, long handle) =>
+            db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is Polyline line && MoldingEntities.PartOwner(line) != 0 ? line : null;
 
-        private static void AddPart(Transaction tr, Database db, BlockTableRecord space, Polyline carrier, CeilingMolding molding, MoldingMark mark, IReadOnlyList<Vector2> points,
-            bool closed, bool thin)
+        /// <summary>Hình đang có của các nét phụ; nét đã xóa thì không có hình.</summary>
+        public static IEnumerable<MoldingPartNow> PartsNow(Transaction tr, Database db, IEnumerable<long> handles) => handles.Distinct().Select(h => PartNow(tr, db, h));
+
+        private static MoldingPartNow PartNow(Transaction tr, Database db, long handle) =>
+            Part(tr, db, handle) is Polyline line ? new MoldingPartNow(handle, MoldingEntities.Bulges(line), line.Closed) : new MoldingPartNow(handle, null, false);
+
+        /// <param name="like">Nét cùng loại của chỉ này: lấy màu, layer, nét in của nó; null = theo layer của mép.</param>
+        private static Polyline AddPart(Transaction tr, Database db, Polyline carrier, IReadOnlyList<BulgePoint> shape, bool closed, bool thin, Polyline? like)
         {
             var part = new Polyline();
-            SetSmooth(part, points, closed);
+            PolylineShapes.SetBulges(part, shape);
+            part.Closed = closed;
             part.SetDatabaseDefaults(db);
             part.LayerId = carrier.LayerId;
             part.Elevation = carrier.Elevation;
-            tr.AppendTo(space, part);
+            tr.AppendTo((BlockTableRecord)tr.GetObject(carrier.OwnerId, OpenMode.ForWrite), part);
             part.SetByLayer(); // theo layer như nét mang dữ liệu
             if (thin)
             {
                 part.LineWeight = LineWeight.LineWeight009; // gân / nét thấy mảnh hơn mép chỉ / biên dạng cắt (như ảnh người dùng gửi 20/12)
             }
 
-            MoldingEntities.MarkPart(tr, part, carrier.Handle.Value, molding.Id);
-            mark.Parts.Add(part.Handle.Value);
+            if (like != null)
+            {
+                part.SetPropertiesFrom(like);
+            }
+
+            return part;
         }
 
         private static void EraseParts(Transaction tr, Database db, IEnumerable<long> handles)

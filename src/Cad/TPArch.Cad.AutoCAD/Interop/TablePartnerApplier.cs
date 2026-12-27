@@ -12,8 +12,8 @@ namespace TPArch.Cad.AutoCAD.Interop
     /// Bộ áp thay đổi của đối tác cho BẢNG của tool (ADR-0011 I7d) — dùng chung mọi loại bảng (nguồn bảng của từng module:
     /// <see cref="IToolTableSource"/>), module Đối tác đăng ký cho <see cref="BimKinds.Schedule"/> và <see cref="BimKinds.SheetIndex"/>:
     /// <list type="bullet">
-    /// <item>sửa tiêu đề → tiêu đề riêng (giữ qua các lần vẽ lại); sửa ô nguồn hiểu được (vd. tên bản vẽ trong danh mục) → đổi mô hình;</item>
-    /// <item>ô số liệu tool tự tính, đầu cột → ghi chú, bảng vẽ lại theo mô hình;</item>
+    /// <item>sửa tiêu đề, đầu cột → chữ gõ tay trên bảng (giữ qua các lần vẽ lại); sửa ô nguồn hiểu được (vd. tên bản vẽ trong danh mục) → đổi mô hình;</item>
+    /// <item>ô số liệu tool tự tính → ghi chú; file đang mở thì bảng giữ chữ đã gõ (<see cref="ToolTables.Sync"/>);</item>
     /// <item>dời / xoay bảng → chỗ đặt mới; xóa → xóa bảng; bản sao / chèn thêm → chưa hỗ trợ (tạo bảng bằng tool).</item>
     /// </list>
     /// </summary>
@@ -77,15 +77,7 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             List<FieldChange> edits = change.Fields.Where(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)).ToList();
             var notes = new List<string>();
-            int applied;
-            try
-            {
-                applied = ToolTables.ApplyEdits(tr, db, table, edits, change.Base?.Attributes, notes);
-            }
-            catch (ArgumentException ex)
-            {
-                return PartnerApplyResult.Failed(ex.Message);
-            }
+            int applied = change.InOpenFile ? ToolTables.Sync(tr, db, table, notes) : ToolTables.ApplyEdits(tr, db, table, edits, change.Base?.Attributes, notes);
 
             result.Warnings.AddRange(notes.Select(Sentence));
             if (!(moved || applied > 0 || change.InOpenFile))

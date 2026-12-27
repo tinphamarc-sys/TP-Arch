@@ -25,7 +25,7 @@ namespace TPArch.Core.Project
         public string Id => Molding.Id ?? string.Empty;
 
         /// <summary>Đường mặt tường (chỗ chỉ áp) suy từ mép; len: polyline mang dữ liệu CHÍNH LÀ đường mặt tường (spec skirting.md câu 3).</summary>
-        public List<Vector2> WallPath() => Molding.IsFloor ? Edge.ToList() : MoldingRules.WallPath(Edge, Closed, Molding.WallLeft, Molding.Width, Molding.SquareEnds);
+        public List<Vector2> WallPath() => Molding.IsFloor ? Edge.ToList() : MoldingRules.WallPath(Edge, Closed, Molding.WallLeft, Molding.Width, Molding.Ends);
 
         /// <summary>Dời toàn bộ đỉnh (vd. toạ độ thật → toạ độ lưới của bộ).</summary>
         public DeployMolding Map(Func<Vector2, Vector2> map) => new DeployMolding(Molding, Edge.Select(map).ToList(), Closed);
@@ -86,7 +86,7 @@ namespace TPArch.Core.Project
             CeilingMolding m = item.Molding;
             result.Add(new MoldingLine(item.Edge, item.Closed, false));
             List<double> ribs = MoldingRules.Ribs(MoldingRules.Scaled(m), m.Width, m.OutlineOnly);
-            result.AddRange(MoldingRules.PlanLines(item.Edge, item.Closed, m.WallLeft, m.Width, ribs, m.SquareEnds));
+            result.AddRange(MoldingRules.PlanLines(item.Edge, item.Closed, m.WallLeft, m.Width, ribs, m.Ends));
             return result;
         }
 

@@ -49,6 +49,9 @@ namespace TPArch.Core.Walls
 
     public sealed class DoorScheduleRow
     {
+        /// <summary>Khóa dòng trên bảng (<see cref="TableKeys"/>): kiểu cửa + cỡ; đổi cỡ vẫn là dòng của kiểu ấy.</summary>
+        public string Key { get; set; } = string.Empty;
+
         public string Code { get; set; } = string.Empty;
 
         public string Category { get; set; } = string.Empty;
@@ -73,7 +76,7 @@ namespace TPArch.Core.Walls
     {
         public static readonly IReadOnlyList<string> Heads = new[] { "STT", "KÝ HIỆU", "LOẠI", "MÔ TẢ", "B×H (mm)", "BẬU (mm)", "SL", "DT (m²)" };
 
-        public static readonly IReadOnlyList<double> Widths = new[] { 10.0, 16, 24, 48, 22, 16, 10, 16 };
+        public static readonly IReadOnlyList<double> Widths = new[] { 10.0, 16, 24, 48, 22, 18, 10, 16 };
 
         private static readonly Regex CodeParts = new Regex(@"^(\D*)(\d*)(.*)$", RegexOptions.CultureInvariant);
 
@@ -110,6 +113,7 @@ namespace TPArch.Core.Walls
                         string categoryId = type?.DoorTypeId ?? opening.DoorTypeId ?? string.Empty;
                         row = new DoorScheduleRow
                         {
+                            Key = TableKeys.Row(type != null ? "type:" + type.Id : "free:" + opening.Symbol, opening.Width, opening.Height, opening.SillHeight),
                             Code = type?.Code ?? (string.IsNullOrWhiteSpace(opening.Name) ? "?" : opening.Name.Trim() + "?"),
                             Category = categoryName?.Invoke(categoryId) ?? string.Empty,
                             Description = type?.Description ?? "(chưa có kiểu)",
@@ -146,7 +150,8 @@ namespace TPArch.Core.Walls
                 string.Empty, "TỔNG", string.Empty, string.Empty, string.Empty, string.Empty,
                 rows.Sum(r => r.Count).ToString(CultureInfo.InvariantCulture), N2(rows.Sum(r => r.Area)),
             };
-            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 2, 3 }, totals);
+            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 2, 3 }, totals, rows.Select(r => r.Key).ToList(),
+                gone => Table(rows.Where(r => !gone.Contains(r.Key)).ToList(), schedule));
         }
 
         /// <summary>Tên loại cửa ở Cài đặt theo id (không có → rỗng).</summary>

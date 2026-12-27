@@ -173,8 +173,33 @@ namespace TPArch.Module.Project.Commands
             });
         }
 
-        /// <summary>Panel đang mở cho bộ nào (lệnh áp lấy lại phòng / bộ đích).</summary>
-        private static (Autodesk.AutoCAD.ApplicationServices.Document Doc, DeployTarget Target, List<(string Id, string Name)> Templates)? _settingsSession;
+        /// <summary>
+        /// Panel Thiết lập bộ đang mở: bộ nào + các ô LẦN ÁP TRƯỚC. Bản vẽ đổi sau mỗi lần áp (nét mới, khung, chỗ hình) nên lần sau chỉ lấy ô vừa đổi, đặt lên bộ đang có trong bản vẽ
+        /// (<see cref="DeployPanelEdits"/>) — không ghi lại bản sao lúc mở panel.
+        /// </summary>
+        private sealed class SettingsSession
+        {
+            public SettingsSession(Autodesk.AutoCAD.ApplicationServices.Document doc, DeployTarget target, RoomDeployDialogViewModel model)
+            {
+                Doc = doc;
+                Frame = target.Frame;
+                Model = model;
+                Applied = model.CurrentDeploy();
+                AppliedRoom = model.ConstructionFilled ? target.Room.Clone() : model.CurrentRoom(); // cấu tạo điền từ ⚙ Tiêu chuẩn = ô chưa ghi vào phòng → ghi ở lần áp đầu
+            }
+
+            public Autodesk.AutoCAD.ApplicationServices.Document Doc { get; }
+
+            public ObjectId Frame { get; }
+
+            public RoomDeployDialogViewModel Model { get; }
+
+            public RoomDeploy Applied { get; set; }
+
+            public Room AppliedRoom { get; set; }
+        }
+
+        private static SettingsSession? _settingsSession;
 
         /// <summary>
         /// TPA_ROOM_DEPLOY_SETTINGS (V6-8): panel "Thiết lập bộ" của MỘT bộ — gửi từ nút trên mini panel ký hiệu hướng nhìn (khung bộ đã biết), gõ tay thì chọn khung / ký hiệu.
@@ -224,7 +249,8 @@ namespace TPArch.Module.Project.Commands
                 DeploySettingsPanelHost? panel = ProjectRuntime.SettingsPanel;
                 panel?.Applied(); // trước mọi return: lần đổi ô sau vẫn gửi lệnh
                 RoomDeployDialogViewModel? model = panel?.Model;
-                if (panel is null || model is null || !ReferenceEquals(panel.Owner, doc) || !(_settingsSession is { } session) || !ReferenceEquals(session.Doc, doc))
+                if (panel is null || model is null || !ReferenceEquals(panel.Owner, doc) || !(_settingsSession is { } session) || !ReferenceEquals(session.Doc, doc)
+                    || !ReferenceEquals(session.Model, model))
                 {
                     panel?.Hide(); // panel của bản vẽ khác / phiên cũ: đóng, bấm lại ký hiệu để mở
                     _settingsSession = null;
@@ -252,23 +278,40 @@ namespace TPArch.Module.Project.Commands
                 ProjectModel project = service.GetCurrent();
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 var warnings = new List<string>();
-                DeployTarget target = session.Target;
+                DeployTarget? target = session.Frame.IsErased ? null : db.Run(tr => ReadTarget(tr, db, session.Frame, project, settings, warnings));
+                if (target is null || target.Frame.IsNull)
+                {
+                    panel.Hide(); // bộ (hoặc phòng của nó) đã xóa khi panel còn mở
+                    _settingsSession = null;
+                    TPArch.UI.Feedback.Toasts.Warning("Bộ triển khai này không còn trong bản vẽ", "deploy.settings");
+                    PrintWarnings(ed, warnings);
+                    return;
+                }
+
+                // Chỉ ô vừa đổi → bộ + phòng ĐANG CÓ trong bản vẽ (24/12: ghi bản sao lúc mở panel thì từ lần đổi thứ hai mất dim, mất khung, ghi đè sửa ở chỗ khác).
+                RoomDeploy shown = result.Deploy;
+                Room shownRoom = result.Room;
+                bool changed = DeployPanelEdits.MergeDeploy(target.Deploy, session.Applied, shown);
+                result.RoomChanged = DeployPanelEdits.MergeRoom(target.Room, session.AppliedRoom, shownRoom);
+                result.Deploy = target.Deploy;
+                result.Room = target.Room;
+                if (!changed && !result.RoomChanged && result.ChangedOpenings.Count == 0 && !result.BuildWalls && !result.DiscardEdits)
+                {
+                    return; // gõ lại đúng số cũ → không vẽ lại
+                }
+
                 if (!WriteModel(ed, target, result, ProjectRuntime.Host?.GetService<IWallBuilder>(), warnings))
                 {
                     PrintWarnings(ed, warnings);
                     return;
                 }
 
-                RoomDeploy deploy = result.Deploy;
-                deploy.RoomId = result.Room.Id;
-                Remember(result, session.Templates);
+                session.AppliedRoom = shownRoom;
+                model.MarkApplied();
+                RoomDeploy deploy = target.Deploy;
+                Remember(result);
                 bool done = db.Run(tr =>
                 {
-                    if (target.Frame.IsErased)
-                    {
-                        return false;
-                    }
-
                     var renderer = new ViewRenderer(tr, db, settings, project);
                     bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(target.Frame, OpenMode.ForWrite), deploy, result.DiscardEdits);
                     warnings.AddRange(renderer.Warnings);
@@ -277,6 +320,7 @@ namespace TPArch.Module.Project.Commands
                 });
                 if (done)
                 {
+                    session.Applied = shown;
                     DeploySheetSync.Sync(db, new[] { deploy.Id }); // tỷ lệ / khổ đổi → khung tên đi theo (B6b)
                     TPArch.UI.Feedback.Toasts.Success("Đã cập nhật bộ triển khai", "deploy.settings");
                 }
@@ -301,7 +345,7 @@ namespace TPArch.Module.Project.Commands
                 return;
             }
 
-            _settingsSession = (doc, target, source.Templates.ToList());
+            _settingsSession = new SettingsSession(doc, target, model);
             ProjectRuntime.SettingsPanel.Show(doc, model, target.Frame.Handle.Value, RoomDeployRules.RoomTitle(target.Room, target.Deploy));
             PrintWarnings(ed, warnings);
         }
@@ -743,7 +787,8 @@ namespace TPArch.Module.Project.Commands
             SheetPerView = ToolState.GetFlag("deploy.sheetPerView", true),
         };
 
-        private static void Remember(RoomDeployDialogResult result, IReadOnlyList<(string Id, string Name)> templates)
+        /// <summary>Thiết lập của bộ vừa áp = mặc định của bộ sau (quy tắc 22). "Đặt vào khung bản vẽ" không ở đây: panel chỉ mở cho bộ có sẵn, ô đó chỉ nói lúc tạo.</summary>
+        private static void Remember(RoomDeployDialogResult result)
         {
             RoomDeploy d = result.Deploy;
             ToolState.SetString("deploy.layout", d.Layout);
@@ -754,7 +799,6 @@ namespace TPArch.Module.Project.Commands
             ToolState.SetFlag("deploy.showTitles", d.ShowTitles);
             ToolState.SetFlag("deploy.doorCodes", d.ShowOpeningCodes);
             ToolState.SetObject("deploy.templates", d.PlanTemplateIds.ToList());
-            ToolState.SetFlag("deploy.withSheet", result.WithSheet);
             ToolState.SetString("deploy.paper", d.Paper);
             ToolState.SetFlag("deploy.landscape", d.Landscape);
             ToolState.SetFlag("deploy.autoScale", d.AutoScale);
@@ -813,8 +857,13 @@ namespace TPArch.Module.Project.Commands
                     break;
                 }
 
-                if (!walls.EditOpening(row.Source.WallId, row.Source.OpeningId, row.Width, row.Height, row.Sill, out string error))
+                if (walls.EditOpening(row.Source.WallId, row.Source.OpeningId, row.Width, row.Height, row.Sill, out string error))
                 {
+                    row.MarkApplied();
+                }
+                else
+                {
+                    row.Revert(); // ô về số đang có — không thử lại (và báo lại) ở mọi lần đổi ô sau
                     warnings.Add($"Cửa {row.Code}: {error}");
                 }
             }

@@ -729,8 +729,12 @@ namespace TPArch.Core.Settings
             return BlockPrefix + hash.ToString("X8", CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Bề rộng ước tính của chữ (~0,8 × cao mỗi ký tự — chữ số Arial / romans rộng ~0,77 × cao; dư một chút cho khung).</summary>
-        public static double EstimateWidth(string text, double height) => (text ?? string.Empty).Length * height * 0.8;
+        /// <summary>
+        /// Bề rộng ước tính của chữ: 0,8 × cao mỗi ký tự (chữ số Arial / romans rộng ~0,77 × cao, dư một chút cho khung). Tên dài toàn chữ hoa rộng hơn thế → theo bề rộng chữ Arial thật,
+        /// để không lòi khỏi khung (robot 26/12: "TUONG NGAN"); trừ nửa khoảng đệm của khung nên mã ngắn (D1, T100) giữ khung như cũ.
+        /// </summary>
+        public static double EstimateWidth(string text, double height) =>
+            height * Math.Max((text ?? string.Empty).Length * 0.8, LetterWidths.Of(text, 1) - 0.4);
 
         private static string Number(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 

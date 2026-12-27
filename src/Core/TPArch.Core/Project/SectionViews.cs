@@ -76,6 +76,43 @@ namespace TPArch.Core.Project
         [DataMember(Name = "plans", Order = 14, EmitDefaultValue = false)]
         public List<string> PlanIds { get; set; } = null!;
 
+        /// <summary>Chữ ở đầu cuối khi khác đầu kia (A – A'); rỗng = như <see cref="Name"/>.</summary>
+        [DataMember(Name = "nameEnd", Order = 15, EmitDefaultValue = false)]
+        public string NameEnd { get; set; } = null!;
+
+        /// <summary>Mã đường cắt khung này bám (<see cref="SectionCut.SectionId"/>) khi khác <see cref="Id"/> — khung chép thêm là hình thứ hai của cùng đường cắt. Rỗng = <see cref="Id"/>.</summary>
+        [DataMember(Name = "cutId", Order = 16, EmitDefaultValue = false)]
+        public string CutId { get; set; } = null!;
+
+        [DataMember(Name = "hideAxes", Order = 17, EmitDefaultValue = false)]
+        public bool HideAxes { get; set; }
+
+        [DataMember(Name = "hideLevels", Order = 18, EmitDefaultValue = false)]
+        public bool HideLevels { get; set; }
+
+        [DataMember(Name = "hideDims", Order = 19, EmitDefaultValue = false)]
+        public bool HideDims { get; set; }
+
+        /// <summary>Chữ người dùng gõ riêng dưới khung (<see cref="ViewTexts"/>).</summary>
+        [DataMember(Name = "texts", Order = 20, EmitDefaultValue = false)]
+        public Dictionary<string, string> Texts { get; set; } = null!;
+
+        /// <summary>Mã đường cắt khung này bám.</summary>
+        public string CutKey => string.IsNullOrEmpty(CutId) ? Id : CutId;
+
+        /// <summary>Lấy chữ hai đầu của đường cắt làm tên hình.</summary>
+        public void TakeName(SectionCut cut)
+        {
+            string start = Shown(cut.StartText, cut.Name), end = Shown(cut.EndText, cut.Name);
+            if (start.Length > 0 || end.Length > 0)
+            {
+                Name = start.Length > 0 ? start : end;
+                NameEnd = end.Length == 0 || string.Equals(end, Name, StringComparison.Ordinal) ? string.Empty : end;
+            }
+        }
+
+        private static string Shown(string? text, string? name) => string.IsNullOrWhiteSpace(text) ? (name ?? string.Empty).Trim() : text!.Trim();
+
         public bool IsElevation => SectionKinds.IsElevation(Kind);
 
         /// <summary>Đỉnh đường cắt (≥ 2 điểm): <see cref="Path"/> nếu có, không thì Start → End.</summary>
@@ -120,6 +157,18 @@ namespace TPArch.Core.Project
 
         public double Length => Start.DistanceTo(End);
 
+        /// <summary>Đường cắt khung này đang vẽ theo.</summary>
+        public CutLine Line
+        {
+            get => new CutLine(Start, End, LookLeft, Path?.ToList());
+            set
+            {
+                (StartX, StartY, EndX, EndY) = (value.Start.X, value.Start.Y, value.End.X, value.End.Y);
+                LookLeft = value.LookLeft;
+                Path = value.Path.ToList();
+            }
+        }
+
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
@@ -129,6 +178,9 @@ namespace TPArch.Core.Project
             Kind ??= SectionKinds.Section;
             Path ??= new List<double>();
             PlanIds ??= new List<string>();
+            NameEnd ??= string.Empty;
+            CutId ??= string.Empty;
+            Texts ??= new Dictionary<string, string>();
         }
 
         private void SetDefaults()
@@ -141,6 +193,9 @@ namespace TPArch.Core.Project
             ShowSolids = true;
             Path = new List<double>();
             PlanIds = new List<string>();
+            NameEnd = string.Empty;
+            CutId = string.Empty;
+            Texts = new Dictionary<string, string>();
         }
     }
 
@@ -176,6 +231,23 @@ namespace TPArch.Core.Project
         [DataMember(Name = "path", Order = 6, EmitDefaultValue = false)]
         public List<double> Path { get; set; } = null!;
 
+        /// <summary>Chữ người dùng gõ riêng ở từng đầu (<see cref="ViewTexts"/>): để trống một đầu, A – A'…</summary>
+        [DataMember(Name = "texts", Order = 7, EmitDefaultValue = false)]
+        public Dictionary<string, string> Texts { get; set; } = null!;
+
+        /// <summary>
+        /// Block ký hiệu tool vẽ đường cắt này bằng: rỗng = ký hiệu của tool, tên = block công ty; null = bản vẽ trước 26/12, chưa ghi. Nhờ nó biết block đang thấy là kiểu cũ của tool (đổi
+        /// kiểu trong cài đặt → vẽ lại) hay block người dùng tự thay (giữ, chỉ thay chữ).
+        /// </summary>
+        [DataMember(Name = "symbol", Order = 8, EmitDefaultValue = false)]
+        public string? Symbol { get; set; }
+
+        /// <summary>Chữ đang ghi ở đầu đường cắt.</summary>
+        public string StartText => ViewTexts.Own(Texts, ViewSymbolAttributeTags.CutName) ?? Name ?? string.Empty;
+
+        /// <summary>Chữ đang ghi ở cuối đường cắt.</summary>
+        public string EndText => ViewTexts.Own(Texts, ViewSymbolAttributeTags.CutNameEnd) ?? Name ?? string.Empty;
+
         /// <summary>Đỉnh cục bộ của đường cắt gãy (rỗng = thẳng).</summary>
         public List<Vector2> LocalPath
         {
@@ -199,6 +271,7 @@ namespace TPArch.Core.Project
         {
             Kind ??= SectionKinds.Section;
             Path ??= new List<double>();
+            Texts ??= new Dictionary<string, string>();
         }
 
         private void SetDefaults()
@@ -208,6 +281,7 @@ namespace TPArch.Core.Project
             LookLeft = true;
             Kind = SectionKinds.Section;
             Path = new List<double>();
+            Texts = new Dictionary<string, string>();
         }
     }
 
@@ -280,7 +354,7 @@ namespace TPArch.Core.Project
 
             if (!view.IsElevation)
             {
-                return TitlePrefix + view.Name + "-" + view.Name;
+                return TitlePrefix + view.Name + "-" + (string.IsNullOrWhiteSpace(view.NameEnd) ? view.Name : view.NameEnd);
             }
 
             return axesLeftToRight != null && axesLeftToRight.Count >= 2
@@ -291,6 +365,10 @@ namespace TPArch.Core.Project
         /// <summary>Tỷ lệ của mặt cắt / mặt đứng (B6c3b): riêng → Cài đặt → 1:100. Chữ / dim / bóng trục / cos của khung vẽ theo tỷ lệ này.</summary>
         public static double ScaleOf(SectionView view, double defaultScale) =>
             view != null && view.Scale > 0 ? view.Scale : defaultScale > 0 ? defaultScale : 100;
+
+        /// <summary>Tỷ lệ riêng của hình mới: như hình cùng loại vẽ gần nhất (AGENTS mục 22: nhớ thiết lập); chưa có hình nào → 0 = theo Cài đặt.</summary>
+        /// <param name="drawn">Các hình đang có, cũ trước mới sau.</param>
+        public static double NewScale(IEnumerable<SectionView> drawn, bool elevation) => drawn.LastOrDefault(v => v.IsElevation == elevation)?.Scale ?? 0;
 
         /// <summary>Giá trị ghi vào <see cref="SectionView.Scale"/> khi người dùng chọn <paramref name="scale"/>: bằng Cài đặt → 0 (theo Cài đặt về sau).</summary>
         public static double OwnScale(double scale, double defaultScale) =>
@@ -496,47 +574,49 @@ namespace TPArch.Core.Project
             // Trục bị cắt.
             double axisBottom = low - (t * 6);
             double axisTop = high + ext;
-            var xs = new List<double>();
+            var stops = new List<(double X, string Name)>();
             foreach (AxisCrossing crossing in crossings ?? Array.Empty<AxisCrossing>())
             {
                 double x = DrawingX(crossing.Station, length, view.LookLeft);
-                xs.Add(x);
+                stops.Add((x, crossing.Name));
                 layout.Axes.Add(new Segment2(new Vector2(x, axisBottom), new Vector2(x, axisTop)));
                 layout.Bubbles.Add((new Vector2(x, axisBottom - bubbleRadius), crossing.Name));
             }
 
-            xs.Sort();
+            stops = stops.OrderBy(s => s.X).ToList();
             double lowest = crossings != null && crossings.Count > 0 ? axisBottom - (bubbleRadius * 2) : low - (t * 2);
-            if (xs.Count >= 2)
+            if (stops.Count >= 2)
             {
+                void Across((double X, string Name) a, (double X, string Name) b, double y) =>
+                    AddDim(layout, new Vector2(a.X, y), new Vector2(b.X, y), b.X - a.X, t, vertical: false, a.Name + " - " + b.Name);
                 double row = lowest - (t * 1.5);
-                for (int i = 1; i < xs.Count; i++)
+                for (int i = 1; i < stops.Count; i++)
                 {
-                    AddDim(layout, new Vector2(xs[i - 1], row), new Vector2(xs[i], row), xs[i] - xs[i - 1], t, vertical: false);
+                    Across(stops[i - 1], stops[i], row);
                 }
 
                 lowest = row;
-                if (xs.Count >= 3)
+                if (stops.Count >= 3)
                 {
                     lowest = row - (t * 2);
-                    AddDim(layout, new Vector2(xs[0], lowest), new Vector2(xs[xs.Count - 1], lowest), xs[xs.Count - 1] - xs[0], t, vertical: false);
+                    Across(stops[0], stops[stops.Count - 1], lowest);
                 }
             }
 
             // Dim cao tầng bên trái.
             if (sorted.Count >= 2)
             {
+                void Up(BuildingLevel a, BuildingLevel b, double x) =>
+                    AddDim(layout, new Vector2(x, a.Elevation), new Vector2(x, b.Elevation), b.Elevation - a.Elevation, t, vertical: true, a.Name + " - " + b.Name);
                 double col = -ext - (t * 1.5);
                 for (int i = 1; i < sorted.Count; i++)
                 {
-                    AddDim(layout, new Vector2(col, sorted[i - 1].Elevation), new Vector2(col, sorted[i].Elevation),
-                        sorted[i].Elevation - sorted[i - 1].Elevation, t, vertical: true);
+                    Up(sorted[i - 1], sorted[i], col);
                 }
 
                 if (sorted.Count >= 3)
                 {
-                    double total = col - (t * 2);
-                    AddDim(layout, new Vector2(total, low), new Vector2(total, high), high - low, t, vertical: true);
+                    Up(sorted[0], sorted[sorted.Count - 1], col - (t * 2));
                 }
             }
 
@@ -544,7 +624,7 @@ namespace TPArch.Core.Project
             double titleHeight = t * 2;
             double titleY = lowest - (t * 3) - (titleHeight / 2);
             double cx = length / 2;
-            double half = ViewRules.EstimateWidth(title, titleHeight) / 2;
+            double half = ViewRules.UnderlineWidth(title, titleHeight) / 2;
             double underlineY = titleY - (titleHeight * 0.75);
             layout.Title = new PlanTitleLayout
             {
@@ -559,7 +639,7 @@ namespace TPArch.Core.Project
             return layout;
         }
 
-        private static void AddDim(SectionLayout layout, Vector2 a, Vector2 b, double real, double textHeight, bool vertical)
+        private static void AddDim(SectionLayout layout, Vector2 a, Vector2 b, double real, double textHeight, bool vertical, string between)
         {
             Vector2 mid = (a + b) * 0.5;
             layout.Dims.Add(new DimLine
@@ -569,6 +649,7 @@ namespace TPArch.Core.Project
                 Text = Math.Abs(real).ToString("0.##", CultureInfo.InvariantCulture),
                 TextAt = vertical ? mid + new Vector2(-textHeight * 0.75, 0) : mid + new Vector2(0, textHeight * 0.75),
                 Vertical = vertical,
+                Between = between,
             });
         }
     }

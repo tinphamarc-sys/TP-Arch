@@ -240,7 +240,7 @@ namespace TPArch.Module.Project.Commands
         /// Vẽ khung vùng nét + bóng "TĐn" trên mặt bằng và khung trích đoạn: nét trong vùng phóng (planScale / n), cắt theo vùng,
         /// lưới cắt + dim trục số thật, tên "TRÍCH ĐOẠN TĐn" + "TL 1:n". Cập nhật = chép lại từ mặt bằng.
         /// </summary>
-        [CommandMethod(ProjectCommandNames.Callout)]
+        [CommandMethod(ProjectCommandNames.Callout, CommandFlags.Redraw)]
         public void CalloutCommand()
         {
             Run("tạo trích đoạn", (doc, ed, service) =>
@@ -275,62 +275,48 @@ namespace TPArch.Module.Project.Commands
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 Database db = doc.Database;
                 ProjectModel project = service.GetCurrent();
-                string? levelId = db.Run(tr => ViewReader.LevelAt(tr, db, project, settings, center)) ?? project.CurrentLevel?.Id;
-                double planScale = db.Run(tr => new ViewRenderer(tr, db, settings, project).ScaleAtPoint(center)); // tỷ lệ khung lúc tạo = tỷ lệ mặt bằng chứa vùng (lưới — B6c)
                 ViewSet existing = db.Run(tr => ViewReader.All(tr, db));
-                double lastScale = existing.Details.Select(d => d.View.DetailScale).LastOrDefault(s => s > 0);
-                int detailScale = (int)Math.Max(1, Math.Round(lastScale > 0 ? lastScale : planScale / 4)); // như lần trước (V6) — không hỏi
                 string label = DetailRules.NextName(existing.Details.Select(d => d.View.Name).Concat(existing.Callouts.Select(x => x.Callout.Name)));
-                PromptPointResult place = ed.GetPoint($"\nĐiểm đặt trích đoạn {label} 1:{detailScale} (tâm bản phóng to — chỗ trống ngoài mặt bằng): ");
+                var view = new DetailView { Name = label, Region = (center, angle, width, height) };
+                db.Run(tr => new ViewRenderer(tr, db, settings, project).Fill(view, existing.Details.Select(d => d.View)));
+                PromptPointResult place = ed.GetPoint($"\nĐiểm đặt trích đoạn {label} 1:{view.DetailScale:0.##} (tâm bản phóng to, chỗ trống ngoài mặt bằng): ");
                 if (place.Status != PromptStatus.OK)
                 {
                     return;
                 }
 
                 Point3d position = place.Value.TransformBy(ucs);
-                var view = new DetailView
-                {
-                    Name = label,
-                    LevelId = levelId ?? string.Empty,
-                    CenterX = center.X,
-                    CenterY = center.Y,
-                    Width = width,
-                    Height = height,
-                    Angle = angle,
-                    DetailScale = detailScale,
-                    PlanScale = planScale,
-                };
-
                 var warnings = new List<string>();
+                ObjectId made = ObjectId.Null;
                 db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
-                    ObjectId boundary = renderer.CreateCallout(new CalloutBoundary { DetailId = view.Id, Name = label, Width = width, Height = height }, center, angle);
-                    view.BoundaryHandle = boundary.Handle.Value;
-                    renderer.CreateDetail(view, position);
+                    view.BoundaryHandle = renderer.CreateCallout(ViewHalves.CalloutOf(view), center, angle).Handle.Value;
+                    made = renderer.CreateDetail(view, position);
                     warnings.AddRange(renderer.Warnings);
                 });
 
                 ed.WriteMessage(
-                    $"\nTP-Arch: đã tạo trích đoạn {label} tỷ lệ 1:{detailScale} (phóng {view.Magnification:0.##} lần; đổi tỷ lệ / ký hiệu: bấm khung tên của trích đoạn)."
-                    + " Sửa mặt bằng / dời khung vùng trích → \"⟳ Cập nhật tất cả\" để vẽ lại trích đoạn.");
+                    $"\nTP-Arch: đã tạo trích đoạn {label} tỷ lệ 1:{view.DetailScale:0.##} (phóng {view.Magnification:0.##} lần). Đổi chữ, tỷ lệ ở bảng nhỏ;"
+                    + " dời, kéo khung vùng trích thì trích đoạn vẽ lại theo ngay; sửa mặt bằng thì bấm ⟳.");
                 PrintWarnings(ed, warnings);
+                ed.SetImpliedSelection(new[] { made }); // mở bảng nhỏ "Khung nhìn"
             });
         }
 
         /// <summary>
-        /// Mặt cắt: điểm đầu / cuối đường cắt trên mặt bằng → bấm phía nhìn → ký hiệu (A, B…) → điểm đặt khung (điểm cos ±0.000 ở
+        /// Mặt cắt: điểm đầu / cuối đường cắt trên mặt bằng → bấm phía nhìn → điểm đặt khung (điểm cos ±0.000 ở
         /// đầu trái). Vẽ đường cắt (nét đậm hai đầu + mũi tên phía nhìn + ký hiệu) và khung mặt cắt: vạch cos mọi tầng + ký hiệu cos +
         /// tên tầng, trục bị cắt + bóng tên + dim số thật, dim cao tầng, "MẶT CẮT A-A" + tỷ lệ. Tường / sàn bị cắt: P5.
         /// </summary>
-        [CommandMethod(ProjectCommandNames.SectionView)]
+        [CommandMethod(ProjectCommandNames.SectionView, CommandFlags.Redraw)]
         public void SectionViewCommand() => CreateVerticalView(elevation: false);
 
         /// <summary>
         /// Mặt đứng (R5b): như mặt cắt nhưng đường nhìn đặt NGOÀI công trình, không cắt gì — mọi tường / cột / dầm / sàn phía nhìn là
         /// hình chiếu đã che khuất, có đường mặt đất đậm; tên "MẶT ĐỨNG TRỤC 1-5" theo trục đầu → cuối (trục kéo dài vô hạn).
         /// </summary>
-        [CommandMethod(ProjectCommandNames.ElevationView)]
+        [CommandMethod(ProjectCommandNames.ElevationView, CommandFlags.Redraw)]
         public void ElevationViewCommand() => CreateVerticalView(elevation: true);
 
         private static void CreateVerticalView(bool elevation)
@@ -475,17 +461,10 @@ namespace TPArch.Module.Project.Commands
                 IEnumerable<string> usedNames = existing.Sections.Where(v => v.View.IsElevation == elevation).Select(v => v.View.Name)
                     .Concat(existing.Cuts.Where(c => SectionKinds.IsElevation(c.Cut.Kind) == elevation).Select(c => c.Cut.Name));
                 List<string> used = usedNames.ToList();
-                string suggested = elevation ? SectionRules.NextElevationName(used)
+                string label = elevation ? SectionRules.NextElevationName(used)
                     : axisName != null && axisName.Length > 0 && !used.Contains(axisName, StringComparer.OrdinalIgnoreCase) ? axisName // cắt dọc trục B → ký hiệu B
                     : SectionRules.NextName(used);
-                PromptResult name = ed.GetString(new PromptStringOptions($"\nKý hiệu {what} <{suggested}>: ") { AllowSpaces = false });
-                if (name.Status != PromptStatus.OK)
-                {
-                    return;
-                }
-
-                string label = string.IsNullOrWhiteSpace(name.StringResult) ? suggested : name.StringResult.Trim().ToUpperInvariant();
-                PromptPointResult place = ed.GetPoint($"\nĐiểm đặt {what} (điểm cos ±0.000 ở đầu trái, chỗ trống ngoài mặt bằng): ");
+                PromptPointResult place = ed.GetPoint($"\nĐiểm đặt {what} {label} (điểm cos ±0.000 ở đầu trái, chỗ trống ngoài mặt bằng): ");
                 if (place.Status != PromptStatus.OK)
                 {
                     return;
@@ -502,24 +481,19 @@ namespace TPArch.Module.Project.Commands
                     LookLeft = lookLeft,
                     Kind = elevation ? SectionKinds.Elevation : SectionKinds.Section,
                     Title = axisTitle ?? string.Empty,
+                    Scale = SectionRules.NewScale(existing.Sections.Select(v => v.View), elevation),
                 };
                 view.SetPath(path);
                 view.PlanIds = plans.Plans.Select(p => p.Id).ToList();
 
                 var warnings = new List<string>();
+                ObjectId made = ObjectId.Null;
                 ViewUpdater.Prepare(db, project, warnings);
                 db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
-                    var cut = new SectionCut { SectionId = view.Id, Name = label, Length = view.Length, LookLeft = lookLeft, Kind = view.Kind };
-                    if (SectionPaths.IsStepped(path))
-                    {
-                        cut.Path = SectionPaths.ToLocal(path).SelectMany(p => new[] { p.X, p.Y }).ToList();
-                    }
-
-                    ObjectId cutId = renderer.CreateCut(cut, start, SectionPaths.Direction(path).Angle);
-                    view.CutHandle = cutId.Handle.Value;
-                    renderer.CreateSection(view, position);
+                    view.CutHandle = renderer.CreateCut(ViewHalves.CutOf(view), start, SectionPaths.Direction(path).Angle).Handle.Value;
+                    made = renderer.CreateSection(view, position);
                     warnings.AddRange(renderer.Warnings);
                 });
 
@@ -529,8 +503,9 @@ namespace TPArch.Module.Project.Commands
                 ed.WriteMessage(
                     $"\nTP-Arch: đã tạo {what} {label} — {source}"
                     + (elevation ? " (hình chiếu, đã che khuất)." : " (phần bị cắt tô đặc, phía sau nét mảnh).")
-                    + " Sửa mô hình, dời / xoay đường cắt hoặc đổi cos tầng → \"⟳ Cập nhật tất cả\".");
+                    + $" Đổi chữ, tỷ lệ ở bảng nhỏ; dời, kéo, lật đường cắt thì {what} vẽ lại theo ngay; sửa tường, cửa, cos tầng thì bấm ⟳.");
                 PrintWarnings(ed, warnings);
+                ed.SetImpliedSelection(new[] { made }); // mở bảng nhỏ "Khung nhìn"
             });
         }
 

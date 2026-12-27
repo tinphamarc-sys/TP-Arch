@@ -1,0 +1,271 @@
+# Rà "tự do" (AGENTS mục 37) — khối cửa: màu, layer, nhóm người dùng đặt còn nguyên mọi lần tool vẽ lại, kéo tường, phóng cửa, chép phòng, sang phòng bên, rời tường rồi gắn lại
+kem _dem-tuong
+# khoi "NHAN" in từng cửa từ trái sang phải: TUONG | RIENG, cu = đúng khối đã nhớ (CU) / moi = khối khác, layer, màu (256 = theo layer), +nhom = còn trong nhóm NHOM_CUA, r = chữ ô RONG (×cỡ nếu bản chèn đang phóng), @chỗ làm tròn 10
+lenh (defun rong (e / n r k s) (setq n (entnext e) k 0 s (cdr (assoc 41 (entget e)))) (while (and n (= "ATTRIB" (cdr (assoc 0 (entget n))))) (setq k (1+ k)) (if (= "RONG" (cdr (assoc 2 (entget n)))) (setq r (cdr (assoc 1 (entget n))))) (setq n (entnext n))) (strcat " r" (if r r "?") (if (= k 4) "" (strcat "/" (itoa k))) (if (equal s 1.0 1e-6) "" (strcat "x" (rtos s 2 2)))))
+lenh (defun nhom (e / g) (setq g (dictsearch (namedobjdict) "ACAD_GROUP")) (if g (setq g (dictsearch (cdr (assoc -1 g)) "NHOM_CUA"))) (if (and g (member (cons 340 e) g)) "+nhom" ""))
+lenh (defun tron (v) (itoa (* 10 (fix (+ (/ v 10.0) (if (< v 0) -0.5 0.5))))))
+lenh (defun cac (/ s i r) (vl-load-com) (setq s (ssget "_X" (list (cons 0 "INSERT") (cons 2 "*_CUA_*"))) i 0) (while (and s (< i (sslength s))) (setq r (cons (ssname s i) r) i (1+ i))) (vl-sort r '(lambda (a b) (< (cadr (assoc 10 (entget a))) (cadr (assoc 10 (entget b)))))))
+lenh (defun khoi (nhan / d) (princ (strcat "\n" nhan)) (foreach e (cac) (setq d (entget e)) (princ (strcat " / " (loai e) (if (member e CU) " cu " " moi ") (cdr (assoc 8 d)) " " (itoa (cond ((cdr (assoc 62 d))) (T 256))) (nhom e) (rong e) " @" (tron (cadr (assoc 10 d))) "," (tron (caddr (assoc 10 d)))))) (princ))
+lenh (defun ruot (e / n r) (setq n (entnext (tblobjname "BLOCK" (cdr (assoc 2 (entget e))))) r "") (while n (if (/= "ATTDEF" (cdr (assoc 0 (entget n)))) (setq r (strcat r " " (cdr (assoc 8 (entget n))) ":" (itoa (cond ((cdr (assoc 62 (entget n)))) (T 256)))))) (setq n (entnext n))) r)
+lenh _.OSMODE 0
+lenh _.ZOOM _W -3000,-4000 13000,11000
+xong
+
+## Phòng 5 × 4 m, cửa ở tường dưới (layer riêng, màu đỏ, nằm trong nhóm với một vòng tròn) và ở tường phải (chỉ đổi màu)
+lenh TPA_WALL_DRAW
+cho 1500
+go 0,0
+phim ENTER
+go 5000,0
+phim ENTER
+go 5000,4000
+phim ENTER
+go 0,4000
+phim ENTER
+go 0,0
+phim ENTER
+cho 400
+phim ENTER
+cho 400
+phim ESC
+xong
+lenh TPA_OPENING_ADD
+cho 1500
+bam 1500,0
+cho 800
+bam 5000,2000
+cho 800
+phim ESC
+xong
+lenh (progn (command "_.-LAYER" "_N" "CUA-TOI" "_C" "4" "CUA-TOI" "") (princ))
+xong
+lenh (setq CU (cac) cua1 (car CU) cua2 (cadr CU))
+lenh (progn (command "_.CHPROP" cua1 "" "_LA" "CUA-TOI" "_C" "1" "") (command "_.CHPROP" cua2 "" "_C" "3" "") (command "_.CIRCLE" "1500,-1500" "200") (setq tron0 (entlast)) (command "_.-GROUP" "_C" "NHOM_CUA" "" cua1 tron0 "") (princ))
+xong
+lenh (khoi "DAU")
+xong
+in dong
+mong "lúc đầu: hai cửa, một cửa có layer, màu, nhóm riêng" dong co "DAU / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+lenh (princ (strcat "\nRUOT" (ruot cua1)))
+xong
+in dong
+mong "nét trong khối cửa lấy màu của bản chèn" dong co "RUOT 0:0 0:0"
+in tatca
+anh dau
+lam TPA_WALL_REGEN
+lenh (khoi "VELAI")
+xong
+in dong
+mong "vẽ lại: vẫn đúng khối, layer, màu, nhóm" dong co "VELAI / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+
+## Dời, xoay, lật cả nhà
+lenh (setq tat (ssget "_X" (list (cons -4 "<OR") (cons 8 "A_Wall,A_Hatch") (cons 2 "*_CUA_*") (cons -4 "OR>"))))
+lam _.UNDO _M
+lam _.MOVE !tat  0,0 700,300
+lenh (khoi "DOINHA")
+xong
+in dong
+mong "dời cả nhà: cửa giữ layer, màu, nhóm" dong co "DOINHA / TUONG cu CUA-TOI 1+nhom r900 @2200,250 / TUONG cu A_Door and Window 3 r900 @5750,2300"
+lam TPA_WALL_REGEN
+lenh (khoi "DOINHA2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "DOINHA2 / TUONG cu CUA-TOI 1+nhom r900 @2200,250 / TUONG cu A_Door and Window 3 r900 @5750,2300"
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.ROTATE !tat  0,0 90
+lenh (khoi "XOAYNHA")
+xong
+in dong
+mong "xoay cả nhà: vẫn đúng khối" dong co "XOAYNHA / TUONG cu A_Door and Window 3 r900 @-2000,5050 / TUONG cu CUA-TOI 1+nhom r900 @50,1500"
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.MIRROR !tat  0,-1000 1000,-1000 _Y
+lenh (khoi "LATNHA")
+xong
+in dong
+mong "lật cả nhà: vẫn đúng khối" dong co "LATNHA / TUONG cu CUA-TOI 1+nhom r900 @1500,-1950 / TUONG cu A_Door and Window 3 r900 @5050,-4000"
+lam TPA_WALL_REGEN
+lenh (khoi "LATNHA2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "LATNHA2 / TUONG cu CUA-TOI 1+nhom r900 @1500,-1950 / TUONG cu A_Door and Window 3 r900 @5050,-4000"
+lam _.UNDO _B
+lenh (khoi "LUI")
+xong
+in dong
+mong "Undo: về như đầu" dong co "LUI / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+
+## Kéo tường có cửa, kéo tường không có cửa
+lam _.UNDO _M
+lam _.STRETCH _C -300,-600 5300,300  0,0 0,-500
+lenh (khoi "KEODUOI")
+xong
+in dong
+mong "kéo tường có cửa: cửa đi theo, vẫn đúng khối" dong co "KEODUOI / TUONG cu CUA-TOI 1+nhom r900 @1500,-550 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+lam _.STRETCH _C -300,3700 5300,4300  0,0 0,600
+lenh (khoi "KEOTREN")
+xong
+in dong
+mong "kéo tường không có cửa: cửa đứng yên" dong co "KEOTREN / TUONG cu CUA-TOI 1+nhom r900 @1500,-550 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+lam _.UNDO _B
+
+## Dời, phóng cửa trên tường; kéo ra khỏi tường rồi đưa lại
+lam _.UNDO _M
+lam _.MOVE !cua1  0,0 1000,0
+lenh (khoi "DOICUA")
+xong
+in dong
+mong "dời cửa dọc tường: vẫn đúng khối" dong co "DOICUA / TUONG cu CUA-TOI 1+nhom r900 @2500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+lam _.SCALE !cua1  2500,0 1.2
+lenh (khoi "PHONG")
+xong
+in dong
+mong "phóng cửa: rộng ra, vẫn đúng khối" dong co "PHONG / TUONG cu CUA-TOI 1+nhom r1080 @2500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+lam _.MOVE !cua1  0,0 0,-2000
+lenh (khoi "ROITUONG")
+xong
+in dong
+mong "kéo ra khỏi tường: cửa đứng riêng, vẫn đúng khối" dong co "ROITUONG / RIENG cu CUA-TOI 1+nhom r1080 @2500,-2050 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+anh roi-tuong
+lam _.MOVE !cua1  0,0 0,2000
+lenh (khoi "GANLAI")
+xong
+in dong
+mong "kéo lại vào tường: gắn lại, vẫn đúng khối" dong co "GANLAI / TUONG cu CUA-TOI 1+nhom r1080 @2500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+lam TPA_WALL_REGEN
+lenh (khoi "GANLAI2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "GANLAI2 / TUONG cu CUA-TOI 1+nhom r1080 @2500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.MIRROR !cua1  1500,0 1500,1000 _Y
+lenh (khoi "LATCUA")
+xong
+in dong
+mong "lật cửa tại chỗ: vẫn đúng khối" dong co "LATCUA / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+lam _.UNDO _B
+lam _.UNDO _M
+lenh (progn (command "_.COPY" cua1 "" "0,0" "1000,0") (command "_.ERASE" cua1 "") (princ))
+xong
+lenh (khoi "CATDAN")
+xong
+in dong
+mong "cắt dán cửa trong tường: cửa mới cùng layer, màu" dong co "CATDAN / TUONG moi CUA-TOI 1 r900 @2500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+lam _.UNDO _B
+
+## Chép cửa trong tường, chép ra ngoài; xóa cửa rồi OOPS
+lam _.UNDO _M
+lam _.COPY !cua1  0,0 1800,0 
+lenh (khoi "CHEPCUA")
+xong
+in dong
+mong "chép cửa trong tường: bản chép cùng layer, màu" dong co "CHEPCUA / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / TUONG moi CUA-TOI 1 r900 @3300,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+lam _.COPY !cua1  0,0 0,-2500 
+lenh (khoi "CHEPRA")
+xong
+in dong
+mong "chép cửa ra ngoài: bản chép đứng riêng, cùng layer, màu" dong co "CHEPRA / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / RIENG moi CUA-TOI 1 r900 @1500,-2550 / TUONG moi CUA-TOI 1 r900 @3300,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+lam _.ERASE !cua2 
+lenh (khoi "XOACUA")
+xong
+in dong
+mong "xóa một cửa: cửa khác đứng yên" dong co "XOACUA / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / RIENG moi CUA-TOI 1 r900 @1500,-2550 / TUONG moi CUA-TOI 1 r900 @3300,-50"
+lam _.OOPS
+lenh (khoi "OOPSCUA")
+xong
+in dong
+mong "OOPS: về đúng khối cửa cũ" dong co "OOPSCUA / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / RIENG moi CUA-TOI 1 r900 @1500,-2550 / TUONG moi CUA-TOI 1 r900 @3300,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+lam _.UNDO _B
+
+## Chép cả phòng ra xa; chép sát bên rồi xóa phòng trái: phòng phải nhận đúng khối cửa ở vách chung
+lam _.UNDO _M
+lam _.COPY !tat  0,0 7000,0 
+lenh (khoi "CHEPXA")
+xong
+in dong
+mong "chép cả phòng: cửa bản chép cùng layer, màu" dong co "CHEPXA / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000 / TUONG moi CUA-TOI 1 r900 @8500,-50 / TUONG moi A_Door and Window 3 r900 @12050,2000"
+lam _.UNDO _B
+lam _.UNDO _M
+lam _.COPY !tat  0,0 5100,0 
+lenh (khoi "CHUNGVACH")
+xong
+in dong
+mong "chép sát bên: vách chung giữ khối cửa đang có" dong co "CHUNGVACH / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000 / TUONG moi CUA-TOI 1 r900 @6600,-50 / TUONG moi A_Door and Window 3 r900 @10150,2000"
+bam -50,1000
+cho 800
+phim DEL
+xong
+lenh (khoi "XOATRAI")
+xong
+in dong
+mong "xóa phòng trái: phòng phải nhận đúng khối cửa ở vách" dong co "XOATRAI / TUONG cu A_Door and Window 3 r900 @5050,2000 / TUONG moi CUA-TOI 1 r900 @6600,-50 / TUONG moi A_Door and Window 3 r900 @10150,2000"
+anh xoa-trai
+lam _.OOPS
+lenh (khoi "OOPSPHONG")
+xong
+in dong
+mong "OOPS: phòng trái lấy lại đúng khối cửa" dong co "OOPSPHONG / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000 / TUONG moi CUA-TOI 1 r900 @6600,-50 / TUONG moi A_Door and Window 3 r900 @10150,2000"
+lam TPA_WALL_REGEN
+lenh (khoi "OOPSPHONG2")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "OOPSPHONG2 / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000 / TUONG moi CUA-TOI 1 r900 @6600,-50 / TUONG moi A_Door and Window 3 r900 @10150,2000"
+lam _.UNDO _B
+lenh (khoi "LUI2")
+xong
+in dong
+mong "Undo: về như đầu" dong co "LUI2 / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+
+## Tách tường gấp khúc thành từng đoạn: cửa theo đoạn của nó
+lam _.UNDO _M
+lenh TPA_WALL_EXPLODE
+cho 500
+bam -50,1000
+cho 300
+phim ENTER
+xong
+lenh (ke "TACH")
+lenh (khoi "TACH1")
+xong
+in dong
+mong "tách tường thành từng đoạn: cửa theo đoạn, vẫn đúng khối" dong co "TACH1 / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+in tatca
+lam _.MOVE !cua1  0,0 0,4100
+lenh (khoi "SANGTUONG")
+xong
+in dong
+mong "dời cửa sang tường đối diện: vẫn đúng khối" dong co "SANGTUONG / TUONG cu CUA-TOI 1+nhom r900 @1500,4050 / TUONG cu A_Door and Window 3 r900 @5050,2000"
+lam _.UNDO _B
+
+## EXPLODE nét tường: cửa đứng riêng nguyên chỗ, vẫn đúng khối
+lam _.UNDO _M
+lenh (setq net (ssget "_X" (list (cons 0 "LWPOLYLINE") (cons 8 "A_Wall"))))
+lam _.EXPLODE !net 
+lenh (khoi "NOTUONG")
+xong
+in dong
+mong "nổ nét tường: cửa đứng riêng nguyên chỗ, vẫn đúng khối" dong co "NOTUONG / RIENG cu CUA-TOI 1+nhom r900 @1500,-50 / RIENG cu A_Door and Window 3 r900 @5050,2000"
+lam _.UNDO _B
+
+## Đổi rộng bằng bảng nhỏ
+lam _.UNDO _M
+keo 5900,2400 5300,1600
+cho 1200
+anh bang-cua
+nhap "Rộng ô cửa (mm)" 1200
+cho 1500
+xong
+lenh (khoi "DOIRONG")
+xong
+in dong
+mong "đổi rộng trên bảng nhỏ: vẫn đúng khối" dong co "DOIRONG / TUONG cu CUA-TOI 1+nhom r1200 @1650,-50 / TUONG cu A_Door and Window 3 r1200 @5050,2000"
+in tatca
+phim ESC
+phim ESC
+lam _.UNDO _B
+lenh (khoi "CUOI")
+xong
+in dong
+mong "Undo: về như đầu" dong co "CUOI / TUONG cu CUA-TOI 1+nhom r900 @1500,-50 / TUONG cu A_Door and Window 3 r900 @5050,2000"

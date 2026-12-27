@@ -325,6 +325,7 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 Vector2 from = ToWorld(ed, basePoint);
+                List<(Wall Wall, ObjectId Space)> sources = Detached(db, walls);
                 int done = 0;
                 using (var preview = new TransientPreview())
                 {
@@ -334,9 +335,9 @@ namespace TPArch.Module.Walls.Commands
                         {
                             preview.Clear();
                             Vector2 delta = new Vector2(e.Context.ComputedPoint.X, e.Context.ComputedPoint.Y) - from;
-                            foreach (WallItem item in walls)
+                            foreach ((Wall wall, _) in sources)
                             {
-                                AddWallOutline(preview, WallEdits.Copy(item.Wall, delta), PreviewPiece);
+                                AddWallOutline(preview, WallEdits.Copy(wall, delta), PreviewPiece);
                             }
                         }
                         catch (System.Exception)
@@ -364,14 +365,11 @@ namespace TPArch.Module.Walls.Commands
 
                             preview.Clear();
                             Vector2 delta = ToWorld(ed, picked.Value) - from;
+                            bool shared = false;
                             WallRenderer renderer = Render(db, settings, r =>
-                            {
-                                foreach (WallItem item in walls)
-                                {
-                                    r.Create(WallEdits.Copy(item.Wall, delta), OwnerOf(item.Id));
-                                }
-                            });
+                                DrawNew(r, db, sources.Select(s => (WallEdits.Copy(s.Wall, delta), s.Space)).ToList(), out shared));
                             PrintWarnings(ed, renderer.Warnings);
+                            ed.WriteMessage(shared ? "\nTP-Arch: " + SharedNote + "." : string.Empty);
                             AutoJoin(ed, db, settings);
                             done++;
                             if (!ToolCommandMemory.Current.GetFlag(CommandMemory.CopyMultiple))
@@ -386,7 +384,7 @@ namespace TPArch.Module.Walls.Commands
                     }
                 }
 
-                Done(ed, done * walls.Count, "chép");
+                Done(ed, done * sources.Count, "chép");
             });
         }
 
@@ -407,6 +405,7 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 CommandMemory memory = ToolCommandMemory.Current;
+                List<(Wall Wall, ObjectId Space)> sources = Detached(db, walls);
                 List<Wall> copies;
                 using (var preview = new TransientPreview())
                 {
@@ -416,7 +415,7 @@ namespace TPArch.Module.Walls.Commands
                         int rows = memory.GetCount(CommandMemory.ArrayRows);
                         double dx = memory.Get(CommandMemory.ArrayColumnSpacing);
                         double dy = memory.Get(CommandMemory.ArrayRowSpacing);
-                        copies = WallEdits.Array(walls.Select(w => w.Wall), columns, rows, dx, dy);
+                        copies = WallEdits.Array(sources.Select(s => s.Wall), columns, rows, dx, dy);
                         preview.Clear();
                         foreach (Wall copy in copies)
                         {
@@ -460,15 +459,11 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
-                int perWall = copies.Count / walls.Count;
-                WallRenderer renderer = Render(db, settings, r =>
-                {
-                    for (int i = 0; i < copies.Count; i++)
-                    {
-                        r.Create(copies[i], OwnerOf(walls[i / perWall].Id));
-                    }
-                });
+                int perWall = copies.Count / sources.Count;
+                bool shared = false;
+                WallRenderer renderer = Render(db, settings, r => DrawNew(r, db, copies.Select((copy, i) => (copy, sources[i / perWall].Space)).ToList(), out shared));
                 PrintWarnings(ed, renderer.Warnings);
+                ed.WriteMessage(shared ? "\nTP-Arch: " + SharedNote + "." : string.Empty);
                 AutoJoin(ed, db, settings);
                 Done(ed, copies.Count, "tạo");
             });
@@ -589,25 +584,17 @@ namespace TPArch.Module.Walls.Commands
                     .Where(id => !id.IsNull));
             }
 
-            if (ids.Count == 0)
+            List<WallItem> walls = db.Run(tr => ids.Count > 0
+                ? ids.Select(id => WallSelection.TryRead(tr, id, warnings)).OfType<WallItem>().ToList()
+                : WallSelectionWatcher.Selected(doc, tr, warnings));
+            if (walls.Count == 0)
             {
-                PromptSelectionResult implied = ed.SelectImplied();
-                if (implied.Status == PromptStatus.OK)
-                {
-                    ids.AddRange(implied.Value.GetObjectIds());
-                }
+                walls = db.Run(tr => WallSelection.Prompt(ed, tr, message, warnings));
             }
 
-            List<WallItem> walls = ids.Count > 0
-                ? db.Run(tr => ids.Select(id => WallSelection.TryReadPicked(tr, id, warnings)).OfType<WallItem>().GroupBy(w => w.Id).Select(g => g.First()).ToList())
-                : db.Run(tr => WallSelection.Prompt(ed, tr, message, warnings));
             PrintWarnings(ed, warnings);
             return walls;
         }
-
-        /// <summary>Không gian (Model / Layout) chứa tường — bản chép đặt cùng chỗ. Gọi trong transaction của <see cref="Render"/>.</summary>
-        private static ObjectId OwnerOf(ObjectId id) =>
-            id.Database.TransactionManager.TopTransaction.GetObject(id, OpenMode.ForRead, false, true).OwnerId;
 
         private static void AskCount(Editor ed, string key, string label)
         {

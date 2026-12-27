@@ -107,7 +107,7 @@ namespace TPArch.Module.Walls.Commands
                 List<Curve2> fresh = pieces.Where(p => !existing.Any(e => AxisSplitter.Same(e, p, 1))).ToList();
 
                 var invalid = new List<string>();
-                int created = 0;
+                var created = new List<Wall>();
                 WallRenderer renderer = Render(db, settings, r =>
                 {
                     foreach (Curve2 piece in fresh)
@@ -118,21 +118,22 @@ namespace TPArch.Module.Walls.Commands
                             // G2b: trục + nút–nút; nét tim tự vẽ → null. G5: nhịp cung so cả điểm giữa.
                             wall.Host = closed ? null
                                 : GridHosts.Match(spans, piece.Start, piece.End, wall.AxisOffset, 1, piece.IsArc ? piece.PointAt(0.5) : (Vector2?)null);
-                            r.Create(wall);
-                            created++;
+                            created.Add(wall);
                         }
                         catch (ArgumentException ex)
                         {
                             invalid.Add(ex.Message);
                         }
                     }
+
+                    DrawNew(r, db, created, out _);
                 });
 
                 ed.WriteMessage(
-                    $"\nTP-Arch: đã áp {created} tường dày {N(template.Thickness)} lên mặt bằng (giữa tim)"
+                    $"\nTP-Arch: đã áp {created.Count} tường dày {N(template.Thickness)} lên mặt bằng (giữa tim)"
                     + (pieces.Count - fresh.Count > 0 ? $"; bỏ qua {pieces.Count - fresh.Count} đoạn đã có tường" : string.Empty) + ".");
                 PrintWarnings(ed, warnings.Concat(invalid.Distinct().Select(m => "Bỏ qua: " + m)).Concat(renderer.Warnings));
-                if (created > 0)
+                if (created.Count > 0)
                 {
                     AutoJoin(ed, db, settings);
                 }

@@ -1,22 +1,26 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
+using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interior;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace TPArch.Module.Interior.Services
 {
     /// <summary>
-    /// Đồng bộ phòng / đồ nội thất sửa bằng lệnh AutoCAD trong phiên (ADR-0011 I6): MOVE tag phòng → biên tính lại theo tường tại điểm mới;
-    /// COPY → đối tượng mới (mã mới); EATTEDIT / Properties sửa TEN_PHONG, SO_PHONG, vật liệu, cao trần, TEN / RONG / SAU (đồ dựng sẵn) →
-    /// dữ liệu (sai → về như cũ + báo); dời / xoay đồ → chỉ đóng vân tay mới. Bộ theo dõi dùng chung: <see cref="EditSync"/>.
+    /// Đồng bộ phòng / đồ nội thất sửa bằng lệnh AutoCAD trong phiên (ADR-0011 I6). Tag phòng dời, xoay, lật, phóng: đọc ra người dùng chỉ chỉnh chữ, dời cả phòng, hay mang tên sang phòng khác (Core
+    /// <see cref="RoomTagMoves"/>), tư thế người dùng để thì giữ; COPY → phòng mới (mã mới); xóa tag → cos của nó mất theo, OOPS / dán lại thì có lại. EATTEDIT / Properties sửa TEN_PHONG, SO_PHONG,
+    /// vật liệu, cao trần, TEN / RONG / SAU (đồ dựng sẵn) → dữ liệu (sai → giữ chữ + báo); dời / xoay đồ → chỉ đóng vân tay mới. Bộ theo dõi dùng chung: <see cref="EditSync"/>.
     /// </summary>
     internal static class InteriorEditSync
     {
@@ -24,25 +28,43 @@ namespace TPArch.Module.Interior.Services
         {
             foreach (BlockReference reference in Items(tr, db, scope))
             {
-                if (Fingerprints.Read(tr, reference) is BimFingerprint stored
-                    && (stored.Handle != reference.Handle.Value
-                        || ToolBlocks.RelevantChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0
-                        || (stored.Kind == BimKinds.Furniture
-                            && ToolBlocks.DynamicChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0)))
+                if (!(Fingerprints.Read(tr, reference) is BimFingerprint stored))
+                {
+                    continue;
+                }
+
+                BimFingerprint actual = Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind);
+                if (stored.Handle != reference.Handle.Value || Changes(stored, actual).Count > 0 || (stored.Kind == BimKinds.Furniture && ToolBlocks.DynamicChanges(stored, actual).Count > 0)
+                    || (IsBack(db, reference, stored) && RoomReader.Stored(tr, reference) is Room room && (RoomRenderer.HasRemovedLevelMark(db, room) || RoomTables.Any(tr, db))))
                 {
                     return true;
                 }
             }
 
-            return false;
+            string last = EditSync.LastCommand(db);
+            return ErasedTags(tr, db, scope).Any(t => ((EditSync.IsErase(last) || EditSync.IsBreakUp(last)) && RoomRenderer.HasLevelMark(tr, db, t.Tag, t.Room)) || RoomTables.Any(tr, db));
         }
 
         public static List<string> Sync(Transaction tr, Database db, ProjectSettings settings, ICollection<long>? scope)
         {
             var messages = new List<string>();
             var timer = new SyncTimer();
-            bool labelOnly = true; // chỉ dời tag phòng trong phòng: diện tích / tên không đổi → không vẽ lại bảng thống kê
+            bool tables = false; // chỉ dời tag phòng trong phòng: diện tích / tên không đổi → không vẽ lại bảng thống kê
             var rooms = new RoomRenderer(tr, db, settings);
+            var around = new RoomSurroundings(tr, db, Tracer(db, settings));
+            bool? alone = null;
+
+            string last = EditSync.LastCommand(db);
+            foreach ((BlockReference tag, Room gone) in ErasedTags(tr, db, scope))
+            {
+                if (EditSync.IsErase(last) || EditSync.IsBreakUp(last))
+                {
+                    RoomRenderer.ReleaseLevelMark(tr, db, tag, gone, EditSync.IsErase(last));
+                }
+
+                tables = true;
+            }
+
             foreach (BlockReference reference in Items(tr, db, scope).ToList())
             {
                 if (!(Fingerprints.Read(tr, reference) is BimFingerprint stored))
@@ -51,39 +73,47 @@ namespace TPArch.Module.Interior.Services
                 }
 
                 BimFingerprint actual = Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind);
-                List<FieldChange> fields = ToolBlocks.RelevantChanges(stored, actual);
+                List<FieldChange> fields = Changes(stored, actual);
                 List<FieldChange> dynamic = stored.Kind == BimKinds.Furniture ? ToolBlocks.DynamicChanges(stored, actual) : new List<FieldChange>();
-                bool copy = stored.Handle != reference.Handle.Value;
-                if (!copy && fields.Count == 0 && dynamic.Count == 0)
+                bool copy = stored.Handle != reference.Handle.Value, back = IsBack(db, reference, stored);
+                if (!copy && !back && fields.Count == 0 && dynamic.Count == 0)
                 {
                     continue;
                 }
 
                 List<FieldChange> edits = fields.Where(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)).ToList();
-                var writable = (BlockReference)tr.GetObject(reference.ObjectId, OpenMode.ForWrite, false, true);
-                if (RoomReader.TryRead(tr, writable) is Room room)
+                if (RoomReader.Stored(tr, reference) is Room room)
                 {
+                    IReadOnlyList<Vector2> before = room.Points;
+                    if (RoomPose.Carry(tr, reference, room, stored) is Func<Vector2, Vector2> map)
+                    {
+                        alone ??= OnlyLabels(tr, db, scope);
+                        if (RoomTagMoves.Apply(room, map, copy, alone.Value, around) == RoomTagResult.Outside)
+                        {
+                            messages.Add(copy ? $"phòng {room.Name}: quanh tên phòng chưa có tường kín — giữ biên cũ" : $"phòng {room.Name}: tên phòng đang ở ngoài phòng — diện tích giữ nguyên");
+                        }
+
+                        timer.Step("bien");
+                    }
+
                     InteriorSyncResult result = InteriorSync.ApplyRoom(room, edits);
                     Report(messages, result, "phòng " + room.Name, edits.Count > 0);
-                    if (!result.Ok && fields.Count == edits.Count && !copy)
+                    if (!result.Ok && fields.Count == edits.Count && !copy && !back)
                     {
                         continue; // chữ không đọc được → giữ chữ người dùng gõ, không vẽ đè
                     }
 
-                    if (fields.Any(f => f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror)
-                        || (fields.Any(f => f.Field == ChangeFields.Position) && !BoundaryKept(tr, writable, room)))
-                    {
-                        RefreshBoundary(tr, db, room, messages);
-                        timer.Step("bien");
-                    }
-
-                    labelOnly &= fields.All(f => f.Field == ChangeFields.Position) && !copy && BoundaryKept(tr, writable, room);
-                    rooms.Update(writable, room);
+                    tables |= copy || back || edits.Count > 0 || before.Count != room.Points.Count || (before.Count >= 3 && !RoomRules.SameBoundary(before, room.Points));
+                    rooms.Update((BlockReference)tr.GetObject(reference.ObjectId, OpenMode.ForWrite, false, true), room, scope: scope);
+                    EditSync.ForgetRestored(db, reference.Handle.Value);
                     timer.Step("ve");
+                    continue;
                 }
-                else if (FurnitureStore.TryRead(tr, writable) is Furniture item)
+
+                var writable = (BlockReference)tr.GetObject(reference.ObjectId, OpenMode.ForWrite, false, true);
+                if (FurnitureStore.TryRead(tr, writable) is Furniture item)
                 {
-                    labelOnly = false;
+                    tables = true;
                     string id = copy && ToolBlocks.IsCopy(tr, db, writable, o => FurnitureStore.TryRead(tr, o) != null)
                         ? Guid.NewGuid().ToString("D")
                         : item.Id;
@@ -116,27 +146,95 @@ namespace TPArch.Module.Interior.Services
             }
 
             timer.Step("doc");
-            if (!labelOnly)
+            if (RoomWallFollower.Notes(db).Any)
             {
-                RoomTables.UpdateAll(tr, db, settings);
-                ToolBlocks.PurgeOrphans(tr, db, InteriorObjects.RoomPrefix);
+                tables |= RoomWallFollower.Run(tr, db, rooms, around, messages); // kéo cả tường lẫn tên phòng: phòng bên cạnh cũng xong trong bước này
+                timer.Step("tuong");
+            }
+
+            if (tables)
+            {
+                RoomTables.UpdateAll(tr, db);
+                ToolBlocks.PurgeOrphans(tr, db, InteriorObjects.RoomPrefix); // tag vừa xóa còn OOPS được → định nghĩa ở lại (EditSync.MayComeBack)
                 timer.Step("bang");
             }
 
-            timer.Log(labelOnly ? "Đồng bộ phòng (chỉ dời tag)" : "Đồng bộ phòng / nội thất");
+            timer.Log(tables ? "Đồng bộ phòng / nội thất" : "Đồng bộ phòng (chỉ dời tag)");
             return messages;
         }
 
-        /// <summary>
-        /// Biên phòng đọc theo tư thế tag còn đúng biên đã lưu — tag chỉ dời trong phòng (<see cref="RoomPose"/> giữ biên, 13/12) → không tìm lại biên theo tường (đọc mọi tường +
-        /// xref mỗi lần dời tag: ~0,4 s trên file thật).
-        /// </summary>
-        private static bool BoundaryKept(Transaction tr, BlockReference reference, Room room)
+        /// <summary>Những gì khác vân tay đáng đồng bộ; tag phòng tính cả SCALE (cos dưới tag phóng theo).</summary>
+        private static List<FieldChange> Changes(BimFingerprint stored, BimFingerprint actual)
         {
-            DataEnvelope? envelope = EnvelopeStore.Read(tr, reference);
-            Room? stored = RoomStorage.IsRoom(envelope) ? RoomStorage.Serializer.Unwrap(envelope!) : null;
-            return stored != null && stored.Boundary.Count >= 3 && stored.Boundary.Count == room.Boundary.Count
-                && stored.Boundary.Zip(room.Boundary, (a, b) => Math.Abs(a.X - b.X) < TPArch.Core.Geometry.Tolerance.Length && Math.Abs(a.Y - b.Y) < TPArch.Core.Geometry.Tolerance.Length).All(same => same);
+            List<FieldChange> fields = ToolBlocks.RelevantChanges(stored, actual);
+            if (stored.Kind == BimKinds.Room)
+            {
+                fields.AddRange(ChangeScanner.Diff(stored, actual).Where(f => f.Field == ChangeFields.Scale));
+            }
+
+            return fields;
+        }
+
+        /// <summary>Tag phòng vừa được OOPS đưa lại.</summary>
+        private static bool IsBack(Database db, BlockReference reference, BimFingerprint stored) => stored.Kind == BimKinds.Room && EditSync.WasRestored(db, reference.Handle.Value);
+
+        /// <summary>Tag phòng vừa mất hẳn (xóa, EXPLODE, đóng block…); cắt rồi dán lại trong cùng lượt → phòng vẫn còn, không tính.</summary>
+        private static List<(BlockReference Tag, Room Room)> ErasedTags(Transaction tr, Database db, ICollection<long>? scope)
+        {
+            var result = new List<(BlockReference Tag, Room Room)>();
+            RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
+            foreach (long handle in scope ?? Array.Empty<long>())
+            {
+                if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && id.IsErased && id.ObjectClass.IsDerivedFrom(referenceClass)
+                    && tr.GetObject(id, OpenMode.ForRead, true) is BlockReference tag && RoomReader.Erased(tr, tag) is Room room)
+                {
+                    result.Add((tag, room));
+                }
+            }
+
+            if (result.Count > 0)
+            {
+                var living = new HashSet<string>(RoomReader.All(tr, db).Select(r => r.Room.Id), StringComparer.Ordinal);
+                result.RemoveAll(t => living.Contains(t.Room.Id));
+            }
+
+            return result;
+        }
+
+        /// <summary>Cả lượt sửa này người dùng chỉ đụng tới chữ (tên phòng, cos) và nét len / phào → tường, nét CAD của phòng chắc chắn không đi cùng.</summary>
+        private static bool OnlyLabels(Transaction tr, Database db, ICollection<long>? scope)
+        {
+            if (scope is null)
+            {
+                return false; // gõ lệnh đồng bộ tay: không biết đã sửa gì
+            }
+
+            foreach (long handle in EditSync.Touched(db))
+            {
+                if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased)
+                {
+                    continue;
+                }
+
+                DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+                bool label = obj is BlockReference reference
+                    ? RoomReader.Stored(tr, reference) != null || RoomLevelMarkStorage.TryRead(EnvelopeStore.Read(tr, reference)) != null
+                    : MoldingEntities.IsCarrier(obj) || MoldingEntities.PartOwner(obj) != 0;
+                if (!label)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Dò vùng kín của nét CAD quanh điểm (như lệnh BOUNDARY) — cần màn hình của bản vẽ đang mở.</summary>
+        private static Func<Vector2, List<Vector2>?>? Tracer(Database db, ProjectSettings settings)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            return doc is null || doc.Database != db ? (Func<Vector2, List<Vector2>?>?)null
+                : point => Commands.RoomCommands.TraceCadBoundary(doc.Editor, settings, point.ToPoint3d().TransformBy(doc.Editor.CurrentUserCoordinateSystem.Inverse()))?.Points;
         }
 
         /// <summary>Biên phòng tính lại theo mặt tường cùng tầng tại điểm tag (không có vùng kín → giữ biên đã dời + báo).</summary>
@@ -174,7 +272,7 @@ namespace TPArch.Module.Interior.Services
         private static IEnumerable<BlockReference> Items(Transaction tr, Database db, ICollection<long>? scope)
         {
             var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
-            Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
             foreach (ObjectId id in space)
             {
                 if (id.IsErased || !id.ObjectClass.IsDerivedFrom(referenceClass) || (scope != null && !scope.Contains(id.Handle.Value)))
@@ -183,7 +281,7 @@ namespace TPArch.Module.Interior.Services
                 }
 
                 var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
-                if (RoomReader.TryRead(tr, reference) != null || FurnitureStore.TryRead(tr, reference) != null)
+                if (RoomReader.Stored(tr, reference) != null || FurnitureStore.TryRead(tr, reference) != null)
                 {
                     yield return reference;
                 }

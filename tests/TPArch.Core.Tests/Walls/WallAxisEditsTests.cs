@@ -163,5 +163,21 @@ namespace TPArch.Core.Tests.Walls
 
             Assert.True(WallAxisEdits.Apply(wall, Pts(P(0, 0)), false).Failed);
         }
+
+        [Theory]
+        [InlineData(WallJustification.Center)]
+        [InlineData(WallJustification.Left)]
+        public void Axis_Whose_Ends_Meet_Becomes_A_Closed_Wall(string justification)
+        {
+            Wall wall = Wall(justification, 200, P(0, 0), P(5000, 0), P(5000, 4000), P(0, 4000), P(0, 1500));
+            List<BulgePoint> axis = WallAxisEdits.Drawn(wall);
+            axis[axis.Count - 1] = axis[0];
+
+            WallAxisEditResult result = WallAxisEdits.Apply(wall, axis, false);
+
+            Assert.False(result.Failed, result.Reason);
+            Assert.True(result.Updated!.Closed);
+            Assert.Equal(4, result.Updated.Path.Count);
+        }
     }
 }

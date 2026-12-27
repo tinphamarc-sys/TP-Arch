@@ -59,6 +59,7 @@ namespace TPArch.Module.Walls.Services
                 {
                     _currentId = id;
                     TPArch.UI.State.ToolState.SetString("walls.type", id);
+                    WallsRuntime.TouchWallType(id);
                     CurrentChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
@@ -110,29 +111,8 @@ namespace TPArch.Module.Walls.Services
         }
 
         /// <summary>Kiểu tường lưu trong bản vẽ; chưa có / hỏng → bộ mặc định (<paramref name="stored"/> = false).</summary>
-        public static List<WallType> Read(Transaction tr, Database db, ProjectSettings settings, out bool stored)
-        {
-            stored = false;
-            DataEnvelope? envelope = EnvelopeStore.ReadNamed(tr, db, WallTypeStorage.Key);
-            if (envelope != null && string.Equals(envelope.Type, WallTypeStorage.DataType, StringComparison.Ordinal))
-            {
-                try
-                {
-                    List<WallType> types = WallTypeStorage.Serializer.Unwrap(envelope).Types;
-                    if (types.Count > 0)
-                    {
-                        stored = true;
-                        return types;
-                    }
-                }
-                catch (System.Exception)
-                {
-                    // Dữ liệu hỏng / bản mới hơn: dùng mặc định, lệnh lưu sẽ ghi đè.
-                }
-            }
-
-            return WallTypeRules.Defaults(settings);
-        }
+        public static List<WallType> Read(Transaction tr, Database db, ProjectSettings settings, out bool stored) =>
+            TPArch.Cad.AutoCAD.Walls.WallTypeReader.Read(tr, db, settings, out stored);
 
         public static void Write(Transaction tr, Database db, IEnumerable<WallType> types) =>
             EnvelopeStore.WriteNamed(tr, db, WallTypeStorage.Key, WallTypeStorage.Serializer.Wrap(new WallTypeSet { Types = types.ToList() }));

@@ -406,6 +406,10 @@ namespace TPArch.Core.Interior
             return Free(box, cursor, options);
         }
 
+        /// <summary>Món đứng trên mặt sàn của mặt cắt / mặt đứng (<see cref="FurnitureStanding"/>): sàn đóng vai mặt tường, cùng luật hút với mặt bằng, không cần con trỏ ở gần sàn.</summary>
+        internal static FurnitureSpot OnFloor(FurnitureScene scene, Segment2 floor, FurnitureBox box, Vector2 cursor, FurnitureSnapOptions options) =>
+            OnFace(scene, Surface.Of(floor, Vector2.UnitY, "floor"), box, Turn(box, 0, options.Mirrored), 0, cursor, options);
+
         /// <summary>Đặt lại món đúng chỗ gõ số: mép trái cách biên trái <paramref name="fromLower"/>. Không vừa → null (như cửa).</summary>
         public static FurnitureSpot? AtClearance(FurnitureSpot reference, FurnitureBox box, FurnitureSnapOptions options, double fromLower)
         {

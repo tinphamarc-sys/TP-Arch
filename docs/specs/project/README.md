@@ -30,6 +30,8 @@ module `TPArch.Module.Project` (ProjectService, tab, lệnh), dùng chung `TPArc
 - Chữ cos: m, 3 số lẻ, có dấu: `±0.000`, `+3.600`, `-0.450`.
 - Gõ nhanh tầng: **Cos tầng 1** + **Chiều cao các tầng** (`3x3600 3300`) + tùy chọn **Cos nền** (vd. −450) →
   `Nền −0.450`, `Tầng 1 ±0.000`, `Tầng 2 +3.600`… và tầng trên cùng tên `Mái`. Giữ tên đã sửa khi gõ lại.
+- **Tạo tầng** khi đã có tầng (`ProjectRules.Regenerate`): tầng nào còn thì vẫn là tầng đó, mặt bằng, tường, ký hiệu cos đã vẽ không mất tầng; cao dầm, tỷ lệ riêng giữ nguyên.
+  Khớp theo thứ tự: tầng đếm từ dưới lên, hầm đếm từ trên xuống, Nền với Nền; thêm bớt tầng thì Mái trên cùng vẫn là Mái.
 - Bản vẽ chưa có khung: tạo từ Cài đặt cũ — `Tầng 1` = cao độ chân tường, `Tầng 2` = cao độ sàn trên, cao dầm mặc định.
 - Hợp lệ: ≥ 1 tầng, tên không trống / không trùng, cos không trùng, cao dầm ≥ 0 và < cao tầng.
 - **Tầng hầm** (người dùng yêu cầu 27/10, kèm ảnh bảng tầng): gõ nhanh thêm ô **Tầng hầm** = cao từng hầm từ tầng 1 đi XUỐNG (`3000 3300` →
@@ -80,6 +82,13 @@ Core `ProjectViews.cs`: `PlanView` (tpa.planview v1, trên BlockReference khung 
   "MẶT BẰNG <TÊN TẦNG>" (cao 2 × chữ, gạch chân đôi) + "TL 1:n" căn giữa dưới lưới (cách bóng tên trục 3 × chữ) + ký hiệu cos sàn
   ở giữa ô lưới đầu. `[Tang]` chọn tầng, `[Moi]` mọi tầng xếp sang phải (bước = rộng lưới + max(5000, 30 %)). Tầng vừa vẽ = tầng đang vẽ.
   Khung tên nhớ handle block lưới → Cập nhật bám theo vị trí / góc của lưới (người dùng MOVE lưới).
+- **Sửa tay** (26/12, AGENTS mục 29, 37; code `MarkRenderer.cs`, luật `ViewRules.TitleFollow` / `MarkFactor`; F 2287–2290):
+  - Tên bản vẽ, ký hiệu cos dời, xoay, lật, phóng, đổi màu, đổi layer, kéo riêng dòng chữ: Cập nhật giữ nguyên. Đổi màu là thấy ngay (nét, chữ trong khối theo màu bản chèn).
+  - Lưới dời thì tên đi theo, giữ đúng khoảng người dùng đã để. Tên đã dời tay thì thêm bớt gian lưới không kéo nó đi.
+  - Đổi cos tầng, chữ dài ra: ký hiệu vẽ lại cho vừa chữ, cỡ và chiều lật người dùng đặt vẫn giữ. Đổi tỷ lệ bản vẽ: phóng thêm đúng phần chênh.
+  - Ký hiệu cos dời, lật ra ngoài mặt bằng: giữ cỡ của mặt bằng vừa rời (`LevelMark.Scale`), không nhảy về tỷ lệ chung.
+  - Mở khối ra sửa (BEDIT), đổi sang khối khác, khối động: tool chỉ thay chữ.
+  - Bản chép tên bản vẽ thành khối thường; bản chép ký hiệu cos là ký hiệu mới.
 - **Bấm chọn khung tên** (không trong lệnh) → tầng đang vẽ = tầng của khung đó (`PlanSelectionWatcher`).
 - **Ghi cos** `TPA_LEVELMARK`: bấm điểm → cos của tầng có khung mặt bằng chứa điểm (khung bao lưới + bóng tên), không thì
   tầng đang vẽ; `[Lech]` độ lệch (vd. −50 sàn WC), `[Tang]` cố định tầng. Chữ = cos tầng + lệch.
@@ -98,29 +107,33 @@ Core `ProjectViews.cs`: `PlanView` (tpa.planview v1, trên BlockReference khung 
 Core `DetailViews.cs`: `DetailView` (tpa.detailview v1, trên khung trích đoạn), `CalloutBoundary` (tpa.callout v1, khung vùng trên
 mặt bằng), `DetailRules` (hệ số phóng = tỷ lệ mặt bằng / tỷ lệ trích, ký hiệu TĐn, cắt trục Liang–Barsky, bố cục). Test `DetailViewTests`.
 
-- `TPA_CALLOUT` (nút ⬚ Trích đoạn): 2 góc vùng (theo UCS) → tỷ lệ 1:n (gợi ý = tỷ lệ mặt bằng / 4) → ký hiệu (TĐ1, TĐ2…) →
-  điểm đặt tâm bản phóng to.
-- Trên mặt bằng: khung vùng (chữ nhật) + bóng ký hiệu ngoài góc phải trên. MOVE / ROTATE khung vùng → Cập nhật trích theo vùng mới.
+- `TPA_CALLOUT` (nút ⬚ Trích đoạn): 2 góc vùng (theo UCS) → điểm đặt tâm bản phóng to. Tỷ lệ và ký hiệu (TĐ1, TĐ2…) tool tự đặt, không hỏi (V6); muốn khác thì
+  sửa ở bảng nhỏ (mở sẵn khi vẽ xong — [view-panel.md](view-panel.md)) hoặc gõ lên chữ. Tỷ lệ = như trích đoạn vẽ gần nhất; cái đầu tiên lấy số chẵn, phóng ít nhất 4 lần
+  (mặt bằng 1:100 → 1:25, 1:50 → 1:10; trước 27/12 ra số lẻ như 1:12).
+- Trên mặt bằng: khung vùng (chữ nhật) + bóng ký hiệu ngoài góc phải trên. Khung vùng là **tay cầm của trích đoạn** (27/12): dời, xoay, phóng, kéo góc,
+  kéo cạnh → trích đoạn vẽ lại ngay — [sections.md](sections.md) "Ký hiệu là tay cầm của hình".
 - Bản trích đoạn (phóng k = planScale / n): **nét chép** mọi đối tượng Model giao vùng (trừ lưới, khung tên, trích đoạn, khung vùng)
   bằng DeepClone vào block ẩn danh lồng trong khung, phóng k, **XCLIP** theo vùng; viền vùng; trục cắt theo vùng kéo ra 2 × chữ,
   bóng tên đầu dưới / trái; dim chuỗi trục (số THẬT = khoảng cách trên mặt bằng) + dim tổng khi ≥ 3 trục; tên "TRÍCH ĐOẠN TĐn"
   gạch chân đôi + "TL 1:n". Chữ / ký hiệu trong nét chép cũng phóng k (bản 1: chấp nhận; người dùng ghi chú thêm trên trích đoạn).
 - Cos: ký hiệu cos nằm trong vùng được chép (chữ đúng sau Cập nhật).
-- Cập nhật (`TPA_VIEW_UPDATE`, tự chạy sau lưu tầng / lưới): chép lại nét từ mặt bằng, vẽ lại lưới / dim / tên.
+- ⟳ (`TPA_VIEW_UPDATE`, tự chạy sau lưu tầng / lưới): chép lại nét từ mặt bằng, vẽ lại lưới / dim / tên. Nét người dùng thêm, sửa, xóa trong khung giữ nguyên.
 
 ## Khung mặt cắt (P2c-5)
 
 Core `SectionViews.cs`: `SectionView` (tpa.sectionview v1, trên khung mặt cắt), `SectionCut` (tpa.sectioncut v1, đường cắt trên
 mặt bằng), `SectionRules` (ký hiệu A, B…, giao trục × đường cắt, lật X theo phía nhìn, bố cục). Test `SectionViewTests`.
 
-- `TPA_SECTION_VIEW` (nút ⊟ Mặt cắt): điểm đầu → điểm cuối đường cắt → bấm phía nhìn → ký hiệu → điểm đặt (= cos ±0.000 ở đầu trái).
+- `TPA_SECTION_VIEW` (nút ⊟ Mặt cắt): điểm đầu → điểm cuối đường cắt → bấm phía nhìn → điểm đặt (= cos ±0.000 ở đầu trái). Tên tự ra (A, B…), không hỏi (27/12);
+  vẽ xong bảng nhỏ mở sẵn, muốn khác thì gõ ngay trên hình — [view-panel.md](view-panel.md).
 - Đường cắt (gốc = điểm đầu, góc = phương cắt): nét mảnh suốt chiều dài, 2 đoạn đậm (bề rộng 0,5 × chữ) dài 3 × chữ ở hai đầu,
-  mũi tên chỉ phía nhìn + ký hiệu (cao 1,5 × chữ) ở hai đầu. MOVE / ROTATE / MIRROR / SCALE đường cắt → Cập nhật đọc lại.
+  mũi tên chỉ phía nhìn + ký hiệu (cao 1,5 × chữ) ở hai đầu. Dời, xoay, lật, phóng, kéo đầu, kéo đoạn gãy → khung mặt cắt vẽ
+  lại ngay (27/12, [sections.md](sections.md) "Ký hiệu là tay cầm của hình").
 - Khung mặt cắt (X dọc đường cắt; nhìn trái giữ chiều, nhìn phải lật; Y = cos mm, 0 = ±0.000; cùng tỷ lệ mặt bằng):
   vạch cos mọi tầng kéo ra 4 × chữ (vạch ±0.000 layer chữ, còn lại layer tim) + ký hiệu cos (mẫu / tự vẽ) ở đầu phải + tên tầng
   dưới vạch; trục bị cắt từ dưới tầng thấp nhất 6 × chữ tới trên tầng cao nhất 4 × chữ, bóng tên dưới; dim chuỗi trục (số thật)
   + tổng; dim cao tầng bên trái + tổng; "MẶT CẮT A-A" gạch chân đôi + "TL 1:n".
-- Cập nhật (tự sau lưu tầng / lưới, hoặc nút): vẽ lại theo đường cắt + tầng + lưới hiện tại. Tường / cột / dầm / sàn bị cắt + phía sau, mặt đứng: R5b — [sections.md](sections.md).
+- ⟳ (tự sau lưu tầng / lưới, hoặc nút): vẽ lại theo tường, tầng, lưới hiện tại. Tường / cột / dầm / sàn bị cắt + phía sau, mặt đứng: R5b — [sections.md](sections.md).
 
 ## Ca kiểm thử (Core)
 

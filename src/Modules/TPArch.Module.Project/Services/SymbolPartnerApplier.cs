@@ -16,7 +16,7 @@ namespace TPArch.Module.Project.Services
     /// Bộ áp thay đổi của đối tác cho KÝ HIỆU COS và TÊN BẢN VẼ (ADR-0011 I7) — một lớp, đăng ký hai loại:
     /// <list type="bullet">
     /// <item>cos: sửa COS (gắn tầng / lệch cos), dời / xoay / lật (tư thế ký hiệu của bạn theo phép biến đổi), xóa, bản sao → ký hiệu mới;</item>
-    /// <item>tên bản vẽ: sửa TEN_BAN_VE / TY_LE; dời → bỏ qua (tên luôn bám lưới); xóa → xóa khung mặt bằng; bản sao → chưa hỗ trợ.</item>
+    /// <item>tên bản vẽ: sửa TEN_BAN_VE / TY_LE, dời / xoay / lật; xóa → xóa khung mặt bằng; bản sao → chưa hỗ trợ.</item>
     /// </list>
     /// Kiểm tra sau: đối tượng còn vân tay.
     /// </summary>
@@ -121,13 +121,7 @@ namespace TPArch.Module.Project.Services
                                 return PartnerApplyResult.Failed("Thiếu vân tay gốc / hiện trạng của ký hiệu.");
                             }
 
-                            (Vector2 at, double rotation, double scaleY) = NewPose(reference, change);
-                            reference.Position = at.ToPoint3d();
-                            reference.Rotation = rotation;
-                            if (scaleY < 0)
-                            {
-                                result.Warnings.Add("Bỏ qua lật ký hiệu cos (chữ cos luôn đọc xuôi).");
-                            }
+                            MoveTo(reference, change);
                         }
 
                         if (!(moved || edited.Changed || dynamicChanged))
@@ -172,12 +166,17 @@ namespace TPArch.Module.Project.Services
                     result.Warnings.Add("Tỷ lệ tầng đổi theo tên bản vẽ — bấm ⟳ để bóng trục / dim / tag vẽ lại theo tỷ lệ mới.");
                 }
 
-                if (moved)
+                if (moved && !change.InOpenFile)
                 {
-                    result.Warnings.Add("Bỏ qua dời tên bản vẽ (luôn bám lưới trục).");
+                    if (change.Base is null || change.Theirs is null)
+                    {
+                        return PartnerApplyResult.Failed("Thiếu vân tay gốc / hiện trạng của tên bản vẽ.");
+                    }
+
+                    MoveTo(reference, change);
                 }
 
-                if (!edited.Changed)
+                if (!(moved || edited.Changed))
                 {
                     return PartnerApplyResult.NotSupported(result.Warnings.Count > 0 ? string.Join(" ", result.Warnings) : "Không có thay đổi nào áp được.");
                 }
@@ -189,6 +188,16 @@ namespace TPArch.Module.Project.Services
             return Fingerprints.Read(tr, tr.GetObject(target, OpenMode.ForRead)) is null
                 ? PartnerApplyResult.Failed("Vẽ lại xong không đọc được dữ liệu BIM — đã hoàn tác.")
                 : result;
+        }
+
+        /// <summary>Dời, xoay, lật ký hiệu của bạn như đối tác đã làm với bản của họ (chữ đi theo, vẫn đọc xuôi).</summary>
+        private static void MoveTo(BlockReference reference, PartnerChange change)
+        {
+            (Vector2 at, double rotation, double scaleY) = NewPose(reference, change);
+            BlockPose now = reference.ToPose(), then = new BlockPose(at, rotation, reference.ScaleFactors.X, scaleY);
+            bool flip = now.Mirrored != then.Mirrored;
+            double turn = flip ? then.X.Angle + now.X.Angle : then.X.Angle - now.X.Angle;
+            reference.TransformBy(new PlanarMap(now.At, then.At, turn, 1, flip).ToMatrix3d());
         }
 
         private static (Vector2 At, double Rotation, double ScaleY) NewPose(BlockReference reference, PartnerChange change) =>

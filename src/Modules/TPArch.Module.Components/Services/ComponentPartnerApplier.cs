@@ -290,7 +290,7 @@ namespace TPArch.Module.Components.Services
         {
             foreach (FieldChange field in change.Fields.Where(f => f.Field == ChangeFields.Layer || f.Field == ChangeFields.Block))
             {
-                result.Warnings.Add($"Bỏ qua {field.Label} (cấu kiện luôn theo layer / block chuẩn của tool).");
+                result.Warnings.Add($"Bỏ qua {field.Label}: cột / dầm / sàn trong file của bạn giữ layer, tên block đang có.");
             }
 
             return PartnerApplyResult.NotSupported(result.Warnings.Count > 0 ? string.Join(" ", result.Warnings) : "Không có thay đổi nào áp được.");

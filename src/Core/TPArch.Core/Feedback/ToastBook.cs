@@ -64,13 +64,15 @@ namespace TPArch.Core.Feedback
 
         public bool IsPaused => _pausedAt.HasValue;
 
-        /// <summary>Thời gian hiện; null = đứng yên.</summary>
-        public static TimeSpan? Lifetime(NoticeKind kind)
+        /// <summary>Thời gian hiện; null = đứng yên. Có nút bấm (Hoàn tác, Mở…) thì 8 giây — kịp đọc rồi đưa chuột tới.</summary>
+        public static TimeSpan? Lifetime(NoticeKind kind, bool withAction = false)
         {
             switch (kind)
             {
                 case NoticeKind.Error:
                     return null;
+                case var _ when withAction:
+                    return TimeSpan.FromSeconds(8);
                 case NoticeKind.Warning:
                     return TimeSpan.FromSeconds(6);
                 default:
@@ -86,7 +88,8 @@ namespace TPArch.Core.Feedback
                 return null;
             }
 
-            TimeSpan? life = Lifetime(kind);
+            bool hasAction = !string.IsNullOrWhiteSpace(actionCommand) && !string.IsNullOrWhiteSpace(actionLabel);
+            TimeSpan? life = Lifetime(kind, hasAction);
             DateTime? expires = life.HasValue ? now + life.Value : (DateTime?)null;
 
             Notice? same = _items.FirstOrDefault(n => n.Kind == kind && n.Text == body && n.Group == group);
@@ -103,7 +106,6 @@ namespace TPArch.Core.Feedback
                 _items.RemoveAll(n => n.Group == group && n.Kind <= kind);
             }
 
-            bool hasAction = !string.IsNullOrWhiteSpace(actionCommand) && !string.IsNullOrWhiteSpace(actionLabel);
             var notice = new Notice(_nextId++, kind, body, group, hasAction ? actionLabel : null, hasAction ? actionCommand : null, now, expires);
             _items.Add(notice);
 

@@ -29,11 +29,15 @@ namespace TPArch.Module.Walls.Commands
     {
         /// <summary>
         /// Đặt cửa kiểu Revit: bảng "Thông tin cửa" giữa màn hình → rê cửa trên tường (hình cửa + kích thước tạm tới nách,
-        /// hút giữa, Space / mũi tên lật) → bấm để đặt, lặp tới Enter / ESC.
+        /// hút giữa, Space / mũi tên lật) → bấm để đặt, lặp tới Enter / ESC. Đang chọn mặt cắt / mặt đứng → đặt cửa trên hình đó (spec docs/specs/ui/draw-any-view.md mục 9).
         /// </summary>
         [CommandMethod(WallCommandNames.OpeningAdd)]
-        public void AddOpening()
+        public void AddOpening() => ByView(TPArch.Core.Sections.SectionHoleKinds.Opening, AddOpeningOnPlan);
+
+        /// <returns>Từ khóa đổi hình vừa bấm (null = đặt xong / thôi).</returns>
+        private string? AddOpeningOnPlan(bool views)
         {
+            string? switchTo = null;
             Run("đặt cửa", (doc, ed, settings) =>
             {
                 WallsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
@@ -85,6 +89,7 @@ namespace TPArch.Module.Walls.Commands
                 {
                     BlockLookup = BlockLookupFor(db),
                     Prompt = "\nBấm để đặt cửa (" + DoorKeyHint() + ")",
+                    Views = views,
                     HingeNear = WallsRuntime.DoorHingeNear,
                     NachOffset = WallsRuntime.DoorNachOffset,
                     RawLookup = RawAt,
@@ -136,6 +141,12 @@ namespace TPArch.Module.Walls.Commands
 
                         jig.Invalidate();
                         PromptResult result = ed.Drag(jig);
+                        if (result.Status == PromptStatus.Keyword && DrawViewKeys.ViewOf(result.StringResult) != null)
+                        {
+                            switchTo = result.StringResult;
+                            break;
+                        }
+
                         if (result.Status == PromptStatus.Keyword)
                         {
                             switch (result.StringResult)
@@ -214,6 +225,7 @@ namespace TPArch.Module.Walls.Commands
                     ed.WriteMessage($"\nTP-Arch: đã đặt {placed} cửa.");
                 }
             });
+            return switchTo;
         }
 
         /// <summary>

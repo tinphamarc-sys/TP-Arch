@@ -44,48 +44,6 @@ namespace TPArch.Module.Project.ViewModels
         public bool Delete { get; set; }
     }
 
-    /// <summary>Một tỷ lệ bấm sẵn (1/10 … 1/200 — người dùng 09/12); sáng khi đúng tỷ lệ đang dùng.</summary>
-    public sealed class DoorTagScaleItem : ObservableObject
-    {
-        private readonly Action<double> _pick;
-        private bool _isChecked;
-
-        public DoorTagScaleItem(double value, Action<double> pick)
-        {
-            Value = value;
-            _pick = pick;
-        }
-
-        public double Value { get; }
-
-        /// <summary>Chữ trên nút: mẫu số (10, 20 … 200) — đủ hẹp cho một hàng.</summary>
-        public string Text => Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-
-        public string Tip => DoorTagRules.ScaleText(Value);
-
-        public bool IsChecked
-        {
-            get => _isChecked;
-            set
-            {
-                if (SetProperty(ref _isChecked, value) && value)
-                {
-                    _pick(Value);
-                }
-            }
-        }
-
-        /// <summary>Đặt trạng thái theo tỷ lệ đang dùng (không gửi lệnh).</summary>
-        internal void Sync(bool on)
-        {
-            if (_isChecked != on)
-            {
-                _isChecked = on;
-                OnPropertyChanged(nameof(IsChecked));
-            }
-        }
-    }
-
     /// <summary>Một mẫu ký hiệu trong ô chọn.</summary>
     public sealed class DoorTagSymbolItem
     {
@@ -119,7 +77,7 @@ namespace TPArch.Module.Project.ViewModels
         {
             Symbols = DoorTagRules.Symbols.Select(id => new DoorTagSymbolItem(id, DoorTagRules.SymbolName(id))).ToList();
             _symbol = Symbols[0];
-            ScalePresets = DoorTagRules.ScalePresets.Select(v => new DoorTagScaleItem(v, PickScale)).ToList();
+            ScalePresets = ScaleItem.List(DoorTagRules.ScalePresets, PickScale);
             DeleteCommand = new RelayCommand(() => Raise(new DoorTagPatch { Delete = true }));
         }
 
@@ -133,7 +91,7 @@ namespace TPArch.Module.Project.ViewModels
         public IReadOnlyList<DoorTagSymbolItem> Symbols { get; }
 
         /// <summary>Tỷ lệ bấm sẵn dưới ô Tỷ lệ.</summary>
-        public IReadOnlyList<DoorTagScaleItem> ScalePresets { get; }
+        public IReadOnlyList<ScaleItem> ScalePresets { get; }
 
         /// <summary>Tỷ lệ gõ tự do: "100", "1/75", "1:50".</summary>
         public string Scale
@@ -151,7 +109,7 @@ namespace TPArch.Module.Project.ViewModels
                     _scale = DoorTagRules.ScaleText(scale);
                     _goodScale = _scale;
                     OnPropertyChanged(nameof(Scale));
-                    SyncPresets(scale);
+                    ScaleItem.Sync(ScalePresets, scale);
                     Raise(new DoorTagPatch { Scale = scale });
                     return;
                 }
@@ -205,7 +163,7 @@ namespace TPArch.Module.Project.ViewModels
             {
                 _scale = DoorTagRules.ScaleText(info.Scale);
                 _goodScale = _scale;
-                SyncPresets(info.Scale);
+                ScaleItem.Sync(ScalePresets, info.Scale);
                 _showSize = info.Look.ShowSize;
                 _showLevel = info.Look.ShowLevel;
                 _symbol = Symbols.FirstOrDefault(s => s.Id == DoorTagRules.NormalizeSymbol(info.Look.Symbol)) ?? Symbols[0];
@@ -226,14 +184,6 @@ namespace TPArch.Module.Project.ViewModels
             if (!_loading)
             {
                 Scale = DoorTagRules.ScaleText(value);
-            }
-        }
-
-        private void SyncPresets(double scale)
-        {
-            foreach (DoorTagScaleItem item in ScalePresets)
-            {
-                item.Sync(Math.Abs(item.Value - scale) < 1e-6);
             }
         }
 

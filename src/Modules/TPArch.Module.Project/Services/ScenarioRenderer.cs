@@ -643,9 +643,11 @@ namespace TPArch.Module.Project.Services
             hatch.SetByLayer();
             try
             {
-                hatch.PatternAngle = angle;
+                // Đặt góc / khoảng TRƯỚC khi hatch có mẫu → eInvalidInput (pitfalls 25/11, thử 24/12: lát sàn không có ô gạch nào) → gọi SetHatchPattern hai lần.
+                hatch.SetHatchPattern(HatchPatternType.UserDefined, "_USER");
                 hatch.PatternSpace = pattern.Spacing;
                 hatch.PatternDouble = pattern.Kind == FinishPattern.GridKind;
+                hatch.PatternAngle = angle;
                 hatch.SetHatchPattern(HatchPatternType.UserDefined, "_USER");
                 hatch.Associative = false;
                 hatch.Origin = loop[0].ToPoint2d();
@@ -662,8 +664,9 @@ namespace TPArch.Module.Project.Services
                 hatch.AppendLoop(HatchLoopTypes.External | HatchLoopTypes.Polyline, vertices, bulges);
                 hatch.EvaluateHatch(true);
             }
-            catch (Autodesk.AutoCAD.Runtime.Exception)
+            catch (Autodesk.AutoCAD.Runtime.Exception ex)
             {
+                ProjectRuntime.Logger?.Error("Hatch lát sàn / trần phòng " + roomName + ".", ex);
                 hatch.Erase();
                 Warnings.Add($"Không hatch được phòng \"{roomName}\" (biên lỗi hoặc ô quá nhỏ so với phòng).");
             }

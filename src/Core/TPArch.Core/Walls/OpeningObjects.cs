@@ -284,8 +284,9 @@ namespace TPArch.Core.Walls
         /// <param name="fields">Các trường đổi (vân tay cũ → hiện trạng, <see cref="ChangeScanner.Diff"/>).</param>
         /// <param name="after">Hiện trạng block cửa (vị trí, góc, tỷ lệ).</param>
         /// <param name="before">Vân tay lúc tool vẽ (góc / tỷ lệ gốc).</param>
+        /// <param name="drawn">Tường lúc tool vẽ cửa, khi chính tường cũng vừa bị sửa (<paramref name="wall"/> đã theo hình mới); null = tường không đổi.</param>
         public static OpeningSyncResult Apply(Wall wall, WallOpening opening, IReadOnlyList<FieldChange> fields, BimFingerprint before,
-            BimFingerprint after, IReadOnlyList<DoorType> types)
+            BimFingerprint after, IReadOnlyList<DoorType> types, Wall? drawn = null)
         {
             if (wall is null)
             {
@@ -306,7 +307,8 @@ namespace TPArch.Core.Walls
 
             // Cửa là block động (I8a): tư thế reference + tham số động + thuộc tính ánh xạ → tư thế điểm neo + MA_KIEU / RONG / CAO như block thường.
             double? swingAngle = null;
-            (Vector2 Point, double Angle)? anchor = opening.Style.IsDynamic ? OpeningObjects.Anchor(wall, opening) : null;
+            WallOpening then = drawn?.Openings.FirstOrDefault(o => o.Id == opening.Id) ?? opening;
+            (Vector2 Point, double Angle)? anchor = opening.Style.IsDynamic ? OpeningObjects.Anchor(drawn ?? wall, then) : null;
             if (anchor.HasValue)
             {
                 DynamicDoorChanges converted = DynamicDoors.ToAnchorChanges(
@@ -376,33 +378,11 @@ namespace TPArch.Core.Walls
                 }
             }
 
-            // 2. Dời: chiếu điểm neo mới lên đường vẽ → station; phần dời NGANG giữ đúng chỗ người dùng đặt (10/12 — "tôi cấm tool ngăn cản thao tác tự do", AGENTS mục 29):
-            //    thân cửa còn chạm bề dày tường → chỗ trong tường (WallOpening.Depth); ra hẳn ngoài tường → rời tường (người gọi đổi thành cửa tự do ở đúng chỗ đó).
-            if (list.Any(f => f.Field == ChangeFields.Position))
-            {
-                double station = frame.Project(new Vector2(after.X, after.Y), out double side);
-                frame.Project(new Vector2(before.X, before.Y), out double sideBefore);
-                double into = (opening.Swing == OpeningSwing.Right ? 1 : -1) * (side - sideBefore); // phía mở = mặt trái (pháp tuyến +) khi mở sang trái
-                if (Math.Abs(into) < OpeningDepth.MinMove)
-                {
-                    work.Station = station;
-                }
-                else if (OpeningDepth.TryMove(opening, wall.Thickness, into, out double depth))
-                {
-                    work.Station = station;
-                    work.Depth = depth;
-                }
-                else
-                {
-                    result.Detached = true;
-                    result.Errors.Add("Cửa được dời ra khỏi tường.");
-                }
-            }
-
-            // 3. Xoay / lật: so ma trận hướng mới với lúc vẽ.
+            // 2. Xoay / lật: so ma trận hướng mới với lúc vẽ (trước phần dời: dời ngang đo theo phía mở MỚI — cửa soi gương / quay nửa vòng thì thân cửa quay theo).
             if (list.Any(f => f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror))
             {
-                double theta = after.Rotation - before.Rotation;
+                double turned = drawn != null && OpeningObjects.Anchor(drawn, then) is (Vector2 _, double was) && OpeningObjects.Anchor(wall, opening) is (Vector2 _, double now) ? now - was : 0;
+                double theta = after.Rotation - before.Rotation - turned; // so với hướng tường bây giờ
                 double sx = Math.Sign(after.ScaleX) * Math.Sign(before.ScaleX == 0 ? 1 : before.ScaleX);
                 double sy = Math.Sign(after.ScaleY) * Math.Sign(before.ScaleY == 0 ? 1 : before.ScaleY);
                 double a = Math.Cos(theta) * sx;
@@ -426,15 +406,37 @@ namespace TPArch.Core.Walls
                 }
             }
 
-            // SCALE block cửa (02/12 — sửa tự do): bề rộng theo tỷ lệ trục X của cửa; cao giữ nguyên.
-            if (list.Any(f => f.Field == ChangeFields.Scale) && Math.Abs(before.ScaleX) > 1e-9)
+            double ratio = list.Any(f => f.Field == ChangeFields.Scale) && Math.Abs(before.ScaleX) > 1e-9 ? Math.Abs(after.ScaleX / before.ScaleX) : 1;
+
+            // 3. Dời: chiếu điểm neo mới lên đường vẽ → station; phần dời NGANG giữ đúng chỗ người dùng đặt (10/12 — "tôi cấm tool ngăn cản thao tác tự do", AGENTS mục 29):
+            //    thân cửa còn chạm bề dày tường → chỗ trong tường (WallOpening.Depth); ra hẳn ngoài tường → rời tường (người gọi đổi thành cửa tự do ở đúng chỗ đó).
+            //    Neo tool vẽ luôn nằm trên tim tường → lệch bao nhiêu so với tim là dời ngang bấy nhiêu; đo với tường BÂY GIỜ vì tường có thể vừa được dời cùng cửa.
+            if (list.Any(f => f.Field == ChangeFields.Position))
             {
-                double ratio = Math.Abs(after.ScaleX / before.ScaleX);
-                if (Math.Abs(ratio - 1) > 1e-6)
+                double station = frame.Project(new Vector2(after.X, after.Y), out double side);
+                double into = (work.Swing == OpeningSwing.Right ? 1 : -1) * (side - wall.CenterOffset); // phía mở = mặt trái (pháp tuyến +) khi mở sang trái
+                double drift = Math.Abs(ratio - 1) * Math.Max(0, wall.Thickness) / 2; // SCALE quanh một điểm trên mặt tường: tim cửa trôi theo, người dùng không dời ngang
+                if (Math.Abs(into) < OpeningDepth.MinMove + drift)
                 {
-                    work.Width = Math.Round(work.Width * ratio, 1);
-                    result.Notes.Add($"rộng cửa → {work.Width.ToString("0.#", CultureInfo.InvariantCulture)}");
+                    work.Station = station;
                 }
+                else if (OpeningDepth.TryMove(opening, wall.Thickness, into, out double depth))
+                {
+                    work.Station = station;
+                    work.Depth = depth;
+                }
+                else
+                {
+                    result.Detached = true;
+                    result.Errors.Add("Cửa được dời ra khỏi tường.");
+                }
+            }
+
+            // SCALE block cửa (02/12 — sửa tự do): bề rộng theo tỷ lệ trục X của cửa; cao giữ nguyên.
+            if (Math.Abs(ratio - 1) > 1e-6)
+            {
+                work.Width = Math.Round(work.Width * ratio, 1);
+                result.Notes.Add($"rộng cửa → {work.Width.ToString("0.#", CultureInfo.InvariantCulture)}");
             }
 
             foreach (FieldChange f in list.Where(f => f.Field == ChangeFields.Layer || f.Field == ChangeFields.Block))
@@ -457,9 +459,9 @@ namespace TPArch.Core.Walls
             if (!result.Ok)
             {
                 work.Station = opening.Station;
-                work.Hinge = opening.Hinge;
-                work.Swing = opening.Swing;
-                work.Depth = opening.Depth;
+                work.Hinge = then.Hinge; // như block đang vẽ
+                work.Swing = then.Swing;
+                work.Depth = then.Depth;
                 result.Wanted = work;
                 result.Changed = false;
                 return result;
@@ -469,7 +471,74 @@ namespace TPArch.Core.Walls
             return result;
         }
 
-        /// <summary>Thêm bản sao của <paramref name="source"/> vào <paramref name="wall"/> tại điểm <paramref name="at"/> (COPY block cửa).</summary>
+        /// <summary>
+        /// Cửa được dời / xoay / lật / phóng CÙNG tường trong một lệnh (chọn cả phòng rồi MOVE…): tường mới <paramref name="now"/> tự vẽ cửa ra đúng chỗ block đang đứng → không áp thêm phần
+        /// chỗ đặt nữa (áp nữa là dời / lật hai lần). So bằng hình: neo, phía bản lề, phía mở, bề rộng của cửa trên <paramref name="drawn"/> đi theo phép dời của block có trùng cửa trên
+        /// <paramref name="now"/> không.
+        /// </summary>
+        public static bool WentAlong(Wall drawn, Wall now, string openingId, BimFingerprint before, BimFingerprint after)
+        {
+            if (before is null || after is null || Math.Abs(before.ScaleX) < 1e-9
+                || !(drawn?.Openings.FirstOrDefault(o => o.Id == openingId) is WallOpening old) || !(now?.Openings.FirstOrDefault(o => o.Id == openingId) is WallOpening moved)
+                || !(OpeningObjects.Anchor(drawn, old) is (Vector2 from, double fromAngle)) || !(OpeningObjects.Anchor(now, moved) is (Vector2 to, double toAngle)))
+            {
+                return false;
+            }
+
+            double scale = Math.Abs(after.ScaleX / before.ScaleX);
+            Vector2 Map(Vector2 p)
+            {
+                Vector2 rigid = BimPose.Map(before, after)(p);
+                var origin = new Vector2(after.X, after.Y);
+                return origin + ((rigid - origin) * scale);
+            }
+
+            Vector2 Hinge(WallOpening o, double angle) => OpeningObjects.Rotate(new Vector2(o.Hinge == OpeningHinge.End ? -1 : 1, 0), angle);
+            Vector2 Swing(WallOpening o, double angle) => OpeningObjects.Rotate(new Vector2(0, o.Swing == OpeningSwing.Right ? -1 : 1), angle);
+            bool Same(Vector2 was, Vector2 want) => ((Map(from + (was * 1000)) - Map(from)) / Math.Max(1000 * scale, 1e-9)).DistanceTo(want) <= AngleTolerance;
+            return Math.Abs((old.Width * scale) - moved.Width) <= 1 && Map(from).DistanceTo(to) <= 1
+                && Same(Hinge(old, fromAngle), Hinge(moved, toAngle)) && Same(Swing(old, fromAngle), Swing(moved, toAngle));
+        }
+
+        /// <summary>
+        /// Người dùng COPY cửa <paramref name="source"/> (kể cả ROTATE / SCALE / MIRROR giữ bản gốc): bản chép là cửa mới, đặt đúng như MỘT lần dời cửa gốc tới đó (<see cref="Apply"/>)
+        /// — còn chạm tường thì vào tường, ra ngoài / lệch hướng / không đủ chỗ → không thêm gì, người gọi để nó đứng riêng ngay chỗ người dùng đặt (AGENTS mục 29).
+        /// </summary>
+        public static OpeningSyncResult Duplicate(Wall wall, WallOpening source, IReadOnlyList<FieldChange> fields, BimFingerprint before, BimFingerprint after, IReadOnlyList<DoorType> types)
+        {
+            if (wall is null)
+            {
+                throw new ArgumentNullException(nameof(wall));
+            }
+
+            if (source is null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+
+            WallOpening copy = source.Clone();
+            copy.Id = Guid.NewGuid().ToString("D");
+            wall.Openings.Add(copy);
+            OpeningSyncResult result = Apply(wall, copy, fields, before, after, types);
+            if (result.Ok && !Fits(wall, copy, new WallPathFrame(Polyline2.RemoveDuplicates(wall.Points, wall.Closed), wall.Closed)))
+            {
+                result.Errors.Add("Bản chép nằm đè lên cửa gốc."); // chép tại chỗ
+            }
+
+            if (!result.Ok)
+            {
+                wall.Openings.Remove(copy);
+                return result;
+            }
+
+            result.Changed = true;
+            return result;
+        }
+
+        /// <summary>
+        /// Thêm cửa như <paramref name="source"/> vào <paramref name="wall"/> tại điểm <paramref name="at"/> — cửa nhận nuôi, cửa đối tác chép: điểm chỉ cần gần tường. Người dùng COPY
+        /// trong phiên → <see cref="Duplicate"/>.
+        /// </summary>
         public static OpeningSyncResult AddCopy(Wall wall, WallOpening source, Vector2 at)
         {
             var result = new OpeningSyncResult();

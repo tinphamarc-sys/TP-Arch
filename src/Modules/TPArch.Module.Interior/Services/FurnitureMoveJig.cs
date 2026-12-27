@@ -17,7 +17,7 @@ namespace TPArch.Module.Interior.Services
 {
     /// <summary>
     /// Dời món đang chọn bằng tay nắm giữa (spec furniture-free-place "Dời tự do"): món dính con trỏ ở tâm, giữ hướng xoay, KHÔNG tự quay lưng vào tường, không chặn chồng đồ; chỉ hút nhẹ khi mép gần
-    /// tường / đồ hoặc thẳng mép, thẳng tim (<see cref="FurnitureMove"/>). Shift (hoặc ORTHO) = đi ngang / dọc, Ctrl = không hút, gõ số = dời đúng số đó.
+    /// tường / đồ hoặc thẳng mép, thẳng tim (<see cref="FurnitureMove"/>); trên mặt cắt / mặt đứng thêm hút sàn (<see cref="Level"/>). Shift (hoặc ORTHO) = đi ngang / dọc, Ctrl = không hút, gõ số = dời đúng số đó.
     /// </summary>
     internal sealed class FurnitureMoveJig : DrawJig
     {
@@ -28,7 +28,7 @@ namespace TPArch.Module.Interior.Services
         private const short DimColor = 2;   // vàng — như dim tạm lúc đặt
         private const short GuideColor = 5; // xanh — như nét dóng thẳng tâm lúc đặt
 
-        private readonly FurnitureScene _scene;
+        private readonly Func<IReadOnlyList<Vector2>, FurnitureScene> _around;
         private readonly Func<bool> _typed;
         private readonly double _textHeight;
         private readonly double _bottom;
@@ -46,12 +46,13 @@ namespace TPArch.Module.Interior.Services
         private bool _loose;
         private bool _dirty = true;
 
+        /// <param name="around">Tường, đồ quanh món khi bốn góc của nó ở chỗ này (mặt cắt / mặt đứng: phòng đang rê tới).</param>
         /// <param name="shape">Nét đứt của món, toạ độ bản vẽ.</param>
         /// <param name="ucs">Góc trục X của UCS (radian).</param>
         /// <param name="typed">Điểm vừa nhận do gõ số.</param>
-        public FurnitureMoveJig(FurnitureScene scene, PlacedFurniture item, List<Segment2> shape, double textHeight, double ucs, Func<bool> typed)
+        public FurnitureMoveJig(Func<IReadOnlyList<Vector2>, FurnitureScene> around, PlacedFurniture item, List<Segment2> shape, double textHeight, double ucs, Func<bool> typed)
         {
-            _scene = scene;
+            _around = around ?? throw new ArgumentNullException(nameof(around));
             _typed = typed;
             _textHeight = textHeight > 0 ? textHeight : 250;
             _bottom = item.Bottom;
@@ -63,6 +64,12 @@ namespace TPArch.Module.Interior.Services
             _shape = shape;
             _dashes = shape;
         }
+
+        /// <summary>Xoay được trong lúc dời; hình trên mặt cắt / mặt đứng thì không (đổi mặt ở bảng nhỏ).</summary>
+        public bool CanRotate { get; set; } = true;
+
+        /// <summary>Trên mặt cắt / mặt đứng: (bốn góc ở chỗ đang rê, tầm hút mép) → độ nhích đứng để món vẫn đứng đúng sàn; null = để nguyên.</summary>
+        public Func<IReadOnlyList<Vector2>, double, double?>? Level { get; set; }
 
         /// <summary>Xoay / lật quanh tâm trong lúc dời.</summary>
         public Matrix3d Turn { get; private set; } = Matrix3d.Identity;
@@ -90,7 +97,11 @@ namespace TPArch.Module.Interior.Services
                 UseBasePoint = true,
                 BasePoint = _center,
             };
-            options.Keywords.AddKey(KeyRotate, "R", "Xoay");
+            if (CanRotate)
+            {
+                options.Keywords.AddKey(KeyRotate, "R", "Xoay");
+            }
+
             options.Keywords.AddKey(KeyFlip, "F", "Lật");
             PromptPointResult result = prompts.AcquirePoint(options);
             if (result.Status == PromptStatus.Keyword || result.Status == PromptStatus.None)
@@ -121,8 +132,15 @@ namespace TPArch.Module.Interior.Services
                 along = Math.Abs(delta.Dot(x)) >= Math.Abs(delta.Cross(x)) ? x : x.PerpendicularLeft();
             }
 
-            _snap = FurnitureMove.Snap(_scene, _corners, delta, loose ? 0 : SnapPixels * ViewPixel(), _bottom, _top, along);
-            _dims = FurnitureDims.Around(_scene, _corners.Select(c => c + _snap.Delta).ToList(), _bottom, _top, false);
+            double reach = loose ? 0 : SnapPixels * ViewPixel();
+            if (!loose && !straight && Level?.Invoke(_corners.Select(c => c + delta).ToList(), reach) is double lift)
+            {
+                delta += new Vector2(0, lift);
+            }
+
+            FurnitureScene scene = _around(_corners.Select(c => c + delta).ToList());
+            _snap = FurnitureMove.Snap(scene, _corners, delta, reach, _bottom, _top, along);
+            _dims = FurnitureDims.Around(scene, _corners.Select(c => c + _snap.Delta).ToList(), _bottom, _top, false);
             return SamplerStatus.OK;
         }
 

@@ -161,9 +161,9 @@ namespace TPArch.Core.Project
                 return values;
             }
 
-            foreach (string tag in new[] { map.NameAttribute, map.NameEndAttribute }.Where(t => t.Length > 0))
+            foreach ((string tag, string text) in new[] { (map.NameEndAttribute, cut.EndText), (map.NameAttribute, cut.StartText) }.Where(t => t.Item1.Length > 0))
             {
-                values[tag] = cut.Name ?? string.Empty;
+                values[tag] = text; // hai đầu có thể khác chữ (A – A')
             }
 
             return values;

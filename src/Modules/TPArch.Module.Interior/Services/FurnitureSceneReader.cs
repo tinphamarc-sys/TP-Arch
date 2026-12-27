@@ -119,12 +119,12 @@ namespace TPArch.Module.Interior.Services
             return new FurnitureSurroundings(faces, items, raw.Index);
         }
 
-        /// <summary>Khung của món theo toạ độ khối: đồ dựng sẵn = hình tham số (cạnh y = 0 áp tường); block = khung bao hình thật. Block rỗng → null.</summary>
+        /// <summary>Khung của món theo toạ độ khối: đồ dựng sẵn = hình tham số (cạnh y = 0 áp tường; mặt đứng, mặt bên: đáy món); block = khung bao hình thật. Block rỗng → null.</summary>
         public static FurnitureBox? Box(Transaction tr, Furniture item, ObjectId blockId, Dictionary<ObjectId, FurnitureBox?>? cache = null)
         {
             if (item.Source == FurnitureSource.Builtin)
             {
-                return FurnitureBox.Of(FurnitureRules.Shape(item.Key, item.Width, item.Depth));
+                return FurnitureBox.Of(FurnitureFaceRules.Shape(item.Key, item.View, item.Width, item.Depth, FurnitureFaceRules.HeightOf(item.Height, null)));
             }
 
             if (cache != null && cache.TryGetValue(blockId, out FurnitureBox? known))

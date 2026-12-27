@@ -77,7 +77,7 @@
     <DockPanel Grid.Row="3" Grid.Column="1" Style="{StaticResource Cell}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
       <CheckBox DockPanel.Dock="Right" Content="Theo tầng" Style="{StaticResource Tpa.ToggleChip}" IsChecked="{Binding HeightByLevel}"
                 Click="OnPicked" ToolTip="{Binding LevelText}" />
-      <TextBox Style="{StaticResource Num}" c:FieldUnit.Text="mm" Text="{Binding HeightValue, UpdateSourceTrigger=PropertyChanged}"
+      <TextBox Style="{StaticResource Num}" Text="{Binding HeightValue, UpdateSourceTrigger=PropertyChanged}"
                LostKeyboardFocus="OnHeightLostFocus" ToolTip="Gõ chiều cao rồi Enter = cao nhập tay">
         <TextBox.InputBindings>
           <KeyBinding Key="Enter" Command="{Binding CommitHeightCommand}" />

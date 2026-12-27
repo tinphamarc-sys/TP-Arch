@@ -1,0 +1,13 @@
+# Hàm LISP đọc tên bản vẽ và ký hiệu cos (dùng chung: kem _dem-ten). ten "NHAN" in: số cái, giu = còn đúng cái cũ, rồi từng cái [chỗ, r = góc độ, x y = tỷ lệ, m = màu, layer khi khác A_Text, chữ@chỗ của chữ]; tieude, dau = danh sách tên bản vẽ, ký hiệu cos; gochu e i "chữ" = gõ vào dòng chữ thứ i
+lenh (defun so (x) (rtos x 2 0))
+lenh (defun gd (x) (rtos (/ (* 180 x) pi) 2 0))
+lenh (defun nhom (mau / s i r) (setq s (ssget "_X" (list (cons 0 "INSERT") (cons 2 mau) (cons 410 "Model"))) i 0) (while (and s (< i (sslength s))) (setq r (cons (ssname s i) r) i (1+ i))) r)
+lenh (defun tieude () (nhom "*_TEN_BV_*"))
+lenh (defun dau () (nhom "*_KHCOS_*"))
+lenh (defun dong1 (e / n r) (setq n (entnext e)) (while (and n (= "ATTRIB" (cdr (assoc 0 (entget n))))) (if (= 0 (logand 1 (cdr (assoc 70 (entget n))))) (setq r (cons n r))) (setq n (entnext n))) (reverse r))
+lenh (defun chu1 (n / d p) (setq d (entget n) p (cdr (assoc (if (and (= 0 (cdr (assoc 72 d))) (= 0 (cdr (assoc 74 d)))) 10 11) d))) (strcat " " (cdr (assoc 1 d)) "@" (so (car p)) "," (so (cadr p)) (if (> (abs (cdr (assoc 50 d))) 0.001) (strcat " r" (gd (cdr (assoc 50 d)))) "")))
+lenh (defun mot1 (e / d p x y) (setq d (entget e) p (cdr (assoc 10 d)) x (cdr (assoc 41 d)) y (cdr (assoc 42 d))) (strcat "[" (so (car p)) "," (so (cadr p)) (if (> (abs (cdr (assoc 50 d))) 0.0001) (strcat " r" (gd (cdr (assoc 50 d)))) "") (if (or (> (abs (- x 1)) 0.001) (> (abs (- y 1)) 0.001)) (strcat " x" (rtos x 2 2) " y" (rtos y 2 2)) "") (if (assoc 62 d) (strcat " m" (itoa (cdr (assoc 62 d)))) "") (if (= "A_Text" (cdr (assoc 8 d))) "" (strcat " " (cdr (assoc 8 d)))) (apply (quote strcat) (mapcar (quote chu1) (dong1 e))) "]"))
+lenh (setq cu1 nil)
+lenh (defun ten (nhan / r) (setq r (append (tieude) (dau))) (princ (strcat "\n" nhan " so" (itoa (length r)) " giu" (itoa (length (vl-remove-if-not (quote (lambda (e) (member e cu1))) r))))) (foreach e r (princ (strcat " " (mot1 e)))) (setq cu1 r) (princ))
+lenh (defun gochu (e i chu / n) (setq n (nth i (dong1 e))) (entmod (subst (cons 1 chu) (assoc 1 (entget n)) (entget n))) (entupd e) (princ))
+xong

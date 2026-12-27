@@ -69,12 +69,50 @@ namespace TPArch.Core.Project
         [DataMember(Name = "boundaryHandle", Order = 12)]
         public long BoundaryHandle { get; set; }
 
+        /// <summary>Mã vùng trích khung này bám (<see cref="CalloutBoundary.DetailId"/>) khi khác <see cref="Id"/> — khung chép thêm là hình thứ hai của cùng vùng. Rỗng = <see cref="Id"/>.</summary>
+        [DataMember(Name = "boundaryId", Order = 13, EmitDefaultValue = false)]
+        public string BoundaryId { get; set; } = null!;
+
+        [DataMember(Name = "hideAxes", Order = 14, EmitDefaultValue = false)]
+        public bool HideAxes { get; set; }
+
+        [DataMember(Name = "hideDims", Order = 15, EmitDefaultValue = false)]
+        public bool HideDims { get; set; }
+
+        /// <summary>Chữ người dùng gõ riêng dưới khung (<see cref="ViewTexts"/>).</summary>
+        [DataMember(Name = "texts", Order = 16, EmitDefaultValue = false)]
+        public Dictionary<string, string> Texts { get; set; } = null!;
+
+        /// <summary>Mã vùng trích khung này bám.</summary>
+        public string BoundaryKey => string.IsNullOrEmpty(BoundaryId) ? Id : BoundaryId;
+
         public Vector2 Center => new Vector2(CenterX, CenterY);
+
+        /// <summary>Vùng trích khung này đang vẽ theo.</summary>
+        public (Vector2 Center, double Angle, double Width, double Height) Region
+        {
+            get => (Center, Angle, Width, Height);
+            set
+            {
+                CenterX = value.Center.X;
+                CenterY = value.Center.Y;
+                Angle = value.Angle;
+                Width = value.Width;
+                Height = value.Height;
+            }
+        }
 
         public double Magnification => DetailRules.Magnification(PlanScale, DetailScale);
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            BoundaryId ??= string.Empty;
+            Texts ??= new Dictionary<string, string>();
+        }
 
         private void SetDefaults()
         {
@@ -84,6 +122,8 @@ namespace TPArch.Core.Project
             LevelId = string.Empty;
             DetailScale = 25;
             PlanScale = 100;
+            BoundaryId = string.Empty;
+            Texts = new Dictionary<string, string>();
         }
     }
 
@@ -108,13 +148,21 @@ namespace TPArch.Core.Project
         [DataMember(Name = "height", Order = 4)]
         public double Height { get; set; }
 
+        /// <summary>Chữ người dùng gõ riêng trong vòng tròn (<see cref="ViewTexts"/>).</summary>
+        [DataMember(Name = "texts", Order = 5, EmitDefaultValue = false)]
+        public Dictionary<string, string> Texts { get; set; } = null!;
+
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context) => Texts ??= new Dictionary<string, string>();
 
         private void SetDefaults()
         {
             DetailId = string.Empty;
             Name = string.Empty;
+            Texts = new Dictionary<string, string>();
         }
     }
 
@@ -161,6 +209,9 @@ namespace TPArch.Core.Project
 
         public Vector2 TextAt { get; set; }
 
+        /// <summary>Đo từ đâu tới đâu ("1 - 2", "Tầng 1 - Tầng 2"), để vẽ lại bao nhiêu lần vẫn nhận ra dim đó; rỗng = không đặt tên.</summary>
+        public string Between { get; set; } = string.Empty;
+
         /// <summary>Dim theo phương đứng (chữ xoay 90°).</summary>
         public bool Vertical { get; set; }
 
@@ -200,6 +251,8 @@ namespace TPArch.Core.Project
 
         public const string TitlePrefix = "TRÍCH ĐOẠN ";
 
+        private static readonly double[] EvenScales = { 1, 2, 5, 10, 15, 20, 25, 50, 100 };
+
         /// <summary>Hệ số phóng = tỷ lệ mặt bằng / tỷ lệ trích đoạn (1:100 → 1:25 = 4).</summary>
         public static double Magnification(double planScale, double detailScale) =>
             planScale > 0 && detailScale > 0 ? planScale / detailScale : 1;
@@ -234,6 +287,17 @@ namespace TPArch.Core.Project
 
         public static string Title(DetailView view) =>
             string.IsNullOrWhiteSpace(view.Title) ? TitlePrefix + view.Name : view.Title.Trim();
+
+        /// <summary>
+        /// Tỷ lệ của trích đoạn mới: như trích đoạn vẽ gần nhất (AGENTS mục 22). Chưa có cái nào → tỷ lệ chẵn quen dùng, phóng ít nhất 4 lần so với mặt bằng
+        /// (1:100 → 1:25, 1:50 → 1:10; không ra số lẻ như 1:12).
+        /// </summary>
+        /// <param name="drawn">Các trích đoạn đang có, cũ trước mới sau.</param>
+        public static double NewScale(IEnumerable<DetailView> drawn, double planScale)
+        {
+            double last = drawn.LastOrDefault(d => d.DetailScale > 0)?.DetailScale ?? 0;
+            return last > 0 ? last : Math.Max(1, EvenScales.LastOrDefault(s => s <= planScale / 4));
+        }
 
         /// <summary>Ký hiệu tiếp theo: TĐ1, TĐ2… (lớn nhất + 1).</summary>
         public static string NextName(IEnumerable<string> existing)
@@ -428,7 +492,7 @@ namespace TPArch.Core.Project
             string title = DetailRules.Title(view);
             double titleHeight = textHeight * 2;
             double titleY = lowest - (textHeight * 3) - (titleHeight / 2);
-            double half = ViewRules.EstimateWidth(title, titleHeight) / 2;
+            double half = ViewRules.UnderlineWidth(title, titleHeight) / 2;
             double underlineY = titleY - (titleHeight * 0.75);
             layout.Title = new PlanTitleLayout
             {

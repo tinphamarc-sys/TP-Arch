@@ -83,7 +83,34 @@ namespace TPArch.Cad.AutoCAD.Interop
         }
 
         /// <summary>Đóng vân tay: lưu hiện trạng làm GỐC (gọi trong cùng transaction, sau khi đã thêm thuộc tính / đặt tham số động).</summary>
-        public static void Stamp(Transaction tr, BlockReference reference, string bimId, string kind)
+        public static void Stamp(Transaction tr, BlockReference reference, string bimId, string kind) =>
+            Write(tr, reference, bimId, kind, ToolLayerOf(Read(tr, reference), reference));
+
+        /// <summary>
+        /// Đặt layer rồi đóng vân tay cho block tool vừa vẽ / vẽ lại: còn ở layer tool đặt lần trước → về <paramref name="standard"/> (⚙ Tiêu chuẩn có thể vừa đổi); người dùng đã chuyển sang layer
+        /// khác → để yên, vân tay nhớ layer tool để lần sau vẫn nhận ra (AGENTS mục 29, 37).
+        /// </summary>
+        /// <param name="before">Vân tay của bản chèn cũ mà block này thay thế; null = vân tay đang có trên chính nó.</param>
+        public static void StampOnLayer(Transaction tr, BlockReference reference, string bimId, string kind, ObjectId standard, BimFingerprint? before = null)
+        {
+            string? toolLayer = ToolLayerOf(before ?? Read(tr, reference), reference);
+            if (toolLayer is null && reference.LayerId != standard)
+            {
+                reference.LayerId = standard;
+            }
+
+            Write(tr, reference, bimId, kind, toolLayer);
+        }
+
+        /// <summary>Bản chèn đang ở đúng layer: <paramref name="standard"/>, hoặc layer người dùng đã tự chuyển sang (để yên) — bộ vẽ xét trước khi vẽ lại, không khác gì thì không đụng tới.</summary>
+        public static bool OnLayer(Transaction tr, BlockReference reference, ObjectId standard) =>
+            reference.LayerId == standard || ToolLayerOf(Read(tr, reference), reference) != null;
+
+        /// <summary>Layer tool đã đặt, khi người dùng đã chuyển đối tượng khỏi đó; null = còn ở layer tool đặt.</summary>
+        private static string? ToolLayerOf(BimFingerprint? before, BlockReference reference) =>
+            before?.MovedLayer(reference.Layer) == true ? (string.IsNullOrEmpty(before.ToolLayer) ? before.Layer : before.ToolLayer) : null;
+
+        private static void Write(Transaction tr, BlockReference reference, string bimId, string kind, string? toolLayer)
         {
             if (string.IsNullOrEmpty(bimId))
             {
@@ -91,6 +118,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             BimFingerprint fingerprint = Capture(tr, reference, bimId, kind);
+            fingerprint.ToolLayer = toolLayer;
             fingerprint.WrittenAt = InteropStorage.Stamp(DateTime.UtcNow);
             EnvelopeStore.WriteKey(tr, reference, InteropStorage.FingerprintKey, InteropStorage.Fingerprints.Wrap(fingerprint));
         }
@@ -175,19 +203,28 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// Hiện trạng nét trục Polyline (người dùng 27/11, spec grid-v2 "Trục = Polyline"): handle + layer + chuỗi hình hiện tại; vị trí giữ như lúc ghi (dời / kéo đầu đọc từ
         /// hình — đồng bộ <c>GridAxisEditSync</c>), nên tab Thay đổi chỉ hiện "Hình" khi nét bị sửa.
         /// </summary>
-        public static BimFingerprint CaptureAxisCarrier(Polyline carrier, BimFingerprint stored)
+        public static BimFingerprint CaptureAxisCarrier(Transaction tr, Polyline carrier, BimFingerprint stored)
         {
             BimFingerprint actual = stored.Clone();
             actual.Handle = carrier.Handle.Value;
             actual.Layer = carrier.Layer;
-            actual.Geometry = TPArch.Core.Grids.GridAxisPolyline.Describe(Grids.GridAxisCarrier.Read(carrier, out bool closed), closed);
+            if (!Grids.GridAxisReader.DrawsWhole(tr, carrier)) // khoét giữa để chừa chỗ cho chữ: vẫn là trục đó
+            {
+                actual.Geometry = TPArch.Core.Grids.GridAxisPolyline.Describe(Grids.GridAxisCarrier.Read(carrier, out bool closed), closed);
+            }
+
             return actual;
         }
 
         /// <summary>Vân tay đã lưu trên đối tượng; null nếu không có / hỏng / bản mới hơn.</summary>
-        public static BimFingerprint? Read(Transaction tr, DBObject owner)
+        public static BimFingerprint? Read(Transaction tr, DBObject owner) => Decode(EnvelopeStore.ReadKey(tr, owner, InteropStorage.FingerprintKey));
+
+        /// <summary>Như <see cref="Read"/>, đọc được cả đối tượng vừa bị xóa (mở openErased).</summary>
+        public static BimFingerprint? ReadAny(Transaction tr, DBObject owner) =>
+            owner.IsErased ? Decode(EnvelopeStore.ReadErased(tr, owner, InteropStorage.FingerprintKey)) : Read(tr, owner);
+
+        private static BimFingerprint? Decode(DataEnvelope? envelope)
         {
-            DataEnvelope? envelope = EnvelopeStore.ReadKey(tr, owner, InteropStorage.FingerprintKey);
             if (!InteropStorage.IsFingerprint(envelope))
             {
                 return null;
@@ -200,6 +237,16 @@ namespace TPArch.Cad.AutoCAD.Interop
             catch (Exception)
             {
                 return null;
+            }
+        }
+
+        /// <summary>Handle ghi trong vân tay đổi theo <paramref name="moved"/>; mọi số khác giữ nguyên (đối tượng vừa sang handle khác vẫn là nó, chỗ đứng cũ còn để so).</summary>
+        public static void Relink(Transaction tr, Entity entity, HandleMap moved)
+        {
+            if (Read(tr, entity) is BimFingerprint stored && moved.Has(stored.Handle))
+            {
+                stored.Handle = moved.Of(stored.Handle);
+                EnvelopeStore.WriteKey(tr, entity, InteropStorage.FingerprintKey, InteropStorage.Fingerprints.Wrap(stored));
             }
         }
 
@@ -227,7 +274,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                     }
                     else if (carrier is Polyline axisLine && Read(tr, carrier) is BimFingerprint axisStamp && axisStamp.Kind == BimKinds.GridAxis)
                     {
-                        result.Add(new ScannedObject(CaptureAxisCarrier(axisLine, axisStamp), axisStamp)); // nét trục Polyline (27/11)
+                        result.Add(new ScannedObject(CaptureAxisCarrier(tr, axisLine, axisStamp), axisStamp)); // nét trục Polyline (27/11)
                     }
 
                     continue;

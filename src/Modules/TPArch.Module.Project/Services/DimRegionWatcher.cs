@@ -48,6 +48,9 @@ namespace TPArch.Module.Project.Services
 
         public static bool TakeDoorBoards(Database db) => db != null && PendingDoorBoards.Remove(db);
 
+        /// <summary>Các mini panel mở theo lựa chọn cùng nhịp với bộ theo dõi này.</summary>
+        private static IEnumerable<ISelectionPanel> Panels => new ISelectionPanel?[] { ProjectRuntime.DoorTagPanel, ProjectRuntime.ViewPanel }.OfType<ISelectionPanel>();
+
         private readonly Dictionary<Database, DocState> _states = new Dictionary<Database, DocState>();
         private readonly HashSet<Document> _attached = new HashSet<Document>();
         private bool _idleHooked;
@@ -206,10 +209,9 @@ namespace TPArch.Module.Project.Services
                     panel.Hide();
                 }
 
-                DoorTagPanelHost? tagPanel = ProjectRuntime.DoorTagPanel;
-                if (tagPanel?.IsEditing == true && ReferenceEquals(tagPanel.Owner, e.Document))
+                foreach (ISelectionPanel open in Panels.Where(p => p.IsEditing && ReferenceEquals(p.Owner, e.Document)))
                 {
-                    tagPanel.Hide();
+                    open.Hide();
                 }
             }
             catch (System.Exception)
@@ -240,10 +242,9 @@ namespace TPArch.Module.Project.Services
                     panel.Hide();
                 }
 
-                DoorTagPanelHost? tagPanel = ProjectRuntime.DoorTagPanel;
-                if (tagPanel?.IsEditing == true && !ReferenceEquals(tagPanel.Owner, e.Document))
+                foreach (ISelectionPanel open in Panels.Where(p => p.IsEditing && !ReferenceEquals(p.Owner, e.Document)))
                 {
-                    tagPanel.Hide();
+                    open.Hide();
                 }
             }
             catch (System.Exception)
@@ -377,10 +378,9 @@ namespace TPArch.Module.Project.Services
                     state.Selection = true; // lệnh vừa xong có thể đã xóa / đổi dim đang chọn → nạp lại panel theo lựa chọn
                 }
 
-                DoorTagPanelHost? tagPanel = ProjectRuntime.DoorTagPanel;
-                if (tagPanel?.IsEditing == true && !string.Equals(name, ProjectCommandNames.DoorTagEdit, StringComparison.OrdinalIgnoreCase))
+                if (Panels.Any(p => p.OpensAfter(name) || (p.IsEditing && !string.Equals(name, p.EditCommand, StringComparison.OrdinalIgnoreCase))))
                 {
-                    state.Selection = true; // ERASE / U / MOVE ký hiệu đang mở panel → nạp lại hoặc đóng panel
+                    state.Selection = true; // vừa vẽ xong → mở; ERASE / U / MOVE món đang mở panel → nạp lại hoặc đóng panel
                 }
 
                 if (state.Check || state.Selection)
@@ -462,7 +462,10 @@ namespace TPArch.Module.Project.Services
                 {
                     state.Selection = false;
                     ShowPanel(doc);
-                    ProjectRuntime.DoorTagPanel?.Evaluate(doc); // ký hiệu cửa (V8b) — cùng nhịp lựa chọn
+                    foreach (ISelectionPanel panel in Panels)
+                    {
+                        panel.Evaluate(doc); // ký hiệu cửa (V8b), khung nhìn: cùng nhịp lựa chọn
+                    }
                 }
             }
             catch (System.Exception ex)

@@ -42,7 +42,10 @@
   <Grid>
     <Button x:Name="Chip" Style="{StaticResource Tpa.RailAction}" Command="{Binding ClickCommand}" IsHitTestVisible="{Binding IsClosed}" ToolTip="{Binding Tip}"
             Tag="{Binding Lit}">
-      <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource ShareIcon}" />
+      <StackPanel>
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource ShareIcon}" HorizontalAlignment="Center" />
+        <TextBlock Text="Đồng bộ" Style="{StaticResource Tpa.RailLabel}" />
+      </StackPanel>
     </Button>
 
     <Popup IsOpen="{Binding IsOpen}" PlacementTarget="{Binding ElementName=Chip}" Placement="Right" HorizontalOffset="6"
@@ -53,7 +56,7 @@
           <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.35" />
         </Border.Effect>
         <StackPanel>
-          <TextBlock Text="BỘ DỮ LIỆU DỰ ÁN" Margin="8,4,8,2" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.TextMuted}" />
+          <TextBlock Text="Bộ dữ liệu dự án" Margin="8,4,8,2" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
           <TextBlock Text="{Binding Status}" Margin="8,0,8,4" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Tpa.TextMuted}" />
 
           <ItemsControl ItemsSource="{Binding Choices}" Focusable="False">

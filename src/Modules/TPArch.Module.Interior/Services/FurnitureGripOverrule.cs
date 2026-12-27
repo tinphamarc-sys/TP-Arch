@@ -87,7 +87,7 @@ namespace TPArch.Module.Interior.Services
                 using (Transaction tr = entity.Database.TransactionManager.StartOpenCloseTransaction())
                 {
                     Point3d? center = null;
-                    if (FurnitureStore.TryRead(tr, reference) is Furniture item && FurnitureSurroundings.Box(tr, item, reference.BlockTableRecord, Boxes) is FurnitureBox box)
+                    if (FurnitureStore.TryReadAny(tr, reference) is Furniture item && FurnitureSurroundings.Box(tr, item, reference.BlockTableRecord, Boxes) is FurnitureBox box)
                     {
                         TPArch.Core.Geometry.Vector2 c = FurnitureSurroundings.Placed(reference, box).Center;
                         center = new Point3d(c.X, c.Y, reference.Position.Z);

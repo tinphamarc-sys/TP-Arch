@@ -1,0 +1,129 @@
+# Cửa, cửa sổ, hốc trên mặt đứng; M / C / D đổi hình ngay trong lệnh; ô kiểu trên tab đổi khi đang đặt
+
+lenh TPA_PALETTE
+cho 1000
+kem _mat-cat
+nut "Kiến trúc"
+cho 400
+nut "Vẽ trên mặt đứng"
+cho 400
+anh tab-dung
+
+## Mảng tường từ sàn tới trần
+lenh TPA_SLAB_PICK
+cho 1000
+go 0,0
+phim ENTER
+go 9000,0
+phim ENTER
+phim ENTER
+phim ENTER
+xong
+lenh TPA_WALL_DRAW
+cho 1000
+go 0,300
+phim ENTER
+go 9000,300
+phim ENTER
+phim ENTER
+xong
+lenh (mon "mang" "wall" 0)
+xong
+in dong
+
+## Cửa đứng trên sàn, cửa sổ cao đáy 900, hốc
+nut "Đặt cửa"
+cho 1200
+mong "vào lệnh đặt cửa" bien:CMDNAMES co TPA_OPENING_ADD
+nut "D1[2]"
+cho 300
+re 2040,1500
+cho 300
+anh re-cua-dung
+go 2000,1500
+phim ENTER
+cho 400
+nut "S1"
+cho 500
+mong "ô kiểu trên tab: đổi ngay trong lệnh" chu:"Đặt cửa sổ" co "cửa sổ"
+re 5040,1500
+cho 300
+anh re-cua-so-dung
+go 5000,1500
+phim ENTER
+cho 400
+phim ENTER
+xong
+lenh (mon "d1" "opening" 1)
+xong
+in dong
+mong "cửa đi 900 × 2200 đứng trên sàn, layer cửa" dong co "d1=1550,0,2450,2200 A_Door and Window con"
+lenh (mon "s1" "opening" 0)
+xong
+in dong
+mong "cửa sổ 1200 × 1400, đáy 900" dong co "s1=4400,900,5600,2300 A_Door and Window con"
+nut "Hốc tường"
+cho 1200
+re 7500,1500
+cho 300
+anh re-hoc-dung
+go 7500,1500
+phim ENTER
+cho 400
+phim ENTER
+xong
+lenh (mon "h" "niche" 0)
+xong
+in dong
+mong "hốc 600 × 600, đáy 900" dong co "h=7200,900,7800,1500 A_Seen con"
+lenh (mon "mang2" "wall" 0)
+xong
+mong "mảng tường mặt đứng để nguyên" dong co "mang2=0,0,9000,"
+anh mat-dung
+
+## Bấm chọn cửa mặt đứng: đổi rộng quanh tim
+bam 1550,1700
+cho 900
+mong "bảng nhỏ cửa đi" nut:"Rộng cửa" >= 1
+anh chon-cua-dung
+nhap "Rộng cửa" 1000
+cho 900
+xong
+lenh (mon "r" "opening" 1)
+xong
+in dong
+mong "rộng 1000 quanh tim cũ" dong co "r=1500,0,2500,2200"
+phim ESC
+phim ESC
+xong
+
+## M / C / D trong lệnh Đặt cửa và Hốc tường
+lenh TPA_OPENING_ADD
+cho 1200
+go C
+phim ENTER
+cho 600
+mong "C: sang mặt cắt" nut:"Lanh tô trên" >= 1
+go M
+phim ENTER
+cho 900
+mong "M: sang mặt bằng, vẫn lệnh đặt cửa" bien:CMDNAMES co TPA_OPENING_ADD
+anh doi-mat-bang
+go D
+phim ENTER
+cho 900
+mong "D: về mặt đứng" nut:"Rộng cửa" >= 1
+phim ESC
+xong
+lenh TPA_NICHE_ADD
+cho 1200
+go M
+phim ENTER
+cho 900
+mong "M: hốc mặt bằng" bien:CMDNAMES co TPA_NICHE_ADD
+go C
+phim ENTER
+cho 900
+mong "C: hốc mặt cắt" nut:"Sâu hốc" >= 1
+phim ESC
+xong

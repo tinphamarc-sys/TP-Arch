@@ -107,7 +107,8 @@ không gắn. Luật mới (AGENTS mục 29: không trả về, không làm mấ
 - Cửa bị xóa / cắt vẫn nhớ trong phiên AutoCAD (`WallRenderer.RememberDoor` / `WithGoneDoor`). Ctrl+X rồi Ctrl+V: cửa mới cùng kiểu, bản lề, phía mở, vào tường hoặc đứng riêng. OOPS: đúng cửa cũ về lại tường,
   tường hở lại; cửa trên nét CAD thì nét được cắt lại (`EditSync.WasRestored`: sau OOPS chỉ block được đồng bộ tiếp).
 - Kéo bằng **tay nắm** của cửa: cũng rời tường, sang tường khác, đứng riêng như MOVE (`wall-grips.md`, F 2167–2171).
-- Chưa làm: OOPS cả bức tường: tường chỉ còn là nét như trước, cửa thành cửa đứng riêng.
+- OOPS cả bức tường: tường, hatch, cửa trở lại như trước lúc xóa (26/12, `WallEraseLog`).
+- EXPLODE / đóng block cửa trên tường: ô trống trên tường để nguyên (Core `WallSplit.Open`); cửa trên nét CAD: chỗ cắt để nguyên. Tường bị EXPLODE: cửa thành cửa đứng riêng đúng chỗ (26/12).
 
 ## Thử (F)
 

@@ -6,16 +6,20 @@ lenh _.ZOOM _W -1000,-3500 8000,5000
 xong
 lenh TPA_WALL_DRAW
 cho 1500
-bam 0,0
-bam 6000,0
+go 0,0
+phim ENTER
+go 6000,0
+phim ENTER
 phim ENTER
 cho 400
 phim ESC
 xong
 lenh TPA_WALL_DRAW
 cho 1500
-bam 0,3000
-bam 6000,3000
+go 0,3000
+phim ENTER
+go 6000,3000
+phim ENTER
 phim ENTER
 cho 400
 phim ESC
@@ -31,10 +35,11 @@ re 700,0
 anh gan-nach-trai
 re 5300,0
 anh gan-nach-phai
-bam 700,0
+go 700,0
+phim ENTER
 cho 700
 mong "cửa sát nách đặt được" so:_CUA_ = 1
-mong "cách nách 250 như con trỏ" vitri@_CUA_ ~ 713.5,-30
+mong "cách nách 250 như con trỏ" vitri@_CUA_ ~ 700,-50
 
 ## Phím 2 đổi mã, F đảo bản lề
 phim 2
@@ -68,9 +73,11 @@ mong "đặt cửa 850" thuoctinh:RONG@_CUA_ = 850
 re 4500,3000
 phim W
 cho 400
-bam 4500,3000
+go 4503,3000
+phim ENTER
 cho 300
-bam 5400,3000
+go 5412,3000
+phim ENTER
 cho 800
 anh hai-mep
 mong "W đặt được cửa" so:_CUA_ = 3

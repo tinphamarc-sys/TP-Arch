@@ -85,6 +85,12 @@ namespace TPArch.Module.Project.Services
             }
 
             AdoptMarkup(deploy, discardEdits: false);
+            if (PendingRenames(reference, deploy).Count > 0)
+            {
+                UpdateRoomDeploy(reference, deploy, discardBorder: discardBox); // chữ vừa sửa trên ký hiệu là tên mặt cắt mới → hình cũng đổi tên (gồm cả vẽ lại ký hiệu)
+                return;
+            }
+
             var stale = new List<long>();
             var kept = new Dictionary<string, long>(StringComparer.Ordinal);
             foreach (long handle in deploy.Handles)

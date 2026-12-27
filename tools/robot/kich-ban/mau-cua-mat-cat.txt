@@ -1,0 +1,175 @@
+# Cửa trên mặt cắt / mặt đứng vẽ theo MẪU của mã cửa: quét mẫu ở cửa mặt bằng thì cửa đang có trên các hình đổi theo; V đổi phía mở, ba nút chỗ trong tường, bỏ mẫu
+
+kem _cua-mat-cat
+lenh (defun khoi (nhan / s i e r) (setq s (ssget "_X" '((0 . "INSERT") (-3 ("TPA_MC_NET")))) i 0 r "") (if s (while (< i (sslength s)) (setq e (ssname s i) r (strcat r " " (cdr (assoc 2 (entget e))) " " (hop e) (if (< (cdr (assoc 41 (entget e))) 0) " lat" "") ";") i (1+ i)))) (princ (strcat nhan "=" r)) (princ))
+xong
+
+## Cửa sổ S1 vẽ trên mặt cắt khi mã chưa có mẫu
+lenh TPA_OPENING_ADD
+cho 1000
+nut "S1[2]"
+cho 300
+bam 3950,1500
+cho 300
+phim ENTER
+xong
+lenh (khoi "a")
+xong
+in dong
+mong "chưa có mẫu: khối khung kính mặc định" dong co "a= DA_CUA_CUASO_MC_60x1400 3970,900,4030,2300;"
+
+## Nét mẫu vẽ tay: mặt cắt 100 × 1400 có thanh dày ở phía mở, mặt đứng 1200 × 1400 có đố lệch trái; tường và cửa S1 trên mặt bằng
+lenh _.RECTANG 12000,0 12100,1400
+xong
+lenh _.RECTANG 12000,0 12030,1400
+xong
+lenh _.RECTANG 13000,0 14200,1400
+xong
+lenh _.LINE 13300,0 13300,1400
+phim ENTER
+xong
+lenh _.ZOOM _W 11000,-4000 16000,2000
+xong
+nut "Vẽ trên mặt bằng"
+cho 500
+lenh TPA_WALL_DRAW
+cho 1200
+go 11500,-2500
+phim ENTER
+go 15500,-2500
+phim ENTER
+phim ENTER
+xong
+nut "S1"
+cho 1200
+bam 13500,-2500
+cho 600
+phim ENTER
+xong
+in vitri@_CUA_S1
+in khung@_CUA_S1
+anh cua-mat-bang
+
+## Bấm cửa mặt bằng, bấm ô mẫu Mặt cắt, quét nét
+lenh _.ZOOM _W 12800,-3000 14200,-2000
+xong
+bam 13500,-2500
+cho 1000
+anh bang-cua-mat-bang
+mong "bảng nhỏ cửa mặt bằng" nut:"Quét nét mẫu mặt cắt" = 1
+nut "Quét nét mẫu mặt cắt"
+cho 1200
+# phóng trong lệnh (dấu '): phóng ngoài lệnh là bỏ chọn cửa; nét mẫu nằm bên phải bảng nhỏ, dưới thanh Navigation
+lenh '_.ZOOM _W 7000,-1480 14600,6520
+cho 800
+anh quet-mau-mat-cat
+keo 11850,-150 12250,1550
+phim ENTER
+xong
+cho 1000
+lenh (khoi "b")
+xong
+in dong
+mong "cửa đang có trên mặt cắt đổi theo mẫu ngay, sát mặt phía mở" dong co "b= DA_CUA_S1_MC 3885,900,3985,2300;"
+nut "Quét nét mẫu mặt đứng"
+cho 1200
+anh quet-mau-mat-dung
+keo 12850,-150 14350,1550
+phim ENTER
+xong
+cho 800
+anh mau-ba-mat
+phim ESC
+phim ESC
+xong
+
+## Vẽ cửa mới trên mặt cắt: mẫu quay theo phía con trỏ; V đổi phía
+nut "Vẽ trên mặt cắt"
+cho 500
+lenh _.ZOOM _W -1500,-1500 10500,5500
+xong
+lenh TPA_OPENING_ADD
+cho 1000
+nut "S1[2]"
+cho 300
+re 7060,1500
+cho 400
+anh re-mau
+bam 7060,1500
+cho 400
+phim V
+cho 300
+bam 940,1500
+cho 400
+phim V
+cho 300
+phim ENTER
+xong
+lenh (khoi "c")
+xong
+in dong
+mong "con trỏ bên phải: mẫu sát mặt phải" dong co "7020,900,7120,2300"
+mong "V: con trỏ bên trái mà mẫu sang mặt phải" dong co "1020,900,1120,2300"
+lenh _.ZOOM _W 6200,-200 7900,3700
+xong
+anh mau-mo-phai
+
+## Bảng nhỏ: ba nút chỗ trong tường, đổi phía mở
+lenh _.ZOOM _W 3200,-200 4900,3700
+xong
+bam 3985,1500
+cho 900
+mong "có nút đổi phía mở" nut:"Cửa mở sang phía kia" = 1
+nut "Giữa tường"
+cho 900
+xong
+lenh (khoi "d")
+xong
+in dong
+mong "giữa bề dày tường hoàn thiện" dong co "3953,900,4053,2300"
+nut "Sát mặt phải tường"
+cho 900
+xong
+lenh (khoi "e")
+xong
+in dong
+mong "sát mặt phải" dong co "4020,900,4120,2300"
+nut "Cửa mở sang phía kia"
+cho 900
+xong
+anh doi-phia-mo
+lenh (khoi "f")
+xong
+in dong
+phim CTRL+Z
+xong
+cho 700
+lenh (khoi "g")
+xong
+mong "Ctrl+Z một lần: về sát mặt phải" dong co "4020,900,4120,2300"
+phim ESC
+phim ESC
+xong
+
+## Mặt đứng: ô cửa có mẫu, bấm vào mẫu là cả cửa
+nut "Vẽ trên mặt đứng"
+cho 500
+lenh _.ZOOM _W 8000,-9000 14000,-4000
+xong
+lenh TPA_OPENING_ADD
+cho 1000
+nut "S1[2]"
+cho 300
+go 10000,-6000
+phim ENTER
+cho 400
+phim ENTER
+xong
+lenh (khoi "h")
+xong
+in dong
+mong "mẫu mặt đứng đúng cỡ ô" dong co "DA_CUA_S1_MD"
+lenh (mon "dung" "opening" 0)
+xong
+in dong
+anh mat-dung-mau

@@ -1,0 +1,106 @@
+# Chọn nhiều tường, phần 4: chip "Chỉ chọn" trên bảng nhỏ, tường nằm trong nhóm (GROUP) của người dùng, Ctrl + A sau khi đã bấm một tường (spec wall-loose mục "Chọn tường")
+kem _phong
+kem _dem-tuong
+lenh (lay)
+lenh (sssetfirst nil (ssadd ngoai))
+lam TPA_WALL_EXPLODE
+phim ESC
+lenh (lay)
+lenh (ke "DAU")
+xong
+in dong
+mong "phòng đã tách: bốn tường chung một nét" dong co "DAU tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _M
+
+## Quét khung chạm góc dưới trái và cửa: chip ghi đúng số tường, bấm chip thì vẫn là hai tường đó
+keo 2600,1000 -700,-700
+cho 900
+in bang
+mong "khung chạm hai tường và cửa: bảng nhỏ của hai tường" nut:"T100 · 2 tường" = 1
+mong "chip ghi số tường, không ghi số nét" nut:"Tường 2" = 1
+mong "chip cửa" nut:"Cửa 1" = 1
+anh chip-hai-tuong
+nut "Chỉ giữ 2 tường"
+xong
+cho 900
+in bang
+mong "bấm chip Tường: vẫn đúng hai tường đó" nut:"T100 · 2 tường" = 1
+mong "cửa không còn được chọn" nut:"Cửa 1" = 0
+phim DEL
+xong
+cho 500
+lenh (ke "CHIP")
+xong
+in dong
+mong "Delete: chỉ hai tường đó mất, cửa mất theo tường của nó" dong co "CHIP tim2 bien1 to1 net1 hatch1 cua/0"
+mong "hai tường kia đúng chiều dài" dong co "dai18400 dt91"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Nét biên, mẫu tô, cửa nằm trong một nhóm: bấm một tường = cả nhóm, Delete mất cả nhóm
+lenh (progn (command "_.-GROUP" "_C" "NHOM_NHA" "" ngoai to0 cua0 "") (princ))
+xong
+bam -100,2000
+cho 900
+in bang
+mong "bấm một tường trong nhóm: bảng nhỏ ghi cả bốn tường" nut:"T100 · 4 tường" = 1
+anh bam-nhom
+phim DEL
+xong
+cho 500
+lenh (ke "NHOM")
+xong
+in dong
+mong "Delete: cả nhóm mất, không vẽ lại tường nào" dong co "NHOM tim0 bien0 to0 net0 hatch0 cua/0 mat dai0 dt0"
+anh xoa-nhom
+lam _.OOPS
+lenh (ke "NHOM-OOPS")
+xong
+in dong
+mong "OOPS: đủ bốn tường và cửa" dong co "NHOM-OOPS tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam TPA_WALL_REGEN
+lenh (ke "NHOM-VE")
+xong
+in dong
+mong "vẽ lại không đổi gì" dong co "NHOM-VE tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## E rồi bấm một tường trong nhóm: cũng mất cả nhóm
+lenh (progn (command "_.-GROUP" "_C" "NHOM_NHA" "" ngoai to0 cua0 "") (princ))
+xong
+lenh _.ERASE
+cho 500
+bam -100,2000
+cho 500
+phim ENTER
+xong
+cho 500
+lenh (ke "NHOM-E")
+xong
+in dong
+mong "E, bấm: cả nhóm mất" dong co "NHOM-E tim0 bien0 to0 net0 hatch0 cua/0 mat dai0 dt0"
+lam _.UNDO _B
+lam _.UNDO _M
+
+## Bấm một tường rồi Ctrl + A: mọi tường, chip ghi bốn tường, Delete mất hết
+bam -100,2000
+cho 900
+mong "bấm một tường: bảng nhỏ của tường đó" nut:"dài 4" >= 1
+phim CTRL+A
+cho 900
+in bang
+mong "Ctrl + A: bảng nhỏ của cả bốn tường" nut:"T100 · 4 tường" = 1
+mong "Ctrl + A: chip ghi bốn tường" nut:"Tường 4" = 1
+phim DEL
+xong
+cho 500
+lenh (ke "HET")
+xong
+in dong
+mong "Delete: không sót tường nào" dong co "HET tim0 bien0 to0 net0 hatch0 cua/0 mat dai0 dt0"
+lam _.UNDO _B
+lenh (ke "CUOI")
+xong
+in dong
+mong "Undo: như lúc đầu" dong co "CUOI tim4 bien1 to1 net1 hatch1 cua/TUONG kin dai35200 dt175"

@@ -137,6 +137,12 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "niches", Order = 26, EmitDefaultValue = false)]
         public List<WallNicheHost>? Niches { get; set; }
 
+        /// <summary>
+        /// Các đầu cắt ở vách chung (tối đa một mục mỗi đầu); null = không có. Tường kín, tường tự do: không có. Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "shared", Order = 27, EmitDefaultValue = false)]
+        public List<SharedEnd>? Shared { get; set; }
+
         /// <summary>Tường vùng tự do (<see cref="Outline"/>).</summary>
         public bool IsFree => Outline != null && Outline.Count >= 3;
 
@@ -172,6 +178,21 @@ namespace TPArch.Core.Walls
             {
                 CornerFills = null;
             }
+        }
+
+        /// <summary>Đầu <paramref name="atStart"/> cắt ở vách chung; null = đầu tường thường.</summary>
+        public SharedEnd? SharedAt(bool atStart) => Shared?.FirstOrDefault(s => s.AtStart == atStart);
+
+        /// <summary>Đặt / thay (<paramref name="shared"/> null = bỏ) mục vách chung ở một đầu.</summary>
+        public void SetShared(bool atStart, SharedEnd? shared)
+        {
+            List<SharedEnd> kept = (Shared ?? new List<SharedEnd>()).Where(s => s.AtStart != atStart).ToList();
+            if (shared != null)
+            {
+                kept.Add(shared);
+            }
+
+            Shared = kept.Count > 0 ? kept : null;
         }
 
         /// <summary>Khoảng dời mặt trái so với đường vẽ (theo "Vẽ từ" + lệch tim).</summary>
@@ -217,6 +238,12 @@ namespace TPArch.Core.Walls
                 Outline = null;
             }
 
+            Shared?.RemoveAll(s => s is null || s.Path is null || s.Path.Count < 2);
+            if (Shared != null && Shared.Count == 0)
+            {
+                Shared = null;
+            }
+
             Path.RemoveAll(v => v is null);
             Openings.RemoveAll(o => o is null);
         }
@@ -247,6 +274,7 @@ namespace TPArch.Core.Walls
             NoEndCoat = false;
             CornerFills = null;
             Outline = null;
+            Shared = null;
         }
     }
 
