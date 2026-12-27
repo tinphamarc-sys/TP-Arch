@@ -387,6 +387,7 @@ namespace TPArch.Core.Palette
             ["TPA_ROOM_WALLS_AUTO"] = Auto, // phòng cạnh tường vừa đổi tính lại (26/12)
             ["TPA_SYMBOL_SYNC"] = Auto,
             ["TPA_SYMBOL_SYNC_AUTO"] = Auto,
+            ["TPA_VIEW_FOLLOW_AUTO"] = Auto, // đường cắt, vùng trích vừa sửa → đúng hình của nó vẽ lại (26/12)
             ["TPA_GROUP_MOVE_AUTO"] = Auto, // khối Tường / Vật dụng đang đóng vừa dời, xoay (26/12)
             ["TPA_DIM_SYNC_AUTO"] = Auto,
             ["TPA_LEVEL_AXIS_SYNC_AUTO"] = Auto,

@@ -32,26 +32,15 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Cut_Name_Different_At_Two_Ends_Is_Error()
-        {
-            var cut = new SectionCut { SectionId = "s1", Name = "A" };
-
-            SymbolSyncResult result = SymbolObjects.ApplyCutName(cut,
-                new[] { Attr(ViewSymbolAttributeTags.CutName, "B"), Attr(ViewSymbolAttributeTags.CutNameEnd, "C") });
-
-            Assert.False(result.Ok);
-            Assert.Equal("A", cut.Name);
-        }
-
-        [Fact]
-        public void Empty_Callout_Name_Is_Error()
+        public void Empty_Callout_Name_Hides_The_Letter_And_Keeps_The_Detail_Name()
         {
             var callout = new CalloutBoundary { DetailId = "d1", Name = "TĐ1" };
 
-            Assert.False(SymbolObjects.ApplyCalloutName(callout, new[] { Attr(ViewSymbolAttributeTags.CalloutName, " ") }).Ok);
-            Assert.Equal("TĐ1", callout.Name);
+            Assert.True(SymbolObjects.ApplyCalloutName(callout, new[] { Attr(ViewSymbolAttributeTags.CalloutName, " ") }).Changed);
+            Assert.Equal(("TĐ1", string.Empty), (callout.Name, callout.Texts[ViewSymbolAttributeTags.CalloutName]));
             Assert.True(SymbolObjects.ApplyCalloutName(callout, new[] { Attr(ViewSymbolAttributeTags.CalloutName, "TĐ5") }).Changed);
             Assert.Equal("TĐ5", callout.Name);
+            Assert.Empty(callout.Texts);
         }
 
         [Fact]
@@ -91,16 +80,15 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Detail_Bad_Scale_Changes_Nothing()
+        public void Detail_Unreadable_Scale_Keeps_The_Magnification()
         {
             var view = new DetailView { Id = "d1", Name = "TĐ1", Title = string.Empty, DetailScale = 20 };
 
             SymbolSyncResult result = SymbolObjects.ApplyDetailTitle(view,
                 new[] { Attr(SymbolAttributeTags.Title, "CHI TIẾT BẬC"), Attr(SymbolAttributeTags.Scale, "TL 2:3") });
 
-            Assert.False(result.Ok);
-            Assert.Equal(string.Empty, view.Title);
-            Assert.Equal(20, view.DetailScale, 6);
+            Assert.True(result.Ok);
+            Assert.Equal(("CHI TIẾT BẬC", 20d, "TL 2:3"), (view.Title, view.DetailScale, view.Texts[SymbolAttributeTags.Scale]));
 
             Assert.True(SymbolObjects.ApplyDetailTitle(view, new[] { Attr(SymbolAttributeTags.Scale, "1:10") }).Changed);
             Assert.Equal(10, view.DetailScale, 6);

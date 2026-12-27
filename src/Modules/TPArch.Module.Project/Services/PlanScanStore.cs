@@ -59,6 +59,69 @@ namespace TPArch.Module.Project.Services
             Write(tr, db, set);
         }
 
+        /// <summary>
+        /// Đường cắt vừa dời hay chép: mặt bằng nào đi cùng thì khung quét của nó đi theo (mọi mặt cắt dùng nó thấy chỗ mới), mặt bằng nào được chép thì có khung riêng cho mặt cắt chép
+        /// (<see cref="PlanScans.Follow"/>). Trả true = có khung đổi.
+        /// </summary>
+        /// <param name="sections">Mặt cắt + phép dời của đường cắt nó bám; danh sách mặt bằng của nó được sửa tại chỗ.</param>
+        public static bool Follow(Transaction tr, Database db, ProjectModel project, TPArch.Core.Settings.ProjectSettings settings,
+            IEnumerable<(SectionView View, Func<Vector2, Vector2> Map)> sections, IReadOnlyCollection<(Vector2 At, bool Touched)> parts)
+        {
+            PlanScanSet set;
+            try
+            {
+                set = EnvelopeStore.ReadNamed(tr, db, PlanScans.NodKey) is DataEnvelope envelope ? PlanScans.Serializer.Unwrap(envelope) : new PlanScanSet();
+            }
+            catch (System.Exception)
+            {
+                return false; // ghi bằng bản mới hơn: không đọc được thì không ghi đè
+            }
+
+            List<PlanScan> all = All(tr, db, project, settings);
+            var went = new HashSet<string>(StringComparer.Ordinal);
+            var copies = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach ((SectionView view, Func<Vector2, Vector2> map) in sections)
+            {
+                for (int i = 0; i < view.PlanIds.Count; i++)
+                {
+                    string id = view.PlanIds[i];
+                    if (went.Contains(id) || !(all.FirstOrDefault(s => s.Id == id) is PlanScan plan))
+                    {
+                        continue;
+                    }
+
+                    Vector2 origin = map(plan.Origin);
+                    string key = FormattableString.Invariant($"{id}/{Math.Round(origin.X)}/{Math.Round(origin.Y)}");
+                    if (copies.TryGetValue(key, out string? known))
+                    {
+                        view.PlanIds[i] = known; // hai mặt cắt chép cùng một mặt bằng: chung một khung
+                    }
+                    else if (PlanScans.Follow(plan, map, parts, out bool copied) is PlanScan next)
+                    {
+                        int at = set.Items.FindIndex(s => s.Id == id);
+                        if (copied)
+                        {
+                            set.Items.Add(next);
+                            copies[key] = view.PlanIds[i] = next.Id;
+                        }
+                        else if (at >= 0)
+                        {
+                            set.Items[at] = next;
+                            went.Add(id);
+                        }
+                    }
+                }
+            }
+
+            if (went.Count + copies.Count == 0)
+            {
+                return false;
+            }
+
+            Write(tr, db, set);
+            return true;
+        }
+
         /// <summary>Mặt bằng đã quét + khung mặt bằng tầng cũ chưa có bản quét cùng tầng.</summary>
         public static List<PlanScan> All(Transaction tr, Database db, ProjectModel project, TPArch.Core.Settings.ProjectSettings settings)
         {

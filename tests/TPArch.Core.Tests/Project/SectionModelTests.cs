@@ -195,6 +195,26 @@ namespace TPArch.Core.Tests.Project
         private static List<string> Lines(IEnumerable<Segment2> segments) => segments
             .Select(s => FormattableString.Invariant($"{s.Start.X:0} {s.Start.Y:0} - {s.End.X:0} {s.End.Y:0}")).OrderBy(s => s, StringComparer.Ordinal).ToList();
 
+        [Theory]
+        [InlineData(8000, false)] // tường chạy quá mép hình: để hở
+        [InlineData(5000, true)] // tường hết đúng ở mép hình: có nét đầu tường
+        public void A_View_That_Stops_Inside_The_House_Has_No_Line_At_Its_Edge(double wallEnd, bool line)
+        {
+            Vector2[] Box(double x0, double y0, double x1, double y1) => new[] { new Vector2(x0, y0), new Vector2(x1, y0), new Vector2(x1, y1), new Vector2(x0, y1) };
+            var solids = new[] { new SectionSolid(SolidKinds.Wall, Box(1000, 2900, wallEnd, 3100), 0, 3000), new SectionSolid(SolidKinds.Slab, Box(-900, -500, 9000, 2000), -120, 0) };
+            bool AtEdge(Segment2 s, double x) => Math.Abs(s.Start.X - x) < 1 && Math.Abs(s.End.X - x) < 1;
+
+            SectionDrawing closed = SectionCutter.Build(Start, new Vector2(5000, 0), lookLeft: true, solids);
+            SectionDrawing open = SectionCutter.Build(Start, new Vector2(5000, 0), lookLeft: true, solids, open: true);
+
+            Assert.Contains(closed.Beyond, s => AtEdge(s, 5000));
+            Assert.Equal(line, open.Beyond.Any(s => AtEdge(s, 5000)));
+            Assert.Contains(open.Beyond, s => AtEdge(s, 1000)); // đầu tường thật ở giữa hình
+            Assert.Contains(closed.CutOutline, s => AtEdge(s, 0)); // sàn bị cắt dọc, dài quá hai mép
+            Assert.DoesNotContain(open.CutOutline, s => AtEdge(s, 0) || AtEdge(s, 5000));
+            Assert.Equal(2, open.CutOutline.Count); // mặt trên, mặt dưới sàn
+        }
+
         [Fact]
         public void Ground_Line_Replaces_The_Wall_Foot_Lines_Under_It()
         {

@@ -190,3 +190,11 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `tu-do-bang-6` | bảng chỉ trần, len: gõ đơn giá, mã nhà cung cấp trong ô → hai bảng cùng theo | 2297 |
 | `tu-do-bang-7` | ô gộp đi theo hàng, cột của nó: đổi chỗ, thêm phòng, ẩn cột rồi hiện lại; gộp dòng TỔNG | 2298 |
 | `mat-cat-tuong` | mặt cắt, mặt đứng công trình, 3D có đủ tường; tách thành bốn tường, kéo dài phòng rồi ⟳ | 2299–2301 |
+| `tu-do-mat-cat` | đường cắt: dời, xoay, lật, phóng, gõ chữ, chép cả cặp, kéo ra chỗ trống → mặt cắt vẽ lại ngay | 2302, 2305, 2306, 2309 |
+| `tu-do-mat-cat-2` | kéo đầu, kéo giữa, kéo chỗ gãy bằng tay nắm, STRETCH: tường trong hình đứng yên trên giấy | 2303 |
+| `tu-do-mat-cat-3` | mở khối khung mặt cắt, đường cắt mà sửa tay: nét thêm, nét xóa, nét tô màu còn nguyên qua mọi lần vẽ lại | 2307 |
+| `tu-do-mat-cat-4` | sửa, chép riêng khung hoặc đường cắt; ba cặp trong một lệnh; màu, layer, ERASE, OOPS, EXPLODE | 2306, 2308 |
+| `tu-do-mat-cat-5` | mặt cắt theo mặt bằng đã quét: dời, chép cả nhà cùng đường cắt | 2309 |
+| `tu-do-mat-cat-6` | dời, xoay, lật, phóng, chép cả bản vẽ có mặt cắt, trích đoạn | 2309 |
+| `tu-do-mat-cat-7` | ký hiệu cắt là khối động riêng của công ty: đổi qua lại với ký hiệu của tool, dời, kéo dài, lật, gõ chữ → mặt cắt theo | 2302, 2303 |
+| `tu-do-trich-doan` | vùng trích: kéo góc, cạnh, dời, lật, phóng, xoay, gõ tên, chép → trích đoạn theo ngay | 2304, 2305 |

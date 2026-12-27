@@ -42,8 +42,11 @@ thông tin chung, tầng & cao độ, lưới trục chung, (sắp có) khung nh
 
 - I7a / I7b (ADR-0011, spec interop): ký hiệu cos `TPA_KHCOS_`, tên bản vẽ `TPA_TEN_BV_`, đường cắt `TPA_DUONG_CAT_`, khung mặt cắt
   `TPA_MAT_CAT_`, vùng trích `TPA_VUNG_TD_`, khung trích đoạn `TPA_TRICH_DOAN_` là block có tên + thuộc tính + vân tay (`ToolBlocks.Create / Prepare`).
-  Đồng bộ trong phiên `SymbolEditSync` (+ `ViewFrameSync` cho 4 loại khung), bộ áp `SymbolPartnerApplier` / `ViewFramePartnerApplier`. ⟳ bỏ qua
+  Đồng bộ trong phiên `SymbolEditSync`, bộ áp `SymbolPartnerApplier` / `ViewFramePartnerApplier`. ⟳ bỏ qua
   đối tượng có chữ sửa chưa quét (`ViewUpdater.HasPendingText`). Mã BIM đường cắt / vùng trích = `<mã>/cut`, `<mã>/callout`.
+- 27/12 — 4 loại khung (đường cắt, khung mặt cắt, vùng trích, trích đoạn): ký hiệu là tay cầm của hình (spec `sections.md`). `ViewFrameSync` ghi sổ + lệnh `TPA_VIEW_FOLLOW_AUTO`
+  chạy sau mọi đồng bộ; `ViewFrameSet` = một lượt vẽ lại (⟳ cũng qua đây), `ViewFrameItem` = một đối tượng, `FrameShapes` = nét kéo được, `ViewGripOverrule` = tay nắm. Vẽ vào khối
+  của 4 loại này **chỉ qua `ViewRenderer.Redraw`** (`FrameParts.cs`), mỗi nét có chỗ riêng thì bọc `using (As("vai trò"))`: nhờ vậy nét người dùng sửa trong khối còn nguyên.
 - I7c: lưới trục `TPA_LUOI_` (Cad `GridRenderer`, thuộc tính `TRUC_D… / TRUC_N…`), đồng bộ `Services/GridSync`, bộ áp `GridPartnerApplier`.
 
 ## Quy tắc
@@ -80,7 +83,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   đóng vân tay mới khi chỉ tham số động đổi; `SymbolPartnerApplier` đặt tham số đối tác (`DynamicBlocks.ApplyChanges`).
 - I8d: đường cắt bằng block động công ty — `ProjectModel.SectionCutBlock` (`SectionCutBlockMap`), lệnh `TPA_SECTION_SYMBOL`
   (`Commands/ProjectCommands.SectionSymbol.cs`), vẽ / đọc `Services/SectionCutBlockRenderer.cs` (partial ViewRenderer: `CutGeometry`, `ReadCustomCut`),
-  đồng bộ `ViewFrameSync.SyncCustomCut`, bộ áp `ViewFramePartnerApplier` (tham số động đối tác).
+  đồng bộ `ViewFrameSet.Accept`, bộ áp `ViewFramePartnerApplier` (tham số động đối tác).
 - G1b: lưới chung `ProjectModel.Grid` = `GridSystem` (gốc 0); block lưới đọc ra `PlacedGrid` (`GridReader`) — vị trí / góc lấy `placed.Origin / Angle`,
   điểm thuộc lưới `ViewRules.Contains(placed, r, p)`. Phần còn theo hai phương vuông góc (bảng lưới, dim tự động, đoạn thò) gọi
   `GridMigration.ToAxisGrid` — null = lưới không vuông góc → bỏ qua + báo "chặng G2".

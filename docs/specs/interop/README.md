@@ -318,19 +318,20 @@ trích đoạn, bóng trục, bảng thống kê / danh mục.
 
 I7b làm mặt cắt / mặt đứng và trích đoạn; **I7c** (sau) = bóng trục (TEN_TRUC) và bảng thống kê / danh mục.
 
+- **Đổi 27/12 (rà "tự do" phần 8): đường cắt, vùng trích là tay cầm của hình, vẽ lại ngay sau lệnh; bản chép là hình sống; khung dời, xoay, lật, phóng riêng thì giữ; chữ
+  gõ tay giữ; nét sửa trong khối giữ — `project/sections.md` "Ký hiệu là tay cầm của hình".** Các dòng dưới tả bản đầu (26/10), chỗ nào khác thì theo mục đó.
 - Đường cắt: block `TPA_DUONG_CAT_<băm mã>`, ký hiệu hai đầu là thuộc tính hiện **TEN_MAT_CAT** (đầu) / **TEN_MAT_CAT_2** (cuối). Sửa một đầu →
-  đổi tên mặt cắt, khung mặt cắt vẽ lại theo ("MẶT CẮT B-B"); hai đầu ghi khác nhau / để trống → về như cũ + báo.
+  đổi tên mặt cắt, khung mặt cắt vẽ lại theo ("MẶT CẮT B-B"); hai đầu ghi khác nhau / để trống → giữ đúng chữ đã gõ (27/12).
 - Khung mặt cắt / mặt đứng: block `TPA_MAT_CAT_<băm mã>`; khung trích đoạn: `TPA_TRICH_DOAN_<băm mã>` (nét chép vẫn nằm trong block ẩn danh lồng
   bên trong — đối tác không cần sửa). Tên bản vẽ + tỷ lệ là thuộc tính hiện **TEN_BAN_VE / TY_LE** (như mặt bằng). Sửa tên → tên riêng (gõ lại
   đúng tên tự đặt → bỏ); sửa tỷ lệ → tỷ lệ khung (trích đoạn: tỷ lệ trích đoạn, nét chép phóng lại).
 - Khung vùng trích: block `TPA_VUNG_TD_<băm mã>`, ký hiệu trong vòng tròn là **TEN_TRICH_DOAN** → đổi tên trích đoạn, khung trích đoạn vẽ lại.
 - Mã BIM: khung dùng mã của mặt cắt / trích đoạn; đường cắt = `<mã>/cut`, vùng trích = `<mã>/callout` (bộ so 3 chiều ghép theo mã — không trùng).
   `BimKinds.SectionCut / Section / Callout / Detail`. Core `Project/SymbolObjects.Views.cs`, test `ViewSymbolObjectsTests`.
-- Đồng bộ trong phiên: chung `TPA_SYMBOL_SYNC_AUTO` (`Services/ViewFrameSync`). Dời / xoay / lật đường cắt, dời vùng trích → vân tay mới, khung đi kèm
-  bám theo ở ⟳ như trước. COPY một trong 4 loại → bỏ bản sao + báo (mặt cắt / trích đoạn mới tạo bằng tool).
-- Bộ áp `ViewFramePartnerApplier` (4 loại): sửa chữ, dời / xoay (lật đường cắt = đổi phía nhìn; lật vùng trích bỏ qua), xóa (khung đi kèm giữ +
-  báo). Co giãn (đổi chiều dài đường cắt / cỡ vùng trích) từ file đối tác → bỏ qua + báo; quét file đang mở thì đã nằm sẵn trong file → giữ.
-  Bản sao / chèn thêm → chưa hỗ trợ.
+- Đồng bộ trong phiên: `TPA_VIEW_FOLLOW_AUTO` chạy sau mọi lệnh đồng bộ khác (`Services/ViewFrameSync`, `ViewFrameSet`; trước 27/12 chung `TPA_SYMBOL_SYNC_AUTO`, bỏ bản sao).
+- Bộ áp `ViewFramePartnerApplier` (4 loại): làm lại trên bản của bạn đúng điều đối tác làm (dời, xoay, lật, phóng, kéo dài, gõ chữ, tham số động) rồi nhận như khi chính bạn vừa
+  sửa. Khung hình chỉ dời / xoay theo + báo (hình vẽ lại theo đường cắt, lật hay phóng nữa là sai hai lần). Xóa ký hiệu → khung đi kèm giữ + báo. Bản chép, chèn thêm trong
+  file riêng của đối tác → chưa hỗ trợ.
 - ⟳ (`TPA_VIEW_UPDATE`) bỏ qua đường cắt / khung có chữ sửa chưa quét + báo. Bản vẽ cũ (`*U`): ⟳ chuyển sang block có tên, nhìn y như cũ.
 - Sửa sau review (26/10, nhánh `claude/interop-i7b-fixes`): khung mặt cắt / trích đoạn tìm lại đường cắt / vùng trích theo mã khi handle đổi
   (MIRROR xóa gốc, cắt + dán); vùng trích bị lật → nét chép không xoay ngược; khung mặt cắt / trích đoạn bị xoay / lật / co giãn → dựng thẳng
@@ -509,8 +510,8 @@ AutoCAD Table, đã đo trên 2021 (đừng đoán lại):
 - Vẽ: đường cắt = CHÍNH block động ở cấp ngoài cùng (`Services/SectionCutBlockRenderer`), đặt dài = chiều dài, lật = phía nhìn ≠ phía chưa lật của
   block, thuộc tính ký hiệu = tên mặt cắt; thuộc tính / tham số ngoài ánh xạ giữ như người dùng sửa; envelope `tpa.sectioncut` + vân tay như cũ.
   Block không có trong bản vẽ / không còn là block động → đường cắt tool + báo.
-- Đọc lại: khung mặt cắt lấy chiều dài / phía nhìn theo tham số (+ MIRROR) (`ViewRenderer.CutGeometry`). Trong phiên (`ViewFrameSync.SyncCustomCut`):
-  kéo dài / bấm lật → dữ liệu đường cắt + khung mặt cắt cắt lại; sửa ký hiệu → tên mặt cắt (ký hiệu hai đầu khác nhau → về như cũ). File đối tác
+- Đọc lại: khung mặt cắt lấy chiều dài / phía nhìn theo tham số (+ MIRROR) (`ViewRenderer.CutGeometry`). Trong phiên (`ViewFrameSet.Accept`):
+  kéo dài / bấm lật → dữ liệu đường cắt + khung mặt cắt cắt lại; sửa ký hiệu → tên mặt cắt (ký hiệu hai đầu khác nhau → giữ, 27/12). File đối tác
   (`ViewFramePartnerApplier`): đặt tham số đối tác lên block của bạn (`DynamicBlocks.ApplyChanges`) rồi đọc lại. ⟳ bỏ qua đường cắt có tham số động
   sửa chưa quét (`ViewUpdater.HasPendingDynamic`).
 - Test Core `SectionCutBlocksTests`.

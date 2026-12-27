@@ -111,7 +111,7 @@ namespace TPArch.Module.Project.Services
             {
                 Hit? found = Find(tr, db, project, settings, sheetHandle, null);
                 bool section = (found?.Section != null || found?.Detail != null) && tr.GetObject(found.ViewObjectId, OpenMode.ForRead) is BlockReference sectionRef
-                    && IsPending(tr, sectionRef);
+                    && (ViewUpdater.HasPendingText(tr, sectionRef) || ToolBlocks.IsCopy(tr, db, sectionRef, o => ViewFrameSync.KindOf(tr, o) == ViewFrameSync.KindOf(tr, sectionRef)));
                 return (found, section);
             });
             BuildingLevel? level = hit is null ? null : project.Levels.FirstOrDefault(l => l.Id == hit.LevelId);
@@ -123,10 +123,10 @@ namespace TPArch.Module.Project.Services
             var warnings = new List<string>();
             if (sectionPending)
             {
-                // Người dùng chốt 23/11: không chặn đổi khổ / tỷ lệ — chữ / xoay sửa tay chưa đồng bộ của mặt cắt / trích đoạn được NHẬN trước (như TPA_SYMBOL_SYNC
+                // Người dùng chốt 23/11: không chặn đổi khổ / tỷ lệ — chữ sửa tay chưa đồng bộ của mặt cắt / trích đoạn được NHẬN trước (như lượt cuối sau lệnh
                 // cho riêng nó — không ghi đè im lặng, ADR-0011), rồi đổi như thường. Khung tên sửa tay: module Bộ bản vẽ nhận lúc dời khung (UpdateSheet).
                 long viewHandle = hit.ViewObjectId.Handle.Value;
-                db.Run(tr => warnings.AddRange(SymbolEditSync.Sync(tr, db, settings, project, new[] { viewHandle }, out _, out _)));
+                db.Run(tr => ViewFrameSync.Run(tr, db, new ViewRenderer(tr, db, settings, project), new[] { viewHandle }, all: false, warnings));
                 warnings.Insert(0, "đã nhận sửa tay trên " + (hit.Detail != null ? "trích đoạn" : "mặt cắt") + " trước khi đổi");
                 hit = doc.ReadOnly(tr => Find(tr, db, project, settings, sheetHandle, null));
                 if (hit is null)
@@ -443,33 +443,20 @@ namespace TPArch.Module.Project.Services
             db.Run(tr =>
             {
                 var renderer = new ViewRenderer(tr, db, settings, project);
-                foreach ((ObjectId detailId, DetailView view) in details)
+                ViewFrameSync.Run(tr, db, renderer, details.Where(d => !d.Id.IsErased).Select(d => d.Id.Handle.Value).ToList(), all: false, warnings); // bản chép chưa có mã riêng, chữ gõ tay chưa đồng bộ → nhận trước rồi đổi (23/11: không chặn)
+                foreach ((ObjectId detailId, DetailView _) in details)
                 {
                     if (detailId.IsErased)
                     {
                         continue;
                     }
 
-                    if (IsCopy(tr, db, detailId, BimKinds.Detail))
+                    if (!(EnvelopeStore.Read(tr, tr.GetObject(detailId, OpenMode.ForRead)) is DataEnvelope data) || !DetailStorage.IsDetail(data))
                     {
-                        warnings.Add($"Trích đoạn {view.Name}: bản chép chưa đồng bộ — giữ độ phóng cũ"); // trùng mã với bản gốc ở khung khác
                         continue;
                     }
 
-                    DetailView current = view;
-                    if (IsPending(tr, (BlockReference)tr.GetObject(detailId, OpenMode.ForRead)))
-                    {
-                        // Chữ / xoay sửa tay chưa đồng bộ → nhận trước rồi đổi (23/11 — không chặn); đọc lại dữ liệu (TY_LE sửa tay đổi tỷ lệ trích đoạn).
-                        warnings.AddRange(SymbolEditSync.Sync(tr, db, settings, project, new[] { detailId.Handle.Value }, out _, out _));
-                        warnings.Add($"Trích đoạn {view.Name}: đã nhận sửa tay trước khi đổi");
-                        if (detailId.IsErased || !(EnvelopeStore.Read(tr, (BlockReference)tr.GetObject(detailId, OpenMode.ForRead)) is DataEnvelope data)
-                            || !DetailStorage.IsDetail(data))
-                        {
-                            continue;
-                        }
-
-                        current = DetailStorage.Details.Unwrap(data);
-                    }
+                    DetailView current = DetailStorage.Details.Unwrap(data); // đọc lại: TY_LE sửa tay vừa đổi tỷ lệ trích đoạn
 
                     if (!(ViewUpdater.WritableFrame(tr, db, detailId, BimKinds.Detail) is BlockReference reference))
                     {
@@ -484,9 +471,6 @@ namespace TPArch.Module.Project.Services
                 warnings.AddRange(renderer.Warnings);
             });
         }
-
-        private static bool IsPending(Transaction tr, BlockReference reference) =>
-            ViewUpdater.HasPendingText(tr, reference) || ViewUpdater.HasPendingTilt(tr, reference);
 
         /// <summary>Bản COPY chưa đồng bộ (trùng mã với bản gốc) — không làm hình chính / không đổi theo khung (bản gốc ở khung khác).</summary>
         private static bool IsCopy(Transaction tr, Database db, ObjectId id, string kind) =>

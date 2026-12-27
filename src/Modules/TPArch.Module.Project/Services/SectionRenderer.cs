@@ -25,8 +25,8 @@ namespace TPArch.Module.Project.Services
     {
         // ---------- Đường cắt trên mặt bằng ----------
 
-        private const string CutComment = "TP-Arch: đường cắt (thuộc tính TEN_MAT_CAT / TEN_MAT_CAT_2 — dữ liệu BIM trên block reference)";
-        private const string SectionComment = "TP-Arch: khung mặt cắt / mặt đứng (thuộc tính TEN_BAN_VE / TY_LE — dữ liệu BIM trên block reference)";
+        internal const string CutComment = "TP-Arch: đường cắt (thuộc tính TEN_MAT_CAT / TEN_MAT_CAT_2 — dữ liệu BIM trên block reference)";
+        internal const string SectionComment = "TP-Arch: khung mặt cắt / mặt đứng (thuộc tính TEN_BAN_VE / TY_LE — dữ liệu BIM trên block reference)";
 
         /// <summary>Đường cắt: gốc = điểm đầu, góc = phương đầu → cuối. Block <c>TPA_DUONG_CAT_…</c>, ký hiệu hai đầu là thuộc tính (ADR-0011 I7b).</summary>
         public ObjectId CreateCut(SectionCut cut, Vector2 start, double angle) => CreateCut(cut, start, angle, new Scale3d(1), ObjectId.Null);
@@ -41,60 +41,70 @@ namespace TPArch.Module.Project.Services
             }
 
             ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(SymbolObjects.SectionCutPrefix, cut.SectionId), CutComment);
-            Dictionary<string, string> values = FillCut((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), cut);
             var reference = new BlockReference(start.ToPoint3d(), blockId) { Rotation = angle, ScaleFactors = signs };
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.Text);
             ObjectId id = AppendCut(reference, ownerId);
             reference.SetByLayer();
-            ToolBlocks.SetAttributes(_tr, reference, values);
+            DrawCut(reference, cut);
             EnvelopeStore.Write(_tr, reference, SectionStorage.Cuts.Wrap(cut));
             Fingerprints.Stamp(_tr, reference, SymbolObjects.CutBimId(cut.SectionId), BimKinds.SectionCut);
             return id;
         }
 
         /// <summary>
-        /// Vẽ lại đường cắt tại chỗ (giữ vị trí / góc / lật người dùng đặt), ghi dữ liệu + vân tay mới. Đổi kiểu ký hiệu (tool ↔ block công ty, block công
-        /// ty khác) → chèn reference MỚI cùng tư thế rồi xóa cái cũ (gán block khác lên block động giữ dữ liệu biểu diễn cũ). Trả id đường cắt sau cùng.
+        /// Vẽ lại đường cắt tại chỗ (chỗ, góc, cỡ, lật, màu, nét sửa trong khối là của người dùng: giữ), ghi dữ liệu + vân tay mới. Đổi kiểu ký hiệu trong cài đặt (tool ↔ block công ty,
+        /// block công ty khác) → chèn reference MỚI cùng tư thế rồi xóa cái cũ (gán block khác lên block động giữ dữ liệu biểu diễn cũ). Block người dùng tự thay vào → chỉ thay chữ.
+        /// Trả id đường cắt sau cùng.
         /// </summary>
         public ObjectId UpdateCut(BlockReference reference, SectionCut cut)
         {
+            BimFingerprint? stamp = Fingerprints.Read(_tr, reference);
             ObjectId? customId = cut.LocalPath.Count >= 3 ? null : CustomCutBlock(); // đường gãy: luôn ký hiệu tool
-            bool inPlace = customId is ObjectId wanted
+            string symbol = customId is null ? string.Empty : CutBlockMap.BlockName;
+            bool drawn = customId is ObjectId wanted
                 ? reference.IsDynamicBlock && reference.DynamicBlockTableRecord == wanted
-                : IsToolCutBlock(reference);
-            if (!inPlace)
+                : ToolBlocks.Ours(_tr, reference, SymbolObjects.SectionCutPrefix, CutComment);
+            if (!drawn && (cut.Symbol is null || !(cut.Symbol.Length == 0 ? symbol.Length == 0 : ToolBlockNames.Same(cut.Symbol, symbol))))
             {
                 return ReplaceCut(reference, cut);
             }
 
-            if (customId is ObjectId company)
+            if (drawn && customId is ObjectId company)
             {
-                UpdateCustomCut(reference, cut, company);
+                UpdateCustomCut(_tr.ForWriting(reference), cut, company);
                 return reference.ObjectId;
             }
 
-            ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.SectionCutPrefix, cut.SectionId),
-                SymbolObjects.SectionCutPrefix, CutComment, ignoreNestedCopies: true);
-            Dictionary<string, string> values = FillCut((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), cut);
-            ToolBlocks.SetAttributes(_tr, reference, values);
-            EnvelopeStore.Write(_tr, reference, SectionStorage.Cuts.Wrap(cut));
-            Fingerprints.Stamp(_tr, reference, SymbolObjects.CutBimId(cut.SectionId), BimKinds.SectionCut);
-            reference.RecordGraphicsModified(true);
+            if (drawn)
+            {
+                DrawCut(reference, cut);
+            }
+            else
+            {
+                ToolBlocks.SetTexts(_tr, reference, CutTexts(cut));
+            }
+
+            Save(reference, SectionStorage.Cuts.Wrap(cut), stamp, SymbolObjects.CutBimId(cut.SectionId), BimKinds.SectionCut);
             return reference.ObjectId;
         }
 
-        /// <summary>Đường cắt đang dùng block của tool (<c>TPA_DUONG_CAT_…</c> hoặc block ẩn danh của bản vẽ cũ — không phải block động).</summary>
-        private bool IsToolCutBlock(BlockReference reference)
+        /// <summary>Ký hiệu của tool, cỡ chữ và mũi tên theo tỷ lệ mặt bằng đang đứng (như vùng trích).</summary>
+        private void DrawCut(BlockReference reference, SectionCut cut)
         {
-            if (reference.IsDynamicBlock)
+            cut.Symbol = string.Empty;
+            using (AtScale(ScaleAt(reference.Position.ToVector2())))
             {
-                return false;
+                Redraw(reference, SymbolObjects.BlockName(SymbolObjects.SectionCutPrefix, cut.SectionId), SymbolObjects.SectionCutPrefix, CutComment, block => FillCut(block, cut),
+                    follow: true);
             }
-
-            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
-            return block.IsAnonymous || TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(block.Name, SymbolObjects.SectionCutPrefix);
         }
+
+        private static Dictionary<string, string> CutTexts(SectionCut cut) => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [ViewSymbolAttributeTags.CutName] = cut.StartText,
+            [ViewSymbolAttributeTags.CutNameEnd] = cut.EndText,
+        };
 
         /// <summary>Đổi kiểu ký hiệu: chiều dài thật + phía nhìn (khung block) → reference mới cùng vị trí / góc / dấu tỷ lệ / layer / không gian.</summary>
         private ObjectId ReplaceCut(BlockReference reference, SectionCut cut)
@@ -113,7 +123,7 @@ namespace TPArch.Module.Project.Services
             ObjectId owner = reference.OwnerId;
             ObjectId layer = reference.LayerId;
             ObjectId oldBlock = reference.IsDynamicBlock ? ObjectId.Null : reference.BlockTableRecord;
-            reference.Erase();
+            _tr.ForWriting(reference).Erase();
             ObjectId id = CreateCut(cut, start, angle, signs, owner);
             ((BlockReference)_tr.GetObject(id, OpenMode.ForWrite, false, true)).LayerId = layer;
             ToolBlocks.PurgeUnused(_tr, oldBlock, SymbolObjects.SectionCutPrefix);
@@ -128,7 +138,7 @@ namespace TPArch.Module.Project.Services
         /// <summary>Nét mảnh suốt chiều dài + 2 đoạn đậm ở đầu + mũi tên chỉ phía nhìn + ký hiệu (thuộc tính) ở hai đầu.</summary>
         private Dictionary<string, string> FillCut(BlockTableRecord block, SectionCut cut)
         {
-            ObjectId layer = Layer(LayerIds.Text);
+            ObjectId layer = _db.LayerZero; // màu theo bản chèn
             double t = TextHeight;
             double length = cut.Length;
             double side = cut.LookLeft ? 1 : -1;
@@ -138,7 +148,10 @@ namespace TPArch.Module.Project.Services
                 return FillSteppedCut(block, cut, local, layer, t, side); // V6-2: đường cắt gãy
             }
 
-            Add(block, EntityFactory.CreateLine(new Segment2(Vector2.Zero, new Vector2(length, 0))), layer);
+            using (As(FrameShapes.PathRole))
+            {
+                Add(block, EntityFactory.CreateLine(new Segment2(Vector2.Zero, new Vector2(length, 0))), layer);
+            }
 
             // Mặt đứng: chỉ đường nhìn mảnh + mũi tên (không có nét cắt đậm).
             var ends = SectionKinds.IsElevation(cut.Kind) ? Array.Empty<(Vector2, Vector2)>() : new[]
@@ -148,27 +161,37 @@ namespace TPArch.Module.Project.Services
             };
             foreach ((Vector2 a, Vector2 b) in ends)
             {
+                AddThick(block, a, b, t, layer);
+            }
+
+            AddCutEnd(block, Vector2.Zero, side, t, layer, ViewSymbolAttributeTags.CutName);
+            AddCutEnd(block, new Vector2(length, 0), side, t, layer, ViewSymbolAttributeTags.CutNameEnd);
+            return CutTexts(cut);
+        }
+
+        private void AddThick(BlockTableRecord block, Vector2 a, Vector2 b, double t, ObjectId layer)
+        {
+            using (As(FrameShapes.ThickRole))
+            {
                 var thick = EntityFactory.CreatePolyline(new[] { a, b }, false);
                 thick.ConstantWidth = t * 0.5;
                 Add(block, thick, layer);
             }
+        }
 
-            foreach ((double x, string tag) in new[] { (0.0, ViewSymbolAttributeTags.CutName), (length, ViewSymbolAttributeTags.CutNameEnd) })
+        /// <summary>Một đầu đường cắt: mũi tên chỉ phía nhìn + chữ ký hiệu.</summary>
+        private void AddCutEnd(BlockTableRecord block, Vector2 at, double side, double t, ObjectId layer, string tag)
+        {
+            bool first = tag == ViewSymbolAttributeTags.CutName;
+            using (As(first ? FrameShapes.StartArrowRole : FrameShapes.EndArrowRole))
             {
-                var tip = new Vector2(x, side * t * 3);
-                Add(block, EntityFactory.CreateLine(new Segment2(new Vector2(x, 0), tip)), layer);
-                var head1 = tip - new Vector2(t * 0.35, side * t * 0.9);
-                var head2 = tip + new Vector2(t * 0.35, -side * t * 0.9);
+                var tip = new Vector2(at.X, at.Y + (side * t * 3));
+                Add(block, EntityFactory.CreateLine(new Segment2(at, tip)), layer);
+                Vector2 head1 = tip - new Vector2(t * 0.35, side * t * 0.9), head2 = tip + new Vector2(t * 0.35, -side * t * 0.9);
                 Add(block, new Solid(tip.ToPoint3d(), head1.ToPoint3d(), head2.ToPoint3d(), head2.ToPoint3d()), layer);
-                AddAttribute(block, tag, tag == ViewSymbolAttributeTags.CutName ? "Ký hiệu mặt cắt (đầu)" : "Ký hiệu mặt cắt (cuối)", new Vector2(x, side * t * 4.6), t * 1.5, layer,
-                    centered: true);
             }
 
-            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                [ViewSymbolAttributeTags.CutName] = cut.Name ?? string.Empty,
-                [ViewSymbolAttributeTags.CutNameEnd] = cut.Name ?? string.Empty,
-            };
+            AddAttribute(block, tag, first ? "Ký hiệu mặt cắt (đầu)" : "Ký hiệu mặt cắt (cuối)", new Vector2(at.X, at.Y + (side * t * 4.6)), t * 1.5, layer, centered: true);
         }
 
         /// <summary>
@@ -177,7 +200,11 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         private Dictionary<string, string> FillSteppedCut(BlockTableRecord block, SectionCut cut, List<Vector2> local, ObjectId layer, double t, double side)
         {
-            Add(block, EntityFactory.CreatePolyline(local, false), layer);
+            using (As(FrameShapes.PathRole))
+            {
+                Add(block, EntityFactory.CreatePolyline(local, false), layer);
+            }
+
             if (!SectionKinds.IsElevation(cut.Kind))
             {
                 for (int i = 0; i + 1 < local.Count; i++)
@@ -186,31 +213,14 @@ namespace TPArch.Module.Project.Services
                     Vector2 b = local[i + 1];
                     double mark = Math.Min(t * 3, a.DistanceTo(b) / 3);
                     Vector2 dir = (b - a).Normalized();
-                    foreach ((Vector2 p, Vector2 q) in new[] { (a, a + (dir * mark)), (b - (dir * mark), b) })
-                    {
-                        var thick = EntityFactory.CreatePolyline(new[] { p, q }, false);
-                        thick.ConstantWidth = t * 0.5;
-                        Add(block, thick, layer);
-                    }
+                    AddThick(block, a, a + (dir * mark), t, layer);
+                    AddThick(block, b - (dir * mark), b, t, layer);
                 }
             }
 
-            foreach ((Vector2 at, string tag) in new[] { (local[0], ViewSymbolAttributeTags.CutName), (local[local.Count - 1], ViewSymbolAttributeTags.CutNameEnd) })
-            {
-                var tip = new Vector2(at.X, at.Y + (side * t * 3));
-                Add(block, EntityFactory.CreateLine(new Segment2(at, tip)), layer);
-                var head1 = tip - new Vector2(t * 0.35, side * t * 0.9);
-                var head2 = tip + new Vector2(t * 0.35, -side * t * 0.9);
-                Add(block, new Solid(tip.ToPoint3d(), head1.ToPoint3d(), head2.ToPoint3d(), head2.ToPoint3d()), layer);
-                AddAttribute(block, tag, tag == ViewSymbolAttributeTags.CutName ? "Ký hiệu mặt cắt (đầu)" : "Ký hiệu mặt cắt (cuối)",
-                    new Vector2(at.X, at.Y + (side * t * 4.6)), t * 1.5, layer, centered: true);
-            }
-
-            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                [ViewSymbolAttributeTags.CutName] = cut.Name ?? string.Empty,
-                [ViewSymbolAttributeTags.CutNameEnd] = cut.Name ?? string.Empty,
-            };
+            AddCutEnd(block, local[0], side, t, layer, ViewSymbolAttributeTags.CutName);
+            AddCutEnd(block, local[local.Count - 1], side, t, layer, ViewSymbolAttributeTags.CutNameEnd);
+            return CutTexts(cut);
         }
 
         // ---------- Khung mặt cắt ----------
@@ -218,20 +228,29 @@ namespace TPArch.Module.Project.Services
         public ObjectId CreateSection(SectionView view, Point3d position)
         {
             ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(SymbolObjects.SectionPrefix, view.Id), SectionComment);
-            Dictionary<string, string> values = FillSection((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), view);
             var reference = new BlockReference(position, blockId);
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.Text);
             ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
             reference.SetByLayer();
-            ToolBlocks.SetAttributes(_tr, reference, values);
+            DrawSection(reference, view);
             EnvelopeStore.Write(_tr, reference, SectionStorage.Sections.Wrap(view));
             Fingerprints.Stamp(_tr, reference, view.Id, BimKinds.Section);
             return id;
         }
 
-        public void UpdateSection(BlockReference reference, SectionView view)
+        private bool DrawSection(BlockReference reference, SectionView view, FrameChange change = default) => Redraw(reference, SymbolObjects.BlockName(SymbolObjects.SectionPrefix, view.Id),
+            SymbolObjects.SectionPrefix, SectionComment, block => ViewTexts.Apply(FillSection(block, view), view.Texts), change: change);
+
+        /// <summary>
+        /// Vẽ lại hình theo đường cắt đang đứng ở đâu. Chỗ đặt, góc, cỡ, lật của khung là của người dùng: giữ; khối họ tự thay hoặc biến thành khối động → chỉ thay chữ.
+        /// Đường cắt dài ra ở phía nào thì khung dài ra ở phía đó, tường trong hình đứng yên trên giấy (<see cref="FrameSlide"/>).
+        /// </summary>
+        /// <param name="hold">False = người dùng vừa dời chính khung này: nó đứng đúng chỗ họ đặt.</param>
+        public void UpdateSection(BlockReference reference, SectionView view, bool hold = true)
         {
+            BimFingerprint? stamp = Fingerprints.Read(_tr, reference);
+            CutLine drawn = view.Line;
             if (FindCut(view) is BlockReference cutRef)
             {
                 SectionCut cut = SectionStorage.Cuts.Unwrap(EnvelopeStore.Read(_tr, cutRef)!);
@@ -259,18 +278,38 @@ namespace TPArch.Module.Project.Services
                 {
                     view.Path = new List<double>();
                 }
-                view.Name = !string.IsNullOrEmpty(cut.Name) ? cut.Name : view.Name;
+
+                view.TakeName(cut);
             }
 
-            ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.SectionPrefix, view.Id),
-                SymbolObjects.SectionPrefix, SectionComment, ignoreNestedCopies: true);
-            Dictionary<string, string> values = FillSection((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), view);
-            reference.Rotation = 0;
-            reference.ScaleFactors = new Scale3d(1);
-            ToolBlocks.SetAttributes(_tr, reference, values);
-            EnvelopeStore.Write(_tr, reference, SectionStorage.Sections.Wrap(view));
-            Fingerprints.Stamp(_tr, reference, view.Id, BimKinds.Section);
-            reference.RecordGraphicsModified(true);
+            if (ToolBlocks.Ours(_tr, reference, SymbolObjects.SectionPrefix, SectionComment))
+            {
+                var change = new FrameChange(FrameSlide.Section(drawn, view.Line), sure: false, hold, drawn.Near(view.Line), view.ShowSolids ? string.Empty : null);
+                if (!DrawSection(reference, view, change))
+                {
+                    Warnings.Add($"{SectionRules.Title(view)}: đường cắt không gặp tường, sàn nào nên giữ hình cũ. Kéo đường cắt về mặt bằng là vẽ lại.");
+                    view.Line = drawn; // số liệu = hình đang thấy
+                }
+            }
+            else
+            {
+                ToolBlocks.SetTexts(_tr, reference, ViewTexts.Apply(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [SymbolAttributeTags.Title] = string.IsNullOrWhiteSpace(view.Title) ? SectionAutoTitle(view) : view.Title.Trim(),
+                    [SymbolAttributeTags.Scale] = ViewRules.ScaleText(SectionRules.ScaleOf(view, LevelScales.Default(_base))),
+                }, view.Texts));
+            }
+
+            Save(reference, SectionStorage.Sections.Wrap(view), stamp, view.Id, BimKinds.Section);
+        }
+
+        /// <summary>Mặt bằng đã quét đi theo đường cắt vừa dời hay chép (<see cref="PlanScanStore.Follow"/>).</summary>
+        internal void FollowPlans(IEnumerable<(SectionView View, Func<Vector2, Vector2> Map)> sections, IReadOnlyCollection<(Vector2 At, bool Touched)> parts)
+        {
+            if (PlanScanStore.Follow(_tr, _db, _project, _base, sections, parts))
+            {
+                _planScans = null; // đọc lại khung mới
+            }
         }
 
         /// <summary>Tên tự đặt đang vẽ dưới khung (mặt đứng: theo trục bị cắt) — để nhận ra "gõ lại đúng tên tự đặt".</summary>
@@ -289,12 +328,13 @@ namespace TPArch.Module.Project.Services
         private BlockReference? FindCut(SectionView view)
         {
             if (view.CutHandle != 0 && _db.TryGetObjectId(new Handle(view.CutHandle), out ObjectId cutId) && !cutId.IsErased
-                && _tr.GetObject(cutId, OpenMode.ForRead) is BlockReference cutRef && SectionStorage.IsCut(EnvelopeStore.Read(_tr, cutRef)))
+                && _tr.GetObject(cutId, OpenMode.ForRead) is BlockReference cutRef && EnvelopeStore.Read(_tr, cutRef) is DataEnvelope data && SectionStorage.IsCut(data)
+                && SectionStorage.Cuts.Unwrap(data).SectionId == view.CutKey)
             {
                 return cutRef;
             }
 
-            ObjectId found = ViewReader.All(_tr, _db).Cuts.Where(c => c.Cut.SectionId == view.Id).Select(c => c.Id).FirstOrDefault();
+            ObjectId found = ViewReader.All(_tr, _db).Cuts.Where(c => c.Cut.SectionId == view.CutKey).Select(c => c.Id).FirstOrDefault();
             return found.IsNull ? null : (BlockReference)_tr.GetObject(found, OpenMode.ForRead);
         }
 
@@ -318,7 +358,7 @@ namespace TPArch.Module.Project.Services
             IReadOnlyList<AxisCrossing> crossings = placed is null
                 ? new List<AxisCrossing>()
                 : SectionRules.AxisCrossings(placed, view.Start, view.End, extendAxes: view.IsElevation);
-            if (placed is null)
+            if (placed is null && AllGrids().Any())
             {
                 Warnings.Add($"{SectionRules.Title(view)}: đường cắt không đi qua lưới trục nào — không vẽ trục / dim trục.");
             }
@@ -336,29 +376,50 @@ namespace TPArch.Module.Project.Services
             ObjectId dimLayer = Layer(LayerIds.Dim);
             string levelTemplate = LevelAxes.ReadLook(_tr, _db).Template; // MỘT mẫu ký hiệu cos mặt cắt cho cả bản vẽ (trục cos, mặt cắt phòng, mặt cắt công trình — 07/12)
 
-            foreach (SectionLevelLine level in layout.Levels)
+            foreach (SectionLevelLine level in layout.Levels.Where(_ => !view.HideLevels))
             {
-                Line line = EntityFactory.CreateLine(level.Line);
-                Add(block, line, axisLayer); // mọi vạch cos (kể cả ±0.000) một layer trục — như trục cos tab Trục & Cos / mặt cắt triển khai (07/12)
-                if (!AddMarkSymbol(block, level.MarkAt, level.Cos, level.Name, text, levelTemplate))
+                using (As("cos/" + level.Name))
                 {
-                    AddText(block, level.Name, level.NameAt, TextHeight, text, centered: false); // block ký hiệu riêng của công trình không có ô tên → chữ tên rời như cũ
+                    Add(block, EntityFactory.CreateLine(level.Line), axisLayer); // mọi vạch cos (kể cả ±0.000) một layer trục — như trục cos tab Trục & Cos / mặt cắt triển khai (07/12)
+                }
+
+                bool named;
+                using (As("kh-cos/" + level.Name))
+                {
+                    named = AddMarkSymbol(block, level.MarkAt, level.Cos, level.Name, text, levelTemplate);
+                }
+
+                if (!named)
+                {
+                    using (As("ten-cos/" + level.Name))
+                    {
+                        AddText(block, level.Name, level.NameAt, TextHeight, text, centered: false); // block ký hiệu riêng của công trình không có ô tên → chữ tên rời như cũ
+                    }
                 }
             }
 
-            foreach (Segment2 axis in layout.Axes)
+            for (int i = 0; i < layout.Axes.Count && !view.HideAxes; i++)
             {
-                Add(block, EntityFactory.CreateLine(axis), axisLayer);
+                using (As(AxisRole + (i < layout.Bubbles.Count ? layout.Bubbles[i].Name : i.ToString(System.Globalization.CultureInfo.InvariantCulture))))
+                {
+                    Add(block, EntityFactory.CreateLine(layout.Axes[i]), axisLayer);
+                }
             }
 
-            foreach ((Vector2 bubble, string name) in layout.Bubbles)
+            foreach ((Vector2 bubble, string name) in layout.Bubbles.Where(_ => !view.HideAxes))
             {
-                AddGridBubble(block, bubble, name); // ADR-0020: cùng ký hiệu bóng với lưới mặt bằng
+                using (As(BubbleRole + name))
+                {
+                    AddGridBubble(block, bubble, name); // ADR-0020: cùng ký hiệu bóng với lưới mặt bằng
+                }
             }
 
-            foreach (DimLine dim in layout.Dims)
+            foreach (DimLine dim in layout.Dims.Where(_ => !view.HideDims))
             {
-                AddDim(block, dim, dimLayer);
+                using (As("dim/" + dim.Between))
+                {
+                    AddDim(block, dim, dimLayer);
+                }
             }
 
             return AddTitle(block, layout.Title, text);
@@ -398,7 +459,7 @@ namespace TPArch.Module.Project.Services
                 Warnings.Add($"{SectionRules.Title(view)}: {skipped} cấu kiện nằm ngoài mọi lưới trục — không đưa vào mặt cắt.");
             }
 
-            SectionDrawing drawing = SectionCutter.Build(start, end, view.LookLeft, solids, cut: !view.IsElevation);
+            SectionDrawing drawing = SectionCutter.Build(start, end, view.LookLeft, solids, cut: !view.IsElevation, open: true);
             DrawSectionDrawing(block, view, drawing);
         }
 
@@ -432,7 +493,10 @@ namespace TPArch.Module.Project.Services
 
             if (ground is Segment2 floor)
             {
-                AddWeighted(block, EntityFactory.CreateLine(floor), edge, LineWeight.LineWeight070);
+                using (As("dat"))
+                {
+                    AddWeighted(block, EntityFactory.CreateLine(floor), edge, LineWeight.LineWeight070);
+                }
             }
         }
 
@@ -458,7 +522,7 @@ namespace TPArch.Module.Project.Services
             else
             {
                 List<BuildingLevel> levels = _project.Levels;
-                PlanScan cutPlan = PlanScans.CutPlan(plans, path[0])!;
+                PlanScan cutPlan = PlanScans.CutPlan(plans, path)!;
                 List<PlanScan> ordered = plans.OrderBy(p => PlanScans.CosOf(p, levels)).ToList();
                 (PartnerBaseSettings partner, PartnerBaseReader? raw) = _partnerRaw ??= ReadPartnerRaw();
                 for (int i = 0; i < ordered.Count; i++)
@@ -491,16 +555,19 @@ namespace TPArch.Module.Project.Services
             bool cut = !view.IsElevation;
             SectionDrawing drawing = SectionPaths.IsStepped(path)
                 ? SectionPaths.Build(path, view.LookLeft, solids, cut)
-                : SectionCutter.Build(path[0], path[path.Count - 1], view.LookLeft, solids, cut);
+                : SectionCutter.Build(path[0], path[path.Count - 1], view.LookLeft, solids, cut, open: true);
             DrawSectionDrawing(block, view, drawing);
             if (SectionPaths.IsStepped(path) && (drawing.Cuts.Count > 0 || drawing.Beyond.Count > 0))
             {
                 double y0 = drawing.Cuts.Select(r => r.Y0).Concat(drawing.Beyond.Select(l => Math.Min(l.Start.Y, l.End.Y))).DefaultIfEmpty(0).Min();
                 double y1 = drawing.Cuts.Select(r => r.Y1).Concat(drawing.Beyond.Select(l => Math.Max(l.Start.Y, l.End.Y))).DefaultIfEmpty(0).Max();
                 ObjectId axisLayer = Layer(LayerIds.WallAxis); // nét chấm gạch mảnh ở chỗ gãy
-                foreach (double x in SectionPaths.JogXs(path, view.LookLeft))
+                using (As("gay"))
                 {
-                    Add(block, EntityFactory.CreateLine(new Segment2(new Vector2(x, y0 - TextHeight), new Vector2(x, y1 + TextHeight))), axisLayer);
+                    foreach (double x in SectionPaths.JogXs(path, view.LookLeft))
+                    {
+                        Add(block, EntityFactory.CreateLine(new Segment2(new Vector2(x, y0 - TextHeight), new Vector2(x, y1 + TextHeight))), axisLayer);
+                    }
                 }
             }
         }

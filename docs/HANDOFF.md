@@ -15,21 +15,22 @@
 - **Mọi đối tượng tool vẽ ra sửa tự do bằng mọi cách**, tool không chặn, không hoàn lại; rà cả công cụ cũ — AGENTS mục 37.
 
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (26/12 — nhánh `claude1/mat-cat-tuong` → `thu-nghiem`, xếp trên #183): SỬA LỖI MẶT CẮT, MẶT ĐỨNG, MÔ HÌNH 3D MẤT TƯỜNG.** Lỗi có từ 01/12 (nét tim tường luôn ẩn), **bản phát hành 0.6.x cũng bị**:
-mặt cắt / mặt đứng công trình và 3D không có bức tường nào. Sửa kèm: mặt đứng mất nét hai góc nhà, hai nét chồng ở chân nhà, tường rời hở góc. Bản vẽ cũ bấm ⟳ là đủ.
-Spec `project/sections.md`; nhật ký `2026-12-26-claude-mat-cat-tuong.md`. F 2299–2301.
+**Mới nhất (27/12 — nhánh `claude1/tu-do-khung` → `thu-nghiem`, xếp trên #184): RÀ "TỰ DO" PHẦN 8 — ĐƯỜNG CẮT, KHUNG MẶT CẮT, VÙNG TRÍCH, TRÍCH ĐOẠN.** Đường cắt, vùng trích thành "tay cầm" của hình:
+dời, kéo, xoay, lật, gõ chữ là hình vẽ lại ngay, chung một lần Ctrl+Z. Có tay nắm; hình đứng yên trên giấy; sửa tay trong khối còn nguyên; chép cả cặp ra cặp riêng. Spec `project/sections.md`; nhật ký `2026-12-27-claude-tu-do-mat-cat.md`. F 2302–2309.
 
 **Việc tiếp:**
-1. TD phần 8: khung mặt cắt / trích đoạn, hốc tường, trần trên mặt bằng. Rồi tờ, bộ triển khai; nét tường đã cắt hở rồi STRETCH tiếp. Đo bằng `tudo` trước khi sửa. Chỗ code đang trả về / khóa: nhật ký lượt 8.
-2. BH2 (xem trước trên tab Trục & Cos, thẻ tờ ở tab Hồ sơ), BH3 (mọi bảng nhỏ bằng hình — dùng `DimFigure`).
-3. Khung tên cho bộ triển khai (ô "Đặt vào khung bản vẽ" đang luôn mờ, bộ mới không có khung).
-4. Công cụ còn thiếu theo `docs/de-xuat/2026-12-24-ho-so-mau.md`: HM3, HM8, HM2, HM4, HM9, HM6, HM5, HM7. Sau cùng: in PDF, file đối tác.
+1. Bảng nhỏ "Khung nhìn" cho đường cắt / khung mặt cắt và vùng trích / trích đoạn (AGENTS 32: mỗi thứ tool vẽ có một bảng nhỏ). Rồi trích đoạn lấy từ mặt cắt, mặt đứng (nay còn ra hình trống).
+2. TD phần 9: hốc tường, trần trên mặt bằng, tờ, bộ triển khai; nét tường đã cắt hở rồi STRETCH tiếp. Đo bằng `tudo` trước khi sửa. Chỗ code đang trả về / khóa: nhật ký lượt 8.
+3. BH2 (xem trước trên tab Trục & Cos, thẻ tờ ở tab Hồ sơ), BH3 (mọi bảng nhỏ bằng hình — dùng `DimFigure`).
+4. Khung tên cho bộ triển khai (ô "Đặt vào khung bản vẽ" đang luôn mờ, bộ mới không có khung).
+5. Công cụ còn thiếu theo `docs/de-xuat/2026-12-24-ho-so-mau.md`: HM3, HM8, HM2, HM4, HM9, HM6, HM5, HM7. Sau cùng: in PDF, file đối tác.
 
-**Các lượt trước, 24–26/12** (chi tiết ở nhật ký cùng tên):
+**Các lượt trước, 24–27/12** (chi tiết ở nhật ký cùng tên):
 
 | Lượt | Việc | PR | F |
 | --- | --- | --- | --- |
-| 21 | sửa lỗi mặt cắt, mặt đứng, 3D mất tường | #184 | 2299–2301 |
+| 22 | rà "tự do" phần 8: đường cắt, khung mặt cắt, vùng trích, trích đoạn | #SO_PR | 2302–2309 |
+| 21 | sửa lỗi mặt cắt, mặt đứng, 3D mất tường (có từ 01/12, **bản phát hành 0.6.x cũng bị**; bản vẽ cũ bấm ⟳ là đủ) | #184 | 2299–2301 |
 | 20 | rà "tự do" phần 7: bảng thống kê, danh mục | #183 | 2291–2298 |
 | 19 | rà "tự do" phần 6: tag tường, ký hiệu cos, tên bản vẽ | #182 | 2284–2290 |
 | 18 | rà "tự do" phần 5: chỉ trần, len | #181 | 2278–2283 |
@@ -55,11 +56,12 @@ Spec `project/sections.md`; nhật ký `2026-12-26-claude-mat-cat-tuong.md`. F 2
 - Đặt phòng ở chỗ chưa khép kín: AutoCAD bật hộp thoại tiếng Anh "A closed boundary cannot be determined".
 - Dời cả bức tường thì len không theo. Kéo đầu tường qua cửa thì bị từ chối. Bản vẽ cũ đã có hai tường chồng đôi thì không tự dọn.
 - Đầu tường chạm giữa đoạn đầu của chính nó: chưa tự nối chữ T.
+- Chèn nguyên một file có nhà rồi nổ ra: mỗi cửa ra hai khối chồng nhau; dán nhà giữa hai bản vẽ khác đơn vị: tường nhảy về cỡ cũ. Có từ trước, làm ở PR riêng.
 - Triển khai phòng nét CAD chưa vẽ tường / cửa trên mặt cắt. COPY tag phòng giữ nguyên số.
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179 → #180 → #181 → #182 → #183 → #184** (xếp chồng, soát theo thứ tự).
+**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179 → #180 → #181 → #182 → #183 → #184 → #SO_PR** (xếp chồng, soát theo thứ tự).
 
 ## Cách người dùng làm việc
 - Treo máy cho hai AI tự làm (`docs/HAI-AI.md`), ít thời gian ngồi duyệt. Báo bằng tiếng Việt ngắn, dễ hiểu.

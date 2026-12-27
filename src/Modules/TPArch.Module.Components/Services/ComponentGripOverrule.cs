@@ -205,7 +205,7 @@ namespace TPArch.Module.Components.Services
             if (shape.Length > 0)
             {
                 bool whole = mine.Any(g => g.Part == Part.Whole);
-                PullBeam(reference, shape, whole || mine.Any(g => g.Part == Part.Start), whole || mine.Any(g => g.Part == Part.End), offset);
+                BlockStretch.Line(reference, shape.Length, whole || mine.Any(g => g.Part == Part.Start), whole || mine.Any(g => g.Part == Part.End), offset);
                 return;
             }
 
@@ -261,7 +261,7 @@ namespace TPArch.Module.Components.Services
             }
             else if (shape.Length > 0)
             {
-                PullBeam(reference, shape, moved.Contains(0), moved.Contains(1), offset);
+                BlockStretch.Line(reference, shape.Length, moved.Contains(0), moved.Contains(1), offset);
             }
             else
             {
@@ -291,68 +291,12 @@ namespace TPArch.Module.Components.Services
             return points;
         }
 
-        private static void PullBeam(BlockReference reference, Shape shape, bool moveStart, bool moveEnd, Vector3d offset)
-        {
-            if (moveStart && moveEnd)
-            {
-                reference.TransformBy(Matrix3d.Displacement(offset));
-                return;
-            }
-
-            Vector2 start = reference.Position.ToVector2();
-            Vector2 end = new Point3d(shape.Length, 0, 0).TransformBy(reference.BlockTransform).ToVector2();
-            if (ComponentStretch.Beam(start, end, moveStart, moveEnd, new Vector2(offset.X, offset.Y)) is { } pull)
-            {
-                Matrix3d before = reference.BlockTransform;
-                Scale3d scale = reference.ScaleFactors;
-                reference.Position = new Point3d(pull.Start.X, pull.Start.Y, reference.Position.Z);
-                reference.Rotation += reference.Normal.Z < 0 ? -pull.Turn : pull.Turn;
-                reference.ScaleFactors = new Scale3d(scale.X * pull.Factor, scale.Y, scale.Z);
-                CarryAttributes(reference, before);
-            }
-        }
-
-        /// <summary>Kéo cạnh cột: bản chèn giãn theo hai trục của nó, cạnh đối diện đứng yên. Bước đồng bộ đọc lại cỡ mới, tự tìm / tự tạo kiểu đúng cỡ (như SCALE).</summary>
         /// <param name="step">Làm tròn cỡ (mm); 0 = không. Bản chèn đang phóng lệch (khối người dùng) thì không làm tròn.</param>
         private static void PullColumn(BlockReference reference, Shape shape, IReadOnlyList<int> edges, Vector3d offset, double step)
         {
             step = Math.Abs(Math.Abs(reference.ScaleFactors.X) - 1) < 1e-9 && Math.Abs(Math.Abs(reference.ScaleFactors.Y) - 1) < 1e-9 ? step : 0;
-            Matrix3d before = reference.BlockTransform;
-            Vector3d inside = offset.TransformBy(before.Inverse());
-            var pull = new Vector2(inside.X, inside.Y);
             (Vector2 min, Vector2 max) = shape.Section!.Value;
-            if (edges.Count == 0 || !((shape.Round ? ComponentStretch.Round(min, max, edges[0], pull, step) : ComponentStretch.Section(min, max, edges.ToList(), pull, step)) is { } to))
-            {
-                return;
-            }
-
-            double x = (to.Max.X - to.Min.X) / (max.X - min.X), y = (to.Max.Y - to.Min.Y) / (max.Y - min.Y);
-            Scale3d scale = reference.ScaleFactors;
-            var at = new Vector2((shape.Origin.X * x) + to.Min.X - (min.X * x), (shape.Origin.Y * y) + to.Min.Y - (min.Y * y)); // chỗ mới của điểm chèn, theo toạ độ khối cũ
-            reference.Position = new Point3d(at.X, at.Y, 0).TransformBy(before);
-            reference.ScaleFactors = new Scale3d(scale.X * x, scale.Y * y, scale.Z);
-            CarryAttributes(reference, before);
-        }
-
-        /// <summary>Đổi thẳng chỗ, góc, độ giãn của bản chèn thì thuộc tính nằm lại chỗ cũ → đưa chúng theo (không thì lần vẽ lại sau tưởng người dùng đã dời thuộc tính).</summary>
-        private static void CarryAttributes(BlockReference reference, Matrix3d before)
-        {
-            if (reference.ObjectId.IsNull || reference.AttributeCollection.Count == 0 || Math.Abs(before.GetDeterminant()) < 1e-12)
-            {
-                return;
-            }
-
-            Matrix3d change = reference.BlockTransform * before.Inverse();
-            using (Transaction tr = reference.Database.TransactionManager.StartOpenCloseTransaction())
-            {
-                foreach (AttributeReference attribute in ToolBlocks.LiveAttributes(tr, reference).ToList())
-                {
-                    Point3d from = attribute.Justify == AttachmentPoint.BaseLeft ? attribute.Position : attribute.AlignmentPoint;
-                    tr.ForWriting(attribute).TransformBy(Matrix3d.Displacement(from.TransformBy(change) - from));
-                }
-
-                tr.Commit();
-            }
+            BlockStretch.Box(reference, min, max, edges, offset, shape.Origin, step, shape.Round);
         }
 
         /// <summary>Sàn thật: sửa nét biên, nhãn ngay trong khối riêng. Bản sao lúc rê chuột: khối dùng chung với sàn thật nên không sửa được → vẽ tạm đường biên mới.</summary>

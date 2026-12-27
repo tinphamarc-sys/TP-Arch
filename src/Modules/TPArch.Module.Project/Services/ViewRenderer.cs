@@ -76,8 +76,12 @@ namespace TPArch.Module.Project.Services
         private Dictionary<string, string> AddTitle(BlockTableRecord block, PlanTitleLayout layout, ObjectId text)
         {
             AddAttribute(block, SymbolAttributeTags.Title, "Tên bản vẽ", layout.TitleCenter, layout.TitleHeight, text, centered: true);
-            Add(block, EntityFactory.CreateLine(layout.Underline), text);
-            Add(block, EntityFactory.CreateLine(layout.SecondLine), text);
+            using (As("gach"))
+            {
+                Add(block, EntityFactory.CreateLine(layout.Underline), text);
+                Add(block, EntityFactory.CreateLine(layout.SecondLine), text);
+            }
+
             AddAttribute(block, SymbolAttributeTags.Scale, "Tỷ lệ (vd. TL 1:100)", layout.ScaleCenter, layout.ScaleHeight, text, centered: true);
             return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -108,6 +112,8 @@ namespace TPArch.Module.Project.Services
             {
                 attribute.AdjustAlignment(_db);
             }
+
+            _parts?.Add((attribute, FrameShapes.TextRole(tag)));
         }
 
         /// <summary>
@@ -226,6 +232,7 @@ namespace TPArch.Module.Project.Services
             _tr.AppendTo(block, entity);
             entity.SetByLayer();
             _capture?.Add(entity);
+            _parts?.Add((entity, _role));
         }
 
         private ObjectId Layer(string id)
@@ -241,6 +248,7 @@ namespace TPArch.Module.Project.Services
             double scale = GridRenderer.BubbleScale(_settings); // cùng nguồn với khoảng đầu trục → tâm bóng (GridRenderer.BubbleRadius) của bố trí khung
             BlockReference bubble = GridBubbleBlocks.Insert(_tr, _db, block, bubbleBlock, center, scale, 0, name ?? string.Empty, Layer(LayerIds.WallTag));
             _capture?.Add(bubble);
+            _parts?.Add((bubble, _role));
         }
     }
 
@@ -411,6 +419,35 @@ namespace TPArch.Module.Project.Services
             return (deploys, copied);
         }
 
+        /// <summary>
+        /// Bản chèn trong Model có thể là đường cắt, khung mặt cắt, vùng trích, trích đoạn: khối tool vẽ (kể cả người dùng đã đổi tên hoặc biến thành khối động), khối ký hiệu của công ty,
+        /// khối ẩn danh của bản vẽ cũ. Đi theo bảng khối, không quét cả bản vẽ (người dùng 16/12); người gọi đọc dữ liệu để biết chắc.
+        /// </summary>
+        public static List<ObjectId> FrameIds(Transaction tr, Database db, SectionCutBlockMap company)
+        {
+            var ids = new List<ObjectId>();
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            ObjectId modelId = table[BlockTableRecord.ModelSpace], companyId = company.Enabled ? ToolBlocks.Find(tr, db, company.BlockName) : ObjectId.Null;
+            foreach (ObjectId recordId in table)
+            {
+                if (recordId.IsErased || !(tr.GetObject(recordId, OpenMode.ForRead) is BlockTableRecord record) || record.IsLayout || record.IsFromExternalReference || record.IsDependent
+                    || !(recordId == companyId || (record.IsAnonymous ? record.Name.StartsWith("*U", StringComparison.OrdinalIgnoreCase) : ViewRenderer.IsFrameBlock(record))))
+                {
+                    continue;
+                }
+
+                foreach (ObjectId id in record.GetBlockReferenceIds(true, false))
+                {
+                    if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference && reference.OwnerId == modelId && !reference.ExtensionDictionary.IsNull)
+                    {
+                        ids.Add(id);
+                    }
+                }
+            }
+
+            return ids;
+        }
+
         /// <summary>Chú thích định nghĩa block neo bộ triển khai (= <c>ViewRenderer.DeployComment</c>).</summary>
         internal const string RoomDeployAnchorComment = "TP-Arch: neo bộ triển khai phòng — dời neo rồi ⟳ là cả bộ dời theo; các nét của bộ là đối tượng rời có thẻ TPA_REPR";
 
@@ -495,46 +532,18 @@ namespace TPArch.Module.Project.Services
                 .Any(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>
-        /// Khung khung nhìn (I7b) vẽ lại được không: bản COPY chưa đồng bộ → không (trùng mã); chữ sửa chưa quét → không; khung mặt cắt / trích
-        /// đoạn bị xoay / lật / co giãn chưa quét → không (⟳ dựng thẳng lại sẽ ghi đè im lặng). Trả block reference mở để ghi, hoặc null.
+        /// Khung hình vẽ lại riêng được không (đổi tỷ lệ khung tên, đổi mẫu ký hiệu cos): bản COPY chưa có mã riêng, hoặc có chữ sửa chưa quét → không. Trả bản chèn mở để ghi, hoặc null.
         /// </summary>
-        /// <summary>Như <see cref="Writable(Transaction, Database, ObjectId, string, ref int, ref int)"/> cho MỘT khung (bảng nhỏ khung tên — B6c3).</summary>
         internal static BlockReference? WritableFrame(Transaction tr, Database db, ObjectId id, string kind)
         {
-            int pending = 0;
-            int copies = 0;
-            return Writable(tr, db, id, kind, ref pending, ref copies);
-        }
-
-        private static BlockReference? Writable(Transaction tr, Database db, ObjectId id, string kind, ref int pending, ref int copies)
-        {
             var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
-            if (ToolBlocks.IsCopy(tr, db, reference, o => ViewFrameSync.KindOf(tr, o) == kind))
-            {
-                copies++;
-                return null;
-            }
-
-            if (HasPendingText(tr, reference) || ((kind == BimKinds.Section || kind == BimKinds.Detail) && HasPendingTilt(tr, reference))
-                || (kind == BimKinds.SectionCut && HasPendingDynamic(tr, reference)))
-            {
-                pending++;
-                return null;
-            }
-
-            return reference;
+            return ToolBlocks.IsCopy(tr, db, reference, o => ViewFrameSync.KindOf(tr, o) == kind) || HasPendingText(tr, reference) ? null : reference;
         }
 
         /// <summary>Tham số động (block công ty — I8d) đối tác kéo mà chưa quét: ⟳ đặt lại tham số theo dữ liệu sẽ ghi đè.</summary>
         public static bool HasPendingDynamic(Transaction tr, BlockReference reference) =>
             Fingerprints.Read(tr, reference) is BimFingerprint stamped && stamped.Handle == reference.Handle.Value
             && ToolBlocks.DynamicChanges(stamped, Fingerprints.Capture(tr, reference, stamped.BimId, stamped.Kind)).Count > 0;
-
-        /// <summary>Khung bị xoay / lật / co giãn khác lúc tool ghi (khung mặt cắt / trích đoạn luôn thẳng, tỷ lệ 1).</summary>
-        public static bool HasPendingTilt(Transaction tr, BlockReference reference) =>
-            Fingerprints.Read(tr, reference) is BimFingerprint stamped && stamped.Handle == reference.Handle.Value
-            && ChangeScanner.Diff(stamped, Fingerprints.Capture(tr, reference, stamped.BimId, stamped.Kind))
-                .Any(f => f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror || f.Field == ChangeFields.Scale);
 
         public static (int Plans, int Marks) UpdateAll(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, ICollection<string> warnings)
         {
@@ -586,23 +595,20 @@ namespace TPArch.Module.Project.Services
                 renderer.UpdateMark(reference, mark);
             }
 
-            // Đường cắt / khung mặt cắt / khung vùng trích / trích đoạn có sửa chưa quét, hoặc bản COPY chưa đồng bộ → giữ nguyên (I7b).
-            foreach ((ObjectId id, SectionCut cut) in set.Cuts)
+            // Đường cắt, vùng trích và hình của chúng. Lưới, tường vừa kéo cùng lượt mà tường chưa đọc xong (số cũ) → để lượt cuối vẽ (ViewFrameSync). Chữ đối tác sửa chưa quét → giữ nguyên.
+            ViewFollowBook book = ViewFrameSync.Notes(db);
+            ViewFrameSet? frames = null;
+            if (EditSync.IsBehind(db))
             {
-                progress.Step();
-                if (Writable(tr, db, id, BimKinds.SectionCut, ref pending, ref copies) is BlockReference reference)
-                {
-                    renderer.UpdateCut(reference, cut);
-                }
+                book.All = set.Cuts.Count + set.Sections.Count + set.Callouts.Count + set.Details.Count > 0;
             }
-
-            foreach ((ObjectId id, SectionView view) in set.Sections)
+            else
             {
-                progress.Step();
-                if (Writable(tr, db, id, BimKinds.Section, ref pending, ref copies) is BlockReference reference)
-                {
-                    renderer.UpdateSection(reference, view);
-                }
+                frames = new ViewFrameSet(tr, db, renderer, set.Cuts.Select(c => c.Id).Concat(set.Sections.Select(s => s.Id)).Concat(set.Callouts.Select(c => c.Id))
+                    .Concat(set.Details.Select(d => d.Id)), warnings);
+                frames.Settle(book.Handles, all: true);
+                frames.DrawSections(progress.Step);
+                pending += frames.Held;
             }
 
             // Dim + tag tự động (R6b): theo tường hiện tại, bám lưới.
@@ -622,23 +628,7 @@ namespace TPArch.Module.Project.Services
             }
 
             // Trích đoạn sau cùng: nét chép lại từ mặt bằng (đã cập nhật ở trên).
-            foreach ((ObjectId id, CalloutBoundary callout) in set.Callouts)
-            {
-                progress.Step();
-                if (Writable(tr, db, id, BimKinds.Callout, ref pending, ref copies) is BlockReference reference)
-                {
-                    renderer.UpdateCallout(reference, callout);
-                }
-            }
-
-            foreach ((ObjectId id, DetailView view) in set.Details)
-            {
-                progress.Step();
-                if (Writable(tr, db, id, BimKinds.Detail, ref pending, ref copies) is BlockReference reference)
-                {
-                    renderer.UpdateDetail(reference, view);
-                }
-            }
+            frames?.DrawDetails(progress.Step);
 
             if (pending > 0)
             {
@@ -647,7 +637,7 @@ namespace TPArch.Module.Project.Services
 
             if (copies > 0)
             {
-                warnings.Add($"{copies} bản COPY tên bản vẽ / đường cắt / khung mặt cắt / trích đoạn chưa đồng bộ — giữ nguyên, không vẽ lại (xóa bản sao; mặt cắt / trích đoạn mới tạo bằng tool).");
+                warnings.Add($"{copies} bản COPY tên bản vẽ chưa đồng bộ, giữ nguyên, không vẽ lại.");
             }
 
             // Bản vẽ theo kịch bản (R5a): chép lại từ mặt bằng tầng theo bộ kịch bản hiện tại.

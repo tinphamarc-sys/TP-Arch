@@ -107,15 +107,16 @@ Core `ProjectViews.cs`: `PlanView` (tpa.planview v1, trên BlockReference khung 
 Core `DetailViews.cs`: `DetailView` (tpa.detailview v1, trên khung trích đoạn), `CalloutBoundary` (tpa.callout v1, khung vùng trên
 mặt bằng), `DetailRules` (hệ số phóng = tỷ lệ mặt bằng / tỷ lệ trích, ký hiệu TĐn, cắt trục Liang–Barsky, bố cục). Test `DetailViewTests`.
 
-- `TPA_CALLOUT` (nút ⬚ Trích đoạn): 2 góc vùng (theo UCS) → tỷ lệ 1:n (gợi ý = tỷ lệ mặt bằng / 4) → ký hiệu (TĐ1, TĐ2…) →
-  điểm đặt tâm bản phóng to.
-- Trên mặt bằng: khung vùng (chữ nhật) + bóng ký hiệu ngoài góc phải trên. MOVE / ROTATE khung vùng → Cập nhật trích theo vùng mới.
+- `TPA_CALLOUT` (nút ⬚ Trích đoạn): 2 góc vùng (theo UCS) → điểm đặt tâm bản phóng to. Tỷ lệ (= tỷ lệ mặt bằng / 4) và ký hiệu (TĐ1, TĐ2…) tool tự
+  đặt, không hỏi (V6); muốn khác thì gõ lên chữ.
+- Trên mặt bằng: khung vùng (chữ nhật) + bóng ký hiệu ngoài góc phải trên. Khung vùng là **tay cầm của trích đoạn** (27/12): dời, xoay, phóng, kéo góc,
+  kéo cạnh → trích đoạn vẽ lại ngay — [sections.md](sections.md) "Ký hiệu là tay cầm của hình".
 - Bản trích đoạn (phóng k = planScale / n): **nét chép** mọi đối tượng Model giao vùng (trừ lưới, khung tên, trích đoạn, khung vùng)
   bằng DeepClone vào block ẩn danh lồng trong khung, phóng k, **XCLIP** theo vùng; viền vùng; trục cắt theo vùng kéo ra 2 × chữ,
   bóng tên đầu dưới / trái; dim chuỗi trục (số THẬT = khoảng cách trên mặt bằng) + dim tổng khi ≥ 3 trục; tên "TRÍCH ĐOẠN TĐn"
   gạch chân đôi + "TL 1:n". Chữ / ký hiệu trong nét chép cũng phóng k (bản 1: chấp nhận; người dùng ghi chú thêm trên trích đoạn).
 - Cos: ký hiệu cos nằm trong vùng được chép (chữ đúng sau Cập nhật).
-- Cập nhật (`TPA_VIEW_UPDATE`, tự chạy sau lưu tầng / lưới): chép lại nét từ mặt bằng, vẽ lại lưới / dim / tên.
+- ⟳ (`TPA_VIEW_UPDATE`, tự chạy sau lưu tầng / lưới): chép lại nét từ mặt bằng, vẽ lại lưới / dim / tên. Nét người dùng thêm, sửa, xóa trong khung giữ nguyên.
 
 ## Khung mặt cắt (P2c-5)
 
@@ -124,12 +125,13 @@ mặt bằng), `SectionRules` (ký hiệu A, B…, giao trục × đường cắ
 
 - `TPA_SECTION_VIEW` (nút ⊟ Mặt cắt): điểm đầu → điểm cuối đường cắt → bấm phía nhìn → ký hiệu → điểm đặt (= cos ±0.000 ở đầu trái).
 - Đường cắt (gốc = điểm đầu, góc = phương cắt): nét mảnh suốt chiều dài, 2 đoạn đậm (bề rộng 0,5 × chữ) dài 3 × chữ ở hai đầu,
-  mũi tên chỉ phía nhìn + ký hiệu (cao 1,5 × chữ) ở hai đầu. MOVE / ROTATE / MIRROR / SCALE đường cắt → Cập nhật đọc lại.
+  mũi tên chỉ phía nhìn + ký hiệu (cao 1,5 × chữ) ở hai đầu. Dời, xoay, lật, phóng, kéo đầu, kéo đoạn gãy → khung mặt cắt vẽ
+  lại ngay (27/12, [sections.md](sections.md) "Ký hiệu là tay cầm của hình").
 - Khung mặt cắt (X dọc đường cắt; nhìn trái giữ chiều, nhìn phải lật; Y = cos mm, 0 = ±0.000; cùng tỷ lệ mặt bằng):
   vạch cos mọi tầng kéo ra 4 × chữ (vạch ±0.000 layer chữ, còn lại layer tim) + ký hiệu cos (mẫu / tự vẽ) ở đầu phải + tên tầng
   dưới vạch; trục bị cắt từ dưới tầng thấp nhất 6 × chữ tới trên tầng cao nhất 4 × chữ, bóng tên dưới; dim chuỗi trục (số thật)
   + tổng; dim cao tầng bên trái + tổng; "MẶT CẮT A-A" gạch chân đôi + "TL 1:n".
-- Cập nhật (tự sau lưu tầng / lưới, hoặc nút): vẽ lại theo đường cắt + tầng + lưới hiện tại. Tường / cột / dầm / sàn bị cắt + phía sau, mặt đứng: R5b — [sections.md](sections.md).
+- ⟳ (tự sau lưu tầng / lưới, hoặc nút): vẽ lại theo tường, tầng, lưới hiện tại. Tường / cột / dầm / sàn bị cắt + phía sau, mặt đứng: R5b — [sections.md](sections.md).
 
 ## Ca kiểm thử (Core)
 

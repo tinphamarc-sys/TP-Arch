@@ -172,6 +172,7 @@ namespace TPArch.Module.Project.Services
 
         private void OnCommandEnded(object sender, CommandEventArgs e)
         {
+            ViewGripOverrule.EndDrag();
             if (sender is Document doc)
             {
                 string name = e.GlobalCommandName ?? string.Empty;

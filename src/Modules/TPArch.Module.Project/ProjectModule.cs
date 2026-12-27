@@ -24,6 +24,7 @@ namespace TPArch.Module.Project
         private DimRegionWatcher? _dimWatcher;
         private GridGripOverrule? _gridGrips;
         private LevelGripOverrule? _levelGrips;
+        private ViewGripOverrule? _viewGrips;
         private LevelViewFollower? _levelFollower;
         private ProjectShareWatcher? _shareWatcher;
 
@@ -83,6 +84,12 @@ namespace TPArch.Module.Project
             EditSync.Register(ProjectCommandNames.LevelAxisSyncAuto, (tr, db, scope) => LevelAxisSync.NeedsSync(tr, db, scope),
                 (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
 
+            // Đường cắt, vùng trích là tay cầm của hình (AGENTS mục 32): dời, xoay, lật, chép, gõ chữ → hình vẽ lại ngay, sau khi tường, cửa, cấu kiện đã xong phần của chúng.
+            EditSync.Register(ProjectCommandNames.ViewFollowAuto, ViewFrameSync.Note, (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
+            EditSync.RegisterLast(ProjectCommandNames.ViewFollowAuto, db => ViewFrameSync.Notes(db).Any, ViewFrameSync.Needed, (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
+            EditSync.DeferDuringBlockEdit(ProjectCommandNames.ViewFollowAuto);
+            EditSync.AfterBlockEdit(ViewFrameSync.Reshaped); // sửa nét đường cắt, khung vùng trích trong khối → nhận ngay khi đóng khối
+
             // Bấm chọn khung tên mặt bằng → tầng đang vẽ đổi theo (P2c-3).
             _planWatcher = new PlanSelectionWatcher(service);
 
@@ -135,6 +142,8 @@ namespace TPArch.Module.Project
             _gridGrips.Register();
             _levelGrips = new LevelGripOverrule(); // điểm kéo đầu trục cos ở mép ngoài ký hiệu (14/12)
             _levelGrips.Register();
+            _viewGrips = new ViewGripOverrule(); // kéo đầu, chỗ gãy đường cắt; góc, cạnh vùng trích (AGENTS mục 32, 37)
+            _viewGrips.Register();
 
             // Một ViewModel dùng chung (ADR-0007): tab Dự án, Trục & Cos + khối kịch bản của tab ghép Bản vẽ, khối ký hiệu cos của tab ghép Ghi chú.
             ProjectViewModel? shared = null;
@@ -280,6 +289,9 @@ namespace TPArch.Module.Project
             EditSync.Unregister(ProjectCommandNames.SymbolSyncAuto);
             EditSync.UnregisterFirst(ProjectCommandNames.GroupMoveAuto);
             EditSync.Unregister(ProjectCommandNames.LevelAxisSyncAuto);
+            EditSync.Unregister(ProjectCommandNames.ViewFollowAuto);
+            EditSync.UnregisterLast(ProjectCommandNames.ViewFollowAuto);
+            EditSync.StopAfterBlockEdit(ViewFrameSync.Reshaped);
             _planWatcher?.Dispose();
             _deployWatcher?.Dispose();
             _groupEdit?.Dispose();
@@ -290,6 +302,8 @@ namespace TPArch.Module.Project
             _gridGrips = null;
             _levelGrips?.Unregister();
             _levelGrips = null;
+            _viewGrips?.Unregister();
+            _viewGrips = null;
             _dimWatcher?.Dispose();
             _dimWatcher = null;
             ProjectRuntime.DimPanel?.Dispose();

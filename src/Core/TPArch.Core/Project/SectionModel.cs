@@ -320,8 +320,9 @@ namespace TPArch.Core.Project
         /// (mặt đứng nội thất — TK2: không thấy phòng sau tường). <paramref name="occluders"/>: khối chỉ để CHE nét phía sau (phần cắt + hình chiếu), không vẽ — vd. tường che cột nằm
         /// sau tường (người dùng 04/12: "mặt bằng cột nằm sau tường nhưng mặt cắt lại thấy nét cột").
         /// </summary>
+        /// <param name="open">Hình dừng giữa nhà thì để hở: hai mép hình không có nét đứng, trừ chỗ cấu kiện thật sự kết thúc ở đó.</param>
         public static SectionDrawing Build(Vector2 start, Vector2 end, bool lookLeft, IEnumerable<SectionSolid> solids, bool cut = true,
-            double maxDepth = double.PositiveInfinity, IEnumerable<SectionSolid>? occluders = null)
+            double maxDepth = double.PositiveInfinity, IEnumerable<SectionSolid>? occluders = null, bool open = false)
         {
             var drawing = new SectionDrawing();
             double length = start.DistanceTo(end);
@@ -335,6 +336,14 @@ namespace TPArch.Core.Project
             double X(double s) => SectionRules.DrawingX(s, length, lookLeft);
             double Station(Vector2 p) => (p - start).Dot(u);
             double Depth(Vector2 p) => (p - start).Dot(n);
+            var ends = new List<(double X, double Y0, double Y1)>(); // mép thật của cấu kiện nằm đúng mép hình
+            void End(double s, double y0, double y1)
+            {
+                if (open && (Math.Abs(s) <= Tol || Math.Abs(s - length) <= Tol))
+                {
+                    ends.Add((X(s), y0, y1));
+                }
+            }
 
             var items = new List<Item>();
             var occluderCuts = new List<SectionRect>();
@@ -372,6 +381,8 @@ namespace TPArch.Core.Project
 
                         isCut = true;
                         interval++;
+                        End(s0, solid.Bottom, solid.Top);
+                        End(s1, solid.Bottom, solid.Top);
                         if (!occluder && solid.Niches.Count > 0 && NicheCuts(solid, a, b, Station, Depth) is { Count: > 0 } hits)
                         {
                             // Đường cắt qua hốc (spec walls/niche.md, 18/12 lượt 6): phần cắt lõm đúng sâu từ bậu tới đỉnh — chia khoảng cắt theo mép hốc, cùng nhóm để viền cắt liền một hình.
@@ -428,6 +439,9 @@ namespace TPArch.Core.Project
                     continue;
                 }
 
+                End(stations.Min(), solid.Bottom, solid.Top);
+                End(stations.Max(), solid.Bottom, solid.Top);
+
                 var item = new Item
                 {
                     Rect = new SectionRect(X(lo), X(hi), solid.Bottom, solid.Top, solid.Kind),
@@ -455,6 +469,8 @@ namespace TPArch.Core.Project
                     if (hb - ha >= Tol && y1 - y0 >= Tol)
                     {
                         item.Holes.Add(new SectionRect(X(ha), X(hb), y0, y1));
+                        End(sa, y0, y1);
+                        End(sb, y0, y1);
                     }
                 }
 
@@ -474,6 +490,8 @@ namespace TPArch.Core.Project
                     if (ns.Length >= 3 && hb - ha >= Tol && y1 - y0 >= Tol)
                     {
                         item.Holes.Add(new SectionRect(X(ha), X(hb), y0, y1));
+                        End(ns.Min(), y0, y1);
+                        End(ns.Max(), y0, y1);
                     }
                 }
 
@@ -559,11 +577,32 @@ namespace TPArch.Core.Project
                 }
             }
 
-            drawing.Beyond.AddRange(Merge(beyond));
-            List<Segment2> outline = Merge(drawing.CutOutline);
+            drawing.Beyond.AddRange(Merge(open ? WithoutCropEdges(beyond, ends, length) : beyond));
+            List<Segment2> outline = Merge(open ? WithoutCropEdges(drawing.CutOutline, ends, length) : drawing.CutOutline);
             drawing.CutOutline.Clear();
             drawing.CutOutline.AddRange(outline);
             return drawing;
+        }
+
+        /// <summary>Bỏ nét đứng nằm ở hai mép hình (x = 0, x = <paramref name="length"/>), chỉ để phần trùng mép thật của cấu kiện (<paramref name="ends"/>).</summary>
+        private static List<Segment2> WithoutCropEdges(IEnumerable<Segment2> lines, IReadOnlyCollection<(double X, double Y0, double Y1)> ends, double length)
+        {
+            const double Near = 2 * Tol;
+            var kept = new List<Segment2>();
+            foreach (Segment2 line in lines)
+            {
+                double x = line.Start.X, lo = Math.Min(line.Start.Y, line.End.Y), hi = Math.Max(line.Start.Y, line.End.Y);
+                if (Math.Abs(line.End.X - x) > Tol || (Math.Abs(x) > Near && Math.Abs(x - length) > Near))
+                {
+                    kept.Add(line);
+                    continue;
+                }
+
+                List<(double, double)> gaps = Subtract(lo, hi, ends.Where(e => Math.Abs(e.X - x) <= Near).Select(e => (e.Y0, e.Y1)));
+                kept.AddRange(Subtract(lo, hi, gaps).Select(p => new Segment2(new Vector2(x, p.Lo), new Vector2(x, p.Hi))));
+            }
+
+            return kept;
         }
 
         /// <summary>

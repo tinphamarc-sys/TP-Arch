@@ -1,0 +1,23 @@
+# Mặt cắt A-A ngang phòng (y = 2000, x -500 → 5500, nhìn lên), khung đặt ở 9000,0 (dùng chung: kem _mat-cat-aa sau _dem-khung). Đặt biến cat = đường cắt, kmc = khung
+lenh TPA_SECTION_VIEW
+cho 1200
+go -500,2000
+phim ENTER
+go 5500,2000
+phim ENTER
+cho 300
+phim ENTER
+cho 300
+go 2500,3000
+phim ENTER
+cho 500
+phim ENTER
+cho 500
+phim ENTER
+cho 500
+go 9000,0
+phim ENTER
+cho 800
+xong
+lenh (setq cat (last (khoi "*_DUONG_CAT_*")) kmc (last (khoi "*_MAT_CAT_*")))
+xong

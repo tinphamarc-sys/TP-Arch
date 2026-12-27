@@ -1,0 +1,85 @@
+# Mặt cắt theo mặt bằng đã QUÉT (khung, tầng, điểm gốc): dời, chép cả nhà cùng đường cắt thì mặt bằng quét đi theo, hình không trống. Kéo đường cắt ra ngoài nhà: giữ hình cũ, kéo về vẽ lại (AGENTS mục 29, 37).
+kem _phong
+kem _dem-khung
+kem _ky-hieu
+lenh _.ZOOM _W -3000,-9500 17000,9500
+xong
+lenh TPA_SECTION_VIEW
+cho 1200
+go -500,2000
+phim ENTER
+go 5500,2000
+phim ENTER
+cho 300
+phim ENTER
+cho 300
+go 2500,3000
+phim ENTER
+cho 500
+## quét mặt bằng: hai góc, tầng 1, điểm gốc; rồi chọn tất cả mặt bằng đã quét
+go -700,-700
+phim ENTER
+cho 300
+go 5700,4700
+phim ENTER
+cho 500
+go 1
+phim ENTER
+cho 500
+go 0,0
+phim ENTER
+cho 800
+go *
+phim ENTER
+cho 800
+phim ENTER
+cho 500
+go 9000,0
+phim ENTER
+cho 800
+xong
+lenh (setq cat (car (khoi "*_DUONG_CAT_*")) kmc (car (khoi "*_MAT_CAT_*")))
+lenh (cap "DAU")
+xong
+in dong
+mong "mặt cắt theo mặt bằng đã quét" dong co "DAU cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <21> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## Dời cả nhà cùng đường cắt, khung đứng yên
+lam _.MOVE _C -800,-800 5800,4800  0,0 0,-6000
+lenh (cap "NHA")
+xong
+in dong
+mong "dời cả nhà cùng đường cắt: hình còn nguyên" dong co "NHA cat -500,-4000>5500,-4000 nhin 0,1 A/A | khung 9000,0 g0 s1 <21> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+lam TPA_VIEW_UPDATE
+lenh (cap "NHAVE")
+xong
+in dong
+mong "bấm vẽ lại: hình còn nguyên" dong co "NHAVE cat -500,-4000>5500,-4000 nhin 0,1 A/A | khung 9000,0 g0 s1 <21> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+lam _.U
+lam _.U
+lenh (cap "NHALUI")
+xong
+in dong
+mong "hai lần U về đúng lúc đầu" dong co "NHALUI cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <21> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+
+## Chép cả nhà, đường cắt, khung; kéo dài phòng của bản chép: chỉ mặt cắt bản chép đổi
+lam _.COPY _ALL  0,0 0,-8000 
+lam _.STRETCH _C 4500,-8500 5700,-3500  0,0 200,0
+lam TPA_VIEW_UPDATE
+lenh (cap "CHEP")
+xong
+in dong
+mong "kéo dài phòng của bản chép: chỉ mặt cắt bản chép đổi" dong co "CHEP cat -500,2000>5500,2000 nhin 0,1 A/A | cat -500,-6000>5700,-6000 nhin 0,1 A/A | khung 9000,0 g0 s1 <21> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600 | khung 9000,-8000 g0 s1 <21> to 2 dung 400 500 5700 5800 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14700 14800"
+
+## Kéo riêng đường cắt ra ngoài nhà: giữ hình cũ và báo; kéo về chỗ khác trong nhà: vẽ lại
+lam _.MOVE !cat  0,0 0,30000
+lenh (cap "NGOAI")
+xong
+in dong
+mong "báo vì sao giữ hình cũ" dong co "đường cắt không gặp tường, sàn nào nên giữ hình cũ"
+mong "đường cắt ra ngoài nhà: hình giữ nguyên" dong co "NGOAI cat -500,32000>5500,32000 nhin 0,1 A/A | cat -500,-6000>5700,-6000 nhin 0,1 A/A | khung 9000,0 g0 s1 <21> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600 | khung 9000,-8000 g0 s1 <21> to 2 dung 400 500 5700 5800 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14700 14800"
+lam _.MOVE !cat  0,0 300,-30000
+lenh (cap "VE")
+xong
+in dong
+mong "kéo về chỗ khác: vẽ lại" dong co "VE cat -200,2000>5800,2000 nhin 0,1 A/A | cat -500,-6000>5700,-6000 nhin 0,1 A/A | khung 9300,0 g0 s1 <21> to 2 dung 100 200 5200 5300 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600 | khung 9000,-8000 g0 s1 <21> to 2 dung 400 500 5700 5800 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14700 14800"

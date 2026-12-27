@@ -47,6 +47,7 @@ namespace TPArch.Core.Tests.Project
             Assert.Single(layout.Levels, l => l.IsZero);
             Assert.Equal(3, layout.Axes.Count);
             Assert.Equal(new[] { "4000", "4000", "8000", "450", "3600", "3300", "7350" }, layout.Dims.Select(d => d.Text).ToArray());
+            Assert.Equal(7, layout.Dims.Select(d => d.Between).Distinct().Count()); // mỗi dim một tên: vẽ lại vẫn nhận ra
             Assert.Equal("MẶT CẮT A-A", layout.Title.Title);
             Assert.True(layout.Title.TitleCenter.Y < layout.Dims.Where(d => !d.Vertical).Min(d => d.A.Y));
             Assert.All(layout.Bubbles, b => Assert.True(b.Center.Y < -450));

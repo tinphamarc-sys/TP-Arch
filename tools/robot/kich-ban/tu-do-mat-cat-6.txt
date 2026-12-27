@@ -1,0 +1,78 @@
+# Dời, xoay, lật, phóng, chép CẢ bản vẽ: nhà, đường cắt, khung mặt cắt, vùng trích, trích đoạn (AGENTS mục 37). Hình không ngược, không to gấp đôi, bản chép là cặp riêng.
+kem _phong
+kem _dem-khung
+kem _ky-hieu
+kem _mat-cat-aa
+lenh TPA_CALLOUT
+cho 1000
+go 500,500
+phim ENTER
+go 2500,2000
+phim ENTER
+cho 500
+go 20000,3000
+phim ENTER
+cho 800
+xong
+lenh (cap "DAU")
+lenh (trich "DAUT")
+xong
+in dong
+mong "lúc đầu: đường cắt và mặt cắt" dong co "DAU cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+mong "lúc đầu: vùng trích và trích đoạn" dong co "DAUT vung 500,500>2500,2000 g0 s1 TĐ1 | hinh 20000,3000 g0 s1 8333x6250 <9 8> goc 13750,-2208"
+
+lam _.MOVE _ALL  0,0 500,700
+lenh (cap "DOI")
+lenh (trich "DOIT")
+xong
+in dong
+mong "dời cả bản vẽ" dong co "DOI cat 0,2700>6000,2700 nhin 0,1 A/A | khung 9500,700 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9900 10000 15000 15100"
+mong "dời cả bản vẽ: trích đoạn" dong co "DOIT vung 1000,1200>3000,2700 g0 s1 TĐ1 | hinh 20500,3700 g0 s1 8333x6250 <9 8> goc 12167,-4425"
+lam _.U
+
+lam _.ROTATE _ALL  0,0 90
+lenh (cap "XOAY")
+lenh (trich "XOAYT")
+xong
+in dong
+mong "xoay cả bản vẽ 90" dong co "XOAY cat -2000,-500>-2000,5500 nhin -1,0 A/A | khung 0,9000 g90 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 0 0 0 0"
+mong "xoay cả bản vẽ 90: trích đoạn" dong co "XOAYT vung -500,500>-2000,2500 g90 s1 TĐ1 | hinh -3000,20000 g90 s1 8333x6250 <9 8> goc 2208,13750"
+lam _.U
+
+lam _.MIRROR _ALL  0,-1000 100,-1000 _Y
+lam TPA_VIEW_UPDATE
+lenh (cap "LAT")
+lenh (trich "LATT")
+xong
+in dong
+mong "lật cả bản vẽ: khung không ngược" dong co "LAT cat -500,-4000>5500,-4000 nhin 0,-1 A/A | khung 9000,-5008 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+mong "lật cả bản vẽ: trích đoạn không ngược" dong co "LATT vung 500,-2500>2500,-4000 g180 s-1 lat TĐ1 | hinh 20000,-5000 g0 s1 8333x6250 <9 8> goc 13750,8542"
+lam _.U
+lam _.U
+
+lam _.SCALE _ALL  0,0 2
+lenh (cap "PHONG")
+lenh (trich "PHONGT")
+xong
+in dong
+mong "phóng 2 lần: hình không to gấp bốn" dong co "PHONG cat -1000,4000>11000,4000 nhin 0,2 A/A | khung 18000,0 g0 s1 <32> to 2 dung 800 1000 11000 11200 ngang 0 0 0 3200 3200 3200 giay 18800 19000 29000 29200"
+mong "phóng 2 lần: trích đoạn" dong co "PHONGT vung 1000,1000>5000,4000 g0 s2 TĐ1 | hinh 40000,6000 g0 s1 16667x12500 <9 8> goc 27500,-4417"
+lam _.U
+lenh (cap "LUI")
+lenh (trich "LUIT")
+xong
+in dong
+mong "U từng lệnh về đúng lúc đầu" dong co "LUI cat -500,2000>5500,2000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+mong "U từng lệnh: trích đoạn" dong co "LUIT vung 500,500>2500,2000 g0 s1 TĐ1 | hinh 20000,3000 g0 s1 8333x6250 <9 8> goc 13750,-2208"
+
+lam _.COPY _ALL  0,0 0,-30000 
+lam TPA_VIEW_UPDATE
+lenh (cap "CHEP")
+lenh (trich "CHEPT")
+xong
+in dong
+mong "chép cả bản vẽ: cặp riêng" dong co "CHEP cat -500,2000>5500,2000 nhin 0,1 A/A | cat -500,-28000>5500,-28000 nhin 0,1 A/A | khung 9000,0 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600 | khung 9000,-30000 g0 s1 <32> to 2 dung 400 500 5500 5600 ngang 0 0 0 3200 3200 3200 giay 9400 9500 14500 14600"
+mong "chép cả bản vẽ: trích đoạn là cặp riêng" dong co "CHEPT vung 500,500>2500,2000 g0 s1 TĐ1 | vung 500,-29500>2500,-28000 g0 s1 TĐ1 | hinh 20000,3000 g0 s1 8333x6250 <9 8> goc 13750,-2208 | hinh 20000,-27000 g0 s1 8333x6250 <9 8> goc 13750,92792"
+lenh _.ZOOM _E
+xong
+anh ca-hai

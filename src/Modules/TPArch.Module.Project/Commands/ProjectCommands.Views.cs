@@ -313,7 +313,7 @@ namespace TPArch.Module.Project.Commands
 
                 ed.WriteMessage(
                     $"\nTP-Arch: đã tạo trích đoạn {label} tỷ lệ 1:{detailScale} (phóng {view.Magnification:0.##} lần; đổi tỷ lệ / ký hiệu: bấm khung tên của trích đoạn)."
-                    + " Sửa mặt bằng / dời khung vùng trích → \"⟳ Cập nhật tất cả\" để vẽ lại trích đoạn.");
+                    + " Dời, kéo khung vùng trích thì trích đoạn vẽ lại theo ngay; sửa mặt bằng thì bấm ⟳.");
                 PrintWarnings(ed, warnings);
             });
         }
@@ -529,7 +529,7 @@ namespace TPArch.Module.Project.Commands
                 ed.WriteMessage(
                     $"\nTP-Arch: đã tạo {what} {label} — {source}"
                     + (elevation ? " (hình chiếu, đã che khuất)." : " (phần bị cắt tô đặc, phía sau nét mảnh).")
-                    + " Sửa mô hình, dời / xoay đường cắt hoặc đổi cos tầng → \"⟳ Cập nhật tất cả\".");
+                    + $" Dời, kéo, lật đường cắt thì {what} vẽ lại theo ngay; sửa tường, cửa, cos tầng thì bấm ⟳.");
                 PrintWarnings(ed, warnings);
             });
         }

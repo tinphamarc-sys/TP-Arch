@@ -69,12 +69,50 @@ namespace TPArch.Core.Project
         [DataMember(Name = "boundaryHandle", Order = 12)]
         public long BoundaryHandle { get; set; }
 
+        /// <summary>Mã vùng trích khung này bám (<see cref="CalloutBoundary.DetailId"/>) khi khác <see cref="Id"/> — khung chép thêm là hình thứ hai của cùng vùng. Rỗng = <see cref="Id"/>.</summary>
+        [DataMember(Name = "boundaryId", Order = 13, EmitDefaultValue = false)]
+        public string BoundaryId { get; set; } = null!;
+
+        [DataMember(Name = "hideAxes", Order = 14, EmitDefaultValue = false)]
+        public bool HideAxes { get; set; }
+
+        [DataMember(Name = "hideDims", Order = 15, EmitDefaultValue = false)]
+        public bool HideDims { get; set; }
+
+        /// <summary>Chữ người dùng gõ riêng dưới khung (<see cref="ViewTexts"/>).</summary>
+        [DataMember(Name = "texts", Order = 16, EmitDefaultValue = false)]
+        public Dictionary<string, string> Texts { get; set; } = null!;
+
+        /// <summary>Mã vùng trích khung này bám.</summary>
+        public string BoundaryKey => string.IsNullOrEmpty(BoundaryId) ? Id : BoundaryId;
+
         public Vector2 Center => new Vector2(CenterX, CenterY);
+
+        /// <summary>Vùng trích khung này đang vẽ theo.</summary>
+        public (Vector2 Center, double Angle, double Width, double Height) Region
+        {
+            get => (Center, Angle, Width, Height);
+            set
+            {
+                CenterX = value.Center.X;
+                CenterY = value.Center.Y;
+                Angle = value.Angle;
+                Width = value.Width;
+                Height = value.Height;
+            }
+        }
 
         public double Magnification => DetailRules.Magnification(PlanScale, DetailScale);
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            BoundaryId ??= string.Empty;
+            Texts ??= new Dictionary<string, string>();
+        }
 
         private void SetDefaults()
         {
@@ -84,6 +122,8 @@ namespace TPArch.Core.Project
             LevelId = string.Empty;
             DetailScale = 25;
             PlanScale = 100;
+            BoundaryId = string.Empty;
+            Texts = new Dictionary<string, string>();
         }
     }
 
@@ -108,13 +148,21 @@ namespace TPArch.Core.Project
         [DataMember(Name = "height", Order = 4)]
         public double Height { get; set; }
 
+        /// <summary>Chữ người dùng gõ riêng trong vòng tròn (<see cref="ViewTexts"/>).</summary>
+        [DataMember(Name = "texts", Order = 5, EmitDefaultValue = false)]
+        public Dictionary<string, string> Texts { get; set; } = null!;
+
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context) => Texts ??= new Dictionary<string, string>();
 
         private void SetDefaults()
         {
             DetailId = string.Empty;
             Name = string.Empty;
+            Texts = new Dictionary<string, string>();
         }
     }
 
@@ -160,6 +208,9 @@ namespace TPArch.Core.Project
         public string Text { get; set; } = string.Empty;
 
         public Vector2 TextAt { get; set; }
+
+        /// <summary>Đo từ đâu tới đâu ("1 - 2", "Tầng 1 - Tầng 2"), để vẽ lại bao nhiêu lần vẫn nhận ra dim đó; rỗng = không đặt tên.</summary>
+        public string Between { get; set; } = string.Empty;
 
         /// <summary>Dim theo phương đứng (chữ xoay 90°).</summary>
         public bool Vertical { get; set; }

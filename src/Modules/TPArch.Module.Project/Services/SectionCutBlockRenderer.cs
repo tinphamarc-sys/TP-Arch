@@ -98,6 +98,7 @@ namespace TPArch.Module.Project.Services
             reference.SetByLayer();
             AppendMappedAttributes(reference, blockId, SectionCutBlocks.Attributes(cut, CutBlockMap), null);
             SetCutParameters(reference, cut);
+            cut.Symbol = CutBlockMap.BlockName;
             EnvelopeStore.Write(_tr, reference, SectionStorage.Cuts.Wrap(cut));
             Fingerprints.Stamp(_tr, reference, SymbolObjects.CutBimId(cut.SectionId), BimKinds.SectionCut);
             return id;
@@ -132,6 +133,7 @@ namespace TPArch.Module.Project.Services
 
             AppendMappedAttributes(reference, blockId, values, present); // thuộc tính công ty mới thêm vào block
             SetCutParameters(reference, cut);
+            cut.Symbol = CutBlockMap.BlockName;
             EnvelopeStore.Write(_tr, reference, SectionStorage.Cuts.Wrap(cut));
             Fingerprints.Stamp(_tr, reference, SymbolObjects.CutBimId(cut.SectionId), BimKinds.SectionCut);
             reference.RecordGraphicsModified(true);

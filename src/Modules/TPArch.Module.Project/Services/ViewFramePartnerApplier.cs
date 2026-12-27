@@ -2,24 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
-using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interop;
-using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
 
 namespace TPArch.Module.Project.Services
 {
     /// <summary>
-    /// Bộ áp thay đổi của đối tác cho ĐƯỜNG CẮT, KHUNG MẶT CẮT, KHUNG VÙNG TRÍCH, KHUNG TRÍCH ĐOẠN (ADR-0011 I7b) — một lớp, đăng ký bốn loại:
-    /// <list type="bullet">
-    /// <item>đường cắt / vùng trích: sửa ký hiệu (đổi tên, khung đi kèm vẽ lại), dời / xoay (lật đường cắt = đổi phía nhìn), xóa;</item>
-    /// <item>khung mặt cắt / trích đoạn: sửa TEN_BAN_VE / TY_LE, dời, xóa.</item>
-    /// </list>
-    /// Bản sao / chèn thêm → chưa hỗ trợ (tạo bằng tool). Kiểm tra sau: đối tượng còn vân tay.
+    /// Bộ áp thay đổi của đối tác cho ĐƯỜNG CẮT, KHUNG MẶT CẮT, KHUNG VÙNG TRÍCH, KHUNG TRÍCH ĐOẠN (ADR-0011 I7b) — một lớp, đăng ký bốn loại. Đối tác làm gì với bản của họ thì
+    /// làm y như vậy với bản của bạn (dời, xoay, lật, phóng, gõ chữ, kéo tham số khối động), rồi để <see cref="ViewFrameSync"/> nhận và vẽ lại như khi chính bạn vừa sửa. Bản chép
+    /// trong file riêng của đối tác → chưa hỗ trợ (tạo bằng tool).
     /// </summary>
     internal sealed class ViewFramePartnerApplier : IPartnerApplier
     {
@@ -30,14 +25,17 @@ namespace TPArch.Module.Project.Services
 
         public string Kind { get; }
 
+        private bool IsFrame => Kind == BimKinds.Section || Kind == BimKinds.Detail;
+
         public PartnerApplyResult Apply(Transaction tr, Database db, PartnerChange change)
         {
-            if (change.ChangeType == ChangeTypes.Added || change.ChangeType == ChangeTypes.Copied)
+            bool copied = change.ChangeType == ChangeTypes.Copied;
+            if (change.ChangeType == ChangeTypes.Added || (copied && !change.InOpenFile))
             {
                 return PartnerApplyResult.NotSupported("Mặt cắt / trích đoạn mới tạo bằng tool (Khung nhìn) — bản đối tác chép / chèn chưa có dữ liệu riêng.");
             }
 
-            ObjectId myId = Live(db, change.MyHandle);
+            ObjectId myId = copied ? ObjectId.Null : Live(db, change.MyHandle);
             if (myId.IsNull && change.InOpenFile)
             {
                 if (change.ChangeType == ChangeTypes.Deleted)
@@ -53,8 +51,8 @@ namespace TPArch.Module.Project.Services
                 return PartnerApplyResult.Failed("Không còn đối tượng này trong file của bạn.");
             }
 
-            var reference = (BlockReference)tr.GetObject(myId, OpenMode.ForWrite, false, true);
-            if (ViewFrameSync.KindOf(tr, reference) != Kind)
+            var reference = tr.GetObject(myId, OpenMode.ForRead) as BlockReference;
+            if (reference is null || !(ViewFrameItem.Read(tr, reference) is ViewFrameItem item) || item.Kind != Kind)
             {
                 return PartnerApplyResult.Failed("Đối tượng trong file của bạn không đọc được dữ liệu BIM.");
             }
@@ -62,8 +60,8 @@ namespace TPArch.Module.Project.Services
             var result = new PartnerApplyResult();
             if (change.ChangeType == ChangeTypes.Deleted)
             {
-                reference.Erase();
-                if (Kind == BimKinds.SectionCut || Kind == BimKinds.Callout)
+                tr.ForWriting(reference).Erase();
+                if (!IsFrame)
                 {
                     result.Warnings.Add("Khung mặt cắt / trích đoạn đi kèm vẫn giữ (xóa riêng nếu không dùng).");
                 }
@@ -74,178 +72,73 @@ namespace TPArch.Module.Project.Services
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
             ProjectModel project = ProjectRuntime.Service?.GetCurrent() ?? new ProjectModel();
             var renderer = new ViewRenderer(tr, db, settings, project);
-            List<FieldChange> edits = change.Fields.Where(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)).ToList();
-            bool moved = change.Fields.Any(f => f.Field == ChangeFields.Position || f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror
-                || ((Kind == BimKinds.Section || Kind == BimKinds.Detail) && f.Field == ChangeFields.Scale && change.InOpenFile));
-            bool frame = Kind == BimKinds.Section || Kind == BimKinds.Detail;
-            if (frame && change.Fields.Any(f => f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror || f.Field == ChangeFields.Scale))
+            if (!change.InOpenFile) // file đang mở: bản vẽ đã mang sẵn thay đổi, chỉ còn nhận
             {
-                result.Warnings.Add("Khung mặt cắt / trích đoạn luôn thẳng, tỷ lệ 1 — bỏ xoay / lật / co giãn (đổi tỷ lệ: sửa TY_LE).");
-            }
-            else if (change.Fields.Any(f => f.Field == ChangeFields.Scale) && !change.InOpenFile)
-            {
-                result.Warnings.Add("Bỏ qua co giãn (SCALE) — đổi cỡ vùng trích / chiều dài đường cắt bằng tool.");
-            }
-
-            if (moved && !change.InOpenFile && (change.Base is null || change.Theirs is null))
-            {
-                return PartnerApplyResult.Failed("Thiếu vân tay gốc / hiện trạng của đối tượng.");
-            }
-
-            DataEnvelope envelope = EnvelopeStore.Read(tr, reference)!;
-            SymbolSyncResult edited;
-            BlockReference? follow = null;
-            switch (Kind)
-            {
-                case BimKinds.SectionCut:
+                if (change.Base is null || change.Theirs is null)
                 {
-                    SectionCut cut = SectionStorage.Cuts.Unwrap(envelope);
-                    bool custom = renderer.IsCustomCut(reference); // I8d: block động ký hiệu mặt cắt của công ty
-                    edited = SymbolObjects.ApplyCutName(cut, SectionCutBlocks.ToCutFields(renderer.CutBlockMap, edits)); // tool / block công ty
-                    if (!edited.Ok)
-                    {
-                        return PartnerApplyResult.Failed(string.Join(" ", edited.Errors));
-                    }
-
-                    if (moved && !change.InOpenFile)
-                    {
-                        Move(reference, change, keepMirror: true);
-                    }
-
-                    bool reshaped = false;
-                    if (custom && change.Fields.Any(f => f.Field.StartsWith(ChangeFields.DynamicPrefix, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        if (!change.InOpenFile)
-                        {
-                            DynamicBlocks.ApplyChanges(reference, change.Fields, result.Warnings); // tham số đối tác kéo → block của bạn
-                        }
-
-                        double length = cut.Length;
-                        bool lookLeft = cut.LookLeft;
-                        renderer.ReadCustomCut(reference, cut);
-                        reshaped = Math.Abs(cut.Length - length) > TPArch.Core.Geometry.Tolerance.Length || cut.LookLeft != lookLeft;
-                    }
-
-                    moved |= reshaped;
-                    if (!(moved || edited.Changed))
-                    {
-                        break;
-                    }
-
-                    myId = renderer.UpdateCut(reference, cut); // đổi kiểu ký hiệu → reference mới
-                    follow = ViewFrameSync.FindSection(tr, db, cut.SectionId); // khung mặt cắt bám đường cắt (tên, vị trí, phía nhìn)
-                    break;
+                    return PartnerApplyResult.Failed("Thiếu vân tay gốc / hiện trạng của đối tượng.");
                 }
 
-                case BimKinds.Callout:
+                if (!Repeat(tr, renderer, item, change, result.Warnings))
                 {
-                    CalloutBoundary callout = DetailStorage.Callouts.Unwrap(envelope);
-                    edited = SymbolObjects.ApplyCalloutName(callout, edits);
-                    if (!edited.Ok)
-                    {
-                        return PartnerApplyResult.Failed(string.Join(" ", edited.Errors));
-                    }
-
-                    if (moved && !change.InOpenFile)
-                    {
-                        if (BimPose.MirrorChanged(change.Base!, change.Theirs!))
-                        {
-                            MoveFrame(reference, change); // lật: chỉ dời tâm, giữ góc (góc ảnh trục X lật ngược → nét chép xoay ngược 180°)
-                            result.Warnings.Add("Bỏ qua lật khung vùng trích (chữ luôn đọc xuôi) — chỉ dời theo.");
-                        }
-                        else
-                        {
-                            Move(reference, change, keepMirror: false);
-                        }
-                    }
-
-                    if (!(moved || edited.Changed))
-                    {
-                        break;
-                    }
-
-                    renderer.UpdateCallout(reference, callout);
-                    follow = ViewFrameSync.FindDetail(tr, db, callout.DetailId);
-                    break;
-                }
-
-                case BimKinds.Section:
-                {
-                    SectionView view = SectionStorage.Sections.Unwrap(envelope);
-                    edited = SymbolObjects.ApplySectionTitle(view, edits, renderer.SectionAutoTitle(view));
-                    if (!edited.Ok)
-                    {
-                        return PartnerApplyResult.Failed(string.Join(" ", edited.Errors));
-                    }
-
-                    if (moved && !change.InOpenFile)
-                    {
-                        MoveFrame(reference, change);
-                    }
-
-                    if (moved || edited.Changed)
-                    {
-                        renderer.UpdateSection(reference, view);
-                    }
-
-                    break;
-                }
-
-                default:
-                {
-                    DetailView view = DetailStorage.Details.Unwrap(envelope);
-                    edited = SymbolObjects.ApplyDetailTitle(view, edits);
-                    if (!edited.Ok)
-                    {
-                        return PartnerApplyResult.Failed(string.Join(" ", edited.Errors));
-                    }
-
-                    if (moved && !change.InOpenFile)
-                    {
-                        MoveFrame(reference, change);
-                    }
-
-                    if (moved || edited.Changed)
-                    {
-                        renderer.UpdateDetail(reference, view);
-                    }
-
-                    break;
+                    return PartnerApplyResult.NotSupported(result.Warnings.Count > 0 ? string.Join(" ", result.Warnings) : "Không có thay đổi nào áp được.");
                 }
             }
 
-            result.Warnings.AddRange(edited.Notes);
-            if (!(moved || edited.Changed))
-            {
-                return PartnerApplyResult.NotSupported(result.Warnings.Count > 0 ? string.Join(" ", result.Warnings) : "Không có thay đổi nào áp được.");
-            }
-
-            var messages = new List<string>();
-            ViewFrameSync.Follow(tr, renderer, follow, messages);
-            result.Warnings.AddRange(messages);
+            ViewFrameSync.Run(tr, db, renderer, new[] { reference.Handle.Value }, all: false, result.Warnings);
             result.Warnings.AddRange(renderer.Warnings);
-            return Fingerprints.Read(tr, tr.GetObject(myId, OpenMode.ForRead)) is null
+            return !reference.IsErased && Fingerprints.Read(tr, reference) is null // đã xóa = đường cắt đổi kiểu ký hiệu, bản chèn mới thay
                 ? PartnerApplyResult.Failed("Vẽ lại xong không đọc được dữ liệu BIM — đã hoàn tác.")
                 : result;
         }
 
-        /// <summary>Dời / xoay đường cắt / vùng trích của bạn theo phép biến đổi đối tác làm; lật (tỷ lệ Y âm) chỉ giữ cho đường cắt.</summary>
-        private static void Move(BlockReference reference, PartnerChange change, bool keepMirror)
+        /// <summary>Làm lại trên bản của bạn đúng điều đối tác đã làm trên bản của họ. Không có gì làm được → false.</summary>
+        private bool Repeat(Transaction tr, ViewRenderer renderer, ViewFrameItem item, PartnerChange change, ICollection<string> warnings)
         {
-            Scale3d scale = reference.ScaleFactors;
-            (Vector2 at, double rotation, double scaleY) = BimPose.Apply(BimPose.Map(change.Base!, change.Theirs!),
-                new Vector2(reference.Position.X, reference.Position.Y), reference.Rotation, scale.X, scale.Y);
-            reference.Position = at.ToPoint3d();
-            reference.Rotation = rotation;
-            double y = keepMirror && scaleY < 0 ? -Math.Abs(scale.Y) : Math.Abs(scale.Y);
-            reference.ScaleFactors = new Scale3d(Math.Abs(scale.X), y, scale.Z);
+            BlockPose mine = item.After, pose = Follow(renderer, item, BlockPose.Of(change.Base!), BlockPose.Of(change.Theirs!), warnings);
+            bool any = !pose.Near(mine);
+            if (any)
+            {
+                renderer.Place(item.Reference, pose);
+            }
+
+            if (change.Fields.Any(f => f.Field.StartsWith(ChangeFields.DynamicPrefix, StringComparison.OrdinalIgnoreCase)))
+            {
+                any |= DynamicBlocks.ApplyChanges(tr.ForWriting(item.Reference), change.Fields, warnings) > 0; // khối động ký hiệu mặt cắt của công ty (I8d)
+            }
+
+            var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (FieldChange typed in change.Fields.Where(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)))
+            {
+                texts[typed.Field.Substring(ChangeFields.AttributePrefix.Length)] = typed.After;
+            }
+
+            if (texts.Count > 0 && !ToolBlocks.HasTexts(tr, item.Reference, texts))
+            {
+                ToolBlocks.SetTexts(tr, item.Reference, texts);
+                any = true;
+            }
+
+            return any;
         }
 
-        /// <summary>Chỉ dời điểm chèn theo phép biến đổi (khung mặt cắt / trích đoạn luôn thẳng, góc 0; vùng trích bị lật).</summary>
-        private static void MoveFrame(BlockReference reference, PartnerChange change)
+        /// <summary>
+        /// Chỗ mới của bản của bạn. Khung hình: chỉ dời và xoay quanh tâm hình. Đối tác lật, phóng cả bản vẽ thì đường cắt của họ cũng lật, cũng to → hình vẽ lại theo đường cắt đã lật, đã
+        /// to rồi, khung lật hay to thêm nữa là sai hai lần (<see cref="FrameFollow"/>); mà ở đây chỉ thấy từng thay đổi một.
+        /// </summary>
+        private BlockPose Follow(ViewRenderer renderer, ViewFrameItem item, BlockPose before, BlockPose after, ICollection<string> warnings)
         {
-            Vector2 at = BimPose.Map(change.Base!, change.Theirs!)(new Vector2(reference.Position.X, reference.Position.Y));
-            reference.Position = at.ToPoint3d();
+            BlockPose mine = item.After, pose = mine.Carried(before, after);
+            bool flipped = pose.Mirrored != mine.Mirrored;
+            if (!IsFrame || !(flipped || Math.Abs((pose.Size / mine.Size) - 1) > 1e-6))
+            {
+                return pose;
+            }
+
+            warnings.Add("Khung hình chỉ dời / xoay theo, không lật / phóng (hình vẽ lại theo đường cắt).");
+            Vector2 middle = renderer.FrameMiddle(item);
+            var turned = new BlockPose(pose.At, flipped ? mine.Turn : pose.Turn, mine.ScaleX, mine.ScaleY); // lật: ảnh của trục X quay ngược, không phải ý xoay
+            return new BlockPose(turned.At + pose.Apply(middle) - turned.Apply(middle), turned.X, turned.Y);
         }
 
         private static ObjectId Live(Database db, long handle) =>

@@ -14,7 +14,7 @@ namespace TPArch.Module.Project.Services
     /// <summary>
     /// Đồng bộ ký hiệu cos / tên bản vẽ sửa bằng lệnh AutoCAD trong phiên (ADR-0011 I7): EATTEDIT / Properties sửa COS → gắn tầng / lệch cos;
     /// sửa TEN_BAN_VE / TY_LE → tên riêng / tỷ lệ của khung mặt bằng (sai → về như cũ + báo); dời / xoay / COPY ký hiệu cos → vân tay mới (bản
-    /// sao = ký hiệu mới). Đường cắt / khung mặt cắt / vùng trích / trích đoạn (I7b): <see cref="ViewFrameSync"/>. Bộ theo dõi dùng chung:
+    /// sao = ký hiệu mới). Đường cắt, khung mặt cắt, vùng trích, trích đoạn đi riêng ở lượt cuối (<see cref="ViewFrameSync"/>). Bộ theo dõi dùng chung:
     /// <see cref="EditSync"/> → <c>TPA_SYMBOL_SYNC_AUTO</c>.
     /// </summary>
     internal static class SymbolEditSync
@@ -26,9 +26,7 @@ namespace TPArch.Module.Project.Services
                 if (Fingerprints.Read(tr, reference) is BimFingerprint stored
                     && (stored.Handle != reference.Handle.Value
                         || ToolBlocks.RelevantChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0
-                        || ((stored.Kind == BimKinds.LevelMark || stored.Kind == BimKinds.SectionCut)
-                            && ToolBlocks.DynamicChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0)
-                        || ViewFrameSync.IsTilted(tr, reference)
+                        || (stored.Kind == BimKinds.LevelMark && ToolBlocks.DynamicChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0)
                         || (stored.Kind == BimKinds.Grid && GridSync.Tilted(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)))))
                 {
                     return true;
@@ -62,9 +60,8 @@ namespace TPArch.Module.Project.Services
 
                 BimFingerprint actual = Fingerprints.Capture(tr, item, stored.BimId, stored.Kind);
                 List<FieldChange> fields = ToolBlocks.RelevantChanges(stored, actual);
-                bool dynamicEdited = (stored.Kind == BimKinds.LevelMark || stored.Kind == BimKinds.SectionCut) // I8c cos / I8d đường cắt block động
-                    && ToolBlocks.DynamicChanges(stored, actual).Count > 0;
-                if (stored.Handle == item.Handle.Value && fields.Count == 0 && !dynamicEdited && !ViewFrameSync.IsTilted(tr, item)
+                bool dynamicEdited = stored.Kind == BimKinds.LevelMark && ToolBlocks.DynamicChanges(stored, actual).Count > 0; // I8c: ký hiệu cos là block động
+                if (stored.Handle == item.Handle.Value && fields.Count == 0 && !dynamicEdited
                     && !(stored.Kind == BimKinds.Grid && GridSync.Tilted(stored, actual)))
                 {
                     continue;
@@ -75,10 +72,6 @@ namespace TPArch.Module.Project.Services
                 if (GridReader.TryRead(tr, reference) != null)
                 {
                     GridSync.Sync(tr, db, settings, project, reference, stored, edits, messages, gridEdits);
-                }
-                else if (ViewFrameSync.KindOf(tr, reference) != null)
-                {
-                    ViewFrameSync.Sync(tr, db, renderer, reference, stored, edits, messages);
                 }
                 else if (ViewReader.TryReadMark(tr, reference) is LevelMark mark)
                 {
@@ -142,6 +135,11 @@ namespace TPArch.Module.Project.Services
 
             // Đổi tên trục MỘT lần sau khi mọi block lưới đã xong (vẽ lại hàng loạt không ghi đè block chưa tới lượt).
             gridRenames = GridSync.Finish(tr, db, settings, project, gridEdits, messages).Renamed;
+            if (scope is null)
+            {
+                ViewFrameSync.Run(tr, db, renderer, ViewReader.FrameIds(tr, db, renderer.CutBlockMap).Select(id => id.Handle.Value).ToList(), all: false, messages); // gõ lệnh tay = cả bản vẽ
+            }
+
             messages.AddRange(renderer.Warnings);
             return messages;
         }
@@ -173,7 +171,7 @@ namespace TPArch.Module.Project.Services
 
                 var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                 if (!reference.ExtensionDictionary.IsNull && (ViewReader.TryReadMark(tr, reference) != null || ViewReader.TryReadPlan(tr, reference) != null
-                    || ViewFrameSync.KindOf(tr, reference) != null || GridReader.TryRead(tr, reference) != null))
+                    || GridReader.TryRead(tr, reference) != null))
                 {
                     yield return reference;
                 }

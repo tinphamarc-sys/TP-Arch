@@ -70,6 +70,7 @@ namespace TPArch.Module.Project
         public const string ViewUpdate = TpaCommandNames.ViewUpdate;     // Cập nhật mọi khung mặt bằng + ký hiệu cos theo khung công trình (P2c-3)
         public const string SymbolSync = "TPA_SYMBOL_SYNC";         // Đồng bộ ký hiệu cos / tên bản vẽ sửa bằng lệnh AutoCAD — cả Model (ADR-0011 I7)
         public const string SymbolSyncAuto = "TPA_SYMBOL_SYNC_AUTO"; // Như trên, chỉ đối tượng vừa sửa trong phiên (EditSync tự gửi)
+        public const string ViewFollowAuto = "TPA_VIEW_FOLLOW_AUTO"; // Đường cắt, vùng trích, khung hình vừa sửa: đúng hình của nó vẽ lại (EditSync tự gửi sau cùng)
         public const string GridForm = TpaCommandNames.GridForm; // Bảng lưới trục chung (v2 từ G2) → cập nhật mọi block lưới (P2c)
         public const string GridFromCurves = "TPA_GRID_FROM_CURVES"; // Nét CAD → trục: chọn line / arc / pline → gợi ý nhóm → bảng lưới (G2)
         public const string GridQuick = "TPA_GRID_QUICK";       // Vẽ lưới: bảng gọn (khoảng + tên đầu hai phương, mẫu ★) → bấm điểm gốc → một lưới RIÊNG (V4 06/12)

@@ -301,10 +301,14 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// Như <see cref="Prepare"/> nhưng GIỮ nội dung: nét, chữ người dùng thêm hoặc sửa khi mở khối (BEDIT / REFEDIT) còn nguyên (AGENTS mục 29). Đang dùng chung với bản khác (COPY), ẩn danh cũ hoặc không đúng
         /// tiền tố → chép cả nội dung sang block mới; còn lại chỉ đổi tên nếu cần. Nét của tool: bộ vẽ sửa tại chỗ sau khi gọi.
         /// </summary>
-        public static ObjectId Own(Transaction tr, Database db, BlockReference reference, string name, string prefix, string comment)
+        /// <param name="ignoreNestedCopies">Bản chép nằm trong khối khác (trích đoạn, bộ triển khai) không tính là dùng chung.</param>
+        /// <param name="keepName">Khối của tool mà người dùng đã đổi tên (RENAME): dùng tiếp, giữ tên họ đặt.</param>
+        public static ObjectId Own(Transaction tr, Database db, BlockReference reference, string name, string prefix, string comment, bool ignoreNestedCopies = false,
+            bool keepName = false)
         {
             var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
-            if (CountLiveReferences(block) > 1 || block.IsAnonymous || !Is(block.Name, prefix))
+            bool renamed = keepName && !block.IsAnonymous && !Is(block.Name, prefix) && block.Comments == comment;
+            if ((ignoreNestedCopies ? CountTopLevelReferences(tr, block) : CountLiveReferences(block)) > 1 || block.IsAnonymous || (!renamed && !Is(block.Name, prefix)))
             {
                 ObjectId oldId = block.ObjectId;
                 ObjectId madeId = Create(tr, db, name, comment);
@@ -320,13 +324,28 @@ namespace TPArch.Cad.AutoCAD.Interop
                 return madeId;
             }
 
-            string wanted = string.Equals(block.Name, Real(tr, db, name), StringComparison.OrdinalIgnoreCase) ? block.Name : FreeName(tr, db, name, block.ObjectId);
+            string wanted = renamed || string.Equals(block.Name, Real(tr, db, name), StringComparison.OrdinalIgnoreCase) ? block.Name : FreeName(tr, db, name, block.ObjectId);
             if (!string.Equals(block.Name, wanted, StringComparison.OrdinalIgnoreCase))
             {
                 tr.ForWriting(block).Name = wanted;
             }
 
             return block.ObjectId;
+        }
+
+        /// <summary>
+        /// Khối do tool vẽ: tên có tiền tố, khối ẩn danh của bản vẽ cũ, hoặc người dùng chỉ đổi tên (còn ghi chú của tool). Khối động, khối khác người dùng tự thay vào → false: tool
+        /// chỉ thay chữ, không vẽ đè (người dùng 02/12).
+        /// </summary>
+        public static bool Ours(Transaction tr, BlockReference reference, string prefix, string comment)
+        {
+            if (reference.IsDynamicBlock)
+            {
+                return false;
+            }
+
+            var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            return block.IsAnonymous || Is(block.Name, prefix) || block.Comments == comment;
         }
 
         /// <summary>Không còn bản chèn nào, và không bản chèn nào vừa xóa còn trở lại được (<see cref="EditSync.MayComeBack"/>).</summary>

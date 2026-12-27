@@ -202,7 +202,7 @@ namespace TPArch.Cad.AutoCAD
         }
 
         /// <summary>
-        /// Đối tượng tool vẽ: có XData của một RegApp TP-Arch (TPA, TPA_TRUC, TPA_REPR…). Dấu <see cref="BlockParts.App"/> không tính: nó chỉ có nghĩa trong khối, còn nét rời mang nó là nét của người
+        /// Đối tượng tool vẽ: có XData của một RegApp TP-Arch (TPA, TPA_TRUC, TPA_REPR…). Dấu <see cref="BlockParts.App"/>, <see cref="TPArch.Core.Project.PartMark.App"/> không tính: chỉ có nghĩa trong khối, còn nét rời mang nó là nét của người
         /// dùng (dầm đã EXPLODE).
         /// </summary>
         public static bool HasToolData(DBObject obj)
@@ -217,7 +217,8 @@ namespace TPArch.Cad.AutoCAD
                 foreach (TypedValue value in data)
                 {
                     if (value.TypeCode == (short)DxfCode.ExtendedDataRegAppName && value.Value is string app
-                        && app.StartsWith(SymbolTables.RegAppName, StringComparison.OrdinalIgnoreCase) && !string.Equals(app, BlockParts.App, StringComparison.OrdinalIgnoreCase))
+                        && app.StartsWith(SymbolTables.RegAppName, StringComparison.OrdinalIgnoreCase) && !string.Equals(app, BlockParts.App, StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(app, TPArch.Core.Project.PartMark.App, StringComparison.OrdinalIgnoreCase))
                     {
                         return true;
                     }
