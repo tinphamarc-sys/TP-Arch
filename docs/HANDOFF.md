@@ -5,7 +5,7 @@
 
 ## CHỜ người dùng
 - Nút gạt ở **Lưới trục** + "Cùng phía | Riêng": đề xuất bỏ. Panel **Cửa**: đề xuất giữ.
-- **Khoan phát hành 0.7.0**: `main` đang còn nút hình to và hàng Bằng · Cắt · Đứng mà người dùng không muốn. Chờ PR #PRNUM vào `thu-nghiem`, người dùng nói "gộp main", rồi mới bấm phát hành.
+- **Khoan phát hành 0.7.0**: `main` đang còn nút hình to và hàng Bằng · Cắt · Đứng mà người dùng không muốn. Chờ PR #187 vào `thu-nghiem`, người dùng nói "gộp main", rồi mới bấm phát hành.
 - PR #35 (cửa sổ 3D, nhánh cũ `claude/m1-bim-scene`, xung đột 27 file): còn cần không.
 
 ## Người dùng chốt 28/12
@@ -33,7 +33,7 @@ icon nét 20 px, không nền; nút lấy từ nét CAD vào nhóm Chuẩn hóa;
 
 | Lượt | Việc | PR | F |
 | --- | --- | --- | --- |
-| 24 | nút icon nét mảnh, một tab Vẽ, đổi hình bằng C / D / M (ADR-0037) | #PRNUM | 2328–2333 |
+| 24 | nút icon nét mảnh, một tab Vẽ, đổi hình bằng C / D / M (ADR-0037) | #187 | 2328–2333 |
 | 23 | bảng nhỏ "Khung nhìn": mặt cắt, mặt đứng, trích đoạn | #186 | 2310–2316 |
 | 22 | rà "tự do" phần 8: đường cắt, khung mặt cắt, vùng trích, trích đoạn | #185 | 2302–2309 |
 | 21 | sửa lỗi mặt cắt, mặt đứng, 3D mất tường (có từ 01/12, **bản phát hành 0.6.x cũng bị**; bản vẽ cũ bấm ⟳ là đủ) | #184 | 2299–2301 |
@@ -67,7 +67,7 @@ icon nét 20 px, không nền; nút lấy từ nét CAD vào nhóm Chuẩn hóa;
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát #PRNUM (nút nét mảnh), rồi soát bù #161–#186**: tất cả đã vào `main` ngày 27/12 theo lời người dùng ("pr vào main") trước khi soát; lời nhờ ở PR #158. Thấy lỗi thì mở PR sửa vào `thu-nghiem` hoặc ghi vào #158.
+**Việc tiếp: soát #187 (nút nét mảnh), rồi soát bù #161–#186**: tất cả đã vào `main` ngày 27/12 theo lời người dùng ("pr vào main") trước khi soát; lời nhờ ở PR #158. Thấy lỗi thì mở PR sửa vào `thu-nghiem` hoặc ghi vào #158.
 
 ## Cách người dùng làm việc
 - Treo máy cho hai AI tự làm (`docs/HAI-AI.md`), ít thời gian ngồi duyệt. Báo bằng tiếng Việt ngắn, dễ hiểu.
