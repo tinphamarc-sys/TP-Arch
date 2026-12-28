@@ -5,14 +5,20 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
-- **Vẽ trên mặt cắt, mặt đứng**: đang trong lệnh vẽ, gõ **C** (mặt cắt), **D** (mặt đứng) hoặc **M** (mặt bằng). Sàn, dầm, tường, cột vẫn bằng đúng các nút quen; các lệnh sau vẽ tiếp ở hình đó. Tường bấm một lần là đầy từ sàn tới đáy dầm, dầm tự treo dưới sàn, có sẵn hatch và lớp trát. Không cần tầng, trục hay mặt bằng.
+- **Nút công cụ nét mảnh, gọn hơn**: icon vẽ lại nhỏ và tinh, mỗi icon là hình của thứ sẽ vẽ ra; cả tab Vẽ thấy hết trên một màn hình. Tab đi theo thứ tự làm hồ sơ (Dự án · Trục & Cos · Vẽ · Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn · Hồ sơ); nút ở góc phải trên cùng hiện hoặc ẩn tên tab.
+- **Đổi mặt bằng, mặt cắt, mặt đứng ngay trên dòng lệnh**: đang trong lệnh vẽ, gõ **C** (mặt cắt), **D** (mặt đứng) hoặc **M** (mặt bằng), các lệnh sau vẽ tiếp ở hình đó. Ba nút Bằng · Cắt · Đứng ở đầu tab không còn.
+- Mặt bằng kiến trúc, kích thước, nội thất, lát sàn, trần, kết cấu: mỗi loại một nút, bấm là quét rồi đặt ngay. Mẫu phòng, mẫu dự án cũng bấm là làm; lỡ xóa mẫu phòng thì bấm **Hoàn tác**.
+- Gõ số khi vẽ trên mặt cắt, mặt đứng, dời đồ nội thất: tay chạm chuột đúng lúc bấm Enter thì số vẫn đúng như đã gõ (trước đây có lúc lệch vài mm).
+
+## 0.6.4 — 2026-12-28
+- **Vẽ trên mặt cắt, mặt đứng**: đầu tab Kiến trúc có ba nút Bằng · Cắt · Đứng. Chọn Cắt rồi vẽ sàn, dầm, tường, cột bằng đúng các nút quen: tường bấm một lần là đầy từ sàn tới đáy dầm, dầm tự treo dưới sàn, có sẵn hatch và lớp trát. Không cần tầng, trục hay mặt bằng.
 - Món vẽ trên mặt cắt là nét AutoCAD thường: dời, xoay, kéo, co giãn, chép thoải mái, hatch và số đo theo hình mới. Bảng nhỏ có **hình của món, gõ số ngay trên đường dim**; nét có sẵn thì bấm N Từ nét.
-- **Đặt cửa, cửa sổ, hốc ngay trên mặt cắt, mặt đứng**: gõ C, bấm một lần vào tường là tường tự hở, có sẵn lanh tô, vữa bọc, khung kính, đáy cửa đúng cao từ sàn. Gõ D thì ra ô cửa đúng cỡ. Cùng mã D1, S1… với mặt bằng.
+- **Đặt cửa, cửa sổ, hốc ngay trên mặt cắt, mặt đứng**: chọn Cắt, bấm một lần vào tường là tường tự hở, có sẵn lanh tô, vữa bọc, khung kính, đáy cửa đúng cao từ sàn. Chọn Đứng thì ra ô cửa đúng cỡ. Cùng mã D1, S1… với mặt bằng.
 - Dời, chép, kéo, xóa cửa trên mặt cắt bằng lệnh AutoCAD thoải mái: chỗ cũ tường tự liền, chỗ mới tự hở. Bấm cửa thì gõ cao, cao đáy, lanh tô ngay trên hình của bảng nhỏ.
 - Cửa trên mặt cắt, mặt đứng là **một khối**: bấm vào kính, khung hay cánh đều là cả cửa. Mã cửa đã có mẫu thì vẽ đúng mẫu đó; đổi mẫu ở mặt bằng hoặc sửa block thì các hình đổi theo. Ba nút chọn chỗ đứng trong tường, V đổi phía mở.
-- **Chỉ trần, len trên mặt cắt, mặt đứng**: gõ C hoặc D, bấm một lần giữa phòng là xong cả dải, từ mặt tường này sang mặt tường kia. Len trên mặt đứng tự dừng ở cửa. Bảng nhỏ có hình của dải, bấm vào đầu nào thì đổi kiểu đầu đó.
-- **Đặt đồ nội thất trên mặt cắt, mặt đứng**: gõ C hoặc D rồi đặt như ở mặt bằng, món tự đứng trên sàn, áp sát tường, cửa và món bên cạnh; tủ bếp trên treo đúng cao. Đầu bảng nhỏ có ba hình Bằng · Đứng · Bên, bấm hình nào vẽ mặt đó. Bảng đồ nội thất chỉ đếm món ở mặt bằng.
-- **Vẽ trần giật cấp, khe rèm, khe LED trên mặt cắt, mặt đứng**: gõ C hoặc D, bấm một lần trong phòng là có cả tấm trần, khung xương, đèn, ty treo tới đáy sàn. Bấm tiếp thì khe thêm vào chính trần đó. Bấm chọn trần thì gõ số ngay trên hình của bảng nhỏ.
+- **Chỉ trần, len trên mặt cắt, mặt đứng**: chọn Cắt hoặc Đứng ở tab Nội thất, bấm một lần giữa phòng là xong cả dải, từ mặt tường này sang mặt tường kia. Len trên mặt đứng tự dừng ở cửa. Bảng nhỏ có hình của dải, bấm vào đầu nào thì đổi kiểu đầu đó.
+- **Đặt đồ nội thất trên mặt cắt, mặt đứng**: chọn Cắt hoặc Đứng rồi đặt như ở mặt bằng, món tự đứng trên sàn, áp sát tường, cửa và món bên cạnh; tủ bếp trên treo đúng cao. Đầu bảng nhỏ có ba hình Bằng · Đứng · Bên, bấm hình nào vẽ mặt đó. Bảng đồ nội thất chỉ đếm món ở mặt bằng.
+- **Vẽ trần giật cấp, khe rèm, khe LED trên mặt cắt, mặt đứng**: chọn Cắt hoặc Đứng ở tab Nội thất, bấm một lần trong phòng là có cả tấm trần, khung xương, đèn, ty treo tới đáy sàn. Bấm tiếp thì khe thêm vào chính trần đó. Bấm chọn trần thì gõ số ngay trên hình của bảng nhỏ.
 - Kéo mép trần thì cả tấm đi theo mà vẫn dày đều; kéo một đầu lên thành trần dốc, uốn cong thành trần vòm cũng được, khung xương và ty treo tự theo. Trần áp mái, trần vòm: vẽ sẵn một LINE xiên hay một ARC, gõ N rồi bấm vào nét đó.
 - **Lưới trục sửa thoải mái bằng mọi lệnh AutoCAD**: dời, xoay, lật, phóng, cắt, chép, xóa rồi OOPS, tách khối, đổi màu… hình giữ đúng như bạn vừa sửa, tool không trả về chỗ cũ. Bóng tên trục kéo đi đâu nằm đó, trục dời thì bóng đi theo.
 - Cắt một nét trục thành nhiều khúc (BREAK, TRIM) thì vẫn là một trục: chọn khúc nào cũng dời cả trục, có thêm tay nắm ở chỗ cắt. Cả khối "Hệ trục" đang đóng cũng xoay, lật, phóng, tách được; layer đang khóa vẫn chạy đúng.
@@ -35,10 +41,10 @@
 - **Bảng nhỏ "Khung nhìn"**: bấm đường cắt, mặt cắt, mặt đứng hay trích đoạn là hiện hình nhỏ của nó, gõ thẳng chữ và kích thước trên hình; đổi tỷ lệ, bật tắt trục, cos, dim, lật hướng nhìn, nhảy qua lại giữa đường cắt và hình. Lỡ xóa một nửa thì có nút vẽ lại.
 - Vẽ mặt cắt, mặt đứng không còn hỏi tên: tên tự ra, vẽ xong bảng nhỏ mở sẵn để sửa. Trích đoạn đầu tiên lấy tỷ lệ chẵn (1:10 thay cho 1:12).
 - Ty treo trên mặt cắt triển khai: mảng hẹp không còn thành khối xám đặc.
-- Hình nhỏ của tường, cửa, đồ trên bảng nhỏ không còn bị cắt mất mép.
-- Gõ số khi vẽ trên mặt cắt, mặt đứng, dời đồ nội thất: tay chạm chuột đúng lúc bấm Enter thì số vẫn đúng như đã gõ (trước đây có lúc lệch vài mm).
-- **Nút công cụ nét mảnh, gọn hơn**: icon vẽ lại nhỏ và tinh, mỗi icon là hình của thứ sẽ vẽ ra; cả tab Vẽ thấy hết trên một màn hình. Tab đi theo thứ tự làm hồ sơ (Dự án · Trục & Cos · Vẽ · Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn · Hồ sơ); nút ở góc phải trên cùng hiện hoặc ẩn tên tab.
-- Mặt bằng kiến trúc, kích thước, nội thất, lát sàn, trần, kết cấu: mỗi loại một nút, bấm là quét rồi đặt ngay. Mẫu phòng, mẫu dự án cũng bấm là làm; lỡ xóa mẫu phòng thì bấm **Hoàn tác**.
+- Hình nhỏ của tường, cửa, đồ trên tab và bảng nhỏ không còn bị cắt mất mép.
+- **Tab bằng hình**: tab đi theo thứ tự làm hồ sơ (Dự án · Trục & Cos · Kiến trúc · Nội thất · Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn · Hồ sơ), có tên ngay dưới icon; mỗi nút là hình của thứ sẽ vẽ ra. "Từ nét", "Từ block" nằm cạnh nút vẽ cùng loại.
+- **Vẽ ngay**: dưới nút Tường, Cửa, Đặt đồ có hàng ô T110, D1, G1… — bấm ô là vẽ luôn bằng kiểu đó; đang vẽ thì bấm để đổi kiểu.
+- Mặt bằng kiến trúc, kích thước, nội thất, lát sàn, trần, kết cấu: mỗi loại một thẻ hình, bấm là quét rồi đặt ngay. Mẫu phòng, mẫu dự án cũng là thẻ; lỡ xóa mẫu phòng thì bấm **Hoàn tác**.
 - Tab Dự án là một **khung tên thu nhỏ**, gõ thẳng vào ô, Enter sang ô kế.
 - Mặt bằng lát sàn và mặt bằng trần nay có ô gạch / nét trần (trước đây bị trống).
 - **Vẽ tường quanh phòng**: bấm lại điểm đầu rồi Space là tường kín, góc cuối liền (trước đây thiếu một ô vuông ở góc). Hụt vài phân thì hai đầu tự gặp nhau; kéo đầu tường về điểm đầu cũng vậy.
@@ -65,6 +71,8 @@
 - **Đặt cửa lên tường chỉ là nét CAD**: rê giữa hai nét song song (LINE / PLINE, cả xref) là cửa dính vào như tường thật; bấm đặt → tool cắt hở hai nét + vẽ má cửa. Xóa / dời cửa → nét tự liền lại. Nét trong xref chỉ đặt block cửa đè.
 - **Đặt cửa** dễ hơn: bản lề tự sát nách gần (F lật), mép cửa tự hút cách nách 100 (đổi trong ▸) và thẳng tâm cửa trên tường song song (nét dóng xanh); Tab vòng 3 ô nách · rộng · nách (gõ rộng = đổi rộng cửa đang rê); **W** bấm hai mép ô cửa là đặt luôn.
 - Bảng nhỏ Đặt cửa: 5 ô mã dùng gần đây (bấm hoặc phím 1–5), Bước kéo, Hút giữa, Bản lề sát nách — nhớ trên máy. Bỏ phím mũi tên khi đặt cửa (dùng F / V).
+
+## 0.6.3 — 2026-12-22
 - Bấm ô layer ở tab ⚙ Tiêu chuẩn: đối tượng đang chọn vào layer với màu ByLayer; chưa chọn gì thì layer thành hiện hành và màu vẽ mới về ByLayer.
 - Nút mới **Len tường** (nhóm Sàn mới, tab Vẽ): vẽ len chân tường như chỉ trần — bấm điểm theo mặt tường, chọn nét có sẵn (N), quanh phòng (P) hoặc trên mặt cắt (C, nhiều điểm, đứng trên sàn). Mặt bằng là một nét trùng mặt tường, tự hở ở cửa đi (gạt Cắt cửa / Liền); thư viện len riêng L1–L5 (gỗ, gạch, nhựa, nhôm).
 - Nút mới **Bảng len** (tab Thống kê): dài theo tường trừ chỗ cửa đi. Triển khai phòng vẽ len từ len bạn đã vẽ (thay ô "Cao len" cũ).
