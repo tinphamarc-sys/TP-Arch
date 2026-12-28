@@ -5,7 +5,7 @@
 
 ## CHỜ người dùng
 - Nút gạt ở **Lưới trục** + "Cùng phía | Riêng": đề xuất bỏ. Panel **Cửa**: đề xuất giữ.
-- **Khoan phát hành 0.7.0**: `main` đang còn nút hình to và hàng Bằng · Cắt · Đứng mà người dùng không muốn. Chờ PR #187 vào `thu-nghiem`, người dùng nói "gộp main", rồi mới bấm phát hành.
+- **Bản phát hành kế tiếp**: 28/12 người dùng tự gộp #187 vào `thu-nghiem`, phát hành **0.6.4** từ `main` (chưa có #187, còn nút hình to), rồi bảo đưa #187 vào `main` để phát hành lại. Bấm Actions → release là việc của người dùng.
 - PR #35 (cửa sổ 3D, nhánh cũ `claude/m1-bim-scene`, xung đột 27 file): còn cần không.
 
 ## Người dùng chốt 28/12
