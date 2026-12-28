@@ -37,13 +37,12 @@ namespace TPArch.Plugin.Palette
         private static readonly Stopwatch Clock = Stopwatch.StartNew();
 
         /// <summary>
-        /// Tab GHÉP (V2 06/12; tab mới 24/12 — ADR-0035, spec docs/specs/ui/picture-tabs.md): nút dựng từ bảng Core CommandPlacements + khối module góp
+        /// Tab GHÉP (V2 06/12; tab Vẽ gộp lại 28/12 — ADR-0037, spec docs/specs/ui/icon-tabs.md): nút dựng từ bảng Core CommandPlacements + khối module góp
         /// (ITpaHost.AddPaletteSection). Contents = chú thích rê chuột trên thanh tab (tab có gì) — không hiện dòng mô tả nào trên trang.
         /// </summary>
         private static readonly (string Id, string Title, string Contents, PaletteStage Stage, int Order)[] ComposedTabs =
         {
-            (PaletteTabIds.Draw, "Kiến trúc", "Tường, cửa, cột, dầm, sàn", PaletteStage.Model, 30),
-            (PaletteTabIds.Interior, "Nội thất", "Phòng, đồ đạc, len, trần", PaletteStage.Model, 40),
+            (PaletteTabIds.Draw, "Vẽ", "Tường, cửa, kết cấu, nội thất, trần", PaletteStage.Model, 30),
             (PaletteTabIds.Deploy, "Bản vẽ", "Mặt bằng, mặt cắt, mặt đứng, triển khai phòng", PaletteStage.Drawings, 70),
             (PaletteTabIds.Notes, "Ghi chú", "Dim, cos, tag", PaletteStage.Drawings, 80),
             (PaletteTabIds.Schedules, "Thống kê", "Bảng khối lượng", PaletteStage.Drawings, 90),

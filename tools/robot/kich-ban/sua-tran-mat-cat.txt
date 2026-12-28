@@ -1,7 +1,7 @@
 # Bảng nhỏ khi bấm chọn trần trên mặt cắt: gõ số trên hình, gờ hắt, khung xương, thêm / bỏ từng khe, lật, giữa thấp, khít hai tường, máng và tấm trong phần gập, xóa; Ctrl+Z từng bước
 
 kem _tran
-nut "Nội thất"
+nut "Vẽ"
 cho 600
 lenh _.ZOOM _W 1000,2950 4000,5743
 xong

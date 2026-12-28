@@ -47,7 +47,7 @@ không có trục + dim trục.
 
 ## 3. Bố cục mới
 
-> **24/12:** tab và nút hiện hành ở `picture-tabs.md` (ADR-0035): Vẽ tách thành Kiến trúc + Nội thất, Triển khai thành Bản vẽ + Ghi chú, Xuất bản đổi tên Hồ sơ, nhóm Chuẩn hóa về cạnh công cụ vẽ
+> **28/12:** tab và nút hiện hành ở `icon-tabs.md` (ADR-0037): một tab Vẽ, Triển khai tách thành Bản vẽ + Ghi chú, Xuất bản đổi tên Hồ sơ
 > cùng loại. Hình dưới đây là bố cục 06/12.
 
 ```

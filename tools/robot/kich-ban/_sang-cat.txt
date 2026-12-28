@@ -1,0 +1,9 @@
+# Dùng chung: sang MẶT CẮT như người dùng làm — gõ C trong một lệnh vẽ rồi thôi lệnh; lệnh vẽ sau vẽ tiếp trên mặt cắt cho tới khi gõ M / D
+lenh TPA_WALL_DRAW
+cho 900
+go C
+phim ENTER
+cho 900
+phim ESC
+phim ESC
+xong

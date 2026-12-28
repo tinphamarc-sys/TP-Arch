@@ -3,13 +3,13 @@ using System;
 namespace TPArch.Core.Abstractions
 {
     /// <summary>
-    /// Khối của module góp vào một tab GHÉP (Vẽ / Triển khai / Thống kê — V2, spec docs/specs/ui/free-drawing.md): phần có trạng thái mà một hàng nút lệnh không
+    /// Khối của module góp vào một tab GHÉP (Vẽ / Bản vẽ / Ghi chú / Thống kê — V2, spec docs/specs/ui/icon-tabs.md): phần có trạng thái mà một hàng nút lệnh không
     /// chở được (danh sách mẫu, kịch bản, ký hiệu…). Host xếp khối xen với hàng nút theo <see cref="Order"/> (cùng thang với <c>CommandGroup.Order</c>), vẽ tên khối
     /// + nút ▾ thu gọn (nhớ trên máy). <see cref="CreateView"/> trả về WPF UIElement KHÔNG có ScrollViewer / tiêu đề riêng — gọi một lần khi tạo palette.
     /// </summary>
     public sealed class PaletteSectionRegistration
     {
-        public PaletteSectionRegistration(string tabId, string id, string title, int order, Func<object> createView, bool startOpen = true)
+        public PaletteSectionRegistration(string tabId, string id, string title, int order, Func<object> createView, bool startOpen = true, bool isRow = false)
         {
             if (string.IsNullOrWhiteSpace(tabId))
             {
@@ -27,6 +27,7 @@ namespace TPArch.Core.Abstractions
             Order = order;
             CreateView = createView ?? throw new ArgumentNullException(nameof(createView));
             StartOpen = startOpen;
+            IsRow = isRow;
         }
 
         public string TabId { get; }
@@ -41,6 +42,9 @@ namespace TPArch.Core.Abstractions
         public Func<object> CreateView { get; }
 
         public bool StartOpen { get; }
+
+        /// <summary>Khối chỉ có nút: tên khối nằm ở cột trái, ngang hàng với nút, như nhóm nút lệnh.</summary>
+        public bool IsRow { get; }
     }
 
     /// <summary>

@@ -2,7 +2,7 @@ namespace TPArch.Core.Abstractions
 {
     /// <summary>
     /// Vẽ cấu kiện trên mặt cắt / mặt đứng (module Cấu kiện đăng ký, spec docs/specs/ui/draw-any-view.md). Lệnh vẽ của module khác (Vẽ tường, Đặt cửa, Hốc tường, trần) hỏi ĐẦU lệnh, ngoài transaction: cùng một nút, vẽ theo
-    /// hình đang chọn ở nút gạt Bằng · Cắt · Đứng.
+    /// hình đang vẽ (từ khóa M / C / D trên dòng lệnh).
     /// </summary>
     public interface ISectionDrawer
     {
@@ -12,8 +12,5 @@ namespace TPArch.Core.Abstractions
         /// </summary>
         /// <param name="typeId">Bắt đầu bằng kiểu này (nút Khe rèm → hình khe rèm); rỗng = kiểu đang dùng.</param>
         bool Draw(string kind, string typeId = "");
-
-        /// <summary>Đang vẽ đúng loại này trên mặt cắt / mặt đứng → đổi sang kiểu <paramref name="typeId"/> ngay, vẽ tiếp; không thì false.</summary>
-        bool UseType(string kind, string typeId);
     }
 }

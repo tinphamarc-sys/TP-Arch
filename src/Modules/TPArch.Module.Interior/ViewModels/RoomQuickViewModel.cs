@@ -58,7 +58,7 @@ namespace TPArch.Module.Interior.ViewModels
 
         public event EventHandler<RoomQuickPatch>? Changed;
 
-        /// <summary>Nút ⟳ "Cập nhật theo tường" (mọi phòng — lệnh TPA_ROOM_UPDATE; trước ở tab Nội thất, V3 06/12).</summary>
+        /// <summary>Nút ⟳ "Cập nhật theo tường" (mọi phòng — lệnh TPA_ROOM_UPDATE; trước là nút trên tab, V3 06/12).</summary>
         public event EventHandler? UpdateRequested;
 
         public System.Windows.Input.ICommand UpdateCommand { get; }

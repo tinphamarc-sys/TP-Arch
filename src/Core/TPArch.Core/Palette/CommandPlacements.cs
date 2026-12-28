@@ -6,7 +6,7 @@ namespace TPArch.Core.Palette
 {
     /// <summary>
     /// Một nhóm nút trên tab (vd. "Tường" của tab Vẽ). <see cref="Collapsible"/> = có nút ▾ thu gọn, <see cref="StartOpen"/> = mở lần đầu.
-    /// Giao diện kiểu E (24/12, ADR-0035, spec docs/specs/ui/picture-tabs.md): tên nhóm một dòng trên, mỗi nút một hình minh hoạ + tên ngắn, cam chỉ khi rê chuột / lệnh đang chạy.
+    /// Giao diện kiểu F (28/12, ADR-0037, spec docs/specs/ui/icon-tabs.md): tên nhóm ở cột trái, mỗi nút một icon nét mảnh + tên ngắn, cam chỉ khi rê chuột / lệnh đang chạy.
     /// <see cref="Compact"/> = chỉ icon, không chữ (hàng Sửa; tên lệnh + gõ tắt ở chú thích rê chuột). Mọi nhóm có tên đều thu / mở được (▾, nhớ trên máy).
     /// </summary>
     public sealed class CommandGroup
@@ -44,21 +44,18 @@ namespace TPArch.Core.Palette
     }
 
     /// <summary>
-    /// Một nút công cụ: lệnh <c>TPA_*</c> gửi đi, tên (chú thích rê chuột "Tên · gõ tắt"), hình minh hoạ <see cref="Picture"/> (<see cref="ToolPictures"/> — kiểu E 24/12); nhóm
-    /// Compact dùng icon nét <c>Tpa.Icon.&lt;Icon&gt;</c> trong Dark.xaml.
+    /// Một nút công cụ: lệnh <c>TPA_*</c> gửi đi, tên (chú thích rê chuột "Tên · gõ tắt"), icon nét <see cref="Icon"/> (<see cref="ToolIcons"/>), chữ ngắn dưới icon.
     /// </summary>
     public sealed class CommandButton
     {
         /// <param name="label">Chữ trên nút — 1–2 chữ (AGENTS.md mục 11); bỏ trống = <paramref name="name"/>. Tên đầy đủ vẫn ở chú thích rê chuột.</param>
-        /// <param name="picture">Mã hình minh hoạ (<see cref="ToolPictures"/>); bỏ trống = <paramref name="icon"/>.</param>
-        public CommandButton(string command, string group, string name, string icon, string? label = null, string? picture = null)
+        public CommandButton(string command, string group, string name, string icon, string? label = null)
         {
             Command = command;
             Group = group;
             Name = name;
             Icon = icon;
             Label = string.IsNullOrWhiteSpace(label) ? name : label!;
-            Picture = string.IsNullOrWhiteSpace(picture) ? icon : picture!;
         }
 
         /// <summary>Chữ ngắn dưới / cạnh icon trên nút (vd. "Từ nét" cho "Tường từ nét CAD").</summary>
@@ -70,26 +67,21 @@ namespace TPArch.Core.Palette
 
         public string Name { get; }
 
+        /// <summary>Mã icon trên nút (<see cref="ToolIcons"/>).</summary>
         public string Icon { get; }
-
-        /// <summary>Mã hình minh hoạ trên nút (<see cref="ToolPictures"/>).</summary>
-        public string Picture { get; }
     }
 
     /// <summary>
     /// Bảng lệnh → chỗ bấm (V2, spec docs/specs/ui/free-drawing.md mục 7; người dùng 05/12: "mỗi chức năng một chỗ"). MỘT nguồn cho:
-    ///  - nút hình của các tab ghép (Kiến trúc, Nội thất, Bản vẽ, Ghi chú, Thống kê) và nhóm nút nhúng trong tab module (Trục &amp; Cos, Hồ sơ, Đối tác —
+    ///  - nút của các tab ghép (Vẽ, Bản vẽ, Ghi chú, Thống kê) và nhóm nút nhúng trong tab module (Dự án, Trục &amp; Cos, Hồ sơ, Đối tác —
     ///    <c>TPArch.UI.Shell.CommandGroupHost</c>): giao diện dựng nút từ <see cref="Buttons"/>, không tab nào tự vẽ lại nút này;
     ///  - chỗ của mọi lệnh khác (<see cref="Elsewhere"/>: tab khác, mini panel, đầu khung, tự chạy, chỉ gõ).
     /// Test: lệnh có thật trong code mà không có chỗ → đỏ; một lệnh hai chỗ → đỏ; icon không có trong theme → đỏ. Lệnh <c>TPA_*</c> giữ nguyên tên.
     /// </summary>
     public static class CommandPlacements
     {
-        /// <summary>Kiến trúc: tường, cửa, kết cấu + hàng Sửa (mã giữ "draw" của tab Vẽ cũ — ui.json nhớ tab theo mã).</summary>
+        /// <summary>Vẽ: tường, cửa, kết cấu, nội thất, sàn, trần, chuẩn hóa nét có sẵn, hàng Sửa (24–27/12 tách làm Kiến trúc, Nội thất; người dùng gộp lại 28/12).</summary>
         public const string DrawTab = "draw";
-
-        /// <summary>Nội thất: phòng, đồ đạc, sàn, trần (24/12 tách khỏi tab Vẽ).</summary>
-        public const string InteriorTab = "interior";
 
         /// <summary>Bản vẽ: mặt bằng, mặt cắt, mặt đứng, trích đoạn, triển khai phòng, 3D (tab Triển khai cũ).</summary>
         public const string DeployTab = "deploy";
@@ -104,36 +96,38 @@ namespace TPArch.Core.Palette
         public const string PublishTabId = "publish";
         public const string PartnerTabId = "partner";
 
-        /// <summary>Tab cũ (trước V2) → tab mới chứa nút của nó: lần mở palette đầu sau cập nhật vẫn về đúng chỗ.</summary>
+        /// <summary>Tab cũ → tab đang chứa nút của nó: lần mở palette đầu sau cập nhật vẫn về đúng chỗ.</summary>
         private static readonly Dictionary<string, string> OldTabs = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["walls"] = DrawTab,
             ["doors"] = DrawTab,
             ["components"] = DrawTab,
+            ["interior"] = DrawTab,
             ["views"] = DeployTab,
             ["annotate"] = NotesTab,
         };
 
         public static readonly IReadOnlyList<CommandGroup> Groups = new[]
         {
-            // Kiểu E (24/12, ADR-0035, spec docs/specs/ui/picture-tabs.md): tab theo thứ tự làm hồ sơ, nút = hình minh hoạ + 1–3 chữ. "Từ nét / từ block" nằm cạnh công cụ vẽ
-            // cùng loại đối tượng (trước là nhóm Chuẩn hóa). Hàng Sửa ở CUỐI, chỉ icon, mặc định mở (người dùng 18/12). Tone chỉ là dữ liệu — icon trung tính, không tô màu nhóm.
+            // Kiểu F (28/12, ADR-0037, spec docs/specs/ui/icon-tabs.md): nút = icon nét mảnh + 1–3 chữ, tên nhóm ở cột trái. Nút "từ nét / từ block có sẵn" gom ở nhóm Chuẩn hóa.
+            // Hàng Sửa ở CUỐI, chỉ icon, mặc định mở (người dùng 18/12). Tone chỉ là dữ liệu — icon trung tính, không tô màu nhóm.
             new CommandGroup("draw.walls", DrawTab, "Tường", 10, tone: PaletteTones.Wall),
             new CommandGroup("draw.doors", DrawTab, "Cửa", 20, tone: PaletteTones.Door),
             new CommandGroup("draw.structure", DrawTab, "Kết cấu", 30, tone: PaletteTones.Structure),
+            new CommandGroup("interior.rooms", DrawTab, "Nội thất", 40, tone: PaletteTones.Interior),
+            new CommandGroup("interior.floor", DrawTab, "Sàn", 50, tone: PaletteTones.Floor), // hoàn thiện sàn sau này vào đây (spec interior/skirting.md câu 1)
+            new CommandGroup("interior.ceiling", DrawTab, "Trần", 60, tone: PaletteTones.Ceiling),
+            new CommandGroup("draw.normalize", DrawTab, "Chuẩn hóa", 70, tone: PaletteTones.Edit),
             new CommandGroup("draw.edit", DrawTab, "Sửa", 100, collapsible: true, tone: PaletteTones.Edit, compact: true),
 
-            new CommandGroup("interior.rooms", InteriorTab, "Phòng, đồ đạc", 10, tone: PaletteTones.Interior),
-            new CommandGroup("interior.floor", InteriorTab, "Sàn", 20, tone: PaletteTones.Floor), // hoàn thiện sàn sau này vào đây (spec interior/skirting.md câu 1)
-            new CommandGroup("interior.ceiling", InteriorTab, "Trần", 30, tone: PaletteTones.Ceiling),
+            // Bản vẽ: khối module Mặt bằng (0 — mỗi nội dung một nút) → mặt cắt, mặt đứng → phòng → khối module Mẫu phòng (30) → 3D.
+            new CommandGroup("deploy.views", DeployTab, "Cắt, đứng", 10),
+            new CommandGroup("deploy.rooms", DeployTab, "Phòng", 20),
+            new CommandGroup("deploy.model", DeployTab, "3D", 40, tone: PaletteTones.Model3d),
 
-            // Bản vẽ: khối module Mặt bằng (0 — mỗi nội dung một thẻ hình) → mặt cắt, mặt đứng → phòng, 3D → khối module Mẫu phòng (30).
-            new CommandGroup("deploy.views", DeployTab, "Mặt cắt, mặt đứng", 10),
-            new CommandGroup("deploy.rooms", DeployTab, "Phòng, 3D", 20, tone: PaletteTones.Model3d),
-
-            // Ghi chú: khối module Ký hiệu cos (10) nằm ngay dưới nhóm cos.
-            new CommandGroup("notes.dims", NotesTab, "Kích thước, cos", 0, tone: PaletteTones.Notes),
-            new CommandGroup("notes.symbols", NotesTab, "Tên, ký hiệu", 20, tone: PaletteTones.Notes),
+            // Ghi chú: khối module Ký hiệu cos (10) nằm ngay dưới nhóm có nút Ghi cos.
+            new CommandGroup("notes.dims", NotesTab, "Kích thước", 0, tone: PaletteTones.Notes),
+            new CommandGroup("notes.symbols", NotesTab, "Ký hiệu", 20, tone: PaletteTones.Notes),
 
             new CommandGroup("schedules.tables", SchedulesTab, "Bảng", 0),
 
@@ -142,7 +136,6 @@ namespace TPArch.Core.Palette
             new CommandGroup("levels.levels", LevelsTabId, "Cao độ", 20),
             new CommandGroup("publish.set", PublishTabId, "Bộ bản vẽ", 0),
             new CommandGroup("partner.files", PartnerTabId, "Nhận file", 0),
-            new CommandGroup("partner.cad", PartnerTabId, "Nền đối tác", 10),
         };
 
         /// <summary>Dòng gợi ý cuối tab ghép (kiểu C 15/12, HintBar tắt được — khóa nhớ <c>hints.&lt;id&gt;</c>): tab → (id, câu).</summary>
@@ -167,18 +160,14 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_WALL_TRIM", "draw.edit", "Trim giao", "Trim", "Trim"),
 
             new CommandButton("TPA_WALL_DRAW", "draw.walls", "Vẽ tường", "Wall"),
-            new CommandButton("TPA_XREF_WALLS", "draw.walls", "Tường từ nét", "LineToWall", "Từ nét", "WallLines"), // chuẩn hóa nét có sẵn (spec project/normalize.md): hút layer → quét chọn, ở bản vẽ bất kỳ
             new CommandButton("TPA_NICHE_ADD", "draw.walls", "Hốc tường", "Niche"), // spec walls/niche.md (18/12): đặt như cửa, sửa trên mini panel hốc
-            new CommandButton("TPA_XREF_SEEN", "draw.walls", "Nét thấy", "Seen", picture: "SeenLines"), // bệ cửa sổ, lan can… từ nét có sẵn
 
             new CommandButton("TPA_OPENING_ADD", "draw.doors", "Đặt cửa", "Door"),
-            new CommandButton("TPA_XREF_DOORS", "draw.doors", "Cửa từ block", "Door", "Từ block", "DoorBlock"),
             new CommandButton("TPA_DOORTYPES", "draw.doors", "Mã cửa", "DoorCode"), // bảng Mã cửa (người dùng 14/12, spec walls/door-codes.md) — cũng mở từ ⚙ mini panel cửa
-            new CommandButton("TPA_DOORLIB", "draw.doors", "Thư viện cửa", "Library", "Thư viện", "DoorLib"),
+            new CommandButton("TPA_DOORLIB", "draw.doors", "Thư viện cửa", "DoorLib", "Thư viện"),
 
             // Kết cấu (spec free-drawing mục 3): một nút mỗi cấu kiện; theo lưới = phím T trong lệnh, kiểu = ⚙ trên mini panel (V3 06/12).
             new CommandButton("TPA_COLUMN_PLACE", "draw.structure", "Đặt cột", "Column"),
-            new CommandButton("TPA_XREF_COLUMNS", "draw.structure", "Cột từ nét", "Column", picture: "ColumnLines"),
             new CommandButton("TPA_BEAM_DRAW", "draw.structure", "Vẽ dầm", "Beam"),
             new CommandButton("TPA_SLAB_PICK", "draw.structure", "Tạo sàn", "Slab"),
 
@@ -192,51 +181,57 @@ namespace TPArch.Core.Palette
             new CommandButton("TPA_CEILING_MOLDING", "interior.ceiling", "Chỉ trần", "Molding"),
             new CommandButton("TPA_CEILING_APPLY", "interior.ceiling", "Áp trần", "ApplyCeiling"),
 
+            // Chuẩn hóa nét có sẵn (spec project/normalize.md): hút layer → quét chọn, ở bản vẽ bất kỳ → đối tượng của tool.
+            new CommandButton("TPA_XREF_WALLS", "draw.normalize", "Tường từ nét", "WallLines", "Tường"),
+            new CommandButton("TPA_XREF_DOORS", "draw.normalize", "Cửa từ block", "DoorBlock", "Cửa"),
+            new CommandButton("TPA_XREF_SEEN", "draw.normalize", "Nét thấy", "SeenLines"), // bệ cửa sổ, lan can… từ nét có sẵn
+            new CommandButton("TPA_XREF_COLUMNS", "draw.normalize", "Cột từ nét", "ColumnLines", "Cột"),
+            new CommandButton("TPA_XREF_GRID", "draw.normalize", "Lưới từ nét + tên trục có sẵn", "GridNamed", "Trục"),
+            new CommandButton("TPA_XREF_NORMALIZE", "draw.normalize", "Mở xref / block để làm bên trong", "OpenXref", "Mở xref"), // Xong / Hủy / Dọn ở thanh đầu palette (V7)
+
             new CommandButton("TPA_SECTION_VIEW", "deploy.views", "Mặt cắt", "Section"),
             new CommandButton("TPA_ELEVATION_VIEW", "deploy.views", "Mặt đứng", "Elevation"),
             new CommandButton("TPA_CALLOUT", "deploy.views", "Trích đoạn", "Callout"),
-            new CommandButton("TPA_ROOM_DEPLOY", "deploy.rooms", "Triển khai phòng", "Room", "Triển khai", "RoomDeploy"),
-            new CommandButton("TPA_3D_BUILD", "deploy.rooms", "Dựng 3D", "Cube"),
-            new CommandButton("TPA_3D_VIEW", "deploy.rooms", "Xem 3D / mặt bằng", "Orbit", "Xem 3D"),
+            new CommandButton("TPA_ROOM_DEPLOY", "deploy.rooms", "Triển khai phòng", "RoomDeploy", "Triển khai"),
+            new CommandButton("TPA_3D_BUILD", "deploy.model", "Dựng 3D", "Cube"),
+            new CommandButton("TPA_3D_VIEW", "deploy.model", "Xem 3D / mặt bằng", "Orbit", "Xem 3D"),
 
             new CommandButton("TPA_DIM_AUTO", "notes.dims", "Dim", "Dim"),
-            new CommandButton("TPA_LEVELMARK", "notes.dims", "Ghi cos", "Levels"),
-            new CommandButton("TPA_TAG_WALL", "notes.symbols", "Tag tường", "Wall", picture: "TagWall"),
-            new CommandButton("TPA_TAG_DOOR", "notes.symbols", "Tag cửa", "Door", picture: "TagDoor"),
-            new CommandButton("TPA_TAG_SYMBOLS", "notes.symbols", "Mẫu ký hiệu tag", "Tag", "Mẫu tag", "TagSymbols"), // bảng thiết kế ký hiệu tag
+            new CommandButton("TPA_LEVELMARK", "notes.dims", "Ghi cos", "LevelMark"),
+            new CommandButton("TPA_TAG_WALL", "notes.symbols", "Tag tường", "TagWall"),
+            new CommandButton("TPA_TAG_DOOR", "notes.symbols", "Tag cửa", "TagDoor"),
+            new CommandButton("TPA_TAG_SYMBOLS", "notes.symbols", "Mẫu ký hiệu tag", "TagSymbols", "Mẫu tag"), // bảng thiết kế ký hiệu tag
 
-            // Bảng tự khớp khi sửa tường / cửa / cấu kiện (WallScheduleWatcher, ComponentScheduleWatcher) → không cần nút Cập nhật.
-            new CommandButton("TPA_DOOR_SCHEDULE", "schedules.tables", "Bảng cửa", "Door", "Cửa", "TableDoor"),
+            // Bảng tự khớp khi sửa tường / cửa / cấu kiện (WallScheduleWatcher, ComponentScheduleWatcher) → không cần nút Cập nhật. Icon = thứ được đếm.
+            new CommandButton("TPA_DOOR_SCHEDULE", "schedules.tables", "Bảng cửa", "Door", "Cửa"),
             new CommandButton("TPA_DOOR_BOARD", "schedules.tables", "Bảng hình cửa", "DoorBoard", "Hình cửa"), // hình mặt đứng + mặt bằng theo mã (spec project/door-board.md)
-            new CommandButton("TPA_WALL_SCHEDULE", "schedules.tables", "Bảng tường", "Wall", "Tường", "TableWall"),
-            new CommandButton("TPA_COMPONENT_SCHEDULE", "schedules.tables", "Bảng cấu kiện", "Column", "Cấu kiện", "TableColumn"),
-            new CommandButton("TPA_ROOM_SCHEDULE", "schedules.tables", "Bảng phòng", "Room", "Phòng", "TableRoom"),
-            new CommandButton("TPA_FURNITURE_SCHEDULE", "schedules.tables", "Bảng đồ nội thất", "Furniture", "Nội thất", "TableFurniture"),
-            new CommandButton("TPA_CEILING_MOLDING_SCHEDULE", "schedules.tables", "Bảng chỉ trần", "Molding", "Chỉ trần", "TableMolding"), // dài theo mặt tường × đơn giá (CT4, 21/12)
-            new CommandButton("TPA_SKIRTING_SCHEDULE", "schedules.tables", "Bảng len", "Skirting", "Len", "TableSkirting"), // spec skirting.md câu 6: dài theo mặt tường, trừ khúc cửa
+            new CommandButton("TPA_WALL_SCHEDULE", "schedules.tables", "Bảng tường", "Wall", "Tường"),
+            new CommandButton("TPA_COMPONENT_SCHEDULE", "schedules.tables", "Bảng cấu kiện", "Column", "Cấu kiện"),
+            new CommandButton("TPA_ROOM_SCHEDULE", "schedules.tables", "Bảng phòng", "Room", "Phòng"),
+            new CommandButton("TPA_FURNITURE_SCHEDULE", "schedules.tables", "Bảng đồ nội thất", "Furniture", "Nội thất"),
+            new CommandButton("TPA_CEILING_MOLDING_SCHEDULE", "schedules.tables", "Bảng chỉ trần", "Molding", "Chỉ trần"), // dài theo mặt tường × đơn giá (CT4, 21/12)
+            new CommandButton("TPA_SKIRTING_SCHEDULE", "schedules.tables", "Bảng len", "Skirting", "Len"), // spec skirting.md câu 6: dài theo mặt tường, trừ khúc cửa
 
             // Mẫu dự án: layer, vật liệu, chữ, ký hiệu, kiểu, mẫu triển khai, khung tên — dùng lại cho dự án khác (V5).
-            new CommandButton("TPA_TEMPLATE_SAVE", "project.templates", "Lưu thiết lập bản vẽ này thành mẫu", "Save", "Lưu mẫu", "TemplateSave"),
-            new CommandButton("TPA_PROJECT_IMPORT", "project.templates", "Nhập file mẫu", "Import", "Nhập mẫu", "TemplateImport"),
-            new CommandButton("TPA_PROJECT_RESET", "project.templates", "Về thiết lập gốc của tool", "Reset", "Mẫu gốc", "TemplateReset"),
+            new CommandButton("TPA_TEMPLATE_SAVE", "project.templates", "Lưu thiết lập bản vẽ này thành mẫu", "TemplateSave", "Lưu mẫu"),
+            new CommandButton("TPA_PROJECT_IMPORT", "project.templates", "Nhập file mẫu", "TemplateImport", "Nhập mẫu"),
+            new CommandButton("TPA_PROJECT_RESET", "project.templates", "Về thiết lập gốc của tool", "TemplateReset", "Mẫu gốc"),
 
             new CommandButton("TPA_GRID_QUICK", "levels.grid", "Lưới theo khoảng trục", "Grid", "Vẽ lưới"),
-            new CommandButton("TPA_GRID_SINGLE", "levels.grid", "Một trục tự do", "Axis", "Trục đơn", "GridOne"),
-            new CommandButton("TPA_GRID_FROM_CURVES", "levels.grid", "Lưới từ nét CAD", "ScanGrid", "Quét lưới", "GridLines"),
-            new CommandButton("TPA_XREF_GRID", "levels.grid", "Lưới từ nét + tên trục có sẵn", "ScanGrid", "Kèm tên", "GridNamed"),
-            new CommandButton("TPA_LEVEL_AXIS", "levels.levels", "Cao độ theo cao tầng", "Levels", "Vẽ cao độ", "LevelSet"),
-            new CommandButton("TPA_LEVEL_SINGLE", "levels.levels", "Một cos tự do", "LevelSingle", "Cos đơn", "LevelOne"),
-            new CommandButton("TPA_LEVEL_SCAN", "levels.levels", "Cao độ từ nét CAD", "Scope", "Quét cos", "LevelLines"),
+            new CommandButton("TPA_GRID_SINGLE", "levels.grid", "Một trục tự do", "GridOne", "Trục đơn"),
+            new CommandButton("TPA_GRID_FROM_CURVES", "levels.grid", "Lưới từ nét CAD", "GridLines", "Quét lưới"),
+            new CommandButton("TPA_LEVEL_AXIS", "levels.levels", "Cao độ theo cao tầng", "LevelSet", "Vẽ cao độ"),
+            new CommandButton("TPA_LEVEL_SINGLE", "levels.levels", "Một cos tự do", "LevelOne", "Cos đơn"),
+            new CommandButton("TPA_LEVEL_SCAN", "levels.levels", "Cao độ từ nét CAD", "LevelLines", "Quét cos"),
 
-            new CommandButton("TPA_SHEET_NEW", "publish.set", "Khung tên", "TitleBlock", picture: "Sheet"), // 24/12: về tab Hồ sơ, cạnh danh sách tờ (trước ở nhóm Chú thích)
-            new CommandButton("TPA_SHEET_INDEX", "publish.set", "Bảng danh mục bản vẽ", "Table", "Danh mục", "SheetList"),
-            new CommandButton("TPA_SHEET_RENUMBER", "publish.set", "Đánh lại số hiệu", "Tag", "Đánh số", "Renumber"),
+            new CommandButton("TPA_SHEET_NEW", "publish.set", "Khung tên", "Sheet"), // 24/12: về tab Hồ sơ, cạnh danh sách tờ (trước ở nhóm Chú thích)
+            new CommandButton("TPA_SHEET_INDEX", "publish.set", "Bảng danh mục bản vẽ", "SheetList", "Danh mục"),
+            new CommandButton("TPA_SHEET_RENUMBER", "publish.set", "Đánh lại số hiệu", "Renumber", "Đánh số"),
 
-            new CommandButton("TPA_PARTNER_SCAN", "partner.files", "Quét file đối tác gửi lại", "Import", "Quét file", "PartnerScan"),
-            new CommandButton("TPA_PARTNER_SCAN_SELF", "partner.files", "Quét file đang mở", "Scope", "File này", "PartnerSelf"),
-            new CommandButton("TPA_PARTNER_CHANGES", "partner.files", "Bảng thay đổi", "Table", "Thay đổi", "PartnerChanges"),
-            new CommandButton("TPA_ADOPT", "partner.files", "Nhận block / nét thành của tool", "Add", "Nhận nuôi", "PartnerAdopt"),
-            new CommandButton("TPA_XREF_NORMALIZE", "partner.cad", "Mở xref / block để làm bên trong", "Xref", "Mở xref", "OpenXref"), // Xong / Hủy / Dọn ở thanh đầu palette (V7)
+            new CommandButton("TPA_PARTNER_SCAN", "partner.files", "Quét file đối tác gửi lại", "PartnerScan", "Quét file"),
+            new CommandButton("TPA_PARTNER_SCAN_SELF", "partner.files", "Quét file đang mở", "PartnerSelf", "File này"),
+            new CommandButton("TPA_PARTNER_CHANGES", "partner.files", "Bảng thay đổi", "PartnerChanges", "Thay đổi"),
+            new CommandButton("TPA_ADOPT", "partner.files", "Nhận block / nét thành của tool", "PartnerAdopt", "Nhận nuôi"),
         };
 
         private const string ProjectTab = "Tab Dự án";

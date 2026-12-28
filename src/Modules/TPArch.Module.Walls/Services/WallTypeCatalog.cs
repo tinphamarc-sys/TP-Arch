@@ -7,7 +7,7 @@ using TPArch.UI.Shell;
 
 namespace TPArch.Module.Walls.Services
 {
-    /// <summary>Kiểu tường cho module Cấu kiện vẽ tường trên mặt cắt / mặt đứng (<see cref="IWallTypeCatalog"/>): đúng danh sách, đúng ô hình và kiểu đang dùng của tab Kiến trúc.</summary>
+    /// <summary>Kiểu tường cho module Cấu kiện vẽ tường trên mặt cắt / mặt đứng (<see cref="IWallTypeCatalog"/>): đúng danh sách, đúng ô hình và kiểu đang dùng của tab Vẽ.</summary>
     internal sealed class WallTypeCatalog : IWallTypeCatalog
     {
         public IReadOnlyList<WallType> Types => WallsRuntime.Types?.Types ?? (IReadOnlyList<WallType>)Array.Empty<WallType>();
@@ -24,7 +24,7 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
-        public IReadOnlyList<QuickStripItem> Strip() => TypeStrips.LoadWalls().Items;
+        public IReadOnlyList<QuickStripItem> Strip() => TypeStrips.Walls();
 
         public void OpenTable(string selectId, string resume)
         {

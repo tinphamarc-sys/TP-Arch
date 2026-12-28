@@ -119,16 +119,16 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(new[] { "P3. WC", "Trần nhôm", "TRẦN +6.280" }, ScenarioRules.CeilingLabel(room).ToArray());
         }
 
-        /// <summary>Thẻ nội dung ở tab Bản vẽ: tên ngắn đọc được dưới hình, mỗi loại mặc định một hình riêng có thật.</summary>
+        /// <summary>Nút nội dung ở tab Bản vẽ: tên ngắn đọc được dưới icon, mỗi loại mặc định một icon riêng có thật.</summary>
         [Fact]
-        public void Template_Cards_Have_Short_Names_And_Their_Own_Picture()
+        public void Template_Buttons_Have_Short_Names_And_Their_Own_Icon()
         {
             System.Collections.Generic.List<ViewTemplate> all = ScenarioRules.Defaults();
 
-            Assert.Equal(new[] { "Kiến trúc", "Kích thước", "Nội thất", "Lát sàn", "Trần", "Cột, dầm, sàn" }, all.Select(t => ScenarioRules.ShortName(t.Name)));
-            string[] pictures = all.Select(ScenarioRules.Picture).ToArray();
-            Assert.Equal(pictures.Length, pictures.Distinct().Count());
-            Assert.All(pictures, p => Assert.True(TPArch.Core.Palette.ToolPictures.Has(p), p));
+            Assert.Equal(new[] { "Kiến trúc", "Kích thước", "Nội thất", "Lát sàn", "Trần", "Kết cấu" }, all.Select(t => ScenarioRules.ShortName(t.Name)));
+            string[] icons = all.Select(ScenarioRules.Icon).ToArray();
+            Assert.Equal(icons.Length, icons.Distinct().Count());
+            Assert.All(icons, i => Assert.True(TPArch.Core.Palette.ToolIcons.Has(i), i));
         }
 
         [Theory]
@@ -140,11 +140,11 @@ namespace TPArch.Core.Tests.Project
         public void Short_Name_Keeps_What_The_User_Wrote(string? name, string expected) => Assert.Equal(expected, ScenarioRules.ShortName(name));
 
         [Fact]
-        public void Template_With_Unknown_Content_Falls_Back_To_The_Plan_Picture()
+        public void Template_With_Unknown_Content_Falls_Back_To_The_Plan_Icon()
         {
             var template = new ViewTemplate { Name = "Trống" };
             template.Categories.Add(ViewCategories.Walls);
-            Assert.Equal("Plan", ScenarioRules.Picture(template));
+            Assert.Equal("Plan", ScenarioRules.Icon(template));
         }
 
         [Fact]

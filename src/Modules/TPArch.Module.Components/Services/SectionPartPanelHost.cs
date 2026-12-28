@@ -108,18 +108,6 @@ namespace TPArch.Module.Components.Services
             Load(_shown, part.IsBeam ? part.Height : fixedHeight);
         }
 
-        /// <summary>Đang vẽ đúng loại này → đổi kiểu ngay (ô "vẽ ngay" trên tab). Không thì false.</summary>
-        public bool UseType(string kind, string typeId)
-        {
-            if (_mode != Mode.Draw || _shown.Kind != kind)
-            {
-                return false;
-            }
-
-            _drawChanged?.Invoke(new SectionPartPatch { TypeId = typeId });
-            return true;
-        }
-
         public void ShowEdit(Document doc, IReadOnlyList<(long Handle, SectionPart Part, bool Free, bool MouthLeft)> parts)
         {
             if (parts is null || parts.Count == 0)

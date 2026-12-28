@@ -6,10 +6,10 @@ using System.Windows;
 namespace TPArch.UI.Controls
 {
     /// <summary>
-    /// Nút lệnh kiểu C chỉ SÁNG CAM khi đang được dùng (người dùng 15/12, lượt 2: "toàn bộ nút cam sáng lên … chỉ sáng khi nào nút đó đang được sử dụng / chọn").
+    /// Nút lệnh chỉ SÁNG CAM khi đang được dùng (người dùng 15/12, lượt 2: "toàn bộ nút cam sáng lên … chỉ sáng khi nào nút đó đang được sử dụng / chọn").
     /// Host báo lệnh TPA_* đang chạy (<see cref="SetRunning"/> — sự kiện CommandWillStart / Ended, chỉ ghi tên, không đọc bản vẽ); nút gắn
     /// <c>c:TileLight.Command="TPA_…"</c> (XAML) hoặc <see cref="SetCommand"/> (CommandBar) tự bật <see cref="IsLitProperty"/> khi lệnh của nó đang chạy.
-    /// Style <c>Tpa.CommandTile</c> đổi nền + viền cam theo <see cref="IsLitProperty"/>. Không gọi AutoCAD.
+    /// Style <c>Tpa.ToolTile</c> đổi nền + icon cam theo <see cref="IsLitProperty"/>. Không gọi AutoCAD.
     /// </summary>
     public static class TileLight
     {
@@ -21,9 +21,6 @@ namespace TPArch.UI.Controls
 
         private static readonly HashSet<string> Running = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private static readonly List<WeakReference<FrameworkElement>> Tiles = new List<WeakReference<FrameworkElement>>();
-
-        /// <summary>Lệnh đang chạy đổi.</summary>
-        public static event EventHandler? Changed;
 
         public static string? GetCommand(DependencyObject element) => (string?)element.GetValue(CommandProperty);
 
@@ -95,8 +92,6 @@ namespace TPArch.UI.Controls
                     }
                 }
             }
-
-            Changed?.Invoke(null, EventArgs.Empty);
         }
 
         private static void Update(FrameworkElement element) => SetIsLit(element, IsRunning(GetCommand(element)));

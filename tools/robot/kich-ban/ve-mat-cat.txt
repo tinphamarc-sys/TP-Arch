@@ -4,13 +4,11 @@ lenh TPA_PALETTE
 cho 1200
 kem _mat-cat
 
-## Gạt sang Cắt: hình trên nút đổi
-nut "Kiến trúc"
+## Gõ C trong lệnh vẽ là sang mặt cắt; lệnh sau vẽ tiếp ở đó
+nut "Vẽ"
 cho 600
-anh tab-bang
-nut "Vẽ trên mặt cắt"
-cho 600
-anh tab-cat
+anh tab-ve
+kem _sang-cat
 
 ## Sàn: bấm theo mặt trên như PLINE, tay rê hơi lệch vẫn ngang
 nut "Tạo sàn"
@@ -105,12 +103,10 @@ lenh _.ZOOM _E
 xong
 anh mat-cat-xong
 
-## Gạt sang Đứng: tường là mảng, chỉ nét thấy
+## Gõ D sang mặt đứng: tường là mảng, chỉ nét thấy
 lenh _.ZOOM _W 9500,-1500 21500,5500
 xong
-nut "Vẽ trên mặt đứng"
-cho 600
-anh tab-dung
+kem _sang-dung
 nut "Vẽ tường"
 cho 1500
 go 11000,0
@@ -144,8 +140,7 @@ mong "dầm nhìn dọc" dong co "damdung=11000,2900,15000,3200 A_Seen con"
 anh mat-dung
 
 ## Về mặt bằng
-nut "Vẽ trên mặt bằng"
-cho 500
+kem _sang-bang
 nut "Vẽ tường"
 cho 1500
 mong "vẽ tường mặt bằng như cũ" bien:CMDNAMES co TPA_WALL_DRAW

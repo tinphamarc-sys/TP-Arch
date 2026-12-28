@@ -3,10 +3,9 @@
 lenh TPA_PALETTE
 cho 1000
 kem _mat-cat
-nut "Kiến trúc"
+nut "Vẽ"
 cho 400
-nut "Vẽ trên mặt cắt"
-cho 400
+kem _sang-cat
 lenh TPA_SLAB_PICK
 cho 1200
 go 0,0
@@ -45,7 +44,7 @@ xong
 re 4600,1500
 bam 3950,1500
 cho 900
-nut "T200[2]"
+nut "T200"
 cho 900
 xong
 anh kieu-t200

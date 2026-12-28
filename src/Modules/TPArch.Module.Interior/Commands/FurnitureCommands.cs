@@ -41,7 +41,7 @@ namespace TPArch.Module.Interior.Commands
                 List<FurnitureChoice> choices = FurnitureLibrary.Choices(db);
                 FurnitureChoice current = Remembered(choices);
                 var warnings = new List<string>();
-                string view = DrawViewState.Current; // hình đang vẽ: nút Bằng · Cắt · Đứng trên tab, từ khóa M / C / D / E, ba ô hình ở đầu bảng nhỏ
+                string view = DrawViewState.Current; // hình đang vẽ: từ khóa M / C / D / E, ba ô hình ở đầu bảng nhỏ
                 Vector3d x = ed.CurrentUserCoordinateSystem.CoordinateSystem3d.Xaxis;
                 using (var jig = new FurniturePlaceJig(ed, Math.Atan2(x.Y, x.X)))
                 {
@@ -116,7 +116,7 @@ namespace TPArch.Module.Interior.Commands
                         if (next != view)
                         {
                             view = next;
-                            DrawViewState.Current = next; // nút Bằng · Cắt · Đứng trên tab theo
+                            DrawViewState.Current = next; // lệnh vẽ sau vẽ tiếp ở hình này
                             Open();
                         }
 

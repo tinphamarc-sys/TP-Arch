@@ -3,10 +3,9 @@
 lenh TPA_PALETTE
 cho 1200
 kem _mat-cat
-nut "Kiến trúc"
+nut "Vẽ"
 cho 500
-nut "Vẽ trên mặt cắt"
-cho 400
+kem _sang-cat
 
 ## Sàn: chọn S150, thêm lớp lát 50, F vẽ theo đáy, U lùi
 lenh TPA_SLAB_PICK

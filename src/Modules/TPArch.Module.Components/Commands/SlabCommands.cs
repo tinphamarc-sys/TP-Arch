@@ -30,7 +30,7 @@ namespace TPArch.Module.Components.Commands
     {
         private const string KeywordPolyline = "Pline";
 
-        /// <summary>Vẽ sàn theo hình đang chọn Bằng · Cắt · Đứng (<see cref="ByView"/>).</summary>
+        /// <summary>Vẽ sàn trên mặt bằng / mặt cắt / mặt đứng (<see cref="ByView"/>).</summary>
         [CommandMethod(ComponentCommandNames.SlabPick)]
         public void PickSlabs() => ByView(SolidKinds.Slab, PickSlabsOnPlan);
 

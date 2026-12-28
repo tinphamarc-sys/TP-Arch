@@ -5,12 +5,15 @@ Trạng thái: **VH1 đã code + thử thật 24/12** (sàn, dầm, tường, c�
 Người dùng 24/12: "mọi công cụ đều có thể giúp người dùng tạo nhanh các cấu kiện nhanh một cách tự do ở mọi diện của bảng vẽ, mặt bằng, cắt, đứng,... ví dụ có thể vẽ dầm, sàn,... tự do ở mặt cắt chẳng hạn"
 (AGENTS mục 36) và "tool không được ngăn cản, hoặc undo, hay chặn người dùng thao tác tự do" (mục 37). Các mục dưới là AI tự chốt theo hai câu đó và câu "tùy chỉnh lại tool tùy ý bạn".
 
-## 1. Công tắc hình
+## 1. Đổi hình
 
-- Ba nút **Bằng · Cắt · Đứng** ở đầu tab Kiến trúc, Nội thất (`DrawViewSwitch`). Một lựa chọn chung, nhớ trên máy (`draw.view`).
-- Cùng nút, cùng lệnh, cùng kiểu (T110, S100, DM200x300, C200): hình đang chọn quyết định vẽ gì. Nút đổi hình minh họa theo (Core `DrawViews.Picture`); công cụ chưa vẽ được ở hình đó thì mờ hình đi nhưng vẫn bấm
-  được, chạy như mặt bằng.
-- Đang vẽ vẫn đổi được: bấm nút, hoặc từ khóa **M** Mặt bằng · **C** Mặt cắt · **D** Mặt đứng (cùng chữ với Chỉ trần). Không có phím một chạm: chữ E, C… nuốt mất chữ đầu của END, CEN.
+- **Trên dòng lệnh, không có nút trên tab** (người dùng 28/12: "các tab không còn phân chia ra mặt bằng, mặt đứng, mặt cắt nữa vì người dùng có thể thay đổi chức năng đó nhanh dưới thanh command"). Lời nhắc
+  đầu của mọi lệnh vẽ có **M** Mặt bằng · **C** Mặt cắt · **D** Mặt đứng (chỉ hiện hai hình còn lại; cùng chữ với Chỉ trần). Bấm chữ đó trên dòng lệnh cũng được. Không có phím một chạm: chữ E, C… nuốt mất chữ
+  đầu của END, CEN.
+- Một lựa chọn chung cho mọi lệnh: đã sang mặt cắt thì tường, dầm, sàn, cửa, đồ bấm sau đó vẽ tiếp trên mặt cắt. Đầu tab và bảng nhỏ ghi rõ ("Vẽ tường · Mặt cắt").
+- Chỉ nhớ trong phiên AutoCAD. Mở lại AutoCAD thì về mặt bằng, vì trên tab không còn chỗ nào báo hình đang chọn.
+- Cùng nút, cùng lệnh, cùng kiểu (T110, S100, DM200x300, C200). Công cụ chưa vẽ được ở hình đó thì chạy như mặt bằng.
+- Đồ nội thất và chỉ trần có thêm ô hình trong bảng nhỏ (Bằng · Đứng · Bên; Mặt bằng | Mặt cắt).
 
 ## 2. Đối tượng trên mặt cắt
 
@@ -172,7 +175,7 @@ dưới đây là AI tự chốt, người dùng đổi lại được.
 - Bấm lại chỗ đã có đúng dải đó: không vẽ trùng, báo một dòng. **U** lùi từng dải; Ctrl+Z một lần lùi cả lệnh.
 - **Hai đầu**: bảng nhỏ có hình của dải theo đúng biên dạng đang chọn; bấm nửa trái hoặc nửa phải để đổi đầu đó: cắt → thấy → cụt. Hình này thay hai ô chữ "Đầu" của demo 21/12. Đầu trái, đầu phải nhớ riêng, mặt cắt và
   mặt đứng cũng nhớ riêng.
-- Công tắc Bằng · Cắt · Đứng dùng chung với mọi công cụ; trong lệnh gõ **M / C / D**. Cách vẽ trên mặt bằng (bấm điểm, từ nét, phòng) vẫn nhớ riêng.
+- Hình đang vẽ dùng chung với mọi công cụ (mục 1). Cách vẽ trên mặt bằng (bấm điểm, từ nét, phòng) vẫn nhớ riêng.
 - [Tự do | Phòng] ẩn khi đang vẽ trên mặt cắt, mặt đứng; muốn gắn phòng thì chọn dải đã vẽ rồi gạt như cũ.
 
 ### Nhận ra phòng từ nét đang có
@@ -208,7 +211,7 @@ chỉ mặt bằng được đếm, nhớ mặt đang dùng. Phần còn lại d
 - **R** (hoặc gõ **E**) đổi mặt đứng ↔ mặt bên. Mặt đang vẽ nhớ riêng cho mặt cắt và cho mặt đứng.
 - **Mặt bên** tự quay lưng vào tường gần hơn và áp sát tường đó. **F** quay lưng ra phía kia, chỉ với món đang cầm. Ở mặt đứng, F lật trái – phải.
 - **Tab** đi theo dim: trái → rộng → phải → cách sàn.
-- Năm ô món và hàng "vẽ ngay" trên tab hiện hình nhìn từ trước khi đang ở mặt cắt, mặt đứng.
+- Năm ô món hiện hình nhìn từ trước khi đang ở mặt cắt, mặt đứng.
 - Bấm lại đúng chỗ đã có đúng món đó: không vẽ trùng, báo một dòng.
 - **S** lấy mẫu: một hình quét trên mặt cắt, mặt đứng được hiểu là mặt đang vẽ của món.
 - Block thường của người dùng chỉ có một hình: không có ô Bên; đáy block đứng trên sàn; ô Cao ghi cao của hình, không gõ được.
@@ -243,7 +246,7 @@ Core `FurnitureStanding` (phòng quanh con trỏ, chỗ đứng, đo lại phòn
 
 ## 12. Trần giật cấp, khe rèm, khe LED (VH3)
 
-Cùng ba nút **Giật cấp**, **Khe rèm**, **Khe LED** ở nhóm Trần của tab Nội thất. Đang chọn Cắt hoặc Đứng thì vẽ thẳng lên hình đó, không cần phòng, tầng hay bộ triển khai; đang chọn Bằng thì vẫn là cách vẽ trên trần của bộ Triển khai phòng.
+Cùng ba nút **Giật cấp**, **Khe rèm**, **Khe LED** ở nhóm Trần. Đang vẽ mặt cắt hoặc mặt đứng thì vẽ thẳng lên hình đó, không cần phòng, tầng hay bộ triển khai; ở mặt bằng thì vẫn là cách vẽ trên trần của bộ Triển khai phòng.
 Nét theo quy ước người dùng đã chốt 24/11: tấm thạch cao dày 10, nét khung xương cao 30 trên tấm, hatch thể hiện ty treo. Phần còn lại là AI tự chốt, người dùng đổi lại được.
 
 ### Hình
@@ -261,7 +264,7 @@ Nét theo quy ước người dùng đã chốt 24/11: tấm thạch cao dày 10
 | chỗ không đủ hai mặt tường | bấm hai đầu trần, cao theo điểm bấm đầu; khe rèm ở đầu bấm trước |
 
 - Nhận phòng như mục 10: phòng chỉ có nét CAD thường cũng được.
-- Đổi hình ngay trong lệnh: bốn ô **Phẳng · Giật cấp · Khe rèm · Khe LED** trên bảng nhỏ, hoặc các ô "vẽ ngay" trên tab.
+- Đổi hình ngay trong lệnh: bốn ô **Phẳng · Giật cấp · Khe rèm · Khe LED** trên bảng nhỏ.
 - **Tab** gõ số trên dim (rộng rìa / khe, khoảng cách hai bên khe LED, cao trần). Gõ cao trần = giữ cho các lần sau; xóa trống = tự theo sàn trên.
 - **F** gờ hắt giấu đèn, **R** giữa cao ↔ giữa thấp, **U** lùi từng lần bấm, **M / C / D** đổi mặt bằng / cắt / đứng.
 - **N Từ nét**: nét có sẵn (LINE, ARC, polyline) = mặt dưới trần, dốc hay cong đều được → trần áp mái, trần vòm chỉ cần vẽ một nét; vòng kín có sẵn = cả tấm trần, giữ nguyên hình. Vẽ từ bên nào, chiều nào cũng được. Nét chạy lùi thì bỏ qua, báo một dòng.

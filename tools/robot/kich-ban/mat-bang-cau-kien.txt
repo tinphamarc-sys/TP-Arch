@@ -5,10 +5,9 @@ cho 1200
 kem _mat-cat
 lenh (defun bk (nhan / s i e n r) (setq s (ssget "_X" '((0 . "INSERT"))) i 0 r "") (if s (while (< i (sslength s)) (setq e (ssname s i) n (cdr (assoc 2 (entget e)))) (if (wcmatch n "*_DAM_*,*_COT_*,*_SAN_*,*_TUONG_*") (setq r (strcat r " " n " " (hop e) ";"))) (setq i (1+ i)))) (princ (strcat nhan "=" r)) (princ))
 xong
-nut "Kiến trúc"
+nut "Vẽ"
 cho 500
-nut "Vẽ trên mặt bằng"
-cho 500
+kem _sang-bang
 
 ## Tường kín 6 × 4 m rồi sàn trong lòng
 lenh TPA_WALL_DRAW

@@ -1,0 +1,183 @@
+# Tab công cụ: đi hết các tab, nút bấm là chạy lệnh, nhóm thu gọn được, chọn kiểu trên bảng nhỏ, tên tab hiện / ẩn, đổi hình bằng C / D / M
+
+lenh TPA_PALETTE
+cho 1500
+xong
+
+## Đi hết các tab
+nut "Dự án"
+cho 600
+anh du-an
+mong "nút Lưu mẫu" nut:"Lưu mẫu" = 1
+nhap "Đơn vị thiết kế" "CTY MẪU"
+nhap "Tên công trình" "NHÀ Ở GIA ĐÌNH"
+nhap "Địa điểm" "Quận 7"
+nhap "Chủ trì" "KTS A"
+cho 300
+anh du-an-dien
+nut "Lưu"
+cho 1200
+xong
+mong "đã lưu khung tên" chu:"Tên công trình" co GIA
+nut "Trục & Cos"
+cho 600
+anh truc-cos
+mong "nút Vẽ lưới" nut:"Vẽ lưới" = 1
+mong "nút Quét lưới" nut:"Quét lưới" = 1
+nut "Vẽ"
+cho 600
+anh ve
+mong "nút Vẽ tường" nut:"Vẽ tường" = 1
+mong "nút Chỉ trần cùng tab" nut:"Chỉ trần" = 1
+mong "nút lấy từ nét, từ block" nut:"Tường từ nét" = 1
+mong "nút Cửa từ block" nut:"Cửa từ block" = 1
+mong "tab không chia Bằng · Cắt · Đứng" nut:"Vẽ trên mặt" = 0
+nut "Bản vẽ"
+cho 600
+anh ban-ve
+mong "nút Trích đoạn" nut:"Trích đoạn" = 1
+mong "nút mặt bằng Lát sàn" nut:"Lát sàn" = 1
+nut "Lát sàn"
+cho 1200
+mong "nút mặt bằng chạy lệnh" bien:CMDNAMES co TPA_SCENARIO_VIEW
+anh ban-ve-lat-san
+phim ESC
+phim ESC
+xong
+nut "Ghi chú"
+cho 600
+anh ghi-chu
+mong "nút Tag cửa" nut:"Tag cửa" = 1
+nut "Thống kê"
+cho 600
+anh thong-ke
+nut "Tiêu chuẩn"
+cho 900
+anh tieu-chuan
+nut "Hồ sơ"
+cho 600
+anh ho-so
+mong "nút Danh mục" nut:"Danh mục" = 1
+nut "Đối tác"
+cho 600
+anh doi-tac
+nut "Thiết lập"
+cho 600
+anh thiet-lap
+
+## Tên tab: bấm là hiện dưới icon, bấm nữa là ẩn
+nut "Vẽ"
+cho 400
+mong "mặc định chỉ icon" nut:"Hiện tên tab" = 1
+nut "Hiện tên tab"
+cho 500
+anh ten-tab
+mong "tên tab hiện dưới icon" nut:"Tiêu chuẩn" = 1
+nut "Ẩn tên tab"
+cho 400
+mong "ẩn lại" nut:"Hiện tên tab" = 1
+
+## Giao diện GitHub và Sáng
+nut "Giao diện: Tối · bấm → GitHub"
+cho 700
+anh github-ve
+nut "Giao diện: GitHub · bấm → Sáng"
+cho 700
+anh sang-ve
+nut "Dự án"
+cho 500
+anh sang-du-an
+nut "Giao diện: Sáng · bấm → Tối"
+cho 500
+
+## Bấm nút = chạy lệnh, Esc = thoát
+nut "Vẽ"
+cho 400
+nut "Vẽ tường"
+cho 1200
+anh dang-ve-tuong
+mong "đang vẽ tường" bien:CMDNAMES co TPA_WALL_DRAW
+phim ESC
+phim ESC
+xong
+nut "Đặt cột"
+cho 1200
+mong "đang đặt cột" bien:CMDNAMES co TPA_COLUMN_PLACE
+phim ESC
+phim ESC
+xong
+
+## Tên nhóm: bấm = thu gọn, bấm lại = mở
+nut "Kết cấu"
+cho 400
+anh thu-nhom
+mong "nhóm Kết cấu đã thu" nut:"Đặt cột" = 0
+nut "Kết cấu"
+cho 400
+mong "nhóm Kết cấu mở lại" nut:"Đặt cột" = 1
+
+## Đổi hình ngay trên dòng lệnh: C mặt cắt, D mặt đứng, M mặt bằng; lệnh sau vẽ tiếp ở hình đó
+nut "Vẽ tường"
+cho 1200
+mong "mới mở AutoCAD: vẽ mặt bằng" nut:"Mép phải" >= 1
+go C
+phim ENTER
+cho 1500
+anh doi-mat-cat
+mong "C: bảng nhỏ mặt cắt" nut:"Hatch vật liệu" >= 1
+mong "đầu tab ghi đang vẽ mặt cắt" nut:"Vẽ tường · Mặt cắt" >= 1
+go D
+phim ENTER
+cho 1500
+mong "D: đầu tab ghi mặt đứng" nut:"Vẽ tường · Mặt đứng" >= 1
+phim ESC
+phim ESC
+xong
+nut "Vẽ dầm"
+cho 1200
+mong "dầm vẽ tiếp trên mặt đứng" nut:"Vẽ dầm · Mặt đứng" >= 1
+go M
+phim ENTER
+cho 1200
+mong "M: về mặt bằng" nut:"Vẽ dầm · Mặt" = 0
+phim ESC
+phim ESC
+xong
+
+## Tab chỉ có nút, không có hàng kiểu; kiểu chọn trên bảng nhỏ lúc đang vẽ
+nut "Vẽ"
+cho 600
+mong "tab không có hàng kiểu tường" nut:"T110" = 0
+mong "tab không có hàng mã cửa" nut:"D1" = 0
+mong "tab không có hàng đồ nội thất" nut:"Giường đôi" = 0
+nut "Vẽ tường"
+cho 1300
+nut "Kiểu tường (đổi ở đây = đổi kiểu cho tường)"
+cho 700
+anh kieu-tuong
+nut "T110"
+cho 500
+mong "vẫn trong lệnh Vẽ tường" bien:CMDNAMES co TPA_WALL_DRAW
+bam 0,0
+bam 3000,0
+bam 3000,2500
+phim ENTER
+xong
+in dong
+mong "tường vẽ bằng kiểu T110" dong co "dày 80,"
+nut "Đặt cửa"
+cho 1500
+nut "D2"
+cho 400
+mong "vẫn trong lệnh Đặt cửa" bien:CMDNAMES co TPA_OPENING_ADD
+anh ma-cua
+phim ESC
+phim ESC
+xong
+nut "Đặt đồ"
+cho 1500
+mong "bảng nhỏ có ô món đồ" nut:"Giường đôi" >= 1
+anh mon-do
+phim ESC
+phim ESC
+xong

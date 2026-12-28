@@ -116,8 +116,7 @@ phim ESC
 phim ESC
 lenh _.ZOOM _W -1500,3174 10500,10174
 xong
-nut "Vẽ trên mặt bằng"
-cho 500
+kem _sang-bang
 lenh TPA_FURNITURE_PLACE
 cho 1500
 nut "G1"

@@ -1,0 +1,22 @@
+# Gõ số mà tay chạm chuột đúng lúc Enter: số gõ giữ đúng tuyệt đối, không bị nắn như điểm rê (AGENTS mục 37). Trước 28/12: tường gõ 4000 ra 4015, gõ 7000 ra 6980
+rung co
+kem _cua-mat-cat
+lenh (tuong)
+xong
+in dong
+mong "tường gõ 1000" dong co "tuong[900,0,1100,3500 hatch"
+mong "tường gõ 4000" dong co "tuong[3900,0,4100,3500 hatch"
+mong "tường gõ 7000" dong co "tuong[6900,0,7100,3500 hatch"
+## Rê tay thì vẫn nắn ra số tròn: tường thứ tư cách tường bên cạnh số tròn
+rung khong
+lenh _.ZOOM _W 5000,-500 9500,4000
+xong
+lenh TPA_WALL_DRAW
+cho 1000
+bam 8333,1500
+phim ENTER
+xong
+lenh (tuong)
+xong
+in dong
+mong "bốn tường" dong co "tuong con 4"

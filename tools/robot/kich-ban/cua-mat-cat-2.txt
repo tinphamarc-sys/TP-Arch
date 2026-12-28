@@ -57,7 +57,7 @@ mong "F: con trỏ bên phải mà miệng ở bên trái, sâu 120" dong co "ng
 ## Tab gõ cao đáy: giữ cho cửa sau
 lenh TPA_OPENING_ADD
 cho 1200
-nut "S1[2]"
+nut "S1"
 cho 300
 re 1000,1500
 cho 300

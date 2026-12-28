@@ -33,7 +33,7 @@ namespace TPArch.Core.Tests.Settings
             Assert.Equal(new[] { "S2", "D2", "D1", "S1", "DD1" }, picked.ConvertAll(i => i.Code));
         }
 
-        /// <summary>Hàng "vẽ ngay" trên tab: dùng món nào thì món đó có mặt, nhưng các ô không đảo chỗ — tay bấm quen chỗ cũ.</summary>
+        /// <summary>Hàng ô kiểu của bảng nhỏ: dùng món nào thì món đó có mặt, nhưng các ô không đảo chỗ — tay bấm quen chỗ cũ.</summary>
         [Fact]
         public void PickInOrder_Keeps_Library_Order_And_Swaps_In_The_Recent_One()
         {

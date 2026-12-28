@@ -5,6 +5,12 @@
 > AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
 
 ## Chưa phát hành
+- **Nút công cụ nét mảnh, gọn hơn**: icon vẽ lại nhỏ và tinh, mỗi icon là hình của thứ sẽ vẽ ra; cả tab Vẽ thấy hết trên một màn hình. Tab đi theo thứ tự làm hồ sơ (Dự án · Trục & Cos · Vẽ · Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn · Hồ sơ); nút ở góc phải trên cùng hiện hoặc ẩn tên tab.
+- **Đổi mặt bằng, mặt cắt, mặt đứng ngay trên dòng lệnh**: đang trong lệnh vẽ, gõ **C** (mặt cắt), **D** (mặt đứng) hoặc **M** (mặt bằng), các lệnh sau vẽ tiếp ở hình đó. Ba nút Bằng · Cắt · Đứng ở đầu tab không còn.
+- Mặt bằng kiến trúc, kích thước, nội thất, lát sàn, trần, kết cấu: mỗi loại một nút, bấm là quét rồi đặt ngay. Mẫu phòng, mẫu dự án cũng bấm là làm; lỡ xóa mẫu phòng thì bấm **Hoàn tác**.
+- Gõ số khi vẽ trên mặt cắt, mặt đứng, dời đồ nội thất: tay chạm chuột đúng lúc bấm Enter thì số vẫn đúng như đã gõ (trước đây có lúc lệch vài mm).
+
+## 0.6.4 — 2026-12-28
 - **Vẽ trên mặt cắt, mặt đứng**: đầu tab Kiến trúc có ba nút Bằng · Cắt · Đứng. Chọn Cắt rồi vẽ sàn, dầm, tường, cột bằng đúng các nút quen: tường bấm một lần là đầy từ sàn tới đáy dầm, dầm tự treo dưới sàn, có sẵn hatch và lớp trát. Không cần tầng, trục hay mặt bằng.
 - Món vẽ trên mặt cắt là nét AutoCAD thường: dời, xoay, kéo, co giãn, chép thoải mái, hatch và số đo theo hình mới. Bảng nhỏ có **hình của món, gõ số ngay trên đường dim**; nét có sẵn thì bấm N Từ nét.
 - **Đặt cửa, cửa sổ, hốc ngay trên mặt cắt, mặt đứng**: chọn Cắt, bấm một lần vào tường là tường tự hở, có sẵn lanh tô, vữa bọc, khung kính, đáy cửa đúng cao từ sàn. Chọn Đứng thì ra ô cửa đúng cỡ. Cùng mã D1, S1… với mặt bằng.
@@ -65,6 +71,8 @@
 - **Đặt cửa lên tường chỉ là nét CAD**: rê giữa hai nét song song (LINE / PLINE, cả xref) là cửa dính vào như tường thật; bấm đặt → tool cắt hở hai nét + vẽ má cửa. Xóa / dời cửa → nét tự liền lại. Nét trong xref chỉ đặt block cửa đè.
 - **Đặt cửa** dễ hơn: bản lề tự sát nách gần (F lật), mép cửa tự hút cách nách 100 (đổi trong ▸) và thẳng tâm cửa trên tường song song (nét dóng xanh); Tab vòng 3 ô nách · rộng · nách (gõ rộng = đổi rộng cửa đang rê); **W** bấm hai mép ô cửa là đặt luôn.
 - Bảng nhỏ Đặt cửa: 5 ô mã dùng gần đây (bấm hoặc phím 1–5), Bước kéo, Hút giữa, Bản lề sát nách — nhớ trên máy. Bỏ phím mũi tên khi đặt cửa (dùng F / V).
+
+## 0.6.3 — 2026-12-22
 - Bấm ô layer ở tab ⚙ Tiêu chuẩn: đối tượng đang chọn vào layer với màu ByLayer; chưa chọn gì thì layer thành hiện hành và màu vẽ mới về ByLayer.
 - Nút mới **Len tường** (nhóm Sàn mới, tab Vẽ): vẽ len chân tường như chỉ trần — bấm điểm theo mặt tường, chọn nét có sẵn (N), quanh phòng (P) hoặc trên mặt cắt (C, nhiều điểm, đứng trên sàn). Mặt bằng là một nét trùng mặt tường, tự hở ở cửa đi (gạt Cắt cửa / Liền); thư viện len riêng L1–L5 (gỗ, gạch, nhựa, nhôm).
 - Nút mới **Bảng len** (tab Thống kê): dài theo tường trừ chỗ cửa đi. Triển khai phòng vẽ len từ len bạn đã vẽ (thay ô "Cao len" cũ).
