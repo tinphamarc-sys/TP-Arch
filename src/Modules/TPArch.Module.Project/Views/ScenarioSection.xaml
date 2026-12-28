@@ -3,8 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI">
   <!--
-    Khối "Mặt bằng" của tab Bản vẽ (24/12 kiểu E — spec docs/specs/ui/picture-tabs.md; trước là danh sách tick kịch bản + tầng + khung): mỗi nội dung (kiến trúc, nội thất, lát sàn,
-    trần…) một thẻ hình, bấm = vẽ mặt bằng đó. DataContext = ProjectViewModel. Tên khối do Host vẽ (CommandBar).
+    Nhóm "Mặt bằng" của tab Bản vẽ (kiểu F 28/12 — spec docs/specs/ui/icon-tabs.md): mỗi nội dung (kiến trúc, nội thất, lát sàn, trần…) một nút, bấm = vẽ mặt bằng đó.
+    DataContext = ProjectViewModel. Tên nhóm ở cột trái do Host vẽ (CommandBar).
   -->
   <UserControl.Resources>
     <ResourceDictionary>
@@ -13,15 +13,15 @@
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </UserControl.Resources>
-  <ItemsControl ItemsSource="{Binding Scenarios}" Focusable="False" Margin="-3,0">
+  <ItemsControl ItemsSource="{Binding Scenarios}" Focusable="False">
     <ItemsControl.ItemsPanel>
       <ItemsPanelTemplate>
-        <c:TileGrid MinColumnWidth="70" MaxColumns="8" />
+        <WrapPanel />
       </ItemsPanelTemplate>
     </ItemsControl.ItemsPanel>
     <ItemsControl.ItemTemplate>
       <DataTemplate>
-        <c:PictureButton Style="{StaticResource Tpa.PictureTile}" Picture="{Binding Picture}" Label="{Binding Label}" Command="{Binding OpenCommand}" ToolTip="{Binding Name}" />
+        <c:ToolButton Style="{StaticResource Tpa.ToolTile}" Icon="{Binding Icon}" Label="{Binding Label}" Command="{Binding OpenCommand}" ToolTip="{Binding Name}" />
       </DataTemplate>
     </ItemsControl.ItemTemplate>
   </ItemsControl>

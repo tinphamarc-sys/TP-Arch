@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Autodesk.AutoCAD.ApplicationServices;
+using TPArch.Core.Shortcuts;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace TPArch.Cad.AutoCAD.Shortcuts
@@ -24,10 +25,10 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
         private readonly Dictionary<int, Action> _keys = new Dictionary<int, Action>();
 
         /// <summary>
-        /// Số ký tự người dùng đang gõ dở ở dòng lệnh / Dynamic Input (chiều dài, góc, toạ độ, từ khóa). &gt; 0 → KHÔNG chặn phím nào: Tab về AutoCAD
-        /// (chuyển ô dài ↔ góc của Dynamic Input), chữ F / V / G / T vào ô đang gõ (lỗi 28/10 — AGENTS.md mục 20). Về 0 khi Enter / Space / Esc / bấm chuột.
+        /// Những gì người dùng đang gõ dở ở dòng lệnh / Dynamic Input (chiều dài, góc, toạ độ, từ khóa). Đang gõ dở → KHÔNG chặn phím nào: Tab về AutoCAD
+        /// (chuyển ô dài ↔ góc của Dynamic Input), chữ F / V / G / T vào ô đang gõ (lỗi 28/10 — AGENTS.md mục 20). Hết gõ khi Enter / Space / Esc / bấm chuột.
         /// </summary>
-        private int _typed;
+        private readonly TypedPoint _point = new TypedPoint();
         private bool _disposed;
 
         public OneTouchKeys()
@@ -36,7 +37,7 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
         }
 
         /// <summary>Điểm vừa nhận là số / toạ độ người dùng GÕ rồi Enter (không phải bấm chuột) → jig giữ đúng số đó, không hút.</summary>
-        public bool Typed { get; private set; }
+        public bool Typed => _point.IsTyped;
 
         /// <summary>Tạm không chặn phím nào (vd. đang hỏi điểm phụ trong lệnh, người dùng có thể gõ số / toạ độ).</summary>
         public bool Paused { get; set; }
@@ -92,17 +93,21 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
 
         private void OnPreTranslateMessage(object sender, PreTranslateMessageEventArgs e)
         {
+            if (e.Handled)
+            {
+                return; // nơi khác đã giữ tin nhắn này lại: AutoCAD không nhận nó
+            }
+
             int message = e.Message.message;
             if (message == WmMouseMove)
             {
-                Typed = false;
+                _point.Move(Environment.TickCount);
                 return;
             }
 
             if (message == WmLButtonDown)
             {
-                Typed = false;
-                _typed = 0; // bấm điểm = lượt nhập mới
+                _point.Clear(); // bấm điểm = lượt nhập mới
                 return;
             }
 
@@ -119,20 +124,25 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
             }
 
             int key = e.Message.wParam.ToInt32();
-            if (key == VkReturn || key == VkSpace || key == VkEscape)
+            if (key == VkEscape)
             {
-                Typed = key != VkEscape && _typed > 0;
-                _typed = 0;
+                _point.Clear();
+                return;
+            }
+
+            if (key == VkReturn || key == VkSpace)
+            {
+                _point.Enter(Environment.TickCount);
                 return;
             }
 
             if (key == VkBack)
             {
-                _typed = Math.Max(0, _typed - 1);
+                _point.Remove();
                 return;
             }
 
-            if (_typed == 0 && _keys.TryGetValue(key, out Action? action))
+            if (!_point.IsTyping && _keys.TryGetValue(key, out Action? action))
             {
                 e.Handled = true;
                 action();
@@ -142,7 +152,7 @@ namespace TPArch.Cad.AutoCAD.Shortcuts
 
             if (IsTypingKey(key))
             {
-                _typed++;
+                _point.Add();
             }
         }
 

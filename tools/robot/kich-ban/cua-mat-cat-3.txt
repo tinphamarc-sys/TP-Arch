@@ -3,11 +3,9 @@
 lenh TPA_PALETTE
 cho 1000
 kem _mat-cat
-nut "Kiến trúc"
+nut "Vẽ"
 cho 400
-nut "Vẽ trên mặt đứng"
-cho 400
-anh tab-dung
+kem _sang-dung
 
 ## Mảng tường từ sàn tới trần
 lenh TPA_SLAB_PICK
@@ -35,7 +33,7 @@ in dong
 nut "Đặt cửa"
 cho 1200
 mong "vào lệnh đặt cửa" bien:CMDNAMES co TPA_OPENING_ADD
-nut "D1[2]"
+nut "D1"
 cho 300
 re 2040,1500
 cho 300
@@ -45,7 +43,7 @@ phim ENTER
 cho 400
 nut "S1"
 cho 500
-mong "ô kiểu trên tab: đổi ngay trong lệnh" chu:"Đặt cửa sổ" co "cửa sổ"
+mong "ô kiểu của bảng nhỏ: đổi ngay trong lệnh" chu:"Đặt cửa sổ" co "cửa sổ"
 re 5040,1500
 cho 300
 anh re-cua-so-dung

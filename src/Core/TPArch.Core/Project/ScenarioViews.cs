@@ -354,11 +354,16 @@ namespace TPArch.Core.Project
                 }
             }
 
+            if (string.Equals(text, "cột, dầm, sàn", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Kết cấu"; // tên mẫu gốc quá dài cho một nút
+            }
+
             return text.Length == 0 ? full : char.ToUpperInvariant(text[0]) + text.Substring(1);
         }
 
-        /// <summary>Mã hình minh hoạ (Core <c>ToolPictures</c>) theo thứ nổi bật nhất kịch bản chép: lát sàn / trần → đồ đạc → kết cấu → phòng → chỉ kích thước.</summary>
-        public static string Picture(ViewTemplate template)
+        /// <summary>Mã icon (Core <c>ToolIcons</c>) theo thứ nổi bật nhất kịch bản chép: lát sàn / trần → đồ đạc → kết cấu → phòng → chỉ kích thước.</summary>
+        public static string Icon(ViewTemplate template)
         {
             if (template is null)
             {

@@ -34,7 +34,7 @@ xong
 ## Thẻ Nội thất: chưa quét thì hỏi vùng quét
 nut "Bản vẽ"
 cho 500
-nut "Nội thất[2]"
+nut "Nội thất"
 cho 1200
 mong "đang chạy lệnh mặt bằng" bien:CMDNAMES co TPA_SCENARIO_VIEW
 bam -500,-800

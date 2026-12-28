@@ -7,7 +7,7 @@ using TPArch.UI.Shell;
 
 namespace TPArch.Module.Walls.Services
 {
-    /// <summary>Kiểu cửa, bộ số hốc cho module Cấu kiện vẽ trên mặt cắt / mặt đứng (<see cref="IOpeningCatalog"/>): đúng danh sách, đúng ô hình và kiểu đang dùng của tab Kiến trúc.</summary>
+    /// <summary>Kiểu cửa, bộ số hốc cho module Cấu kiện vẽ trên mặt cắt / mặt đứng (<see cref="IOpeningCatalog"/>): đúng danh sách, đúng ô hình và kiểu đang dùng của tab Vẽ.</summary>
     internal sealed class OpeningCatalog : IOpeningCatalog
     {
         public IReadOnlyList<DoorType> Types => WallsRuntime.DoorTypes?.Types ?? (IReadOnlyList<DoorType>)Array.Empty<DoorType>();
@@ -30,7 +30,7 @@ namespace TPArch.Module.Walls.Services
             set => NicheTemplate.Save(value);
         }
 
-        public IReadOnlyList<QuickStripItem> Strip(string selectedId) => TypeStrips.LoadDoors(selectedId).Items;
+        public IReadOnlyList<QuickStripItem> Strip(string selectedId) => TypeStrips.Doors(selectedId);
 
         public void Used(string typeId) => WallsRuntime.TouchDoorType(typeId);
 

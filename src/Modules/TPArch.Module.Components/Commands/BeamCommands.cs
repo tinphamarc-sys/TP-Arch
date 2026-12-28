@@ -29,7 +29,7 @@ namespace TPArch.Module.Components.Commands
     /// </summary>
     public sealed partial class ComponentCommands
     {
-        /// <summary>Vẽ dầm theo hình đang chọn Bằng · Cắt · Đứng (<see cref="ByView"/>).</summary>
+        /// <summary>Vẽ dầm trên mặt bằng / mặt cắt / mặt đứng (<see cref="ByView"/>).</summary>
         [CommandMethod(ComponentCommandNames.BeamDraw)]
         public void DrawBeams() => ByView(SolidKinds.Beam, DrawBeamsOnPlan);
 

@@ -10,7 +10,7 @@ namespace TPArch.Core.Tests.Repo
 {
     /// <summary>
     /// Bảng lệnh → chỗ bấm (V2, spec free-drawing mục 7) so với code thật: đọc mọi <c>[CommandMethod(...)]</c> (tên viết thẳng hoặc hằng trong *CommandNames.cs) →
-    /// lệnh nào thiếu chỗ / hai chỗ / bảng ghi lệnh không có → đỏ. Icon của nút phải có trong Dark.xaml.
+    /// lệnh nào thiếu chỗ / hai chỗ / bảng ghi lệnh không có → đỏ. Icon của nút: <c>ToolIconsTests</c>.
     /// </summary>
     public class CommandPlacementsRepoTests
     {
@@ -27,19 +27,6 @@ namespace TPArch.Core.Tests.Repo
             List<string> problems = CommandPlacements.Problems(commands);
 
             Assert.True(problems.Count == 0, "Bảng lệnh → chỗ bấm sai:\n" + string.Join("\n", problems));
-        }
-
-        [Fact]
-        public void Every_Button_Icon_Exists_In_Theme()
-        {
-            string theme = File.ReadAllText(Path.Combine(RepoRoot(), "src/UI/TPArch.UI/Themes/Dark.xaml"));
-            List<string> missing = CommandPlacements.Buttons
-                .Where(b => !theme.Contains("x:Key=\"Tpa.Icon." + b.Icon + "\"", StringComparison.Ordinal))
-                .Select(b => b.Command + " → Tpa.Icon." + b.Icon)
-                .ToList();
-
-            Assert.True(missing.Count == 0, "Icon không có trong Dark.xaml:\n" + string.Join("\n", missing));
-            Assert.All(DrawViews.All, v => Assert.Contains("x:Key=\"Tpa.Icon." + DrawViews.Icon(v) + "\"", theme)); // nút gạt Bằng · Cắt · Đứng
         }
 
         private static IReadOnlyCollection<string> RealCommands(string root)

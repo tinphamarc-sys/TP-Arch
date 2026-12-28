@@ -51,7 +51,7 @@ namespace TPArch.Core.Tests.Palette
             }
         }
 
-        /// <summary>Người dùng 18/12: hàng Sửa ở CUỐI tab Kiến trúc, nút chỉ icon, mặc định mở (vẫn thu được) — mọi nhóm khác có hình + chữ.</summary>
+        /// <summary>Người dùng 18/12: hàng Sửa ở CUỐI tab Vẽ, nút chỉ icon, mặc định mở (vẫn thu được) — mọi nhóm khác có icon + chữ.</summary>
         [Fact]
         public void Draw_Tab_Ends_With_Open_Compact_Edit_Row()
         {
@@ -67,31 +67,29 @@ namespace TPArch.Core.Tests.Palette
             Assert.Single(CommandPlacements.Groups, g => g.Compact);
         }
 
-        /// <summary>Kiểu E (24/12, ADR-0035): tab theo thứ tự làm hồ sơ — Kiến trúc → Nội thất → Bản vẽ → Ghi chú → Thống kê.</summary>
+        /// <summary>Kiểu F (28/12, ADR-0037): tab theo thứ tự làm hồ sơ — Vẽ (một tab cho mọi thứ dựng hình) → Bản vẽ → Ghi chú → Thống kê.</summary>
         [Fact]
         public void Tabs_Follow_The_Order_Of_A_Dossier()
         {
-            Assert.Equal(new[] { "draw.walls", "draw.doors", "draw.structure", "draw.edit" }, Ids(CommandPlacements.DrawTab));
-            Assert.Equal(new[] { "interior.rooms", "interior.floor", "interior.ceiling" }, Ids(CommandPlacements.InteriorTab));
-            Assert.Equal(new[] { "deploy.views", "deploy.rooms" }, Ids(CommandPlacements.DeployTab));
+            Assert.Equal(new[] { "draw.walls", "draw.doors", "draw.structure", "interior.rooms", "interior.floor", "interior.ceiling", "draw.normalize", "draw.edit" }, Ids(CommandPlacements.DrawTab));
+            Assert.Equal(new[] { "deploy.views", "deploy.rooms", "deploy.model" }, Ids(CommandPlacements.DeployTab));
             Assert.Equal(new[] { "notes.dims", "notes.symbols" }, Ids(CommandPlacements.NotesTab));
             Assert.Equal(new[] { "schedules.tables" }, Ids(CommandPlacements.SchedulesTab));
             Assert.Equal(new[] { "project.templates" }, Ids(CommandPlacements.ProjectTabId));
             Assert.Equal(new[] { "levels.grid", "levels.levels" }, Ids(CommandPlacements.LevelsTabId));
             Assert.Equal(new[] { "publish.set" }, Ids(CommandPlacements.PublishTabId));
-            Assert.Equal(new[] { "partner.files", "partner.cad" }, Ids(CommandPlacements.PartnerTabId));
+            Assert.Equal(new[] { "partner.files" }, Ids(CommandPlacements.PartnerTabId));
 
             string[] Ids(string tab) => CommandPlacements.GroupsOf(tab).Select(g => g.Id).ToArray();
         }
 
-        /// <summary>Người dùng 24/12 (nhìn vào là vẽ được ngay): công cụ nhận nét / block có sẵn nằm ngay cạnh công cụ vẽ cùng loại, không gom riêng một nhóm "Chuẩn hóa".</summary>
+        /// <summary>Nút nhận nét / block / xref có sẵn gom ở nhóm Chuẩn hóa (người dùng 28/12), không nằm lẫn với nút vẽ mới.</summary>
         [Fact]
-        public void From_Lines_Tools_Sit_Next_To_The_Draw_Tool_Of_The_Same_Object()
+        public void From_Lines_Tools_Sit_Together_In_The_Normalize_Group()
         {
-            Assert.Equal(CommandPlacements.PlaceOf("TPA_WALL_DRAW"), CommandPlacements.PlaceOf("TPA_XREF_WALLS"));
-            Assert.Equal(CommandPlacements.PlaceOf("TPA_OPENING_ADD"), CommandPlacements.PlaceOf("TPA_XREF_DOORS"));
-            Assert.Equal(CommandPlacements.PlaceOf("TPA_COLUMN_PLACE"), CommandPlacements.PlaceOf("TPA_XREF_COLUMNS"));
-            Assert.Equal(CommandPlacements.PlaceOf("TPA_GRID_QUICK"), CommandPlacements.PlaceOf("TPA_XREF_GRID"));
+            Assert.Equal(new[] { "TPA_XREF_WALLS", "TPA_XREF_DOORS", "TPA_XREF_SEEN", "TPA_XREF_COLUMNS", "TPA_XREF_GRID", "TPA_XREF_NORMALIZE" },
+                CommandPlacements.ButtonsOf("draw.normalize").Select(b => b.Command));
+            Assert.DoesNotContain(CommandPlacements.Buttons, b => b.Command.StartsWith("TPA_XREF_", System.StringComparison.Ordinal) && b.Group != "draw.normalize");
         }
 
         /// <summary>Bảng thống kê tự khớp khi sửa mô hình → không có nút "Cập nhật" trên tab.</summary>
@@ -103,7 +101,7 @@ namespace TPArch.Core.Tests.Palette
             Assert.StartsWith("Tự chạy", CommandPlacements.PlaceOf("TPA_COMPONENT_SCHEDULE_UPDATE"));
         }
 
-        /// <summary>Chữ dưới hình ngắn (AGENTS.md mục 11): tối đa 3 chữ, tối đa 11 ký tự — vừa một dòng dưới nút hình 4 cột của palette hẹp.</summary>
+        /// <summary>Chữ dưới hình ngắn (AGENTS.md mục 11): tối đa 3 chữ, tối đa 11 ký tự — vừa một dòng dưới icon của ô rộng 54 px.</summary>
         [Fact]
         public void Button_Labels_Are_Short()
         {
@@ -123,9 +121,8 @@ namespace TPArch.Core.Tests.Palette
         [Fact]
         public void Wall_From_Curve_And_Along_Grid_Are_Options_Of_Draw_Wall()
         {
-            // Người dùng 17/12: dựng tường từ MỘT nét tim / theo lưới là tùy chọn N / L của Vẽ tường, không phải nút. 24/12: nút "Từ nét" trong nhóm là lệnh nhận CẢ MẢNG nét có sẵn
-            // (TPA_XREF_WALLS, trước ở nhóm Chuẩn hóa).
-            Assert.Equal(new[] { "TPA_WALL_DRAW", "TPA_XREF_WALLS", "TPA_NICHE_ADD", "TPA_XREF_SEEN" }, CommandPlacements.ButtonsOf("draw.walls").Select(b => b.Command));
+            // Người dùng 17/12: dựng tường từ MỘT nét tim / theo lưới là tùy chọn N / L của Vẽ tường, không phải nút. Nhận CẢ MẢNG nét có sẵn = nút Tường của nhóm Chuẩn hóa.
+            Assert.Equal(new[] { "TPA_WALL_DRAW", "TPA_NICHE_ADD" }, CommandPlacements.ButtonsOf("draw.walls").Select(b => b.Command));
             Assert.StartsWith("Vẽ tường", CommandPlacements.Elsewhere["TPA_WALL_FROMCURVE"]);
             Assert.StartsWith("Vẽ tường", CommandPlacements.Elsewhere["TPA_WALL_ASSIGN"]);
         }
@@ -134,7 +131,7 @@ namespace TPArch.Core.Tests.Palette
         [InlineData("walls", "draw")]
         [InlineData("doors", "draw")]
         [InlineData("components", "draw")]
-        [InlineData("interior", "interior")]
+        [InlineData("interior", "draw")]
         [InlineData("views", "deploy")]
         [InlineData("annotate", "notes")]
         [InlineData("project", "project")]
@@ -175,14 +172,14 @@ namespace TPArch.Core.Tests.Palette
             var drawGroups = CommandPlacements.GroupsOf(CommandPlacements.DrawTab).Select(g => g.Id).Where(id => id != "draw.edit").ToList();
             Assert.DoesNotContain(CommandPlacements.Buttons, b => drawGroups.Contains(b.Group) && b.Command.EndsWith("TYPES", System.StringComparison.Ordinal)
                 && b.Command != "TPA_DOORTYPES"); // ngoại lệ người dùng chốt 14/12: nút "Mã cửa" cạnh Đặt cửa (spec walls/door-codes.md)
-            Assert.Equal(new[] { "TPA_COLUMN_PLACE", "TPA_XREF_COLUMNS", "TPA_BEAM_DRAW", "TPA_SLAB_PICK" }, CommandPlacements.ButtonsOf("draw.structure").Select(b => b.Command));
+            Assert.Equal(new[] { "TPA_COLUMN_PLACE", "TPA_BEAM_DRAW", "TPA_SLAB_PICK" }, CommandPlacements.ButtonsOf("draw.structure").Select(b => b.Command));
         }
 
         /// <summary>Người dùng 14/12: nút "Mã cửa" ngay sau Đặt cửa mở bảng Mã cửa (spec walls/door-codes.md) — ngoại lệ có chủ ý của V3.</summary>
         [Fact]
         public void Door_Codes_Button_Sits_Next_To_Place_Door()
         {
-            Assert.Equal(new[] { "TPA_OPENING_ADD", "TPA_XREF_DOORS", "TPA_DOORTYPES", "TPA_DOORLIB" }, CommandPlacements.ButtonsOf("draw.doors").Select(b => b.Command));
+            Assert.Equal(new[] { "TPA_OPENING_ADD", "TPA_DOORTYPES", "TPA_DOORLIB" }, CommandPlacements.ButtonsOf("draw.doors").Select(b => b.Command));
         }
     }
 }

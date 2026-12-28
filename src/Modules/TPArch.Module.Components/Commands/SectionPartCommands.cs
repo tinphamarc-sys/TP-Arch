@@ -18,8 +18,8 @@ using SectionType = TPArch.Core.Sections.SectionType;
 namespace TPArch.Module.Components.Commands
 {
     /// <summary>
-    /// Dầm, sàn, cột, tường, cửa, hốc, trần VẼ RỜI trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md; người dùng 24/12: "có thể vẽ dầm, sàn… tự do ở mặt cắt"): cùng lệnh, cùng kiểu với mặt bằng, vẽ theo hình
-    /// đang chọn ở nút gạt Bằng · Cắt · Đứng. Sửa trên bảng nhỏ = TPA_PART_EDIT; sửa bằng lệnh AutoCAD → TPA_PART_SYNC_AUTO nhận lại.
+    /// Dầm, sàn, cột, tường, cửa, hốc, trần VẼ RỜI trên mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md; người dùng 24/12: "có thể vẽ dầm, sàn… tự do ở mặt cắt"): cùng lệnh, cùng kiểu với mặt bằng, đổi hình
+    /// bằng từ khóa M / C / D trên dòng lệnh. Sửa trên bảng nhỏ = TPA_PART_EDIT; sửa bằng lệnh AutoCAD → TPA_PART_SYNC_AUTO nhận lại.
     /// </summary>
     public sealed partial class ComponentCommands
     {

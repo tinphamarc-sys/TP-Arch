@@ -1,7 +1,7 @@
 # Trần trên mặt cắt: F tắt gờ hắt, R giữa thấp, Tab gõ số trên dim, gõ cao trần, tắt khung xương; lựa chọn nhớ; chỗ không có tường thì bấm hai đầu; N Từ nét (đường mặt dưới, hình kín); U trả nét cũ
 
 kem _tran
-nut "Nội thất"
+nut "Vẽ"
 cho 600
 lenh _.ZOOM _W 900,2900 4100,6629
 xong

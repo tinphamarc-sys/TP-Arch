@@ -1,7 +1,7 @@
 # Trần người dùng sửa thành hình bất kỳ: kéo một đầu lên thành trần dốc, thêm đỉnh, cạnh cong — tool giữ đúng hình đó, khung xương, đèn, ty treo vẫn đi theo; bấm một ô hình là dựng lại
 
 kem _tran
-nut "Nội thất"
+nut "Vẽ"
 cho 600
 lenh _.ZOOM _W 1000,2800 4000,5593
 xong

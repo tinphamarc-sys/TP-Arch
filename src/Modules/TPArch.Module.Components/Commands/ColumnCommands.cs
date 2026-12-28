@@ -29,7 +29,7 @@ namespace TPArch.Module.Components.Commands
     /// </summary>
     public sealed partial class ComponentCommands
     {
-        /// <summary>Đặt cột theo hình đang chọn Bằng · Cắt · Đứng (<see cref="ByView"/>).</summary>
+        /// <summary>Đặt cột trên mặt bằng / mặt cắt / mặt đứng (<see cref="ByView"/>).</summary>
         [CommandMethod(ComponentCommandNames.ColumnPlace)]
         public void PlaceColumns() => ByView(SolidKinds.Column, PlaceColumnsOnPlan);
 

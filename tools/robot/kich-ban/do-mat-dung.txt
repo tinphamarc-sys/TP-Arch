@@ -5,9 +5,7 @@ kem _do-mat-cat
 ## Mặt đứng một bức tường 5000 × 3000 vẽ bằng nét CAD, cửa đi D1 đặt bằng tool
 lenh _.RECTANG 10000,0 15000,3000
 xong
-nut "Vẽ trên mặt đứng"
-cho 500
-anh tab-noi-that-dung
+kem _sang-dung
 lenh _.ZOOM _W 7000,200 17000,9046
 xong
 lenh TPA_OPENING_ADD

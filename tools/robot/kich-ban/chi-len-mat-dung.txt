@@ -5,9 +5,7 @@ kem _chi-len
 ## Mặt đứng một bức tường 4000 × 3000 vẽ bằng nét CAD, cửa đi D1 đặt bằng tool
 lenh _.RECTANG 10000,0 14000,3000
 xong
-nut "Vẽ trên mặt đứng"
-cho 500
-anh tab-noi-that-dung
+kem _sang-dung
 lenh _.ZOOM _W 7000,1000 16600,9846
 xong
 lenh TPA_OPENING_ADD

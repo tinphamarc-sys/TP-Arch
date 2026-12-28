@@ -18,7 +18,5 @@ namespace TPArch.Module.Components.Services
             SectionTypeSource.Use(kind, typeId);
             return ComponentCommands.DrawSection(kind);
         }
-
-        public bool UseType(string kind, string typeId) => ComponentsRuntime.PartPanel?.UseType(kind, typeId) ?? false;
     }
 }

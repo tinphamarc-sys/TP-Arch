@@ -73,7 +73,7 @@ namespace TPArch.Core.Settings
             return result;
         }
 
-        /// <summary>Như <see cref="Pick{T}"/> nhưng xếp theo thứ tự <paramref name="all"/> — hàng ô trên tab đứng yên chỗ, dùng món nào cũng không đảo ô.</summary>
+        /// <summary>Như <see cref="Pick{T}"/> nhưng xếp theo thứ tự <paramref name="all"/> — hàng ô của bảng nhỏ đứng yên chỗ, dùng món nào cũng không đảo ô.</summary>
         public static List<T> PickInOrder<T>(IReadOnlyList<T> all, IEnumerable<string>? recent, Func<T, string> keyOf, int count)
             where T : class
         {

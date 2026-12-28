@@ -109,7 +109,7 @@ namespace TPArch.Module.Interior.Commands
                     keys = null;
                 }
 
-                // Vào thẳng cách vẽ của hình đang chọn trên tab (Bằng · Cắt · Đứng); mặt bằng thì cách lần trước (bấm điểm / N Từ nét / P Phòng — người dùng 21/12). Enter / Esc ở lời nhắc đầu của
+                // Vào thẳng cách vẽ của hình đang vẽ (mặt cắt / mặt đứng: từ khóa trên dòng lệnh); mặt bằng thì cách lần trước (bấm điểm / N Từ nét / P Phòng — người dùng 21/12). Enter / Esc ở lời nhắc đầu của
                 // cách nào cũng là xong lệnh.
                 string mode = state.StartMode;
                 string Hint(string m) => MoldingDrawState.IsUpright(m) ? section.Hint : m == MoldingDrawState.ModeLines ? "chọn nét mặt tường"

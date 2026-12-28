@@ -40,7 +40,7 @@ namespace TPArch.Module.Walls.Commands
         private const string KeyAlongGrid = "AlongGrid";
 
         /// <summary>
-        /// Vẽ tường theo hình đang chọn ở nút gạt Bằng · Cắt · Đứng (spec docs/specs/ui/draw-any-view.md): mặt cắt / mặt đứng do module Cấu kiện vẽ (<c>ISectionDrawer</c>), mặt bằng vẽ ở đây; từ khóa
+        /// Vẽ tường trên mặt bằng / mặt cắt / mặt đứng (spec docs/specs/ui/draw-any-view.md): mặt cắt / mặt đứng do module Cấu kiện vẽ (<c>ISectionDrawer</c>), mặt bằng vẽ ở đây; từ khóa
         /// M / C / D ở lời nhắc đầu đổi hình ngay trong lệnh.
         /// </summary>
         [CommandMethod(WallCommandNames.Draw)]

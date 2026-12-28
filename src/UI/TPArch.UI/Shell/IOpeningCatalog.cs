@@ -17,7 +17,7 @@ namespace TPArch.UI.Shell
         /// <summary>Số đo hốc của lần đặt gần nhất: mặt bằng và mặt cắt dùng chung một bộ, nhớ trên máy.</summary>
         WallNiche Niche { get; set; }
 
-        /// <summary>Ô hình các kiểu hay dùng (như hàng "vẽ ngay" trên tab); <paramref name="selectedId"/> luôn có mặt.</summary>
+        /// <summary>Ô hình các kiểu hay dùng cho bảng nhỏ (<see cref="QuickStrip"/>); <paramref name="selectedId"/> luôn có mặt.</summary>
         IReadOnlyList<QuickStripItem> Strip(string selectedId);
 
         /// <summary>Vừa đặt một cửa kiểu này → kiểu lên đầu danh sách hay dùng.</summary>

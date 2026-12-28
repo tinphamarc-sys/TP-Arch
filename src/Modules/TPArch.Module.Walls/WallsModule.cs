@@ -80,10 +80,7 @@ namespace TPArch.Module.Walls
             _doorTypes.StartListening();
             WallsRuntime.DoorTypes = _doorTypes;
 
-            // Nút của Tường / Cửa / Thống kê: tab ghép Kiến trúc / Thống kê (V2 06/12) dựng từ bảng Core CommandPlacements — module không tự đăng ký tab, chỉ góp hàng "vẽ ngay" dưới nút.
-            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Draw, "draw.walls.types", string.Empty, 11, () => TypeStrips.Walls(host.Commands)));
-            host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Draw, "draw.doors.types", string.Empty, 21, () => TypeStrips.Doors(host.Commands)));
-
+            // Nút của Tường / Cửa / Thống kê: tab ghép Vẽ / Thống kê (V2 06/12) dựng từ bảng Core CommandPlacements — module không tự đăng ký tab.
             host.AddRibbonButton(new RibbonButtonRegistration("Tường", "Vẽ tường", WallCommandNames.Draw, "Vẽ tường theo điểm"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Tường", "Kiểu tường", WallCommandNames.Types, "Bảng kiểu tường T110, T220…: bề dày, vật liệu, trát — sửa kiểu là mọi tường cùng kiểu đổi theo"));

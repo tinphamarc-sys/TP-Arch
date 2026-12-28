@@ -66,11 +66,12 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
 5. Tên tab ngắn (Tường, Cửa, Cấu kiện…). Mọi màu dùng `DynamicResource` (có chế độ sáng / tối).
 6. Thiết lập lớn có nhiều số (tầng, lưới…) → bảng giữa màn hình có xem trước, không nhồi vào palette.
 7. **Bản vẽ đặt và in trên MODEL** (khung bản vẽ + bảng bộ bản vẽ, bấm → zoom vừa khung); layout / viewport để sau bản 1.
-8. Thanh tab bên trái: icon + tên ngắn ngay dưới (24/12). Màu: xám trung tính + nhấn cam đỏ (tối #F2603D, sáng #BF4426) —
+8. Thanh tab bên trái: chỉ icon, nút ở góc phải đầu khung hiện / ẩn tên tab (28/12). Màu: xám trung tính + nhấn cam đỏ (tối #F2603D, sáng #BF4426) —
    dùng brush `Tpa.*` (TpaPalette, đổi sáng / tối lúc chạy); trong Style / Template LUÔN `DynamicResource` (StaticResource làm
    WPF freeze brush dùng chung → đổi theme lỗi). Không viết cứng màu trừ ô xem trước bản vẽ (#1E1E1E).
-9. **Tab bằng hình** (24/12, ADR-0035, spec `docs/specs/ui/picture-tabs.md`): tab theo thứ tự làm hồ sơ — Dự án · Trục & Cos | Kiến trúc · Nội thất | Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn |
-   Hồ sơ · Đối tác. **Nút lệnh mới = MỘT dòng trong bảng Core `TPArch.Core.Palette.CommandPlacements`** (lệnh, nhóm, tên, chữ ngắn) **+ MỘT hình minh hoạ trong `ToolPictures`** (vẽ đúng thứ sẽ có
+9. **Tab công cụ kiểu F** (28/12, ADR-0037, spec `docs/specs/ui/icon-tabs.md`): tab theo thứ tự làm hồ sơ — Dự án · Trục & Cos | Vẽ | Bản vẽ · Ghi chú · Thống kê · Tiêu chuẩn |
+   Hồ sơ · Đối tác; nút = icon nét mảnh + chữ ngắn; tab KHÔNG chia mặt bằng / mặt cắt / mặt đứng (đổi bằng M / C / D trong lệnh). **Nút lệnh mới = MỘT dòng trong bảng Core
+   `TPArch.Core.Palette.CommandPlacements`** (lệnh, nhóm, tên, chữ ngắn) **+ MỘT icon trong `ToolIcons`** (nét mảnh trên khung 20 × 20, vẽ đúng thứ sẽ có
    trên bản vẽ) — Host tự dựng nút (`TPArch.UI.Shell.CommandBar`), module KHÔNG tự vẽ nút; lệnh không có nút → ghi chỗ của nó vào `Elsewhere` (test
    `CommandPlacementsRepoTests` đỏ khi lệnh thiếu chỗ / hai chỗ / icon thiếu). Phần có danh sách → `ITpaHost.AddPaletteSection` (khối có tên + ▾, nhớ đóng / mở); nút chỉ sáng khi
    có việc → `ITpaHost.AddCommandState`. Tab riêng của module (Dự án, Trục & Cos, Xuất bản…): `new PaletteTabRegistration(PaletteTabIds.X, "Tên ngắn", string.Empty, PaletteStage.Y, order,
@@ -78,7 +79,7 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
 10. **Ký hiệu tool chèn vào bản vẽ = BLOCK CÓ THUỘC TÍNH, đặt riêng ngoài Model** (ADR-0010) — là một phần của nguyên tắc cốt lõi
    "Tương thích đối tác" ngay dưới.
 11. **Nhiều hình, ít chữ, nhìn vào là vẽ được ngay** (người dùng chốt 27/10, nhấn lại 24/12: "trực quan, tinh tế, gọn gàng, nhiều hình, icon, ít chữ … thao tác nhanh để vẽ nhanh được ngay"):
-   lựa chọn có hình thì hiện bằng HÌNH bấm được (nút, kiểu, mẫu, nội dung), không phải danh sách chữ; kiểu hay dùng nằm sẵn ở hàng "vẽ ngay" dưới nút — bấm là vẽ. Nút nhỏ ưu tiên icon (`Tpa.IconButton` + `Tpa.Icon.*` trong `Dark.xaml`), kèm tối đa
+   lựa chọn có hình thì hiện bằng HÌNH bấm được (nút, kiểu, mẫu, nội dung), không phải danh sách chữ; kiểu chọn bằng ô hình trên bảng nhỏ lúc đang vẽ, tab chỉ có nút, không có hàng kiểu (người dùng 28/12). Nút nhỏ ưu tiên icon (`Tpa.IconButton` + `Tpa.Icon.*` trong `Dark.xaml`), kèm tối đa
    1–2 chữ khi icon chưa đủ rõ; tooltip 2–5 chữ; mô tả 1 dòng ngắn. Lời nhắc / thông báo dòng lệnh cũng ngắn. KHÔNG chép nguyên văn
    lời người dùng gợi ý vào giao diện — viết lại như chuyên gia UI/UX cho phần mềm kiến trúc chuyên nghiệp (vd. "Gốc", không phải
    "Về mặc định của tool"). Không thêm nút ít tác dụng (đã bỏ "Bỏ thay đổi"). Nhãn / chữ nhắc viết như câu: **hoa chữ cái đầu** ("Bỏ chọn",
@@ -269,7 +270,7 @@ nếu không định nghĩa thì vẫn vẽ tiếp được"; ADR-0025, spec `do
    - **tab = nút TẠO** (icon nhỏ, không đoạn mô tả, không lăn chuột); **mini panel = mọi chỉnh SỬA** (lớp ngoài: ô dùng liên tục; ▸: chuyên sâu; nhớ lần trước); **dòng lệnh =
      tùy chọn khi vẽ**, dạng `[Lưới/Nét/Cao]` — 1–2 chữ, chữ cái đầu là phím. Một chức năng KHÔNG có ở hai nơi (bảng lệnh → chỗ bấm có test chặn); thứ không giúp vẽ nhanh
      (vd. Quy trình) thì không làm;
-   - đặt nút mới đúng tab, đúng nhóm theo mục 9 (spec `picture-tabs.md` mục 1): công cụ của cùng một loại đối tượng nằm cạnh nhau;
+   - đặt nút mới đúng tab, đúng nhóm theo mục 9 (spec `icon-tabs.md` mục 1): công cụ của cùng một loại đối tượng nằm cạnh nhau, nút lấy từ nét / block có sẵn vào nhóm Chuẩn hóa;
    - dời / gọn giao diện KHÔNG đổi logic lệnh, lệnh `TPA_*` giữ tên; dùng lại thuật toán đã có (triển khai phòng, mặt cắt, chuẩn hóa xref…), không viết lại.
 
 35. **Tool cho nhiều người, nhiều công ty — hồ sơ mẫu chỉ để tham khảo** (người dùng chốt 24/12, sau khi gửi hồ sơ thật: "các hồ sơ trên chỉ là tham khảo … có đủ mọi công cụ để tạo ra các
@@ -282,7 +283,7 @@ nếu không định nghĩa thì vẫn vẽ tiếp được"; ADR-0025, spec `do
 
 36. **Vẽ được ở MỌI hình của bản vẽ** (người dùng chốt 24/12: "mọi công cụ đều có thể giúp người dùng tạo nhanh các cấu kiện nhanh một cách tự do ở mọi diện của bảng vẽ, mặt bằng, cắt, đứng … ví dụ
    có thể vẽ dầm, sàn … tự do ở mặt cắt chẳng hạn"): công cụ vẽ cấu kiện / đồ / hoàn thiện có đủ ba cách vẽ mặt bằng · mặt cắt · mặt đứng, chạy được trên bản vẽ trống, nhớ cách vẽ lần trước (mục
-   22). Công cụ mới làm đủ ba mặt ngay từ đầu (mẫu: Chỉ trần, Len tường, Đặt đồ); công cụ cũ thiếu mặt nào thì bổ sung. Hình đang vẽ = công tắc Bằng · Cắt · Đứng ở đầu tab (Core `DrawViews`); sàn,
+   22). Công cụ mới làm đủ ba mặt ngay từ đầu (mẫu: Chỉ trần, Len tường, Đặt đồ); công cụ cũ thiếu mặt nào thì bổ sung. Đổi hình = từ khóa M / C / D ở lời nhắc đầu của lệnh vẽ, không có nút trên tab (người dùng 28/12, Core `DrawViews`); sàn,
    dầm, tường, cột trên mặt cắt: spec `ui/draw-any-view.md` — món mới dùng lại `SectionScene` / `SectionSteering` / `SectionSync`.
 37. **Thử "tự do" là điều kiện giao hàng** (người dùng chốt 24/12: "phải cho người dùng thao tác sau đó với các đối tượng 1 cách tự do ở mọi phương thức … tool không được ngăn cản, hoặc undo, hay
    chặn"): mỗi loại đối tượng tool vẽ, cũ lẫn mới, phải qua kịch bản robot MOVE · COPY · ROTATE · MIRROR · SCALE · STRETCH · grip · ERASE / OOPS / U · đổi màu, layer · EXPLODE · cắt dán — kết quả

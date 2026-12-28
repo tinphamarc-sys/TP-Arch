@@ -153,18 +153,19 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
 - Để sau: ô phím dưới icon trên mini panel (E3 — dòng phím ở đáy panel đã có), bảng dữ liệu sắp xếp / lọc (H), xem trước trong ⚙ Tiêu chuẩn (G3), gộp `ShellIcons` vào XAML,
   tách Dark.xaml thành nhiều file (giữ một file — thứ tự StaticResource), đổi dần `Tpa.Button.Accent` cũ sang Primary / Button.
 
-## 9. Nút lệnh trên tab — kiểu E (24/12, ADR-0035); kiểu D, C bên dưới là lịch sử
+## 9. Nút lệnh trên tab — kiểu F (28/12, ADR-0037); kiểu D, C bên dưới là lịch sử
 
-**Kiểu E — tab bằng hình** (spec đủ: `docs/specs/ui/picture-tabs.md`):
-- **Nút lệnh** = `c:PictureButton` + style `Tpa.PictureTile`: hình minh hoạ lưới 64 × 40 (Core `ToolPictures`) trên thẻ `Tpa.Surface` cao 50, tên 1–3 chữ dưới; lưới `TileGrid` tối thiểu 70 px một cột.
-  Trung tính; cam chỉ khi rê chuột hoặc lệnh đang chạy. Nút mới = một dòng `CommandPlacements` + một hình `ToolPictures` (test đỏ khi thiếu).
-- **Nhóm nút** (`Tpa.Section.Row`): tên nhóm một dòng chữ mờ ở TRÊN (thay cột trái 70 px của kiểu D), không vạch ngăn; bấm tên = thu / mở, nhớ trên máy.
-- **Hàng "vẽ ngay"** (`QuickStrip` + `Tpa.StripTile`): ô kiểu hay dùng dưới nhóm nút; bấm là vẽ bằng kiểu đó.
-- **Thẻ** cho mẫu, nội dung, lưới đã lưu: cùng `Tpa.PictureTile` / `Tpa.CardButton`; thao tác phụ (nhân bản, xóa, xuất) là icon nhỏ hiện khi rê chuột.
+**Kiểu F — nút icon nét mảnh** (spec đủ: `docs/specs/ui/icon-tabs.md`): trở lại dáng kiểu D người dùng đã chọn 18/12, icon vẽ lại mảnh hơn. Kiểu E (24/12, nút hình minh hoạ 64 × 40) bỏ, chưa từng phát hành.
+- **Nút lệnh** = `c:ToolButton` + style `Tpa.ToolTile`: icon nét 20 px (Core `ToolIcons`, vẽ `ToolIconView`: nét chính 1,3 px, nét phụ mờ, nét đứt), chữ 10,5 px mờ dưới; ô 54 px KHÔNG nền. Trung tính; cam chỉ khi
+  rê chuột hoặc lệnh đang chạy. Nút mới = một dòng `CommandPlacements` + một icon `ToolIcons` (test đỏ khi thiếu). XAML của module dùng được cùng nút: `<c:ToolButton Style="{StaticResource Tpa.ToolTile}" Icon="…" Label="…"/>`.
+- **Nhóm nút** (`Tpa.Section.Row`): tên nhóm chữ hoa mờ ở cột trái 70 px, vạch mảnh dưới nhóm; bấm tên = thu / mở, nhớ trên máy. **Hàng Sửa** = `Tpa.ToolTile.Icon` 32 × 30, chỉ icon.
+- **Khối danh sách, ô nhập** (`Tpa.Section`): tên khối một dòng, icon thao tác bên phải dòng đó (`c:SectionTools.Content`; view của khối module tự gắn lên chính nó), nội dung dưới.
+- **Tab chỉ có nút**, không có hàng kiểu (người dùng 28/12). Kiểu chọn trên bảng nhỏ lúc đang vẽ: hàng ô hình `QuickStrip` + `Tpa.StripTile` (hình 40 × 22, tên dưới; kiểu đang dùng = nền thẻ + chữ đậm).
+- **Trang tab** cuộn bằng `Tpa.PageScroll`: thanh cuộn nằm trong lề phải 10–12 px, hiện ra không đẩy nút xuống hàng.
 - **Xóa thứ ngoài bản vẽ** (mẫu, kiểu trên máy): `Toasts.Undoable(chữ, hoàn tác)` — xóa ngay, có nút Hoàn tác 8 giây, không hỏi lại.
-- **Vẽ hình trong code**: không dùng `DrawingContext.PushOpacity` (tạo lớp tạm, lệch màu nền, chậm) — pha sẵn độ mờ vào brush. Hình đọc màu lúc vẽ thì phải vẽ lại khi `TpaPalette.Changed`.
-- **Thanh tab**: icon 20 + tên 10 ngay dưới; vạch mảnh ngăn bốn chặng.
-- Hàng Sửa (chỉ icon), ô layer, ô vật liệu, số ô một hàng: giữ như kiểu D.
+- **Vẽ hình trong code** (`ToolIconView`): không dùng `DrawingContext.PushOpacity` (tạo lớp tạm, lệch màu nền, chậm) — mờ bằng `Brush.Opacity`. Đổi giao diện sáng / tối thì hình KHÔNG tự vẽ lại: màu phụ phải là binding tới `Color` của brush gốc (`ToolIconView.Fade`), hoặc vẽ lại khi `TpaPalette.Changed`.
+- **Thanh tab**: 38 px chỉ icon; hiện tên thì 56 px (`c:RailNames.Shown`, `Tpa.RailLabel`); vạch mảnh ngăn bốn chặng.
+- Ô layer, ô vật liệu, số ô một hàng: giữ như kiểu D.
 
 ### Lịch sử: kiểu D (người dùng duyệt 18/12 qua demo; thay kiểu C bên dưới khi khác)
 

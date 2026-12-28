@@ -1,4 +1,4 @@
-# Module Nội thất (TPArch.Module.Interior) — tab Nội thất (ADR-0007, R4)
+# Module Nội thất (TPArch.Module.Interior) — nhóm Nội thất, Sàn, Trần của tab Vẽ (ADR-0007, ADR-0037, R4)
 
 Spec `docs/specs/interior/rooms.md` (R4a), `furniture.md` (R4b). Order = 14.
 

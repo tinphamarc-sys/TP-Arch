@@ -12,8 +12,8 @@ using TPArch.UI.Themes;
 namespace TPArch.UI.Shell
 {
     /// <summary>
-    /// Khung palette TP-Arch (ADR-0007, ADR-0035, spec docs/specs/ui/picture-tabs.md): thanh tab dọc (icon + tên) theo thứ tự làm hồ sơ, đầu khung (phím tắt, ⟳, sáng / tối),
-    /// trang của tab đang chọn. Mỗi trang tạo một lần lúc mở lần đầu rồi giữ lại.
+    /// Khung palette TP-Arch (ADR-0007, ADR-0037, spec docs/specs/ui/icon-tabs.md): thanh tab dọc (icon, bật thêm tên được) theo thứ tự làm hồ sơ, đầu khung (phím tắt, ⟳, sáng /
+    /// tối, tên tab), trang của tab đang chọn. Mỗi trang tạo một lần lúc mở lần đầu rồi giữ lại.
     /// </summary>
     public sealed class ShellViewModel : ObservableObject
     {
@@ -59,6 +59,7 @@ namespace TPArch.UI.Shell
 
             SelectCommand = new RelayCommand(p => Select(p as ShellTab));
             ToggleThemeCommand = new RelayCommand(ToggleTheme);
+            ToggleRailNamesCommand = new RelayCommand(() => RailNames = !RailNames);
             ShortcutsCommand = new RelayCommand(() => _commands.Send(TpaCommandNames.Shortcuts));
             RefreshCommand = new RelayCommand(() =>
             {
@@ -125,6 +126,28 @@ namespace TPArch.UI.Shell
 
         /// <summary>"Giao diện: Tối · bấm → GitHub" — vòng đổi Tối → GitHub → Sáng.</summary>
         public string ThemeTip => "Giao diện: " + TPArch.Core.Feedback.ThemeIds.Title(TpaPalette.ThemeId) + " · bấm → " + TPArch.Core.Feedback.ThemeIds.Title(TPArch.Core.Feedback.ThemeIds.Next(TpaPalette.ThemeId));
+
+        /// <summary>Thanh tab hiện tên dưới icon (nhớ trên máy).</summary>
+        public bool RailNames
+        {
+            get => _preferences.RailNames;
+            private set
+            {
+                if (_preferences.RailNames != value)
+                {
+                    _preferences.RailNames = value;
+                    _preferences.Save();
+                    OnPropertyChanged(nameof(RailNames));
+                    OnPropertyChanged(nameof(RailNamesTip));
+                }
+            }
+        }
+
+        public Geometry RailNamesIcon => ShellIcons.Get("rail");
+
+        public string RailNamesTip => RailNames ? "Ẩn tên tab" : "Hiện tên tab";
+
+        public ICommand ToggleRailNamesCommand { get; }
 
         public ICommand SelectCommand { get; }
 
@@ -213,8 +236,8 @@ namespace TPArch.UI.Shell
 
         public Geometry Icon { get; }
 
-        /// <summary>Rê chuột trên thanh tab: tab có gì (tên tab đã hiện sẵn dưới icon).</summary>
-        public string Tooltip => IsPlaceholder ? Title + " — sắp có" : Subtitle.Length > 0 ? Subtitle : Title;
+        /// <summary>Rê chuột trên thanh tab: tên tab · tab có gì.</summary>
+        public string Tooltip => IsPlaceholder ? Title + " — sắp có" : Subtitle.Length > 0 ? Title + " · " + Subtitle : Title;
 
         public bool IsSelected
         {

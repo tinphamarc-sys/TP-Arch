@@ -1,0 +1,9 @@
+# Dùng chung: về MẶT BẰNG như người dùng làm — gõ M trong một lệnh vẽ rồi thôi lệnh
+lenh TPA_WALL_DRAW
+cho 900
+go M
+phim ENTER
+cho 900
+phim ESC
+phim ESC
+xong

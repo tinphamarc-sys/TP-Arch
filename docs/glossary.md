@@ -21,15 +21,15 @@
 | Cao độ đã lưu ★ | Bộ trục cos lưu trên máy, thẻ trên tab Trục & Cos (`TPA_LEVEL_SAVE` / `TPA_LEVEL_PLACE`, Core `PersonalLevelLibrary`) | như trên |
 | Bộ cao độ | Các trục cos cùng phương, cùng mốc 0, nằm gần nhau — đổi tỷ lệ / lưu ★ áp cả bộ (Core `LevelSets`) | như trên |
 | Chuẩn hóa (xref / block / nét CAD) | (V7) các lệnh `TPA_XREF_*` chạy ở bản vẽ bất kỳ; `NormalizeScope`, `NormalizeLayers` | spec `project/normalize.md`, `project/xref-normalize.md` |
-| Hàng Sửa chung (tab Kiến trúc) | nhóm `draw.edit` của `CommandPlacements` (chỉ icon) | spec `ui/free-drawing.md` câu 2 |
-| Tab bằng hình, nút hình (kiểu E) | Core `ToolPictures`, UI `PictureButton`, `ToolPictureView`, `CommandTiles` | spec `ui/picture-tabs.md`, ADR-0035 |
-| Hàng "vẽ ngay" (ô kiểu T110, D1, G1 dưới nút — bấm là vẽ) | UI `QuickStrip`; `TypeStrips` (tường, cửa), `FurnitureStrip` (đồ); Core `RecentList.PickInOrder` | spec `ui/picture-tabs.md` mục 3 |
-| Hình đang vẽ, công tắc Bằng · Cắt · Đứng | Core `DrawViews`, UI `DrawViewState`, `DrawViewSwitch` | spec `ui/draw-any-view.md` |
+| Hàng Sửa chung (tab Vẽ) | nhóm `draw.edit` của `CommandPlacements` (chỉ icon) | spec `ui/free-drawing.md` câu 2 |
+| Tab công cụ, nút icon (kiểu F) | Core `ToolIcons`, UI `ToolButton`, `ToolIconView`, `CommandTiles` | spec `ui/icon-tabs.md`, ADR-0037 |
+| Hàng ô kiểu (T110, D1, S150… trong bảng nhỏ vẽ trên mặt cắt / mặt đứng) | UI `QuickStrip`; `TypeStrips` (tường, cửa), `SectionTypeSource.Strip` (dầm, sàn, cột, trần); Core `RecentList.PickInOrder` | spec `ui/icon-tabs.md` mục 3 |
+| Hình đang vẽ (mặt bằng / cắt / đứng, từ khóa M / C / D) | Core `DrawViews`, UI `DrawViewState`, Cad `DrawViewKeys` | spec `ui/draw-any-view.md` |
 | Cấu kiện vẽ rời trên mặt cắt / mặt đứng (sàn, dầm, tường, cột) | Core `SectionPart`, `SectionPlacer`; Cad `SectionWriter`, `SectionSync`; XData `TPA_MC` | spec `ui/draw-any-view.md` |
-| Bảng nhỏ bằng hình, số gõ trên dim | UI `DimFigure`, Core `Figure` | spec `ui/picture-tabs.md` mục 6 |
-| Thẻ mẫu (mẫu phòng, mẫu dự án, nội dung mặt bằng) | `DeployPresetsSection`, `ProjectInfoView`, `ScenarioSection` | spec `ui/picture-tabs.md` mục 4 |
+| Bảng nhỏ bằng hình, số gõ trên dim | UI `DimFigure`, Core `Figure` | spec `ui/icon-tabs.md` mục 6 |
+| Mẫu bấm là làm (mẫu phòng, mẫu dự án, nội dung mặt bằng) | `DeployPresetsSection`, `ProjectInfoView`, `ScenarioSection` | spec `ui/icon-tabs.md` mục 4 |
 | Bảng lệnh → chỗ bấm | Core `TPArch.Core.Palette.CommandPlacements` (`Buttons` + `Elsewhere`), test `CommandPlacementsTests` / `CommandPlacementsRepoTests` | spec `ui/free-drawing.md` mục 7 |
-| Tab ghép (Kiến trúc, Nội thất, Bản vẽ, Ghi chú, Thống kê) | Host `PaletteHost.ComposedTabs` + UI `TPArch.UI.Shell.CommandBar` | spec `ui/free-drawing.md` "Kết quả V2" |
+| Tab ghép (Vẽ, Bản vẽ, Ghi chú, Thống kê) | Host `PaletteHost.ComposedTabs` + UI `TPArch.UI.Shell.CommandBar` | spec `ui/free-drawing.md` "Kết quả V2" |
 | Khối (phần có danh sách trên tab ghép: Mẫu phòng, Mặt bằng theo kịch bản, Ký hiệu cos / tag) | `PaletteSectionRegistration`, `ITpaHost.AddPaletteSection` | spec `ui/free-drawing.md` "Kết quả V2" |
 | Hồ sơ dự án (lưu / nạp) | `ProjectPackage` | spec `project/project-package.md` — từ V5 (07/12) là **template dự án** |
 | Mẫu dự án (trước 24/12: Template dự án — lưu, nạp tick nhóm, Gốc, "Trước lần nạp") | Core `ProjectTemplates`, `TemplateGroups`; module `ProjectTemplateLibrary` | spec `ui/free-drawing.md` mục "V5" |
@@ -89,7 +89,7 @@
 | Tách / gộp / bo góc tường | `WallSplit`, `WallMerge`, `WallCorner` | lệnh `TPA_WALL_SPLIT`, `TPA_WALL_MERGE`, `TPA_WALL_FILLET` |
 | Cửa, cửa sổ, lỗ mở (trên tường) | `WallOpening` | lệnh `TPA_OPENING_PLACE`, spec `walls/opening.md` |
 | Kiểu cửa (D1, D2, S1…) | `DoorType` | lệnh `TPA_DOORTYPES`, spec `walls/door-types.md` |
-| Mã cửa, bảng Mã cửa (quản lý mã, số cửa đang dùng) | `DoorCodeRules`, `DoorCodeCensus`, `DoorTypesDialog` | lệnh `TPA_DOORTYPES` (nút "Mã cửa" tab Kiến trúc + ⚙ panel cửa), spec `walls/door-codes.md` |
+| Mã cửa, bảng Mã cửa (quản lý mã, số cửa đang dùng) | `DoorCodeRules`, `DoorCodeCensus`, `DoorTypesDialog` | lệnh `TPA_DOORTYPES` (nút "Mã cửa" tab Vẽ + ⚙ panel cửa), spec `walls/door-codes.md` |
 | Đặt cửa tự do; cửa đứng riêng (cửa đặt ở chỗ chưa có tường, tự gắn vào tường vẽ sau); cửa trên nét CAD (cắt nét thật) | lệnh `TPA_OPENING_ADD` (nâng cấp) | spec `walls/door-free-place.md` (đã code 23/12; Core `StandingDoors`, `RawWalls`, `RawDoorCuts`) |
 | Loại cửa (đi / sổ / vách…) | lệnh `TPA_DOOR_CATEGORIES` | tab Cửa › Loại cửa |
 | Thư viện cửa, mẫu cửa | `DoorModel` | lệnh `TPA_DOORLIB`, spec `walls/door-library.md` |

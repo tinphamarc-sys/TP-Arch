@@ -372,7 +372,7 @@ namespace TPArch.Core.Project
         /// <summary>Mặt tường quanh phòng (toạ độ tường có thể khác toạ độ thật — xem <see cref="DeployWallFaces"/>): nét đứt cách đều mặt ngoài từng tường (27/11).</summary>
         public DeployWallFaces? WallFaces { get; set; }
 
-        /// <summary>Điểm tag phòng (tab Nội thất) + các dòng chữ để ước khung tag.</summary>
+        /// <summary>Điểm tag phòng (tab Vẽ) + các dòng chữ để ước khung tag.</summary>
         public Vector2 TagAt { get; set; }
 
         public IReadOnlyList<string> TagLines { get; set; } = Array.Empty<string>();

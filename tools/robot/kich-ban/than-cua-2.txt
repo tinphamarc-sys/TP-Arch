@@ -5,7 +5,7 @@ lenh (defun mauthan (nhan / s i c r) (setq s (ssget "_X" '((0 . "INSERT") (-3 ("
 xong
 lenh TPA_OPENING_ADD
 cho 1000
-nut "S1[2]"
+nut "S1"
 cho 300
 bam 3950,1500
 cho 300

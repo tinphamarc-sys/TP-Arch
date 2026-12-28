@@ -6,7 +6,7 @@ kem _cua-mat-cat
 nut "Đặt cửa"
 cho 1200
 mong "vào lệnh đặt cửa" bien:CMDNAMES co TPA_OPENING_ADD
-nut "D1[2]"
+nut "D1"
 cho 400
 re 1150,1500
 cho 300
@@ -15,7 +15,7 @@ bam 1150,1500
 cho 400
 
 ## Cửa sổ: đáy cao 900, có đà dưới bậu; bấm đè lên cửa đang có thì không vẽ
-nut "S1[2]"
+nut "S1"
 cho 400
 re 4000,1500
 cho 300
@@ -56,7 +56,7 @@ xong
 ## Đổi ngay lúc đặt: tắt lanh tô, gõ cao; U lùi từng cái, tường liền lại
 lenh TPA_OPENING_ADD
 cho 1200
-nut "D1[2]"
+nut "D1"
 cho 300
 nut "Lanh tô trên"
 cho 300

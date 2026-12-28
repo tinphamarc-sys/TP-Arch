@@ -138,7 +138,7 @@ namespace TPArch.Module.Walls
         public static List<DoorType> RecentDoorTypes() =>
             TPArch.Core.Settings.RecentList.Pick(DoorTypes?.Types ?? (IReadOnlyList<DoorType>)System.Array.Empty<DoorType>(), DoorRecent(), t => t.Id, 5);
 
-        /// <summary>Id kiểu tường dùng gần đây (mới nhất trước) — hàng "vẽ ngay" trên tab Kiến trúc; chọn kiểu là nhớ.</summary>
+        /// <summary>Id kiểu tường dùng gần đây (mới nhất trước) — hàng ô kiểu của bảng nhỏ trên mặt cắt; chọn kiểu là nhớ.</summary>
         public static List<string> WallRecent() => TPArch.Core.Settings.RecentList.Parse(TPArch.UI.State.ToolState.GetString("walls.type.recent", string.Empty));
 
         public static void TouchWallType(string typeId) => TPArch.UI.State.ToolState.SetString(

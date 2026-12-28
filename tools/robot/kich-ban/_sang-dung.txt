@@ -1,0 +1,9 @@
+# Dùng chung: sang MẶT ĐỨNG như người dùng làm — gõ D trong một lệnh vẽ rồi thôi lệnh; lệnh vẽ sau vẽ tiếp trên mặt đứng cho tới khi gõ M / C
+lenh TPA_WALL_DRAW
+cho 900
+go D
+phim ENTER
+cho 900
+phim ESC
+phim ESC
+xong

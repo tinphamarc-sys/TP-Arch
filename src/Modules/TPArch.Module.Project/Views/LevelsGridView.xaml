@@ -39,7 +39,7 @@
       tóm tắt + hình (bấm = Bảng cao độ). Sửa trục cos = bấm nét → mini panel.
     DataContext = ProjectViewModel.
   -->
-  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <ScrollViewer Style="{StaticResource Tpa.PageScroll}">
     <StackPanel Margin="12,4,12,12">
 
       <!-- 1. Lưới trục -->

@@ -44,6 +44,10 @@ namespace TPArch.UI.Shell
         [DataMember(Name = "paletteHeight", Order = 9, EmitDefaultValue = false)]
         public int? PaletteHeight { get; set; }
 
+        /// <summary>Thanh tab dọc hiện tên dưới icon (mặc định chỉ icon, tên ở chú thích rê chuột).</summary>
+        [DataMember(Name = "railNames", Order = 10, EmitDefaultValue = false)]
+        public bool RailNames { get; set; }
+
         /// <summary>Bản dùng chung cho khung palette và module (một file, tránh ghi đè lẫn nhau).</summary>
         public static ShellPreferences Current { get; } = Load();
 
