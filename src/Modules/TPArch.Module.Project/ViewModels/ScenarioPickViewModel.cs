@@ -13,12 +13,12 @@ namespace TPArch.Module.Project.ViewModels
     {
         private bool _isChecked;
 
-        public ScenarioPickItem(string id, string name, string label, string picture, bool isChecked)
+        public ScenarioPickItem(string id, string name, string label, string icon, bool isChecked)
         {
             Id = id;
             Name = name;
             Label = label;
-            Picture = picture;
+            Icon = icon;
             _isChecked = isChecked;
             ToggleCommand = new RelayCommand(() => IsChecked = !IsChecked);
         }
@@ -30,8 +30,8 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Tên ngắn dưới hình.</summary>
         public string Label { get; }
 
-        /// <summary>Mã hình (Core ToolPictures).</summary>
-        public string Picture { get; }
+        /// <summary>Mã icon (Core ToolIcons).</summary>
+        public string Icon { get; }
 
         public ICommand ToggleCommand { get; }
 
@@ -95,7 +95,7 @@ namespace TPArch.Module.Project.ViewModels
             Items.Clear();
             foreach (ViewTemplate template in templates)
             {
-                var item = new ScenarioPickItem(template.Id, template.Name, ScenarioRules.ShortName(template.Name), ScenarioRules.Picture(template), ticked.Contains(template.Id));
+                var item = new ScenarioPickItem(template.Id, template.Name, ScenarioRules.ShortName(template.Name), ScenarioRules.Icon(template), ticked.Contains(template.Id));
                 item.Toggled += OnToggled;
                 Items.Add(item);
             }

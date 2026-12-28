@@ -4,29 +4,30 @@ using System.Windows.Media;
 namespace TPArch.UI.Shell
 {
     /// <summary>
-    /// Bộ icon TP-Arch (ADR-0007): nét 1,5 px trên lưới 20 × 20, vẽ bằng Path (Stroke = màu chữ / màu nhấn, tự đổi theo theme).
-    /// Mã icon = mã tab (<c>PaletteTabIds</c>) + vài icon của đầu khung.
+    /// Icon của thanh tab và đầu khung (ADR-0007, nét lại theo kiểu F 28/12 — ADR-0037): lưới 20 × 20, vẽ bằng Path (Stroke = màu chữ / màu nhấn, tự đổi theo theme), nét ngang và dọc
+    /// nằm giữa điểm ảnh. Mã icon = mã tab (<c>PaletteTabIds</c>) + vài icon của đầu khung. Icon của nút công cụ: Core <c>ToolIcons</c>.
     /// </summary>
     public static class ShellIcons
     {
         private static readonly Dictionary<string, string> Data = new Dictionary<string, string>
         {
-            ["project"] = "M3,9.5 L10,4 L17,9.5 V16 A1,1 0 0 1 16,17 H4 A1,1 0 0 1 3,16 Z M8,17 V13 H12 V17",
-            ["levels"] = "M7.6,3.6 A1.6,1.6 0 1 1 4.4,3.6 A1.6,1.6 0 1 1 7.6,3.6 Z M15.6,3.6 A1.6,1.6 0 1 1 12.4,3.6 A1.6,1.6 0 1 1 15.6,3.6 Z M6,5.2 V17 M14,5.2 V17 M3,9 H17 M3,14 H17",
-            // Kiến trúc = góc tường + cung mở cửa (24/12, trước là bút chì của tab Vẽ)
-            ["draw"] = "M3,17 V3 H17 V7 H7 V17 Z M10.5,17 V10.5 M10.5,10.5 A6.5,6.5 0 0 1 17,17 M10.5,17 H17",
-            ["interior"] = "M5,10 V8 A2,2 0 0 1 7,6 H13 A2,2 0 0 1 15,8 V10 M3,11 A1.5,1.5 0 0 1 6,11 V12 H14 V11 A1.5,1.5 0 0 1 17,11 V14 H3 Z M5,14 V16 M15,14 V16",
-            ["deploy"] = "M3,3 H11 V11 H3 Z M8.5,7 A1.5,1.5 0 1 1 5.5,7 A1.5,1.5 0 1 1 8.5,7 Z M13,3 H17 V11 H13 Z M3,13 H11 V17 H3 Z M13,13 H17 V17 H13 Z",
+            ["project"] = "M3.5,9 L10,3.6 L16.5,9 V15.5 A1,1 0 0 1 15.5,16.5 H4.5 A1,1 0 0 1 3.5,15.5 Z M8.5,16.5 V12.5 H11.5 V16.5",
+            ["levels"] = "M8.2,3.6 A1.7,1.7 0 1 1 4.8,3.6 A1.7,1.7 0 1 1 8.2,3.6 Z M15.2,3.6 A1.7,1.7 0 1 1 11.8,3.6 A1.7,1.7 0 1 1 15.2,3.6 Z M6.5,5.3 V17.5 M13.5,5.3 V17.5 M3,9.5 H17 M3,14.5 H17",
+            // Vẽ = bút chì trên nét
+            ["draw"] = "M4,16 L4.6,12.6 L13.2,4 A1.4,1.4 0 0 1 15.2,4 L16,4.8 A1.4,1.4 0 0 1 16,6.8 L7.4,15.4 Z M12,5.2 L14.8,8 M3,17.5 H17",
+            ["deploy"] = "M2.5,2.5 H11.5 V11.5 H2.5 Z M13.5,2.5 H17.5 V11.5 H13.5 Z M2.5,13.5 H11.5 V17.5 H2.5 Z M13.5,13.5 H17.5 V17.5 H13.5 Z",
             // Ghi chú = dim + chữ chú thích có mũi tên
-            ["notes"] = "M3,14.5 H17 M4.5,12 V17 M15.5,12 V17 M6,9 L9.5,4 H17 M6.9,9.3 A1,1 0 1 1 4.9,9.3 A1,1 0 1 1 6.9,9.3 Z",
-            ["schedules"] = "M4,4 H16 A1,1 0 0 1 17,5 V15 A1,1 0 0 1 16,16 H4 A1,1 0 0 1 3,15 V5 A1,1 0 0 1 4,4 Z M3,8 H17 M3,12 H17 M8,4 V16",
+            ["notes"] = "M2.5,14.5 H17.5 M4.5,12.5 V16.5 M15.5,12.5 V16.5 M6.4,8.8 L10,3.5 H17.5 M7,9.2 A1,1 0 1 1 5,9.2 A1,1 0 1 1 7,9.2 Z",
+            ["schedules"] = "M3.5,3.5 H16.5 A1,1 0 0 1 17.5,4.5 V15.5 A1,1 0 0 1 16.5,16.5 H3.5 A1,1 0 0 1 2.5,15.5 V4.5 A1,1 0 0 1 3.5,3.5 Z M2.5,7.5 H17.5 M2.5,12 H17.5 M7.5,3.5 V16.5",
             // Hồ sơ = chồng tờ có khung tên (24/12, trước là máy in của tab Xuất bản)
-            ["publish"] = "M3,6.5 H14.5 V16.5 H3 Z M5.5,6.5 V3.5 H17 V13.5 H14.5 M11.5,6.5 V16.5",
-            ["partner"] = "M3,7 H15 M12,4 L15,7 L12,10 M17,13 H5 M8,10 L5,13 L8,16",
+            ["publish"] = "M2.5,6.5 H14.5 V16.5 H2.5 Z M5.5,6.5 V3.5 H17.5 V13.5 H14.5 M10.5,6.5 V16.5",
+            ["partner"] = "M3,6.5 H15 M12,3.5 L15,6.5 L12,9.5 M17,13.5 H5 M8,10.5 L5,13.5 L8,16.5",
             // Tiêu chuẩn = chồng layer (người dùng 15/12 lượt 5: "icon khác dễ nhận biết đúng chức năng" — icon cũ giống mặt trời)
             ["standards"] = "M10,3 L17,6.5 L10,10 L3,6.5 Z M3,10 L10,13.5 L17,10 M3,13.5 L10,17 L17,13.5",
             // Ô đáy thanh dọc (phiên bản, module, nhật ký) = bánh răng (người dùng 15/12 lượt 5)
             ["help"] = "M8.48,4.51 L8.71,2.51 L11.29,2.51 L11.52,4.51 L12.81,5.04 L14.39,3.79 L16.21,5.61 L14.96,7.19 L15.49,8.48 L17.49,8.71 L17.49,11.29 L15.49,11.52 L14.96,12.81 L16.21,14.39 L14.39,16.21 L12.81,14.96 L11.52,15.49 L11.29,17.49 L8.71,17.49 L8.48,15.49 L7.19,14.96 L5.61,16.21 L3.79,14.39 L5.04,12.81 L4.51,11.52 L2.51,11.29 L2.51,8.71 L4.51,8.48 L5.04,7.19 L3.79,5.61 L5.61,3.79 L7.19,5.04 Z M12.4,10 A2.4,2.4 0 1 1 7.6,10 A2.4,2.4 0 1 1 12.4,10 Z",
+            // Đầu khung: thanh bên trái, bấm = hiện / ẩn tên tab
+            ["rail"] = "M4.5,3.5 H15.5 A1,1 0 0 1 16.5,4.5 V15.5 A1,1 0 0 1 15.5,16.5 H4.5 A1,1 0 0 1 3.5,15.5 V4.5 A1,1 0 0 1 4.5,3.5 Z M8.5,3.5 V16.5",
             ["default"] = "M4,4 H16 V16 H4 Z M4,9 H16",
             ["refresh"] = "M16,10 A6,6 0 1 1 14.2,5.7 M16,3.5 V6.5 H13",
             ["moon"] = "M15.5,12.5 A6.5,6.5 0 0 1 7.5,4.5 A6.5,6.5 0 1 0 15.5,12.5 Z",

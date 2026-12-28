@@ -21,7 +21,7 @@ namespace TPArch.Module.Components.Views
 
             InitializeComponent();
             DataContext = viewModel;
-            var strip = new QuickStrip(string.Empty, types, viewModel.UseType);
+            var strip = new QuickStrip(types, viewModel.UseType);
             StripHost.Child = strip;
             viewModel.Loaded += (sender, args) => strip.Reload();
             foreach (DimFigure figure in new[] { FigureBox, DetailBox })

@@ -78,10 +78,12 @@
     <Expander Style="{StaticResource Tpa.Section}" Header="Bản vẽ trên Model" b:ExpanderMemory.Key="sheets.list" IsExpanded="True">
       <c:SectionTools.Content>
         <StackPanel Orientation="Horizontal">
-          <Button Style="{StaticResource Tpa.IconButton.Boxed}" Content="↑" ToolTip="Lên trước trong nhóm" Margin="0,0,4,0"
-                  Command="{Binding MoveUpCommand}" CommandParameter="{Binding Selected}" />
-          <Button Style="{StaticResource Tpa.IconButton.Boxed}" Content="↓" ToolTip="Xuống sau trong nhóm"
-                  Command="{Binding MoveDownCommand}" CommandParameter="{Binding Selected}" />
+          <Button Style="{StaticResource Tpa.IconButton}" ToolTip="Lên trước trong nhóm" Command="{Binding MoveUpCommand}" CommandParameter="{Binding Selected}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Up}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" ToolTip="Xuống sau trong nhóm" Command="{Binding MoveDownCommand}" CommandParameter="{Binding Selected}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Down}" />
+          </Button>
         </StackPanel>
       </c:SectionTools.Content>
       <Grid>
@@ -103,9 +105,15 @@
           <ListBox.ItemTemplate>
             <DataTemplate>
               <DockPanel>
-                <Button x:Name="Tools" DockPanel.Dock="Right" Content="✎" Style="{StaticResource RowButton}" ToolTip="Sửa tên / nhóm / khổ / tỷ lệ" Visibility="Hidden"
+                <Button x:Name="Tools" DockPanel.Dock="Right" Style="{StaticResource RowButton}" ToolTip="Sửa tên / nhóm / khổ / tỷ lệ" Visibility="Hidden"
                         VerticalAlignment="Center"
-                        Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
+                        Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}">
+                  <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Rename}" RenderTransformOrigin="0.5,0.5">
+                    <Path.RenderTransform>
+                      <ScaleTransform ScaleX="0.75" ScaleY="0.75" />
+                    </Path.RenderTransform>
+                  </Path>
+                </Button>
                 <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                   <Run x:Name="Num" Text="{Binding Number, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
                   <Run Text=" " />

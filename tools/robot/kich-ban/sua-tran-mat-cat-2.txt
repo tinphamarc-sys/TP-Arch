@@ -1,7 +1,7 @@
 # Trần trên mặt cắt sửa bằng lệnh AutoCAD: dời riêng nét bao, tay nắm, STRETCH (chỉ nét bao, ôm cả ty treo); đổi màu và xóa riêng một mảng ty treo thì tool giữ y như vậy; ERASE, OOPS
 
 kem _tran
-nut "Nội thất"
+nut "Vẽ"
 cho 600
 lenh _.ZOOM _W 1000,2800 4000,5593
 xong

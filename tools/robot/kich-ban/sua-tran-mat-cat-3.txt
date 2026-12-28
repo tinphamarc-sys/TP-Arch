@@ -1,7 +1,7 @@
 # Trần trên mặt cắt, cả cụm: MOVE sang phòng bên, COPY, chép riêng nét bao, MIRROR, ROTATE, SCALE, EXPLODE; sửa tiếp trên bảng nhỏ sau khi lật
 
 kem _tran
-nut "Nội thất"
+nut "Vẽ"
 cho 600
 lenh _.ZOOM _W 900,2900 4100,6629
 xong

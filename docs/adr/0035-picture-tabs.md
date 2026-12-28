@@ -2,6 +2,7 @@
 
 - Ngày: 2026-12-24
 - Trạng thái: đã chốt (người dùng cho phép tùy chỉnh tool tùy ý, miễn triển khai bản vẽ nhanh và dễ dùng nhất)
+- **28/12: mục 2 (nút hình), mục 3 (hàng "vẽ ngay") và phần tách tab Kiến trúc / Nội thất của mục 1 thay bằng ADR-0037.** Các mục khác còn hiệu lực.
 - Thay: bố trí nút kiểu D (ADR-0028 lượt sau, `docs/specs/ui/design-system.md` mục 9) và "thanh icon 7 ô" của ADR-0025
 
 ## Bối cảnh

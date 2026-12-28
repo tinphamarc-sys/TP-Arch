@@ -3,7 +3,7 @@
 kem _cua-mat-cat
 lenh TPA_OPENING_ADD
 cho 1000
-nut "S1[2]"
+nut "S1"
 cho 300
 bam 3950,1500
 cho 300

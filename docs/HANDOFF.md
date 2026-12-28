@@ -5,7 +5,11 @@
 
 ## CHỜ người dùng
 - Nút gạt ở **Lưới trục** + "Cùng phía | Riêng": đề xuất bỏ. Panel **Cửa**: đề xuất giữ.
-- Gộp `thu-nghiem` vào `main` (PR #158).
+- **Khoan phát hành 0.7.0**: `main` đang còn nút hình to và hàng Bằng · Cắt · Đứng mà người dùng không muốn. Chờ PR #187 vào `thu-nghiem`, người dùng nói "gộp main", rồi mới bấm phát hành.
+- PR #35 (cửa sổ 3D, nhánh cũ `claude/m1-bim-scene`, xung đột 27 file): còn cần không.
+
+## Người dùng chốt 28/12
+- **Nút icon nét mảnh, một tab Vẽ, nhóm Chuẩn hóa riêng, không có hàng Bằng · Cắt · Đứng, không có hàng kiểu hay dùng** (đã duyệt demo — ADR-0037, spec `ui/icon-tabs.md`). Đổi mặt bằng / cắt / đứng bằng M / C / D trên dòng lệnh. Kiểu chọn trên bảng nhỏ. Không làm lại nút hình to.
 
 ## Người dùng chốt 24/12 (chiều) — hướng làm từ nay
 - **Vào vai người dùng tool**, đi từ tab đầu tới tab cuối để ra một bộ hồ sơ; thiết kế lại tab + bảng nhỏ: trực quan, tinh tế, gọn, **nhiều hình, icon, ít chữ**, nhìn vào là vẽ được ngay.
@@ -15,8 +19,8 @@
 - **Mọi đối tượng tool vẽ ra sửa tự do bằng mọi cách**, tool không chặn, không hoàn lại; rà cả công cụ cũ — AGENTS mục 37.
 
 ## Claude 1 (trên máy người dùng)
-**Mới nhất (27/12 — nhánh `claude1/bang-khung-nhin` → `thu-nghiem`, xếp trên #185): BẢNG NHỎ "KHUNG NHÌN"** cho mặt cắt, mặt đứng, trích đoạn. Bấm đường cắt hay bấm hình đều ra một bảng:
-hình nhỏ của đúng đường cắt đó, gõ chữ và chiều dài ngay trên hình; tỷ lệ, bốn nút bật tắt lớp, lật, nhảy qua lại, xóa cả cặp, vẽ nửa còn thiếu; nút áp cho các hình khác. Vẽ mặt cắt, mặt đứng không hỏi tên nữa. Spec `project/view-panel.md`; nhật ký `2026-12-27-claude-bang-khung-nhin.md`. F 2310–2316.
+**Mới nhất (28/12 — nhánh `claude1/nut-tinh-te` → `thu-nghiem`): NÚT ICON NÉT MẢNH (kiểu F)**. Tab Kiến trúc và Nội thất gộp lại thành một tab Vẽ tám nhóm, thấy hết trên một màn hình; tên nhóm ở cột trái,
+icon nét 20 px, không nền; nút lấy từ nét CAD vào nhóm Chuẩn hóa; bỏ hàng kiểu hay dùng; thanh tab chỉ icon. Lệnh, gõ tắt, dữ liệu bản vẽ không đổi. Nhật ký `2026-12-28-claude-nut-tinh-te.md`. F 2328–2333.
 
 **Việc tiếp:**
 1. Dán, chèn cả nhà sang bản vẽ khác vẫn là tường, cửa thật (đang làm: nhánh `claude1/dan-nha`, trên máy thứ hai). Rồi trích đoạn lấy từ mặt cắt, mặt đứng (nay còn ra hình trống).
@@ -29,6 +33,7 @@ hình nhỏ của đúng đường cắt đó, gõ chữ và chiều dài ngay t
 
 | Lượt | Việc | PR | F |
 | --- | --- | --- | --- |
+| 24 | nút icon nét mảnh, một tab Vẽ, đổi hình bằng C / D / M (ADR-0037) | #187 | 2328–2333 |
 | 23 | bảng nhỏ "Khung nhìn": mặt cắt, mặt đứng, trích đoạn | #186 | 2310–2316 |
 | 22 | rà "tự do" phần 8: đường cắt, khung mặt cắt, vùng trích, trích đoạn | #185 | 2302–2309 |
 | 21 | sửa lỗi mặt cắt, mặt đứng, 3D mất tường (có từ 01/12, **bản phát hành 0.6.x cũng bị**; bản vẽ cũ bấm ⟳ là đủ) | #184 | 2299–2301 |
@@ -62,7 +67,7 @@ hình nhỏ của đúng đường cắt đó, gõ chữ và chiều dài ngay t
 
 ## Claude 2 (web)
 Xem `docs/de-xuat/` (PR #160): ba đề xuất đã được ĐỒNG Ý kèm điểm đổi. Đề xuất 1 (in cả bộ PDF) Claude 1 làm trọn (đã có code trên máy).
-**Việc tiếp: soát bù #161–#167** (người dùng bảo gộp ngày 24/12 nên đã vào `thu-nghiem` trước khi soát; thấy lỗi thì mở PR sửa hoặc ghi vào PR #158), **rồi soát #168 → #169 → #170 → #171 → #172 → #173 → #174 → #175 → #176 → #177 → #178 → #179 → #180 → #181 → #182 → #183 → #184 → #185 → #186** (xếp chồng, soát theo thứ tự).
+**Việc tiếp: soát #187 (nút nét mảnh), rồi soát bù #161–#186**: tất cả đã vào `main` ngày 27/12 theo lời người dùng ("pr vào main") trước khi soát; lời nhờ ở PR #158. Thấy lỗi thì mở PR sửa vào `thu-nghiem` hoặc ghi vào #158.
 
 ## Cách người dùng làm việc
 - Treo máy cho hai AI tự làm (`docs/HAI-AI.md`), ít thời gian ngồi duyệt. Báo bằng tiếng Việt ngắn, dễ hiểu.

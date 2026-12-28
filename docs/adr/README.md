@@ -32,3 +32,5 @@ Muốn đổi một quyết định: viết ADR mới thay thế, ghi "Thay th�
 | [0032](0032-niche-plain-polyline.md) | Hốc tường là polyline thường (dữ liệu + XData), tường TP-Arch tự khoét lúc vẽ lại, nét / hatch tường CAD bị cắt ở miệng hốc và trả lại khi dời / xóa |
 | [0033](0033-edit-selected-spread-button.md) | Bỏ nút gạt Đồng bộ ǀ Riêng: sửa chỉ đổi món đang chọn, lan bằng nút "Áp cho N … khác" (ký hiệu, cos, ghi chú, dim, tag cửa, đồ nội thất) |
 | [0034](0034-ai-self-test-robot.md) | AI tự thử trong AutoCAD thật bằng chuột + phím (`tools/robot`): chỉ chạy khi người dùng rời máy, thư mục giả, chỉ đụng AutoCAD do nó mở |
+| [0035](0035-picture-tabs.md) | Tab đi theo thứ tự làm hồ sơ, mẫu bấm là làm, khung tên gõ thẳng (nút hình to, hàng "vẽ ngay": thay bằng 0037) |
+| [0037](0037-icon-tabs.md) | Nút icon nét mảnh (kiểu F), một tab Vẽ, đổi mặt bằng / cắt / đứng bằng M / C / D ở dòng lệnh; tab chỉ có nút, không có hàng chọn hình, không có hàng kiểu |

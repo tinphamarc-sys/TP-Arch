@@ -11,7 +11,7 @@ namespace TPArch.UI.Shell
         /// <summary>Kiểu đang chọn để vẽ — đổi ở đây là mặt bằng cũng dùng kiểu đó.</summary>
         string CurrentId { get; set; }
 
-        /// <summary>Ô hình các kiểu hay dùng (như hàng "vẽ ngay" trên tab).</summary>
+        /// <summary>Ô hình các kiểu hay dùng cho bảng nhỏ (<see cref="QuickStrip"/>).</summary>
         IReadOnlyList<QuickStripItem> Strip();
 
         /// <summary>Mở bảng kiểu tường ở kiểu <paramref name="selectId"/>; đóng bảng thì chạy lại lệnh <paramref name="resume"/> (rỗng = không).</summary>

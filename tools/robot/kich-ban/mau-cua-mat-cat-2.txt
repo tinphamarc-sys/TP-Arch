@@ -10,7 +10,7 @@ xong
 ## Mã chưa có mẫu: sửa block khung kính mặc định, cửa vẽ sau cùng cỡ dùng đúng hình đã sửa
 lenh TPA_OPENING_ADD
 cho 1000
-nut "S1[2]"
+nut "S1"
 cho 300
 bam 950,1500
 cho 300
@@ -40,7 +40,7 @@ lenh _.ZOOM _W 5200,-200 8800,3700
 xong
 lenh TPA_OPENING_ADD
 cho 1000
-nut "S1[2]"
+nut "S1"
 cho 300
 bam 7050,1500
 cho 300
@@ -59,8 +59,7 @@ lenh _.RECTANG 12000,0 12030,1400
 xong
 lenh _.ZOOM _W 11000,-4000 16000,2000
 xong
-nut "Vẽ trên mặt bằng"
-cho 500
+kem _sang-bang
 lenh TPA_WALL_DRAW
 cho 1200
 go 11500,-2500
@@ -69,8 +68,10 @@ go 15500,-2500
 phim ENTER
 phim ENTER
 xong
-nut "S1"
+lenh TPA_OPENING_ADD
 cho 1200
+nut "S1"
+cho 400
 bam 13500,-2500
 cho 600
 phim ENTER
@@ -96,8 +97,7 @@ in dong
 mong "hai cửa đang có đổi sang mẫu" dong co "d= DA_CUA_S1_MC 7020,900,7120,2300 2 net; DA_CUA_S1_MC 885,900,985,2300 2 net;"
 
 ## Một cửa cao 1000, cửa kia cỡ thường; mở block mẫu thêm một nét
-nut "Vẽ trên mặt cắt"
-cho 500
+kem _sang-cat
 lenh _.ZOOM _W 6200,-200 7900,3700
 xong
 bam 6985,1500

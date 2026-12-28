@@ -5,12 +5,11 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Threading;
-using TPArch.UI.Controls;
 using TPArch.UI.Themes;
 
 namespace TPArch.UI.Shell
 {
-    /// <summary>Một ô của hàng "vẽ ngay" (<see cref="QuickStrip"/>): mã kiểu, chữ ngắn, chú thích rê chuột, hình nhỏ.</summary>
+    /// <summary>Một ô của <see cref="QuickStrip"/>: mã kiểu, chữ ngắn, chú thích rê chuột, hình nhỏ.</summary>
     public sealed class QuickStripItem
     {
         /// <param name="look">Mọi thứ hình phụ thuộc (bề dày, mẫu hatch…) — đổi thì ô dựng lại.</param>
@@ -40,33 +39,28 @@ namespace TPArch.UI.Shell
     }
 
     /// <summary>
-    /// Hàng "vẽ ngay" dưới các nút của một nhóm (24/12, spec docs/specs/ui/picture-tabs.md): ô hình nhỏ của những kiểu hay dùng (T110, D1, Giường 1m8…); bấm = chọn kiểu đó rồi vẽ
-    /// luôn, đang vẽ thì chỉ đổi kiểu. Một hàng, số ô theo bề ngang palette; thứ tự ô đứng yên. Nạp lúc rảnh, chỉ khi tab đang thấy (AGENTS.md mục 33).
+    /// Hàng ô hình các kiểu hay dùng trong bảng nhỏ vẽ trên mặt cắt / mặt đứng (T110, D1, S150…, spec docs/specs/ui/draw-any-view.md): bấm = đổi kiểu. Một hàng, số ô theo bề ngang
+    /// bảng; thứ tự ô đứng yên. Nạp lúc rảnh, chỉ khi bảng đang thấy (AGENTS.md mục 33). Tab không có hàng này (người dùng 28/12, ADR-0037).
     /// </summary>
     public sealed class QuickStrip : UserControl
     {
-        private readonly string _command;
         private readonly Func<(IReadOnlyList<QuickStripItem> Items, string CurrentId)> _load;
         private readonly Action<string> _use;
-        private readonly OneRowPanel _row = new OneRowPanel();
+        private readonly EvenRowPanel _row = new EvenRowPanel();
         private readonly Dictionary<string, Button> _tiles = new Dictionary<string, Button>(StringComparer.Ordinal);
         private string _signature = string.Empty;
         private bool _dirty = true;
         private bool _scheduled;
-        private bool _running;
 
-        /// <param name="command">Lệnh vẽ của nhóm — lệnh xong thì nạp lại (kiểu dùng gần đây đổi).</param>
         /// <param name="load">Đọc các ô + kiểu đang dùng.</param>
         /// <param name="use">Bấm ô (mã kiểu).</param>
-        public QuickStrip(string command, Func<(IReadOnlyList<QuickStripItem> Items, string CurrentId)> load, Action<string> use)
+        public QuickStrip(Func<(IReadOnlyList<QuickStripItem> Items, string CurrentId)> load, Action<string> use)
         {
-            _command = command ?? throw new ArgumentNullException(nameof(command));
             _load = load ?? throw new ArgumentNullException(nameof(load));
             _use = use ?? throw new ArgumentNullException(nameof(use));
             Focusable = false;
             Content = _row;
             IsVisibleChanged += (sender, args) => Schedule();
-            TileLight.Changed += OnRunningChanged;
             TpaPalette.Changed += (sender, args) =>
             {
                 _signature = string.Empty; // hình nhỏ vẽ bằng màu lúc dựng → đổi giao diện thì dựng lại
@@ -79,16 +73,6 @@ namespace TPArch.UI.Shell
         {
             _dirty = true;
             Schedule();
-        }
-
-        private void OnRunningChanged(object? sender, EventArgs e)
-        {
-            bool running = TileLight.IsRunning(_command);
-            if (_running != running)
-            {
-                _running = running;
-                Reload(); // vào lệnh: ô đang dùng đổi; xong lệnh: danh sách dùng gần đây đổi
-            }
         }
 
         private void Schedule()
@@ -117,7 +101,7 @@ namespace TPArch.UI.Shell
             }
             catch (Exception)
             {
-                (items, current) = (Array.Empty<QuickStripItem>(), string.Empty); // đọc kiểu lỗi: bỏ hàng ô, nút lệnh phía trên vẫn dùng được
+                (items, current) = (Array.Empty<QuickStripItem>(), string.Empty); // đọc kiểu lỗi: bỏ hàng ô, phần còn lại của bảng vẫn dùng được
             }
 
             string signature = string.Join("\n", items.Select(i => i.Signature));
@@ -151,15 +135,15 @@ namespace TPArch.UI.Shell
             var content = new StackPanel();
             content.Children.Add(picture);
             content.Children.Add(label);
-            var tile = new Button { Content = content, ToolTip = item.Tip };
-            AutomationProperties.SetName(tile, item.Label);
-            tile.SetResourceReference(StyleProperty, "Tpa.StripTile");
-            tile.Click += (sender, args) => _use(item.Id);
-            return tile;
+            var button = new Button { Content = content, ToolTip = item.Tip };
+            AutomationProperties.SetName(button, item.Label);
+            button.SetResourceReference(StyleProperty, "Tpa.StripTile");
+            button.Click += (sender, args) => _use(item.Id);
+            return button;
         }
 
-        /// <summary>Một hàng cột đều nhau; ô không đủ chỗ thì ẩn (kéo rộng palette là hiện thêm).</summary>
-        private sealed class OneRowPanel : Panel
+        /// <summary>Một hàng cột đều nhau; ô không đủ chỗ thì ẩn (kéo rộng là hiện thêm).</summary>
+        private sealed class EvenRowPanel : Panel
         {
             private const double MinColumn = 50;
 

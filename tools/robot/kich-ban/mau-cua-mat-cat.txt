@@ -7,7 +7,7 @@ xong
 ## Cửa sổ S1 vẽ trên mặt cắt khi mã chưa có mẫu
 lenh TPA_OPENING_ADD
 cho 1000
-nut "S1[2]"
+nut "S1"
 cho 300
 bam 3950,1500
 cho 300
@@ -30,8 +30,7 @@ phim ENTER
 xong
 lenh _.ZOOM _W 11000,-4000 16000,2000
 xong
-nut "Vẽ trên mặt bằng"
-cho 500
+kem _sang-bang
 lenh TPA_WALL_DRAW
 cho 1200
 go 11500,-2500
@@ -40,8 +39,10 @@ go 15500,-2500
 phim ENTER
 phim ENTER
 xong
-nut "S1"
+lenh TPA_OPENING_ADD
 cho 1200
+nut "S1"
+cho 400
 bam 13500,-2500
 cho 600
 phim ENTER
@@ -84,13 +85,12 @@ phim ESC
 xong
 
 ## Vẽ cửa mới trên mặt cắt: mẫu quay theo phía con trỏ; V đổi phía
-nut "Vẽ trên mặt cắt"
-cho 500
+kem _sang-cat
 lenh _.ZOOM _W -1500,-1500 10500,5500
 xong
 lenh TPA_OPENING_ADD
 cho 1000
-nut "S1[2]"
+nut "S1"
 cho 300
 re 7060,1500
 cho 400
@@ -152,13 +152,12 @@ phim ESC
 xong
 
 ## Mặt đứng: ô cửa có mẫu, bấm vào mẫu là cả cửa
-nut "Vẽ trên mặt đứng"
-cho 500
+kem _sang-dung
 lenh _.ZOOM _W 8000,-9000 14000,-4000
 xong
 lenh TPA_OPENING_ADD
 cho 1000
-nut "S1[2]"
+nut "S1"
 cho 300
 go 10000,-6000
 phim ENTER

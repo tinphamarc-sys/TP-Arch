@@ -191,8 +191,8 @@ namespace TPArch.Module.Interior.Services
         }
 
         /// <summary>
-        /// Cách vẽ mặt bằng lần trước (bấm điểm / N Từ nét / P Phòng) — gọi lại lệnh vào thẳng cách đó (người dùng 21/12, AGENTS mục 22). Mặt cắt / mặt đứng theo nút gạt chung
-        /// Bằng · Cắt · Đứng (<see cref="DrawViewState"/>, spec ui/draw-any-view.md).
+        /// Cách vẽ mặt bằng lần trước (bấm điểm / N Từ nét / P Phòng) — gọi lại lệnh vào thẳng cách đó (người dùng 21/12, AGENTS mục 22). Mặt cắt / mặt đứng theo hình đang
+        /// vẽ chung của mọi lệnh (<see cref="DrawViewState"/>, spec ui/draw-any-view.md).
         /// </summary>
         public string Mode
         {
@@ -211,7 +211,7 @@ namespace TPArch.Module.Interior.Services
         /// <summary>Vẽ trên mặt cắt / mặt đứng.</summary>
         public static bool IsUpright(string mode) => mode == ModeSection || mode == ModeElevation;
 
-        /// <summary>Đổi cách vẽ trong lệnh: nút gạt trên tab và lần vẽ sau theo cùng.</summary>
+        /// <summary>Đổi cách vẽ trong lệnh: lệnh vẽ sau theo cùng.</summary>
         public void Remember(string mode)
         {
             DrawViewState.Current = mode == ModeSection ? DrawViews.Section : mode == ModeElevation ? DrawViews.Elevation : DrawViews.Plan;

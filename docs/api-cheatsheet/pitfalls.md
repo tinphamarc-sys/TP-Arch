@@ -284,3 +284,7 @@
 - 2026-12-24 — **AutoCAD bỏ qua tin nhắn chuột gửi tới khung vẽ khi cửa sổ chính chưa từng được kích hoạt** (mở lúc người dùng đang ở ứng dụng khác, Windows không cho lên trước): lệnh vẫn chạy nhưng rê / bấm không
   ăn. Từ ngoài không đánh thức được mà không giành cửa sổ; trong tiến trình thì gửi `WM_ACTIVATEAPP`, `WM_NCACTIVATE`, `WM_ACTIVATE` cho chính cửa sổ chính rồi `SetFocus` khung vẽ (đầu dò robot,
   `VirtualHands.Wake`). Biết chuột có ăn hay không: đếm sự kiện `Editor.PointMonitor`.
+- 2026-12-28 — **WPF: đổi giao diện sáng / tối không gọi lại `OnRender`** của phần tử lấy màu chữ thừa hưởng (brush `Tpa.*` chỉ đổi `Color` bên trong, phần tử con không được báo). Màu tự tính lúc vẽ rồi giữ (vd. nét
+  phụ nhạt hơn) sẽ kẹt màu cũ và chìm vào nền. Brush phụ phải là binding tới `Color` của brush gốc + `Opacity` (`ToolIconView.Fade`). Thử bằng cách đổi giao diện khi bảng ĐANG MỞ, không chỉ mở sẵn ở giao diện đó.
+- 2026-12-28 — **Số vừa gõ tới jig sau Enter vài tin nhắn**: `WM_MOUSEMOVE` chen vào đúng lúc đó mà xóa cờ "vừa gõ" thì số bị nắn như điểm rê (gõ 4000 ra 4015). Dùng Core `TypedPoint` (giữ cờ 400 ms sau Enter).
+  Hàm nghe `PreTranslateMessage` phải bỏ qua tin nhắn đã `Handled`: nơi khác giữ lại rồi, AutoCAD không nhận. Thử bằng bước `rung co` của robot (`go-so-rung-tay`).

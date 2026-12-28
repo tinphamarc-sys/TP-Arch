@@ -163,7 +163,7 @@ namespace TPArch.Module.Project
             host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.presets", "Mẫu phòng", 30,
                 () => new DeployPresetsSection(Deploy())));
             host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Deploy, "deploy.plans", "Mặt bằng", 0,
-                () => new ScenarioSection(Shared())));
+                () => new ScenarioSection(Shared()), isRow: true));
             host.AddPaletteSection(new PaletteSectionRegistration(PaletteTabIds.Notes, "deploy.symbols", "Ký hiệu cos", 10,
                 () => new SymbolsSection(Shared()), startOpen: false));
 

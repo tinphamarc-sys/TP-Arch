@@ -33,6 +33,9 @@ namespace TPArch.Robot.Probe
         private static int _dropped;
         private static bool _watching;
 
+        /// <summary>Tay run: cứ Enter là chuột nhích một điểm ảnh, đúng lúc số vừa gõ còn đang trên đường tới lệnh (bước <c>rung</c> của kịch bản).</summary>
+        public static bool Shaky { get; set; }
+
         /// <summary>Số lần AutoCAD thấy chuột ảo đi trong khung nhìn (0 = nó đang bỏ qua chuột ảo).</summary>
         public static int Seen { get; private set; }
 
@@ -86,6 +89,11 @@ namespace TPArch.Robot.Probe
                 if (message is < 0x0100 or > 0x020E and not 0x02A1 and not 0x02A3 or > 0x0109 and < 0x0200)
                 {
                     return;
+                }
+
+                if (Shaky && message is 0x0100 or 0x0102 && e.Message.wParam == (IntPtr)0x0D && VirtualMouse.At is (int sx, int sy))
+                {
+                    Move(sx + (message == 0x0100 ? 1 : -1), sy);
                 }
 
                 int at = Ours.FindIndex(o => o.Message == message && o.W == e.Message.wParam && o.L == e.Message.lParam);

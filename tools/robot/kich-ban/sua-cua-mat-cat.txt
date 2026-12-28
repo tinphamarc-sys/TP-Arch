@@ -3,7 +3,7 @@
 kem _cua-mat-cat
 lenh TPA_OPENING_ADD
 cho 1000
-nut "S1[2]"
+nut "S1"
 cho 300
 bam 4000,1500
 cho 300
@@ -75,7 +75,7 @@ mong "Ctrl+Z một lần: khung về" dong co "body 3970,800,4030,2300"
 ## Đổi kiểu cửa sổ → cửa đi, rồi xóa
 bam 3885,1500
 cho 900
-nut "D1[2]"
+nut "D1"
 cho 900
 xong
 lenh (mon "e" "opening" 0)

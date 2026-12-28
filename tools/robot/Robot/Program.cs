@@ -199,6 +199,9 @@ namespace TPArch.Robot
 
                     Thread.Sleep(150);
                     break;
+                case "rung": // rung co|khong: tay run, cứ Enter là chuột nhích
+                    Ask("vshake " + w[1]);
+                    break;
                 case "giu":
                     hands.Hold(w[1], true);
                     break;
@@ -360,7 +363,7 @@ namespace TPArch.Robot
 
             foreach (Func<string, bool> match in new Func<string, bool>[] { t => t == label, t => t.StartsWith(label, StringComparison.OrdinalIgnoreCase), t => t.Contains(label, StringComparison.OrdinalIgnoreCase) })
             {
-                List<string[]> hits = all.Where(c => match(c[1]) || match(c[2])).ToList();
+                List<string[]> hits = all.Where(c => match(c[1]) || match(c[2])).OrderBy(c => c[0] == "TextBlock" ? 1 : 0).ToList(); // nút trước, chữ suông (tên tab…) sau
                 if (hits.Count > 0)
                 {
                     return hits;

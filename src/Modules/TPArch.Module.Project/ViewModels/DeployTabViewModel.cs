@@ -10,7 +10,7 @@ using TPArch.UI.Mvvm;
 
 namespace TPArch.Module.Project.ViewModels
 {
-    /// <summary>Một thẻ mẫu trên tab: tên mẫu (rỗng = "Lần trước") + tên phòng mới của mẫu; bấm = triển khai phòng theo mẫu đó.</summary>
+    /// <summary>Một mẫu trên tab: tên mẫu (rỗng = "Lần trước") + tên phòng mới của mẫu; bấm = triển khai phòng theo mẫu đó.</summary>
     public sealed class DeployPresetItem : ObservableObject
     {
         private bool _isActive;
@@ -28,16 +28,13 @@ namespace TPArch.Module.Project.ViewModels
 
         public string Label => IsPreset ? Name : "Lần trước";
 
-        /// <summary>Mã hình (Core ToolPictures): mẫu = dấu trang, lần trước = bộ thường.</summary>
-        public string Picture => IsPreset ? "RoomPreset" : "RoomDeploy";
-
         /// <summary>Tên phòng mới của mẫu (chú thích rê chuột).</summary>
         public string RoomName { get; }
 
         public string Tip => !IsPreset ? "Triển khai theo thiết lập lần trước"
             : RoomName.Length > 0 && !string.Equals(RoomName, Name, StringComparison.OrdinalIgnoreCase) ? $"Triển khai theo mẫu {Name} · phòng {RoomName}" : $"Triển khai theo mẫu {Name}";
 
-        /// <summary>Mẫu nút Triển khai đang dùng — chấm nhỏ góc thẻ.</summary>
+        /// <summary>Mẫu nút Triển khai đang dùng — chấm nhỏ trước tên.</summary>
         public bool IsActive
         {
             get => _isActive;
@@ -46,7 +43,7 @@ namespace TPArch.Module.Project.ViewModels
     }
 
     /// <summary>
-    /// Khối "Mẫu phòng" của tab Bản vẽ (TK3; workflow v2 08/11; 24/12 thẻ hình — spec docs/specs/ui/picture-tabs.md): bấm thẻ = nhớ mẫu đó
+    /// Khối "Mẫu phòng" của tab Bản vẽ (TK3; workflow v2 08/11; chip tên 28/12 — spec docs/specs/ui/icon-tabs.md): bấm tên = nhớ mẫu đó
     /// (<see cref="RoomDeployPresetSet.DefaultName"/>, ghi ngay vào file mẫu trên máy) và chạy Triển khai phòng luôn; rê chuột hiện icon nhân bản / xóa. Nút chỉ gửi lệnh TPA_*;
     /// mẫu đọc / ghi qua <see cref="IRoomDeployPresetStore"/>. Lưu mẫu mới: bảng Thiết lập bộ.
     /// </summary>

@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI">
   <!--
-    Mini panel Mặt bằng (V6-6, spec docs/specs/ui/free-drawing.md "Thiết kế V6"; 24/12 thẻ hình): bấm nội dung trong lúc hỏi điểm đặt · ⚙ bảng Kịch bản.
+    Mini panel Mặt bằng (V6-6, spec docs/specs/ui/free-drawing.md "Thiết kế V6"; nút icon như trên tab): bấm nội dung trong lúc hỏi điểm đặt · ⚙ bảng Kịch bản.
     DataContext = ScenarioPickViewModel. Khung: QuickPanelWindow (không lấy focus).
   -->
   <UserControl.Resources>
@@ -17,15 +17,15 @@
   <StackPanel>
     <TextBlock Text="Chưa có mẫu — bấm ⚙" Style="{StaticResource Tpa.Text.Muted}" Margin="0,2"
                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
-    <ItemsControl ItemsSource="{Binding Items}" Focusable="False" Margin="-3,0">
+    <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate>
-          <c:TileGrid MinColumnWidth="70" MaxColumns="4" />
+          <WrapPanel />
         </ItemsPanelTemplate>
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate>
-          <c:PictureButton Style="{StaticResource Tpa.PictureTile}" Picture="{Binding Picture}" Label="{Binding Label}" Tag="{Binding IsChecked}" Command="{Binding ToggleCommand}"
+          <c:ToolButton Style="{StaticResource Tpa.ToolTile}" Icon="{Binding Icon}" Label="{Binding Label}" Tag="{Binding IsChecked}" Command="{Binding ToggleCommand}"
                            ToolTip="{Binding Name}" />
         </DataTemplate>
       </ItemsControl.ItemTemplate>

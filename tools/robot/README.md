@@ -31,6 +31,7 @@ Mỗi dòng một bước; `#` ghi chú, `##` tên đoạn. Có dấu cách → 
 | `nhap "nhãn" "chữ"` | gõ vào ô rồi Enter |
 | `"nhãn[2]"` | ô / nút thứ hai trong các ô cùng nhãn (từ trên xuống), dùng ở mọi bước có nhãn |
 | `keo_nut "ô" "ô đích" [trước\|sau] [tên ảnh]` | kéo ô trong bảng |
+| `rung co` · `rung khong` | tay run: cứ Enter là chuột nhích một điểm ảnh, đúng lúc số vừa gõ đang tới lệnh |
 | `cho 500` · `xong` · `bamgio` | chờ mili giây · chờ hết lệnh · bấm giờ tới lần `xong` kế tiếp (xem `giay`) |
 | `anh tên` · `in <câu hỏi>` | chụp ảnh · in giá trị vào kết quả |
 | `nho TEN <câu hỏi>` | nhớ giá trị, dùng lại bằng `$TEN` |
@@ -97,13 +98,13 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `keo-cua` | kéo cửa bằng tay nắm: trượt dọc tường, sát cửa bên cạnh, sang tường khác, ra chỗ trống rồi vào lại, Esc giữa chừng | 2167–2171 |
 | `trien-khai-phong` | hai lần bấm ra mặt bằng + 4 mặt cắt (đo giây), dời một mặt cắt, dời cửa rồi tự cập nhật | 1995, 2029 |
 | `thiet-lap-bo` | bảng Thiết lập bộ: tắt / bật ô, đổi tên, đổi chỗ tên, đổi rộng cửa, Ctrl+Z một lần | 2172–2175, 2177 |
-| `tab-bang-hinh` | đi hết các tab, ba giao diện, bấm nút = chạy lệnh, thu nhóm, khung tên dự án, hàng vẽ ngay | 2181–2186, 2190 |
-| `mat-bang-noi-dung` | mặt bằng lát sàn, trần, nội thất từ thẻ hình; đổi nội dung trong lệnh | 2187 |
+| `tab-cong-cu` | đi hết các tab, ba giao diện, hiện / ẩn tên tab, bấm nút = chạy lệnh, thu nhóm, khung tên dự án, chọn kiểu trên bảng nhỏ, C / D / M đổi hình rồi lệnh sau vẽ tiếp | 2181–2186, 2190, 2328–2332 |
+| `mat-bang-noi-dung` | mặt bằng lát sàn, trần, nội thất từ nút trên tab; đổi nội dung trong lệnh | 2187 |
 | `the-mau` | lưu mẫu phòng, nhân bản, xóa, hoàn tác, triển khai theo mẫu; mẫu dự án | 2188, 2189 |
 | `tuong-khep-goc` | vẽ tường về điểm đầu, hụt 60, chừa lối 1000, kéo đầu tường về điểm đầu | 2178–2180 |
 | `ve-mat-cat` | vẽ sàn, dầm, tường, cột trên mặt cắt; tự chạm, tự treo; Tab gõ số; Esc, U | 2191–2195 |
 | `ve-mat-cat-2` | tường trước sàn sau, sàn trên nét CAD, N Từ nét, dầm nhìn dọc, mặt đứng | 2196, 2201, 2202 |
-| `mat-bang-cau-kien` | mặt bằng sau khi có công tắc hình: tường, sàn, dầm, cột, tường từ nét như cũ; M / C / D đổi hình giữa lệnh; dời dầm thì giữ | 2191, 2202 |
+| `mat-bang-cau-kien` | mặt bằng như cũ: tường, sàn, dầm, cột, tường từ nét như cũ; M / C / D đổi hình giữa lệnh; dời dầm thì giữ | 2191, 2202 |
 | `ve-mat-cat-3` | đổi hình giữa lệnh, sàn giật cấp, điểm bắt giữ đúng, bản vẽ 20 000 nét, giao diện sáng | 2192, 2193, 2202 |
 | `sua-mat-cat` | gõ số trên hình bảng nhỏ; MOVE, grip, ROTATE, MIRROR, SCALE, STRETCH, đổi màu / layer | 2197, 2198 |
 | `sua-mat-cat-2` | ERASE, OOPS, Ctrl+Z một lần, EXPLODE, BREAK, chép riêng nét viền, dời riêng hatch / lớp trát | 2199, 2200 |
@@ -118,6 +119,7 @@ Mỗi chức năng mới viết kèm một kịch bản: đường chính, Esc g
 | `sua-cua-mat-cat-5` | tay nắm, STRETCH, hai cửa sổ dời cùng lúc, đổi màu, xóa riêng lanh tô, EXPLODE | 2208, 2210 |
 | `than-cua` | bấm vào kính là cả cửa: MOVE, COPY, DEL, OOPS; dời ngang trong tường, ba nút chỗ trong tường; Ctrl+Z một lần | 2213, 2214 |
 | `than-cua-2` | ra ngoài tường, ROTATE, MIRROR, SCALE, tay nắm, vào lại, đổi màu, EXPLODE riêng thân | 2213, 2217 |
+| `go-so-rung-tay` | gõ toạ độ mà chuột nhích đúng lúc Enter: số giữ đúng; rê tay thì vẫn nắn | 2333 |
 | `mau-cua-mat-cat` | quét mẫu ở cửa mặt bằng: cửa đang có đổi theo; V, ba nút, mẫu mặt đứng | 2215, 2217 |
 | `mau-cua-mat-cat-2` | thêm nét trong Block Editor: khối mặc định giữ nét đó cho cửa vẽ sau; khối mẫu thì cửa cùng mã đổi theo, kể cả khác cỡ | 2216 |
 | `chi-len-mat-cat` | chỉ trần, len trên mặt cắt: một lần bấm cả phòng, góc sát tường, giữa bề dày tường, bấm lại không trùng, đổi đầu và cao trên bảng nhỏ, phòng chỉ có nét CAD | 2218, 2219, 2221 |

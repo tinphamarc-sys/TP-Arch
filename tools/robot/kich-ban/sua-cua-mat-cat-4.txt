@@ -5,7 +5,7 @@ kem _cua-mat-cat
 ## Cửa đặt chỗ trống, vẽ tường qua sau: tường tự hở, cửa theo bề dày tường
 lenh TPA_OPENING_ADD
 cho 1000
-nut "S1[2]"
+nut "S1"
 cho 300
 go 5500,1500
 phim ENTER
@@ -44,7 +44,7 @@ phim ENTER
 xong
 lenh TPA_OPENING_ADD
 cho 1000
-nut "D1[2]"
+nut "D1"
 cho 300
 go 11000,1500
 phim ENTER
@@ -70,7 +70,7 @@ lenh _.RECTANG 6885,1000 7120,1900
 xong
 lenh TPA_OPENING_ADD
 cho 1000
-nut "S1[2]"
+nut "S1"
 cho 300
 go N
 phim ENTER

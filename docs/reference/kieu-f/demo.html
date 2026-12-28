@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Demo tab: nút icon mảnh, bỏ hàng Bằng · Cắt · Đứng</title>
+<style>
+html{background:#0d1117}body{padding:18px} /* mở thẳng bằng trình duyệt */
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-sans,"Segoe UI",system-ui,sans-serif);font-size:13px;line-height:1.45;color:var(--foreground,#e6edf3)}
+.opts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 12px}
+.opt{display:flex;align-items:center;gap:8px;color:var(--muted-foreground,#9198a1);font-size:12px}
+.seg{display:inline-flex;border:1px solid var(--border,#30363d);border-radius:7px;overflow:hidden}
+.seg button{font:inherit;font-size:12px;border:0;background:none;color:var(--muted-foreground,#9198a1);padding:4px 10px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--border,#30363d)}
+.seg button.on{background:var(--secondary,rgba(127,127,127,.18));color:var(--foreground,#e6edf3);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:22px;align-items:start}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;align-items:start}
+@media(max-width:640px){.two,.grid{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:14px;font-weight:600;margin:26px 0 10px}
+h3{font-size:12.5px;font-weight:600;margin:0 0 7px}
+.mut{color:var(--muted-foreground,#9198a1);font-size:12px}
+p.mut{margin:7px 0 0}
+
+/* ===== bảng công cụ: màu lấy đúng ba giao diện của tool ===== */
+.t-github{--bg:#0d1117;--rail:#010409;--sf:#161b22;--sf2:#21262d;--ov:#1c2128;--bd:#30363d;--tx:#e6edf3;--mu:#9198a1;--ac:#f2603d;--acs:#2c2225;--pv:#1b2026}
+.t-dark{--bg:#222326;--rail:#1b1c1f;--sf:#2d2e32;--sf2:#37383d;--ov:#434449;--bd:#46474d;--tx:#ededed;--mu:#a8a8a8;--ac:#f2603d;--acs:#413333;--pv:#1b2026}
+.t-light{--bg:#f5f5f4;--rail:#ebebea;--sf:#fff;--sf2:#e4e4e2;--ov:#fff;--bd:#d6d6d4;--tx:#1a1a1a;--mu:#5e5e5e;--ac:#bf4426;--acs:#f9ece9;--pv:#1b2026}
+.pal{background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,sans-serif;font-size:12px;line-height:1.3;border:1px solid var(--bd);border-radius:7px;max-width:370px;user-select:none}
+.pal button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+svg.i{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i .s{opacity:.56;stroke-width:1.1}svg.i .d{opacity:.6;stroke-width:1.1;stroke-dasharray:1.7 2.1}
+.hd{display:flex;align-items:center;height:42px;padding:0 6px 0 9px;border-bottom:1px solid var(--sf2)}
+.hd .nm{font-size:16.5px;margin-left:7px}.hd .nm b{font-weight:700}.hd .nm span{color:var(--ac)}
+.hd .r{margin-left:auto;display:flex;gap:1px}
+.hb{width:27px;height:27px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--mu)!important}
+.hb svg.i{width:18px;height:18px}.hb:hover{background:var(--sf2)!important;color:var(--tx)!important}
+.mid{display:flex;min-height:600px}
+.rl{width:38px;flex:none;background:var(--rail);border-right:1px solid var(--sf2);display:flex;flex-direction:column;align-items:center;padding:7px 0 6px;border-radius:0 0 0 6px}
+.rl .tb{position:relative;width:32px;height:32px;margin:1px 0;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--mu)}
+.rl .tb:hover{background:var(--sf2);color:var(--tx)}
+.rl .tb.on{background:var(--sf2);color:var(--ac)}
+.rl .tb.on:before{content:"";position:absolute;left:-3px;top:8px;width:2.5px;height:16px;border-radius:2px;background:var(--ac)}
+.rl .tb i{display:none;font-style:normal;font-size:9.5px;line-height:1.1;margin-top:2px}
+.rl .sp{width:20px;height:1px;background:var(--bd);margin:6px 0}
+.rl .fill{flex:1}
+.names .rl{width:56px}.names .rl .tb{width:52px;height:38px}.names .rl .tb i{display:block}.names .rl .tb.on i{color:var(--tx)}.names .rl .tb.on:before{left:-2px;top:9px}
+.bd{flex:1;min-width:0;padding:10px 10px 12px 12px}
+.th{display:flex;align-items:center;gap:7px;height:26px;margin-bottom:3px;font-size:16px;font-weight:600}
+.th>svg.i{color:var(--ac);stroke-width:1.5}.rl svg.i,.hb svg.i{stroke-width:1.35}
+.th .chip{margin-left:4px;display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:400;padding:1px 8px 2px 7px;border-radius:6px;background:var(--sf);border:1px solid var(--sf2);min-width:0;white-space:nowrap}
+.th .chip:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ac)}
+.th .act{margin-left:auto;display:flex;gap:4px;align-items:center;font-size:12px;font-weight:400}
+.gr{display:flex;border-bottom:1px solid var(--sf2);padding:5px 0}
+.gr:last-child,.bk:last-child{border-bottom:0}
+.cap{width:70px;flex:none;display:flex;align-items:flex-start;gap:6px;padding-top:9px;padding-right:6px;color:var(--mu);font-size:10px;font-weight:600;letter-spacing:.03em;line-height:1.25;text-transform:uppercase;cursor:pointer}
+.cap:hover{color:var(--tx)}
+.cap:before{content:"";flex:none;width:5px;height:5px;border:solid currentColor;border-width:0 1.3px 1.3px 0;transform:translate(1px,1.5px) rotate(45deg);transition:transform .12s;opacity:.85}
+.shut .cap:before{transform:translate(0,3px) rotate(-45deg)}
+.shut .cn{display:none}
+.cn{flex:1;min-width:0}
+.ts{display:flex;flex-wrap:wrap;gap:1px}
+.tl{position:relative;width:54px;border-radius:5px;display:flex;flex-direction:column;align-items:center;padding:6px 1px 4px!important;color:var(--tx);transition:background .1s}
+.tl b{font-weight:400;font-size:10.5px;color:var(--mu);margin-top:3px;white-space:nowrap}
+.tl:hover{background:var(--sf2)!important;color:var(--ac)!important}.tl:hover b,.tl.run b{color:var(--tx)}
+.tl.run{background:var(--acs)!important;color:var(--ac)!important}
+.tl.off{opacity:.35}
+.tl.sm{width:32px;height:30px;padding:0!important;justify-content:center}
+.pal [data-tip]:hover:after{content:attr(data-tip);position:absolute;z-index:9;left:50%;top:calc(100% + 3px);transform:translateX(-50%);white-space:nowrap;background:var(--ov);border:1px solid var(--bd);color:var(--tx);font-size:11.5px;font-weight:400;padding:3px 8px 4px;border-radius:5px;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.pal .rl [data-tip]:hover:after{left:calc(100% + 7px);top:50%;transform:translateY(-50%)}
+.pal .hd [data-tip]{position:relative}.pal .hd [data-tip]:hover:after{left:auto;right:0;transform:none}
+.st{display:flex;flex-wrap:nowrap;gap:2px;padding:1px 0 4px;overflow:hidden}
+.ch{display:flex;align-items:center;gap:5px;height:21px;padding:0 6px 0 5px!important;border-radius:5px;font-size:10.5px!important;color:var(--mu)!important;flex:none}
+.ch svg{flex:none;display:block}.ch:hover{background:var(--sf2)!important;color:var(--ac)!important}
+.ch.on{background:var(--sf)!important;color:var(--tx)!important}
+.ch.sq{padding:0 4px!important}
+/* khối danh sách / ô nhập */
+.bk{border-bottom:1px solid var(--sf2);padding:3px 0 8px}
+.bk .cap{width:auto;padding:7px 0 5px;align-items:center}
+.bk .cap:before{transform:translate(0,-1px) rotate(45deg)}.bk.shut .cap:before{transform:rotate(-45deg)}
+.bk .tools{margin-left:auto;display:flex;gap:1px}
+.ib{position:relative;width:24px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;color:var(--mu)}
+.ib svg.i{width:16px;height:16px;stroke-width:1.5}.ib:hover{background:var(--sf2);color:var(--ac)}
+.cd{display:flex;align-items:center;gap:8px;border-radius:6px;padding:5px 7px;cursor:pointer}
+.cd:hover{background:var(--sf2)}.cd.on{background:var(--sf)}
+.cd .im{width:54px;height:34px;border-radius:4px;background:var(--pv);flex:none;display:flex;align-items:center;justify-content:center}
+.cd span{color:var(--mu);font-size:11px}.cd b{font-weight:400;font-size:12.5px;display:block;color:var(--tx)}
+.cd em{font-style:normal;margin-left:auto;color:var(--mu)}
+.cd .no{font-family:Consolas,monospace;font-weight:600}.cd.on .no{color:var(--ac)}
+.pr{display:flex;flex-wrap:wrap;gap:3px}
+.pr .ch{height:24px;font-size:11.5px!important;padding:0 9px!important;color:var(--tx)!important}
+.pr .ch.on:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--ac)}
+.tt{border:1.5px solid var(--mu);background:var(--rail);display:grid;grid-template-columns:repeat(6,1fr);margin-top:4px}
+.tt div{border-right:1px solid var(--bd);border-bottom:1px solid var(--bd);padding:4px 7px 5px;min-height:38px;font-size:12px}
+.tt small{display:block;font-size:8.5px;color:var(--mu);letter-spacing:.02em}
+.ly{display:grid;grid-template-columns:repeat(3,1fr);gap:1px 6px}
+.ly div{padding:4px 6px 6px;border-radius:4px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ly div:hover{background:var(--sf2)}.ly div.on{background:var(--acs);box-shadow:inset 2px 0 0 var(--ac);font-weight:600}
+.ly i{display:block;height:0;border-top:2px solid;margin-top:4px}
+.mt{display:grid;grid-template-columns:repeat(2,1fr);gap:1px 8px}
+.mt div{display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:4px;font-size:11.5px}.mt div:hover{background:var(--sf2)}
+.mt svg{border:1px solid var(--bd);border-radius:3px;background:var(--pv)}
+.sel{display:flex;align-items:center;height:26px;border:1px solid var(--bd);border-radius:5px;background:var(--sf);padding:0 8px;font-size:12px;flex:1}
+.sel:after{content:"";margin-left:auto;width:5px;height:5px;border:solid var(--mu);border-width:0 1.3px 1.3px 0;transform:translateY(-1px) rotate(45deg)}
+.note{color:var(--mu);font-size:11.5px;padding:2px 2px 0}
+.pb{display:inline-flex;align-items:center;gap:6px;border-radius:5px;padding:3px 9px 4px!important;background:var(--sf)!important;border:1px solid var(--bd)!important;font-size:12px!important}
+
+/* ===== khung vẽ + dòng lệnh ===== */
+.cad{border-radius:7px;overflow:hidden;border:1px solid #39434e;background:#212830;color:#cfd6dd;font-family:"Segoe UI",system-ui,sans-serif}
+.cad .vw{position:relative;height:196px;display:flex;align-items:center;justify-content:center}
+.cad .vw .lb{position:absolute;left:10px;top:7px;font-size:11.5px;color:#9fb0bf}
+.cad .cl{display:flex;gap:8px;background:#30373f;border-top:1px solid #454e58;padding:7px 9px 8px;font-size:12px;line-height:1.65;min-height:58px}
+.cad .cl .ar{color:#8fa1b1;font-family:Consolas,monospace}
+.cad .k{font:inherit;color:#e8edf2;background:#465361;border:0;border-radius:3px;padding:0 6px 1px;margin:0 2px 2px 0;cursor:pointer}
+.cad .k b{color:#6cb6ff;font-weight:700}.cad .k:hover{background:#56677a}
+.cad .k.v{background:#53402f}.cad .k.v:hover{background:#6b513a}.cad .k.v b{color:#ff9a6b}
+.cmp{display:grid;gap:12px;margin-top:20px}
+.old{background:var(--bg);border:1px solid var(--bd);border-radius:7px;padding:9px 11px 10px;color:var(--tx);font-family:"Segoe UI",system-ui,sans-serif}
+.old .top{display:flex;align-items:center;font-size:14px;font-weight:600;margin-bottom:6px}
+.old .sw{margin-left:auto;display:flex;background:var(--sf);border-radius:6px;padding:2px;font-size:10.5px;font-weight:400}
+.old .sw span{padding:2px 7px;border-radius:5px;color:var(--mu)}.old .sw span.on{background:var(--sf2);color:var(--tx)}
+.old .big{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.old .big div{text-align:center;font-size:10.5px;min-width:0}
+.old .big .c{height:46px;border-radius:7px;background:var(--sf);display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.old .cp{color:var(--mu);font-size:10.5px;margin:0 0 5px}
+</style></head><body>
+<div id="app"></div>
+<script>
+const P={
+Wall:{m:"M8.5,33.5 V8.5 H55.5 V16.5 H16.5 V33.5 Z",f:"M8.5,33.5 V8.5 H55.5 V16.5 H16.5 V33.5 Z",h:"M8.5,30 L16.5,22 M8.5,24 L16.5,16 M8.5,18 L18,8.5 M16.5,16 L24,8.5 M22,16.5 L30,8.5 M28,16.5 L36,8.5 M34,16.5 L42,8.5 M40,16.5 L48,8.5 M46,16.5 L54,8.5"},
+WallLines:{m:"M36.5,13.5 H60.5 V26.5 H36.5 Z M27.5,20 H32.5 M30.5,17.5 L33,20 L30.5,22.5",f:"M36.5,13.5 H60.5 V26.5 H36.5 Z",b:"M3.5,13.5 H25 M3.5,26.5 H25",h:"M36.5,22 L45,13.5 M38,26.5 L51,13.5 M44,26.5 L57,13.5 M50,26.5 L60.5,16 M56,26.5 L60.5,22"},
+Niche:{m:"M19.5,10.5 V21.5 H44.5 V10.5",f:"M19.5,10.5 V21.5 H44.5 V10.5 Z",b:"M3.5,29.5 H60.5 M3.5,10.5 H19.5 M44.5,10.5 H60.5"},
+SeenLines:{m:"M28,14.5 H36 M28,20 H36 M28,25.5 H36",b:"M4,8.5 H22 V31.5 H4 M42,8.5 H60 V31.5 H42"},
+Door:{m:"M18.5,27.5 V3.5 H21 V27.5 Z M21,3.5 A24,24 0 0 1 43.5,27.5",f:"M18.5,27.5 V3.5 H21 A24,24 0 0 1 43.5,27.5 Z",b:"M3.5,27.5 H18.5 V34.5 H3.5 M60.5,27.5 H43.5 V34.5 H60.5"},
+DoorBlock:{m:"M40.5,28.5 V9.5 A19,19 0 0 1 59.5,28.5 M36,28.5 H40.5 V32.5 H36 M28,20 H33 M31,17.5 L33.5,20 L31,22.5",f:"M40.5,28.5 V9.5 A19,19 0 0 1 59.5,28.5 Z",b:"M7.5,26.5 V13.5 A13,13 0 0 1 20.5,26.5",d:"M3.5,8.5 H25.5 V31.5 H3.5 Z"},
+DoorCode:{m:"M9.5,5.5 H25.5 V34.5 H9.5 Z M12.5,8.5 H22.5 V34.5",f:"M12.5,8.5 H22.5 V34.5 H12.5 Z",b:"M33.5,9.5 H58.5 M33.5,20 H58.5 M33.5,30.5 H58.5",t:[[46,17.5,7,"D1",1],[46,28,7,"D2",0]]},
+DoorLib:{m:"M5.5,5.5 H19.5 V34.5 H5.5 Z M25.5,5.5 H39.5 V34.5 H25.5 Z M45.5,5.5 H59.5 V34.5 H45.5 Z",f:"M28.5,8.5 H36.5 V31.5 H28.5 Z",b:"M8.5,9.5 H16.5 V19.5 H8.5 Z M8.5,23.5 H16.5 V31 H8.5 Z M28.5,8.5 H36.5 V31.5 H28.5 Z M28.5,20 L36.5,12 M28.5,28 L36.5,20 M52.5,5.5 V34.5 M50.5,19 V22 M54.5,19 V22"},
+Column:{m:"M24.5,12.5 H39.5 V27.5 H24.5 Z",f:"M24.5,12.5 H39.5 V27.5 H24.5 Z",d:"M32,2 V38 M8,20 H56",h:"M24.5,19 L31,12.5 M24.5,25 L37,12.5 M28,27.5 L39.5,16 M34,27.5 L39.5,22"},
+ColumnLines:{m:"M42.5,12.5 H57.5 V27.5 H42.5 Z M27,20 H33.5 M31,17.5 L33.5,20 L31,22.5",f:"M42.5,12.5 H57.5 V27.5 H42.5 Z",b:"M6.5,13.5 H19.5 V26.5 H6.5 Z",h:"M42.5,19 L49,12.5 M42.5,25 L55,12.5 M46,27.5 L57.5,16 M52,27.5 L57.5,22"},
+Beam:{m:"M15.5,16.5 H48.5 M15.5,23.5 H48.5",f:"M15.5,16.5 H48.5 V23.5 H15.5 Z",b:"M4.5,13.5 H15.5 V26.5 H4.5 Z M48.5,13.5 H59.5 V26.5 H48.5 Z",d:"M10,20 H54"},
+Slab:{m:"M32,6.5 L58.5,18.5 L32,30.5 L5.5,18.5 Z M5.5,18.5 V23 L32,35 L58.5,23 V18.5 M32,30.5 V35",f:"M5.5,18.5 L32,30.5 L58.5,18.5 V23 L32,35 L5.5,23 Z"},
+WallS:{m:"M26.5,8.5 H37.5 V35.5 H26.5 Z",f:"M26.5,8.5 H37.5 V35.5 H26.5 Z",b:"M4,35.5 H60 M4,4.5 H60 M4,8.5 H60 M24,8.5 V35.5 M40,8.5 V35.5",h:"M26.5,16 L34,8.5 M26.5,22 L37.5,11 M26.5,28 L37.5,17 M26.5,34 L37.5,23 M31,35.5 L37.5,29"},
+ColumnS:{m:"M25.5,5.5 H38.5 V35.5 H25.5 Z",f:"M25.5,5.5 H38.5 V35.5 H25.5 Z",b:"M4,35.5 H60 M4,5.5 H60 M4,12.5 H25.5 M38.5,12.5 H60",h:"M29,10 V10.1 M34.5,13 V13.1 M30.5,17 V17.1 M35,20.5 V20.6 M28.5,23.5 V23.6 M33.5,27 V27.1 M29.5,31 V31.1 M35.5,32.5 V32.6"},
+BeamS:{m:"M25.5,14.5 V31.5 H38.5 V14.5",f:"M25.5,8.5 H38.5 V31.5 H25.5 Z",b:"M4,8.5 H60 M4,14.5 H25.5 M38.5,14.5 H60",h:"M29,12 V12.1 M34.5,15.5 V15.6 M30,19.5 V19.6 M35,22.5 V22.6 M29,26 V26.1 M33.5,28.8 V28.9"},
+SlabS:{m:"M4.5,15.5 H59.5 V22.5 H4.5 Z",f:"M4.5,15.5 H59.5 V22.5 H4.5 Z",b:"M10.5,3 V15.5 M16.5,3 V15.5 M10.5,22.5 V37 M16.5,22.5 V37 M20,12.5 H59.5",h:"M9,18 V18.1 M16,20.5 V20.6 M23,17.8 V17.9 M30,20.3 V20.4 M37,17.8 V17.9 M44,20.5 V20.6 M51,18 V18.1 M56,20.3 V20.4"},
+DoorS:{m:"M26.5,15.5 H37.5 V27.5 H26.5 Z M30.5,15.5 H33.5 V27.5 H30.5 Z",f:"M30.5,15.5 H33.5 V27.5 H30.5 Z",b:"M4,35.5 H60 M4,4.5 H60 M4,8.5 H60 M26.5,8.5 V15.5 M37.5,8.5 V15.5 M26.5,27.5 V35.5 M37.5,27.5 V35.5",h:"M26.5,13 L31,8.5 M30,15.5 L37,8.5 M36,15.5 L37.5,14 M26.5,32 L31,27.5 M29,35.5 L37,27.5 M35,35.5 L37.5,33"},
+NicheS:{m:"M38.5,13.5 H31.5 V25.5 H38.5",f:"M31.5,13.5 H38.5 V25.5 H31.5 Z",b:"M4,35.5 H60 M4,4.5 H60 M4,8.5 H60 M24.5,8.5 V35.5 M38.5,8.5 V13.5 M38.5,25.5 V35.5",h:"M24.5,16 L32,8.5 M24.5,22 L31.5,15 M33,13.5 L38,8.5 M24.5,28 L31.5,21 M24.5,34 L33,25.5 M29,35.5 L38.5,26 M35,35.5 L38.5,32"},
+WallE:{m:"M8.5,6.5 H55.5 V34.5 H8.5 Z",f:"M8.5,6.5 H55.5 V34.5 H8.5 Z",b:"M3,34.5 H61",h:"M8.5,13.5 H55.5 M8.5,20.5 H55.5 M8.5,27.5 H55.5 M20,6.5 V13.5 M36,6.5 V13.5 M28,13.5 V20.5 M44,13.5 V20.5 M20,20.5 V27.5 M36,20.5 V27.5 M28,27.5 V34.5 M44,27.5 V34.5"},
+DoorE:{m:"M11.5,8.5 H26.5 V34.5 H11.5 Z M23.5,20.5 V23.5 M36.5,11.5 H54.5 V24.5 H36.5 Z M45.5,11.5 V24.5",f:"M11.5,8.5 H26.5 V34.5 H11.5 Z M36.5,11.5 H54.5 V24.5 H36.5 Z",b:"M3,34.5 H61"},
+NicheE:{m:"M20.5,12.5 H43.5 V25.5 H20.5 Z",f:"M20.5,12.5 H43.5 V25.5 H20.5 Z",b:"M3,34.5 H61 M8.5,34.5 V5.5 H55.5 V34.5",h:"M20.5,18 L26,12.5 M20.5,24 L32,12.5 M25,25.5 L38,12.5 M31,25.5 L43.5,13 M37,25.5 L43.5,19"},
+ColumnE:{m:"M27.5,9.5 H36.5 V31.5 H27.5 Z M25.5,6.5 H38.5 V9.5 H25.5 Z M25.5,31.5 H38.5 V34.5 H25.5 Z",f:"M27.5,9.5 H36.5 V31.5 H27.5 Z",b:"M3,34.5 H61 M4,6.5 H60"},
+BeamE:{m:"M8.5,9.5 H55.5 V18.5 H8.5 Z",f:"M8.5,9.5 H55.5 V18.5 H8.5 Z",b:"M3,35.5 H61 M8.5,18.5 V35.5 M16.5,18.5 V35.5 M47.5,18.5 V35.5 M55.5,18.5 V35.5"},
+SlabE:{m:"M4.5,16.5 H59.5 V22.5 H4.5 Z",f:"M4.5,16.5 H59.5 V22.5 H4.5 Z",b:"M10.5,3 V16.5 M53.5,3 V16.5 M10.5,22.5 V37 M53.5,22.5 V37"},
+MoldingS:{m:"M9.5,17.5 H11.5 C11.5,13 17,13.5 18,9.5 C18.5,7.5 21.5,8 21.5,5.5 M54.5,17.5 H52.5 C52.5,13 47,13.5 46,9.5 C45.5,7.5 42.5,8 42.5,5.5 M11.5,17.5 H52.5 M18,9.5 H46",f:"M9.5,17.5 H11.5 C11.5,13 17,13.5 18,9.5 C18.5,7.5 21.5,8 21.5,5.5 H9.5 Z M54.5,17.5 H52.5 C52.5,13 47,13.5 46,9.5 C45.5,7.5 42.5,8 42.5,5.5 H54.5 Z",b:"M4,5.5 H60 M9.5,5.5 V35.5 M54.5,5.5 V35.5 M4,35.5 H60"},
+MoldingE:{m:"M8.5,5.5 H55.5 V14.5 H8.5 Z M8.5,8.5 H55.5 M8.5,11.5 H55.5",f:"M8.5,5.5 H55.5 V14.5 H8.5 Z",b:"M3,34.5 H61 M8.5,14.5 V34.5 M55.5,14.5 V34.5 M24.5,34.5 V20.5 H38.5 V34.5"},
+SkirtingS:{m:"M9.5,24.5 H12 C12,27 14.5,27 14.5,29.5 V35.5 M54.5,24.5 H52 C52,27 49.5,27 49.5,29.5 V35.5 M12,24.5 H52",f:"M9.5,24.5 H12 C12,27 14.5,27 14.5,29.5 V35.5 H9.5 Z M54.5,24.5 H52 C52,27 49.5,27 49.5,29.5 V35.5 H54.5 Z",b:"M4,5.5 H60 M9.5,5.5 V35.5 M54.5,5.5 V35.5 M4,35.5 H60"},
+SkirtingE:{m:"M8.5,27.5 H24.5 V34.5 H8.5 Z M38.5,27.5 H55.5 V34.5 H38.5 Z",f:"M8.5,27.5 H24.5 V34.5 H8.5 Z M38.5,27.5 H55.5 V34.5 H38.5 Z",b:"M3,34.5 H61 M8.5,27.5 V5.5 H55.5 V27.5 M24.5,27.5 V12.5 H38.5 V27.5"},
+FurnitureS:{m:"M9.5,18.5 H12.5 V35.5 H9.5 Z M12.5,25.5 H40 A2.5,2.5 0 0 1 42.5,28 V32.5 H12.5 M40.5,32.5 V35.5 M14.5,25.5 C14.5,22 22.5,22 22.5,25.5",f:"M12.5,25.5 H40 A2.5,2.5 0 0 1 42.5,28 V32.5 H12.5 Z",b:"M4,5.5 H60 M9.5,5.5 V35.5 M54.5,5.5 V35.5 M4,35.5 H60"},
+FurnitureE:{m:"M20.5,27.5 V18.5 H43.5 V27.5 M18.5,27.5 H45.5 V33 H18.5 Z M23.5,27.5 V24 H30.5 V27.5 M33.5,27.5 V24 H40.5 V27.5 M11.5,28.5 H16.5 V34.5 H11.5 Z M47.5,28.5 H52.5 V34.5 H47.5 Z",f:"M18.5,27.5 H45.5 V33 H18.5 Z",b:"M3,34.5 H61 M8.5,34.5 V5.5 H55.5 V34.5"},
+CeilingStepS:{m:"M9.5,17.5 H20.5 V12.5 H43.5 V17.5 H54.5 V20.5 H40.5 V15.5 H23.5 V20.5 H9.5 Z",f:"M9.5,17.5 H20.5 V12.5 H43.5 V17.5 H54.5 V20.5 H40.5 V15.5 H23.5 V20.5 H9.5 Z",b:"M4,5.5 H60 M9.5,5.5 V35.5 M54.5,5.5 V35.5 M4,35.5 H60",h:"M9.5,14.5 L18.5,5.5 M13.5,17.5 L25.5,5.5 M25.5,12.5 L32.5,5.5 M32.5,12.5 L39.5,5.5 M39.5,12.5 L46.5,5.5 M43.5,15.5 L53.5,5.5 M48.5,17.5 L54.5,11.5"},
+CeilingStepE:{m:"M9.5,17.5 H20.5 V12.5 H43.5 V17.5 H54.5 V20.5 H40.5 V15.5 H23.5 V20.5 H9.5 Z",f:"M9.5,17.5 H20.5 V12.5 H43.5 V17.5 H54.5 V20.5 H40.5 V15.5 H23.5 V20.5 H9.5 Z",b:"M4,5.5 H60 M9.5,5.5 V35.5 M54.5,5.5 V35.5 M4,35.5 H60 M15.5,35.5 V24.5 H25.5 V35.5 M33.5,25.5 H48.5 V31.5 H33.5 Z M41,25.5 V31.5"},
+CurtainS:{m:"M9.5,11.5 H22.5 V17.5 H54.5 V20.5 H19.5 V14.5 H9.5 Z",f:"M9.5,11.5 H22.5 V17.5 H54.5 V20.5 H19.5 V14.5 H9.5 Z",b:"M4,5.5 H60 M9.5,5.5 V35.5 M54.5,5.5 V35.5 M4,35.5 H60 M14.5,14.5 C12,18 17,21 14.5,25 C12,29 17,32 14.5,35.5",h:"M9.5,11.5 L15.5,5.5 M16.5,11.5 L22.5,5.5 M22.5,12.5 L29.5,5.5 M24.5,17.5 L36.5,5.5 M31.5,17.5 L43.5,5.5 M38.5,17.5 L50.5,5.5 M45.5,17.5 L54.5,8.5 M52.5,17.5 L54.5,15.5"},
+CurtainE:{m:"M9.5,11.5 H22.5 V17.5 H54.5 V20.5 H19.5 V14.5 H9.5 Z",f:"M9.5,11.5 H22.5 V17.5 H54.5 V20.5 H19.5 V14.5 H9.5 Z",b:"M4,5.5 H60 M9.5,5.5 V35.5 M54.5,5.5 V35.5 M4,35.5 H60 M14.5,14.5 C12,18 17,21 14.5,25 C12,29 17,32 14.5,35.5 M26.5,24.5 H47.5 V31.5 H26.5 Z M37,24.5 V31.5"},
+LedS:{m:"M9.5,17.5 H22.5 V10.5 H41.5 V17.5 H54.5 V20.5 H35.5 V17.5 H38.5 V13.5 H25.5 V17.5 H28.5 V20.5 H9.5 Z M29.5,23.5 L26.5,29.5 M32,23.5 V30.5 M34.5,23.5 L37.5,29.5",f:"M9.5,17.5 H22.5 V10.5 H41.5 V17.5 H54.5 V20.5 H35.5 V17.5 H38.5 V13.5 H25.5 V17.5 H28.5 V20.5 H9.5 Z",b:"M4,5.5 H60 M9.5,5.5 V35.5 M54.5,5.5 V35.5 M4,35.5 H60",h:"M9.5,14.5 L18.5,5.5 M13.5,17.5 L25.5,5.5 M20.5,17.5 L22.5,15.5 M27.5,10.5 L32.5,5.5 M34.5,10.5 L39.5,5.5 M41.5,10.5 L46.5,5.5 M41.5,17.5 L53.5,5.5 M48.5,17.5 L54.5,11.5"},
+LedE:{m:"M9.5,17.5 H22.5 V10.5 H41.5 V17.5 H54.5 V20.5 H35.5 V17.5 H38.5 V13.5 H25.5 V17.5 H28.5 V20.5 H9.5 Z M29.5,23.5 L26.5,29.5 M32,23.5 V30.5 M34.5,23.5 L37.5,29.5",f:"M9.5,17.5 H22.5 V10.5 H41.5 V17.5 H54.5 V20.5 H35.5 V17.5 H38.5 V13.5 H25.5 V17.5 H28.5 V20.5 H9.5 Z",b:"M4,5.5 H60 M9.5,5.5 V35.5 M54.5,5.5 V35.5 M4,35.5 H60 M12.5,35.5 V24.5 H21.5 V35.5 M42.5,35.5 V24.5 H51.5 V35.5"},
+Room:{m:"M22.5,13.5 H41.5 V24.5 H22.5 Z",f:"M22.5,13.5 H41.5 V24.5 H22.5 Z",b:"M9.5,3.5 H54.5 V36.5 H40.5 M30.5,36.5 H9.5 V3.5 M12.5,6.5 H51.5 V33.5 H40.5 V36.5 M30.5,36.5 V33.5 H12.5 V6.5",t:[[32,21.8,7.5,"P1",1],[32,30.6,5.5,"12 m²",0]]},
+Furniture:{m:"M16.5,6.5 H47.5 V35.5 H16.5 Z M16.5,19.5 H47.5 M16.5,19.5 L25,24 M20.5,9.5 H30 V15.5 H20.5 Z M34,9.5 H43.5 V15.5 H34 Z",f:"M16.5,19.5 H47.5 V35.5 H16.5 Z",b:"M4.5,4 H59.5"},
+Skirting:{m:"M18.5,34.5 V17.5 H22 C22,21 25.5,21 25.5,24.5 V34.5 Z",f:"M18.5,34.5 V17.5 H22 C22,21 25.5,21 25.5,24.5 V34.5 Z",b:"M18.5,2.5 V22.5 M9.5,2.5 V34.5 M9.5,34.5 H59.5 M9.5,8 L15,2.5 M9.5,15 L18.5,6 M9.5,22 L18.5,13 M9.5,29 L18.5,20"},
+CeilingStep:{m:"M6.5,22.5 H19.5 V14.5 H44.5 V22.5 H57.5 M6.5,25.5 H22.5 V17.5 H41.5 V25.5 H57.5",f:"M6.5,22.5 H19.5 V14.5 H44.5 V22.5 H57.5 V25.5 H41.5 V17.5 H22.5 V25.5 H6.5 Z",b:"M6.5,3.5 V37 M57.5,3.5 V37 M6.5,6.5 H57.5"},
+Curtain:{m:"M24.5,17.5 V9.5 H10.5 M13,11.5 C10.5,16 15.5,20 13,24.5 C10.5,29 15.5,32 13,36.5 M18.5,11.5 C16,16 21,20 18.5,24.5 C16,29 21,32 18.5,36.5",b:"M6.5,3.5 V37 M6.5,6.5 H59 M24.5,14.5 H59 M24.5,17.5 H59"},
+Led:{m:"M20,24.5 H25 V21 H20 Z M22.5,17.5 V11 M27,19.5 L32.5,14 M28.5,22.7 H36.5 M18,19.5 L13,14.5",f:"M20,21 L11,9.5 H43 L25,21 Z",b:"M6.5,3.5 V37 M6.5,6.5 H59 M6.5,29.5 H29.5 V24.5 M6.5,33 H33 V24.5"},
+Molding:{m:"M10.5,31.5 H14.5 C14.5,23 24.5,25 26.5,17.5 C28,12.5 36.5,14.5 36.5,9.5 V5.5",f:"M10.5,31.5 H14.5 C14.5,23 24.5,25 26.5,17.5 C28,12.5 36.5,14.5 36.5,9.5 V5.5 H10.5 Z",b:"M10.5,38 V5.5 H60"},
+ApplyCeiling:{m:"M38.5,33.5 V16.5 H44.5 V11.5 H54.5 V16.5 H60.5 V33.5 M28,20 H34 M31.5,17.5 L34,20 L31.5,22.5",f:"M38.5,16.5 H44.5 V11.5 H54.5 V16.5 H60.5 V19 H38.5 Z",b:"M4.5,6.5 H24.5 V33.5 H4.5 Z M8.5,10.5 H20.5 V29.5 H8.5 Z"}
+};
+/* Bộ icon nét 20 × 20, mọi nét ngang / dọc nằm đúng giữa điểm ảnh (.5) để sắc ở màn hình 100%.
+   m = nét chính (thứ nút làm ra) · s = nét phụ mờ (thứ đã có quanh nó) · d = nét đứt · bốn góc = "nhận từ nét có sẵn" */
+const GOC="M2.5,6 V2.5 H6 M14,2.5 H17.5 V6 M17.5,14 V17.5 H14 M6,17.5 H2.5 V14",SAN="M2.5,2.5 H17.5 V5.5 H2.5 Z",NHA="M2.5,3.5 H17.5 V16.5 H2.5 Z";
+const I={
+wall:{m:"M2.5,17.5 V2.5 H17.5 V7.5 H7.5 V17.5 Z",s:"M2.5,7.5 L7.5,2.5 M2.5,11.5 L11.5,2.5 M2.5,15.5 L7.5,10.5 M10.5,7.5 L15.5,2.5 M4.5,17.5 L7.5,14.5 M14.5,7.5 L17.5,4.5"},
+niche:{m:"M7.5,6.5 V11.5 H12.5 V6.5",s:"M2.5,6.5 H7.5 M12.5,6.5 H17.5 M2.5,14.5 H17.5"},
+door:{m:"M5.5,2.5 L11.5,4.5 V15.5 L5.5,17.5 Z M9.5,9.4 V11",s:"M5.5,2.5 H15.5 V17.5 M2.5,17.5 H5 M12,17.5 H18"},
+doorCode:{m:"M17.8,7 A3.3,3.3 0 1 1 11.2,7 A3.3,3.3 0 1 1 17.8,7 Z M13.4,7 H15.6",s:"M3.5,17.5 V3.5 H10 M11.5,12 V17.5 M8.5,10 V11.5 M1.5,17.5 H13.5"},
+lib:{m:"M12.2,4.9 L15.4,4.1 L18.1,15.6 L14.9,16.4 Z",s:"M2.5,3.5 H6.5 V16.5 H2.5 Z M6.5,5.5 H10.5 V16.5 H6.5 Z"},
+column:{m:"M5.5,5.5 H15.5 V15.5 H5.5 Z",s:"M5.5,10.5 L10.5,5.5 M5.5,15.5 L15.5,5.5 M10.5,15.5 L15.5,10.5 M10.5,1.5 V3.5 M10.5,17.5 V19.5 M1.5,10.5 H3.5 M17.5,10.5 H19.5"},
+beam:{m:"M2.5,3.5 H18.5 V8.5 H2.5 Z",s:"M3.5,8.5 L8.5,3.5 M8,8.5 L13,3.5 M12.5,8.5 L17.5,3.5 M4.5,8.5 V17.5 H7.5 V8.5 M13.5,8.5 V17.5 H16.5 V8.5"},
+slab:{m:"M2,8.5 L10,4.5 L18,8.5 L10,12.5 Z M2,8.5 V11.5 L10,15.5 L18,11.5 V8.5",s:"M10,12.5 V15.5 M6,10.5 L14,6.5 M6,6.5 L14,10.5"},
+room:{m:"M5.5,16.5 H2.5 V3.5 H17.5 V16.5 H10.5",s:"M10.5,16.5 V11.5 A5,5 0 0 0 5.5,16.5 M7.5,6.5 H12.5 M8.5,8.5 H11.5"},
+furniture:{m:"M4.5,2.5 H15.5 V17.5 H4.5 Z",s:"M6.5,4.5 H13.5 V7.5 H6.5 Z M4.5,9.5 H15.5 M15.5,13.5 L11.5,17.5"},
+skirting:{m:"M3.5,8.5 H5.5 L7.5,10.5 V17.5",s:"M3.5,2.5 V17.5 H17.5"},
+step:{m:"M2.5,9.5 H9.5 V14.5 H17.5",s:SAN},
+curtain:{m:"M9.5,5.5 V10.5 H17.5 M6,5.5 V7 C4.2,9.8 7.8,12.6 6,16.8",s:SAN+" M2.5,5.5 V17.5"},
+led:{m:"M2.5,14.5 H8.5 V9.5 H17.5 M6,12.5 H7",s:SAN+" M11,12.5 H14 M10.8,14.4 L13.2,16.6"},
+molding:{m:"M12.5,2.5 V4.5 H10.5 C7,5 5,7.4 4.5,10.5 V12.5 H2.5",s:"M2.5,17.5 V2.5 H17.5"},
+apply:{m:"M10.5,7 V11 M8.5,9.3 L10.5,11.3 L12.5,9.3 M3.5,13.5 H17.5",s:SAN+" M3.5,5.5 V17.5 M17.5,5.5 V17.5"},
+wallLines:{m:"M6.5,14.5 V6.5 H14.5 V9.5 H9.5 V14.5 Z",s:GOC+" M6.5,10 L10,6.5 M6.5,13.5 L9.5,10.5 M11,9.5 L14,6.5"},
+doorBlock:{m:"M6.5,14.5 V6 A8.5,8.5 0 0 1 14.8,14.5 Z",s:GOC},
+seen:{m:"M5.5,7.5 H14.5 M5.5,10.5 H14.5 M5.5,13.5 H14.5",s:GOC},
+columnLines:{m:"M6.5,6.5 H13.5 V13.5 H6.5 Z",s:GOC+" M6.5,10 L10,6.5 M6.5,13.5 L13.5,6.5 M10,13.5 L13.5,10"},
+gridNamed:{m:"M13,7.5 A2.5,2.5 0 1 1 8,7.5 A2.5,2.5 0 1 1 13,7.5 Z M10.5,10 V15.5",s:GOC},
+xref:{m:"M7.5,7.5 H17.5 V17.5 H7.5 Z M10.6,14.4 L14.4,10.6 M11.5,10.5 H14.5 V13.5",s:"M5,12.5 H2.5 V2.5 H12.5 V5"},
+fillet:{m:"M3.5,17.5 V11.5 A8,8 0 0 1 11.5,3.5 H17.5 M7.5,17.5 V11.5 A4,4 0 0 1 11.5,7.5 H17.5",s:"M3.5,7 V3.5 H7"},
+chamfer:{m:"M3.5,17.5 V10.5 L10.5,3.5 H17.5 M7.5,17.5 V12.2 L12.2,7.5 H17.5",s:"M3.5,7 V3.5 H7"},
+cut:{m:"M2.5,10.5 H10.5 M13.5,8.5 L17.5,12.5 M17.5,8.5 L13.5,12.5",s:"M10.5,2.5 V17.5"},
+extend:{m:"M2.5,10.5 H14 M10.8,7.3 L14,10.5 L10.8,13.7",s:"M16.5,2.5 V17.5"},
+offset:{m:"M2.5,14.5 H17.5 M10.5,7 V11.8 M8.3,9.8 L10.5,12 L12.7,9.8",s:"M2.5,4.5 H17.5"},
+copy:{m:"M7.5,7.5 H17.5 V17.5 H7.5 Z",s:"M5,12.5 H2.5 V2.5 H12.5 V5"},
+array:{m:"M2.5,4.5 H5.5 V7.5 H2.5 Z",s:"M8.5,4.5 H11.5 V7.5 H8.5 Z M14.5,4.5 H17.5 V7.5 H14.5 Z M2.5,12.5 H5.5 V15.5 H2.5 Z M8.5,12.5 H11.5 V15.5 H8.5 Z M14.5,12.5 H17.5 V15.5 H14.5 Z"},
+split:{m:"M2.5,7.5 H7.5 V12.5 H2.5 M17.5,7.5 H12.5 V12.5 H17.5",d:"M10,2.5 V17.5"},
+merge:{m:"M3,6.5 H8 M6,4.5 L8,6.5 L6,8.5 M17,6.5 H12 M14,4.5 L12,6.5 L14,8.5",s:"M2.5,11.5 H17.5 V15.5 H2.5 Z"},
+explode:{m:"M2.5,9.5 H6.5 V17.5 H2.5 Z M10.5,2.5 H17.5 V6.5 H10.5 Z",s:"M9.5,9.5 L12.5,12.5 M12.5,8.9 L15,9.6 M8.9,12.5 L9.6,15"},
+trim:{m:"M2.5,10.5 H7.5 V17.5 M17.5,10.5 H12.5 V17.5",s:"M2.5,5.5 H17.5"},
+pArch:{m:NHA+" M10.5,3.5 V8.5 M10.5,13.5 V16.5",s:"M10.5,13.5 H5.5 A5,5 0 0 1 10.5,8.5"},
+pDims:{m:"M6.5,3.5 H17.5 M6.5,1.8 V5 M17.5,1.8 V5 M3.5,6.5 V17.5 M1.8,6.5 H5 M1.8,17.5 H5",s:"M7.5,7.5 H17.5 V17.5 H7.5 Z"},
+pFurn:{m:"M5.5,6.5 H10.5 V13.5 H5.5 Z M5.5,8.5 H10.5 M13.5,9.5 H15 M13.5,9.5 V13.5 H15",s:NHA},
+pFloor:{m:"M2.5,7.5 H17.5 M2.5,12.5 H17.5 M7.5,3.5 V16.5 M12.5,3.5 V16.5",s:NHA},
+pCeil:{m:"M5.5,6.5 H14.5 V13.5 H5.5 Z M11.6,10 A1.6,1.6 0 1 1 8.4,10 A1.6,1.6 0 1 1 11.6,10 Z",s:NHA},
+pStruct:{m:"M2.5,2.5 H6.5 V6.5 H2.5 Z M13.5,2.5 H17.5 V6.5 H13.5 Z M2.5,13.5 H6.5 V17.5 H2.5 Z M13.5,13.5 H17.5 V17.5 H13.5 Z",s:"M6.5,4.5 H13.5 M6.5,15.5 H13.5 M4.5,6.5 V13.5 M15.5,6.5 V13.5"},
+pEdit:{m:"M9,4.5 A2,2 0 1 1 5,4.5 A2,2 0 1 1 9,4.5 Z M15,10.5 A2,2 0 1 1 11,10.5 A2,2 0 1 1 15,10.5 Z M10,16.5 A2,2 0 1 1 6,16.5 A2,2 0 1 1 10,16.5 Z",s:"M2.5,4.5 H5 M9,4.5 H17.5 M2.5,10.5 H11 M15,10.5 H17.5 M2.5,16.5 H6 M10,16.5 H17.5"},
+section:{m:"M4.5,17.5 V3.5 H15.5 V17.5 M4.5,5.5 H15.5 M4.5,10.5 H15.5 M4.5,12.5 H15.5",s:"M1.5,17.5 H18.5 M10,12.5 V17.5"},
+elevation:{m:"M4.5,16.5 V8.5 L10.5,3.5 L16.5,8.5 V16.5",s:"M2.5,16.5 H18.5 M8.5,16.5 V11.5 H12.5 V16.5"},
+callout:{m:"M17.8,7.5 A5.3,5.3 0 1 1 7.2,7.5 A5.3,5.3 0 1 1 17.8,7.5 Z",s:"M12.5,5 V10 M10,7.5 H15 M6.4,13.6 L8.7,11.3",d:"M6.8,15.2 A2.3,2.3 0 1 1 2.2,15.2 A2.3,2.3 0 1 1 6.8,15.2 Z"},
+deploy:{m:"M7.5,7.5 H12.5 V12.5 H7.5 Z",s:"M7.5,2.5 H12.5 V4.5 H7.5 Z M7.5,15.5 H12.5 V17.5 H7.5 Z M2.5,7.5 H4.5 V12.5 H2.5 Z M15.5,7.5 H17.5 V12.5 H15.5 Z"},
+cube:{m:"M10.5,2.5 L17.5,6.3 V13.7 L10.5,17.5 L3.5,13.7 V6.3 Z",s:"M3.5,6.3 L10.5,10.2 L17.5,6.3 M10.5,10.2 V17.5"},
+orbit:{m:"M4.4,5.4 A7.4,7.4 0 0 0 4.2,14.4 M15.6,14.6 A7.4,7.4 0 0 0 15.8,5.6 M4.6,11.9 L4.3,14.6 L1.7,14.1 M15.4,8.1 L15.7,5.4 L18.3,5.9",s:"M10,5.8 L13.4,7.7 V11.8 L10,13.7 L6.6,11.8 V7.7 Z M6.6,7.7 L10,9.7 L13.4,7.7 M10,9.7 V13.7"},
+dim:{m:"M1.5,10.5 H18.5 M2.7,12.3 L6.3,8.7 M13.7,12.3 L17.3,8.7",s:"M4.5,4.5 V15.5 M15.5,4.5 V15.5"},
+cos:{m:"M3.8,7.5 H11.2 L7.5,13 Z M11.2,7.5 H17.5",s:"M2.5,13.5 H17.5 M12.5,4.5 H16.5"},
+tagWall:{m:"M6.5,2.5 H13.5 L16.2,5.5 L13.5,8.5 H6.5 L3.8,5.5 Z",s:"M8.5,5.5 H11.5 M10,8.5 V12.5 M2.5,12.5 H17.5 M2.5,17.5 H17.5 M3.5,17.5 L8.5,12.5 M8,17.5 L13,12.5 M12.5,17.5 L17.5,12.5"},
+tagDoor:{m:"M17.8,6 A3.5,3.5 0 1 1 10.8,6 A3.5,3.5 0 1 1 17.8,6 Z M13,6 H15.6",s:"M2.5,17.5 V7 A10.5,10.5 0 0 1 13,17.5 Z"},
+tagSet:{m:"M8.5,5.5 A3,3 0 1 1 2.5,5.5 A3,3 0 1 1 8.5,5.5 Z M14.5,2.2 L17.8,5.5 L14.5,8.8 L11.2,5.5 Z",s:"M4,11.8 H7 L8.6,14.6 L7,17.4 H4 L2.4,14.6 Z M11.5,12.5 H17.5 V16.5 H11.5 Z"},
+doorBoard:{m:"M2.5,3.5 H17.5 V16.5 H2.5 Z",s:"M2.5,13.5 H17.5 M5.5,13.5 V6.5 H8.5 V13.5 M11.5,13.5 V6.5 H14.5 V13.5"},
+save:{m:"M4.5,3.5 H13.2 L16.5,6.8 V15.5 A1,1 0 0 1 15.5,16.5 H4.5 A1,1 0 0 1 3.5,15.5 V4.5 A1,1 0 0 1 4.5,3.5 Z",s:"M7.5,3.5 V7.5 H12.5 V3.5 M6.5,16.5 V11.5 H13.5 V16.5"},
+import:{m:"M10.5,2.5 V12 M7.2,8.9 L10.5,12.2 L13.8,8.9",s:"M3.5,11.5 V16.5 H17.5 V11.5"},
+export:{m:"M10.5,12.5 V3 M7.2,6.1 L10.5,2.8 L13.8,6.1",s:"M3.5,11.5 V16.5 H17.5 V11.5"},
+reset:{m:"M4.5,10 A5.7,5.7 0 1 0 6.4,5.8 M4.5,2.8 V6.5 H8.2"},
+grid:{m:"M9.3,3.8 A1.8,1.8 0 1 1 5.7,3.8 A1.8,1.8 0 1 1 9.3,3.8 Z M16.3,3.8 A1.8,1.8 0 1 1 12.7,3.8 A1.8,1.8 0 1 1 16.3,3.8 Z M5.6,8.5 A1.8,1.8 0 1 1 2,8.5 A1.8,1.8 0 1 1 5.6,8.5 Z M5.6,14.5 A1.8,1.8 0 1 1 2,14.5 A1.8,1.8 0 1 1 5.6,14.5 Z",s:"M7.5,5.6 V18 M14.5,5.6 V18 M5.6,8.5 H18 M5.6,14.5 H18"},
+axis:{m:"M13.3,5 A2.8,2.8 0 1 1 7.7,5 A2.8,2.8 0 1 1 13.3,5 Z",s:"M10.5,7.8 V11 M10.5,12.8 V13.4 M10.5,15.2 V18.4"},
+scanGrid:{m:"M7.5,5.5 V14.5 M12.5,5.5 V14.5 M5.5,7.5 H14.5 M5.5,12.5 H14.5",s:GOC},
+levels:{m:"M13.2,3.5 H18.4 L15.8,6.9 Z",s:"M2.5,7.5 H17.5 M2.5,11.5 H17.5 M2.5,15.5 H17.5 "},
+levelOne:{m:"M4.6,7.5 H11.4 L8,12 Z M11.4,7.5 H16.5",s:"M2.5,12.5 H17.5"},
+levelScan:{m:"M5.5,9.5 H14.5 M5.5,13.5 H14.5 M10.8,5.8 H14.6 L12.7,8.4 Z",s:GOC},
+sheet:{m:"M2.5,3.5 H17.5 V16.5 H2.5 Z",s:"M11.5,3.5 V16.5 M11.5,11.5 H17.5 M11.5,14 H17.5 M4.5,6.5 H9 V11.5 H4.5 Z"},
+table:{m:"M2.5,3.5 H17.5 V16.5 H2.5 Z",s:"M2.5,7.5 H17.5 M2.5,12 H17.5 M7.5,3.5 V16.5"},
+hash:{m:"M7.8,2.8 L6.2,17.2 M13.8,2.8 L12.2,17.2 M3,7.5 H17.5 M2.5,12.5 H17"},
+scope:{m:"M6.5,6.5 H13.5 V13.5 H6.5 Z",s:GOC},
+changes:{m:"M2.8,6 L4.6,7.8 L7.8,4.2 M3.2,12.2 L7.4,16.4 M7.4,12.2 L3.2,16.4",s:"M10.5,6.5 H17.5 M10.5,14.5 H17.5"},
+adopt:{m:"M6.2,10.4 L9,13.2 L14.2,7.2",d:"M2.5,2.5 H17.5 V17.5 H2.5 Z"},
+add:{m:"M10,4 V16 M4,10 H16"},del:{m:"M4,6 H16 M8,6 V4 H12 V6 M5.8,6 L6.8,17 H13.2 L14.2,6",s:"M8.8,9 V14 M11.2,9 V14"},
+pin:{m:"M10,17.5 V12 M5.5,12 H14.5 L12.5,8 V3.5 H7.5 V8 Z"},drop:{m:"M10.6,7.6 L14.4,11.4 M11.6,8.6 L5.8,14.4 L5.2,16.8 L7.6,16.2 L13.4,10.4 M12.4,7.6 L14.7,5.3 A1.7,1.7 0 0 1 17.1,7.7 L14.8,10"},
+up:{m:"M10,16 V4.5 M5.5,9 L10,4.5 L14.5,9"},down:{m:"M10,4 V15.5 M5.5,11 L10,15.5 L14.5,11"},
+kb:{m:"M2.5,5.5 H17.5 V14.5 H2.5 Z",s:"M5.5,8.5 H6.5 M8.5,8.5 H9.5 M11.5,8.5 H12.5 M14,8.5 H15 M6,11.5 H14"},
+refresh:{m:"M16,10 A6,6 0 1 1 14.2,5.7 M16,3.5 V6.5 H13"},theme:{m:"M17,10 A7,7 0 1 1 3,10 A7,7 0 1 1 17,10 Z M10,3 V17",s:"M10,6.5 H15.6 M10,10 H17 M10,13.5 H15.6"},
+rail:{m:"M4.5,3.5 H15.5 A1,1 0 0 1 16.5,4.5 V15.5 A1,1 0 0 1 15.5,16.5 H4.5 A1,1 0 0 1 3.5,15.5 V4.5 A1,1 0 0 1 4.5,3.5 Z M8.5,3.5 V16.5"},
+tHome:{m:"M3.5,9 L10,3.6 L16.5,9 V15.5 A1,1 0 0 1 15.5,16.5 H4.5 A1,1 0 0 1 3.5,15.5 Z M8.5,16.5 V12.5 H11.5 V16.5"},
+tAxes:{m:"M8.2,3.6 A1.7,1.7 0 1 1 4.8,3.6 A1.7,1.7 0 1 1 8.2,3.6 Z M15.2,3.6 A1.7,1.7 0 1 1 11.8,3.6 A1.7,1.7 0 1 1 15.2,3.6 Z M6.5,5.3 V17.5 M13.5,5.3 V17.5 M3,9.5 H17 M3,14.5 H17"},
+tPen:{m:"M4,16 L4.6,12.6 L13.2,4 A1.4,1.4 0 0 1 15.2,4 L16,4.8 A1.4,1.4 0 0 1 16,6.8 L7.4,15.4 Z M12,5.2 L14.8,8 M3,17.5 H17"},
+tArch:{m:"M2.5,17.5 V2.5 H17.5 V6.5 H6.5 V17.5 Z M10.5,17.5 V10.5 A7,7 0 0 1 17.5,17.5 Z"},
+tSofa:{m:"M5.5,10 V8 A2,2 0 0 1 7.5,6 H12.5 A2,2 0 0 1 14.5,8 V10 M3,11 A1.4,1.4 0 0 1 5.8,11 V12.5 H14.2 V11 A1.4,1.4 0 0 1 17,11 V14.5 H3 Z M5.5,14.5 V16.5 M14.5,14.5 V16.5"},
+tDeploy:{m:"M2.5,2.5 H11.5 V11.5 H2.5 Z M13.5,2.5 H17.5 V11.5 H13.5 Z M2.5,13.5 H11.5 V17.5 H2.5 Z M13.5,13.5 H17.5 V17.5 H13.5 Z"},
+tNotes:{m:"M2.5,14.5 H17.5 M4.5,12.5 V16.5 M15.5,12.5 V16.5 M6.4,8.8 L10,3.5 H17.5 M7,9.2 A1,1 0 1 1 5,9.2 A1,1 0 1 1 7,9.2 Z"},
+tTable:{m:"M3.5,3.5 H16.5 A1,1 0 0 1 17.5,4.5 V15.5 A1,1 0 0 1 16.5,16.5 H3.5 A1,1 0 0 1 2.5,15.5 V4.5 A1,1 0 0 1 3.5,3.5 Z M2.5,7.5 H17.5 M2.5,12 H17.5 M7.5,3.5 V16.5"},
+tLayers:{m:"M10,3 L17,6.5 L10,10 L3,6.5 Z M3,10 L10,13.5 L17,10 M3,13.5 L10,17 L17,13.5"},
+tSheets:{m:"M2.5,6.5 H14.5 V16.5 H2.5 Z M5.5,6.5 V3.5 H17.5 V13.5 H14.5 M10.5,6.5 V16.5"},
+tSwap:{m:"M3,6.5 H15 M12,3.5 L15,6.5 L12,9.5 M17,13.5 H5 M8,10.5 L5,13.5 L8,16.5"},
+tSync:{m:"M4.5,9 A5.5,5.5 0 0 1 14.5,6.2 M15,3 L15,6.6 L11.4,6.6 M15.5,11 A5.5,5.5 0 0 1 5.5,13.8 M5,17 L5,13.4 L8.6,13.4"},
+tXref:{m:"M2.5,2.5 H12.5 V12.5 H2.5 Z M7.5,7.5 H17.5 V17.5 H7.5 Z"},
+tGear:{m:"M8.48,4.51 L8.71,2.51 L11.29,2.51 L11.52,4.51 L12.81,5.04 L14.39,3.79 L16.21,5.61 L14.96,7.19 L15.49,8.48 L17.49,8.71 L17.49,11.29 L15.49,11.52 L14.96,12.81 L16.21,14.39 L14.39,16.21 L12.81,14.96 L11.52,15.49 L11.29,17.49 L8.71,17.49 L8.48,15.49 L7.19,14.96 L5.61,16.21 L3.79,14.39 L5.04,12.81 L4.51,11.52 L2.51,11.29 L2.51,8.71 L4.51,8.48 L5.04,7.19 L3.79,5.61 L5.61,3.79 L7.19,5.04 Z M12.4,10 A2.4,2.4 0 1 1 7.6,10 A2.4,2.4 0 1 1 12.4,10 Z"}
+};
+const ic=n=>{const o=I[n]||I.add;return `<svg class="i" viewBox="0 0 20 20" aria-hidden="true">${o.s?`<path class="s" d="${o.s}"/>`:""}${o.d?`<path class="d" d="${o.d}"/>`:""}<path d="${o.m}"/></svg>`};
+
+/* Nút: [mã, chữ ngắn, hình, gõ tắt, tên đủ, hình lớn trong khung vẽ, lời nhắc mặt bằng, lời nhắc cắt / đứng] */
+const C={};
+const cmd=(id,label,icon,key,name,pic,plan,face,more,fmore)=>C[id]={id,label,icon,key,name:name||label,pic,plan,face,more:more||[],fmore:fmore||[]};
+cmd("wall","Vẽ tường","wall","TT","","Wall","Điểm đầu tường","Mép tường",[["N","Từ nét"],["L","Theo lưới"]],[["R","Đổi cạnh"],["N","Từ nét"]]);
+cmd("wallLines","Từ nét","wallLines","","Tường từ nét","WallLines","Bấm nét tường để lấy layer");
+cmd("niche","Hốc tường","niche","HT","","Niche","Đặt hốc","Bấm vào tường để đặt hốc");
+cmd("seen","Nét thấy","seen","","","SeenLines","Bấm nét thấy để lấy layer");
+cmd("door","Đặt cửa","door","CC","","Door","Bấm chỗ đặt cửa, Space xong","Bấm vào tường để đặt cửa");
+cmd("doorBlock","Từ block","doorBlock","","Cửa từ block","DoorBlock","Bấm block cửa mẫu");
+cmd("doorCode","Mã cửa","doorCode","");cmd("lib","Thư viện","lib","","Thư viện cửa");
+cmd("column","Đặt cột","column","CT","","Column","Bấm vị trí cột, Enter xong","Bấm chỗ đặt cột");
+cmd("columnLines","Từ nét","columnLines","","Cột từ nét","ColumnLines","Bấm nét cột để lấy layer");
+cmd("beam","Vẽ dầm","beam","DM","","Beam","Điểm đầu dầm","Đầu dầm");
+cmd("slab","Tạo sàn","slab","SN","","Slab","Bấm vào trong vùng tường kín","Điểm đầu mặt sàn");
+cmd("room","Đặt phòng","room","PG","","Room","Bấm vào trong phòng để đặt tên");
+cmd("furniture","Đặt đồ","furniture","","","Furniture","Bấm chỗ đặt đồ","Bấm chỗ đặt đồ");
+cmd("skirting","Len tường","skirting","","","Skirting","Điểm đầu (theo mặt tường)","Bấm chân tường");
+cmd("step","Giật cấp","step","","","CeilingStep","Bấm trong phòng","Bấm trong phòng để vẽ giật cấp");
+cmd("curtain","Khe rèm","curtain","","","Curtain","Bấm trong phòng","Bấm trong phòng để vẽ khe rèm");
+cmd("led","Khe LED","led","","","Led","Bấm trong phòng","Bấm trong phòng để vẽ khe LED");
+cmd("molding","Chỉ trần","molding","","","Molding","Điểm đầu (theo mặt tường)","Bấm góc trần");
+cmd("apply","Áp trần","apply","","Áp trần phòng mẫu cho phòng khác");
+[["fillet","Bo góc","F1"],["chamfer","Vát góc","CHA1"],["cut","Cắt","TR1"],["extend","Kéo dài","EX1"],["offset","Offset","O1"],["copy","Chép","CO1"],["array","Mảng","AR1"],["split","Tách","BR1"],["merge","Gộp","J1"],["explode","Tách rời","X1"],["trim","Trim giao",""]].forEach(e=>cmd(e[0],e[1],e[0],e[2]));
+cmd("pArch","Kiến trúc","pArch","","Mặt bằng kiến trúc");cmd("pDims","Kích thước","pDims","","Mặt bằng kích thước");cmd("pFurn","Nội thất","pFurn","","Mặt bằng nội thất");
+cmd("pFloor","Lát sàn","pFloor","","Mặt bằng lát sàn");cmd("pCeil","Trần","pCeil","","Mặt bằng trần");cmd("pStruct","Kết cấu","pStruct","","Cột, dầm, sàn");cmd("pEdit","Sửa mẫu","pEdit","","Sửa nội dung từng mẫu");
+cmd("section","Mặt cắt","section");cmd("elevation","Mặt đứng","elevation");cmd("callout","Trích đoạn","callout");
+cmd("deploy","Triển khai","deploy","","Triển khai phòng");cmd("cube","Dựng 3D","cube");cmd("orbit","Xem 3D","orbit","","Xem 3D / mặt bằng");
+cmd("dim","Dim","dim","","Kích thước tự động");cmd("cos","Ghi cos","cos");cmd("tagWall","Tag tường","tagWall");cmd("tagDoor","Tag cửa","tagDoor");cmd("tagSet","Mẫu tag","tagSet","","Mẫu ký hiệu tag");
+cmd("sDoor","Cửa","door","","Bảng cửa");cmd("sBoard","Hình cửa","doorBoard","","Bảng hình cửa");cmd("sWall","Tường","wall","","Bảng tường");cmd("sColumn","Cấu kiện","column","","Bảng cấu kiện");
+cmd("sRoom","Phòng","room","","Bảng phòng");cmd("sFurn","Nội thất","furniture","","Bảng đồ nội thất");cmd("sMold","Chỉ trần","molding","","Bảng chỉ trần");cmd("sSkirt","Len","skirting","","Bảng len");
+cmd("tSave","Lưu mẫu","save","","Lưu bản vẽ này thành mẫu");cmd("tImport","Nhập mẫu","import","","Nhập file mẫu");cmd("tReset","Mẫu gốc","reset","","Về thiết lập gốc");
+cmd("grid","Vẽ lưới","grid","","Lưới theo khoảng trục");cmd("axis","Trục đơn","axis","","Một trục tự do");cmd("scanGrid","Quét lưới","scanGrid","","Lưới từ nét CAD");cmd("gridNamed","Kèm tên","gridNamed","","Lưới từ nét và tên trục có sẵn");
+cmd("levels","Vẽ cao độ","levels","","Cao độ theo cao tầng");cmd("levelOne","Cos đơn","levelOne","","Một cos tự do");cmd("levelScan","Quét cos","levelScan","","Cao độ từ nét CAD");
+cmd("sheet","Khung tên","sheet");cmd("sheetList","Danh mục","table","","Bảng danh mục bản vẽ");cmd("renumber","Đánh số","hash","","Đánh lại số hiệu");
+cmd("pScan","Quét file","import","","Quét file đối tác gửi lại");cmd("pSelf","File này","scope","","Quét file đang mở");cmd("pChanges","Thay đổi","changes","","Bảng thay đổi");cmd("pAdopt","Nhận nuôi","adopt","","Nhận block, nét thành của tool");cmd("xref","Mở xref","xref","","Mở xref / block để làm bên trong");
+cmd("nWall","Tường","wallLines","","Tường từ nét","WallLines","Bấm nét tường để lấy layer");cmd("nDoor","Cửa","doorBlock","","Cửa từ block","DoorBlock","Bấm block cửa mẫu");cmd("nSeen","Nét thấy","seen","","","SeenLines","Bấm nét thấy để lấy layer");
+cmd("nCol","Cột","columnLines","","Cột từ nét","ColumnLines","Bấm nét cột để lấy layer");cmd("nAxis","Trục","gridNamed","","Trục từ nét");cmd("nXref","Mở xref","xref","","Mở xref / block để làm bên trong");
+
+const hw=w=>`<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor"><path d="M${6.5-w/2},.5 V12.5 M${6.5+w/2},.5 V12.5" stroke-width="1.1"/><path d="${w>4?`M${6.5-w/2},6 L${6.5+w/2},${6-w} M${6.5-w/2},12 L${6.5+w/2},${12-w}`:`M${6.5-w/2},5 L${6.5+w/2},${5-w} M${6.5-w/2},10.5 L${6.5+w/2},${10.5-w}`}" stroke-width=".8" opacity=".6"/></svg>`;
+const sm=(d,s,w=14)=>`<svg width="${w}" height="13" viewBox="0 0 ${w} 13" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">${s?`<path d="${s}" opacity=".5"/>`:""}<path d="${d}"/></svg>`;
+const STRIP={
+walls:[["T110",hw(4),"T110 · gạch 110, trát 2 mặt"],["T220",hw(6.5),"T220 · gạch 220, trát 2 mặt"],["T330",hw(9),"T330 · gạch 330"],["V100",hw(3.4),"V100 · vách 100"]],
+doors:[["D1",sm("M3,11.5 V2.5 A9,9 0 0 1 12,11.5","M1,11.5 H3 M12,11.5 H13"),"D1 · cửa đi 900 × 2200"],["D2",sm("M1.5,11.5 V6 A5.5,5.5 0 0 1 7,11.5 A5.5,5.5 0 0 1 12.5,6 V11.5"),"D2 · cửa đi 2 cánh 1200 × 2200"],["DT",sm("M1.5,5 H8 M6,8 H12.5"),"DT · cửa trượt 1600 × 2200"],["S1",sm("M1.5,4 H12.5 V9 H1.5 Z M1.5,6.5 H12.5"),"S1 · cửa sổ 1200 × 1400"]],
+furn:[["",sm("M2.5,1.5 H11.5 V11.5 H2.5 Z","M4,3 H10 V4.6 H4 Z M2.5,6 H11.5"),"Giường 1m8"],["",sm("M1,3.5 H13 V9.5 H1 Z","M7,3.5 V9.5"),"Tủ áo"],["",sm("M1.5,3 V10.5 H12.5 V3 H10.5 V8 H3.5 V3 Z"),"Sofa 3 chỗ"],["",sm("M3.5,3.8 H10.5 V9.2 H3.5 Z","M5.5,1.8 H8.5 M5.5,11.2 H8.5 M1.6,5 V8 M12.4,5 V8"),"Bàn ăn 6"],["",sm("M1.5,2 H12.5 V6 H5.5 V11.5 H1.5 Z","M8,3.3 H11 V4.7 H8 Z"),"Bếp"],["",sm("M2,3 H12 V7 H2 Z","M5,10.8 A2.2,2.2 0 0 1 9,10.8"),"Bàn làm việc"],["",sm("M4.5,1.5 H9.5 V4 H4.5 Z M10,8 A3,3.7 0 1 1 4,8 A3,3.7 0 1 1 10,8 Z"),"Bồn cầu"],["",sm("M2,2.5 H12 V10.5 H2 Z","M10,6.8 A3,2.3 0 1 1 4,6.8 A3,2.3 0 1 1 10,6.8 Z"),"Chậu rửa"]]
+};
+const ONCHIP={walls:"T110",doors:"D1",furn:"Giường 1m8"};
+const g=(t,b,o)=>({t,b,...(o||{})});
+const S={tab:"draw1",merged:true,theme:"github",strip:false,norm:"group",names:false,run:"wall",view:"plan",shut:{}};
+const GR={
+walls:()=>g("Tường",S.norm==="group"?["wall","niche"]:["wall","wallLines","niche","seen"],{strip:"walls"}),
+doors:()=>g("Cửa",S.norm==="group"?["door","doorCode","lib"]:["door","doorBlock","doorCode","lib"],{strip:"doors"}),
+structure:()=>g("Kết cấu",S.norm==="group"?["column","beam","slab"]:["column","columnLines","beam","slab"]),
+rooms:()=>g("Nội thất",["room","furniture"],{strip:"furn"}),floor:()=>g("Sàn",["skirting"]),ceiling:()=>g("Trần",["step","curtain","led","molding","apply"]),
+norm:()=>g("Chuẩn hóa",["nWall","nDoor","nSeen","nCol","nAxis","nXref"]),
+edit:()=>g("Sửa",["fillet","chamfer","cut","extend","offset","copy","array","split","merge","explode","trim"],{small:1}),
+plans:()=>g("Mặt bằng",["pArch","pDims","pFurn","pFloor","pCeil","pStruct","pEdit"]),faces:()=>g("Cắt, đứng",["section","elevation","callout"]),rdeploy:()=>g("Phòng",["deploy"]),model:()=>g("3D",["cube","orbit"]),
+dims:()=>g("Kích thước",["dim","cos"]),tags:()=>g("Ký hiệu",["tagWall","tagDoor","tagSet"]),
+tables:()=>g("Bảng",["sDoor","sBoard","sWall","sColumn","sRoom","sFurn","sMold","sSkirt"]),
+tpl:()=>g("Mẫu dự án",["tSave","tImport","tReset"]),gridg:()=>g("Lưới trục",S.norm==="group"?["grid","axis","scanGrid"]:["grid","axis","scanGrid","gridNamed"]),lev:()=>g("Cao độ",["levels","levelOne","levelScan"]),
+sheets:()=>g("Bộ bản vẽ",["sheet","sheetList","renumber"]),pfiles:()=>g("Nhận file",["pScan","pSelf","pChanges","pAdopt"]),pcad:()=>g("Nền đối tác",["xref"])
+};
+
+const group=(id,live)=>{const x=GR[id](),shut=live&&S.shut[id];
+ const tiles=x.b.map(k=>{const c=C[k],tip=(x.small||c.name!==c.label||c.key)?c.name+(c.key?" · "+c.key:""):c.name;
+  return `<button class="tl${x.small?" sm":""}${live&&S.run===k?" run":""}${k==="apply"?" off":""}" ${live?`data-cmd="${k}"`:""} data-tip="${tip}">${ic(c.icon)}${x.small?"":`<b>${c.label}</b>`}</button>`}).join("");
+ const strip=x.strip&&S.strip?`<div class="st">${STRIP[x.strip].map(s=>`<button class="ch${s[0]?"":" sq"}${ONCHIP[x.strip]===(s[0]||s[2])?" on":""}" data-chip="${x.strip}|${s[0]||s[2]}" title="${s[2]}">${s[1]}${s[0]}</button>`).join("")}</div>`:"";
+ return `<div class="gr${shut?" shut":""}"><div class="cap" data-grp="${id}">${x.t}</div><div class="cn"><div class="ts">${tiles}</div>${strip}</div></div>`};
+const block=(id,t,tools,html,live)=>`<div class="bk${live&&S.shut[id]?" shut":""}"><div class="cap" data-grp="${id}">${t}<span class="tools">${tools.map(b=>`<span class="ib" title="${b[1]}">${ic(b[0])}</span>`).join("")}</span></div><div class="cn">${html}</div></div>`;
+const thumbGrid=`<svg width="50" height="30" viewBox="0 0 50 30" fill="none" stroke="#cdd6de" stroke-width=".9"><path d="M12,8 V28 M24,8 V28 M38,8 V28 M7,13 H46 M7,23 H46" stroke-dasharray="4 1.5 1 1.5" opacity=".75"/><path d="M14.4,5 A2.4,2.4 0 1 1 9.6,5 A2.4,2.4 0 1 1 14.4,5 Z M26.4,5 A2.4,2.4 0 1 1 21.6,5 A2.4,2.4 0 1 1 26.4,5 Z M40.4,5 A2.4,2.4 0 1 1 35.6,5 A2.4,2.4 0 1 1 40.4,5 Z"/></svg>`;
+const thumbLev=`<svg width="50" height="30" viewBox="0 0 50 30" fill="none" stroke="#cdd6de" stroke-width=".9"><path d="M5,8 H37 M5,16 H37 M5,25 H37" stroke-dasharray="4 1.5 1 1.5" opacity=".75"/><path d="M40,4.5 H46 L43,8 Z M40,12.5 H46 L43,16 Z M40,21.5 H46 L43,25 Z"/></svg>`;
+const card=(im,b,s,on)=>`<div class="cd${on?" on":""}"><span class="im">${im}</span><span><b>${b}</b><span>${s}</span></span><em>${on?`<span class="ib" style="color:var(--ac)">${ic("pin")}</span>`:""}</em></div>`;
+const hs=(k)=>({g:'<path d="M0,12 L12,0 M6,18 L18,6 M12,24 L24,12"/>',b:'<path d="M0,16 L16,0 M8,24 L24,8"/><path d="M5,5 v.1 M14,14 v.1 M18,4 v.1 M7,18 v.1"/>',l:'<path d="M4,5 v.1 M11,4 v.1 M18,7 v.1 M7,12 v.1 M14,13 v.1 M4,18 v.1 M12,19 v.1 M19,18 v.1" stroke-width="1.6"/>',d:'<path d="M0,8 L8,0 M0,20 L20,0 M8,24 L24,8 M20,24 L24,20"/>'}[k]);
+const mat=(k,t,s)=>`<div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#aab6c1" stroke-width="1" stroke-linecap="round">${hs(k)}</svg><span>${t}<br><span style="color:var(--mu);font-size:10.5px">${s}</span></span></div>`;
+const TAB={
+project:{t:"Dự án",i:"tHome",act:`<span class="pb">${ic("save").replace('class="i"','class="i" style="width:16px;height:16px"')}Lưu</span>`,h:l=>`<div class="tt" style="margin-bottom:8px"><div style="grid-column:span 6"><small>ĐƠN VỊ THIẾT KẾ</small>…</div><div style="grid-column:span 6"><small>CÔNG TRÌNH</small><b style="font-size:13.5px">Nhà phố 5 × 20</b></div><div style="grid-column:span 4"><small>CHỦ ĐẦU TƯ</small>…</div><div style="grid-column:span 2"><small>MÃ DỰ ÁN</small>NP520</div><div style="grid-column:span 2"><small>CHỦ TRÌ</small>…</div><div style="grid-column:span 2"><small>THIẾT KẾ</small>…</div><div style="grid-column:span 2"><small>KIỂM TRA</small>…</div></div>`+group("tpl",l)+block("tplList","Mẫu đã lưu",[],`<div class="pr"><button class="ch on">Nhà phố</button><button class="ch">Biệt thự</button><button class="ch">Căn hộ</button></div>`,l)},
+levels:{t:"Trục & Cos",i:"tAxes",h:l=>group("gridg",l)+block("glib","Lưới đã lưu",[],card(thumbGrid,"Nhà phố 5 × 20","2 × 6 trục · 1–2, A–F",1)+card(thumbGrid,"Biệt thự","4 × 5 trục · 1–4, A–E"),l)+group("lev",l)+block("llib","Cao độ đã lưu",[],card(thumbLev,"Nhà phố 4 tầng","5 cao độ · tầng 3 600",1),l)},
+draw1:{t:"Vẽ",i:"tPen",h:l=>["walls","doors","structure","rooms","floor","ceiling",...(S.norm==="group"?["norm"]:[]),"edit"].map(x=>group(x,l)).join("")},
+draw:{t:"Kiến trúc",i:"tArch",h:l=>["walls","doors","structure",...(S.norm==="group"?["norm"]:[]),"edit"].map(x=>group(x,l)).join("")},
+interior:{t:"Nội thất",i:"tSofa",h:l=>["rooms","floor","ceiling"].map(x=>group(x,l)).join("")},
+deploy:{t:"Bản vẽ",i:"tDeploy",h:l=>group("plans",l)+group("faces",l)+group("rdeploy",l)+block("presets","Mẫu phòng",[["import","Nhập mẫu phòng"],["export","Xuất mẫu phòng"]],`<div class="pr"><button class="ch on">Lần trước</button><button class="ch">Phòng ngủ</button><button class="ch">Phòng khách</button><button class="ch">WC</button></div>`,l)+group("model",l)},
+notes:{t:"Ghi chú",i:"tNotes",h:l=>group("dims",l)+group("tags",l)+block("cosSym","Ký hiệu cos",[["save","Lưu vào bản vẽ"],["add","Ký hiệu mới từ nét vẽ"],["del","Xóa khỏi thư viện"]],`<div style="display:flex"><span class="sel">Tam giác rỗng</span></div>`,l)},
+schedules:{t:"Thống kê",i:"tTable",h:l=>group("tables",l)+`<div class="note" style="padding-top:9px">Bấm vào bảng đã đặt để sửa.</div>`},
+standards:{t:"Tiêu chuẩn",i:"tLayers",act:`<span class="pb">Áp chuẩn</span>`,h:l=>block("ly","Layer",[["drop","Hút layer từ đối tượng"],["add","Thêm layer"]],`<div class="ly">${[["A_Wall","#37c9d6",1],["A_Door and W…","#4a7dff"],["A_Structure","#d24fd2"],["A_Dim","#aeb6bd"],["A_Text","#e0c04a"],["A_Hatch","#77818b"],["A_Grid","#d0605a"],["A_Furniture","#6fae6a"],["A_Symbol","#c9d1d9"]].map(x=>`<div class="${x[2]?"on":""}">${x[0]}<i style="border-color:${x[1]}"></i></div>`).join("")}</div>`,l)+block("mt","Vật liệu",[["drop","Hút vật liệu từ hatch"],["add","Thêm vật liệu"]],`<div class="mt">${mat("g","Tường gạch","ANSI31")+mat("b","Bê tông CT","AR-CONC")+mat("l","Bê tông lót","GRAVEL")+mat("d","Đá","ANSI33")}</div>`,l)+block("sc","Tỷ lệ & chữ",[],`<div class="pr"><button class="ch">1:20</button><button class="ch">1:25</button><button class="ch on">1:50</button><button class="ch">1:100</button><button class="ch">1:200</button></div>`,l)},
+publish:{t:"Hồ sơ",i:"tSheets",h:l=>group("sheets",l)+block("shl","Bản vẽ trên Model",[["up","Lên trước"],["down","Xuống sau"]],[["KT-01","Mặt bằng tầng 1","A3 · 1:50",1],["KT-02","Mặt bằng tầng 2","A3 · 1:50"],["KT-03","Mặt cắt A-A","A3 · 1:50"],["KT-04","Mặt đứng chính","A3 · 1:50"],["NT-01","Triển khai phòng ngủ","A3 · 1:30"]].map(x=>`<div class="cd${x[3]?" on":""}"><span class="no">${x[0]}</span><b>${x[1]}</b><em style="font-size:11px">${x[2]}</em></div>`).join(""),l)},
+partner:{t:"Đối tác",i:"tSwap",h:l=>group("pfiles",l)+(S.norm==="group"?"":group("pcad",l))+block("plog","Nhật ký áp thay đổi",[["refresh","Nạp lại"]],`<div class="note">Chưa áp thay đổi nào trong bản vẽ này.</div>`,l)},
+gear:{t:"Thiết lập",i:"tGear",h:()=>`<div class="note">Phiên bản, thư mục dùng chung, nhật ký: giữ như đang có.</div>`}
+};
+const VN={plan:"mặt bằng",cut:"mặt cắt",face:"mặt đứng"},VK={plan:"M",cut:"C",face:"D"};
+const pic=(k,cls)=>{const p=P[k];if(!p)return"";const d=cls==="cad";const ink=d?"#ff9a6b":"var(--tx)",mu=d?"#8d9aa6":"var(--mu)";
+ return `<svg viewBox="0 0 64 40" width="${d?256:62}" height="${d?160:39}" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="${d?.55:1}">${p.f?`<path d="${p.f}" fill="${d?"rgba(255,154,107,.10)":"color-mix(in srgb,var(--tx) 9%,transparent)"}" fill-rule="evenodd"/>`:""}${p.b?`<path d="${p.b}" stroke="${mu}"/>`:""}${p.d?`<path d="${p.d}" stroke="${mu}" stroke-dasharray="${d?"2.2 1.1":"3 2"}" stroke-width="${d?.45:.9}"/>`:""}${p.h?`<path d="${p.h}" stroke="${d?"#7d8a96":"var(--mu)"}" stroke-width="${d?.4:.7}"/>`:""}<path d="${p.m}" stroke="${ink}" ${d?'stroke-width=".75"':""}/>${(p.t||[]).map(t=>`<text x="${t[0]}" y="${t[1]}" font-size="${t[2]}" text-anchor="middle" fill="${t[4]?ink:mu}" stroke="none" font-family="Segoe UI,sans-serif">${t[3]}</text>`).join("")}</svg>`};
+
+function rail(){const T=(id,n)=>`<button class="tb${S.tab===id?" on":""}" data-tab="${id}" data-tip="${n||TAB[id].t}">${ic(TAB[id].i)}<i>${n||TAB[id].t}</i></button>`,sp='<div class="sp"></div>';
+ return `<div class="rl">${T("project")}${T("levels")}${sp}${S.merged?T("draw1"):T("draw")+T("interior")}${sp}${T("deploy")}${T("notes")}${T("schedules")}${T("standards")}${sp}${T("publish")}${T("partner")}<div class="fill"></div><button class="tb" data-tip="Đồng bộ dữ liệu dự án">${ic("tSync")}<i>Đồng bộ</i></button><button class="tb" data-tip="Ghi xref">${ic("tXref")}<i>Ghi xref</i></button>${T("gear")}</div>`}
+const logo=`<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M4.1,3.5 H19.6" stroke="var(--ac)" stroke-width="2.4"/><path d="M10.6,5.7 L4.1,22.5" stroke="var(--ac)" stroke-width="1.9"/><path d="M12.15,6.57 L13.45,6.03 L19.03,19.55 L19.36,22.2 L17.73,20.09 Z" fill="var(--tx)"/><path d="M7.2,15.55 Q11.9,17.35 16.55,15.36" stroke="var(--mu)" stroke-width=".95" stroke-dasharray="1.7 1.8"/><circle cx="11.7" cy="3.5" r="2.06" fill="var(--bg)" stroke="var(--ac)" stroke-width="1.06"/></svg>`;
+function palette(){const t=TAB[S.tab],r=S.run&&C[S.run];
+ const here=r&&r.plan&&(S.tab==="draw1"||S.tab==="draw"||S.tab==="interior");
+ return `<div class="pal t-${S.theme}${S.names?" names":""}"><div class="hd">${logo}<span class="nm"><b>TP</b><span> Arch</span></span><span class="r"><button class="hb" data-tip="Phím tắt">${ic("kb")}</button><button class="hb" data-tip="Cập nhật tất cả">${ic("refresh")}</button><button class="hb" data-act="theme" data-tip="Đổi màu giao diện">${ic("theme")}</button><button class="hb" data-act="names" data-tip="${S.names?"Ẩn tên tab":"Hiện tên tab"}">${ic("rail")}</button></span></div><div class="mid">${rail()}<div class="bd"><div class="th">${ic(t.i)}<span>${t.t}</span>${here?`<span class="chip">${r.name}${r.face?" · "+VN[S.view]:""}</span>`:""}${t.act?`<span class="act">${t.act}</span>`:""}</div>${t.h(true)}</div></div></div>`}
+function cad(){const r=C[S.run]&&C[S.run].plan?C[S.run]:null;
+ if(!r)return `<div class="cad"><div class="vw"><span class="mut">Bấm một nút vẽ ở bảng bên trái</span></div><div class="cl"><span class="ar">&gt;_</span><span>Gõ lệnh</span></div></div>`;
+ const v=r.face?S.view:"plan",key=r.pic+(v==="cut"?"S":v==="face"?"E":"");
+ const keys=[...(v==="plan"?r.more:r.fmore).map(k=>`<button class="k"><b>${k[0]}</b> ${k[1]}</button>`),...(r.face?["plan","cut","face"].filter(x=>x!==v).map(x=>`<button class="k v" data-view="${x}"><b>${VK[x]}</b> ${VN[x][0].toUpperCase()+VN[x].slice(1)}</button>`):[])];
+ return `<div class="cad"><div class="vw"><span class="lb">${r.name} · ${VN[v]}</span>${pic(P[key]?key:r.pic,"cad")}</div><div class="cl"><span class="ar">&gt;_</span><span>${v==="plan"?r.plan:r.face} (${VN[v]})${keys.length?" hoặc "+keys.join(""):""}</span></div></div>`}
+const before=()=>`<div class="old t-${S.theme}"><div class="top">Kiến trúc<span class="sw"><span class="on">Bằng</span><span>Cắt</span><span>Đứng</span></span></div><div class="cp">Cửa</div><div class="big">${[["Door","Đặt cửa"],["DoorBlock","Từ block"],["DoorCode","Mã cửa"],["DoorLib","Thư viện"]].map(x=>`<div><span class="c">${pic(x[0])}</span>${x[1]}</div>`).join("")}</div></div>`;
+const after=()=>`<div class="pal t-${S.theme}"><div class="bd" style="padding-bottom:5px"><div class="th">${ic(S.merged?"tPen":"tArch")}<span>${S.merged?"Vẽ":"Kiến trúc"}</span></div>${group("doors",false)}</div></div>`;
+const seg=(l,k,xs)=>`<span class="opt">${l}<span class="seg">${xs.map(x=>`<button data-set="${k}|${x[0]}" class="${String(S[k])===x[0]?"on":""}">${x[1]}</button>`).join("")}</span></span>`;
+const still=id=>`<div><h3>${TAB[id].t}</h3><div class="pal t-${S.theme}"><div class="bd" style="padding-bottom:9px"><div class="th">${ic(TAB[id].i)}<span>${TAB[id].t}</span>${TAB[id].act?`<span class="act">${TAB[id].act}</span>`:""}</div>${TAB[id].h(false)}</div></div></div>`;
+function draw(){document.getElementById("app").innerHTML=
+`<div class="opts">${seg("Tab vẽ","merged",[["true","Một tab Vẽ"],["false","Tách Kiến trúc · Nội thất"]])}${seg("Nút từ nét CAD","norm",[["group","Nhóm Chuẩn hóa"],["near","Cạnh nút vẽ"]])}${seg("Hàng kiểu hay dùng","strip",[["true","Hiện"],["false","Ẩn"]])}</div>
+<div class="two"><div>${palette()}</div><div><h3>Đổi mặt bằng, cắt, đứng ở dòng lệnh</h3>${cad()}<p class="mut">Bấm ô cam hoặc gõ C, D, M: đổi ngay, nút trên tab giữ nguyên.</p>
+<div class="cmp"><div><h3>Trước: hình to, có hàng chia</h3>${before()}</div><div><h3>Sửa lại: nét mảnh, bỏ hàng chia</h3>${after()}</div></div></div></div>
+<h2>Các tab khác, cùng kiểu</h2><div class="grid">${["deploy","levels","notes","schedules","publish","project"].map(still).join("")}</div>`}
+document.addEventListener("click",e=>{const q=s=>e.target.closest(s);let x;
+ if(x=q("[data-set]")){const[k,v]=x.dataset.set.split("|");S[k]=v==="true"?true:v==="false"?false:v;if(k==="merged")S.tab=S.merged?(["draw","interior"].includes(S.tab)?"draw1":S.tab):(S.tab==="draw1"?"draw":S.tab);if(k==="norm")S.run="wall"}
+ else if(x=q("[data-view]"))S.view=x.dataset.view;
+ else if(x=q("[data-chip]")){const[k,v]=x.dataset.chip.split("|");ONCHIP[k]=v;const c={walls:"wall",doors:"door",furn:"furniture"}[k];S.run=c}
+ else if(x=q("[data-cmd]")){const k=x.dataset.cmd;if(k==="apply")return;S.run=S.run===k?null:k}
+ else if(x=q("[data-tab]"))S.tab=x.dataset.tab;
+ else if(x=q("[data-act]")){if(x.dataset.act==="names")S.names=!S.names;else S.theme={github:"dark",dark:"light",light:"github"}[S.theme]}
+ else if(q(".tools"))return;
+ else if(x=q("[data-grp]"))S.shut[x.dataset.grp]=!S.shut[x.dataset.grp];
+ else return;draw()});
+document.addEventListener("keydown",e=>{const r=C[S.run];if(!r||!r.face||e.ctrlKey||e.metaKey||e.altKey)return;const v={c:"cut",d:"face",m:"plan"}[e.key.toLowerCase()];if(v&&v!==S.view){S.view=v;draw()}else if(e.key==="Escape"){S.run=null;draw()}});
+draw();
+</script></body></html>

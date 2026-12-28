@@ -7,10 +7,9 @@ kem _mat-cat
 lenh (defun so4 (s) (while (< (strlen s) 6) (setq s (strcat "0" s))) s)
 lenh (defun tuong (/ s i e r a b) (setq s (ssget "_X" '((0 . "LWPOLYLINE") (-3 ("TPA_MC")))) i 0) (if s (while (< i (sslength s)) (setq e (ssname s i)) (if (= (loai e) "wall") (progn (vla-getboundingbox (vlax-ename->vla-object e) 'a 'b) (setq a (vlax-safearray->list a) r (cons (strcat (so4 (so (+ 50000 (car a)))) (so4 (so (+ 50000 (cadr a)))) "tuong[" (hop e) (theo e) "]") r)))) (setq i (1+ i)))) (foreach x (acad_strlsort r) (princ (strcat "\n" (substr x 13)))) (princ (strcat "\ntuong con " (itoa (length r)) ".")) (princ))
 xong
-nut "Kiến trúc"
+nut "Vẽ"
 cho 400
-nut "Vẽ trên mặt cắt"
-cho 400
+kem _sang-cat
 lenh TPA_SLAB_PICK
 cho 1000
 go 0,0

@@ -1,7 +1,7 @@
 # Trần giật cấp, khe rèm, khe LED vẽ thẳng trên mặt cắt: một lần bấm trong phòng là xong; bấm tiếp thì khe thêm vào chính trần đó; khe không chọc vào sàn; U lùi từng bước; Ctrl+Z một lần
 
 kem _tran
-nut "Nội thất"
+nut "Vẽ"
 cho 600
 
 ## Giật cấp: một lần bấm ra cả tấm trần, gờ hắt, đèn, khung xương, ty treo

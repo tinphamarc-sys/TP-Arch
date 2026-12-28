@@ -3,9 +3,20 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI">
   <!--
-    Khối "Mẫu phòng" của tab Bản vẽ (V2 06/12; 24/12 thẻ hình kiểu E — spec docs/specs/ui/picture-tabs.md): bấm thẻ = triển khai phòng theo mẫu đó; chấm cam = mẫu nút Triển khai
-    đang dùng; rê chuột hiện icon nhân bản / xóa. Lưu mẫu: ký hiệu hướng nhìn → Thiết lập bộ → Lưu mẫu. DataContext = DeployTabViewModel. Tên khối + ▾ do Host vẽ (CommandBar).
+    Khối "Mẫu phòng" của tab Bản vẽ (V2 06/12; kiểu F 28/12 — spec docs/specs/ui/icon-tabs.md): bấm tên mẫu = triển khai phòng theo mẫu đó; chấm cam = mẫu nút Triển khai đang
+    dùng; rê chuột hiện icon nhân bản / xóa ngay sau tên. Nhập / xuất ở đầu khối. Lưu mẫu: ký hiệu hướng nhìn → Thiết lập bộ → Lưu mẫu. DataContext = DeployTabViewModel. Tên khối
+    do Host vẽ (CommandBar).
   -->
+  <c:SectionTools.Content>
+    <StackPanel x:Name="HeaderTools" Orientation="Horizontal">
+      <Button Style="{DynamicResource Tpa.IconButton}" Command="{Binding ImportCommand}" ToolTip="Nhập mẫu phòng từ file">
+        <Path Style="{DynamicResource Tpa.Icon}" Data="{DynamicResource Tpa.Icon.Import}" />
+      </Button>
+      <Button Style="{DynamicResource Tpa.IconButton}" Command="{Binding ExportCommand}" ToolTip="Xuất mọi mẫu phòng ra file">
+        <Path Style="{DynamicResource Tpa.Icon}" Data="{DynamicResource Tpa.Icon.Export}" />
+      </Button>
+    </StackPanel>
+  </c:SectionTools.Content>
   <UserControl.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
@@ -18,9 +29,22 @@
           </Trigger>
         </Style.Triggers>
       </Style>
-      <!-- Icon nhỏ nổi trên góc thẻ -->
-      <Style x:Key="CardIcon" TargetType="Button" BasedOn="{StaticResource Tpa.IconButton}">
-        <Setter Property="Width" Value="20" />
+      <!-- Tên mẫu: chữ trần, nền do ô chứa nó lo -->
+      <Style x:Key="PresetName" TargetType="Button">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border Background="Transparent" Padding="9,0,7,0">
+                <ContentPresenter VerticalAlignment="Center" />
+              </Border>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="PresetIcon" TargetType="Button" BasedOn="{StaticResource Tpa.IconButton}">
+        <Setter Property="Width" Value="18" />
         <Setter Property="Height" Value="20" />
         <Setter Property="LayoutTransform">
           <Setter.Value>
@@ -31,34 +55,48 @@
     </ResourceDictionary>
   </UserControl.Resources>
   <StackPanel>
-    <ItemsControl ItemsSource="{Binding Presets}" Focusable="False" Margin="-3,0">
+    <ItemsControl ItemsSource="{Binding Presets}" Focusable="False">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate>
-          <c:TileGrid MinColumnWidth="70" MaxColumns="8" />
+          <WrapPanel />
         </ItemsPanelTemplate>
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate>
-          <Grid x:Name="Cell" Background="Transparent">
-            <c:PictureButton Style="{StaticResource Tpa.PictureTile}" Picture="{Binding Picture}" Label="{Binding Label}" ToolTip="{Binding Tip}" CommandParameter="{Binding}"
-                             Command="{Binding DataContext.UseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-            <Ellipse Width="5" Height="5" Margin="8,5,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Fill="{DynamicResource Tpa.Accent}"
-                     Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}" />
-            <Border x:Name="Tools" Margin="0,2,5,0" HorizontalAlignment="Right" VerticalAlignment="Top" CornerRadius="{StaticResource Tpa.Radius.Md}"
-                    Background="{DynamicResource Tpa.Overlay}" Visibility="Collapsed">
-              <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource CardIcon}" ToolTip="Nhân bản" CommandParameter="{Binding}"
+          <Border x:Name="Cell" Background="Transparent" CornerRadius="5" Height="24" Margin="0,0,2,2">
+            <DockPanel>
+              <!-- Chỗ của hai icon luôn chừa sẵn: rê chuột không đẩy tên khác, không che tên -->
+              <StackPanel x:Name="Tools" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,4,0" Visibility="Hidden">
+                <Button Style="{StaticResource PresetIcon}" ToolTip="Nhân bản" CommandParameter="{Binding}"
                         Command="{Binding DataContext.DuplicateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
                   <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Copy}" />
                 </Button>
-                <Button Style="{StaticResource CardIcon}" ToolTip="Xóa mẫu" CommandParameter="{Binding}"
+                <Button Style="{StaticResource PresetIcon}" ToolTip="Xóa mẫu" CommandParameter="{Binding}"
                         Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
                   <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
                 </Button>
               </StackPanel>
-            </Border>
-          </Grid>
+              <Button Style="{StaticResource PresetName}" ToolTip="{Binding Tip}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Label}"
+                      Command="{Binding DataContext.UseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse x:Name="Dot" Width="5" Height="5" Margin="0,1,6,0" VerticalAlignment="Center" Fill="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
+                  <TextBlock x:Name="Caption" Text="{Binding Label}" FontSize="11.5" MaxWidth="150" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                             Foreground="{DynamicResource Tpa.Text}" />
+                </StackPanel>
+              </Button>
+            </DockPanel>
+          </Border>
           <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsPreset}" Value="False">
+              <Setter TargetName="Tools" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsActive}" Value="True">
+              <Setter TargetName="Cell" Property="Background" Value="{DynamicResource Tpa.Surface}" />
+              <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <Trigger SourceName="Cell" Property="IsMouseOver" Value="True">
+              <Setter TargetName="Cell" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+            </Trigger>
             <MultiDataTrigger>
               <MultiDataTrigger.Conditions>
                 <Condition Binding="{Binding IsMouseOver, ElementName=Cell}" Value="True" />
@@ -71,17 +109,7 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
     <TextBlock Text="{Binding Message}" Style="{StaticResource ErrorText}" />
-    <DockPanel>
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ImportCommand}" ToolTip="Nhập mẫu phòng từ file">
-          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Import}" />
-        </Button>
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ExportCommand}" ToolTip="Xuất mọi mẫu phòng ra file">
-          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Export}" />
-        </Button>
-      </StackPanel>
-      <TextBlock Text="Lưu mẫu từ bảng Thiết lập bộ" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                 Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" ToolTip="Bấm ký hiệu hướng nhìn của một bộ → Thiết lập bộ → Lưu mẫu" />
-    </DockPanel>
+    <TextBlock Text="Lưu mẫu từ bảng Thiết lập bộ" Style="{StaticResource Tpa.Text.Muted}" Margin="2,0" TextTrimming="CharacterEllipsis"
+               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" ToolTip="Bấm ký hiệu hướng nhìn của một bộ → Thiết lập bộ → Lưu mẫu" />
   </StackPanel>
 </UserControl>
